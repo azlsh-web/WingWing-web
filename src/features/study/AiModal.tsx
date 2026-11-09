@@ -37,9 +37,10 @@ const QUIZ_MODES: { id: QuizGenMode; label: string }[] = [
 
 type Ready = { text: string; summary: TextSummary; warnings: TextIssue[] };
 
-export function AiModal({ snap, task, scopeId, scopeLabel, onClose, onOpenVault }: {
+export function AiModal({ snap, task, initialQuizMode, scopeId, scopeLabel, onClose, onOpenVault }: {
   snap: SubjectSnapshot;
   task: TextMode;
+  initialQuizMode?: QuizGenMode;
   scopeId: Id | null;
   scopeLabel: string;
   onClose: () => void;
@@ -56,7 +57,7 @@ export function AiModal({ snap, task, scopeId, scopeLabel, onClose, onOpenVault 
   const lectures = useMemo(() => [...snap.lectures].filter((l) => l.transcriptText.trim() || l.liveScratchpad.trim()).sort((a, b) => a.date.localeCompare(b.date)), [snap.lectures]);
   const [lectureId, setLectureId] = useState<Id | null>(() => (lectures.find((l) => !l.appliedAt) ?? lectures.at(-1))?.id ?? null);
   // ⚔️ 문제
-  const [quizMode, setQuizMode] = useState<QuizGenMode>('empty');
+  const [quizMode, setQuizMode] = useState<QuizGenMode>(initialQuizMode ?? 'empty');
   const [formats, setFormats] = useState<string[]>(['5지선다']);
   const [perUnit, setPerUnit] = useState(task === 'material' ? 0 : 2);
 
@@ -218,7 +219,7 @@ export function AiModal({ snap, task, scopeId, scopeLabel, onClose, onOpenVault 
 
             {task === 'quiz' && (
               <>
-                <p className="ai-scope">범위: <strong>{scopeLabel}</strong> <span className="muted">— 창을 닫고 1열 목차에서 바꿀 수 있어요</span></p>
+                <p className="ai-scope">범위: <strong>{scopeLabel}</strong> <span className="muted">— 1열 목차에서 고른 범위예요</span></p>
                 <div className="ai-modes" role="radiogroup" aria-label="생성 방식">
                   {QUIZ_MODES.map((m) => (
                     <button key={m.id} role="radio" aria-checked={quizMode === m.id} onClick={() => { setQuizMode(m.id); changed(); }}>{m.label}</button>

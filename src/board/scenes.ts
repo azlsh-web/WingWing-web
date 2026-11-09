@@ -95,10 +95,11 @@ const uploadNote = (d: Document) => {
   input.files = dt.files;
   input.dispatchEvent(new win.Event('change', { bubbles: true }));
 };
-const vaultWithNote: Step[] = [openSample, click('.toc-vault'), uploadNote, (d) => { el(d, '.vault-name', '3장 강의노트'); }];
-const materialReady: Step[] = [...vaultWithNote, click('.ui-modal-actions button', '닫기'), click('.toc-actions button', '목차 및 기본 개념'), click('.ai-copy button'), fill('.ai-answer', MATERIAL_TXT), (d) => { el(d, '.ai-go'); }];
+const openHub = click('.toc-magic');
+const vaultWithNote: Step[] = [openSample, openHub, click('.hub-card', '자료 보관함'), uploadNote, (d) => { el(d, '.vault-name', '3장 강의노트'); }];
+const materialReady: Step[] = [...vaultWithNote, click('.ui-modal-actions button', '닫기'), openHub, click('.hub-card', '뼈대 생성'), click('.ai-copy button'), fill('.ai-answer', MATERIAL_TXT), (d) => { el(d, '.ai-go'); }];
 const materialDone: Step[] = [...materialReady, click('.ai-go'), (d) => { el(d, '.ai-done'); }, click('.ai-done button', '닫기'), pickToc('3.1.1')];
-const lectureReady: Step[] = [openSample, click('.toc-actions button', '마술봉'), click('.ai-copy button'), fill('.ai-answer', LECTURE_TXT), (d) => { el(d, '.ai-go'); }];
+const lectureReady: Step[] = [openSample, openHub, click('.hub-card', '설명 보충'), click('.ai-copy button'), fill('.ai-answer', LECTURE_TXT), (d) => { el(d, '.ai-go'); }];
 
 export const LANES: Lane[] = [
   {
@@ -136,7 +137,7 @@ export const LANES: Lane[] = [
   },
   {
     id: 'lecture',
-    title: '② 수업 → 🪄 보충',
+    title: '② 수업 → 🪄 설명 보충',
     desc: '날짜별 기록이 들어오면 🪄 마술봉이 켜진다. 누르면 전체 목차·단원 요약/개념 + 그날 전사본·메모를 한 프롬프트로. 반영하면 바뀐 단원만 새 버전, 그날 기록은 "반영됨"',
     arrows: ['🎙 오늘 수업 기록', '🪄 마술봉 → 프롬프트 복사 → AI → 답 Ctrl+V', '✨ 반영 → 학습 화면'],
     scenes: [
@@ -165,8 +166,8 @@ export const LANES: Lane[] = [
   {
     id: 'quizgen',
     title: '③ ⚔️ 선택 범위 문제',
-    desc: '1열에서 범위를 고르고 ⚔️ — 미생성 단원만 / 기존 피해서 추가 / 덮어쓰기. 원초 자료와 지금 개념 Box 내용이 자동으로 들어간다',
-    arrows: ['⚔️ 선택 범위 문제 생성'],
+    desc: '1열에서 범위를 고르고 3열 [문제 도전] — 풀기(안 푼·틀린·별표·전부) 또는 ⚔️ 새로 만들기(미생성만·피해서 추가·덮어쓰기)',
+    arrows: ['3열 문제 도전'],
     scenes: [
       {
         id: 'quiz-scope', title: '범위 고르기',
@@ -174,8 +175,8 @@ export const LANES: Lane[] = [
         data: { input: ['1열 목차 선택(그 아래 전체가 범위)'] },
       },
       {
-        id: 'quiz-gen', title: '⚔️ 생성 방식 3가지',
-        steps: [openSample, pickToc('2.2 브랜치'), click('.toc-actions button', '선택 범위 문제'), click('.ai-modes button', '덮어쓰기')],
+        id: 'quiz-gen', title: '문제 도전 → 어떻게 풀까요?',
+        steps: [openSample, pickToc('2.2 브랜치'), click('.col3-top button', '문제 도전'), (d) => { el(d, '.qp-choose'); }],
         data: { process: ['⚡ 문제 0개 단원만 담기', '➕ 기존 지문 목록을 넣어 중복 피하기', '🔄 반영 때 기존 문제 은퇴(retireQuizIds) — 되돌리면 복구'], store: ['Quiz 추가', '덮어쓰기: Quiz.retired + AIApplyJob.createdIds.retiredQuizzes'] },
       },
     ],

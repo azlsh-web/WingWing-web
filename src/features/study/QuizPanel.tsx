@@ -3,9 +3,9 @@
  * 선지별 해설과 내 오답 메모는 채점 직후에 함께 열린다. 연습장은 문제마다 따로.
  */
 import { useState } from 'react';
-import { Star, X } from 'lucide-react';
+import { ArrowLeft, Star, X } from 'lucide-react';
 import type { QuizFilter } from '../../app/contracts';
-import { quizBuckets } from '../../core';
+import { quizBuckets, type QuizGenMode } from '../../core';
 import { useData, useRefreshSubject } from '../../data/DataProvider';
 import type { Id, Quiz, SubjectSnapshot } from '../../types/schema';
 import { QUIZ_FORMAT_LABEL } from '../../types/schema';
@@ -28,19 +28,24 @@ type Props = {
   layoutNote: string;
   onToggleLayout: () => void;
   onClose: () => void;
-  onMake: () => void; // 자료 준비 모드에서 문제 만들기
+  /** ⚔️ 새 문제 만들기 (미생성만 / 피해서 추가 / 덮어쓰기) */
+  onGenerate: (mode: QuizGenMode) => void;
+  /** 이 범위에서 문제가 0개인 단원 수 */
+  emptyUnits: number;
   urls: Map<string, string>; // 그림 key → URL (빈 자리는 없음)
 };
 
 type Grade = { picked: number | null; correct: boolean | null };
 
-export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, openBook, layoutNote, onToggleLayout, onClose, onMake, urls }: Props) {
+export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, openBook, layoutNote, onToggleLayout, onClose, onGenerate, emptyUnits, urls }: Props) {
   const buckets = quizBuckets(snap, unitIds);
   const pick = (f: QuizFilter): Exclude<QuizFilter, 'auto'> =>
     f !== 'auto' ? f : buckets.unsolved.length ? 'unsolved' : buckets.wrong.length ? 'wrong' : 'all';
   const listOf = (f: Exclude<QuizFilter, 'auto'>): Quiz[] =>
     f === 'all' ? [...buckets.unsolved, ...buckets.wrong, ...buckets.correct] : buckets[f];
 
+  // 문제 도전으로 열면 먼저 "어떻게 풀지" 고른다. 홈 단축키처럼 묶음이 정해져 오면 바로 푼다
+  const [stage, setStage] = useState<'choose' | 'solve'>(initialFilter === 'auto' ? 'choose' : 'solve');
   const [filter, setFilter] = useState(() => pick(initialFilter));
   // 푸는 동안 목록이 바뀌지 않게 열 때의 순서를 고정한다
   const [order, setOrder] = useState<Id[]>(() => listOf(pick(initialFilter)).map((q) => q.id));
@@ -57,11 +62,14 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, openBook, 
     setFilter(f);
     setOrder(listOf(f).map((q) => q.id));
     setAt(0);
+    setStage('solve');
   }
+  const suggest = pick('auto');
 
   return (
     <section className={`qp ${openBook ? 'open-book' : 'closed-book'}`} aria-label="문제 풀이">
       <header className="qp-head">
+        {stage === 'solve' && <Button size="small" variant="ghost" aria-label="어떻게 풀지 다시 고르기" onClick={() => setStage('choose')}><ArrowLeft size={16} aria-hidden /></Button>}
         <div className="qp-title">
           <strong>문제 도전</strong>
           <span className="muted">{scopeTitle}</span>
@@ -70,10 +78,39 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, openBook, 
         <Button size="small" variant="ghost" aria-label="문제 닫기" onClick={onClose}><X size={16} aria-hidden /></Button>
       </header>
 
-      {total === 0 ? (
+      {stage === 'choose' ? (
+        <div className="qp-choose">
+          <h3>어떻게 풀까요?</h3>
+          {total > 0 ? (
+            <div className="qp-choose-grid">
+              {FILTERS.map((f) => {
+                const n = listOf(f.id).length;
+                const label = { unsolved: '✍️ 안 푼 문제', wrong: '❗ 틀린 문제 다시', bookmarked: '⭐ 별표한 문제', all: '🔁 전부 다시' }[f.id];
+                return (
+                  <button key={f.id} className={`qp-pick ${suggest === f.id ? 'suggest' : ''}`} disabled={!n} onClick={() => choose(f.id)}>
+                    <strong>{label}</strong><span>{n}문제</span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : <p className="muted">이 범위에는 아직 문제가 없어요. 아래에서 AI로 만들어요.</p>}
+          <h3>⚔️ 새 문제 만들기</h3>
+          <div className="qp-choose-grid">
+            <button className={`qp-pick ${total === 0 || emptyUnits > 0 ? 'suggest' : ''}`} disabled={emptyUnits === 0} onClick={() => onGenerate('empty')}>
+              <strong>⚡ 미생성 단원만 채우기</strong><span>문제 없는 단원 {emptyUnits}개</span>
+            </button>
+            <button className="qp-pick" disabled={total === 0} onClick={() => onGenerate('append')}>
+              <strong>➕ 기존 문제 피해서 추가</strong><span>지금 {total}문제와 겹치지 않게</span>
+            </button>
+            <button className="qp-pick" disabled={total === 0} onClick={() => onGenerate('overwrite')}>
+              <strong>🔄 새로 덮어쓰기</strong><span>기존 문제는 숨김(기록 보존)</span>
+            </button>
+          </div>
+        </div>
+      ) : total === 0 ? (
         <div className="qp-empty">
           <p>이 범위에는 아직 문제가 없어요.</p>
-          <Button variant="primary" onClick={onMake}>🛠️ 자료 준비 모드에서 문제 만들기</Button>
+          <Button variant="primary" onClick={() => onGenerate('empty')}>⚔️ 새 문제 만들기</Button>
         </div>
       ) : (
         <>
@@ -90,7 +127,7 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, openBook, 
               <p>이 묶음은 다 풀었어요.</p>
               <div className="qp-row">
                 {buckets.wrong.length > 0 && <Button variant="primary" onClick={() => choose('wrong')}>틀린 문제 {buckets.wrong.length}개 다시</Button>}
-                <Button onClick={onMake}>새 문제 만들기</Button>
+                <Button onClick={() => setStage('choose')}>다른 방법 고르기</Button>
               </div>
             </div>
           ) : (

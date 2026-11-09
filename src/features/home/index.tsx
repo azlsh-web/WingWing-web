@@ -30,7 +30,7 @@ function shortcutsFor(snap: SubjectSnapshot): Shortcut[] {
   if (b.wrong.length) out.push({ key: 'wrong', label: `❗ 미해결 오답 ${b.wrong.length}개 바로 풀기`, target: { subjectId, quiz: 'wrong' } });
   if (b.unsolved.length) out.push({ key: 'unsolved', label: `✍️ 안 푼 문제 ${b.unsolved.length}개 풀기`, target: { subjectId, quiz: 'unsolved' } });
   const empty = unitsWithoutQuiz(snap);
-  if (empty.length) out.push({ key: 'empty', label: `🧩 문제 없는 단원 ${empty.length}개 채우기`, target: { subjectId, ai: 'quiz' } });
+  if (empty.length) out.push({ key: 'empty', label: `🧩 문제 없는 단원 ${empty.length}개 채우기`, target: { subjectId, quiz: 'auto' } });
   return out;
 }
 
