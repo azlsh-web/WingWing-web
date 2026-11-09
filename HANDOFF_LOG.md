@@ -11,6 +11,14 @@
 
 ---
 
+## [2026-11-09] Claude Lead → Wave 1 — 세션 8개 출발
+
+- GitHub 원격 `azlsh-web/WingWing-web` 연결 확인(사용자 생성). 워크트리 브랜치는 `azlsh-web/w1-*`.
+- 실행 중: C1·C2·C3·C4(codex), D1·D3(claude) — 작업 중 확인.
+- **막힘: G1·G2(gemini).** Gemini CLI가 Google 로그인 단계에서 "개인용 Gemini Code Assist 클라이언트 지원 종료(Antigravity로 이전)" 메시지로 실패. 사용자 결정 대기: API 키 로그인 또는 다른 에이전트로 재배정.
+- G1·G2·D3 워크트리에 `samples/opensource-sw/` 복사 완료.
+- D2는 Supabase 준비 후 출발.
+
 ## [2026-11-09] Claude Lead → 사용자·Wave 1 — Phase 0 완료 (L0-b, L0-c)
 
 - **한 일**
