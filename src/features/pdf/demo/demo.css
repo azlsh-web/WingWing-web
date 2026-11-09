@@ -1,0 +1,41 @@
+.pdf-demo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  height: 100vh;
+}
+.pdf-demo > label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.pdf-demo textarea {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+.pdf-demo-ticks {
+  position: fixed;
+  right: var(--space-2);
+  top: var(--space-2);
+  margin: 0;
+  font-family: var(--font-mono);
+  color: var(--color-text-muted);
+}
+.pdf-demo-result {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  list-style: none;
+  padding: 0;
+}
+.pdf-demo-result li {
+  display: flex;
+  flex-direction: column;
+  max-width: 320px;
+  font-size: var(--text-sm);
+}
+.pdf-demo-result img {
+  max-width: 320px;
+  border: 1px solid var(--color-border);
+}
