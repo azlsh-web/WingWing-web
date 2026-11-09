@@ -94,7 +94,7 @@ export function SubjectForm({ snap, onClose, onCreated }: { snap?: SubjectSnapsh
           <label className="ui-field">과목명<input autoFocus required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} placeholder="예: 일반생물학" /></label>
 
           <section className="hf-sec">
-            <div className="hf-head"><h3>시간표</h3><Button size="small" onClick={() => setSlots([...slots, { key: key(), dayOfWeek: 1, startTime: '09:00', endTime: '10:15' }])}><Plus size={14} aria-hidden />수업 추가</Button></div>
+            <div className="hf-head"><h3>시간표</h3><Button size="small" variant="ghost" onClick={() => setSlots([...slots, { key: key(), dayOfWeek: 1, startTime: '09:00', endTime: '10:15' }])} className="hf-add" aria-label="수업 추가" title="수업 추가"><Plus size={16} aria-hidden /></Button></div>
             <p className="hf-help">수업 시간에 홈 맨 위에 LIVE 배너가 떠요.</p>
             {slots.map((slot, i) => (
               <div className="hf-row" key={slot.key}>
@@ -108,7 +108,7 @@ export function SubjectForm({ snap, onClose, onCreated }: { snap?: SubjectSnapsh
           </section>
 
           <section className="hf-sec">
-            <div className="hf-head"><h3>시험</h3><Button size="small" onClick={() => setExams([...exams, newExam(exams)])}><Plus size={14} aria-hidden />시험 추가</Button></div>
+            <div className="hf-head"><h3>시험</h3><Button size="small" variant="ghost" onClick={() => setExams([...exams, newExam(exams)])} className="hf-add" aria-label="시험 추가" title="시험 추가"><Plus size={16} aria-hidden /></Button></div>
             <p className="hf-help">오픈북이면 문제를 개념 옆에, 클로즈북이면 시험지처럼 띄워요.</p>
             {exams.map((exam, i) => (
               <div className="hf-exam" key={exam.key}>
