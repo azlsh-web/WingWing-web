@@ -1,4 +1,8 @@
-import { useEffect, useId, useRef, useState } from 'react';
+/**
+ * 복붙 매핑 엔진 — 모든 AI 작업(뼈대·수업 반영·문제)의 공통 마이크로 인터랙션.
+ * 버튼 → 프롬프트 클립보드 복사 + 작은 입력창 → 붙여넣는 순간 검증 → 파란 [✨ 생성하기] → 반영 → 되돌리기.
+ */
+import { useEffect, useId, useRef, useState, type ClipboardEvent } from 'react';
 import type { AIRoundTripProps } from '../../app/contracts';
 import { ApplyError, buildPrompt, parsePayload, planApply } from '../../core';
 import { useData, useRefreshSubject } from '../../data/DataProvider';
@@ -7,61 +11,64 @@ import { Button } from '../../ui';
 import './AIRoundTrip.css';
 
 type Issue = { path: string; message: string };
-type Pending = { request: PromptRequest; prompt: string; manual: boolean };
+type Pending = { request: PromptRequest; prompt: string; copied: boolean };
 type State =
   | { step: 'idle' }
-  | (Pending & { step: 'copied' })
-  | (Pending & { step: 'invalid' | 'rejected'; errors: Issue[] })
+  | (Pending & { step: 'waiting'; errors: Issue[]; checking: boolean })
   | (Pending & { step: 'ready'; payload: AIMappingPayload; summary: string })
-  | { step: 'applied'; job: AIApplyJob; figures: number };
+  | { step: 'applied'; job: AIApplyJob; summary: string };
 
 const fixtures = import.meta.env.DEV
   ? import.meta.glob<string>('../../../fixtures/payloads/**/*.{json,txt}', { query: '?raw', import: 'default' })
   : {};
 const folders = { UPSERT_SKELETON: 'upsert-skeleton', APPEND_QUIZZES: 'append-quizzes', UPGRADE_FROM_LECTURE: 'upgrade-from-lecture' };
-const titles = { idle: 'AI로 학습 자료 만들기', copied: 'AI 답변 붙여넣기', invalid: '답변을 확인해 주세요', rejected: '이 답변을 사용할 수 없습니다', ready: '생성할 내용 미리보기', applied: '학습 자료에 반영했습니다' };
 
 // 범위가 바뀌면 이전 요청과 답변이 새 화면에 남지 않게 한다.
 export function AIRoundTrip(props: AIRoundTripProps) {
   return <RoundTrip key={JSON.stringify(props.input)} {...props} />;
 }
 
-function RoundTrip({ input, label, prepare, beforeApply, onApplied, disabled, variant = 'default' }: AIRoundTripProps) {
+function RoundTrip({ input, label, hint, prepare, beforeApply, onApplied, disabled, variant = 'default', size = 'normal' }: AIRoundTripProps) {
   const port = useData();
   const refresh = useRefreshSubject();
   const id = useId();
-  const heading = useRef<HTMLHeadingElement>(null);
-  const trigger = useRef<HTMLElement>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
   const mounted = useRef(true);
-  const lock = useRef(false);
+  const ticket = useRef(0); // 늦게 끝난 검증이 최신 입력을 덮지 않게
+  const timer = useRef<number | undefined>(undefined);
   const [state, setState] = useState<State>({ step: 'idle' });
   const [answer, setAnswer] = useState('');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [showPrompt, setShowPrompt] = useState(false);
-  const [showDebug, setShowDebug] = useState(false);
-  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   useEffect(() => {
-    if (state.step !== 'idle') heading.current?.focus();
-  }, [state.step]);
+    mounted.current = true; // StrictMode는 마운트를 두 번 하므로 다시 켠다
+    return () => { mounted.current = false; window.clearTimeout(timer.current); };
+  }, []);
+  useEffect(() => { if (state.step === 'waiting' && !state.checking) box.current?.focus(); }, [state]);
 
   async function run(task: () => Promise<void>) {
-    if (lock.current || disabled) return;
-    lock.current = true;
+    if (busy || disabled) return;
     setBusy(true);
     setNotice('');
     try { await task(); }
     catch (error) { if (mounted.current) setNotice(error instanceof Error ? error.message : '처리하지 못했습니다. 다시 시도해 주세요.'); }
-    finally { lock.current = false; if (mounted.current) setBusy(false); }
+    finally { if (mounted.current) setBusy(false); }
   }
 
   function reset() {
+    window.clearTimeout(timer.current);
+    ticket.current++;
     setState({ step: 'idle' });
     setAnswer('');
     setNotice('');
     setShowPrompt(false);
-    setShowDebug(false);
-    requestAnimationFrame(() => trigger.current?.querySelector('button')?.focus());
+  }
+
+  async function copy(text: string) {
+    // 권한 창 등으로 응답이 오지 않으면 직접 복사로 넘어간다
+    const timeout = new Promise<boolean>((resolve) => window.setTimeout(() => resolve(false), 1500));
+    try { return await Promise.race([navigator.clipboard.writeText(text).then(() => true), timeout]); } catch { return false; }
   }
 
   async function start() {
@@ -71,115 +78,156 @@ function RoundTrip({ input, label, prepare, beforeApply, onApplied, disabled, va
       const snap = await port.getSnapshot(finalInput.subjectId);
       const { request, text } = buildPrompt(finalInput, snap);
       await port.savePromptRequest(request);
-      let manual = false;
-      try { await navigator.clipboard.writeText(text); } catch { manual = true; }
-      if (mounted.current) {
-        setAnswer('');
-        setShowPrompt(manual);
-        setState({ step: 'copied', request, prompt: text, manual });
-      }
+      const copied = await copy(text);
+      if (!mounted.current) return;
+      setAnswer('');
+      setShowPrompt(!copied);
+      setState({ step: 'waiting', request, prompt: text, copied, errors: [], checking: false });
     });
   }
 
   async function requestIssue(request: PromptRequest): Promise<Issue | null> {
     const saved = await port.getPromptRequest(request.requestId);
-    if (!saved) return { path: 'requestId', message: '요청 기록이 없거나 만료되었습니다. 프롬프트를 새로 복사해 주세요.' };
-    if (saved.subjectId !== input.subjectId || request.subjectId !== input.subjectId)
-      return { path: 'requestId', message: '다른 과목의 요청입니다. 현재 과목에서 프롬프트를 새로 복사해 주세요.' };
-    if (saved.action !== request.action || saved.createdAt !== request.createdAt)
-      return { path: 'requestId', message: '요청 기록이 변경되었습니다. 프롬프트를 새로 복사해 주세요.' };
+    if (!saved || saved.subjectId !== input.subjectId || saved.createdAt !== request.createdAt)
+      return { path: 'requestId', message: '이 답변의 요청 기록을 찾지 못했어요. 프롬프트를 새로 복사해 주세요.' };
     const jobs = await port.listApplyJobs(request.subjectId);
-    if (jobs.some(job => job.requestId === request.requestId))
-      return { path: 'requestId', message: '이미 사용한 요청입니다. 다시 생성하려면 프롬프트를 새로 복사해 주세요.' };
+    if (jobs.some((job) => job.requestId === request.requestId && !job.undoneAt))
+      return { path: 'requestId', message: '이미 반영한 답변이에요. 더 만들려면 프롬프트를 새로 복사해 주세요.' };
     return null;
   }
 
   async function validate(text: string, pending: Pending) {
+    const mine = ++ticket.current;
+    if (!text.trim()) { setState({ ...pending, step: 'waiting', errors: [], checking: false }); return; }
+    setState({ ...pending, step: 'waiting', errors: [], checking: true });
+    let next: State;
     const issue = await requestIssue(pending.request);
-    if (issue) { if (mounted.current) setState({ ...pending, step: 'rejected', errors: [issue] }); return; }
-    try {
+    if (issue) next = { ...pending, step: 'waiting', errors: [issue], checking: false };
+    else {
       const result = parsePayload(text, pending.request);
-      if (!mounted.current) return;
-      if (!result.ok) {
-        setState({
-          ...pending,
-          step: result.errors.some(error => error.path === 'requestId') ? 'rejected' : 'invalid',
-          errors: result.errors,
-        });
-        return;
+      if (!result.ok) next = { ...pending, step: 'waiting', errors: result.errors, checking: false };
+      else {
+        try {
+          // 저장 전에 잘못된 참조까지 잡으려고 병합 계획을 미리 세워 본다
+          planApply(result.payload, pending.request, await port.getSnapshot(pending.request.subjectId));
+          next = { ...pending, step: 'ready', payload: result.payload, summary: result.summary };
+        } catch (error) {
+          next = { ...pending, step: 'waiting', checking: false, errors: [{ path: '', message: error instanceof ApplyError ? error.message : '답변 구조를 읽지 못했어요. AI에 같은 프롬프트로 다시 요청해 주세요.' }] };
+        }
       }
-      // 코어의 병합 검사를 미리 실행해 저장 전에 잘못된 참조도 보여 준다.
-      planApply(result.payload, pending.request, await port.getSnapshot(pending.request.subjectId));
-      if (mounted.current) setState({ ...pending, step: 'ready', payload: result.payload, summary: result.summary });
-    } catch (error) {
-      if (mounted.current) setState({
-        ...pending,
-        step: 'invalid',
-        errors: [{ path: '답변 구조·적용 계획', message: error instanceof ApplyError ? error.message : '답변 구조를 읽지 못했습니다. AI에 현재 프롬프트로 JSON 답변을 다시 요청해 주세요.' }],
-      });
     }
+    if (mounted.current && mine === ticket.current) setState(next);
+  }
+
+  function onPaste(event: ClipboardEvent<HTMLTextAreaElement>, pending: Pending) {
+    const text = event.clipboardData.getData('text');
+    if (!text) return;
+    event.preventDefault();
+    setAnswer(text);
+    window.clearTimeout(timer.current);
+    void validate(text, pending);
+  }
+
+  function onType(text: string, pending: Pending) {
+    setAnswer(text);
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => void validate(text, pending), 500);
   }
 
   async function generate(ready: Extract<State, { step: 'ready' }>) {
     await run(async () => {
       const issue = await requestIssue(ready.request);
-      if (issue) { setState({ ...ready, step: 'rejected', errors: [issue] }); return; }
-      const snap = await port.getSnapshot(ready.request.subjectId);
-      const plan = planApply(ready.payload, ready.request, snap);
-      // 그림 확인·업로드 같은 앞단계가 취소되면 반영하지 않고 ready에 머문다
+      if (issue) { setState({ ...ready, step: 'waiting', errors: [issue], checking: false }); return; }
+      const plan = planApply(ready.payload, ready.request, await port.getSnapshot(ready.request.subjectId));
+      // 그림 확인 같은 앞단계가 취소되면 반영하지 않고 준비 상태에 머문다
       if (beforeApply && !(await beforeApply(plan))) return;
       const job = await port.applyPlan(plan);
-      if (mounted.current) setState({ step: 'applied', job, figures: plan.figures.length });
-      // 저장 성공 뒤 갱신 실패가 재적용으로 이어지지 않게 성공 상태를 먼저 남긴다.
+      if (mounted.current) setState({ step: 'applied', job, summary: ready.summary });
       await refresh(job.subjectId);
       if (mounted.current) onApplied?.(job);
     });
   }
 
-  const pending = state.step !== 'idle' && state.step !== 'applied' ? state : null;
+  if (state.step === 'idle') {
+    return (
+      <div className="airt idle">
+        <Button variant={variant} size={size} onClick={start} disabled={disabled || busy}>{busy ? '프롬프트 준비 중…' : label}</Button>
+        {hint && <span className="airt-hint">{hint}</span>}
+        {notice && <p className="airt-error" role="alert">{notice}</p>}
+      </div>
+    );
+  }
+
+  if (state.step === 'applied') {
+    return (
+      <div className="airt applied" role="status">
+        <span className="airt-done">✓ 반영했어요 · {state.summary}</span>
+        <Button size="small" disabled={busy} onClick={() => run(async () => { await port.undoApplyJob(state.job.id); await refresh(state.job.subjectId); if (mounted.current) reset(); })}>{busy ? '되돌리는 중…' : '되돌리기'}</Button>
+        <Button size="small" variant="ghost" onClick={reset}>닫기</Button>
+      </div>
+    );
+  }
+
+  const pending = state;
   return (
-    <section ref={trigger} className="airt" aria-label="AI 왕복" aria-busy={busy} data-step={state.step}>
-      {state.step === 'idle' ? <Button variant={variant} onClick={start} disabled={disabled || busy}>{busy ? '프롬프트 준비 중…' : label}</Button> : <>
-        <h3 className="airt-heading" ref={heading} tabIndex={-1}>{titles[state.step]}</h3>
-        <ol className="airt-steps" aria-label="진행 단계">
-          {['프롬프트 복사', '답변 검증', '생성·반영'].map((text, index) => <li key={text} aria-current={(state.step === 'applied' ? 2 : state.step === 'copied' ? 0 : 1) === index ? 'step' : undefined}>{index + 1}. {text}</li>)}
-        </ol>
-      </>}
-      {pending && <>
-        <p className="airt-help">{pending.manual ? '자동 복사에 실패했습니다. 아래 프롬프트를 선택한 뒤 Ctrl+C 또는 ⌘C로 복사해 주세요.' : '프롬프트를 복사했습니다. 내 AI에 붙여넣고, 받은 답변 전체를 가져오세요.'}</p>
-        <div className="airt-prompt">
-          <Button size="small" aria-expanded={showPrompt} aria-controls={`${id}-prompt`} onClick={() => setShowPrompt(value => !value)}>프롬프트 직접 복사</Button>
-          <div id={`${id}-prompt`} hidden={!showPrompt}>
-            <label className="airt-label">복사할 프롬프트<textarea readOnly value={pending.prompt} rows={7} onFocus={event => event.currentTarget.select()} /></label>
-          </div>
+    <div className={`airt ${state.step}`} aria-busy={busy}>
+      <div className="airt-bar">
+        <span className="airt-step">{pending.copied ? '📋 프롬프트 복사됨' : '📋 아래 프롬프트를 직접 복사하세요'}</span>
+        <span className="airt-sub">내 AI에 붙여넣고, 받은 답을 그대로 여기에 붙여넣으세요</span>
+        <span className="airt-links">
+          <button type="button" onClick={() => void copy(pending.prompt).then((ok) => ok && setState({ ...state, copied: true }))}>다시 복사</button>
+          <button type="button" aria-expanded={showPrompt} aria-controls={`${id}-prompt`} onClick={() => setShowPrompt((v) => !v)}>프롬프트 보기</button>
+          <button type="button" onClick={reset}>취소</button>
+        </span>
+      </div>
+      {showPrompt && <textarea id={`${id}-prompt`} className="airt-prompt ui-input" readOnly rows={6} value={pending.prompt} onFocus={(e) => e.currentTarget.select()} />}
+
+      {state.step === 'ready' ? (
+        <div className="airt-ready">
+          <Button variant="primary" className="airt-go" disabled={busy || disabled} onClick={() => generate(state)}>
+            {busy ? '반영하는 중…' : `✨ 생성하기`}
+          </Button>
+          <span className="airt-summary">{state.summary}{state.payload.action === 'UPSERT_SKELETON' && !!state.payload.figures?.length && ' · 그림 영역을 확인한 뒤 반영해요'}</span>
+          <button type="button" className="airt-again" onClick={() => { setAnswer(''); setState({ ...state, step: 'waiting', errors: [], checking: false }); }}>다른 답변 붙여넣기</button>
         </div>
-        <form className="airt-form" onSubmit={event => { event.preventDefault(); void run(() => validate(answer, pending)); }}>
-          <label className="airt-label" htmlFor={`${id}-answer`}>AI 답변 전체<textarea id={`${id}-answer`} className="airt-input" value={answer} rows={6} disabled={busy || disabled} aria-invalid={state.step === 'invalid' || state.step === 'rejected'} aria-describedby={state.step === 'invalid' || state.step === 'rejected' ? `${id}-errors` : undefined} onChange={event => { setAnswer(event.target.value); if (state.step !== 'copied') setState({ ...pending, step: 'copied' }); }} placeholder="AI가 돌려준 JSON 또는 답변 전체를 붙여넣으세요." /></label>
-          {(state.step === 'invalid' || state.step === 'rejected') && <ul id={`${id}-errors`} className="airt-errors" role="alert">{state.errors.map((error, index) => <li key={index}><strong>{error.path || '답변 전체'}</strong>: {error.message}</li>)}</ul>}
-          {state.step === 'ready' && <div className="airt-preview" role="status"><strong>검증을 통과했습니다</strong><p>{state.summary}</p><span>생성하기를 누르면 현재 과목에 반영됩니다.</span>{state.payload.action === 'UPSERT_SKELETON' && !!state.payload.figures?.length && <p>그림 위치 {state.payload.figures.length}개를 포함합니다. 생성하기를 누르면 강의노트에서 그림 영역을 확인한 뒤 반영합니다.</p>}</div>}
-          <div className="airt-actions">
-            {state.step === 'ready' ? <Button variant="primary" disabled={busy || disabled} onClick={() => generate(state)}>{busy ? '반영 중…' : '✨ 생성하기'}</Button> : <Button type="submit" variant="primary" disabled={!answer.trim() || busy || disabled}>{busy ? '검증 중…' : '답변 검증하기'}</Button>}
-            {state.step === 'rejected' && <Button disabled={busy || disabled} onClick={start}>새 프롬프트 복사</Button>}
-            <Button variant="ghost" disabled={busy} onClick={reset}>취소</Button>
-          </div>
-        </form>
-        {import.meta.env.DEV && <div className="airt-debug">
-          <Button size="small" aria-expanded={showDebug} aria-controls={`${id}-fixtures`} onClick={() => setShowDebug(value => !value)}>개발용 답변 예시</Button>
-          <div id={`${id}-fixtures`} hidden={!showDebug}>
-            <p className="airt-help">샘플 과목의 목차를 참조합니다. 요청 번호만 현재 요청에 맞춥니다.</p>
-            <div className="airt-fixtures">{Object.entries(fixtures).filter(([path]) => path.includes(`/${folders[pending.request.action]}/`) && /\/(valid|invalid)-/.test(path)).map(([path, load]) => <Button key={path} size="small" disabled={busy || disabled} onClick={() => run(async () => {
-              const text = (await load()).replaceAll('rq_fixture', pending.request.requestId);
-              if (mounted.current) setAnswer(text);
-              await validate(text, pending);
-            })}>{path.split('/').at(-1)}</Button>)}</div>
-          </div>
-        </div>}
-      </>}
-      {state.step === 'applied' && <>
-        <p className="airt-help" role="status">반영을 완료했습니다.{state.figures > 0 && ` 그림 ${state.figures}개를 함께 넣었습니다.`}</p>
-        <div className="airt-actions"><Button disabled={busy || disabled} onClick={() => run(async () => { await port.undoApplyJob(state.job.id); if (mounted.current) reset(); await refresh(state.job.subjectId); })}>{busy ? '되돌리는 중…' : '되돌리기'}</Button><Button variant="ghost" disabled={busy} onClick={reset}>닫기</Button></div>
-      </>}
-      {notice && <p className="airt-errors" role="alert">{notice}</p>}
-    </section>
+      ) : (
+        <>
+          <textarea
+            ref={box}
+            className={`airt-paste ui-input ${state.errors.length ? 'invalid' : ''}`}
+            rows={2}
+            value={answer}
+            aria-label="AI 답변 붙여넣기"
+            aria-invalid={state.errors.length > 0}
+            aria-describedby={state.errors.length ? `${id}-errors` : undefined}
+            placeholder="여기에 Ctrl+V — 붙여넣는 순간 형식을 검사해요"
+            disabled={busy || disabled}
+            onPaste={(e) => onPaste(e, pending)}
+            onChange={(e) => onType(e.target.value, pending)}
+          />
+          {state.checking && <p className="airt-hint" role="status">형식 검사 중…</p>}
+          {state.errors.length > 0 && (
+            <ul id={`${id}-errors`} className="airt-error" role="alert">
+              {state.errors.slice(0, 5).map((e, i) => <li key={i}>{e.path && <code>{e.path}</code>} {e.message}</li>)}
+              {state.errors.length > 5 && <li>외 {state.errors.length - 5}개</li>}
+            </ul>
+          )}
+        </>
+      )}
+
+      {import.meta.env.DEV && state.step === 'waiting' && (
+        <details className="airt-dev">
+          <summary>개발용 답변 예시</summary>
+          {Object.entries(fixtures)
+            .filter(([path]) => path.includes(`/${folders[pending.request.action]}/`) && /\/(valid|invalid)-/.test(path))
+            .map(([path, load]) => (
+              <button type="button" key={path} onClick={() => void load().then((raw) => { const text = raw.replaceAll('rq_fixture', pending.request.requestId); setAnswer(text); return validate(text, pending); })}>
+                {path.split('/').at(-1)}
+              </button>
+            ))}
+        </details>
+      )}
+      {notice && <p className="airt-error" role="alert">{notice}</p>}
+    </div>
   );
 }

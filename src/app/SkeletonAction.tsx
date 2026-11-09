@@ -23,7 +23,7 @@ function pickPdf(): Promise<File | null> {
 
 type Review = { plan: ApplyPlan; file: File; materialId: Id; resolve: (ok: boolean) => void };
 
-export function SkeletonAction({ subjectId, label, variant }: { subjectId: Id; label: string; variant: 'primary' | 'default' }) {
+export function SkeletonAction({ subjectId, label, variant, hint }: { subjectId: Id; label: string; variant: 'primary' | 'default'; hint?: string }) {
   const port = useData();
   const toast = useToast();
   // 프롬프트를 복사할 때 고른 PDF. 붙여넣은 뒤 그림을 자를 때 다시 쓴다(서버에 올리지 않음)
@@ -71,7 +71,7 @@ export function SkeletonAction({ subjectId, label, variant }: { subjectId: Id; l
 
   return (
     <>
-      <AIRoundTrip input={{ subjectId, action: 'UPSERT_SKELETON' }} label={label} variant={variant} prepare={prepare} beforeApply={beforeApply} />
+      <AIRoundTrip input={{ subjectId, action: 'UPSERT_SKELETON' }} label={label} hint={hint} variant={variant} prepare={prepare} beforeApply={beforeApply} />
       {review && (
         <dialog ref={dialog} className="app-figure-dialog" aria-label="그림 영역 확인" onCancel={(e) => { e.preventDefault(); finish(false); }}>
           <FigureReview

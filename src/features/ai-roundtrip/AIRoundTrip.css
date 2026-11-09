@@ -1,18 +1,25 @@
-.airt { display: grid; gap: var(--space-3); width: 100%; min-width: 0; }
-.airt-heading { margin: 0; font-size: var(--text-md); }
-.airt-steps { display: flex; flex-wrap: wrap; gap: var(--space-2); list-style: none; padding: 0; margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); }
-.airt-steps li { padding: var(--space-1) var(--space-2); border-radius: var(--radius); background: var(--color-surface); }
-.airt-steps [aria-current] { color: var(--color-accent); background: var(--color-accent-soft); }
-.airt-help, .airt-prompt, .airt-debug { margin: 0; font-size: var(--text-sm); color: var(--color-text-muted); overflow-wrap: anywhere; }
-.airt-prompt .airt-label { margin-top: var(--space-2); }
-.airt-form, .airt-label { display: grid; gap: var(--space-2); min-width: 0; font-size: var(--text-sm); }
-.airt-form { gap: var(--space-3); }
-.airt textarea { width: 100%; min-width: 0; resize: vertical; font: var(--text-sm) / 1.6 var(--font-mono); padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-bg); color: var(--color-text); }
-.airt textarea[aria-invalid='true'] { border-color: var(--color-danger); }
-.airt-errors { margin: 0; padding-left: var(--space-4); color: var(--color-danger); font-size: var(--text-sm); overflow-wrap: anywhere; }
-.airt-preview { padding: var(--space-4); border-radius: var(--radius); background: var(--color-accent-soft); font-size: var(--text-sm); overflow-wrap: anywhere; }
-.airt-preview p { margin: var(--space-2) 0; }
-.airt-actions, .airt-fixtures { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
-.airt-fixtures { margin-top: var(--space-2); }
-.airt-fixtures button { max-width: 100%; overflow-wrap: anywhere; }
-.airt :is(button, textarea, h3):focus-visible { outline: 2px solid var(--color-accent); outline-offset: var(--space-1); }
+.airt.idle { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.airt-hint { font-size: var(--text-xs); color: var(--color-text-muted); margin: 0; }
+.airt.waiting, .airt.ready { display: grid; gap: var(--space-2); padding: var(--space-3); border: 1px dashed var(--color-accent); border-radius: var(--radius); background: var(--color-accent-soft); width: 100%; }
+.airt-bar { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); font-size: var(--text-sm); }
+.airt-step { font-weight: 700; color: var(--color-accent); }
+.airt-sub { color: var(--color-text-muted); font-size: var(--text-xs); }
+.airt-links { margin-left: auto; display: flex; gap: var(--space-3); }
+.airt-links button, .airt-again, .airt-dev button { border: 0; background: none; padding: 0; cursor: pointer; color: var(--color-text-muted); font-size: var(--text-xs); text-decoration: underline; text-underline-offset: 2px; }
+.airt-links button:hover, .airt-again:hover { color: var(--color-text); }
+.airt-paste { min-height: 44px; font-family: var(--font-mono); font-size: var(--text-xs); }
+.airt-paste.invalid { border-color: var(--color-danger); }
+.airt-prompt { font-family: var(--font-mono); font-size: var(--text-xs); }
+.airt-ready { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); animation: airt-pop 0.18s ease-out; }
+.airt-go { min-height: 44px; padding: 0 var(--space-6); font-size: var(--text-md); box-shadow: 0 6px 18px rgb(47 91 234 / 0.3); }
+.airt-summary { font-size: var(--text-sm); font-weight: 600; }
+.airt-again { margin-left: auto; }
+.airt-error { margin: 0; padding: 0 0 0 1.1em; color: var(--color-danger); font-size: var(--text-xs); }
+.airt-error code { font-size: 11px; background: var(--color-surface); padding: 0 4px; border-radius: 4px; }
+.airt.applied { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--color-ok-soft); }
+.airt-done { font-size: var(--text-sm); font-weight: 600; color: var(--color-ok); margin-right: auto; }
+.airt-dev { font-size: var(--text-xs); color: var(--color-text-muted); }
+.airt-dev[open] { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.airt-dev summary { cursor: pointer; width: 100%; }
+@keyframes airt-pop { from { transform: scale(0.96); opacity: 0.4; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .airt-ready { animation: none; } }

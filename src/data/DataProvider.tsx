@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components -- 훅과 Provider를 한 파일에 둔다 */
-import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext, useState, type ReactNode } from 'react';
-import type { Id } from '../types/schema';
+import type { Id, SubjectSnapshot } from '../types/schema';
 import type { DataPort } from './port';
 import { createMockPort } from './mock/mockPort';
 import { createSupabasePort } from './supabase';
@@ -48,6 +48,19 @@ export function useSubjectSnapshot(subjectId: Id | null) {
     queryFn: () => port.getSnapshot(subjectId!),
     enabled: subjectId !== null,
   });
+}
+
+/** 홈: 모든 과목의 스냅샷. 아직 못 읽은 과목은 빠진다 */
+export function useAllSnapshots(): { snapshots: SubjectSnapshot[]; pending: boolean } {
+  const port = useData();
+  const { data: subjects = [], isPending } = useSubjects();
+  const results = useQueries({
+    queries: subjects.map((s) => ({ queryKey: queryKeys.snapshot(s.id), queryFn: () => port.getSnapshot(s.id) })),
+  });
+  return {
+    snapshots: results.flatMap((r) => (r.data ? [r.data] : [])),
+    pending: isPending || results.some((r) => r.isPending),
+  };
 }
 
 /** 그림 key → 화면용 URL */

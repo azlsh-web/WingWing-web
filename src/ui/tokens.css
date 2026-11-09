@@ -1,86 +1,95 @@
-﻿/* 변수 이름은 공용 계약이므로 유지하고, 새 표현도 토큰으로 공유한다. */
+﻿/* 디자인 토큰. 색·간격은 여기 변수만 쓴다. */
 :root {
-  --color-bg: #f6f7fb;
+  --color-bg: #f4f3ef;
   --color-surface: #ffffff;
-  --color-text: #222b3b;
-  --color-text-muted: #647087;
-  --color-border: #dce2ec;
-  --color-accent: #4059cc;
+  --color-surface-2: #fafaf7;
+  --color-text: #1d2433;
+  --color-text-muted: #6a7282;
+  --color-border: #e3e1da;
+  --color-border-strong: #c9c6bc;
+  --color-accent: #2f5bea;
   --color-accent-contrast: #ffffff;
-  --color-accent-soft: #eaedfc;
-  --color-danger: #b52b42;
-  --color-highlight: #fff0a3;
-  --color-range: #d75336;
-  --color-backdrop: rgb(20 29 51 / 0.45);
-  --badge-empty-bg: #f2f4f8;
-  --badge-empty-fg: #647087;
-  --badge-neutral-bg: #edf0f7;
-  --badge-neutral-fg: #526079;
-  --badge-warn-bg: #fff0db;
-  --badge-warn-fg: #925000;
-  --badge-done-bg: #e3f3eb;
-  --badge-done-fg: #206645;
-  --bridge-border: none;
-  --concept-border: 2px solid #7f8da6;
-  --concept-radius: 12px;
-  --postit-bg: #fff8cf;
+  --color-accent-soft: #e8eefe;
+  --color-danger: #c4303c;
+  --color-live: #e5484d;
+  --color-live-soft: #fdecec;
+  --color-ok: #1f8a5b;
+  --color-ok-soft: #e3f4ec;
+  --color-warn: #b25e00;
+  --color-warn-soft: #fff1dc;
+  --color-highlight: #ffe98a;
+  --color-backdrop: rgb(18 24 38 / 0.45);
+  --badge-warn-fg: #b25e00;
+  --postit-bg: #fff6c2;
+  --postit-edge: #f0dd7a;
+  --concept-border: 1.5px solid #cfd5e3;
+  --concept-bg: #ffffff;
+
   --space-half: 2px;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
+  --space-5: 20px;
   --space-6: 24px;
   --space-8: 32px;
   --radius: 8px;
-  --radius-lg: 16px;
+  --radius-lg: 14px;
   --radius-pill: 999px;
-  --shadow: 0 16px 64px rgb(25 39 73 / 0.18);
-  --shadow-card: 0 6px 20px rgb(25 39 73 / 0.07);
-  --col1-width: 280px;
-  --col2-max: 820px;
+  --shadow: 0 18px 60px rgb(20 28 48 / 0.18);
+  --shadow-card: 0 1px 2px rgb(20 28 48 / 0.06), 0 4px 14px rgb(20 28 48 / 0.05);
+
+  --col1-width: 272px;
+  --col2-max: 760px;
   --col3-width: 320px;
-  --header-height: 64px;
+  --col3-quiz-width: 460px;
+  --header-height: 56px;
+
   --font-sans: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
   --font-mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
   --text-xs: 12px;
   --text-sm: 14px;
-  --text-md: 16px;
-  --text-lg: 18px;
-  --text-xl: 24px;
-  --text-hero: clamp(24px, 3vw, 34px);
+  --text-md: 15px;
+  --text-lg: 17px;
+  --text-xl: 22px;
   color-scheme: light;
 }
+
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-bg: #171c28;
-    --color-surface: #202736;
-    --color-text: #ecf0fa;
-    --color-text-muted: #aab6cd;
-    --color-border: #3d4960;
-    --color-accent: #a4b2ff;
-    --color-accent-contrast: #171e39;
-    --color-accent-soft: #2d375d;
-    --color-danger: #ff9cad;
-    --color-highlight: #69561c;
-    --color-range: #ffad94;
-    --badge-empty-bg: #293142;
-    --badge-empty-fg: #aab6cd;
-    --badge-neutral-bg: #333e54;
-    --badge-neutral-fg: #d4dcf0;
-    --badge-warn-bg: #4a351e;
-    --badge-warn-fg: #ffd091;
-    --badge-done-bg: #1e4034;
-    --badge-done-fg: #9de4bd;
-    --concept-border: 2px solid #99a9c8;
-    --postit-bg: #494020;
+    --color-bg: #15181f;
+    --color-surface: #1d212b;
+    --color-surface-2: #222733;
+    --color-text: #e9ecf3;
+    --color-text-muted: #9aa3b5;
+    --color-border: #313849;
+    --color-border-strong: #475169;
+    --color-accent: #7f9cff;
+    --color-accent-contrast: #0f1530;
+    --color-accent-soft: #263156;
+    --color-danger: #ff8f99;
+    --color-live: #ff6b70;
+    --color-live-soft: #3b1f23;
+    --color-ok: #6fd3a2;
+    --color-ok-soft: #1a3a2d;
+    --color-warn: #ffbd6b;
+    --color-warn-soft: #3d2c17;
+    --color-highlight: #6b5a14;
+    --badge-warn-fg: #ffbd6b;
+    --postit-bg: #3d3719;
+    --postit-edge: #5c5223;
+    --concept-border: 1.5px solid #3c465c;
+    --concept-bg: #1d212b;
     color-scheme: dark;
   }
 }
+
 *, *::before, *::after { box-sizing: border-box; }
-body { margin: 0; font: var(--text-md) / 1.6 var(--font-sans); color: var(--color-text); background: var(--color-bg); }
-button { font: inherit; color: inherit; }
-button, input, select, textarea { accent-color: var(--color-accent); }
-:focus-visible { outline: 3px solid var(--color-accent); outline-offset: var(--space-1); }
-code, pre { font-family: var(--font-mono); }
-mark { background: var(--color-highlight); color: inherit; border-radius: var(--space-half); padding: 0 var(--space-half); }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }
+html, body, #root { height: 100%; }
+body { margin: 0; font: var(--text-md) / 1.65 var(--font-sans); color: var(--color-text); background: var(--color-bg); -webkit-font-smoothing: antialiased; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+h1, h2, h3, h4 { letter-spacing: -0.02em; line-height: 1.3; }
+mark { background: var(--color-highlight); color: inherit; padding: 0 2px; border-radius: 3px; }
+.muted { color: var(--color-text-muted); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

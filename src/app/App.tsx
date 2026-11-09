@@ -1,82 +1,38 @@
 /**
- * 앱 셸: feature 화면을 조립한다. 소유: Lead.
- * 기억하는 값은 최소로 — subjectId, selectedNodeId, tab. 나머지는 데이터에서 계산한다.
+ * 앱 셸: 홈과 과목 화면을 오간다. 소유: Lead.
+ * 기억하는 값은 최소로 — 어느 화면인지와 과목 화면으로 들어갈 때의 목표(SubjectTarget)뿐.
  */
-import { Home } from 'lucide-react';
 import { useState } from 'react';
-import { useSubjectSnapshot } from '../data/DataProvider';
-import { HomePage } from '../features/home';
-import { LearnColumn, TocPanel } from '../features/learn';
-import { QuizWorkspace } from '../features/quiz';
+import { HomeScreen } from '../features/home';
+import { SubjectScreen } from '../features/study';
 import { SkeletonAction } from './SkeletonAction';
-import type { RenderSkeletonAction } from './contracts';
-import type { Id } from '../types/schema';
-import './App.css';
+import type { HomeView, RenderSkeletonAction, SubjectTarget } from './contracts';
 
-type Tab = 'learn' | 'quiz' | 'stats';
-const TABS: { id: Tab; label: string }[] = [
-  { id: 'learn', label: '학습' },
-  { id: 'quiz', label: '문제' },
-  { id: 'stats', label: '통계' },
-];
-
-function SubjectScreen({ subjectId, onHome }: { subjectId: Id; onHome: () => void }) {
-  const { data: snap } = useSubjectSnapshot(subjectId);
-  const [selectedNodeId, setSelectedNodeId] = useState<Id | null>(null);
-  const [tab, setTab] = useState<Tab>('learn');
-  const renderSkeletonAction: RenderSkeletonAction = ({ label, variant }) => (
-    <SkeletonAction subjectId={subjectId} label={label} variant={variant} />
-  );
-  const view = { subjectId, selectedNodeId, onSelectNode: setSelectedNodeId, renderSkeletonAction };
-
-  return (
-    <div className="app-subject">
-      <header className="app-header">
-        <button className="app-home" onClick={onHome} aria-label="과목 선택으로 돌아가기">
-          <Home size={20} aria-hidden="true" />
-        </button>
-        <button className="app-title" onClick={() => setSelectedNodeId(null)} title="과목 전체 선택">
-          {snap?.subject.name ?? ''}
-        </button>
-        <nav className="app-tabs" role="tablist">
-          {TABS.map((t) => (
-            <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}>
-              {t.label}
-            </button>
-          ))}
-        </nav>
-      </header>
-      <div className="app-columns">
-        <aside className="col-1">
-          <TocPanel {...view} />
-        </aside>
-        {tab === 'learn' && (
-          <>
-            <main className="col-2">
-              <LearnColumn {...view} />
-            </main>
-            <aside className="col-3" aria-label="포스트잇">
-              {/* Wave 2 (C6): 포스트잇 */}
-            </aside>
-          </>
-        )}
-        {tab === 'quiz' && (
-          <main className="col-23">
-            <QuizWorkspace {...view} conceptSlot={<LearnColumn {...view} />} />
-          </main>
-        )}
-        {tab === 'stats' && (
-          <main className="col-23">
-            <p className="muted">통계 탭은 Wave 2 (C7)에서 만든다.</p>
-          </main>
-        )}
-      </div>
-    </div>
-  );
-}
+type Route = { screen: 'home'; view: HomeView } | { screen: 'subject'; target: SubjectTarget; visit: number };
 
 export default function App() {
-  const [subjectId, setSubjectId] = useState<Id | null>(null);
-  if (!subjectId) return <HomePage onOpenSubject={setSubjectId} />;
-  return <SubjectScreen key={subjectId} subjectId={subjectId} onHome={() => setSubjectId(null)} />;
+  const [route, setRoute] = useState<Route>({ screen: 'home', view: 'queue' });
+
+  if (route.screen === 'home') {
+    return (
+      <HomeScreen
+        view={route.view}
+        onView={(view) => setRoute({ screen: 'home', view })}
+        onOpen={(target) => setRoute({ screen: 'subject', target, visit: Date.now() })}
+      />
+    );
+  }
+
+  const { subjectId } = route.target;
+  const renderSkeletonAction: RenderSkeletonAction = ({ label, variant, hint }) => (
+    <SkeletonAction subjectId={subjectId} label={label} variant={variant} hint={hint} />
+  );
+  return (
+    <SubjectScreen
+      key={route.visit} // 홈에서 다른 단축 버튼으로 들어오면 그 목표로 새로 연다
+      target={route.target}
+      onHome={() => setRoute({ screen: 'home', view: 'queue' })}
+      renderSkeletonAction={renderSkeletonAction}
+    />
+  );
 }

@@ -1,10 +1,11 @@
 /* eslint-disable react-refresh/only-export-components -- 공용 부품 묶음 */
 /**
- * 공용 UI 부품. 이름과 props는 계약(Lead), 모양은 C1이 다듬는다.
+ * 공용 UI 부품.
  */
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import ReactMarkdown, { defaultUrlTransform } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { ringOf, type Ring } from '../core';
 import type { MasteryStat } from '../types/schema';
 import './ui.css';
 
@@ -68,14 +69,26 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 }
 export const useToast = () => useContext(ToastContext);
 
-// ── Badge (숙련도)
-export function MasteryBadge({ stat }: { stat: MasteryStat | undefined }) {
-  if (!stat || stat.status === 'empty') return <span className="ui-badge empty" aria-label="문제 없음">–</span>;
-  const total = stat.correct + stat.wrong + stat.unsolved;
-  const pct = Math.round((stat.correct / total) * 100);
-  const icon = stat.status === 'warn' ? '⚠️ ' : stat.status === 'done' ? '✅ ' : '';
-  const label = `정답 ${stat.correct}, 오답 ${stat.wrong}, 미풀이 ${stat.unsolved}`;
-  return <span className={`ui-badge ${stat.status}`} title={label} aria-label={label}>{icon}{pct}%</span>;
+// ── 숙련도 링 ●/◐/○
+const RING_LABEL: Record<Ring, string> = { full: '모두 정답', half: '일부만 맞힘', none: '아직 안 풂', empty: '문제 없음' };
+/** 글꼴마다 ◐ 모양이 달라 SVG로 그린다 */
+export function MasteryRing({ stat }: { stat: MasteryStat | undefined }) {
+  const ring = ringOf(stat);
+  const detail = stat && ring !== 'empty' ? ` · 정답 ${stat.correct} 오답 ${stat.wrong} 미풀이 ${stat.unsolved}` : '';
+  const warn = stat?.status === 'warn';
+  return (
+    <span className={`ui-ring ${ring} ${warn ? 'warn' : ''}`} title={RING_LABEL[ring] + detail} role="img" aria-label={RING_LABEL[ring] + detail}>
+      <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden>
+        <circle cx="6" cy="6" r="4.75" fill={ring === 'full' ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.5" />
+        {ring === 'half' && <path d="M6 1.25 A4.75 4.75 0 0 1 6 10.75 Z" fill="currentColor" />}
+      </svg>
+    </span>
+  );
+}
+
+// ── 칩(작은 상태 표시)
+export function Chip({ tone = 'default', children }: { tone?: 'default' | 'live' | 'ok' | 'warn' | 'accent'; children: ReactNode }) {
+  return <span className={`ui-chip ${tone}`}>{children}</span>;
 }
 
 // ── Markdown (HTML은 렌더링하지 않는다. ![설명](fig:key), ==형광펜== 지원)
