@@ -60,8 +60,10 @@ orca worktree create --repo id:5f2ea005-5831-4f41-bb07-5c4ba15f192b --name w1-c2
 
 | 세션 | `--name` | `--agent` | 띄운 뒤 할 일 |
 |---|---|---|---|
-| G1 | `w1-g1-skeleton-prompt` | `gemini` | `samples/opensource-sw/`를 워크트리에 복사 |
-| G2 | `w1-g2-quiz-prompt` | `gemini` | 〃 |
+| G1 | `w1-g1-skeleton-prompt` | `gemini` → **`codex`** | `samples/opensource-sw/`를 워크트리에 복사 |
+| G2 | `w1-g2-quiz-prompt` | `gemini` → **`codex`** | 〃 |
+
+> **Gemini CLI 주의 (2026-11-09):** Google 계정 로그인은 "개인용 Gemini Code Assist 지원 종료" 안내 후 `/auth`로 통과되지만, 계정 사용량이 바닥나면 "Usage limit reached"로 응답이 오지 않는다. 한도가 풀리거나 AI Studio API 키를 넣기 전까지 G 세션은 Codex가 맡는다. 다른 에이전트로 띄울 때는 `GEMINI.md` 규칙을 프롬프트에 함께 넣는다.
 | C1 | `w1-c1-design-home` | `codex` | |
 | C2 | `w1-c2-ai-roundtrip` | `codex` | |
 | C3 | `w1-c3-learn-view` | `codex` | |

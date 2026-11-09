@@ -11,6 +11,12 @@
 
 ---
 
+## [2026-11-09] Claude Lead — G1·G2를 Codex로 재배정
+
+- Gemini CLI: Google 로그인은 `/auth`로 통과했지만 "Usage limit reached for gemini-3.8-flash"로 응답 없음(10분 이상 대기, 파일 변경 0). Gemini 터미널을 닫고 같은 워크트리에서 Codex로 다시 띄움.
+- 역할·경로 주인은 그대로(G1: `prompts/upsert-skeleton.md`·`_shared`·fixture, G2: `prompts/append-quizzes.md`·fixture). `GEMINI.md` 규칙(실제 PDF로 직접 실행, 저작권, 의존성 금지)을 프롬프트에 넣음.
+- 같은 시점 상태: C1·D1·D3 `in-review`(리뷰 대기), G1·G2 작업 중, D2는 Supabase 대기.
+
 ## [2026-11-09] Claude Lead — C2·C3·C4 리뷰·병합 (main `2057d0c`)
 
 - **리뷰:** 세 세션 모두 소유 경로만 수정, 의존성·공용 파일 변경 없음. 통합 후 테스트 16개·빌드·lint 통과.
