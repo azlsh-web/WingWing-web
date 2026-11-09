@@ -11,6 +11,15 @@
 
 ---
 
+## [2026-11-09 21:00] Claude Lead — 그림 수동 영역 지정 화면 삭제 (D9 변경)
+
+- 사용자 지시: 사용자가 박스를 쳐서 그림을 자르는 화면(FigureReview)은 UX를 해치므로 삭제.
+- 지금: AI가 PDF 전체를 보고 `figures`(쪽+bbox+캡션)와 `concept.mediaKeys`를 함께 돌려주면, 생성하기를 누를 때 브라우저가 PDF에서 자동으로 잘라 올리고 반영한다(`src/app/SkeletonAction.tsx`). 개념 Box 맨 위에 그림이 먼저 보인다.
+- 삭제: `src/features/pdf/FigureReview.*`, `src/features/pdf/demo/`. 유지: `crop.ts`·`geometry.ts`(자동 자르기에 씀).
+- 프롬프트 `prompts/upsert-skeleton.md` 규칙 6을 "시각 자료 자동 매핑"으로 강화(그림만 꼭 맞는 bbox, 원본 그림 번호를 캡션에, mediaKeys에 넣고 본문엔 중복 금지, 모르면 bbox 생략 → 쪽 전체).
+- 확인: 샘플 03 Git PDF + 개발용 답변으로 12쪽 그림이 자동으로 잘려 2.3.1 개념 Box 위에 표시됨.
+- 남은 위험: AI가 준 bbox가 틀리면 고칠 화면이 없다 → 필요하면 "쪽 전체로 바꾸기" 같은 한 번 누르기 대안만 검토.
+
 ## [2026-11-09 20:20] Claude Lead — 화면 v3 전면 교체 (사용자·Gemini 확정 명세)
 
 - **배경:** 사용자가 기존 앱 화면과 C0 시안 둘 다 폐기하고, Gemini와 확정한 명세로 새로 만들라고 지시. 일관성을 위해 세션을 나누지 않고 Lead가 직접 구현.

@@ -52,7 +52,7 @@ export const LANES: Lane[] = [
     id: 'make',
     title: '① 자료 만들기',
     desc: '과목을 만들고, 강의노트 PDF로 뼈대(목차·설명·개념)를 세운다',
-    arrows: ['과목 만들기', 'PDF 고르기 → 프롬프트 복사 → 내 AI(PDF 첨부) → 답 붙여넣기 → 그림 영역 확인 → ✨'],
+    arrows: ['과목 만들기', 'PDF 고르기 → 🔗 AI 열기(PDF 첨부 + 프롬프트) → 답 붙여넣기 → ✨ (그림 자동)'],
     scenes: [
       {
         id: 'new-subject', title: '새 과목',
@@ -63,7 +63,7 @@ export const LANES: Lane[] = [
         id: 'empty-subject', title: '빈 과목 → 뼈대 만들기',
         note: 'PDF 고르기 창은 보드에서 재현하지 않음',
         steps: [click('.side-add'), fill('.hf input[maxlength]', '일반생물학'), click('.hf button[type=submit]')],
-        data: { input: ['강의노트 PDF(브라우저 안에서만 읽음)'], process: ['buildPrompt → PromptRequest 저장', '붙여넣기 → parsePayload(zod) → planApply', 'FigureReview: 쪽+bbox → webp로 자르기'], store: ['Material', 'TreeNodeRow(장·절·단원)', 'ContentBlock bridge/concept', 'BlockRevision(source=skeleton)', 'Asset(그림)', 'AIApplyJob(되돌리기용)'] },
+        data: { input: ['강의노트 PDF(브라우저 안에서만 읽음)'], process: ['buildPrompt → PromptRequest 저장', '붙여넣기 → parsePayload(zod) → planApply', 'AI가 준 그림 위치(쪽+bbox)대로 PDF에서 자동으로 잘라 webp로 저장 — 사용자가 영역을 고르지 않음'], store: ['Material', 'TreeNodeRow(장·절·단원)', 'ContentBlock bridge/concept', 'BlockRevision(source=skeleton)', 'Asset(그림) → concept.mediaKeys', 'AIApplyJob(되돌리기용)'] },
       },
       {
         id: 'skeleton-done', title: '뼈대가 생긴 과목',

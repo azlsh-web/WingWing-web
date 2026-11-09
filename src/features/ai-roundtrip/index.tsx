@@ -201,7 +201,7 @@ function RoundTrip({ input, label, hint, prepare, beforeApply, onApplied, disabl
           <Button variant="primary" className="airt-go" disabled={busy || disabled} onClick={() => generate(state)}>
             {busy ? '반영하는 중…' : '✨ 구조에 맞춰 따다닥 생성하기'}
           </Button>
-          <span className="airt-summary">{state.summary}{state.payload.action === 'UPSERT_SKELETON' && !!state.payload.figures?.length && ' · 그림 영역을 확인한 뒤 반영해요'}</span>
+          <span className="airt-summary">{state.summary}{state.payload.action === 'UPSERT_SKELETON' && !!state.payload.figures?.length && ` · 그림 ${state.payload.figures.length}개는 PDF에서 자동으로 잘라 넣어요`}</span>
           <button type="button" className="airt-again" onClick={() => { setAnswer(''); setState({ ...state, step: 'waiting', errors: [], checking: false }); }}>다른 답변 붙여넣기</button>
         </div>
       ) : (
