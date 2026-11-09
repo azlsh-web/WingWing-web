@@ -6,6 +6,7 @@ import type { PromptInput, Quiz, QuizFormat, QuizUserState, SubjectSnapshot } fr
 import { QUIZ_FORMAT_LABEL } from '../../types/schema';
 import { Button, Markdown, Modal, useToast } from '../../ui';
 import { AIRoundTrip } from '../ai-roundtrip';
+import { EXAM_TYPE_LABEL, currentExam } from './exam';
 import './quiz.css';
 
 function QuizCard({ quiz, lastResult, userState }: {
@@ -159,10 +160,11 @@ export function QuizWorkspace({ subjectId, selectedNodeId, conceptSlot }: QuizWo
   const results = latestResults(snap.attempts);
   const states = new Map(snap.quizStates.map((state) => [state.quizId, state]));
   const quizzes = scoped.filter((q) => (source === 'all' || q.source === source) && (!wrongOnly || results.get(q.id) === false) && (!starOnly || states.get(q.id)?.bookmarked));
-  const openBook = (layout ?? snap.exams[0]?.examType) === 'open-book';
+  const exam = currentExam(snap.exams);
+  const openBook = (layout ?? exam?.examType) === 'open-book';
   return <div className="quiz-workspace">
     <header className="quiz-toolbar">
-      <div><h1>문제 풀기</h1><p>{selectedNodeId ? snap.nodes.find((n) => n.id === selectedNodeId)?.label : '과목 전체'} · {scoped.length}문제</p></div>
+      <div><h1>문제 풀기</h1><p>{selectedNodeId ? snap.nodes.find((n) => n.id === selectedNodeId)?.label : '과목 전체'} · {scoped.length}문제 · {exam ? `${exam.name}(${EXAM_TYPE_LABEL[exam.examType]}) 기준` : '등록된 시험 없음 · 시험지 보기'}{layout && ' · 직접 전환함'}</p></div>
       <div className="quiz-actions">
         <Button variant="primary" onClick={() => setGeneration(true)}>문제 생성</Button>
         <Button aria-pressed={openBook} onClick={() => setLayout(openBook ? 'closed-book' : 'open-book')}>{openBook ? '시험지로 전환' : '오픈북으로 전환'}</Button>

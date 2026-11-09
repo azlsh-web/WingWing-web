@@ -2,6 +2,8 @@
 import { buildTree, computeMastery, latestResults } from '../../core';
 import { createMockPort, memoryStore } from '../../data/mock/mockPort';
 import { SEED_SUBJECT_ID } from '../../data/mock/seed';
+import type { Exam, ExamType } from '../../types/schema';
+import { currentExam } from './exam';
 
 describe('문제 풀이 기록', () => {
   it('재풀이가 누적되고 다시 읽은 최근 결과와 숙련도가 일치한다', async () => {
@@ -38,5 +40,19 @@ describe('문제 풀이 기록', () => {
     expect(retired.quizzes.find((q) => q.id === quiz.id)?.retired).toBe(true);
     expect(retired.attempts.find((a) => a.id === attempt.id)).toEqual(attempt);
     expect(computeMastery(buildTree(retired.nodes), retired.quizzes.filter((q) => q.id === quiz.id), retired.attempts).get(quiz.nodeId)?.status).toBe('empty');
+  });
+});
+
+describe('기준 시험', () => {
+  const ex = (name: string, date: string | undefined, examType: ExamType): Exam => ({ id: name, subjectId: 's', name, date, examType, scopeNodeIds: [] });
+  const now = Date.parse('2026-11-09T12:00:00+09:00');
+  it('지난 시험보다 다가오는 시험을 고른다', () => {
+    const exams = [ex('중간', '2026-10-21T10:00:00+09:00', 'closed-book'), ex('기말', '2026-12-15T10:00:00+09:00', 'open-book')];
+    expect(currentExam(exams, now)?.name).toBe('기말');
+  });
+  it('다가오는 시험이 없으면 날짜 미정, 그것도 없으면 가장 최근 시험', () => {
+    expect(currentExam([ex('중간', '2026-10-21T10:00:00+09:00', 'closed-book'), ex('기말', undefined, 'open-book')], now)?.name).toBe('기말');
+    expect(currentExam([ex('1차', '2026-09-21T10:00:00+09:00', 'open-book'), ex('2차', '2026-10-21T10:00:00+09:00', 'closed-book')], now)?.name).toBe('2차');
+    expect(currentExam([], now)).toBeUndefined();
   });
 });
