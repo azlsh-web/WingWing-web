@@ -52,7 +52,7 @@ export const LANES: Lane[] = [
     id: 'make',
     title: '① 자료 만들기',
     desc: '과목을 만들고, 강의노트 PDF로 뼈대(목차·설명·개념)를 세운다',
-    arrows: ['과목 만들기', 'PDF 고르기 → 🔗 AI 열기(PDF 첨부 + 프롬프트) → 답 붙여넣기 → ✨ (그림 자동)'],
+    arrows: ['과목 만들기', 'PDF 고르기(글자·그림 위치 자동 추출) → 🔗 AI 열기 → Ctrl+V → 답 붙여넣기 → ✨ (그림 자동)'],
     scenes: [
       {
         id: 'new-subject', title: '새 과목',
