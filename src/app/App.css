@@ -22,3 +22,7 @@
   .app-columns { grid-template-columns: var(--col1-width) minmax(0, 1fr); }
   .col-3 { display: none; } /* C1/C3 제안 전 임시: 3열 숨김 */
 }
+
+/* 그림 영역 확인(뼈대 반영 직전). 화면 대부분을 쓴다 */
+.app-figure-dialog { width: min(1400px, 96vw); height: 92svh; max-width: none; max-height: none; padding: 0; border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-bg); color: var(--color-text); overflow: auto; }
+.app-figure-dialog::backdrop { background: rgb(0 0 0 / 0.5); }

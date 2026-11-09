@@ -8,6 +8,8 @@ import { useSubjectSnapshot } from '../data/DataProvider';
 import { HomePage } from '../features/home';
 import { LearnColumn, TocPanel } from '../features/learn';
 import { QuizWorkspace } from '../features/quiz';
+import { SkeletonAction } from './SkeletonAction';
+import type { RenderSkeletonAction } from './contracts';
 import type { Id } from '../types/schema';
 import './App.css';
 
@@ -22,7 +24,10 @@ function SubjectScreen({ subjectId, onHome }: { subjectId: Id; onHome: () => voi
   const { data: snap } = useSubjectSnapshot(subjectId);
   const [selectedNodeId, setSelectedNodeId] = useState<Id | null>(null);
   const [tab, setTab] = useState<Tab>('learn');
-  const view = { subjectId, selectedNodeId, onSelectNode: setSelectedNodeId };
+  const renderSkeletonAction: RenderSkeletonAction = ({ label, variant }) => (
+    <SkeletonAction subjectId={subjectId} label={label} variant={variant} />
+  );
+  const view = { subjectId, selectedNodeId, onSelectNode: setSelectedNodeId, renderSkeletonAction };
 
   return (
     <div className="app-subject">

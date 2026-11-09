@@ -26,7 +26,7 @@ export function AIRoundTrip(props: AIRoundTripProps) {
   return <RoundTrip key={JSON.stringify(props.input)} {...props} />;
 }
 
-function RoundTrip({ input, label, prepare, onApplied, disabled, variant = 'default' }: AIRoundTripProps) {
+function RoundTrip({ input, label, prepare, beforeApply, onApplied, disabled, variant = 'default' }: AIRoundTripProps) {
   const port = useData();
   const refresh = useRefreshSubject();
   const id = useId();
@@ -126,6 +126,8 @@ function RoundTrip({ input, label, prepare, onApplied, disabled, variant = 'defa
       if (issue) { setState({ ...ready, step: 'rejected', errors: [issue] }); return; }
       const snap = await port.getSnapshot(ready.request.subjectId);
       const plan = planApply(ready.payload, ready.request, snap);
+      // 그림 확인·업로드 같은 앞단계가 취소되면 반영하지 않고 ready에 머문다
+      if (beforeApply && !(await beforeApply(plan))) return;
       const job = await port.applyPlan(plan);
       if (mounted.current) setState({ step: 'applied', job, figures: plan.figures.length });
       // 저장 성공 뒤 갱신 실패가 재적용으로 이어지지 않게 성공 상태를 먼저 남긴다.
@@ -154,7 +156,7 @@ function RoundTrip({ input, label, prepare, onApplied, disabled, variant = 'defa
         <form className="airt-form" onSubmit={event => { event.preventDefault(); void run(() => validate(answer, pending)); }}>
           <label className="airt-label" htmlFor={`${id}-answer`}>AI 답변 전체<textarea id={`${id}-answer`} className="airt-input" value={answer} rows={6} disabled={busy || disabled} aria-invalid={state.step === 'invalid' || state.step === 'rejected'} aria-describedby={state.step === 'invalid' || state.step === 'rejected' ? `${id}-errors` : undefined} onChange={event => { setAnswer(event.target.value); if (state.step !== 'copied') setState({ ...pending, step: 'copied' }); }} placeholder="AI가 돌려준 JSON 또는 답변 전체를 붙여넣으세요." /></label>
           {(state.step === 'invalid' || state.step === 'rejected') && <ul id={`${id}-errors`} className="airt-errors" role="alert">{state.errors.map((error, index) => <li key={index}><strong>{error.path || '답변 전체'}</strong>: {error.message}</li>)}</ul>}
-          {state.step === 'ready' && <div className="airt-preview" role="status"><strong>검증을 통과했습니다</strong><p>{state.summary}</p><span>생성하기를 누르면 현재 과목에 반영됩니다.</span>{state.payload.action === 'UPSERT_SKELETON' && !!state.payload.figures?.length && <p>그림 위치 {state.payload.figures.length}개를 포함합니다. 그림 이미지는 PDF 연결 후 표시됩니다.</p>}</div>}
+          {state.step === 'ready' && <div className="airt-preview" role="status"><strong>검증을 통과했습니다</strong><p>{state.summary}</p><span>생성하기를 누르면 현재 과목에 반영됩니다.</span>{state.payload.action === 'UPSERT_SKELETON' && !!state.payload.figures?.length && <p>그림 위치 {state.payload.figures.length}개를 포함합니다. 생성하기를 누르면 강의노트에서 그림 영역을 확인한 뒤 반영합니다.</p>}</div>}
           <div className="airt-actions">
             {state.step === 'ready' ? <Button variant="primary" disabled={busy || disabled} onClick={() => generate(state)}>{busy ? '반영 중…' : '✨ 생성하기'}</Button> : <Button type="submit" variant="primary" disabled={!answer.trim() || busy || disabled}>{busy ? '검증 중…' : '답변 검증하기'}</Button>}
             {state.step === 'rejected' && <Button disabled={busy || disabled} onClick={start}>새 프롬프트 복사</Button>}
@@ -174,7 +176,7 @@ function RoundTrip({ input, label, prepare, onApplied, disabled, variant = 'defa
         </div>}
       </>}
       {state.step === 'applied' && <>
-        <p className="airt-help" role="status">반영을 완료했습니다.{state.figures > 0 && ` 그림 ${state.figures}개는 PDF 연결 후 표시됩니다.`}</p>
+        <p className="airt-help" role="status">반영을 완료했습니다.{state.figures > 0 && ` 그림 ${state.figures}개를 함께 넣었습니다.`}</p>
         <div className="airt-actions"><Button disabled={busy || disabled} onClick={() => run(async () => { await port.undoApplyJob(state.job.id); if (mounted.current) reset(); await refresh(state.job.subjectId); })}>{busy ? '되돌리는 중…' : '되돌리기'}</Button><Button variant="ghost" disabled={busy} onClick={reset}>닫기</Button></div>
       </>}
       {notice && <p className="airt-errors" role="alert">{notice}</p>}

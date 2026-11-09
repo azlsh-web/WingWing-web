@@ -11,6 +11,25 @@
 
 ---
 
+## [2026-11-09] Claude Lead — C1·D1·D3 리뷰·병합 + PDF 그림 흐름 연결
+
+- **리뷰:** 세 세션 모두 소유 경로만 수정, 의존성 변경 없음, 완료 기준을 각자 직접 통과(C1 화면·반응형 실측, D1 테스트 52개, D3 62쪽 PDF E2E). 통합 후 테스트 72개·빌드·lint 통과. 빌드에 pdf.js 워커·자르기 워커가 포함되는 것 확인(D3 남은 일).
+- **Lead 통합 작업 (D3 제안 1·2 반영)**
+  - `contracts.ts`: `AIRoundTripProps.beforeApply`(반영 직전 단계, false면 ready에 머묾), `RenderSkeletonAction`, `TocPanelProps`·`LearnColumnProps`에 `renderSkeletonAction`.
+  - `src/app/SkeletonAction.tsx`(새 파일): PDF 고르기 → `loadPdf`로 쪽 수 → `createMaterial` → 프롬프트 → 붙여넣기 → 그림이 있으면 `FigureReview` 확인·업로드 → 반영. learn의 임시 `pickMaterial` 제거.
+  - C2 안내 문구 "PDF 연결 후 표시"를 실제 동작에 맞게 수정.
+- **화면 검증:** 실제 강의노트(03 Git, 24쪽)로 — 프롬프트에 쪽 수 24 반영, fixture 답변 검증 통과, 생성하기 → 그림 확인 화면이 12쪽·`fig_1`로 열림, 취소 → 반영 없이 ready 유지, 그림 없는 답변은 확인 화면 없이 바로 반영(새 3장 생김). C1 홈(카드·생성 모달) 표시 확인.
+- **확인 못 한 것:** 확인 화면에서 쪽을 실제로 그리고 잘라 올리는 단계. Lead 브라우저 창이 숨겨진 상태라 `requestAnimationFrame`이 멈춰 렌더링이 진행되지 않음(코드 오류 없음). 같은 단계는 D3가 headless Chrome에서 E2E로 확인했다. 사용자 실사용 때 처음 확인 필요.
+- **제안 처리**
+  - D1 3·4 `warnings`·`skipped` 칸 → 좋은 제안. MVP 실사용 후 Wave 2에서 계약 추가.
+  - D1 6 kind 역순 → 막지 않는다(교재마다 구조가 다름). 실제 AI 답에서 문제가 보이면 재검토.
+  - D1 1·2 (C2가 rejected 분리·큰 범위 나누기) → Wave 2 C2 후속 작업.
+  - D3 4 webp→png 대체 → D2 브리프에 "`blob.type`을 따를 것" 추가 예정.
+  - D3 5 pdf.js cMap·글꼴 → 샘플 3개는 정상. 깨지는 PDF가 나오면 처리.
+  - D3 6 / C1 `--overlay-scrim` 토큰 → Wave 2 C1 후속.
+  - C1 목록용 요약 조회 → 과목이 늘면 `DataPort`에 추가. 지금은 보류.
+  - PDF를 프롬프트 단계와 그림 확인 단계에서 두 번 연다. 수 초 수준이라 보류.
+
 ## [2026-11-09] Claude Lead — G1·G2를 Codex로 재배정
 
 - Gemini CLI: Google 로그인은 `/auth`로 통과했지만 "Usage limit reached for gemini-3.8-flash"로 응답 없음(10분 이상 대기, 파일 변경 0). Gemini 터미널을 닫고 같은 워크트리에서 Codex로 다시 띄움.

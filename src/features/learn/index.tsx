@@ -3,25 +3,9 @@ import { useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import type { LearnColumnProps, TocPanelProps } from '../../app/contracts';
 import { buildTree, computeMastery, findNode, unitsInScope } from '../../core';
 import { useAssetUrls, useSubjectSnapshot } from '../../data/DataProvider';
-import type { BlockRevision, Id, MasteryStat, PromptInput, SubjectSnapshot, TreeNode } from '../../types/schema';
+import type { BlockRevision, Id, MasteryStat, SubjectSnapshot, TreeNode } from '../../types/schema';
 import { MasteryBadge, Markdown } from '../../ui';
-import { AIRoundTrip } from '../ai-roundtrip';
 import './learn.css';
-
-/** 원본은 AI에 직접 첨부한다. PDF 페이지 수 연결은 L1의 D3 통합에서 맡는다. */
-function pickMaterial(subjectId: Id): () => Promise<PromptInput | null> {
-  return () => new Promise((resolve) => {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = 'application/pdf';
-    input.onchange = () => {
-      const file = input.files?.[0];
-      resolve(file ? { subjectId, action: 'UPSERT_SKELETON', material: { name: file.name, pageCount: 0 } } : null);
-    };
-    input.oncancel = () => resolve(null);
-    input.click();
-  });
-}
 
 function containsSelected(node: TreeNode, selected: Id | null): boolean {
   return node.children.some((child) => child.id === selected || containsSelected(child, selected));
@@ -69,7 +53,7 @@ function TocNode(props: TocNodeProps) {
   );
 }
 
-export function TocPanel({ subjectId, selectedNodeId, onSelectNode }: TocPanelProps) {
+export function TocPanel({ subjectId, selectedNodeId, onSelectNode, renderSkeletonAction }: TocPanelProps) {
   const { data: snap, isLoading, isError, refetch } = useSubjectSnapshot(subjectId);
   const tree = useMemo(() => buildTree(snap?.nodes ?? []), [snap]);
   const mastery = useMemo(() => computeMastery(tree, snap?.quizzes ?? [], snap?.attempts ?? []), [tree, snap]);
@@ -115,7 +99,7 @@ export function TocPanel({ subjectId, selectedNodeId, onSelectNode }: TocPanelPr
         <div role="alert"><p>목차를 불러오지 못했습니다.</p><button type="button" onClick={() => void refetch()}>다시 시도</button></div>
       ) : tree.length > 0 && <>
         <div className="toc-actions">
-          <AIRoundTrip input={{ subjectId, action: 'UPSERT_SKELETON' }} prepare={pickMaterial(subjectId)} label="+ 새 강의노트 추가" />
+          {renderSkeletonAction({ label: '+ 새 강의노트 추가', variant: 'default' })}
         </div>
         <div className="toc-heading"><h2>목차</h2><span>{unitsInScope(tree).length}개 학습 단원</span></div>
         <button type="button" className="toc-all" onClick={() => onSelectNode(null)} aria-current={selectedNodeId === null ? 'true' : undefined}>과목 전체 보기</button>
@@ -151,14 +135,14 @@ function ReadingContent({ revision, snap, urls }: { revision: BlockRevision; sna
   </>;
 }
 
-export function LearnColumn({ subjectId, selectedNodeId }: LearnColumnProps) {
+export function LearnColumn({ subjectId, selectedNodeId, renderSkeletonAction }: LearnColumnProps) {
   const { data: snap, isLoading, isError, refetch } = useSubjectSnapshot(subjectId);
   const urls = useAssetUrls(subjectId);
   const tree = useMemo(() => buildTree(snap?.nodes ?? []), [snap]);
   if (isError) return <div className="learn-message" role="alert"><p>학습 내용을 불러오지 못했습니다.</p><button type="button" onClick={() => void refetch()}>다시 시도</button></div>;
   if (isLoading || !snap) return <p role="status">학습 내용을 불러오는 중…</p>;
   if (tree.length === 0) return <div className="learn-empty">
-    <AIRoundTrip input={{ subjectId, action: 'UPSERT_SKELETON' }} prepare={pickMaterial(subjectId)} label="📄 첫 강의노트/교재로 뼈대 만들기" variant="primary" />
+    {renderSkeletonAction({ label: '📄 첫 강의노트/교재로 뼈대 만들기', variant: 'primary' })}
   </div>;
 
   const units = unitsInScope(tree, selectedNodeId ? [selectedNodeId] : null);
