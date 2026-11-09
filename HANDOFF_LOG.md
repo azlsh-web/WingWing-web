@@ -11,6 +11,16 @@
 
 ---
 
+## [2026-11-09 23:35] Claude Lead — Supabase 연결 완료 (D2 이어받음)
+
+- D2 세션이 마이그레이션만 쓰고 1시간 넘게 멈춰(허락 대기 추정) Lead가 이어받았다. D2 워크트리는 병합하지 않고 닫는다.
+- 프로젝트 ref `uusizoqdyauqsupmcjkx`(지역 ap-southeast-2). 사용자가 `supabase login`만 했고, 키는 CLI로 받아 `.env.local`에 publishable만 넣었다. 익명 로그인은 이미 켜져 있었다.
+- `supabase/migrations/20261109120000_init.sql`(D2 작성: 테이블·RLS·트리거·apply_plan·undo_apply_job·save_revision·create_postit·get_snapshot·Storage 버킷) → `db push --remote`로 적용. DB 비밀번호는 필요 없었다(CLI 로그인 역할).
+- `src/data/supabase/index.ts`(DataPort 구현, 익명 로그인, 서명 URL), `rows.ts`(snake↔camel, 맨 바깥 키만).
+- 확인: `SUPABASE_CONTRACT=1 npx vitest run src/data/supabase/contract.test.ts` 통과(만들기→뼈대 반영→고치기→포스트잇→문제 반영→풀기·메모→되돌리기 시 은퇴→수업 기록→다른 익명 사용자는 못 읽음→지우기). 브라우저에서 실제 PDF로 뼈대+그림 반영 → Storage 서명 URL로 그림 표시.
+- `.env.local`은 `VITE_DATA_SOURCE=supabase`. 보드(`?db=memory`)는 계속 mock 샘플.
+- 남은 일: 익명 사용자는 브라우저 저장소를 지우면 데이터를 잃는다 → 이메일 로그인(계정 연결) 필요. 샘플 과목은 Supabase에 없다.
+
 ## [2026-11-09 21:00] Claude Lead — 그림 수동 영역 지정 화면 삭제 (D9 변경)
 
 - 사용자 지시: 사용자가 박스를 쳐서 그림을 자르는 화면(FigureReview)은 UX를 해치므로 삭제.

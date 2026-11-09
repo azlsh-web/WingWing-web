@@ -1,6 +1,260 @@
-// 소유: D2. DataPort의 Supabase 구현을 여기서 내보낸다. (L0 자리표시자)
+/**
+ * DataPort의 Supabase 구현. mock(src/data/mock/mockPort.ts)과 같은 동작을 한다.
+ * - 로그인: 회원가입 화면이 아직 없어 익명 로그인으로 시작한다(같은 브라우저면 같은 사용자).
+ * - 여러 행을 한 번에 바꾸는 일(적용·되돌리기·노드 삭제·리비전)은 DB 함수(supabase/migrations)가 한 트랜잭션으로 한다.
+ * - 그림은 비공개 버킷 assets의 "<subject_id>/<asset_id>"에 두고, 화면에는 서명 URL로 보여 준다.
+ */
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { DataPort } from '../port';
+import type {
+  AIApplyJob,
+  Asset,
+  BlockRevision,
+  ContentBlock,
+  Exam,
+  Id,
+  LectureSession,
+  Material,
+  PromptRequest,
+  QuizAttempt,
+  QuizUserState,
+  Subject,
+  SubjectSnapshot,
+} from '../../types/schema';
+import { fromRow, fromRows, toRow } from './rows';
+
+type Row = Record<string, unknown>;
+const BUCKET = 'assets';
+const URL_TTL = 60 * 60; // 서명 URL 유효 시간(초)
 
 export function createSupabasePort(): DataPort {
-  throw new Error('Supabase 구현은 세션 D2에서 만든다. 지금은 VITE_DATA_SOURCE=mock을 쓴다.');
+  const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+  const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
+  if (!url || !key) throw new Error('.env.local에 VITE_SUPABASE_URL과 VITE_SUPABASE_PUBLISHABLE_KEY가 없습니다.');
+  const sb: SupabaseClient = createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true } });
+
+  // 첫 호출 때 한 번만 로그인한다
+  let session: Promise<Id> | null = null;
+  const uid = () =>
+    (session ??= (async () => {
+      const { data } = await sb.auth.getSession();
+      if (data.session) return data.session.user.id;
+      const { data: signed, error } = await sb.auth.signInAnonymously();
+      if (error || !signed.user) {
+        session = null;
+        throw new Error(`로그인하지 못했습니다: ${error?.message ?? '알 수 없는 오류'}`);
+      }
+      return signed.user.id;
+    })());
+
+  /** Supabase 응답에서 데이터를 꺼내고, 오류면 한국어 문장으로 던진다 */
+  function ok<T>(res: { data: T; error: { message: string } | null }, what: string): T {
+    if (res.error) throw new Error(`${what}: ${res.error.message}`);
+    return res.data;
+  }
+
+  const urlCache = new Map<Id, string>();
+
+  const port: DataPort = {
+    currentUserId: uid,
+
+    async listSubjects() {
+      const me = await uid();
+      const rows = ok(await sb.from('subjects').select('*').eq('owner_id', me).order('created_at'), '과목 목록');
+      return fromRows<Subject>(rows);
+    },
+
+    async createSubject(input) {
+      await uid();
+      const { exams = [], ...rest } = input;
+      const subject = fromRow<Subject>(ok(await sb.from('subjects').insert(toRow(rest)).select().single(), '과목 만들기'));
+      if (exams.length) ok(await sb.from('exams').insert(exams.map((e) => toRow({ ...e, subjectId: subject.id }))), '시험 저장');
+      return subject;
+    },
+
+    async updateSubject(id, patch) {
+      await uid();
+      // 빈 값으로 지우는 것도 반영되게 undefined 대신 null을 보낸다
+      const row = Object.fromEntries(Object.entries(toRow(patch)).map(([k, v]) => [k, v ?? null]));
+      return fromRow<Subject>(ok(await sb.from('subjects').update(row).eq('id', id).select().single(), '과목 고치기'));
+    },
+
+    async deleteSubject(id) {
+      await uid();
+      const assets = ok(await sb.from('assets').select('storage_path').eq('subject_id', id), '그림 목록') as { storage_path: string }[];
+      ok(await sb.from('subjects').delete().eq('id', id), '과목 지우기');
+      if (assets.length) await sb.storage.from(BUCKET).remove(assets.map((a) => a.storage_path));
+    },
+
+    async saveExam(exam) {
+      await uid();
+      const row = toRow(exam);
+      const res = exam.id ? await sb.from('exams').upsert(row).select().single() : await sb.from('exams').insert(row).select().single();
+      return fromRow<Exam>(ok(res, '시험 저장'));
+    },
+
+    async deleteExam(id) {
+      await uid();
+      ok(await sb.from('exams').delete().eq('id', id), '시험 지우기');
+    },
+
+    async getSnapshot(subjectId) {
+      await uid();
+      const raw = ok(await sb.rpc('get_snapshot', { p_subject_id: subjectId }), '과목 불러오기') as Record<string, Row[] | Row> | null;
+      if (!raw) throw new Error('과목을(를) 찾지 못했습니다.');
+      const list = (k: string) => (raw[k] as Row[] | undefined) ?? [];
+      const revisions: SubjectSnapshot['revisions'] = {};
+      for (const r of fromRows<BlockRevision>(list('revisions'))) revisions[r.blockId] = r;
+      return {
+        subject: fromRow<Subject>(raw.subject as Row),
+        exams: fromRows(list('exams')),
+        nodes: fromRows(list('nodes')),
+        blocks: fromRows(list('blocks')),
+        revisions,
+        assets: fromRows(list('assets')),
+        materials: fromRows(list('materials')),
+        quizzes: fromRows(list('quizzes')),
+        attempts: fromRows(list('attempts')),
+        quizStates: fromRows(list('quiz_states')),
+        lectures: fromRows(list('lectures')),
+      };
+    },
+
+    async renameNode(id, label) {
+      await uid();
+      ok(await sb.from('nodes').update({ label }).eq('id', id), '제목 바꾸기');
+    },
+
+    async deleteNode(id) {
+      await uid();
+      ok(await sb.rpc('delete_node', { p_node_id: id }), '목차 지우기');
+    },
+
+    async saveRevision({ blockId, draft, source, baseRevisionId }) {
+      await uid();
+      const rev = ok(
+        await sb.rpc('save_revision', { p_block_id: blockId, p_markdown: draft.markdown, p_media_keys: draft.mediaKeys, p_source: source, p_base_revision_id: baseRevisionId }),
+        '저장',
+      ) as Row;
+      return fromRow<BlockRevision>(rev);
+    },
+
+    async listRevisions(blockId) {
+      await uid();
+      return fromRows<BlockRevision>(ok(await sb.from('block_revisions').select('*').eq('block_id', blockId).order('created_at', { ascending: false }), '버전 기록'));
+    },
+
+    async createPostit(nodeId, draft) {
+      await uid();
+      const block = ok(await sb.rpc('create_postit', { p_node_id: nodeId, p_markdown: draft.markdown, p_media_keys: draft.mediaKeys }), '포스트잇') as Row;
+      return fromRow<ContentBlock>(block);
+    },
+
+    async deleteBlock(id) {
+      await uid();
+      ok(await sb.from('content_blocks').delete().eq('id', id), '지우기');
+    },
+
+    async createMaterial(input) {
+      await uid();
+      return fromRow<Material>(ok(await sb.from('materials').insert(toRow(input)).select().single(), '자료 등록'));
+    },
+
+    async uploadAsset({ blob, ...meta }) {
+      await uid();
+      const id = crypto.randomUUID();
+      const path = `${meta.subjectId}/${id}`;
+      ok(await sb.storage.from(BUCKET).upload(path, blob, { contentType: blob.type || 'image/webp', upsert: false }), '그림 올리기');
+      const res = await sb.from('assets').insert(toRow({ ...meta, id, storagePath: path })).select().single();
+      if (res.error) {
+        await sb.storage.from(BUCKET).remove([path]); // 행을 못 넣었으면 파일도 치운다
+        throw new Error(res.error.message.includes('duplicate') ? `그림 키 ${meta.key}가 이미 있습니다.` : `그림 저장: ${res.error.message}`);
+      }
+      return fromRow<Asset>(res.data as Row);
+    },
+
+    async getAssetUrl(asset) {
+      if (asset.storagePath.startsWith('data:')) return asset.storagePath;
+      const cached = urlCache.get(asset.id);
+      if (cached) return cached;
+      await uid();
+      const { data, error } = await sb.storage.from(BUCKET).createSignedUrl(asset.storagePath, URL_TTL);
+      if (error || !data) return '';
+      urlCache.set(asset.id, data.signedUrl);
+      setTimeout(() => urlCache.delete(asset.id), (URL_TTL - 60) * 1000); // 만료 전에 새로 서명
+      return data.signedUrl;
+    },
+
+    async retireQuiz(id) {
+      await uid();
+      ok(await sb.from('quizzes').update({ retired: true }).eq('id', id), '문제 지우기');
+    },
+
+    async addAttempt(input) {
+      await uid();
+      return fromRow<QuizAttempt>(ok(await sb.from('quiz_attempts').insert(toRow(input)).select().single(), '풀이 저장'));
+    },
+
+    async saveQuizUserState({ quizId, bookmarked, feedbackMemo }) {
+      const me = await uid();
+      const prev = ok(await sb.from('quiz_user_state').select('*').eq('user_id', me).eq('quiz_id', quizId).maybeSingle(), '메모 불러오기') as Row | null;
+      const before = prev ? fromRow<QuizUserState>(prev) : undefined;
+      const next = {
+        userId: me,
+        quizId,
+        bookmarked: bookmarked ?? before?.bookmarked ?? false,
+        feedbackMemo: feedbackMemo ?? before?.feedbackMemo ?? null,
+        updatedAt: new Date().toISOString(),
+      };
+      return fromRow<QuizUserState>(ok(await sb.from('quiz_user_state').upsert(toRow(next)).select().single(), '메모 저장'));
+    },
+
+    async saveLectureSession(input) {
+      await uid();
+      const { id, ...rest } = input;
+      const res = id
+        ? await sb.from('lecture_sessions').update(toRow(rest)).eq('id', id).select().single()
+        : await sb.from('lecture_sessions').insert(toRow(rest)).select().single();
+      return fromRow<LectureSession>(ok(res, '수업 기록 저장'));
+    },
+
+    async savePromptRequest(request) {
+      await uid();
+      ok(await sb.from('prompt_requests').insert(toRow(request)), '프롬프트 요청 저장');
+    },
+
+    async getPromptRequest(requestId) {
+      await uid();
+      const row = ok(await sb.from('prompt_requests').select('*').eq('request_id', requestId).maybeSingle(), '프롬프트 요청') as Row | null;
+      return row ? fromRow<PromptRequest>(row) : null;
+    },
+
+    async applyPlan(plan) {
+      await uid();
+      const p = {
+        job: toRow(plan.job),
+        nodes: plan.nodes.map(toRow),
+        summary_updates: plan.summaryUpdates.map(toRow),
+        blocks: plan.blocks.map(toRow),
+        revisions: plan.revisions.map(toRow),
+        block_pointers: plan.blockPointers.map(toRow),
+        quizzes: plan.quizzes.map(toRow),
+        figure_keys: plan.figures.map((f) => f.finalKey),
+        lecture_applied_id: plan.lectureAppliedId ?? null,
+      };
+      return fromRow<AIApplyJob>(ok(await sb.rpc('apply_plan', { p }), '반영') as Row);
+    },
+
+    async undoApplyJob(jobId) {
+      await uid();
+      const paths = (ok(await sb.rpc('undo_apply_job', { p_job_id: jobId }), '되돌리기') as string[] | null) ?? [];
+      if (paths.length) await sb.storage.from(BUCKET).remove(paths);
+    },
+
+    async listApplyJobs(subjectId) {
+      await uid();
+      return fromRows<AIApplyJob>(ok(await sb.from('ai_apply_jobs').select('*').eq('subject_id', subjectId).order('applied_at', { ascending: false }), '적용 기록'));
+    },
+  };
+  return port;
 }

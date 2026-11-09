@@ -8,8 +8,10 @@ import { createSupabasePort } from './supabase';
 
 const DataContext = createContext<DataPort | null>(null);
 
+// 앱 전체에 하나만: StrictMode가 초기화를 두 번 불러도 Supabase 로그인 클라이언트가 둘 생기지 않게
+let defaultPort: DataPort | null = null;
 function createPort(): DataPort {
-  return import.meta.env.VITE_DATA_SOURCE === 'supabase' ? createSupabasePort() : createMockPort();
+  return (defaultPort ??= import.meta.env.VITE_DATA_SOURCE === 'supabase' ? createSupabasePort() : createMockPort());
 }
 
 export function DataProvider({ port, children }: { port?: DataPort; children: ReactNode }) {

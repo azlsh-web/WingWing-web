@@ -95,7 +95,7 @@ function RoundTrip({ input, label, hint, prepare, beforeApply, onApplied, disabl
 
   async function requestIssue(request: PromptRequest): Promise<Issue | null> {
     const saved = await port.getPromptRequest(request.requestId);
-    if (!saved || saved.subjectId !== input.subjectId || saved.createdAt !== request.createdAt)
+    if (!saved || saved.subjectId !== input.subjectId || Date.parse(saved.createdAt) !== Date.parse(request.createdAt))
       return { path: 'requestId', message: '이 답변의 요청 기록을 찾지 못했어요. 프롬프트를 새로 복사해 주세요.' };
     const jobs = await port.listApplyJobs(request.subjectId);
     if (jobs.some((job) => job.requestId === request.requestId && !job.undoneAt))
