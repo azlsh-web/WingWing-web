@@ -1,28 +1,26 @@
 /**
- * PDF 그림 파이프라인 — 소유: D3. (L0: 계약 시그니처만)
- * 브라우저에서 pdf.js로 렌더링하고, FigureDraft(쪽 + bbox)대로 잘라 Blob을 만든다. 원본 PDF는 올리지 않는다.
- * 확인 화면 컴포넌트(FigureReview)는 D3가 이 폴더에 추가하고 이 파일에서 내보낸다.
+ * PDF 그림 파이프라인 — 소유: D3.
+ * 브라우저에서 pdf.js로 렌더링하고(파싱·그리기 모두 워커), FigureDraft(쪽 + bbox)대로 잘라 webp Blob을 만든다.
+ * 원본 PDF는 올리지 않는다.
+ *
+ * 쓰는 법 (뼈대 적용 직전):
+ *   <FigureReview subjectId file={pdf} figures={plan.figures} onDone={() => port.applyPlan(plan)} />
+ * 확인 화면 없이 바로 자르려면 loadPdf → cropFigures → uploadFigures.
  */
-import type { FigureDraft } from '../../types/schema';
+import type { CropItem } from './crop';
+import { cropFigures as crop } from './crop';
+import { openPdf, type LoadedPdf } from './pdf';
 
-export type PdfDoc = {
-  name: string;
-  pageCount: number;
-  /** 페이지(1부터)를 이미지로. maxWidth는 픽셀 */
-  renderPage(page: number, maxWidth?: number): Promise<Blob>;
-  close(): void;
-};
+export type PdfDoc = LoadedPdf;
+export type { CroppedFigure, CropItem, CropOptions } from './crop';
+export { resolveCrop, uploadFigures } from './crop';
+export { FigureReview, type FigureReviewProps } from './FigureReview';
 
-export type CroppedFigure = { key: string; page: number; caption: string; blob: Blob; usedFullPage: boolean };
-
-export async function loadPdf(file: File): Promise<PdfDoc> {
-  void file;
-  throw new Error('loadPdf는 세션 D3에서 구현한다.');
+export function loadPdf(file: File): Promise<PdfDoc> {
+  return openPdf(file);
 }
 
 /** bbox가 없거나 이상하면 페이지 전체로 대체하고 usedFullPage=true */
-export async function cropFigures(doc: PdfDoc, figures: (FigureDraft & { finalKey: string })[]): Promise<CroppedFigure[]> {
-  void doc;
-  void figures;
-  throw new Error('cropFigures는 세션 D3에서 구현한다.');
+export function cropFigures(doc: PdfDoc, figures: CropItem[], opts?: Parameters<typeof crop>[2]) {
+  return crop(doc, figures, opts);
 }
