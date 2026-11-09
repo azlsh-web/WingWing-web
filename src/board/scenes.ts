@@ -76,7 +76,7 @@ export const LANES: Lane[] = [
     id: 'lecture',
     title: '② 수업 → 업그레이드',
     desc: '수업 중 메모·녹음 전사본을 날짜별로 모으고, 그것으로 범위 단원의 설명·개념을 새 버전으로 올린다',
-    arrows: ['📝 라이브 메모', '범위 고르기 → ⤴ 업그레이드 → 내 AI → 답 붙여넣기', '✨ 생성하기', '학습 모드로'],
+    arrows: ['📝 라이브 메모', '범위 고르기 → ⤴ 업그레이드 → 🔗 AI 열기 → 답 붙여넣기', '✨ 따다닥 생성하기', '학습 모드로'],
     scenes: [
       {
         id: 'live', title: '홈 · LIVE 배너', now: LIVE_NOW,
@@ -89,9 +89,9 @@ export const LANES: Lane[] = [
         data: { input: ['라이브 메모(막 적기)', '녹음 전사본(클로바노트 등 붙여넣기)'], store: ['LectureSession(date, liveScratchpad, transcriptText)'], show: ['미반영 칩 · 홈 단축키 "미반영 전사본 N개"'] },
       },
       {
-        id: 'upgrade-ready', title: '붙여넣기 → ✨ 생성하기',
+        id: 'upgrade-ready', title: '붙여넣기 → ✨ 따다닥 생성하기',
         steps: upgradeReady,
-        data: { input: ['범위(1열 선택)', 'AI 답 JSON'], process: ['PromptRequest와 requestId 대조', 'parsePayload → planApply(범위 밖 단원이면 거절)'], show: ['형식이 맞으면 입력창이 파란 ✨ 버튼으로 바뀜'] },
+        data: { input: ['범위(1열 선택)', 'AI 답 JSON'], process: ['PromptRequest와 requestId 대조', 'parsePayload → planApply(범위 밖 단원이면 거절)'], show: ['카드 맨 위 🔗 ChatGPT · Claude · Gemini 바로가기(새 탭)', '형식이 맞으면 입력창이 사라지고 파란 ✨ 버튼으로 바뀜'] },
       },
       {
         id: 'upgrade-done', title: '반영됨',

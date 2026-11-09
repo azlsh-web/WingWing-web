@@ -23,3 +23,6 @@
 .airt-dev summary { cursor: pointer; width: 100%; }
 @keyframes airt-pop { from { transform: scale(0.96); opacity: 0.4; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .airt-ready { animation: none; } }
+.airt-ai { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.airt-ai a { display: inline-flex; align-items: center; min-height: 32px; padding: 0 var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-pill); background: var(--color-surface); color: var(--color-text); font-size: var(--text-sm); font-weight: 700; text-decoration: none; }
+.airt-ai a:hover { border-color: var(--color-accent); color: var(--color-accent); }

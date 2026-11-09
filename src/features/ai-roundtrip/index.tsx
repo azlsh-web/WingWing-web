@@ -1,6 +1,6 @@
 /**
  * 복붙 매핑 엔진 — 모든 AI 작업(뼈대·수업 반영·문제)의 공통 마이크로 인터랙션.
- * 버튼 → 프롬프트 클립보드 복사 + 작은 입력창 → 붙여넣는 순간 검증 → 파란 [✨ 생성하기] → 반영 → 되돌리기.
+ * 버튼 → 프롬프트 클립보드 복사 + 외부 AI 바로가기 + 작은 입력창 → 붙여넣는 순간 검증 → 입력창이 파란 [✨ 구조에 맞춰 따다닥 생성하기]로 바뀜 → 반영 → 되돌리기.
  */
 import { useEffect, useId, useRef, useState, type ClipboardEvent } from 'react';
 import type { AIRoundTripProps } from '../../app/contracts';
@@ -21,6 +21,13 @@ type State =
 const fixtures = import.meta.env.DEV
   ? import.meta.glob<string>('../../../fixtures/payloads/**/*.{json,txt}', { query: '?raw', import: 'default' })
   : {};
+/** 복붙 카드 맨 위에 두는 외부 AI 바로가기 (새 탭) */
+const AI_LINKS = [
+  { name: 'ChatGPT', url: 'https://chatgpt.com/' },
+  { name: 'Claude', url: 'https://claude.ai/new' },
+  { name: 'Gemini', url: 'https://gemini.google.com/app' },
+];
+
 const folders = { UPSERT_SKELETON: 'upsert-skeleton', APPEND_QUIZZES: 'append-quizzes', UPGRADE_FROM_LECTURE: 'upgrade-from-lecture' };
 
 // 범위가 바뀌면 이전 요청과 답변이 새 화면에 남지 않게 한다.
@@ -171,9 +178,16 @@ function RoundTrip({ input, label, hint, prepare, beforeApply, onApplied, disabl
   const pending = state;
   return (
     <div className={`airt ${state.step}`} aria-busy={busy}>
+      <nav className="airt-ai" aria-label="외부 AI 열기">
+        {AI_LINKS.map((ai) => (
+          <a key={ai.name} href={ai.url} target="_blank" rel="noopener noreferrer">🔗 {ai.name} 열기</a>
+        ))}
+      </nav>
       <div className="airt-bar">
         <span className="airt-step">{pending.copied ? '📋 프롬프트 복사됨' : '📋 아래 프롬프트를 직접 복사하세요'}</span>
-        <span className="airt-sub">내 AI에 붙여넣고, 받은 답을 그대로 여기에 붙여넣으세요</span>
+        <span className="airt-sub">
+          {pending.request.action === 'UPSERT_SKELETON' ? '위 AI 중 하나를 열어 강의노트 PDF를 첨부하고 Ctrl+V로 프롬프트를 붙여넣은 뒤, 받은 답을 아래에 Ctrl+V' : '위 AI 중 하나를 열어 Ctrl+V로 프롬프트를 붙여넣고, 받은 답을 아래에 Ctrl+V'}
+        </span>
         <span className="airt-links">
           <button type="button" onClick={() => void copy(pending.prompt).then((ok) => ok && setState({ ...state, copied: true }))}>다시 복사</button>
           <button type="button" aria-expanded={showPrompt} aria-controls={`${id}-prompt`} onClick={() => setShowPrompt((v) => !v)}>프롬프트 보기</button>
@@ -185,7 +199,7 @@ function RoundTrip({ input, label, hint, prepare, beforeApply, onApplied, disabl
       {state.step === 'ready' ? (
         <div className="airt-ready">
           <Button variant="primary" className="airt-go" disabled={busy || disabled} onClick={() => generate(state)}>
-            {busy ? '반영하는 중…' : `✨ 생성하기`}
+            {busy ? '반영하는 중…' : '✨ 구조에 맞춰 따다닥 생성하기'}
           </Button>
           <span className="airt-summary">{state.summary}{state.payload.action === 'UPSERT_SKELETON' && !!state.payload.figures?.length && ' · 그림 영역을 확인한 뒤 반영해요'}</span>
           <button type="button" className="airt-again" onClick={() => { setAnswer(''); setState({ ...state, step: 'waiting', errors: [], checking: false }); }}>다른 답변 붙여넣기</button>
