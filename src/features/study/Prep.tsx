@@ -194,7 +194,7 @@ export function PrepSide({ snap }: { snap: SubjectSnapshot }) {
           <ul className="side-ul">
             {jobs.slice(0, 8).map((j) => (
               <li key={j.id} className={j.undoneAt ? 'undone' : ''}>
-                <span>{ACTION_LABEL[j.action]} · {j.appliedAt.slice(5, 16).replace('-', '/').replace('T', ' ')}</span>
+                <span>{ACTION_LABEL[j.action]} · {new Date(j.appliedAt).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
                 <em>단원 {j.createdIds.nodes.length} · 버전 {j.createdIds.revisions.length} · 문제 {j.createdIds.quizzes.length}</em>
                 {j.undoneAt ? <em>되돌림</em> : <Button size="small" variant="ghost" disabled={busy === j.id} onClick={() => void undo(j.id)}>되돌리기</Button>}
               </li>

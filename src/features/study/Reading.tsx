@@ -8,6 +8,7 @@ import type { Id, MasteryStat } from '../../types/schema';
 import { Button, Markdown, MasteryRing } from '../../ui';
 
 import type { Unit } from './content';
+import { EditableBlock, UnitTitle } from './Edit';
 
 /** mediaKeys로 위에 먼저 보여 준 그림은 본문에서 한 번 더 그리지 않는다 */
 function stripShown(markdown: string, keys: string[]) {
@@ -21,6 +22,7 @@ function speakable(markdown: string) {
 }
 
 type Props = {
+  subjectId: Id;
   units: Unit[];
   title: string;
   mastery: Map<Id, MasteryStat>;
@@ -32,7 +34,7 @@ type Props = {
   onQuizUnit: (id: Id) => void;
 };
 
-export function Reading({ units, title, mastery, assets, activeUnitId, focusUnitId, postitCount, onActiveUnit, onQuizUnit }: Props) {
+export function Reading({ subjectId, units, title, mastery, assets, activeUnitId, focusUnitId, postitCount, onActiveUnit, onQuizUnit }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const [speaking, setSpeaking] = useState<Id | null>(null);
   const resolve = (key: string) => assets.get(key);
@@ -81,25 +83,27 @@ export function Reading({ units, title, mastery, assets, activeUnitId, focusUnit
       </header>
       {units.map(({ node, bridge, concept }) => (
         <section key={node.id} className={`read-unit ${activeUnitId === node.id ? 'active' : ''}`}>
-          {bridge?.markdown.trim() && (
+          {bridge && (
             <div className={`read-bridge ${speaking === node.id ? 'speaking' : ''}`} data-bridge={node.id}>
-              <Markdown markdown={stripShown(bridge.markdown, bridge.mediaKeys)} resolveAsset={resolve} />
+              <EditableBlock rev={bridge} subjectId={subjectId} kind="bridge" assets={assets}>
+                {bridge.markdown.trim() ? <Markdown markdown={stripShown(bridge.markdown, bridge.mediaKeys)} resolveAsset={resolve} /> : <p className="muted ed-empty">설명이 비어 있어요. 연필을 눌러 적을 수 있어요.</p>}
+              </EditableBlock>
             </div>
           )}
           <article className="read-box" data-unit={node.id} onClick={() => onActiveUnit(node.id)}>
             <header className="read-box-head">
               <MasteryRing stat={mastery.get(node.id)} />
-              <h2>{node.label}</h2>
+              <UnitTitle node={node} subjectId={subjectId} />
               {(postitCount.get(node.id) ?? 0) > 0 && <span className="read-postits" title="포스트잇">🟨 {postitCount.get(node.id)}</span>}
               <Button size="small" variant="ghost" aria-label={`${node.label} 문제 풀기`} title="이 개념 문제 풀기" onClick={(e) => { e.stopPropagation(); onQuizUnit(node.id); }}><PenLine size={14} aria-hidden />문제</Button>
             </header>
             {concept ? (
-              <>
+              <EditableBlock rev={concept} subjectId={subjectId} kind="concept" assets={assets}>
                 {concept.mediaKeys.length > 0 && (
                   <div className="read-media">{concept.mediaKeys.map((k) => <Markdown key={k} markdown={`![](fig:${k})`} resolveAsset={resolve} />)}</div>
                 )}
                 <Markdown markdown={stripShown(concept.markdown, concept.mediaKeys)} resolveAsset={resolve} />
-              </>
+              </EditableBlock>
             ) : <p className="muted">아직 내용이 없어요.</p>}
           </article>
         </section>

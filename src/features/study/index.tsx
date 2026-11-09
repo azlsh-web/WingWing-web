@@ -131,7 +131,7 @@ export function SubjectScreen({ target, onHome, renderSkeletonAction }: SubjectS
                   <Button variant="primary" onClick={() => setLens('prep')}>🛠️ 자료 준비 모드로</Button>
                 </div>
               ) : (
-                <Reading units={readUnits} title={readScope?.label ?? snap.subject.name} mastery={mastery} assets={assets}
+                <Reading subjectId={snap.subject.id} units={readUnits} title={readScope?.label ?? snap.subject.name} mastery={mastery} assets={assets}
                   activeUnitId={activeUnit?.id ?? null} focusUnitId={focusUnitId} postitCount={postitCount}
                   onActiveUnit={onActiveUnit} onQuizUnit={(id) => openQuiz(id)} />
               )}

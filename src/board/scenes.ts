@@ -119,7 +119,7 @@ export const LANES: Lane[] = [
       {
         id: 'read', title: '📖 학습 모드',
         steps: [openSample, pickToc('1.1.1')],
-        data: { show: ['브릿지(테두리 없음) ↔ 개념 Box(카드)', '▶ 브릿지 이어 듣기(TTS, 개념 Box는 건너뜀)', '1열 ● ◐ ○'] },
+        data: { store: ['✎ 고치면 BlockRevision(user-edit) 새 버전', '↺ 되돌리면 BlockRevision(restore)', '제목 → TreeNodeRow.label'], show: ['브릿지·개념·제목에 마우스를 올리면 ✎ 고치기 · 🕘 버전 기록', '브릿지(테두리 없음) ↔ 개념 Box(카드)', '▶ 브릿지 이어 듣기(TTS, 개념 Box는 건너뜀)', '1열 ● ◐ ○'] },
       },
       {
         id: 'postit', title: '포스트잇 스택',
