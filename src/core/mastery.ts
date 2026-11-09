@@ -1,13 +1,20 @@
 import type { Id, MasteryStat, Quiz, QuizAttempt, TreeNode } from '../types/schema';
 
-/** 문제별 가장 최근 시도의 정답 여부. */
+/** 시각 비교. 시간대 표기가 섞여도("Z"와 "+09:00") 맞게 비교하려고 문자열이 아니라 시각으로 바꾼다. */
+function timeOf(at: string): number {
+  const t = Date.parse(at);
+  return Number.isNaN(t) ? -Infinity : t;
+}
+
+/** 문제별 가장 최근 시도의 정답 여부. 같은 시각이면 나중에 쌓인 행(append-only)이 이긴다. */
 export function latestResults(attempts: QuizAttempt[]): Map<Id, boolean> {
-  const latest = new Map<Id, QuizAttempt>();
+  const latest = new Map<Id, { t: number; correct: boolean }>();
   for (const a of attempts) {
+    const t = timeOf(a.at);
     const prev = latest.get(a.quizId);
-    if (!prev || prev.at < a.at) latest.set(a.quizId, a);
+    if (!prev || prev.t <= t) latest.set(a.quizId, { t, correct: a.isCorrect });
   }
-  return new Map([...latest].map(([id, a]) => [id, a.isCorrect]));
+  return new Map([...latest].map(([id, v]) => [id, v.correct]));
 }
 
 /** 문제가 덮는 unit 목록 (대표 unit 포함). */
@@ -31,6 +38,7 @@ export function computeMastery(tree: TreeNode[], quizzes: Quiz[], attempts: Quiz
   const quizzesByUnit = new Map<Id, Id[]>();
   for (const q of quizzes) {
     if (q.retired) continue;
+    // 같은 unit을 두 번 적어도 한 번만 (quizUnits가 중복 제거)
     for (const unitId of quizUnits(q)) {
       const list = quizzesByUnit.get(unitId) ?? [];
       list.push(q.id);
