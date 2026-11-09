@@ -11,3 +11,4 @@ export { PAYLOAD_SCHEMAS, outputJsonSchema, formatPath } from './validate';
 export type { ValidationError } from './validate';
 export { liveSlot, progressUnitId, quizBuckets, unappliedLectures, unitsWithoutQuiz, currentExam, ringOf, activityByDay, activeQuizzes, localDate } from './insights';
 export type { QuizBuckets, Ring, DayActivity } from './insights';
+export { clockNow, setClock } from './clock';

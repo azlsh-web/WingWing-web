@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AIRoundTrip } from '../ai-roundtrip';
-import { localDate, unappliedLectures, unitsInScope } from '../../core';
+import { clockNow, localDate, unappliedLectures, unitsInScope } from '../../core';
 import { queryKeys, useData, useRefreshSubject } from '../../data/DataProvider';
 import type { Id, LectureSession, QuizFormat, SubjectSnapshot, TreeNode } from '../../types/schema';
 import { QUIZ_FORMAT_LABEL } from '../../types/schema';
@@ -47,7 +47,7 @@ function Lectures({ snap, scopeId, scopeTitle, lectureDate }: { snap: SubjectSna
   const refresh = useRefreshSubject();
   const [openId, setOpenId] = useState<Id | null>(() => snap.lectures.find((l) => l.date === lectureDate)?.id ?? null);
   const created = useRef(false);
-  const today = localDate(new Date());
+  const today = localDate(clockNow());
   const sorted = [...snap.lectures].sort((a, b) => (a.date === b.date ? b.createdAt.localeCompare(a.createdAt) : b.date.localeCompare(a.date)));
 
   async function add(date: string) {

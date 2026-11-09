@@ -2,6 +2,7 @@
  * 화면이 "지금 할 일"을 보여 주려고 스냅샷에서 계산하는 값들. 저장하지 않는다.
  */
 import type { ClassSlot, Exam, Id, LectureSession, MasteryStat, Quiz, QuizAttempt, Subject, SubjectSnapshot, TreeNode } from '../types/schema';
+import { clockNow } from './clock';
 import { latestResults } from './mastery';
 import { buildTree, unitsInScope } from './tree';
 
@@ -64,7 +65,7 @@ export function unitsWithoutQuiz(snap: SubjectSnapshot, tree: TreeNode[] = build
 }
 
 /** 다가오는 시험(없으면 날짜 미정, 그다음 가장 최근 시험). 풀이 레이아웃 기본값에 쓴다. */
-export function currentExam(exams: Exam[], now: number = Date.now()): Exam | undefined {
+export function currentExam(exams: Exam[], now: number = clockNow().getTime()): Exam | undefined {
   const at = (e: Exam) => (e.date ? Date.parse(e.date) : NaN);
   const upcoming = exams.filter((e) => at(e) >= now).sort((a, b) => at(a) - at(b));
   if (upcoming[0]) return upcoming[0];

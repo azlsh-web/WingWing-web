@@ -1,5 +1,5 @@
 /** 전체 학습 통계. 저장하지 않고 풀이 기록에서 계산한다. */
-import { activityByDay, buildTree, quizBuckets } from '../../core';
+import { activityByDay, clockNow, buildTree, quizBuckets } from '../../core';
 import type { SubjectSnapshot } from '../../types/schema';
 
 function Stack({ correct, wrong, unsolved }: { correct: number; wrong: number; unsolved: number }) {
@@ -21,7 +21,7 @@ const Legend = () => (
 );
 
 export function StatsView({ snapshots }: { snapshots: SubjectSnapshot[] }) {
-  const now = new Date();
+  const now = clockNow();
   const all = snapshots.map((snap) => ({ snap, b: quizBuckets(snap) }));
   const sum = all.reduce((acc, { b }) => ({ c: acc.c + b.correct.length, w: acc.w + b.wrong.length, u: acc.u + b.unsolved.length }), { c: 0, w: 0, u: 0 });
   const total = sum.c + sum.w + sum.u;

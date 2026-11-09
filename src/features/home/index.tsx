@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react';
 import { BarChart3, FolderCog, Plus } from 'lucide-react';
 import type { HomeScreenProps, SubjectTarget } from '../../app/contracts';
-import { currentExam, findNode, buildTree, liveSlot, localDate, progressUnitId, quizBuckets, unappliedLectures, unitsWithoutQuiz } from '../../core';
+import { clockNow, currentExam, findNode, buildTree, liveSlot, localDate, progressUnitId, quizBuckets, unappliedLectures, unitsWithoutQuiz } from '../../core';
 import { useAllSnapshots } from '../../data/DataProvider';
 import type { SubjectSnapshot } from '../../types/schema';
 import { Button, Chip } from '../../ui';
@@ -38,8 +38,8 @@ function progressLabel(snap: SubjectSnapshot) {
 }
 
 function useNow(ms: number) {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => { const t = window.setInterval(() => setNow(new Date()), ms); return () => window.clearInterval(t); }, [ms]);
+  const [now, setNow] = useState(() => clockNow());
+  useEffect(() => { const t = window.setInterval(() => setNow(clockNow()), ms); return () => window.clearInterval(t); }, [ms]);
   return now;
 }
 
