@@ -143,7 +143,11 @@ function ReadingContent({ revision, snap, urls }: { revision: BlockRevision; sna
         </figure>;
       })}
     </div>}
-    <Markdown markdown={revision.markdown} resolveAsset={(key) => urls.get(key)} />
+    {/* 위에서 이미 보여 준 그림은 본문에서 다시 그리지 않는다 */}
+    <Markdown
+      markdown={revision.markdown.replace(/!\[[^\]]*\]\(fig:([\w-]+)\)\n?/g, (m, key: string) => (revision.mediaKeys.includes(key) ? '' : m))}
+      resolveAsset={(key) => urls.get(key)}
+    />
   </>;
 }
 

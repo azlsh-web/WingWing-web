@@ -151,7 +151,7 @@ unitSeeds.forEach(([parentId, u], i) => {
 /** unit 번호(1~10) → id */
 export const seedUnitId = (n: number) => sid(2, 100 + n);
 
-const GIT_AREAS_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 160" font-family="sans-serif" font-size="16">
+const GIT_AREAS_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="160" viewBox="0 0 600 160" font-family="sans-serif" font-size="16">
 <rect x="10" y="40" width="160" height="70" rx="8" fill="#e8f0fe" stroke="#4a6cf7"/><text x="90" y="80" text-anchor="middle">작업 디렉터리</text>
 <rect x="220" y="40" width="160" height="70" rx="8" fill="#fff4e5" stroke="#f59e0b"/><text x="300" y="80" text-anchor="middle">스테이징</text>
 <rect x="430" y="40" width="160" height="70" rx="8" fill="#e7f8ee" stroke="#16a34a"/><text x="510" y="80" text-anchor="middle">저장소</text>
