@@ -56,8 +56,8 @@ export const LANES: Lane[] = [
     scenes: [
       {
         id: 'new-subject', title: '새 과목',
-        steps: [click('.side-add'), fill('.hf input[maxlength]', '일반생물학'), click('.hf button', '수업 추가'), click('.hf button', '시험 추가'), fill('.hf-exam input', '중간')],
-        data: { input: ['과목명', '시간표 ClassSlot[](오전/오후·시·5분)', '학기 기간', '시험 Exam(이름·오픈북/클로즈북·일시)'], store: ['Subject', 'Exam'], show: ['홈 과목 목록', 'LIVE 배너 시간', '문제 패널 레이아웃(시험 방식)'] },
+        steps: [click('.side-add'), fill('.hf input[maxlength]', '일반생물학'), click('.hf button', '수업 추가'), click('.hf button', '시험 추가'), click('.hf button', '시험 추가'), click('.hf button', '시험 추가'), fill('.hf-exam-name', '쪽지시험 1')],
+        data: { input: ['과목명', '시간표 ClassSlot[](오전/오후·시·5분)', '시험 Exam(중간/기말/직접 입력·오픈북/클로즈북·일시)'], store: ['Subject', 'Exam'], show: ['홈 과목 목록', 'LIVE 배너 시간', '문제 패널 레이아웃(시험 방식)'] },
       },
       {
         id: 'empty-subject', title: '빈 과목 → 뼈대 만들기',
