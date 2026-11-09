@@ -1,0 +1,55 @@
+# HANDOFF LOG
+
+에이전트 사이의 인수인계 기록. **Lead만 쓴다.** 각 세션은 자기 `handoff/<세션ID>.md`를 쓰고, Lead가 읽어 여기에 정리한다(동시 수정 충돌 방지). 새 항목은 맨 위에.
+
+항목 형식:
+
+```
+## [날짜] 보낸 쪽 → 받는 쪽 — 한 줄 제목
+- 한 일 / 바뀐 파일 / 남은 일 / 받는 쪽이 먼저 읽을 것 / 제안
+```
+
+---
+
+## [2026-11-09] Claude Lead → 사용자 — 결정 확정, 분업 계획, Orca 세팅 준비
+
+- **한 일**
+  - 사용자 피드백 반영: 분업(D11), 그림 추출(D9), 포스트잇은 자유 공간·AI 보충 없음(D10). 위임받은 D1·D3~D8은 권장안으로 확정.
+  - `src/types/schema.ts` **v1** 확정 (AI 액션 3개: `UPSERT_SKELETON`, `UPGRADE_FROM_LECTURE`, `APPEND_QUIZZES`).
+  - `docs/WORKPLAN.md` 작성: Phase 0(계약) → Wave 1 세션 9개(G1·G2·C1~C4·D1~D3, 서로 독립) → 통합 L1 → Wave 2.
+  - `docs/ORCA_SETUP.md`, `AGENTS.md`(공통 규칙), `CLAUDE.md`, `GEMINI.md`, `.gitignore` 작성.
+  - `PROJECT_SPEC.md` v1, `docs/ARCHITECTURE_REVIEW.md` 확정본으로 갱신.
+- **남은 일 (순서대로)**
+  1. **L0-b** 저장소·Orca 세팅: `git init`, 첫 커밋, `orca repo add` — 사용자 승인 후 Lead가 실행
+  2. **L0-c** 앱 뼈대·계약 코드(`WORKPLAN.md` §3) — Lead
+  3. 사용자가 뼈대를 확인하고 Wave 1 출발 승인 → `ORCA_SETUP.md`대로 세션 실행
+- **사용자 질문** (답에 따라 L0-c와 세션 브리프를 조정)
+  1. Orca에서 ChatGPT 역할은 **Codex CLI**(`codex`), Gemini는 **Gemini CLI**(`gemini`)로 돌리는 게 맞나? 둘 다 로그인돼 있나?
+  2. G1·G2·D3가 직접 돌려 볼 **실제 강의노트 PDF**는 어디에 있나? (1~2개면 충분. 저장소에는 올리지 않는다)
+  3. **Supabase** 계정·프로젝트가 있나? 없으면 D2는 로컬(Docker)로 할지, 새 무료 프로젝트를 만들지
+  4. 첫 실사용 **목표일**(예: 기말 2주 전)은 언제인가? Wave 1 범위를 그 날짜에 맞춰 자른다
+  5. GitHub 원격 저장소를 쓸 건가? 쓰면 세션 결과를 PR로 리뷰하고, 안 쓰면 Lead가 로컬 브랜치를 직접 병합한다
+
+## [2026-11-09] Claude → 사용자 — 협업 문서 세팅, 아키텍처 검토 완료
+
+- Gemini 기획서와 기존 코드(`C:\Dev\Web\ajou-bio-demo`)를 읽고 `PROJECT_SPEC.md`, `src/types/schema.ts`(v0), `docs/ARCHITECTURE_REVIEW.md`, 이 파일을 만들었다.
+- `WingWing-web`에는 코드가 없고 git 저장소도 아니었다. 기존 컴포넌트는 `ajou-bio-demo`에 있다.
+
+---
+
+## 📦 ChatGPT(Codex) 인수인계
+
+> **상태: 확정 (2026-11-09).** 처음 초안은 한 덩어리 프롬프트였지만, 분업 결정(D11)에 따라 **세션 C1~C4로 쪼개** `docs/WORKPLAN.md` §5에 브리프로 옮겼다. 공통 규칙은 `AGENTS.md`(Codex가 자동으로 읽음)에 있다.
+
+ChatGPT 세션은 Orca가 아래 프롬프트로 띄운다(`docs/ORCA_SETUP.md`). 세션 ID만 바꾼다.
+
+```text
+너는 WingWing 프로젝트의 세션 C2다. AGENTS.md를 먼저 읽고 docs/WORKPLAN.md §5의 [C2] 브리프만 수행하라. 끝나면 AGENTS.md의 '끝낼 때' 절차를 따른다.
+```
+
+Codex 세션들이 공유하는 맥락 (브리프와 `AGENTS.md`에 이미 들어 있음, 여기에는 요약만):
+- 너는 **UX · 화면 구현** 담당이다. 실제 서버 없이 `useData()`(mock 데이터)로 만들고, 통합 때 Lead가 Supabase로 바꾼다. 그래서 프로토타입이 버려지지 않고 실제 화면이 된다.
+- 파싱·검증·병합·숙련도 계산은 `src/core`(D1 담당) 함수를 부른다. 지금은 임시 구현이라 단순하게 동작한다.
+- 3열 레이아웃: 1열 목차 / 2열 학습 / 3열 포스트잇·문제. 상단 탭: 학습 · 문제 · 통계.
+- 이번 웨이브에서 하지 않는 것: 편집·형광펜 칠하기·포스트잇·버전(C6), 캘린더(C5), 통계(C7), TTS(C8), 로그인, 실제 AI 호출.
+- UX상 불편한 계약이나 기획이 있으면 고치지 말고 `handoff/C<n>.md`의 `제안:`에 적는다.

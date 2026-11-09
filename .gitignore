@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+*.local
+.DS_Store
+
+# 실제 강의 자료 (저작권). 저장소에 올리지 않는다
+samples/
+
+# Supabase 로컬
+supabase/.temp/
+supabase/.branches/

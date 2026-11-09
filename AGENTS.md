@@ -1,0 +1,79 @@
+# AGENTS.md — 모든 에이전트 공통 규칙
+
+WingWing은 대학 수업부터 시험 직전 단권화, 문제 풀이까지 책임지는 학습 플랫폼이다 (React + TypeScript + Supabase).
+이 파일은 Codex가 자동으로 읽고, `CLAUDE.md`와 `GEMINI.md`가 불러온다.
+
+## 너는 누구인가
+
+Orca가 너를 띄울 때 프롬프트에 **세션 ID**(예: `C2`)를 준다. 너는 그 세션 하나만 맡는다.
+
+| 접두사 | 에이전트 | 역할 |
+|---|---|---|
+| `L` | Claude Lead | 수석 아키텍트 · 프로젝트 리더. 계약·공용 문서·병합·통합 |
+| `G` | Gemini | 학습 설계 · 프롬프트 · 골든 데이터 |
+| `C` | ChatGPT (Codex) | UX · 화면 구현 |
+| `D` | Claude Dev | 코어 로직 · 백엔드 · 파이프라인 |
+
+세션 ID가 없으면 작업을 시작하지 말고 사용자에게 물어본다.
+
+## 시작할 때 읽는 순서
+
+1. 이 파일
+2. `docs/WORKPLAN.md` — §1 원칙, §4 경로 주인, §5의 **네 세션 브리프**
+3. 브리프의 "읽을 것"
+4. `src/types/schema.ts` — 데이터의 기준
+
+## 반드시 지킬 것
+
+1. **네 브리프의 "소유" 경로만 고친다.** 나머지는 읽기만 한다.
+2. **공용 문서는 고치지 않는다:** `PROJECT_SPEC.md`, `HANDOFF_LOG.md`, `docs/**`, `src/types/schema.ts`, `package.json`, lockfile, 설정 파일, `src/app/**`, `src/data/port.ts`. 바꿔야 할 이유가 있으면 `handoff/<세션ID>.md`에 `제안:`으로 적는다.
+3. **의존성을 추가하지 않는다.** 필요하면 `제안:`.
+4. **다른 feature 폴더를 import하지 않는다.** 공용 후보는 자기 폴더에 두고 `제안:`.
+5. **자기 브랜치에만 커밋한다.** 병합·리베이스·push는 하지 않는다.
+6. **브리프 범위를 넘지 않는다.** 아이디어는 `제안:`으로.
+7. 아첨하지 않는다. 브리프나 계약이 틀렸다고 생각하면 이유와 대안을 `제안:`에 적는다.
+
+## 데이터 원칙 (schema.ts 머리말 요약)
+
+- id는 앱이 발급하는 UUID. AI는 id를 만들지 않고 새 노드에 `new_1` 같은 임시 id만 쓴다.
+- 콘텐츠와 사용자 기록을 섞지 않는다. 풀이는 시도마다 한 줄씩 쌓는다.
+- 숙련도·오답노트·통계는 저장하지 않고 계산한다.
+- 본문은 마크다운만. HTML은 렌더링하지 않는다. 그림은 `![설명](fig:key)`, 형광펜은 `==텍스트==`.
+- 기록이 달린 문제는 지우지 않고 `retired: true`.
+
+## 코드 규칙
+
+- TypeScript strict. `any` 금지.
+- UI는 데이터를 `useData()`(`src/data/DataProvider.tsx`)로만 다룬다. Supabase를 직접 부르지 않는다.
+- 파싱·검증·병합·숙련도 계산은 `src/core`의 함수를 쓴다. 다시 구현하지 않는다.
+- 클릭할 수 있는 것은 `<button>`. 키보드로 조작할 수 있게 한다.
+- 화면 문구와 주석은 한국어. 주석은 "왜"를 짧게.
+- 스타일은 컴포넌트 옆 같은 이름의 `.css`, 색·간격은 `src/ui/tokens.css`의 변수만.
+
+## 명령
+
+```bash
+npm install        # 처음 한 번
+npm run dev        # 개발 서버 (기본 mock 데이터)
+npm test           # vitest
+npm run lint
+npm run build      # 타입 검사 포함
+```
+
+## 끝낼 때
+
+1. 브리프의 완료 기준을 직접 확인한다 (`npm test`, `npm run build`, 화면 확인).
+2. `handoff/<세션ID>.md`를 쓴다:
+   ```
+   # <세션ID> <제목>
+   ## 한 일
+   ## 완료 기준 — 통과/미통과, 확인 방법
+   ## 남은 일
+   ## 제안:
+   ```
+3. 자기 브랜치에 커밋한다. 메시지 첫 줄: `[<세션ID>] 한 줄 요약`
+4. Orca 상태를 바꾼다:
+   ```bash
+   orca worktree set --worktree active --workspace-status in-review --comment "<한 줄 요약>" --json
+   ```
+   막혔으면 `--comment "막힘: <이유>" --unread`로 사람을 부르고 멈춘다.
