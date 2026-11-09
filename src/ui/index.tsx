@@ -2,7 +2,7 @@
 /**
  * 공용 UI 부품. 이름과 props는 계약(Lead), 모양은 C1이 다듬는다.
  */
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import ReactMarkdown, { defaultUrlTransform } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import type { MasteryStat } from '../types/schema';
@@ -26,6 +26,7 @@ export function Modal({ open, title, onClose, children, actions }: {
   actions?: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
@@ -33,9 +34,9 @@ export function Modal({ open, title, onClose, children, actions }: {
     if (!open && d.open) d.close();
   }, [open]);
   return (
-    <dialog ref={ref} className="ui-modal" onClose={onClose} aria-labelledby="ui-modal-title">
+    <dialog ref={ref} className="ui-modal" onClose={onClose} aria-labelledby={titleId}>
       <div className="ui-modal-body">
-        <h2 id="ui-modal-title" className="ui-modal-title">{title}</h2>
+        <h2 id={titleId} className="ui-modal-title">{title}</h2>
         {children}
         {actions && <div className="ui-modal-actions">{actions}</div>}
       </div>
