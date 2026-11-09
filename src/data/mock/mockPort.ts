@@ -1,0 +1,399 @@
+/**
+ * DataPort의 mock 구현 — 브라우저 IndexedDB에 저장. 서버 없이 MVP를 바로 써 볼 수 있다.
+ * 소유: Lead. D2의 Supabase 구현과 같은 동작이어야 한다(계약 테스트).
+ */
+import { get as idbGet, set as idbSet, del as idbDel } from 'idb-keyval';
+import type {
+  AIApplyJob,
+  Asset,
+  BlockRevision,
+  ContentBlock,
+  Exam,
+  Id,
+  LectureSession,
+  Material,
+  PromptRequest,
+  Quiz,
+  QuizAttempt,
+  QuizUserState,
+  Subject,
+  SubjectSnapshot,
+  TreeNodeRow,
+} from '../../types/schema';
+import type { DataPort } from '../port';
+import { MOCK_USER_ID, createSeed } from './seed';
+
+type MockDb = {
+  version: 1;
+  subjects: Subject[];
+  exams: Exam[];
+  nodes: TreeNodeRow[];
+  blocks: ContentBlock[];
+  revisions: BlockRevision[];
+  assets: Asset[];
+  materials: Material[];
+  quizzes: Quiz[];
+  attempts: QuizAttempt[];
+  quizStates: QuizUserState[];
+  lectures: LectureSession[];
+  requests: PromptRequest[];
+  jobs: AIApplyJob[];
+};
+
+/** 저장소 추상화: 브라우저는 IndexedDB, 테스트는 메모리 */
+export type KeyValueStore = {
+  get<T>(key: string): Promise<T | undefined>;
+  set(key: string, value: unknown): Promise<void>;
+  del(key: string): Promise<void>;
+};
+
+export const indexedDbStore: KeyValueStore = { get: idbGet, set: idbSet, del: idbDel };
+
+export function memoryStore(): KeyValueStore {
+  const map = new Map<string, unknown>();
+  return {
+    get: async <T,>(k: string) => map.get(k) as T | undefined,
+    set: async (k, v) => void map.set(k, v),
+    del: async (k) => void map.delete(k),
+  };
+}
+
+const DB_KEY = 'wingwing:mock:v1';
+const blobKey = (assetId: Id) => `wingwing:asset:${assetId}`;
+
+export type MockPortOptions = { store?: KeyValueStore; seed?: boolean; uuid?: () => Id; now?: () => string };
+
+export function createMockPort(options: MockPortOptions = {}): DataPort & { reset(): Promise<void> } {
+  const store = options.store ?? indexedDbStore;
+  const uuid = options.uuid ?? (() => crypto.randomUUID());
+  const now = options.now ?? (() => new Date().toISOString());
+  const fresh = (): MockDb => ({
+    version: 1,
+    ...(options.seed === false
+      ? { subjects: [], exams: [], nodes: [], blocks: [], revisions: [], assets: [], materials: [], quizzes: [], attempts: [], quizStates: [], lectures: [] }
+      : createSeed()),
+    requests: [],
+    jobs: [],
+  });
+
+  let loaded: Promise<MockDb> | null = null;
+  const db = () => (loaded ??= store.get<MockDb>(DB_KEY).then((d) => d ?? fresh()));
+  const save = async () => store.set(DB_KEY, await db());
+  const urlCache = new Map<Id, string>();
+
+  /** 쓰기 작업: 수정 후 저장. 실패하면 메모리 상태도 되돌리기 위해 복사본에서 작업한다. */
+  async function write<T>(fn: (d: MockDb) => T): Promise<T> {
+    const current = await db();
+    const draft = structuredClone(current);
+    const result = fn(draft);
+    Object.assign(current, draft);
+    await save();
+    return result;
+  }
+
+  const must = <T,>(value: T | undefined, what: string): T => {
+    if (value === undefined) throw new Error(`${what}을(를) 찾지 못했습니다.`);
+    return value;
+  };
+
+  const descendants = (d: MockDb, id: Id): Set<Id> => {
+    const out = new Set<Id>([id]);
+    let grew = true;
+    while (grew) {
+      grew = false;
+      for (const n of d.nodes) {
+        if (n.parentId && out.has(n.parentId) && !out.has(n.id)) {
+          out.add(n.id);
+          grew = true;
+        }
+      }
+    }
+    return out;
+  };
+
+  /** 기록이 있는 문제는 은퇴, 없으면 삭제 */
+  const removeQuizzes = (d: MockDb, ids: Set<Id>) => {
+    const attempted = new Set(d.attempts.map((a) => a.quizId));
+    d.quizzes = d.quizzes
+      .filter((q) => !ids.has(q.id) || attempted.has(q.id))
+      .map((q) => (ids.has(q.id) ? { ...q, retired: true } : q));
+  };
+
+  const port: DataPort & { reset(): Promise<void> } = {
+    async reset() {
+      loaded = Promise.resolve(fresh());
+      await save();
+    },
+
+    async currentUserId() {
+      return MOCK_USER_ID;
+    },
+
+    async listSubjects() {
+      return [...(await db()).subjects].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    },
+
+    createSubject: (input) =>
+      write((d) => {
+        const subject: Subject = {
+          id: uuid(),
+          ownerId: MOCK_USER_ID,
+          name: input.name,
+          termStart: input.termStart,
+          termEnd: input.termEnd,
+          schedule: input.schedule,
+          visibility: 'private',
+          createdAt: now(),
+        };
+        d.subjects.push(subject);
+        for (const e of input.exams ?? []) d.exams.push({ ...e, id: uuid(), subjectId: subject.id });
+        return subject;
+      }),
+
+    updateSubject: (id, patch) =>
+      write((d) => {
+        const s = must(d.subjects.find((x) => x.id === id), '과목');
+        Object.assign(s, patch);
+        return s;
+      }),
+
+    deleteSubject: (id) =>
+      write((d) => {
+        const nodeIds = new Set(d.nodes.filter((n) => n.subjectId === id).map((n) => n.id));
+        const blockIds = new Set(d.blocks.filter((b) => nodeIds.has(b.nodeId)).map((b) => b.id));
+        const quizIds = new Set(d.quizzes.filter((q) => q.subjectId === id).map((q) => q.id));
+        d.subjects = d.subjects.filter((s) => s.id !== id);
+        d.exams = d.exams.filter((e) => e.subjectId !== id);
+        d.nodes = d.nodes.filter((n) => !nodeIds.has(n.id));
+        d.blocks = d.blocks.filter((b) => !blockIds.has(b.id));
+        d.revisions = d.revisions.filter((r) => !blockIds.has(r.blockId));
+        d.assets = d.assets.filter((a) => a.subjectId !== id);
+        d.materials = d.materials.filter((m) => m.subjectId !== id);
+        d.quizzes = d.quizzes.filter((q) => !quizIds.has(q.id));
+        d.attempts = d.attempts.filter((a) => !quizIds.has(a.quizId));
+        d.quizStates = d.quizStates.filter((s) => !quizIds.has(s.quizId));
+        d.lectures = d.lectures.filter((l) => l.subjectId !== id);
+        d.jobs = d.jobs.filter((j) => j.subjectId !== id);
+      }),
+
+    saveExam: (exam) =>
+      write((d) => {
+        const saved: Exam = { ...exam, id: exam.id ?? uuid() };
+        d.exams = [...d.exams.filter((e) => e.id !== saved.id), saved];
+        return saved;
+      }),
+
+    deleteExam: (id) => write((d) => void (d.exams = d.exams.filter((e) => e.id !== id))),
+
+    async getSnapshot(subjectId) {
+      const d = await db();
+      const subject = must(d.subjects.find((s) => s.id === subjectId), '과목');
+      const nodes = d.nodes.filter((n) => n.subjectId === subjectId);
+      const nodeIds = new Set(nodes.map((n) => n.id));
+      const blocks = d.blocks.filter((b) => nodeIds.has(b.nodeId));
+      const revById = new Map(d.revisions.map((r) => [r.id, r]));
+      const revisions: SubjectSnapshot['revisions'] = {};
+      for (const b of blocks) {
+        const r = revById.get(b.currentRevisionId);
+        if (r) revisions[b.id] = r;
+      }
+      const quizzes = d.quizzes.filter((q) => q.subjectId === subjectId);
+      const quizIds = new Set(quizzes.map((q) => q.id));
+      return structuredClone({
+        subject,
+        exams: d.exams.filter((e) => e.subjectId === subjectId),
+        nodes,
+        blocks,
+        revisions,
+        assets: d.assets.filter((a) => a.subjectId === subjectId),
+        materials: d.materials.filter((m) => m.subjectId === subjectId),
+        quizzes,
+        attempts: d.attempts.filter((a) => quizIds.has(a.quizId) && a.userId === MOCK_USER_ID),
+        quizStates: d.quizStates.filter((s) => quizIds.has(s.quizId) && s.userId === MOCK_USER_ID),
+        lectures: d.lectures.filter((l) => l.subjectId === subjectId),
+      });
+    },
+
+    renameNode: (id, label) =>
+      write((d) => {
+        must(d.nodes.find((n) => n.id === id), '노드').label = label;
+      }),
+
+    deleteNode: (id) =>
+      write((d) => {
+        const ids = descendants(d, id);
+        const blockIds = new Set(d.blocks.filter((b) => ids.has(b.nodeId)).map((b) => b.id));
+        d.nodes = d.nodes.filter((n) => !ids.has(n.id));
+        d.blocks = d.blocks.filter((b) => !blockIds.has(b.id));
+        d.revisions = d.revisions.filter((r) => !blockIds.has(r.blockId));
+        removeQuizzes(d, new Set(d.quizzes.filter((q) => ids.has(q.nodeId)).map((q) => q.id)));
+      }),
+
+    saveRevision: ({ blockId, draft, source, baseRevisionId }) =>
+      write((d) => {
+        const block = must(d.blocks.find((b) => b.id === blockId), '블록');
+        const rev: BlockRevision = { id: uuid(), blockId, markdown: draft.markdown, mediaKeys: draft.mediaKeys, source, baseRevisionId, createdAt: now() };
+        d.revisions.push(rev);
+        block.currentRevisionId = rev.id;
+        return rev;
+      }),
+
+    async listRevisions(blockId) {
+      return (await db()).revisions.filter((r) => r.blockId === blockId).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    },
+
+    createPostit: (nodeId, draft) =>
+      write((d) => {
+        const node = must(d.nodes.find((n) => n.id === nodeId), '노드');
+        if (node.kind !== 'unit') throw new Error('포스트잇은 끝단(unit)에만 붙일 수 있습니다.');
+        const last = d.blocks.filter((b) => b.nodeId === nodeId).map((b) => b.position).sort().at(-1);
+        const rev: BlockRevision = { id: uuid(), blockId: uuid(), markdown: draft.markdown, mediaKeys: draft.mediaKeys, source: 'user-edit', createdAt: now() };
+        const block: ContentBlock = { id: rev.blockId, nodeId, kind: 'postit', position: `${last ?? 'a'}z`, currentRevisionId: rev.id };
+        d.blocks.push(block);
+        d.revisions.push(rev);
+        return block;
+      }),
+
+    deleteBlock: (id) =>
+      write((d) => {
+        d.blocks = d.blocks.filter((b) => b.id !== id);
+        d.revisions = d.revisions.filter((r) => r.blockId !== id);
+      }),
+
+    createMaterial: (input) =>
+      write((d) => {
+        const m: Material = { ...input, id: uuid(), createdAt: now() };
+        d.materials.push(m);
+        return m;
+      }),
+
+    async uploadAsset({ blob, ...meta }) {
+      const asset: Asset = { ...meta, id: uuid(), storagePath: `mock://${meta.subjectId}/${meta.key}` };
+      await store.set(blobKey(asset.id), blob);
+      return write((d) => {
+        if (d.assets.some((a) => a.subjectId === asset.subjectId && a.key === asset.key)) {
+          throw new Error(`그림 키 ${asset.key}가 이미 있습니다.`);
+        }
+        d.assets.push(asset);
+        return asset;
+      });
+    },
+
+    async getAssetUrl(asset) {
+      if (asset.storagePath.startsWith('data:')) return asset.storagePath;
+      const cached = urlCache.get(asset.id);
+      if (cached) return cached;
+      const blob = await store.get<Blob>(blobKey(asset.id));
+      if (!blob) return '';
+      const url = URL.createObjectURL(blob);
+      urlCache.set(asset.id, url);
+      return url;
+    },
+
+    retireQuiz: (id) =>
+      write((d) => {
+        must(d.quizzes.find((q) => q.id === id), '문제').retired = true;
+      }),
+
+    addAttempt: (input) =>
+      write((d) => {
+        const a: QuizAttempt = { ...input, id: uuid(), userId: MOCK_USER_ID, at: now() };
+        d.attempts.push(a);
+        return a;
+      }),
+
+    saveQuizUserState: ({ quizId, bookmarked, feedbackMemo }) =>
+      write((d) => {
+        const prev = d.quizStates.find((s) => s.quizId === quizId && s.userId === MOCK_USER_ID);
+        const next: QuizUserState = {
+          userId: MOCK_USER_ID,
+          quizId,
+          bookmarked: bookmarked ?? prev?.bookmarked ?? false,
+          feedbackMemo: feedbackMemo ?? prev?.feedbackMemo,
+          updatedAt: now(),
+        };
+        d.quizStates = [...d.quizStates.filter((s) => s !== prev), next];
+        return next;
+      }),
+
+    saveLectureSession: (input) =>
+      write((d) => {
+        const prev = input.id ? d.lectures.find((l) => l.id === input.id) : undefined;
+        const next: LectureSession = { ...prev, ...input, id: input.id ?? uuid(), createdAt: prev?.createdAt ?? now() };
+        d.lectures = [...d.lectures.filter((l) => l.id !== next.id), next];
+        return next;
+      }),
+
+    savePromptRequest: (request) =>
+      write((d) => {
+        // 오래된 요청은 최근 200개만 남긴다
+        d.requests = [...d.requests, request].slice(-200);
+      }),
+
+    async getPromptRequest(requestId) {
+      return (await db()).requests.find((r) => r.requestId === requestId) ?? null;
+    },
+
+    applyPlan: (plan) =>
+      write((d) => {
+        if (d.jobs.some((j) => j.requestId === plan.job.requestId && !j.undoneAt)) {
+          throw new Error('이미 적용한 답변입니다.');
+        }
+        const unitIds = new Set(d.nodes.filter((n) => n.kind === 'unit').map((n) => n.id));
+        for (const n of plan.nodes) {
+          if (n.parentId && unitIds.has(n.parentId)) throw new Error('끝단(unit) 아래에는 노드를 붙일 수 없습니다.');
+        }
+        d.nodes.push(...plan.nodes);
+        for (const u of plan.summaryUpdates) {
+          const node = d.nodes.find((n) => n.id === u.nodeId);
+          if (node) node.oneLineSummary = u.oneLineSummary;
+        }
+        d.blocks.push(...plan.blocks);
+        d.revisions.push(...plan.revisions);
+        for (const p of plan.blockPointers) must(d.blocks.find((b) => b.id === p.blockId), '블록').currentRevisionId = p.currentRevisionId;
+        d.quizzes.push(...plan.quizzes);
+        const assetIds = d.assets
+          .filter((a) => a.subjectId === plan.job.subjectId && plan.figures.some((f) => f.finalKey === a.key))
+          .map((a) => a.id);
+        if (plan.lectureAppliedId) must(d.lectures.find((l) => l.id === plan.lectureAppliedId), '수업 기록').appliedAt = plan.job.appliedAt;
+        const job: AIApplyJob = { ...plan.job, createdIds: { ...plan.job.createdIds, assets: assetIds } };
+        d.jobs.push(job);
+        return job;
+      }),
+
+    async undoApplyJob(jobId) {
+      const removedAssets: Id[] = [];
+      await write((d) => {
+        const job = must(d.jobs.find((j) => j.id === jobId), '적용 기록');
+        if (job.undoneAt) return;
+        const c = job.createdIds;
+        const nodes = new Set(c.nodes);
+        const blocks = new Set(c.blocks);
+        const revs = new Set(c.revisions);
+        // 기존 블록에 올린 리비전은 이전 리비전으로 포인터를 되돌린다
+        for (const r of d.revisions.filter((x) => revs.has(x.id) && !blocks.has(x.blockId))) {
+          const b = d.blocks.find((x) => x.id === r.blockId);
+          if (b && b.currentRevisionId === r.id && r.baseRevisionId) b.currentRevisionId = r.baseRevisionId;
+        }
+        d.revisions = d.revisions.filter((r) => !revs.has(r.id) && !blocks.has(r.blockId));
+        d.blocks = d.blocks.filter((b) => !blocks.has(b.id));
+        d.nodes = d.nodes.filter((n) => !nodes.has(n.id));
+        removeQuizzes(d, new Set(c.quizzes));
+        removedAssets.push(...c.assets);
+        d.assets = d.assets.filter((a) => !c.assets.includes(a.id));
+        if (job.action === 'UPGRADE_FROM_LECTURE' && job.payload.action === 'UPGRADE_FROM_LECTURE') {
+          const lectureId = job.payload.lectureSessionId;
+          const lecture = d.lectures.find((l) => l.id === lectureId);
+          if (lecture) delete lecture.appliedAt;
+        }
+        job.undoneAt = now();
+      });
+      await Promise.all(removedAssets.map((id) => store.del(blobKey(id))));
+    },
+
+    async listApplyJobs(subjectId) {
+      return (await db()).jobs.filter((j) => j.subjectId === subjectId).sort((a, b) => b.appliedAt.localeCompare(a.appliedAt));
+    },
+  };
+  return port;
+}

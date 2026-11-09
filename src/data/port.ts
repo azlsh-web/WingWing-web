@@ -1,0 +1,92 @@
+/**
+ * DataPort — UI가 데이터에 접근하는 유일한 길. mock(IndexedDB)과 Supabase가 같은 계약을 구현한다.
+ * 소유: Lead. 메서드를 바꾸거나 추가하려면 `제안:`.
+ */
+import type {
+  AIApplyJob,
+  ApplyPlan,
+  Asset,
+  BBox,
+  BlockRevision,
+  ContentBlock,
+  ContentDraft,
+  Exam,
+  Id,
+  LectureSession,
+  Material,
+  MaterialKind,
+  PromptRequest,
+  QuizAttempt,
+  QuizUserState,
+  Subject,
+  SubjectSnapshot,
+} from '../types/schema';
+
+export type NewSubjectInput = Pick<Subject, 'name' | 'schedule'> &
+  Partial<Pick<Subject, 'termStart' | 'termEnd'>> & {
+    exams?: Omit<Exam, 'id' | 'subjectId'>[];
+  };
+
+export type SubjectPatch = Partial<Pick<Subject, 'name' | 'termStart' | 'termEnd' | 'schedule' | 'visibility'>>;
+
+export interface DataPort {
+  currentUserId(): Promise<Id>;
+
+  // 과목·시험
+  listSubjects(): Promise<Subject[]>;
+  createSubject(input: NewSubjectInput): Promise<Subject>;
+  updateSubject(id: Id, patch: SubjectPatch): Promise<Subject>;
+  deleteSubject(id: Id): Promise<void>;
+  saveExam(exam: Omit<Exam, 'id'> & { id?: Id }): Promise<Exam>;
+  deleteExam(id: Id): Promise<void>;
+
+  /** 과목 하나를 그리는 데 필요한 전부 (attempts·quizStates는 현재 사용자 것만) */
+  getSnapshot(subjectId: Id): Promise<SubjectSnapshot>;
+
+  // 목차 직접 편집 (AI는 추가만 하고, 이름 변경·삭제는 사용자가 한다)
+  renameNode(id: Id, label: string): Promise<void>;
+  deleteNode(id: Id): Promise<void>; // 아래 노드·블록까지. 기록이 있는 문제는 retired 처리
+
+  // 콘텐츠 (직접 수정·되돌리기·포스트잇)
+  saveRevision(input: {
+    blockId: Id;
+    draft: ContentDraft;
+    source: 'user-edit' | 'restore';
+    baseRevisionId: Id;
+  }): Promise<BlockRevision>;
+  listRevisions(blockId: Id): Promise<BlockRevision[]>; // 최신이 먼저
+  createPostit(nodeId: Id, draft: ContentDraft): Promise<ContentBlock>;
+  deleteBlock(id: Id): Promise<void>;
+
+  // 자료·그림
+  createMaterial(input: { subjectId: Id; name: string; kind: MaterialKind; pageCount: number }): Promise<Material>;
+  uploadAsset(input: {
+    subjectId: Id;
+    key: string;
+    blob: Blob;
+    caption?: string;
+    materialId?: Id;
+    page?: number;
+    bbox?: BBox;
+  }): Promise<Asset>;
+  /** 화면에 쓸 URL (Supabase는 서명 URL, mock은 object URL) */
+  getAssetUrl(asset: Asset): Promise<string>;
+
+  // 문제
+  retireQuiz(id: Id): Promise<void>;
+  addAttempt(input: Pick<QuizAttempt, 'quizId' | 'selectedChoice' | 'isCorrect' | 'contentHash'>): Promise<QuizAttempt>;
+  saveQuizUserState(input: { quizId: Id; bookmarked?: boolean; feedbackMemo?: string }): Promise<QuizUserState>;
+
+  // 수업 기록
+  saveLectureSession(
+    input: Pick<LectureSession, 'subjectId' | 'date' | 'liveScratchpad' | 'transcriptText'> & { id?: Id },
+  ): Promise<LectureSession>;
+
+  // AI 왕복
+  savePromptRequest(request: PromptRequest): Promise<void>;
+  getPromptRequest(requestId: string): Promise<PromptRequest | null>;
+  /** 한 번에(트랜잭션) 넣는다. figures는 호출 전에 uploadAsset으로 올려 둔다 */
+  applyPlan(plan: ApplyPlan): Promise<AIApplyJob>;
+  undoApplyJob(jobId: Id): Promise<void>;
+  listApplyJobs(subjectId: Id): Promise<AIApplyJob[]>; // 최신이 먼저
+}

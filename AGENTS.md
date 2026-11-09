@@ -28,7 +28,8 @@ Orca가 너를 띄울 때 프롬프트에 **세션 ID**(예: `C2`)를 준다. �
 1. **네 브리프의 "소유" 경로만 고친다.** 나머지는 읽기만 한다.
 2. **공용 문서는 고치지 않는다:** `PROJECT_SPEC.md`, `HANDOFF_LOG.md`, `docs/**`, `src/types/schema.ts`, `package.json`, lockfile, 설정 파일, `src/app/**`, `src/data/port.ts`. 바꿔야 할 이유가 있으면 `handoff/<세션ID>.md`에 `제안:`으로 적는다.
 3. **의존성을 추가하지 않는다.** 필요하면 `제안:`.
-4. **다른 feature 폴더를 import하지 않는다.** 공용 후보는 자기 폴더에 두고 `제안:`.
+4. **다른 feature 폴더를 import하지 않는다.** 예외: `src/features/ai-roundtrip`의 `AIRoundTrip`. 공용 후보는 자기 폴더에 두고 `제안:`. 화면 props 계약은 `src/app/contracts.ts`.
+   - 네 폴더에는 Lead가 만든 `[L0 임시 구현]`이 있다. 동작하는 최소 버전이니 **같은 export 이름·props를 유지한 채 완성본으로 바꾼다.**
 5. **자기 브랜치에만 커밋한다.** 병합·리베이스·push는 하지 않는다.
 6. **브리프 범위를 넘지 않는다.** 아이디어는 `제안:`으로.
 7. 아첨하지 않는다. 브리프나 계약이 틀렸다고 생각하면 이유와 대안을 `제안:`에 적는다.

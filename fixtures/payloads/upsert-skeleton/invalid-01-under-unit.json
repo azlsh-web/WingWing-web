@@ -1,0 +1,9 @@
+{
+  "protocol": "wingwing/1",
+  "requestId": "rq_fixture",
+  "action": "UPSERT_SKELETON",
+  "addNodes": [
+    { "tempId": "new_1", "parentRef": "00000000-0000-4000-8000-200000000108", "kind": "unit", "label": "브랜치 이름 규칙", "oneLineSummary": "..." }
+  ],
+  "boxes": []
+}

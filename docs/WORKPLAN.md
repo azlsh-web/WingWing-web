@@ -43,8 +43,10 @@ Wave 2 (M3~M5)  G3 수업 업그레이드 프롬프트 / C5 캘린더 / C6 편�
 | ID | 할 일 | 산출물 | 상태 |
 |---|---|---|---|
 | L0-a | 설계 검토와 결정 확정 | `ARCHITECTURE_REVIEW.md`, `schema.ts` v1, 이 문서 | 완료 |
-| L0-b | 저장소·Orca 세팅 | `git init`, 첫 커밋, `AGENTS.md`/`CLAUDE.md`/`GEMINI.md`, `orca repo add` | 승인 대기 |
-| L0-c | 앱 뼈대와 계약 코드 | 아래 목록 | L0-b 다음 |
+| L0-b | 저장소·Orca 세팅 | `git init`, 첫 커밋, `AGENTS.md`/`CLAUDE.md`/`GEMINI.md`, Orca 등록(repoId `5f2ea005-5831-4f41-bb07-5c4ba15f192b`) | 완료. GitHub 원격은 사용자가 생성 |
+| L0-c | 앱 뼈대와 계약 코드 | 아래 목록 | 완료 (2026-11-09). 테스트 14개·빌드·lint 통과, mock으로 학습·풀이·배지 동작 확인 |
+
+**L0-c의 "임시 구현"은 실제로 동작한다.** 세션이 시작하기 전에도 앱은 샘플 과목으로 뼈대 만들기(붙여넣기)·읽기·문제 풀이·배지 갱신이 된다. 각 세션은 자기 폴더의 임시 구현을 **완성본으로 교체**하는 것이 일이다. props 계약은 `src/app/contracts.ts`.
 
 **L0-c 산출물 (세션들이 기대는 계약)**
 
@@ -83,7 +85,7 @@ Wave 2 (M3~M5)  G3 수업 업그레이드 프롬프트 / C5 캘린더 / C6 편�
 | `prompts/append-quizzes.md`, `fixtures/payloads/append-quizzes/**` | **G2** | |
 | `handoff/<세션ID>.md` | 각 세션 | 자기 파일만 |
 
-feature끼리 필요한 것은 **서로 import하지 않는다.** 공용이 될 만한 것은 자기 폴더에 두고 `제안:`으로 올리면 Lead가 통합 때 `src/ui`나 `src/core`로 옮긴다.
+feature끼리 필요한 것은 **서로 import하지 않는다.** 단 하나의 예외: 모든 feature는 `src/features/ai-roundtrip`의 `AIRoundTrip`(계약 컴포넌트)을 가져다 쓸 수 있다. 공용이 될 만한 것은 자기 폴더에 두고 `제안:`으로 올리면 Lead가 통합 때 `src/ui`나 `src/core`로 옮긴다.
 
 ## 5. 세션 브리프 — Wave 1
 
@@ -96,7 +98,7 @@ feature끼리 필요한 것은 **서로 import하지 않는다.** 공용이 될 
 - **해야 할 것**
   - `style.md`: 구어체 브릿지 규칙(앞뒤 단원과 이어지는 한 호흡, TTS로 읽기 좋게 — LaTeX·표·코드블록 금지, 보충 요소는 개념 성격에 맞게 AI가 선택), 요약체 개념 Box 규칙(그림 먼저, 핵심만, 수식 허용), `oneLineSummary` 규칙
   - `upsert-skeleton.md`: 기존 트리가 있을 때는 **추가만** 하는 병합 규칙, `kind` 규칙(unit 아래 금지), 임시 id `new_N`, 그림 찾기(`figures`: 쪽 번호 + 정규화 bbox + 캡션), 출력은 JSON 하나
-  - `samples/`의 실제 자료로 **ChatGPT·Claude·Gemini 중 2개 이상에서 직접 돌려 보고** 결과를 fixture로 저장(정상 3개 이상, 흔한 실패 사례 2개 이상)
+  - `samples/opensource-sw/`의 실제 강의노트(01 리눅스 40쪽, 02 Bash 62쪽, 03 Git 24쪽. Lead가 워크트리에 복사해 둔다)로 **01로 첫 뼈대 → 02·03으로 병합** 순서를 재현한다. 너 자신(Gemini)이 "사용자의 AI" 역할로 직접 돌려 보고, 가능하면 사용자에게 ChatGPT·Claude 결과도 받아 비교한다. 결과를 fixture로 저장(정상 3개 이상, 흔한 실패 사례 2개 이상)
 - **완료 기준:** fixture 정상본이 `schema.ts`의 `UpsertSkeletonPayload` 모양과 같다. 두 번째 자료로 병합 요청을 했을 때 기존 노드를 다시 출력하지 않는다. AI별로 자주 틀린 점이 handoff에 있다
 - **하지 않을 것:** 코드 작성, 스키마 수정
 
@@ -151,7 +153,8 @@ feature끼리 필요한 것은 **서로 import하지 않는다.** 공용이 될 
 ### [D2] Supabase 백엔드 — Claude Dev
 - **목표:** DB·보안·저장소와 `DataPort`의 Supabase 구현.
 - **소유:** `supabase/**`, `src/data/supabase/**`
-- **해야 할 것:** 마이그레이션(`ARCHITECTURE_REVIEW.md` §6 + `materials` 테이블), RLS(소유자만, 공개 과목은 읽기만, 전사본은 항상 소유자만), `unit` 아래 자식 금지 트리거, `apply_plan(jsonb)` RPC(코어가 만든 행 목록을 한 트랜잭션으로 넣기), 비공개 Storage 버킷 + 서명 URL, 익명 로그인, `DataPort` 구현과 mock과 같은 동작을 확인하는 계약 테스트
+- **준비(사용자):** Supabase 대시보드에서 개발용 프로젝트 생성, 익명 로그인 켜기, `.env.local`에 URL·publishable 키 입력, 터미널에서 `npx supabase login`. 세부 순서는 `ORCA_SETUP.md` §Supabase. 비밀번호·키는 사용자가 직접 입력하고 세션은 다루지 않는다.
+- **해야 할 것:** `npx supabase init`, 마이그레이션(`ARCHITECTURE_REVIEW.md` §6 + `materials` 테이블), `npx supabase link`·`db push`(DB 비밀번호 입력은 사용자가), RLS(소유자만, 공개 과목은 읽기만, 전사본은 항상 소유자만), `unit` 아래 자식 금지 트리거, `apply_plan(jsonb)` RPC(코어가 만든 행 목록을 한 트랜잭션으로 넣기), 비공개 Storage 버킷 + 서명 URL, 익명 로그인, `DataPort` 구현과 mock과 같은 동작을 확인하는 계약 테스트
 - **완료 기준:** 같은 계약 테스트가 mock과 Supabase 두 구현에서 모두 통과. 다른 사용자로는 내 과목이 안 읽힌다
 - **하지 않을 것:** 병합 규칙을 SQL로 다시 구현(규칙은 D1 한 곳에만)
 
@@ -172,12 +175,13 @@ feature끼리 필요한 것은 **서로 import하지 않는다.** 공용이 될 
 | `{{SUBJECT_NAME}}` | ✓ | 과목명 |
 | `{{OUTPUT_SCHEMA}}` | ✓ | 해당 액션 페이로드의 JSON Schema (D1이 zod에서 생성) |
 | `{{TREE_OUTLINE}}` | ✓ | 들여쓴 목차. 한 줄: `- [id] (kind) label — oneLineSummary` |
+| `{{STYLE_GUIDE}}` | ✓ | `prompts/_shared/style.md` 전문 |
 
 | 액션 | 추가 자리표시자 |
 |---|---|
 | `UPSERT_SKELETON` | `{{MATERIAL_NAME}}`, `{{MATERIAL_PAGE_COUNT}}`, `{{EXISTING_ASSET_KEYS}}` — PDF는 사용자가 자기 AI에 직접 첨부 |
 | `APPEND_QUIZZES` | `{{QUIZ_FORMAT}}`, `{{SCOPE_UNITS}}`(unit마다 id·label·현재 개념 본문), `{{EXISTING_QUESTIONS}}`(범위 안 기존 문제 지문), `{{AVAILABLE_ASSETS}}` |
-| `UPGRADE_FROM_LECTURE` (Wave 2) | `{{LECTURE_DATE}}`, `{{LIVE_SCRATCHPAD}}`, `{{TRANSCRIPT}}`, `{{SCOPE_UNITS_WITH_CONTENT}}`(현재 브릿지·개념, 사용자 수정 포함), `{{NEIGHBOR_SUMMARIES}}` |
+| `UPGRADE_FROM_LECTURE` (Wave 2) | `{{LECTURE_SESSION_ID}}`, `{{LECTURE_DATE}}`, `{{LIVE_SCRATCHPAD}}`, `{{TRANSCRIPT}}`, `{{SCOPE_UNITS_WITH_CONTENT}}`(현재 브릿지·개념, 사용자 수정 포함), `{{NEIGHBOR_SUMMARIES}}` |
 
 ## 7. 통합 — L1 (Lead)
 

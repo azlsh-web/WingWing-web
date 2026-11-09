@@ -1,0 +1,73 @@
+/* eslint-disable react-refresh/only-export-components -- 훅과 Provider를 한 파일에 둔다 */
+import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
+import { createContext, useContext, useState, type ReactNode } from 'react';
+import type { Id } from '../types/schema';
+import type { DataPort } from './port';
+import { createMockPort } from './mock/mockPort';
+import { createSupabasePort } from './supabase';
+
+const DataContext = createContext<DataPort | null>(null);
+
+function createPort(): DataPort {
+  return import.meta.env.VITE_DATA_SOURCE === 'supabase' ? createSupabasePort() : createMockPort();
+}
+
+export function DataProvider({ port, children }: { port?: DataPort; children: ReactNode }) {
+  const [value] = useState(() => port ?? createPort());
+  const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } }));
+  return (
+    <DataContext.Provider value={value}>
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    </DataContext.Provider>
+  );
+}
+
+/** UI가 데이터에 접근하는 유일한 길 */
+export function useData(): DataPort {
+  const port = useContext(DataContext);
+  if (!port) throw new Error('DataProvider 밖에서 useData를 썼습니다.');
+  return port;
+}
+
+export const queryKeys = {
+  subjects: ['subjects'] as const,
+  snapshot: (subjectId: Id) => ['snapshot', subjectId] as const,
+  jobs: (subjectId: Id) => ['jobs', subjectId] as const,
+};
+
+export function useSubjects() {
+  const port = useData();
+  return useQuery({ queryKey: queryKeys.subjects, queryFn: () => port.listSubjects() });
+}
+
+/** 과목 하나의 전체 데이터. 쓰기 후에는 useRefreshSubject()로 다시 읽는다 */
+export function useSubjectSnapshot(subjectId: Id | null) {
+  const port = useData();
+  return useQuery({
+    queryKey: queryKeys.snapshot(subjectId ?? ''),
+    queryFn: () => port.getSnapshot(subjectId!),
+    enabled: subjectId !== null,
+  });
+}
+
+/** 그림 key → 화면용 URL */
+export function useAssetUrls(subjectId: Id | null): Map<string, string> {
+  const port = useData();
+  const { data: snap } = useSubjectSnapshot(subjectId);
+  const { data } = useQuery({
+    queryKey: ['assetUrls', subjectId, snap?.assets.map((a) => a.id).join(',')],
+    queryFn: async () => new Map(await Promise.all(snap!.assets.map(async (a) => [a.key, await port.getAssetUrl(a)] as const))),
+    enabled: !!snap,
+  });
+  return data ?? new Map();
+}
+
+export function useRefreshSubject() {
+  const client = useQueryClient();
+  return (subjectId: Id) =>
+    Promise.all([
+      client.invalidateQueries({ queryKey: queryKeys.snapshot(subjectId) }),
+      client.invalidateQueries({ queryKey: queryKeys.jobs(subjectId) }),
+      client.invalidateQueries({ queryKey: queryKeys.subjects }),
+    ]);
+}

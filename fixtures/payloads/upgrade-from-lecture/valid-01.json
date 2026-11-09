@@ -1,0 +1,9 @@
+{
+  "protocol": "wingwing/1",
+  "requestId": "rq_fixture",
+  "action": "UPGRADE_FROM_LECTURE",
+  "lectureSessionId": "00000000-0000-4000-8000-900000000001",
+  "boxes": [
+    { "nodeId": "00000000-0000-4000-8000-200000000109", "concept": { "markdown": "- `git merge feature`\n- 충돌 표시: `<<<<<<<`, `=======`, `>>>>>>>` — ==시험에 꼭 나옴 (11/5 강의)==\n- 해결: 직접 수정 → `git add` → `git commit`\n- rebase는 이번 범위 아님", "mediaKeys": [] }, "reason": "교수가 충돌 표시를 시험에 낸다고 강조" }
+  ]
+}

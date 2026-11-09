@@ -321,3 +321,49 @@ export type AIApplyJob = {
   appliedAt: IsoDateTime;
   undoneAt?: IsoDateTime;
 };
+
+// ───────────────────────────────────────────────────────────
+// 9. 계약 타입 — DataPort와 src/core가 함께 쓰는 모양
+// ───────────────────────────────────────────────────────────
+
+/** 과목 하나를 화면에 그리는 데 필요한 전부. 숙련도·오답노트는 여기서 계산한다. */
+export type SubjectSnapshot = {
+  subject: Subject;
+  exams: Exam[];
+  nodes: TreeNodeRow[];
+  blocks: ContentBlock[];
+  revisions: Record<Id, BlockRevision>; // blockId → 현재 리비전
+  assets: Asset[];
+  materials: Material[];
+  quizzes: Quiz[]; // retired 포함
+  attempts: QuizAttempt[]; // 현재 사용자 것만
+  quizStates: QuizUserState[]; // 현재 사용자 것만
+  lectures: LectureSession[];
+};
+
+export type QuizMode = 'all' | 'empty-only'; // 전체 범위 추가 생성 | 비어있는 항목만
+
+/** 프롬프트를 만들 때 화면이 넘기는 값 */
+export type PromptInput = {
+  subjectId: Id;
+  action: AIAction;
+  scopeNodeIds?: Id[]; // 없으면 과목 전체
+  lectureSessionId?: Id; // UPGRADE_FROM_LECTURE
+  material?: { id?: Id; name: string; pageCount: number }; // UPSERT_SKELETON
+  quizFormat?: QuizFormat; // APPEND_QUIZZES
+  quizMode?: QuizMode;
+};
+
+/** 붙여넣은 페이로드를 DB에 넣을 행으로 바꾼 결과. 순수 함수(planApply)가 만들고 DataPort.applyPlan이 한 번에 넣는다. */
+export type ApplyPlan = {
+  job: AIApplyJob;
+  nodes: TreeNodeRow[];
+  summaryUpdates: { nodeId: Id; oneLineSummary: string }[];
+  blocks: ContentBlock[];
+  revisions: BlockRevision[];
+  blockPointers: { blockId: Id; currentRevisionId: Id }[]; // 기존 블록의 현재 리비전 교체
+  quizzes: Quiz[];
+  /** 잘라야 할 그림. 호출하는 쪽이 PDF에서 잘라 uploadAsset을 먼저 하고 applyPlan을 부른다 */
+  figures: (FigureDraft & { finalKey: string })[];
+  lectureAppliedId?: Id;
+};

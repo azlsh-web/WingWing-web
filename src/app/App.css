@@ -1,0 +1,24 @@
+.app-subject { min-height: 100svh; display: flex; flex-direction: column; }
+.app-header { height: var(--header-height); display: flex; align-items: center; gap: var(--space-3); padding: 0 var(--space-4); border-bottom: 1px solid var(--color-border); position: sticky; top: 0; background: var(--color-bg); z-index: 10; }
+.app-header button { border: none; background: none; cursor: pointer; }
+.app-home { display: grid; place-items: center; padding: var(--space-2); border-radius: var(--radius); }
+.app-home:hover { background: var(--color-surface); }
+.app-title { font-size: var(--text-lg); font-weight: 700; }
+.app-tabs { margin-left: auto; display: flex; gap: var(--space-1); }
+.app-tabs button { padding: var(--space-2) var(--space-4); border-radius: var(--radius); }
+.app-tabs button[aria-selected='true'] { background: var(--color-accent-soft); color: var(--color-accent); font-weight: 600; }
+
+/* 3열: 1열 목차 / 2열 학습 / 3열 포스트잇·문제. 문제·통계 탭은 2+3열을 한 영역(col-23)으로 쓴다 */
+.app-columns { flex: 1; display: grid; grid-template-columns: var(--col1-width) minmax(0, 1fr) var(--col3-width); }
+.app-columns:has(.col-23) { grid-template-columns: var(--col1-width) minmax(0, 1fr); }
+.col-1 { border-right: 1px solid var(--color-border); padding: var(--space-4); overflow-y: auto; max-height: calc(100svh - var(--header-height)); position: sticky; top: var(--header-height); }
+.col-2, .col-23 { padding: var(--space-6); min-width: 0; }
+.col-2 { max-width: var(--col2-max); }
+.col-3 { border-left: 1px solid var(--color-border); padding: var(--space-4); }
+.col-main { max-width: var(--col2-max); min-width: 0; }
+.col-side { min-width: 0; }
+
+@media (max-width: 1279px) {
+  .app-columns { grid-template-columns: var(--col1-width) minmax(0, 1fr); }
+  .col-3 { display: none; } /* C1/C3 제안 전 임시: 3열 숨김 */
+}

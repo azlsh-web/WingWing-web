@@ -11,6 +11,16 @@
 
 ---
 
+## [2026-11-09] Claude Lead → 사용자·Wave 1 — Phase 0 완료 (L0-b, L0-c)
+
+- **한 일**
+  - L0-b: `git init`, 첫 커밋, Orca 등록 확인(repoId `5f2ea005-…`, git 저장소로 인식). 강의노트 3개를 `samples/opensource-sw/`에 복사(저장소 제외).
+  - L0-c: Vite + React 19 + TS strict 앱 뼈대. 계약 코드 — `schema.ts` §9(SubjectSnapshot·PromptInput·ApplyPlan), `src/data/port.ts`(DataPort), `src/data/mock`(IndexedDB 구현 + 샘플 과목 "오픈소스SW입문"), `src/core`(트리·숙련도·파싱·프롬프트·병합의 동작하는 임시 구현), `src/ui`(토큰·공용 부품·마크다운), `src/app`(3열 셸, props 계약), feature별 임시 화면, `prompts/` 임시 템플릿, `fixtures/payloads/` 손 예시.
+  - 확인: `npm test` 14개 통과, `npm run build`·`npm run lint` 통과. 브라우저에서 샘플 과목 열기 → 학습 뷰(브릿지·개념 Box·형광펜) → 문제 풀이 → 2장 배지 0%→17% 갱신 확인. 콘솔 오류 없음.
+- **확인하지 못한 것:** 실제 AI 답변 붙여넣기(fixture로만 테스트), PDF 그림(D3 전까지 자리표시자).
+- **막힌 것:** GitHub 저장소 생성·push는 Claude Code 권한 정책에 막혀 사용자가 실행해야 한다(`ORCA_SETUP.md` §GitHub).
+- **남은 일:** 사용자가 GitHub·Supabase 준비 → Wave 1 출발 승인 → Lead가 세션 띄움(D2는 Supabase 준비 후).
+
 ## [2026-11-09] Claude Lead → 사용자 — 결정 확정, 분업 계획, Orca 세팅 준비
 
 - **한 일**

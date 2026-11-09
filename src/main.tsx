@@ -1,0 +1,16 @@
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import App from './app/App';
+import { DataProvider } from './data/DataProvider';
+import { ToastProvider } from './ui';
+import './ui/tokens.css';
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <DataProvider>
+      <ToastProvider>
+        <App />
+      </ToastProvider>
+    </DataProvider>
+  </StrictMode>,
+);
