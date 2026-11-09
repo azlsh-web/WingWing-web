@@ -1,37 +1,30 @@
-/*
- * 디자인 토큰. 변수 "이름"은 계약(Lead), "값"은 C1이 다듬는다.
- * 컴포넌트는 색·간격·글꼴을 여기 변수로만 쓴다.
- */
+﻿/* 변수 이름은 공용 계약이므로 유지하고, 새 표현도 토큰으로 공유한다. */
 :root {
-  /* 색 */
-  --color-bg: #ffffff;
-  --color-surface: #f7f7f8;
-  --color-text: #1f2328;
-  --color-text-muted: #656d76;
-  --color-border: #d8dbe0;
-  --color-accent: #2f6fed;          /* [✨ 생성하기] 같은 주요 버튼 */
+  --color-bg: #f6f7fb;
+  --color-surface: #ffffff;
+  --color-text: #222b3b;
+  --color-text-muted: #647087;
+  --color-border: #dce2ec;
+  --color-accent: #4059cc;
   --color-accent-contrast: #ffffff;
-  --color-accent-soft: #e8f0fe;
-  --color-danger: #d1242f;
-  --color-highlight: #fff3a3;       /* ==형광펜== */
-  --color-range: #ff1e00;           /* 목차 선택 범위 바 */
-
-  /* 숙련도 배지 4상태 */
-  --badge-empty-bg: transparent;
-  --badge-empty-fg: var(--color-text-muted);
-  --badge-neutral-bg: #eef0f3;
-  --badge-neutral-fg: #4b535d;
-  --badge-warn-bg: #fff1e0;
-  --badge-warn-fg: #b54708;
-  --badge-done-bg: #e3f7ea;
-  --badge-done-fg: #137333;
-
-  /* 블록 */
-  --concept-border: 2px solid var(--color-text);
-  --concept-radius: 10px;
-  --postit-bg: #fff8c5;
-
-  /* 간격·모양 */
+  --color-accent-soft: #eaedfc;
+  --color-danger: #b52b42;
+  --color-highlight: #fff0a3;
+  --color-range: #d75336;
+  --color-backdrop: rgb(20 29 51 / 0.45);
+  --badge-empty-bg: #f2f4f8;
+  --badge-empty-fg: #647087;
+  --badge-neutral-bg: #edf0f7;
+  --badge-neutral-fg: #526079;
+  --badge-warn-bg: #fff0db;
+  --badge-warn-fg: #925000;
+  --badge-done-bg: #e3f3eb;
+  --badge-done-fg: #206645;
+  --bridge-border: none;
+  --concept-border: 2px solid #7f8da6;
+  --concept-radius: 12px;
+  --postit-bg: #fff8cf;
+  --space-half: 2px;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -39,55 +32,55 @@
   --space-6: 24px;
   --space-8: 32px;
   --radius: 8px;
-  --shadow: 0 4px 16px rgb(0 0 0 / 0.12);
-
-  /* 레이아웃 */
-  --col1-width: 320px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+  --shadow: 0 16px 64px rgb(25 39 73 / 0.18);
+  --shadow-card: 0 6px 20px rgb(25 39 73 / 0.07);
+  --col1-width: 280px;
   --col2-max: 820px;
-  --col3-width: 360px;
-  --header-height: 56px;
-
-  /* 글꼴 */
-  --font-sans: system-ui, 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  --col3-width: 320px;
+  --header-height: 64px;
+  --font-sans: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
   --font-mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  --text-xs: 12px;
   --text-sm: 14px;
   --text-md: 16px;
   --text-lg: 18px;
-
-  color-scheme: light dark;
+  --text-xl: 24px;
+  --text-hero: clamp(24px, 3vw, 34px);
+  color-scheme: light;
 }
-
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-bg: #16171d;
-    --color-surface: #1f2028;
-    --color-text: #e6e7ea;
-    --color-text-muted: #9aa0a8;
-    --color-border: #33353f;
-    --color-accent: #6b9bff;
-    --color-accent-contrast: #0b0c10;
-    --color-accent-soft: #1d2a45;
-    --color-highlight: #5c4f00;
-    --badge-neutral-bg: #2a2c35;
-    --badge-neutral-fg: #c4c8ce;
-    --badge-warn-bg: #3d2a10;
-    --badge-warn-fg: #ffb86b;
-    --badge-done-bg: #10301c;
-    --badge-done-fg: #7ee2a0;
-    --concept-border: 2px solid var(--color-text-muted);
-    --postit-bg: #3a3514;
+    --color-bg: #171c28;
+    --color-surface: #202736;
+    --color-text: #ecf0fa;
+    --color-text-muted: #aab6cd;
+    --color-border: #3d4960;
+    --color-accent: #a4b2ff;
+    --color-accent-contrast: #171e39;
+    --color-accent-soft: #2d375d;
+    --color-danger: #ff9cad;
+    --color-highlight: #69561c;
+    --color-range: #ffad94;
+    --badge-empty-bg: #293142;
+    --badge-empty-fg: #aab6cd;
+    --badge-neutral-bg: #333e54;
+    --badge-neutral-fg: #d4dcf0;
+    --badge-warn-bg: #4a351e;
+    --badge-warn-fg: #ffd091;
+    --badge-done-bg: #1e4034;
+    --badge-done-fg: #9de4bd;
+    --concept-border: 2px solid #99a9c8;
+    --postit-bg: #494020;
+    color-scheme: dark;
   }
 }
-
 *, *::before, *::after { box-sizing: border-box; }
-
-body {
-  margin: 0;
-  font: var(--text-md) / 1.6 var(--font-sans);
-  color: var(--color-text);
-  background: var(--color-bg);
-}
-
+body { margin: 0; font: var(--text-md) / 1.6 var(--font-sans); color: var(--color-text); background: var(--color-bg); }
 button { font: inherit; color: inherit; }
+button, input, select, textarea { accent-color: var(--color-accent); }
+:focus-visible { outline: 3px solid var(--color-accent); outline-offset: var(--space-1); }
 code, pre { font-family: var(--font-mono); }
-mark { background: var(--color-highlight); color: inherit; border-radius: 2px; padding: 0 1px; }
+mark { background: var(--color-highlight); color: inherit; border-radius: var(--space-half); padding: 0 var(--space-half); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }
