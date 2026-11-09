@@ -173,7 +173,16 @@ export function createSupabasePort(): DataPort {
       return fromRow<Asset>(res.data as Row);
     },
 
+    async fillAsset(asset, blob) {
+      await uid();
+      const path = `${asset.subjectId}/${asset.id}`;
+      ok(await sb.storage.from(BUCKET).upload(path, blob, { contentType: blob.type || 'image/png', upsert: true }), '그림 올리기');
+      urlCache.delete(asset.id);
+      return fromRow<Asset>(ok(await sb.from('assets').update({ storage_path: path }).eq('id', asset.id).select().single(), '그림 저장'));
+    },
+
     async getAssetUrl(asset) {
+      if (!asset.storagePath) return '';
       if (asset.storagePath.startsWith('data:')) return asset.storagePath;
       const cached = urlCache.get(asset.id);
       if (cached) return cached;
@@ -240,6 +249,7 @@ export function createSupabasePort(): DataPort {
         block_pointers: plan.blockPointers.map(toRow),
         quizzes: plan.quizzes.map(toRow),
         figure_keys: plan.figures.map((f) => f.finalKey),
+        slots: plan.slots ?? [],
         lecture_applied_id: plan.lectureAppliedId ?? null,
       };
       return fromRow<AIApplyJob>(ok(await sb.rpc('apply_plan', { p }), '반영') as Row);
@@ -248,7 +258,8 @@ export function createSupabasePort(): DataPort {
     async undoApplyJob(jobId) {
       await uid();
       const paths = (ok(await sb.rpc('undo_apply_job', { p_job_id: jobId }), '되돌리기') as string[] | null) ?? [];
-      if (paths.length) await sb.storage.from(BUCKET).remove(paths);
+      const files = paths.filter(Boolean); // 빈 그림 자리는 파일이 없다
+      if (files.length) await sb.storage.from(BUCKET).remove(files);
     },
 
     async listApplyJobs(subjectId) {

@@ -7,6 +7,7 @@ import skeletonTemplate from '../../prompts/upsert-skeleton.md?raw';
 import quizzesTemplate from '../../prompts/append-quizzes.md?raw';
 import lectureTemplate from '../../prompts/upgrade-from-lecture.md?raw';
 import styleGuide from '../../prompts/_shared/style.md?raw';
+import textTemplate from '../../prompts/text-format.md?raw';
 import { PROTOCOL } from '../types/schema';
 import type { AIAction, Id, MaterialContent, PromptInput, PromptRequest, Quiz, SubjectSnapshot, TreeNode } from '../types/schema';
 import { quizUnits } from './mastery';
@@ -244,3 +245,72 @@ export function splitPromptInput(input: PromptInput, snap: SubjectSnapshot, maxC
   if (chunks.length === 1) return [input];
   return chunks.map((scopeNodeIds) => ({ ...input, scopeNodeIds }));
 }
+
+/** 구분자 텍스트(.txt) 형식 프롬프트를 만들 때 화면이 넘기는 값 */
+export type TextPromptInput = {
+  mode: 'material' | 'lecture' | 'quiz';
+  scopeNodeIds?: Id[]; // 없으면 과목 전체
+  transcript?: string; // lecture: 녹음 전사본·라이브 메모
+  quizFormats?: string[]; // quiz: "5지선다" 등
+  quizPerUnit?: number;
+};
+
+/** 번호가 보이는 목차 (id 없이). 텍스트 형식은 번호로 노드를 찾는다 */
+function numberedOutline(tree: TreeNode[], depth = 0): string {
+  return tree
+    .map((n) => {
+      const line = `${'  '.repeat(depth)}- ${n.label}${n.kind === 'unit' ? '' : ' (묶음)'}${n.oneLineSummary ? ` — ${n.oneLineSummary}` : ''}`;
+      return n.children.length ? `${line}\n${numberedOutline(n.children, depth + 1)}` : line;
+    })
+    .join('\n');
+}
+
+/** 구분자 텍스트 형식 프롬프트 (prompts/text-format.md). 답은 src/core/textFormat.ts가 읽는다 */
+export function buildTextPrompt(input: TextPromptInput, snap: SubjectSnapshot): string {
+  const tree = buildTree(snap.nodes);
+  const units = unitsInScope(tree, input.scopeNodeIds);
+  const scopeLabel = input.scopeNodeIds?.length ? units.map((u) => u.label).join(', ') : '과목 전체';
+  const withContent = units
+    .map((u) => `### ${u.label}\n#### 브릿지\n${unitContent(snap, u.id, 'bridge')}\n#### 개념\n${unitContent(snap, u.id, 'concept')}`)
+    .join('\n\n');
+  const formats = input.quizFormats?.length ? input.quizFormats.join(', ') : '5지선다';
+  const per = input.quizPerUnit ?? 2;
+  const tasks = {
+    material: [
+      '사용자가 **이 대화에 첨부한 강의노트(PDF·사진)**를 읽고, 위 목차에 이어지는 새 단원을 만든다.',
+      '- 목차 구조(장 → 절 → 단원)를 원본 순서대로 세우고, 단원마다 [SUMMARY]·[BRIDGE]·[CONCEPT]를 쓴다.',
+      `- 단원마다 문제를 ${per}개씩 [QUIZ]로 단다(${formats}).`,
+      '- 원본에 이해를 돕는 그림이 있으면 [IMAGE_SLOT]을 단다. 쪽 번호를 설명에 꼭 적는다.',
+      '- 첨부가 안 보이면 형식에 맞춘 답 대신 "강의노트를 첨부해 주세요"라고만 답한다.',
+    ],
+    lecture: [
+      `아래 **수업 기록**을 읽고, 범위(${scopeLabel})의 단원을 수업 내용에 맞게 보강한다.`,
+      '- 고칠 단원은 목차 번호 그대로 머리줄을 쓰고, 바꿀 칸([BRIDGE] 또는 [CONCEPT])만 전체를 다시 쓴다. 안 바꿀 칸은 쓰지 않는다.',
+      '- 교수님이 강조한 것, 시험 언급, 새로 든 예시를 반영한다. 기존 글의 ==형광펜==과 사용자가 쓴 표현은 유지한다.',
+      '- 수업에서 새로 다룬 내용이 범위 밖이면 새 단원으로 추가해도 된다.',
+      '- 강조된 내용으로 문제를 1~2개 [QUIZ]로 더할 수 있다.',
+    ],
+    quiz: [
+      `범위(${scopeLabel})의 각 단원에 문제를 ${per}개씩 만든다. 형식: ${formats}.`,
+      '- 단원마다 목차 번호 그대로 머리줄을 쓰고 [QUIZ]만 단다. [BRIDGE]·[CONCEPT]는 쓰지 않는다.',
+      '- 아래 단원 내용과 이미 있는 문제를 보고, 겹치지 않게 핵심을 묻는다. 오답 선지도 그럴듯하게, 해설은 선지마다.',
+    ],
+  };
+  const existing = snap.quizzes.filter((q) => !q.retired && quizUnits(q).some((id) => units.some((u) => u.id === id)));
+  const context =
+    input.mode === 'material'
+      ? ''
+      : [
+          input.mode === 'lecture' ? `## 수업 기록\n${input.transcript?.trim() || '(없음)'}\n` : '',
+          `## 범위 단원의 지금 내용\n${withContent || '(없음)'}`,
+          existing.length ? `\n## 이미 있는 문제 (겹치지 않게)\n${existing.map((q) => `- ${q.question.replace(/\s+/g, ' ').slice(0, 100)}`).join('\n')}` : '',
+        ].join('\n');
+  return fill(textTemplate, {
+    SUBJECT_NAME: snap.subject.name,
+    TASK: tasks[input.mode].join('\n'),
+    TREE_OUTLINE: tree.length ? numberedOutline(tree) : '(아직 목차가 없다. 1부터 시작한다)',
+    CONTEXT: context,
+    STYLE_GUIDE: styleGuide,
+  });
+}
+

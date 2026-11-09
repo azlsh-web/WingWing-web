@@ -4,11 +4,12 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { PenLine, Play, Square } from 'lucide-react';
-import type { Id, MasteryStat } from '../../types/schema';
+import type { BlockRevision, Id, MasteryStat, SubjectSnapshot, TreeNode } from '../../types/schema';
 import { Button, Markdown, MasteryRing } from '../../ui';
 
 import type { Unit } from './content';
 import { EditableBlock, UnitTitle } from './Edit';
+import { MediaList, useAddImageToBlock } from './images';
 
 /** mediaKeys로 위에 먼저 보여 준 그림은 본문에서 한 번 더 그리지 않는다 */
 function stripShown(markdown: string, keys: string[]) {
@@ -22,11 +23,11 @@ function speakable(markdown: string) {
 }
 
 type Props = {
-  subjectId: Id;
+  snap: SubjectSnapshot;
   units: Unit[];
   title: string;
   mastery: Map<Id, MasteryStat>;
-  assets: Map<string, string>;
+  urls: Map<string, string>; // 그림 key → 화면용 URL (빈 자리는 없음)
   activeUnitId: Id | null;
   focusUnitId: Id | null; // 들어올 때 이 단원으로 스크롤
   postitCount: Map<Id, number>;
@@ -34,10 +35,11 @@ type Props = {
   onQuizUnit: (id: Id) => void;
 };
 
-export function Reading({ subjectId, units, title, mastery, assets, activeUnitId, focusUnitId, postitCount, onActiveUnit, onQuizUnit }: Props) {
+export function Reading({ snap, units, title, mastery, urls, activeUnitId, focusUnitId, postitCount, onActiveUnit, onQuizUnit }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const [speaking, setSpeaking] = useState<Id | null>(null);
-  const resolve = (key: string) => assets.get(key);
+  const subjectId = snap.subject.id;
+  const resolve = (key: string) => urls.get(key);
   const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
   const bridges = units.filter((u) => u.bridge?.markdown.trim());
 
@@ -85,29 +87,41 @@ export function Reading({ subjectId, units, title, mastery, assets, activeUnitId
         <section key={node.id} className={`read-unit ${activeUnitId === node.id ? 'active' : ''}`}>
           {bridge && (
             <div className={`read-bridge ${speaking === node.id ? 'speaking' : ''}`} data-bridge={node.id}>
-              <EditableBlock rev={bridge} subjectId={subjectId} kind="bridge" assets={assets}>
+              <EditableBlock rev={bridge} subjectId={subjectId} kind="bridge" assets={urls}>
                 {bridge.markdown.trim() ? <Markdown markdown={stripShown(bridge.markdown, bridge.mediaKeys)} resolveAsset={resolve} /> : <p className="muted ed-empty">설명이 비어 있어요. 연필을 눌러 적을 수 있어요.</p>}
               </EditableBlock>
             </div>
           )}
-          <article className="read-box" data-unit={node.id} onClick={() => onActiveUnit(node.id)}>
-            <header className="read-box-head">
-              <MasteryRing stat={mastery.get(node.id)} />
-              <UnitTitle node={node} subjectId={subjectId} />
-              {(postitCount.get(node.id) ?? 0) > 0 && <span className="read-postits" title="포스트잇">🟨 {postitCount.get(node.id)}</span>}
-              <Button size="small" variant="ghost" aria-label={`${node.label} 문제 풀기`} title="이 개념 문제 풀기" onClick={(e) => { e.stopPropagation(); onQuizUnit(node.id); }}><PenLine size={14} aria-hidden />문제</Button>
-            </header>
-            {concept ? (
-              <EditableBlock rev={concept} subjectId={subjectId} kind="concept" assets={assets}>
-                {concept.mediaKeys.length > 0 && (
-                  <div className="read-media">{concept.mediaKeys.map((k) => <Markdown key={k} markdown={`![](fig:${k})`} resolveAsset={resolve} />)}</div>
-                )}
-                <Markdown markdown={stripShown(concept.markdown, concept.mediaKeys)} resolveAsset={resolve} />
-              </EditableBlock>
-            ) : <p className="muted">아직 내용이 없어요.</p>}
-          </article>
+          <ConceptBox node={node} concept={concept} snap={snap} urls={urls} stat={mastery.get(node.id)} postits={postitCount.get(node.id) ?? 0}
+            onActive={() => onActiveUnit(node.id)} onQuiz={() => onQuizUnit(node.id)} />
         </section>
       ))}
     </div>
+  );
+}
+
+/** 개념 Box: 그림(또는 빈 그림 자리)이 맨 위, 그다음 요약. 어디서든 캡처를 Ctrl+V/끌어놓으면 그림이 더해진다 */
+function ConceptBox({ node, concept, snap, urls, stat, postits, onActive, onQuiz }: {
+  node: TreeNode; concept?: BlockRevision; snap: SubjectSnapshot; urls: Map<string, string>; stat?: MasteryStat; postits: number;
+  onActive: () => void; onQuiz: () => void;
+}) {
+  const subjectId = snap.subject.id;
+  const add = useAddImageToBlock(subjectId, concept);
+  return (
+    <article className={`read-box ${add.over ? 'drop-over' : ''}`} data-unit={node.id} tabIndex={-1} onClick={onActive} {...add.handlers}>
+      <header className="read-box-head">
+        <MasteryRing stat={stat} />
+        <UnitTitle node={node} subjectId={subjectId} />
+        {postits > 0 && <span className="read-postits" title="포스트잇">🟨 {postits}</span>}
+        <Button size="small" variant="ghost" aria-label={`${node.label} 문제 풀기`} title="이 개념 문제 풀기" onClick={(e) => { e.stopPropagation(); onQuiz(); }}><PenLine size={14} aria-hidden />문제</Button>
+      </header>
+      {concept ? (
+        <EditableBlock rev={concept} subjectId={subjectId} kind="concept" assets={urls}>
+          <MediaList keys={concept.mediaKeys} assets={snap.assets} urls={urls} subjectId={subjectId} />
+          <Markdown markdown={stripShown(concept.markdown, concept.mediaKeys)} resolveAsset={(k) => urls.get(k)} />
+          <p className="read-paste-hint">{add.busy ? '그림 올리는 중…' : '🖼️ 이 Box를 누르고 캡처를 Ctrl+V 하면 그림이 더해져요'}</p>
+        </EditableBlock>
+      ) : <p className="muted">아직 내용이 없어요.</p>}
+    </article>
   );
 }

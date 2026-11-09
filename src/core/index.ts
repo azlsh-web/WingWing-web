@@ -12,3 +12,7 @@ export type { ValidationError } from './validate';
 export { liveSlot, progressUnitId, quizBuckets, unappliedLectures, unitsWithoutQuiz, currentExam, ringOf, activityByDay, activeQuizzes, localDate } from './insights';
 export type { QuizBuckets, Ring, DayActivity } from './insights';
 export { clockNow, setClock } from './clock';
+export { parseText, planFromText, labelNumber } from './textFormat';
+export type { TextIssue, TextPlanResult, TextSummary, TextMode } from './textFormat';
+export { buildTextPrompt } from './prompt';
+export type { TextPromptInput } from './prompt';

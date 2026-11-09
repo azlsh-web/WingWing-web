@@ -70,8 +70,10 @@ export function useAssetUrls(subjectId: Id | null): Map<string, string> {
   const port = useData();
   const { data: snap } = useSubjectSnapshot(subjectId);
   const { data } = useQuery({
-    queryKey: ['assetUrls', subjectId, snap?.assets.map((a) => a.id).join(',')],
-    queryFn: async () => new Map(await Promise.all(snap!.assets.map(async (a) => [a.key, await port.getAssetUrl(a)] as const))),
+    // 빈 그림 자리에 파일을 넣으면 경로가 바뀌므로 경로까지 키에 넣는다. 빈 자리는 지도에 넣지 않는다
+    queryKey: ['assetUrls', subjectId, snap?.assets.map((a) => `${a.id}:${a.storagePath}`).join(',')],
+    queryFn: async () =>
+      new Map((await Promise.all(snap!.assets.map(async (a) => [a.key, await port.getAssetUrl(a)] as const))).filter(([, url]) => url)),
     enabled: !!snap,
   });
   return data ?? new Map();

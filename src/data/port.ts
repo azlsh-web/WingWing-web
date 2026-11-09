@@ -69,7 +69,9 @@ export interface DataPort {
     page?: number;
     bbox?: BBox;
   }): Promise<Asset>;
-  /** 화면에 쓸 URL (Supabase는 서명 URL, mock은 object URL) */
+  /** 빈 그림 자리(storagePath '')나 기존 그림에 파일을 넣는다. 캡처를 붙여 넣을 때 쓴다 */
+  fillAsset(asset: Asset, blob: Blob): Promise<Asset>;
+  /** 화면에 쓸 URL (Supabase는 서명 URL, mock은 object URL). 빈 자리면 '' */
   getAssetUrl(asset: Asset): Promise<string>;
 
   // 문제

@@ -5,8 +5,7 @@
 import { useState } from 'react';
 import { HomeScreen } from '../features/home';
 import { SubjectScreen } from '../features/study';
-import { SkeletonAction } from './SkeletonAction';
-import type { HomeView, RenderSkeletonAction, SubjectTarget } from './contracts';
+import type { HomeView, SubjectTarget } from './contracts';
 
 type Route = { screen: 'home'; view: HomeView } | { screen: 'subject'; target: SubjectTarget; visit: number };
 
@@ -22,17 +21,11 @@ export default function App() {
       />
     );
   }
-
-  const { subjectId } = route.target;
-  const renderSkeletonAction: RenderSkeletonAction = ({ label, variant, hint }) => (
-    <SkeletonAction subjectId={subjectId} label={label} variant={variant} hint={hint} />
-  );
   return (
     <SubjectScreen
       key={route.visit} // 홈에서 다른 단축 버튼으로 들어오면 그 목표로 새로 연다
       target={route.target}
       onHome={() => setRoute({ screen: 'home', view: 'queue' })}
-      renderSkeletonAction={renderSkeletonAction}
     />
   );
 }

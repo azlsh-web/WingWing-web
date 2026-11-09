@@ -279,7 +279,18 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
       });
     },
 
+    async fillAsset(asset, blob) {
+      urlCache.delete(asset.id);
+      await store.set(blobKey(asset.id), blob);
+      return write((d) => {
+        const a = must(d.assets.find((x) => x.id === asset.id), '그림');
+        a.storagePath = `mock://${a.subjectId}/${a.key}`;
+        return a;
+      });
+    },
+
     async getAssetUrl(asset) {
+      if (!asset.storagePath) return '';
       if (asset.storagePath.startsWith('data:')) return asset.storagePath;
       const cached = urlCache.get(asset.id);
       if (cached) return cached;
@@ -352,8 +363,13 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
         d.revisions.push(...plan.revisions);
         for (const p of plan.blockPointers) must(d.blocks.find((b) => b.id === p.blockId), '블록').currentRevisionId = p.currentRevisionId;
         d.quizzes.push(...plan.quizzes);
+        // 빈 그림 자리는 파일 없이 행만 만든다
+        for (const s of plan.slots ?? []) {
+          if (d.assets.some((a) => a.subjectId === plan.job.subjectId && a.key === s.key)) throw new Error(`그림 키 ${s.key}가 이미 있습니다.`);
+          d.assets.push({ id: s.id, subjectId: plan.job.subjectId, key: s.key, storagePath: '', caption: s.caption });
+        }
         const assetIds = d.assets
-          .filter((a) => a.subjectId === plan.job.subjectId && plan.figures.some((f) => f.finalKey === a.key))
+          .filter((a) => a.subjectId === plan.job.subjectId && (plan.figures.some((f) => f.finalKey === a.key) || (plan.slots ?? []).some((s) => s.key === a.key)))
           .map((a) => a.id);
         if (plan.lectureAppliedId) must(d.lectures.find((l) => l.id === plan.lectureAppliedId), '수업 기록').appliedAt = plan.job.appliedAt;
         const job: AIApplyJob = { ...plan.job, createdIds: { ...plan.job.createdIds, assets: assetIds } };

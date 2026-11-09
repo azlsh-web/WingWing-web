@@ -11,6 +11,15 @@
 
 ---
 
+## [2026-11-10] Claude Lead — 구분자 .txt 파이프라인으로 전면 단순화 (사용자 지시)
+
+- 삭제: 과목 화면의 [학습/자료 준비] 렌즈 스위치와 자료 준비 보드, PDF 고르기·자동 자르기(`src/features/pdf`, pdfjs-dist), JSON 복붙 화면(`src/features/ai-roundtrip`, `src/app/SkeletonAction.tsx`).
+- 입구 하나: 1열 맨 아래 [📋 AI 프롬프트 받기 / .txt 등록] → `src/features/study/AiModal.tsx` (강의노트로 새 단원 · 수업 기록으로 보강 · 문제 더 만들기 → 프롬프트 복사 + ChatGPT/Claude/Gemini 링크 → 답 Ctrl+V 또는 .txt 끌어놓기 → [✨ N개 단원 및 문제 따다닥 반영하기] → 되돌리기).
+- 형식: `===NODE: 번호 | 제목===` + [SUMMARY]/[IMAGE_SLOT]/[BRIDGE]/[CONCEPT]/[QUIZ] (`prompts/text-format.md`). 파서 `src/core/textFormat.ts`(parseText·planFromText) → 기존 ApplyPlan → DataPort.applyPlan. 노드는 라벨 번호로 찾아 있으면 새 리비전, 없으면 생성. 오류는 줄 번호와 함께.
+- 그림: [IMAGE_SLOT]은 빈 Asset 행(storagePath '')이 된다(ApplyPlan.slots). 개념 Box·문제의 점선 칸에 캡처 Ctrl+V/끌어놓기 → `DataPort.fillAsset`. 개념 Box·포스트잇 어디서나 붙이면 새 그림이 mediaKeys에 더해진다(`src/features/study/images.tsx`). Storage는 비공개 + 서명 URL 유지(명세의 Public URL 대신, 과목 소유자만 보게).
+- DB: `supabase/migrations/20261110000000_text_pipeline.sql`(APPLY_TEXT, apply_plan의 slots) 적용. 계약 테스트에 텍스트 반영·그림 채우기·되돌리기 추가, 실제 DB 통과.
+- 정한 것: 수업 기록(전사본)은 프롬프트에만 넣고 LectureSession으로 따로 저장하지 않는다(보강 결과는 BlockRevision source=lecture로 남음). 홈 "미반영 전사본" 단축키 제거.
+
 ## [2026-11-09 23:35] Claude Lead — Supabase 연결 완료 (D2 이어받음)
 
 - D2 세션이 마이그레이션만 쓰고 1시간 넘게 멈춰(허락 대기 추정) Lead가 이어받았다. D2 워크트리는 병합하지 않고 닫는다.

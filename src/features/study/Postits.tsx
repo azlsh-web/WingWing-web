@@ -3,10 +3,11 @@ import { useState } from 'react';
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { comparePosition } from '../../core';
 import { useData, useRefreshSubject } from '../../data/DataProvider';
-import type { SubjectSnapshot, TreeNode } from '../../types/schema';
+import type { BlockRevision, ContentBlock, SubjectSnapshot, TreeNode } from '../../types/schema';
+import { MediaList, useAddImageToBlock } from './images';
 import { Button, Markdown, useToast } from '../../ui';
 
-export function Postits({ snap, unit, assets }: { snap: SubjectSnapshot; unit: TreeNode | null; assets: Map<string, string> }) {
+export function Postits({ snap, unit, urls }: { snap: SubjectSnapshot; unit: TreeNode | null; urls: Map<string, string> }) {
   const port = useData();
   const refresh = useRefreshSubject();
   const toast = useToast();
@@ -59,19 +60,10 @@ export function Postits({ snap, unit, assets }: { snap: SubjectSnapshot; unit: T
         {postits.length > 1 && <Button size="small" variant="ghost" aria-pressed={spread} onClick={() => setSpread((v) => !v)}>{spread ? '⊟ 한 장씩' : '⊞ 모두 펼치기'}</Button>}
       </header>
 
-      {shown.map((b) => {
-        const rev = snap.revisions[b.id];
-        if (draft?.blockId === b.id) return null;
-        return (
-          <div key={b.id} className="pi-note">
-            <Markdown markdown={rev?.markdown ?? ''} resolveAsset={(k) => assets.get(k)} />
-            <div className="pi-tools">
-              <button onClick={() => setDraft({ blockId: b.id, text: rev?.markdown ?? '' })}>고치기</button>
-              <button onClick={() => void remove(b.id)} disabled={busy}>지우기</button>
-            </div>
-          </div>
-        );
-      })}
+      {shown.map((b) => draft?.blockId === b.id ? null : (
+        <PostitNote key={b.id} block={b} rev={snap.revisions[b.id]} snap={snap} urls={urls} busy={busy}
+          onEdit={() => setDraft({ blockId: b.id, text: snap.revisions[b.id]?.markdown ?? '' })} onRemove={() => void remove(b.id)} />
+      ))}
 
       {draft ? (
         <div className="pi-note editing">
@@ -85,6 +77,24 @@ export function Postits({ snap, unit, assets }: { snap: SubjectSnapshot; unit: T
       ) : (
         <button className="pi-add" onClick={() => setDraft({ blockId: null, text: '' })}><Plus size={14} aria-hidden />포스트잇 붙이기</button>
       )}
+    </div>
+  );
+}
+
+/** 포스트잇 한 장: 글 + 그림. 누르고 캡처를 Ctrl+V 하거나 끌어다 놓으면 그림이 붙는다 */
+function PostitNote({ block, rev, snap, urls, busy, onEdit, onRemove }: {
+  block: ContentBlock; rev?: BlockRevision; snap: SubjectSnapshot; urls: Map<string, string>; busy: boolean; onEdit: () => void; onRemove: () => void;
+}) {
+  const add = useAddImageToBlock(snap.subject.id, rev);
+  return (
+    <div className={`pi-note ${add.over ? 'drop-over' : ''}`} tabIndex={0} aria-label="포스트잇" data-block={block.id} {...add.handlers}>
+      <MediaList keys={rev?.mediaKeys ?? []} assets={snap.assets} urls={urls} subjectId={snap.subject.id} />
+      <Markdown markdown={rev?.markdown ?? ''} resolveAsset={(k) => urls.get(k)} />
+      <div className="pi-tools">
+        <button onClick={onEdit}>고치기</button>
+        <button onClick={onRemove} disabled={busy}>지우기</button>
+        <span className="pi-paste">{add.busy ? '올리는 중…' : '🖼️ Ctrl+V로 그림'}</span>
+      </div>
     </div>
   );
 }

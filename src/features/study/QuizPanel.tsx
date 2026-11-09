@@ -10,6 +10,7 @@ import { useData, useRefreshSubject } from '../../data/DataProvider';
 import type { Id, Quiz, SubjectSnapshot } from '../../types/schema';
 import { QUIZ_FORMAT_LABEL } from '../../types/schema';
 import { Button, Markdown, useToast } from '../../ui';
+import { MediaList } from './images';
 
 const FILTERS: { id: Exclude<QuizFilter, 'auto'>; label: string }[] = [
   { id: 'unsolved', label: '안 푼' },
@@ -28,12 +29,12 @@ type Props = {
   onToggleLayout: () => void;
   onClose: () => void;
   onMake: () => void; // 자료 준비 모드에서 문제 만들기
-  assets: Map<string, string>;
+  urls: Map<string, string>; // 그림 key → URL (빈 자리는 없음)
 };
 
 type Grade = { picked: number | null; correct: boolean | null };
 
-export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, openBook, layoutNote, onToggleLayout, onClose, onMake, assets }: Props) {
+export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, openBook, layoutNote, onToggleLayout, onClose, onMake, urls }: Props) {
   const buckets = quizBuckets(snap, unitIds);
   const pick = (f: QuizFilter): Exclude<QuizFilter, 'auto'> =>
     f !== 'auto' ? f : buckets.unsolved.length ? 'unsolved' : buckets.wrong.length ? 'wrong' : 'all';
@@ -104,7 +105,7 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, openBook, 
                 key={quiz.id + (grades[quiz.id] ? 'g' : '')}
                 quiz={quiz}
                 snap={snap}
-                assets={assets}
+                urls={urls}
                 grade={grades[quiz.id]}
                 pad={pads[quiz.id] ?? ''}
                 onPad={(text) => setPads((p) => ({ ...p, [quiz.id]: text }))}
@@ -120,8 +121,8 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, openBook, 
   );
 }
 
-function QuizCard({ quiz, snap, assets, grade, pad, onPad, onGraded, onRetry, onNext }: {
-  quiz: Quiz; snap: SubjectSnapshot; assets: Map<string, string>; grade?: Grade; pad: string;
+function QuizCard({ quiz, snap, urls, grade, pad, onPad, onGraded, onRetry, onNext }: {
+  quiz: Quiz; snap: SubjectSnapshot; urls: Map<string, string>; grade?: Grade; pad: string;
   onPad: (t: string) => void; onGraded: (g: Grade) => void; onRetry: () => void; onNext?: () => void;
 }) {
   const port = useData();
@@ -133,7 +134,7 @@ function QuizCard({ quiz, snap, assets, grade, pad, onPad, onGraded, onRetry, on
   const [revealed, setRevealed] = useState(false);
   const [memo, setMemo] = useState(state?.feedbackMemo ?? '');
   const [busy, setBusy] = useState(false);
-  const resolve = (k: string) => assets.get(k);
+  const resolve = (k: string) => urls.get(k);
   const done = !!grade;
   const nodeLabel = snap.nodes.find((n) => n.id === quiz.nodeId)?.label;
 
@@ -157,7 +158,8 @@ function QuizCard({ quiz, snap, assets, grade, pad, onPad, onGraded, onRetry, on
         <button className={`qc-star ${state?.bookmarked ? 'on' : ''}`} aria-pressed={state?.bookmarked ?? false} aria-label="별표" disabled={busy}
           onClick={() => void mutate(() => port.saveQuizUserState({ quizId: quiz.id, bookmarked: !state?.bookmarked }))}><Star size={16} aria-hidden /></button>
       </header>
-      {quiz.assetKey && <Markdown markdown={`![](fig:${quiz.assetKey})`} resolveAsset={resolve} />}
+      {/* 문제 그림: 비어 있으면 [IMAGE_SLOT]처럼 캡처를 붙일 수 있다 */}
+      {quiz.assetKey && <MediaList keys={[quiz.assetKey]} assets={snap.assets} urls={urls} subjectId={snap.subject.id} />}
       <div className="qc-q"><Markdown markdown={quiz.question} resolveAsset={resolve} /></div>
 
       {quiz.format === 'short' ? (

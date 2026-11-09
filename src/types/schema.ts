@@ -305,6 +305,18 @@ export type AppendQuizzesPayload = Envelope & {
 
 export type AIMappingPayload = UpsertSkeletonPayload | UpgradeFromLecturePayload | AppendQuizzesPayload;
 
+/**
+ * 구분자 텍스트(.txt) 형식으로 받은 답 (src/core/textFormat.ts). JSON 대신 이 형식을 쓴다.
+ * 원문을 그대로 남겨 무엇이 반영됐는지 다시 볼 수 있게 한다.
+ */
+export type TextPayload = {
+  protocol: typeof PROTOCOL;
+  requestId: string; // 앱이 붙이는 "tx_xxxx"
+  action: 'APPLY_TEXT';
+  mode: 'material' | 'lecture' | 'quiz';
+  text: string;
+};
+
 /** 붙여넣기 검증 결과. errors는 사람이 읽을 수 있는 한국어 문장. */
 export type ParseResult =
   | { ok: true; payload: AIMappingPayload; summary: string } // summary 예: "새 단원 3개, Box 9개, 그림 4개"
@@ -315,8 +327,8 @@ export type AIApplyJob = {
   id: Id;
   subjectId: Id;
   requestId: string;
-  action: AIAction;
-  payload: AIMappingPayload;
+  action: AIAction | 'APPLY_TEXT';
+  payload: AIMappingPayload | TextPayload;
   createdIds: { nodes: Id[]; blocks: Id[]; revisions: Id[]; quizzes: Id[]; assets: Id[] };
   appliedAt: IsoDateTime;
   undoneAt?: IsoDateTime;
@@ -374,5 +386,7 @@ export type ApplyPlan = {
   quizzes: Quiz[];
   /** 잘라야 할 그림. 호출하는 쪽이 PDF에서 잘라 uploadAsset을 먼저 하고 applyPlan을 부른다 */
   figures: (FigureDraft & { finalKey: string })[];
+  /** 빈 그림 자리: 그림 파일 없이 Asset 행만 만든다(storagePath ''). 사용자가 캡처를 붙이면 채운다 */
+  slots?: { id: Id; key: string; caption: string }[];
   lectureAppliedId?: Id;
 };

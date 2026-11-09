@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react';
 import { BarChart3, FolderCog, Plus } from 'lucide-react';
 import type { HomeScreenProps, SubjectTarget } from '../../app/contracts';
-import { clockNow, currentExam, findNode, buildTree, liveSlot, localDate, progressUnitId, quizBuckets, unappliedLectures, unitsWithoutQuiz } from '../../core';
+import { clockNow, currentExam, findNode, buildTree, liveSlot, progressUnitId, quizBuckets, unappliedLectures, unitsWithoutQuiz } from '../../core';
 import { useAllSnapshots } from '../../data/DataProvider';
 import type { SubjectSnapshot } from '../../types/schema';
 import { Button, Chip } from '../../ui';
@@ -20,15 +20,13 @@ type Shortcut = { key: string; label: string; target: SubjectTarget };
 function shortcutsFor(snap: SubjectSnapshot): Shortcut[] {
   const subjectId = snap.subject.id;
   if (!snap.nodes.some((n) => n.kind === 'unit'))
-    return [{ key: 'skeleton', label: '📄 강의노트로 뼈대 만들기', target: { subjectId, lens: 'prep' } }];
+    return [{ key: 'skeleton', label: '📋 강의노트로 첫 단원 만들기', target: { subjectId, ai: 'material' } }];
   const out: Shortcut[] = [];
   const b = quizBuckets(snap);
-  if (b.wrong.length) out.push({ key: 'wrong', label: `❗ 미해결 오답 ${b.wrong.length}개 바로 풀기`, target: { subjectId, lens: 'study', quiz: 'wrong' } });
-  const lec = unappliedLectures(snap.lectures);
-  if (lec.length) out.push({ key: 'lecture', label: `🎙 미반영 전사본 ${lec.length}개 업그레이드`, target: { subjectId, lens: 'prep', lectureDate: lec[0]?.date } });
-  if (b.unsolved.length) out.push({ key: 'unsolved', label: `✍️ 안 푼 문제 ${b.unsolved.length}개 풀기`, target: { subjectId, lens: 'study', quiz: 'unsolved' } });
+  if (b.wrong.length) out.push({ key: 'wrong', label: `❗ 미해결 오답 ${b.wrong.length}개 바로 풀기`, target: { subjectId, quiz: 'wrong' } });
+  if (b.unsolved.length) out.push({ key: 'unsolved', label: `✍️ 안 푼 문제 ${b.unsolved.length}개 풀기`, target: { subjectId, quiz: 'unsolved' } });
   const empty = unitsWithoutQuiz(snap);
-  if (empty.length) out.push({ key: 'empty', label: `🧩 문제 없는 단원 ${empty.length}개 채우기`, target: { subjectId, lens: 'prep' } });
+  if (empty.length) out.push({ key: 'empty', label: `🧩 문제 없는 단원 ${empty.length}개 채우기`, target: { subjectId, ai: 'quiz' } });
   return out;
 }
 
@@ -49,13 +47,13 @@ function LiveBanner({ snap, onOpen, now }: { snap: SubjectSnapshot; onOpen: Home
   const subjectId = snap.subject.id;
   return (
     <div className="live">
-      <button className="live-main" onClick={() => onOpen({ subjectId, lens: 'study', nodeId: progressUnitId(snap) })}>
+      <button className="live-main" onClick={() => onOpen({ subjectId, nodeId: progressUnitId(snap) })}>
         <span className="live-dot" aria-hidden />
         <span className="live-tag">LIVE</span>
         <span className="live-text"><strong>{snap.subject.name}</strong> 실시간 수업 중{label && <> <span className="live-progress">({label} 진도)</span></>}</span>
         <span className="live-time">{slot.startTime}–{slot.endTime} · 목차로 →</span>
       </button>
-      <Button size="small" className="live-memo" onClick={() => onOpen({ subjectId, lens: 'prep', lectureDate: localDate(now) })}>📝 라이브 메모</Button>
+      <Button size="small" className="live-memo" onClick={() => onOpen({ subjectId, nodeId: progressUnitId(snap), ai: 'lecture' })}>🎙 수업 기록 붙이기</Button>
     </div>
   );
 }
@@ -70,7 +68,7 @@ function QueueCard({ snap, onOpen }: { snap: SubjectSnapshot; onOpen: HomeScreen
   return (
     <article className="qc">
       <header className="qc-head">
-        <button className="qc-name" onClick={() => onOpen({ subjectId: snap.subject.id, lens: 'study', nodeId: progressUnitId(snap) })}>{snap.subject.name}</button>
+        <button className="qc-name" onClick={() => onOpen({ subjectId: snap.subject.id, nodeId: progressUnitId(snap) })}>{snap.subject.name}</button>
         {exam && <Chip>{exam.name} · {EXAM_TYPE_LABEL[exam.examType]}</Chip>}
       </header>
       <p className="qc-meta">
@@ -99,7 +97,7 @@ function ManageView({ snapshots, onOpen }: { snapshots: SubjectSnapshot[]; onOpe
   return (
     <div className="mg">
       <h1 className="home-title">자료 관리</h1>
-      <p className="muted">과목 정보와 그 과목에 넣은 원본 자료·수업 기록을 한눈에 봐요. 만들고 고치는 일은 과목의 <strong>🛠️ 자료 준비 모드</strong>에서 해요.</p>
+      <p className="muted">과목 정보와 그 과목에 넣은 원본 자료·수업 기록을 한눈에 봐요. 만들고 보강하는 일은 과목 화면 1열 아래 <strong>📋 AI 프롬프트 받기 / .txt 등록</strong>에서 해요.</p>
       {snapshots.map((snap) => {
         const lec = unappliedLectures(snap.lectures).length;
         const quizzes = snap.quizzes.filter((q) => !q.retired).length;
@@ -108,7 +106,7 @@ function ManageView({ snapshots, onOpen }: { snapshots: SubjectSnapshot[]; onOpe
             <header className="mg-head">
               <h2>{snap.subject.name}</h2>
               <Button size="small" onClick={() => setEditing(snap)}>과목 정보 고치기</Button>
-              <Button size="small" variant="primary" onClick={() => onOpen({ subjectId: snap.subject.id, lens: 'prep' })}>🛠️ 자료 준비 모드</Button>
+              <Button size="small" variant="primary" onClick={() => onOpen({ subjectId: snap.subject.id, ai: 'material' })}>📋 AI로 만들기</Button>
             </header>
             <dl className="mg-facts">
               <div><dt>시간표</dt><dd>{snap.subject.schedule.map((s) => `${DAYS[s.dayOfWeek]} ${s.startTime}–${s.endTime}`).join(', ') || '없음'}</dd></div>
@@ -150,7 +148,7 @@ export function HomeScreen({ view, onView, onOpen }: HomeScreenProps) {
             const isLive = live.includes(snap);
             return (
               <li key={snap.subject.id}>
-                <button onClick={() => onOpen({ subjectId: snap.subject.id, lens: 'study', nodeId: progressUnitId(snap) })}>
+                <button onClick={() => onOpen({ subjectId: snap.subject.id, nodeId: progressUnitId(snap) })}>
                   <span className="side-name">{isLive && <span className="live-dot small" aria-label="수업 중" />}{snap.subject.name}</span>
                   {b.wrong.length > 0 && <span className="side-count" title="미해결 오답">{b.wrong.length}</span>}
                 </button>
@@ -186,7 +184,7 @@ export function HomeScreen({ view, onView, onOpen }: HomeScreenProps) {
         {view === 'stats' && <StatsView snapshots={snapshots} />}
       </main>
 
-      {creating && <SubjectForm onClose={() => setCreating(false)} onCreated={(id) => onOpen({ subjectId: id, lens: 'prep' })} />}
+      {creating && <SubjectForm onClose={() => setCreating(false)} onCreated={(id) => onOpen({ subjectId: id, ai: 'material' })} />}
     </div>
   );
 }

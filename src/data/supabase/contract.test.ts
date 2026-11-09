@@ -3,7 +3,7 @@
  *   SUPABASE_CONTRACT=1 npx vitest run src/data/supabase/contract.test.ts
  */
 import { describe, expect, it } from 'vitest';
-import { buildPrompt, planApply } from '../../core';
+import { buildPrompt, planApply, planFromText } from '../../core';
 import type { AppendQuizzesPayload, UpsertSkeletonPayload } from '../../types/schema';
 import { PROTOCOL } from '../../types/schema';
 import { createSupabasePort } from './index';
@@ -81,6 +81,22 @@ describe.skipIf(!on)('Supabase 계약', () => {
       await port.saveLectureSession({ id: lec.id, subjectId: subject.id, date: lec.date, liveScratchpad: '메모2', transcriptText: '전사' });
       snap = await port.getSnapshot(subject.id);
       expect(snap.lectures[0]).toMatchObject({ liveScratchpad: '메모2', transcriptText: '전사' });
+
+      // 구분자 텍스트 반영 → 빈 그림 자리 → 캡처 채우기 → 되돌리기
+      snap = await port.getSnapshot(subject.id);
+      const text = `===NODE: 2 | 새 장===\n===NODE: 2.1 | 새 단원===\n[IMAGE_SLOT: fig_1 | 그림 (3p)]\n[BRIDGE]\n설명\n[CONCEPT]\n- 개념\n[QUIZ: OX]\nQ: 참?\nIMAGE_REF: fig_1\nANSWER: O`;
+      const tp = planFromText(text, snap, 'material');
+      if (!tp.ok) throw new Error(JSON.stringify(tp.errors));
+      const textJob = await port.applyPlan(tp.plan);
+      snap = await port.getSnapshot(subject.id);
+      const slot = snap.assets.find((a) => a.storagePath === '')!;
+      expect(slot.caption).toBe('그림 (3p)');
+      const filled = await port.fillAsset(slot, new Blob([new Uint8Array([137, 80, 78, 71])], { type: 'image/png' }));
+      expect(filled.storagePath).toBe(`${subject.id}/${slot.id}`);
+      expect(await port.getAssetUrl(filled)).toMatch(/^https:/);
+      await port.undoApplyJob(textJob.id);
+      snap = await port.getSnapshot(subject.id);
+      expect(snap.assets).toHaveLength(0);
 
       // 다른 사용자(새 익명 로그인)는 내 과목을 못 읽는다
       const other = createSupabasePort();
