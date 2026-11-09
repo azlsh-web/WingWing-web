@@ -83,7 +83,7 @@
 .hf-head { display: flex; align-items: center; justify-content: space-between; }
 .hf-head h3 { margin: 0; font-size: var(--text-md); }
 .hf-help { margin: 0; font-size: var(--text-xs); color: var(--color-text-muted); }
-.hf-row, .hf-exam { display: flex; align-items: center; gap: var(--space-2); }
+.hf-row, .hf-exam { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .hf-row select, .hf-row input, .hf-exam input, .hf-exam select { padding: var(--space-1) var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); }
 .hf-exam input:first-child { width: 90px; }
 .hf-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }

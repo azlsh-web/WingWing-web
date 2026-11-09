@@ -91,6 +91,33 @@ export function Chip({ tone = 'default', children }: { tone?: 'default' | 'live'
   return <span className={`ui-chip ${tone}`}>{children}</span>;
 }
 
+// ── 시간 고르기: 오전/오후 · 시 · 분(5분 단위). 브라우저 기본 시계는 순서·단위를 못 바꿔서 직접 만든다
+const pad2 = (n: number) => String(n).padStart(2, '0');
+const MINUTES = Array.from({ length: 12 }, (_, i) => i * 5);
+export function TimeSelect({ value, onChange, label, disabled }: { value: string; onChange: (v: string) => void; label: string; disabled?: boolean }) {
+  const [h = 9, m = 0] = value.split(':').map(Number);
+  const pm = h >= 12;
+  const hour12 = h % 12 || 12;
+  const set = (nextPm: boolean, nextHour12: number, nextMin: number) =>
+    onChange(`${pad2((nextHour12 % 12) + (nextPm ? 12 : 0))}:${pad2(nextMin)}`);
+  // 예전에 5분 단위가 아닌 값으로 저장됐으면 그 값도 고를 수 있게 남긴다
+  const minutes = MINUTES.includes(m) ? MINUTES : [...MINUTES, m].sort((a, b) => a - b);
+  return (
+    <span className="ui-time" role="group" aria-label={label}>
+      <select aria-label={`${label} 오전/오후`} value={pm ? 'pm' : 'am'} disabled={disabled} onChange={(e) => set(e.target.value === 'pm', hour12, m)}>
+        <option value="am">오전</option>
+        <option value="pm">오후</option>
+      </select>
+      <select aria-label={`${label} 시`} value={hour12} disabled={disabled} onChange={(e) => set(pm, Number(e.target.value), m)}>
+        {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}시</option>)}
+      </select>
+      <select aria-label={`${label} 분`} value={m} disabled={disabled} onChange={(e) => set(pm, hour12, Number(e.target.value))}>
+        {minutes.map((n) => <option key={n} value={n}>{pad2(n)}분</option>)}
+      </select>
+    </span>
+  );
+}
+
 // ── Markdown (HTML은 렌더링하지 않는다. ![설명](fig:key), ==형광펜== 지원)
 type MdNode = { type: string; value?: string; children?: MdNode[]; data?: { hName?: string } };
 

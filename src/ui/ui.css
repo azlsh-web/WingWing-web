@@ -8,7 +8,7 @@
 .ui-button.danger { color: var(--color-danger); }
 .ui-button.small { min-height: 30px; padding: 0 var(--space-3); font-size: var(--text-xs); }
 
-.ui-modal { border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: 0; box-shadow: var(--shadow); max-width: min(620px, 94vw); width: 100%; max-height: 90svh; overflow-y: auto; overscroll-behavior: contain; background: var(--color-surface); color: var(--color-text); }
+.ui-modal { border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: 0; box-shadow: var(--shadow); max-width: min(720px, 94vw); width: 100%; max-height: 90svh; overflow-y: auto; overscroll-behavior: contain; background: var(--color-surface); color: var(--color-text); }
 .ui-modal::backdrop { background: var(--color-backdrop); }
 .ui-modal-body { padding: var(--space-6); }
 .ui-modal-title { margin: 0 0 var(--space-4); font-size: var(--text-xl); }
@@ -46,3 +46,6 @@
 .ui-field { display: grid; gap: var(--space-1); font-size: var(--text-sm); font-weight: 600; }
 .ui-field input, .ui-field select, .ui-field textarea, .ui-input { width: 100%; padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); font-weight: 400; }
 .ui-field textarea, textarea.ui-input { resize: vertical; line-height: 1.55; }
+
+.ui-time { display: inline-flex; gap: 4px; }
+.ui-time select { padding: var(--space-1) var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); font-variant-numeric: tabular-nums; }

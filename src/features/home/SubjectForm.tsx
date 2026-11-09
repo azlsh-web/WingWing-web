@@ -4,7 +4,7 @@ import { useData, useRefreshSubject, useSubjects } from '../../data/DataProvider
 import { useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '../../data/DataProvider';
 import type { ClassSlot, Exam, ExamType, Id, SubjectSnapshot } from '../../types/schema';
-import { Button, Modal, useToast } from '../../ui';
+import { Button, Modal, TimeSelect, useToast } from '../../ui';
 
 import { DAYS, EXAM_TYPE_LABEL } from './labels';
 
@@ -14,7 +14,7 @@ const key = () => ++seq;
 type ExamDraft = { key: number; id?: Id; name: string; date: string; location: string; examType: ExamType; scopeNodeIds: Id[] };
 type SlotDraft = ClassSlot & { key: number };
 
-/** datetime-local 입력값 ↔ ISO */
+/** 저장된 ISO ↔ 입력값 "YYYY-MM-DDTHH:mm"(로컬 시각) */
 function toLocalInput(iso?: string) {
   if (!iso) return '';
   const d = new Date(iso);
@@ -94,9 +94,9 @@ export function SubjectForm({ snap, onClose, onCreated }: { snap?: SubjectSnapsh
             {slots.map((slot, i) => (
               <div className="hf-row" key={slot.key}>
                 <select aria-label={`수업 ${i + 1} 요일`} value={slot.dayOfWeek} onChange={(e) => patchSlot(slot.key, { dayOfWeek: Number(e.target.value) as ClassSlot['dayOfWeek'] })}>{DAYS.map((d, v) => <option key={d} value={v}>{d}요일</option>)}</select>
-                <input aria-label={`수업 ${i + 1} 시작`} type="time" required value={slot.startTime} onChange={(e) => patchSlot(slot.key, { startTime: e.target.value })} />
+                <TimeSelect label={`수업 ${i + 1} 시작`} value={slot.startTime} onChange={(v) => patchSlot(slot.key, { startTime: v })} />
                 <span>–</span>
-                <input aria-label={`수업 ${i + 1} 끝`} type="time" required value={slot.endTime} onChange={(e) => patchSlot(slot.key, { endTime: e.target.value })} />
+                <TimeSelect label={`수업 ${i + 1} 끝`} value={slot.endTime} onChange={(v) => patchSlot(slot.key, { endTime: v })} />
                 <Button variant="ghost" size="small" aria-label={`수업 ${i + 1} 지우기`} onClick={() => setSlots(slots.filter((r) => r.key !== slot.key))}><X size={15} aria-hidden /></Button>
               </div>
             ))}
@@ -113,7 +113,9 @@ export function SubjectForm({ snap, onClose, onCreated }: { snap?: SubjectSnapsh
               <div className="hf-exam" key={exam.key}>
                 <input aria-label={`시험 ${i + 1} 이름`} required value={exam.name} onChange={(e) => patchExam(exam.key, { name: e.target.value })} placeholder="중간" />
                 <select aria-label={`시험 ${i + 1} 방식`} value={exam.examType} onChange={(e) => patchExam(exam.key, { examType: e.target.value as ExamType })}>{Object.entries(EXAM_TYPE_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-                <input aria-label={`시험 ${i + 1} 일시`} type="datetime-local" value={exam.date} onChange={(e) => patchExam(exam.key, { date: e.target.value })} />
+                {/* 날짜는 달력, 시간은 오전/오후·시·분(5분). 날짜를 비우면 일시 미정 */}
+                <input aria-label={`시험 ${i + 1} 날짜`} type="date" value={exam.date.slice(0, 10)} onChange={(e) => patchExam(exam.key, { date: e.target.value ? `${e.target.value}T${exam.date.slice(11, 16) || '09:00'}` : '' })} />
+                <TimeSelect label={`시험 ${i + 1} 시간`} value={exam.date.slice(11, 16) || '09:00'} disabled={!exam.date} onChange={(v) => patchExam(exam.key, { date: `${exam.date.slice(0, 10)}T${v}` })} />
                 <Button variant="ghost" size="small" aria-label={`시험 ${i + 1} 지우기`} onClick={() => setExams(exams.filter((r) => r.key !== exam.key))}><X size={15} aria-hidden /></Button>
               </div>
             ))}
