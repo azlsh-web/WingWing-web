@@ -343,13 +343,22 @@ export type SubjectSnapshot = {
 
 export type QuizMode = 'all' | 'empty-only'; // 전체 범위 추가 생성 | 비어있는 항목만
 
+/**
+ * 브라우저가 PDF에서 직접 읽은 본문과 그림 후보(정확한 위치). 프롬프트에 넣어서
+ * 사용자가 AI 사이트에 PDF를 다시 첨부하지 않아도 되게 한다. 저장하지 않는다.
+ */
+export type MaterialContent = {
+  pages: { page: number; text: string }[];
+  figures: { key: string; page: number; bbox: BBox; near?: string }[];
+};
+
 /** 프롬프트를 만들 때 화면이 넘기는 값 */
 export type PromptInput = {
   subjectId: Id;
   action: AIAction;
   scopeNodeIds?: Id[]; // 없으면 과목 전체
   lectureSessionId?: Id; // UPGRADE_FROM_LECTURE
-  material?: { id?: Id; name: string; pageCount: number }; // UPSERT_SKELETON
+  material?: { id?: Id; name: string; pageCount: number; content?: MaterialContent }; // UPSERT_SKELETON
   quizFormat?: QuizFormat; // APPEND_QUIZZES
   quizMode?: QuizMode;
 };

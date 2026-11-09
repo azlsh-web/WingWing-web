@@ -8,7 +8,7 @@ import quizzesTemplate from '../../prompts/append-quizzes.md?raw';
 import lectureTemplate from '../../prompts/upgrade-from-lecture.md?raw';
 import styleGuide from '../../prompts/_shared/style.md?raw';
 import { PROTOCOL } from '../types/schema';
-import type { AIAction, Id, PromptInput, PromptRequest, Quiz, SubjectSnapshot, TreeNode } from '../types/schema';
+import type { AIAction, Id, MaterialContent, PromptInput, PromptRequest, Quiz, SubjectSnapshot, TreeNode } from '../types/schema';
 import { quizUnits } from './mastery';
 import { buildTree, unitsInScope } from './tree';
 import { outputJsonSchema } from './validate';
@@ -70,6 +70,51 @@ function outputSchemaText(action: AIAction, request: PromptRequest): string {
   ].join('\n');
 }
 
+/**
+ * 뼈대 프롬프트의 자료 부분. 브라우저가 PDF에서 글자·그림 위치를 읽어 왔으면 프롬프트에 넣어
+ * 사용자가 AI에 PDF를 다시 첨부하지 않게 하고, 못 읽었으면 PDF 첨부를 부탁한다.
+ */
+function materialVars(material: PromptInput['material'], existingKeys: string): Record<string, string> {
+  const name = material?.name ?? '';
+  const pages = String(material?.pageCount ?? '');
+  const c: MaterialContent | undefined = material?.content;
+  const avoid = `   - 이미 쓰인 키는 피한다: ${existingKeys}`;
+  if (!c) {
+    return {
+      MATERIAL_INTRO: `첨부한 PDF "${name}"(${pages}쪽)를 읽고,`,
+      MATERIAL_SOURCE: '',
+      FIGURE_RULE: [
+        '6. **시각 자료 자동 매핑.** PDF 전체를 쪽마다 보고, 개념을 이해하는 데 필요한 도해·그래프·표·사진을 찾는다.',
+        '   - `figures`에 하나씩 적는다: `key`(fig_1…), `page`(1부터), `bbox`(그 쪽 전체를 0~1로 본 x, y, w, h — 그림만 꼭 맞게), `caption`(원본 그림 번호가 있으면 앞에).',
+        '   - 그 그림이 설명하는 unit의 `concept.mediaKeys`에 key를 넣는다. 본문 마크다운에는 같은 그림을 다시 넣지 않는다.',
+        '   - 위치를 확신할 수 없으면 `bbox`를 빼라(그 쪽 전체가 들어간다). 장식용 아이콘·로고·배경은 넣지 않는다.',
+        avoid,
+      ].join('\n'),
+    };
+  }
+  const candidates = c.figures.length
+    ? c.figures.map((f) => `- ${f.key} — ${f.page}쪽, bbox {"x":${f.bbox.x},"y":${f.bbox.y},"w":${f.bbox.w},"h":${f.bbox.h}}${f.near ? ` — 아래 글: "${f.near}"` : ''}`).join('\n')
+    : '(없음 — 이 PDF에는 그림 파일이 들어 있지 않다)';
+  return {
+    MATERIAL_INTRO: `아래 "자료 본문"은 강의 자료 "${name}"(${pages}쪽)에서 쪽마다 뽑은 글자다. 이것을 읽고,`,
+    MATERIAL_SOURCE: [
+      '## 자료 본문 (쪽마다)',
+      ...c.pages.map((p) => `### ${p.page}쪽\n${p.text || '(글자 없음 — 그림만 있는 쪽)'}`),
+      '',
+      '## 그림 후보 (PDF에서 잰 정확한 위치)',
+      candidates,
+    ].join('\n'),
+    FIGURE_RULE: [
+      '6. **시각 자료 자동 매핑.** 맨 아래 "그림 후보"는 PDF에 실제로 들어 있는 그림과 그 정확한 위치다.',
+      '   - 개념을 이해하는 데 필요한 것만 골라 `figures`에 넣는다: `key`·`page`·`bbox`는 후보 목록 값을 **그대로 복사**하고, `caption`은 앞뒤 글을 보고 쓴다(원본 그림 번호가 있으면 앞에, 예: "Fig 1.2 세포막 구조").',
+      '   - 그 그림이 설명하는 unit의 `concept.mediaKeys`에 key를 넣는다. 개념 Box 맨 위에 그림이 먼저 보인다. 본문 마크다운에는 같은 그림을 다시 넣지 않는다.',
+      '   - 후보에 없는데 꼭 필요한 도해(도형으로 그린 그림·표)가 있으면 key를 `p쪽번호`(예: p7)로 하고 `bbox` 없이 넣는다. 그 쪽 전체가 들어간다.',
+      '   - 장식용 아이콘·로고·배경은 넣지 않는다.',
+      avoid,
+    ].join('\n'),
+  };
+}
+
 function fill(template: string, vars: Record<string, string>): string {
   return template.replace(/\{\{([A-Z_]+)\}\}/g, (m, name: string) => vars[name] ?? m);
 }
@@ -124,6 +169,7 @@ export function buildPrompt(
     MATERIAL_NAME: input.material?.name ?? '',
     MATERIAL_PAGE_COUNT: String(input.material?.pageCount ?? ''),
     EXISTING_ASSET_KEYS: snap.assets.map((a) => a.key).join(', ') || '(없음)',
+    ...materialVars(input.material, snap.assets.map((a) => a.key).join(', ') || '(없음)'),
     QUIZ_FORMAT: input.quizFormat ?? 'mc5',
     SCOPE_UNITS:
       quizUnitsInScope(units, liveQuizzes, input.quizMode)

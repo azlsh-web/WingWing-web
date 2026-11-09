@@ -63,7 +63,7 @@ export const LANES: Lane[] = [
         id: 'empty-subject', title: '빈 과목 → 뼈대 만들기',
         note: 'PDF 고르기 창은 보드에서 재현하지 않음',
         steps: [click('.side-add'), fill('.hf input[maxlength]', '일반생물학'), click('.hf button[type=submit]')],
-        data: { input: ['강의노트 PDF(브라우저 안에서만 읽음)'], process: ['buildPrompt → PromptRequest 저장', '붙여넣기 → parsePayload(zod) → planApply', 'AI가 준 그림 위치(쪽+bbox)대로 PDF에서 자동으로 잘라 webp로 저장 — 사용자가 영역을 고르지 않음'], store: ['Material', 'TreeNodeRow(장·절·단원)', 'ContentBlock bridge/concept', 'BlockRevision(source=skeleton)', 'Asset(그림) → concept.mediaKeys', 'AIApplyJob(되돌리기용)'] },
+        data: { input: ['강의노트 PDF(브라우저 안에서만 읽음 → 쪽별 글자 + 그림 위치를 프롬프트에 넣음, AI에 다시 첨부 안 함)'], process: ['buildPrompt → PromptRequest 저장', '붙여넣기 → parsePayload(zod) → planApply', 'AI가 준 그림 위치(쪽+bbox)대로 PDF에서 자동으로 잘라 webp로 저장 — 사용자가 영역을 고르지 않음'], store: ['Material', 'TreeNodeRow(장·절·단원)', 'ContentBlock bridge/concept', 'BlockRevision(source=skeleton)', 'Asset(그림) → concept.mediaKeys', 'AIApplyJob(되돌리기용)'] },
       },
       {
         id: 'skeleton-done', title: '뼈대가 생긴 과목',

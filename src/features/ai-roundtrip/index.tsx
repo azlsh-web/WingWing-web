@@ -186,7 +186,8 @@ function RoundTrip({ input, label, hint, prepare, beforeApply, onApplied, disabl
       <div className="airt-bar">
         <span className="airt-step">{pending.copied ? '📋 프롬프트 복사됨' : '📋 아래 프롬프트를 직접 복사하세요'}</span>
         <span className="airt-sub">
-          {pending.request.action === 'UPSERT_SKELETON' ? '위 AI 중 하나를 열어 강의노트 PDF를 첨부하고 Ctrl+V로 프롬프트를 붙여넣은 뒤, 받은 답을 아래에 Ctrl+V' : '위 AI 중 하나를 열어 Ctrl+V로 프롬프트를 붙여넣고, 받은 답을 아래에 Ctrl+V'}
+          {/* 브라우저가 PDF 글자를 못 읽었을 때만 프롬프트에 본문이 없어 PDF 첨부가 필요하다 */}
+          {pending.request.action === 'UPSERT_SKELETON' && !pending.prompt.includes('## 자료 본문') ? '위 AI 중 하나를 열어 강의노트 PDF를 첨부하고 Ctrl+V로 프롬프트를 붙여넣은 뒤, 받은 답을 아래에 Ctrl+V' : '위 AI 중 하나를 열어 Ctrl+V로 프롬프트를 붙여넣고, 받은 답을 아래에 Ctrl+V (PDF 첨부 필요 없음)'}
         </span>
         <span className="airt-links">
           <button type="button" onClick={() => void copy(pending.prompt).then((ok) => ok && setState({ ...state, copied: true }))}>다시 복사</button>
