@@ -16,11 +16,11 @@ function newExam(rows: { name: string }[]) {
   return { key: key(), name: name ?? '', custom: !name, date: '', location: '', examType: 'undecided' as ExamType, scopeNodeIds: [] as Id[] };
 }
 
-let seq = 0; // 입력 줄의 React key
-const key = () => ++seq;
+// 입력 줄마다 고유 key. 숫자 카운터는 개발 중 코드가 다시 불러와지면 0부터 다시 세서 줄끼리 key가 겹쳤다
+const key = () => crypto.randomUUID();
 
-type ExamDraft = { key: number; id?: Id; name: string; custom: boolean; date: string; location: string; examType: ExamType; scopeNodeIds: Id[] };
-type SlotDraft = ClassSlot & { key: number };
+type ExamDraft = { key: string; id?: Id; name: string; custom: boolean; date: string; location: string; examType: ExamType; scopeNodeIds: Id[] };
+type SlotDraft = ClassSlot & { key: string };
 
 /** 저장된 ISO ↔ 입력값 "YYYY-MM-DDTHH:mm"(로컬 시각) */
 function toLocalInput(iso?: string) {
@@ -47,8 +47,8 @@ export function SubjectForm({ snap, onClose, onCreated }: { snap?: SubjectSnapsh
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const close = () => { if (!saving) onClose(); };
-  const patchExam = (k: number, patch: Partial<ExamDraft>) => setExams((rows) => rows.map((r) => (r.key === k ? { ...r, ...patch } : r)));
-  const patchSlot = (k: number, patch: Partial<ClassSlot>) => setSlots((rows) => rows.map((r) => (r.key === k ? { ...r, ...patch } : r)));
+  const patchExam = (k: string, patch: Partial<ExamDraft>) => setExams((rows) => rows.map((r) => (r.key === k ? { ...r, ...patch } : r)));
+  const patchSlot = (k: string, patch: Partial<ClassSlot>) => setSlots((rows) => rows.map((r) => (r.key === k ? { ...r, ...patch } : r)));
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
