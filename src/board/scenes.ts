@@ -85,17 +85,27 @@ const LECTURE_TXT = `===NODE: 2.2.2 | 병합과 충돌===
 - 충돌 표시: \`<<<<<<<\`, \`=======\`, \`>>>>>>>\` — ==시험에 꼭 나옴 (11/5 강의)==
 - 해결: 직접 수정 → \`git add\` → \`git commit\``;
 
-const openAi = click('.toc-ai');
-const materialReady: Step[] = [openSample, openAi, click('.ai-modes button', '강의노트'), click('.ai-copy button'), fill('.ai-answer', MATERIAL_TXT), (d) => { el(d, '.ai-go'); }];
+/** iframe 안 보관함에 텍스트 강의노트를 올린다 (파일 고르기 대신) */
+const uploadNote = (d: Document) => {
+  const input = el(d, '.vault input[type=file]') as HTMLInputElement;
+  const win = d.defaultView as (Window & typeof globalThis) | null;
+  if (!win) throw new Error('창 없음');
+  const dt = new win.DataTransfer();
+  dt.items.add(new win.File(['3장 Git 심화\n3.1 되돌리기\nreset은 기록을 지우고 revert는 새 커밋으로 되돌린다. (7쪽 그림: reset과 revert 비교)'], '3장 강의노트.txt', { type: 'text/plain' }));
+  input.files = dt.files;
+  input.dispatchEvent(new win.Event('change', { bubbles: true }));
+};
+const vaultWithNote: Step[] = [openSample, click('.toc-vault'), uploadNote, (d) => { el(d, '.vault-name', '3장 강의노트'); }];
+const materialReady: Step[] = [...vaultWithNote, click('.ui-modal-actions button', '닫기'), click('.toc-actions button', '목차 및 기본 개념'), click('.ai-copy button'), fill('.ai-answer', MATERIAL_TXT), (d) => { el(d, '.ai-go'); }];
 const materialDone: Step[] = [...materialReady, click('.ai-go'), (d) => { el(d, '.ai-done'); }, click('.ai-done button', '닫기'), pickToc('3.1.1')];
-const lectureReady: Step[] = [openSample, pickToc('2.2 브랜치'), openAi, click('.ai-modes button', '수업 기록'), fill('.ai-transcript', '(샘플) 오늘은 병합 충돌… 충돌 표시는 시험에 꼭 낸다'), click('.ai-copy button'), fill('.ai-answer', LECTURE_TXT), (d) => { el(d, '.ai-go'); }];
+const lectureReady: Step[] = [openSample, click('.toc-actions button', '마술봉'), click('.ai-copy button'), fill('.ai-answer', LECTURE_TXT), (d) => { el(d, '.ai-go'); }];
 
 export const LANES: Lane[] = [
   {
     id: 'make',
-    title: '① 만들기',
-    desc: '1열 맨 아래 버튼 하나에서: 프롬프트 복사 → AI(강의노트 첨부) → 구분자 텍스트 붙여넣기 → 반영 → 그림 자리에 캡처 Ctrl+V',
-    arrows: ['과목 만들기', '📋 AI 프롬프트 받기', '🔗 AI에 붙여넣고 답을 Ctrl+V', '✨ 따다닥 반영하기', '빈 그림 자리에 캡처 Ctrl+V'],
+    title: '① 보관함 → 🦴 만들기',
+    desc: '📦 보관함에 강의노트를 넣으면 쪽마다 글자를 뽑아 둔다 → 🦴 버튼이 그 글자 + 형식 지시를 한 프롬프트로 복사 → AI 답 붙여넣기 → 반영 → 그림 자리에 캡처',
+    arrows: ['과목 만들기', '📦 강의노트 올리기', '🦴 프롬프트 복사 → 🔗 AI', '답 Ctrl+V → ✨ 구조에 맞춰 반영하기', '빈 그림 자리에 캡처 Ctrl+V'],
     scenes: [
       {
         id: 'new-subject', title: '새 과목',
@@ -103,14 +113,14 @@ export const LANES: Lane[] = [
         data: { input: ['과목명', '시간표 ClassSlot[](오전/오후·시·5분)', '시험 Exam(중간/기말/직접 입력·오픈북/클로즈북·일시)'], store: ['Subject', 'Exam'], show: ['홈 과목 목록', 'LIVE 배너 시간', '문제 패널 레이아웃(시험 방식)'] },
       },
       {
-        id: 'ai-open', title: '📋 AI 프롬프트 받기',
-        steps: [openSample, openAi, click('.ai-modes button', '강의노트'), click('.ai-copy button')],
-        data: { input: ['할 일: 강의노트로 새 단원 · 수업 기록으로 보강 · 문제 더 만들기', '문제 형식·개수'], process: ['buildTextPrompt: 지금 목차(번호)·형식 규칙을 담아 복사'], show: ['🔗 ChatGPT · Claude · Gemini 바로가기'] },
+        id: 'vault', title: '📦 자료 보관함',
+        steps: vaultWithNote,
+        data: { input: ['강의노트 PDF·교재 .txt (끌어놓기)', '날짜별 녹음 전사본·라이브 메모'], process: ['pdf.js로 쪽마다 글자 추출', '글자가 적으면 스캔본 표시'], store: ['Material.pages(쪽별 글자) + 원본 파일(Storage)', 'LectureSession(date, transcript, memo, appliedAt)'] },
       },
       {
-        id: 'ai-ready', title: '답 붙여넣기 → ✨ 반영 버튼',
+        id: 'ai-ready', title: '🦴 답 붙여넣기 → ✨',
         steps: materialReady,
-        data: { input: ['AI 답(===NODE=== 구분자 텍스트) Ctrl+V 또는 .txt 끌어놓기'], process: ['parseText → planFromText: 번호로 기존 노드 찾기, 없으면 만들기', '틀린 곳은 "N번째 줄: …"로 알려 줌'], show: ['입력칸이 사라지고 [✨ N개 단원 및 문제 따다닥 반영하기]'] },
+        data: { process: ['buildTextPrompt: 원초 자료 글자 + 지금 목차 + 형식 지시', '스캔본이면 원본 PDF 자동 내려받기', 'parseText → planFromText(번호로 노드 찾기)'], show: ['🔗 ChatGPT·Claude·Gemini', '[✨ 구조에 맞춰 반영하기] + 요약'] },
       },
       {
         id: 'ai-done', title: '반영 → 빈 그림 자리',
@@ -126,35 +136,53 @@ export const LANES: Lane[] = [
   },
   {
     id: 'lecture',
-    title: '② 수업 → 보강',
-    desc: '수업 기록(전사본·메모)을 같은 창에 붙여 고른 범위를 새 버전으로 보강. 예전 버전은 🕘 기록에 남는다',
-    arrows: ['🎙 수업 기록 붙이기', '프롬프트 복사 → AI → 답 Ctrl+V', '✨ 반영 → 학습 화면'],
+    title: '② 수업 → 🪄 보충',
+    desc: '날짜별 기록이 들어오면 🪄 마술봉이 켜진다. 누르면 전체 목차·단원 요약/개념 + 그날 전사본·메모를 한 프롬프트로. 반영하면 바뀐 단원만 새 버전, 그날 기록은 "반영됨"',
+    arrows: ['🎙 오늘 수업 기록', '🪄 마술봉 → 프롬프트 복사 → AI → 답 Ctrl+V', '✨ 반영 → 학습 화면'],
     scenes: [
       {
-        id: 'live', title: '홈 · LIVE 배너', now: LIVE_NOW,
+        id: 'live', title: '홈 · LIVE · 🪄 단축키', now: LIVE_NOW,
         steps: nothing,
-        data: { input: ['Subject.schedule + 지금 시각'], process: ['liveSlot()', '진도 = progressUnitId()'], show: ['🔴 LIVE 배너 → 진도 단원', '🎙 수업 기록 붙이기 → AI 창(보강)'] },
+        data: { input: ['Subject.schedule + 지금 시각', 'LectureSession.appliedAt 없음'], process: ['liveSlot()', 'unappliedLectures()'], show: ['🔴 LIVE 배너', '카드의 🪄 수업 기록 N건 보충 업그레이드'] },
       },
       {
-        id: 'lecture-ai', title: '수업 기록으로 보강', now: LIVE_NOW,
-        steps: [click('.live-memo'), fill('.ai-transcript', '(샘플) 오늘은 병합 충돌을 봤고, 충돌 표시는 시험에 꼭 낸다고 함')],
-        data: { input: ['전사본·메모(프롬프트에 넣음)', '범위 = 1열에서 고른 노드'], process: ['범위 단원의 지금 내용과 기존 문제를 함께 보냄'] },
+        id: 'lecture-vault', title: '오늘 수업 기록', now: LIVE_NOW,
+        steps: [click('.live-memo'), (d) => { el(d, '.vault'); }],
+        data: { input: ['라이브 메모(수업 중)', '녹음 전사본(붙여넣기·.txt)'], store: ['LectureSession(date) — 🪄 반영 대기'] },
       },
       {
-        id: 'lecture-ready', title: '답 붙여넣기',
+        id: 'lecture-ready', title: '🪄 답 붙여넣기',
         steps: lectureReady,
-        data: { process: ['같은 번호(2.2.2) → 기존 단원을 찾아 새 리비전'], show: ['보강 단원 N개 · 그림 자리 N개'] },
+        data: { process: ['같은 번호(2.2.2) → 기존 단원 새 리비전', '프롬프트: 전체 목차 + 단원 요약/개념 + 전사본·메모'], show: ['보강 단원 N개 · 그림 자리 N개'] },
       },
       {
         id: 'lecture-read', title: '보강된 개념',
         steps: [...lectureReady, click('.ai-go'), (d) => { el(d, '.ai-done'); }, click('.ai-done button', '닫기'), pickToc('2.2.2')],
-        data: { store: ['BlockRevision(source=lecture, baseRevisionId)', 'ContentBlock.currentRevisionId 교체'], show: ['==형광펜== 강조', '🕘 버전 기록에서 되돌리기'] },
+        data: { store: ['BlockRevision(source=lecture, baseRevisionId)', 'LectureSession.appliedAt = 반영 완료(되돌리면 다시 대기)'], show: ['==형광펜== 강조', '🕘 버전 기록에서 되돌리기', '🪄 배지 꺼짐'] },
+      },
+    ],
+  },
+  {
+    id: 'quizgen',
+    title: '③ ⚔️ 선택 범위 문제',
+    desc: '1열에서 범위를 고르고 ⚔️ — 미생성 단원만 / 기존 피해서 추가 / 덮어쓰기. 원초 자료와 지금 개념 Box 내용이 자동으로 들어간다',
+    arrows: ['⚔️ 선택 범위 문제 생성'],
+    scenes: [
+      {
+        id: 'quiz-scope', title: '범위 고르기',
+        steps: [openSample, pickToc('2.2 브랜치')],
+        data: { input: ['1열 목차 선택(그 아래 전체가 범위)'] },
+      },
+      {
+        id: 'quiz-gen', title: '⚔️ 생성 방식 3가지',
+        steps: [openSample, pickToc('2.2 브랜치'), click('.toc-actions button', '선택 범위 문제'), click('.ai-modes button', '덮어쓰기')],
+        data: { process: ['⚡ 문제 0개 단원만 담기', '➕ 기존 지문 목록을 넣어 중복 피하기', '🔄 반영 때 기존 문제 은퇴(retireQuizIds) — 되돌리면 복구'], store: ['Quiz 추가', '덮어쓰기: Quiz.retired + AIApplyJob.createdIds.retiredQuizzes'] },
       },
     ],
   },
   {
     id: 'study',
-    title: '③ 공부 · 문제',
+    title: '④ 공부 · 문제',
     desc: '읽고, 포스트잇을 붙이고, 문제로 확인한다. 풀 때마다 기록이 쌓이고 통계는 그 기록에서 계산한다',
     arrows: ['카드 이름 / 단원', '🟨 포스트잇 붙이기', '❗ 오답 바로 풀기', '채점하기', '개념 옆에 펴기', '홈 → 전체 학습 통계'],
     scenes: [

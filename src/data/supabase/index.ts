@@ -155,9 +155,32 @@ export function createSupabasePort(): DataPort {
       ok(await sb.from('content_blocks').delete().eq('id', id), '지우기');
     },
 
-    async createMaterial(input) {
+    async createMaterial({ file, ...input }) {
       await uid();
-      return fromRow<Material>(ok(await sb.from('materials').insert(toRow(input)).select().single(), '자료 등록'));
+      const id = crypto.randomUUID();
+      let storagePath: string | undefined;
+      if (file) {
+        // 원본은 같은 비공개 버킷에 "<subject_id>/materials/<id>"로 (스캔본이면 AI에 첨부하려고 내려받는다)
+        storagePath = `${input.subjectId}/materials/${id}`;
+        ok(await sb.storage.from(BUCKET).upload(storagePath, file, { contentType: file.type || 'application/octet-stream', upsert: false }), '원본 파일 올리기');
+      }
+      const res = await sb.from('materials').insert(toRow({ ...input, id, pages: input.pages ?? [], storagePath })).select().single();
+      if (res.error && storagePath) await sb.storage.from(BUCKET).remove([storagePath]);
+      return fromRow<Material>(ok(res, '자료 저장'));
+    },
+
+    async deleteMaterial(id) {
+      await uid();
+      const row = ok(await sb.from('materials').select('storage_path').eq('id', id).maybeSingle(), '자료') as { storage_path: string | null } | null;
+      ok(await sb.from('materials').delete().eq('id', id), '자료 지우기');
+      if (row?.storage_path) await sb.storage.from(BUCKET).remove([row.storage_path]);
+    },
+
+    async getMaterialFileUrl(material) {
+      if (!material.storagePath) return '';
+      await uid();
+      const { data, error } = await sb.storage.from(BUCKET).createSignedUrl(material.storagePath, URL_TTL, { download: material.name });
+      return error || !data ? '' : data.signedUrl;
     },
 
     async uploadAsset({ blob, ...meta }) {
@@ -227,6 +250,11 @@ export function createSupabasePort(): DataPort {
       return fromRow<LectureSession>(ok(res, '수업 기록 저장'));
     },
 
+    async deleteLectureSession(id) {
+      await uid();
+      ok(await sb.from('lecture_sessions').delete().eq('id', id), '수업 기록 지우기');
+    },
+
     async savePromptRequest(request) {
       await uid();
       ok(await sb.from('prompt_requests').insert(toRow(request)), '프롬프트 요청 저장');
@@ -250,6 +278,7 @@ export function createSupabasePort(): DataPort {
         quizzes: plan.quizzes.map(toRow),
         figure_keys: plan.figures.map((f) => f.finalKey),
         slots: plan.slots ?? [],
+        retire_quiz_ids: plan.retireQuizIds ?? [],
         lecture_applied_id: plan.lectureAppliedId ?? null,
       };
       return fromRow<AIApplyJob>(ok(await sb.rpc('apply_plan', { p }), '반영') as Row);

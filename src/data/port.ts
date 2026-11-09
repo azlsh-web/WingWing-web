@@ -59,7 +59,11 @@ export interface DataPort {
   deleteBlock(id: Id): Promise<void>;
 
   // 자료·그림
-  createMaterial(input: { subjectId: Id; name: string; kind: MaterialKind; pageCount: number }): Promise<Material>;
+  /** 자료 보관함: 뽑은 글자(pages)와 원본 파일(file)을 함께 저장한다 */
+  createMaterial(input: { subjectId: Id; name: string; kind: MaterialKind; pageCount: number; pages?: Material['pages']; file?: Blob }): Promise<Material>;
+  deleteMaterial(id: Id): Promise<void>;
+  /** 원본 파일 내려받기용 URL. 원본이 없으면 '' */
+  getMaterialFileUrl(material: Material): Promise<string>;
   uploadAsset(input: {
     subjectId: Id;
     key: string;
@@ -83,6 +87,7 @@ export interface DataPort {
   saveLectureSession(
     input: Pick<LectureSession, 'subjectId' | 'date' | 'liveScratchpad' | 'transcriptText'> & { id?: Id },
   ): Promise<LectureSession>;
+  deleteLectureSession(id: Id): Promise<void>;
 
   // AI 왕복
   savePromptRequest(request: PromptRequest): Promise<void>;

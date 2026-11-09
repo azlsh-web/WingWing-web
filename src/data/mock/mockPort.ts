@@ -60,6 +60,7 @@ export function memoryStore(): KeyValueStore {
 
 const DB_KEY = 'wingwing:mock:v1';
 const blobKey = (assetId: Id) => `wingwing:asset:${assetId}`;
+const materialKey = (materialId: Id) => `wingwing:material:${materialId}`;
 
 export type MockPortOptions = { store?: KeyValueStore; seed?: boolean; uuid?: () => Id; now?: () => string };
 
@@ -260,12 +261,26 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
         d.revisions = d.revisions.filter((r) => r.blockId !== id);
       }),
 
-    createMaterial: (input) =>
-      write((d) => {
-        const m: Material = { ...input, id: uuid(), createdAt: now() };
+    async createMaterial({ file, ...input }) {
+      const id = uuid();
+      if (file) await store.set(materialKey(id), file);
+      return write((d) => {
+        const m: Material = { ...input, id, ...(file ? { storagePath: `mock://material/${id}` } : {}), createdAt: now() };
         d.materials.push(m);
         return m;
-      }),
+      });
+    },
+
+    async deleteMaterial(id) {
+      await write((d) => void (d.materials = d.materials.filter((m) => m.id !== id)));
+      await store.del(materialKey(id));
+    },
+
+    async getMaterialFileUrl(material) {
+      if (!material.storagePath) return '';
+      const blob = await store.get<Blob>(materialKey(material.id));
+      return blob ? URL.createObjectURL(blob) : '';
+    },
 
     async uploadAsset({ blob, ...meta }) {
       const asset: Asset = { ...meta, id: uuid(), storagePath: `mock://${meta.subjectId}/${meta.key}` };
@@ -335,6 +350,8 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
         return next;
       }),
 
+    deleteLectureSession: (id) => write((d) => void (d.lectures = d.lectures.filter((l) => l.id !== id))),
+
     savePromptRequest: (request) =>
       write((d) => {
         // 오래된 요청은 최근 200개만 남긴다
@@ -371,8 +388,11 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
         const assetIds = d.assets
           .filter((a) => a.subjectId === plan.job.subjectId && (plan.figures.some((f) => f.finalKey === a.key) || (plan.slots ?? []).some((s) => s.key === a.key)))
           .map((a) => a.id);
+        // 문제 덮어쓰기: 범위의 기존 문제를 은퇴시키고, 되돌릴 수 있게 적어 둔다
+        const retired = (plan.retireQuizIds ?? []).filter((id) => d.quizzes.some((q) => q.id === id && !q.retired));
+        for (const q of d.quizzes) if (retired.includes(q.id)) q.retired = true;
         if (plan.lectureAppliedId) must(d.lectures.find((l) => l.id === plan.lectureAppliedId), '수업 기록').appliedAt = plan.job.appliedAt;
-        const job: AIApplyJob = { ...plan.job, createdIds: { ...plan.job.createdIds, assets: assetIds } };
+        const job: AIApplyJob = { ...plan.job, createdIds: { ...plan.job.createdIds, assets: assetIds, ...(retired.length ? { retiredQuizzes: retired } : {}) } };
         d.jobs.push(job);
         return job;
       }),
@@ -397,8 +417,9 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
         removeQuizzes(d, new Set(c.quizzes));
         removedAssets.push(...c.assets);
         d.assets = d.assets.filter((a) => !c.assets.includes(a.id));
-        if (job.action === 'UPGRADE_FROM_LECTURE' && job.payload.action === 'UPGRADE_FROM_LECTURE') {
-          const lectureId = job.payload.lectureSessionId;
+        for (const q of d.quizzes) if (c.retiredQuizzes?.includes(q.id)) q.retired = false;
+        const lectureId = job.payload.action === 'UPGRADE_FROM_LECTURE' || job.payload.action === 'APPLY_TEXT' ? job.payload.lectureSessionId : undefined;
+        if (lectureId) {
           const lecture = d.lectures.find((l) => l.id === lectureId);
           if (lecture) delete lecture.appliedAt;
         }

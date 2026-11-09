@@ -1,16 +1,17 @@
 /**
  * 과목 화면 — 학습 뷰 하나로 고정한다(모드 전환 없음).
- * 1열 목차(숙련도 링) + 맨 아래 [📋 AI 프롬프트 받기 / .txt 등록] · 2열 브릿지↔개념 Box · 3열 포스트잇 스택 ↔ 문제 풀이 패널.
- * 만들기·보강·문제 추가는 모두 1열 아래 버튼 하나(AiModal)에서 한다.
+ * 1열 목차(숙련도 링) + 맨 아래 0→1→2→3 버튼 · 2열 브릿지↔개념 Box · 3열 포스트잇 스택 ↔ 문제 풀이 패널.
+ *   📦 자료 보관함(원초 자료·날짜별 기록) → 🦴 목차·기본 개념 → 🪄 마술봉(기록 보충) → ⚔️ 선택 범위 문제
  */
 import { useCallback, useMemo, useState } from 'react';
 import { ArrowLeft, PenLine } from 'lucide-react';
 import type { QuizFilter, SubjectScreenProps } from '../../app/contracts';
-import { ancestorsOf, buildTree, computeMastery, currentExam, findNode, unitsInScope, type TextMode } from '../../core';
+import { ancestorsOf, buildTree, computeMastery, currentExam, findNode, unappliedLectures, unitsInScope, type TextMode } from '../../core';
 import { useAssetUrls, useSubjectSnapshot } from '../../data/DataProvider';
 import type { Id } from '../../types/schema';
 import { Button } from '../../ui';
 import { AiModal } from './AiModal';
+import { VaultModal } from './VaultModal';
 import { Postits } from './Postits';
 import { QuizPanel } from './QuizPanel';
 import { unitsWithContent } from './content';
@@ -31,6 +32,7 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
   const [quiz, setQuiz] = useState<QuizOpen | null>(target.quiz ? { filter: target.quiz, scope: 'all', visit: 0 } : null);
   const [layout, setLayout] = useState<'open' | 'closed' | null>(null);
   const [ai, setAi] = useState<TextMode | null>(target.ai ?? null);
+  const [vault, setVault] = useState<string | true | null>(target.vault ?? null);
 
   const tree = useMemo(() => (snap ? buildTree(snap.nodes) : []), [snap]);
   const mastery = useMemo(() => (snap ? computeMastery(tree, snap.quizzes, snap.attempts) : new Map()), [snap, tree]);
@@ -44,6 +46,7 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
   const readScope = selected?.kind === 'unit' && selected.parentId ? findNode(tree, selected.parentId) : selected;
   const readUnits = unitsWithContent(unitsInScope(tree, readScope ? [readScope.id] : undefined), snap.blocks, snap.revisions);
   const openIds = new Set(selectedId ? [...ancestorsOf(snap.nodes, selectedId).map((n) => n.id), selectedId] : []);
+  const waiting = unappliedLectures(snap.lectures).length;
   const postitCount = new Map<Id, number>();
   snap.blocks.filter((b) => b.kind === 'postit').forEach((b) => postitCount.set(b.nodeId, (postitCount.get(b.nodeId) ?? 0) + 1));
   const activeUnit = (activeUnitId && findNode(tree, activeUnitId)) || readUnits[0]?.node || null;
@@ -97,7 +100,16 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
             openIds={openIds}
             onSelect={select}
             footer={
-              <Button variant={tree.length ? 'default' : 'primary'} className="toc-ai" onClick={() => setAi('material')}>📋 AI 프롬프트 받기 / .txt 등록</Button>
+              <div className="toc-actions">
+                <button className="toc-vault" onClick={() => setVault(true)}>
+                  📦 자료 보관함 <span className="muted">자료 {snap.materials.length} · 기록 {snap.lectures.length}</span>
+                </button>
+                <Button variant={!tree.length && snap.materials.length ? 'primary' : 'default'} onClick={() => setAi('material')}>🦴 목차 및 기본 개념 생성</Button>
+                <Button variant={waiting ? 'primary' : 'default'} disabled={!waiting && !snap.lectures.length} onClick={() => setAi('lecture')} title={waiting ? '반영 안 된 수업 기록이 있어요' : '보관함에 수업 기록을 넣으면 켜져요'}>
+                  🪄 마술봉{waiting > 0 && <span className="toc-badge">{waiting}</span>}
+                </Button>
+                <Button disabled={!tree.length} onClick={() => setAi('quiz')}>⚔️ 선택 범위 문제 생성</Button>
+              </div>
             }
           />
         </aside>
@@ -107,8 +119,10 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
           {tree.length === 0 ? (
             <div className="read-empty">
               <h2>아직 공부할 내용이 없어요</h2>
-              <p className="muted">강의노트를 AI에 맡겨 목차·설명·개념·문제를 한 번에 만들어요.</p>
-              <Button variant="primary" onClick={() => setAi('material')}>📋 AI 프롬프트 받기 / .txt 등록</Button>
+              <p className="muted">① 📦 자료 보관함에 강의노트를 넣고 → ② 🦴 목차 및 기본 개념 생성으로 한 번에 만들어요.</p>
+              {snap.materials.length
+                ? <Button variant="primary" onClick={() => setAi('material')}>🦴 목차 및 기본 개념 생성</Button>
+                : <Button variant="primary" onClick={() => setVault(true)}>📦 자료 보관함에 강의노트 넣기</Button>}
             </div>
           ) : (
             <Reading snap={snap} units={readUnits} title={readScope?.label ?? snap.subject.name} mastery={mastery} urls={urls}
@@ -130,8 +144,10 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
       </div>
 
       {ai && (
-        <AiModal snap={snap} scopeId={selectedId} scopeLabel={selected?.label ?? '과목 전체'} initialMode={ai} onClose={() => setAi(null)} />
+        <AiModal snap={snap} task={ai} scopeId={selectedId} scopeLabel={selected?.label ?? '과목 전체'} onClose={() => setAi(null)}
+          onOpenVault={(date) => { setAi(null); setVault(date ?? true); }} />
       )}
+      {vault && <VaultModal snap={snap} focusDate={typeof vault === 'string' ? vault : undefined} onClose={() => setVault(null)} />}
     </div>
   );
 }

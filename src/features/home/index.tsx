@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react';
 import { BarChart3, FolderCog, Plus } from 'lucide-react';
 import type { HomeScreenProps, SubjectTarget } from '../../app/contracts';
-import { clockNow, currentExam, findNode, buildTree, liveSlot, progressUnitId, quizBuckets, unappliedLectures, unitsWithoutQuiz } from '../../core';
+import { clockNow, localDate, currentExam, findNode, buildTree, liveSlot, progressUnitId, quizBuckets, unappliedLectures, unitsWithoutQuiz } from '../../core';
 import { useAllSnapshots } from '../../data/DataProvider';
 import type { SubjectSnapshot } from '../../types/schema';
 import { Button, Chip } from '../../ui';
@@ -20,9 +20,13 @@ type Shortcut = { key: string; label: string; target: SubjectTarget };
 function shortcutsFor(snap: SubjectSnapshot): Shortcut[] {
   const subjectId = snap.subject.id;
   if (!snap.nodes.some((n) => n.kind === 'unit'))
-    return [{ key: 'skeleton', label: '📋 강의노트로 첫 단원 만들기', target: { subjectId, ai: 'material' } }];
+    return snap.materials.length
+      ? [{ key: 'skeleton', label: '🦴 목차 및 기본 개념 생성', target: { subjectId, ai: 'material' } }]
+      : [{ key: 'vault', label: '📦 자료 보관함에 강의노트 넣기', target: { subjectId, vault: true } }];
   const out: Shortcut[] = [];
   const b = quizBuckets(snap);
+  const lec = unappliedLectures(snap.lectures);
+  if (lec.length) out.push({ key: 'magic', label: `🪄 수업 기록 ${lec.length}건 보충 업그레이드`, target: { subjectId, ai: 'lecture' } });
   if (b.wrong.length) out.push({ key: 'wrong', label: `❗ 미해결 오답 ${b.wrong.length}개 바로 풀기`, target: { subjectId, quiz: 'wrong' } });
   if (b.unsolved.length) out.push({ key: 'unsolved', label: `✍️ 안 푼 문제 ${b.unsolved.length}개 풀기`, target: { subjectId, quiz: 'unsolved' } });
   const empty = unitsWithoutQuiz(snap);
@@ -53,7 +57,7 @@ function LiveBanner({ snap, onOpen, now }: { snap: SubjectSnapshot; onOpen: Home
         <span className="live-text"><strong>{snap.subject.name}</strong> 실시간 수업 중{label && <> <span className="live-progress">({label} 진도)</span></>}</span>
         <span className="live-time">{slot.startTime}–{slot.endTime} · 목차로 →</span>
       </button>
-      <Button size="small" className="live-memo" onClick={() => onOpen({ subjectId, nodeId: progressUnitId(snap), ai: 'lecture' })}>🎙 수업 기록 붙이기</Button>
+      <Button size="small" className="live-memo" onClick={() => onOpen({ subjectId, nodeId: progressUnitId(snap), vault: localDate(now) })}>🎙 오늘 수업 기록</Button>
     </div>
   );
 }
@@ -97,7 +101,7 @@ function ManageView({ snapshots, onOpen }: { snapshots: SubjectSnapshot[]; onOpe
   return (
     <div className="mg">
       <h1 className="home-title">자료 관리</h1>
-      <p className="muted">과목 정보와 그 과목에 넣은 원본 자료·수업 기록을 한눈에 봐요. 만들고 보강하는 일은 과목 화면 1열 아래 <strong>📋 AI 프롬프트 받기 / .txt 등록</strong>에서 해요.</p>
+      <p className="muted">과목 정보와 그 과목에 넣은 원본 자료·수업 기록을 한눈에 봐요. 자료는 과목 화면 1열 아래 <strong>📦 자료 보관함</strong>에 넣고, 🦴·🪄·⚔️ 버튼으로 AI에 맡겨요.</p>
       {snapshots.map((snap) => {
         const lec = unappliedLectures(snap.lectures).length;
         const quizzes = snap.quizzes.filter((q) => !q.retired).length;
@@ -106,7 +110,7 @@ function ManageView({ snapshots, onOpen }: { snapshots: SubjectSnapshot[]; onOpe
             <header className="mg-head">
               <h2>{snap.subject.name}</h2>
               <Button size="small" onClick={() => setEditing(snap)}>과목 정보 고치기</Button>
-              <Button size="small" variant="primary" onClick={() => onOpen({ subjectId: snap.subject.id, ai: 'material' })}>📋 AI로 만들기</Button>
+              <Button size="small" variant="primary" onClick={() => onOpen({ subjectId: snap.subject.id, vault: true })}>📦 자료 보관함</Button>
             </header>
             <dl className="mg-facts">
               <div><dt>시간표</dt><dd>{snap.subject.schedule.map((s) => `${DAYS[s.dayOfWeek]} ${s.startTime}–${s.endTime}`).join(', ') || '없음'}</dd></div>

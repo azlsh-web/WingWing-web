@@ -1,43 +1,67 @@
 /**
- * 모든 데이터 생성·보강의 입구: [📋 AI 프롬프트 받기 / .txt 등록].
- * ① 무엇을 할지 고르고 프롬프트 복사 → 🔗 외부 AI → ② 답(구분자 텍스트)을 붙여넣거나 .txt를 끌어다 놓으면
- * 바로 해석해서 [✨ N개 단원 및 문제 따다닥 반영하기]로 바뀐다 → 반영 → 되돌리기.
+ * 1·2·3단계 프롬프트 조합기 — 자료 보관함에서 필요한 자료를 긁어모아 프롬프트 하나로 복사한다.
+ *   🦴 목차 및 기본 개념 생성: 원초 자료 글자(스캔본이면 원본 PDF도 내려받아 첨부 안내)
+ *   🪄 마술봉: 전체 목차·단원 요약/개념 + 그날 전사본·메모 → 반영하면 그날 기록이 "반영됨"
+ *   ⚔️ 선택 범위 문제 생성: 미생성 단원만 / 기존 피해서 추가 / 덮어쓰기
+ * 공통: 복사 → 🔗 ChatGPT·Claude·Gemini → 답 Ctrl+V(.txt 끌어놓기) → [✨ 구조에 맞춰 반영하기] → 되돌리기.
  */
-import { useEffect, useRef, useState, type DragEvent } from 'react';
-import { buildTextPrompt, planFromText, type TextIssue, type TextMode, type TextSummary } from '../../core';
+import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
+import {
+  buildTextPrompt,
+  planFromText,
+  unitsForTextPrompt,
+  unitsInScope,
+  buildTree,
+  type QuizGenMode,
+  type TextIssue,
+  type TextMode,
+  type TextSummary,
+} from '../../core';
 import { useData, useRefreshSubject } from '../../data/DataProvider';
 import type { AIApplyJob, Id, SubjectSnapshot } from '../../types/schema';
 import { Button, Modal } from '../../ui';
+import { isSparse } from './extract';
 
 const AI_LINKS = [
   { name: 'ChatGPT', url: 'https://chatgpt.com/' },
   { name: 'Claude', url: 'https://claude.ai/new' },
   { name: 'Gemini', url: 'https://gemini.google.com/app' },
 ];
-const MODES: { id: TextMode; label: string; hint: string }[] = [
-  { id: 'material', label: '📄 강의노트로 새 단원', hint: 'AI 사이트에 강의노트 PDF(또는 사진)를 함께 첨부해요. 목차·설명·개념·문제와 그림 자리가 만들어져요.' },
-  { id: 'lecture', label: '🎙 수업 기록으로 보강', hint: '녹음 전사본이나 수업 메모를 붙여 넣으면, 고른 범위의 설명·개념이 새 버전으로 보강돼요(예전 버전은 남아요).' },
-  { id: 'quiz', label: '🧩 문제 더 만들기', hint: '고른 범위의 단원마다 문제를 더해요. 이미 있는 문제와 겹치지 않게 만들어요.' },
-];
+const TITLES: Record<TextMode, string> = { material: '🦴 목차 및 기본 개념 생성', lecture: '🪄 마술봉 — 수업 기록으로 보충', quiz: '⚔️ 선택 범위 문제 생성' };
 const QUIZ_FORMATS = ['OX', '3지선다', '5지선다', '단답'];
+const QUIZ_MODES: { id: QuizGenMode; label: string }[] = [
+  { id: 'empty', label: '⚡ 미생성 단원만 채우기' },
+  { id: 'append', label: '➕ 기존 문제 피해서 새 문제 추가' },
+  { id: 'overwrite', label: '🔄 기존 문제 무시하고 새로 덮어쓰기' },
+];
 
 type Ready = { text: string; summary: TextSummary; warnings: TextIssue[] };
 
-export function AiModal({ snap, scopeId, scopeLabel, initialMode, onClose }: {
+export function AiModal({ snap, task, scopeId, scopeLabel, onClose, onOpenVault }: {
   snap: SubjectSnapshot;
+  task: TextMode;
   scopeId: Id | null;
   scopeLabel: string;
-  initialMode: TextMode;
   onClose: () => void;
+  onOpenVault: (date?: string) => void;
 }) {
   const port = useData();
   const refresh = useRefreshSubject();
-  const empty = !snap.nodes.length;
-  const [mode, setMode] = useState<TextMode>(empty ? 'material' : initialMode);
-  const [transcript, setTranscript] = useState('');
+  const tree = useMemo(() => buildTree(snap.nodes), [snap.nodes]);
+  const scopeIds = scopeId ? [scopeId] : undefined;
+
+  // 🦴 고를 원초 자료 (기본: 전부)
+  const [picked, setPicked] = useState<Set<Id>>(() => new Set(snap.materials.map((m) => m.id)));
+  // 🪄 반영할 날짜 기록 (기본: 가장 오래된 대기 기록)
+  const lectures = useMemo(() => [...snap.lectures].filter((l) => l.transcriptText.trim() || l.liveScratchpad.trim()).sort((a, b) => a.date.localeCompare(b.date)), [snap.lectures]);
+  const [lectureId, setLectureId] = useState<Id | null>(() => (lectures.find((l) => !l.appliedAt) ?? lectures.at(-1))?.id ?? null);
+  // ⚔️ 문제
+  const [quizMode, setQuizMode] = useState<QuizGenMode>('empty');
   const [formats, setFormats] = useState<string[]>(['5지선다']);
-  const [perUnit, setPerUnit] = useState(2);
+  const [perUnit, setPerUnit] = useState(task === 'material' ? 0 : 2);
+
   const [copied, setCopied] = useState<'no' | 'yes' | 'manual'>('no');
+  const [downloaded, setDownloaded] = useState<string[]>([]);
   const [prompt, setPrompt] = useState('');
   const [answer, setAnswer] = useState('');
   const [errors, setErrors] = useState<TextIssue[]>([]);
@@ -50,23 +74,61 @@ export function AiModal({ snap, scopeId, scopeLabel, initialMode, onClose }: {
   const fileInput = useRef<HTMLInputElement>(null);
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
-  const scopeIds = scopeId ? [scopeId] : undefined;
-  const modeInfo = MODES.find((m) => m.id === mode)!;
-  const needsTranscript = mode === 'lecture' && !transcript.trim();
+  const materials = snap.materials.filter((m) => picked.has(m.id));
+  const sparse = materials.filter(isSparse);
+  const lecture = lectures.find((l) => l.id === lectureId);
+  const scopeUnits = unitsInScope(tree, scopeIds);
+  const targetUnits = unitsForTextPrompt(snap, { mode: task, scopeNodeIds: scopeIds, quizMode });
+  const scopeQuizCount = snap.quizzes.filter((q) => !q.retired && scopeUnits.some((u) => u.id === q.nodeId)).length;
+  const replaceIn = task === 'quiz' && quizMode === 'overwrite' ? scopeUnits.map((u) => u.id) : undefined;
+  const plannerOpts = { lectureSessionId: task === 'lecture' ? lecture?.id : undefined, replaceQuizzesIn: replaceIn };
+
+  const blocked =
+    task === 'material' ? (materials.length === 0 ? '보관함에 강의노트를 먼저 넣어 주세요.' : '') :
+    task === 'lecture' ? (!lecture ? '보관함에 날짜별 수업 기록(전사본·메모)을 먼저 넣어 주세요.' : !tree.length ? '먼저 🦴 목차를 만들어 주세요.' : '') :
+    !tree.length ? '먼저 🦴 목차를 만들어 주세요.' : targetUnits.length === 0 ? '범위에 문제를 낼 단원이 없어요. 다른 옵션을 골라 보세요.' : (perUnit > 0 && !formats.length ? '문제 형식을 하나 이상 골라 주세요.' : '');
+
+  function changed() { setCopied('no'); setDownloaded([]); }
 
   async function copyPrompt() {
-    const text = buildTextPrompt({ mode, scopeNodeIds: mode === 'material' ? undefined : scopeIds, transcript, quizFormats: formats, quizPerUnit: perUnit }, snap);
+    const text = buildTextPrompt({
+      mode: task,
+      scopeNodeIds: scopeIds,
+      materials: (task === 'lecture' ? [] : task === 'quiz' ? snap.materials : materials).map((m) => ({ name: m.name, pages: m.pages ?? [] })),
+      attached: task === 'material' && sparse.length > 0,
+      lecture: lecture ? { date: lecture.date, transcript: lecture.transcriptText, memo: lecture.liveScratchpad } : undefined,
+      quizMode,
+      quizFormats: formats,
+      quizPerUnit: perUnit,
+    }, snap);
     setPrompt(text);
     const timeout = new Promise<boolean>((r) => window.setTimeout(() => r(false), 1500));
     const ok = await Promise.race([navigator.clipboard.writeText(text).then(() => true, () => false), timeout]);
     setCopied(ok ? 'yes' : 'manual');
+    // 스캔본: 글자로는 부족하니 원본을 내려받아 AI 창에 끌어다 놓게 한다
+    if (task === 'material' && sparse.length) {
+      const got: string[] = [];
+      for (const m of sparse) {
+        const url = await port.getMaterialFileUrl(m);
+        if (!url) continue;
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = m.name;
+        a.rel = 'noopener';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        got.push(m.name);
+      }
+      setDownloaded(got);
+    }
   }
 
-  function check(text: string, m: TextMode = mode) {
+  function check(text: string) {
     setAnswer(text);
     setReady(null);
     if (!text.trim()) { setErrors([]); return; }
-    const r = planFromText(text, snap, m);
+    const r = planFromText(text, snap, task, undefined, plannerOpts);
     if (r.ok) { setErrors([]); setReady({ text, summary: r.summary, warnings: r.warnings }); }
     else setErrors(r.errors);
   }
@@ -84,7 +146,7 @@ export function AiModal({ snap, scopeId, scopeLabel, initialMode, onClose }: {
     try {
       // 그사이 바뀐 것이 있을 수 있어 최신 상태로 다시 계획한다
       const fresh = await port.getSnapshot(snap.subject.id);
-      const r = planFromText(ready.text, fresh, mode);
+      const r = planFromText(ready.text, fresh, task, undefined, plannerOpts);
       if (!r.ok) { setErrors(r.errors); setReady(null); return; }
       const job = await port.applyPlan(r.plan);
       await refresh(snap.subject.id);
@@ -104,16 +166,17 @@ export function AiModal({ snap, scopeId, scopeLabel, initialMode, onClose }: {
     finally { setBusy(false); }
   }
 
-  const s = ready?.summary;
-  const units = s ? s.newUnits + s.updatedUnits : 0;
-  const goLabel = s ? `✨ ${units ? `${units}개 단원` : ''}${units && s.quizzes ? ' 및 ' : ''}${s.quizzes ? `문제 ${s.quizzes}개` : ''}${!units && !s.quizzes ? '목차' : ''} 따다닥 반영하기` : '';
-
   return (
-    <Modal open title="AI 프롬프트 받기 / .txt 등록" onClose={onClose}>
+    <Modal open title={TITLES[task]} onClose={onClose}>
       {applied ? (
         <div className="ai-done" role="status">
           <p className="ai-done-title">✓ 반영했어요</p>
-          <p className="muted">{summaryText(applied.summary)}{applied.summary.slots > 0 && ' · 개념 Box의 점선 칸에 캡처를 Ctrl+V 하면 그림이 들어가요.'}</p>
+          <p className="muted">
+            {summaryText(applied.summary)}
+            {task === 'lecture' && lecture && ` · ${lecture.date} 기록을 반영 완료로 바꿨어요`}
+            {(applied.job.createdIds.retiredQuizzes?.length ?? 0) > 0 && ` · 기존 문제 ${applied.job.createdIds.retiredQuizzes!.length}개는 숨겼어요(풀이 기록은 보존)`}
+            {applied.summary.slots > 0 && ' · 개념 Box의 점선 칸에 캡처를 Ctrl+V 하면 그림이 들어가요.'}
+          </p>
           <div className="ui-modal-actions">
             <Button disabled={busy} onClick={() => void undo()}>{busy ? '되돌리는 중…' : '되돌리기'}</Button>
             <Button variant="primary" onClick={onClose}>닫기</Button>
@@ -122,37 +185,80 @@ export function AiModal({ snap, scopeId, scopeLabel, initialMode, onClose }: {
       ) : (
         <div className="ai">
           <section className="ai-step">
-            <h3><span>1</span>무엇을 할까요?</h3>
-            <div className="ai-modes" role="radiogroup" aria-label="할 일">
-              {MODES.map((m) => (
-                <button key={m.id} role="radio" aria-checked={mode === m.id} disabled={empty && m.id !== 'material'} onClick={() => { setMode(m.id); setCopied('no'); check(answer, m.id); }}>{m.label}</button>
-              ))}
-            </div>
-            <p className="ai-hint">{modeInfo.hint}</p>
-            {mode !== 'material' && <p className="ai-scope">범위: <strong>{scopeLabel}</strong> <span className="muted">— 창을 닫고 1열 목차에서 바꿀 수 있어요</span></p>}
-            {mode === 'lecture' && (
-              <textarea className="ui-input ai-transcript" rows={5} value={transcript} placeholder="녹음 전사본(클로바노트 등)이나 수업 중 메모를 붙여 넣으세요" onChange={(e) => { setTranscript(e.target.value); setCopied('no'); }} />
+            <h3><span>1</span>무엇을 담을까요?</h3>
+
+            {task === 'material' && (snap.materials.length ? (
+              <ul className="ai-pick">
+                {snap.materials.map((m) => (
+                  <li key={m.id}>
+                    <label>
+                      <input type="checkbox" checked={picked.has(m.id)} onChange={(e) => { const n = new Set(picked); if (e.target.checked) n.add(m.id); else n.delete(m.id); setPicked(n); changed(); }} />
+                      {m.name} <span className="muted">{m.pageCount}쪽</span>
+                      {isSparse(m) && <span className="ai-tag">스캔본 → 원본 첨부</span>}
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            ) : null)}
+
+            {task === 'lecture' && lectures.length > 0 && (
+              <ul className="ai-pick">
+                {lectures.map((l) => (
+                  <li key={l.id}>
+                    <label>
+                      <input type="radio" name="lecture" checked={lectureId === l.id} onChange={() => { setLectureId(l.id); changed(); check(answer); }} />
+                      <strong>{l.date}</strong> {l.appliedAt ? <span className="ai-tag ok">반영됨</span> : <span className="ai-tag">🪄 대기</span>}
+                      <span className="muted">전사본 {l.transcriptText.length.toLocaleString()}자 · 메모 {l.liveScratchpad.length.toLocaleString()}자</span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
             )}
-            {mode !== 'lecture' && (
+            {task === 'lecture' && <p className="ai-hint">전체 목차와 단원별 요약·개념, 그날 전사본·메모를 한 프롬프트로 합쳐요. 바뀐 단원만 새 버전이 돼요.</p>}
+
+            {task === 'quiz' && (
+              <>
+                <p className="ai-scope">범위: <strong>{scopeLabel}</strong> <span className="muted">— 창을 닫고 1열 목차에서 바꿀 수 있어요</span></p>
+                <div className="ai-modes" role="radiogroup" aria-label="생성 방식">
+                  {QUIZ_MODES.map((m) => (
+                    <button key={m.id} role="radio" aria-checked={quizMode === m.id} onClick={() => { setQuizMode(m.id); changed(); }}>{m.label}</button>
+                  ))}
+                </div>
+                <p className="ai-hint">
+                  {quizMode === 'empty' && `문제가 0개인 단원 ${targetUnits.length}개만 담아요.`}
+                  {quizMode === 'append' && `단원 ${targetUnits.length}개 전부 + 기존 문제 ${scopeQuizCount}개 지문을 담아 겹치지 않게 해요. 기존 문제는 그대로 둬요.`}
+                  {quizMode === 'overwrite' && `반영하면 이 범위의 기존 문제 ${scopeQuizCount}개를 숨기고 새 문제로 바꿔요. 풀이 기록은 남고, 되돌리면 다시 살아나요.`}
+                  {' '}원초 자료와 지금 개념 Box 내용도 함께 담아요.
+                </p>
+              </>
+            )}
+
+            {task !== 'lecture' && (
               <div className="ai-quiz-opts">
                 <span>문제</span>
                 {QUIZ_FORMATS.map((f) => (
                   <label key={f} className="ai-check">
-                    <input type="checkbox" checked={formats.includes(f)} onChange={(e) => { setFormats(e.target.checked ? [...formats, f] : formats.filter((x) => x !== f)); setCopied('no'); }} />{f}
+                    <input type="checkbox" checked={formats.includes(f)} onChange={(e) => { setFormats(e.target.checked ? [...formats, f] : formats.filter((x) => x !== f)); changed(); }} />{f}
                   </label>
                 ))}
-                <select aria-label="단원마다 문제 수" value={perUnit} onChange={(e) => { setPerUnit(Number(e.target.value)); setCopied('no'); }}>
-                  {(mode === 'material' ? [0, 1, 2, 3] : [1, 2, 3, 5]).map((n) => <option key={n} value={n}>단원마다 {n}개</option>)}
+                <select aria-label="단원마다 문제 수" value={perUnit} onChange={(e) => { setPerUnit(Number(e.target.value)); changed(); }}>
+                  {(task === 'material' ? [0, 1, 2, 3] : [1, 2, 3, 5]).map((n) => <option key={n} value={n}>{n ? `단원마다 ${n}개` : '문제는 나중에'}</option>)}
                 </select>
               </div>
             )}
-            <div className="ai-copy">
-              <Button variant={copied === 'no' ? 'primary' : 'default'} disabled={needsTranscript || (mode !== 'lecture' && perUnit > 0 && !formats.length)} onClick={() => void copyPrompt()}>
-                📋 {copied === 'no' ? '프롬프트 복사' : '다시 복사'}
-              </Button>
-              {copied === 'yes' && <span className="ai-copied">복사했어요. AI를 열어 Ctrl+V 하세요{mode === 'material' && ' (강의노트 PDF도 첨부)'}</span>}
-              {needsTranscript && <span className="muted ai-copied">수업 기록을 먼저 붙여 넣어 주세요</span>}
-            </div>
+
+            {blocked ? (
+              <div className="ai-blocked">
+                <span>{blocked}</span>
+                {(task !== 'quiz' || !tree.length) && <Button size="small" onClick={() => onOpenVault()}>📦 자료 보관함 열기</Button>}
+              </div>
+            ) : (
+              <div className="ai-copy">
+                <Button variant={copied === 'no' ? 'primary' : 'default'} onClick={() => void copyPrompt()}>📋 {copied === 'no' ? '프롬프트 복사' : '다시 복사'}</Button>
+                {copied === 'yes' && <span className="ai-copied">복사했어요. 아래 AI를 열어 Ctrl+V 하세요</span>}
+              </div>
+            )}
+            {downloaded.length > 0 && <p className="ai-attach">⬇️ 원본 {downloaded.join(', ')}을 내려받았어요. AI 창에 이 파일을 끌어다 놓고 프롬프트를 붙여 넣으세요.</p>}
             {copied !== 'no' && (
               <nav className="ai-links" aria-label="외부 AI 열기">
                 {AI_LINKS.map((a) => <a key={a.name} href={a.url} target="_blank" rel="noopener noreferrer">🔗 {a.name} 열기</a>)}
@@ -165,8 +271,8 @@ export function AiModal({ snap, scopeId, scopeLabel, initialMode, onClose }: {
             <h3><span>2</span>AI 답 넣기</h3>
             {ready ? (
               <div className="ai-ready">
-                <Button variant="primary" className="ai-go" disabled={busy} onClick={() => void apply()}>{busy ? '반영하는 중…' : goLabel}</Button>
-                <p className="ai-summary">{summaryText(ready.summary)}</p>
+                <Button variant="primary" className="ai-go" disabled={busy} onClick={() => void apply()}>{busy ? '반영하는 중…' : '✨ 구조에 맞춰 반영하기'}</Button>
+                <p className="ai-summary">{summaryText(ready.summary)}{quizMode === 'overwrite' && task === 'quiz' ? ` · 기존 문제 ${scopeQuizCount}개 교체` : ''}</p>
                 {ready.warnings.length > 0 && <ul className="ai-warn">{ready.warnings.map((w, i) => <li key={i}>{w.line > 0 && `${w.line}번째 줄: `}{w.message}</li>)}</ul>}
                 <button className="ai-again" onClick={() => check('')}>다른 답 넣기</button>
               </div>

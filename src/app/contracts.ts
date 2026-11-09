@@ -13,7 +13,8 @@ export type SubjectTarget = {
   subjectId: Id;
   nodeId?: Id | null; // 목차에서 고를 노드 (그 아래 전체가 범위)
   quiz?: QuizFilter; // 있으면 문제 패널을 바로 연다
-  ai?: TextMode; // 있으면 [AI 프롬프트 받기 / .txt 등록] 창을 이 할 일로 바로 연다
+  ai?: TextMode; // 있으면 🦴/🪄/⚔️ 창을 바로 연다
+  vault?: string | true; // 있으면 📦 자료 보관함을 연다 (문자열이면 그 날짜 기록을 펼친다)
 };
 
 export type HomeView = 'queue' | 'manage' | 'stats';

@@ -98,6 +98,41 @@ describe.skipIf(!on)('Supabase 계약', () => {
       snap = await port.getSnapshot(subject.id);
       expect(snap.assets).toHaveLength(0);
 
+      // 자료 보관함: 쪽별 글자 + 원본 파일
+      const mat = await port.createMaterial({ subjectId: subject.id, name: 'note.txt', kind: 'textbook', pageCount: 1, pages: [{ page: 1, text: '본문' }], file: new Blob(['본문'], { type: 'text/plain' }) });
+      expect(mat.pages).toEqual([{ page: 1, text: '본문' }]);
+      expect(await port.getMaterialFileUrl(mat)).toMatch(/^https:/);
+
+      // 🪄 마술봉: 날짜 기록 반영 완료 → 되돌리면 다시 대기
+      snap = await port.getSnapshot(subject.id);
+      const base = planFromText('===NODE: 2 | 장===\n===NODE: 2.1 | 새 단원===\n[CONCEPT]\n- 개념', snap, 'material');
+      if (!base.ok) throw new Error(JSON.stringify(base.errors));
+      await port.applyPlan(base.plan);
+      snap = await port.getSnapshot(subject.id);
+      const magic = planFromText('===NODE: 2.1 | 새 단원===\n[CONCEPT]\n- ==강조==', snap, 'lecture', undefined, { lectureSessionId: lec.id });
+      if (!magic.ok) throw new Error(JSON.stringify(magic.errors));
+      const magicJob = await port.applyPlan(magic.plan);
+      expect((await port.getSnapshot(subject.id)).lectures[0]?.appliedAt).toBeTruthy();
+      await port.undoApplyJob(magicJob.id);
+      expect((await port.getSnapshot(subject.id)).lectures[0]?.appliedAt).toBeUndefined();
+
+      // ⚔️ 덮어쓰기: 기존 문제 은퇴 → 되돌리면 복구
+      snap = await port.getSnapshot(subject.id);
+      const unit21 = snap.nodes.find((n) => n.label.startsWith('2.1'))!;
+      const q1 = planFromText('===NODE: 2.1 | 새 단원===\n[QUIZ: OX]\nQ: 첫 문제\nANSWER: O', snap, 'quiz');
+      if (!q1.ok) throw new Error(JSON.stringify(q1.errors));
+      await port.applyPlan(q1.plan);
+      snap = await port.getSnapshot(subject.id);
+      const q2 = planFromText('===NODE: 2.1 | 새 단원===\n[QUIZ: OX]\nQ: 바뀐 문제\nANSWER: X', snap, 'quiz', undefined, { replaceQuizzesIn: [unit21.id] });
+      if (!q2.ok) throw new Error(JSON.stringify(q2.errors));
+      const overJob = await port.applyPlan(q2.plan);
+      expect(overJob.createdIds.retiredQuizzes).toHaveLength(1);
+      await port.undoApplyJob(overJob.id);
+      snap = await port.getSnapshot(subject.id);
+      expect(snap.quizzes.filter((q) => q.nodeId === unit21.id && !q.retired).map((q) => q.question)).toEqual(['첫 문제']);
+      await port.deleteMaterial(mat.id);
+      await port.deleteLectureSession(lec.id);
+
       // 다른 사용자(새 익명 로그인)는 내 과목을 못 읽는다
       const other = createSupabasePort();
       expect(await other.currentUserId()).not.toBe(me);

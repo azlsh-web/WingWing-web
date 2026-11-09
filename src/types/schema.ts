@@ -80,13 +80,18 @@ export type TreeNode = TreeNodeRow & { children: TreeNode[] };
 
 export type MaterialKind = 'slides' | 'textbook' | 'past-exam' | 'other';
 
-/** 사용자가 올린 원본 자료. 원본 PDF는 서버에 올리지 않고, 잘라낸 그림만 올린다. */
+/**
+ * 자료 보관함의 원초 자료(강의노트 PDF·교재 텍스트). 올리는 순간 브라우저가 쪽마다 글자를 뽑아 pages에 저장하고,
+ * 스캔본처럼 글자가 적을 때 AI에 첨부할 수 있게 원본 파일도 Storage(storagePath)에 둔다.
+ */
 export type Material = {
   id: Id;
   subjectId: Id;
   name: string; // "3주차 강의노트.pdf"
   kind: MaterialKind;
   pageCount: number;
+  pages?: { page: number; text: string }[];
+  storagePath?: string; // 원본 파일. 없으면 글자만 있다
   createdAt: IsoDateTime;
 };
 
@@ -315,6 +320,7 @@ export type TextPayload = {
   action: 'APPLY_TEXT';
   mode: 'material' | 'lecture' | 'quiz';
   text: string;
+  lectureSessionId?: Id; // 🪄 마술봉: 이 날짜 기록을 반영 완료로 (되돌리면 다시 대기)
 };
 
 /** 붙여넣기 검증 결과. errors는 사람이 읽을 수 있는 한국어 문장. */
@@ -329,7 +335,8 @@ export type AIApplyJob = {
   requestId: string;
   action: AIAction | 'APPLY_TEXT';
   payload: AIMappingPayload | TextPayload;
-  createdIds: { nodes: Id[]; blocks: Id[]; revisions: Id[]; quizzes: Id[]; assets: Id[] };
+  /** retiredQuizzes: 덮어쓰기로 은퇴시킨 기존 문제 — 되돌리면 다시 살린다 */
+  createdIds: { nodes: Id[]; blocks: Id[]; revisions: Id[]; quizzes: Id[]; assets: Id[]; retiredQuizzes?: Id[] };
   appliedAt: IsoDateTime;
   undoneAt?: IsoDateTime;
 };
@@ -388,5 +395,7 @@ export type ApplyPlan = {
   figures: (FigureDraft & { finalKey: string })[];
   /** 빈 그림 자리: 그림 파일 없이 Asset 행만 만든다(storagePath ''). 사용자가 캡처를 붙이면 채운다 */
   slots?: { id: Id; key: string; caption: string }[];
+  /** 문제 덮어쓰기: 범위의 기존 문제를 은퇴시킨다(지우지 않는다) */
+  retireQuizIds?: Id[];
   lectureAppliedId?: Id;
 };

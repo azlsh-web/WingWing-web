@@ -11,6 +11,16 @@
 
 ---
 
+## [2026-11-10] Claude Lead — 0→1→2→3 자료 번들링·프롬프트 조합기 (사용자 지시)
+
+- .txt 파서·스키마는 그대로 두고 앞단만 추가.
+- 0 📦 자료 보관함(`src/features/study/VaultModal.tsx`): PDF·.txt 업로드 시 브라우저에서 쪽별 글자 추출(`extract.ts`, pdf.js는 필요할 때만 로드) → `materials.pages` 저장 + 원본은 Storage `<subject>/materials/<id>`. 날짜별 수업 기록 = 기존 `lecture_sessions`(appliedAt 없으면 🪄 대기). 스캔본(쪽당 40자 미만) 표시.
+- 1 🦴 목차 및 기본 개념 생성: 고른 원초 자료 글자(최대 6만 자) + 형식 지시를 한 프롬프트로. 스캔본이면 원본을 자동 내려받기하고 첨부 안내.
+- 2 🪄 마술봉: 전체 목차 + 단원별 요약·개념 + 그날 전사본·메모. 반영 시 `lectureSessionId`로 그날 기록 appliedAt 설정, 되돌리면 대기로.
+- 3 ⚔️ 선택 범위 문제: ⚡ 미생성 단원만(기본) / ➕ 기존 지문 넣고 피해서 추가 / 🔄 덮어쓰기(기존 문제 retired, `createdIds.retiredQuizzes`로 되돌리기 복구). 원초 자료(최대 3만 자)+개념 내용 포함.
+- 1열 아래: 📦 / 🦴 / 🪄(대기 수 배지) / ⚔️. 홈 카드에 🪄 단축키, LIVE 배너 → 오늘 수업 기록(보관함).
+- DB: `20261110010000_materials_vault.sql`(materials.pages·storage_path, 버킷에 PDF·텍스트 허용, apply_plan retire, undo_apply_job APPLY_TEXT 기록 복원) 적용. 계약 테스트 실제 DB 통과. 프로덕션 빌드에서 PDF 추출 확인.
+
 ## [2026-11-10] Claude Lead — 구분자 .txt 파이프라인으로 전면 단순화 (사용자 지시)
 
 - 삭제: 과목 화면의 [학습/자료 준비] 렌즈 스위치와 자료 준비 보드, PDF 고르기·자동 자르기(`src/features/pdf`, pdfjs-dist), JSON 복붙 화면(`src/features/ai-roundtrip`, `src/app/SkeletonAction.tsx`).

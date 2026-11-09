@@ -162,7 +162,14 @@ const defaultDeps: TextDeps = {
  * 파싱한 노드를 이 과목에 넣을 ApplyPlan으로. 기존 내용은 지우지 않고 새 리비전으로 올린다(되돌리기 가능).
  * mode: material=강의노트(새 단원 위주), lecture=수업 반영, quiz=문제만.
  */
-export function planFromText(text: string, snap: SubjectSnapshot, mode: TextMode, deps: TextDeps = defaultDeps): TextPlanResult {
+export type TextPlanOptions = {
+  /** 🪄 마술봉: 이 날짜 기록을 반영 완료로 표시한다 */
+  lectureSessionId?: Id;
+  /** 문제 덮어쓰기: 이 단원들의 기존 문제를 은퇴시키고 새 문제로 바꾼다 */
+  replaceQuizzesIn?: Id[];
+};
+
+export function planFromText(text: string, snap: SubjectSnapshot, mode: TextMode, deps: TextDeps = defaultDeps, opts: TextPlanOptions = {}): TextPlanResult {
   const parsed = parseText(text);
   const errors = [...parsed.errors];
   const warnings: TextIssue[] = [];
@@ -178,7 +185,7 @@ export function planFromText(text: string, snap: SubjectSnapshot, mode: TextMode
       subjectId,
       requestId,
       action: 'APPLY_TEXT',
-      payload: { protocol: PROTOCOL, requestId, action: 'APPLY_TEXT', mode, text },
+      payload: { protocol: PROTOCOL, requestId, action: 'APPLY_TEXT', mode, text, ...(opts.lectureSessionId ? { lectureSessionId: opts.lectureSessionId } : {}) },
       createdIds: { nodes: [], blocks: [], revisions: [], quizzes: [], assets: [] },
       appliedAt: now,
     },
@@ -190,8 +197,12 @@ export function planFromText(text: string, snap: SubjectSnapshot, mode: TextMode
     quizzes: [],
     figures: [],
     slots: [],
+    ...(opts.lectureSessionId ? { lectureAppliedId: opts.lectureSessionId } : {}),
   };
   const ids = plan.job.createdIds;
+  const replaced = new Set(opts.replaceQuizzesIn ?? []);
+  if (replaced.size) plan.retireQuizIds = snap.quizzes.filter((q) => !q.retired && replaced.has(q.nodeId)).map((q) => q.id);
+  const retiring = new Set(plan.retireQuizIds ?? []);
 
   // 번호 → 노드 (기존 + 이번에 만든 것)
   const byNum = new Map<string, TreeNodeRow>();
@@ -269,7 +280,8 @@ export function planFromText(text: string, snap: SubjectSnapshot, mode: TextMode
     }
   }
 
-  const existingHashes = new Set(snap.quizzes.filter((q) => !q.retired).map((q) => q.contentHash));
+  // 덮어쓸 문제와 같은 문제는 다시 넣어도 된다
+  const existingHashes = new Set(snap.quizzes.filter((q) => !q.retired && !retiring.has(q.id)).map((q) => q.contentHash));
   const summary: TextSummary = { newNodes: 0, newUnits: 0, updatedUnits: 0, quizzes: 0, slots: plan.slots!.length };
 
   try {
@@ -350,7 +362,7 @@ export function planFromText(text: string, snap: SubjectSnapshot, mode: TextMode
   }
 
   if (errors.length) return { ok: false, errors };
-  if (!plan.nodes.length && !plan.revisions.length && !plan.quizzes.length && !plan.summaryUpdates.length) {
+  if (!plan.nodes.length && !plan.revisions.length && !plan.quizzes.length && !plan.summaryUpdates.length && !opts.lectureSessionId) {
     return { ok: false, errors: [{ line: 0, message: '바뀌는 내용이 없어요.' }] };
   }
   // 문제에 쓰이지 않고 개념에도 안 붙은 그림 자리는 만들지 않는다
