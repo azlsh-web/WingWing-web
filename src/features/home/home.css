@@ -1,5 +1,9 @@
 .home { display: grid; grid-template-columns: 240px minmax(0, 1fr); grid-template-rows: var(--header-height) 1fr; height: 100%; }
-.home.with-side { grid-template-columns: 240px minmax(0, 1fr) minmax(360px, 440px); }
+.home.with-side { grid-template-columns: 240px minmax(0, 1fr) 440px; }
+@media (max-width: 1480px) {
+  .home.with-side { grid-template-columns: 240px minmax(0, 1fr); }
+  .home-col3 { position: fixed; top: var(--header-height); right: 0; bottom: 0; width: min(440px, 100vw); z-index: 20; box-shadow: -12px 0 32px rgba(0, 0, 0, 0.3); }
+}
 /* 3열: 🪄 마술봉 / 📊 통계 — 과목 화면 3열과 같은 자리 */
 .home-col3 { border-left: 1px solid var(--color-border); padding: var(--space-4); background: var(--color-surface-2); overflow-y: auto; min-height: 0; }
 .home-col3 .st { display: grid; gap: var(--space-3); }
@@ -27,7 +31,7 @@
 .side-list button.on { background: var(--color-surface); box-shadow: inset 3px 0 0 var(--color-accent); }
 .side-name { flex: 1; display: flex; align-items: center; gap: var(--space-2); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .side-count { min-width: 20px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--color-warn-soft); color: var(--color-warn); font-size: 11px; text-align: center; }
-.side-add { justify-content: flex-start; }
+.side-add { justify-content: flex-start; margin-top: auto; }
 .side-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 28px; }
 .side-edit { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: var(--radius); background: none; cursor: pointer; color: var(--color-text-muted); }
 .side-edit:hover { background: var(--color-surface); color: var(--color-text); }
@@ -35,7 +39,7 @@
 .side-list li > button:first-child { flex: 1; min-width: 0; }
 .side-list .side-del { flex: none; width: 32px; justify-content: center; color: var(--color-danger); }
 
-.home-main { padding: var(--space-6) var(--space-8); max-width: 980px; width: 100%; display: grid; gap: var(--space-4); align-content: start; }
+.home-main { padding: var(--space-6) var(--space-8); max-width: 840px; width: 100%; display: grid; gap: var(--space-4); align-content: start; }
 .home-heading { display: flex; align-items: baseline; gap: var(--space-3); }
 .home-title { margin: 0; font-size: var(--text-xl); }
 .home-empty { padding: var(--space-8); border: 1px dashed var(--color-border-strong); border-radius: var(--radius-lg); text-align: center; display: grid; justify-items: center; gap: var(--space-2); }
@@ -124,7 +128,7 @@
 .hf-help { margin: 0; font-size: var(--text-xs); color: var(--color-text-muted); }
 .hf-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .hf-row select, .hf-row input, .hf-exam input, .hf-exam select { padding: var(--space-1) var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); }
-.hf-exam-name { width: 110px; }
+.hf-exam-label { width: 36px; font-size: var(--text-sm); }
 .hf-days { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--radius); background: var(--color-bg); border: 1px solid var(--color-border); }
 .hf-days button { width: 32px; height: 30px; border: 0; border-radius: 6px; background: none; cursor: pointer; font-size: var(--text-sm); font-weight: 700; color: var(--color-text-muted); }
 .hf-days button[aria-pressed='true'] { background: var(--color-accent); color: var(--color-accent-contrast); }

@@ -161,7 +161,7 @@ export function HomeScreen({ onOpen, renderMagic }: HomeScreenProps) {
             </li>
           ))}
         </ul>
-        <Button variant="ghost" className="side-add" onClick={() => setCreating(true)}><Plus size={16} aria-hidden />새 과목</Button>
+        <Button variant="ghost" className="side-add" onClick={() => setCreating(true)}><Plus size={16} aria-hidden />과목 추가</Button>
       </aside>
 
       <Modal open={!!deleting} title="과목을 지울까요?" onClose={() => !busy && setDeleting(null)}

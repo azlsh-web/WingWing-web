@@ -8,13 +8,17 @@ import { Button, Modal, TimeSelect, useToast } from '../../ui';
 
 import { DAYS, EXAM_TYPE_LABEL } from './labels';
 
+/** 시험은 중간·기말 두 개만. 지웠다가 [+]로 다시 넣는다 */
 const PRESET_NAMES = ['중간', '기말'];
 
-/** 새 시험 줄: 아직 없는 이름(중간 → 기말)을 먼저, 둘 다 있으면 직접 입력 */
+/** 새 시험 줄: 아직 없는 쪽(중간 → 기말) */
 function newExam(rows: { name: string }[]) {
-  const name = PRESET_NAMES.find((n) => !rows.some((r) => r.name === n));
-  return { key: key(), name: name ?? '', custom: !name, date: '', location: '', examType: 'undecided' as ExamType, scopeNodeIds: [] as Id[] };
+  const name = PRESET_NAMES.find((n) => !rows.some((r) => r.name === n)) ?? '중간';
+  return { key: key(), name, custom: false, date: '', location: '', examType: 'undecided' as ExamType, scopeNodeIds: [] as Id[] };
 }
+
+/** 중간 → 기말 → 그 밖(예전에 직접 넣은 이름) 순서 */
+const sortExams = <T extends { name: string }>(rows: T[]) => [...rows].sort((a, b) => (PRESET_NAMES.indexOf(a.name) + 3) % 3 - (PRESET_NAMES.indexOf(b.name) + 3) % 3);
 
 // 입력 줄마다 고유 key. 숫자 카운터는 개발 중 코드가 다시 불러와지면 0부터 다시 세서 줄끼리 key가 겹쳤다
 const key = () => crypto.randomUUID();
@@ -56,7 +60,7 @@ export function SubjectForm({ snap, onClose, onCreated }: { snap?: SubjectSnapsh
   const s = snap?.subject;
   const [name, setName] = useState(s?.name ?? '');
   const [exams, setExams] = useState<ExamDraft[]>(() =>
-    (snap?.exams ?? []).map((e) => ({ key: key(), id: e.id, name: e.name, custom: !PRESET_NAMES.includes(e.name), date: toLocalInput(e.date), location: e.location ?? '', examType: e.examType, scopeNodeIds: e.scopeNodeIds })),
+    sortExams((snap?.exams ?? []).map((e) => ({ key: key(), id: e.id, name: e.name, custom: !PRESET_NAMES.includes(e.name), date: toLocalInput(e.date), location: e.location ?? '', examType: e.examType, scopeNodeIds: e.scopeNodeIds }))),
   );
   const [slots, setSlots] = useState<SlotDraft[]>(() => groupSlots(s?.schedule ?? []));
   const [saving, setSaving] = useState(false);
@@ -130,17 +134,11 @@ export function SubjectForm({ snap, onClose, onCreated }: { snap?: SubjectSnapsh
           </section>
 
           <section className="hf-sec">
-            <div className="hf-head"><h3>시험</h3><Button size="small" variant="ghost" onClick={() => setExams([...exams, newExam(exams)])} className="hf-add" aria-label="시험 추가" title="시험 추가"><Plus size={16} aria-hidden /></Button></div>
+            <div className="hf-head"><h3>시험</h3>{PRESET_NAMES.some((n) => !exams.some((e) => e.name === n)) && <Button size="small" variant="ghost" onClick={() => setExams(sortExams([...exams, newExam(exams)]))} className="hf-add" aria-label="시험 추가" title="시험 추가"><Plus size={16} aria-hidden /></Button>}</div>
             <p className="hf-help">오픈북이면 문제를 개념 옆에, 클로즈북이면 시험지처럼 띄워요.</p>
             {exams.map((exam, i) => (
               <div className="hf-row hf-exam" key={exam.key}>
-                <span className="hf-seg" role="radiogroup" aria-label={`시험 ${i + 1} 이름`}>
-                  {PRESET_NAMES.map((n) => (
-                    <button key={n} type="button" role="radio" aria-checked={!exam.custom && exam.name === n} onClick={() => patchExam(exam.key, { name: n, custom: false })}>{n}</button>
-                  ))}
-                  <button type="button" role="radio" aria-checked={exam.custom} onClick={() => patchExam(exam.key, { name: exam.custom ? exam.name : '', custom: true })}>직접</button>
-                </span>
-                {exam.custom && <input aria-label={`시험 ${i + 1} 이름 직접 입력`} autoFocus required className="hf-exam-name" value={exam.name} onChange={(e) => patchExam(exam.key, { name: e.target.value })} placeholder="예: 쪽지시험 1" />}
+                <strong className="hf-exam-label">{exam.name}</strong>
                 <select aria-label={`시험 ${i + 1} 방식`} value={exam.examType} onChange={(e) => patchExam(exam.key, { examType: e.target.value as ExamType })}>{Object.entries(EXAM_TYPE_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
                 {/* 날짜는 달력, 시간은 15분 간격 한 칸. 날짜를 비우면 일시 미정 */}
                 <input aria-label={`시험 ${i + 1} 날짜`} type="date" value={exam.date.slice(0, 10)} onChange={(e) => patchExam(exam.key, { date: e.target.value ? `${e.target.value}T${exam.date.slice(11, 16) || '09:00'}` : '' })} />
