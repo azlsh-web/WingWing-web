@@ -5,7 +5,7 @@
  * 오답노트: 지금까지 만든 문제 전부를 틀린·안 푼·별표·전부로 다시 푼다.
  */
 import { useCallback, useMemo, useState } from 'react';
-import { ArrowLeft, Swords } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import type { SubjectScreenProps } from '../../app/contracts';
 import { ancestorsOf, buildTree, computeMastery, currentExam, findNode, quizBuckets, unappliedLectures, unitsInScope } from '../../core';
 import { useAssetUrls, useSubjectSnapshot } from '../../data/DataProvider';
@@ -17,14 +17,14 @@ import { QuizPanel } from './QuizPanel';
 import { unitsWithContent } from './content';
 import { Reading } from './Reading';
 import { Toc } from './Toc';
-import { VaultModal } from './VaultModal';
+import { MagicPanel } from './VaultModal';
 import { useUploads } from './uploads';
 import './study.css';
 
 const EXAM_LABEL = { 'open-book': '오픈북', 'closed-book': '클로즈북', undecided: '방식 미정' } as const;
 
 /** 3열: 포스트잇 / ⚔️ 도전(범위 고르고 만들기) / 방금 만든 문제 풀기 */
-type Side = { kind: 'postit' } | { kind: 'challenge'; scope: Id[]; visit: number } | { kind: 'solve'; ids: Id[]; visit: number };
+type Side = { kind: 'postit' } | { kind: 'magic' } | { kind: 'challenge'; scope: Id[]; visit: number } | { kind: 'solve'; ids: Id[]; visit: number };
 
 /** 가장 최근 AI 반영으로 생기거나 바뀐 단원 — 목차에 ✨ 표시 */
 function freshUnits(snap: SubjectSnapshot): Set<Id> {
@@ -42,9 +42,8 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
   const [selectedId, setSelectedId] = useState<Id | null>(target.nodeId ?? null);
   const [focusUnitId, setFocusUnitId] = useState<Id | null>(target.nodeId ?? null);
   const [activeUnitId, setActiveUnitId] = useState<Id | null>(target.nodeId ?? null);
-  const [side, setSide] = useState<Side>(target.challenge ? { kind: 'challenge', scope: [], visit: 0 } : { kind: 'postit' });
+  const [side, setSide] = useState<Side>(target.challenge ? { kind: 'challenge', scope: [], visit: 0 } : target.vault ? { kind: 'magic' } : { kind: 'postit' });
   const [layout, setLayout] = useState<'open' | 'closed' | null>(null);
-  const [vault, setVault] = useState<boolean>(!!target.vault);
 
   const tree = useMemo(() => (snap ? buildTree(snap.nodes) : []), [snap]);
   const mastery = useMemo(() => (snap ? computeMastery(tree, snap.quizzes, snap.attempts) : new Map()), [snap, tree]);
@@ -79,10 +78,12 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
 
   const notesUnitIds = selected ? new Set(unitsInScope(tree, [selected.id]).map((u) => u.id)) : undefined;
   const solving = side.kind === 'solve';
-  const mode = tab === 'notes' ? 'quiz-closed' : solving ? (openBook ? 'quiz-open' : 'quiz-closed') : side.kind === 'challenge' ? 'quiz-open' : 'read';
+  const mode = tab === 'notes' ? 'quiz-closed' : solving ? (openBook ? 'quiz-open' : 'quiz-closed') : side.kind === 'challenge' || side.kind === 'magic' ? 'quiz-open' : 'read';
 
   const sidePanel =
-    side.kind === 'challenge' ? (
+    side.kind === 'magic' ? (
+      <MagicPanel snap={snap} onClose={() => setSide({ kind: 'postit' })} onGo={(id) => { setTab('study'); select(id); }} />
+    ) : side.kind === 'challenge' ? (
       <Challenge key={side.visit} snap={snap} tree={tree} initialScope={side.scope} onClose={() => setSide({ kind: 'postit' })}
         onSolve={(ids) => setSide({ kind: 'solve', ids, visit: Date.now() })} />
     ) : side.kind === 'solve' ? (
@@ -93,7 +94,6 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
       <>
         <div className="col3-top">
           <span className="col3-title">🟨 포스트잇</span>
-          {tree.length > 0 && <Button size="small" variant="primary" onClick={() => challenge()}><Swords size={14} aria-hidden />문제 도전</Button>}
         </div>
         <Postits key={activeUnit?.id ?? 'none'} snap={snap} unit={activeUnit} urls={urls} />
       </>
@@ -104,6 +104,15 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
       <header className="subject-top">
         <button className="subject-back" onClick={onHome} aria-label="홈으로"><ArrowLeft size={18} aria-hidden /></button>
         <h1 className="subject-name">{snap.subject.name}</h1>
+        <button className={`magic-btn ${side.kind === 'magic' ? 'on' : ''}`} onClick={() => { setTab('study'); setSide(side.kind === 'magic' ? { kind: 'postit' } : { kind: 'magic' }); }}
+          aria-label="마술봉: 자료 넣고 목차·설명 채우기" title="마술봉: 자료 넣고 목차·설명 채우기">
+          🪄{waiting > 0 && <span className="toc-badge">{waiting}</span>}
+        </button>
+        <button className={`magic-btn ${side.kind === 'challenge' || side.kind === 'solve' ? 'on' : ''}`} disabled={!tree.length}
+          onClick={() => { setTab('study'); if (side.kind === 'challenge') setSide({ kind: 'postit' }); else challenge(); }}
+          aria-label="문제 도전: 범위를 골라 새 문제 만들기" title={tree.length ? '⚔️ 문제 도전: 범위를 골라 새 문제 만들기' : '목차가 생기면 문제를 만들 수 있어요'}>
+          ⚔️
+        </button>
         <div className="lens" role="tablist" aria-label="보기">
           <button role="tab" aria-selected={tab === 'study'} onClick={() => setTab('study')}>📖 학습</button>
           <button role="tab" aria-selected={tab === 'notes'} onClick={() => setTab('notes')}>📒 오답노트{wrongCount > 0 && <span className="tab-badge">{wrongCount}</span>}</button>
@@ -128,10 +137,6 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
                   </p>
                 ))}
                 {slotsToFill > 0 && <p className="toc-todo">🖼️ 캡처를 기다리는 그림 자리 {slotsToFill}개</p>}
-                <Button variant={waiting || !tree.length ? 'primary' : 'default'} className="toc-magic" onClick={() => setVault(true)}
-                  title="① 파일 넣기 ② 프롬프트 복사 ③ 답 붙여넣기">
-                  🪄 마술봉{waiting > 0 && <span className="toc-badge" aria-label={`반영 대기 ${waiting}개`}>{waiting}</span>}
-                </Button>
               </div>
             }
           />
@@ -151,8 +156,8 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
               {tree.length === 0 ? (
                 <div className="read-empty">
                   <h2>아직 공부할 내용이 없어요</h2>
-                  <p className="muted">🪄 마술봉에서 ① 교재·강의노트를 넣고 ② 프롬프트를 복사해 AI에 붙여넣고 ③ 답을 붙여넣으면 목차·설명·개념이 채워져요.</p>
-                  <Button variant="primary" onClick={() => setVault(true)}>🪄 마술봉 열기</Button>
+                  <p className="muted">오른쪽 위 🪄 마술봉에서 ① 교재·강의노트를 넣고 ② 프롬프트를 복사해 AI에 붙여넣고 ③ 답을 붙여넣으면 목차·설명·개념이 채워져요.</p>
+                  <Button variant="primary" onClick={() => setSide({ kind: 'magic' })}>🪄 마술봉 열기</Button>
                 </div>
               ) : (
                 <Reading snap={snap} units={readUnits} title={readScope?.label ?? snap.subject.name} mastery={mastery} urls={urls}
@@ -165,7 +170,13 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
         )}
       </div>
 
-      {vault && <VaultModal snap={snap} onClose={() => setVault(false)} onGo={(id) => { setVault(false); setTab('study'); select(id); }} />}
     </div>
   );
+}
+
+/** 홈 3열용 🪄 마술봉 — 과목 화면에 들어가지 않고 그 과목의 자료를 넣고 반영한다 */
+export function SubjectMagic({ subjectId, onClose, onGo }: { subjectId: Id; onClose: () => void; onGo: (nodeId: Id) => void }) {
+  const { data: snap } = useSubjectSnapshot(subjectId);
+  if (!snap) return <p className="muted" role="status">불러오는 중…</p>;
+  return <div className="col-3"><MagicPanel snap={snap} onClose={onClose} onGo={onGo} /></div>;
 }

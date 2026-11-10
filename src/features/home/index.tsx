@@ -1,38 +1,18 @@
 /**
- * 홈 — 1열 내 과목 · 가운데 LIVE 배너 + 스마트 큐 · 오른쪽 위 자료 관리 / 전체 학습 통계.
- * 사이트가 데이터 상태로 "지금 누를 버튼"을 고른다. 사용자가 찾아다니지 않게.
+ * 홈 — 1열 과목 고르기 · 2열 LIVE 배너 + 고른 과목 카드 · 3열 🪄 마술봉 / 📊 통계.
+ * 카드 오른쪽 위: [과목 정보 고치기] [🪄] [📊] [▶ 학습 시작]. 과목을 눌러도 학습으로 바로 넘어가지 않는다.
  */
 import { useEffect, useState } from 'react';
-import { BarChart3, FolderCog, Plus } from 'lucide-react';
-import type { HomeScreenProps, SubjectTarget } from '../../app/contracts';
-import { clockNow, localDate, currentExam, findNode, buildTree, liveSlot, progressUnitId, quizBuckets, unappliedLectures, unitsWithoutQuiz } from '../../core';
+import { Plus } from 'lucide-react';
+import type { HomeScreenProps } from '../../app/contracts';
+import { clockNow, localDate, currentExam, findNode, buildTree, liveSlot, progressUnitId, quizBuckets, unappliedLectures } from '../../core';
 import { useAllSnapshots } from '../../data/DataProvider';
 import type { SubjectSnapshot } from '../../types/schema';
 import { Button, Chip } from '../../ui';
 import { SubjectForm } from './SubjectForm';
 import { DAYS, EXAM_TYPE_LABEL } from './labels';
-import { StatsView } from './Stats';
+import { SubjectStats } from './Stats';
 import './home.css';
-
-type Shortcut = { key: string; label: string; target: SubjectTarget };
-
-/** 과목 카드의 원클릭 단축키. 앞에 있을수록 먼저 할 일 */
-function shortcutsFor(snap: SubjectSnapshot): Shortcut[] {
-  const subjectId = snap.subject.id;
-  if (!snap.nodes.some((n) => n.kind === 'unit'))
-    return snap.materials.length
-      ? [{ key: 'skeleton', label: '🦴 목차·설명 만들기', target: { subjectId, vault: true } }]
-      : [{ key: 'vault', label: '📦 자료 보관함에 강의노트 넣기', target: { subjectId, vault: true } }];
-  const out: Shortcut[] = [];
-  const b = quizBuckets(snap);
-  const lec = unappliedLectures(snap.lectures);
-  if (lec.length) out.push({ key: 'magic', label: `🪄 수업 기록 ${lec.length}건으로 설명 보충`, target: { subjectId, vault: lec[0]?.date ?? true } });
-  if (b.wrong.length) out.push({ key: 'wrong', label: `❗ 미해결 오답 ${b.wrong.length}개 바로 풀기`, target: { subjectId, quiz: 'wrong' } });
-  if (b.unsolved.length) out.push({ key: 'unsolved', label: `✍️ 안 푼 문제 ${b.unsolved.length}개 풀기`, target: { subjectId, quiz: 'unsolved' } });
-  const empty = unitsWithoutQuiz(snap);
-  if (empty.length) out.push({ key: 'empty', label: `⚔️ 문제 없는 단원 ${empty.length}개 — 문제 도전`, target: { subjectId, challenge: true } });
-  return out;
-}
 
 function progressLabel(snap: SubjectSnapshot) {
   const id = progressUnitId(snap);
@@ -62,23 +42,46 @@ function LiveBanner({ snap, onOpen, now }: { snap: SubjectSnapshot; onOpen: Home
   );
 }
 
-function QueueCard({ snap, onOpen }: { snap: SubjectSnapshot; onOpen: HomeScreenProps['onOpen'] }) {
-  const shortcuts = shortcutsFor(snap);
+/** 2열: 고른 과목 한 장 — 정보·보관함 상태·바로가기, 오른쪽 위 [과목 정보 고치기] [🪄] [▶ 학습 시작] */
+type Side = 'magic' | 'stats' | null;
+
+function SubjectCard({ snap, side, onSide, onOpen }: { snap: SubjectSnapshot; side: Side; onSide: (s: Side) => void; onOpen: HomeScreenProps['onOpen'] }) {
+  const [editing, setEditing] = useState(false);
   const b = quizBuckets(snap);
   const total = b.correct.length + b.wrong.length + b.unsolved.length;
+  const units = snap.nodes.filter((n) => n.kind === 'unit').length;
+  const waitMats = snap.materials.filter((m) => !m.appliedAt).length;
+  const waitLecs = unappliedLectures(snap.lectures).length;
   const exam = currentExam(snap.exams);
   const label = progressLabel(snap);
-  const units = snap.nodes.filter((n) => n.kind === 'unit').length;
+  const subjectId = snap.subject.id;
   return (
-    <article className="qc">
-      <header className="qc-head">
-        <button className="qc-name" onClick={() => onOpen({ subjectId: snap.subject.id, nodeId: progressUnitId(snap) })}>{snap.subject.name}</button>
-        {exam && <Chip>{exam.name} · {EXAM_TYPE_LABEL[exam.examType]}</Chip>}
+    <section className="mg-card">
+      <header className="mg-head">
+        <h2>{snap.subject.name}</h2>
+        <Button size="small" onClick={() => setEditing(true)}>과목 정보 고치기</Button>
+        <button className={`icon-btn ${side === 'magic' ? 'on' : ''}`} onClick={() => onSide(side === 'magic' ? null : 'magic')} aria-pressed={side === 'magic'}
+          aria-label="마술봉: 자료 넣고 목차·설명 채우기" title="🪄 ① 자료 보관함 ② 프롬프트 복사 ③ 답 붙여넣기">
+          🪄{waitMats + waitLecs > 0 && <span className="icon-badge">{waitMats + waitLecs}</span>}
+        </button>
+        <button className={`icon-btn ${side === 'stats' ? 'on' : ''}`} onClick={() => onSide(side === 'stats' ? null : 'stats')} aria-pressed={side === 'stats'}
+          aria-label="학습 통계" title="📊 이 과목의 학습 통계">📊</button>
+        <Button size="small" variant="primary" onClick={() => onOpen({ subjectId, nodeId: progressUnitId(snap) })}>▶ 학습 시작</Button>
       </header>
-      <p className="qc-meta">
-        {units ? <>단원 {units}개{label && <> · 진도 <strong>{label}</strong></>}</> : '아직 뼈대가 없어요'}
-        {total > 0 && <> · 정답 {Math.round((b.correct.length / total) * 100)}%</>}
-      </p>
+      <dl className="mg-facts">
+        <div><dt>시간표</dt><dd>{snap.subject.schedule.map((x) => `${DAYS[x.dayOfWeek]} ${x.startTime}–${x.endTime}`).join(', ') || '없음'}</dd></div>
+        <div><dt>시험</dt><dd>{snap.exams.map((e) => `${e.name}(${EXAM_TYPE_LABEL[e.examType]}${e.date ? ` ${e.date.slice(5, 10).replace('-', '/')}` : ''})`).join(', ') || '없음'}{exam && snap.exams.length > 1 && <span className="muted"> · 다가오는 {exam.name}</span>}</dd></div>
+        <div><dt>자료 보관함</dt><dd>
+          {snap.materials.length ? snap.materials.map((m) => `${m.name} (${m.pageCount}쪽)`).join(', ') : '없음'}
+          {snap.lectures.length > 0 && <> · 수업 기록 {snap.lectures.length}개</>}
+          {waitMats + waitLecs > 0 && <> <Chip tone="accent">🪄 반영 대기 {waitMats + waitLecs}</Chip></>}
+        </dd></div>
+        <div><dt>목차</dt><dd>{units ? <>단원 {units}개{label && <> · 진도 {label}</>}</> : '아직 없어요 — 🪄에서 자료를 넣고 채워요'}</dd></div>
+        <div><dt>문제</dt><dd>
+          {total ? <>{total}개 · 정답 {Math.round((b.correct.length / total) * 100)}%</> : '아직 없어요 — 학습 화면 ⚔️ 문제 도전에서 만들어요'}
+          {b.wrong.length > 0 && <> <button className="rep-link" onClick={() => onOpen({ subjectId, view: 'notes', quiz: 'wrong' })}>❗ 오답 {b.wrong.length}개 풀기</button></>}
+        </dd></div>
+      </dl>
       {total > 0 && (
         <div className="qc-bar" role="img" aria-label={`정답 ${b.correct.length}, 오답 ${b.wrong.length}, 미풀이 ${b.unsolved.length}`}>
           {b.correct.length > 0 && <span className="ok" style={{ flexGrow: b.correct.length }} />}
@@ -86,109 +89,63 @@ function QueueCard({ snap, onOpen }: { snap: SubjectSnapshot; onOpen: HomeScreen
           {b.unsolved.length > 0 && <span className="none" style={{ flexGrow: b.unsolved.length }} />}
         </div>
       )}
-      <div className="qc-actions">
-        {shortcuts.length === 0 && <span className="muted qc-clear">✅ 밀린 일 없음 — 개념을 복습해 보세요</span>}
-        {shortcuts.map((s, i) => (
-          <Button key={s.key} variant={i === 0 ? 'primary' : 'default'} size={i === 0 ? 'normal' : 'small'} onClick={() => onOpen(s.target)}>{s.label}</Button>
-        ))}
-      </div>
-    </article>
+      {editing && <SubjectForm snap={snap} onClose={() => setEditing(false)} />}
+    </section>
   );
 }
 
-function ManageView({ snapshots, onOpen }: { snapshots: SubjectSnapshot[]; onOpen: HomeScreenProps['onOpen'] }) {
-  const [editing, setEditing] = useState<SubjectSnapshot | null>(null);
-  return (
-    <div className="mg">
-      <h1 className="home-title">자료 관리</h1>
-      <p className="muted">과목 정보와 그 과목에 넣은 원본 자료·수업 기록을 한눈에 봐요. 자료는 과목 화면 1열 아래 <strong>📦 자료 보관함</strong>에 넣고, 🦴·🪄·⚔️ 버튼으로 AI에 맡겨요.</p>
-      {snapshots.map((snap) => {
-        const lec = unappliedLectures(snap.lectures).length;
-        const quizzes = snap.quizzes.filter((q) => !q.retired).length;
-        return (
-          <section key={snap.subject.id} className="mg-card">
-            <header className="mg-head">
-              <h2>{snap.subject.name}</h2>
-              <Button size="small" onClick={() => setEditing(snap)}>과목 정보 고치기</Button>
-              <Button size="small" variant="primary" onClick={() => onOpen({ subjectId: snap.subject.id, vault: true })}>📦 자료 보관함</Button>
-            </header>
-            <dl className="mg-facts">
-              <div><dt>시간표</dt><dd>{snap.subject.schedule.map((s) => `${DAYS[s.dayOfWeek]} ${s.startTime}–${s.endTime}`).join(', ') || '없음'}</dd></div>
-              <div><dt>시험</dt><dd>{snap.exams.map((e) => `${e.name}(${EXAM_TYPE_LABEL[e.examType]}${e.date ? ` ${e.date.slice(5, 10).replace('-', '/')}` : ''})`).join(', ') || '없음'}</dd></div>
-              <div><dt>원본 자료</dt><dd>{snap.materials.length ? snap.materials.map((m) => `${m.name} (${m.pageCount}쪽)`).join(', ') : '없음'}</dd></div>
-              <div><dt>수업 기록</dt><dd>{snap.lectures.length}개{lec > 0 && <> · <Chip tone="warn">미반영 {lec}</Chip></>}</dd></div>
-              <div><dt>문제</dt><dd>{quizzes}개 · 단원 {snap.nodes.filter((n) => n.kind === 'unit').length}개</dd></div>
-            </dl>
-          </section>
-        );
-      })}
-      {editing && <SubjectForm snap={editing} onClose={() => setEditing(null)} />}
-    </div>
-  );
-}
-
-export function HomeScreen({ view, onView, onOpen }: HomeScreenProps) {
+export function HomeScreen({ onOpen, renderMagic }: HomeScreenProps) {
   const { snapshots, pending } = useAllSnapshots();
   const [creating, setCreating] = useState(false);
+  const [pickedId, setPickedId] = useState<string | null>(null);
+  const [side, setSide] = useState<Side>(null);
   const now = useNow(30_000);
-  const live = snapshots.filter((s) => liveSlot(s.subject, now));
-  const today = `${now.getMonth() + 1}월 ${now.getDate()}일 (${DAYS[now.getDay()]})`;
+  const live = snapshots.filter((x) => liveSlot(x.subject, now));
+  const picked = snapshots.find((x) => x.subject.id === pickedId) ?? snapshots[0];
+  const subjectId = picked?.subject.id;
 
   return (
-    <div className="home">
+    <div className={`home ${side && picked ? 'with-side' : ''}`}>
       <header className="home-top">
-        <button className="home-brand" onClick={() => onView('queue')}>WingWing</button>
-        <nav className="home-nav" aria-label="홈 메뉴">
-          <Button variant={view === 'manage' ? 'primary' : 'ghost'} size="small" aria-pressed={view === 'manage'} onClick={() => onView(view === 'manage' ? 'queue' : 'manage')}><FolderCog size={15} aria-hidden />자료 관리</Button>
-          <Button variant={view === 'stats' ? 'primary' : 'ghost'} size="small" aria-pressed={view === 'stats'} onClick={() => onView(view === 'stats' ? 'queue' : 'stats')}><BarChart3 size={15} aria-hidden />전체 학습 통계</Button>
-        </nav>
+        <span className="home-brand">WingWing</span>
       </header>
 
       <aside className="home-side" aria-label="내 과목">
         <h2 className="side-title">내 과목</h2>
         <ul className="side-list">
-          {snapshots.map((snap) => {
-            const b = quizBuckets(snap);
-            const isLive = live.includes(snap);
-            return (
-              <li key={snap.subject.id}>
-                <button onClick={() => onOpen({ subjectId: snap.subject.id, nodeId: progressUnitId(snap) })}>
-                  <span className="side-name">{isLive && <span className="live-dot small" aria-label="수업 중" />}{snap.subject.name}</span>
-                  {b.wrong.length > 0 && <span className="side-count" title="미해결 오답">{b.wrong.length}</span>}
-                </button>
-              </li>
-            );
-          })}
+          {snapshots.map((x) => (
+            <li key={x.subject.id}>
+              <button className={subjectId === x.subject.id ? 'on' : ''} aria-current={subjectId === x.subject.id} onClick={() => setPickedId(x.subject.id)}>
+                <span className="side-name">{live.includes(x) && <span className="live-dot small" aria-label="수업 중" />}{x.subject.name}</span>
+              </button>
+            </li>
+          ))}
         </ul>
         <Button variant="ghost" className="side-add" onClick={() => setCreating(true)}><Plus size={16} aria-hidden />새 과목</Button>
       </aside>
 
       <main className="home-main">
-        {view === 'queue' && (
-          <>
-            {live.map((snap) => <LiveBanner key={snap.subject.id} snap={snap} onOpen={onOpen} now={now} />)}
-            <div className="home-heading">
-              <h1 className="home-title">지금 할 일</h1>
-              <span className="muted">{today}</span>
-            </div>
-            {pending && !snapshots.length && <p className="muted" role="status">불러오는 중…</p>}
-            {!pending && !snapshots.length && (
-              <div className="home-empty">
-                <h2>첫 과목을 만들어 보세요</h2>
-                <p className="muted">과목 → 강의노트로 뼈대 → 수업 기록으로 업그레이드 → 문제 풀이 순서로 진행돼요.</p>
-                <Button variant="primary" onClick={() => setCreating(true)}><Plus size={16} aria-hidden />새 과목</Button>
-              </div>
-            )}
-            <div className="qc-list">
-              {snapshots.map((snap) => <QueueCard key={snap.subject.id} snap={snap} onOpen={onOpen} />)}
-            </div>
-          </>
+        {live.map((x) => <LiveBanner key={x.subject.id} snap={x} onOpen={onOpen} now={now} />)}
+        {pending && !snapshots.length && <p className="muted" role="status">불러오는 중…</p>}
+        {!pending && !snapshots.length && (
+          <div className="home-empty">
+            <h2>첫 과목을 만들어 보세요</h2>
+            <p className="muted">과목을 만들고 🪄에서 교재·강의노트를 넣으면 목차와 설명이 채워져요.</p>
+            <Button variant="primary" onClick={() => setCreating(true)}><Plus size={16} aria-hidden />새 과목</Button>
+          </div>
         )}
-        {view === 'manage' && <ManageView snapshots={snapshots} onOpen={onOpen} />}
-        {view === 'stats' && <StatsView snapshots={snapshots} />}
+        {picked && <SubjectCard key={picked.subject.id} snap={picked} side={side} onSide={setSide} onOpen={onOpen} />}
       </main>
 
-      {creating && <SubjectForm onClose={() => setCreating(false)} onCreated={(id) => onOpen({ subjectId: id, vault: true })} />}
+      {picked && side && (
+        <aside className="home-col3 col-scroll" aria-label={side === 'magic' ? '마술봉' : '학습 통계'}>
+          {side === 'magic'
+            ? renderMagic(picked.subject.id, () => setSide(null), (nodeId) => onOpen({ subjectId: picked.subject.id, nodeId }))
+            : <SubjectStats snap={picked} onClose={() => setSide(null)} />}
+        </aside>
+      )}
+
+      {creating && <SubjectForm onClose={() => setCreating(false)} onCreated={(id) => { setPickedId(id); setSide('magic'); }} />}
     </div>
   );
 }

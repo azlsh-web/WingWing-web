@@ -6,15 +6,16 @@
  * 문제는 여기서 만들지 않는다(학습 화면 3열 ⚔️ 문제 도전).
  */
 import { useMemo, useRef, useState, type DragEvent } from 'react';
-import { Trash2, Upload } from 'lucide-react';
+import { Trash2, Upload, X } from 'lucide-react';
 import { buildTextPrompt, clockNow, localDate, planFromText, MATERIAL_TEXT_LIMIT, type TextIssue } from '../../core';
 import { useQuery } from '@tanstack/react-query';
 import { queryKeys, useData, useRefreshSubject } from '../../data/DataProvider';
 import type { AIApplyJob, ApplyPlan, Id, LectureSession, Material, MaterialKind, SubjectSnapshot } from '../../types/schema';
-import { Button, Chip, Modal, useToast } from '../../ui';
+import { Button, Chip, useToast } from '../../ui';
 import { isSparse } from './extract';
 import { dismissUpload, enqueueMaterials, useUploads } from './uploads';
 import { AiLinks, PasteBox, copyText } from './paste';
+import { collectFigures } from './zip';
 
 /** 한 번에 담을 수업 기록 글자 상한 (강의노트·교재는 MATERIAL_TEXT_LIMIT) */
 const LECTURE_TEXT_LIMIT = 40_000;
@@ -75,16 +76,18 @@ function nextBatch(snap: SubjectSnapshot) {
   return { parts, lectures, leftPages, leftLectures: lecs.length - lectures.length };
 }
 
-export function VaultModal({ snap, onClose, onGo }: { snap: SubjectSnapshot; onClose: () => void; onGo: (nodeId: Id) => void }) {
+/** 오른쪽 위 🪄를 누르면 3열에 펼쳐진다 (학습 화면을 가리지 않게 팝업 대신) */
+export function MagicPanel({ snap, onClose, onGo }: { snap: SubjectSnapshot; onClose: () => void; onGo: (nodeId: Id) => void }) {
   return (
-    <Modal open title="🪄 마술봉" onClose={onClose}>
-      <div className="magic">
-        <FilesStep snap={snap} />
-        <RoundTrip snap={snap} onGo={onGo} />
-        <History snap={snap} />
-      </div>
-      <div className="ui-modal-actions"><Button variant="primary" onClick={onClose}>닫기</Button></div>
-    </Modal>
+    <section className="magic" aria-label="마술봉">
+      <header className="qp-head">
+        <div className="qp-title"><strong>🪄 마술봉</strong><span className="muted">① 넣기 → ② 복사 → ③ 붙여넣기</span></div>
+        <Button size="small" variant="ghost" aria-label="닫기" onClick={onClose}><X size={16} aria-hidden /></Button>
+      </header>
+      <FilesStep snap={snap} />
+      <RoundTrip snap={snap} onGo={onGo} />
+      <History snap={snap} />
+    </section>
   );
 }
 
@@ -258,7 +261,7 @@ function LectureRow({ lec, open, onToggle }: { lec: LectureSession; open: boolea
 
 type Progress = { id: Id; from: number; through: number; done: boolean };
 type Batch = { progress: Progress[]; lectureIds: Id[] };
-type Report = { added: { id: Id; label: string }[]; updated: { id: Id; label: string }[]; slots: { id: Id; label: string; caption: string }[]; materials: string[]; lectures: string[] };
+type Report = { added: { id: Id; label: string }[]; updated: { id: Id; label: string }[]; slots: { id: Id; key: string; label: string; caption: string; source?: string }[]; materials: string[]; lectures: string[]; filled?: string[] };
 
 /** 반영 결과를 사람 말로: 어떤 단원이 생기고, 어떤 단원이 보강되고, 어디에 캡처가 필요한지 */
 function reportOf(plan: ApplyPlan, snap: SubjectSnapshot): Omit<Report, 'materials' | 'lectures'> {
@@ -269,7 +272,7 @@ function reportOf(plan: ApplyPlan, snap: SubjectSnapshot): Omit<Report, 'materia
   const slots = (plan.slots ?? []).flatMap((s) => {
     const rev = plan.revisions.find((r) => r.mediaKeys.includes(s.key));
     const id = rev && nodeOfBlock(rev.blockId);
-    return id ? [{ id, label: label(id), caption: s.caption }] : [];
+    return id ? [{ id, key: s.key, label: label(id), caption: s.caption, source: s.source }] : [];
   });
   return { added, updated: updatedIds.map((id) => ({ id, label: label(id) })), slots };
 }
@@ -285,6 +288,9 @@ function RoundTrip({ snap, onGo }: { snap: SubjectSnapshot; onGo: (nodeId: Id) =
   const [busy, setBusy] = useState(false);
   const [applied, setApplied] = useState<{ job: AIApplyJob; report: Report } | null>(null);
   const [notice, setNotice] = useState('');
+  // ChatGPT가 같이 준 그림 파일(zip·png): fig_1 → 그림
+  const [figs, setFigs] = useState<Map<string, Blob>>(new Map());
+  const [figOver, setFigOver] = useState(false);
 
   const batch = useMemo(() => nextBatch(snap), [snap]);
   const nothing = !batch.parts.length && !batch.lectures.length;
@@ -359,13 +365,25 @@ function RoundTrip({ snap, onGo }: { snap: SubjectSnapshot; onGo: (nodeId: Id) =
       const r = planFromText(ready.text, fresh, 'auto', undefined, opts);
       if (!r.ok) { setErrors(r.errors); setReady(null); return; }
       const job = await port.applyPlan(r.plan);
+      // 같이 받은 그림 파일을 이름(fig_1)으로 그림 자리에 바로 채운다
+      const filled: string[] = [];
+      if (figs.size && r.plan.slots?.length) {
+        const after = await port.getSnapshot(snap.subject.id);
+        for (const slot of r.plan.slots) {
+          const blob = slot.source ? figs.get(slot.source) : undefined;
+          const asset = after.assets.find((a) => a.key === slot.key);
+          if (blob && asset) { await port.fillAsset(asset, blob); filled.push(slot.key); }
+        }
+      }
       await refresh(snap.subject.id);
+      setFigs(new Map());
       setApplied({
         job,
         report: {
           ...reportOf(r.plan, fresh),
           materials: target.progress.map((p) => { const m = fresh.materials.find((x) => x.id === p.id); return m ? (p.from === 1 && p.done ? m.name : `${m.name} ${p.from}~${p.through}쪽`) : ''; }).filter(Boolean),
           lectures: fresh.lectures.filter((l) => target.lectureIds.includes(l.id)).map((l) => shortDate(l.date)),
+          filled,
         },
       });
       setReady(null);
@@ -426,7 +444,8 @@ function RoundTrip({ snap, onGo }: { snap: SubjectSnapshot; onGo: (nodeId: Id) =
             <ul className="report">
               {applied.report.added.length > 0 && <li><b>새 단원 {applied.report.added.length}</b> {unitLinks(applied.report.added)}</li>}
               {applied.report.updated.length > 0 && <li><b>보강 {applied.report.updated.length}</b> {unitLinks(applied.report.updated)}</li>}
-              {applied.report.slots.length > 0 && <li><b>🖼️ 캡처 필요 {applied.report.slots.length}</b> {applied.report.slots.map((s, i) => <button key={i} className="rep-link" onClick={() => onGo(s.id)}>{s.label} · {s.caption}</button>)}</li>}
+              {!!applied.report.filled?.length && <li><b>🖼️ 그림 {applied.report.filled.length}개 자동으로 넣음</b></li>}
+              {(() => { const left = applied.report.slots.filter((s) => !applied.report.filled?.includes(s.key)); return left.length > 0 && <li><b>🖼️ 캡처 필요 {left.length}</b> {left.map((s, i) => <button key={i} className="rep-link" onClick={() => onGo(s.id)}>{s.label} · {s.caption}</button>)}</li>; })()}
               {(applied.report.materials.length > 0 || applied.report.lectures.length > 0) && <li><b>✓ 반영됨</b> <span className="muted">{[...applied.report.materials, ...applied.report.lectures.map((d) => `${d} 수업`)].join(', ')}</span></li>}
             </ul>
             <p className="muted">단원 이름을 누르면 그 자리로 가요. 목차에는 ✨로 표시돼요.{batch.parts.length + batch.lectures.length > 0 && ' 남은 자료가 있어요 → ② 다시 복사로 이어서'}</p>
@@ -444,6 +463,17 @@ function RoundTrip({ snap, onGo }: { snap: SubjectSnapshot; onGo: (nodeId: Id) =
             summary={ready ? [ready.report.added.length && `새 단원 ${ready.report.added.length}`, ready.report.updated.length && `보강 ${ready.report.updated.length}`, ready.report.slots.length && `그림 자리 ${ready.report.slots.length}`].filter(Boolean).join(' · ') || '바뀌는 내용 없음' : undefined}
             warnings={ready?.warnings}
           />
+        )}
+        {!applied && (
+          <div
+            className={`fig-drop ${figOver ? 'over' : ''}`}
+            onDragOver={(e) => { e.preventDefault(); setFigOver(true); }}
+            onDragLeave={() => setFigOver(false)}
+            onDrop={(e) => { e.preventDefault(); setFigOver(false); void collectFigures(Array.from(e.dataTransfer.files)).then((m) => setFigs(new Map([...figs, ...m]))).catch((err: unknown) => setNotice(err instanceof Error ? err.message : '그림 파일을 읽지 못했어요.')); }}
+          >
+            🖼️ AI가 준 그림 파일(zip 또는 fig_1.png…)을 여기에 끌어다 놓으면 이름대로 그림 자리에 들어가요
+            {figs.size > 0 && <strong> · {figs.size}개 받음{ready ? ` · 그림 자리 ${ready.report.slots.length}개 중 ${ready.report.slots.filter((s) => s.source && figs.has(s.source)).length}개 짝 맞음` : ''}</strong>}
+          </div>
         )}
         {notice && <p className="ai-errors" role="alert">{notice}</p>}
       </section>

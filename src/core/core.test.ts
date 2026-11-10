@@ -79,6 +79,6 @@ describe('프롬프트 (구분자 텍스트)', () => {
     }
     expect(material).toContain('[3쪽]\n인지질 이중층');
     expect(lecture).toContain('충돌은 시험에 낸다');
-    expect(quiz).toContain('기존 출제 문제');
+    expect(quiz).toContain('## 기존 문제');
   });
 });

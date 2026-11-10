@@ -107,7 +107,8 @@ export type Asset = {
 // 4. 리치 콘텐츠 — 브릿지 · 개념 · 포스트잇이 같은 구조
 // ───────────────────────────────────────────────────────────
 
-export type BlockKind = 'bridge' | 'concept' | 'postit';
+/** speech = 개념 Box를 풀어 말한 구어체(화면에는 숨김, 이어 듣기용) */
+export type BlockKind = 'bridge' | 'concept' | 'speech' | 'postit';
 
 export type ContentBlock = {
   id: Id;
@@ -295,7 +296,7 @@ export type ApplyPlan = {
   blockPointers: { blockId: Id; currentRevisionId: Id }[]; // 기존 블록의 현재 리비전 교체
   quizzes: Quiz[];
   /** 빈 그림 자리: 그림 파일 없이 Asset 행만 만든다(storagePath ''). 사용자가 캡처를 붙이면 채운다 */
-  slots?: { id: Id; key: string; caption: string }[];
+  slots?: { id: Id; key: string; caption: string; source?: string }[]; // source = 답 안의 키(fig_1) — 같이 받은 그림 파일과 짝짓기
   /** 문제 덮어쓰기: 범위의 기존 문제를 은퇴시킨다(지우지 않는다) */
   retireQuizIds?: Id[];
   lectureAppliedId?: Id;

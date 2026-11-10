@@ -41,7 +41,9 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, focus
   const subjectId = snap.subject.id;
   const resolve = (key: string) => urls.get(key);
   const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
-  const bridges = units.filter((u) => u.bridge?.markdown.trim());
+  // 이어 듣기: 단원마다 브릿지 → 개념 구어체(숨김) 순서. 개념 Box(개조식)는 읽지 않는다
+  const lines = units.flatMap((u) => [u.bridge?.markdown, u.speech?.markdown].filter((t): t is string => !!t?.trim()).map((t) => ({ node: u.node, text: t })));
+  const bridges = lines;
 
   // 화면 위쪽에 걸린 개념 Box를 "지금 보는 단원"으로 삼아 3열 포스트잇을 맞춘다
   useEffect(() => {
@@ -66,7 +68,7 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, focus
     const synth = window.speechSynthesis;
     synth.cancel();
     bridges.forEach((u, i) => {
-      const utter = new SpeechSynthesisUtterance(speakable(u.bridge!.markdown));
+      const utter = new SpeechSynthesisUtterance(speakable(u.text));
       utter.lang = 'ko-KR';
       utter.onstart = () => { setSpeaking(u.node.id); root.current?.querySelector(`[data-bridge="${u.node.id}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
       if (i === bridges.length - 1) utter.onend = () => setSpeaking(null);
@@ -81,7 +83,7 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, focus
         <h1>{title}</h1>
         {canSpeak && bridges.length > 0 && (speaking
           ? <Button size="small" onClick={stop}><Square size={13} aria-hidden />멈춤</Button>
-          : <Button size="small" onClick={play} title="개념 Box는 건너뛰고 구어체 설명만 이어 읽어요"><Play size={13} aria-hidden />브릿지 이어 듣기</Button>)}
+          : <Button size="small" onClick={play} title="설명과 개념을 구어체로 이어 읽어요"><Play size={13} aria-hidden />이어 듣기</Button>)}
       </header>
       {units.map(({ node, bridge, concept }) => (
         <section key={node.id} className={`read-unit ${activeUnitId === node.id ? 'active' : ''}`}>

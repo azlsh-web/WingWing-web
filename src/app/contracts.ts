@@ -2,6 +2,7 @@
  * 화면 props 계약. 소유: Lead.
  * 앱 셸(src/app)이 화면을 조립하고, feature끼리는 서로 import하지 않는다.
  */
+import type { ReactNode } from 'react';
 import type { Id } from '../types/schema';
 
 /** 문제 패널을 어떤 묶음으로 여는가 */
@@ -17,11 +18,10 @@ export type SubjectTarget = {
   vault?: string | true; // 🪄 마술봉을 연다
 };
 
-export type HomeView = 'queue' | 'manage' | 'stats';
 export type HomeScreenProps = {
-  view: HomeView;
-  onView: (view: HomeView) => void;
   onOpen: (target: SubjectTarget) => void;
+  /** 홈 3열에 그 과목의 🪄 마술봉 패널을 그린다 (feature끼리 import하지 않으려고 앱 셸이 넘긴다) */
+  renderMagic: (subjectId: Id, onClose: () => void, onGo: (nodeId: Id) => void) => ReactNode;
 };
 
 export type SubjectScreenProps = {

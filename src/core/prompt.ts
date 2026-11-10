@@ -104,13 +104,16 @@ export function buildTextPrompt(input: TextPromptInput, snap: SubjectSnapshot): 
     // 📋 한 번에: 보관함의 대기 자료 + 대기 수업 기록 + 문제 없는 단원을 한 답으로
     const lectures = input.lectures ?? [];
     task = [
-      '아래 자료를 보고 이 과목의 학습 노트를 한 번에 채운다. 해당하는 일만 한다.',
-      matText ? `1) **원초 자료**로 위 목차에 이어지는 목차 트리(장 → 절 → 단원)와 단원마다 [SUMMARY]·[BRIDGE]·[CONCEPT]를 만든다.${input.attached ? ' 스캔본이라 사용자가 원본 PDF를 이 대화에 첨부했다 — 그것도 읽는다.' : ''} 원본 그림이 이해에 필요하면 [IMAGE_SLOT]에 쪽 번호와 함께 단다.` : '',
-      lectures.length ? `${matText ? '2' : '1'}) **수업 기록**을 분석해 관련된 단원을 찾고, 교수님의 강조점과 예시를 반영해 그 단원의 [BRIDGE]·[CONCEPT]를 업그레이드한다(바꾸는 칸만, 목차 번호 그대로). 시험 언급은 ==형광펜==. 기존 ==형광펜==과 사용자 표현은 유지한다. 목차에 없는 내용이면 이어지는 번호로 새 단원을 만든다.` : '',
-      '- 자료가 쪽 범위로 나뉘어 왔으면(예: 141~280쪽) 그 범위만 다루고, 위 목차에 이어지는 번호를 붙인다. 이미 있는 단원과 같은 내용이면 그 번호로 보강한다.',
-      '- 교재·강의노트는 목차와 설명의 뼈대로, 기출은 출제 경향 참고로(자주 나온 개념은 개념 Box에 ==형광펜==), 기타 자료는 보충 설명으로 쓴다.',
-      '- **문제([QUIZ])는 만들지 않는다.** 문제는 학습 화면에서 따로 만든다.',
-      '- 바뀌지 않는 단원은 쓰지 않는다.',
+      matText
+        ? `아래 원초 자료${input.attached ? '와 이 대화에 첨부한 원본 PDF' : ''}를 읽고, 원본의 목차대로 장 → 절 → 단원 노드를 만들어 단원마다 [SUMMARY]·[BRIDGE]·[CONCEPT]·[SPEECH]를 쓴다.`
+        : '',
+      matText ? '- 교재·강의노트는 목차와 내용의 뼈대로, 기출은 자주 나온 개념에 ==형광펜==을 칠하는 데, 기타 자료는 보충 설명에 쓴다.' : '',
+      matText ? '- 자료가 쪽 범위로 나뉘어 왔으면(예: 141~280쪽) 그 범위의 목차를 만든다.' : '',
+      matText ? '- 원본의 그림·도표·표 중 단원 이해에 필요한 것마다 그 단원에 [IMAGE_SLOT]을 단다. 그리고 그 그림을 원본에서 잘라 fig_번호.png(예: fig_1.png) 이름으로 저장해, 답 글과 함께 zip 파일 하나로 준다.' : '',
+      lectures.length
+        ? `${matText ? '그다음 ' : ''}아래 수업 기록에서 교수님이 설명·강조한 내용을 찾아, 관련 단원을 같은 번호로 다시 써서 보강한다. 바꾸는 칸([BRIDGE]·[CONCEPT]·[SPEECH])만 전체를 다시 쓰고, 시험 언급은 ==형광펜==으로 칠한다. 지금 내용의 ==형광펜==과 표현은 그대로 살린다. 목차에 없는 새 내용은 이어지는 번호로 새 단원을 만든다.`
+        : '',
+      '- 답에는 새로 만들거나 바꾼 노드만 쓴다.',
     ].filter(Boolean);
     context = [
       matText ? `## 원초 자료\n${matText}` : '',
@@ -150,16 +153,26 @@ export function buildTextPrompt(input: TextPromptInput, snap: SubjectSnapshot): 
     const unitIds = new Set(units.map((u) => u.id));
     const existing = snap.quizzes.filter((q) => !q.retired && quizUnits(q).some((id) => unitIds.has(id)));
     task = [
-      `범위(${scopeLabel})${mode === 'empty' ? ' 중 아직 문제가 없는 단원' : '의 단원'}마다 문제를 ${per}개씩 만든다. 형식: ${formats}.`,
-      '- 단원마다 목차 번호 그대로 머리줄을 쓰고 [QUIZ]만 단다. [BRIDGE]·[CONCEPT]는 쓰지 않는다.',
-      '- 단원 내용과 원초 자료를 근거로 핵심을 묻는다. 오답 선지도 그럴듯하게, 해설은 선지마다.',
-      mode === 'append' ? '- 아래 기존 출제 문제들과 절대 중복되지 않는 새로운 개념 포인트나 변형 문제를 출제해라.' : '',
-      mode === 'overwrite' ? '- 기존 문제는 모두 지우고 새로 낸다. 범위 전체를 고르게 다룬다.' : '',
-    ].filter(Boolean);
+      `범위(${scopeLabel})의 단원마다, [CONCEPT]의 항목 하나에 문제 하나씩 만들어 모든 개념을 빠짐없이 묻는다. 형식: ${formats}.`,
+      '- 단원마다 목차 번호 그대로 머리줄을 쓰고 그 아래에 [QUIZ]를 단다.',
+      '- 오답 선지는 그럴듯하게 만들고, 해설은 선지마다 쓴다.',
+      matText ? '- 기출이 있으면 그 출제 경향과 말투를 따른다.' : '',
+      mode === 'append' && existing.length ? '- 아래 기존 문제와 다른 개념 포인트나 다른 각도로 묻는다.' : '',
+      '',
+      '문제는 이 모양으로 쓴다:',
+      '[QUIZ: 5지선다]',
+      'Q: 지문',
+      '1) 선지 | 이 선지의 해설',
+      '2) 선지 | 이 선지의 해설',
+      '(5지선다 5개, 3지선다 3개. OX는 선지 줄 없이 ANSWER: O 또는 X)',
+      'ANSWER: 정답 번호 (단답은 정답 글, 여러 개면 | 로 구분)',
+      'EXPLANATION: 전체 해설 한 줄',
+      '그림이 필요한 문제는 Q: 다음 줄에 IMAGE_REF: 그 단원의 fig_번호.',
+    ].filter((x, i) => x !== '' || i === 5);
     context = [
       `## 문제를 낼 단원 (요약·개념)\n${unitBlock(false) || '(없음 — 범위에 문제가 없는 단원이 없다)'}`,
       matText ? `\n## 참고 자료 (기출이 있으면 그 출제 경향·말투를 따른다)\n${materialText(input.materials, 30_000)}` : '',
-      mode === 'append' && existing.length ? `\n## 기존 출제 문제 (겹치지 말 것)\n${existing.map((q) => `- ${q.question.replace(/\s+/g, ' ').slice(0, 120)}`).join('\n')}` : '',
+      mode === 'append' && existing.length ? `\n## 기존 문제\n${existing.map((q) => `- ${q.question.replace(/\s+/g, ' ').slice(0, 120)}`).join('\n')}` : '',
     ].filter(Boolean);
   }
 

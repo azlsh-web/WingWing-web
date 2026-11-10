@@ -53,6 +53,7 @@ type RawNode = {
   slots: { line: number; key: string; caption: string }[];
   bridge?: string[];
   concept?: string[];
+  speech?: string[];
   quizzes: RawQuiz[];
 };
 
@@ -75,7 +76,7 @@ export function parseText(text: string): { nodes: RawNode[]; errors: TextIssue[]
   const nodes: RawNode[] = [];
   const errors: TextIssue[] = [];
   let node: RawNode | null = null;
-  let mode: 'none' | 'bridge' | 'concept' | 'quiz' = 'none';
+  let mode: 'none' | 'bridge' | 'concept' | 'speech' | 'quiz' = 'none';
   let quiz: RawQuiz | null = null;
   let quizPart: 'question' | 'rest' = 'question';
 
@@ -102,6 +103,7 @@ export function parseText(text: string): { nodes: RawNode[]; errors: TextIssue[]
     if (s) { cur.slots.push({ line: n, key: s[1]!, caption: (s[2] ?? '').trim() }); return; }
     if (/^\[BRIDGE\]\s*$/i.test(t)) { cur.bridge = []; mode = 'bridge'; return; }
     if (/^\[CONCEPT\]\s*$/i.test(t)) { cur.concept = []; mode = 'concept'; return; }
+    if (/^\[SPEECH\]\s*$/i.test(t)) { cur.speech = []; mode = 'speech'; return; }
     const q = QUIZ.exec(t);
     if (q) {
       const format = FORMATS.find(([re]) => re.test(q[1]!.replace(/\s/g, '')))?.[1];
@@ -116,6 +118,7 @@ export function parseText(text: string): { nodes: RawNode[]; errors: TextIssue[]
 
     if (mode === 'bridge') cur.bridge!.push(line);
     else if (mode === 'concept') cur.concept!.push(line);
+    else if (mode === 'speech') cur.speech!.push(line);
     else if (mode === 'quiz' && quiz) {
       const qz: RawQuiz = quiz;
       if (!t) return;
@@ -267,11 +270,11 @@ export function planFromText(text: string, snap: SubjectSnapshot, mode: TextMode
     return row;
   }
 
-  const blockOf = (nodeId: Id, kind: 'bridge' | 'concept'): ContentBlock | undefined =>
+  const blockOf = (nodeId: Id, kind: 'bridge' | 'concept' | 'speech'): ContentBlock | undefined =>
     snap.blocks.find((b) => b.nodeId === nodeId && b.kind === kind) ?? plan.blocks.find((b) => b.nodeId === nodeId && b.kind === kind);
   const currentRev = (b: ContentBlock | undefined) => (b ? snap.revisions[b.id] ?? plan.revisions.find((r) => r.id === b.currentRevisionId) : undefined);
 
-  function writeContent(nodeId: Id, kind: 'bridge' | 'concept', markdown: string, mediaKeys: string[], isNew = false) {
+  function writeContent(nodeId: Id, kind: 'bridge' | 'concept' | 'speech', markdown: string, mediaKeys: string[], isNew = false) {
     const existing = blockOf(nodeId, kind);
     const rev: BlockRevision = {
       id: deps.uuid(),
@@ -285,7 +288,7 @@ export function planFromText(text: string, snap: SubjectSnapshot, mode: TextMode
     };
     if (existing) plan.blockPointers.push({ blockId: existing.id, currentRevisionId: rev.id });
     else {
-      plan.blocks.push({ id: rev.blockId, nodeId, kind, position: kind === 'bridge' ? 'a0' : 'a1', currentRevisionId: rev.id });
+      plan.blocks.push({ id: rev.blockId, nodeId, kind, position: kind === 'bridge' ? 'a0' : kind === 'concept' ? 'a1' : 'a2', currentRevisionId: rev.id });
       ids.blocks.push(rev.blockId);
     }
     plan.revisions.push(rev);
@@ -302,7 +305,7 @@ export function planFromText(text: string, snap: SubjectSnapshot, mode: TextMode
       for (let k = 2; usedKeys.has(key); k++) key = `${tag}_${s.key}_${k}`;
       usedKeys.add(key);
       slotKey.set(s.key, key);
-      plan.slots!.push({ id: deps.uuid(), key, caption: s.caption || s.key });
+      plan.slots!.push({ id: deps.uuid(), key, caption: s.caption || s.key, source: s.key });
     }
   }
 
@@ -317,7 +320,8 @@ export function planFromText(text: string, snap: SubjectSnapshot, mode: TextMode
       seen.add(raw.num);
       const bridge = trimBlock(raw.bridge);
       const concept = trimBlock(raw.concept);
-      const hasContent = bridge !== undefined || concept !== undefined || raw.quizzes.length > 0 || raw.slots.length > 0;
+      const speech = trimBlock(raw.speech);
+      const hasContent = bridge !== undefined || concept !== undefined || speech !== undefined || raw.quizzes.length > 0 || raw.slots.length > 0;
       let node = byNum.get(raw.num);
       const isNew = !node;
 
@@ -344,10 +348,12 @@ export function planFromText(text: string, snap: SubjectSnapshot, mode: TextMode
       if (isNew) {
         writeContent(node.id, 'bridge', bridge ?? '', [], true);
         writeContent(node.id, 'concept', concept ?? '', slotKeys, true);
+        if (speech !== undefined) writeContent(node.id, 'speech', speech, [], true);
         summary.newUnits++;
       } else {
         let touched = false;
         if (bridge !== undefined) { writeContent(node.id, 'bridge', bridge, currentRev(blockOf(node.id, 'bridge'))?.mediaKeys ?? []); touched = true; }
+        if (speech !== undefined) { writeContent(node.id, 'speech', speech, []); touched = true; }
         if (concept !== undefined || slotKeys.length) { writeContent(node.id, 'concept', concept ?? oldConcept?.markdown ?? '', conceptMedia); touched = true; }
         if (touched) summary.updatedUnits++;
       }

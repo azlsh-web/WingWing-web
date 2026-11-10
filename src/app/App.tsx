@@ -4,20 +4,20 @@
  */
 import { useState } from 'react';
 import { HomeScreen } from '../features/home';
-import { SubjectScreen } from '../features/study';
-import type { HomeView, SubjectTarget } from './contracts';
+import { SubjectMagic, SubjectScreen } from '../features/study';
+import type { SubjectTarget } from './contracts';
 
-type Route = { screen: 'home'; view: HomeView } | { screen: 'subject'; target: SubjectTarget; visit: number };
+type Route = { screen: 'home' } | { screen: 'subject'; target: SubjectTarget; visit: number };
 
 export default function App() {
-  const [route, setRoute] = useState<Route>({ screen: 'home', view: 'queue' });
+  const [route, setRoute] = useState<Route>({ screen: 'home' });
+  const open = (target: SubjectTarget) => setRoute({ screen: 'subject', target, visit: Date.now() });
 
   if (route.screen === 'home') {
     return (
       <HomeScreen
-        view={route.view}
-        onView={(view) => setRoute({ screen: 'home', view })}
-        onOpen={(target) => setRoute({ screen: 'subject', target, visit: Date.now() })}
+        onOpen={open}
+        renderMagic={(subjectId, onClose, onGo) => <SubjectMagic subjectId={subjectId} onClose={onClose} onGo={onGo} />}
       />
     );
   }
@@ -25,7 +25,7 @@ export default function App() {
     <SubjectScreen
       key={route.visit} // 홈에서 다른 단축 버튼으로 들어오면 그 목표로 새로 연다
       target={route.target}
-      onHome={() => setRoute({ screen: 'home', view: 'queue' })}
+      onHome={() => setRoute({ screen: 'home' })}
     />
   );
 }

@@ -1,4 +1,20 @@
-.home { display: grid; grid-template-columns: 240px minmax(0, 1fr); grid-template-rows: var(--header-height) 1fr; min-height: 100%; }
+.home { display: grid; grid-template-columns: 240px minmax(0, 1fr); grid-template-rows: var(--header-height) 1fr; height: 100%; }
+.home.with-side { grid-template-columns: 240px minmax(0, 1fr) minmax(360px, 440px); }
+/* 3열: 🪄 마술봉 / 📊 통계 — 과목 화면 3열과 같은 자리 */
+.home-col3 { border-left: 1px solid var(--color-border); padding: var(--space-4); background: var(--color-surface-2); overflow-y: auto; min-height: 0; }
+.home-col3 .st { display: grid; gap: var(--space-3); }
+.home-col3 .st-tiles { grid-template-columns: repeat(3, 1fr); gap: var(--space-2); }
+.home-col3 .st-tile { padding: var(--space-3); }
+.home-col3 .st-tile strong { font-size: 24px; }
+.home-col3 .st-row { grid-template-columns: minmax(80px, 140px) 1fr 48px; }
+.home-col3 .st-bars { gap: 3px; }
+.st-close { margin-left: auto; border: 0; background: none; cursor: pointer; font-size: var(--text-md); color: var(--color-text-muted); padding: 4px 8px; border-radius: var(--radius); }
+.st-close:hover { background: var(--color-surface); }
+/* 카드 오른쪽 위 동그란 아이콘 버튼 (🪄 📊) */
+.icon-btn { position: relative; display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--color-border); border-radius: 50%; background: var(--color-surface); cursor: pointer; font-size: 17px; }
+.icon-btn:hover, .icon-btn.on { border-color: var(--color-accent); background: var(--color-accent-soft); }
+.icon-badge { position: absolute; top: -4px; right: -6px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--color-accent); color: var(--color-accent-contrast); font-size: 10px; font-weight: 700; display: grid; place-items: center; }
+.home-main, .home-side { overflow-y: auto; min-height: 0; }
 .home-top { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--space-4); padding: 0 var(--space-6); border-bottom: 1px solid var(--color-border); background: var(--color-surface); }
 .home-brand { border: 0; background: none; padding: 0; cursor: pointer; font-weight: 800; font-size: var(--text-lg); letter-spacing: -0.03em; }
 .home-nav { margin-left: auto; display: flex; gap: var(--space-2); }
@@ -8,6 +24,7 @@
 .side-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .side-list button { width: 100%; display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2); border: 0; border-radius: var(--radius); background: none; cursor: pointer; text-align: left; font-weight: 600; font-size: var(--text-sm); }
 .side-list button:hover { background: var(--color-surface); }
+.side-list button.on { background: var(--color-surface); box-shadow: inset 3px 0 0 var(--color-accent); }
 .side-name { flex: 1; display: flex; align-items: center; gap: var(--space-2); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .side-count { min-width: 20px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--color-warn-soft); color: var(--color-warn); font-size: 11px; text-align: center; }
 .side-add { justify-content: flex-start; }

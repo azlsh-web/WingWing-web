@@ -23,8 +23,7 @@ export function Challenge({ snap, tree, initialScope, onSolve, onClose }: {
   const port = useData();
   const refresh = useRefreshSubject();
   const [scope, setScope] = useState<Set<Id>>(() => new Set(initialScope));
-  const [formats, setFormats] = useState<string[]>(['5지선다']);
-  const [perUnit, setPerUnit] = useState(2);
+  const [format, setFormat] = useState('5지선다');
   const [copied, setCopied] = useState<'no' | 'yes' | 'manual'>('no');
   const [prompt, setPrompt] = useState('');
   const [errors, setErrors] = useState<TextIssue[]>([]);
@@ -38,9 +37,21 @@ export function Challenge({ snap, tree, initialScope, onSolve, onClose }: {
   const existing = snap.quizzes.filter((q) => !q.retired && quizUnits(q).some((id) => unitIds.has(id))).length;
   const pastExams = snap.materials.filter((m) => m.kind === 'past-exam');
 
-  function toggle(id: Id) {
+  // 위 단계를 고르면 아래가 모두 함께 골라지고, 아래를 하나 빼면 위의 체크도 풀린다
+  const descendants = (n: TreeNode): Id[] => [n.id, ...n.children.flatMap(descendants)];
+  const parentOf = new Map<Id, TreeNode>();
+  const walk = (n: TreeNode) => n.children.forEach((c) => { parentOf.set(c.id, n); walk(c); });
+  tree.forEach(walk);
+  function toggle(node: TreeNode) {
     const n = new Set(scope);
-    if (n.has(id)) n.delete(id); else n.add(id);
+    const on = !n.has(node.id);
+    for (const id of descendants(node)) { if (on) n.add(id); else n.delete(id); }
+    // 형제가 모두 골라지면 부모도, 하나라도 빠지면 부모는 해제
+    let p = parentOf.get(node.id);
+    while (p) {
+      if (p.children.every((c) => n.has(c.id))) n.add(p.id); else n.delete(p.id);
+      p = parentOf.get(p.id);
+    }
     setScope(n);
     setCopied('no');
   }
@@ -48,7 +59,7 @@ export function Challenge({ snap, tree, initialScope, onSolve, onClose }: {
   async function copy() {
     // 기출을 앞에 두어 출제 경향을 먼저 보게 한다
     const materials = [...pastExams, ...snap.materials.filter((m) => m.kind !== 'past-exam')].map((m) => ({ name: m.name, kind: m.kind, pages: m.pages ?? [] }));
-    const text = buildTextPrompt({ mode: 'quiz', scopeNodeIds: scopeIds.length ? scopeIds : undefined, quizMode: 'append', quizFormats: formats, quizPerUnit: perUnit, materials }, snap);
+    const text = buildTextPrompt({ mode: 'quiz', scopeNodeIds: scopeIds.length ? scopeIds : undefined, quizMode: 'append', quizFormats: [format], materials }, snap);
     setPrompt(text);
     setCopied((await copyText(text)) ? 'yes' : 'manual');
   }
@@ -85,7 +96,7 @@ export function Challenge({ snap, tree, initialScope, onSolve, onClose }: {
   const renderTree = (nodes: TreeNode[], depth = 0): ReactNode => nodes.map((n) => (
     <li key={n.id}>
       <label style={{ paddingLeft: depth * 14 }}>
-        <input type="checkbox" checked={scope.has(n.id)} onChange={() => toggle(n.id)} />
+        <input type="checkbox" checked={scope.has(n.id)} ref={(el) => { if (el) el.indeterminate = !scope.has(n.id) && descendants(n).some((id) => scope.has(id)); }} onChange={() => toggle(n)} />
         <span className={n.kind === 'unit' ? '' : 'ch-group'}>{n.label}</span>
       </label>
       {n.kind !== 'unit' && n.children.length > 0 && <ul>{renderTree(n.children, depth + 1)}</ul>}
@@ -106,21 +117,18 @@ export function Challenge({ snap, tree, initialScope, onSolve, onClose }: {
 
       <div className="ch-step">
         <h4><span>2</span>프롬프트 복사</h4>
-        <div className="ai-quiz-opts">
+        <div className="ch-formats" role="radiogroup" aria-label="문제 유형">
           {FORMATS.map((f) => (
-            <label key={f} className="ai-check"><input type="checkbox" checked={formats.includes(f)} onChange={(e) => { setFormats(e.target.checked ? [...formats, f] : formats.filter((x) => x !== f)); setCopied('no'); }} />{f}</label>
+            <button key={f} role="radio" aria-checked={format === f} onClick={() => { setFormat(f); setCopied('no'); }}>{f}</button>
           ))}
-          <select aria-label="단원마다 문제 수" value={perUnit} onChange={(e) => { setPerUnit(Number(e.target.value)); setCopied('no'); }}>
-            {[1, 2, 3, 5].map((n) => <option key={n} value={n}>단원마다 {n}개</option>)}
-          </select>
         </div>
         <p className="ch-plan">
           {units.length
-            ? <>단원 <strong>{units.length}개</strong>에 새 문제를 <strong>{perUnit}개씩</strong>(약 {units.length * perUnit}개) 만들어요. 이미 있는 문제 {existing}개와 겹치지 않게 하고{pastExams.length > 0 && <>, 기출 {pastExams.length}개의 출제 경향을 따라요</>}.</>
+            ? <>단원 <strong>{units.length}개</strong>의 개념 Box 항목마다 하나씩, <strong>모든 개념을 빠짐없이</strong> {format} 문제로 만들어요. 이미 있는 문제 {existing}개와 겹치지 않게 하고{pastExams.length > 0 && <>, 기출 {pastExams.length}개의 출제 경향을 따라요</>}.</>
             : '범위를 하나 이상 골라 주세요.'}
         </p>
         <div className="ai-copy">
-          <Button variant={copied === 'no' ? 'primary' : 'default'} disabled={!units.length || !formats.length} onClick={() => void copy()}>📋 {copied === 'no' ? '프롬프트 복사' : '다시 복사'}</Button>
+          <Button variant={copied === 'no' ? 'primary' : 'default'} disabled={!units.length} onClick={() => void copy()}>📋 {copied === 'no' ? '프롬프트 복사' : '다시 복사'}</Button>
           {copied === 'yes' && <span className="ai-copied">복사했어요. AI를 열어 Ctrl+V</span>}
         </div>
         {copied !== 'no' && <AiLinks />}
