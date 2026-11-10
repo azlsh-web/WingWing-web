@@ -153,7 +153,7 @@ function ConceptBox({ node, concept, snap, urls, stat, postits, onActive }: {
     <article className={`read-box ${add.over ? 'drop-over' : ''}`} data-unit={node.id} tabIndex={-1} onClick={onActive} {...add.handlers}>
       <header className="read-box-head">
         <MasteryRing stat={stat} />
-        <UnitTitle node={node} subjectId={subjectId} />
+        <UnitTitle node={node} />
         {postits > 0 && <span className="read-postits" title="포스트잇">🟨 {postits}</span>}
       </header>
       {concept ? (

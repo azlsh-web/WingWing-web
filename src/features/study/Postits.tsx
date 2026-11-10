@@ -1,6 +1,6 @@
-/** 3열 포스트잇 스택: 2열 단원과 1:1. 기본은 한 장씩 넘겨보기, ⊞로 모두 펼치기. 붙이기는 2열 단원 오른쪽 [🟨]·펜툴·위 [+ 붙이기] */
+/** 3열 포스트잇 스택: 2열 단원과 1:1. 기본은 한 장씩 넘겨보기, ⊞로 모두 펼치기. 붙이기는 2열 개념 Box 오른쪽 [🟨]·펜툴 */
 import { useState } from 'react';
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { comparePosition } from '../../core';
 import { useData, useRefreshSubject } from '../../data/DataProvider';
 import type { BlockRevision, ContentBlock, SubjectSnapshot, TreeNode } from '../../types/schema';
@@ -8,8 +8,10 @@ import { MediaList, useAddImageToBlock } from './images';
 import { Button, Markdown, useToast } from '../../ui';
 
 /** 평소에는 비어 있고, 그 단원에 포스트잇이 있거나 새로 쓰는 중일 때만 보인다 */
-export function Postits({ snap, unit, urls, startDraft = false, onDraftEnd }: {
+export function Postits({ snap, unit, urls, startDraft = false, onDraftEnd, onDraftDirty }: {
   snap: SubjectSnapshot; unit: TreeNode | null; urls: Map<string, string>; startDraft?: boolean; onDraftEnd?: () => void;
+  /** 새로 쓰는 글이 있는지 (빈 초안은 2열을 스크롤하면 닫는다) */
+  onDraftDirty?: (dirty: boolean) => void;
 }) {
   const port = useData();
   const refresh = useRefreshSubject();
@@ -17,10 +19,9 @@ export function Postits({ snap, unit, urls, startDraft = false, onDraftEnd }: {
   const [index, setIndex] = useState(0);
   const [spread, setSpread] = useState(false);
   const [draft, setDraftState] = useState<{ blockId: string | null; text: string } | null>(startDraft ? { blockId: null, text: '' } : null);
-  const setDraft = (d: { blockId: string | null; text: string } | null) => { setDraftState(d); if (!d) onDraftEnd?.(); };
+  const setDraft = (d: { blockId: string | null; text: string } | null) => { setDraftState(d); onDraftDirty?.(!!d?.text.trim()); if (!d) onDraftEnd?.(); };
   const [busy, setBusy] = useState(false);
 
-  const title = <span className="col3-title">🟨 포스트잇</span>;
   const postits = unit ? snap.blocks.filter((b) => b.nodeId === unit.id && b.kind === 'postit').sort(comparePosition) : [];
   if (!unit || (!postits.length && !draft)) return null;
   const at = Math.min(index, Math.max(0, postits.length - 1));
@@ -53,10 +54,6 @@ export function Postits({ snap, unit, urls, startDraft = false, onDraftEnd }: {
 
   return (
     <div className="pi">
-      <div className="col3-top">
-        {title}
-        {!draft && <button className="pi-add" onClick={() => setDraft({ blockId: null, text: '' })}><Plus size={14} aria-hidden />붙이기</button>}
-      </div>
       <header className="pi-head">
         <span className="pi-unit" title={unit.label}>{unit.label}</span>
         {postits.length > 1 && !spread && (

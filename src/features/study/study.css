@@ -26,6 +26,14 @@
 .toc { display: flex; flex-direction: column; min-height: 100%; padding: var(--space-3) var(--space-2); gap: var(--space-1); }
 .toc-all { text-align: left; border: 0; background: none; padding: 6px var(--space-2); border-radius: var(--radius); cursor: pointer; font-size: var(--text-md); font-weight: 800; color: var(--color-text); }
 .toc-all.on { background: var(--color-accent-soft); color: var(--color-accent); }
+.toc-top { display: flex; align-items: center; gap: var(--space-1); }
+.toc-top .toc-all { flex: 1; min-width: 0; }
+.toc-edit-btn, .toc-del { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border: 0; border-radius: var(--radius); background: none; cursor: pointer; color: var(--color-text-muted); }
+.toc-edit-btn:hover { background: var(--color-surface); color: var(--color-text); }
+.toc-del { color: var(--color-danger); }
+.toc-del:hover { background: var(--color-surface); }
+.toc-edit { flex: 1; min-width: 0; margin: 2px 0; padding: 3px 6px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-surface); color: inherit; font: inherit; font-size: var(--text-sm); }
+.toc-hint { margin: 0; padding: 0 var(--space-2) var(--space-1); font-size: var(--text-xs); }
 .toc-tree, .toc-tree ul { list-style: none; margin: 0; padding: 0; }
 .toc-row { display: flex; align-items: center; gap: 2px; border-radius: var(--radius); padding-right: var(--space-2); }
 .toc-row:hover { background: var(--color-surface); }

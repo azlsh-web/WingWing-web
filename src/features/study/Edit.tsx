@@ -3,7 +3,7 @@
  * 고칠 때마다 바뀐 블록에만 새 BlockRevision(user-edit / restore)이 쌓이고, 예전 버전은 지우지 않는다.
  */
 import { useEffect, useRef, useState } from 'react';
-import { Pencil, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useData, useRefreshSubject } from '../../data/DataProvider';
 import type { BlockRevision, Id, RevisionSource, TreeNode } from '../../types/schema';
 import { Button, Markdown, useToast } from '../../ui';
@@ -53,22 +53,25 @@ export function UnitEdit({ node, bridge, concept, subjectId, assets, onDone }: U
   const refresh = useRefreshSubject();
   const toast = useToast();
   const [bridgeText, setBridgeText] = useState(bridge?.markdown ?? '');
+  const [title, setTitle] = useState(node.label);
   const [conceptText, setConceptText] = useState(concept?.markdown ?? '');
   const [media, setMedia] = useState(concept?.mediaKeys ?? []);
   const [busy, setBusy] = useState(false);
 
   const bridgeDirty = !!bridge && bridgeText !== bridge.markdown;
   const conceptDirty = !!concept && (conceptText !== concept.markdown || media.join() !== concept.mediaKeys.join());
-  const dirty = bridgeDirty || conceptDirty;
+  const titleDirty = !!concept && title.trim() !== '' && title.trim() !== node.label;
+  const dirty = bridgeDirty || conceptDirty || titleDirty;
 
   async function save() {
     if (!dirty || busy) return;
     setBusy(true);
     try {
       if (bridge && bridgeDirty) await port.saveRevision({ blockId: bridge.blockId, draft: { markdown: bridgeText, mediaKeys: bridge.mediaKeys }, source: 'user-edit', baseRevisionId: bridge.id });
+      if (titleDirty) await port.renameNode(node.id, title.trim());
       if (concept && conceptDirty) await port.saveRevision({ blockId: concept.blockId, draft: { markdown: conceptText, mediaKeys: media }, source: 'user-edit', baseRevisionId: concept.id });
       await refresh(subjectId);
-      toast(bridgeDirty && conceptDirty ? '설명과 개념을 고쳤어요.' : bridgeDirty ? '설명을 고쳤어요.' : '개념을 고쳤어요.');
+      toast(bridgeDirty && (conceptDirty || titleDirty) ? '설명과 개념을 고쳤어요.' : bridgeDirty ? '설명을 고쳤어요.' : '개념을 고쳤어요.');
       onDone();
     } catch {
       toast('저장하지 못했어요. 다시 시도해 주세요.', 'error');
@@ -83,6 +86,11 @@ export function UnitEdit({ node, bridge, concept, subjectId, assets, onDone }: U
       {bridge && <GrowArea label="설명" value={bridgeText} onChange={setBridgeText} onSave={() => void save()} onCancel={onDone} autoFocus />}
       {concept && (
         <>
+          <label className="ed-field">
+            <span className="ed-label">제목</span>
+            <input className="ui-input ed-title" value={title} aria-label="단원 제목" onChange={(e) => setTitle(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') void save(); if (e.key === 'Escape') onDone(); }} />
+          </label>
           {media.length > 0 && (
             <div className="ed-media">
               {media.map((k) => (
@@ -168,33 +176,7 @@ export function UnitHistory({ node, bridge, concept, subjectId, assets, onDone }
   );
 }
 
-/** 단원 제목: 연필을 누르면 그 자리에서 바꾼다 */
-export function UnitTitle({ node, subjectId }: { node: TreeNode; subjectId: Id }) {
-  const port = useData();
-  const refresh = useRefreshSubject();
-  const toast = useToast();
-  const [editing, setEditing] = useState(false);
-  const [value, setValue] = useState(node.label);
-
-  async function save() {
-    const label = value.trim();
-    setEditing(false);
-    if (!label || label === node.label) { setValue(node.label); return; }
-    try { await port.renameNode(node.id, label); await refresh(subjectId); }
-    catch { toast('제목을 바꾸지 못했어요.', 'error'); setValue(node.label); }
-  }
-
-  if (editing) {
-    return (
-      <input className="ed-title" autoFocus value={value} aria-label="단원 제목" onClick={(e) => e.stopPropagation()}
-        onChange={(e) => setValue(e.target.value)} onBlur={() => void save()}
-        onKeyDown={(e) => { if (e.key === 'Enter') void save(); if (e.key === 'Escape') { setValue(node.label); setEditing(false); } }} />
-    );
-  }
-  return (
-    <h2 className="ed-h2">
-      {node.label}
-      <button className="ed-title-btn" onClick={(e) => { e.stopPropagation(); setValue(node.label); setEditing(true); }} title="제목 바꾸기" aria-label="단원 제목 바꾸기"><Pencil size={12} aria-hidden /></button>
-    </h2>
-  );
+/** 단원 제목 (고치기는 개념 Box ✏️에서 본문과 함께) */
+export function UnitTitle({ node }: { node: TreeNode }) {
+  return <h2 className="ed-h2">{node.label}</h2>;
 }
