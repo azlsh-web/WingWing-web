@@ -2,7 +2,7 @@
  * 2열 본문: 테두리 없는 구어체 브릿지 ↔ 카드형 요약 개념 Box(그림 먼저)가 번갈아 이어지는 한 흐름.
  * TTS는 브릿지만 이어 읽는다.
  */
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { History, Pencil, Play, Square } from 'lucide-react';
 import type { BlockRevision, Id, MasteryStat, SubjectSnapshot, TreeNode } from '../../types/schema';
 import { Button, Markdown, MasteryRing, stripCites } from '../../ui';
@@ -32,11 +32,12 @@ type Props = {
   urls: Map<string, string>; // 그림 key → 화면용 URL (빈 자리는 없음)
   activeUnitId: Id | null;
   focusUnitId: Id | null; // 들어올 때 이 단원으로 스크롤
-  postitCount: Map<Id, number>;
   onActiveUnit: (id: Id) => void;
+  /** 있으면 단원마다 오른쪽(3열 자리)에 이것을 나란히 그린다 — 포스트잇이 그 단원 옆에 줄을 맞춰 선다 */
+  renderSide?: (node: TreeNode) => ReactNode;
 };
 
-export function Reading({ snap, units, title, mastery, urls, activeUnitId, focusUnitId, postitCount, onActiveUnit }: Props) {
+export function Reading({ snap, units, title, mastery, urls, activeUnitId, focusUnitId, onActiveUnit, renderSide }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const [speaking, setSpeaking] = useState<Id | null>(null);
   const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
@@ -76,18 +77,27 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, focus
   }
   function stop() { window.speechSynthesis.cancel(); setSpeaking(null); }
 
+  const row = (key: string, main: ReactNode, side: ReactNode) => renderSide
+    ? <div className="read-row" key={key}><div className="read-main">{main}</div><div className="read-side">{side}</div></div>
+    : <Fragment key={key}>{main}</Fragment>;
+
   return (
-    <div className="read" ref={root}>
-      <header className="read-head">
-        <h1>{title}</h1>
-        {canSpeak && bridges.length > 0 && (speaking
-          ? <Button size="small" onClick={stop}><Square size={13} aria-hidden />멈춤</Button>
-          : <Button size="small" onClick={play} title="설명과 개념을 구어체로 이어 읽어요"><Play size={13} aria-hidden />이어 듣기</Button>)}
-      </header>
+    <div className={`read ${renderSide ? 'with-side' : ''}`} ref={root}>
+      {/* 3열을 나란히 그릴 때는 한 줄 = [2열 내용 | 3열 자리] */}
+      {row('head', (
+        <header className="read-head">
+          <h1>{title}</h1>
+          {canSpeak && bridges.length > 0 && (speaking
+            ? <Button size="small" onClick={stop}><Square size={13} aria-hidden />멈춤</Button>
+            : <Button size="small" onClick={play} title="설명과 개념을 구어체로 이어 읽어요"><Play size={13} aria-hidden />이어 듣기</Button>)}
+        </header>
+      ), null)}
       {units.map((u) => (
-        <UnitView key={u.node.id} unit={u} snap={snap} urls={urls} stat={mastery.get(u.node.id)} postits={postitCount.get(u.node.id) ?? 0}
-          active={activeUnitId === u.node.id} speaking={speaking === u.node.id} onActive={() => onActiveUnit(u.node.id)} />
+        <UnitView key={u.node.id} unit={u} snap={snap} urls={urls} stat={mastery.get(u.node.id)}
+          active={activeUnitId === u.node.id} speaking={speaking === u.node.id} onActive={() => onActiveUnit(u.node.id)}
+          side={renderSide ? renderSide(u.node) ?? null : undefined} />
       ))}
+      {renderSide && row('tail', <div className="read-tail" />, null)}
       <PenTool root={root} snap={snap} onPostit={onActiveUnit} />
     </div>
   );
@@ -118,31 +128,46 @@ function BlockFrame({ node, rev, part, subjectId, urls, onActive, children }: {
 }
 
 /** 단원 하나: 브릿지 → 개념 Box */
-function UnitView({ unit, snap, urls, stat, postits, active, speaking, onActive }: {
-  unit: Unit; snap: SubjectSnapshot; urls: Map<string, string>; stat?: MasteryStat; postits: number; active: boolean; speaking: boolean;
+function UnitView({ unit, snap, urls, stat, active, speaking, onActive, side }: {
+  unit: Unit; snap: SubjectSnapshot; urls: Map<string, string>; stat?: MasteryStat; active: boolean; speaking: boolean;
   onActive: () => void;
+  /** 3열 자리에 그릴 것(포스트잇). 있으면 [브릿지 | 빈칸] / [개념 Box | 포스트잇] 두 줄로 놓아 개념 Box 옆에 맞춘다 */
+  side?: ReactNode;
 }) {
   const { node, bridge, concept } = unit;
   const subjectId = snap.subject.id;
-  return (
-    <section className={`read-unit ${active ? 'active' : ''}`}>
-      {bridge && (
+  const bridgeEl = bridge && (
         <BlockFrame node={node} rev={bridge} part="bridge" subjectId={subjectId} urls={urls} onActive={onActive}>
           <div className={`read-bridge ${speaking ? 'speaking' : ''}`} data-bridge={node.id}>
             {bridge.markdown.trim() ? <div data-mark-block={bridge.blockId}><Markdown markdown={stripShown(bridge.markdown, bridge.mediaKeys)} resolveAsset={(k) => urls.get(k)} /></div> : <p className="muted ed-empty">설명이 비어 있어요. 오른쪽 ✏️로 적을 수 있어요.</p>}
           </div>
         </BlockFrame>
-      )}
+  );
+  const conceptEl = (
       <BlockFrame node={node} rev={concept} part="concept" subjectId={subjectId} urls={urls} onActive={onActive}>
-        <ConceptBox node={node} concept={concept} snap={snap} urls={urls} stat={stat} postits={postits} onActive={onActive} />
+        <ConceptBox node={node} concept={concept} snap={snap} urls={urls} stat={stat} onActive={onActive} />
       </BlockFrame>
+  );
+  if (side !== undefined) {
+    return (
+      <section className={`read-unit with-side ${active ? 'active' : ''}`}>
+        {bridgeEl && <><div className="read-main">{bridgeEl}</div><div className="read-side" /></>}
+        <div className="read-main">{conceptEl}</div>
+        <div className="read-side">{side}</div>
+      </section>
+    );
+  }
+  return (
+    <section className={`read-unit ${active ? 'active' : ''}`}>
+      {bridgeEl}
+      {conceptEl}
     </section>
   );
 }
 
 /** 개념 Box: 그림이 맨 위, 그다음 요약. 어디서든 캡처를 Ctrl+V/끌어놓으면 그림이 더해진다 */
-function ConceptBox({ node, concept, snap, urls, stat, postits, onActive }: {
-  node: TreeNode; concept?: BlockRevision; snap: SubjectSnapshot; urls: Map<string, string>; stat?: MasteryStat; postits: number;
+function ConceptBox({ node, concept, snap, urls, stat, onActive }: {
+  node: TreeNode; concept?: BlockRevision; snap: SubjectSnapshot; urls: Map<string, string>; stat?: MasteryStat;
   onActive: () => void;
 }) {
   const subjectId = snap.subject.id;
@@ -152,7 +177,6 @@ function ConceptBox({ node, concept, snap, urls, stat, postits, onActive }: {
       <header className="read-box-head">
         <MasteryRing stat={stat} />
         <UnitTitle node={node} />
-        {postits > 0 && <span className="read-postits" title="포스트잇">🟨 {postits}</span>}
       </header>
       {concept ? (
         <>

@@ -59,8 +59,6 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
   const readUnits = unitsWithContent(unitsInScope(tree, readScope ? [readScope.id] : undefined), snap.blocks, snap.revisions);
   const openIds = new Set(selectedId ? [...ancestorsOf(snap.nodes, selectedId).map((n) => n.id), selectedId] : []);
   const waiting = unappliedLectures(snap.lectures).length + snap.materials.filter((m) => !m.appliedAt).length;
-  const postitCount = new Map<Id, number>();
-  snap.blocks.filter((b) => b.kind === 'postit').forEach((b) => postitCount.set(b.nodeId, (postitCount.get(b.nodeId) ?? 0) + 1));
   const activeUnit = (activeUnitId && findNode(tree, activeUnitId)) || readUnits[0]?.node || null;
 
   const exam = currentExam(snap.exams);
@@ -73,6 +71,7 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
     setFocusUnitId(id);
     if (id) { const n = findNode(tree, id); if (n?.kind === 'unit') setActiveUnitId(id); }
   }
+  const inlinePostits = side.kind === 'postit' && tree.length > 0;
   const challenge = (scope?: Id[]) => setSide({ kind: 'challenge', scope: scope ?? (selectedId ? [selectedId] : activeUnit ? [activeUnit.id] : []), visit: Date.now() });
 
   const notesUnitIds = selected ? new Set(unitsInScope(tree, [selected.id]).map((u) => u.id)) : undefined;
@@ -149,7 +148,8 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
         ) : (
           <>
             {/* 문제 패널은 오픈북·시험지 전환 때 다시 만들어지지 않게 늘 같은 자리(aside)에 두고, 시험지면 2열을 숨긴다 */}
-            <main className="col col-2 col-scroll" hidden={mode === 'quiz-closed'}>
+            {/* 포스트잇일 때는 2열이 3열 자리까지 차지하고 단원마다 그 옆에 포스트잇을 그린다 (스크롤·줄 맞춤 함께) */}
+            <main className={`col col-2 col-scroll ${inlinePostits ? 'with-postits' : ''}`} hidden={mode === 'quiz-closed'}>
               {tree.length === 0 ? (
                 <div className="read-empty">
                   <h2>아직 공부할 내용이 없어요</h2>
@@ -158,11 +158,12 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
                 </div>
               ) : (
                 <Reading snap={snap} units={readUnits} title={readScope?.label ?? snap.subject.name} mastery={mastery} urls={urls}
-                  activeUnitId={activeUnit?.id ?? null} focusUnitId={focusUnitId} postitCount={postitCount}
-                  onActiveUnit={onActiveUnit} />
+                  activeUnitId={activeUnit?.id ?? null} focusUnitId={focusUnitId}
+                  onActiveUnit={onActiveUnit}
+                  renderSide={inlinePostits ? (node) => <Postits snap={snap} unit={node} urls={urls} /> : undefined} />
               )}
             </main>
-            <aside className={`col col-scroll ${mode === 'quiz-closed' ? 'col-23' : 'col-3'}`}>{sidePanel}</aside>
+            {!inlinePostits && <aside className={`col col-scroll ${mode === 'quiz-closed' ? 'col-23' : 'col-3'}`}>{sidePanel}</aside>}
           </>
         )}
       </div>

@@ -1,5 +1,5 @@
 /**
- * 3열 포스트잇: 지금 보는 단원(2열 개념 Box)과 1:1.
+ * 3열 포스트잇: 단원마다 그 단원 2열 옆에 나란히 (Reading renderSide).
  * 맨 위 점선 ＋ 카드로 붙이고, 모두 펼쳐 세로로 쌓는다. 누르면 그 자리에서 고치고, 칸을 벗어나면 저장한다.
  * 비어 있게 두고 벗어나면 새 포스트잇은 사라지고, 고치던 포스트잇은 원래 글로 돌아간다.
  * 그림은 포스트잇을 누른 채 Ctrl+V(또는 끌어다 놓기). 모서리 🗑는 두 번 눌러 지운다.
@@ -63,7 +63,6 @@ export function Postits({ snap, unit, urls }: { snap: SubjectSnapshot; unit: Tre
 
   return (
     <div className="pi">
-      <p className="pi-unit" title={unit.label}>{unit.label}</p>
       {adding
         ? <div className="pi-note editing"><NoteArea initial="" placeholder="내 말로 정리하거나, 설명이 마음에 안 들면 여기에 고쳐 적어요" onCommit={(t) => void create(t)} /></div>
         : <button className="pi-new" onClick={() => setAdding(true)} aria-label={`${unit.label}에 포스트잇 붙이기`} title="포스트잇 붙이기"><Plus size={18} aria-hidden /></button>}
