@@ -121,3 +121,10 @@ describe('번호 순서', () => {
     expect(top).toEqual(['3 세포', '7 세포 호흡']);
   });
 });
+
+describe('출처 표시', () => {
+  it('[cite: 1]·[cite_start]는 지운다', () => {
+    const { nodes } = parseText('===NODE: 8.1.1 | 종===\n[CONCEPT]\n- [cite_start]**형태학적 종**: 형태로 구분함[cite: 1, 3]');
+    expect(nodes[0]!.concept).toEqual(['- **형태학적 종**: 형태로 구분함']);
+  });
+});

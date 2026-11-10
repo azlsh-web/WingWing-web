@@ -81,7 +81,8 @@ export function parseText(text: string): { nodes: RawNode[]; errors: TextIssue[]
 
   lines.forEach((rawLine, i) => {
     const n = i + 1;
-    const line = rawLine.trimEnd();
+    // AI가 붙이는 출처 표시([cite: 1], [cite_start] 등)는 지운다
+    const line = rawLine.replace(/\[cite_start\]/gi, '').replace(/\s*\[cite(?:_end)?(?::[^\]]*)?\]/gi, '').trimEnd();
     const t = line.trim();
     if (/^```/.test(t)) return; // AI가 코드 블록으로 감싸도 된다
 

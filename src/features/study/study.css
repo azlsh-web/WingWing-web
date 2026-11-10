@@ -414,3 +414,8 @@
 .toc-upload progress, .bin-job progress { width: 100%; height: 6px; }
 .bin-job { flex-wrap: wrap; }
 .bin-note { flex-basis: 100%; font-size: 11px; color: var(--color-warn); }
+.magic-history { font-size: var(--text-sm); }
+.magic-history summary { cursor: pointer; color: var(--color-text-muted); }
+.magic-history ul { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: grid; gap: var(--space-1); }
+.magic-history li { display: flex; align-items: center; gap: var(--space-2); }
+.magic-history li .ui-button { margin-left: auto; }

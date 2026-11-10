@@ -8,7 +8,8 @@
 import { useMemo, useRef, useState, type DragEvent } from 'react';
 import { Trash2, Upload } from 'lucide-react';
 import { buildTextPrompt, clockNow, localDate, planFromText, MATERIAL_TEXT_LIMIT, type TextIssue } from '../../core';
-import { useData, useRefreshSubject } from '../../data/DataProvider';
+import { useQuery } from '@tanstack/react-query';
+import { queryKeys, useData, useRefreshSubject } from '../../data/DataProvider';
 import type { AIApplyJob, ApplyPlan, Id, LectureSession, Material, MaterialKind, SubjectSnapshot } from '../../types/schema';
 import { Button, Chip, Modal, useToast } from '../../ui';
 import { isSparse } from './extract';
@@ -80,6 +81,7 @@ export function VaultModal({ snap, onClose, onGo }: { snap: SubjectSnapshot; onC
       <div className="magic">
         <FilesStep snap={snap} />
         <RoundTrip snap={snap} onGo={onGo} />
+        <History snap={snap} />
       </div>
       <div className="ui-modal-actions"><Button variant="primary" onClick={onClose}>닫기</Button></div>
     </Modal>
@@ -446,5 +448,45 @@ function RoundTrip({ snap, onGo }: { snap: SubjectSnapshot; onGo: (nodeId: Id) =
         {notice && <p className="ai-errors" role="alert">{notice}</p>}
       </section>
     </>
+  );
+}
+
+// 지난 반영 — 잘못 들어간 것을 언제든 통째로 되돌린다 ─────────────────
+
+function History({ snap }: { snap: SubjectSnapshot }) {
+  const port = useData();
+  const refresh = useRefreshSubject();
+  const toast = useToast();
+  const { data: jobs = [] } = useQuery({ queryKey: queryKeys.jobs(snap.subject.id), queryFn: () => port.listApplyJobs(snap.subject.id) });
+  const [busy, setBusy] = useState<Id | null>(null);
+  const live = jobs.filter((j) => !j.undoneAt).slice(0, 10);
+  if (!live.length) return null;
+
+  async function undo(job: AIApplyJob) {
+    if (!window.confirm('이 반영으로 생긴 단원·설명·그림 자리를 모두 되돌릴까요? (그 뒤에 직접 고친 내용도 그 단원이면 함께 사라질 수 있어요)')) return;
+    setBusy(job.id);
+    try { await port.undoApplyJob(job.id); await refresh(snap.subject.id); toast('되돌렸어요.'); }
+    catch (e) { toast(e instanceof Error ? e.message : '되돌리지 못했어요.', 'error'); }
+    finally { setBusy(null); }
+  }
+
+  return (
+    <details className="magic-history">
+      <summary>↺ 지난 반영 {live.length}개 — 잘못 들어갔으면 되돌리기</summary>
+      <ul>
+        {live.map((j) => {
+          const c = j.createdIds;
+          const what = [c.nodes.length && `목차 ${c.nodes.length}`, c.revisions.length && `설명·개념 ${c.revisions.length}`, c.quizzes.length && `문제 ${c.quizzes.length}`, c.assets.length && `그림 자리 ${c.assets.length}`].filter(Boolean).join(' · ');
+          const when = new Date(j.appliedAt).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+          return (
+            <li key={j.id}>
+              <span>{when}</span>
+              <span className="muted">{what || '변경 없음'}</span>
+              <Button size="small" disabled={busy === j.id} onClick={() => void undo(j)}>{busy === j.id ? '되돌리는 중…' : '되돌리기'}</Button>
+            </li>
+          );
+        })}
+      </ul>
+    </details>
   );
 }
