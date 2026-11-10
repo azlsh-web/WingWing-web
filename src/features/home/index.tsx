@@ -11,6 +11,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import type { SubjectSnapshot } from '../../types/schema';
 import { Button, Modal, useToast } from '../../ui';
 import { SubjectForm } from './SubjectForm';
+import { DEMO_NAME, createDemoSubject } from './demo';
 import { DAYS, EXAM_TYPE_LABEL } from './labels';
 import { SubjectStats } from './Stats';
 import './home.css';
@@ -124,6 +125,20 @@ export function HomeScreen({ onOpen, renderMagic }: HomeScreenProps) {
   const toast = useToast();
   const now = useNow(30_000);
 
+  async function makeDemo() {
+    setBusy(true);
+    try {
+      const id = await createDemoSubject(port);
+      await client.invalidateQueries();
+      pick(id);
+      toast('체험 과목을 만들었어요. ▶로 들어가 보세요.');
+    } catch (e) {
+      toast(e instanceof Error ? e.message : '체험 과목을 만들지 못했어요.', 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function removeSubject(snap: SubjectSnapshot) {
     setBusy(true);
     try {
@@ -173,6 +188,11 @@ export function HomeScreen({ onOpen, renderMagic }: HomeScreenProps) {
           ))}
         </ul>
         <Button variant="ghost" className="side-add" onClick={() => setCreating(true)}><Plus size={16} aria-hidden />과목 추가</Button>
+        {!snapshots.some((x) => x.subject.name === DEMO_NAME) && (
+          <Button variant="ghost" className="side-demo" disabled={busy} onClick={() => void makeDemo()} title="모든 기능을 확인할 수 있게 예시 데이터를 채운 과목을 만들어요">
+            {busy ? '체험 과목 만드는 중…' : '🧪 체험 과목 만들기'}
+          </Button>
+        )}
       </aside>
 
       <Modal open={!!deleting} title="과목을 지울까요?" onClose={() => !busy && setDeleting(null)}
