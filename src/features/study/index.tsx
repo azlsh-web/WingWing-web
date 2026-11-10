@@ -4,7 +4,7 @@
  *       2열 브릿지↔개념 Box · 3열 포스트잇 ↔ ⚔️ 문제 도전(고른 범위의 새 문제를 그 자리에서 만들어 바로 풀기)
  * 오답노트: 지금까지 만든 문제 전부를 틀린·안 푼·별표·전부로 다시 푼다.
  */
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import type { SubjectScreenProps } from '../../app/contracts';
 import { ancestorsOf, buildTree, computeMastery, currentExam, findNode, quizBuckets, unappliedLectures, unitsInScope } from '../../core';
@@ -49,16 +49,6 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
   const mastery = useMemo(() => (snap ? computeMastery(tree, snap.quizzes, snap.attempts) : new Map()), [snap, tree]);
   const fresh = useMemo(() => (snap ? freshUnits(snap) : new Set<Id>()), [snap]);
   const onActiveUnit = useCallback((id: Id) => setActiveUnitId(id), []);
-  // 2열 단원 오른쪽 [🟨]를 누르면 그 단원 포스트잇을 3열에 새로 쓰기 시작한다
-  const [postitAsk, setPostitAsk] = useState<{ unitId: Id; n: number } | null>(null);
-  const draftDirty = useRef(false);
-  // 빈 초안은 사용자가 2열을 직접 스크롤하면 닫는다 (다른 단원을 읽는데 예전 단원 칸이 남지 않게)
-  const dropEmptyDraft = useCallback(() => { if (!draftDirty.current) setPostitAsk(null); }, []);
-  const addPostit = useCallback((id: Id) => {
-    setActiveUnitId(id);
-    setSide({ kind: 'postit' });
-    setPostitAsk((p) => ({ unitId: id, n: (p?.n ?? 0) + 1 }));
-  }, []);
 
   if (isError) return <div className="subject-msg">과목을 불러오지 못했어요. <Button size="small" onClick={() => void refetch()}>다시 시도</Button></div>;
   if (!snap) return <div className="subject-msg muted" role="status">불러오는 중…</div>;
@@ -83,9 +73,6 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
     setFocusUnitId(id);
     if (id) { const n = findNode(tree, id); if (n?.kind === 'unit') setActiveUnitId(id); }
   }
-  const askUnit = postitAsk ? findNode(tree, postitAsk.unitId) : null;
-  const postitUnit = askUnit ?? activeUnit;
-  const asking = !!askUnit;
   const challenge = (scope?: Id[]) => setSide({ kind: 'challenge', scope: scope ?? (selectedId ? [selectedId] : activeUnit ? [activeUnit.id] : []), visit: Date.now() });
 
   const notesUnitIds = selected ? new Set(unitsInScope(tree, [selected.id]).map((u) => u.id)) : undefined;
@@ -104,8 +91,7 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
         onClose={() => setSide({ kind: 'postit' })} onMore={() => challenge()} urls={urls} />
     ) : (
       <>
-        <Postits key={`${postitUnit?.id ?? 'none'}:${asking ? postitAsk!.n : 0}`} snap={snap} unit={postitUnit} urls={urls}
-          startDraft={asking} onDraftEnd={() => setPostitAsk(null)} onDraftDirty={(d) => { draftDirty.current = d; }} />
+        <Postits key={activeUnit?.id ?? 'none'} snap={snap} unit={activeUnit} urls={urls} />
       </>
     );
 
@@ -163,7 +149,7 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
         ) : (
           <>
             {/* 문제 패널은 오픈북·시험지 전환 때 다시 만들어지지 않게 늘 같은 자리(aside)에 두고, 시험지면 2열을 숨긴다 */}
-            <main className="col col-2 col-scroll" hidden={mode === 'quiz-closed'} onWheel={postitAsk ? dropEmptyDraft : undefined} onTouchMove={postitAsk ? dropEmptyDraft : undefined}>
+            <main className="col col-2 col-scroll" hidden={mode === 'quiz-closed'}>
               {tree.length === 0 ? (
                 <div className="read-empty">
                   <h2>아직 공부할 내용이 없어요</h2>
@@ -173,7 +159,7 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
               ) : (
                 <Reading snap={snap} units={readUnits} title={readScope?.label ?? snap.subject.name} mastery={mastery} urls={urls}
                   activeUnitId={activeUnit?.id ?? null} focusUnitId={focusUnitId} postitCount={postitCount}
-                  onActiveUnit={onActiveUnit} onAddPostit={addPostit} />
+                  onActiveUnit={onActiveUnit} />
               )}
             </main>
             <aside className={`col col-scroll ${mode === 'quiz-closed' ? 'col-23' : 'col-3'}`}>{sidePanel}</aside>

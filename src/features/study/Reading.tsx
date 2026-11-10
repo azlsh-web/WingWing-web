@@ -3,7 +3,7 @@
  * TTS는 브릿지만 이어 읽는다.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { History, Pencil, Play, Square, StickyNote } from 'lucide-react';
+import { History, Pencil, Play, Square } from 'lucide-react';
 import type { BlockRevision, Id, MasteryStat, SubjectSnapshot, TreeNode } from '../../types/schema';
 import { Button, Markdown, MasteryRing, stripCites } from '../../ui';
 
@@ -34,10 +34,9 @@ type Props = {
   focusUnitId: Id | null; // 들어올 때 이 단원으로 스크롤
   postitCount: Map<Id, number>;
   onActiveUnit: (id: Id) => void;
-  onAddPostit: (id: Id) => void;
 };
 
-export function Reading({ snap, units, title, mastery, urls, activeUnitId, focusUnitId, postitCount, onActiveUnit, onAddPostit }: Props) {
+export function Reading({ snap, units, title, mastery, urls, activeUnitId, focusUnitId, postitCount, onActiveUnit }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const [speaking, setSpeaking] = useState<Id | null>(null);
   const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
@@ -87,17 +86,17 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, focus
       </header>
       {units.map((u) => (
         <UnitView key={u.node.id} unit={u} snap={snap} urls={urls} stat={mastery.get(u.node.id)} postits={postitCount.get(u.node.id) ?? 0}
-          active={activeUnitId === u.node.id} speaking={speaking === u.node.id} onActive={() => onActiveUnit(u.node.id)} onAddPostit={() => onAddPostit(u.node.id)} />
+          active={activeUnitId === u.node.id} speaking={speaking === u.node.id} onActive={() => onActiveUnit(u.node.id)} />
       ))}
       <PenTool root={root} snap={snap} onPostit={onActiveUnit} />
     </div>
   );
 }
 
-/** 블록 하나(브릿지 또는 개념 Box)와 그 오른쪽 바깥 세로 도구 줄: ✏️ 고치기 · 🕘 버전 기록 · (개념만) 🟨 포스트잇 */
-function BlockFrame({ node, rev, part, subjectId, urls, onActive, onAddPostit, children }: {
+/** 블록 하나(브릿지 또는 개념 Box)와 그 오른쪽 바깥 세로 도구 줄: ✏️ 고치기 · 🕘 버전 기록 (포스트잇은 3열에서) */
+function BlockFrame({ node, rev, part, subjectId, urls, onActive, children }: {
   node: TreeNode; rev?: BlockRevision; part: 'bridge' | 'concept'; subjectId: Id; urls: Map<string, string>;
-  onActive: () => void; onAddPostit?: () => void; children: ReactNode;
+  onActive: () => void; children: ReactNode;
 }) {
   const [mode, setMode] = useState<'view' | 'edit' | 'history'>('view');
   const done = () => setMode('view');
@@ -112,7 +111,6 @@ function BlockFrame({ node, rev, part, subjectId, urls, onActive, onAddPostit, c
         <div className="unit-rail" aria-label={`${node.label} ${label} 도구`}>
           <button onClick={() => { onActive(); setMode('edit'); }} title={`${label} 고치기`} aria-label={`${node.label} ${label} 고치기`}><Pencil size={15} aria-hidden /></button>
           <button onClick={() => { onActive(); setMode('history'); }} title={`${label} 버전 기록`} aria-label={`${node.label} ${label} 버전 기록`}><History size={15} aria-hidden /></button>
-          {onAddPostit && <button onClick={onAddPostit} title="포스트잇 붙이기" aria-label={`${node.label}에 포스트잇 붙이기`}><StickyNote size={15} aria-hidden /></button>}
         </div>
       )}
     </div>
@@ -120,9 +118,9 @@ function BlockFrame({ node, rev, part, subjectId, urls, onActive, onAddPostit, c
 }
 
 /** 단원 하나: 브릿지 → 개념 Box */
-function UnitView({ unit, snap, urls, stat, postits, active, speaking, onActive, onAddPostit }: {
+function UnitView({ unit, snap, urls, stat, postits, active, speaking, onActive }: {
   unit: Unit; snap: SubjectSnapshot; urls: Map<string, string>; stat?: MasteryStat; postits: number; active: boolean; speaking: boolean;
-  onActive: () => void; onAddPostit: () => void;
+  onActive: () => void;
 }) {
   const { node, bridge, concept } = unit;
   const subjectId = snap.subject.id;
@@ -135,7 +133,7 @@ function UnitView({ unit, snap, urls, stat, postits, active, speaking, onActive,
           </div>
         </BlockFrame>
       )}
-      <BlockFrame node={node} rev={concept} part="concept" subjectId={subjectId} urls={urls} onActive={onActive} onAddPostit={onAddPostit}>
+      <BlockFrame node={node} rev={concept} part="concept" subjectId={subjectId} urls={urls} onActive={onActive}>
         <ConceptBox node={node} concept={concept} snap={snap} urls={urls} stat={stat} postits={postits} onActive={onActive} />
       </BlockFrame>
     </section>

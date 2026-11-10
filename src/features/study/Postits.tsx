@@ -1,104 +1,100 @@
-/** 3열 포스트잇 스택: 2열 단원과 1:1. 기본은 한 장씩 넘겨보기, ⊞로 모두 펼치기. 붙이기는 2열 개념 Box 오른쪽 [🟨]·펜툴 */
-import { useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+/**
+ * 3열 포스트잇: 지금 보는 단원(2열 개념 Box)과 1:1.
+ * 맨 위 점선 ＋ 카드로 붙이고, 모두 펼쳐 세로로 쌓는다. 누르면 그 자리에서 고치고, 칸을 벗어나면 저장한다.
+ * 비어 있게 두고 벗어나면 새 포스트잇은 사라지고, 고치던 포스트잇은 원래 글로 돌아간다.
+ * 그림은 포스트잇을 누른 채 Ctrl+V(또는 끌어다 놓기). 모서리 🗑는 두 번 눌러 지운다.
+ */
+import { useEffect, useRef, useState } from 'react';
+import { Plus, Trash2 } from 'lucide-react';
 import { comparePosition } from '../../core';
 import { useData, useRefreshSubject } from '../../data/DataProvider';
 import type { BlockRevision, ContentBlock, SubjectSnapshot, TreeNode } from '../../types/schema';
 import { MediaList, useAddImageToBlock } from './images';
-import { Button, Markdown, useToast } from '../../ui';
+import { Markdown, useToast } from '../../ui';
 
-/** 평소에는 비어 있고, 그 단원에 포스트잇이 있거나 새로 쓰는 중일 때만 보인다 */
-export function Postits({ snap, unit, urls, startDraft = false, onDraftEnd, onDraftDirty }: {
-  snap: SubjectSnapshot; unit: TreeNode | null; urls: Map<string, string>; startDraft?: boolean; onDraftEnd?: () => void;
-  /** 새로 쓰는 글이 있는지 (빈 초안은 2열을 스크롤하면 닫는다) */
-  onDraftDirty?: (dirty: boolean) => void;
-}) {
+/** 글 길이에 맞춰 늘어나는 입력칸. 칸을 벗어나면 onCommit */
+function NoteArea({ initial, placeholder, onCommit }: { initial: string; placeholder?: string; onCommit: (text: string) => void }) {
+  const [text, setText] = useState(initial);
+  const area = useRef<HTMLTextAreaElement>(null);
+  const done = useRef(false);
+  useEffect(() => {
+    const el = area.current;
+    if (el) { el.style.height = 'auto'; el.style.height = `${el.scrollHeight + 2}px`; }
+  }, [text]);
+  const commit = (value: string) => { if (done.current) return; done.current = true; onCommit(value); };
+  return (
+    <textarea ref={area} className="pi-input" autoFocus rows={3} value={text} placeholder={placeholder} aria-label="포스트잇 내용"
+      onChange={(e) => setText(e.target.value)} onBlur={() => commit(text)}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') commit(initial); // 고치기 취소
+        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) area.current?.blur();
+      }} />
+  );
+}
+
+export function Postits({ snap, unit, urls }: { snap: SubjectSnapshot; unit: TreeNode | null; urls: Map<string, string> }) {
   const port = useData();
   const refresh = useRefreshSubject();
   const toast = useToast();
-  const [index, setIndex] = useState(0);
-  const [spread, setSpread] = useState(false);
-  const [draft, setDraftState] = useState<{ blockId: string | null; text: string } | null>(startDraft ? { blockId: null, text: '' } : null);
-  const setDraft = (d: { blockId: string | null; text: string } | null) => { setDraftState(d); onDraftDirty?.(!!d?.text.trim()); if (!d) onDraftEnd?.(); };
-  const [busy, setBusy] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
 
-  const postits = unit ? snap.blocks.filter((b) => b.nodeId === unit.id && b.kind === 'postit').sort(comparePosition) : [];
-  if (!unit || (!postits.length && !draft)) return null;
-  const at = Math.min(index, Math.max(0, postits.length - 1));
-  const shown = spread ? postits : postits.slice(at, at + 1);
+  if (!unit) return null;
+  const postits = snap.blocks.filter((b) => b.nodeId === unit.id && b.kind === 'postit').sort(comparePosition);
 
-  async function save() {
-    if (!draft || !draft.text.trim() || busy) return;
-    setBusy(true);
-    try {
-      const body = { markdown: draft.text.trim(), mediaKeys: [] };
-      if (draft.blockId) {
-        const block = postits.find((b) => b.id === draft.blockId)!;
-        await port.saveRevision({ blockId: block.id, draft: body, source: 'user-edit', baseRevisionId: block.currentRevisionId });
-      } else {
-        await port.createPostit(unit!.id, body);
-        setIndex(postits.length);
-      }
-      await refresh(snap.subject.id);
-      setDraft(null);
-    } catch { toast('포스트잇을 저장하지 못했어요.', 'error'); }
-    finally { setBusy(false); }
+  async function create(text: string) {
+    setAdding(false);
+    if (!text.trim()) return;
+    try { await port.createPostit(unit!.id, { markdown: text.trim(), mediaKeys: [] }); await refresh(snap.subject.id); }
+    catch { toast('포스트잇을 저장하지 못했어요.', 'error'); }
   }
-
+  async function update(block: ContentBlock, rev: BlockRevision | undefined, text: string) {
+    setEditing(null);
+    if (!text.trim() || text.trim() === rev?.markdown) return; // 비우거나 그대로면 원래 글 유지
+    try {
+      await port.saveRevision({ blockId: block.id, draft: { markdown: text.trim(), mediaKeys: rev?.mediaKeys ?? [] }, source: 'user-edit', baseRevisionId: block.currentRevisionId });
+      await refresh(snap.subject.id);
+    } catch { toast('포스트잇을 저장하지 못했어요.', 'error'); }
+  }
   async function remove(blockId: string) {
-    setBusy(true);
-    try { await port.deleteBlock(blockId); await refresh(snap.subject.id); setIndex(Math.max(0, at - 1)); }
+    try { await port.deleteBlock(blockId); await refresh(snap.subject.id); }
     catch { toast('지우지 못했어요.', 'error'); }
-    finally { setBusy(false); }
   }
 
   return (
     <div className="pi">
-      <header className="pi-head">
-        <span className="pi-unit" title={unit.label}>{unit.label}</span>
-        {postits.length > 1 && !spread && (
-          <span className="pi-pager">
-            <button aria-label="이전 포스트잇" disabled={at === 0} onClick={() => setIndex(at - 1)}><ChevronLeft size={14} /></button>
-            <span>{at + 1}/{postits.length}</span>
-            <button aria-label="다음 포스트잇" disabled={at >= postits.length - 1} onClick={() => setIndex(at + 1)}><ChevronRight size={14} /></button>
-          </span>
-        )}
-        {postits.length > 1 && <Button size="small" variant="ghost" aria-pressed={spread} onClick={() => setSpread((v) => !v)}>{spread ? '⊟ 한 장씩' : '⊞ 모두 펼치기'}</Button>}
-      </header>
-
-      {shown.map((b) => draft?.blockId === b.id ? null : (
-        <PostitNote key={b.id} block={b} rev={snap.revisions[b.id]} snap={snap} urls={urls} busy={busy}
-          onEdit={() => setDraft({ blockId: b.id, text: snap.revisions[b.id]?.markdown ?? '' })} onRemove={() => void remove(b.id)} />
+      <p className="pi-unit" title={unit.label}>{unit.label}</p>
+      {adding
+        ? <div className="pi-note editing"><NoteArea initial="" placeholder="내 말로 정리하거나, 설명이 마음에 안 들면 여기에 고쳐 적어요" onCommit={(t) => void create(t)} /></div>
+        : <button className="pi-new" onClick={() => setAdding(true)} aria-label={`${unit.label}에 포스트잇 붙이기`} title="포스트잇 붙이기"><Plus size={18} aria-hidden /></button>}
+      {postits.map((b) => (
+        <PostitNote key={b.id} block={b} rev={snap.revisions[b.id]} snap={snap} urls={urls} editing={editing === b.id}
+          onEdit={() => setEditing(b.id)} onCommit={(t) => void update(b, snap.revisions[b.id], t)} onRemove={() => void remove(b.id)} />
       ))}
-
-      {draft ? (
-        <div className="pi-note editing">
-          <textarea className="ui-input" autoFocus rows={5} value={draft.text} placeholder="내 말로 정리하거나, 설명이 마음에 안 들면 여기에 고쳐 적어요" onChange={(e) => setDraft({ ...draft, text: e.target.value })}
-            onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) void save(); if (e.key === 'Escape') setDraft(null); }} />
-          <div className="pi-tools">
-            <Button size="small" variant="primary" disabled={busy || !draft.text.trim()} onClick={() => void save()}>붙이기</Button>
-            <Button size="small" variant="ghost" onClick={() => setDraft(null)}>취소</Button>
-          </div>
-        </div>
-      ) : null}
     </div>
   );
 }
 
-/** 포스트잇 한 장: 글 + 그림. 누르고 캡처를 Ctrl+V 하거나 끌어다 놓으면 그림이 붙는다 */
-function PostitNote({ block, rev, snap, urls, busy, onEdit, onRemove }: {
-  block: ContentBlock; rev?: BlockRevision; snap: SubjectSnapshot; urls: Map<string, string>; busy: boolean; onEdit: () => void; onRemove: () => void;
+/** 포스트잇 한 장: 누르면 고치기, 모서리 🗑(두 번 눌러 지우기), 누른 채 Ctrl+V로 그림 */
+function PostitNote({ block, rev, snap, urls, editing, onEdit, onCommit, onRemove }: {
+  block: ContentBlock; rev?: BlockRevision; snap: SubjectSnapshot; urls: Map<string, string>; editing: boolean;
+  onEdit: () => void; onCommit: (text: string) => void; onRemove: () => void;
 }) {
   const add = useAddImageToBlock(snap.subject.id, rev);
+  const [confirm, setConfirm] = useState(false);
   return (
-    <div className={`pi-note ${add.over ? 'drop-over' : ''}`} tabIndex={0} aria-label="포스트잇" data-block={block.id} {...add.handlers}>
+    <div className={`pi-note ${editing ? 'editing' : ''} ${add.over ? 'drop-over' : ''}`} tabIndex={editing ? -1 : 0} aria-label="포스트잇" data-block={block.id}
+      onClick={() => { if (!editing) onEdit(); }} onKeyDown={(e) => { if (!editing && e.key === 'Enter') onEdit(); }}
+      onMouseLeave={() => setConfirm(false)} {...add.handlers}>
       <MediaList keys={rev?.mediaKeys ?? []} assets={snap.assets} urls={urls} />
-      <Markdown markdown={rev?.markdown ?? ''} resolveAsset={(k) => urls.get(k)} />
-      <div className="pi-tools">
-        <button onClick={onEdit}>고치기</button>
-        <button onClick={onRemove} disabled={busy}>지우기</button>
-        <span className="pi-paste">{add.busy ? '올리는 중…' : '🖼️ Ctrl+V로 그림'}</span>
-      </div>
+      {editing ? <NoteArea initial={rev?.markdown ?? ''} onCommit={onCommit} /> : <Markdown markdown={rev?.markdown ?? ''} resolveAsset={(k) => urls.get(k)} />}
+      {add.busy && <p className="pi-busy" role="status">그림 올리는 중…</p>}
+      {!editing && (
+        <button className={`pi-del ${confirm ? 'confirm' : ''}`} aria-label={confirm ? '정말 지우기' : '포스트잇 지우기'} title={confirm ? '한 번 더 누르면 지워요' : '지우기'}
+          onClick={(e) => { e.stopPropagation(); if (confirm) onRemove(); else setConfirm(true); }}>
+          {confirm ? '지우기?' : <Trash2 size={13} aria-hidden />}
+        </button>
+      )}
     </div>
   );
 }

@@ -34,6 +34,13 @@ const nothing: Step[] = [];
 
 const openSample: Step = click('.mg-head [aria-label="학습 시작"]');
 const pickToc = (label: string): Step => click('.toc-label', label);
+/** 포스트잇은 칸을 벗어나면 저장된다 */
+const blurActive: Step = (d) => {
+  // 보드 iframe은 포커스가 없을 수 있어 blur 대신 focusout을 직접 보낸다
+  const t = d.querySelector('.pi-input');
+  const win = d.defaultView as (Window & typeof globalThis) | null;
+  if (t && win) t.dispatchEvent(new win.FocusEvent('focusout', { bubbles: true }));
+};
 const LIVE_NOW = '2026-11-10T10:40:00+09:00'; // 화요일 수업 중
 
 /** iframe 안에서 그림 파일을 만들어 끌어다 놓는다 (캡처 Ctrl+V 대신) */
@@ -206,8 +213,8 @@ export const LANES: Lane[] = [
       },
       {
         id: 'postit', title: '포스트잇 스택',
-        steps: [openSample, pickToc('1.1.1'), click('.read-unit.active .unit-rail button[aria-label$="포스트잇 붙이기"]'), fill('.pi-note textarea', '내 정리: 커널 + 도구 + 셸 = 운영체제'), click('.pi-note button', '붙이기'),
-          click('.pi-add'), fill('.pi-note textarea', '시험: 배포판 예시 3개 외우기'), click('.pi-note button', '붙이기')],
+        steps: [openSample, pickToc('1.1.1'), click('.pi-new'), fill('.pi-note textarea', '내 정리: 커널 + 도구 + 셸 = 운영체제'), blurActive,
+          click('.pi-new'), fill('.pi-note textarea', '시험: 배포판 예시 3개 외우기'), blurActive],
         data: { input: ['내 메모(마크다운)'], store: ['ContentBlock(kind=postit, 같은 단원) + BlockRevision(user-edit)'], show: ['지금 보는 개념 Box와 1:1 · 1/n 넘기기 · ⊞ 모두 펼치기'] },
       },
       {
