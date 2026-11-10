@@ -206,7 +206,7 @@ export const LANES: Lane[] = [
       },
       {
         id: 'postit', title: '포스트잇 스택',
-        steps: [openSample, pickToc('1.1.1'), click('.pi-add'), fill('.pi-note textarea', '내 정리: 커널 + 도구 + 셸 = 운영체제'), click('.pi-note button', '붙이기'),
+        steps: [openSample, pickToc('1.1.1'), click('.read-unit.active .unit-rail button[aria-label$="포스트잇 붙이기"]'), fill('.pi-note textarea', '내 정리: 커널 + 도구 + 셸 = 운영체제'), click('.pi-note button', '붙이기'),
           click('.pi-add'), fill('.pi-note textarea', '시험: 배포판 예시 3개 외우기'), click('.pi-note button', '붙이기')],
         data: { input: ['내 메모(마크다운)'], store: ['ContentBlock(kind=postit, 같은 단원) + BlockRevision(user-edit)'], show: ['지금 보는 개념 Box와 1:1 · 1/n 넘기기 · ⊞ 모두 펼치기'] },
       },

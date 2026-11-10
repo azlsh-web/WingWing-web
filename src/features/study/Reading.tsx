@@ -3,19 +3,19 @@
  * TTS는 브릿지만 이어 읽는다.
  */
 import { useEffect, useRef, useState } from 'react';
-import { PenLine, Play, Square } from 'lucide-react';
+import { History, Pencil, Play, Square, StickyNote } from 'lucide-react';
 import type { BlockRevision, Id, MasteryStat, SubjectSnapshot, TreeNode } from '../../types/schema';
 import { Button, Markdown, MasteryRing, stripCites } from '../../ui';
 
 import type { Unit } from './content';
-import { EditableBlock, UnitTitle } from './Edit';
+import { UnitEdit, UnitHistory, UnitTitle } from './Edit';
 import { MediaList, useAddImageToBlock } from './images';
 import { PenTool } from './PenTool';
 
 /** mediaKeys로 위에 먼저 보여 준 그림은 본문에서 한 번 더 그리지 않는다 */
 function stripShown(markdown: string, keys: string[]) {
   if (!keys.length) return markdown;
-  return stripCites(markdown).replace(/\$([^$]+)\$/g, (_, m: string) => m.replace(/\rightarrow|\to/g, '에서 ')).replace(/!\[[^\]]*\]\(fig:([A-Za-z0-9_-]+)\)/g, (m, key: string) => (keys.includes(key) ? '' : m));
+  return markdown.replace(/!\[[^\]]*\]\(fig:([A-Za-z0-9_-]+)\)/g, (m, key: string) => (keys.includes(key) ? '' : m));
 }
 
 /** 읽어 줄 글: 마크다운 기호와 그림을 뺀다 */
@@ -34,14 +34,12 @@ type Props = {
   focusUnitId: Id | null; // 들어올 때 이 단원으로 스크롤
   postitCount: Map<Id, number>;
   onActiveUnit: (id: Id) => void;
-  onQuizUnit: (id: Id) => void;
+  onAddPostit: (id: Id) => void;
 };
 
-export function Reading({ snap, units, title, mastery, urls, activeUnitId, focusUnitId, postitCount, onActiveUnit, onQuizUnit }: Props) {
+export function Reading({ snap, units, title, mastery, urls, activeUnitId, focusUnitId, postitCount, onActiveUnit, onAddPostit }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const [speaking, setSpeaking] = useState<Id | null>(null);
-  const subjectId = snap.subject.id;
-  const resolve = (key: string) => urls.get(key);
   const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
   // 이어 듣기: 단원마다 브릿지 → 개념 구어체(숨김) 순서. 개념 Box(개조식)는 읽지 않는다
   const lines = units.flatMap((u) => [u.bridge?.markdown, u.speech?.markdown].filter((t): t is string => !!t?.trim()).map((t) => ({ node: u.node, text: t })));
@@ -87,28 +85,54 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, focus
           ? <Button size="small" onClick={stop}><Square size={13} aria-hidden />멈춤</Button>
           : <Button size="small" onClick={play} title="설명과 개념을 구어체로 이어 읽어요"><Play size={13} aria-hidden />이어 듣기</Button>)}
       </header>
-      {units.map(({ node, bridge, concept }) => (
-        <section key={node.id} className={`read-unit ${activeUnitId === node.id ? 'active' : ''}`}>
-          {bridge && (
-            <div className={`read-bridge ${speaking === node.id ? 'speaking' : ''}`} data-bridge={node.id}>
-              <EditableBlock rev={bridge} subjectId={subjectId} kind="bridge" assets={urls}>
-                {bridge.markdown.trim() ? <div data-mark-block={bridge.blockId}><Markdown markdown={stripShown(bridge.markdown, bridge.mediaKeys)} resolveAsset={resolve} /></div> : <p className="muted ed-empty">설명이 비어 있어요. 연필을 눌러 적을 수 있어요.</p>}
-              </EditableBlock>
-            </div>
-          )}
-          <ConceptBox node={node} concept={concept} snap={snap} urls={urls} stat={mastery.get(node.id)} postits={postitCount.get(node.id) ?? 0}
-            onActive={() => onActiveUnit(node.id)} onQuiz={() => onQuizUnit(node.id)} />
-        </section>
+      {units.map((u) => (
+        <UnitView key={u.node.id} unit={u} snap={snap} urls={urls} stat={mastery.get(u.node.id)} postits={postitCount.get(u.node.id) ?? 0}
+          active={activeUnitId === u.node.id} speaking={speaking === u.node.id} onActive={() => onActiveUnit(u.node.id)} onAddPostit={() => onAddPostit(u.node.id)} />
       ))}
       <PenTool root={root} snap={snap} onPostit={onActiveUnit} />
     </div>
   );
 }
 
-/** 개념 Box: 그림(또는 빈 그림 자리)이 맨 위, 그다음 요약. 어디서든 캡처를 Ctrl+V/끌어놓으면 그림이 더해진다 */
-function ConceptBox({ node, concept, snap, urls, stat, postits, onActive, onQuiz }: {
+/** 단원 하나: 브릿지 + 개념 Box. 오른쪽 바깥에 [✏️ 고치기] [🕘 버전 기록] [🟨 포스트잇] 세로 줄 */
+function UnitView({ unit, snap, urls, stat, postits, active, speaking, onActive, onAddPostit }: {
+  unit: Unit; snap: SubjectSnapshot; urls: Map<string, string>; stat?: MasteryStat; postits: number; active: boolean; speaking: boolean;
+  onActive: () => void; onAddPostit: () => void;
+}) {
+  const { node, bridge, concept } = unit;
+  const [mode, setMode] = useState<'view' | 'edit' | 'history'>('view');
+  const subjectId = snap.subject.id;
+  const done = () => setMode('view');
+  const editable = !!(bridge || concept);
+  return (
+    <section className={`read-unit ${active ? 'active' : ''}`}>
+      {editable && mode === 'view' && (
+        <div className="unit-rail" aria-label={`${node.label} 도구`}>
+          <button onClick={() => { onActive(); setMode('edit'); }} title="설명·개념 고치기" aria-label={`${node.label} 고치기`}><Pencil size={15} aria-hidden /></button>
+          <button onClick={() => { onActive(); setMode('history'); }} title="버전 기록" aria-label={`${node.label} 버전 기록`}><History size={15} aria-hidden /></button>
+          <button onClick={onAddPostit} title="포스트잇 붙이기" aria-label={`${node.label}에 포스트잇 붙이기`}><StickyNote size={15} aria-hidden /></button>
+        </div>
+      )}
+      {mode === 'edit' ? <UnitEdit node={node} bridge={bridge} concept={concept} subjectId={subjectId} assets={urls} onDone={done} />
+        : mode === 'history' ? <UnitHistory node={node} bridge={bridge} concept={concept} subjectId={subjectId} assets={urls} onDone={done} />
+        : (
+          <>
+            {bridge && (
+              <div className={`read-bridge ${speaking ? 'speaking' : ''}`} data-bridge={node.id}>
+                {bridge.markdown.trim() ? <div data-mark-block={bridge.blockId}><Markdown markdown={stripShown(bridge.markdown, bridge.mediaKeys)} resolveAsset={(k) => urls.get(k)} /></div> : <p className="muted ed-empty">설명이 비어 있어요. 오른쪽 ✏️로 적을 수 있어요.</p>}
+              </div>
+            )}
+            <ConceptBox node={node} concept={concept} snap={snap} urls={urls} stat={stat} postits={postits} onActive={onActive} />
+          </>
+        )}
+    </section>
+  );
+}
+
+/** 개념 Box: 그림이 맨 위, 그다음 요약. 어디서든 캡처를 Ctrl+V/끌어놓으면 그림이 더해진다 */
+function ConceptBox({ node, concept, snap, urls, stat, postits, onActive }: {
   node: TreeNode; concept?: BlockRevision; snap: SubjectSnapshot; urls: Map<string, string>; stat?: MasteryStat; postits: number;
-  onActive: () => void; onQuiz: () => void;
+  onActive: () => void;
 }) {
   const subjectId = snap.subject.id;
   const add = useAddImageToBlock(subjectId, concept);
@@ -118,14 +142,13 @@ function ConceptBox({ node, concept, snap, urls, stat, postits, onActive, onQuiz
         <MasteryRing stat={stat} />
         <UnitTitle node={node} subjectId={subjectId} />
         {postits > 0 && <span className="read-postits" title="포스트잇">🟨 {postits}</span>}
-        <Button size="small" variant="ghost" aria-label={`${node.label} 문제 풀기`} title="이 개념 문제 풀기" onClick={(e) => { e.stopPropagation(); onQuiz(); }}><PenLine size={14} aria-hidden />문제</Button>
       </header>
       {concept ? (
-        <EditableBlock rev={concept} subjectId={subjectId} kind="concept" assets={urls}>
+        <>
           <MediaList keys={concept.mediaKeys} assets={snap.assets} urls={urls} />
           <div data-mark-block={concept.blockId}><Markdown markdown={stripShown(concept.markdown, concept.mediaKeys)} resolveAsset={(k) => urls.get(k)} /></div>
           {add.busy && <p className="read-paste-hint" role="status">그림 올리는 중…</p>}
-        </EditableBlock>
+        </>
       ) : <p className="muted">아직 내용이 없어요.</p>}
     </article>
   );

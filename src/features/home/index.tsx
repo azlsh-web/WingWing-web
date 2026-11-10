@@ -3,12 +3,13 @@
  * 카드: 이름 [✏️] … [▶ 학습 시작] [🪄], 아래 수업·시험과 오른쪽 간단 통계(누르면 3열 자세히). 과목을 눌러도 학습으로 바로 넘어가지 않는다.
  */
 import { useEffect, useState } from 'react';
-import { Pencil, Play, Plus } from 'lucide-react';
+import { Pencil, Play, Plus, Settings2, Trash2 } from 'lucide-react';
 import type { HomeScreenProps } from '../../app/contracts';
 import { clockNow, localDate, findNode, buildTree, liveSlot, progressUnitId, quizBuckets, unappliedLectures } from '../../core';
-import { useAllSnapshots } from '../../data/DataProvider';
+import { useAllSnapshots, useData } from '../../data/DataProvider';
+import { useQueryClient } from '@tanstack/react-query';
 import type { SubjectSnapshot } from '../../types/schema';
-import { Button } from '../../ui';
+import { Button, Modal, useToast } from '../../ui';
 import { SubjectForm } from './SubjectForm';
 import { DAYS, EXAM_TYPE_LABEL } from './labels';
 import { SubjectStats } from './Stats';
@@ -97,7 +98,29 @@ export function HomeScreen({ onOpen, renderMagic }: HomeScreenProps) {
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [flash, setFlash] = useState(0); // 고를 때마다 바뀌어 카드 반짝임을 다시 돌린다
   const [side, setSide] = useState<Side>(null);
+  const [managing, setManaging] = useState(false);
+  const [deleting, setDeleting] = useState<SubjectSnapshot | null>(null);
+  const [busy, setBusy] = useState(false);
+  const port = useData();
+  const client = useQueryClient();
+  const toast = useToast();
   const now = useNow(30_000);
+
+  async function removeSubject(snap: SubjectSnapshot) {
+    setBusy(true);
+    try {
+      await port.deleteSubject(snap.subject.id);
+      if (pickedId === snap.subject.id) setPickedId(null);
+      if (side?.subjectId === snap.subject.id) setSide(null);
+      await client.invalidateQueries();
+      toast(`${snap.subject.name} 과목을 지웠어요.`);
+      setDeleting(null);
+    } catch {
+      toast('과목을 지우지 못했어요. 다시 시도해 주세요.', 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
   const live = snapshots.filter((x) => liveSlot(x.subject, now));
   // 고른 과목을 2열 맨 위로 올리고, 나머지는 원래 순서대로
   const ordered = pickedId ? [...snapshots].sort((a, b) => Number(b.subject.id === pickedId) - Number(a.subject.id === pickedId)) : snapshots;
@@ -122,11 +145,25 @@ export function HomeScreen({ onOpen, renderMagic }: HomeScreenProps) {
               <button className={pickedId === x.subject.id ? 'on' : ''} aria-current={pickedId === x.subject.id} onClick={() => pick(x.subject.id)}>
                 <span className="side-name">{live.includes(x) && <span className="live-dot small" aria-label="수업 중" />}{x.subject.name}</span>
               </button>
+              {managing && <button className="side-del" onClick={() => setDeleting(x)} aria-label={`${x.subject.name} 지우기`} title="과목 지우기"><Trash2 size={15} aria-hidden /></button>}
             </li>
           ))}
         </ul>
         <Button variant="ghost" className="side-add" onClick={() => setCreating(true)}><Plus size={16} aria-hidden />새 과목</Button>
+        {snapshots.length > 0 && (
+          <Button variant="ghost" className="side-manage" aria-pressed={managing} onClick={() => setManaging(!managing)}>
+            <Settings2 size={16} aria-hidden />{managing ? '관리 끝내기' : '과목 관리'}
+          </Button>
+        )}
       </aside>
+
+      <Modal open={!!deleting} title="과목을 지울까요?" onClose={() => !busy && setDeleting(null)}
+        actions={<>
+          <Button variant="ghost" disabled={busy} onClick={() => setDeleting(null)}>취소</Button>
+          <Button variant="danger" disabled={busy} onClick={() => deleting && void removeSubject(deleting)}>{busy ? '지우는 중…' : '영구히 지우기'}</Button>
+        </>}>
+        <p><strong>{deleting?.subject.name}</strong>의 목차·설명·포스트잇·문제·풀이 기록·자료 보관함이 모두 지워져요. 되돌릴 수 없어요.</p>
+      </Modal>
 
       <main className="home-main">
         {live.map((x) => <LiveBanner key={x.subject.id} snap={x} onOpen={onOpen} now={now} />)}

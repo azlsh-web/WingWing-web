@@ -1,4 +1,4 @@
-/** 3열 포스트잇 스택: 2열 개념 Box와 1:1(단원). 기본은 한 장씩 넘겨보기, ⊞로 모두 펼치기. */
+/** 3열 포스트잇 스택: 2열 단원과 1:1. 기본은 한 장씩 넘겨보기, ⊞로 모두 펼치기. 붙이기는 2열 단원 오른쪽 [🟨]·펜툴·위 [+ 붙이기] */
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { comparePosition } from '../../core';
@@ -7,18 +7,22 @@ import type { BlockRevision, ContentBlock, SubjectSnapshot, TreeNode } from '../
 import { MediaList, useAddImageToBlock } from './images';
 import { Button, Markdown, useToast } from '../../ui';
 
-export function Postits({ snap, unit, urls }: { snap: SubjectSnapshot; unit: TreeNode | null; urls: Map<string, string> }) {
+/** 평소에는 비어 있고, 그 단원에 포스트잇이 있거나 새로 쓰는 중일 때만 보인다 */
+export function Postits({ snap, unit, urls, startDraft = false, onDraftEnd }: {
+  snap: SubjectSnapshot; unit: TreeNode | null; urls: Map<string, string>; startDraft?: boolean; onDraftEnd?: () => void;
+}) {
   const port = useData();
   const refresh = useRefreshSubject();
   const toast = useToast();
   const [index, setIndex] = useState(0);
   const [spread, setSpread] = useState(false);
-  const [draft, setDraft] = useState<{ blockId: string | null; text: string } | null>(null);
+  const [draft, setDraftState] = useState<{ blockId: string | null; text: string } | null>(startDraft ? { blockId: null, text: '' } : null);
+  const setDraft = (d: { blockId: string | null; text: string } | null) => { setDraftState(d); if (!d) onDraftEnd?.(); };
   const [busy, setBusy] = useState(false);
 
   const title = <span className="col3-title">🟨 포스트잇</span>;
-  if (!unit) return <><div className="col3-top">{title}</div><p className="muted pi-empty">2열에서 개념 Box를 고르면 그 단원의 포스트잇이 여기에 보여요.</p></>;
-  const postits = snap.blocks.filter((b) => b.nodeId === unit.id && b.kind === 'postit').sort(comparePosition);
+  const postits = unit ? snap.blocks.filter((b) => b.nodeId === unit.id && b.kind === 'postit').sort(comparePosition) : [];
+  if (!unit || (!postits.length && !draft)) return null;
   const at = Math.min(index, Math.max(0, postits.length - 1));
   const shown = spread ? postits : postits.slice(at, at + 1);
 
@@ -79,7 +83,7 @@ export function Postits({ snap, unit, urls }: { snap: SubjectSnapshot; unit: Tre
             <Button size="small" variant="ghost" onClick={() => setDraft(null)}>취소</Button>
           </div>
         </div>
-      ) : !postits.length && <p className="muted pi-empty">아직 없어요. 오른쪽 위 [+ 붙이기]나 2열 글자를 골라 펜툴의 포스트잇 버튼으로 붙여요.</p>}
+      ) : null}
     </div>
   );
 }

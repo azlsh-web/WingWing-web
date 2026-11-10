@@ -27,7 +27,11 @@
 .side-list button.on { background: var(--color-surface); box-shadow: inset 3px 0 0 var(--color-accent); }
 .side-name { flex: 1; display: flex; align-items: center; gap: var(--space-2); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .side-count { min-width: 20px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--color-warn-soft); color: var(--color-warn); font-size: 11px; text-align: center; }
-.side-add { justify-content: flex-start; }
+.side-add, .side-manage { justify-content: flex-start; }
+.side-manage { margin-top: auto; color: var(--color-text-muted); }
+.side-list li { display: flex; align-items: center; gap: 2px; }
+.side-list li > button:first-child { flex: 1; min-width: 0; }
+.side-list .side-del { flex: none; width: 32px; justify-content: center; color: var(--color-danger); }
 
 .home-main { padding: var(--space-6) var(--space-8); max-width: 980px; width: 100%; display: grid; gap: var(--space-4); align-content: start; }
 .home-heading { display: flex; align-items: baseline; gap: var(--space-3); }

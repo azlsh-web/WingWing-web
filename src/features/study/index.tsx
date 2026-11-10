@@ -49,6 +49,13 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
   const mastery = useMemo(() => (snap ? computeMastery(tree, snap.quizzes, snap.attempts) : new Map()), [snap, tree]);
   const fresh = useMemo(() => (snap ? freshUnits(snap) : new Set<Id>()), [snap]);
   const onActiveUnit = useCallback((id: Id) => setActiveUnitId(id), []);
+  // 2열 단원 오른쪽 [🟨]를 누르면 그 단원 포스트잇을 3열에 새로 쓰기 시작한다
+  const [postitAsk, setPostitAsk] = useState<{ unitId: Id; n: number } | null>(null);
+  const addPostit = useCallback((id: Id) => {
+    setActiveUnitId(id);
+    setSide({ kind: 'postit' });
+    setPostitAsk((p) => ({ unitId: id, n: (p?.n ?? 0) + 1 }));
+  }, []);
 
   if (isError) return <div className="subject-msg">과목을 불러오지 못했어요. <Button size="small" onClick={() => void refetch()}>다시 시도</Button></div>;
   if (!snap) return <div className="subject-msg muted" role="status">불러오는 중…</div>;
@@ -73,6 +80,7 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
     setFocusUnitId(id);
     if (id) { const n = findNode(tree, id); if (n?.kind === 'unit') setActiveUnitId(id); }
   }
+  const asking = !!postitAsk && postitAsk.unitId === activeUnit?.id;
   const challenge = (scope?: Id[]) => setSide({ kind: 'challenge', scope: scope ?? (selectedId ? [selectedId] : activeUnit ? [activeUnit.id] : []), visit: Date.now() });
 
   const notesUnitIds = selected ? new Set(unitsInScope(tree, [selected.id]).map((u) => u.id)) : undefined;
@@ -91,7 +99,8 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
         onClose={() => setSide({ kind: 'postit' })} onMore={() => challenge()} urls={urls} />
     ) : (
       <>
-        <Postits key={activeUnit?.id ?? 'none'} snap={snap} unit={activeUnit} urls={urls} />
+        <Postits key={`${activeUnit?.id ?? 'none'}:${asking ? postitAsk.n : 0}`} snap={snap} unit={activeUnit} urls={urls}
+          startDraft={asking} onDraftEnd={() => setPostitAsk(null)} />
       </>
     );
 
@@ -99,7 +108,11 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
     <div className="subject">
       <header className="subject-top">
         <button className="subject-back" onClick={onHome} aria-label="홈으로"><ArrowLeft size={18} aria-hidden /></button>
-        <h1 className="subject-name">{snap.subject.name}</h1>
+        <div className="lens" role="tablist" aria-label="보기">
+          <button role="tab" aria-selected={tab === 'study'} onClick={() => setTab('study')}>📖 학습</button>
+          <button role="tab" aria-selected={tab === 'notes'} onClick={() => setTab('notes')}>📒 오답노트{wrongCount > 0 && <span className="tab-badge">{wrongCount}</span>}</button>
+        </div>
+        <span className="subject-spacer" />
         <button className={`magic-btn ${side.kind === 'magic' ? 'on' : ''}`} onClick={() => { setTab('study'); setSide(side.kind === 'magic' ? { kind: 'postit' } : { kind: 'magic' }); }}
           aria-label="마술봉: 자료 넣고 목차·설명 채우기" title="마술봉: 자료 넣고 목차·설명 채우기">
           🪄{waiting > 0 && <span className="toc-badge">{waiting}</span>}
@@ -109,15 +122,12 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
           aria-label="문제 도전: 범위를 골라 새 문제 만들기" title={tree.length ? '⚔️ 문제 도전: 범위를 골라 새 문제 만들기' : '목차가 생기면 문제를 만들 수 있어요'}>
           ⚔️
         </button>
-        <div className="lens" role="tablist" aria-label="보기">
-          <button role="tab" aria-selected={tab === 'study'} onClick={() => setTab('study')}>📖 학습</button>
-          <button role="tab" aria-selected={tab === 'notes'} onClick={() => setTab('notes')}>📒 오답노트{wrongCount > 0 && <span className="tab-badge">{wrongCount}</span>}</button>
-        </div>
       </header>
 
       <div className={`subject-grid mode-${mode}`}>
         <aside className="col col-1 col-scroll">
           <Toc
+            title={snap.subject.name}
             tree={tree}
             mastery={mastery}
             fresh={fresh}
@@ -157,7 +167,7 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
               ) : (
                 <Reading snap={snap} units={readUnits} title={readScope?.label ?? snap.subject.name} mastery={mastery} urls={urls}
                   activeUnitId={activeUnit?.id ?? null} focusUnitId={focusUnitId} postitCount={postitCount}
-                  onActiveUnit={onActiveUnit} onQuizUnit={(id) => challenge([id])} />
+                  onActiveUnit={onActiveUnit} onAddPostit={addPostit} />
               )}
             </main>
             <aside className={`col col-scroll ${mode === 'quiz-closed' ? 'col-23' : 'col-3'}`}>{sidePanel}</aside>

@@ -12,10 +12,12 @@ type Props = {
   selectedId: Id | null;
   openIds: Set<Id>; // 선택한 노드의 조상은 늘 펼친다
   onSelect: (id: Id | null) => void;
+  /** 맨 위 과목명. 누르면 전체 범위 */
+  title: string;
   footer?: ReactNode;
 };
 
-export function Toc({ tree, mastery, fresh, selectedId, openIds, onSelect, footer }: Props) {
+export function Toc({ tree, mastery, fresh, selectedId, openIds, onSelect, title, footer }: Props) {
   const [closed, setClosed] = useState<Set<Id>>(new Set());
   const toggle = (id: Id) => setClosed((prev) => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; });
 
@@ -38,7 +40,7 @@ export function Toc({ tree, mastery, fresh, selectedId, openIds, onSelect, foote
 
   return (
     <nav className="toc" aria-label="목차">
-      <button className={`toc-all ${selectedId === null ? 'on' : ''}`} onClick={() => onSelect(null)}>전체 범위</button>
+      <button className={`toc-all ${selectedId === null ? 'on' : ''}`} onClick={() => onSelect(null)} title="과목 전체 보기">{title}</button>
       {tree.length ? <ul role="tree" className="toc-tree">{tree.map((n) => render(n, 0))}</ul> : <p className="toc-empty muted">아직 목차가 없어요.</p>}
       {tree.length > 0 && <p className="toc-legend muted"><MasteryRing stat={{ nodeId: '', correct: 1, wrong: 0, unsolved: 0, status: 'done' }} />모두 정답 <MasteryRing stat={{ nodeId: '', correct: 1, wrong: 0, unsolved: 1, status: 'neutral' }} />일부 <MasteryRing stat={{ nodeId: '', correct: 0, wrong: 0, unsolved: 1, status: 'neutral' }} />안 풂</p>}
       {footer && <div className="toc-footer">{footer}</div>}
