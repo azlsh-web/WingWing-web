@@ -199,7 +199,7 @@ export const LANES: Lane[] = [
     id: 'study',
     title: '④ 공부 · 문제',
     desc: '읽고, 포스트잇을 붙이고, 문제로 확인한다. 풀 때마다 기록이 쌓이고 통계는 그 기록에서 계산한다',
-    arrows: ['▶ 학습 시작 / 단원', '🟨 포스트잇 붙이기', '홈 ❗ 오답 → 📒 오답노트', '채점하기', '⚔️ 도전에서 개념 옆에 펴기', '홈 카드 간단 통계 → 3열 자세히'],
+    arrows: ['▶ 학습 시작 / 단원', '🟨 포스트잇 붙이기', '홈 ❗ 오답 → 📒 오답노트', '채점하기', '⚔️ 도전: 클로즈북 5지선다는 2열 흐리게', '홈 카드 간단 통계 → 3열 자세히'],
     scenes: [
       {
         id: 'queue', title: '홈 · 과목 카드',
@@ -228,8 +228,8 @@ export const LANES: Lane[] = [
         data: { store: ['QuizAttempt 한 줄 추가(고치지 않음)', 'QuizUserState.feedbackMemo'], show: ['선지별 해설 + 내 오답 메모 동시 공개'] },
       },
       {
-        id: 'open-book', title: '오픈북 레이아웃',
-        steps: [openSample, pickToc('2.2.2'), openChallenge, click('.ch .ai-copy button'), fill('.ch .ai-answer', QUIZ_TXT), click('.ch .ai-go'), click('button', '개념 옆에 펴기')],
+        id: 'open-book', title: '⚔️ 풀이 (클로즈북 5지선다)',
+        steps: [openSample, pickToc('2.2.2'), openChallenge, click('.ch .ai-copy button'), fill('.ch .ai-answer', QUIZ_TXT), click('.ch .ai-go')],
         data: { show: ['2열 개념은 그대로, 3열이 문제 패널'] },
       },
       {

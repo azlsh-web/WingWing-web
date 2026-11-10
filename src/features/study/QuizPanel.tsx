@@ -2,7 +2,7 @@
  * 문제 도전 패널. 오픈북이면 3열(개념 옆), 클로즈북·미정이면 2열 전체(시험지).
  * 선지별 해설과 내 오답 메모는 채점 직후에 함께 열린다. 연습장은 문제마다 따로.
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Star, X } from 'lucide-react';
 import type { QuizFilter } from '../../app/contracts';
 import { quizBuckets } from '../../core';
@@ -24,9 +24,10 @@ type Props = {
   unitIds?: Set<Id>;
   scopeTitle: string;
   initialFilter: QuizFilter;
-  openBook: boolean;
-  layoutNote: string;
-  onToggleLayout: () => void;
+  /** 풀이 방식 안내 한 줄 (예: "기말(클로즈북) — 5지선다는 개념을 가리고 풀어요") */
+  layoutNote?: string;
+  /** 지금 보는 문제가 바뀔 때 (오픈북이면 2열을 그 단원으로, 클로즈북 5지선다면 2열을 흐리게) */
+  onCurrent?: (quiz: Quiz | undefined, graded: boolean) => void;
   onClose?: () => void; // 없으면 닫기 버튼을 그리지 않는다 (📒 오답노트 탭)
   /** 방금 만든 문제만 풀 때 (⚔️ 도전 직후). 없으면 오답노트처럼 묶음으로 */
   onlyIds?: Id[];
@@ -38,7 +39,7 @@ type Props = {
 
 type Grade = { picked: number | null; correct: boolean | null };
 
-export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, openBook, layoutNote, onToggleLayout, onClose, onlyIds, title, onMore, urls }: Props) {
+export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, layoutNote, onCurrent, onClose, onlyIds, title, onMore, urls }: Props) {
   const buckets = quizBuckets(snap, unitIds);
   const pick = (f: QuizFilter): Exclude<QuizFilter, 'auto'> =>
     f !== 'auto' ? f : buckets.unsolved.length ? 'unsolved' : buckets.wrong.length ? 'wrong' : 'all';
@@ -57,6 +58,11 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, openBook, 
   const total = buckets.unsolved.length + buckets.wrong.length + buckets.correct.length;
   const quiz = quizzes[Math.min(at, quizzes.length - 1)];
 
+  const currentId = quiz?.id;
+  const graded = !!(currentId && grades[currentId]);
+  useEffect(() => { onCurrent?.(currentId ? byId.get(currentId) : undefined, graded); }, [currentId, graded]); // eslint-disable-line react-hooks/exhaustive-deps -- 문제·채점이 바뀔 때만 알린다
+  useEffect(() => () => onCurrent?.(undefined, false), []); // eslint-disable-line react-hooks/exhaustive-deps -- 닫으면 2열을 원래대로
+
   function choose(f: Exclude<QuizFilter, 'auto'>) {
     setFilter(f);
     setOrder(listOf(f).map((q) => q.id));
@@ -64,13 +70,12 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, openBook, 
   }
 
   return (
-    <section className={`qp ${openBook ? 'open-book' : 'closed-book'}`} aria-label="문제 풀이">
+    <section className="qp" aria-label="문제 풀이">
       <header className="qp-head">
         <div className="qp-title">
           <strong>{title ?? '📒 오답노트'}</strong>
           <span className="muted">{scopeTitle}</span>
         </div>
-        <Button size="small" variant="ghost" onClick={onToggleLayout} title={layoutNote}>{openBook ? '시험지로 보기' : '개념 옆에 펴기'}</Button>
         {onClose && <Button size="small" variant="ghost" aria-label="문제 닫기" onClick={onClose}><X size={16} aria-hidden /></Button>}
       </header>
 
@@ -81,12 +86,12 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, openBook, 
         </div>
       ) : (
         <>
-          {onlyIds ? <p className="qp-note muted">방금 만든 문제 {quizzes.length}개 · {layoutNote} · 지난 문제는 📒 오답노트에서</p> : <div className="qp-filters" role="tablist" aria-label="문제 묶음">
+          {onlyIds ? <p className="qp-note muted">문제 {quizzes.length}개{layoutNote ? ` · ${layoutNote}` : ''}</p> : <div className="qp-filters" role="tablist" aria-label="문제 묶음">
             {FILTERS.map((f) => {
               const n = listOf(f.id).length;
               return <button key={f.id} role="tab" aria-selected={filter === f.id} disabled={!n} onClick={() => choose(f.id)}>{f.label} <b>{n}</b></button>;
             })}
-            <span className="qp-note muted">{layoutNote}</span>
+            {layoutNote && <span className="qp-note muted">{layoutNote}</span>}
           </div>}
 
           {!quiz ? (

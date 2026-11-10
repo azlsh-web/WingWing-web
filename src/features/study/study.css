@@ -500,3 +500,6 @@
 .ch-count { margin-left: auto; font-style: normal; font-size: 11px; color: var(--color-text-muted); white-space: nowrap; }
 .ch-count.none { color: var(--color-warn); font-weight: 700; }
 .ch-how { margin-bottom: var(--space-1); }
+
+/* 클로즈북 5지선다를 푸는 동안 2열 개념을 가린다 */
+.col-2.blurred > * { filter: blur(7px); pointer-events: none; user-select: none; transition: filter 0.2s; }

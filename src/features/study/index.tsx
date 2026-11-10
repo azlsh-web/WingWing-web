@@ -9,7 +9,7 @@ import { ArrowLeft } from 'lucide-react';
 import type { SubjectScreenProps } from '../../app/contracts';
 import { ancestorsOf, buildTree, computeMastery, currentExam, findNode, quizBuckets, unappliedLectures, unitsInScope } from '../../core';
 import { useAssetUrls, useSubjectSnapshot } from '../../data/DataProvider';
-import type { Id, SubjectSnapshot } from '../../types/schema';
+import type { Id, Quiz, SubjectSnapshot } from '../../types/schema';
 import { Button } from '../../ui';
 import { Challenge } from './Challenge';
 import { Postits } from './Postits';
@@ -43,7 +43,8 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
   const [focusUnitId, setFocusUnitId] = useState<Id | null>(target.nodeId ?? null);
   const [activeUnitId, setActiveUnitId] = useState<Id | null>(target.nodeId ?? null);
   const [side, setSide] = useState<Side>(target.challenge ? { kind: 'challenge', scope: [], visit: 0 } : target.vault ? { kind: 'magic' } : { kind: 'postit' });
-  const [layout, setLayout] = useState<'open' | 'closed' | null>(null);
+  // 지금 푸는 문제: 클로즈북 5지선다면 2열을 흐리게
+  const [solvingQuiz, setSolvingQuiz] = useState<{ quiz?: Quiz; graded: boolean }>({ graded: false });
 
   const tree = useMemo(() => (snap ? buildTree(snap.nodes) : []), [snap]);
   const mastery = useMemo(() => (snap ? computeMastery(tree, snap.quizzes, snap.attempts) : new Map()), [snap, tree]);
@@ -63,8 +64,9 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
   const activeUnit = (activeUnitId && findNode(tree, activeUnitId)) || readUnits[0]?.node || null;
 
   const exam = currentExam(snap.exams);
-  const openBook = layout ? layout === 'open' : exam?.examType === 'open-book';
-  const layoutNote = layout ? '직접 바꿈' : exam ? `${exam.name}(${EXAM_LABEL[exam.examType]}) 기준` : '시험 정보 없음 · 시험지';
+  // 풀이 방식은 다가오는 시험 설정을 따른다. 미정·시험 없음은 클로즈북처럼
+  const openBook = exam?.examType === 'open-book';
+  const layoutNote = openBook ? `${exam!.name}(오픈북) — 개념을 보며 풀어요` : `${exam ? `${exam.name}(${EXAM_LABEL[exam.examType]})` : '시험 정보 없음'} — 5지선다는 개념을 가리고 풀어요`;
   const wrongCount = quizBuckets(snap).wrong.length;
 
   function select(id: Id | null) {
@@ -77,7 +79,14 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
 
   const notesUnitIds = selected ? new Set(unitsInScope(tree, [selected.id]).map((u) => u.id)) : undefined;
   const solving = side.kind === 'solve';
-  const mode = tab === 'notes' ? 'quiz-closed' : solving ? (openBook ? 'quiz-open' : 'quiz-closed') : side.kind === 'challenge' || side.kind === 'magic' ? 'quiz-open' : 'read';
+  // OX·3지선다·5지선다 모두 3열에서 푼다 (화면 배치가 바뀌지 않게)
+  const mode = tab === 'notes' ? 'quiz-closed' : solving || side.kind === 'challenge' || side.kind === 'magic' ? 'quiz-open' : 'read';
+  // 채점하고 나면 개념을 다시 보여 준다 (복습)
+  const blur2 = solving && !openBook && solvingQuiz.quiz?.format === 'mc5' && !solvingQuiz.graded;
+  const onCurrentQuiz = (q: Quiz | undefined, graded: boolean) => {
+    setSolvingQuiz({ quiz: q, graded });
+    if (q && (openBook || graded)) setFocusUnitId(q.nodeId); // 오픈북이거나 채점 뒤면 그 문제의 개념으로
+  };
 
   const sidePanel =
     side.kind === 'magic' ? (
@@ -87,7 +96,7 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
         onSolve={(ids) => setSide({ kind: 'solve', ids, visit: Date.now() })} />
     ) : side.kind === 'solve' ? (
       <QuizPanel key={side.visit} snap={snap} scopeTitle="방금 만든 문제" title="⚔️ 문제 도전" initialFilter="all" onlyIds={side.ids}
-        openBook={openBook} layoutNote={layoutNote} onToggleLayout={() => setLayout(openBook ? 'closed' : 'open')}
+        layoutNote={layoutNote} onCurrent={onCurrentQuiz}
         onClose={() => setSide({ kind: 'postit' })} onMore={() => challenge()} urls={urls} />
     ) : (
       <>
@@ -144,14 +153,14 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
           <main className="col col-23 col-scroll">
             <QuizPanel key={`notes-${selectedId ?? 'all'}`} snap={snap} unitIds={notesUnitIds} scopeTitle={selected?.label ?? '과목 전체'}
               initialFilter={target.quiz ?? (quizBuckets(snap, notesUnitIds).wrong.length ? 'wrong' : 'auto')}
-              openBook={false} layoutNote="1열에서 범위를 고르면 그 범위 문제만" onToggleLayout={() => setTab('study')}
+              layoutNote="1열에서 범위를 고르면 그 범위 문제만"
               onMore={() => { setTab('study'); challenge(); }} urls={urls} />
           </main>
         ) : (
           <>
             {/* 문제 패널은 오픈북·시험지 전환 때 다시 만들어지지 않게 늘 같은 자리(aside)에 두고, 시험지면 2열을 숨긴다 */}
             {/* 포스트잇일 때는 2열이 3열 자리까지 차지하고 단원마다 그 옆에 포스트잇을 그린다 (스크롤·줄 맞춤 함께) */}
-            <main className={`col col-2 col-scroll ${inlinePostits ? 'with-postits' : ''}`} hidden={mode === 'quiz-closed'}>
+            <main className={`col col-2 col-scroll ${inlinePostits ? 'with-postits' : ''} ${blur2 ? 'blurred' : ''}`} hidden={mode === 'quiz-closed'} aria-hidden={blur2 || undefined}>
               {tree.length === 0 ? (
                 <div className="read-empty">
                   <h2>아직 공부할 내용이 없어요</h2>
