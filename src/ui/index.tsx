@@ -94,30 +94,29 @@ export function Chip({ tone = 'default', children }: { tone?: 'default' | 'live'
   return <span className={`ui-chip ${tone}`}>{children}</span>;
 }
 
-// ── 시간 고르기: 오전/오후 · 시 · 분(5분 단위). 브라우저 기본 시계는 순서·단위를 못 바꿔서 직접 만든다
+// ── 시간 고르기: 15분 간격 한 칸("오후 1:30"). 오전/오후·시·분을 따로 고르지 않게
 const pad2 = (n: number) => String(n).padStart(2, '0');
-const MINUTES = Array.from({ length: 12 }, (_, i) => i * 5);
-export function TimeSelect({ value, onChange, label, disabled }: { value: string; onChange: (v: string) => void; label: string; disabled?: boolean }) {
-  const [h = 9, m = 0] = value.split(':').map(Number);
-  const pm = h >= 12;
-  const hour12 = h % 12 || 12;
-  const set = (nextPm: boolean, nextHour12: number, nextMin: number) =>
-    onChange(`${pad2((nextHour12 % 12) + (nextPm ? 12 : 0))}:${pad2(nextMin)}`);
-  // 예전에 5분 단위가 아닌 값으로 저장됐으면 그 값도 고를 수 있게 남긴다
-  const minutes = MINUTES.includes(m) ? MINUTES : [...MINUTES, m].sort((a, b) => a - b);
+const toMin = (v: string) => { const [h = 0, m = 0] = v.split(':').map(Number); return h * 60 + m; };
+const fromMin = (n: number) => `${pad2(Math.floor(n / 60))}:${pad2(n % 60)}`;
+/** "13:30" → "오후 1:30" */
+export const timeLabel = (v: string) => {
+  const t = toMin(v);
+  const h = Math.floor(t / 60);
+  return `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${pad2(t % 60)}`;
+};
+/** 75 → "1시간 15분" */
+export const durationLabel = (min: number) => [Math.floor(min / 60) && `${Math.floor(min / 60)}시간`, min % 60 && `${min % 60}분`].filter(Boolean).join(' ');
+const SLOTS = Array.from({ length: (23 - 7) * 4 + 4 }, (_, i) => fromMin(7 * 60 + i * 15)); // 오전 7:00 ~ 오후 11:45
+
+/** after가 있으면 그 시각 뒤만 보여 주고 길이를 덧붙인다 (끝 시간 고르기) */
+export function TimeSelect({ value, onChange, label, disabled, after }: { value: string; onChange: (v: string) => void; label: string; disabled?: boolean; after?: string }) {
+  let options = after ? SLOTS.filter((v) => toMin(v) > toMin(after)) : SLOTS;
+  // 15분 단위가 아닌 값으로 저장됐으면 그 값도 고를 수 있게 남긴다
+  if (!options.includes(value)) options = [...options, value].sort((x, y) => toMin(x) - toMin(y));
   return (
-    <span className="ui-time" role="group" aria-label={label}>
-      <select aria-label={`${label} 오전/오후`} value={pm ? 'pm' : 'am'} disabled={disabled} onChange={(e) => set(e.target.value === 'pm', hour12, m)}>
-        <option value="am">오전</option>
-        <option value="pm">오후</option>
-      </select>
-      <select aria-label={`${label} 시`} value={hour12} disabled={disabled} onChange={(e) => set(pm, Number(e.target.value), m)}>
-        {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}시</option>)}
-      </select>
-      <select aria-label={`${label} 분`} value={m} disabled={disabled} onChange={(e) => set(pm, hour12, Number(e.target.value))}>
-        {minutes.map((n) => <option key={n} value={n}>{pad2(n)}분</option>)}
-      </select>
-    </span>
+    <select className="ui-time" aria-label={label} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
+      {options.map((v) => <option key={v} value={v}>{timeLabel(v)}{after ? ` · ${durationLabel(toMin(v) - toMin(after))}` : ''}</option>)}
+    </select>
   );
 }
 

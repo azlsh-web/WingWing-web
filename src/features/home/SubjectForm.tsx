@@ -20,7 +20,22 @@ function newExam(rows: { name: string }[]) {
 const key = () => crypto.randomUUID();
 
 type ExamDraft = { key: string; id?: Id; name: string; custom: boolean; date: string; location: string; examType: ExamType; scopeNodeIds: Id[] };
-type SlotDraft = ClassSlot & { key: string };
+/** 수업 한 줄 = 같은 시간에 하는 요일들. 저장할 때는 요일마다 ClassSlot 하나로 푼다 */
+type SlotDraft = { key: string; days: ClassSlot['dayOfWeek'][]; startTime: string; endTime: string };
+const WEEK: ClassSlot['dayOfWeek'][] = [1, 2, 3, 4, 5, 6, 0]; // 월요일부터
+const addMinutes = (v: string, add: number) => { const [h = 0, m = 0] = v.split(':').map(Number); const t = Math.min(h * 60 + m + add, 23 * 60 + 45); return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
+const minutesOf = (v: string) => { const [h = 0, m = 0] = v.split(':').map(Number); return h * 60 + m; };
+
+function groupSlots(schedule: ClassSlot[]): SlotDraft[] {
+  const groups = new Map<string, SlotDraft>();
+  for (const slot of schedule) {
+    const k = `${slot.startTime}-${slot.endTime}`;
+    const g = groups.get(k) ?? { key: key(), days: [], startTime: slot.startTime, endTime: slot.endTime };
+    if (!g.days.includes(slot.dayOfWeek)) g.days.push(slot.dayOfWeek);
+    groups.set(k, g);
+  }
+  return [...groups.values()];
+}
 
 /** 저장된 ISO ↔ 입력값 "YYYY-MM-DDTHH:mm"(로컬 시각) */
 function toLocalInput(iso?: string) {
@@ -43,12 +58,12 @@ export function SubjectForm({ snap, onClose, onCreated }: { snap?: SubjectSnapsh
   const [exams, setExams] = useState<ExamDraft[]>(() =>
     (snap?.exams ?? []).map((e) => ({ key: key(), id: e.id, name: e.name, custom: !PRESET_NAMES.includes(e.name), date: toLocalInput(e.date), location: e.location ?? '', examType: e.examType, scopeNodeIds: e.scopeNodeIds })),
   );
-  const [slots, setSlots] = useState<SlotDraft[]>(() => (s?.schedule ?? []).map((slot) => ({ ...slot, key: key() })));
+  const [slots, setSlots] = useState<SlotDraft[]>(() => groupSlots(s?.schedule ?? []));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const close = () => { if (!saving) onClose(); };
   const patchExam = (k: string, patch: Partial<ExamDraft>) => setExams((rows) => rows.map((r) => (r.key === k ? { ...r, ...patch } : r)));
-  const patchSlot = (k: string, patch: Partial<ClassSlot>) => setSlots((rows) => rows.map((r) => (r.key === k ? { ...r, ...patch } : r)));
+  const patchSlot = (k: string, patch: Partial<SlotDraft>) => setSlots((rows) => rows.map((r) => (r.key === k ? { ...r, ...patch } : r)));
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -57,10 +72,11 @@ export function SubjectForm({ snap, onClose, onCreated }: { snap?: SubjectSnapsh
     if (!trimmed) return setError('과목명을 입력해 주세요.');
     if (subjects.some((x) => x.name === trimmed && x.id !== s?.id)) return setError('같은 이름의 과목이 이미 있어요.');
     if (exams.some((e) => !e.name.trim())) return setError('시험 이름을 입력하거나 빈 시험을 지워 주세요.');
-    if (slots.some((x) => x.startTime >= x.endTime)) return setError('수업 종료 시간은 시작 시간 이후로 골라 주세요.');
+    if (slots.some((x) => !x.days.length)) return setError('수업마다 요일을 하나 이상 골라 주세요.');
+    if (slots.some((x) => x.startTime >= x.endTime)) return setError('수업 끝 시간은 시작 시간 이후로 골라 주세요.');
     setSaving(true);
     setError('');
-    const schedule = slots.map(({ dayOfWeek, startTime, endTime }) => ({ dayOfWeek, startTime, endTime }));
+    const schedule = slots.flatMap(({ days, startTime, endTime }) => [...days].sort((a, b) => WEEK.indexOf(a) - WEEK.indexOf(b)).map((dayOfWeek) => ({ dayOfWeek, startTime, endTime })));
     const examRows = exams.map((e) => ({
       id: e.id, name: e.name.trim(), date: e.date ? new Date(e.date).toISOString() : undefined,
       location: e.location.trim() || undefined, examType: e.examType, scopeNodeIds: e.scopeNodeIds,
@@ -94,15 +110,21 @@ export function SubjectForm({ snap, onClose, onCreated }: { snap?: SubjectSnapsh
           <label className="ui-field">과목명<input autoFocus required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} placeholder="예: 일반생물학" /></label>
 
           <section className="hf-sec">
-            <div className="hf-head"><h3>시간표</h3><Button size="small" variant="ghost" onClick={() => setSlots([...slots, { key: key(), dayOfWeek: 1, startTime: '09:00', endTime: '10:15' }])} className="hf-add" aria-label="수업 추가" title="수업 추가"><Plus size={16} aria-hidden /></Button></div>
-            <p className="hf-help">수업 시간에 홈 맨 위에 LIVE 배너가 떠요.</p>
+            <div className="hf-head"><h3>수업</h3><Button size="small" variant="ghost" onClick={() => setSlots([...slots, { key: key(), days: [], startTime: '09:00', endTime: '10:15' }])} className="hf-add" aria-label="수업 추가" title="수업 추가"><Plus size={16} aria-hidden /></Button></div>
+            <p className="hf-help">같은 시간이면 요일을 여러 개 눌러요. 수업 시간에 홈 맨 위에 LIVE 배너가 떠요.</p>
             {slots.map((slot, i) => (
               <div className="hf-row" key={slot.key}>
-                <select aria-label={`수업 ${i + 1} 요일`} value={slot.dayOfWeek} onChange={(e) => patchSlot(slot.key, { dayOfWeek: Number(e.target.value) as ClassSlot['dayOfWeek'] })}>{DAYS.map((d, v) => <option key={d} value={v}>{d}요일</option>)}</select>
-                <TimeSelect label={`수업 ${i + 1} 시작`} value={slot.startTime} onChange={(v) => patchSlot(slot.key, { startTime: v })} />
-                <span>–</span>
-                <TimeSelect label={`수업 ${i + 1} 끝`} value={slot.endTime} onChange={(v) => patchSlot(slot.key, { endTime: v })} />
-                <Button variant="ghost" size="small" aria-label={`수업 ${i + 1} 지우기`} onClick={() => setSlots(slots.filter((r) => r.key !== slot.key))}><X size={15} aria-hidden /></Button>
+                <span className="hf-days" role="group" aria-label={`수업 ${i + 1} 요일`}>
+                  {WEEK.map((d) => (
+                    <button key={d} type="button" aria-pressed={slot.days.includes(d)}
+                      onClick={() => patchSlot(slot.key, { days: slot.days.includes(d) ? slot.days.filter((x) => x !== d) : [...slot.days, d] })}>{DAYS[d]}</button>
+                  ))}
+                </span>
+                <TimeSelect label={`수업 ${i + 1} 시작`} value={slot.startTime}
+                  onChange={(v) => patchSlot(slot.key, { startTime: v, endTime: addMinutes(v, Math.max(15, minutesOf(slot.endTime) - minutesOf(slot.startTime))) })} />
+                <span aria-hidden>→</span>
+                <TimeSelect label={`수업 ${i + 1} 끝`} value={slot.endTime} after={slot.startTime} onChange={(v) => patchSlot(slot.key, { endTime: v })} />
+                <Button variant="ghost" size="small" className="hf-row-del" aria-label={`수업 ${i + 1} 지우기`} onClick={() => setSlots(slots.filter((r) => r.key !== slot.key))}><X size={15} aria-hidden /></Button>
               </div>
             ))}
           </section>
@@ -124,7 +146,7 @@ export function SubjectForm({ snap, onClose, onCreated }: { snap?: SubjectSnapsh
                 </div>
                 <div className="hf-exam-line">
                 <select aria-label={`시험 ${i + 1} 방식`} value={exam.examType} onChange={(e) => patchExam(exam.key, { examType: e.target.value as ExamType })}>{Object.entries(EXAM_TYPE_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-                {/* 날짜는 달력, 시간은 오전/오후·시·분(5분). 날짜를 비우면 일시 미정 */}
+                {/* 날짜는 달력, 시간은 15분 간격 한 칸. 날짜를 비우면 일시 미정 */}
                 <input aria-label={`시험 ${i + 1} 날짜`} type="date" value={exam.date.slice(0, 10)} onChange={(e) => patchExam(exam.key, { date: e.target.value ? `${e.target.value}T${exam.date.slice(11, 16) || '09:00'}` : '' })} />
                 <TimeSelect label={`시험 ${i + 1} 시간`} value={exam.date.slice(11, 16) || '09:00'} disabled={!exam.date} onChange={(v) => patchExam(exam.key, { date: `${exam.date.slice(0, 10)}T${v}` })} />
                 </div>

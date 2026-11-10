@@ -47,5 +47,4 @@
 .ui-field input, .ui-field select, .ui-field textarea, .ui-input { width: 100%; padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); font-weight: 400; }
 .ui-field textarea, textarea.ui-input { resize: vertical; line-height: 1.55; }
 
-.ui-time { display: inline-flex; gap: 4px; }
-.ui-time select { padding: var(--space-1) var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); font-variant-numeric: tabular-nums; }
+.ui-time { padding: var(--space-1) var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); color: inherit; font: inherit; font-variant-numeric: tabular-nums; }
