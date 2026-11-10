@@ -67,9 +67,24 @@
 .mg > p { margin: 0; }
 .mg-card { padding: var(--space-4) var(--space-5); border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); }
 .mg-head { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
-.mg-head h2 { margin: 0 auto 0 0; font-size: var(--text-lg); }
+.mg-head h2 { margin: 0; font-size: var(--text-lg); }
+.mg-spacer { margin-left: auto; }
+.mg-edit { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: var(--radius); background: none; color: var(--color-text-muted); cursor: pointer; }
+.mg-edit:hover { background: var(--color-surface-2); color: var(--color-text); }
+.mg-card.picked { border-color: var(--color-accent); }
+.mg-card.flash { animation: mg-flash 1.4s ease-out; }
+@keyframes mg-flash { 0% { box-shadow: 0 0 0 4px var(--color-accent-soft); background: var(--color-accent-soft); } 100% { box-shadow: 0 0 0 0 transparent; background: var(--color-surface); } }
+.mg-body { display: grid; grid-template-columns: minmax(0, 1fr) 200px; gap: var(--space-4); align-items: center; margin-top: var(--space-3); }
+.mg-body .mg-facts { margin: 0; }
+.mg-stat { display: grid; gap: 6px; padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface-2); cursor: pointer; text-align: left; color: var(--color-text); font-size: var(--text-sm); }
+.mg-stat:hover, .mg-stat.on { border-color: var(--color-accent); }
+.mg-stat strong { font-size: var(--text-md); }
+.mg-stat em { font-style: normal; color: var(--color-warn); font-weight: 600; }
+.icon-btn.primary { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-accent-contrast); }
+.icon-btn.primary:hover { background: var(--color-accent); filter: brightness(1.08); }
+@media (max-width: 720px) { .mg-body { grid-template-columns: 1fr; } }
 .mg-facts { margin: var(--space-3) 0 0; display: grid; gap: var(--space-1); font-size: var(--text-sm); }
-.mg-facts div { display: grid; grid-template-columns: 88px 1fr; gap: var(--space-3); }
+.mg-facts div { display: grid; grid-template-columns: 48px 1fr; gap: var(--space-3); }
 .mg-facts dt { color: var(--color-text-muted); }
 .mg-facts dd { margin: 0; }
 

@@ -32,7 +32,7 @@ const fill = (sel: string, value: string): Step => (d) => {
 };
 const nothing: Step[] = [];
 
-const openSample: Step = click('.mg-head button', '학습 시작');
+const openSample: Step = click('.mg-head [aria-label="학습 시작"]');
 const pickToc = (label: string): Step => click('.toc-label', label);
 const LIVE_NOW = '2026-11-10T10:40:00+09:00'; // 화요일 수업 중
 
@@ -192,12 +192,12 @@ export const LANES: Lane[] = [
     id: 'study',
     title: '④ 공부 · 문제',
     desc: '읽고, 포스트잇을 붙이고, 문제로 확인한다. 풀 때마다 기록이 쌓이고 통계는 그 기록에서 계산한다',
-    arrows: ['▶ 학습 시작 / 단원', '🟨 포스트잇 붙이기', '홈 ❗ 오답 → 📒 오답노트', '채점하기', '⚔️ 도전에서 개념 옆에 펴기', '홈 카드 📊 → 3열 통계'],
+    arrows: ['▶ 학습 시작 / 단원', '🟨 포스트잇 붙이기', '홈 ❗ 오답 → 📒 오답노트', '채점하기', '⚔️ 도전에서 개념 옆에 펴기', '홈 카드 간단 통계 → 3열 자세히'],
     scenes: [
       {
         id: 'queue', title: '홈 · 과목 카드',
         steps: nothing,
-        data: { process: ['quizBuckets(최근 풀이 결과)', 'unappliedLectures', 'unitsWithoutQuiz'], show: ['1열은 과목 고르기만', '2열 카드 오른쪽 위 [과목 정보 고치기] [🪄] [📊] [▶ 학습 시작]', '❗ 오답 N개 풀기 → 📒 오답노트'] },
+        data: { process: ['quizBuckets(최근 풀이 결과)', 'unappliedLectures', 'unitsWithoutQuiz'], show: ['1열은 과목 고르기만', '2열 과목 카드 전부, 고른 과목은 맨 위로 올라와 반짝임', '카드: 이름 [✏️] … [▶] [🪄] · 수업·시험 · 오른쪽 간단 통계', '❗ 오답 N개 풀기 → 📒 오답노트'] },
       },
       {
         id: 'read', title: '📖 학습 모드',
@@ -227,7 +227,7 @@ export const LANES: Lane[] = [
       },
       {
         id: 'stats', title: '📊 과목 학습 통계',
-        steps: [click('.icon-btn[aria-label="학습 통계"]'), (d) => { el(d, '.home-col3 .st'); }],
+        steps: [click('.mg-stat'), (d) => { el(d, '.home-col3 .st'); }],
         data: { process: ['QuizAttempt에서 계산(저장 안 함)'], show: ['홈 3열에 그 과목의 장별 정답/오답/미풀이', '최근 14일 풀이'] },
       },
     ],
