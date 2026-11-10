@@ -27,7 +27,7 @@ type Props = {
   openBook: boolean;
   layoutNote: string;
   onToggleLayout: () => void;
-  onClose: () => void;
+  onClose?: () => void; // 없으면 닫기 버튼을 그리지 않는다 (📒 오답노트 탭)
   /** 방금 만든 문제만 풀 때 (⚔️ 도전 직후). 없으면 오답노트처럼 묶음으로 */
   onlyIds?: Id[];
   title?: string;
@@ -71,7 +71,7 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, openBook, 
           <span className="muted">{scopeTitle}</span>
         </div>
         <Button size="small" variant="ghost" onClick={onToggleLayout} title={layoutNote}>{openBook ? '시험지로 보기' : '개념 옆에 펴기'}</Button>
-        <Button size="small" variant="ghost" aria-label="문제 닫기" onClick={onClose}><X size={16} aria-hidden /></Button>
+        {onClose && <Button size="small" variant="ghost" aria-label="문제 닫기" onClick={onClose}><X size={16} aria-hidden /></Button>}
       </header>
 
       {!onlyIds && total === 0 ? (

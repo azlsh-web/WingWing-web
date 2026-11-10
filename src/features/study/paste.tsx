@@ -8,15 +8,20 @@ import type { TextIssue } from '../../core';
 import { Button } from '../../ui';
 
 export const AI_LINKS = [
-  { name: 'ChatGPT', url: 'https://chatgpt.com/' },
-  { name: 'Claude', url: 'https://claude.ai/new' },
-  { name: 'Gemini', url: 'https://gemini.google.com/app' },
+  { name: 'ChatGPT', url: 'https://chatgpt.com/', domain: 'chatgpt.com' },
+  { name: 'Claude', url: 'https://claude.ai/new', domain: 'claude.ai' },
+  { name: 'Gemini', url: 'https://gemini.google.com/app', domain: 'gemini.google.com' },
 ];
 
 export function AiLinks() {
   return (
     <nav className="ai-links" aria-label="외부 AI 열기">
-      {AI_LINKS.map((a) => <a key={a.name} href={a.url} target="_blank" rel="noopener noreferrer">🔗 {a.name} 열기</a>)}
+      {/* 글자 없이 그 AI 아이콘만 (이름은 마우스를 올리면·화면 읽기에서) */}
+      {AI_LINKS.map((a) => (
+        <a key={a.name} href={a.url} target="_blank" rel="noopener noreferrer" aria-label={`${a.name} 열기`} title={`${a.name} 열기`}>
+          <img src={`https://www.google.com/s2/favicons?domain=${a.domain}&sz=64`} alt="" width={22} height={22} />
+        </a>
+      ))}
     </nav>
   );
 }

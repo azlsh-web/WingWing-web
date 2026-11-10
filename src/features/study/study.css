@@ -199,7 +199,7 @@
 /* 블록(브릿지·개념 Box) 오른쪽 바깥 세로 도구 줄: ✏️ 고치기 · 🕘 버전 기록 · (개념만) 🟨 포스트잇 — 글자 위에 겹치지 않게 */
 .unit-rail { position: absolute; top: 0; left: 100%; margin-left: var(--space-2); display: flex; flex-direction: column; gap: 4px; opacity: 0; transition: opacity 0.12s; }
 .blk { position: relative; }
-.blk:hover .unit-rail, .read-unit.active .blk-concept .unit-rail, .unit-rail:focus-within { opacity: 1; }
+.blk:hover .unit-rail, .unit-rail:focus-within { opacity: 1; }
 .unit-rail button { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); cursor: pointer; color: var(--color-text-muted); }
 .unit-rail button:hover { color: var(--color-accent); border-color: var(--color-accent); }
 .ed-field { display: grid; gap: 4px; }
@@ -263,8 +263,9 @@
 .ai-copy { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 .ai-copied { font-size: var(--text-sm); color: var(--color-ok); font-weight: 600; }
 .ai-links { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.ai-links a { display: inline-flex; align-items: center; min-height: 34px; padding: 0 var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-pill); background: var(--color-surface); color: var(--color-text); font-size: var(--text-sm); font-weight: 700; text-decoration: none; }
-.ai-links a:hover { border-color: var(--color-accent); color: var(--color-accent); }
+.ai-links a { display: inline-grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--color-border); border-radius: 50%; background: var(--color-surface); }
+.ai-links img { width: 22px; height: 22px; border-radius: 4px; }
+.ai-links a:hover { border-color: var(--color-accent); background: var(--color-accent-soft); }
 .ai-prompt, .ai-answer { font-family: var(--font-mono); font-size: var(--text-xs); }
 .ai-drop { display: grid; gap: var(--space-2); padding: var(--space-3); border: 2px dashed var(--color-border-strong); border-radius: var(--radius); }
 .ai-drop.over { border-color: var(--color-accent); background: var(--color-accent-soft); }
@@ -479,3 +480,18 @@
   .read-row { grid-template-columns: 1fr; }
   .read-side { border-left: 0; }
 }
+
+/* 🎧 듣기 — 머리줄 🪄 왼쪽. 재생 중엔 [⏮][⏸][⏭][⏹]이 왼쪽으로 펼쳐지고, ⏹는 [듣기] 자리 그대로 */
+.listen-host { display: contents; }
+.listen { display: inline-flex; align-items: center; gap: 4px; }
+.listen button { display: inline-grid; grid-auto-flow: column; place-items: center; gap: 6px; height: 40px; min-width: 40px; padding: 0 10px; border: 1px solid var(--color-border); border-radius: var(--radius-pill); background: var(--color-surface); color: var(--color-text); cursor: pointer; font-weight: 700; font-size: var(--text-sm); }
+.listen button:hover:not(:disabled) { border-color: var(--color-accent); background: var(--color-accent-soft); }
+.listen button:disabled { opacity: 0.35; cursor: default; }
+.listen .listen-main { min-width: 84px; }
+.listen .listen-main.stop { border-color: var(--color-accent); color: var(--color-accent); }
+::highlight(tts-now) { background-color: var(--color-accent-soft); text-decoration: underline 2px var(--color-accent); }
+.tts-li { background: var(--color-accent-soft); box-shadow: -8px 0 0 var(--color-accent-soft), 8px 0 0 var(--color-accent-soft); border-radius: 4px; transition: background 0.2s; }
+
+/* 수정 버튼은 마우스를 올릴 때만 (키보드로 가면 보인다) */
+.toc-edit-btn { opacity: 0; transition: opacity 0.12s; }
+.toc-top:hover .toc-edit-btn, .toc-edit-btn:focus-visible { opacity: 1; }

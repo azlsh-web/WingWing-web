@@ -45,7 +45,9 @@ export type Exam = {
   id: Id;
   subjectId: Id;
   name: string; // "중간", "기말"
-  date?: IsoDateTime;
+  date?: IsoDateTime; // 시작 시각 (timeTbd면 그 날 0시 — 날짜만 의미 있음)
+  endDate?: IsoDateTime; // 끝 시각
+  timeTbd?: boolean; // 날짜는 알지만 시간(시작·끝)은 아직 모름
   location?: string;
   examType: ExamType; // 풀이 레이아웃의 기본값. undecided는 closed-book처럼 그린다
   scopeNodeIds: Id[]; // 시험 범위 (노드 = 그 아래 전체)

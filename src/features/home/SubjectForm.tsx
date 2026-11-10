@@ -14,7 +14,7 @@ const PRESET_NAMES = ['중간', '기말'];
 /** 새 시험 줄: 아직 없는 쪽(중간 → 기말) */
 function newExam(rows: { name: string }[]) {
   const name = PRESET_NAMES.find((n) => !rows.some((r) => r.name === n)) ?? '중간';
-  return { key: key(), name, custom: false, date: '', location: '', examType: 'undecided' as ExamType, scopeNodeIds: [] as Id[] };
+  return { key: key(), name, custom: false, date: '', end: '', tbd: false, location: '', examType: 'undecided' as ExamType, scopeNodeIds: [] as Id[] };
 }
 
 /** 중간 → 기말 → 그 밖(예전에 직접 넣은 이름) 순서 */
@@ -23,7 +23,8 @@ const sortExams = <T extends { name: string }>(rows: T[]) => [...rows].sort((a, 
 // 입력 줄마다 고유 key. 숫자 카운터는 개발 중 코드가 다시 불러와지면 0부터 다시 세서 줄끼리 key가 겹쳤다
 const key = () => crypto.randomUUID();
 
-type ExamDraft = { key: string; id?: Id; name: string; custom: boolean; date: string; location: string; examType: ExamType; scopeNodeIds: Id[] };
+/** date = 'YYYY-MM-DDTHH:mm'(시작, 로컬), end = 'HH:mm'(끝), tbd = 시간 미정 */
+type ExamDraft = { key: string; id?: Id; name: string; custom: boolean; date: string; end: string; tbd: boolean; location: string; examType: ExamType; scopeNodeIds: Id[] };
 /** 수업 한 줄 = 같은 시간에 하는 요일들. 저장할 때는 요일마다 ClassSlot 하나로 푼다 */
 type SlotDraft = { key: string; days: ClassSlot['dayOfWeek'][]; startTime: string; endTime: string };
 const WEEK: ClassSlot['dayOfWeek'][] = [1, 2, 3, 4, 5, 6, 0]; // 월요일부터
@@ -61,7 +62,7 @@ export function SubjectForm({ snap, onClose, onCreated }: { snap?: SubjectSnapsh
   const [name, setName] = useState(s?.name ?? '');
   // 새 과목은 시험 2개(중간·기말)와 빈 수업 2줄을 먼저 띄운다. 요일을 안 고른 수업 줄은 저장하지 않는다
   const [exams, setExams] = useState<ExamDraft[]>(() => !snap ? [newExam([]), newExam([{ name: '중간' }])] :
-    sortExams((snap?.exams ?? []).map((e) => ({ key: key(), id: e.id, name: e.name, custom: !PRESET_NAMES.includes(e.name), date: toLocalInput(e.date), location: e.location ?? '', examType: e.examType, scopeNodeIds: e.scopeNodeIds }))),
+    sortExams((snap?.exams ?? []).map((e) => ({ key: key(), id: e.id, name: e.name, custom: !PRESET_NAMES.includes(e.name), date: toLocalInput(e.date), end: toLocalInput(e.endDate).slice(11, 16), tbd: !!e.timeTbd, location: e.location ?? '', examType: e.examType, scopeNodeIds: e.scopeNodeIds }))),
   );
   const [slots, setSlots] = useState<SlotDraft[]>(() => s ? groupSlots(s.schedule) : [{ key: key(), days: [], startTime: '09:00', endTime: '10:15' }, { key: key(), days: [], startTime: '10:30', endTime: '11:45' }]);
   const [saving, setSaving] = useState(false);
@@ -83,7 +84,10 @@ export function SubjectForm({ snap, onClose, onCreated }: { snap?: SubjectSnapsh
     setError('');
     const schedule = picked.flatMap(({ days, startTime, endTime }) => [...days].sort((a, b) => WEEK.indexOf(a) - WEEK.indexOf(b)).map((dayOfWeek) => ({ dayOfWeek, startTime, endTime })));
     const examRows = exams.map((e) => ({
-      id: e.id, name: e.name.trim(), date: e.date ? new Date(e.date).toISOString() : undefined,
+      id: e.id, name: e.name.trim(),
+      date: e.date ? new Date(e.tbd ? `${e.date.slice(0, 10)}T00:00` : e.date).toISOString() : undefined,
+      endDate: e.date && !e.tbd ? new Date(`${e.date.slice(0, 10)}T${e.end || addMinutes(e.date.slice(11, 16) || '09:00', 60)}`).toISOString() : undefined,
+      timeTbd: !!e.date && e.tbd,
       location: e.location.trim() || undefined, examType: e.examType, scopeNodeIds: e.scopeNodeIds,
     }));
     try {
@@ -95,7 +99,7 @@ export function SubjectForm({ snap, onClose, onCreated }: { snap?: SubjectSnapsh
         await refresh(s.id);
         toast('과목 정보를 고쳤어요.');
       } else {
-        const created = await port.createSubject({ name: trimmed, schedule, exams: examRows.map((e) => ({ name: e.name, date: e.date, location: e.location, examType: e.examType, scopeNodeIds: e.scopeNodeIds })) });
+        const created = await port.createSubject({ name: trimmed, schedule, exams: examRows.map((e) => ({ name: e.name, date: e.date, endDate: e.endDate, timeTbd: e.timeTbd, location: e.location, examType: e.examType, scopeNodeIds: e.scopeNodeIds })) });
         await client.invalidateQueries({ queryKey: queryKeys.subjects });
         toast(`${trimmed} 과목을 만들었어요.`);
         onCreated?.(created.id);
@@ -141,9 +145,18 @@ export function SubjectForm({ snap, onClose, onCreated }: { snap?: SubjectSnapsh
               <div className="hf-row hf-exam" key={exam.key}>
                 <strong className="hf-exam-label">{exam.name}</strong>
                 <select aria-label={`시험 ${i + 1} 방식`} value={exam.examType} onChange={(e) => patchExam(exam.key, { examType: e.target.value as ExamType })}>{Object.entries(EXAM_TYPE_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-                {/* 날짜는 달력, 시간은 15분 간격 한 칸. 날짜를 비우면 일시 미정 */}
+                {/* 날짜는 달력, 시간은 15분 간격 시작→끝. 시간을 모르면 [시간 미정], 날짜를 비우면 일시 미정 */}
                 <input aria-label={`시험 ${i + 1} 날짜`} type="date" value={exam.date.slice(0, 10)} onChange={(e) => patchExam(exam.key, { date: e.target.value ? `${e.target.value}T${exam.date.slice(11, 16) || '09:00'}` : '' })} />
-                <TimeSelect label={`시험 ${i + 1} 시간`} value={exam.date.slice(11, 16) || '09:00'} disabled={!exam.date} onChange={(v) => patchExam(exam.key, { date: `${exam.date.slice(0, 10)}T${v}` })} />
+                {!exam.tbd && (
+                  <>
+                    <TimeSelect label={`시험 ${i + 1} 시작`} value={exam.date.slice(11, 16) || '09:00'} disabled={!exam.date}
+                      onChange={(v) => patchExam(exam.key, { date: `${exam.date.slice(0, 10)}T${v}`, end: exam.end && exam.end <= v ? '' : exam.end })} />
+                    <span aria-hidden>→</span>
+                    <TimeSelect label={`시험 ${i + 1} 끝`} value={exam.end || addMinutes(exam.date.slice(11, 16) || '09:00', 60)} after={exam.date.slice(11, 16) || '09:00'} disabled={!exam.date}
+                      onChange={(v) => patchExam(exam.key, { end: v })} />
+                  </>
+                )}
+                <label className="hf-tbd"><input type="checkbox" checked={exam.tbd} onChange={(e) => patchExam(exam.key, { tbd: e.target.checked })} />시간 미정</label>
                 <Button variant="ghost" size="small" className="hf-row-del" aria-label={`시험 ${i + 1} 지우기`} onClick={() => setExams(exams.filter((r) => r.key !== exam.key))}><X size={15} aria-hidden /></Button>
               </div>
             ))}

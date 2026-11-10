@@ -126,6 +126,7 @@
 .hf-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .hf-row select, .hf-row input, .hf-exam input, .hf-exam select { padding: var(--space-1) var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); }
 .hf-exam-label { width: 36px; font-size: var(--text-sm); }
+.hf-tbd { display: inline-flex; align-items: center; gap: 4px; font-size: var(--text-sm); color: var(--color-text-muted); cursor: pointer; white-space: nowrap; }
 .hf-days { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--radius); background: var(--color-bg); border: 1px solid var(--color-border); }
 .hf-days button { width: 32px; height: 30px; border: 0; border-radius: 6px; background: none; cursor: pointer; font-size: var(--text-sm); font-weight: 700; color: var(--color-text-muted); }
 .hf-days button[aria-pressed='true'] { background: var(--color-accent); color: var(--color-accent-contrast); }
@@ -143,3 +144,8 @@
   .home-main { padding: var(--space-4); }
   .qc-list { grid-template-columns: 1fr; }
 }
+
+/* 수정 버튼은 마우스를 올릴 때만 (키보드로 가면 보인다) */
+.mg-edit, .side-edit { opacity: 0; transition: opacity 0.12s; }
+.mg-head:hover .mg-edit, .mg-edit:focus-visible, .side-head:hover .side-edit, .side-edit:focus-visible { opacity: 1; }
+.ui-modal:has(.hf) { width: min(820px, calc(100vw - 32px)); max-width: none; }

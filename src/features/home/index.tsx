@@ -44,6 +44,17 @@ function LiveBanner({ snap, onOpen, now }: { snap: SubjectSnapshot; onOpen: Home
 }
 
 /** 2열: 고른 과목 한 장 — 정보·보관함 상태·바로가기, 오른쪽 위 [과목 정보 고치기] [🪄] [▶ 학습 시작] */
+/** " 10/21 13:00–14:15" · " 10/21 시간 미정" · "" (날짜 없음) — 내 시간대로 */
+function examWhen(e: SubjectSnapshot['exams'][number]) {
+  if (!e.date) return '';
+  const d = new Date(e.date);
+  const p = (n: number) => String(n).padStart(2, '0');
+  const hm = (x: Date) => `${p(x.getHours())}:${p(x.getMinutes())}`;
+  const day = ` ${p(d.getMonth() + 1)}/${p(d.getDate())}`;
+  if (e.timeTbd) return `${day} 시간 미정`;
+  return `${day} ${hm(d)}${e.endDate ? `–${hm(new Date(e.endDate))}` : ''}`;
+}
+
 /** 같은 시간 수업은 요일을 묶어 "화·목 10:30–11:45" */
 function scheduleText(schedule: SubjectSnapshot['subject']['schedule']) {
   const groups = new Map<string, string[]>();
@@ -79,7 +90,7 @@ function SubjectCard({ snap, picked, flash, side, onSide, onOpen }: {
       <div className="mg-body">
         <dl className="mg-facts">
           <div><dt>수업</dt><dd>{scheduleText(snap.subject.schedule) || '없음'}</dd></div>
-          <div><dt>시험</dt><dd>{snap.exams.map((e) => `${e.name}(${EXAM_TYPE_LABEL[e.examType]}${e.date ? ` ${e.date.slice(5, 10).replace('-', '/')}` : ''})`).join(', ') || '없음'}</dd></div>
+          <div><dt>시험</dt><dd>{snap.exams.map((e) => `${e.name}(${EXAM_TYPE_LABEL[e.examType]}${examWhen(e)})`).join(', ') || '없음'}</dd></div>
         </dl>
         <button className={`mg-stat ${on('stats') ? 'on' : ''}`} onClick={() => toggle('stats')} aria-pressed={on('stats')} title="학습 통계 자세히 보기">
           {total ? (

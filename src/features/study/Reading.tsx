@@ -3,14 +3,15 @@
  * TTS는 브릿지만 이어 읽는다.
  */
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
-import { History, Pencil, Play, Square } from 'lucide-react';
+import { History, Pencil } from 'lucide-react';
 import type { BlockRevision, Id, MasteryStat, SubjectSnapshot, TreeNode } from '../../types/schema';
-import { Button, Markdown, MasteryRing, stripCites } from '../../ui';
+import { Markdown, MasteryRing } from '../../ui';
 
 import type { Unit } from './content';
 import { UnitEdit, UnitHistory, UnitTitle } from './Edit';
 import { MediaList, useAddImageToBlock } from './images';
 import { PenTool } from './PenTool';
+import { useListen } from './Listen';
 
 /** mediaKeys로 위에 먼저 보여 준 그림은 본문에서 한 번 더 그리지 않는다 */
 function stripShown(markdown: string, keys: string[]) {
@@ -18,11 +19,6 @@ function stripShown(markdown: string, keys: string[]) {
   return markdown.replace(/!\[[^\]]*\]\(fig:([A-Za-z0-9_-]+)\)/g, (m, key: string) => (keys.includes(key) ? '' : m));
 }
 
-/** 읽어 줄 글: 마크다운 기호와 그림을 뺀다 */
-function speakable(markdown: string) {
-  // 출처 표시·수식 기호($, \rightarrow 같은 명령)는 소리로 읽지 않는다
-  return stripCites(markdown).replace(/\\(?:rightarrow|to|Rightarrow)\b/g, ' ').replace(/\\[a-zA-Z]+/g, ' ').replace(/[$^{}]/g, ' ').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[#>*_`~=|-]+/g, ' ').replace(/\s+/g, ' ').trim();
-}
 
 type Props = {
   snap: SubjectSnapshot;
@@ -35,15 +31,14 @@ type Props = {
   onActiveUnit: (id: Id) => void;
   /** 있으면 단원마다 오른쪽(3열 자리)에 이것을 나란히 그린다 — 포스트잇이 그 단원 옆에 줄을 맞춰 선다 */
   renderSide?: (node: TreeNode) => ReactNode;
+  /** 🎧 듣기 버튼을 그릴 머리줄 자리 */
+  listenHost: HTMLElement | null;
 };
 
-export function Reading({ snap, units, title, mastery, urls, activeUnitId, focusUnitId, onActiveUnit, renderSide }: Props) {
+export function Reading({ snap, units, title, mastery, urls, activeUnitId, focusUnitId, onActiveUnit, renderSide, listenHost }: Props) {
   const root = useRef<HTMLDivElement>(null);
-  const [speaking, setSpeaking] = useState<Id | null>(null);
-  const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
-  // 이어 듣기: 단원마다 브릿지 → 개념 구어체(숨김) 순서. 개념 Box(개조식)는 읽지 않는다
-  const lines = units.flatMap((u) => [u.bridge?.markdown, u.speech?.markdown].filter((t): t is string => !!t?.trim()).map((t) => ({ node: u.node, text: t })));
-  const bridges = lines;
+  // 🎧 듣기 조작은 머리줄(🪄 왼쪽)에 그린다
+  const listen = useListen(root, units, listenHost);
 
   // 화면 위쪽에 걸린 개념 Box를 "지금 보는 단원"으로 삼아 3열 포스트잇을 맞춘다
   useEffect(() => {
@@ -62,20 +57,6 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, focus
     if (focusUnitId) root.current?.querySelector(`[data-unit="${focusUnitId}"]`)?.scrollIntoView({ block: 'start' });
   }, [focusUnitId]);
 
-  useEffect(() => () => { if (canSpeak) window.speechSynthesis.cancel(); }, [canSpeak]);
-
-  function play() {
-    const synth = window.speechSynthesis;
-    synth.cancel();
-    bridges.forEach((u, i) => {
-      const utter = new SpeechSynthesisUtterance(speakable(u.text));
-      utter.lang = 'ko-KR';
-      utter.onstart = () => { setSpeaking(u.node.id); root.current?.querySelector(`[data-bridge="${u.node.id}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
-      if (i === bridges.length - 1) utter.onend = () => setSpeaking(null);
-      synth.speak(utter);
-    });
-  }
-  function stop() { window.speechSynthesis.cancel(); setSpeaking(null); }
 
   const row = (key: string, main: ReactNode, side: ReactNode) => renderSide
     ? <div className="read-row" key={key}><div className="read-main">{main}</div><div className="read-side">{side}</div></div>
@@ -87,18 +68,16 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, focus
       {row('head', (
         <header className="read-head">
           <h1>{title}</h1>
-          {canSpeak && bridges.length > 0 && (speaking
-            ? <Button size="small" onClick={stop}><Square size={13} aria-hidden />멈춤</Button>
-            : <Button size="small" onClick={play} title="설명과 개념을 구어체로 이어 읽어요"><Play size={13} aria-hidden />이어 듣기</Button>)}
         </header>
       ), null)}
       {units.map((u) => (
         <UnitView key={u.node.id} unit={u} snap={snap} urls={urls} stat={mastery.get(u.node.id)}
-          active={activeUnitId === u.node.id} speaking={speaking === u.node.id} onActive={() => onActiveUnit(u.node.id)}
+          active={activeUnitId === u.node.id} onActive={() => onActiveUnit(u.node.id)}
           side={renderSide ? renderSide(u.node) ?? null : undefined} />
       ))}
       {renderSide && row('tail', <div className="read-tail" />, null)}
       <PenTool root={root} snap={snap} onPostit={onActiveUnit} />
+      {listen}
     </div>
   );
 }
@@ -128,8 +107,8 @@ function BlockFrame({ node, rev, part, subjectId, urls, onActive, children }: {
 }
 
 /** 단원 하나: 브릿지 → 개념 Box */
-function UnitView({ unit, snap, urls, stat, active, speaking, onActive, side }: {
-  unit: Unit; snap: SubjectSnapshot; urls: Map<string, string>; stat?: MasteryStat; active: boolean; speaking: boolean;
+function UnitView({ unit, snap, urls, stat, active, onActive, side }: {
+  unit: Unit; snap: SubjectSnapshot; urls: Map<string, string>; stat?: MasteryStat; active: boolean;
   onActive: () => void;
   /** 3열 자리에 그릴 것(포스트잇). 있으면 [브릿지 | 빈칸] / [개념 Box | 포스트잇] 두 줄로 놓아 개념 Box 옆에 맞춘다 */
   side?: ReactNode;
@@ -138,7 +117,7 @@ function UnitView({ unit, snap, urls, stat, active, speaking, onActive, side }: 
   const subjectId = snap.subject.id;
   const bridgeEl = bridge && (
         <BlockFrame node={node} rev={bridge} part="bridge" subjectId={subjectId} urls={urls} onActive={onActive}>
-          <div className={`read-bridge ${speaking ? 'speaking' : ''}`} data-bridge={node.id}>
+          <div className="read-bridge" data-bridge={node.id}>
             {bridge.markdown.trim() ? <div data-mark-block={bridge.blockId}><Markdown markdown={stripShown(bridge.markdown, bridge.mediaKeys)} resolveAsset={(k) => urls.get(k)} /></div> : <p className="muted ed-empty">설명이 비어 있어요. 오른쪽 ✏️로 적을 수 있어요.</p>}
           </div>
         </BlockFrame>

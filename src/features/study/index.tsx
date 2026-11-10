@@ -48,6 +48,7 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
   const tree = useMemo(() => (snap ? buildTree(snap.nodes) : []), [snap]);
   const mastery = useMemo(() => (snap ? computeMastery(tree, snap.quizzes, snap.attempts) : new Map()), [snap, tree]);
   const fresh = useMemo(() => (snap ? freshUnits(snap) : new Set<Id>()), [snap]);
+  const [listenHost, setListenHost] = useState<HTMLElement | null>(null);
   const onActiveUnit = useCallback((id: Id) => setActiveUnitId(id), []);
 
   if (isError) return <div className="subject-msg">과목을 불러오지 못했어요. <Button size="small" onClick={() => void refetch()}>다시 시도</Button></div>;
@@ -99,10 +100,11 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
       <header className="subject-top">
         <button className="subject-back" onClick={onHome} aria-label="홈으로"><ArrowLeft size={18} aria-hidden /></button>
         <div className="lens" role="tablist" aria-label="보기">
-          <button role="tab" aria-selected={tab === 'study'} onClick={() => setTab('study')}>📖 학습</button>
+          <button role="tab" aria-selected={tab === 'study'} onClick={() => setTab('study')}>📖 개념</button>
           <button role="tab" aria-selected={tab === 'notes'} onClick={() => setTab('notes')}>📒 오답노트{wrongCount > 0 && <span className="tab-badge">{wrongCount}</span>}</button>
         </div>
         <span className="subject-spacer" />
+        <span className="listen-host" ref={setListenHost} />
         <button className={`magic-btn ${side.kind === 'magic' ? 'on' : ''}`} onClick={() => { setTab('study'); setSide(side.kind === 'magic' ? { kind: 'postit' } : { kind: 'magic' }); }}
           aria-label="마술봉: 자료 넣고 목차·설명 채우기" title="마술봉: 자료 넣고 목차·설명 채우기">
           🪄{waiting > 0 && <span className="toc-badge">{waiting}</span>}
@@ -143,7 +145,7 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
             <QuizPanel key={`notes-${selectedId ?? 'all'}`} snap={snap} unitIds={notesUnitIds} scopeTitle={selected?.label ?? '과목 전체'}
               initialFilter={target.quiz ?? (quizBuckets(snap, notesUnitIds).wrong.length ? 'wrong' : 'auto')}
               openBook={false} layoutNote="1열에서 범위를 고르면 그 범위 문제만" onToggleLayout={() => setTab('study')}
-              onClose={() => setTab('study')} onMore={() => { setTab('study'); challenge(); }} urls={urls} />
+              onMore={() => { setTab('study'); challenge(); }} urls={urls} />
           </main>
         ) : (
           <>
@@ -159,7 +161,7 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
               ) : (
                 <Reading snap={snap} units={readUnits} title={readScope?.label ?? snap.subject.name} mastery={mastery} urls={urls}
                   activeUnitId={activeUnit?.id ?? null} focusUnitId={focusUnitId}
-                  onActiveUnit={onActiveUnit}
+                  onActiveUnit={onActiveUnit} listenHost={tab === 'study' ? listenHost : null}
                   renderSide={inlinePostits ? (node) => <Postits snap={snap} unit={node} urls={urls} /> : undefined} />
               )}
             </main>
