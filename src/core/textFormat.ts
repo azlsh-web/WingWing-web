@@ -66,7 +66,6 @@ const FORMATS: [RegExp, QuizFormat][] = [
   [/^(5지|5지선다|오지선다|mc5)/i, 'mc5'],
   [/^(3지|3지선다|삼지선다|mc3)/i, 'mc3'],
   [/^(ox|o\/x|o·x)/i, 'ox'],
-  [/^(단답|단답형|short|주관식)/i, 'short'],
 ];
 const CHOICE_COUNT: Record<QuizFormat, number> = { mc5: 5, mc3: 3, ox: 2, short: 0 };
 
@@ -107,7 +106,7 @@ export function parseText(text: string): { nodes: RawNode[]; errors: TextIssue[]
     const q = QUIZ.exec(t);
     if (q) {
       const format = FORMATS.find(([re]) => re.test(q[1]!.replace(/\s/g, '')))?.[1];
-      if (!format) { errors.push({ line: n, message: `문제 형식 "${q[1]}"을 모르겠어요. OX, 3지선다, 5지선다, 단답 중 하나로 써 주세요.` }); }
+      if (!format) { errors.push({ line: n, message: `문제 형식 "${q[1]}"을 모르겠어요. OX, 3지선다, 5지선다 중 하나로 써 주세요.` }); }
       quiz = { line: n, format: format ?? 'mc5', question: [], options: [] };
       cur.quizzes.push(quiz);
       quizPart = 'question';

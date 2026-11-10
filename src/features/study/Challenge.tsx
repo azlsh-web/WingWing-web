@@ -13,7 +13,7 @@ import { AiLinks, PasteBox, copyText } from './paste';
 import { downloadBlob, figureFileName } from './zip';
 import { KIND_FOLDER, ONE_LINER, makeBundle, returnGuide, type BundleFile } from './bundle';
 
-const FORMATS = ['OX', '3지선다', '5지선다', '단답'];
+const FORMATS = ['OX', '3지선다', '5지선다'];
 
 export function Challenge({ snap, tree, initialScope, onSolve, onClose }: {
   snap: SubjectSnapshot;

@@ -32,13 +32,21 @@ ANSWER: 2
 [QUIZ: OX]
 Q: revert는 기록을 지운다.
 ANSWER: X
-[QUIZ: 단답]
+[QUIZ: 3지선다]
 Q: 새 커밋으로 되돌리는 명령은?
-ANSWER: git revert | revert
+1) git reset | 기록을 지움
+2) git revert | 새 커밋으로 되돌림
+3) git stash | 임시 보관
+ANSWER: 2
 \`\`\`
 `;
 
 describe('구분자 텍스트 형식', () => {
+  it('단답 문제는 만들지 않는다 (OX·3지선다·5지선다만)', () => {
+    const { errors } = parseText(['===NODE: 1 | 장===', '===NODE: 1.1 | 단원===', '[QUIZ: 단답]', 'Q: 무엇?', 'ANSWER: 답'].join('\n'));
+    expect(errors.some((e) => e.message.includes('OX, 3지선다, 5지선다'))).toBe(true);
+  });
+
   it('라벨 번호를 읽는다', () => {
     expect(labelNumber('1.1.1 인지질 이중층')).toBe('1.1.1');
     expect(labelNumber('1장 리눅스 기초')).toBe('1');
@@ -51,7 +59,7 @@ describe('구분자 텍스트 형식', () => {
     expect(errors).toEqual([]);
     expect(nodes.map((x) => x.num)).toEqual(['3', '3.1', '3.1.1']);
     expect(nodes[2]!.slots[0]).toMatchObject({ key: 'fig_1', caption: 'reset과 revert 비교 그림 (강의노트 7p)' });
-    expect(nodes[2]!.quizzes.map((q) => q.format)).toEqual(['mc5', 'ox', 'short']);
+    expect(nodes[2]!.quizzes.map((q) => q.format)).toEqual(['mc5', 'ox', 'mc3']);
   });
 
   it('새 장을 만들고 그림 자리와 문제를 잇는다', async () => {
@@ -68,7 +76,7 @@ describe('구분자 텍스트 형식', () => {
     expect(concept?.mediaKeys).toEqual(['ab12_fig_1']);
     expect(r.plan.quizzes[0]).toMatchObject({ answerIndex: 1, assetKey: 'ab12_fig_1' });
     expect(r.plan.quizzes[1]).toMatchObject({ format: 'ox', answerIndex: 1 });
-    expect(r.plan.quizzes[2]).toMatchObject({ acceptedAnswers: ['git revert', 'revert'] });
+    expect(r.plan.quizzes[2]).toMatchObject({ format: 'mc3', answerIndex: 1 });
   });
 
   it('기존 단원은 번호로 찾아 새 리비전으로 올리고, 반영·되돌리기가 된다', async () => {
