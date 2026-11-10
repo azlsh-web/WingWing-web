@@ -146,7 +146,7 @@ export function buildTextPrompt(input: TextPromptInput, snap: SubjectSnapshot): 
         : '',
       '- 답에는 새로 만들거나 바꾼 노드만 쓴다.',
       // 🪄에서 기본 문제까지 한 번에: 새 단원은 개념 항목마다 하나씩 (더 필요하면 ⚔️에서 새로)
-      matText ? '- 새로 만든 단원마다 [CONCEPT]의 항목 하나에 5지선다 문제 하나씩, 모든 개념을 빠짐없이 묻는 기본 문제를 단다. 기출이 있으면 그 출제 경향과 말투를 따른다.' : '',
+      matText ? '- 새로 만든 단원마다 기본 문제를 단다: [CONCEPT]의 항목 하나에 OX·3지선다·5지선다를 하나씩(항목당 세 문제), 모든 개념을 빠짐없이 묻는다. 기출이 있으면 그 출제 경향과 말투를 따른다.' : '',
       ...(matText ? ['', ...QUIZ_SYNTAX] : []),
     ].filter((x, i, a) => x !== '' || (i > 0 && a[i - 1] !== ''));
     context = [

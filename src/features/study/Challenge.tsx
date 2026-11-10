@@ -37,7 +37,14 @@ export function Challenge({ snap, tree, initialScope, onSolve, onClose }: {
   const scopeIds = [...scope];
   const units = useMemo(() => unitsInScope(tree, scope.size ? [...scope] : undefined), [tree, scope]);
   const unitIds = new Set(units.map((u) => u.id));
-  const existing = snap.quizzes.filter((q) => !q.retired && quizUnits(q).some((id) => unitIds.has(id))).length;
+  const rangeQuizzes = snap.quizzes.filter((q) => !q.retired && quizUnits(q).some((id) => unitIds.has(id)));
+  const existing = rangeQuizzes.length;
+  // 단원마다 문제 수 — 없는 단원만 만들지, 범위 전체를 새로 만들지 고른다
+  const quizCount = new Map<Id, number>();
+  for (const q of snap.quizzes) if (!q.retired) for (const id of quizUnits(q)) quizCount.set(id, (quizCount.get(id) ?? 0) + 1);
+  const missingUnits = units.filter((u) => !quizCount.get(u.id));
+  const [howPick, setHow] = useState<'missing' | 'all' | null>(null);
+  const how = howPick === 'missing' && missingUnits.length ? 'missing' : howPick ?? (missingUnits.length ? 'missing' : 'all');
   const pastExams = snap.materials.filter((m) => m.kind === 'past-exam');
 
   // 위 단계를 고르면 아래가 모두 함께 골라지고, 아래를 하나 빼면 위의 체크도 풀린다
@@ -62,7 +69,7 @@ export function Challenge({ snap, tree, initialScope, onSolve, onClose }: {
   async function copy() {
     // 꾸러미: 지시서 + 범위의 그림(그림/) + 기출 원본(자료/기출/). 기출을 앞에 두어 출제 경향을 먼저 보게 한다
     const materials = [...pastExams, ...snap.materials.filter((m) => m.kind !== 'past-exam')].map((m) => ({ name: m.name, kind: m.kind, pages: m.pages ?? [] }));
-    const input = { mode: 'quiz' as const, scopeNodeIds: scopeIds.length ? scopeIds : undefined, quizMode: 'append' as const, quizFormats: [format], materials };
+    const input = { mode: 'quiz' as const, scopeNodeIds: scopeIds.length ? scopeIds : undefined, quizMode: how === 'missing' ? 'empty' as const : 'append' as const, quizFormats: [format], materials };
     const files: BundleFile[] = [];
     let missing = 0;
     for (const a of figures) {
@@ -80,7 +87,7 @@ export function Challenge({ snap, tree, initialScope, onSolve, onClose }: {
     setFigNote(`⬇️ ${name}을 받았어요 (지시서${files.length ? ` + 파일 ${files.length}개` : ''}${missing ? `, 그림 ${missing}개는 못 담음` : ''}). AI를 열어 zip을 첨부하고 Ctrl+V(한 줄)하세요.`);
     setCopied((await copyText(ONE_LINER)) ? 'yes' : 'manual');
   }
-  const figures = promptFigures(snap, { mode: 'quiz', scopeNodeIds: scopeIds.length ? scopeIds : undefined, quizMode: 'append' });
+  const figures = promptFigures(snap, { mode: 'quiz', scopeNodeIds: scopeIds.length ? scopeIds : undefined, quizMode: how === 'missing' ? 'empty' : 'append' });
 
   function check(text: string) {
     setReady(null);
@@ -102,7 +109,8 @@ export function Challenge({ snap, tree, initialScope, onSolve, onClose }: {
       if (!r.ok) { setErrors(r.errors); setReady(null); return; }
       await port.applyPlan(r.plan);
       await refresh(snap.subject.id);
-      onSolve(r.plan.quizzes.map((q) => q.id));
+      const fresh = r.plan.quizzes.map((q) => q.id);
+      onSolve(how === 'missing' ? [...rangeQuizzes.map((q) => q.id), ...fresh] : fresh);
     } catch (e) {
       setNotice(e instanceof Error ? e.message : '반영하지 못했어요.');
     } finally {
@@ -116,6 +124,7 @@ export function Challenge({ snap, tree, initialScope, onSolve, onClose }: {
       <label style={{ paddingLeft: depth * 14 }}>
         <input type="checkbox" checked={scope.has(n.id)} ref={(el) => { if (el) el.indeterminate = !scope.has(n.id) && descendants(n).some((id) => scope.has(id)); }} onChange={() => toggle(n)} />
         <span className={n.kind === 'unit' ? '' : 'ch-group'}>{n.label}</span>
+        {n.kind === 'unit' && <em className={`ch-count ${quizCount.get(n.id) ? '' : 'none'}`}>{quizCount.get(n.id) ? `문제 ${quizCount.get(n.id)}` : '없음'}</em>}
       </label>
       {n.kind !== 'unit' && n.children.length > 0 && <ul>{renderTree(n.children, depth + 1)}</ul>}
     </li>
@@ -135,6 +144,12 @@ export function Challenge({ snap, tree, initialScope, onSolve, onClose }: {
 
       <div className="ch-step">
         <h4><span>2</span>꾸러미 받기</h4>
+        {units.length > 0 && (
+          <div className="ch-formats ch-how" role="radiogroup" aria-label="만들 범위">
+            {missingUnits.length > 0 && <button role="radio" aria-checked={how === 'missing'} onClick={() => { setHow('missing'); setCopied('no'); }}>없는 단원만 만들기 ({missingUnits.length})</button>}
+            <button role="radio" aria-checked={how === 'all'} onClick={() => { setHow('all'); setCopied('no'); }}>전부 새로 만들기 ({units.length})</button>
+          </div>
+        )}
         <div className="ch-formats" role="radiogroup" aria-label="문제 유형">
           {FORMATS.map((f) => (
             <button key={f} role="radio" aria-checked={format === f} onClick={() => { setFormat(f); setCopied('no'); }}>{f}</button>
@@ -142,7 +157,9 @@ export function Challenge({ snap, tree, initialScope, onSolve, onClose }: {
         </div>
         <p className="ch-plan">
           {units.length
-            ? <>단원 <strong>{units.length}개</strong>의 개념 Box 항목마다 하나씩, <strong>모든 개념을 빠짐없이</strong> {format} 문제로 만들어요. {figures.length > 0 && <>그림 {figures.length}개도 꾸러미에 담아 그림 문제도 내고, </>}이미 있는 문제 {existing}개와 겹치지 않게 하고{pastExams.length > 0 && <>, 기출 {pastExams.length}개의 출제 경향을 따라요</>}.</>
+            ? how === 'missing'
+              ? <>문제가 없는 단원 <strong>{missingUnits.length}개</strong>({missingUnits.map((u) => u.label.split(' ')[0]).join(', ')})의 개념 항목마다 하나씩 {format} 문제를 만들고, 다 되면 <strong>범위 전체 {units.length}단원</strong>(있던 문제 {existing}개 포함)을 풀어요.{figures.length > 0 && <> 그림 {figures.length}개도 꾸러미에 담아요.</>}</>
+              : <>단원 <strong>{units.length}개</strong>의 개념 항목마다 하나씩, <strong>모든 개념을 빠짐없이</strong> 새 {format} 문제로 만들어 그것만 풀어요. {figures.length > 0 && <>그림 {figures.length}개도 꾸러미에 담고, </>}이미 있는 문제 {existing}개와 겹치지 않게 하고{pastExams.length > 0 && <>, 기출 {pastExams.length}개의 출제 경향을 따라요</>}.</>
             : '범위를 하나 이상 골라 주세요.'}
         </p>
         <div className="ai-copy">

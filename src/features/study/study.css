@@ -495,3 +495,8 @@
 /* 수정 버튼은 마우스를 올릴 때만 (키보드로 가면 보인다) */
 .toc-edit-btn { opacity: 0; transition: opacity 0.12s; }
 .col-1:hover .toc-edit-btn, .toc-edit-btn:focus-visible { opacity: 1; }
+
+/* ⚔️ 범위 트리의 단원별 문제 수, 만들 범위 고르기 */
+.ch-count { margin-left: auto; font-style: normal; font-size: 11px; color: var(--color-text-muted); white-space: nowrap; }
+.ch-count.none { color: var(--color-warn); font-weight: 700; }
+.ch-how { margin-bottom: var(--space-1); }
