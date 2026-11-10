@@ -139,7 +139,7 @@ export function HomeScreen({ onOpen, renderMagic }: HomeScreenProps) {
   };
 
   return (
-    <div className={`home ${sideSnap ? 'with-side' : ''}`}>
+    <div className="home">
       <header className="home-top">
         <span className="home-brand">WingWing</span>
       </header>
@@ -190,6 +190,7 @@ export function HomeScreen({ onOpen, renderMagic }: HomeScreenProps) {
         })}
       </main>
 
+      {!(sideSnap && side) && <aside className="home-col3-empty" aria-hidden />}
       {sideSnap && side && (
         <aside className="home-col3 col-scroll" aria-label={side.kind === 'magic' ? '마술봉' : '학습 통계'}>
           {side.kind === 'magic'

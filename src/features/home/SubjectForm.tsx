@@ -59,10 +59,11 @@ export function SubjectForm({ snap, onClose, onCreated }: { snap?: SubjectSnapsh
   const { data: subjects = [] } = useSubjects();
   const s = snap?.subject;
   const [name, setName] = useState(s?.name ?? '');
-  const [exams, setExams] = useState<ExamDraft[]>(() =>
+  // 새 과목은 시험 2개(중간·기말)와 빈 수업 2줄을 먼저 띄운다. 요일을 안 고른 수업 줄은 저장하지 않는다
+  const [exams, setExams] = useState<ExamDraft[]>(() => !snap ? [newExam([]), newExam([{ name: '중간' }])] :
     sortExams((snap?.exams ?? []).map((e) => ({ key: key(), id: e.id, name: e.name, custom: !PRESET_NAMES.includes(e.name), date: toLocalInput(e.date), location: e.location ?? '', examType: e.examType, scopeNodeIds: e.scopeNodeIds }))),
   );
-  const [slots, setSlots] = useState<SlotDraft[]>(() => groupSlots(s?.schedule ?? []));
+  const [slots, setSlots] = useState<SlotDraft[]>(() => s ? groupSlots(s.schedule) : [{ key: key(), days: [], startTime: '09:00', endTime: '10:15' }, { key: key(), days: [], startTime: '10:30', endTime: '11:45' }]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const close = () => { if (!saving) onClose(); };
@@ -76,11 +77,11 @@ export function SubjectForm({ snap, onClose, onCreated }: { snap?: SubjectSnapsh
     if (!trimmed) return setError('과목명을 입력해 주세요.');
     if (subjects.some((x) => x.name === trimmed && x.id !== s?.id)) return setError('같은 이름의 과목이 이미 있어요.');
     if (exams.some((e) => !e.name.trim())) return setError('시험 이름을 입력하거나 빈 시험을 지워 주세요.');
-    if (slots.some((x) => !x.days.length)) return setError('수업마다 요일을 하나 이상 골라 주세요.');
-    if (slots.some((x) => x.startTime >= x.endTime)) return setError('수업 끝 시간은 시작 시간 이후로 골라 주세요.');
+    const picked = slots.filter((x) => x.days.length);
+    if (picked.some((x) => x.startTime >= x.endTime)) return setError('수업 끝 시간은 시작 시간 이후로 골라 주세요.');
     setSaving(true);
     setError('');
-    const schedule = slots.flatMap(({ days, startTime, endTime }) => [...days].sort((a, b) => WEEK.indexOf(a) - WEEK.indexOf(b)).map((dayOfWeek) => ({ dayOfWeek, startTime, endTime })));
+    const schedule = picked.flatMap(({ days, startTime, endTime }) => [...days].sort((a, b) => WEEK.indexOf(a) - WEEK.indexOf(b)).map((dayOfWeek) => ({ dayOfWeek, startTime, endTime })));
     const examRows = exams.map((e) => ({
       id: e.id, name: e.name.trim(), date: e.date ? new Date(e.date).toISOString() : undefined,
       location: e.location.trim() || undefined, examType: e.examType, scopeNodeIds: e.scopeNodeIds,
@@ -115,7 +116,7 @@ export function SubjectForm({ snap, onClose, onCreated }: { snap?: SubjectSnapsh
 
           <section className="hf-sec">
             <div className="hf-head"><h3>수업</h3><Button size="small" variant="ghost" onClick={() => setSlots([...slots, { key: key(), days: [], startTime: '09:00', endTime: '10:15' }])} className="hf-add" aria-label="수업 추가" title="수업 추가"><Plus size={16} aria-hidden /></Button></div>
-            <p className="hf-help">같은 시간이면 요일을 여러 개 눌러요. 수업 시간에 홈 맨 위에 LIVE 배너가 떠요.</p>
+            <p className="hf-help">같은 시간이면 요일을 여러 개 눌러요. 요일을 고른 줄만 저장하고, 수업 시간에 홈 맨 위에 LIVE 배너가 떠요.</p>
             {slots.map((slot, i) => (
               <div className="hf-row" key={slot.key}>
                 <span className="hf-days" role="group" aria-label={`수업 ${i + 1} 요일`}>

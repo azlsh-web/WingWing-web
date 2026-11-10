@@ -1,9 +1,6 @@
-.home { display: grid; grid-template-columns: 240px minmax(0, 1fr); grid-template-rows: var(--header-height) 1fr; height: 100%; }
-.home.with-side { grid-template-columns: 240px minmax(0, 1fr) 440px; }
-@media (max-width: 1480px) {
-  .home.with-side { grid-template-columns: 240px minmax(0, 1fr); }
-  .home-col3 { position: fixed; top: var(--header-height); right: 0; bottom: 0; width: min(440px, 100vw); z-index: 20; box-shadow: -12px 0 32px rgba(0, 0, 0, 0.3); }
-}
+.home { display: grid; grid-template-columns: 240px minmax(0, 1fr) minmax(320px, 440px); grid-template-rows: var(--header-height) 1fr; height: 100%; }
+/* 3열 자리는 늘 비워 둔다 — 🪄·통계가 열려도 2열 폭이 그대로 (학습 화면 3열과 같은 원리) */
+.home-col3-empty { border-left: 1px solid var(--color-border); background: var(--color-surface-2); }
 /* 3열: 🪄 마술봉 / 📊 통계 — 과목 화면 3열과 같은 자리 */
 .home-col3 { border-left: 1px solid var(--color-border); padding: var(--space-4); background: var(--color-surface-2); overflow-y: auto; min-height: 0; }
 .home-col3 .st { display: grid; gap: var(--space-3); }
@@ -39,7 +36,7 @@
 .side-list li > button:first-child { flex: 1; min-width: 0; }
 .side-list .side-del { flex: none; width: 32px; justify-content: center; color: var(--color-danger); }
 
-.home-main { padding: var(--space-6) var(--space-8); max-width: 840px; width: 100%; display: grid; gap: var(--space-4); align-content: start; }
+.home-main { padding: var(--space-6) var(--space-8); width: 100%; display: grid; gap: var(--space-4); align-content: start; }
 .home-heading { display: flex; align-items: baseline; gap: var(--space-3); }
 .home-title { margin: 0; font-size: var(--text-xl); }
 .home-empty { padding: var(--space-8); border: 1px dashed var(--color-border-strong); border-radius: var(--radius-lg); text-align: center; display: grid; justify-items: center; gap: var(--space-2); }
@@ -142,6 +139,7 @@
 @media (max-width: 760px) {
   .home { grid-template-columns: 1fr; }
   .home-side { border-right: 0; border-bottom: 1px solid var(--color-border); }
+  .home-col3-empty { display: none; }
   .home-main { padding: var(--space-4); }
   .qc-list { grid-template-columns: 1fr; }
 }
