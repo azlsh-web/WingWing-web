@@ -147,5 +147,5 @@
 
 /* 수정 버튼은 마우스를 올릴 때만 (키보드로 가면 보인다) */
 .mg-edit, .side-edit { opacity: 0; transition: opacity 0.12s; }
-.mg-head:hover .mg-edit, .mg-edit:focus-visible, .side-head:hover .side-edit, .side-edit:focus-visible { opacity: 1; }
+.mg-card:hover .mg-edit, .mg-edit:focus-visible, .home-side:hover .side-edit, .side-edit:focus-visible { opacity: 1; }
 .ui-modal:has(.hf) { width: min(820px, calc(100vw - 32px)); max-width: none; }

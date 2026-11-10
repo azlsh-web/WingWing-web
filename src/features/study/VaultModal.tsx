@@ -1,8 +1,9 @@
 /**
  * 🪄 마술봉 — 사용자는 세 가지만 순서대로 한다. 그리고 매 단계 "무엇을 하는지 / 무엇이 됐는지"를 문장으로 본다.
  *   ① 파일 넣기: 보관함 5칸(교재 · 강의노트 · 기출 · 수업 전사본 · 기타)에 알맞게 넣는다
- *   ② 프롬프트 복사: 아직 반영 안 된 것이 전부 들어간다 (이번에 할 일을 문장으로 보여 준다)
- *   ③ 답 붙여넣기: 형식 검사 → [✨ 구조에 맞춰 반영하기] → 무엇이 생기고 바뀌었는지 목록(누르면 그 단원으로)
+ *   ② 꾸러미 받기: 반영 안 된 것만 사이트가 골라 zip(지시서.md + 자료 원본)으로 내려받고, AI에 붙일 한 줄을 복사한다
+ *   ③ 결과 넣기: AI가 준 결과 zip(answer.txt + figures/)을 끌어다 놓으면 형식 검사 → [✨ 반영] → 무엇이 생기고 바뀌었는지
+ * 개념과 함께 기본 문제(개념 항목마다 하나)도 만든다. 새 문제는 학습 화면 ⚔️에서 원할 때.
  * 문제는 여기서 만들지 않는다(학습 화면 3열 ⚔️ 문제 도전).
  */
 import { useMemo, useRef, useState, type DragEvent } from 'react';
@@ -15,7 +16,8 @@ import { Button, Chip, useToast } from '../../ui';
 import { isSparse } from './extract';
 import { dismissUpload, enqueueMaterials, useUploads } from './uploads';
 import { AiLinks, PasteBox, copyText } from './paste';
-import { collectFigures } from './zip';
+import { KIND_FOLDER, ONE_LINER, makeBundle, returnGuide, type BundleFile } from './bundle';
+import { downloadBlob } from './zip';
 
 /** 한 번에 담을 수업 기록 글자 상한 (강의노트·교재는 MATERIAL_TEXT_LIMIT) */
 const LECTURE_TEXT_LIMIT = 40_000;
@@ -261,7 +263,7 @@ function LectureRow({ lec, open, onToggle }: { lec: LectureSession; open: boolea
 
 type Progress = { id: Id; from: number; through: number; done: boolean };
 type Batch = { progress: Progress[]; lectureIds: Id[] };
-type Report = { added: { id: Id; label: string }[]; updated: { id: Id; label: string }[]; slots: { id: Id; key: string; label: string; caption: string; source?: string }[]; materials: string[]; lectures: string[]; filled?: string[] };
+type Report = { added: { id: Id; label: string }[]; updated: { id: Id; label: string }[]; slots: { id: Id; key: string; label: string; caption: string; source?: string }[]; quizzes: number; materials: string[]; lectures: string[]; filled?: string[] };
 
 /** 반영 결과를 사람 말로: 어떤 단원이 생기고, 어떤 단원이 보강되고, 어디에 캡처가 필요한지 */
 function reportOf(plan: ApplyPlan, snap: SubjectSnapshot): Omit<Report, 'materials' | 'lectures'> {
@@ -274,7 +276,7 @@ function reportOf(plan: ApplyPlan, snap: SubjectSnapshot): Omit<Report, 'materia
     const id = rev && nodeOfBlock(rev.blockId);
     return id ? [{ id, key: s.key, label: label(id), caption: s.caption, source: s.source }] : [];
   });
-  return { added, updated: updatedIds.map((id) => ({ id, label: label(id) })), slots };
+  return { added, updated: updatedIds.map((id) => ({ id, label: label(id) })), slots, quizzes: plan.quizzes.length };
 }
 
 function RoundTrip({ snap, onGo }: { snap: SubjectSnapshot; onGo: (nodeId: Id) => void }) {
@@ -282,15 +284,15 @@ function RoundTrip({ snap, onGo }: { snap: SubjectSnapshot; onGo: (nodeId: Id) =
   const refresh = useRefreshSubject();
   const [copied, setCopied] = useState<Batch | null>(null);
   const [manual, setManual] = useState('');
-  const [downloaded, setDownloaded] = useState<string[]>([]);
+  // 이번 꾸러미: 담은 원본 수, 원본이 없어 글자만 담은 자료, 글로 복사할 때 쓸 지시서 전문
+  const [bundle, setBundle] = useState<{ name: string; files: number; missing: string[]; text: string } | null>(null);
   const [errors, setErrors] = useState<TextIssue[]>([]);
   const [ready, setReady] = useState<{ text: string; report: Omit<Report, 'materials' | 'lectures'>; warnings: TextIssue[] } | null>(null);
   const [busy, setBusy] = useState(false);
   const [applied, setApplied] = useState<{ job: AIApplyJob; report: Report } | null>(null);
   const [notice, setNotice] = useState('');
-  // ChatGPT가 같이 준 그림 파일(zip·png): fig_1 → 그림
+  // 결과 zip에 들어 있던 그림: fig_1 → 그림
   const [figs, setFigs] = useState<Map<string, Blob>>(new Map());
-  const [figOver, setFigOver] = useState(false);
 
   const batch = useMemo(() => nextBatch(snap), [snap]);
   const nothing = !batch.parts.length && !batch.lectures.length;
@@ -310,8 +312,17 @@ function RoundTrip({ snap, onGo }: { snap: SubjectSnapshot; onGo: (nodeId: Id) =
   if (batch.lectures.length) plan.push(`🎙 ${batch.lectures.map((l) => shortDate(l.date)).join(', ')} 수업 기록으로 관련 단원의 설명·개념을 보강해요`);
 
   async function copy() {
-    const sparse = batch.parts.map((p) => p.m).filter(isSparse);
-    // 쪽별 글자는 무거워서 복사할 때 이번 범위만 읽어 온다
+    // 원본 파일을 꾸러미에 담는다 (45MB가 넘어 원본을 저장하지 않은 자료는 글자만)
+    const files: BundleFile[] = [];
+    const missing: string[] = [];
+    for (const p of batch.parts) {
+      try {
+        const url = await port.getMaterialFileUrl(p.m);
+        if (!url) { missing.push(p.m.name); continue; }
+        files.push({ path: `자료/${KIND_FOLDER[p.m.kind]}/${p.m.name}`, blob: await (await fetch(url)).blob() });
+      } catch { missing.push(p.m.name); }
+    }
+    // 쪽별 글자는 무거워서 이번 범위만 읽어 온다
     const materials = await Promise.all(batch.parts.map(async (p) => ({
       name: p.from === 1 && p.done ? p.m.name : `${p.m.name} (${p.from}~${p.through}쪽 / 전체 ${p.m.pageCount}쪽)`,
       kind: p.m.kind,
@@ -320,28 +331,17 @@ function RoundTrip({ snap, onGo }: { snap: SubjectSnapshot; onGo: (nodeId: Id) =
     const text = buildTextPrompt({
       mode: 'auto',
       materials,
-      attached: sparse.length > 0,
+      attached: files.length > 0,
       lectures: batch.lectures.map((l) => ({ date: l.date, transcript: l.transcriptText, memo: l.liveScratchpad })),
       quizPerUnit: 0,
-    }, snap);
-    const ok = await copyText(text);
-    setManual(ok ? '' : text);
+    }, snap) + returnGuide(false);
+    const name = `꾸러미_${snap.subject.name}_${localDate(clockNow())}.zip`;
+    downloadBlob(await makeBundle(text, files), name);
+    const ok = await copyText(ONE_LINER);
+    setManual(ok ? '' : ONE_LINER);
+    setBundle({ name, files: files.length, missing, text });
     setCopied(toBatch());
     setApplied(null);
-    // 스캔본은 글자로 부족하니 원본을 내려받아 AI 창에 끌어다 놓게 한다
-    const got: string[] = [];
-    for (const m of sparse) {
-      const url = await port.getMaterialFileUrl(m);
-      if (!url) continue;
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = m.name;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      got.push(m.name);
-    }
-    setDownloaded(got);
   }
 
   function check(text: string) {
@@ -388,7 +388,7 @@ function RoundTrip({ snap, onGo }: { snap: SubjectSnapshot; onGo: (nodeId: Id) =
       });
       setReady(null);
       setCopied(null);
-      setDownloaded([]);
+      setBundle(null);
     } catch (e) {
       setNotice(e instanceof Error ? e.message : '반영하지 못했어요.');
     } finally {
@@ -409,7 +409,7 @@ function RoundTrip({ snap, onGo }: { snap: SubjectSnapshot; onGo: (nodeId: Id) =
   return (
     <>
       <section className="magic-step">
-        <h3><span>2</span>프롬프트 복사</h3>
+        <h3><span>2</span>꾸러미 받기 <em>zip + 한 줄</em></h3>
         {nothing ? (
           <p className="magic-plan muted">{snap.materials.length + snap.lectures.length ? '✓ 넣은 자료는 모두 반영됐어요. 새 파일을 넣으면 여기에 할 일이 나와요.' : '① 칸에 교재나 강의노트를 넣으면 여기에 할 일이 나와요.'}</p>
         ) : lectureOnlyNoTree ? (
@@ -422,28 +422,33 @@ function RoundTrip({ snap, onGo }: { snap: SubjectSnapshot; onGo: (nodeId: Id) =
               {(batch.leftPages > 0 || batch.leftLectures > 0) && <p className="muted">길어서 나눠요 — 이번 것을 반영하면 남은 {[batch.leftPages > 0 && `${batch.leftPages}쪽`, batch.leftLectures > 0 && `수업 기록 ${batch.leftLectures}개`].filter(Boolean).join('과 ')}이 다음 복사에 이어서 들어가요.</p>}
             </div>
             <div className="ai-copy">
-              <Button variant={copied ? 'default' : 'primary'} className="magic-copy" onClick={() => void copy()}>📋 {copied ? '다시 복사' : '프롬프트 복사'}</Button>
+              <Button variant={copied ? 'default' : 'primary'} className="magic-copy" onClick={() => void copy()}>📦 {copied ? '다시 받기' : '꾸러미 받기'}</Button>
             </div>
           </>
         )}
         {copied && (
           <>
-            <p className="ai-copied">{manual ? '자동 복사가 막혔어요. 아래 글을 직접 복사하세요.' : '복사했어요. 아래 AI 중 하나를 열어 Ctrl+V 하세요.'}</p>
+            <p className="ai-copied">
+              ⬇️ <b>{bundle?.name}</b>을 받았어요{bundle && bundle.files > 0 ? ` (지시서 + 원본 ${bundle.files}개)` : ' (지시서)'}.
+              {manual ? ' 자동 복사가 막혔어요. 아래 한 줄을 직접 복사하세요.' : ' AI를 열어 zip을 첨부하고 Ctrl+V(한 줄)하세요.'}
+            </p>
             <AiLinks />
-            {downloaded.length > 0 && <p className="ai-attach">⬇️ 스캔본 원본 {downloaded.join(', ')}을 내려받았어요. AI 창에 끌어다 놓고 프롬프트를 붙여 넣으세요.</p>}
-            {manual && <textarea className="ui-input ai-prompt" readOnly rows={5} value={manual} onFocus={(e) => e.currentTarget.select()} aria-label="복사할 프롬프트" />}
+            {!!bundle?.missing.length && <p className="ai-attach">원본이 없어 글자만 담았어요: {bundle.missing.join(', ')} (45MB가 넘는 원본은 저장하지 않아요)</p>}
+            {manual && <textarea className="ui-input ai-prompt" readOnly rows={2} value={manual} onFocus={(e) => e.currentTarget.select()} aria-label="AI에 붙일 한 줄" />}
+            {bundle && <button className="ai-again" onClick={() => void copyText(bundle.text)}>zip을 올릴 수 없는 AI라면: 지시서 전문을 글로 복사</button>}
           </>
         )}
       </section>
 
       <section className="magic-step">
-        <h3><span>3</span>답 붙여넣기 <em>형식을 바로 검사해요</em></h3>
+        <h3><span>3</span>결과 넣기 <em>결과 zip을 끌어다 놓으면 바로 검사해요</em></h3>
         {applied ? (
           <div className="ai-done" role="status">
             <p className="ai-done-title">✓ 반영했어요</p>
             <ul className="report">
               {applied.report.added.length > 0 && <li><b>새 단원 {applied.report.added.length}</b> {unitLinks(applied.report.added)}</li>}
               {applied.report.updated.length > 0 && <li><b>보강 {applied.report.updated.length}</b> {unitLinks(applied.report.updated)}</li>}
+              {applied.report.quizzes > 0 && <li><b>기본 문제 {applied.report.quizzes}</b> <span className="muted">📒 오답노트 탭이나 ⚔️에서 풀어요</span></li>}
               {!!applied.report.filled?.length && <li><b>🖼️ 그림 {applied.report.filled.length}개 자동으로 넣음</b></li>}
               {(() => { const left = applied.report.slots.filter((s) => !applied.report.filled?.includes(s.key)); return left.length > 0 && <li><b>🖼️ 캡처 필요 {left.length}</b> {left.map((s, i) => <button key={i} className="rep-link" onClick={() => onGo(s.id)}>{s.label} · {s.caption}</button>)}</li>; })()}
               {(applied.report.materials.length > 0 || applied.report.lectures.length > 0) && <li><b>✓ 반영됨</b> <span className="muted">{[...applied.report.materials, ...applied.report.lectures.map((d) => `${d} 수업`)].join(', ')}</span></li>}
@@ -460,20 +465,10 @@ function RoundTrip({ snap, onGo }: { snap: SubjectSnapshot; onGo: (nodeId: Id) =
             applyLabel="✨ 구조에 맞춰 반영하기"
             onApply={() => void apply()}
             onReset={() => { setReady(null); setErrors([]); }}
-            summary={ready ? [ready.report.added.length && `새 단원 ${ready.report.added.length}`, ready.report.updated.length && `보강 ${ready.report.updated.length}`, ready.report.slots.length && `그림 자리 ${ready.report.slots.length}`].filter(Boolean).join(' · ') || '바뀌는 내용 없음' : undefined}
+            summary={ready ? [ready.report.added.length && `새 단원 ${ready.report.added.length}`, ready.report.updated.length && `보강 ${ready.report.updated.length}`, ready.report.quizzes && `문제 ${ready.report.quizzes}`, ready.report.slots.length && `그림 자리 ${ready.report.slots.length}${figs.size ? ` (그림 ${ready.report.slots.filter((x) => x.source && figs.has(x.source)).length}개 짝 맞음)` : ''}`].filter(Boolean).join(' · ') || '바뀌는 내용 없음' : undefined}
+            onFigures={(m) => setFigs(new Map([...figs, ...m]))}
             warnings={ready?.warnings}
           />
-        )}
-        {!applied && (
-          <div
-            className={`fig-drop ${figOver ? 'over' : ''}`}
-            onDragOver={(e) => { e.preventDefault(); setFigOver(true); }}
-            onDragLeave={() => setFigOver(false)}
-            onDrop={(e) => { e.preventDefault(); setFigOver(false); void collectFigures(Array.from(e.dataTransfer.files)).then((m) => setFigs(new Map([...figs, ...m]))).catch((err: unknown) => setNotice(err instanceof Error ? err.message : '그림 파일을 읽지 못했어요.')); }}
-          >
-            🖼️ AI가 준 그림 파일(zip 또는 fig_1.png…)을 여기에 끌어다 놓으면 이름대로 그림 자리에 들어가요
-            {figs.size > 0 && <strong> · {figs.size}개 받음{ready ? ` · 그림 자리 ${ready.report.slots.length}개 중 ${ready.report.slots.filter((s) => s.source && figs.has(s.source)).length}개 짝 맞음` : ''}</strong>}
-          </div>
         )}
         {notice && <p className="ai-errors" role="alert">{notice}</p>}
       </section>

@@ -1,6 +1,6 @@
 /**
  * ⚔️ 문제 도전 — 누를 때마다 고른 범위의 "새 문제"를 그 자리에서 만든다.
- * 범위(여러 개) 고르기 → 📋 프롬프트 복사(단원 내용 + 기출 경향 + 기존 문제 목록: 겹치지 않게) → AI → 답 붙여넣기
+ * 범위(여러 개) 고르기 → 📦 꾸러미 받기(지시서 + 그림 + 기출 원본, 기존 문제와 겹치지 않게) → AI → 결과 zip 넣기
  * → 반영하면 방금 만든 문제를 바로 푼다. 예전 문제는 📒 오답노트에서 본다.
  */
 import { useMemo, useState, type ReactNode } from 'react';
@@ -10,7 +10,8 @@ import { useData, useRefreshSubject } from '../../data/DataProvider';
 import type { Id, SubjectSnapshot, TreeNode } from '../../types/schema';
 import { Button } from '../../ui';
 import { AiLinks, PasteBox, copyText } from './paste';
-import { downloadBlob, figureFileName, makeZip } from './zip';
+import { downloadBlob, figureFileName } from './zip';
+import { KIND_FOLDER, ONE_LINER, makeBundle, returnGuide, type BundleFile } from './bundle';
 
 const FORMATS = ['OX', '3지선다', '5지선다', '단답'];
 
@@ -59,25 +60,25 @@ export function Challenge({ snap, tree, initialScope, onSolve, onClose }: {
   }
 
   async function copy() {
-    // 기출을 앞에 두어 출제 경향을 먼저 보게 한다
+    // 꾸러미: 지시서 + 범위의 그림(그림/) + 기출 원본(자료/기출/). 기출을 앞에 두어 출제 경향을 먼저 보게 한다
     const materials = [...pastExams, ...snap.materials.filter((m) => m.kind !== 'past-exam')].map((m) => ({ name: m.name, kind: m.kind, pages: m.pages ?? [] }));
     const input = { mode: 'quiz' as const, scopeNodeIds: scopeIds.length ? scopeIds : undefined, quizMode: 'append' as const, quizFormats: [format], materials };
-    const text = buildTextPrompt(input, snap);
-    setPrompt(text);
-    setCopied((await copyText(text)) ? 'yes' : 'manual');
-    // 범위의 그림은 글로 복사할 수 없어서 zip으로 내려받게 한다 (AI 대화에 함께 첨부)
-    if (figures.length) {
-      try {
-        const files = await Promise.all(figures.map(async (a) => {
-          const blob = await (await fetch(await port.getAssetUrl(a))).blob();
-          return { name: figureFileName(a.key, blob), blob };
-        }));
-        downloadBlob(await makeZip(files), `그림_${snap.subject.name}.zip`);
-        setFigNote(`🖼 그림 ${files.length}개를 zip으로 내려받았어요. AI 대화에 프롬프트와 함께 첨부하세요.`);
-      } catch {
-        setFigNote('그림을 내려받지 못했어요. 그림 없이도 문제는 만들 수 있어요.');
-      }
+    const files: BundleFile[] = [];
+    let missing = 0;
+    for (const a of figures) {
+      try { const blob = await (await fetch(await port.getAssetUrl(a))).blob(); files.push({ path: `그림/${figureFileName(a.key, blob)}`, blob }); }
+      catch { missing++; }
     }
+    for (const m of pastExams) {
+      try { const url = await port.getMaterialFileUrl(m); if (url) files.push({ path: `자료/${KIND_FOLDER[m.kind]}/${m.name}`, blob: await (await fetch(url)).blob() }); }
+      catch { /* 원본이 없으면 지시서 글자로만 */ }
+    }
+    const text = buildTextPrompt(input, snap) + returnGuide(figures.length > 0);
+    const name = `문제꾸러미_${snap.subject.name}.zip`;
+    downloadBlob(await makeBundle(text, files), name);
+    setPrompt(text);
+    setFigNote(`⬇️ ${name}을 받았어요 (지시서${files.length ? ` + 파일 ${files.length}개` : ''}${missing ? `, 그림 ${missing}개는 못 담음` : ''}). AI를 열어 zip을 첨부하고 Ctrl+V(한 줄)하세요.`);
+    setCopied((await copyText(ONE_LINER)) ? 'yes' : 'manual');
   }
   const figures = promptFigures(snap, { mode: 'quiz', scopeNodeIds: scopeIds.length ? scopeIds : undefined, quizMode: 'append' });
 
@@ -133,7 +134,7 @@ export function Challenge({ snap, tree, initialScope, onSolve, onClose }: {
       </div>
 
       <div className="ch-step">
-        <h4><span>2</span>프롬프트 복사</h4>
+        <h4><span>2</span>꾸러미 받기</h4>
         <div className="ch-formats" role="radiogroup" aria-label="문제 유형">
           {FORMATS.map((f) => (
             <button key={f} role="radio" aria-checked={format === f} onClick={() => { setFormat(f); setCopied('no'); }}>{f}</button>
@@ -141,20 +142,20 @@ export function Challenge({ snap, tree, initialScope, onSolve, onClose }: {
         </div>
         <p className="ch-plan">
           {units.length
-            ? <>단원 <strong>{units.length}개</strong>의 개념 Box 항목마다 하나씩, <strong>모든 개념을 빠짐없이</strong> {format} 문제로 만들어요. {figures.length > 0 && <>그림 {figures.length}개도 zip으로 함께 내려받아 그림 문제도 내고, </>}이미 있는 문제 {existing}개와 겹치지 않게 하고{pastExams.length > 0 && <>, 기출 {pastExams.length}개의 출제 경향을 따라요</>}.</>
+            ? <>단원 <strong>{units.length}개</strong>의 개념 Box 항목마다 하나씩, <strong>모든 개념을 빠짐없이</strong> {format} 문제로 만들어요. {figures.length > 0 && <>그림 {figures.length}개도 꾸러미에 담아 그림 문제도 내고, </>}이미 있는 문제 {existing}개와 겹치지 않게 하고{pastExams.length > 0 && <>, 기출 {pastExams.length}개의 출제 경향을 따라요</>}.</>
             : '범위를 하나 이상 골라 주세요.'}
         </p>
         <div className="ai-copy">
-          <Button variant={copied === 'no' ? 'primary' : 'default'} disabled={!units.length} onClick={() => void copy()}>📋 {copied === 'no' ? '프롬프트 복사' : '다시 복사'}</Button>
-          {copied === 'yes' && <span className="ai-copied">복사했어요. AI를 열어 Ctrl+V</span>}
+          <Button variant={copied === 'no' ? 'primary' : 'default'} disabled={!units.length} onClick={() => void copy()}>📦 {copied === 'no' ? '꾸러미 받기' : '다시 받기'}</Button>
         </div>
         {copied !== 'no' && figNote && <p className="ch-plan" role="status">{figNote}</p>}
         {copied !== 'no' && <AiLinks />}
-        {copied === 'manual' && <textarea className="ui-input ai-prompt" readOnly rows={4} value={prompt} onFocus={(e) => e.currentTarget.select()} aria-label="복사할 프롬프트" />}
+        {copied === 'manual' && <textarea className="ui-input ai-prompt" readOnly rows={2} value={ONE_LINER} onFocus={(e) => e.currentTarget.select()} aria-label="AI에 붙일 한 줄" />}
+        {copied !== 'no' && <button className="ai-again" onClick={() => void copyText(prompt)}>zip을 올릴 수 없는 AI라면: 지시서 전문을 글로 복사</button>}
       </div>
 
       <div className="ch-step">
-        <h4><span>3</span>답 붙여넣기</h4>
+        <h4><span>3</span>결과 넣기 <em>결과 zip을 끌어다 놓아요</em></h4>
         <PasteBox
           onCheck={check}
           ready={!!ready}

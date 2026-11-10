@@ -8,7 +8,13 @@ export const imageType = (name: string) => TYPES[name.split('.').pop()?.toLowerC
 /** "그림/fig_1.png" → "fig_1" */
 export const figKey = (name: string) => name.split('/').pop()!.replace(/\.[^.]+$/, '').trim();
 
+/** zip 안 그림만 */
 export async function readZip(file: Blob): Promise<{ name: string; blob: Blob }[]> {
+  return (await readZipEntries(file)).filter((e) => imageType(e.name)).map((e) => ({ name: e.name, blob: new Blob([e.blob], { type: imageType(e.name) }) }));
+}
+
+/** zip 안 파일 전부 (폴더·맥 찌꺼기 제외) */
+export async function readZipEntries(file: Blob): Promise<{ name: string; blob: Blob }[]> {
   const buf = new Uint8Array(await file.arrayBuffer());
   const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
   // 끝에서 "목차 끝" 표시(EOCD)를 찾는다
@@ -29,15 +35,14 @@ export async function readZip(file: Blob): Promise<{ name: string; blob: Blob }[
     const local = dv.getUint32(p + 42, true);
     const name = new TextDecoder().decode(buf.subarray(p + 46, p + 46 + nameLen));
     p += 46 + nameLen + extraLen + commentLen;
-    const type = imageType(name);
-    if (!type || name.includes('__MACOSX')) continue;
+    if (name.endsWith('/') || name.includes('__MACOSX')) continue;
     const start = local + 30 + dv.getUint16(local + 26, true) + dv.getUint16(local + 28, true);
     const data = buf.slice(start, start + size);
     let bytes: Blob;
     if (method === 0) bytes = new Blob([data]);
     else if (method === 8) bytes = await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
     else continue;
-    out.push({ name, blob: new Blob([bytes], { type }) });
+    out.push({ name, blob: bytes });
   }
   return out;
 }

@@ -30,6 +30,18 @@ export function promptFigures(snap: SubjectSnapshot, input: Pick<TextPromptInput
   return unitsForTextPrompt(snap, input).flatMap((u) => unitFigures(snap, u.id));
 }
 
+/** 문제 쓰는 모양 (🪄 기본 문제·⚔️ 새 문제가 같이 쓴다) */
+const QUIZ_SYNTAX = [
+  '문제는 단원 머리줄 아래 맨 끝에 이 모양으로 쓴다:',
+  '[QUIZ: 5지선다]',
+  'Q: 지문',
+  '1) 선지 | 이 선지의 해설',
+  '2) 선지 | 이 선지의 해설',
+  '(5지선다 5개, 3지선다 3개. OX는 선지 줄 없이 ANSWER: O 또는 X)',
+  'ANSWER: 정답 번호 (단답은 정답 글, 여러 개면 | 로 구분)',
+  'EXPLANATION: 전체 해설 한 줄',
+];
+
 // ───────────────────────────────────────────────────────────
 // 구분자 텍스트(.txt) 형식 프롬프트 — 자료 보관함에서 자료를 긁어모아 하나로 합친다
 // ───────────────────────────────────────────────────────────
@@ -133,7 +145,10 @@ export function buildTextPrompt(input: TextPromptInput, snap: SubjectSnapshot): 
         ? `${matText ? '그다음 ' : ''}아래 수업 기록에서 교수님이 설명·강조한 내용을 찾아, 관련 단원을 같은 번호로 다시 써서 보강한다. 바꾸는 칸([BRIDGE]·[CONCEPT]·[SPEECH])만 전체를 다시 쓰고, 시험 언급은 ==형광펜==으로 칠한다. 지금 내용의 ==형광펜==과 표현은 그대로 살린다. 목차에 없는 새 내용은 이어지는 번호로 새 단원을 만든다.`
         : '',
       '- 답에는 새로 만들거나 바꾼 노드만 쓴다.',
-    ].filter(Boolean);
+      // 🪄에서 기본 문제까지 한 번에: 새 단원은 개념 항목마다 하나씩 (더 필요하면 ⚔️에서 새로)
+      matText ? '- 새로 만든 단원마다 [CONCEPT]의 항목 하나에 5지선다 문제 하나씩, 모든 개념을 빠짐없이 묻는 기본 문제를 단다. 기출이 있으면 그 출제 경향과 말투를 따른다.' : '',
+      ...(matText ? ['', ...QUIZ_SYNTAX] : []),
+    ].filter((x, i, a) => x !== '' || (i > 0 && a[i - 1] !== ''));
     context = [
       matText ? `## 원초 자료\n${matText}` : '',
       lectures.length
@@ -178,14 +193,7 @@ export function buildTextPrompt(input: TextPromptInput, snap: SubjectSnapshot): 
       matText ? '- 기출이 있으면 그 출제 경향과 말투를 따른다.' : '',
       mode === 'append' && existing.length ? '- 아래 기존 문제와 다른 개념 포인트나 다른 각도로 묻는다.' : '',
       '',
-      '문제는 이 모양으로 쓴다:',
-      '[QUIZ: 5지선다]',
-      'Q: 지문',
-      '1) 선지 | 이 선지의 해설',
-      '2) 선지 | 이 선지의 해설',
-      '(5지선다 5개, 3지선다 3개. OX는 선지 줄 없이 ANSWER: O 또는 X)',
-      'ANSWER: 정답 번호 (단답은 정답 글, 여러 개면 | 로 구분)',
-      'EXPLANATION: 전체 해설 한 줄',
+      ...QUIZ_SYNTAX,
       figures.length ? `그림을 보고 푸는 문제는 Q: 다음 줄에 IMAGE_REF: 단원 "그림" 목록의 이름 (예: IMAGE_REF: ${figures[0]!.key}).` : '',
       figures.length ? '- 첨부한 그림 zip의 그림도 보고, 그림을 해석하는 문제도 함께 낸다.' : '',
     ].filter((x, i) => x !== '' || i === 5);
