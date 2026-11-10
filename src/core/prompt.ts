@@ -30,7 +30,7 @@ export type TextPromptInput = {
   mode: 'auto' | 'material' | 'lecture' | 'quiz';
   scopeNodeIds?: Id[]; // 없으면 과목 전체
   /** 보관함 원초 자료(쪽별 글자). attached=true면 글자가 부족해 원본 파일을 AI에 따로 첨부한다 */
-  materials?: { name: string; pages: { page: number; text: string }[] }[];
+  materials?: { name: string; kind?: string; pages: { page: number; text: string }[] }[];
   attached?: boolean;
   lecture?: { date: string; transcript: string; memo: string };
   /** auto: 반영 대기 중인 수업 기록 전부 */
@@ -43,11 +43,14 @@ export type TextPromptInput = {
 /** 프롬프트에 넣는 원초 자료 글자 상한 (무료 AI 입력 한도를 넘지 않게) */
 export const MATERIAL_TEXT_LIMIT = 60_000;
 
+/** 보관함 칸 이름 (MaterialKind) */
+const KIND_LABEL: Record<string, string> = { textbook: '교재', slides: '강의노트', 'past-exam': '기출', other: '기타 자료' };
+
 function materialText(materials: TextPromptInput['materials'], limit = MATERIAL_TEXT_LIMIT): string {
   let used = 0;
   const out: string[] = [];
   for (const m of materials ?? []) {
-    out.push(`### 자료: ${m.name}`);
+    out.push(`### ${KIND_LABEL[m.kind ?? ''] ?? '자료'}: ${m.name}`);
     for (const p of m.pages) {
       const t = p.text.trim();
       if (!t) continue;
@@ -99,14 +102,13 @@ export function buildTextPrompt(input: TextPromptInput, snap: SubjectSnapshot): 
   let context: string[];
   if (input.mode === 'auto') {
     // 📋 한 번에: 보관함의 대기 자료 + 대기 수업 기록 + 문제 없는 단원을 한 답으로
-    const covered = new Set(snap.quizzes.filter((q) => !q.retired).flatMap(quizUnits));
-    const noQuiz = units.filter((u) => !covered.has(u.id));
     const lectures = input.lectures ?? [];
     task = [
       '아래 자료를 보고 이 과목의 학습 노트를 한 번에 채운다. 해당하는 일만 한다.',
       matText ? `1) **원초 자료**로 위 목차에 이어지는 목차 트리(장 → 절 → 단원)와 단원마다 [SUMMARY]·[BRIDGE]·[CONCEPT]를 만든다.${input.attached ? ' 스캔본이라 사용자가 원본 PDF를 이 대화에 첨부했다 — 그것도 읽는다.' : ''} 원본 그림이 이해에 필요하면 [IMAGE_SLOT]에 쪽 번호와 함께 단다.` : '',
       lectures.length ? `${matText ? '2' : '1'}) **수업 기록**을 분석해 관련된 단원을 찾고, 교수님의 강조점과 예시를 반영해 그 단원의 [BRIDGE]·[CONCEPT]를 업그레이드한다(바꾸는 칸만, 목차 번호 그대로). 시험 언급은 ==형광펜==. 기존 ==형광펜==과 사용자 표현은 유지한다. 목차에 없는 내용이면 이어지는 번호로 새 단원을 만든다.` : '',
-      per > 0 ? `- 새로 만든 단원과 아래 "문제가 없는 단원"마다 문제를 ${per}개씩 [QUIZ]로 단다(${formats}). 문제만 달 단원은 머리줄과 [QUIZ]만 쓴다.` : '- 이번에는 문제를 만들지 않는다.',
+      '- 교재·강의노트는 목차와 설명의 뼈대로, 기출은 출제 경향 참고로(자주 나온 개념은 개념 Box에 ==형광펜==), 기타 자료는 보충 설명으로 쓴다.',
+      '- **문제([QUIZ])는 만들지 않는다.** 문제는 학습 화면에서 따로 만든다.',
       '- 바뀌지 않는 단원은 쓰지 않는다.',
     ].filter(Boolean);
     context = [
@@ -115,9 +117,6 @@ export function buildTextPrompt(input: TextPromptInput, snap: SubjectSnapshot): 
         ? `## 수업 기록\n${lectures.map((l) => `### ${l.date}\n#### 녹음 전사본\n${l.transcript.trim() || '(없음)'}\n#### 라이브 메모\n${l.memo.trim() || '(없음)'}`).join('\n\n')}`
         : '',
       lectures.length && units.length ? `## 단원별 지금 내용 (요약·개념)\n${unitBlock(false)}` : '',
-      per > 0 && noQuiz.length
-        ? `## 문제가 없는 단원\n${noQuiz.map((u) => `- ${u.label}${lectures.length ? '' : `\n${unitContent(snap, u.id, 'concept')}`}`).join('\n')}`
-        : '',
     ].filter(Boolean);
   } else if (input.mode === 'material') {
     task = [
@@ -158,7 +157,7 @@ export function buildTextPrompt(input: TextPromptInput, snap: SubjectSnapshot): 
     ].filter(Boolean);
     context = [
       `## 문제를 낼 단원 (요약·개념)\n${unitBlock(false) || '(없음 — 범위에 문제가 없는 단원이 없다)'}`,
-      matText ? `\n## 참고 원초 자료\n${materialText(input.materials, 30_000)}` : '',
+      matText ? `\n## 참고 자료 (기출이 있으면 그 출제 경향·말투를 따른다)\n${materialText(input.materials, 30_000)}` : '',
       mode === 'append' && existing.length ? `\n## 기존 출제 문제 (겹치지 말 것)\n${existing.map((q) => `- ${q.question.replace(/\s+/g, ' ').slice(0, 120)}`).join('\n')}` : '',
     ].filter(Boolean);
   }

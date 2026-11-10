@@ -1,41 +1,51 @@
 /**
- * 과목 화면 — 학습 뷰 하나로 고정한다(모드 전환 없음).
- * 1열 목차(숙련도 링) + 맨 아래 🪄 마술봉 하나 → 자료 보관함(자료 넣기 + 그 자리에서 🦴 목차·설명 만들기 · 🪄 설명 보충)
- * 2열 브릿지↔개념 Box · 3열 포스트잇 스택 ↔ 문제 도전(어떻게 풀지 고르기 + ⚔️ 새 문제 만들기)
+ * 과목 화면 — 위쪽 탭 [📖 학습 | 📒 오답노트].
+ * 학습: 1열 목차(숙련도 링, ✨ 방금 바뀐 단원) + 맨 아래 🪄 마술봉(① 파일 넣기 ② 프롬프트 복사 ③ 답 붙여넣기)
+ *       2열 브릿지↔개념 Box · 3열 포스트잇 ↔ ⚔️ 문제 도전(고른 범위의 새 문제를 그 자리에서 만들어 바로 풀기)
+ * 오답노트: 지금까지 만든 문제 전부를 틀린·안 푼·별표·전부로 다시 푼다.
  */
 import { useCallback, useMemo, useState } from 'react';
-import { ArrowLeft, PenLine } from 'lucide-react';
-import type { QuizFilter, SubjectScreenProps } from '../../app/contracts';
-import { ancestorsOf, buildTree, computeMastery, currentExam, findNode, unappliedLectures, unitsForTextPrompt, unitsInScope, type QuizGenMode, type TextMode } from '../../core';
+import { ArrowLeft, Swords } from 'lucide-react';
+import type { SubjectScreenProps } from '../../app/contracts';
+import { ancestorsOf, buildTree, computeMastery, currentExam, findNode, quizBuckets, unappliedLectures, unitsInScope } from '../../core';
 import { useAssetUrls, useSubjectSnapshot } from '../../data/DataProvider';
-import type { Id } from '../../types/schema';
+import type { Id, SubjectSnapshot } from '../../types/schema';
 import { Button } from '../../ui';
-import { AiModal } from './AiModal';
-import { VaultModal } from './VaultModal';
+import { Challenge } from './Challenge';
 import { Postits } from './Postits';
 import { QuizPanel } from './QuizPanel';
 import { unitsWithContent } from './content';
 import { Reading } from './Reading';
 import { Toc } from './Toc';
+import { VaultModal } from './VaultModal';
 import './study.css';
 
-/** 문제 범위: 과목 전체(홈 단축키) · 목차에서 고른 범위 · 개념 Box 하나 */
-type QuizOpen = { filter: QuizFilter; scope: 'all' | 'selected' | Id; visit: number };
 const EXAM_LABEL = { 'open-book': '오픈북', 'closed-book': '클로즈북', undecided: '방식 미정' } as const;
+
+/** 3열: 포스트잇 / ⚔️ 도전(범위 고르고 만들기) / 방금 만든 문제 풀기 */
+type Side = { kind: 'postit' } | { kind: 'challenge'; scope: Id[]; visit: number } | { kind: 'solve'; ids: Id[]; visit: number };
+
+/** 가장 최근 AI 반영으로 생기거나 바뀐 단원 — 목차에 ✨ 표시 */
+function freshUnits(snap: SubjectSnapshot): Set<Id> {
+  const revs = snap.blocks.filter((b) => b.kind !== 'postit').map((b) => ({ b, r: snap.revisions[b.id] })).filter((x) => x.r?.applyJobId);
+  const latest = revs.reduce<{ job?: string; at: string }>((acc, x) => (x.r!.createdAt > acc.at ? { job: x.r!.applyJobId, at: x.r!.createdAt } : acc), { at: '' });
+  return new Set(revs.filter((x) => x.r!.applyJobId === latest.job).map((x) => x.b.nodeId));
+}
 
 export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
   const { data: snap, isError, refetch } = useSubjectSnapshot(target.subjectId);
   const urls = useAssetUrls(target.subjectId);
+  const [tab, setTab] = useState<'study' | 'notes'>(target.view ?? (target.quiz ? 'notes' : 'study'));
   const [selectedId, setSelectedId] = useState<Id | null>(target.nodeId ?? null);
   const [focusUnitId, setFocusUnitId] = useState<Id | null>(target.nodeId ?? null);
   const [activeUnitId, setActiveUnitId] = useState<Id | null>(target.nodeId ?? null);
-  const [quiz, setQuiz] = useState<QuizOpen | null>(target.quiz ? { filter: target.quiz, scope: 'all', visit: 0 } : null);
+  const [side, setSide] = useState<Side>(target.challenge ? { kind: 'challenge', scope: [], visit: 0 } : { kind: 'postit' });
   const [layout, setLayout] = useState<'open' | 'closed' | null>(null);
-  const [ai, setAi] = useState<{ task: TextMode; quizMode?: QuizGenMode; scopeId?: Id | null } | null>(target.ai ? { task: target.ai } : null);
-  const [vault, setVault] = useState<string | true | null>(target.vault ?? null);
+  const [vault, setVault] = useState<boolean>(!!target.vault);
 
   const tree = useMemo(() => (snap ? buildTree(snap.nodes) : []), [snap]);
   const mastery = useMemo(() => (snap ? computeMastery(tree, snap.quizzes, snap.attempts) : new Map()), [snap, tree]);
+  const fresh = useMemo(() => (snap ? freshUnits(snap) : new Set<Id>()), [snap]);
   const onActiveUnit = useCallback((id: Id) => setActiveUnitId(id), []);
 
   if (isError) return <div className="subject-msg">과목을 불러오지 못했어요. <Button size="small" onClick={() => void refetch()}>다시 시도</Button></div>;
@@ -46,7 +56,8 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
   const readScope = selected?.kind === 'unit' && selected.parentId ? findNode(tree, selected.parentId) : selected;
   const readUnits = unitsWithContent(unitsInScope(tree, readScope ? [readScope.id] : undefined), snap.blocks, snap.revisions);
   const openIds = new Set(selectedId ? [...ancestorsOf(snap.nodes, selectedId).map((n) => n.id), selectedId] : []);
-  const waiting = unappliedLectures(snap.lectures).length;
+  const waiting = unappliedLectures(snap.lectures).length + snap.materials.filter((m) => !m.appliedAt).length;
+  const slotsToFill = snap.assets.filter((a) => !a.storagePath).length;
   const postitCount = new Map<Id, number>();
   snap.blocks.filter((b) => b.kind === 'postit').forEach((b) => postitCount.set(b.nodeId, (postitCount.get(b.nodeId) ?? 0) + 1));
   const activeUnit = (activeUnitId && findNode(tree, activeUnitId)) || readUnits[0]?.node || null;
@@ -54,42 +65,46 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
   const exam = currentExam(snap.exams);
   const openBook = layout ? layout === 'open' : exam?.examType === 'open-book';
   const layoutNote = layout ? '직접 바꿈' : exam ? `${exam.name}(${EXAM_LABEL[exam.examType]}) 기준` : '시험 정보 없음 · 시험지';
-
-  const quizScope = !quiz || quiz.scope === 'all' ? null : quiz.scope === 'selected' ? selected : findNode(tree, quiz.scope);
-  const quizUnitIds = quizScope ? new Set(unitsInScope(tree, [quizScope.id]).map((u) => u.id)) : undefined;
+  const wrongCount = quizBuckets(snap).wrong.length;
 
   function select(id: Id | null) {
     setSelectedId(id);
     setFocusUnitId(id);
     if (id) { const n = findNode(tree, id); if (n?.kind === 'unit') setActiveUnitId(id); }
-    if (quiz) setQuiz({ filter: 'auto', scope: 'selected', visit: Date.now() }); // 범위를 바꾸면 문제도 그 범위로
   }
-  const openQuiz = (unitId?: Id) => setQuiz({ filter: 'auto', scope: unitId ?? 'selected', visit: Date.now() });
+  const challenge = (scope?: Id[]) => setSide({ kind: 'challenge', scope: scope ?? (selectedId ? [selectedId] : activeUnit ? [activeUnit.id] : []), visit: Date.now() });
 
-  const quizPanel = quiz && (
-    <QuizPanel
-      key={quiz.visit + (quizScope?.id ?? 'all')}
-      snap={snap}
-      unitIds={quizUnitIds}
-      scopeTitle={quizScope?.label ?? '과목 전체'}
-      initialFilter={quiz.filter}
-      openBook={openBook}
-      layoutNote={layoutNote}
-      onToggleLayout={() => setLayout(openBook ? 'closed' : 'open')}
-      onClose={() => setQuiz(null)}
-      onGenerate={(quizMode) => setAi({ task: 'quiz', quizMode, scopeId: quizScope?.id ?? null })}
-      emptyUnits={unitsForTextPrompt(snap, { mode: 'quiz', scopeNodeIds: quizScope ? [quizScope.id] : undefined, quizMode: 'empty' }).length}
-      urls={urls}
-    />
-  );
+  const notesUnitIds = selected ? new Set(unitsInScope(tree, [selected.id]).map((u) => u.id)) : undefined;
+  const solving = side.kind === 'solve';
+  const mode = tab === 'notes' ? 'quiz-closed' : solving ? (openBook ? 'quiz-open' : 'quiz-closed') : side.kind === 'challenge' ? 'quiz-open' : 'read';
 
-  const mode = quiz ? (openBook ? 'quiz-open' : 'quiz-closed') : 'read';
+  const sidePanel =
+    side.kind === 'challenge' ? (
+      <Challenge key={side.visit} snap={snap} tree={tree} initialScope={side.scope} onClose={() => setSide({ kind: 'postit' })}
+        onSolve={(ids) => setSide({ kind: 'solve', ids, visit: Date.now() })} />
+    ) : side.kind === 'solve' ? (
+      <QuizPanel key={side.visit} snap={snap} scopeTitle="방금 만든 문제" title="⚔️ 문제 도전" initialFilter="all" onlyIds={side.ids}
+        openBook={openBook} layoutNote={layoutNote} onToggleLayout={() => setLayout(openBook ? 'closed' : 'open')}
+        onClose={() => setSide({ kind: 'postit' })} onMore={() => challenge()} urls={urls} />
+    ) : (
+      <>
+        <div className="col3-top">
+          <span className="col3-title">🟨 포스트잇</span>
+          {tree.length > 0 && <Button size="small" variant="primary" onClick={() => challenge()}><Swords size={14} aria-hidden />문제 도전</Button>}
+        </div>
+        <Postits key={activeUnit?.id ?? 'none'} snap={snap} unit={activeUnit} urls={urls} />
+      </>
+    );
 
   return (
     <div className="subject">
       <header className="subject-top">
         <button className="subject-back" onClick={onHome} aria-label="홈으로"><ArrowLeft size={18} aria-hidden /></button>
         <h1 className="subject-name">{snap.subject.name}</h1>
+        <div className="lens" role="tablist" aria-label="보기">
+          <button role="tab" aria-selected={tab === 'study'} onClick={() => setTab('study')}>📖 학습</button>
+          <button role="tab" aria-selected={tab === 'notes'} onClick={() => setTab('notes')}>📒 오답노트{wrongCount > 0 && <span className="tab-badge">{wrongCount}</span>}</button>
+        </div>
       </header>
 
       <div className={`subject-grid mode-${mode}`}>
@@ -97,52 +112,51 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
           <Toc
             tree={tree}
             mastery={mastery}
+            fresh={fresh}
             selectedId={selectedId}
             openIds={openIds}
             onSelect={select}
             footer={
-              <Button variant={waiting || !tree.length ? 'primary' : 'default'} className="toc-magic" onClick={() => setVault(true)}
-                title="자료 보관함: 강의노트·수업 기록을 넣고 그 자리에서 목차·설명을 채워요">
-                🪄 마술봉{waiting > 0 && <span className="toc-badge" aria-label={`반영 대기 ${waiting}건`}>{waiting}</span>}
-              </Button>
+              <div className="toc-foot">
+                {slotsToFill > 0 && <p className="toc-todo">🖼️ 캡처를 기다리는 그림 자리 {slotsToFill}개</p>}
+                <Button variant={waiting || !tree.length ? 'primary' : 'default'} className="toc-magic" onClick={() => setVault(true)}
+                  title="① 파일 넣기 ② 프롬프트 복사 ③ 답 붙여넣기">
+                  🪄 마술봉{waiting > 0 && <span className="toc-badge" aria-label={`반영 대기 ${waiting}개`}>{waiting}</span>}
+                </Button>
+              </div>
             }
           />
         </aside>
 
-        {/* 문제 패널은 오픈북·시험지 전환 때 다시 만들어지지 않게 늘 같은 자리(aside)에 두고, 시험지면 2열을 숨긴다 */}
-        <main className="col col-2 col-scroll" hidden={mode === 'quiz-closed'}>
-          {tree.length === 0 ? (
-            <div className="read-empty">
-              <h2>아직 공부할 내용이 없어요</h2>
-              <p className="muted">🪄 마술봉을 눌러 강의노트를 넣고, 그 자리에서 🦴 목차·설명을 한 번에 만들어요.</p>
-              <Button variant="primary" onClick={() => setVault(true)}>🪄 마술봉 열기</Button>
-            </div>
-          ) : (
-            <Reading snap={snap} units={readUnits} title={readScope?.label ?? snap.subject.name} mastery={mastery} urls={urls}
-              activeUnitId={activeUnit?.id ?? null} focusUnitId={focusUnitId} postitCount={postitCount}
-              onActiveUnit={onActiveUnit} onQuizUnit={(id) => openQuiz(id)} />
-          )}
-        </main>
-        <aside className={`col col-scroll ${mode === 'quiz-closed' ? 'col-23' : 'col-3'}`}>
-          {quiz ? quizPanel : (
-            <>
-              <div className="col3-top">
-                <span className="col3-title">🟨 포스트잇</span>
-                {tree.length > 0 && <Button size="small" variant="primary" onClick={() => openQuiz()}><PenLine size={14} aria-hidden />문제 도전</Button>}
-              </div>
-              <Postits key={activeUnit?.id ?? 'none'} snap={snap} unit={activeUnit} urls={urls} />
-            </>
-          )}
-        </aside>
+        {tab === 'notes' ? (
+          <main className="col col-23 col-scroll">
+            <QuizPanel key={`notes-${selectedId ?? 'all'}`} snap={snap} unitIds={notesUnitIds} scopeTitle={selected?.label ?? '과목 전체'}
+              initialFilter={target.quiz ?? (quizBuckets(snap, notesUnitIds).wrong.length ? 'wrong' : 'auto')}
+              openBook={false} layoutNote="1열에서 범위를 고르면 그 범위 문제만" onToggleLayout={() => setTab('study')}
+              onClose={() => setTab('study')} onMore={() => { setTab('study'); challenge(); }} urls={urls} />
+          </main>
+        ) : (
+          <>
+            {/* 문제 패널은 오픈북·시험지 전환 때 다시 만들어지지 않게 늘 같은 자리(aside)에 두고, 시험지면 2열을 숨긴다 */}
+            <main className="col col-2 col-scroll" hidden={mode === 'quiz-closed'}>
+              {tree.length === 0 ? (
+                <div className="read-empty">
+                  <h2>아직 공부할 내용이 없어요</h2>
+                  <p className="muted">🪄 마술봉에서 ① 교재·강의노트를 넣고 ② 프롬프트를 복사해 AI에 붙여넣고 ③ 답을 붙여넣으면 목차·설명·개념이 채워져요.</p>
+                  <Button variant="primary" onClick={() => setVault(true)}>🪄 마술봉 열기</Button>
+                </div>
+              ) : (
+                <Reading snap={snap} units={readUnits} title={readScope?.label ?? snap.subject.name} mastery={mastery} urls={urls}
+                  activeUnitId={activeUnit?.id ?? null} focusUnitId={focusUnitId} postitCount={postitCount}
+                  onActiveUnit={onActiveUnit} onQuizUnit={(id) => challenge([id])} />
+              )}
+            </main>
+            <aside className={`col col-scroll ${mode === 'quiz-closed' ? 'col-23' : 'col-3'}`}>{sidePanel}</aside>
+          </>
+        )}
       </div>
 
-      {ai && (
-        <AiModal snap={snap} task={ai.task} initialQuizMode={ai.quizMode}
-          scopeId={ai.scopeId !== undefined ? ai.scopeId : selectedId}
-          scopeLabel={(ai.scopeId !== undefined ? (ai.scopeId ? findNode(tree, ai.scopeId)?.label : null) : selected?.label) ?? '과목 전체'}
-          onClose={() => setAi(null)} />
-      )}
-      {vault && <VaultModal snap={snap} focusDate={typeof vault === 'string' ? vault : undefined} onClose={() => setVault(null)} />}
+      {vault && <VaultModal snap={snap} onClose={() => setVault(false)} onGo={(id) => { setVault(false); setTab('study'); select(id); }} />}
     </div>
   );
 }

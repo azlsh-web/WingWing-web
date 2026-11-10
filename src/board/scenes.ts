@@ -78,6 +78,12 @@ ANSWER: 2
 Q: revert는 커밋 기록을 지운다.
 ANSWER: X`;
 
+const QUIZ_TXT = `===NODE: 2.2.2 | 병합과 충돌===
+[QUIZ: OX]
+Q: 충돌이 나면 Git이 알아서 고친다.
+ANSWER: X
+EXPLANATION: 사람이 직접 고르고 수정한다.`;
+
 const LECTURE_TXT = `===NODE: 2.2.2 | 병합과 충돌===
 [IMAGE_SLOT: fig_1 | 충돌 표시가 보이는 화면 (수업 슬라이드)]
 [CONCEPT]
@@ -87,7 +93,7 @@ const LECTURE_TXT = `===NODE: 2.2.2 | 병합과 충돌===
 
 /** iframe 안 보관함에 텍스트 강의노트를 올린다 (파일 고르기 대신) */
 const uploadNote = (d: Document) => {
-  const input = el(d, '.magic input[type=file]') as HTMLInputElement;
+  const input = el(d, '.bin[data-kind=textbook] input[type=file]') as HTMLInputElement;
   const win = d.defaultView as (Window & typeof globalThis) | null;
   if (!win) throw new Error('창 없음');
   const dt = new win.DataTransfer();
@@ -165,19 +171,19 @@ export const LANES: Lane[] = [
   },
   {
     id: 'quizgen',
-    title: '③ ⚔️ 선택 범위 문제',
-    desc: '1열에서 범위를 고르고 3열 [문제 도전] — 풀기(안 푼·틀린·별표·전부) 또는 ⚔️ 새로 만들기(미생성만·피해서 추가·덮어쓰기)',
-    arrows: ['3열 문제 도전'],
+    title: '③ ⚔️ 문제 도전 (그 자리에서 새 문제)',
+    desc: '3열 [문제 도전]을 누를 때마다 고른 범위(여러 개)의 새 문제를 만들어 바로 푼다. 지난 문제는 📒 오답노트 탭',
+    arrows: ['답 Ctrl+V → ✨ 반영하고 바로 풀기'],
     scenes: [
       {
-        id: 'quiz-scope', title: '범위 고르기',
-        steps: [openSample, pickToc('2.2 브랜치')],
-        data: { input: ['1열 목차 선택(그 아래 전체가 범위)'] },
+        id: 'quiz-scope', title: '⚔️ 문제 도전 — 범위 여러 개',
+        steps: [openSample, pickToc('2.2 브랜치'), click('.col3-top button', '문제 도전'), (d) => { el(d, '.ch'); }],
+        data: { input: ['범위 체크(장·절·단원, 여러 개)', '형식·단원마다 개수'], process: ['프롬프트 = 단원 요약·개념 + 기출 경향 + 기존 문제 목록(겹치지 않게)'], show: ['"단원 N개에 새 문제를 M개씩" 미리 안내'] },
       },
       {
-        id: 'quiz-gen', title: '문제 도전 → 어떻게 풀까요?',
-        steps: [openSample, pickToc('2.2 브랜치'), click('.col3-top button', '문제 도전'), (d) => { el(d, '.qp-choose'); }],
-        data: { process: ['⚡ 문제 0개 단원만 담기', '➕ 기존 지문 목록을 넣어 중복 피하기', '🔄 반영 때 기존 문제 은퇴(retireQuizIds) — 되돌리면 복구'], store: ['Quiz 추가', '덮어쓰기: Quiz.retired + AIApplyJob.createdIds.retiredQuizzes'] },
+        id: 'quiz-gen', title: '새 문제 바로 풀기',
+        steps: [openSample, pickToc('2.2.2'), click('.col3-top button', '문제 도전'), click('.ch .ai-copy button'), fill('.ch .ai-answer', QUIZ_TXT), click('.ch .ai-go'), (d) => { el(d, '.qc-card'); }],
+        data: { store: ['Quiz 추가 (지운 문제 없음)'], show: ['방금 만든 문제만 풀기', '지난 문제는 📒 오답노트에서'] },
       },
     ],
   },
@@ -185,7 +191,7 @@ export const LANES: Lane[] = [
     id: 'study',
     title: '④ 공부 · 문제',
     desc: '읽고, 포스트잇을 붙이고, 문제로 확인한다. 풀 때마다 기록이 쌓이고 통계는 그 기록에서 계산한다',
-    arrows: ['카드 이름 / 단원', '🟨 포스트잇 붙이기', '❗ 오답 바로 풀기', '채점하기', '개념 옆에 펴기', '홈 → 전체 학습 통계'],
+    arrows: ['카드 이름 / 단원', '🟨 포스트잇 붙이기', '홈 ❗ 오답 → 📒 오답노트', '채점하기', '⚔️ 도전에서 개념 옆에 펴기', '홈 → 전체 학습 통계'],
     scenes: [
       {
         id: 'queue', title: '홈 · 지금 할 일',
@@ -204,9 +210,9 @@ export const LANES: Lane[] = [
         data: { input: ['내 메모(마크다운)'], store: ['ContentBlock(kind=postit, 같은 단원) + BlockRevision(user-edit)'], show: ['지금 보는 개념 Box와 1:1 · 1/n 넘기기 · ⊞ 모두 펼치기'] },
       },
       {
-        id: 'quiz', title: '문제 도전 · 시험지',
+        id: 'quiz', title: '📒 오답노트',
         steps: [click('button', '미해결 오답')],
-        data: { input: ['범위', '묶음(안 푼/틀린/별표/전부)'], process: ['Exam.examType: 클로즈북 → 2열 전체'], show: ['선지만, 해설·메모는 숨김', '문제마다 연습장'] },
+        data: { input: ['📒 오답노트 탭', '묶음(틀린/안 푼/별표/전부)', '1열에서 범위'], process: ['Exam.examType: 클로즈북 → 2열 전체'], show: ['선지만, 해설·메모는 숨김', '문제마다 연습장'] },
       },
       {
         id: 'graded', title: '채점 직후',
@@ -215,7 +221,7 @@ export const LANES: Lane[] = [
       },
       {
         id: 'open-book', title: '오픈북 레이아웃',
-        steps: [click('button', '미해결 오답'), click('button', '개념 옆에 펴기')],
+        steps: [openSample, pickToc('2.2.2'), click('.col3-top button', '문제 도전'), click('.ch .ai-copy button'), fill('.ch .ai-answer', QUIZ_TXT), click('.ch .ai-go'), click('button', '개념 옆에 펴기')],
         data: { show: ['2열 개념은 그대로, 3열이 문제 패널'] },
       },
       {

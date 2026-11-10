@@ -7,13 +7,15 @@ import { MasteryRing } from '../../ui';
 type Props = {
   tree: TreeNode[];
   mastery: Map<Id, MasteryStat>;
+  /** 가장 최근 AI 반영으로 생기거나 바뀐 단원 */
+  fresh?: Set<Id>;
   selectedId: Id | null;
   openIds: Set<Id>; // 선택한 노드의 조상은 늘 펼친다
   onSelect: (id: Id | null) => void;
   footer?: ReactNode;
 };
 
-export function Toc({ tree, mastery, selectedId, openIds, onSelect, footer }: Props) {
+export function Toc({ tree, mastery, fresh, selectedId, openIds, onSelect, footer }: Props) {
   const [closed, setClosed] = useState<Set<Id>>(new Set());
   const toggle = (id: Id) => setClosed((prev) => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; });
 
@@ -26,7 +28,7 @@ export function Toc({ tree, mastery, selectedId, openIds, onSelect, footer }: Pr
           {hasKids ? (
             <button className={`toc-caret ${open ? 'open' : ''}`} aria-label={open ? '접기' : '펼치기'} tabIndex={-1} onClick={() => toggle(node.id)}><ChevronRight size={14} aria-hidden /></button>
           ) : <span className="toc-caret" />}
-          <button className="toc-label" onClick={() => onSelect(node.id)}>{node.label}</button>
+          <button className="toc-label" onClick={() => onSelect(node.id)}>{node.label}{fresh?.has(node.id) && <span className="toc-fresh" title="방금 AI로 생기거나 바뀐 단원"> ✨</span>}</button>
           <MasteryRing stat={mastery.get(node.id)} />
         </div>
         {open && <ul role="group">{node.children.map((c) => render(c, depth + 1))}</ul>}

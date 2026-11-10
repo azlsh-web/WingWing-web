@@ -2,7 +2,6 @@
  * 화면 props 계약. 소유: Lead.
  * 앱 셸(src/app)이 화면을 조립하고, feature끼리는 서로 import하지 않는다.
  */
-import type { TextMode } from '../core';
 import type { Id } from '../types/schema';
 
 /** 문제 패널을 어떤 묶음으로 여는가 */
@@ -12,9 +11,10 @@ export type QuizFilter = 'auto' | 'unsolved' | 'wrong' | 'bookmarked' | 'all';
 export type SubjectTarget = {
   subjectId: Id;
   nodeId?: Id | null; // 목차에서 고를 노드 (그 아래 전체가 범위)
-  quiz?: QuizFilter; // 있으면 문제 패널을 바로 연다
-  ai?: TextMode; // 있으면 🦴/🪄/⚔️ 창을 바로 연다
-  vault?: string | true; // 있으면 📦 자료 보관함을 연다 (문자열이면 그 날짜 기록을 펼친다)
+  view?: 'notes'; // 📒 오답노트 탭으로 연다
+  quiz?: QuizFilter; // 오답노트를 이 묶음으로 연다 (틀린·안 푼…)
+  challenge?: boolean; // ⚔️ 문제 도전을 바로 연다
+  vault?: string | true; // 🪄 마술봉을 연다
 };
 
 export type HomeView = 'queue' | 'manage' | 'stats';

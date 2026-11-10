@@ -366,3 +366,47 @@
 .vault-item .vault-lec-body { flex-basis: 100%; padding: 0 0 var(--space-3) var(--space-3); }
 .vault-lec-body input[type=date] { padding: var(--space-1) var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); width: max-content; }
 .magic-copy.ui-button { min-height: 46px; font-size: var(--text-md); white-space: normal; text-align: left; }
+
+/* 보관함 5칸 */
+.bins { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+.bin { display: grid; gap: var(--space-1); align-content: start; min-height: 92px; padding: var(--space-2) var(--space-3); border: 1.5px dashed var(--color-border-strong); border-radius: var(--radius); background: var(--color-surface); }
+.bin.over { border-color: var(--color-accent); background: var(--color-accent-soft); }
+.bin.lec { grid-row: span 2; }
+.bin-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+.bin-head strong { font-size: var(--text-sm); }
+.bin-head .muted { font-size: 11px; }
+.bin-add { margin-left: auto; display: grid; place-items: center; min-width: 26px; height: 26px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-surface); cursor: pointer; }
+.bin-add + .bin-add { margin-left: 0; }
+.bin-empty, .bin-busy { margin: 0; font-size: 11px; color: var(--color-text-muted); }
+.bin-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.bin-list > li:not(.bin-lec) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); font-size: var(--text-xs); }
+.bin-list .vault-name { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bin-del { margin-left: auto; display: grid; place-items: center; width: 22px; height: 22px; border: 0; background: none; cursor: pointer; color: var(--color-text-muted); }
+.bin-lec { display: flex; flex-wrap: wrap; align-items: center; font-size: var(--text-xs); }
+.bin-lec-head { flex: 1; display: flex; align-items: center; gap: var(--space-1); border: 0; background: none; padding: 2px 0; cursor: pointer; text-align: left; font-size: var(--text-xs); }
+.bin-lec-body { flex-basis: 100%; display: grid; gap: var(--space-1); padding: var(--space-1) 0 var(--space-2); }
+.bin-lec-body input[type=date] { padding: 2px var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); width: max-content; }
+.magic-plan { margin: 0; padding: var(--space-3); border-radius: var(--radius); background: var(--color-surface-2); font-size: var(--text-sm); }
+.magic-plan ul { margin: var(--space-1) 0 0; padding-left: 1.1em; }
+.magic-plan p { margin: var(--space-1) 0 0; font-size: var(--text-xs); }
+.report { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); font-size: var(--text-sm); }
+.report li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+.report b { margin-right: var(--space-1); }
+.rep-link { border: 1px solid var(--color-border); border-radius: var(--radius-pill); background: var(--color-surface); padding: 0 var(--space-2); cursor: pointer; font-size: var(--text-xs); }
+.rep-link:hover { border-color: var(--color-accent); color: var(--color-accent); }
+.toc-fresh { font-size: 11px; }
+.toc-foot { display: grid; gap: var(--space-1); }
+.toc-todo { margin: 0; font-size: 11px; color: var(--color-warn); font-weight: 600; }
+.tab-badge { margin-left: 4px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--color-warn-soft); color: var(--color-warn); font-size: 11px; }
+
+/* ⚔️ 문제 도전 */
+.ch { gap: var(--space-4); }
+.ch-step { display: grid; gap: var(--space-2); }
+.ch-step h4 { margin: 0; display: flex; align-items: baseline; gap: var(--space-2); font-size: var(--text-sm); }
+.ch-step h4 span { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--color-accent); color: var(--color-accent-contrast); font-size: 11px; align-self: center; }
+.ch-step h4 em { font-style: normal; font-weight: 400; font-size: 11px; color: var(--color-text-muted); }
+.ch-tree, .ch-tree ul { list-style: none; margin: 0; padding: 0; }
+.ch-tree { max-height: 220px; overflow-y: auto; padding: var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); }
+.ch-tree label { display: flex; align-items: center; gap: var(--space-1); padding: 2px 0; font-size: var(--text-xs); cursor: pointer; }
+.ch-group { font-weight: 700; }
+.ch-plan { margin: 0; font-size: var(--text-xs); padding: var(--space-2); border-radius: var(--radius); background: var(--color-surface-2); }
