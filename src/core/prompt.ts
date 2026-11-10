@@ -166,7 +166,7 @@ export function buildTextPrompt(input: TextPromptInput, snap: SubjectSnapshot): 
   return fill(textTemplate, {
     SUBJECT_NAME: snap.subject.name,
     TASK: task.join('\n'),
-    TREE_OUTLINE: tree.length ? numberedOutline(tree) : '(아직 목차가 없다. 1부터 시작한다)',
+    TREE_OUTLINE: tree.length ? numberedOutline(tree) : '(아직 목차가 없다. 교재의 장·절 번호를 그대로 쓴다)',
     CONTEXT: context.join('\n'),
     STYLE_GUIDE: styleGuide,
   });

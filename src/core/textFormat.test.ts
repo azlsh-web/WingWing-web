@@ -103,3 +103,21 @@ describe('구분자 텍스트 형식', () => {
     expect(planFromText('그냥 글', snap, 'material', deps).ok).toBe(false);
   });
 });
+
+describe('번호 순서', () => {
+  it('7장을 먼저 넣고 3장을 넣으면 3장이 앞에 온다', async () => {
+    const port = createMockPort({ store: memoryStore(), seed: false });
+    const s = await port.createSubject({ name: '생명과학', schedule: [] });
+    let snap = await port.getSnapshot(s.id);
+    const a = planFromText('===NODE: 7 | 세포 호흡===\n===NODE: 7.1 | 해당과정===\n[CONCEPT]\n- 내용', snap, 'auto');
+    if (!a.ok) throw new Error(JSON.stringify(a.errors));
+    await port.applyPlan(a.plan);
+    snap = await port.getSnapshot(s.id);
+    const b = planFromText('===NODE: 3 | 세포===\n===NODE: 3.1 | 세포막===\n[CONCEPT]\n- 내용', snap, 'auto');
+    if (!b.ok) throw new Error(JSON.stringify(b.errors));
+    await port.applyPlan(b.plan);
+    snap = await port.getSnapshot(s.id);
+    const top = snap.nodes.filter((n) => n.parentId === null).sort((x, y) => (x.position < y.position ? -1 : 1)).map((n) => n.label);
+    expect(top).toEqual(['3 세포', '7 세포 호흡']);
+  });
+});

@@ -222,7 +222,21 @@ export function planFromText(text: string, snap: SubjectSnapshot, mode: TextMode
     if (num && !byNum.has(num)) byNum.set(num, n);
   }
   const allRows = (): TreeNodeRow[] => [...snap.nodes, ...plan.nodes];
-  const lastPos = (parentId: Id | null) => allRows().filter((r) => r.parentId === parentId).sort(comparePosition).at(-1)?.position ?? null;
+  // 번호 순서대로 끼워 넣는다: 7장을 먼저 넣고 나중에 3장을 넣어도 3장이 7장 앞에 온다
+  const numKey = (label: string) => (labelNumber(label) ?? '').split('.').map(Number);
+  const before = (a: number[], b: number[]) => {
+    for (let i = 0; i < Math.max(a.length, b.length); i++) {
+      if ((a[i] ?? -1) !== (b[i] ?? -1)) return (a[i] ?? -1) < (b[i] ?? -1);
+    }
+    return false;
+  };
+  const slotFor = (parentId: Id | null, num: string) => {
+    const siblings = allRows().filter((r) => r.parentId === parentId).sort(comparePosition);
+    const key = num.split('.').map(Number);
+    const next = siblings.findIndex((r) => labelNumber(r.label) !== null && before(key, numKey(r.label)));
+    if (next < 0) return positionBetween(siblings.at(-1)?.position ?? null, null);
+    return positionBetween(siblings[next - 1]?.position ?? null, siblings[next]!.position);
+  };
 
   function createNode(num: string, title: string, kind: NodeKind, summary?: string): TreeNodeRow {
     const parts = num.split('.');
@@ -241,7 +255,7 @@ export function planFromText(text: string, snap: SubjectSnapshot, mode: TextMode
       id: deps.uuid(),
       subjectId,
       parentId,
-      position: positionBetween(lastPos(parentId), null),
+      position: slotFor(parentId, num),
       kind,
       label: title ? `${num} ${title}` : num,
       ...(summary ? { oneLineSummary: summary } : {}),
