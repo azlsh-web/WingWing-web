@@ -58,12 +58,11 @@ describe('기준 시험', () => {
 });
 
 describe('지금 할 일 계산', () => {
-  const subject = { id: 's', ownerId: 'u', name: '과목', visibility: 'private' as const, createdAt: '', termStart: '2026-09-01', termEnd: '2026-12-19',
+  const subject = { id: 's', ownerId: 'u', name: '과목', createdAt: '',
     schedule: [{ dayOfWeek: 2 as const, startTime: '10:30', endTime: '11:45' }] };
   it('시간표 안이면 진행 중인 수업을 찾는다', () => {
     expect(liveSlot(subject, new Date(2026, 10, 10, 10, 40))).not.toBeNull(); // 화요일
     expect(liveSlot(subject, new Date(2026, 10, 10, 11, 45))).toBeNull();
-    expect(liveSlot(subject, new Date(2027, 0, 5, 10, 40))).toBeNull(); // 학기 밖
   });
   it('숙련도 링을 나눈다', () => {
     expect(ringOf({ nodeId: 'n', correct: 2, wrong: 0, unsolved: 0, status: 'done' })).toBe('full');

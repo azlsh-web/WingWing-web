@@ -195,7 +195,6 @@ export function planFromText(text: string, snap: SubjectSnapshot, mode: TextMode
     revisions: [],
     blockPointers: [],
     quizzes: [],
-    figures: [],
     slots: [],
     ...(opts.lectureSessionId ? { lectureAppliedId: opts.lectureSessionId } : {}),
   };

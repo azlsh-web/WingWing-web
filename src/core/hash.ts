@@ -1,4 +1,4 @@
-import type { QuizDraft } from '../types/schema';
+import type { Quiz } from '../types/schema';
 
 /** 짧은 내용 해시 (FNV-1a 32bit). 보안용이 아니라 "같은 문제인가"를 가르는 용도. */
 export function contentHash(value: unknown): string {
@@ -12,7 +12,7 @@ export function contentHash(value: unknown): string {
 }
 
 /** 문제의 해시. 공백 차이로 다른 문제가 되지 않게 정규화한다. */
-export function quizHash(q: Pick<QuizDraft, 'question' | 'choices' | 'answerIndex' | 'acceptedAnswers'>): string {
+export function quizHash(q: Pick<Quiz, 'question' | 'choices' | 'answerIndex'> & { acceptedAnswers?: string[] }): string {
   const norm = (s: string) => s.replace(/\s+/g, ' ').trim();
   return contentHash({
     q: norm(q.question),

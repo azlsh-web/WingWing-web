@@ -30,13 +30,10 @@ const subject: Subject = {
   id: SEED_SUBJECT_ID,
   ownerId: MOCK_USER_ID,
   name: '오픈소스SW입문 (샘플)',
-  termStart: '2026-09-01',
-  termEnd: '2026-12-19',
   schedule: [
     { dayOfWeek: 2, startTime: '10:30', endTime: '11:45' },
     { dayOfWeek: 4, startTime: '10:30', endTime: '11:45' },
   ],
-  visibility: 'private',
   createdAt: T0,
 };
 

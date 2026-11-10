@@ -12,7 +12,6 @@ import type {
   Id,
   LectureSession,
   Material,
-  PromptRequest,
   Quiz,
   QuizAttempt,
   QuizUserState,
@@ -36,7 +35,6 @@ type MockDb = {
   attempts: QuizAttempt[];
   quizStates: QuizUserState[];
   lectures: LectureSession[];
-  requests: PromptRequest[];
   jobs: AIApplyJob[];
 };
 
@@ -73,7 +71,6 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
     ...(options.seed === false
       ? { subjects: [], exams: [], nodes: [], blocks: [], revisions: [], assets: [], materials: [], quizzes: [], attempts: [], quizStates: [], lectures: [] }
       : createSeed()),
-    requests: [],
     jobs: [],
   });
 
@@ -140,10 +137,7 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
           id: uuid(),
           ownerId: MOCK_USER_ID,
           name: input.name,
-          termStart: input.termStart,
-          termEnd: input.termEnd,
           schedule: input.schedule,
-          visibility: 'private',
           createdAt: now(),
         };
         d.subjects.push(subject);
@@ -352,16 +346,6 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
 
     deleteLectureSession: (id) => write((d) => void (d.lectures = d.lectures.filter((l) => l.id !== id))),
 
-    savePromptRequest: (request) =>
-      write((d) => {
-        // 오래된 요청은 최근 200개만 남긴다
-        d.requests = [...d.requests, request].slice(-200);
-      }),
-
-    async getPromptRequest(requestId) {
-      return (await db()).requests.find((r) => r.requestId === requestId) ?? null;
-    },
-
     applyPlan: (plan) =>
       write((d) => {
         if (d.jobs.some((j) => j.requestId === plan.job.requestId && !j.undoneAt)) {
@@ -386,7 +370,7 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
           d.assets.push({ id: s.id, subjectId: plan.job.subjectId, key: s.key, storagePath: '', caption: s.caption });
         }
         const assetIds = d.assets
-          .filter((a) => a.subjectId === plan.job.subjectId && (plan.figures.some((f) => f.finalKey === a.key) || (plan.slots ?? []).some((s) => s.key === a.key)))
+          .filter((a) => a.subjectId === plan.job.subjectId && (plan.slots ?? []).some((s) => s.key === a.key))
           .map((a) => a.id);
         // 문제 덮어쓰기: 범위의 기존 문제를 은퇴시키고, 되돌릴 수 있게 적어 둔다
         const retired = (plan.retireQuizIds ?? []).filter((id) => d.quizzes.some((q) => q.id === id && !q.retired));
@@ -418,7 +402,7 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
         removedAssets.push(...c.assets);
         d.assets = d.assets.filter((a) => !c.assets.includes(a.id));
         for (const q of d.quizzes) if (c.retiredQuizzes?.includes(q.id)) q.retired = false;
-        const lectureId = job.payload.action === 'UPGRADE_FROM_LECTURE' || job.payload.action === 'APPLY_TEXT' ? job.payload.lectureSessionId : undefined;
+        const lectureId = job.payload.lectureSessionId;
         if (lectureId) {
           const lecture = d.lectures.find((l) => l.id === lectureId);
           if (lecture) delete lecture.appliedAt;

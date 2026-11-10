@@ -35,11 +35,7 @@ export type Subject = {
   id: Id;
   ownerId: Id;
   name: string;
-  termStart?: IsoDate; // 이 기간 밖에서는 수업 알림을 띄우지 않는다
-  termEnd?: IsoDate;
-  schedule: ClassSlot[];
-  visibility: 'private' | 'public'; // public = 다른 사람이 통째로 Fork 가능 (D1-A)
-  forkedFromSubjectId?: Id;
+  schedule: ClassSlot[]; // 수업 시간 → LIVE 배너
   createdAt: IsoDateTime;
 };
 
@@ -95,18 +91,12 @@ export type Material = {
   createdAt: IsoDateTime;
 };
 
-/** 정규화 좌표(0~1). 왼쪽 위가 (0,0). */
-export type BBox = { x: number; y: number; w: number; h: number };
-
 export type Asset = {
   id: Id;
   subjectId: Id;
-  key: string; // 과목 안에서 고유. "fig_12", "p7"(페이지 전체), "user_3"(직접 올림)
-  storagePath: string; // Supabase Storage 경로. URL은 렌더링 때 서명해서 만든다
-  caption?: string;
-  materialId?: Id;
-  page?: number; // 1부터
-  bbox?: BBox; // 없으면 페이지 전체
+  key: string; // 과목 안에서 고유. "ab12_fig_1"(AI 그림 자리), "img_…"(직접 붙임)
+  storagePath: string; // Storage 경로. '' = 아직 비어 있는 그림 자리(캡처를 붙이면 채워진다)
+  caption?: string; // 그림 자리 안내 문구 "세포막 단면도 (강의노트 3p)"
 };
 
 // ───────────────────────────────────────────────────────────
@@ -235,80 +225,11 @@ export type MasteryStat = {
 
 export const PROTOCOL = 'wingwing/1' as const;
 
-export type AIAction = 'UPSERT_SKELETON' | 'UPGRADE_FROM_LECTURE' | 'APPEND_QUIZZES';
-
-/** 앱이 프롬프트를 복사할 때 남기는 기록. 붙여넣은 응답은 requestId로 이것과 짝지어진다. */
-export type PromptRequest = {
-  requestId: string; // 짧은 nonce, 예: "rq_7f3k"
-  subjectId: Id;
-  action: AIAction;
-  scopeNodeIds: Id[];
-  baseRevisionIds: Record<Id, Id>; // blockId → 요청 시점의 currentRevisionId
-  lectureSessionId?: Id;
-  materialId?: Id;
-  createdAt: IsoDateTime;
-};
-
+/** 직접 수정·포스트잇에 쓰는 본문 초안 */
 export type ContentDraft = {
   markdown: string;
   mediaKeys: string[];
 };
-
-export type TempNodeId = `new_${number}`;
-export type NodeRef = Id | TempNodeId;
-
-/** AI가 강의노트에서 찾아 준 그림 위치. 앱이 브라우저에서 잘라 Asset으로 만든다. */
-export type FigureDraft = {
-  key: string; // "fig_1" — 응답 안에서 고유. 앱이 과목 안에서 겹치지 않게 바꿀 수 있다
-  page: number;
-  bbox?: BBox; // 없으면 페이지 전체
-  caption: string;
-};
-
-export type QuizDraft = {
-  format: QuizFormat;
-  source: QuizSource;
-  pastExamLabel?: string;
-  question: string;
-  assetKey?: string;
-  choices: QuizChoice[];
-  answerIndex: number | null;
-  acceptedAnswers?: string[];
-  explanation?: string;
-  coveredNodeIds?: Id[]; // 대표 unit 말고 더 덮는 unit
-};
-
-type Envelope = { protocol: typeof PROTOCOL; requestId: string };
-
-export type UpsertSkeletonPayload = Envelope & {
-  action: 'UPSERT_SKELETON';
-  /** 추가만 한다. 기존 노드의 삭제·이동·이름 변경은 사용자가 1열에서 직접 한다. */
-  addNodes: {
-    tempId: TempNodeId;
-    parentRef: NodeRef | null;
-    afterRef?: NodeRef; // 없으면 형제 중 맨 뒤
-    kind: NodeKind;
-    label: string;
-    oneLineSummary: string;
-  }[];
-  updateSummaries?: { nodeId: Id; oneLineSummary: string }[];
-  figures?: FigureDraft[];
-  boxes: { nodeRef: NodeRef; bridge: ContentDraft; concept: ContentDraft }[];
-};
-
-export type UpgradeFromLecturePayload = Envelope & {
-  action: 'UPGRADE_FROM_LECTURE';
-  lectureSessionId: Id;
-  /** 바꿀 Box만. bridge/concept 중 하나만 바꿔도 된다. 사용자 수정(==형광펜== 포함)은 보존한다. */
-  boxes: { nodeId: Id; bridge?: ContentDraft; concept?: ContentDraft; reason: string }[];
-};
-
-export type AppendQuizzesPayload = Envelope & {
-  action: 'APPEND_QUIZZES';
-  items: { nodeId: Id; quizzes: QuizDraft[] }[];
-};
-
-export type AIMappingPayload = UpsertSkeletonPayload | UpgradeFromLecturePayload | AppendQuizzesPayload;
 
 /**
  * 구분자 텍스트(.txt) 형식으로 받은 답 (src/core/textFormat.ts). JSON 대신 이 형식을 쓴다.
@@ -323,18 +244,13 @@ export type TextPayload = {
   lectureSessionId?: Id; // 🪄 마술봉: 이 날짜 기록을 반영 완료로 (되돌리면 다시 대기)
 };
 
-/** 붙여넣기 검증 결과. errors는 사람이 읽을 수 있는 한국어 문장. */
-export type ParseResult =
-  | { ok: true; payload: AIMappingPayload; summary: string } // summary 예: "새 단원 3개, Box 9개, 그림 4개"
-  | { ok: false; errors: { path: string; message: string }[] };
-
 /** 적용 기록. 한 번에 되돌릴 수 있게 만든 것을 모두 남긴다. */
 export type AIApplyJob = {
   id: Id;
   subjectId: Id;
   requestId: string;
-  action: AIAction | 'APPLY_TEXT';
-  payload: AIMappingPayload | TextPayload;
+  action: 'APPLY_TEXT';
+  payload: TextPayload;
   /** retiredQuizzes: 덮어쓰기로 은퇴시킨 기존 문제 — 되돌리면 다시 살린다 */
   createdIds: { nodes: Id[]; blocks: Id[]; revisions: Id[]; quizzes: Id[]; assets: Id[]; retiredQuizzes?: Id[] };
   appliedAt: IsoDateTime;
@@ -360,28 +276,6 @@ export type SubjectSnapshot = {
   lectures: LectureSession[];
 };
 
-export type QuizMode = 'all' | 'empty-only'; // 전체 범위 추가 생성 | 비어있는 항목만
-
-/**
- * 브라우저가 PDF에서 직접 읽은 본문과 그림 후보(정확한 위치). 프롬프트에 넣어서
- * 사용자가 AI 사이트에 PDF를 다시 첨부하지 않아도 되게 한다. 저장하지 않는다.
- */
-export type MaterialContent = {
-  pages: { page: number; text: string }[];
-  figures: { key: string; page: number; bbox: BBox; near?: string }[];
-};
-
-/** 프롬프트를 만들 때 화면이 넘기는 값 */
-export type PromptInput = {
-  subjectId: Id;
-  action: AIAction;
-  scopeNodeIds?: Id[]; // 없으면 과목 전체
-  lectureSessionId?: Id; // UPGRADE_FROM_LECTURE
-  material?: { id?: Id; name: string; pageCount: number; content?: MaterialContent }; // UPSERT_SKELETON
-  quizFormat?: QuizFormat; // APPEND_QUIZZES
-  quizMode?: QuizMode;
-};
-
 /** 붙여넣은 페이로드를 DB에 넣을 행으로 바꾼 결과. 순수 함수(planApply)가 만들고 DataPort.applyPlan이 한 번에 넣는다. */
 export type ApplyPlan = {
   job: AIApplyJob;
@@ -391,8 +285,6 @@ export type ApplyPlan = {
   revisions: BlockRevision[];
   blockPointers: { blockId: Id; currentRevisionId: Id }[]; // 기존 블록의 현재 리비전 교체
   quizzes: Quiz[];
-  /** 잘라야 할 그림. 호출하는 쪽이 PDF에서 잘라 uploadAsset을 먼저 하고 applyPlan을 부른다 */
-  figures: (FigureDraft & { finalKey: string })[];
   /** 빈 그림 자리: 그림 파일 없이 Asset 행만 만든다(storagePath ''). 사용자가 캡처를 붙이면 채운다 */
   slots?: { id: Id; key: string; caption: string }[];
   /** 문제 덮어쓰기: 범위의 기존 문제를 은퇴시킨다(지우지 않는다) */

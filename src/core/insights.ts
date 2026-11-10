@@ -11,11 +11,8 @@ const pad = (n: number) => String(n).padStart(2, '0');
 export const localDate = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const localTime = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 
-/** 지금 진행 중인 수업 칸. 학기 기간 밖이면 없다. */
+/** 지금 진행 중인 수업 칸 (시간표 기준) */
 export function liveSlot(subject: Subject, now: Date): ClassSlot | null {
-  const today = localDate(now);
-  if (subject.termStart && today < subject.termStart) return null;
-  if (subject.termEnd && today > subject.termEnd) return null;
   const t = localTime(now);
   return subject.schedule.find((s) => s.dayOfWeek === now.getDay() && s.startTime <= t && t < s.endTime) ?? null;
 }

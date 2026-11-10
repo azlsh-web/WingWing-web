@@ -1,6 +1,6 @@
 /**
  * 과목 화면 — 학습 뷰 하나로 고정한다(모드 전환 없음).
- * 1열 목차(숙련도 링) + 맨 아래 🪄 마술봉 하나(📦 자료 보관함 · 🦴 뼈대 생성 · 🪄 설명 보충)
+ * 1열 목차(숙련도 링) + 맨 아래 🪄 마술봉 하나 → 자료 보관함(자료 넣기 + 그 자리에서 🦴 목차·설명 만들기 · 🪄 설명 보충)
  * 2열 브릿지↔개념 Box · 3열 포스트잇 스택 ↔ 문제 도전(어떻게 풀지 고르기 + ⚔️ 새 문제 만들기)
  */
 import { useCallback, useMemo, useState } from 'react';
@@ -11,7 +11,6 @@ import { useAssetUrls, useSubjectSnapshot } from '../../data/DataProvider';
 import type { Id } from '../../types/schema';
 import { Button } from '../../ui';
 import { AiModal } from './AiModal';
-import { MagicHub } from './MagicHub';
 import { VaultModal } from './VaultModal';
 import { Postits } from './Postits';
 import { QuizPanel } from './QuizPanel';
@@ -33,7 +32,6 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
   const [quiz, setQuiz] = useState<QuizOpen | null>(target.quiz ? { filter: target.quiz, scope: 'all', visit: 0 } : null);
   const [layout, setLayout] = useState<'open' | 'closed' | null>(null);
   const [ai, setAi] = useState<{ task: TextMode; quizMode?: QuizGenMode; scopeId?: Id | null } | null>(target.ai ? { task: target.ai } : null);
-  const [hub, setHub] = useState(false);
   const [vault, setVault] = useState<string | true | null>(target.vault ?? null);
 
   const tree = useMemo(() => (snap ? buildTree(snap.nodes) : []), [snap]);
@@ -103,8 +101,8 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
             openIds={openIds}
             onSelect={select}
             footer={
-              <Button variant={waiting || !tree.length ? 'primary' : 'default'} className="toc-magic" onClick={() => setHub(true)}
-                title="자료 보관함 · 뼈대 생성 · 설명 보충">
+              <Button variant={waiting || !tree.length ? 'primary' : 'default'} className="toc-magic" onClick={() => setVault(true)}
+                title="자료 보관함: 강의노트·수업 기록을 넣고 그 자리에서 목차·설명을 채워요">
                 🪄 마술봉{waiting > 0 && <span className="toc-badge" aria-label={`반영 대기 ${waiting}건`}>{waiting}</span>}
               </Button>
             }
@@ -116,8 +114,8 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
           {tree.length === 0 ? (
             <div className="read-empty">
               <h2>아직 공부할 내용이 없어요</h2>
-              <p className="muted">🪄 마술봉 → 📦 자료 보관함에 강의노트를 넣고 → 🦴 뼈대 생성으로 목차·설명·개념을 한 번에 만들어요.</p>
-              <Button variant="primary" onClick={() => setHub(true)}>🪄 마술봉 열기</Button>
+              <p className="muted">🪄 마술봉을 눌러 강의노트를 넣고, 그 자리에서 🦴 목차·설명을 한 번에 만들어요.</p>
+              <Button variant="primary" onClick={() => setVault(true)}>🪄 마술봉 열기</Button>
             </div>
           ) : (
             <Reading snap={snap} units={readUnits} title={readScope?.label ?? snap.subject.name} mastery={mastery} urls={urls}
@@ -142,13 +140,7 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
         <AiModal snap={snap} task={ai.task} initialQuizMode={ai.quizMode}
           scopeId={ai.scopeId !== undefined ? ai.scopeId : selectedId}
           scopeLabel={(ai.scopeId !== undefined ? (ai.scopeId ? findNode(tree, ai.scopeId)?.label : null) : selected?.label) ?? '과목 전체'}
-          onClose={() => setAi(null)}
-          onOpenVault={(date) => { setAi(null); setVault(date ?? true); }} />
-      )}
-      {hub && (
-        <MagicHub snap={snap} waiting={waiting}
-          onPick={(c) => { setHub(false); if (c === 'vault') setVault(true); else setAi({ task: c }); }}
-          onClose={() => setHub(false)} />
+          onClose={() => setAi(null)} />
       )}
       {vault && <VaultModal snap={snap} focusDate={typeof vault === 'string' ? vault : undefined} onClose={() => setVault(null)} />}
     </div>

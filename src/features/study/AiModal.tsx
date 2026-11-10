@@ -37,25 +37,39 @@ const QUIZ_MODES: { id: QuizGenMode; label: string }[] = [
 
 type Ready = { text: string; summary: TextSummary; warnings: TextIssue[] };
 
-export function AiModal({ snap, task, initialQuizMode, scopeId, scopeLabel, onClose, onOpenVault }: {
+/** 문제 도전에서 새 문제를 만들 때 쓰는 창 (🦴·🪄는 자료 보관함 안에서 AiPanel로 바로 한다) */
+export function AiModal({ onClose, ...props }: PanelProps & { onClose: () => void }) {
+  return (
+    <Modal open title={TITLES[props.task]} onClose={onClose}>
+      <AiPanel {...props} onDone={onClose} />
+    </Modal>
+  );
+}
+
+type PanelProps = {
   snap: SubjectSnapshot;
   task: TextMode;
   initialQuizMode?: QuizGenMode;
   scopeId: Id | null;
   scopeLabel: string;
-  onClose: () => void;
-  onOpenVault: (date?: string) => void;
-}) {
+  /** 보관함에서 고른 자료·기록이 있으면 고르기 칸 없이 그것만 쓴다 */
+  materialIds?: Id[];
+  lectureId?: Id;
+  onDone?: () => void;
+};
+
+/** 프롬프트 조합 + AI 왕복 패널. 창(모달) 안이든 보관함 안이든 그대로 끼워 쓴다 */
+export function AiPanel({ snap, task, initialQuizMode, scopeId, scopeLabel, materialIds, lectureId: presetLecture, onDone }: PanelProps) {
   const port = useData();
   const refresh = useRefreshSubject();
   const tree = useMemo(() => buildTree(snap.nodes), [snap.nodes]);
   const scopeIds = scopeId ? [scopeId] : undefined;
 
   // 🦴 고를 원초 자료 (기본: 전부)
-  const [picked, setPicked] = useState<Set<Id>>(() => new Set(snap.materials.map((m) => m.id)));
+  const [picked, setPicked] = useState<Set<Id>>(() => new Set(materialIds ?? snap.materials.map((m) => m.id)));
   // 🪄 반영할 날짜 기록 (기본: 가장 오래된 대기 기록)
   const lectures = useMemo(() => [...snap.lectures].filter((l) => l.transcriptText.trim() || l.liveScratchpad.trim()).sort((a, b) => a.date.localeCompare(b.date)), [snap.lectures]);
-  const [lectureId, setLectureId] = useState<Id | null>(() => (lectures.find((l) => !l.appliedAt) ?? lectures.at(-1))?.id ?? null);
+  const [lectureId, setLectureId] = useState<Id | null>(() => presetLecture ?? (lectures.find((l) => !l.appliedAt) ?? lectures.at(-1))?.id ?? null);
   // ⚔️ 문제
   const [quizMode, setQuizMode] = useState<QuizGenMode>(initialQuizMode ?? 'empty');
   const [formats, setFormats] = useState<string[]>(['5지선다']);
@@ -168,7 +182,7 @@ export function AiModal({ snap, task, initialQuizMode, scopeId, scopeLabel, onCl
   }
 
   return (
-    <Modal open title={TITLES[task]} onClose={onClose}>
+    <>
       {applied ? (
         <div className="ai-done" role="status">
           <p className="ai-done-title">✓ 반영했어요</p>
@@ -180,15 +194,15 @@ export function AiModal({ snap, task, initialQuizMode, scopeId, scopeLabel, onCl
           </p>
           <div className="ui-modal-actions">
             <Button disabled={busy} onClick={() => void undo()}>{busy ? '되돌리는 중…' : '되돌리기'}</Button>
-            <Button variant="primary" onClick={onClose}>닫기</Button>
+            {onDone && <Button variant="primary" onClick={onDone}>닫기</Button>}
           </div>
         </div>
       ) : (
         <div className="ai">
           <section className="ai-step">
-            <h3><span>1</span>무엇을 담을까요?</h3>
+            <h3><span>1</span>{task === 'quiz' ? '어떻게 만들까요?' : '프롬프트 복사'}</h3>
 
-            {task === 'material' && (snap.materials.length ? (
+            {task === 'material' && !materialIds && (snap.materials.length ? (
               <ul className="ai-pick">
                 {snap.materials.map((m) => (
                   <li key={m.id}>
@@ -202,7 +216,7 @@ export function AiModal({ snap, task, initialQuizMode, scopeId, scopeLabel, onCl
               </ul>
             ) : null)}
 
-            {task === 'lecture' && lectures.length > 0 && (
+            {task === 'lecture' && !presetLecture && lectures.length > 0 && (
               <ul className="ai-pick">
                 {lectures.map((l) => (
                   <li key={l.id}>
@@ -251,7 +265,7 @@ export function AiModal({ snap, task, initialQuizMode, scopeId, scopeLabel, onCl
             {blocked ? (
               <div className="ai-blocked">
                 <span>{blocked}</span>
-                {(task !== 'quiz' || !tree.length) && <Button size="small" onClick={() => onOpenVault()}>📦 자료 보관함 열기</Button>}
+
               </div>
             ) : (
               <div className="ai-copy">
@@ -310,7 +324,7 @@ export function AiModal({ snap, task, initialQuizMode, scopeId, scopeLabel, onCl
           {notice && <p className="ai-errors" role="alert">{notice}</p>}
         </div>
       )}
-    </Modal>
+    </>
   );
 }
 

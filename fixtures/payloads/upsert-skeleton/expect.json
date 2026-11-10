@@ -1,1 +1,0 @@
-{ "invalid-01-under-unit.json": { "errorPath": "addNodes[0]", "stage": "apply" }, "invalid-02-no-json.txt": { "errorPath": "", "stage": "parse" } }

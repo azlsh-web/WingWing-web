@@ -15,7 +15,6 @@ import type {
   Id,
   LectureSession,
   Material,
-  PromptRequest,
   QuizAttempt,
   QuizUserState,
   Subject,
@@ -255,17 +254,6 @@ export function createSupabasePort(): DataPort {
       ok(await sb.from('lecture_sessions').delete().eq('id', id), '수업 기록 지우기');
     },
 
-    async savePromptRequest(request) {
-      await uid();
-      ok(await sb.from('prompt_requests').insert(toRow(request)), '프롬프트 요청 저장');
-    },
-
-    async getPromptRequest(requestId) {
-      await uid();
-      const row = ok(await sb.from('prompt_requests').select('*').eq('request_id', requestId).maybeSingle(), '프롬프트 요청') as Row | null;
-      return row ? fromRow<PromptRequest>(row) : null;
-    },
-
     async applyPlan(plan) {
       await uid();
       const p = {
@@ -276,7 +264,6 @@ export function createSupabasePort(): DataPort {
         revisions: plan.revisions.map(toRow),
         block_pointers: plan.blockPointers.map(toRow),
         quizzes: plan.quizzes.map(toRow),
-        figure_keys: plan.figures.map((f) => f.finalKey),
         slots: plan.slots ?? [],
         retire_quiz_ids: plan.retireQuizIds ?? [],
         lecture_applied_id: plan.lectureAppliedId ?? null,

@@ -21,12 +21,12 @@ function shortcutsFor(snap: SubjectSnapshot): Shortcut[] {
   const subjectId = snap.subject.id;
   if (!snap.nodes.some((n) => n.kind === 'unit'))
     return snap.materials.length
-      ? [{ key: 'skeleton', label: '🦴 목차 및 기본 개념 생성', target: { subjectId, ai: 'material' } }]
+      ? [{ key: 'skeleton', label: '🦴 목차·설명 만들기', target: { subjectId, vault: true } }]
       : [{ key: 'vault', label: '📦 자료 보관함에 강의노트 넣기', target: { subjectId, vault: true } }];
   const out: Shortcut[] = [];
   const b = quizBuckets(snap);
   const lec = unappliedLectures(snap.lectures);
-  if (lec.length) out.push({ key: 'magic', label: `🪄 수업 기록 ${lec.length}건 보충 업그레이드`, target: { subjectId, ai: 'lecture' } });
+  if (lec.length) out.push({ key: 'magic', label: `🪄 수업 기록 ${lec.length}건으로 설명 보충`, target: { subjectId, vault: lec[0]?.date ?? true } });
   if (b.wrong.length) out.push({ key: 'wrong', label: `❗ 미해결 오답 ${b.wrong.length}개 바로 풀기`, target: { subjectId, quiz: 'wrong' } });
   if (b.unsolved.length) out.push({ key: 'unsolved', label: `✍️ 안 푼 문제 ${b.unsolved.length}개 풀기`, target: { subjectId, quiz: 'unsolved' } });
   const empty = unitsWithoutQuiz(snap);

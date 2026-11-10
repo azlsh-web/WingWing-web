@@ -6,7 +6,6 @@ import type {
   AIApplyJob,
   ApplyPlan,
   Asset,
-  BBox,
   BlockRevision,
   ContentBlock,
   ContentDraft,
@@ -15,19 +14,17 @@ import type {
   LectureSession,
   Material,
   MaterialKind,
-  PromptRequest,
   QuizAttempt,
   QuizUserState,
   Subject,
   SubjectSnapshot,
 } from '../types/schema';
 
-export type NewSubjectInput = Pick<Subject, 'name' | 'schedule'> &
-  Partial<Pick<Subject, 'termStart' | 'termEnd'>> & {
+export type NewSubjectInput = Pick<Subject, 'name' | 'schedule'> & {
     exams?: Omit<Exam, 'id' | 'subjectId'>[];
   };
 
-export type SubjectPatch = Partial<Pick<Subject, 'name' | 'termStart' | 'termEnd' | 'schedule' | 'visibility'>>;
+export type SubjectPatch = Partial<Pick<Subject, 'name' | 'schedule'>>;
 
 export interface DataPort {
   currentUserId(): Promise<Id>;
@@ -69,9 +66,6 @@ export interface DataPort {
     key: string;
     blob: Blob;
     caption?: string;
-    materialId?: Id;
-    page?: number;
-    bbox?: BBox;
   }): Promise<Asset>;
   /** 빈 그림 자리(storagePath '')나 기존 그림에 파일을 넣는다. 캡처를 붙여 넣을 때 쓴다 */
   fillAsset(asset: Asset, blob: Blob): Promise<Asset>;
@@ -89,9 +83,7 @@ export interface DataPort {
   ): Promise<LectureSession>;
   deleteLectureSession(id: Id): Promise<void>;
 
-  // AI 왕복
-  savePromptRequest(request: PromptRequest): Promise<void>;
-  getPromptRequest(requestId: string): Promise<PromptRequest | null>;
+  // AI 반영 (구분자 텍스트 → ApplyPlan)
   /** 한 번에(트랜잭션) 넣는다. figures는 호출 전에 uploadAsset으로 올려 둔다 */
   applyPlan(plan: ApplyPlan): Promise<AIApplyJob>;
   undoApplyJob(jobId: Id): Promise<void>;
