@@ -30,7 +30,7 @@ describe.skipIf(!on)('Supabase 계약', () => {
 
       // 보관함: 쪽별 글자 + 원본, 날짜별 기록
       const mat = await port.createMaterial({ subjectId: subject.id, name: 'note.txt', kind: 'textbook', pageCount: 1, pages: [{ page: 1, text: '본문' }], file: new Blob(['본문'], { type: 'text/plain' }) });
-      expect(mat.pages).toEqual([{ page: 1, text: '본문' }]);
+      expect(await port.getMaterialPages(mat.id)).toEqual([{ page: 1, text: '본문' }]);
       expect(await port.getMaterialFileUrl(mat)).toMatch(/^https:/);
       const lec = await port.saveLectureSession({ subjectId: subject.id, date: '2026-11-10', liveScratchpad: '메모', transcriptText: '' });
       await port.saveLectureSession({ id: lec.id, subjectId: subject.id, date: lec.date, liveScratchpad: '메모2', transcriptText: '전사' });
