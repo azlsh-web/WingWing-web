@@ -11,7 +11,8 @@ import { buildTextPrompt, clockNow, localDate, planFromText, MATERIAL_TEXT_LIMIT
 import { useData, useRefreshSubject } from '../../data/DataProvider';
 import type { AIApplyJob, ApplyPlan, Id, LectureSession, Material, MaterialKind, SubjectSnapshot } from '../../types/schema';
 import { Button, Chip, Modal, useToast } from '../../ui';
-import { charCount, extractFile, isSparse } from './extract';
+import { isSparse } from './extract';
+import { dismissUpload, enqueueMaterials, useUploads } from './uploads';
 import { AiLinks, PasteBox, copyText } from './paste';
 
 /** 한 번에 담을 수업 기록 글자 상한 (강의노트·교재는 MATERIAL_TEXT_LIMIT) */
@@ -39,23 +40,38 @@ function dateFromName(name: string, today: string): string {
   return today;
 }
 
-/** 이번 복사에 담을 묶음: 대기 중인 것을 앞에서부터 한도까지 */
+type MatPart = { m: Material; from: number; through: number; done: boolean };
+
+/**
+ * 이번 복사에 담을 묶음: 대기 중인 것을 앞에서부터 한도까지.
+ * 큰 교재는 쪽 범위로 나눈다(어디까지 반영했는지는 appliedThrough) — 다음 복사가 그다음 쪽부터 이어 담는다.
+ */
 function nextBatch(snap: SubjectSnapshot) {
   const mats = snap.materials.filter((m) => !m.appliedAt).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   const lecs = snap.lectures.filter((l) => !l.appliedAt && hasContent(l)).sort((a, b) => a.date.localeCompare(b.date));
-  const pick = <T,>(items: T[], size: (t: T) => number, limit: number) => {
-    const out: T[] = [];
-    let used = 0;
-    for (const it of items) {
-      if (out.length && used + size(it) > limit) break;
-      out.push(it);
-      used += size(it);
+  const parts: MatPart[] = [];
+  let budget = MATERIAL_TEXT_LIMIT;
+  for (const m of mats) {
+    const chars = m.pageChars ?? [];
+    const from = (m.appliedThrough ?? 0) + 1;
+    let through = from - 1;
+    while (through < m.pageCount && (through < from || budget - (chars[through] ?? 0) >= 0)) {
+      budget -= chars[through] ?? 0;
+      through++;
     }
-    return out;
-  };
-  const materials = pick(mats, (m) => charCount(m.pages), MATERIAL_TEXT_LIMIT);
-  const lectures = pick(lecs, lectureChars, LECTURE_TEXT_LIMIT);
-  return { materials, lectures, remaining: mats.length - materials.length + lecs.length - lectures.length };
+    if (through < from) break;
+    parts.push({ m, from, through, done: through >= m.pageCount });
+    if (through < m.pageCount || budget <= 0) break;
+  }
+  const lectures: LectureSession[] = [];
+  let used = 0;
+  for (const l of lecs) {
+    if (lectures.length && used + lectureChars(l) > LECTURE_TEXT_LIMIT) break;
+    lectures.push(l);
+    used += lectureChars(l);
+  }
+  const leftPages = mats.reduce((n, m) => n + m.pageCount - (m.appliedThrough ?? 0), 0) - parts.reduce((n, p) => n + p.through - p.from + 1, 0);
+  return { parts, lectures, leftPages, leftLectures: lecs.length - lectures.length };
 }
 
 export function VaultModal({ snap, onClose, onGo }: { snap: SubjectSnapshot; onClose: () => void; onGo: (nodeId: Id) => void }) {
@@ -102,30 +118,22 @@ function MaterialBin({ snap, bin }: { snap: SubjectSnapshot; bin: typeof OTHER }
   const refresh = useRefreshSubject();
   const toast = useToast();
   const input = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState<string | null>(null);
   const items = snap.materials.filter((m) => m.kind === bin.kind);
+  const allJobs = useUploads(snap.subject.id).filter((j) => j.kind === bin.kind);
+  const jobs = allJobs.filter((j) => j.status !== 'done');
 
-  async function add(files: File[]) {
-    for (const file of files) {
-      if (!/\.(pdf|txt|md)$/i.test(file.name)) { toast(`${file.name}: PDF나 .txt만 넣을 수 있어요.`, 'error'); continue; }
-      setBusy(`${file.name} 글자 뽑는 중…`);
-      try {
-        const { pageCount, pages } = await extractFile(file);
-        await port.createMaterial({ subjectId: snap.subject.id, name: file.name, kind: bin.kind, pageCount, pages, file });
-        await refresh(snap.subject.id);
-        if (isSparse({ name: file.name, pageCount, pages })) toast(`${file.name}: 글자가 거의 없는 스캔본이에요. 복사할 때 원본을 내려받아 AI에 첨부하게 안내할게요.`);
-      } catch (e) {
-        toast(`${file.name}: ${e instanceof Error ? e.message : '넣지 못했어요.'}`, 'error');
-      }
-    }
-    setBusy(null);
+  function add(files: File[]) {
+    const ok = files.filter((f) => /\.(pdf|txt|md)$/i.test(f.name));
+    files.filter((f) => !ok.includes(f)).forEach((f) => toast(`${f.name}: PDF나 .txt만 넣을 수 있어요.`, 'error'));
+    // 창을 닫아도 계속 읽는다 (대기열은 화면과 따로 돈다)
+    if (ok.length) enqueueMaterials(port, refresh, snap.subject.id, bin.kind, ok);
   }
   async function remove(m: Material) {
     if (!window.confirm(`'${m.name}'을 지울까요? 이미 만든 목차·개념은 그대로 남아요.`)) return;
     await port.deleteMaterial(m.id);
     await refresh(snap.subject.id);
   }
-  const drop = useDrop((f) => void add(f));
+  const drop = useDrop(add);
 
   return (
     <div className={`bin ${drop.over ? 'over' : ''}`} {...drop.props} data-kind={bin.kind}>
@@ -133,20 +141,33 @@ function MaterialBin({ snap, bin }: { snap: SubjectSnapshot; bin: typeof OTHER }
         <strong>{bin.icon} {bin.label}</strong>
         <span className="muted">{bin.hint}</span>
         <button className="bin-add" onClick={() => input.current?.click()} aria-label={`${bin.label}에 파일 넣기`}><Upload size={14} aria-hidden /></button>
-        <input ref={input} type="file" accept=".pdf,.txt,.md,application/pdf,text/plain" multiple hidden onChange={(e) => { void add(Array.from(e.target.files ?? [])); e.target.value = ''; }} />
+        <input ref={input} type="file" accept=".pdf,.txt,.md,application/pdf,text/plain" multiple hidden onChange={(e) => { add(Array.from(e.target.files ?? [])); e.target.value = ''; }} />
       </header>
-      {busy && <p className="bin-busy" role="status">{busy}</p>}
-      {items.length === 0 && !busy && <p className="bin-empty">여기에 끌어다 놓기</p>}
+      {items.length === 0 && !jobs.length && <p className="bin-empty">여기에 끌어다 놓기</p>}
       <ul className="bin-list">
-        {items.map((m) => (
-          <li key={m.id}>
-            <span className="vault-name" title={m.name}>{m.name}</span>
-            <span className="muted">{m.pageCount}쪽</span>
-            {isSparse(m) && <Chip tone="warn">스캔본</Chip>}
-            {m.appliedAt ? <Chip tone="ok">✓ 반영됨</Chip> : <Chip tone="accent">대기</Chip>}
-            <button className="bin-del" aria-label={`${m.name} 지우기`} onClick={() => void remove(m)}><Trash2 size={13} aria-hidden /></button>
+        {jobs.map((j) => (
+          <li key={j.id} className={`bin-job ${j.status}`}>
+            <span className="vault-name" title={j.name}>{j.name}</span>
+            {j.status === 'error'
+              ? <><span className="ai-errors">{j.error}</span><button className="bin-del" aria-label="알림 지우기" onClick={() => dismissUpload(j.id)}>✕</button></>
+              : <span className="muted">{j.status === 'waiting' ? '차례 기다리는 중' : j.status === 'saving' ? '저장하는 중…' : `글자 뽑는 중 ${j.page ?? 0}/${j.total ?? '?'}쪽`}</span>}
+            {j.status === 'reading' && j.total ? <progress max={j.total} value={j.page ?? 0} /> : null}
           </li>
         ))}
+        {items.map((m) => {
+          const note = allJobs.find((j) => j.status === 'done' && j.name === m.name)?.note;
+          return (
+            <li key={m.id}>
+              <span className="vault-name" title={m.name}>{m.name}</span>
+              <span className="muted">{m.pageCount}쪽</span>
+              {isSparse(m) && <Chip tone="warn">스캔본</Chip>}
+              {!m.storagePath && /\.pdf$/i.test(m.name) && <Chip>원본 미보관</Chip>}
+              {m.appliedAt ? <Chip tone="ok">✓ 반영됨</Chip> : m.appliedThrough ? <Chip tone="accent">{m.appliedThrough}/{m.pageCount}쪽 반영</Chip> : <Chip tone="accent">대기</Chip>}
+              <button className="bin-del" aria-label={`${m.name} 지우기`} onClick={() => void remove(m)}><Trash2 size={13} aria-hidden /></button>
+              {note && <span className="bin-note">{note}</span>}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );
@@ -233,7 +254,8 @@ function LectureRow({ lec, open, onToggle }: { lec: LectureSession; open: boolea
 
 // ② 프롬프트 복사 · ③ 답 붙여넣기 ─────────────────────────────
 
-type Batch = { materialIds: Id[]; lectureIds: Id[] };
+type Progress = { id: Id; from: number; through: number; done: boolean };
+type Batch = { progress: Progress[]; lectureIds: Id[] };
 type Report = { added: { id: Id; label: string }[]; updated: { id: Id; label: string }[]; slots: { id: Id; label: string; caption: string }[]; materials: string[]; lectures: string[] };
 
 /** 반영 결과를 사람 말로: 어떤 단원이 생기고, 어떤 단원이 보강되고, 어디에 캡처가 필요한지 */
@@ -263,14 +285,15 @@ function RoundTrip({ snap, onGo }: { snap: SubjectSnapshot; onGo: (nodeId: Id) =
   const [notice, setNotice] = useState('');
 
   const batch = useMemo(() => nextBatch(snap), [snap]);
-  const nothing = !batch.materials.length && !batch.lectures.length;
-  const lectureOnlyNoTree = !snap.nodes.length && !batch.materials.length && batch.lectures.length > 0;
-  const target: Batch = copied ?? { materialIds: batch.materials.map((m) => m.id), lectureIds: batch.lectures.map((l) => l.id) };
-  const opts = { materialIds: target.materialIds, lectureSessionIds: target.lectureIds };
+  const nothing = !batch.parts.length && !batch.lectures.length;
+  const lectureOnlyNoTree = !snap.nodes.length && !batch.parts.length && batch.lectures.length > 0;
+  const toBatch = (): Batch => ({ progress: batch.parts.map((p) => ({ id: p.m.id, from: p.from, through: p.through, done: p.done })), lectureIds: batch.lectures.map((l) => l.id) });
+  const target: Batch = copied ?? toBatch();
+  const opts = { materialProgress: target.progress, lectureSessionIds: target.lectureIds };
 
-  // 이번에 할 일을 문장으로
-  const byKind = (k: MaterialKind) => batch.materials.filter((m) => m.kind === k);
-  const names = (ms: Material[]) => ms.map((m) => `'${m.name.replace(/\.(pdf|txt|md)$/i, '')}'`).join(', ');
+  // 이번에 할 일을 문장으로 (큰 자료는 쪽 범위까지)
+  const byKind = (k: MaterialKind) => batch.parts.filter((p) => p.m.kind === k);
+  const names = (ps: MatPart[]) => ps.map((p) => `'${p.m.name.replace(/\.(pdf|txt|md)$/i, '')}'${p.from === 1 && p.done ? '' : ` ${p.from}~${p.through}쪽(전체 ${p.m.pageCount}쪽)`}`).join(', ');
   const base = [...byKind('textbook'), ...byKind('slides')];
   const plan: string[] = [];
   if (base.length) plan.push(`📘📄 ${names(base)}로 ${snap.nodes.length ? '지금 목차에 새 단원을 이어 붙이고, 겹치는 단원은 보강해요' : '목차를 세우고 단원마다 설명·개념을 만들어요'}`);
@@ -279,17 +302,23 @@ function RoundTrip({ snap, onGo }: { snap: SubjectSnapshot; onGo: (nodeId: Id) =
   if (batch.lectures.length) plan.push(`🎙 ${batch.lectures.map((l) => shortDate(l.date)).join(', ')} 수업 기록으로 관련 단원의 설명·개념을 보강해요`);
 
   async function copy() {
-    const sparse = batch.materials.filter(isSparse);
+    const sparse = batch.parts.map((p) => p.m).filter(isSparse);
+    // 쪽별 글자는 무거워서 복사할 때 이번 범위만 읽어 온다
+    const materials = await Promise.all(batch.parts.map(async (p) => ({
+      name: p.from === 1 && p.done ? p.m.name : `${p.m.name} (${p.from}~${p.through}쪽 / 전체 ${p.m.pageCount}쪽)`,
+      kind: p.m.kind,
+      pages: await port.getMaterialPages(p.m.id, p.from, p.through),
+    })));
     const text = buildTextPrompt({
       mode: 'auto',
-      materials: batch.materials.map((m) => ({ name: m.name, kind: m.kind, pages: m.pages ?? [] })),
+      materials,
       attached: sparse.length > 0,
       lectures: batch.lectures.map((l) => ({ date: l.date, transcript: l.transcriptText, memo: l.liveScratchpad })),
       quizPerUnit: 0,
     }, snap);
     const ok = await copyText(text);
     setManual(ok ? '' : text);
-    setCopied({ materialIds: batch.materials.map((m) => m.id), lectureIds: batch.lectures.map((l) => l.id) });
+    setCopied(toBatch());
     setApplied(null);
     // 스캔본은 글자로 부족하니 원본을 내려받아 AI 창에 끌어다 놓게 한다
     const got: string[] = [];
@@ -314,7 +343,7 @@ function RoundTrip({ snap, onGo }: { snap: SubjectSnapshot; onGo: (nodeId: Id) =
     if (!r.ok) { setErrors(r.errors); return; }
     setErrors([]);
     const warnings = [...r.warnings];
-    if (target.materialIds.length && r.summary.newNodes === 0) warnings.push({ line: 0, message: '자료를 줬는데 새 단원이 하나도 없어요. 답이 잘리지 않았는지 확인해 주세요.' });
+    if (target.progress.length && r.summary.newNodes + r.summary.updatedUnits === 0) warnings.push({ line: 0, message: '자료를 줬는데 새 단원이 하나도 없어요. 답이 잘리지 않았는지 확인해 주세요.' });
     if (target.lectureIds.length && r.summary.updatedUnits + r.summary.newUnits === 0) warnings.push({ line: 0, message: '수업 기록을 줬는데 보강된 단원이 없어요.' });
     setReady({ text, report: reportOf(r.plan, snap), warnings });
   }
@@ -333,7 +362,7 @@ function RoundTrip({ snap, onGo }: { snap: SubjectSnapshot; onGo: (nodeId: Id) =
         job,
         report: {
           ...reportOf(r.plan, fresh),
-          materials: fresh.materials.filter((m) => target.materialIds.includes(m.id)).map((m) => m.name),
+          materials: target.progress.map((p) => { const m = fresh.materials.find((x) => x.id === p.id); return m ? (p.from === 1 && p.done ? m.name : `${m.name} ${p.from}~${p.through}쪽`) : ''; }).filter(Boolean),
           lectures: fresh.lectures.filter((l) => target.lectureIds.includes(l.id)).map((l) => shortDate(l.date)),
         },
       });
@@ -370,7 +399,7 @@ function RoundTrip({ snap, onGo }: { snap: SubjectSnapshot; onGo: (nodeId: Id) =
             <div className="magic-plan">
               <strong>이번에 할 일</strong>
               <ul>{plan.map((p) => <li key={p}>{p}</li>)}</ul>
-              {batch.remaining > 0 && <p className="muted">길어서 나눠요 — 이번 것을 반영하면 남은 {batch.remaining}개가 다음 복사에 들어가요.</p>}
+              {(batch.leftPages > 0 || batch.leftLectures > 0) && <p className="muted">길어서 나눠요 — 이번 것을 반영하면 남은 {[batch.leftPages > 0 && `${batch.leftPages}쪽`, batch.leftLectures > 0 && `수업 기록 ${batch.leftLectures}개`].filter(Boolean).join('과 ')}이 다음 복사에 이어서 들어가요.</p>}
             </div>
             <div className="ai-copy">
               <Button variant={copied ? 'default' : 'primary'} className="magic-copy" onClick={() => void copy()}>📋 {copied ? '다시 복사' : '프롬프트 복사'}</Button>
@@ -398,7 +427,7 @@ function RoundTrip({ snap, onGo }: { snap: SubjectSnapshot; onGo: (nodeId: Id) =
               {applied.report.slots.length > 0 && <li><b>🖼️ 캡처 필요 {applied.report.slots.length}</b> {applied.report.slots.map((s, i) => <button key={i} className="rep-link" onClick={() => onGo(s.id)}>{s.label} · {s.caption}</button>)}</li>}
               {(applied.report.materials.length > 0 || applied.report.lectures.length > 0) && <li><b>✓ 반영됨</b> <span className="muted">{[...applied.report.materials, ...applied.report.lectures.map((d) => `${d} 수업`)].join(', ')}</span></li>}
             </ul>
-            <p className="muted">단원 이름을 누르면 그 자리로 가요. 목차에는 ✨로 표시돼요.{batch.materials.length + batch.lectures.length > 0 && ' 남은 자료가 있어요 → ② 다시 복사'}</p>
+            <p className="muted">단원 이름을 누르면 그 자리로 가요. 목차에는 ✨로 표시돼요.{batch.parts.length + batch.lectures.length > 0 && ' 남은 자료가 있어요 → ② 다시 복사로 이어서'}</p>
             <div className="qp-row"><Button disabled={busy} onClick={() => void undo()}>{busy ? '되돌리는 중…' : '되돌리기'}</Button></div>
           </div>
         ) : (

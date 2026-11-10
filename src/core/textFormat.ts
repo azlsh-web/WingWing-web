@@ -169,6 +169,8 @@ export type TextPlanOptions = {
   /** 📋 한 번에: 이 답에 담긴 강의노트·수업 기록을 반영 완료로 */
   materialIds?: Id[];
   lectureSessionIds?: Id[];
+  /** 큰 교재: 이번에 담은 쪽 범위 */
+  materialProgress?: { id: Id; from: number; through: number; done: boolean }[];
   /** 문제 덮어쓰기: 이 단원들의 기존 문제를 은퇴시키고 새 문제로 바꾼다 */
   replaceQuizzesIn?: Id[];
 };
@@ -192,7 +194,7 @@ export function planFromText(text: string, snap: SubjectSnapshot, mode: TextMode
       subjectId,
       requestId,
       action: 'APPLY_TEXT',
-      payload: { protocol: PROTOCOL, requestId, action: 'APPLY_TEXT', mode, text, ...(opts.lectureSessionId ? { lectureSessionId: opts.lectureSessionId } : {}), ...(materialIds.length ? { materialIds } : {}), ...(lectureIds.length ? { lectureSessionIds: lectureIds } : {}) },
+      payload: { protocol: PROTOCOL, requestId, action: 'APPLY_TEXT', mode, text, ...(opts.lectureSessionId ? { lectureSessionId: opts.lectureSessionId } : {}), ...(materialIds.length ? { materialIds } : {}), ...(lectureIds.length ? { lectureSessionIds: lectureIds } : {}), ...(opts.materialProgress?.length ? { materialProgress: opts.materialProgress } : {}) },
       createdIds: { nodes: [], blocks: [], revisions: [], quizzes: [], assets: [] },
       appliedAt: now,
     },
@@ -206,6 +208,7 @@ export function planFromText(text: string, snap: SubjectSnapshot, mode: TextMode
     ...(opts.lectureSessionId ? { lectureAppliedId: opts.lectureSessionId } : {}),
     ...(materialIds.length ? { appliedMaterialIds: materialIds } : {}),
     ...(lectureIds.length ? { appliedLectureIds: lectureIds } : {}),
+    ...(opts.materialProgress?.length ? { materialProgress: opts.materialProgress } : {}),
   };
   const ids = plan.job.createdIds;
   const replaced = new Set(opts.replaceQuizzesIn ?? []);
@@ -370,7 +373,7 @@ export function planFromText(text: string, snap: SubjectSnapshot, mode: TextMode
   }
 
   if (errors.length) return { ok: false, errors };
-  if (!plan.nodes.length && !plan.revisions.length && !plan.quizzes.length && !plan.summaryUpdates.length && !lectureIds.length && !materialIds.length) {
+  if (!plan.nodes.length && !plan.revisions.length && !plan.quizzes.length && !plan.summaryUpdates.length && !lectureIds.length && !materialIds.length && !opts.materialProgress?.length) {
     return { ok: false, errors: [{ line: 0, message: '바뀌는 내용이 없어요.' }] };
   }
   // 문제에 쓰이지 않고 개념에도 안 붙은 그림 자리는 만들지 않는다

@@ -4,13 +4,13 @@
  */
 export type Extracted = { pageCount: number; pages: { page: number; text: string }[] };
 
-export async function extractFile(file: File): Promise<Extracted> {
-  if (/\.pdf$/i.test(file.name) || file.type === 'application/pdf') return extractPdf(file);
+export async function extractFile(file: File, onProgress?: (page: number, total: number) => void): Promise<Extracted> {
+  if (/\.pdf$/i.test(file.name) || file.type === 'application/pdf') return extractPdf(file, onProgress);
   const text = await file.text();
   return { pageCount: 1, pages: [{ page: 1, text: text.trim() }] };
 }
 
-async function extractPdf(file: File): Promise<Extracted> {
+async function extractPdf(file: File, onProgress?: (page: number, total: number) => void): Promise<Extracted> {
   // 첫 화면을 가볍게: pdf.js는 PDF를 올릴 때만 불러온다
   const [{ GlobalWorkerOptions, getDocument }, worker] = await Promise.all([
     import('pdfjs-dist'),
@@ -32,6 +32,7 @@ async function extractPdf(file: File): Promise<Extracted> {
         .trim();
       pages.push({ page: n, text });
       page.cleanup();
+      onProgress?.(n, doc.numPages);
     }
     return { pageCount: doc.numPages, pages };
   } finally {
@@ -41,10 +42,11 @@ async function extractPdf(file: File): Promise<Extracted> {
 
 /** 쪽당 글자가 이보다 적으면 스캔본으로 본다 */
 export const SPARSE_CHARS_PER_PAGE = 40;
-export const charCount = (pages: Extracted['pages'] = []) => pages.reduce((n, p) => n + p.text.length, 0);
+export const pageCharsOf = (pages: Extracted['pages'] = []) => pages.map((p) => p.text.length);
+export const charCount = (m: { pageChars?: number[]; pages?: Extracted['pages'] }) => (m.pageChars ?? pageCharsOf(m.pages)).reduce((n, c) => n + c, 0);
 /** 글자를 거의 못 뽑은 PDF(스캔본). 텍스트 파일은 글자가 전부라 해당 없음 */
-export const isSparse = (m: { name: string; pageCount: number; pages?: Extracted['pages'] }) =>
-  /\.pdf$/i.test(m.name) && charCount(m.pages) < Math.max(1, m.pageCount) * SPARSE_CHARS_PER_PAGE;
+export const isSparse = (m: { name: string; pageCount: number; pageChars?: number[]; pages?: Extracted['pages'] }) =>
+  /\.pdf$/i.test(m.name) && charCount(m) < Math.max(1, m.pageCount) * SPARSE_CHARS_PER_PAGE;
 
 /**
  * 보관함에 들어온 파일을 사이트가 나눈다: PDF·교재 글 = 강의노트, 녹음 전사본·메모 = 수업 기록.

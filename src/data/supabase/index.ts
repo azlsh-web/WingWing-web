@@ -25,6 +25,8 @@ import { fromRow, fromRows, toRow } from './rows';
 type Row = Record<string, unknown>;
 const BUCKET = 'assets';
 const URL_TTL = 60 * 60; // 서명 URL 유효 시간(초)
+/** 원본 파일 보관 상한 (Supabase 무료 플랜 업로드 한도 50MB보다 조금 작게) */
+export const MAX_ORIGINAL = 45 * 1024 * 1024;
 
 export function createSupabasePort(): DataPort {
   const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
@@ -158,14 +160,22 @@ export function createSupabasePort(): DataPort {
       await uid();
       const id = crypto.randomUUID();
       let storagePath: string | undefined;
-      if (file) {
+      // Supabase 무료 플랜은 파일 하나 50MB까지: 큰 원본은 글자만 저장하고 원본은 보관하지 않는다
+      if (file && file.size <= MAX_ORIGINAL) {
         // 원본은 같은 비공개 버킷에 "<subject_id>/materials/<id>"로 (스캔본이면 AI에 첨부하려고 내려받는다)
         storagePath = `${input.subjectId}/materials/${id}`;
         ok(await sb.storage.from(BUCKET).upload(storagePath, file, { contentType: file.type || 'application/octet-stream', upsert: false }), '원본 파일 올리기');
       }
-      const res = await sb.from('materials').insert(toRow({ ...input, id, pages: input.pages ?? [], storagePath })).select().single();
+      const pages = input.pages ?? [];
+      const res = await sb.from('materials').insert(toRow({ ...input, id, pages, pageChars: pages.map((p) => p.text.length), storagePath })).select('id, subject_id, name, kind, page_count, page_chars, storage_path, applied_through, applied_at, created_at').single();
       if (res.error && storagePath) await sb.storage.from(BUCKET).remove([storagePath]);
       return fromRow<Material>(ok(res, '자료 저장'));
+    },
+
+    async getMaterialPages(id, from = 1, to = Number.MAX_SAFE_INTEGER) {
+      await uid();
+      const row = ok(await sb.from('materials').select('pages').eq('id', id).single(), '자료 글자') as { pages: { page: number; text: string }[] };
+      return (row.pages ?? []).filter((p) => p.page >= from && p.page <= to);
     },
 
     async deleteMaterial(id) {
@@ -269,6 +279,7 @@ export function createSupabasePort(): DataPort {
         lecture_applied_id: plan.lectureAppliedId ?? null,
         applied_material_ids: plan.appliedMaterialIds ?? [],
         applied_lecture_ids: plan.appliedLectureIds ?? [],
+        material_progress: plan.materialProgress ?? [],
       };
       return fromRow<AIApplyJob>(ok(await sb.rpc('apply_plan', { p }), '반영') as Row);
     },

@@ -86,9 +86,12 @@ export type Material = {
   name: string; // "3주차 강의노트.pdf"
   kind: MaterialKind;
   pageCount: number;
+  /** 쪽별 글자. 무거워서 스냅숏에는 없고 DataPort.getMaterialPages로 읽는다 */
   pages?: { page: number; text: string }[];
-  storagePath?: string; // 원본 파일. 없으면 글자만 있다
-  appliedAt?: IsoDateTime; // 프롬프트에 담겨 반영된 시각. 없으면 다음 📋 복사에 들어간다
+  pageChars?: number[]; // 쪽마다 글자 수 (스캔본 판정·쪽 범위 나누기)
+  storagePath?: string; // 원본 파일. 없으면 글자만 있다(45MB 넘는 원본은 보관하지 않음)
+  appliedThrough?: number; // 큰 교재: 몇 쪽까지 반영했나
+  appliedAt?: IsoDateTime; // 끝까지 반영된 시각. 없으면 다음 📋 복사에 (이어서) 들어간다
   createdAt: IsoDateTime;
 };
 
@@ -245,6 +248,8 @@ export type TextPayload = {
   /** 📋 한 번에: 이 답에 담긴 강의노트·수업 기록 → 반영 완료로 (되돌리면 다시 대기) */
   materialIds?: Id[];
   lectureSessionIds?: Id[];
+  /** 큰 교재를 쪽 범위로 나눠 담았을 때: 이번에 담은 쪽 (되돌리면 from 앞으로) */
+  materialProgress?: { id: Id; from: number; through: number; done: boolean }[];
   lectureSessionId?: Id; // 🪄 마술봉: 이 날짜 기록을 반영 완료로 (되돌리면 다시 대기)
 };
 
@@ -296,4 +301,5 @@ export type ApplyPlan = {
   lectureAppliedId?: Id;
   appliedMaterialIds?: Id[];
   appliedLectureIds?: Id[];
+  materialProgress?: { id: Id; from: number; through: number; done: boolean }[];
 };

@@ -18,6 +18,7 @@ import { unitsWithContent } from './content';
 import { Reading } from './Reading';
 import { Toc } from './Toc';
 import { VaultModal } from './VaultModal';
+import { useUploads } from './uploads';
 import './study.css';
 
 const EXAM_LABEL = { 'open-book': '오픈북', 'closed-book': '클로즈북', undecided: '방식 미정' } as const;
@@ -35,6 +36,8 @@ function freshUnits(snap: SubjectSnapshot): Set<Id> {
 export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
   const { data: snap, isError, refetch } = useSubjectSnapshot(target.subjectId);
   const urls = useAssetUrls(target.subjectId);
+  // 마술봉 창을 닫아도 계속 도는 파일 처리 — 1열 아래에 진행 상황을 보여 준다
+  const uploads = useUploads(target.subjectId).filter((j) => j.status === 'waiting' || j.status === 'reading' || j.status === 'saving');
   const [tab, setTab] = useState<'study' | 'notes'>(target.view ?? (target.quiz ? 'notes' : 'study'));
   const [selectedId, setSelectedId] = useState<Id | null>(target.nodeId ?? null);
   const [focusUnitId, setFocusUnitId] = useState<Id | null>(target.nodeId ?? null);
@@ -118,6 +121,12 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
             onSelect={select}
             footer={
               <div className="toc-foot">
+                {uploads.map((j) => (
+                  <p key={j.id} className="toc-upload" role="status">
+                    📥 {j.name} {j.status === 'reading' ? `글자 뽑는 중 ${j.page ?? 0}/${j.total ?? '?'}쪽` : j.status === 'saving' ? '저장 중…' : '대기 중'}
+                    {j.status === 'reading' && j.total ? <progress max={j.total} value={j.page ?? 0} /> : null}
+                  </p>
+                ))}
                 {slotsToFill > 0 && <p className="toc-todo">🖼️ 캡처를 기다리는 그림 자리 {slotsToFill}개</p>}
                 <Button variant={waiting || !tree.length ? 'primary' : 'default'} className="toc-magic" onClick={() => setVault(true)}
                   title="① 파일 넣기 ② 프롬프트 복사 ③ 답 붙여넣기">

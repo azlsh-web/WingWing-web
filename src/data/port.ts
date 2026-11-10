@@ -58,6 +58,8 @@ export interface DataPort {
   // 자료·그림
   /** 자료 보관함: 뽑은 글자(pages)와 원본 파일(file)을 함께 저장한다 */
   createMaterial(input: { subjectId: Id; name: string; kind: MaterialKind; pageCount: number; pages?: Material['pages']; file?: Blob }): Promise<Material>;
+  /** 쪽별 글자 (from~to쪽, 없으면 전부) */
+  getMaterialPages(id: Id, from?: number, to?: number): Promise<{ page: number; text: string }[]>;
   deleteMaterial(id: Id): Promise<void>;
   /** 원본 파일 내려받기용 URL. 원본이 없으면 '' */
   getMaterialFileUrl(material: Material): Promise<string>;

@@ -201,7 +201,8 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
         blocks,
         revisions,
         assets: d.assets.filter((a) => a.subjectId === subjectId),
-        materials: d.materials.filter((m) => m.subjectId === subjectId),
+        // 쪽별 글자는 무거워서 스냅숏에 넣지 않는다 (Supabase와 같게)
+        materials: d.materials.filter((m) => m.subjectId === subjectId).map(({ pages: _p, ...m }) => ({ ...m, pageChars: m.pageChars ?? (_p ?? []).map((p) => p.text.length) })),
         quizzes,
         attempts: d.attempts.filter((a) => quizIds.has(a.quizId) && a.userId === MOCK_USER_ID),
         quizStates: d.quizStates.filter((s) => quizIds.has(s.quizId) && s.userId === MOCK_USER_ID),
@@ -259,10 +260,15 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
       const id = uuid();
       if (file) await store.set(materialKey(id), file);
       return write((d) => {
-        const m: Material = { ...input, id, ...(file ? { storagePath: `mock://material/${id}` } : {}), createdAt: now() };
+        const m: Material = { ...input, id, pageChars: (input.pages ?? []).map((p) => p.text.length), ...(file ? { storagePath: `mock://material/${id}` } : {}), createdAt: now() };
         d.materials.push(m);
         return m;
       });
+    },
+
+    async getMaterialPages(id, from = 1, to = Infinity) {
+      const m = must((await db()).materials.find((x) => x.id === id), '자료');
+      return (m.pages ?? []).filter((p) => p.page >= from && p.page <= to);
     },
 
     async deleteMaterial(id) {
@@ -377,6 +383,10 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
         for (const q of d.quizzes) if (retired.includes(q.id)) q.retired = true;
         // 📋 한 번에: 이 답에 담긴 강의노트·수업 기록을 반영 완료로
         for (const m of d.materials) if (plan.appliedMaterialIds?.includes(m.id)) m.appliedAt = plan.job.appliedAt;
+        for (const p of plan.materialProgress ?? []) {
+          const m = d.materials.find((x) => x.id === p.id);
+          if (m) { m.appliedThrough = p.through; if (p.done) m.appliedAt = plan.job.appliedAt; }
+        }
         for (const l of d.lectures) if (plan.appliedLectureIds?.includes(l.id)) l.appliedAt = plan.job.appliedAt;
         if (plan.lectureAppliedId) must(d.lectures.find((l) => l.id === plan.lectureAppliedId), '수업 기록').appliedAt = plan.job.appliedAt;
         const job: AIApplyJob = { ...plan.job, createdIds: { ...plan.job.createdIds, assets: assetIds, ...(retired.length ? { retiredQuizzes: retired } : {}) } };
@@ -408,6 +418,10 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
         const lectureIds = [...(job.payload.lectureSessionIds ?? []), ...(job.payload.lectureSessionId ? [job.payload.lectureSessionId] : [])];
         for (const l of d.lectures) if (lectureIds.includes(l.id)) delete l.appliedAt;
         for (const m of d.materials) if (job.payload.materialIds?.includes(m.id)) delete m.appliedAt;
+        for (const p of job.payload.materialProgress ?? []) {
+          const m = d.materials.find((x) => x.id === p.id);
+          if (m) { delete m.appliedAt; if (p.from > 1) m.appliedThrough = p.from - 1; else delete m.appliedThrough; }
+        }
         job.undoneAt = now();
       });
       await Promise.all(removedAssets.map((id) => store.del(blobKey(id))));
