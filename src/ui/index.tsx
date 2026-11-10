@@ -104,18 +104,16 @@ export const timeLabel = (v: string) => {
   const h = Math.floor(t / 60);
   return `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${pad2(t % 60)}`;
 };
-/** 75 → "1시간 15분" */
-export const durationLabel = (min: number) => [Math.floor(min / 60) && `${Math.floor(min / 60)}시간`, min % 60 && `${min % 60}분`].filter(Boolean).join(' ');
 const SLOTS = Array.from({ length: (23 - 7) * 4 + 4 }, (_, i) => fromMin(7 * 60 + i * 15)); // 오전 7:00 ~ 오후 11:45
 
-/** after가 있으면 그 시각 뒤만 보여 주고 길이를 덧붙인다 (끝 시간 고르기) */
+/** after가 있으면 그 시각 뒤만 보여 준다 (끝 시간 고르기) */
 export function TimeSelect({ value, onChange, label, disabled, after }: { value: string; onChange: (v: string) => void; label: string; disabled?: boolean; after?: string }) {
   let options = after ? SLOTS.filter((v) => toMin(v) > toMin(after)) : SLOTS;
   // 15분 단위가 아닌 값으로 저장됐으면 그 값도 고를 수 있게 남긴다
   if (!options.includes(value)) options = [...options, value].sort((x, y) => toMin(x) - toMin(y));
   return (
     <select className="ui-time" aria-label={label} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
-      {options.map((v) => <option key={v} value={v}>{timeLabel(v)}{after ? ` · ${durationLabel(toMin(v) - toMin(after))}` : ''}</option>)}
+      {options.map((v) => <option key={v} value={v}>{timeLabel(v)}</option>)}
     </select>
   );
 }

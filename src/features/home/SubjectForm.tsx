@@ -133,23 +133,19 @@ export function SubjectForm({ snap, onClose, onCreated }: { snap?: SubjectSnapsh
             <div className="hf-head"><h3>시험</h3><Button size="small" variant="ghost" onClick={() => setExams([...exams, newExam(exams)])} className="hf-add" aria-label="시험 추가" title="시험 추가"><Plus size={16} aria-hidden /></Button></div>
             <p className="hf-help">오픈북이면 문제를 개념 옆에, 클로즈북이면 시험지처럼 띄워요.</p>
             {exams.map((exam, i) => (
-              <div className="hf-exam" key={exam.key}>
-                <div className="hf-exam-line">
+              <div className="hf-row hf-exam" key={exam.key}>
                 <span className="hf-seg" role="radiogroup" aria-label={`시험 ${i + 1} 이름`}>
                   {PRESET_NAMES.map((n) => (
                     <button key={n} type="button" role="radio" aria-checked={!exam.custom && exam.name === n} onClick={() => patchExam(exam.key, { name: n, custom: false })}>{n}</button>
                   ))}
-                  <button type="button" role="radio" aria-checked={exam.custom} onClick={() => patchExam(exam.key, { name: exam.custom ? exam.name : '', custom: true })}>직접 입력</button>
+                  <button type="button" role="radio" aria-checked={exam.custom} onClick={() => patchExam(exam.key, { name: exam.custom ? exam.name : '', custom: true })}>직접</button>
                 </span>
                 {exam.custom && <input aria-label={`시험 ${i + 1} 이름 직접 입력`} autoFocus required className="hf-exam-name" value={exam.name} onChange={(e) => patchExam(exam.key, { name: e.target.value })} placeholder="예: 쪽지시험 1" />}
-                <Button variant="ghost" size="small" className="hf-exam-del" aria-label={`시험 ${i + 1} 지우기`} onClick={() => setExams(exams.filter((r) => r.key !== exam.key))}><X size={15} aria-hidden /></Button>
-                </div>
-                <div className="hf-exam-line">
                 <select aria-label={`시험 ${i + 1} 방식`} value={exam.examType} onChange={(e) => patchExam(exam.key, { examType: e.target.value as ExamType })}>{Object.entries(EXAM_TYPE_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
                 {/* 날짜는 달력, 시간은 15분 간격 한 칸. 날짜를 비우면 일시 미정 */}
                 <input aria-label={`시험 ${i + 1} 날짜`} type="date" value={exam.date.slice(0, 10)} onChange={(e) => patchExam(exam.key, { date: e.target.value ? `${e.target.value}T${exam.date.slice(11, 16) || '09:00'}` : '' })} />
                 <TimeSelect label={`시험 ${i + 1} 시간`} value={exam.date.slice(11, 16) || '09:00'} disabled={!exam.date} onChange={(v) => patchExam(exam.key, { date: `${exam.date.slice(0, 10)}T${v}` })} />
-                </div>
+                <Button variant="ghost" size="small" className="hf-row-del" aria-label={`시험 ${i + 1} 지우기`} onClick={() => setExams(exams.filter((r) => r.key !== exam.key))}><X size={15} aria-hidden /></Button>
               </div>
             ))}
           </section>
