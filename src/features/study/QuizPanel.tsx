@@ -163,7 +163,7 @@ function QuizCard({ quiz, snap, urls, grade, pad, onPad, onGraded, onRetry, onNe
           onClick={() => void mutate(() => port.saveQuizUserState({ quizId: quiz.id, bookmarked: !state?.bookmarked }))}><Star size={16} aria-hidden /></button>
       </header>
       {/* 문제 그림: 비어 있으면 [IMAGE_SLOT]처럼 캡처를 붙일 수 있다 */}
-      {quiz.assetKey && <MediaList keys={[quiz.assetKey]} assets={snap.assets} urls={urls} subjectId={snap.subject.id} />}
+      {quiz.assetKey && <MediaList keys={[quiz.assetKey]} assets={snap.assets} urls={urls} />}
       <div className="qc-q"><Markdown markdown={quiz.question} resolveAsset={resolve} /></div>
 
       {quiz.format === 'short' ? (

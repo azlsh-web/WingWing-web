@@ -15,6 +15,7 @@ import type {
   Quiz,
   QuizAttempt,
   QuizUserState,
+  TextMark,
   Subject,
   SubjectSnapshot,
   TreeNodeRow,
@@ -36,6 +37,7 @@ type MockDb = {
   quizStates: QuizUserState[];
   lectures: LectureSession[];
   jobs: AIApplyJob[];
+  marks?: TextMark[]; // 나중에 생긴 칸이라 예전 저장본에는 없다
 };
 
 /** 저장소 추상화: 브라우저는 IndexedDB, 테스트는 메모리 */
@@ -326,6 +328,19 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
         const a: QuizAttempt = { ...input, id: uuid(), userId: MOCK_USER_ID, at: now() };
         d.attempts.push(a);
         return a;
+      }),
+
+    listMarks: async (subjectId) => ((await db()).marks ?? []).filter((m) => m.subjectId === subjectId && m.userId === MOCK_USER_ID),
+    addMark: (input) =>
+      write((d) => {
+        const mark: TextMark = { ...input, id: uuid(), userId: MOCK_USER_ID, createdAt: now() };
+        d.marks = [...(d.marks ?? []), mark];
+        return mark;
+      }),
+    deleteMarks: (ids) =>
+      write((d) => {
+        const gone = new Set(ids);
+        d.marks = (d.marks ?? []).filter((m) => !gone.has(m.id));
       }),
 
     saveQuizUserState: ({ quizId, bookmarked, feedbackMemo }) =>

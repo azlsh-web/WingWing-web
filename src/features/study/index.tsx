@@ -59,7 +59,6 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
   const readUnits = unitsWithContent(unitsInScope(tree, readScope ? [readScope.id] : undefined), snap.blocks, snap.revisions);
   const openIds = new Set(selectedId ? [...ancestorsOf(snap.nodes, selectedId).map((n) => n.id), selectedId] : []);
   const waiting = unappliedLectures(snap.lectures).length + snap.materials.filter((m) => !m.appliedAt).length;
-  const slotsToFill = snap.assets.filter((a) => !a.storagePath).length;
   const postitCount = new Map<Id, number>();
   snap.blocks.filter((b) => b.kind === 'postit').forEach((b) => postitCount.set(b.nodeId, (postitCount.get(b.nodeId) ?? 0) + 1));
   const activeUnit = (activeUnitId && findNode(tree, activeUnitId)) || readUnits[0]?.node || null;
@@ -92,9 +91,6 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
         onClose={() => setSide({ kind: 'postit' })} onMore={() => challenge()} urls={urls} />
     ) : (
       <>
-        <div className="col3-top">
-          <span className="col3-title">🟨 포스트잇</span>
-        </div>
         <Postits key={activeUnit?.id ?? 'none'} snap={snap} unit={activeUnit} urls={urls} />
       </>
     );
@@ -136,7 +132,6 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
                     {j.status === 'reading' && j.total ? <progress max={j.total} value={j.page ?? 0} /> : null}
                   </p>
                 ))}
-                {slotsToFill > 0 && <p className="toc-todo">🖼️ 캡처를 기다리는 그림 자리 {slotsToFill}개</p>}
               </div>
             }
           />

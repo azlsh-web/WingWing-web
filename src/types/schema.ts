@@ -214,6 +214,23 @@ export type QuizUserState = {
   updatedAt: IsoDateTime;
 };
 
+/** 펜툴 표시(형광펜·밑줄). 사용자 기록이라 콘텐츠(리비전)와 섞지 않는다.
+ *  위치(offset) 대신 문구(quote)와 "블록 안에서 몇 번째 같은 문구인지"(occurrence)로 기억한다 —
+ *  글이 고쳐져도 같은 문구가 남아 있으면 다시 칠하고, 사라지면 조용히 안 보인다. */
+export type MarkStyle = 'highlight' | 'underline';
+export type MarkColor = 'yellow' | 'green' | 'blue' | 'pink';
+export type TextMark = {
+  id: Id;
+  userId: Id;
+  subjectId: Id;
+  blockId: Id;
+  quote: string;
+  occurrence: number;
+  style: MarkStyle;
+  color: MarkColor;
+  createdAt: IsoDateTime;
+};
+
 /** 계산값 (저장하지 않음). 각 문제의 "가장 최근 시도" 기준. */
 export type MasteryStat = {
   nodeId: Id;

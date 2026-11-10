@@ -17,6 +17,7 @@ import type {
   Material,
   QuizAttempt,
   QuizUserState,
+  TextMark,
   Subject,
   SubjectSnapshot,
 } from '../../types/schema';
@@ -234,6 +235,24 @@ export function createSupabasePort(): DataPort {
     async addAttempt(input) {
       await uid();
       return fromRow<QuizAttempt>(ok(await sb.from('quiz_attempts').insert(toRow(input)).select().single(), '풀이 저장'));
+    },
+
+    async listMarks(subjectId) {
+      const me = await uid();
+      const rows = ok(await sb.from('text_marks').select('*').eq('user_id', me).eq('subject_id', subjectId), '펜 표시 불러오기') as Row[];
+      return rows.map((r) => fromRow<TextMark>(r));
+    },
+
+    async addMark(input) {
+      const me = await uid();
+      const row = toRow({ ...input, id: crypto.randomUUID(), userId: me, createdAt: new Date().toISOString() });
+      return fromRow<TextMark>(ok(await sb.from('text_marks').insert(row).select().single(), '펜 표시 저장'));
+    },
+
+    async deleteMarks(ids) {
+      if (!ids.length) return;
+      await uid();
+      ok(await sb.from('text_marks').delete().in('id', ids), '펜 표시 지우기');
     },
 
     async saveQuizUserState({ quizId, bookmarked, feedbackMemo }) {

@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components -- 훅과 Provider를 한 파일에 둔다 */
 import { QueryClient, QueryClientProvider, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext, useState, type ReactNode } from 'react';
-import type { Id, SubjectSnapshot } from '../types/schema';
+import type { Id, SubjectSnapshot, TextMark } from '../types/schema';
 import type { DataPort } from './port';
 import { createMockPort } from './mock/mockPort';
 import { createSupabasePort } from './supabase';
@@ -35,7 +35,21 @@ export const queryKeys = {
   subjects: ['subjects'] as const,
   snapshot: (subjectId: Id) => ['snapshot', subjectId] as const,
   jobs: (subjectId: Id) => ['jobs', subjectId] as const,
+  marks: (subjectId: Id) => ['marks', subjectId] as const,
 };
+
+/** 펜툴 표시(형광펜·밑줄). 스냅샷과 따로 읽어 칠할 때마다 과목 전체를 다시 받지 않는다 */
+export function useMarks(subjectId: Id) {
+  const port = useData();
+  const client = useQueryClient();
+  const query = useQuery({ queryKey: queryKeys.marks(subjectId), queryFn: () => port.listMarks(subjectId) });
+  const refresh = () => client.invalidateQueries({ queryKey: queryKeys.marks(subjectId) });
+  return {
+    marks: query.data ?? [],
+    add: async (input: Omit<TextMark, 'id' | 'userId' | 'createdAt'>) => { await port.addMark(input); await refresh(); },
+    remove: async (ids: Id[]) => { await port.deleteMarks(ids); await refresh(); },
+  };
+}
 
 export function useSubjects() {
   const port = useData();

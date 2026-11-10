@@ -16,7 +16,8 @@ export function Postits({ snap, unit, urls }: { snap: SubjectSnapshot; unit: Tre
   const [draft, setDraft] = useState<{ blockId: string | null; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
-  if (!unit) return <p className="muted pi-empty">2열에서 개념 Box를 고르면 그 단원의 포스트잇이 여기에 보여요.</p>;
+  const title = <span className="col3-title">🟨 포스트잇</span>;
+  if (!unit) return <><div className="col3-top">{title}</div><p className="muted pi-empty">2열에서 개념 Box를 고르면 그 단원의 포스트잇이 여기에 보여요.</p></>;
   const postits = snap.blocks.filter((b) => b.nodeId === unit.id && b.kind === 'postit').sort(comparePosition);
   const at = Math.min(index, Math.max(0, postits.length - 1));
   const shown = spread ? postits : postits.slice(at, at + 1);
@@ -48,6 +49,10 @@ export function Postits({ snap, unit, urls }: { snap: SubjectSnapshot; unit: Tre
 
   return (
     <div className="pi">
+      <div className="col3-top">
+        {title}
+        {!draft && <button className="pi-add" onClick={() => setDraft({ blockId: null, text: '' })}><Plus size={14} aria-hidden />붙이기</button>}
+      </div>
       <header className="pi-head">
         <span className="pi-unit" title={unit.label}>{unit.label}</span>
         {postits.length > 1 && !spread && (
@@ -74,9 +79,7 @@ export function Postits({ snap, unit, urls }: { snap: SubjectSnapshot; unit: Tre
             <Button size="small" variant="ghost" onClick={() => setDraft(null)}>취소</Button>
           </div>
         </div>
-      ) : (
-        <button className="pi-add" onClick={() => setDraft({ blockId: null, text: '' })}><Plus size={14} aria-hidden />포스트잇 붙이기</button>
-      )}
+      ) : !postits.length && <p className="muted pi-empty">아직 없어요. 오른쪽 위 [+ 붙이기]나 2열 글자를 골라 펜툴의 포스트잇 버튼으로 붙여요.</p>}
     </div>
   );
 }
@@ -88,7 +91,7 @@ function PostitNote({ block, rev, snap, urls, busy, onEdit, onRemove }: {
   const add = useAddImageToBlock(snap.subject.id, rev);
   return (
     <div className={`pi-note ${add.over ? 'drop-over' : ''}`} tabIndex={0} aria-label="포스트잇" data-block={block.id} {...add.handlers}>
-      <MediaList keys={rev?.mediaKeys ?? []} assets={snap.assets} urls={urls} subjectId={snap.subject.id} />
+      <MediaList keys={rev?.mediaKeys ?? []} assets={snap.assets} urls={urls} />
       <Markdown markdown={rev?.markdown ?? ''} resolveAsset={(k) => urls.get(k)} />
       <div className="pi-tools">
         <button onClick={onEdit}>고치기</button>

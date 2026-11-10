@@ -5,6 +5,9 @@
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import ReactMarkdown, { defaultUrlTransform } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import remarkMath from 'remark-math';
+import rehypeKatex from 'rehype-katex';
+import 'katex/dist/katex.min.css';
 import { ringOf, type Ring } from '../core';
 import type { MasteryStat } from '../types/schema';
 import './ui.css';
@@ -118,7 +121,9 @@ export function TimeSelect({ value, onChange, label, disabled }: { value: string
   );
 }
 
-// ── Markdown (HTML은 렌더링하지 않는다. ![설명](fig:key), ==형광펜== 지원)
+// ── Markdown (HTML은 렌더링하지 않는다. ![설명](fig:key), ==형광펜==, $수식$ 지원)
+/** AI가 남긴 출처 표시([cite: 6], [cite_start])는 학습에 필요 없어서 보여 주지 않는다 (예전에 저장된 글 포함) */
+export const stripCites = (md: string) => md.replace(/\[cite_start\]/gi, '').replace(/\s*\[cite(?:_end)?(?::[^\]]*)?\]/gi, '');
 type MdNode = { type: string; value?: string; children?: MdNode[]; data?: { hName?: string } };
 
 function splitMarks(node: MdNode) {
@@ -143,7 +148,8 @@ export function Markdown({ markdown, resolveAsset }: { markdown: string; resolve
   return (
     <div className="ui-markdown">
       <ReactMarkdown
-        remarkPlugins={[remarkGfm, remarkMark]}
+        remarkPlugins={[remarkGfm, remarkMath, remarkMark]}
+        rehypePlugins={[[rehypeKatex, { throwOnError: false, strict: false }]]}
         urlTransform={(url) => (url.startsWith('fig:') ? url : defaultUrlTransform(url))}
         components={{
           img: ({ src, alt }) => {
@@ -154,7 +160,7 @@ export function Markdown({ markdown, resolveAsset }: { markdown: string; resolve
           },
         }}
       >
-        {markdown}
+        {stripCites(markdown)}
       </ReactMarkdown>
     </div>
   );

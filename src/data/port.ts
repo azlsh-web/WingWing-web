@@ -18,6 +18,7 @@ import type {
   QuizUserState,
   Subject,
   SubjectSnapshot,
+  TextMark,
 } from '../types/schema';
 
 export type NewSubjectInput = Pick<Subject, 'name' | 'schedule'> & {
@@ -73,6 +74,11 @@ export interface DataPort {
   fillAsset(asset: Asset, blob: Blob): Promise<Asset>;
   /** 화면에 쓸 URL (Supabase는 서명 URL, mock은 object URL). 빈 자리면 '' */
   getAssetUrl(asset: Asset): Promise<string>;
+
+  // 펜툴 (형광펜·밑줄) — 현재 사용자 것만
+  listMarks(subjectId: Id): Promise<TextMark[]>;
+  addMark(input: Omit<TextMark, 'id' | 'userId' | 'createdAt'>): Promise<TextMark>;
+  deleteMarks(ids: Id[]): Promise<void>;
 
   // 문제
   retireQuiz(id: Id): Promise<void>;

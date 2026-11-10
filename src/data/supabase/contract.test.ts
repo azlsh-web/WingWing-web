@@ -47,6 +47,12 @@ describe.skipIf(!on)('Supabase 계약', () => {
       expect(snap.revisions[concept.id]?.markdown).toBe('- ==개념==');
       expect((await port.listApplyJobs(subject.id))[0]?.id).toBe(job.id);
 
+      // 펜툴 표시(사용자 기록): 넣기 → 읽기 → 지우기
+      const mark = await port.addMark({ subjectId: subject.id, blockId: concept.id, quote: '개념', occurrence: 0, style: 'highlight', color: 'yellow' });
+      expect((await port.listMarks(subject.id)).map((m) => m.id)).toEqual([mark.id]);
+      await port.deleteMarks([mark.id]);
+      expect(await port.listMarks(subject.id)).toEqual([]);
+
       // 그림 자리 채우기
       const slot = snap.assets.find((a) => a.storagePath === '')!;
       expect(slot.caption).toBe('그림 (3p)');

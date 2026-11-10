@@ -1,11 +1,9 @@
 /* eslint-disable react-refresh/only-export-components -- 그림 붙이기 훅과 부품을 한 파일에 둔다 */
 /**
  * 그림 붙이기: 캡처(Win+Shift+S) 후 Ctrl+V, 또는 이미지 파일 끌어다 놓기.
- * - ImageSlot: AI가 정해 둔 빈 그림 자리 [IMAGE_SLOT] — 붙이면 그 자리(Asset)를 채운다
  * - useImageDrop: 개념 Box·포스트잇 어디서나 붙이면 새 그림을 만들어 그 블록 위에 더한다
  */
-import { useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent } from 'react';
-import { ImagePlus } from 'lucide-react';
+import { useState, type ClipboardEvent, type DragEvent } from 'react';
 import { useData, useRefreshSubject } from '../../data/DataProvider';
 import type { Asset, BlockRevision, Id } from '../../types/schema';
 import { useToast } from '../../ui';
@@ -46,37 +44,6 @@ export function useImageDrop(onImage: (file: File) => Promise<void>) {
   };
 }
 
-/** 빈 그림 자리. 눌러서 고른 뒤 Ctrl+V, 끌어놓기, 또는 파일 고르기 */
-export function ImageSlot({ asset, caption, subjectId, slotKey }: { asset?: Asset; caption: string; subjectId: Id; slotKey: string }) {
-  const port = useData();
-  const refresh = useRefreshSubject();
-  const file = useRef<HTMLInputElement>(null);
-  const drop = useImageDrop(async (f) => {
-    // 자리(Asset 행)가 있으면 채우고, 없으면(예전 데이터) 같은 키로 새로 만든다
-    if (asset) await port.fillAsset(asset, f);
-    else await port.uploadAsset({ subjectId, key: slotKey, blob: f, caption });
-    await refresh(subjectId);
-  });
-  return (
-    <div
-      className={`img-slot ${drop.over ? 'over' : ''}`}
-      tabIndex={0}
-      role="button"
-      aria-label={`${caption} 그림 붙이기`}
-      {...drop.handlers}
-      onClick={(e) => { e.stopPropagation(); e.currentTarget.focus(); }}
-      onKeyDown={(e: KeyboardEvent) => { if (e.key === 'Enter') file.current?.click(); }}
-    >
-      <ImagePlus size={20} aria-hidden />
-      <span className="img-slot-text">
-        {drop.busy ? '올리는 중…' : <>여기에 <strong>‘{caption}’</strong> 캡처를 <kbd>Ctrl</kbd>+<kbd>V</kbd> 하거나 끌어다 놓으세요</>}
-      </span>
-      <button type="button" className="img-slot-pick" onClick={(e) => { e.stopPropagation(); file.current?.click(); }}>파일 고르기</button>
-      <input ref={file} type="file" accept="image/*" hidden onChange={(e) => drop.pick(e.target.files?.[0] ?? null)} />
-    </div>
-  );
-}
-
 /** 블록(개념 Box·포스트잇)에 새 그림을 더한다: 그림을 올리고 mediaKeys에 붙인 새 리비전을 쌓는다 */
 export function useAddImageToBlock(subjectId: Id, rev: BlockRevision | undefined) {
   const port = useData();
@@ -90,8 +57,8 @@ export function useAddImageToBlock(subjectId: Id, rev: BlockRevision | undefined
   });
 }
 
-/** mediaKeys를 그린다: 채워진 그림은 이미지로, 빈 자리는 ImageSlot으로 */
-export function MediaList({ keys, assets, urls, subjectId }: { keys: string[]; assets: Asset[]; urls: Map<string, string>; subjectId: Id }) {
+/** mediaKeys를 그린다. 그림은 🪄 ③에서 답과 함께 넣으므로 빈 자리는 2열에 보이지 않는다 */
+export function MediaList({ keys, assets, urls }: { keys: string[]; assets: Asset[]; urls: Map<string, string> }) {
   if (!keys.length) return null;
   return (
     <div className="read-media">
@@ -101,7 +68,7 @@ export function MediaList({ keys, assets, urls, subjectId }: { keys: string[]; a
         if (url) return <img key={k} src={url} alt={asset?.caption ?? ''} loading="lazy" />;
         // 채운 그림인데 URL을 아직 못 받았으면 잠시 비워 둔다
         if (asset?.storagePath) return <div key={k} className="img-loading" />;
-        return <ImageSlot key={k} asset={asset} caption={asset?.caption ?? k} subjectId={subjectId} slotKey={k} />;
+        return null;
       })}
     </div>
   );

@@ -18,6 +18,15 @@
   --color-warn: #b25e00;
   --color-warn-soft: #fff1dc;
   --color-highlight: #ffe98a;
+  /* 펜툴: 형광펜 바탕(반투명이라 글씨가 묻히지 않게) · 밑줄 색 */
+  --pen-yellow: rgba(255, 210, 0, 0.42);
+  --pen-green: rgba(40, 190, 90, 0.30);
+  --pen-blue: rgba(60, 130, 255, 0.26);
+  --pen-pink: rgba(255, 80, 150, 0.28);
+  --pen-yellow-line: #d9a400;
+  --pen-green-line: #1f9d55;
+  --pen-blue-line: #2f6fe8;
+  --pen-pink-line: #e0407f;
   --color-backdrop: rgb(18 24 38 / 0.45);
   --badge-warn-fg: #b25e00;
   --postit-bg: #fff6c2;
@@ -75,6 +84,14 @@
     --color-warn: #ffbd6b;
     --color-warn-soft: #3d2c17;
     --color-highlight: #6b5a14;
+    --pen-yellow: rgba(255, 210, 60, 0.30);
+    --pen-green: rgba(80, 220, 130, 0.24);
+    --pen-blue: rgba(110, 160, 255, 0.28);
+    --pen-pink: rgba(255, 120, 180, 0.26);
+    --pen-yellow-line: #f2c94c;
+    --pen-green-line: #5fd38d;
+    --pen-blue-line: #7aa7ff;
+    --pen-pink-line: #ff7eb3;
     --badge-warn-fg: #ffbd6b;
     --postit-bg: #3d3719;
     --postit-edge: #5c5223;

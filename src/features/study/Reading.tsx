@@ -5,21 +5,23 @@
 import { useEffect, useRef, useState } from 'react';
 import { PenLine, Play, Square } from 'lucide-react';
 import type { BlockRevision, Id, MasteryStat, SubjectSnapshot, TreeNode } from '../../types/schema';
-import { Button, Markdown, MasteryRing } from '../../ui';
+import { Button, Markdown, MasteryRing, stripCites } from '../../ui';
 
 import type { Unit } from './content';
 import { EditableBlock, UnitTitle } from './Edit';
 import { MediaList, useAddImageToBlock } from './images';
+import { PenTool } from './PenTool';
 
 /** mediaKeys로 위에 먼저 보여 준 그림은 본문에서 한 번 더 그리지 않는다 */
 function stripShown(markdown: string, keys: string[]) {
   if (!keys.length) return markdown;
-  return markdown.replace(/!\[[^\]]*\]\(fig:([A-Za-z0-9_-]+)\)/g, (m, key: string) => (keys.includes(key) ? '' : m));
+  return stripCites(markdown).replace(/\$([^$]+)\$/g, (_, m: string) => m.replace(/\rightarrow|\to/g, '에서 ')).replace(/!\[[^\]]*\]\(fig:([A-Za-z0-9_-]+)\)/g, (m, key: string) => (keys.includes(key) ? '' : m));
 }
 
 /** 읽어 줄 글: 마크다운 기호와 그림을 뺀다 */
 function speakable(markdown: string) {
-  return markdown.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[#>*_`~=|-]+/g, ' ').replace(/\s+/g, ' ').trim();
+  // 출처 표시·수식 기호($, \rightarrow 같은 명령)는 소리로 읽지 않는다
+  return stripCites(markdown).replace(/\\(?:rightarrow|to|Rightarrow)\b/g, ' ').replace(/\\[a-zA-Z]+/g, ' ').replace(/[$^{}]/g, ' ').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[#>*_`~=|-]+/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
 type Props = {
@@ -90,7 +92,7 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, focus
           {bridge && (
             <div className={`read-bridge ${speaking === node.id ? 'speaking' : ''}`} data-bridge={node.id}>
               <EditableBlock rev={bridge} subjectId={subjectId} kind="bridge" assets={urls}>
-                {bridge.markdown.trim() ? <Markdown markdown={stripShown(bridge.markdown, bridge.mediaKeys)} resolveAsset={resolve} /> : <p className="muted ed-empty">설명이 비어 있어요. 연필을 눌러 적을 수 있어요.</p>}
+                {bridge.markdown.trim() ? <div data-mark-block={bridge.blockId}><Markdown markdown={stripShown(bridge.markdown, bridge.mediaKeys)} resolveAsset={resolve} /></div> : <p className="muted ed-empty">설명이 비어 있어요. 연필을 눌러 적을 수 있어요.</p>}
               </EditableBlock>
             </div>
           )}
@@ -98,6 +100,7 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, focus
             onActive={() => onActiveUnit(node.id)} onQuiz={() => onQuizUnit(node.id)} />
         </section>
       ))}
+      <PenTool root={root} snap={snap} onPostit={onActiveUnit} />
     </div>
   );
 }
@@ -119,9 +122,9 @@ function ConceptBox({ node, concept, snap, urls, stat, postits, onActive, onQuiz
       </header>
       {concept ? (
         <EditableBlock rev={concept} subjectId={subjectId} kind="concept" assets={urls}>
-          <MediaList keys={concept.mediaKeys} assets={snap.assets} urls={urls} subjectId={subjectId} />
-          <Markdown markdown={stripShown(concept.markdown, concept.mediaKeys)} resolveAsset={(k) => urls.get(k)} />
-          <p className="read-paste-hint">{add.busy ? '그림 올리는 중…' : '🖼️ 이 Box를 누르고 캡처를 Ctrl+V 하면 그림이 더해져요'}</p>
+          <MediaList keys={concept.mediaKeys} assets={snap.assets} urls={urls} />
+          <div data-mark-block={concept.blockId}><Markdown markdown={stripShown(concept.markdown, concept.mediaKeys)} resolveAsset={(k) => urls.get(k)} /></div>
+          {add.busy && <p className="read-paste-hint" role="status">그림 올리는 중…</p>}
         </EditableBlock>
       ) : <p className="muted">아직 내용이 없어요.</p>}
     </article>
