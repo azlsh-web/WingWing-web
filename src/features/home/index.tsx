@@ -3,7 +3,7 @@
  * 카드: 이름 [✏️] … [▶ 학습 시작] [🪄], 아래 수업·시험과 오른쪽 간단 통계(누르면 3열 자세히). 과목을 눌러도 학습으로 바로 넘어가지 않는다.
  */
 import { useEffect, useState } from 'react';
-import { Pencil, Play, Plus, Settings2, Trash2 } from 'lucide-react';
+import { Pencil, Play, Plus, Trash2 } from 'lucide-react';
 import type { HomeScreenProps } from '../../app/contracts';
 import { clockNow, localDate, findNode, buildTree, liveSlot, progressUnitId, quizBuckets, unappliedLectures } from '../../core';
 import { useAllSnapshots, useData } from '../../data/DataProvider';
@@ -145,7 +145,12 @@ export function HomeScreen({ onOpen, renderMagic }: HomeScreenProps) {
       </header>
 
       <aside className="home-side" aria-label="내 과목">
-        <h2 className="side-title">내 과목</h2>
+        <div className="side-head">
+          <h2 className="side-title">내 과목</h2>
+          {snapshots.length > 0 && (managing
+            ? <Button size="small" variant="primary" onClick={() => setManaging(false)}>완료</Button>
+            : <button className="side-edit" onClick={() => setManaging(true)} aria-label="과목 고치기" title="과목 지우기"><Pencil size={14} aria-hidden /></button>)}
+        </div>
         <ul className="side-list">
           {snapshots.map((x) => (
             <li key={x.subject.id}>
@@ -157,11 +162,6 @@ export function HomeScreen({ onOpen, renderMagic }: HomeScreenProps) {
           ))}
         </ul>
         <Button variant="ghost" className="side-add" onClick={() => setCreating(true)}><Plus size={16} aria-hidden />새 과목</Button>
-        {snapshots.length > 0 && (
-          <Button variant="ghost" className="side-manage" aria-pressed={managing} onClick={() => setManaging(!managing)}>
-            <Settings2 size={16} aria-hidden />{managing ? '관리 끝내기' : '과목 관리'}
-          </Button>
-        )}
       </aside>
 
       <Modal open={!!deleting} title="과목을 지울까요?" onClose={() => !busy && setDeleting(null)}
