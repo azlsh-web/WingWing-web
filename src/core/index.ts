@@ -8,5 +8,5 @@ export type { QuizBuckets, Ring, DayActivity } from './insights';
 export { clockNow, setClock } from './clock';
 export { parseText, planFromText, labelNumber } from './textFormat';
 export type { TextIssue, TextPlanResult, TextSummary, TextMode, TextPlanOptions } from './textFormat';
-export { buildTextPrompt, unitsForTextPrompt, MATERIAL_TEXT_LIMIT } from './prompt';
+export { buildTextPrompt, unitsForTextPrompt, promptFigures, MATERIAL_TEXT_LIMIT } from './prompt';
 export type { TextPromptInput, QuizGenMode } from './prompt';

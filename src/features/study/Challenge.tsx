@@ -5,11 +5,12 @@
  */
 import { useMemo, useState, type ReactNode } from 'react';
 import { X } from 'lucide-react';
-import { buildTextPrompt, planFromText, quizUnits, unitsInScope, type TextIssue, type TextSummary } from '../../core';
+import { buildTextPrompt, planFromText, promptFigures, quizUnits, unitsInScope, type TextIssue, type TextSummary } from '../../core';
 import { useData, useRefreshSubject } from '../../data/DataProvider';
 import type { Id, SubjectSnapshot, TreeNode } from '../../types/schema';
 import { Button } from '../../ui';
 import { AiLinks, PasteBox, copyText } from './paste';
+import { downloadBlob, figureFileName, makeZip } from './zip';
 
 const FORMATS = ['OX', '3지선다', '5지선다', '단답'];
 
@@ -30,6 +31,7 @@ export function Challenge({ snap, tree, initialScope, onSolve, onClose }: {
   const [ready, setReady] = useState<{ text: string; summary: TextSummary; warnings: TextIssue[] } | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
+  const [figNote, setFigNote] = useState('');
 
   const scopeIds = [...scope];
   const units = useMemo(() => unitsInScope(tree, scope.size ? [...scope] : undefined), [tree, scope]);
@@ -59,10 +61,25 @@ export function Challenge({ snap, tree, initialScope, onSolve, onClose }: {
   async function copy() {
     // 기출을 앞에 두어 출제 경향을 먼저 보게 한다
     const materials = [...pastExams, ...snap.materials.filter((m) => m.kind !== 'past-exam')].map((m) => ({ name: m.name, kind: m.kind, pages: m.pages ?? [] }));
-    const text = buildTextPrompt({ mode: 'quiz', scopeNodeIds: scopeIds.length ? scopeIds : undefined, quizMode: 'append', quizFormats: [format], materials }, snap);
+    const input = { mode: 'quiz' as const, scopeNodeIds: scopeIds.length ? scopeIds : undefined, quizMode: 'append' as const, quizFormats: [format], materials };
+    const text = buildTextPrompt(input, snap);
     setPrompt(text);
     setCopied((await copyText(text)) ? 'yes' : 'manual');
+    // 범위의 그림은 글로 복사할 수 없어서 zip으로 내려받게 한다 (AI 대화에 함께 첨부)
+    if (figures.length) {
+      try {
+        const files = await Promise.all(figures.map(async (a) => {
+          const blob = await (await fetch(await port.getAssetUrl(a))).blob();
+          return { name: figureFileName(a.key, blob), blob };
+        }));
+        downloadBlob(await makeZip(files), `그림_${snap.subject.name}.zip`);
+        setFigNote(`🖼 그림 ${files.length}개를 zip으로 내려받았어요. AI 대화에 프롬프트와 함께 첨부하세요.`);
+      } catch {
+        setFigNote('그림을 내려받지 못했어요. 그림 없이도 문제는 만들 수 있어요.');
+      }
+    }
   }
+  const figures = promptFigures(snap, { mode: 'quiz', scopeNodeIds: scopeIds.length ? scopeIds : undefined, quizMode: 'append' });
 
   function check(text: string) {
     setReady(null);
@@ -124,13 +141,14 @@ export function Challenge({ snap, tree, initialScope, onSolve, onClose }: {
         </div>
         <p className="ch-plan">
           {units.length
-            ? <>단원 <strong>{units.length}개</strong>의 개념 Box 항목마다 하나씩, <strong>모든 개념을 빠짐없이</strong> {format} 문제로 만들어요. 이미 있는 문제 {existing}개와 겹치지 않게 하고{pastExams.length > 0 && <>, 기출 {pastExams.length}개의 출제 경향을 따라요</>}.</>
+            ? <>단원 <strong>{units.length}개</strong>의 개념 Box 항목마다 하나씩, <strong>모든 개념을 빠짐없이</strong> {format} 문제로 만들어요. {figures.length > 0 && <>그림 {figures.length}개도 zip으로 함께 내려받아 그림 문제도 내고, </>}이미 있는 문제 {existing}개와 겹치지 않게 하고{pastExams.length > 0 && <>, 기출 {pastExams.length}개의 출제 경향을 따라요</>}.</>
             : '범위를 하나 이상 골라 주세요.'}
         </p>
         <div className="ai-copy">
           <Button variant={copied === 'no' ? 'primary' : 'default'} disabled={!units.length} onClick={() => void copy()}>📋 {copied === 'no' ? '프롬프트 복사' : '다시 복사'}</Button>
           {copied === 'yes' && <span className="ai-copied">복사했어요. AI를 열어 Ctrl+V</span>}
         </div>
+        {copied !== 'no' && figNote && <p className="ch-plan" role="status">{figNote}</p>}
         {copied !== 'no' && <AiLinks />}
         {copied === 'manual' && <textarea className="ui-input ai-prompt" readOnly rows={4} value={prompt} onFocus={(e) => e.currentTarget.select()} aria-label="복사할 프롬프트" />}
       </div>

@@ -5,7 +5,7 @@
  */
 import styleGuide from '../../prompts/_shared/style.md?raw';
 import textTemplate from '../../prompts/text-format.md?raw';
-import type { Id, SubjectSnapshot, TreeNode } from '../types/schema';
+import type { Asset, Id, SubjectSnapshot, TreeNode } from '../types/schema';
 import { quizUnits } from './mastery';
 import { buildTree, unitsInScope } from './tree';
 
@@ -16,6 +16,18 @@ function fill(template: string, vars: Record<string, string>): string {
 function unitContent(snap: SubjectSnapshot, unitId: Id, kind: 'bridge' | 'concept'): string {
   const block = snap.blocks.find((b) => b.nodeId === unitId && b.kind === kind);
   return (block && snap.revisions[block.id]?.markdown) || '(없음)';
+}
+
+/** 단원 개념 Box에 붙은 그림 중 파일이 채워진 것 (프롬프트 목록 + 함께 내려받는 zip) */
+function unitFigures(snap: SubjectSnapshot, unitId: Id): Asset[] {
+  const block = snap.blocks.find((b) => b.nodeId === unitId && b.kind === 'concept');
+  const keys = (block && snap.revisions[block.id]?.mediaKeys) ?? [];
+  return keys.flatMap((k) => snap.assets.filter((a) => a.key === k && a.storagePath));
+}
+
+/** 프롬프트에 넣는 범위의 그림 전부. 화면은 이것을 zip으로 내려받게 해 AI에 함께 첨부한다 */
+export function promptFigures(snap: SubjectSnapshot, input: Pick<TextPromptInput, 'mode' | 'scopeNodeIds' | 'quizMode'>): Asset[] {
+  return unitsForTextPrompt(snap, input).flatMap((u) => unitFigures(snap, u.id));
 }
 
 // ───────────────────────────────────────────────────────────
@@ -89,12 +101,19 @@ export function buildTextPrompt(input: TextPromptInput, snap: SubjectSnapshot): 
   const formats = input.quizFormats?.length ? input.quizFormats.join(', ') : '5지선다';
   const per = input.quizPerUnit ?? 2;
   const matText = materialText(input.materials);
+  // 그림 목록·zip 첨부는 ⚔️ 문제 만들기에서만 (그림을 보고 푸는 문제)
+  const figures = input.mode === 'quiz' ? units.flatMap((u) => unitFigures(snap, u.id)) : [];
+  const figureList = (unitId: Id) => {
+    const list = input.mode === 'quiz' ? unitFigures(snap, unitId) : [];
+    return list.length ? `#### 그림 (첨부한 zip 안의 파일)\n${list.map((a) => `- ${a.key} — ${a.caption ?? '그림'}`).join('\n')}` : '';
+  };
   const unitBlock = (withBridge: boolean) =>
     units
       .map((u) => [
         `### ${u.label}${u.oneLineSummary ? `\n[SUMMARY] ${u.oneLineSummary}` : ''}`,
         withBridge ? `#### 브릿지\n${unitContent(snap, u.id, 'bridge')}` : '',
         `#### 개념\n${unitContent(snap, u.id, 'concept')}`,
+        figureList(u.id),
       ].filter(Boolean).join('\n'))
       .join('\n\n');
 
@@ -167,7 +186,8 @@ export function buildTextPrompt(input: TextPromptInput, snap: SubjectSnapshot): 
       '(5지선다 5개, 3지선다 3개. OX는 선지 줄 없이 ANSWER: O 또는 X)',
       'ANSWER: 정답 번호 (단답은 정답 글, 여러 개면 | 로 구분)',
       'EXPLANATION: 전체 해설 한 줄',
-      '그림이 필요한 문제는 Q: 다음 줄에 IMAGE_REF: 그 단원의 fig_번호.',
+      figures.length ? `그림을 보고 푸는 문제는 Q: 다음 줄에 IMAGE_REF: 단원 "그림" 목록의 이름 (예: IMAGE_REF: ${figures[0]!.key}).` : '',
+      figures.length ? '- 첨부한 그림 zip의 그림도 보고, 그림을 해석하는 문제도 함께 낸다.' : '',
     ].filter((x, i) => x !== '' || i === 5);
     context = [
       `## 문제를 낼 단원 (요약·개념)\n${unitBlock(false) || '(없음 — 범위에 문제가 없는 단원이 없다)'}`,

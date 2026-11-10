@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createMockPort, memoryStore } from '../data/mock/mockPort';
 import { SEED_SUBJECT_ID, seedUnitId, sid } from '../data/mock/seed';
 import type { QuizAttempt, TreeNodeRow } from '../types/schema';
-import { buildTextPrompt, buildTree, computeMastery, latestResults, positionBetween, positionsBetween } from '.';
+import { buildTextPrompt, buildTree, promptFigures, computeMastery, latestResults, positionBetween, positionsBetween } from '.';
 
 function newPort() {
   let n = 0;
@@ -80,5 +80,23 @@ describe('프롬프트 (구분자 텍스트)', () => {
     expect(material).toContain('[3쪽]\n인지질 이중층');
     expect(lecture).toContain('충돌은 시험에 낸다');
     expect(quiz).toContain('## 기존 문제');
+  });
+
+  it('문제 프롬프트는 범위 단원의 채워진 그림을 이름과 함께 알려 준다', async () => {
+    const snap = await seedSnap();
+    const unit = seedUnitId(6);
+    const concept = snap.blocks.find((b) => b.nodeId === unit && b.kind === 'concept')!;
+    const rev = snap.revisions[concept.id]!;
+    const withFig = {
+      ...snap,
+      assets: [...snap.assets, { id: 'a1', subjectId: snap.subject.id, key: 'fig_cell', storagePath: 'x/a1', caption: '세포막 단면' }, { id: 'a2', subjectId: snap.subject.id, key: 'fig_empty', storagePath: '' }],
+      revisions: { ...snap.revisions, [concept.id]: { ...rev, mediaKeys: ['fig_cell', 'fig_empty'] } },
+    };
+    const input = { mode: 'quiz' as const, scopeNodeIds: [unit], quizMode: 'append' as const, quizFormats: ['OX'] };
+    expect(promptFigures(withFig, input).map((a) => a.key)).toEqual(['fig_cell']);
+    const text = buildTextPrompt(input, withFig);
+    expect(text).toContain('- fig_cell — 세포막 단면');
+    expect(text).toContain('IMAGE_REF: fig_cell');
+    expect(text).not.toContain('fig_empty');
   });
 });
