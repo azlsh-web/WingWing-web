@@ -27,7 +27,7 @@ const AI_LINKS = [
   { name: 'Claude', url: 'https://claude.ai/new' },
   { name: 'Gemini', url: 'https://gemini.google.com/app' },
 ];
-const TITLES: Record<TextMode, string> = { material: '🦴 목차 및 기본 개념 생성', lecture: '🪄 마술봉 — 수업 기록으로 보충', quiz: '⚔️ 선택 범위 문제 생성' };
+const TITLES: Record<TextMode, string> = { auto: '📋 한 번에 채우기', material: '🦴 목차 및 기본 개념 생성', lecture: '🪄 마술봉 — 수업 기록으로 보충', quiz: '⚔️ 선택 범위 문제 생성' };
 const QUIZ_FORMATS = ['OX', '3지선다', '5지선다', '단답'];
 const QUIZ_MODES: { id: QuizGenMode; label: string }[] = [
   { id: 'empty', label: '⚡ 미생성 단원만 채우기' },

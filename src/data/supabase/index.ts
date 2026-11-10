@@ -267,6 +267,8 @@ export function createSupabasePort(): DataPort {
         slots: plan.slots ?? [],
         retire_quiz_ids: plan.retireQuizIds ?? [],
         lecture_applied_id: plan.lectureAppliedId ?? null,
+        applied_material_ids: plan.appliedMaterialIds ?? [],
+        applied_lecture_ids: plan.appliedLectureIds ?? [],
       };
       return fromRow<AIApplyJob>(ok(await sb.rpc('apply_plan', { p }), '반영') as Row);
     },

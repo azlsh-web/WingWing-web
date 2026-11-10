@@ -88,6 +88,7 @@ export type Material = {
   pageCount: number;
   pages?: { page: number; text: string }[];
   storagePath?: string; // 원본 파일. 없으면 글자만 있다
+  appliedAt?: IsoDateTime; // 프롬프트에 담겨 반영된 시각. 없으면 다음 📋 복사에 들어간다
   createdAt: IsoDateTime;
 };
 
@@ -239,8 +240,11 @@ export type TextPayload = {
   protocol: typeof PROTOCOL;
   requestId: string; // 앱이 붙이는 "tx_xxxx"
   action: 'APPLY_TEXT';
-  mode: 'material' | 'lecture' | 'quiz';
+  mode: 'auto' | 'material' | 'lecture' | 'quiz';
   text: string;
+  /** 📋 한 번에: 이 답에 담긴 강의노트·수업 기록 → 반영 완료로 (되돌리면 다시 대기) */
+  materialIds?: Id[];
+  lectureSessionIds?: Id[];
   lectureSessionId?: Id; // 🪄 마술봉: 이 날짜 기록을 반영 완료로 (되돌리면 다시 대기)
 };
 
@@ -290,4 +294,6 @@ export type ApplyPlan = {
   /** 문제 덮어쓰기: 범위의 기존 문제를 은퇴시킨다(지우지 않는다) */
   retireQuizIds?: Id[];
   lectureAppliedId?: Id;
+  appliedMaterialIds?: Id[];
+  appliedLectureIds?: Id[];
 };

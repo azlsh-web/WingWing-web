@@ -10,7 +10,7 @@ import { createSupabasePort } from './index';
 // 브라우저 타입만 쓰는 프로젝트라 process는 globalThis에서 꺼낸다
 const on = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.SUPABASE_CONTRACT === '1';
 
-const plan = (text: string, snap: SubjectSnapshot, mode: 'material' | 'lecture' | 'quiz', opts = {}) => {
+const plan = (text: string, snap: SubjectSnapshot, mode: 'auto' | 'material' | 'lecture' | 'quiz', opts = {}) => {
   const r = planFromText(text, snap, mode, undefined, opts);
   if (!r.ok) throw new Error(JSON.stringify(r.errors));
   return r.plan;
@@ -93,6 +93,17 @@ describe.skipIf(!on)('Supabase 계약', () => {
       expect(snap.nodes).toHaveLength(0);
       expect(snap.assets).toHaveLength(0);
       expect(snap.quizzes[0]?.retired).toBe(true);
+
+      // 📋 한 번에: 담긴 강의노트·수업 기록 반영 완료 → 되돌리면 다시 대기
+      snap = await port.getSnapshot(subject.id);
+      const oneJob = await port.applyPlan(plan('===NODE: 2 | 새 장===\n===NODE: 2.1 | 새 단원===\n[CONCEPT]\n- 내용', snap, 'auto', { materialIds: [mat.id], lectureSessionIds: [lec.id] }));
+      snap = await port.getSnapshot(subject.id);
+      expect(snap.materials[0]?.appliedAt).toBeTruthy();
+      expect(snap.lectures[0]?.appliedAt).toBeTruthy();
+      await port.undoApplyJob(oneJob.id);
+      snap = await port.getSnapshot(subject.id);
+      expect(snap.materials[0]?.appliedAt).toBeUndefined();
+      expect(snap.lectures[0]?.appliedAt).toBeUndefined();
 
       await port.deleteMaterial(mat.id);
       await port.deleteLectureSession(lec.id);

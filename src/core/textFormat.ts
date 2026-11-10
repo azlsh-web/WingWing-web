@@ -41,7 +41,8 @@ export type TextPlanResult =
   | { ok: true; plan: ApplyPlan; summary: TextSummary; warnings: TextIssue[] }
   | { ok: false; errors: TextIssue[] };
 export type TextSummary = { newNodes: number; newUnits: number; updatedUnits: number; quizzes: number; slots: number };
-export type TextMode = 'material' | 'lecture' | 'quiz';
+/** auto = 📋 한 번에(보관함의 대기 자료·기록 + 빈 단원 문제를 한 답으로) */
+export type TextMode = 'auto' | 'material' | 'lecture' | 'quiz';
 
 type RawQuiz = { line: number; format: QuizFormat; question: string[]; imageRef?: string; options: { line: number; text: string; explanation: string }[]; answer?: string; explanation?: string };
 type RawNode = {
@@ -165,6 +166,9 @@ const defaultDeps: TextDeps = {
 export type TextPlanOptions = {
   /** 🪄 마술봉: 이 날짜 기록을 반영 완료로 표시한다 */
   lectureSessionId?: Id;
+  /** 📋 한 번에: 이 답에 담긴 강의노트·수업 기록을 반영 완료로 */
+  materialIds?: Id[];
+  lectureSessionIds?: Id[];
   /** 문제 덮어쓰기: 이 단원들의 기존 문제를 은퇴시키고 새 문제로 바꾼다 */
   replaceQuizzesIn?: Id[];
 };
@@ -176,7 +180,10 @@ export function planFromText(text: string, snap: SubjectSnapshot, mode: TextMode
   const now = deps.now();
   const tag = deps.tag();
   const subjectId = snap.subject.id;
-  const source: RevisionSource = mode === 'lecture' ? 'lecture' : 'skeleton';
+  const lectureIds = [...new Set([...(opts.lectureSessionIds ?? []), ...(opts.lectureSessionId ? [opts.lectureSessionId] : [])])];
+  const materialIds = opts.materialIds ?? [];
+  // 새 단원은 뼈대, 기존 단원을 고치면 수업 기록이 있을 때 "수업 보충"으로 남긴다
+  const source = (isNew: boolean): RevisionSource => (mode === 'lecture' || (!isNew && lectureIds.length) ? 'lecture' : 'skeleton');
   const requestId = `tx_${tag}`;
 
   const plan: ApplyPlan = {
@@ -185,7 +192,7 @@ export function planFromText(text: string, snap: SubjectSnapshot, mode: TextMode
       subjectId,
       requestId,
       action: 'APPLY_TEXT',
-      payload: { protocol: PROTOCOL, requestId, action: 'APPLY_TEXT', mode, text, ...(opts.lectureSessionId ? { lectureSessionId: opts.lectureSessionId } : {}) },
+      payload: { protocol: PROTOCOL, requestId, action: 'APPLY_TEXT', mode, text, ...(opts.lectureSessionId ? { lectureSessionId: opts.lectureSessionId } : {}), ...(materialIds.length ? { materialIds } : {}), ...(lectureIds.length ? { lectureSessionIds: lectureIds } : {}) },
       createdIds: { nodes: [], blocks: [], revisions: [], quizzes: [], assets: [] },
       appliedAt: now,
     },
@@ -197,6 +204,8 @@ export function planFromText(text: string, snap: SubjectSnapshot, mode: TextMode
     quizzes: [],
     slots: [],
     ...(opts.lectureSessionId ? { lectureAppliedId: opts.lectureSessionId } : {}),
+    ...(materialIds.length ? { appliedMaterialIds: materialIds } : {}),
+    ...(lectureIds.length ? { appliedLectureIds: lectureIds } : {}),
   };
   const ids = plan.job.createdIds;
   const replaced = new Set(opts.replaceQuizzesIn ?? []);
@@ -244,14 +253,14 @@ export function planFromText(text: string, snap: SubjectSnapshot, mode: TextMode
     snap.blocks.find((b) => b.nodeId === nodeId && b.kind === kind) ?? plan.blocks.find((b) => b.nodeId === nodeId && b.kind === kind);
   const currentRev = (b: ContentBlock | undefined) => (b ? snap.revisions[b.id] ?? plan.revisions.find((r) => r.id === b.currentRevisionId) : undefined);
 
-  function writeContent(nodeId: Id, kind: 'bridge' | 'concept', markdown: string, mediaKeys: string[]) {
+  function writeContent(nodeId: Id, kind: 'bridge' | 'concept', markdown: string, mediaKeys: string[], isNew = false) {
     const existing = blockOf(nodeId, kind);
     const rev: BlockRevision = {
       id: deps.uuid(),
       blockId: existing?.id ?? deps.uuid(),
       markdown,
       mediaKeys,
-      source,
+      source: source(isNew),
       baseRevisionId: existing?.currentRevisionId,
       applyJobId: plan.job.id,
       createdAt: now,
@@ -315,8 +324,8 @@ export function planFromText(text: string, snap: SubjectSnapshot, mode: TextMode
       const oldConcept = currentRev(blockOf(node.id, 'concept'));
       const conceptMedia = [...new Set([...(oldConcept?.mediaKeys ?? []), ...slotKeys])];
       if (isNew) {
-        writeContent(node.id, 'bridge', bridge ?? '', []);
-        writeContent(node.id, 'concept', concept ?? '', slotKeys);
+        writeContent(node.id, 'bridge', bridge ?? '', [], true);
+        writeContent(node.id, 'concept', concept ?? '', slotKeys, true);
         summary.newUnits++;
       } else {
         let touched = false;
@@ -361,7 +370,7 @@ export function planFromText(text: string, snap: SubjectSnapshot, mode: TextMode
   }
 
   if (errors.length) return { ok: false, errors };
-  if (!plan.nodes.length && !plan.revisions.length && !plan.quizzes.length && !plan.summaryUpdates.length && !opts.lectureSessionId) {
+  if (!plan.nodes.length && !plan.revisions.length && !plan.quizzes.length && !plan.summaryUpdates.length && !lectureIds.length && !materialIds.length) {
     return { ok: false, errors: [{ line: 0, message: '바뀌는 내용이 없어요.' }] };
   }
   // 문제에 쓰이지 않고 개념에도 안 붙은 그림 자리는 만들지 않는다

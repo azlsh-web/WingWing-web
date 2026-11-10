@@ -42,4 +42,32 @@ async function extractPdf(file: File): Promise<Extracted> {
 /** 쪽당 글자가 이보다 적으면 스캔본으로 본다 */
 export const SPARSE_CHARS_PER_PAGE = 40;
 export const charCount = (pages: Extracted['pages'] = []) => pages.reduce((n, p) => n + p.text.length, 0);
-export const isSparse = (m: { pageCount: number; pages?: Extracted['pages'] }) => charCount(m.pages) < Math.max(1, m.pageCount) * SPARSE_CHARS_PER_PAGE;
+/** 글자를 거의 못 뽑은 PDF(스캔본). 텍스트 파일은 글자가 전부라 해당 없음 */
+export const isSparse = (m: { name: string; pageCount: number; pages?: Extracted['pages'] }) =>
+  /\.pdf$/i.test(m.name) && charCount(m.pages) < Math.max(1, m.pageCount) * SPARSE_CHARS_PER_PAGE;
+
+/**
+ * 보관함에 들어온 파일을 사이트가 나눈다: PDF·교재 글 = 강의노트, 녹음 전사본·메모 = 수업 기록.
+ * 전사본 신호: 시간 표시(00:12)가 여러 번, "참석자/화자", 또는 파일 이름에 녹음·전사·메모·수업.
+ * 날짜는 파일 이름 → 본문 첫 줄 순서로 찾고, 없으면 오늘.
+ */
+export function classifyText(name: string, text: string, today: string): { kind: 'material' } | { kind: 'lecture'; date: string } {
+  const stamps = (text.match(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g) ?? []).length;
+  const looksLecture = /녹음|전사|메모|수업|transcript|memo|record/i.test(name) || /참석자|화자\s*\d|speaker\s*\d/i.test(text) || stamps >= 3;
+  if (!looksLecture) return { kind: 'material' };
+  return { kind: 'lecture', date: findDate(name, today) ?? findDate(text.slice(0, 300), today) ?? today };
+}
+
+function findDate(s: string, today: string): string | null {
+  const year = today.slice(0, 4);
+  const p = (n: string | number) => String(n).padStart(2, '0');
+  let m = /(20\d{2})[-./년 ]\s*(\d{1,2})[-./월 ]\s*(\d{1,2})/.exec(s);
+  if (m) return `${m[1]}-${p(m[2]!)}-${p(m[3]!)}`;
+  m = /(20\d{2})(\d{2})(\d{2})/.exec(s);
+  if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+  m = /(\d{1,2})월\s*(\d{1,2})일/.exec(s);
+  if (m) return `${year}-${p(m[1]!)}-${p(m[2]!)}`;
+  m = /(?:^|[^\d])(0[1-9]|1[0-2])[-.]?([0-3]\d)(?:[^\d]|$)/.exec(s);
+  if (m && Number(m[2]) >= 1 && Number(m[2]) <= 31) return `${year}-${m[1]}-${m[2]}`;
+  return null;
+}

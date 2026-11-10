@@ -375,6 +375,9 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
         // 문제 덮어쓰기: 범위의 기존 문제를 은퇴시키고, 되돌릴 수 있게 적어 둔다
         const retired = (plan.retireQuizIds ?? []).filter((id) => d.quizzes.some((q) => q.id === id && !q.retired));
         for (const q of d.quizzes) if (retired.includes(q.id)) q.retired = true;
+        // 📋 한 번에: 이 답에 담긴 강의노트·수업 기록을 반영 완료로
+        for (const m of d.materials) if (plan.appliedMaterialIds?.includes(m.id)) m.appliedAt = plan.job.appliedAt;
+        for (const l of d.lectures) if (plan.appliedLectureIds?.includes(l.id)) l.appliedAt = plan.job.appliedAt;
         if (plan.lectureAppliedId) must(d.lectures.find((l) => l.id === plan.lectureAppliedId), '수업 기록').appliedAt = plan.job.appliedAt;
         const job: AIApplyJob = { ...plan.job, createdIds: { ...plan.job.createdIds, assets: assetIds, ...(retired.length ? { retiredQuizzes: retired } : {}) } };
         d.jobs.push(job);
@@ -402,11 +405,9 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
         removedAssets.push(...c.assets);
         d.assets = d.assets.filter((a) => !c.assets.includes(a.id));
         for (const q of d.quizzes) if (c.retiredQuizzes?.includes(q.id)) q.retired = false;
-        const lectureId = job.payload.lectureSessionId;
-        if (lectureId) {
-          const lecture = d.lectures.find((l) => l.id === lectureId);
-          if (lecture) delete lecture.appliedAt;
-        }
+        const lectureIds = [...(job.payload.lectureSessionIds ?? []), ...(job.payload.lectureSessionId ? [job.payload.lectureSessionId] : [])];
+        for (const l of d.lectures) if (lectureIds.includes(l.id)) delete l.appliedAt;
+        for (const m of d.materials) if (job.payload.materialIds?.includes(m.id)) delete m.appliedAt;
         job.undoneAt = now();
       });
       await Promise.all(removedAssets.map((id) => store.del(blobKey(id))));

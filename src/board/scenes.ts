@@ -87,7 +87,7 @@ const LECTURE_TXT = `===NODE: 2.2.2 | 병합과 충돌===
 
 /** iframe 안 보관함에 텍스트 강의노트를 올린다 (파일 고르기 대신) */
 const uploadNote = (d: Document) => {
-  const input = el(d, '.vault input[type=file]') as HTMLInputElement;
+  const input = el(d, '.magic input[type=file]') as HTMLInputElement;
   const win = d.defaultView as (Window & typeof globalThis) | null;
   if (!win) throw new Error('창 없음');
   const dt = new win.DataTransfer();
@@ -97,16 +97,16 @@ const uploadNote = (d: Document) => {
 };
 const openVault = click('.toc-magic');
 const vaultWithNote: Step[] = [openSample, openVault, uploadNote, (d) => { el(d, '.vault-name', '3장 강의노트'); }];
-const materialReady: Step[] = [...vaultWithNote, click('.vault-act'), click('.vault-run .ai-copy button'), fill('.vault-run .ai-answer', MATERIAL_TXT), (d) => { el(d, '.vault-run .ai-go'); }];
-const materialDone: Step[] = [...materialReady, click('.vault-run .ai-go'), (d) => { el(d, '.vault-run .ai-done'); }, click('.ui-modal-actions button', '닫기'), pickToc('3.1.1')];
-const lectureReady: Step[] = [openSample, openVault, click('.vault-lec-head'), click('.vault-lec-actions button', '설명 보충'), click('.vault-run .ai-copy button'), fill('.vault-run .ai-answer', LECTURE_TXT), (d) => { el(d, '.vault-run .ai-go'); }];
+const materialReady: Step[] = [...vaultWithNote, click('.magic-copy'), fill('.magic .ai-answer', MATERIAL_TXT), (d) => { el(d, '.magic .ai-go'); }];
+const materialDone: Step[] = [...materialReady, click('.magic .ai-go'), (d) => { el(d, '.magic .ai-done'); }, click('.ui-modal-actions button', '닫기'), pickToc('3.1.1')];
+const lectureReady: Step[] = [openSample, openVault, click('.magic-copy'), fill('.magic .ai-answer', LECTURE_TXT), (d) => { el(d, '.magic .ai-go'); }];
 
 export const LANES: Lane[] = [
   {
     id: 'make',
-    title: '① 🪄 마술봉 → 보관함에서 바로 만들기',
-    desc: '🪄 마술봉 = 자료 보관함. 강의노트를 넣으면 그 줄의 [🦴 목차·설명 만들기]를 눌러 같은 창 안에서 복사 → AI → 붙여넣기 → 반영. 그다음 그림 자리에 캡처',
-    arrows: ['과목 만들기', '🪄 → 강의노트 올리기', '그 줄의 🦴 → 복사 → 🔗 AI', '답 Ctrl+V → ✨ 반영', '빈 그림 자리에 캡처 Ctrl+V'],
+    title: '① 🪄 마술봉: 넣기 → 복사 → 붙여넣기',
+    desc: '사용자는 세 가지만: ① 파일을 끌어다 놓으면 사이트가 강의노트·수업 기록으로 나눈다 ② [📋 프롬프트 복사]에 반영 안 된 것이 전부 들어간다 ③ 답을 붙여넣으면 검사 후 반영, 담긴 자료는 반영됨',
+    arrows: ['과목 만들기', '① 파일 끌어다 놓기', '② 📋 복사 → 🔗 AI', '③ 답 Ctrl+V → ✨ 반영', '빈 그림 자리에 캡처 Ctrl+V'],
     scenes: [
       {
         id: 'new-subject', title: '새 과목',
@@ -139,7 +139,7 @@ export const LANES: Lane[] = [
     id: 'lecture',
     title: '② 수업 → 🪄 설명 보충',
     desc: '날짜별 기록이 들어오면 🪄 마술봉이 켜진다. 누르면 전체 목차·단원 요약/개념 + 그날 전사본·메모를 한 프롬프트로. 반영하면 바뀐 단원만 새 버전, 그날 기록은 "반영됨"',
-    arrows: ['🎙 오늘 수업 기록', '그 기록의 🪄 설명 보충 → 복사 → AI → 답 Ctrl+V', '✨ 반영 → 학습 화면'],
+    arrows: ['🎙 오늘 수업 기록', '같은 창 ② 📋 복사 → AI → ③ 답 Ctrl+V', '✨ 반영 → 학습 화면'],
     scenes: [
       {
         id: 'live', title: '홈 · LIVE · 🪄 단축키', now: LIVE_NOW,
@@ -148,7 +148,7 @@ export const LANES: Lane[] = [
       },
       {
         id: 'lecture-vault', title: '오늘 수업 기록', now: LIVE_NOW,
-        steps: [click('.live-memo'), (d) => { el(d, '.vault'); }],
+        steps: [click('.live-memo'), (d) => { el(d, '.magic'); }],
         data: { input: ['라이브 메모(수업 중)', '녹음 전사본(붙여넣기·.txt)'], store: ['LectureSession(date) — 🪄 반영 대기'] },
       },
       {
@@ -158,7 +158,7 @@ export const LANES: Lane[] = [
       },
       {
         id: 'lecture-read', title: '보강된 개념',
-        steps: [...lectureReady, click('.vault-run .ai-go'), (d) => { el(d, '.vault-run .ai-done'); }, click('.ui-modal-actions button', '닫기'), pickToc('2.2.2')],
+        steps: [...lectureReady, click('.magic .ai-go'), (d) => { el(d, '.magic .ai-done'); }, click('.ui-modal-actions button', '닫기'), pickToc('2.2.2')],
         data: { store: ['BlockRevision(source=lecture, baseRevisionId)', 'LectureSession.appliedAt = 반영 완료(되돌리면 다시 대기)'], show: ['==형광펜== 강조', '🕘 버전 기록에서 되돌리기', '🪄 배지 꺼짐'] },
       },
     ],

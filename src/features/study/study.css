@@ -346,3 +346,23 @@
 .vault-run { position: relative; flex-basis: 100%; padding: var(--space-4); border: 1.5px solid var(--color-accent); border-radius: var(--radius); background: var(--color-surface); }
 .vault-run-close { position: absolute; top: var(--space-2); right: var(--space-2); border: 0; background: none; cursor: pointer; font-size: var(--text-xs); color: var(--color-text-muted); }
 .vault-run .ai-step h3 { font-size: var(--text-sm); }
+
+/* 🪄 마술봉: ① 넣기 ② 복사 ③ 붙여넣기 */
+.ui-modal:has(.magic) { max-width: min(780px, 94vw); }
+.magic { display: grid; gap: var(--space-5); }
+.magic-step { display: grid; gap: var(--space-3); }
+.magic-step h3 { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); font-size: var(--text-md); }
+.magic-step h3 span { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--color-accent); color: var(--color-accent-contrast); font-size: 13px; align-self: center; }
+.magic-step h3 em { font-style: normal; font-weight: 400; font-size: var(--text-xs); color: var(--color-text-muted); }
+.vault-drop { display: grid; justify-items: center; gap: var(--space-2); }
+.vault-drop-btns { display: flex; gap: var(--space-2); }
+.vault-item { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius); font-size: var(--text-sm); }
+.vault-item.lec { padding: 0 var(--space-3) 0 0; }
+.vault-item.lec .vault-lec-head { flex: 1; width: auto; }
+.vault-kind { font-size: 11px; font-weight: 700; color: var(--color-text-muted); white-space: nowrap; }
+.vault-tools { margin-left: auto; display: inline-flex; gap: 2px; }
+.vault-tools button { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 6px; background: none; cursor: pointer; color: var(--color-text-muted); }
+.vault-tools button:hover { color: var(--color-text); background: var(--color-surface-2); }
+.vault-item .vault-lec-body { flex-basis: 100%; padding: 0 0 var(--space-3) var(--space-3); }
+.vault-lec-body input[type=date] { padding: var(--space-1) var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); width: max-content; }
+.magic-copy.ui-button { min-height: 46px; font-size: var(--text-md); white-space: normal; text-align: left; }
