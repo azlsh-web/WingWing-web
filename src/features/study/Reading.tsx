@@ -2,7 +2,7 @@
  * 2열 본문: 테두리 없는 구어체 브릿지 ↔ 카드형 요약 개념 Box(그림 먼저)가 번갈아 이어지는 한 흐름.
  * TTS는 브릿지만 이어 읽는다.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { History, Pencil, Play, Square, StickyNote } from 'lucide-react';
 import type { BlockRevision, Id, MasteryStat, SubjectSnapshot, TreeNode } from '../../types/schema';
 import { Button, Markdown, MasteryRing, stripCites } from '../../ui';
@@ -94,37 +94,50 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, focus
   );
 }
 
-/** 단원 하나: 브릿지 + 개념 Box. 오른쪽 바깥에 [✏️ 고치기] [🕘 버전 기록] [🟨 포스트잇] 세로 줄 */
+/** 블록 하나(브릿지 또는 개념 Box)와 그 오른쪽 바깥 세로 도구 줄: ✏️ 고치기 · 🕘 버전 기록 · (개념만) 🟨 포스트잇 */
+function BlockFrame({ node, rev, part, subjectId, urls, onActive, onAddPostit, children }: {
+  node: TreeNode; rev?: BlockRevision; part: 'bridge' | 'concept'; subjectId: Id; urls: Map<string, string>;
+  onActive: () => void; onAddPostit?: () => void; children: ReactNode;
+}) {
+  const [mode, setMode] = useState<'view' | 'edit' | 'history'>('view');
+  const done = () => setMode('view');
+  const label = part === 'bridge' ? '설명' : '개념';
+  const blocks = part === 'bridge' ? { bridge: rev } : { concept: rev };
+  if (rev && mode === 'edit') return <UnitEdit node={node} {...blocks} subjectId={subjectId} assets={urls} onDone={done} />;
+  if (rev && mode === 'history') return <UnitHistory node={node} {...blocks} subjectId={subjectId} assets={urls} onDone={done} />;
+  return (
+    <div className={`blk blk-${part}`}>
+      {children}
+      {rev && (
+        <div className="unit-rail" aria-label={`${node.label} ${label} 도구`}>
+          <button onClick={() => { onActive(); setMode('edit'); }} title={`${label} 고치기`} aria-label={`${node.label} ${label} 고치기`}><Pencil size={15} aria-hidden /></button>
+          <button onClick={() => { onActive(); setMode('history'); }} title={`${label} 버전 기록`} aria-label={`${node.label} ${label} 버전 기록`}><History size={15} aria-hidden /></button>
+          {onAddPostit && <button onClick={onAddPostit} title="포스트잇 붙이기" aria-label={`${node.label}에 포스트잇 붙이기`}><StickyNote size={15} aria-hidden /></button>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** 단원 하나: 브릿지 → 개념 Box */
 function UnitView({ unit, snap, urls, stat, postits, active, speaking, onActive, onAddPostit }: {
   unit: Unit; snap: SubjectSnapshot; urls: Map<string, string>; stat?: MasteryStat; postits: number; active: boolean; speaking: boolean;
   onActive: () => void; onAddPostit: () => void;
 }) {
   const { node, bridge, concept } = unit;
-  const [mode, setMode] = useState<'view' | 'edit' | 'history'>('view');
   const subjectId = snap.subject.id;
-  const done = () => setMode('view');
-  const editable = !!(bridge || concept);
   return (
     <section className={`read-unit ${active ? 'active' : ''}`}>
-      {editable && mode === 'view' && (
-        <div className="unit-rail" aria-label={`${node.label} 도구`}>
-          <button onClick={() => { onActive(); setMode('edit'); }} title="설명·개념 고치기" aria-label={`${node.label} 고치기`}><Pencil size={15} aria-hidden /></button>
-          <button onClick={() => { onActive(); setMode('history'); }} title="버전 기록" aria-label={`${node.label} 버전 기록`}><History size={15} aria-hidden /></button>
-          <button onClick={onAddPostit} title="포스트잇 붙이기" aria-label={`${node.label}에 포스트잇 붙이기`}><StickyNote size={15} aria-hidden /></button>
-        </div>
+      {bridge && (
+        <BlockFrame node={node} rev={bridge} part="bridge" subjectId={subjectId} urls={urls} onActive={onActive}>
+          <div className={`read-bridge ${speaking ? 'speaking' : ''}`} data-bridge={node.id}>
+            {bridge.markdown.trim() ? <div data-mark-block={bridge.blockId}><Markdown markdown={stripShown(bridge.markdown, bridge.mediaKeys)} resolveAsset={(k) => urls.get(k)} /></div> : <p className="muted ed-empty">설명이 비어 있어요. 오른쪽 ✏️로 적을 수 있어요.</p>}
+          </div>
+        </BlockFrame>
       )}
-      {mode === 'edit' ? <UnitEdit node={node} bridge={bridge} concept={concept} subjectId={subjectId} assets={urls} onDone={done} />
-        : mode === 'history' ? <UnitHistory node={node} bridge={bridge} concept={concept} subjectId={subjectId} assets={urls} onDone={done} />
-        : (
-          <>
-            {bridge && (
-              <div className={`read-bridge ${speaking ? 'speaking' : ''}`} data-bridge={node.id}>
-                {bridge.markdown.trim() ? <div data-mark-block={bridge.blockId}><Markdown markdown={stripShown(bridge.markdown, bridge.mediaKeys)} resolveAsset={(k) => urls.get(k)} /></div> : <p className="muted ed-empty">설명이 비어 있어요. 오른쪽 ✏️로 적을 수 있어요.</p>}
-              </div>
-            )}
-            <ConceptBox node={node} concept={concept} snap={snap} urls={urls} stat={stat} postits={postits} onActive={onActive} />
-          </>
-        )}
+      <BlockFrame node={node} rev={concept} part="concept" subjectId={subjectId} urls={urls} onActive={onActive} onAddPostit={onAddPostit}>
+        <ConceptBox node={node} concept={concept} snap={snap} urls={urls} stat={stat} postits={postits} onActive={onActive} />
+      </BlockFrame>
     </section>
   );
 }

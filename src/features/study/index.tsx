@@ -80,7 +80,9 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
     setFocusUnitId(id);
     if (id) { const n = findNode(tree, id); if (n?.kind === 'unit') setActiveUnitId(id); }
   }
-  const asking = !!postitAsk && postitAsk.unitId === activeUnit?.id;
+  const askUnit = postitAsk ? findNode(tree, postitAsk.unitId) : null;
+  const postitUnit = askUnit ?? activeUnit;
+  const asking = !!askUnit;
   const challenge = (scope?: Id[]) => setSide({ kind: 'challenge', scope: scope ?? (selectedId ? [selectedId] : activeUnit ? [activeUnit.id] : []), visit: Date.now() });
 
   const notesUnitIds = selected ? new Set(unitsInScope(tree, [selected.id]).map((u) => u.id)) : undefined;
@@ -99,7 +101,7 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
         onClose={() => setSide({ kind: 'postit' })} onMore={() => challenge()} urls={urls} />
     ) : (
       <>
-        <Postits key={`${activeUnit?.id ?? 'none'}:${asking ? postitAsk.n : 0}`} snap={snap} unit={activeUnit} urls={urls}
+        <Postits key={`${postitUnit?.id ?? 'none'}:${asking ? postitAsk!.n : 0}`} snap={snap} unit={postitUnit} urls={urls}
           startDraft={asking} onDraftEnd={() => setPostitAsk(null)} />
       </>
     );

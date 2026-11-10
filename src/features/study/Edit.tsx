@@ -1,5 +1,5 @@
 /**
- * 2열 직접 편집 — 단원 하나(브릿지 + 개념 Box)를 한 번에 고치고, 두 블록의 버전 기록을 한 줄로 본다.
+ * 2열 직접 편집 — 브릿지·개념 Box를 블록마다 고치고 버전 기록을 본다 (둘을 함께 넘기면 한 화면에서).
  * 고칠 때마다 바뀐 블록에만 새 BlockRevision(user-edit / restore)이 쌓이고, 예전 버전은 지우지 않는다.
  */
 import { useEffect, useRef, useState } from 'react';
@@ -68,7 +68,7 @@ export function UnitEdit({ node, bridge, concept, subjectId, assets, onDone }: U
       if (bridge && bridgeDirty) await port.saveRevision({ blockId: bridge.blockId, draft: { markdown: bridgeText, mediaKeys: bridge.mediaKeys }, source: 'user-edit', baseRevisionId: bridge.id });
       if (concept && conceptDirty) await port.saveRevision({ blockId: concept.blockId, draft: { markdown: conceptText, mediaKeys: media }, source: 'user-edit', baseRevisionId: concept.id });
       await refresh(subjectId);
-      toast(`${node.label}을 고쳤어요.`);
+      toast(bridgeDirty && conceptDirty ? '설명과 개념을 고쳤어요.' : bridgeDirty ? '설명을 고쳤어요.' : '개념을 고쳤어요.');
       onDone();
     } catch {
       toast('저장하지 못했어요. 다시 시도해 주세요.', 'error');
@@ -79,7 +79,7 @@ export function UnitEdit({ node, bridge, concept, subjectId, assets, onDone }: U
 
   return (
     <div className="ed-box" onClick={(e) => e.stopPropagation()}>
-      <div className="ed-hist-head"><strong>✏️ {node.label} 고치기</strong></div>
+      <div className="ed-hist-head"><strong>✏️ {node.label} · {bridge && concept ? '설명·개념' : bridge ? '설명' : '개념'} 고치기</strong></div>
       {bridge && <GrowArea label="설명" value={bridgeText} onChange={setBridgeText} onSave={() => void save()} onCancel={onDone} autoFocus />}
       {concept && (
         <>
@@ -144,7 +144,7 @@ export function UnitHistory({ node, bridge, concept, subjectId, assets, onDone }
 
   return (
     <div className="ed-box" onClick={(e) => e.stopPropagation()}>
-      <div className="ed-hist-head"><strong>🕘 {node.label} 버전 기록</strong><Button size="small" variant="ghost" onClick={onDone}>닫기</Button></div>
+      <div className="ed-hist-head"><strong>🕘 {node.label} · {bridge && concept ? '설명·개념' : bridge ? '설명' : '개념'} 버전 기록</strong><Button size="small" variant="ghost" onClick={onDone}>닫기</Button></div>
       {!list ? <p className="muted">불러오는 중…</p> : (
         <ol className="ed-hist">
           {list.map((h) => (
