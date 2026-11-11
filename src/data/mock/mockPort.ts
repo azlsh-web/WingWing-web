@@ -272,11 +272,18 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
         d.revisions = d.revisions.filter((r) => r.blockId !== id);
       }),
 
-    async createMaterial({ file, ...input }) {
+    async createMaterial({ file, parts, ...input }) {
       const id = uuid();
-      if (file) await store.set(materialKey(id), file);
+      if (parts?.length) for (const [i, p] of parts.entries()) await store.set(`${materialKey(id)}.${i + 1}`, p.blob);
+      else if (file) await store.set(materialKey(id), file);
+      const kept = !!(parts?.length || file);
       return write((d) => {
-        const m: Material = { ...input, id, pageChars: (input.pages ?? []).map((p) => p.text.length), ...(file ? { storagePath: `mock://material/${id}` } : {}), createdAt: now() };
+        const m: Material = {
+          ...input, id, pageChars: (input.pages ?? []).map((p) => p.text.length),
+          ...(kept ? { storagePath: `mock://material/${id}` } : {}),
+          ...(parts?.length ? { fileParts: parts.map(({ from, through }) => ({ from, through })) } : {}),
+          createdAt: now(),
+        };
         d.materials.push(m);
         return m;
       });
@@ -288,13 +295,15 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
     },
 
     async deleteMaterial(id) {
-      await write((d) => void (d.materials = d.materials.filter((m) => m.id !== id)));
+      const m = (await db()).materials.find((x) => x.id === id);
+      await write((d) => void (d.materials = d.materials.filter((x) => x.id !== id)));
       await store.del(materialKey(id));
+      for (let i = 1; i <= (m?.fileParts?.length ?? 0); i++) await store.del(`${materialKey(id)}.${i}`);
     },
 
-    async getMaterialFileUrl(material) {
+    async getMaterialFileUrl(material, part = 0) {
       if (!material.storagePath) return '';
-      const blob = await store.get<Blob>(materialKey(material.id));
+      const blob = await store.get<Blob>(material.fileParts?.length ? `${materialKey(material.id)}.${part + 1}` : materialKey(material.id));
       return blob ? URL.createObjectURL(blob) : '';
     },
 

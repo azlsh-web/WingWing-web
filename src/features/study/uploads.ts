@@ -7,13 +7,14 @@ import { useSyncExternalStore } from 'react';
 import type { DataPort } from '../../data/port';
 import type { Id, MaterialKind } from '../../types/schema';
 import { extractFile } from './extract';
+import { splitPdf, type PdfPart } from './pdfsplit';
 
 export type UploadJob = {
   id: string;
   subjectId: Id;
   name: string;
   kind: MaterialKind;
-  status: 'waiting' | 'reading' | 'saving' | 'done' | 'error';
+  status: 'waiting' | 'reading' | 'splitting' | 'saving' | 'done' | 'error';
   page?: number;
   total?: number;
   note?: string; // "원본이 커서 글자만 저장" 같은 안내
@@ -31,11 +32,11 @@ function set(id: string, patch: Partial<UploadJob>) {
 }
 
 function guardUnload() {
-  const busy = jobs.some((j) => j.status === 'waiting' || j.status === 'reading' || j.status === 'saving');
+  const busy = jobs.some((j) => j.status === 'waiting' || j.status === 'reading' || j.status === 'splitting' || j.status === 'saving');
   window.onbeforeunload = busy ? () => '파일을 아직 읽는 중이에요. 나가면 멈춰요.' : null;
 }
 
-/** 원본 파일 보관 상한 (Supabase 무료 플랜 50MB) — 넘으면 글자만 저장 */
+/** 원본 파일 하나 보관 상한 (Supabase 무료 플랜 50MB) — 넘는 PDF는 쪽 범위 조각으로 나눠 저장 */
 const MAX_ORIGINAL = 45 * 1024 * 1024;
 
 /** 파일들을 대기열에 넣는다. 하나씩 차례로 글자를 뽑아 저장하고, 끝날 때마다 화면을 새로 고친다 */
@@ -48,11 +49,20 @@ export function enqueueMaterials(port: DataPort, refresh: (subjectId: Id) => Pro
       try {
         set(id, { status: 'reading', page: 0 });
         const { pageCount, pages } = await extractFile(file, (page, total) => set(id, { page, total }));
+        const mb = Math.round(file.size / 1024 / 1024);
+        let parts: PdfPart[] | undefined;
+        let note: string | undefined;
+        if (file.size > MAX_ORIGINAL) {
+          if (/\.pdf$/i.test(file.name)) {
+            set(id, { status: 'splitting', page: 0, total: pageCount });
+            try { parts = await splitPdf(file, undefined, (page, total) => set(id, { page, total })); note = `원본이 ${mb}MB라 ${parts.length}조각으로 나눠 저장했어요`; }
+            catch { note = `원본(${mb}MB)을 나누지 못해 글자만 저장했어요`; }
+          } else note = `원본이 ${mb}MB라 글자만 저장했어요`;
+        }
         set(id, { status: 'saving' });
-        const keep = file.size <= MAX_ORIGINAL;
-        await port.createMaterial({ subjectId, name: file.name, kind, pageCount, pages, ...(keep ? { file } : {}) });
+        await port.createMaterial({ subjectId, name: file.name, kind, pageCount, pages, ...(parts ? { parts } : file.size <= MAX_ORIGINAL ? { file } : {}) });
         await refresh(subjectId);
-        set(id, { status: 'done', note: keep ? undefined : `원본이 ${Math.round(file.size / 1024 / 1024)}MB라 글자만 저장했어요` });
+        set(id, { status: 'done', note });
       } catch (e) {
         set(id, { status: 'error', error: e instanceof Error ? e.message : '넣지 못했어요' });
       }

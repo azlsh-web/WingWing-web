@@ -52,11 +52,15 @@ describe('달력', () => {
     expect(sessionTodo(snap([lec('2026-11-10', { recording: 'none' })]), x, new Date(2026, 10, 10, 12, 0))).toBeNull();
   });
 
-  it('지금 수업 중 · 밀린 전사본 (과목 만들기 전 수업은 빼고, 휴강은 빼고)', () => {
+  it('지금 수업 중 · 밀린 전사본 (과목 만들기 전 수업도, 휴강은 빼고)', () => {
     const s = snap([lec('2026-11-03', { transcriptText: '전사' })], [ev('2026-11-05', 'cancel')], subject({ createdAt: '2026-11-01T00:00:00+09:00' }));
     expect(liveSession(s, new Date(2026, 10, 10, 10, 20))?.date).toBe('2026-11-10');
     expect(liveSession(s, new Date(2026, 10, 10, 12, 0))).toBeNull();
-    expect(pendingTranscripts(s, new Date(2026, 10, 11, 9, 0)).map((x) => x.date)).toEqual(['2026-11-10']);
+    const pending = pendingTranscripts(s, new Date(2026, 10, 11, 9, 0)).map((x) => x.date);
+    expect(pending).toContain('2026-11-10');
+    expect(pending).not.toContain('2026-11-03'); // 전사본 있음
+    expect(pending).not.toContain('2026-11-05'); // 휴강
+    expect(pending[0]! < '2026-11-01').toBe(true); // 과목 만들기 전 수업도
   });
 });
 

@@ -116,7 +116,9 @@ export type Material = {
   /** 쪽별 글자. 무거워서 스냅숏에는 없고 DataPort.getMaterialPages로 읽는다 */
   pages?: { page: number; text: string }[];
   pageChars?: number[]; // 쪽마다 글자 수 (스캔본 판정·쪽 범위 나누기)
-  storagePath?: string; // 원본 파일. 없으면 글자만 있다(45MB 넘는 원본은 보관하지 않음)
+  storagePath?: string; // 원본 파일. 없으면 글자만 있다
+  /** 큰 원본(45MB 넘음)은 쪽 범위 조각으로 나눠 `${storagePath}.1`, `.2` …에 둔다 */
+  fileParts?: { from: number; through: number }[];
   appliedThrough?: number; // 큰 교재: 몇 쪽까지 반영했나
   appliedAt?: IsoDateTime; // 끝까지 반영된 시각. 없으면 다음 📋 복사에 (이어서) 들어간다
   createdAt: IsoDateTime;

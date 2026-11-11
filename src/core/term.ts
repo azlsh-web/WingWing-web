@@ -119,8 +119,6 @@ const LEAD_MS = 15 * 60 * 1000;
 
 export function sessionTodo(snap: SubjectSnapshot, x: Session, now: Date): SessionTodo {
   if (x.cancelled) return null;
-  // 과목을 만들기 전 수업은 재촉하지 않는다
-  if (x.date < isoDate(new Date(snap.subject.createdAt))) return null;
   const lec = lectureOn(snap, x.date);
   if (lec?.transcriptText.trim() || lec?.recording === 'none') return null;
   const begin = at(x.date, x.startTime).getTime() - LEAD_MS;
@@ -141,8 +139,8 @@ export function liveSession(snap: SubjectSnapshot, now: Date): Session | null {
 
 /** 전사본을 아직 안 넣은 끝난 수업 (오래된 것부터) */
 export function pendingTranscripts(snap: SubjectSnapshot, now: Date): Session[] {
-  const { start } = termRange(snap.subject);
-  const from = [start, isoDate(new Date(snap.subject.createdAt))].sort()[1]!;
+  // 과목을 학기 중간에 만들어도 이미 한 수업의 전사본을 넣을 수 있게, 학기 첫날부터 본다
+  const { start: from } = termRange(snap.subject);
   const to = isoDate(now);
   if (from > to) return [];
   return sessionsBetween(snap.subject, snap.classEvents, from, to).filter((x) => sessionTodo(snap, x, now) === 'transcript');

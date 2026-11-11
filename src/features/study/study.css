@@ -523,5 +523,8 @@
 /* 1단계 확정: 듣기 속도 */
 .listen .listen-rate { font-size: 12px; font-variant-numeric: tabular-nums; }
 
-.magic-lectures { margin: var(--space-2) 0 0; font-size: var(--text-sm); }
-.magic-lectures span { font-size: var(--text-xs); }
+
+/* 🎙 수업 전사본 칸 */
+.tr-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); font-size: var(--text-sm); }
+.tr-acts { margin-left: auto; display: flex; gap: var(--space-2); }
+.tr-more { justify-self: start; font-size: var(--text-xs); }

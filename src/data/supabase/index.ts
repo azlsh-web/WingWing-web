@@ -179,19 +179,29 @@ export function createSupabasePort(): DataPort {
       ok(await sb.from('content_blocks').delete().eq('id', id), '지우기');
     },
 
-    async createMaterial({ file, ...input }) {
+    async createMaterial({ file, parts, ...input }) {
       await uid();
       const id = crypto.randomUUID();
-      let storagePath: string | undefined;
-      // Supabase 무료 플랜은 파일 하나 50MB까지: 큰 원본은 글자만 저장하고 원본은 보관하지 않는다
-      if (file && file.size <= MAX_ORIGINAL) {
-        // 원본은 같은 비공개 버킷에 "<subject_id>/materials/<id>"로 (스캔본이면 AI에 첨부하려고 내려받는다)
-        storagePath = `${input.subjectId}/materials/${id}`;
-        ok(await sb.storage.from(BUCKET).upload(storagePath, file, { contentType: file.type || 'application/octet-stream', upsert: false }), '원본 파일 올리기');
+      // 원본은 같은 비공개 버킷에 "<subject_id>/materials/<id>"로. 무료 플랜은 파일 하나 50MB까지라 큰 원본은 조각(.1 .2 …)으로
+      const base = `${input.subjectId}/materials/${id}`;
+      const uploads: { path: string; blob: Blob }[] = parts?.length
+        ? parts.map((p, i) => ({ path: `${base}.${i + 1}`, blob: p.blob }))
+        : file && file.size <= MAX_ORIGINAL ? [{ path: base, blob: file }] : [];
+      const done: string[] = [];
+      try {
+        for (const u of uploads) {
+          ok(await sb.storage.from(BUCKET).upload(u.path, u.blob, { contentType: u.blob.type || 'application/octet-stream', upsert: false }), '원본 파일 올리기');
+          done.push(u.path);
+        }
+      } catch (e) {
+        if (done.length) await sb.storage.from(BUCKET).remove(done);
+        throw e;
       }
+      const storagePath = uploads.length ? base : undefined;
+      const fileParts = parts?.length ? parts.map(({ from, through }) => ({ from, through })) : undefined;
       const pages = input.pages ?? [];
-      const res = await sb.from('materials').insert(toRow({ ...input, id, pages, pageChars: pages.map((p) => p.text.length), storagePath })).select('id, subject_id, name, kind, page_count, page_chars, storage_path, applied_through, applied_at, created_at').single();
-      if (res.error && storagePath) await sb.storage.from(BUCKET).remove([storagePath]);
+      const res = await sb.from('materials').insert(toRow({ ...input, id, pages, pageChars: pages.map((p) => p.text.length), storagePath, fileParts })).select('id, subject_id, name, kind, page_count, page_chars, storage_path, file_parts, applied_through, applied_at, created_at').single();
+      if (res.error && done.length) await sb.storage.from(BUCKET).remove(done);
       return fromRow<Material>(ok(res, '자료 저장'));
     },
 
@@ -203,15 +213,17 @@ export function createSupabasePort(): DataPort {
 
     async deleteMaterial(id) {
       await uid();
-      const row = ok(await sb.from('materials').select('storage_path').eq('id', id).maybeSingle(), '자료') as { storage_path: string | null } | null;
+      const row = ok(await sb.from('materials').select('storage_path, file_parts').eq('id', id).maybeSingle(), '자료') as { storage_path: string | null; file_parts: unknown[] | null } | null;
       ok(await sb.from('materials').delete().eq('id', id), '자료 지우기');
-      if (row?.storage_path) await sb.storage.from(BUCKET).remove([row.storage_path]);
+      const base = row?.storage_path;
+      if (base) await sb.storage.from(BUCKET).remove(row.file_parts?.length ? row.file_parts.map((_, i) => `${base}.${i + 1}`) : [base]);
     },
 
-    async getMaterialFileUrl(material) {
+    async getMaterialFileUrl(material, part = 0) {
       if (!material.storagePath) return '';
       await uid();
-      const { data, error } = await sb.storage.from(BUCKET).createSignedUrl(material.storagePath, URL_TTL, { download: material.name });
+      const path = material.fileParts?.length ? `${material.storagePath}.${part + 1}` : material.storagePath;
+      const { data, error } = await sb.storage.from(BUCKET).createSignedUrl(path, URL_TTL, { download: material.name });
       return error || !data ? '' : data.signedUrl;
     },
 
