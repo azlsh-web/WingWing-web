@@ -10,3 +10,4 @@ export { parseText, planFromText, labelNumber } from './textFormat';
 export type { TextIssue, TextPlanResult, TextSummary, TextMode, TextPlanOptions } from './textFormat';
 export { buildTextPrompt, unitsForTextPrompt, promptFigures, MATERIAL_TEXT_LIMIT } from './prompt';
 export type { TextPromptInput, QuizGenMode } from './prompt';
+export * from './term';

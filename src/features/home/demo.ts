@@ -5,7 +5,7 @@
  * 포스트잇, 펜 표시, 🪄 반영 대기(강의노트·수업 기록), 반영 기록(되돌리기).
  * 글은 이 파일에서 새로 쓴 예시 내용이다.
  */
-import { clockNow, localDate, planFromText } from '../../core';
+import { clockNow, localDate, planFromText, termOfDate } from '../../core';
 import type { DataPort } from '../../data/port';
 import type { ClassSlot, Id } from '../../types/schema';
 
@@ -183,16 +183,19 @@ async function drawFigure(kind: 'membrane' | 'mito'): Promise<Blob> {
 
 export async function createDemoSubject(port: DataPort): Promise<Id> {
   const now = clockNow();
-  const today = localDate(now);
   const nowMin = now.getHours() * 60 + now.getMinutes();
   // 지금 수업 중이 되도록 (LIVE 배너): 15분 단위로 지금 -30분 ~ +45분
   const start = Math.max(0, Math.floor((nowMin - 30) / 15) * 15);
   const end = Math.min(23 * 60 + 45, start + 75);
   const schedule: ClassSlot[] = [{ dayOfWeek: now.getDay() as ClassSlot['dayOfWeek'], startTime: hm(start), endTime: hm(end) }];
   const at = (days: number, h: number, m: number) => { const d = new Date(now); d.setDate(d.getDate() + days); d.setHours(h, m, 0, 0); return d.toISOString(); };
+  const term = termOfDate(now);
   const subject = await port.createSubject({
     name: DEMO_NAME,
     schedule,
+    termYear: term.year, termSeason: term.season,
+    code: 'DEMO101', section: '01', professor: '체험',
+    sortOrder: -1,
     exams: [
       { name: '중간', examType: 'closed-book', date: at(7, 10, 30), endDate: at(7, 12, 0), scopeNodeIds: [] },
       { name: '기말', examType: 'open-book', date: at(56, 0, 0), timeTbd: true, scopeNodeIds: [] },
@@ -235,6 +238,10 @@ export async function createDemoSubject(port: DataPort): Promise<Id> {
 
   // 🪄 반영 대기: 새 강의노트 + 오늘 수업 기록
   await port.createMaterial({ subjectId: subject.id, name: '3주차_강의노트.txt', kind: 'slides', pageCount: 1, pages: [{ page: 1, text: SLIDES_WEEK3 }], file: new Blob([SLIDES_WEEK3], { type: 'text/plain' }) });
-  await port.saveLectureSession({ subjectId: subject.id, date: today, liveScratchpad: '크리스타 = 표면적! 시험', transcriptText: TRANSCRIPT });
+  // 지난주 같은 요일 수업의 전사본(🪄 반영 대기). 오늘 수업은 지금 진행 중이라 🎙가 깜빡인다
+  await port.saveLectureSession({ subjectId: subject.id, date: localDate(new Date(now.getTime() - 7 * 86400000)), liveScratchpad: '크리스타 = 표면적! 시험', transcriptText: TRANSCRIPT });
+  // 달력: 다음 주 같은 요일 휴강, 사흘 뒤 보강
+  await port.saveClassEvent({ subjectId: subject.id, date: localDate(new Date(now.getTime() + 7 * 86400000)), kind: 'cancel' });
+  await port.saveClassEvent({ subjectId: subject.id, date: localDate(new Date(now.getTime() + 3 * 86400000)), kind: 'extra', startTime: '14:00', endTime: '15:15' });
   return subject.id;
 }

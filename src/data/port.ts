@@ -7,6 +7,7 @@ import type {
   ApplyPlan,
   Asset,
   BlockRevision,
+  ClassEvent,
   ContentBlock,
   ContentDraft,
   Exam,
@@ -21,11 +22,13 @@ import type {
   TextMark,
 } from '../types/schema';
 
-export type NewSubjectInput = Pick<Subject, 'name' | 'schedule'> & {
+/** 과목 정보에서 고칠 수 있는 칸 */
+type SubjectFields = 'name' | 'schedule' | 'termYear' | 'termSeason' | 'termStart' | 'termEnd' | 'code' | 'section' | 'professor' | 'sortOrder';
+export type NewSubjectInput = Pick<Subject, 'name' | 'schedule'> & Partial<Pick<Subject, SubjectFields>> & {
     exams?: Omit<Exam, 'id' | 'subjectId'>[];
   };
 
-export type SubjectPatch = Partial<Pick<Subject, 'name' | 'schedule'>>;
+export type SubjectPatch = Partial<Pick<Subject, SubjectFields>>;
 
 export interface DataPort {
   currentUserId(): Promise<Id>;
@@ -37,6 +40,11 @@ export interface DataPort {
   deleteSubject(id: Id): Promise<void>;
   saveExam(exam: Omit<Exam, 'id'> & { id?: Id }): Promise<Exam>;
   deleteExam(id: Id): Promise<void>;
+  /** 1열·2열 순서: 이 순서대로 sortOrder를 0, 1, 2…로 */
+  reorderSubjects(ids: Id[]): Promise<void>;
+  // 달력: 휴강·보강·시간 변경
+  saveClassEvent(input: Omit<ClassEvent, 'id' | 'createdAt'> & { id?: Id }): Promise<ClassEvent>;
+  deleteClassEvent(id: Id): Promise<void>;
 
   /** 과목 하나를 그리는 데 필요한 전부 (attempts·quizStates는 현재 사용자 것만) */
   getSnapshot(subjectId: Id): Promise<SubjectSnapshot>;
@@ -87,7 +95,7 @@ export interface DataPort {
 
   // 수업 기록
   saveLectureSession(
-    input: Pick<LectureSession, 'subjectId' | 'date' | 'liveScratchpad' | 'transcriptText'> & { id?: Id },
+    input: Pick<LectureSession, 'subjectId' | 'date' | 'liveScratchpad' | 'transcriptText'> & Partial<Pick<LectureSession, 'recording'>> & { id?: Id },
   ): Promise<LectureSession>;
   deleteLectureSession(id: Id): Promise<void>;
 

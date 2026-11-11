@@ -9,10 +9,11 @@ import { ArrowLeft } from 'lucide-react';
 import type { SubjectScreenProps } from '../../app/contracts';
 import { ancestorsOf, buildTree, computeMastery, currentExam, findNode, quizBuckets, unappliedLectures, unitsInScope } from '../../core';
 import { useAssetUrls, useSubjectSnapshot } from '../../data/DataProvider';
-import type { Id, Quiz, SubjectSnapshot } from '../../types/schema';
+import type { Id, Quiz } from '../../types/schema';
 import { Button } from '../../ui';
 import { Challenge } from './Challenge';
 import { Postits } from './Postits';
+import { Workbook } from './Workbook';
 import { QuizPanel } from './QuizPanel';
 import { unitsWithContent } from './content';
 import { Reading } from './Reading';
@@ -26,12 +27,6 @@ const EXAM_LABEL = { 'open-book': '오픈북', 'closed-book': '클로즈북', un
 /** 3열: 포스트잇 / ⚔️ 도전(범위 고르고 만들기) / 방금 만든 문제 풀기 */
 type Side = { kind: 'postit' } | { kind: 'magic' } | { kind: 'challenge'; scope: Id[]; visit: number } | { kind: 'solve'; ids: Id[]; visit: number };
 
-/** 가장 최근 AI 반영으로 생기거나 바뀐 단원 — 목차에 ✨ 표시 */
-function freshUnits(snap: SubjectSnapshot): Set<Id> {
-  const revs = snap.blocks.filter((b) => b.kind !== 'postit').map((b) => ({ b, r: snap.revisions[b.id] })).filter((x) => x.r?.applyJobId);
-  const latest = revs.reduce<{ job?: string; at: string }>((acc, x) => (x.r!.createdAt > acc.at ? { job: x.r!.applyJobId, at: x.r!.createdAt } : acc), { at: '' });
-  return new Set(revs.filter((x) => x.r!.applyJobId === latest.job).map((x) => x.b.nodeId));
-}
 
 export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
   const { data: snap, isError, refetch } = useSubjectSnapshot(target.subjectId);
@@ -43,12 +38,12 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
   const [focusUnitId, setFocusUnitId] = useState<Id | null>(target.nodeId ?? null);
   const [activeUnitId, setActiveUnitId] = useState<Id | null>(target.nodeId ?? null);
   const [side, setSide] = useState<Side>(target.challenge ? { kind: 'challenge', scope: [], visit: 0 } : target.vault ? { kind: 'magic' } : { kind: 'postit' });
+  const [notePick, setNotePick] = useState<Id | null>(null); // 📒 문제집에서 고른 문제
   // 지금 푸는 문제: 클로즈북 5지선다면 2열을 흐리게
   const [solvingQuiz, setSolvingQuiz] = useState<{ quiz?: Quiz; graded: boolean }>({ graded: false });
 
   const tree = useMemo(() => (snap ? buildTree(snap.nodes) : []), [snap]);
   const mastery = useMemo(() => (snap ? computeMastery(tree, snap.quizzes, snap.attempts) : new Map()), [snap, tree]);
-  const fresh = useMemo(() => (snap ? freshUnits(snap) : new Set<Id>()), [snap]);
   const [listenHost, setListenHost] = useState<HTMLElement | null>(null);
   const onActiveUnit = useCallback((id: Id) => setActiveUnitId(id), []);
 
@@ -80,7 +75,8 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
   const notesUnitIds = selected ? new Set(unitsInScope(tree, [selected.id]).map((u) => u.id)) : undefined;
   const solving = side.kind === 'solve';
   // OX·3지선다·5지선다 모두 3열에서 푼다 (화면 배치가 바뀌지 않게)
-  const mode = tab === 'notes' ? 'quiz-closed' : solving || side.kind === 'challenge' || side.kind === 'magic' ? 'quiz-open' : 'read';
+  // 📒 문제집: 2열 문제 목록 + 3열 풀기 (문제를 3열에서 푸는 다른 화면과 같은 배치)
+  const mode = tab === 'notes' ? 'quiz-open' : solving || side.kind === 'challenge' || side.kind === 'magic' ? 'quiz-open' : 'read';
   // 채점하고 나면 개념을 다시 보여 준다 (복습)
   const blur2 = solving && !openBook && solvingQuiz.quiz?.format === 'mc5' && !solvingQuiz.graded;
   const onCurrentQuiz = (q: Quiz | undefined, graded: boolean) => {
@@ -132,7 +128,6 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
             subjectId={snap.subject.id}
             tree={tree}
             mastery={mastery}
-            fresh={fresh}
             selectedId={selectedId}
             openIds={openIds}
             onSelect={select}
@@ -150,17 +145,23 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
         </aside>
 
         {tab === 'notes' ? (
-          <main className="col col-23 col-scroll">
-            <QuizPanel key={`notes-${selectedId ?? 'all'}`} snap={snap} unitIds={notesUnitIds} scopeTitle={selected?.label ?? '과목 전체'}
-              initialFilter={target.quiz ?? (quizBuckets(snap, notesUnitIds).wrong.length ? 'wrong' : 'auto')}
-              layoutNote="1열에서 범위를 고르면 그 범위 문제만"
-              onMore={() => { setTab('study'); challenge(); }} urls={urls} />
-          </main>
+          <>
+            <main className="col col-2 col-scroll">
+              <Workbook snap={snap} units={unitsInScope(tree, selected ? [selected.id] : undefined)} title={`📒 ${selected?.label ?? snap.subject.name} 문제집`}
+                picked={notePick} onPick={(q) => setNotePick(q.id)} />
+            </main>
+            <aside className="col col-scroll col-3">
+              {notePick
+                ? <QuizPanel key={notePick} snap={snap} unitIds={notesUnitIds} scopeTitle={selected?.label ?? '과목 전체'} title="📒 문제집" initialFilter="all" onlyIds={[notePick]}
+                    onClose={() => setNotePick(null)} onMore={() => { setTab('study'); challenge(); }} urls={urls} />
+                : <p className="muted wb-hint">왼쪽에서 문제를 누르면 여기서 풀어요.</p>}
+            </aside>
+          </>
         ) : (
           <>
             {/* 문제 패널은 오픈북·시험지 전환 때 다시 만들어지지 않게 늘 같은 자리(aside)에 두고, 시험지면 2열을 숨긴다 */}
             {/* 포스트잇일 때는 2열이 3열 자리까지 차지하고 단원마다 그 옆에 포스트잇을 그린다 (스크롤·줄 맞춤 함께) */}
-            <main className={`col col-2 col-scroll ${inlinePostits ? 'with-postits' : ''} ${blur2 ? 'blurred' : ''}`} hidden={mode === 'quiz-closed'} aria-hidden={blur2 || undefined}>
+            <main className={`col col-2 col-scroll ${inlinePostits ? 'with-postits' : ''} ${blur2 ? 'blurred' : ''}`} aria-hidden={blur2 || undefined}>
               {tree.length === 0 ? (
                 <div className="read-empty">
                   <h2>아직 공부할 내용이 없어요</h2>
@@ -174,7 +175,7 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
                   renderSide={inlinePostits ? (node) => <Postits snap={snap} unit={node} urls={urls} /> : undefined} />
               )}
             </main>
-            {!inlinePostits && <aside className={`col col-scroll ${mode === 'quiz-closed' ? 'col-23' : 'col-3'}`}>{sidePanel}</aside>}
+            {!inlinePostits && <aside className="col col-scroll col-3">{sidePanel}</aside>}
           </>
         )}
       </div>

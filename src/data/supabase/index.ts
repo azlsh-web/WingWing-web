@@ -10,6 +10,7 @@ import type {
   AIApplyJob,
   Asset,
   BlockRevision,
+  ClassEvent,
   ContentBlock,
   Exam,
   Id,
@@ -62,7 +63,7 @@ export function createSupabasePort(): DataPort {
 
     async listSubjects() {
       const me = await uid();
-      const rows = ok(await sb.from('subjects').select('*').eq('owner_id', me).order('created_at'), '과목 목록');
+      const rows = ok(await sb.from('subjects').select('*').eq('owner_id', me).order('sort_order', { nullsFirst: false }).order('created_at'), '과목 목록');
       return fromRows<Subject>(rows);
     },
 
@@ -95,6 +96,26 @@ export function createSupabasePort(): DataPort {
       return fromRow<Exam>(ok(res, '시험 저장'));
     },
 
+    async reorderSubjects(ids) {
+      await uid();
+      await Promise.all(ids.map(async (id, i) => ok(await sb.from('subjects').update({ sort_order: i }).eq('id', id), '과목 순서')));
+    },
+
+    async saveClassEvent(input) {
+      await uid();
+      const { id, ...rest } = input;
+      const row = Object.fromEntries(Object.entries(toRow(rest)).map(([k, v]) => [k, v ?? null]));
+      const res = id
+        ? await sb.from('class_events').update(row).eq('id', id).select().single()
+        : await sb.from('class_events').insert(row).select().single();
+      return fromRow<ClassEvent>(ok(res, '달력 저장'));
+    },
+
+    async deleteClassEvent(id) {
+      await uid();
+      ok(await sb.from('class_events').delete().eq('id', id), '달력 지우기');
+    },
+
     async deleteExam(id) {
       await uid();
       ok(await sb.from('exams').delete().eq('id', id), '시험 지우기');
@@ -119,6 +140,7 @@ export function createSupabasePort(): DataPort {
         attempts: fromRows(list('attempts')),
         quizStates: fromRows(list('quiz_states')),
         lectures: fromRows(list('lectures')),
+        classEvents: fromRows(list('class_events')),
       };
     },
 

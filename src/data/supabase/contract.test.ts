@@ -28,6 +28,21 @@ describe.skipIf(!on)('Supabase 계약', () => {
       expect(snap.exams).toHaveLength(1);
       expect(snap.subject.schedule[0]?.dayOfWeek).toBe(2);
 
+      // 학기·과목 정보·순서, 달력(휴강·보강), 녹음 알림
+      await port.updateSubject(subject.id, { termYear: 2026, termSeason: 'fall', code: 'BIO111', section: 'X333-3', professor: '교수' });
+      await port.reorderSubjects([subject.id]);
+      const cancel = await port.saveClassEvent({ subjectId: subject.id, date: '2026-11-12', kind: 'cancel' });
+      await port.saveClassEvent({ subjectId: subject.id, date: '2026-11-14', kind: 'extra', startTime: '09:00', endTime: '10:15' });
+      const rec = await port.saveLectureSession({ subjectId: subject.id, date: '2026-11-10', liveScratchpad: '', transcriptText: '', recording: 'started' });
+      snap = await port.getSnapshot(subject.id);
+      expect(snap.subject).toMatchObject({ termYear: 2026, termSeason: 'fall', code: 'BIO111', sortOrder: 0 });
+      expect(snap.classEvents.map((e) => e.kind).sort()).toEqual(['cancel', 'extra']);
+      expect(snap.classEvents.find((e) => e.kind === 'extra')).toMatchObject({ startTime: '09:00', endTime: '10:15' });
+      expect(snap.lectures.find((l) => l.id === rec.id)?.recording).toBe('started');
+      await port.deleteClassEvent(cancel.id);
+      await port.deleteLectureSession(rec.id);
+      expect((await port.getSnapshot(subject.id)).classEvents).toHaveLength(1);
+
       // 보관함: 쪽별 글자 + 원본, 날짜별 기록
       const mat = await port.createMaterial({ subjectId: subject.id, name: 'note.txt', kind: 'textbook', pageCount: 1, pages: [{ page: 1, text: '본문' }], file: new Blob(['본문'], { type: 'text/plain' }) });
       expect(await port.getMaterialPages(mat.id)).toEqual([{ page: 1, text: '본문' }]);

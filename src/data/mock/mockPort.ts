@@ -7,6 +7,7 @@ import type {
   AIApplyJob,
   Asset,
   BlockRevision,
+  ClassEvent,
   ContentBlock,
   Exam,
   Id,
@@ -37,6 +38,7 @@ type MockDb = {
   quizStates: QuizUserState[];
   lectures: LectureSession[];
   jobs: AIApplyJob[];
+  classEvents?: ClassEvent[]; // 나중에 생긴 칸이라 예전 저장본에는 없다
   marks?: TextMark[]; // 나중에 생긴 칸이라 예전 저장본에는 없다
 };
 
@@ -130,20 +132,16 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
     },
 
     async listSubjects() {
-      return [...(await db()).subjects].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+      // 1열 순서(sortOrder)가 먼저, 없으면 만든 순서
+      return [...(await db()).subjects].sort((a, b) => (a.sortOrder ?? 1e9) - (b.sortOrder ?? 1e9) || a.createdAt.localeCompare(b.createdAt));
     },
 
     createSubject: (input) =>
       write((d) => {
-        const subject: Subject = {
-          id: uuid(),
-          ownerId: MOCK_USER_ID,
-          name: input.name,
-          schedule: input.schedule,
-          createdAt: now(),
-        };
+        const { exams = [], ...fields } = input;
+        const subject: Subject = { ...fields, id: uuid(), ownerId: MOCK_USER_ID, createdAt: now() };
         d.subjects.push(subject);
-        for (const e of input.exams ?? []) d.exams.push({ ...e, id: uuid(), subjectId: subject.id });
+        for (const e of exams) d.exams.push({ ...e, id: uuid(), subjectId: subject.id });
         return subject;
       }),
 
@@ -180,6 +178,21 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
         return saved;
       }),
 
+    reorderSubjects: (ids) =>
+      write((d) => {
+        ids.forEach((id, i) => { const s = d.subjects.find((x) => x.id === id); if (s) s.sortOrder = i; });
+      }),
+
+    saveClassEvent: (input) =>
+      write((d) => {
+        const prev = input.id ? (d.classEvents ?? []).find((c) => c.id === input.id) : undefined;
+        const next: ClassEvent = { ...prev, ...input, id: input.id ?? uuid(), createdAt: prev?.createdAt ?? now() };
+        d.classEvents = [...(d.classEvents ?? []).filter((c) => c.id !== next.id), next];
+        return next;
+      }),
+
+    deleteClassEvent: (id) => write((d) => void (d.classEvents = (d.classEvents ?? []).filter((c) => c.id !== id))),
+
     deleteExam: (id) => write((d) => void (d.exams = d.exams.filter((e) => e.id !== id))),
 
     async getSnapshot(subjectId) {
@@ -209,6 +222,7 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
         attempts: d.attempts.filter((a) => quizIds.has(a.quizId) && a.userId === MOCK_USER_ID),
         quizStates: d.quizStates.filter((s) => quizIds.has(s.quizId) && s.userId === MOCK_USER_ID),
         lectures: d.lectures.filter((l) => l.subjectId === subjectId),
+        classEvents: (d.classEvents ?? []).filter((c) => c.subjectId === subjectId),
       });
     },
 
@@ -376,7 +390,7 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
         for (const n of plan.nodes) {
           if (n.parentId && unitIds.has(n.parentId)) throw new Error('끝단(unit) 아래에는 노드를 붙일 수 없습니다.');
         }
-        d.nodes.push(...plan.nodes);
+        d.nodes.push(...plan.nodes.map((n) => ({ ...n, createdAt: n.createdAt ?? now() })));
         for (const u of plan.summaryUpdates) {
           const node = d.nodes.find((n) => n.id === u.nodeId);
           if (node) node.oneLineSummary = u.oneLineSummary;

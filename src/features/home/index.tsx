@@ -1,25 +1,24 @@
 /**
- * 홈 — 1열 과목 고르기 · 2열 LIVE 배너 + 과목 카드 전부(고른 과목은 맨 위로 올라와 반짝인다) · 3열 🪄 마술봉 / 📊 통계.
- * 카드: 이름 [✏️] … [▶ 학습 시작] [🪄], 아래 수업·시험과 오른쪽 간단 통계(누르면 3열 자세히). 과목을 눌러도 학습으로 바로 넘어가지 않는다.
+ * 홈 — 학기 → 과목으로 좁혀 간다 (아주BB처럼).
+ *   맨 위: 학기 선택
+ *   1열: 그 학기 과목 (상태 점: 빨강 깜빡 = 수업 중, 주황 = 전사본 대기 + 오른쪽 대기 수). ✏️로 순서 옮기기·지우기. 누르면 2열이 그 카드로
+ *   2열: 과목 카드를 1열 순서대로 한 줄에 하나
+ *   3열: 평소 비어 있고, 누르면 그 날 하루 · 🪄 · 📊
  */
-import { useEffect, useState } from 'react';
-import { Pencil, Play, Plus, Trash2 } from 'lucide-react';
-import type { HomeScreenProps } from '../../app/contracts';
-import { clockNow, localDate, findNode, buildTree, liveSlot, progressUnitId, quizBuckets, unappliedLectures } from '../../core';
-import { useAllSnapshots, useData } from '../../data/DataProvider';
+import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
+import { GripVertical, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
+import type { HomeScreenProps } from '../../app/contracts';
+import { clockNow, compareTermDesc, liveSession, pendingTranscripts, subjectTerm, termKey, termLabel, termOfDate, type Term } from '../../core';
+import { useAllSnapshots, useData } from '../../data/DataProvider';
 import type { SubjectSnapshot } from '../../types/schema';
 import { Button, Modal, useToast } from '../../ui';
+import { DayPanel } from './DayPanel';
+import { SubjectCard, type HomeSide } from './SubjectCard';
 import { SubjectForm } from './SubjectForm';
 import { DEMO_NAME, createDemoSubject } from './demo';
-import { DAYS, EXAM_TYPE_LABEL } from './labels';
 import { SubjectStats } from './Stats';
 import './home.css';
-
-function progressLabel(snap: SubjectSnapshot) {
-  const id = progressUnitId(snap);
-  return id ? findNode(buildTree(snap.nodes), id)?.label : undefined;
-}
 
 function useNow(ms: number) {
   const [now, setNow] = useState(() => clockNow());
@@ -27,110 +26,75 @@ function useNow(ms: number) {
   return now;
 }
 
-function LiveBanner({ snap, onOpen, now }: { snap: SubjectSnapshot; onOpen: HomeScreenProps['onOpen']; now: Date }) {
-  const slot = liveSlot(snap.subject, now)!;
-  const label = progressLabel(snap);
-  const subjectId = snap.subject.id;
-  return (
-    <div className="live">
-      <button className="live-main" onClick={() => onOpen({ subjectId, nodeId: progressUnitId(snap) })}>
-        <span className="live-dot" aria-hidden />
-        <span className="live-tag">LIVE</span>
-        <span className="live-text"><strong>{snap.subject.name}</strong> 실시간 수업 중{label && <> <span className="live-progress">({label} 진도)</span></>}</span>
-        <span className="live-time">{slot.startTime}–{slot.endTime} · 목차로 →</span>
-      </button>
-      <Button size="small" className="live-memo" onClick={() => onOpen({ subjectId, nodeId: progressUnitId(snap), vault: localDate(now) })}>🎙 오늘 수업 기록</Button>
-    </div>
-  );
-}
-
-/** 2열: 고른 과목 한 장 — 정보·보관함 상태·바로가기, 오른쪽 위 [과목 정보 고치기] [🪄] [▶ 학습 시작] */
-/** " 10/21 13:00–14:15" · " 10/21 시간 미정" · "" (날짜 없음) — 내 시간대로 */
-function examWhen(e: SubjectSnapshot['exams'][number]) {
-  if (!e.date) return '';
-  const d = new Date(e.date);
-  const p = (n: number) => String(n).padStart(2, '0');
-  const hm = (x: Date) => `${p(x.getHours())}:${p(x.getMinutes())}`;
-  const day = ` ${p(d.getMonth() + 1)}/${p(d.getDate())}`;
-  if (e.timeTbd) return `${day} 시간 미정`;
-  return `${day} ${hm(d)}${e.endDate ? `–${hm(new Date(e.endDate))}` : ''}`;
-}
-
-/** 같은 시간 수업은 요일을 묶어 "화·목 10:30–11:45" */
-function scheduleText(schedule: SubjectSnapshot['subject']['schedule']) {
-  const groups = new Map<string, string[]>();
-  for (const x of schedule) groups.set(`${x.startTime}–${x.endTime}`, [...(groups.get(`${x.startTime}–${x.endTime}`) ?? []), DAYS[x.dayOfWeek]!]);
-  return [...groups].map(([time, days]) => `${days.join('·')} ${time}`).join(', ');
-}
-
-type Side = { kind: 'magic' | 'stats'; subjectId: string } | null;
-
-/** 과목 카드: 이름 [✏️] … [▶ 학습 시작] [🪄] / 수업·시험 + 오른쪽 간단 통계(누르면 3열 자세히) */
-function SubjectCard({ snap, picked, flash, side, onSide, onOpen }: {
-  snap: SubjectSnapshot; picked: boolean; flash: boolean; side: Side; onSide: (s: Side) => void; onOpen: HomeScreenProps['onOpen'];
-}) {
-  const [editing, setEditing] = useState(false);
-  const subjectId = snap.subject.id;
-  const b = quizBuckets(snap);
-  const total = b.correct.length + b.wrong.length + b.unsolved.length;
-  const waiting = snap.materials.filter((m) => !m.appliedAt).length + unappliedLectures(snap.lectures).length;
-  const on = (kind: 'magic' | 'stats') => side?.kind === kind && side.subjectId === subjectId;
-  const toggle = (kind: 'magic' | 'stats') => onSide(on(kind) ? null : { kind, subjectId });
-  return (
-    <section className={`mg-card ${picked ? 'picked' : ''} ${flash ? 'flash' : ''}`} aria-label={snap.subject.name}>
-      <header className="mg-head">
-        <h2>{snap.subject.name}</h2>
-        <button className="mg-edit" onClick={() => setEditing(true)} aria-label="과목 정보 고치기" title="과목 정보 고치기"><Pencil size={15} aria-hidden /></button>
-        <span className="mg-spacer" />
-        <button className="icon-btn primary" onClick={() => onOpen({ subjectId, nodeId: progressUnitId(snap) })} aria-label="학습 시작" title="학습 시작"><Play size={16} aria-hidden /></button>
-        <button className={`icon-btn ${on('magic') ? 'on' : ''}`} onClick={() => toggle('magic')} aria-pressed={on('magic')}
-          aria-label="마술봉: 자료 넣고 목차·설명 채우기" title="🪄 ① 자료 보관함 ② 프롬프트 복사 ③ 답 붙여넣기">
-          🪄{waiting > 0 && <span className="icon-badge">{waiting}</span>}
-        </button>
-      </header>
-      <div className="mg-body">
-        <dl className="mg-facts">
-          <div><dt>수업</dt><dd>{scheduleText(snap.subject.schedule) || '없음'}</dd></div>
-          <div><dt>시험</dt><dd>{snap.exams.map((e) => `${e.name}(${EXAM_TYPE_LABEL[e.examType]}${examWhen(e)})`).join(', ') || '없음'}</dd></div>
-        </dl>
-        <button className={`mg-stat ${on('stats') ? 'on' : ''}`} onClick={() => toggle('stats')} aria-pressed={on('stats')} title="학습 통계 자세히 보기">
-          {total ? (
-            <>
-              <span className="mg-stat-line"><strong>{Math.round((b.correct.length / total) * 100)}%</strong> 정답{b.wrong.length > 0 && <em> · 오답 {b.wrong.length}</em>}</span>
-              <span className="qc-bar" aria-hidden>
-                {b.correct.length > 0 && <span className="ok" style={{ flexGrow: b.correct.length }} />}
-                {b.wrong.length > 0 && <span className="warn" style={{ flexGrow: b.wrong.length }} />}
-                {b.unsolved.length > 0 && <span className="none" style={{ flexGrow: b.unsolved.length }} />}
-              </span>
-            </>
-          ) : <span className="mg-stat-line muted">📊 아직 푼 문제 없음</span>}
-        </button>
-      </div>
-      {editing && <SubjectForm snap={snap} onClose={() => setEditing(false)} />}
-    </section>
-  );
-}
+const TERM_KEY = 'wingwing:term';
+const loadTerm = (): string | null => { try { return localStorage.getItem(TERM_KEY); } catch { return null; } };
 
 export function HomeScreen({ onOpen, renderMagic }: HomeScreenProps) {
   const { snapshots, pending } = useAllSnapshots();
   const [creating, setCreating] = useState(false);
-  const [pickedId, setPickedId] = useState<string | null>(null);
-  const [flash, setFlash] = useState(0); // 고를 때마다 바뀌어 카드 반짝임을 다시 돌린다
-  const [side, setSide] = useState<Side>(null);
+  const [side, setSide] = useState<HomeSide>(null);
   const [managing, setManaging] = useState(false);
   const [deleting, setDeleting] = useState<SubjectSnapshot | null>(null);
   const [busy, setBusy] = useState(false);
+  const [flashId, setFlashId] = useState<string | null>(null);
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [order, setOrder] = useState<string[] | null>(null); // 끄는 동안의 임시 순서
   const port = useData();
   const client = useQueryClient();
   const toast = useToast();
   const now = useNow(30_000);
+  const flashTimer = useRef<number | undefined>(undefined);
+
+  // 학기: 기본은 오늘이 속한 학기, 고른 학기는 이 브라우저에 기억
+  const current = termOfDate(now);
+  const terms = new Map<string, Term>([[termKey(current), current]]);
+  for (const x of snapshots) { const t = subjectTerm(x.subject); terms.set(termKey(t), t); }
+  const termList = [...terms.values()].sort(compareTermDesc);
+  const [termPick, setTermPick] = useState<string | null>(loadTerm);
+  const term = (termPick && terms.get(termPick)) || current;
+  const pickTerm = (key: string) => { setTermPick(key); setSide(null); try { localStorage.setItem(TERM_KEY, key); } catch { /* 기억 못 해도 지금은 쓴다 */ } };
+
+  const inTerm = snapshots.filter((x) => termKey(subjectTerm(x.subject)) === termKey(term));
+  const list = order ? order.flatMap((id) => inTerm.filter((x) => x.subject.id === id)) : inTerm;
+  const sideSnap = side ? snapshots.find((x) => x.subject.id === side.subjectId) : undefined;
+
+  function pick(id: string) {
+    document.getElementById(`card-${id}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    setFlashId(id);
+    window.clearTimeout(flashTimer.current);
+    flashTimer.current = window.setTimeout(() => setFlashId(null), 1500);
+  }
+
+  async function saveOrder(ids: string[]) {
+    try { await port.reorderSubjects(ids); await client.invalidateQueries(); }
+    catch { toast('순서를 저장하지 못했어요.', 'error'); }
+    finally { setOrder(null); }
+  }
+  function onDragOver(e: DragEvent, overId: string) {
+    e.preventDefault();
+    if (!dragId || dragId === overId) return;
+    const ids = (order ?? inTerm.map((x) => x.subject.id)).filter((id) => id !== dragId);
+    ids.splice(ids.indexOf(overId), 0, dragId);
+    setOrder(ids);
+  }
+  function onHandleKey(e: KeyboardEvent, id: string) {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    e.preventDefault();
+    const ids = inTerm.map((x) => x.subject.id);
+    const i = ids.indexOf(id);
+    const j = e.key === 'ArrowUp' ? i - 1 : i + 1;
+    if (j < 0 || j >= ids.length) return;
+    [ids[i], ids[j]] = [ids[j]!, ids[i]!];
+    void saveOrder(ids);
+  }
 
   async function makeDemo() {
     setBusy(true);
     try {
       const id = await createDemoSubject(port);
       await client.invalidateQueries();
-      pick(id);
+      pickTerm(termKey(current));
+      window.setTimeout(() => pick(id), 300);
       toast('체험 과목을 만들었어요. ▶로 들어가 보세요.');
     } catch (e) {
       toast(e instanceof Error ? e.message : '체험 과목을 만들지 못했어요.', 'error');
@@ -143,7 +107,6 @@ export function HomeScreen({ onOpen, renderMagic }: HomeScreenProps) {
     setBusy(true);
     try {
       await port.deleteSubject(snap.subject.id);
-      if (pickedId === snap.subject.id) setPickedId(null);
       if (side?.subjectId === snap.subject.id) setSide(null);
       await client.invalidateQueries();
       toast(`${snap.subject.name} 과목을 지웠어요.`);
@@ -154,38 +117,41 @@ export function HomeScreen({ onOpen, renderMagic }: HomeScreenProps) {
       setBusy(false);
     }
   }
-  const live = snapshots.filter((x) => liveSlot(x.subject, now));
-  // 고른 과목을 2열 맨 위로 올리고, 나머지는 원래 순서대로
-  const ordered = pickedId ? [...snapshots].sort((a, b) => Number(b.subject.id === pickedId) - Number(a.subject.id === pickedId)) : snapshots;
-  const sideSnap = side ? snapshots.find((x) => x.subject.id === side.subjectId) : undefined;
-  const pick = (id: string) => {
-    setPickedId(id);
-    setFlash((n) => n + 1);
-    document.querySelector('.home-main')?.scrollTo({ top: 0, behavior: 'smooth' });
-  };
 
   return (
     <div className="home">
       <header className="home-top">
         <span className="home-brand">WingWing</span>
+        <select className="term-select" aria-label="학기" value={termKey(term)} onChange={(e) => pickTerm(e.target.value)}>
+          {termList.map((t) => <option key={termKey(t)} value={termKey(t)}>{termLabel(t)}</option>)}
+        </select>
       </header>
 
       <aside className="home-side" aria-label="내 과목">
         <div className="side-head">
           <h2 className="side-title">내 과목</h2>
-          {snapshots.length > 0 && (managing
+          {inTerm.length > 0 && (managing
             ? <Button size="small" variant="primary" onClick={() => setManaging(false)}>완료</Button>
-            : <button className="side-edit" onClick={() => setManaging(true)} aria-label="과목 고치기" title="과목 지우기"><Pencil size={14} aria-hidden /></button>)}
+            : <button className="side-edit" onClick={() => setManaging(true)} aria-label="과목 순서 옮기기·지우기" title="순서 옮기기 · 지우기"><Pencil size={14} aria-hidden /></button>)}
         </div>
         <ul className="side-list">
-          {snapshots.map((x) => (
-            <li key={x.subject.id}>
-              <button className={pickedId === x.subject.id ? 'on' : ''} aria-current={pickedId === x.subject.id} onClick={() => pick(x.subject.id)}>
-                <span className="side-name">{live.includes(x) && <span className="live-dot small" aria-label="수업 중" />}{x.subject.name}</span>
-              </button>
-              {managing && <button className="side-del" onClick={() => setDeleting(x)} aria-label={`${x.subject.name} 지우기`} title="과목 지우기"><Trash2 size={15} aria-hidden /></button>}
-            </li>
-          ))}
+          {list.map((x) => {
+            const live = !!liveSession(x, now);
+            const waiting = pendingTranscripts(x, now).length;
+            return (
+              <li key={x.subject.id} className={dragId === x.subject.id ? 'dragging' : ''}
+                draggable={managing} onDragStart={() => setDragId(x.subject.id)} onDragOver={(e) => onDragOver(e, x.subject.id)}
+                onDragEnd={() => { setDragId(null); if (order) void saveOrder(order); }}>
+                {managing && <button className="side-grip" aria-label={`${x.subject.name} 순서 옮기기 (위·아래 화살표)`} onKeyDown={(e) => onHandleKey(e, x.subject.id)}><GripVertical size={14} aria-hidden /></button>}
+                <button className="side-row" onClick={() => pick(x.subject.id)} title={x.subject.name}>
+                  <i className={`side-dot ${live ? 'live' : waiting ? 'wait' : ''}`} aria-label={live ? '수업 중' : waiting ? '전사본 대기' : undefined} />
+                  <span className="side-name">{x.subject.name}</span>
+                  {waiting > 0 && <em className="side-count" aria-label={`전사본 대기 ${waiting}개`}>{waiting}</em>}
+                </button>
+                {managing && <button className="side-del" onClick={() => setDeleting(x)} aria-label={`${x.subject.name} 지우기`} title="과목 지우기"><Trash2 size={15} aria-hidden /></button>}
+              </li>
+            );
+          })}
         </ul>
         <Button variant="ghost" className="side-add" onClick={() => setCreating(true)}><Plus size={16} aria-hidden />과목 추가</Button>
         {!snapshots.some((x) => x.subject.name === DEMO_NAME) && (
@@ -200,37 +166,33 @@ export function HomeScreen({ onOpen, renderMagic }: HomeScreenProps) {
           <Button variant="ghost" disabled={busy} onClick={() => setDeleting(null)}>취소</Button>
           <Button variant="danger" disabled={busy} onClick={() => deleting && void removeSubject(deleting)}>{busy ? '지우는 중…' : '영구히 지우기'}</Button>
         </>}>
-        <p><strong>{deleting?.subject.name}</strong>의 목차·설명·포스트잇·문제·풀이 기록·자료 보관함이 모두 지워져요. 되돌릴 수 없어요.</p>
+        <p><strong>{deleting?.subject.name}</strong>의 목차·설명·포스트잇·문제·풀이 기록·자료·달력이 모두 지워져요. 되돌릴 수 없어요.</p>
       </Modal>
 
       <main className="home-main">
-        {live.map((x) => <LiveBanner key={x.subject.id} snap={x} onOpen={onOpen} now={now} />)}
         {pending && !snapshots.length && <p className="muted" role="status">불러오는 중…</p>}
-        {!pending && !snapshots.length && (
+        {!pending && !inTerm.length && (
           <div className="home-empty">
-            <h2>첫 과목을 만들어 보세요</h2>
+            <h2>{termLabel(term)} 과목이 없어요</h2>
             <p className="muted">과목을 만들고 🪄에서 교재·강의노트를 넣으면 목차와 설명이 채워져요.</p>
-            <Button variant="primary" onClick={() => setCreating(true)}><Plus size={16} aria-hidden />새 과목</Button>
+            <Button variant="primary" onClick={() => setCreating(true)}><Plus size={16} aria-hidden />과목 추가</Button>
           </div>
         )}
-        {ordered.map((x) => {
-          const isPicked = x.subject.id === pickedId;
-          // 고른 카드는 key에 flash를 섞어 다시 그려지게 해 반짝임을 처음부터 돌린다
-          return <SubjectCard key={isPicked ? `${x.subject.id}:${flash}` : x.subject.id} snap={x} picked={isPicked} flash={isPicked && flash > 0}
-            side={side} onSide={setSide} onOpen={onOpen} />;
-        })}
+        {list.map((x) => (
+          <SubjectCard key={x.subject.id} snap={x} now={now} side={side} onSide={setSide} onOpen={onOpen} flash={flashId === x.subject.id} />
+        ))}
       </main>
 
-      {!(sideSnap && side) && <aside className="home-col3-empty" aria-hidden />}
-      {sideSnap && side && (
-        <aside className="home-col3 col-scroll" aria-label={side.kind === 'magic' ? '마술봉' : '학습 통계'}>
-          {side.kind === 'magic'
-            ? renderMagic(sideSnap.subject.id, () => setSide(null), (nodeId) => onOpen({ subjectId: sideSnap.subject.id, nodeId }))
-            : <SubjectStats snap={sideSnap} onClose={() => setSide(null)} />}
-        </aside>
-      )}
+      <aside className="home-col3 col-scroll" aria-label="자세히">
+        {sideSnap && side?.kind === 'magic' && renderMagic(sideSnap.subject.id, () => setSide(null), (nodeId) => onOpen({ subjectId: sideSnap.subject.id, nodeId }))}
+        {sideSnap && side?.kind === 'stats' && <SubjectStats snap={sideSnap} onClose={() => setSide(null)} />}
+        {sideSnap && side?.kind === 'day' && side.date && <DayPanel key={side.date} snap={sideSnap} date={side.date} now={now} onClose={() => setSide(null)} />}
+      </aside>
 
-      {creating && <SubjectForm onClose={() => setCreating(false)} onCreated={(id) => { pick(id); setSide({ kind: 'magic', subjectId: id }); }} />}
+      {creating && (
+        <SubjectForm defaultTerm={term} nextOrder={inTerm.length} onClose={() => setCreating(false)}
+          onCreated={(id) => { window.setTimeout(() => pick(id), 300); setSide({ kind: 'magic', subjectId: id }); }} />
+      )}
     </div>
   );
 }

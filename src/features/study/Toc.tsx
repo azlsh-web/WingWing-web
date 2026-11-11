@@ -23,8 +23,6 @@ const count = (n: TreeNode): number => n.children.reduce((s, c) => s + 1 + count
 type Props = {
   tree: TreeNode[];
   mastery: Map<Id, MasteryStat>;
-  /** 가장 최근 AI 반영으로 생기거나 바뀐 단원 */
-  fresh?: Set<Id>;
   selectedId: Id | null;
   openIds: Set<Id>; // 선택한 노드의 조상은 늘 펼친다
   onSelect: (id: Id | null) => void;
@@ -34,7 +32,7 @@ type Props = {
   footer?: ReactNode;
 };
 
-export function Toc({ tree, mastery, fresh, selectedId, openIds, onSelect, title, subjectId, footer }: Props) {
+export function Toc({ tree, mastery, selectedId, openIds, onSelect, title, subjectId, footer }: Props) {
   const port = useData();
   const refresh = useRefreshSubject();
   const toast = useToast();
@@ -71,7 +69,7 @@ export function Toc({ tree, mastery, fresh, selectedId, openIds, onSelect, title
           ) : <span className="toc-caret" />}
           {editing ? <EditRow key={node.label} node={node} onRename={(v) => void rename(node, v)} onDelete={() => setDeleting(node)} /> : (
             <>
-              <button className="toc-label" onClick={() => onSelect(node.id)}>{node.label}{fresh?.has(node.id) && <span className="toc-fresh" title="방금 AI로 생기거나 바뀐 단원"> ✨</span>}</button>
+              <button className="toc-label" onClick={() => onSelect(node.id)}>{node.label}</button>
               <MasteryRing stat={mastery.get(node.id)} />
             </>
           )}
@@ -91,7 +89,6 @@ export function Toc({ tree, mastery, fresh, selectedId, openIds, onSelect, title
       </div>
       {editing && <p className="toc-hint muted">이름을 바로 고치고, 🗑로 지워요.</p>}
       {tree.length ? <ul role="tree" className="toc-tree">{tree.map((n) => render(n, 0))}</ul> : <p className="toc-empty muted">아직 목차가 없어요.</p>}
-      {tree.length > 0 && <p className="toc-legend muted"><MasteryRing stat={{ nodeId: '', correct: 1, wrong: 0, unsolved: 0, status: 'done' }} />모두 정답 <MasteryRing stat={{ nodeId: '', correct: 1, wrong: 0, unsolved: 1, status: 'neutral' }} />일부 <MasteryRing stat={{ nodeId: '', correct: 0, wrong: 0, unsolved: 1, status: 'neutral' }} />안 풂</p>}
       {footer && <div className="toc-footer">{footer}</div>}
       <Modal open={!!deleting} title="목차에서 지울까요?" onClose={() => !busy && setDeleting(null)}
         actions={<>

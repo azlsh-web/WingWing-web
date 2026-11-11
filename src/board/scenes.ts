@@ -156,14 +156,14 @@ export const LANES: Lane[] = [
     arrows: ['🎙 오늘 수업 기록', '같은 창 ② 📋 복사 → AI → ③ 답 Ctrl+V', '✨ 반영 → 학습 화면'],
     scenes: [
       {
-        id: 'live', title: '홈 · LIVE · 🪄 단축키', now: LIVE_NOW,
+        id: 'live', title: '홈 · 수업 중 · 🎙 녹음 알림', now: LIVE_NOW,
         steps: nothing,
-        data: { input: ['Subject.schedule + 지금 시각', 'LectureSession.appliedAt 없음'], process: ['liveSlot()', 'unappliedLectures()'], show: ['🔴 LIVE 배너', '카드의 🪄 수업 기록 N건 보충 업그레이드'] },
+        data: { input: ['Subject.schedule + ClassEvent(휴강·보강·변경) + 지금 시각', 'LectureSession.recording'], process: ['liveSession()', 'sessionTodo()', 'pendingTranscripts()'], show: ['1열 빨간 점(수업 중)·주황 점(전사본 대기)', '카드 🎙 녹음 시작했어요 → 녹음 중 → 전사본 넣기 N', '한 달 달력: 수업일·할 일·휴강·시험'] },
       },
       {
-        id: 'lecture-vault', title: '오늘 수업 기록', now: LIVE_NOW,
-        steps: [click('.live-memo'), (d) => { el(d, '.magic'); }],
-        data: { input: ['라이브 메모(수업 중)', '녹음 전사본(붙여넣기·.txt)'], store: ['LectureSession(date) — 🪄 반영 대기'] },
+        id: 'lecture-vault', title: '달력 날짜 → 3열 그 날', now: LIVE_NOW,
+        steps: [click('.mg-card .cal-day.todo'), (d) => { el(d, '.home-col3 .day'); }],
+        data: { input: ['녹음 전사본(.txt)'], store: ['LectureSession(date, recording) — 🪄 반영 대기', 'ClassEvent(휴강·보강·시간 변경)'] },
       },
       {
         id: 'lecture-ready', title: '🪄 답 붙여넣기',
@@ -218,13 +218,13 @@ export const LANES: Lane[] = [
         data: { input: ['내 메모(마크다운)'], store: ['ContentBlock(kind=postit, 같은 단원) + BlockRevision(user-edit)'], show: ['지금 보는 개념 Box와 1:1 · 1/n 넘기기 · ⊞ 모두 펼치기'] },
       },
       {
-        id: 'quiz', title: '📒 오답노트',
-        steps: [click('.rep-link', '오답')],
-        data: { input: ['📒 오답노트 탭', '묶음(틀린/안 푼/별표/전부)', '1열에서 범위'], process: ['Exam.examType: 클로즈북 → 2열 전체'], show: ['선지만, 해설·메모는 숨김', '문제마다 연습장'] },
+        id: 'quiz', title: '📒 문제집',
+        steps: [openSample, click('.lens button', '오답노트'), click('.wb-row')],
+        data: { input: ['📒 오답노트 탭', '1열에서 범위'], show: ['목차 순서대로 번호 · 지문 한 줄 · 형식 · 내 기록 ✔✖', '누르면 3열에서 풀기'] },
       },
       {
         id: 'graded', title: '채점 직후',
-        steps: [click('.rep-link', '오답'), (d) => all(d, '.qc-choices button')[1]!.click(), click('button', '채점하기')],
+        steps: [openSample, click('.lens button', '오답노트'), click('.wb-row'), (d) => all(d, '.qc-choices button')[1]!.click(), click('button', '채점하기')],
         data: { store: ['QuizAttempt 한 줄 추가(고치지 않음)', 'QuizUserState.feedbackMemo'], show: ['선지별 해설 + 내 오답 메모 동시 공개'] },
       },
       {

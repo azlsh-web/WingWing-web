@@ -2,7 +2,8 @@
  * 🎧 듣기: 단원마다 브릿지 → 개념 구어체(숨김) 순서로 한 문장씩 읽는다.
  * - 브릿지는 화면 글자에서 문장을 잘라 읽고, 읽는 문장을 칠한다.
  * - 구어체는 화면에 없으니, 그 문장과 낱말이 가장 많이 겹치는 개념 Box 항목(li)을 칠한다.
- * 조작: [⏮ 이전 문장] [⏸/▶ 일시정지·다시] [⏭ 다음 문장] [⏹ 중지] — ⏹는 원래 [🎧 듣기] 자리라 같은 곳을 다시 누르면 멈춘다.
+ * 조작: [⏮ 이전 문장] [⏸/▶ 일시정지·다시] [⏭ 다음 문장] [1×] [⏹ 중지] — ⏹는 원래 [🎧 듣기] 자리라 같은 곳을 다시 누르면 멈춘다.
+ * 속도는 누를 때마다 1× → 1.25× → 1.5× → 2× (이 브라우저에 기억). 2열 블록 옆 ▶로 "이 블록부터 듣기".
  * 일시정지는 브라우저 pause가 불안정해서, 멈췄다가 그 문장 처음부터 다시 읽는다.
  */
 import { useEffect, useRef, useState, type RefObject } from 'react';
@@ -16,6 +17,9 @@ import { rangeFor, textNodes } from './pen';
 type Line = { unitId: Id; text: string; target: { kind: 'range'; blockId: Id; start: number; end: number } | { kind: 'li'; blockId: Id } };
 
 const HL = 'tts-now';
+const RATES = [1, 1.25, 1.5, 2];
+const RATE_KEY = 'wingwing:tts-rate';
+const loadRate = () => { try { const r = Number(localStorage.getItem(RATE_KEY)); return RATES.includes(r) ? r : 1; } catch { return 1; } };
 const canSpeak = () => typeof window !== 'undefined' && 'speechSynthesis' in window;
 
 /** 마크다운·수식 기호를 뺀 읽을 글 */
@@ -59,6 +63,8 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
   const lines = useRef<Line[]>([]);
   const token = useRef(0); // 멈추거나 건너뛸 때마다 올려서, 이전 문장의 onend가 다음으로 넘어가지 않게
   const lastLi = useRef<Element | null>(null);
+  const [rate, setRate] = useState(loadRate);
+  const rateRef = useRef(rate);
 
   function clearMarks() {
     if (typeof CSS !== 'undefined' && 'highlights' in CSS) CSS.highlights.delete(HL);
@@ -116,6 +122,7 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
     mark(line);
     const utter = new SpeechSynthesisUtterance(speakable(line.text));
     utter.lang = 'ko-KR';
+    utter.rate = rateRef.current;
     utter.onend = () => { if (token.current === my) speakAt(i + 1); };
     synth.speak(utter);
   }
@@ -128,6 +135,19 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
     const top = el ? [...el.querySelectorAll('[data-unit]')].find((n) => n.getBoundingClientRect().bottom > 120) : null;
     const from = top ? lines.current.findIndex((l) => l.unitId === top.getAttribute('data-unit')) : 0;
     speakAt(Math.max(0, from));
+  }
+  /** 2열 블록 옆 ▶: 그 블록의 첫 문장부터 */
+  function startFrom(blockId: string) {
+    lines.current = build();
+    const i = lines.current.findIndex((l) => l.target.blockId === blockId);
+    if (i >= 0) speakAt(i);
+  }
+  function nextRate() {
+    const r = RATES[(RATES.indexOf(rate) + 1) % RATES.length]!;
+    setRate(r);
+    rateRef.current = r;
+    try { localStorage.setItem(RATE_KEY, String(r)); } catch { /* 기억 못 해도 지금은 쓴다 */ }
+    if (state === 'playing') speakAt(at); // 지금 문장부터 새 속도로
   }
   function pause() { token.current++; window.speechSynthesis.cancel(); setState('paused'); }
   function stop() { token.current++; if (canSpeak()) window.speechSynthesis.cancel(); clearMarks(); setState('off'); }
@@ -142,9 +162,10 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
     setState('off');
   }, [unitKey]);
 
-  if (!canSpeak() || !host) return null;
+  if (!canSpeak()) return { node: null, startFrom: null };
   const total = lines.current.length;
-  return createPortal(
+  if (!host) return { node: null, startFrom };
+  return { startFrom, node: createPortal(
     <span className={`listen ${state}`} role="group" aria-label="듣기">
       {state !== 'off' && (
         <>
@@ -153,6 +174,7 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
             ? <button onClick={pause} aria-label="일시정지" title="일시정지"><Pause size={16} aria-hidden /></button>
             : <button onClick={() => speakAt(at)} aria-label="다시 듣기" title="이어서 듣기"><Play size={16} aria-hidden /></button>}
           <button onClick={() => speakAt(at + 1)} disabled={at >= total - 1} aria-label="다음 문장" title="다음 문장"><SkipForward size={16} aria-hidden /></button>
+          <button className="listen-rate" onClick={nextRate} aria-label={`읽는 속도 ${rate}배 (누르면 바꿈)`} title="읽는 속도">{rate}×</button>
         </>
       )}
       {state === 'off'
@@ -160,5 +182,5 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
         : <button className="listen-main stop" onClick={stop} aria-label="듣기 중지" title="중지"><Square size={14} aria-hidden /><span>중지</span></button>}
     </span>,
     host,
-  );
+  ) };
 }

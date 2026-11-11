@@ -3,7 +3,8 @@ import { Plus, X } from 'lucide-react';
 import { useData, useRefreshSubject, useSubjects } from '../../data/DataProvider';
 import { useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '../../data/DataProvider';
-import type { ClassSlot, Exam, ExamType, Id, SubjectSnapshot } from '../../types/schema';
+import type { ClassSlot, Exam, ExamType, Id, SubjectSnapshot, TermSeason, TreeNode } from '../../types/schema';
+import { SEASONS, SEASON_LABEL, buildTree, examUnits, subjectTerm, termOfDate, type Term } from '../../core';
 import { Button, Modal, TimeSelect, useToast } from '../../ui';
 
 import { DAYS, EXAM_TYPE_LABEL } from './labels';
@@ -52,7 +53,11 @@ function toLocalInput(iso?: string) {
 }
 
 /** 과목 만들기·고치기. snap이 있으면 고치기 */
-export function SubjectForm({ snap, onClose, onCreated }: { snap?: SubjectSnapshot; onClose: () => void; onCreated?: (id: Id) => void }) {
+export function SubjectForm({ snap, onClose, onCreated, defaultTerm, nextOrder }: {
+  snap?: SubjectSnapshot; onClose: () => void; onCreated?: (id: Id) => void;
+  /** 새 과목: 홈에서 고른 학기, 맨 아래 순서 */
+  defaultTerm?: Term; nextOrder?: number;
+}) {
   const port = useData();
   const client = useQueryClient();
   const refresh = useRefreshSubject();
@@ -60,6 +65,17 @@ export function SubjectForm({ snap, onClose, onCreated }: { snap?: SubjectSnapsh
   const { data: subjects = [] } = useSubjects();
   const s = snap?.subject;
   const [name, setName] = useState(s?.name ?? '');
+  const startTerm = s ? subjectTerm(s) : defaultTerm ?? termOfDate(new Date());
+  const [termYear, setTermYear] = useState(startTerm.year);
+  const [termSeason, setTermSeason] = useState<TermSeason>(startTerm.season);
+  const [termStart, setTermStart] = useState(s?.termStart ?? '');
+  const [termEnd, setTermEnd] = useState(s?.termEnd ?? '');
+  const [code, setCode] = useState(s?.code ?? '');
+  const [section, setSection] = useState(s?.section ?? '');
+  const [professor, setProfessor] = useState(s?.professor ?? '');
+  const [scopeOpen, setScopeOpen] = useState<string | null>(null);
+  const seasonal = termSeason === 'summer' || termSeason === 'winter';
+  const tree = snap ? buildTree(snap.nodes) : [];
   // 새 과목은 시험 2개(중간·기말)와 빈 수업 2줄을 먼저 띄운다. 요일을 안 고른 수업 줄은 저장하지 않는다
   const [exams, setExams] = useState<ExamDraft[]>(() => !snap ? [newExam([]), newExam([{ name: '중간' }])] :
     sortExams((snap?.exams ?? []).map((e) => ({ key: key(), id: e.id, name: e.name, custom: !PRESET_NAMES.includes(e.name), date: toLocalInput(e.date), end: toLocalInput(e.endDate).slice(11, 16), tbd: !!e.timeTbd, location: e.location ?? '', examType: e.examType, scopeNodeIds: e.scopeNodeIds }))),
@@ -80,6 +96,7 @@ export function SubjectForm({ snap, onClose, onCreated }: { snap?: SubjectSnapsh
     if (exams.some((e) => !e.name.trim())) return setError('시험 이름을 입력하거나 빈 시험을 지워 주세요.');
     const picked = slots.filter((x) => x.days.length);
     if (picked.some((x) => x.startTime >= x.endTime)) return setError('수업 끝 시간은 시작 시간 이후로 골라 주세요.');
+    if (seasonal && termStart && termEnd && termStart > termEnd) return setError('계절학기 마지막 수업일은 첫 수업일 뒤로 골라 주세요.');
     setSaving(true);
     setError('');
     const schedule = picked.flatMap(({ days, startTime, endTime }) => [...days].sort((a, b) => WEEK.indexOf(a) - WEEK.indexOf(b)).map((dayOfWeek) => ({ dayOfWeek, startTime, endTime })));
@@ -91,15 +108,20 @@ export function SubjectForm({ snap, onClose, onCreated }: { snap?: SubjectSnapsh
       location: e.location.trim() || undefined, examType: e.examType, scopeNodeIds: e.scopeNodeIds,
     }));
     try {
+      const fields = {
+        termYear, termSeason,
+        termStart: seasonal ? termStart || undefined : undefined, termEnd: seasonal ? termEnd || undefined : undefined,
+        code: code.trim() || undefined, section: section.trim() || undefined, professor: professor.trim() || undefined,
+      };
       if (s && snap) {
-        await port.updateSubject(s.id, { name: trimmed, schedule });
+        await port.updateSubject(s.id, { name: trimmed, schedule, ...fields });
         const kept = new Set(examRows.flatMap((e) => (e.id ? [e.id] : [])));
         await Promise.all(snap.exams.filter((e) => !kept.has(e.id)).map((e) => port.deleteExam(e.id)));
         await Promise.all(examRows.map((e) => port.saveExam({ ...e, subjectId: s.id } as Omit<Exam, 'id'> & { id?: Id })));
         await refresh(s.id);
         toast('과목 정보를 고쳤어요.');
       } else {
-        const created = await port.createSubject({ name: trimmed, schedule, exams: examRows.map((e) => ({ name: e.name, date: e.date, endDate: e.endDate, timeTbd: e.timeTbd, location: e.location, examType: e.examType, scopeNodeIds: e.scopeNodeIds })) });
+        const created = await port.createSubject({ name: trimmed, schedule, ...fields, sortOrder: nextOrder, exams: examRows.map((e) => ({ name: e.name, date: e.date, endDate: e.endDate, timeTbd: e.timeTbd, location: e.location, examType: e.examType, scopeNodeIds: e.scopeNodeIds })) });
         await client.invalidateQueries({ queryKey: queryKeys.subjects });
         toast(`${trimmed} 과목을 만들었어요.`);
         onCreated?.(created.id);
@@ -116,11 +138,31 @@ export function SubjectForm({ snap, onClose, onCreated }: { snap?: SubjectSnapsh
     <Modal open title={s ? '과목 정보 고치기' : '새 과목'} onClose={close}>
       <form className="hf" onSubmit={(e) => void save(e)}>
         <fieldset disabled={saving}>
-          <label className="ui-field">과목명<input autoFocus required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} placeholder="예: 일반생물학" /></label>
+          <label className="ui-field">과목명<input autoFocus required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} placeholder="예: 생명과학" /></label>
+
+          <div className="hf-row">
+            <select aria-label="학년도" value={termYear} onChange={(e) => setTermYear(Number(e.target.value))}>
+              {[termYear - 1, termYear, termYear + 1].map((y) => <option key={y} value={y}>{y}학년</option>)}
+            </select>
+            <select aria-label="학기" value={termSeason} onChange={(e) => setTermSeason(e.target.value as TermSeason)}>
+              {SEASONS.map((x) => <option key={x} value={x}>{SEASON_LABEL[x]}</option>)}
+            </select>
+            {seasonal && (
+              <>
+                <label className="hf-inline">첫 수업일<input type="date" value={termStart} onChange={(e) => setTermStart(e.target.value)} /></label>
+                <label className="hf-inline">마지막 수업일<input type="date" value={termEnd} onChange={(e) => setTermEnd(e.target.value)} /></label>
+              </>
+            )}
+          </div>
+          <div className="hf-row">
+            <input aria-label="과목 코드 (선택)" placeholder="과목 코드 (선택)" value={code} maxLength={30} onChange={(e) => setCode(e.target.value)} className="hf-short" />
+            <input aria-label="분반 (선택)" placeholder="분반 (선택)" value={section} maxLength={30} onChange={(e) => setSection(e.target.value)} className="hf-short" />
+            <input aria-label="교수 (선택)" placeholder="교수 (선택)" value={professor} maxLength={40} onChange={(e) => setProfessor(e.target.value)} className="hf-short" />
+          </div>
 
           <section className="hf-sec">
             <div className="hf-head"><h3>수업</h3><Button size="small" variant="ghost" onClick={() => setSlots([...slots, { key: key(), days: [], startTime: '09:00', endTime: '10:15' }])} className="hf-add" aria-label="수업 추가" title="수업 추가"><Plus size={16} aria-hidden /></Button></div>
-            <p className="hf-help">같은 시간이면 요일을 여러 개 눌러요. 요일을 고른 줄만 저장하고, 수업 시간에 홈 맨 위에 LIVE 배너가 떠요.</p>
+            <p className="hf-help">같은 시간이면 요일을 여러 개 눌러요. 휴강·보강·시간 변경은 홈 달력에서 그 날짜를 눌러 바꿔요.</p>
             {slots.map((slot, i) => (
               <div className="hf-row" key={slot.key}>
                 <span className="hf-days" role="group" aria-label={`수업 ${i + 1} 요일`}>
@@ -140,9 +182,10 @@ export function SubjectForm({ snap, onClose, onCreated }: { snap?: SubjectSnapsh
 
           <section className="hf-sec">
             <div className="hf-head"><h3>시험</h3>{PRESET_NAMES.some((n) => !exams.some((e) => e.name === n)) && <Button size="small" variant="ghost" onClick={() => setExams(sortExams([...exams, newExam(exams)]))} className="hf-add" aria-label="시험 추가" title="시험 추가"><Plus size={16} aria-hidden /></Button>}</div>
-            <p className="hf-help">오픈북이면 문제를 개념 옆에, 클로즈북이면 시험지처럼 띄워요.</p>
+            <p className="hf-help">오픈북이면 개념을 보며 풀고, 클로즈북·미정이면 5지선다를 풀 때 개념을 가려요. 범위를 비워 두면 그 시험 전에 들어온 단원이에요.</p>
             {exams.map((exam, i) => (
-              <div className="hf-row hf-exam" key={exam.key}>
+              <div key={exam.key} className="hf-exam-wrap">
+              <div className="hf-row hf-exam">
                 <strong className="hf-exam-label">{exam.name}</strong>
                 <select aria-label={`시험 ${i + 1} 방식`} value={exam.examType} onChange={(e) => patchExam(exam.key, { examType: e.target.value as ExamType })}>{Object.entries(EXAM_TYPE_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
                 {/* 날짜는 달력, 시간은 15분 간격 시작→끝. 시간을 모르면 [시간 미정], 날짜를 비우면 일시 미정 */}
@@ -157,7 +200,13 @@ export function SubjectForm({ snap, onClose, onCreated }: { snap?: SubjectSnapsh
                   </>
                 )}
                 <label className="hf-tbd"><input type="checkbox" checked={exam.tbd} onChange={(e) => patchExam(exam.key, { tbd: e.target.checked })} />시간 미정</label>
+                {tree.length > 0 && <button type="button" className="hf-scope-btn" aria-expanded={scopeOpen === exam.key} onClick={() => setScopeOpen(scopeOpen === exam.key ? null : exam.key)}>범위 {exam.scopeNodeIds.length ? `${exam.scopeNodeIds.length}개 고름` : '자동'} ▾</button>}
                 <Button variant="ghost" size="small" className="hf-row-del" aria-label={`시험 ${i + 1} 지우기`} onClick={() => setExams(exams.filter((r) => r.key !== exam.key))}><X size={15} aria-hidden /></Button>
+              </div>
+              {scopeOpen === exam.key && snap && (
+                <ScopePicker tree={tree} picked={exam.scopeNodeIds} onChange={(ids) => patchExam(exam.key, { scopeNodeIds: ids })}
+                  autoCount={examUnits(snap.nodes, snap.exams, { id: exam.id ?? '', subjectId: snap.subject.id, name: exam.name, examType: exam.examType, scopeNodeIds: [], date: exam.date ? new Date(exam.date).toISOString() : undefined }).length} />
+              )}
               </div>
             ))}
           </section>
@@ -169,5 +218,25 @@ export function SubjectForm({ snap, onClose, onCreated }: { snap?: SubjectSnapsh
         </div>
       </form>
     </Modal>
+  );
+}
+
+/** 시험 범위: 장·절을 체크. 아무것도 안 고르면 자동(그 시험 전에 들어온 단원) */
+function ScopePicker({ tree, picked, onChange, autoCount }: { tree: TreeNode[]; picked: Id[]; onChange: (ids: Id[]) => void; autoCount: number }) {
+  const set = new Set(picked);
+  const toggle = (id: Id) => onChange(set.has(id) ? picked.filter((x) => x !== id) : [...picked, id]);
+  const rows = (nodes: TreeNode[], depth: number): ReturnType<typeof Row>[] =>
+    nodes.filter((n) => n.kind !== 'unit').flatMap((n) => [Row(n, depth), ...(depth < 1 ? rows(n.children, depth + 1) : [])]);
+  const Row = (n: TreeNode, depth: number) => (
+    <label key={n.id} className="hf-scope-row" style={{ paddingLeft: depth * 16 }}>
+      <input type="checkbox" checked={set.has(n.id)} onChange={() => toggle(n.id)} />{n.label}
+    </label>
+  );
+  return (
+    <div className="hf-scope">
+      <p className="hf-help">{picked.length ? '고른 장·절 아래 단원이 범위예요.' : `지금은 자동: 그 시험 전에 들어온 단원 ${autoCount}개 (기말은 중간 뒤부터)`}</p>
+      {rows(tree, 0)}
+      {picked.length > 0 && <button type="button" className="link" onClick={() => onChange([])}>자동으로 되돌리기</button>}
+    </div>
   );
 }

@@ -3,7 +3,7 @@
  * TTS는 브릿지만 이어 읽는다.
  */
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
-import { History, Pencil } from 'lucide-react';
+import { History, Pencil, Play } from 'lucide-react';
 import type { BlockRevision, Id, MasteryStat, SubjectSnapshot, TreeNode } from '../../types/schema';
 import { Markdown, MasteryRing } from '../../ui';
 
@@ -71,21 +71,23 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, focus
         </header>
       ), null)}
       {units.map((u) => (
-        <UnitView key={u.node.id} unit={u} snap={snap} urls={urls} stat={mastery.get(u.node.id)}
+        <UnitView key={u.node.id} unit={u} snap={snap} urls={urls} stat={mastery.get(u.node.id)} onListen={listen.startFrom}
           active={activeUnitId === u.node.id} onActive={() => onActiveUnit(u.node.id)}
           side={renderSide ? renderSide(u.node) ?? null : undefined} />
       ))}
       {renderSide && row('tail', <div className="read-tail" />, null)}
       <PenTool root={root} snap={snap} onPostit={onActiveUnit} />
-      {listen}
+      {listen.node}
     </div>
   );
 }
 
 /** 블록 하나(브릿지 또는 개념 Box)와 그 오른쪽 바깥 세로 도구 줄: ✏️ 고치기 · 🕘 버전 기록 (포스트잇은 3열에서) */
-function BlockFrame({ node, rev, part, subjectId, urls, onActive, children }: {
+function BlockFrame({ node, rev, part, subjectId, urls, onActive, onListen, children }: {
   node: TreeNode; rev?: BlockRevision; part: 'bridge' | 'concept'; subjectId: Id; urls: Map<string, string>;
   onActive: () => void; children: ReactNode;
+  /** 🎧 이 블록부터 듣기 (읽을 글이 있을 때만) */
+  onListen?: () => void;
 }) {
   const [mode, setMode] = useState<'view' | 'edit' | 'history'>('view');
   const done = () => setMode('view');
@@ -100,6 +102,7 @@ function BlockFrame({ node, rev, part, subjectId, urls, onActive, children }: {
         <div className="unit-rail" aria-label={`${node.label} ${label} 도구`}>
           <button onClick={() => { onActive(); setMode('edit'); }} title={`${label} 고치기`} aria-label={`${node.label} ${label} 고치기`}><Pencil size={15} aria-hidden /></button>
           <button onClick={() => { onActive(); setMode('history'); }} title={`${label} 버전 기록`} aria-label={`${node.label} ${label} 버전 기록`}><History size={15} aria-hidden /></button>
+          {onListen && <button onClick={() => { onActive(); onListen(); }} title="이 블록부터 듣기" aria-label={`${node.label} ${label}부터 듣기`}><Play size={15} aria-hidden /></button>}
         </div>
       )}
     </div>
@@ -107,23 +110,27 @@ function BlockFrame({ node, rev, part, subjectId, urls, onActive, children }: {
 }
 
 /** 단원 하나: 브릿지 → 개념 Box */
-function UnitView({ unit, snap, urls, stat, active, onActive, side }: {
+function UnitView({ unit, snap, urls, stat, active, onActive, side, onListen }: {
   unit: Unit; snap: SubjectSnapshot; urls: Map<string, string>; stat?: MasteryStat; active: boolean;
   onActive: () => void;
   /** 3열 자리에 그릴 것(포스트잇). 있으면 [브릿지 | 빈칸] / [개념 Box | 포스트잇] 두 줄로 놓아 개념 Box 옆에 맞춘다 */
   side?: ReactNode;
+  /** 🎧 블록부터 듣기 */
+  onListen?: ((blockId: Id) => void) | null;
 }) {
   const { node, bridge, concept } = unit;
   const subjectId = snap.subject.id;
   const bridgeEl = bridge && (
-        <BlockFrame node={node} rev={bridge} part="bridge" subjectId={subjectId} urls={urls} onActive={onActive}>
+        <BlockFrame node={node} rev={bridge} part="bridge" subjectId={subjectId} urls={urls} onActive={onActive}
+          onListen={onListen && bridge.markdown.trim() ? () => onListen(bridge.blockId) : undefined}>
           <div className="read-bridge" data-bridge={node.id}>
             {bridge.markdown.trim() ? <div data-mark-block={bridge.blockId}><Markdown markdown={stripShown(bridge.markdown, bridge.mediaKeys)} resolveAsset={(k) => urls.get(k)} /></div> : <p className="muted ed-empty">설명이 비어 있어요. 오른쪽 ✏️로 적을 수 있어요.</p>}
           </div>
         </BlockFrame>
   );
   const conceptEl = (
-      <BlockFrame node={node} rev={concept} part="concept" subjectId={subjectId} urls={urls} onActive={onActive}>
+      <BlockFrame node={node} rev={concept} part="concept" subjectId={subjectId} urls={urls} onActive={onActive}
+        onListen={onListen && concept && unit.speech?.markdown.trim() ? () => onListen(concept.blockId) : undefined}>
         <ConceptBox node={node} concept={concept} snap={snap} urls={urls} stat={stat} onActive={onActive} />
       </BlockFrame>
   );

@@ -31,11 +31,35 @@ export type ClassSlot = {
   endTime: string;
 };
 
+/** 학기: 1학기(spring) · 여름학기(summer) · 2학기(fall) · 겨울학기(winter). 아주BB처럼 홈 위에서 고른다 */
+export type TermSeason = 'spring' | 'summer' | 'fall' | 'winter';
+
 export type Subject = {
   id: Id;
   ownerId: Id;
   name: string;
-  schedule: ClassSlot[]; // 수업 시간 → LIVE 배너
+  schedule: ClassSlot[]; // 기본 수업 시간표. 휴강·보강·시간 변경은 ClassEvent
+  /** 학년도·학기. 없으면(예전 과목) 만든 날짜가 속한 학기로 본다 */
+  termYear?: number;
+  termSeason?: TermSeason;
+  /** 계절학기의 첫·마지막 수업일. 정규학기는 계산(3월·9월 첫 평일부터 16주) */
+  termStart?: IsoDate;
+  termEnd?: IsoDate;
+  code?: string; // 과목 코드 BIO111
+  section?: string; // 분반 X333-3
+  professor?: string;
+  sortOrder?: number; // 1열·2열 순서 (작을수록 위)
+  createdAt: IsoDateTime;
+};
+
+/** 기본 시간표에서 벗어나는 날: 휴강(cancel) · 보강(extra) · 그날만 시간 변경(change) */
+export type ClassEvent = {
+  id: Id;
+  subjectId: Id;
+  date: IsoDate;
+  kind: 'cancel' | 'extra' | 'change';
+  startTime?: string; // extra·change: "HH:mm"
+  endTime?: string;
   createdAt: IsoDateTime;
 };
 
@@ -68,6 +92,7 @@ export type TreeNodeRow = {
   kind: NodeKind;
   label: string; // "1.1.1 인지질 이중층"
   oneLineSummary?: string; // AI 맥락 주입용
+  createdAt?: IsoDateTime; // 시험 범위 자동(그 시험 전에 들어온 단원)에 쓴다
 };
 
 export type TreeNode = TreeNodeRow & { children: TreeNode[] };
@@ -149,6 +174,8 @@ export type LectureSession = {
   liveScratchpad: string;
   transcriptText: string;
   appliedAt?: IsoDateTime; // 업그레이드에 쓴 시각. 없으면 "미반영"
+  /** 🎙 녹음 알림: started = "녹음 시작했어요"를 누름, none = "이번엔 녹음 없음"(더 재촉하지 않음) */
+  recording?: 'started' | 'none';
   createdAt: IsoDateTime;
 };
 
@@ -303,6 +330,7 @@ export type SubjectSnapshot = {
   attempts: QuizAttempt[]; // 현재 사용자 것만
   quizStates: QuizUserState[]; // 현재 사용자 것만
   lectures: LectureSession[];
+  classEvents: ClassEvent[];
 };
 
 /** 붙여넣은 페이로드를 DB에 넣을 행으로 바꾼 결과. 순수 함수(planApply)가 만들고 DataPort.applyPlan이 한 번에 넣는다. */
