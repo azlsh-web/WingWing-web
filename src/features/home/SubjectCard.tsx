@@ -2,20 +2,21 @@
  * 홈 2열 과목 카드 (한 줄에 하나, 1열 순서대로).
  *   1줄: 과목명 · ✏️(마우스 올리면) · 할 일이 있을 때만 🎙 · ▶ 학습 시작 · 🪄(반영 대기 수)
  *   2줄: 수업일 · 가장 가까운 시험 D-day
- *   3줄: 한 달 달력(수업일 · 할 일 · 휴강 · 시험 4가지) | 간단 통계(누르면 3열 자세히)
+ *   3줄: 한 달 달력(일정 관리: 수업일 · 할 일 · 휴강 · 시험) | 자료 관리(칸별 파일 수 · 반영 대기 · 단원 수, 누르면 3열 🪄)
+ * 학습 통계는 나중에 (지금은 자료를 받아 구조에 맞게 보여 주는 데 집중).
  * 🎙는 녹음 앱을 켜는 걸 잊지 않게 하는 버튼: 수업 15분 전부터 깜빡 → "녹음 시작했어요" → 끝나면 "전사본 넣기 N".
  */
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight, Pencil, Play } from 'lucide-react';
 import type { HomeScreenProps } from '../../app/contracts';
-import { dday, isoDate, liveSession, nextExam, pendingTranscripts, progressUnitId, quizBuckets, sessionTodo, sessionsBetween, termRange, unappliedLectures } from '../../core';
+import { dday, isoDate, liveSession, nextExam, pendingTranscripts, progressUnitId, sessionTodo, sessionsBetween, termRange, unappliedLectures } from '../../core';
 import { useData, useRefreshSubject } from '../../data/DataProvider';
 import type { IsoDate, SubjectSnapshot } from '../../types/schema';
 import { useToast } from '../../ui';
 import { SubjectForm } from './SubjectForm';
 import { DAYS, scheduleText } from './labels';
 
-export type HomeSide = { kind: 'magic' | 'stats' | 'day'; subjectId: string; date?: IsoDate } | null;
+export type HomeSide = { kind: 'magic' | 'day'; subjectId: string; date?: IsoDate } | null;
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -96,11 +97,12 @@ export function SubjectCard({ snap, now, side, onSide, onOpen, flash }: {
 }) {
   const [editing, setEditing] = useState(false);
   const subjectId = snap.subject.id;
-  const b = quizBuckets(snap);
-  const total = b.correct.length + b.wrong.length + b.unsolved.length;
   const waiting = snap.materials.filter((m) => !m.appliedAt).length + unappliedLectures(snap.lectures).length;
-  const on = (kind: 'magic' | 'stats') => side?.kind === kind && side.subjectId === subjectId;
-  const toggle = (kind: 'magic' | 'stats') => onSide(on(kind) ? null : { kind, subjectId });
+  const on = (kind: 'magic') => side?.kind === kind && side.subjectId === subjectId;
+  const toggle = (kind: 'magic') => onSide(on(kind) ? null : { kind, subjectId });
+  const count = (kind: string) => snap.materials.filter((m) => m.kind === kind).length;
+  const transcripts = snap.lectures.filter((l) => l.transcriptText.trim()).length;
+  const units = snap.nodes.filter((n) => n.kind === 'unit').length;
   const exam = nextExam(snap.exams, now);
   const dd = exam ? dday(exam, now) : null;
   const openDay = (date: IsoDate) => onSide(side?.kind === 'day' && side.subjectId === subjectId && side.date === date ? null : { kind: 'day', subjectId, date });
@@ -124,17 +126,12 @@ export function SubjectCard({ snap, now, side, onSide, onOpen, flash }: {
       </p>
       <div className="mg-body">
         <MonthCalendar snap={snap} now={now} selected={side?.kind === 'day' && side.subjectId === subjectId ? side.date : undefined} onDay={openDay} />
-        <button className={`mg-stat ${on('stats') ? 'on' : ''}`} onClick={() => toggle('stats')} aria-pressed={on('stats')} title="학습 통계 자세히 보기">
-          {total ? (
-            <>
-              <span className="mg-stat-line"><strong>{Math.round((b.correct.length / total) * 100)}%</strong> 정답{b.wrong.length > 0 && <em> · 오답 {b.wrong.length}</em>}</span>
-              <span className="qc-bar" aria-hidden>
-                {b.correct.length > 0 && <span className="ok" style={{ flexGrow: b.correct.length }} />}
-                {b.wrong.length > 0 && <span className="warn" style={{ flexGrow: b.wrong.length }} />}
-                {b.unsolved.length > 0 && <span className="none" style={{ flexGrow: b.unsolved.length }} />}
-              </span>
-            </>
-          ) : <span className="mg-stat-line muted">📊 아직 푼 문제 없음</span>}
+        <button className={`mg-mat ${on('magic') ? 'on' : ''}`} onClick={() => toggle('magic')} aria-pressed={on('magic')} title="자료 관리: 🪄에서 넣고 반영해요">
+          <span className="mg-mat-row"><span>📘 교재 <b>{count('textbook')}</b></span><span>📄 강의노트 <b>{count('slides')}</b></span><span>📝 기출 <b>{count('past-exam')}</b></span><span>📎 기타 <b>{count('other')}</b></span><span>🎙 전사본 <b>{transcripts}</b></span></span>
+          <span className="mg-mat-state">
+            {waiting > 0 ? <em>🪄 반영 대기 {waiting}</em> : snap.materials.length + transcripts > 0 ? <span className="ok">✓ 모두 반영됨</span> : <span className="muted">아직 자료가 없어요 — 눌러서 넣기</span>}
+            <span className="muted"> · 목차 단원 {units}개</span>
+          </span>
         </button>
       </div>
       {editing && <SubjectForm snap={snap} onClose={() => setEditing(false)} />}

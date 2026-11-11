@@ -1,6 +1,6 @@
 /**
  * ⚔️ 문제 도전 — 누를 때마다 고른 범위의 "새 문제"를 그 자리에서 만든다.
- * 범위(여러 개) 고르기 → 📦 꾸러미 받기(지시서 + 그림 + 기출 원본, 기존 문제와 겹치지 않게) → AI → 결과 zip 넣기
+ * 범위(여러 개) 고르기 → 📦 zip 받기(지시서 + 그림 + 기출 원본, 기존 문제와 겹치지 않게) → AI → 결과 zip 넣기
  * → 반영하면 방금 만든 문제를 바로 푼다. 예전 문제는 📒 오답노트에서 본다.
  */
 import { useMemo, useState, type ReactNode } from 'react';
@@ -67,7 +67,7 @@ export function Challenge({ snap, tree, initialScope, onSolve, onClose }: {
   }
 
   async function copy() {
-    // 꾸러미: 지시서 + 범위의 그림(그림/) + 기출 원본(자료/기출/). 기출을 앞에 두어 출제 경향을 먼저 보게 한다
+    // zip: 지시서 + 범위의 그림(그림/) + 기출 원본(자료/기출/). 기출을 앞에 두어 출제 경향을 먼저 보게 한다
     const materials = [...pastExams, ...snap.materials.filter((m) => m.kind !== 'past-exam')].map((m) => ({ name: m.name, kind: m.kind, pages: m.pages ?? [] }));
     const input = { mode: 'quiz' as const, scopeNodeIds: scopeIds.length ? scopeIds : undefined, quizMode: how === 'missing' ? 'empty' as const : 'append' as const, quizFormats: [format], materials };
     const files: BundleFile[] = [];
@@ -81,7 +81,7 @@ export function Challenge({ snap, tree, initialScope, onSolve, onClose }: {
       catch { /* 원본이 없으면 지시서 글자로만 */ }
     }
     const text = buildTextPrompt(input, snap) + returnGuide(figures.length > 0);
-    const name = `문제꾸러미_${snap.subject.name}.zip`;
+    const name = `${snap.subject.name}_문제_${new Date().toISOString().slice(0, 10)}.zip`;
     downloadBlob(await makeBundle(text, files), name);
     setPrompt(text);
     setFigNote(`⬇️ ${name}을 받았어요 (지시서${files.length ? ` + 파일 ${files.length}개` : ''}${missing ? `, 그림 ${missing}개는 못 담음` : ''}). AI를 열어 zip을 첨부하고 Ctrl+V(한 줄)하세요.`);
@@ -143,7 +143,7 @@ export function Challenge({ snap, tree, initialScope, onSolve, onClose }: {
       </div>
 
       <div className="ch-step">
-        <h4><span>2</span>꾸러미 받기</h4>
+        <h4><span>2</span>zip 받기</h4>
         {units.length > 0 && (
           <div className="ch-formats ch-how" role="radiogroup" aria-label="만들 범위">
             {missingUnits.length > 0 && <button role="radio" aria-checked={how === 'missing'} onClick={() => { setHow('missing'); setCopied('no'); }}>없는 단원만 만들기 ({missingUnits.length})</button>}
@@ -158,12 +158,12 @@ export function Challenge({ snap, tree, initialScope, onSolve, onClose }: {
         <p className="ch-plan">
           {units.length
             ? how === 'missing'
-              ? <>문제가 없는 단원 <strong>{missingUnits.length}개</strong>({missingUnits.map((u) => u.label.split(' ')[0]).join(', ')})의 개념 항목마다 하나씩 {format} 문제를 만들고, 다 되면 <strong>범위 전체 {units.length}단원</strong>(있던 문제 {existing}개 포함)을 풀어요.{figures.length > 0 && <> 그림 {figures.length}개도 꾸러미에 담아요.</>}</>
-              : <>단원 <strong>{units.length}개</strong>의 개념 항목마다 하나씩, <strong>모든 개념을 빠짐없이</strong> 새 {format} 문제로 만들어 그것만 풀어요. {figures.length > 0 && <>그림 {figures.length}개도 꾸러미에 담고, </>}이미 있는 문제 {existing}개와 겹치지 않게 하고{pastExams.length > 0 && <>, 기출 {pastExams.length}개의 출제 경향을 따라요</>}.</>
+              ? <>문제가 없는 단원 <strong>{missingUnits.length}개</strong>({missingUnits.map((u) => u.label.split(' ')[0]).join(', ')})의 개념 항목마다 하나씩 {format} 문제를 만들고, 다 되면 <strong>범위 전체 {units.length}단원</strong>(있던 문제 {existing}개 포함)을 풀어요.{figures.length > 0 && <> 그림 {figures.length}개도 zip에 담아요.</>}</>
+              : <>단원 <strong>{units.length}개</strong>의 개념 항목마다 하나씩, <strong>모든 개념을 빠짐없이</strong> 새 {format} 문제로 만들어 그것만 풀어요. {figures.length > 0 && <>그림 {figures.length}개도 zip에 담고, </>}이미 있는 문제 {existing}개와 겹치지 않게 하고{pastExams.length > 0 && <>, 기출 {pastExams.length}개의 출제 경향을 따라요</>}.</>
             : '범위를 하나 이상 골라 주세요.'}
         </p>
         <div className="ai-copy">
-          <Button variant={copied === 'no' ? 'primary' : 'default'} disabled={!units.length} onClick={() => void copy()}>📦 {copied === 'no' ? '꾸러미 받기' : '다시 받기'}</Button>
+          <Button variant={copied === 'no' ? 'primary' : 'default'} disabled={!units.length} onClick={() => void copy()}>📦 {copied === 'no' ? 'zip 받기' : '다시 받기'}</Button>
         </div>
         {copied !== 'no' && figNote && <p className="ch-plan" role="status">{figNote}</p>}
         {copied !== 'no' && <AiLinks />}

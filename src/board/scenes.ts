@@ -233,9 +233,9 @@ export const LANES: Lane[] = [
         data: { show: ['2열 개념은 그대로, 3열이 문제 패널'] },
       },
       {
-        id: 'stats', title: '📊 과목 학습 통계',
-        steps: [click('.mg-stat'), (d) => { el(d, '.home-col3 .st'); }],
-        data: { process: ['QuizAttempt에서 계산(저장 안 함)'], show: ['홈 3열에 그 과목의 장별 정답/오답/미풀이', '최근 14일 풀이'] },
+        id: 'stats', title: '🗂 자료 관리 상자 → 3열 🪄',
+        steps: [click('.mg-mat'), (d) => { el(d, '.home-col3 .magic'); }],
+        data: { input: ['Material(칸별)', 'LectureSession.transcriptText'], process: ['반영 대기 = appliedAt 없음'], show: ['칸별 파일 수 · 전사본 수 · 반영 대기 · 목차 단원 수', '누르면 3열 🪄 (학습 통계는 나중에)'] },
       },
     ],
   },

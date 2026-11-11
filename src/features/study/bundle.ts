@@ -1,5 +1,5 @@
 /**
- * 작업 꾸러미 zip — AI와 주고받는 단위.
+ * AI와 주고받는 zip.
  *   보낼 때: 지시서.md(프롬프트 전체) + 자료/교재·강의노트·기출·기타/원본 + 그림/(문제 만들기)
  *   받을 때: AI가 준 결과 zip(answer.txt + figures/fig_번호.png)을 ③에 끌어다 놓는다
  * 무엇을 담을지(반영 안 된 것만, 큰 교재는 쪽 범위)는 사이트가 정한다 — AI가 거르지 않는다.
@@ -30,7 +30,7 @@ export const KIND_FOLDER: Record<MaterialKind, string> = { textbook: '교재', s
 
 export type BundleFile = { path: string; blob: Blob };
 
-/** 꾸러미 zip: 지시서.md + 파일들 */
+/** 보내는 zip: 지시서.md + 파일들 */
 export function makeBundle(instructions: string, files: BundleFile[]): Promise<Blob> {
   return makeZip([{ name: '지시서.md', blob: new Blob([instructions], { type: 'text/markdown' }) }, ...files.map((f) => ({ name: f.path, blob: f.blob }))]);
 }

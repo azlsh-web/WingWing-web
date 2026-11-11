@@ -178,8 +178,8 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
         </>
       )}
       {state === 'off'
-        ? <button className="listen-main" onClick={start} aria-label="듣기" title="설명과 개념을 소리로 들어요 (지금 보는 단원부터)"><Headphones size={16} aria-hidden /><span>듣기</span></button>
-        : <button className="listen-main stop" onClick={stop} aria-label="듣기 중지" title="중지"><Square size={14} aria-hidden /><span>중지</span></button>}
+        ? <button className="listen-main" onClick={start} aria-label="듣기" title="설명과 개념을 소리로 들어요 (지금 보는 단원부터)"><Headphones size={18} aria-hidden /></button>
+        : <button className="listen-main stop" onClick={stop} aria-label="듣기 중지" title="중지"><Square size={16} aria-hidden /></button>}
     </span>,
     host,
   ) };

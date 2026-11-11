@@ -484,10 +484,10 @@
 /* 🎧 듣기 — 머리줄 🪄 왼쪽. 재생 중엔 [⏮][⏸][⏭][⏹]이 왼쪽으로 펼쳐지고, ⏹는 [듣기] 자리 그대로 */
 .listen-host { display: contents; }
 .listen { display: inline-flex; align-items: center; gap: 4px; }
-.listen button { display: inline-grid; grid-auto-flow: column; place-items: center; gap: 6px; height: 40px; min-width: 40px; padding: 0 10px; border: 1px solid var(--color-border); border-radius: var(--radius-pill); background: var(--color-surface); color: var(--color-text); cursor: pointer; font-weight: 700; font-size: var(--text-sm); }
+/* 듣기 버튼은 모두 같은 동그란 아이콘 버튼 (🪄·⚔️와 같은 크기) */
+.listen button { display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--color-border); border-radius: 50%; background: var(--color-surface); color: var(--color-text); cursor: pointer; font-weight: 700; font-size: var(--text-sm); }
 .listen button:hover:not(:disabled) { border-color: var(--color-accent); background: var(--color-accent-soft); }
 .listen button:disabled { opacity: 0.35; cursor: default; }
-.listen .listen-main { min-width: 84px; }
 .listen .listen-main.stop { border-color: var(--color-accent); color: var(--color-accent); }
 ::highlight(tts-now) { background-color: var(--color-accent-soft); text-decoration: underline 2px var(--color-accent); }
 .tts-li { background: var(--color-accent-soft); box-shadow: -8px 0 0 var(--color-accent-soft), 8px 0 0 var(--color-accent-soft); border-radius: 4px; transition: background 0.2s; }
@@ -521,4 +521,7 @@
 .wb-star { color: var(--color-warn); }
 .wb-hint { padding: var(--space-4); }
 /* 1단계 확정: 듣기 속도 */
-.listen .listen-rate { min-width: 48px; font-variant-numeric: tabular-nums; }
+.listen .listen-rate { font-size: 12px; font-variant-numeric: tabular-nums; }
+
+.magic-lectures { margin: var(--space-2) 0 0; font-size: var(--text-sm); }
+.magic-lectures span { font-size: var(--text-xs); }

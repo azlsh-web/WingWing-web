@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { makeBundle, readResultZip, returnGuide } from './bundle';
 import { makeZip, readZipEntries } from './zip';
 
-describe('작업 꾸러미', () => {
-  it('보낼 꾸러미: 지시서.md가 맨 앞, 자료는 칸 이름 폴더에', async () => {
+describe('AI와 주고받는 zip', () => {
+  it('보내는 zip: 지시서.md가 맨 앞, 자료는 칸 이름 폴더에', async () => {
     const zip = await makeBundle('지시서 본문', [{ path: '자료/교재/생명과학.pdf', blob: new Blob(['%PDF']) }]);
     const names = (await readZipEntries(zip)).map((e) => e.name);
     expect(names).toEqual(['지시서.md', '자료/교재/생명과학.pdf']);

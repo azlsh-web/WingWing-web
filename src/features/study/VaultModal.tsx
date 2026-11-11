@@ -1,7 +1,7 @@
 /**
  * 🪄 마술봉 — 사용자는 세 가지만 순서대로 한다. 그리고 매 단계 "무엇을 하는지 / 무엇이 됐는지"를 문장으로 본다.
  *   ① 파일 넣기: 보관함 5칸(교재 · 강의노트 · 기출 · 수업 전사본 · 기타)에 알맞게 넣는다
- *   ② 꾸러미 받기: 반영 안 된 것만 사이트가 골라 zip(지시서.md + 자료 원본)으로 내려받고, AI에 붙일 한 줄을 복사한다
+ *   ② zip 받기: 반영 안 된 것만 사이트가 골라 zip(지시서.md + 자료 원본)으로 내려받고, AI에 붙일 프롬프트 한 줄을 복사한다
  *   ③ 결과 넣기: AI가 준 결과 zip(answer.txt + figures/)을 끌어다 놓으면 형식 검사 → [✨ 반영] → 무엇이 생기고 바뀌었는지
  * 개념과 함께 기본 문제(개념 항목마다 하나)도 만든다. 새 문제는 학습 화면 ⚔️에서 원할 때.
  * 문제는 여기서 만들지 않는다(학습 화면 3열 ⚔️ 문제 도전).
@@ -31,18 +31,6 @@ const OTHER = { kind: 'other' as MaterialKind, icon: '📎', label: '기타', hi
 const hasContent = (l: LectureSession) => !!(l.transcriptText.trim() || l.liveScratchpad.trim());
 const lectureChars = (l: LectureSession) => l.transcriptText.length + l.liveScratchpad.length;
 const shortDate = (d: string) => `${Number(d.slice(5, 7))}월 ${Number(d.slice(8, 10))}일`;
-
-/** 파일 이름에서 날짜(2026-11-05, 20261105, 11월 5일, 1105)를 찾는다 */
-function dateFromName(name: string, today: string): string {
-  const p = (n: string | number) => String(n).padStart(2, '0');
-  let m = /(20\d{2})[-._년 ]?\s*(\d{1,2})[-._월 ]?\s*(\d{1,2})/.exec(name);
-  if (m) return `${m[1]}-${p(m[2]!)}-${p(m[3]!)}`;
-  m = /(\d{1,2})월\s*(\d{1,2})일/.exec(name);
-  if (m) return `${today.slice(0, 4)}-${p(m[1]!)}-${p(m[2]!)}`;
-  m = /(?:^|\D)(0[1-9]|1[0-2])([0-3]\d)(?:\D|$)/.exec(name);
-  if (m) return `${today.slice(0, 4)}-${m[1]}-${m[2]}`;
-  return today;
-}
 
 type MatPart = { m: Material; from: number; through: number; done: boolean };
 
@@ -101,9 +89,10 @@ function FilesStep({ snap }: { snap: SubjectSnapshot }) {
       <h3><span>1</span>파일 넣기 <em>알맞은 칸에 끌어다 놓으세요 (PDF·.txt)</em></h3>
       <div className="bins">
         {BINS.map((b) => <MaterialBin key={b.kind} snap={snap} bin={b} />)}
-        <LectureBin snap={snap} />
         <MaterialBin snap={snap} bin={OTHER} />
       </div>
+      {/* 녹음 전사본은 홈 달력의 그 수업일에서 넣는다 (그 날 수업에 붙는 것이라). 여기서는 반영할 것만 보여 준다 */}
+      <p className="magic-lectures muted">🎙 수업 전사본: {snap.lectures.filter((l) => l.transcriptText.trim()).length}개 · 반영 대기 {snap.lectures.filter((l) => !l.appliedAt && l.transcriptText.trim()).length}개 <span>(홈 달력의 수업일에서 넣어요)</span></p>
     </section>
   );
 }
@@ -180,85 +169,6 @@ function MaterialBin({ snap, bin }: { snap: SubjectSnapshot; bin: typeof OTHER }
   );
 }
 
-function LectureBin({ snap }: { snap: SubjectSnapshot }) {
-  const port = useData();
-  const refresh = useRefreshSubject();
-  const toast = useToast();
-  const input = useRef<HTMLInputElement>(null);
-  const [openId, setOpenId] = useState<Id | null>(null);
-  const today = localDate(clockNow());
-  const items = [...snap.lectures].sort((a, b) => b.date.localeCompare(a.date));
-
-  async function add(files: File[]) {
-    for (const file of files) {
-      if (!/\.(txt|md)$/i.test(file.name)) { toast(`${file.name}: 전사본은 .txt로 넣어 주세요.`, 'error'); continue; }
-      await port.saveLectureSession({ subjectId: snap.subject.id, date: dateFromName(file.name, today), liveScratchpad: '', transcriptText: (await file.text()).trim() });
-    }
-    await refresh(snap.subject.id);
-  }
-  async function memo() {
-    const lec = await port.saveLectureSession({ subjectId: snap.subject.id, date: today, liveScratchpad: '', transcriptText: '' });
-    await refresh(snap.subject.id);
-    setOpenId(lec.id);
-  }
-  const drop = useDrop((f) => void add(f));
-
-  return (
-    <div className={`bin lec ${drop.over ? 'over' : ''}`} {...drop.props} data-kind="lecture">
-      <header className="bin-head">
-        <strong>🎙 수업 전사본</strong>
-        <span className="muted">날짜별 녹음·메모 (파일 이름의 날짜를 읽어요)</span>
-        <button className="bin-add" onClick={() => void memo()} aria-label="오늘 메모 쓰기" title="오늘 메모 쓰기">✏️</button>
-        <button className="bin-add" onClick={() => input.current?.click()} aria-label="전사본 넣기"><Upload size={14} aria-hidden /></button>
-        <input ref={input} type="file" accept=".txt,.md,text/plain" multiple hidden onChange={(e) => { void add(Array.from(e.target.files ?? [])); e.target.value = ''; }} />
-      </header>
-      {items.length === 0 && <p className="bin-empty">여기에 끌어다 놓기 · ✏️로 바로 적기</p>}
-      <ul className="bin-list">
-        {items.map((l) => <LectureRow key={l.id} lec={l} open={openId === l.id} onToggle={() => setOpenId(openId === l.id ? null : l.id)} />)}
-      </ul>
-    </div>
-  );
-}
-
-function LectureRow({ lec, open, onToggle }: { lec: LectureSession; open: boolean; onToggle: () => void }) {
-  const port = useData();
-  const refresh = useRefreshSubject();
-  const toast = useToast();
-  const [memo, setMemo] = useState(lec.liveScratchpad);
-  const [transcript, setTranscript] = useState(lec.transcriptText);
-  const [date, setDate] = useState(lec.date);
-  const dirty = memo !== lec.liveScratchpad || transcript !== lec.transcriptText || date !== lec.date;
-
-  async function save() {
-    if (!dirty) return;
-    try { await port.saveLectureSession({ id: lec.id, subjectId: lec.subjectId, date, liveScratchpad: memo, transcriptText: transcript }); await refresh(lec.subjectId); }
-    catch { toast('기록을 저장하지 못했어요.', 'error'); }
-  }
-  async function remove() {
-    if (!window.confirm(`${lec.date} 기록을 지울까요?`)) return;
-    await port.deleteLectureSession(lec.id);
-    await refresh(lec.subjectId);
-  }
-
-  return (
-    <li className={`bin-lec ${open ? 'open' : ''}`}>
-      <button className="bin-lec-head" aria-expanded={open} onClick={onToggle}>
-        <strong>{lec.date}</strong>
-        <span className="muted">{lectureChars(lec).toLocaleString()}자</span>
-        {lec.appliedAt ? <Chip tone="ok">✓ 반영됨</Chip> : hasContent(lec) ? <Chip tone="accent">대기</Chip> : <Chip>비어 있음</Chip>}
-      </button>
-      <button className="bin-del" aria-label={`${lec.date} 기록 지우기`} onClick={() => void remove()}><Trash2 size={13} aria-hidden /></button>
-      {open && (
-        <div className="bin-lec-body">
-          <label className="ui-field">날짜<input type="date" value={date} onChange={(e) => setDate(e.target.value)} onBlur={() => void save()} /></label>
-          <label className="ui-field">라이브 메모<textarea className="ui-input" rows={3} value={memo} placeholder="수업 중에 막 적은 메모" onChange={(e) => setMemo(e.target.value)} onBlur={() => void save()} /></label>
-          <label className="ui-field">녹음 전사본<textarea className="ui-input" rows={5} value={transcript} placeholder="전사본을 붙여 넣으세요" onChange={(e) => setTranscript(e.target.value)} onBlur={() => void save()} /></label>
-        </div>
-      )}
-    </li>
-  );
-}
-
 // ② 프롬프트 복사 · ③ 답 붙여넣기 ─────────────────────────────
 
 type Progress = { id: Id; from: number; through: number; done: boolean };
@@ -284,7 +194,7 @@ function RoundTrip({ snap, onGo }: { snap: SubjectSnapshot; onGo: (nodeId: Id) =
   const refresh = useRefreshSubject();
   const [copied, setCopied] = useState<Batch | null>(null);
   const [manual, setManual] = useState('');
-  // 이번 꾸러미: 담은 원본 수, 원본이 없어 글자만 담은 자료, 글로 복사할 때 쓸 지시서 전문
+  // 이번 zip: 담은 원본 수, 원본이 없어 글자만 담은 자료, 글로 복사할 때 쓸 지시서 전문
   const [bundle, setBundle] = useState<{ name: string; files: number; missing: string[]; text: string } | null>(null);
   const [errors, setErrors] = useState<TextIssue[]>([]);
   const [ready, setReady] = useState<{ text: string; report: Omit<Report, 'materials' | 'lectures'>; warnings: TextIssue[] } | null>(null);
@@ -312,7 +222,7 @@ function RoundTrip({ snap, onGo }: { snap: SubjectSnapshot; onGo: (nodeId: Id) =
   if (batch.lectures.length) plan.push(`🎙 ${batch.lectures.map((l) => shortDate(l.date)).join(', ')} 수업 기록으로 관련 단원의 설명·개념을 보강해요`);
 
   async function copy() {
-    // 원본 파일을 꾸러미에 담는다 (45MB가 넘어 원본을 저장하지 않은 자료는 글자만)
+    // 원본 파일을 zip에 담는다 (45MB가 넘어 원본을 저장하지 않은 자료는 글자만)
     const files: BundleFile[] = [];
     const missing: string[] = [];
     for (const p of batch.parts) {
@@ -335,7 +245,7 @@ function RoundTrip({ snap, onGo }: { snap: SubjectSnapshot; onGo: (nodeId: Id) =
       lectures: batch.lectures.map((l) => ({ date: l.date, transcript: l.transcriptText, memo: l.liveScratchpad })),
       quizPerUnit: 0,
     }, snap) + returnGuide(false);
-    const name = `꾸러미_${snap.subject.name}_${localDate(clockNow())}.zip`;
+    const name = `${snap.subject.name}_자료_${localDate(clockNow())}.zip`;
     downloadBlob(await makeBundle(text, files), name);
     const ok = await copyText(ONE_LINER);
     setManual(ok ? '' : ONE_LINER);
@@ -409,7 +319,7 @@ function RoundTrip({ snap, onGo }: { snap: SubjectSnapshot; onGo: (nodeId: Id) =
   return (
     <>
       <section className="magic-step">
-        <h3><span>2</span>꾸러미 받기 <em>zip + 한 줄</em></h3>
+        <h3><span>2</span>zip 받기 <em>zip + 프롬프트 한 줄</em></h3>
         {nothing ? (
           <p className="magic-plan muted">{snap.materials.length + snap.lectures.length ? '✓ 넣은 자료는 모두 반영됐어요. 새 파일을 넣으면 여기에 할 일이 나와요.' : '① 칸에 교재나 강의노트를 넣으면 여기에 할 일이 나와요.'}</p>
         ) : lectureOnlyNoTree ? (
@@ -422,7 +332,7 @@ function RoundTrip({ snap, onGo }: { snap: SubjectSnapshot; onGo: (nodeId: Id) =
               {(batch.leftPages > 0 || batch.leftLectures > 0) && <p className="muted">길어서 나눠요 — 이번 것을 반영하면 남은 {[batch.leftPages > 0 && `${batch.leftPages}쪽`, batch.leftLectures > 0 && `수업 기록 ${batch.leftLectures}개`].filter(Boolean).join('과 ')}이 다음 복사에 이어서 들어가요.</p>}
             </div>
             <div className="ai-copy">
-              <Button variant={copied ? 'default' : 'primary'} className="magic-copy" onClick={() => void copy()}>📦 {copied ? '다시 받기' : '꾸러미 받기'}</Button>
+              <Button variant={copied ? 'default' : 'primary'} className="magic-copy" onClick={() => void copy()}>📦 {copied ? '다시 받기' : 'zip 받기'}</Button>
             </div>
           </>
         )}

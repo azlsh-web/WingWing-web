@@ -157,14 +157,16 @@
 
 /* 1열: 이름 앞 고정 상태 점 · 이름 한 줄 말줄임 · 오른쪽 전사본 대기 수 */
 .side-list li { display: flex; align-items: center; gap: 2px; border-radius: var(--radius); }
-.side-list li.dragging { opacity: 0.5; }
+.side-list li.dragging { background: var(--color-surface); box-shadow: 0 6px 18px rgb(0 0 0 / 0.25); position: relative; z-index: 1; }
+.side-list.sorting, .side-list.sorting * { cursor: grabbing !important; user-select: none; }
+.side-list li { transition: background 0.12s; }
 .side-row { flex: 1; min-width: 0; display: grid !important; grid-template-columns: 10px minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); }
 .side-row .side-name { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .side-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 .side-dot.live { background: var(--color-live); animation: live-pulse 1.6s infinite; }
 .side-dot.wait { background: var(--color-warn); }
 .side-count { font-style: normal; font-weight: 700; }
-.side-grip { flex: none; width: 22px !important; padding: 4px 0 !important; justify-content: center; color: var(--color-text-muted); cursor: grab; }
+.side-grip { flex: none; width: 22px !important; padding: 4px 0 !important; justify-content: center; color: var(--color-text-muted); cursor: grab; touch-action: none; }
 
 /* 2열 카드 */
 .mg-card { scroll-margin-top: var(--space-4); }
@@ -223,3 +225,11 @@
 .hf-scope-btn { border: 1px solid var(--color-border); background: var(--color-surface); border-radius: var(--radius); padding: 3px 8px; cursor: pointer; font-size: var(--text-xs); color: var(--color-text); white-space: nowrap; }
 .hf-scope { margin-left: 44px; padding: var(--space-2) var(--space-3); border: 1px dashed var(--color-border); border-radius: var(--radius); display: grid; gap: 2px; max-height: 220px; overflow-y: auto; }
 .hf-scope-row { display: flex; align-items: center; gap: 6px; font-size: var(--text-sm); }
+
+/* 자료 관리 상자 (통계 자리를 대신) */
+.mg-mat { display: grid; gap: 6px; padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface-2); cursor: pointer; text-align: left; color: var(--color-text); font: inherit; font-size: var(--text-sm); align-self: start; }
+.mg-mat:hover, .mg-mat.on { border-color: var(--color-accent); }
+.mg-mat-row { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.mg-mat-row b { font-variant-numeric: tabular-nums; }
+.mg-mat-state em { font-style: normal; color: var(--color-accent); font-weight: 700; }
+.mg-mat-state .ok { color: var(--color-ok); font-weight: 700; }

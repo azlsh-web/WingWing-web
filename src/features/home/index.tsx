@@ -3,9 +3,9 @@
  *   맨 위: 학기 선택
  *   1열: 그 학기 과목 (상태 점: 빨강 깜빡 = 수업 중, 주황 = 전사본 대기 + 오른쪽 대기 수). ✏️로 순서 옮기기·지우기. 누르면 2열이 그 카드로
  *   2열: 과목 카드를 1열 순서대로 한 줄에 하나
- *   3열: 평소 비어 있고, 누르면 그 날 하루 · 🪄 · 📊
+ *   3열: 평소 비어 있고, 누르면 그 날 하루 · 🪄 (학습 통계는 나중에)
  */
-import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { GripVertical, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { HomeScreenProps } from '../../app/contracts';
@@ -17,7 +17,6 @@ import { DayPanel } from './DayPanel';
 import { SubjectCard, type HomeSide } from './SubjectCard';
 import { SubjectForm } from './SubjectForm';
 import { DEMO_NAME, createDemoSubject } from './demo';
-import { SubjectStats } from './Stats';
 import './home.css';
 
 function useNow(ms: number) {
@@ -70,13 +69,36 @@ export function HomeScreen({ onOpen, renderMagic }: HomeScreenProps) {
     catch { toast('순서를 저장하지 못했어요.', 'error'); }
     finally { setOrder(null); }
   }
-  function onDragOver(e: DragEvent, overId: string) {
+  // 순서 옮기기: ⠿를 누른 채 위아래로 끌면 그 줄이 손가락·마우스를 따라 자리를 바꾸고, 놓으면 저장
+  const listRef = useRef<HTMLUListElement>(null);
+  const dragOffset = useRef(0);
+  function onGripDown(e: ReactPointerEvent, id: string) {
     e.preventDefault();
-    if (!dragId || dragId === overId) return;
-    const ids = (order ?? inTerm.map((x) => x.subject.id)).filter((id) => id !== dragId);
-    ids.splice(ids.indexOf(overId), 0, dragId);
-    setOrder(ids);
+    const li = (e.currentTarget as HTMLElement).closest('li');
+    dragOffset.current = e.clientY - (li?.getBoundingClientRect().top ?? e.clientY);
+    setDragId(id);
+    setOrder(inTerm.map((x) => x.subject.id));
   }
+  useEffect(() => {
+    if (!dragId) return;
+    const move = (e: PointerEvent) => {
+      const ul = listRef.current;
+      if (!ul) return;
+      // 끄는 줄의 가운데가 다른 줄의 가운데를 넘으면 자리를 바꾼다
+      const rows = [...ul.querySelectorAll<HTMLElement>('li[data-id]')];
+      const center = e.clientY - dragOffset.current + (rows[0]?.offsetHeight ?? 0) / 2;
+      const others = rows.filter((r) => r.dataset.id !== dragId);
+      let at = others.findIndex((r) => center < r.getBoundingClientRect().top + r.offsetHeight / 2);
+      if (at < 0) at = others.length;
+      const ids = others.map((r) => r.dataset.id!);
+      ids.splice(at, 0, dragId);
+      setOrder((prev) => (prev && prev.join() === ids.join() ? prev : ids));
+    };
+    const up = () => { const ids = order; setDragId(null); if (ids) void saveOrder(ids); };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up, { once: true });
+    return () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
+  }, [dragId, order]); // eslint-disable-line react-hooks/exhaustive-deps -- 끄는 동안의 순서로 저장
   function onHandleKey(e: KeyboardEvent, id: string) {
     if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
     e.preventDefault();
@@ -134,15 +156,13 @@ export function HomeScreen({ onOpen, renderMagic }: HomeScreenProps) {
             ? <Button size="small" variant="primary" onClick={() => setManaging(false)}>완료</Button>
             : <button className="side-edit" onClick={() => setManaging(true)} aria-label="과목 순서 옮기기·지우기" title="순서 옮기기 · 지우기"><Pencil size={14} aria-hidden /></button>)}
         </div>
-        <ul className="side-list">
+        <ul className={`side-list ${dragId ? 'sorting' : ''}`} ref={listRef}>
           {list.map((x) => {
             const live = !!liveSession(x, now);
             const waiting = pendingTranscripts(x, now).length;
             return (
-              <li key={x.subject.id} className={dragId === x.subject.id ? 'dragging' : ''}
-                draggable={managing} onDragStart={() => setDragId(x.subject.id)} onDragOver={(e) => onDragOver(e, x.subject.id)}
-                onDragEnd={() => { setDragId(null); if (order) void saveOrder(order); }}>
-                {managing && <button className="side-grip" aria-label={`${x.subject.name} 순서 옮기기 (위·아래 화살표)`} onKeyDown={(e) => onHandleKey(e, x.subject.id)}><GripVertical size={14} aria-hidden /></button>}
+              <li key={x.subject.id} data-id={x.subject.id} className={dragId === x.subject.id ? 'dragging' : ''}>
+                {managing && <button className="side-grip" aria-label={`${x.subject.name} 순서 옮기기 (끌거나 위·아래 화살표)`} onPointerDown={(e) => onGripDown(e, x.subject.id)} onKeyDown={(e) => onHandleKey(e, x.subject.id)}><GripVertical size={14} aria-hidden /></button>}
                 <button className="side-row" onClick={() => pick(x.subject.id)} title={x.subject.name}>
                   <i className={`side-dot ${live ? 'live' : waiting ? 'wait' : ''}`} aria-label={live ? '수업 중' : waiting ? '전사본 대기' : undefined} />
                   <span className="side-name">{x.subject.name}</span>
@@ -185,7 +205,6 @@ export function HomeScreen({ onOpen, renderMagic }: HomeScreenProps) {
 
       <aside className="home-col3 col-scroll" aria-label="자세히">
         {sideSnap && side?.kind === 'magic' && renderMagic(sideSnap.subject.id, () => setSide(null), (nodeId) => onOpen({ subjectId: sideSnap.subject.id, nodeId }))}
-        {sideSnap && side?.kind === 'stats' && <SubjectStats snap={sideSnap} onClose={() => setSide(null)} />}
         {sideSnap && side?.kind === 'day' && side.date && <DayPanel key={side.date} snap={sideSnap} date={side.date} now={now} onClose={() => setSide(null)} />}
       </aside>
 
