@@ -1,7 +1,8 @@
 # Lead 인수인계 (2026-11-12 밤, 최종 갱신 2026-11-13)
 
-> **지금 상태 한 줄:** 로그인·권한(2절) 끝, **리팩토링(6절, L3, 2026-11-13) 끝** — schema v2(항목 블록·펫쌤 설명·출처 쪽)가 코드·화면·마이그레이션에 들어갔다. DB에 v2를 올리는 `db push`는 사용자가 터미널에서 한다(6절). 다음은 **3절 생명과학 만들기**. 2절의 "지금 멈춘 곳·남은 순서"는 끝난 기록이다.
+> **지금 상태 한 줄:** 로그인·권한(2절) 끝, **리팩토링(6절, L3, 2026-11-13) 끝** — schema v2(항목 블록·펫쌤 설명·출처 쪽)가 코드·화면·마이그레이션에 들어갔다. DB에도 v2가 올라갔다(사용자 db push, 11-13 확인). 다음은 **3절 생명과학 만들기**. 2절의 "지금 멈춘 곳·남은 순서"는 끝난 기록이다.
 
+> **한 장짜리 기준 지도: https://claude.ai/artifact/MFTXTBvgUN6CkZhmDqWcVk** (왜·화면·데이터·흐름·코드·결정·문서 전부). 글 버전은 `PROJECT_SPEC.md`·`docs/ARCHITECTURE.md`.
 > 다른 Claude 계정이 이어받을 때 **이 파일부터 끝까지** 읽는다. 사용자는 Lead(세션 ID `L…`)하고만 대화한다. 답은 항상 한국어.
 > 그다음 `AGENTS.md`, `CLAUDE.md`를 읽는다.
 
@@ -156,6 +157,7 @@
   - schema v2 + `supabase/migrations/20261113000000_content_v2.sql`(칸 추가만, `apply_plan`이 새 칸도 넣음, 고친 리비전은 출처 이어받음)
   - `core/content.ts`(항목·펫쌤 설명 묶기, 개념 N개 중 M개), 학습 화면이 v2 단원을 [항목 → 🐾 펫쌤 설명 → 출처 쪽 버튼]으로 그림, 🎧는 펫쌤 설명을 읽음. v1 옛 단원은 그대로
   - mock 시드에 v2 샘플 "9장 오픈소스 라이선스", 서버 `tests/migrations.postgres.ts`(모든 마이그레이션을 PGlite에 올려 v2 왕복 확인)
-- **사용자가 할 일**: 터미널에서 `npx supabase db push --remote --yes` (v2 마이그레이션 1개. 지우는 것 없음). 올리기 전에도 사이트는 지금처럼 돈다
+- DB: 사용자가 `npx supabase db push --remote --yes`로 올림 — `migration list --remote`에서 20261113000000 확인
+- 문서: 보드들을 지도 하나로 합침(위 링크). `PROJECT_SPEC.md`를 v2로 새로 쓰고 v1은 `docs/archive/`, `docs/AUTH.md` 마이그레이션 상태 갱신
 - **다음(3절)**: `tools/workflow/` + `docs/WORKFLOW.md`(지시서 zip·결과 형식·검사기·실행 기록), 결과를 `apply_plan` 모양(ApplyPlan v2)으로 만들어 관리자 API로 반영하는 스크립트(`server/scripts/`), 생명과학 1장부터
 - **남은 정리 후보**: 사이트 🪄 왕복(`core/roundtrip`)은 아직 v1 블록(bridge·concept·speech)을 만든다 — 친구들이 자기 과목을 만드는 단계에서 v2로. `docs/ORCA_SETUP.md`·`prompts/`는 손대지 않음

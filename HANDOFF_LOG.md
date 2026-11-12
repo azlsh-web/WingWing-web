@@ -11,6 +11,13 @@
 
 ---
 
+## [2026-11-13] Claude Lead L3 — 리팩토링 · schema v2 · 기준 지도 한 장
+
+- 커밋 2e95cd6(정리·폴더), 2b967a1(v2·화면), 이후 문서 정리. 자세한 건 `HANDOFF.md` 6절.
+- 기준 지도(한 장): https://claude.ai/artifact/MFTXTBvgUN6CkZhmDqWcVk — 예전 보드 셋은 이 계정에서 열리지 않음.
+- DB: `20261113000000_content_v2` 원격에 올라감(사용자 실행).
+- 다음: 생명과학 — `tools/workflow/`, `docs/WORKFLOW.md`, 관리자 반영 스크립트, 1장부터.
+
 ## [2026-11-11] Claude Lead — 사용자와 직접 화면·흐름 다듬기 (2026-11-10~11, 커밋 a48fac7 이후 23개)
 
 - **AI 왕복 = 작업 꾸러미 zip**: 🪄·⚔️ ② [📦 꾸러미 받기] → `지시서.md` + `자료/교재·강의노트·기출·기타/원본`(+⚔️는 `그림/`) zip 내려받기 + 한 줄 복사 → ③ 결과 zip(`answer.txt` + `figures/fig_N.png`) 끌어다 놓기. 글 붙여넣기는 예비. 무엇을 담을지는 사이트가 정함(반영 안 된 것만). `src/features/study/bundle.ts`, `zip.ts`(zip 읽기·만들기, 라이브러리 없음).

@@ -20,7 +20,7 @@ services/api · authApi                        services/*  과목 권한(access.
   - 과목 읽기 = 주인이거나 published + 열람 권한(canView). 과목 고치기 = 관리자이고 주인. 남의 과목·못 읽는 과목은 404.
   - 자기 기록은 `user_id = req.auth.id`로만. 본문의 `user_id`·`owner_id`·`subject_id`·`storage_path`는 버리고 서버가 채운다.
 - **가입 → 열람 신청 → 관리자 승인 → 열람**: 실습의 제보(submissions → restaurants) 구조를 그대로 본떴다. `access_requests`(신청) 승인 = `access_grants`(열람 권한) 생성 + 신청 상태 변경을 한 트랜잭션으로(`approve_wingwing_access_request`). 행 잠금, 이미 승인이면 기존 결과를 그대로 돌려줌.
-- **권한(grant)**: 계정 표(profiles·access_requests·access_grants)는 실습 schema.sql처럼 anon·authenticated `revoke all`, service_role만. 콘텐츠 표 잠금은 `supabase/pending/20261112030000_browser_lockdown.sql` — Render·Vercel 배포와 라이브 확인 뒤 Lead 신호로 올린다.
+- **권한(grant)**: 계정 표(profiles·access_requests·access_grants)는 실습 schema.sql처럼 anon·authenticated `revoke all`, service_role만. 콘텐츠 표 잠금은 `supabase/migrations/20261112060000_browser_lockdown.sql` — 2026-11-13 올림(공개 키로 표를 직접 읽으면 401).
 
 ## 데이터
 
@@ -30,8 +30,9 @@ services/api · authApi                        services/*  과목 권한(access.
 | `supabase/migrations/20261112040000_lab_accounts.sql` | **올림** | 위 schema.sql 내용 + `is_admin()`·`is_approved()`를 새 칸으로 |
 | `supabase/migrations/20261112000000_auth_profiles.sql` | 올림(이전 D1) | 처음 profiles·user_notes·published. 그때의 role·status·display_name 칸은 지우지 않고 남겼다(쓰지 않음) |
 | `supabase/migrations/20261112020000_server_run_as.sql` | 올림 | `run_as_user(user, fn, args)`: secret 키 요청에서 auth.uid()를 확인된 사용자로 두고 원래 함수(get_snapshot·apply_plan·undo_apply_job·delete_node·save_revision·create_postit) 호출 |
-| `supabase/migrations/20261112050000_admin_writes.sql` | 보류 | 첫 관리자 지정 직후 (잠금 전까지 브라우저 직접 쓰기도 관리자만) |
-| `supabase/pending/20261112030000_browser_lockdown.sql` | 보류 | 배포·라이브 확인 뒤: 모든 public 표·함수에서 anon·authenticated 권한 회수, Storage 정책 삭제 |
+| `supabase/migrations/20261112050000_admin_writes.sql` | 올림 | 콘텐츠 쓰기는 관리자만 |
+| `supabase/migrations/20261112060000_browser_lockdown.sql` | 올림 (11-13) | 모든 public 표·함수에서 anon·authenticated 권한 회수, Storage 정책 삭제 |
+| `supabase/migrations/20261113000000_content_v2.sql` | 올림 (11-13) | 콘텐츠 v2 칸 (docs/ARCHITECTURE.md §3) |
 
 ## 브라우저 (실습 client 구성)
 
