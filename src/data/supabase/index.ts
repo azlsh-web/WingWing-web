@@ -1,10 +1,10 @@
 /**
  * DataPort의 Supabase 구현. mock(src/data/mock/mockPort.ts)과 같은 동작을 한다.
- * - 로그인: 회원가입 화면이 아직 없어 익명 로그인으로 시작한다(같은 브라우저면 같은 사용자).
+ * - 로그인: 로그인 화면(src/features/auth)이 먼저 세션을 만든다. 여기서는 세션을 쓰기만 한다(익명 로그인 없음).
  * - 여러 행을 한 번에 바꾸는 일(적용·되돌리기·노드 삭제·리비전)은 DB 함수(supabase/migrations)가 한 트랜잭션으로 한다.
  * - 그림은 비공개 버킷 assets의 "<subject_id>/<asset_id>"에 두고, 화면에는 서명 URL로 보여 준다.
  */
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import type { DataPort } from '../port';
 import type {
   AIApplyJob,
@@ -22,6 +22,7 @@ import type {
   Subject,
   SubjectSnapshot,
 } from '../../types/schema';
+import { getSupabase } from './client';
 import { fromRow, fromRows, toRow } from './rows';
 
 type Row = Record<string, unknown>;
@@ -30,25 +31,35 @@ const URL_TTL = 60 * 60; // 서명 URL 유효 시간(초)
 /** 원본 파일 보관 상한 (Supabase 무료 플랜 업로드 한도 50MB보다 조금 작게) */
 export const MAX_ORIGINAL = 45 * 1024 * 1024;
 
-export function createSupabasePort(): DataPort {
-  const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-  const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
-  if (!url || !key) throw new Error('.env.local에 VITE_SUPABASE_URL과 VITE_SUPABASE_PUBLISHABLE_KEY가 없습니다.');
-  const sb: SupabaseClient = createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true } });
+/** get_snapshot RPC 결과(snake_case) → SubjectSnapshot. Express API도 같은 결과를 그대로 넘기므로 함께 쓴다 */
+export function snapshotFromRaw(raw: Record<string, Row[] | Row> | null): SubjectSnapshot {
+  if (!raw) throw new Error('과목을(를) 찾지 못했습니다.');
+  const list = (k: string) => (raw[k] as Row[] | undefined) ?? [];
+  const revisions: SubjectSnapshot['revisions'] = {};
+  for (const r of fromRows<BlockRevision>(list('revisions'))) revisions[r.blockId] = r;
+  return {
+    subject: fromRow<Subject>(raw.subject as Row),
+    exams: fromRows(list('exams')),
+    nodes: fromRows(list('nodes')),
+    blocks: fromRows(list('blocks')),
+    revisions,
+    assets: fromRows(list('assets')),
+    materials: fromRows(list('materials')),
+    quizzes: fromRows(list('quizzes')),
+    attempts: fromRows(list('attempts')),
+    quizStates: fromRows(list('quiz_states')),
+    lectures: fromRows(list('lectures')),
+    classEvents: fromRows(list('class_events')),
+  };
+}
 
-  // 첫 호출 때 한 번만 로그인한다
-  let session: Promise<Id> | null = null;
-  const uid = () =>
-    (session ??= (async () => {
-      const { data } = await sb.auth.getSession();
-      if (data.session) return data.session.user.id;
-      const { data: signed, error } = await sb.auth.signInAnonymously();
-      if (error || !signed.user) {
-        session = null;
-        throw new Error(`로그인하지 못했습니다: ${error?.message ?? '알 수 없는 오류'}`);
-      }
-      return signed.user.id;
-    })());
+export function createSupabasePort(sb: SupabaseClient = getSupabase()): DataPort {
+  // 세션은 로그인 화면이 만든다. 없으면(로그아웃 직후 등) 다시 로그인하게 한다
+  const uid = async (): Promise<Id> => {
+    const { data } = await sb.auth.getSession();
+    if (!data.session) throw new Error('로그인이 필요합니다. 다시 로그인해 주세요.');
+    return data.session.user.id;
+  };
 
   /** Supabase 응답에서 데이터를 꺼내고, 오류면 한국어 문장으로 던진다 */
   function ok<T>(res: { data: T; error: { message: string } | null }, what: string): T {
@@ -123,25 +134,7 @@ export function createSupabasePort(): DataPort {
 
     async getSnapshot(subjectId) {
       await uid();
-      const raw = ok(await sb.rpc('get_snapshot', { p_subject_id: subjectId }), '과목 불러오기') as Record<string, Row[] | Row> | null;
-      if (!raw) throw new Error('과목을(를) 찾지 못했습니다.');
-      const list = (k: string) => (raw[k] as Row[] | undefined) ?? [];
-      const revisions: SubjectSnapshot['revisions'] = {};
-      for (const r of fromRows<BlockRevision>(list('revisions'))) revisions[r.blockId] = r;
-      return {
-        subject: fromRow<Subject>(raw.subject as Row),
-        exams: fromRows(list('exams')),
-        nodes: fromRows(list('nodes')),
-        blocks: fromRows(list('blocks')),
-        revisions,
-        assets: fromRows(list('assets')),
-        materials: fromRows(list('materials')),
-        quizzes: fromRows(list('quizzes')),
-        attempts: fromRows(list('attempts')),
-        quizStates: fromRows(list('quiz_states')),
-        lectures: fromRows(list('lectures')),
-        classEvents: fromRows(list('class_events')),
-      };
+      return snapshotFromRaw(ok(await sb.rpc('get_snapshot', { p_subject_id: subjectId }), '과목 불러오기') as Record<string, Row[] | Row> | null);
     },
 
     async renameNode(id, label) {

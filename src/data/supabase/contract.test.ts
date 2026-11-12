@@ -2,6 +2,7 @@
  * 실제 Supabase 프로젝트에 붙어 mock과 같은 동작을 하는지 확인한다. 진짜 데이터를 만들고 지우므로 직접 켤 때만 돈다:
  *   SUPABASE_CONTRACT=1 npx vitest run src/data/supabase/contract.test.ts
  */
+import { createClient } from '@supabase/supabase-js';
 import { describe, expect, it } from 'vitest';
 import { planFromText } from '../../core';
 import type { SubjectSnapshot } from '../../types/schema';
@@ -9,6 +10,15 @@ import { createSupabasePort } from './index';
 
 // 브라우저 타입만 쓰는 프로젝트라 process는 globalThis에서 꺼낸다
 const on = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.SUPABASE_CONTRACT === '1';
+
+/** 익명 계정 하나로 포트를 만든다 (앱은 더 이상 익명 로그인을 하지 않는다).
+ *  ⚠ 쓰기를 관리자만으로 좁힌 뒤(supabase/pending/20261112010000_admin_writes.sql)에는 익명 계정이 과목을 못 만든다 */
+async function anonPort() {
+  const sb = createClient(import.meta.env.VITE_SUPABASE_URL as string, import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string, { auth: { persistSession: false } });
+  const { error } = await sb.auth.signInAnonymously();
+  if (error) throw error;
+  return createSupabasePort(sb);
+}
 
 const plan = (text: string, snap: SubjectSnapshot, mode: 'auto' | 'material' | 'lecture' | 'quiz', opts = {}) => {
   const r = planFromText(text, snap, mode, undefined, opts);
@@ -18,7 +28,7 @@ const plan = (text: string, snap: SubjectSnapshot, mode: 'auto' | 'material' | '
 
 describe.skipIf(!on)('Supabase 계약', () => {
   it('보관함 → 🦴 → 고치기·포스트잇 → 그림 자리 → 문제·풀이 → 🪄 → 덮어쓰기 → 되돌리기 → 남은 못 읽음 → 지우기', async () => {
-    const port = createSupabasePort();
+    const port = await anonPort();
     const me = await port.currentUserId();
     expect(me).toMatch(/[0-9a-f-]{36}/);
 
@@ -130,7 +140,7 @@ describe.skipIf(!on)('Supabase 계약', () => {
       await port.deleteLectureSession(lec.id);
 
       // 다른 사용자(새 익명 로그인)는 내 과목을 못 읽는다
-      const other = createSupabasePort();
+      const other = await anonPort();
       expect(await other.currentUserId()).not.toBe(me);
       await expect(other.getSnapshot(subject.id)).rejects.toThrow();
       expect(await other.listSubjects()).toHaveLength(0);
