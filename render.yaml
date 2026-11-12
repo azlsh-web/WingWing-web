@@ -14,8 +14,6 @@ services:
         value: "24"
       - key: SUPABASE_URL
         value: https://uusizoqdyauqsupmcjkx.supabase.co
-      - key: SUPABASE_PUBLISHABLE_KEY
-        sync: false
       - key: SUPABASE_SECRET_KEY
         sync: false
       - key: CLIENT_URL

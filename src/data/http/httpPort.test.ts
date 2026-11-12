@@ -48,10 +48,11 @@ describe('HTTP 데이터 포트', () => {
       if (c.url.endsWith('/snapshot')) return { status: 200, body: { snapshot: { subject: { id: SUBJECT, name: '생명과학', schedule: [] }, nodes: [], quiz_states: [] } } };
       if (c.url.endsWith('/api/attempts')) return { status: 201, body: { attempt: { id: 'a', quiz_id: 'q', is_correct: true } } };
       if (c.url.endsWith('/signed-url')) return { status: 200, body: { url: 'https://signed/x' } };
-      if (c.url.endsWith('/storage/upload-url')) return { status: 200, body: { path: (c.body as { path: string }).path, token: 'up-tok' } };
-      if (c.url.includes('/api/admin/rows/assets') && c.method === 'POST') return { status: 201, body: { rows: [{ ...(c.body as { rows: object }).rows, created_at: 't' }] } };
-      if (c.url.includes('/api/admin/rows/nodes/')) return { status: 200, body: { row: { id: 'n', label: '새 이름' } } };
-      if (c.url.endsWith('/api/admin/rpc/apply_plan')) return { status: 200, body: { data: { id: 'job', subject_id: SUBJECT } } };
+      if (c.url.endsWith('/assets/upload-url')) return { status: 200, body: { id: 'g1', path: `${SUBJECT}/g1`, token: 'up-tok' } };
+      if (c.url.endsWith(`/api/admin/subjects/${SUBJECT}/assets`)) return { status: 201, body: { asset: { ...(c.body as object), subject_id: SUBJECT, storage_path: `${SUBJECT}/g1` } } };
+      if (c.url.endsWith('/api/admin/subjects') && c.method === 'POST') return { status: 201, body: { subject: { id: 's', ...(c.body as object) } } };
+      if (c.url.includes('/api/admin/nodes/')) return { status: 204 };
+      if (c.url.endsWith(`/api/admin/subjects/${SUBJECT}/apply`)) return { status: 200, body: { job: { id: 'job', subject_id: SUBJECT } } };
       return { status: 200, body: { subjects: [] } };
     });
     const uploads: { path: string; token: string }[] = [];
@@ -92,22 +93,23 @@ describe('HTTP 데이터 포트', () => {
     await expect(port.createSubject({ name: 'x', schedule: [] })).rejects.toThrow(READ_ONLY_MESSAGE);
     expect(f.calls).toHaveLength(0);
   });
-  it('관리자 쓰기도 API로: 행 고치기 · RPC', async () => {
+  it('관리자 쓰기는 기능별 엔드포인트로', async () => {
     const { port, f } = setup('admin');
     await port.renameNode('n', '새 이름');
-    expect(f.calls[0]).toMatchObject({ method: 'PATCH', url: 'http://api.test/api/admin/rows/nodes/n', body: { label: '새 이름' } });
-    const job = await port.applyPlan({ job: { id: 'job' }, nodes: [], summaryUpdates: [], blocks: [], revisions: [], blockPointers: [], quizzes: [] } as unknown as Parameters<DataPort['applyPlan']>[0]);
+    expect(f.calls[0]).toMatchObject({ method: 'PATCH', url: 'http://api.test/api/admin/nodes/n', body: { label: '새 이름' } });
+    await port.createSubject({ name: '생명과학', schedule: [], exams: [{ name: '중간', examType: 'open-book', scopeNodeIds: [] }] });
+    expect(f.calls[1]?.body).toEqual({ name: '생명과학', schedule: [], exams: [{ name: '중간', exam_type: 'open-book', scope_node_ids: [] }] });
+    const job = await port.applyPlan({ job: { id: 'job', subjectId: SUBJECT }, nodes: [], summaryUpdates: [], blocks: [], revisions: [], blockPointers: [], quizzes: [] } as unknown as Parameters<DataPort['applyPlan']>[0]);
     expect(job).toMatchObject({ id: 'job', subjectId: SUBJECT });
-    expect(f.calls[1]?.url).toBe('http://api.test/api/admin/rpc/apply_plan');
-    expect((f.calls[1]?.body as { p: { summary_updates: unknown[] } }).p.summary_updates).toEqual([]);
+    expect(f.calls[2]?.url).toBe(`http://api.test/api/admin/subjects/${SUBJECT}/apply`);
+    expect((f.calls[2]?.body as { p: { summary_updates: unknown[] } }).p.summary_updates).toEqual([]);
   });
-  it('그림 올리기: 서버에서 업로드 주소 → Storage에 직접 → 행 저장', async () => {
+  it('그림 올리기: 서버가 정한 자리 → Storage에 직접 → 행 저장', async () => {
     const { port, f, uploads } = setup('admin');
     const asset = await port.uploadAsset({ subjectId: SUBJECT, key: 'fig1', blob: new Blob(['x'], { type: 'image/png' }) });
-    expect(uploads).toHaveLength(1);
-    expect(uploads[0]?.token).toBe('up-tok');
-    expect(uploads[0]?.path.startsWith(`${SUBJECT}/`)).toBe(true);
-    expect(f.calls.map((c) => c.url)).toEqual(['http://api.test/api/admin/storage/upload-url', 'http://api.test/api/admin/rows/assets']);
-    expect(asset).toMatchObject({ subjectId: SUBJECT, key: 'fig1', storagePath: uploads[0]?.path });
+    expect(uploads).toEqual([{ path: `${SUBJECT}/g1`, token: 'up-tok' }]);
+    expect(f.calls.map((c) => c.url)).toEqual([`http://api.test/api/admin/subjects/${SUBJECT}/assets/upload-url`, `http://api.test/api/admin/subjects/${SUBJECT}/assets`]);
+    expect(f.calls[1]?.body).toEqual({ id: 'g1', key: 'fig1' });
+    expect(asset).toMatchObject({ subjectId: SUBJECT, key: 'fig1', storagePath: `${SUBJECT}/g1` });
   });
 });

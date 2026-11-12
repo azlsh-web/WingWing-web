@@ -25,9 +25,7 @@ import { MAX_ORIGINAL, snapshotFromRaw } from '../supabase';
 import { fromRow, fromRows, toRow } from '../supabase/rows';
 import type { Api } from './api';
 
-type Row = Record<string, unknown>;
 const URL_TTL_MS = 55 * 60 * 1000; // 서버 서명 URL은 1시간 → 조금 일찍 새로 받는다
-const MATERIAL_COLUMNS = 'id, subject_id, name, kind, page_count, page_chars, storage_path, file_parts, applied_through, applied_at, created_at';
 
 export const READ_ONLY_MESSAGE = '열람 계정은 내용을 고칠 수 없어요. 풀이·펜 표시만 저장돼요.';
 
@@ -50,14 +48,8 @@ export function createHttpPort(opts: { api: Api; userId: () => Promise<Id>; role
     for (const k of urlCache.keys()) if (k.startsWith(`${path}|`)) urlCache.delete(k);
   };
 
-  async function put(path: string, blob: Blob, upsert = false) {
-    const { token } = await api.uploadUrl(path, upsert);
-    await upload(path, token, blob);
-  }
-
   /** 빈 값으로 지우는 것도 반영되게 undefined 대신 null */
   const withNulls = (obj: object) => Object.fromEntries(Object.entries(toRow(obj)).map(([k, v]) => [k, v ?? null]));
-  const one = (rows: Row[]) => rows[0] as Row;
 
   // ── 열람 · 자기 기록 (승인된 사람 누구나)
   const reader: Pick<DataPort, 'currentUserId' | 'listSubjects' | 'getSnapshot' | 'getAssetUrl' | 'getMaterialFileUrl' | 'listMarks' | 'addMark' | 'deleteMarks' | 'addAttempt' | 'saveQuizUserState'> = {
@@ -83,127 +75,86 @@ export function createHttpPort(opts: { api: Api; userId: () => Promise<Id>; role
     saveQuizUserState: ({ quizId, ...rest }) => api.saveQuizState<QuizUserState>(quizId, rest),
   };
 
-  // ── 관리자 쓰기 (2단계). supabase 포트(src/data/supabase/index.ts)와 같은 동작
+  // ── 관리자 쓰기 (2단계): 기능별 엔드포인트. supabase 포트(src/data/supabase/index.ts)와 같은 동작
+  const A = api.admin;
   const writer: Omit<DataPort, keyof typeof reader> = {
-    async createSubject(input) {
-      const { exams = [], ...rest } = input;
-      const subject = fromRow<Subject>(one(await api.insertRows('subjects', toRow(rest))));
-      if (exams.length) await api.insertRows('exams', exams.map((e) => toRow({ ...e, subjectId: subject.id })));
-      return subject;
+    async createSubject({ exams = [], ...rest }) {
+      return fromRow<Subject>(await A.createSubject({ ...toRow(rest), exams: exams.map(toRow) }));
     },
     async updateSubject(id, patch) {
-      return fromRow<Subject>(await api.updateRow('subjects', id, withNulls(patch)));
+      return fromRow<Subject>(await A.updateSubject(id, withNulls(patch)));
     },
-    async deleteSubject(id) {
-      const assets = await api.rows('assets', { subject_id: id, select: 'storage_path' });
-      await api.deleteRow('subjects', id);
-      await api.removeFiles(assets.map((a) => String(a.storage_path ?? '')).filter((p) => p && !p.startsWith('data:'))).catch(() => {});
-    },
+    deleteSubject: (id) => A.deleteSubject(id),
+    reorderSubjects: (ids) => A.reorderSubjects(ids),
     async saveExam(exam) {
-      return fromRow<Exam>(one(await api.insertRows('exams', toRow(exam), { upsert: !!exam.id })));
+      return fromRow<Exam>(await A.saveExam(exam.subjectId, toRow(exam)));
     },
-    async deleteExam(id) {
-      await api.deleteRow('exams', id);
+    deleteExam: (id) => A.deleteExam(id),
+    async saveClassEvent(input) {
+      return fromRow<ClassEvent>(await A.saveClassEvent(input.subjectId, withNulls(input)));
     },
-    async reorderSubjects(ids) {
-      await Promise.all(ids.map((id, i) => api.updateRow('subjects', id, { sort_order: i })));
-    },
-    async saveClassEvent({ id, ...rest }) {
-      const row = withNulls(rest);
-      return fromRow<ClassEvent>(id ? await api.updateRow('class_events', id, row) : one(await api.insertRows('class_events', row)));
-    },
-    async deleteClassEvent(id) {
-      await api.deleteRow('class_events', id);
-    },
+    deleteClassEvent: (id) => A.deleteClassEvent(id),
 
-    async renameNode(id, label) {
-      await api.updateRow('nodes', id, { label });
-    },
-    async deleteNode(id) {
-      await api.rpc('delete_node', { p_node_id: id });
-    },
+    renameNode: (id, label) => A.renameNode(id, label),
+    deleteNode: (id) => A.deleteNode(id),
     async saveRevision({ blockId, draft, source, baseRevisionId }) {
-      const rev = await api.rpc<Row>('save_revision', { p_block_id: blockId, p_markdown: draft.markdown, p_media_keys: draft.mediaKeys, p_source: source, p_base_revision_id: baseRevisionId });
-      return fromRow<BlockRevision>(rev);
+      return fromRow<BlockRevision>(await A.saveRevision(blockId, { markdown: draft.markdown, media_keys: draft.mediaKeys, source, base_revision_id: baseRevisionId }));
     },
     async listRevisions(blockId) {
-      return fromRows<BlockRevision>(await api.rows('block_revisions', { block_id: blockId, order: 'created_at.desc' }));
+      return fromRows<BlockRevision>(await A.listRevisions(blockId));
     },
     async createPostit(nodeId, draft) {
-      return fromRow<ContentBlock>(await api.rpc<Row>('create_postit', { p_node_id: nodeId, p_markdown: draft.markdown, p_media_keys: draft.mediaKeys }));
+      return fromRow<ContentBlock>(await A.createPostit(nodeId, { markdown: draft.markdown, media_keys: draft.mediaKeys }));
     },
-    async deleteBlock(id) {
-      await api.deleteRow('content_blocks', id);
-    },
+    deleteBlock: (id) => A.deleteBlock(id),
 
     async createMaterial({ file, parts, ...input }) {
-      const id = crypto.randomUUID();
-      // 원본은 "<subject_id>/materials/<id>", 큰 원본은 조각(.1 .2 …) — supabase 포트와 같은 경로
-      const base = `${input.subjectId}/materials/${id}`;
-      const uploads = parts?.length
-        ? parts.map((p, i) => ({ path: `${base}.${i + 1}`, blob: p.blob }))
-        : file && file.size <= MAX_ORIGINAL ? [{ path: base, blob: file }] : [];
+      // 큰 원본은 쪽 범위 조각(.1 .2 …), 너무 크면 원본 없이 글자만 — supabase 포트와 같은 규칙
+      const blobs = parts?.length ? parts.map((p) => p.blob) : file && file.size <= MAX_ORIGINAL ? [file] : [];
+      const { id, uploads } = await A.materialUploads(input.subjectId, parts?.length ?? 0);
       const done: string[] = [];
       try {
-        for (const u of uploads) {
-          await put(u.path, u.blob);
-          done.push(u.path);
+        if (blobs.length) {
+          for (const [i, u] of uploads.entries()) {
+            await upload(u.path, u.token, blobs[i]!);
+            done.push(u.path);
+          }
         }
         const pages = input.pages ?? [];
         const row = toRow({
-          ...input, id, pages, pageChars: pages.map((p) => p.text.length),
-          storagePath: uploads.length ? base : undefined,
+          ...input, id, pages, pageChars: pages.map((p) => p.text.length), hasFile: blobs.length > 0,
           fileParts: parts?.length ? parts.map(({ from, through }) => ({ from, through })) : undefined,
         });
-        return fromRow<Material>(one(await api.insertRows('materials', row, { select: MATERIAL_COLUMNS })));
+        return fromRow<Material>(await A.saveMaterial(input.subjectId, row));
       } catch (e) {
-        await api.removeFiles(done).catch(() => {});
+        await A.removeFiles(input.subjectId, done).catch(() => {});
         throw e;
       }
     },
-    async getMaterialPages(id, from = 1, to = Number.MAX_SAFE_INTEGER) {
-      const row = (await api.rows('materials', { id, select: 'pages' }))[0] as { pages?: { page: number; text: string }[] } | undefined;
-      return (row?.pages ?? []).filter((p) => p.page >= from && p.page <= to);
-    },
-    async deleteMaterial(id) {
-      const row = (await api.rows('materials', { id, select: 'storage_path, file_parts' }))[0] as { storage_path: string | null; file_parts: unknown[] | null } | undefined;
-      await api.deleteRow('materials', id);
-      const base = row?.storage_path;
-      if (base) await api.removeFiles(row.file_parts?.length ? row.file_parts.map((_, i) => `${base}.${i + 1}`) : [base]).catch(() => {});
-    },
+    getMaterialPages: (id, from = 1, to) => A.materialPages(id, from, to),
+    deleteMaterial: (id) => A.deleteMaterial(id),
 
-    async uploadAsset({ blob, ...meta }) {
-      const id = crypto.randomUUID();
-      const path = `${meta.subjectId}/${id}`;
-      await put(path, blob);
-      try {
-        return fromRow<Asset>(one(await api.insertRows('assets', toRow({ ...meta, id, storagePath: path }))));
-      } catch (e) {
-        await api.removeFiles([path]).catch(() => {}); // 행을 못 넣었으면 파일도 치운다
-        throw e instanceof Error && e.message.includes('duplicate') ? new Error(`그림 키 ${meta.key}가 이미 있습니다.`) : e;
-      }
+    async uploadAsset({ blob, subjectId, key, caption }) {
+      const spot = await A.assetUpload(subjectId);
+      await upload(spot.path, spot.token, blob);
+      return fromRow<Asset>(await A.saveAsset(subjectId, { id: spot.id, key, caption })); // 행을 못 넣으면 서버가 파일을 치운다
     },
     async fillAsset(asset, blob) {
-      const path = `${asset.subjectId}/${asset.id}`;
-      await put(path, blob, true);
-      forget(path);
-      return fromRow<Asset>(await api.updateRow('assets', asset.id, { storage_path: path }));
+      const spot = await A.assetFillUpload(asset.id);
+      await upload(spot.path, spot.token, blob);
+      forget(spot.path);
+      return fromRow<Asset>(await A.assetFilled(asset.id));
     },
 
-    async retireQuiz(id) {
-      await api.updateRow('quizzes', id, { retired: true });
-    },
+    retireQuiz: (id) => A.retireQuiz(id),
 
-    async saveLectureSession({ id, ...rest }) {
-      const row = toRow(rest);
-      return fromRow<LectureSession>(id ? await api.updateRow('lecture_sessions', id, row) : one(await api.insertRows('lecture_sessions', row)));
+    async saveLectureSession(input) {
+      return fromRow<LectureSession>(await A.saveLecture(input.subjectId, toRow(input)));
     },
-    async deleteLectureSession(id) {
-      await api.deleteRow('lecture_sessions', id);
-    },
+    deleteLectureSession: (id) => A.deleteLecture(id),
 
     async applyPlan(plan) {
-      // 인자 모양은 supabase 포트와 같다. 서버는 그대로 apply_plan에 넘긴다
+      // 인자 모양은 supabase 포트와 같다. 서버는 과목만 확인하고 그대로 apply_plan에 넘긴다
       const p = {
         job: toRow(plan.job),
         nodes: plan.nodes.map(toRow),
@@ -219,14 +170,11 @@ export function createHttpPort(opts: { api: Api; userId: () => Promise<Id>; role
         applied_lecture_ids: plan.appliedLectureIds ?? [],
         material_progress: plan.materialProgress ?? [],
       };
-      return fromRow<AIApplyJob>(await api.rpc<Row>('apply_plan', { p }));
+      return fromRow<AIApplyJob>(await A.apply(plan.job.subjectId, p));
     },
-    async undoApplyJob(jobId) {
-      const paths = (await api.rpc<string[] | null>('undo_apply_job', { p_job_id: jobId })) ?? [];
-      await api.removeFiles(paths.filter(Boolean)).catch(() => {}); // 빈 그림 자리는 파일이 없다
-    },
+    undoApplyJob: (jobId) => A.undoApply(jobId), // 그림 파일은 서버가 지운다
     async listApplyJobs(subjectId) {
-      return fromRows<AIApplyJob>(await api.rows('ai_apply_jobs', { subject_id: subjectId, order: 'applied_at.desc' }));
+      return fromRows<AIApplyJob>(await A.listApplyJobs(subjectId));
     },
   };
 

@@ -4,7 +4,7 @@
  */
 import type { RequestHandler } from 'express';
 import { HttpError } from '../errors.js';
-import type { AuthContext, Services } from '../types.js';
+import type { AuthContext, ProfileRow, Repo } from '../types.js';
 
 export function bearerToken(header: string | undefined): string | null {
   if (!header) return null;
@@ -12,16 +12,20 @@ export function bearerToken(header: string | undefined): string | null {
   return scheme?.toLowerCase() === 'bearer' && token ? token : null;
 }
 
-export function createAuthMiddleware(services: Pick<Services, 'verifyToken' | 'getProfile'>) {
+export async function getProfile(repo: Repo, userId: string): Promise<ProfileRow | null> {
+  return ((await repo.find('profiles', { id: userId }))[0] as ProfileRow | undefined) ?? null;
+}
+
+export function createAuthMiddleware(repo: Repo) {
   /** 토큰 확인(getUser) → profiles 조회 → req.auth */
   const isAuthenticated: RequestHandler = async (req, _res, next) => {
     const token = bearerToken(req.header('authorization'));
     if (!token) throw new HttpError(401, 'unauthenticated', '로그인이 필요합니다.');
-    const user = await services.verifyToken(token);
+    const user = await repo.verifyToken(token);
     if (!user) throw new HttpError(401, 'invalid_token', '로그인이 만료됐습니다. 다시 로그인해 주세요.');
-    const profile = await services.getProfile(user.id);
+    const profile = await getProfile(repo, user.id);
     if (!profile) throw new HttpError(403, 'no_profile', '계정 정보를 찾지 못했습니다. 관리자에게 문의해 주세요.');
-    const auth: AuthContext = { id: user.id, email: user.email ?? profile.email, role: profile.role, status: profile.status, token };
+    const auth: AuthContext = { id: user.id, email: user.email ?? profile.email, role: profile.role, status: profile.status };
     req.auth = auth;
     next();
   };
@@ -44,10 +48,10 @@ export function createAuthMiddleware(services: Pick<Services, 'verifyToken' | 'g
   return { isAuthenticated, requireApproved, requireAdmin };
 }
 
+export type Guards = ReturnType<typeof createAuthMiddleware>;
+
 /** isAuthenticated 뒤에서만 쓴다 — 순서를 잘못 붙이면 401로 막는다 */
 export function need(auth: AuthContext | undefined): AuthContext {
   if (!auth) throw new HttpError(401, 'unauthenticated', '로그인이 필요합니다.');
   return auth;
 }
-
-export type Guards = ReturnType<typeof createAuthMiddleware>;

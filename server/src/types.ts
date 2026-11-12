@@ -1,6 +1,7 @@
 /** 서버가 다루는 모양. 브라우저 쪽 같은 타입은 src/types/auth.ts */
 export type Role = 'admin' | 'user';
 export type AccessStatus = 'pending' | 'approved' | 'rejected';
+export type Row = Record<string, unknown>;
 
 /** public.profiles 한 행 (DB 열 이름 그대로) */
 export type ProfileRow = {
@@ -20,8 +21,6 @@ export type AuthContext = {
   email: string | null;
   role: Role;
   status: AccessStatus;
-  /** 사용자 토큰 — 이 사람 권한(RLS)으로 DB를 부를 때 쓴다 */
-  token: string;
 };
 
 declare module 'express-serve-static-core' {
@@ -30,45 +29,24 @@ declare module 'express-serve-static-core' {
   }
 }
 
-type Row = Record<string, unknown>;
+/** 거르기: 값이 배열이면 "그 중 하나"(in), 아니면 같음(eq) */
+export type Filters = Record<string, string | number | boolean | null | string[]>;
 
-/** 사용자 토큰으로 부르는 DB 일 — RLS가 그대로 걸려 두 번 막힌다 */
-export interface UserData {
-  listSubjects(opts: { ownerId?: string; publishedOnly?: boolean }): Promise<Row[]>;
-  /** get_snapshot RPC 결과 그대로. 못 읽으면 null */
-  getSnapshot(subjectId: string): Promise<Row | null>;
-  signFile(path: string, download?: string): Promise<string | null>;
-  listMarks(subjectId: string): Promise<Row[]>;
-  addMark(row: Row): Promise<Row>;
-  deleteMarks(ids: string[]): Promise<void>;
-  addAttempt(row: Row): Promise<Row>;
-  saveQuizState(row: Row): Promise<Row>;
-  listNotes(subjectId: string): Promise<Row[]>;
-  createNote(row: Row): Promise<Row>;
-  updateNote(id: string, markdown: string): Promise<Row | null>;
-  deleteNote(id: string): Promise<void>;
-}
-
-/** 관리자 쓰기 (2단계) — 사용자 토큰으로. 표·함수 이름은 라우트에서 허락한 것만 온다 */
-export interface AdminData {
-  rpc(fn: string, args: Row): Promise<unknown>;
-  select(table: string, q: { filters: (readonly [string, string])[]; orders: { col: string; ascending: boolean }[]; select?: string }): Promise<Row[]>;
-  insert(table: string, rows: Row[], opts: { upsert: boolean; select?: string }): Promise<Row[]>;
-  update(table: string, id: string, patch: Row): Promise<Row | null>;
-  remove(table: string, id: string): Promise<void>;
-  ownsSubject(subjectId: string, adminId: string): Promise<boolean>;
-  uploadUrl(path: string, upsert: boolean): Promise<{ path: string; token: string; signedUrl: string }>;
-  removeFiles(paths: string[]): Promise<void>;
-}
-
-/** secret 키로 부르는 일 — 토큰 확인·프로필·관리자 일 */
-export interface Services {
+/**
+ * DB 저장소 — 모두 secret 키로 부른다(RLS를 건너뛴다). 그래서 누가 무엇을 할 수 있는지는 라우트(컨트롤러)가 먼저 정한다.
+ * 표 이름·열 이름은 라우트 코드가 정한 것만 들어온다(요청에서 그대로 받지 않는다).
+ */
+export interface Repo {
   verifyToken(token: string): Promise<{ id: string; email: string | null } | null>;
-  getProfile(userId: string): Promise<ProfileRow | null>;
-  forUser(token: string): UserData;
-  forAdmin(token: string): AdminData;
-  listAccessRequests(status: AccessStatus | 'all'): Promise<ProfileRow[]>;
-  /** review_access_request RPC (한 트랜잭션, 중복 요청이면 changed: false) */
-  reviewAccess(reviewerId: string, userId: string, decision: 'approved' | 'rejected'): Promise<{ profile: ProfileRow; changed: boolean }>;
-  setPublished(adminId: string, subjectId: string, published: boolean): Promise<Row | null>;
+  find(table: string, filters: Filters, opts?: { select?: string; order?: { col: string; ascending?: boolean }[] }): Promise<Row[]>;
+  insert(table: string, rows: Row[], opts?: { upsert?: boolean; select?: string }): Promise<Row[]>;
+  update(table: string, filters: Filters, patch: Row): Promise<Row[]>;
+  remove(table: string, filters: Filters): Promise<void>;
+  /** DB 함수를 그대로 */
+  rpc(fn: string, args: Row): Promise<unknown>;
+  /** DB 함수를 "그 사용자로" (run_as_user: auth.uid() = userId) */
+  rpcAs(userId: string, fn: string, args: Row): Promise<unknown>;
+  signUrl(path: string, download?: string): Promise<string | null>;
+  uploadUrl(path: string, upsert: boolean): Promise<{ path: string; token: string }>;
+  removeFiles(paths: string[]): Promise<void>;
 }

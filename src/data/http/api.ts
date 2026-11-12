@@ -20,6 +20,8 @@ export class ApiError extends Error {
 }
 
 export type Api = ReturnType<typeof createApi>;
+/** 서버가 준 서명 업로드 자리 */
+export type Upload = { path: string; token: string };
 
 export function createApi(baseUrl: string, getToken: () => Promise<string | null>, fetchFn: typeof fetch = (...a) => fetch(...a)) {
   const base = baseUrl.replace(/\/$/, '');
@@ -90,28 +92,39 @@ export function createApi(baseUrl: string, getToken: () => Promise<string | null
       await call('DELETE', `/api/notes/${id}`);
     },
 
-    // 관리자 쓰기 (2단계) — 행·인자는 DB 모양(snake_case) 그대로
-    async rpc<T = unknown>(fn: string, args: Row): Promise<T> {
-      return (await call<{ data: T }>('POST', `/api/admin/rpc/${fn}`, args)).data;
-    },
-    async rows(table: string, query: Record<string, string> = {}): Promise<Row[]> {
-      const qs = new URLSearchParams(query).toString();
-      return (await call<{ rows: Row[] }>('GET', `/api/admin/rows/${table}${qs ? `?${qs}` : ''}`)).rows;
-    },
-    async insertRows(table: string, rows: Row | Row[], opts: { upsert?: boolean; select?: string } = {}): Promise<Row[]> {
-      return (await call<{ rows: Row[] }>('POST', `/api/admin/rows/${table}`, { rows, ...opts })).rows;
-    },
-    async updateRow(table: string, id: Id, patch: Row): Promise<Row> {
-      return (await call<{ row: Row }>('PATCH', `/api/admin/rows/${table}/${id}`, patch)).row;
-    },
-    async deleteRow(table: string, id: Id): Promise<void> {
-      await call('DELETE', `/api/admin/rows/${table}/${id}`);
-    },
-    async uploadUrl(path: string, upsert = false): Promise<{ path: string; token: string }> {
-      return call('POST', '/api/admin/storage/upload-url', { path, upsert });
-    },
-    async removeFiles(paths: string[]): Promise<void> {
-      if (paths.length) await call('POST', '/api/admin/storage/remove', { paths });
+    // 관리자 쓰기 (2단계) — 기능별 엔드포인트. 행은 DB 모양(snake_case) 그대로 주고받는다
+    admin: {
+      createSubject: async (row: Row) => (await call<{ subject: Row }>('POST', '/api/admin/subjects', row)).subject,
+      updateSubject: async (id: Id, patch: Row) => (await call<{ subject: Row }>('PATCH', `/api/admin/subjects/${id}`, patch)).subject,
+      deleteSubject: (id: Id) => call<void>('DELETE', `/api/admin/subjects/${id}`),
+      reorderSubjects: (ids: Id[]) => call<void>('PUT', '/api/admin/subjects/order', { ids }),
+      saveExam: async (subjectId: Id, row: Row) => (await call<{ row: Row }>('POST', `/api/admin/subjects/${subjectId}/exams`, row)).row,
+      deleteExam: (id: Id) => call<void>('DELETE', `/api/admin/exams/${id}`),
+      saveClassEvent: async (subjectId: Id, row: Row) => (await call<{ row: Row }>('POST', `/api/admin/subjects/${subjectId}/class-events`, row)).row,
+      deleteClassEvent: (id: Id) => call<void>('DELETE', `/api/admin/class-events/${id}`),
+      renameNode: (id: Id, label: string) => call<void>('PATCH', `/api/admin/nodes/${id}`, { label }),
+      deleteNode: (id: Id) => call<void>('DELETE', `/api/admin/nodes/${id}`),
+      listRevisions: async (blockId: Id) => (await call<{ revisions: Row[] }>('GET', `/api/admin/blocks/${blockId}/revisions`)).revisions,
+      saveRevision: async (blockId: Id, body: Row) => (await call<{ revision: Row }>('POST', `/api/admin/blocks/${blockId}/revisions`, body)).revision,
+      createPostit: async (nodeId: Id, body: Row) => (await call<{ block: Row }>('POST', `/api/admin/nodes/${nodeId}/postits`, body)).block,
+      deleteBlock: (id: Id) => call<void>('DELETE', `/api/admin/blocks/${id}`),
+      retireQuiz: (id: Id) => call<void>('POST', `/api/admin/quizzes/${id}/retire`),
+      saveLecture: async (subjectId: Id, row: Row) => (await call<{ lecture: Row }>('POST', `/api/admin/subjects/${subjectId}/lectures`, row)).lecture,
+      deleteLecture: (id: Id) => call<void>('DELETE', `/api/admin/lectures/${id}`),
+      apply: async (subjectId: Id, p: Row) => (await call<{ job: Row }>('POST', `/api/admin/subjects/${subjectId}/apply`, { p })).job,
+      undoApply: (jobId: Id) => call<void>('POST', `/api/admin/apply-jobs/${jobId}/undo`),
+      listApplyJobs: async (subjectId: Id) => (await call<{ jobs: Row[] }>('GET', `/api/admin/subjects/${subjectId}/apply-jobs`)).jobs,
+      // 자료·그림: ① 올릴 곳 → ② Storage에 직접 → ③ 행
+      materialUploads: (subjectId: Id, parts: number) => call<{ id: Id; uploads: Upload[] }>('POST', `/api/admin/subjects/${subjectId}/materials/upload-urls`, { parts }),
+      saveMaterial: async (subjectId: Id, row: Row) => (await call<{ material: Row }>('POST', `/api/admin/subjects/${subjectId}/materials`, row)).material,
+      materialPages: async (id: Id, from: number, to?: number) =>
+        (await call<{ pages: { page: number; text: string }[] }>('GET', `/api/admin/materials/${id}/pages?from=${from}${to === undefined ? '' : `&to=${to}`}`)).pages,
+      deleteMaterial: (id: Id) => call<void>('DELETE', `/api/admin/materials/${id}`),
+      assetUpload: (subjectId: Id) => call<Upload & { id: Id }>('POST', `/api/admin/subjects/${subjectId}/assets/upload-url`),
+      saveAsset: async (subjectId: Id, body: { id: Id; key: string; caption?: string }) => (await call<{ asset: Row }>('POST', `/api/admin/subjects/${subjectId}/assets`, body)).asset,
+      assetFillUpload: (assetId: Id) => call<Upload>('POST', `/api/admin/assets/${assetId}/fill-url`),
+      assetFilled: async (assetId: Id) => (await call<{ asset: Row }>('POST', `/api/admin/assets/${assetId}/filled`)).asset,
+      removeFiles: (subjectId: Id, paths: string[]) => (paths.length ? call<void>('POST', `/api/admin/subjects/${subjectId}/files/remove`, { paths }) : Promise.resolve()),
     },
 
     // 관리자
