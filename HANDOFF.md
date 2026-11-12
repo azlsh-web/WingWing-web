@@ -1,4 +1,6 @@
-# Lead 인수인계 (2026-11-12 밤)
+# Lead 인수인계 (2026-11-12 밤, 최종 갱신 2026-11-13)
+
+> **지금 상태 한 줄:** 로그인·권한(2절)은 **모두 끝나 라이브에 배포됨**. 다음 할 일은 **3절 생명과학 만들기**부터 시작이다(아직 아무것도 안 함). 2절의 "지금 멈춘 곳·남은 순서"는 끝난 기록이다.
 
 > 다른 Claude 계정이 이어받을 때 **이 파일부터 끝까지** 읽는다. 사용자는 Lead(세션 ID `L…`)하고만 대화한다. 답은 항상 한국어.
 > 그다음 `AGENTS.md`, `CLAUDE.md`를 읽는다.
@@ -71,7 +73,19 @@
   - Redirect URLs에 `http://127.0.0.1:5173/auth/callback` 추가 요청함(확인은 로그인 시험으로)
   - `d1-auth/server/.env` 채움(형식 확인함)
 - **확인됨**: `db:check`, `auth:check`, `test:live` 전부 통과. 401→403→승인→읽기 왕복 성공, 남은 시험 데이터 0.
-- **지금 멈춘 곳**
+- **✅ 끝남 (2026-11-13)**
+  - azlsh@ajou.ac.kr = admin(change-user-type)
+  - admin_writes, browser_lockdown(`20261112060000`) 원격에 올라감. 공개 키로 표를 직접 읽으면 401 확인
+  - D1 브랜치는 main에 병합됨(커밋 5280791, 7dbb91a)
+  - Render `wingwing-api`: https://wingwing-api.onrender.com, `/health` 200, CORS = vercel 주소
+  - Vercel 환경변수: `VITE_DATA_SOURCE=api`, `VITE_API_BASE_URL=https://wingwing-api.onrender.com`(Config 타입)
+  - 라이브 시크릿 창에서 구글 로그인 → "이상혁 · 관리자" 확인
+  - Supabase Anonymous sign-ins **꺼짐**(설정 확인)
+  - D1 워커는 worker_done(작업 끝)
+  - 남은 제안은 `handoff/D1.md`: 열람자 버튼 숨기기, port.ts 노트 메서드
+  - 익명 계정 약 111개가 남아 있다(옛 방식·시험이 만든 것, 권한 없음). 정리는 사용자가 원할 때만.
+  - DB 권한을 바꾸는 `supabase db push`는 Claude 자동 권한 검사에서 막힌다. 사용자가 터미널에서 직접 `npx supabase db push --remote --yes`를 실행한다(`--linked`는 곧 없어질 이름).
+- **(기록) 그때 멈춘 곳**
   - D1이 로컬 서버(3000)와 화면(http://127.0.0.1:5173)을 띄워 두었다.
   - 사용자가 **azlsh@ajou.ac.kr로 구글 로그인**하기를 기다린다.
   - D1의 질문 메시지 `msg_9112e940dfe1`에 아직 답하지 않았다. 사용자가 "로그인했어"라고 하면 그 메시지에 답한다:
