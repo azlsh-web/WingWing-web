@@ -2,7 +2,7 @@ import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from './app.js';
 import { HttpError } from './errors.js';
-import type { ProfileRow, Services, UserData } from './types.js';
+import type { AdminData, ProfileRow, Services, UserData } from './types.js';
 
 const ADMIN = '00000000-0000-4000-8000-000000000001';
 const FRIEND = '00000000-0000-4000-8000-000000000002';
@@ -38,7 +38,19 @@ function fakeServices() {
     updateNote: async () => null,
     deleteNote: async () => {},
   };
+  const adminCalls: unknown[][] = [];
+  const adminData: AdminData = {
+    rpc: async (fn, args) => (adminCalls.push(['rpc', fn, args]), { ok: fn }),
+    select: async (table, q) => (adminCalls.push(['select', table, q]), []),
+    insert: async (table, rows, opts) => (adminCalls.push(['insert', table, rows, opts]), rows),
+    update: async (table, id, patch) => (adminCalls.push(['update', table, id, patch]), { id, ...patch }),
+    remove: async (table, id) => void adminCalls.push(['remove', table, id]),
+    ownsSubject: async (sid, adminId) => sid === SUBJECT && adminId === ADMIN,
+    uploadUrl: async (path) => ({ path, token: 't', signedUrl: `https://up/${path}` }),
+    removeFiles: async (paths) => void adminCalls.push(['removeFiles', paths]),
+  };
   const services: Services = {
+    forAdmin: () => adminData,
     verifyToken: async (token) => (token.startsWith('tok-') && profiles.has(token.slice(4)) ? { id: token.slice(4), email: null } : null),
     getProfile: async (id) => profiles.get(id) ?? null,
     forUser: () => data,
@@ -55,7 +67,7 @@ function fakeServices() {
     },
     setPublished: async (_a, id, published) => (id === SUBJECT ? { ...subjects[0], published } : null),
   };
-  return { services, written, updates: () => updates };
+  return { services, written, adminCalls, updates: () => updates };
 }
 
 let fake: ReturnType<typeof fakeServices>;
@@ -177,5 +189,44 @@ describe('관리자 승인', () => {
     const res = await request(app).patch(`/api/admin/subjects/${SUBJECT}`).set(as(ADMIN)).send({ published: false });
     expect(res.status).toBe(200);
     expect(res.body.subject.published).toBe(false);
+  });
+});
+
+describe('2단계 관리자 쓰기 (RPC·행·파일을 얇게 감싼다)', () => {
+  it('열람자·대기·토큰 없음은 막는다', async () => {
+    expect((await request(app).post('/api/admin/rpc/apply_plan').set(as(FRIEND)).send({ p: {} })).status).toBe(403);
+    expect((await request(app).post('/api/admin/rows/nodes').set(as(PENDING)).send({ rows: { label: 'x' } })).status).toBe(403);
+    expect((await request(app).delete(`/api/admin/rows/nodes/${SUBJECT}`)).status).toBe(401);
+    expect(fake.adminCalls).toEqual([]);
+  });
+  it('허락한 RPC는 본문을 그대로 넘긴다 (콘텐츠 모양을 서버가 보지 않는다)', async () => {
+    const p = { job: { id: 'j' }, nodes: [{ temp: 'new_1', anything: { deep: true } }] };
+    const res = await request(app).post('/api/admin/rpc/apply_plan').set(as(ADMIN)).send({ p });
+    expect(res.status).toBe(200);
+    expect(fake.adminCalls[0]).toEqual(['rpc', 'apply_plan', { p }]);
+  });
+  it('허락하지 않은 함수·표는 400', async () => {
+    expect((await request(app).post('/api/admin/rpc/review_access_request').set(as(ADMIN)).send({})).status).toBe(400);
+    expect((await request(app).post('/api/admin/rows/profiles').set(as(ADMIN)).send({ rows: { role: 'admin' } })).status).toBe(400);
+    expect((await request(app).get('/api/admin/rows/quiz_attempts').set(as(ADMIN))).status).toBe(400);
+  });
+  it('행 넣기·고치기·읽기, id·owner_id는 못 바꾼다', async () => {
+    expect((await request(app).post('/api/admin/rows/exams').set(as(ADMIN)).send({ rows: [{ name: '중간' }], upsert: true })).status).toBe(201);
+    expect(fake.adminCalls[0]).toEqual(['insert', 'exams', [{ name: '중간' }], { upsert: true, select: undefined }]);
+    expect((await request(app).patch(`/api/admin/rows/subjects/${SUBJECT}`).set(as(ADMIN)).send({ name: '새 이름' })).status).toBe(200);
+    expect((await request(app).patch(`/api/admin/rows/subjects/${SUBJECT}`).set(as(ADMIN)).send({ owner_id: FRIEND })).status).toBe(400);
+    const sel = await request(app).get(`/api/admin/rows/block_revisions?block_id=${QUIZ}&order=created_at.desc`).set(as(ADMIN));
+    expect(sel.status).toBe(200);
+    expect(fake.adminCalls.at(-1)).toEqual(['select', 'block_revisions', { filters: [['block_id', QUIZ]], orders: [{ col: 'created_at', ascending: false }], select: undefined }]);
+    expect((await request(app).get('/api/admin/rows/nodes?bad-col=1').set(as(ADMIN))).status).toBe(400);
+  });
+  it('파일은 내 과목 폴더만 업로드 주소·지우기', async () => {
+    const up = await request(app).post('/api/admin/storage/upload-url').set(as(ADMIN)).send({ path: `${SUBJECT}/materials/a` });
+    expect(up.status).toBe(200);
+    expect(up.body.token).toBe('t');
+    expect((await request(app).post('/api/admin/storage/upload-url').set(as(ADMIN)).send({ path: `${QUIZ}/a` })).status).toBe(403);
+    expect((await request(app).post('/api/admin/storage/upload-url').set(as(ADMIN)).send({ path: `${SUBJECT}/../x` })).status).toBe(400);
+    expect((await request(app).post('/api/admin/storage/remove').set(as(ADMIN)).send({ paths: [`${SUBJECT}/a`, `${QUIZ}/b`] })).status).toBe(403);
+    expect((await request(app).post('/api/admin/storage/remove').set(as(ADMIN)).send({ paths: [`${SUBJECT}/a`] })).status).toBe(204);
   });
 });

@@ -18,7 +18,7 @@ const AuthContext = createContext<AuthService | null>(null);
  * 데이터 소스 (VITE_DATA_SOURCE)
  * - mock: 브라우저 IndexedDB. 로그인 없음 (개발·보드)
  * - supabase: 로그인 후 Supabase에 직접 (관리자 혼자 쓸 때)
- * - api: 로그인 후 Express API(VITE_API_BASE_URL)로. 열람자(친구)는 이 모드에서만 된다
+ * - api: 로그인 후 업무 데이터는 모두 Express API(VITE_API_BASE_URL)로. 열람자(친구)는 이 모드에서만 된다
  */
 type Source = { port: DataPort; auth: AuthService | null };
 
@@ -29,13 +29,26 @@ function createSource(): Source {
   const mode = import.meta.env.VITE_DATA_SOURCE as string | undefined;
   if (mode !== 'supabase' && mode !== 'api') return (defaultSource = { port: createMockPort(), auth: null });
   const sb = getSupabase();
-  const base = createSupabasePort(sb);
-  if (mode === 'supabase') return (defaultSource = { port: base, auth: createAuthService(sb, null) });
+  if (mode === 'supabase') return (defaultSource = { port: createSupabasePort(sb), auth: createAuthService(sb, null) });
   const apiUrl = import.meta.env.VITE_API_BASE_URL as string | undefined;
   if (!apiUrl) throw new Error('VITE_DATA_SOURCE=api 인데 .env.local에 VITE_API_BASE_URL이 없습니다.');
   const api = createApi(apiUrl, accessToken);
   const auth = createAuthService(sb, api);
-  return (defaultSource = { port: createHttpPort({ api, base, role: () => auth.profile()?.role ?? null }), auth });
+  const port = createHttpPort({
+    api,
+    role: () => auth.profile()?.role ?? null,
+    userId: async () => {
+      const s = await auth.session();
+      if (!s) throw new Error('로그인이 필요합니다. 다시 로그인해 주세요.');
+      return s.user.id;
+    },
+    // 서버가 준 서명 업로드 토큰으로 Storage에 직접 (원본이 서버를 거치지 않게)
+    upload: async (path, token, blob) => {
+      const { error } = await sb.storage.from('assets').uploadToSignedUrl(path, token, blob, { contentType: blob.type || 'application/octet-stream' });
+      if (error) throw new Error(`파일 올리기: ${error.message}`);
+    },
+  });
+  return (defaultSource = { port, auth });
 }
 
 /** port를 넘기면(테스트·보드 ?db=memory) 로그인 없이 그 포트를 쓴다 */

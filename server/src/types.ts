@@ -49,11 +49,24 @@ export interface UserData {
   deleteNote(id: string): Promise<void>;
 }
 
+/** 관리자 쓰기 (2단계) — 사용자 토큰으로. 표·함수 이름은 라우트에서 허락한 것만 온다 */
+export interface AdminData {
+  rpc(fn: string, args: Row): Promise<unknown>;
+  select(table: string, q: { filters: (readonly [string, string])[]; orders: { col: string; ascending: boolean }[]; select?: string }): Promise<Row[]>;
+  insert(table: string, rows: Row[], opts: { upsert: boolean; select?: string }): Promise<Row[]>;
+  update(table: string, id: string, patch: Row): Promise<Row | null>;
+  remove(table: string, id: string): Promise<void>;
+  ownsSubject(subjectId: string, adminId: string): Promise<boolean>;
+  uploadUrl(path: string, upsert: boolean): Promise<{ path: string; token: string; signedUrl: string }>;
+  removeFiles(paths: string[]): Promise<void>;
+}
+
 /** secret 키로 부르는 일 — 토큰 확인·프로필·관리자 일 */
 export interface Services {
   verifyToken(token: string): Promise<{ id: string; email: string | null } | null>;
   getProfile(userId: string): Promise<ProfileRow | null>;
   forUser(token: string): UserData;
+  forAdmin(token: string): AdminData;
   listAccessRequests(status: AccessStatus | 'all'): Promise<ProfileRow[]>;
   /** review_access_request RPC (한 트랜잭션, 중복 요청이면 changed: false) */
   reviewAccess(reviewerId: string, userId: string, decision: 'approved' | 'rejected'): Promise<{ profile: ProfileRow; changed: boolean }>;

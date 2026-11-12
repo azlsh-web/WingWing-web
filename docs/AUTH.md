@@ -54,6 +54,24 @@ publishable 키로 로그인만  ──Bearer 토큰──▶  isAuthenticated  
 | `POST /api/admin/users/:id/approve` · `/reject` | 관리자 | 승인·거절 (중복 요청이면 `changed: false`) |
 | `PATCH /api/admin/subjects/:id` | 관리자 | `{ published }` |
 
+### 2단계: 관리자 쓰기 (얇게 감싸기)
+
+콘텐츠 구조(schema.ts)가 바뀌어도 서버를 고치지 않게, 서버는 **허락 목록 + 사용자 토큰**만 본다. 병합 규칙·검사는 DB 함수와 `src/core`에 있다.
+
+| 메서드 · 경로 | 내용 |
+|---|---|
+| `POST /api/admin/rpc/:fn` | 허락한 DB 함수에 본문을 그대로 (`apply_plan`, `undo_apply_job`, `delete_node`, `save_revision`, `create_postit`) |
+| `GET /api/admin/rows/:table?col=값&order=col.desc&select=a,b` | 허락한 콘텐츠 표 읽기 (같음 조건만) |
+| `POST /api/admin/rows/:table` | `{ rows, upsert?, select? }` 넣기 |
+| `PATCH·DELETE /api/admin/rows/:table/:id` | 고치기(id·owner_id는 못 바꿈) · 지우기 |
+| `POST /api/admin/storage/upload-url` | `{ path, upsert? }` → 서명 업로드 토큰. 브라우저가 Storage에 직접 올린다(45MB 원본이 서버를 거치지 않게) |
+| `POST /api/admin/storage/remove` | `{ paths }` |
+
+- 허락한 표: subjects · exams · class_events · nodes · content_blocks · block_revisions · quizzes · quiz_nodes · materials · assets · lecture_sessions · ai_apply_jobs · prompt_requests. 사용자 기록·profiles는 없다.
+- 파일 경로 첫 폴더(과목 id)가 요청자 과목이어야 한다.
+- 새 DB 함수를 쓰려면 `server/src/routes/adminWrites.ts`의 `ADMIN_RPCS`에 이름만 더한다.
+- 브라우저의 직접 쓰기는 RLS(`admin_writes`: 승인된 관리자 + 주인)로 막는다. API도 사용자 토큰(authenticated)으로 부르므로 테이블 grant를 거두면 API도 막힌다 → grant는 그대로 두고 RLS로 막는다. 관리자 본인은 이론상 브라우저에서 직접 쓸 수 있지만, 앱은 모두 API로 간다.
+
 오류 모양: `{ "error": { "code": "pending", "message": "관리자 승인을 기다리고 있어요." } }`
 
 ## 브라우저
@@ -62,7 +80,7 @@ publishable 키로 로그인만  ──Bearer 토큰──▶  isAuthenticated  
 |---|---|---|
 | `mock` (기본) | 없음 | IndexedDB (개발·보드) |
 | `supabase` | 있음 | Supabase에 직접 (관리자 혼자) |
-| `api` | 있음 | 열람·자기 기록은 Express API(`VITE_API_BASE_URL`), 관리자 쓰기는 1단계 동안 Supabase 직접 |
+| `api` | 있음 | 업무 데이터는 모두 Express API(`VITE_API_BASE_URL`). Supabase에는 로그인과 서명 URL 파일 올리기만 |
 
 - 화면: `src/features/auth` — 로그인(구글 + 이메일 로그인/가입), 승인 대기·거절, 관리자 "가입 승인 · 과목 공개", 왼쪽 아래 계정 표시줄(로그아웃).
 - `useViewer()` (`src/data/DataProvider.tsx`) → `{ profile, canEdit }`. 열람자는 `canEdit = false`.
@@ -82,14 +100,13 @@ publishable 키로 로그인만  ──Bearer 토큰──▶  isAuthenticated  
 5. **Vercel 환경변수**: `VITE_DATA_SOURCE=api`, `VITE_API_BASE_URL=<Render 주소>` → 다시 배포
 6. 첫 관리자·과목 옮기기 (아래)
 
-## 첫 관리자 · 기존 과목 옮기기
+## 첫 관리자 · 기존 과목
 
-1. 내 구글(또는 이메일) 계정으로 사이트에 한 번 로그인 → 승인 대기 화면이 나오면 profiles 행이 생긴 것
+1. 관리자 구글 계정으로 사이트에 한 번 로그인 → 승인 대기 화면이 나오면 profiles 행이 생긴 것
 2. `supabase/scripts/01_first_admin.sql` — 이메일을 넣고 실행 → role=admin, status=approved
-3. 옮길 과목 목록을 본다 (읽기 전용 SQL은 `02_transfer_subjects.sql` 머리말)
-4. `supabase/scripts/02_transfer_subjects.sql` — 관리자 이메일과 과목 id를 넣고 실행. 한 트랜잭션, 지우지 않음. 그 과목의 익명 계정 기록(풀이·메모·펜·프롬프트 요청)도 관리자 것으로 옮긴다
-5. 관리자 화면에서 생명과학 "공개" 켜기
-6. `supabase/pending/20261112010000_admin_writes.sql`을 migrations로 옮겨 올리기
+3. 기존 과목 4개(익명 계정 소유)는 **옮기지 않고 그대로 둔다** (사용자 결정 2026-11-12: 생명과학·오픈소스는 새로 만든다). 필요하면 `supabase/scripts/02_transfer_subjects.sql`(한 트랜잭션, 지우지 않음)
+4. `supabase/pending/20261112010000_admin_writes.sql`을 migrations로 옮겨 올리기 → 익명 계정은 더 이상 과목을 만들거나 고치지 못한다
+5. 새 생명과학이 생기면 관리자 화면에서 "공개" 켜기
 
 ## 로컬에서 띄우기
 

@@ -6,7 +6,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Env } from '../config/env.js';
 import { fromDbError } from '../errors.js';
-import type { AccessStatus, ProfileRow, Services, UserData } from '../types.js';
+import type { AccessStatus, AdminData, ProfileRow, Services, UserData } from '../types.js';
 
 type Row = Record<string, unknown>;
 const BUCKET = 'assets';
@@ -72,8 +72,47 @@ function userData(sb: SupabaseClient): UserData {
   };
 }
 
+function adminData(sb: SupabaseClient): AdminData {
+  return {
+    async rpc(fn, args) {
+      return ok(await sb.rpc(fn, args), fn);
+    },
+    async select(table, { filters, orders, select }) {
+      let q = sb.from(table).select(select ?? '*');
+      for (const [col, val] of filters) q = q.eq(col, val);
+      for (const o of orders) q = q.order(o.col, { ascending: o.ascending });
+      return ok(await q, `${table} 읽기`) as unknown as Row[];
+    },
+    async insert(table, rows, { upsert, select }) {
+      const q = upsert ? sb.from(table).upsert(rows) : sb.from(table).insert(rows);
+      return ok(await q.select(select ?? '*'), `${table} 저장`) as unknown as Row[];
+    },
+    async update(table, id, patch) {
+      return ok(await sb.from(table).update(patch).eq('id', id).select().maybeSingle(), `${table} 고치기`) as Row | null;
+    },
+    async remove(table, id) {
+      ok(await sb.from(table).delete().eq('id', id), `${table} 지우기`);
+    },
+    async ownsSubject(subjectId, adminId) {
+      const row = ok(await sb.from('subjects').select('id').eq('id', subjectId).eq('owner_id', adminId).maybeSingle(), '과목 확인');
+      return row !== null;
+    },
+    async uploadUrl(path, upsert) {
+      const { data, error } = await sb.storage.from(BUCKET).createSignedUploadUrl(path, { upsert });
+      if (error || !data) throw fromDbError({ message: error?.message ?? '업로드 주소를 만들지 못했습니다.' }, '파일 올리기');
+      return data;
+    },
+    async removeFiles(paths) {
+      const { error } = await sb.storage.from(BUCKET).remove(paths);
+      if (error) throw fromDbError(error, '파일 지우기');
+    },
+  };
+}
+
 export function createSupabaseServices(env: Env): Services {
   const admin = createClient(env.supabaseUrl, env.secretKey, { auth: noSession });
+  const asUser = (token: string) =>
+    createClient(env.supabaseUrl, env.publishableKey, { auth: noSession, global: { headers: { Authorization: `Bearer ${token}` } } });
 
   return {
     async verifyToken(token) {
@@ -86,13 +125,8 @@ export function createSupabaseServices(env: Env): Services {
       return ok(await admin.from('profiles').select('*').eq('id', userId).maybeSingle(), '계정 정보') as ProfileRow | null;
     },
 
-    forUser(token) {
-      const sb = createClient(env.supabaseUrl, env.publishableKey, {
-        auth: noSession,
-        global: { headers: { Authorization: `Bearer ${token}` } },
-      });
-      return userData(sb);
-    },
+    forUser: (token) => userData(asUser(token)),
+    forAdmin: (token) => adminData(asUser(token)),
 
     async listAccessRequests(status: AccessStatus | 'all') {
       let q = admin.from('profiles').select('*');

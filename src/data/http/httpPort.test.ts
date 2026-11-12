@@ -20,15 +20,6 @@ function fakeFetch(respond: (c: Call) => { status: number; body?: unknown }) {
   return { fn: fn as unknown as typeof fetch, calls };
 }
 
-/** 관리자 전용 메서드가 불렸는지 보는 가짜 Supabase 포트 */
-function fakeBase() {
-  const used: string[] = [];
-  return {
-    used,
-    port: new Proxy({}, { get: (_t, prop) => async () => { used.push(String(prop)); return prop === 'currentUserId' ? 'me' : {}; } }) as DataPort,
-  };
-}
-
 describe('Express API 클라이언트', () => {
   it('모든 요청에 Bearer 토큰, 오류는 ApiError(status, code)', async () => {
     const f = fakeFetch(() => ({ status: 403, body: { error: { code: 'pending', message: '관리자 승인을 기다리고 있어요.' } } }));
@@ -57,11 +48,20 @@ describe('HTTP 데이터 포트', () => {
       if (c.url.endsWith('/snapshot')) return { status: 200, body: { snapshot: { subject: { id: SUBJECT, name: '생명과학', schedule: [] }, nodes: [], quiz_states: [] } } };
       if (c.url.endsWith('/api/attempts')) return { status: 201, body: { attempt: { id: 'a', quiz_id: 'q', is_correct: true } } };
       if (c.url.endsWith('/signed-url')) return { status: 200, body: { url: 'https://signed/x' } };
+      if (c.url.endsWith('/storage/upload-url')) return { status: 200, body: { path: (c.body as { path: string }).path, token: 'up-tok' } };
+      if (c.url.includes('/api/admin/rows/assets') && c.method === 'POST') return { status: 201, body: { rows: [{ ...(c.body as { rows: object }).rows, created_at: 't' }] } };
+      if (c.url.includes('/api/admin/rows/nodes/')) return { status: 200, body: { row: { id: 'n', label: '새 이름' } } };
+      if (c.url.endsWith('/api/admin/rpc/apply_plan')) return { status: 200, body: { data: { id: 'job', subject_id: SUBJECT } } };
       return { status: 200, body: { subjects: [] } };
     });
-    const base = fakeBase();
-    const port = createHttpPort({ api: createApi('http://api.test', async () => 'tok', f.fn), base: base.port, role: () => role });
-    return { f, base, port };
+    const uploads: { path: string; token: string }[] = [];
+    const port = createHttpPort({
+      api: createApi('http://api.test', async () => 'tok', f.fn),
+      role: () => role,
+      userId: async () => 'me',
+      upload: async (path, token) => void uploads.push({ path, token }),
+    });
+    return { f, uploads, port };
   };
 
   it('스냅숏은 API에서 읽어 앱 모양으로', async () => {
@@ -87,15 +87,27 @@ describe('HTTP 데이터 포트', () => {
     expect(await port.getAssetUrl({ ...asset, storagePath: '' })).toBe('');
   });
   it('열람자는 내용 고치기를 서버까지 보내지 않고 막는다', async () => {
-    const { port, base, f } = setup('user');
+    const { port, f } = setup('user');
     await expect(port.renameNode('n', '새 이름')).rejects.toThrow(READ_ONLY_MESSAGE);
     await expect(port.createSubject({ name: 'x', schedule: [] })).rejects.toThrow(READ_ONLY_MESSAGE);
-    expect(base.used).toEqual([]);
     expect(f.calls).toHaveLength(0);
   });
-  it('관리자 쓰기는 1단계에서 기존 Supabase 포트로', async () => {
-    const { port, base } = setup('admin');
+  it('관리자 쓰기도 API로: 행 고치기 · RPC', async () => {
+    const { port, f } = setup('admin');
     await port.renameNode('n', '새 이름');
-    expect(base.used).toEqual(['renameNode']);
+    expect(f.calls[0]).toMatchObject({ method: 'PATCH', url: 'http://api.test/api/admin/rows/nodes/n', body: { label: '새 이름' } });
+    const job = await port.applyPlan({ job: { id: 'job' }, nodes: [], summaryUpdates: [], blocks: [], revisions: [], blockPointers: [], quizzes: [] } as unknown as Parameters<DataPort['applyPlan']>[0]);
+    expect(job).toMatchObject({ id: 'job', subjectId: SUBJECT });
+    expect(f.calls[1]?.url).toBe('http://api.test/api/admin/rpc/apply_plan');
+    expect((f.calls[1]?.body as { p: { summary_updates: unknown[] } }).p.summary_updates).toEqual([]);
+  });
+  it('그림 올리기: 서버에서 업로드 주소 → Storage에 직접 → 행 저장', async () => {
+    const { port, f, uploads } = setup('admin');
+    const asset = await port.uploadAsset({ subjectId: SUBJECT, key: 'fig1', blob: new Blob(['x'], { type: 'image/png' }) });
+    expect(uploads).toHaveLength(1);
+    expect(uploads[0]?.token).toBe('up-tok');
+    expect(uploads[0]?.path.startsWith(`${SUBJECT}/`)).toBe(true);
+    expect(f.calls.map((c) => c.url)).toEqual(['http://api.test/api/admin/storage/upload-url', 'http://api.test/api/admin/rows/assets']);
+    expect(asset).toMatchObject({ subjectId: SUBJECT, key: 'fig1', storagePath: uploads[0]?.path });
   });
 });

@@ -90,6 +90,30 @@ export function createApi(baseUrl: string, getToken: () => Promise<string | null
       await call('DELETE', `/api/notes/${id}`);
     },
 
+    // 관리자 쓰기 (2단계) — 행·인자는 DB 모양(snake_case) 그대로
+    async rpc<T = unknown>(fn: string, args: Row): Promise<T> {
+      return (await call<{ data: T }>('POST', `/api/admin/rpc/${fn}`, args)).data;
+    },
+    async rows(table: string, query: Record<string, string> = {}): Promise<Row[]> {
+      const qs = new URLSearchParams(query).toString();
+      return (await call<{ rows: Row[] }>('GET', `/api/admin/rows/${table}${qs ? `?${qs}` : ''}`)).rows;
+    },
+    async insertRows(table: string, rows: Row | Row[], opts: { upsert?: boolean; select?: string } = {}): Promise<Row[]> {
+      return (await call<{ rows: Row[] }>('POST', `/api/admin/rows/${table}`, { rows, ...opts })).rows;
+    },
+    async updateRow(table: string, id: Id, patch: Row): Promise<Row> {
+      return (await call<{ row: Row }>('PATCH', `/api/admin/rows/${table}/${id}`, patch)).row;
+    },
+    async deleteRow(table: string, id: Id): Promise<void> {
+      await call('DELETE', `/api/admin/rows/${table}/${id}`);
+    },
+    async uploadUrl(path: string, upsert = false): Promise<{ path: string; token: string }> {
+      return call('POST', '/api/admin/storage/upload-url', { path, upsert });
+    },
+    async removeFiles(paths: string[]): Promise<void> {
+      if (paths.length) await call('POST', '/api/admin/storage/remove', { paths });
+    },
+
     // 관리자
     async listAccessRequests(status: 'pending' | 'approved' | 'rejected' | 'all' = 'pending'): Promise<Profile[]> {
       return fromRows<Profile>((await call<{ requests: Row[] }>('GET', `/api/admin/access-requests?status=${status}`)).requests);
