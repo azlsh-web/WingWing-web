@@ -30,7 +30,7 @@ services/api · authApi                        services/*  과목 권한(access.
 | `supabase/migrations/20261112040000_lab_accounts.sql` | **올림** | 위 schema.sql 내용 + `is_admin()`·`is_approved()`를 새 칸으로 |
 | `supabase/migrations/20261112000000_auth_profiles.sql` | 올림(이전 D1) | 처음 profiles·user_notes·published. 그때의 role·status·display_name 칸은 지우지 않고 남겼다(쓰지 않음) |
 | `supabase/migrations/20261112020000_server_run_as.sql` | 올림 | `run_as_user(user, fn, args)`: secret 키 요청에서 auth.uid()를 확인된 사용자로 두고 원래 함수(get_snapshot·apply_plan·undo_apply_job·delete_node·save_revision·create_postit) 호출 |
-| `supabase/pending/20261112010000_admin_writes.sql` | 보류 | 첫 관리자 지정 직후 (잠금 전까지 브라우저 직접 쓰기도 관리자만) |
+| `supabase/migrations/20261112050000_admin_writes.sql` | 보류 | 첫 관리자 지정 직후 (잠금 전까지 브라우저 직접 쓰기도 관리자만) |
 | `supabase/pending/20261112030000_browser_lockdown.sql` | 보류 | 배포·라이브 확인 뒤: 모든 public 표·함수에서 anon·authenticated 권한 회수, Storage 정책 삭제 |
 
 ## 브라우저 (실습 client 구성)

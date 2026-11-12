@@ -12,7 +12,7 @@ import { createSupabasePort } from './index';
 const on = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.SUPABASE_CONTRACT === '1';
 
 /** 익명 계정 하나로 포트를 만든다 (앱은 더 이상 익명 로그인을 하지 않는다).
- *  ⚠ 쓰기를 관리자만으로 좁힌 뒤(supabase/pending/20261112010000_admin_writes.sql)에는 익명 계정이 과목을 못 만든다 */
+ *  ⚠ 쓰기를 관리자만으로 좁힌 뒤(supabase/migrations/20261112050000_admin_writes.sql)에는 익명 계정이 과목을 못 만든다 */
 async function anonPort() {
   const sb = createClient(import.meta.env.VITE_SUPABASE_URL as string, import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string, { auth: { persistSession: false } });
   const { error } = await sb.auth.signInAnonymously();
