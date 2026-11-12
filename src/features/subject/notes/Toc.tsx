@@ -1,9 +1,9 @@
 /** 1열 목차: 숙련도 링만 깔끔하게. 과목명 옆 ✏️로 목차 고치기(이름 바꾸기·지우기) */
 import { useState, type ReactNode } from 'react';
 import { ChevronRight, Pencil, Trash2 } from 'lucide-react';
-import { useData, useRefreshSubject } from '../../data/DataProvider';
-import type { Id, MasteryStat, TreeNode } from '../../types/schema';
-import { Button, MasteryRing, Modal, useToast } from '../../ui';
+import { useData, useRefreshSubject } from '../../../data/DataProvider';
+import type { Id, MasteryStat, TreeNode } from '../../../types/schema';
+import { Button, MasteryRing, Modal, useToast } from '../../../ui';
 
 /** 목차 고치기에서 노드 하나: 이름 칸 + 지우기 */
 function EditRow({ node, onDelete, onRename }: { node: TreeNode; onDelete: () => void; onRename: (label: string) => void }) {

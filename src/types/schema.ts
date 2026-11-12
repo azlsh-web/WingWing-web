@@ -285,7 +285,7 @@ export type ContentDraft = {
 };
 
 /**
- * 구분자 텍스트(.txt) 형식으로 받은 답 (src/core/textFormat.ts). JSON 대신 이 형식을 쓴다.
+ * 구분자 텍스트(.txt) 형식으로 받은 답 (src/core/roundtrip/textFormat.ts). JSON 대신 이 형식을 쓴다.
  * 원문을 그대로 남겨 무엇이 반영됐는지 다시 볼 수 있게 한다.
  */
 export type TextPayload = {

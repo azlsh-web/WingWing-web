@@ -6,11 +6,11 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
-import { comparePosition } from '../../core';
-import { useData, useRefreshSubject } from '../../data/DataProvider';
-import type { BlockRevision, ContentBlock, SubjectSnapshot, TreeNode } from '../../types/schema';
-import { MediaList, useAddImageToBlock } from './images';
-import { Markdown, useToast } from '../../ui';
+import { comparePosition } from '../../../core';
+import { useData, useRefreshSubject } from '../../../data/DataProvider';
+import type { BlockRevision, ContentBlock, SubjectSnapshot, TreeNode } from '../../../types/schema';
+import { MediaList, useAddImageToBlock } from '../images';
+import { Markdown, useToast } from '../../../ui';
 
 /** 글 길이에 맞춰 늘어나는 입력칸. 칸을 벗어나면 onCommit */
 function NoteArea({ initial, placeholder, onCommit }: { initial: string; placeholder?: string; onCommit: (text: string) => void }) {

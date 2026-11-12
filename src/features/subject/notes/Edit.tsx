@@ -4,9 +4,9 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
-import { useData, useRefreshSubject } from '../../data/DataProvider';
-import type { BlockRevision, Id, RevisionSource, TreeNode } from '../../types/schema';
-import { Button, Markdown, useToast } from '../../ui';
+import { useData, useRefreshSubject } from '../../../data/DataProvider';
+import type { BlockRevision, Id, RevisionSource, TreeNode } from '../../../types/schema';
+import { Button, Markdown, useToast } from '../../../ui';
 
 const SOURCE_LABEL: Record<RevisionSource, string> = { skeleton: '뼈대', lecture: '수업 반영', 'user-edit': '직접 수정', restore: '되돌림' };
 /** 저장 시각(UTC ISO)을 내 시간대로 "11/09 23:08" */

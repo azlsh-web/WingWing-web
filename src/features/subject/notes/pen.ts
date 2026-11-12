@@ -2,7 +2,7 @@
  * 펜툴 계산. 표시는 "블록 글자 전체에서 몇 번째 같은 문구인가"로 기억하고,
  * 화면에서는 그 문구를 다시 찾아 범위(Range)를 만든다. DOM은 고치지 않는다.
  */
-import type { MarkColor, MarkStyle, TextMark } from '../../types/schema';
+import type { MarkColor, MarkStyle, TextMark } from '../../../types/schema';
 
 export const PEN_COLORS: MarkColor[] = ['yellow', 'green', 'blue', 'pink'];
 export const PEN_COLOR_LABEL: Record<MarkColor, string> = { yellow: '노랑', green: '초록', blue: '파랑', pink: '분홍' };

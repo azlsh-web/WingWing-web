@@ -11,16 +11,16 @@ import { ancestorsOf, buildTree, computeMastery, currentExam, findNode, quizBuck
 import { useAssetUrls, useSubjectSnapshot } from '../../data/DataProvider';
 import type { Id, Quiz } from '../../types/schema';
 import { Button } from '../../ui';
-import { Challenge } from './Challenge';
-import { Postits } from './Postits';
-import { Workbook } from './Workbook';
-import { QuizPanel } from './QuizPanel';
-import { unitsWithContent } from './content';
-import { Reading } from './Reading';
-import { Toc } from './Toc';
-import { MagicPanel } from './VaultModal';
-import { useUploads } from './uploads';
-import './study.css';
+import { Challenge } from './quiz/Challenge';
+import { Postits } from './notes/Postits';
+import { Workbook } from './quiz/Workbook';
+import { QuizPanel } from './quiz/QuizPanel';
+import { unitsWithContent } from './notes/content';
+import { Reading } from './notes/Reading';
+import { Toc } from './notes/Toc';
+import { MagicPanel } from './magic/MagicPanel';
+import { useUploads } from './magic/uploads';
+import './subject.css';
 
 const EXAM_LABEL = { 'open-book': '오픈북', 'closed-book': '클로즈북', undecided: '방식 미정' } as const;
 

@@ -2,8 +2,8 @@
  * 📒 오답노트 = 문제집. 개념 탭처럼 목차 순서대로 쭉(1열에서 범위), 문제마다 번호 · 지문 한 줄 · 형식 · 내 기록(✔✖).
  * 누르면 3열에서 그 문제를 푼다.
  */
-import { latestResults } from '../../core';
-import type { Id, Quiz, QuizFormat, SubjectSnapshot, TreeNode } from '../../types/schema';
+import { latestResults } from '../../../core';
+import type { Id, Quiz, QuizFormat, SubjectSnapshot, TreeNode } from '../../../types/schema';
 
 const FORMAT_SHORT: Record<QuizFormat, string> = { ox: 'OX', mc3: '3지', mc5: '5지', short: '단답' };
 /** 지문 첫 줄을 마크다운 기호 없이 */

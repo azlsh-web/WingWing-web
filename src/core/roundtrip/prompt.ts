@@ -1,13 +1,14 @@
+/** 사이트 안 🪄·⚔️ AI 왕복(프롬프트 복사 → 답 붙여넣기 → 반영). 생명과학 만들기는 tools/workflow가 따로 맡고, 이 왕복은 나중 기능으로 남겨 둔다 */
 /**
  * 프롬프트 만들기: prompts/text-format.md 템플릿의 {{자리표시자}}를 채운다.
  * 자료 보관함(원초 자료·날짜별 기록)과 지금 목차·단원 내용을 긁어모아 프롬프트 하나로 만든다.
- * 답은 구분자 텍스트이고 src/core/textFormat.ts가 읽는다.
+ * 답은 구분자 텍스트이고 src/core/roundtrip/textFormat.ts가 읽는다.
  */
-import styleGuide from '../../prompts/_shared/style.md?raw';
-import textTemplate from '../../prompts/text-format.md?raw';
-import type { Asset, Id, SubjectSnapshot, TreeNode } from '../types/schema';
-import { quizUnits } from './mastery';
-import { buildTree, unitsInScope } from './tree';
+import styleGuide from '../../../prompts/_shared/style.md?raw';
+import textTemplate from '../../../prompts/text-format.md?raw';
+import type { Asset, Id, SubjectSnapshot, TreeNode } from '../../types/schema';
+import { quizUnits } from '../mastery';
+import { buildTree, unitsInScope } from '../tree';
 
 function fill(template: string, vars: Record<string, string>): string {
   return template.replace(/\{\{([A-Z_]+)\}\}/g, (m, name: string) => vars[name] ?? m);
@@ -105,7 +106,7 @@ export function unitsForTextPrompt(snap: SubjectSnapshot, input: Pick<TextPrompt
   return units.filter((u) => !covered.has(u.id));
 }
 
-/** 구분자 텍스트 형식 프롬프트 (prompts/text-format.md). 답은 src/core/textFormat.ts가 읽는다 */
+/** 구분자 텍스트 형식 프롬프트 (prompts/text-format.md). 답은 src/core/roundtrip/textFormat.ts가 읽는다 */
 export function buildTextPrompt(input: TextPromptInput, snap: SubjectSnapshot): string {
   const tree = buildTree(snap.nodes);
   const units = unitsForTextPrompt(snap, input);

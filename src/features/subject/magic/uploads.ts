@@ -4,8 +4,8 @@
  * 브라우저 탭을 닫거나 새로고침하면 멈추므로 그때는 경고를 띄운다.
  */
 import { useSyncExternalStore } from 'react';
-import type { DataPort } from '../../data/port';
-import type { Id, MaterialKind } from '../../types/schema';
+import type { DataPort } from '../../../data/port';
+import type { Id, MaterialKind } from '../../../types/schema';
 import { extractFile } from './extract';
 import { splitPdf, type PdfPart } from './pdfsplit';
 

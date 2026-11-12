@@ -6,7 +6,6 @@ import type { Id, SubjectSnapshot, TextMark } from '../types/schema';
 import { createHttpPort } from './http/httpPort';
 import type { DataPort } from './port';
 import { createMockPort } from './mock/mockPort';
-import { createSupabasePort } from './supabase';
 
 const DataContext = createContext<DataPort | null>(null);
 
@@ -14,11 +13,10 @@ const DataContext = createContext<DataPort | null>(null);
  * 데이터 소스 (VITE_DATA_SOURCE)
  * - mock: 브라우저 IndexedDB. 로그인 없음 (개발·보드)
  * - api: 로그인(src/contexts/AuthContext) 후 업무 데이터는 모두 Express API(VITE_API_BASE_URL)로 — 8주차 실습 구조
- * - supabase: 옛 방식(브라우저가 DB에 직접). 잠금 마이그레이션 뒤에는 동작하지 않는다
  */
-export const dataSource = (): 'mock' | 'api' | 'supabase' => {
+export const dataSource = (): 'mock' | 'api' => {
   const mode = import.meta.env.VITE_DATA_SOURCE as string | undefined;
-  return mode === 'api' || mode === 'supabase' ? mode : 'mock';
+  return mode === 'api' ? 'api' : 'mock';
 };
 
 // 앱 전체에 하나만: StrictMode가 초기화를 두 번 불러도 둘 생기지 않게
@@ -28,7 +26,6 @@ function createPort(): DataPort {
   const mode = dataSource();
   if (mode === 'mock') return (defaultPort = createMockPort());
   const sb = requireSupabase();
-  if (mode === 'supabase') return (defaultPort = createSupabasePort(sb));
   return (defaultPort = createHttpPort({
     userId: async () => {
       const { data } = await sb.auth.getSession();

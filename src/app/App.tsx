@@ -14,7 +14,7 @@ import ProtectedRoute from '../components/ProtectedRoute';
 import { AuthProvider, useAuth } from '../contexts/AuthContext';
 import { dataSource } from '../data/DataProvider';
 import { HomeScreen } from '../features/home';
-import { SubjectMagic, SubjectScreen } from '../features/study';
+import { SubjectMagic, SubjectScreen } from '../features/subject';
 import AccessRequestPage from '../pages/AccessRequestPage';
 import AdminPage from '../pages/AdminPage';
 import LoginPage from '../pages/LoginPage';

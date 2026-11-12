@@ -30,11 +30,11 @@ import type {
   RevisionSource,
   SubjectSnapshot,
   TreeNodeRow,
-} from '../types/schema';
-import { PROTOCOL } from '../types/schema';
-import { quizHash } from './hash';
-import { positionBetween } from './position';
-import { comparePosition } from './tree';
+} from '../../types/schema';
+import { PROTOCOL } from '../../types/schema';
+import { quizHash } from '../hash';
+import { positionBetween } from '../position';
+import { comparePosition } from '../tree';
 
 export type TextIssue = { line: number; message: string };
 export type TextPlanResult =

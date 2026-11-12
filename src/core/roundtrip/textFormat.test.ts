@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createMockPort, memoryStore } from '../data/mock/mockPort';
-import { SEED_SUBJECT_ID } from '../data/mock/seed';
+import { createMockPort, memoryStore } from '../../data/mock/mockPort';
+import { SEED_SUBJECT_ID } from '../../data/mock/seed';
 import { labelNumber, parseText, planFromText } from './textFormat';
 
 let n = 0;

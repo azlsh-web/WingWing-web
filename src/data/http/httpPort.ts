@@ -2,7 +2,7 @@
  * DataPort의 Express API 구현 (src/services/api.ts의 subjectAPI·adminAPI). 업무 데이터는 모두 Express API(server/)로 간다 —
  * 브라우저는 로그인과 파일 올리기(서버가 준 서명 업로드 URL)만 Supabase에 직접.
  * - 열람(과목 목록·스냅숏·그림/원본 주소)과 자기 기록(풀이·메모·펜)
- * - 관리자 쓰기(기능별 엔드포인트). 행 ↔ 타입은 supabase 포트와 같은 규칙(rows.ts)
+ * - 관리자 쓰기(기능별 엔드포인트). 행 ↔ 타입은 rows.ts, 스냅숏은 snapshot.ts
  */
 import type { UserType } from '../../types/auth';
 import type {
@@ -22,8 +22,8 @@ import type {
 } from '../../types/schema';
 import { adminAPI, subjectAPI } from '../../services/api';
 import type { DataPort } from '../port';
-import { MAX_ORIGINAL, snapshotFromRaw } from '../supabase';
-import { fromRow, fromRows, toRow } from '../supabase/rows';
+import { MAX_ORIGINAL, snapshotFromRaw } from './snapshot';
+import { fromRow, fromRows, toRow } from './rows';
 
 const URL_TTL_MS = 55 * 60 * 1000; // 서버 서명 URL은 1시간 → 조금 일찍 새로 받는다
 
@@ -75,7 +75,7 @@ export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => U
     saveQuizUserState: async ({ quizId, ...rest }) => fromRow<QuizUserState>(await S.saveQuizState(quizId, toRow(rest))),
   };
 
-  // ── 관리자 쓰기 (2단계): 기능별 엔드포인트. supabase 포트(src/data/supabase/index.ts)와 같은 동작
+  // ── 관리자 쓰기: 기능별 엔드포인트. 같은 동작을 mock 포트도 한다
   const writer: Omit<DataPort, keyof typeof reader> = {
     async createSubject({ exams = [], ...rest }) {
       return fromRow<Subject>(await A.createSubject({ ...toRow(rest), exams: exams.map(toRow) }));

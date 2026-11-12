@@ -5,9 +5,9 @@
  */
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type RefObject } from 'react';
 import { Copy, Eraser, Highlighter, StickyNote, Underline } from 'lucide-react';
-import { useData, useMarks, useRefreshSubject } from '../../data/DataProvider';
-import type { Id, MarkColor, MarkStyle, SubjectSnapshot } from '../../types/schema';
-import { useToast } from '../../ui';
+import { useData, useMarks, useRefreshSubject } from '../../../data/DataProvider';
+import type { Id, MarkColor, MarkStyle, SubjectSnapshot } from '../../../types/schema';
+import { useToast } from '../../../ui';
 import { PEN_COLORS, PEN_COLOR_LABEL, PEN_STYLES, highlightName, occurrenceAt, positionOf, rangeFor, spanOf, textNodes, trimSpan } from './pen';
 
 type Picked = { blockId: Id; quote: string; occurrence: number; start: number; end: number; x: number; y: number };

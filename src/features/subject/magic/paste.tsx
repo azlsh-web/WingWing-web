@@ -4,8 +4,8 @@
  * 🪄 마술봉과 ⚔️ 문제 도전이 같이 쓴다.
  */
 import { useRef, useState, type DragEvent } from 'react';
-import type { TextIssue } from '../../core';
-import { Button } from '../../ui';
+import type { TextIssue } from '../../../core';
+import { Button } from '../../../ui';
 import { readResultZip } from './bundle';
 
 export const AI_LINKS = [

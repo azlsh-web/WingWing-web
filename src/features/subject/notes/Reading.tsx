@@ -4,12 +4,12 @@
  */
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { History, Pencil, Play } from 'lucide-react';
-import type { BlockRevision, Id, MasteryStat, SubjectSnapshot, TreeNode } from '../../types/schema';
-import { Markdown, MasteryRing } from '../../ui';
+import type { BlockRevision, Id, MasteryStat, SubjectSnapshot, TreeNode } from '../../../types/schema';
+import { Markdown, MasteryRing } from '../../../ui';
 
 import type { Unit } from './content';
 import { UnitEdit, UnitHistory, UnitTitle } from './Edit';
-import { MediaList, useAddImageToBlock } from './images';
+import { MediaList, useAddImageToBlock } from '../images';
 import { PenTool } from './PenTool';
 import { useListen } from './Listen';
 

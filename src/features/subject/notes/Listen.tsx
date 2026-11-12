@@ -9,8 +9,8 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { Headphones, Pause, Play, SkipBack, SkipForward, Square } from 'lucide-react';
-import type { Id } from '../../types/schema';
-import { stripCites } from '../../ui';
+import type { Id } from '../../../types/schema';
+import { stripCites } from '../../../ui';
 import type { Unit } from './content';
 import { rangeFor, textNodes } from './pen';
 

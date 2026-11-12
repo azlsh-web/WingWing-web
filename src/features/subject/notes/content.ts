@@ -1,4 +1,4 @@
-import type { BlockRevision, ContentBlock, Id, TreeNode } from '../../types/schema';
+import type { BlockRevision, ContentBlock, Id, TreeNode } from '../../../types/schema';
 
 /** speech = 개념 구어체(화면에는 숨기고 이어 듣기에서만 읽는다) */
 export type Unit = { node: TreeNode; bridge?: BlockRevision; concept?: BlockRevision; speech?: BlockRevision };

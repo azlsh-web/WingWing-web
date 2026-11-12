@@ -8,11 +8,11 @@
  */
 import { useMemo, useRef, useState, type DragEvent } from 'react';
 import { Trash2, Upload, X } from 'lucide-react';
-import { buildTextPrompt, clockNow, isoDate, localDate, planFromText, sessionTodo, sessionsBetween, termRange, MATERIAL_TEXT_LIMIT, type TextIssue } from '../../core';
+import { buildTextPrompt, clockNow, isoDate, localDate, planFromText, sessionTodo, sessionsBetween, termRange, MATERIAL_TEXT_LIMIT, type TextIssue } from '../../../core';
 import { useQuery } from '@tanstack/react-query';
-import { queryKeys, useData, useRefreshSubject } from '../../data/DataProvider';
-import type { AIApplyJob, ApplyPlan, Id, LectureSession, Material, MaterialKind, SubjectSnapshot } from '../../types/schema';
-import { Button, Chip, useToast } from '../../ui';
+import { queryKeys, useData, useRefreshSubject } from '../../../data/DataProvider';
+import type { AIApplyJob, ApplyPlan, Id, LectureSession, Material, MaterialKind, SubjectSnapshot } from '../../../types/schema';
+import { Button, Chip, useToast } from '../../../ui';
 import { isSparse } from './extract';
 import { dismissUpload, enqueueMaterials, useUploads } from './uploads';
 import { AiLinks, PasteBox, copyText } from './paste';

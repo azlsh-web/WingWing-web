@@ -4,7 +4,7 @@
  *   받을 때: AI가 준 결과 zip(answer.txt + figures/fig_번호.png)을 ③에 끌어다 놓는다
  * 무엇을 담을지(반영 안 된 것만, 큰 교재는 쪽 범위)는 사이트가 정한다 — AI가 거르지 않는다.
  */
-import type { MaterialKind } from '../../types/schema';
+import type { MaterialKind } from '../../../types/schema';
 import { figKey, imageType, makeZip, readZipEntries } from './zip';
 
 /** 사용자가 AI 대화창에 붙여넣는 한 줄 (zip과 함께) */

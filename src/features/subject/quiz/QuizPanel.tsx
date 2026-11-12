@@ -4,13 +4,13 @@
  */
 import { useEffect, useState } from 'react';
 import { Star, X } from 'lucide-react';
-import type { QuizFilter } from '../../app/contracts';
-import { quizBuckets } from '../../core';
-import { useData, useRefreshSubject } from '../../data/DataProvider';
-import type { Id, Quiz, SubjectSnapshot } from '../../types/schema';
-import { QUIZ_FORMAT_LABEL } from '../../types/schema';
-import { Button, Markdown, useToast } from '../../ui';
-import { MediaList } from './images';
+import type { QuizFilter } from '../../../app/contracts';
+import { quizBuckets } from '../../../core';
+import { useData, useRefreshSubject } from '../../../data/DataProvider';
+import type { Id, Quiz, SubjectSnapshot } from '../../../types/schema';
+import { QUIZ_FORMAT_LABEL } from '../../../types/schema';
+import { Button, Markdown, useToast } from '../../../ui';
+import { MediaList } from '../images';
 
 const FILTERS: { id: Exclude<QuizFilter, 'auto'>; label: string }[] = [
   { id: 'unsolved', label: '안 푼' },

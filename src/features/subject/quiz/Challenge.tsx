@@ -5,13 +5,13 @@
  */
 import { useMemo, useState, type ReactNode } from 'react';
 import { X } from 'lucide-react';
-import { buildTextPrompt, planFromText, promptFigures, quizUnits, unitsInScope, type TextIssue, type TextSummary } from '../../core';
-import { useData, useRefreshSubject } from '../../data/DataProvider';
-import type { Id, SubjectSnapshot, TreeNode } from '../../types/schema';
-import { Button } from '../../ui';
-import { AiLinks, PasteBox, copyText } from './paste';
-import { downloadBlob, figureFileName } from './zip';
-import { KIND_FOLDER, ONE_LINER, makeBundle, returnGuide, type BundleFile } from './bundle';
+import { buildTextPrompt, planFromText, promptFigures, quizUnits, unitsInScope, type TextIssue, type TextSummary } from '../../../core';
+import { useData, useRefreshSubject } from '../../../data/DataProvider';
+import type { Id, SubjectSnapshot, TreeNode } from '../../../types/schema';
+import { Button } from '../../../ui';
+import { AiLinks, PasteBox, copyText } from '../magic/paste';
+import { downloadBlob, figureFileName } from '../magic/zip';
+import { KIND_FOLDER, ONE_LINER, makeBundle, returnGuide, type BundleFile } from '../magic/bundle';
 
 const FORMATS = ['OX', '3지선다', '5지선다'];
 

@@ -6,8 +6,8 @@ export { computeMastery, latestResults, masteryPercent, quizUnits } from './mast
 export { liveSlot, progressUnitId, quizBuckets, unappliedLectures, unitsWithoutQuiz, currentExam, ringOf, activityByDay, activeQuizzes, localDate } from './insights';
 export type { QuizBuckets, Ring, DayActivity } from './insights';
 export { clockNow, setClock } from './clock';
-export { parseText, planFromText, labelNumber } from './textFormat';
-export type { TextIssue, TextPlanResult, TextSummary, TextMode, TextPlanOptions } from './textFormat';
-export { buildTextPrompt, unitsForTextPrompt, promptFigures, MATERIAL_TEXT_LIMIT } from './prompt';
-export type { TextPromptInput, QuizGenMode } from './prompt';
+export { parseText, planFromText, labelNumber } from './roundtrip/textFormat';
+export type { TextIssue, TextPlanResult, TextSummary, TextMode, TextPlanOptions } from './roundtrip/textFormat';
+export { buildTextPrompt, unitsForTextPrompt, promptFigures, MATERIAL_TEXT_LIMIT } from './roundtrip/prompt';
+export type { TextPromptInput, QuizGenMode } from './roundtrip/prompt';
 export * from './term';

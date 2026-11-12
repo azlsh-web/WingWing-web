@@ -1,0 +1,29 @@
+/** 서버가 넘기는 스냅숏(get_snapshot RPC 결과 그대로, snake_case) → SubjectSnapshot */
+import type { BlockRevision, Subject, SubjectSnapshot } from '../../types/schema';
+import { fromRow, fromRows } from './rows';
+
+type Row = Record<string, unknown>;
+
+/** 원본 파일 보관 상한 (Supabase 무료 플랜 업로드 한도 50MB보다 조금 작게). 넘으면 쪽 범위 조각으로 나눈다 */
+export const MAX_ORIGINAL = 45 * 1024 * 1024;
+
+export function snapshotFromRaw(raw: Record<string, Row[] | Row> | null): SubjectSnapshot {
+  if (!raw) throw new Error('과목을(를) 찾지 못했습니다.');
+  const list = (k: string) => (raw[k] as Row[] | undefined) ?? [];
+  const revisions: SubjectSnapshot['revisions'] = {};
+  for (const r of fromRows<BlockRevision>(list('revisions'))) revisions[r.blockId] = r;
+  return {
+    subject: fromRow<Subject>(raw.subject as Row),
+    exams: fromRows(list('exams')),
+    nodes: fromRows(list('nodes')),
+    blocks: fromRows(list('blocks')),
+    revisions,
+    assets: fromRows(list('assets')),
+    materials: fromRows(list('materials')),
+    quizzes: fromRows(list('quizzes')),
+    attempts: fromRows(list('attempts')),
+    quizStates: fromRows(list('quiz_states')),
+    lectures: fromRows(list('lectures')),
+    classEvents: fromRows(list('class_events')),
+  };
+}
