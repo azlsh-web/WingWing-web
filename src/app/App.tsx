@@ -1,15 +1,70 @@
 /**
- * 앱 셸: 홈과 과목 화면을 오간다. 소유: Lead.
- * 기억하는 값은 최소로 — 어느 화면인지와 과목 화면으로 들어갈 때의 목표(SubjectTarget)뿐.
+ * 앱 셸: 로그인 관문 → 홈과 과목 화면을 오간다. 소유: Lead (로그인 부분: D1, 8주차 client의 App 구성).
+ * - /auth/callback → AuthCallbackHandler (AuthProvider 밖, 실습과 같음)
+ * - #/login · #/register → 로그인·가입
+ * - #/admin → AdminRoute(관리자) → 관리 화면
+ * - 나머지 → ProtectedRoute(로그인) → 열람 권한이 있으면 과목, 없으면 열람 신청
+ * mock 모드(VITE_DATA_SOURCE=mock, 보드 ?db=memory)는 로그인 없이 바로 과목 화면.
  */
 import { useState } from 'react';
+import AdminRoute from '../components/AdminRoute';
+import AuthCallbackHandler from '../components/AuthCallbackHandler';
+import Header from '../components/Header';
+import ProtectedRoute from '../components/ProtectedRoute';
+import { AuthProvider, useAuth } from '../contexts/AuthContext';
+import { dataSource } from '../data/DataProvider';
 import { HomeScreen } from '../features/home';
 import { SubjectMagic, SubjectScreen } from '../features/study';
+import AccessRequestPage from '../pages/AccessRequestPage';
+import AdminPage from '../pages/AdminPage';
+import LoginPage from '../pages/LoginPage';
+import RegisterPage from '../pages/RegisterPage';
+import { useHashRoute } from '../utils/hashRoute';
 import type { SubjectTarget } from './contracts';
 
 type Route = { screen: 'home' } | { screen: 'subject'; target: SubjectTarget; visit: number };
 
+const noLogin = () => dataSource() === 'mock' || new URLSearchParams(location.search).get('db') === 'memory';
+
 export default function App() {
+  if (noLogin()) return <Screens canEdit />;
+  if (window.location.pathname === '/auth/callback') return <AuthCallbackHandler />;
+  return (
+    <AuthProvider>
+      <AuthRoutes />
+    </AuthProvider>
+  );
+}
+
+function AuthRoutes() {
+  const { path } = useHashRoute();
+  const { user } = useAuth();
+  if (path === '/login') return <LoginPage />;
+  if (path === '/register') return <RegisterPage />;
+  if (path === '/admin') {
+    return (
+      <AdminRoute>
+        <AdminPage />
+        <Header />
+      </AdminRoute>
+    );
+  }
+  return (
+    <ProtectedRoute>
+      {user?.canView ? (
+        <>
+          <Screens canEdit={user.userType === 'admin'} />
+          <Header />
+        </>
+      ) : (
+        <AccessRequestPage />
+      )}
+    </ProtectedRoute>
+  );
+}
+
+/** canEdit = 관리자. 열람자에게는 🪄를 그리지 않는다(서버도 403) */
+function Screens({ canEdit }: { canEdit: boolean }) {
   const [route, setRoute] = useState<Route>({ screen: 'home' });
   const open = (target: SubjectTarget) => setRoute({ screen: 'subject', target, visit: Date.now() });
 
@@ -17,7 +72,9 @@ export default function App() {
     return (
       <HomeScreen
         onOpen={open}
-        renderMagic={(subjectId, onClose, onGo) => <SubjectMagic subjectId={subjectId} onClose={onClose} onGo={onGo} />}
+        renderMagic={(subjectId, onClose, onGo) =>
+          canEdit ? <SubjectMagic subjectId={subjectId} onClose={onClose} onGo={onGo} /> : <p className="muted">🪄는 관리자만 쓸 수 있어요.</p>
+        }
       />
     );
   }

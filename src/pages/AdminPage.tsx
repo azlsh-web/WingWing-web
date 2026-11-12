@@ -1,0 +1,152 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useAuth } from '../contexts/AuthContext';
+import { queryKeys, useSubjects } from '../data/DataProvider';
+import { accessRequestAPI, adminAPI } from '../services/api';
+import { authAPIService } from '../services/authApi';
+import type { AccessRequestStatus, AppUser } from '../types/auth';
+import type { Subject } from '../types/schema';
+import { Button, Chip, useToast } from '../ui';
+import { navigate } from '../utils/hashRoute';
+import '../components/auth.css';
+
+const TABS: { key: AccessRequestStatus; label: string }[] = [
+  { key: 'pending', label: '대기' },
+  { key: 'approved', label: '승인됨' },
+  { key: 'rejected', label: '거절됨' },
+];
+const msg = (e: unknown, fallback: string) => (e as { userMessage?: string }).userMessage ?? fallback;
+
+/** #/admin — 열람 신청(실습의 제보 관리) · 사용자 역할(실습의 관리자 화면) · 과목 공개 */
+export default function AdminPage() {
+  const { user } = useAuth();
+  const toast = useToast();
+  const client = useQueryClient();
+  const [tab, setTab] = useState<AccessRequestStatus>('pending');
+  const [busy, setBusy] = useState<string>('');
+
+  const requests = useQuery({
+    queryKey: ['access-requests', tab],
+    queryFn: () => accessRequestAPI.listAccessRequests(tab),
+  });
+  const users = useQuery({ queryKey: ['users'], queryFn: async () => (await authAPIService.getAllUsers()).data.users });
+  const { data: subjects = [] } = useSubjects();
+
+  async function act(key: string, f: () => Promise<unknown>, done: string) {
+    setBusy(key);
+    try {
+      await f();
+      toast(done);
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ['access-requests'] }),
+        client.invalidateQueries({ queryKey: ['users'] }),
+        client.invalidateQueries({ queryKey: queryKeys.subjects }),
+      ]);
+    } catch (e) {
+      toast(msg(e, '처리하지 못했어요'), 'error');
+    } finally {
+      setBusy('');
+    }
+  }
+
+  return (
+    <div className="admin-page">
+      <div className="admin-page-head">
+        <h1>관리</h1>
+        <Button onClick={() => navigate('/')}>← 과목으로</Button>
+      </div>
+
+      <section className="admin-section" aria-labelledby="admin-requests">
+        <h3 id="admin-requests">열람 신청</h3>
+        <div className="admin-tabs" role="tablist">
+          {TABS.map((t) => (
+            <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className={`admin-tab ${tab === t.key ? 'on' : ''}`} onClick={() => setTab(t.key)}>
+              {t.label}
+            </button>
+          ))}
+        </div>
+        {requests.isPending ? (
+          <p className="muted">불러오는 중…</p>
+        ) : requests.error ? (
+          <p className="auth-error" role="alert">{msg(requests.error, '불러오지 못했어요')}</p>
+        ) : !requests.data?.length ? (
+          <p className="muted">{tab === 'pending' ? '기다리는 신청이 없어요.' : '없어요.'}</p>
+        ) : (
+          <ul className="admin-list">
+            {requests.data.map((r) => (
+              <li key={r.id} className="admin-item">
+                <div className="admin-who">
+                  <strong>{r.requesterName}</strong>
+                  <span className="muted">{r.requesterEmail}</span>
+                  {r.message && <span>“{r.message}”</span>}
+                  <span className="muted admin-when">{new Date(r.createdAt).toLocaleString('ko-KR')} 신청</span>
+                </div>
+                {r.status === 'pending' ? (
+                  <div className="auth-row">
+                    <Button size="small" variant="primary" disabled={!!busy} onClick={() => void act(`a${r.id}`, () => accessRequestAPI.approveAccessRequest(r.id), `${r.requesterName}: 승인했어요`)}>승인</Button>
+                    <Button size="small" variant="danger" disabled={!!busy} onClick={() => void act(`r${r.id}`, () => accessRequestAPI.rejectAccessRequest(r.id), `${r.requesterName}: 거절했어요`)}>거절</Button>
+                  </div>
+                ) : (
+                  <Button size="small" variant="ghost" disabled={!!busy} onClick={() => void act(`d${r.id}`, () => accessRequestAPI.deleteAccessRequest(r.id), '기록을 지웠어요')}>기록 지우기</Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="admin-section" aria-labelledby="admin-subjects">
+        <h3 id="admin-subjects">과목 공개</h3>
+        <p className="muted">켠 과목만 열람 승인된 사람이 볼 수 있어요. 보기와 자기 풀이·펜 표시만 되고 내용은 못 고쳐요.</p>
+        {!subjects.length ? (
+          <p className="muted">과목이 없어요.</p>
+        ) : (
+          <ul className="admin-list">
+            {subjects.map((s) => {
+              const on = (s as Subject & { published?: boolean }).published === true;
+              return (
+                <li key={s.id} className="admin-item">
+                  <div className="admin-who"><strong>{s.name}</strong></div>
+                  <label className="admin-switch">
+                    <input type="checkbox" checked={on} disabled={!!busy}
+                      onChange={(e) => void act(`s${s.id}`, () => adminAPI.updateSubject(s.id, { published: e.target.checked }), e.target.checked ? `${s.name}: 공개했어요` : `${s.name}: 비공개로 바꿨어요`)} />
+                    <span>{on ? '공개' : '비공개'}</span>
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      <section className="admin-section" aria-labelledby="admin-users">
+        <h3 id="admin-users">사용자</h3>
+        {users.isPending ? (
+          <p className="muted">불러오는 중…</p>
+        ) : users.error ? (
+          <p className="auth-error" role="alert">{msg(users.error, '불러오지 못했어요')}</p>
+        ) : (
+          <ul className="admin-list">
+            {(users.data ?? []).filter((u: AppUser) => u.email).map((u: AppUser) => (
+              <li key={u.id} className="admin-item">
+                <div className="admin-who">
+                  <strong>{u.name}</strong>
+                  <span className="muted">{u.email} · {u.provider}</span>
+                </div>
+                <Chip tone={u.userType === 'admin' ? 'accent' : u.canView ? 'ok' : 'default'}>
+                  {u.userType === 'admin' ? '관리자' : u.canView ? '열람' : '미승인'}
+                </Chip>
+                {u.id !== user?.id && (
+                  <Button size="small" disabled={!!busy}
+                    onClick={() => void act(`u${u.id}`, () => authAPIService.changeUserType(u.id, u.userType === 'admin' ? 'user' : 'admin'), '역할을 바꿨어요')}>
+                    {u.userType === 'admin' ? '관리자 해제' : '관리자로'}
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}

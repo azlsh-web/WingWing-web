@@ -1,0 +1,45 @@
+import asyncHandler from "../utils/asyncHandler";
+import * as subjects from "../services/subjects.service";
+import * as records from "../services/records.service";
+
+// 열람
+export const list = asyncHandler(async (req, res) => {
+  res.json({ data: await subjects.listSubjects(req.auth!) });
+});
+export const snapshot = asyncHandler(async (req, res) => {
+  res.json({ data: await subjects.getSnapshot(req.params.id, req.auth!) });
+});
+export const signedUrl = asyncHandler(async (req, res) => {
+  res.json({ data: { url: await subjects.signedUrl(req.params.id, req.body, req.auth!) } });
+});
+
+// 자기 기록
+export const listMarks = asyncHandler(async (req, res) => {
+  res.json({ data: await records.listMarks(req.params.id, req.auth!) });
+});
+export const addMark = asyncHandler(async (req, res) => {
+  res.status(201).json({ data: await records.addMark(req.params.id, req.body, req.auth!) });
+});
+export const deleteMarks = asyncHandler(async (req, res) => {
+  await records.deleteMarks(req.body, req.auth!);
+  res.status(204).send();
+});
+export const addAttempt = asyncHandler(async (req, res) => {
+  res.status(201).json({ data: await records.addAttempt(req.body, req.auth!) });
+});
+export const saveQuizState = asyncHandler(async (req, res) => {
+  res.json({ data: await records.saveQuizState(req.params.quizId, req.body, req.auth!) });
+});
+export const listNotes = asyncHandler(async (req, res) => {
+  res.json({ data: await records.listNotes(req.params.id, req.auth!) });
+});
+export const createNote = asyncHandler(async (req, res) => {
+  res.status(201).json({ data: await records.createNote(req.params.id, req.body, req.auth!) });
+});
+export const updateNote = asyncHandler(async (req, res) => {
+  res.json({ data: await records.updateNote(req.params.id, req.body, req.auth!) });
+});
+export const deleteNote = asyncHandler(async (req, res) => {
+  await records.deleteNote(req.params.id, req.auth!);
+  res.status(204).send();
+});

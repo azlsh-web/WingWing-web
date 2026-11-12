@@ -1,0 +1,168 @@
+jest.mock("../src/config/supabase", () => ({
+  ...jest.requireActual("../src/config/supabase"),
+  getSupabase: jest.fn(),
+}));
+import { getSupabase } from "../src/config/supabase";
+import * as access from "../src/services/access.service";
+import * as accessRequests from "../src/services/access-requests.service";
+import * as content from "../src/services/content.service";
+import * as files from "../src/services/files.service";
+import * as records from "../src/services/records.service";
+import type { AppUser } from "../src/types/auth.types";
+
+const ADMIN = "11111111-1111-4111-8111-111111111111";
+const USER = "22222222-2222-4222-8222-222222222222";
+const OTHER = "44444444-4444-4444-8444-444444444444";
+const PUB = "33333333-3333-4333-8333-333333333333";
+const PRIV = "55555555-5555-4555-8555-555555555555";
+const ALIEN = "66666666-6666-4666-8666-666666666666";
+const QUIZ = "77777777-7777-4777-8777-777777777777";
+
+const user = (id: string, userType: "user" | "admin", canView: boolean): AppUser => ({
+  id, email: `${id.slice(0, 4)}@x.kr`, name: "이름", avatar: "", provider: "email", userType, isActive: true, canView: userType === "admin" || canView, createdAt: "", updatedAt: "",
+});
+const admin = user(ADMIN, "admin", true);
+const viewer = user(USER, "user", true);
+const stranger = user(USER, "user", false);
+
+/** 아주 작은 메모리 Supabase 대역 — eq·in 거르기와 insert·update·delete·rpc만 */
+type Row = Record<string, unknown>;
+let tables: Record<string, Row[]>;
+let rpcCalls: { fn: string; args: Row }[];
+let rpcResult: unknown;
+function fakeClient() {
+  const from = (table: string) => {
+    let rows = () => (tables[table] ??= []);
+    const filters: ((r: Row) => boolean)[] = [];
+    let action: "select" | "insert" | "update" | "delete" | "upsert" = "select";
+    let payload: Row | Row[] = {};
+    const run = () => {
+      const match = (r: Row) => filters.every((f) => f(r));
+      if (action === "insert" || action === "upsert") {
+        const list = (Array.isArray(payload) ? payload : [payload]).map((r) => ({ id: r.id ?? `id-${rows().length + 1}`, ...r }));
+        rows().push(...list);
+        return list;
+      }
+      if (action === "update") return rows().filter(match).map((r) => Object.assign(r, payload));
+      if (action === "delete") {
+        const kept = rows().filter((r) => !match(r));
+        const gone = rows().filter(match);
+        tables[table] = kept;
+        rows = () => tables[table]!;
+        return gone;
+      }
+      return rows().filter(match);
+    };
+    const q = {
+      select: () => q,
+      insert: (p: Row | Row[]) => ((action = "insert"), (payload = p), q),
+      upsert: (p: Row | Row[]) => ((action = "upsert"), (payload = p), q),
+      update: (p: Row) => ((action = "update"), (payload = p), q),
+      delete: () => ((action = "delete"), q),
+      eq: (c: string, v: unknown) => (filters.push((r) => r[c] === v), q),
+      in: (c: string, v: unknown[]) => (filters.push((r) => v.includes(r[c])), q),
+      order: () => q,
+      maybeSingle: async () => ({ data: run()[0] ?? null, error: null }),
+      single: async () => ({ data: run()[0] ?? null, error: null }),
+      then: (resolve: (v: { data: Row[]; error: null }) => void) => resolve({ data: run(), error: null }),
+    };
+    return q;
+  };
+  return {
+    from,
+    rpc: async (fn: string, args: Row) => (rpcCalls.push({ fn, args }), { data: rpcResult, error: null }),
+    storage: { from: () => ({ createSignedUploadUrl: async (path: string) => ({ data: { path, token: `t:${path}` }, error: null }), remove: async () => ({ error: null }) }) },
+  };
+}
+beforeEach(() => {
+  tables = {
+    subjects: [
+      { id: PUB, owner_id: ADMIN, published: true },
+      { id: PRIV, owner_id: ADMIN, published: false },
+      { id: ALIEN, owner_id: OTHER, published: true },
+    ],
+    nodes: [{ id: "n1", subject_id: PUB }],
+    content_blocks: [{ id: "b1", node_id: "n1" }],
+    quizzes: [{ id: QUIZ, subject_id: PRIV }],
+  };
+  rpcCalls = [];
+  rpcResult = null;
+  jest.mocked(getSupabase).mockReturnValue(fakeClient() as unknown as ReturnType<typeof getSupabase>);
+});
+
+describe("과목 접근 (access.service)", () => {
+  test("읽기: 주인이거나 공개+열람 권한", () => {
+    expect(access.canRead(viewer, { id: PUB, owner_id: ADMIN, published: true })).toBe(true);
+    expect(access.canRead(stranger, { id: PUB, owner_id: ADMIN, published: true })).toBe(false);
+    expect(access.canRead(viewer, { id: PRIV, owner_id: ADMIN, published: false })).toBe(false);
+    expect(access.canRead(admin, { id: PRIV, owner_id: ADMIN, published: false })).toBe(true);
+  });
+  test("고치기: 관리자이고 주인. 남의 과목은 404", async () => {
+    await expect(access.requireOwn(admin, PUB)).resolves.toMatchObject({ id: PUB });
+    await expect(access.requireOwn(admin, ALIEN)).rejects.toMatchObject({ statusCode: 404 });
+    await expect(access.requireOwn(viewer, PUB)).rejects.toMatchObject({ statusCode: 404 });
+  });
+  test("블록은 목차를 거쳐 과목을 찾는다", async () => {
+    await expect(access.subjectOf("content_blocks", "b1")).resolves.toBe(PUB);
+  });
+});
+
+describe("열람 신청", () => {
+  test("신청자 칸은 검증한 사용자로, 이미 볼 수 있으면 409", async () => {
+    const made = await accessRequests.createAccessRequest({ message: " 보고 싶어요 ", requesterId: OTHER }, stranger);
+    expect(made).toMatchObject({ requesterId: USER, message: "보고 싶어요", status: "pending" });
+    await expect(accessRequests.createAccessRequest({}, viewer)).rejects.toMatchObject({ statusCode: 409 });
+  });
+  test("거절은 status=rejected만, 대기 중이 아니면 409", async () => {
+    tables.access_requests = [{ id: 1, status: "approved" }];
+    await expect(accessRequests.rejectAccessRequest("1", { status: "approved" }, admin)).rejects.toMatchObject({ statusCode: 400 });
+    await expect(accessRequests.rejectAccessRequest("1", { status: "rejected" }, admin)).rejects.toMatchObject({ statusCode: 409 });
+    await expect(accessRequests.rejectAccessRequest("x", { status: "rejected" }, admin)).rejects.toMatchObject({ statusCode: 400 });
+  });
+  test("승인은 DB 함수 하나 (검토자 = 요청한 관리자)", async () => {
+    rpcResult = [{ user_id: USER, source_request_id: 1, granted_by: ADMIN, created_at: "t" }];
+    await expect(accessRequests.approveAccessRequest("1", admin)).resolves.toMatchObject({ userId: USER, sourceRequestId: 1 });
+    expect(rpcCalls).toEqual([{ fn: "approve_wingwing_access_request", args: { p_request_id: 1, p_reviewer_id: ADMIN } }]);
+  });
+});
+
+describe("자기 기록", () => {
+  test("본문의 user_id는 버리고 검증한 사용자로 저장", async () => {
+    const mark = await records.addMark(PUB, { block_id: "88888888-8888-4888-8888-888888888888", quote: "세포", occurrence: 0, style: "highlight", color: "yellow", user_id: OTHER }, viewer);
+    expect(mark).toMatchObject({ user_id: USER, subject_id: PUB });
+  });
+  test("비공개 과목의 문제에는 풀이를 못 남긴다", async () => {
+    await expect(records.addAttempt({ quiz_id: QUIZ, selected_choice: 1, is_correct: true, content_hash: "h" }, viewer)).rejects.toMatchObject({ statusCode: 404 });
+  });
+  test("남의 포스트잇은 못 고친다", async () => {
+    tables.user_notes = [{ id: "99999999-9999-4999-8999-999999999999", user_id: ADMIN, markdown: "a" }];
+    await expect(records.updateNote("99999999-9999-4999-8999-999999999999", { markdown: "b" }, viewer)).rejects.toMatchObject({ statusCode: 404 });
+  });
+});
+
+describe("관리자 쓰기", () => {
+  test("과목 주인은 토큰 주인, 본문의 owner_id는 버린다. 시험도 같이", async () => {
+    const subject = await content.createSubject({ name: "오픈소스", owner_id: OTHER, exams: [{ name: "중간", subject_id: ALIEN }] }, admin);
+    expect(subject).toMatchObject({ owner_id: ADMIN, name: "오픈소스" });
+    expect(tables.exams?.[0]).toMatchObject({ name: "중간", subject_id: subject.id });
+  });
+  test("칸 이름이 아닌 키는 400", async () => {
+    await expect(content.updateSubject(PUB, { "name; drop": "x" }, admin)).rejects.toMatchObject({ statusCode: 400 });
+  });
+  test("🪄 반영은 과목이 맞아야 하고, 계획은 그대로 DB 함수에 (그 관리자로)", async () => {
+    const p = { job: { id: "j", subject_id: PUB }, nodes: [{ temp_id: "new_1", anything: { deep: true } }] };
+    await content.applyPlan(PUB, { p }, admin);
+    expect(rpcCalls[0]).toEqual({ fn: "run_as_user", args: { p_user_id: ADMIN, p_fn: "apply_plan", p_args: { p } } });
+    await expect(content.applyPlan(PUB, { p: { job: { subject_id: PRIV } } }, admin)).rejects.toMatchObject({ statusCode: 400 });
+    await expect(content.applyPlan(ALIEN, { p: { job: { subject_id: ALIEN } } }, admin)).rejects.toMatchObject({ statusCode: 404 });
+  });
+  test("자료: 조각 수만큼 업로드 주소, 원본 경로는 서버가 정한다", async () => {
+    const up = await files.materialUploadUrls(PUB, { parts: 2 }, admin);
+    expect(up.uploads.map((u) => u.path)).toEqual([`${PUB}/materials/${up.id}.1`, `${PUB}/materials/${up.id}.2`]);
+    const saved = await files.createMaterial(PUB, { id: up.id, name: "교재.pdf", has_file: true, storage_path: "evil" }, admin);
+    expect(saved).toMatchObject({ storage_path: `${PUB}/materials/${up.id}`, subject_id: PUB });
+  });
+  test("남의 과목 폴더 파일은 못 지운다", async () => {
+    await expect(files.removeSubjectFiles(PUB, { paths: [`${ALIEN}/x`] }, admin)).rejects.toMatchObject({ statusCode: 403 });
+  });
+});

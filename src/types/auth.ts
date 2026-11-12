@@ -1,0 +1,55 @@
+/**
+ * 로그인·열람 신청 타입 (D1). 콘텐츠 타입(schema.ts)과 따로 둔다.
+ * 모양 = 서버 응답 (server/src/types/auth.types.ts의 profileResponse, access-requests.service의 accessRequestResponse)
+ */
+import type { Id } from './schema';
+
+export type UserType = 'user' | 'admin';
+
+/** GET /api/auth/me 의 data.user */
+export type AppUser = {
+  id: Id; // = auth.users.id
+  email: string;
+  name: string;
+  avatar: string;
+  provider: string;
+  userType: UserType;
+  isActive: boolean;
+  /** 관리자이거나 열람 신청이 승인됨 */
+  canView: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type AccessRequestStatus = 'pending' | 'approved' | 'rejected';
+export type AccessRequest = {
+  id: number;
+  requesterId: Id;
+  requesterName: string;
+  requesterEmail: string;
+  message: string;
+  status: AccessRequestStatus;
+  reviewedBy: Id | null;
+  reviewedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+/** GET /api/auth/providers 의 data */
+export type AuthProviders = {
+  email: { provider: 'email'; enabled: boolean };
+  google: { provider: 'google'; enabled: boolean };
+  naver: { provider: 'custom:naver'; enabled: boolean };
+};
+
+/** 열람자의 포스트잇 — 사용자 기록 (콘텐츠 블록이 아니다) */
+export type UserNote = {
+  id: Id;
+  userId: Id;
+  subjectId: Id;
+  nodeId?: Id;
+  blockId?: Id;
+  markdown: string;
+  createdAt: string;
+  updatedAt: string;
+};

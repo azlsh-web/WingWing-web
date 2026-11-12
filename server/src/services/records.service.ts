@@ -1,0 +1,129 @@
+/**
+ * 자기 기록 — 풀이(quiz_attempts)·북마크·메모(quiz_user_state)·펜 표시(text_marks)·포스트잇(user_notes).
+ * [이론: 사용자 ID] user_id는 언제나 req.auth.id. 요청 본문의 userId는 받지 않는다.
+ */
+import { getSupabase, throwDatabaseError } from "../config/supabase";
+import type { AppUser } from "../types/auth.types";
+import type { Row } from "../types/database.types";
+import HttpError from "../utils/httpError";
+import { intField, objectBody, oneOf, rawText, uuid, uuidList } from "../utils/input";
+import { requireRead } from "./access.service";
+
+async function quizSubject(quizId: string): Promise<string> {
+  const { data, error } = await getSupabase().from("quizzes").select("subject_id").eq("id", quizId).maybeSingle();
+  if (error) throwDatabaseError(error);
+  if (!data) throw new HttpError(404, "Quiz not found");
+  return String((data as Row).subject_id);
+}
+
+// ── 펜 표시
+export async function listMarks(subjectId: string, user: AppUser) {
+  const subject = await requireRead(user, uuid(subjectId, "과목 ID"));
+  const { data, error } = await getSupabase().from("text_marks").select("*").eq("user_id", user.id).eq("subject_id", subject.id);
+  if (error) throwDatabaseError(error);
+  return (data ?? []) as Row[];
+}
+export async function addMark(subjectId: string, body: unknown, user: AppUser) {
+  const subject = await requireRead(user, uuid(subjectId, "과목 ID"));
+  const input = objectBody(body);
+  const row = {
+    id: input.id === undefined ? crypto.randomUUID() : uuid(input.id, "펜 표시 ID"),
+    block_id: uuid(input.block_id, "블록 ID"),
+    quote: rawText(input.quote, "quote", 2000),
+    occurrence: intField(input.occurrence, "occurrence"),
+    style: oneOf(input.style, "style", ["highlight", "underline"] as const),
+    color: oneOf(input.color, "color", ["yellow", "green", "blue", "pink"] as const),
+    subject_id: subject.id,
+    user_id: user.id,
+  };
+  const { data, error } = await getSupabase().from("text_marks").insert(row).select("*").single();
+  if (error) throwDatabaseError(error);
+  return data as Row;
+}
+export async function deleteMarks(body: unknown, user: AppUser) {
+  const ids = uuidList(objectBody(body).ids, "ids");
+  if (!ids.length) return;
+  const { error } = await getSupabase().from("text_marks").delete().eq("user_id", user.id).in("id", ids);
+  if (error) throwDatabaseError(error);
+}
+
+// ── 풀이 (시도마다 한 줄, 고치지 않는다)
+export async function addAttempt(body: unknown, user: AppUser) {
+  const input = objectBody(body);
+  const quizId = uuid(input.quiz_id, "문제 ID");
+  await requireRead(user, await quizSubject(quizId));
+  if (input.selected_choice !== null && input.selected_choice !== undefined) intField(input.selected_choice, "selected_choice");
+  if (typeof input.is_correct !== "boolean") throw new HttpError(400, "'is_correct' 값이 올바르지 않습니다.");
+  const row = {
+    quiz_id: quizId,
+    selected_choice: input.selected_choice ?? null,
+    is_correct: input.is_correct,
+    content_hash: rawText(input.content_hash, "content_hash", 200),
+    user_id: user.id,
+  };
+  const { data, error } = await getSupabase().from("quiz_attempts").insert(row).select("*").single();
+  if (error) throwDatabaseError(error);
+  return data as Row;
+}
+
+// ── 북마크·메모 (안 보낸 칸은 이전 값을 지킨다)
+export async function saveQuizState(quizIdParam: string, body: unknown, user: AppUser) {
+  const quizId = uuid(quizIdParam, "문제 ID");
+  await requireRead(user, await quizSubject(quizId));
+  const input = objectBody(body);
+  if (input.bookmarked !== undefined && typeof input.bookmarked !== "boolean") throw new HttpError(400, "'bookmarked' 값이 올바르지 않습니다.");
+  if (input.feedback_memo !== undefined && input.feedback_memo !== null) rawText(input.feedback_memo, "feedback_memo", 20000);
+  const db = getSupabase();
+  const prev = await db.from("quiz_user_state").select("*").eq("user_id", user.id).eq("quiz_id", quizId).maybeSingle();
+  if (prev.error) throwDatabaseError(prev.error);
+  const before = prev.data as Row | null;
+  const next = {
+    user_id: user.id,
+    quiz_id: quizId,
+    bookmarked: input.bookmarked ?? before?.bookmarked ?? false,
+    feedback_memo: input.feedback_memo !== undefined ? input.feedback_memo : (before?.feedback_memo ?? null),
+    updated_at: new Date().toISOString(),
+  };
+  const { data, error } = await db.from("quiz_user_state").upsert(next).select("*").single();
+  if (error) throwDatabaseError(error);
+  return data as Row;
+}
+
+// ── 내 포스트잇 (user_notes)
+export async function listNotes(subjectId: string, user: AppUser) {
+  const subject = await requireRead(user, uuid(subjectId, "과목 ID"));
+  const { data, error } = await getSupabase().from("user_notes").select("*").eq("user_id", user.id).eq("subject_id", subject.id).order("created_at");
+  if (error) throwDatabaseError(error);
+  return (data ?? []) as Row[];
+}
+export async function createNote(subjectId: string, body: unknown, user: AppUser) {
+  const subject = await requireRead(user, uuid(subjectId, "과목 ID"));
+  const input = objectBody(body);
+  const row = {
+    node_id: input.node_id == null ? null : uuid(input.node_id, "목차 ID"),
+    block_id: input.block_id == null ? null : uuid(input.block_id, "블록 ID"),
+    markdown: rawText(input.markdown, "markdown", 20000),
+    subject_id: subject.id,
+    user_id: user.id,
+  };
+  const { data, error } = await getSupabase().from("user_notes").insert(row).select("*").single();
+  if (error) throwDatabaseError(error);
+  return data as Row;
+}
+export async function updateNote(id: string, body: unknown, user: AppUser) {
+  const markdown = rawText(objectBody(body).markdown, "markdown", 20000);
+  const { data, error } = await getSupabase()
+    .from("user_notes")
+    .update({ markdown, updated_at: new Date().toISOString() })
+    .eq("id", uuid(id, "포스트잇 ID"))
+    .eq("user_id", user.id)
+    .select("*")
+    .maybeSingle();
+  if (error) throwDatabaseError(error);
+  if (!data) throw new HttpError(404, "Note not found");
+  return data as Row;
+}
+export async function deleteNote(id: string, user: AppUser) {
+  const { error } = await getSupabase().from("user_notes").delete().eq("id", uuid(id, "포스트잇 ID")).eq("user_id", user.id);
+  if (error) throwDatabaseError(error);
+}
