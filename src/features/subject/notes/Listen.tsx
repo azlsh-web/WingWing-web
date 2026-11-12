@@ -95,14 +95,18 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
   function build(): Line[] {
     const el = root.current;
     const out: Line[] = [];
+    // 화면에 보이는 글 블록을 문장마다 읽고, 읽는 문장을 칠한다
+    const readShown = (unitId: Id, blockId: Id) => {
+      const block = el?.querySelector<HTMLElement>(`[data-mark-block="${blockId}"]`);
+      if (!block) return;
+      const text = textNodes(block).map((t) => t.data).join('');
+      for (const s of sentences(text)) out.push({ unitId, text: text.slice(s.start, s.end), target: { kind: 'range', blockId, start: s.start, end: s.end } });
+    };
     for (const u of units) {
-      if (u.bridge && el) {
-        const block = el.querySelector<HTMLElement>(`[data-mark-block="${u.bridge.blockId}"]`);
-        if (block) {
-          const text = textNodes(block).map((t) => t.data).join('');
-          for (const s of sentences(text)) out.push({ unitId: u.node.id, text: text.slice(s.start, s.end), target: { kind: 'range', blockId: u.bridge.blockId, start: s.start, end: s.end } });
-        }
-      }
+      if (u.bridge) readShown(u.node.id, u.bridge.blockId);
+      // v2: 펫쌤 설명(항목 아래 → 단원 끝) 순서대로
+      for (const it of u.blocks.items) for (const sp of it.supplements) readShown(u.node.id, sp.block.id);
+      for (const sp of u.blocks.looseSupplements) readShown(u.node.id, sp.block.id);
       if (u.speech?.markdown.trim() && u.concept) {
         const text = speakable(u.speech.markdown);
         for (const s of sentences(text)) out.push({ unitId: u.node.id, text: text.slice(s.start, s.end), target: { kind: 'li', blockId: u.concept.blockId } });

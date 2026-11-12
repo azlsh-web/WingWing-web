@@ -21,8 +21,8 @@ Orca가 너를 띄울 때 프롬프트에 **세션 ID**(예: `C2`)를 준다. �
 ## 시작할 때 읽는 순서
 
 1. 이 파일
-2. `docs/WORKPLAN.md` — §1 원칙, §4 경로 주인, §5의 **네 세션 브리프**
-3. 브리프의 "읽을 것"
+2. `docs/ARCHITECTURE.md` — 폴더·데이터 흐름 지도 (옛 `WORKPLAN` 등은 `docs/archive/`)
+3. Lead가 준 세션 브리프와 그 "읽을 것"
 4. `src/types/schema.ts` — 데이터의 기준
 
 ## 반드시 지킬 것
@@ -30,7 +30,7 @@ Orca가 너를 띄울 때 프롬프트에 **세션 ID**(예: `C2`)를 준다. �
 1. **네 브리프의 "소유" 경로만 고친다.** 나머지는 읽기만 한다.
 2. **공용 문서는 고치지 않는다:** `PROJECT_SPEC.md`, `HANDOFF_LOG.md`, `docs/**`, `src/types/schema.ts`, `package.json`, lockfile, 설정 파일, `src/app/**`, `src/data/port.ts`. 바꿔야 할 이유가 있으면 `handoff/<세션ID>.md`에 `제안:`으로 적는다.
 3. **의존성을 추가하지 않는다.** 필요하면 `제안:`.
-4. **다른 feature 폴더를 import하지 않는다.** 예외: `src/features/ai-roundtrip`의 `AIRoundTrip`. 공용 후보는 자기 폴더에 두고 `제안:`. 화면 props 계약은 `src/app/contracts.ts`.
+4. **다른 feature 폴더를 import하지 않는다.** 같은 feature 안의 하위 폴더(예: `subject/notes`·`quiz`·`magic`)끼리는 된다. 공용 후보는 자기 폴더에 두고 `제안:`. 화면 props 계약은 `src/app/contracts.ts`.
    - 네 폴더에는 Lead가 만든 `[L0 임시 구현]`이 있다. 동작하는 최소 버전이니 **같은 export 이름·props를 유지한 채 완성본으로 바꾼다.**
 5. **자기 브랜치에만 커밋한다.** 병합·리베이스·push는 하지 않는다.
 6. **브리프 범위를 넘지 않는다.** 아이디어는 `제안:`으로.

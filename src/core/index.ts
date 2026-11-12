@@ -11,3 +11,5 @@ export type { TextIssue, TextPlanResult, TextSummary, TextMode, TextPlanOptions 
 export { buildTextPrompt, unitsForTextPrompt, promptFigures, MATERIAL_TEXT_LIMIT } from './roundtrip/prompt';
 export type { TextPromptInput, QuizGenMode } from './roundtrip/prompt';
 export * from './term';
+export { unitBlocks, isItemized, quizBlockIds, itemCoverage, pageLabel } from './content';
+export type { Piece, Item, UnitBlocks } from './content';

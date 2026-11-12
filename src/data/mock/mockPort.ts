@@ -244,7 +244,9 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
     saveRevision: ({ blockId, draft, source, baseRevisionId }) =>
       write((d) => {
         const block = must(d.blocks.find((b) => b.id === blockId), '블록');
-        const rev: BlockRevision = { id: uuid(), blockId, markdown: draft.markdown, mediaKeys: draft.mediaKeys, source, baseRevisionId, createdAt: now() };
+        // 출처는 고쳐 만든 원래 리비전에서 이어받는다 (DB 트리거 keep_revision_sources와 같음)
+        const sources = d.revisions.find((r) => r.id === baseRevisionId)?.sources;
+        const rev: BlockRevision = { id: uuid(), blockId, markdown: draft.markdown, mediaKeys: draft.mediaKeys, source, baseRevisionId, createdAt: now(), ...(sources?.length ? { sources } : {}) };
         d.revisions.push(rev);
         block.currentRevisionId = rev.id;
         return rev;

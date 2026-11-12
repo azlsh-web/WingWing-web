@@ -8,6 +8,7 @@ import type {
   ContentBlock,
   Exam,
   LectureSession,
+  Material,
   Quiz,
   QuizAttempt,
   QuizChoice,
@@ -20,7 +21,7 @@ import { quizHash } from '../../core/hash';
 
 export const MOCK_USER_ID = '00000000-0000-4000-8000-000000000000';
 
-/** 종류별 고정 UUID. type: 1과목 2노드 3블록 4리비전 5문제 6시도 7시험 8그림 9수업 */
+/** 종류별 고정 UUID. type: 1과목 2노드 3블록 4리비전 5문제 6시도 7시험 8그림 9수업·자료 */
 export const sid = (type: number, n: number) => `00000000-0000-4000-8000-${type}${String(n).padStart(11, '0')}`;
 
 export const SEED_SUBJECT_ID = sid(1, 1);
@@ -148,6 +149,44 @@ unitSeeds.forEach(([parentId, u], i) => {
 /** unit 번호(1~10) → id */
 export const seedUnitId = (n: number) => sid(2, 100 + n);
 
+// ── v2 샘플 (schema v2): 항목(▸) 하나 = concept 블록 하나, 항목 아래 펫쌤 설명(supplement), 출처 쪽
+const CH3 = sid(2, 7);
+const S31 = sid(2, 8);
+export const SEED_V2_UNIT_ID = sid(2, 201);
+const LICENSE_NOTE = sid(9, 101);
+const materials: Material[] = [
+  { id: LICENSE_NOTE, subjectId: SEED_SUBJECT_ID, name: '03 오픈소스 라이선스.pdf', kind: 'slides', pageCount: 30, week: 3, createdAt: T0 },
+];
+containers.push(
+  { id: CH3, subjectId: SEED_SUBJECT_ID, parentId: null, position: 'a2', kind: 'chapter', label: '9장 오픈소스 라이선스', oneLineSummary: '라이선스 종류와 의무',
+    sources: [{ materialId: LICENSE_NOTE, from: 1, through: 30 }] },
+  { id: S31, subjectId: SEED_SUBJECT_ID, parentId: CH3, position: 'a0', kind: 'section', label: '9.1 라이선스 종류' },
+);
+units.push({ id: SEED_V2_UNIT_ID, subjectId: SEED_SUBJECT_ID, parentId: S31, position: 'a0', kind: 'unit', label: '9.1.1 퍼미시브와 카피레프트' });
+type V2Seed = { md: string; from?: number; through?: number; supp?: { md: string; style: 'explain' | 'emphasis'; date: string } };
+const v2Items: V2Seed[] = [
+  { md: '▸ **퍼미시브 라이선스**: 저작권 고지만 남기면 수정·재배포·상업 이용 자유 (MIT, BSD, Apache 2.0)', from: 7, through: 8,
+    supp: { md: '쉽게 말해 "이름만 남겨 주면 마음대로 써도 돼요"라는 약속이에요. 그래서 회사 제품에도 많이 들어가요.', style: 'explain', date: '2026-11-03' } },
+  { md: '▸ **카피레프트 라이선스**: 고친 코드를 배포하면 같은 라이선스로 소스를 공개해야 함 (GPL)', from: 10,
+    supp: { md: 'GPL 코드를 섞어 배포하면 내 코드도 공개해야 한다는 점, 시험에 꼭 낸다고 하셨어요.', style: 'emphasis', date: '2026-11-03' } },
+  { md: '▸ **Apache 2.0**: 퍼미시브 + 특허 사용 허락을 명시', from: 12 },
+];
+export const seedV2ItemId = (k: number) => sid(3, 2000 + k);
+v2Items.forEach((it, k) => {
+  const blockId = seedV2ItemId(k);
+  const revId = sid(4, 2000 + k);
+  blocks.push({ id: blockId, nodeId: SEED_V2_UNIT_ID, kind: 'concept', position: `a${k}`, currentRevisionId: revId });
+  revisions.push({ id: revId, blockId, markdown: it.md, mediaKeys: [], source: 'skeleton', createdAt: T0,
+    ...(it.from ? { sources: [{ materialId: LICENSE_NOTE, from: it.from, through: it.through }] } : {}) });
+  if (it.supp) {
+    const supId = sid(3, 2100 + k);
+    const supRev = sid(4, 2100 + k);
+    blocks.push({ id: supId, nodeId: SEED_V2_UNIT_ID, kind: 'supplement', position: `a${k}V`, currentRevisionId: supRev,
+      anchorBlockId: blockId, note: { style: it.supp.style, lectureDate: it.supp.date } });
+    revisions.push({ id: supRev, blockId: supId, markdown: it.supp.md, mediaKeys: [], source: 'lecture', createdAt: T0 });
+  }
+});
+
 const GIT_AREAS_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="160" viewBox="0 0 600 160" font-family="sans-serif" font-size="16">
 <rect x="10" y="40" width="160" height="70" rx="8" fill="#e8f0fe" stroke="#4a6cf7"/><text x="90" y="80" text-anchor="middle">작업 디렉터리</text>
 <rect x="220" y="40" width="160" height="70" rx="8" fill="#fff4e5" stroke="#f59e0b"/><text x="300" y="80" text-anchor="middle">스테이징</text>
@@ -223,6 +262,21 @@ const quizzes: Quiz[] = quizSeeds.map((q, i) => {
   };
 });
 
+// v2 문제: 묻는 항목(blockIds)과 선지별 다시 볼 항목(reviewBlockId)
+{
+  const choices: QuizChoice[] = [
+    { text: 'MIT', explanation: 'MIT는 퍼미시브라 공개 의무가 없다.', reviewBlockId: seedV2ItemId(0) },
+    { text: 'GPL', explanation: '' },
+    { text: 'Apache 2.0', explanation: 'Apache 2.0도 퍼미시브다.', reviewBlockId: seedV2ItemId(2) },
+  ];
+  const question = '고친 코드를 배포할 때 소스 공개 의무가 있는 라이선스는?';
+  quizzes.push({
+    id: sid(5, 101), subjectId: SEED_SUBJECT_ID, nodeId: SEED_V2_UNIT_ID, coveredNodeIds: [SEED_V2_UNIT_ID], blockIds: [seedV2ItemId(1)],
+    format: 'mc3', source: 'ai', question, choices, answerIndex: 1,
+    contentHash: quizHash({ question, choices, answerIndex: 1 }), retired: false, createdAt: T0,
+  });
+}
+
 /** 2주치 시도: 문제 1~10번을 날짜를 바꿔 풀고, 일부는 틀렸다가 다시 맞힌다. 11~15번은 미풀이. */
 const attempts: QuizAttempt[] = [];
 const plan: [quiz: number, day: number, correct: boolean][] = [
@@ -272,7 +326,7 @@ export function createSeed() {
     blocks,
     revisions,
     assets,
-    materials: [],
+    materials,
     quizzes,
     attempts,
     quizStates,

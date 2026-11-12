@@ -1,7 +1,7 @@
 /**
  * WingWing — 공용 데이터 스키마 (Single Source of Truth)
  *
- * 상태: v1 확정 (2026-11-09). 근거: docs/ARCHITECTURE_REVIEW.md (R1~R15, D1~D8)
+ * 상태: v2 (2026-11-13, 항목 블록·펫쌤 설명·출처 쪽). v1 확정 2026-11-09. 지도: docs/ARCHITECTURE.md
  * 소유: Claude Lead. 다른 세션은 직접 고치지 않고 handoff/<세션>.md에 `제안:`으로 적는다.
  *
  * 원칙
@@ -15,7 +15,7 @@
  * 런타임 검증(zod)은 src/core/validate.ts에 두고, 이 파일의 타입과 같은 모양임을 타입 테스트로 보장한다.
  */
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export type Id = string; // UUID
 export type IsoDate = string; // "2026-11-09"
@@ -93,7 +93,12 @@ export type TreeNodeRow = {
   label: string; // "1.1.1 인지질 이중층"
   oneLineSummary?: string; // AI 맥락 주입용
   createdAt?: IsoDateTime; // 시험 범위 자동(그 시험 전에 들어온 단원)에 쓴다
+  /** 장 노드: 이 장의 원본 범위(교재 쪽·강의노트). 전사본 → 그 주 강의노트 → 장 계산에 쓴다 */
+  sources?: SourceRef[];
 };
+
+/** 출처 한 곳: 자료의 from~through쪽 (through 없으면 한 쪽). 누르면 그 원본 쪽을 띄운다 */
+export type SourceRef = { materialId: Id; from: number; through?: number };
 
 export type TreeNode = TreeNodeRow & { children: TreeNode[] };
 
@@ -119,7 +124,9 @@ export type Material = {
   storagePath?: string; // 원본 파일. 없으면 글자만 있다
   /** 큰 원본(45MB 넘음)은 쪽 범위 조각으로 나눠 `${storagePath}.1`, `.2` …에 둔다 */
   fileParts?: { from: number; through: number }[];
-  appliedThrough?: number; // 큰 교재: 몇 쪽까지 반영했나
+  week?: number; // 몇 주차 자료인가 (강의노트)
+  /** @deprecated v2부터 쓰지 않는다 — 단계 진행은 계산한다. 사이트 🪄 왕복(core/roundtrip)만 아직 쓴다 */
+  appliedThrough?: number;
   appliedAt?: IsoDateTime; // 끝까지 반영된 시각. 없으면 다음 📋 복사에 (이어서) 들어간다
   createdAt: IsoDateTime;
 };
@@ -133,18 +140,30 @@ export type Asset = {
 };
 
 // ───────────────────────────────────────────────────────────
-// 4. 리치 콘텐츠 — 브릿지 · 개념 · 포스트잇이 같은 구조
+// 4. 리치 콘텐츠 — 항목 · 펫쌤 설명 · 포스트잇이 같은 구조 (v2, 2026-11-13)
 // ───────────────────────────────────────────────────────────
 
-/** speech = 개념 Box를 풀어 말한 구어체(화면에는 숨김, 이어 듣기용) */
-export type BlockKind = 'bridge' | 'concept' | 'speech' | 'postit';
+/**
+ * concept    = 필기 항목(▸) 하나. 한 unit에 여러 개, position 순서. 리비전에 출처 쪽(sources)
+ * supplement = 펫쌤 설명(듣기 설명). anchorBlockId 항목 바로 아래에 보이고 🎧가 읽는다. 수업 전사본으로 만든다
+ * postit     = 내 생각
+ * bridge·speech = v1 옛 과목용(단원 앞 설명 글·숨긴 구어체). 새로 만들지 않고 읽기만 한다
+ */
+export type BlockKind = 'concept' | 'supplement' | 'postit' | 'bridge' | 'speech';
+
+/** 펫쌤 설명의 종류: explain = 풀어 설명, emphasis = 수업에서 강조한 것 */
+export type SupplementNote = { style: 'explain' | 'emphasis'; lectureDate?: IsoDate };
 
 export type ContentBlock = {
   id: Id;
   nodeId: Id; // 반드시 kind='unit'인 노드
   kind: BlockKind;
-  position: string; // 같은 unit 안의 순서 (포스트잇 여러 개)
+  position: string; // 같은 unit 안의 순서
   currentRevisionId: Id;
+  /** supplement·postit: 붙는 항목(concept 블록). 없으면 unit 전체에 붙는다 */
+  anchorBlockId?: Id;
+  /** supplement 전용 */
+  note?: SupplementNote;
 };
 
 /**
@@ -162,6 +181,8 @@ export type BlockRevision = {
   baseRevisionId?: Id; // 어떤 버전을 고쳐 만들었나
   applyJobId?: Id; // 어느 AI 적용에서 나왔나 (되돌리기용)
   createdAt: IsoDateTime;
+  /** 출처 쪽 (concept 항목). 고치면 새 리비전에 함께 남는다 */
+  sources?: SourceRef[];
 };
 
 // ───────────────────────────────────────────────────────────
@@ -199,6 +220,8 @@ export const QUIZ_FORMAT_LABEL: Record<QuizFormat, string> = {
 export type QuizChoice = {
   text: string;
   explanation: string; // 채점 후에만 공개
+  /** 이 선지를 골랐을 때 다시 볼 항목(concept 블록) */
+  reviewBlockId?: Id;
 };
 
 export type Quiz = {
@@ -206,6 +229,8 @@ export type Quiz = {
   subjectId: Id;
   nodeId: Id; // 대표 unit
   coveredNodeIds: Id[]; // 이 문제가 덮는 unit 전체 (nodeId 포함). 숙련도는 모두에 반영
+  /** 이 문제가 묻는 항목(concept 블록). "개념 N개 중 M개 문제 있음" 계산에 쓴다. v1 문제는 없다 */
+  blockIds?: Id[];
   format: QuizFormat;
   source: QuizSource;
   pastExamLabel?: string; // "2025 중간 7번"

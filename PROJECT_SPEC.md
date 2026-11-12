@@ -5,13 +5,12 @@
 
 | 항목 | 값 |
 |---|---|
-| 문서 버전 | v1 (아키텍처 검토 반영, 2026-11-09) |
-| 스키마 | [`src/types/schema.ts`](src/types/schema.ts) — `SCHEMA_VERSION = 1` |
-| 검토와 결정 | [`docs/ARCHITECTURE_REVIEW.md`](docs/ARCHITECTURE_REVIEW.md) |
-| 작업 분해 | [`docs/WORKPLAN.md`](docs/WORKPLAN.md) |
+| 문서 버전 | v1 (2026-11-09). 지금 구조는 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)와 [`HANDOFF.md`](HANDOFF.md)가 기준 — 이 문서의 v1 기획 중 다른 곳은 그쪽을 따른다 |
+| 스키마 | [`src/types/schema.ts`](src/types/schema.ts) — `SCHEMA_VERSION = 2` (2026-11-13) |
+| 옛 검토·분업 | [`docs/archive/`](docs/archive/) (ARCHITECTURE_REVIEW, WORKPLAN) |
 | 실행 방법 | [`docs/ORCA_SETUP.md`](docs/ORCA_SETUP.md), 에이전트 공통 규칙 [`AGENTS.md`](AGENTS.md) |
 | 인수인계 | [`HANDOFF_LOG.md`](HANDOFF_LOG.md) |
-| 원본 기획 | [`gemini-code-1794195325327.md`](gemini-code-1794195325327.md) |
+| 원본 기획 | [`docs/archive/gemini-plan-v0.md`](docs/archive/gemini-plan-v0.md) |
 | 기술 스택 | React + TypeScript + Vite, Supabase(PostgreSQL · Auth · Storage) |
 
 ---
@@ -25,10 +24,10 @@
 | **Claude Lead** | 수석 아키텍트 · 프로젝트 리더. 계약, 공용 문서, 리뷰·병합·통합 | `L*` | 공용 문서 전부, `src/types`, `src/app`, `src/data/port.ts`·`mock` |
 | **Gemini** | 학습 설계 · AI 프롬프트 · 골든 데이터 | `G*` | `prompts/`, `fixtures/payloads/` |
 | **ChatGPT (Codex)** | UX · 화면 구현 | `C*` | `src/ui/`, `src/features/<화면>/` |
-| **Claude Dev** | 코어 로직 · Supabase · PDF 파이프라인 | `D*` | `src/core/`, `supabase/`, `src/data/supabase/`, `src/features/pdf/` |
+| **Claude Dev** | 코어 로직 · Supabase · PDF 파이프라인 | `D*` | `src/core/`, `supabase/`, `server/`, `src/data/http/` |
 | **사용자** | 최종 결정권자. 모든 에이전트와 직접 대화 | — | §5 결정 기록 승인 |
 
-세션별 소유 경로와 브리프는 [`docs/WORKPLAN.md`](docs/WORKPLAN.md)가 기준이다.
+세션별 소유 경로와 브리프는 Lead가 세션을 띄울 때 준다. 폴더 지도는 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ### 0.2 동기화 규칙
 

@@ -23,6 +23,8 @@ type UnitProps = {
   subjectId: Id;
   assets: Map<string, string>;
   onDone: () => void;
+  /** 개념과 함께 단원 제목도 고칠지 (v2 항목은 첫 항목에서만) */
+  withTitle?: boolean;
 };
 
 /** 글 길이에 맞춰 늘어나는 입력칸 */
@@ -48,7 +50,7 @@ function GrowArea({ label, value, onChange, onSave, onCancel, autoFocus }: {
 }
 
 /** ✏️ 단원 고치기: 설명(브릿지)과 개념을 한 화면에서 */
-export function UnitEdit({ node, bridge, concept, subjectId, assets, onDone }: UnitProps) {
+export function UnitEdit({ node, bridge, concept, subjectId, assets, onDone, withTitle = true }: UnitProps) {
   const port = useData();
   const refresh = useRefreshSubject();
   const toast = useToast();
@@ -60,7 +62,7 @@ export function UnitEdit({ node, bridge, concept, subjectId, assets, onDone }: U
 
   const bridgeDirty = !!bridge && bridgeText !== bridge.markdown;
   const conceptDirty = !!concept && (conceptText !== concept.markdown || media.join() !== concept.mediaKeys.join());
-  const titleDirty = !!concept && title.trim() !== '' && title.trim() !== node.label;
+  const titleDirty = !!concept && withTitle && title.trim() !== '' && title.trim() !== node.label;
   const dirty = bridgeDirty || conceptDirty || titleDirty;
 
   async function save() {
@@ -86,11 +88,11 @@ export function UnitEdit({ node, bridge, concept, subjectId, assets, onDone }: U
       {bridge && <GrowArea label="설명" value={bridgeText} onChange={setBridgeText} onSave={() => void save()} onCancel={onDone} autoFocus />}
       {concept && (
         <>
-          <label className="ed-field">
+          {withTitle && <label className="ed-field">
             <span className="ed-label">제목</span>
             <input className="ui-input ed-title" value={title} aria-label="단원 제목" onChange={(e) => setTitle(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') void save(); if (e.key === 'Escape') onDone(); }} />
-          </label>
+          </label>}
           {media.length > 0 && (
             <div className="ed-media">
               {media.map((k) => (

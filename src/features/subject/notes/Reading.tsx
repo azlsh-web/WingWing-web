@@ -1,10 +1,12 @@
 /**
- * 2열 본문: 테두리 없는 구어체 브릿지 ↔ 카드형 요약 개념 Box(그림 먼저)가 번갈아 이어지는 한 흐름.
- * TTS는 브릿지만 이어 읽는다.
+ * 2열 본문 — 단원마다 카드 하나. v2: 필기 항목(▸) → 그 아래 🐾 펫쌤 설명 → 출처 쪽, 🎧는 펫쌤 설명을 읽는다.
+ * v1 옛 과목: 테두리 없는 브릿지 글 → 개념 Box(그림 먼저). 🎧는 브릿지와 숨긴 구어체를 읽는다.
  */
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { History, Pencil, Play } from 'lucide-react';
 import type { BlockRevision, Id, MasteryStat, SubjectSnapshot, TreeNode } from '../../../types/schema';
+import { isItemized, pageLabel, type Piece } from '../../../core';
+import { useData } from '../../../data/DataProvider';
 import { Markdown, MasteryRing } from '../../../ui';
 
 import type { Unit } from './content';
@@ -83,17 +85,20 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, focus
 }
 
 /** 블록 하나(브릿지 또는 개념 Box)와 그 오른쪽 바깥 세로 도구 줄: ✏️ 고치기 · 🕘 버전 기록 (포스트잇은 3열에서) */
-function BlockFrame({ node, rev, part, subjectId, urls, onActive, onListen, children }: {
-  node: TreeNode; rev?: BlockRevision; part: 'bridge' | 'concept'; subjectId: Id; urls: Map<string, string>;
+function BlockFrame({ node, rev, part, subjectId, urls, onActive, onListen, withTitle = true, children }: {
+  node: TreeNode; rev?: BlockRevision; part: 'bridge' | 'concept' | 'item' | 'supplement'; subjectId: Id; urls: Map<string, string>;
+  /** ✏️에서 단원 제목도 고칠지 (v2 항목은 첫 항목에서만) */
+  withTitle?: boolean;
   onActive: () => void; children: ReactNode;
   /** 🎧 이 블록부터 듣기 (읽을 글이 있을 때만) */
   onListen?: () => void;
 }) {
   const [mode, setMode] = useState<'view' | 'edit' | 'history'>('view');
   const done = () => setMode('view');
-  const label = part === 'bridge' ? '설명' : '개념';
-  const blocks = part === 'bridge' ? { bridge: rev } : { concept: rev };
-  if (rev && mode === 'edit') return <UnitEdit node={node} {...blocks} subjectId={subjectId} assets={urls} onDone={done} />;
+  const label = part === 'bridge' ? '설명' : part === 'supplement' ? '펫쌤 설명' : part === 'item' ? '항목' : '개념';
+  // 펫쌤 설명은 글만 있는 블록이라 브릿지 편집칸(설명)으로 고친다
+  const blocks = part === 'bridge' || part === 'supplement' ? { bridge: rev } : { concept: rev };
+  if (rev && mode === 'edit') return <UnitEdit node={node} {...blocks} withTitle={withTitle} subjectId={subjectId} assets={urls} onDone={done} />;
   if (rev && mode === 'history') return <UnitHistory node={node} {...blocks} subjectId={subjectId} assets={urls} onDone={done} />;
   return (
     <div className={`blk blk-${part}`}>
@@ -134,11 +139,14 @@ function UnitView({ unit, snap, urls, stat, active, onActive, side, onListen }: 
         <ConceptBox node={node} concept={concept} snap={snap} urls={urls} stat={stat} onActive={onActive} />
       </BlockFrame>
   );
+  const notesEl = isItemized(unit.blocks) && (
+    <ItemsBox unit={unit} snap={snap} urls={urls} stat={stat} onActive={onActive} onListen={onListen} />
+  );
   if (side !== undefined) {
     return (
       <section className={`read-unit with-side ${active ? 'active' : ''}`}>
         {bridgeEl && <><div className="read-main">{bridgeEl}</div><div className="read-side" /></>}
-        <div className="read-main">{conceptEl}</div>
+        <div className="read-main">{notesEl || conceptEl}</div>
         <div className="read-side">{side}</div>
       </section>
     );
@@ -146,7 +154,7 @@ function UnitView({ unit, snap, urls, stat, active, onActive, side, onListen }: 
   return (
     <section className={`read-unit ${active ? 'active' : ''}`}>
       {bridgeEl}
-      {conceptEl}
+      {notesEl || conceptEl}
     </section>
   );
 }
@@ -171,6 +179,83 @@ function ConceptBox({ node, concept, snap, urls, stat, onActive }: {
           {add.busy && <p className="read-paste-hint" role="status">그림 올리는 중…</p>}
         </>
       ) : <p className="muted">아직 내용이 없어요.</p>}
+    </article>
+  );
+}
+
+/** 출처 쪽: 누르면 원본 파일을 새 창으로 그 쪽에 연다 (PDF 뷰어의 #page=) */
+function Sources({ rev, snap }: { rev: BlockRevision; snap: SubjectSnapshot }) {
+  const port = useData();
+  if (!rev.sources?.length) return null;
+  const open = async (materialId: Id, page: number) => {
+    const m = snap.materials.find((x) => x.id === materialId);
+    if (!m) return;
+    const part = m.fileParts?.findIndex((p) => page >= p.from && page <= p.through) ?? -1;
+    const url = await port.getMaterialFileUrl(m, part >= 0 ? part : undefined);
+    const piece = part >= 0 ? m.fileParts?.[part] : undefined; // 조각 파일은 1쪽부터 다시 센다
+    const local = piece ? page - piece.from + 1 : page;
+    if (url) window.open(`${url}#page=${local}`, '_blank', 'noopener');
+  };
+  return (
+    <p className="read-src">
+      {rev.sources.map((s, i) => {
+        const m = snap.materials.find((x) => x.id === s.materialId);
+        return (
+          <button key={i} onClick={(e) => { e.stopPropagation(); void open(s.materialId, s.from); }} disabled={!m?.storagePath}
+            title={m?.storagePath ? '원본 쪽 열기' : '원본 파일이 없어요'}>
+            {m ? m.name.replace(/\.[a-z0-9]+$/i, '') : '자료'} {pageLabel(s.from, s.through)}
+          </button>
+        );
+      })}
+    </p>
+  );
+}
+
+/** 🐾 펫쌤 설명 하나 (항목 아래) */
+function Supplement({ node, piece, snap, urls, onActive, onListen }: {
+  node: TreeNode; piece: Piece; snap: SubjectSnapshot; urls: Map<string, string>; onActive: () => void; onListen?: ((blockId: Id) => void) | null;
+}) {
+  const { rev, block } = piece;
+  const date = block.note?.lectureDate ? Number(block.note.lectureDate.slice(5, 7)) + '/' + Number(block.note.lectureDate.slice(8, 10)) : '';
+  const emph = block.note?.style === 'emphasis';
+  return (
+    <BlockFrame node={node} rev={rev} part="supplement" subjectId={snap.subject.id} urls={urls} onActive={onActive} withTitle={false}
+      onListen={onListen && rev.markdown.trim() ? () => onListen(block.id) : undefined}>
+      <div className={`read-supp ${emph ? 'emph' : ''}`}>
+        <span className="read-supp-tag">{emph ? '⭐ 수업 강조' : '🐾 펫쌤'}{date ? ` · ${date} 수업` : ''}</span>
+        <div data-mark-block={block.id}><Markdown markdown={rev.markdown} resolveAsset={(k) => urls.get(k)} /></div>
+      </div>
+    </BlockFrame>
+  );
+}
+
+/** v2 단원 카드: 제목 → 항목(▸)마다 [그림·본문·출처] → 그 항목의 펫쌤 설명 */
+function ItemsBox({ unit, snap, urls, stat, onActive, onListen }: {
+  unit: Unit; snap: SubjectSnapshot; urls: Map<string, string>; stat?: MasteryStat; onActive: () => void; onListen?: ((blockId: Id) => void) | null;
+}) {
+  const { node, blocks } = unit;
+  const subjectId = snap.subject.id;
+  const add = useAddImageToBlock(subjectId, unit.concept);
+  return (
+    <article className={`read-box read-items ${add.over ? 'drop-over' : ''}`} data-unit={node.id} tabIndex={-1} onClick={onActive} {...add.handlers}>
+      <header className="read-box-head">
+        <MasteryRing stat={stat} />
+        <UnitTitle node={node} />
+      </header>
+      {blocks.items.map((item, i) => (
+        <Fragment key={item.block.id}>
+          <BlockFrame node={node} rev={item.rev} part="item" subjectId={subjectId} urls={urls} onActive={onActive} withTitle={i === 0}>
+            <div className="read-item">
+              <MediaList keys={item.rev.mediaKeys} assets={snap.assets} urls={urls} />
+              <div data-mark-block={item.block.id}><Markdown markdown={stripShown(item.rev.markdown, item.rev.mediaKeys)} resolveAsset={(k) => urls.get(k)} /></div>
+              <Sources rev={item.rev} snap={snap} />
+            </div>
+          </BlockFrame>
+          {item.supplements.map((p) => <Supplement key={p.block.id} node={node} piece={p} snap={snap} urls={urls} onActive={onActive} onListen={onListen} />)}
+        </Fragment>
+      ))}
+      {blocks.looseSupplements.map((p) => <Supplement key={p.block.id} node={node} piece={p} snap={snap} urls={urls} onActive={onActive} onListen={onListen} />)}
+      {add.busy && <p className="read-paste-hint" role="status">그림 올리는 중…</p>}
     </article>
   );
 }

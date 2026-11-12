@@ -1,6 +1,6 @@
 # Lead 인수인계 (2026-11-12 밤, 최종 갱신 2026-11-13)
 
-> **지금 상태 한 줄:** 로그인·권한(2절)은 **모두 끝나 라이브에 배포됨**. 다음 할 일은 **3절 생명과학 만들기**부터 시작이다(아직 아무것도 안 함). 2절의 "지금 멈춘 곳·남은 순서"는 끝난 기록이다.
+> **지금 상태 한 줄:** 로그인·권한(2절) 끝, **리팩토링(6절, L3, 2026-11-13) 끝** — schema v2(항목 블록·펫쌤 설명·출처 쪽)가 코드·화면·마이그레이션에 들어갔다. DB에 v2를 올리는 `db push`는 사용자가 터미널에서 한다(6절). 다음은 **3절 생명과학 만들기**. 2절의 "지금 멈춘 곳·남은 순서"는 끝난 기록이다.
 
 > 다른 Claude 계정이 이어받을 때 **이 파일부터 끝까지** 읽는다. 사용자는 Lead(세션 ID `L…`)하고만 대화한다. 답은 항상 한국어.
 > 그다음 `AGENTS.md`, `CLAUDE.md`를 읽는다.
@@ -106,7 +106,7 @@
 
 ## 3. 생명과학 만들기 (Lead가 할 일, 아직 시작 전)
 
-데이터 구조 확정안(아직 `src/types/schema.ts`에 반영 안 함):
+데이터 구조 확정안 — **schema v2로 반영됨(6절)**. `concept` 블록 하나가 항목 하나다:
 - 개념은 **항목(▸) 하나 = 블록 하나**.
   - 리비전에 `sources`(출처: 자료·쪽)
   - 블록에 `anchorBlockId`(펫쌤 설명·포스트잇이 어느 항목에 붙는지)
@@ -143,3 +143,19 @@
 - `board-first-review.md`
 - `supabase-project.md`
 - `deployment.md`
+
+## 6. 리팩토링 (L3, 2026-11-13, 끝)
+
+사용자 결정: 생명과학보다 먼저 파일을 정리해 아키텍처를 다시 잡는다. 범위는 보드의 1~5 전부, Lead가 직접, 옛 문서는 archive로.
+- 보드: https://claude.ai/artifact/MFTXTBvgUN6CkZhmDqWcVk · 지도 문서: `docs/ARCHITECTURE.md`
+- 예전 계정의 보드(8peNg…, AdkSJ…, GAThy…)는 이 계정에서 안 열릴 수 있다 → 결정은 5절 기억 파일 기록을 따른다.
+- **한 일**
+  - 옛 문서(WORKPLAN·ARCHITECTURE_REVIEW·USER_FLOW·PROMPTS·DATA_DESIGN, gemini 기획, DATA_DESIGN.pdf) → `docs/archive/`
+  - 지움: 브라우저가 DB에 직접 붙던 `src/data/supabase`(잠금 뒤 죽은 길), 옛 iframe 보드 도구(`board.html`, `src/board`). 데이터 소스는 `api | mock` 둘뿐(`VITE_DATA_SOURCE=supabase`면 mock으로 뜬다)
+  - 과목 화면 `features/study` → `features/subject/{notes,quiz,magic}`, 사이트 AI 왕복 `core/textFormat·prompt` → `core/roundtrip/`
+  - schema v2 + `supabase/migrations/20261113000000_content_v2.sql`(칸 추가만, `apply_plan`이 새 칸도 넣음, 고친 리비전은 출처 이어받음)
+  - `core/content.ts`(항목·펫쌤 설명 묶기, 개념 N개 중 M개), 학습 화면이 v2 단원을 [항목 → 🐾 펫쌤 설명 → 출처 쪽 버튼]으로 그림, 🎧는 펫쌤 설명을 읽음. v1 옛 단원은 그대로
+  - mock 시드에 v2 샘플 "9장 오픈소스 라이선스", 서버 `tests/migrations.postgres.ts`(모든 마이그레이션을 PGlite에 올려 v2 왕복 확인)
+- **사용자가 할 일**: 터미널에서 `npx supabase db push --remote --yes` (v2 마이그레이션 1개. 지우는 것 없음). 올리기 전에도 사이트는 지금처럼 돈다
+- **다음(3절)**: `tools/workflow/` + `docs/WORKFLOW.md`(지시서 zip·결과 형식·검사기·실행 기록), 결과를 `apply_plan` 모양(ApplyPlan v2)으로 만들어 관리자 API로 반영하는 스크립트(`server/scripts/`), 생명과학 1장부터
+- **남은 정리 후보**: 사이트 🪄 왕복(`core/roundtrip`)은 아직 v1 블록(bridge·concept·speech)을 만든다 — 친구들이 자기 과목을 만드는 단계에서 v2로. `docs/ORCA_SETUP.md`·`prompts/`는 손대지 않음
