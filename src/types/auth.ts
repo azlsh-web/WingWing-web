@@ -1,22 +1,45 @@
 /**
- * 로그인·승인 타입 (D1). 콘텐츠 타입(schema.ts)과 따로 둔다.
- * DB: public.profiles, public.user_notes (supabase/migrations/20261112000000_auth_profiles.sql)
+ * 로그인·열람 신청 타입 (D1). 콘텐츠 타입(schema.ts)과 따로 둔다.
+ * 모양 = 서버 응답 (server/src/types/auth.types.ts의 profileResponse, access-requests.service의 accessRequestResponse)
  */
 import type { Id } from './schema';
 
-export type Role = 'admin' | 'user';
-export type AccessStatus = 'pending' | 'approved' | 'rejected';
+export type UserType = 'user' | 'admin';
 
-export type Profile = {
+/** GET /api/auth/me 의 data.user */
+export type AppUser = {
   id: Id; // = auth.users.id
-  // DB의 null은 앱에서 "없음"(undefined) — src/data/supabase/rows.ts
-  email?: string;
-  displayName?: string;
-  role: Role;
-  status: AccessStatus;
-  reviewedBy?: Id;
-  reviewedAt?: string;
+  email: string;
+  name: string;
+  avatar: string;
+  provider: string;
+  userType: UserType;
+  isActive: boolean;
+  /** 관리자이거나 열람 신청이 승인됨 */
+  canView: boolean;
   createdAt: string;
+  updatedAt: string;
+};
+
+export type AccessRequestStatus = 'pending' | 'approved' | 'rejected';
+export type AccessRequest = {
+  id: number;
+  requesterId: Id;
+  requesterName: string;
+  requesterEmail: string;
+  message: string;
+  status: AccessRequestStatus;
+  reviewedBy: Id | null;
+  reviewedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+/** GET /api/auth/providers 의 data */
+export type AuthProviders = {
+  email: { provider: 'email'; enabled: boolean };
+  google: { provider: 'google'; enabled: boolean };
+  naver: { provider: 'custom:naver'; enabled: boolean };
 };
 
 /** 열람자의 포스트잇 — 사용자 기록 (콘텐츠 블록이 아니다) */
@@ -30,6 +53,3 @@ export type UserNote = {
   createdAt: string;
   updatedAt: string;
 };
-
-/** 화면이 알아야 하는 "지금 누구인가". mock 모드는 늘 관리자처럼 다 된다 */
-export type Viewer = { profile: Profile | null; canEdit: boolean };

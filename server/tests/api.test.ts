@@ -1,0 +1,174 @@
+jest.mock("../src/config/supabase", () => ({
+  ...jest.requireActual("../src/config/supabase"),
+  getSupabase: jest.fn(),
+}));
+jest.mock("../src/services/users.service");
+jest.mock("../src/services/access-requests.service");
+jest.mock("../src/services/subjects.service");
+jest.mock("../src/services/records.service");
+jest.mock("../src/services/content.service");
+jest.mock("../src/services/files.service");
+import request from "supertest";
+import createApp from "../src/app";
+import { getSupabase } from "../src/config/supabase";
+import * as accessRequests from "../src/services/access-requests.service";
+import * as records from "../src/services/records.service";
+import * as subjects from "../src/services/subjects.service";
+import * as content from "../src/services/content.service";
+import * as users from "../src/services/users.service";
+import type { ProfileRow } from "../src/types/database.types";
+
+const profile: ProfileRow = {
+  id: "11111111-1111-4111-8111-111111111111",
+  email: "user@example.test",
+  name: "사용자",
+  avatar: "",
+  provider: "email",
+  user_type: "user",
+  is_active: true,
+  created_at: "2026-11-12",
+  updated_at: "2026-11-12",
+};
+const SUBJECT = "33333333-3333-4333-8333-333333333333";
+// profiles·access_grants 조회 대역: 표 이름마다 maybeSingle 결과를 따로 정한다
+const results: Record<string, jest.Mock> = { profiles: jest.fn(), access_grants: jest.fn() };
+type Query = { select: () => Query; eq: () => Query; maybeSingle: () => unknown };
+const query = (table: string): Query => {
+  const q: Query = { select: () => q, eq: () => q, maybeSingle: () => results[table]!() };
+  return q;
+};
+const client = { auth: { getUser: jest.fn() }, from: jest.fn(query) };
+const app = createApp();
+const asUser = (canView: boolean, userType: "user" | "admin" = "user") => {
+  results.profiles!.mockResolvedValue({ data: { ...profile, user_type: userType }, error: null });
+  results.access_grants!.mockResolvedValue({ data: canView ? { user_id: profile.id } : null, error: null });
+};
+beforeEach(() => {
+  jest.clearAllMocks();
+  jest.mocked(getSupabase).mockReturnValue(client as unknown as ReturnType<typeof getSupabase>);
+  client.auth.getUser.mockResolvedValue({ data: { user: { id: profile.id } }, error: null });
+  asUser(false);
+});
+
+const adminRoutes: [string, string][] = [
+  ["get", "/api/users/all"],
+  ["put", `/api/users/${profile.id}/type`],
+  ["get", "/api/access-requests"],
+  ["get", "/api/access-requests/1"],
+  ["put", "/api/access-requests/1"],
+  ["post", "/api/access-requests/1/approve"],
+  ["delete", "/api/access-requests/1"],
+  ["post", "/api/admin/subjects"],
+  ["patch", `/api/admin/subjects/${SUBJECT}`],
+  ["delete", `/api/admin/subjects/${SUBJECT}`],
+  ["put", "/api/admin/subjects/order"],
+  ["post", `/api/admin/subjects/${SUBJECT}/exams`],
+  ["patch", `/api/admin/nodes/${SUBJECT}`],
+  ["post", `/api/admin/blocks/${SUBJECT}/revisions`],
+  ["post", `/api/admin/subjects/${SUBJECT}/apply`],
+  ["post", `/api/admin/apply-jobs/${SUBJECT}/undo`],
+  ["post", `/api/admin/subjects/${SUBJECT}/assets/upload-url`],
+  ["post", `/api/admin/subjects/${SUBJECT}/materials/upload-urls`],
+];
+const viewerRoutes: [string, string][] = [
+  ["get", "/api/subjects"],
+  ["get", `/api/subjects/${SUBJECT}/snapshot`],
+  ["post", `/api/subjects/${SUBJECT}/signed-url`],
+  ["get", `/api/subjects/${SUBJECT}/marks`],
+  ["post", "/api/attempts"],
+  ["put", `/api/quiz-states/${SUBJECT}`],
+  ["delete", "/api/marks"],
+  ["patch", `/api/notes/${SUBJECT}`],
+];
+
+test.each([...adminRoutes, ...viewerRoutes])("비로그인 %s %s 요청은 401", async (method, url) => {
+  const result = await request(app)[method as "get"](url);
+  expect(result.status).toBe(401);
+  expect(getSupabase).not.toHaveBeenCalled();
+});
+test.each(adminRoutes)("일반 사용자(열람 승인됨) %s %s 요청은 403", async (method, url) => {
+  asUser(true);
+  const result = await request(app)[method as "get"](url).set("Authorization", "Bearer user-token");
+  expect(result.status).toBe(403);
+});
+test.each(viewerRoutes)("열람 승인 전 %s %s 요청은 403", async (method, url) => {
+  const result = await request(app)[method as "get"](url).set("Authorization", "Bearer user-token");
+  expect(result.status).toBe(403);
+  expect(result.body.message).toContain("승인");
+});
+test.each(viewerRoutes)("열람 승인 후 %s %s 요청은 컨트롤러로 전달", async (method, url) => {
+  asUser(true);
+  const result = await request(app)[method as "get"](url).set("Authorization", "Bearer user-token").send({});
+  expect([200, 201, 204]).toContain(result.status);
+});
+test.each(adminRoutes)("관리자 %s %s 요청은 컨트롤러로 전달", async (method, url) => {
+  asUser(false, "admin");
+  jest.mocked(content.saveChild).mockResolvedValue({ created: true, row: {} });
+  const result = await request(app)[method as "get"](url).set("Authorization", "Bearer admin-token").send({ status: "rejected", userType: "user" });
+  expect([200, 201, 204]).toContain(result.status);
+});
+
+test("health와 공급자 상태는 인증을 요구하지 않는다", async () => {
+  expect((await request(app).get("/health")).body).toEqual({ status: "ok" });
+  expect(client.auth.getUser).not.toHaveBeenCalled();
+});
+// [이론: JWT 검증] 아래 대역은 Auth의 검증 실패를 가정해 HTTP 처리를 확인합니다.
+test("만료·위조 토큰, 비활성 계정, 누락 프로필을 거절한다", async () => {
+  client.auth.getUser.mockResolvedValueOnce({ data: { user: null }, error: { status: 401 } });
+  expect((await request(app).get("/api/auth/me").set("Authorization", "Bearer invalid")).status).toBe(401);
+  results.profiles!.mockResolvedValueOnce({ data: { ...profile, is_active: false }, error: null });
+  expect((await request(app).get("/api/auth/me").set("Authorization", "Bearer token")).status).toBe(403);
+  results.profiles!.mockResolvedValueOnce({ data: null, error: null });
+  expect((await request(app).get("/api/auth/me").set("Authorization", "Bearer token")).status).toBe(403);
+  expect((await request(app).get("/api/auth/me").set("Authorization", "Basic abc")).status).toBe(401);
+});
+test("인증 서버 장애는 로그인 오류와 구별한다 (503)", async () => {
+  client.auth.getUser.mockResolvedValueOnce({ data: { user: null }, error: { status: 503 } });
+  expect((await request(app).get("/api/auth/me").set("Authorization", "Bearer token")).status).toBe(503);
+  client.auth.getUser.mockResolvedValueOnce({ data: { user: null }, error: { name: "AuthRetryableFetchError", status: 0 } });
+  expect((await request(app).get("/api/auth/me").set("Authorization", "Bearer token")).status).toBe(503);
+});
+test("프로필 응답에는 UUID와 camelCase 역할·열람 권한이 있다", async () => {
+  const response = await request(app).get("/api/auth/me").set("Authorization", "Bearer token");
+  expect(response.body.data.user).toMatchObject({ id: profile.id, userType: "user", isActive: true, canView: false });
+  expect(response.body.data.user).not.toHaveProperty("password");
+  expect(client.auth.getUser).toHaveBeenCalledWith("token");
+  asUser(true);
+  expect((await request(app).get("/api/auth/me").set("Authorization", "Bearer token")).body.data.user.canView).toBe(true);
+});
+test("승인 전에도 열람 신청과 내 신청 보기는 된다", async () => {
+  jest.mocked(accessRequests.createAccessRequest).mockResolvedValue({ id: 1 } as never);
+  expect((await request(app).post("/api/access-requests").set("Authorization", "Bearer token").send({ message: "보고 싶어요" })).status).toBe(201);
+  expect((await request(app).get("/api/access-requests/mine").set("Authorization", "Bearer token")).status).toBe(200);
+});
+test("신청·기록·프로필 수정은 검증한 사용자로 서비스를 호출한다 (본문의 id를 믿지 않음)", async () => {
+  await request(app).post("/api/access-requests").set("Authorization", "Bearer token").send({ requesterId: "forged" });
+  expect(accessRequests.createAccessRequest).toHaveBeenCalledWith({ requesterId: "forged" }, expect.objectContaining({ id: profile.id }));
+  asUser(true);
+  await request(app).post("/api/attempts").set("Authorization", "Bearer token").send({ user_id: "forged" });
+  expect(records.addAttempt).toHaveBeenCalledWith({ user_id: "forged" }, expect.objectContaining({ id: profile.id }));
+  await request(app).get(`/api/subjects/${SUBJECT}/snapshot`).set("Authorization", "Bearer token");
+  expect(subjects.getSnapshot).toHaveBeenCalledWith(SUBJECT, expect.objectContaining({ id: profile.id, canView: true }));
+  await request(app).put("/api/users/profile").set("Authorization", "Bearer token").send({ name: "이름" });
+  expect(users.updateProfile).toHaveBeenCalledWith(profile.id, { name: "이름" });
+});
+test("CORS는 허용한 클라이언트(127.0.0.1:5173)의 Authorization 사전 요청을 허용한다", async () => {
+  const response = await request(app)
+    .options("/api/users/all")
+    .set("Origin", "http://127.0.0.1:5173")
+    .set("Access-Control-Request-Method", "GET")
+    .set("Access-Control-Request-Headers", "authorization");
+  expect(response.status).toBe(204);
+  expect(response.headers["access-control-allow-headers"]).toContain("Authorization");
+  expect(response.headers["access-control-allow-credentials"]).toBeUndefined();
+  const other = await request(app).options("/api/users/all").set("Origin", "http://localhost:5173").set("Access-Control-Request-Method", "GET");
+  expect(other.headers["access-control-allow-origin"]).toBeUndefined();
+});
+test("없는 경로·서버가 다루지 않는 일은 404", async () => {
+  expect((await request(app).post("/api/auth/login")).status).toBe(404);
+  expect((await request(app).get("/api/nothing")).body).toEqual({ error: { message: "Resource not found" } });
+});
+test("오류 응답 모양은 실습과 같다", async () => {
+  const result = await request(app).get("/api/subjects");
+  expect(result.body).toEqual({ success: false, message: "로그인이 필요합니다.", error: { message: "로그인이 필요합니다." } });
+});

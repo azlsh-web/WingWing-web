@@ -1,81 +1,57 @@
 /* eslint-disable react-refresh/only-export-components -- 훅과 Provider를 한 파일에 둔다 */
 import { QueryClient, QueryClientProvider, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createContext, useContext, useState, useSyncExternalStore, type ReactNode } from 'react';
-import type { Viewer } from '../types/auth';
+import { createContext, useContext, useState, type ReactNode } from 'react';
+import { requireSupabase } from '../config/supabase';
 import type { Id, SubjectSnapshot, TextMark } from '../types/schema';
-import { createAuthService, type AuthService } from './auth';
-import { createApi } from './http/api';
 import { createHttpPort } from './http/httpPort';
 import type { DataPort } from './port';
 import { createMockPort } from './mock/mockPort';
 import { createSupabasePort } from './supabase';
-import { accessToken, getSupabase } from './supabase/client';
 
 const DataContext = createContext<DataPort | null>(null);
-const AuthContext = createContext<AuthService | null>(null);
 
 /**
  * 데이터 소스 (VITE_DATA_SOURCE)
  * - mock: 브라우저 IndexedDB. 로그인 없음 (개발·보드)
- * - supabase: 로그인 후 Supabase에 직접 (관리자 혼자 쓸 때)
- * - api: 로그인 후 업무 데이터는 모두 Express API(VITE_API_BASE_URL)로. 열람자(친구)는 이 모드에서만 된다
+ * - api: 로그인(src/contexts/AuthContext) 후 업무 데이터는 모두 Express API(VITE_API_BASE_URL)로 — 8주차 실습 구조
+ * - supabase: 옛 방식(브라우저가 DB에 직접). 잠금 마이그레이션 뒤에는 동작하지 않는다
  */
-type Source = { port: DataPort; auth: AuthService | null };
-
-// 앱 전체에 하나만: StrictMode가 초기화를 두 번 불러도 Supabase 로그인 클라이언트가 둘 생기지 않게
-let defaultSource: Source | null = null;
-function createSource(): Source {
-  if (defaultSource) return defaultSource;
+export const dataSource = (): 'mock' | 'api' | 'supabase' => {
   const mode = import.meta.env.VITE_DATA_SOURCE as string | undefined;
-  if (mode !== 'supabase' && mode !== 'api') return (defaultSource = { port: createMockPort(), auth: null });
-  const sb = getSupabase();
-  if (mode === 'supabase') return (defaultSource = { port: createSupabasePort(sb), auth: createAuthService(sb, null) });
-  const apiUrl = import.meta.env.VITE_API_BASE_URL as string | undefined;
-  if (!apiUrl) throw new Error('VITE_DATA_SOURCE=api 인데 .env.local에 VITE_API_BASE_URL이 없습니다.');
-  const api = createApi(apiUrl, accessToken);
-  const auth = createAuthService(sb, api);
-  const port = createHttpPort({
-    api,
-    role: () => auth.profile()?.role ?? null,
+  return mode === 'api' || mode === 'supabase' ? mode : 'mock';
+};
+
+// 앱 전체에 하나만: StrictMode가 초기화를 두 번 불러도 둘 생기지 않게
+let defaultPort: DataPort | null = null;
+function createPort(): DataPort {
+  if (defaultPort) return defaultPort;
+  const mode = dataSource();
+  if (mode === 'mock') return (defaultPort = createMockPort());
+  const sb = requireSupabase();
+  if (mode === 'supabase') return (defaultPort = createSupabasePort(sb));
+  return (defaultPort = createHttpPort({
     userId: async () => {
-      const s = await auth.session();
-      if (!s) throw new Error('로그인이 필요합니다. 다시 로그인해 주세요.');
-      return s.user.id;
+      const { data } = await sb.auth.getSession();
+      if (!data.session) throw new Error('로그인이 필요합니다. 다시 로그인해 주세요.');
+      return data.session.user.id;
     },
     // 서버가 준 서명 업로드 토큰으로 Storage에 직접 (원본이 서버를 거치지 않게)
     upload: async (path, token, blob) => {
       const { error } = await sb.storage.from('assets').uploadToSignedUrl(path, token, blob, { contentType: blob.type || 'application/octet-stream' });
       if (error) throw new Error(`파일 올리기: ${error.message}`);
     },
-  });
-  return (defaultSource = { port, auth });
+  }));
 }
 
-/** port를 넘기면(테스트·보드 ?db=memory) 로그인 없이 그 포트를 쓴다 */
+/** port를 넘기면(테스트·보드 ?db=memory) 그 포트를 쓴다 */
 export function DataProvider({ port, children }: { port?: DataPort; children: ReactNode }) {
-  const [value] = useState<Source>(() => (port ? { port, auth: null } : createSource()));
+  const [value] = useState<DataPort>(() => port ?? createPort());
   const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } }));
   return (
-    <DataContext.Provider value={value.port}>
-      <AuthContext.Provider value={value.auth}>
-        <QueryClientProvider client={client}>{children}</QueryClientProvider>
-      </AuthContext.Provider>
+    <DataContext.Provider value={value}>
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
     </DataContext.Provider>
   );
-}
-
-/** 로그인 서비스. mock 모드면 null (로그인 관문 없음) */
-export function useAuth(): AuthService | null {
-  return useContext(AuthContext);
-}
-
-const noop = () => () => {};
-/** 지금 누구인가 + 고칠 수 있는가. 화면은 canEdit이 false면 편집·🪄·⚔️ 만들기를 숨긴다 */
-export function useViewer(): Viewer {
-  const auth = useAuth();
-  const profile = useSyncExternalStore(auth ? auth.subscribe : noop, () => auth?.profile() ?? null);
-  if (!auth) return { profile: null, canEdit: true };
-  return { profile, canEdit: profile?.role === 'admin' && profile.status === 'approved' };
 }
 
 /** UI가 데이터에 접근하는 유일한 길 */

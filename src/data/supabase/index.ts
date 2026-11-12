@@ -1,6 +1,7 @@
 /**
  * DataPort의 Supabase 구현. mock(src/data/mock/mockPort.ts)과 같은 동작을 한다.
- * - 로그인: 로그인 화면(src/features/auth)이 먼저 세션을 만든다. 여기서는 세션을 쓰기만 한다(익명 로그인 없음).
+ * - 옛 방식(VITE_DATA_SOURCE=supabase): 브라우저가 DB에 직접. 로그인은 src/contexts/AuthContext가 한다(익명 로그인 없음).
+ * - 잠금 마이그레이션(supabase/pending/…browser_lockdown) 뒤에는 동작하지 않는다. 계약 테스트와 비교용으로 남긴다.
  * - 여러 행을 한 번에 바꾸는 일(적용·되돌리기·노드 삭제·리비전)은 DB 함수(supabase/migrations)가 한 트랜잭션으로 한다.
  * - 그림은 비공개 버킷 assets의 "<subject_id>/<asset_id>"에 두고, 화면에는 서명 URL로 보여 준다.
  */
@@ -22,7 +23,7 @@ import type {
   Subject,
   SubjectSnapshot,
 } from '../../types/schema';
-import { getSupabase } from './client';
+import { requireSupabase } from '../../config/supabase';
 import { fromRow, fromRows, toRow } from './rows';
 
 type Row = Record<string, unknown>;
@@ -53,7 +54,7 @@ export function snapshotFromRaw(raw: Record<string, Row[] | Row> | null): Subjec
   };
 }
 
-export function createSupabasePort(sb: SupabaseClient = getSupabase()): DataPort {
+export function createSupabasePort(sb: SupabaseClient = requireSupabase()): DataPort {
   // 세션은 로그인 화면이 만든다. 없으면(로그아웃 직후 등) 다시 로그인하게 한다
   const uid = async (): Promise<Id> => {
     const { data } = await sb.auth.getSession();

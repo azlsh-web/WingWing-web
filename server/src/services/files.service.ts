@@ -1,0 +1,117 @@
+/**
+ * 관리자 자료(교재·강의노트 원본)·그림. 파일은 서버가 정한 경로의 "서명 업로드 URL"로 브라우저가 Storage에 직접 올린다
+ * (45MB 원본이 서버를 거치지 않게). 순서: ① 올릴 곳 받기 → ② 브라우저가 올리기 → ③ 행 저장
+ */
+import { BUCKET, getSupabase, throwDatabaseError } from "../config/supabase";
+import type { AppUser } from "../types/auth.types";
+import type { Row } from "../types/database.types";
+import HttpError from "../utils/httpError";
+import { columns, intField, objectBody, textField, uuid } from "../utils/input";
+import { requireOwn, requireOwnRow } from "./access.service";
+
+/** 자료 목록에 쓰는 칸 (쪽 글자 pages는 크므로 뺀다) */
+const MATERIAL_COLUMNS = "id, subject_id, name, kind, page_count, page_chars, storage_path, file_parts, applied_through, applied_at, created_at";
+const materialBase = (subjectId: string, id: string) => `${subjectId}/materials/${id}`;
+/** 큰 원본은 쪽 범위 조각(.1 .2 …) */
+const materialPaths = (base: string, parts: number) => (parts > 0 ? Array.from({ length: parts }, (_, i) => `${base}.${i + 1}`) : [base]);
+
+async function uploadUrl(path: string, upsert: boolean) {
+  const { data, error } = await getSupabase().storage.from(BUCKET).createSignedUploadUrl(path, { upsert });
+  if (error || !data) throw new HttpError(503, "파일 올릴 곳을 만들지 못했습니다.");
+  return { path: data.path, token: data.token };
+}
+async function removeFiles(paths: string[]) {
+  if (!paths.length) return;
+  const { error } = await getSupabase().storage.from(BUCKET).remove(paths);
+  if (error) console.error("[Storage] 파일 지우기 실패", error.message);
+}
+
+// ── 자료
+export async function materialUploadUrls(subjectId: string, body: unknown, user: AppUser) {
+  const subject = await requireOwn(user, uuid(subjectId, "과목 ID"));
+  const parts = intField(objectBody(body).parts, "parts", 0, 200);
+  const id = crypto.randomUUID();
+  const uploads = await Promise.all(materialPaths(materialBase(subject.id, id), parts).map((p) => uploadUrl(p, false)));
+  return { id, uploads };
+}
+/** 파일 경로는 서버가 정한다(id로부터) — 본문의 storage_path는 믿지 않는다 */
+export async function createMaterial(subjectId: string, body: unknown, user: AppUser) {
+  const subject = await requireOwn(user, uuid(subjectId, "과목 ID"));
+  const input = objectBody(body);
+  const id = uuid(input.id, "자료 ID");
+  const { has_file: hasFile, ...rest } = columns(input);
+  const row = { ...rest, id, subject_id: subject.id, storage_path: hasFile === true ? materialBase(subject.id, id) : null };
+  const { data, error } = await getSupabase().from("materials").insert(row).select(MATERIAL_COLUMNS);
+  if (error) throwDatabaseError(error);
+  return (data as unknown as Row[])[0]!;
+}
+export async function materialPages(id: string, query: Record<string, unknown>, user: AppUser) {
+  const materialId = uuid(id, "자료 ID");
+  await requireOwnRow(user, "materials", materialId);
+  const from = query.from === undefined ? 1 : intField(query.from, "from", 1);
+  const to = query.to === undefined ? Number.MAX_SAFE_INTEGER : intField(query.to, "to", 1);
+  const { data, error } = await getSupabase().from("materials").select("pages").eq("id", materialId).maybeSingle();
+  if (error) throwDatabaseError(error);
+  const pages = ((data as { pages?: { page: number; text: string }[] } | null)?.pages ?? []);
+  return pages.filter((p) => p.page >= from && p.page <= to);
+}
+export async function deleteMaterial(id: string, user: AppUser) {
+  const materialId = uuid(id, "자료 ID");
+  await requireOwnRow(user, "materials", materialId);
+  const db = getSupabase();
+  const found = await db.from("materials").select("storage_path, file_parts").eq("id", materialId).maybeSingle();
+  if (found.error) throwDatabaseError(found.error);
+  const { error } = await db.from("materials").delete().eq("id", materialId);
+  if (error) throwDatabaseError(error);
+  const row = found.data as { storage_path: string | null; file_parts: unknown[] | null } | null;
+  if (row?.storage_path) await removeFiles(materialPaths(row.storage_path, row.file_parts?.length ?? 0));
+}
+
+// ── 그림
+export async function assetUploadUrl(subjectId: string, user: AppUser) {
+  const subject = await requireOwn(user, uuid(subjectId, "과목 ID"));
+  const id = crypto.randomUUID();
+  return { id, ...(await uploadUrl(`${subject.id}/${id}`, false)) };
+}
+export async function createAsset(subjectId: string, body: unknown, user: AppUser) {
+  const subject = await requireOwn(user, uuid(subjectId, "과목 ID"));
+  const input = objectBody(body);
+  const id = uuid(input.id, "그림 ID");
+  const row = {
+    id,
+    key: textField(input.key, "key", true, 200),
+    caption: input.caption === undefined ? undefined : textField(input.caption, "caption", false, 2000),
+    subject_id: subject.id,
+    storage_path: `${subject.id}/${id}`,
+  };
+  const { data, error } = await getSupabase().from("assets").insert(row).select("*");
+  if (error) {
+    await removeFiles([row.storage_path]); // 행을 못 넣었으면 파일도 치운다
+    if (error.code === "23505") throw new HttpError(409, `그림 키 ${row.key}가 이미 있습니다.`);
+    throwDatabaseError(error);
+  }
+  return (data as Row[])[0]!;
+}
+/** 빈 그림 자리에 파일 넣기: ① 덮어쓰기 업로드 URL → ② 올리기 → ③ 경로 기록 */
+export async function assetFillUrl(assetId: string, user: AppUser) {
+  const id = uuid(assetId, "그림 ID");
+  const subjectId = await requireOwnRow(user, "assets", id);
+  return uploadUrl(`${subjectId}/${id}`, true);
+}
+export async function assetFilled(assetId: string, user: AppUser) {
+  const id = uuid(assetId, "그림 ID");
+  const subjectId = await requireOwnRow(user, "assets", id);
+  const { data, error } = await getSupabase().from("assets").update({ storage_path: `${subjectId}/${id}` }).eq("id", id).select("*");
+  if (error) throwDatabaseError(error);
+  return (data as Row[])[0]!;
+}
+/** 올리다 실패한 파일 치우기 (내 과목 폴더만) */
+export async function removeSubjectFiles(subjectId: string, body: unknown, user: AppUser) {
+  const subject = await requireOwn(user, uuid(subjectId, "과목 ID"));
+  const paths = objectBody(body).paths;
+  if (!Array.isArray(paths) || paths.length > 500 || paths.some((p) => typeof p !== "string"))
+    throw new HttpError(400, "'paths'는 문자열 배열이어야 합니다.");
+  if ((paths as string[]).some((p) => !p.startsWith(`${subject.id}/`) || p.includes("..")))
+    throw new HttpError(403, "이 과목의 파일이 아닙니다.");
+  await removeFiles(paths as string[]);
+}

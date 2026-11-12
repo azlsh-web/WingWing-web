@@ -1,0 +1,102 @@
+import asyncHandler from "../utils/asyncHandler";
+import * as content from "../services/content.service";
+import * as files from "../services/files.service";
+import type { ChildKind } from "../services/content.service";
+
+// 과목
+export const createSubject = asyncHandler(async (req, res) => {
+  res.status(201).json({ data: await content.createSubject(req.body, req.auth!) });
+});
+export const updateSubject = asyncHandler(async (req, res) => {
+  res.json({ data: await content.updateSubject(req.params.id, req.body, req.auth!) });
+});
+export const deleteSubject = asyncHandler(async (req, res) => {
+  await content.deleteSubject(req.params.id, req.auth!);
+  res.status(204).send();
+});
+export const reorderSubjects = asyncHandler(async (req, res) => {
+  await content.reorderSubjects(req.body, req.auth!);
+  res.status(204).send();
+});
+
+// 시험 · 달력 · 수업 기록
+export const saveChild = (kind: ChildKind) =>
+  asyncHandler(async (req, res) => {
+    const { created, row } = await content.saveChild(kind, req.params.id, req.body, req.auth!);
+    res.status(created ? 201 : 200).json({ data: row });
+  });
+export const deleteChild = (kind: ChildKind) =>
+  asyncHandler(async (req, res) => {
+    await content.deleteChild(kind, req.params.id, req.auth!);
+    res.status(204).send();
+  });
+
+// 목차 · 블록 · 문제
+export const renameNode = asyncHandler(async (req, res) => {
+  await content.renameNode(req.params.id, req.body, req.auth!);
+  res.status(204).send();
+});
+export const deleteNode = asyncHandler(async (req, res) => {
+  await content.deleteNode(req.params.id, req.auth!);
+  res.status(204).send();
+});
+export const listRevisions = asyncHandler(async (req, res) => {
+  res.json({ data: await content.listRevisions(req.params.id, req.auth!) });
+});
+export const saveRevision = asyncHandler(async (req, res) => {
+  res.status(201).json({ data: await content.saveRevision(req.params.id, req.body, req.auth!) });
+});
+export const createPostit = asyncHandler(async (req, res) => {
+  res.status(201).json({ data: await content.createPostit(req.params.id, req.body, req.auth!) });
+});
+export const deleteBlock = asyncHandler(async (req, res) => {
+  await content.deleteBlock(req.params.id, req.auth!);
+  res.status(204).send();
+});
+export const retireQuiz = asyncHandler(async (req, res) => {
+  await content.retireQuiz(req.params.id, req.auth!);
+  res.status(204).send();
+});
+
+// 🪄 반영
+export const applyPlan = asyncHandler(async (req, res) => {
+  res.json({ data: await content.applyPlan(req.params.id, req.body, req.auth!) });
+});
+export const undoApplyJob = asyncHandler(async (req, res) => {
+  await content.undoApplyJob(req.params.id, req.auth!);
+  res.status(204).send();
+});
+export const listApplyJobs = asyncHandler(async (req, res) => {
+  res.json({ data: await content.listApplyJobs(req.params.id, req.auth!) });
+});
+
+// 자료 · 그림
+export const materialUploadUrls = asyncHandler(async (req, res) => {
+  res.json({ data: await files.materialUploadUrls(req.params.id, req.body, req.auth!) });
+});
+export const createMaterial = asyncHandler(async (req, res) => {
+  res.status(201).json({ data: await files.createMaterial(req.params.id, req.body, req.auth!) });
+});
+export const materialPages = asyncHandler(async (req, res) => {
+  res.json({ data: await files.materialPages(req.params.id, req.query, req.auth!) });
+});
+export const deleteMaterial = asyncHandler(async (req, res) => {
+  await files.deleteMaterial(req.params.id, req.auth!);
+  res.status(204).send();
+});
+export const assetUploadUrl = asyncHandler(async (req, res) => {
+  res.json({ data: await files.assetUploadUrl(req.params.id, req.auth!) });
+});
+export const createAsset = asyncHandler(async (req, res) => {
+  res.status(201).json({ data: await files.createAsset(req.params.id, req.body, req.auth!) });
+});
+export const assetFillUrl = asyncHandler(async (req, res) => {
+  res.json({ data: await files.assetFillUrl(req.params.id, req.auth!) });
+});
+export const assetFilled = asyncHandler(async (req, res) => {
+  res.json({ data: await files.assetFilled(req.params.id, req.auth!) });
+});
+export const removeSubjectFiles = asyncHandler(async (req, res) => {
+  await files.removeSubjectFiles(req.params.id, req.body, req.auth!);
+  res.status(204).send();
+});
