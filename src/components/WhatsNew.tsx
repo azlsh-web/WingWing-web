@@ -14,7 +14,7 @@ const SUBJECT_TOUR_KEY = 'wingwing:tour-v1'; // 학습 화면 사용법 안내 (
 const NEWS: (TourStep & { date: string })[] = [
   { date: '11/13', target: '.pet-menu', title: '🔥 도파민 펫쌤', body: '여기를 누르면 📘 교과서 펫쌤 / 🔥 도파민 펫쌤을 고를 수 있어요. 설명을 모두 펼치거나 접는 것도 여기서 해요. 🎧 듣기도 고른 펫쌤으로 읽어요.' },
   { date: '11/13', target: '.note-slot', title: '🐾 설명은 원할 때만', body: '필기만 깔끔하게 보이고, 설명이 나올 자리의 "🐾 … ▾" 줄을 누르면 그 자리에서 펼쳐져요.' },
-  { date: '11/13', target: '[data-tour="challenge"]', title: '⚔️ 유형 골라 풀기 · ➕ 내 문제 만들기', body: 'OX · 3지 · 5지 중 골라서 풀어요. "➕ 내 문제 만들기"로 만든 문제는 바로 모두에게 "✍️ 닉네임"과 함께 보여요. 이상한 문제는 문제 오른쪽 위 🚩로 알려 주세요.' },
+  { date: '11/13', target: '[data-tour="challenge"]', title: '⚔️ 문제집·유형 골라 풀기 · ➕ 내 문제 만들기', body: '문제집(WingWing 공식 · ✍️ 친구별)과 유형(OX · 3지 · 5지)을 골라서 풀어요. "➕ 내 문제 만들기"로 만든 문제는 바로 모두에게 "✍️ 닉네임"과 함께 보여요. 이상한 문제는 문제 오른쪽 위 🚩로 알려 주세요.' },
   { date: '11/13', target: '[data-tour="notes"]', title: '📒 유형별 오답노트', body: '오답노트도 유형별, ✖ 틀린 것만, ✍️ 내 문제로 걸러 볼 수 있어요.' },
   { date: '11/13', target: '.pi', title: '📌 내 포스트잇', body: '단원마다 내 생각·질문을 붙여 둬요. 나와 관리자만 볼 수 있어요.' },
   { date: '11/13', target: 'button.header-name', title: '✍️ 닉네임', body: '내가 만든 문제에 붙는 이름이에요. 여기를 눌러 바꿀 수 있어요.' },

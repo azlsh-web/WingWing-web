@@ -39,14 +39,19 @@ export const activeQuizzes = (quizzes: Quiz[]) => quizzes.filter((q) => !q.retir
 export type QuizBuckets = { unsolved: Quiz[]; wrong: Quiz[]; correct: Quiz[]; bookmarked: Quiz[] };
 
 /** 범위 안 문제를 가장 최근 결과로 나눈다. 범위는 단원 id 집합(없으면 전체). */
-/** format을 주면 그 유형(⚔️에서 고른 OX·3지·5지)만 */
-export function quizBuckets(snap: SubjectSnapshot, unitIds?: Set<Id>, format?: QuizFormat | null): QuizBuckets {
+/** 문제집: 'official' = WingWing 공식(만든 사람 없음), 사람 id = 그 친구가 만든 문제, 없으면 전부 */
+export type QuizSet = 'official' | Id | null | undefined;
+export const inQuizSet = (q: { authorId?: Id }, set: QuizSet) => !set || (set === 'official' ? !q.authorId : q.authorId === set);
+
+/** format을 주면 그 유형(⚔️에서 고른 OX·3지·5지)만, set을 주면 그 문제집만 */
+export function quizBuckets(snap: SubjectSnapshot, unitIds?: Set<Id>, format?: QuizFormat | null, set?: QuizSet): QuizBuckets {
   const results = latestResults(snap.attempts);
   const marked = new Set(snap.quizStates.filter((s) => s.bookmarked).map((s) => s.quizId));
   const out: QuizBuckets = { unsolved: [], wrong: [], correct: [], bookmarked: [] };
   for (const q of activeQuizzes(snap.quizzes)) {
     if (unitIds && ![q.nodeId, ...q.coveredNodeIds].some((id) => unitIds.has(id))) continue;
     if (format && q.format !== format) continue;
+    if (!inQuizSet(q, set)) continue;
     const r = results.get(q.id);
     (r === undefined ? out.unsolved : r ? out.correct : out.wrong).push(q);
     if (marked.has(q.id)) out.bookmarked.push(q);

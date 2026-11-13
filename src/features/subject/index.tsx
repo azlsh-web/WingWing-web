@@ -31,7 +31,7 @@ import './subject.css';
 const EXAM_LABEL = { 'open-book': '오픈북', 'closed-book': '클로즈북', undecided: '방식 미정' } as const;
 
 /** 3열: 포스트잇 / 🪄 / ⚔️ 도전 = 지금 범위의 문제 바로 풀기 (만들기 화면 Challenge는 나중에 다시 연결) */
-type Side = { kind: 'postit' } | { kind: 'magic' } | { kind: 'solve'; scopeId: Id | null; visit: number; format?: QuizFormat | null; making?: boolean };
+type Side = { kind: 'postit' } | { kind: 'magic' } | { kind: 'solve'; scopeId: Id | null; visit: number; format?: QuizFormat | null; set?: string | null; making?: boolean };
 
 
 export function SubjectScreen({ target, onHome, canEdit = true }: SubjectScreenProps) {
@@ -115,11 +115,11 @@ export function SubjectScreen({ target, onHome, canEdit = true }: SubjectScreenP
         onClose={() => setSide({ ...side, making: false, format: undefined })} />
     ) : side.kind === 'solve' && side.format === undefined ? (
       <FormatPick snap={snap} unitIds={solveUnits} scopeTitle={solveScope?.label ?? snap.subject.name}
-        onPick={(format) => setSide({ ...side, format, visit: Date.now() })} onClose={() => setSide({ kind: 'postit' })}
+        onPick={(format, set) => setSide({ ...side, format, set: set ?? null, visit: Date.now() })} onClose={() => setSide({ kind: 'postit' })}
         onMake={() => setSide({ ...side, making: true })} />
     ) : side.kind === 'solve' ? (
-      <QuizPanel key={side.visit} snap={snap} title={`⚔️ ${side.format ? QUIZ_FORMAT_LABEL[side.format] : '전부'}`} scopeTitle={solveScope?.label ?? snap.subject.name} initialFilter="auto"
-        unitIds={solveUnits} format={side.format} layoutNote={layoutNote} onCurrent={onCurrentQuiz}
+      <QuizPanel key={side.visit} snap={snap} title={`⚔️ ${side.format ? QUIZ_FORMAT_LABEL[side.format] : '전부'}${side.set ? ` · ${side.set === 'official' ? 'WingWing 공식' : `✍️ ${snap.authors?.find((x) => x.id === side.set)?.nickname ?? '친구'}`}` : ''}`} scopeTitle={solveScope?.label ?? snap.subject.name} initialFilter="auto"
+        unitIds={solveUnits} format={side.format} set={side.set} layoutNote={layoutNote} onCurrent={onCurrentQuiz}
         onClose={() => setSide({ ...side, format: undefined })} urls={urls} />
     ) : (
       <>

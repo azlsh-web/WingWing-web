@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react';
 import { Star, X } from 'lucide-react';
 import type { QuizFilter } from '../../../app/contracts';
-import { quizBuckets } from '../../../core';
+import { quizBuckets, type QuizSet } from '../../../core';
 import { useData, useRefreshSubject } from '../../../data/DataProvider';
 import type { Id, Quiz, QuizFormat, SubjectSnapshot } from '../../../types/schema';
 import { QUIZ_FORMAT_LABEL } from '../../../types/schema';
@@ -37,12 +37,14 @@ type Props = {
   urls: Map<string, string>; // 그림 key → URL (빈 자리는 없음)
   /** ⚔️에서 고른 유형만 */
   format?: QuizFormat | null;
+  /** ⚔️에서 고른 문제집만 (공식 · 친구 id) */
+  set?: QuizSet;
 };
 
 type Grade = { picked: number | null; correct: boolean | null };
 
-export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, layoutNote, onCurrent, onClose, onlyIds, title, onMore, urls, format }: Props) {
-  const buckets = quizBuckets(snap, unitIds, format);
+export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, layoutNote, onCurrent, onClose, onlyIds, title, onMore, urls, format, set }: Props) {
+  const buckets = quizBuckets(snap, unitIds, format, set);
   const pick = (f: QuizFilter): Exclude<QuizFilter, 'auto'> =>
     f !== 'auto' ? f : buckets.unsolved.length ? 'unsolved' : buckets.wrong.length ? 'wrong' : 'all';
   const listOf = (f: Exclude<QuizFilter, 'auto'>): Quiz[] =>
@@ -116,6 +118,7 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, layoutNote
                 key={quiz.id + (grades[quiz.id] ? 'g' : '')}
                 quiz={quiz}
                 snap={snap}
+                hide={{ format: !!format, author: !!set, node: (snap.nodes.find((n) => n.id === quiz.nodeId)?.label ?? '') === scopeTitle }}
                 urls={urls}
                 grade={grades[quiz.id]}
                 pad={pads[quiz.id] ?? ''}
@@ -132,7 +135,9 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, layoutNote
   );
 }
 
-function QuizCard({ quiz, snap, urls, grade, pad, onPad, onGraded, onRetry, onNext }: {
+function QuizCard({ quiz, snap, urls, grade, pad, onPad, onGraded, onRetry, onNext, hide }: {
+  /** 패널 제목에 이미 있는 정보는 카드 머리에서 뺀다 (유형·문제집·단원) */
+  hide?: { format?: boolean; author?: boolean; node?: boolean };
   quiz: Quiz; snap: SubjectSnapshot; urls: Map<string, string>; grade?: Grade; pad: string;
   onPad: (t: string) => void; onGraded: (g: Grade) => void; onRetry: () => void; onNext?: () => void;
 }) {
@@ -165,7 +170,11 @@ function QuizCard({ quiz, snap, urls, grade, pad, onPad, onGraded, onRetry, onNe
   return (
     <article className="qc-card">
       <header className="qc-card-meta">
-        <span>{QUIZ_FORMAT_LABEL[quiz.format]} · {quiz.authorId ? `✍️ ${snap.authors?.find((x) => x.id === quiz.authorId)?.nickname ?? '친구'}` : quiz.source === 'ai' ? 'WingWing' : `기출 ${quiz.pastExamLabel ?? ''}`}{nodeLabel && ` · ${nodeLabel}`}</span>
+        <span>{[
+          hide?.format ? '' : QUIZ_FORMAT_LABEL[quiz.format],
+          hide?.author ? '' : quiz.authorId ? `✍️ ${snap.authors?.find((x) => x.id === quiz.authorId)?.nickname ?? '친구'}` : quiz.source === 'past-exam' ? `기출 ${quiz.pastExamLabel ?? ''}` : '',
+          hide?.node ? '' : nodeLabel ?? '',
+        ].filter(Boolean).join(' · ')}</span>
         <ReportButton quizId={quiz.id} />
         <button className={`qc-star ${state?.bookmarked ? 'on' : ''}`} aria-pressed={state?.bookmarked ?? false} aria-label="별표" disabled={busy}
           onClick={() => void mutate(() => port.saveQuizUserState({ quizId: quiz.id, bookmarked: !state?.bookmarked }))}><Star size={16} aria-hidden /></button>

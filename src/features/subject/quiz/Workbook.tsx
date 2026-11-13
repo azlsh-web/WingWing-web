@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react';
 import { useData, useRefreshSubject } from '../../../data/DataProvider';
 import { useToast } from '../../../ui';
-import { latestResults } from '../../../core';
+import { inQuizSet, latestResults, type QuizSet } from '../../../core';
 import type { Id, Quiz, QuizFormat, SubjectSnapshot, TreeNode } from '../../../types/schema';
 
 const FORMAT_SHORT: Record<QuizFormat, string> = { ox: 'OX', mc3: '3지', mc5: '5지', short: '단답' };
@@ -20,6 +20,7 @@ export function Workbook({ snap, units, title, picked, onPick }: { snap: Subject
   const [me, setMe] = useState<Id | null>(null);
   useEffect(() => { void port.currentUserId().then(setMe).catch(() => setMe(null)); }, [port]);
   const [mineOnly, setMineOnly] = useState(false);
+  const [set, setSet] = useState<QuizSet>(null);
   async function act(f: () => Promise<void>, done: string) {
     try { await f(); await refresh(snap.subject.id); toast(done); }
     catch (e) { toast(e instanceof Error ? e.message : '처리하지 못했어요.', 'error'); }
@@ -30,7 +31,7 @@ export function Workbook({ snap, units, title, picked, onPick }: { snap: Subject
   const inScope = snap.quizzes.filter((q) => !q.retired && unitIds.has(q.nodeId));
   const latestAll = latestResults(snap.attempts);
   // 유형·틀린 것만으로 거른다 (개수는 거르기 전 범위 기준)
-  const live = inScope.filter((q) => (format === 'all' || q.format === format) && (!wrongOnly || latestAll.get(q.id) === false) && (!mineOnly || (!!me && q.authorId === me)));
+  const live = inScope.filter((q) => (format === 'all' || q.format === format) && (!wrongOnly || latestAll.get(q.id) === false) && (!mineOnly || (!!me && q.authorId === me)) && inQuizSet(q, set));
   const attemptsOf = new Map<Id, boolean[]>();
   for (const a of [...snap.attempts].sort((x, y) => Date.parse(x.at) - Date.parse(y.at))) attemptsOf.set(a.quizId, [...(attemptsOf.get(a.quizId) ?? []), a.isCorrect]);
   const starred = new Set(snap.quizStates.filter((s) => s.bookmarked).map((s) => s.quizId));
@@ -41,6 +42,16 @@ export function Workbook({ snap, units, title, picked, onPick }: { snap: Subject
   return (
     <div className="wb">
       <h1 className="wb-title">{title}</h1>
+      {inScope.some((q) => q.authorId) && (() => {
+        const authors = [...new Set(inScope.map((q) => q.authorId).filter((x): x is Id => !!x))];
+        const sets: { id: QuizSet; label: string }[] = [{ id: null, label: '전부' }, { id: 'official', label: 'WingWing 공식' },
+          ...authors.map((id) => ({ id, label: `✍️ ${snap.authors?.find((a) => a.id === id)?.nickname ?? '친구'}` }))];
+        return (
+          <div className="wb-filters" role="radiogroup" aria-label="문제집">
+            {sets.map((x) => <button key={String(x.id)} role="radio" aria-checked={set === x.id} className={set === x.id ? 'on' : ''} onClick={() => setSet(x.id)}>{x.label} <b>{inScope.filter((q) => inQuizSet(q, x.id)).length}</b></button>)}
+          </div>
+        );
+      })()}
       <div className="wb-filters" role="group" aria-label="문제 거르기">
         {PICKS.map((f) => {
           const n = inScope.filter((q) => (f === 'all' || q.format === f) && (!wrongOnly || latestAll.get(q.id) === false)).length;
