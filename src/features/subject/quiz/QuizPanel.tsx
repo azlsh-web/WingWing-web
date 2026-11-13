@@ -7,7 +7,7 @@ import { Star, X } from 'lucide-react';
 import type { QuizFilter } from '../../../app/contracts';
 import { quizBuckets } from '../../../core';
 import { useData, useRefreshSubject } from '../../../data/DataProvider';
-import type { Id, Quiz, SubjectSnapshot } from '../../../types/schema';
+import type { Id, Quiz, QuizFormat, SubjectSnapshot } from '../../../types/schema';
 import { QUIZ_FORMAT_LABEL } from '../../../types/schema';
 import { Button, Markdown, useToast } from '../../../ui';
 import { MediaList } from '../images';
@@ -35,12 +35,14 @@ type Props = {
   /** ⚔️ 새 문제 만들기로 가기 */
   onMore?: () => void;
   urls: Map<string, string>; // 그림 key → URL (빈 자리는 없음)
+  /** ⚔️에서 고른 유형만 */
+  format?: QuizFormat | null;
 };
 
 type Grade = { picked: number | null; correct: boolean | null };
 
-export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, layoutNote, onCurrent, onClose, onlyIds, title, onMore, urls }: Props) {
-  const buckets = quizBuckets(snap, unitIds);
+export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, layoutNote, onCurrent, onClose, onlyIds, title, onMore, urls, format }: Props) {
+  const buckets = quizBuckets(snap, unitIds, format);
   const pick = (f: QuizFilter): Exclude<QuizFilter, 'auto'> =>
     f !== 'auto' ? f : buckets.unsolved.length ? 'unsolved' : buckets.wrong.length ? 'wrong' : 'all';
   const listOf = (f: Exclude<QuizFilter, 'auto'>): Quiz[] =>

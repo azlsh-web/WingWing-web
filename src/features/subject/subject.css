@@ -543,3 +543,10 @@
 .read-supp-tag { display: block; font-size: var(--text-xs); color: var(--color-text-muted); margin-bottom: var(--space-half); }
 .read-supp > div > :first-child { margin-top: 0; }
 .read-supp > div > :last-child { margin-bottom: 0; }
+
+/* ⚔️ 유형 고르기 */
+.fp-list { display: grid; gap: var(--space-2); }
+.fp-list > p { margin: 0 0 var(--space-1); }
+.fp-btn { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); color: inherit; font: inherit; cursor: pointer; text-align: left; }
+.fp-btn:hover:not(:disabled) { border-color: var(--color-accent); background: var(--color-accent-soft); }
+.fp-btn:disabled { opacity: 0.5; cursor: default; }

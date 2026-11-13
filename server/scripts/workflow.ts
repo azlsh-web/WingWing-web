@@ -50,7 +50,7 @@ function load(subjectDir: string, chapter: string) {
 
 function print(report: WfReport) {
   const s = report.stats;
-  console.log(`단원 ${s.units} · 항목 ${s.items} · 펫쌤 설명 ${s.supplements} · 문제 ${s.quizzes} (${Object.entries(s.byFormat).map(([k, v]) => `${k} ${v}`).join(", ")}) · 문제 있는 항목 ${s.covered}/${s.items}`);
+  console.log(`단원 ${s.units} · 항목 ${s.items} · 펫쌤 설명 ${s.supplements} · 문제 ${s.quizzes} (${Object.entries(s.byFormat).map(([k, v]) => `${k} ${v}`).join(", ")}) · 문제 있는 항목 ${s.covered}/${s.items} (유형별 ${Object.entries(s.coveredByFormat).map(([k, v]) => `${k} ${v}`).join(", ")})`);
   for (const e of report.errors) console.log(`  ✗ ${e.file}:${e.line} ${e.message}`);
   for (const w of report.warnings) console.log(`  △ ${w.file}:${w.line} ${w.message}`);
   console.log(report.errors.length ? `검사 실패: 오류 ${report.errors.length}개` : `검사 통과 (확인할 것 ${report.warnings.length}개)`);

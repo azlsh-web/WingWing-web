@@ -23,7 +23,7 @@ export type WfParsed = {
 export type WfReport = {
   errors: WfProblem[];
   warnings: WfProblem[];
-  stats: { units: number; items: number; supplements: number; quizzes: number; covered: number; byFormat: Record<string, number> };
+  stats: { units: number; items: number; supplements: number; quizzes: number; covered: number; byFormat: Record<string, number>; coveredByFormat: Record<string, number> };
 };
 
 const CHOICES: Record<WfQuiz['format'], number> = { ox: 2, mc3: 3, mc5: 5 };
@@ -83,11 +83,12 @@ export function checkResult(r: WfParsed, cfg: WfConfig): WfReport {
 
   // 문제
   const covered = new Set<string>();
+  const coveredBy: Record<string, Set<string>> = { ox: new Set(), mc3: new Set(), mc5: new Set() };
   const byFormat: Record<string, number> = {};
   for (const q of r.quizzes) {
     byFormat[q.format] = (byFormat[q.format] ?? 0) + 1;
     if (!q.keys.length) err('문제.md', q.line, '묻는 항목 키가 없어요');
-    q.keys.forEach((k) => (keys.has(k) ? covered.add(k) : err('문제.md', q.line, `없는 항목 ${k}`)));
+    q.keys.forEach((k) => (keys.has(k) ? (covered.add(k), coveredBy[q.format]!.add(k)) : err('문제.md', q.line, `없는 항목 ${k}`)));
     if (!q.question) err('문제.md', q.line, '지문이 비었어요');
     if (q.choices.length !== CHOICES[q.format]) err('문제.md', q.line, `${q.format}는 선지가 ${CHOICES[q.format]}개여야 해요 (지금 ${q.choices.length}개)`);
     if (q.choices.filter((c) => c.answer).length !== 1) err('문제.md', q.line, '정답 [x]가 정확히 하나여야 해요');
@@ -98,11 +99,15 @@ export function checkResult(r: WfParsed, cfg: WfConfig): WfReport {
     });
     checkFigures('문제.md', q.line, q.question);
   }
-  for (const { item } of items) if (!covered.has(item.key)) warn('문제.md', item.line, `항목 ${item.key}를 묻는 문제가 없어요`);
+  // 항목마다 OX·3지·5지가 하나씩 있어야 ⚔️에서 어느 유형을 골라도 모든 항목이 나온다
+  for (const { item } of items) {
+    const missing = (['ox', 'mc3', 'mc5'] as const).filter((f) => !coveredBy[f]!.has(item.key));
+    if (missing.length) warn('문제.md', item.line, `항목 ${item.key}에 ${missing.join('·')} 문제가 없어요`);
+  }
 
   return {
     errors,
     warnings,
-    stats: { units, items: items.length, supplements: r.supplements.length, quizzes: r.quizzes.length, covered: covered.size, byFormat },
+    stats: { units, items: items.length, supplements: r.supplements.length, quizzes: r.quizzes.length, covered: covered.size, byFormat, coveredByFormat: Object.fromEntries(Object.entries(coveredBy).map(([f, set]) => [f, set.size])) },
   };
 }

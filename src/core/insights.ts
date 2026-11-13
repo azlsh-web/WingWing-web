@@ -1,7 +1,7 @@
 /**
  * 화면이 "지금 할 일"을 보여 주려고 스냅샷에서 계산하는 값들. 저장하지 않는다.
  */
-import type { ClassSlot, Exam, Id, LectureSession, MasteryStat, Quiz, QuizAttempt, Subject, SubjectSnapshot, TreeNode } from '../types/schema';
+import type { ClassSlot, Exam, Id, LectureSession, MasteryStat, Quiz, QuizAttempt, QuizFormat, Subject, SubjectSnapshot, TreeNode } from '../types/schema';
 import { clockNow } from './clock';
 import { latestResults } from './mastery';
 import { buildTree, unitsInScope } from './tree';
@@ -39,12 +39,14 @@ export const activeQuizzes = (quizzes: Quiz[]) => quizzes.filter((q) => !q.retir
 export type QuizBuckets = { unsolved: Quiz[]; wrong: Quiz[]; correct: Quiz[]; bookmarked: Quiz[] };
 
 /** 범위 안 문제를 가장 최근 결과로 나눈다. 범위는 단원 id 집합(없으면 전체). */
-export function quizBuckets(snap: SubjectSnapshot, unitIds?: Set<Id>): QuizBuckets {
+/** format을 주면 그 유형(⚔️에서 고른 OX·3지·5지)만 */
+export function quizBuckets(snap: SubjectSnapshot, unitIds?: Set<Id>, format?: QuizFormat | null): QuizBuckets {
   const results = latestResults(snap.attempts);
   const marked = new Set(snap.quizStates.filter((s) => s.bookmarked).map((s) => s.quizId));
   const out: QuizBuckets = { unsolved: [], wrong: [], correct: [], bookmarked: [] };
   for (const q of activeQuizzes(snap.quizzes)) {
     if (unitIds && ![q.nodeId, ...q.coveredNodeIds].some((id) => unitIds.has(id))) continue;
+    if (format && q.format !== format) continue;
     const r = results.get(q.id);
     (r === undefined ? out.unsolved : r ? out.correct : out.wrong).push(q);
     if (marked.has(q.id)) out.bookmarked.push(q);

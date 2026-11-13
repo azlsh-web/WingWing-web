@@ -38,7 +38,8 @@ describe('워크플로 결과 형식', () => {
   it('읽고 검사하고 반영 계획을 만든다', () => {
     const { parsed, report } = readResult({ skeleton, supplements, quizzes }, cfg);
     expect(report.errors).toEqual([]);
-    expect(report.stats).toMatchObject({ units: 2, items: 3, supplements: 2, quizzes: 2, covered: 3 });
+    expect(report.stats).toMatchObject({ units: 2, items: 3, supplements: 2, quizzes: 2, covered: 3, coveredByFormat: { ox: 1, mc3: 2, mc5: 0 } });
+    expect(report.warnings.map((w) => w.message)).toContain('항목 a1에 mc3·mc5 문제가 없어요');
 
     let n = 0;
     const plan = buildPlan(parsed, { subjectId: 's', materialIds: { 교재: 'm' }, afterPosition: null, requestId: 'wf_7', now: '2026-11-13T00:00:00Z', newId: () => `id${n++}` });

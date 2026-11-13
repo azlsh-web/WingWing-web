@@ -9,10 +9,12 @@ import { ArrowLeft } from 'lucide-react';
 import type { SubjectScreenProps } from '../../app/contracts';
 import { ancestorsOf, buildTree, computeMastery, currentExam, findNode, quizBuckets, unappliedLectures, unitsInScope } from '../../core';
 import { useAssetUrls, useSubjectSnapshot } from '../../data/DataProvider';
-import type { Id, Quiz } from '../../types/schema';
+import type { Id, Quiz, QuizFormat } from '../../types/schema';
+import { QUIZ_FORMAT_LABEL } from '../../types/schema';
 import { Button } from '../../ui';
 import { Postits } from './notes/Postits';
 import { Workbook } from './quiz/Workbook';
+import { FormatPick } from './quiz/FormatPick';
 import { QuizPanel } from './quiz/QuizPanel';
 import { unitsWithContent } from './notes/content';
 import { Reading } from './notes/Reading';
@@ -24,7 +26,7 @@ import './subject.css';
 const EXAM_LABEL = { 'open-book': '오픈북', 'closed-book': '클로즈북', undecided: '방식 미정' } as const;
 
 /** 3열: 포스트잇 / 🪄 / ⚔️ 도전 = 지금 범위의 문제 바로 풀기 (만들기 화면 Challenge는 나중에 다시 연결) */
-type Side = { kind: 'postit' } | { kind: 'magic' } | { kind: 'solve'; scopeId: Id | null; visit: number };
+type Side = { kind: 'postit' } | { kind: 'magic' } | { kind: 'solve'; scopeId: Id | null; visit: number; format?: QuizFormat | null };
 
 
 export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
@@ -72,6 +74,7 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
   // ⚔️ 범위: 목차에서 고른 것(장·절이면 그 아래 전체), 없으면 지금 읽는 단원
   const challenge = () => setSide({ kind: 'solve', scopeId: selectedId ?? activeUnit?.id ?? null, visit: Date.now() });
   const solveScope = side.kind === 'solve' && side.scopeId ? findNode(tree, side.scopeId) : null;
+  const solveUnits = solveScope ? new Set(unitsInScope(tree, [solveScope.id]).map((u) => u.id)) : undefined;
 
   const notesUnitIds = selected ? new Set(unitsInScope(tree, [selected.id]).map((u) => u.id)) : undefined;
   const solving = side.kind === 'solve';
@@ -88,10 +91,13 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
   const sidePanel =
     side.kind === 'magic' ? (
       <MagicPanel snap={snap} onClose={() => setSide({ kind: 'postit' })} onGo={(id) => { setTab('study'); select(id); }} />
+    ) : side.kind === 'solve' && side.format === undefined ? (
+      <FormatPick snap={snap} unitIds={solveUnits} scopeTitle={solveScope?.label ?? snap.subject.name}
+        onPick={(format) => setSide({ ...side, format, visit: Date.now() })} onClose={() => setSide({ kind: 'postit' })} />
     ) : side.kind === 'solve' ? (
-      <QuizPanel key={side.visit} snap={snap} title="⚔️ 문제 도전" scopeTitle={solveScope?.label ?? snap.subject.name} initialFilter="auto"
-        unitIds={solveScope ? new Set(unitsInScope(tree, [solveScope.id]).map((u) => u.id)) : undefined}
-        layoutNote={layoutNote} onCurrent={onCurrentQuiz} onClose={() => setSide({ kind: 'postit' })} urls={urls} />
+      <QuizPanel key={side.visit} snap={snap} title={`⚔️ ${side.format ? QUIZ_FORMAT_LABEL[side.format] : '전부'}`} scopeTitle={solveScope?.label ?? snap.subject.name} initialFilter="auto"
+        unitIds={solveUnits} format={side.format} layoutNote={layoutNote} onCurrent={onCurrentQuiz}
+        onClose={() => setSide({ ...side, format: undefined })} urls={urls} />
     ) : (
       <>
         <Postits key={activeUnit?.id ?? 'none'} snap={snap} unit={activeUnit} urls={urls} />
