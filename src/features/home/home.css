@@ -239,3 +239,20 @@
 .home-spacer { flex: 1; }
 .home-help { width: 32px; height: 32px; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); color: inherit; font: inherit; cursor: pointer; }
 .home-help:hover { border-color: var(--color-accent); }
+
+/* 1열 줄 맞춤: 상태 점이 없을 땐 자리도 비우지 않는다 — 이름이 "내 과목" 제목과 같은 선에서 시작 */
+.side-row { display: flex !important; align-items: center; gap: var(--space-2); }
+.side-row .side-name { flex: 1; min-width: 0; }
+.side-dot { flex: none; }
+
+/* 관리 모드가 아닐 때: 줄 하나가 입구. 올리면 수업 시간 · ▶ */
+.side-go { min-height: 40px; }
+.side-text { flex: 1; min-width: 0; display: grid; }
+.side-sched { font-weight: 400; font-size: var(--text-xs); color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-height: 0; opacity: 0; transition: max-height 0.15s, opacity 0.15s; }
+.side-play { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--color-accent); color: var(--color-accent-contrast); opacity: 0; transition: opacity 0.12s; }
+.side-go:hover .side-sched, .side-go:focus-visible .side-sched { max-height: 1.6em; opacity: 1; }
+.side-go:hover .side-play, .side-go:focus-visible .side-play { opacity: 1; }
+/* 마우스를 올릴 수 없는 화면(휴대폰)은 늘 보인다 */
+@media (hover: none) { .side-sched { max-height: none; opacity: 1; } .side-play { opacity: 1; } }
+
+.home-soon { margin: var(--space-8) auto 0; max-width: 420px; text-align: center; line-height: 1.7; }

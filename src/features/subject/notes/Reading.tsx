@@ -6,7 +6,6 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { History, Pencil, Play } from 'lucide-react';
 import type { BlockRevision, Id, MasteryStat, SubjectSnapshot, TreeNode } from '../../../types/schema';
 import { isItemized, pageLabel, type Piece } from '../../../core';
-import { useData } from '../../../data/DataProvider';
 import { Markdown, MasteryRing } from '../../../ui';
 
 import type { Unit } from './content';
@@ -16,6 +15,7 @@ import { PenTool } from './PenTool';
 import { useListen } from './Listen';
 import { useSubjectView } from './view';
 import { PetFace } from './Pet';
+import { PageViewer, type PageTarget } from './PageViewer';
 
 /** mediaKeys로 위에 먼저 보여 준 그림은 본문에서 한 번 더 그리지 않는다 */
 function stripShown(markdown: string, keys: string[]) {
@@ -192,31 +192,23 @@ function ConceptBox({ node, concept, snap, urls, stat, onActive }: {
   );
 }
 
-/** 출처 쪽: 누르면 원본 파일을 새 창으로 그 쪽에 연다 (PDF 뷰어의 #page=) */
+/** 출처 쪽: 항목 끝에 작게 붙는다(⚙️에서 켤 때만). 누르면 그 쪽만 사이트 안 창에 그린다(PageViewer) */
 function Sources({ rev, snap }: { rev: BlockRevision; snap: SubjectSnapshot }) {
-  const port = useData();
-  if (!rev.sources?.length) return null;
-  const open = async (materialId: Id, page: number) => {
-    const m = snap.materials.find((x) => x.id === materialId);
-    if (!m) return;
-    page += m.pageOffset ?? 0; // 책 쪽 → PDF 쪽
-    const part = m.fileParts?.findIndex((p) => page >= p.from && page <= p.through) ?? -1;
-    const url = await port.getMaterialFileUrl(m, part >= 0 ? part : undefined);
-    const piece = part >= 0 ? m.fileParts?.[part] : undefined; // 조각 파일은 1쪽부터 다시 센다
-    const local = piece ? page - piece.from + 1 : page;
-    if (url) window.open(`${url}#page=${local}`, '_blank', 'noopener');
-  };
+  const { showSources } = useSubjectView();
+  const [open, setOpen] = useState<PageTarget | null>(null);
+  if (!showSources || !rev.sources?.length) return null;
   return (
     <p className="read-src">
       {rev.sources.map((s, i) => {
         const m = snap.materials.find((x) => x.id === s.materialId);
         return (
-          <button key={i} onClick={(e) => { e.stopPropagation(); void open(s.materialId, s.from); }} disabled={!m?.storagePath}
-            title={m?.storagePath ? '원본 쪽 열기' : '원본 파일이 없어요'}>
+          <button key={i} onClick={(e) => { e.stopPropagation(); if (m) setOpen({ material: m, from: s.from, through: s.through }); }} disabled={!m?.storagePath}
+            title={m?.storagePath ? '이 쪽 보기' : '원본 파일이 없어요'}>
             {m ? m.name.replace(/\.[a-z0-9]+$/i, '') : '자료'} {pageLabel(s.from, s.through)}
           </button>
         );
       })}
+      {open && <PageViewer target={open} onClose={() => setOpen(null)} />}
     </p>
   );
 }

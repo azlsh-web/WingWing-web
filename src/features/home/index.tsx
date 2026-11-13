@@ -2,14 +2,15 @@
  * 홈 — 학기 → 과목으로 좁혀 간다 (아주BB처럼).
  *   맨 위: 학기 선택
  *   1열: 그 학기 과목 (상태 점: 빨강 깜빡 = 수업 중, 주황 = 전사본 대기 + 오른쪽 대기 수). ✏️로 순서 옮기기·지우기. 누르면 2열이 그 카드로
- *   2열: 과목 카드를 1열 순서대로 한 줄에 하나
+ *        관리 모드가 아니면 1열이 전부: 과목에 마우스를 올리면 수업 시간과 ▶ 학습 시작이 그 줄에 뜬다 (달력은 관리용이라 뺀다)
+ *   2열: 과목 카드를 1열 순서대로 한 줄에 하나 (관리 모드만). 아니면 준비 중 안내
  *   3열: 평소 비어 있고, 누르면 그 날 하루 · 🪄 (학습 통계는 나중에)
  */
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
-import { GripVertical, Pencil, Plus, Trash2 } from 'lucide-react';
+import { GripVertical, Pencil, Play, Plus, Trash2 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { HomeScreenProps } from '../../app/contracts';
-import { clockNow, compareTermDesc, liveSession, pendingTranscripts, subjectTerm, termKey, termLabel, termOfDate, type Term } from '../../core';
+import { clockNow, compareTermDesc, liveSession, pendingTranscripts, progressUnitId, subjectTerm, termKey, termLabel, termOfDate, type Term } from '../../core';
 import { useAllSnapshots, useData } from '../../data/DataProvider';
 import type { SubjectSnapshot } from '../../types/schema';
 import { Button, Modal, useToast } from '../../ui';
@@ -18,6 +19,7 @@ import { DayPanel } from './DayPanel';
 import { HOME_TOUR_KEY, HomeTour } from './HomeTour';
 import { SubjectCard, type HomeSide } from './SubjectCard';
 import { SubjectForm } from './SubjectForm';
+import { scheduleText } from './labels';
 import { DEMO_NAME, createDemoSubject } from './demo';
 import './home.css';
 
@@ -153,6 +155,7 @@ export function HomeScreen({ onOpen, renderMagic, canEdit = true }: HomeScreenPr
           {termList.map((t) => <option key={termKey(t)} value={termKey(t)}>{termLabel(t)}</option>)}
         </select>
         <span className="home-spacer" />
+        <span className="news-slot" />
         <button className="home-help" data-tour="home-help" onClick={() => setTouring(true)} aria-label="사용법 다시 보기" title="사용법 다시 보기">❔</button>
       </header>
 
@@ -171,11 +174,24 @@ export function HomeScreen({ onOpen, renderMagic, canEdit = true }: HomeScreenPr
             return (
               <li key={x.subject.id} data-id={x.subject.id} className={dragId === x.subject.id ? 'dragging' : ''}>
                 {managing && <button className="side-grip" aria-label={`${x.subject.name} 순서 옮기기 (끌거나 위·아래 화살표)`} onPointerDown={(e) => onGripDown(e, x.subject.id)} onKeyDown={(e) => onHandleKey(e, x.subject.id)}><GripVertical size={14} aria-hidden /></button>}
-                <button className="side-row" onClick={() => pick(x.subject.id)} title={x.subject.name}>
-                  <i className={`side-dot ${live ? 'live' : waiting ? 'wait' : ''}`} aria-label={live ? '수업 중' : waiting ? '전사본 대기' : undefined} />
-                  <span className="side-name">{x.subject.name}</span>
-                  {waiting > 0 && <em className="side-count" aria-label={`전사본 대기 ${waiting}개`}>{waiting}</em>}
-                </button>
+                {canEdit ? (
+                  <button className="side-row" onClick={() => pick(x.subject.id)} title={x.subject.name}>
+                    {(live || waiting > 0) && <i className={`side-dot ${live ? 'live' : 'wait'}`} aria-label={live ? '수업 중' : '전사본 대기'} />}
+                    <span className="side-name">{x.subject.name}</span>
+                    {waiting > 0 && <em className="side-count" aria-label={`전사본 대기 ${waiting}개`}>{waiting}</em>}
+                  </button>
+                ) : (
+                  // 관리 모드가 아니면 줄 하나가 곧 입구: 마우스를 올리면 수업 시간과 ▶가 뜬다
+                  <button className="side-row side-go" onClick={() => onOpen({ subjectId: x.subject.id, nodeId: progressUnitId(x) })}
+                    aria-label={`${x.subject.name} 학습 시작${scheduleText(x.subject.schedule) ? ` (${scheduleText(x.subject.schedule)})` : ''}`}>
+                    {live && <i className="side-dot live" aria-label="수업 중" />}
+                    <span className="side-text">
+                      <span className="side-name">{x.subject.name}</span>
+                      {scheduleText(x.subject.schedule) && <small className="side-sched">{scheduleText(x.subject.schedule)}</small>}
+                    </span>
+                    <span className="side-play" aria-hidden><Play size={13} /></span>
+                  </button>
+                )}
                 {managing && <button className="side-del" onClick={() => setDeleting(x)} aria-label={`${x.subject.name} 지우기`} title="과목 지우기"><Trash2 size={15} aria-hidden /></button>}
               </li>
             );
@@ -206,9 +222,11 @@ export function HomeScreen({ onOpen, renderMagic, canEdit = true }: HomeScreenPr
             {canEdit && <Button variant="primary" onClick={() => setCreating(true)}><Plus size={16} aria-hidden />과목 추가</Button>}
           </div>
         )}
-        {list.map((x) => (
+        {canEdit ? list.map((x) => (
           <SubjectCard key={x.subject.id} snap={x} now={now} side={side} onSide={setSide} onOpen={onOpen} flash={flashId === x.subject.id} canEdit={canEdit} />
-        ))}
+        )) : inTerm.length > 0 && (
+          <p className="home-soon muted">🚧 지금은 공사 중이에요. 곧 누구나 자기 과목을 만들고 자료도 직접 관리할 수 있게 열릴 거예요.</p>
+        )}
       </main>
 
       <aside className="home-col3 col-scroll" aria-label="자세히">

@@ -1,16 +1,30 @@
 /**
- * 머리줄 펫쌤 얼굴 — 펫쌤 설명 보기 메뉴: 모두 펼치기/접기(설명 켜고 끄기는 여기서만) + 어느 펫쌤으로 볼지.
+ * 머리줄 오른쪽 위 두 버튼.
+ *   펫쌤 얼굴 = 펫쌤 설명 켜기/끄기만 (누르면 바로 바뀐다)
+ *   ⚙️ 설정 = 어느 펫쌤으로 볼지 · 출처 쪽 보이기
  * 🎧 듣기도 여기서 고른 펫쌤을 쓴다. 고른 것은 이 브라우저에 기억(view.ts).
  */
 import { useEffect, useRef, useState } from 'react';
+import { Settings } from 'lucide-react';
 import type { PetVoice } from '../../../types/schema';
 import { PetFace } from './Pet';
 import { PETS } from './pets';
 
 const VOICES: PetVoice[] = ['textbook', 'hype'];
 
-export function PetMenu({ showNotes, voice, hasHype, onShow, onVoice }: {
-  showNotes: boolean; voice: PetVoice; hasHype: boolean; onShow: (on: boolean) => void; onVoice: (v: PetVoice) => void;
+export function PetToggle({ showNotes, voice, onShow }: { showNotes: boolean; voice: PetVoice; onShow: (on: boolean) => void }) {
+  return (
+    <span className="pet-menu">
+      <button className={`magic-btn ${showNotes ? 'on' : ''}`} onClick={() => onShow(!showNotes)} aria-pressed={showNotes}
+        aria-label="펫쌤 설명 켜기·끄기" title={showNotes ? `${PETS[voice].name} 설명 끄기` : `${PETS[voice].name} 설명 켜기`}>
+        <PetFace voice={voice} size={26} title="" />
+      </button>
+    </span>
+  );
+}
+
+export function SettingsMenu({ voice, hasHype, onVoice, showSources, onSources }: {
+  voice: PetVoice; hasHype: boolean; onVoice: (v: PetVoice) => void; showSources: boolean; onSources: (on: boolean) => void;
 }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLSpanElement>(null);
@@ -25,28 +39,29 @@ export function PetMenu({ showNotes, voice, hasHype, onShow, onVoice }: {
   }, [open]);
 
   return (
-    <span className="pet-menu" ref={box}>
-      <button className={`magic-btn ${showNotes ? 'on' : ''}`} onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open}
-        aria-label="펫쌤 설명 보기 고르기" title="펫쌤 설명: 펼치기 · 어느 펫쌤으로 볼지">
-        <PetFace voice={voice === 'hype' && hasHype ? 'hype' : 'textbook'} size={26} title="" />
+    <span className="set-menu" ref={box}>
+      <button className={`magic-btn ${open ? 'on' : ''}`} onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open}
+        aria-label="설정" title="설정: 펫쌤 고르기 · 출처 쪽 보이기">
+        <Settings size={18} aria-hidden />
       </button>
       {open && (
-        <div className="pet-pop" role="menu" aria-label="펫쌤 설명">
-          <button role="menuitemcheckbox" aria-checked={showNotes} className={showNotes ? 'on' : ''} onClick={() => onShow(!showNotes)}>
-            <strong>{showNotes ? '모두 펼쳐 둠' : '접어 둠 (필기만)'}</strong>
-            <small>{showNotes ? '누르면 접어요' : '누르면 모든 설명을 펼쳐요'}</small>
-          </button>
-          <hr />
+        <div className="pet-pop" role="menu" aria-label="설정">
+          <p className="set-label">펫쌤</p>
           {VOICES.map((v) => {
             const off = v === 'hype' && !hasHype;
             return (
               <button key={v} role="menuitemradio" aria-checked={voice === v} className={`pet-pick ${voice === v ? 'on' : ''}`} disabled={off}
-                onClick={() => { onVoice(v); setOpen(false); }}>
+                onClick={() => onVoice(v)}>
                 <PetFace voice={v} size={40} title="" />
                 <span><strong>{PETS[v].name}</strong><small>{off ? '아직 이 과목에 없어요' : PETS[v].tagline}</small></span>
               </button>
             );
           })}
+          <hr />
+          <button role="menuitemcheckbox" aria-checked={showSources} className={`set-switch ${showSources ? 'on' : ''}`} onClick={() => onSources(!showSources)}>
+            <span><strong>출처 쪽 보이기</strong><small>항목 끝에 '교재 12쪽'처럼 붙고, 누르면 그 쪽만 열려요</small></span>
+            <i className="set-knob" aria-hidden />
+          </button>
         </div>
       )}
     </span>

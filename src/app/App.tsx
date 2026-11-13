@@ -70,7 +70,7 @@ function AuthRoutes() {
     return (
       <AdminRoute>
         <AdminPage onViewAs={(who) => pickViewAs(who)} />
-        <Header />
+        <Header asViewer={asViewer} onAsViewer={(on) => { setAsViewer(on); saveAsViewer(on); }} />
       </AdminRoute>
     );
   }

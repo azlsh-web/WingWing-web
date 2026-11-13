@@ -625,3 +625,34 @@
 .listen.paused .listen-pet { animation: none; opacity: 0.7; }
 @keyframes pet-bob { 50% { transform: translateY(-3px); } }
 @media (prefers-reduced-motion: reduce) { .listen-pet { animation: none; } }
+
+/* ⚙️ 설정 (펫쌤 고르기 · 출처 쪽 보이기) — 펫쌤 버튼은 켜고 끄기만 */
+.set-menu { position: relative; display: inline-flex; }
+.set-menu .pet-pop { width: 250px; }
+.set-label { margin: 0; padding: var(--space-1) var(--space-2) 0; font-size: var(--text-xs); color: var(--color-text-muted); }
+.pet-pop .set-switch { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-2); }
+.pet-pop .set-switch > span { display: grid; gap: 1px; }
+.pet-pop .set-switch.on { background: transparent; }
+.pet-pop .set-switch:hover { background: var(--color-accent-soft); }
+.set-knob { position: relative; width: 32px; height: 18px; border-radius: 999px; background: var(--color-border-strong); transition: background 0.12s; }
+.set-knob::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--color-surface); transition: transform 0.12s; }
+.set-switch.on .set-knob { background: var(--color-accent); }
+.set-switch.on .set-knob::after { transform: translateX(14px); }
+
+/* 출처 쪽: 항목 끝에 바로 붙는 작은 줄 */
+.read-item .read-src { margin-top: 2px; justify-content: flex-end; }
+
+/* 출처 쪽 보기 창 — 그 쪽만 그린다 */
+.pv { width: min(920px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 0; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); color: var(--color-text); display: flex; flex-direction: column; overflow: hidden; }
+.pv:not([open]) { display: none; }
+.pv::backdrop { background: rgb(0 0 0 / 0.55); }
+.pv-head { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--color-border); }
+.pv-spacer { flex: 1; }
+.pv-btn { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); color: inherit; font: inherit; font-size: var(--text-sm); cursor: pointer; }
+.pv-btn:hover { border-color: var(--color-accent); }
+.pv-pages { overflow-y: auto; padding: var(--space-3); display: grid; gap: var(--space-4); justify-items: center; background: var(--color-surface-2); }
+.pv-page { position: relative; margin: 0; width: 100%; display: grid; justify-items: center; gap: 4px; }
+.pv-page canvas { max-width: 100%; background: #fff; box-shadow: var(--shadow-card); }
+.pv-page.loading canvas, .pv-page.error canvas { width: 100%; max-width: 640px; aspect-ratio: 1 / 1.414; }
+.pv-note { position: absolute; top: 40%; margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--color-surface); font-size: var(--text-sm); }
+.pv-page figcaption { font-size: var(--text-xs); }

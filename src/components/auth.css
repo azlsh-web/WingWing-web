@@ -59,8 +59,17 @@
 /* 머리줄 이름 = 닉네임 바꾸기 버튼 */
 button.header-name { border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; padding: 0; }
 /* ✨ 새 기능 */
-.news-btn { position: fixed; right: 16px; bottom: 16px; z-index: 40; display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); color: var(--color-text); font: inherit; font-size: var(--text-sm); box-shadow: var(--shadow-card); cursor: pointer; }
+.news-btn { position: relative; display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 12px; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); color: var(--color-text); font: inherit; font-size: var(--text-sm); cursor: pointer; white-space: nowrap; }
+/* 오른쪽 위 버튼 줄 맨 왼쪽 자리 (홈·학습 화면 머리줄에 .news-slot) */
+.news-slot { display: inline-flex; }
+.news-slot:empty { display: none; }
 .news-btn:hover { border-color: var(--color-accent); }
 .news-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--color-accent); }
 .news-list { margin: 0; padding-left: 1.1em; display: grid; gap: var(--space-2); }
 .news-list p { margin: 2px 0 0; }
+
+/* 왼쪽 아래: 📖 공부 / 🛠 관리 모드 / 📋 관리 화면 — 눌린 칸이 지금 있는 곳 */
+.header-seg { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--radius-pill); background: var(--color-surface-2); }
+.header-seg button { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 24px; padding: 0 var(--space-2); border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--color-text-muted); font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.header-seg button:hover { color: var(--color-text); }
+.header-seg button[aria-checked='true'] { background: var(--color-accent); color: var(--color-accent-contrast); }

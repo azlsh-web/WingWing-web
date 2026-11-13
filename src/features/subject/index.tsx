@@ -24,8 +24,8 @@ import { MagicPanel } from './magic/MagicPanel';
 import { SUBJECT_TOUR_KEY, SubjectTour } from './Tour';
 import { tourSeen } from '../../ui/Tour';
 import { useUploads } from './magic/uploads';
-import { SubjectViewContext, loadShowNotes, loadVoice, saveShowNotes, saveVoice } from './notes/view';
-import { PetMenu } from './notes/PetMenu';
+import { SubjectViewContext, loadShowNotes, loadShowSources, loadVoice, saveShowNotes, saveShowSources, saveVoice } from './notes/view';
+import { PetToggle, SettingsMenu } from './notes/PetMenu';
 import './subject.css';
 
 const EXAM_LABEL = { 'open-book': '오픈북', 'closed-book': '클로즈북', undecided: '방식 미정' } as const;
@@ -40,6 +40,9 @@ export function SubjectScreen({ target, onHome, canEdit = true }: SubjectScreenP
   const [voice, setVoice] = useState(loadVoice);
   const pickNotes = (on: boolean) => { saveShowNotes(on); setShowNotes(on); };
   const pickVoice = (v: typeof voice) => { saveVoice(v); setVoice(v); };
+  // 출처 쪽(교재 12쪽): 기본은 꺼 둔다 — 본문을 깔끔하게, 필요한 사람만 ⚙️에서 켠다
+  const [showSources, setShowSources] = useState(loadShowSources);
+  const pickSources = (on: boolean) => { saveShowSources(on); setShowSources(on); };
   const { data: snap, isError, refetch } = useSubjectSnapshot(target.subjectId);
   const urls = useAssetUrls(target.subjectId);
   // 마술봉 창을 닫아도 계속 도는 파일 처리 — 1열 아래에 진행 상황을 보여 준다
@@ -70,6 +73,9 @@ export function SubjectScreen({ target, onHome, canEdit = true }: SubjectScreenP
   if (isError) return <div className="subject-msg">과목을 불러오지 못했어요. <Button size="small" onClick={() => void refetch()}>다시 시도</Button></div>;
   if (!snap) return <div className="subject-msg muted" role="status">불러오는 중…</div>;
 
+  // 번쩍쌤 설명이 없는 과목이면 차근쌤으로 보여 준다 (고른 건 그대로 기억)
+  const hasHype = snap.blocks.some((b) => b.note?.voice === 'hype');
+  const shownVoice = voice === 'hype' && hasHype ? 'hype' : 'textbook';
   const selected = selectedId ? findNode(tree, selectedId) : null;
   // 단원을 고르면 그 단원이 속한 절을 펼쳐 읽고, 그 단원으로 스크롤한다
   const readScope = selected?.kind === 'unit' && selected.parentId ? findNode(tree, selected.parentId) : selected;
@@ -128,7 +134,7 @@ export function SubjectScreen({ target, onHome, canEdit = true }: SubjectScreenP
     );
 
   return (
-    <SubjectViewContext.Provider value={{ canEdit, showNotes, setShowNotes: pickNotes, voice }}>
+    <SubjectViewContext.Provider value={{ canEdit, showNotes, setShowNotes: pickNotes, voice, showSources }}>
     <div className="subject">
       <header className="subject-top">
         <button className="subject-back" onClick={onHome} aria-label="홈으로"><ArrowLeft size={18} aria-hidden /></button>
@@ -137,8 +143,9 @@ export function SubjectScreen({ target, onHome, canEdit = true }: SubjectScreenP
           <button role="tab" data-tour="notes" aria-selected={tab === 'notes'} onClick={() => setTab('notes')}>📒 오답노트{wrongCount > 0 && <span className="tab-badge">{wrongCount}</span>}</button>
         </div>
         <span className="subject-spacer" />
+        <span className="news-slot" />
         <span className="listen-host" ref={setListenHost} />
-        <PetMenu showNotes={showNotes} voice={voice} hasHype={snap.blocks.some((b) => b.note?.voice === 'hype')} onShow={pickNotes} onVoice={pickVoice} />
+        <PetToggle showNotes={showNotes} voice={shownVoice} onShow={pickNotes} />
         {canEdit && (
           <button className={`magic-btn ${side.kind === 'magic' ? 'on' : ''}`} onClick={() => { setTab('study'); setSide(side.kind === 'magic' ? { kind: 'postit' } : { kind: 'magic' }); }}
             aria-label="마술봉: 자료 넣고 목차·설명 채우기" title="마술봉: 자료 넣고 목차·설명 채우기">
@@ -150,6 +157,7 @@ export function SubjectScreen({ target, onHome, canEdit = true }: SubjectScreenP
           aria-label="문제 도전: 지금 범위의 문제 풀기" title={tree.length ? '⚔️ 문제 도전: 목차에서 고른 범위(없으면 지금 단원)의 문제 풀기' : '목차가 생기면 문제를 풀 수 있어요'}>
           ⚔️
         </button>
+        <SettingsMenu voice={shownVoice} hasHype={hasHype} onVoice={pickVoice} showSources={showSources} onSources={pickSources} />
         <button className="magic-btn" onClick={() => { setTab('study'); setSide({ kind: 'postit' }); setTouring(true); }} aria-label="사용법 다시 보기" title="사용법 다시 보기">❔</button>
       </header>
       {touring && tab === 'study' && tree.length > 0 && <SubjectTour onClose={() => setTouring(false)} />}
