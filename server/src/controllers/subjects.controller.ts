@@ -1,6 +1,7 @@
 import asyncHandler from "../utils/asyncHandler";
 import * as subjects from "../services/subjects.service";
 import * as records from "../services/records.service";
+import * as mine from "../services/my-quizzes.service";
 
 // 열람
 export const list = asyncHandler(async (req, res) => {
@@ -41,5 +42,18 @@ export const updateNote = asyncHandler(async (req, res) => {
 });
 export const deleteNote = asyncHandler(async (req, res) => {
   await records.deleteNote(req.params.id, req.auth!);
+  res.status(204).send();
+});
+
+// 내가 만드는 문제
+export const addMyQuizzes = asyncHandler(async (req, res) => {
+  res.status(201).json({ data: await mine.addMyQuizzes(req.params.id, req.body, req.auth!) });
+});
+export const setMyQuizShare = asyncHandler(async (req, res) => {
+  await mine.setShare(req.params.quizId, req.body, req.auth!);
+  res.status(204).send();
+});
+export const retireMyQuiz = asyncHandler(async (req, res) => {
+  await mine.retireMine(req.params.quizId, req.auth!);
   res.status(204).send();
 });

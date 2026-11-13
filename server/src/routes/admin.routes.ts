@@ -24,6 +24,9 @@ router.get("/blocks/:id/revisions", controller.listRevisions);
 router.post("/blocks/:id/revisions", controller.saveRevision);
 router.delete("/blocks/:id", controller.deleteBlock);
 router.post("/quizzes/:id/retire", controller.retireQuiz);
+// 친구가 만든 문제의 공유 신청 검토
+router.get("/quiz-requests", controller.listQuizRequests);
+router.post("/quizzes/:id/review", controller.reviewQuiz);
 
 router.post("/subjects/:id/apply", controller.applyPlan);
 router.get("/subjects/:id/apply-jobs", controller.listApplyJobs);

@@ -6,6 +6,10 @@ const guard = [isAuthenticated, requireApproved];
 export const attemptsRouter = Router().post("/", ...guard, controller.addAttempt);
 export const quizStatesRouter = Router().put("/:quizId", ...guard, controller.saveQuizState);
 export const marksRouter = Router().delete("/", ...guard, controller.deleteMarks);
+// 내 문제: 공유 신청·취소, 빼기(은퇴) — 만든 사람만
+export const myQuizzesRouter = Router()
+  .put("/:quizId/share", ...guard, controller.setMyQuizShare)
+  .post("/:quizId/retire", ...guard, controller.retireMyQuiz);
 export const notesRouter = Router()
   .patch("/:id", ...guard, controller.updateNote)
   .delete("/:id", ...guard, controller.deleteNote);

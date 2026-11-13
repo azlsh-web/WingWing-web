@@ -8,6 +8,7 @@ jest.mock("../src/services/subjects.service");
 jest.mock("../src/services/records.service");
 jest.mock("../src/services/content.service");
 jest.mock("../src/services/files.service");
+jest.mock("../src/services/my-quizzes.service");
 import request from "supertest";
 import createApp from "../src/app";
 import { getSupabase } from "../src/config/supabase";
@@ -55,6 +56,8 @@ beforeEach(() => {
 const adminRoutes: [string, string][] = [
   ["get", "/api/users/all"],
   ["get", "/api/users/invites"],
+  ["get", "/api/admin/quiz-requests"],
+  ["post", "/api/admin/quizzes/33333333-3333-4333-8333-333333333333/review"],
   ["post", "/api/users/invites"],
   ["delete", "/api/users/invites/a%40b.c"],
   ["put", `/api/users/${profile.id}/type`],
@@ -84,6 +87,9 @@ const viewerRoutes: [string, string][] = [
   ["put", `/api/quiz-states/${SUBJECT}`],
   ["delete", "/api/marks"],
   ["patch", `/api/notes/${SUBJECT}`],
+  ["post", `/api/subjects/${SUBJECT}/my-quizzes`],
+  ["put", `/api/my-quizzes/${SUBJECT}/share`],
+  ["post", `/api/my-quizzes/${SUBJECT}/retire`],
 ];
 
 test.each([...adminRoutes, ...viewerRoutes])("비로그인 %s %s 요청은 401", async (method, url) => {

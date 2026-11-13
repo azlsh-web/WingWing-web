@@ -73,3 +73,26 @@ test("v2: apply_plan이 항목·펫쌤 설명·출처·문제 항목을 넣고, 
   assert.deepEqual(snap.quizzes[0].block_ids, [item]);
   assert.equal((snap.quizzes[0].choices as unknown as { reviewBlockId: string }[])[1].reviewBlockId, item);
 });
+
+test("내 문제: get_snapshot은 공식 + 공유된 것 + 내가 만든 것만 보여 준다", async () => {
+  const F = "22222222-2222-2222-2222-222222222222"; // 친구
+  await db.exec(`insert into auth.users (id, email, raw_user_meta_data) values ('${F}', 'f@a.a', '{"name":"친구"}')`);
+  const sid = (await db.query<{ id: string }>(`insert into public.subjects (owner_id, name) values ('${U}', '내 문제 시험') returning id`)).rows[0].id;
+  const unit = id(101);
+  await db.exec(`insert into public.nodes (id, subject_id, parent_id, position, kind, label) values ('${unit}', '${sid}', null, 'a0', 'unit', '1.1')`);
+  const add = (n: number, author: string | null, share: string) => db.exec(
+    `insert into public.quizzes (id, subject_id, node_id, format, source, question, choices, answer_index, content_hash, author_id, share)
+     values ('${id(n)}', '${sid}', '${unit}', 'ox', 'ai', 'q${n}', '[]', 0, 'h', ${author ? `'${author}'` : "null"}, '${share}')`);
+  await add(201, null, "shared"); // 공식
+  await add(202, F, "private"); // 친구 것, 나만
+  await add(203, F, "shared"); // 친구 것, 공유 승인됨
+  await add(204, U, "requested"); // 관리자 본인이 만든 것
+  const seen = async (who: string) => {
+    await db.exec(`select set_config('request.jwt.claim.sub', '${who}', false)`);
+    const s = (await db.query<{ s: { quizzes: { question: string }[] } }>(`select public.get_snapshot($1) as s`, [sid])).rows[0].s;
+    return s.quizzes.map((q) => q.question).sort();
+  };
+  assert.deepEqual(await seen(F), ["q201", "q202", "q203"]);
+  assert.deepEqual(await seen(U), ["q201", "q203", "q204"]);
+  await db.exec(`select set_config('request.jwt.claim.sub', '${U}', false)`);
+});

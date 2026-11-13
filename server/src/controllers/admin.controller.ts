@@ -1,6 +1,7 @@
 import asyncHandler from "../utils/asyncHandler";
 import * as content from "../services/content.service";
 import * as files from "../services/files.service";
+import * as myQuizzes from "../services/my-quizzes.service";
 import type { ChildKind } from "../services/content.service";
 
 // 과목
@@ -98,5 +99,14 @@ export const assetFilled = asyncHandler(async (req, res) => {
 });
 export const removeSubjectFiles = asyncHandler(async (req, res) => {
   await files.removeSubjectFiles(req.params.id, req.body, req.auth!);
+  res.status(204).send();
+});
+
+// 친구 문제 공유 신청
+export const listQuizRequests = asyncHandler(async (req, res) => {
+  res.json({ data: await myQuizzes.listRequests(req.auth!) });
+});
+export const reviewQuiz = asyncHandler(async (req, res) => {
+  await myQuizzes.review(req.params.id, req.body, req.auth!);
   res.status(204).send();
 });
