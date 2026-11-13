@@ -12,7 +12,11 @@ export type ProfileRow = {
   last_seen_at?: string | null;
   nickname?: string | null;
   last_where?: Record<string, string> | null;
+  /** 보기 설정 (20261114000000_profile_prefs). 칸이 아직 없으면 undefined */
+  prefs?: UserPrefs | null;
 };
+/** 계정에 저장하는 보기 설정 — 서버가 아는 키만 */
+export type UserPrefs = { voice?: "textbook" | "hype"; showNotes?: boolean; showSources?: boolean };
 export type AccessRequestRow = {
   id: number;
   requester_id: string;

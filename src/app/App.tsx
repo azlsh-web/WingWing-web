@@ -24,7 +24,9 @@ import AdminPage from '../pages/AdminPage';
 import LoginPage from '../pages/LoginPage';
 import RegisterPage from '../pages/RegisterPage';
 
-import type { SubjectTarget } from './contracts';
+import { authAPIService } from '../services/authApi';
+import { useToast } from '../ui';
+import type { SubjectTarget, ViewPrefs } from './contracts';
 
 type Route = { screen: 'home' } | { screen: 'subject'; target: SubjectTarget; visit: number };
 
@@ -64,6 +66,14 @@ function AuthRoutes() {
   const [asViewer, setAsViewer] = useState(loadAsViewer);
   const [viewAs, setViewAs] = useState<ViewAs>(() => (loadViewAs()));
   const pickViewAs = (v: ViewAs) => { saveViewAs(v); setViewAs(v); navigate('/'); };
+  // 보기 설정: 계정 값 위에 이번에 바꾼 것을 얹는다(다시 불러오지 않아도 화면을 오갈 때 그대로)
+  const [prefPatch, setPrefPatch] = useState<ViewPrefs>({});
+  const toast = useToast();
+  const prefs: ViewPrefs = { ...user?.prefs, ...prefPatch };
+  const savePrefs = (patch: ViewPrefs) => {
+    setPrefPatch((p) => ({ ...p, ...patch }));
+    authAPIService.updateProfile({ prefs: patch }).catch(() => toast('설정을 계정에 저장하지 못했어요. 이 기기에서만 기억해요.', 'error'));
+  };
   if (path === '/login') return <LoginPage />;
   if (path === '/register') return <RegisterPage />;
   if (path === '/admin') {
@@ -80,7 +90,7 @@ function AuthRoutes() {
         <>
           {user.userType === 'admin' && viewAs
             ? <AsUser who={viewAs}><Screens key={viewAs.id} canEdit={false} /></AsUser>
-            : <Screens canEdit={user.userType === 'admin' && !asViewer} />}
+            : <Screens canEdit={user.userType === 'admin' && !asViewer} prefs={prefs} onPrefs={savePrefs} />}
           {!user.nickname && <NicknameDialog open required onClose={() => {}} />}
           <WhatsNew />
           <Header asViewer={asViewer} onAsViewer={(on) => { setAsViewer(on); saveAsViewer(on); }}
@@ -94,7 +104,7 @@ function AuthRoutes() {
 }
 
 /** canEdit = 관리자. 열람자에게는 🪄를 그리지 않는다(서버도 403) */
-function Screens({ canEdit }: { canEdit: boolean }) {
+function Screens({ canEdit, prefs, onPrefs }: { canEdit: boolean; prefs?: ViewPrefs; onPrefs?: (patch: ViewPrefs) => void }) {
   const [route, setRoute] = useState<Route>({ screen: 'home' });
   const open = (target: SubjectTarget) => setRoute({ screen: 'subject', target, visit: Date.now() });
 
@@ -115,6 +125,8 @@ function Screens({ canEdit }: { canEdit: boolean }) {
       target={route.target}
       onHome={() => setRoute({ screen: 'home' })}
       canEdit={canEdit}
+      prefs={prefs}
+      onPrefs={onPrefs}
     />
   );
 }

@@ -1,6 +1,6 @@
 import { getSupabase, throwDatabaseError } from "../config/supabase";
 import { profileResponse } from "../types/auth.types";
-import type { ProfileRow } from "../types/database.types";
+import type { ProfileRow, UserPrefs } from "../types/database.types";
 import HttpError from "../utils/httpError";
 import { objectBody, textField, uuid } from "../utils/input";
 
@@ -18,9 +18,24 @@ export async function getAllUsers() {
   // 관리 화면: 마지막 접속 시각·보던 곳도 함께
   return ((data ?? []) as ProfileRow[]).map((row) => ({ ...profileResponse(row, viewers.has(row.id)), lastSeenAt: row.last_seen_at ?? null, lastWhere: row.last_where ?? null }));
 }
+/** 보기 설정: 아는 키·값만 통과 (아무 JSON이나 쌓이지 않게) */
+export function prefsField(value: unknown): UserPrefs {
+  const input = objectBody(value);
+  const out: UserPrefs = {};
+  for (const [k, v] of Object.entries(input)) {
+    if (k === "voice") {
+      if (v !== "textbook" && v !== "hype") throw new HttpError(400, "voice는 textbook 또는 hype여야 합니다.");
+      out.voice = v;
+    } else if (k === "showNotes" || k === "showSources") {
+      if (typeof v !== "boolean") throw new HttpError(400, `${k}는 true/false여야 합니다.`);
+      out[k] = v;
+    } else throw new HttpError(400, `모르는 설정입니다: ${k}`);
+  }
+  return out;
+}
 export async function updateProfile(id: string, body: unknown) {
   const input = objectBody(body);
-  const update: { name?: string; avatar?: string; nickname?: string } = {};
+  const update: { name?: string; avatar?: string; nickname?: string; prefs?: UserPrefs } = {};
   if (input.name !== undefined)
     update.name = textField(input.name, "name", true, 80);
   if (input.avatar !== undefined)
@@ -30,8 +45,14 @@ export async function updateProfile(id: string, body: unknown) {
     if (nick.length < 2 || nick.length > 16) throw new HttpError(400, "닉네임은 2~16자로 정해 주세요.");
     update.nickname = nick;
   }
+  if (input.prefs !== undefined) {
+    // 바꾼 키만 보내도 되게 지금 설정에 합친다
+    const cur = await getSupabase().from("profiles").select("prefs").eq("id", id).single();
+    if (cur.error) throwDatabaseError(cur.error);
+    update.prefs = { ...((cur.data as { prefs?: UserPrefs | null }).prefs ?? {}), ...prefsField(input.prefs) };
+  }
   if (!Object.keys(update).length)
-    throw new HttpError(400, "수정할 이름·닉네임·아바타를 입력하세요.");
+    throw new HttpError(400, "수정할 이름·닉네임·아바타·설정을 입력하세요.");
   const { data, error } = await getSupabase()
     .from("profiles")
     .update(update)

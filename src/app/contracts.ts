@@ -25,10 +25,16 @@ export type HomeScreenProps = {
   /** 관리자 = 과목 추가·고치기·🪄·달력 날짜 편집. 열람자(또는 👀 친구 화면)는 보기만 */
   canEdit?: boolean;
 };
+/** 보기 설정: 어느 펫쌤 · 펫쌤 설명 켜짐 · 출처 쪽 보이기 (서버 profiles.prefs와 같은 모양) */
+export type ViewPrefs = { voice?: 'textbook' | 'hype'; showNotes?: boolean; showSources?: boolean };
 
 export type SubjectScreenProps = {
   target: SubjectTarget;
   onHome: () => void;
   /** 관리자 = 🪄·✏️ 고치기. 열람자는 읽기·풀이·펜·내 포스트잇만 (서버도 403) */
   canEdit?: boolean;
+  /** 계정에 저장된 보기 설정. 없으면(mock·로그인 전) 이 브라우저에 기억한 값 */
+  prefs?: ViewPrefs;
+  /** 설정을 바꾸면 계정에 저장 (바꾼 키만) */
+  onPrefs?: (patch: ViewPrefs) => void;
 };

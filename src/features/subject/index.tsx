@@ -34,15 +34,16 @@ const EXAM_LABEL = { 'open-book': '오픈북', 'closed-book': '클로즈북', un
 type Side = { kind: 'postit' } | { kind: 'magic' } | { kind: 'solve'; scopeId: Id | null; visit: number; format?: QuizFormat | null; set?: string | null; making?: boolean };
 
 
-export function SubjectScreen({ target, onHome, canEdit = true }: SubjectScreenProps) {
+export function SubjectScreen({ target, onHome, canEdit = true, prefs, onPrefs }: SubjectScreenProps) {
   // 🐾 펫쌤 설명: 기본은 접어 두고(필기만, 단권화) 원할 때 펼친다. 이 브라우저에 기억
-  const [showNotes, setShowNotes] = useState(loadShowNotes);
-  const [voice, setVoice] = useState(loadVoice);
-  const pickNotes = (on: boolean) => { saveShowNotes(on); setShowNotes(on); };
-  const pickVoice = (v: typeof voice) => { saveVoice(v); setVoice(v); };
+  // 설정은 계정에 저장(onPrefs) — 어느 기기로 들어와도 같다. 계정 값이 없으면 이 브라우저에 기억한 값
+  const [showNotes, setShowNotes] = useState(() => prefs?.showNotes ?? loadShowNotes());
+  const [voice, setVoice] = useState(() => prefs?.voice ?? loadVoice());
+  const pickNotes = (on: boolean) => { saveShowNotes(on); setShowNotes(on); onPrefs?.({ showNotes: on }); };
+  const pickVoice = (v: typeof voice) => { saveVoice(v); setVoice(v); onPrefs?.({ voice: v }); };
   // 출처 쪽(교재 12쪽): 기본은 꺼 둔다 — 본문을 깔끔하게, 필요한 사람만 ⚙️에서 켠다
-  const [showSources, setShowSources] = useState(loadShowSources);
-  const pickSources = (on: boolean) => { saveShowSources(on); setShowSources(on); };
+  const [showSources, setShowSources] = useState(() => prefs?.showSources ?? loadShowSources());
+  const pickSources = (on: boolean) => { saveShowSources(on); setShowSources(on); onPrefs?.({ showSources: on }); };
   const { data: snap, isError, refetch } = useSubjectSnapshot(target.subjectId);
   const urls = useAssetUrls(target.subjectId);
   // 마술봉 창을 닫아도 계속 도는 파일 처리 — 1열 아래에 진행 상황을 보여 준다

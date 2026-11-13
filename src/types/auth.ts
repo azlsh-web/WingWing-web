@@ -14,6 +14,8 @@ export type AppUser = {
   /** 다른 사람에게 보이는 이름. 없으면 처음 들어올 때 정한다 */
   nickname: string | null;
   avatar: string;
+  /** 보기 설정 (펫쌤 · 설명 켜짐 · 출처 쪽). 계정에 저장돼 어느 기기에서나 같다 */
+  prefs?: { voice?: 'textbook' | 'hype'; showNotes?: boolean; showSources?: boolean };
   provider: string;
   userType: UserType;
   isActive: boolean;
