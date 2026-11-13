@@ -15,7 +15,8 @@ export async function getAllUsers() {
   const grants = await db.from("access_grants").select("user_id");
   if (grants.error) throwDatabaseError(grants.error);
   const viewers = new Set((grants.data ?? []).map((g) => g.user_id as string));
-  return ((data ?? []) as ProfileRow[]).map((row) => profileResponse(row, viewers.has(row.id)));
+  // 관리 화면: 마지막 접속 시각·보던 곳도 함께
+  return ((data ?? []) as ProfileRow[]).map((row) => ({ ...profileResponse(row, viewers.has(row.id)), lastSeenAt: row.last_seen_at ?? null, lastWhere: row.last_where ?? null }));
 }
 export async function updateProfile(id: string, body: unknown) {
   const input = objectBody(body);

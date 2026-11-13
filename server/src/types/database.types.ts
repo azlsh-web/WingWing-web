@@ -9,6 +9,8 @@ export type ProfileRow = {
   is_active: boolean;
   created_at: string;
   updated_at: string;
+  last_seen_at?: string | null;
+  last_where?: Record<string, string> | null;
 };
 export type AccessRequestRow = {
   id: number;

@@ -4,11 +4,11 @@
  *       2열 브릿지↔개념 Box · 3열 포스트잇 ↔ ⚔️ 문제 도전(고른 범위의 새 문제를 그 자리에서 만들어 바로 풀기)
  * 오답노트: 지금까지 만든 문제 전부를 틀린·안 푼·별표·전부로 다시 푼다.
  */
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import type { SubjectScreenProps } from '../../app/contracts';
 import { ancestorsOf, buildTree, computeMastery, currentExam, findNode, quizBuckets, unappliedLectures, unitsInScope } from '../../core';
-import { useAssetUrls, useSubjectSnapshot } from '../../data/DataProvider';
+import { useAssetUrls, useData, useSubjectSnapshot } from '../../data/DataProvider';
 import type { Id, Quiz, QuizFormat } from '../../types/schema';
 import { QUIZ_FORMAT_LABEL } from '../../types/schema';
 import { Button } from '../../ui';
@@ -59,6 +59,13 @@ export function SubjectScreen({ target, onHome, canEdit = true }: SubjectScreenP
   // 처음 들어오면 한 번 사용법 안내 (내용이 있는 과목에서만)
   const [touring, setTouring] = useState(() => !tourSeen(SUBJECT_TOUR_KEY));
   const onActiveUnit = useCallback((id: Id) => setActiveUnitId(id), []);
+  // 접속 상태: 관리 화면에 "지금 ○○ · 단원 · 개념/문제 보는 중"
+  const port = useData();
+  const presenceUnit = activeUnitId && snap ? snap.nodes.find((n) => n.id === activeUnitId)?.label : undefined;
+  const presenceView = tab === 'notes' ? '오답노트' : side.kind === 'solve' ? '문제 풀기' : '개념';
+  useEffect(() => {
+    if (snap) port.reportPresence({ subjectId: snap.subject.id, subjectName: snap.subject.name, nodeLabel: presenceUnit, view: presenceView });
+  }, [port, snap, presenceUnit, presenceView]);
 
   if (isError) return <div className="subject-msg">과목을 불러오지 못했어요. <Button size="small" onClick={() => void refetch()}>다시 시도</Button></div>;
   if (!snap) return <div className="subject-msg muted" role="status">불러오는 중…</div>;

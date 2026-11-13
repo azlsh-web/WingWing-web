@@ -6,20 +6,22 @@
  * - 나머지 → ProtectedRoute(로그인) → 열람 권한이 있으면 과목, 없으면 열람 신청
  * mock 모드(VITE_DATA_SOURCE=mock, 보드 ?db=memory)는 로그인 없이 바로 과목 화면.
  */
-import { useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import AdminRoute from '../components/AdminRoute';
 import AuthCallbackHandler from '../components/AuthCallbackHandler';
 import Header from '../components/Header';
 import ProtectedRoute from '../components/ProtectedRoute';
 import { AuthProvider, useAuth } from '../contexts/AuthContext';
-import { dataSource } from '../data/DataProvider';
+import { navigate, useHashRoute } from '../utils/hashRoute';
+import { DataProvider, dataSource, useData } from '../data/DataProvider';
+import { viewAsPort } from '../data/http/viewAs';
 import { HomeScreen } from '../features/home';
 import { SubjectMagic, SubjectScreen } from '../features/subject';
 import AccessRequestPage from '../pages/AccessRequestPage';
 import AdminPage from '../pages/AdminPage';
 import LoginPage from '../pages/LoginPage';
 import RegisterPage from '../pages/RegisterPage';
-import { useHashRoute } from '../utils/hashRoute';
+
 import type { SubjectTarget } from './contracts';
 
 type Route = { screen: 'home' } | { screen: 'subject'; target: SubjectTarget; visit: number };
@@ -41,16 +43,31 @@ const VIEW_KEY = 'wingwing:as-viewer';
 const loadAsViewer = () => { try { return sessionStorage.getItem(VIEW_KEY) === '1'; } catch { return false; } };
 const saveAsViewer = (on: boolean) => { try { sessionStorage.setItem(VIEW_KEY, on ? '1' : '0'); } catch { /* 저장이 막혀도 화면은 바뀐다 */ } };
 
+/** 👁 이 사람으로 보기 (관리자만): 이 탭에서만 기억 */
+type ViewAs = { id: string; name: string } | null;
+const WHO_KEY = 'wingwing:view-as-user';
+const loadViewAs = (): ViewAs => { try { const v = sessionStorage.getItem(WHO_KEY); return v ? (JSON.parse(v) as ViewAs) : null; } catch { return null; } };
+const saveViewAs = (v: ViewAs) => { try { if (v) sessionStorage.setItem(WHO_KEY, JSON.stringify(v)); else sessionStorage.removeItem(WHO_KEY); } catch { /* 막혀도 화면은 바뀐다 */ } };
+
+/** 그 사람의 화면: 관리자 통로를 감싸 그 사람 기록을 읽기만 한다. 캐시가 섞이지 않게 따로 둔다 */
+function AsUser({ who, children }: { who: { id: string }; children: ReactNode }) {
+  const base = useData();
+  const port = useMemo(() => viewAsPort(base, who), [base, who]);
+  return <DataProvider key={who.id} port={port}>{children}</DataProvider>;
+}
+
 function AuthRoutes() {
   const { path } = useHashRoute();
   const { user } = useAuth();
   const [asViewer, setAsViewer] = useState(loadAsViewer);
+  const [viewAs, setViewAs] = useState<ViewAs>(() => (loadViewAs()));
+  const pickViewAs = (v: ViewAs) => { saveViewAs(v); setViewAs(v); navigate('/'); };
   if (path === '/login') return <LoginPage />;
   if (path === '/register') return <RegisterPage />;
   if (path === '/admin') {
     return (
       <AdminRoute>
-        <AdminPage />
+        <AdminPage onViewAs={(who) => pickViewAs(who)} />
         <Header />
       </AdminRoute>
     );
@@ -59,8 +76,11 @@ function AuthRoutes() {
     <ProtectedRoute>
       {user?.canView ? (
         <>
-          <Screens canEdit={user.userType === 'admin' && !asViewer} />
-          <Header asViewer={asViewer} onAsViewer={(on) => { setAsViewer(on); saveAsViewer(on); }} />
+          {user.userType === 'admin' && viewAs
+            ? <AsUser who={viewAs}><Screens key={viewAs.id} canEdit={false} /></AsUser>
+            : <Screens canEdit={user.userType === 'admin' && !asViewer} />}
+          <Header asViewer={asViewer} onAsViewer={(on) => { setAsViewer(on); saveAsViewer(on); }}
+            viewAs={user.userType === 'admin' ? viewAs : null} onLeaveViewAs={() => { saveViewAs(null); setViewAs(null); navigate('/admin'); }} />
         </>
       ) : (
         <AccessRequestPage />

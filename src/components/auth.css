@@ -51,3 +51,7 @@
 .admin-quiz { align-items: flex-start; }
 .admin-choices { margin: var(--space-1) 0 0; padding-left: 1.2em; font-size: var(--text-sm); }
 .admin-choices li.ok { font-weight: 700; }
+
+/* 접속 상태 */
+.admin-seen { font-size: var(--text-sm); color: var(--color-text-muted); }
+.admin-seen.on { color: var(--color-text); font-weight: 600; }

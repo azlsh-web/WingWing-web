@@ -5,7 +5,7 @@ import { navigate } from '../utils/hashRoute';
 import './auth.css';
 
 /** 화면 구석의 작은 계정 표시: 이름 · 관리(대기 수) · 로그아웃. 8주차 client의 Header 역할 */
-export default function Header({ asViewer = false, onAsViewer }: { asViewer?: boolean; onAsViewer?: (on: boolean) => void }) {
+export default function Header({ asViewer = false, onAsViewer, viewAs, onLeaveViewAs }: { asViewer?: boolean; onAsViewer?: (on: boolean) => void; viewAs?: { name: string } | null; onLeaveViewAs?: () => void }) {
   const { user, logout, isAdmin } = useAuth();
   const admin = isAdmin();
   const pending = useQuery({
@@ -22,7 +22,10 @@ export default function Header({ asViewer = false, onAsViewer }: { asViewer?: bo
         {user.name || user.email}
         <span className="muted"> · {admin ? '관리자' : '열람'}</span>
       </span>
-      {admin && onAsViewer && (
+      {viewAs && onLeaveViewAs && (
+        <button type="button" className="header-btn on" onClick={onLeaveViewAs} title="관리 화면으로 돌아가기">👁 {viewAs.name} 화면 보는 중 · 나가기</button>
+      )}
+      {admin && onAsViewer && !viewAs && (
         <button type="button" className={`header-btn ${asViewer ? 'on' : ''}`} aria-pressed={asViewer} onClick={() => onAsViewer(!asViewer)}
           title={asViewer ? '관리자 화면으로 돌아가기' : '친구(열람자)가 보는 화면으로 보기 — 🪄·✏️·관리 버튼이 사라져요'}>
           {asViewer ? '👀 친구 화면 중 · 돌아가기' : '👀 친구 화면'}

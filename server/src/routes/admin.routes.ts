@@ -27,6 +27,10 @@ router.post("/quizzes/:id/retire", controller.retireQuiz);
 // 친구가 만든 문제의 공유 신청 검토
 router.get("/quiz-requests", controller.listQuizRequests);
 router.post("/quizzes/:id/review", controller.reviewQuiz);
+// 👁 이 사람으로 보기 — 그 사람의 스냅숏·펜·포스트잇을 읽기만 (내 과목)
+router.get("/users/:userId/subjects/:subjectId/snapshot", controller.snapshotAs);
+router.get("/users/:userId/subjects/:subjectId/marks", controller.marksAs);
+router.get("/users/:userId/subjects/:subjectId/notes", controller.notesAs);
 
 router.post("/subjects/:id/apply", controller.applyPlan);
 router.get("/subjects/:id/apply-jobs", controller.listApplyJobs);

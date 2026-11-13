@@ -84,6 +84,7 @@ export const accessRequestAPI = {
 
 /** 과목 열람·자기 기록 — 행은 DB 모양(snake_case) 그대로 */
 export const subjectAPI = {
+  presence: (where: unknown) => api.post<void>('/api/users/presence', { where }),
   listSubjects: () => data(api.get<Data<Row[]>>('/api/subjects')),
   getSnapshot: (id: string) => data(api.get<Data<Record<string, Row[] | Row> | null>>(`/api/subjects/${id}/snapshot`)),
   signedUrl: async (id: string, path: string, download?: string) => (await data(api.post<Data<{ url: string }>>(`/api/subjects/${id}/signed-url`, { path, download }))).url,
@@ -124,6 +125,9 @@ export const adminAPI = {
   deleteBlock: (id: string) => api.delete<void>(`/api/admin/blocks/${id}`),
   retireQuiz: (id: string) => api.post<void>(`/api/admin/quizzes/${id}/retire`),
   listQuizRequests: () => data(api.get<Data<Row[]>>('/api/admin/quiz-requests')),
+  // 👁 이 사람으로 보기 (읽기만)
+  snapshotAs: (userId: string, subjectId: string) => data(api.get<Data<Record<string, Row[] | Row> | null>>(`/api/admin/users/${userId}/subjects/${subjectId}/snapshot`)),
+  recordsAs: (kind: 'marks' | 'notes', userId: string, subjectId: string) => data(api.get<Data<Row[]>>(`/api/admin/users/${userId}/subjects/${subjectId}/${kind}`)),
   reviewQuiz: (id: string, approve: boolean) => api.post<void>(`/api/admin/quizzes/${id}/review`, { approve }),
   applyPlan: (subjectId: string, p: Row) => data(api.post<Data<Row>>(`/api/admin/subjects/${subjectId}/apply`, { p })),
   undoApplyJob: (jobId: string) => api.post<void>(`/api/admin/apply-jobs/${jobId}/undo`),

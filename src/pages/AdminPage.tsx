@@ -18,7 +18,19 @@ const TABS: { key: AccessRequestStatus; label: string }[] = [
 const msg = (e: unknown, fallback: string) => (e as { userMessage?: string }).userMessage ?? fallback;
 
 /** #/admin — 열람 신청(실습의 제보 관리) · 사용자 역할(실습의 관리자 화면) · 과목 공개 */
-export default function AdminPage() {
+/** "지금 접속 중" = 2분 안에 알림이 온 사람 */
+const ONLINE_MS = 2 * 60_000;
+function seenLabel(at?: string | null): { online: boolean; text: string } {
+  if (!at) return { online: false, text: '접속 기록 없음' };
+  const ms = Date.now() - Date.parse(at);
+  if (ms < ONLINE_MS) return { online: true, text: '지금 접속 중' };
+  const m = Math.round(ms / 60_000);
+  return { online: false, text: m < 60 ? `${m}분 전` : m < 60 * 24 ? `${Math.round(m / 60)}시간 전` : `${Math.round(m / 1440)}일 전` };
+}
+type Where = { subjectName?: string; nodeLabel?: string; view?: string } | null;
+const whereText = (w: Where) => (w ? [w.subjectName, w.nodeLabel, w.view].filter(Boolean).join(' · ') : '');
+
+export default function AdminPage({ onViewAs }: { onViewAs?: (who: { id: string; name: string }) => void }) {
   const { user } = useAuth();
   const toast = useToast();
   const client = useQueryClient();
@@ -195,6 +207,17 @@ export default function AdminPage() {
                   <strong>{u.name}</strong>
                   {u.email ? <span className="muted">{u.email} · {u.provider}</span> : <span className="auth-error">⚠ 이메일 없는 옛 익명 계정</span>}
                 </div>
+                {(() => {
+                  const x = u as AppUser & { lastSeenAt?: string | null; lastWhere?: Where };
+                  const seen = seenLabel(x.lastSeenAt);
+                  const w = whereText(x.lastWhere ?? null);
+                  return <span className={`admin-seen ${seen.online ? 'on' : ''}`} title={x.lastSeenAt ? new Date(x.lastSeenAt).toLocaleString('ko-KR') : undefined}>
+                    {seen.online ? '🟢' : '⚪'} {seen.text}{w ? ` · ${seen.online ? '' : '마지막: '}${w}` : ''}
+                  </span>;
+                })()}
+                {u.id !== user?.id && u.canView && onViewAs && (
+                  <Button size="small" variant="ghost" onClick={() => onViewAs({ id: u.id, name: u.name })} title="이 사람이 보는 화면(풀이·펜·포스트잇)을 읽기 전용으로 보기">👁 이 사람으로 보기</Button>
+                )}
                 <Chip tone={u.userType === 'admin' ? 'accent' : u.canView ? 'ok' : 'default'}>
                   {u.userType === 'admin' ? '관리자' : u.canView ? '열람' : '미승인'}
                 </Chip>

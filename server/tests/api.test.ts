@@ -9,6 +9,7 @@ jest.mock("../src/services/records.service");
 jest.mock("../src/services/content.service");
 jest.mock("../src/services/files.service");
 jest.mock("../src/services/my-quizzes.service");
+jest.mock("../src/services/presence.service");
 import request from "supertest";
 import createApp from "../src/app";
 import { getSupabase } from "../src/config/supabase";
@@ -57,6 +58,8 @@ const adminRoutes: [string, string][] = [
   ["get", "/api/users/all"],
   ["get", "/api/users/invites"],
   ["get", "/api/admin/quiz-requests"],
+  ["get", `/api/admin/users/${SUBJECT}/subjects/${SUBJECT}/snapshot`],
+  ["get", `/api/admin/users/${SUBJECT}/subjects/${SUBJECT}/notes`],
   ["post", "/api/admin/quizzes/33333333-3333-4333-8333-333333333333/review"],
   ["post", "/api/users/invites"],
   ["delete", "/api/users/invites/a%40b.c"],

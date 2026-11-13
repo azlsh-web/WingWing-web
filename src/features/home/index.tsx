@@ -34,6 +34,8 @@ export function HomeScreen({ onOpen, renderMagic, canEdit = true }: HomeScreenPr
   const { snapshots, pending } = useAllSnapshots();
   const [creating, setCreating] = useState(false);
   const [touring, setTouring] = useState(() => !tourSeen(HOME_TOUR_KEY));
+  const presencePort = useData();
+  useEffect(() => { presencePort.reportPresence({ view: '홈' }); }, [presencePort]);
   const [side, setSide] = useState<HomeSide>(null);
   const [managing, setManaging] = useState(false);
   const [deleting, setDeleting] = useState<SubjectSnapshot | null>(null);

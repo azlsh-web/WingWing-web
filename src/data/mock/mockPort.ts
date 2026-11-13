@@ -344,6 +344,8 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
       return url;
     },
 
+    reportPresence: () => {}, // mock은 로그인이 없다
+
     // 내 문제 (mock: 로그인 없음 — 만든 사람은 mock 사용자, 승인은 바로 반영)
     addMyQuizzes: (subjectId, quizzes) =>
       write((d) => {

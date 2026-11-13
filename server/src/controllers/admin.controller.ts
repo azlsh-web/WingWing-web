@@ -2,6 +2,7 @@ import asyncHandler from "../utils/asyncHandler";
 import * as content from "../services/content.service";
 import * as files from "../services/files.service";
 import * as myQuizzes from "../services/my-quizzes.service";
+import * as presence from "../services/presence.service";
 import type { ChildKind } from "../services/content.service";
 
 // 과목
@@ -109,4 +110,15 @@ export const listQuizRequests = asyncHandler(async (req, res) => {
 export const reviewQuiz = asyncHandler(async (req, res) => {
   await myQuizzes.review(req.params.id, req.body, req.auth!);
   res.status(204).send();
+});
+
+// 이 사람으로 보기 (읽기만)
+export const snapshotAs = asyncHandler(async (req, res) => {
+  res.json({ data: await presence.snapshotAs(req.params.userId, req.params.subjectId, req.auth!) });
+});
+export const marksAs = asyncHandler(async (req, res) => {
+  res.json({ data: await presence.recordsAs("marks", req.params.userId, req.params.subjectId, req.auth!) });
+});
+export const notesAs = asyncHandler(async (req, res) => {
+  res.json({ data: await presence.recordsAs("notes", req.params.userId, req.params.subjectId, req.auth!) });
 });

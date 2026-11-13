@@ -6,6 +6,7 @@
  */
 import type { UserType } from '../../types/auth';
 import type {
+  PresenceWhere,
   QuizRequest,
   UserNote,
   AIApplyJob,
@@ -53,8 +54,29 @@ export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => U
   /** 빈 값으로 지우는 것도 반영되게 undefined 대신 null */
   const withNulls = (obj: object) => Object.fromEntries(Object.entries(toRow(obj)).map(([k, v]) => [k, v ?? null]));
 
+  // 접속 상태: 보는 곳이 바뀌면 바로(15초에 한 번까지), 화면이 열려 있는 동안 1분마다
+  let where: PresenceWhere | null = null;
+  let lastSent = 0;
+  let timer: ReturnType<typeof setInterval> | null = null;
+  const send = (force = false) => {
+    if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
+    if (!force && Date.now() - lastSent < 15_000) return;
+    lastSent = Date.now();
+    void S.presence(where).catch(() => {});
+  };
+  function reportPresence(w: PresenceWhere | null) {
+    const changed = JSON.stringify(w) !== JSON.stringify(where);
+    where = w;
+    if (changed) send(true);
+    if (!timer && typeof window !== 'undefined') {
+      timer = setInterval(() => send(true), 60_000);
+      document.addEventListener('visibilitychange', () => send());
+    }
+  }
+
   // ── 열람 · 자기 기록 (승인된 사람 누구나)
-  const reader: Pick<DataPort, 'currentUserId' | 'listSubjects' | 'getSnapshot' | 'getAssetUrl' | 'getMaterialFileUrl' | 'listMarks' | 'addMark' | 'deleteMarks' | 'listNotes' | 'addNote' | 'updateNote' | 'deleteNote' | 'addMyQuizzes' | 'setMyQuizShare' | 'retireMyQuiz' | 'addAttempt' | 'saveQuizUserState'> = {
+  const reader: Pick<DataPort, 'currentUserId' | 'listSubjects' | 'getSnapshot' | 'getAssetUrl' | 'getMaterialFileUrl' | 'listMarks' | 'addMark' | 'deleteMarks' | 'listNotes' | 'addNote' | 'updateNote' | 'deleteNote' | 'addMyQuizzes' | 'setMyQuizShare' | 'retireMyQuiz' | 'addAttempt' | 'saveQuizUserState' | 'reportPresence'> = {
+    reportPresence,
     currentUserId: userId,
     listSubjects: async () => fromRows<Subject>(await S.listSubjects()),
     getSnapshot: async (subjectId) => snapshotFromRaw(await S.getSnapshot(subjectId)),

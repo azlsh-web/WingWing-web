@@ -42,7 +42,7 @@ export function MyQuizMaker({ snap, units, scopeTitle, onClose }: { snap: Subjec
       {!all.length ? <p className="muted">이 범위에는 필기 항목이 없어요. 목차에서 단원을 골라 주세요.</p>
         : tab === 'ai' ? <ByAi snap={snap} scopeTitle={scopeTitle} items={items} onDone={onClose} />
         : <ByHand snap={snap} items={items} onDone={onClose} />}
-      <p className="muted mq-note">만든 문제는 나만 보여요. 📒 오답노트에서 "공유 신청"을 누르면 관리자가 확인한 뒤 모두의 문제가 돼요.</p>
+      <p className="muted mq-note">만든 문제는 나와 관리자만 봐요. 📒 오답노트에서 "공유 신청"을 누르면 관리자가 확인한 뒤 모두의 문제가 돼요.</p>
     </section>
   );
 }

@@ -217,6 +217,8 @@ export type QuizSource = 'ai' | 'past-exam';
 export type QuizShare = 'private' | 'requested' | 'shared' | 'rejected';
 /** 내가 만든 문제 저장 입력 (id·과목·단원은 서버가 정한다) */
 export type MyQuizInput = Pick<Quiz, 'format' | 'question' | 'choices' | 'answerIndex' | 'explanation' | 'contentHash'> & { blockIds: Id[] };
+/** 접속 상태: 화면에 보이던 곳 (관리 화면 "지금 ○○ 보는 중") */
+export type PresenceWhere = { subjectId?: Id; subjectName?: string; nodeLabel?: string; view?: string };
 /** 관리 화면: 공유 신청된 문제 */
 export type QuizRequest = Pick<Quiz, 'id' | 'subjectId' | 'nodeId' | 'format' | 'question' | 'choices' | 'answerIndex' | 'explanation' | 'createdAt'> & { subjectName?: string; author: { name: string; email: string } | null };
 
