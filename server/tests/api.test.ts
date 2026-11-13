@@ -35,9 +35,10 @@ const SUBJECT = "33333333-3333-4333-8333-333333333333";
 // profiles·access_grants 조회 대역: 표 이름마다 maybeSingle 결과를 따로 정한다
 const results: Record<string, jest.Mock> = { profiles: jest.fn(), access_grants: jest.fn(), access_invites: jest.fn() };
 const upserts = jest.fn();
-type Query = { select: () => Query; eq: () => Query; maybeSingle: () => unknown; upsert: (row: unknown) => unknown };
+type Query = { select: () => Query; eq: () => Query; maybeSingle: () => unknown; upsert: (row: unknown) => unknown; update: () => unknown };
 const query = (table: string): Query => {
-  const q: Query = { select: () => q, eq: () => q, maybeSingle: () => results[table]!(), upsert: (row) => { upserts(table, row); return Promise.resolve({ error: null }); } };
+  const q: Query = { select: () => q, eq: () => q, maybeSingle: () => results[table]!(), upsert: (row) => { upserts(table, row); return Promise.resolve({ error: null }); },
+    update: () => ({ eq: () => ({ is: () => Promise.resolve({ error: null }) }) }) };
   return q;
 };
 const client = { auth: { getUser: jest.fn() }, from: jest.fn(query) };
@@ -154,6 +155,10 @@ test("아주대 계정이 아니면(옛 익명·다른 이메일) 승인돼 있�
     expect(me.body.data.user.canView).toBe(false);
     expect((await request(app).get("/api/subjects").set("Authorization", "Bearer token")).status).toBe(403);
   }
+});
+test("닉네임이 없으면 아주대 아이디로 채운다", async () => {
+  const res = await request(app).get("/api/auth/me").set("Authorization", "Bearer token");
+  expect(res.body.data.user.nickname).toBe("user");
 });
 test("인증 서버 장애는 로그인 오류와 구별한다 (503)", async () => {
   client.auth.getUser.mockResolvedValueOnce({ data: { user: null }, error: { status: 503 } });
