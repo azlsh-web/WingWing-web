@@ -166,7 +166,8 @@ export function HomeScreen({ onOpen, renderMagic, canEdit = true }: HomeScreenPr
         <ul className={`side-list ${dragId ? 'sorting' : ''}`} ref={listRef}>
           {list.map((x) => {
             const live = !!liveSession(x, now);
-            const waiting = pendingTranscripts(x, now).length;
+            // 전사본 대기는 넣을 수 있는 사람(관리 모드)에게만 알린다
+            const waiting = canEdit ? pendingTranscripts(x, now).length : 0;
             return (
               <li key={x.subject.id} data-id={x.subject.id} className={dragId === x.subject.id ? 'dragging' : ''}>
                 {managing && <button className="side-grip" aria-label={`${x.subject.name} 순서 옮기기 (끌거나 위·아래 화살표)`} onPointerDown={(e) => onGripDown(e, x.subject.id)} onKeyDown={(e) => onHandleKey(e, x.subject.id)}><GripVertical size={14} aria-hidden /></button>}
