@@ -27,4 +27,6 @@ export type HomeScreenProps = {
 export type SubjectScreenProps = {
   target: SubjectTarget;
   onHome: () => void;
+  /** 관리자 = 🪄·✏️ 고치기. 열람자는 읽기·풀이·펜·내 포스트잇만 (서버도 403) */
+  canEdit?: boolean;
 };

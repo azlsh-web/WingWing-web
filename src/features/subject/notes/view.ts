@@ -1,0 +1,25 @@
+/**
+ * 학습 화면 보기 설정 — 깊은 부품(블록 도구 줄·항목 상자)까지 props 없이 전한다.
+ * canEdit = 관리자(✏️·🕘를 그린다). showNotes = 🐾 펫쌤 설명을 모두 펼침(기본은 접어서 필기만, 단권화).
+ */
+import { createContext, useContext } from 'react';
+
+export type SubjectView = { canEdit: boolean; showNotes: boolean };
+export const SubjectViewContext = createContext<SubjectView>({ canEdit: true, showNotes: false });
+export const useSubjectView = () => useContext(SubjectViewContext);
+
+const KEY = 'wingwing:show-notes';
+export function loadShowNotes(): boolean {
+  try {
+    return localStorage.getItem(KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+export function saveShowNotes(on: boolean) {
+  try {
+    localStorage.setItem(KEY, on ? '1' : '0');
+  } catch {
+    // 저장이 막혀도 지금 화면에는 반영된다
+  }
+}

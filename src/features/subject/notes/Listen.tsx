@@ -168,8 +168,9 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
 
   if (!canSpeak()) return { node: null, startFrom: null };
   const total = lines.current.length;
-  if (!host) return { node: null, startFrom };
-  return { startFrom, node: createPortal(
+  const playing = state !== 'off';
+  if (!host) return { node: null, startFrom, playing };
+  return { startFrom, playing, node: createPortal(
     <span className={`listen ${state}`} role="group" aria-label="듣기">
       {state !== 'off' && (
         <>

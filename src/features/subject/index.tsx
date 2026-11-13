@@ -23,6 +23,7 @@ import { MagicPanel } from './magic/MagicPanel';
 import { SUBJECT_TOUR_KEY, SubjectTour } from './Tour';
 import { tourSeen } from '../../ui/Tour';
 import { useUploads } from './magic/uploads';
+import { SubjectViewContext, loadShowNotes, saveShowNotes } from './notes/view';
 import './subject.css';
 
 const EXAM_LABEL = { 'open-book': '오픈북', 'closed-book': '클로즈북', undecided: '방식 미정' } as const;
@@ -31,7 +32,10 @@ const EXAM_LABEL = { 'open-book': '오픈북', 'closed-book': '클로즈북', un
 type Side = { kind: 'postit' } | { kind: 'magic' } | { kind: 'solve'; scopeId: Id | null; visit: number; format?: QuizFormat | null };
 
 
-export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
+export function SubjectScreen({ target, onHome, canEdit = true }: SubjectScreenProps) {
+  // 🐾 펫쌤 설명: 기본은 접어 두고(필기만, 단권화) 원할 때 펼친다. 이 브라우저에 기억
+  const [showNotes, setShowNotes] = useState(loadShowNotes);
+  const toggleNotes = () => { saveShowNotes(!showNotes); setShowNotes(!showNotes); };
   const { data: snap, isError, refetch } = useSubjectSnapshot(target.subjectId);
   const urls = useAssetUrls(target.subjectId);
   // 마술봉 창을 닫아도 계속 도는 파일 처리 — 1열 아래에 진행 상황을 보여 준다
@@ -109,6 +113,7 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
     );
 
   return (
+    <SubjectViewContext.Provider value={{ canEdit, showNotes }}>
     <div className="subject">
       <header className="subject-top">
         <button className="subject-back" onClick={onHome} aria-label="홈으로"><ArrowLeft size={18} aria-hidden /></button>
@@ -118,10 +123,14 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
         </div>
         <span className="subject-spacer" />
         <span className="listen-host" ref={setListenHost} />
-        <button className={`magic-btn ${side.kind === 'magic' ? 'on' : ''}`} onClick={() => { setTab('study'); setSide(side.kind === 'magic' ? { kind: 'postit' } : { kind: 'magic' }); }}
-          aria-label="마술봉: 자료 넣고 목차·설명 채우기" title="마술봉: 자료 넣고 목차·설명 채우기">
-          🪄{waiting > 0 && <span className="toc-badge">{waiting}</span>}
-        </button>
+        <button className={`magic-btn ${showNotes ? 'on' : ''}`} onClick={toggleNotes} aria-pressed={showNotes}
+          aria-label={showNotes ? '펫쌤 설명 모두 접기' : '펫쌤 설명 모두 펼치기'} title={showNotes ? '펫쌤 설명 모두 접기' : '펫쌤 설명 모두 펼치기 (항목 옆 🐾로 하나씩도 볼 수 있어요)'}>🐾</button>
+        {canEdit && (
+          <button className={`magic-btn ${side.kind === 'magic' ? 'on' : ''}`} onClick={() => { setTab('study'); setSide(side.kind === 'magic' ? { kind: 'postit' } : { kind: 'magic' }); }}
+            aria-label="마술봉: 자료 넣고 목차·설명 채우기" title="마술봉: 자료 넣고 목차·설명 채우기">
+            🪄{waiting > 0 && <span className="toc-badge">{waiting}</span>}
+          </button>
+        )}
         <button data-tour="challenge" className={`magic-btn ${side.kind === 'solve' ? 'on' : ''}`} disabled={!tree.length}
           onClick={() => { setTab('study'); if (side.kind === 'solve') setSide({ kind: 'postit' }); else challenge(); }}
           aria-label="문제 도전: 지금 범위의 문제 풀기" title={tree.length ? '⚔️ 문제 도전: 목차에서 고른 범위(없으면 지금 단원)의 문제 풀기' : '목차가 생기면 문제를 풀 수 있어요'}>
@@ -191,6 +200,7 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
       </div>
 
     </div>
+    </SubjectViewContext.Provider>
   );
 }
 

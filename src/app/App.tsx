@@ -83,6 +83,7 @@ function Screens({ canEdit }: { canEdit: boolean }) {
       key={route.visit} // 홈에서 다른 단축 버튼으로 들어오면 그 목표로 새로 연다
       target={route.target}
       onHome={() => setRoute({ screen: 'home' })}
+      canEdit={canEdit}
     />
   );
 }
