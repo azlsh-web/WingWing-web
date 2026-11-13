@@ -2,15 +2,17 @@
  * 3열 포스트잇: 단원마다 그 단원 2열 옆에 나란히 (Reading renderSide).
  * 맨 위 점선 ＋ 카드로 붙이고, 모두 펼쳐 세로로 쌓는다. 누르면 그 자리에서 고치고, 칸을 벗어나면 저장한다.
  * 비어 있게 두고 벗어나면 새 포스트잇은 사라지고, 고치던 포스트잇은 원래 글로 돌아간다.
- * 그림은 포스트잇을 누른 채 Ctrl+V(또는 끌어다 놓기). 모서리 🗑는 두 번 눌러 지운다.
+ * 모서리 🗑는 두 번 눌러 지운다.
+ * 포스트잇 = 내 개인 메모(user_notes): 나만 보이고 열람자도 쓸 수 있다. 예전에 콘텐츠 블록(postit)으로 붙인 것은 관리자에게만 보인다.
  */
 import { useEffect, useRef, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { comparePosition } from '../../../core';
-import { useData, useRefreshSubject } from '../../../data/DataProvider';
-import type { BlockRevision, ContentBlock, SubjectSnapshot, TreeNode } from '../../../types/schema';
+import { useData, useNotes, useRefreshSubject } from '../../../data/DataProvider';
+import type { BlockRevision, ContentBlock, SubjectSnapshot, TreeNode, UserNote } from '../../../types/schema';
 import { MediaList, useAddImageToBlock } from '../images';
 import { Markdown, useToast } from '../../../ui';
+import { useSubjectView } from './view';
 
 /** 글 길이에 맞춰 늘어나는 입력칸. 칸을 벗어나면 onCommit */
 function NoteArea({ initial, placeholder, onCommit }: { initial: string; placeholder?: string; onCommit: (text: string) => void }) {
@@ -38,14 +40,18 @@ export function Postits({ snap, unit, urls }: { snap: SubjectSnapshot; unit: Tre
   const toast = useToast();
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
+  const mine = useNotes(snap.subject.id);
+  const { canEdit } = useSubjectView();
 
   if (!unit) return null;
-  const postits = snap.blocks.filter((b) => b.nodeId === unit.id && b.kind === 'postit').sort(comparePosition);
+  // 예전 콘텐츠 블록 포스트잇: 관리자만 (열람자에게 남의 메모가 보이지 않게)
+  const postits = canEdit ? snap.blocks.filter((b) => b.nodeId === unit.id && b.kind === 'postit').sort(comparePosition) : [];
+  const notes = mine.notes.filter((n) => n.nodeId === unit.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
   async function create(text: string) {
     setAdding(false);
     if (!text.trim()) return;
-    try { await port.createPostit(unit!.id, { markdown: text.trim(), mediaKeys: [] }); await refresh(snap.subject.id); }
+    try { await mine.add(unit!.id, text.trim()); }
     catch { toast('포스트잇을 저장하지 못했어요.', 'error'); }
   }
   async function update(block: ContentBlock, rev: BlockRevision | undefined, text: string) {
@@ -61,15 +67,49 @@ export function Postits({ snap, unit, urls }: { snap: SubjectSnapshot; unit: Tre
     catch { toast('지우지 못했어요.', 'error'); }
   }
 
+  async function updateNote(note: UserNote, text: string) {
+    setEditing(null);
+    if (!text.trim() || text.trim() === note.markdown) return;
+    try { await mine.update(note.id, text.trim()); }
+    catch { toast('포스트잇을 저장하지 못했어요.', 'error'); }
+  }
+  async function removeNote(id: string) {
+    try { await mine.remove(id); }
+    catch { toast('지우지 못했어요.', 'error'); }
+  }
+
   return (
     <div className="pi">
       {adding
         ? <div className="pi-note editing"><NoteArea initial="" placeholder="내 말로 정리하거나, 설명이 마음에 안 들면 여기에 고쳐 적어요" onCommit={(t) => void create(t)} /></div>
         : <button className="pi-new" onClick={() => setAdding(true)} aria-label={`${unit.label}에 포스트잇 붙이기`} title="포스트잇 붙이기"><Plus size={18} aria-hidden /></button>}
+      {notes.map((n) => (
+        <MyNote key={n.id} note={n} urls={urls} editing={editing === n.id}
+          onEdit={() => setEditing(n.id)} onCommit={(t) => void updateNote(n, t)} onRemove={() => void removeNote(n.id)} />
+      ))}
       {postits.map((b) => (
         <PostitNote key={b.id} block={b} rev={snap.revisions[b.id]} snap={snap} urls={urls} editing={editing === b.id}
           onEdit={() => setEditing(b.id)} onCommit={(t) => void update(b, snap.revisions[b.id], t)} onRemove={() => void remove(b.id)} />
       ))}
+    </div>
+  );
+}
+
+/** 내 포스트잇 한 장 (개인 메모): 누르면 고치기, 모서리 🗑(두 번 눌러 지우기) */
+function MyNote({ note, urls, editing, onEdit, onCommit, onRemove }: {
+  note: UserNote; urls: Map<string, string>; editing: boolean; onEdit: () => void; onCommit: (text: string) => void; onRemove: () => void;
+}) {
+  const [confirm, setConfirm] = useState(false);
+  return (
+    <div className={`pi-note ${editing ? 'editing' : ''}`} tabIndex={editing ? -1 : 0} aria-label="포스트잇"
+      onClick={() => { if (!editing) onEdit(); }} onKeyDown={(e) => { if (!editing && e.key === 'Enter') onEdit(); }} onMouseLeave={() => setConfirm(false)}>
+      {editing ? <NoteArea initial={note.markdown} onCommit={onCommit} /> : <Markdown markdown={note.markdown} resolveAsset={(k) => urls.get(k)} />}
+      {!editing && (
+        <button className={`pi-del ${confirm ? 'confirm' : ''}`} aria-label={confirm ? '정말 지우기' : '포스트잇 지우기'} title={confirm ? '한 번 더 누르면 지워요' : '지우기'}
+          onClick={(e) => { e.stopPropagation(); if (confirm) onRemove(); else setConfirm(true); }}>
+          {confirm ? '지우기?' : <Trash2 size={13} aria-hidden />}
+        </button>
+      )}
     </div>
   );
 }

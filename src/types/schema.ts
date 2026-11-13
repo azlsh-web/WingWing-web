@@ -290,6 +290,18 @@ export type TextMark = {
   createdAt: IsoDateTime;
 };
 
+/** 내 포스트잇 = 개인 메모. 사용자 기록이라 콘텐츠(블록)와 섞지 않는다 — 다른 사람에게 안 보인다 (user_notes) */
+export type UserNote = {
+  id: Id;
+  userId: Id;
+  subjectId: Id;
+  nodeId?: Id; // 붙인 단원
+  blockId?: Id;
+  markdown: string;
+  createdAt: IsoDateTime;
+  updatedAt: IsoDateTime;
+};
+
 /** 계산값 (저장하지 않음). 각 문제의 "가장 최근 시도" 기준. */
 export type MasteryStat = {
   nodeId: Id;

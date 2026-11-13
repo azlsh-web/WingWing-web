@@ -63,7 +63,22 @@ export const queryKeys = {
   snapshot: (subjectId: Id) => ['snapshot', subjectId] as const,
   jobs: (subjectId: Id) => ['jobs', subjectId] as const,
   marks: (subjectId: Id) => ['marks', subjectId] as const,
+  notes: (subjectId: Id) => ['notes', subjectId] as const,
 };
+
+/** 내 포스트잇(개인 메모). 스냅샷과 따로 — 사용자 기록이라 과목 콘텐츠와 섞지 않는다 */
+export function useNotes(subjectId: Id) {
+  const port = useData();
+  const client = useQueryClient();
+  const query = useQuery({ queryKey: queryKeys.notes(subjectId), queryFn: () => port.listNotes(subjectId) });
+  const refresh = () => client.invalidateQueries({ queryKey: queryKeys.notes(subjectId) });
+  return {
+    notes: query.data ?? [],
+    add: async (nodeId: Id, markdown: string) => { await port.addNote({ subjectId, nodeId, markdown }); await refresh(); },
+    update: async (id: Id, markdown: string) => { await port.updateNote(id, markdown); await refresh(); },
+    remove: async (id: Id) => { await port.deleteNote(id); await refresh(); },
+  };
+}
 
 /** 펜툴 표시(형광펜·밑줄). 스냅샷과 따로 읽어 칠할 때마다 과목 전체를 다시 받지 않는다 */
 export function useMarks(subjectId: Id) {

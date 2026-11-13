@@ -3,7 +3,7 @@
  * 소유: Lead. D2의 Supabase 구현과 같은 동작이어야 한다(계약 테스트).
  */
 import { get as idbGet, set as idbSet, del as idbDel } from 'idb-keyval';
-import type {
+import type { UserNote,
   AIApplyJob,
   Asset,
   BlockRevision,
@@ -40,6 +40,7 @@ type MockDb = {
   jobs: AIApplyJob[];
   classEvents?: ClassEvent[]; // 나중에 생긴 칸이라 예전 저장본에는 없다
   marks?: TextMark[]; // 나중에 생긴 칸이라 예전 저장본에는 없다
+  notes?: UserNote[]; // 나중에 생긴 칸이라 예전 저장본에는 없다
 };
 
 /** 저장소 추상화: 브라우저는 IndexedDB, 테스트는 메모리 */
@@ -366,6 +367,26 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
       write((d) => {
         const gone = new Set(ids);
         d.marks = (d.marks ?? []).filter((m) => !gone.has(m.id));
+      }),
+
+    listNotes: async (subjectId) => ((await db()).notes ?? []).filter((n) => n.subjectId === subjectId && n.userId === MOCK_USER_ID),
+    addNote: ({ subjectId, nodeId, markdown }) =>
+      write((d) => {
+        const note: UserNote = { id: uuid(), userId: MOCK_USER_ID, subjectId, nodeId, markdown, createdAt: now(), updatedAt: now() };
+        d.notes = [...(d.notes ?? []), note];
+        return note;
+      }),
+    updateNote: (id, markdown) =>
+      write((d) => {
+        const note = (d.notes ?? []).find((n) => n.id === id && n.userId === MOCK_USER_ID);
+        if (!note) throw new Error('포스트잇을 찾지 못했습니다.');
+        note.markdown = markdown;
+        note.updatedAt = now();
+        return { ...note };
+      }),
+    deleteNote: (id) =>
+      write((d) => {
+        d.notes = (d.notes ?? []).filter((n) => n.id !== id);
       }),
 
     saveQuizUserState: ({ quizId, bookmarked, feedbackMemo }) =>

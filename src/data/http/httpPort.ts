@@ -4,7 +4,7 @@
  * - 열람(과목 목록·스냅숏·그림/원본 주소)과 자기 기록(풀이·메모·펜)
  * - 관리자 쓰기(기능별 엔드포인트). 행 ↔ 타입은 rows.ts, 스냅숏은 snapshot.ts
  */
-import type { UserType } from '../../types/auth';
+import type { UserNote, UserType } from '../../types/auth';
 import type {
   AIApplyJob,
   Asset,
@@ -52,7 +52,7 @@ export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => U
   const withNulls = (obj: object) => Object.fromEntries(Object.entries(toRow(obj)).map(([k, v]) => [k, v ?? null]));
 
   // ── 열람 · 자기 기록 (승인된 사람 누구나)
-  const reader: Pick<DataPort, 'currentUserId' | 'listSubjects' | 'getSnapshot' | 'getAssetUrl' | 'getMaterialFileUrl' | 'listMarks' | 'addMark' | 'deleteMarks' | 'addAttempt' | 'saveQuizUserState'> = {
+  const reader: Pick<DataPort, 'currentUserId' | 'listSubjects' | 'getSnapshot' | 'getAssetUrl' | 'getMaterialFileUrl' | 'listMarks' | 'addMark' | 'deleteMarks' | 'listNotes' | 'addNote' | 'updateNote' | 'deleteNote' | 'addAttempt' | 'saveQuizUserState'> = {
     currentUserId: userId,
     listSubjects: async () => fromRows<Subject>(await S.listSubjects()),
     getSnapshot: async (subjectId) => snapshotFromRaw(await S.getSnapshot(subjectId)),
@@ -67,6 +67,11 @@ export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => U
       return signed(material.subjectId, path, material.name);
     },
     listMarks: async (subjectId) => fromRows<TextMark>(await S.listMarks(subjectId)),
+    // 내 포스트잇: 열람자도 쓴다(서버 requireApproved, user_id는 서버가 정한다)
+    listNotes: async (subjectId) => fromRows<UserNote>(await S.listNotes(subjectId)),
+    addNote: async ({ subjectId, nodeId, markdown }) => fromRow<UserNote>(await S.createNote(subjectId, { node_id: nodeId, markdown })),
+    updateNote: async (id, markdown) => fromRow<UserNote>(await S.updateNote(id, markdown)),
+    deleteNote: async (id) => { await S.deleteNote(id); },
     addMark: async (input) => fromRow<TextMark>(await S.addMark(input.subjectId, toRow(input))),
     deleteMarks: async (ids) => {
       if (ids.length) await S.deleteMarks(ids);
