@@ -159,6 +159,7 @@ export function parseQuizzes(text: string, file = '문제.md'): { quizzes: WfQui
     const line = i + 1;
     const q = QHEAD.exec(raw);
     const c = CHOICE.exec(raw);
+    if (raw.startsWith('# ')) return; // 메모 줄 (무시)
     if (q) {
       flush();
       cur = { format: q[1] as WfQuiz['format'], keys: q[2]!.split(/[\s,]+/).filter(Boolean), question: '', choices: [], line };

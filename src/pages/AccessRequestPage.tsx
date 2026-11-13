@@ -25,8 +25,13 @@ export default function AccessRequestPage() {
     setBusy(true);
     setError('');
     try {
-      await accessRequestAPI.createAccessRequest(message.trim());
+      const made = await accessRequestAPI.createAccessRequest(message.trim());
       setMessage('');
+      // 관리자가 미리 정한 친구는 바로 승인된다 → 곧장 과목으로
+      if (made.status === 'approved') {
+        const me = await checkAuthStatus();
+        if (me.canView) return navigate('/', { replace: true });
+      }
       await client.invalidateQueries({ queryKey: ['access-requests', 'mine'] });
     } catch (err) {
       setError((err as { userMessage?: string }).userMessage ?? '신청하지 못했습니다.');

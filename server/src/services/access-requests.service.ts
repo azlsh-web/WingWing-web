@@ -74,7 +74,24 @@ export async function createAccessRequest(body: unknown, user: AppUser) {
     if (error.code === "23505") throw new HttpError(409, "이미 대기 중인 신청이 있습니다.");
     throwDatabaseError(error);
   }
-  return accessRequestResponse(data as AccessRequestRow);
+  const row = data as AccessRequestRow;
+  // 관리자가 미리 정한 이메일(AUTO_APPROVE_EMAILS)은 신청 즉시 같은 승인 트랜잭션을 관리자 이름으로 탄다 — 승인 구조는 그대로
+  if (autoApproveEmails().has(String(user.email ?? "").toLowerCase())) {
+    const admin = await getSupabase().from("profiles").select("id").eq("user_type", "admin").eq("is_active", true).limit(1);
+    if (admin.error) throwDatabaseError(admin.error);
+    const reviewer = (admin.data?.[0] as { id: string } | undefined)?.id;
+    if (reviewer) {
+      const ok = await getSupabase().rpc("approve_wingwing_access_request", { p_request_id: row.id, p_reviewer_id: reviewer });
+      if (ok.error) throwDatabaseError(ok.error);
+      return accessRequestResponse({ ...row, status: "approved", reviewed_by: reviewer, reviewed_at: new Date().toISOString() } as AccessRequestRow);
+    }
+  }
+  return accessRequestResponse(row);
+}
+
+/** 쉼표로 나눈 이메일 목록 (서버 환경변수). 비어 있으면 모두 관리자가 직접 승인 */
+function autoApproveEmails() {
+  return new Set((process.env.AUTO_APPROVE_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean));
 }
 export async function rejectAccessRequest(id: string, body: unknown, reviewer: AppUser) {
   const input = objectBody(body);
