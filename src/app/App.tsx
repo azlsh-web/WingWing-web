@@ -31,7 +31,7 @@ type Route = { screen: 'home' } | { screen: 'subject'; target: SubjectTarget; vi
 const noLogin = () => dataSource() === 'mock' || new URLSearchParams(location.search).get('db') === 'memory';
 
 export default function App() {
-  if (noLogin()) return <Screens canEdit />;
+  if (noLogin()) return <><Screens canEdit /><WhatsNew /></>;
   if (window.location.pathname === '/auth/callback') return <AuthCallbackHandler />;
   return (
     <AuthProvider>

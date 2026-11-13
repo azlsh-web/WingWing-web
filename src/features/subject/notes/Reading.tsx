@@ -147,13 +147,16 @@ function UnitView({ unit, snap, urls, stat, active, onActive, side, onListen }: 
       </BlockFrame>
   );
   const notesEl = isItemized(unit.blocks) && (
-    <ItemsBox unit={unit} snap={snap} urls={urls} stat={stat} onActive={onActive} onListen={onListen}
-      bridgeToggle={bridge && !showNotes ? { open: bridgeOpen, toggle: () => setBridgeOpen(!bridgeOpen) } : undefined} />
+    <ItemsBox unit={unit} snap={snap} urls={urls} stat={stat} onActive={onActive} onListen={onListen} />
   );
+  // 설명을 접어 둔 화면: 브릿지가 나올 바로 그 자리에 "🐾 들어가며 ▾" 줄 — 누르면 그 자리에서 펼친다
+  const bridgeSlot = bridgeEl && !showNotes && isItemized(unit.blocks)
+    ? <>{<NoteSlot label="들어가며" open={bridgeOpen} onToggle={() => setBridgeOpen(!bridgeOpen)} />}{bridgeEl}</>
+    : bridgeEl;
   if (side !== undefined) {
     return (
       <section className={`read-unit with-side ${active ? 'active' : ''}`}>
-        {bridgeEl && <><div className="read-main">{bridgeEl}</div><div className="read-side" /></>}
+        {bridgeSlot && <><div className="read-main">{bridgeSlot}</div><div className="read-side" /></>}
         <div className="read-main">{notesEl || conceptEl}</div>
         <div className="read-side">{side}</div>
       </section>
@@ -161,7 +164,7 @@ function UnitView({ unit, snap, urls, stat, active, onActive, side, onListen }: 
   }
   return (
     <section className={`read-unit ${active ? 'active' : ''}`}>
-      {bridgeEl}
+      {bridgeSlot}
       {notesEl || conceptEl}
     </section>
   );
@@ -238,10 +241,17 @@ function Supplement({ node, piece, snap, urls, onActive, onListen, open }: {
 }
 
 /** v2 단원 카드: 제목 → 항목(▸)마다 [그림·본문·출처] → 그 항목의 펫쌤 설명 */
-function ItemsBox({ unit, snap, urls, stat, onActive, onListen, bridgeToggle }: {
+/** 접힌 펫쌤 설명 자리: 설명이 나올 곳에 늘 떠 있는 한 줄. 누르면 바로 아래에 펼쳐진다 */
+function NoteSlot({ label, open, onToggle }: { label: string; open: boolean; onToggle: () => void }) {
+  return (
+    <button className={`note-slot ${open ? 'on' : ''}`} onClick={(e) => { e.stopPropagation(); onToggle(); }} aria-expanded={open}>
+      <span>🐾 {label}</span><span className="note-slot-act">{open ? '접기 ▴' : '펼치기 ▾'}</span>
+    </button>
+  );
+}
+
+function ItemsBox({ unit, snap, urls, stat, onActive, onListen }: {
   unit: Unit; snap: SubjectSnapshot; urls: Map<string, string>; stat?: MasteryStat; onActive: () => void; onListen?: ((blockId: Id) => void) | null;
-  /** 설명을 접어 둔 화면: 단원 들어가며 설명 펼치기 */
-  bridgeToggle?: { open: boolean; toggle: () => void };
 }) {
   const { node, blocks } = unit;
   const { showNotes } = useSubjectView();
@@ -254,7 +264,6 @@ function ItemsBox({ unit, snap, urls, stat, onActive, onListen, bridgeToggle }: 
       <header className="read-box-head">
         <MasteryRing stat={stat} />
         <UnitTitle node={node} />
-        {bridgeToggle && <button className={`note-toggle ${bridgeToggle.open ? 'on' : ''}`} onClick={(e) => { e.stopPropagation(); bridgeToggle.toggle(); }} aria-expanded={bridgeToggle.open} title="이 단원 들어가며 설명" aria-label={`${node.label} 들어가며 설명 ${bridgeToggle.open ? '접기' : '보기'}`}>🐾</button>}
       </header>
       {blocks.items.map((item, i) => (
         <Fragment key={item.block.id}>
@@ -263,12 +272,9 @@ function ItemsBox({ unit, snap, urls, stat, onActive, onListen, bridgeToggle }: 
               <MediaList keys={item.rev.mediaKeys} assets={snap.assets} urls={urls} />
               <div data-mark-block={item.block.id}><Markdown markdown={stripShown(item.rev.markdown, item.rev.mediaKeys)} resolveAsset={(k) => urls.get(k)} /></div>
               <Sources rev={item.rev} snap={snap} />
-              {!showNotes && item.supplements.length > 0 && (
-                <button className={`note-toggle ${opened.has(item.block.id) ? 'on' : ''}`} onClick={(e) => { e.stopPropagation(); flip(item.block.id); }}
-                  aria-expanded={opened.has(item.block.id)} title="풀어 쓴 설명" aria-label={`풀어 쓴 설명 ${opened.has(item.block.id) ? '접기' : '보기'}`}>🐾</button>
-              )}
             </div>
           </BlockFrame>
+          {!showNotes && item.supplements.length > 0 && <NoteSlot label="풀어 쓴 설명" open={opened.has(item.block.id)} onToggle={() => flip(item.block.id)} />}
           {item.supplements.map((p) => <Supplement key={p.block.id} node={node} piece={p} snap={snap} urls={urls} onActive={onActive} onListen={onListen} open={opened.has(item.block.id)} />)}
         </Fragment>
       ))}

@@ -7,7 +7,12 @@ import asyncHandler from "../utils/asyncHandler";
 
 /** 열람은 아주대 계정만 (구글 로그인은 Google Cloud에서, 이메일 가입·옛 익명 계정은 여기서 막는다) */
 /** 기본 닉네임 = 이메일 @ 앞 아이디 (2~16자에 맞춘다) */
-export const defaultNickname = (email: string) => { const id = email.split("@")[0]!.trim().slice(0, 16); return id.length >= 2 ? id : `${id}__`.slice(0, 2); };
+export const defaultNickname = (email: string, ...names: (string | null | undefined)[]) => {
+  // 명단 이름·구글 이름 중 처음 쓸 만한 것 ("사용자"는 옛 익명 기본값이라 뺀다), 없으면 이메일 @ 앞 아이디
+  for (const n of names) { const t = (n ?? "").trim().slice(0, 16); if (t.length >= 2 && t !== "사용자") return t; }
+  const id = email.split("@")[0]!.trim().slice(0, 16);
+  return id.length >= 2 ? id : `${id}__`.slice(0, 2);
+};
 export const isAjou = (email: unknown) => typeof email === "string" && /@ajou\.ac\.kr$/i.test(email.trim());
 
 export const isAuthenticated = asyncHandler(async (req, _res, next) => {
@@ -36,9 +41,10 @@ export const isAuthenticated = asyncHandler(async (req, _res, next) => {
       "사용자 프로필이 없습니다. Supabase 스키마 설정을 확인하세요.",
     );
   const profile = result.data as ProfileRow;
-  // 닉네임이 없으면 아주대 아이디(@ 앞)로 채운다 — 정하라고 묻지 않고, 바꾸고 싶은 사람만 계정 표시에서 바꾼다
+  // 닉네임이 없으면 채운다: 명단에 적어 둔 이름 → 구글 이름(실명) → 아주대 아이디. 바꾸고 싶은 사람만 계정 표시에서 바꾼다
   if (!profile.nickname && isAjou(profile.email)) {
-    const nick = defaultNickname(profile.email);
+    const named = await db.from("access_invites").select("note").eq("email", profile.email.trim().toLowerCase()).maybeSingle();
+    const nick = defaultNickname(profile.email, (named.data as { note?: string } | null)?.note, profile.name);
     const up = await db.from("profiles").update({ nickname: nick }).eq("id", profile.id).is("nickname", null);
     if (!up.error) profile.nickname = nick;
   }

@@ -62,19 +62,22 @@ export async function deactivateAccount(id: string) {
 // ── 미리 승인 명단 (access_invites)
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export async function listInvites() {
-  const { data, error } = await getSupabase().from("access_invites").select("email, created_at").order("created_at", { ascending: false });
+  const { data, error } = await getSupabase().from("access_invites").select("email, note, created_at").order("created_at", { ascending: false });
   if (error) throwDatabaseError(error);
-  return ((data ?? []) as { email: string; created_at: string }[]).map((r) => ({ email: r.email, createdAt: r.created_at }));
+  return ((data ?? []) as { email: string; note: string; created_at: string }[]).map((r) => ({ email: r.email, note: r.note, createdAt: r.created_at }));
 }
 /** 이메일 여러 개를 명단에 넣는다. 이미 가입한 사람은 바로 열람 권한을 만든다 */
 export async function addInvites(body: unknown, adminId: string) {
   const raw = objectBody(body).emails;
   if (!Array.isArray(raw) || !raw.length || raw.length > 200) throw new HttpError(400, "이메일을 1~200개 넣어 주세요.");
-  const emails = [...new Set(raw.map((e) => String(e).trim().toLowerCase()))];
+  // 한 줄이 "이메일 이름"이면 이름은 note에 — 그 사람이 처음 들어올 때 닉네임이 된다
+  const pairs = raw.map((e) => String(e).trim().split(/\s+/)).map(([email, ...name]) => ({ email: (email ?? "").toLowerCase(), note: name.join(" ").slice(0, 40) }));
+  const emails = [...new Set(pairs.map((x) => x.email))];
+  const noteOf = new Map(pairs.filter((x) => x.note).map((x) => [x.email, x.note]));
   const bad = emails.filter((e) => !EMAIL.test(e));
   if (bad.length) throw new HttpError(400, `이메일 형식이 아니에요: ${bad.join(", ")}`);
   const db = getSupabase();
-  const up = await db.from("access_invites").upsert(emails.map((email) => ({ email, invited_by: adminId })), { onConflict: "email" });
+  const up = await db.from("access_invites").upsert(emails.map((email) => ({ email, invited_by: adminId, ...(noteOf.has(email) ? { note: noteOf.get(email) } : {}) })), { onConflict: "email" });
   if (up.error) throwDatabaseError(up.error);
   const joined = await db.from("profiles").select("id").in("email", emails);
   if (joined.error) throwDatabaseError(joined.error);

@@ -13,6 +13,7 @@ jest.mock("../src/services/presence.service");
 import request from "supertest";
 import createApp from "../src/app";
 import { getSupabase } from "../src/config/supabase";
+import { defaultNickname } from "../src/middleware/auth.middleware";
 import * as accessRequests from "../src/services/access-requests.service";
 import * as records from "../src/services/records.service";
 import * as subjects from "../src/services/subjects.service";
@@ -141,6 +142,7 @@ test("만료·위조 토큰, 비활성 계정, 누락 프로필을 거절한다"
   expect((await request(app).get("/api/auth/me").set("Authorization", "Basic abc")).status).toBe(401);
 });
 test("미리 승인 명단에 있으면 첫 로그인 때 열람 권한이 생긴다", async () => {
+  results.access_invites!.mockResolvedValueOnce({ data: null, error: null }); // 닉네임용 이름 찾기
   results.access_invites!.mockResolvedValueOnce({ data: { invited_by: "admin-id" }, error: null });
   const res = await request(app).get("/api/auth/me").set("Authorization", "Bearer token");
   expect(res.status).toBe(200);
@@ -159,6 +161,9 @@ test("아주대 계정이 아니면(옛 익명·다른 이메일) 승인돼 있�
 test("닉네임이 없으면 아주대 아이디로 채운다", async () => {
   const res = await request(app).get("/api/auth/me").set("Authorization", "Bearer token");
   expect(res.body.data.user.nickname).toBe("user");
+  expect(defaultNickname("tkddn2887@ajou.ac.kr", "심상우", "사용자")).toBe("심상우");
+  expect(defaultNickname("rhkrekrud04@ajou.ac.kr", null, "곽다경")).toBe("곽다경");
+  expect(defaultNickname("ab@ajou.ac.kr", "", "사용자")).toBe("ab");
 });
 test("인증 서버 장애는 로그인 오류와 구별한다 (503)", async () => {
   client.auth.getUser.mockResolvedValueOnce({ data: { user: null }, error: { status: 503 } });

@@ -82,7 +82,7 @@
 .mg-card.picked { border-color: var(--color-accent); }
 .mg-card.flash { animation: mg-flash 1.4s ease-out; }
 @keyframes mg-flash { 0% { box-shadow: 0 0 0 4px var(--color-accent-soft); background: var(--color-accent-soft); } 100% { box-shadow: 0 0 0 0 transparent; background: var(--color-surface); } }
-.mg-body { display: grid; grid-template-columns: minmax(0, 1fr) 200px; gap: var(--space-4); align-items: center; margin-top: var(--space-3); }
+.mg-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-items: center; margin-top: var(--space-3); }
 .mg-body .mg-facts { margin: 0; }
 .mg-stat { display: grid; gap: 6px; padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface-2); cursor: pointer; text-align: left; color: var(--color-text); font-size: var(--text-sm); }
 .mg-stat:hover, .mg-stat.on { border-color: var(--color-accent); }
