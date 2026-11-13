@@ -6,7 +6,7 @@ export const SUBJECT_TOUR_KEY = 'wingwing:tour-v1';
 const STEPS: TourStep[] = [
   { target: '[data-tour="toc"]', title: '목차', body: '장·절·단원을 누르면 가운데에 그 부분 필기가 나와요. 오른쪽 동그라미는 내 숙련도예요(초록 = 다 맞힘, 주황 = 틀린 문제 있음).' },
   { target: '.read-items', title: '필기', body: '강의노트와 교재로 정리한 필기예요. ▸ 항목 하나가 개념 하나예요.' },
-  { target: '.read-supp', title: '🐾 펫쌤 설명', body: '필기를 귀로 듣듯 풀어 쓴 듣기 설명이에요. 단원 맨 앞의 "들어가며"가 흐름을 잡아 줘요. "11/5 수업"처럼 날짜가 붙은 건 그 수업 녹음으로 교수님 설명을 반영한 것이고, ⭐ 수업 강조는 교수님이 중요하다고 짚은 부분이에요.' },
+  { target: '.note-toggle', title: '🐾 펫쌤 설명', body: '필기만 보이게 설명은 접혀 있어요. 항목 아래 🐾를 누르면 그 항목을 말로 풀어 쓴 설명이, 단원 제목 옆 🐾는 단원 들어가며 설명이 펼쳐져요. 머리줄 🐾로 모두 펼칠 수 있어요. ⭐는 수업에서 교수님이 강조한 부분이에요.' },
   { target: '.read-src', title: '출처 쪽', body: '누르면 교재 원본의 그 쪽이 새 탭으로 열려요.' },
   { target: '[data-tour="read"]', title: '펜', body: '필기 글자를 드래그하면 펜 막대가 떠요. 형광펜·밑줄은 나만 보여요.' },
   { target: '.listen-main', title: '🎧 듣기', body: '펫쌤 설명을 소리로 읽어 줘요. 이동하면서 들을 때 좋아요.' },
