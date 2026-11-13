@@ -14,5 +14,5 @@
     "types": ["node", "jest", "emscripten"]
   },
   "include": ["server.ts", "src/**/*.ts", "tests/**/*.ts", "scripts/**/*.ts"],
-  "exclude": ["node_modules", "dist", "coverage"]
+  "exclude": ["node_modules", "dist", "coverage", "scripts/workflow.ts"]
 }

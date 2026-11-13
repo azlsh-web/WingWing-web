@@ -125,6 +125,8 @@ export type Material = {
   /** 큰 원본(45MB 넘음)은 쪽 범위 조각으로 나눠 `${storagePath}.1`, `.2` …에 둔다 */
   fileParts?: { from: number; through: number }[];
   week?: number; // 몇 주차 자료인가 (강의노트)
+  /** 책에 찍힌 쪽 = PDF 쪽 − pageOffset. 출처(SourceRef)는 책에 찍힌 쪽으로 적고, 원본을 열 때 PDF 쪽으로 바꾼다 */
+  pageOffset?: number;
   /** @deprecated v2부터 쓰지 않는다 — 단계 진행은 계산한다. 사이트 🪄 왕복(core/roundtrip)만 아직 쓴다 */
   appliedThrough?: number;
   appliedAt?: IsoDateTime; // 끝까지 반영된 시각. 없으면 다음 📋 복사에 (이어서) 들어간다

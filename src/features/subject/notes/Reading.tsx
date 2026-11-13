@@ -190,6 +190,7 @@ function Sources({ rev, snap }: { rev: BlockRevision; snap: SubjectSnapshot }) {
   const open = async (materialId: Id, page: number) => {
     const m = snap.materials.find((x) => x.id === materialId);
     if (!m) return;
+    page += m.pageOffset ?? 0; // 책 쪽 → PDF 쪽
     const part = m.fileParts?.findIndex((p) => page >= p.from && page <= p.through) ?? -1;
     const url = await port.getMaterialFileUrl(m, part >= 0 ? part : undefined);
     const piece = part >= 0 ? m.fileParts?.[part] : undefined; // 조각 파일은 1쪽부터 다시 센다

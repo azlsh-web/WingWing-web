@@ -1,0 +1,71 @@
+import { describe, expect, it } from 'vitest';
+import { buildPlan, readResult, type WfConfig } from './index';
+
+const cfg: WfConfig = { materials: { 교재: { from: 138, through: 155 } }, figures: ['bio-7-01'], lectureDates: ['2026-10-29'] };
+
+const skeleton = `# 7장 진화 사상과 소진화 {교재 138-155}
+## 7.1 진화사상의 발전
+### 7.1.1 진화적 변화 인지
+▸ a1 {교재 140}
+**아리스토텔레스**는 생물이 고정됐다고 봤다.
+![그림 7.1](fig:bio-7-01)
+▸ a2 {교재 140-141}
+**라마르크** 용불용설
+## 7.2 소진화
+▸ b1 {교재 146}
+소진화 = 대립유전자 빈도 변화
+`;
+
+const supplements = `▸ a2 설명 2026-10-29
+라마르크는 쓰면 커진다고 봤어요.
+▸ b1 강조 2026-10-29
+시험에 나와요.
+`;
+
+const quizzes = `Q ox | a1
+아리스토텔레스는 종이 변한다고 봤다.
+- [ ] O | 고정됐다고 봤다
+- [x] X | 맞아요
+Q mc3 | a2 b1
+옳은 것은?
+- [x] 용불용설은 라마르크 | 맞아요
+- [ ] 소진화는 종 위 수준 | 대진화예요 | b1
+- [ ] 격변설은 다윈 | 퀴비에예요
+해설: 라마르크·퀴비에 구분
+`;
+
+describe('워크플로 결과 형식', () => {
+  it('읽고 검사하고 반영 계획을 만든다', () => {
+    const { parsed, report } = readResult({ skeleton, supplements, quizzes }, cfg);
+    expect(report.errors).toEqual([]);
+    expect(report.stats).toMatchObject({ units: 2, items: 3, supplements: 2, quizzes: 2, covered: 3 });
+
+    let n = 0;
+    const plan = buildPlan(parsed, { subjectId: 's', materialIds: { 교재: 'm' }, afterPosition: null, requestId: 'wf_7', now: '2026-11-13T00:00:00Z', newId: () => `id${n++}` });
+    expect(plan.nodes.map((x) => [x.label, x.kind])).toEqual([
+      ['7장 진화 사상과 소진화', 'chapter'],
+      ['7.1 진화사상의 발전', 'section'],
+      ['7.1.1 진화적 변화 인지', 'unit'],
+      ['7.2 소진화', 'unit'],
+    ]);
+    expect(plan.nodes[0]!.sources).toEqual([{ materialId: 'm', from: 138, through: 155 }]);
+    const supp = plan.blocks.filter((b) => b.kind === 'supplement');
+    expect(supp.map((b) => b.anchorBlockId)).toEqual([plan.keyToBlockId.a2, plan.keyToBlockId.b1]);
+    expect(supp[1]!.note).toEqual({ style: 'emphasis', lectureDate: '2026-10-29' });
+    const q = plan.quizzes[1]!;
+    expect(q.coveredNodeIds).toHaveLength(2);
+    expect(q.choices.map((c) => c.reviewBlockId)).toEqual([undefined, plan.keyToBlockId.b1, plan.keyToBlockId.a2]);
+    expect(plan.job.createdIds.revisions).toHaveLength(5);
+  });
+
+  it('틀린 곳을 줄 번호와 함께 짚는다', () => {
+    const bad = quizzes.replace('- [x] X | 맞아요', '- [ ] X | 맞아요').replace('Q mc3 | a2 b1', 'Q mc3 | a2 zz');
+    const { report } = readResult({ skeleton: skeleton.replace('{교재 146}', '{교재 160}').replace('fig:bio-7-01', 'fig:nope'), supplements: supplements.replace('2026-10-29', '2026-10-30'), quizzes: bad }, cfg);
+    const msgs = report.errors.map((e) => e.message).join('\n');
+    expect(msgs).toContain('범위(138-155) 밖');
+    expect(msgs).toContain('없는 그림 fig:nope');
+    expect(msgs).toContain('전사본이 없는 날짜');
+    expect(msgs).toContain('정답 [x]가 정확히 하나');
+    expect(msgs).toContain('없는 항목 zz');
+  });
+});

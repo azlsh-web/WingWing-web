@@ -1,0 +1,108 @@
+/**
+ * 검사기: 결과 파일 셋이 반영해도 되는지 본다. errors가 하나라도 있으면 반영하지 않는다.
+ * warnings는 반영은 되지만 사람이 볼 것(문제가 없는 항목 등). 실행 기록에 그대로 남긴다.
+ */
+import { allItems, type WfHeading, type WfProblem, type WfQuiz, type WfSource, type WfSupplement } from './format';
+
+export type WfConfig = {
+  /** 이 장에서 쓸 수 있는 자료(짧은 이름)와 쪽 범위 */
+  materials: Record<string, { from: number; through: number }>;
+  /** 쓸 수 있는 그림 키 (fig:키) */
+  figures: string[];
+  /** 전사본이 있는 수업 날짜 */
+  lectureDates: string[];
+};
+
+export type WfParsed = {
+  chapters: WfHeading[];
+  supplements: WfSupplement[];
+  quizzes: WfQuiz[];
+  problems: WfProblem[];
+};
+
+export type WfReport = {
+  errors: WfProblem[];
+  warnings: WfProblem[];
+  stats: { units: number; items: number; supplements: number; quizzes: number; covered: number; byFormat: Record<string, number> };
+};
+
+const CHOICES: Record<WfQuiz['format'], number> = { ox: 2, mc3: 3, mc5: 5 };
+const FIG = /\]\(fig:([^)\s]+)\)/g;
+
+export function checkResult(r: WfParsed, cfg: WfConfig): WfReport {
+  const errors: WfProblem[] = [...r.problems];
+  const warnings: WfProblem[] = [];
+  const err = (file: string, line: number, message: string) => errors.push({ file, line, message });
+  const warn = (file: string, line: number, message: string) => warnings.push({ file, line, message });
+
+  const checkSources = (file: string, line: number, sources: WfSource[]) => {
+    for (const s of sources) {
+      const m = cfg.materials[s.material];
+      if (!m) err(file, line, `모르는 자료 "${s.material}" (쓸 수 있는 것: ${Object.keys(cfg.materials).join(', ')})`);
+      else if (s.from < m.from || (s.through ?? s.from) > m.through || (s.through ?? s.from) < s.from)
+        err(file, line, `${s.material} ${s.from}${s.through ? '-' + s.through : ''}쪽은 범위(${m.from}-${m.through}) 밖이에요`);
+    }
+  };
+  const checkFigures = (file: string, line: number, md: string) => {
+    for (const m of md.matchAll(FIG)) if (!cfg.figures.includes(m[1]!)) err(file, line, `없는 그림 fig:${m[1]}`);
+  };
+
+  // 뼈대
+  if (r.chapters.length === 0) err('뼈대.md', 1, '장(#)이 없어요');
+  let units = 0;
+  const walk = (h: WfHeading) => {
+    checkSources('뼈대.md', h.line, h.sources);
+    if (h.items.length && h.children.length) err('뼈대.md', h.line, `"${h.label}"에 항목과 하위 제목이 함께 있어요 — 항목은 맨 아래 제목에만`);
+    if (!h.items.length && !h.children.length) err('뼈대.md', h.line, `"${h.label}"이 비었어요`);
+    if (h.items.length) units++;
+    h.children.forEach(walk);
+  };
+  r.chapters.forEach((c) => {
+    if (!c.sources.length) warn('뼈대.md', c.line, `장 "${c.label}"에 원본 범위가 없어요`);
+    walk(c);
+  });
+
+  const items = allItems(r.chapters);
+  const keys = new Set<string>();
+  for (const { item } of items) {
+    if (keys.has(item.key)) err('뼈대.md', item.line, `항목 키 ${item.key}가 겹쳐요`);
+    keys.add(item.key);
+    if (!item.markdown) err('뼈대.md', item.line, `항목 ${item.key}의 본문이 비었어요`);
+    if (!item.sources.length) warn('뼈대.md', item.line, `항목 ${item.key}에 출처 쪽이 없어요`);
+    checkSources('뼈대.md', item.line, item.sources);
+    checkFigures('뼈대.md', item.line, item.markdown);
+  }
+
+  // 펫쌤 설명
+  for (const s of r.supplements) {
+    if (!keys.has(s.anchor)) err('펫쌤.md', s.line, `없는 항목 ${s.anchor}에 붙였어요`);
+    if (!cfg.lectureDates.includes(s.lectureDate)) err('펫쌤.md', s.line, `전사본이 없는 날짜 ${s.lectureDate}`);
+    if (!s.markdown) err('펫쌤.md', s.line, '본문이 비었어요');
+    checkFigures('펫쌤.md', s.line, s.markdown);
+  }
+
+  // 문제
+  const covered = new Set<string>();
+  const byFormat: Record<string, number> = {};
+  for (const q of r.quizzes) {
+    byFormat[q.format] = (byFormat[q.format] ?? 0) + 1;
+    if (!q.keys.length) err('문제.md', q.line, '묻는 항목 키가 없어요');
+    q.keys.forEach((k) => (keys.has(k) ? covered.add(k) : err('문제.md', q.line, `없는 항목 ${k}`)));
+    if (!q.question) err('문제.md', q.line, '지문이 비었어요');
+    if (q.choices.length !== CHOICES[q.format]) err('문제.md', q.line, `${q.format}는 선지가 ${CHOICES[q.format]}개여야 해요 (지금 ${q.choices.length}개)`);
+    if (q.choices.filter((c) => c.answer).length !== 1) err('문제.md', q.line, '정답 [x]가 정확히 하나여야 해요');
+    if (q.format === 'ox' && q.choices.map((c) => c.text).join() !== 'O,X') err('문제.md', q.line, 'ox 선지는 O, X 순서여야 해요');
+    q.choices.forEach((c, i) => {
+      if (!c.explanation) err('문제.md', q.line, `${i + 1}번 선지의 해설이 비었어요`);
+      if (c.review && !keys.has(c.review)) err('문제.md', q.line, `${i + 1}번 선지의 다시 볼 항목 ${c.review}가 없어요`);
+    });
+    checkFigures('문제.md', q.line, q.question);
+  }
+  for (const { item } of items) if (!covered.has(item.key)) warn('문제.md', item.line, `항목 ${item.key}를 묻는 문제가 없어요`);
+
+  return {
+    errors,
+    warnings,
+    stats: { units, items: items.length, supplements: r.supplements.length, quizzes: r.quizzes.length, covered: covered.size, byFormat },
+  };
+}
