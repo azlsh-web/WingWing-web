@@ -215,7 +215,7 @@ export function HomeScreen({ onOpen, renderMagic, canEdit = true }: HomeScreenPr
         {sideSnap && side?.kind === 'day' && side.date && <DayPanel key={side.date} snap={sideSnap} date={side.date} now={now} onClose={() => setSide(null)} />}
       </aside>
 
-      {touring && !pending && inTerm.length > 0 && <HomeTour onClose={() => setTouring(false)} />}
+      {touring && !pending && inTerm.length > 0 && <HomeTour onClose={() => setTouring(false)} canEdit={canEdit} />}
 
       {creating && (
         <SubjectForm defaultTerm={term} nextOrder={inTerm.length} onClose={() => setCreating(false)}

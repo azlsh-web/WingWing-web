@@ -20,8 +20,9 @@ export type HomeSide = { kind: 'magic' | 'day'; subjectId: string; date?: IsoDat
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/** 한 달 달력: 수업일(테두리) · 녹음본 들어옴(초록) · 끝났는데 녹음본 없음(노랑) · 휴강(취소선) · 시험(빨강 + D-day) */
-function MonthCalendar({ snap, now, selected, onDay }: { snap: SubjectSnapshot; now: Date; selected?: IsoDate; onDay: (date: IsoDate) => void }) {
+/** 한 달 달력: 수업일(테두리) · 녹음본 들어옴(초록) · 끝났는데 녹음본 없음(노랑) · 휴강(취소선) · 시험(빨강 + D-day)
+ *  녹음본 색은 넣을 수 있는 사람(관리 모드)에게만. 열람자·공부 모드에선 할 수 없는 일이라 수업일·시험·휴강만 */
+function MonthCalendar({ snap, now, selected, onDay, canEdit }: { snap: SubjectSnapshot; now: Date; selected?: IsoDate; onDay: (date: IsoDate) => void; canEdit: boolean }) {
   // 처음엔 이번 달, 학기 밖이면 학기 첫 달
   const { start, end } = termRange(snap.subject);
   const today = isoDate(now);
@@ -49,9 +50,9 @@ function MonthCalendar({ snap, now, selected, onDay }: { snap: SubjectSnapshot; 
           if (!date) return <span key={`b${i}`} />;
           const list = sessions.filter((x) => x.date === date);
           const live = list.filter((x) => !x.cancelled);
-          const todo = live.some((x) => sessionTodo(snap, x, now));
+          const todo = canEdit && live.some((x) => sessionTodo(snap, x, now));
           // 그날 수업 기록에 전사본(녹음본)이 들어와 있으면 초록
-          const got = live.length > 0 && snap.lectures.some((l) => l.date === date && l.transcriptText.trim());
+          const got = canEdit && live.length > 0 && snap.lectures.some((l) => l.date === date && l.transcriptText.trim());
           const off = list.length > 0 && !live.length;
           const exam = examOn.get(date);
           const dd = exam ? dday(exam, now) : null;
@@ -126,7 +127,7 @@ export function SubjectCard({ snap, now, side, onSide, onOpen, flash, canEdit = 
         {exam && <> · <b className="mg-dday">{exam.name} {dd === null ? '날짜 미정' : dd === 0 ? 'D-DAY' : `D-${dd}`}</b></>}
       </p>
       <div className="mg-body">
-        <MonthCalendar snap={snap} now={now} selected={side?.kind === 'day' && side.subjectId === subjectId ? side.date : undefined} onDay={openDay} />
+        <MonthCalendar snap={snap} now={now} selected={side?.kind === 'day' && side.subjectId === subjectId ? side.date : undefined} onDay={openDay} canEdit={canEdit} />
       </div>
       {editing && <SubjectForm snap={snap} onClose={() => setEditing(false)} />}
     </section>
