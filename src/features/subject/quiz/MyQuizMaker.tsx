@@ -1,5 +1,5 @@
 /**
- * ➕ 내 문제 만들기 (⚔️ 안). 만든 문제는 나만 보고 풀고, 📒 문제집에서 공유 신청할 수 있다.
+ * ➕ 내 문제 만들기 (⚔️ 안). 만든 문제는 바로 모두에게 "✍️ 닉네임"과 함께 보이고, 누구나 🚩 신고할 수 있다.
  *   🤖 AI로: 지금 범위의 뼈대 + 지시서를 zip으로 받아 ChatGPT에 → 돌려받은 문제.md를 넣으면 검사 뒤 저장
  *   ✍️ 직접: 한 문제씩 지문·선지·정답·해설
  * 형식·검사는 관리자 워크플로와 같다(core/workflow, tools/workflow/지시서/문제.md).
@@ -42,7 +42,7 @@ export function MyQuizMaker({ snap, units, scopeTitle, onClose }: { snap: Subjec
       {!all.length ? <p className="muted">이 범위에는 필기 항목이 없어요. 목차에서 단원을 골라 주세요.</p>
         : tab === 'ai' ? <ByAi snap={snap} scopeTitle={scopeTitle} items={items} onDone={onClose} />
         : <ByHand snap={snap} items={items} onDone={onClose} />}
-      <p className="muted mq-note">만든 문제는 나와 관리자만 봐요. 📒 오답노트에서 "공유 신청"을 누르면 관리자가 확인한 뒤 모두의 문제가 돼요.</p>
+      <p className="muted mq-note">만든 문제는 바로 모두에게 "✍️ 내 닉네임"과 함께 보여요. 이상한 문제는 누구나 🚩로 신고할 수 있어요.</p>
     </section>
   );
 }

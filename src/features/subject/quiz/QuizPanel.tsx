@@ -165,7 +165,8 @@ function QuizCard({ quiz, snap, urls, grade, pad, onPad, onGraded, onRetry, onNe
   return (
     <article className="qc-card">
       <header className="qc-card-meta">
-        <span>{QUIZ_FORMAT_LABEL[quiz.format]} · {quiz.source === 'ai' ? 'AI' : `기출 ${quiz.pastExamLabel ?? ''}`}{nodeLabel && ` · ${nodeLabel}`}</span>
+        <span>{QUIZ_FORMAT_LABEL[quiz.format]} · {quiz.authorId ? `✍️ ${snap.authors?.find((x) => x.id === quiz.authorId)?.nickname ?? '친구'}` : quiz.source === 'ai' ? 'WingWing' : `기출 ${quiz.pastExamLabel ?? ''}`}{nodeLabel && ` · ${nodeLabel}`}</span>
+        <ReportButton quizId={quiz.id} />
         <button className={`qc-star ${state?.bookmarked ? 'on' : ''}`} aria-pressed={state?.bookmarked ?? false} aria-label="별표" disabled={busy}
           onClick={() => void mutate(() => port.saveQuizUserState({ quizId: quiz.id, bookmarked: !state?.bookmarked }))}><Star size={16} aria-hidden /></button>
       </header>
@@ -221,5 +222,34 @@ function QuizCard({ quiz, snap, urls, grade, pad, onPad, onGraded, onRetry, onNe
         <textarea className="ui-input" rows={4} value={pad} onChange={(e) => onPad(e.target.value)} placeholder="계산·메모를 자유롭게" />
       </label>
     </article>
+  );
+}
+
+/** 🚩 이상해요: 무엇이 이상한지 적어 관리자에게 보낸다 (누구나, 어느 문제든) */
+function ReportButton({ quizId }: { quizId: Id }) {
+  const port = useData();
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function send() {
+    setBusy(true);
+    try { await port.reportQuiz(quizId, text.trim()); toast('신고를 보냈어요. 관리자가 확인할게요.'); setOpen(false); setText(''); }
+    catch (e) { toast(e instanceof Error ? e.message : '보내지 못했어요.', 'error'); }
+    finally { setBusy(false); }
+  }
+  return (
+    <span className="qc-report">
+      <button className="qc-report-btn" onClick={() => setOpen(!open)} aria-expanded={open} title="문제가 이상하면 알려 주세요">🚩</button>
+      {open && (
+        <span className="qc-report-pop">
+          <textarea className="ui-input" rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder="무엇이 이상한가요? (예: 정답이 틀렸어요, 선지가 두 개 맞아요)" aria-label="신고 내용" />
+          <span className="qc-report-row">
+            <Button size="small" variant="ghost" onClick={() => setOpen(false)}>취소</Button>
+            <Button size="small" variant="primary" disabled={busy || !text.trim()} onClick={() => void send()}>신고 보내기</Button>
+          </span>
+        </span>
+      )}
+    </span>
   );
 }

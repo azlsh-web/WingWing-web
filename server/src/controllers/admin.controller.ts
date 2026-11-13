@@ -122,3 +122,10 @@ export const marksAs = asyncHandler(async (req, res) => {
 export const notesAs = asyncHandler(async (req, res) => {
   res.json({ data: await presence.recordsAs("notes", req.params.userId, req.params.subjectId, req.auth!) });
 });
+export const listQuizReports = asyncHandler(async (req, res) => {
+  res.json({ data: await myQuizzes.listReports(req.auth!) });
+});
+export const resolveQuizReport = asyncHandler(async (req, res) => {
+  await myQuizzes.resolveReport(req.params.id, req.body, req.auth!);
+  res.status(204).send();
+});

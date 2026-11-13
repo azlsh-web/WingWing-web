@@ -57,3 +57,7 @@ export const retireMyQuiz = asyncHandler(async (req, res) => {
   await mine.retireMine(req.params.quizId, req.auth!);
   res.status(204).send();
 });
+export const reportQuiz = asyncHandler(async (req, res) => {
+  await mine.report(req.params.quizId, req.body, req.auth!);
+  res.status(204).send();
+});

@@ -1,6 +1,6 @@
 /**
  * 내가 만드는 문제 — 열람자도 자기 문제를 만든다(지도 "★ 다음 설계" ②).
- * 만든 문제는 private(나만). 공유 신청(requested) → 과목 주인(관리자)이 승인하면 shared(모두), 거절하면 rejected(나만).
+ * 만든 문제는 바로 모두에게(shared, "✍️ 닉네임"). 누구나 🚩 신고할 수 있고 과목 주인(관리자)이 내리거나 닫는다 (2026-11-13 결정).
  * 공식 문제(author_id 없음)는 여기서 건드리지 않는다. 보이는 범위는 get_snapshot이 사용자마다 거른다.
  */
 import { getSupabase, throwDatabaseError } from "../config/supabase";
@@ -46,7 +46,7 @@ function quizRow(raw: unknown, subjectId: string, user: AppUser, units: Set<stri
       block_ids: blockIds,
       retired: false,
       author_id: user.id,
-      share: "private",
+      share: "shared",
     },
     covered,
   };
@@ -127,4 +127,62 @@ export async function review(quizId: string, body: unknown, user: AppUser) {
   const approve = objectBody(body).approve === true;
   const up = await getSupabase().from("quizzes").update({ share: approve ? "shared" : "rejected" }).eq("id", id);
   if (up.error) throwDatabaseError(up.error);
+}
+
+// ── 🚩 신고: 누구나 (그 과목을 볼 수 있는 사람)
+export async function report(quizId: string, body: unknown, user: AppUser) {
+  const id = uuid(quizId, "문제 ID");
+  const { data, error } = await getSupabase().from("quizzes").select("subject_id").eq("id", id).maybeSingle();
+  if (error) throwDatabaseError(error);
+  if (!data) throw new HttpError(404, "Quiz not found");
+  await requireRead(user, String((data as Row).subject_id));
+  const message = rawText(objectBody(body ?? {}).message ?? "", "message", 1000).trim();
+  if (!message) throw new HttpError(400, "무엇이 이상한지 적어 주세요.");
+  const ins = await getSupabase().from("quiz_reports").insert({ quiz_id: id, user_id: user.id, message });
+  if (ins.error) throwDatabaseError(ins.error);
+}
+
+/** 관리자: 아직 처리 안 한 신고 (내 과목) — 문제 내용·만든 사람·신고한 사람과 함께 */
+export async function listReports(user: AppUser) {
+  const db = getSupabase();
+  const subjects = await db.from("subjects").select("id, name").eq("owner_id", user.id);
+  if (subjects.error) throwDatabaseError(subjects.error);
+  const names = new Map(((subjects.data ?? []) as { id: string; name: string }[]).map((s) => [s.id, s.name]));
+  if (!names.size) return [];
+  const reps = await db.from("quiz_reports").select("id, quiz_id, user_id, message, created_at").is("resolved_at", null).order("created_at");
+  if (reps.error) throwDatabaseError(reps.error);
+  const list = (reps.data ?? []) as { id: string; quiz_id: string; user_id: string; message: string; created_at: string }[];
+  if (!list.length) return [];
+  const qs = await db.from("quizzes").select("id, subject_id, format, question, choices, answer_index, explanation, author_id, retired").in("id", [...new Set(list.map((r) => r.quiz_id))]);
+  if (qs.error) throwDatabaseError(qs.error);
+  const quizzes = new Map(((qs.data ?? []) as Row[]).filter((q) => names.has(String(q.subject_id))).map((q) => [String(q.id), q]));
+  const people = [...new Set([...list.map((r) => r.user_id), ...[...quizzes.values()].map((q) => q.author_id as string | null).filter((x): x is string => !!x)])];
+  const ps = people.length ? await db.from("profiles").select("id, name, nickname, email").in("id", people) : { data: [], error: null };
+  if (ps.error) throwDatabaseError(ps.error);
+  const who = new Map(((ps.data ?? []) as { id: string; name: string; nickname: string | null; email: string }[]).map((p) => [p.id, p]));
+  return list.filter((r) => quizzes.has(r.quiz_id)).map((r) => {
+    const q = quizzes.get(r.quiz_id)!;
+    return { ...r, quiz: { ...q, subject_name: names.get(String(q.subject_id)) }, reporter: who.get(r.user_id) ?? null, author: q.author_id ? who.get(String(q.author_id)) ?? null : null };
+  });
+}
+
+/** 관리자: 신고 처리 — retire = 문제 내리기(지우지 않고 은퇴), dismiss = 문제 그대로 두고 닫기. 같은 문제의 열린 신고를 함께 닫는다 */
+export async function resolveReport(reportId: string, body: unknown, user: AppUser) {
+  const id = uuid(reportId, "신고 ID");
+  const action = oneOf(objectBody(body).action, "action", ["retire", "dismiss"] as const);
+  const db = getSupabase();
+  const r = await db.from("quiz_reports").select("quiz_id").eq("id", id).maybeSingle();
+  if (r.error) throwDatabaseError(r.error);
+  if (!r.data) throw new HttpError(404, "Report not found");
+  const quizId = String((r.data as Row).quiz_id);
+  const q = await db.from("quizzes").select("subject_id").eq("id", quizId).maybeSingle();
+  if (q.error) throwDatabaseError(q.error);
+  if (!q.data) throw new HttpError(404, "Quiz not found");
+  await requireOwn(user, String((q.data as Row).subject_id));
+  if (action === "retire") {
+    const up = await db.from("quizzes").update({ retired: true }).eq("id", quizId);
+    if (up.error) throwDatabaseError(up.error);
+  }
+  const done = await db.from("quiz_reports").update({ resolved_at: new Date().toISOString(), resolution: action === "retire" ? "retired" : "dismissed" }).eq("quiz_id", quizId).is("resolved_at", null);
+  if (done.error) throwDatabaseError(done.error);
 }

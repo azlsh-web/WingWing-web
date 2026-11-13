@@ -7,6 +7,7 @@
 import type { UserType } from '../../types/auth';
 import type {
   PresenceWhere,
+  QuizReport,
   QuizRequest,
   UserNote,
   AIApplyJob,
@@ -75,7 +76,7 @@ export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => U
   }
 
   // ── 열람 · 자기 기록 (승인된 사람 누구나)
-  const reader: Pick<DataPort, 'currentUserId' | 'listSubjects' | 'getSnapshot' | 'getAssetUrl' | 'getMaterialFileUrl' | 'listMarks' | 'addMark' | 'deleteMarks' | 'listNotes' | 'addNote' | 'updateNote' | 'deleteNote' | 'addMyQuizzes' | 'setMyQuizShare' | 'retireMyQuiz' | 'addAttempt' | 'saveQuizUserState' | 'reportPresence'> = {
+  const reader: Pick<DataPort, 'currentUserId' | 'listSubjects' | 'getSnapshot' | 'getAssetUrl' | 'getMaterialFileUrl' | 'listMarks' | 'addMark' | 'deleteMarks' | 'listNotes' | 'addNote' | 'updateNote' | 'deleteNote' | 'addMyQuizzes' | 'setMyQuizShare' | 'retireMyQuiz' | 'reportQuiz' | 'addAttempt' | 'saveQuizUserState' | 'reportPresence'> = {
     reportPresence,
     currentUserId: userId,
     listSubjects: async () => fromRows<Subject>(await S.listSubjects()),
@@ -100,6 +101,7 @@ export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => U
     addMyQuizzes: async (subjectId, quizzes) => (await S.addMyQuizzes(subjectId, quizzes.map((q) => ({ ...toRow(q), answer_index: q.answerIndex })))).ids,
     setMyQuizShare: (quizId, share) => S.setMyQuizShare(quizId, share),
     retireMyQuiz: (quizId) => S.retireMyQuiz(quizId),
+    reportQuiz: (quizId, message) => S.reportQuiz(quizId, message),
     addMark: async (input) => fromRow<TextMark>(await S.addMark(input.subjectId, toRow(input))),
     deleteMarks: async (ids) => {
       if (ids.length) await S.deleteMarks(ids);
@@ -181,6 +183,8 @@ export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => U
     retireQuiz: (id) => A.retireQuiz(id),
     listQuizRequests: async () => fromRows<QuizRequest>(await A.listQuizRequests()),
     reviewQuiz: (id, approve) => A.reviewQuiz(id, approve),
+    listQuizReports: async () => fromRows<QuizReport>(await A.listQuizReports()),
+    resolveQuizReport: (id, action) => A.resolveQuizReport(id, action),
 
     async saveLectureSession(input) {
       return fromRow<LectureSession>(await A.saveLecture(input.subjectId, toRow(input)));

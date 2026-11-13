@@ -10,6 +10,16 @@ const URL_TTL = 60 * 60; // 서명 URL 유효 시간(초)
 /** 주인이 아닌 사람에게는 비우는 칸: 수업 기록(전사본)은 주인 것 */
 const OWNER_ONLY_KEYS = ["lectures"];
 
+/** 스냅숏의 문제를 만든 사람들의 닉네임 (실명은 보내지 않는다) — 문제마다 "✍️ 닉네임" */
+export async function withAuthors(snapshot: Row): Promise<Row> {
+  const ids = [...new Set(((snapshot.quizzes ?? []) as Row[]).map((q) => q.author_id).filter((x): x is string => typeof x === "string"))];
+  if (!ids.length) { snapshot.authors = []; return snapshot; }
+  const { data, error } = await getSupabase().from("profiles").select("id, nickname").in("id", ids);
+  if (error) throwDatabaseError(error);
+  snapshot.authors = ((data ?? []) as { id: string; nickname: string | null }[]).map((p) => ({ id: p.id, nickname: p.nickname ?? "익명" }));
+  return snapshot;
+}
+
 /** 관리자: 내 과목 전부 · 열람자: 공개한 과목 */
 export async function listSubjects(user: AppUser) {
   let query = getSupabase().from("subjects").select("*");
@@ -31,7 +41,7 @@ export async function getSnapshot(subjectId: string, user: AppUser) {
   const snapshot = data as Row | null;
   if (!snapshot) throw new HttpError(404, "Subject not found");
   if (subject.owner_id !== user.id) for (const key of OWNER_ONLY_KEYS) snapshot[key] = [];
-  return snapshot;
+  return withAuthors(snapshot);
 }
 
 /** 그림·원본 파일 받기 — 서버가 secret 키로 만든 서명 URL. 경로 첫 폴더 = 과목 */

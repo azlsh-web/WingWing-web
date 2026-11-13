@@ -10,6 +10,8 @@ import { useMemo, useState, type ReactNode } from 'react';
 import AdminRoute from '../components/AdminRoute';
 import AuthCallbackHandler from '../components/AuthCallbackHandler';
 import Header from '../components/Header';
+import NicknameDialog from '../components/NicknameDialog';
+import WhatsNew from '../components/WhatsNew';
 import ProtectedRoute from '../components/ProtectedRoute';
 import { AuthProvider, useAuth } from '../contexts/AuthContext';
 import { navigate, useHashRoute } from '../utils/hashRoute';
@@ -38,10 +40,10 @@ export default function App() {
   );
 }
 
-/** 👀 친구 화면으로 보기 (관리자만): 이 탭에서만 기억 */
+/** 📖 공부 모드 (관리자만): 친구들과 똑같은 화면으로 공부. 이 브라우저에 기억 */
 const VIEW_KEY = 'wingwing:as-viewer';
-const loadAsViewer = () => { try { return sessionStorage.getItem(VIEW_KEY) === '1'; } catch { return false; } };
-const saveAsViewer = (on: boolean) => { try { sessionStorage.setItem(VIEW_KEY, on ? '1' : '0'); } catch { /* 저장이 막혀도 화면은 바뀐다 */ } };
+const loadAsViewer = () => { try { return localStorage.getItem(VIEW_KEY) === '1'; } catch { return false; } };
+const saveAsViewer = (on: boolean) => { try { localStorage.setItem(VIEW_KEY, on ? '1' : '0'); } catch { /* 저장이 막혀도 화면은 바뀐다 */ } };
 
 /** 👁 이 사람으로 보기 (관리자만): 이 탭에서만 기억 */
 type ViewAs = { id: string; name: string } | null;
@@ -79,6 +81,8 @@ function AuthRoutes() {
           {user.userType === 'admin' && viewAs
             ? <AsUser who={viewAs}><Screens key={viewAs.id} canEdit={false} /></AsUser>
             : <Screens canEdit={user.userType === 'admin' && !asViewer} />}
+          {!user.nickname && <NicknameDialog open required onClose={() => {}} />}
+          <WhatsNew />
           <Header asViewer={asViewer} onAsViewer={(on) => { setAsViewer(on); saveAsViewer(on); }}
             viewAs={user.userType === 'admin' ? viewAs : null} onLeaveViewAs={() => { saveViewAs(null); setViewAs(null); navigate('/admin'); }} />
         </>

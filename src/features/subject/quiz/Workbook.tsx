@@ -13,8 +13,6 @@ const PICKS: (QuizFormat | 'all')[] = ['all', 'ox', 'mc3', 'mc5'];
 /** 지문 첫 줄을 마크다운 기호 없이 */
 const firstLine = (md: string) => md.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/[*_`#>=$]/g, '').split('\n').map((x) => x.trim()).find(Boolean) ?? '(지문 없음)';
 
-const SHARE_LABEL = { private: '나만', requested: '공유 신청 중', shared: '공유됨', rejected: '공유 거절(나만)' } as const;
-
 export function Workbook({ snap, units, title, picked, onPick }: { snap: SubjectSnapshot; units: TreeNode[]; title: string; picked: Id | null; onPick: (quiz: Quiz) => void }) {
   const port = useData();
   const refresh = useRefreshSubject();
@@ -70,18 +68,15 @@ export function Workbook({ snap, units, title, picked, onPick }: { snap: Subject
                     <span className="wb-no">{n}.</span>
                     <span className="wb-q">{firstLine(q.question)}</span>
                     <span className="wb-fmt">{FORMAT_SHORT[q.format]}</span>
-                    {me && q.authorId === me && <span className={`wb-mine share-${q.share ?? 'private'}`} title={SHARE_LABEL[q.share ?? 'private']}>✍️</span>}
+                    {q.authorId && <span className="wb-mine" title="친구가 만든 문제">✍️ {snap.authors?.find((x) => x.id === q.authorId)?.nickname ?? '친구'}</span>}
                     <span className="wb-rec" aria-label={tries.length ? `풀이 ${tries.length}번, 마지막 ${last ? '정답' : '오답'}` : '안 풀었음'}>
                       {starred.has(q.id) && <b className="wb-star">★</b>}
                       {tries.length ? tries.slice(-3).map((ok, i) => <i key={i} className={ok ? 'ok' : 'bad'}>{ok ? '✔' : '✖'}</i>) : <em>안 풀었음</em>}
                     </span>
                   </button>
-                  {me && q.authorId === me && q.share !== 'shared' && (
+                  {me && q.authorId === me && (
                     <span className="wb-mine-acts">
-                      <span className="muted">{SHARE_LABEL[q.share ?? 'private']}</span>
-                      {q.share === 'requested'
-                        ? <button onClick={() => void act(() => port.setMyQuizShare(q.id, 'private'), '공유 신청을 취소했어요')}>신청 취소</button>
-                        : <button onClick={() => void act(() => port.setMyQuizShare(q.id, 'requested'), '공유를 신청했어요. 관리자가 확인하면 모두의 문제가 돼요')}>공유 신청</button>}
+                      <span className="muted">내가 만든 문제 · 모두에게 보여요</span>
                       <button onClick={() => void act(() => port.retireMyQuiz(q.id), '내 문제에서 뺐어요')}>빼기</button>
                     </span>
                   )}

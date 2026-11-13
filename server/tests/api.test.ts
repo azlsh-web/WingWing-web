@@ -58,6 +58,8 @@ const adminRoutes: [string, string][] = [
   ["get", "/api/users/all"],
   ["get", "/api/users/invites"],
   ["get", "/api/admin/quiz-requests"],
+  ["get", "/api/admin/quiz-reports"],
+  ["post", `/api/admin/quiz-reports/${SUBJECT}/resolve`],
   ["get", `/api/admin/users/${SUBJECT}/subjects/${SUBJECT}/snapshot`],
   ["get", `/api/admin/users/${SUBJECT}/subjects/${SUBJECT}/notes`],
   ["post", "/api/admin/quizzes/33333333-3333-4333-8333-333333333333/review"],
@@ -93,6 +95,7 @@ const viewerRoutes: [string, string][] = [
   ["post", `/api/subjects/${SUBJECT}/my-quizzes`],
   ["put", `/api/my-quizzes/${SUBJECT}/share`],
   ["post", `/api/my-quizzes/${SUBJECT}/retire`],
+  ["post", `/api/my-quizzes/${SUBJECT}/report`],
 ];
 
 test.each([...adminRoutes, ...viewerRoutes])("비로그인 %s %s 요청은 401", async (method, url) => {

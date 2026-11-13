@@ -11,6 +11,8 @@ export type AppUser = {
   id: Id; // = auth.users.id
   email: string;
   name: string;
+  /** 다른 사람에게 보이는 이름. 없으면 처음 들어올 때 정한다 */
+  nickname: string | null;
   avatar: string;
   provider: string;
   userType: UserType;

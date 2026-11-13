@@ -20,13 +20,18 @@ export async function getAllUsers() {
 }
 export async function updateProfile(id: string, body: unknown) {
   const input = objectBody(body);
-  const update: { name?: string; avatar?: string } = {};
+  const update: { name?: string; avatar?: string; nickname?: string } = {};
   if (input.name !== undefined)
     update.name = textField(input.name, "name", true, 80);
   if (input.avatar !== undefined)
     update.avatar = textField(input.avatar, "avatar");
+  if (input.nickname !== undefined) {
+    const nick = String(input.nickname ?? "").trim();
+    if (nick.length < 2 || nick.length > 16) throw new HttpError(400, "닉네임은 2~16자로 정해 주세요.");
+    update.nickname = nick;
+  }
   if (!Object.keys(update).length)
-    throw new HttpError(400, "수정할 이름 또는 아바타를 입력하세요.");
+    throw new HttpError(400, "수정할 이름·닉네임·아바타를 입력하세요.");
   const { data, error } = await getSupabase()
     .from("profiles")
     .update(update)

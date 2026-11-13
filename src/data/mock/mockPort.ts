@@ -345,6 +345,9 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
     },
 
     reportPresence: () => {}, // mock은 로그인이 없다
+    reportQuiz: async () => {}, // mock: 신고는 받기만
+    listQuizReports: async () => [],
+    resolveQuizReport: async () => {},
 
     // 내 문제 (mock: 로그인 없음 — 만든 사람은 mock 사용자, 승인은 바로 반영)
     addMyQuizzes: (subjectId, quizzes) =>
@@ -352,7 +355,7 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
         const unitOf = new Map(d.blocks.map((b) => [b.id, b.nodeId]));
         return quizzes.map((q) => {
           const covered = [...new Set(q.blockIds.map((b) => must(unitOf.get(b), '항목')))];
-          const row: Quiz = { ...q, id: uuid(), subjectId, nodeId: covered[0]!, coveredNodeIds: covered, source: 'ai', retired: false, createdAt: now(), authorId: MOCK_USER_ID, share: 'private' };
+          const row: Quiz = { ...q, id: uuid(), subjectId, nodeId: covered[0]!, coveredNodeIds: covered, source: 'ai', retired: false, createdAt: now(), authorId: MOCK_USER_ID, share: 'shared' };
           d.quizzes.push(row);
           return row.id;
         });

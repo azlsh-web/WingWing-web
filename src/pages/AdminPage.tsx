@@ -43,7 +43,7 @@ export default function AdminPage({ onViewAs }: { onViewAs?: (who: { id: string;
   });
   const users = useQuery({ queryKey: ['users'], queryFn: async () => (await authAPIService.getAllUsers()).data.users });
   const port = useData();
-  const quizRequests = useQuery({ queryKey: ['quiz-requests'], queryFn: () => port.listQuizRequests() });
+  const quizReports = useQuery({ queryKey: ['quiz-reports'], queryFn: () => port.listQuizReports() });
   const invites = useQuery({ queryKey: ['invites'], queryFn: async () => (await authAPIService.getInvites()).data.invites });
   const [inviteText, setInviteText] = useState('');
   const { data: subjects = [] } = useSubjects();
@@ -57,7 +57,7 @@ export default function AdminPage({ onViewAs }: { onViewAs?: (who: { id: string;
         client.invalidateQueries({ queryKey: ['access-requests'] }),
         client.invalidateQueries({ queryKey: ['users'] }),
         client.invalidateQueries({ queryKey: ['invites'] }),
-        client.invalidateQueries({ queryKey: ['quiz-requests'] }),
+        client.invalidateQueries({ queryKey: ['quiz-reports'] }),
         client.invalidateQueries({ queryKey: queryKeys.subjects }),
       ]);
     } catch (e) {
@@ -113,24 +113,25 @@ export default function AdminPage({ onViewAs }: { onViewAs?: (who: { id: string;
         )}
       </section>
 
-      <section className="admin-section" aria-labelledby="admin-quiz-requests">
-        <h3 id="admin-quiz-requests">공유 신청 문제</h3>
-        <p className="muted">친구가 만든 문제를 모두의 문제로 올려 달라는 신청이에요. 승인하면 모든 열람자에게 보이고, 거절하면 만든 사람만 봐요.</p>
-        {quizRequests.isPending ? <p className="muted">불러오는 중…</p>
-          : quizRequests.error ? <p className="auth-error" role="alert">{msg(quizRequests.error, '불러오지 못했어요')}</p>
-          : !quizRequests.data?.length ? <p className="muted">기다리는 신청이 없어요.</p>
+      <section className="admin-section" aria-labelledby="admin-quiz-reports">
+        <h3 id="admin-quiz-reports">🚩 신고된 문제</h3>
+        <p className="muted">친구가 만든 문제는 바로 모두에게 보여요. 이상하다고 신고된 문제가 여기 모여요. 내리면 모두에게서 사라지고(풀이 기록은 남아요), 그대로 두면 신고만 닫혀요.</p>
+        {quizReports.isPending ? <p className="muted">불러오는 중…</p>
+          : quizReports.error ? <p className="auth-error" role="alert">{msg(quizReports.error, '불러오지 못했어요')}</p>
+          : !quizReports.data?.length ? <p className="muted">처리할 신고가 없어요.</p>
           : (
             <ul className="admin-list">
-              {quizRequests.data.map((q) => (
-                <li key={q.id} className="admin-item admin-quiz">
+              {quizReports.data.map((r) => (
+                <li key={r.id} className="admin-item admin-quiz">
                   <div className="admin-who">
-                    <span className="muted">{q.subjectName} · {q.format.toUpperCase()} · {q.author?.name ?? '?'} ({q.author?.email ?? ''})</span>
-                    <strong>{q.question}</strong>
-                    <ol className="admin-choices">{q.choices.map((c, i) => <li key={i} className={i === q.answerIndex ? 'ok' : ''}>{c.text} <span className="muted">— {c.explanation}</span></li>)}</ol>
+                    <span className="auth-error">🚩 “{r.message}” — {r.reporter?.nickname ?? r.reporter?.name ?? '?'}</span>
+                    <span className="muted">{r.quiz.subjectName} · {r.quiz.format.toUpperCase()} · {r.author ? `✍️ ${r.author.nickname ?? r.author.name} (${r.author.email})` : '공식 문제'}{r.quiz.retired ? ' · 이미 내림' : ''}</span>
+                    <strong>{r.quiz.question}</strong>
+                    <ol className="admin-choices">{r.quiz.choices.map((c, i) => <li key={i} className={i === r.quiz.answerIndex ? 'ok' : ''}>{c.text} <span className="muted">— {c.explanation}</span></li>)}</ol>
                   </div>
                   <div className="auth-row">
-                    <Button size="small" variant="primary" disabled={!!busy} onClick={() => void act(`qa${q.id}`, () => port.reviewQuiz(q.id, true), '승인했어요: 모두의 문제가 됐어요')}>승인</Button>
-                    <Button size="small" variant="danger" disabled={!!busy} onClick={() => void act(`qr${q.id}`, () => port.reviewQuiz(q.id, false), '거절했어요')}>거절</Button>
+                    <Button size="small" variant="danger" disabled={!!busy} onClick={() => void act(`rr${r.id}`, () => port.resolveQuizReport(r.id, 'retire'), '문제를 내렸어요')}>문제 내리기</Button>
+                    <Button size="small" variant="ghost" disabled={!!busy} onClick={() => void act(`rd${r.id}`, () => port.resolveQuizReport(r.id, 'dismiss'), '신고를 닫았어요')}>그대로 두기</Button>
                   </div>
                 </li>
               ))}
@@ -204,7 +205,7 @@ export default function AdminPage({ onViewAs }: { onViewAs?: (who: { id: string;
             {(users.data ?? []).filter((u: AppUser) => u.email || u.canView).map((u: AppUser) => (
               <li key={u.id} className="admin-item">
                 <div className="admin-who">
-                  <strong>{u.name}</strong>
+                  <strong>{u.name}{u.nickname ? <span className="muted"> · ✍️ {u.nickname}</span> : ''}</strong>
                   {u.email ? <span className="muted">{u.email} · {u.provider}</span> : <span className="auth-error">⚠ 이메일 없는 옛 익명 계정</span>}
                 </div>
                 {(() => {

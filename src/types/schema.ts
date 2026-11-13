@@ -219,6 +219,10 @@ export type QuizShare = 'private' | 'requested' | 'shared' | 'rejected';
 export type MyQuizInput = Pick<Quiz, 'format' | 'question' | 'choices' | 'answerIndex' | 'explanation' | 'contentHash'> & { blockIds: Id[] };
 /** 접속 상태: 화면에 보이던 곳 (관리 화면 "지금 ○○ 보는 중") */
 export type PresenceWhere = { subjectId?: Id; subjectName?: string; nodeLabel?: string; view?: string };
+/** 관리 화면: 🚩 신고된 문제 */
+export type QuizReport = { id: Id; quizId: Id; message: string; createdAt: IsoDateTime;
+  quiz: Pick<Quiz, 'id' | 'subjectId' | 'format' | 'question' | 'choices' | 'answerIndex' | 'explanation' | 'retired'> & { subjectName?: string };
+  reporter: { name: string; nickname: string | null; email: string } | null; author: { name: string; nickname: string | null; email: string } | null };
 /** 관리 화면: 공유 신청된 문제 */
 export type QuizRequest = Pick<Quiz, 'id' | 'subjectId' | 'nodeId' | 'format' | 'question' | 'choices' | 'answerIndex' | 'explanation' | 'createdAt'> & { subjectName?: string; author: { name: string; email: string } | null };
 
@@ -386,6 +390,8 @@ export type SubjectSnapshot = {
   quizStates: QuizUserState[]; // 현재 사용자 것만
   lectures: LectureSession[];
   classEvents: ClassEvent[];
+  /** 문제를 만든 사람들의 닉네임 (✍️ 표시) — 실명은 오지 않는다 */
+  authors?: { id: Id; nickname: string }[];
 };
 
 /** 붙여넣은 페이로드를 DB에 넣을 행으로 바꾼 결과. 순수 함수(planApply)가 만들고 DataPort.applyPlan이 한 번에 넣는다. */

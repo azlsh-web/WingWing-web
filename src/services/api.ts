@@ -100,6 +100,7 @@ export const subjectAPI = {
   addMyQuizzes: (id: string, quizzes: Row[]) => data(api.post<Data<{ ids: string[] }>>(`/api/subjects/${id}/my-quizzes`, { quizzes })),
   setMyQuizShare: (quizId: string, share: string) => api.put<void>(`/api/my-quizzes/${quizId}/share`, { share }),
   retireMyQuiz: (quizId: string) => api.post<void>(`/api/my-quizzes/${quizId}/retire`),
+  reportQuiz: (quizId: string, message: string) => api.post<void>(`/api/my-quizzes/${quizId}/report`, { message }),
 };
 
 /** 서버가 준 서명 업로드 자리 */
@@ -129,6 +130,8 @@ export const adminAPI = {
   snapshotAs: (userId: string, subjectId: string) => data(api.get<Data<Record<string, Row[] | Row> | null>>(`/api/admin/users/${userId}/subjects/${subjectId}/snapshot`)),
   recordsAs: (kind: 'marks' | 'notes', userId: string, subjectId: string) => data(api.get<Data<Row[]>>(`/api/admin/users/${userId}/subjects/${subjectId}/${kind}`)),
   reviewQuiz: (id: string, approve: boolean) => api.post<void>(`/api/admin/quizzes/${id}/review`, { approve }),
+  listQuizReports: () => data(api.get<Data<Row[]>>('/api/admin/quiz-reports')),
+  resolveQuizReport: (id: string, action: string) => api.post<void>(`/api/admin/quiz-reports/${id}/resolve`, { action }),
   applyPlan: (subjectId: string, p: Row) => data(api.post<Data<Row>>(`/api/admin/subjects/${subjectId}/apply`, { p })),
   undoApplyJob: (jobId: string) => api.post<void>(`/api/admin/apply-jobs/${jobId}/undo`),
   listApplyJobs: (subjectId: string) => data(api.get<Data<Row[]>>(`/api/admin/subjects/${subjectId}/apply-jobs`)),

@@ -25,5 +25,6 @@ export function snapshotFromRaw(raw: Record<string, Row[] | Row> | null): Subjec
     quizStates: fromRows(list('quiz_states')),
     lectures: fromRows(list('lectures')),
     classEvents: fromRows(list('class_events')),
+    authors: fromRows(list('authors')),
   };
 }

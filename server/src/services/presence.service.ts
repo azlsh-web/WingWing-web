@@ -10,6 +10,7 @@ import type { Row } from "../types/database.types";
 import HttpError from "../utils/httpError";
 import { objectBody, uuid } from "../utils/input";
 import { requireOwn } from "./access.service";
+import { withAuthors } from "./subjects.service";
 
 const clip = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : undefined);
 
@@ -40,7 +41,7 @@ export async function snapshotAs(userId: string, subjectId: string, admin: AppUs
   const snap = data as Row | null;
   if (!snap) throw new HttpError(404, "Subject not found");
   if (who !== admin.id) snap.lectures = [];
-  return snap;
+  return withAuthors(snap);
 }
 
 /** 관리자: 그 사람의 펜 표시·포스트잇 (내 과목만) */

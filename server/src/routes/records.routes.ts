@@ -9,7 +9,8 @@ export const marksRouter = Router().delete("/", ...guard, controller.deleteMarks
 // 내 문제: 공유 신청·취소, 빼기(은퇴) — 만든 사람만
 export const myQuizzesRouter = Router()
   .put("/:quizId/share", ...guard, controller.setMyQuizShare)
-  .post("/:quizId/retire", ...guard, controller.retireMyQuiz);
+  .post("/:quizId/retire", ...guard, controller.retireMyQuiz)
+  .post("/:quizId/report", ...guard, controller.reportQuiz); // 🚩 신고: 누구나, 어느 문제든
 export const notesRouter = Router()
   .patch("/:id", ...guard, controller.updateNote)
   .delete("/:id", ...guard, controller.deleteNote);
