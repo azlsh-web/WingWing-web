@@ -21,7 +21,7 @@ export type WfHeading = {
 };
 
 /** bridge = 단원 브릿지(anchor 항목이 속한 단원의 맨 앞), explain = 항목 풀어 설명, emphasis = 수업 강조. lectureDate가 있으면 그 수업 전사본으로 보정한 것 */
-export type WfSupplement = { anchor: string; style: 'bridge' | 'explain' | 'emphasis'; lectureDate?: string; markdown: string; line: number };
+export type WfSupplement = { anchor: string; style: 'bridge' | 'explain' | 'emphasis'; lectureDate?: string; voice?: 'hype'; markdown: string; line: number };
 
 export type WfChoice = { text: string; explanation: string; review?: string; answer: boolean };
 

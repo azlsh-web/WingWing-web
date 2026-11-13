@@ -23,7 +23,8 @@ import { MagicPanel } from './magic/MagicPanel';
 import { SUBJECT_TOUR_KEY, SubjectTour } from './Tour';
 import { tourSeen } from '../../ui/Tour';
 import { useUploads } from './magic/uploads';
-import { SubjectViewContext, loadShowNotes, saveShowNotes } from './notes/view';
+import { SubjectViewContext, loadShowNotes, loadVoice, saveShowNotes, saveVoice } from './notes/view';
+import { PetMenu } from './notes/PetMenu';
 import './subject.css';
 
 const EXAM_LABEL = { 'open-book': '오픈북', 'closed-book': '클로즈북', undecided: '방식 미정' } as const;
@@ -35,7 +36,9 @@ type Side = { kind: 'postit' } | { kind: 'magic' } | { kind: 'solve'; scopeId: I
 export function SubjectScreen({ target, onHome, canEdit = true }: SubjectScreenProps) {
   // 🐾 펫쌤 설명: 기본은 접어 두고(필기만, 단권화) 원할 때 펼친다. 이 브라우저에 기억
   const [showNotes, setShowNotes] = useState(loadShowNotes);
-  const toggleNotes = () => { saveShowNotes(!showNotes); setShowNotes(!showNotes); };
+  const [voice, setVoice] = useState(loadVoice);
+  const pickNotes = (on: boolean) => { saveShowNotes(on); setShowNotes(on); };
+  const pickVoice = (v: typeof voice) => { saveVoice(v); setVoice(v); };
   const { data: snap, isError, refetch } = useSubjectSnapshot(target.subjectId);
   const urls = useAssetUrls(target.subjectId);
   // 마술봉 창을 닫아도 계속 도는 파일 처리 — 1열 아래에 진행 상황을 보여 준다
@@ -62,7 +65,7 @@ export function SubjectScreen({ target, onHome, canEdit = true }: SubjectScreenP
   const selected = selectedId ? findNode(tree, selectedId) : null;
   // 단원을 고르면 그 단원이 속한 절을 펼쳐 읽고, 그 단원으로 스크롤한다
   const readScope = selected?.kind === 'unit' && selected.parentId ? findNode(tree, selected.parentId) : selected;
-  const readUnits = unitsWithContent(unitsInScope(tree, readScope ? [readScope.id] : undefined), snap.blocks, snap.revisions);
+  const readUnits = unitsWithContent(unitsInScope(tree, readScope ? [readScope.id] : undefined), snap.blocks, snap.revisions, voice);
   const openIds = new Set(selectedId ? [...ancestorsOf(snap.nodes, selectedId).map((n) => n.id), selectedId] : []);
   const waiting = unappliedLectures(snap.lectures).length + snap.materials.filter((m) => !m.appliedAt).length;
   const activeUnit = (activeUnitId && findNode(tree, activeUnitId)) || readUnits[0]?.node || null;
@@ -123,8 +126,7 @@ export function SubjectScreen({ target, onHome, canEdit = true }: SubjectScreenP
         </div>
         <span className="subject-spacer" />
         <span className="listen-host" ref={setListenHost} />
-        <button className={`magic-btn ${showNotes ? 'on' : ''}`} onClick={toggleNotes} aria-pressed={showNotes}
-          aria-label={showNotes ? '펫쌤 설명 모두 접기' : '펫쌤 설명 모두 펼치기'} title={showNotes ? '펫쌤 설명 모두 접기' : '펫쌤 설명 모두 펼치기 (항목 옆 🐾로 하나씩도 볼 수 있어요)'}>🐾</button>
+        <PetMenu showNotes={showNotes} voice={voice} hasHype={snap.blocks.some((b) => b.note?.voice === 'hype')} onShow={pickNotes} onVoice={pickVoice} />
         {canEdit && (
           <button className={`magic-btn ${side.kind === 'magic' ? 'on' : ''}`} onClick={() => { setTab('study'); setSide(side.kind === 'magic' ? { kind: 'postit' } : { kind: 'magic' }); }}
             aria-label="마술봉: 자료 넣고 목차·설명 채우기" title="마술봉: 자료 넣고 목차·설명 채우기">

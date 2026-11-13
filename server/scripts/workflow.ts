@@ -36,7 +36,7 @@ function load(subjectDir: string, chapter: string) {
   if (!ch) throw new Error(`과목.json에 ${chapter}가 없어요`);
   const work = join(dir, "Work", chapter);
   const read = (f: string) => (existsSync(join(work, f)) ? readFileSync(join(work, f), "utf8") : "");
-  const files = { skeleton: read("뼈대.md"), supplements: read("펫쌤.md"), quizzes: read("문제.md") };
+  const files = { skeleton: read("뼈대.md"), supplements: read("펫쌤.md"), supplementsHype: read("펫쌤_도파민.md"), quizzes: read("문제.md") };
   const figDir = ch.figures ? join(dir, ch.figures.dir) : "";
   const figureFiles = new Map<string, string>(); // fig 키 → png 경로
   if (figDir && existsSync(figDir))

@@ -25,7 +25,7 @@ export type WfParsed = {
 export type WfReport = {
   errors: WfProblem[];
   warnings: WfProblem[];
-  stats: { units: number; items: number; supplements: number; lectureNotes: number; quizzes: number; covered: number; byFormat: Record<string, number>; coveredByFormat: Record<string, number> };
+  stats: { units: number; items: number; supplements: number; lectureNotes: number; hype: number; quizzes: number; covered: number; byFormat: Record<string, number>; coveredByFormat: Record<string, number> };
 };
 
 const CHOICES: Record<WfQuiz['format'], number> = { ox: 2, mc3: 3, mc5: 5 };
@@ -77,18 +77,24 @@ export function checkResult(r: WfParsed, cfg: WfConfig): WfReport {
 
   // 펫쌤 설명 = 듣기 설명: 단원마다 브릿지 하나, 항목마다 풀어 설명(AI 기본, 전사본이 있으면 날짜를 달고 보정), 강조는 수업 날짜 필수
   const unitOf = new Map(items.map(({ item, unit }) => [item.key, unit]));
-  const bridged = new Map<WfHeading, number>();
-  const explained = new Set<string>();
+  // 목소리(📘 교과서 / 🔥 도파민)마다 따로: 단원마다 브릿지 하나, 항목마다 설명 하나
+  const bridgedBy = new Map<string, Map<WfHeading, number>>();
+  const explainedBy = new Map<string, Set<string>>();
   for (const s of r.supplements) {
     if (!keys.has(s.anchor)) err('펫쌤.md', s.line, `없는 항목 ${s.anchor}에 붙였어요`);
     if (s.lectureDate && !cfg.lectureDates.includes(s.lectureDate)) err('펫쌤.md', s.line, `전사본이 없는 날짜 ${s.lectureDate}`);
     if (s.style === 'emphasis' && !s.lectureDate) err('펫쌤.md', s.line, '강조에는 수업 날짜가 있어야 해요');
     const unit = unitOf.get(s.anchor);
+    const v = s.voice ?? 'textbook';
+    const file = s.voice ? '펫쌤_도파민.md' : '펫쌤.md';
+    if (s.voice && s.style === 'emphasis') err(file, s.line, '수업 강조는 교과서 펫쌤(펫쌤.md)에만 둬요');
+    const bridged = bridgedBy.get(v) ?? new Map<WfHeading, number>();
+    bridgedBy.set(v, bridged);
     if (s.style === 'bridge' && unit) {
-      if (bridged.has(unit)) err('펫쌤.md', s.line, `"${unit.label}"에 브릿지가 둘이에요 (${bridged.get(unit)}째 줄)`);
+      if (bridged.has(unit)) err(file, s.line, `"${unit.label}"에 브릿지가 둘이에요 (${bridged.get(unit)}째 줄)`);
       else bridged.set(unit, s.line);
     }
-    if (s.style === 'explain') explained.add(s.anchor);
+    if (s.style === 'explain') { const set = explainedBy.get(v) ?? new Set<string>(); set.add(s.anchor); explainedBy.set(v, set); }
     if (!s.markdown) err('펫쌤.md', s.line, '본문이 비었어요');
     checkFigures('펫쌤.md', s.line, s.markdown);
   }
@@ -112,9 +118,12 @@ export function checkResult(r: WfParsed, cfg: WfConfig): WfReport {
     checkFigures('문제.md', q.line, q.question);
   }
   // 항목마다 OX·3지·5지가 하나씩 있어야 ⚔️에서 어느 유형을 골라도 모든 항목이 나온다
-  if (r.supplements.length) {
-    for (const u of new Set(items.map((x) => x.unit))) if (!bridged.has(u)) err('펫쌤.md', u.line, `"${u.label}"에 브릿지가 없어요`);
-    for (const { item } of items) if (!explained.has(item.key)) err('펫쌤.md', item.line, `항목 ${item.key}에 풀어 설명이 없어요`);
+  for (const v of new Set(r.supplements.map((x) => x.voice ?? 'textbook'))) {
+    const file = v === 'hype' ? '펫쌤_도파민.md' : '펫쌤.md';
+    const bridged = bridgedBy.get(v) ?? new Map();
+    const explained = explainedBy.get(v) ?? new Set<string>();
+    for (const u of new Set(items.map((x) => x.unit))) if (!bridged.has(u)) err(file, u.line, `"${u.label}"에 브릿지가 없어요`);
+    for (const { item } of items) if (!explained.has(item.key)) err(file, item.line, `항목 ${item.key}에 풀어 설명이 없어요`);
   }
   for (const { item } of items) {
     const missing = (['ox', 'mc3', 'mc5'] as const).filter((f) => !coveredBy[f]!.has(item.key));
@@ -125,6 +134,6 @@ export function checkResult(r: WfParsed, cfg: WfConfig): WfReport {
   return {
     errors,
     warnings,
-    stats: { units, items: items.length, supplements: r.supplements.length, lectureNotes: r.supplements.filter((x) => x.lectureDate).length, quizzes: r.quizzes.length, covered: covered.size, byFormat, coveredByFormat: Object.fromEntries(Object.entries(coveredBy).map(([f, set]) => [f, set.size])) },
+    stats: { units, items: items.length, supplements: r.supplements.length, lectureNotes: r.supplements.filter((x) => x.lectureDate).length, hype: r.supplements.filter((x) => x.voice === 'hype').length, quizzes: r.quizzes.length, covered: covered.size, byFormat, coveredByFormat: Object.fromEntries(Object.entries(coveredBy).map(([f, set]) => [f, set.size])) },
   };
 }

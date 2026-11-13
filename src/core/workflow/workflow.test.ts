@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildPlan, readResult, type WfConfig } from './index';
+import { unitBlocks } from '../content';
 
 const cfg: WfConfig = { materials: { 교재: { from: 138, through: 155 } }, figures: ['bio-7-01'], lectureDates: ['2026-10-29'] };
 
@@ -76,5 +77,29 @@ describe('워크플로 결과 형식', () => {
     expect(msgs).toContain('전사본이 없는 날짜');
     expect(msgs).toContain('정답 [x]가 정확히 하나');
     expect(msgs).toContain('없는 항목 zz');
+  });
+
+  it('🔥 도파민 펫쌤: 고르면 그 목소리, 없는 항목은 교과서로', () => {
+    const hype = `▸ a1 브릿지
+도파민 들어가며!
+▸ a1 설명
+도파민 a1!
+▸ a1 강조 2026-10-29
+안 돼요
+`;
+    const { parsed, report } = readResult({ skeleton, supplements, supplementsHype: hype, quizzes }, cfg);
+    const msgs = report.errors.map((e) => e.message);
+    expect(msgs).toContain('수업 강조는 교과서 펫쌤(펫쌤.md)에만 둬요');
+    expect(msgs).toContain('항목 a2에 풀어 설명이 없어요');
+    let n = 0;
+    const plan = buildPlan(parsed, { subjectId: 's', materialIds: { 교재: 'm' }, afterPosition: null, requestId: 'wf', now: '2026-11-13T00:00:00Z', newId: () => `v${n++}` });
+    const revs = Object.fromEntries(plan.revisions.map((r) => [r.blockId, r]));
+    const unit = plan.nodes.find((x) => x.label.startsWith('7.1.1'))!.id;
+    const hot = unitBlocks(unit, plan.blocks, revs, 'hype');
+    expect(hot.bridge?.rev.markdown).toBe('도파민 들어가며!');
+    expect(hot.items[0]!.supplements.map((x) => x.rev.markdown)).toEqual(['도파민 a1!', '안 돼요']);
+    expect(hot.items[1]!.supplements.map((x) => x.rev.markdown)).toEqual(['라마르크는 쓰면 커진다고 봤어요.']);
+    const calm = unitBlocks(unit, plan.blocks, revs);
+    expect(calm.bridge?.rev.markdown).toBe('진화 사상이 어떻게 바뀌었는지 볼게요.');
   });
 });

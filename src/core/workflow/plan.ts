@@ -81,7 +81,7 @@ export function buildPlan(r: WfParsed, ctx: WfPlanContext): WfPlan {
     const blockId = newId();
     // 날짜가 있으면 수업 전사본으로 보정한 것(lecture), 없으면 AI 기본 설명(skeleton)
     const revId = addRevision(blockId, s.markdown, s.lectureDate ? 'lecture' : 'skeleton');
-    const note = s.lectureDate ? { lectureDate: s.lectureDate } : {};
+    const note = { ...(s.lectureDate ? { lectureDate: s.lectureDate } : {}), ...(s.voice ? { voice: s.voice } : {}) };
     if (s.style === 'bridge') {
       // 단원 브릿지: 단원 맨 앞 (화면·🎧가 항목보다 먼저)
       const position = positionBetween(null, firstPos.get(nodeId) ?? null);

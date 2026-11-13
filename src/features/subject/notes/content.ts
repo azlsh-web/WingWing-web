@@ -1,5 +1,5 @@
 import { unitBlocks, type UnitBlocks } from '../../../core';
-import type { BlockRevision, ContentBlock, Id, TreeNode } from '../../../types/schema';
+import type { BlockRevision, ContentBlock, Id, PetVoice, TreeNode } from '../../../types/schema';
 
 /**
  * 단원 하나를 그리는 데 필요한 블록. 묶는 규칙은 core/content.ts(unitBlocks).
@@ -7,9 +7,9 @@ import type { BlockRevision, ContentBlock, Id, TreeNode } from '../../../types/s
  */
 export type Unit = { node: TreeNode; blocks: UnitBlocks; bridge?: BlockRevision; concept?: BlockRevision; speech?: BlockRevision };
 
-export function unitsWithContent(units: TreeNode[], blocks: ContentBlock[], revisions: Record<Id, BlockRevision>): Unit[] {
+export function unitsWithContent(units: TreeNode[], blocks: ContentBlock[], revisions: Record<Id, BlockRevision>, voice: PetVoice = 'textbook'): Unit[] {
   return units.map((node) => {
-    const b = unitBlocks(node.id, blocks, revisions);
+    const b = unitBlocks(node.id, blocks, revisions, voice);
     return { node, blocks: b, bridge: b.bridge?.rev, concept: b.items[0]?.rev, speech: b.speech?.rev };
   });
 }

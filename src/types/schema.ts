@@ -155,7 +155,9 @@ export type Asset = {
 export type BlockKind = 'concept' | 'supplement' | 'postit' | 'bridge' | 'speech';
 
 /** 펫쌤 설명의 종류: explain = 풀어 설명, emphasis = 수업에서 강조한 것 */
-export type SupplementNote = { style: 'explain' | 'emphasis'; lectureDate?: IsoDate };
+/** 펫쌤 목소리: textbook = 📘 교과서(기본), hype = 🔥 도파민. 없으면 textbook. 수업 강조(emphasis)는 목소리 없이 모두에게 */
+export type PetVoice = 'textbook' | 'hype';
+export type SupplementNote = { style: 'explain' | 'emphasis'; lectureDate?: IsoDate; voice?: PetVoice };
 
 export type ContentBlock = {
   id: Id;
