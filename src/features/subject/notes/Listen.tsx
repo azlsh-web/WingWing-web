@@ -13,6 +13,9 @@ import type { Id } from '../../../types/schema';
 import { stripCites } from '../../../ui';
 import type { Unit } from './content';
 import { rangeFor, textNodes } from './pen';
+import { useSubjectView } from './view';
+import { PetFace } from './Pet';
+import { PETS } from './pets';
 
 type Line = { unitId: Id; text: string; target: { kind: 'range'; blockId: Id; start: number; end: number } | { kind: 'li'; blockId: Id } };
 
@@ -59,6 +62,7 @@ export function bestItem(sentence: string, items: string[]): number {
 
 export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], host: HTMLElement | null) {
   const [state, setState] = useState<'off' | 'playing' | 'paused'>('off');
+  const pet = useSubjectView().voice ?? 'textbook';
   const [at, setAt] = useState(0);
   const lines = useRef<Line[]>([]);
   const token = useRef(0); // 멈추거나 건너뛸 때마다 올려서, 이전 문장의 onend가 다음으로 넘어가지 않게
@@ -174,6 +178,7 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
     <span className={`listen ${state}`} role="group" aria-label="듣기">
       {state !== 'off' && (
         <>
+          <span className="listen-pet" title={`${PETS[pet].name}이 읽어 줘요`}><PetFace voice={pet} size={32} title="" /></span>
           <button onClick={() => speakAt(Math.max(0, at - 1))} disabled={at === 0} aria-label="이전 문장" title="이전 문장"><SkipBack size={16} aria-hidden /></button>
           {state === 'playing'
             ? <button onClick={pause} aria-label="일시정지" title="일시정지"><Pause size={16} aria-hidden /></button>

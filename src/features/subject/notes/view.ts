@@ -5,7 +5,7 @@
 import { createContext, useContext } from 'react';
 import type { PetVoice } from '../../../types/schema';
 
-export type SubjectView = { canEdit: boolean; showNotes: boolean };
+export type SubjectView = { canEdit: boolean; showNotes: boolean; setShowNotes?: (on: boolean) => void; voice?: PetVoice };
 export const SubjectViewContext = createContext<SubjectView>({ canEdit: true, showNotes: false });
 export const useSubjectView = () => useContext(SubjectViewContext);
 

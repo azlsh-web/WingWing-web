@@ -561,8 +561,8 @@
 .wb-filters .wb-wrong { margin-left: auto; }
 
 /* 🐾 펫쌤 설명 접기: 기본은 필기만(단권화). 🐾로 연 것·🎧 듣는 중에는 보인다 */
-.read.notes-folded:not(.listening) .blk-supplement:not(.open),
-.read.notes-folded:not(.listening) .blk-bridge:not(.open) { display: none; }
+.read.notes-folded:not(.listening) .blk-supplement,
+.read.notes-folded:not(.listening) .blk-bridge { display: none; }
 .note-toggle { margin-left: auto; padding: 0 var(--space-2); border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); font: inherit; font-size: var(--text-sm); line-height: 1.6; cursor: pointer; opacity: 0.7; }
 .read-item .note-toggle { display: inline-block; margin-top: var(--space-1); }
 .note-toggle:hover, .note-toggle.on { opacity: 1; border-color: var(--color-accent); background: var(--color-accent-soft); }
@@ -606,12 +606,22 @@
 .qc-report-row { display: flex; justify-content: flex-end; gap: var(--space-2); }
 
 /* 🐾 접힌 설명 자리: 설명이 나올 곳에 늘 떠 있는 한 줄 */
-.note-slot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); width: 100%; margin: var(--space-1) 0; padding: 6px var(--space-3); border: 1px dashed var(--color-border-strong); border-radius: var(--radius); background: transparent; color: var(--color-text-muted); font: inherit; font-size: var(--text-sm); text-align: left; cursor: pointer; }
-.note-slot:hover, .note-slot.on { border-style: solid; border-color: var(--color-accent); color: var(--color-text); background: var(--color-accent-soft); }
-.note-slot-act { font-size: 0.9em; }
 
 /* ⚔️ 문제집 고르기 */
 .fp-sets { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); margin-bottom: var(--space-2); }
 .fp-sets button { padding: var(--space-1) var(--space-3); border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); color: inherit; font: inherit; font-size: var(--text-sm); cursor: pointer; }
 .fp-sets button.on { border-color: var(--color-accent); background: var(--color-accent-soft); }
 .fp-sets button:disabled { opacity: 0.45; cursor: default; }
+
+/* 펫쌤 캐릭터 얼굴 (Pet.tsx) — 설명 왼쪽 위에 말하는 사람처럼 */
+.pet-face { display: block; flex: none; object-fit: contain; user-select: none; }
+.read-bridge, .read-supp { display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: var(--space-2); align-items: start; }
+.read-bridge > .pet-face, .read-supp > .pet-face { grid-row: span 2; margin-top: 2px; }
+.read-bridge > :not(.pet-face), .read-supp > :not(.pet-face) { grid-column: 2; }
+.pet-menu > .magic-btn { padding: 2px; }
+.pet-pop .pet-pick { grid-template-columns: 40px minmax(0, 1fr); align-items: center; column-gap: var(--space-2); }
+.pet-pop .pet-pick > span { display: grid; gap: 1px; }
+.listen-pet { display: inline-grid; place-items: center; animation: pet-bob 1.2s ease-in-out infinite; }
+.listen.paused .listen-pet { animation: none; opacity: 0.7; }
+@keyframes pet-bob { 50% { transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .listen-pet { animation: none; } }

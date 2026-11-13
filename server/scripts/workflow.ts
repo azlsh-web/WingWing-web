@@ -7,7 +7,9 @@ import { runAs } from "../src/services/content.service";
 import type { AppUser } from "../src/types/auth.types";
 import { allItems, buildPlan, readResult, type WfConfig, type WfHeading, type WfParsed, type WfReport } from "../../src/core/workflow";
 import { positionBetween } from "../../src/core/position";
-import { toRow } from "../../src/data/http/rows";
+import { fromRow, fromRows, toRow } from "../../src/data/http/rows";
+import { sessionsBetween, termRange } from "../../src/core/term";
+import type { ClassEvent, Subject } from "../../src/types/schema";
 
 /**
  * 과목 만들기 워크플로 (docs/WORKFLOW.md) — 결과 검사와 반영.
@@ -15,6 +17,7 @@ import { toRow } from "../../src/data/http/rows";
  *   npm run workflow -- apply <과목 폴더> <장> [--note "고친 점"]   검사 통과 시 관리자 과목에 반영 (같은 장의 앞 반영은 되돌림)
  *   npm run workflow -- register <과목 폴더> <장>      내용은 그대로 두고 자료·수업 기록만 사이트와 같게 등록하고 반영됨으로 찍기
  *   npm run workflow -- voice <과목 폴더> <장>         이미 반영한 장에 🔥 도파민 펫쌤(펫쌤_도파민.md)만 덧붙이기 — 필기·문제·친구 기록은 그대로
+ *   npm run workflow -- no-recording <과목 폴더> <YYYY-MM-DD>  그 날짜 전 수업 중 전사본 없는 날을 달력 "녹음 없음"과 같게 표시
  * 원칙: 사이트(🪄·🎙·달력)에서 같은 일을 한 것과 똑같은 행을 남긴다 — 교재·강의노트는 materials, 녹음은 날짜별 lecture_sessions,
  * 반영 시각은 apply_plan의 applied_material_ids·applied_lecture_ids로 같은 트랜잭션에서.
  * 과목 폴더 = 저장소 루트의 <과목>/ (BaseData·Work가 있는 곳, git 제외). 실행 기록은 tools/workflow/기록/<과목>.jsonl
@@ -360,8 +363,42 @@ async function voice(subjectDir: string, chapter: string) {
   log(cfg.subject.name, { step: "voice", chapter, ok: true, jobId, blocks: newBlocks.length });
 }
 
+/** 달력 → 그날 "녹음 없음"과 같게: 학기 첫날부터 before 전날까지 휴강 아닌 수업일 중 전사본 없는 날에 recording = none */
+async function noRecording(subjectDir: string, before: string) {
+  const dir = resolve(ROOT, subjectDir);
+  const cfg = JSON.parse(readFileSync(join(dir, "Work", "과목.json"), "utf8")) as SubjectCfg;
+  const user = await admin();
+  const subjectId = await ensureSubject(user, cfg);
+  const db = getSupabase();
+  const sub = await db.from("subjects").select("*").eq("id", subjectId).single();
+  if (sub.error) throwDatabaseError(sub.error);
+  const ev = await db.from("class_events").select("*").eq("subject_id", subjectId);
+  if (ev.error) throwDatabaseError(ev.error);
+  const subject = fromRow<Subject>(sub.data);
+  const last = new Date(`${before}T00:00:00`);
+  last.setDate(last.getDate() - 1);
+  const to = `${last.getFullYear()}-${String(last.getMonth() + 1).padStart(2, "0")}-${String(last.getDate()).padStart(2, "0")}`;
+  const days = sessionsBetween(subject, fromRows<ClassEvent>(ev.data), termRange(subject).start, to).filter((x) => !x.cancelled).map((x) => x.date);
+  let marked = 0;
+  for (const date of [...new Set(days)]) {
+    const found = await db.from("lecture_sessions").select("id, transcript_text, recording").eq("subject_id", subjectId).eq("date", date).order("created_at").limit(1);
+    if (found.error) throwDatabaseError(found.error);
+    const row = (found.data ?? [])[0] as { id: string; transcript_text: string; recording: string | null } | undefined;
+    if (row?.transcript_text.trim() || row?.recording === "none") continue;
+    const r = row
+      ? await db.from("lecture_sessions").update({ recording: "none" }).eq("id", row.id)
+      : await db.from("lecture_sessions").insert({ subject_id: subjectId, date, live_scratchpad: "", transcript_text: "", recording: "none" });
+    if (r.error) throwDatabaseError(r.error);
+    marked++;
+    console.log(`  ${date} 녹음 없음`);
+  }
+  console.log(`${before} 전 수업 ${days.length}번 중 ${marked}번을 녹음 없음으로 표시했어요`);
+  log(cfg.subject.name, { step: "no-recording", before, ok: true, marked });
+}
+
 async function main() {
   const [cmd, subjectDir, chapter, ...rest] = process.argv.slice(2);
+  if (cmd === "no-recording" && subjectDir && chapter) return noRecording(subjectDir, chapter);
   const note = rest[0] === "--note" ? rest.slice(1).join(" ") : "";
   if (!cmd || !subjectDir || !chapter || !["check", "apply", "register", "voice"].includes(cmd))
     throw new Error("사용법: npm run workflow -- check|apply|register|voice <과목 폴더> <장> [--note \"고친 점\"]");

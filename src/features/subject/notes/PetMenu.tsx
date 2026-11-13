@@ -1,14 +1,13 @@
 /**
- * 머리줄 🐾 — 펫쌤 설명 보기 메뉴: 모두 펼치기/접기 + 어느 펫쌤으로 볼지(📘 교과서 · 🔥 도파민).
- * 항목·단원 옆 🐾와 🎧도 여기서 고른 펫쌤을 쓴다. 고른 것은 이 브라우저에 기억(view.ts).
+ * 머리줄 펫쌤 얼굴 — 펫쌤 설명 보기 메뉴: 모두 펼치기/접기(설명 켜고 끄기는 여기서만) + 어느 펫쌤으로 볼지.
+ * 🎧 듣기도 여기서 고른 펫쌤을 쓴다. 고른 것은 이 브라우저에 기억(view.ts).
  */
 import { useEffect, useRef, useState } from 'react';
 import type { PetVoice } from '../../../types/schema';
+import { PetFace } from './Pet';
+import { PETS } from './pets';
 
-const VOICES: { id: PetVoice; label: string; hint: string }[] = [
-  { id: 'textbook', label: '📘 교과서 펫쌤', hint: '차근차근 풀어 쓴 설명' },
-  { id: 'hype', label: '🔥 도파민 펫쌤', hint: '귀에 쏙 들어오게 신나는 설명' },
-];
+const VOICES: PetVoice[] = ['textbook', 'hype'];
 
 export function PetMenu({ showNotes, voice, hasHype, onShow, onVoice }: {
   showNotes: boolean; voice: PetVoice; hasHype: boolean; onShow: (on: boolean) => void; onVoice: (v: PetVoice) => void;
@@ -29,7 +28,7 @@ export function PetMenu({ showNotes, voice, hasHype, onShow, onVoice }: {
     <span className="pet-menu" ref={box}>
       <button className={`magic-btn ${showNotes ? 'on' : ''}`} onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open}
         aria-label="펫쌤 설명 보기 고르기" title="펫쌤 설명: 펼치기 · 어느 펫쌤으로 볼지">
-        {voice === 'hype' && hasHype ? '🔥' : '🐾'}
+        <PetFace voice={voice === 'hype' && hasHype ? 'hype' : 'textbook'} size={26} title="" />
       </button>
       {open && (
         <div className="pet-pop" role="menu" aria-label="펫쌤 설명">
@@ -39,12 +38,12 @@ export function PetMenu({ showNotes, voice, hasHype, onShow, onVoice }: {
           </button>
           <hr />
           {VOICES.map((v) => {
-            const off = v.id === 'hype' && !hasHype;
+            const off = v === 'hype' && !hasHype;
             return (
-              <button key={v.id} role="menuitemradio" aria-checked={voice === v.id} className={voice === v.id ? 'on' : ''} disabled={off}
-                onClick={() => { onVoice(v.id); setOpen(false); }}>
-                <strong>{v.label}</strong>
-                <small>{off ? '아직 이 과목에 없어요' : v.hint}</small>
+              <button key={v} role="menuitemradio" aria-checked={voice === v} className={`pet-pick ${voice === v ? 'on' : ''}`} disabled={off}
+                onClick={() => { onVoice(v); setOpen(false); }}>
+                <PetFace voice={v} size={40} title="" />
+                <span><strong>{PETS[v].name}</strong><small>{off ? '아직 이 과목에 없어요' : PETS[v].tagline}</small></span>
               </button>
             );
           })}

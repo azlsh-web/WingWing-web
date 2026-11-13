@@ -7,13 +7,13 @@ import { useEffect, useState } from 'react';
 import { Button, Modal } from '../ui';
 import { Tour, markTourSeen, tourSeen, type TourStep } from '../ui/Tour';
 
-const VERSION = '2026-11-13c';
+const VERSION = '2026-11-14a';
 const KEY = `wingwing:news-${VERSION}`;
 const SUBJECT_TOUR_KEY = 'wingwing:tour-v1'; // 학습 화면 사용법 안내 (features/subject/Tour)
 
 const NEWS: (TourStep & { date: string })[] = [
-  { date: '11/13', target: '.pet-menu', title: '🔥 도파민 펫쌤', body: '여기를 누르면 📘 교과서 펫쌤 / 🔥 도파민 펫쌤을 고를 수 있어요. 설명을 모두 펼치거나 접는 것도 여기서 해요. 🎧 듣기도 고른 펫쌤으로 읽어요.' },
-  { date: '11/13', target: '.note-slot', title: '🐾 설명은 원할 때만', body: '필기만 깔끔하게 보이고, 설명이 나올 자리의 "🐾 … ▾" 줄을 누르면 그 자리에서 펼쳐져요.' },
+  { date: '11/14', target: '.pet-menu', title: '펫쌤 차근쌤 · 번쩍쌤', body: '펫쌤에게 얼굴이 생겼어요. 여기를 누르면 차분하게 존댓말로 풀어 주는 차근쌤, 반말로 신나게 풀어 주는 번쩍쌤을 고를 수 있어요. 설명을 켜고 끄는 것도 여기서만 해요.' },
+  { date: '11/14', target: '.listen-main', title: '🎧 듣기 = 설명 켜기', body: '듣기를 누르면 접혀 있던 펫쌤 설명이 켜지고, 고른 펫쌤이 읽어 줘요. 멈춰도 설명은 켜진 채로 있어요.' },
   { date: '11/13', target: '[data-tour="challenge"]', title: '⚔️ 문제집·유형 골라 풀기 · ➕ 내 문제 만들기', body: '문제집(WingWing 공식 · ✍️ 친구별)과 유형(OX · 3지 · 5지)을 골라서 풀어요. "➕ 내 문제 만들기"로 만든 문제는 바로 모두에게 "✍️ 닉네임"과 함께 보여요. 이상한 문제는 문제 오른쪽 위 🚩로 알려 주세요.' },
   { date: '11/13', target: '[data-tour="notes"]', title: '📒 유형별 오답노트', body: '오답노트도 유형별, ✖ 틀린 것만, ✍️ 내 문제로 걸러 볼 수 있어요.' },
   { date: '11/13', target: '.pi', title: '📌 내 포스트잇', body: '단원마다 내 생각·질문을 붙여 둬요. 나와 관리자만 볼 수 있어요.' },

@@ -128,7 +128,7 @@ export function SubjectScreen({ target, onHome, canEdit = true }: SubjectScreenP
     );
 
   return (
-    <SubjectViewContext.Provider value={{ canEdit, showNotes }}>
+    <SubjectViewContext.Provider value={{ canEdit, showNotes, setShowNotes: pickNotes, voice }}>
     <div className="subject">
       <header className="subject-top">
         <button className="subject-back" onClick={onHome} aria-label="홈으로"><ArrowLeft size={18} aria-hidden /></button>
