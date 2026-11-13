@@ -1,0 +1,56 @@
+"""펫쌤 설명·문제 단계를 다른 AI(ChatGPT 등)에 맡길 zip을 만든다 (docs/WORKFLOW.md).
+
+    python -I tools/workflow/make_zip.py 생명과학 8장
+
+넣는 것: 0_먼저읽기.md(붙여 넣을 프롬프트) · 지시서 2개 · 뼈대.md · 그 장 수업 전사본 · Work/<장>/연습문제.md(있으면)
+결과: <과목>/Work/<장>/zip/<장>_펫쌤_문제.zip  — AI가 준 펫쌤.md·문제.md는 <과목>/Work/<장>/에 넣고 check로 검사한다.
+"""
+import json
+import sys
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+PROMPT = """# {subject} {chapter} — 펫쌤 설명 · 문제 만들기
+
+이 zip의 파일만 보고 두 파일을 만들어 **다운로드할 수 있는 파일**로 주세요.
+
+1. `지시서_펫쌤.md`를 따라 `펫쌤.md`를 만든다. 자료는 `뼈대.md`와 `전사본_*.txt`뿐이다.
+   - 전사본에는 다른 장(앞·뒤 장) 수업도 섞여 있다. **뼈대.md에 있는 항목에 해당하는 부분만** 쓴다.
+   - 머리줄 날짜는 그 내용이 나온 전사본 파일 이름의 날짜.
+2. `지시서_문제.md`를 따라 `문제.md`를 만든다. 자료는 `뼈대.md`, 방금 만든 `펫쌤.md`, (있으면) `연습문제.md`.
+   - **뼈대.md의 모든 항목 키**가 적어도 한 문제의 머리줄에 들어가야 한다. 항목은 {items}개다.
+
+지킬 것
+- 형식은 지시서의 예시와 똑같이. 머리줄·선지 줄 모양이 다르면 검사기가 거부한다.
+- 항목 키는 뼈대.md에 있는 것만 쓴다. 뼈대.md는 고치지 않는다.
+- 파일 두 개(`펫쌤.md`, `문제.md`)를 따로 준다. 길어서 한 번에 못 쓰면 이어서 써 달라고 하면 된다.
+"""
+
+
+def main() -> None:
+    subject, chapter = sys.argv[1], sys.argv[2]
+    base = ROOT / subject
+    cfg = json.loads((base / "Work" / "과목.json").read_text(encoding="utf-8"))
+    ch = cfg["chapters"][chapter]
+    work = base / "Work" / chapter
+    skeleton = (work / "뼈대.md").read_text(encoding="utf-8")
+    items = sum(1 for line in skeleton.splitlines() if line.startswith("▸ "))
+    out = work / "zip" / f"{chapter}_펫쌤_문제.zip"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    guide = ROOT / "tools" / "workflow" / "지시서"
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("0_먼저읽기.md", PROMPT.format(subject=subject, chapter=chapter, items=items))
+        z.write(guide / "펫쌤.md", "지시서_펫쌤.md")
+        z.write(guide / "문제.md", "지시서_문제.md")
+        z.writestr("뼈대.md", skeleton)
+        for date, path in ch["lectures"].items():
+            z.write(base / path, f"전사본_{date}.txt")
+        if (work / "연습문제.md").exists():
+            z.write(work / "연습문제.md", "연습문제.md")
+    print(f"{out} ({out.stat().st_size // 1024}KB, 항목 {items}개)")
+
+
+if __name__ == "__main__":
+    main()
