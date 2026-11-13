@@ -22,6 +22,8 @@ export type HomeScreenProps = {
   onOpen: (target: SubjectTarget) => void;
   /** 홈 3열에 그 과목의 🪄 마술봉 패널을 그린다 (feature끼리 import하지 않으려고 앱 셸이 넘긴다) */
   renderMagic: (subjectId: Id, onClose: () => void, onGo: (nodeId: Id) => void) => ReactNode;
+  /** 관리자 = 과목 추가·고치기·🪄·달력 날짜 편집. 열람자(또는 👀 친구 화면)는 보기만 */
+  canEdit?: boolean;
 };
 
 export type SubjectScreenProps = {

@@ -36,9 +36,15 @@ export default function App() {
   );
 }
 
+/** 👀 친구 화면으로 보기 (관리자만): 이 탭에서만 기억 */
+const VIEW_KEY = 'wingwing:as-viewer';
+const loadAsViewer = () => { try { return sessionStorage.getItem(VIEW_KEY) === '1'; } catch { return false; } };
+const saveAsViewer = (on: boolean) => { try { sessionStorage.setItem(VIEW_KEY, on ? '1' : '0'); } catch { /* 저장이 막혀도 화면은 바뀐다 */ } };
+
 function AuthRoutes() {
   const { path } = useHashRoute();
   const { user } = useAuth();
+  const [asViewer, setAsViewer] = useState(loadAsViewer);
   if (path === '/login') return <LoginPage />;
   if (path === '/register') return <RegisterPage />;
   if (path === '/admin') {
@@ -53,8 +59,8 @@ function AuthRoutes() {
     <ProtectedRoute>
       {user?.canView ? (
         <>
-          <Screens canEdit={user.userType === 'admin'} />
-          <Header />
+          <Screens canEdit={user.userType === 'admin' && !asViewer} />
+          <Header asViewer={asViewer} onAsViewer={(on) => { setAsViewer(on); saveAsViewer(on); }} />
         </>
       ) : (
         <AccessRequestPage />
@@ -72,6 +78,7 @@ function Screens({ canEdit }: { canEdit: boolean }) {
     return (
       <HomeScreen
         onOpen={open}
+        canEdit={canEdit}
         renderMagic={(subjectId, onClose, onGo) =>
           canEdit ? <SubjectMagic subjectId={subjectId} onClose={onClose} onGo={onGo} /> : <p className="muted">🪄는 관리자만 쓸 수 있어요.</p>
         }

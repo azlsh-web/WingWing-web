@@ -92,8 +92,10 @@ function RecordButton({ snap, now, onDay }: { snap: SubjectSnapshot; now: Date; 
   return null;
 }
 
-export function SubjectCard({ snap, now, side, onSide, onOpen, flash }: {
+export function SubjectCard({ snap, now, side, onSide, onOpen, flash, canEdit = true }: {
   snap: SubjectSnapshot; now: Date; side: HomeSide; onSide: (s: HomeSide) => void; onOpen: HomeScreenProps['onOpen']; flash: boolean;
+  /** 열람자는 보기만: ✏️·🎙·🪄·자료 관리 없음, 달력 날짜는 눌러도 열지 않는다 */
+  canEdit?: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   const subjectId = snap.subject.id;
@@ -105,20 +107,20 @@ export function SubjectCard({ snap, now, side, onSide, onOpen, flash }: {
   const units = snap.nodes.filter((n) => n.kind === 'unit').length;
   const exam = nextExam(snap.exams, now);
   const dd = exam ? dday(exam, now) : null;
-  const openDay = (date: IsoDate) => onSide(side?.kind === 'day' && side.subjectId === subjectId && side.date === date ? null : { kind: 'day', subjectId, date });
+  const openDay = (date: IsoDate) => canEdit && onSide(side?.kind === 'day' && side.subjectId === subjectId && side.date === date ? null : { kind: 'day', subjectId, date });
 
   return (
     <section id={`card-${subjectId}`} className={`mg-card ${flash ? 'flash' : ''}`} aria-label={snap.subject.name}>
       <header className="mg-head">
         <h2 title={snap.subject.name}>{snap.subject.name}</h2>
-        <button className="mg-edit" onClick={() => setEditing(true)} aria-label="과목 정보 고치기" title="과목 정보 고치기"><Pencil size={15} aria-hidden /></button>
+        {canEdit && <button className="mg-edit" onClick={() => setEditing(true)} aria-label="과목 정보 고치기" title="과목 정보 고치기"><Pencil size={15} aria-hidden /></button>}
         <span className="mg-spacer" />
-        <RecordButton snap={snap} now={now} onDay={openDay} />
+        {canEdit && <RecordButton snap={snap} now={now} onDay={openDay} />}
         <button className="icon-btn primary" onClick={() => onOpen({ subjectId, nodeId: progressUnitId(snap) })} aria-label="학습 시작" title="학습 시작"><Play size={16} aria-hidden /></button>
-        <button className={`icon-btn ${on('magic') ? 'on' : ''}`} onClick={() => toggle('magic')} aria-pressed={on('magic')}
+        {canEdit && <button className={`icon-btn ${on('magic') ? 'on' : ''}`} onClick={() => toggle('magic')} aria-pressed={on('magic')}
           aria-label="마술봉: 자료 넣고 목차·설명 채우기" title="🪄 자료 넣고 목차·설명 채우기">
           🪄{waiting > 0 && <span className="icon-badge">{waiting}</span>}
-        </button>
+        </button>}
       </header>
       <p className="mg-line">
         {scheduleText(snap.subject.schedule) || '수업 시간 없음'}
@@ -126,13 +128,13 @@ export function SubjectCard({ snap, now, side, onSide, onOpen, flash }: {
       </p>
       <div className="mg-body">
         <MonthCalendar snap={snap} now={now} selected={side?.kind === 'day' && side.subjectId === subjectId ? side.date : undefined} onDay={openDay} />
-        <button className={`mg-mat ${on('magic') ? 'on' : ''}`} onClick={() => toggle('magic')} aria-pressed={on('magic')} title="자료 관리: 🪄에서 넣고 반영해요">
+        {canEdit && <button className={`mg-mat ${on('magic') ? 'on' : ''}`} onClick={() => toggle('magic')} aria-pressed={on('magic')} title="자료 관리: 🪄에서 넣고 반영해요">
           <span className="mg-mat-row"><span>📘 교재 <b>{count('textbook')}</b></span><span>📄 강의노트 <b>{count('slides')}</b></span><span>📝 기출 <b>{count('past-exam')}</b></span><span>📎 기타 <b>{count('other')}</b></span><span>🎙 전사본 <b>{transcripts}</b></span></span>
           <span className="mg-mat-state">
             {waiting > 0 ? <em>🪄 반영 대기 {waiting}</em> : snap.materials.length + transcripts > 0 ? <span className="ok">✓ 모두 반영됨</span> : <span className="muted">아직 자료가 없어요 — 눌러서 넣기</span>}
             <span className="muted"> · 목차 단원 {units}개</span>
           </span>
-        </button>
+        </button>}
       </div>
       {editing && <SubjectForm snap={snap} onClose={() => setEditing(false)} />}
     </section>

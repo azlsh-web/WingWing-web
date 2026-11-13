@@ -30,7 +30,7 @@ function useNow(ms: number) {
 const TERM_KEY = 'wingwing:term';
 const loadTerm = (): string | null => { try { return localStorage.getItem(TERM_KEY); } catch { return null; } };
 
-export function HomeScreen({ onOpen, renderMagic }: HomeScreenProps) {
+export function HomeScreen({ onOpen, renderMagic, canEdit = true }: HomeScreenProps) {
   const { snapshots, pending } = useAllSnapshots();
   const [creating, setCreating] = useState(false);
   const [touring, setTouring] = useState(() => !tourSeen(HOME_TOUR_KEY));
@@ -157,7 +157,7 @@ export function HomeScreen({ onOpen, renderMagic }: HomeScreenProps) {
       <aside className="home-side" aria-label="내 과목">
         <div className="side-head">
           <h2 className="side-title">내 과목</h2>
-          {inTerm.length > 0 && (managing
+          {canEdit && inTerm.length > 0 && (managing
             ? <Button size="small" variant="primary" onClick={() => setManaging(false)}>완료</Button>
             : <button className="side-edit" onClick={() => setManaging(true)} aria-label="과목 순서 옮기기·지우기" title="순서 옮기기 · 지우기"><Pencil size={14} aria-hidden /></button>)}
         </div>
@@ -178,8 +178,8 @@ export function HomeScreen({ onOpen, renderMagic }: HomeScreenProps) {
             );
           })}
         </ul>
-        <Button variant="ghost" className="side-add" onClick={() => setCreating(true)}><Plus size={16} aria-hidden />과목 추가</Button>
-        {!snapshots.some((x) => x.subject.name === DEMO_NAME) && (
+        {canEdit && <Button variant="ghost" className="side-add" onClick={() => setCreating(true)}><Plus size={16} aria-hidden />과목 추가</Button>}
+        {canEdit && !snapshots.some((x) => x.subject.name === DEMO_NAME) && (
           <Button variant="ghost" className="side-demo" disabled={busy} onClick={() => void makeDemo()} title="모든 기능을 확인할 수 있게 예시 데이터를 채운 과목을 만들어요">
             {busy ? '체험 과목 만드는 중…' : '🧪 체험 과목 만들기'}
           </Button>
@@ -200,11 +200,11 @@ export function HomeScreen({ onOpen, renderMagic }: HomeScreenProps) {
           <div className="home-empty">
             <h2>{termLabel(term)} 과목이 없어요</h2>
             <p className="muted">과목을 만들고 🪄에서 교재·강의노트를 넣으면 목차와 설명이 채워져요.</p>
-            <Button variant="primary" onClick={() => setCreating(true)}><Plus size={16} aria-hidden />과목 추가</Button>
+            {canEdit && <Button variant="primary" onClick={() => setCreating(true)}><Plus size={16} aria-hidden />과목 추가</Button>}
           </div>
         )}
         {list.map((x) => (
-          <SubjectCard key={x.subject.id} snap={x} now={now} side={side} onSide={setSide} onOpen={onOpen} flash={flashId === x.subject.id} />
+          <SubjectCard key={x.subject.id} snap={x} now={now} side={side} onSide={setSide} onOpen={onOpen} flash={flashId === x.subject.id} canEdit={canEdit} />
         ))}
       </main>
 
