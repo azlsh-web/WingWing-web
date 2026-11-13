@@ -21,7 +21,7 @@ import type { ProfileRow } from "../src/types/database.types";
 
 const profile: ProfileRow = {
   id: "11111111-1111-4111-8111-111111111111",
-  email: "user@example.test",
+  email: "user@ajou.ac.kr",
   name: "사용자",
   avatar: "",
   provider: "email",
@@ -139,6 +139,15 @@ test("미리 승인 명단에 있으면 첫 로그인 때 열람 권한이 생�
   expect(res.status).toBe(200);
   expect(res.body.data.user.canView).toBe(true);
   expect(upserts).toHaveBeenCalledWith("access_grants", { user_id: profile.id, granted_by: "admin-id" });
+});
+test("아주대 계정이 아니면(옛 익명·다른 이메일) 승인돼 있어도 열람 403, 신청도 403", async () => {
+  for (const email of ["", "someone@gmail.com"]) {
+    results.profiles!.mockResolvedValue({ data: { ...profile, email }, error: null });
+    results.access_grants!.mockResolvedValue({ data: { user_id: profile.id }, error: null });
+    const me = await request(app).get("/api/auth/me").set("Authorization", "Bearer token");
+    expect(me.body.data.user.canView).toBe(false);
+    expect((await request(app).get("/api/subjects").set("Authorization", "Bearer token")).status).toBe(403);
+  }
 });
 test("인증 서버 장애는 로그인 오류와 구별한다 (503)", async () => {
   client.auth.getUser.mockResolvedValueOnce({ data: { user: null }, error: { status: 503 } });

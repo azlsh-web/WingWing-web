@@ -19,7 +19,7 @@ const ALIEN = "66666666-6666-4666-8666-666666666666";
 const QUIZ = "77777777-7777-4777-8777-777777777777";
 
 const user = (id: string, userType: "user" | "admin", canView: boolean): AppUser => ({
-  id, email: `${id.slice(0, 4)}@x.kr`, name: "이름", avatar: "", provider: "email", userType, isActive: true, canView: userType === "admin" || canView, createdAt: "", updatedAt: "",
+  id, email: `${id.slice(0, 4)}@ajou.ac.kr`, name: "이름", avatar: "", provider: "email", userType, isActive: true, canView: userType === "admin" || canView, createdAt: "", updatedAt: "",
 });
 const admin = user(ADMIN, "admin", true);
 const viewer = user(USER, "user", true);

@@ -62,8 +62,8 @@ export default function AccessRequestPage() {
             최근 신청: {STATUS[latest.status]} · {new Date(latest.createdAt).toLocaleString('ko-KR')}
           </p>
         )}
-        {!user?.email ? (
-          <p className="auth-notice">이메일이 없는 <b>옛 익명 계정</b>으로 들어와 있어요. 아래 <b>로그아웃</b>을 누르고 <b>아주대 구글 계정(@ajou.ac.kr)</b>으로 다시 로그인해 주세요.</p>
+        {!/@ajou\.ac\.kr$/i.test(user?.email ?? '') ? (
+          <p className="auth-notice">{user?.email ? <>아주대 계정이 아니에요({user.email}).</> : <>이메일이 없는 <b>옛 익명 계정</b>으로 들어와 있어요.</>} 아래 <b>로그아웃</b>을 누르고 <b>아주대 구글 계정(@ajou.ac.kr)</b>으로 다시 로그인해 주세요.</p>
         ) : waiting ? (
           <p className="muted">관리자가 승인하면 과목을 볼 수 있어요. 승인된 뒤 아래 버튼을 누르세요.</p>
         ) : (

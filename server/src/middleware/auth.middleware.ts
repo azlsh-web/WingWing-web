@@ -5,6 +5,9 @@ import type { ProfileRow } from "../types/database.types";
 import HttpError from "../utils/httpError";
 import asyncHandler from "../utils/asyncHandler";
 
+/** 열람은 아주대 계정만 (구글 로그인은 Google Cloud에서, 이메일 가입·옛 익명 계정은 여기서 막는다) */
+export const isAjou = (email: unknown) => typeof email === "string" && /@ajou\.ac\.kr$/i.test(email.trim());
+
 export const isAuthenticated = asyncHandler(async (req, _res, next) => {
   // [이론: HTTP의 무상태성·토큰] 매 요청의 증표를 읽습니다. Bearer 형식만 맞는다고 인증된 것은 아닙니다.
   const match = req.get("authorization")?.match(/^Bearer\s+(\S+)$/i);
@@ -51,6 +54,8 @@ export const isAuthenticated = asyncHandler(async (req, _res, next) => {
       canView = true;
     }
   }
+  // 아주대 계정만 (관리자 빼고): 옛 익명 계정·다른 이메일로 가입한 계정은 승인돼 있어도 못 본다
+  if (profile.user_type !== "admin" && !isAjou(profile.email)) canView = false;
   req.auth = profileResponse(profile, canView);
   next();
 });
