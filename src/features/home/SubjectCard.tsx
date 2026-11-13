@@ -20,7 +20,7 @@ export type HomeSide = { kind: 'magic' | 'day'; subjectId: string; date?: IsoDat
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/** 한 달 달력: 수업일(테두리) · 할 일(주황) · 휴강(취소선) · 시험(빨강 + D-day) */
+/** 한 달 달력: 수업일(테두리) · 녹음본 들어옴(초록) · 끝났는데 녹음본 없음(노랑) · 휴강(취소선) · 시험(빨강 + D-day) */
 function MonthCalendar({ snap, now, selected, onDay }: { snap: SubjectSnapshot; now: Date; selected?: IsoDate; onDay: (date: IsoDate) => void }) {
   // 처음엔 이번 달, 학기 밖이면 학기 첫 달
   const { start, end } = termRange(snap.subject);
@@ -50,11 +50,13 @@ function MonthCalendar({ snap, now, selected, onDay }: { snap: SubjectSnapshot; 
           const list = sessions.filter((x) => x.date === date);
           const live = list.filter((x) => !x.cancelled);
           const todo = live.some((x) => sessionTodo(snap, x, now));
+          // 그날 수업 기록에 전사본(녹음본)이 들어와 있으면 초록
+          const got = live.length > 0 && snap.lectures.some((l) => l.date === date && l.transcriptText.trim());
           const off = list.length > 0 && !live.length;
           const exam = examOn.get(date);
           const dd = exam ? dday(exam, now) : null;
-          const cls = ['cal-day', live.length ? 'cls' : '', todo ? 'todo' : '', off ? 'off' : '', exam ? 'exam' : '', date === today ? 'today' : '', date === selected ? 'sel' : ''].join(' ');
-          const label = [`${Number(date.slice(5, 7))}월 ${Number(date.slice(8))}일`, live.length && '수업', todo && '할 일 있음', off && '휴강', exam && `${exam.name} 시험${dd !== null && dd >= 0 ? ` D-${dd}` : ''}`].filter(Boolean).join(', ');
+          const cls = ['cal-day', live.length ? 'cls' : '', todo ? 'todo' : '', got ? 'got' : '', off ? 'off' : '', exam ? 'exam' : '', date === today ? 'today' : '', date === selected ? 'sel' : ''].join(' ');
+          const label = [`${Number(date.slice(5, 7))}월 ${Number(date.slice(8))}일`, live.length && '수업', got && '녹음본 들어옴', todo && '녹음본 아직 없음', off && '휴강', exam && `${exam.name} 시험${dd !== null && dd >= 0 ? ` D-${dd}` : ''}`].filter(Boolean).join(', ');
           return (
             <button key={date} className={cls} onClick={() => onDay(date)} aria-label={label} title={label}>
               <span>{Number(date.slice(8))}</span>

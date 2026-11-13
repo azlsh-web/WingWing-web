@@ -195,6 +195,7 @@
 .cal-day:hover { background: var(--color-surface-2); }
 .cal-day.cls { color: var(--color-text); font-weight: 700; box-shadow: inset 0 0 0 1.5px var(--color-accent); }
 .cal-day.todo { background: var(--color-warn-soft); box-shadow: inset 0 0 0 1.5px var(--color-warn); }
+.cal-day.got { background: var(--color-ok-soft); box-shadow: inset 0 0 0 1.5px var(--color-ok); }
 .cal-day.off { color: var(--color-text-muted); font-weight: 400; box-shadow: none; }
 .cal-day.off span { text-decoration: line-through; }
 .cal-day.exam { color: var(--color-danger); box-shadow: inset 0 0 0 1.5px var(--color-danger); }
