@@ -13,3 +13,5 @@ export type { TextPromptInput, QuizGenMode } from './roundtrip/prompt';
 export * from './term';
 export { unitBlocks, isItemized, quizBlockIds, itemCoverage, pageLabel } from './content';
 export type { Piece, Item, UnitBlocks } from './content';
+// 내가 만드는 문제: 뼈대 글·문제.md → 저장할 문제 (core/workflow/mine)
+export { itemKey, myQuizzesFromText, skeletonText } from './workflow/mine';

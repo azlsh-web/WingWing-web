@@ -4,8 +4,10 @@
  * - 열람(과목 목록·스냅숏·그림/원본 주소)과 자기 기록(풀이·메모·펜)
  * - 관리자 쓰기(기능별 엔드포인트). 행 ↔ 타입은 rows.ts, 스냅숏은 snapshot.ts
  */
-import type { UserNote, UserType } from '../../types/auth';
+import type { UserType } from '../../types/auth';
 import type {
+  QuizRequest,
+  UserNote,
   AIApplyJob,
   Asset,
   BlockRevision,
@@ -52,7 +54,7 @@ export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => U
   const withNulls = (obj: object) => Object.fromEntries(Object.entries(toRow(obj)).map(([k, v]) => [k, v ?? null]));
 
   // ── 열람 · 자기 기록 (승인된 사람 누구나)
-  const reader: Pick<DataPort, 'currentUserId' | 'listSubjects' | 'getSnapshot' | 'getAssetUrl' | 'getMaterialFileUrl' | 'listMarks' | 'addMark' | 'deleteMarks' | 'listNotes' | 'addNote' | 'updateNote' | 'deleteNote' | 'addAttempt' | 'saveQuizUserState'> = {
+  const reader: Pick<DataPort, 'currentUserId' | 'listSubjects' | 'getSnapshot' | 'getAssetUrl' | 'getMaterialFileUrl' | 'listMarks' | 'addMark' | 'deleteMarks' | 'listNotes' | 'addNote' | 'updateNote' | 'deleteNote' | 'addMyQuizzes' | 'setMyQuizShare' | 'retireMyQuiz' | 'addAttempt' | 'saveQuizUserState'> = {
     currentUserId: userId,
     listSubjects: async () => fromRows<Subject>(await S.listSubjects()),
     getSnapshot: async (subjectId) => snapshotFromRaw(await S.getSnapshot(subjectId)),
@@ -72,6 +74,10 @@ export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => U
     addNote: async ({ subjectId, nodeId, markdown }) => fromRow<UserNote>(await S.createNote(subjectId, { node_id: nodeId, markdown })),
     updateNote: async (id, markdown) => fromRow<UserNote>(await S.updateNote(id, markdown)),
     deleteNote: async (id) => { await S.deleteNote(id); },
+    // 내 문제: 열람자도 (서버가 만든 사람·과목을 확인)
+    addMyQuizzes: async (subjectId, quizzes) => (await S.addMyQuizzes(subjectId, quizzes.map((q) => ({ ...toRow(q), answer_index: q.answerIndex })))).ids,
+    setMyQuizShare: (quizId, share) => S.setMyQuizShare(quizId, share),
+    retireMyQuiz: (quizId) => S.retireMyQuiz(quizId),
     addMark: async (input) => fromRow<TextMark>(await S.addMark(input.subjectId, toRow(input))),
     deleteMarks: async (ids) => {
       if (ids.length) await S.deleteMarks(ids);
@@ -151,6 +157,8 @@ export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => U
     },
 
     retireQuiz: (id) => A.retireQuiz(id),
+    listQuizRequests: async () => fromRows<QuizRequest>(await A.listQuizRequests()),
+    reviewQuiz: (id, approve) => A.reviewQuiz(id, approve),
 
     async saveLectureSession(input) {
       return fromRow<LectureSession>(await A.saveLecture(input.subjectId, toRow(input)));

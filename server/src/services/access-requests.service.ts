@@ -57,6 +57,8 @@ export async function listMyAccessRequests(user: AppUser) {
 export async function createAccessRequest(body: unknown, user: AppUser) {
   const input = objectBody(body ?? {});
   if (user.canView) throw new HttpError(409, "이미 과목을 볼 수 있습니다.");
+  // 이메일 없는 계정 = 예전 익명 로그인 시절 계정. 누구인지 알 수 없어 신청을 받지 않는다(2026-11-13 잘못 승인된 일)
+  if (!user.email) throw new HttpError(403, "이메일이 없는 옛 익명 계정이에요. 로그아웃하고 아주대 구글 계정으로 로그인해 주세요.");
   const { data, error } = await getSupabase()
     .from("access_requests")
     .insert({

@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { queryKeys, useSubjects } from '../data/DataProvider';
+import { queryKeys, useData, useSubjects } from '../data/DataProvider';
 import { accessRequestAPI, adminAPI } from '../services/api';
 import { authAPIService } from '../services/authApi';
 import type { AccessRequestStatus, AppUser } from '../types/auth';
@@ -30,6 +30,8 @@ export default function AdminPage() {
     queryFn: () => accessRequestAPI.listAccessRequests(tab),
   });
   const users = useQuery({ queryKey: ['users'], queryFn: async () => (await authAPIService.getAllUsers()).data.users });
+  const port = useData();
+  const quizRequests = useQuery({ queryKey: ['quiz-requests'], queryFn: () => port.listQuizRequests() });
   const invites = useQuery({ queryKey: ['invites'], queryFn: async () => (await authAPIService.getInvites()).data.invites });
   const [inviteText, setInviteText] = useState('');
   const { data: subjects = [] } = useSubjects();
@@ -43,6 +45,7 @@ export default function AdminPage() {
         client.invalidateQueries({ queryKey: ['access-requests'] }),
         client.invalidateQueries({ queryKey: ['users'] }),
         client.invalidateQueries({ queryKey: ['invites'] }),
+        client.invalidateQueries({ queryKey: ['quiz-requests'] }),
         client.invalidateQueries({ queryKey: queryKeys.subjects }),
       ]);
     } catch (e) {
@@ -80,7 +83,7 @@ export default function AdminPage() {
               <li key={r.id} className="admin-item">
                 <div className="admin-who">
                   <strong>{r.requesterName}</strong>
-                  <span className="muted">{r.requesterEmail}</span>
+                  {r.requesterEmail ? <span className="muted">{r.requesterEmail}</span> : <span className="auth-error">⚠ 이메일 없는 옛 익명 계정 — 누구인지 알 수 없어요. 승인하지 마세요</span>}
                   {r.message && <span>“{r.message}”</span>}
                   <span className="muted admin-when">{new Date(r.createdAt).toLocaleString('ko-KR')} 신청</span>
                 </div>
@@ -96,6 +99,31 @@ export default function AdminPage() {
             ))}
           </ul>
         )}
+      </section>
+
+      <section className="admin-section" aria-labelledby="admin-quiz-requests">
+        <h3 id="admin-quiz-requests">공유 신청 문제</h3>
+        <p className="muted">친구가 만든 문제를 모두의 문제로 올려 달라는 신청이에요. 승인하면 모든 열람자에게 보이고, 거절하면 만든 사람만 봐요.</p>
+        {quizRequests.isPending ? <p className="muted">불러오는 중…</p>
+          : quizRequests.error ? <p className="auth-error" role="alert">{msg(quizRequests.error, '불러오지 못했어요')}</p>
+          : !quizRequests.data?.length ? <p className="muted">기다리는 신청이 없어요.</p>
+          : (
+            <ul className="admin-list">
+              {quizRequests.data.map((q) => (
+                <li key={q.id} className="admin-item admin-quiz">
+                  <div className="admin-who">
+                    <span className="muted">{q.subjectName} · {q.format.toUpperCase()} · {q.author?.name ?? '?'} ({q.author?.email ?? ''})</span>
+                    <strong>{q.question}</strong>
+                    <ol className="admin-choices">{q.choices.map((c, i) => <li key={i} className={i === q.answerIndex ? 'ok' : ''}>{c.text} <span className="muted">— {c.explanation}</span></li>)}</ol>
+                  </div>
+                  <div className="auth-row">
+                    <Button size="small" variant="primary" disabled={!!busy} onClick={() => void act(`qa${q.id}`, () => port.reviewQuiz(q.id, true), '승인했어요: 모두의 문제가 됐어요')}>승인</Button>
+                    <Button size="small" variant="danger" disabled={!!busy} onClick={() => void act(`qr${q.id}`, () => port.reviewQuiz(q.id, false), '거절했어요')}>거절</Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
       </section>
 
       <section className="admin-section" aria-labelledby="admin-subjects">
@@ -160,11 +188,12 @@ export default function AdminPage() {
           <p className="auth-error" role="alert">{msg(users.error, '불러오지 못했어요')}</p>
         ) : (
           <ul className="admin-list">
-            {(users.data ?? []).filter((u: AppUser) => u.email).map((u: AppUser) => (
+            {/* 이메일 없는 옛 익명 계정은 숨기되, 열람 권한이 있으면 보여 준다(잘못 승인된 걸 알아보게) */}
+            {(users.data ?? []).filter((u: AppUser) => u.email || u.canView).map((u: AppUser) => (
               <li key={u.id} className="admin-item">
                 <div className="admin-who">
                   <strong>{u.name}</strong>
-                  <span className="muted">{u.email} · {u.provider}</span>
+                  {u.email ? <span className="muted">{u.email} · {u.provider}</span> : <span className="auth-error">⚠ 이메일 없는 옛 익명 계정</span>}
                 </div>
                 <Chip tone={u.userType === 'admin' ? 'accent' : u.canView ? 'ok' : 'default'}>
                   {u.userType === 'admin' ? '관리자' : u.canView ? '열람' : '미승인'}

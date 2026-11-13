@@ -7,12 +7,14 @@ import { Button } from '../../../ui';
 
 const FORMATS: QuizFormat[] = ['ox', 'mc3', 'mc5'];
 
-export function FormatPick({ snap, unitIds, scopeTitle, onPick, onClose }: {
+export function FormatPick({ snap, unitIds, scopeTitle, onPick, onClose, onMake }: {
   snap: SubjectSnapshot;
   unitIds?: Set<Id>;
   scopeTitle: string;
   onPick: (format: QuizFormat | null) => void;
   onClose: () => void;
+  /** ➕ 내 문제 만들기 */
+  onMake?: () => void;
 }) {
   const count = (f: QuizFormat | null) => {
     const b = quizBuckets(snap, unitIds, f);
@@ -26,7 +28,7 @@ export function FormatPick({ snap, unitIds, scopeTitle, onPick, onClose }: {
         <Button size="small" variant="ghost" aria-label="문제 닫기" onClick={onClose}><X size={16} aria-hidden /></Button>
       </header>
       {total.all === 0 ? (
-        <div className="qp-empty"><p>이 범위에는 아직 문제가 없어요.</p></div>
+        <div className="qp-empty"><p>이 범위에는 아직 문제가 없어요.</p>{onMake && <Button variant="primary" onClick={onMake}>➕ 내 문제 만들기</Button>}</div>
       ) : (
         <div className="fp-list">
           <p className="muted">어떤 유형을 풀까요? (안 푼 문제·틀린 문제부터 나와요)</p>
@@ -43,6 +45,7 @@ export function FormatPick({ snap, unitIds, scopeTitle, onPick, onClose }: {
             <strong>전부 섞어서</strong>
             <span className="muted">{total.all}문제</span>
           </button>
+          {onMake && <button className="fp-btn fp-make" onClick={onMake}><strong>➕ 내 문제 만들기</strong><span className="muted">AI로 · 직접</span></button>}
         </div>
       )}
     </section>

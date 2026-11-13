@@ -344,6 +344,31 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
       return url;
     },
 
+    // 내 문제 (mock: 로그인 없음 — 만든 사람은 mock 사용자, 승인은 바로 반영)
+    addMyQuizzes: (subjectId, quizzes) =>
+      write((d) => {
+        const unitOf = new Map(d.blocks.map((b) => [b.id, b.nodeId]));
+        return quizzes.map((q) => {
+          const covered = [...new Set(q.blockIds.map((b) => must(unitOf.get(b), '항목')))];
+          const row: Quiz = { ...q, id: uuid(), subjectId, nodeId: covered[0]!, coveredNodeIds: covered, source: 'ai', retired: false, createdAt: now(), authorId: MOCK_USER_ID, share: 'private' };
+          d.quizzes.push(row);
+          return row.id;
+        });
+      }),
+    setMyQuizShare: (quizId, share) =>
+      write((d) => {
+        must(d.quizzes.find((q) => q.id === quizId && q.authorId === MOCK_USER_ID), '내 문제').share = share;
+      }),
+    retireMyQuiz: (quizId) =>
+      write((d) => {
+        must(d.quizzes.find((q) => q.id === quizId && q.authorId === MOCK_USER_ID), '내 문제').retired = true;
+      }),
+    listQuizRequests: async () => (await db()).quizzes.filter((q) => q.share === 'requested' && !q.retired).map((q) => ({ ...q, author: { name: '나', email: 'mock' } })),
+    reviewQuiz: (quizId, approve) =>
+      write((d) => {
+        must(d.quizzes.find((q) => q.id === quizId), '문제').share = approve ? 'shared' : 'rejected';
+      }),
+
     retireQuiz: (id) =>
       write((d) => {
         must(d.quizzes.find((q) => q.id === id), '문제').retired = true;

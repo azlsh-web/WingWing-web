@@ -15,6 +15,7 @@ import { Button } from '../../ui';
 import { Postits } from './notes/Postits';
 import { Workbook } from './quiz/Workbook';
 import { FormatPick } from './quiz/FormatPick';
+import { MyQuizMaker } from './quiz/MyQuizMaker';
 import { QuizPanel } from './quiz/QuizPanel';
 import { unitsWithContent } from './notes/content';
 import { Reading } from './notes/Reading';
@@ -30,7 +31,7 @@ import './subject.css';
 const EXAM_LABEL = { 'open-book': '오픈북', 'closed-book': '클로즈북', undecided: '방식 미정' } as const;
 
 /** 3열: 포스트잇 / 🪄 / ⚔️ 도전 = 지금 범위의 문제 바로 풀기 (만들기 화면 Challenge는 나중에 다시 연결) */
-type Side = { kind: 'postit' } | { kind: 'magic' } | { kind: 'solve'; scopeId: Id | null; visit: number; format?: QuizFormat | null };
+type Side = { kind: 'postit' } | { kind: 'magic' } | { kind: 'solve'; scopeId: Id | null; visit: number; format?: QuizFormat | null; making?: boolean };
 
 
 export function SubjectScreen({ target, onHome, canEdit = true }: SubjectScreenProps) {
@@ -102,9 +103,13 @@ export function SubjectScreen({ target, onHome, canEdit = true }: SubjectScreenP
   const sidePanel =
     side.kind === 'magic' ? (
       <MagicPanel snap={snap} onClose={() => setSide({ kind: 'postit' })} onGo={(id) => { setTab('study'); select(id); }} />
+    ) : side.kind === 'solve' && side.making ? (
+      <MyQuizMaker snap={snap} units={solveScope ? unitsInScope(tree, [solveScope.id]) : unitsInScope(tree)} scopeTitle={solveScope?.label ?? snap.subject.name}
+        onClose={() => setSide({ ...side, making: false, format: undefined })} />
     ) : side.kind === 'solve' && side.format === undefined ? (
       <FormatPick snap={snap} unitIds={solveUnits} scopeTitle={solveScope?.label ?? snap.subject.name}
-        onPick={(format) => setSide({ ...side, format, visit: Date.now() })} onClose={() => setSide({ kind: 'postit' })} />
+        onPick={(format) => setSide({ ...side, format, visit: Date.now() })} onClose={() => setSide({ kind: 'postit' })}
+        onMake={() => setSide({ ...side, making: true })} />
     ) : side.kind === 'solve' ? (
       <QuizPanel key={side.visit} snap={snap} title={`⚔️ ${side.format ? QUIZ_FORMAT_LABEL[side.format] : '전부'}`} scopeTitle={solveScope?.label ?? snap.subject.name} initialFilter="auto"
         unitIds={solveUnits} format={side.format} layoutNote={layoutNote} onCurrent={onCurrentQuiz}

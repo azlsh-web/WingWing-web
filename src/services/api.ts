@@ -96,6 +96,9 @@ export const subjectAPI = {
   createNote: (id: string, row: Row) => data(api.post<Data<Row>>(`/api/subjects/${id}/notes`, row)),
   updateNote: (noteId: string, markdown: string) => data(api.patch<Data<Row>>(`/api/notes/${noteId}`, { markdown })),
   deleteNote: (noteId: string) => api.delete<void>(`/api/notes/${noteId}`),
+  addMyQuizzes: (id: string, quizzes: Row[]) => data(api.post<Data<{ ids: string[] }>>(`/api/subjects/${id}/my-quizzes`, { quizzes })),
+  setMyQuizShare: (quizId: string, share: string) => api.put<void>(`/api/my-quizzes/${quizId}/share`, { share }),
+  retireMyQuiz: (quizId: string) => api.post<void>(`/api/my-quizzes/${quizId}/retire`),
 };
 
 /** 서버가 준 서명 업로드 자리 */
@@ -120,6 +123,8 @@ export const adminAPI = {
   saveRevision: (blockId: string, row: Row) => data(api.post<Data<Row>>(`/api/admin/blocks/${blockId}/revisions`, row)),
   deleteBlock: (id: string) => api.delete<void>(`/api/admin/blocks/${id}`),
   retireQuiz: (id: string) => api.post<void>(`/api/admin/quizzes/${id}/retire`),
+  listQuizRequests: () => data(api.get<Data<Row[]>>('/api/admin/quiz-requests')),
+  reviewQuiz: (id: string, approve: boolean) => api.post<void>(`/api/admin/quizzes/${id}/review`, { approve }),
   applyPlan: (subjectId: string, p: Row) => data(api.post<Data<Row>>(`/api/admin/subjects/${subjectId}/apply`, { p })),
   undoApplyJob: (jobId: string) => api.post<void>(`/api/admin/apply-jobs/${jobId}/undo`),
   listApplyJobs: (subjectId: string) => data(api.get<Data<Row[]>>(`/api/admin/subjects/${subjectId}/apply-jobs`)),

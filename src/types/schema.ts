@@ -214,6 +214,11 @@ export type LectureSession = {
 /** ox·mc3·mc5는 choices로 자동 채점, short는 정답을 보고 자기 채점 (D5) */
 export type QuizFormat = 'ox' | 'mc3' | 'mc5' | 'short';
 export type QuizSource = 'ai' | 'past-exam';
+export type QuizShare = 'private' | 'requested' | 'shared' | 'rejected';
+/** 내가 만든 문제 저장 입력 (id·과목·단원은 서버가 정한다) */
+export type MyQuizInput = Pick<Quiz, 'format' | 'question' | 'choices' | 'answerIndex' | 'explanation' | 'contentHash'> & { blockIds: Id[] };
+/** 관리 화면: 공유 신청된 문제 */
+export type QuizRequest = Pick<Quiz, 'id' | 'subjectId' | 'nodeId' | 'format' | 'question' | 'choices' | 'answerIndex' | 'explanation' | 'createdAt'> & { subjectName?: string; author: { name: string; email: string } | null };
 
 export const QUIZ_FORMAT_LABEL: Record<QuizFormat, string> = {
   ox: 'OX',
@@ -249,6 +254,10 @@ export type Quiz = {
 
   contentHash: string; // 지문+선지+정답의 해시. 중복 제외와 "수정된 문제" 표시에 쓴다
   retired: boolean;
+  /** 내가 만드는 문제: 만든 사람(없으면 공식 = 관리자 워크플로) */
+  authorId?: Id;
+  /** private = 나만, requested = 공유 신청, shared = 모두, rejected = 거절(나만). 공식은 shared */
+  share?: QuizShare;
   createdAt: IsoDateTime;
 };
 

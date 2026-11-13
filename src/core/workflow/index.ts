@@ -2,6 +2,7 @@
 export * from './format';
 export * from './check';
 export * from './plan';
+export * from './mine';
 
 import { checkResult, type WfConfig, type WfParsed, type WfReport } from './check';
 import { parseQuizzes, parseSkeleton, parseSupplements } from './format';

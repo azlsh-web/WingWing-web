@@ -575,3 +575,25 @@
 .pet-pop button:hover:not(:disabled), .pet-pop button.on { background: var(--color-accent-soft); }
 .pet-pop button:disabled { opacity: 0.5; cursor: default; }
 .pet-pop hr { margin: var(--space-1) 0; border: 0; border-top: 1px solid var(--color-border); }
+
+/* ➕ 내 문제 만들기 */
+.fp-make { border-style: dashed; }
+.mq-tabs { display: flex; gap: var(--space-1); }
+.mq-tabs button { flex: 1; padding: var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); color: inherit; font: inherit; cursor: pointer; }
+.mq-tabs button.on { border-color: var(--color-accent); background: var(--color-accent-soft); }
+.mq-body { display: grid; gap: var(--space-3); }
+.mq-steps { margin: 0; padding-left: 1.2em; display: grid; gap: var(--space-3); }
+.mq-steps li { display: grid; gap: var(--space-2); }
+.mq-row { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.mq-check { display: inline-flex; align-items: center; gap: 4px; }
+.mq-text { font-family: var(--font-mono, monospace); font-size: var(--text-sm); }
+.mq-check-result { display: grid; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius); }
+.mq-check-result p, .mq-check-result ul { margin: 0; }
+.mq-bad { color: var(--color-danger, #d33); }
+.mq-hand label { display: grid; gap: 4px; }
+.mq-choice { display: grid; grid-template-columns: auto 1fr 1.4fr; gap: var(--space-2); align-items: center; }
+.mq-note { font-size: var(--text-sm); }
+/* 📒 내 문제 표시·공유 */
+.wb-mine { font-size: 0.85em; }
+.wb-mine-acts { display: flex; gap: var(--space-2); align-items: center; padding: 2px 0 var(--space-2) 2.2em; font-size: var(--text-sm); }
+.wb-mine-acts button { padding: 0 var(--space-2); border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); color: inherit; font: inherit; cursor: pointer; }

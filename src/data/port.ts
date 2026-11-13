@@ -2,7 +2,7 @@
  * DataPort — UI가 데이터에 접근하는 유일한 길. mock(IndexedDB)과 Supabase가 같은 계약을 구현한다.
  * 소유: Lead. 메서드를 바꾸거나 추가하려면 `제안:`.
  */
-import type { UserNote,
+import type { MyQuizInput, QuizRequest, QuizShare, UserNote,
   AIApplyJob,
   ApplyPlan,
   Asset,
@@ -98,6 +98,14 @@ export interface DataPort {
 
   // 문제
   retireQuiz(id: Id): Promise<void>;
+
+  // 내가 만드는 문제 — 열람자도. 만든 문제는 나만, 공유 신청 → 관리자 승인이면 모두
+  addMyQuizzes(subjectId: Id, quizzes: MyQuizInput[]): Promise<Id[]>;
+  setMyQuizShare(quizId: Id, share: Extract<QuizShare, 'requested' | 'private'>): Promise<void>;
+  retireMyQuiz(quizId: Id): Promise<void>;
+  /** 관리자: 공유 신청 목록 · 승인/거절 */
+  listQuizRequests(): Promise<QuizRequest[]>;
+  reviewQuiz(quizId: Id, approve: boolean): Promise<void>;
   addAttempt(input: Pick<QuizAttempt, 'quizId' | 'selectedChoice' | 'isCorrect' | 'contentHash'>): Promise<QuizAttempt>;
   saveQuizUserState(input: { quizId: Id; bookmarked?: boolean; feedbackMemo?: string }): Promise<QuizUserState>;
 
