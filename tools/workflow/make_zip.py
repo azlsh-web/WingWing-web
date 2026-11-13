@@ -2,6 +2,7 @@
 
     python -I tools/workflow/make_zip.py 생명과학 8장          펫쌤 설명 + 문제
     python -I tools/workflow/make_zip.py 생명과학 7장 --펫쌤   펫쌤 설명만 다시 (예전 결과는 이전_펫쌤.md로)
+    python -I tools/workflow/make_zip.py 생명과학 7장 8장     여러 장을 zip 하나로 (장별 폴더, 한 번에 맡기기)
 
 넣는 것: 0_먼저읽기.md(붙여 넣을 프롬프트) · 지시서 2개 · 뼈대.md · 그 장 수업 전사본 · Work/<장>/연습문제.md(있으면)
 결과: <과목>/Work/<장>/zip/<장>_펫쌤_문제.zip  — AI가 준 펫쌤.md·문제.md는 <과목>/Work/<장>/에 넣고 check로 검사한다.
@@ -46,34 +47,59 @@ PROMPT_SUPP = """# {subject} {chapter} — 펫쌤 설명(듣기 설명) 만들�
 """
 
 
-def main() -> None:
-    subject, chapter = sys.argv[1], sys.argv[2]
-    only_supp = "--펫쌤" in sys.argv[3:]
-    base = ROOT / subject
-    cfg = json.loads((base / "Work" / "과목.json").read_text(encoding="utf-8"))
+def add_chapter(z: zipfile.ZipFile, base: Path, cfg: dict, subject: str, chapter: str, only_supp: bool, prefix: str) -> int:
+    """한 장의 자료를 zip에 담는다 (prefix = 여러 장이면 "7장/")"""
     ch = cfg["chapters"][chapter]
     work = base / "Work" / chapter
     skeleton = (work / "뼈대.md").read_text(encoding="utf-8")
     items = sum(1 for line in skeleton.splitlines() if line.startswith("▸ "))
     units = sum(1 for line in skeleton.splitlines() if line.startswith("### "))
-    out = work / "zip" / (f"{chapter}_펫쌤.zip" if only_supp else f"{chapter}_펫쌤_문제.zip")
-    out.parent.mkdir(parents=True, exist_ok=True)
     guide = ROOT / "tools" / "workflow" / "지시서"
+    if only_supp:
+        z.writestr(prefix + "0_먼저읽기.md", PROMPT_SUPP.format(subject=subject, chapter=chapter, items=items, units=units))
+        if (work / "펫쌤.md").exists():
+            z.write(work / "펫쌤.md", prefix + "이전_펫쌤.md")
+    else:
+        z.writestr(prefix + "0_먼저읽기.md", PROMPT.format(subject=subject, chapter=chapter, items=items))
+        z.write(guide / "문제.md", prefix + "지시서_문제.md")
+    z.write(guide / "펫쌤.md", prefix + "지시서_펫쌤.md")
+    z.writestr(prefix + "뼈대.md", skeleton)
+    for date, path in ch["lectures"].items():
+        z.write(base / path, f"{prefix}전사본_{date}.txt")
+    if not only_supp and (work / "연습문제.md").exists():
+        z.write(work / "연습문제.md", prefix + "연습문제.md")
+    return items
+
+
+MULTI = """# {subject} {chapters} — 한 번에 만들기
+
+폴더({folders})마다 `0_먼저읽기.md`가 있어요. 각 폴더의 자료만 보고, 그 폴더의 0_먼저읽기.md와 지시서대로 만들어 주세요.
+결과는 **다운로드할 수 있는 파일**로: {outputs} (또는 그 파일들을 담은 zip).
+- 앞 장부터 차례로. 길어서 한 번에 못 쓰면 이어서 써 달라고 하면 돼요.
+- 장끼리 자료를 섞지 않아요(각 장의 결과에는 그 장 뼈대의 키만).
+"""
+
+
+def main() -> None:
+    """python -I tools/workflow/make_zip.py <과목> <장> [<장> …] [--펫쌤]  — 장이 여럿이면 zip 하나에 장별 폴더로"""
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    only_supp = "--펫쌤" in sys.argv[1:]
+    subject, chapters = args[0], args[1:]
+    base = ROOT / subject
+    cfg = json.loads((base / "Work" / "과목.json").read_text(encoding="utf-8"))
+    kind = "펫쌤" if only_supp else "펫쌤_문제"
+    multi = len(chapters) > 1
+    out = (base / "Work" / "zip" / f"{subject}_{'-'.join(chapters)}_{kind}.zip") if multi else (base / "Work" / chapters[0] / "zip" / f"{chapters[0]}_{kind}.zip")
+    out.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
-        if only_supp:
-            z.writestr("0_먼저읽기.md", PROMPT_SUPP.format(subject=subject, chapter=chapter, items=items, units=units))
-            if (work / "펫쌤.md").exists():
-                z.write(work / "펫쌤.md", "이전_펫쌤.md")
-        else:
-            z.writestr("0_먼저읽기.md", PROMPT.format(subject=subject, chapter=chapter, items=items))
-            z.write(guide / "문제.md", "지시서_문제.md")
-        z.write(guide / "펫쌤.md", "지시서_펫쌤.md")
-        z.writestr("뼈대.md", skeleton)
-        for date, path in ch["lectures"].items():
-            z.write(base / path, f"전사본_{date}.txt")
-        if not only_supp and (work / "연습문제.md").exists():
-            z.write(work / "연습문제.md", "연습문제.md")
-    print(f"{out} ({out.stat().st_size // 1024}KB, 항목 {items}개)")
+        total = 0
+        for c in chapters:
+            total += add_chapter(z, base, cfg, subject, c, only_supp, f"{c}/" if multi else "")
+        if multi:
+            names = ["펫쌤.md"] if only_supp else ["펫쌤.md", "문제.md"]
+            outputs = ", ".join(f"`{c}_{n}`" for c in chapters for n in names)
+            z.writestr("0_먼저읽기.md", MULTI.format(subject=subject, chapters="·".join(chapters), folders=", ".join(f"`{c}/`" for c in chapters), outputs=outputs))
+    print(f"{out} ({out.stat().st_size // 1024}KB, 항목 {total}개)")
 
 
 if __name__ == "__main__":

@@ -41,9 +41,9 @@ Q mc3 | a2 b1
 describe('워크플로 결과 형식', () => {
   it('읽고 검사하고 반영 계획을 만든다', () => {
     const { parsed, report } = readResult({ skeleton, supplements, quizzes }, cfg);
-    expect(report.errors).toEqual([]);
+    // 일부러 빠뜨린 것(7.2 브릿지, b1 설명, 유형)은 오류로 잡힌다 — 반영 계획은 그래도 만들어 본다
+    expect(report.errors.map((e) => e.message)).toEqual(expect.arrayContaining(['"7.2 소진화"에 브릿지가 없어요', '항목 b1에 풀어 설명이 없어요', '항목 a1에 mc3·mc5 문제가 없어요']));
     expect(report.stats).toMatchObject({ units: 2, items: 3, supplements: 4, lectureNotes: 2, quizzes: 2, covered: 3, coveredByFormat: { ox: 1, mc3: 2, mc5: 0 } });
-    expect(report.warnings.map((w) => w.message)).toContain('항목 a1에 mc3·mc5 문제가 없어요');
 
     let n = 0;
     const plan = buildPlan(parsed, { subjectId: 's', materialIds: { 교재: 'm' }, afterPosition: null, requestId: 'wf_7', now: '2026-11-13T00:00:00Z', newId: () => `id${n++}` });
@@ -60,8 +60,6 @@ describe('워크플로 결과 형식', () => {
     const bridge = plan.blocks.find((b) => b.kind === 'bridge')!;
     const unitItems = plan.blocks.filter((b) => b.nodeId === bridge.nodeId && b.kind === 'concept');
     expect(unitItems.every((b) => bridge.position < b.position)).toBe(true);
-    expect(report.warnings.map((w) => w.message)).toContain('"7.2 소진화"에 브릿지가 없어요');
-    expect(report.warnings.map((w) => w.message)).toContain('항목 b1에 풀어 설명이 없어요');
     expect(supp[2]!.note).toEqual({ style: 'emphasis', lectureDate: '2026-10-29' });
     const q = plan.quizzes[1]!;
     expect(q.coveredNodeIds).toHaveLength(2);

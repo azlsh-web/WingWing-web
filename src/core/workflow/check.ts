@@ -1,6 +1,8 @@
 /**
  * 검사기: 결과 파일 셋이 반영해도 되는지 본다. errors가 하나라도 있으면 반영하지 않는다.
- * warnings는 반영은 되지만 사람이 볼 것(문제가 없는 항목 등). 실행 기록에 그대로 남긴다.
+ * 빠짐없이 규칙(단원마다 브릿지, 항목마다 풀어 설명, 항목마다 OX·3지·5지)은 오류다 — 생명과학 7·8장에서
+ * 경고로 두었다가 빠진 채 반영돼 다시 만든 일이 있었다(docs/WORKFLOW.md "교훈").
+ * warnings는 반영은 되지만 사람이 볼 것(출처 쪽 없음 등). 실행 기록에 그대로 남긴다.
  */
 import { allItems, type WfHeading, type WfProblem, type WfQuiz, type WfSource, type WfSupplement } from './format';
 
@@ -111,12 +113,13 @@ export function checkResult(r: WfParsed, cfg: WfConfig): WfReport {
   }
   // 항목마다 OX·3지·5지가 하나씩 있어야 ⚔️에서 어느 유형을 골라도 모든 항목이 나온다
   if (r.supplements.length) {
-    for (const u of new Set(items.map((x) => x.unit))) if (!bridged.has(u)) warn('펫쌤.md', u.line, `"${u.label}"에 브릿지가 없어요`);
-    for (const { item } of items) if (!explained.has(item.key)) warn('펫쌤.md', item.line, `항목 ${item.key}에 풀어 설명이 없어요`);
+    for (const u of new Set(items.map((x) => x.unit))) if (!bridged.has(u)) err('펫쌤.md', u.line, `"${u.label}"에 브릿지가 없어요`);
+    for (const { item } of items) if (!explained.has(item.key)) err('펫쌤.md', item.line, `항목 ${item.key}에 풀어 설명이 없어요`);
   }
   for (const { item } of items) {
     const missing = (['ox', 'mc3', 'mc5'] as const).filter((f) => !coveredBy[f]!.has(item.key));
-    if (missing.length) warn('문제.md', item.line, `항목 ${item.key}에 ${missing.join('·')} 문제가 없어요`);
+    // 2026-11-13 교훈: 유형이 빠지면 ⚔️ 유형 고르기에서 그 항목이 안 나온다 → 반영을 막는다
+    if (missing.length && r.quizzes.length) err('문제.md', item.line, `항목 ${item.key}에 ${missing.join('·')} 문제가 없어요`);
   }
 
   return {
