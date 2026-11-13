@@ -19,3 +19,7 @@
 {"at":"2026-11-13T08:08:07.981Z","step":"check","chapter":"7장","ok":true,"ms":10,"bytes":100865,"errors":0,"warnings":0,"stats":{"units":8,"items":55,"supplements":68,"lectureNotes":40,"hype":0,"quizzes":139,"covered":55,"byFormat":{"ox":55,"mc3":53,"mc5":31},"coveredByFormat":{"ox":55,"mc3":55,"mc5":55}},"note":""}
 {"at":"2026-11-13T08:09:24.562Z","step":"register","chapter":"7장","ok":true,"materials":2,"lectures":1}
 {"at":"2026-11-13T08:09:33.800Z","step":"register","chapter":"8장","ok":true,"materials":2,"lectures":2}
+{"at":"2026-11-13T08:43:38.525Z","step":"check","chapter":"7장","ok":true,"ms":8,"bytes":128203,"errors":0,"warnings":0,"stats":{"units":8,"items":55,"supplements":131,"lectureNotes":75,"hype":63,"quizzes":139,"covered":55,"byFormat":{"ox":55,"mc3":53,"mc5":31},"coveredByFormat":{"ox":55,"mc3":55,"mc5":55}},"note":"🔥 도파민 펫쌤(ChatGPT, 반말)"}
+{"at":"2026-11-13T08:43:42.269Z","step":"check","chapter":"8장","ok":true,"ms":15,"bytes":157380,"errors":0,"warnings":0,"stats":{"units":8,"items":42,"supplements":106,"lectureNotes":82,"hype":50,"quizzes":132,"covered":42,"byFormat":{"ox":42,"mc3":44,"mc5":46},"coveredByFormat":{"ox":42,"mc3":42,"mc5":42}},"note":"🔥 도파민 펫쌤(ChatGPT, 반말)"}
+{"at":"2026-11-13T08:44:35.882Z","step":"voice","chapter":"7장","ok":true,"jobId":"25ca13cc-058a-42e5-b328-59d7eeb9176e","blocks":63}
+{"at":"2026-11-13T08:44:41.822Z","step":"voice","chapter":"8장","ok":true,"jobId":"7aec73f9-2630-4d46-8ea1-08910369aa18","blocks":50}

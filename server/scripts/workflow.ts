@@ -5,7 +5,8 @@ import { PDFDocument } from "pdf-lib";
 import { BUCKET, getSupabase, throwDatabaseError } from "../src/config/supabase";
 import { runAs } from "../src/services/content.service";
 import type { AppUser } from "../src/types/auth.types";
-import { allItems, buildPlan, readResult, type WfConfig, type WfParsed, type WfReport } from "../../src/core/workflow";
+import { allItems, buildPlan, readResult, type WfConfig, type WfHeading, type WfParsed, type WfReport } from "../../src/core/workflow";
+import { positionBetween } from "../../src/core/position";
 import { toRow } from "../../src/data/http/rows";
 
 /**
@@ -13,6 +14,7 @@ import { toRow } from "../../src/data/http/rows";
  *   npm run workflow -- check <과목 폴더> <장>        결과 파일 셋 검사 (DB 안 씀)
  *   npm run workflow -- apply <과목 폴더> <장> [--note "고친 점"]   검사 통과 시 관리자 과목에 반영 (같은 장의 앞 반영은 되돌림)
  *   npm run workflow -- register <과목 폴더> <장>      내용은 그대로 두고 자료·수업 기록만 사이트와 같게 등록하고 반영됨으로 찍기
+ *   npm run workflow -- voice <과목 폴더> <장>         이미 반영한 장에 🔥 도파민 펫쌤(펫쌤_도파민.md)만 덧붙이기 — 필기·문제·친구 기록은 그대로
  * 원칙: 사이트(🪄·🎙·달력)에서 같은 일을 한 것과 똑같은 행을 남긴다 — 교재·강의노트는 materials, 녹음은 날짜별 lecture_sessions,
  * 반영 시각은 apply_plan의 applied_material_ids·applied_lecture_ids로 같은 트랜잭션에서.
  * 과목 폴더 = 저장소 루트의 <과목>/ (BaseData·Work가 있는 곳, git 제외). 실행 기록은 tools/workflow/기록/<과목>.jsonl
@@ -286,11 +288,84 @@ async function register(subjectDir: string, chapter: string) {
   log(cfg.subject.name, { step: "register", chapter, ok: true, materials: ids.length, lectures: lectureIds.length });
 }
 
+/**
+ * 이미 반영한 장에 🔥 도파민 펫쌤만 덧붙인다. 항목 키 → 지금 DB의 항목 블록은 단원 이름 + 단원 안 순서로 맞춘다
+ * (반영 명령이 뼈대 순서대로 넣었으므로). 같은 장의 앞 도파민 반영은 되돌리고 새로 넣는다. 요청 id wf:<장>:hype:<시각>
+ */
+async function voice(subjectDir: string, chapter: string) {
+  const { cfg, parsed, report } = load(subjectDir, chapter);
+  print(report);
+  if (report.errors.length) { process.exitCode = 1; return; }
+  const hype = parsed.supplements.filter((x) => x.voice === "hype");
+  if (!hype.length) throw new Error("펫쌤_도파민.md가 비었어요");
+  const user = await admin();
+  const subjectId = await ensureSubject(user, cfg);
+  const db = getSupabase();
+  const nodes = await db.from("nodes").select("id, label, kind").eq("subject_id", subjectId).eq("kind", "unit");
+  if (nodes.error) throwDatabaseError(nodes.error);
+  const unitByLabel = new Map(((nodes.data ?? []) as { id: string; label: string }[]).map((n) => [n.label, n.id]));
+  const units: WfHeading[] = [];
+  const walk = (h: WfHeading) => { if (h.items.length) units.push(h); h.children.forEach(walk); };
+  parsed.chapters.forEach(walk);
+  const unitIds = units.map((u) => { const id = unitByLabel.get(u.label); if (!id) throw new Error(`사이트에 단원 "${u.label}"이 없어요 — 먼저 apply`); return id; });
+  const blocks = await db.from("content_blocks").select("id, node_id, kind, position").in("node_id", unitIds);
+  if (blocks.error) throwDatabaseError(blocks.error);
+  const rows = (blocks.data ?? []) as { id: string; node_id: string; kind: string; position: string }[];
+  const keyToBlock = new Map<string, string>();
+  const keyToUnit = new Map<string, string>();
+  units.forEach((u, i) => {
+    const items = rows.filter((b) => b.node_id === unitIds[i] && b.kind === "concept").sort((a, b) => (a.position < b.position ? -1 : 1));
+    if (items.length !== u.items.length) throw new Error(`"${u.label}" 항목 수가 달라요 (사이트 ${items.length} · 뼈대 ${u.items.length}) — 순서로 맞출 수 없어요`);
+    u.items.forEach((it, j) => { keyToBlock.set(it.key, items[j]!.id); keyToUnit.set(it.key, unitIds[i]!); });
+  });
+
+  // 같은 장의 앞 도파민 반영 되돌리기
+  const prefix = `wf:${chapter}:hype:`;
+  const jobs = await db.from("ai_apply_jobs").select("id, request_id").eq("subject_id", subjectId).is("undone_at", null).like("request_id", `${prefix}%`);
+  if (jobs.error) throwDatabaseError(jobs.error);
+  for (const j of (jobs.data ?? []) as { id: string; request_id: string }[]) {
+    await runAs(user, "undo_apply_job", { p_job_id: j.id });
+    console.log(`앞 도파민 반영 ${j.request_id}를 되돌렸어요`);
+  }
+
+  const now = new Date().toISOString();
+  const jobId = crypto.randomUUID();
+  const first = new Map<string, string | null>();
+  const last = new Map<string, string | null>();
+  for (const id of unitIds) {
+    const mine = rows.filter((b) => b.node_id === id).map((b) => b.position).sort();
+    first.set(id, mine[0] ?? null);
+    last.set(id, mine[mine.length - 1] ?? null);
+  }
+  const newBlocks: Record<string, unknown>[] = [];
+  const revisions: Record<string, unknown>[] = [];
+  for (const x of hype) {
+    const nodeId = keyToUnit.get(x.anchor)!;
+    const blockId = crypto.randomUUID();
+    const revId = crypto.randomUUID();
+    const note = { style: x.style === "emphasis" ? "emphasis" : "explain", voice: "hype", ...(x.lectureDate ? { lectureDate: x.lectureDate } : {}) };
+    let position: string;
+    if (x.style === "bridge") { position = positionBetween(null, first.get(nodeId) ?? null); first.set(nodeId, position); }
+    else { position = positionBetween(last.get(nodeId) ?? null, null); last.set(nodeId, position); }
+    newBlocks.push({ id: blockId, node_id: nodeId, kind: x.style === "bridge" ? "bridge" : "supplement", position, current_revision_id: revId, ...(x.style === "bridge" ? {} : { anchor_block_id: keyToBlock.get(x.anchor) }), note });
+    revisions.push({ id: revId, block_id: blockId, markdown: x.markdown, media_keys: [], source: x.lectureDate ? "lecture" : "skeleton", apply_job_id: jobId, created_at: now });
+  }
+  const requestId = prefix + now;
+  const p = {
+    job: { id: jobId, subject_id: subjectId, request_id: requestId, action: "APPLY_TEXT", payload: { protocol: "wingwing/1", requestId, action: "APPLY_TEXT", mode: "auto", text: `${cfg.subject.name} ${chapter} 🔥 도파민 펫쌤 덧붙이기` }, created_ids: { nodes: [], blocks: newBlocks.map((b) => b.id), revisions: revisions.map((r) => r.id), quizzes: [], assets: [] }, applied_at: now },
+    nodes: [], summary_updates: [], blocks: newBlocks, revisions, block_pointers: [], quizzes: [], figure_keys: [],
+  };
+  await runAs(user, "apply_plan", { p });
+  console.log(`🔥 도파민 펫쌤 ${newBlocks.length}개를 덧붙였어요 (필기·문제·기록은 그대로)`);
+  log(cfg.subject.name, { step: "voice", chapter, ok: true, jobId, blocks: newBlocks.length });
+}
+
 async function main() {
   const [cmd, subjectDir, chapter, ...rest] = process.argv.slice(2);
   const note = rest[0] === "--note" ? rest.slice(1).join(" ") : "";
-  if (!cmd || !subjectDir || !chapter || !["check", "apply", "register"].includes(cmd))
-    throw new Error("사용법: npm run workflow -- check|apply|register <과목 폴더> <장> [--note \"고친 점\"]");
+  if (!cmd || !subjectDir || !chapter || !["check", "apply", "register", "voice"].includes(cmd))
+    throw new Error("사용법: npm run workflow -- check|apply|register|voice <과목 폴더> <장> [--note \"고친 점\"]");
+  if (cmd === "voice") return voice(subjectDir, chapter);
   if (cmd === "apply") return apply(subjectDir, chapter, note);
   if (cmd === "register") return register(subjectDir, chapter);
   const t0 = Date.now();
