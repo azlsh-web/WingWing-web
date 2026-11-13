@@ -2,18 +2,25 @@
  * 📒 오답노트 = 문제집. 개념 탭처럼 목차 순서대로 쭉(1열에서 범위), 문제마다 번호 · 지문 한 줄 · 형식 · 내 기록(✔✖).
  * 누르면 3열에서 그 문제를 푼다.
  */
+import { useState } from 'react';
 import { latestResults } from '../../../core';
 import type { Id, Quiz, QuizFormat, SubjectSnapshot, TreeNode } from '../../../types/schema';
 
 const FORMAT_SHORT: Record<QuizFormat, string> = { ox: 'OX', mc3: '3지', mc5: '5지', short: '단답' };
+const PICKS: (QuizFormat | 'all')[] = ['all', 'ox', 'mc3', 'mc5'];
 /** 지문 첫 줄을 마크다운 기호 없이 */
 const firstLine = (md: string) => md.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/[*_`#>=$]/g, '').split('\n').map((x) => x.trim()).find(Boolean) ?? '(지문 없음)';
 
 export function Workbook({ snap, units, title, picked, onPick }: { snap: SubjectSnapshot; units: TreeNode[]; title: string; picked: Id | null; onPick: (quiz: Quiz) => void }) {
-  const live = snap.quizzes.filter((q) => !q.retired);
+  const [format, setFormat] = useState<QuizFormat | 'all'>('all');
+  const [wrongOnly, setWrongOnly] = useState(false);
+  const unitIds = new Set(units.map((u) => u.id));
+  const inScope = snap.quizzes.filter((q) => !q.retired && unitIds.has(q.nodeId));
+  const latestAll = latestResults(snap.attempts);
+  // 유형·틀린 것만으로 거른다 (개수는 거르기 전 범위 기준)
+  const live = inScope.filter((q) => (format === 'all' || q.format === format) && (!wrongOnly || latestAll.get(q.id) === false));
   const attemptsOf = new Map<Id, boolean[]>();
   for (const a of [...snap.attempts].sort((x, y) => Date.parse(x.at) - Date.parse(y.at))) attemptsOf.set(a.quizId, [...(attemptsOf.get(a.quizId) ?? []), a.isCorrect]);
-  const latest = latestResults(snap.attempts);
   const starred = new Set(snap.quizStates.filter((s) => s.bookmarked).map((s) => s.quizId));
   // 번호는 목차 순서대로 1부터 이어서
   const groups = units.map((u) => ({ unit: u, quizzes: live.filter((q) => q.nodeId === u.id) })).filter((g) => g.quizzes.length)
@@ -22,7 +29,18 @@ export function Workbook({ snap, units, title, picked, onPick }: { snap: Subject
   return (
     <div className="wb">
       <h1 className="wb-title">{title}</h1>
-      {!groups.length && <p className="muted">이 범위에는 아직 문제가 없어요. 문제가 들어오면 여기서 풀 수 있어요.</p>}
+      <div className="wb-filters" role="group" aria-label="문제 거르기">
+        {PICKS.map((f) => {
+          const n = inScope.filter((q) => (f === 'all' || q.format === f) && (!wrongOnly || latestAll.get(q.id) === false)).length;
+          return (
+            <button key={f} aria-pressed={format === f} className={format === f ? 'on' : ''} disabled={!n && format !== f} onClick={() => setFormat(f)}>
+              {f === 'all' ? '전부' : FORMAT_SHORT[f]} <b>{n}</b>
+            </button>
+          );
+        })}
+        <button aria-pressed={wrongOnly} className={`wb-wrong ${wrongOnly ? 'on' : ''}`} onClick={() => setWrongOnly(!wrongOnly)}>✖ 틀린 것만</button>
+      </div>
+      {!groups.length && <p className="muted">{inScope.length ? '고른 조건에 맞는 문제가 없어요.' : '이 범위에는 아직 문제가 없어요. 문제가 들어오면 여기서 풀 수 있어요.'}</p>}
       {groups.map(({ unit, quizzes, from }) => (
         <section key={unit.id} className="wb-unit">
           <h2>{unit.label}</h2>
@@ -30,7 +48,7 @@ export function Workbook({ snap, units, title, picked, onPick }: { snap: Subject
             {quizzes.map((q, i) => {
               const n = from + i;
               const tries = attemptsOf.get(q.id) ?? [];
-              const last = latest.get(q.id);
+              const last = latestAll.get(q.id);
               return (
                 <li key={q.id}>
                   <button className={`wb-row ${picked === q.id ? 'on' : ''} ${last === false ? 'wrong' : ''}`} onClick={() => onPick(q)} aria-current={picked === q.id}>

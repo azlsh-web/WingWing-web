@@ -13,7 +13,9 @@ import { clockNow, compareTermDesc, liveSession, pendingTranscripts, subjectTerm
 import { useAllSnapshots, useData } from '../../data/DataProvider';
 import type { SubjectSnapshot } from '../../types/schema';
 import { Button, Modal, useToast } from '../../ui';
+import { tourSeen } from '../../ui/Tour';
 import { DayPanel } from './DayPanel';
+import { HOME_TOUR_KEY, HomeTour } from './HomeTour';
 import { SubjectCard, type HomeSide } from './SubjectCard';
 import { SubjectForm } from './SubjectForm';
 import { DEMO_NAME, createDemoSubject } from './demo';
@@ -31,6 +33,7 @@ const loadTerm = (): string | null => { try { return localStorage.getItem(TERM_K
 export function HomeScreen({ onOpen, renderMagic }: HomeScreenProps) {
   const { snapshots, pending } = useAllSnapshots();
   const [creating, setCreating] = useState(false);
+  const [touring, setTouring] = useState(() => !tourSeen(HOME_TOUR_KEY));
   const [side, setSide] = useState<HomeSide>(null);
   const [managing, setManaging] = useState(false);
   const [deleting, setDeleting] = useState<SubjectSnapshot | null>(null);
@@ -147,6 +150,8 @@ export function HomeScreen({ onOpen, renderMagic }: HomeScreenProps) {
         <select className="term-select" aria-label="학기" value={termKey(term)} onChange={(e) => pickTerm(e.target.value)}>
           {termList.map((t) => <option key={termKey(t)} value={termKey(t)}>{termLabel(t)}</option>)}
         </select>
+        <span className="home-spacer" />
+        <button className="home-help" data-tour="home-help" onClick={() => setTouring(true)} aria-label="사용법 다시 보기" title="사용법 다시 보기">❔</button>
       </header>
 
       <aside className="home-side" aria-label="내 과목">
@@ -207,6 +212,8 @@ export function HomeScreen({ onOpen, renderMagic }: HomeScreenProps) {
         {sideSnap && side?.kind === 'magic' && renderMagic(sideSnap.subject.id, () => setSide(null), (nodeId) => onOpen({ subjectId: sideSnap.subject.id, nodeId }))}
         {sideSnap && side?.kind === 'day' && side.date && <DayPanel key={side.date} snap={sideSnap} date={side.date} now={now} onClose={() => setSide(null)} />}
       </aside>
+
+      {touring && !pending && inTerm.length > 0 && <HomeTour onClose={() => setTouring(false)} />}
 
       {creating && (
         <SubjectForm defaultTerm={term} nextOrder={inTerm.length} onClose={() => setCreating(false)}

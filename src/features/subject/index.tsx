@@ -20,8 +20,8 @@ import { unitsWithContent } from './notes/content';
 import { Reading } from './notes/Reading';
 import { Toc } from './notes/Toc';
 import { MagicPanel } from './magic/MagicPanel';
-import { Tour } from './Tour';
-import { tourSeen } from './tourSeen';
+import { SUBJECT_TOUR_KEY, SubjectTour } from './Tour';
+import { tourSeen } from '../../ui/Tour';
 import { useUploads } from './magic/uploads';
 import './subject.css';
 
@@ -49,7 +49,7 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
   const mastery = useMemo(() => (snap ? computeMastery(tree, snap.quizzes, snap.attempts) : new Map()), [snap, tree]);
   const [listenHost, setListenHost] = useState<HTMLElement | null>(null);
   // 처음 들어오면 한 번 사용법 안내 (내용이 있는 과목에서만)
-  const [touring, setTouring] = useState(() => !tourSeen());
+  const [touring, setTouring] = useState(() => !tourSeen(SUBJECT_TOUR_KEY));
   const onActiveUnit = useCallback((id: Id) => setActiveUnitId(id), []);
 
   if (isError) return <div className="subject-msg">과목을 불러오지 못했어요. <Button size="small" onClick={() => void refetch()}>다시 시도</Button></div>;
@@ -129,7 +129,7 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
         </button>
         <button className="magic-btn" onClick={() => { setTab('study'); setSide({ kind: 'postit' }); setTouring(true); }} aria-label="사용법 다시 보기" title="사용법 다시 보기">❔</button>
       </header>
-      {touring && tab === 'study' && tree.length > 0 && <Tour onClose={() => setTouring(false)} />}
+      {touring && tab === 'study' && tree.length > 0 && <SubjectTour onClose={() => setTouring(false)} />}
 
       <div className={`subject-grid mode-${mode}`}>
         <aside className="col col-1 col-scroll" data-tour="toc">
