@@ -52,11 +52,11 @@ docs/                  이 지도, AUTH.md, ORCA_SETUP.md, archive/
 | 무엇 | 어디 |
 |---|---|
 | 항목(▸) 하나 = `concept` 블록 하나, 단원 안 `position` 순서 | `ContentBlock` |
-| 펫쌤 설명 = `supplement` 블록, `anchorBlockId` 항목 아래, `note: {style: explain\|emphasis, lectureDate}` | `ContentBlock` |
+| 펫쌤 설명 = 단원 `bridge` 블록(들어가며, 단원 맨 앞) + 항목마다 `supplement` 블록(`anchorBlockId` 아래, `note: {style: explain\|emphasis, lectureDate?}`). AI 기본, 날짜 = 그 수업 전사본으로 보정 | `ContentBlock` |
 | 출처 쪽 `sources: [{materialId, from, through}]` — 고쳐도 이어받음(DB 트리거) | `BlockRevision`, 장 노드 `TreeNodeRow` |
 | 문제가 묻는 항목 `blockIds`, 선지마다 다시 볼 항목 `reviewBlockId` | `Quiz`, `QuizChoice` |
 | 몇 주차 자료 `week` | `Material` |
-| v1 옛 블록 `bridge`·`speech`는 읽기만 (옛 과목·사이트 🪄 왕복) | |
+| v1 옛 블록 `speech`는 읽기만 (옛 과목·사이트 🪄 왕복) | |
 
 마이그레이션: `supabase/migrations/20261113000000_content_v2.sql` (칸 추가만). 서버 테스트 `server/tests/migrations.postgres.ts`가 모든 마이그레이션을 PGlite에 올려 v2 칸이 `apply_plan → get_snapshot`으로 오가는지 본다.
 

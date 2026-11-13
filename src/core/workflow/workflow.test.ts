@@ -16,7 +16,11 @@ const skeleton = `# 7장 진화 사상과 소진화 {교재 138-155}
 소진화 = 대립유전자 빈도 변화
 `;
 
-const supplements = `▸ a2 설명 2026-10-29
+const supplements = `▸ a1 브릿지
+진화 사상이 어떻게 바뀌었는지 볼게요.
+▸ a1 설명
+아리스토텔레스는 생물이 안 변한다고 봤어요.
+▸ a2 설명 2026-10-29
 라마르크는 쓰면 커진다고 봤어요.
 ▸ b1 강조 2026-10-29
 시험에 나와요.
@@ -38,7 +42,7 @@ describe('워크플로 결과 형식', () => {
   it('읽고 검사하고 반영 계획을 만든다', () => {
     const { parsed, report } = readResult({ skeleton, supplements, quizzes }, cfg);
     expect(report.errors).toEqual([]);
-    expect(report.stats).toMatchObject({ units: 2, items: 3, supplements: 2, quizzes: 2, covered: 3, coveredByFormat: { ox: 1, mc3: 2, mc5: 0 } });
+    expect(report.stats).toMatchObject({ units: 2, items: 3, supplements: 4, lectureNotes: 2, quizzes: 2, covered: 3, coveredByFormat: { ox: 1, mc3: 2, mc5: 0 } });
     expect(report.warnings.map((w) => w.message)).toContain('항목 a1에 mc3·mc5 문제가 없어요');
 
     let n = 0;
@@ -51,17 +55,23 @@ describe('워크플로 결과 형식', () => {
     ]);
     expect(plan.nodes[0]!.sources).toEqual([{ materialId: 'm', from: 138, through: 155 }]);
     const supp = plan.blocks.filter((b) => b.kind === 'supplement');
-    expect(supp.map((b) => b.anchorBlockId)).toEqual([plan.keyToBlockId.a2, plan.keyToBlockId.b1]);
-    expect(supp[1]!.note).toEqual({ style: 'emphasis', lectureDate: '2026-10-29' });
+    expect(supp.map((b) => b.anchorBlockId)).toEqual([plan.keyToBlockId.a1, plan.keyToBlockId.a2, plan.keyToBlockId.b1]);
+    expect(supp[0]!.note).toEqual({ style: 'explain' });
+    const bridge = plan.blocks.find((b) => b.kind === 'bridge')!;
+    const unitItems = plan.blocks.filter((b) => b.nodeId === bridge.nodeId && b.kind === 'concept');
+    expect(unitItems.every((b) => bridge.position < b.position)).toBe(true);
+    expect(report.warnings.map((w) => w.message)).toContain('"7.2 소진화"에 브릿지가 없어요');
+    expect(report.warnings.map((w) => w.message)).toContain('항목 b1에 풀어 설명이 없어요');
+    expect(supp[2]!.note).toEqual({ style: 'emphasis', lectureDate: '2026-10-29' });
     const q = plan.quizzes[1]!;
     expect(q.coveredNodeIds).toHaveLength(2);
     expect(q.choices.map((c) => c.reviewBlockId)).toEqual([undefined, plan.keyToBlockId.b1, plan.keyToBlockId.a2]);
-    expect(plan.job.createdIds.revisions).toHaveLength(5);
+    expect(plan.job.createdIds.revisions).toHaveLength(7);
   });
 
   it('틀린 곳을 줄 번호와 함께 짚는다', () => {
     const bad = quizzes.replace('- [x] X | 맞아요', '- [ ] X | 맞아요').replace('Q mc3 | a2 b1', 'Q mc3 | a2 zz');
-    const { report } = readResult({ skeleton: skeleton.replace('{교재 146}', '{교재 160}').replace('fig:bio-7-01', 'fig:nope'), supplements: supplements.replace('2026-10-29', '2026-10-30'), quizzes: bad }, cfg);
+    const { report } = readResult({ skeleton: skeleton.replace('{교재 146}', '{교재 160}').replace('fig:bio-7-01', 'fig:nope'), supplements: supplements.replace('설명 2026-10-29', '설명 2026-10-30'), quizzes: bad }, cfg);
     const msgs = report.errors.map((e) => e.message).join('\n');
     expect(msgs).toContain('범위(138-155) 밖');
     expect(msgs).toContain('없는 그림 fig:nope');

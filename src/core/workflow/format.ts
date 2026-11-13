@@ -3,7 +3,7 @@
  * JSON 대신 사람이 읽고 고칠 수 있는 줄 형식이다. 줄 번호를 남겨 검사기가 "몇째 줄"을 짚게 한다.
  *
  * 뼈대.md   # 장 {교재 138-155}  /  ## 절  /  ### 단원  /  ▸ 키 {교재 140}  + 본문
- * 펫쌤.md   ▸ 키 설명|강조 2026-10-29  + 본문
+ * 펫쌤.md   ▸ 키 브릿지 [날짜] / ▸ 키 설명 [날짜] / ▸ 키 강조 날짜  + 본문 (날짜 = 그 수업 전사본으로 보정함)
  * 문제.md   Q ox|mc3|mc5 | 키 키  + 지문,  - [x] 선지 | 해설 | 다시 볼 키,  해설: 전체 해설
  */
 
@@ -20,7 +20,8 @@ export type WfHeading = {
   line: number;
 };
 
-export type WfSupplement = { anchor: string; style: 'explain' | 'emphasis'; lectureDate: string; markdown: string; line: number };
+/** bridge = 단원 브릿지(anchor 항목이 속한 단원의 맨 앞), explain = 항목 풀어 설명, emphasis = 수업 강조. lectureDate가 있으면 그 수업 전사본으로 보정한 것 */
+export type WfSupplement = { anchor: string; style: 'bridge' | 'explain' | 'emphasis'; lectureDate?: string; markdown: string; line: number };
 
 export type WfChoice = { text: string; explanation: string; review?: string; answer: boolean };
 
@@ -104,7 +105,7 @@ export function parseSkeleton(text: string, file = '뼈대.md'): { chapters: WfH
   return { chapters, problems };
 }
 
-const SUPP = /^▸\s+(\S+)\s+(설명|강조)\s+(\d{4}-\d{2}-\d{2})\s*$/;
+const SUPP = /^▸\s+(\S+)\s+(브릿지|설명|강조)(?:\s+(\d{4}-\d{2}-\d{2}))?\s*$/;
 
 /** 펫쌤.md → 펫쌤 설명 목록 */
 export function parseSupplements(text: string, file = '펫쌤.md'): { supplements: WfSupplement[]; problems: WfProblem[] } {
@@ -121,10 +122,10 @@ export function parseSupplements(text: string, file = '펫쌤.md'): { supplement
     const m = SUPP.exec(raw);
     if (m) {
       flush();
-      cur = { anchor: m[1]!, style: m[2] === '강조' ? 'emphasis' : 'explain', lectureDate: m[3]!, markdown: '', line: i + 1 };
+      cur = { anchor: m[1]!, style: m[2] === '강조' ? 'emphasis' : m[2] === '브릿지' ? 'bridge' : 'explain', ...(m[3] ? { lectureDate: m[3] } : {}), markdown: '', line: i + 1 };
       supplements.push(cur);
     } else if (raw.startsWith('▸')) {
-      problems.push({ file, line: i + 1, message: '"▸ 키 설명|강조 날짜" 모양이 아니에요' });
+      problems.push({ file, line: i + 1, message: '"▸ 키 브릿지|설명|강조 [날짜]" 모양이 아니에요' });
     } else if (cur) {
       buf.push(raw);
     } else if (raw.trim() && !raw.startsWith('#')) {

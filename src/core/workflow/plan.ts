@@ -73,14 +73,25 @@ export function buildPlan(r: WfParsed, ctx: WfPlanContext): WfPlan {
   // 펫쌤 설명: 붙는 항목과 같은 단원, 항목 뒤 순서 (화면은 anchorBlockId로 항목 아래에 모은다)
   const lastPos = new Map<Id, string>();
   for (const b of blocks) if (!lastPos.has(b.nodeId) || b.position > lastPos.get(b.nodeId)!) lastPos.set(b.nodeId, b.position);
+  const firstPos = new Map<Id, string>();
+  for (const b of blocks) if (!firstPos.has(b.nodeId) || b.position < firstPos.get(b.nodeId)!) firstPos.set(b.nodeId, b.position);
   for (const s of r.supplements) {
     const anchor = keyToBlockId[s.anchor]!;
     const nodeId = keyToUnitId[s.anchor]!;
+    const blockId = newId();
+    // 날짜가 있으면 수업 전사본으로 보정한 것(lecture), 없으면 AI 기본 설명(skeleton)
+    const revId = addRevision(blockId, s.markdown, s.lectureDate ? 'lecture' : 'skeleton');
+    const note = s.lectureDate ? { lectureDate: s.lectureDate } : {};
+    if (s.style === 'bridge') {
+      // 단원 브릿지: 단원 맨 앞 (화면·🎧가 항목보다 먼저)
+      const position = positionBetween(null, firstPos.get(nodeId) ?? null);
+      firstPos.set(nodeId, position);
+      blocks.push({ id: blockId, nodeId, kind: 'bridge', position, currentRevisionId: revId, note: { style: 'explain', ...note } });
+      continue;
+    }
     const position = positionBetween(lastPos.get(nodeId) ?? null, null);
     lastPos.set(nodeId, position);
-    const blockId = newId();
-    const revId = addRevision(blockId, s.markdown, 'lecture');
-    blocks.push({ id: blockId, nodeId, kind: 'supplement', position, currentRevisionId: revId, anchorBlockId: anchor, note: { style: s.style, lectureDate: s.lectureDate } });
+    blocks.push({ id: blockId, nodeId, kind: 'supplement', position, currentRevisionId: revId, anchorBlockId: anchor, note: { style: s.style, ...note } });
   }
 
   for (const q of r.quizzes) {

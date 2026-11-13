@@ -147,9 +147,10 @@ export type Asset = {
 
 /**
  * concept    = 필기 항목(▸) 하나. 한 unit에 여러 개, position 순서. 리비전에 출처 쪽(sources)
- * supplement = 펫쌤 설명(듣기 설명). anchorBlockId 항목 바로 아래에 보이고 🎧가 읽는다. 수업 전사본으로 만든다
+ * supplement = 펫쌤 설명(듣기 설명). anchorBlockId 항목 바로 아래에 보이고 🎧가 읽는다. AI가 기본으로 쓰고 수업 전사본이 있으면 보정(note.lectureDate)
+ * bridge     = 단원 브릿지(펫쌤 "들어가며"). 단원 맨 앞, 🎧가 먼저 읽는다
  * postit     = 내 생각
- * bridge·speech = v1 옛 과목용(단원 앞 설명 글·숨긴 구어체). 새로 만들지 않고 읽기만 한다
+ * speech     = v1 옛 과목용(숨긴 구어체). 새로 만들지 않고 읽기만 한다
  */
 export type BlockKind = 'concept' | 'supplement' | 'postit' | 'bridge' | 'speech';
 

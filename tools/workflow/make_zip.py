@@ -1,6 +1,7 @@
 """펫쌤 설명·문제 단계를 다른 AI(ChatGPT 등)에 맡길 zip을 만든다 (docs/WORKFLOW.md).
 
-    python -I tools/workflow/make_zip.py 생명과학 8장
+    python -I tools/workflow/make_zip.py 생명과학 8장          펫쌤 설명 + 문제
+    python -I tools/workflow/make_zip.py 생명과학 7장 --펫쌤   펫쌤 설명만 다시 (예전 결과는 이전_펫쌤.md로)
 
 넣는 것: 0_먼저읽기.md(붙여 넣을 프롬프트) · 지시서 2개 · 뼈대.md · 그 장 수업 전사본 · Work/<장>/연습문제.md(있으면)
 결과: <과목>/Work/<장>/zip/<장>_펫쌤_문제.zip  — AI가 준 펫쌤.md·문제.md는 <과목>/Work/<장>/에 넣고 check로 검사한다.
@@ -30,25 +31,47 @@ PROMPT = """# {subject} {chapter} — 펫쌤 설명 · 문제 만들기
 """
 
 
+PROMPT_SUPP = """# {subject} {chapter} — 펫쌤 설명(듣기 설명) 만들기
+
+이 zip의 파일만 보고 `펫쌤.md` 하나를 만들어 **다운로드할 수 있는 파일**로 주세요.
+
+- `지시서_펫쌤.md`를 그대로 따른다. 자료는 `뼈대.md`, `전사본_*.txt`, `이전_펫쌤.md`(예전 결과, 수업 보정 참고용).
+- 단원 {units}개마다 브릿지 1개, 항목 {items}개마다 풀어 설명 1개(빠짐없이). 전사본에 나온 항목은 날짜를 붙여 보정, 강조는 수업에서 짚은 것만.
+- 전사본에는 다른 장 수업도 섞여 있다. 뼈대.md에 있는 내용만 쓴다.
+- 길면 단원별로 나눠 써도 된다. 마지막에 한 파일로 합쳐 준다.
+
+지킬 것
+- 머리줄 모양은 지시서 예시와 똑같이(`▸ 키 브릿지`, `▸ 키 설명 [날짜]`, `▸ 키 강조 날짜`). 다르면 검사기가 거부한다.
+- 항목 키는 뼈대.md에 있는 것만. 뼈대.md는 고치지 않는다.
+"""
+
+
 def main() -> None:
     subject, chapter = sys.argv[1], sys.argv[2]
+    only_supp = "--펫쌤" in sys.argv[3:]
     base = ROOT / subject
     cfg = json.loads((base / "Work" / "과목.json").read_text(encoding="utf-8"))
     ch = cfg["chapters"][chapter]
     work = base / "Work" / chapter
     skeleton = (work / "뼈대.md").read_text(encoding="utf-8")
     items = sum(1 for line in skeleton.splitlines() if line.startswith("▸ "))
-    out = work / "zip" / f"{chapter}_펫쌤_문제.zip"
+    units = sum(1 for line in skeleton.splitlines() if line.startswith("### "))
+    out = work / "zip" / (f"{chapter}_펫쌤.zip" if only_supp else f"{chapter}_펫쌤_문제.zip")
     out.parent.mkdir(parents=True, exist_ok=True)
     guide = ROOT / "tools" / "workflow" / "지시서"
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
-        z.writestr("0_먼저읽기.md", PROMPT.format(subject=subject, chapter=chapter, items=items))
+        if only_supp:
+            z.writestr("0_먼저읽기.md", PROMPT_SUPP.format(subject=subject, chapter=chapter, items=items, units=units))
+            if (work / "펫쌤.md").exists():
+                z.write(work / "펫쌤.md", "이전_펫쌤.md")
+        else:
+            z.writestr("0_먼저읽기.md", PROMPT.format(subject=subject, chapter=chapter, items=items))
+            z.write(guide / "문제.md", "지시서_문제.md")
         z.write(guide / "펫쌤.md", "지시서_펫쌤.md")
-        z.write(guide / "문제.md", "지시서_문제.md")
         z.writestr("뼈대.md", skeleton)
         for date, path in ch["lectures"].items():
             z.write(base / path, f"전사본_{date}.txt")
-        if (work / "연습문제.md").exists():
+        if not only_supp and (work / "연습문제.md").exists():
             z.write(work / "연습문제.md", "연습문제.md")
     print(f"{out} ({out.stat().st_size // 1024}KB, 항목 {items}개)")
 

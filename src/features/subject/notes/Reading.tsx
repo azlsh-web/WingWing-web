@@ -129,6 +129,7 @@ function UnitView({ unit, snap, urls, stat, active, onActive, side, onListen }: 
         <BlockFrame node={node} rev={bridge} part="bridge" subjectId={subjectId} urls={urls} onActive={onActive}
           onListen={onListen && bridge.markdown.trim() ? () => onListen(bridge.blockId) : undefined}>
           <div className="read-bridge" data-bridge={node.id}>
+            {isItemized(unit.blocks) && <span className="read-supp-tag">🐾 펫쌤 · 들어가며{lectureLabel(unit.blocks.bridge?.block.note?.lectureDate)}</span>}
             {bridge.markdown.trim() ? <div data-mark-block={bridge.blockId}><Markdown markdown={stripShown(bridge.markdown, bridge.mediaKeys)} resolveAsset={(k) => urls.get(k)} /></div> : <p className="muted ed-empty">설명이 비어 있어요. 오른쪽 ✏️로 적을 수 있어요.</p>}
           </div>
         </BlockFrame>
@@ -212,18 +213,20 @@ function Sources({ rev, snap }: { rev: BlockRevision; snap: SubjectSnapshot }) {
   );
 }
 
+/** " · 11/5 수업" — 날짜가 있으면 그 수업 녹음으로 보정한 설명 */
+const lectureLabel = (d?: string) => (d ? ` · ${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))} 수업` : '');
+
 /** 🐾 펫쌤 설명 하나 (항목 아래) */
 function Supplement({ node, piece, snap, urls, onActive, onListen }: {
   node: TreeNode; piece: Piece; snap: SubjectSnapshot; urls: Map<string, string>; onActive: () => void; onListen?: ((blockId: Id) => void) | null;
 }) {
   const { rev, block } = piece;
-  const date = block.note?.lectureDate ? Number(block.note.lectureDate.slice(5, 7)) + '/' + Number(block.note.lectureDate.slice(8, 10)) : '';
   const emph = block.note?.style === 'emphasis';
   return (
     <BlockFrame node={node} rev={rev} part="supplement" subjectId={snap.subject.id} urls={urls} onActive={onActive} withTitle={false}
       onListen={onListen && rev.markdown.trim() ? () => onListen(block.id) : undefined}>
       <div className={`read-supp ${emph ? 'emph' : ''}`}>
-        <span className="read-supp-tag">{emph ? '⭐ 수업 강조' : '🐾 펫쌤'}{date ? ` · ${date} 수업` : ''}</span>
+        <span className="read-supp-tag">{emph ? '⭐ 수업 강조' : '🐾 펫쌤'}{lectureLabel(block.note?.lectureDate)}</span>
         <div data-mark-block={block.id}><Markdown markdown={rev.markdown} resolveAsset={(k) => urls.get(k)} /></div>
       </div>
     </BlockFrame>
