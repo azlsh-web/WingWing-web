@@ -43,7 +43,8 @@ export const isAuthenticated = asyncHandler(async (req, _res, next) => {
   // 미리 승인 명단(access_invites)에 있는 이메일이면 첫 로그인 때 열람 권한을 만든다 (신청·승인 건너뛰기)
   if (!canView && profile.user_type !== "admin") {
     const invite = await db.from("access_invites").select("invited_by").eq("email", String(profile.email).toLowerCase()).maybeSingle();
-    if (invite.error) throwDatabaseError(invite.error);
+    // 명단 표가 아직 없으면(마이그레이션 전) 명단 없음으로 본다 — 로그인이 500으로 막히지 않게
+    if (invite.error && invite.error.code !== "PGRST205") throwDatabaseError(invite.error);
     if (invite.data) {
       const made = await db.from("access_grants").upsert({ user_id: profile.id, granted_by: (invite.data as { invited_by: string | null }).invited_by }, { onConflict: "user_id", ignoreDuplicates: true });
       if (made.error) throwDatabaseError(made.error);
