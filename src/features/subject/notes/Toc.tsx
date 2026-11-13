@@ -4,6 +4,7 @@ import { ChevronRight, Pencil, Trash2 } from 'lucide-react';
 import { useData, useRefreshSubject } from '../../../data/DataProvider';
 import type { Id, MasteryStat, TreeNode } from '../../../types/schema';
 import { Button, MasteryRing, Modal, useToast } from '../../../ui';
+import { useSubjectView } from './view';
 
 /** 목차 고치기에서 노드 하나: 이름 칸 + 지우기 */
 function EditRow({ node, onDelete, onRename }: { node: TreeNode; onDelete: () => void; onRename: (label: string) => void }) {
@@ -36,6 +37,7 @@ export function Toc({ tree, mastery, selectedId, openIds, onSelect, title, subje
   const port = useData();
   const refresh = useRefreshSubject();
   const toast = useToast();
+  const { canEdit } = useSubjectView();
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState<TreeNode | null>(null);
   const [busy, setBusy] = useState(false);
@@ -83,7 +85,7 @@ export function Toc({ tree, mastery, selectedId, openIds, onSelect, title, subje
     <nav className="toc" aria-label="목차">
       <div className="toc-top">
         <button className={`toc-all ${selectedId === null ? 'on' : ''}`} onClick={() => onSelect(null)} title="과목 전체 보기">{title}</button>
-        {tree.length > 0 && (editing
+        {canEdit && tree.length > 0 && (editing
           ? <Button size="small" variant="primary" onClick={() => setEditing(false)}>완료</Button>
           : <button className="toc-edit-btn" onClick={() => setEditing(true)} aria-label="목차 고치기" title="목차 고치기: 이름 바꾸기·지우기"><Pencil size={14} aria-hidden /></button>)}
       </div>

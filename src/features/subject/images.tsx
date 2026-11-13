@@ -6,7 +6,8 @@
 import { useState, type ClipboardEvent, type DragEvent } from 'react';
 import { useData, useRefreshSubject } from '../../data/DataProvider';
 import type { Asset, BlockRevision, Id } from '../../types/schema';
-import { useToast } from '../../ui';
+import { Figure, useToast } from '../../ui';
+import { useSubjectView } from './notes/view';
 
 /** 클립보드·끌어놓기에서 이미지 파일 하나 꺼내기 */
 function imageFrom(data: DataTransfer | null): File | null {
@@ -48,13 +49,16 @@ export function useImageDrop(onImage: (file: File) => Promise<void>) {
 export function useAddImageToBlock(subjectId: Id, rev: BlockRevision | undefined) {
   const port = useData();
   const refresh = useRefreshSubject();
-  return useImageDrop(async (f) => {
+  const { canEdit } = useSubjectView();
+  const drop = useImageDrop(async (f) => {
     if (!rev) throw new Error('그림을 붙일 블록이 없어요.');
     const key = `img_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
     await port.uploadAsset({ subjectId, key, blob: f, caption: f.name === 'image.png' ? '캡처' : f.name });
     await port.saveRevision({ blockId: rev.blockId, draft: { markdown: rev.markdown, mediaKeys: [...rev.mediaKeys, key] }, source: 'user-edit', baseRevisionId: rev.id });
     await refresh(subjectId);
   });
+  // 열람자는 관리자가 만든 내용을 고칠 수 없다 — 붙여넣기·끌어놓기를 아예 받지 않는다 (글 붙여넣기는 그대로)
+  return canEdit ? drop : { ...drop, handlers: {} };
 }
 
 /** mediaKeys를 그린다. 그림은 🪄 ③에서 답과 함께 넣으므로 빈 자리는 2열에 보이지 않는다 */
@@ -65,7 +69,7 @@ export function MediaList({ keys, assets, urls }: { keys: string[]; assets: Asse
       {keys.map((k) => {
         const url = urls.get(k);
         const asset = assets.find((a) => a.key === k);
-        if (url) return <img key={k} src={url} alt={asset?.caption ?? ''} loading="lazy" />;
+        if (url) return <Figure key={k} src={url} alt={asset?.caption ?? ''} />;
         // 채운 그림인데 URL을 아직 못 받았으면 잠시 비워 둔다
         if (asset?.storagePath) return <div key={k} className="img-loading" />;
         return null;

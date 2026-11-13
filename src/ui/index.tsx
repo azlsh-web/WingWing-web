@@ -11,6 +11,8 @@ import 'katex/dist/katex.min.css';
 import { ringOf, type Ring } from '../core';
 import type { MasteryStat } from '../types/schema';
 import './ui.css';
+import { Figure } from './Figure';
+export { Figure, FIG_REF } from './Figure';
 
 // ── Button
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -153,7 +155,7 @@ export function Markdown({ markdown, resolveAsset }: { markdown: string; resolve
             const key = typeof src === 'string' && src.startsWith('fig:') ? src.slice(4) : null;
             const resolved = key ? resolveAsset?.(key) : src;
             if (!resolved) return <span className="ui-missing-figure">[그림 없음: {alt || key}]</span>;
-            return <img src={resolved} alt={alt ?? ''} loading="lazy" />;
+            return <Figure src={resolved} alt={alt ?? ''} />;
           },
         }}
       >
