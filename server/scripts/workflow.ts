@@ -12,16 +12,21 @@ import { toRow } from "../../src/data/http/rows";
  * 과목 만들기 워크플로 (docs/WORKFLOW.md) — 결과 검사와 반영.
  *   npm run workflow -- check <과목 폴더> <장>        결과 파일 셋 검사 (DB 안 씀)
  *   npm run workflow -- apply <과목 폴더> <장> [--note "고친 점"]   검사 통과 시 관리자 과목에 반영 (같은 장의 앞 반영은 되돌림)
+ *   npm run workflow -- register <과목 폴더> <장>      내용은 그대로 두고 자료·수업 기록만 사이트와 같게 등록하고 반영됨으로 찍기
+ * 원칙: 사이트(🪄·🎙·달력)에서 같은 일을 한 것과 똑같은 행을 남긴다 — 교재·강의노트는 materials, 녹음은 날짜별 lecture_sessions,
+ * 반영 시각은 apply_plan의 applied_material_ids·applied_lecture_ids로 같은 트랜잭션에서.
  * 과목 폴더 = 저장소 루트의 <과목>/ (BaseData·Work가 있는 곳, git 제외). 실행 기록은 tools/workflow/기록/<과목>.jsonl
  */
 
 type ChapterCfg = {
   materials: Record<string, { from: number; through: number }>;
+  /** 이 장의 강의노트 파일 (사이트 🪄 "강의노트" 칸에 올린 것과 같게 등록) */
+  notes?: { file: string; week?: number };
   figures?: { dir: string; prefix: string };
   lectures: Record<string, string>;
 };
 type SubjectCfg = {
-  subject: { name: string; termYear?: number; termSeason?: string };
+  subject: { name: string; termYear?: number; termSeason?: string; schedule?: { dayOfWeek: number; startTime: string; endTime: string }[] };
   materials: Record<string, { file: string; name: string; kind: string; pageOffset?: number }>;
   chapters: Record<string, ChapterCfg>;
 };
@@ -73,8 +78,14 @@ async function ensureSubject(user: AppUser, cfg: SubjectCfg) {
   const db = getSupabase();
   const found = await db.from("subjects").select("id").eq("owner_id", user.id).eq("name", cfg.subject.name);
   if (found.error) throwDatabaseError(found.error);
-  if (found.data?.length) return String((found.data[0] as { id: string }).id);
-  const made = await db.from("subjects").insert({ owner_id: user.id, name: cfg.subject.name, term_year: cfg.subject.termYear, term_season: cfg.subject.termSeason }).select("id");
+  const info = { term_year: cfg.subject.termYear, term_season: cfg.subject.termSeason, ...(cfg.subject.schedule ? { schedule: cfg.subject.schedule } : {}) };
+  if (found.data?.length) {
+    const id = String((found.data[0] as { id: string }).id);
+    const up = await db.from("subjects").update(info).eq("id", id); // 사이트의 과목 정보 고치기와 같게
+    if (up.error) throwDatabaseError(up.error);
+    return id;
+  }
+  const made = await db.from("subjects").insert({ owner_id: user.id, name: cfg.subject.name, ...info }).select("id");
   if (made.error) throwDatabaseError(made.error);
   console.log(`과목 "${cfg.subject.name}"을 만들었어요 (비공개)`);
   return String((made.data![0] as { id: string }).id);
@@ -83,9 +94,18 @@ async function ensureSubject(user: AppUser, cfg: SubjectCfg) {
 /** 원본 PDF를 45MB 아래 쪽 범위 조각으로 올리고 자료 행을 만든다 (사이트 🪄와 같은 경로 규칙) */
 async function ensureMaterial(subjectId: string, dir: string, short: string, m: SubjectCfg["materials"][string]) {
   const db = getSupabase();
-  const found = await db.from("materials").select("id").eq("subject_id", subjectId).eq("name", m.name);
+  const found = await db.from("materials").select("id, page_count, page_chars").eq("subject_id", subjectId).eq("name", m.name);
   if (found.error) throwDatabaseError(found.error);
-  if (found.data?.length) return String((found.data[0] as { id: string }).id);
+  if (found.data?.length) {
+    const row = found.data[0] as { id: string; page_count: number; page_chars: number[] | null };
+    if (!row.page_chars) {
+      // 예전에 올린 행: 사이트 업로드처럼 쪽마다 글자 칸을 채운다(스캔본이라 빈 글자)
+      const pages = Array.from({ length: row.page_count }, (_, i) => ({ page: i + 1, text: "" }));
+      const u = await db.from("materials").update({ pages, page_chars: pages.map(() => 0) }).eq("id", row.id);
+      if (u.error) throwDatabaseError(u.error);
+    }
+    return row.id;
+  }
   console.log(`자료 "${short}" 올리는 중…`);
   const src = await PDFDocument.load(readFileSync(join(dir, m.file)), { ignoreEncryption: true });
   const total = src.getPageCount();
@@ -109,10 +129,57 @@ async function ensureMaterial(subjectId: string, dir: string, short: string, m: 
     console.log(`  ${from}-${through}쪽 (${(bytes.length / 1048576).toFixed(1)}MB)`);
     from = through + 1;
   }
-  const row = { id, subject_id: subjectId, name: m.name, kind: m.kind, page_count: total, storage_path: base, file_parts: parts, page_offset: m.pageOffset ?? null };
+  // 사이트 업로드와 같은 칸: 쪽마다 글자(스캔본이면 빈 글자) · 쪽마다 글자 수
+  const pages = Array.from({ length: total }, (_, i) => ({ page: i + 1, text: "" }));
+  const row = { id, subject_id: subjectId, name: m.name, kind: m.kind, page_count: total, pages, page_chars: pages.map(() => 0), storage_path: base, file_parts: parts, page_offset: m.pageOffset ?? null };
   const ins = await db.from("materials").insert(row);
   if (ins.error) throwDatabaseError(ins.error);
   return id;
+}
+
+/** 강의노트 md: 사이트 🪄 "강의노트" 칸에 올린 것과 같게 — 원본 파일 + 글자 한 쪽 */
+async function ensureNotes(subjectId: string, dir: string, notes: NonNullable<ChapterCfg["notes"]>) {
+  const db = getSupabase();
+  const name = basename(notes.file);
+  const found = await db.from("materials").select("id").eq("subject_id", subjectId).eq("name", name).eq("kind", "slides");
+  if (found.error) throwDatabaseError(found.error);
+  if (found.data?.length) return String((found.data[0] as { id: string }).id);
+  const raw = readFileSync(join(dir, notes.file));
+  const text = raw.toString("utf8").trim();
+  const id = crypto.randomUUID();
+  const path = `${subjectId}/materials/${id}`;
+  const up = await db.storage.from(BUCKET).upload(path, raw, { contentType: "text/markdown", upsert: true });
+  if (up.error) throw new Error(`강의노트 올리기 실패: ${up.error.message}`);
+  const row = { id, subject_id: subjectId, name, kind: "slides", page_count: 1, pages: [{ page: 1, text }], page_chars: [text.length], storage_path: path, ...(notes.week ? { week: notes.week } : {}) };
+  const ins = await db.from("materials").insert(row);
+  if (ins.error) throwDatabaseError(ins.error);
+  console.log(`강의노트 "${name}" 등록`);
+  return id;
+}
+
+/** 녹음 전사본: 사이트 달력 → 그날 "전사본 넣기"와 같게 날짜별 수업 기록 (있으면 그대로, 전사본이 비었으면 채움) */
+async function ensureLectures(subjectId: string, dir: string, lectures: Record<string, string>) {
+  const db = getSupabase();
+  const ids: string[] = [];
+  for (const [date, file] of Object.entries(lectures)) {
+    const text = readFileSync(join(dir, file), "utf8").trim();
+    const found = await db.from("lecture_sessions").select("id, transcript_text").eq("subject_id", subjectId).eq("date", date).order("created_at").limit(1);
+    if (found.error) throwDatabaseError(found.error);
+    const row = (found.data ?? [])[0] as { id: string; transcript_text: string } | undefined;
+    if (row) {
+      if (!row.transcript_text.trim()) {
+        const u = await db.from("lecture_sessions").update({ transcript_text: text }).eq("id", row.id);
+        if (u.error) throwDatabaseError(u.error);
+      }
+      ids.push(row.id);
+      continue;
+    }
+    const ins = await db.from("lecture_sessions").insert({ subject_id: subjectId, date, live_scratchpad: "", transcript_text: text }).select("id");
+    if (ins.error) throwDatabaseError(ins.error);
+    ids.push(String((ins.data![0] as { id: string }).id));
+    console.log(`수업 기록 ${date} 전사본 넣음`);
+  }
+  return ids;
 }
 
 /** 쓰인 그림만 올린다. 이미 있는 키는 그대로 (그림은 장 반영과 따로 남는다 — 다시 반영해도 안 지운다) */
@@ -164,6 +231,8 @@ async function apply(subjectDir: string, chapter: string, note: string) {
   const materialIds: Record<string, string> = {};
   for (const short of Object.keys(ch.materials)) materialIds[short] = await ensureMaterial(subjectId, dir, short, cfg.materials[short]!);
   await ensureFigures(subjectId, parsed, figureFiles);
+  const noteId = ch.notes ? await ensureNotes(subjectId, dir, ch.notes) : null;
+  const lectureIds = await ensureLectures(subjectId, dir, ch.lectures);
 
   // 같은 장의 앞 반영은 되돌린다 (요청 id = wf:<장>:<시각>)
   const prefix = `wf:${chapter}:`;
@@ -186,6 +255,9 @@ async function apply(subjectDir: string, chapter: string, note: string) {
     block_pointers: [],
     quizzes: plan.quizzes.map(toRow),
     figure_keys: [],
+    // 사이트 🪄 반영처럼: 쓴 자료·수업 기록에 반영 시각 (되돌리면 다시 대기)
+    applied_material_ids: [...Object.values(materialIds), ...(noteId ? [noteId] : [])],
+    applied_lecture_ids: lectureIds,
   };
   await runAs(user, "apply_plan", { p });
   const ms = Date.now() - t0;
@@ -193,12 +265,34 @@ async function apply(subjectDir: string, chapter: string, note: string) {
   log(cfg.subject.name, { step: "apply", chapter, ok: true, jobId: plan.job.id, ms, bytes, stats: report.stats, warnings: report.warnings.length, note });
 }
 
+/** 이미 반영한 장: 내용(블록·문제·친구 기록)은 그대로 두고 자료·수업 기록만 사이트와 같게 등록 + 반영됨 */
+async function register(subjectDir: string, chapter: string) {
+  const { dir, cfg, ch } = load(subjectDir, chapter);
+  const user = await admin();
+  const subjectId = await ensureSubject(user, cfg);
+  const ids: string[] = [];
+  for (const short of Object.keys(ch.materials)) ids.push(await ensureMaterial(subjectId, dir, short, cfg.materials[short]!));
+  if (ch.notes) ids.push(await ensureNotes(subjectId, dir, ch.notes));
+  const lectureIds = await ensureLectures(subjectId, dir, ch.lectures);
+  const db = getSupabase();
+  const jobs = await db.from("ai_apply_jobs").select("applied_at").eq("subject_id", subjectId).is("undone_at", null).like("request_id", `wf:${chapter}:%`).order("applied_at", { ascending: false }).limit(1);
+  if (jobs.error) throwDatabaseError(jobs.error);
+  const at = String((jobs.data?.[0] as { applied_at?: string } | undefined)?.applied_at ?? new Date().toISOString());
+  const m = await db.from("materials").update({ applied_at: at }).in("id", ids).is("applied_at", null);
+  if (m.error) throwDatabaseError(m.error);
+  const l = await db.from("lecture_sessions").update({ applied_at: at }).in("id", lectureIds).is("applied_at", null);
+  if (l.error) throwDatabaseError(l.error);
+  console.log(`${chapter}: 자료 ${ids.length}개 · 수업 기록 ${lectureIds.length}개를 반영됨(${at})으로 등록했어요`);
+  log(cfg.subject.name, { step: "register", chapter, ok: true, materials: ids.length, lectures: lectureIds.length });
+}
+
 async function main() {
   const [cmd, subjectDir, chapter, ...rest] = process.argv.slice(2);
   const note = rest[0] === "--note" ? rest.slice(1).join(" ") : "";
-  if (!cmd || !subjectDir || !chapter || !["check", "apply"].includes(cmd))
-    throw new Error("사용법: npm run workflow -- check|apply <과목 폴더> <장> [--note \"고친 점\"]");
+  if (!cmd || !subjectDir || !chapter || !["check", "apply", "register"].includes(cmd))
+    throw new Error("사용법: npm run workflow -- check|apply|register <과목 폴더> <장> [--note \"고친 점\"]");
   if (cmd === "apply") return apply(subjectDir, chapter, note);
+  if (cmd === "register") return register(subjectDir, chapter);
   const t0 = Date.now();
   const { cfg, report, bytes } = load(subjectDir, chapter);
   print(report);
