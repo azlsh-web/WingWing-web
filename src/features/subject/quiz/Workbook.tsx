@@ -22,7 +22,7 @@ export function Workbook({ snap, units, title, picked, onPick }: { snap: Subject
   return (
     <div className="wb">
       <h1 className="wb-title">{title}</h1>
-      {!groups.length && <p className="muted">이 범위에는 아직 문제가 없어요. 오른쪽 위 ⚔️로 만들 수 있어요.</p>}
+      {!groups.length && <p className="muted">이 범위에는 아직 문제가 없어요. 문제가 들어오면 여기서 풀 수 있어요.</p>}
       {groups.map(({ unit, quizzes, from }) => (
         <section key={unit.id} className="wb-unit">
           <h2>{unit.label}</h2>

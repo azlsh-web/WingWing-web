@@ -11,7 +11,6 @@ import { ancestorsOf, buildTree, computeMastery, currentExam, findNode, quizBuck
 import { useAssetUrls, useSubjectSnapshot } from '../../data/DataProvider';
 import type { Id, Quiz } from '../../types/schema';
 import { Button } from '../../ui';
-import { Challenge } from './quiz/Challenge';
 import { Postits } from './notes/Postits';
 import { Workbook } from './quiz/Workbook';
 import { QuizPanel } from './quiz/QuizPanel';
@@ -24,8 +23,8 @@ import './subject.css';
 
 const EXAM_LABEL = { 'open-book': '오픈북', 'closed-book': '클로즈북', undecided: '방식 미정' } as const;
 
-/** 3열: 포스트잇 / ⚔️ 도전(범위 고르고 만들기) / 방금 만든 문제 풀기 */
-type Side = { kind: 'postit' } | { kind: 'magic' } | { kind: 'challenge'; scope: Id[]; visit: number } | { kind: 'solve'; ids: Id[]; visit: number };
+/** 3열: 포스트잇 / 🪄 / ⚔️ 도전 = 지금 범위의 문제 바로 풀기 (만들기 화면 Challenge는 나중에 다시 연결) */
+type Side = { kind: 'postit' } | { kind: 'magic' } | { kind: 'solve'; scopeId: Id | null; visit: number };
 
 
 export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
@@ -37,7 +36,7 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
   const [selectedId, setSelectedId] = useState<Id | null>(target.nodeId ?? null);
   const [focusUnitId, setFocusUnitId] = useState<Id | null>(target.nodeId ?? null);
   const [activeUnitId, setActiveUnitId] = useState<Id | null>(target.nodeId ?? null);
-  const [side, setSide] = useState<Side>(target.challenge ? { kind: 'challenge', scope: [], visit: 0 } : target.vault ? { kind: 'magic' } : { kind: 'postit' });
+  const [side, setSide] = useState<Side>(target.challenge ? { kind: 'solve', scopeId: target.nodeId ?? null, visit: 0 } : target.vault ? { kind: 'magic' } : { kind: 'postit' });
   const [notePick, setNotePick] = useState<Id | null>(null); // 📒 문제집에서 고른 문제
   // 지금 푸는 문제: 클로즈북 5지선다면 2열을 흐리게
   const [solvingQuiz, setSolvingQuiz] = useState<{ quiz?: Quiz; graded: boolean }>({ graded: false });
@@ -70,13 +69,15 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
     if (id) { const n = findNode(tree, id); if (n?.kind === 'unit') setActiveUnitId(id); }
   }
   const inlinePostits = side.kind === 'postit' && tree.length > 0;
-  const challenge = (scope?: Id[]) => setSide({ kind: 'challenge', scope: scope ?? (selectedId ? [selectedId] : activeUnit ? [activeUnit.id] : []), visit: Date.now() });
+  // ⚔️ 범위: 목차에서 고른 것(장·절이면 그 아래 전체), 없으면 지금 읽는 단원
+  const challenge = () => setSide({ kind: 'solve', scopeId: selectedId ?? activeUnit?.id ?? null, visit: Date.now() });
+  const solveScope = side.kind === 'solve' && side.scopeId ? findNode(tree, side.scopeId) : null;
 
   const notesUnitIds = selected ? new Set(unitsInScope(tree, [selected.id]).map((u) => u.id)) : undefined;
   const solving = side.kind === 'solve';
   // OX·3지선다·5지선다 모두 3열에서 푼다 (화면 배치가 바뀌지 않게)
   // 📒 문제집: 2열 문제 목록 + 3열 풀기 (문제를 3열에서 푸는 다른 화면과 같은 배치)
-  const mode = tab === 'notes' ? 'quiz-open' : solving || side.kind === 'challenge' || side.kind === 'magic' ? 'quiz-open' : 'read';
+  const mode = tab === 'notes' ? 'quiz-open' : solving || side.kind === 'magic' ? 'quiz-open' : 'read';
   // 채점하고 나면 개념을 다시 보여 준다 (복습)
   const blur2 = solving && !openBook && solvingQuiz.quiz?.format === 'mc5' && !solvingQuiz.graded;
   const onCurrentQuiz = (q: Quiz | undefined, graded: boolean) => {
@@ -87,13 +88,10 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
   const sidePanel =
     side.kind === 'magic' ? (
       <MagicPanel snap={snap} onClose={() => setSide({ kind: 'postit' })} onGo={(id) => { setTab('study'); select(id); }} />
-    ) : side.kind === 'challenge' ? (
-      <Challenge key={side.visit} snap={snap} tree={tree} initialScope={side.scope} onClose={() => setSide({ kind: 'postit' })}
-        onSolve={(ids) => setSide({ kind: 'solve', ids, visit: Date.now() })} />
     ) : side.kind === 'solve' ? (
-      <QuizPanel key={side.visit} snap={snap} scopeTitle="방금 만든 문제" title="⚔️ 문제 도전" initialFilter="all" onlyIds={side.ids}
-        layoutNote={layoutNote} onCurrent={onCurrentQuiz}
-        onClose={() => setSide({ kind: 'postit' })} onMore={() => challenge()} urls={urls} />
+      <QuizPanel key={side.visit} snap={snap} title="⚔️ 문제 도전" scopeTitle={solveScope?.label ?? snap.subject.name} initialFilter="auto"
+        unitIds={solveScope ? new Set(unitsInScope(tree, [solveScope.id]).map((u) => u.id)) : undefined}
+        layoutNote={layoutNote} onCurrent={onCurrentQuiz} onClose={() => setSide({ kind: 'postit' })} urls={urls} />
     ) : (
       <>
         <Postits key={activeUnit?.id ?? 'none'} snap={snap} unit={activeUnit} urls={urls} />
@@ -114,9 +112,9 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
           aria-label="마술봉: 자료 넣고 목차·설명 채우기" title="마술봉: 자료 넣고 목차·설명 채우기">
           🪄{waiting > 0 && <span className="toc-badge">{waiting}</span>}
         </button>
-        <button className={`magic-btn ${side.kind === 'challenge' || side.kind === 'solve' ? 'on' : ''}`} disabled={!tree.length}
-          onClick={() => { setTab('study'); if (side.kind === 'challenge') setSide({ kind: 'postit' }); else challenge(); }}
-          aria-label="문제 도전: 범위를 골라 새 문제 만들기" title={tree.length ? '⚔️ 문제 도전: 범위를 골라 새 문제 만들기' : '목차가 생기면 문제를 만들 수 있어요'}>
+        <button className={`magic-btn ${side.kind === 'solve' ? 'on' : ''}`} disabled={!tree.length}
+          onClick={() => { setTab('study'); if (side.kind === 'solve') setSide({ kind: 'postit' }); else challenge(); }}
+          aria-label="문제 도전: 지금 범위의 문제 풀기" title={tree.length ? '⚔️ 문제 도전: 목차에서 고른 범위(없으면 지금 단원)의 문제 풀기' : '목차가 생기면 문제를 풀 수 있어요'}>
           ⚔️
         </button>
       </header>
@@ -153,7 +151,7 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
             <aside className="col col-scroll col-3">
               {notePick
                 ? <QuizPanel key={notePick} snap={snap} unitIds={notesUnitIds} scopeTitle={selected?.label ?? '과목 전체'} title="📒 문제집" initialFilter="all" onlyIds={[notePick]}
-                    onClose={() => setNotePick(null)} onMore={() => { setTab('study'); challenge(); }} urls={urls} />
+                    onClose={() => setNotePick(null)} urls={urls} />
                 : <p className="muted wb-hint">왼쪽에서 문제를 누르면 여기서 풀어요.</p>}
             </aside>
           </>
