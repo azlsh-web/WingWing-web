@@ -7,5 +7,9 @@ router.get("/profile", controller.profile);
 router.put("/profile", controller.updateProfile);
 router.delete("/account", controller.deactivate);
 router.get("/all", requireAdmin, controller.list);
+// 미리 승인 명단: 명단의 이메일은 첫 로그인 때 열람 권한이 생긴다(auth.middleware)
+router.get("/invites", requireAdmin, controller.listInvites);
+router.post("/invites", requireAdmin, controller.addInvites);
+router.delete("/invites/:email", requireAdmin, controller.removeInvite);
 router.put("/:userId/type", requireAdmin, controller.changeType);
 export default router;

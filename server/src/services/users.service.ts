@@ -52,3 +52,34 @@ export async function deactivateAccount(id: string) {
   });
   if (error) throwDatabaseError(error);
 }
+
+// ── 미리 승인 명단 (access_invites)
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export async function listInvites() {
+  const { data, error } = await getSupabase().from("access_invites").select("email, created_at").order("created_at", { ascending: false });
+  if (error) throwDatabaseError(error);
+  return ((data ?? []) as { email: string; created_at: string }[]).map((r) => ({ email: r.email, createdAt: r.created_at }));
+}
+/** 이메일 여러 개를 명단에 넣는다. 이미 가입한 사람은 바로 열람 권한을 만든다 */
+export async function addInvites(body: unknown, adminId: string) {
+  const raw = objectBody(body).emails;
+  if (!Array.isArray(raw) || !raw.length || raw.length > 200) throw new HttpError(400, "이메일을 1~200개 넣어 주세요.");
+  const emails = [...new Set(raw.map((e) => String(e).trim().toLowerCase()))];
+  const bad = emails.filter((e) => !EMAIL.test(e));
+  if (bad.length) throw new HttpError(400, `이메일 형식이 아니에요: ${bad.join(", ")}`);
+  const db = getSupabase();
+  const up = await db.from("access_invites").upsert(emails.map((email) => ({ email, invited_by: adminId })), { onConflict: "email" });
+  if (up.error) throwDatabaseError(up.error);
+  const joined = await db.from("profiles").select("id").in("email", emails);
+  if (joined.error) throwDatabaseError(joined.error);
+  for (const row of (joined.data ?? []) as { id: string }[]) {
+    const g = await db.from("access_grants").upsert({ user_id: row.id, granted_by: adminId }, { onConflict: "user_id", ignoreDuplicates: true });
+    if (g.error) throwDatabaseError(g.error);
+  }
+  return listInvites();
+}
+/** 명단에서만 뺀다. 이미 생긴 열람 권한은 그대로 둔다 */
+export async function removeInvite(email: string) {
+  const { error } = await getSupabase().from("access_invites").delete().eq("email", String(email).trim().toLowerCase());
+  if (error) throwDatabaseError(error);
+}

@@ -38,3 +38,8 @@
 .admin-page-head h1 { margin: 0; font-size: var(--text-xl); }
 .auth-status { padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--color-surface-2); font-size: var(--text-sm); }
 .auth-textarea { min-height: 80px; padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius); font: inherit; font-weight: 400; resize: vertical; }
+
+/* 미리 승인 명단 */
+.admin-invite { display: grid; gap: var(--space-2); padding: var(--space-3); margin-bottom: var(--space-3); border: 1px dashed var(--color-border-strong); border-radius: var(--radius-lg); }
+.admin-invite > p { margin: 0; }
+.admin-invite-input { flex: 1; min-width: 0; resize: vertical; }

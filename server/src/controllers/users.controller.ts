@@ -22,3 +22,13 @@ export const deactivate = asyncHandler(async (req, res) => {
   await service.deactivateAccount(req.auth!.id);
   res.json({ success: true, message: "계정을 비활성화했습니다." });
 });
+export const listInvites = asyncHandler(async (_req, res) => {
+  res.json({ success: true, data: { invites: await service.listInvites() } });
+});
+export const addInvites = asyncHandler(async (req, res) => {
+  res.json({ success: true, data: { invites: await service.addInvites(req.body, req.auth!.id) } });
+});
+export const removeInvite = asyncHandler(async (req, res) => {
+  await service.removeInvite(req.params.email);
+  res.json({ success: true, message: "명단에서 뺐습니다." });
+});

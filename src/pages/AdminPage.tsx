@@ -30,6 +30,8 @@ export default function AdminPage() {
     queryFn: () => accessRequestAPI.listAccessRequests(tab),
   });
   const users = useQuery({ queryKey: ['users'], queryFn: async () => (await authAPIService.getAllUsers()).data.users });
+  const invites = useQuery({ queryKey: ['invites'], queryFn: async () => (await authAPIService.getInvites()).data.invites });
+  const [inviteText, setInviteText] = useState('');
   const { data: subjects = [] } = useSubjects();
 
   async function act(key: string, f: () => Promise<unknown>, done: string) {
@@ -40,6 +42,7 @@ export default function AdminPage() {
       await Promise.all([
         client.invalidateQueries({ queryKey: ['access-requests'] }),
         client.invalidateQueries({ queryKey: ['users'] }),
+        client.invalidateQueries({ queryKey: ['invites'] }),
         client.invalidateQueries({ queryKey: queryKeys.subjects }),
       ]);
     } catch (e) {
@@ -121,6 +124,36 @@ export default function AdminPage() {
 
       <section className="admin-section" aria-labelledby="admin-users">
         <h3 id="admin-users">사용자</h3>
+        <div className="admin-invite">
+          <strong>미리 승인 명단</strong>
+          <p className="muted">여기 넣은 이메일로 처음 로그인하면 열람 신청·승인 없이 바로 공개 과목을 볼 수 있어요. 🪄·고치기는 관리자만 돼요.</p>
+          <div className="auth-row">
+            <textarea className="ui-input admin-invite-input" rows={2} value={inviteText} placeholder="이메일 (여러 개는 줄바꿈·쉼표·공백으로)"
+              aria-label="미리 승인할 이메일" onChange={(e) => setInviteText(e.target.value)} />
+            <Button variant="primary" disabled={!!busy || !inviteText.trim()}
+              onClick={() => {
+                const emails = inviteText.split(/[\s,;]+/).map((x) => x.trim()).filter(Boolean);
+                void act('invite', () => authAPIService.addInvites(emails), `${emails.length}명을 명단에 넣었어요`).then(() => setInviteText(''));
+              }}>명단에 넣기</Button>
+          </div>
+          {invites.error ? (
+            <p className="auth-error" role="alert">{msg(invites.error, '명단을 불러오지 못했어요')}</p>
+          ) : !!invites.data?.length && (
+            <ul className="admin-list">
+              {invites.data.map((i) => {
+                const u = (users.data ?? []).find((x: AppUser) => x.email?.toLowerCase() === i.email);
+                return (
+                  <li key={i.email} className="admin-item">
+                    <div className="admin-who"><strong>{i.email}</strong></div>
+                    <Chip tone={u?.canView ? 'ok' : 'default'}>{!u ? '가입 전' : u.canView ? '열람' : '다음 로그인 때 열람'}</Chip>
+                    <Button size="small" variant="ghost" disabled={!!busy} aria-label={`${i.email} 명단에서 빼기`}
+                      onClick={() => void act(`i${i.email}`, () => authAPIService.removeInvite(i.email), '명단에서 뺐어요 (이미 생긴 열람 권한은 그대로)')}>빼기</Button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
         {users.isPending ? (
           <p className="muted">불러오는 중…</p>
         ) : users.error ? (

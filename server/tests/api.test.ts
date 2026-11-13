@@ -54,6 +54,9 @@ beforeEach(() => {
 
 const adminRoutes: [string, string][] = [
   ["get", "/api/users/all"],
+  ["get", "/api/users/invites"],
+  ["post", "/api/users/invites"],
+  ["delete", "/api/users/invites/a%40b.c"],
   ["put", `/api/users/${profile.id}/type`],
   ["get", "/api/access-requests"],
   ["get", "/api/access-requests/1"],

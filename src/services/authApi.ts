@@ -29,6 +29,10 @@ export const authAPIService = {
   },
   getCurrentUser: async () => api.get<Data<{ user: AppUser }>>('/api/auth/me'),
   getAllUsers: async () => api.get<Data<{ users: AppUser[] }>>('/api/users/all'),
+  // 미리 승인 명단: 이 이메일로 처음 로그인하면 신청·승인 없이 바로 열람
+  getInvites: async () => api.get<Data<{ invites: { email: string; createdAt: string }[] }>>('/api/users/invites'),
+  addInvites: async (emails: string[]) => api.post<Data<{ invites: { email: string; createdAt: string }[] }>>('/api/users/invites', { emails }),
+  removeInvite: async (email: string) => api.delete<{ success: boolean }>(`/api/users/invites/${encodeURIComponent(email)}`),
   changeUserType: async (userId: string, userType: 'user' | 'admin') => api.put<Data<{ user: AppUser }>>(`/api/users/${userId}/type`, { userType }),
   updateProfile: async (payload: { name?: string; avatar?: string }) => api.put<Data<{ user: AppUser }>>('/api/users/profile', payload),
   deactivateAccount: async () => api.delete<{ success: boolean; message: string }>('/api/users/account'),
