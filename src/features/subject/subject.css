@@ -550,3 +550,12 @@
 .fp-btn { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); color: inherit; font: inherit; cursor: pointer; text-align: left; }
 .fp-btn:hover:not(:disabled) { border-color: var(--color-accent); background: var(--color-accent-soft); }
 .fp-btn:disabled { opacity: 0.5; cursor: default; }
+
+/* 처음 한 번 사용법 안내 */
+.tour { position: fixed; inset: 0; z-index: 1000; }
+.tour-hole { position: fixed; border-radius: var(--radius-lg); box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.6); outline: 2px solid var(--color-accent); transition: all 0.25s ease; pointer-events: none; }
+.tour-card { position: fixed; width: 320px; display: grid; gap: var(--space-2); padding: var(--space-4); border-radius: var(--radius-lg); background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-card); }
+.tour-card p { margin: 0; line-height: 1.5; }
+.tour-step { font-size: 0.8em; }
+.tour-row { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-1); }
+.tour-spacer { flex: 1; }

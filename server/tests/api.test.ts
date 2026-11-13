@@ -31,10 +31,11 @@ const profile: ProfileRow = {
 };
 const SUBJECT = "33333333-3333-4333-8333-333333333333";
 // profiles·access_grants 조회 대역: 표 이름마다 maybeSingle 결과를 따로 정한다
-const results: Record<string, jest.Mock> = { profiles: jest.fn(), access_grants: jest.fn() };
-type Query = { select: () => Query; eq: () => Query; maybeSingle: () => unknown };
+const results: Record<string, jest.Mock> = { profiles: jest.fn(), access_grants: jest.fn(), access_invites: jest.fn() };
+const upserts = jest.fn();
+type Query = { select: () => Query; eq: () => Query; maybeSingle: () => unknown; upsert: (row: unknown) => unknown };
 const query = (table: string): Query => {
-  const q: Query = { select: () => q, eq: () => q, maybeSingle: () => results[table]!() };
+  const q: Query = { select: () => q, eq: () => q, maybeSingle: () => results[table]!(), upsert: (row) => { upserts(table, row); return Promise.resolve({ error: null }); } };
   return q;
 };
 const client = { auth: { getUser: jest.fn() }, from: jest.fn(query) };
@@ -42,6 +43,7 @@ const app = createApp();
 const asUser = (canView: boolean, userType: "user" | "admin" = "user") => {
   results.profiles!.mockResolvedValue({ data: { ...profile, user_type: userType }, error: null });
   results.access_grants!.mockResolvedValue({ data: canView ? { user_id: profile.id } : null, error: null });
+  results.access_invites!.mockResolvedValue({ data: null, error: null });
 };
 beforeEach(() => {
   jest.clearAllMocks();
@@ -121,6 +123,13 @@ test("만료·위조 토큰, 비활성 계정, 누락 프로필을 거절한다"
   results.profiles!.mockResolvedValueOnce({ data: null, error: null });
   expect((await request(app).get("/api/auth/me").set("Authorization", "Bearer token")).status).toBe(403);
   expect((await request(app).get("/api/auth/me").set("Authorization", "Basic abc")).status).toBe(401);
+});
+test("미리 승인 명단에 있으면 첫 로그인 때 열람 권한이 생긴다", async () => {
+  results.access_invites!.mockResolvedValueOnce({ data: { invited_by: "admin-id" }, error: null });
+  const res = await request(app).get("/api/auth/me").set("Authorization", "Bearer token");
+  expect(res.status).toBe(200);
+  expect(res.body.data.user.canView).toBe(true);
+  expect(upserts).toHaveBeenCalledWith("access_grants", { user_id: profile.id, granted_by: "admin-id" });
 });
 test("인증 서버 장애는 로그인 오류와 구별한다 (503)", async () => {
   client.auth.getUser.mockResolvedValueOnce({ data: { user: null }, error: { status: 503 } });

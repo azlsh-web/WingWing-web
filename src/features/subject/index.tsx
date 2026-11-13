@@ -20,6 +20,8 @@ import { unitsWithContent } from './notes/content';
 import { Reading } from './notes/Reading';
 import { Toc } from './notes/Toc';
 import { MagicPanel } from './magic/MagicPanel';
+import { Tour } from './Tour';
+import { tourSeen } from './tourSeen';
 import { useUploads } from './magic/uploads';
 import './subject.css';
 
@@ -46,6 +48,8 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
   const tree = useMemo(() => (snap ? buildTree(snap.nodes) : []), [snap]);
   const mastery = useMemo(() => (snap ? computeMastery(tree, snap.quizzes, snap.attempts) : new Map()), [snap, tree]);
   const [listenHost, setListenHost] = useState<HTMLElement | null>(null);
+  // 처음 들어오면 한 번 사용법 안내 (내용이 있는 과목에서만)
+  const [touring, setTouring] = useState(() => !tourSeen());
   const onActiveUnit = useCallback((id: Id) => setActiveUnitId(id), []);
 
   if (isError) return <div className="subject-msg">과목을 불러오지 못했어요. <Button size="small" onClick={() => void refetch()}>다시 시도</Button></div>;
@@ -110,7 +114,7 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
         <button className="subject-back" onClick={onHome} aria-label="홈으로"><ArrowLeft size={18} aria-hidden /></button>
         <div className="lens" role="tablist" aria-label="보기">
           <button role="tab" aria-selected={tab === 'study'} onClick={() => setTab('study')}>📖 개념</button>
-          <button role="tab" aria-selected={tab === 'notes'} onClick={() => setTab('notes')}>📒 오답노트{wrongCount > 0 && <span className="tab-badge">{wrongCount}</span>}</button>
+          <button role="tab" data-tour="notes" aria-selected={tab === 'notes'} onClick={() => setTab('notes')}>📒 오답노트{wrongCount > 0 && <span className="tab-badge">{wrongCount}</span>}</button>
         </div>
         <span className="subject-spacer" />
         <span className="listen-host" ref={setListenHost} />
@@ -118,15 +122,17 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
           aria-label="마술봉: 자료 넣고 목차·설명 채우기" title="마술봉: 자료 넣고 목차·설명 채우기">
           🪄{waiting > 0 && <span className="toc-badge">{waiting}</span>}
         </button>
-        <button className={`magic-btn ${side.kind === 'solve' ? 'on' : ''}`} disabled={!tree.length}
+        <button data-tour="challenge" className={`magic-btn ${side.kind === 'solve' ? 'on' : ''}`} disabled={!tree.length}
           onClick={() => { setTab('study'); if (side.kind === 'solve') setSide({ kind: 'postit' }); else challenge(); }}
           aria-label="문제 도전: 지금 범위의 문제 풀기" title={tree.length ? '⚔️ 문제 도전: 목차에서 고른 범위(없으면 지금 단원)의 문제 풀기' : '목차가 생기면 문제를 풀 수 있어요'}>
           ⚔️
         </button>
+        <button className="magic-btn" onClick={() => { setTab('study'); setSide({ kind: 'postit' }); setTouring(true); }} aria-label="사용법 다시 보기" title="사용법 다시 보기">❔</button>
       </header>
+      {touring && tab === 'study' && tree.length > 0 && <Tour onClose={() => setTouring(false)} />}
 
       <div className={`subject-grid mode-${mode}`}>
-        <aside className="col col-1 col-scroll">
+        <aside className="col col-1 col-scroll" data-tour="toc">
           <Toc
             title={snap.subject.name}
             subjectId={snap.subject.id}
@@ -165,7 +171,7 @@ export function SubjectScreen({ target, onHome }: SubjectScreenProps) {
           <>
             {/* 문제 패널은 오픈북·시험지 전환 때 다시 만들어지지 않게 늘 같은 자리(aside)에 두고, 시험지면 2열을 숨긴다 */}
             {/* 포스트잇일 때는 2열이 3열 자리까지 차지하고 단원마다 그 옆에 포스트잇을 그린다 (스크롤·줄 맞춤 함께) */}
-            <main className={`col col-2 col-scroll ${inlinePostits ? 'with-postits' : ''} ${blur2 ? 'blurred' : ''}`} aria-hidden={blur2 || undefined}>
+            <main data-tour="read" className={`col col-2 col-scroll ${inlinePostits ? 'with-postits' : ''} ${blur2 ? 'blurred' : ''}`} aria-hidden={blur2 || undefined}>
               {tree.length === 0 ? (
                 <div className="read-empty">
                   <h2>아직 공부할 내용이 없어요</h2>

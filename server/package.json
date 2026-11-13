@@ -19,7 +19,8 @@
     "change-user-type": "tsx scripts/change-user-type.ts",
     "test:live": "tsx scripts/verify-live.ts",
     "auth:check": "tsx scripts/check-auth.ts",
-    "workflow": "tsx scripts/workflow.ts"
+    "workflow": "tsx scripts/workflow.ts",
+    "access": "tsx scripts/access.ts"
   },
   "description": "WingWing API: Supabase Auth, 열람 신청 승인 트랜잭션, 과목 열람·관리자 쓰기 (8주차 실습 구조)",
   "dependencies": {
