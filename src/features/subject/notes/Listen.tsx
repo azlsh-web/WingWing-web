@@ -174,12 +174,13 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
     <span className={`listen ${state}`} role="group" aria-label="듣기">
       {state !== 'off' && (
         <>
+          {/* 속도는 맨 왼쪽 — 재생 조작(⏮⏸⏭⏹)이 한데 모이게 */}
+          <button className="listen-rate" onClick={nextRate} aria-label={`읽는 속도 ${rate}배 (누르면 바꿈)`} title="읽는 속도">{rate}×</button>
           <button onClick={() => speakAt(Math.max(0, at - 1))} disabled={at === 0} aria-label="이전 문장" title="이전 문장"><SkipBack size={16} aria-hidden /></button>
           {state === 'playing'
             ? <button onClick={pause} aria-label="일시정지" title="일시정지"><Pause size={16} aria-hidden /></button>
             : <button onClick={() => speakAt(at)} aria-label="다시 듣기" title="이어서 듣기"><Play size={16} aria-hidden /></button>}
           <button onClick={() => speakAt(at + 1)} disabled={at >= total - 1} aria-label="다음 문장" title="다음 문장"><SkipForward size={16} aria-hidden /></button>
-          <button className="listen-rate" onClick={nextRate} aria-label={`읽는 속도 ${rate}배 (누르면 바꿈)`} title="읽는 속도">{rate}×</button>
         </>
       )}
       {state === 'off'
