@@ -135,6 +135,17 @@ ${name} b1
   });
 });
 
+describe('코드 블록 안의 # 줄', () => {
+  it('제목이 아니라 항목 본문이다', () => {
+    const md = ['# 2장 Bash {교재 138-155}', '## 함수', '▸ f1 {교재 140}', '**함수** 정의', '```bash', '# 주석', '> 출력', 'echo hi', '```', '▸ f2 {교재 141}', '**호출**', ''].join('\n');
+    const { parsed, report } = readResult({ skeleton: md, supplements: '', quizzes: '' }, cfg);
+    expect(parsed.chapters[0]!.children.map((h) => h.label)).toEqual(['함수']);
+    expect(parsed.chapters[0]!.children[0]!.items.map((x) => x.key)).toEqual(['f1', 'f2']);
+    expect(parsed.chapters[0]!.children[0]!.items[0]!.markdown).toContain('# 주석');
+    expect(report.errors.filter((e) => e.file === '뼈대.md')).toEqual([]);
+  });
+});
+
 describe('노트 묶음 그대로: 제목은 목차, > 소주제는 단원 안 묶음', () => {
   const note = `# #7 진화 사상과 소진화
 # 7.1 진화사상의 발전

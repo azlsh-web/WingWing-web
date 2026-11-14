@@ -8,7 +8,7 @@
 
 맡길 때마다 새 폴더를 만든다 — 시행마다 무엇을 보냈고 무엇을 받았는지 따로 남긴다:
     과목/<과목>/Work/맡김/<번호>_<날짜>_<종류>_<장들>/
-        보낸것.zip     AI에 올릴 파일 (안에 0_먼저읽기.md · 장별 폴더 · 지시서 · 뼈대 · 전사본)
+        <과목>_<종류>_<장들>__0_먼저읽기를_따라_만들어_zip으로_돌려주세요.zip  — AI에 이것만 올린다(프롬프트 없이, 이름이 곧 지시)
         보낸것/        같은 내용을 풀어 둔 것 (폴더를 직접 여는 AI용)
         받은것/<장>/   결과를 넣는 곳 (AI가 직접 저장하거나, 받은 파일을 사람이 넣는다)
         기록.md        언제 · 무엇을 · 누구에게 · 결과는 어땠는지
@@ -84,8 +84,11 @@ TOP = """# {subject} {chapters} — {title}
 
 폴더({folders})마다 `0_먼저읽기.md`가 있어요. 앞 장부터 차례로, 각 폴더의 자료만 보고 그 폴더의 0_먼저읽기.md와 지시서대로 만들어 주세요. 장끼리 자료를 섞지 않아요.
 
+사람은 이 zip만 올리고 따로 설명하지 않아요. 묻지 말고 바로 이 파일부터 읽고 끝까지 만들어 주세요.
+
 결과 파일: 장마다 {outputs}
-- **폴더를 직접 열고 저장할 수 있으면**: 이 `보낸것/` 폴더 옆의 `받은것/<장>/`에 위 이름 그대로 저장해 주세요(예: `받은것/{first}/{first_out}`). 다른 파일과 코드는 고치지 않아요.
+- **돌려주는 방법 — zip 하나**: `받은것.zip` 하나로 돌려주세요. 안은 `받은것/<장>/<파일>` 구조예요(예: `받은것/{first}/{first_out}`). 이름·구조를 바꾸지 않아요. 사람은 이 zip을 그대로 내려받아 넣어요.
+- **폴더를 직접 열고 저장할 수 있으면(Codex 등)**: 이 `보낸것/` 폴더 옆의 `받은것/<장>/`에 같은 이름으로 저장해 주세요. 다른 파일과 코드는 고치지 않아요.
 - **파일을 못 만들면(웹 채팅)**: 채팅에 그대로 쓰되, 파일마다 첫 줄에 `=== 파일: {first}/{first_out} ===`처럼 구분 줄을 쓰고 그 아래에 파일 내용을 씁니다(코드 블록으로 감싸지 않고, 설명·인사말 없이). 사람이 복사 버튼으로 복사하면 도구가 이 줄로 파일을 나눠요. 길어서 한 번에 못 쓰면 파일 경계에서 끊고 끊긴 곳을 말해 주세요. "계속"이라고 하면 다음 파일부터 이어서 써요.
 """
 
@@ -197,7 +200,8 @@ def main() -> None:
         outputs=", ".join(f"`{o}`" for o in outputs), first=chapters[0], first_out=outputs[0],
     ).encode("utf-8")
 
-    with zipfile.ZipFile(folder / "보낸것.zip", "w", zipfile.ZIP_DEFLATED) as z:
+    zip_path = folder / f"{subject}_{kind}_{folder.name.split('_', 3)[-1]}__0_먼저읽기를_따라_만들어_zip으로_돌려주세요.zip"
+    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
         for name, data in all_files.items():
             z.writestr(name, data)
             (sent / name).parent.mkdir(parents=True, exist_ok=True)
@@ -209,7 +213,7 @@ def main() -> None:
         f"- 결과 파일: 장마다 {', '.join(outputs)}\n- 지시서: 판 {ver[1] if ver else '?'} ({KINDS[kind]['guides'][0]})\n- 맡긴 곳: {memo or '(적어 두기)'}\n- 결과: (검사·반영 뒤 적기)\n",
         encoding="utf-8",
     )
-    print(f"{folder}\n  보낸것.zip ({(folder / '보낸것.zip').stat().st_size // 1024}KB, 항목 {total}개) · 결과는 받은것/<장>/")
+    print(f"{zip_path}\n  ({zip_path.stat().st_size // 1024}KB) — 이 zip만 AI에 올리고, 돌려받은 zip을 이 폴더에 넣은 뒤 take.py")
 
 
 if __name__ == "__main__":

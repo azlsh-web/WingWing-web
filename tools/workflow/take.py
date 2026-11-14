@@ -7,6 +7,8 @@ Work/<장>/에 같은 이름 파일이 있으면 지우지 않고 그 맡김 폴
 옮긴 뒤 기록.md 끝에 옮긴 파일을 적는다. 검사는 `npm run workflow -- check <과목> <장>`.
 """
 import shutil
+import zipfile
+from pathlib import PurePosixPath
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -14,10 +16,29 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 
+def unzip(folder: Path, got: Path) -> None:
+    """AI가 돌려준 zip(보낸 zip 말고 이 폴더의 다른 zip)을 받은것/에 푼다. 안의 구조가 받은것/<장>/이든 <장>/이든 된다."""
+    for z in sorted(folder.glob("*.zip")):
+        if "먼저읽기" in z.name or z.name == "보낸것.zip":
+            continue
+        with zipfile.ZipFile(z) as zf:
+            for info in zf.infolist():
+                if info.is_dir() or not info.filename.endswith(".md"):
+                    continue
+                parts = [p for p in PurePosixPath(info.filename).parts if p not in ("받은것", ".")]
+                if ".." in parts or len(parts) < 2:
+                    continue  # 장 폴더 없는 파일, 밖으로 나가는 경로는 무시
+                dst = got.joinpath(*parts[-2:])
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                dst.write_bytes(zf.read(info))
+        print(f"풀었어요: {z.name}")
+
+
 def main() -> None:
     folder = (ROOT / sys.argv[1]).resolve() if not Path(sys.argv[1]).is_absolute() else Path(sys.argv[1])
     work = folder.parents[1]  # <과목>/Work
     got = folder / "받은것"
+    unzip(folder, got)
     chapters = [p.name for p in (folder / "보낸것").iterdir() if p.is_dir()]
     moved: list[str] = []
     for c in chapters:
