@@ -20,7 +20,6 @@ import { HOME_TOUR_KEY, HomeTour } from './HomeTour';
 import { SubjectCard, type HomeSide } from './SubjectCard';
 import { SubjectForm } from './SubjectForm';
 import { scheduleText } from './labels';
-import { DEMO_NAME, createDemoSubject } from './demo';
 import './home.css';
 
 function useNow(ms: number) {
@@ -123,21 +122,6 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, settings }: HomeSc
     void saveOrder(ids);
   }
 
-  async function makeDemo() {
-    setBusy(true);
-    try {
-      const id = await createDemoSubject(port);
-      await client.invalidateQueries();
-      pickTerm(termKey(current));
-      window.setTimeout(() => pick(id), 300);
-      toast('체험 과목을 만들었어요. ▶로 들어가 보세요.');
-    } catch (e) {
-      toast(e instanceof Error ? e.message : '체험 과목을 만들지 못했어요.', 'error');
-    } finally {
-      setBusy(false);
-    }
-  }
-
   async function removeSubject(snap: SubjectSnapshot) {
     setBusy(true);
     try {
@@ -207,11 +191,6 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, settings }: HomeSc
           })}
         </ul>
         {canEdit && <Button variant="ghost" className="side-add" onClick={() => setCreating(true)}><Plus size={16} aria-hidden />과목 추가</Button>}
-        {canEdit && !snapshots.some((x) => x.subject.name === DEMO_NAME) && (
-          <Button variant="ghost" className="side-demo" disabled={busy} onClick={() => void makeDemo()} title="모든 기능을 확인할 수 있게 예시 데이터를 채운 과목을 만들어요">
-            {busy ? '체험 과목 만드는 중…' : '🧪 체험 과목 만들기'}
-          </Button>
-        )}
       </aside>
 
       <Modal open={!!deleting} title="과목을 지울까요?" onClose={() => !busy && setDeleting(null)}
