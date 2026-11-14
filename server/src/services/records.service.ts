@@ -64,17 +64,30 @@ export async function deleteMarks(body: unknown, user: AppUser) {
   if (error) throwDatabaseError(error);
 }
 
-// ── 풀이 (시도마다 한 줄, 고치지 않는다)
+// ── 풀이 (선지를 고를 때마다 한 줄, 고치지 않는다)
+/** 같은 풀이(solve_id)의 줄은 한 사람·한 문제 것이어야 한다 — 남의 풀이나 다른 문제에 줄을 끼워 결과를 바꾸지 못하게 */
+async function requireSolveOwner(solveId: string, quizId: string, user: AppUser) {
+  const { data, error } = await getSupabase().from("quiz_attempts").select("user_id, quiz_id").eq("solve_id", solveId).limit(1).maybeSingle();
+  if (error) throwDatabaseError(error);
+  const prev = data as Row | null;
+  if (prev && (prev.user_id !== user.id || prev.quiz_id !== quizId)) throw new HttpError(409, "다른 풀이의 solve_id입니다.");
+}
+
 export async function addAttempt(body: unknown, user: AppUser) {
   const input = objectBody(body);
   const quizId = uuid(input.quiz_id, "문제 ID");
+  const solveId = uuid(input.solve_id, "풀이 ID");
   await requireRead(user, await quizSubject(quizId));
-  if (input.selected_choice !== null && input.selected_choice !== undefined) intField(input.selected_choice, "selected_choice");
+  const selected = input.selected_choice === null || input.selected_choice === undefined ? null : intField(input.selected_choice, "selected_choice");
   if (typeof input.is_correct !== "boolean") throw new HttpError(400, "'is_correct' 값이 올바르지 않습니다.");
+  if (input.peeked !== undefined && typeof input.peeked !== "boolean") throw new HttpError(400, "'peeked' 값이 올바르지 않습니다.");
+  await requireSolveOwner(solveId, quizId, user);
   const row = {
     quiz_id: quizId,
-    selected_choice: input.selected_choice ?? null,
+    solve_id: solveId,
+    selected_choice: selected,
     is_correct: input.is_correct,
+    peeked: input.peeked ?? false,
     content_hash: rawText(input.content_hash, "content_hash", 200),
     user_id: user.id,
   };

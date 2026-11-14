@@ -28,10 +28,12 @@ describe('숙련도', () => {
   });
 
   it('최근 시도는 시간대가 섞여도 실제 시각으로 고른다', () => {
-    const a = (at: string, isCorrect: boolean): QuizAttempt => ({ id: at, userId: 'u', quizId: 'q', solveId: at, peeked: false, selectedChoice: 0, isCorrect, at, contentHash: '' });
+    // 줄마다 다른 풀이(예전 기록처럼 한 줄 = 풀이 하나)
+    let n = 0;
+    const a = (at: string, isCorrect: boolean): QuizAttempt => { const id = `a${++n}`; return { id, userId: 'u', quizId: 'q', solveId: id, peeked: false, selectedChoice: 0, isCorrect, at, contentHash: '' }; };
     // 09:30+09:00 = 00:30Z → 01:00Z가 더 나중
     expect(latestResults([a('2026-11-09T01:00:00Z', true), a('2026-11-09T09:30:00+09:00', false)]).get('q')).toBe(true);
-    // 같은 시각이면 나중에 쌓인 행
+    // 같은 시각이면 나중에 쌓인 풀이
     expect(latestResults([a('2026-11-09T01:00:00Z', true), a('2026-11-09T01:00:00Z', false)]).get('q')).toBe(false);
   });
 

@@ -28,6 +28,8 @@ before(async () => {
   db = new PGlite();
   await db.exec(STUBS);
   for (const f of readdirSync(dir).filter((x) => x.endsWith(".sql")).sort()) {
+    // 풀이 기록 마이그레이션 직전에 예전 모양(solve_id 없음)의 기록을 넣어 채우기를 확인한다
+    if (f === SOLVE_MIGRATION) await seedLegacyAttempt();
     await db.exec(readFileSync(path.join(dir, f), "utf8")).catch((e: Error) => {
       throw new Error(`${f}: ${e.message}`);
     });
@@ -37,6 +39,21 @@ before(async () => {
   await db.exec(`select set_config('request.jwt.claim.sub', '${U}', false)`);
 });
 after(async () => db.close());
+
+const SOLVE_MIGRATION = "20261115000000_solve_records.sql";
+const L = "33333333-3333-3333-3333-333333333333"; // 예전 기록의 주인
+const [LEGACY_SUBJECT, LEGACY_UNIT, LEGACY_QUIZ, LEGACY_ATTEMPT] = [901, 902, 903, 904].map(id);
+async function seedLegacyAttempt() {
+  await db.exec(`
+    insert into auth.users (id, email, raw_user_meta_data) values ('${L}', 'l@a.a', '{"name":"예전"}');
+    insert into public.subjects (id, owner_id, name) values ('${LEGACY_SUBJECT}', '${L}', '예전 과목');
+    insert into public.nodes (id, subject_id, parent_id, position, kind, label) values ('${LEGACY_UNIT}', '${LEGACY_SUBJECT}', null, 'a0', 'unit', '1.1');
+    insert into public.quizzes (id, subject_id, node_id, format, source, question, choices, answer_index, content_hash)
+      values ('${LEGACY_QUIZ}', '${LEGACY_SUBJECT}', '${LEGACY_UNIT}', 'ox', 'ai', '예전 문제', '[]', 0, 'h');
+    insert into public.quiz_attempts (id, user_id, quiz_id, selected_choice, is_correct, content_hash)
+      values ('${LEGACY_ATTEMPT}', '${L}', '${LEGACY_QUIZ}', 1, false, 'h');
+  `);
+}
 
 test("v2: apply_plan이 항목·펫쌤 설명·출처·문제 항목을 넣고, 고친 리비전은 출처를 이어받는다", async () => {
   const sid = (await db.query<{ id: string }>(`insert into public.subjects (owner_id, name) values ('${U}', '생명과학') returning id`)).rows[0].id;
@@ -95,4 +112,28 @@ test("내 문제: get_snapshot은 공식 + 공유된 것 + 내가 만든 것만 
   assert.deepEqual(await seen(F), ["q201", "q202", "q203"]);
   assert.deepEqual(await seen(U), ["q201", "q203", "q204"]);
   await db.exec(`select set_config('request.jwt.claim.sub', '${U}', false)`);
+});
+
+test("풀이 기록: 예전 줄은 solve_id = 자기 id·peeked false, 새 줄은 solve_id로 묶이고 get_snapshot에 함께 온다", async () => {
+  const legacy = (await db.query<{ solve_id: string; peeked: boolean }>(`select solve_id, peeked from public.quiz_attempts where id = $1`, [LEGACY_ATTEMPT])).rows[0];
+  assert.deepEqual(legacy, { solve_id: LEGACY_ATTEMPT, peeked: false });
+
+  const sid = (await db.query<{ id: string }>(`insert into public.subjects (owner_id, name) values ('${U}', '풀이 기록') returning id`)).rows[0].id;
+  const [unit, quiz, solve] = [301, 302, 303].map(id);
+  await db.exec(`insert into public.nodes (id, subject_id, parent_id, position, kind, label) values ('${unit}', '${sid}', null, 'a0', 'unit', '1.1')`);
+  await db.exec(`insert into public.quizzes (id, subject_id, node_id, format, source, question, choices, answer_index, content_hash)
+    values ('${quiz}', '${sid}', '${unit}', 'mc3', 'ai', 'q', '[]', 0, 'h')`);
+  // 한 풀이: 컨닝 뒤 틀림 → 다시 골라 맞힘
+  await db.exec(`insert into public.quiz_attempts (user_id, quiz_id, solve_id, selected_choice, is_correct, peeked, content_hash, at)
+    values ('${U}', '${quiz}', '${solve}', 2, false, true, 'h', '2026-11-15T10:00:00Z'),
+           ('${U}', '${quiz}', '${solve}', 0, true, true, 'h', '2026-11-15T10:00:05Z')`);
+  // solve_id 없이 넣는 예전 서버 — 자기 id로 채워진다
+  const old = (await db.query<{ id: string; solve_id: string; peeked: boolean }>(
+    `insert into public.quiz_attempts (user_id, quiz_id, selected_choice, is_correct, content_hash) values ('${U}', '${quiz}', 0, true, 'h') returning id, solve_id, peeked`)).rows[0];
+  assert.equal(old.solve_id, old.id);
+  assert.equal(old.peeked, false);
+
+  const snap = (await db.query<{ s: { attempts: { solve_id: string; peeked: boolean; is_correct: boolean }[] } }>(`select public.get_snapshot($1) as s`, [sid])).rows[0].s;
+  assert.equal(snap.attempts.length, 3);
+  assert.deepEqual(snap.attempts.filter((a) => a.solve_id === solve).map((a) => [a.solve_id, a.peeked, a.is_correct]), [[solve, true, false], [solve, true, true]]);
 });

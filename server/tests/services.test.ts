@@ -17,6 +17,9 @@ const PUB = "33333333-3333-4333-8333-333333333333";
 const PRIV = "55555555-5555-4555-8555-555555555555";
 const ALIEN = "66666666-6666-4666-8666-666666666666";
 const QUIZ = "77777777-7777-4777-8777-777777777777";
+const PUB_QUIZ = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const PUB_QUIZ2 = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+const SOLVE = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 
 const user = (id: string, userType: "user" | "admin", canView: boolean): AppUser => ({
   id, email: `${id.slice(0, 4)}@ajou.ac.kr`, name: "이름", nickname: null, avatar: "", prefs: {}, provider: "email", userType, isActive: true, canView: userType === "admin" || canView, createdAt: "", updatedAt: "",
@@ -62,6 +65,7 @@ function fakeClient() {
       eq: (c: string, v: unknown) => (filters.push((r) => r[c] === v), q),
       in: (c: string, v: unknown[]) => (filters.push((r) => v.includes(r[c])), q),
       order: () => q,
+      limit: () => q,
       maybeSingle: async () => ({ data: run()[0] ?? null, error: null }),
       single: async () => ({ data: run()[0] ?? null, error: null }),
       then: (resolve: (v: { data: Row[]; error: null }) => void) => resolve({ data: run(), error: null }),
@@ -144,7 +148,28 @@ describe("자기 기록", () => {
     await expect(records.addMark(PUB, { ...mark, block_id: "88888888-8888-4888-8888-888888888888" }, admin)).resolves.toMatchObject({ user_id: ADMIN });
   });
   test("비공개 과목의 문제에는 풀이를 못 남긴다", async () => {
-    await expect(records.addAttempt({ quiz_id: QUIZ, selected_choice: 1, is_correct: true, content_hash: "h" }, viewer)).rejects.toMatchObject({ statusCode: 404 });
+    await expect(records.addAttempt({ quiz_id: QUIZ, solve_id: SOLVE, selected_choice: 1, is_correct: true, content_hash: "h" }, viewer)).rejects.toMatchObject({ statusCode: 404 });
+  });
+  test("풀이: solve_id는 UUID 필수, peeked는 없으면 false, user_id는 토큰으로", async () => {
+    tables.quizzes!.push({ id: PUB_QUIZ, subject_id: PUB });
+    const base = { quiz_id: PUB_QUIZ, selected_choice: 1, is_correct: false, content_hash: "h" };
+    await expect(records.addAttempt(base, viewer)).rejects.toMatchObject({ statusCode: 400 });
+    await expect(records.addAttempt({ ...base, solve_id: "s1" }, viewer)).rejects.toMatchObject({ statusCode: 400 });
+    await expect(records.addAttempt({ ...base, solve_id: SOLVE, peeked: "yes" }, viewer)).rejects.toMatchObject({ statusCode: 400 });
+    const first = await records.addAttempt({ ...base, solve_id: SOLVE, user_id: OTHER }, viewer);
+    expect(first).toMatchObject({ solve_id: SOLVE, peeked: false, user_id: USER, is_correct: false });
+    // 틀리고 다시 고른 것 — 같은 풀이에 한 줄 더
+    const again = await records.addAttempt({ ...base, solve_id: SOLVE, selected_choice: 0, is_correct: true, peeked: true }, viewer);
+    expect(again).toMatchObject({ solve_id: SOLVE, peeked: true, is_correct: true });
+    expect(tables.quiz_attempts!.filter((r) => r.solve_id === SOLVE)).toHaveLength(2);
+  });
+  test("풀이: 남의 풀이·다른 문제의 solve_id에는 줄을 못 붙인다", async () => {
+    tables.quizzes!.push({ id: PUB_QUIZ, subject_id: PUB }, { id: PUB_QUIZ2, subject_id: PUB });
+    tables.quiz_attempts = [{ id: "a1", solve_id: SOLVE, user_id: ADMIN, quiz_id: PUB_QUIZ }];
+    const base = { solve_id: SOLVE, selected_choice: 1, is_correct: true, content_hash: "h" };
+    await expect(records.addAttempt({ ...base, quiz_id: PUB_QUIZ }, viewer)).rejects.toMatchObject({ statusCode: 409 });
+    await expect(records.addAttempt({ ...base, quiz_id: PUB_QUIZ2 }, admin)).rejects.toMatchObject({ statusCode: 409 });
+    await expect(records.addAttempt({ ...base, quiz_id: PUB_QUIZ }, admin)).resolves.toMatchObject({ solve_id: SOLVE });
   });
   test("남의 포스트잇은 못 고친다", async () => {
     tables.user_notes = [{ id: "99999999-9999-4999-8999-999999999999", user_id: ADMIN, markdown: "a" }];

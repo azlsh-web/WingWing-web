@@ -62,6 +62,12 @@ export function memoryStore(): KeyValueStore {
 }
 
 const DB_KEY = 'wingwing:mock:v1';
+
+/** 11-15 전에 브라우저에 저장된 목 기록: 한 줄 = 풀이 하나(서버 마이그레이션과 같은 규칙) */
+function upgrade(d: MockDb): MockDb {
+  d.attempts = d.attempts.map((a) => ({ ...a, solveId: a.solveId ?? a.id, peeked: a.peeked ?? false }));
+  return d;
+}
 const blobKey = (assetId: Id) => `wingwing:asset:${assetId}`;
 const materialKey = (materialId: Id) => `wingwing:material:${materialId}`;
 
@@ -80,7 +86,7 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
   });
 
   let loaded: Promise<MockDb> | null = null;
-  const db = () => (loaded ??= store.get<MockDb>(DB_KEY).then((d) => d ?? fresh()));
+  const db = () => (loaded ??= store.get<MockDb>(DB_KEY).then((d) => (d ? upgrade(d) : fresh())));
   const save = async () => store.set(DB_KEY, await db());
   const urlCache = new Map<Id, string>();
 
@@ -381,7 +387,9 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
 
     addAttempt: (input) =>
       write((d) => {
-        const a: QuizAttempt = { ...input, id: uuid(), userId: MOCK_USER_ID, at: now() };
+        // 서버와 같은 규칙: 한 풀이(solveId)의 줄은 한 문제 것
+        if (d.attempts.some((x) => x.solveId === input.solveId && x.quizId !== input.quizId)) throw new Error('다른 풀이의 solveId입니다.');
+        const a: QuizAttempt = { ...input, peeked: input.peeked ?? false, id: uuid(), userId: MOCK_USER_ID, at: now() };
         d.attempts.push(a);
         return a;
       }),

@@ -1,20 +1,13 @@
 import type { Id, MasteryStat, Quiz, QuizAttempt, TreeNode } from '../types/schema';
+import { isRight, lastResults } from './solve';
 
-/** 시각 비교. 시간대 표기가 섞여도("Z"와 "+09:00") 맞게 비교하려고 문자열이 아니라 시각으로 바꾼다. */
-function timeOf(at: string): number {
-  const t = Date.parse(at);
-  return Number.isNaN(t) ? -Infinity : t;
-}
-
-/** 문제별 가장 최근 시도의 정답 여부. 같은 시각이면 나중에 쌓인 행(append-only)이 이긴다. */
-export function latestResults(attempts: QuizAttempt[]): Map<Id, boolean> {
-  const latest = new Map<Id, { t: number; correct: boolean }>();
-  for (const a of attempts) {
-    const t = timeOf(a.at);
-    const prev = latest.get(a.quizId);
-    if (!prev || prev.t <= t) latest.set(a.quizId, { t, correct: a.isCorrect });
-  }
-  return new Map([...latest].map(([id, v]) => [id, v.correct]));
+/**
+ * 문제별 마지막 풀이 결과가 맞음인가(o·peek = true, x = false). 풀이는 solveId로 묶고 결과는 그 풀이의 첫 고름(core/solve).
+ * quizzes를 주면 그 문제들만, 지금 문제와 contentHash가 같은 기록으로 본다(고친 문제는 안 푼 것으로 돌아간다).
+ * 같은 시각이면 나중에 쌓인 풀이(append-only)가 마지막.
+ */
+export function latestResults(attempts: QuizAttempt[], quizzes?: Pick<Quiz, 'id' | 'contentHash'>[]): Map<Id, boolean> {
+  return new Map([...lastResults(attempts, quizzes)].map(([id, r]) => [id, isRight(r)]));
 }
 
 /** 문제가 덮는 unit 목록 (대표 unit 포함). */
@@ -34,7 +27,7 @@ function statusOf(correct: number, wrong: number, unsolved: number): MasteryStat
  * (5지선다 하나가 두 unit을 덮어도 장 단위에서는 한 문제).
  */
 export function computeMastery(tree: TreeNode[], quizzes: Quiz[], attempts: QuizAttempt[]): Map<Id, MasteryStat> {
-  const results = latestResults(attempts);
+  const results = latestResults(attempts, quizzes);
   const quizzesByUnit = new Map<Id, Id[]>();
   for (const q of quizzes) {
     if (q.retired) continue;

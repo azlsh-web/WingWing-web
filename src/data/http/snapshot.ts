@@ -1,5 +1,5 @@
 /** 서버가 넘기는 스냅숏(get_snapshot RPC 결과 그대로, snake_case) → SubjectSnapshot */
-import type { BlockRevision, Subject, SubjectSnapshot } from '../../types/schema';
+import type { BlockRevision, QuizAttempt, Subject, SubjectSnapshot } from '../../types/schema';
 import { fromRow, fromRows } from './rows';
 
 type Row = Record<string, unknown>;
@@ -21,7 +21,8 @@ export function snapshotFromRaw(raw: Record<string, Row[] | Row> | null): Subjec
     assets: fromRows(list('assets')),
     materials: fromRows(list('materials')),
     quizzes: fromRows(list('quizzes')),
-    attempts: fromRows(list('attempts')),
+    // DB 마이그레이션(20261115) 전 서버여도 한 줄 = 풀이 하나로 읽는다
+    attempts: fromRows<QuizAttempt>(list('attempts')).map((a) => ({ ...a, solveId: a.solveId ?? a.id, peeked: a.peeked ?? false })),
     quizStates: fromRows(list('quiz_states')),
     lectures: fromRows(list('lectures')),
     classEvents: fromRows(list('class_events')),
