@@ -5,7 +5,7 @@
  * 오답노트: 지금까지 만든 문제 전부를 틀린·안 푼·별표·전부로 다시 푼다.
  */
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { ArrowLeft, Menu } from 'lucide-react';
+import { Home, Menu } from 'lucide-react';
 import type { SubjectScreenProps } from '../../app/contracts';
 import { ancestorsOf, buildTree, computeMastery, currentExam, findNode, quizBuckets, unappliedLectures, unitsInScope } from '../../core';
 import { useAssetUrls, useData, useSubjectSnapshot } from '../../data/DataProvider';
@@ -171,10 +171,7 @@ export function SubjectScreen({ target, onHome, canEdit = true, prefs, onPrefs, 
     <SubjectViewContext.Provider value={{ canEdit, showNotes, setShowNotes: pickNotes, voice, showSources }}>
     <div className="subject" style={{ '--text-scale': textScale } as CSSProperties}>
       <header className="subject-top">
-        <button className="subject-back" onClick={onHome} aria-label="홈으로"><ArrowLeft size={18} aria-hidden /></button>
-        <button type="button" className="toc-open-btn" onClick={() => setTocOpen(!tocOpen)} aria-expanded={tocOpen} aria-label={`목차 열기 (지금: ${selected?.label ?? '전체'})`} title={selected?.label ?? '전체'}>
-          <Menu size={18} aria-hidden />
-        </button>
+        <button className="subject-back" onClick={onHome} aria-label="홈으로" title="홈으로"><Home size={18} aria-hidden /></button>
         <div className="lens" role="tablist" aria-label="보기">
           <button role="tab" aria-selected={tab === 'study'} onClick={() => setTab('study')}>📖 개념</button>
           <button role="tab" data-tour="notes" aria-selected={tab === 'notes'} onClick={() => setTab('notes')}>📒 오답노트{wrongCount > 0 && <span className="tab-badge">{wrongCount}</span>}</button>
@@ -182,6 +179,10 @@ export function SubjectScreen({ target, onHome, canEdit = true, prefs, onPrefs, 
         <span className="subject-spacer" />
         {/* PC는 머리줄에 그대로(display: contents), 폰은 화면 아래 고정 막대 */}
         <div className="subject-tools">
+        {/* 폰에서만 보인다: 아래 막대 맨 왼쪽 ☰ 목차 (PC는 1열이 늘 보임) */}
+        <button type="button" className="toc-open-btn" onClick={() => setTocOpen(!tocOpen)} aria-expanded={tocOpen} aria-label={`목차 열기 (지금: ${selected?.label ?? '전체'})`} title={selected?.label ?? '전체'}>
+          <Menu size={20} aria-hidden />
+        </button>
         <span className="listen-host" ref={setListenHost} />
         <PetToggle showNotes={showNotes} voice={voice} onShow={pickNotes} />
         {canEdit && (
