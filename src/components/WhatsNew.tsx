@@ -16,7 +16,7 @@ const SUBJECT_TOUR_KEY = 'wingwing:tour-v1';
 const CLOSE_SETTINGS = 'wingwing:close-settings'; // 학습 화면 사용법 안내 (features/subject/Tour)
 
 const NEWS: (TourStep & { date: string })[] = [
-  { date: '11/15', target: '[data-tour="notes"]', title: '📒 오답노트는 버튼 하나로', body: '개념 · 오답노트 탭 대신 📒 버튼 하나로 오가요. 누르면 오답노트, 한 번 더 누르면 개념으로 돌아와요. 숫자는 틀린 문제 수예요. ❔ 사용법은 ⚙️ 설정 안에 있어요.' },
+  { date: '11/15', target: '[data-tour="notes"]', title: '📒 오답노트는 버튼 하나로', body: '개념 · 오답노트 탭 대신 📒 버튼 하나로 오가요. 누르면 오답노트, 한 번 더 누르면 개념으로 돌아와요. PC에선 🏠 바로 오른쪽에 있어요. ❔ 사용법은 ⚙️ 설정 안에 있어요.' },
   { date: '11/14', target: '[data-tour="settings"]', title: '⚙️ 닉네임 · 로그아웃은 설정에', body: '왼쪽 아래 계정 표시가 없어졌어요. 닉네임 바꾸기와 로그아웃은 오른쪽 위 ⚙️ 설정에서 해요. 과목은 이제 전체 범위로, 마지막에 읽던 곳부터 열려요.' },
   { date: '11/14', target: '.set-menu', title: '⚙️ 설정', body: '딱쌤·다정쌤·야야쌤 중 어느 펫쌤으로 볼지, 항목 끝에 출처 쪽(교재 12쪽)을 보일지 여기서 골라요. 출처 쪽을 누르면 교재 파일 전체를 받지 않고 그 쪽만 바로 열려요.' },
   { date: '11/14', target: '.pet-menu', title: '펫쌤 켜기·끄기', body: '펫쌤 얼굴을 누르면 펫쌤 설명이 켜지고, 한 번 더 누르면 꺼져요. 어느 펫쌤으로 볼지는 ⚙️ 설정에서 골라요.' },

@@ -419,7 +419,6 @@
 .toc-fresh { font-size: 11px; }
 .toc-foot { display: grid; gap: var(--space-1); }
 .toc-todo { margin: 0; font-size: 11px; color: var(--color-warn); font-weight: 600; }
-.tab-badge { margin-left: 4px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--color-warn-soft); color: var(--color-warn); font-size: 11px; }
 
 /* ⚔️ 문제 도전 */
 .ch { gap: var(--space-4); }
@@ -450,7 +449,6 @@
 .magic-btn.notes-on, .magic-btn.notes-on:not(:disabled):hover { background: var(--color-live-soft); }
 .magic-btn .books-icon { width: 26px; height: 26px; display: block; }
 /* 📒 버튼의 틀린 문제 수 */
-.magic-btn .tab-badge { position: absolute; top: -4px; right: -6px; margin: 0; line-height: 16px; }
 .col-3 > .magic { display: grid; gap: var(--space-4); }
 .ch-formats { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--radius); background: var(--color-bg); width: max-content; }
 .ch-formats button { border: 0; background: none; padding: 4px 12px; border-radius: 6px; cursor: pointer; font-size: var(--text-xs); font-weight: 700; color: var(--color-text-muted); }

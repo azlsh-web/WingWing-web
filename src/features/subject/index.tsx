@@ -1,5 +1,5 @@
 /**
- * 과목 화면 — 📒 버튼 하나로 [개념 ↔ 오답노트]. 버튼 줄은 PC·폰 같은 순서(☰ 폰만 · 📒 · 🎧 · 펫쌤 · ⚔️), ❔ 사용법은 ⚙️ 안에.
+ * 과목 화면 — 📒 버튼 하나로 [개념 ↔ 오답노트]. 버튼 줄은 PC·폰 같은 순서(☰ 폰만 · 📒 · 🎧 · 펫쌤 · ⚔️), PC는 📒가 🏠 바로 오른쪽(숫자 배지 없음). ❔ 사용법은 ⚙️ 안에.
  * 학습: 1열 목차(숙련도 링, ✨ 방금 바뀐 단원). 🪄 마술봉(① 파일 넣기 ② 프롬프트 복사 ③ 답 붙여넣기)은 관리 화면에 — 여기는 공부만
  *       2열 브릿지↔개념 Box · 3열 포스트잇 ↔ ⚔️ 문제 도전(고른 범위의 새 문제를 그 자리에서 만들어 바로 풀기)
  * 오답노트: 지금까지 만든 문제 전부를 틀린·안 푼·별표·전부로 다시 푼다.
@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Home, Menu } from 'lucide-react';
 import type { QuizFilter, SubjectScreenProps } from '../../app/contracts';
-import { ancestorsOf, buildTree, computeMastery, currentExam, findNode, quizBlockIds, quizBuckets, unitsInScope } from '../../core';
+import { ancestorsOf, buildTree, computeMastery, currentExam, findNode, quizBlockIds, unitsInScope } from '../../core';
 import { useAssetUrls, useData, useSubjectSnapshot } from '../../data/DataProvider';
 import { isPetVoice, type Id, type PetVoice, type Quiz, type QuizFormat } from '../../types/schema';
 import { QUIZ_FORMAT_LABEL } from '../../types/schema';
@@ -124,7 +124,6 @@ export function SubjectScreen({ target, onHome, canEdit = true, onMagic, prefs, 
   const exam = currentExam(snap.exams);
   // 풀이 방식은 다가오는 시험 설정을 따른다. 미정·시험 없음은 클로즈북처럼
   const openBook = exam?.examType === 'open-book';
-  const wrongCount = quizBuckets(snap).wrong.length;
 
   function select(id: Id | null) {
     setTocOpen(false);
@@ -185,7 +184,8 @@ export function SubjectScreen({ target, onHome, canEdit = true, onMagic, prefs, 
     <div className={`subject ${mobileSolve ? 'has-solve' : ''}`} style={{ '--text-scale': textScale } as CSSProperties}>
       <header className="subject-top" inert={mobileSolve || undefined}>
         <button className="subject-back" onClick={onHome} aria-label="홈으로" title="홈으로"><Home size={18} aria-hidden /></button>
-        <span className="subject-spacer" />
+        {/* 폰 머리줄용 빈칸(🏠 ↔ ⚙️). PC에선 📒 뒤 빈칸이 대신한다 */}
+        <span className="subject-spacer spacer-phone" />
         {/* PC는 머리줄에 그대로(display: contents), 폰은 화면 아래 고정 막대 */}
         <div className="subject-tools">
         {/* 폰에서만 보인다: 아래 막대 맨 왼쪽 ☰ 목차 (PC는 1열이 늘 보임) */}
@@ -195,11 +195,13 @@ export function SubjectScreen({ target, onHome, canEdit = true, onMagic, prefs, 
         {/* 📒 개념 ↔ 오답노트를 버튼 하나로 오간다 (켜지면 오답노트) */}
         <button type="button" data-tour="notes" className={`magic-btn ${tab === 'notes' ? 'notes-on' : ''}`} aria-pressed={tab === 'notes'}
           onClick={() => setTab(tab === 'notes' ? 'study' : 'notes')}
-          aria-label={tab === 'notes' ? '개념으로 돌아가기' : `오답노트 열기${wrongCount > 0 ? ` (틀린 문제 ${wrongCount})` : ''}`}
+          aria-label={tab === 'notes' ? '개념으로 돌아가기' : '오답노트 열기'}
           title={tab === 'notes' ? '📖 개념으로 돌아가기' : '📒 오답노트'}>
           {/* 지금 보는 쪽 책이 앞 (개념 = 파랑, 오답노트 = 빨강). 버튼 이름은 aria-label이 말한다 */}
-          <img className="books-icon" src={tab === 'notes' ? '/icons/books-wrong.svg' : '/icons/books-concept.svg'} alt="" />{wrongCount > 0 &&<span className="tab-badge" aria-hidden>{wrongCount}</span>}
+          <img className="books-icon" src={tab === 'notes' ? '/icons/books-wrong.svg' : '/icons/books-concept.svg'} alt="" />
         </button>
+        {/* PC: 📒는 🏠 바로 오른쪽, 나머지(🎧 · 펫쌤 · ⚔️ · ⚙️)는 오른쪽 끝 — 지금 어느 책을 보는지가 먼저라서 */}
+        <span className="subject-spacer spacer-pc" />
         <span className="listen-host" ref={setListenHost} />
         {/* 오답노트에는 펫쌤 설명이 없으니 켜고 끌 것도 없다 */}
         {tab !== 'notes' && <PetToggle showNotes={showNotes} voice={voice} onShow={pickNotes} hasNotes={hasNotes} />}
