@@ -155,6 +155,8 @@ export default function AdminPage({ onViewAs, renderMagic }: { onViewAs?: (who: 
               return (
                 <li key={s.id} className="admin-item">
                   <div className="admin-who"><strong>{s.name}</strong></div>
+                  {/* 두 스위치를 한 덩어리로 묶어 폰에서도 과목명 아래 한 줄에 같이 둔다 */}
+                  <div className="admin-switches">
                   <label className="admin-switch">
                     <input type="checkbox" checked={on} disabled={!!busy}
                       onChange={(e) => void act(`s${s.id}`, () => adminAPI.updateSubject(s.id, { published: e.target.checked }), e.target.checked ? `${s.name}: 공개했어요` : `${s.name}: 비공개로 바꿨어요`)} />
@@ -165,6 +167,7 @@ export default function AdminPage({ onViewAs, renderMagic }: { onViewAs?: (who: 
                       onChange={(e) => void act(`p${s.id}`, () => adminAPI.updateSubject(s.id, { pen_enabled: e.target.checked }), e.target.checked ? `${s.name}: 친구도 펜을 써요` : `${s.name}: 펜을 막았어요`)} />
                     <span>펜툴 허용</span>
                   </label>
+                  </div>
                 </li>
               );
             })}
