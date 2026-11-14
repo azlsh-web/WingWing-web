@@ -8,7 +8,7 @@
 
 맡길 때마다 새 폴더를 만든다 — 시행마다 무엇을 보냈고 무엇을 받았는지 따로 남긴다:
     과목/<과목>/Work/맡김/<번호>_<날짜>_<종류>_<장들>/
-        <과목>_<종류>_<장들>__0_먼저읽기를_따라_만들어_zip으로_돌려주세요.zip  — AI에 이것만 올린다(프롬프트 없이, 이름이 곧 지시)
+        0_먼저읽기를_따라_만들어_zip으로_돌려주세요.zip (이름은 언제나 같다)  — AI에 이것만 올린다(프롬프트 없이, 이름이 곧 지시)
         보낸것/        같은 내용을 풀어 둔 것 (폴더를 직접 여는 AI용)
         받은것/<장>/   결과를 넣는 곳 (AI가 직접 저장하거나, 받은 파일을 사람이 넣는다)
         기록.md        언제 · 무엇을 · 누구에게 · 결과는 어땠는지
@@ -200,7 +200,8 @@ def main() -> None:
         outputs=", ".join(f"`{o}`" for o in outputs), first=chapters[0], first_out=outputs[0],
     ).encode("utf-8")
 
-    zip_path = folder / f"{subject}_{kind}_{folder.name.split('_', 3)[-1]}__0_먼저읽기를_따라_만들어_zip으로_돌려주세요.zip"
+    # 이름은 언제나 같다 — 무엇을 만드는지는 안의 0_먼저읽기.md가, 어느 시행인지는 맡김 폴더 이름이 말한다
+    zip_path = folder / "0_먼저읽기를_따라_만들어_zip으로_돌려주세요.zip"
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
         for name, data in all_files.items():
             z.writestr(name, data)
