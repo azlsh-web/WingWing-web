@@ -128,6 +128,7 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, focus
       {renderSide && row('tail', <div className="read-tail" />, null)}
       <PenTool root={root} snap={snap} onPostit={onActiveUnit} />
       {listen.node}
+      {listen.jump}
     </div>
   );
 }

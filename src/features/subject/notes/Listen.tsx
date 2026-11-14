@@ -8,7 +8,7 @@
  */
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { Headphones, Pause, Play, SkipBack, SkipForward, Square } from 'lucide-react';
+import { ArrowDown, ArrowUp, Headphones, Pause, Play, SkipBack, SkipForward, Square } from 'lucide-react';
 import type { Id } from '../../../types/schema';
 import { stripCites } from '../../../ui';
 import type { Unit } from './content';
@@ -42,6 +42,36 @@ export function sentences(text: string): { start: number; end: number }[] {
   return out;
 }
 
+/** 글을 실제로 스크롤하는 상자 (PC는 2열, 폰은 문서 전체) */
+function scrollerOf(el: HTMLElement): HTMLElement {
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    const oy = getComputedStyle(p).overflowY;
+    if ((oy === 'auto' || oy === 'scroll') && p.scrollHeight > p.clientHeight) return p;
+  }
+  return (document.scrollingElement as HTMLElement | null) ?? document.documentElement;
+}
+
+/** 스크롤 상자 안에서 보이는 위·아래 경계 (폰은 위 머리줄·아래 도구줄을 뺀다) */
+function viewOf(sc: HTMLElement) {
+  if (sc === document.scrollingElement || sc === document.documentElement) {
+    const tools = document.querySelector('.subject-tools');
+    const tb = tools && getComputedStyle(tools).position === 'fixed' ? tools.getBoundingClientRect().top : window.innerHeight;
+    const head = document.querySelector('.subject-top')?.getBoundingClientRect().bottom ?? 0;
+    return { top: Math.max(0, head), bottom: tb };
+  }
+  const r = sc.getBoundingClientRect();
+  return { top: r.top, bottom: r.bottom };
+}
+
+/** 읽는 곳이 화면 위(-1)·안(0)·아래(1) 어디에 있나 */
+export function sideOf(rect: { top: number; bottom: number }, view: { top: number; bottom: number }): -1 | 0 | 1 {
+  if (rect.bottom < view.top + 8) return -1;
+  if (rect.top > view.bottom - 8) return 1;
+  return 0;
+}
+
+const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+
 const words = (s: string) => new Set(s.replace(/[^\p{L}\p{N}]+/gu, ' ').split(' ').filter((w) => w.length >= 2));
 
 /** 구어체 문장과 낱말이 가장 많이 겹치는 개념 항목 번호 (없으면 -1) */
@@ -72,24 +102,80 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
     lastLi.current = null;
   }
 
-  /** 지금 읽는 곳을 칠하고 화면 가운데로 */
+  // 따라가기: 사용자가 손으로 스크롤하면 멈추고, 화살표를 누르거나 읽는 줄이 다시 화면에 들어오면 다시 따라간다
+  const follow = useRef(true);
+  const [away, setAway] = useState<-1 | 0 | 1>(0); // 읽는 곳이 화면 위(-1)·아래(1)에 있어 화살표를 띄울 때
+  const targetRect = useRef<(() => DOMRect | null) | null>(null);
+  const anim = useRef(0); // 진행 중인 스르륵 이동의 requestAnimationFrame 번호 (0이면 없음)
+  const lastUser = useRef(0); // 마지막으로 손으로 스크롤한 시각
+
+  function where(): -1 | 0 | 1 | null {
+    const el = root.current;
+    const rect = targetRect.current?.();
+    if (!el || !rect) return null;
+    return sideOf(rect, viewOf(scrollerOf(el)));
+  }
+
+  function stopGlide() { if (anim.current) cancelAnimationFrame(anim.current); anim.current = 0; }
+
+  /** 읽는 곳을 화면 가운데로 스르륵 (브라우저 smooth는 멀면 거의 순간이동이라 직접 움직인다) */
+  function glide() {
+    const el = root.current;
+    const rect = targetRect.current?.();
+    if (!el || !rect) return;
+    const sc = scrollerOf(el);
+    const view = viewOf(sc);
+    const delta = (rect.top + rect.bottom) / 2 - (view.top + view.bottom) / 2;
+    const from = sc.scrollTop;
+    const to = Math.max(0, Math.min(sc.scrollHeight - sc.clientHeight, from + delta));
+    stopGlide();
+    if (Math.abs(to - from) < 2) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { sc.scrollTo({ top: to, behavior: 'instant' }); return; }
+    const dur = Math.min(900, 450 + Math.abs(to - from) / 4);
+    const t0 = performance.now();
+    const step = (now: number) => {
+      const t = Math.min(1, (now - t0) / dur);
+      sc.scrollTo({ top: from + (to - from) * easeInOut(t), behavior: 'instant' });
+      anim.current = t < 1 ? requestAnimationFrame(step) : 0;
+    };
+    anim.current = requestAnimationFrame(step);
+  }
+
+  /** 새 문장을 칠한 뒤: 따라가는 중이면 이동, 아니면 화살표 방향만 고친다 */
+  function followNow() {
+    if (!follow.current) {
+      const side = where();
+      if (side === 0) follow.current = true; // 사용자가 보는 곳에 읽는 줄이 있으면 다시 따라간다
+      else { setAway(side ?? 0); return; }
+    }
+    setAway(0);
+    if (Date.now() - lastUser.current > 1000) glide(); // 막 스크롤하던 손을 거스르지 않게
+  }
+
+  function jumpBack() { follow.current = true; setAway(0); glide(); }
+
+  /** 지금 읽는 곳을 칠하고 따라간다 */
   function mark(line: Line) {
     const el = root.current;
     clearMarks();
+    targetRect.current = null;
     if (!el) return;
     const block = el.querySelector<HTMLElement>(`[data-mark-block="${line.target.blockId}"]`);
     if (!block) return;
     if (line.target.kind === 'range') {
       const r = rangeFor(textNodes(block), line.target.start, line.target.end);
       if (r && 'highlights' in CSS) CSS.highlights.set(HL, new Highlight(r));
-      (r?.startContainer.parentElement ?? block).scrollIntoView({ block: 'center', behavior: 'smooth' });
+      const fallback = r?.startContainer.parentElement ?? block;
+      targetRect.current = () => { const b = r?.getBoundingClientRect(); return b && b.height > 0 ? b : fallback.getBoundingClientRect(); };
     } else {
       const items = [...block.querySelectorAll('li')];
       const i = bestItem(line.text, items.map((li) => li.textContent ?? ''));
       const target = items[i];
       if (target) { target.classList.add('tts-li'); lastLi.current = target; }
-      (target ?? block).scrollIntoView({ block: 'center', behavior: 'smooth' });
+      const t = target ?? block;
+      targetRect.current = () => t.getBoundingClientRect();
     }
+    followNow();
   }
 
   function build(): Line[] {
@@ -132,6 +218,7 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
   }
 
   function start() {
+    follow.current = true;
     lines.current = build();
     if (!lines.current.length) return;
     // 지금 화면에 보이는 단원부터 읽는다
@@ -142,6 +229,7 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
   }
   /** 2열 블록 옆 ▶: 그 블록의 첫 문장부터 */
   function startFrom(blockId: string) {
+    follow.current = true;
     lines.current = build();
     const i = lines.current.findIndex((l) => l.target.blockId === blockId);
     if (i >= 0) speakAt(i);
@@ -154,7 +242,49 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
     if (state === 'playing') speakAt(at); // 지금 문장부터 새 속도로
   }
   function pause() { token.current++; window.speechSynthesis.cancel(); setState('paused'); }
-  function stop() { token.current++; if (canSpeak()) window.speechSynthesis.cancel(); clearMarks(); setState('off'); }
+  function stop() { token.current++; if (canSpeak()) window.speechSynthesis.cancel(); clearMarks(); stopGlide(); targetRect.current = null; setAway(0); setState('off'); }
+
+  // 손으로 스크롤(휠·터치·키·스크롤바 끌기)하면 따라가기를 멈춘다. 스크롤할 때마다 화살표 방향·다시 따라갈지를 본다
+  const on = state !== 'off';
+  useEffect(() => {
+    const el = root.current;
+    if (!on || !el) return;
+    const sc = scrollerOf(el);
+    const scTarget: HTMLElement | Window = sc === document.scrollingElement || sc === document.documentElement ? window : sc;
+    let frame = 0;
+    const check = () => {
+      frame = 0;
+      if (follow.current) return;
+      const side = where();
+      if (side === 0) { follow.current = true; setAway(0); } else setAway(side ?? 0);
+    };
+    const onScroll = () => { if (!anim.current && !frame) frame = requestAnimationFrame(check); };
+    const byHand = () => { lastUser.current = Date.now(); stopGlide(); follow.current = false; onScroll(); };
+    // 목차·3열을 스크롤하는 건 글을 떠난 게 아니다
+    const inside = (e: Event) => scTarget === window ? !(e.target instanceof Element && e.target.closest('.col-1, .col-3')) : e.target instanceof Node && sc.contains(e.target);
+    const onHand = (e: Event) => { if (inside(e)) byHand(); };
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target;
+      if (t instanceof HTMLElement && (t.isContentEditable || t.closest('input, textarea, select, button'))) return;
+      if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(e.key)) byHand();
+    };
+    const onDown = (e: PointerEvent) => { if (e.target === sc) byHand(); }; // 스크롤바를 잡으면 대상이 스크롤 상자 자신
+    window.addEventListener('wheel', onHand, { passive: true });
+    window.addEventListener('touchmove', onHand, { passive: true });
+    window.addEventListener('keydown', onKey);
+    sc.addEventListener('pointerdown', onDown);
+    scTarget.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('wheel', onHand);
+      window.removeEventListener('touchmove', onHand);
+      window.removeEventListener('keydown', onKey);
+      sc.removeEventListener('pointerdown', onDown);
+      scTarget.removeEventListener('scroll', onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
+    // where()는 ref만 읽으므로 재생이 켜지고 꺼질 때만 다시 건다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [on]);
 
   // 화면을 떠나거나 범위가 바뀌거나 목차에서 다른 곳을 고르면 멈춘다
   const unitKey = units.map((u) => u.node.id).join(',');
@@ -163,14 +293,25 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
     if (canSpeak()) window.speechSynthesis.cancel();
     if (typeof CSS !== 'undefined' && 'highlights' in CSS) CSS.highlights.delete(HL);
     document.querySelectorAll('.tts-li').forEach((n) => n.classList.remove('tts-li'));
+    if (anim.current) cancelAnimationFrame(anim.current);
+    anim.current = 0;
+    setAway(0);
     setState('off');
   }, [unitKey, scopeKey]);
 
-  if (!canSpeak()) return { node: null, startFrom: null };
+  if (!canSpeak()) return { node: null, jump: null, startFrom: null };
   const total = lines.current.length;
   const playing = state !== 'off';
-  if (!host) return { node: null, startFrom, playing };
-  return { startFrom, playing, node: createPortal(
+  // 글 맨 끝에 붙은 sticky 줄이라 2열 가운데 아래(폰은 도구줄 바로 위)에 떠 있다
+  const jump = playing && away !== 0 ? (
+    <div className="listen-jump">
+      <button onClick={jumpBack} aria-label={away < 0 ? '위쪽 읽는 곳으로' : '아래쪽 읽는 곳으로'} title="읽는 곳으로">
+        {away < 0 ? <ArrowUp size={20} aria-hidden /> : <ArrowDown size={20} aria-hidden />}
+      </button>
+    </div>
+  ) : null;
+  if (!host) return { node: null, jump, startFrom, playing };
+  return { startFrom, playing, jump, node: createPortal(
     <span className={`listen ${state}`} role="group" aria-label="듣기">
       {state !== 'off' && (
         <>

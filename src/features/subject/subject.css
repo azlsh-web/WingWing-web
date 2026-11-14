@@ -539,6 +539,12 @@
 .wb-hint { padding: var(--space-4); }
 /* 1단계 확정: 듣기 속도 */
 .listen .listen-rate { font-size: 12px; font-variant-numeric: tabular-nums; }
+/* 손으로 스크롤해 읽는 곳을 벗어났을 때 뜨는 ↑/↓ — 높이 0인 sticky 줄이라 글 흐름을 밀지 않는다 */
+.listen-jump { position: sticky; bottom: calc(var(--tools-height, 0px) + var(--space-4)); height: 0; margin-top: calc(-1 * var(--space-4)); display: flex; justify-content: center; z-index: 20; pointer-events: none; }
+.listen-jump button { pointer-events: auto; transform: translateY(-100%); display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--color-border-strong); border-radius: var(--radius-pill); background: var(--color-surface); color: var(--color-accent); box-shadow: var(--shadow-card); cursor: pointer; animation: listen-jump-in 0.2s ease-out; }
+.listen-jump button:hover { background: var(--color-accent-soft); }
+@keyframes listen-jump-in { from { opacity: 0; transform: translateY(-60%); } }
+@media (prefers-reduced-motion: reduce) { .listen-jump button { animation: none; } }
 
 
 /* 🎙 수업 전사본 칸 */
