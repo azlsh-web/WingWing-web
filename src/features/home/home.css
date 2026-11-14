@@ -14,7 +14,6 @@
 /* 카드 오른쪽 위 동그란 아이콘 버튼 (🪄 📊) */
 .icon-btn { position: relative; display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--color-border); border-radius: 50%; background: var(--color-surface); cursor: pointer; font-size: 17px; }
 .icon-btn:hover, .icon-btn.on { border-color: var(--color-accent); background: var(--color-accent-soft); }
-.icon-badge { position: absolute; top: -4px; right: -6px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--color-accent); color: var(--color-accent-contrast); font-size: 10px; font-weight: 700; display: grid; place-items: center; }
 .home-main, .home-side { overflow-y: auto; min-height: 0; }
 .home-top { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--space-4); padding: 0 var(--space-6); border-bottom: 1px solid var(--color-border); background: var(--color-surface); }
 .home-brand { border: 0; background: none; padding: 0; cursor: pointer; font-weight: 800; font-size: var(--text-lg); letter-spacing: -0.03em; }

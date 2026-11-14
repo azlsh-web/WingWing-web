@@ -36,11 +36,11 @@ function AdminItems({ admin }: { admin: AdminControls }) {
   return (
     <>
       <button type="button" role="menuitemcheckbox" aria-checked={admin.manage} className={`acct-btn acct-switch ${admin.manage ? 'on' : ''}`} onClick={() => admin.onManage(!admin.manage)}>
-        <span><strong>🛠 관리자 모드</strong><small>{admin.manage ? '🪄·✏️·달력 같은 관리 버튼이 보여요' : '꺼짐 — 친구들과 같은 화면'}</small></span>
+        <span><strong>🛠 관리자 모드</strong><small>{admin.manage ? '✏️·달력 같은 관리 버튼이 보여요' : '꺼짐 — 친구들과 같은 화면'}</small></span>
         <i className="acct-knob" aria-hidden />
       </button>
       <button type="button" role="menuitem" className="acct-btn" onClick={() => navigate('/admin')}>
-        <span><strong>📋 관리 화면{waiting > 0 && <span className="header-badge" aria-label={`열람 신청 대기 ${waiting}건`}>{waiting}</span>}</strong><small>열람 신청 · 사람 · 문제 신고</small></span>
+        <span><strong>📋 관리 화면{waiting > 0 && <span className="header-badge" aria-label={`열람 신청 대기 ${waiting}건`}>{waiting}</span>}</strong><small>🪄 마술봉 · 열람 신청 · 사람 · 문제 신고</small></span>
       </button>
     </>
   );

@@ -8,6 +8,7 @@ import type { AccessRequestStatus, AppUser } from '../types/auth';
 import type { Subject } from '../types/schema';
 import { Button, Chip, useToast } from '../ui';
 import { navigate } from '../utils/hashRoute';
+import { MagicSection, type RenderMagic } from './MagicAdmin';
 import '../components/auth.css';
 
 const TABS: { key: AccessRequestStatus; label: string }[] = [
@@ -17,7 +18,7 @@ const TABS: { key: AccessRequestStatus; label: string }[] = [
 ];
 const msg = (e: unknown, fallback: string) => (e as { userMessage?: string }).userMessage ?? fallback;
 
-/** #/admin — 열람 신청(실습의 제보 관리) · 사용자 역할(실습의 관리자 화면) · 과목 공개 */
+/** #/admin — 🪄 마술봉 · 열람 신청(실습의 제보 관리) · 사용자 역할(실습의 관리자 화면) · 과목 공개 */
 /** "지금 접속 중" = 2분 안에 알림이 온 사람 */
 const ONLINE_MS = 2 * 60_000;
 function seenLabel(at?: string | null): { online: boolean; text: string } {
@@ -30,7 +31,7 @@ function seenLabel(at?: string | null): { online: boolean; text: string } {
 type Where = { subjectName?: string; nodeLabel?: string; view?: string } | null;
 const whereText = (w: Where) => (w ? [w.subjectName, w.nodeLabel, w.view].filter(Boolean).join(' · ') : '');
 
-export default function AdminPage({ onViewAs }: { onViewAs?: (who: { id: string; name: string }) => void }) {
+export default function AdminPage({ onViewAs, renderMagic }: { onViewAs?: (who: { id: string; name: string }) => void; renderMagic: RenderMagic }) {
   const { user } = useAuth();
   const toast = useToast();
   const client = useQueryClient();
@@ -73,6 +74,8 @@ export default function AdminPage({ onViewAs }: { onViewAs?: (who: { id: string;
         <h1>관리 화면</h1>
         <Button onClick={() => navigate('/')}>← 과목으로</Button>
       </div>
+
+      <MagicSection renderMagic={renderMagic} />
 
       <section className="admin-section" aria-labelledby="admin-requests">
         <h3 id="admin-requests">열람 신청</h3>

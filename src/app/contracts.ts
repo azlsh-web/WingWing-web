@@ -15,14 +15,13 @@ export type SubjectTarget = {
   view?: 'notes'; // 📒 오답노트 탭으로 연다
   quiz?: QuizFilter; // 오답노트를 이 묶음으로 연다 (틀린·안 푼…)
   challenge?: boolean; // ⚔️ 문제 도전을 바로 연다
-  vault?: string | true; // 🪄 마술봉을 연다
 };
 
 export type HomeScreenProps = {
   onOpen: (target: SubjectTarget) => void;
-  /** 홈 3열에 그 과목의 🪄 마술봉 패널을 그린다 (feature끼리 import하지 않으려고 앱 셸이 넘긴다) */
-  renderMagic: (subjectId: Id, onClose: () => void, onGo: (nodeId: Id) => void) => ReactNode;
-  /** 관리자 = 과목 추가·고치기·🪄·달력 날짜 편집. 열람자(또는 👀 친구 화면)는 보기만 */
+  /** 🪄 마술봉은 관리 화면에 있다 — 그 과목의 🪄를 연 관리 화면으로 간다 (새 과목을 만든 뒤 · 빈 과목) */
+  onMagic: (subjectId: Id) => void;
+  /** 관리자 = 과목 추가·고치기·달력 날짜 편집. 열람자(또는 👀 친구 화면)는 보기만 */
   canEdit?: boolean;
   /** ⚙️ 설정 패널(3열) 안 내용: 사용법 · 계정 · 관리자 모드 — 앱 셸이 그린다. 없으면(로그인 없는 개발용) ⚙️ 없음 */
   settings?: (onHelp: () => void) => ReactNode;
@@ -33,8 +32,10 @@ export type ViewPrefs = { voice?: PetVoice; showNotes?: boolean; showSources?: b
 export type SubjectScreenProps = {
   target: SubjectTarget;
   onHome: () => void;
-  /** 관리자 = 🪄·✏️ 고치기. 열람자는 읽기·풀이·펜·내 포스트잇만 (서버도 403) */
+  /** 관리자 = ✏️ 고치기. 열람자는 읽기·풀이·펜·내 포스트잇만 (서버도 403) */
   canEdit?: boolean;
+  /** 빈 과목에서 관리 화면의 🪄로 간다 (관리자만) */
+  onMagic?: (subjectId: Id) => void;
   /** 계정에 저장된 보기 설정. 없으면(mock·로그인 전) 이 브라우저에 기억한 값 */
   prefs?: ViewPrefs;
   /** 설정을 바꾸면 계정에 저장 (바꾼 키만) */
