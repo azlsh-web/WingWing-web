@@ -1,15 +1,16 @@
 /**
  * ✨ 새 기능 알아보기 — 오른쪽 위 버튼 줄의 맨 왼쪽(화면 머리줄의 .news-slot 자리에 그린다). 사용법 안내처럼 화면에서 그 기능 자리를 하나씩 비추며 알려 준다.
- * 새 버전이면 점(●)이 붙고, 학습 화면에 처음 들어갈 때 한 번 저절로 보여 준다(처음 온 사람은 사용법 안내가 먼저라 건너뛴다).
- * 지금 화면에 자리가 없는 기능은 글 목록으로 보여 준다. 새 기능을 배포할 때 NEWS에 더하고 VERSION을 올린다.
+ * 안 본 소식이 있을 때만 버튼이 뜬다(본 소식은 하나씩 기억, 다 보면 사라짐). 학습 화면에 처음 들어갈 때 한 번 저절로 보여 준다(처음 온 사람은 사용법 안내가 먼저라 건너뛴다).
+ * 짚어 준 소식만 본 것으로 친다. 지금 화면 어디에도 자리가 없으면 글 목록으로. 새 기능을 배포할 때 NEWS 맨 앞에 더한다(제목이 곧 id).
  */
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Button, Modal } from '../ui';
-import { Tour, markTourSeen, tourSeen, type TourStep } from '../ui/Tour';
+import { Tour, tourSeen, type TourStep } from '../ui/Tour';
 
-const VERSION = '2026-11-14c';
-const KEY = `wingwing:news-${VERSION}`;
+// 본 소식은 하나씩 기억한다: 다 봤으면 버튼이 사라지고, 안 본 소식이 있을 때만 남는다
+const SEEN_KEY = 'wingwing:news-seen';
+const LEGACY_KEY = 'wingwing:news-2026-11-14b'; // 예전엔 판(버전)째로 기억했다 — 그 판까지 본 사람은 그 소식들을 본 것으로
 const SUBJECT_TOUR_KEY = 'wingwing:tour-v1'; // 학습 화면 사용법 안내 (features/subject/Tour)
 
 const NEWS: (TourStep & { date: string })[] = [
@@ -23,6 +24,20 @@ const NEWS: (TourStep & { date: string })[] = [
   { date: '11/13', target: '.pi', title: '📌 내 포스트잇', body: '단원마다 내 생각·질문을 붙여 둬요. 나와 관리자만 볼 수 있어요.' },
   { date: '11/13', target: '[data-tour="settings"]', title: '✍️ 닉네임', body: '내가 만든 문제에 붙는 이름이에요. ⚙️ 설정에서 바꿀 수 있어요.' },
 ];
+
+const newsId = (n: { date: string; title: string }) => `${n.date}|${n.title}`;
+const LEGACY_LAST = 1; // NEWS[1]부터가 옛 판(2026-11-14b)까지의 소식
+function loadSeen(): Set<string> {
+  try {
+    const raw = localStorage.getItem(SEEN_KEY);
+    if (raw) return new Set(JSON.parse(raw) as string[]);
+    if (localStorage.getItem(LEGACY_KEY) === '1') return new Set(NEWS.slice(LEGACY_LAST).map(newsId));
+  } catch { /* 막혀 있으면 처음 온 것처럼 */ }
+  return new Set();
+}
+function saveSeen(seen: Set<string>) {
+  try { localStorage.setItem(SEEN_KEY, JSON.stringify([...seen])); } catch { /* 저장 못 해도 이번엔 닫힌다 */ }
+}
 
 const onScreen = (s: TourStep) => { const r = document.querySelector(s.target)?.getBoundingClientRect(); return !!r && r.width > 0 && r.height > 0; };
 
@@ -40,9 +55,14 @@ function useSlot(): Element | null {
 }
 
 export default function WhatsNew() {
-  const [fresh, setFresh] = useState(() => !tourSeen(KEY));
+  const [seen, setSeen] = useState(loadSeen);
+  const unseen = NEWS.filter((n) => !seen.has(newsId(n)));
   const [mode, setMode] = useState<'off' | 'tour' | 'list'>('off');
+  const [showing, setShowing] = useState<typeof NEWS>([]);
   const slot = useSlot();
+  const fresh = unseen.length > 0;
+
+  const markSeen = (items: typeof NEWS) => setSeen((prev) => { const next = new Set(prev); items.forEach((n) => next.add(newsId(n))); saveSeen(next); return next; });
 
   // 학습 화면에 처음 들어가면 한 번 저절로 (사용법 안내를 아직 안 본 사람은 그게 먼저 — 새 기능도 거기 다 있다)
   useEffect(() => {
@@ -50,28 +70,32 @@ export default function WhatsNew() {
     const t = window.setInterval(() => {
       if (!document.querySelector('.subject')) return;
       window.clearInterval(t);
-      if (!tourSeen(SUBJECT_TOUR_KEY)) { markTourSeen(KEY); setFresh(false); return; }
-      window.setTimeout(() => setMode(NEWS.some(onScreen) ? 'tour' : 'off'), 1200); // 화면이 다 그려진 뒤
+      if (!tourSeen(SUBJECT_TOUR_KEY)) { markSeen(NEWS); return; }
+      window.setTimeout(() => { const here = unseen.filter(onScreen); if (here.length) { setShowing(here); setMode('tour'); } }, 1200); // 화면이 다 그려진 뒤
     }, 1000);
     return () => window.clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 처음 한 번만, 안 본 게 있을 때
   }, [fresh]);
 
-  const close = () => { markTourSeen(KEY); setFresh(false); setMode('off'); };
-  const open = () => setMode(NEWS.some(onScreen) ? 'tour' : 'list');
+  // 짚어 준 것만 본 것으로 — 이 화면에 자리가 없던 소식은 남아 버튼도 남는다
+  const close = () => { markSeen(showing); setMode('off'); };
+  const open = () => {
+    const here = unseen.filter(onScreen);
+    if (here.length) { setShowing(here); setMode('tour'); } else { setShowing(unseen); setMode('list'); }
+  };
 
   return (
     <>
-      {slot && createPortal(
-        <button type="button" className="news-btn" onClick={open} aria-label="새 기능 알아보기" title="새 기능 알아보기">
-          ✨ 새 기능{fresh && <span className="news-dot" aria-label="새 소식 있음" />}
+      {slot && fresh && createPortal(
+        <button type="button" className="news-btn" onClick={open} aria-label={`새 기능 알아보기 (안 본 소식 ${unseen.length}개)`} title="새 기능 알아보기">
+          ✨ 새 기능<span className="news-dot" aria-hidden />
         </button>,
         slot,
       )}
-      {mode === 'tour' && <Tour steps={NEWS} seenKey={KEY} onClose={close} />}
+      {mode === 'tour' && <Tour steps={showing} seenKey={SEEN_KEY + ':tour'} onClose={close} />}
       <Modal open={mode === 'list'} title="✨ 새 기능" onClose={close} actions={<Button variant="primary" onClick={close}>확인</Button>}>
-        <p className="muted">학습 화면(과목 ▶)에서 이 버튼을 누르면 화면에서 자리를 하나씩 짚어 줘요.</p>
         <ul className="news-list">
-          {NEWS.map((n, i) => <li key={i}><strong>{n.title}</strong> <span className="muted">{n.date}</span><p>{n.body}</p></li>)}
+          {showing.map((n, i) => <li key={i}><strong>{n.title}</strong> <span className="muted">{n.date}</span><p>{n.body}</p></li>)}
         </ul>
       </Modal>
     </>
