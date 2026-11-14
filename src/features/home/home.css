@@ -251,8 +251,16 @@
 .side-sched { font-weight: 400; font-size: var(--text-xs); color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-height: 0; opacity: 0; transition: max-height 0.15s, opacity 0.15s; }
 .side-play { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--color-accent); color: var(--color-accent-contrast); opacity: 0; transition: opacity 0.12s; }
 .side-go:hover .side-sched, .side-go:focus-visible .side-sched { max-height: 1.6em; opacity: 1; }
+.side-go .side-play { opacity: 0.6; } /* ▶는 늘 보여 눌러도 되는 줄인 걸 알린다, 올리면 진하게 */
 .side-go:hover .side-play, .side-go:focus-visible .side-play { opacity: 1; }
 /* 마우스를 올릴 수 없는 화면(휴대폰)은 늘 보인다 */
 @media (hover: none) { .side-sched { max-height: none; opacity: 1; } .side-play { opacity: 1; } }
 
-.home-soon { margin: var(--space-8) auto 0; max-width: 420px; text-align: center; line-height: 1.7; }
+.home-hint { margin: var(--space-8) auto 0; max-width: 420px; text-align: center; line-height: 1.7; }
+.home-hint p { margin: 0; }
+.home-hint-main { display: flex; align-items: center; justify-content: center; gap: var(--space-2); font-size: var(--text-lg); font-weight: 700; }
+.home-hint-arrow { color: var(--color-accent); font-size: 1.4em; line-height: 1; }
+.home-hint .narrow { display: none; }
+.home-soon { margin-top: var(--space-6) !important; font-size: var(--text-sm); }
+/* 좁은 화면은 과목 목록이 위에 온다 */
+@media (max-width: 760px) { .home-hint .wide { display: none; } .home-hint .narrow { display: inline; } }

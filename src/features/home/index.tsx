@@ -225,7 +225,15 @@ export function HomeScreen({ onOpen, renderMagic, canEdit = true }: HomeScreenPr
         {canEdit ? list.map((x) => (
           <SubjectCard key={x.subject.id} snap={x} now={now} side={side} onSide={setSide} onOpen={onOpen} flash={flashId === x.subject.id} canEdit={canEdit} />
         )) : inTerm.length > 0 && (
-          <p className="home-soon muted">🚧 지금은 공사 중이에요. 곧 누구나 자기 과목을 만들고 자료도 직접 관리할 수 있게 열릴 거예요.</p>
+          // 처음 온 사람이 어디서 시작할지 바로 알게: 입구(1열)를 가리키고, 공사 중 안내는 작게 뒤로
+          <div className="home-hint">
+            <p className="home-hint-main">
+              <span className="home-hint-arrow" aria-hidden><span className="wide">←</span><span className="narrow">↑</span></span>
+              <span><span className="wide">왼쪽</span><span className="narrow">위</span>에서 과목을 눌러 시작하세요</span>
+            </p>
+            <p className="muted">지난번에 보던 단원부터 이어서 열려요.</p>
+            <p className="home-soon muted">🚧 내 과목 만들기·자료 관리는 곧 열려요.</p>
+          </div>
         )}
       </main>
 
