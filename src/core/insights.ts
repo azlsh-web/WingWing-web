@@ -4,6 +4,7 @@
 import type { ClassSlot, Exam, Id, LectureSession, MasteryStat, Quiz, QuizAttempt, QuizFormat, Subject, SubjectSnapshot, TreeNode } from '../types/schema';
 import { clockNow } from './clock';
 import { latestResults } from './mastery';
+import { firstPicks } from './solve';
 import { buildTree, unitsInScope } from './tree';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -38,14 +39,14 @@ export const activeQuizzes = (quizzes: Quiz[]) => quizzes.filter((q) => !q.retir
 
 export type QuizBuckets = { unsolved: Quiz[]; wrong: Quiz[]; correct: Quiz[]; bookmarked: Quiz[] };
 
-/** 범위 안 문제를 가장 최근 결과로 나눈다. 범위는 단원 id 집합(없으면 전체). */
 /** 문제집: 'official' = WingWing 공식(만든 사람 없음), 사람 id = 그 친구가 만든 문제, 없으면 전부 */
 export type QuizSet = 'official' | Id | null | undefined;
 export const inQuizSet = (q: { authorId?: Id }, set: QuizSet) => !set || (set === 'official' ? !q.authorId : q.authorId === set);
 
-/** format을 주면 그 유형(⚔️에서 고른 OX·3지·5지)만, set을 주면 그 문제집만 */
+/** 범위 안 문제를 마지막 풀이 결과로 나눈다(x만 틀림, o·△는 맞음, 지금 버전 기록이 없으면 안 푼). 범위는 단원 id 집합(없으면 전체).
+ *  format을 주면 그 유형(⚔️에서 고른 OX·3지·5지)만, set을 주면 그 문제집만 */
 export function quizBuckets(snap: SubjectSnapshot, unitIds?: Set<Id>, format?: QuizFormat | null, set?: QuizSet): QuizBuckets {
-  const results = latestResults(snap.attempts);
+  const results = latestResults(snap.attempts, snap.quizzes);
   const marked = new Set(snap.quizStates.filter((s) => s.bookmarked).map((s) => s.quizId));
   const out: QuizBuckets = { unsolved: [], wrong: [], correct: [], bookmarked: [] };
   for (const q of activeQuizzes(snap.quizzes)) {
@@ -87,7 +88,7 @@ export function ringOf(stat: MasteryStat | undefined): Ring {
 }
 
 export type DayActivity = { date: string; solved: number; correct: number };
-/** 최근 days일 동안 날짜별 풀이 수 (오래된 날이 먼저) */
+/** 최근 days일 동안 날짜별 풀이 수 (오래된 날이 먼저). 고를 때마다 한 줄이라 풀이(solveId)의 첫 고름으로 센다 */
 export function activityByDay(attempts: QuizAttempt[], days: number, now: Date): DayActivity[] {
   const rows: DayActivity[] = [];
   const index = new Map<string, DayActivity>();
@@ -97,7 +98,7 @@ export function activityByDay(attempts: QuizAttempt[], days: number, now: Date):
     rows.push(row);
     index.set(row.date, row);
   }
-  for (const a of attempts) {
+  for (const a of firstPicks(attempts)) {
     const t = Date.parse(a.at);
     if (Number.isNaN(t)) continue;
     const row = index.get(localDate(new Date(t)));

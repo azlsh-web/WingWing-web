@@ -277,29 +277,45 @@ const quizzes: Quiz[] = quizSeeds.map((q, i) => {
   });
 }
 
-/** 2주치 시도: 문제 1~10번을 날짜를 바꿔 풀고, 일부는 틀렸다가 다시 맞힌다. 11~15번은 미풀이. */
+/**
+ * 2주치 풀이: 문제 1~10번을 날짜를 바꿔 풀고, 일부는 틀렸다가 다시 맞힌다. 11~15번은 미풀이.
+ * 선지를 고를 때마다 한 줄이라, 한 풀이 안에서 틀리고 다시 고른 것(retry)은 같은 solveId로 한 줄 더 쌓인다.
+ */
 const attempts: QuizAttempt[] = [];
-const plan: [quiz: number, day: number, correct: boolean][] = [
-  [1, 0, true], [2, 0, false], [3, 1, true], [4, 2, false], [5, 2, false],
-  [2, 4, true], [6, 5, true], [7, 5, true], [8, 7, false], [9, 8, true],
-  [4, 9, true], [10, 11, false], [5, 12, true], [8, 13, false],
+type SolvePlan = [quiz: number, day: number, correct: boolean, opts?: { peeked?: boolean; retry?: boolean }];
+const plan: SolvePlan[] = [
+  [1, 0, true], [2, 0, false, { retry: true }], [3, 1, true], [4, 2, false], [5, 2, false],
+  [2, 4, true], [6, 5, true], [7, 5, true], [8, 7, false, { retry: true }], [9, 8, true],
+  [4, 9, true], [10, 11, false, { retry: true }], [5, 12, true], [8, 13, false],
+  [3, 10, true, { peeked: true }], // 펫쌤을 보고 맞힘 → △
+  [9, 12, false, { peeked: true, retry: true }], // 보고도 틀리고 고쳐 맞힘 → X
+  [9, 13, true], // 문제 옆: O X O
 ];
-plan.forEach(([qn, day, correct], i) => {
-  const quiz = quizzes[qn - 1]!;
-  const at = new Date(Date.parse('2026-10-26T20:00:00+09:00') + day * 86_400_000).toISOString();
+let row = 0;
+const pick = (quiz: Quiz, solveId: string, at: string, correct: boolean, peeked: boolean, contentHash = quiz.contentHash) => {
   const wrongChoice = quiz.answerIndex === null ? null : (quiz.answerIndex + 1) % Math.max(quiz.choices.length, 2);
   attempts.push({
-    id: sid(6, i + 1),
+    id: sid(6, ++row),
     userId: MOCK_USER_ID,
     quizId: quiz.id,
-    solveId: sid(6, i + 1),
-    peeked: false,
+    solveId,
+    peeked,
     selectedChoice: correct ? quiz.answerIndex : wrongChoice,
     isCorrect: correct,
     at,
-    contentHash: quiz.contentHash,
+    contentHash,
   });
+};
+const atOf = (day: number, sec = 0) => new Date(Date.parse('2026-10-26T20:00:00+09:00') + day * 86_400_000 + sec * 1000).toISOString();
+plan.forEach(([qn, day, correct, opts], i) => {
+  const quiz = quizzes[qn - 1]!;
+  const solveId = sid(6, 100 + i + 1);
+  pick(quiz, solveId, atOf(day), correct, opts?.peeked ?? false);
+  // 틀린 뒤 같은 풀이에서 정답을 다시 고름 — 결과는 첫 고름이라 그대로 X
+  if (opts?.retry) pick(quiz, solveId, atOf(day, 20), true, true);
 });
+// 문제가 고쳐지기 전 버전의 기록 — 지금 문제와 contentHash가 달라 감춰진다(12번은 여전히 안 푼)
+pick(quizzes[11]!, sid(6, 199), atOf(3), true, false, 'old-version');
 
 const quizStates: QuizUserState[] = [
   { userId: MOCK_USER_ID, quizId: quizzes[7]!.id, bookmarked: true, feedbackMemo: '5(r-x)를 rw-로 착각함. 4+1=5!', updatedAt: '2026-11-08T20:00:00+09:00' },
