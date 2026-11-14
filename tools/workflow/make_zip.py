@@ -1,5 +1,7 @@
 """뼈대·펫쌤 설명·강조·문제 단계를 다른 AI(ChatGPT·Gemini·Codex 등)에 맡길 zip을 만든다 (docs/WORKFLOW.md).
 
+    python -I tools/workflow/make_zip.py 오픈소스SW입문      ← 보통은 이것 하나. 새 자료·빠진 결과를 찾아 지금 필요한 것만 전부 zip 하나로
+
     python -I tools/workflow/make_zip.py 오픈소스SW입문 1장 2장 3장 --뼈대   자료만 있는 새 장: 뼈대(목차·항목)
     python -I tools/workflow/make_zip.py 생명과학 9장           새 장: 펫쌤 세 쌤 + 문제
     python -I tools/workflow/make_zip.py 생명과학 7장 8장 --펫쌤  펫쌤 세 쌤만 다시
@@ -178,6 +180,226 @@ def next_folder(base: Path, kind: str, chapters: list[str]) -> Path:
     return root / f"{n:02d}_{datetime.now():%Y-%m-%d}_{kind}_{span}"
 
 
+# ───────── 버튼 하나: 과목 이름만 주면 지금 필요한 것만 전부 ─────────
+# 학기 중에 자료가 조금씩 들어오고 한 번에 다 올린다는 보장이 없다. 그래서 매번 BaseData·Work·반영 기록을 견줘
+# "새로 생긴 것 + 아직 없는 것"만 할 일로 정하고, 지금까지 된 것(지금까지.md)을 같이 넣어 AI가 이미 된 것을 갈아엎지 않게 한다.
+
+LECTURE_DATE = re.compile(r"(\d{2})(\d{2})[월화수목금토일]")
+STEPS = ["뼈대", "펫쌤", "강조", "문제"]
+
+
+def lecture_files(base: Path, year: int) -> dict[str, str]:
+    """BaseData/수업전사본의 전사본(.txt) → {날짜: 과목 폴더 기준 경로}. 이름의 MMDD+요일에서 날짜를 읽는다."""
+    out: dict[str, str] = {}
+    for f in sorted((base / "BaseData" / "수업전사본").glob("*.txt")):
+        m = LECTURE_DATE.search(f.stem)
+        if m:
+            out[f"{year}-{m[1]}-{m[2]}"] = f"BaseData/수업전사본/{f.name}"
+    return out
+
+
+def applied_chapters(subject: str) -> set[str]:
+    log = ROOT / "tools" / "workflow" / "기록" / f"{subject}.jsonl"
+    done: set[str] = set()
+    if log.exists():
+        for line in log.read_text(encoding="utf-8").splitlines():
+            try:
+                r = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if r.get("step") == "apply" and r.get("ok"):
+                done.add(r.get("chapter", ""))
+    return done
+
+
+def add_new_notes(base: Path, cfg: dict) -> list[str]:
+    """강의노트 칸에 새로 들어온 PDF마다 새 장을 과목.json에 더한다 (노트 하나 = 장 하나)."""
+    import fitz  # PyMuPDF
+
+    known = {m["name"] for m in cfg["materials"].values()}
+    known |= {Path(ch["notes"]["file"]).name for ch in cfg["chapters"].values() if ch.get("notes")}
+    known |= set(cfg.get("notChapters", []))  # 강의 개요처럼 장이 아닌 노트 (과목.json에 사람이 적는다)
+    nums = [int(re.match(r"\d+", c)[0]) for c in cfg["chapters"] if re.match(r"\d+", c)]
+    prefix = next((ch["figures"]["prefix"].rsplit("-", 2)[0] for ch in cfg["chapters"].values() if ch.get("figures")), "fig")
+    added = []
+    for f in sorted((base / "BaseData" / "강의노트").glob("*.pdf")):
+        if f.name in known:
+            continue
+        n = max(nums, default=0) + 1
+        nums.append(n)
+        short, chapter = f"{n}장노트", f"{n}장"
+        cfg["materials"][short] = {"file": f"BaseData/강의노트/{f.name}", "name": f.name, "kind": "slides"}
+        cfg["chapters"][chapter] = {
+            "materials": {short: {"from": 1, "through": len(fitz.open(f))}},
+            "figures": {"dir": f"BaseData/강의노트/{chapter} 슬라이드", "prefix": f"{prefix}-{n}-"},
+            "lectures": {},
+        }
+        added.append(f"{chapter} ← {f.name}")
+    return added
+
+
+def status_md(base: Path, cfg: dict, subject: str, lectures: dict[str, str], applied: set[str]) -> str:
+    """지금까지 된 것: 장마다 목차·항목 키·있는 결과·사이트 반영 여부, 수업 날짜 → 장"""
+    lines = [f"# {subject} — 지금까지 된 것", "", "이미 된 것은 다시 만들지 않는다. 항목 키는 바꾸지 않는다(사이트의 펜·포스트잇·풀이 기록이 키에 붙어 있다).", ""]
+    for c in sorted(cfg["chapters"], key=lambda x: int(re.match(r"\d+", x)[0]) if re.match(r"\d+", x) else 999):
+        work = base / "Work" / c
+        has = [s for s, fs in (("뼈대", ["뼈대.md"]), ("펫쌤", PETS), ("강조", ["강조.md"]), ("문제", ["문제.md"])) if all((work / f).exists() for f in fs)]
+        lines.append(f"## {c} — {'사이트에 반영됨 (뼈대·문제는 고치지 않는다)' if c in applied else '아직 반영 안 됨'}")
+        lines.append(f"- 있는 결과: {', '.join(has) or '없음'}")
+        dates = sorted(cfg["chapters"][c].get("lectures", {}))
+        lines.append(f"- 이 장을 다룬 수업: {', '.join(dates) or '아직 없음'}")
+        sk = work / "뼈대.md"
+        if sk.exists():
+            for line in sk.read_text(encoding="utf-8").splitlines():
+                if line.startswith("#"):
+                    lines.append(f"  {line}")
+                elif line.startswith("▸ "):
+                    lines[-1] += f" · {line.split()[1]}"
+        lines.append("")
+    known = {d for ch in cfg["chapters"].values() for d in ch.get("lectures", {})}
+    new = [d for d in lectures if d not in known]
+    lines.append(f"## 새 수업 (아직 어느 장에도 안 붙음): {', '.join(new) or '없음'}")
+    return "\n".join(lines) + "\n"
+
+
+TASK_TEXT = {
+    "뼈대": "**뼈대** — `../지시서/뼈대.md`대로 `뼈대.md`. 자료: {sources} (범위 {ranges}, 출처는 `{{자료이름 쪽}}`), 쪽별 글 `자료글.md`, 그림 키는 `그림목록.md`에 있는 것만.",
+    "펫쌤": "**펫쌤 세 쌤** — `../지시서/펫쌤.md`대로 `펫쌤_딱쌤.md`·`펫쌤_다정쌤.md`·`펫쌤_야야쌤.md`. 단원마다 브릿지 1개, 항목마다 설명 1개(빠짐없이). 세 쌤은 따로 처음부터 쓴다(말끝 바꾸기·스크립트 금지). 전사본에 나온 항목은 교수님 설명으로 보정하고 그 날짜를 단다.",
+    "강조": "**수업 강조** — `../지시서/강조.md`대로 `강조.md`. 전사본에서 교수님이 실제로 짚은 것만, 날짜를 붙여서. 이 장을 다룬 수업이 없으면 `강조.md`는 돌려주지 않는다.",
+    "문제": "**문제** — `../지시서/문제.md`대로 `문제.md`. 항목마다 OX 1 · 3지 1 · 5지 1.",
+    "보정": "**새 수업 반영** — 맨 위 `수업/`의 새 전사본이 이 장을 다뤘으면, `지금/`의 펫쌤 세 쌤·강조 파일에서 그 수업이 다룬 항목만 교수님 설명으로 보정하고 날짜를 달아(강조는 더해) **파일 전체**를 돌려준다. 다른 항목 글은 그대로 둔다. 이 장을 다루지 않았으면 이 장 파일은 돌려주지 않는다.",
+}
+
+
+def auto(subject: str, memo: str) -> None:
+    import fitz  # noqa: F401  (뼈대 자료를 만들 때 필요 — 없으면 여기서 바로 알린다)
+
+    base = ROOT / "과목" / subject
+    cfg_path = base / "Work" / "과목.json"
+    cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+    added = add_new_notes(base, cfg)
+    if added:
+        cfg_path.write_text(json.dumps(cfg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    lectures = lecture_files(base, cfg["subject"].get("termYear", datetime.now().year))
+    applied = applied_chapters(subject)
+    known = {d for ch in cfg["chapters"].values() for d in ch.get("lectures", {})}
+    new_lectures = {d: p for d, p in lectures.items() if d not in known}
+
+    plan: dict[str, list[str]] = {}
+    for c, ch in cfg["chapters"].items():
+        work = base / "Work" / c
+        need = []
+        if not (work / "뼈대.md").exists():
+            need.append("뼈대")
+        if not all((work / f).exists() for f in PETS):
+            need.append("펫쌤")
+        if not (work / "강조.md").exists() and (ch.get("lectures") or new_lectures):
+            need.append("강조")
+        if not (work / "문제.md").exists():
+            need.append("문제")
+        if new_lectures and "펫쌤" not in need and (work / "뼈대.md").exists():
+            need.append("보정")
+        if need:
+            plan[c] = need
+    if not plan:
+        print("만들 것이 없어요 — 새 자료(강의노트 PDF, 전사본 txt)를 BaseData에 넣으면 다시 실행해요")
+        return
+
+    chapters = sorted(plan, key=lambda x: int(re.match(r"\d+", x)[0]) if re.match(r"\d+", x) else 999)
+    folder = next_folder(base, "필요한것", chapters)
+    sent = folder / "보낸것"
+    sent.mkdir(parents=True)
+    files: dict[str, bytes] = {"지금까지.md": status_md(base, cfg, subject, lectures, applied).encode("utf-8")}
+    guides = {s for need in plan.values() for s in need if s in ("뼈대", "펫쌤", "강조", "문제")} | ({"펫쌤", "강조"} if any("보정" in n for n in plan.values()) else set())
+    for g in sorted(guides):
+        files[f"지시서/{g}.md"] = (GUIDE / f"{g}.md").read_bytes()
+    for d, p in new_lectures.items():
+        files[f"수업/전사본_{d}.txt"] = (base / p).read_bytes()
+    table = []
+    for c in chapters:
+        need, ch, work = plan[c], cfg["chapters"][c], base / "Work" / c
+        outs: list[str] = []
+        body = [f"# {subject} {c} — 할 일 (위에서부터 차례로)", ""]
+        if "뼈대" in need:
+            sk = skeleton_files(base, cfg, subject, c)
+            for k in ("자료글.md", "그림목록.md", *[k for k in sk if k.endswith(".pdf")]):
+                files[f"{c}/{k}"] = sk[k]
+            ranges = ", ".join(f"{s} {r['from']}-{r['through']}" for s, r in ch["materials"].items())
+            body.append("1. " + TASK_TEXT["뼈대"].format(sources=", ".join(f"`{s}.pdf`" for s in ch["materials"]), ranges=ranges))
+            outs.append("뼈대.md")
+        else:
+            files[f"{c}/뼈대.md"] = (work / "뼈대.md").read_bytes()
+            body.append("- `뼈대.md`는 이미 있다. **고치지 않는다.** 아래 결과의 항목 키는 이 뼈대에 있는 것만 쓴다.")
+        for s in ("펫쌤", "강조", "문제", "보정"):
+            if s in need:
+                body.append(f"{len([b for b in body if b[:1].isdigit()]) + 1}. " + TASK_TEXT[s])
+                outs += {"펫쌤": ["펫쌤_딱쌤.md", "펫쌤_다정쌤.md", "펫쌤_야야쌤.md"], "강조": ["강조.md"], "문제": ["문제.md"], "보정": ["(바뀐 경우만) 펫쌤 세 쌤·강조.md"]}[s]
+        if "뼈대" in need and len(need) > 1:
+            body.append("- 뼈대를 먼저 끝내고, 이어지는 결과는 **방금 만든 뼈대**의 항목 키로 만든다.")
+        for d, p in ch.get("lectures", {}).items():
+            files[f"{c}/전사본_{d}.txt"] = (base / p).read_bytes()
+        if ch.get("lectures") or new_lectures:
+            body.append(f"- 수업 전사본: 이 폴더의 `전사본_*.txt`{' + 맨 위 `수업/`의 새 수업(이 장을 다뤘는지 먼저 판단)' if new_lectures else ''}. 다른 장 수업이 섞여 있을 수 있다.")
+        else:
+            body.append("- 이 장은 수업 녹음이 아직 없다. 펫쌤 설명은 자료로 쓰고 날짜를 달지 않는다. 강조는 만들지 않는다.")
+        if "보정" in need:
+            for f in [*PETS, "강조.md"]:
+                if (work / f).exists():
+                    files[f"{c}/지금/{f}"] = (work / f).read_bytes()
+        if (work / "연습문제.md").exists() and "문제" in need:
+            files[f"{c}/연습문제.md"] = (work / "연습문제.md").read_bytes()
+        files[f"{c}/README.md"] = ("\n".join(body) + "\n").encode("utf-8")
+        table.append(f"| {c} | {', '.join(outs)} |")
+        (folder / "받은것" / c).mkdir(parents=True)
+
+    files["README.md"] = (
+        f"""# 이 zip을 받은 AI에게 — 이 파일이 지시의 전부입니다
+
+사람은 이 zip만 올리고 아무 말도 하지 않습니다. 묻거나 요약하지 말고, 이 파일대로 바로 끝까지 만들어 주세요.
+
+## 무엇을: {subject} — 지금 필요한 것만
+1. `지금까지.md`를 먼저 읽습니다. 이미 된 것은 다시 만들지 않고, 있는 항목 키를 바꾸지 않습니다.
+2. 아래 표의 장 폴더를 앞 장부터 열고, 그 폴더의 `README.md`에 적힌 할 일을 위에서부터 차례로 합니다. 지시서는 `지시서/`에 있습니다.
+3. 장끼리 자료를 섞지 않습니다. 새 수업 전사본(`수업/`)은 여러 장에 걸칠 수 있습니다.
+
+| 장 | 돌려줄 파일 |
+|---|---|
+{chr(10).join(table)}
+
+## 돌려주는 방법 — 반드시 zip 파일 하나
+- 결과는 **`받은것.zip` 파일 하나**로 돌려줍니다. 사람은 이 zip을 내려받아 그대로 넣습니다.
+- zip 안 구조: `받은것/<장>/<파일>` (예: `받은것/{chapters[0]}/{table[0].split('|')[2].strip().split(',')[0]}`). 파일 이름·구조를 바꾸지 않습니다.
+- 채팅에 결과 본문을 쓰지 않습니다. 직접 zip을 만들 수 없으면 코드 실행 기능으로 파일을 쓰고 zip으로 묶습니다. 길어서 한 번에 못 끝내면 끝낸 장까지 zip으로 주고 남은 장을 말합니다.
+- 마지막 답은 zip 다운로드 링크와 장마다 무엇을 몇 개 만들었는지 한두 줄뿐입니다.
+"""
+    ).encode("utf-8")
+
+    zip_path = folder / f"{subject}.zip"
+    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
+        order = lambda kv: (kv[0] != "README.md", kv[0] != "지금까지.md", kv[0].split("/")[0], not kv[0].endswith("/README.md"), kv[0])
+        for name, data in sorted(files.items(), key=order):
+            z.writestr(name, data)
+            (sent / name).parent.mkdir(parents=True, exist_ok=True)
+            (sent / name).write_bytes(data)
+    vers = []
+    for g in sorted(guides):
+        m = re.search(r"판\s*(\d+)", (GUIDE / f"{g}.md").read_text(encoding="utf-8").split("\n")[1])
+        vers.append(f"{g} 판 {m[1] if m else '?'}")
+    (folder / "기록.md").write_text(
+        f"# {folder.name}\n\n- 만든 때: {datetime.now():%Y-%m-%d %H:%M}\n- 종류: 지금 필요한 것만 (버튼 하나)\n"
+        + (f"- 새 장: {'; '.join(added)}\n" if added else "")
+        + f"- 새 수업: {', '.join(new_lectures) or '없음'}\n"
+        + "".join(f"- {c}: {', '.join(plan[c])}\n" for c in chapters)
+        + f"- 지시서: {', '.join(vers)}\n- 맡긴 곳: {memo or '(적어 두기)'}\n- 결과: (검사·반영 뒤 적기)\n",
+        encoding="utf-8",
+    )
+    for a in added:
+        print(f"새 장: {a}")
+    for c in chapters:
+        print(f"{c}: {', '.join(plan[c])}")
+    print(f"{zip_path}\n  ({zip_path.stat().st_size // 1024}KB) — 이 zip만 AI에 올리고, 돌려받은 zip을 이 폴더에 넣은 뒤 take.py")
+
+
 def main() -> None:
     argv = sys.argv[1:]
     memo = ""
@@ -188,6 +410,8 @@ def main() -> None:
     args = [a for a in argv if not a.startswith("--")]
     kind = "뼈대" if "--뼈대" in argv else "강조" if "--강조" in argv else "펫쌤" if "--펫쌤" in argv else "펫쌤_문제"
     subject, chapters = args[0], args[1:]
+    if not chapters:
+        return auto(subject, memo)
     base = ROOT / "과목" / subject  # 과목/<이름>/ (BaseData·Work)
     cfg = json.loads((base / "Work" / "과목.json").read_text(encoding="utf-8"))
 
