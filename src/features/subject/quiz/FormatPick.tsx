@@ -34,7 +34,8 @@ export function FormatPick({ snap, unitIds, scopeTitle, onPick, onClose, onMake 
     ...authors.map((id) => ({ id: id as QuizSet, label: `✍️ ${snap.authors?.find((a) => a.id === id)?.nickname ?? '친구'}` })),
     { id: null as QuizSet, label: '전부' },
   ].map((x) => ({ ...x, ...count(f, x.id) })).filter((x) => x.all > 0);
-  const left = (c: { all: number; left: number }) => (c.left ? `남은 ${c.left}` : '다 맞힘');
+  // 맞힌 수/전체 (예: 3/5) — 말보다 숫자가 한눈에 들어온다
+  const score = (c: { all: number; left: number }) => `${c.all - c.left}/${c.all}`;
 
   return (
     <section className="qp" aria-label="문제 유형 고르기">
@@ -53,8 +54,7 @@ export function FormatPick({ snap, unitIds, scopeTitle, onPick, onClose, onMake 
               return (
                 <button key={String(f)} role="radio" aria-checked={format === f} className={`fp-btn ${format === f ? 'on' : ''}`} disabled={!c.all} onClick={() => setFormat(f)}>
                   <strong>{f ? QUIZ_FORMAT_LABEL[f] : '섞어서'}</strong>
-                  <span className="muted">{c.all}문제</span>
-                  {c.all > 0 && <span className="muted">{left(c)}</span>}
+                  <span className="muted" title="맞힌 문제/전체">{c.all ? score(c) : '0'}</span>
                 </button>
               );
             })}
@@ -65,7 +65,7 @@ export function FormatPick({ snap, unitIds, scopeTitle, onPick, onClose, onMake 
               <div className="fp-sets" aria-label="문제집">
                 {setsFor(format).map((x) => (
                   <button key={String(x.id)} onClick={() => onPick(format, x.id)}>
-                    {x.label} <b>{x.all}</b> <span className="muted">· {left(x)}</span>
+                    {x.label} <b title="맞힌 문제/전체">{score(x)}</b>
                   </button>
                 ))}
                 {onMake && <button className="fp-make" onClick={onMake}>➕ 만들기</button>}
