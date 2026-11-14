@@ -116,7 +116,12 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
     return sideOf(rect, viewOf(scrollerOf(el)));
   }
 
-  function stopGlide() { if (anim.current) cancelAnimationFrame(anim.current); anim.current = 0; }
+  const animEnd = useRef(0); // 화면이 꺼져 있거나 숨겨져 프레임이 안 돌 때를 대비한 마무리 타이머
+  function stopGlide() {
+    if (anim.current) cancelAnimationFrame(anim.current);
+    clearTimeout(animEnd.current);
+    anim.current = 0;
+  }
 
   /** 읽는 곳을 화면 가운데로 스르륵 (브라우저 smooth는 멀면 거의 순간이동이라 직접 움직인다) */
   function glide() {
@@ -136,9 +141,12 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
     const step = (now: number) => {
       const t = Math.min(1, (now - t0) / dur);
       sc.scrollTo({ top: from + (to - from) * easeInOut(t), behavior: 'instant' });
-      anim.current = t < 1 ? requestAnimationFrame(step) : 0;
+      if (t < 1) anim.current = requestAnimationFrame(step);
+      else stopGlide();
     };
     anim.current = requestAnimationFrame(step);
+    // 프레임이 멈춰 있으면(화면 꺼짐·창 숨김) 제때 끝 자리로 바로 놓는다
+    animEnd.current = window.setTimeout(() => { if (anim.current) { stopGlide(); sc.scrollTo({ top: to, behavior: 'instant' }); } }, dur + 150);
   }
 
   /** 새 문장을 칠한 뒤: 따라가는 중이면 이동, 아니면 화살표 방향만 고친다 */
@@ -294,6 +302,7 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
     if (typeof CSS !== 'undefined' && 'highlights' in CSS) CSS.highlights.delete(HL);
     document.querySelectorAll('.tts-li').forEach((n) => n.classList.remove('tts-li'));
     if (anim.current) cancelAnimationFrame(anim.current);
+    clearTimeout(animEnd.current);
     anim.current = 0;
     setAway(0);
     setState('off');
