@@ -1,17 +1,53 @@
 /**
- * ⚙️ 설정 안의 계정 칸: 내 이름 · 닉네임 바꾸기 · 로그아웃.
- * 화면 모서리에 계정 패널을 띄우지 않는다 — 관리자도 친구들과 같은 화면을 보게(관리 모드 전환만 오른쪽 아래에 따로).
- * AccountItems는 학습 화면 ⚙️ 메뉴 안에, AccountMenu는 ⚙️ 버튼째로 홈 머리줄에 들어간다(앱 셸이 넘긴다).
+ * ⚙️ 설정 안의 계정 칸: 내 이름 · 닉네임 바꾸기 · (관리자) 관리 모드 켜기·끄기 · 📋 관리 화면 · 로그아웃.
+ * 화면 모서리에는 아무것도 띄우지 않는다 — 관리자도 친구들과 같은 화면을 보고, 관리 일은 ⚙️ 안에서만.
+ * ⚙️ 설정은 3열 패널: 학습 화면은 SettingsPanel 아래에 AccountItems, 홈은 AccountSettings(앱 셸이 넘긴다).
  */
-import { Settings } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import NicknameDialog from './NicknameDialog';
 import { useAuth } from '../contexts/AuthContext';
+import { accessRequestAPI } from '../services/api';
 import { navigate } from '../utils/hashRoute';
 import './auth.css';
 
-export function AccountItems() {
-  const { user, logout } = useAuth();
+/** 관리자 전환 — 앱 셸이 채운다 */
+export type AdminControls = {
+  manage: boolean; // 🛠 관리 모드(만들기·고치기 버튼이 보임). 끄면 친구와 같은 화면
+  onManage: (on: boolean) => void;
+  viewAs?: { name: string } | null; // 👁 그 사람 화면 보는 중
+  onLeaveViewAs?: () => void;
+};
+
+function AdminItems({ admin }: { admin: AdminControls }) {
+  const pending = useQuery({
+    queryKey: ['access-requests', 'pending'],
+    queryFn: () => accessRequestAPI.listAccessRequests('pending'),
+    refetchInterval: 60_000,
+  });
+  const waiting = pending.data?.length ?? 0;
+  if (admin.viewAs && admin.onLeaveViewAs) {
+    return (
+      <button type="button" role="menuitem" className="acct-btn" onClick={admin.onLeaveViewAs}>
+        <span><strong>👁 {admin.viewAs.name} 화면 보는 중</strong><small>눌러서 나가기 · 관리 화면으로</small></span>
+      </button>
+    );
+  }
+  return (
+    <>
+      <button type="button" role="menuitemcheckbox" aria-checked={admin.manage} className={`acct-btn acct-switch ${admin.manage ? 'on' : ''}`} onClick={() => admin.onManage(!admin.manage)}>
+        <span><strong>🛠 관리자 모드</strong><small>{admin.manage ? '🪄·✏️·달력 같은 관리 버튼이 보여요' : '꺼짐 — 친구들과 같은 화면'}</small></span>
+        <i className="acct-knob" aria-hidden />
+      </button>
+      <button type="button" role="menuitem" className="acct-btn" onClick={() => navigate('/admin')}>
+        <span><strong>📋 관리 화면{waiting > 0 && <span className="header-badge" aria-label={`열람 신청 대기 ${waiting}건`}>{waiting}</span>}</strong><small>열람 신청 · 사람 · 문제 신고</small></span>
+      </button>
+    </>
+  );
+}
+
+export function AccountItems({ admin }: { admin?: AdminControls }) {
+  const { user, logout, isAdmin } = useAuth();
   const [nicking, setNicking] = useState(false);
   if (!user) return null;
   return (
@@ -20,6 +56,7 @@ export function AccountItems() {
       <button type="button" role="menuitem" className="acct-btn" onClick={() => setNicking(true)}>
         <span><strong>✍️ 닉네임 바꾸기</strong><small>내가 만든 문제에 붙는 이름</small></span>
       </button>
+      {admin && isAdmin() && <AdminItems admin={admin} />}
       <button type="button" role="menuitem" className="acct-btn" onClick={() => void logout().then(() => navigate('/login'))}>
         <span><strong>로그아웃</strong></span>
       </button>
@@ -28,29 +65,13 @@ export function AccountItems() {
   );
 }
 
-/** 홈 머리줄용: ⚙️ 버튼 + 계정 칸 */
-export function AccountMenu() {
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLSpanElement>(null);
-  // 바깥을 누르거나 Esc면 닫는다 (닉네임 창은 body에 떠서 바깥 클릭으로 치지 않는다)
-  useEffect(() => {
-    if (!open) return;
-    const away = (e: PointerEvent) => {
-      const t = e.target as Element;
-      if (!box.current?.contains(t) && !t.closest?.('[role="dialog"]')) setOpen(false);
-    };
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
-    window.addEventListener('pointerdown', away);
-    window.addEventListener('keydown', esc);
-    return () => { window.removeEventListener('pointerdown', away); window.removeEventListener('keydown', esc); };
-  }, [open]);
+/** 홈 ⚙️ 설정 패널(3열) 내용: 사용법 + 계정 칸 */
+export function AccountSettings({ admin, onHelp }: { admin?: AdminControls; onHelp: () => void }) {
   return (
-    <span className="acct-menu" ref={box}>
-      <button type="button" className={`acct-gear ${open ? 'on' : ''}`} data-tour="settings" onClick={() => setOpen(!open)}
-        aria-haspopup="menu" aria-expanded={open} aria-label="설정" title="설정: 닉네임 · 로그아웃">
-        <Settings size={18} aria-hidden />
-      </button>
-      {open && <div className="acct-pop" role="menu" aria-label="설정"><AccountItems /></div>}
-    </span>
+    <div className="acct-items">
+      <button type="button" className="acct-btn" onClick={onHelp}><span><strong>❔ 사용법 다시 보기</strong></span></button>
+      <p className="acct-label">계정</p>
+      <AccountItems admin={admin} />
+    </div>
   );
 }

@@ -1,16 +1,15 @@
 /**
- * 머리줄 오른쪽 위 두 버튼.
- *   펫쌤 얼굴 = 펫쌤 설명 켜기/끄기만 (누르면 바로 바뀐다)
- *   ⚙️ 설정 = 어느 펫쌤으로 볼지 · 출처 쪽 보이기
- * 🎧 듣기도 여기서 고른 펫쌤을 쓴다. 고른 것은 이 브라우저에 기억(view.ts).
+ * 머리줄 버튼 둘.
+ *   펫쌤 얼굴 = 펫쌤 설명 켜기/끄기만 (누르면 바로 바뀐다). 🎧로 읽는 동안엔 이 얼굴이 들썩인다(얼굴은 하나만)
+ *   ⚙️ 설정 = 3열 패널: 어느 펫쌤 · 출처 쪽 · 글씨 크기 · 사용법 · 계정
+ * 🎧 듣기도 여기서 고른 펫쌤을 쓴다.
  */
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import { TEXT_SCALES } from './view';
 import { Settings } from 'lucide-react';
-import type { PetVoice } from '../../../types/schema';
+import { PET_VOICES, type PetVoice } from '../../../types/schema';
 import { PetFace } from './Pet';
 import { PETS } from './pets';
-
-const VOICES: PetVoice[] = ['textbook', 'hype'];
 
 export function PetToggle({ showNotes, voice, onShow }: { showNotes: boolean; voice: PetVoice; onShow: (on: boolean) => void }) {
   return (
@@ -23,50 +22,63 @@ export function PetToggle({ showNotes, voice, onShow }: { showNotes: boolean; vo
   );
 }
 
-export function SettingsMenu({ voice, hasHype, onVoice, showSources, onSources, account }: {
-  voice: PetVoice; hasHype: boolean; onVoice: (v: PetVoice) => void; showSources: boolean; onSources: (on: boolean) => void;
-  /** 계정 칸(닉네임·로그아웃) — 앱 셸이 넘긴다 */
+/** ⚙️ 설정 버튼 — 누르면 3열(폰은 아래 시트)에 설정 패널이 열린다 */
+export function SettingsButton({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+  return (
+    <button className={`magic-btn ${open ? 'on' : ''}`} onClick={onToggle} aria-pressed={open}
+      data-tour="settings" aria-label="설정" title="설정: 펫쌤 · 출처 쪽 · 글씨 크기 · 계정">
+      <Settings size={18} aria-hidden />
+    </button>
+  );
+}
+
+/** ⚙️ 설정 패널 (3열): 펫쌤 · 출처 쪽 · 글씨 크기 · 사용법 · 계정(앱 셸이 넘김) */
+export function SettingsPanel({ voice, voicesHere, onVoice, showSources, onSources, textScale, onTextScale, onHelp, onClose, account }: {
+  voice: PetVoice;
+  /** 이 과목에 설명이 있는 쌤. 없는 쌤도 고를 수는 있다(설명이 생기면 바로 그 쌤으로) */
+  voicesHere: ReadonlySet<PetVoice>; onVoice: (v: PetVoice) => void; showSources: boolean; onSources: (on: boolean) => void;
+  /** 글씨 크기 (이 기기) */
+  textScale: number; onTextScale: (v: number) => void;
+  onHelp: () => void;
+  onClose: () => void;
+  /** 계정 칸(닉네임 · 관리자 모드 · 로그아웃) — 앱 셸이 넘긴다 */
   account?: ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLSpanElement>(null);
-  // 바깥을 누르거나 Esc면 닫는다
-  useEffect(() => {
-    if (!open) return;
-    const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
-    window.addEventListener('pointerdown', away);
-    window.addEventListener('keydown', esc);
-    return () => { window.removeEventListener('pointerdown', away); window.removeEventListener('keydown', esc); };
-  }, [open]);
-
   return (
-    <span className="set-menu" ref={box}>
-      <button className={`magic-btn ${open ? 'on' : ''}`} onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open}
-        data-tour="settings" aria-label="설정" title="설정: 펫쌤 · 출처 쪽 · 닉네임 · 로그아웃">
-        <Settings size={18} aria-hidden />
-      </button>
-      {open && (
-        <div className="pet-pop" role="menu" aria-label="설정">
-          <p className="set-label">펫쌤</p>
-          {VOICES.map((v) => {
-            const off = v === 'hype' && !hasHype;
-            return (
-              <button key={v} role="menuitemradio" aria-checked={voice === v} className={`pet-pick ${voice === v ? 'on' : ''}`} disabled={off}
-                onClick={() => onVoice(v)}>
-                <PetFace voice={v} size={40} title="" />
-                <span><strong>{PETS[v].name}</strong><small>{off ? '아직 이 과목에 없어요' : PETS[v].tagline}</small></span>
-              </button>
-            );
-          })}
-          <hr />
-          <button role="menuitemcheckbox" aria-checked={showSources} className={`set-switch ${showSources ? 'on' : ''}`} onClick={() => onSources(!showSources)}>
-            <span><strong>출처 쪽 보이기</strong><small>항목 끝에 '교재 12쪽'처럼 붙고, 누르면 그 쪽만 열려요</small></span>
-            <i className="set-knob" aria-hidden />
-          </button>
-          {account && <><hr />{account}</>}
+    <section className="qp set-panel-wrap" aria-label="설정">
+      <header className="qp-head">
+        <div className="qp-title"><strong>⚙️ 설정</strong></div>
+        <button className="st-close" onClick={onClose} aria-label="설정 닫기">✕</button>
+      </header>
+      <div className="pet-pop set-panel">
+        <p className="set-label">펫쌤</p>
+        {PET_VOICES.map((v) => {
+          const off = voicesHere.size > 0 && !voicesHere.has(v);
+          return (
+            <button key={v} role="radio" aria-checked={voice === v} className={`pet-pick ${voice === v ? 'on' : ''}`}
+              onClick={() => onVoice(v)}>
+              <PetFace voice={v} size={40} title="" />
+              <span><strong>{PETS[v].name}</strong><small>{off ? `${PETS[v].tagline} · 이 과목엔 아직 없어요` : PETS[v].tagline}</small></span>
+            </button>
+          );
+        })}
+        <hr />
+        <button role="switch" aria-checked={showSources} className={`set-switch ${showSources ? 'on' : ''}`} onClick={() => onSources(!showSources)}>
+          <span><strong>출처 쪽 보이기</strong><small>항목 끝에 '교재 12쪽'처럼 붙고, 누르면 그 쪽만 열려요</small></span>
+          <i className="set-knob" aria-hidden />
+        </button>
+        <hr />
+        <p className="set-label">글씨 크기 <small className="muted">이 기기만 · 본문과 문제</small></p>
+        <div className="set-scale" role="radiogroup" aria-label="글씨 크기">
+          {TEXT_SCALES.map((s) => (
+            <button key={s.value} role="radio" aria-checked={textScale === s.value} className={textScale === s.value ? 'on' : ''}
+              style={{ fontSize: `${Math.round(13 * s.value)}px` }} onClick={() => onTextScale(s.value)}>{s.label}</button>
+          ))}
         </div>
-      )}
-    </span>
+        <hr />
+        <button className="set-help" onClick={onHelp}><span><strong>❔ 사용법 다시 보기</strong></span></button>
+        {account && <><hr /><p className="set-label">계정</p>{account}</>}
+      </div>
+    </section>
   );
 }

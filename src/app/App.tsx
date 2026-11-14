@@ -9,8 +9,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import AdminRoute from '../components/AdminRoute';
 import AuthCallbackHandler from '../components/AuthCallbackHandler';
-import Header from '../components/Header';
-import { AccountItems, AccountMenu } from '../components/AccountMenu';
+import { AccountItems, AccountSettings, type AdminControls } from '../components/AccountMenu';
 import NicknameDialog from '../components/NicknameDialog';
 import WhatsNew from '../components/WhatsNew';
 import ProtectedRoute from '../components/ProtectedRoute';
@@ -76,13 +75,19 @@ function AuthRoutes() {
     setPrefPatch((p) => ({ ...p, ...patch }));
     authAPIService.updateProfile({ prefs: patch }).catch(() => toast('설정을 계정에 저장하지 못했어요. 이 기기에서만 기억해요.', 'error'));
   };
+  // 관리자 전환은 ⚙️ 설정 안에서만 (모서리에 띄우지 않는다)
+  const admin: AdminControls | undefined = user?.userType === 'admin' ? {
+    manage: !asViewer,
+    onManage: (on) => { setAsViewer(!on); saveAsViewer(!on); },
+    viewAs,
+    onLeaveViewAs: () => { saveViewAs(null); setViewAs(null); navigate('/admin'); },
+  } : undefined;
   if (path === '/login') return <LoginPage />;
   if (path === '/register') return <RegisterPage />;
   if (path === '/admin') {
     return (
       <AdminRoute>
         <AdminPage onViewAs={(who) => pickViewAs(who)} />
-        <Header asViewer={asViewer} onAsViewer={(on) => { setAsViewer(on); saveAsViewer(on); }} />
       </AdminRoute>
     );
   }
@@ -91,12 +96,10 @@ function AuthRoutes() {
       {user?.canView ? (
         <>
           {user.userType === 'admin' && viewAs
-            ? <AsUser who={viewAs}><Screens key={viewAs.id} canEdit={false} account /></AsUser>
-            : <Screens canEdit={user.userType === 'admin' && !asViewer} prefs={prefs} onPrefs={savePrefs} account />}
+            ? <AsUser who={viewAs}><Screens key={viewAs.id} canEdit={false} account admin={admin} /></AsUser>
+            : <Screens canEdit={user.userType === 'admin' && !asViewer} prefs={prefs} onPrefs={savePrefs} account admin={admin} />}
           {!user.nickname && <NicknameDialog open required onClose={() => {}} />}
           <WhatsNew />
-          <Header asViewer={asViewer} onAsViewer={(on) => { setAsViewer(on); saveAsViewer(on); }}
-            viewAs={user.userType === 'admin' ? viewAs : null} onLeaveViewAs={() => { saveViewAs(null); setViewAs(null); navigate('/admin'); }} />
         </>
       ) : (
         <AccessRequestPage />
@@ -107,7 +110,7 @@ function AuthRoutes() {
 
 /** canEdit = 관리자. 열람자에게는 🪄를 그리지 않는다(서버도 403) */
 /** account = 로그인한 경우만 ⚙️에 계정 칸(닉네임·로그아웃). mock·memory는 로그인이 없어 뺀다 */
-function Screens({ canEdit, prefs, onPrefs, account = false }: { canEdit: boolean; prefs?: ViewPrefs; onPrefs?: (patch: ViewPrefs) => void; account?: boolean }) {
+function Screens({ canEdit, prefs, onPrefs, account = false, admin }: { canEdit: boolean; prefs?: ViewPrefs; onPrefs?: (patch: ViewPrefs) => void; account?: boolean; admin?: AdminControls }) {
   const [route, setRoute] = useState<Route>({ screen: 'home' });
   const open = (target: SubjectTarget) => setRoute({ screen: 'subject', target, visit: Date.now() });
 
@@ -116,7 +119,7 @@ function Screens({ canEdit, prefs, onPrefs, account = false }: { canEdit: boolea
       <HomeScreen
         onOpen={open}
         canEdit={canEdit}
-        settings={account ? <AccountMenu /> : undefined}
+        settings={account ? (onHelp) => <AccountSettings admin={admin} onHelp={onHelp} /> : undefined}
         renderMagic={(subjectId, onClose, onGo) =>
           canEdit ? <SubjectMagic subjectId={subjectId} onClose={onClose} onGo={onGo} /> : <p className="muted">🪄는 관리자만 쓸 수 있어요.</p>
         }
@@ -131,7 +134,7 @@ function Screens({ canEdit, prefs, onPrefs, account = false }: { canEdit: boolea
       canEdit={canEdit}
       prefs={prefs}
       onPrefs={onPrefs}
-      account={account ? <AccountItems /> : undefined}
+      account={account ? <AccountItems admin={admin} /> : undefined}
     />
   );
 }

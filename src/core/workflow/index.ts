@@ -5,17 +5,25 @@ export * from './plan';
 export * from './mine';
 
 import { checkResult, type WfConfig, type WfParsed, type WfReport } from './check';
-import { parseQuizzes, parseSkeleton, parseSupplements } from './format';
+import { EMPHASIS_FILE, PET_FILES, parseQuizzes, parseSkeleton, parseSupplements } from './format';
+import { PET_VOICES, type PetVoice } from '../../types/schema';
 
-/** 결과 파일 셋(없는 파일은 빈 글)을 한 번에 읽고 검사한다 */
-/** supplementsHype = 🔥 도파민 펫쌤(펫쌤_도파민.md). 같은 형식, 강조는 교과서 쪽에만 둔다 */
-export function readResult(files: { skeleton: string; supplements?: string; supplementsHype?: string; quizzes?: string }, cfg: WfConfig): { parsed: WfParsed; report: WfReport } {
+/**
+ * 결과 파일(없는 파일은 빈 글)을 한 번에 읽고 검사한다.
+ * pets = 쌤마다 펫쌤_<쌤>.md (브릿지·설명), emphasis = 강조.md (세 쌤 공통), supplements = 옛 펫쌤.md(목소리 없음)
+ */
+export function readResult(files: { skeleton: string; supplements?: string; pets?: Partial<Record<PetVoice, string>>; emphasis?: string; quizzes?: string }, cfg: WfConfig): { parsed: WfParsed; report: WfReport } {
   const s = parseSkeleton(files.skeleton);
   const p = parseSupplements(files.supplements ?? '');
-  const h = parseSupplements(files.supplementsHype ?? '', '펫쌤_도파민.md');
-  for (const x of h.supplements) x.voice = 'hype';
-  p.supplements.push(...h.supplements);
-  p.problems.push(...h.problems);
+  const more = [
+    ...PET_VOICES.map((v) => ({ v, r: parseSupplements(files.pets?.[v] ?? '', PET_FILES[v]) })),
+    { v: undefined, r: parseSupplements(files.emphasis ?? '', EMPHASIS_FILE) },
+  ];
+  for (const { v, r } of more) {
+    if (v) for (const x of r.supplements) x.voice = v;
+    p.supplements.push(...r.supplements);
+    p.problems.push(...r.problems);
+  }
   const q = parseQuizzes(files.quizzes ?? '');
   const parsed: WfParsed = { chapters: s.chapters, supplements: p.supplements, quizzes: q.quizzes, problems: [...s.problems, ...p.problems, ...q.problems] };
   return { parsed, report: checkResult(parsed, cfg) };

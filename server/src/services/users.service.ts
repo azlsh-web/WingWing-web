@@ -24,7 +24,7 @@ export function prefsField(value: unknown): UserPrefs {
   const out: UserPrefs = {};
   for (const [k, v] of Object.entries(input)) {
     if (k === "voice") {
-      if (v !== "textbook" && v !== "hype") throw new HttpError(400, "voice는 textbook 또는 hype여야 합니다.");
+      if (v !== "ttak" && v !== "dajeong" && v !== "yaya") throw new HttpError(400, "voice는 ttak·dajeong·yaya 중 하나여야 합니다.");
       out.voice = v;
     } else if (k === "showNotes" || k === "showSources") {
       if (typeof v !== "boolean") throw new HttpError(400, `${k}는 true/false여야 합니다.`);

@@ -79,28 +79,48 @@ describe('워크플로 결과 형식', () => {
     expect(msgs).toContain('없는 항목 zz');
   });
 
-  it('🔥 도파민 펫쌤: 고르면 그 목소리, 없는 항목은 교과서로', () => {
-    const hype = `▸ a1 브릿지
-도파민 들어가며!
+  it('세 쌤: 고르면 그 쌤, 강조는 강조.md 하나로 모두에게, 옛 목소리는 안 보인다', () => {
+    const pet = (name: string) => `▸ a1 브릿지
+${name} 들어가며
 ▸ a1 설명
-도파민 a1!
-▸ a1 강조 2026-10-29
-안 돼요
+${name} a1
+▸ a2 설명 2026-10-29
+${name} a2
+▸ b1 브릿지
+${name} 7.2
+▸ b1 설명
+${name} b1
 `;
-    const { parsed, report } = readResult({ skeleton, supplements, supplementsHype: hype, quizzes }, cfg);
-    const msgs = report.errors.map((e) => e.message);
-    expect(msgs).toContain('수업 강조는 교과서 펫쌤(펫쌤.md)에만 둬요');
-    expect(msgs).toContain('항목 a2에 풀어 설명이 없어요');
+    const emphasis = `▸ b1 강조 2026-10-29
+시험에 나와요.
+`;
+    // 한 쌤만 있으면 나머지 두 쌤이 빠졌다고 막는다
+    const one = readResult({ skeleton, pets: { ttak: pet('딱') }, emphasis, quizzes }, cfg).report.errors.map((e) => e.message);
+    expect(one.filter((m) => m === '항목 a1에 풀어 설명이 없어요')).toHaveLength(2);
+    // 쌤 파일에 강조, 강조.md에 설명이면 오류
+    const wrong = readResult({ skeleton, pets: { ttak: `${pet('딱')}▸ a1 강조 2026-10-29\n안 돼요\n` }, emphasis: `${emphasis}▸ a1 설명\n안 돼요\n`, quizzes }, cfg).report.errors.map((e) => e.message);
+    expect(wrong).toContain('수업 강조는 강조.md에만 둬요');
+    expect(wrong).toContain('강조.md에는 강조만 둬요 (브릿지·설명은 쌤마다 파일)');
+
+    const { parsed, report } = readResult({ skeleton, pets: { ttak: pet('딱'), dajeong: pet('다정'), yaya: pet('야야') }, emphasis, quizzes }, cfg);
+    expect(report.errors.filter((e) => e.file !== '문제.md')).toEqual([]);
+    expect(report.stats.byVoice).toEqual({ ttak: 5, dajeong: 5, yaya: 5 });
     let n = 0;
     const plan = buildPlan(parsed, { subjectId: 's', materialIds: { 교재: 'm' }, afterPosition: null, requestId: 'wf', now: '2026-11-13T00:00:00Z', newId: () => `v${n++}` });
     const revs = Object.fromEntries(plan.revisions.map((r) => [r.blockId, r]));
     const unit = plan.nodes.find((x) => x.label.startsWith('7.1.1'))!.id;
-    const hot = unitBlocks(unit, plan.blocks, revs, 'hype');
-    expect(hot.bridge?.rev.markdown).toBe('도파민 들어가며!');
-    expect(hot.items[0]!.supplements.map((x) => x.rev.markdown)).toEqual(['도파민 a1!', '안 돼요']);
-    expect(hot.items[1]!.supplements.map((x) => x.rev.markdown)).toEqual(['라마르크는 쓰면 커진다고 봤어요.']);
-    const calm = unitBlocks(unit, plan.blocks, revs);
-    expect(calm.bridge?.rev.markdown).toBe('진화 사상이 어떻게 바뀌었는지 볼게요.');
+    const unit2 = plan.nodes.find((x) => x.label.startsWith('7.2'))!.id;
+    expect(unitBlocks(unit, plan.blocks, revs, 'yaya').bridge?.rev.markdown).toBe('야야 들어가며');
+    expect(unitBlocks(unit, plan.blocks, revs).items[1]!.supplements.map((x) => x.rev.markdown)).toEqual(['딱 a2']);
+    expect(unitBlocks(unit2, plan.blocks, revs, 'dajeong').items[0]!.supplements.map((x) => x.rev.markdown)).toEqual(['다정 b1', '시험에 나와요.']);
+
+    // 쌤 설명이 없는 자리는 목소리 없는 설명으로, 옛 목소리(hype)는 내지 않는다
+    const old = buildPlan(readResult({ skeleton, supplements, quizzes }, cfg).parsed, { subjectId: 's', materialIds: { 교재: 'm' }, afterPosition: null, requestId: 'wf', now: '2026-11-13T00:00:00Z', newId: () => `o${n++}` });
+    const oldRevs = Object.fromEntries(old.revisions.map((r) => [r.blockId, r]));
+    const u = old.nodes.find((x) => x.label.startsWith('7.1.1'))!.id;
+    const hype = old.blocks.filter((b) => b.kind === 'bridge' && b.nodeId === u).map((b) => ({ ...b, id: 'h', note: { style: 'explain' as const, voice: 'hype' as never } }));
+    const mixed = unitBlocks(u, [...old.blocks, ...hype], { ...oldRevs, h: { ...oldRevs[hype[0]!.id]!, blockId: 'h', markdown: '옛 도파민' } }, 'yaya');
+    expect(mixed.bridge?.rev.markdown).toBe('진화 사상이 어떻게 바뀌었는지 볼게요.');
   });
 });
 

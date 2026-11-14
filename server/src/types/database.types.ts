@@ -16,7 +16,7 @@ export type ProfileRow = {
   prefs?: UserPrefs | null;
 };
 /** 계정에 저장하는 보기 설정 — 서버가 아는 키만 */
-export type UserPrefs = { voice?: "textbook" | "hype"; showNotes?: boolean; showSources?: boolean };
+export type UserPrefs = { voice?: "ttak" | "dajeong" | "yaya"; showNotes?: boolean; showSources?: boolean };
 export type AccessRequestRow = {
   id: number;
   requester_id: string;

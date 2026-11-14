@@ -1,0 +1,24 @@
+/* ⚙️ 설정 패널(3열) · 글씨 크기 · 듣는 동안 펫쌤 버튼 들썩임 */
+
+/* 펼침 메뉴용 .pet-pop 모양을 패널 안에서 그대로 쓰되, 떠 있지 않게 */
+.set-panel.pet-pop { position: static; width: auto; padding: 0; border: 0; box-shadow: none; background: none; }
+.set-panel .set-label small { font-weight: 400; margin-left: 4px; }
+.set-scale { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 0 var(--space-1) var(--space-1); }
+.set-panel .set-scale button { display: grid; place-items: center; min-height: 40px; padding: 2px; border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); font-weight: 600; line-height: 1.2; text-align: center; }
+.set-panel .set-scale button.on { border-color: var(--color-accent); background: var(--color-accent-soft); color: var(--color-accent); }
+/* 계정 칸은 패널 폭에 맞춰 */
+.set-panel .acct-items { gap: 2px; }
+.set-panel .acct-who { padding: var(--space-1) var(--space-2); }
+
+/* 글씨 크기: 본문(2열)과 3열 내용만 키운다 — 목차·머리줄·버튼은 그대로 */
+.subject .col-2 > *, .subject .col-23 > *, .subject .col-3 > :not(.set-panel-wrap) { zoom: var(--text-scale, 1); }
+
+/* 🎧 읽는 동안: 펫쌤 얼굴은 머리줄 버튼 하나만, 그 버튼이 들썩인다 */
+.subject:has(.listen.playing) .pet-menu > .magic-btn { animation: pet-bob 1.2s ease-in-out infinite; border-color: var(--color-accent); }
+.subject:has(.listen.paused) .pet-menu > .magic-btn { border-color: var(--color-accent); }
+@media (prefers-reduced-motion: reduce) { .subject:has(.listen.playing) .pet-menu > .magic-btn { animation: none; } }
+
+/* 폰: 머리줄 ❔는 숨기고 ⚙️ 패널 안에서 */
+@media (max-width: 760px) {
+  .subject-tools .help-btn { display: none; }
+}

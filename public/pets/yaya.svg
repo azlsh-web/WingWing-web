@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- 야야쌤: 활짝 웃는 주황 강아지, 한쪽 귀가 팔랑 -->
+  <circle cx="32" cy="32" r="31" fill="#fff1df"/>
+  <path d="M12 18 q-2 16 8 20 l4 -18 z" fill="#c9692a"/>
+  <path d="M52 18 q4 6 2 14 l-10 -10 z" fill="#c9692a"/>
+  <ellipse cx="32" cy="36" rx="19" ry="19" fill="#f0913f"/>
+  <ellipse cx="32" cy="44" rx="11" ry="9" fill="#ffe2c2"/>
+  <circle cx="24.5" cy="32" r="3.2" fill="#2b1a10"/>
+  <circle cx="39.5" cy="32" r="3.2" fill="#2b1a10"/>
+  <circle cx="25.6" cy="30.8" r="1.1" fill="#fff"/>
+  <circle cx="40.6" cy="30.8" r="1.1" fill="#fff"/>
+  <path d="M20 26 l7 -2" stroke="#7a3a12" stroke-width="2" stroke-linecap="round"/>
+  <path d="M44 26 l-7 -2" stroke="#7a3a12" stroke-width="2" stroke-linecap="round"/>
+  <ellipse cx="32" cy="39.5" rx="3.2" ry="2.3" fill="#2b1a10"/>
+  <path d="M25.5 44 q6.5 9 13 0 z" fill="#7a2a1a"/>
+  <path d="M29 48.5 q3 3 6 0" fill="#ff7b8a"/>
+</svg>

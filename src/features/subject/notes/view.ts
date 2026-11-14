@@ -4,7 +4,7 @@
  * showSources = 항목 끝 출처 쪽(교재 12쪽) 보이기 (⚙️ 설정, 기본 끔 — 본문을 깔끔하게).
  */
 import { createContext, useContext } from 'react';
-import type { PetVoice } from '../../../types/schema';
+import { DEFAULT_VOICE, isPetVoice, type PetVoice } from '../../../types/schema';
 
 export type SubjectView = { canEdit: boolean; showNotes: boolean; setShowNotes?: (on: boolean) => void; voice?: PetVoice; showSources?: boolean };
 export const SubjectViewContext = createContext<SubjectView>({ canEdit: true, showNotes: false });
@@ -21,9 +21,10 @@ export function loadShowNotes(): boolean {
 const VOICE_KEY = 'wingwing:pet-voice';
 export function loadVoice(): PetVoice {
   try {
-    return localStorage.getItem(VOICE_KEY) === 'hype' ? 'hype' : 'textbook';
+    const v = localStorage.getItem(VOICE_KEY);
+    return isPetVoice(v) ? v : DEFAULT_VOICE; // 옛 값(textbook·hype)은 기본 쌤으로
   } catch {
-    return 'textbook';
+    return DEFAULT_VOICE;
   }
 }
 export function saveVoice(v: PetVoice) {
@@ -53,6 +54,30 @@ export function loadShowSources(): boolean {
 export function saveShowSources(on: boolean) {
   try {
     localStorage.setItem(SRC_KEY, on ? '1' : '0');
+  } catch {
+    // 저장이 막혀도 지금 화면에는 반영된다
+  }
+}
+
+/** 글씨 크기 — 기기마다 다르게(폰은 크게, 노트북은 보통처럼) 이 브라우저에만 기억 */
+export const TEXT_SCALES = [
+  { value: 0.9, label: '작게' },
+  { value: 1, label: '보통' },
+  { value: 1.15, label: '크게' },
+  { value: 1.3, label: '아주 크게' },
+] as const;
+const SCALE_KEY = 'wingwing:text-scale';
+export function loadTextScale(): number {
+  try {
+    const v = Number(localStorage.getItem(SCALE_KEY));
+    return TEXT_SCALES.some((s) => s.value === v) ? v : 1;
+  } catch {
+    return 1;
+  }
+}
+export function saveTextScale(v: number) {
+  try {
+    localStorage.setItem(SCALE_KEY, String(v));
   } catch {
     // 저장이 막혀도 지금 화면에는 반영된다
   }

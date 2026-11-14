@@ -5,7 +5,7 @@ import { PDFDocument } from "pdf-lib";
 import { BUCKET, getSupabase, throwDatabaseError } from "../src/config/supabase";
 import { runAs } from "../src/services/content.service";
 import type { AppUser } from "../src/types/auth.types";
-import { allItems, buildPlan, noteOutline, readResult, type WfConfig, type WfHeading, type WfParsed, type WfReport } from "../../src/core/workflow";
+import { EMPHASIS_FILE, PET_FILES, allItems, buildPlan, noteOutline, readResult, type WfConfig, type WfHeading, type WfParsed, type WfReport } from "../../src/core/workflow";
 import { positionBetween } from "../../src/core/position";
 import { fromRow, fromRows, toRow } from "../../src/data/http/rows";
 import { sessionsBetween, termRange } from "../../src/core/term";
@@ -16,7 +16,7 @@ import type { ClassEvent, Subject } from "../../src/types/schema";
  *   npm run workflow -- check <과목 폴더> <장>        결과 파일 셋 검사 (DB 안 씀)
  *   npm run workflow -- apply <과목 폴더> <장> [--note "고친 점"]   검사 통과 시 관리자 과목에 반영 (같은 장의 앞 반영은 되돌림)
  *   npm run workflow -- register <과목 폴더> <장>      내용은 그대로 두고 자료·수업 기록만 사이트와 같게 등록하고 반영됨으로 찍기
- *   npm run workflow -- voice <과목 폴더> <장>         이미 반영한 장에 🔥 도파민 펫쌤(펫쌤_도파민.md)만 덧붙이기 — 필기·문제·친구 기록은 그대로
+ *   npm run workflow -- pets <과목 폴더> <장> [--yes]   이미 반영한 장의 펫쌤 설명만 세 쌤(펫쌤_<쌤>.md)+강조.md로 바꾸기 — 필기·문제·풀이 기록은 그대로
  *   npm run workflow -- no-recording <과목 폴더> <YYYY-MM-DD>  그 날짜 전 수업 중 전사본 없는 날을 달력 "녹음 없음"과 같게 표시
  * 원칙: 사이트(🪄·🎙·달력)에서 같은 일을 한 것과 똑같은 행을 남긴다 — 교재·강의노트는 materials, 녹음은 날짜별 lecture_sessions,
  * 반영 시각은 apply_plan의 applied_material_ids·applied_lecture_ids로 같은 트랜잭션에서.
@@ -47,7 +47,10 @@ function load(subjectDir: string, chapter: string) {
   if (!ch) throw new Error(`과목.json에 ${chapter}가 없어요`);
   const work = join(dir, "Work", chapter);
   const read = (f: string) => (existsSync(join(work, f)) ? readFileSync(join(work, f), "utf8") : "");
-  const files = { skeleton: read("뼈대.md"), supplements: read("펫쌤.md"), supplementsHype: read("펫쌤_도파민.md"), quizzes: read("문제.md") };
+  const pets = { ttak: read(PET_FILES.ttak), dajeong: read(PET_FILES.dajeong), yaya: read(PET_FILES.yaya) };
+  // 옛 펫쌤.md(목소리 없음)는 세 쌤 파일이 없을 때만 읽는다
+  const anyPet = Object.values(pets).some(Boolean);
+  const files = { skeleton: read("뼈대.md"), supplements: anyPet ? "" : read("펫쌤.md"), pets, emphasis: read(EMPHASIS_FILE), quizzes: read("문제.md") };
   const figDir = ch.figures ? join(dir, ch.figures.dir) : "";
   const figureFiles = new Map<string, string>(); // fig 키 → png 경로
   if (figDir && existsSync(figDir))
@@ -56,7 +59,7 @@ function load(subjectDir: string, chapter: string) {
   const outline = ch.notes ? noteOutline(readFileSync(join(dir, ch.notes.file), "utf8"), ch.notes.skip) : undefined;
   const wf: WfConfig = { materials: ch.materials, figures: [...figureFiles.keys()], lectureDates: Object.keys(ch.lectures), outline };
   const { parsed, report } = readResult(files, wf);
-  const bytes = Object.values(files).reduce((n, t) => n + Buffer.byteLength(t), 0);
+  const bytes = [files.skeleton, files.supplements, files.emphasis, files.quizzes, ...Object.values(pets)].reduce((n, t) => n + Buffer.byteLength(t), 0);
   return { dir, cfg, ch, parsed, report, figureFiles, bytes };
 }
 
@@ -294,15 +297,18 @@ async function register(subjectDir: string, chapter: string) {
 }
 
 /**
- * 이미 반영한 장에 🔥 도파민 펫쌤만 덧붙인다. 항목 키 → 지금 DB의 항목 블록은 단원 이름 + 단원 안 순서로 맞춘다
- * (반영 명령이 뼈대 순서대로 넣었으므로). 같은 장의 앞 도파민 반영은 되돌리고 새로 넣는다. 요청 id wf:<장>:hype:<시각>
+ * 이미 반영한 장의 펫쌤 설명만 바꾼다 (2026-11-14 세 쌤). 필기 항목·문제·풀이 기록은 그대로.
+ * 항목 키 → 지금 DB의 항목 블록은 단원 이름 + 단원 안 순서로 맞춘다(반영 명령이 뼈대 순서대로 넣었으므로).
+ * 1) 같은 장의 앞 펫쌤 반영(wf:<장>:pets: · 옛 wf:<장>:hype:)은 되돌린다
+ * 2) 그 단원들에 남은 옛 펫쌤 블록(브릿지·설명·강조)은 지운다 — 처음 apply가 넣은 것. 그 위의 형광펜도 같이 사라진다. --yes 없으면 개수만 보여 준다
+ * 3) 세 쌤의 브릿지·설명(목소리 달림)과 강조(목소리 없음)를 넣는다. 요청 id wf:<장>:pets:<시각>
  */
-async function voice(subjectDir: string, chapter: string) {
+async function pets(subjectDir: string, chapter: string, yes: boolean) {
   const { cfg, parsed, report } = load(subjectDir, chapter);
   print(report);
   if (report.errors.length) { process.exitCode = 1; return; }
-  const hype = parsed.supplements.filter((x) => x.voice === "hype");
-  if (!hype.length) throw new Error("펫쌤_도파민.md가 비었어요");
+  const supp = parsed.supplements;
+  if (!supp.some((x) => x.voice)) throw new Error(`${Object.values(PET_FILES).join("·")}가 비었어요`);
   const user = await admin();
   const subjectId = await ensureSubject(user, cfg);
   const db = getSupabase();
@@ -313,9 +319,13 @@ async function voice(subjectDir: string, chapter: string) {
   const walk = (h: WfHeading) => { if (h.items.length) units.push(h); h.children.forEach(walk); };
   parsed.chapters.forEach(walk);
   const unitIds = units.map((u) => { const id = unitByLabel.get(u.label); if (!id) throw new Error(`사이트에 단원 "${u.label}"이 없어요 — 먼저 apply`); return id; });
-  const blocks = await db.from("content_blocks").select("id, node_id, kind, position").in("node_id", unitIds);
-  if (blocks.error) throwDatabaseError(blocks.error);
-  const rows = (blocks.data ?? []) as { id: string; node_id: string; kind: string; position: string }[];
+  type Row = { id: string; node_id: string; kind: string; position: string };
+  const fetchRows = async () => {
+    const r = await db.from("content_blocks").select("id, node_id, kind, position").in("node_id", unitIds);
+    if (r.error) throwDatabaseError(r.error);
+    return (r.data ?? []) as Row[];
+  };
+  let rows = await fetchRows();
   const keyToBlock = new Map<string, string>();
   const keyToUnit = new Map<string, string>();
   units.forEach((u, i) => {
@@ -324,15 +334,33 @@ async function voice(subjectDir: string, chapter: string) {
     u.items.forEach((it, j) => { keyToBlock.set(it.key, items[j]!.id); keyToUnit.set(it.key, unitIds[i]!); });
   });
 
-  // 같은 장의 앞 도파민 반영 되돌리기
-  const prefix = `wf:${chapter}:hype:`;
-  const jobs = await db.from("ai_apply_jobs").select("id, request_id").eq("subject_id", subjectId).is("undone_at", null).like("request_id", `${prefix}%`);
-  if (jobs.error) throwDatabaseError(jobs.error);
-  for (const j of (jobs.data ?? []) as { id: string; request_id: string }[]) {
-    await runAs(user, "undo_apply_job", { p_job_id: j.id });
-    console.log(`앞 도파민 반영 ${j.request_id}를 되돌렸어요`);
+  const isPet = (b: Row) => b.kind === "bridge" || b.kind === "supplement";
+  if (!yes) {
+    console.log(`지금 이 장 단원들의 펫쌤 블록 ${rows.filter(isPet).length}개를 지우고 새로 ${supp.length}개를 넣어요. 그 설명 위의 형광펜도 사라져요.`);
+    console.log("진행하려면 --yes를 붙여 다시 실행하세요.");
+    return;
   }
 
+  // 1) 앞 펫쌤 반영 되돌리기
+  for (const prefix of [`wf:${chapter}:pets:`, `wf:${chapter}:hype:`]) {
+    const jobs = await db.from("ai_apply_jobs").select("id, request_id").eq("subject_id", subjectId).is("undone_at", null).like("request_id", `${prefix}%`);
+    if (jobs.error) throwDatabaseError(jobs.error);
+    for (const j of (jobs.data ?? []) as { id: string; request_id: string }[]) {
+      await runAs(user, "undo_apply_job", { p_job_id: j.id });
+      console.log(`앞 펫쌤 반영 ${j.request_id}를 되돌렸어요`);
+    }
+  }
+  // 2) 남은 옛 펫쌤 블록 지우기 (리비전은 함께 지워진다)
+  rows = await fetchRows();
+  const old = rows.filter(isPet).map((b) => b.id);
+  if (old.length) {
+    const del = await db.from("content_blocks").delete().in("id", old);
+    if (del.error) throwDatabaseError(del.error);
+    console.log(`옛 펫쌤 블록 ${old.length}개를 지웠어요`);
+  }
+  rows = await fetchRows();
+
+  // 3) 새로 넣기
   const now = new Date().toISOString();
   const jobId = crypto.randomUUID();
   const first = new Map<string, string | null>();
@@ -344,25 +372,25 @@ async function voice(subjectDir: string, chapter: string) {
   }
   const newBlocks: Record<string, unknown>[] = [];
   const revisions: Record<string, unknown>[] = [];
-  for (const x of hype) {
+  for (const x of supp) {
     const nodeId = keyToUnit.get(x.anchor)!;
     const blockId = crypto.randomUUID();
     const revId = crypto.randomUUID();
-    const note = { style: x.style === "emphasis" ? "emphasis" : "explain", voice: "hype", ...(x.lectureDate ? { lectureDate: x.lectureDate } : {}) };
+    const note = { style: x.style === "emphasis" ? "emphasis" : "explain", ...(x.voice ? { voice: x.voice } : {}), ...(x.lectureDate ? { lectureDate: x.lectureDate } : {}) };
     let position: string;
     if (x.style === "bridge") { position = positionBetween(null, first.get(nodeId) ?? null); first.set(nodeId, position); }
     else { position = positionBetween(last.get(nodeId) ?? null, null); last.set(nodeId, position); }
     newBlocks.push({ id: blockId, node_id: nodeId, kind: x.style === "bridge" ? "bridge" : "supplement", position, current_revision_id: revId, ...(x.style === "bridge" ? {} : { anchor_block_id: keyToBlock.get(x.anchor) }), note });
     revisions.push({ id: revId, block_id: blockId, markdown: x.markdown, media_keys: [], source: x.lectureDate ? "lecture" : "skeleton", apply_job_id: jobId, created_at: now });
   }
-  const requestId = prefix + now;
+  const requestId = `wf:${chapter}:pets:${now}`;
   const p = {
-    job: { id: jobId, subject_id: subjectId, request_id: requestId, action: "APPLY_TEXT", payload: { protocol: "wingwing/1", requestId, action: "APPLY_TEXT", mode: "auto", text: `${cfg.subject.name} ${chapter} 🔥 도파민 펫쌤 덧붙이기` }, created_ids: { nodes: [], blocks: newBlocks.map((b) => b.id), revisions: revisions.map((r) => r.id), quizzes: [], assets: [] }, applied_at: now },
+    job: { id: jobId, subject_id: subjectId, request_id: requestId, action: "APPLY_TEXT", payload: { protocol: "wingwing/1", requestId, action: "APPLY_TEXT", mode: "auto", text: `${cfg.subject.name} ${chapter} 펫쌤 세 쌤(딱쌤·다정쌤·야야쌤) 설명` }, created_ids: { nodes: [], blocks: newBlocks.map((b) => b.id), revisions: revisions.map((r) => r.id), quizzes: [], assets: [] }, applied_at: now },
     nodes: [], summary_updates: [], blocks: newBlocks, revisions, block_pointers: [], quizzes: [], figure_keys: [],
   };
   await runAs(user, "apply_plan", { p });
-  console.log(`🔥 도파민 펫쌤 ${newBlocks.length}개를 덧붙였어요 (필기·문제·기록은 그대로)`);
-  log(cfg.subject.name, { step: "voice", chapter, ok: true, jobId, blocks: newBlocks.length });
+  console.log(`펫쌤 설명 ${newBlocks.length}개를 넣었어요 (필기·문제·풀이 기록은 그대로)`);
+  log(cfg.subject.name, { step: "pets", chapter, ok: true, jobId, blocks: newBlocks.length, removed: old.length });
 }
 
 /** 달력 → 그날 "녹음 없음"과 같게: 학기 첫날부터 before 전날까지 휴강 아닌 수업일 중 전사본 없는 날에 recording = none */
@@ -402,9 +430,9 @@ async function main() {
   const [cmd, subjectDir, chapter, ...rest] = process.argv.slice(2);
   if (cmd === "no-recording" && subjectDir && chapter) return noRecording(subjectDir, chapter);
   const note = rest[0] === "--note" ? rest.slice(1).join(" ") : "";
-  if (!cmd || !subjectDir || !chapter || !["check", "apply", "register", "voice"].includes(cmd))
-    throw new Error("사용법: npm run workflow -- check|apply|register|voice <과목 폴더> <장> [--note \"고친 점\"]");
-  if (cmd === "voice") return voice(subjectDir, chapter);
+  if (!cmd || !subjectDir || !chapter || !["check", "apply", "register", "pets"].includes(cmd))
+    throw new Error("사용법: npm run workflow -- check|apply|register|pets <과목 폴더> <장> [--note \"고친 점\"] [--yes]");
+  if (cmd === "pets") return pets(subjectDir, chapter, rest.includes("--yes"));
   if (cmd === "apply") return apply(subjectDir, chapter, note);
   if (cmd === "register") return register(subjectDir, chapter);
   const t0 = Date.now();

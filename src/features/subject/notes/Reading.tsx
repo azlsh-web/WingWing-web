@@ -4,7 +4,7 @@
  */
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { History, Pencil, Play } from 'lucide-react';
-import type { BlockRevision, Id, MasteryStat, SubjectSnapshot, TreeNode } from '../../../types/schema';
+import { DEFAULT_VOICE, isPetVoice, type BlockRevision, type ContentBlock, type Id, type MasteryStat, type PetVoice, type SubjectSnapshot, type TreeNode } from '../../../types/schema';
 import { ancestorsOf, isItemized, pageLabel, type Piece } from '../../../core';
 import { Markdown, MasteryRing } from '../../../ui';
 
@@ -15,6 +15,12 @@ import { PenTool } from './PenTool';
 import { useListen } from './Listen';
 import { useSubjectView } from './view';
 import { PetFace } from './Pet';
+
+/** 설명 옆 얼굴: 그 설명을 쓴 쌤. 목소리 없는 설명(🪄 AI·수업 강조)은 고른 쌤 얼굴로 */
+function useFaceOf(): (b?: ContentBlock) => PetVoice {
+  const picked = useSubjectView().voice ?? DEFAULT_VOICE;
+  return (b) => (isPetVoice(b?.note?.voice) ? b.note.voice : picked);
+}
 import { PageViewer, type PageTarget } from './PageViewer';
 
 /** mediaKeys로 위에 먼저 보여 준 그림은 본문에서 한 번 더 그리지 않는다 */
@@ -152,13 +158,14 @@ function UnitView({ unit, snap, urls, stat, active, onActive, side, onListen }: 
   /** 🎧 블록부터 듣기 */
   onListen?: ((blockId: Id) => void) | null;
 }) {
+  const faceOf = useFaceOf();
   const { node, bridge, concept } = unit;
   const subjectId = snap.subject.id;
   const bridgeEl = bridge && (
         <BlockFrame node={node} rev={bridge} part="bridge" subjectId={subjectId} urls={urls} onActive={onActive}
           onListen={onListen && bridge.markdown.trim() ? () => onListen(bridge.blockId) : undefined}>
           <div className="read-bridge" data-bridge={node.id}>
-            <PetFace voice={unit.blocks.bridge?.block.note?.voice ?? 'textbook'} size={32} />
+            <PetFace voice={faceOf(unit.blocks.bridge?.block)} size={32} />
             {bridge.markdown.trim() ? <div data-mark-block={bridge.blockId}><Markdown markdown={stripShown(bridge.markdown, bridge.mediaKeys)} resolveAsset={(k) => urls.get(k)} /></div> : <p className="muted ed-empty">설명이 비어 있어요. 오른쪽 ✏️로 적을 수 있어요.</p>}
           </div>
         </BlockFrame>
@@ -239,12 +246,13 @@ function Supplement({ node, piece, snap, urls, onActive, onListen }: {
   node: TreeNode; piece: Piece; snap: SubjectSnapshot; urls: Map<string, string>; onActive: () => void; onListen?: ((blockId: Id) => void) | null;
 }) {
   const { rev, block } = piece;
+  const faceOf = useFaceOf();
   const emph = block.note?.style === 'emphasis';
   return (
     <BlockFrame node={node} rev={rev} part="supplement" subjectId={snap.subject.id} urls={urls} onActive={onActive} withTitle={false}
       onListen={onListen && rev.markdown.trim() ? () => onListen(block.id) : undefined}>
       <div className={`read-supp ${emph ? 'emph' : ''}`}>
-        <PetFace voice={block.note?.voice ?? 'textbook'} size={32} />
+        <PetFace voice={faceOf(block)} size={32} />
         {emph && <span className="read-supp-tag" aria-label="수업 강조">⭐</span>}
         <div data-mark-block={block.id}><Markdown markdown={rev.markdown} resolveAsset={(k) => urls.get(k)} /></div>
       </div>

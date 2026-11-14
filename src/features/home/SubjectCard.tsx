@@ -16,7 +16,8 @@ import { useToast } from '../../ui';
 import { SubjectForm } from './SubjectForm';
 import { DAYS, scheduleText } from './labels';
 
-export type HomeSide = { kind: 'magic' | 'day'; subjectId: string; date?: IsoDate } | null;
+/** 3열: 🪄 · 그 날 하루 · ⚙️ 설정(과목 없음, subjectId 빈 값) */
+export type HomeSide = { kind: 'magic' | 'day' | 'settings'; subjectId: string; date?: IsoDate } | null;
 
 const pad = (n: number) => String(n).padStart(2, '0');
 

@@ -7,7 +7,7 @@
  *   3열: 평소 비어 있고, 누르면 그 날 하루 · 🪄 (학습 통계는 나중에)
  */
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
-import { GripVertical, Pencil, Play, Plus, Trash2 } from 'lucide-react';
+import { GripVertical, Pencil, Play, Plus, Settings, Trash2 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { HomeScreenProps } from '../../app/contracts';
 import { clockNow, compareTermDesc, liveSession, pendingTranscripts, subjectTerm, termKey, termLabel, termOfDate, type Term } from '../../core';
@@ -157,7 +157,10 @@ export function HomeScreen({ onOpen, renderMagic, canEdit = true, settings }: Ho
         <span className="home-spacer" />
         <span className="news-slot" />
         <button className="home-help" data-tour="home-help" onClick={() => setTouring(true)} aria-label="사용법 다시 보기" title="사용법 다시 보기">❔</button>
-        {settings}
+        {settings && (
+          <button className={`home-gear ${side?.kind === 'settings' ? 'on' : ''}`} data-tour="settings" onClick={() => setSide(side?.kind === 'settings' ? null : { kind: 'settings', subjectId: '' })}
+            aria-pressed={side?.kind === 'settings'} aria-label="설정" title="설정: 사용법 · 계정"><Settings size={18} aria-hidden /></button>
+        )}
       </header>
 
       <aside className="home-side" aria-label="내 과목">
@@ -238,7 +241,13 @@ export function HomeScreen({ onOpen, renderMagic, canEdit = true, settings }: Ho
         )}
       </main>
 
-      <aside className="home-col3 col-scroll" aria-label="자세히">
+      <aside className={`home-col3 col-scroll ${side ? 'sheet' : ''}`} aria-label="자세히">
+        {side?.kind === 'settings' && settings && (
+          <section className="home-settings" aria-label="설정">
+            <div className="panel-head"><strong>⚙️ 설정</strong><button className="st-close" onClick={() => setSide(null)} aria-label="설정 닫기">✕</button></div>
+            {settings(() => { setSide(null); setTouring(true); })}
+          </section>
+        )}
         {sideSnap && side?.kind === 'magic' && renderMagic(sideSnap.subject.id, () => setSide(null), (nodeId) => onOpen({ subjectId: sideSnap.subject.id, nodeId }))}
         {sideSnap && side?.kind === 'day' && side.date && <DayPanel key={side.date} snap={sideSnap} date={side.date} now={now} onClose={() => setSide(null)} />}
       </aside>

@@ -7,6 +7,7 @@ import { authAPIService } from '../services/authApi';
 import type { AccessRequestStatus, AppUser } from '../types/auth';
 import type { Subject } from '../types/schema';
 import { Button, Chip, useToast } from '../ui';
+import { navigate } from '../utils/hashRoute';
 import '../components/auth.css';
 
 const TABS: { key: AccessRequestStatus; label: string }[] = [
@@ -70,6 +71,7 @@ export default function AdminPage({ onViewAs }: { onViewAs?: (who: { id: string;
     <div className="admin-page">
       <div className="admin-page-head">
         <h1>관리 화면</h1>
+        <Button onClick={() => navigate('/')}>← 과목으로</Button>
       </div>
 
       <section className="admin-section" aria-labelledby="admin-requests">

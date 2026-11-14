@@ -3,7 +3,7 @@
  * 항목(▸) 하나 = concept 블록 하나, 펫쌤 설명(supplement)은 anchorBlockId 항목 아래에 붙는다.
  * v1 옛 과목(bridge 한 개 + concept 한 개 + 숨긴 speech)도 같은 모양으로 읽힌다: concept 하나 = 항목 하나.
  */
-import type { BlockRevision, ContentBlock, Id, PetVoice, Quiz, SubjectSnapshot } from '../types/schema';
+import { DEFAULT_VOICE, isPetVoice, type BlockRevision, type ContentBlock, type Id, type PetVoice, type Quiz, type SubjectSnapshot } from '../types/schema';
 import { comparePosition } from './tree';
 
 export type Piece = { block: ContentBlock; rev: BlockRevision };
@@ -20,19 +20,24 @@ export type UnitBlocks = {
 
 const byPosition = (a: ContentBlock, b: ContentBlock) => comparePosition(a, b);
 
-const voiceOf = (b: ContentBlock): PetVoice => b.note?.voice ?? 'textbook';
+/** 블록의 목소리: 세 쌤 중 하나 / null = 목소리 없음(🪄 AI 설명·수업 강조) / 'old' = 옛 목소리(hype 등, 내지 않는다) */
+function voiceOf(b: ContentBlock): PetVoice | null | 'old' {
+  const v = b.note?.voice as unknown;
+  if (v === undefined || v === null) return null;
+  return isPetVoice(v) ? v : 'old';
+}
 
 /**
  * 단원 하나의 블록을 항목·펫쌤 설명·포스트잇으로 묶는다. 현재 리비전이 없는 블록은 뺀다.
- * voice = 고른 펫쌤. 그 목소리의 브릿지·풀어 설명을 쓰고, 그 목소리가 없는 항목·단원은 교과서로 채운다. 수업 강조는 모두에게.
+ * voice = 고른 펫쌤. 그 쌤의 브릿지·풀어 설명을 쓰고, 그 쌤 것이 없는 자리는 목소리 없는 설명으로 채운다(다른 쌤 말투로 채우지 않는다). 수업 강조는 모두에게.
  */
-export function unitBlocks(nodeId: Id, blocks: ContentBlock[], revisions: Record<Id, BlockRevision>, voice: PetVoice = 'textbook'): UnitBlocks {
-  const all = blocks.filter((b) => b.nodeId === nodeId).sort(byPosition);
-  // 목소리가 있는 블록(브릿지·풀어 설명)은 고른 목소리 → 없으면 교과서
+export function unitBlocks(nodeId: Id, blocks: ContentBlock[], revisions: Record<Id, BlockRevision>, voice: PetVoice = DEFAULT_VOICE): UnitBlocks {
+  const all = blocks.filter((b) => b.nodeId === nodeId && voiceOf(b) !== 'old').sort(byPosition);
+  // 목소리가 있는 블록(브릿지·풀어 설명)은 고른 쌤 → 없으면 목소리 없는 것
   const voiced = (b: ContentBlock) => b.kind === 'bridge' || (b.kind === 'supplement' && b.note?.style !== 'emphasis');
-  const has = (key: string, v: PetVoice) => all.some((b) => voiced(b) && voiceOf(b) === v && (b.kind === 'bridge' ? key === 'bridge' : b.anchorBlockId === key));
-  const want = (key: string) => (voice !== 'textbook' && has(key, voice) ? voice : 'textbook');
-  const mine = all.filter((b) => !voiced(b) || voiceOf(b) === want(b.kind === 'bridge' ? 'bridge' : b.anchorBlockId ?? ''));
+  const slot = (b: ContentBlock) => (b.kind === 'bridge' ? 'bridge' : b.anchorBlockId ?? '');
+  const has = new Set(all.filter((b) => voiced(b) && voiceOf(b) === voice).map(slot));
+  const mine = all.filter((b) => !voiced(b) || voiceOf(b) === (has.has(slot(b)) ? voice : null));
   const piece = (block: ContentBlock): Piece[] => { const rev = revisions[block.id]; return rev ? [{ block, rev }] : []; };
   const items: Item[] = mine.filter((b) => b.kind === 'concept').flatMap(piece).map((p) => ({ ...p, supplements: [] }));
   const byId = new Map(items.map((i) => [i.block.id, i]));

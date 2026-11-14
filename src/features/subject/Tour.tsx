@@ -6,7 +6,7 @@ export const SUBJECT_TOUR_KEY = 'wingwing:tour-v1';
 const STEPS: TourStep[] = [
   { target: '[data-tour="toc"]', title: '목차', body: '장·절·단원을 누르면 가운데에 그 부분 필기가 나와요. 오른쪽 동그라미는 내 숙련도예요(초록 = 다 맞힘, 주황 = 틀린 문제 있음).' },
   { target: '.read-items', title: '필기', body: '강의노트와 교재로 정리한 필기예요. ▸ 항목 하나가 개념 하나예요.' },
-  { target: '.pet-menu', title: '펫쌤 설명', body: '필기만 보이게 설명은 접혀 있어요. 여기를 누르면 펫쌤 설명을 켜고 꺼요. 차근쌤(존댓말)·번쩍쌤(반말) 고르기와 출처 쪽 보이기는 옆의 ⚙️ 설정에서 해요. ⭐는 수업에서 교수님이 강조한 부분이에요.' },
+  { target: '.pet-menu', title: '펫쌤 설명', body: '필기만 보이게 설명은 접혀 있어요. 여기를 누르면 펫쌤 설명을 켜고 꺼요. 딱쌤·다정쌤·야야쌤 고르기와 출처 쪽 보이기는 옆의 ⚙️ 설정에서 해요. ⭐는 수업에서 교수님이 강조한 부분이에요.' },
   { target: '.read-src', title: '출처 쪽', body: '누르면 교재 원본의 그 쪽이 새 탭으로 열려요.' },
   { target: '[data-tour="read"]', title: '펜', body: '필기 글자를 드래그하면 펜 막대가 떠요. 형광펜·밑줄은 나와 관리자만 볼 수 있어요.' },
   { target: '.listen-main', title: '🎧 듣기', body: '누르면 펫쌤 설명이 켜지고 소리로 읽어 줘요. 이동하면서 들을 때 좋아요.' },

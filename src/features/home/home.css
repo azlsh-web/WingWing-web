@@ -283,3 +283,15 @@
   .mg-head h2 { flex: 1 1 100%; min-width: 0; overflow-wrap: anywhere; }
   .mg-head .mg-spacer { display: none; }
 }
+
+/* ⚙️ 설정 버튼(❔ 옆)과 3열 설정 패널 */
+.home-gear { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); color: inherit; cursor: pointer; }
+.home-gear:hover, .home-gear.on { border-color: var(--color-accent); background: var(--color-accent-soft); }
+.home-settings { display: grid; gap: var(--space-2); }
+.home-settings .acct-btn small { display: block; }
+@media (max-width: 760px) {
+  /* 폰: ❔는 ⚙️ 안에서, 3열은 열렸을 때만 아래 시트 */
+  .home-help { display: none; }
+  .home-col3 { display: none; }
+  .home-col3.sheet { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; max-height: 86vh; border: 1px solid var(--color-border); border-bottom: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; box-shadow: 0 -8px 28px rgb(0 0 0 / 0.18); padding: var(--space-4) var(--space-3) calc(var(--space-4) + env(safe-area-inset-bottom, 0px)); }
+}

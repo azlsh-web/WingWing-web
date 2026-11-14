@@ -4,12 +4,12 @@
  *       2열 브릿지↔개념 Box · 3열 포스트잇 ↔ ⚔️ 문제 도전(고른 범위의 새 문제를 그 자리에서 만들어 바로 풀기)
  * 오답노트: 지금까지 만든 문제 전부를 틀린·안 푼·별표·전부로 다시 푼다.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ListTree } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { ArrowLeft, Menu } from 'lucide-react';
 import type { SubjectScreenProps } from '../../app/contracts';
 import { ancestorsOf, buildTree, computeMastery, currentExam, findNode, quizBuckets, unappliedLectures, unitsInScope } from '../../core';
 import { useAssetUrls, useData, useSubjectSnapshot } from '../../data/DataProvider';
-import type { Id, Quiz, QuizFormat } from '../../types/schema';
+import { isPetVoice, type Id, type PetVoice, type Quiz, type QuizFormat } from '../../types/schema';
 import { QUIZ_FORMAT_LABEL } from '../../types/schema';
 import { Button } from '../../ui';
 import { Postits } from './notes/Postits';
@@ -24,15 +24,16 @@ import { MagicPanel } from './magic/MagicPanel';
 import { SUBJECT_TOUR_KEY, SubjectTour } from './Tour';
 import { tourSeen } from '../../ui/Tour';
 import { useUploads } from './magic/uploads';
-import { SubjectViewContext, loadShowNotes, loadShowSources, loadVoice, saveShowNotes, saveShowSources, saveVoice } from './notes/view';
-import { PetToggle, SettingsMenu } from './notes/PetMenu';
+import { SubjectViewContext, loadShowNotes, loadShowSources, loadTextScale, loadVoice, saveShowNotes, saveShowSources, saveTextScale, saveVoice } from './notes/view';
+import { PetToggle, SettingsButton, SettingsPanel } from './notes/PetMenu';
 import './subject.css';
 import './phone.css';
+import './settings.css';
 
 const EXAM_LABEL = { 'open-book': '오픈북', 'closed-book': '클로즈북', undecided: '방식 미정' } as const;
 
 /** 3열: 포스트잇 / 🪄 / ⚔️ 도전 = 지금 범위의 문제 바로 풀기 (만들기 화면 Challenge는 나중에 다시 연결) */
-type Side = { kind: 'postit' } | { kind: 'magic' } | { kind: 'solve'; scopeId: Id | null; visit: number; format?: QuizFormat | null; set?: string | null; making?: boolean };
+type Side = { kind: 'postit' } | { kind: 'magic' } | { kind: 'settings' } | { kind: 'solve'; scopeId: Id | null; visit: number; format?: QuizFormat | null; set?: string | null; making?: boolean };
 
 
 // 마지막으로 읽던 단원 — 이 브라우저에만 기억 (없거나 막혀 있으면 전체 범위 맨 앞)
@@ -48,11 +49,14 @@ export function SubjectScreen({ target, onHome, canEdit = true, prefs, onPrefs, 
   // 🐾 펫쌤 설명: 기본은 접어 두고(필기만, 단권화) 원할 때 펼친다. 이 브라우저에 기억
   // 설정은 계정에 저장(onPrefs) — 어느 기기로 들어와도 같다. 계정 값이 없으면 이 브라우저에 기억한 값
   const [showNotes, setShowNotes] = useState(() => prefs?.showNotes ?? loadShowNotes());
-  const [voice, setVoice] = useState(() => prefs?.voice ?? loadVoice());
+  const [voice, setVoice] = useState<PetVoice>(() => (isPetVoice(prefs?.voice) ? prefs.voice : loadVoice()));
   const pickNotes = (on: boolean) => { saveShowNotes(on); setShowNotes(on); onPrefs?.({ showNotes: on }); };
   const pickVoice = (v: typeof voice) => { saveVoice(v); setVoice(v); onPrefs?.({ voice: v }); };
   // 출처 쪽(교재 12쪽): 기본은 꺼 둔다 — 본문을 깔끔하게, 필요한 사람만 ⚙️에서 켠다
   const [showSources, setShowSources] = useState(() => prefs?.showSources ?? loadShowSources());
+  // 글씨 크기: 기기마다 (폰은 크게, 노트북은 보통처럼)
+  const [textScale, setTextScale] = useState(loadTextScale);
+  const pickScale = (v: number) => { saveTextScale(v); setTextScale(v); };
   const pickSources = (on: boolean) => { saveShowSources(on); setShowSources(on); onPrefs?.({ showSources: on }); };
   const { data: snap, isError, refetch } = useSubjectSnapshot(target.subjectId);
   const urls = useAssetUrls(target.subjectId);
@@ -87,9 +91,8 @@ export function SubjectScreen({ target, onHome, canEdit = true, prefs, onPrefs, 
   if (isError) return <div className="subject-msg">과목을 불러오지 못했어요. <Button size="small" onClick={() => void refetch()}>다시 시도</Button></div>;
   if (!snap) return <div className="subject-msg muted" role="status">불러오는 중…</div>;
 
-  // 번쩍쌤 설명이 없는 과목이면 차근쌤으로 보여 준다 (고른 건 그대로 기억)
-  const hasHype = snap.blocks.some((b) => b.note?.voice === 'hype');
-  const shownVoice = voice === 'hype' && hasHype ? 'hype' : 'textbook';
+  // 이 과목에 설명이 있는 쌤 (⚙️에서 "아직 없어요" 표시). 고른 쌤 설명이 없는 자리는 목소리 없는 설명으로 채운다
+  const voicesHere = new Set(snap.blocks.map((b) => b.note?.voice).filter(isPetVoice));
   const selected = selectedId ? findNode(tree, selectedId) : null;
   // 단원을 고르면 그 단원이 속한 절을 펼쳐 읽고, 그 단원으로 스크롤한다
   const readScope = selected?.kind === 'unit' && selected.parentId ? findNode(tree, selected.parentId) : selected;
@@ -133,8 +136,13 @@ export function SubjectScreen({ target, onHome, canEdit = true, prefs, onPrefs, 
     if (q && (openBook || graded)) setFocusUnitId(q.nodeId); // 오픈북이거나 채점 뒤면 그 문제의 개념으로
   };
 
+  const help = () => { setTab('study'); setSide({ kind: 'postit' }); setTouring(true); };
+
   const sidePanel =
-    side.kind === 'magic' ? (
+    side.kind === 'settings' ? (
+      <SettingsPanel voice={voice} voicesHere={voicesHere} onVoice={pickVoice} showSources={showSources} onSources={pickSources}
+        textScale={textScale} onTextScale={pickScale} onHelp={help} onClose={() => setSide({ kind: 'postit' })} account={account} />
+    ) : side.kind === 'magic' ? (
       <MagicPanel snap={snap} onClose={() => setSide({ kind: 'postit' })} onGo={(id) => { setTab('study'); select(id); }} />
     ) : side.kind === 'solve' && side.making ? (
       <MyQuizMaker key={side.scopeId ?? 'all'} snap={snap} units={solveScope ? unitsInScope(tree, [solveScope.id]) : unitsInScope(tree)} scopeTitle={solveScope?.label ?? snap.subject.name}
@@ -155,22 +163,22 @@ export function SubjectScreen({ target, onHome, canEdit = true, prefs, onPrefs, 
 
   return (
     <SubjectViewContext.Provider value={{ canEdit, showNotes, setShowNotes: pickNotes, voice, showSources }}>
-    <div className="subject">
+    <div className="subject" style={{ '--text-scale': textScale } as CSSProperties}>
       <header className="subject-top">
         <button className="subject-back" onClick={onHome} aria-label="홈으로"><ArrowLeft size={18} aria-hidden /></button>
+        <button type="button" className="toc-open-btn" onClick={() => setTocOpen(!tocOpen)} aria-expanded={tocOpen} aria-label={`목차 열기 (지금: ${selected?.label ?? '전체'})`} title={selected?.label ?? '전체'}>
+          <Menu size={18} aria-hidden />
+        </button>
         <div className="lens" role="tablist" aria-label="보기">
           <button role="tab" aria-selected={tab === 'study'} onClick={() => setTab('study')}>📖 개념</button>
           <button role="tab" data-tour="notes" aria-selected={tab === 'notes'} onClick={() => setTab('notes')}>📒 오답노트{wrongCount > 0 && <span className="tab-badge">{wrongCount}</span>}</button>
         </div>
-        <button type="button" className="toc-open-btn" onClick={() => setTocOpen(!tocOpen)} aria-expanded={tocOpen} aria-label="목차 열기">
-          <ListTree size={16} aria-hidden /><span>{selected?.label ?? '전체'}</span>
-        </button>
         <span className="subject-spacer" />
         {/* PC는 머리줄에 그대로(display: contents), 폰은 화면 아래 고정 막대 */}
         <div className="subject-tools">
         <span className="news-slot" />
         <span className="listen-host" ref={setListenHost} />
-        <PetToggle showNotes={showNotes} voice={shownVoice} onShow={pickNotes} />
+        <PetToggle showNotes={showNotes} voice={voice} onShow={pickNotes} />
         {canEdit && (
           <button className={`magic-btn ${side.kind === 'magic' ? 'on' : ''}`} onClick={() => { setTab('study'); setSide(side.kind === 'magic' ? { kind: 'postit' } : { kind: 'magic' }); }}
             aria-label="마술봉: 자료 넣고 목차·설명 채우기" title="마술봉: 자료 넣고 목차·설명 채우기">
@@ -182,9 +190,9 @@ export function SubjectScreen({ target, onHome, canEdit = true, prefs, onPrefs, 
           aria-label="문제 도전: 지금 범위의 문제 풀기" title={tree.length ? '⚔️ 문제 도전: 목차에서 고른 범위(없으면 지금 단원)의 문제 풀기' : '목차가 생기면 문제를 풀 수 있어요'}>
           ⚔️
         </button>
-        <button className="magic-btn" onClick={() => { setTab('study'); setSide({ kind: 'postit' }); setTouring(true); }} aria-label="사용법 다시 보기" title="사용법 다시 보기">❔</button>
+        <button className="magic-btn help-btn" onClick={help} aria-label="사용법 다시 보기" title="사용법 다시 보기">❔</button>
         </div>
-        <SettingsMenu voice={shownVoice} hasHype={hasHype} onVoice={pickVoice} showSources={showSources} onSources={pickSources} account={account} />
+        <SettingsButton open={side.kind === 'settings'} onToggle={() => { setTab('study'); setSide(side.kind === 'settings' ? { kind: 'postit' } : { kind: 'settings' }); }} />
       </header>
       {touring && tab === 'study' && tree.length > 0 && <SubjectTour onClose={() => setTouring(false)} />}
 

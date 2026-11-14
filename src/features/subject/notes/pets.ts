@@ -1,7 +1,8 @@
-/** 펫쌤 캐릭터 이름·소개·그림 (목소리별) */
+/** 펫쌤 캐릭터 이름·소개·그림 (목소리별). 말투 규칙은 tools/workflow/지시서/펫쌤.md */
 import type { PetVoice } from '../../../types/schema';
 
 export const PETS: Record<PetVoice, { name: string; tagline: string; img: string }> = {
-  textbook: { name: '차근쌤', tagline: '어려운 개념도 한 단계씩 풀어 드려요', img: '/pets/textbook.png' },
-  hype: { name: '번쩍쌤', tagline: '귀에 쏙 들어오게 신나게 풀어 줄게!', img: '/pets/hype.png' },
+  ttak: { name: '딱쌤', tagline: '필요한 걸 짧고 또렷하게 짚어 드려요', img: '/pets/ttak.svg' },
+  dajeong: { name: '다정쌤', tagline: '같이 생각하면서 하나씩 풀어 봐요', img: '/pets/dajeong.svg' },
+  yaya: { name: '야야쌤', tagline: '야, 이 얘기 들어 봐', img: '/pets/yaya.svg' },
 };

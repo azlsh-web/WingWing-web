@@ -155,8 +155,15 @@ export type Asset = {
 export type BlockKind = 'concept' | 'supplement' | 'postit' | 'bridge' | 'speech';
 
 /** 펫쌤 설명의 종류: explain = 풀어 설명, emphasis = 수업에서 강조한 것 */
-/** 펫쌤 목소리: textbook = 📘 교과서(기본), hype = 🔥 도파민. 없으면 textbook. 수업 강조(emphasis)는 목소리 없이 모두에게 */
-export type PetVoice = 'textbook' | 'hype';
+/**
+ * 펫쌤 목소리 (2026-11-14 세 쌤): ttak = 딱쌤(기본, 짧고 또렷한 존댓말), dajeong = 다정쌤(묻고 기다리는 존댓말), yaya = 야야쌤(친구 반말).
+ * 수업 강조(emphasis)와 🪄 사이트 AI가 쓴 설명은 목소리 없이 — 고른 쌤의 설명이 없는 자리에 대신 보인다.
+ * 옛 목소리 값('hype')은 화면에 내지 않는다.
+ */
+export type PetVoice = 'ttak' | 'dajeong' | 'yaya';
+export const PET_VOICES: readonly PetVoice[] = ['ttak', 'dajeong', 'yaya'];
+export const DEFAULT_VOICE: PetVoice = 'ttak';
+export const isPetVoice = (v: unknown): v is PetVoice => typeof v === 'string' && (PET_VOICES as readonly string[]).includes(v);
 export type SupplementNote = { style: 'explain' | 'emphasis'; lectureDate?: IsoDate; voice?: PetVoice; group?: undefined };
 /** 항목(concept) 꾸밈: group = 이 항목부터 시작하는 소주제 문장(강의노트의 > 줄). 다음 group이 나올 때까지 같은 소주제. 없으면 소주제 없이 이어진다 */
 export type ConceptNote = { group: string; style?: undefined; lectureDate?: undefined; voice?: undefined };

@@ -15,7 +15,7 @@ export type AppUser = {
   nickname: string | null;
   avatar: string;
   /** 보기 설정 (펫쌤 · 설명 켜짐 · 출처 쪽). 계정에 저장돼 어느 기기에서나 같다 */
-  prefs?: { voice?: 'textbook' | 'hype'; showNotes?: boolean; showSources?: boolean };
+  prefs?: { voice?: 'ttak' | 'dajeong' | 'yaya'; showNotes?: boolean; showSources?: boolean };
   provider: string;
   userType: UserType;
   isActive: boolean;

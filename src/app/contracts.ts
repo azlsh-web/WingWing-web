@@ -3,7 +3,7 @@
  * 앱 셸(src/app)이 화면을 조립하고, feature끼리는 서로 import하지 않는다.
  */
 import type { ReactNode } from 'react';
-import type { Id } from '../types/schema';
+import type { Id, PetVoice } from '../types/schema';
 
 /** 문제 패널을 어떤 묶음으로 여는가 */
 export type QuizFilter = 'auto' | 'unsolved' | 'wrong' | 'bookmarked' | 'all';
@@ -24,11 +24,11 @@ export type HomeScreenProps = {
   renderMagic: (subjectId: Id, onClose: () => void, onGo: (nodeId: Id) => void) => ReactNode;
   /** 관리자 = 과목 추가·고치기·🪄·달력 날짜 편집. 열람자(또는 👀 친구 화면)는 보기만 */
   canEdit?: boolean;
-  /** 머리줄 오른쪽 ⚙️ 설정(계정: 닉네임·로그아웃) — 앱 셸이 넘긴다 */
-  settings?: ReactNode;
+  /** ⚙️ 설정 패널(3열) 안 내용: 사용법 · 계정 · 관리자 모드 — 앱 셸이 그린다. 없으면(로그인 없는 개발용) ⚙️ 없음 */
+  settings?: (onHelp: () => void) => ReactNode;
 };
 /** 보기 설정: 어느 펫쌤 · 펫쌤 설명 켜짐 · 출처 쪽 보이기 (서버 profiles.prefs와 같은 모양) */
-export type ViewPrefs = { voice?: 'textbook' | 'hype'; showNotes?: boolean; showSources?: boolean };
+export type ViewPrefs = { voice?: PetVoice; showNotes?: boolean; showSources?: boolean };
 
 export type SubjectScreenProps = {
   target: SubjectTarget;
