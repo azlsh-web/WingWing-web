@@ -157,7 +157,9 @@ export type BlockKind = 'concept' | 'supplement' | 'postit' | 'bridge' | 'speech
 /** 펫쌤 설명의 종류: explain = 풀어 설명, emphasis = 수업에서 강조한 것 */
 /** 펫쌤 목소리: textbook = 📘 교과서(기본), hype = 🔥 도파민. 없으면 textbook. 수업 강조(emphasis)는 목소리 없이 모두에게 */
 export type PetVoice = 'textbook' | 'hype';
-export type SupplementNote = { style: 'explain' | 'emphasis'; lectureDate?: IsoDate; voice?: PetVoice };
+export type SupplementNote = { style: 'explain' | 'emphasis'; lectureDate?: IsoDate; voice?: PetVoice; group?: undefined };
+/** 항목(concept) 꾸밈: group = 이 항목부터 시작하는 소주제 문장(강의노트의 > 줄). 다음 group이 나올 때까지 같은 소주제. 없으면 소주제 없이 이어진다 */
+export type ConceptNote = { group: string; style?: undefined; lectureDate?: undefined; voice?: undefined };
 
 export type ContentBlock = {
   id: Id;
@@ -167,8 +169,8 @@ export type ContentBlock = {
   currentRevisionId: Id;
   /** supplement·postit: 붙는 항목(concept 블록). 없으면 unit 전체에 붙는다 */
   anchorBlockId?: Id;
-  /** supplement 전용 */
-  note?: SupplementNote;
+  /** supplement: 설명 종류·수업 날짜·목소리, concept: 소주제 (DB는 같은 note jsonb 칸) */
+  note?: SupplementNote | ConceptNote;
 };
 
 /**

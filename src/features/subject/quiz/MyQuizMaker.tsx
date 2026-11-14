@@ -25,7 +25,7 @@ export function MyQuizMaker({ snap, units, scopeTitle, onClose }: { snap: Subjec
   const items = units.map((u) => ({
     unit: u,
     items: snap.blocks.filter((b): b is ContentBlock => b.nodeId === u.id && b.kind === 'concept').sort((a, b) => (a.position < b.position ? -1 : 1))
-      .flatMap((b) => { const rev: BlockRevision | undefined = snap.revisions[b.id]; return rev ? [{ id: b.id, markdown: rev.markdown }] : []; }),
+      .flatMap((b) => { const rev: BlockRevision | undefined = snap.revisions[b.id]; return rev ? [{ id: b.id, markdown: rev.markdown, ...(b.note?.group ? { group: b.note.group } : {}) }] : []; }),
   })).filter((x) => x.items.length);
   const all = items.flatMap((x) => x.items);
 
@@ -47,7 +47,7 @@ export function MyQuizMaker({ snap, units, scopeTitle, onClose }: { snap: Subjec
   );
 }
 
-type Scope = { unit: TreeNode; items: { id: Id; markdown: string }[] }[];
+type Scope = { unit: TreeNode; items: { id: Id; markdown: string; group?: string }[] }[];
 
 function useSave(subjectId: Id, onDone: () => void) {
   const port = useData();

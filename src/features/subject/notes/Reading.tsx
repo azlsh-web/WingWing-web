@@ -267,6 +267,8 @@ function ItemsBox({ unit, snap, urls, stat, onActive, onListen }: {
       </header>
       {blocks.items.map((item, i) => (
         <Fragment key={item.block.id}>
+          {/* 소주제(노트의 > 줄): 이 항목부터 다음 소주제까지를 묶는 문장 */}
+          {item.block.note?.group && <p className="read-topic">{item.block.note.group}</p>}
           <BlockFrame node={node} rev={item.rev} part="item" subjectId={subjectId} urls={urls} onActive={onActive} withTitle={i === 0}>
             <div className="read-item">
               <MediaList keys={item.rev.mediaKeys} assets={snap.assets} urls={urls} />

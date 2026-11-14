@@ -58,7 +58,7 @@ export function buildPlan(r: WfParsed, ctx: WfPlanContext): WfPlan {
       keyToBlockId[item.key] = blockId;
       keyToUnitId[item.key] = id;
       const revId = addRevision(blockId, item.markdown, 'skeleton', item.sources);
-      blocks.push({ id: blockId, nodeId: id, kind: 'concept', position: itemPos[i]!, currentRevisionId: revId });
+      blocks.push({ id: blockId, nodeId: id, kind: 'concept', position: itemPos[i]!, currentRevisionId: revId, ...(item.group ? { note: { group: item.group } } : {}) });
     });
     const childPos = positionsBetween(null, null, h.children.length);
     h.children.forEach((c, i) => addNode(c, id, childPos[i]!));

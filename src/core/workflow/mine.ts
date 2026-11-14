@@ -11,11 +11,12 @@ const CHOICES = { ox: 2, mc3: 3, mc5: 5 } as const;
 /** 항목(concept 블록) → zip·문제.md에서 쓰는 짧은 키 */
 export const itemKey = (blockId: Id) => blockId.replace(/-/g, '').slice(0, 8);
 
-/** 범위 단원의 뼈대를 AI에게 줄 글로: ### 단원 / ▸ 키 + 본문 (그림 줄은 뺀다) */
-export function skeletonText(units: { label: string; items: { id: Id; markdown: string }[] }[]): string {
+/** 범위 단원의 뼈대를 AI에게 줄 글로: ### 단원 / > 소주제 / ▸ 키 + 본문 (그림 줄은 뺀다) */
+export function skeletonText(units: { label: string; items: { id: Id; markdown: string; group?: string }[] }[]): string {
   return units
     .filter((u) => u.items.length)
-    .map((u) => [`### ${u.label}`, ...u.items.map((i) => `▸ ${itemKey(i.id)}\n${i.markdown.replace(/!\[[^\]]*\]\([^)]*\)\n?/g, '').trim()}`)].join('\n'))
+    .map((u) => [`### ${u.label}`, ...u.items.map((i) => `${i.group ? `> ${i.group}
+` : ''}▸ ${itemKey(i.id)}\n${i.markdown.replace(/!\[[^\]]*\]\([^)]*\)\n?/g, '').trim()}`)].join('\n'))
     .join('\n\n');
 }
 

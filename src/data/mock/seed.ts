@@ -163,19 +163,19 @@ containers.push(
   { id: S31, subjectId: SEED_SUBJECT_ID, parentId: CH3, position: 'a0', kind: 'section', label: '9.1 라이선스 종류' },
 );
 units.push({ id: SEED_V2_UNIT_ID, subjectId: SEED_SUBJECT_ID, parentId: S31, position: 'a0', kind: 'unit', label: '9.1.1 퍼미시브와 카피레프트' });
-type V2Seed = { md: string; from?: number; through?: number; supp?: { md: string; style: 'explain' | 'emphasis'; date: string } };
+type V2Seed = { md: string; group?: string; from?: number; through?: number; supp?: { md: string; style: 'explain' | 'emphasis'; date: string } };
 const v2Items: V2Seed[] = [
-  { md: '▸ **퍼미시브 라이선스**: 저작권 고지만 남기면 수정·재배포·상업 이용 자유 (MIT, BSD, Apache 2.0)', from: 7, through: 8,
+  { group: '라이선스는 의무의 강도에 따라 둘로 나뉜다', md: '▸ **퍼미시브 라이선스**: 저작권 고지만 남기면 수정·재배포·상업 이용 자유 (MIT, BSD, Apache 2.0)', from: 7, through: 8,
     supp: { md: '쉽게 말해 "이름만 남겨 주면 마음대로 써도 돼요"라는 약속이에요. 그래서 회사 제품에도 많이 들어가요.', style: 'explain', date: '2026-11-03' } },
   { md: '▸ **카피레프트 라이선스**: 고친 코드를 배포하면 같은 라이선스로 소스를 공개해야 함 (GPL)', from: 10,
     supp: { md: 'GPL 코드를 섞어 배포하면 내 코드도 공개해야 한다는 점, 시험에 꼭 낸다고 하셨어요.', style: 'emphasis', date: '2026-11-03' } },
-  { md: '▸ **Apache 2.0**: 퍼미시브 + 특허 사용 허락을 명시', from: 12 },
+  { group: '특허까지 다루는 라이선스도 있다', md: '▸ **Apache 2.0**: 퍼미시브 + 특허 사용 허락을 명시', from: 12 },
 ];
 export const seedV2ItemId = (k: number) => sid(3, 2000 + k);
 v2Items.forEach((it, k) => {
   const blockId = seedV2ItemId(k);
   const revId = sid(4, 2000 + k);
-  blocks.push({ id: blockId, nodeId: SEED_V2_UNIT_ID, kind: 'concept', position: `a${k}`, currentRevisionId: revId });
+  blocks.push({ id: blockId, nodeId: SEED_V2_UNIT_ID, kind: 'concept', position: `a${k}`, currentRevisionId: revId, ...(it.group ? { note: { group: it.group } } : {}) });
   revisions.push({ id: revId, blockId, markdown: it.md, mediaKeys: [], source: 'skeleton', createdAt: T0,
     ...(it.from ? { sources: [{ materialId: LICENSE_NOTE, from: it.from, through: it.through }] } : {}) });
   if (it.supp) {

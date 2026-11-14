@@ -104,44 +104,56 @@ describe('워크플로 결과 형식', () => {
   });
 });
 
-describe('노트 묶음 그대로 (깊이 제한 없음)', () => {
+describe('노트 묶음 그대로: 제목은 목차, > 소주제는 단원 안 묶음', () => {
   const note = `# #7 진화 사상과 소진화
 # 7.1 진화사상의 발전
 ## 7.1.1 진화적 변화 인지
 > 유럽인들은 고대 그리스 사상을 기독교 교리로 통합했다
 > 
 - **아리스토텔레스**
+- **자연신학**
+## 7.1.2 다윈의 여정들
+- **비글호**
 # 교재 연습문제
 `;
-  const deep = `# 7장 진화 사상과 소진화 {교재 138-155}
+  const skeleton = `# 7장 진화 사상과 소진화 {교재 138-155}
 ## 7.1 진화사상의 발전
 ### 7.1.1 진화적 변화 인지
-#### 유럽인들은 고대 그리스 사상을 기독교 교리로 통합했다
+> 유럽인들은 고대 그리스 사상을 기독교 교리로 통합했다
 ▸ a1 {교재 140}
 **아리스토텔레스**는 생물이 고정됐다고 봤다.
+▸ a2 {교재 140}
+**자연신학**
+### 7.1.2 다윈의 여정들
+▸ b1 {교재 142}
+**비글호** 항해
+> 본문 인용은 소주제가 아니다
 `;
+  const outline = noteOutline(note, ['교재 연습문제']);
 
-  it('노트의 제목·소주제 문장을 묶음으로 뽑는다 (장 제목·빈 인용·skip 제외)', () => {
-    expect(noteOutline(note, ['교재 연습문제']).map((o) => o.label)).toEqual([
-      '7.1 진화사상의 발전',
-      '7.1.1 진화적 변화 인지',
-      '유럽인들은 고대 그리스 사상을 기독교 교리로 통합했다',
+  it('노트의 제목·소주제 문장을 뽑는다 (장 제목·빈 인용·skip 제외)', () => {
+    expect(outline.map((o) => `${o.kind}:${o.label}`)).toEqual([
+      'heading:7.1 진화사상의 발전',
+      'heading:7.1.1 진화적 변화 인지',
+      'group:유럽인들은 고대 그리스 사상을 기독교 교리로 통합했다',
+      'heading:7.1.2 다윈의 여정들',
     ]);
   });
 
-  it('4층 목차를 읽고, 맨 아래 소주제가 단원이 된다', () => {
-    const outline = noteOutline(note, ['교재 연습문제']);
-    const { parsed, report } = readResult({ skeleton: deep }, { ...cfg, outline });
+  it('소주제는 층을 늘리지 않고 첫 항목에 붙는다 (없는 곳은 그냥 시작)', () => {
+    const { parsed, report } = readResult({ skeleton }, { ...cfg, outline });
     expect(report.errors).toEqual([]);
     const plan = buildPlan(parsed, { subjectId: 's', materialIds: { 교재: 'm' }, afterPosition: null, requestId: 'r', now: '2026-11-14T00:00:00Z' });
-    expect(plan.nodes.map((n) => n.kind)).toEqual(['chapter', 'section', 'subsection', 'unit']);
-    expect(plan.nodes[3]!.label).toBe('유럽인들은 고대 그리스 사상을 기독교 교리로 통합했다');
+    expect(plan.nodes.map((n) => n.kind)).toEqual(['chapter', 'section', 'unit', 'unit']);
+    const a1 = plan.blocks.find((b) => b.id === plan.keyToBlockId.a1)!;
+    const a2 = plan.blocks.find((b) => b.id === plan.keyToBlockId.a2)!;
+    expect(a1.note).toEqual({ group: '유럽인들은 고대 그리스 사상을 기독교 교리로 통합했다' });
+    expect(a2.note).toBeUndefined();
+    expect(parsed.chapters[0]!.children[0]!.children[1]!.items[0]!.markdown).toContain('> 본문 인용은');
   });
 
-  it('노트의 소주제가 뼈대 제목에 없으면 오류', () => {
-    const outline = noteOutline(note, ['교재 연습문제']);
-    const flat = deep.replace(/^#### .*\n/m, '');
-    const { report } = readResult({ skeleton: flat }, { ...cfg, outline });
-    expect(report.errors.map((e) => e.message).join()).toContain('유럽인들은 고대 그리스 사상을');
+  it('노트의 소주제가 뼈대에 없으면 오류', () => {
+    const { report } = readResult({ skeleton: skeleton.replace(/^> 유럽.*\n/m, '') }, { ...cfg, outline });
+    expect(report.errors.map((e) => e.message).join()).toContain('소주제(> 줄) "유럽인들은');
   });
 });

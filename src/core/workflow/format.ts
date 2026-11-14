@@ -2,17 +2,18 @@
  * 과목 만들기 워크플로의 결과 형식 (docs/WORKFLOW.md). AI가 쓰는 글 파일 셋을 읽는다.
  * JSON 대신 사람이 읽고 고칠 수 있는 줄 형식이다. 줄 번호를 남겨 검사기가 "몇째 줄"을 짚게 한다.
  *
- * 뼈대.md   # 장 {교재 138-155}  /  ## 절  /  ### …  (강의노트의 묶음 깊이만큼, 최대 6층)  /  ▸ 키 {교재 140}  + 본문
+ * 뼈대.md   # 장 {교재 138-155}  /  ## 절  /  ### 소단원 (노트 제목 깊이만큼, 최대 6층)  /  > 소주제 문장(있을 때만)  /  ▸ 키 {교재 140}  + 본문
  * 펫쌤.md   ▸ 키 브릿지 [날짜] / ▸ 키 설명 [날짜] / ▸ 키 강조 날짜  + 본문 (날짜 = 그 수업 전사본으로 보정함)
  * 문제.md   Q ox|mc3|mc5 | 키 키  + 지문,  - [x] 선지 | 해설 | 다시 볼 키,  해설: 전체 해설
  */
 
 export type WfSource = { material: string; from: number; through?: number };
 
-export type WfItem = { key: string; sources: WfSource[]; markdown: string; line: number };
+/** group = 이 항목부터 시작하는 소주제 문장(노트의 > 줄). 다음 소주제까지 이어진다 */
+export type WfItem = { key: string; sources: WfSource[]; markdown: string; line: number; group?: string };
 
 export type WfHeading = {
-  /** 1 = 장. 깊이는 정해져 있지 않다 — 강의노트의 묶음을 그대로 따라 내려간다 */
+  /** 1 = 장. 깊이는 정해져 있지 않다 — 강의노트의 제목을 그대로 따라 내려간다 */
   level: number;
   label: string;
   sources: WfSource[];
@@ -39,6 +40,7 @@ export type WfProblem = { file: string; line: number; message: string };
 
 const HEADING = /^(#{1,6})\s+(.+?)\s*(?:\{([^}]*)\})?\s*$/;
 const ITEM = /^▸\s+(\S+)\s*(?:\{([^}]*)\})?\s*$/;
+const GROUP = /^>\s*(\S.*?)\s*$/;
 
 /** "교재 140-141, 교재 143" → 출처 목록 */
 export function parseSources(text: string | undefined): { sources: WfSource[]; bad: string[] } {
@@ -67,18 +69,32 @@ export function parseSkeleton(text: string, file = '뼈대.md'): { chapters: WfH
   const stack: WfHeading[] = [];
   let item: WfItem | null = null;
   let buf: string[] = [];
+  let group: { label: string; line: number } | null = null;
+  const all = lines(text);
+  /** "> 문장" 다음 글 줄이 ▸면 소주제, 아니면 본문 인용 */
+  const isGroup = (i: number) => {
+    if (!GROUP.test(all[i]!)) return false;
+    for (let j = i + 1; j < all.length; j++) if (all[j]!.trim()) return ITEM.test(all[j]!);
+    return false;
+  };
   const flush = () => {
     if (item) item.markdown = body(buf);
     else if (body(buf)) problems.push({ file, line: 0, message: `항목(▸) 밖의 글이 있어요: "${body(buf).slice(0, 30)}…"` });
     item = null;
     buf = [];
   };
-  lines(text).forEach((raw, i) => {
+  all.forEach((raw, i) => {
     const line = i + 1;
     const h = HEADING.exec(raw);
     const it = ITEM.exec(raw);
-    if (h) {
+    if (isGroup(i)) {
       flush();
+      if (group) problems.push({ file, line: group.line, message: `소주제 "${group.label}" 아래에 항목이 없어요` });
+      group = { label: GROUP.exec(raw)![1]!, line };
+    } else if (h) {
+      flush();
+      if (group) problems.push({ file, line: group.line, message: `소주제 "${group.label}" 아래에 항목이 없어요` });
+      group = null;
       const level = h[1]!.length;
       const { sources, bad } = parseSources(h[3]);
       bad.forEach((b) => problems.push({ file, line, message: `출처를 못 읽었어요: ${b}` }));
@@ -95,7 +111,8 @@ export function parseSkeleton(text: string, file = '뼈대.md'): { chapters: WfH
       const head = stack[stack.length - 1];
       const { sources, bad } = parseSources(it[2]);
       bad.forEach((b) => problems.push({ file, line, message: `출처를 못 읽었어요: ${b}` }));
-      item = { key: it[1]!, sources, markdown: '', line };
+      item = { key: it[1]!, sources, markdown: '', line, ...(group ? { group: group.label } : {}) };
+      group = null;
       if (!head) problems.push({ file, line, message: `항목 ${it[1]} 위에 제목이 없어요` });
       else head.items.push(item);
     } else {
@@ -191,18 +208,19 @@ export function parseQuizzes(text: string, file = '문제.md'): { quizzes: WfQui
 }
 
 /**
- * 강의노트의 묶음 줄 — 제목(#…)과 소주제 문장(> …). 뼈대는 이것을 하나도 빠뜨리지 않고 목차로 옮겨야 한다.
+ * 강의노트의 묶음 줄 — 제목(#…)은 뼈대 제목으로, 소주제 문장(> …)은 뼈대 소주제로 하나도 빠짐없이 옮겨야 한다.
  * 맨 첫 제목은 장 제목이라 뺀다(노트마다 "#7 …"처럼 모양이 달라서). 빈 인용 줄(">")은 묶음이 아니다.
  */
-export function noteOutline(text: string, skip: string[] = []): { label: string; line: number }[] {
-  const out: { label: string; line: number }[] = [];
+export type WfOutline = { label: string; line: number; kind: 'heading' | 'group' };
+export function noteOutline(text: string, skip: string[] = []): WfOutline[] {
+  const out: WfOutline[] = [];
   let first = true;
   lines(text).forEach((raw, i) => {
     const m = /^(?:#{1,6}|>)\s*(.*?)\s*$/.exec(raw);
     if (!m || !m[1]) return;
     if (raw.startsWith('#') && first) { first = false; return; }
     if (skip.some((s) => sameLabel(s, m[1]!))) return;
-    out.push({ label: m[1], line: i + 1 });
+    out.push({ label: m[1], line: i + 1, kind: raw.startsWith('#') ? 'heading' : 'group' });
   });
   return out;
 }
