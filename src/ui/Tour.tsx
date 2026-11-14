@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components -- 안내 부품과 "봤는지" 기록을 한 파일에 */
 /**
  * 처음 한 번 뜨는 사용법 안내 — 실제 화면의 자리를 하나씩 비추며 설명한다(홈·학습 화면이 각자 steps를 준다).
- * 끝내거나 건너뛰면 이 브라우저에서는 다시 안 뜬다. 머리줄 ❔로 다시 볼 수 있다.
+ * 끝내거나 건너뛰면 이 브라우저에서는 다시 안 뜬다. ⚙️ 설정의 ❔ 사용법으로 다시 볼 수 있다.
  */
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Button } from './index';
