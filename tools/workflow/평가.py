@@ -77,10 +77,11 @@ def main() -> None:
     folder = Path(argv[0]) if Path(argv[0]).is_absolute() else ROOT / argv[0]
     sample = "--표본" in argv
     note = argv[argv.index("--기록") + 1] if "--기록" in argv else None
-    chapters = sorted(p.name for p in (folder / "보낸것").iterdir() if p.is_dir())
+    # 장 폴더만 (버튼 하나 zip에는 수업/·지시서/도 있다)
+    chapters = sorted(p.name for p in (folder / "보낸것").iterdir() if p.is_dir() and re.fullmatch(r"\d+장", p.name))
     # 지시서 판: 기록.md의 "지시서: 판 N" → 없으면 보낸 지시서 둘째 줄
     log_text = (folder / "기록.md").read_text(encoding="utf-8") if (folder / "기록.md").exists() else ""
-    guide = folder / "보낸것" / chapters[0] / "지시서_펫쌤.md"
+    guide = next((g for g in (folder / "보낸것" / chapters[0] / "지시서_펫쌤.md", folder / "보낸것" / "지시서" / "펫쌤.md") if g.exists()), folder / "보낸것" / "지시서" / "펫쌤.md")
     m = re.search(r"지시서:\s*판\s*(\d+)", log_text) or (re.search(r"판\s*(\d+)", guide.read_text(encoding="utf-8").split("\n")[1]) if guide.exists() else None)
     version = f"판{m[1]}" if m else "판?"
 
