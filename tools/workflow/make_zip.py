@@ -14,6 +14,7 @@
 결과를 쓰기로 하면 `python -I tools/workflow/take.py <그 폴더>`로 Work/<장>/에 옮기고 check로 검사한다.
 """
 import json
+import re
 import sys
 import zipfile
 from datetime import datetime
@@ -141,9 +142,11 @@ def main() -> None:
             z.writestr(name, data)
             (sent / name).parent.mkdir(parents=True, exist_ok=True)
             (sent / name).write_bytes(data)
+    # 지시서 판(둘째 줄 "> 판 N")을 남겨 평가표에서 판끼리 견준다
+    ver = re.search(r"판\s*(\d+)", (GUIDE / KINDS[kind]["guides"][0]).read_text(encoding="utf-8").split("\n")[1])
     (folder / "기록.md").write_text(
         f"# {folder.name}\n\n- 만든 때: {datetime.now():%Y-%m-%d %H:%M}\n- 종류: {TITLES[kind]}\n- 장: {', '.join(chapters)} (항목 {total}개)\n"
-        f"- 결과 파일: 장마다 {', '.join(outputs)}\n- 맡긴 곳: {memo or '(적어 두기)'}\n- 결과: (검사·반영 뒤 적기)\n",
+        f"- 결과 파일: 장마다 {', '.join(outputs)}\n- 지시서: 판 {ver[1] if ver else '?'} ({KINDS[kind]['guides'][0]})\n- 맡긴 곳: {memo or '(적어 두기)'}\n- 결과: (검사·반영 뒤 적기)\n",
         encoding="utf-8",
     )
     print(f"{folder}\n  보낸것.zip ({(folder / '보낸것.zip').stat().st_size // 1024}KB, 항목 {total}개) · 결과는 받은것/<장>/")
