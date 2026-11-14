@@ -12,6 +12,7 @@ import shutil
 import zipfile
 from pathlib import PurePosixPath
 import sys
+sys.stdout.reconfigure(errors="replace")  # Windows 콘솔(cp949)에 없는 글자(—, 이모지)로 죽지 않게
 from datetime import datetime
 from pathlib import Path
 

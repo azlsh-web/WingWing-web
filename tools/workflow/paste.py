@@ -11,6 +11,7 @@
 import re
 import subprocess
 import sys
+sys.stdout.reconfigure(errors="replace")  # Windows 콘솔(cp949)에 없는 글자(—, 이모지)로 죽지 않게
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]

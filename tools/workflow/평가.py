@@ -16,6 +16,7 @@
 """
 import re
 import sys
+sys.stdout.reconfigure(errors="replace")  # Windows 콘솔(cp949)에 없는 글자(—, 이모지)로 죽지 않게
 from datetime import datetime
 from pathlib import Path
 
@@ -92,6 +93,9 @@ def main() -> None:
         for v in VOICES:
             p = find(folder, c, v)
             V[v] = parse(p.read_text(encoding="utf-8")) if p else {}
+        if not any(V.values()):  # 버튼 하나: 할 일이 없던 장은 펫쌤을 돌려받지 않는다 — 빠짐으로 세지 않는다
+            print(f"{c}  펫쌤 돌려받지 않음")
+            continue
         missing = sum(1 for v in VOICES for k in items if (k, "설명") not in V[v]) + sum(1 for v in VOICES for k in firsts if (k, "브릿지") not in V[v])
         pairs = {f"{a[0]}-{b[0]}": overlap(V[a], V[b]) for i, a in enumerate(VOICES) for b in VOICES[i + 1:]}
         ttak = sum(len(re.findall(r"니다[.?]", t)) for t in V["딱쌤"].values())
