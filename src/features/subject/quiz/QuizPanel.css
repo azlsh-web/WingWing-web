@@ -17,7 +17,7 @@
 .solve-dot.o { border-color: var(--color-ok); background: var(--color-ok-soft); }
 .solve-dot.peek { border-color: var(--color-warn); background: var(--color-warn-soft); }
 .solve-dot.x { border-color: var(--color-danger); background: var(--color-live-soft); }
-.solve-pet { position: absolute; bottom: var(--space-6); width: 60px; height: 60px; padding: var(--space-1); border: 0; border-radius: 50%; background: var(--color-accent-soft); cursor: pointer; }
+.solve-pet { position: absolute; bottom: var(--space-6); width: 60px; height: 60px; padding: var(--space-1); border: 0; background: none; cursor: pointer; }
 .solve-pet img { width: 100%; height: 100%; object-fit: contain; }
 .solve-heart, .solve-pat { position: absolute; right: 0; top: 0; color: var(--color-ok); font-size: var(--text-lg); }
 .solve-pat { color: var(--color-warn); }

@@ -224,7 +224,7 @@
 .ed-media { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .ed-media figure { position: relative; margin: 0; width: 140px; border: 1px solid var(--color-border); border-radius: var(--radius); overflow: hidden; background: #fff; }
 .ed-media img { display: block; width: 100%; height: 90px; object-fit: contain; }
-.ed-media figure button { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 22px; height: 22px; border: 0; border-radius: 50%; background: rgb(0 0 0 / 0.65); color: #fff; cursor: pointer; }
+.ed-media figure button { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 22px; height: 22px; border: 0; border-radius: 4px; background: rgb(0 0 0 / 0.65); color: #fff; cursor: pointer; }
 .ed-hist-head { display: flex; align-items: center; justify-content: space-between; }
 .ed-hist { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-1); }
 .ed-hist button { display: inline-flex; gap: var(--space-2); align-items: center; padding: 3px 10px; border: 1px solid var(--color-border); border-radius: var(--radius-pill); background: var(--color-surface); cursor: pointer; font-size: var(--text-xs); }
@@ -274,9 +274,9 @@
 .ai-copy { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 .ai-copied { font-size: var(--text-sm); color: var(--color-ok); font-weight: 600; }
 .ai-links { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.ai-links a { display: inline-grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--color-border); border-radius: 50%; background: var(--color-surface); }
+.ai-links a { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: var(--radius); }
 .ai-links img { width: 22px; height: 22px; border-radius: 4px; }
-.ai-links a:hover { border-color: var(--color-accent); background: var(--color-accent-soft); }
+.ai-links a:hover { background: var(--color-accent-soft); }
 .ai-prompt, .ai-answer { font-family: var(--font-mono); font-size: var(--text-xs); }
 .ai-drop { display: grid; gap: var(--space-2); padding: var(--space-3); border: 2px dashed var(--color-border-strong); border-radius: var(--radius); }
 .ai-drop.over { border-color: var(--color-accent); background: var(--color-accent-soft); }
@@ -441,12 +441,13 @@
 .magic-history ul { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: grid; gap: var(--space-1); }
 .magic-history li { display: flex; align-items: center; gap: var(--space-2); }
 .magic-history li .ui-button { margin-left: auto; }
-.magic-btn { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--color-border); border-radius: 50%; background: var(--color-surface); cursor: pointer; font-size: 20px; }
+/* 아이콘 버튼은 동그라미로 감싸지 않는다: 평소엔 아이콘만, 올리거나 켜졌을 때만 옅은 네모 바탕 */
+.magic-btn { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: var(--radius); background: none; cursor: pointer; font-size: 20px; }
 .magic-btn:disabled { opacity: .4; cursor: default; }
-.magic-btn:not(:disabled):hover, .magic-btn.on { border-color: var(--color-accent); background: var(--color-accent-soft); }
+.magic-btn:not(:disabled):hover, .magic-btn.on { background: var(--color-accent-soft); }
 .magic-btn .toc-badge { position: absolute; top: -4px; right: -6px; margin: 0; background: var(--color-accent); color: var(--color-accent-contrast); }
 /* 📒 오답노트를 보는 중엔 개념(파랑)과 다른 빨강 */
-.magic-btn.notes-on, .magic-btn.notes-on:not(:disabled):hover { border-color: var(--color-live); background: var(--color-live-soft); }
+.magic-btn.notes-on, .magic-btn.notes-on:not(:disabled):hover { background: var(--color-live-soft); }
 /* 📒 버튼의 틀린 문제 수 */
 .magic-btn .tab-badge { position: absolute; top: -4px; right: -6px; margin: 0; line-height: 16px; }
 .col-3 > .magic { display: grid; gap: var(--space-4); }
@@ -499,11 +500,11 @@
 /* 🎧 듣기 — 머리줄 🪄 왼쪽. 재생 중엔 [⏮][⏸][⏭][⏹]이 왼쪽으로 펼쳐지고, ⏹는 [듣기] 자리 그대로 */
 .listen-host { display: contents; }
 .listen { display: inline-flex; align-items: center; gap: 4px; }
-/* 듣기 버튼은 모두 같은 동그란 아이콘 버튼 (🪄·⚔️와 같은 크기) */
-.listen button { display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--color-border); border-radius: 50%; background: var(--color-surface); color: var(--color-text); cursor: pointer; font-weight: 700; font-size: var(--text-sm); }
-.listen button:hover:not(:disabled) { border-color: var(--color-accent); background: var(--color-accent-soft); }
+/* 듣기 버튼도 🪄·⚔️와 같은 아이콘 버튼 (동그라미 없음) */
+.listen button { display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: var(--radius); background: none; color: var(--color-text); cursor: pointer; font-weight: 700; font-size: var(--text-sm); }
+.listen button:hover:not(:disabled) { background: var(--color-accent-soft); }
 .listen button:disabled { opacity: 0.35; cursor: default; }
-.listen .listen-main.stop { border-color: var(--color-accent); color: var(--color-accent); }
+.listen .listen-main.stop { background: var(--color-accent-soft); color: var(--color-accent); }
 ::highlight(tts-now) { background-color: var(--color-accent-soft); text-decoration: underline 2px var(--color-accent); }
 .tts-li { background: var(--color-accent-soft); box-shadow: -8px 0 0 var(--color-accent-soft), 8px 0 0 var(--color-accent-soft); border-radius: 4px; transition: background 0.2s; }
 

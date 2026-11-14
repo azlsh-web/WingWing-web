@@ -12,8 +12,9 @@
 .st-close { margin-left: auto; border: 0; background: none; cursor: pointer; font-size: var(--text-md); color: var(--color-text-muted); padding: 4px 8px; border-radius: var(--radius); }
 .st-close:hover { background: var(--color-surface); }
 /* 카드 오른쪽 위 동그란 아이콘 버튼 (🪄 📊) */
-.icon-btn { position: relative; display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--color-border); border-radius: 50%; background: var(--color-surface); cursor: pointer; font-size: 17px; }
-.icon-btn:hover, .icon-btn.on { border-color: var(--color-accent); background: var(--color-accent-soft); }
+/* 아이콘 버튼은 동그라미로 감싸지 않는다: 평소엔 아이콘만, 올리거나 켜졌을 때만 옅은 네모 바탕 */
+.icon-btn { position: relative; display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: var(--radius); background: none; cursor: pointer; font-size: 17px; }
+.icon-btn:hover, .icon-btn.on { background: var(--color-accent-soft); }
 .home-main, .home-side { overflow-y: auto; min-height: 0; }
 .home-top { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--space-4); padding: 0 var(--space-6); border-bottom: 1px solid var(--color-border); background: var(--color-surface); }
 .home-brand { border: 0; background: none; padding: 0; cursor: pointer; font-weight: 800; font-size: var(--text-lg); letter-spacing: -0.03em; }
@@ -86,8 +87,8 @@
 .mg-stat:hover, .mg-stat.on { border-color: var(--color-accent); }
 .mg-stat strong { font-size: var(--text-md); }
 .mg-stat em { font-style: normal; color: var(--color-warn); font-weight: 600; }
-.icon-btn.primary { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-accent-contrast); }
-.icon-btn.primary:hover { background: var(--color-accent); filter: brightness(1.08); }
+.icon-btn.primary { color: var(--color-accent); }
+.icon-btn.primary:hover { background: var(--color-accent-soft); }
 @media (max-width: 720px) { .mg-body { grid-template-columns: 1fr; } }
 .mg-facts { margin: var(--space-3) 0 0; display: grid; gap: var(--space-1); font-size: var(--text-sm); }
 .mg-facts div { display: grid; grid-template-columns: 48px 1fr; gap: var(--space-3); }
@@ -235,8 +236,8 @@
 
 /* ❔ 사용법 다시 보기 */
 .home-spacer { flex: 1; }
-.home-help { width: 32px; height: 32px; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); color: inherit; font: inherit; cursor: pointer; }
-.home-help:hover { border-color: var(--color-accent); }
+.home-help { width: 32px; height: 32px; border: 0; border-radius: var(--radius); background: none; color: inherit; font: inherit; cursor: pointer; }
+.home-help:hover { background: var(--color-accent-soft); }
 
 /* 1열 줄 맞춤: 상태 점이 없을 땐 자리도 비우지 않는다 — 이름이 "내 과목" 제목과 같은 선에서 시작 */
 .side-row { display: flex !important; align-items: center; gap: var(--space-2); }
@@ -247,7 +248,7 @@
 .side-go { min-height: 40px; }
 .side-text { flex: 1; min-width: 0; display: grid; }
 .side-sched { font-weight: 400; font-size: var(--text-xs); color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-height: 0; opacity: 0; transition: max-height 0.15s, opacity 0.15s; }
-.side-play { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--color-accent); color: var(--color-accent-contrast); opacity: 0; transition: opacity 0.12s; }
+.side-play { flex: none; display: grid; place-items: center; width: 26px; height: 26px; color: var(--color-accent); opacity: 0; transition: opacity 0.12s; }
 .side-go:hover .side-sched, .side-go:focus-visible .side-sched { max-height: 1.6em; opacity: 1; }
 .side-go .side-play { opacity: 0.6; } /* ▶는 늘 보여 눌러도 되는 줄인 걸 알린다, 올리면 진하게 */
 .side-go:hover .side-play, .side-go:focus-visible .side-play { opacity: 1; }
@@ -281,8 +282,8 @@
 }
 
 /* ⚙️ 설정 버튼(❔ 옆)과 3열 설정 패널 */
-.home-gear { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); color: inherit; cursor: pointer; }
-.home-gear:hover, .home-gear.on { border-color: var(--color-accent); background: var(--color-accent-soft); }
+.home-gear { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: var(--radius); background: none; color: inherit; cursor: pointer; }
+.home-gear:hover, .home-gear.on { background: var(--color-accent-soft); }
 .home-settings { display: grid; gap: var(--space-2); }
 .home-settings .acct-btn small { display: block; }
 @media (max-width: 760px) {
