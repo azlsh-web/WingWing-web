@@ -22,6 +22,10 @@
   .subject-tools { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: flex; align-items: center; justify-content: space-around; gap: var(--space-1); padding: var(--space-2) var(--space-2) calc(var(--space-2) + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--color-border); background: var(--color-surface); overflow-x: auto; }
   .subject-tools .news-slot:empty { display: none; }
   .subject-tools .listen { flex: none; }
+  /* 듣는 중(재생·일시정지)엔 막대에 듣기 조작만 — ⏹로 멈추면 원래 버튼들이 돌아온다 */
+  .subject-tools:has(.listen.playing, .listen.paused) { justify-content: center; }
+  .subject-tools:has(.listen.playing, .listen.paused) > :not(.listen-host) { display: none; }
+  .subject-tools .listen.playing, .subject-tools .listen.paused { gap: var(--space-2); }
 
   /* D 목차: 서랍 */
   .subject-grid .col-1 { display: none; }

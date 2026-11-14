@@ -72,7 +72,7 @@ export function SettingsPanel({ voice, voicesHere, onVoice, showSources, onSourc
         <div className="set-scale" role="radiogroup" aria-label="글씨 크기">
           {TEXT_SCALES.map((s) => (
             <button key={s.value} role="radio" aria-checked={textScale === s.value} className={textScale === s.value ? 'on' : ''}
-              style={{ fontSize: `${Math.round(13 * s.value)}px` }} onClick={() => onTextScale(s.value)}>{s.label}</button>
+              style={{ fontSize: `${Math.round(12 * s.value)}px` }} onClick={() => onTextScale(s.value)}>{s.label}</button>
           ))}
         </div>
         <hr />
