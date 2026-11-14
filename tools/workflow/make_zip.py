@@ -8,7 +8,7 @@
 
 맡길 때마다 새 폴더를 만든다 — 시행마다 무엇을 보냈고 무엇을 받았는지 따로 남긴다:
     과목/<과목>/Work/맡김/<번호>_<날짜>_<종류>_<장들>/
-        0_먼저읽기를_따라_만들어_zip으로_돌려주세요.zip (이름은 언제나 같다)  — AI에 이것만 올린다(프롬프트 없이, 이름이 곧 지시)
+        <과목>_<종류>.zip  AI에 이것만 올린다(프롬프트 없이). 맨 위 README.md가 지시의 전부
         보낸것/        같은 내용을 풀어 둔 것 (폴더를 직접 여는 AI용)
         받은것/<장>/   결과를 넣는 곳 (AI가 직접 저장하거나, 받은 파일을 사람이 넣는다)
         기록.md        언제 · 무엇을 · 누구에게 · 결과는 어땠는지
@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[2]
 GUIDE = ROOT / "tools" / "workflow" / "지시서"
 PETS = ["펫쌤_딱쌤.md", "펫쌤_다정쌤.md", "펫쌤_야야쌤.md"]
 
-# 종류마다: 결과 파일 · 넣을 지시서 · 장별 0_먼저읽기.md
+# 종류마다: 결과 파일 · 넣을 지시서 · 장별 README.md
 KINDS = {
     "뼈대": {"outputs": ["뼈대.md"], "guides": ["뼈대.md"]},
     "펫쌤_문제": {"outputs": [*PETS, "문제.md"], "guides": ["펫쌤.md", "문제.md"]},
@@ -80,16 +80,23 @@ CHAPTER_PROMPT = {
 """,
 }
 
-TOP = """# {subject} {chapters} — {title}
+TOP = """# 이 zip을 받은 AI에게 — 이 파일이 지시의 전부입니다
 
-폴더({folders})마다 `0_먼저읽기.md`가 있어요. 앞 장부터 차례로, 각 폴더의 자료만 보고 그 폴더의 0_먼저읽기.md와 지시서대로 만들어 주세요. 장끼리 자료를 섞지 않아요.
+사람은 이 zip만 올리고 아무 말도 하지 않습니다. 묻거나 요약하지 말고, 이 파일대로 바로 끝까지 만들어 주세요.
 
-사람은 이 zip만 올리고 따로 설명하지 않아요. 묻지 말고 바로 이 파일부터 읽고 끝까지 만들어 주세요.
+## 할 일: {subject} {chapters} — {title}
 
-결과 파일: 장마다 {outputs}
-- **돌려주는 방법 — zip 하나**: `받은것.zip` 하나로 돌려주세요. 안은 `받은것/<장>/<파일>` 구조예요(예: `받은것/{first}/{first_out}`). 이름·구조를 바꾸지 않아요. 사람은 이 zip을 그대로 내려받아 넣어요.
-- **폴더를 직접 열고 저장할 수 있으면(Codex 등)**: 이 `보낸것/` 폴더 옆의 `받은것/<장>/`에 같은 이름으로 저장해 주세요. 다른 파일과 코드는 고치지 않아요.
-- **파일을 못 만들면(웹 채팅)**: 채팅에 그대로 쓰되, 파일마다 첫 줄에 `=== 파일: {first}/{first_out} ===`처럼 구분 줄을 쓰고 그 아래에 파일 내용을 씁니다(코드 블록으로 감싸지 않고, 설명·인사말 없이). 사람이 복사 버튼으로 복사하면 도구가 이 줄로 파일을 나눠요. 길어서 한 번에 못 쓰면 파일 경계에서 끊고 끊긴 곳을 말해 주세요. "계속"이라고 하면 다음 파일부터 이어서 써요.
+1. 장 폴더({folders})를 앞 장부터 차례로 엽니다.
+2. 각 폴더의 `README.md`를 읽고, 그 폴더의 자료와 지시서만으로 만듭니다. 장끼리 자료를 섞지 않습니다.
+3. 결과 파일: 장마다 {outputs}
+
+## 돌려주는 방법 — 반드시 zip 파일 하나
+
+- 결과는 **`받은것.zip` 파일 하나**로 돌려줍니다. 사람은 이 zip을 내려받아 그대로 넣습니다.
+- zip 안 구조: `받은것/<장>/<파일>` (예: `받은것/{first}/{first_out}`). 파일 이름·구조를 바꾸지 않습니다.
+- 채팅에 결과 본문을 쓰지 않습니다. 직접 zip을 만들 수 없으면 코드 실행 기능으로 파일을 쓰고 zip으로 묶습니다.
+- 마지막 답은 zip 다운로드 링크와 한두 줄 요약(장마다 무엇을 몇 개 만들었는지)뿐입니다.
+- 폴더를 직접 열고 저장할 수 있는 환경(Codex 등)이면 이 폴더 옆 `받은것/<장>/`에 같은 이름으로 저장해도 됩니다.
 """
 
 TITLES = {"뼈대": "뼈대(목차 + 필기 항목) 만들기", "펫쌤_문제": "펫쌤 세 쌤 설명 · 문제 만들기", "펫쌤": "펫쌤 세 쌤 설명 만들기", "강조": "수업 강조 만들기"}
@@ -133,7 +140,7 @@ def skeleton_files(base: Path, cfg: dict, subject: str, chapter: str) -> dict[st
         + ("\n".join(figs) or "(없음)") + "\n"
     ).encode("utf-8")
     ranges = ", ".join(f"{s} {r['from']}-{r['through']}" for s, r in ch["materials"].items())
-    files["0_먼저읽기.md"] = CHAPTER_PROMPT["뼈대"].format(
+    files["README.md"] = CHAPTER_PROMPT["뼈대"].format(
         subject=subject, chapter=chapter, sources=", ".join(f"`{s}.pdf`" for s in ch["materials"]), ranges=ranges,
         first_source=next(iter(ch["materials"])),
     ).encode("utf-8")
@@ -150,7 +157,7 @@ def chapter_files(base: Path, cfg: dict, subject: str, chapter: str, kind: str) 
     items = sum(1 for line in skeleton.splitlines() if line.startswith("▸ "))
     units = sum(1 for line in skeleton.splitlines() if line.startswith("### "))
     files: dict[str, bytes] = {
-        "0_먼저읽기.md": CHAPTER_PROMPT[kind].format(subject=subject, chapter=chapter, items=items, units=units).encode("utf-8"),
+        "README.md": CHAPTER_PROMPT[kind].format(subject=subject, chapter=chapter, items=items, units=units).encode("utf-8"),
         "뼈대.md": skeleton.encode("utf-8"),
     }
     for g in KINDS[kind]["guides"]:
@@ -195,15 +202,17 @@ def main() -> None:
         total += items
         all_files.update({f"{c}/{k}": v for k, v in files.items()})
         (folder / "받은것" / c).mkdir(parents=True)
-    all_files["0_먼저읽기.md"] = TOP.format(
+    all_files["README.md"] = TOP.format(
         subject=subject, chapters="·".join(chapters), title=TITLES[kind], folders=", ".join(f"`{c}/`" for c in chapters),
         outputs=", ".join(f"`{o}`" for o in outputs), first=chapters[0], first_out=outputs[0],
     ).encode("utf-8")
 
-    # 이름은 언제나 같다 — 무엇을 만드는지는 안의 0_먼저읽기.md가, 어느 시행인지는 맡김 폴더 이름이 말한다
-    zip_path = folder / "0_먼저읽기를_따라_만들어_zip으로_돌려주세요.zip"
+    # 짧고 깨끗한 이름 — 할 일은 안의 README.md가, 어느 시행인지는 맡김 폴더 이름이 말한다
+    zip_path = folder / f"{subject}_{kind}.zip"
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
-        for name, data in all_files.items():
+        # README.md를 맨 앞에 — AI가 zip을 열면 가장 먼저 보이게 (장 폴더 안에서도 README가 먼저)
+        order = lambda kv: (kv[0] != "README.md", kv[0].split("/")[0], not kv[0].endswith("/README.md"), kv[0])
+        for name, data in sorted(all_files.items(), key=order):
             z.writestr(name, data)
             (sent / name).parent.mkdir(parents=True, exist_ok=True)
             (sent / name).write_bytes(data)

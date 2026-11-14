@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[2]
 def unzip(folder: Path, got: Path) -> None:
     """AI가 돌려준 zip(보낸 zip 말고 이 폴더의 다른 zip)을 받은것/에 푼다. 안의 구조가 받은것/<장>/이든 <장>/이든 된다."""
     for z in sorted(folder.glob("*.zip")):
-        if "먼저읽기" in z.name or z.name == "보낸것.zip":
+        if z.name == "보낸것.zip" or "README.md" in zipfile.ZipFile(z).namelist():  # 보낸 zip(맨 위 README.md)은 건너뛴다
             continue
         with zipfile.ZipFile(z) as zf:
             for info in zf.infolist():
