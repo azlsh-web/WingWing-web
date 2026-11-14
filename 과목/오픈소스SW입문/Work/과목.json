@@ -1,0 +1,33 @@
+{
+  "subject": {
+    "name": "오픈소스SW입문",
+    "termYear": 2026,
+    "termSeason": "fall",
+    "schedule": [
+      { "dayOfWeek": 3, "startTime": "13:30", "endTime": "14:45" },
+      { "dayOfWeek": 5, "startTime": "13:30", "endTime": "14:45" }
+    ]
+  },
+  "materials": {
+    "리눅스노트": { "file": "BaseData/강의노트/01_linux_beginner_20250908.pdf", "name": "01_linux_beginner_20250908.pdf", "kind": "slides" },
+    "Bash노트": { "file": "BaseData/강의노트/02_bash_beginner_all_2026H2.pdf", "name": "02_bash_beginner_all_2026H2.pdf", "kind": "slides" },
+    "Git노트": { "file": "BaseData/강의노트/03_git_beginner_all_2026H2.pdf", "name": "03_git_beginner_all_2026H2.pdf", "kind": "slides" }
+  },
+  "chapters": {
+    "1장": {
+      "materials": { "리눅스노트": { "from": 1, "through": 26 } },
+      "figures": { "dir": "BaseData/강의노트/1장 슬라이드", "prefix": "foss-1-" },
+      "lectures": {}
+    },
+    "2장": {
+      "materials": { "Bash노트": { "from": 1, "through": 62 } },
+      "figures": { "dir": "BaseData/강의노트/2장 슬라이드", "prefix": "foss-2-" },
+      "lectures": {}
+    },
+    "3장": {
+      "materials": { "Git노트": { "from": 1, "through": 24 } },
+      "figures": { "dir": "BaseData/강의노트/3장 슬라이드", "prefix": "foss-3-" },
+      "lectures": {}
+    }
+  }
+}

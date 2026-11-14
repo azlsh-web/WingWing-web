@@ -31,6 +31,7 @@ def main() -> None:
                 keep = folder / "덮어쓴_이전" / c / name
                 keep.parent.mkdir(parents=True, exist_ok=True)
                 shutil.move(str(dst), keep)
+            dst.parent.mkdir(parents=True, exist_ok=True)  # 뼈대처럼 첫 결과면 장 폴더가 아직 없다
             shutil.copy2(src, dst)
             moved.append(f"{c}/{name}")
     with (folder / "기록.md").open("a", encoding="utf-8") as f:

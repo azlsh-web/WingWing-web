@@ -1,5 +1,6 @@
-"""펫쌤 설명·강조·문제 단계를 다른 AI(ChatGPT·Gemini·Codex 등)에 맡길 zip을 만든다 (docs/WORKFLOW.md).
+"""뼈대·펫쌤 설명·강조·문제 단계를 다른 AI(ChatGPT·Gemini·Codex 등)에 맡길 zip을 만든다 (docs/WORKFLOW.md).
 
+    python -I tools/workflow/make_zip.py 오픈소스SW입문 1장 2장 3장 --뼈대   자료만 있는 새 장: 뼈대(목차·항목)
     python -I tools/workflow/make_zip.py 생명과학 9장           새 장: 펫쌤 세 쌤 + 문제
     python -I tools/workflow/make_zip.py 생명과학 7장 8장 --펫쌤  펫쌤 세 쌤만 다시
     python -I tools/workflow/make_zip.py 생명과학 7장 8장 --강조  수업 강조만 (전사본에서, 펫쌤과 따로)
@@ -26,12 +27,24 @@ PETS = ["펫쌤_딱쌤.md", "펫쌤_다정쌤.md", "펫쌤_야야쌤.md"]
 
 # 종류마다: 결과 파일 · 넣을 지시서 · 장별 0_먼저읽기.md
 KINDS = {
+    "뼈대": {"outputs": ["뼈대.md"], "guides": ["뼈대.md"]},
     "펫쌤_문제": {"outputs": [*PETS, "문제.md"], "guides": ["펫쌤.md", "문제.md"]},
     "펫쌤": {"outputs": PETS, "guides": ["펫쌤.md"]},
     "강조": {"outputs": ["강조.md"], "guides": ["강조.md"]},
 }
 
 CHAPTER_PROMPT = {
+    "뼈대": """# {subject} {chapter} — 뼈대(목차 + 필기 항목) 만들기
+
+- `지시서_뼈대.md`를 처음부터 끝까지 읽고 `뼈대.md` 하나를 만든다.
+- 자료: {sources}. 이 장의 자료 범위는 {ranges}이고, 출처 쪽은 이 범위 안에서 `{{자료이름 쪽}}`으로 단다(예: `{{{first_source} 3}}`).
+- `자료글.md`는 PDF에서 뽑은 쪽별 글이다(그림 속 글자는 빠진다). 그림·표·코드 화면은 PDF 쪽을 직접 보고 읽는다.
+- 그림을 넣을 때는 `그림목록.md`에 있는 키만 쓴다(키 하나 = 슬라이드 한 쪽 전체).
+
+지킬 것
+- 형식은 지시서 예시와 똑같이. 머리줄 모양이 다르면 검사기가 거부한다.
+- 자료에 없는 내용을 지어내지 않는다.
+""",
     "펫쌤_문제": """# {subject} {chapter} — 펫쌤 세 쌤 설명 · 문제 만들기
 
 1. `지시서_펫쌤.md`를 처음부터 끝까지 읽고 `펫쌤_딱쌤.md` · `펫쌤_다정쌤.md` · `펫쌤_야야쌤.md`를 만든다. 자료는 `뼈대.md`와 `전사본_*.txt`.
@@ -76,12 +89,59 @@ TOP = """# {subject} {chapters} — {title}
 - **아니면**: 다운로드할 수 있는 파일로, 이름 앞에 장을 붙여 주세요(예: `{first}_{first_out}`). 길어서 한 번에 못 쓰면 끊긴 곳을 말해 주세요. "계속"이라고 하면 이어서 써요.
 """
 
-TITLES = {"펫쌤_문제": "펫쌤 세 쌤 설명 · 문제 만들기", "펫쌤": "펫쌤 세 쌤 설명 만들기", "강조": "수업 강조 만들기"}
+TITLES = {"뼈대": "뼈대(목차 + 필기 항목) 만들기", "펫쌤_문제": "펫쌤 세 쌤 설명 · 문제 만들기", "펫쌤": "펫쌤 세 쌤 설명 만들기", "강조": "수업 강조 만들기"}
+
+
+def skeleton_files(base: Path, cfg: dict, subject: str, chapter: str) -> dict[str, bytes]:
+    """뼈대 단계: 원본 PDF + 쪽별 글 + 그림 목록. 슬라이드 쪽은 그림으로 뽑아 BaseData에 둔다(반영할 때 쓰인 그림만 올린다).
+    친구들도 자료만 넣고 이 zip을 AI에 넘기면 되게 — 사람이 그림을 오리거나 노트를 옮겨 적지 않는다."""
+    import fitz  # PyMuPDF
+
+    ch = cfg["chapters"][chapter]
+    files: dict[str, bytes] = {"지시서_뼈대.md": (GUIDE / "뼈대.md").read_bytes()}
+    text: list[str] = []
+    figs: list[str] = []
+    fig_cfg = ch.get("figures")
+    if fig_cfg and len(ch["materials"]) > 1:
+        raise SystemExit(f"{chapter}: 그림 키는 자료 하나인 장만 만들 수 있어요")
+    for short, rng in ch["materials"].items():
+        m = cfg["materials"][short]
+        src = base / m["file"]
+        files[f"{short}.pdf"] = src.read_bytes()
+        doc = fitz.open(src)
+        offset = m.get("pageOffset", 0) or 0
+        fig_dir = base / fig_cfg["dir"] if fig_cfg else None
+        if fig_dir:
+            fig_dir.mkdir(parents=True, exist_ok=True)
+        for page in range(rng["from"], rng["through"] + 1):
+            p = doc[page - 1 + offset]
+            body = p.get_text().strip()
+            text.append(f"## {short} {page}\n\n{body or '(글자 없음 — 그림만 있는 쪽)'}\n")
+            if fig_dir:
+                png = fig_dir / f"p{page:02d}.png"
+                if not png.exists():
+                    # 쪽 전체 폭 ≈ 1300px (WORKFLOW 그림 확대율 규칙)
+                    p.get_pixmap(matrix=fitz.Matrix(1300 / p.rect.width, 1300 / p.rect.width)).save(png)
+                first = next((ln.strip() for ln in body.splitlines() if ln.strip() and "CC-BY" not in ln and not ln.startswith("20")), "")
+                figs.append(f"- `fig:{fig_cfg['prefix']}p{page:02d}` — {short} {page}쪽 {first[:40]}")
+    files["자료글.md"] = (f"# {subject} {chapter} 자료 쪽별 글\n\n" + "\n".join(text)).encode("utf-8")
+    files["그림목록.md"] = (
+        "# 쓸 수 있는 그림\n\n키 하나 = 슬라이드 한 쪽 전체. 그 쪽의 그림·표·코드 화면이 개념 이해에 필요할 때만 항목 끝에 `![설명](fig:키)`로 넣는다.\n\n"
+        + ("\n".join(figs) or "(없음)") + "\n"
+    ).encode("utf-8")
+    ranges = ", ".join(f"{s} {r['from']}-{r['through']}" for s, r in ch["materials"].items())
+    files["0_먼저읽기.md"] = CHAPTER_PROMPT["뼈대"].format(
+        subject=subject, chapter=chapter, sources=", ".join(f"`{s}.pdf`" for s in ch["materials"]), ranges=ranges,
+        first_source=next(iter(ch["materials"])),
+    ).encode("utf-8")
+    return files
 
 
 def chapter_files(base: Path, cfg: dict, subject: str, chapter: str, kind: str) -> tuple[dict[str, bytes], int]:
     """한 장에 넣을 파일 {zip 안 경로: 내용}과 항목 수"""
     ch = cfg["chapters"][chapter]
+    if kind == "뼈대":
+        return skeleton_files(base, cfg, subject, chapter), 0
     work = base / "Work" / chapter
     skeleton = (work / "뼈대.md").read_text(encoding="utf-8")
     items = sum(1 for line in skeleton.splitlines() if line.startswith("▸ "))
@@ -116,7 +176,7 @@ def main() -> None:
         memo = " ".join(argv[i + 1:])
         argv = argv[:i]
     args = [a for a in argv if not a.startswith("--")]
-    kind = "강조" if "--강조" in argv else "펫쌤" if "--펫쌤" in argv else "펫쌤_문제"
+    kind = "뼈대" if "--뼈대" in argv else "강조" if "--강조" in argv else "펫쌤" if "--펫쌤" in argv else "펫쌤_문제"
     subject, chapters = args[0], args[1:]
     base = ROOT / "과목" / subject  # 과목/<이름>/ (BaseData·Work)
     cfg = json.loads((base / "Work" / "과목.json").read_text(encoding="utf-8"))
