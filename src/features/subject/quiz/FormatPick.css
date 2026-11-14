@@ -1,0 +1,14 @@
+.fp { align-content: start; }
+.fp-list h3 { margin: var(--space-4) 0 var(--space-2); font-size: var(--text-sm); }
+.fp-sets button[aria-pressed='true'] { color: var(--color-accent); border-color: var(--color-accent); background: var(--color-accent-soft); }
+.fp-sets button:disabled { opacity: .4; cursor: default; }
+.fp-buckets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
+.fp-buckets button { display: grid; gap: var(--space-2); padding: var(--space-4) var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); cursor: pointer; }
+.fp-buckets button strong { font-size: var(--text-xl); }
+.fp-buckets button:hover:not(:disabled) { border-color: var(--color-accent); background: var(--color-accent-soft); }
+.fp-buckets button:disabled { opacity: .35; cursor: default; }
+.fp-create { margin-top: var(--space-6); justify-self: start; }
+
+.fp .fp-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.fp .fp-row .fp-btn { padding: var(--space-3) var(--space-2); }
+.fp .fp-row strong { font-size: var(--text-sm); white-space: nowrap; }

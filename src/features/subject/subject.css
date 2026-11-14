@@ -674,3 +674,8 @@
 .pv-page.loading canvas, .pv-page.error canvas { width: 100%; max-width: 640px; aspect-ratio: 1 / 1.414; }
 .pv-note { position: absolute; top: 40%; margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--color-surface); font-size: var(--text-sm); }
 .pv-page figcaption { font-size: var(--text-xs); }
+/* 풀이 중 개념은 가리고, 펫쌤을 누른 동안 해당 항목을 비춘다. */
+.col-3.solve-full { overflow: hidden; padding: var(--space-3); }
+.col-3.solve-full:has(.fp), .col-3.solve-full:has(.mq) { overflow-y: auto; }
+.col-2.blurred { visibility: hidden; }
+.quiz-peek-item { background: var(--color-accent-soft); outline: 2px solid var(--color-accent); outline-offset: var(--space-2); border-radius: var(--radius); }

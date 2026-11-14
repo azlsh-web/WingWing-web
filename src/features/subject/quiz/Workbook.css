@@ -1,0 +1,12 @@
+.wb .wb-row { grid-template-columns: var(--space-8) minmax(0, 1fr) auto auto auto auto; }
+.wb .wb-rec { flex-wrap: wrap; max-width: 160px; gap: var(--space-1); min-width: var(--space-6); }
+.wb-rec i { font-style: normal; font-weight: 700; }
+.wb-rec .o { color: var(--color-ok); }
+.wb-rec .x { color: var(--color-danger); }
+.wb-rec .peek { color: var(--color-warn); }
+.wb-star { min-width: var(--space-3); }
+@media (max-width: 760px) {
+  .wb .wb-row { grid-template-columns: var(--space-6) minmax(0, 1fr) auto var(--space-4); }
+  .wb .wb-row .wb-rec { grid-column: 2 / -1; justify-content: flex-start; max-width: none; }
+  .wb-row .wb-mine { display: none; }
+}

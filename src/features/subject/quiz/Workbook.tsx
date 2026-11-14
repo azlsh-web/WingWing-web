@@ -5,8 +5,9 @@
 import { useEffect, useState } from 'react';
 import { useData, useRefreshSubject } from '../../../data/DataProvider';
 import { useToast } from '../../../ui';
-import { inQuizSet, latestResults, type QuizSet } from '../../../core';
+import { inQuizSet, lastResult, solveHistory, type QuizSet } from '../../../core';
 import type { Id, Quiz, QuizFormat, SubjectSnapshot, TreeNode } from '../../../types/schema';
+import './Workbook.css';
 
 const FORMAT_SHORT: Record<QuizFormat, string> = { ox: 'OX', mc3: '3지', mc5: '5지', short: '단답' };
 const PICKS: (QuizFormat | 'all')[] = ['all', 'ox', 'mc3', 'mc5'];
@@ -29,11 +30,10 @@ export function Workbook({ snap, units, title, picked, onPick }: { snap: Subject
   const [wrongOnly, setWrongOnly] = useState(false);
   const unitIds = new Set(units.map((u) => u.id));
   const inScope = snap.quizzes.filter((q) => !q.retired && unitIds.has(q.nodeId));
-  const latestAll = latestResults(snap.attempts);
+  const latestAll = new Map(inScope.map((q) => [q.id, lastResult(q, snap.attempts)]));
   // 유형·틀린 것만으로 거른다 (개수는 거르기 전 범위 기준)
-  const live = inScope.filter((q) => (format === 'all' || q.format === format) && (!wrongOnly || latestAll.get(q.id) === false) && (!mineOnly || (!!me && q.authorId === me)) && inQuizSet(q, set));
-  const attemptsOf = new Map<Id, boolean[]>();
-  for (const a of [...snap.attempts].sort((x, y) => Date.parse(x.at) - Date.parse(y.at))) attemptsOf.set(a.quizId, [...(attemptsOf.get(a.quizId) ?? []), a.isCorrect]);
+  const live = inScope.filter((q) => (format === 'all' || q.format === format) && (!wrongOnly || latestAll.get(q.id) === 'x') && (!mineOnly || (!!me && q.authorId === me)) && inQuizSet(q, set));
+  const attemptsOf = solveHistory(inScope, snap.attempts);
   const starred = new Set(snap.quizStates.filter((s) => s.bookmarked).map((s) => s.quizId));
   // 번호는 목차 순서대로 1부터 이어서
   const groups = units.map((u) => ({ unit: u, quizzes: live.filter((q) => q.nodeId === u.id) })).filter((g) => g.quizzes.length)
@@ -45,7 +45,7 @@ export function Workbook({ snap, units, title, picked, onPick }: { snap: Subject
       {/* 유형 먼저, 그다음 그 유형이 있는 문제집 (⚔️ 문제 도전과 같은 순서) */}
       <div className="wb-filters" role="group" aria-label="문제 거르기">
         {PICKS.map((f) => {
-          const n = inScope.filter((q) => (f === 'all' || q.format === f) && (!wrongOnly || latestAll.get(q.id) === false)).length;
+          const n = inScope.filter((q) => (f === 'all' || q.format === f) && (!wrongOnly || latestAll.get(q.id) === 'x')).length;
           return (
             <button key={f} aria-pressed={format === f} className={format === f ? 'on' : ''} disabled={!n && format !== f} onClick={() => { setFormat(f); setSet(null); }}>
               {f === 'all' ? '전부' : FORMAT_SHORT[f]} <b>{n}</b>
@@ -79,14 +79,14 @@ export function Workbook({ snap, units, title, picked, onPick }: { snap: Subject
               const last = latestAll.get(q.id);
               return (
                 <li key={q.id}>
-                  <button className={`wb-row ${picked === q.id ? 'on' : ''} ${last === false ? 'wrong' : ''}`} onClick={() => onPick(q)} aria-current={picked === q.id}>
+                  <button className={`wb-row ${picked === q.id ? 'on' : ''} ${last === 'x' ? 'wrong' : ''}`} onClick={() => onPick(q)} aria-current={picked === q.id}>
                     <span className="wb-no">{n}.</span>
                     <span className="wb-q">{firstLine(q.question)}</span>
                     <span className="wb-fmt">{FORMAT_SHORT[q.format]}</span>
                     {q.authorId && <span className="wb-mine" title="친구가 만든 문제">✍️ {snap.authors?.find((x) => x.id === q.authorId)?.nickname ?? '친구'}</span>}
-                    <span className="wb-rec" aria-label={tries.length ? `풀이 ${tries.length}번, 마지막 ${last ? '정답' : '오답'}` : '안 풀었음'}>
-                      {starred.has(q.id) && <b className="wb-star">★</b>}
-                      {tries.length ? tries.slice(-3).map((ok, i) => <i key={i} className={ok ? 'ok' : 'bad'}>{ok ? '✔' : '✖'}</i>) : <em>안 풀었음</em>}
+                    <b className="wb-star" aria-label={starred.has(q.id) ? '별표 있음' : '별표 없음'}>{starred.has(q.id) ? '★' : ''}</b>
+                    <span className="wb-rec" aria-label={tries.length ? `풀이 기록 ${tries.map((r) => r === 'o' ? 'O' : r === 'peek' ? '△' : 'X').join(' ')}` : '안 풀었음'}>
+                      {tries.map((r, i) => <i key={i} className={r}>{r === 'o' ? 'O' : r === 'peek' ? '△' : 'X'}</i>)}
                     </span>
                   </button>
                   {me && q.authorId === me && (
