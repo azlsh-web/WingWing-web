@@ -34,7 +34,8 @@ type Route = { screen: 'home' } | { screen: 'subject'; target: SubjectTarget; vi
 const noLogin = () => dataSource() === 'mock' || new URLSearchParams(location.search).get('db') === 'memory';
 
 export default function App() {
-  if (noLogin()) return <><Screens canEdit /><WhatsNew /></>;
+  // ?viewer=1 = 로그인 없는 개발용에서 열람자 화면 보기 (장면 판 캡처용)
+  if (noLogin()) return <><Screens canEdit={!new URLSearchParams(location.search).has('viewer')} /><WhatsNew /></>;
   if (window.location.pathname === '/auth/callback') return <AuthCallbackHandler />;
   return (
     <AuthProvider>
