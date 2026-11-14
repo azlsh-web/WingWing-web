@@ -34,7 +34,16 @@ const EXAM_LABEL = { 'open-book': '오픈북', 'closed-book': '클로즈북', un
 type Side = { kind: 'postit' } | { kind: 'magic' } | { kind: 'solve'; scopeId: Id | null; visit: number; format?: QuizFormat | null; set?: string | null; making?: boolean };
 
 
-export function SubjectScreen({ target, onHome, canEdit = true, prefs, onPrefs }: SubjectScreenProps) {
+// 마지막으로 읽던 단원 — 이 브라우저에만 기억 (없거나 막혀 있으면 전체 범위 맨 앞)
+const lastUnitKey = (subjectId: Id) => `wingwing.lastUnit.${subjectId}`;
+function loadLastUnit(subjectId: Id): Id | null {
+  try { return localStorage.getItem(lastUnitKey(subjectId)); } catch { return null; }
+}
+function saveLastUnit(subjectId: Id, unitId: Id) {
+  try { localStorage.setItem(lastUnitKey(subjectId), unitId); } catch { /* 저장 못 해도 읽기는 그대로 */ }
+}
+
+export function SubjectScreen({ target, onHome, canEdit = true, prefs, onPrefs, account }: SubjectScreenProps) {
   // 🐾 펫쌤 설명: 기본은 접어 두고(필기만, 단권화) 원할 때 펼친다. 이 브라우저에 기억
   // 설정은 계정에 저장(onPrefs) — 어느 기기로 들어와도 같다. 계정 값이 없으면 이 브라우저에 기억한 값
   const [showNotes, setShowNotes] = useState(() => prefs?.showNotes ?? loadShowNotes());
@@ -49,9 +58,10 @@ export function SubjectScreen({ target, onHome, canEdit = true, prefs, onPrefs }
   // 마술봉 창을 닫아도 계속 도는 파일 처리 — 1열 아래에 진행 상황을 보여 준다
   const uploads = useUploads(target.subjectId).filter((j) => j.status === 'waiting' || j.status === 'reading' || j.status === 'saving');
   const [tab, setTab] = useState<'study' | 'notes'>(target.view ?? (target.quiz ? 'notes' : 'study'));
+  // 그냥 들어오면 전체 범위를 열고 마지막으로 읽던 단원으로 스크롤 (특정 단원을 골라 온 때만 그 범위)
   const [selectedId, setSelectedId] = useState<Id | null>(target.nodeId ?? null);
-  const [focusUnitId, setFocusUnitId] = useState<Id | null>(target.nodeId ?? null);
-  const [activeUnitId, setActiveUnitId] = useState<Id | null>(target.nodeId ?? null);
+  const [focusUnitId, setFocusUnitId] = useState<Id | null>(() => target.nodeId ?? loadLastUnit(target.subjectId));
+  const [activeUnitId, setActiveUnitId] = useState<Id | null>(() => target.nodeId ?? loadLastUnit(target.subjectId));
   const [side, setSide] = useState<Side>(target.challenge ? { kind: 'solve', scopeId: target.nodeId ?? null, visit: 0 } : target.vault ? { kind: 'magic' } : { kind: 'postit' });
   const [notePick, setNotePick] = useState<Id | null>(null); // 📒 문제집에서 고른 문제
   // 지금 푸는 문제: 클로즈북 5지선다면 2열을 흐리게
@@ -62,7 +72,7 @@ export function SubjectScreen({ target, onHome, canEdit = true, prefs, onPrefs }
   const [listenHost, setListenHost] = useState<HTMLElement | null>(null);
   // 처음 들어오면 한 번 사용법 안내 (내용이 있는 과목에서만)
   const [touring, setTouring] = useState(() => !tourSeen(SUBJECT_TOUR_KEY));
-  const onActiveUnit = useCallback((id: Id) => setActiveUnitId(id), []);
+  const onActiveUnit = useCallback((id: Id) => { setActiveUnitId(id); saveLastUnit(target.subjectId, id); }, [target.subjectId]);
   // 접속 상태: 관리 화면에 "지금 ○○ · 단원 · 개념/문제 보는 중"
   const port = useData();
   const presenceUnit = activeUnitId && snap ? snap.nodes.find((n) => n.id === activeUnitId)?.label : undefined;
@@ -163,7 +173,7 @@ export function SubjectScreen({ target, onHome, canEdit = true, prefs, onPrefs }
           aria-label="문제 도전: 지금 범위의 문제 풀기" title={tree.length ? '⚔️ 문제 도전: 목차에서 고른 범위(없으면 지금 단원)의 문제 풀기' : '목차가 생기면 문제를 풀 수 있어요'}>
           ⚔️
         </button>
-        <SettingsMenu voice={shownVoice} hasHype={hasHype} onVoice={pickVoice} showSources={showSources} onSources={pickSources} />
+        <SettingsMenu voice={shownVoice} hasHype={hasHype} onVoice={pickVoice} showSources={showSources} onSources={pickSources} account={account} />
         <button className="magic-btn" onClick={() => { setTab('study'); setSide({ kind: 'postit' }); setTouring(true); }} aria-label="사용법 다시 보기" title="사용법 다시 보기">❔</button>
       </header>
       {touring && tab === 'study' && tree.length > 0 && <SubjectTour onClose={() => setTouring(false)} />}

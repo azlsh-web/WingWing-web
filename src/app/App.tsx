@@ -10,6 +10,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import AdminRoute from '../components/AdminRoute';
 import AuthCallbackHandler from '../components/AuthCallbackHandler';
 import Header from '../components/Header';
+import { AccountItems, AccountMenu } from '../components/AccountMenu';
 import NicknameDialog from '../components/NicknameDialog';
 import WhatsNew from '../components/WhatsNew';
 import ProtectedRoute from '../components/ProtectedRoute';
@@ -89,8 +90,8 @@ function AuthRoutes() {
       {user?.canView ? (
         <>
           {user.userType === 'admin' && viewAs
-            ? <AsUser who={viewAs}><Screens key={viewAs.id} canEdit={false} /></AsUser>
-            : <Screens canEdit={user.userType === 'admin' && !asViewer} prefs={prefs} onPrefs={savePrefs} />}
+            ? <AsUser who={viewAs}><Screens key={viewAs.id} canEdit={false} account /></AsUser>
+            : <Screens canEdit={user.userType === 'admin' && !asViewer} prefs={prefs} onPrefs={savePrefs} account />}
           {!user.nickname && <NicknameDialog open required onClose={() => {}} />}
           <WhatsNew />
           <Header asViewer={asViewer} onAsViewer={(on) => { setAsViewer(on); saveAsViewer(on); }}
@@ -104,7 +105,8 @@ function AuthRoutes() {
 }
 
 /** canEdit = 관리자. 열람자에게는 🪄를 그리지 않는다(서버도 403) */
-function Screens({ canEdit, prefs, onPrefs }: { canEdit: boolean; prefs?: ViewPrefs; onPrefs?: (patch: ViewPrefs) => void }) {
+/** account = 로그인한 경우만 ⚙️에 계정 칸(닉네임·로그아웃). mock·memory는 로그인이 없어 뺀다 */
+function Screens({ canEdit, prefs, onPrefs, account = false }: { canEdit: boolean; prefs?: ViewPrefs; onPrefs?: (patch: ViewPrefs) => void; account?: boolean }) {
   const [route, setRoute] = useState<Route>({ screen: 'home' });
   const open = (target: SubjectTarget) => setRoute({ screen: 'subject', target, visit: Date.now() });
 
@@ -113,6 +115,7 @@ function Screens({ canEdit, prefs, onPrefs }: { canEdit: boolean; prefs?: ViewPr
       <HomeScreen
         onOpen={open}
         canEdit={canEdit}
+        settings={account ? <AccountMenu /> : undefined}
         renderMagic={(subjectId, onClose, onGo) =>
           canEdit ? <SubjectMagic subjectId={subjectId} onClose={onClose} onGo={onGo} /> : <p className="muted">🪄는 관리자만 쓸 수 있어요.</p>
         }
@@ -127,6 +130,7 @@ function Screens({ canEdit, prefs, onPrefs }: { canEdit: boolean; prefs?: ViewPr
       canEdit={canEdit}
       prefs={prefs}
       onPrefs={onPrefs}
+      account={account ? <AccountItems /> : undefined}
     />
   );
 }

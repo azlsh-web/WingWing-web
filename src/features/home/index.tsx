@@ -10,7 +10,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as R
 import { GripVertical, Pencil, Play, Plus, Trash2 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { HomeScreenProps } from '../../app/contracts';
-import { clockNow, compareTermDesc, liveSession, pendingTranscripts, progressUnitId, subjectTerm, termKey, termLabel, termOfDate, type Term } from '../../core';
+import { clockNow, compareTermDesc, liveSession, pendingTranscripts, subjectTerm, termKey, termLabel, termOfDate, type Term } from '../../core';
 import { useAllSnapshots, useData } from '../../data/DataProvider';
 import type { SubjectSnapshot } from '../../types/schema';
 import { Button, Modal, useToast } from '../../ui';
@@ -32,7 +32,7 @@ function useNow(ms: number) {
 const TERM_KEY = 'wingwing:term';
 const loadTerm = (): string | null => { try { return localStorage.getItem(TERM_KEY); } catch { return null; } };
 
-export function HomeScreen({ onOpen, renderMagic, canEdit = true }: HomeScreenProps) {
+export function HomeScreen({ onOpen, renderMagic, canEdit = true, settings }: HomeScreenProps) {
   const { snapshots, pending } = useAllSnapshots();
   const [creating, setCreating] = useState(false);
   const [touring, setTouring] = useState(() => !tourSeen(HOME_TOUR_KEY));
@@ -157,6 +157,7 @@ export function HomeScreen({ onOpen, renderMagic, canEdit = true }: HomeScreenPr
         <span className="home-spacer" />
         <span className="news-slot" />
         <button className="home-help" data-tour="home-help" onClick={() => setTouring(true)} aria-label="사용법 다시 보기" title="사용법 다시 보기">❔</button>
+        {settings}
       </header>
 
       <aside className="home-side" aria-label="내 과목">
@@ -182,7 +183,7 @@ export function HomeScreen({ onOpen, renderMagic, canEdit = true }: HomeScreenPr
                   </button>
                 ) : (
                   // 관리 모드가 아니면 줄 하나가 곧 입구: 마우스를 올리면 수업 시간과 ▶가 뜬다
-                  <button className="side-row side-go" onClick={() => onOpen({ subjectId: x.subject.id, nodeId: progressUnitId(x) })}
+                  <button className="side-row side-go" onClick={() => onOpen({ subjectId: x.subject.id })}
                     aria-label={`${x.subject.name} 학습 시작${scheduleText(x.subject.schedule) ? ` (${scheduleText(x.subject.schedule)})` : ''}`}>
                     {live && <i className="side-dot live" aria-label="수업 중" />}
                     <span className="side-text">

@@ -24,6 +24,8 @@ export type HomeScreenProps = {
   renderMagic: (subjectId: Id, onClose: () => void, onGo: (nodeId: Id) => void) => ReactNode;
   /** 관리자 = 과목 추가·고치기·🪄·달력 날짜 편집. 열람자(또는 👀 친구 화면)는 보기만 */
   canEdit?: boolean;
+  /** 머리줄 오른쪽 ⚙️ 설정(계정: 닉네임·로그아웃) — 앱 셸이 넘긴다 */
+  settings?: ReactNode;
 };
 /** 보기 설정: 어느 펫쌤 · 펫쌤 설명 켜짐 · 출처 쪽 보이기 (서버 profiles.prefs와 같은 모양) */
 export type ViewPrefs = { voice?: 'textbook' | 'hype'; showNotes?: boolean; showSources?: boolean };
@@ -37,4 +39,6 @@ export type SubjectScreenProps = {
   prefs?: ViewPrefs;
   /** 설정을 바꾸면 계정에 저장 (바꾼 키만) */
   onPrefs?: (patch: ViewPrefs) => void;
+  /** ⚙️ 설정 메뉴 아래에 붙는 계정 칸(닉네임·로그아웃) — 앱 셸이 넘긴다 */
+  account?: ReactNode;
 };

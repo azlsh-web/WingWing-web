@@ -9,7 +9,7 @@
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight, Pencil, Play } from 'lucide-react';
 import type { HomeScreenProps } from '../../app/contracts';
-import { dday, isoDate, liveSession, nextExam, pendingTranscripts, progressUnitId, sessionTodo, sessionsBetween, termRange, unappliedLectures } from '../../core';
+import { dday, isoDate, liveSession, nextExam, pendingTranscripts, sessionTodo, sessionsBetween, termRange, unappliedLectures } from '../../core';
 import { useData, useRefreshSubject } from '../../data/DataProvider';
 import type { IsoDate, SubjectSnapshot } from '../../types/schema';
 import { useToast } from '../../ui';
@@ -116,7 +116,7 @@ export function SubjectCard({ snap, now, side, onSide, onOpen, flash, canEdit = 
         {canEdit && <button className="mg-edit" onClick={() => setEditing(true)} aria-label="과목 정보 고치기" title="과목 정보 고치기"><Pencil size={15} aria-hidden /></button>}
         <span className="mg-spacer" />
         {canEdit && <RecordButton snap={snap} now={now} onDay={openDay} />}
-        <button className="icon-btn primary" onClick={() => onOpen({ subjectId, nodeId: progressUnitId(snap) })} aria-label="학습 시작" title="학습 시작"><Play size={16} aria-hidden /></button>
+        <button className="icon-btn primary" onClick={() => onOpen({ subjectId })} aria-label="학습 시작" title="학습 시작"><Play size={16} aria-hidden /></button>
         {canEdit && <button className={`icon-btn ${on('magic') ? 'on' : ''}`} onClick={() => toggle('magic')} aria-pressed={on('magic')}
           aria-label="마술봉: 자료 넣고 목차·설명 채우기" title="🪄 자료 넣고 목차·설명 채우기">
           🪄{waiting > 0 && <span className="icon-badge">{waiting}</span>}

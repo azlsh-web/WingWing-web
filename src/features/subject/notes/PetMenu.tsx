@@ -4,7 +4,7 @@
  *   ⚙️ 설정 = 어느 펫쌤으로 볼지 · 출처 쪽 보이기
  * 🎧 듣기도 여기서 고른 펫쌤을 쓴다. 고른 것은 이 브라우저에 기억(view.ts).
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Settings } from 'lucide-react';
 import type { PetVoice } from '../../../types/schema';
 import { PetFace } from './Pet';
@@ -23,8 +23,10 @@ export function PetToggle({ showNotes, voice, onShow }: { showNotes: boolean; vo
   );
 }
 
-export function SettingsMenu({ voice, hasHype, onVoice, showSources, onSources }: {
+export function SettingsMenu({ voice, hasHype, onVoice, showSources, onSources, account }: {
   voice: PetVoice; hasHype: boolean; onVoice: (v: PetVoice) => void; showSources: boolean; onSources: (on: boolean) => void;
+  /** 계정 칸(닉네임·로그아웃) — 앱 셸이 넘긴다 */
+  account?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLSpanElement>(null);
@@ -41,7 +43,7 @@ export function SettingsMenu({ voice, hasHype, onVoice, showSources, onSources }
   return (
     <span className="set-menu" ref={box}>
       <button className={`magic-btn ${open ? 'on' : ''}`} onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open}
-        aria-label="설정" title="설정: 펫쌤 고르기 · 출처 쪽 보이기">
+        data-tour="settings" aria-label="설정" title="설정: 펫쌤 · 출처 쪽 · 닉네임 · 로그아웃">
         <Settings size={18} aria-hidden />
       </button>
       {open && (
@@ -62,6 +64,7 @@ export function SettingsMenu({ voice, hasHype, onVoice, showSources, onSources }
             <span><strong>출처 쪽 보이기</strong><small>항목 끝에 '교재 12쪽'처럼 붙고, 누르면 그 쪽만 열려요</small></span>
             <i className="set-knob" aria-hidden />
           </button>
+          {account && <><hr />{account}</>}
         </div>
       )}
     </span>

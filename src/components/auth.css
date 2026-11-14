@@ -16,7 +16,7 @@
 .auth-link { border: 0; padding: 0; background: none; color: var(--color-accent); font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; }
 .auth-row { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 
-.app-header { position: fixed; left: var(--space-3); bottom: var(--space-3); z-index: 50; display: flex; align-items: center; gap: var(--space-1); max-width: calc(100vw - var(--space-6)); padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-pill); background: var(--color-surface); box-shadow: var(--shadow-card); font-size: var(--text-xs); }
+.mode-switch { position: fixed; right: var(--space-3); bottom: var(--space-3); z-index: 50; display: flex; align-items: center; gap: var(--space-1); max-width: calc(100vw - var(--space-6)); padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-pill); background: var(--color-surface); box-shadow: var(--shadow-card); font-size: var(--text-xs); }
 .header-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 180px; }
 .header-btn { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 26px; padding: 0 var(--space-2); border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--color-text-muted); font: inherit; font-weight: 600; cursor: pointer; }
 .header-btn:hover { background: var(--color-surface-2); color: var(--color-text); }
@@ -56,8 +56,17 @@
 .admin-seen { font-size: var(--text-sm); color: var(--color-text-muted); }
 .admin-seen.on { color: var(--color-text); font-weight: 600; }
 
-/* 머리줄 이름 = 닉네임 바꾸기 버튼 */
-button.header-name { border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; padding: 0; }
+/* ⚙️ 설정 안 계정 칸 (홈은 버튼째, 학습 화면은 ⚙️ 메뉴 아래) */
+.acct-menu { position: relative; display: inline-flex; }
+.acct-gear { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--color-border); border-radius: 50%; background: var(--color-surface); color: var(--color-text); cursor: pointer; }
+.acct-gear:hover, .acct-gear.on { border-color: var(--color-accent); }
+.acct-pop { position: absolute; top: calc(100% + 6px); right: 0; z-index: 60; width: 240px; padding: var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-card); }
+.acct-items { display: grid; gap: 2px; }
+.acct-who { display: grid; gap: 1px; margin: 0; padding: var(--space-2); overflow-wrap: anywhere; }
+.acct-who small, .acct-btn small { color: var(--color-text-muted); font-size: 0.8em; font-weight: 400; }
+.acct-btn { display: grid; text-align: left; padding: var(--space-2); border: 0; border-radius: var(--radius); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.acct-btn span { display: grid; gap: 1px; }
+.acct-btn:hover { background: var(--color-accent-soft); }
 /* ✨ 새 기능 */
 .news-btn { position: relative; display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 12px; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); color: var(--color-text); font: inherit; font-size: var(--text-sm); cursor: pointer; white-space: nowrap; }
 /* 오른쪽 위 버튼 줄 맨 왼쪽 자리 (홈·학습 화면 머리줄에 .news-slot) */
@@ -68,7 +77,7 @@ button.header-name { border: 0; background: transparent; color: inherit; font: i
 .news-list { margin: 0; padding-left: 1.1em; display: grid; gap: var(--space-2); }
 .news-list p { margin: 2px 0 0; }
 
-/* 왼쪽 아래: 📖 공부 / 🛠 관리 모드 / 📋 관리 화면 — 눌린 칸이 지금 있는 곳 */
+/* 오른쪽 아래(관리자만): 📖 공부 / 🛠 관리 모드 / 📋 관리 화면 — 눌린 칸이 지금 있는 곳 */
 .header-seg { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--radius-pill); background: var(--color-surface-2); }
 .header-seg button { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 24px; padding: 0 var(--space-2); border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--color-text-muted); font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .header-seg button:hover { color: var(--color-text); }
