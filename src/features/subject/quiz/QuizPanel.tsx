@@ -28,7 +28,7 @@ type Props = {
   layoutNote?: string;
   /** 지금 보는 문제가 바뀔 때 (오픈북이면 2열을 그 단원으로, 클로즈북 5지선다면 2열을 흐리게) */
   onCurrent?: (quiz: Quiz | undefined, graded: boolean) => void;
-  onClose?: () => void; // 없으면 닫기 버튼을 그리지 않는다 (📒 오답노트 탭)
+  onClose?: () => void; // 없으면 닫기 버튼을 그리지 않는다 (📒 오답노트)
   /** 방금 만든 문제만 풀 때 (⚔️ 도전 직후). 없으면 오답노트처럼 묶음으로 */
   onlyIds?: Id[];
   title?: string;

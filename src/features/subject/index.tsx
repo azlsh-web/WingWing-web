@@ -1,5 +1,5 @@
 /**
- * 과목 화면 — 위쪽 탭 [📖 학습 | 📒 오답노트].
+ * 과목 화면 — 📒 버튼 하나로 [개념 ↔ 오답노트]. 버튼 줄은 PC·폰 같은 순서(☰ 폰만 · 📒 · 🎧 · 펫쌤 · ⚔️), ❔ 사용법은 ⚙️ 안에.
  * 학습: 1열 목차(숙련도 링, ✨ 방금 바뀐 단원). 🪄 마술봉(① 파일 넣기 ② 프롬프트 복사 ③ 답 붙여넣기)은 관리 화면에 — 여기는 공부만
  *       2열 브릿지↔개념 Box · 3열 포스트잇 ↔ ⚔️ 문제 도전(고른 범위의 새 문제를 그 자리에서 만들어 바로 풀기)
  * 오답노트: 지금까지 만든 문제 전부를 틀린·안 푼·별표·전부로 다시 푼다.
@@ -169,16 +169,19 @@ export function SubjectScreen({ target, onHome, canEdit = true, onMagic, prefs, 
     <div className="subject" style={{ '--text-scale': textScale } as CSSProperties}>
       <header className="subject-top">
         <button className="subject-back" onClick={onHome} aria-label="홈으로" title="홈으로"><Home size={18} aria-hidden /></button>
-        <div className="lens" role="tablist" aria-label="보기">
-          <button role="tab" aria-selected={tab === 'study'} onClick={() => setTab('study')}>📖 개념</button>
-          <button role="tab" data-tour="notes" aria-selected={tab === 'notes'} onClick={() => setTab('notes')}>📒 오답노트{wrongCount > 0 && <span className="tab-badge">{wrongCount}</span>}</button>
-        </div>
         <span className="subject-spacer" />
         {/* PC는 머리줄에 그대로(display: contents), 폰은 화면 아래 고정 막대 */}
         <div className="subject-tools">
         {/* 폰에서만 보인다: 아래 막대 맨 왼쪽 ☰ 목차 (PC는 1열이 늘 보임) */}
         <button type="button" className="toc-open-btn" onClick={() => setTocOpen(!tocOpen)} aria-expanded={tocOpen} aria-label={`목차 열기 (지금: ${selected?.label ?? '전체'})`} title={selected?.label ?? '전체'}>
           <Menu size={20} aria-hidden />
+        </button>
+        {/* 📒 개념 ↔ 오답노트를 버튼 하나로 오간다 (켜지면 오답노트) */}
+        <button type="button" data-tour="notes" className={`magic-btn ${tab === 'notes' ? 'on' : ''}`} aria-pressed={tab === 'notes'}
+          onClick={() => setTab(tab === 'notes' ? 'study' : 'notes')}
+          aria-label={tab === 'notes' ? '개념으로 돌아가기' : `오답노트 열기${wrongCount > 0 ? ` (틀린 문제 ${wrongCount})` : ''}`}
+          title={tab === 'notes' ? '📖 개념으로 돌아가기' : '📒 오답노트'}>
+          📒{wrongCount > 0 && <span className="tab-badge" aria-hidden>{wrongCount}</span>}
         </button>
         <span className="listen-host" ref={setListenHost} />
         <PetToggle showNotes={showNotes} voice={voice} onShow={pickNotes} />
@@ -187,7 +190,6 @@ export function SubjectScreen({ target, onHome, canEdit = true, onMagic, prefs, 
           aria-label="문제 도전: 지금 범위의 문제 풀기" title={tree.length ? '⚔️ 문제 도전: 목차에서 고른 범위(없으면 지금 단원)의 문제 풀기' : '목차가 생기면 문제를 풀 수 있어요'}>
           ⚔️
         </button>
-        <button className="magic-btn help-btn" onClick={help} aria-label="사용법 다시 보기" title="사용법 다시 보기">❔</button>
         </div>
         <SettingsButton open={side.kind === 'settings'} onToggle={() => { setTab('study'); setSide(side.kind === 'settings' ? { kind: 'postit' } : { kind: 'settings' }); }} />
       </header>
