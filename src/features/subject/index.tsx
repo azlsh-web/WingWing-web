@@ -194,7 +194,8 @@ export function SubjectScreen({ target, onHome, canEdit = true, onMagic, prefs, 
           onClick={() => setTab(tab === 'notes' ? 'study' : 'notes')}
           aria-label={tab === 'notes' ? '개념으로 돌아가기' : `오답노트 열기${wrongCount > 0 ? ` (틀린 문제 ${wrongCount})` : ''}`}
           title={tab === 'notes' ? '📖 개념으로 돌아가기' : '📒 오답노트'}>
-          📒{wrongCount > 0 && <span className="tab-badge" aria-hidden>{wrongCount}</span>}
+          {/* 지금 보는 쪽 책이 앞 (개념 = 파랑, 오답노트 = 빨강). 버튼 이름은 aria-label이 말한다 */}
+          <img className="books-icon" src={tab === 'notes' ? '/icons/books-wrong.svg' : '/icons/books-concept.svg'} alt="" />{wrongCount > 0 &&<span className="tab-badge" aria-hidden>{wrongCount}</span>}
         </button>
         <span className="listen-host" ref={setListenHost} />
         {/* 오답노트에는 펫쌤 설명이 없으니 켜고 끌 것도 없다 */}

@@ -448,6 +448,7 @@
 .magic-btn .toc-badge { position: absolute; top: -4px; right: -6px; margin: 0; background: var(--color-accent); color: var(--color-accent-contrast); }
 /* 📒 오답노트를 보는 중엔 개념(파랑)과 다른 빨강 */
 .magic-btn.notes-on, .magic-btn.notes-on:not(:disabled):hover { background: var(--color-live-soft); }
+.magic-btn .books-icon { width: 26px; height: 26px; display: block; }
 /* 📒 버튼의 틀린 문제 수 */
 .magic-btn .tab-badge { position: absolute; top: -4px; right: -6px; margin: 0; line-height: 16px; }
 .col-3 > .magic { display: grid; gap: var(--space-4); }

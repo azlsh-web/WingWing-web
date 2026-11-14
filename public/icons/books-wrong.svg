@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" role="img" aria-label="오답노트 앞, 개념책 뒤">
+  <!-- 뒤: 개념책 (왼쪽 위, 약간 작게) -->
+  <g transform="rotate(-6 7.6 8.8)">
+    <rect x="2.6" y="2.2" width="10.0" height="13.2" rx="1.8" fill="#2f5bea" stroke="#1d2433" stroke-width="1.2" stroke-linejoin="round" />
+    <path d="M5.0 5.8H10.2M5.0 8.8H10.2M5.0 11.8H8.4" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round" />
+  </g>
+  <!-- 앞: 오답노트 (오른쪽 아래, 크고 또렷) -->
+  <g transform="rotate(4 14.7 13.8)">
+    <rect x="8.2" y="5.8" width="13.0" height="16.0" rx="2.0" fill="#e5484d" stroke="#1d2433" stroke-width="1.2" stroke-linejoin="round" />
+    <circle cx="10.6" cy="9.8" r="0.95" fill="#ffffff" />
+    <circle cx="10.6" cy="13.8" r="0.95" fill="#ffffff" />
+    <circle cx="10.6" cy="17.8" r="0.95" fill="#ffffff" />
+    <path d="M13.8 11.8L17.8 15.8M17.8 11.8L13.8 15.8" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" />
+  </g>
+</svg>
