@@ -144,6 +144,23 @@ export function checkResult(r: WfParsed, cfg: WfConfig): WfReport {
     for (const u of new Set(items.map((x) => x.unit))) if (!bridged.has(u)) err(file, u.line, `"${u.label}"에 브릿지가 없어요`);
     for (const { item } of items) if (!explained.has(item.key)) err(file, item.line, `항목 ${item.key}에 풀어 설명이 없어요`);
   }
+  // 세 쌤은 따로 써야 한다 — 2026-11-14 교훈: 원고 하나를 말끝만 바꿔 찍어 내 다정쌤 문장의 90%가 딱쌤과 같았다
+  // 말끝(예요↔야)만 바꾼 문장도 같게 본다: 띄어쓰기·문장부호를 빼고 앞 14글자로 견준다
+  const sentences = (md: string) => md.split(/(?<=[.?!])\s+/).map((x) => x.replace(/[\s.?!,]/g, '')).filter((x) => x.length >= 18).map((x) => x.slice(0, 14));
+  const byKey = (v: string) => new Map(r.supplements.filter((x) => x.voice === v && x.style !== 'emphasis').map((x) => [`${x.style}:${x.anchor}`, sentences(x.markdown)]));
+  const petVoices = Object.keys(PET_FILES).filter((v) => voices.has(v));
+  for (const [i, a] of petVoices.entries()) {
+    for (const b of petVoices.slice(i + 1)) {
+      const sa = byKey(a);
+      const sb = byKey(b);
+      let total = 0;
+      let same = 0;
+      for (const [k, list] of sa) { const other = new Set(sb.get(k) ?? []); total += list.length; same += list.filter((x) => other.has(x)).length; }
+      const share = total ? same / total : 0;
+      // 40%: 지시서 샘플처럼 첫 소개 문장 하나쯤 같은 건 괜찮다(샘플 딱·다정 33%), 원고 하나를 바꿔 쓴 것(90%)은 막는다
+      if (share > 0.4) err(PET_FILES[b as keyof typeof PET_FILES], 0, `${PET_FILES[a as keyof typeof PET_FILES]}와 같은 문장이 ${Math.round(share * 100)}%예요 — 쌤마다 따로 처음부터 써야 해요`);
+    }
+  }
   for (const { item } of items) {
     const missing = (['ox', 'mc3', 'mc5'] as const).filter((f) => !coveredBy[f]!.has(item.key));
     // 2026-11-13 교훈: 유형이 빠지면 ⚔️ 유형 고르기에서 그 항목이 안 나온다 → 반영을 막는다

@@ -102,6 +102,11 @@ ${name} b1
     expect(wrong).toContain('수업 강조는 강조.md에만 둬요');
     expect(wrong).toContain('강조.md에는 강조만 둬요 (브릿지·설명은 쌤마다 파일)');
 
+    // 원고 하나를 말끝만 바꿔 찍어 내면 막는다
+    const base = pet('같은 원고로 아리스토텔레스는 생물이 안 변한다고 봤어요.');
+    const copied = readResult({ skeleton, pets: { ttak: base, dajeong: base, yaya: base.replace(/봤어요/g, '봤어') }, quizzes }, cfg).report.errors.map((e) => e.message);
+    expect(copied.filter((m) => m.includes('같은 문장이'))).toHaveLength(3);
+
     const { parsed, report } = readResult({ skeleton, pets: { ttak: pet('딱'), dajeong: pet('다정'), yaya: pet('야야') }, emphasis, quizzes }, cfg);
     expect(report.errors.filter((e) => e.file !== '문제.md')).toEqual([]);
     expect(report.stats.byVoice).toEqual({ ttak: 5, dajeong: 5, yaya: 5 });

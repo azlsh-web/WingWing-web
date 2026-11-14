@@ -1,109 +1,152 @@
-"""펫쌤 설명·문제 단계를 다른 AI(ChatGPT 등)에 맡길 zip을 만든다 (docs/WORKFLOW.md).
+"""펫쌤 설명·강조·문제 단계를 다른 AI(ChatGPT·Gemini·Codex 등)에 맡길 zip을 만든다 (docs/WORKFLOW.md).
 
-    python -I tools/workflow/make_zip.py 생명과학 8장          펫쌤 설명 + 문제
-    python -I tools/workflow/make_zip.py 생명과학 7장 --펫쌤   펫쌤 설명만 다시 (예전 설명은 이전_펫쌤.md로, 사실·날짜 참고용)
-    python -I tools/workflow/make_zip.py 생명과학 7장 8장     여러 장을 zip 하나로 (장별 폴더, 한 번에 맡기기)
+    python -I tools/workflow/make_zip.py 생명과학 9장           새 장: 펫쌤 세 쌤 + 문제
+    python -I tools/workflow/make_zip.py 생명과학 7장 8장 --펫쌤  펫쌤 세 쌤만 다시
+    python -I tools/workflow/make_zip.py 생명과학 7장 8장 --강조  수업 강조만 (전사본에서, 펫쌤과 따로)
+    (뒤에 --메모 "Gemini에 맡김"처럼 붙이면 기록.md에 남는다)
 
-넣는 것: 0_먼저읽기.md(붙여 넣을 프롬프트) · 지시서 · 뼈대.md · 그 장 수업 전사본 · Work/<장>/연습문제.md(있으면)
-결과: <과목>/Work/<장>/zip/<장>_펫쌤_문제.zip  — AI가 준 펫쌤_딱쌤.md·펫쌤_다정쌤.md·펫쌤_야야쌤.md·강조.md(·문제.md)는
-<과목>/Work/<장>/에 넣고 check로 검사한다. 이미 반영한 장의 펫쌤만 바꿀 땐 `npm run workflow -- pets`.
+맡길 때마다 새 폴더를 만든다 — 시행마다 무엇을 보냈고 무엇을 받았는지 따로 남긴다:
+    <과목>/Work/맡김/<번호>_<날짜>_<종류>_<장들>/
+        보낸것.zip     AI에 올릴 파일 (안에 0_먼저읽기.md · 장별 폴더 · 지시서 · 뼈대 · 전사본)
+        보낸것/        같은 내용을 풀어 둔 것 (폴더를 직접 여는 AI용)
+        받은것/<장>/   결과를 넣는 곳 (AI가 직접 저장하거나, 받은 파일을 사람이 넣는다)
+        기록.md        언제 · 무엇을 · 누구에게 · 결과는 어땠는지
+결과를 쓰기로 하면 `python -I tools/workflow/take.py <그 폴더>`로 Work/<장>/에 옮기고 check로 검사한다.
 """
 import json
 import sys
 import zipfile
+from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+GUIDE = ROOT / "tools" / "workflow" / "지시서"
+PETS = ["펫쌤_딱쌤.md", "펫쌤_다정쌤.md", "펫쌤_야야쌤.md"]
 
-PROMPT = """# {subject} {chapter} — 펫쌤 설명 · 문제 만들기
+# 종류마다: 결과 파일 · 넣을 지시서 · 장별 0_먼저읽기.md
+KINDS = {
+    "펫쌤_문제": {"outputs": [*PETS, "문제.md"], "guides": ["펫쌤.md", "문제.md"]},
+    "펫쌤": {"outputs": PETS, "guides": ["펫쌤.md"]},
+    "강조": {"outputs": ["강조.md"], "guides": ["강조.md"]},
+}
 
-이 zip의 파일만 보고 파일 다섯 개를 만들어 **다운로드할 수 있는 파일**로 주세요.
+CHAPTER_PROMPT = {
+    "펫쌤_문제": """# {subject} {chapter} — 펫쌤 세 쌤 설명 · 문제 만들기
 
-1. `지시서_펫쌤.md`를 따라 `펫쌤_딱쌤.md` · `펫쌤_다정쌤.md` · `펫쌤_야야쌤.md` · `강조.md`를 만든다. 자료는 `뼈대.md`와 `전사본_*.txt`뿐이다.
-   - 전사본에는 다른 장(앞·뒤 장) 수업도 섞여 있다. **뼈대.md에 있는 항목에 해당하는 부분만** 쓴다.
-   - 머리줄 날짜는 그 내용이 나온 전사본 파일 이름의 날짜.
-2. `지시서_문제.md`를 따라 `문제.md`를 만든다. 자료는 `뼈대.md`, 방금 만든 `펫쌤_딱쌤.md`·`강조.md`, (있으면) `연습문제.md`.
-   - **뼈대.md의 항목마다 OX 1개 · 3지 1개 · 5지 1개씩**(항목 {items}개 → OX·3지 각 {items}개 이상). 항목 순서대로, 항목마다 OX → 3지 → 5지.
-   - 길면 소단원(###)별로 나눠 써도 된다. 마지막에 한 파일로 합쳐 준다.
+1. `지시서_펫쌤.md`를 처음부터 끝까지 읽고 `펫쌤_딱쌤.md` · `펫쌤_다정쌤.md` · `펫쌤_야야쌤.md`를 만든다. 자료는 `뼈대.md`와 `전사본_*.txt`.
+   - 쌤 파일마다 단원 {units}개마다 브릿지 1개, 항목 {items}개마다 설명 1개(빠짐없이).
+   - **세 쌤은 따로 처음부터 쓴다.** 한 원고에서 말끝만 바꾸거나 질문을 끼워 만들지 않고, 스크립트·치환으로 문장을 만들지 않는다.
+2. `지시서_문제.md`를 따라 `문제.md`를 만든다. 자료는 `뼈대.md`, (있으면) `연습문제.md`.
+   - **뼈대.md의 항목마다 OX 1개 · 3지 1개 · 5지 1개씩**. 항목 순서대로, 항목마다 OX → 3지 → 5지.
 
 지킬 것
 - 형식은 지시서의 예시와 똑같이. 머리줄·선지 줄 모양이 다르면 검사기가 거부한다.
 - 항목 키는 뼈대.md에 있는 것만 쓴다. 뼈대.md는 고치지 않는다.
-- 파일 다섯 개를 따로 준다. 길어서 한 번에 못 쓰면 이어서 써 달라고 하면 된다.
-"""
-
-
-PROMPT_SUPP = """# {subject} {chapter} — 펫쌤 세 쌤(딱쌤·다정쌤·야야쌤) 설명 만들기
-
-이 zip의 파일만 보고 파일 네 개 — `펫쌤_딱쌤.md`, `펫쌤_다정쌤.md`, `펫쌤_야야쌤.md`, `강조.md` — 를 만들어 **다운로드할 수 있는 파일**로 주세요.
-
-- `지시서_펫쌤.md`를 처음부터 끝까지 읽고 그대로 따른다. 자료는 `뼈대.md`, `전사본_*.txt`, `이전_펫쌤.md`(예전 설명: 사실·수업 날짜 참고용, 말투는 가져오지 않는다).
-- 쌤 파일마다: 단원 {units}개마다 브릿지 1개, 항목 {items}개마다 설명 1개(빠짐없이). 전사본에 나온 항목은 날짜를 붙여 보정하고, 세 쌤 모두 같은 날짜를 붙인다.
-- 강조는 `강조.md`에만, 교수님이 수업에서 짚은 것만.
 - 전사본에는 다른 장 수업도 섞여 있다. 뼈대.md에 있는 내용만 쓴다.
-- 한 쌤씩 끝까지 쓴다(딱쌤 → 다정쌤 → 야야쌤 → 강조). 길면 단원별로 나눠 써도 된다. 마지막에 쌤마다 한 파일로 합친다.
-- 다 쓰면 쌤 파일 셋을 같은 항목끼리 견줘 본다: 사실은 같고, 말끝만 다른 게 아니라 설명 순서와 호흡이 달라야 한다.
+""",
+    "펫쌤": """# {subject} {chapter} — 펫쌤 세 쌤(딱쌤·다정쌤·야야쌤) 설명 만들기
+
+- `지시서_펫쌤.md`를 처음부터 끝까지 읽고 그대로 따른다. 자료는 `뼈대.md`와 `전사본_*.txt`뿐이다.
+- 결과: `펫쌤_딱쌤.md`, `펫쌤_다정쌤.md`, `펫쌤_야야쌤.md`. 강조는 이번 작업이 아니다.
+- 쌤 파일마다 단원 {units}개마다 브릿지 1개, 항목 {items}개마다 설명 1개(빠짐없이). 전사본에 나온 항목은 날짜를 붙이고, 세 쌤 모두 같은 날짜를 붙인다.
+- **세 쌤은 따로 처음부터 쓴다.** 딱쌤을 다 쓴 뒤 다정쌤은 딱쌤 글을 보지 않고 뼈대와 전사본에서 다시 시작해 다정쌤의 흐름으로, 야야쌤도 그렇게. 한 원고에서 말끝만 바꾸거나 질문 한 줄을 끼워 만들지 않는다. **프로그램·스크립트·찾아 바꾸기로 문장을 만들지 않는다**(코드는 개수·머리줄 점검에만).
+- 다 쓰면 같은 항목 세 개를 나란히 놓고 읽어 본다. 말끝을 가려도 누가 말하는지 알 수 있어야 한다. 같은 문장이 겹치면 다시 쓴다.
+- 전사본에는 다른 장 수업도 섞여 있다. 뼈대.md에 있는 내용만 쓴다. 길면 단원별로 나눠 써도 되고, 마지막에 쌤마다 한 파일로 합친다.
 
 지킬 것
-- 머리줄 모양은 지시서 예시와 똑같이(`▸ 키 브릿지`, `▸ 키 설명 [날짜]`, `▸ 키 강조 날짜`). 다르면 검사기가 거부한다.
+- 머리줄 모양은 지시서 예시와 똑같이(`▸ 키 브릿지`, `▸ 키 설명 [날짜]`). 다르면 검사기가 거부한다.
 - 항목 키는 뼈대.md에 있는 것만. 뼈대.md는 고치지 않는다.
+""",
+    "강조": """# {subject} {chapter} — 수업 강조 만들기
+
+- `지시서_강조.md`를 처음부터 끝까지 읽고 `강조.md` 하나를 만든다. 자료는 `뼈대.md`와 `전사본_*.txt`.
+- 전사본에서 교수님이 실제로 짚은 것만, 그 말이 나온 전사본 날짜를 붙여서. 없는 것은 만들지 않는다.
+- 전사본에는 다른 장 수업도 섞여 있다. 뼈대.md({items}개 항목)에 있는 항목에 해당하는 것만.
+- 머리줄은 `▸ 키 강조 날짜` 모양 그대로. 항목 키는 뼈대.md에 있는 것만.
+""",
+}
+
+TOP = """# {subject} {chapters} — {title}
+
+폴더({folders})마다 `0_먼저읽기.md`가 있어요. 앞 장부터 차례로, 각 폴더의 자료만 보고 그 폴더의 0_먼저읽기.md와 지시서대로 만들어 주세요. 장끼리 자료를 섞지 않아요.
+
+결과 파일: 장마다 {outputs}
+- **폴더를 직접 열고 저장할 수 있으면**: 이 `보낸것/` 폴더 옆의 `받은것/<장>/`에 위 이름 그대로 저장해 주세요(예: `받은것/{first}/{first_out}`). 다른 파일과 코드는 고치지 않아요.
+- **아니면**: 다운로드할 수 있는 파일로, 이름 앞에 장을 붙여 주세요(예: `{first}_{first_out}`). 길어서 한 번에 못 쓰면 끊긴 곳을 말해 주세요. "계속"이라고 하면 이어서 써요.
 """
 
+TITLES = {"펫쌤_문제": "펫쌤 세 쌤 설명 · 문제 만들기", "펫쌤": "펫쌤 세 쌤 설명 만들기", "강조": "수업 강조 만들기"}
 
-def add_chapter(z: zipfile.ZipFile, base: Path, cfg: dict, subject: str, chapter: str, only_supp: bool, prefix: str) -> int:
-    """한 장의 자료를 zip에 담는다 (prefix = 여러 장이면 "7장/")"""
+
+def chapter_files(base: Path, cfg: dict, subject: str, chapter: str, kind: str) -> tuple[dict[str, bytes], int]:
+    """한 장에 넣을 파일 {zip 안 경로: 내용}과 항목 수"""
     ch = cfg["chapters"][chapter]
     work = base / "Work" / chapter
     skeleton = (work / "뼈대.md").read_text(encoding="utf-8")
     items = sum(1 for line in skeleton.splitlines() if line.startswith("▸ "))
     units = sum(1 for line in skeleton.splitlines() if line.startswith("### "))
-    guide = ROOT / "tools" / "workflow" / "지시서"
-    if only_supp:
-        z.writestr(prefix + "0_먼저읽기.md", PROMPT_SUPP.format(subject=subject, chapter=chapter, items=items, units=units))
-        if (work / "펫쌤.md").exists():
-            z.write(work / "펫쌤.md", prefix + "이전_펫쌤.md")
-    else:
-        z.writestr(prefix + "0_먼저읽기.md", PROMPT.format(subject=subject, chapter=chapter, items=items))
-        z.write(guide / "문제.md", prefix + "지시서_문제.md")
-    z.write(guide / "펫쌤.md", prefix + "지시서_펫쌤.md")
-    z.writestr(prefix + "뼈대.md", skeleton)
+    files: dict[str, bytes] = {
+        "0_먼저읽기.md": CHAPTER_PROMPT[kind].format(subject=subject, chapter=chapter, items=items, units=units).encode("utf-8"),
+        "뼈대.md": skeleton.encode("utf-8"),
+    }
+    for g in KINDS[kind]["guides"]:
+        files[f"지시서_{g}"] = (GUIDE / g).read_bytes()
     for date, path in ch["lectures"].items():
-        z.write(base / path, f"{prefix}전사본_{date}.txt")
-    if not only_supp and (work / "연습문제.md").exists():
-        z.write(work / "연습문제.md", prefix + "연습문제.md")
-    return items
+        files[f"전사본_{date}.txt"] = (base / path).read_bytes()
+    if kind == "펫쌤_문제" and (work / "연습문제.md").exists():
+        files["연습문제.md"] = (work / "연습문제.md").read_bytes()
+    return files, items
 
 
-MULTI = """# {subject} {chapters} — 한 번에 만들기
-
-폴더({folders})마다 `0_먼저읽기.md`가 있어요. 각 폴더의 자료만 보고, 그 폴더의 0_먼저읽기.md와 지시서대로 만들어 주세요.
-결과는 **다운로드할 수 있는 파일**로: {outputs} (또는 그 파일들을 담은 zip).
-- 앞 장부터 차례로. 길어서 한 번에 못 쓰면 이어서 써 달라고 하면 돼요.
-- 장끼리 자료를 섞지 않아요(각 장의 결과에는 그 장 뼈대의 키만).
-"""
+def next_folder(base: Path, kind: str, chapters: list[str]) -> Path:
+    root = base / "Work" / "맡김"
+    root.mkdir(parents=True, exist_ok=True)
+    nums = [int(p.name.split("_")[0]) for p in root.iterdir() if p.is_dir() and p.name.split("_")[0].isdigit()]
+    n = max(nums, default=0) + 1
+    span = f"{chapters[0]}" if len(chapters) == 1 else f"{chapters[0]}-{chapters[-1]}"
+    return root / f"{n:02d}_{datetime.now():%Y-%m-%d}_{kind}_{span}"
 
 
 def main() -> None:
-    """python -I tools/workflow/make_zip.py <과목> <장> [<장> …] [--펫쌤]  — 장이 여럿이면 zip 하나에 장별 폴더로"""
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    only_supp = "--펫쌤" in sys.argv[1:]
+    argv = sys.argv[1:]
+    memo = ""
+    if "--메모" in argv:
+        i = argv.index("--메모")
+        memo = " ".join(argv[i + 1:])
+        argv = argv[:i]
+    args = [a for a in argv if not a.startswith("--")]
+    kind = "강조" if "--강조" in argv else "펫쌤" if "--펫쌤" in argv else "펫쌤_문제"
     subject, chapters = args[0], args[1:]
     base = ROOT / subject
     cfg = json.loads((base / "Work" / "과목.json").read_text(encoding="utf-8"))
-    kind = "펫쌤" if only_supp else "펫쌤_문제"
-    multi = len(chapters) > 1
-    out = (base / "Work" / "zip" / f"{subject}_{'-'.join(chapters)}_{kind}.zip") if multi else (base / "Work" / chapters[0] / "zip" / f"{chapters[0]}_{kind}.zip")
-    out.parent.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
-        total = 0
-        for c in chapters:
-            total += add_chapter(z, base, cfg, subject, c, only_supp, f"{c}/" if multi else "")
-        if multi:
-            pets = ["펫쌤_딱쌤.md", "펫쌤_다정쌤.md", "펫쌤_야야쌤.md", "강조.md"]
-            names = pets if only_supp else [*pets, "문제.md"]
-            outputs = ", ".join(f"`{c}_{n}`" for c in chapters for n in names)
-            z.writestr("0_먼저읽기.md", MULTI.format(subject=subject, chapters="·".join(chapters), folders=", ".join(f"`{c}/`" for c in chapters), outputs=outputs))
-    print(f"{out} ({out.stat().st_size // 1024}KB, 항목 {total}개)")
+
+    folder = next_folder(base, kind, chapters)
+    sent = folder / "보낸것"
+    sent.mkdir(parents=True)
+    outputs = KINDS[kind]["outputs"]
+    total = 0
+    all_files: dict[str, bytes] = {}
+    for c in chapters:
+        files, items = chapter_files(base, cfg, subject, c, kind)
+        total += items
+        all_files.update({f"{c}/{k}": v for k, v in files.items()})
+        (folder / "받은것" / c).mkdir(parents=True)
+    all_files["0_먼저읽기.md"] = TOP.format(
+        subject=subject, chapters="·".join(chapters), title=TITLES[kind], folders=", ".join(f"`{c}/`" for c in chapters),
+        outputs=", ".join(f"`{o}`" for o in outputs), first=chapters[0], first_out=outputs[0],
+    ).encode("utf-8")
+
+    with zipfile.ZipFile(folder / "보낸것.zip", "w", zipfile.ZIP_DEFLATED) as z:
+        for name, data in all_files.items():
+            z.writestr(name, data)
+            (sent / name).parent.mkdir(parents=True, exist_ok=True)
+            (sent / name).write_bytes(data)
+    (folder / "기록.md").write_text(
+        f"# {folder.name}\n\n- 만든 때: {datetime.now():%Y-%m-%d %H:%M}\n- 종류: {TITLES[kind]}\n- 장: {', '.join(chapters)} (항목 {total}개)\n"
+        f"- 결과 파일: 장마다 {', '.join(outputs)}\n- 맡긴 곳: {memo or '(적어 두기)'}\n- 결과: (검사·반영 뒤 적기)\n",
+        encoding="utf-8",
+    )
+    print(f"{folder}\n  보낸것.zip ({(folder / '보낸것.zip').stat().st_size // 1024}KB, 항목 {total}개) · 결과는 받은것/<장>/")
 
 
 if __name__ == "__main__":
