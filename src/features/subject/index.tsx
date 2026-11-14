@@ -5,7 +5,7 @@
  * 오답노트: 지금까지 만든 문제 전부를 틀린·안 푼·별표·전부로 다시 푼다.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, ListTree } from 'lucide-react';
 import type { SubjectScreenProps } from '../../app/contracts';
 import { ancestorsOf, buildTree, computeMastery, currentExam, findNode, quizBuckets, unappliedLectures, unitsInScope } from '../../core';
 import { useAssetUrls, useData, useSubjectSnapshot } from '../../data/DataProvider';
@@ -27,6 +27,7 @@ import { useUploads } from './magic/uploads';
 import { SubjectViewContext, loadShowNotes, loadShowSources, loadVoice, saveShowNotes, saveShowSources, saveVoice } from './notes/view';
 import { PetToggle, SettingsMenu } from './notes/PetMenu';
 import './subject.css';
+import './phone.css';
 
 const EXAM_LABEL = { 'open-book': '오픈북', 'closed-book': '클로즈북', undecided: '방식 미정' } as const;
 
@@ -64,6 +65,8 @@ export function SubjectScreen({ target, onHome, canEdit = true, prefs, onPrefs, 
   const [activeUnitId, setActiveUnitId] = useState<Id | null>(() => target.nodeId ?? loadLastUnit(target.subjectId));
   const [side, setSide] = useState<Side>(target.challenge ? { kind: 'solve', scopeId: target.nodeId ?? null, visit: 0 } : target.vault ? { kind: 'magic' } : { kind: 'postit' });
   const [notePick, setNotePick] = useState<Id | null>(null); // 📒 문제집에서 고른 문제
+  // 폰: 목차는 ☰ 서랍 — 열어서 고르면 닫힌다 (PC는 늘 1열)
+  const [tocOpen, setTocOpen] = useState(false);
   // 지금 푸는 문제: 클로즈북 5지선다면 2열을 흐리게
   const [solvingQuiz, setSolvingQuiz] = useState<{ quiz?: Quiz; graded: boolean }>({ graded: false });
 
@@ -102,6 +105,7 @@ export function SubjectScreen({ target, onHome, canEdit = true, prefs, onPrefs, 
   const wrongCount = quizBuckets(snap).wrong.length;
 
   function select(id: Id | null) {
+    setTocOpen(false);
     setSelectedId(id);
     setFocusUnitId(id);
     const n = id ? findNode(tree, id) : null;
@@ -158,7 +162,12 @@ export function SubjectScreen({ target, onHome, canEdit = true, prefs, onPrefs, 
           <button role="tab" aria-selected={tab === 'study'} onClick={() => setTab('study')}>📖 개념</button>
           <button role="tab" data-tour="notes" aria-selected={tab === 'notes'} onClick={() => setTab('notes')}>📒 오답노트{wrongCount > 0 && <span className="tab-badge">{wrongCount}</span>}</button>
         </div>
+        <button type="button" className="toc-open-btn" onClick={() => setTocOpen(!tocOpen)} aria-expanded={tocOpen} aria-label="목차 열기">
+          <ListTree size={16} aria-hidden /><span>{selected?.label ?? '전체'}</span>
+        </button>
         <span className="subject-spacer" />
+        {/* PC는 머리줄에 그대로(display: contents), 폰은 화면 아래 고정 막대 */}
+        <div className="subject-tools">
         <span className="news-slot" />
         <span className="listen-host" ref={setListenHost} />
         <PetToggle showNotes={showNotes} voice={shownVoice} onShow={pickNotes} />
@@ -173,13 +182,15 @@ export function SubjectScreen({ target, onHome, canEdit = true, prefs, onPrefs, 
           aria-label="문제 도전: 지금 범위의 문제 풀기" title={tree.length ? '⚔️ 문제 도전: 목차에서 고른 범위(없으면 지금 단원)의 문제 풀기' : '목차가 생기면 문제를 풀 수 있어요'}>
           ⚔️
         </button>
-        <SettingsMenu voice={shownVoice} hasHype={hasHype} onVoice={pickVoice} showSources={showSources} onSources={pickSources} account={account} />
         <button className="magic-btn" onClick={() => { setTab('study'); setSide({ kind: 'postit' }); setTouring(true); }} aria-label="사용법 다시 보기" title="사용법 다시 보기">❔</button>
+        </div>
+        <SettingsMenu voice={shownVoice} hasHype={hasHype} onVoice={pickVoice} showSources={showSources} onSources={pickSources} account={account} />
       </header>
       {touring && tab === 'study' && tree.length > 0 && <SubjectTour onClose={() => setTouring(false)} />}
 
       <div className={`subject-grid mode-${mode}`}>
-        <aside className="col col-1 col-scroll" data-tour="toc">
+        {tocOpen && <button type="button" className="toc-backdrop" onClick={() => setTocOpen(false)} aria-label="목차 닫기" />}
+        <aside className={`col col-1 col-scroll ${tocOpen ? 'toc-open' : ''}`} data-tour="toc">
           <Toc
             title={snap.subject.name}
             subjectId={snap.subject.id}
@@ -207,7 +218,7 @@ export function SubjectScreen({ target, onHome, canEdit = true, prefs, onPrefs, 
               <Workbook snap={snap} units={unitsInScope(tree, selected ? [selected.id] : undefined)} title={`📒 ${selected?.label ?? snap.subject.name} 문제집`}
                 picked={notePick} onPick={(q) => setNotePick(q.id)} />
             </main>
-            <aside className="col col-scroll col-3">
+            <aside className={`col col-scroll col-3 ${notePick ? 'sheet' : 'sheet-idle'}`}>
               {notePick
                 ? <QuizPanel key={notePick} snap={snap} unitIds={notesUnitIds} scopeTitle={selected?.label ?? '과목 전체'} title="📒 문제집" initialFilter="all" onlyIds={[notePick]}
                     onClose={() => setNotePick(null)} urls={urls} />
@@ -232,7 +243,8 @@ export function SubjectScreen({ target, onHome, canEdit = true, prefs, onPrefs, 
                   renderSide={inlinePostits ? (node) => <Postits snap={snap} unit={node} urls={urls} /> : undefined} />
               )}
             </main>
-            {!inlinePostits && <aside className="col col-scroll col-3">{sidePanel}</aside>}
+            {/* 폰: 문제·🪄는 아래에서 올라오는 시트, 포스트잇만 있을 땐 숨김(단원 아래에 붙어 있다) */}
+            {!inlinePostits && <aside className={`col col-scroll col-3 ${side.kind === 'postit' ? 'sheet-idle' : 'sheet'}`}>{sidePanel}</aside>}
           </>
         )}
       </div>

@@ -1,0 +1,50 @@
+/* 학습 화면 — 폰(좁은 화면) 배치. 장면 판의 A·C·D·E.
+ * 머리줄은 ← · 탭 · ☰ 목차 · ⚙️만, 나머지 버튼은 아래 고정 막대.
+ * 목차는 왼쪽 서랍, 3열(문제·🪄·📒 풀이)은 아래에서 올라오는 시트. 본문은 화면 폭을 다 쓴다. */
+
+/* PC: 묶음은 없는 것처럼 — 버튼이 머리줄에 그대로 선다 */
+.subject-tools { display: contents; }
+.toc-open-btn, .toc-backdrop { display: none; }
+
+@media (max-width: 760px) {
+  .subject { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
+
+  /* A 머리줄: 한 줄 */
+  .subject-top { flex-wrap: nowrap; gap: var(--space-2); height: var(--header-height); padding: 0 var(--space-2); position: sticky; top: 0; z-index: 30; }
+  .subject-top .lens button { padding: 6px 10px; }
+  .toc-open-btn { display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 30vw; min-height: 34px; padding: 0 var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius-pill); background: var(--color-surface); color: var(--color-text); font: inherit; font-size: var(--text-xs); font-weight: 700; cursor: pointer; }
+  .toc-open-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .toc-open-btn[aria-expanded='true'] { border-color: var(--color-accent); color: var(--color-accent); }
+  .subject-top .subject-spacer { margin-left: auto; }
+
+  /* A 나머지 버튼: 아래 고정 막대 */
+  .subject-tools { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: flex; align-items: center; justify-content: space-around; gap: var(--space-1); padding: var(--space-2) var(--space-2) calc(var(--space-2) + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--color-border); background: var(--color-surface); overflow-x: auto; }
+  .subject-tools .news-slot:empty { display: none; }
+  .subject-tools .listen { flex: none; }
+  /* 관리자 전환은 막대 위로 */
+  body:has(.subject-tools) .mode-switch { bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
+
+  /* D 목차: 서랍 */
+  .subject-grid .col-1 { display: none; }
+  .subject-grid .col-1.toc-open { display: block; position: fixed; top: var(--header-height); left: 0; bottom: 0; z-index: 45; width: min(86vw, 340px); max-height: none; overflow-y: auto; border-right: 1px solid var(--color-border); border-bottom: 0; box-shadow: var(--shadow-card); }
+  .toc-backdrop { display: block; position: fixed; inset: var(--header-height) 0 0 0; z-index: 44; border: 0; padding: 0; background: rgb(0 0 0 / 0.35); cursor: pointer; }
+
+  /* C 본문: 화면 폭을 다 쓴다, 포스트잇은 단원 아래 */
+  .col-2 { padding: var(--space-3) var(--space-3) var(--space-6); }
+  .read { max-width: 100%; }
+  .read-row, .read-unit.with-side { grid-template-columns: minmax(0, 1fr); }
+  .read-main { padding: var(--space-2) 0; }
+  .read-main > * { max-width: 100%; }
+  .read-side { border-left: 0; padding: 0 0 var(--space-3); background: none; }
+  .read-unit.with-side > .read-side { padding: 0 0 var(--space-3); }
+  /* 포스트잇이 단원 옆에 붙는 읽기는 2열 여백이 없어 여기서 준다 */
+  .col-2.with-postits { padding: 0; }
+  .with-postits .read-main { padding: var(--space-2) var(--space-3); }
+  .with-postits .read-side, .with-postits .read-unit.with-side > .read-side { padding: 0 var(--space-3) var(--space-3); }
+  .unit-rail { position: static; flex-direction: row; opacity: 1; margin: var(--space-1) 0 0; }
+
+  /* E 3열: 할 일이 있을 때만 아래 시트, 포스트잇뿐이면 숨김 */
+  .subject-grid .col-3.sheet-idle { display: none; }
+  .subject-grid .col-3.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; max-height: 86vh; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--color-border); border-bottom: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; box-shadow: 0 -8px 28px rgb(0 0 0 / 0.18); padding: var(--space-4) var(--space-3) calc(var(--space-4) + env(safe-area-inset-bottom, 0px)); }
+  .subject-grid .col-3.sheet::before { content: ''; display: block; width: 40px; height: 4px; margin: -6px auto var(--space-3); border-radius: 2px; background: var(--color-border-strong, var(--color-border)); }
+}

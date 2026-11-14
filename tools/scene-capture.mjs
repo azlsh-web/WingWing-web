@@ -35,6 +35,7 @@ const byText=(t,sel='button')=>[...document.querySelectorAll(sel)].find(b=>b.tex
 const click=async(el,ms=700)=>{ if(!el) throw new Error('없음'); el.click(); await sl(ms); };
 const skip=async()=>{ for(let i=0;i<3;i++){ const b=byText('건너뛰기'); if(!b) break; b.click(); await sl(300);} };
 await skip();
+const pickF=async()=>{ const f=[...document.querySelectorAll('.fp-btn:not([disabled])')]; await click(f[0],600); const st=[...document.querySelectorAll('.fp-sets button:not(.fp-make)')]; if(st[0]) await click(st[0],900); };
 const openSubject=async()=>{ await click(q('button[aria-label="학습 시작"]')||q('.side-go'),1500); await sl(1400); await skip(); };
 `;
 const SEEN = `localStorage.clear(); ['wingwing:tour-v1','wingwing:home-tour-v1'].forEach(k=>localStorage.setItem(k,'1')); localStorage.setItem('wingwing:news-seen', JSON.stringify(['*']));`;
@@ -47,12 +48,13 @@ const scenes = [
   { id: 'read-notes', q: '?viewer=1', steps: `await openSubject(); await click(q('.pet-menu button'),900);` },
   { id: 'settings', q: '?viewer=1', steps: `await openSubject(); await click(q('.set-menu button'),600);` },
   { id: 'listen', q: '?viewer=1', steps: `await openSubject(); await click(q('.listen-main')||byText('듣기'),1500);` },
-  { id: 'toc-pick', q: '?viewer=1', steps: `await openSubject(); const t=[...document.querySelectorAll('[data-tour="toc"] button')]; await click(t[1]||t[0],1000);` },
+  { id: 'toc-drawer', q: '?viewer=1', steps: `await openSubject(); const b=q('.toc-open-btn'); if(b&&getComputedStyle(b).display!=='none') await click(b,700);` },
+  { id: 'toc-pick', q: '?viewer=1', steps: `await openSubject(); const b=q('.toc-open-btn'); if(b&&getComputedStyle(b).display!=='none') await click(b,700); const t=[...document.querySelectorAll('[data-tour="toc"] .toc-label')]; await click(t[1]||t[0],1000);` },
   { id: 'solve-pick', q: '?viewer=1', steps: `await openSubject(); await click(q('[data-tour="challenge"]'),1000);` },
-  { id: 'solve', q: '?viewer=1', steps: `await openSubject(); await click(q('[data-tour="challenge"]'),900); await click(byText('OX')||byText('전체')||byText('풀기'),1000);` },
-  { id: 'solve-graded', q: '?viewer=1', steps: `await openSubject(); await click(q('[data-tour="challenge"]'),900); await click(byText('OX')||byText('전체')||byText('풀기'),1000); const c=[...document.querySelectorAll('.quiz button, [class*="choice"] button, button[class*="choice"]')]; await click(c[0],500); const g=byText('채점'); if(g) await click(g,900);` },
+  { id: 'solve', q: '?viewer=1', steps: `await openSubject(); await click(q('[data-tour="challenge"]'),900); await pickF();` },
+  { id: 'solve-graded', q: '?viewer=1', steps: `await openSubject(); await click(q('[data-tour="challenge"]'),900); await pickF(); const c=[...document.querySelectorAll('.quiz button, [class*="choice"] button, button[class*="choice"]')]; await click(c[0],500); const g=byText('채점'); if(g) await click(g,900);` },
   { id: 'wrongnote', q: '?viewer=1', steps: `await openSubject(); await click(q('[data-tour="notes"]'),1200);` },
-  { id: 'myquiz', q: '?viewer=1', steps: `await openSubject(); await click(q('[data-tour="challenge"]'),900); await click(byText('내 문제 만들기'),1000);` },
+  { id: 'myquiz', q: '?viewer=1', steps: `await openSubject(); await click(q('[data-tour="challenge"]'),900); const f=[...document.querySelectorAll('.fp-btn:not([disabled])')]; await click(f[0],600); await click(q('.fp-make')||byText('내 문제 만들기'),1000);` },
   { id: 'magic', q: '', steps: `await openSubject(); const m=[...document.querySelectorAll('.subject-top button')].find(b=>(b.getAttribute('aria-label')||b.title||'').includes('마술')); await click(m,1200);`, pcOnly: true },
   { id: 'subject-admin', q: '', steps: `await openSubject();`, pcOnly: true },
 ];

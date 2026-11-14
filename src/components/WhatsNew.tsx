@@ -88,7 +88,7 @@ export default function WhatsNew() {
     <>
       {slot && fresh && createPortal(
         <button type="button" className="news-btn" onClick={open} aria-label={`새 기능 알아보기 (안 본 소식 ${unseen.length}개)`} title="새 기능 알아보기">
-          ✨ 새 기능<span className="news-dot" aria-hidden />
+          ✨<span className="news-label"> 새 기능</span><span className="news-dot" aria-hidden />
         </button>,
         slot,
       )}

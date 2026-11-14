@@ -264,3 +264,22 @@
 .home-soon { margin-top: var(--space-6) !important; font-size: var(--text-sm); }
 /* 좁은 화면은 과목 목록이 위에 온다 */
 @media (max-width: 760px) { .home-hint .wide { display: none; } .home-hint .narrow { display: inline; } }
+
+/* 폰(좁은 화면) — 장면 판의 A·B·F */
+@media (max-width: 760px) {
+  /* B 1열은 과목 줄 높이만큼, 안내는 바로 아래 */
+  .home { grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--header-height) auto auto; height: auto; min-height: 100%; }
+  .home-side { padding: var(--space-3); overflow: visible; }
+  .side-add { margin-top: var(--space-2); }
+  .home-hint { margin-top: var(--space-4); }
+  /* A 머리줄 한 줄: 간격 줄이고 ✨는 아이콘만 */
+  .home-top { gap: var(--space-2); padding: 0 var(--space-3); }
+  .home-brand { font-size: var(--text-md); }
+  .term-select { min-width: 0; max-width: 42vw; padding: 4px 6px; font-size: var(--text-sm); }
+  .home-top .news-label { display: none; }
+  .home-top .news-btn { padding: 0 10px; }
+  /* F 관리 모드 과목 카드: 넘치지 않게 */
+  .mg-card { min-width: 0; padding: var(--space-3); }
+  .mg-head h2 { flex: 1 1 100%; min-width: 0; overflow-wrap: anywhere; }
+  .mg-head .mg-spacer { display: none; }
+}
