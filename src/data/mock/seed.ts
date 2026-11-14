@@ -292,6 +292,8 @@ plan.forEach(([qn, day, correct], i) => {
     id: sid(6, i + 1),
     userId: MOCK_USER_ID,
     quizId: quiz.id,
+    solveId: sid(6, i + 1),
+    peeked: false,
     selectedChoice: correct ? quiz.answerIndex : wrongChoice,
     isCorrect: correct,
     at,

@@ -113,7 +113,8 @@ export interface DataPort {
   reportQuiz(quizId: Id, message: string): Promise<void>;
   listQuizReports(): Promise<QuizReport[]>;
   resolveQuizReport(reportId: Id, action: 'retire' | 'dismiss'): Promise<void>;
-  addAttempt(input: Pick<QuizAttempt, 'quizId' | 'selectedChoice' | 'isCorrect' | 'contentHash'>): Promise<QuizAttempt>;
+  /** 선지를 고를 때마다 한 줄. solveId는 풀이를 시작할 때 화면이 만든 UUID(한 풀이 동안 같음) */
+  addAttempt(input: Pick<QuizAttempt, 'quizId' | 'solveId' | 'selectedChoice' | 'isCorrect' | 'peeked' | 'contentHash'>): Promise<QuizAttempt>;
   saveQuizUserState(input: { quizId: Id; bookmarked?: boolean; feedbackMemo?: string }): Promise<QuizUserState>;
 
   // 수업 기록

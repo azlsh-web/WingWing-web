@@ -60,9 +60,9 @@ describe('HTTP 데이터 포트', () => {
   });
   it('풀이는 API로 (user_id는 보내지 않는다 — 서버가 토큰으로 정한다)', async () => {
     const { port, calls } = setup('user');
-    const a = await port.addAttempt({ quizId: 'q', selectedChoice: 2, isCorrect: true, contentHash: 'h' });
+    const a = await port.addAttempt({ quizId: 'q', solveId: 's', peeked: false, selectedChoice: 2, isCorrect: true, contentHash: 'h' });
     expect(a).toMatchObject({ id: 'a', quizId: 'q', isCorrect: true });
-    expect(calls[0]?.body).toEqual({ quiz_id: 'q', selected_choice: 2, is_correct: true, content_hash: 'h' });
+    expect(calls[0]?.body).toEqual({ quiz_id: 'q', solve_id: 's', peeked: false, selected_choice: 2, is_correct: true, content_hash: 'h' });
   });
   it('그림 주소는 서버가 서명하고, 같은 그림은 다시 묻지 않는다', async () => {
     const { port, calls } = setup('user');

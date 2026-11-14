@@ -221,7 +221,7 @@ export async function createDemoSubject(port: DataPort): Promise<Id> {
   for (const [i, q] of after.quizzes.entries()) {
     const right = q.answerIndex ?? 0;
     const wrong = i % 3 === 1;
-    await port.addAttempt({ quizId: q.id, selectedChoice: wrong ? (right + 1) % Math.max(2, q.choices.length || 2) : right, isCorrect: !wrong, contentHash: q.contentHash });
+    await port.addAttempt({ quizId: q.id, solveId: crypto.randomUUID(), peeked: false, selectedChoice: wrong ? (right + 1) % Math.max(2, q.choices.length || 2) : right, isCorrect: !wrong, contentHash: q.contentHash });
   }
 
   // 포스트잇 · 펜 표시 (1.1.1)

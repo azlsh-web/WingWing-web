@@ -3,6 +3,8 @@ export { buildTree, findNode, unitsUnder, unitsInScope, ancestorsOf, comparePosi
 export { positionBetween, positionsBetween } from './position';
 export { contentHash, quizHash } from './hash';
 export { computeMastery, latestResults, masteryPercent, quizUnits } from './mastery';
+export { resultOf, solvesOf, solveHistory, lastResult, tallySolves } from './solve';
+export type { Solve } from './solve';
 export { liveSlot, progressUnitId, quizBuckets, inQuizSet, unappliedLectures, unitsWithoutQuiz, currentExam, ringOf, activityByDay, activeQuizzes, localDate } from './insights';
 export type { QuizBuckets, Ring, DayActivity } from './insights';
 export { clockNow, setClock } from './clock';

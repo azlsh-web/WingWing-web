@@ -13,10 +13,10 @@ describe('문제 풀이 기록', () => {
     const initial = await port.getSnapshot(SEED_SUBJECT_ID);
     const quiz = initial.quizzes.find((q) => q.format === 'ox')!;
     const before = initial.attempts.filter((a) => a.quizId === quiz.id).length;
-    await port.addAttempt({ quizId: quiz.id, selectedChoice: 0, isCorrect: false, contentHash: quiz.contentHash });
+    await port.addAttempt({ quizId: quiz.id, solveId: crypto.randomUUID(), peeked: false, selectedChoice: 0, isCorrect: false, contentHash: quiz.contentHash });
     const wrong = await createMockPort({ store }).getSnapshot(SEED_SUBJECT_ID);
     expect(latestResults(wrong.attempts).get(quiz.id)).toBe(false);
-    await port.addAttempt({ quizId: quiz.id, selectedChoice: quiz.answerIndex, isCorrect: true, contentHash: quiz.contentHash });
+    await port.addAttempt({ quizId: quiz.id, solveId: crypto.randomUUID(), peeked: false, selectedChoice: quiz.answerIndex, isCorrect: true, contentHash: quiz.contentHash });
     const restored = await createMockPort({ store }).getSnapshot(SEED_SUBJECT_ID);
     expect(restored.attempts.filter((a) => a.quizId === quiz.id)).toHaveLength(before + 2);
     expect(latestResults(restored.attempts).get(quiz.id)).toBe(true);
@@ -29,7 +29,7 @@ describe('문제 풀이 기록', () => {
     const port = createMockPort({ store });
     const initial = await port.getSnapshot(SEED_SUBJECT_ID);
     const quiz = initial.quizzes.find((q) => q.format === 'short')!;
-    const attempt = await port.addAttempt({ quizId: quiz.id, selectedChoice: null, isCorrect: false, contentHash: quiz.contentHash });
+    const attempt = await port.addAttempt({ quizId: quiz.id, solveId: crypto.randomUUID(), peeked: false, selectedChoice: null, isCorrect: false, contentHash: quiz.contentHash });
     await port.saveQuizUserState({ quizId: quiz.id, bookmarked: true });
     await port.saveQuizUserState({ quizId: quiz.id, feedbackMemo: '명령어를 다시 확인하기' });
     const restored = await createMockPort({ store }).getSnapshot(SEED_SUBJECT_ID);

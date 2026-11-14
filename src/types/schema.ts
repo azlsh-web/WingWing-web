@@ -283,16 +283,24 @@ export type Quiz = {
 // 7. 문제 — 사용자 기록 (콘텐츠와 분리, Fork 시 복사하지 않음)
 // ───────────────────────────────────────────────────────────
 
-/** 풀 때마다 1행 추가. 고치지 않는다. */
+/** 선지를 고를 때마다 1행 추가. 고치지 않는다.
+ *  한 번 푸는 동안 고른 행들은 solveId가 같다(틀리고 다시 고른 것도). 그 풀이의 결과는 첫 고름으로 정한다(core/solve). */
 export type QuizAttempt = {
   id: Id;
   userId: Id;
   quizId: Id;
+  /** 한 번 푼 것 묶기. 11-15 전 기록은 행마다 자기 id(= 풀이 하나에 한 줄) */
+  solveId: Id;
   selectedChoice: number | null; // short는 null
   isCorrect: boolean; // short는 자기 채점 결과
+  /** 이 고름 전에 이 풀이에서 컨닝(펫쌤 누름)했나. 첫 고름에 true면 맞아도 △ */
+  peeked: boolean;
   at: IsoDateTime;
-  contentHash: string; // 풀 당시 문제의 해시
+  contentHash: string; // 풀 당시 문제의 해시. 지금 문제와 다르면 그 기록은 감춘다
 };
+
+/** 풀이 하나의 결과(계산값, 저장 안 함): o 첫 고름 맞음 · peek 컨닝하고 맞음(△) · x 첫 고름 틀림(고쳐 맞혀도 x) */
+export type SolveResult = 'o' | 'peek' | 'x';
 
 export type QuizUserState = {
   userId: Id;

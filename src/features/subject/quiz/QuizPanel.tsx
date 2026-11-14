@@ -163,7 +163,7 @@ function QuizCard({ quiz, snap, urls, grade, pad, onPad, onGraded, onRetry, onNe
   }
 
   async function submit(correct: boolean) {
-    const ok = await mutate(() => port.addAttempt({ quizId: quiz.id, selectedChoice: picked, isCorrect: correct, contentHash: quiz.contentHash }));
+    const ok = await mutate(() => port.addAttempt({ quizId: quiz.id, solveId: crypto.randomUUID(), peeked: false, selectedChoice: picked, isCorrect: correct, contentHash: quiz.contentHash }));
     if (ok) onGraded({ picked, correct });
   }
 
