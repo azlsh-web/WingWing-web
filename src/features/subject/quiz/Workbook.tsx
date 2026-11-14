@@ -42,21 +42,12 @@ export function Workbook({ snap, units, title, picked, onPick }: { snap: Subject
   return (
     <div className="wb">
       <h1 className="wb-title">{title}</h1>
-      {inScope.some((q) => q.authorId) && (() => {
-        const authors = [...new Set(inScope.map((q) => q.authorId).filter((x): x is Id => !!x))];
-        const sets: { id: QuizSet; label: string }[] = [{ id: null, label: '전부' }, { id: 'official', label: 'WingWing 공식' },
-          ...authors.map((id) => ({ id, label: `✍️ ${snap.authors?.find((a) => a.id === id)?.nickname ?? '친구'}` }))];
-        return (
-          <div className="wb-filters" role="radiogroup" aria-label="문제집">
-            {sets.map((x) => <button key={String(x.id)} role="radio" aria-checked={set === x.id} className={set === x.id ? 'on' : ''} onClick={() => setSet(x.id)}>{x.label} <b>{inScope.filter((q) => inQuizSet(q, x.id)).length}</b></button>)}
-          </div>
-        );
-      })()}
+      {/* 유형 먼저, 그다음 그 유형이 있는 문제집 (⚔️ 문제 도전과 같은 순서) */}
       <div className="wb-filters" role="group" aria-label="문제 거르기">
         {PICKS.map((f) => {
           const n = inScope.filter((q) => (f === 'all' || q.format === f) && (!wrongOnly || latestAll.get(q.id) === false)).length;
           return (
-            <button key={f} aria-pressed={format === f} className={format === f ? 'on' : ''} disabled={!n && format !== f} onClick={() => setFormat(f)}>
+            <button key={f} aria-pressed={format === f} className={format === f ? 'on' : ''} disabled={!n && format !== f} onClick={() => { setFormat(f); setSet(null); }}>
               {f === 'all' ? '전부' : FORMAT_SHORT[f]} <b>{n}</b>
             </button>
           );
@@ -64,6 +55,19 @@ export function Workbook({ snap, units, title, picked, onPick }: { snap: Subject
         <button aria-pressed={wrongOnly} className={`wb-wrong ${wrongOnly ? 'on' : ''}`} onClick={() => setWrongOnly(!wrongOnly)}>✖ 틀린 것만</button>
         {inScope.some((q) => me && q.authorId === me) && <button aria-pressed={mineOnly} className={mineOnly ? 'on' : ''} onClick={() => setMineOnly(!mineOnly)}>✍️ 내 문제</button>}
       </div>
+      {inScope.some((q) => q.authorId) && (() => {
+        const ofFormat = inScope.filter((q) => format === 'all' || q.format === format);
+        const authors = [...new Set(ofFormat.map((q) => q.authorId).filter((x): x is Id => !!x))];
+        const sets = [{ id: 'official' as QuizSet, label: 'WingWing 공식' },
+          ...authors.map((id) => ({ id: id as QuizSet, label: `✍️ ${snap.authors?.find((a) => a.id === id)?.nickname ?? '친구'}` })),
+          { id: null as QuizSet, label: '전부' }]
+          .map((x) => ({ ...x, n: ofFormat.filter((q) => inQuizSet(q, x.id)).length })).filter((x) => x.n > 0 || x.id === null);
+        return (
+          <div className="wb-filters" role="radiogroup" aria-label="문제집">
+            {sets.map((x) => <button key={String(x.id)} role="radio" aria-checked={set === x.id} className={set === x.id ? 'on' : ''} onClick={() => setSet(x.id)}>{x.label} <b>{x.n}</b></button>)}
+          </div>
+        );
+      })()}
       {!groups.length && <p className="muted">{inScope.length ? '고른 조건에 맞는 문제가 없어요.' : '이 범위에는 아직 문제가 없어요. 문제가 들어오면 여기서 풀 수 있어요.'}</p>}
       {groups.map(({ unit, quizzes, from }) => (
         <section key={unit.id} className="wb-unit">
