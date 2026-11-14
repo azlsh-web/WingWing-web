@@ -47,7 +47,7 @@ const scenes = [
   { id: 'read', q: '?viewer=1', steps: `await openSubject();` },
   { id: 'read-notes', q: '?viewer=1', steps: `await openSubject(); await click(q('.pet-menu button'),900);` },
   { id: 'settings', q: '?viewer=1', steps: `await openSubject(); await click(q('.subject [data-tour="settings"]'),800);` },
-  { id: 'listen', q: '?viewer=1', steps: `await openSubject(); await click(q('.listen-main')||byText('듣기'),1500);` },
+  { id: 'listen', q: '?viewer=1', steps: `await openSubject(); await click(q('.listen-main')||byText('듣기'),1500); const li=q('.read-box li'); if(li&&!q('.tts-li')) li.classList.add('tts-li');` },
   { id: 'toc-drawer', q: '?viewer=1', steps: `await openSubject(); const b=q('.toc-open-btn'); if(b&&getComputedStyle(b).display!=='none') await click(b,700);` },
   { id: 'toc-pick', q: '?viewer=1', steps: `await openSubject(); const b=q('.toc-open-btn'); if(b&&getComputedStyle(b).display!=='none') await click(b,700); const t=[...document.querySelectorAll('[data-tour="toc"] .toc-label')]; await click(t[1]||t[0],1000);` },
   { id: 'solve-pick', q: '?viewer=1', steps: `await openSubject(); await click(q('[data-tour="challenge"]'),1000);` },

@@ -77,6 +77,8 @@ export function SettingsPanel({ voice, voicesHere, onVoice, showSources, onSourc
         </div>
         <hr />
         <button className="set-help" onClick={onHelp}><span><strong>❔ 사용법 다시 보기</strong></span></button>
+        {/* ✨ 새 기능: 안 본 소식이 있을 때만 여기에 뜬다(WhatsNew가 그림), 다 보면 사라짐 */}
+        <span className="news-slot" />
         {account && <><hr /><p className="set-label">계정</p>{account}</>}
       </div>
     </section>

@@ -60,11 +60,14 @@
 .acct-btn span { display: grid; gap: 1px; }
 .acct-btn:hover { background: var(--color-accent-soft); }
 /* ✨ 새 기능 */
-.news-btn { position: relative; display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 12px; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); color: var(--color-text); font: inherit; font-size: var(--text-sm); cursor: pointer; white-space: nowrap; }
-/* 오른쪽 위 버튼 줄 맨 왼쪽 자리 (홈·학습 화면 머리줄에 .news-slot) */
-.news-slot { display: inline-flex; }
+/* ⚙️ 설정 패널 안 한 줄 (❔ 사용법 아래) */
+.news-row { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); padding: var(--space-2); border: 0; border-radius: var(--radius); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.news-row > span:first-child { display: grid; gap: 1px; }
+.news-row small { color: var(--color-text-muted); font-size: 0.8em; }
+/* 자리: ⚙️ 설정 패널의 ❔ 사용법 아래 */
+.news-slot { display: block; }
 .news-slot:empty { display: none; }
-.news-btn:hover { border-color: var(--color-accent); }
+.news-row:hover { background: var(--color-accent-soft); }
 .news-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--color-accent); }
 .news-list { margin: 0; padding-left: 1.1em; display: grid; gap: var(--space-2); }
 .news-list p { margin: 2px 0 0; }

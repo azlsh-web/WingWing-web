@@ -71,6 +71,12 @@ export function SubjectScreen({ target, onHome, canEdit = true, prefs, onPrefs, 
   const [notePick, setNotePick] = useState<Id | null>(null); // 📒 문제집에서 고른 문제
   // 폰: 목차는 ☰ 서랍 — 열어서 고르면 닫힌다 (PC는 늘 1열)
   const [tocOpen, setTocOpen] = useState(false);
+  // ⚙️ 안 ✨ 새 기능을 누르면 설정을 닫는다 (WhatsNew가 보내는 신호)
+  useEffect(() => {
+    const shut = () => setSide((s) => (s.kind === 'settings' ? { kind: 'postit' } : s));
+    window.addEventListener('wingwing:close-settings', shut);
+    return () => window.removeEventListener('wingwing:close-settings', shut);
+  }, []);
   // 지금 푸는 문제: 클로즈북 5지선다면 2열을 흐리게
   const [solvingQuiz, setSolvingQuiz] = useState<{ quiz?: Quiz; graded: boolean }>({ graded: false });
 
@@ -176,7 +182,6 @@ export function SubjectScreen({ target, onHome, canEdit = true, prefs, onPrefs, 
         <span className="subject-spacer" />
         {/* PC는 머리줄에 그대로(display: contents), 폰은 화면 아래 고정 막대 */}
         <div className="subject-tools">
-        <span className="news-slot" />
         <span className="listen-host" ref={setListenHost} />
         <PetToggle showNotes={showNotes} voice={voice} onShow={pickNotes} />
         {canEdit && (

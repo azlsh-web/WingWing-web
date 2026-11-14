@@ -1,5 +1,5 @@
 /**
- * ✨ 새 기능 알아보기 — 오른쪽 위 버튼 줄의 맨 왼쪽(화면 머리줄의 .news-slot 자리에 그린다). 사용법 안내처럼 화면에서 그 기능 자리를 하나씩 비추며 알려 준다.
+ * ✨ 새 기능 알아보기 — ⚙️ 설정 패널의 ❔ 사용법 바로 아래(.news-slot 자리에 그린다). 누르면 설정을 닫고, 사용법 안내처럼 화면에서 그 기능 자리를 하나씩 비추며 알려 준다.
  * 안 본 소식이 있을 때만 버튼이 뜬다(본 소식은 하나씩 기억, 다 보면 사라짐). 학습 화면에 처음 들어갈 때 한 번 저절로 보여 준다(처음 온 사람은 사용법 안내가 먼저라 건너뛴다).
  * 짚어 준 소식만 본 것으로 친다. 지금 화면 어디에도 자리가 없으면 글 목록으로. 새 기능을 배포할 때 NEWS 맨 앞에 더한다(제목이 곧 id).
  */
@@ -11,7 +11,9 @@ import { Tour, tourSeen, type TourStep } from '../ui/Tour';
 // 본 소식은 하나씩 기억한다: 다 봤으면 버튼이 사라지고, 안 본 소식이 있을 때만 남는다
 const SEEN_KEY = 'wingwing:news-seen';
 const LEGACY_KEY = 'wingwing:news-2026-11-14b'; // 예전엔 판(버전)째로 기억했다 — 그 판까지 본 사람은 그 소식들을 본 것으로
-const SUBJECT_TOUR_KEY = 'wingwing:tour-v1'; // 학습 화면 사용법 안내 (features/subject/Tour)
+const SUBJECT_TOUR_KEY = 'wingwing:tour-v1';
+/** 설정 패널을 닫아 달라는 신호 — 홈·학습 화면이 듣는다 */
+const CLOSE_SETTINGS = 'wingwing:close-settings'; // 학습 화면 사용법 안내 (features/subject/Tour)
 
 const NEWS: (TourStep & { date: string })[] = [
   { date: '11/14', target: '[data-tour="settings"]', title: '⚙️ 닉네임 · 로그아웃은 설정에', body: '왼쪽 아래 계정 표시가 없어졌어요. 닉네임 바꾸기와 로그아웃은 오른쪽 위 ⚙️ 설정에서 해요. 과목은 이제 전체 범위로, 마지막에 읽던 곳부터 열려요.' },
@@ -80,15 +82,19 @@ export default function WhatsNew() {
   // 짚어 준 것만 본 것으로 — 이 화면에 자리가 없던 소식은 남아 버튼도 남는다
   const close = () => { markSeen(showing); setMode('off'); };
   const open = () => {
-    const here = unseen.filter(onScreen);
-    if (here.length) { setShowing(here); setMode('tour'); } else { setShowing(unseen); setMode('list'); }
+    // 설정 패널(폰은 시트)이 화면을 가리지 않게 먼저 닫고, 다시 그려진 뒤 자리를 찾는다
+    window.dispatchEvent(new Event(CLOSE_SETTINGS));
+    window.setTimeout(() => {
+      const here = unseen.filter(onScreen);
+      if (here.length) { setShowing(here); setMode('tour'); } else { setShowing(unseen); setMode('list'); }
+    }, 300);
   };
 
   return (
     <>
       {slot && fresh && createPortal(
-        <button type="button" className="news-btn" onClick={open} aria-label={`새 기능 알아보기 (안 본 소식 ${unseen.length}개)`} title="새 기능 알아보기">
-          ✨<span className="news-label"> 새 기능</span><span className="news-dot" aria-hidden />
+        <button type="button" className="news-row" onClick={open} aria-label={`새 기능 알아보기 (안 본 소식 ${unseen.length}개)`}>
+          <span><strong>✨ 새 기능 알아보기</strong><small>안 본 소식 {unseen.length}개</small></span><span className="news-dot" aria-hidden />
         </button>,
         slot,
       )}

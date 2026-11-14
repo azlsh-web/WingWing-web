@@ -70,6 +70,7 @@ export function AccountSettings({ admin, onHelp }: { admin?: AdminControls; onHe
   return (
     <div className="acct-items">
       <button type="button" className="acct-btn" onClick={onHelp}><span><strong>❔ 사용법 다시 보기</strong></span></button>
+      <span className="news-slot" />
       <p className="acct-label">계정</p>
       <AccountItems admin={admin} />
     </div>

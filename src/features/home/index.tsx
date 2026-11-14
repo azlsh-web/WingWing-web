@@ -39,6 +39,12 @@ export function HomeScreen({ onOpen, renderMagic, canEdit = true, settings }: Ho
   const presencePort = useData();
   useEffect(() => { presencePort.reportPresence({ view: '홈' }); }, [presencePort]);
   const [side, setSide] = useState<HomeSide>(null);
+  // ⚙️ 안 ✨ 새 기능을 누르면 설정을 닫는다 (WhatsNew가 보내는 신호)
+  useEffect(() => {
+    const shut = () => setSide((s) => (s?.kind === 'settings' ? null : s));
+    window.addEventListener('wingwing:close-settings', shut);
+    return () => window.removeEventListener('wingwing:close-settings', shut);
+  }, []);
   const [managing, setManaging] = useState(false);
   const [deleting, setDeleting] = useState<SubjectSnapshot | null>(null);
   const [busy, setBusy] = useState(false);
@@ -155,7 +161,6 @@ export function HomeScreen({ onOpen, renderMagic, canEdit = true, settings }: Ho
           {termList.map((t) => <option key={termKey(t)} value={termKey(t)}>{termLabel(t)}</option>)}
         </select>
         <span className="home-spacer" />
-        <span className="news-slot" />
         <button className="home-help" data-tour="home-help" onClick={() => setTouring(true)} aria-label="사용법 다시 보기" title="사용법 다시 보기">❔</button>
         {settings && (
           <button className={`home-gear ${side?.kind === 'settings' ? 'on' : ''}`} data-tour="settings" onClick={() => setSide(side?.kind === 'settings' ? null : { kind: 'settings', subjectId: '' })}
