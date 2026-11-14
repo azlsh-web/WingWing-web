@@ -91,14 +91,17 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, focus
   }, [focusUnitId]);
 
   // 컨닝할 때 묻는 항목만 비추고 첫 항목으로 간다.
+  // 배열은 그릴 때마다 새로 만들어지니, 같은 항목이면 다시 스크롤하지 않게 문자열로 비교한다
+  const highlightKey = highlightBlockIds?.join(',') ?? '';
   useEffect(() => {
     const rootEl = root.current;
-    if (!rootEl || !highlightBlockIds) return;
-    const targets = [...rootEl.querySelectorAll<HTMLElement>('[data-mark-block]')].filter((el) => highlightBlockIds.includes(el.dataset.markBlock ?? ''));
+    if (!rootEl || !highlightKey) return;
+    const ids = highlightKey.split(',');
+    const targets = [...rootEl.querySelectorAll<HTMLElement>('[data-mark-block]')].filter((el) => ids.includes(el.dataset.markBlock ?? ''));
     targets.forEach((el) => el.classList.add('quiz-peek-item'));
     targets[0]?.scrollIntoView({ block: 'center' });
     return () => targets.forEach((el) => el.classList.remove('quiz-peek-item'));
-  }, [highlightBlockIds]);
+  }, [highlightKey]);
 
 
   const row = (key: string, main: ReactNode, side: ReactNode) => renderSide

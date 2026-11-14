@@ -119,7 +119,7 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
   }
   // 컨닝: 누르면 먼저 묻는다(남은 횟수). 다 쓰면 열리지 않는다. 확인해서 실제로 봤을 때만 peeked
   function openPeek() {
-    if (openBook || !quiz || !session || busy || ended) return;
+    if (openBook || !quiz || !session || busy || ended || correct) return;
     if (peek) { setPeekUntil(0); return; }
     if (session.peeksLeft <= 0) return;
     setAskPeek(true);
@@ -180,7 +180,7 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
                 const face = <><img src={pet.img} alt={pet.name} />{correct && <span className="solve-heart" aria-hidden>♥</span>}{rows.length > 0 && !correct && <span className="solve-pat" aria-hidden>♡</span>}{eating && <span className="solve-bite" aria-hidden>{Snack}</span>}</>;
                 const cls = `solve-pet ${correct ? 'joy' : rows.length ? 'pat' : ''} ${eating ? 'eating' : ''}`;
                 // 오픈북은 개념이 늘 보이니 컨닝 버튼이 아니다
-                return openBook ? <span className={cls}>{face}</span>
+                return openBook || correct ? <span className={cls}>{face}</span>
                   : <button className={`${cls} ${peeksLeft ? '' : 'spent'}`} onClick={openPeek} aria-label={`${pet.name}: 컨닝 (남은 ${peeksLeft}번)`} aria-expanded={peek} aria-disabled={!peeksLeft && !peek}>{face}<span className="solve-peeks" aria-hidden>{peeksLeft}</span></button>;
               })()}
               {i === unitAt + 1 && <span className={`solve-snack ${correct ? 'wanted' : ''}`} aria-hidden>{Snack}</span>}

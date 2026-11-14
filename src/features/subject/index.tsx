@@ -149,8 +149,9 @@ export function SubjectScreen({ target, onHome, canEdit = true, onMagic, prefs, 
   const solveStarted = side.kind === 'solve' && side.format !== undefined && !side.making;
   const mobileSolve = phone && ((solveStarted && tab === 'study') || !!notePick);
   // 오픈북이면 개념을 보며 푼다. 그 외(클로즈북·미정·시험 없음)는 유형에 관계없이 풀이 중 2열을 가리고, 컨닝할 때만 그 항목을 비춘다
-  const blur2 = !openBook && !!solvingQuiz.quiz && !peekQuiz;
-  const shownBlockIds = peekQuiz ? quizBlockIds(peekQuiz, snap.blocks) : openBook && solvingQuiz.quiz ? quizBlockIds(solvingQuiz.quiz, snap.blocks) : undefined;
+  // 맞히고 나면 다시 보여 준다(복습) — 그 문제가 묻는 항목을 비춘 채로
+  const blur2 = !openBook && !!solvingQuiz.quiz && !solvingQuiz.graded && !peekQuiz;
+  const shownBlockIds = peekQuiz ? quizBlockIds(peekQuiz, snap.blocks) : solvingQuiz.quiz && (openBook || solvingQuiz.graded) ? quizBlockIds(solvingQuiz.quiz, snap.blocks) : undefined;
   const goConcept = () => { setTab('study'); setSide({ kind: 'postit' }); setNotePick(null); setPeekQuiz(undefined); setFocusUnitId(solvingQuiz.quiz?.nodeId ?? focusUnitId); };
 
   const help = () => { setTab('study'); setSide({ kind: 'postit' }); setTouring(true); };
