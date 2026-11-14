@@ -115,6 +115,9 @@ export function SubjectScreen({ target, onHome, canEdit = true, onMagic, prefs, 
   const readScope = selected?.kind === 'unit' && selected.parentId ? findNode(tree, selected.parentId) : selected;
   const readingIds = solvingQuiz.quiz ? new Set([solvingQuiz.quiz.nodeId, ...snap.blocks.filter((b) => solvingQuiz.quiz && quizBlockIds(solvingQuiz.quiz, snap.blocks).includes(b.id)).map((b) => b.nodeId)]) : null;
   const readUnits = unitsWithContent(unitsInScope(tree, readingIds ? [...readingIds] : readScope ? [readScope.id] : undefined), snap.blocks, snap.revisions, voice);
+  // 펫쌤 설명(브릿지·풀어 설명)이 과목 어디에도 없으면 펫쌤 버튼을 막는다 — 눌러도 바뀌는 게 없어 헷갈린다
+  const hasNotes = unitsWithContent(unitsInScope(tree), snap.blocks, snap.revisions, voice)
+    .some((u) => !!u.blocks.bridge || u.blocks.looseSupplements.length > 0 || u.blocks.items.some((i) => i.supplements.length > 0));
   const openIds = new Set(selectedId ? [...ancestorsOf(snap.nodes, selectedId).map((n) => n.id), selectedId] : []);
   const activeUnit = (activeUnitId && findNode(tree, activeUnitId)) || readUnits[0]?.node || null;
 
@@ -199,7 +202,7 @@ export function SubjectScreen({ target, onHome, canEdit = true, onMagic, prefs, 
         </button>
         <span className="listen-host" ref={setListenHost} />
         {/* 오답노트에는 펫쌤 설명이 없으니 켜고 끌 것도 없다 */}
-        {tab !== 'notes' && <PetToggle showNotes={showNotes} voice={voice} onShow={pickNotes} />}
+        {tab !== 'notes' && <PetToggle showNotes={showNotes} voice={voice} onShow={pickNotes} hasNotes={hasNotes} />}
         <button data-tour="challenge" className={`magic-btn ${side.kind === 'solve' ? 'on' : ''}`} disabled={!tree.length}
           onClick={() => { setTab('study'); if (side.kind === 'solve') setSide({ kind: 'postit' }); else challenge(); }}
           aria-label="문제 도전: 지금 범위의 문제 풀기" title={tree.length ? '⚔️ 문제 도전: 목차에서 고른 범위(없으면 지금 단원)의 문제 풀기' : '목차가 생기면 문제를 풀 수 있어요'}>

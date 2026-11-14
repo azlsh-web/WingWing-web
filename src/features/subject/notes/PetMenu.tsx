@@ -11,11 +11,14 @@ import { PET_VOICES, type PetVoice } from '../../../types/schema';
 import { PetFace } from './Pet';
 import { PETS } from './pets';
 
-export function PetToggle({ showNotes, voice, onShow }: { showNotes: boolean; voice: PetVoice; onShow: (on: boolean) => void }) {
+/** hasNotes = 이 과목에 펫쌤 설명이 하나라도 있는지. 없으면 켜도 바뀌는 게 없으니 누를 수 없게 막는다 */
+export function PetToggle({ showNotes, voice, onShow, hasNotes = true }: { showNotes: boolean; voice: PetVoice; onShow: (on: boolean) => void; hasNotes?: boolean }) {
+  const on = hasNotes && showNotes;
   return (
     <span className="pet-menu">
-      <button className={`magic-btn ${showNotes ? 'on' : ''}`} onClick={() => onShow(!showNotes)} aria-pressed={showNotes}
-        aria-label="펫쌤 설명 켜기·끄기" title={showNotes ? `${PETS[voice].name} 설명 끄기` : `${PETS[voice].name} 설명 켜기`}>
+      <button className={`magic-btn ${on ? 'on' : ''}`} onClick={() => onShow(!showNotes)} aria-pressed={on} disabled={!hasNotes}
+        aria-label={hasNotes ? '펫쌤 설명 켜기·끄기' : '펫쌤 설명이 아직 없어요'}
+        title={!hasNotes ? '아직 펫쌤 설명이 없어요' : showNotes ? `${PETS[voice].name} 설명 끄기` : `${PETS[voice].name} 설명 켜기`}>
         <PetFace voice={voice} size={26} title="" />
       </button>
     </span>
