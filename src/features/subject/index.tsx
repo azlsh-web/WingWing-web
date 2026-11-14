@@ -190,14 +190,15 @@ export function SubjectScreen({ target, onHome, canEdit = true, onMagic, prefs, 
           <Menu size={20} aria-hidden />
         </button>
         {/* 📒 개념 ↔ 오답노트를 버튼 하나로 오간다 (켜지면 오답노트) */}
-        <button type="button" data-tour="notes" className={`magic-btn ${tab === 'notes' ? 'on' : ''}`} aria-pressed={tab === 'notes'}
+        <button type="button" data-tour="notes" className={`magic-btn ${tab === 'notes' ? 'notes-on' : ''}`} aria-pressed={tab === 'notes'}
           onClick={() => setTab(tab === 'notes' ? 'study' : 'notes')}
           aria-label={tab === 'notes' ? '개념으로 돌아가기' : `오답노트 열기${wrongCount > 0 ? ` (틀린 문제 ${wrongCount})` : ''}`}
           title={tab === 'notes' ? '📖 개념으로 돌아가기' : '📒 오답노트'}>
           📒{wrongCount > 0 && <span className="tab-badge" aria-hidden>{wrongCount}</span>}
         </button>
         <span className="listen-host" ref={setListenHost} />
-        <PetToggle showNotes={showNotes} voice={voice} onShow={pickNotes} />
+        {/* 오답노트에는 펫쌤 설명이 없으니 켜고 끌 것도 없다 */}
+        {tab !== 'notes' && <PetToggle showNotes={showNotes} voice={voice} onShow={pickNotes} />}
         <button data-tour="challenge" className={`magic-btn ${side.kind === 'solve' ? 'on' : ''}`} disabled={!tree.length}
           onClick={() => { setTab('study'); if (side.kind === 'solve') setSide({ kind: 'postit' }); else challenge(); }}
           aria-label="문제 도전: 지금 범위의 문제 풀기" title={tree.length ? '⚔️ 문제 도전: 목차에서 고른 범위(없으면 지금 단원)의 문제 풀기' : '목차가 생기면 문제를 풀 수 있어요'}>

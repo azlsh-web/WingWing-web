@@ -20,6 +20,17 @@
         "--strictPort"
       ],
       "port": 5174
+    },
+    {
+      "name": "wingwing-dev-3",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "--port",
+        "5180",
+        "--strictPort"
+      ],
+      "port": 5180
     }
   ]
 }
