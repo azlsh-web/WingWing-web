@@ -60,7 +60,7 @@
 
 /* 그림: 모두 같은 배율(Figure.tsx FIG_REF)로 — 본문 폭을 기준(cqw)으로 잰다 */
 .ui-markdown, .read-media { container-type: inline-size; }
-.ui-fig { display: block; margin: var(--space-2) auto; padding: 0; border: 0; background: none; cursor: zoom-in; max-width: 100%; }
+.ui-fig { display: block; margin: var(--space-2) 0; /* 교재처럼 왼쪽 정렬 */ padding: 0; border: 0; background: none; cursor: zoom-in; max-width: 100%; }
 .ui-fig img { display: block; width: 100%; height: auto; margin: 0; border-radius: var(--radius); }
 .ui-fig:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 /* 누르면 그 그림만 크게 */
