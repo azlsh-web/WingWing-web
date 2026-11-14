@@ -514,8 +514,8 @@
 .ch-count.none { color: var(--color-warn); font-weight: 700; }
 .ch-how { margin-bottom: var(--space-1); }
 
-/* 클로즈북 5지선다를 푸는 동안 2열 개념을 가린다 */
-.col-2.blurred > * { filter: blur(7px); pointer-events: none; user-select: none; transition: filter 0.2s; }
+/* 오픈북이 아니면 푸는 동안 2열 개념을 가린다 */
+.col-2.blurred > :not(.peek-cover) { filter: blur(7px); pointer-events: none; user-select: none; transition: filter 0.2s; }
 
 /* 📒 문제집: 목차 순서대로, 누르면 3열에서 풀기 */
 .wb { max-width: var(--col2-max); margin: 0 auto; display: grid; gap: var(--space-4); padding-bottom: 30vh; }
@@ -676,3 +676,13 @@
 .pv-page.loading canvas, .pv-page.error canvas { width: 100%; max-width: 640px; aspect-ratio: 1 / 1.414; }
 .pv-note { position: absolute; top: 40%; margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--color-surface); font-size: var(--text-sm); }
 .pv-page figcaption { font-size: var(--text-xs); }
+/* 풀이 중 개념은 가리고, 펫쌤을 누른 동안 해당 항목을 비춘다. */
+.col-3.solve-full { overflow: hidden; padding: var(--space-3); }
+.col-3.solve-full:has(.fp), .col-3.solve-full:has(.mq) { overflow-y: auto; }
+.col-2.blurred { position: relative; overflow: hidden; }
+.col-2.blurred > :not(.peek-cover) { visibility: hidden; }
+/* PC: 가린 2열 전체가 컨닝 버튼 — 누르면 풀이 패널이 "컨닝할까요?"를 묻는다 */
+.peek-cover { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; border: 0; background: repeating-linear-gradient(135deg, var(--color-surface-2) 0 14px, var(--color-bg) 14px 28px); cursor: pointer; font-size: 44px; }
+.peek-cover:hover span, .peek-cover:focus-visible span { transform: scale(1.15); }
+.peek-cover span { transition: transform .15s; }
+.quiz-peek-item { background: var(--color-accent-soft); outline: 2px solid var(--color-accent); outline-offset: var(--space-2); border-radius: var(--radius); }

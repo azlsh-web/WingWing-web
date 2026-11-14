@@ -31,6 +31,7 @@ function stripShown(markdown: string, keys: string[]) {
 
 
 type Props = {
+  highlightBlockIds?: Id[];
   snap: SubjectSnapshot;
   units: Unit[];
   title: string;
@@ -62,7 +63,7 @@ function groupHeads(snap: SubjectSnapshot, units: Unit[], scopeId: Id | null | u
   });
 }
 
-export function Reading({ snap, units, title, mastery, urls, activeUnitId, focusUnitId, onActiveUnit, renderSide, listenHost, scopeKey, scopeId }: Props) {
+export function Reading({ snap, units, title, mastery, urls, activeUnitId, focusUnitId, onActiveUnit, renderSide, listenHost, scopeKey, scopeId, highlightBlockIds }: Props) {
   const root = useRef<HTMLDivElement>(null);
   // 🎧 듣기 조작은 머리줄(🪄 왼쪽)에 그린다
   const listen = useListen(root, units, listenHost, scopeKey);
@@ -88,6 +89,19 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, focus
   useEffect(() => {
     if (focusUnitId) root.current?.querySelector(`[data-unit="${focusUnitId}"]`)?.scrollIntoView({ block: 'start' });
   }, [focusUnitId]);
+
+  // 컨닝할 때 묻는 항목만 비추고 첫 항목으로 간다.
+  // 배열은 그릴 때마다 새로 만들어지니, 같은 항목이면 다시 스크롤하지 않게 문자열로 비교한다
+  const highlightKey = highlightBlockIds?.join(',') ?? '';
+  useEffect(() => {
+    const rootEl = root.current;
+    if (!rootEl || !highlightKey) return;
+    const ids = highlightKey.split(',');
+    const targets = [...rootEl.querySelectorAll<HTMLElement>('[data-mark-block]')].filter((el) => ids.includes(el.dataset.markBlock ?? ''));
+    targets.forEach((el) => el.classList.add('quiz-peek-item'));
+    targets[0]?.scrollIntoView({ block: 'center' });
+    return () => targets.forEach((el) => el.classList.remove('quiz-peek-item'));
+  }, [highlightKey]);
 
 
   const row = (key: string, main: ReactNode, side: ReactNode) => renderSide

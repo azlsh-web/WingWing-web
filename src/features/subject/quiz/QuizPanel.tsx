@@ -1,239 +1,258 @@
-/**
- * 문제 도전 패널. 오픈북이면 3열(개념 옆), 클로즈북·미정이면 2열 전체(시험지).
- * 선지별 해설과 내 오답 메모는 채점 직후에 함께 열린다. 연습장은 문제마다 따로.
- */
-import { useEffect, useState } from 'react';
-import { Star, X } from 'lucide-react';
+/** 한 묶음 안에서 문제마다 풀이 id를 유지하고, 고를 때마다 기록한다. */
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { Star } from 'lucide-react';
 import type { QuizFilter } from '../../../app/contracts';
-import { quizBuckets, type QuizSet } from '../../../core';
+import { lastResult, quizBlockIds, quizBuckets, solvesOf, tallySolves, unitsInScope, buildTree, type QuizSet } from '../../../core';
 import { useData, useRefreshSubject } from '../../../data/DataProvider';
-import type { Id, Quiz, QuizFormat, SubjectSnapshot } from '../../../types/schema';
-import { QUIZ_FORMAT_LABEL } from '../../../types/schema';
-import { Button, Markdown, useToast } from '../../../ui';
+import { DEFAULT_VOICE, QUIZ_FORMAT_LABEL, type Id, type Quiz, type QuizAttempt, type QuizFormat, type SubjectSnapshot } from '../../../types/schema';
+import { Button, Markdown, Modal, useToast } from '../../../ui';
 import { MediaList } from '../images';
-
-const FILTERS: { id: Exclude<QuizFilter, 'auto'>; label: string }[] = [
-  { id: 'unsolved', label: '안 푼' },
-  { id: 'wrong', label: '틀린' },
-  { id: 'bookmarked', label: '별표' },
-  { id: 'all', label: '전부' },
-];
+import { PETS } from '../notes/pets';
+import { useSubjectView } from '../notes/view';
+import './QuizPanel.css';
+import { useSolveFocus } from './useSolveFocus';
 
 type Props = {
-  snap: SubjectSnapshot;
-  unitIds?: Set<Id>;
-  scopeTitle: string;
-  initialFilter: QuizFilter;
-  /** 풀이 방식 안내 한 줄 (예: "기말(클로즈북) — 5지선다는 개념을 가리고 풀어요") */
-  layoutNote?: string;
-  /** 지금 보는 문제가 바뀔 때 (오픈북이면 2열을 그 단원으로, 클로즈북 5지선다면 2열을 흐리게) */
-  onCurrent?: (quiz: Quiz | undefined, graded: boolean) => void;
-  onClose?: () => void; // 없으면 닫기 버튼을 그리지 않는다 (📒 오답노트)
-  /** 방금 만든 문제만 풀 때 (⚔️ 도전 직후). 없으면 오답노트처럼 묶음으로 */
-  onlyIds?: Id[];
-  title?: string;
-  /** ⚔️ 새 문제 만들기로 가기 */
-  onMore?: () => void;
-  urls: Map<string, string>; // 그림 key → URL (빈 자리는 없음)
-  /** ⚔️에서 고른 유형만 */
-  format?: QuizFormat | null;
-  /** ⚔️에서 고른 문제집만 (공식 · 친구 id) */
-  set?: QuizSet;
+  snap: SubjectSnapshot; unitIds?: Set<Id>; scopeTitle: string; initialFilter: QuizFilter;
+  layoutNote?: string; onCurrent?: (quiz: Quiz | undefined, graded: boolean) => void;
+  onClose?: () => void; onlyIds?: Id[]; title?: string; onMore?: () => void;
+  urls: Map<string, string>; format?: QuizFormat | null; set?: QuizSet;
+  onPeek?: (quiz: Quiz | undefined) => void; onConcept?: () => void;
+  /** 다가오는 시험이 오픈북이면 개념을 보며 푼다 — 가리지도, 컨닝을 묻지도 않는다 */
+  openBook?: boolean;
+  /** PC에서 가린 2열을 누를 때마다 1씩 늘어난다 → "컨닝할까요?"를 묻는다 */
+  peekAsk?: number;
 };
+type Session = { solveId: Id; peeked: boolean; peeksLeft: number; reveal: boolean; pad: string; answer: string };
+/** 컨닝은 문제마다 3번까지 */
+const PEEKS = 3;
+const fresh = (): Session => ({ solveId: crypto.randomUUID(), peeked: false, peeksLeft: PEEKS, reveal: false, pad: '', answer: '' });
+const symbols = { o: 'O', peek: '△', x: 'X' } as const;
+const PEEK_MS = 8000;
 
-type Grade = { picked: number | null; correct: boolean | null };
-
-export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, layoutNote, onCurrent, onClose, onlyIds, title, onMore, urls, format, set }: Props) {
-  const buckets = quizBuckets(snap, unitIds, format, set);
-  const pick = (f: QuizFilter): Exclude<QuizFilter, 'auto'> =>
-    f !== 'auto' ? f : buckets.unsolved.length ? 'unsolved' : buckets.wrong.length ? 'wrong' : 'all';
-  const listOf = (f: Exclude<QuizFilter, 'auto'>): Quiz[] =>
-    f === 'all' ? [...buckets.unsolved, ...buckets.wrong, ...buckets.correct] : buckets[f];
-
-  const [filter, setFilter] = useState(() => pick(initialFilter));
-  // 푸는 동안 목록이 바뀌지 않게 열 때의 순서를 고정한다
-  const [order, setOrder] = useState<Id[]>(() => onlyIds ?? listOf(pick(initialFilter)).map((q) => q.id));
-  const [at, setAt] = useState(0);
-  const [pads, setPads] = useState<Record<Id, string>>({});
-  const [grades, setGrades] = useState<Record<Id, Grade>>({});
-
-  const byId = new Map(snap.quizzes.map((q) => [q.id, q]));
-  const quizzes = order.flatMap((id) => { const q = byId.get(id); return q && !q.retired ? [q] : []; });
-  const total = buckets.unsolved.length + buckets.wrong.length + buckets.correct.length;
-  const quiz = quizzes[Math.min(at, quizzes.length - 1)];
-
-  const currentId = quiz?.id;
-  const graded = !!(currentId && grades[currentId]);
-  useEffect(() => { onCurrent?.(currentId ? byId.get(currentId) : undefined, graded); }, [currentId, graded]); // eslint-disable-line react-hooks/exhaustive-deps -- 문제·채점이 바뀔 때만 알린다
-  useEffect(() => () => onCurrent?.(undefined, false), []); // eslint-disable-line react-hooks/exhaustive-deps -- 닫으면 2열을 원래대로
-
-  function choose(f: Exclude<QuizFilter, 'auto'>) {
-    setFilter(f);
-    setOrder(listOf(f).map((q) => q.id));
-    setAt(0);
-  }
-
-  return (
-    <section className="qp" aria-label="문제 풀이">
-      <header className="qp-head">
-        <div className="qp-title">
-          <strong>{title ?? '📒 오답노트'}</strong>
-          <span className="muted">{scopeTitle}</span>
-        </div>
-        {onClose && <Button size="small" variant="ghost" aria-label="문제 닫기" onClick={onClose}><X size={16} aria-hidden /></Button>}
-      </header>
-
-      {!onlyIds && total === 0 ? (
-        <div className="qp-empty">
-          <p>이 범위에는 아직 문제가 없어요.</p>
-          {onMore && <Button variant="primary" onClick={onMore}>⚔️ 새 문제 만들기</Button>}
-        </div>
-      ) : (
-        <>
-          {onlyIds ? <p className="qp-note muted">문제 {quizzes.length}개{layoutNote ? ` · ${layoutNote}` : ''}</p> : <div className="qp-filters" role="tablist" aria-label="문제 묶음">
-            {FILTERS.map((f) => {
-              const n = listOf(f.id).length;
-              return <button key={f.id} role="tab" aria-selected={filter === f.id} disabled={!n} onClick={() => choose(f.id)}>{f.label} <b>{n}</b></button>;
-            })}
-            {layoutNote && <span className="qp-note muted">{layoutNote}</span>}
-          </div>}
-
-          {!quiz ? (
-            <div className="qp-empty">
-              <p>이 묶음은 다 풀었어요.</p>
-              <div className="qp-row">
-                {buckets.wrong.length > 0 && <Button variant="primary" onClick={() => choose('wrong')}>틀린 문제 {buckets.wrong.length}개 다시</Button>}
-                {onMore && <Button onClick={onMore}>⚔️ 새 문제 더 만들기</Button>}
-              </div>
-            </div>
-          ) : (
-            <>
-              <nav className="qp-dots" aria-label="문제 번호">
-                {quizzes.map((q, i) => {
-                  const g = grades[q.id];
-                  return <button key={q.id} aria-current={i === at ? 'step' : undefined} className={g?.correct === true ? 'ok' : g?.correct === false ? 'bad' : ''} onClick={() => setAt(i)}>{i + 1}</button>;
-                })}
-              </nav>
-              <QuizCard
-                key={quiz.id + (grades[quiz.id] ? 'g' : '')}
-                quiz={quiz}
-                snap={snap}
-                hide={{ format: !!format, author: !!set, node: (snap.nodes.find((n) => n.id === quiz.nodeId)?.label ?? '') === scopeTitle }}
-                urls={urls}
-                grade={grades[quiz.id]}
-                pad={pads[quiz.id] ?? ''}
-                onPad={(text) => setPads((p) => ({ ...p, [quiz.id]: text }))}
-                onGraded={(g) => setGrades((p) => ({ ...p, [quiz.id]: g }))}
-                onRetry={() => { setGrades((p) => { const n = { ...p }; delete n[quiz.id]; return n; }); setPads((p) => ({ ...p, [quiz.id]: '' })); }}
-                onNext={at < quizzes.length - 1 ? () => setAt(at + 1) : undefined}
-              />
-            </>
-          )}
-        </>
-      )}
-    </section>
-  );
-}
-
-function QuizCard({ quiz, snap, urls, grade, pad, onPad, onGraded, onRetry, onNext, hide }: {
-  /** 패널 제목에 이미 있는 정보는 카드 머리에서 뺀다 (유형·문제집·단원) */
-  hide?: { format?: boolean; author?: boolean; node?: boolean };
-  quiz: Quiz; snap: SubjectSnapshot; urls: Map<string, string>; grade?: Grade; pad: string;
-  onPad: (t: string) => void; onGraded: (g: Grade) => void; onRetry: () => void; onNext?: () => void;
-}) {
+export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent, onClose, onlyIds, title, onMore, urls, format, set, onPeek, onConcept, openBook = false, peekAsk = 0 }: Props) {
+  const panel = useSolveFocus();
   const port = useData();
   const refresh = useRefreshSubject();
   const toast = useToast();
-  const state = snap.quizStates.find((s) => s.quizId === quiz.id);
-  const [picked, setPicked] = useState<number | null>(grade?.picked ?? null);
-  const [shortAnswer, setShortAnswer] = useState('');
-  const [revealed, setRevealed] = useState(false);
-  const [memo, setMemo] = useState(state?.feedbackMemo ?? '');
+  const pet = PETS[useSubjectView().voice ?? DEFAULT_VOICE];
+  // C5의 간식 계약이 들어오기 전에도 같은 화면으로 동작한다.
+  const snack = 'snack' in pet ? pet.snack as { name: string; img: string } : undefined;
+  const [order, setOrder] = useState<Id[]>(() => {
+    const b = quizBuckets(snap, unitIds, format, set);
+    const f = initialFilter === 'auto' ? b.unsolved.length ? 'unsolved' : b.wrong.length ? 'wrong' : 'all' : initialFilter;
+    const ids = new Set(onlyIds ?? (f === 'all' ? [...b.unsolved, ...b.wrong, ...b.correct] : b[f]).map((q) => q.id));
+    const rank = new Map(unitsInScope(buildTree(snap.nodes)).map((u, i) => [u.id, i]));
+    return snap.quizzes.filter((q) => ids.has(q.id) && !q.retired).sort((a, b) => (rank.get(a.nodeId) ?? 0) - (rank.get(b.nodeId) ?? 0)).map((q) => q.id);
+  });
+  const [sessions, setSessions] = useState<Record<Id, Session>>(() => Object.fromEntries(order.map((id) => [id, fresh()])));
+  const [localAttempts, setLocalAttempts] = useState<QuizAttempt[]>([]);
+  const [at, setAt] = useState(0);
+  const [ended, setEnded] = useState(false);
   const [busy, setBusy] = useState(false);
-  const resolve = (k: string) => urls.get(k);
-  const done = !!grade;
-  const nodeLabel = snap.nodes.find((n) => n.id === quiz.nodeId)?.label;
+  const lock = useRef(false);
+  const [peekUntil, setPeekUntil] = useState(0);
+  const [confirm, setConfirm] = useState(false);
+  const [askPeek, setAskPeek] = useState(false);
+  const [eating, setEating] = useState(false);
+  const body = useRef<HTMLDivElement>(null);
+  const question = useRef<HTMLDivElement>(null);
+  const attempts = [...new Map([...snap.attempts, ...localAttempts].map((a) => [a.id, a])).values()];
+  const quizzes = order.flatMap((id) => { const q = snap.quizzes.find((q) => q.id === id && !q.retired); return q ? [q] : []; });
+  const quiz = quizzes[at];
+  const session = quiz ? sessions[quiz.id] : undefined;
+  const rows = session ? attempts.filter((a) => a.solveId === session.solveId) : [];
+  const correct = rows.some((a) => a.isCorrect);
+  const picked = new Set(rows.flatMap((a) => a.selectedChoice === null ? [] : [a.selectedChoice]));
+  const result = quiz ? solvesOf(quiz, rows)[0]?.result : undefined;
+  const showAll = correct || (!!rows.length && quiz?.format === 'ox') || !!session?.reveal;
+  const peek = peekUntil > 0 && !!quiz && !ended;
+  const currentId = quiz?.id;
+  const current = onCurrent;
+  const activeQuiz = ended ? undefined : quiz;
+  useEffect(() => { current?.(activeQuiz, correct); }, [current, activeQuiz, correct]);
+  useEffect(() => () => current?.(undefined, false), [current]);
+  useEffect(() => {
+    onPeek?.(peek ? quiz : undefined);
+    if (!peek) return;
+    const timer = window.setTimeout(() => setPeekUntil(0), Math.max(0, peekUntil - Date.now()));
+    return () => { window.clearTimeout(timer); onPeek?.(undefined); };
+  }, [peek, peekUntil, quiz, onPeek]);
+  useEffect(() => {
+    body.current?.scrollTo({ top: 0 });
+    (question.current ?? body.current?.querySelector<HTMLElement>('.solve-end'))?.focus({ preventScroll: true });
+  }, [currentId, ended]);
 
-  async function mutate(fn: () => Promise<unknown>) {
-    if (busy) return false;
-    setBusy(true);
-    try { await fn(); await refresh(quiz.subjectId); return true; }
-    catch { toast('저장하지 못했어요. 다시 시도해 주세요.', 'error'); return false; }
-    finally { setBusy(false); }
+  useEffect(() => {
+    if (!eating) return;
+    const timer = window.setTimeout(() => setEating(false), 1900);
+    return () => window.clearTimeout(timer);
+  }, [eating]);
+
+  function patch(values: Partial<Session>) {
+    if (quiz) setSessions((prev) => ({ ...prev, [quiz.id]: { ...prev[quiz.id]!, ...values } }));
   }
-
-  async function submit(correct: boolean) {
-    const ok = await mutate(() => port.addAttempt({ quizId: quiz.id, solveId: crypto.randomUUID(), peeked: false, selectedChoice: picked, isCorrect: correct, contentHash: quiz.contentHash }));
-    if (ok) onGraded({ picked, correct });
+  async function choose(index: number | null, isCorrect: boolean) {
+    if (!quiz || !session || lock.current || correct || (quiz.format === 'ox' && rows.length > 0) || (index !== null && picked.has(index))) return;
+    lock.current = true; setBusy(true);
+    try {
+      const row = await port.addAttempt({ quizId: quiz.id, solveId: session.solveId, selectedChoice: index, isCorrect, peeked: session.peeked, contentHash: quiz.contentHash });
+      setLocalAttempts((prev) => [...prev, row]);
+      void refresh(quiz.subjectId).catch(() => toast('기록은 저장했어요. 목록을 다시 불러오지 못했어요.', 'error'));
+    } catch { toast('저장하지 못했어요. 선지를 다시 골라 주세요.', 'error'); }
+    finally { lock.current = false; setBusy(false); }
   }
+  // 3지·5지를 못 맞힌 채 다음 → 정답을 띄운다. 정답을 골라야 넘어간다
+  const mustPick = !!quiz && !!session && rows.length > 0 && !correct && (quiz.format === 'mc3' || quiz.format === 'mc5');
+  function move(direction: number) {
+    if (busy || !quiz || !session) return;
+    if (direction > 0 && mustPick) {
+      if (!session.reveal) patch({ reveal: true });
+      // 정답 선지로 초점 — Enter 한 번이면 고르고 다음으로
+      window.setTimeout(() => body.current?.querySelector<HTMLElement>('.solve-choices button.right')?.focus(), 0);
+      return;
+    }
+    setPeekUntil(0);
+    setEating(direction > 0 && correct && quiz.nodeId === quizzes[at + direction]?.nodeId);
+    if (at + direction >= quizzes.length) setEnded(true);
+    else setAt(Math.max(0, at + direction));
+  }
+  // 컨닝: 누르면 먼저 묻는다(남은 횟수). 다 쓰면 열리지 않는다. 확인해서 실제로 봤을 때만 peeked
+  function openPeek() {
+    if (openBook || !quiz || !session || busy || ended || correct) return;
+    if (peek) { setPeekUntil(0); return; }
+    if (session.peeksLeft <= 0) return;
+    setAskPeek(true);
+  }
+  function startPeek() {
+    setAskPeek(false);
+    if (!quiz || !session || session.peeksLeft <= 0) return;
+    patch({ peeksLeft: session.peeksLeft - 1, ...(rows.length ? {} : { peeked: true }) });
+    setPeekUntil(Date.now() + PEEK_MS);
+  }
+  // PC: 가린 2열을 눌렀다 (처음 값은 무시)
+  const lastAsk = useRef(peekAsk);
+  useEffect(() => {
+    if (peekAsk === lastAsk.current) return;
+    lastAsk.current = peekAsk;
+    openPeek();
+  });
+  // 키보드: 숫자로 선지, ←·→로 이전·다음 (입력칸에서는 그대로 글자)
+  function onKey(e: KeyboardEvent) {
+    const el = e.target as HTMLElement;
+    if (el.closest('input, textarea, dialog') || e.altKey || e.ctrlKey || e.metaKey || !quiz || ended) return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); move(1); return; }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); if (at > 0) move(-1); return; }
+    const n = Number(e.key);
+    if (quiz.format !== 'short' && Number.isInteger(n) && n >= 1 && n <= quiz.choices.length) {
+      const btn = body.current?.querySelectorAll<HTMLButtonElement>('.solve-choices button')[n - 1];
+      if (btn && !btn.disabled) { e.preventDefault(); btn.click(); }
+    }
+  }
+  function retryWrong() {
+    const wrong = quizzes.filter((q) => lastResult(q, attempts.filter((a) => a.solveId === sessions[q.id]?.solveId)) === 'x');
+    setOrder(wrong.map((q) => q.id));
+    setSessions(Object.fromEntries(wrong.map((q) => [q.id, fresh()])));
+    setAt(0); setEnded(false); setEating(false);
+  }
+  const leave = () => { setPeekUntil(0); setConfirm(false); (onConcept ?? onClose)?.(); };
+  const peeksLeft = session?.peeksLeft ?? 0;
+  const tally = tallySolves(attempts, Object.values(sessions).map((s) => s.solveId));
+  const unitQuestions = quizzes.filter((q) => q.nodeId === quiz?.nodeId);
+  const unitAt = unitQuestions.findIndex((q) => q.id === quiz?.id);
+  const start = Math.max(0, Math.min(unitAt - 2, unitQuestions.length - 5));
+  const phoneStart = Math.max(0, Math.min(unitAt - 1, unitQuestions.length - 3));
+  const Snack = <>{snack ? <img src={snack.img} alt={snack.name} /> : <span aria-label="간식">🍪</span>}</>;
 
-  return (
-    <article className="qc-card">
-      <header className="qc-card-meta">
-        <span>{[
-          hide?.format ? '' : QUIZ_FORMAT_LABEL[quiz.format],
-          hide?.author ? '' : quiz.authorId ? `✍️ ${snap.authors?.find((x) => x.id === quiz.authorId)?.nickname ?? '친구'}` : quiz.source === 'past-exam' ? `기출 ${quiz.pastExamLabel ?? ''}` : '',
-          hide?.node ? '' : nodeLabel ?? '',
-        ].filter(Boolean).join(' · ')}</span>
-        <ReportButton quizId={quiz.id} />
-        <button className={`qc-star ${state?.bookmarked ? 'on' : ''}`} aria-pressed={state?.bookmarked ?? false} aria-label="별표" disabled={busy}
-          onClick={() => void mutate(() => port.saveQuizUserState({ quizId: quiz.id, bookmarked: !state?.bookmarked }))}><Star size={16} aria-hidden /></button>
-      </header>
-      {/* 문제 그림: 비어 있으면 [IMAGE_SLOT]처럼 캡처를 붙일 수 있다 */}
-      {quiz.assetKey && <MediaList keys={[quiz.assetKey]} assets={snap.assets} urls={urls} />}
-      <div className="qc-q"><Markdown markdown={quiz.question} resolveAsset={resolve} /></div>
-
-      {quiz.format === 'short' ? (
-        <div className="qc-short">
-          <input className="ui-input" placeholder="내 답" value={shortAnswer} disabled={done || revealed} onChange={(e) => setShortAnswer(e.target.value)} />
-          {!revealed && !done && <Button onClick={() => setRevealed(true)}>정답 보기</Button>}
-          {(revealed || done) && <p className="qc-answer">정답 예시: <strong>{quiz.acceptedAnswers?.join(', ') || '해설 참고'}</strong></p>}
-          {revealed && !done && <div className="qp-row"><Button variant="primary" disabled={busy} onClick={() => void submit(true)}>맞았어요</Button><Button disabled={busy} onClick={() => void submit(false)}>틀렸어요</Button></div>}
-        </div>
-      ) : (
-        <ol className="qc-choices">
-          {quiz.choices.map((c, i) => {
-            const cls = done ? (i === quiz.answerIndex ? 'right' : i === grade.picked ? 'wrong' : 'dim') : picked === i ? 'picked' : '';
-            return (
-              <li key={i}>
-                <button className={cls} disabled={done || busy} aria-pressed={picked === i} onClick={() => setPicked(i)}>
-                  <span className="qc-num">{quiz.format === 'ox' ? '' : `${i + 1}`}</span>
-                  <span>{c.text}</span>
-                </button>
-                {done && c.explanation && <div className="qc-expl"><Markdown markdown={c.explanation} resolveAsset={resolve} /></div>}
-              </li>
-            );
+  return <section className={`solve ${peek ? 'is-peeking' : ''}`} aria-label="문제 풀이" aria-busy={busy} ref={panel} onKeyDown={onKey}>
+    {peek && <div className="solve-peek-clock" role="progressbar" aria-label="개념 보기 남은 시간" ><span key={peekUntil} style={{ animationDuration: `${PEEK_MS}ms` }} /></div>}
+    <header className="solve-progress">
+      <div className="solve-heading"><div><strong>{title ?? '⚔️ 문제 풀이'}</strong><span className="muted">{scopeTitle}</span></div>{onClose && <Button size="small" variant="ghost" onClick={() => { setPeekUntil(0); onClose(); }} aria-label="문제 닫기">×</Button>}</div>
+      {!ended && quiz && <><div className="solve-position"><span>{snap.nodes.find((n) => n.id === quiz.nodeId)?.label}</span><span>{at + 1} / {quizzes.length}</span></div>
+        <div className="solve-track" aria-label={`단원 진행도 ${unitAt + 1} / ${unitQuestions.length}`}>
+          {start > 0 && <span className="solve-more" aria-hidden>…</span>}
+          {unitQuestions.map((q, i) => {
+            const r = solvesOf(q, attempts.filter((a) => a.solveId === sessions[q.id]?.solveId))[0]?.result;
+            const now = q.id === quiz.id;
+            return <span key={q.id} className={`solve-slot ${i < start || i >= start + 5 ? 'outside' : ''} ${i < phoneStart || i >= phoneStart + 3 ? 'phone-outside' : ''}`}>
+              <span className={`solve-dot ${r ?? ''}`} aria-label={`${i + 1} ${r ? symbols[r] : '○'}`} aria-current={now ? 'step' : undefined}>{r ? symbols[r] : ''}</span>
+              {now && (() => {
+                const face = <><img src={pet.img} alt={pet.name} />{correct && <span className="solve-heart" aria-hidden>♥</span>}{rows.length > 0 && !correct && <span className="solve-pat" aria-hidden>♡</span>}{eating && <span className="solve-bite" aria-hidden>{Snack}</span>}</>;
+                const cls = `solve-pet ${correct ? 'joy' : rows.length ? 'pat' : ''} ${eating ? 'eating' : ''}`;
+                // 오픈북은 개념이 늘 보이니 컨닝 버튼이 아니다
+                return openBook || correct ? <span className={cls}>{face}</span>
+                  : <button className={`${cls} ${peeksLeft ? '' : 'spent'}`} onClick={openPeek} aria-label={`${pet.name}: 컨닝 (남은 ${peeksLeft}번)`} aria-expanded={peek} aria-disabled={!peeksLeft && !peek}>{face}<span className="solve-peeks" aria-hidden>{peeksLeft}</span></button>;
+              })()}
+              {i === unitAt + 1 && <span className={`solve-snack ${correct ? 'wanted' : ''}`} aria-hidden>{Snack}</span>}
+            </span>;
           })}
-        </ol>
-      )}
-
-      {!done && quiz.format !== 'short' && (
-        <Button variant="primary" disabled={picked === null || busy} onClick={() => void submit(picked === quiz.answerIndex)}>채점하기</Button>
-      )}
-
-      {done && (
-        <section className={`qc-result ${grade.correct ? 'ok' : 'bad'}`} aria-live="polite">
-          <strong>{grade.correct ? '정답이에요' : '틀렸어요'}</strong>
-          {quiz.explanation && <Markdown markdown={quiz.explanation} resolveAsset={resolve} />}
-          <label className="ui-field">내 오답 메모
-            <textarea className="ui-input" rows={2} value={memo} placeholder="왜 헷갈렸는지 한 줄" onChange={(e) => setMemo(e.target.value)}
-              onBlur={() => { if (memo !== (state?.feedbackMemo ?? '')) void mutate(() => port.saveQuizUserState({ quizId: quiz.id, feedbackMemo: memo })); }} />
-          </label>
-          <div className="qp-row">
-            {onNext && <Button variant="primary" onClick={onNext}>다음 문제 →</Button>}
-            <Button onClick={onRetry}>다시 풀기</Button>
-          </div>
-        </section>
-      )}
-
-      <label className="qc-pad">
-        <span>연습장 <em className="muted">이 문제 전용 · 다시 풀면 비워져요</em></span>
-        <textarea className="ui-input" rows={4} value={pad} onChange={(e) => onPad(e.target.value)} placeholder="계산·메모를 자유롭게" />
-      </label>
-    </article>
-  );
+          {start + 5 < unitQuestions.length && <span className="solve-more" aria-hidden>…</span>}
+        </div></>}
+    </header>
+    <div className="solve-body" ref={body}>
+      {peek && quiz && <div className="solve-phone-peek" aria-label="문제가 묻는 개념"><PeekItems quiz={quiz} snap={snap} urls={urls} /></div>}
+      {ended || !quiz || !session ? <div className="solve-end" tabIndex={-1}>
+        <img className={`solve-end-pet ${tally.x ? 'pat' : 'joy'}`} src={pet.img} alt={tally.x ? `${pet.name}이 토닥여요` : `${pet.name}이 기뻐해요`} />
+        <div className="solve-tally" aria-label={`O ${tally.o}, △ ${tally.peek}, X ${tally.x}`}><span className="o">O <b>{tally.o}</b></span><span className="peek">△ <b>{tally.peek}</b></span><span className="x">X <b>{tally.x}</b></span></div>
+        {!quizzes.length && <p className="muted">이 묶음에는 문제가 없어요.</p>}
+        <div className="qp-row"><Button disabled={!tally.x} onClick={retryWrong}>X만 다시</Button><Button variant="primary" onClick={leave}>개념으로</Button>{onMore && <Button onClick={onMore}>문제 고르기</Button>}</div>
+      </div> : <article className="solve-card" key={quiz.id}>
+        <CardTools quiz={quiz} snap={snap} />
+        {quiz.assetKey && <MediaList keys={[quiz.assetKey]} assets={snap.assets} urls={urls} />}
+        <div className="solve-question" ref={question} tabIndex={-1}><Markdown markdown={quiz.question} resolveAsset={(k) => urls.get(k)} /></div>
+        {quiz.format === 'short' ? <div className="solve-short">
+          <input className="ui-input" aria-label="내 답" value={session.answer} disabled={rows.length > 0 || session.reveal} onChange={(e) => patch({ answer: e.target.value })} />
+          {!session.reveal && !rows.length && <Button onClick={() => patch({ reveal: true })}>답 비교하기</Button>}
+          {(session.reveal || rows.length > 0) && <><p>{quiz.acceptedAnswers?.join(', ') || '해설 참고'}</p>{!rows.length && <div className="qp-row"><Button disabled={busy} onClick={() => void choose(null, true)}>O</Button><Button disabled={busy} onClick={() => void choose(null, false)}>X</Button></div>}</>}
+        </div> : <ol className="solve-choices">{quiz.choices.map((c, i) => {
+          const right = showAll && i === quiz.answerIndex;
+          const wrong = picked.has(i) && i !== quiz.answerIndex;
+          return <li key={i}><button className={right ? 'right' : wrong ? 'wrong' : ''} disabled={busy || correct || (quiz.format === 'ox' && rows.length > 0) || picked.has(i)} aria-pressed={picked.has(i)} onClick={() => void choose(i, i === quiz.answerIndex)}><span className="solve-choice-no">{quiz.format === 'ox' ? c.text : i + 1}</span>{quiz.format !== 'ox' && <span>{c.text}</span>}{(right || wrong) && <b className="solve-choice-result">{right ? 'O' : 'X'}</b>}</button>{(showAll || wrong) && c.explanation && <div className="solve-explanation"><Markdown markdown={c.explanation} resolveAsset={(k) => urls.get(k)} /></div>}</li>;
+        })}</ol>}
+        {showAll && quiz.explanation && <div className="solve-overall"><span className={result ?? ''}>{result ? symbols[result] : ''}</span><Markdown markdown={quiz.explanation} resolveAsset={(k) => urls.get(k)} /></div>}
+        <Memo key={`memo-${quiz.id}`} quiz={quiz} snap={snap} />
+        <details className="solve-pad"><summary>연습장</summary><textarea className="ui-input" rows={4} aria-label="연습장" placeholder="계산·메모를 자유롭게" value={session.pad} onChange={(e) => patch({ pad: e.target.value })} /></details>
+      </article>}
+    </div>
+    {!ended && quiz && <footer className="solve-nav"><Button disabled={busy || at === 0 || ended} onClick={() => move(-1)}>‹ 이전</Button><Button aria-label="개념으로 돌아가기" onClick={() => setConfirm(true)}>📖</Button><Button variant="primary" disabled={busy || ended || !quiz || (mustPick && !!session?.reveal)} onClick={() => move(1)}>다음 ›</Button></footer>}
+    <Modal open={confirm} title="개념으로 돌아갈까요?" onClose={() => setConfirm(false)} actions={<><Button onClick={() => setConfirm(false)}>계속 풀기</Button><Button variant="primary" onClick={leave}>개념으로</Button></>}><p>지금까지 고른 답과 오답 메모는 남아 있어요.</p></Modal>
+    <Modal open={askPeek} title="컨닝할까요?" onClose={() => setAskPeek(false)} actions={<><Button onClick={() => setAskPeek(false)}>취소</Button><Button variant="primary" onClick={startPeek}>볼래요</Button></>}><p>이 문제가 묻는 개념을 {PEEK_MS / 1000}초 보여 줘요. 남은 횟수 <b>{peeksLeft}</b> / {PEEKS}</p></Modal>
+  </section>;
 }
 
+function PeekItems({ quiz, snap, urls }: { quiz: Quiz; snap: SubjectSnapshot; urls: Map<string, string> }) {
+  const ids = quizBlockIds(quiz, snap.blocks);
+  const items = snap.blocks.filter((b) => ids.includes(b.id));
+  return <>{items.length ? items.map((b) => {
+    const rev = snap.revisions[b.id];
+    return rev ? <article key={b.id}><MediaList keys={rev.mediaKeys} assets={snap.assets} urls={urls} /><Markdown markdown={rev.markdown} resolveAsset={(k) => urls.get(k)} /></article> : null;
+  }) : <p className="muted">이 문제에 연결된 개념 항목이 없어요.</p>}</>;
+}
+
+function CardTools({ quiz, snap }: { quiz: Quiz; snap: SubjectSnapshot }) {
+  const port = useData(); const refresh = useRefreshSubject(); const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const starred = snap.quizStates.find((s) => s.quizId === quiz.id)?.bookmarked ?? false;
+  async function star() {
+    setBusy(true);
+    try { await port.saveQuizUserState({ quizId: quiz.id, bookmarked: !starred }); await refresh(quiz.subjectId); }
+    catch { toast('별표를 저장하지 못했어요.', 'error'); } finally { setBusy(false); }
+  }
+  return <header className="qc-card-meta"><span>{QUIZ_FORMAT_LABEL[quiz.format]}</span><ReportButton quizId={quiz.id} /><button className={`qc-star ${starred ? 'on' : ''}`} aria-label="별표" aria-pressed={starred} disabled={busy} onClick={() => void star()}><Star size={18} aria-hidden /></button></header>;
+}
+
+function Memo({ quiz, snap }: { quiz: Quiz; snap: SubjectSnapshot }) {
+  const port = useData(); const refresh = useRefreshSubject(); const toast = useToast();
+  const saved = snap.quizStates.find((s) => s.quizId === quiz.id)?.feedbackMemo ?? '';
+  const [memo, setMemo] = useState(saved);
+  const [busy, setBusy] = useState(false);
+  async function save() {
+    setBusy(true);
+    try { await port.saveQuizUserState({ quizId: quiz.id, feedbackMemo: memo }); await refresh(quiz.subjectId); }
+    catch { toast('메모를 저장하지 못했어요. 다시 저장해 주세요.', 'error'); } finally { setBusy(false); }
+  }
+  return <details className="solve-memo"><summary>내 오답 메모{saved ? ' ·' : ''}</summary><textarea className="ui-input" rows={2} aria-label="내 오답 메모" placeholder="왜 헷갈렸는지 한 줄" value={memo} onChange={(e) => setMemo(e.target.value)} /><Button size="small" disabled={busy || saved === memo} onClick={() => void save()}>메모 저장</Button></details>;
+}
 /** 🚩 이상해요: 무엇이 이상한지 적어 관리자에게 보낸다 (누구나, 어느 문제든) */
 function ReportButton({ quizId }: { quizId: Id }) {
   const port = useData();
@@ -249,7 +268,7 @@ function ReportButton({ quizId }: { quizId: Id }) {
   }
   return (
     <span className="qc-report">
-      <button className="qc-report-btn" onClick={() => setOpen(!open)} aria-expanded={open} title="문제가 이상하면 알려 주세요">🚩</button>
+      <button className="qc-report-btn" aria-label="문제 신고" onClick={() => setOpen(!open)} aria-expanded={open} title="문제가 이상하면 알려 주세요">🚩</button>
       {open && (
         <span className="qc-report-pop">
           <textarea className="ui-input" rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder="무엇이 이상한가요? (예: 정답이 틀렸어요, 선지가 두 개 맞아요)" aria-label="신고 내용" />
