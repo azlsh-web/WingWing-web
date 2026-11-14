@@ -33,6 +33,10 @@ import type { SubjectTarget, ViewPrefs } from './contracts';
 
 type Route = { screen: 'home' } | { screen: 'subject'; target: SubjectTarget; visit: number };
 
+/** 과목 화면이 남긴 브라우저 기록이면 그 목표 */
+const subjectState = (s: unknown): SubjectTarget | null =>
+  typeof s === 'object' && s !== null && (s as { ww?: unknown }).ww === 'subject' ? (s as { target: SubjectTarget }).target : null;
+
 const noLogin = () => dataSource() === 'mock' || new URLSearchParams(location.search).get('db') === 'memory';
 
 /** 관리 화면의 🪄 패널 (pages는 feature를 import하지 않아 앱 셸이 넘긴다) */
@@ -129,11 +133,33 @@ function Screens({ canEdit, prefs, onPrefs, account = false, admin }: { canEdit:
   const [route, setRoute] = useState<Route>(() => {
     const p = parseHash(location.hash.replace(/^#/, '')).params;
     const subjectId = p.get('subject');
-    return subjectId ? { screen: 'subject', target: { subjectId, nodeId: p.get('node') }, visit: Date.now() } : { screen: 'home' };
+    if (subjectId) return { screen: 'subject', target: { subjectId, nodeId: p.get('node') }, visit: Date.now() };
+    // 관리 화면에 갔다가 뒤로 돌아오면, 보던 과목 그대로
+    const s = subjectState(history.state);
+    return s ? { screen: 'subject', target: s, visit: Date.now() } : { screen: 'home' };
   });
-  // 주소는 다시 #/로 — 새로 고칠 때 또 그 단원으로 끌려가지 않게
-  useEffect(() => { if (location.hash.includes('subject=')) navigate('/', { replace: true }); }, []);
-  const open = (target: SubjectTarget) => setRoute({ screen: 'subject', target, visit: Date.now() });
+  // 주소는 다시 #/로 — 새로 고칠 때 또 그 단원으로 끌려가지 않게. 그 위에 과목 기록을 얹어 뒤로가기 = 홈
+  useEffect(() => {
+    if (!location.hash.includes('subject=')) return;
+    navigate('/', { replace: true });
+    if (route.screen === 'subject') history.pushState({ ww: 'subject', target: route.target }, '');
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- 처음 들어올 때 한 번만
+  // 폰·브라우저 뒤로가기: 과목 → 홈 (앞으로가기는 다시 그 과목)
+  useEffect(() => {
+    const onPop = () => {
+      const s = subjectState(history.state);
+      setRoute(s ? { screen: 'subject', target: s, visit: Date.now() } : { screen: 'home' });
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+  // 과목을 열 때마다 기록을 하나 남긴다 — 안 남기면 뒤로가기가 앱 밖(그 전 주소, 예: 관리 화면)으로 나간다
+  const open = (target: SubjectTarget) => {
+    history.pushState({ ww: 'subject', target }, '');
+    setRoute({ screen: 'subject', target, visit: Date.now() });
+  };
+  // 🏠 버튼도 뒤로가기와 같게 — 기록이 쌓이지 않게
+  const goHome = () => (subjectState(history.state) ? history.back() : setRoute({ screen: 'home' }));
   const onMagic = canEdit ? openMagic : () => {};
 
   if (route.screen === 'home') {
@@ -150,7 +176,7 @@ function Screens({ canEdit, prefs, onPrefs, account = false, admin }: { canEdit:
     <SubjectScreen
       key={route.visit} // 홈에서 다른 단축 버튼으로 들어오면 그 목표로 새로 연다
       target={route.target}
-      onHome={() => setRoute({ screen: 'home' })}
+      onHome={goHome}
       canEdit={canEdit}
       onMagic={canEdit ? openMagic : undefined}
       prefs={prefs}
