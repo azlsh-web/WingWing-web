@@ -116,7 +116,8 @@ export function buildPlan(r: WfParsed, ctx: WfPlanContext): WfPlan {
       ...(q.explanation ? { explanation: q.explanation } : {}),
       contentHash: quizHash({ question: q.question, choices, answerIndex }),
       retired: false,
-      createdAt: ctx.now,
+      // 같은 시각이면 서버가 id(무작위) 순으로 내보내 파일 순서가 섞인다 → 1ms씩 늦춰 올린 순서를 남긴다
+      createdAt: new Date(Date.parse(ctx.now) + quizzes.length).toISOString(),
     });
   }
 

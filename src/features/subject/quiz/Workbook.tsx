@@ -31,7 +31,12 @@ export function Workbook({ snap, units, title, picked, onPick }: { snap: Subject
   const inScope = snap.quizzes.filter((q) => !q.retired && unitIds.has(q.nodeId));
   const latestAll = latestResults(snap.attempts);
   // 유형·틀린 것만으로 거른다 (개수는 거르기 전 범위 기준)
-  const live = inScope.filter((q) => (format === 'all' || q.format === format) && (!wrongOnly || latestAll.get(q.id) === false) && (!mineOnly || (!!me && q.authorId === me)) && inQuizSet(q, set));
+  // 한 번에 올린 문제는 생성 시각이 같아 서버 순서가 id(무작위)로 섞인다 → 묻는 항목의 본문 순서 · 올린 순서 · 유형 순으로 다시 줄 세운다
+  const blockPos = new Map(snap.blocks.map((b) => [b.id, b.position]));
+  const posOf = (q: Quiz) => blockPos.get(q.blockIds?.[0] ?? '') ?? '￿';
+  const fmtRank = (f: QuizFormat) => ['ox', 'mc3', 'mc5', 'short'].indexOf(f);
+  const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+  const live = [...inScope].sort((a, b) => cmp(posOf(a), posOf(b)) || cmp(a.createdAt, b.createdAt) || fmtRank(a.format) - fmtRank(b.format)).filter((q) => (format === 'all' || q.format === format) && (!wrongOnly || latestAll.get(q.id) === false) && (!mineOnly || (!!me && q.authorId === me)) && inQuizSet(q, set));
   const attemptsOf = new Map<Id, boolean[]>();
   for (const a of [...snap.attempts].sort((x, y) => Date.parse(x.at) - Date.parse(y.at))) attemptsOf.set(a.quizId, [...(attemptsOf.get(a.quizId) ?? []), a.isCorrect]);
   const starred = new Set(snap.quizStates.filter((s) => s.bookmarked).map((s) => s.quizId));
