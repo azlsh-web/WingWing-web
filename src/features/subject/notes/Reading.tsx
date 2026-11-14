@@ -37,12 +37,14 @@ type Props = {
   renderSide?: (node: TreeNode) => ReactNode;
   /** 🎧 듣기 버튼을 그릴 머리줄 자리 */
   listenHost: HTMLElement | null;
+  /** 목차에서 고른 것 — 바뀌면 듣기를 처음으로 (같은 절 안의 다른 단원을 골라도) */
+  scopeKey?: string;
 };
 
-export function Reading({ snap, units, title, mastery, urls, activeUnitId, focusUnitId, onActiveUnit, renderSide, listenHost }: Props) {
+export function Reading({ snap, units, title, mastery, urls, activeUnitId, focusUnitId, onActiveUnit, renderSide, listenHost, scopeKey }: Props) {
   const root = useRef<HTMLDivElement>(null);
   // 🎧 듣기 조작은 머리줄(🪄 왼쪽)에 그린다
-  const listen = useListen(root, units, listenHost);
+  const listen = useListen(root, units, listenHost, scopeKey);
   const { showNotes, setShowNotes } = useSubjectView();
   // 🎧 듣기를 누르면 설명을 켠다 (멈춰도 켜진 채 — 끄는 건 오른쪽 위 펫쌤 버튼에서만)
   useEffect(() => {

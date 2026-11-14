@@ -60,7 +60,7 @@ export function bestItem(sentence: string, items: string[]): number {
   return best;
 }
 
-export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], host: HTMLElement | null) {
+export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], host: HTMLElement | null, scopeKey?: string) {
   const [state, setState] = useState<'off' | 'playing' | 'paused'>('off');
   const pet = useSubjectView().voice ?? 'textbook';
   const [at, setAt] = useState(0);
@@ -160,7 +160,7 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
   function pause() { token.current++; window.speechSynthesis.cancel(); setState('paused'); }
   function stop() { token.current++; if (canSpeak()) window.speechSynthesis.cancel(); clearMarks(); setState('off'); }
 
-  // 화면을 떠나거나 범위가 바뀌면 멈춘다
+  // 화면을 떠나거나 범위가 바뀌거나 목차에서 다른 곳을 고르면 멈춘다
   const unitKey = units.map((u) => u.node.id).join(',');
   useEffect(() => () => {
     token.current++;
@@ -168,7 +168,7 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
     if (typeof CSS !== 'undefined' && 'highlights' in CSS) CSS.highlights.delete(HL);
     document.querySelectorAll('.tts-li').forEach((n) => n.classList.remove('tts-li'));
     setState('off');
-  }, [unitKey]);
+  }, [unitKey, scopeKey]);
 
   if (!canSpeak()) return { node: null, startFrom: null };
   const total = lines.current.length;

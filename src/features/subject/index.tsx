@@ -94,7 +94,12 @@ export function SubjectScreen({ target, onHome, canEdit = true, prefs, onPrefs }
   function select(id: Id | null) {
     setSelectedId(id);
     setFocusUnitId(id);
-    if (id) { const n = findNode(tree, id); if (n?.kind === 'unit') setActiveUnitId(id); }
+    const n = id ? findNode(tree, id) : null;
+    // 장·절을 고르면 읽는 단원도 그 범위의 첫 단원부터 (이전 범위의 단원이 남지 않게)
+    setActiveUnitId(n?.kind === 'unit' ? n.id : null);
+    // 정보는 1열 → 2열 → 3열로 흐른다: 목차를 고르면 하던 것(문제·듣기)은 처음부터, 새 범위로 다시 연다
+    if (side.kind === 'solve' && side.scopeId !== id) setSide({ ...side, scopeId: id, visit: Date.now() });
+    setNotePick(null); // 📒 문제집도 새 범위의 목록부터
   }
   const inlinePostits = side.kind === 'postit' && tree.length > 0;
   // ⚔️ 범위: 목차에서 고른 것(장·절이면 그 아래 전체), 없으면 지금 읽는 단원
@@ -118,7 +123,7 @@ export function SubjectScreen({ target, onHome, canEdit = true, prefs, onPrefs }
     side.kind === 'magic' ? (
       <MagicPanel snap={snap} onClose={() => setSide({ kind: 'postit' })} onGo={(id) => { setTab('study'); select(id); }} />
     ) : side.kind === 'solve' && side.making ? (
-      <MyQuizMaker snap={snap} units={solveScope ? unitsInScope(tree, [solveScope.id]) : unitsInScope(tree)} scopeTitle={solveScope?.label ?? snap.subject.name}
+      <MyQuizMaker key={side.scopeId ?? 'all'} snap={snap} units={solveScope ? unitsInScope(tree, [solveScope.id]) : unitsInScope(tree)} scopeTitle={solveScope?.label ?? snap.subject.name}
         onClose={() => setSide({ ...side, making: false, format: undefined })} />
     ) : side.kind === 'solve' && side.format === undefined ? (
       <FormatPick snap={snap} unitIds={solveUnits} scopeTitle={solveScope?.label ?? snap.subject.name}
@@ -213,7 +218,7 @@ export function SubjectScreen({ target, onHome, canEdit = true, prefs, onPrefs }
               ) : (
                 <Reading snap={snap} units={readUnits} title={readScope?.label ?? snap.subject.name} mastery={mastery} urls={urls}
                   activeUnitId={activeUnit?.id ?? null} focusUnitId={focusUnitId}
-                  onActiveUnit={onActiveUnit} listenHost={tab === 'study' ? listenHost : null}
+                  onActiveUnit={onActiveUnit} listenHost={tab === 'study' ? listenHost : null} scopeKey={selectedId ?? 'all'}
                   renderSide={inlinePostits ? (node) => <Postits snap={snap} unit={node} urls={urls} /> : undefined} />
               )}
             </main>
