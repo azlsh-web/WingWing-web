@@ -95,6 +95,8 @@ async function ensureSubject(user: AppUser, cfg: SubjectCfg) {
   const db = getSupabase();
   const found = await db.from("subjects").select("id").eq("owner_id", user.id).eq("name", cfg.subject.name);
   if (found.error) throwDatabaseError(found.error);
+  // 같은 이름 과목이 둘이면 어느 쪽에 넣을지 모른다 — 엉뚱한 과목에 반영하지 않게 멈춘다
+  if ((found.data?.length ?? 0) > 1) throw new Error(`"${cfg.subject.name}" 과목이 ${found.data!.length}개예요. 관리 화면에서 하나만 남기고 다시 해 주세요`);
   const info = { term_year: cfg.subject.termYear, term_season: cfg.subject.termSeason, ...(cfg.subject.schedule ? { schedule: cfg.subject.schedule } : {}) };
   if (found.data?.length) {
     const id = String((found.data[0] as { id: string }).id);
