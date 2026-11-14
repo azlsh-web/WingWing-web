@@ -2,15 +2,18 @@
  * 펜툴: 2열 글자를 드래그해 고르면 위에 도구줄이 뜬다.
  * [복사] [형광펜] [밑줄] [색 4개] [지우개] [포스트잇으로]
  * 표시는 TextMark(사용자 기록)로 저장하고, 화면에는 CSS Custom Highlight로 칠한다 — 본문 DOM·콘텐츠는 그대로.
+ * 칠하기는 두 곳에서 막는다(복사·포스트잇은 된다): 펫쌤 설명·브릿지(data-pen-off — 세 쌤을 다시 쓰면 블록을 지웠다 넣어 펜이 사라진다),
+ * 그리고 관리자가 펜을 켜지 않은 과목의 친구(subject.penEnabled — 장을 다시 반영하면 블록이 새로 생긴다).
  */
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type RefObject } from 'react';
 import { Copy, Eraser, Highlighter, StickyNote, Underline } from 'lucide-react';
 import { useData, useMarks, useRefreshSubject } from '../../../data/DataProvider';
+import { useSubjectView } from './view';
 import type { Id, MarkColor, MarkStyle, SubjectSnapshot } from '../../../types/schema';
 import { useToast } from '../../../ui';
 import { PEN_COLORS, PEN_COLOR_LABEL, PEN_STYLES, highlightName, occurrenceAt, positionOf, rangeFor, spanOf, textNodes, trimSpan } from './pen';
 
-type Picked = { blockId: Id; quote: string; occurrence: number; start: number; end: number; x: number; y: number };
+type Picked = { blockId: Id; quote: string; occurrence: number; start: number; end: number; x: number; y: number; penOff: boolean };
 
 const COLOR_KEY = 'wingwing:pen-color';
 const savedColor = (): MarkColor => {
@@ -28,6 +31,8 @@ export function PenTool({ root, snap, onPostit }: { root: RefObject<HTMLElement 
   const port = useData();
   const refresh = useRefreshSubject();
   const toast = useToast();
+  // 주인(관리자)은 언제나, 친구는 관리자가 이 과목에 펜을 켰을 때만
+  const penAllowed = useSubjectView().canEdit === true || snap.subject.penEnabled === true;
   const [picked, setPicked] = useState<Picked | null>(null);
   const [color, setColor] = useState<MarkColor>(savedColor);
   const bar = useRef<HTMLDivElement>(null);
@@ -83,6 +88,7 @@ export function PenTool({ root, snap, onPostit }: { root: RefObject<HTMLElement 
       setPicked({
         blockId: startEl.dataset.markBlock!, quote, occurrence: occurrenceAt(text, quote, span.start), ...span,
         x: Math.min(Math.max(rect.left + rect.width / 2, 200), window.innerWidth - 200), y: Math.max(rect.top - 10, 60),
+        penOff: startEl.hasAttribute('data-pen-off'),
       });
     };
     const later = () => requestAnimationFrame(read);
@@ -149,9 +155,11 @@ export function PenTool({ root, snap, onPostit }: { root: RefObject<HTMLElement 
   }
 
   const keep = (e: ReactMouseEvent) => e.preventDefault(); // 누를 때 고른 글자가 풀리지 않게
+  const canMark = penAllowed && !picked.penOff;
   return (
     <div ref={bar} className="pen-bar" role="toolbar" aria-label="펜툴" style={{ left: picked.x, top: picked.y }} onMouseDown={keep}>
       <button onClick={() => void copy()} title="복사" aria-label="복사"><Copy size={16} aria-hidden /></button>
+      {canMark && <>
       <span className="pen-sep" aria-hidden />
       <button onClick={() => void mark('highlight')} title="형광펜" aria-label="형광펜"><Highlighter size={16} aria-hidden /></button>
       <button onClick={() => void mark('underline')} title="밑줄" aria-label="밑줄"><Underline size={16} aria-hidden /></button>
@@ -161,7 +169,9 @@ export function PenTool({ root, snap, onPostit }: { root: RefObject<HTMLElement 
         ))}
       </span>
       <span className="pen-sep" aria-hidden />
-      <button onClick={() => void erase()} disabled={!overlapping.length} title="지우개: 고른 곳의 표시를 지워요" aria-label="지우개"><Eraser size={16} aria-hidden /></button>
+      </>}
+      {/* 막기 전에 칠해 둔 표시는 지울 수 있게 */}
+      {(canMark || overlapping.length > 0) && <button onClick={() => void erase()} disabled={!overlapping.length} title="지우개: 고른 곳의 표시를 지워요" aria-label="지우개"><Eraser size={16} aria-hidden /></button>}
       <button onClick={() => void toPostit()} title="포스트잇으로 붙이기" aria-label="포스트잇으로 붙이기"><StickyNote size={16} aria-hidden /></button>
     </div>
   );

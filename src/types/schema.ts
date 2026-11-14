@@ -49,6 +49,9 @@ export type Subject = {
   section?: string; // 분반 X333-3
   professor?: string;
   sortOrder?: number; // 1열·2열 순서 (작을수록 위)
+  /** 친구(주인이 아닌 사람)가 필기에 펜을 쓸 수 있나. 관리자가 내용이 굳었다고 볼 때 켠다 —
+   *  장을 다시 반영하면 블록이 새로 생겨 그 장의 펜이 사라지기 때문. 펫쌤 설명·브릿지에는 언제나 못 쓴다 */
+  penEnabled?: boolean;
   createdAt: IsoDateTime;
 };
 

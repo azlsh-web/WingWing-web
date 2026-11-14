@@ -77,12 +77,17 @@ function fakeClient() {
 beforeEach(() => {
   tables = {
     subjects: [
-      { id: PUB, owner_id: ADMIN, published: true },
+      { id: PUB, owner_id: ADMIN, published: true, pen_enabled: true },
       { id: PRIV, owner_id: ADMIN, published: false },
       { id: ALIEN, owner_id: OTHER, published: true },
     ],
     nodes: [{ id: "n1", subject_id: PUB }],
-    content_blocks: [{ id: "b1", node_id: "n1" }],
+    // node = select("kind, node:nodes(subject_id)")로 이어 붙인 것 (가짜 DB는 이어 붙이기를 몰라 미리 넣어 둔다)
+    content_blocks: [
+      { id: "b1", node_id: "n1" },
+      { id: "88888888-8888-4888-8888-888888888888", node_id: "n1", kind: "concept", node: { subject_id: PUB } },
+      { id: "77777777-7777-4777-8777-777777777777", node_id: "n1", kind: "supplement", node: { subject_id: PUB } },
+    ],
     quizzes: [{ id: QUIZ, subject_id: PRIV }],
   };
   rpcCalls = [];
@@ -130,6 +135,13 @@ describe("자기 기록", () => {
   test("본문의 user_id는 버리고 검증한 사용자로 저장", async () => {
     const mark = await records.addMark(PUB, { block_id: "88888888-8888-4888-8888-888888888888", quote: "세포", occurrence: 0, style: "highlight", color: "yellow", user_id: OTHER }, viewer);
     expect(mark).toMatchObject({ user_id: USER, subject_id: PUB });
+  });
+  test("펜: 펫쌤 설명에는 못 쓰고, 친구는 관리자가 펜을 켠 과목에서만", async () => {
+    const mark = { quote: "세포", occurrence: 0, style: "highlight", color: "yellow" };
+    await expect(records.addMark(PUB, { ...mark, block_id: "77777777-7777-4777-8777-777777777777" }, viewer)).rejects.toMatchObject({ statusCode: 403 });
+    tables.subjects![0]!.pen_enabled = false;
+    await expect(records.addMark(PUB, { ...mark, block_id: "88888888-8888-4888-8888-888888888888" }, viewer)).rejects.toMatchObject({ statusCode: 403 });
+    await expect(records.addMark(PUB, { ...mark, block_id: "88888888-8888-4888-8888-888888888888" }, admin)).resolves.toMatchObject({ user_id: ADMIN });
   });
   test("비공개 과목의 문제에는 풀이를 못 남긴다", async () => {
     await expect(records.addAttempt({ quiz_id: QUIZ, selected_choice: 1, is_correct: true, content_hash: "h" }, viewer)).rejects.toMatchObject({ statusCode: 404 });

@@ -23,9 +23,26 @@ export async function listMarks(subjectId: string, user: AppUser) {
   if (error) throwDatabaseError(error);
   return (data ?? []) as Row[];
 }
+/** 펜을 칠해도 되는가 — 화면(PenTool)과 같은 규칙. 펫쌤 설명·브릿지는 세 쌤을 다시 쓰면 블록을 지웠다 넣어 펜이 사라지고,
+ *  친구는 관리자가 펜을 켠 과목에서만(장을 다시 반영하면 블록이 새로 생긴다). */
+async function requirePen(subject: { id: string; owner_id: string }, blockId: string, user: AppUser) {
+  const db = getSupabase();
+  const block = await db.from("content_blocks").select("kind, node:nodes(subject_id)").eq("id", blockId).maybeSingle();
+  if (block.error) throwDatabaseError(block.error);
+  const b = block.data as { kind: string; node: { subject_id: string } | null } | null;
+  if (!b || b.node?.subject_id !== subject.id) throw new HttpError(404, "Block not found");
+  if (b.kind === "supplement" || b.kind === "bridge") throw new HttpError(403, "펫쌤 설명에는 펜을 쓸 수 없어요.");
+  if (subject.owner_id === user.id) return;
+  const pen = await db.from("subjects").select("pen_enabled").eq("id", subject.id).maybeSingle();
+  // 마이그레이션 전(칸이 없을 때)은 예전처럼 둔다 — 배포 순서가 어긋나도 펜이 갑자기 깨지지 않게
+  if (pen.error) return;
+  if ((pen.data as Row | null)?.pen_enabled !== true) throw new HttpError(403, "이 과목은 아직 펜을 쓸 수 없어요.");
+}
+
 export async function addMark(subjectId: string, body: unknown, user: AppUser) {
   const subject = await requireRead(user, uuid(subjectId, "과목 ID"));
   const input = objectBody(body);
+  await requirePen(subject, uuid(input.block_id, "블록 ID"), user);
   const row = {
     id: input.id === undefined ? crypto.randomUUID() : uuid(input.id, "펜 표시 ID"),
     block_id: uuid(input.block_id, "블록 ID"),

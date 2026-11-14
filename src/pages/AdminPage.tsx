@@ -141,7 +141,8 @@ export default function AdminPage({ onViewAs }: { onViewAs?: (who: { id: string;
 
       <section className="admin-section" aria-labelledby="admin-subjects">
         <h3 id="admin-subjects">과목 공개</h3>
-        <p className="muted">켠 과목만 열람 승인된 사람이 볼 수 있어요. 보기와 자기 풀이·펜 표시만 되고 내용은 못 고쳐요.</p>
+        <p className="muted">켠 과목만 열람 승인된 사람이 볼 수 있어요. 보기와 자기 풀이만 되고 내용은 못 고쳐요.</p>
+        <p className="muted">펜은 내용이 굳었을 때 켜요. 장을 다시 반영하면 그 장의 펜 표시가 사라져요. 펫쌤 설명에는 켜도 펜을 못 써요.</p>
         {!subjects.length ? (
           <p className="muted">과목이 없어요.</p>
         ) : (
@@ -155,6 +156,11 @@ export default function AdminPage({ onViewAs }: { onViewAs?: (who: { id: string;
                     <input type="checkbox" checked={on} disabled={!!busy}
                       onChange={(e) => void act(`s${s.id}`, () => adminAPI.updateSubject(s.id, { published: e.target.checked }), e.target.checked ? `${s.name}: 공개했어요` : `${s.name}: 비공개로 바꿨어요`)} />
                     <span>{on ? '공개' : '비공개'}</span>
+                  </label>
+                  <label className="admin-switch">
+                    <input type="checkbox" checked={s.penEnabled === true} disabled={!!busy}
+                      onChange={(e) => void act(`p${s.id}`, () => adminAPI.updateSubject(s.id, { pen_enabled: e.target.checked }), e.target.checked ? `${s.name}: 친구도 펜을 써요` : `${s.name}: 펜을 막았어요`)} />
+                    <span>{s.penEnabled ? '펜 켜짐' : '펜 꺼짐'}</span>
                   </label>
                 </li>
               );

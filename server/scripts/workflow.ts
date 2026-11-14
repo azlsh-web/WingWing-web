@@ -1,5 +1,5 @@
 import "dotenv/config";
-import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { PDFDocument } from "pdf-lib";
 import { BUCKET, getSupabase, throwDatabaseError } from "../src/config/supabase";
@@ -18,10 +18,11 @@ import type { ClassEvent, Subject } from "../../src/types/schema";
  *   npm run workflow -- register <과목 폴더> <장>      내용은 그대로 두고 자료·수업 기록만 사이트와 같게 등록하고 반영됨으로 찍기
  *   npm run workflow -- pets <과목 폴더> <장> [--yes]       이미 반영한 장의 펫쌤 설명(브릿지·설명)만 세 쌤(펫쌤_<쌤>.md)으로 바꾸기 — 강조·필기·문제·풀이 기록은 그대로
  *   npm run workflow -- emphasis <과목 폴더> <장> [--yes]   이미 반영한 장의 수업 강조만 강조.md로 바꾸기 — 펫쌤 설명·필기·문제는 그대로
+ *   npm run workflow -- pull <과목 이름>                  Supabase에 올라간 원본(교재·강의노트·기출·기타 파일, 날짜별 전사본)을 과목/<이름>/BaseData 5칸으로 내려받기 — 이미 있는 파일은 두고
  *   npm run workflow -- no-recording <과목 폴더> <YYYY-MM-DD>  그 날짜 전 수업 중 전사본 없는 날을 달력 "녹음 없음"과 같게 표시
  * 원칙: 사이트(🪄·🎙·달력)에서 같은 일을 한 것과 똑같은 행을 남긴다 — 교재·강의노트는 materials, 녹음은 날짜별 lecture_sessions,
  * 반영 시각은 apply_plan의 applied_material_ids·applied_lecture_ids로 같은 트랜잭션에서.
- * 과목 폴더 = 저장소 루트의 <과목>/ (BaseData·Work가 있는 곳, git 제외). 실행 기록은 tools/workflow/기록/<과목>.jsonl
+ * 과목 폴더 = 저장소의 과목/<과목>/ (BaseData = 🪄 보관함 5칸: 교재·강의노트·기출·수업전사본·기타, git 제외 / Work = 만든 결과, git에 올림). 실행 기록은 tools/workflow/기록/<과목>.jsonl
  */
 
 type ChapterCfg = {
@@ -39,10 +40,15 @@ type SubjectCfg = {
 };
 
 const ROOT = resolve(__dirname, "../..");
+/** "생명과학"처럼 이름만 주면 과목/<이름>/, 경로를 주면 그 경로 */
+function subjectPath(subjectDir: string) {
+  const named = resolve(ROOT, "과목", subjectDir);
+  return existsSync(named) ? named : resolve(ROOT, subjectDir);
+}
 const MAX_PART = 45 * 1024 * 1024; // 원본 조각 한 개 상한 (src/data/http/snapshot MAX_ORIGINAL과 같다)
 
 function load(subjectDir: string, chapter: string) {
-  const dir = resolve(ROOT, subjectDir);
+  const dir = subjectPath(subjectDir);
   const cfg = JSON.parse(readFileSync(join(dir, "Work", "과목.json"), "utf8")) as SubjectCfg;
   const ch = cfg.chapters[chapter];
   if (!ch) throw new Error(`과목.json에 ${chapter}가 없어요`);
@@ -404,7 +410,7 @@ async function replaceNotes(subjectDir: string, chapter: string, yes: boolean, p
 
 /** 달력 → 그날 "녹음 없음"과 같게: 학기 첫날부터 before 전날까지 휴강 아닌 수업일 중 전사본 없는 날에 recording = none */
 async function noRecording(subjectDir: string, before: string) {
-  const dir = resolve(ROOT, subjectDir);
+  const dir = subjectPath(subjectDir);
   const cfg = JSON.parse(readFileSync(join(dir, "Work", "과목.json"), "utf8")) as SubjectCfg;
   const user = await admin();
   const subjectId = await ensureSubject(user, cfg);
@@ -435,12 +441,73 @@ async function noRecording(subjectDir: string, before: string) {
   log(cfg.subject.name, { step: "no-recording", before, ok: true, marked });
 }
 
+/** 🪄 보관함 칸 = BaseData 폴더 (사이트 MagicPanel과 같은 5칸) */
+const KIND_DIR: Record<string, string> = { textbook: "교재", slides: "강의노트", "past-exam": "기출", other: "기타" };
+const BASE_DIRS = ["교재", "강의노트", "기출", "수업전사본", "기타"];
+
+/** 원본은 Supabase가 보관하고 로컬 BaseData는 작업대 — 다른 컴퓨터나 친구가 사이트로 만든 과목도 같은 5칸으로 받는다.
+ *  녹음(m4a)은 사이트에 안 올라가서 받을 수 없다(전사본 글만). 이미 있는 파일은 덮어쓰지 않는다 */
+async function pull(name: string) {
+  const user = await admin();
+  const db = getSupabase();
+  const found = await db.from("subjects").select("id, name").eq("owner_id", user.id).eq("name", name);
+  if (found.error) throwDatabaseError(found.error);
+  const subject = found.data?.[0] as { id: string; name: string } | undefined;
+  if (!subject) throw new Error(`관리자 과목 중에 "${name}"이 없어요`);
+  const base = join(ROOT, "과목", name, "BaseData");
+  for (const d of BASE_DIRS) mkdirSync(join(base, d), { recursive: true });
+  const download = async (path: string) => {
+    const got = await db.storage.from(BUCKET).download(path);
+    if (got.error) throw new Error(`${path}: ${got.error.message}`);
+    return new Uint8Array(await got.data.arrayBuffer());
+  };
+  const mats = await db.from("materials").select("name, kind, storage_path, file_parts").eq("subject_id", subject.id);
+  if (mats.error) throwDatabaseError(mats.error);
+  let saved = 0, kept = 0, textOnly = 0;
+  for (const m of (mats.data ?? []) as { name: string; kind: string; storage_path: string | null; file_parts: { from: number; through: number }[] | null }[]) {
+    const out = join(base, KIND_DIR[m.kind] ?? "기타", basename(m.name));
+    if (existsSync(out)) { kept++; continue; }
+    if (!m.storage_path) { textOnly++; continue; }
+    let bytes: Uint8Array;
+    if (m.file_parts?.length) {
+      // 큰 원본은 쪽 범위 조각으로 올라가 있다 → 한 PDF로 다시 붙인다
+      const whole = await PDFDocument.create();
+      for (let i = 1; i <= m.file_parts.length; i++) {
+        const part = await PDFDocument.load(await download(`${m.storage_path}.${i}`), { ignoreEncryption: true });
+        for (const pg of await whole.copyPages(part, part.getPageIndices())) whole.addPage(pg);
+      }
+      bytes = await whole.save();
+    } else bytes = await download(m.storage_path);
+    writeFileSync(out, bytes);
+    saved++;
+    console.log(`  받음 ${KIND_DIR[m.kind] ?? "기타"}/${basename(m.name)}`);
+  }
+  const lectures = await db.from("lecture_sessions").select("date, transcript_text").eq("subject_id", subject.id);
+  if (lectures.error) throwDatabaseError(lectures.error);
+  // 과목.json에 이미 전사본 파일이 적힌 날짜는 그 파일이 있으면 받지 않는다(같은 글이 이름만 달리 둘이 되지 않게)
+  const cfgPath = join(ROOT, "과목", name, "Work", "과목.json");
+  const known = new Set<string>();
+  if (existsSync(cfgPath))
+    for (const ch of Object.values((JSON.parse(readFileSync(cfgPath, "utf8")) as SubjectCfg).chapters))
+      for (const [date, file] of Object.entries(ch.lectures)) if (existsSync(join(ROOT, "과목", name, file))) known.add(date);
+  for (const l of (lectures.data ?? []) as { date: string; transcript_text: string | null }[]) {
+    if (!l.transcript_text?.trim()) continue;
+    if (known.has(l.date)) { kept++; continue; }
+    const out = join(base, "수업전사본", `${l.date}.txt`);
+    if (existsSync(out)) { kept++; continue; }
+    writeFileSync(out, l.transcript_text, "utf8");
+    saved++;
+  }
+  console.log(`${name}: ${saved}개 받음 · 이미 있어서 둔 것 ${kept}개${textOnly ? ` · 원본 파일 없이 글자만 있는 자료 ${textOnly}개` : ""} → ${base}`);
+}
+
 async function main() {
   const [cmd, subjectDir, chapter, ...rest] = process.argv.slice(2);
+  if (cmd === "pull" && subjectDir) return pull(subjectDir);
   if (cmd === "no-recording" && subjectDir && chapter) return noRecording(subjectDir, chapter);
   const note = rest[0] === "--note" ? rest.slice(1).join(" ") : "";
   if (!cmd || !subjectDir || !chapter || !["check", "apply", "register", "pets", "emphasis"].includes(cmd))
-    throw new Error("사용법: npm run workflow -- check|apply|register|pets|emphasis <과목 폴더> <장> [--note \"고친 점\"] [--yes]");
+    throw new Error("사용법: npm run workflow -- check|apply|register|pets|emphasis <과목 폴더> <장> [--note \"고친 점\"] [--yes] · pull <과목 이름>");
   if (cmd === "pets" || cmd === "emphasis") return replaceNotes(subjectDir, chapter, rest.includes("--yes"), cmd);
   if (cmd === "apply") return apply(subjectDir, chapter, note);
   if (cmd === "register") return register(subjectDir, chapter);

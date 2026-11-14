@@ -166,7 +166,7 @@ function UnitView({ unit, snap, urls, stat, active, onActive, side, onListen }: 
           onListen={onListen && bridge.markdown.trim() ? () => onListen(bridge.blockId) : undefined}>
           <div className="read-bridge" data-bridge={node.id}>
             <PetFace voice={faceOf(unit.blocks.bridge?.block)} size={32} />
-            {bridge.markdown.trim() ? <div data-mark-block={bridge.blockId}><Markdown markdown={stripShown(bridge.markdown, bridge.mediaKeys)} resolveAsset={(k) => urls.get(k)} /></div> : <p className="muted ed-empty">설명이 비어 있어요. 오른쪽 ✏️로 적을 수 있어요.</p>}
+            {bridge.markdown.trim() ? <div data-mark-block={bridge.blockId} data-pen-off=""><Markdown markdown={stripShown(bridge.markdown, bridge.mediaKeys)} resolveAsset={(k) => urls.get(k)} /></div> : <p className="muted ed-empty">설명이 비어 있어요. 오른쪽 ✏️로 적을 수 있어요.</p>}
           </div>
         </BlockFrame>
   );
@@ -254,7 +254,7 @@ function Supplement({ node, piece, snap, urls, onActive, onListen }: {
       <div className={`read-supp ${emph ? 'emph' : ''}`}>
         <PetFace voice={faceOf(block)} size={32} />
         {emph && <span className="read-supp-tag" aria-label="수업 강조">⭐</span>}
-        <div data-mark-block={block.id}><Markdown markdown={rev.markdown} resolveAsset={(k) => urls.get(k)} /></div>
+        <div data-mark-block={block.id} data-pen-off=""><Markdown markdown={rev.markdown} resolveAsset={(k) => urls.get(k)} /></div>
       </div>
     </BlockFrame>
   );

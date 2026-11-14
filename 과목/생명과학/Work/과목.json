@@ -1,0 +1,68 @@
+{
+  "subject": {
+    "name": "생명과학",
+    "termYear": 2026,
+    "termSeason": "fall",
+    "schedule": [
+      {
+        "dayOfWeek": 1,
+        "startTime": "13:30",
+        "endTime": "14:45"
+      },
+      {
+        "dayOfWeek": 4,
+        "startTime": "13:30",
+        "endTime": "14:45"
+      }
+    ]
+  },
+  "materials": {
+    "교재": {
+      "file": "BaseData/교재/교재.pdf",
+      "name": "교재.pdf",
+      "kind": "textbook",
+      "pageOffset": 8
+    }
+  },
+  "chapters": {
+    "7장": {
+      "materials": {
+        "교재": {
+          "from": 138,
+          "through": 155
+        }
+      },
+      "figures": {
+        "dir": "BaseData/교재/7장 그림 7.M",
+        "prefix": "bio-7-"
+      },
+      "lectures": {
+        "2026-10-29": "BaseData/수업전사본/생명1029목.txt"
+      },
+      "notes": {
+        "file": "BaseData/강의노트/7장.md",
+        "skip": ["교재 연습문제"]
+      }
+    },
+    "8장": {
+      "materials": {
+        "교재": {
+          "from": 156,
+          "through": 175
+        }
+      },
+      "figures": {
+        "dir": "BaseData/교재/8장 그림 8.N",
+        "prefix": "bio-8-"
+      },
+      "lectures": {
+        "2026-11-05": "BaseData/수업전사본/생명1105목.txt",
+        "2026-11-12": "BaseData/수업전사본/생명1112목.txt"
+      },
+      "notes": {
+        "file": "BaseData/강의노트/8장.md",
+        "skip": ["연습문제"]
+      }
+    }
+  }
+}

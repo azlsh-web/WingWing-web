@@ -6,7 +6,7 @@
     (뒤에 --메모 "Gemini에 맡김"처럼 붙이면 기록.md에 남는다)
 
 맡길 때마다 새 폴더를 만든다 — 시행마다 무엇을 보냈고 무엇을 받았는지 따로 남긴다:
-    <과목>/Work/맡김/<번호>_<날짜>_<종류>_<장들>/
+    과목/<과목>/Work/맡김/<번호>_<날짜>_<종류>_<장들>/
         보낸것.zip     AI에 올릴 파일 (안에 0_먼저읽기.md · 장별 폴더 · 지시서 · 뼈대 · 전사본)
         보낸것/        같은 내용을 풀어 둔 것 (폴더를 직접 여는 AI용)
         받은것/<장>/   결과를 넣는 곳 (AI가 직접 저장하거나, 받은 파일을 사람이 넣는다)
@@ -118,7 +118,7 @@ def main() -> None:
     args = [a for a in argv if not a.startswith("--")]
     kind = "강조" if "--강조" in argv else "펫쌤" if "--펫쌤" in argv else "펫쌤_문제"
     subject, chapters = args[0], args[1:]
-    base = ROOT / subject
+    base = ROOT / "과목" / subject  # 과목/<이름>/ (BaseData·Work)
     cfg = json.loads((base / "Work" / "과목.json").read_text(encoding="utf-8"))
 
     folder = next_folder(base, kind, chapters)
