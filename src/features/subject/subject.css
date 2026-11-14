@@ -210,6 +210,9 @@
 .blk:hover .unit-rail, .unit-rail:focus-within { opacity: 1; }
 .unit-rail button { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); cursor: pointer; color: var(--color-text-muted); }
 .unit-rail button:hover { color: var(--color-accent); border-color: var(--color-accent); }
+/* 듣는 중엔 블록마다 ▶를 감춘다 — 옮겨 듣기는 아래 듣기 조작으로. ▶만 있던 도구 줄은 통째로 */
+.read.listening .rail-play { display: none; }
+.read.listening .unit-rail:not(:has(button:not(.rail-play))) { display: none; }
 .ed-field { display: grid; gap: 4px; }
 .ed-label { font-size: var(--text-xs); font-weight: 700; color: var(--color-text-muted); }
 .ed-part { font-weight: 700; color: var(--color-accent); }

@@ -119,6 +119,12 @@ ${name} b1
     expect(unitBlocks(unit, plan.blocks, revs).items[1]!.supplements.map((x) => x.rev.markdown)).toEqual(['딱 a2']);
     expect(unitBlocks(unit2, plan.blocks, revs, 'dajeong').items[0]!.supplements.map((x) => x.rev.markdown)).toEqual(['다정 b1', '시험에 나와요.']);
 
+    // 강조가 먼저 들어가 있어도(처음 반영 때 넣은 강조 + 나중에 바꾼 펫쌤) 설명 뒤에 온다
+    const early = buildPlan(readResult({ skeleton, supplements: '▸ b1 강조 2026-10-29\n먼저 넣은 강조\n', pets: { ttak: pet('딱'), dajeong: pet('다정'), yaya: pet('야야') }, quizzes }, cfg).parsed, { subjectId: 's', materialIds: { 교재: 'm' }, afterPosition: null, requestId: 'wf', now: '2026-11-13T00:00:00Z', newId: () => `e${n++}` });
+    const earlyRevs = Object.fromEntries(early.revisions.map((r) => [r.blockId, r]));
+    const eu = early.nodes.find((x) => x.label.startsWith('7.2'))!.id;
+    expect(unitBlocks(eu, early.blocks, earlyRevs).items[0]!.supplements.map((x) => x.rev.markdown)).toEqual(['딱 b1', '먼저 넣은 강조']);
+
     // 쌤 설명이 없는 자리는 목소리 없는 설명으로, 옛 목소리(hype)는 내지 않는다
     const old = buildPlan(readResult({ skeleton, supplements, quizzes }, cfg).parsed, { subjectId: 's', materialIds: { 교재: 'm' }, afterPosition: null, requestId: 'wf', now: '2026-11-13T00:00:00Z', newId: () => `o${n++}` });
     const oldRevs = Object.fromEntries(old.revisions.map((r) => [r.blockId, r]));

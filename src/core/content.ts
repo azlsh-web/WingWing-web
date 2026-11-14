@@ -46,6 +46,10 @@ export function unitBlocks(nodeId: Id, blocks: ContentBlock[], revisions: Record
     const host = p.block.anchorBlockId ? byId.get(p.block.anchorBlockId) : undefined;
     (host ? host.supplements : looseSupplements).push(p);
   }
+  // 풀어 설명 → 수업 강조 순서 (강조는 설명을 듣고 난 뒤 짚는 말). 같은 종류끼리는 위치 순서 그대로
+  const emphasisLast = (a: Piece, b: Piece) => Number(a.block.note?.style === 'emphasis') - Number(b.block.note?.style === 'emphasis');
+  for (const i of items) i.supplements.sort(emphasisLast);
+  looseSupplements.sort(emphasisLast);
   const first = (kind: ContentBlock['kind']) => mine.filter((b) => b.kind === kind).flatMap(piece)[0];
   return {
     items,
