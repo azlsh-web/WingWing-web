@@ -228,7 +228,7 @@ export function SubjectScreen({ target, onHome, canEdit = true, prefs, onPrefs, 
               ) : (
                 <Reading snap={snap} units={readUnits} title={readScope?.label ?? snap.subject.name} mastery={mastery} urls={urls}
                   activeUnitId={activeUnit?.id ?? null} focusUnitId={focusUnitId}
-                  onActiveUnit={onActiveUnit} listenHost={tab === 'study' ? listenHost : null} scopeKey={selectedId ?? 'all'}
+                  onActiveUnit={onActiveUnit} listenHost={tab === 'study' ? listenHost : null} scopeKey={selectedId ?? 'all'} scopeId={readScope?.id ?? null}
                   renderSide={inlinePostits ? (node) => <Postits snap={snap} unit={node} urls={urls} /> : undefined} />
               )}
             </main>

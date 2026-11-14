@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildPlan, readResult, type WfConfig } from './index';
+import { buildPlan, noteOutline, readResult, type WfConfig } from './index';
 import { unitBlocks } from '../content';
 
 const cfg: WfConfig = { materials: { 교재: { from: 138, through: 155 } }, figures: ['bio-7-01'], lectureDates: ['2026-10-29'] };
@@ -101,5 +101,47 @@ describe('워크플로 결과 형식', () => {
     expect(hot.items[1]!.supplements.map((x) => x.rev.markdown)).toEqual(['라마르크는 쓰면 커진다고 봤어요.']);
     const calm = unitBlocks(unit, plan.blocks, revs);
     expect(calm.bridge?.rev.markdown).toBe('진화 사상이 어떻게 바뀌었는지 볼게요.');
+  });
+});
+
+describe('노트 묶음 그대로 (깊이 제한 없음)', () => {
+  const note = `# #7 진화 사상과 소진화
+# 7.1 진화사상의 발전
+## 7.1.1 진화적 변화 인지
+> 유럽인들은 고대 그리스 사상을 기독교 교리로 통합했다
+> 
+- **아리스토텔레스**
+# 교재 연습문제
+`;
+  const deep = `# 7장 진화 사상과 소진화 {교재 138-155}
+## 7.1 진화사상의 발전
+### 7.1.1 진화적 변화 인지
+#### 유럽인들은 고대 그리스 사상을 기독교 교리로 통합했다
+▸ a1 {교재 140}
+**아리스토텔레스**는 생물이 고정됐다고 봤다.
+`;
+
+  it('노트의 제목·소주제 문장을 묶음으로 뽑는다 (장 제목·빈 인용·skip 제외)', () => {
+    expect(noteOutline(note, ['교재 연습문제']).map((o) => o.label)).toEqual([
+      '7.1 진화사상의 발전',
+      '7.1.1 진화적 변화 인지',
+      '유럽인들은 고대 그리스 사상을 기독교 교리로 통합했다',
+    ]);
+  });
+
+  it('4층 목차를 읽고, 맨 아래 소주제가 단원이 된다', () => {
+    const outline = noteOutline(note, ['교재 연습문제']);
+    const { parsed, report } = readResult({ skeleton: deep }, { ...cfg, outline });
+    expect(report.errors).toEqual([]);
+    const plan = buildPlan(parsed, { subjectId: 's', materialIds: { 교재: 'm' }, afterPosition: null, requestId: 'r', now: '2026-11-14T00:00:00Z' });
+    expect(plan.nodes.map((n) => n.kind)).toEqual(['chapter', 'section', 'subsection', 'unit']);
+    expect(plan.nodes[3]!.label).toBe('유럽인들은 고대 그리스 사상을 기독교 교리로 통합했다');
+  });
+
+  it('노트의 소주제가 뼈대 제목에 없으면 오류', () => {
+    const outline = noteOutline(note, ['교재 연습문제']);
+    const flat = deep.replace(/^#### .*\n/m, '');
+    const { report } = readResult({ skeleton: flat }, { ...cfg, outline });
+    expect(report.errors.map((e) => e.message).join()).toContain('유럽인들은 고대 그리스 사상을');
   });
 });

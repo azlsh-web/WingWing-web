@@ -5,7 +5,7 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { History, Pencil, Play } from 'lucide-react';
 import type { BlockRevision, Id, MasteryStat, SubjectSnapshot, TreeNode } from '../../../types/schema';
-import { isItemized, pageLabel, type Piece } from '../../../core';
+import { ancestorsOf, isItemized, pageLabel, type Piece } from '../../../core';
 import { Markdown, MasteryRing } from '../../../ui';
 
 import type { Unit } from './content';
@@ -39,9 +39,24 @@ type Props = {
   listenHost: HTMLElement | null;
   /** 목차에서 고른 것 — 바뀌면 듣기를 처음으로 (같은 절 안의 다른 단원을 골라도) */
   scopeKey?: string;
+  /** 지금 읽는 범위 노드(없으면 과목 전체). 이 아래의 묶음 제목만 단원 위에 보여 준다 */
+  scopeId?: Id | null;
 };
 
-export function Reading({ snap, units, title, mastery, urls, activeUnitId, focusUnitId, onActiveUnit, renderSide, listenHost, scopeKey }: Props) {
+/** 단원마다 범위 아래의 묶음 줄(장·절·소단원·소주제…) — 앞 단원과 달라지는 층부터 제목을 다시 보여 준다. 깊이는 정해져 있지 않다 */
+function groupHeads(snap: SubjectSnapshot, units: Unit[], scopeId: Id | null | undefined) {
+  let prev: { id: Id; label: string }[] = [];
+  return units.map((u) => {
+    const chain = ancestorsOf(snap.nodes, u.node.id);
+    const chainBelow = chain.slice(chain.findIndex((n) => n.id === scopeId) + 1);
+    let same = 0;
+    while (same < chainBelow.length && prev[same]?.id === chainBelow[same]!.id) same++;
+    prev = chainBelow;
+    return chainBelow.slice(same).map((n, i) => ({ id: n.id, label: n.label, depth: same + i }));
+  });
+}
+
+export function Reading({ snap, units, title, mastery, urls, activeUnitId, focusUnitId, onActiveUnit, renderSide, listenHost, scopeKey, scopeId }: Props) {
   const root = useRef<HTMLDivElement>(null);
   // 🎧 듣기 조작은 머리줄(🪄 왼쪽)에 그린다
   const listen = useListen(root, units, listenHost, scopeKey);
@@ -81,11 +96,15 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, focus
           <h1>{title}</h1>
         </header>
       ), null)}
-      {units.map((u) => (
-        <UnitView key={u.node.id} unit={u} snap={snap} urls={urls} stat={mastery.get(u.node.id)} onListen={listen.startFrom}
+      {groupHeads(snap, units, scopeId).flatMap((heads, i) => {
+        const u = units[i]!;
+        return [
+          ...heads.map((h) => row(`g-${h.id}`, <p className={`read-group d${Math.min(h.depth, 3)}`} role="heading" aria-level={Math.min(h.depth + 2, 6)}>{h.label}</p>, null)),
+          <UnitView key={u.node.id} unit={u} snap={snap} urls={urls} stat={mastery.get(u.node.id)} onListen={listen.startFrom}
           active={activeUnitId === u.node.id} onActive={() => onActiveUnit(u.node.id)}
-          side={renderSide ? renderSide(u.node) ?? null : undefined} />
-      ))}
+          side={renderSide ? renderSide(u.node) ?? null : undefined} />,
+        ];
+      })}
       {renderSide && row('tail', <div className="read-tail" />, null)}
       <PenTool root={root} snap={snap} onPostit={onActiveUnit} />
       {listen.node}

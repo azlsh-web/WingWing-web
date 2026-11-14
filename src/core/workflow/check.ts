@@ -4,7 +4,7 @@
  * 경고로 두었다가 빠진 채 반영돼 다시 만든 일이 있었다(docs/WORKFLOW.md "교훈").
  * warnings는 반영은 되지만 사람이 볼 것(출처 쪽 없음 등). 실행 기록에 그대로 남긴다.
  */
-import { allItems, type WfHeading, type WfProblem, type WfQuiz, type WfSource, type WfSupplement } from './format';
+import { allItems, sameLabel, type WfHeading, type WfProblem, type WfQuiz, type WfSource, type WfSupplement } from './format';
 
 export type WfConfig = {
   /** 이 장에서 쓸 수 있는 자료(짧은 이름)와 쪽 범위 */
@@ -13,6 +13,8 @@ export type WfConfig = {
   figures: string[];
   /** 전사본이 있는 수업 날짜 */
   lectureDates: string[];
+  /** 강의노트의 묶음 줄(noteOutline). 있으면 하나라도 뼈대 제목에 없을 때 오류 — 노트의 맥락이 끊기지 않게 */
+  outline?: { label: string; line: number }[];
 };
 
 export type WfParsed = {
@@ -63,6 +65,16 @@ export function checkResult(r: WfParsed, cfg: WfConfig): WfReport {
     if (!c.sources.length) warn('뼈대.md', c.line, `장 "${c.label}"에 원본 범위가 없어요`);
     walk(c);
   });
+
+  // 2026-11-14 교훈: 노트의 소주제 문장(> …)을 담을 층이 없어 빠지거나 항목 첫 줄에 섞였다 → 묶음이 하나라도 빠지면 반영을 막는다
+  if (cfg.outline?.length) {
+    const labels: string[] = [];
+    const collect = (h: WfHeading) => { labels.push(h.label); h.children.forEach(collect); };
+    r.chapters.forEach((c) => c.children.forEach(collect));
+    for (const o of cfg.outline)
+      if (!labels.some((l) => sameLabel(l, o.label)))
+        err('뼈대.md', 0, `강의노트 ${o.line}째 줄의 묶음 "${o.label}"이 뼈대 제목에 없어요 (일부러 뺀 거면 과목.json notes.skip에 적어요)`);
+  }
 
   const items = allItems(r.chapters);
   const keys = new Set<string>();

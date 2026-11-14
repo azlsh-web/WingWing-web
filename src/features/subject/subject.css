@@ -56,6 +56,11 @@
 .read { max-width: min(var(--col2-max), calc(100% - 96px)); margin: 0 auto; display: grid; gap: var(--space-4); padding-bottom: 55vh; /* 마지막 단원도 위로 올려 읽을 수 있게 */ }
 .read-head { display: flex; align-items: center; gap: var(--space-3); }
 .read-head h1 { margin: 0 auto 0 0; font-size: var(--text-xl); }
+/* 묶음 제목(장·절·소단원·소주제…): 단원 카드 위, 깊을수록 작게 */
+.read-group { margin: var(--space-3) 0 0; font-weight: 700; color: var(--color-text); line-height: 1.5; }
+.read-group.d0 { font-size: var(--text-lg); }
+.read-group.d1 { font-size: var(--text-md); }
+.read-group.d2, .read-group.d3 { font-size: var(--text-md); font-weight: 600; color: var(--color-text-muted); }
 .read-unit { position: relative; display: grid; gap: var(--space-3); }
 .read-bridge { padding: 0 var(--space-1); font-size: var(--text-lg); line-height: 1.8; color: var(--color-text); border-left: 3px solid transparent; transition: border-color 0.2s, background 0.2s; }
 .read-bridge.speaking { border-left-color: var(--color-accent); background: var(--color-accent-soft); border-radius: 0 var(--radius) var(--radius) 0; padding-left: var(--space-3); }

@@ -2,7 +2,7 @@
  * 과목 만들기 워크플로의 결과 형식 (docs/WORKFLOW.md). AI가 쓰는 글 파일 셋을 읽는다.
  * JSON 대신 사람이 읽고 고칠 수 있는 줄 형식이다. 줄 번호를 남겨 검사기가 "몇째 줄"을 짚게 한다.
  *
- * 뼈대.md   # 장 {교재 138-155}  /  ## 절  /  ### 단원  /  ▸ 키 {교재 140}  + 본문
+ * 뼈대.md   # 장 {교재 138-155}  /  ## 절  /  ### …  (강의노트의 묶음 깊이만큼, 최대 6층)  /  ▸ 키 {교재 140}  + 본문
  * 펫쌤.md   ▸ 키 브릿지 [날짜] / ▸ 키 설명 [날짜] / ▸ 키 강조 날짜  + 본문 (날짜 = 그 수업 전사본으로 보정함)
  * 문제.md   Q ox|mc3|mc5 | 키 키  + 지문,  - [x] 선지 | 해설 | 다시 볼 키,  해설: 전체 해설
  */
@@ -12,7 +12,8 @@ export type WfSource = { material: string; from: number; through?: number };
 export type WfItem = { key: string; sources: WfSource[]; markdown: string; line: number };
 
 export type WfHeading = {
-  level: 1 | 2 | 3;
+  /** 1 = 장. 깊이는 정해져 있지 않다 — 강의노트의 묶음을 그대로 따라 내려간다 */
+  level: number;
   label: string;
   sources: WfSource[];
   items: WfItem[];
@@ -36,7 +37,7 @@ export type WfQuiz = {
 
 export type WfProblem = { file: string; line: number; message: string };
 
-const HEADING = /^(#{1,3})\s+(.+?)\s*(?:\{([^}]*)\})?\s*$/;
+const HEADING = /^(#{1,6})\s+(.+?)\s*(?:\{([^}]*)\})?\s*$/;
 const ITEM = /^▸\s+(\S+)\s*(?:\{([^}]*)\})?\s*$/;
 
 /** "교재 140-141, 교재 143" → 출처 목록 */
@@ -78,7 +79,7 @@ export function parseSkeleton(text: string, file = '뼈대.md'): { chapters: WfH
     const it = ITEM.exec(raw);
     if (h) {
       flush();
-      const level = h[1]!.length as 1 | 2 | 3;
+      const level = h[1]!.length;
       const { sources, bad } = parseSources(h[3]);
       bad.forEach((b) => problems.push({ file, line, message: `출처를 못 읽었어요: ${b}` }));
       const node: WfHeading = { level, label: h[2]!, sources, items: [], children: [], line };
@@ -187,6 +188,29 @@ export function parseQuizzes(text: string, file = '문제.md'): { quizzes: WfQui
   });
   flush();
   return { quizzes, problems };
+}
+
+/**
+ * 강의노트의 묶음 줄 — 제목(#…)과 소주제 문장(> …). 뼈대는 이것을 하나도 빠뜨리지 않고 목차로 옮겨야 한다.
+ * 맨 첫 제목은 장 제목이라 뺀다(노트마다 "#7 …"처럼 모양이 달라서). 빈 인용 줄(">")은 묶음이 아니다.
+ */
+export function noteOutline(text: string, skip: string[] = []): { label: string; line: number }[] {
+  const out: { label: string; line: number }[] = [];
+  let first = true;
+  lines(text).forEach((raw, i) => {
+    const m = /^(?:#{1,6}|>)\s*(.*?)\s*$/.exec(raw);
+    if (!m || !m[1]) return;
+    if (raw.startsWith('#') && first) { first = false; return; }
+    if (skip.some((s) => sameLabel(s, m[1]!))) return;
+    out.push({ label: m[1], line: i + 1 });
+  });
+  return out;
+}
+
+/** 제목 비교: 띄어쓰기·굵게·취소선 표시와 "(수업에서 뺌)"은 보지 않는다 */
+export function sameLabel(a: string, b: string): boolean {
+  const norm = (s: string) => s.replace(/\(수업에서 뺌\)/g, '').replace(/[\s*~_`]/g, '');
+  return norm(a) === norm(b);
 }
 
 /** 뼈대에서 항목을 목차 순서대로 */

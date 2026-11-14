@@ -5,7 +5,7 @@ import { PDFDocument } from "pdf-lib";
 import { BUCKET, getSupabase, throwDatabaseError } from "../src/config/supabase";
 import { runAs } from "../src/services/content.service";
 import type { AppUser } from "../src/types/auth.types";
-import { allItems, buildPlan, readResult, type WfConfig, type WfHeading, type WfParsed, type WfReport } from "../../src/core/workflow";
+import { allItems, buildPlan, noteOutline, readResult, type WfConfig, type WfHeading, type WfParsed, type WfReport } from "../../src/core/workflow";
 import { positionBetween } from "../../src/core/position";
 import { fromRow, fromRows, toRow } from "../../src/data/http/rows";
 import { sessionsBetween, termRange } from "../../src/core/term";
@@ -26,7 +26,8 @@ import type { ClassEvent, Subject } from "../../src/types/schema";
 type ChapterCfg = {
   materials: Record<string, { from: number; through: number }>;
   /** 이 장의 강의노트 파일 (사이트 🪄 "강의노트" 칸에 올린 것과 같게 등록) */
-  notes?: { file: string; week?: number };
+  /** skip = 일부러 뼈대에 옮기지 않는 노트 묶음(예: "교재 연습문제"). 나머지 묶음은 검사기가 빠짐없이 확인한다 */
+  notes?: { file: string; week?: number; skip?: string[] };
   figures?: { dir: string; prefix: string };
   lectures: Record<string, string>;
 };
@@ -52,7 +53,8 @@ function load(subjectDir: string, chapter: string) {
   if (figDir && existsSync(figDir))
     for (const f of readdirSync(figDir).filter((x) => /\.(png|jpe?g)$/i.test(x)))
       figureFiles.set(ch.figures!.prefix + f.replace(/^\d+\./, "").replace(/\.\w+$/, ""), join(figDir, f));
-  const wf: WfConfig = { materials: ch.materials, figures: [...figureFiles.keys()], lectureDates: Object.keys(ch.lectures) };
+  const outline = ch.notes ? noteOutline(readFileSync(join(dir, ch.notes.file), "utf8"), ch.notes.skip) : undefined;
+  const wf: WfConfig = { materials: ch.materials, figures: [...figureFiles.keys()], lectureDates: Object.keys(ch.lectures), outline };
   const { parsed, report } = readResult(files, wf);
   const bytes = Object.values(files).reduce((n, t) => n + Buffer.byteLength(t), 0);
   return { dir, cfg, ch, parsed, report, figureFiles, bytes };
