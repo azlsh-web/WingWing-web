@@ -2,11 +2,12 @@
  * 앱 셸: 로그인 관문 → 홈과 과목 화면을 오간다. 소유: Lead (로그인 부분: D1, 8주차 client의 App 구성).
  * - /auth/callback → AuthCallbackHandler (AuthProvider 밖, 실습과 같음)
  * - #/login · #/register → 로그인·가입
- * - #/admin → AdminRoute(관리자) → 관리 화면
+ * - #/admin → AdminRoute(관리자) → 관리 화면 (🪄 마술봉도 여기, #/admin?magic=<과목>이면 그 과목 🪄를 연다)
+ * - #/?subject=<과목>&node=<노드> → 과목 화면을 그 노드로 (🪄 반영 뒤 바로 가기)
  * - 나머지 → ProtectedRoute(로그인) → 열람 권한이 있으면 과목, 없으면 열람 신청
  * mock 모드(VITE_DATA_SOURCE=mock, 보드 ?db=memory)는 로그인 없이 바로 과목 화면.
  */
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import AdminRoute from '../components/AdminRoute';
 import AuthCallbackHandler from '../components/AuthCallbackHandler';
 import { AccountItems, AccountSettings, type AdminControls } from '../components/AccountMenu';
@@ -14,27 +15,32 @@ import NicknameDialog from '../components/NicknameDialog';
 import WhatsNew from '../components/WhatsNew';
 import ProtectedRoute from '../components/ProtectedRoute';
 import { AuthProvider, useAuth } from '../contexts/AuthContext';
-import { navigate, useHashRoute } from '../utils/hashRoute';
+import { navigate, parseHash, useHashRoute } from '../utils/hashRoute';
 import { DataProvider, dataSource, useData } from '../data/DataProvider';
 import { viewAsPort } from '../data/http/viewAs';
 import { HomeScreen } from '../features/home';
 import { SubjectMagic, SubjectScreen } from '../features/subject';
 import AccessRequestPage from '../pages/AccessRequestPage';
 import AdminPage from '../pages/AdminPage';
+import { MagicAdminPage, type RenderMagic } from '../pages/MagicAdmin';
 import LoginPage from '../pages/LoginPage';
 import RegisterPage from '../pages/RegisterPage';
 
 import { authAPIService } from '../services/authApi';
 import { useToast } from '../ui';
+import type { Id } from '../types/schema';
 import type { SubjectTarget, ViewPrefs } from './contracts';
 
 type Route = { screen: 'home' } | { screen: 'subject'; target: SubjectTarget; visit: number };
 
 const noLogin = () => dataSource() === 'mock' || new URLSearchParams(location.search).get('db') === 'memory';
 
+/** 관리 화면의 🪄 패널 (pages는 feature를 import하지 않아 앱 셸이 넘긴다) */
+const renderMagic: RenderMagic = (subjectId, onClose, onGo) => <SubjectMagic subjectId={subjectId} onClose={onClose} onGo={onGo} />;
+const openMagic = (subjectId: Id) => navigate(`/admin?magic=${encodeURIComponent(subjectId)}`);
+
 export default function App() {
-  // ?viewer=1 = 로그인 없는 개발용에서 열람자 화면 보기 (장면 판 캡처용)
-  if (noLogin()) return <><Screens canEdit={!new URLSearchParams(location.search).has('viewer')} /><WhatsNew /></>;
+  if (noLogin()) return <NoLoginRoutes />;
   if (window.location.pathname === '/auth/callback') return <AuthCallbackHandler />;
   return (
     <AuthProvider>
@@ -59,6 +65,14 @@ function AsUser({ who, children }: { who: { id: string }; children: ReactNode })
   const base = useData();
   const port = useMemo(() => viewAsPort(base, who), [base, who]);
   return <DataProvider key={who.id} port={port}>{children}</DataProvider>;
+}
+
+/** 로그인 없는 개발용: #/admin은 🪄만 있는 관리 화면. ?viewer=1 = 열람자 화면 보기 (장면 판 캡처용) */
+function NoLoginRoutes() {
+  const { path } = useHashRoute();
+  const canEdit = !new URLSearchParams(location.search).has('viewer');
+  if (path === '/admin' && canEdit) return <MagicAdminPage renderMagic={renderMagic} />;
+  return <><Screens canEdit={canEdit} /><WhatsNew /></>;
 }
 
 function AuthRoutes() {
@@ -87,7 +101,7 @@ function AuthRoutes() {
   if (path === '/admin') {
     return (
       <AdminRoute>
-        <AdminPage onViewAs={(who) => pickViewAs(who)} />
+        <AdminPage onViewAs={(who) => pickViewAs(who)} renderMagic={renderMagic} />
       </AdminRoute>
     );
   }
@@ -108,11 +122,19 @@ function AuthRoutes() {
   );
 }
 
-/** canEdit = 관리자. 열람자에게는 🪄를 그리지 않는다(서버도 403) */
+/** canEdit = 관리자. 🪄는 관리 화면에만 있다(열람자는 서버도 403) */
 /** account = 로그인한 경우만 ⚙️에 계정 칸(닉네임·로그아웃). mock·memory는 로그인이 없어 뺀다 */
 function Screens({ canEdit, prefs, onPrefs, account = false, admin }: { canEdit: boolean; prefs?: ViewPrefs; onPrefs?: (patch: ViewPrefs) => void; account?: boolean; admin?: AdminControls }) {
-  const [route, setRoute] = useState<Route>({ screen: 'home' });
+  // #/?subject=…&node=… 로 들어오면(관리 화면 🪄에서 바뀐 단원 누름) 그 과목·단원부터
+  const [route, setRoute] = useState<Route>(() => {
+    const p = parseHash(location.hash.replace(/^#/, '')).params;
+    const subjectId = p.get('subject');
+    return subjectId ? { screen: 'subject', target: { subjectId, nodeId: p.get('node') }, visit: Date.now() } : { screen: 'home' };
+  });
+  // 주소는 다시 #/로 — 새로 고칠 때 또 그 단원으로 끌려가지 않게
+  useEffect(() => { if (location.hash.includes('subject=')) navigate('/', { replace: true }); }, []);
   const open = (target: SubjectTarget) => setRoute({ screen: 'subject', target, visit: Date.now() });
+  const onMagic = canEdit ? openMagic : () => {};
 
   if (route.screen === 'home') {
     return (
@@ -120,9 +142,7 @@ function Screens({ canEdit, prefs, onPrefs, account = false, admin }: { canEdit:
         onOpen={open}
         canEdit={canEdit}
         settings={account ? (onHelp) => <AccountSettings admin={admin} onHelp={onHelp} /> : undefined}
-        renderMagic={(subjectId, onClose, onGo) =>
-          canEdit ? <SubjectMagic subjectId={subjectId} onClose={onClose} onGo={onGo} /> : <p className="muted">🪄는 관리자만 쓸 수 있어요.</p>
-        }
+        onMagic={onMagic}
       />
     );
   }
@@ -132,6 +152,7 @@ function Screens({ canEdit, prefs, onPrefs, account = false, admin }: { canEdit:
       target={route.target}
       onHome={() => setRoute({ screen: 'home' })}
       canEdit={canEdit}
+      onMagic={canEdit ? openMagic : undefined}
       prefs={prefs}
       onPrefs={onPrefs}
       account={account ? <AccountItems admin={admin} /> : undefined}

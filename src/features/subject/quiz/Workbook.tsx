@@ -1,5 +1,5 @@
 /**
- * 📒 오답노트 = 문제집. 개념 탭처럼 목차 순서대로 쭉(1열에서 범위), 문제마다 번호 · 지문 한 줄 · 형식 · 내 기록(✔✖).
+ * 📒 오답노트 = 문제집. 개념 탭처럼 목차 순서대로 쭉(1열에서 범위), 문제마다 번호 · 지문 한 줄 · 형식 · 내 풀이 결과(X △ O).
  * 누르면 3열에서 그 문제를 푼다.
  */
 import { useEffect, useState } from 'react';
@@ -32,7 +32,12 @@ export function Workbook({ snap, units, title, picked, onPick }: { snap: Subject
   const inScope = snap.quizzes.filter((q) => !q.retired && unitIds.has(q.nodeId));
   const latestAll = new Map(inScope.map((q) => [q.id, lastResult(q, snap.attempts)]));
   // 유형·틀린 것만으로 거른다 (개수는 거르기 전 범위 기준)
-  const live = inScope.filter((q) => (format === 'all' || q.format === format) && (!wrongOnly || latestAll.get(q.id) === 'x') && (!mineOnly || (!!me && q.authorId === me)) && inQuizSet(q, set));
+  // 한 번에 올린 문제는 생성 시각이 같아 서버 순서가 id(무작위)로 섞인다 → 묻는 항목의 본문 순서 · 올린 순서 · 유형 순으로 다시 줄 세운다
+  const blockPos = new Map(snap.blocks.map((b) => [b.id, b.position]));
+  const posOf = (q: Quiz) => blockPos.get(q.blockIds?.[0] ?? '') ?? '￿';
+  const fmtRank = (f: QuizFormat) => ['ox', 'mc3', 'mc5', 'short'].indexOf(f);
+  const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+  const live = [...inScope].sort((a, b) => cmp(posOf(a), posOf(b)) || cmp(a.createdAt, b.createdAt) || fmtRank(a.format) - fmtRank(b.format)).filter((q) => (format === 'all' || q.format === format) && (!wrongOnly || latestAll.get(q.id) === 'x') && (!mineOnly || (!!me && q.authorId === me)) && inQuizSet(q, set));
   const attemptsOf = solveHistory(inScope, snap.attempts);
   const starred = new Set(snap.quizStates.filter((s) => s.bookmarked).map((s) => s.quizId));
   // 번호는 목차 순서대로 1부터 이어서
@@ -52,7 +57,7 @@ export function Workbook({ snap, units, title, picked, onPick }: { snap: Subject
             </button>
           );
         })}
-        <button aria-pressed={wrongOnly} className={`wb-wrong ${wrongOnly ? 'on' : ''}`} onClick={() => setWrongOnly(!wrongOnly)}>✖ 틀린 것만</button>
+        <button aria-pressed={wrongOnly} className={`wb-wrong ${wrongOnly ? 'on' : ''}`} onClick={() => setWrongOnly(!wrongOnly)}>X만</button>
         {inScope.some((q) => me && q.authorId === me) && <button aria-pressed={mineOnly} className={mineOnly ? 'on' : ''} onClick={() => setMineOnly(!mineOnly)}>✍️ 내 문제</button>}
       </div>
       {inScope.some((q) => q.authorId) && (() => {

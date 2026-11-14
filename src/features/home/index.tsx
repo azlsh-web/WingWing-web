@@ -4,7 +4,7 @@
  *   1열: 그 학기 과목 (상태 점: 빨강 깜빡 = 수업 중, 주황 = 전사본 대기 + 오른쪽 대기 수). ✏️로 순서 옮기기·지우기. 누르면 2열이 그 카드로
  *        관리 모드가 아니면 1열이 전부: 과목에 마우스를 올리면 수업 시간과 ▶ 학습 시작이 그 줄에 뜬다 (달력은 관리용이라 뺀다)
  *   2열: 과목 카드를 1열 순서대로 한 줄에 하나 (관리 모드만). 아니면 준비 중 안내
- *   3열: 평소 비어 있고, 누르면 그 날 하루 · 🪄 (학습 통계는 나중에)
+ *   3열: 평소 비어 있고, 누르면 그 날 하루 (학습 통계는 나중에). 🪄 마술봉은 관리 화면에
  */
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { GripVertical, Pencil, Play, Plus, Settings, Trash2 } from 'lucide-react';
@@ -20,7 +20,6 @@ import { HOME_TOUR_KEY, HomeTour } from './HomeTour';
 import { SubjectCard, type HomeSide } from './SubjectCard';
 import { SubjectForm } from './SubjectForm';
 import { scheduleText } from './labels';
-import { DEMO_NAME, createDemoSubject } from './demo';
 import './home.css';
 
 function useNow(ms: number) {
@@ -32,7 +31,7 @@ function useNow(ms: number) {
 const TERM_KEY = 'wingwing:term';
 const loadTerm = (): string | null => { try { return localStorage.getItem(TERM_KEY); } catch { return null; } };
 
-export function HomeScreen({ onOpen, renderMagic, canEdit = true, settings }: HomeScreenProps) {
+export function HomeScreen({ onOpen, onMagic, canEdit = true, settings }: HomeScreenProps) {
   const { snapshots, pending } = useAllSnapshots();
   const [creating, setCreating] = useState(false);
   const [touring, setTouring] = useState(() => !tourSeen(HOME_TOUR_KEY));
@@ -123,21 +122,6 @@ export function HomeScreen({ onOpen, renderMagic, canEdit = true, settings }: Ho
     void saveOrder(ids);
   }
 
-  async function makeDemo() {
-    setBusy(true);
-    try {
-      const id = await createDemoSubject(port);
-      await client.invalidateQueries();
-      pickTerm(termKey(current));
-      window.setTimeout(() => pick(id), 300);
-      toast('체험 과목을 만들었어요. ▶로 들어가 보세요.');
-    } catch (e) {
-      toast(e instanceof Error ? e.message : '체험 과목을 만들지 못했어요.', 'error');
-    } finally {
-      setBusy(false);
-    }
-  }
-
   async function removeSubject(snap: SubjectSnapshot) {
     setBusy(true);
     try {
@@ -207,11 +191,6 @@ export function HomeScreen({ onOpen, renderMagic, canEdit = true, settings }: Ho
           })}
         </ul>
         {canEdit && <Button variant="ghost" className="side-add" onClick={() => setCreating(true)}><Plus size={16} aria-hidden />과목 추가</Button>}
-        {canEdit && !snapshots.some((x) => x.subject.name === DEMO_NAME) && (
-          <Button variant="ghost" className="side-demo" disabled={busy} onClick={() => void makeDemo()} title="모든 기능을 확인할 수 있게 예시 데이터를 채운 과목을 만들어요">
-            {busy ? '체험 과목 만드는 중…' : '🧪 체험 과목 만들기'}
-          </Button>
-        )}
       </aside>
 
       <Modal open={!!deleting} title="과목을 지울까요?" onClose={() => !busy && setDeleting(null)}
@@ -227,7 +206,7 @@ export function HomeScreen({ onOpen, renderMagic, canEdit = true, settings }: Ho
         {!pending && !inTerm.length && (
           <div className="home-empty">
             <h2>{termLabel(term)} 과목이 없어요</h2>
-            <p className="muted">과목을 만들고 🪄에서 교재·강의노트를 넣으면 목차와 설명이 채워져요.</p>
+            <p className="muted">과목을 만들고 관리 화면의 🪄에서 교재·강의노트를 넣으면 목차와 설명이 채워져요.</p>
             {canEdit && <Button variant="primary" onClick={() => setCreating(true)}><Plus size={16} aria-hidden />과목 추가</Button>}
           </div>
         )}
@@ -253,7 +232,6 @@ export function HomeScreen({ onOpen, renderMagic, canEdit = true, settings }: Ho
             {settings(() => { setSide(null); setTouring(true); })}
           </section>
         )}
-        {sideSnap && side?.kind === 'magic' && renderMagic(sideSnap.subject.id, () => setSide(null), (nodeId) => onOpen({ subjectId: sideSnap.subject.id, nodeId }))}
         {sideSnap && side?.kind === 'day' && side.date && <DayPanel key={side.date} snap={sideSnap} date={side.date} now={now} onClose={() => setSide(null)} />}
       </aside>
 
@@ -261,7 +239,7 @@ export function HomeScreen({ onOpen, renderMagic, canEdit = true, settings }: Ho
 
       {creating && (
         <SubjectForm defaultTerm={term} nextOrder={inTerm.length} onClose={() => setCreating(false)}
-          onCreated={(id) => { window.setTimeout(() => pick(id), 300); setSide({ kind: 'magic', subjectId: id }); }} />
+          onCreated={(id) => onMagic(id)} />
       )}
     </div>
   );

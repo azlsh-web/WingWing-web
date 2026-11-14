@@ -92,8 +92,16 @@ export function parseSkeleton(text: string, file = '뼈대.md'): { chapters: WfH
     item = null;
     buf = [];
   };
+  // 코드 블록(```) 안의 `# 주석`·`> 출력` 줄은 제목·소주제가 아니라 본문이다 (오픈소스SW입문 Bash 장에서 단원으로 잘못 읽힘)
+  let inCode = false;
   all.forEach((raw, i) => {
     const line = i + 1;
+    const fence = /^\s*(```|~~~)/.test(raw);
+    if (fence) inCode = !inCode;
+    if (fence || inCode) {
+      buf.push(raw);
+      return;
+    }
     const h = HEADING.exec(raw);
     const it = ITEM.exec(raw);
     if (isGroup(i)) {

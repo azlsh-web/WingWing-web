@@ -1,23 +1,23 @@
 /**
  * 홈 2열 과목 카드 (한 줄에 하나, 1열 순서대로).
- *   1줄: 과목명 · ✏️(마우스 올리면) · 할 일이 있을 때만 🎙 · ▶ 학습 시작 · 🪄(반영 대기 수)
+ *   1줄: 과목명 · ✏️(마우스 올리면) · 할 일이 있을 때만 🎙 · ▶ 학습 시작
  *   2줄: 수업일 · 가장 가까운 시험 D-day
- *   3줄: 한 달 달력(일정 관리: 수업일 · 할 일 · 휴강 · 시험). 자료는 🪄에서 (반영 대기 수는 🪄 배지)
+ *   3줄: 한 달 달력(일정 관리: 수업일 · 할 일 · 휴강 · 시험). 자료 넣기·반영은 관리 화면의 🪄에서
  * 학습 통계는 나중에 (지금은 자료를 받아 구조에 맞게 보여 주는 데 집중).
  * 🎙는 녹음 앱을 켜는 걸 잊지 않게 하는 버튼: 수업 15분 전부터 깜빡 → "녹음 시작했어요" → 끝나면 "전사본 넣기 N".
  */
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight, Pencil, Play } from 'lucide-react';
 import type { HomeScreenProps } from '../../app/contracts';
-import { dday, isoDate, liveSession, nextExam, pendingTranscripts, sessionTodo, sessionsBetween, termRange, unappliedLectures } from '../../core';
+import { dday, isoDate, liveSession, nextExam, pendingTranscripts, sessionTodo, sessionsBetween, termRange } from '../../core';
 import { useData, useRefreshSubject } from '../../data/DataProvider';
 import type { IsoDate, SubjectSnapshot } from '../../types/schema';
 import { useToast } from '../../ui';
 import { SubjectForm } from './SubjectForm';
 import { DAYS, scheduleText } from './labels';
 
-/** 3열: 🪄 · 그 날 하루 · ⚙️ 설정(과목 없음, subjectId 빈 값) */
-export type HomeSide = { kind: 'magic' | 'day' | 'settings'; subjectId: string; date?: IsoDate } | null;
+/** 3열: 그 날 하루 · ⚙️ 설정(과목 없음, subjectId 빈 값) */
+export type HomeSide = { kind: 'day' | 'settings'; subjectId: string; date?: IsoDate } | null;
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -98,14 +98,11 @@ function RecordButton({ snap, now, onDay }: { snap: SubjectSnapshot; now: Date; 
 
 export function SubjectCard({ snap, now, side, onSide, onOpen, flash, canEdit = true }: {
   snap: SubjectSnapshot; now: Date; side: HomeSide; onSide: (s: HomeSide) => void; onOpen: HomeScreenProps['onOpen']; flash: boolean;
-  /** 열람자는 보기만: ✏️·🎙·🪄·자료 관리 없음, 달력 날짜는 눌러도 열지 않는다 */
+  /** 열람자는 보기만: ✏️·🎙 없음, 달력 날짜는 눌러도 열지 않는다 */
   canEdit?: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   const subjectId = snap.subject.id;
-  const waiting = snap.materials.filter((m) => !m.appliedAt).length + unappliedLectures(snap.lectures).length;
-  const on = (kind: 'magic') => side?.kind === kind && side.subjectId === subjectId;
-  const toggle = (kind: 'magic') => onSide(on(kind) ? null : { kind, subjectId });
   const exam = nextExam(snap.exams, now);
   const dd = exam ? dday(exam, now) : null;
   const openDay = (date: IsoDate) => canEdit && onSide(side?.kind === 'day' && side.subjectId === subjectId && side.date === date ? null : { kind: 'day', subjectId, date });
@@ -118,10 +115,6 @@ export function SubjectCard({ snap, now, side, onSide, onOpen, flash, canEdit = 
         <span className="mg-spacer" />
         {canEdit && <RecordButton snap={snap} now={now} onDay={openDay} />}
         <button className="icon-btn primary" onClick={() => onOpen({ subjectId })} aria-label="학습 시작" title="학습 시작"><Play size={16} aria-hidden /></button>
-        {canEdit && <button className={`icon-btn ${on('magic') ? 'on' : ''}`} onClick={() => toggle('magic')} aria-pressed={on('magic')}
-          aria-label="마술봉: 자료 넣고 목차·설명 채우기" title="🪄 자료 넣고 목차·설명 채우기">
-          🪄{waiting > 0 && <span className="icon-badge">{waiting}</span>}
-        </button>}
       </header>
       <p className="mg-line">
         {scheduleText(snap.subject.schedule) || '수업 시간 없음'}

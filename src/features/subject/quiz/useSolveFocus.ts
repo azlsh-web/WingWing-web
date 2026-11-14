@@ -1,4 +1,4 @@
-﻿/** 폰 전체 화면에서 Tab이 뒤쪽 화면으로 빠져나가지 않게 한다. */
+/** 폰 전체 화면에서 Tab이 뒤쪽 화면으로 빠져나가지 않게 한다. */
 import { useEffect, useRef } from 'react';
 
 export function useSolveFocus() {

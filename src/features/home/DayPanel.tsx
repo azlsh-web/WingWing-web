@@ -47,7 +47,7 @@ export function DayPanel({ snap, date, now, onClose }: { snap: SubjectSnapshot; 
     if (!file) return;
     if (!/\.(txt|md)$/i.test(file.name) && !file.type.startsWith('text/')) { toast('전사본은 .txt 파일로 넣어 주세요.', 'error'); return; }
     const text = await file.text();
-    await run(() => saveLecture({ transcriptText: text }), '전사본을 넣었어요. 🪄에서 반영할 수 있어요.');
+    await run(() => saveLecture({ transcriptText: text }), '전사본을 넣었어요. 관리 화면의 🪄에서 반영할 수 있어요.');
   }
 
   const changeTime = (x: Session, s: string, e: string) => run(
@@ -93,7 +93,7 @@ export function DayPanel({ snap, date, now, onClose }: { snap: SubjectSnapshot; 
                     <Button size="small" variant="ghost" onClick={() => void run(() => saveLecture({ recording: 'none' }), '이번 수업은 녹음 없음으로 표시했어요.')}>녹음 없음</Button>
                   </>
                 )}
-                {!todo && lecture?.transcriptText.trim() && <span>✓ 전사본 받음 {lecture.appliedAt ? '· 반영됨' : '· 🪄에서 반영 대기'}</span>}
+                {!todo && lecture?.transcriptText.trim() && <span>✓ 전사본 받음 {lecture.appliedAt ? '· 반영됨' : '· 관리 화면 🪄에서 반영 대기'}</span>}
                 {!todo && !lecture?.transcriptText.trim() && lecture?.recording === 'none' && <span className="muted">녹음 없음 <button className="link" onClick={() => void run(() => saveLecture({ recording: 'started' }), '다시 전사본을 기다려요.')}>되돌리기</button></span>}
                 {!todo && !past && !lecture && <span className="muted">예정</span>}
               </div>

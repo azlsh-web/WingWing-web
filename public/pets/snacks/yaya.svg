@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="뼈다귀 비스킷">
+  <g transform="rotate(-38 12 12)">
+    <path d="M7 9.5h10C16 5 22 5 22 8.5c0 1.5-1 2.5-2 3.5 1 1 2 2 2 3.5 0 3.5-6 3.5-5-1H7c1 4.5-5 4.5-5 1 0-1.5 1-2.5 2-3.5-1-1-2-2-2-3.5C2 5 8 5 7 9.5Z" fill="#f6d79b"/>
+    <circle cx="10" cy="12" r=".65" fill="currentColor" stroke="none"/>
+    <circle cx="14" cy="12" r=".65" fill="currentColor" stroke="none"/>
+  </g>
+</svg>
