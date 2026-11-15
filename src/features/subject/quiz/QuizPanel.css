@@ -57,11 +57,18 @@
 .solve-peek-clock > span { display: block; height: 100%; background: var(--color-accent); transform-origin: left; animation: solve-timer linear forwards; }
 .solve-phone-peek { display: none; }
 .solve-more { color: var(--color-text-muted); }
+/* 단원 넘김: 다음 단원 이름이 진행도 자리를 오른쪽에서 왼쪽으로 지나가는 동안 점·펫쌤은 숨고, 문제 카드는 자리만 지킨다 */
+.solve-track { position: relative; }
+.solve-track.is-name > .solve-slot, .solve-track.is-name > .solve-more { visibility: hidden; }
+.solve-turn-name { position: absolute; inset: 0 0 var(--space-4); display: grid; place-items: center; overflow: hidden; pointer-events: none; }
+.solve-turn-name b { max-width: 100%; padding: var(--space-2) var(--space-4); border-radius: 999px; background: var(--color-accent-soft); color: var(--color-accent); font-size: var(--text-lg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: solve-turn-name ease-in-out both; }
+.solve-body.is-hold .solve-card { visibility: hidden; }
 @keyframes solve-timer { to { transform: scaleX(0); } }
 @keyframes solve-joy { 40% { transform: translateY(-10%) rotate(-8deg); } 70% { transform: translateY(-5%) rotate(8deg); } }
 @keyframes solve-pat { 50% { transform: rotate(-8deg) translateY(4%); } }
 @keyframes solve-hop { from { transform: translateX(-72px) translateY(-16px); } to { transform: translateX(0) translateY(0); } }
 @keyframes solve-eat { 0%, 20% { transform: scale(1); opacity: 1; } 40% { transform: scale(.8); } 65% { transform: scale(.5); } 100% { transform: scale(0); opacity: 0; } }
+@keyframes solve-turn-name { 0% { opacity: 0; transform: translateX(40px); } 14%, 86% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateX(-40px); } }
 @keyframes solve-want { 50% { transform: translateY(-12%) rotate(8deg); } }
 @media (max-width: 760px) {
   .solve { border-radius: 0; }

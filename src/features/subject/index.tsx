@@ -1,5 +1,6 @@
 /**
- * 과목 화면 — 📒 버튼 하나로 [개념 ↔ 오답노트]. 버튼 줄은 PC·폰 같은 순서(☰ 폰만 · 📒 · 🎧 · 펫쌤 · ⚔️), PC는 📒가 🏠 바로 오른쪽(숫자 배지 없음). ❔ 사용법은 ⚙️ 안에.
+ * 과목 화면 — 📒 버튼 하나로 [개념 ↔ 오답노트]. 버튼 줄은 PC·폰 같은 순서(☰ 폰만 · 📒 · 🎧 · ⚔️), PC는 📒가 🏠 바로 오른쪽(숫자 배지 없음). ❔ 사용법은 ⚙️ 안에.
+ * 🎧는 ⚙️에서 펫쌤을 켰을 때만 있다. 폰은 하단바에 ☰ · 📒 · ⚔️ 셋만 두고, 🎧는 본문 오른쪽 아래에 떠 있다(듣는 중엔 하단바가 듣기 조작으로).
  * 학습: 1열 목차(숙련도 링, ✨ 방금 바뀐 단원). 🪄 마술봉(① 파일 넣기 ② 프롬프트 복사 ③ 답 붙여넣기)은 관리 화면에 — 여기는 공부만
  *       2열 브릿지↔개념 Box · 3열 포스트잇 ↔ ⚔️ 문제 도전(고른 범위의 새 문제를 그 자리에서 만들어 바로 풀기)
  * 오답노트: 지금까지 만든 문제 전부를 틀린·안 푼·별표·전부로 다시 푼다.
@@ -25,7 +26,7 @@ import { SUBJECT_TOUR_KEY, SubjectTour } from './Tour';
 import { tourSeen } from '../../ui/Tour';
 import { useUploads } from './magic/uploads';
 import { SubjectViewContext, loadShowNotes, loadShowSources, loadTextScale, loadVoice, saveShowNotes, saveShowSources, saveTextScale, saveVoice } from './notes/view';
-import { PetToggle, SettingsButton, SettingsPanel } from './notes/PetMenu';
+import { SettingsButton, SettingsPanel } from './notes/PetMenu';
 import './subject.css';
 import './phone.css';
 import './settings.css';
@@ -46,7 +47,7 @@ function saveLastUnit(subjectId: Id, unitId: Id) {
 }
 
 export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId, onMagic: onMagicProp, prefs, onPrefs, account }: SubjectScreenProps) {
-  // 🐾 펫쌤 설명: 기본은 접어 두고(필기만, 단권화) 원할 때 펼친다. 이 브라우저에 기억
+  // 🐾 펫쌤 켜기(⚙️) = 설명 보이기 + 🎧 듣기. 기본은 꺼 두고(필기만, 단권화) 켜면 고른 쌤(기본 딱쌤)
   // 설정은 계정에 저장(onPrefs) — 어느 기기로 들어와도 같다. 계정 값이 없으면 이 브라우저에 기억한 값
   const [showNotes, setShowNotes] = useState(() => prefs?.showNotes ?? loadShowNotes());
   const [voice, setVoice] = useState<PetVoice>(() => (isPetVoice(prefs?.voice) ? prefs.voice : loadVoice()));
@@ -118,9 +119,6 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const readScope = selected?.kind === 'unit' && selected.parentId ? findNode(tree, selected.parentId) : selected;
   const readingIds = solvingQuiz.quiz ? new Set([solvingQuiz.quiz.nodeId, ...snap.blocks.filter((b) => solvingQuiz.quiz && quizBlockIds(solvingQuiz.quiz, snap.blocks).includes(b.id)).map((b) => b.nodeId)]) : null;
   const readUnits = unitsWithContent(unitsInScope(tree, readingIds ? [...readingIds] : readScope ? [readScope.id] : undefined), snap.blocks, snap.revisions, voice);
-  // 펫쌤 설명(브릿지·풀어 설명)이 과목 어디에도 없으면 펫쌤 버튼을 막는다 — 눌러도 바뀌는 게 없어 헷갈린다
-  const hasNotes = unitsWithContent(unitsInScope(tree), snap.blocks, snap.revisions, voice)
-    .some((u) => !!u.blocks.bridge || u.blocks.looseSupplements.length > 0 || u.blocks.items.some((i) => i.supplements.length > 0));
   const openIds = new Set(selectedId ? [...ancestorsOf(snap.nodes, selectedId).map((n) => n.id), selectedId] : []);
   const activeUnit = (activeUnitId && findNode(tree, activeUnitId)) || readUnits[0]?.node || null;
 
@@ -164,14 +162,14 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
 
   const sidePanel =
     side.kind === 'settings' ? (
-      <SettingsPanel voice={voice} voicesHere={voicesHere} onVoice={pickVoice} showSources={showSources} onSources={pickSources}
+      <SettingsPanel petOn={showNotes} onPetOn={pickNotes} voice={voice} voicesHere={voicesHere} onVoice={pickVoice} showSources={showSources} onSources={pickSources}
         textScale={textScale} onTextScale={pickScale} onHelp={help} onClose={() => setSide({ kind: 'postit' })} account={account} />
     ) : side.kind === 'solve' && side.making ? (
       <MyQuizMaker key={side.scopeId ?? 'all'} snap={snap} units={solveScope ? unitsInScope(tree, [solveScope.id]) : unitsInScope(tree)} scopeTitle={solveScope?.label ?? snap.subject.name}
         onClose={() => setSide({ ...side, making: false, format: undefined })} />
     ) : side.kind === 'solve' && side.format === undefined ? (
       <FormatPick snap={snap} unitIds={solveUnits} scopeTitle={solveScope?.label ?? snap.subject.name}
-        onPick={(format, set, filter) => setSide({ ...side, format, set: set ?? null, filter, visit: Date.now() })} onClose={() => setSide({ kind: 'postit' })}
+        onPick={(format, set, filter) => setSide({ ...side, format, set: set ?? null, filter, visit: Date.now() })}
         onMake={() => setSide({ ...side, making: true })} />
     ) : side.kind === 'solve' ? (
       <QuizPanel key={side.visit} snap={snap} title={`⚔️ ${side.format ? QUIZ_FORMAT_LABEL[side.format] : '전부'}${side.set ? ` · ${side.set === 'official' ? 'WingWing 공식' : `✍️ ${snap.authors?.find((x) => x.id === side.set)?.nickname ?? '친구'}`}` : ''}`} scopeTitle={solveScope?.label ?? snap.subject.name} initialFilter={side.filter ?? 'auto'}
@@ -204,11 +202,9 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
           {/* 지금 보는 쪽 책이 앞 (개념 = 파랑, 오답노트 = 빨강). 버튼 이름은 aria-label이 말한다 */}
           <img className="books-icon" src={tab === 'notes' ? '/icons/books-wrong.svg' : '/icons/books-concept.svg'} alt="" />
         </button>
-        {/* PC: 📒는 🏠 바로 오른쪽, 나머지(🎧 · 펫쌤 · ⚔️ · ⚙️)는 오른쪽 끝 — 지금 어느 책을 보는지가 먼저라서 */}
+        {/* PC: 📒는 🏠 바로 오른쪽, 나머지(🎧 · ⚔️ · ⚙️)는 오른쪽 끝 — 지금 어느 책을 보는지가 먼저라서 */}
         <span className="subject-spacer spacer-pc" />
         <span className="listen-host" ref={setListenHost} />
-        {/* 오답노트에는 펫쌤 설명이 없으니 켜고 끌 것도 없다 */}
-        {tab !== 'notes' && <PetToggle showNotes={showNotes} voice={voice} onShow={pickNotes} hasNotes={hasNotes} />}
         <button data-tour="challenge" className={`magic-btn ${side.kind === 'solve' ? 'on' : ''}`} disabled={!tree.length}
           onClick={() => { setTab('study'); if (side.kind === 'solve') setSide({ kind: 'postit' }); else challenge(); }}
           aria-label="문제 도전: 지금 범위의 문제 풀기" title={tree.length ? '⚔️ 문제 도전: 목차에서 고른 범위(없으면 지금 단원)의 문제 풀기' : '목차가 생기면 문제를 풀 수 있어요'}>

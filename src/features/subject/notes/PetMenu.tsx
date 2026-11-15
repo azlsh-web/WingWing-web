@@ -1,8 +1,7 @@
 /**
- * 머리줄 버튼 둘.
- *   펫쌤 얼굴 = 펫쌤 설명 켜기/끄기만 (누르면 바로 바뀐다). 🎧로 읽는 동안엔 이 얼굴이 들썩인다(얼굴은 하나만)
- *   ⚙️ 설정 = 3열 패널: 어느 펫쌤 · 출처 쪽 · 글씨 크기 · 사용법 · 계정
- * 🎧 듣기도 여기서 고른 펫쌤을 쓴다.
+ * ⚙️ 설정 버튼과 3열 설정 패널: 펫쌤 켜기·끄기(켜면 어느 쌤) · 출처 쪽 · 글씨 크기 · 사용법 · 계정
+ * 펫쌤을 켜면 본문에 펫쌤 설명이 보이고 🎧 듣기 버튼이 생긴다 — 끄면 둘 다 사라진다(필기만).
+ * 머리줄의 펫쌤 얼굴 버튼은 없앴다: 켜고 끄는 곳이 둘이면 헷갈려서 설정 한 곳에서만.
  */
 import type { ReactNode } from 'react';
 import { TEXT_SCALES } from './view';
@@ -11,32 +10,20 @@ import { PET_VOICES, type PetVoice } from '../../../types/schema';
 import { PetFace } from './Pet';
 import { PETS } from './pets';
 
-/** hasNotes = 이 과목에 펫쌤 설명이 하나라도 있는지. 없으면 켜도 바뀌는 게 없으니 누를 수 없게 막는다 */
-export function PetToggle({ showNotes, voice, onShow, hasNotes = true }: { showNotes: boolean; voice: PetVoice; onShow: (on: boolean) => void; hasNotes?: boolean }) {
-  const on = hasNotes && showNotes;
-  return (
-    <span className="pet-menu">
-      <button className={`magic-btn ${on ? 'on' : ''}`} onClick={() => onShow(!showNotes)} aria-pressed={on} disabled={!hasNotes}
-        aria-label={hasNotes ? '펫쌤 설명 켜기·끄기' : '펫쌤 설명이 아직 없어요'}
-        title={!hasNotes ? '아직 펫쌤 설명이 없어요' : showNotes ? `${PETS[voice].name} 설명 끄기` : `${PETS[voice].name} 설명 켜기`}>
-        <PetFace voice={voice} size={26} title="" />
-      </button>
-    </span>
-  );
-}
-
 /** ⚙️ 설정 버튼 — 누르면 3열(폰은 아래 시트)에 설정 패널이 열린다 */
 export function SettingsButton({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   return (
     <button className={`magic-btn ${open ? 'on' : ''}`} onClick={onToggle} aria-pressed={open}
-      data-tour="settings" aria-label="설정" title="설정: 펫쌤 · 출처 쪽 · 글씨 크기 · 계정">
+      data-tour="settings" aria-label="설정" title="설정: 펫쌤 켜기 · 출처 쪽 · 글씨 크기 · 계정">
       <Settings size={18} aria-hidden />
     </button>
   );
 }
 
 /** ⚙️ 설정 패널 (3열): 펫쌤 · 출처 쪽 · 글씨 크기 · 사용법 · 계정(앱 셸이 넘김) */
-export function SettingsPanel({ voice, voicesHere, onVoice, showSources, onSources, textScale, onTextScale, onHelp, onClose, account }: {
+export function SettingsPanel({ petOn, onPetOn, voice, voicesHere, onVoice, showSources, onSources, textScale, onTextScale, onHelp, onClose, account }: {
+  /** 펫쌤 켜짐 = 설명 보이기 + 🎧 듣기 */
+  petOn: boolean; onPetOn: (on: boolean) => void;
   voice: PetVoice;
   /** 이 과목에 설명이 있는 쌤. 없는 쌤도 고를 수는 있다(설명이 생기면 바로 그 쌤으로) */
   voicesHere: ReadonlySet<PetVoice>; onVoice: (v: PetVoice) => void; showSources: boolean; onSources: (on: boolean) => void;
@@ -54,8 +41,11 @@ export function SettingsPanel({ voice, voicesHere, onVoice, showSources, onSourc
         <button className="st-close" onClick={onClose} aria-label="설정 닫기">✕</button>
       </header>
       <div className="pet-pop set-panel">
-        <p className="set-label">펫쌤</p>
-        {PET_VOICES.map((v) => {
+        <button role="switch" aria-checked={petOn} className={`set-switch ${petOn ? 'on' : ''}`} onClick={() => onPetOn(!petOn)}>
+          <span><strong>펫쌤</strong><small>켜면 펫쌤 설명이 보이고 🎧로 읽어 줘요</small></span>
+          <i className="set-knob" aria-hidden />
+        </button>
+        {petOn && PET_VOICES.map((v) => {
           const off = voicesHere.size > 0 && !voicesHere.has(v);
           return (
             <button key={v} role="radio" aria-checked={voice === v} className={`pet-pick ${voice === v ? 'on' : ''}`}
