@@ -8,19 +8,21 @@ import { Upload, X } from 'lucide-react';
 import { useData, useRefreshSubject } from '../../../data/DataProvider';
 import type { Id, LectureSession, Material, MaterialKind, SubjectSnapshot } from '../../../types/schema';
 import { Button, useToast } from '../../../ui';
-import { enqueueMaterials, useUploads } from '../magic/uploads';
+import { dismissUpload, enqueueMaterials, useUploads } from '../magic/uploads';
 import { readZipEntries } from '../magic/zip';
 import { BINS, judge, lectureDate, usefulInZip, type Bin, type TodoCard } from './judge';
 import { isImage, isScanned } from './process';
 
 type Waiting = { key: string; file: File };
 
-export function Sources({ snap, readIds }: { snap: SubjectSnapshot; readIds: Id[] }) {
+/** onBusy = 아래 상태 막대에 지금 하는 일(전사본·사진 저장), onDone = 끝난 뒤 남길 한 줄 */
+export function Sources({ snap, readIds, onBusy, onDone }: { snap: SubjectSnapshot; readIds: Id[]; onBusy: (label: string) => void; onDone: (text: string) => void }) {
   const port = useData();
   const refresh = useRefreshSubject();
   const toast = useToast();
   const subjectId = snap.subject.id;
-  const uploads = useUploads(subjectId).filter((u) => u.status !== 'done');
+  // 진행 중인 것은 아래 상태 막대가 보여 주고, 여기엔 실패한 것만 남긴다
+  const failed = useUploads(subjectId).filter((u) => u.status === 'error');
   const [todos, setTodos] = useState<{ key: string; name: string; card: TodoCard }[]>([]);
   const [undated, setUndated] = useState<Waiting[]>([]);
   const [over, setOver] = useState<Bin | null>(null);
@@ -32,7 +34,6 @@ export function Sources({ snap, readIds }: { snap: SubjectSnapshot; readIds: Id[
     const old = snap.lectures.find((l) => l.date === date);
     await port.saveLectureSession({ id: old?.id, subjectId, date, liveScratchpad: old?.liveScratchpad ?? '', transcriptText: text, recording: old?.recording });
     await refresh(subjectId);
-    toast(`${Number(date.slice(5, 7))}월 ${Number(date.slice(8))}일 수업 전사본을 넣었어요`);
   }
 
   async function saveImage(file: File, kind: MaterialKind) {
@@ -43,7 +44,9 @@ export function Sources({ snap, readIds }: { snap: SubjectSnapshot; readIds: Id[
 
   async function take(bin: Bin, files: File[]) {
     const pdfs: File[] = [];
-    for (const file of files) {
+    const saved: string[] = [];
+    for (const [i, file] of files.entries()) {
+      if (files.length > 1 || !/\.pdf$/i.test(file.name)) onBusy(`${file.name} 넣는 중 ${i + 1}/${files.length}`);
       const v = judge(file.name, bin);
       if (v.kind === 'todo') { setTodos((t) => [...t.filter((x) => x.card.title !== v.card.title), { key: `${file.name}-${Date.now()}`, name: file.name, card: v.card }]); continue; }
       if (v.kind === 'unzip') {
@@ -56,14 +59,16 @@ export function Sources({ snap, readIds }: { snap: SubjectSnapshot; readIds: Id[
       }
       if (v.kind === 'lecture') {
         const date = lectureDate(file.name, year);
-        if (date) await saveLecture(file, date).catch(() => toast(`${file.name}: 넣지 못했어요`, 'error'));
+        if (date) await saveLecture(file, date).then(() => saved.push(`${Number(date.slice(5, 7))}/${Number(date.slice(8))}`), () => toast(`${file.name}: 넣지 못했어요`, 'error'));
         else setUndated((u) => [...u, { key: `${file.name}-${Date.now()}`, file }]);
         continue;
       }
       const kind = bin as MaterialKind;
-      if (/\.(png|jpe?g|webp|gif|heic)$/i.test(file.name)) { await saveImage(file, kind).catch(() => toast(`${file.name}: 넣지 못했어요`, 'error')); continue; }
+      if (/\.(png|jpe?g|webp|gif|heic)$/i.test(file.name)) { await saveImage(file, kind).then(() => saved.push(file.name), () => toast(`${file.name}: 넣지 못했어요`, 'error')); continue; }
       pdfs.push(file); // PDF·md·txt: 글자를 뽑아 보관 (스캔인지는 뽑아 봐야 안다)
     }
+    onBusy('');
+    if (saved.length) onDone(`✓ ${bin === 'lecture' ? `수업 전사본 ${saved.join(', ')}` : saved.join(', ')}을 넣었어요`);
     if (pdfs.length) enqueueMaterials(port, refresh, subjectId, bin as MaterialKind, pdfs);
   }
 
@@ -77,9 +82,9 @@ export function Sources({ snap, readIds }: { snap: SubjectSnapshot; readIds: Id[
             items={b.bin === 'lecture' ? lectureItems(snap.lectures) : snap.materials.filter((m) => m.kind === b.bin).map((m) => materialItem(m, readIds))} />
         ))}
       </div>
-      {uploads.length > 0 && (
-        <ul className="mk-uploads" aria-live="polite">
-          {uploads.map((u) => <li key={u.id}>{u.name} — {u.status === 'error' ? `넣지 못했어요: ${u.error}` : u.status === 'reading' ? `글자 읽는 중 ${u.page ?? 0}/${u.total ?? '?'}` : u.status === 'splitting' ? '큰 원본 나누는 중' : u.status === 'saving' ? '저장 중' : '기다리는 중'}</li>)}
+      {failed.length > 0 && (
+        <ul className="mk-uploads" role="alert">
+          {failed.map((u) => <li key={u.id}>{u.name} — 넣지 못했어요: {u.error} <button className="mk-x" onClick={() => dismissUpload(u.id)} aria-label="닫기">✕</button></li>)}
         </ul>
       )}
       {undated.map((w) => <DateAsk key={w.key} file={w.file} year={year} onDone={async (date) => { if (date) await saveLecture(w.file, date); setUndated((u) => u.filter((x) => x.key !== w.key)); }} />)}

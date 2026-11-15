@@ -67,3 +67,20 @@
   .mk-bins { grid-template-columns: 1fr 1fr; }
   .mk-runs th:nth-child(5), .mk-runs td:nth-child(5) { display: none; }
 }
+
+/* 아래 고정 상태 막대 — 하는 중(파랑, 진행 막대) · 끝남(초록) · 문제(빨강). 하는 동안 무엇이 얼마나 됐는지 늘 보이게 */
+.mk-page { padding-bottom: 120px; }
+.mk-status { position: fixed; left: 50%; transform: translateX(-50%); bottom: var(--space-4); z-index: 40; width: min(880px, calc(100vw - 32px)); box-sizing: border-box;
+  display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg); box-shadow: var(--shadow); border: 1.5px solid var(--color-accent); background: var(--color-surface); }
+.mk-status.ok { border-color: var(--color-ok); background: var(--color-ok-soft); }
+.mk-status.bad { border-color: var(--color-danger); background: var(--color-live-soft); }
+.mk-status-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.mk-status-body strong { font-size: var(--text-md); overflow-wrap: anywhere; }
+.mk-status-body small { color: var(--color-text-muted); font-size: var(--text-xs); }
+.mk-bar { height: 6px; border-radius: var(--radius-pill); background: var(--color-accent-soft); overflow: hidden; }
+.mk-bar i { display: block; height: 100%; background: var(--color-accent); transition: width .3s; }
+.mk-bar.flow i { width: 30%; animation: mk-flow 1.2s ease-in-out infinite; }
+@keyframes mk-flow { from { transform: translateX(-100%); } to { transform: translateX(330%); } }
+.mk-spin { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 3px solid var(--color-accent-soft); border-top-color: var(--color-accent); animation: mk-rot .8s linear infinite; }
+@keyframes mk-rot { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .mk-spin, .mk-bar.flow i { animation: none; } }
