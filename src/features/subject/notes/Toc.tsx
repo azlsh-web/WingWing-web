@@ -25,7 +25,7 @@ type Props = {
   tree: TreeNode[];
   mastery: Map<Id, MasteryStat>;
   selectedId: Id | null;
-  openIds: Set<Id>; // 선택한 노드의 조상은 늘 펼친다
+  openIds: Set<Id>; // 선택한 노드와 그 조상. 선택이 바뀔 때 조상을 한 번 펼친다
   onSelect: (id: Id | null) => void;
   /** 맨 위 과목명. 누르면 전체 범위 */
   title: string;
@@ -59,10 +59,20 @@ export function Toc({ tree, mastery, selectedId, openIds, onSelect, title, subje
   }
   const [closed, setClosed] = useState<Set<Id>>(new Set());
   const toggle = (id: Id) => setClosed((prev) => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; });
+  // 고른 단원의 위 장·절. 고른 항목 자신은 빼서, 장을 골라도 저절로 펼치지 않는다
+  const isAncestor = (id: Id) => id !== selectedId && openIds.has(id);
+  // 선택이 바뀌는 순간에만 위 장·절을 한 번 펼친다. 늘 펼쳐 두면 화살표로 접을 수 없다
+  const [prevSelected, setPrevSelected] = useState(selectedId);
+  if (prevSelected !== selectedId) {
+    setPrevSelected(selectedId);
+    setClosed((prev) => new Set([...prev].filter((id) => !isAncestor(id))));
+  }
 
   const render = (node: TreeNode, depth: number): ReactNode => {
     const hasKids = node.children.length > 0;
-    const open = hasKids && (!closed.has(node.id) || openIds.has(node.id));
+    const open = hasKids && !closed.has(node.id);
+    // 접혀서 고른 단원이 안 보이면 장 이름 옆 점으로 알린다
+    const hidesSelected = hasKids && !open && isAncestor(node.id);
     return (
       <li key={node.id} role="treeitem" aria-expanded={hasKids ? open : undefined} aria-selected={selectedId === node.id}>
         <div className={`toc-row ${node.kind} ${selectedId === node.id ? 'on' : ''}`} style={{ paddingLeft: 6 + depth * 14 }}>
@@ -71,7 +81,7 @@ export function Toc({ tree, mastery, selectedId, openIds, onSelect, title, subje
           ) : <span className="toc-caret" />}
           {editing ? <EditRow key={node.label} node={node} onRename={(v) => void rename(node, v)} onDelete={() => setDeleting(node)} /> : (
             <>
-              <button className="toc-label" onClick={() => onSelect(node.id)}>{node.label}</button>
+              <button className="toc-label" onClick={() => onSelect(node.id)}>{node.label}{hidesSelected && <span aria-label="안에 고른 단원이 있음"> •</span>}</button>
               <MasteryRing stat={mastery.get(node.id)} />
             </>
           )}
