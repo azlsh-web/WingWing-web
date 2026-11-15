@@ -25,4 +25,16 @@ create policy subjects_delete on public.subjects for delete to authenticated
 -- 관리자가 공개를 내린 과목: 주인이 다시 켜지 못한다 (관리자가 다시 풀 수 있다)
 alter table public.subjects add column if not exists publish_locked boolean not null default false;
 
+-- 🪄 만들기 작업대: 과목마다 하나. 다른 날·다른 기기에서 이어 하도록 중간 결과를 둔다
+--   data = { processed: 가공 데이터(장·쪽 범위·pageOffset·스캔 쪽 글·그림 위치·기출), results: 장마다 쓰기로 한 결과 파일(뼈대·펫쌤·강조·문제), runs: 맡긴 기록 }
+--   (로컬 도구의 과목/<과목>/Work/와 같은 역할). 원본 파일은 materials, 자른 그림은 assets에 둔다. 서버(secret 키)만 읽고 쓴다
+create table if not exists public.magic_workbench (
+  subject_id uuid primary key references public.subjects(id) on delete cascade,
+  data jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+alter table public.magic_workbench enable row level security;
+revoke all on table public.magic_workbench from anon, authenticated;
+grant select, insert, update, delete on table public.magic_workbench to service_role;
+
 notify pgrst, 'reload schema';
