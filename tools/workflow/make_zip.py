@@ -6,7 +6,7 @@
     python -I tools/workflow/make_zip.py 생명과학 9장           새 장: 펫쌤 세 쌤 + 문제
     python -I tools/workflow/make_zip.py 생명과학 7장 8장 --펫쌤  펫쌤 세 쌤만 다시
     python -I tools/workflow/make_zip.py 생명과학 7장 8장 --강조  수업 강조만 (전사본에서, 펫쌤과 따로)
-    (뒤에 --메모 "Gemini에 맡김"처럼 붙이면 기록.md에 남는다)
+    (맡기는 곳은 Gemini로 정해져 있다. 뒤에 --메모 "메모"를 붙이면 기록.md에 남는다)
 
 맡길 때마다 새 폴더를 만든다 — 시행마다 무엇을 보냈고 무엇을 받았는지 따로 남긴다:
     과목/<과목>/Work/맡김/<번호>_<날짜>_<종류>_<장들>/
@@ -25,6 +25,8 @@ from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+# 자료 생성(뼈대·펫쌤·강조·문제)은 Gemini로만 맡긴다 — 가공(원초 자료 → 가공 데이터)은 ChatGPT (DECISIONS 2026-11-15). 판끼리 견줄 때 AI가 섞이지 않게
+GEN_AI, GEN_URL = "Gemini", "https://gemini.google.com/app"
 GUIDE = ROOT / "tools" / "workflow" / "지시서"
 PETS = ["펫쌤_딱쌤.md", "펫쌤_다정쌤.md", "펫쌤_야야쌤.md"]
 
@@ -83,7 +85,7 @@ CHAPTER_PROMPT = {
 """,
 }
 
-TOP = """# 이 zip을 받은 AI에게 — 이 파일이 지시의 전부입니다
+TOP = """# 이 zip을 받은 AI(Gemini)에게 — 이 파일이 지시의 전부입니다
 
 사람은 이 zip만 올리고 아무 말도 하지 않습니다. 묻거나 요약하지 말고, 이 파일대로 바로 끝까지 만들어 주세요.
 
@@ -354,7 +356,7 @@ def auto(subject: str, memo: str) -> None:
         (folder / "받은것" / c).mkdir(parents=True)
 
     files["README.md"] = (
-        f"""# 이 zip을 받은 AI에게 — 이 파일이 지시의 전부입니다
+        f"""# 이 zip을 받은 AI(Gemini)에게 — 이 파일이 지시의 전부입니다
 
 사람은 이 zip만 올리고 아무 말도 하지 않습니다. 묻거나 요약하지 말고, 이 파일대로 바로 끝까지 만들어 주세요.
 
@@ -391,14 +393,14 @@ def auto(subject: str, memo: str) -> None:
         + (f"- 새 장: {'; '.join(added)}\n" if added else "")
         + f"- 새 수업: {', '.join(new_lectures) or '없음'}\n"
         + "".join(f"- {c}: {', '.join(plan[c])}\n" for c in chapters)
-        + f"- 지시서: {', '.join(vers)}\n- 맡긴 곳: {memo or '(적어 두기)'}\n- 결과: (검사·반영 뒤 적기)\n",
+        + f"- 지시서: {', '.join(vers)}\n- 맡긴 곳: {GEN_AI}{' · ' + memo if memo else ''}\n- 결과: (검사·반영 뒤 적기)\n",
         encoding="utf-8",
     )
     for a in added:
         print(f"새 장: {a}")
     for c in chapters:
         print(f"{c}: {', '.join(plan[c])}")
-    print(f"{zip_path}\n  ({zip_path.stat().st_size // 1024}KB) — 이 zip만 AI에 올리고, 돌려받은 zip을 이 폴더에 넣은 뒤 take.py")
+    print(f"{zip_path}\n  ({zip_path.stat().st_size // 1024}KB) — 이 zip만 {GEN_AI}에 올리고({GEN_URL}, 프롬프트 없이), 돌려받은 받은것.zip을 이 폴더에 넣은 뒤 take.py\n  (자료 생성은 {GEN_AI}로만 — 다른 AI에 올리지 않아요)")
 
 
 def main() -> None:
@@ -445,10 +447,10 @@ def main() -> None:
     ver = re.search(r"판\s*(\d+)", (GUIDE / KINDS[kind]["guides"][0]).read_text(encoding="utf-8").split("\n")[1])
     (folder / "기록.md").write_text(
         f"# {folder.name}\n\n- 만든 때: {datetime.now():%Y-%m-%d %H:%M}\n- 종류: {TITLES[kind]}\n- 장: {', '.join(chapters)} (항목 {total}개)\n"
-        f"- 결과 파일: 장마다 {', '.join(outputs)}\n- 지시서: 판 {ver[1] if ver else '?'} ({KINDS[kind]['guides'][0]})\n- 맡긴 곳: {memo or '(적어 두기)'}\n- 결과: (검사·반영 뒤 적기)\n",
+        f"- 결과 파일: 장마다 {', '.join(outputs)}\n- 지시서: 판 {ver[1] if ver else '?'} ({KINDS[kind]['guides'][0]})\n- 맡긴 곳: {GEN_AI}{' · ' + memo if memo else ''}\n- 결과: (검사·반영 뒤 적기)\n",
         encoding="utf-8",
     )
-    print(f"{zip_path}\n  ({zip_path.stat().st_size // 1024}KB) — 이 zip만 AI에 올리고, 돌려받은 zip을 이 폴더에 넣은 뒤 take.py")
+    print(f"{zip_path}\n  ({zip_path.stat().st_size // 1024}KB) — 이 zip만 {GEN_AI}에 올리고({GEN_URL}, 프롬프트 없이), 돌려받은 받은것.zip을 이 폴더에 넣은 뒤 take.py\n  (자료 생성은 {GEN_AI}로만 — 다른 AI에 올리지 않아요)")
 
 
 if __name__ == "__main__":
