@@ -166,7 +166,7 @@ export function SubjectScreen({ target, onHome, canEdit = true, onMagic, prefs, 
         onClose={() => setSide({ ...side, making: false, format: undefined })} />
     ) : side.kind === 'solve' && side.format === undefined ? (
       <FormatPick snap={snap} unitIds={solveUnits} scopeTitle={solveScope?.label ?? snap.subject.name}
-        onPick={(format, set, filter) => setSide({ ...side, format, set: set ?? null, filter, visit: Date.now() })} onClose={() => setSide({ kind: 'postit' })}
+        onPick={(format, set, filter) => setSide({ ...side, format, set: set ?? null, filter, visit: Date.now() })}
         onMake={() => setSide({ ...side, making: true })} />
     ) : side.kind === 'solve' ? (
       <QuizPanel key={side.visit} snap={snap} title={`⚔️ ${side.format ? QUIZ_FORMAT_LABEL[side.format] : '전부'}${side.set ? ` · ${side.set === 'official' ? 'WingWing 공식' : `✍️ ${snap.authors?.find((x) => x.id === side.set)?.nickname ?? '친구'}`}` : ''}`} scopeTitle={solveScope?.label ?? snap.subject.name} initialFilter={side.filter ?? 'auto'}
