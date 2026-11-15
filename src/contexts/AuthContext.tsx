@@ -47,6 +47,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let alive = true;
     let generation = 0;
     let previousUserId: string | undefined;
+    // 이미 확인한 사람의 세션이 다시 오면(탭으로 돌아올 때·토큰 갱신) 대기 화면을 띄우지 않는다 —
+    // 띄우면 ProtectedRoute가 화면을 지웠다 다시 그려 🪄 검사 결과·보던 상태가 사라졌다(2026-11-15)
+    let confirmedUserId: string | undefined;
     const applySession = async (session: Session | null) => {
       if (!alive) return;
       const ticket = ++generation;
@@ -56,11 +59,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         previousUserId = session?.user.id;
       }
       if (!session) {
+        confirmedUserId = undefined;
         setUser(null);
         setLoading(false);
         return;
       }
-      setLoading(true);
+      const quiet = confirmedUserId === session.user.id;
+      if (!quiet) setLoading(true);
       try {
         // [이론: 인증 결과] 브라우저에 세션이 남아 있어도 그 값만으로 앱 사용자를 확정하지 않는다.
         // /me가 토큰을 검증해 확인한 사용자에 연결된 프로필을 화면의 사용자 상태로 쓴다.
@@ -68,11 +73,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (alive && ticket === generation) {
           setUser(response.data.user);
           setAuthError('');
+          confirmedUserId = session.user.id;
         }
       } catch (error) {
         if (alive && ticket === generation) {
           setUser(null);
           setAuthError(messageOf(error));
+          confirmedUserId = undefined;
         }
       } finally {
         if (alive && ticket === generation) setLoading(false);
