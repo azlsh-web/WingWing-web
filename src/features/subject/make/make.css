@@ -84,3 +84,5 @@
 .mk-spin { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 3px solid var(--color-accent-soft); border-top-color: var(--color-accent); animation: mk-rot .8s linear infinite; }
 @keyframes mk-rot { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .mk-spin, .mk-bar.flow i { animation: none; } }
+.mk-oneline { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--color-accent-soft); font-size: var(--text-sm); }
+.mk-oneline span { flex: 1; min-width: 200px; }
