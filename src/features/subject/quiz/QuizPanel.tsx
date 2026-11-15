@@ -22,15 +22,17 @@ type Props = {
   openBook?: boolean;
   /** PC에서 가린 2열을 누를 때마다 1씩 늘어난다 → "컨닝할까요?"를 묻는다 */
   peekAsk?: number;
+  /** 펫쌤을 눌러 컨닝하나. 가린 2열이 있는 PC 개념 화면에선 false (2열만 입구) */
+  peekByPet?: boolean;
 };
 type Session = { solveId: Id; peeked: boolean; peeksLeft: number; reveal: boolean; pad: string; answer: string };
 /** 컨닝은 문제마다 3번까지 */
 const PEEKS = 3;
 const fresh = (): Session => ({ solveId: crypto.randomUUID(), peeked: false, peeksLeft: PEEKS, reveal: false, pad: '', answer: '' });
 const symbols = { o: 'O', peek: '△', x: 'X' } as const;
-const PEEK_MS = 8000;
+const PEEK_MS = 10000;
 
-export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent, onClose, onlyIds, title, onMore, urls, format, set, onPeek, onConcept, openBook = false, peekAsk = 0 }: Props) {
+export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent, onClose, onlyIds, title, onMore, urls, format, set, onPeek, onConcept, openBook = false, peekAsk = 0, peekByPet = true }: Props) {
   const panel = useSolveFocus();
   const port = useData();
   const refresh = useRefreshSubject();
@@ -181,7 +183,9 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
                 const face = <><img src={pet.img} alt={pet.name} />{correct && <span className="solve-heart" aria-hidden>♥</span>}{rows.length > 0 && !correct && <span className="solve-pat" aria-hidden>♡</span>}{eating && <span className="solve-bite" aria-hidden>{Snack}</span>}</>;
                 const cls = `solve-pet ${correct ? 'joy' : rows.length ? 'pat' : ''} ${eating ? 'eating' : ''}`;
                 // 오픈북은 개념이 늘 보이니 컨닝 버튼이 아니다
+                // PC 개념 화면은 가린 2열이 컨닝 입구라 펫쌤은 남은 횟수만 보여 준다
                 return openBook || correct ? <span className={cls}>{face}</span>
+                  : !peekByPet ? <span className={`${cls} ${peeksLeft ? '' : 'spent'}`} aria-label={`컨닝 남은 ${peeksLeft}번`}>{face}<span className="solve-peeks" aria-hidden>{peeksLeft}</span></span>
                   : <button className={`${cls} ${peeksLeft ? '' : 'spent'}`} onClick={openPeek} aria-label={`${pet.name}: 컨닝 (남은 ${peeksLeft}번)`} aria-expanded={peek} aria-disabled={!peeksLeft && !peek}>{face}<span className="solve-peeks" aria-hidden>{peeksLeft}</span></button>;
               })()}
               {i === unitAt + 1 && <span className={`solve-snack ${correct ? 'wanted' : ''}`} aria-hidden>{Snack}</span>}

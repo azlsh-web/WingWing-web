@@ -688,7 +688,8 @@
 .col-3.solve-full { overflow: hidden; padding: var(--space-3); }
 .col-3.solve-full:has(.fp), .col-3.solve-full:has(.mq) { overflow-y: auto; }
 .col-2.blurred { position: relative; overflow: hidden; }
-.col-2.blurred > :not(.peek-cover) { visibility: hidden; }
+/* 가린 내용은 아예 빼서 2열이 스크롤되지 않게 한다 — 남겨 두면 문제 단원으로 스크롤될 때 덮개가 위로 밀려 빈칸이 드러난다 */
+.col-2.blurred > :not(.peek-cover) { display: none; }
 /* PC: 가린 2열 전체가 컨닝 버튼 — 누르면 풀이 패널이 "컨닝할까요?"를 묻는다 */
 .peek-cover { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; border: 0; background: repeating-linear-gradient(135deg, var(--color-surface-2) 0 14px, var(--color-bg) 14px 28px); cursor: pointer; font-size: 44px; }
 .peek-cover:hover span, .peek-cover:focus-visible span { transform: scale(1.15); }
