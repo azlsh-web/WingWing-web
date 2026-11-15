@@ -73,6 +73,9 @@ const adminRoutes: [string, string][] = [
   ["put", "/api/access-requests/1"],
   ["post", "/api/access-requests/1/approve"],
   ["delete", "/api/access-requests/1"],
+];
+// 과목 주인 쓰기: 열람 승인된 사람이면 누구나 컨트롤러까지 간다 — "내 과목인가"는 서비스(requireOwn)가 본다 (🪄 v2)
+const ownerRoutes: [string, string][] = [
   ["post", "/api/admin/subjects"],
   ["patch", `/api/admin/subjects/${SUBJECT}`],
   ["delete", `/api/admin/subjects/${SUBJECT}`],
@@ -100,7 +103,7 @@ const viewerRoutes: [string, string][] = [
   ["post", `/api/my-quizzes/${SUBJECT}/report`],
 ];
 
-test.each([...adminRoutes, ...viewerRoutes])("비로그인 %s %s 요청은 401", async (method, url) => {
+test.each([...adminRoutes, ...ownerRoutes, ...viewerRoutes])("비로그인 %s %s 요청은 401", async (method, url) => {
   const result = await request(app)[method as "get"](url);
   expect(result.status).toBe(401);
   expect(getSupabase).not.toHaveBeenCalled();
@@ -110,17 +113,18 @@ test.each(adminRoutes)("일반 사용자(열람 승인됨) %s %s 요청은 403",
   const result = await request(app)[method as "get"](url).set("Authorization", "Bearer user-token");
   expect(result.status).toBe(403);
 });
-test.each(viewerRoutes)("열람 승인 전 %s %s 요청은 403", async (method, url) => {
+test.each([...ownerRoutes, ...viewerRoutes])("열람 승인 전 %s %s 요청은 403", async (method, url) => {
   const result = await request(app)[method as "get"](url).set("Authorization", "Bearer user-token");
   expect(result.status).toBe(403);
   expect(result.body.message).toContain("승인");
 });
-test.each(viewerRoutes)("열람 승인 후 %s %s 요청은 컨트롤러로 전달", async (method, url) => {
+test.each([...ownerRoutes, ...viewerRoutes])("열람 승인 후 %s %s 요청은 컨트롤러로 전달", async (method, url) => {
   asUser(true);
+  jest.mocked(content.saveChild).mockResolvedValue({ created: true, row: {} });
   const result = await request(app)[method as "get"](url).set("Authorization", "Bearer user-token").send({});
   expect([200, 201, 204]).toContain(result.status);
 });
-test.each(adminRoutes)("관리자 %s %s 요청은 컨트롤러로 전달", async (method, url) => {
+test.each([...adminRoutes, ...ownerRoutes])("관리자 %s %s 요청은 컨트롤러로 전달", async (method, url) => {
   asUser(false, "admin");
   jest.mocked(content.saveChild).mockResolvedValue({ created: true, row: {} });
   const result = await request(app)[method as "get"](url).set("Authorization", "Bearer admin-token").send({ status: "rejected", userType: "user" });

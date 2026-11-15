@@ -16,9 +16,12 @@ export type RenderMagic = (subjectId: Id, onClose: () => void, onGo: (nodeId: Id
 /** 반영한 단원으로 가기: 과목 화면을 그 단원으로 연다 (App이 #/?subject=…&node=… 를 읽는다) */
 const goToUnit = (subjectId: Id, nodeId: Id) => navigate(`/?subject=${encodeURIComponent(subjectId)}&node=${encodeURIComponent(nodeId)}`);
 
-export function MagicSection({ renderMagic }: { renderMagic: RenderMagic }) {
+/** userId가 있으면 내 과목만 (친구가 공개한 과목은 목록에 함께 오지만 🪄는 주인만) */
+export function MagicSection({ renderMagic, userId }: { renderMagic: RenderMagic; userId?: Id }) {
   const { path, params } = useHashRoute();
-  const { snapshots, pending } = useAllSnapshots();
+  const all = useAllSnapshots();
+  const pending = all.pending;
+  const snapshots = userId ? all.snapshots.filter((x) => x.subject.ownerId === userId) : all.snapshots;
   // 연 과목은 주소(#/admin?magic=<id>)에 둔다 — 새로 고쳐도, 홈에서 바로 와도 그대로 열린다
   const openId = params.get('magic');
   const pick = (id: Id | null) => navigate(id ? `${path}?magic=${encodeURIComponent(id)}` : path, { replace: true });

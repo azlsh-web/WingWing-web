@@ -31,7 +31,7 @@ function useNow(ms: number) {
 const TERM_KEY = 'wingwing:term';
 const loadTerm = (): string | null => { try { return localStorage.getItem(TERM_KEY); } catch { return null; } };
 
-export function HomeScreen({ onOpen, onMagic, canEdit = true, settings }: HomeScreenProps) {
+export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, settings }: HomeScreenProps) {
   const { snapshots, pending } = useAllSnapshots();
   const [creating, setCreating] = useState(false);
   const [touring, setTouring] = useState(() => !tourSeen(HOME_TOUR_KEY));
@@ -66,7 +66,11 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, settings }: HomeSc
   const pickTerm = (key: string) => { setTermPick(key); setSide(null); try { localStorage.setItem(TERM_KEY, key); } catch { /* 기억 못 해도 지금은 쓴다 */ } };
 
   const inTerm = snapshots.filter((x) => termKey(subjectTerm(x.subject)) === termKey(term));
-  const list = order ? order.flatMap((id) => inTerm.filter((x) => x.subject.id === id)) : inTerm;
+  // 고치는 건 내 과목뿐 — 남이 공개한 과목은 만들기 모드에서도 보기만 (서버도 404)
+  const mine = (x: SubjectSnapshot) => canEdit && (!userId || x.subject.ownerId === userId);
+  const myInTerm = inTerm.filter(mine);
+  // 순서 옮기기·지우기는 내 과목만 줄 세운다(서버가 남의 과목 순서를 받지 않는다)
+  const list = order ? order.flatMap((id) => inTerm.filter((x) => x.subject.id === id)) : managing ? myInTerm : inTerm;
   const sideSnap = side ? snapshots.find((x) => x.subject.id === side.subjectId) : undefined;
 
   function pick(id: string) {
@@ -89,7 +93,7 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, settings }: HomeSc
     const li = (e.currentTarget as HTMLElement).closest('li');
     dragOffset.current = e.clientY - (li?.getBoundingClientRect().top ?? e.clientY);
     setDragId(id);
-    setOrder(inTerm.map((x) => x.subject.id));
+    setOrder(myInTerm.map((x) => x.subject.id));
   }
   useEffect(() => {
     if (!dragId) return;
@@ -155,7 +159,7 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, settings }: HomeSc
       <aside className="home-side" aria-label="내 과목">
         <div className="side-head">
           <h2 className="side-title">내 과목</h2>
-          {canEdit && inTerm.length > 0 && (managing
+          {myInTerm.length > 0 && (managing
             ? <Button size="small" variant="primary" onClick={() => setManaging(false)}>완료</Button>
             : <button className="side-edit" onClick={() => setManaging(true)} aria-label="과목 순서 옮기기·지우기" title="순서 옮기기 · 지우기"><Pencil size={14} aria-hidden /></button>)}
         </div>
@@ -163,11 +167,11 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, settings }: HomeSc
           {list.map((x) => {
             const live = !!liveSession(x, now);
             // 전사본 대기는 넣을 수 있는 사람(관리 모드)에게만 알린다
-            const waiting = canEdit ? pendingTranscripts(x, now).length : 0;
+            const waiting = mine(x) ? pendingTranscripts(x, now).length : 0;
             return (
               <li key={x.subject.id} data-id={x.subject.id} className={dragId === x.subject.id ? 'dragging' : ''}>
                 {managing && <button className="side-grip" aria-label={`${x.subject.name} 순서 옮기기 (끌거나 위·아래 화살표)`} onPointerDown={(e) => onGripDown(e, x.subject.id)} onKeyDown={(e) => onHandleKey(e, x.subject.id)}><GripVertical size={14} aria-hidden /></button>}
-                {canEdit ? (
+                {mine(x) ? (
                   <button className="side-row" onClick={() => pick(x.subject.id)} title={x.subject.name}>
                     {(live || waiting > 0) && <i className={`side-dot ${live ? 'live' : 'wait'}`} aria-label={live ? '수업 중' : '전사본 대기'} />}
                     <span className="side-name">{x.subject.name}</span>
@@ -210,8 +214,8 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, settings }: HomeSc
             {canEdit && <Button variant="primary" onClick={() => setCreating(true)}><Plus size={16} aria-hidden />과목 추가</Button>}
           </div>
         )}
-        {canEdit ? list.map((x) => (
-          <SubjectCard key={x.subject.id} snap={x} now={now} side={side} onSide={setSide} onOpen={onOpen} flash={flashId === x.subject.id} canEdit={canEdit} />
+        {myInTerm.length > 0 ? list.filter(mine).map((x) => (
+          <SubjectCard key={x.subject.id} snap={x} now={now} side={side} onSide={setSide} onOpen={onOpen} flash={flashId === x.subject.id} canEdit />
         )) : inTerm.length > 0 && (
           // 처음 온 사람이 어디서 시작할지 바로 알게: 입구(1열)를 가리키고, 공사 중 안내는 작게 뒤로
           <div className="home-hint">
@@ -220,7 +224,7 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, settings }: HomeSc
               <span><span className="wide">왼쪽</span><span className="narrow">위</span>에서 과목을 눌러 시작하세요</span>
             </p>
             <p className="muted">지난번에 보던 단원부터 이어서 열려요.</p>
-            <p className="home-soon muted">🚧 내 과목 만들기·자료 관리는 곧 열려요.</p>
+            {!canEdit && <p className="home-soon muted">🚧 내 과목 만들기·자료 관리는 곧 열려요.</p>}
           </div>
         )}
       </main>
