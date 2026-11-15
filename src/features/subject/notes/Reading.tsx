@@ -65,13 +65,9 @@ function groupHeads(snap: SubjectSnapshot, units: Unit[], scopeId: Id | null | u
 
 export function Reading({ snap, units, title, mastery, urls, activeUnitId, focusUnitId, onActiveUnit, renderSide, listenHost, scopeKey, scopeId, highlightBlockIds }: Props) {
   const root = useRef<HTMLDivElement>(null);
-  // 🎧 듣기 조작은 머리줄(🪄 왼쪽)에 그린다
-  const listen = useListen(root, units, listenHost, scopeKey);
-  const { showNotes, setShowNotes } = useSubjectView();
-  // 🎧 듣기를 누르면 설명을 켠다 (멈춰도 켜진 채 — 끄는 건 오른쪽 위 펫쌤 버튼에서만)
-  useEffect(() => {
-    if (listen.playing && !showNotes) setShowNotes?.(true);
-  }, [listen.playing, showNotes, setShowNotes]);
+  const { showNotes } = useSubjectView();
+  // 🎧 듣기는 ⚙️에서 펫쌤을 켰을 때만. 듣는 중에 끄면 범위 열쇠가 바뀌어 바로 멈춘다
+  const listen = useListen(root, units, showNotes ? listenHost : null, showNotes ? scopeKey : 'pet-off');
 
   // 화면 위쪽에 걸린 개념 Box를 "지금 보는 단원"으로 삼아 3열 포스트잇을 맞춘다
   useEffect(() => {
@@ -120,7 +116,7 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, focus
         const u = units[i]!;
         return [
           ...heads.map((h) => row(`g-${h.id}`, <p className={`read-group d${Math.min(h.depth, 3)}`} role="heading" aria-level={Math.min(h.depth + 2, 6)}>{h.label}</p>, null)),
-          <UnitView key={u.node.id} unit={u} snap={snap} urls={urls} stat={mastery.get(u.node.id)} onListen={listen.startFrom}
+          <UnitView key={u.node.id} unit={u} snap={snap} urls={urls} stat={mastery.get(u.node.id)} onListen={showNotes ? listen.startFrom : null}
           active={activeUnitId === u.node.id} onActive={() => onActiveUnit(u.node.id)}
           side={renderSide ? renderSide(u.node) ?? null : undefined} />,
         ];
