@@ -27,11 +27,13 @@
   .subject-tools { justify-content: space-evenly; gap: 0; }
   .subject-tools .magic-btn, .subject-tools .listen button { width: 48px; height: 44px; border: 0; border-radius: var(--radius); background: none; box-shadow: none; }
   .subject-tools .magic-btn:not(:disabled):hover, .subject-tools .listen button:hover:not(:disabled) { background: none; }
-  /* 켜진 것(펫쌤 설명 켬 · ⚔️ 열림 · ⏹)은 아이콘 아래 짧은 막대로 */
+  /* 켜진 것(⚔️ 열림 · ⏹)은 아이콘 아래 짧은 막대로 */
   .subject-tools .magic-btn.on, .subject-tools .listen .listen-main.stop { background: none; box-shadow: inset 0 -3px 0 var(--color-accent); border-radius: 0; }
-  .subject-tools .pet-menu > .magic-btn { padding: 0; }
   .subject-tools .magic-btn.notes-on { background: none; box-shadow: inset 0 -3px 0 var(--color-live); }
   .subject-tools .listen { flex: none; }
+  /* 🎧(듣기 전)는 하단바 밖, 본문 오른쪽 아래에 떠 있는 동그란 버튼 — 하단바는 늘 ☰ · 📒 · ⚔️ 셋 */
+  .subject-tools .listen.off .listen-main { position: fixed; right: var(--space-4); bottom: calc(var(--tools-height) + var(--space-4)); z-index: 41; width: 52px; height: 52px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-pill); background: var(--color-surface); color: var(--color-accent); box-shadow: var(--shadow-card); }
+  .subject-tools .listen.off .listen-main:hover { background: var(--color-surface); }
   /* 듣는 중(재생·일시정지)엔 막대에 듣기 조작만 — ⏹로 멈추면 원래 버튼들이 돌아온다 */
   .subject-tools:has(.listen.playing, .listen.paused) > :not(.listen-host) { display: none; }
   /* 듣기 조작도 막대 폭에 같은 간격으로 */
