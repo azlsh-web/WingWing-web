@@ -14,9 +14,9 @@
 .solve .o, .solve-dot.o { color: var(--color-ok); }
 .solve .peek, .solve-dot.peek { color: var(--color-warn); }
 .solve .x, .solve-dot.x { color: var(--color-danger); }
-.solve-dot.o { border-color: var(--color-ok); background: var(--color-ok-soft); }
-.solve-dot.peek { border-color: var(--color-warn); background: var(--color-warn-soft); }
-.solve-dot.x { border-color: var(--color-danger); background: var(--color-live-soft); }
+.solve-dot.o { border-color: var(--color-ok); background: var(--color-ok); }
+.solve-dot.peek { border-color: var(--color-warn); background: var(--color-warn); }
+.solve-dot.x { border-color: var(--color-danger); background: var(--color-danger); }
 .solve-pet { position: absolute; bottom: var(--space-6); width: 60px; height: 60px; padding: var(--space-1); border: 0; background: none; cursor: pointer; }
 .solve-pet img { width: 100%; height: 100%; object-fit: contain; }
 .solve-heart, .solve-pat { position: absolute; right: 0; top: 0; color: var(--color-ok); font-size: var(--text-lg); }
@@ -33,23 +33,22 @@
 .solve-question { font-size: var(--text-lg); line-height: 1.7; }
 .solve-question:focus { outline: none; }
 .solve-choices { display: grid; list-style: none; padding: 0; margin: 0; gap: var(--space-3); }
-.solve-choices button { width: 100%; display: flex; align-items: baseline; gap: var(--space-3); text-align: left; padding: var(--space-3); border: 1px solid var(--color-border-strong); border-radius: var(--radius); background: var(--color-surface); cursor: pointer; line-height: 1.65; }
-.solve-choices button:hover:not(:disabled) { border-color: var(--color-accent); background: var(--color-accent-soft); }
+.solve-choices button { width: 100%; display: flex; align-items: baseline; gap: var(--space-3); text-align: left; padding: var(--space-3); border: 0; border-radius: var(--radius); background: var(--color-bg); cursor: pointer; line-height: 1.65; }
+.solve-choices button:hover:not(:disabled) { background: var(--color-accent-soft); }
 .solve-choices button:disabled { cursor: default; color: inherit; opacity: 1; }
 .solve-choice-no { flex: none; color: var(--color-text-muted); font-weight: 700; }
 .solve-choice-result { margin-left: auto; }
-.solve-choices button.right { border-color: var(--color-ok); background: var(--color-ok-soft); color: var(--color-ok); }
-.solve-choices button.wrong { border-color: var(--color-danger); background: var(--color-live-soft); color: var(--color-danger); }
+.solve-choices button.right { background: var(--color-ok-soft); color: var(--color-ok); }
+.solve-choices button.wrong { background: var(--color-live-soft); color: var(--color-danger); }
 .solve-explanation { padding: var(--space-2) var(--space-3); font-size: var(--text-sm); color: var(--color-text-muted); }
 .solve-overall { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-3); padding: var(--space-3); background: var(--color-surface-2); border-radius: var(--radius); }
 .solve-overall > span { font-weight: 800; }
 .solve-nav { display: grid; grid-template-columns: 1fr auto 1fr; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-top: 1px solid var(--color-border); background: var(--color-surface); }
 .solve-nav .ui-button { min-height: 44px; }
 .solve-nav .ui-button:nth-child(2) { width: 48px; }
-.solve-pad, .solve-memo { font-size: var(--text-sm); }
-.solve-pad summary, .solve-memo summary { cursor: pointer; padding: var(--space-2) 0; color: var(--color-text-muted); }
-.solve-pad textarea, .solve-memo textarea { width: 100%; resize: vertical; }
-.solve-memo .ui-button { margin-top: var(--space-2); }
+.solve-note { width: 100%; resize: vertical; min-height: 72px; font: inherit; font-size: var(--text-sm); color: var(--color-text); background: var(--postit-bg); border: 1px solid var(--postit-edge); border-radius: 4px 4px 14px 4px; padding: var(--space-3) var(--space-4); box-shadow: 0 2px 6px rgb(120 100 20 / 0.12); }
+.solve-note::placeholder { color: var(--color-text-muted); }
+.solve-note:focus { outline: 2px solid var(--postit-edge); }
 .solve-end { display: grid; justify-items: center; align-content: center; gap: var(--space-6); min-height: 100%; padding: var(--space-6) 0; }
 .solve-end-pet { width: 112px; height: 112px; }
 .solve-tally { display: flex; gap: var(--space-6); font-size: var(--text-xl); }
@@ -86,3 +85,8 @@
 .solve-pet.spent { cursor: default; }
 .solve-pet.spent .solve-peeks { background: var(--color-border-strong); }
 span.solve-pet { cursor: default; }
+
+/* 머리 한 줄 */
+.solve-where { flex: 1; min-width: 0; font-size: var(--text-sm); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.solve-count { flex: none; font-size: var(--text-xs); color: var(--color-text-muted); }
+.qc-card-meta { justify-content: flex-end; }

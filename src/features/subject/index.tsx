@@ -138,7 +138,8 @@ export function SubjectScreen({ target, onHome, canEdit = true, onMagic, prefs, 
   }
   const inlinePostits = side.kind === 'postit' && tree.length > 0;
   // ⚔️ 범위: 목차에서 고른 것(장·절이면 그 아래 전체), 없으면 지금 읽는 단원
-  const challenge = () => setSide({ kind: 'solve', scopeId: selectedId ?? activeUnit?.id ?? null, visit: Date.now() });
+  // 범위는 목차에서 고른 곳 그대로(과목 이름을 고르면 전체). 읽던 단원으로 좁히지 않는다
+  const challenge = () => setSide({ kind: 'solve', scopeId: selectedId, visit: Date.now() });
   const solveScope = side.kind === 'solve' && side.scopeId ? findNode(tree, side.scopeId) : null;
   const solveUnits = solveScope ? new Set(unitsInScope(tree, [solveScope.id]).map((u) => u.id)) : undefined;
 

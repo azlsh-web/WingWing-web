@@ -4,7 +4,7 @@ import { Star } from 'lucide-react';
 import type { QuizFilter } from '../../../app/contracts';
 import { lastResult, quizBlockIds, quizBuckets, solvesOf, tallySolves, unitsInScope, buildTree, type QuizSet } from '../../../core';
 import { useData, useRefreshSubject } from '../../../data/DataProvider';
-import { DEFAULT_VOICE, QUIZ_FORMAT_LABEL, type Id, type Quiz, type QuizAttempt, type QuizFormat, type SubjectSnapshot } from '../../../types/schema';
+import { DEFAULT_VOICE, type Id, type Quiz, type QuizAttempt, type QuizFormat, type SubjectSnapshot } from '../../../types/schema';
 import { Button, Markdown, Modal, useToast } from '../../../ui';
 import { MediaList } from '../images';
 import { PETS } from '../notes/pets';
@@ -167,15 +167,16 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
   return <section className={`solve ${peek ? 'is-peeking' : ''}`} aria-label="문제 풀이" aria-busy={busy} ref={panel} onKeyDown={onKey}>
     {peek && <div className="solve-peek-clock" role="progressbar" aria-label="개념 보기 남은 시간" ><span key={peekUntil} style={{ animationDuration: `${PEEK_MS}ms` }} /></div>}
     <header className="solve-progress">
-      <div className="solve-heading"><div><strong>{title ?? '⚔️ 문제 풀이'}</strong><span className="muted">{scopeTitle}</span></div>{onClose && <Button size="small" variant="ghost" onClick={() => { setPeekUntil(0); onClose(); }} aria-label="문제 닫기">×</Button>}</div>
-      {!ended && quiz && <><div className="solve-position"><span>{snap.nodes.find((n) => n.id === quiz.nodeId)?.label}</span><span>{at + 1} / {quizzes.length}</span></div>
+      {/* 한 줄: 지금 문제의 단원 · 몇 번째 · 닫기 (유형·문제집·범위 이름은 고를 때 이미 봤으니 다시 쓰지 않는다) */}
+      <div className="solve-heading"><span className="solve-where" title={title ?? scopeTitle}>{quiz && !ended ? snap.nodes.find((n) => n.id === quiz.nodeId)?.label : scopeTitle}</span>{!ended && quiz && <span className="solve-count">{at + 1} / {quizzes.length}</span>}{onClose && <Button size="small" variant="ghost" onClick={() => { setPeekUntil(0); onClose(); }} aria-label="문제 닫기">×</Button>}</div>
+      {!ended && quiz && <>
         <div className="solve-track" aria-label={`단원 진행도 ${unitAt + 1} / ${unitQuestions.length}`}>
           {start > 0 && <span className="solve-more" aria-hidden>…</span>}
           {unitQuestions.map((q, i) => {
             const r = solvesOf(q, attempts.filter((a) => a.solveId === sessions[q.id]?.solveId))[0]?.result;
             const now = q.id === quiz.id;
             return <span key={q.id} className={`solve-slot ${i < start || i >= start + 5 ? 'outside' : ''} ${i < phoneStart || i >= phoneStart + 3 ? 'phone-outside' : ''}`}>
-              <span className={`solve-dot ${r ?? ''}`} aria-label={`${i + 1} ${r ? symbols[r] : '○'}`} aria-current={now ? 'step' : undefined}>{r ? symbols[r] : ''}</span>
+              <span className={`solve-dot ${r ?? ''}`} aria-label={`${i + 1} ${r ? symbols[r] : '○'}`} aria-current={now ? 'step' : undefined} />
               {now && (() => {
                 const face = <><img src={pet.img} alt={pet.name} />{correct && <span className="solve-heart" aria-hidden>♥</span>}{rows.length > 0 && !correct && <span className="solve-pat" aria-hidden>♡</span>}{eating && <span className="solve-bite" aria-hidden>{Snack}</span>}</>;
                 const cls = `solve-pet ${correct ? 'joy' : rows.length ? 'pat' : ''} ${eating ? 'eating' : ''}`;
@@ -207,15 +208,15 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
         </div> : <ol className="solve-choices">{quiz.choices.map((c, i) => {
           const right = showAll && i === quiz.answerIndex;
           const wrong = picked.has(i) && i !== quiz.answerIndex;
-          return <li key={i}><button className={right ? 'right' : wrong ? 'wrong' : ''} disabled={busy || correct || (quiz.format === 'ox' && rows.length > 0) || picked.has(i)} aria-pressed={picked.has(i)} onClick={() => void choose(i, i === quiz.answerIndex)}><span className="solve-choice-no">{quiz.format === 'ox' ? c.text : i + 1}</span>{quiz.format !== 'ox' && <span>{c.text}</span>}{(right || wrong) && <b className="solve-choice-result">{right ? 'O' : 'X'}</b>}</button>{(showAll || wrong) && c.explanation && <div className="solve-explanation"><Markdown markdown={c.explanation} resolveAsset={(k) => urls.get(k)} /></div>}</li>;
+          return <li key={i}><button className={right ? 'right' : wrong ? 'wrong' : ''} disabled={busy || correct || (quiz.format === 'ox' && rows.length > 0) || picked.has(i)} aria-pressed={picked.has(i)} onClick={() => void choose(i, i === quiz.answerIndex)}><span className="solve-choice-no">{quiz.format === 'ox' ? c.text : i + 1}</span>{quiz.format !== 'ox' && <span>{c.text}</span>}</button>{(showAll || wrong) && c.explanation && <div className="solve-explanation"><Markdown markdown={c.explanation} resolveAsset={(k) => urls.get(k)} /></div>}</li>;
         })}</ol>}
         {/* 전체 해설이 정답 선지 해설과 같으면 두 번 보이지 않게 */}
         {showAll && quiz.explanation && quiz.explanation.trim() !== (quiz.answerIndex == null ? undefined : quiz.choices[quiz.answerIndex]?.explanation?.trim()) && <div className="solve-overall"><span className={result ?? ''}>{result ? symbols[result] : ''}</span><Markdown markdown={quiz.explanation} resolveAsset={(k) => urls.get(k)} /></div>}
         <Memo key={`memo-${quiz.id}`} quiz={quiz} snap={snap} />
-        <details className="solve-pad"><summary>연습장</summary><textarea className="ui-input" rows={4} aria-label="연습장" placeholder="계산·메모를 자유롭게" value={session.pad} onChange={(e) => patch({ pad: e.target.value })} /></details>
+        
       </article>}
     </div>
-    {!ended && quiz && <footer className="solve-nav"><Button disabled={busy || at === 0 || ended} onClick={() => move(-1)}>‹ 이전</Button><Button aria-label="개념으로 돌아가기" onClick={() => setConfirm(true)}>📖</Button><Button variant="primary" disabled={busy || ended || !quiz || (mustPick && !!session?.reveal)} onClick={() => move(1)}>다음 ›</Button></footer>}
+    {!ended && quiz && <footer className="solve-nav"><Button variant="ghost" disabled={busy || at === 0 || ended} onClick={() => move(-1)}>‹ 이전</Button><Button variant="ghost" aria-label="개념으로 돌아가기" onClick={() => setConfirm(true)}>📖</Button><Button variant="primary" disabled={busy || ended || !quiz || (mustPick && !!session?.reveal)} onClick={() => move(1)}>다음 ›</Button></footer>}
     <Modal open={confirm} title="개념으로 돌아갈까요?" onClose={() => setConfirm(false)} actions={<><Button onClick={() => setConfirm(false)}>계속 풀기</Button><Button variant="primary" onClick={leave}>개념으로</Button></>}><p>지금까지 고른 답과 오답 메모는 남아 있어요.</p></Modal>
     <Modal open={askPeek} title="컨닝할까요?" onClose={() => setAskPeek(false)} actions={<><Button onClick={() => setAskPeek(false)}>취소</Button><Button variant="primary" onClick={startPeek}>볼래요</Button></>}><p>이 문제가 묻는 개념을 {PEEK_MS / 1000}초 보여 줘요. 남은 횟수 <b>{peeksLeft}</b> / {PEEKS}</p></Modal>
   </section>;
@@ -239,20 +240,26 @@ function CardTools({ quiz, snap }: { quiz: Quiz; snap: SubjectSnapshot }) {
     try { await port.saveQuizUserState({ quizId: quiz.id, bookmarked: !starred }); await refresh(quiz.subjectId); }
     catch { toast('별표를 저장하지 못했어요.', 'error'); } finally { setBusy(false); }
   }
-  return <header className="qc-card-meta"><span>{QUIZ_FORMAT_LABEL[quiz.format]}</span><ReportButton quizId={quiz.id} /><button className={`qc-star ${starred ? 'on' : ''}`} aria-label="별표" aria-pressed={starred} disabled={busy} onClick={() => void star()}><Star size={18} aria-hidden /></button></header>;
+  return <header className="qc-card-meta"><ReportButton quizId={quiz.id} /><button className={`qc-star ${starred ? 'on' : ''}`} aria-label="별표" aria-pressed={starred} disabled={busy} onClick={() => void star()}><Star size={18} aria-hidden /></button></header>;
 }
 
 function Memo({ quiz, snap }: { quiz: Quiz; snap: SubjectSnapshot }) {
   const port = useData(); const refresh = useRefreshSubject(); const toast = useToast();
   const saved = snap.quizStates.find((s) => s.quizId === quiz.id)?.feedbackMemo ?? '';
   const [memo, setMemo] = useState(saved);
-  const [busy, setBusy] = useState(false);
-  async function save() {
-    setBusy(true);
-    try { await port.saveQuizUserState({ quizId: quiz.id, feedbackMemo: memo }); await refresh(quiz.subjectId); }
-    catch { toast('메모를 저장하지 못했어요. 다시 저장해 주세요.', 'error'); } finally { setBusy(false); }
+  const last = useRef(saved);
+  // 포스트잇처럼 늘 열려 있고, 손을 떼면(잠깐 멈추거나 밖을 누르면) 저절로 저장한다 — 저장 버튼 없음
+  async function save(text: string) {
+    if (text === last.current) return;
+    last.current = text;
+    try { await port.saveQuizUserState({ quizId: quiz.id, feedbackMemo: text }); await refresh(quiz.subjectId); }
+    catch { last.current = ''; toast('메모를 저장하지 못했어요.', 'error'); }
   }
-  return <details className="solve-memo"><summary>내 오답 메모{saved ? ' ·' : ''}</summary><textarea className="ui-input" rows={2} aria-label="내 오답 메모" placeholder="왜 헷갈렸는지 한 줄" value={memo} onChange={(e) => setMemo(e.target.value)} /><Button size="small" disabled={busy || saved === memo} onClick={() => void save()}>메모 저장</Button></details>;
+  useEffect(() => {
+    const t = window.setTimeout(() => void save(memo), 1200);
+    return () => window.clearTimeout(t);
+  }, [memo]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <textarea className="solve-note" rows={3} aria-label="내 메모" placeholder="메모 · 계산 · 왜 헷갈렸는지" value={memo} onChange={(e) => setMemo(e.target.value)} onBlur={() => void save(memo)} />;
 }
 /** 🚩 이상해요: 무엇이 이상한지 적어 관리자에게 보낸다 (누구나, 어느 문제든) */
 function ReportButton({ quizId }: { quizId: Id }) {
