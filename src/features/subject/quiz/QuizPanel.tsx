@@ -1,5 +1,5 @@
 /** 한 묶음 안에서 문제마다 풀이 id를 유지하고, 고를 때마다 기록한다. */
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Star } from 'lucide-react';
 import type { QuizFilter } from '../../../app/contracts';
 import { lastResult, quizBlockIds, quizBuckets, solvesOf, tallySolves, unitsInScope, buildTree, type QuizSet } from '../../../core';
@@ -31,6 +31,19 @@ const PEEKS = 3;
 const fresh = (): Session => ({ solveId: crypto.randomUUID(), peeked: false, peeksLeft: PEEKS, reveal: false, pad: '', answer: '' });
 const symbols = { o: 'O', peek: '△', x: 'X' } as const;
 const PEEK_MS = 10000;
+/** 단원이 바뀔 때(옛 사이트의 box 넘김): 펫쌤이 버튼 속으로 → 다음 단원 이름이 지나감 → 반대쪽 버튼에서 튀어나와 첫 점에 앉음 */
+type Turn = { phase: 'out' | 'name' | 'in'; dir: 1 | -1; to: number; label: string };
+const TURN_OUT_MS = 530;
+const TURN_NAME_MS = 2800;
+const TURN_IN_MS = 600;
+const still = () => typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** el 가운데에서 to 가운데까지(px) */
+function gap(el: Element, to: Element) {
+  const a = el.getBoundingClientRect(), b = to.getBoundingClientRect();
+  return { x: b.left + b.width / 2 - (a.left + a.width / 2), y: b.top + b.height / 2 - (a.top + a.height / 2) };
+}
+/** 버튼이 펫쌤을 삼키거나 내보낼 때 꿀꺽 */
+const gulp = (b: Element | undefined) => b?.animate([{ transform: 'none' }, { transform: 'scale(1.08)', offset: .4 }, { transform: 'none' }], { duration: 300, easing: 'ease-out' });
 
 export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent, onClose, onlyIds, title, onMore, urls, format, set, onPeek, onConcept, openBook = false, peekAsk = 0, peekByPet = true }: Props) {
   const panel = useSolveFocus();
@@ -57,8 +70,11 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
   const [confirm, setConfirm] = useState(false);
   const [askPeek, setAskPeek] = useState(false);
   const [eating, setEating] = useState(false);
+  const [turn, setTurn] = useState<Turn | null>(null);
   const body = useRef<HTMLDivElement>(null);
   const question = useRef<HTMLDivElement>(null);
+  const track = useRef<HTMLDivElement>(null);
+  const nav = useRef<HTMLElement>(null);
   const attempts = [...new Map([...snap.attempts, ...localAttempts].map((a) => [a.id, a])).values()];
   const quizzes = order.flatMap((id) => { const q = snap.quizzes.find((q) => q.id === id && !q.retired); return q ? [q] : []; });
   const quiz = quizzes[at];
@@ -80,10 +96,57 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
     const timer = window.setTimeout(() => setPeekUntil(0), Math.max(0, peekUntil - Date.now()));
     return () => { window.clearTimeout(timer); onPeek?.(undefined); };
   }, [peek, peekUntil, quiz, onPeek]);
+  const turning = !!turn;
   useEffect(() => {
+    if (turning) return;
     body.current?.scrollTo({ top: 0 });
     (question.current ?? body.current?.querySelector<HTMLElement>('.solve-end'))?.focus({ preventScroll: true });
-  }, [currentId, ended]);
+  }, [currentId, ended, turning]);
+
+  // 단원 넘김 한 단계씩. 그리기 전에 움직임을 걸어야 펫쌤·점이 한 번 번쩍 보이지 않는다
+  useLayoutEffect(() => {
+    if (!turn) return;
+    const buttons = nav.current?.querySelectorAll('button');
+    const door = (d: number) => buttons?.[d > 0 ? buttons.length - 1 : 0];
+    const pet = track.current?.querySelector('.solve-pet');
+    let timer = 0;
+    if (turn.phase === 'out') {
+      const d = door(turn.dir);
+      if (pet && d) {
+        const v = gap(pet, d);
+        pet.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-14px)', opacity: 1, offset: .3 }, { transform: `translate(${v.x}px,${v.y}px) scale(.2)`, opacity: 0 }],
+          { duration: 520, easing: 'cubic-bezier(.5,0,.75,.4)', fill: 'forwards' });
+      }
+      track.current?.querySelectorAll('.solve-dot, .solve-snack, .solve-more').forEach((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320, fill: 'forwards' }));
+      timer = window.setTimeout(() => { gulp(d); setAt(turn.to); setTurn({ ...turn, phase: 'name' }); }, TURN_OUT_MS);
+    } else if (turn.phase === 'name') {
+      timer = window.setTimeout(() => setTurn({ ...turn, phase: 'in' }), TURN_NAME_MS - 50);
+    } else {
+      const d = door(-turn.dir);
+      gulp(d);
+      if (pet && d) {
+        const v = gap(pet, d);
+        pet.animate([{ transform: `translate(${v.x}px,${v.y}px) scale(.2)`, opacity: 0 }, { transform: 'translateY(-16px) scale(1.06)', opacity: 1, offset: .62 }, { transform: 'none', opacity: 1 }],
+          { duration: TURN_IN_MS, easing: 'cubic-bezier(.3,.7,.4,1)' });
+      }
+      track.current?.querySelectorAll('.solve-slot:not(.outside) .solve-dot, .solve-snack, .solve-more').forEach((el, j) => el.animate([{ opacity: 0, transform: 'scale(.2)' }, { opacity: 1, transform: 'none' }],
+        { duration: 260, delay: 260 + j * 45, easing: 'ease-out', fill: 'backwards' }));
+      timer = window.setTimeout(() => setTurn(null), TURN_IN_MS - 40);
+    }
+    return () => window.clearTimeout(timer);
+  }, [turn]);
+  // 넘김이 끝나면 가려 둔 문제 카드가 올라온다
+  const wasTurning = useRef(false);
+  useLayoutEffect(() => {
+    if (wasTurning.current && !turning && !still()) body.current?.querySelector('.solve-card')?.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: 'ease-out' });
+    wasTurning.current = turning;
+  }, [turning]);
+  // 넘기는 중에 또 누르면 기다리지 않고 바로 끝낸다
+  function skipTurn() {
+    if (!turn) return;
+    track.current?.getAnimations({ subtree: true }).forEach((a) => a.cancel());
+    setAt(turn.to); setTurn(null);
+  }
 
   useEffect(() => {
     if (!eating) return;
@@ -107,6 +170,7 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
   // 3지·5지를 못 맞힌 채 다음 → 정답을 띄운다. 정답을 골라야 넘어간다
   const mustPick = !!quiz && !!session && rows.length > 0 && !correct && (quiz.format === 'mc3' || quiz.format === 'mc5');
   function move(direction: number) {
+    if (turn) { skipTurn(); return; }
     if (busy || !quiz || !session) return;
     if (direction > 0 && mustPick) {
       if (!session.reveal) patch({ reveal: true });
@@ -115,9 +179,17 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
       return;
     }
     setPeekUntil(0);
-    setEating(direction > 0 && correct && quiz.nodeId === quizzes[at + direction]?.nodeId);
-    if (at + direction >= quizzes.length) setEnded(true);
-    else setAt(Math.max(0, at + direction));
+    const to = at + direction;
+    if (to >= quizzes.length) { setEnded(true); return; }
+    const next = quizzes[Math.max(0, to)];
+    // 다른 단원으로 넘어가면 넘김 연출 (동작 줄이기면 바로)
+    if (next && next.nodeId !== quiz.nodeId && !still()) {
+      setEating(false);
+      setTurn({ phase: 'out', dir: direction > 0 ? 1 : -1, to: Math.max(0, to), label: snap.nodes.find((n) => n.id === next.nodeId)?.label ?? '' });
+      return;
+    }
+    setEating(direction > 0 && correct && quiz.nodeId === next?.nodeId);
+    setAt(Math.max(0, to));
   }
   // 컨닝: 누르면 먼저 묻는다(남은 횟수). 다 쓰면 열리지 않는다. 확인해서 실제로 봤을 때만 peeked
   function openPeek() {
@@ -145,6 +217,7 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
     if (el.closest('input, textarea, dialog') || e.altKey || e.ctrlKey || e.metaKey || !quiz || ended) return;
     if (e.key === 'ArrowRight') { e.preventDefault(); move(1); return; }
     if (e.key === 'ArrowLeft') { e.preventDefault(); if (at > 0) move(-1); return; }
+    if (turn) return;
     const n = Number(e.key);
     if (quiz.format !== 'short' && Number.isInteger(n) && n >= 1 && n <= quiz.choices.length) {
       const btn = body.current?.querySelectorAll<HTMLButtonElement>('.solve-choices button')[n - 1];
@@ -155,7 +228,7 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
     const wrong = quizzes.filter((q) => lastResult(q, attempts.filter((a) => a.solveId === sessions[q.id]?.solveId)) === 'x');
     setOrder(wrong.map((q) => q.id));
     setSessions(Object.fromEntries(wrong.map((q) => [q.id, fresh()])));
-    setAt(0); setEnded(false); setEating(false);
+    setAt(0); setEnded(false); setEating(false); setTurn(null);
   }
   const leave = () => { setPeekUntil(0); setConfirm(false); (onConcept ?? onClose)?.(); };
   const peeksLeft = session?.peeksLeft ?? 0;
@@ -172,7 +245,8 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
       {/* 한 줄: 지금 문제의 단원 · 몇 번째 · 닫기 (유형·문제집·범위 이름은 고를 때 이미 봤으니 다시 쓰지 않는다) */}
       <div className="solve-heading"><span className="solve-where" title={title ?? scopeTitle}>{quiz && !ended ? snap.nodes.find((n) => n.id === quiz.nodeId)?.label : scopeTitle}</span>{!ended && quiz && <span className="solve-count">{at + 1} / {quizzes.length}</span>}{onClose && <Button size="small" variant="ghost" onClick={() => { setPeekUntil(0); onClose(); }} aria-label="문제 닫기">×</Button>}</div>
       {!ended && quiz && <>
-        <div className="solve-track" aria-label={`단원 진행도 ${unitAt + 1} / ${unitQuestions.length}`}>
+        <div className={`solve-track ${turn?.phase === 'name' ? 'is-name' : ''}`} ref={track} aria-label={`단원 진행도 ${unitAt + 1} / ${unitQuestions.length}`}>
+          {turn?.phase === 'name' && <span className="solve-turn-name"><b style={{ animationDuration: `${TURN_NAME_MS}ms` }}>{turn.label}</b></span>}
           {start > 0 && <span className="solve-more" aria-hidden>…</span>}
           {unitQuestions.map((q, i) => {
             const r = solvesOf(q, attempts.filter((a) => a.solveId === sessions[q.id]?.solveId))[0]?.result;
@@ -194,7 +268,7 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
           {start + 5 < unitQuestions.length && <span className="solve-more" aria-hidden>…</span>}
         </div></>}
     </header>
-    <div className="solve-body" ref={body}>
+    <div className={`solve-body ${turn ? 'is-hold' : ''}`} ref={body} inert={turn ? true : undefined}>
       {peek && quiz && <div className="solve-phone-peek" aria-label="문제가 묻는 개념"><PeekItems quiz={quiz} snap={snap} urls={urls} /></div>}
       {ended || !quiz || !session ? <div className="solve-end" tabIndex={-1}>
         <img className={`solve-end-pet ${tally.x ? 'pat' : 'joy'}`} src={pet.img} alt={tally.x ? `${pet.name}이 토닥여요` : `${pet.name}이 기뻐해요`} />
@@ -220,7 +294,7 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
         
       </article>}
     </div>
-    {!ended && quiz && <footer className="solve-nav"><Button variant="ghost" disabled={busy || at === 0 || ended} onClick={() => move(-1)}>‹ 이전</Button><Button variant="ghost" aria-label="개념으로 돌아가기" onClick={() => setConfirm(true)}>📖</Button><Button variant="primary" disabled={busy || ended || !quiz || (mustPick && !!session?.reveal)} onClick={() => move(1)}>다음 ›</Button></footer>}
+    {!ended && quiz && <footer className="solve-nav" ref={nav}><Button variant="ghost" disabled={busy || at === 0 || ended} onClick={() => move(-1)}>‹ 이전</Button><Button variant="ghost" aria-label="개념으로 돌아가기" onClick={() => setConfirm(true)}>📖</Button><Button variant="primary" disabled={busy || ended || !quiz || (mustPick && !!session?.reveal)} onClick={() => move(1)}>다음 ›</Button></footer>}
     <Modal open={confirm} title="개념으로 돌아갈까요?" onClose={() => setConfirm(false)} actions={<><Button onClick={() => setConfirm(false)}>계속 풀기</Button><Button variant="primary" onClick={leave}>개념으로</Button></>}><p>지금까지 고른 답과 오답 메모는 남아 있어요.</p></Modal>
     <Modal open={askPeek} title="컨닝할까요?" onClose={() => setAskPeek(false)} actions={<><Button onClick={() => setAskPeek(false)}>취소</Button><Button variant="primary" onClick={startPeek}>볼래요</Button></>}><p>이 문제가 묻는 개념을 {PEEK_MS / 1000}초 보여 줘요. 남은 횟수 <b>{peeksLeft}</b> / {PEEKS}</p></Modal>
   </section>;

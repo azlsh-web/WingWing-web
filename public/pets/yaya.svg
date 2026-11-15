@@ -1,6 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <!-- 야야쌤: 활짝 웃는 주황 강아지, 한쪽 귀가 팔랑 -->
-  <circle cx="32" cy="32" r="31" fill="#fff1df"/>
   <path d="M12 18 q-2 16 8 20 l4 -18 z" fill="#c9692a"/>
   <path d="M52 18 q4 6 2 14 l-10 -10 z" fill="#c9692a"/>
   <ellipse cx="32" cy="36" rx="19" ry="19" fill="#f0913f"/>
