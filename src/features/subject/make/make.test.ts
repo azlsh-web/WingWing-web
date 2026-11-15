@@ -1,11 +1,16 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { LectureSession, Material } from '../../../types/schema';
 import { buildGenZip, genPlan, newLectures, PETS, zipOrder } from './generate';
 import { applyRead, applyToc, assignShorts, autoChapters, figureKey, nextReadBatch, processState } from './process';
 import { checkChapter, sortReturned } from './take';
 import { emptyProcessed, readWorkbench, type Workbench } from './workbench';
+// 실제 결과 (과목/오픈소스SW입문/Work/1장 — 서버 CLI로 검사·반영한 것)
+import oss1Skeleton from '../../../../과목/오픈소스SW입문/Work/1장/뼈대.md?raw';
+import oss1Ttak from '../../../../과목/오픈소스SW입문/Work/1장/펫쌤_딱쌤.md?raw';
+import oss1Dajeong from '../../../../과목/오픈소스SW입문/Work/1장/펫쌤_다정쌤.md?raw';
+import oss1Yaya from '../../../../과목/오픈소스SW입문/Work/1장/펫쌤_야야쌤.md?raw';
+import oss1Quiz from '../../../../과목/오픈소스SW입문/Work/1장/문제.md?raw';
+import ossCfg from '../../../../과목/오픈소스SW입문/Work/과목.json';
 
 const mat = (id: string, name: string, kind: Material['kind'], pageCount: number, chars: number, extra: Partial<Material> = {}): Material => ({
   id, subjectId: 's', name, kind, pageCount, pageChars: Array.from({ length: pageCount }, () => chars), createdAt: `2026-11-15T00:00:0${id.length % 10}Z`, ...extra,
@@ -99,10 +104,9 @@ describe('③ 생성 zip (make_zip 버튼 하나 규칙)', () => {
 });
 
 describe('④ 결과 넣기·검사 — 실제 오픈소스SW입문 1장 결과로', () => {
-  const work = join(__dirname, '../../../../과목/오픈소스SW입문/Work/1장');
-  const read = (f: string) => readFileSync(join(work, f), 'utf8').replace(/fig:foss-1-/g, 'fig:c1-');
-  const cfg = JSON.parse(readFileSync(join(work, '../과목.json'), 'utf8')) as { chapters: Record<string, { materials: Record<string, { from: number; through: number }> }> };
-  const range = cfg.chapters['1장']!.materials['리눅스노트']!;
+  const raw: Record<string, string> = { '뼈대.md': oss1Skeleton, [PETS[0]!]: oss1Ttak, [PETS[1]!]: oss1Dajeong, [PETS[2]!]: oss1Yaya, '문제.md': oss1Quiz };
+  const read = (f: string) => raw[f]!.replace(/fig:foss-1-/g, 'fig:c1-');
+  const range = (ossCfg as { chapters: Record<string, { materials: Record<string, { from: number; through: number }> }> }).chapters['1장']!.materials['리눅스노트']!;
 
   it('받은것.zip 구조 세 가지를 모두 읽고, 결과 파일이 아닌 것은 버린다', () => {
     const got = sortReturned([

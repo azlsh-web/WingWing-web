@@ -4,6 +4,7 @@
  * - #/login · #/register → 로그인·가입
  * - #/admin → AdminRoute(관리자) → 관리 화면 (🪄 마술봉도 여기, #/admin?magic=<과목>이면 그 과목 🪄를 연다)
  * - #/?subject=<과목>&node=<노드> → 과목 화면을 그 노드로 (🪄 반영 뒤 바로 가기)
+ * - #/make?subject=<과목> → 🪄 만들기 v2 (과목 주인만 — 서버가 주인을 확인한다)
  * - 나머지 → ProtectedRoute(로그인) → 열람 권한이 있으면 과목, 없으면 열람 신청
  * mock 모드(VITE_DATA_SOURCE=mock, 보드 ?db=memory)는 로그인 없이 바로 과목 화면.
  */
@@ -19,7 +20,7 @@ import { navigate, parseHash, useHashRoute } from '../utils/hashRoute';
 import { DataProvider, dataSource, useData } from '../data/DataProvider';
 import { viewAsPort } from '../data/http/viewAs';
 import { HomeScreen } from '../features/home';
-import { SubjectMagic, SubjectScreen } from '../features/subject';
+import { MakePage, SubjectMagic, SubjectScreen } from '../features/subject';
 import AccessRequestPage from '../pages/AccessRequestPage';
 import AdminPage from '../pages/AdminPage';
 import { MagicAdminPage, type RenderMagic } from '../pages/MagicAdmin';
@@ -41,7 +42,16 @@ const noLogin = () => dataSource() === 'mock' || new URLSearchParams(location.se
 
 /** 관리 화면의 🪄 패널 (pages는 feature를 import하지 않아 앱 셸이 넘긴다) */
 const renderMagic: RenderMagic = (subjectId, onClose, onGo) => <SubjectMagic subjectId={subjectId} onClose={onClose} onGo={onGo} />;
-const openMagic = (subjectId: Id) => navigate(`/admin?magic=${encodeURIComponent(subjectId)}`);
+/** 🪄는 v2 만들기 화면으로 (옛 관리 화면 🪄 왕복은 시험 뒤 걷어낸다 — DECISIONS 2026-11-15) */
+const openMagic = (subjectId: Id) => navigate(`/make?subject=${encodeURIComponent(subjectId)}`);
+
+/** #/make?subject=… — 돌아가기는 뒤로(없으면 홈), 공부 화면 보기는 그 과목 */
+function MakeRoute() {
+  const { params } = useHashRoute();
+  const subjectId = params.get('subject');
+  if (!subjectId) return <p className="muted">과목을 골라 주세요.</p>;
+  return <MakePage subjectId={subjectId} onBack={() => (history.length > 1 ? history.back() : navigate('/'))} onOpenSubject={(nodeId) => navigate(`/?subject=${encodeURIComponent(subjectId)}${nodeId ? `&node=${encodeURIComponent(nodeId)}` : ''}`)} />;
+}
 
 export default function App() {
   if (noLogin()) return <NoLoginRoutes />;
@@ -82,6 +92,7 @@ function NoLoginRoutes() {
   const { path } = useHashRoute();
   const canEdit = !new URLSearchParams(location.search).has('viewer');
   if (path === '/admin' && canEdit) return <MagicAdminPage renderMagic={renderMagic} />;
+  if (path === '/make' && canEdit) return <MakeRoute />;
   return <><Screens canEdit={canEdit} /><WhatsNew /></>;
 }
 
@@ -115,6 +126,7 @@ function AuthRoutes() {
       </AdminRoute>
     );
   }
+  if (path === '/make') return <ProtectedRoute>{user?.canView ? <MakeRoute /> : <AccessRequestPage />}</ProtectedRoute>;
   return (
     <ProtectedRoute>
       {user?.canView ? (

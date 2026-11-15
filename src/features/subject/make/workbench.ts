@@ -82,6 +82,9 @@ export type Run = {
   plan: string;
   /** 받은 결과 — 검사 통과·오류 수·반영 여부 */
   result?: string;
+  /** 생성: 장마다 시킨 일 · 새 수업으로 보낸 날짜 (결과를 받을 때 견준다) */
+  expect?: Record<string, string[]>;
+  lectures?: string[];
 };
 
 export type Applied = { jobId: Id; at: string };

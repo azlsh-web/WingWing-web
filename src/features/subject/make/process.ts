@@ -16,8 +16,9 @@ const SPARSE = 40;
 const ext = (name: string) => name.split('.').pop()?.toLowerCase() ?? '';
 export const isImage = (m: Pick<Material, 'name'>) => IMAGE.test(ext(m.name));
 export const isPdf = (m: Pick<Material, 'name'>) => ext(m.name) === 'pdf';
+/** 글자 수를 모르면(예전 자료) 스캔본으로 보지 않는다 — 사이트 업로드·CLI 등록은 늘 pageChars를 채운다 */
 export const isScanned = (m: Pick<Material, 'name' | 'pageCount' | 'pageChars'>) =>
-  isPdf(m) && (m.pageChars ?? []).reduce((n, c) => n + c, 0) < Math.max(1, m.pageCount) * SPARSE;
+  isPdf(m) && !!m.pageChars && m.pageChars.reduce((n, c) => n + c, 0) < Math.max(1, m.pageCount) * SPARSE;
 /** ChatGPT가 읽어야 하는 자료인가 (교재는 장 쪽만 따로) */
 const needsReading = (m: Material) => isImage(m) || (isScanned(m) && m.kind !== 'textbook');
 
@@ -280,7 +281,7 @@ ${wholeLines.length ? `### 사진·스캔 자료\n${wholeLines.join('\n')}\n\n- 
 /** 그림 이름 "그림 7.1" → 키 c7-01 (장 안에서 겹치면 뒤에 -2) */
 export function figureKey(chapter: string, label: string, taken: Set<string>): string {
   const n = chapterNum(chapter);
-  const m = /(\d+)\s*[.\-]\s*(\d+)\s*([a-z])?/i.exec(label);
+  const m = /(\d+)\s*[.-]\s*(\d+)\s*([a-z])?/i.exec(label);
   let key = m ? `c${n}-${m[2]!.padStart(2, '0')}${m[3]?.toLowerCase() ?? ''}` : `c${n}-f${taken.size + 1}`;
   for (let i = 2; taken.has(key); i++) key = `${key.replace(/~\d+$/, '')}~${i}`;
   taken.add(key);

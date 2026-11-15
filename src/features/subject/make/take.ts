@@ -3,7 +3,7 @@
  * 받은것.zip(안은 받은것/<장>/<파일> 또는 <장>/<파일>, 다운로드 이름 <장>_<파일>도) → 장마다 결과 파일 →
  * 쓰기로 한 결과(results)에 겹쳐 놓고, 펫쌤·강조에 달린 날짜로 장 ↔ 수업을 잇고, 검사한다. 순수 함수.
  */
-import { noteOutline, readResult, type WfConfig, type WfReport } from '../../../core';
+import { noteOutline, readResult, type WfConfig, type WfParsed, type WfReport } from '../../../core';
 import type { LectureSession, Material, PetVoice } from '../../../types/schema';
 import { chapterFigures, PETS } from './generate';
 import type { Workbench } from './workbench';
@@ -50,6 +50,7 @@ export type ChapterCheck = {
   files: Record<string, string>;
   lectures: string[];
   report: WfReport;
+  parsed: WfParsed;
   /** 이번에 받아야 했는데 안 온 파일 */
   missing: string[];
 };
@@ -69,9 +70,9 @@ export function checkChapter(wb: Workbench, chapter: string, got: Record<string,
     ...(noteText ? { outline: noteOutline(noteText, ch?.skip) } : {}),
   };
   const pets = Object.fromEntries(Object.entries(VOICE_FILE).map(([v, f]) => [v, files[f] ?? ''])) as Record<PetVoice, string>;
-  const { report } = readResult({ skeleton: files['뼈대.md'] ?? '', pets, emphasis: files['강조.md'] ?? '', quizzes: files['문제.md'] ?? '' }, cfg);
+  const { report, parsed } = readResult({ skeleton: files['뼈대.md'] ?? '', pets, emphasis: files['강조.md'] ?? '', quizzes: files['문제.md'] ?? '' }, cfg);
   if (!ch) report.errors.unshift({ file: chapter, line: 0, message: `가공 데이터에 없는 장이에요` });
-  return { chapter, got: Object.keys(got), files, lectures: linked, report, missing: expected.filter((f) => !got[f] && !(wb.results[chapter] ?? {})[f]) };
+  return { chapter, got: Object.keys(got), files, lectures: linked, report, parsed, missing: expected.filter((f) => !got[f] && !(wb.results[chapter] ?? {})[f]) };
 }
 
 /** 장마다 돌려받을 파일 (③ 계획에서) */

@@ -210,12 +210,12 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, settings }
         {!pending && !inTerm.length && (
           <div className="home-empty">
             <h2>{termLabel(term)} 과목이 없어요</h2>
-            <p className="muted">과목을 만들고 관리 화면의 🪄에서 교재·강의노트를 넣으면 목차와 설명이 채워져요.</p>
+            <p className="muted">과목을 만들고 🪄 만들기에서 교재·강의노트를 넣으면 목차와 설명이 채워져요.</p>
             {canEdit && <Button variant="primary" onClick={() => setCreating(true)}><Plus size={16} aria-hidden />과목 추가</Button>}
           </div>
         )}
         {myInTerm.length > 0 ? list.filter(mine).map((x) => (
-          <SubjectCard key={x.subject.id} snap={x} now={now} side={side} onSide={setSide} onOpen={onOpen} flash={flashId === x.subject.id} canEdit />
+          <SubjectCard key={x.subject.id} snap={x} now={now} side={side} onSide={setSide} onOpen={onOpen} onMagic={onMagic} flash={flashId === x.subject.id} canEdit />
         )) : inTerm.length > 0 && (
           // 처음 온 사람이 어디서 시작할지 바로 알게: 입구(1열)를 가리키고, 공사 중 안내는 작게 뒤로
           <div className="home-hint">
