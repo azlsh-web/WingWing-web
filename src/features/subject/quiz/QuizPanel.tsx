@@ -209,7 +209,8 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
           const wrong = picked.has(i) && i !== quiz.answerIndex;
           return <li key={i}><button className={right ? 'right' : wrong ? 'wrong' : ''} disabled={busy || correct || (quiz.format === 'ox' && rows.length > 0) || picked.has(i)} aria-pressed={picked.has(i)} onClick={() => void choose(i, i === quiz.answerIndex)}><span className="solve-choice-no">{quiz.format === 'ox' ? c.text : i + 1}</span>{quiz.format !== 'ox' && <span>{c.text}</span>}{(right || wrong) && <b className="solve-choice-result">{right ? 'O' : 'X'}</b>}</button>{(showAll || wrong) && c.explanation && <div className="solve-explanation"><Markdown markdown={c.explanation} resolveAsset={(k) => urls.get(k)} /></div>}</li>;
         })}</ol>}
-        {showAll && quiz.explanation && <div className="solve-overall"><span className={result ?? ''}>{result ? symbols[result] : ''}</span><Markdown markdown={quiz.explanation} resolveAsset={(k) => urls.get(k)} /></div>}
+        {/* 전체 해설이 정답 선지 해설과 같으면 두 번 보이지 않게 */}
+        {showAll && quiz.explanation && quiz.explanation.trim() !== (quiz.answerIndex == null ? undefined : quiz.choices[quiz.answerIndex]?.explanation?.trim()) && <div className="solve-overall"><span className={result ?? ''}>{result ? symbols[result] : ''}</span><Markdown markdown={quiz.explanation} resolveAsset={(k) => urls.get(k)} /></div>}
         <Memo key={`memo-${quiz.id}`} quiz={quiz} snap={snap} />
         <details className="solve-pad"><summary>연습장</summary><textarea className="ui-input" rows={4} aria-label="연습장" placeholder="계산·메모를 자유롭게" value={session.pad} onChange={(e) => patch({ pad: e.target.value })} /></details>
       </article>}
