@@ -199,3 +199,11 @@ describe('노트 묶음 그대로: 제목은 목차, > 소주제는 단원 안 �
     expect(report.errors.map((e) => e.message).join()).toContain('소주제(> 줄) "유럽인들은');
   });
 });
+
+describe('슬라이드 빠짐 (2026-11-16)', () => {
+  it('내용 있는 슬라이드 쪽이 어느 항목 출처에도 없으면 경고, 장 제목 범위는 세지 않는다', () => {
+    const skeleton = ['# 2장 Bash {노트 1-4}', '## 함수', '▸ a01 {노트 2}', '**함수** — 묶음', '▸ a02 {노트 3}', '**인자** — $1', ''].join('\n');
+    const { report } = readResult({ skeleton }, { materials: { 노트: { from: 1, through: 4 } }, figures: [], lectureDates: [], slidePages: { 노트: [2, 3, 4] } });
+    expect(report.warnings.map((w) => w.message).join()).toContain('노트 4쪽이 어느 항목의 출처에도 없어요');
+  });
+});

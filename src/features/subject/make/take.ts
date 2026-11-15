@@ -6,6 +6,7 @@
 import { noteOutline, readResult, type WfConfig, type WfParsed, type WfReport } from '../../../core';
 import type { LectureSession, Material, PetVoice } from '../../../types/schema';
 import { chapterFigures, PETS } from './generate';
+import { isScanned } from './process';
 import type { Workbench } from './workbench';
 
 const RESULT_FILES = new Set(['뼈대.md', ...PETS, '강조.md', '문제.md']);
@@ -40,6 +41,22 @@ export function datesIn(files: Record<string, string>, lectures: LectureSession[
   return [...found].sort();
 }
 
+/** 글자 PDF 슬라이드의 내용 있는 쪽 (저작권 한 줄만 있는 쪽은 뺀다) — 출처에 안 나오면 검사기가 경고 */
+const SLIDE_CONTENT = 50;
+function slidePages(wb: Workbench, chapter: string, materials: Material[]): Record<string, number[]> {
+  const ch = wb.processed.chapters[chapter];
+  const out: Record<string, number[]> = {};
+  for (const [short, r] of Object.entries(ch?.ranges ?? {})) {
+    const id = Object.values(wb.processed.materials).find((m) => m.short === short)?.materialId;
+    const m = materials.find((x) => x.id === id);
+    if (!m || m.kind === 'textbook' || !/\.pdf$/i.test(m.name) || !m.pageChars || isScanned(m)) continue;
+    const pages: number[] = [];
+    for (let p = r.from; p <= r.through; p++) if ((m.pageChars[p - 1] ?? 0) > SLIDE_CONTENT) pages.push(p);
+    out[short] = pages;
+  }
+  return out;
+}
+
 const VOICE_FILE: Record<PetVoice, string> = { ttak: PETS[0]!, dajeong: PETS[1]!, yaya: PETS[2]! };
 
 export type ChapterCheck = {
@@ -68,6 +85,7 @@ export function checkChapter(wb: Workbench, chapter: string, got: Record<string,
     figures: chapterFigures(wb.processed, chapter, materials).map((f) => f.key),
     lectureDates: linked,
     ...(noteText ? { outline: noteOutline(noteText, ch?.skip) } : {}),
+    slidePages: slidePages(wb, chapter, materials),
   };
   const pets = Object.fromEntries(Object.entries(VOICE_FILE).map(([v, f]) => [v, files[f] ?? ''])) as Record<PetVoice, string>;
   const { report, parsed } = readResult({ skeleton: files['뼈대.md'] ?? '', pets, emphasis: files['강조.md'] ?? '', quizzes: files['문제.md'] ?? '' }, cfg);

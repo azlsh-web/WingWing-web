@@ -15,6 +15,8 @@ export type WfConfig = {
   lectureDates: string[];
   /** 강의노트의 묶음 줄(noteOutline). 있으면 하나라도 뼈대에 없을 때 오류 — 노트의 맥락이 끊기지 않게 */
   outline?: WfOutline[];
+  /** 슬라이드 PDF 자료 → 내용 있는(글자가 있는) 쪽. 어느 항목·제목의 출처에도 없는 쪽은 경고 — 2026-11-16 v2 1회차에서 슬라이드 한 장이 통째로 빠졌다 */
+  slidePages?: Record<string, number[]>;
 };
 
 export type WfParsed = {
@@ -161,6 +163,18 @@ export function checkResult(r: WfParsed, cfg: WfConfig): WfReport {
       if (share > 0.4) err(PET_FILES[b as keyof typeof PET_FILES], 0, `${PET_FILES[a as keyof typeof PET_FILES]}와 같은 문장이 ${Math.round(share * 100)}%예요 — 쌤마다 따로 처음부터 써야 해요`);
     }
   }
+  if (cfg.slidePages) {
+    const cited = new Map<string, Set<number>>();
+    const cite = (src: WfSource[]) => src.forEach((x) => { const set = cited.get(x.material) ?? new Set<number>(); for (let p = x.from; p <= (x.through ?? x.from); p++) set.add(p); cited.set(x.material, set); });
+    const walkSrc = (h: WfHeading) => { cite(h.sources); h.items.forEach((i) => cite(i.sources)); h.children.forEach(walkSrc); };
+    // 장 제목의 출처는 장 전체 범위라 세지 않는다 — 그 아래 제목·항목만
+    r.chapters.forEach((c) => { c.items.forEach((i) => cite(i.sources)); c.children.forEach(walkSrc); });
+    for (const [m, pages] of Object.entries(cfg.slidePages)) {
+      const left = pages.filter((p) => !cited.get(m)?.has(p));
+      if (left.length) warn('뼈대.md', 0, `${m} ${left.join(', ')}쪽이 어느 항목의 출처에도 없어요 — 빠진 슬라이드가 아닌지 보세요`);
+    }
+  }
+
   for (const { item } of items) {
     const missing = (['ox', 'mc3', 'mc5'] as const).filter((f) => !coveredBy[f]!.has(item.key));
     // 2026-11-13 교훈: 유형이 빠지면 ⚔️ 유형 고르기에서 그 항목이 안 나온다 → 반영을 막는다
