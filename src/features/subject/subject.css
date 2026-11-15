@@ -539,8 +539,11 @@
 .listen .listen-rate { font-size: 12px; font-variant-numeric: tabular-nums; }
 /* 손으로 스크롤해 읽는 곳을 벗어났을 때 뜨는 ↑/↓ — 높이 0인 sticky 줄이라 글 흐름을 밀지 않는다 */
 .listen-jump { position: sticky; bottom: calc(var(--tools-height, 0px) + var(--space-4)); height: 0; margin-top: calc(-1 * var(--space-4)); display: flex; justify-content: center; z-index: 20; pointer-events: none; }
-.listen-jump button { pointer-events: auto; transform: translateY(-100%); display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--color-border-strong); border-radius: var(--radius-pill); background: var(--color-surface); color: var(--color-accent); box-shadow: var(--shadow-card); cursor: pointer; animation: listen-jump-in 0.2s ease-out; }
-.listen-jump button:hover { background: var(--color-accent-soft); }
+/* PC에서 오른쪽 포스트잇 칸을 빼고 글 칸 가운데에 둔다 */
+.read.with-side > .listen-jump { padding-right: var(--col3-width); }
+@media (max-width: 760px) { .read.with-side > .listen-jump { padding-right: 0; } } /* 폰은 포스트잇이 글 아래로 내려간다 */
+.listen-jump button { pointer-events: auto; transform: translateY(-100%); display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: var(--radius-pill); background: var(--color-accent); color: var(--color-accent-contrast); box-shadow: 0 6px 20px rgb(0 0 0 / 0.35); cursor: pointer; animation: listen-jump-in 0.2s ease-out; }
+.listen-jump button:hover { filter: brightness(1.1); }
 @keyframes listen-jump-in { from { opacity: 0; transform: translateY(-60%); } }
 @media (prefers-reduced-motion: reduce) { .listen-jump button { animation: none; } }
 
