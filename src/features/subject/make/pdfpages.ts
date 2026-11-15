@@ -7,6 +7,21 @@ import type { PDFDocumentProxy } from 'pdfjs-dist';
 import type { DataPort } from '../../../data/port';
 import type { Material } from '../../../types/schema';
 import { PDFDocument } from 'pdf-lib';
+// 스캔 교재 그림(JPX·JBIG2)은 pdf.js가 wasm 해독기로 푼다 — 빌드가 파일 이름에 해시를 붙여서 이름 → 주소를 직접 넘긴다
+import openjpegWasm from 'pdfjs-dist/wasm/openjpeg.wasm?url';
+import jbig2Wasm from 'pdfjs-dist/wasm/jbig2.wasm?url';
+import qcmsWasm from 'pdfjs-dist/wasm/qcms_bg.wasm?url';
+
+const WASM: Record<string, string> = { 'openjpeg.wasm': openjpegWasm, 'jbig2.wasm': jbig2Wasm, 'qcms_bg.wasm': qcmsWasm };
+/** pdf.js BinaryDataFactory 모양 (wasm만 준다. 없는 파일이면 pdf.js가 wasm 없이 해 보다 그림을 비운다) */
+class WasmFiles {
+  constructor(_opts: unknown) { void _opts; }
+  async fetch({ kind, filename }: { kind: string; filename: string }): Promise<Uint8Array> {
+    const url = kind === 'wasmUrl' ? WASM[filename] : undefined;
+    if (!url) throw new Error(`pdf.js ${kind} ${filename} 없음`);
+    return new Uint8Array(await (await fetch(url)).arrayBuffer());
+  }
+}
 
 export const PAGE_WIDTH = 1300;
 
@@ -32,7 +47,9 @@ async function partOf(port: DataPort, m: Material, page: number): Promise<{ load
       if (!url) throw new Error(`${m.name}: 원본 파일이 없어요 (글자만 저장됨)`);
       const data = new Uint8Array(await (await fetch(url)).arrayBuffer());
       const lib = await pdfjs();
-      return { doc: await lib.getDocument({ data }).promise, from: parts[i]?.from ?? 1 };
+      // BinaryDataFactory는 타입에 없는 옵션이라 넓혀서 넘긴다 (pdf.js api.js getDocument가 src.BinaryDataFactory를 읽는다)
+      const params = { data, BinaryDataFactory: WasmFiles, wasmUrl: '/' } as Parameters<typeof lib.getDocument>[0];
+      return { doc: await lib.getDocument(params).promise, from: parts[i]?.from ?? 1 };
     })();
     cache.set(key, got);
     got.catch(() => cache.delete(key));
@@ -53,7 +70,8 @@ export async function renderPage(port: DataPort, m: Material, page: number, widt
   const ctx = canvas.getContext('2d')!;
   ctx.fillStyle = '#fff';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  await p.render({ canvasContext: ctx, viewport, canvas }).promise;
+  // intent print: 화면용(display)은 requestAnimationFrame으로 나눠 그려서 탭이 뒤에 있으면(ChatGPT 탭으로 넘어가면) 멈춘다
+  await p.render({ canvasContext: ctx, viewport, canvas, intent: 'print' }).promise;
   p.cleanup();
   return canvas;
 }
