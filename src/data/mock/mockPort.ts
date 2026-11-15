@@ -529,6 +529,24 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
     async listApplyJobs(subjectId) {
       return (await db()).jobs.filter((j) => j.subjectId === subjectId).sort((a, b) => b.appliedAt.localeCompare(a.appliedAt));
     },
+
+    // 🪄 만들기 작업대: 과목마다 한 덩어리 (서버의 magic_workbench와 같은 규칙 — base가 다르면 실패)
+    async getWorkbench(subjectId) {
+      return (await store.get<{ data: Record<string, unknown>; updatedAt: string }>(`workbench:${subjectId}`)) ?? { data: {}, updatedAt: null };
+    },
+    async saveWorkbench(subjectId, data, base) {
+      const cur = await store.get<{ updatedAt: string }>(`workbench:${subjectId}`);
+      if ((cur?.updatedAt ?? null) !== base) throw new Error('다른 곳에서 먼저 바꿨어요. 새로 고친 뒤 다시 해 주세요.');
+      const updatedAt = now();
+      await store.set(`workbench:${subjectId}`, { data, updatedAt });
+      return { updatedAt };
+    },
+    updateMaterial: (id, patch) =>
+      write((d) => {
+        const m = must(d.materials.find((x) => x.id === id), '자료');
+        if (patch.pageOffset !== undefined) { if (patch.pageOffset === null) delete m.pageOffset; else m.pageOffset = patch.pageOffset; }
+        if (patch.week !== undefined) { if (patch.week === null) delete m.week; else m.week = patch.week; }
+      }),
   };
   return port;
 }

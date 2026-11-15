@@ -36,6 +36,8 @@ router.get("/users/:userId/subjects/:subjectId/snapshot", requireAdmin, controll
 router.get("/users/:userId/subjects/:subjectId/marks", requireAdmin, controller.marksAs);
 router.get("/users/:userId/subjects/:subjectId/notes", requireAdmin, controller.notesAs);
 
+router.get("/subjects/:id/workbench", controller.getWorkbench); // 🪄 만들기 작업대
+router.put("/subjects/:id/workbench", controller.saveWorkbench);
 router.post("/subjects/:id/apply", controller.applyPlan);
 router.get("/subjects/:id/apply-jobs", controller.listApplyJobs);
 router.post("/apply-jobs/:id/undo", controller.undoApplyJob);
@@ -43,6 +45,7 @@ router.post("/apply-jobs/:id/undo", controller.undoApplyJob);
 router.post("/subjects/:id/materials/upload-urls", controller.materialUploadUrls);
 router.post("/subjects/:id/materials", controller.createMaterial);
 router.get("/materials/:id/pages", controller.materialPages);
+router.patch("/materials/:id", controller.updateMaterial);
 router.delete("/materials/:id", controller.deleteMaterial);
 router.post("/subjects/:id/assets/upload-url", controller.assetUploadUrl);
 router.post("/subjects/:id/assets", controller.createAsset);

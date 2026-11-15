@@ -9,6 +9,7 @@ import * as content from "../src/services/content.service";
 import * as files from "../src/services/files.service";
 import * as records from "../src/services/records.service";
 import * as subjects from "../src/services/subjects.service";
+import * as workbench from "../src/services/workbench.service";
 import type { AppUser } from "../src/types/auth.types";
 
 const ADMIN = "11111111-1111-4111-8111-111111111111";
@@ -141,6 +142,19 @@ describe("과목 접근 (access.service)", () => {
   });
   test("블록은 목차를 거쳐 과목을 찾는다", async () => {
     await expect(access.subjectOf("content_blocks", "b1")).resolves.toBe(PUB);
+  });
+});
+
+describe("🪄 만들기 작업대", () => {
+  test("주인만 읽고 쓴다, 마지막으로 읽은 뒤 바뀌었으면 409", async () => {
+    await expect(workbench.getWorkbench(FRIEND, viewer)).resolves.toEqual({ data: {}, updatedAt: null });
+    await expect(workbench.getWorkbench(FRIEND, admin)).rejects.toMatchObject({ statusCode: 404 });
+    const { updatedAt } = await workbench.saveWorkbench(FRIEND, { data: { processed: { chapters: [] } }, base: null }, viewer);
+    const got = await workbench.getWorkbench(FRIEND, viewer);
+    expect(got.data).toEqual({ processed: { chapters: [] } });
+    await expect(workbench.saveWorkbench(FRIEND, { data: {}, base: null }, viewer)).rejects.toMatchObject({ statusCode: 409 });
+    await expect(workbench.saveWorkbench(FRIEND, { data: {}, base: updatedAt.replace("Z", "+00:00") }, viewer)).resolves.toHaveProperty("updatedAt");
+    await expect(workbench.saveWorkbench(PUB, { data: {} }, viewer)).rejects.toMatchObject({ statusCode: 404 });
   });
 });
 
