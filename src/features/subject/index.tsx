@@ -161,6 +161,13 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const shownBlockIds = peekQuiz ? quizBlockIds(peekQuiz, snap.blocks) : solvingQuiz.quiz && (openBook || solvingQuiz.graded) ? quizBlockIds(solvingQuiz.quiz, snap.blocks) : undefined;
   const goConcept = () => { setTab('study'); setSide({ kind: 'postit' }); setNotePick(null); setPeekQuiz(undefined); setFocusUnitId(solvingQuiz.quiz?.nodeId ?? focusUnitId); };
 
+  // 폰: 목차 서랍과 아래 시트(문제 고르기·설정)는 한 번에 하나만. 빈 곳을 누르면 둘 다 닫힌다
+  // 내 문제 만들기는 쓰던 게 날아가지 않게 빈 곳으로 닫지 않는다
+  const sheetOpen = tab === 'study' && !inlinePostits && side.kind !== 'postit' && !solveStarted;
+  const backdropCloses = tocOpen || (sheetOpen && !(side.kind === 'solve' && side.making));
+  const closeSheet = () => { if (sheetOpen) setSide({ kind: 'postit' }); };
+  const closeAll = () => { setTocOpen(false); if (!(side.kind === 'solve' && side.making)) closeSheet(); };
+
   const help = () => { setTab('study'); setSide({ kind: 'postit' }); setTouring(true); };
 
   const sidePanel =
@@ -194,7 +201,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
         {/* PC는 머리줄에 그대로(display: contents), 폰은 화면 아래 고정 막대 */}
         <div className="subject-tools">
         {/* 폰에서만 보인다: 아래 막대 맨 왼쪽 ☰ 목차 (PC는 1열이 늘 보임) */}
-        <button type="button" className="toc-open-btn" onClick={() => setTocOpen(!tocOpen)} aria-expanded={tocOpen} aria-label={`목차 열기 (지금: ${selected?.label ?? '전체'})`} title={selected?.label ?? '전체'}>
+        <button type="button" className="toc-open-btn" onClick={() => { if (!tocOpen) closeSheet(); setTocOpen(!tocOpen); }} aria-expanded={tocOpen} aria-label={`목차 열기 (지금: ${selected?.label ?? '전체'})`} title={selected?.label ?? '전체'}>
           <Menu size={20} aria-hidden />
         </button>
         {/* 📒 개념 ↔ 오답노트를 버튼 하나로 오간다 (켜지면 오답노트) */}
@@ -209,17 +216,17 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
         <span className="subject-spacer spacer-pc" />
         <span className="listen-host" ref={setListenHost} />
         <button data-tour="challenge" className={`magic-btn ${side.kind === 'solve' ? 'on' : ''}`} disabled={!tree.length}
-          onClick={() => { setTab('study'); if (side.kind === 'solve') setSide({ kind: 'postit' }); else challenge(); }}
+          onClick={() => { setTab('study'); setTocOpen(false); if (side.kind === 'solve') setSide({ kind: 'postit' }); else challenge(); }}
           aria-label="문제 도전: 지금 범위의 문제 풀기" title={tree.length ? '⚔️ 문제 도전: 목차에서 고른 범위(없으면 지금 단원)의 문제 풀기' : '목차가 생기면 문제를 풀 수 있어요'}>
           ⚔️
         </button>
         </div>
-        <SettingsButton open={side.kind === 'settings'} onToggle={() => { setTab('study'); setSide(side.kind === 'settings' ? { kind: 'postit' } : { kind: 'settings' }); }} />
+        <SettingsButton open={side.kind === 'settings'} onToggle={() => { setTab('study'); setTocOpen(false); setSide(side.kind === 'settings' ? { kind: 'postit' } : { kind: 'settings' }); }} />
       </header>
       {touring && tab === 'study' && tree.length > 0 && <SubjectTour onClose={() => setTouring(false)} />}
 
       <div className={`subject-grid mode-${mode}`}>
-        {tocOpen && <button type="button" className="toc-backdrop" onClick={() => setTocOpen(false)} aria-label="목차 닫기" />}
+        {backdropCloses && <button type="button" className="toc-backdrop" onClick={closeAll} aria-label={tocOpen ? '목차 닫기' : '닫기'} />}
         <aside className={`col col-1 col-scroll ${tocOpen ? 'toc-open' : ''}`} data-tour="toc" inert={mobileSolve || undefined}>
           <Toc
             title={snap.subject.name}

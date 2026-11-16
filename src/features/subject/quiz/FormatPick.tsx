@@ -19,7 +19,6 @@ export function FormatPick({ snap, unitIds, scopeTitle, tree, scopeIds, onScope,
   onMake?: () => void; // 닫기 버튼은 두지 않는다 — ⚔️를 다시 누르면 닫힌다
 }) {
   const panel = useSolveFocus();
-  const [scopeOpen, setScopeOpen] = useState(false);
   const [format, setFormat] = useState<QuizFormat | null | undefined>();
   const [book, setBook] = useState<QuizSet>(undefined);
   const buckets = (f: QuizFormat | null, s?: QuizSet) => quizBuckets(snap, unitIds, f, s);
@@ -36,9 +35,10 @@ export function FormatPick({ snap, unitIds, scopeTitle, tree, scopeIds, onScope,
     <div className="fp-list">
       {tree && tree.length > 0 && scopeIds && onScope && <>
         <h3>범위</h3>
-        <button type="button" className="fp-scope-btn" aria-expanded={scopeOpen} onClick={() => setScopeOpen(!scopeOpen)}>{scopeTitle} ▾</button>
-        {scopeOpen && <div className="fp-scope">
-          <TreeCheck tree={tree} value={scopeIds} onChange={onScope} label="문제 범위" />        </div>}
+        {/* 범위는 접지 않고 늘 펼쳐 둔다 — 한 번 더 누르지 않고 바로 고르게 */}
+        <div className="fp-scope">
+          <TreeCheck tree={tree} value={scopeIds} onChange={onScope} label="문제 범위" />
+        </div>
       </>}
       <h3>① 유형</h3>
       <div className="fp-row" role="group" aria-label="유형">{FORMATS.map((f) => <button key={String(f)} className={`fp-btn ${format === f ? 'on' : ''}`} aria-pressed={format === f} disabled={!count(f)} onClick={() => { setFormat(f); setBook(undefined); }}><strong>{f ? QUIZ_FORMAT_LABEL[f] : '섞어서'}</strong><span className="muted">{count(f)}</span></button>)}</div>
