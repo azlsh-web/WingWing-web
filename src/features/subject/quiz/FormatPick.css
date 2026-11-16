@@ -1,11 +1,19 @@
 .fp { align-content: start; }
 .fp-list { display: grid; gap: var(--space-3); margin-top: var(--space-3); }
 
-/* 머리: ← · 고른 것 줄 (누르면 그 단계로) */
-.fp-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); margin-right: auto; min-width: 0; font-size: var(--text-md); }
-.fp-crumbs button { max-width: 14rem; padding: 2px var(--space-1); border: 0; border-radius: var(--radius); background: none; color: var(--color-accent); font: inherit; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 머리: ← · 과목(…) › 유형(…) › 문제집(…) › 도전 — 지나온 칸은 누르면 그 화면, 지금은 굵게, 남은 칸은 흐리게 */
+.fp-crumbs { display: flex; flex-wrap: wrap; align-items: center; row-gap: 2px; margin-right: auto; min-width: 0; font-size: var(--text-sm); }
+.fp-crumb { display: inline-flex; align-items: center; min-width: 0; }
+.fp-sep { padding: 0 var(--space-1); color: var(--color-text-muted, inherit); opacity: .6; }
+.fp-crumbs button { max-width: 12rem; padding: 2px var(--space-1); border: 0; border-radius: var(--radius); background: none; color: var(--color-accent); font: inherit; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fp-crumbs button:hover { background: var(--color-accent-soft); }
-.fp-crumbs [aria-current='step'] { color: var(--color-text); font-weight: 700; }
+.fp-crumb > span:not(.fp-sep) { padding: 2px var(--space-1); }
+.fp-crumbs .now { font-weight: 700; }
+.fp-crumbs .later { opacity: .45; }
+
+/* 시작 팝업: 펫쌤이 묻는다 */
+.fp-ask { display: flex; align-items: flex-start; gap: var(--space-3); }
+.fp-ask-bubble { margin: 0; padding: var(--space-3); border-radius: var(--radius-lg); background: var(--color-surface-2); line-height: 1.5; }
 
 /* ① 범위: 접지 않고 늘 펼친다 */
 .fp-scope { display: grid; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--color-surface-2); }
@@ -15,11 +23,10 @@
 .fp .fp-row .fp-btn { padding: var(--space-3) var(--space-2); }
 .fp .fp-row strong { font-size: var(--text-sm); white-space: nowrap; }
 
-/* ③ 문제집: 누르면 그 아래 안 푼·X·★·전부가 펼쳐진다 */
+/* ③ 문제집 · ④ 도전 */
 .fp-books { display: grid; gap: var(--space-2); }
-.fp-book { display: grid; gap: var(--space-2); }
 .fp-book-btn { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); color: inherit; font: inherit; cursor: pointer; text-align: left; }
-.fp-book-btn:hover:not(:disabled), .fp-book.on .fp-book-btn { border-color: var(--color-accent); background: var(--color-accent-soft); }
+.fp-book-btn:hover:not(:disabled) { border-color: var(--color-accent); background: var(--color-accent-soft); }
 .fp-book-btn:disabled { opacity: .4; cursor: default; }
 .fp-buckets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
 .fp-buckets button { display: grid; gap: var(--space-2); padding: var(--space-4) var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); color: inherit; font: inherit; cursor: pointer; }
