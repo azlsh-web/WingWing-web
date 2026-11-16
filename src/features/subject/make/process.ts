@@ -23,7 +23,7 @@ export const isScanned = (m: Pick<Material, 'name' | 'pageCount' | 'pageChars'>)
 const needsReading = (m: Material) => isImage(m) || (isScanned(m) && m.kind !== 'textbook');
 
 /** 장이 아닌 강의노트로 보이는 이름 (강의 개요 등) — 화면에서 바꿀 수 있다 */
-const NOT_CHAPTER = /개요|소개|오리엔테이션|syllabus|introduction|orientation|^0+[_\s-]/i;
+export const NOT_CHAPTER = /개요|소개|오리엔테이션|syllabus|introduction|orientation|^0+[_\s-]/i;
 
 /** 처음 본 자료에 짧은 이름(출처 {교재 140}의 '교재')을 붙인다. 한번 붙인 이름은 바꾸지 않는다(결과 파일이 그 이름을 쓴다) */
 export function assignShorts(p: Processed, mats: Material[]): Processed {

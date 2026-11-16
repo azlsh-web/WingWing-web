@@ -45,6 +45,8 @@ export type ProcFigure = {
   /** 쪽 안 위치 0~1000 [왼, 위, 오른, 아래]. 없으면 쪽 전체 */
   box?: [number, number, number, number];
   caption: string;
+  /** v3: 그림에 보이는 것을 글로 (만드는 AI는 그림 대신 이것을 읽는다) */
+  content?: string;
   /** 올린 그림 (assets.id). 없으면 아직 안 올림 */
   assetId?: Id;
 };
@@ -69,6 +71,8 @@ export type Processed = {
   lecturesSeen?: string[];
   /** v3 가공을 끝낸 PDF 쪽: 자료 id → PDF 쪽들 (스캔은 쪽 글+그림, 글자 PDF는 그림만) */
   readPages?: Record<Id, number[]>;
+  /** v3 가공에서 쪽마다 AI가 보이는 대로 적은 찍힌 쪽·장 (자료 id → PDF 쪽 → 값). 장·쪽 보정은 이것으로 늘 다시 계산 */
+  pageInfo?: Record<Id, Record<string, { printed: string; ch: string; title: string }>>;
 };
 
 /** v3: 지금 AI에 맡겨 둔 zip (결과를 넣으면 지운다). 화면은 이것으로 "zip을 받았어요"를 보인다 */
@@ -130,7 +134,8 @@ export function readWorkbench(data: Record<string, unknown>): Workbench {
       readIds: Array.isArray(p.readIds) ? (p.readIds as Id[]) : [],
       ...(Array.isArray(p.lecturesSeen) ? { lecturesSeen: p.lecturesSeen as string[] } : {}),
       ...(p.tocDone === true ? { tocDone: true } : {}),
-      ...(obj(p.readPages) && Object.keys(obj(p.readPages)).length ? { readPages: obj(p.readPages) as Record<Id, number[]> } : {}),
+      ...(Object.keys(obj(p.readPages)).length ? { readPages: obj(p.readPages) as Record<Id, number[]> } : {}),
+      ...(Object.keys(obj(p.pageInfo)).length ? { pageInfo: obj(p.pageInfo) as NonNullable<Processed['pageInfo']> } : {}),
     },
     results: obj(data.results) as Workbench['results'],
     runs: Array.isArray(data.runs) ? (data.runs as Run[]) : [],
