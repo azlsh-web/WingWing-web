@@ -161,6 +161,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   // 고르기(①②③)까지는 폰에서 시트, ③을 눌러 풀기가 시작되면 화면 전체
   const solveStarted = side.kind === 'solve' && side.format !== undefined && !side.making;
   const mobileSolve = phone && ((solveStarted && tab === 'study') || !!notePick);
+  // 폰 컨닝: 풀이 화면을 잠깐 숨기고 2열(그 단원 개념, 묻는 항목 강조)을 화면 전체로 보여 준다 — PC와 같은 내용
+  const phonePeek = mobileSolve && !!peekQuiz;
   // 오픈북이면 개념을 보며 푼다. 그 외(클로즈북·미정·시험 없음)는 유형에 관계없이 풀이 중 2열을 가리고, 컨닝할 때만 그 항목을 비춘다
   // 맞히고 나면 다시 보여 준다(복습) — 그 문제가 묻는 항목을 비춘 채로
   const blur2 = !openBook && !!solvingQuiz.quiz && !solvingQuiz.graded && !peekQuiz;
@@ -202,7 +204,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
 
   return (
     <SubjectViewContext.Provider value={{ canEdit, showNotes, setShowNotes: pickNotes, voice, showSources }}>
-    <div className={`subject ${mobileSolve ? 'has-solve' : ''}`} style={{ '--text-scale': textScale } as CSSProperties}>
+    <div className={`subject ${mobileSolve ? 'has-solve' : ''} ${phonePeek ? 'phone-peek' : ''}`} style={{ '--text-scale': textScale } as CSSProperties}>
       <header className="subject-top" inert={mobileSolve || undefined}>
         <button className="subject-back" onClick={() => guard(onHome)} aria-label="홈으로" title="홈으로"><Home size={18} aria-hidden /></button>
         {/* 폰 머리줄용 빈칸(🏠 ↔ ⚙️). PC에선 📒 뒤 빈칸이 대신한다 */}
@@ -260,7 +262,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
 
         {tab === 'notes' ? (
           <>
-            <main className="col col-2 col-scroll" inert={mobileSolve || undefined}>
+            <main className="col col-2 col-scroll" inert={(mobileSolve && !phonePeek) || undefined}>
               {peekQuiz ? <Reading snap={snap} units={readUnits} title={snap.subject.name} mastery={mastery} urls={urls} activeUnitId={peekQuiz.nodeId} focusUnitId={peekQuiz.nodeId} onActiveUnit={onActiveUnit} listenHost={null} highlightBlockIds={quizBlockIds(peekQuiz, snap.blocks)} /> : <Workbook snap={snap} units={unitsInScope(tree, selected ? [selected.id] : undefined)} title={`📒 ${selected?.label ?? snap.subject.name} 문제집`}
                 picked={notePick} onPick={(q) => setNotePick(q.id)} />}
             </main>
@@ -275,7 +277,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
           <>
             {/* 풀이 패널은 항상 같은 자리에 두어 선택 기록과 연습장을 유지한다. */}
             {/* 포스트잇일 때는 2열이 3열 자리까지 차지하고 단원마다 그 옆에 포스트잇을 그린다 (스크롤·줄 맞춤 함께) */}
-            <main data-tour="read" className={`col col-2 col-scroll ${inlinePostits ? 'with-postits' : ''} ${blur2 ? 'blurred' : ''}`} inert={mobileSolve || undefined}>
+            <main data-tour="read" className={`col col-2 col-scroll ${inlinePostits ? 'with-postits' : ''} ${blur2 ? 'blurred' : ''}`} inert={(mobileSolve && !phonePeek) || undefined}>
               {/* 가린 개념은 visibility로 감춰 읽기·Tab에서 빠지고, 이 덮개만 누를 수 있다 */}
               {blur2 && <button type="button" className="peek-cover" onClick={() => setPeekAsk((n) => n + 1)} aria-label="개념 컨닝하기"><span aria-hidden>🙈</span></button>}
               {tree.length === 0 ? (

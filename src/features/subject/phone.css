@@ -76,3 +76,11 @@
   .subject-grid .col-3.solve-full { position: fixed; inset: 0; z-index: 70; padding: 0; border: 0; border-radius: 0; max-height: none; background: var(--color-surface); }
   .col-3.solve-full > .fp { min-height: 100%; padding: var(--space-4); }
 }
+
+/* 폰 컨닝: 풀이 화면은 잠깐 숨기고(남은 시간 막대·돌아가기만 보임) 2열 개념을 화면 전체로 */
+@media (max-width: 760px) {
+  .phone-peek .subject-grid .col-3.solve-full { visibility: hidden; }
+  .phone-peek .solve-peek-clock, .phone-peek .solve-peek-back { visibility: visible; }
+  /* 풀이 화면(z 70) 바로 아래: 풀이 화면은 숨겨져 눌리지 않고, 그 안의 시간 막대·돌아가기는 개념 위에 보인다 */
+  .phone-peek .subject-grid .col-2 { position: fixed; inset: var(--space-2) 0 0; z-index: 69; overflow-y: auto; background: var(--color-bg, var(--color-surface)); padding-bottom: 96px; }
+}
