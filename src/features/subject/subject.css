@@ -55,7 +55,6 @@
 .read-unit { position: relative; display: grid; gap: var(--space-3); }
 .read-bridge { padding: 0 var(--space-1); font-size: var(--text-lg); line-height: 1.8; color: var(--color-text); border-left: 3px solid transparent; transition: border-color 0.2s, background 0.2s; }
 .read-box { border: var(--concept-border); border-radius: var(--radius-lg); background: var(--concept-bg); padding: var(--space-4) var(--space-5); box-shadow: var(--shadow-card); scroll-margin-top: var(--space-4); font-size: var(--text-md); transition: border-color 0.15s; }
-.read-unit.active .read-box { border-color: var(--color-accent); }
 .read-box-head { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); }
 .read-box-head h2 { margin: 0 auto 0 0; font-size: var(--text-md); }
 .read-media { display: grid; gap: var(--space-2); margin-bottom: var(--space-3); }
