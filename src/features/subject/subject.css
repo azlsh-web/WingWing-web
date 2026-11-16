@@ -91,6 +91,16 @@
 .pi-note:hover .pi-del, .pi-del:focus-visible, .pi-del.confirm { opacity: 1; }
 .pi-del:hover { background: rgb(0 0 0 / 0.08); color: var(--color-danger); }
 .pi-del.confirm { background: var(--color-danger); color: var(--color-bg); }
+/* 내 포스트잇: 모서리 🖼·🗑 두 개를 나란히, 그림은 글 위에 */
+.pi-tools { position: absolute; top: 6px; right: 6px; display: flex; gap: 2px; }
+.pi-tools .pi-del { position: static; }
+.pi-media { display: grid; gap: var(--space-2); margin-bottom: var(--space-2); }
+/* 그림 빼기 ×는 그림 오른쪽 아래 — 위 모서리는 🖼·🗑 자리라 겹치지 않게 */
+.pi-img { position: relative; width: fit-content; max-width: 100%; }
+/* 본문 그림의 쪽 비율 너비(cqw)는 좁은 포스트잇에 맞지 않아 원래 크기로, 칸보다 크면 칸에 맞춘다 */
+.pi-img .ui-fig { display: block; width: auto !important; max-width: 100%; }
+.pi-img .ui-fig img { max-width: 100%; }
+.pi-img .pi-img-del { top: auto; bottom: 4px; right: 4px; background: var(--postit-bg); }
 .pi-busy { margin: var(--space-1) 0 0; font-size: 11px; color: var(--color-text-muted); }
 .pi-note { background: var(--postit-bg); border: 1px solid var(--postit-edge); border-radius: 4px 4px 14px 4px; padding: var(--space-3) var(--space-4); font-size: var(--text-sm); box-shadow: 0 2px 6px rgb(120 100 20 / 0.12); }
 .pi-note.editing { display: grid; gap: var(--space-2); }

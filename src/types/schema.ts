@@ -342,6 +342,8 @@ export type UserNote = {
   quote?: string;
   occurrence?: number;
   markdown: string;
+  /** 붙인 그림의 Storage 경로 "<subject_id>/notes/<user_id>/<uuid>" (서버가 정한다). 과목 그림(assets)과 섞지 않는다 */
+  mediaPaths?: string[];
   createdAt: IsoDateTime;
   updatedAt: IsoDateTime;
 };

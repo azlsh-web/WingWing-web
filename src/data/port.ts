@@ -92,8 +92,13 @@ export interface DataPort {
 
   // 내 포스트잇 (개인 메모, user_notes) — 현재 사용자 것만
   listNotes(subjectId: Id): Promise<UserNote[]>;
-  addNote(input: { subjectId: Id; nodeId: Id; markdown: string; anchor?: NoteAnchor }): Promise<UserNote>;
-  updateNote(id: Id, markdown: string): Promise<UserNote>;
+  addNote(input: { subjectId: Id; nodeId: Id; markdown: string; anchor?: NoteAnchor; mediaPaths?: string[] }): Promise<UserNote>;
+  /** 안 준 칸은 그대로. mediaPaths에서 빠진 그림은 파일도 지운다 */
+  updateNote(id: Id, patch: { markdown?: string; mediaPaths?: string[] }): Promise<UserNote>;
+  /** 포스트잇 그림 올리기 → Storage 경로. 경로를 addNote·updateNote의 mediaPaths에 넣어야 메모에 붙는다 */
+  uploadNoteImage(subjectId: Id, blob: Blob): Promise<string>;
+  /** 포스트잇 그림 화면용 URL. 못 받으면 '' */
+  getNoteImageUrl(subjectId: Id, path: string): Promise<string>;
   deleteNote(id: Id): Promise<void>;
 
   // 문제

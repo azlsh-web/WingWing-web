@@ -75,10 +75,19 @@ export function useNotes(subjectId: Id) {
   const refresh = () => client.invalidateQueries({ queryKey: queryKeys.notes(subjectId) });
   return {
     notes: query.data ?? [],
-    add: async (nodeId: Id, markdown: string, anchor?: NoteAnchor) => { await port.addNote({ subjectId, nodeId, markdown, anchor }); await refresh(); },
-    update: async (id: Id, markdown: string) => { await port.updateNote(id, markdown); await refresh(); },
+    add: async (nodeId: Id, markdown: string, anchor?: NoteAnchor, mediaPaths?: string[]) => { await port.addNote({ subjectId, nodeId, markdown, anchor, mediaPaths }); await refresh(); },
+    update: async (id: Id, patch: { markdown?: string; mediaPaths?: string[] }) => { await port.updateNote(id, patch); await refresh(); },
+    /** 그림을 올리고 경로를 돌려준다 (메모에 붙이는 건 add·update) */
+    uploadImage: (blob: Blob) => port.uploadNoteImage(subjectId, blob),
     remove: async (id: Id) => { await port.deleteNote(id); await refresh(); },
   };
+}
+
+/** 포스트잇 그림 한 장의 화면용 URL. 서명 URL은 1시간짜리라 30분마다 새로 받는다. 못 받으면 '' */
+export function useNoteImageUrl(subjectId: Id, path: string): string {
+  const port = useData();
+  const query = useQuery({ queryKey: ['note-image', path], queryFn: () => port.getNoteImageUrl(subjectId, path), staleTime: 30 * 60_000 });
+  return query.data ?? '';
 }
 
 /** 펜툴 표시(형광펜·밑줄). 스냅샷과 따로 읽어 칠할 때마다 과목 전체를 다시 받지 않는다 */

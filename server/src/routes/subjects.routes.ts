@@ -11,5 +11,6 @@ router.get("/:id/marks", controller.listMarks);
 router.post("/:id/marks", controller.addMark);
 router.get("/:id/notes", controller.listNotes);
 router.post("/:id/notes", controller.createNote);
+router.post("/:id/notes/upload-url", controller.noteUploadUrl); // 내 포스트잇 그림 올릴 곳
 router.post("/:id/my-quizzes", controller.addMyQuizzes); // 내가 만든 문제 저장 (나만 보임)
 export default router;

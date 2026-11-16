@@ -36,6 +36,7 @@ type Row = Record<string, unknown>;
 let tables: Record<string, Row[]>;
 let rpcCalls: { fn: string; args: Row }[];
 let rpcResult: unknown;
+let removed: string[] = [];
 function fakeClient() {
   const from = (table: string) => {
     let rows = () => (tables[table] ??= []);
@@ -80,7 +81,11 @@ function fakeClient() {
   return {
     from,
     rpc: async (fn: string, args: Row) => (rpcCalls.push({ fn, args }), { data: rpcResult, error: null }),
-    storage: { from: () => ({ createSignedUploadUrl: async (path: string) => ({ data: { path, token: `t:${path}` }, error: null }), remove: async () => ({ error: null }) }) },
+    storage: { from: () => ({
+      createSignedUploadUrl: async (path: string) => ({ data: { path, token: `t:${path}` }, error: null }),
+      createSignedUrl: async (path: string) => ({ data: { signedUrl: `signed:${path}` }, error: null }),
+      remove: async (paths: string[]) => (removed.push(...paths), { error: null }),
+    }) },
   };
 }
 beforeEach(() => {
@@ -102,6 +107,7 @@ beforeEach(() => {
   };
   rpcCalls = [];
   rpcResult = null;
+  removed = [];
   jest.mocked(getSupabase).mockReturnValue(fakeClient() as unknown as ReturnType<typeof getSupabase>);
 });
 
@@ -212,6 +218,26 @@ describe("자기 기록", () => {
     await expect(records.addAttempt({ ...base, quiz_id: PUB_QUIZ }, viewer)).rejects.toMatchObject({ statusCode: 409 });
     await expect(records.addAttempt({ ...base, quiz_id: PUB_QUIZ2 }, admin)).rejects.toMatchObject({ statusCode: 409 });
     await expect(records.addAttempt({ ...base, quiz_id: PUB_QUIZ }, admin)).resolves.toMatchObject({ solve_id: SOLVE });
+  });
+  test("포스트잇 그림: 내 폴더에만 올리고, 남의 경로는 못 붙이고, 뺀 그림·지운 메모의 파일은 지운다", async () => {
+    const mine = `${PUB}/notes/${USER}/`;
+    const up = await records.noteUploadUrl(PUB, viewer);
+    expect(up.path.startsWith(mine)).toBe(true);
+    await expect(records.createNote(PUB, { markdown: "", media_paths: [`${PUB}/notes/${ADMIN}/x`] }, viewer)).rejects.toMatchObject({ statusCode: 403 });
+    await expect(records.createNote(PUB, { markdown: "", media_paths: [`${PUB}/some-asset`] }, viewer)).rejects.toMatchObject({ statusCode: 403 });
+    await expect(records.createNote(PUB, { markdown: "", media_paths: Array.from({ length: 11 }, (_, i) => `${mine}${i}`) }, viewer)).rejects.toMatchObject({ statusCode: 400 });
+    tables.user_notes = [{ id: "99999999-9999-4999-8999-999999999999", user_id: USER, subject_id: PUB, markdown: "a", media_paths: [`${mine}a`, `${mine}b`] }];
+    const saved = await records.updateNote("99999999-9999-4999-8999-999999999999", { media_paths: [`${mine}a`] }, viewer);
+    expect(saved).toMatchObject({ markdown: "a", media_paths: [`${mine}a`] });
+    expect(removed).toEqual([`${mine}b`]);
+    await records.deleteNote("99999999-9999-4999-8999-999999999999", viewer);
+    expect(removed).toEqual([`${mine}b`, `${mine}a`]);
+  });
+  test("포스트잇 그림 받기: 본인과 과목 관리자만", async () => {
+    const path = `${PUB}/notes/${USER}/a`;
+    await expect(subjects.signedUrl(PUB, { path }, viewer)).resolves.toBe(`signed:${path}`);
+    await expect(subjects.signedUrl(PUB, { path }, admin)).resolves.toBe(`signed:${path}`);
+    await expect(subjects.signedUrl(PUB, { path: `${PUB}/notes/${ADMIN}/a` }, viewer)).rejects.toMatchObject({ statusCode: 403 });
   });
   test("남의 포스트잇은 못 고친다", async () => {
     tables.user_notes = [{ id: "99999999-9999-4999-8999-999999999999", user_id: ADMIN, markdown: "a" }];
