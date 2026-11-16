@@ -11,7 +11,7 @@
 .set-panel .acct-who { padding: var(--space-1) var(--space-2); }
 
 /* 글씨 크기: 본문(2열)과 3열 내용만 키운다 — 목차·머리줄·버튼은 그대로 */
-.subject .col-2 > *, .subject .col-23 > *, .subject .col-3 > :not(.set-panel-wrap) { zoom: var(--text-scale, 1); }
+.subject .col-2 > *, .subject .col-3 > :not(.set-panel-wrap) { zoom: var(--text-scale, 1); }
 
 /* 🎧 듣기 표시: 읽는 문장 = 초록 형광펜(본문 노란 ==형광펜==과 구분), 그 문장이 설명하는 개념 box 항목 = 파랑 밑줄 */
 ::highlight(tts-now) { background-color: var(--pen-green); text-decoration: none; }

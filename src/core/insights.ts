@@ -1,39 +1,14 @@
 /**
  * 화면이 "지금 할 일"을 보여 주려고 스냅샷에서 계산하는 값들. 저장하지 않는다.
  */
-import type { ClassSlot, Exam, Id, LectureSession, MasteryStat, Quiz, QuizAttempt, QuizFormat, Subject, SubjectSnapshot, TreeNode } from '../types/schema';
+import type { Exam, Id, LectureSession, MasteryStat, Quiz, QuizAttempt, QuizFormat, SubjectSnapshot } from '../types/schema';
 import { clockNow } from './clock';
 import { latestResults } from './mastery';
 import { firstPicks } from './solve';
-import { buildTree, unitsInScope } from './tree';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 /** 로컬 날짜 "YYYY-MM-DD" */
 export const localDate = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const localTime = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-
-/** 지금 진행 중인 수업 칸 (시간표 기준) */
-export function liveSlot(subject: Subject, now: Date): ClassSlot | null {
-  const t = localTime(now);
-  return subject.schedule.find((s) => s.dayOfWeek === now.getDay() && s.startTime <= t && t < s.endTime) ?? null;
-}
-
-/**
- * 수업 진도 = 가장 최근에 수업 반영(lecture)된 단원. 반영한 적이 없으면 내용이 있는 마지막 단원.
- */
-export function progressUnitId(snap: SubjectSnapshot): Id | null {
-  const nodeOfBlock = new Map(snap.blocks.map((b) => [b.id, b.nodeId]));
-  let best: { at: string; nodeId: Id } | null = null;
-  for (const rev of Object.values(snap.revisions)) {
-    if (rev.source !== 'lecture') continue;
-    const nodeId = nodeOfBlock.get(rev.blockId);
-    if (nodeId && (!best || rev.createdAt > best.at)) best = { at: rev.createdAt, nodeId };
-  }
-  if (best) return best.nodeId;
-  const withContent = new Set(snap.blocks.filter((b) => b.kind !== 'postit').map((b) => b.nodeId));
-  const units = unitsInScope(buildTree(snap.nodes)).filter((u) => withContent.has(u.id));
-  return units.at(-1)?.id ?? null;
-}
 
 export const activeQuizzes = (quizzes: Quiz[]) => quizzes.filter((q) => !q.retired);
 
@@ -62,12 +37,6 @@ export function quizBuckets(snap: SubjectSnapshot, unitIds?: Set<Id>, format?: Q
 
 export const unappliedLectures = (lectures: LectureSession[]) =>
   lectures.filter((l) => !l.appliedAt && (l.transcriptText.trim() || l.liveScratchpad.trim()));
-
-/** 내용(브릿지·개념)은 있는데 문제가 하나도 없는 단원 */
-export function unitsWithoutQuiz(snap: SubjectSnapshot, tree: TreeNode[] = buildTree(snap.nodes)): TreeNode[] {
-  const covered = new Set(activeQuizzes(snap.quizzes).flatMap((q) => [q.nodeId, ...q.coveredNodeIds]));
-  return unitsInScope(tree).filter((u) => !covered.has(u.id));
-}
 
 /** 다가오는 시험(없으면 날짜 미정, 그다음 가장 최근 시험). 풀이 레이아웃 기본값에 쓴다. */
 export function currentExam(exams: Exam[], now: number = clockNow().getTime()): Exam | undefined {

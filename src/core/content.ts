@@ -3,7 +3,7 @@
  * 항목(▸) 하나 = concept 블록 하나, 펫쌤 설명(supplement)은 anchorBlockId 항목 아래에 붙는다.
  * v1 옛 과목(bridge 한 개 + concept 한 개 + 숨긴 speech)도 같은 모양으로 읽힌다: concept 하나 = 항목 하나.
  */
-import { DEFAULT_VOICE, isPetVoice, type BlockRevision, type ContentBlock, type Id, type PetVoice, type Quiz, type SubjectSnapshot } from '../types/schema';
+import { DEFAULT_VOICE, isPetVoice, type BlockRevision, type ContentBlock, type Id, type PetVoice, type Quiz } from '../types/schema';
 import { comparePosition } from './tree';
 
 export type Piece = { block: ContentBlock; rev: BlockRevision };
@@ -68,15 +68,6 @@ export function quizBlockIds(quiz: Quiz, blocks: ContentBlock[]): Id[] {
   if (quiz.blockIds?.length) return quiz.blockIds;
   const units = new Set(quiz.coveredNodeIds.length ? quiz.coveredNodeIds : [quiz.nodeId]);
   return blocks.filter((b) => b.kind === 'concept' && units.has(b.nodeId)).map((b) => b.id);
-}
-
-/** "개념 N개 중 M개 문제 있음": 범위(unit id들) 안 항목 수와 살아 있는 문제가 묻는 항목 수 */
-export function itemCoverage(snap: Pick<SubjectSnapshot, 'blocks' | 'quizzes'>, unitIds: Iterable<Id>): { total: number; covered: number; missing: Id[] } {
-  const units = new Set(unitIds);
-  const items = snap.blocks.filter((b) => b.kind === 'concept' && units.has(b.nodeId)).map((b) => b.id);
-  const asked = new Set(snap.quizzes.filter((q) => !q.retired).flatMap((q) => quizBlockIds(q, snap.blocks)));
-  const missing = items.filter((id) => !asked.has(id));
-  return { total: items.length, covered: items.length - missing.length, missing };
 }
 
 /** 출처 표시: "72–73쪽" / "12쪽" */

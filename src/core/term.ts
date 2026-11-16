@@ -22,7 +22,6 @@ export const at = (date: IsoDate, time: string) => { const d = parseDate(date); 
 
 export const termKey = (t: Term) => `${t.year}-${t.season}`;
 export const termLabel = (t: Term) => `${t.year}학년 ${SEASON_LABEL[t.season]}`;
-export const sameTerm = (a: Term, b: Term) => a.year === b.year && a.season === b.season;
 /** 최근 학기가 앞 */
 export const compareTermDesc = (a: Term, b: Term) => b.year - a.year || SEASON_ORDER[b.season] - SEASON_ORDER[a.season];
 

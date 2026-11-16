@@ -135,7 +135,6 @@ export function readWorkbench(data: Record<string, unknown>): Workbench {
 /** "12장" → 12 (장 순서) */
 export const chapterNum = (key: string) => Number(/^(\d+)/.exec(key)?.[1] ?? Number.NaN);
 export const byChapter = (a: string, b: string) => (chapterNum(a) || 999) - (chapterNum(b) || 999) || a.localeCompare(b);
-export const sortedChapters = (p: Processed) => Object.keys(p.chapters).sort(byChapter);
 
 /** 같은 장의 반영 요청 id 머리 (서버 CLI npm run workflow -- apply와 같다 — 앞 반영을 찾아 되돌린다) */
 export const requestPrefix = (chapter: string) => `wf:${chapter}:`;
