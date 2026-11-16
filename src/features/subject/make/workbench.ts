@@ -67,7 +67,12 @@ export type Processed = {
   readIds: Id[];
   /** ③에 '새 수업'으로 보낸 뒤 결과를 받은 수업 날짜 — 어느 장도 안 다뤘어도 다시 보내지 않는다 */
   lecturesSeen?: string[];
+  /** v3 가공을 끝낸 PDF 쪽: 자료 id → PDF 쪽들 (스캔은 쪽 글+그림, 글자 PDF는 그림만) */
+  readPages?: Record<Id, number[]>;
 };
+
+/** v3: 지금 AI에 맡겨 둔 zip (결과를 넣으면 지운다). 화면은 이것으로 "zip을 받았어요"를 보인다 */
+export type Sent = { n: number; at: string; kind: '목차' | '가공' | '만들기' };
 
 export type Run = {
   n: number;
@@ -104,6 +109,7 @@ export type Workbench = {
   runs: Run[];
   applied: Record<string, Applied>;
   pending?: ReadBatch;
+  sent?: Sent;
 };
 
 export const emptyProcessed = (): Processed => ({ materials: {}, chapters: {}, pageText: {}, figures: [], exercises: {}, notChapters: [], readIds: [] });
@@ -124,11 +130,13 @@ export function readWorkbench(data: Record<string, unknown>): Workbench {
       readIds: Array.isArray(p.readIds) ? (p.readIds as Id[]) : [],
       ...(Array.isArray(p.lecturesSeen) ? { lecturesSeen: p.lecturesSeen as string[] } : {}),
       ...(p.tocDone === true ? { tocDone: true } : {}),
+      ...(obj(p.readPages) && Object.keys(obj(p.readPages)).length ? { readPages: obj(p.readPages) as Record<Id, number[]> } : {}),
     },
     results: obj(data.results) as Workbench['results'],
     runs: Array.isArray(data.runs) ? (data.runs as Run[]) : [],
     applied: obj(data.applied) as Workbench['applied'],
     ...(data.pending && typeof data.pending === 'object' ? { pending: data.pending as ReadBatch } : {}),
+    ...(data.sent && typeof data.sent === 'object' ? { sent: data.sent as Sent } : {}),
   };
 }
 
