@@ -338,10 +338,16 @@ export type UserNote = {
   subjectId: Id;
   nodeId?: Id; // 붙인 단원
   blockId?: Id;
+  /** 펜툴로 고른 문구에 붙였으면: 본문 점선 밑줄 자리 (TextMark와 같은 방식) */
+  quote?: string;
+  occurrence?: number;
   markdown: string;
   createdAt: IsoDateTime;
   updatedAt: IsoDateTime;
 };
+
+/** 포스트잇이 붙은 본문 자리 (펜툴로 고른 문구) */
+export type NoteAnchor = { blockId: Id; quote: string; occurrence: number };
 
 /** 계산값 (저장하지 않음). 각 문제의 "가장 최근 시도" 기준. */
 export type MasteryStat = {

@@ -1,17 +1,17 @@
 /**
  * 펜툴: 2열 글자를 드래그해 고르면 위에 도구줄이 뜬다.
- * [복사] [형광펜] [밑줄] [색 4개] [지우개] [포스트잇으로]
+ * [복사] [형광펜] [밑줄] [색 4개] [지우개] [포스트잇으로 — 내 메모로 붙고, 본문 그 문구엔 점선 밑줄(NoteAnchors)]
  * 표시는 TextMark(사용자 기록)로 저장하고, 화면에는 CSS Custom Highlight로 칠한다 — 본문 DOM·콘텐츠는 그대로.
  * 칠하기는 두 곳에서 막는다(복사·포스트잇은 된다): 펫쌤 설명·브릿지(data-pen-off — 세 쌤을 다시 쓰면 블록을 지웠다 넣어 펜이 사라진다),
  * 그리고 관리자가 펜을 켜지 않은 과목의 친구(subject.penEnabled — 장을 다시 반영하면 블록이 새로 생긴다).
  */
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type RefObject } from 'react';
 import { Copy, Eraser, Highlighter, StickyNote, Underline } from 'lucide-react';
-import { useData, useMarks, useRefreshSubject } from '../../../data/DataProvider';
+import { useMarks, useNotes } from '../../../data/DataProvider';
 import { useSubjectView } from './view';
 import type { Id, MarkColor, MarkStyle, SubjectSnapshot } from '../../../types/schema';
 import { useToast } from '../../../ui';
-import { PEN_COLORS, PEN_COLOR_LABEL, PEN_STYLES, highlightName, occurrenceAt, positionOf, rangeFor, spanOf, textNodes, trimSpan } from './pen';
+import { PEN_COLORS, PEN_COLOR_LABEL, PEN_STYLES, highlightName, leftovers, occurrenceAt, positionOf, rangeFor, spanOf, textNodes, trimSpan } from './pen';
 
 type Picked = { blockId: Id; quote: string; occurrence: number; start: number; end: number; x: number; y: number; penOff: boolean };
 
@@ -28,8 +28,7 @@ const blockEl = (root: HTMLElement, id: Id) => root.querySelector<HTMLElement>(`
 export function PenTool({ root, snap, onPostit }: { root: RefObject<HTMLElement | null>; snap: SubjectSnapshot; onPostit: (nodeId: Id) => void }) {
   const subjectId = snap.subject.id;
   const { marks, add, remove } = useMarks(subjectId);
-  const port = useData();
-  const refresh = useRefreshSubject();
+  const notes = useNotes(subjectId);
   const toast = useToast();
   // 주인(관리자)은 언제나, 친구는 관리자가 이 과목에 펜을 켰을 때만
   const penAllowed = useSubjectView().canEdit === true || snap.subject.penEnabled === true;
@@ -123,9 +122,14 @@ export function PenTool({ root, snap, onPostit }: { root: RefObject<HTMLElement 
   async function mark(style: MarkStyle, c = color) {
     const p = picked!;
     try {
-      // 같은 자리에 같은 모양이 있으면 새로 쌓지 않고 바꾼다
+      // 같은 자리에 같은 모양이 있으면 새로 쌓지 않고 바꾼다 — 겹친 부분만, 앞뒤 남는 조각은 예전 색 그대로
       const same = overlapping.filter((m) => m.style === style);
       if (same.length) await remove(same.map((m) => m.id));
+      for (const m of same) {
+        const s = spanOf(text, m);
+        if (!s) continue;
+        for (const piece of leftovers(text, s, p)) await add({ subjectId, blockId: p.blockId, ...piece, style, color: m.color });
+      }
       await add({ subjectId, blockId: p.blockId, quote: p.quote, occurrence: p.occurrence, style, color: c });
       done();
     } catch (e) { toast(e instanceof Error ? e.message : '표시하지 못했어요.', 'error'); }
@@ -145,9 +149,10 @@ export function PenTool({ root, snap, onPostit }: { root: RefObject<HTMLElement 
   async function toPostit() {
     const nodeId = snap.blocks.find((x) => x.id === picked!.blockId)?.nodeId;
     if (!nodeId) return;
+    const p = picked!;
     try {
-      await port.createPostit(nodeId, { markdown: `> ${picked!.quote}\n\n`, mediaKeys: [] });
-      await refresh(subjectId);
+      // 내 메모로 붙이고 고른 문구 자리를 같이 남긴다 → 본문에 점선 밑줄(NoteAnchors)
+      await notes.add(nodeId, `> ${p.quote}\n\n`, { blockId: p.blockId, quote: p.quote, occurrence: p.occurrence });
       onPostit(nodeId);
       toast('포스트잇에 붙였어요.');
       done();

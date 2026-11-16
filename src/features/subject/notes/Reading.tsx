@@ -12,6 +12,7 @@ import type { Unit } from './content';
 import { UnitEdit, UnitHistory, UnitTitle } from './Edit';
 import { MediaList, useAddImageToBlock } from '../images';
 import { PenTool } from './PenTool';
+import { NoteAnchors } from './NoteAnchors';
 import { useListen } from './Listen';
 import { useSubjectView } from './view';
 import { PetFace } from './Pet';
@@ -123,6 +124,7 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, focus
       })}
       {renderSide && row('tail', <div className="read-tail" />, null)}
       <PenTool root={root} snap={snap} onPostit={onActiveUnit} />
+      <NoteAnchors root={root} subjectId={snap.subject.id} />
       {listen.node}
       {listen.jump}
     </div>

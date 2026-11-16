@@ -94,7 +94,7 @@ export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => U
     listMarks: async (subjectId) => fromRows<TextMark>(await S.listMarks(subjectId)),
     // 내 포스트잇: 열람자도 쓴다(서버 requireApproved, user_id는 서버가 정한다)
     listNotes: async (subjectId) => fromRows<UserNote>(await S.listNotes(subjectId)),
-    addNote: async ({ subjectId, nodeId, markdown }) => fromRow<UserNote>(await S.createNote(subjectId, { node_id: nodeId, markdown })),
+    addNote: async ({ subjectId, nodeId, markdown, anchor }) => fromRow<UserNote>(await S.createNote(subjectId, { node_id: nodeId, markdown, ...(anchor && { block_id: anchor.blockId, quote: anchor.quote, occurrence: anchor.occurrence }) })),
     updateNote: async (id, markdown) => fromRow<UserNote>(await S.updateNote(id, markdown)),
     deleteNote: async (id) => { await S.deleteNote(id); },
     // 내 문제: 열람자도 (서버가 만든 사람·과목을 확인)

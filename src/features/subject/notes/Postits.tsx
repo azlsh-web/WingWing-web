@@ -101,7 +101,8 @@ function MyNote({ note, urls, editing, onEdit, onCommit, onRemove }: {
 }) {
   const [confirm, setConfirm] = useState(false);
   return (
-    <div className={`pi-note ${editing ? 'editing' : ''}`} tabIndex={editing ? -1 : 0} aria-label="포스트잇"
+    <div className={`pi-note ${editing ? 'editing' : ''} ${note.quote ? 'anchored' : ''}`} tabIndex={editing ? -1 : 0} aria-label="포스트잇" data-note={note.id}
+      onAnimationEnd={(e) => e.currentTarget.classList.remove('flash')}
       onClick={() => { if (!editing) onEdit(); }} onKeyDown={(e) => { if (!editing && e.key === 'Enter') onEdit(); }} onMouseLeave={() => setConfirm(false)}>
       {editing ? <NoteArea initial={note.markdown} onCommit={onCommit} /> : <Markdown markdown={note.markdown} resolveAsset={(k) => urls.get(k)} />}
       {!editing && (

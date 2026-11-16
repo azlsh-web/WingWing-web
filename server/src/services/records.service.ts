@@ -132,6 +132,9 @@ export async function createNote(subjectId: string, body: unknown, user: AppUser
   const row = {
     node_id: input.node_id == null ? null : uuid(input.node_id, "목차 ID"),
     block_id: input.block_id == null ? null : uuid(input.block_id, "블록 ID"),
+    // 펜툴로 고른 문구에 붙인 포스트잇: 본문 점선 밑줄 자리 (블록과 함께만 의미가 있다)
+    quote: input.block_id == null || input.quote == null ? null : rawText(input.quote, "quote", 2000),
+    occurrence: input.block_id == null || input.quote == null ? null : intField(input.occurrence, "occurrence"),
     markdown: rawText(input.markdown, "markdown", 20000),
     subject_id: subject.id,
     user_id: user.id,
