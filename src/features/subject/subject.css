@@ -482,3 +482,8 @@ button.pi-quote:hover { color: var(--color-text); }
 .peek-cover:hover span, .peek-cover:focus-visible span { transform: scale(1.15); }
 .peek-cover span { transition: transform .15s; }
 .quiz-peek-item { background: var(--color-accent-soft); outline: 2px solid var(--color-accent); outline-offset: var(--space-2); border-radius: var(--radius); }
+
+/* 풀이 중 다른 곳을 누르면: 가는 곳 + 펫쌤이 그만둘지 묻는다 */
+.leave-to { margin: calc(-1 * var(--space-2)) 0 var(--space-3); font-size: var(--text-sm); color: var(--color-text-muted); }
+.leave-pet { display: flex; align-items: flex-start; gap: var(--space-3); }
+.leave-bubble { margin: 0; padding: var(--space-3); border-radius: var(--radius-lg); background: var(--color-surface-2); line-height: 1.5; }

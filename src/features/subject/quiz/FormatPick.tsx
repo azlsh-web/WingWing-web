@@ -1,5 +1,5 @@
 /**
- * ⚔️ 문제 고르기 — ① 범위 → ② 유형 → ③ 문제집(+ 내 문제 만들기) → ④ 도전(안 푼·X·★·전부) → 펫쌤 팝업에서 [시작].
+ * ⚔️ 문제 고르기 — ① 범위 → ② 유형 → ③ 문제집(+ 내 문제 만들기) → ④ 도전(안 푼·X·★·모두) → 펫쌤 팝업에서 [시작].
  * 맨 위는 네 칸 단계표: 칸마다 위에 작은 단계 이름, 아래에 고른 것(고르고 넘어간 단계만). 지금 칸은 밑줄
  */
 import { useState } from 'react';
@@ -20,7 +20,7 @@ type Filter = 'unsolved' | 'wrong' | 'bookmarked' | 'all';
 const FORMATS: (QuizFormat | null)[] = ['ox', 'mc3', 'mc5', null];
 const FILTERS: { id: Filter; label: string; what: string }[] = [
   { id: 'unsolved', label: '안 푼', what: '안 푼' }, { id: 'wrong', label: 'X', what: '틀린' },
-  { id: 'bookmarked', label: '★', what: '★ 표시한' }, { id: 'all', label: '전부', what: '전부' },
+  { id: 'bookmarked', label: '★', what: '★ 표시한' }, { id: 'all', label: '모두', what: '모든' },
 ];
 const formatLabel = (f: QuizFormat | null) => (f ? QUIZ_FORMAT_LABEL[f] : '모두');
 // 펫쌤 말투대로 (딱쌤·다정쌤 존댓말, 야야쌤 반말)
@@ -43,9 +43,11 @@ export function FormatPick({ snap, unitIds, tree, scopeIds, onScope, startFormat
   const voice = useSubjectView().voice ?? DEFAULT_VOICE;
   const hasScope = !!(tree && tree.length > 0 && scopeIds && onScope);
   const first: Step = hasScope ? 1 : 2;
-  const [format, setFormat] = useState<QuizFormat | null>(startFormat ?? null);
+  // picked: ②에서 실제로 누른 유형 (undefined = 아직 안 고름 → 아무 칸도 켜지 않는다). null = 모두
+  const [picked, setFormat] = useState<QuizFormat | null | undefined>(startFormat);
+  const format = picked ?? null;
   const [step, setStep] = useState<Step>(startFormat !== undefined ? 3 : first);
-  const [book, setBook] = useState<{ id: QuizSet; short: string }>({ id: null, short: '전부' });
+  const [book, setBook] = useState<{ id: QuizSet; short: string }>({ id: null, short: '모두' });
   const [ask, setAsk] = useState<(typeof FILTERS)[number] & { n: number } | null>(null); // 시작 팝업
   const buckets = (f: QuizFormat | null, s?: QuizSet) => quizBuckets(snap, unitIds, f, s);
   const count = (f: QuizFormat | null, s?: QuizSet) => {
@@ -58,7 +60,7 @@ export function FormatPick({ snap, unitIds, tree, scopeIds, onScope, startFormat
   const books: { id: QuizSet; label: string; short: string }[] = [
     { id: 'official', label: 'WingWing 공식', short: '공식' },
     ...authors.map((id) => ({ id, label: `✍️ ${nick(id)}`, short: nick(id) })),
-    { id: null, label: '전부', short: '전부' },
+    { id: null, label: '모두', short: '모두' },
   ];
 
   // 단계표: 네 칸을 늘 보여 주고, 지나온 단계만 고른 것을 쓴다. 지나온 칸을 누르면 그 화면으로
@@ -92,7 +94,7 @@ export function FormatPick({ snap, unitIds, tree, scopeIds, onScope, startFormat
       </>}
       {step === 2 && <div className="fp-row" role="group" aria-label="유형">{FORMATS.map((x) => (
         // 0개여도 고를 수 있다 — ③에서 [+]로 그 유형 문제를 만들 수 있어서
-        <button key={String(x)} className={`fp-btn ${format === x ? 'on' : ''}`} aria-pressed={format === x} onClick={() => { setFormat(x); setStep(3); }}>
+        <button key={String(x)} className={`fp-btn ${picked === x ? 'on' : ''}`} aria-pressed={picked === x} onClick={() => { setFormat(x); setStep(3); }}>
           <strong>{formatLabel(x)}</strong><span className="muted">{count(x)}</span>
         </button>
       ))}</div>}
