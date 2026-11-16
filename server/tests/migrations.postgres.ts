@@ -164,3 +164,13 @@ test("🪄 v2: 열람 승인된 친구는 자기 과목에 apply_plan을 하고,
     await as(U);
   }
 });
+
+test("포스트잇: 글이나 그림 중 하나는 있어야 저장된다 (그림만 붙인 포스트잇)", async () => {
+  const sid = (await db.query<{ id: string }>(`insert into public.subjects (owner_id, name) values ('${U}', '포스트잇 그림') returning id`)).rows[0].id;
+  const insert = (markdown: string, media: string[]) =>
+    db.query(`insert into public.user_notes (user_id, subject_id, markdown, media_paths) values ($1, $2, $3, $4)`, [U, sid, markdown, media]);
+  await insert("", [`${sid}/notes/${U}/a`]);
+  await insert("글만", []);
+  await assert.rejects(insert("", []));
+  await assert.rejects(insert("x".repeat(20001), []));
+});

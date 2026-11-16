@@ -421,6 +421,8 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
     listNotes: async (subjectId) => ((await db()).notes ?? []).filter((n) => n.subjectId === subjectId && n.userId === MOCK_USER_ID),
     addNote: ({ subjectId, nodeId, markdown, anchor, mediaPaths }) =>
       write((d) => {
+        // DB와 같은 규칙: 글이나 그림 중 하나는 있어야 한다
+        if (!markdown && !mediaPaths?.length) throw new Error('빈 포스트잇은 저장하지 않습니다.');
         const note: UserNote = { id: uuid(), userId: MOCK_USER_ID, subjectId, nodeId, ...anchor, markdown, ...(mediaPaths?.length && { mediaPaths }), createdAt: now(), updatedAt: now() };
         d.notes = [...(d.notes ?? []), note];
         return note;
