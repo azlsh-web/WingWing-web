@@ -1,0 +1,6 @@
+.tc, .tc ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.tc ul { padding-left: var(--space-4); }
+.tc-row { display: flex; align-items: center; gap: 6px; font-size: var(--text-sm); cursor: pointer; }
+.tc-row input { flex: none; }
+.tc-group { font-weight: 600; }
+.tc-unit { color: var(--color-text); }

@@ -85,3 +85,55 @@ export function ancestorsOf(rows: TreeNodeRow[], id: Id): TreeNodeRow[] {
   }
   return chain;
 }
+
+/**
+ * 체크 트리 상태. 고른 노드는 그 아래 전체가 골라진 것으로 보고,
+ * 자식이 모두 골라진 부모도 골라진 것으로 본다(예전에 절을 하나씩 고른 기록도 장이 체크로 보이게).
+ */
+export function scopeChecks(tree: TreeNode[], picked: Id[]): { checked: Set<Id>; partial: Set<Id> } {
+  const want = new Set(picked);
+  const checked = new Set<Id>();
+  const partial = new Set<Id>();
+  const visit = (n: TreeNode, inherited: boolean): { all: boolean; any: boolean } => {
+    const self = inherited || want.has(n.id);
+    const kids = n.children.map((c) => visit(c, self));
+    const all = self || (kids.length > 0 && kids.every((k) => k.all));
+    const any = all || kids.some((k) => k.any);
+    if (all) checked.add(n.id); else if (any) partial.add(n.id);
+    return { all, any };
+  };
+  tree.forEach((n) => visit(n, false));
+  return { checked, partial };
+}
+
+/** 체크 상태 → 저장할 id: 통째로 골라진 가장 위 노드만. 나중에 그 아래 단원이 늘어도 범위에 들어간다. */
+export function compactScope(tree: TreeNode[], checked: Set<Id>): Id[] {
+  const out: Id[] = [];
+  const walk = (n: TreeNode) => { if (checked.has(n.id)) out.push(n.id); else n.children.forEach(walk); };
+  tree.forEach(walk);
+  return out;
+}
+
+/** 노드 하나를 켜거나 끈 뒤의 범위. 켜면 그 아래 전체, 끄면 그 아래 전체와 위의 체크까지 푼다. */
+export function toggleScope(tree: TreeNode[], picked: Id[], id: Id): Id[] {
+  const { checked } = scopeChecks(tree, picked);
+  const node = findNode(tree, id);
+  if (!node) return picked;
+  const on = !checked.has(id);
+  const sub = (n: TreeNode): Id[] => [n.id, ...n.children.flatMap(sub)];
+  for (const x of sub(node)) { if (on) checked.add(x); else checked.delete(x); }
+  if (!on) {
+    // 위의 체크는 '아래 전부'라는 뜻이라 하나라도 빠지면 함께 푼다
+    const trail = (nodes: TreeNode[], up: Id[]): Id[] | null => {
+      for (const n of nodes) {
+        if (n.id === id) return up;
+        const r = trail(n.children, [...up, n.id]);
+        if (r) return r;
+      }
+      return null;
+    };
+    for (const a of trail(tree, []) ?? []) checked.delete(a);
+  }
+  // 형제가 모두 켜졌으면 부모도 켜진 것으로 다시 계산해 가장 위만 남긴다
+  return compactScope(tree, scopeChecks(tree, compactScope(tree, checked)).checked);
+}

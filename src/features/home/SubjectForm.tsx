@@ -5,7 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '../../data/DataProvider';
 import type { ClassSlot, Exam, ExamType, Id, SubjectSnapshot, TermSeason, TreeNode } from '../../types/schema';
 import { SEASONS, SEASON_LABEL, buildTree, examUnits, subjectTerm, termOfDate, type Term } from '../../core';
-import { Button, Modal, TimeSelect, useToast } from '../../ui';
+import { Button, Modal, TimeSelect, TreeCheck, useToast } from '../../ui';
 
 import { DAYS, EXAM_TYPE_LABEL } from './labels';
 
@@ -223,19 +223,10 @@ export function SubjectForm({ snap, onClose, onCreated, defaultTerm, nextOrder }
 
 /** 시험 범위: 장·절을 체크. 아무것도 안 고르면 자동(그 시험 전에 들어온 단원) */
 function ScopePicker({ tree, picked, onChange, autoCount }: { tree: TreeNode[]; picked: Id[]; onChange: (ids: Id[]) => void; autoCount: number }) {
-  const set = new Set(picked);
-  const toggle = (id: Id) => onChange(set.has(id) ? picked.filter((x) => x !== id) : [...picked, id]);
-  const rows = (nodes: TreeNode[], depth: number): ReturnType<typeof Row>[] =>
-    nodes.filter((n) => n.kind !== 'unit').flatMap((n) => [Row(n, depth), ...(depth < 1 ? rows(n.children, depth + 1) : [])]);
-  const Row = (n: TreeNode, depth: number) => (
-    <label key={n.id} className="hf-scope-row" style={{ paddingLeft: depth * 16 }}>
-      <input type="checkbox" checked={set.has(n.id)} onChange={() => toggle(n.id)} />{n.label}
-    </label>
-  );
   return (
     <div className="hf-scope">
       <p className="hf-help">{picked.length ? '고른 장·절 아래 단원이 범위예요.' : `지금은 자동: 그 시험 전에 들어온 단원 ${autoCount}개 (기말은 중간 뒤부터)`}</p>
-      {rows(tree, 0)}
+      <TreeCheck tree={tree} value={picked} onChange={onChange} units={false} label="시험 범위" />
       {picked.length > 0 && <button type="button" className="link" onClick={() => onChange([])}>자동으로 되돌리기</button>}
     </div>
   );
