@@ -86,3 +86,22 @@
 @media (prefers-reduced-motion: reduce) { .mk-spin, .mk-bar.flow i { animation: none; } }
 .mk-oneline { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--color-accent-soft); font-size: var(--text-sm); }
 .mk-oneline span { flex: 1; min-width: 200px; }
+
+/* AI에 맡기는 법 — 앱 화면을 같은 배치로 다시 그린 그림 (실제 캡처는 개인 정보 때문에 쓰지 않는다) */
+.mk-guide { border: 1px solid var(--color-border); border-radius: var(--radius); padding: var(--space-2) var(--space-3); background: var(--color-surface-2); }
+.mk-guide summary { cursor: pointer; font-weight: 600; font-size: var(--text-sm); }
+.mk-guide-need { margin: var(--space-2) 0 0; font-size: var(--text-sm); color: var(--color-warn); }
+.mk-guide-steps { margin: var(--space-2) 0 0; padding-left: var(--space-5); display: flex; flex-direction: column; gap: var(--space-3); font-size: var(--text-sm); }
+.mk-guide mark { background: var(--color-highlight); color: #1d2433; padding: 0 2px; border-radius: 3px; }
+.mk-shot { margin-top: var(--space-2); display: flex; border-radius: var(--radius); overflow: hidden; background: #17171c; color: #e8e8ee; font-size: var(--text-xs); max-width: 520px; }
+.mk-shot-side { flex: none; width: 96px; padding: var(--space-2); display: flex; flex-direction: column; gap: var(--space-2); background: #1f1f26; }
+.mk-shot-side i { font-style: normal; }
+.mk-shot-main { flex: 1; min-width: 0; padding: var(--space-3); display: flex; flex-direction: column; align-items: center; gap: var(--space-2); }
+.mk-shot-title { font-size: var(--text-md); font-weight: 600; }
+.mk-seg { display: inline-flex; border-radius: var(--radius-pill); background: #2a2a33; padding: 2px; }
+.mk-seg span { padding: 2px var(--space-3); border-radius: var(--radius-pill); color: #b9b9c6; }
+.mk-seg span.pick { background: #3d3d4a; color: #fff; outline: 2px solid #ff4d4d; outline-offset: 1px; }
+.mk-input { width: 100%; box-sizing: border-box; display: flex; align-items: center; gap: var(--space-2); border-radius: var(--radius-lg); background: #26262e; padding: var(--space-2) var(--space-3); }
+.mk-ph { flex: 1; min-width: 0; color: #8d8d9a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mk-model { flex: none; outline: 2px solid #ff4d4d; outline-offset: 2px; border-radius: 4px; padding: 0 4px; }
+.mk-oneline q { flex: 1; min-width: 200px; }

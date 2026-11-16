@@ -15,6 +15,7 @@ import { applyChapter, uploadCrop } from './apply';
 import { buildGenZip, GEN_AI, genPlan, zipOrder, type Need } from './generate';
 import { canvasBlob, forgetPdfs, renderPage, slicePages } from './pdfpages';
 import { applyRead, applyToc, assignShorts, autoChapters, hasTextbook, isImage, isScanned, madeChapters, nextReadBatch, pageFile, PROCESS_AI, processState, readReadme, tocPages, tocReadme, wholeDir } from './process';
+import { AiGuide, type AiName } from './AiGuide';
 import { QuizInbox } from './QuizInbox';
 import { Sources } from './Sources';
 import { checkChapter, expectedFiles, sortReturned, type ChapterCheck } from './take';
@@ -101,7 +102,7 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
     const next = addRun({ ...wb, processed: proc }, { kind: '가공-차례', ai: 'ChatGPT', chapters: [], guides: '차례 판 1', plan: '교재 차례 → 장·쪽 범위·pageOffset' });
     await save(next);
     downloadBlob(await makeZip([{ name: 'README.md', blob: new Blob([readme]) }, ...files]), `${subject.name}_가공_차례.zip`);
-  }, '✓ 차례 zip을 받았어요 → ChatGPT Chat 새 채팅에 그 zip과 아래 한 줄을 보내고, 돌려받은 가공_차례.json을 ② 칸에 넣어요');
+  }, '✓ 차례 zip을 받았어요 → ChatGPT Work 모드에 그 zip과 아래 한 줄을 보내고, 돌려받은 가공_차례.json을 ② 칸에 넣어요');
 
   const applyTocText = (text: string) => run('차례 결과 넣는 중…', async () => {
     const r = applyToc(text, proc, mats);
@@ -148,7 +149,7 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
     if (!wb.pending) next = addRun(next, { kind: '가공-쪽', ai: 'ChatGPT', chapters: [...new Set(batch.pages.map((b) => b.chapter))], guides: '쪽 읽기 판 1', plan: `쪽 ${total} · 자료 ${batch.whole.length}` });
     await save(next);
     downloadBlob(await makeZip([{ name: 'README.md', blob: new Blob([readme]) }, ...files]), `${subject.name}_가공_쪽${batch.run}.zip`);
-  }, pdfOnly ? '✓ 쪽 PDF와 README를 받았어요 → ChatGPT Chat 새 채팅에 둘 다와 아래 한 줄을 보내고, 돌려받은 가공_쪽.json을 ② 칸에 넣어요' : '✓ 쪽 읽기 zip을 받았어요 → ChatGPT Chat 새 채팅에 그 zip과 아래 한 줄을 보내고, 돌려받은 가공_쪽.json을 ② 칸에 넣어요');
+  }, pdfOnly ? '✓ 쪽 PDF와 README를 받았어요 → ChatGPT Work 모드에 둘 다와 아래 한 줄을 보내고, 돌려받은 가공_쪽.json을 ② 칸에 넣어요' : '✓ 쪽 읽기 zip을 받았어요 → ChatGPT Work 모드에 그 zip과 아래 한 줄을 보내고, 돌려받은 가공_쪽.json을 ② 칸에 넣어요');
 
   const applyReadText = (text: string) => run('쪽 결과 넣는 중…', async () => {
     if (!wb.pending) throw new Error('맡긴 쪽 읽기가 없어요');
@@ -202,7 +203,7 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
     const next = addRun({ ...wb, processed: proc }, { kind: '생성', ai: 'Gemini', chapters: Object.keys(z.plan).sort(byChapter), guides: z.guides, plan: Object.entries(z.plan).map(([c, n]) => `${c}: ${n.join('·')}`).join(' / '), expect: z.plan, lectures: z.newLectures });
     await save(next);
     downloadBlob(await makeZip(files), `${subject.name}.zip`);
-    setNotice({ tone: 'ok', text: `✓ ${subject.name}.zip을 받았어요 → Gemini Chat 새 채팅에 그 zip과 아래 한 줄을 보내고, 돌려받은 받은것.zip을 ④에 넣어요` });
+    setNotice({ tone: 'ok', text: `✓ ${subject.name}.zip을 받았어요 → Gemini 작업 모드에 그 zip과 아래 한 줄을 보내고, 돌려받은 받은것.zip을 ④에 넣어요` });
   });
 
   // ── ④ 결과 넣기 · 검사 · 반영
@@ -362,29 +363,13 @@ function Section({ n, now, title, sub, done = false, children }: { n: Step; now:
   );
 }
 
-function Task({ title, ai, hint, children }: { title: string; ai: { name: string; url: string }; hint: string; children: React.ReactNode }) {
+function Task({ title, ai, hint, children }: { title: string; ai: { name: AiName; url: string }; hint: string; children: React.ReactNode }) {
   return (
     <div className="mk-task">
       <div className="mk-task-head"><strong>{title}</strong><a href={ai.url} target="_blank" rel="noreferrer" className="mk-link">{ai.name} 열기 ↗</a></div>
-      <p className="muted">{hint} <b>{ai.name}의 Chat 새 채팅</b>에만 올려요(다른 AI·모드 결과와 섞지 않게).</p>
+      <p className="muted">{hint} <b>{ai.name}의 Work(작업) 모드</b>에만 올려요(다른 AI·모드 결과와 섞지 않게).</p>
+      <AiGuide ai={ai.name} />
       <div className="mk-row">{children}</div>
-      <OneLine />
-    </div>
-  );
-}
-
-/**
- * zip과 함께 보내는 고정 한 줄 — ChatGPT Chat은 zip만 받으면 README를 열지 않고 되묻는다(2026-11-16 v2 2회차).
- * AI·모드마다 지시가 달라지지 않게 모든 zip에 같은 한 줄 (DECISIONS 2026-11-16)
- */
-export const ONE_LINE = 'zip 안의 README.md가 지시의 전부야. 묻지 말고 README.md를 열어 그대로 끝까지 하고, 결과 파일을 돌려줘.';
-function OneLine() {
-  const [copied, setCopied] = useState(false);
-  const copy = () => void navigator.clipboard.writeText(ONE_LINE).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); });
-  return (
-    <div className="mk-oneline">
-      <span>zip과 함께 이 한 줄을 붙여 보내요: <q>{ONE_LINE}</q></span>
-      <Button size="small" onClick={copy}>{copied ? '복사했어요' : '한 줄 복사'}</Button>
     </div>
   );
 }
