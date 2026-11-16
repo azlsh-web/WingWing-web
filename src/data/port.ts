@@ -23,7 +23,7 @@ import type { MyQuizInput, PresenceWhere, QuizReport, QuizRequest, QuizShare, Us
 } from '../types/schema';
 
 /** 과목 정보에서 고칠 수 있는 칸 */
-type SubjectFields = 'name' | 'schedule' | 'termYear' | 'termSeason' | 'termStart' | 'termEnd' | 'code' | 'section' | 'professor' | 'sortOrder';
+type SubjectFields = 'name' | 'schedule' | 'termYear' | 'termSeason' | 'termStart' | 'termEnd' | 'code' | 'section' | 'professor' | 'sortOrder' | 'published' | 'penEnabled';
 export type NewSubjectInput = Pick<Subject, 'name' | 'schedule'> & Partial<Pick<Subject, SubjectFields>> & {
     exams?: Omit<Exam, 'id' | 'subjectId'>[];
   };

@@ -73,7 +73,7 @@ export default function AdminPage({ onViewAs, renderMagic }: { onViewAs?: (who: 
   return (
     <div className="admin-page">
       <div className="admin-page-head">
-        <h1>관리 화면</h1>
+        <h1>개발자 화면</h1>
         <Button onClick={() => navigate('/')}>← 과목으로</Button>
       </div>
 

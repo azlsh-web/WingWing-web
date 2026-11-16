@@ -24,7 +24,7 @@ export default function AdminRoute({ children }: { children: ReactNode }) {
       <div className="auth-page">
         <div className="auth-card">
           <h2 className="auth-title">접근 권한이 없습니다</h2>
-          <p>이 페이지는 관리자만 접근할 수 있습니다.</p>
+          <p>이 페이지는 개발자만 볼 수 있어요.</p>
           <Button variant="primary" onClick={() => navigate('/')}>처음으로</Button>
         </div>
       </div>

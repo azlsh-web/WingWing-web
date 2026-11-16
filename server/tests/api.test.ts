@@ -59,12 +59,8 @@ beforeEach(() => {
 const adminRoutes: [string, string][] = [
   ["get", "/api/users/all"],
   ["get", "/api/users/invites"],
-  ["get", "/api/admin/quiz-requests"],
-  ["get", "/api/admin/quiz-reports"],
-  ["post", `/api/admin/quiz-reports/${SUBJECT}/resolve`],
   ["get", `/api/admin/users/${SUBJECT}/subjects/${SUBJECT}/snapshot`],
   ["get", `/api/admin/users/${SUBJECT}/subjects/${SUBJECT}/notes`],
-  ["post", "/api/admin/quizzes/33333333-3333-4333-8333-333333333333/review"],
   ["post", "/api/users/invites"],
   ["delete", "/api/users/invites/a%40b.c"],
   ["put", `/api/users/${profile.id}/type`],
@@ -76,6 +72,10 @@ const adminRoutes: [string, string][] = [
 ];
 // 과목 주인 쓰기: 열람 승인된 사람이면 누구나 컨트롤러까지 간다 — "내 과목인가"는 서비스(requireOwn)가 본다 (🪄 v2)
 const ownerRoutes: [string, string][] = [
+  ["get", "/api/admin/quiz-requests"],
+  ["get", "/api/admin/quiz-reports"],
+  ["post", `/api/admin/quiz-reports/${SUBJECT}/resolve`],
+  ["post", "/api/admin/quizzes/33333333-3333-4333-8333-333333333333/review"],
   ["post", "/api/admin/subjects"],
   ["patch", `/api/admin/subjects/${SUBJECT}`],
   ["delete", `/api/admin/subjects/${SUBJECT}`],

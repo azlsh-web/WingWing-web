@@ -15,6 +15,7 @@ import { applyChapter, uploadCrop } from './apply';
 import { buildGenZip, GEN_AI, genPlan, zipOrder, type Need } from './generate';
 import { canvasBlob, forgetPdfs, renderPage, slicePages } from './pdfpages';
 import { applyRead, applyToc, assignShorts, autoChapters, hasTextbook, isImage, isScanned, madeChapters, nextReadBatch, pageFile, PROCESS_AI, processState, readReadme, tocPages, tocReadme, wholeDir } from './process';
+import { QuizInbox } from './QuizInbox';
 import { Sources } from './Sources';
 import { checkChapter, expectedFiles, sortReturned, type ChapterCheck } from './take';
 import { byChapter, nextRun, readWorkbench, type Processed, type Run, type Workbench } from './workbench';
@@ -301,6 +302,8 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
         {checks.map((c) => <CheckCard key={c.chapter} c={c} applied={!!wb.applied[c.chapter]} busy={!!busy} onApply={() => askApply([c])} />)}
         {checks.length > 1 && checks.every((c) => !c.report.errors.length) && <Button variant="primary" disabled={!!busy} onClick={() => askApply(checks)}>모두 반영</Button>}
       </Section>
+
+      <QuizInbox subjectId={subject.id} />
 
       {wb.runs.length > 0 && (
         <details className="mk-runs">

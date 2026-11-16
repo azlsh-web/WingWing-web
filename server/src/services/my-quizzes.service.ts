@@ -101,7 +101,12 @@ export async function retireMine(quizId: string, user: AppUser) {
   if (error) throwDatabaseError(error);
 }
 
-// ── 관리자: 공유 신청 검토
+type Person = { id: string; name: string; nickname: string | null; email: string };
+/** 실명·이메일은 개발자에게만 — 과목을 만든 친구에게는 닉네임만 (2026-11-16 역할 정리) */
+const shown = (p: Person, user: AppUser) =>
+  user.userType === "admin" ? p : { id: p.id, name: p.nickname ?? "익명", nickname: p.nickname ?? "익명", email: "" };
+
+// ── 내 과목 문제의 공유 신청 검토 (개발자·만든 사람)
 export async function listRequests(user: AppUser) {
   const db = getSupabase();
   const subjects = await db.from("subjects").select("id, name").eq("owner_id", user.id);
@@ -113,9 +118,9 @@ export async function listRequests(user: AppUser) {
   if (error) throwDatabaseError(error);
   const rows = (data ?? []) as Row[];
   const authors = [...new Set(rows.map((r) => String(r.author_id)))];
-  const people = authors.length ? await db.from("profiles").select("id, name, email").in("id", authors) : { data: [], error: null };
+  const people = authors.length ? await db.from("profiles").select("id, name, nickname, email").in("id", authors) : { data: [], error: null };
   if (people.error) throwDatabaseError(people.error);
-  const who = new Map(((people.data ?? []) as { id: string; name: string; email: string }[]).map((p) => [p.id, p]));
+  const who = new Map(((people.data ?? []) as Person[]).map((p) => [p.id, shown(p, user)]));
   return rows.map((r) => ({ ...r, subject_name: names.get(String(r.subject_id)), author: who.get(String(r.author_id)) ?? null }));
 }
 export async function review(quizId: string, body: unknown, user: AppUser) {
@@ -159,7 +164,7 @@ export async function listReports(user: AppUser) {
   const people = [...new Set([...list.map((r) => r.user_id), ...[...quizzes.values()].map((q) => q.author_id as string | null).filter((x): x is string => !!x)])];
   const ps = people.length ? await db.from("profiles").select("id, name, nickname, email").in("id", people) : { data: [], error: null };
   if (ps.error) throwDatabaseError(ps.error);
-  const who = new Map(((ps.data ?? []) as { id: string; name: string; nickname: string | null; email: string }[]).map((p) => [p.id, p]));
+  const who = new Map(((ps.data ?? []) as Person[]).map((p) => [p.id, shown(p, user)]));
   return list.filter((r) => quizzes.has(r.quiz_id)).map((r) => {
     const q = quizzes.get(r.quiz_id)!;
     return { ...r, quiz: { ...q, subject_name: names.get(String(q.subject_id)) }, reporter: who.get(r.user_id) ?? null, author: q.author_id ? who.get(String(q.author_id)) ?? null : null };

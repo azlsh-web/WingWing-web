@@ -23,7 +23,7 @@ const NEWS: (TourStep & { date: string })[] = [
   { date: '11/14', target: '.home-side', title: '홈 과목 목록', body: '과목에 마우스를 올리면 수업 시간과 ▶ 학습 시작이 그 줄에 떠요.' },
   { date: '11/13', target: '[data-tour="challenge"]', title: '⚔️ 문제집·유형 골라 풀기 · ➕ 내 문제 만들기', body: '문제집(WingWing 공식 · ✍️ 친구별)과 유형(OX · 3지 · 5지)을 골라서 풀어요. "➕ 내 문제 만들기"로 만든 문제는 바로 모두에게 "✍️ 닉네임"과 함께 보여요. 이상한 문제는 문제 오른쪽 위 🚩로 알려 주세요.' },
   { date: '11/13', target: '[data-tour="notes"]', title: '📒 유형별 오답노트', body: '오답노트도 유형별, ✖ 틀린 것만, ✍️ 내 문제로 걸러 볼 수 있어요.' },
-  { date: '11/13', target: '.pi', title: '📌 내 포스트잇', body: '단원마다 내 생각·질문을 붙여 둬요. 나와 관리자만 볼 수 있어요.' },
+  { date: '11/13', target: '.pi', title: '📌 내 포스트잇', body: '단원마다 내 생각·질문을 붙여 둬요. 나와 개발자만 볼 수 있어요.' },
   { date: '11/13', target: '[data-tour="settings"]', title: '✍️ 닉네임', body: '내가 만든 문제에 붙는 이름이에요. ⚙️ 설정에서 바꿀 수 있어요.' },
 ];
 

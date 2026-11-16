@@ -28,6 +28,14 @@ export async function listSubjects(user: AppUser) {
   if (error) throwDatabaseError(error);
   // 내 과목을 앞에 (sort_order는 주인마다 따로 매긴다)
   const rows = (data ?? []) as Row[];
+  // 남의 과목에는 "만든 사람: 닉네임" (실명·이메일은 보내지 않는다)
+  const others = [...new Set(rows.filter((r) => r.owner_id !== user.id).map((r) => String(r.owner_id)))];
+  if (others.length) {
+    const ps = await getSupabase().from("profiles").select("id, nickname").in("id", others);
+    if (ps.error) throwDatabaseError(ps.error);
+    const nick = new Map(((ps.data ?? []) as { id: string; nickname: string | null }[]).map((p) => [p.id, p.nickname ?? "익명"]));
+    for (const r of rows) if (r.owner_id !== user.id) r.owner_name = nick.get(String(r.owner_id)) ?? "익명";
+  }
   return [...rows.filter((r) => r.owner_id === user.id), ...rows.filter((r) => r.owner_id !== user.id)];
 }
 

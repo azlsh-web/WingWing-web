@@ -73,6 +73,9 @@ export function SubjectForm({ snap, onClose, onCreated, defaultTerm, nextOrder }
   const [code, setCode] = useState(s?.code ?? '');
   const [section, setSection] = useState(s?.section ?? '');
   const [professor, setProfessor] = useState(s?.professor ?? '');
+  // 내 과목의 공개·친구 펜 — 만든 사람이 정한다 (개발자가 공개를 내리면 잠겨서 못 켠다)
+  const [published, setPublished] = useState(s?.published === true);
+  const [penEnabled, setPenEnabled] = useState(s?.penEnabled === true);
   const [scopeOpen, setScopeOpen] = useState<string | null>(null);
   const seasonal = termSeason === 'summer' || termSeason === 'winter';
   const tree = snap ? buildTree(snap.nodes) : [];
@@ -114,7 +117,12 @@ export function SubjectForm({ snap, onClose, onCreated, defaultTerm, nextOrder }
         code: code.trim() || undefined, section: section.trim() || undefined, professor: professor.trim() || undefined,
       };
       if (s && snap) {
-        await port.updateSubject(s.id, { name: trimmed, schedule, ...fields });
+        await port.updateSubject(s.id, {
+          name: trimmed, schedule, ...fields,
+          // 바뀐 것만 보낸다 — 잠긴 과목에 공개를 다시 보내면 서버가 거절한다
+          ...(published !== (s.published === true) ? { published } : {}),
+          ...(penEnabled !== (s.penEnabled === true) ? { penEnabled } : {}),
+        });
         const kept = new Set(examRows.flatMap((e) => (e.id ? [e.id] : [])));
         await Promise.all(snap.exams.filter((e) => !kept.has(e.id)).map((e) => port.deleteExam(e.id)));
         await Promise.all(examRows.map((e) => port.saveExam({ ...e, subjectId: s.id } as Omit<Exam, 'id'> & { id?: Id })));
@@ -159,6 +167,19 @@ export function SubjectForm({ snap, onClose, onCreated, defaultTerm, nextOrder }
             <input aria-label="분반 (선택)" placeholder="분반 (선택)" value={section} maxLength={30} onChange={(e) => setSection(e.target.value)} className="hf-short" />
             <input aria-label="교수 (선택)" placeholder="교수 (선택)" value={professor} maxLength={40} onChange={(e) => setProfessor(e.target.value)} className="hf-short" />
           </div>
+
+          {s && (
+            <section className="hf-sec" aria-label="공개">
+              <label className="hf-check">
+                <input type="checkbox" checked={published} disabled={s.publishLocked === true && !published} onChange={(e) => setPublished(e.target.checked)} />
+                <span>공개 — 열람 승인된 모두가 이 과목을 봐요{s.publishLocked ? ' (개발자가 공개를 내려 잠겼어요)' : ''}</span>
+              </label>
+              <label className="hf-check">
+                <input type="checkbox" checked={penEnabled} onChange={(e) => setPenEnabled(e.target.checked)} />
+                <span>친구 펜 허용 — 내용이 굳었을 때 켜요(장을 다시 반영하면 그 장의 펜 표시가 사라져요)</span>
+              </label>
+            </section>
+          )}
 
           <section className="hf-sec">
             <div className="hf-head"><h3>수업</h3><Button size="small" variant="ghost" onClick={() => setSlots([...slots, { key: key(), days: [], startTime: '09:00', endTime: '10:15' }])} className="hf-add" aria-label="수업 추가" title="수업 추가"><Plus size={16} aria-hidden /></Button></div>

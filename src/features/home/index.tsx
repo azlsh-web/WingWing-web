@@ -11,7 +11,7 @@ import { GripVertical, Pencil, Play, Plus, Settings, Trash2 } from 'lucide-react
 import { useQueryClient } from '@tanstack/react-query';
 import type { HomeScreenProps } from '../../app/contracts';
 import { clockNow, compareTermDesc, liveSession, pendingTranscripts, subjectTerm, termKey, termLabel, termOfDate, type Term } from '../../core';
-import { useAllSnapshots, useData } from '../../data/DataProvider';
+import { useAllSnapshots, useData, useSubjects } from '../../data/DataProvider';
 import type { SubjectSnapshot } from '../../types/schema';
 import { Button, Modal, useToast } from '../../ui';
 import { tourSeen } from '../../ui/Tour';
@@ -33,6 +33,9 @@ const loadTerm = (): string | null => { try { return localStorage.getItem(TERM_K
 
 export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, settings }: HomeScreenProps) {
   const { snapshots, pending } = useAllSnapshots();
+  // 남의 과목의 만든 사람 닉네임 (목록에만 실려 온다)
+  const { data: subjectRows = [] } = useSubjects();
+  const ownerName = new Map(subjectRows.map((x) => [x.id, x.ownerName]));
   const [creating, setCreating] = useState(false);
   const [touring, setTouring] = useState(() => !tourSeen(HOME_TOUR_KEY));
   const presencePort = useData();
@@ -185,6 +188,7 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, settings }
                     <span className="side-text">
                       <span className="side-name">{x.subject.name}</span>
                       {scheduleText(x.subject.schedule) && <small className="side-sched">{scheduleText(x.subject.schedule)}</small>}
+                      {userId && x.subject.ownerId !== userId && <small className="side-sched">만든 사람 · {ownerName.get(x.subject.id) ?? '익명'}</small>}
                     </span>
                     <span className="side-play" aria-hidden><Play size={13} /></span>
                   </button>

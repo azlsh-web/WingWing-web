@@ -292,3 +292,6 @@
   .home-col3 { display: none; }
   .home-col3.sheet { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; max-height: 86vh; border: 1px solid var(--color-border); border-bottom: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; box-shadow: 0 -8px 28px rgb(0 0 0 / 0.18); padding: var(--space-4) var(--space-3) calc(var(--space-4) + env(safe-area-inset-bottom, 0px)); }
 }
+/* 과목 정보 고치기: 공개·친구 펜 (내 과목만) */
+.hf-check { display: flex; align-items: flex-start; gap: var(--space-2); font-size: var(--text-sm); cursor: pointer; }
+.hf-check input { margin-top: 3px; }

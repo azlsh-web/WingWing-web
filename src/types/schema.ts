@@ -54,8 +54,10 @@ export type Subject = {
   penEnabled?: boolean;
   /** 열람 승인된 모두에게 보이나. 친구 과목은 기본 꺼짐, 주인이 켠다 (2026-11-15) */
   published?: boolean;
-  /** 관리자가 공개를 내렸다 — 주인이 다시 못 켠다(서버가 정하는 칸) */
+  /** 개발자가 공개를 내렸다 — 만든 사람이 다시 못 켠다(서버가 정하는 칸) */
   publishLocked?: boolean;
+  /** 남의 과목이면 만든 사람 닉네임 (과목 목록에만, 서버가 채운다) */
+  ownerName?: string;
   createdAt: IsoDateTime;
 };
 
