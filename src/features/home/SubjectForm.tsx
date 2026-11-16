@@ -225,9 +225,8 @@ export function SubjectForm({ snap, onClose, onCreated, defaultTerm, nextOrder }
 function ScopePicker({ tree, picked, onChange, autoCount }: { tree: TreeNode[]; picked: Id[]; onChange: (ids: Id[]) => void; autoCount: number }) {
   return (
     <div className="hf-scope">
-      <p className="hf-help">{picked.length ? '고른 장·절 아래 단원이 범위예요.' : `지금은 자동: 그 시험 전에 들어온 단원 ${autoCount}개 (기말은 중간 뒤부터)`}</p>
+      <p className="hf-help">{picked.length ? '고른 장·절 아래 단원이 범위예요.' : `아무것도 안 고르면 자동: 그 시험 전에 들어온 단원 ${autoCount}개 (기말은 중간 뒤부터)`}</p>
       <TreeCheck tree={tree} value={picked} onChange={onChange} units={false} label="시험 범위" />
-      {picked.length > 0 && <button type="button" className="link" onClick={() => onChange([])}>자동으로 되돌리기</button>}
     </div>
   );
 }

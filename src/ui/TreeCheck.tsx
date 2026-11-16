@@ -35,5 +35,15 @@ export function TreeCheck({ tree, value, onChange, units = true, extra, label }:
       </li>
     );
   });
-  return <ul className="tc" aria-label={label}>{render(tree)}</ul>;
+  const allIds = tree.map((n) => n.id);
+  const allOn = tree.length > 0 && tree.every((n) => checked.has(n.id));
+  return (
+    <div className="tc-wrap">
+      <div className="tc-bulk">
+        <button type="button" className="link" disabled={allOn} onClick={() => onChange(allIds)}>모두 선택</button>
+        <button type="button" className="link" disabled={value.length === 0} onClick={() => onChange([])}>모두 해제</button>
+      </div>
+      <ul className="tc" aria-label={label}>{render(tree)}</ul>
+    </div>
+  );
 }

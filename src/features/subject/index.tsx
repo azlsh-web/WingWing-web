@@ -145,7 +145,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const solveUnits = solveIds.length ? new Set(solveList.map((u) => u.id)) : undefined;
   const firstId = solveIds[0];
   const firstLabel = firstId ? findNode(tree, firstId)?.label : undefined;
-  const solveTitle = !firstLabel ? snap.subject.name : solveIds.length > 1 ? `${firstLabel} 외 ${solveIds.length - 1}곳` : firstLabel;
+  const solveTitle = !firstLabel || tree.every((n) => solveIds.includes(n.id)) ? snap.subject.name : solveIds.length > 1 ? `${firstLabel} 외 ${solveIds.length - 1}곳` : firstLabel;
 
   const notesUnitIds = selected ? new Set(unitsInScope(tree, [selected.id]).map((u) => u.id)) : undefined;
   const solving = side.kind === 'solve';

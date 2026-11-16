@@ -38,9 +38,7 @@ export function FormatPick({ snap, unitIds, scopeTitle, tree, scopeIds, onScope,
         <h3>범위</h3>
         <button type="button" className="fp-scope-btn" aria-expanded={scopeOpen} onClick={() => setScopeOpen(!scopeOpen)}>{scopeTitle} ▾</button>
         {scopeOpen && <div className="fp-scope">
-          <TreeCheck tree={tree} value={scopeIds} onChange={onScope} label="문제 범위" />
-          {scopeIds.length > 0 && <button type="button" className="link" onClick={() => onScope([])}>과목 전체로</button>}
-        </div>}
+          <TreeCheck tree={tree} value={scopeIds} onChange={onScope} label="문제 범위" />        </div>}
       </>}
       <h3>① 유형</h3>
       <div className="fp-row" role="group" aria-label="유형">{FORMATS.map((f) => <button key={String(f)} className={`fp-btn ${format === f ? 'on' : ''}`} aria-pressed={format === f} disabled={!count(f)} onClick={() => { setFormat(f); setBook(undefined); }}><strong>{f ? QUIZ_FORMAT_LABEL[f] : '섞어서'}</strong><span className="muted">{count(f)}</span></button>)}</div>
