@@ -260,17 +260,29 @@ function Supplement({ node, piece, snap, urls, onActive, onListen }: {
   const { rev, block } = piece;
   const faceOf = useFaceOf();
   const emph = block.note?.style === 'emphasis';
+  const lecture = block.note?.style === 'lecture' ? block.note : null;
   return (
     <BlockFrame node={node} rev={rev} part="supplement" subjectId={snap.subject.id} urls={urls} onActive={onActive} withTitle={false}
       onListen={onListen && rev.markdown.trim() ? () => onListen(block.id) : undefined}>
+      {lecture ? (
+        // 🪄 v3 수업 블록: 바로 위 기본 설명과 같은 쌤이라 얼굴은 다시 그리지 않고, 날짜와 ⭐(시험·중요라고 하신 것)만
+        <div className={`read-supp lecture ${lecture.star ? 'star' : ''}`}>
+          <p className="read-lec-head">{mmdd(lecture.lectureDate)} 수업{lecture.star && <span role="img" aria-label="시험·중요"> ⭐</span>}</p>
+          <div data-mark-block={block.id} data-pen-off=""><Markdown markdown={rev.markdown} resolveAsset={(k) => urls.get(k)} /></div>
+        </div>
+      ) : (
       <div className={`read-supp ${emph ? 'emph' : ''}`}>
         <PetFace voice={faceOf(block)} size={32} />
         {emph && <span className="read-supp-tag" aria-label="수업 강조">⭐</span>}
         <div data-mark-block={block.id} data-pen-off=""><Markdown markdown={rev.markdown} resolveAsset={(k) => urls.get(k)} /></div>
       </div>
+      )}
     </BlockFrame>
   );
 }
+
+/** "2026-10-30" → "10/30" */
+const mmdd = (date?: string) => (date ? `${Number(date.slice(5, 7))}/${date.slice(8, 10)}` : '');
 
 /** v2 단원 카드: 제목 → 항목(▸)마다 [그림·본문·출처] → 그 항목의 펫쌤 설명 */
 function ItemsBox({ unit, snap, urls, onActive, onListen }: {

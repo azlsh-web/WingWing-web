@@ -35,7 +35,8 @@ export function unitBlocks(nodeId: Id, blocks: ContentBlock[], revisions: Record
   const all = blocks.filter((b) => b.nodeId === nodeId && voiceOf(b) !== 'old').sort(byPosition);
   // 목소리가 있는 블록(브릿지·풀어 설명)은 고른 쌤 → 없으면 목소리 없는 것
   const voiced = (b: ContentBlock) => b.kind === 'bridge' || (b.kind === 'supplement' && b.note?.style !== 'emphasis');
-  const slot = (b: ContentBlock) => (b.kind === 'bridge' ? 'bridge' : b.anchorBlockId ?? '');
+  // 수업 블록(v3)은 항목 · 날짜마다 자리가 따로 — 기본 설명과 섞어 고르지 않는다
+  const slot = (b: ContentBlock) => (b.kind === 'bridge' ? 'bridge' : `${b.anchorBlockId ?? ''}${b.note?.style === 'lecture' ? `|${b.note.lectureDate ?? ''}` : ''}`);
   const has = new Set(all.filter((b) => voiced(b) && voiceOf(b) === voice).map(slot));
   const mine = all.filter((b) => !voiced(b) || voiceOf(b) === (has.has(slot(b)) ? voice : null));
   const piece = (block: ContentBlock): Piece[] => { const rev = revisions[block.id]; return rev ? [{ block, rev }] : []; };
@@ -46,8 +47,9 @@ export function unitBlocks(nodeId: Id, blocks: ContentBlock[], revisions: Record
     const host = p.block.anchorBlockId ? byId.get(p.block.anchorBlockId) : undefined;
     (host ? host.supplements : looseSupplements).push(p);
   }
-  // 풀어 설명 → 수업 강조 순서 (강조는 설명을 듣고 난 뒤 짚는 말). 같은 종류끼리는 위치 순서 그대로
-  const emphasisLast = (a: Piece, b: Piece) => Number(a.block.note?.style === 'emphasis') - Number(b.block.note?.style === 'emphasis');
+  // 풀어 설명 → 수업 강조 → 수업 블록(날짜 순) (수업은 설명을 듣고 난 뒤 짚는 말). 같은 종류끼리는 위치 순서 그대로
+  const rank = (p: Piece) => (p.block.note?.style === 'lecture' ? 2 : p.block.note?.style === 'emphasis' ? 1 : 0);
+  const emphasisLast = (a: Piece, b: Piece) => rank(a) - rank(b) || (rank(a) === 2 ? (a.block.note?.lectureDate ?? '').localeCompare(b.block.note?.lectureDate ?? '') : 0);
   for (const i of items) i.supplements.sort(emphasisLast);
   looseSupplements.sort(emphasisLast);
   const first = (kind: ContentBlock['kind']) => mine.filter((b) => b.kind === kind).flatMap(piece)[0];
