@@ -13,6 +13,7 @@ import type { MasteryStat } from '../types/schema';
 import './ui.css';
 import { Figure } from './Figure';
 export { Figure, FIG_REF } from './Figure';
+export { TreeCheck } from './TreeCheck';
 
 // ── Button
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {

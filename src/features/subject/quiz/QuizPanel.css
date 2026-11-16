@@ -1,12 +1,9 @@
 .solve { height: 100%; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--color-surface); border-radius: var(--radius-lg); overflow: hidden; }
 .solve-progress { padding: var(--space-3) var(--space-4) 0; border-bottom: 1px solid var(--color-border); }
-.solve-heading, .solve-position { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
+.solve-heading { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
 .solve-heading > div { min-width: 0; display: grid; }
 .solve-heading strong { font-size: var(--text-sm); }
 .solve-heading .muted { font-size: var(--text-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.solve-position { font-size: var(--text-xs); color: var(--color-text-muted); margin-top: var(--space-3); }
-.solve-position > :first-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.solve-position > :last-child { flex: none; }
 .solve-track { display: flex; justify-content: center; align-items: flex-end; height: 112px; padding-bottom: var(--space-4); gap: var(--space-2); }
 .solve-slot { position: relative; display: flex; justify-content: center; align-items: end; flex: 1; max-width: 72px; height: 100%; }
 .solve-slot.outside { display: none; }
@@ -37,7 +34,6 @@
 .solve-choices button:hover:not(:disabled) { background: var(--color-accent-soft); }
 .solve-choices button:disabled { cursor: default; color: inherit; opacity: 1; }
 .solve-choice-no { flex: none; color: var(--color-text-muted); font-weight: 700; }
-.solve-choice-result { margin-left: auto; }
 .solve-choices button.right { background: var(--color-ok-soft); color: var(--color-ok); }
 .solve-choices button.wrong { background: var(--color-live-soft); color: var(--color-danger); }
 .solve-explanation { padding: var(--space-2) var(--space-3); font-size: var(--text-sm); color: var(--color-text-muted); }

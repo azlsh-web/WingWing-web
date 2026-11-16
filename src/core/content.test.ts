@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createMockPort, memoryStore } from '../data/mock/mockPort';
 import { SEED_SUBJECT_ID, SEED_V2_UNIT_ID, seedUnitId, seedV2ItemId } from '../data/mock/seed';
-import { isItemized, itemCoverage, pageLabel, unitBlocks } from './content';
+import { isItemized, pageLabel, quizBlockIds, unitBlocks } from './content';
 
 const snapshot = () => createMockPort({ store: memoryStore() }).getSnapshot(SEED_SUBJECT_ID);
 
@@ -34,7 +34,8 @@ describe('콘텐츠 v2 묶기', () => {
 
   it('개념 N개 중 M개 문제 있음: blockIds가 있으면 그 항목만', async () => {
     const snap = await snapshot();
-    expect(itemCoverage(snap, [SEED_V2_UNIT_ID])).toEqual({ total: 3, covered: 1, missing: [seedV2ItemId(0), seedV2ItemId(2)] });
+    const asked = new Set(snap.quizzes.filter((q) => !q.retired).flatMap((q) => quizBlockIds(q, snap.blocks)));
+    expect([0, 1, 2].map((i) => asked.has(seedV2ItemId(i)))).toEqual([false, true, false]);
   });
 
   it('출처 쪽 표시', () => {

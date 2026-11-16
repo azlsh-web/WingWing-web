@@ -3,7 +3,7 @@ import { buildTree, computeMastery, latestResults } from './index';
 import { createMockPort, memoryStore } from '../data/mock/mockPort';
 import { SEED_SUBJECT_ID } from '../data/mock/seed';
 import type { Exam, ExamType } from '../types/schema';
-import { activityByDay, currentExam, liveSlot, progressUnitId, quizBuckets, ringOf, unappliedLectures } from './insights';
+import { activityByDay, currentExam, quizBuckets, ringOf, unappliedLectures } from './insights';
 
 describe('문제 풀이 기록', () => {
   it('재풀이가 누적되고 다시 읽은 최근 결과와 숙련도가 일치한다', async () => {
@@ -58,21 +58,14 @@ describe('기준 시험', () => {
 });
 
 describe('지금 할 일 계산', () => {
-  const subject = { id: 's', ownerId: 'u', name: '과목', createdAt: '',
-    schedule: [{ dayOfWeek: 2 as const, startTime: '10:30', endTime: '11:45' }] };
-  it('시간표 안이면 진행 중인 수업을 찾는다', () => {
-    expect(liveSlot(subject, new Date(2026, 10, 10, 10, 40))).not.toBeNull(); // 화요일
-    expect(liveSlot(subject, new Date(2026, 10, 10, 11, 45))).toBeNull();
-  });
   it('숙련도 링을 나눈다', () => {
     expect(ringOf({ nodeId: 'n', correct: 2, wrong: 0, unsolved: 0, status: 'done' })).toBe('full');
     expect(ringOf({ nodeId: 'n', correct: 0, wrong: 1, unsolved: 1, status: 'warn' })).toBe('half');
     expect(ringOf({ nodeId: 'n', correct: 0, wrong: 0, unsolved: 3, status: 'neutral' })).toBe('none');
     expect(ringOf(undefined)).toBe('empty');
   });
-  it('샘플 과목에서 진도·오답·미반영을 계산한다', async () => {
+  it('샘플 과목에서 오답·미반영을 계산한다', async () => {
     const snap = await createMockPort({ store: memoryStore() }).getSnapshot(SEED_SUBJECT_ID);
-    expect(progressUnitId(snap)).not.toBeNull();
     const b = quizBuckets(snap);
     expect(b.unsolved.length + b.wrong.length + b.correct.length).toBe(snap.quizzes.filter((q) => !q.retired).length);
     expect(unappliedLectures(snap.lectures).length).toBe(1);

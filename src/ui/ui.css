@@ -16,6 +16,11 @@
 
 .ui-toasts { position: fixed; bottom: var(--space-6); left: 50%; transform: translateX(-50%); display: grid; gap: var(--space-2); z-index: 100; max-width: calc(100vw - var(--space-8)); width: max-content; pointer-events: none; }
 .ui-toast { padding: var(--space-2) var(--space-4); border-radius: var(--radius); background: var(--color-text); color: var(--color-bg); box-shadow: var(--shadow); font-size: var(--text-sm); }
+.ui-busy { position: fixed; bottom: var(--space-6); left: 50%; transform: translateX(-50%); z-index: 100; pointer-events: none; }
+.ui-toast.busy { display: flex; align-items: center; gap: var(--space-2); }
+.ui-busy-dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: ui-spin 0.8s linear infinite; }
+@keyframes ui-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .ui-busy-dot { animation: none; opacity: 0.6; } }
 .ui-toast.error { border: 1px solid var(--color-danger); background: var(--color-surface); color: var(--color-danger); }
 
 .ui-ring { display: inline-grid; place-items: center; width: 18px; height: 18px; flex: none; color: var(--color-text-muted); }

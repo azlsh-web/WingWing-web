@@ -7,7 +7,8 @@
  */
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type RefObject } from 'react';
 import { Copy, Eraser, Highlighter, StickyNote, Underline } from 'lucide-react';
-import { useMarks, useNotes } from '../../../data/DataProvider';
+import { useMarks } from '../../../data/DataProvider';
+import { setPendingNote } from './pendingNote';
 import { useSubjectView } from './view';
 import type { Id, MarkColor, MarkStyle, SubjectSnapshot } from '../../../types/schema';
 import { useToast } from '../../../ui';
@@ -28,7 +29,6 @@ const blockEl = (root: HTMLElement, id: Id) => root.querySelector<HTMLElement>(`
 export function PenTool({ root, snap, onPostit }: { root: RefObject<HTMLElement | null>; snap: SubjectSnapshot; onPostit: (nodeId: Id) => void }) {
   const subjectId = snap.subject.id;
   const { marks, add, remove } = useMarks(subjectId);
-  const notes = useNotes(subjectId);
   const toast = useToast();
   // 주인(관리자)은 언제나, 친구는 관리자가 이 과목에 펜을 켰을 때만
   const penAllowed = useSubjectView().canEdit === true || snap.subject.penEnabled === true;
@@ -146,17 +146,14 @@ export function PenTool({ root, snap, onPostit }: { root: RefObject<HTMLElement 
     try { await navigator.clipboard.writeText(picked!.quote); toast('복사했어요.'); } catch { toast('복사하지 못했어요.', 'error'); }
     done();
   }
-  async function toPostit() {
+  function toPostit() {
     const nodeId = snap.blocks.find((x) => x.id === picked!.blockId)?.nodeId;
     if (!nodeId) return;
     const p = picked!;
-    try {
-      // 내 메모로 붙이고 고른 문구 자리를 같이 남긴다 → 본문에 점선 밑줄(NoteAnchors)
-      await notes.add(nodeId, `> ${p.quote}\n\n`, { blockId: p.blockId, quote: p.quote, occurrence: p.occurrence });
-      onPostit(nodeId);
-      toast('포스트잇에 붙였어요.');
-      done();
-    } catch { toast('포스트잇을 만들지 못했어요.', 'error'); }
+    // 바로 저장하지 않는다: 그 단원 포스트잇에 빈 입력칸을 열고, 적으면 이 문구 자리와 함께 저장(Postits) → 본문에 점선 밑줄(NoteAnchors)
+    setPendingNote({ nodeId, anchor: { blockId: p.blockId, quote: p.quote, occurrence: p.occurrence } });
+    onPostit(nodeId);
+    done();
   }
 
   const keep = (e: ReactMouseEvent) => e.preventDefault(); // 누를 때 고른 글자가 풀리지 않게
@@ -177,7 +174,7 @@ export function PenTool({ root, snap, onPostit }: { root: RefObject<HTMLElement 
       </>}
       {/* 막기 전에 칠해 둔 표시는 지울 수 있게 */}
       {(canMark || overlapping.length > 0) && <button onClick={() => void erase()} disabled={!overlapping.length} title="지우개: 고른 곳의 표시를 지워요" aria-label="지우개"><Eraser size={16} aria-hidden /></button>}
-      <button onClick={() => void toPostit()} title="포스트잇으로 붙이기" aria-label="포스트잇으로 붙이기"><StickyNote size={16} aria-hidden /></button>
+      <button onClick={toPostit} title="포스트잇으로 붙이기" aria-label="포스트잇으로 붙이기"><StickyNote size={16} aria-hidden /></button>
     </div>
   );
 }

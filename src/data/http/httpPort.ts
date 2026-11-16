@@ -76,7 +76,7 @@ export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => U
   }
 
   // ── 열람 · 자기 기록 (승인된 사람 누구나)
-  const reader: Pick<DataPort, 'currentUserId' | 'listSubjects' | 'getSnapshot' | 'getAssetUrl' | 'getMaterialFileUrl' | 'listMarks' | 'addMark' | 'deleteMarks' | 'listNotes' | 'addNote' | 'updateNote' | 'deleteNote' | 'addMyQuizzes' | 'setMyQuizShare' | 'retireMyQuiz' | 'reportQuiz' | 'addAttempt' | 'saveQuizUserState' | 'reportPresence'> = {
+  const reader: Pick<DataPort, 'currentUserId' | 'listSubjects' | 'getSnapshot' | 'getAssetUrl' | 'getMaterialFileUrl' | 'listMarks' | 'addMark' | 'deleteMarks' | 'listNotes' | 'addNote' | 'updateNote' | 'deleteNote' | 'uploadNoteImage' | 'getNoteImageUrl' | 'addMyQuizzes' | 'setMyQuizShare' | 'retireMyQuiz' | 'reportQuiz' | 'addAttempt' | 'saveQuizUserState' | 'reportPresence'> = {
     reportPresence,
     currentUserId: userId,
     listSubjects: async () => fromRows<Subject>(await S.listSubjects()),
@@ -94,8 +94,15 @@ export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => U
     listMarks: async (subjectId) => fromRows<TextMark>(await S.listMarks(subjectId)),
     // 내 포스트잇: 열람자도 쓴다(서버 requireApproved, user_id는 서버가 정한다)
     listNotes: async (subjectId) => fromRows<UserNote>(await S.listNotes(subjectId)),
-    addNote: async ({ subjectId, nodeId, markdown, anchor }) => fromRow<UserNote>(await S.createNote(subjectId, { node_id: nodeId, markdown, ...(anchor && { block_id: anchor.blockId, quote: anchor.quote, occurrence: anchor.occurrence }) })),
-    updateNote: async (id, markdown) => fromRow<UserNote>(await S.updateNote(id, markdown)),
+    addNote: async ({ subjectId, nodeId, markdown, anchor, mediaPaths }) => fromRow<UserNote>(await S.createNote(subjectId, { node_id: nodeId, markdown, ...(mediaPaths?.length && { media_paths: mediaPaths }), ...(anchor && { block_id: anchor.blockId, quote: anchor.quote, occurrence: anchor.occurrence }) })),
+    updateNote: async (id, { markdown, mediaPaths }) => fromRow<UserNote>(await S.updateNote(id, { ...(markdown !== undefined && { markdown }), ...(mediaPaths && { media_paths: mediaPaths }) })),
+    // 포스트잇 그림: 서버가 정한 내 폴더 경로로 바로 올린다 (과목 그림 assets와 따로)
+    async uploadNoteImage(subjectId, blob) {
+      const spot = await S.noteUploadUrl(subjectId);
+      await upload(spot.path, spot.token, blob);
+      return spot.path;
+    },
+    getNoteImageUrl: (subjectId, path) => signed(subjectId, path),
     deleteNote: async (id) => { await S.deleteNote(id); },
     // 내 문제: 열람자도 (서버가 만든 사람·과목을 확인)
     addMyQuizzes: async (subjectId, quizzes) => (await S.addMyQuizzes(subjectId, quizzes.map((q) => ({ ...toRow(q), answer_index: q.answerIndex })))).ids,
