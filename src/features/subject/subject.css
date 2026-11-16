@@ -487,3 +487,7 @@ button.pi-quote:hover { color: var(--color-text); }
 .peek-cover:hover span, .peek-cover:focus-visible span { transform: scale(1.15); }
 .peek-cover span { transition: transform .15s; }
 .quiz-peek-item { background: var(--color-accent-soft); outline: 2px solid var(--color-accent); outline-offset: var(--space-2); border-radius: var(--radius); }
+
+/* 풀이를 나갈 때 묻는 팝업(quiz/LeaveSolve): 펫쌤 말풍선 */
+.leave-pet { display: flex; align-items: flex-start; gap: var(--space-3); }
+.leave-bubble { margin: 0; padding: var(--space-3); border-radius: var(--radius-lg); background: var(--color-surface-2); line-height: 1.5; }

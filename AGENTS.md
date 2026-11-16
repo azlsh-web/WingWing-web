@@ -66,8 +66,10 @@ npm run build      # 타입 검사 포함
 
 ## 끝낼 때
 
-1. 브리프의 완료 기준을 직접 확인한다 (`npm test`, `npm run build`, 화면 확인).
-2. `handoff/<세션ID>.md`를 쓴다:
+1. 브리프의 완료 기준을 직접 확인한다. 바뀐 곳에 맞는 검사만 한다 — 셋을 매번 다 돌리지 않는다.
+   - 화면을 바꿨으면 화면 확인, `src/core`·로직을 바꿨으면 `npm test`.
+   - `npm run build`(타입 검사)는 커밋 직전에 한 번.
+2. **Orca가 띄운 워커 세션만** `handoff/<세션ID>.md`를 쓴다. 사용자와 직접 일하는 Lead는 커밋 메시지와 끝 보고로 대신한다:
    ```
    # <세션ID> <제목>
    ## 한 일
@@ -76,7 +78,7 @@ npm run build      # 타입 검사 포함
    ## 제안:
    ```
 3. 자기 브랜치에 커밋한다. 메시지 첫 줄: `[<세션ID>] 한 줄 요약`
-4. Orca 상태를 바꾼다:
+4. **Orca 워커 세션만** Orca 상태를 바꾼다(공용 폴더 채팅이 바꾸면 폴더 전체가 끝난 것처럼 보인다):
    ```bash
    orca worktree set --worktree active --workspace-status in-review --comment "<한 줄 요약>" --json
    ```

@@ -62,7 +62,7 @@
 .solve-end .qp-row { justify-content: center; flex-wrap: wrap; }
 .solve-peek-clock { position: fixed; inset: 0 0 auto; height: var(--space-2); background: var(--color-border); z-index: 120; }
 .solve-peek-clock > span { display: block; height: 100%; background: var(--color-accent); transform-origin: left; animation: solve-timer linear forwards; }
-.solve-phone-peek { display: none; }
+.solve-peek-back { display: none; }
 .solve-more { color: var(--color-text-muted); }
 /* 단원 넘김: 다음 단원 이름이 진행도 자리를 오른쪽에서 왼쪽으로 지나가는 동안 점·펫쌤은 숨고, 문제 카드는 자리만 지킨다 */
 .solve-track { position: relative; }
@@ -85,10 +85,8 @@
   .solve-track { height: 108px; }
   .solve-body { padding: var(--space-4); }
   .solve-nav { padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom, 0px)); }
-  .solve.is-peeking .solve-phone-peek { display: block; position: fixed; inset: var(--space-2) 0 auto; height: calc(50dvh - var(--space-2)); overflow-y: auto; padding: var(--space-4); border-bottom: 2px solid var(--color-accent); background: var(--color-surface); z-index: 75; }
-  .solve.is-peeking { grid-template-rows: 50dvh minmax(0, 1fr) auto; }
-  .solve.is-peeking .solve-progress { visibility: hidden; }
-  .solve-phone-peek article { border: 1px solid var(--color-accent); border-radius: var(--radius); padding: var(--space-3); margin-bottom: var(--space-3); background: var(--color-accent-soft); }
+  /* 컨닝 중 [문제로 돌아가기]: 개념 화면 위 아래쪽에 떠 있다 (subject/phone.css의 .phone-peek이 개념을 화면 전체로 띄운다) */
+  .solve-peek-back { display: block; position: fixed; left: 50%; bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 121; padding: var(--space-3) var(--space-5, var(--space-4)); border: 1px solid var(--color-accent); border-radius: var(--radius-pill); background: var(--color-surface); color: var(--color-accent); font: inherit; font-weight: 600; box-shadow: var(--shadow-card); cursor: pointer; }
 }
 @media (prefers-reduced-motion: reduce) {
   .solve-pet, .solve-end-pet, .solve-snack, .solve-bite { animation: none !important; }
