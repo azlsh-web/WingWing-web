@@ -1,17 +1,20 @@
 .fp { align-content: start; }
 .fp-list { display: grid; gap: var(--space-3); margin-top: var(--space-3); }
 
-/* 머리: ← · 과목(…) › 유형(…) › 문제집(…) › 도전 — 지나온 칸은 누르면 그 화면, 지금은 굵게, 남은 칸은 흐리게 */
-.fp-crumbs { display: flex; flex-wrap: wrap; align-items: center; row-gap: 2px; margin-right: auto; min-width: 0; font-size: var(--text-sm); }
-.fp-crumb { display: inline-flex; align-items: center; min-width: 0; }
-.fp-sep { padding: 0 var(--space-1); color: var(--color-text-muted, inherit); opacity: .6; }
-.fp-crumbs button { max-width: 12rem; padding: 2px var(--space-1); border: 0; border-radius: var(--radius); background: none; color: var(--color-accent); font: inherit; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fp-crumbs button:hover { background: var(--color-accent-soft); }
-.fp-crumb > span:not(.fp-sep) { padding: 2px var(--space-1); }
-.fp-crumbs .now { font-weight: 700; }
-.fp-crumbs .later { opacity: .45; }
+/* 머리: ← · 네 칸 단계표 (위 작은 단계 이름, 아래 고른 것, 지금 칸은 밑줄) */
+.fp-head { align-items: stretch; }
+.fp-steps { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-1); margin: 0; padding: 0; list-style: none; min-width: 0; }
+.fp-steps li > * { display: grid; gap: 2px; width: 100%; height: 100%; padding: var(--space-1) var(--space-1) var(--space-2); border: 0; border-bottom: 2px solid var(--color-border); background: none; color: inherit; font: inherit; text-align: left; }
+.fp-steps small { font-size: var(--text-xs); color: var(--color-text-muted, inherit); opacity: .75; }
+.fp-steps span { min-height: 1.4em; font-size: var(--text-sm); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fp-steps button { cursor: pointer; border-radius: var(--radius) var(--radius) 0 0; }
+.fp-steps button:hover { background: var(--color-accent-soft); }
+.fp-steps li.now > * { border-bottom-color: var(--color-accent); }
+.fp-steps li.now small { color: var(--color-accent); opacity: 1; font-weight: 700; }
+.fp-steps li.later > * { opacity: .45; }
 
-/* 시작 팝업: 펫쌤이 묻는다 */
+/* 시작 팝업: 고른 것 한 줄(작게) + 펫쌤 말풍선 */
+.fp-ask-what { margin: calc(-1 * var(--space-2)) 0 var(--space-3); font-size: var(--text-sm); }
 .fp-ask { display: flex; align-items: flex-start; gap: var(--space-3); }
 .fp-ask-bubble { margin: 0; padding: var(--space-3); border-radius: var(--radius-lg); background: var(--color-surface-2); line-height: 1.5; }
 

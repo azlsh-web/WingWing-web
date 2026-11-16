@@ -1,6 +1,6 @@
 /**
  * ⚔️ 문제 고르기 — ① 범위 → ② 유형 → ③ 문제집(+ 내 문제 만들기) → ④ 도전(안 푼·X·★·전부) → 펫쌤 팝업에서 [시작].
- * 맨 위 줄은 네 단계 이름을 늘 보여 주고, 고르고 넘어간 단계만 괄호에 고른 것을 채운다: 과목(생명과학) › 유형(OX) › 문제집(공식) › 도전
+ * 맨 위는 네 칸 단계표: 칸마다 위에 작은 단계 이름, 아래에 고른 것(고르고 넘어간 단계만). 지금 칸은 밑줄
  */
 import { useState } from 'react';
 import { ArrowLeft, Plus } from 'lucide-react';
@@ -61,26 +61,26 @@ export function FormatPick({ snap, unitIds, tree, scopeIds, onScope, startFormat
     { id: null, label: '전부', short: '전부' },
   ];
 
-  // 맨 위 줄: 네 단계를 늘 보여 주고, 지나온 단계만 괄호에 고른 것. 지나온 단계를 누르면 그 화면으로
+  // 단계표: 네 칸을 늘 보여 주고, 지나온 단계만 고른 것을 쓴다. 지나온 칸을 누르면 그 화면으로
   const crumbs: { at: Step; name: string; value?: string }[] = [
     { at: 1, name: '과목', value: snap.subject.name },
     { at: 2, name: '유형', value: step > 2 ? formatLabel(format) : undefined },
     { at: 3, name: '문제집', value: step > 3 ? book.short : undefined },
     { at: 4, name: '도전', value: ask?.label },
   ];
-  const label = (c: (typeof crumbs)[number]) => (c.value ? `${c.name}(${c.value})` : c.name);
 
   return <section className="qp fp" aria-label="문제 고르기" ref={panel}>
     <header className="qp-head fp-head">
       {step > first && <Button size="small" variant="ghost" aria-label="뒤로" onClick={() => setStep((step - 1) as Step)}><ArrowLeft size={16} aria-hidden /></Button>}
-      <nav className="fp-crumbs" aria-label="고른 것">
-        {crumbs.map((c, i) => <span key={c.at} className="fp-crumb">
-          {i > 0 && <span className="fp-sep" aria-hidden>›</span>}
-          {c.at < step && c.at >= first
-            ? <button type="button" onClick={() => setStep(c.at)}>{label(c)}</button>
-            : <span className={c.at === step ? 'now' : c.at > step ? 'later' : ''} aria-current={c.at === step ? 'step' : undefined}>{label(c)}</span>}
-        </span>)}
-      </nav>
+      <ol className="fp-steps" aria-label="고른 것">
+        {crumbs.map((c) => {
+          const inner = <><small>{c.name}</small><span>{c.value ?? ' '}</span></>;
+          const cls = c.at === step ? 'now' : c.at > step ? 'later' : '';
+          return <li key={c.at} className={cls} aria-current={c.at === step ? 'step' : undefined}>
+            {c.at < step && c.at >= first ? <button type="button" onClick={() => setStep(c.at)} aria-label={`${c.name} ${c.value ?? ''} 다시 고르기`}>{inner}</button> : <div>{inner}</div>}
+          </li>;
+        })}
+      </ol>
     </header>
     <div className="fp-list">
       {step === 1 && hasScope && <>
@@ -111,8 +111,9 @@ export function FormatPick({ snap, unitIds, tree, scopeIds, onScope, startFormat
       })}</div>}
     </div>
     {/* 바로 시작하지 않고 펫쌤이 한 번 묻는다. [취소] 왼쪽, [시작] 오른쪽 */}
-    <Modal open={!!ask} title={crumbs.map(label).join(' › ')} onClose={() => setAsk(null)}
+    <Modal open={!!ask} title="도전!" onClose={() => setAsk(null)}
       actions={<><Button onClick={() => setAsk(null)}>취소</Button><Button variant="primary" onClick={() => { if (ask) onPick(format, book.id, ask.id); }}>시작</Button></>}>
+      {ask && <p className="fp-ask-what muted">{[snap.subject.name, formatLabel(format), book.short, ask.label].join(' · ')}</p>}
       {ask && <div className="fp-ask">
         <PetFace voice={voice} size={56} />
         <p className="fp-ask-bubble"><b>{PETS[voice].name}</b><br />{ASK[voice](ask.what, ask.n)}</p>
