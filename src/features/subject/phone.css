@@ -46,7 +46,7 @@
   .subject-grid .col-1 { display: none; }
   /* 서랍은 아래 막대 위에서 멈춘다 — ☰를 다시 눌러 닫을 수 있게 */
   .subject-grid .col-1.toc-open { display: block; position: fixed; top: var(--header-height); left: 0; bottom: var(--tools-height); z-index: 45; width: min(86vw, 340px); max-height: none; overflow-y: auto; border-right: 1px solid var(--color-border); border-bottom: 0; box-shadow: var(--shadow-card); }
-  .toc-backdrop { display: block; position: fixed; inset: var(--header-height) 0 var(--tools-height) 0; z-index: 44; border: 0; padding: 0; background: rgb(0 0 0 / 0.35); cursor: pointer; }
+  .toc-backdrop { display: block; position: fixed; inset: var(--header-height) 0 var(--tools-height) 0; z-index: 44; border: 0; padding: 0; background: var(--color-backdrop-soft); cursor: pointer; }
 
   /* C 본문: 화면 폭을 다 쓴다, 포스트잇은 단원 아래 */
   .col-2 { padding: var(--space-3) var(--space-3) var(--space-6); }
@@ -65,7 +65,7 @@
   /* E 3열: 할 일이 있을 때만 아래 시트, 포스트잇뿐이면 숨김 */
   .subject-grid .col-3.sheet-idle { display: none; }
   /* 시트는 목차 서랍처럼 머리줄과 아래 막대 사이(2행)에만 — 막대의 ⚔️를 다시 눌러 닫을 수 있게 */
-  .subject-grid .col-3.sheet { position: fixed; left: 0; right: 0; bottom: var(--tools-height); z-index: 50; max-height: calc(100dvh - var(--header-height) - var(--tools-height)); overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--color-border); border-bottom: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; box-shadow: 0 -8px 28px rgb(0 0 0 / 0.18); padding: var(--space-4) var(--space-3); }
+  .subject-grid .col-3.sheet { position: fixed; left: 0; right: 0; bottom: var(--tools-height); z-index: 50; max-height: calc(100dvh - var(--header-height) - var(--tools-height)); overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--color-border); border-bottom: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; box-shadow: var(--shadow-sheet); padding: var(--space-4) var(--space-3); }
   .subject-grid .col-3.sheet::before { content: ''; display: block; width: 40px; height: 4px; margin: -6px auto var(--space-3); border-radius: 2px; background: var(--color-border-strong, var(--color-border)); }
 }
 
