@@ -10,6 +10,7 @@ import { MediaList } from '../images';
 import { PETS } from '../notes/pets';
 import { useSubjectView } from '../notes/view';
 import './QuizPanel.css';
+import { LeaveSolve } from './LeaveSolve';
 import { useSolveFocus } from './useSolveFocus';
 
 type Props = {
@@ -243,7 +244,7 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
     {peek && <div className="solve-peek-clock" role="progressbar" aria-label="개념 보기 남은 시간" ><span key={peekUntil} style={{ animationDuration: `${PEEK_MS}ms` }} /></div>}
     <header className="solve-progress">
       {/* 한 줄: 지금 문제의 단원 · 몇 번째 · 닫기 (유형·문제집·범위 이름은 고를 때 이미 봤으니 다시 쓰지 않는다) */}
-      <div className="solve-heading"><span className="solve-where" title={title ?? scopeTitle}>{quiz && !ended ? snap.nodes.find((n) => n.id === quiz.nodeId)?.label : scopeTitle}</span>{!ended && quiz && <span className="solve-count">{at + 1} / {quizzes.length}</span>}{onClose && <Button size="small" variant="ghost" onClick={() => { setPeekUntil(0); onClose(); }} aria-label="문제 닫기">×</Button>}</div>
+      <div className="solve-heading"><span className="solve-where" title={title ?? scopeTitle}>{quiz && !ended ? snap.nodes.find((n) => n.id === quiz.nodeId)?.label : scopeTitle}</span>{!ended && quiz && <span className="solve-count">{at + 1} / {quizzes.length}</span>}{onClose && <Button size="small" variant="ghost" onClick={() => { if (quiz && !ended) setConfirm(true); else { setPeekUntil(0); onClose(); } }} aria-label="문제 닫기">×</Button>}</div>
       {!ended && quiz && <>
         <div className={`solve-track ${turn?.phase === 'name' ? 'is-name' : ''}`} ref={track} aria-label={`단원 진행도 ${unitAt + 1} / ${unitQuestions.length}`}>
           {turn?.phase === 'name' && <span className="solve-turn-name"><b style={{ animationDuration: `${TURN_NAME_MS}ms` }}>{turn.label}</b></span>}
@@ -295,7 +296,8 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
       </article>}
     </div>
     {!ended && quiz && <footer className="solve-nav" ref={nav}><Button variant="ghost" disabled={busy || at === 0 || ended} onClick={() => move(-1)}>‹ 이전</Button><Button variant="ghost" aria-label="개념으로 돌아가기" onClick={() => setConfirm(true)}>📖</Button><Button variant="primary" disabled={busy || ended || !quiz || (mustPick && !!session?.reveal)} onClick={() => move(1)}>다음 ›</Button></footer>}
-    <Modal open={confirm} title="개념으로 돌아갈까요?" onClose={() => setConfirm(false)} actions={<><Button onClick={() => setConfirm(false)}>계속 풀기</Button><Button variant="primary" onClick={leave}>개념으로</Button></>}><p>지금까지 고른 답과 오답 메모는 남아 있어요.</p></Modal>
+    {/* 📖·×로 나가도 머리줄 버튼과 같은 팝업·같은 기능(개념으로) */}
+    <LeaveSolve open={confirm} onStay={() => setConfirm(false)} onLeave={leave} />
     <Modal open={askPeek} title="컨닝할까요?" onClose={() => setAskPeek(false)} actions={<><Button onClick={() => setAskPeek(false)}>취소</Button><Button variant="primary" onClick={startPeek}>볼래요</Button></>}><p>이 문제가 묻는 개념을 {PEEK_MS / 1000}초 보여 줘요. 남은 횟수 <b>{peeksLeft}</b> / {PEEKS}</p></Modal>
   </section>;
 }

@@ -12,9 +12,8 @@ import { ancestorsOf, buildTree, computeMastery, currentExam, findNode, quizBloc
 import { useAssetUrls, useData, useSubjectSnapshot } from '../../data/DataProvider';
 import { isPetVoice, type Id, type PetVoice, type Quiz, type QuizFormat } from '../../types/schema';
 import { QUIZ_FORMAT_LABEL } from '../../types/schema';
-import { Button, Modal } from '../../ui';
-import { PetFace } from './notes/Pet';
-import { PETS } from './notes/pets';
+import { Button } from '../../ui';
+import { LeaveSolve } from './quiz/LeaveSolve';
 import { Postits } from './notes/Postits';
 import { Workbook } from './quiz/Workbook';
 import { FormatPick } from './quiz/FormatPick';
@@ -39,13 +38,6 @@ import './settings.css';
 type Side = { kind: 'postit' } | { kind: 'settings' } | { kind: 'solve'; scopeIds: Id[]; visit: number; format?: QuizFormat | null; set?: string | null; making?: boolean; filter?: QuizFilter; back?: QuizFormat | null };
 // back: 풀기·만들기를 닫고 돌아오면 문제 고르기를 이 유형의 ③ 문제집부터 보여 준다
 
-
-// 풀이를 그만둘지 물을 때 펫쌤 말 (딱쌤·다정쌤 존댓말, 야야쌤 반말)
-const LEAVE_SAY: Record<PetVoice, string> = {
-  ttak: '여기서 그만두면 풀이가 멈춰요. 푼 문제 기록은 남아요.',
-  dajeong: '여기서 멈춰도 괜찮아요. 지금까지 푼 기록은 남아 있어요.',
-  yaya: '벌써 가? 푼 건 기록에 남아.',
-};
 
 // 마지막으로 읽던 단원 — 이 브라우저에만 기억 (없거나 막혀 있으면 전체 범위 맨 앞)
 const lastUnitKey = (subjectId: Id) => `wingwing.lastUnit.${subjectId}`;
@@ -100,8 +92,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const [peekQuiz, setPeekQuiz] = useState<Quiz | undefined>();
   // PC: 가려진 2열을 누르면 풀이 패널에 "컨닝할까요?"를 묻게 한다 (누를 때마다 1씩)
   const [peekAsk, setPeekAsk] = useState(0);
-  // 풀이 중에 다른 곳(🏠·목차·📒·⚔️·⚙️)을 누르면 바로 가지 않고, 어디로 가는지 알려 주고 그만둘지 묻는다
-  const [leave, setLeave] = useState<{ to: string; go: () => void } | null>(null);
+  // 풀이 중에 다른 곳(🏠·목차·📒·⚔️·⚙️)을 누르면 바로 가지 않고 "풀이를 나갈까요?"를 묻는다 — 어느 버튼이든 같은 팝업, 같은 기능
+  const [leaveAsk, setLeaveAsk] = useState(false);
   const onCurrentQuiz = useCallback((quiz: Quiz | undefined, graded: boolean) => { setSolvingQuiz({ quiz, graded }); if (quiz) setFocusUnitId(quiz.nodeId); }, []);
 
   const tree = useMemo(() => (snap ? buildTree(snap.nodes) : []), [snap]);
@@ -182,9 +174,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const closeSheet = () => { if (sheetOpen) setSide({ kind: 'postit' }); };
   const closeAll = () => { setTocOpen(false); if (!(side.kind === 'solve' && side.making)) closeSheet(); };
 
-  // 다 풀기 전(지금 문제가 있음)에만 묻는다. 다 풀고 결과 화면이면 바로 간다
-  const guard = (to: string, go: () => void) => { if (solvingQuiz.quiz) setLeave({ to, go }); else go(); };
-  const stopSolve = () => { setSide({ kind: 'postit' }); setNotePick(null); setPeekQuiz(undefined); };
+  // 다 풀기 전(지금 문제가 있음)에만 묻는다. [나가기]는 누른 버튼과 상관없이 풀이만 끝내고 개념으로 (goConcept). 다 풀고 결과 화면이면 버튼대로 바로 간다
+  const guard = (go: () => void) => { if (solvingQuiz.quiz) setLeaveAsk(true); else go(); };
 
   const help = () => { setTab('study'); setSide({ kind: 'postit' }); setTouring(true); };
 
@@ -213,7 +204,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     <SubjectViewContext.Provider value={{ canEdit, showNotes, setShowNotes: pickNotes, voice, showSources }}>
     <div className={`subject ${mobileSolve ? 'has-solve' : ''}`} style={{ '--text-scale': textScale } as CSSProperties}>
       <header className="subject-top" inert={mobileSolve || undefined}>
-        <button className="subject-back" onClick={() => guard('홈', onHome)} aria-label="홈으로" title="홈으로"><Home size={18} aria-hidden /></button>
+        <button className="subject-back" onClick={() => guard(onHome)} aria-label="홈으로" title="홈으로"><Home size={18} aria-hidden /></button>
         {/* 폰 머리줄용 빈칸(🏠 ↔ ⚙️). PC에선 📒 뒤 빈칸이 대신한다 */}
         <span className="subject-spacer spacer-phone" />
         {/* PC는 머리줄에 그대로(display: contents), 폰은 화면 아래 고정 막대 */}
@@ -224,7 +215,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
         </button>
         {/* 📒 개념 ↔ 오답노트를 버튼 하나로 오간다 (켜지면 오답노트) */}
         <button type="button" data-tour="notes" className={`magic-btn ${tab === 'notes' ? 'notes-on' : ''}`} aria-pressed={tab === 'notes'}
-          onClick={() => guard(tab === 'notes' ? '개념' : '오답노트', () => { setTocOpen(false); closeSheet(); if (solvingQuiz.quiz) stopSolve(); setTab(tab === 'notes' ? 'study' : 'notes'); })}
+          onClick={() => guard(() => { setTocOpen(false); closeSheet(); setTab(tab === 'notes' ? 'study' : 'notes'); })}
           aria-label={tab === 'notes' ? '개념으로 돌아가기' : '오답노트 열기'}
           title={tab === 'notes' ? '📖 개념으로 돌아가기' : '📒 오답노트'}>
           {/* 지금 보는 쪽 책이 앞 (개념 = 파랑, 오답노트 = 빨강). 버튼 이름은 aria-label이 말한다 */}
@@ -234,12 +225,12 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
         <span className="subject-spacer spacer-pc" />
         <span className="listen-host" ref={setListenHost} />
         <button data-tour="challenge" className={`magic-btn ${side.kind === 'solve' ? 'on' : ''}`} disabled={!tree.length}
-          onClick={() => guard('개념', () => { setTab('study'); setTocOpen(false); if (side.kind === 'solve') setSide({ kind: 'postit' }); else challenge(); })}
+          onClick={() => guard(() => { setTab('study'); setTocOpen(false); if (side.kind === 'solve') setSide({ kind: 'postit' }); else challenge(); })}
           aria-label="문제 도전: 지금 범위의 문제 풀기" title={tree.length ? '⚔️ 문제 도전: 목차에서 고른 범위(없으면 지금 단원)의 문제 풀기' : '목차가 생기면 문제를 풀 수 있어요'}>
           ⚔️
         </button>
         </div>
-        <SettingsButton open={side.kind === 'settings'} onToggle={() => guard('설정', () => { setTab('study'); setTocOpen(false); setSide(side.kind === 'settings' ? { kind: 'postit' } : { kind: 'settings' }); })} />
+        <SettingsButton open={side.kind === 'settings'} onToggle={() => guard(() => { setTab('study'); setTocOpen(false); setSide(side.kind === 'settings' ? { kind: 'postit' } : { kind: 'settings' }); })} />
       </header>
       {touring && tab === 'study' && tree.length > 0 && <SubjectTour onClose={() => setTouring(false)} />}
 
@@ -253,12 +244,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
             mastery={mastery}
             selectedId={selectedId}
             openIds={openIds}
-            onSelect={(id) => guard(`${(id ? findNode(tree, id)?.label : null) ?? snap.subject.name} 개념`, () => {
-              // 풀이 중이면 범위를 바꿔 다시 풀지 않고, 풀이를 그만두고 그 목차의 개념으로 간다
-              const wasSolving = !!solvingQuiz.quiz;
-              select(id);
-              if (wasSolving) stopSolve();
-            })}
+            onSelect={(id) => guard(() => select(id))}
             footer={
               <div className="toc-foot">
                 {uploads.map((j) => (
@@ -313,16 +299,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
         )}
       </div>
 
-      <Modal open={!!leave} title="풀이를 그만둘까요?" onClose={() => setLeave(null)}
-        actions={<><Button onClick={() => setLeave(null)}>계속 풀기</Button><Button variant="primary" onClick={() => { const l = leave; setLeave(null); l?.go(); }}>그만두고 이동</Button></>}>
-        {leave && <>
-          <p className="leave-to">가는 곳: <b>{leave.to}</b></p>
-          <div className="leave-pet">
-            <PetFace voice={voice} size={48} />
-            <p className="leave-bubble"><b>{PETS[voice].name}</b><br />{LEAVE_SAY[voice]}</p>
-          </div>
-        </>}
-      </Modal>
+      <LeaveSolve open={leaveAsk} onStay={() => setLeaveAsk(false)} onLeave={() => { setLeaveAsk(false); goConcept(); }} />
     </div>
     </SubjectViewContext.Provider>
   );
