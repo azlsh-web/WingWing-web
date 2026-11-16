@@ -59,7 +59,7 @@ export const unreadPages = (p: Processed, m: Material): number[] => {
 };
 const needsReading = (p: Processed, m: Material) => (isPdf(m) ? unreadPages(p, m).length > 0 : !p.readIds.includes(m.id));
 
-/** 다음 가공 묶음: 파일 넣은 순서대로 BATCH_PAGES까지. 저장 조각이 있는 큰 파일은 그 조각 하나만 따로 */
+/** 다음 가공 묶음: 파일 넣은 순서대로 BATCH_PAGES까지(작은 파일은 쪼개지 않음). 저장 조각이 있는 큰 파일은 그 조각 하나만 따로 */
 export function nextReadAsks(p: Processed, materials: Material[]): ReadAsk[] {
   const asks: ReadAsk[] = [];
   let budget = BATCH_PAGES;
@@ -79,8 +79,9 @@ export function nextReadAsks(p: Processed, materials: Material[]): ReadAsk[] {
       asks.push({ materialId: m.id, pdfPages: left.filter((pg) => pg <= part.through) });
       break;
     }
-    if (budget <= 0) break;
-    const take = left.slice(0, budget);
+    // 작은 파일은 쪼개지 않는다: 남은 자리에 안 들어가면 다음 zip으로 (파일 하나가 BATCH_PAGES보다 크면 그때만 나눈다)
+    if (asks.length && left.length > budget) break;
+    const take = left.slice(0, BATCH_PAGES);
     asks.push({ materialId: m.id, pdfPages: take });
     budget -= take.length;
   }

@@ -41,14 +41,20 @@ describe('할 일 정하기 (v3)', () => {
     expect(t4!.files).toContain(`노트/${p.materials.n7!.short}/7장.md`);
   });
 
-  it('작은 파일 여러 개는 zip 하나에 (100쪽까지), 넘치면 다음 zip', () => {
-    const mats = [mat('a', '01_linux.pdf', 'slides', 26), mat('b', '02_bash.pdf', 'slides', 62), mat('c', '03_git.pdf', 'slides', 40), mat('q', '퀴즈1.jpg', 'past-exam', 1)];
+  it('작은 파일 여러 개는 zip 하나에 (100쪽까지), 안 들어가는 파일은 쪼개지 않고 다음 zip', () => {
+    const mats = [mat('o', '00_강의개요.pdf', 'slides', 7), mat('a', '01_linux.pdf', 'slides', 26), mat('b', '02_bash.pdf', 'slides', 62), mat('c', '03_git.pdf', 'slides', 24), mat('q', '퀴즈1.jpg', 'past-exam', 1)];
     const p = assignShorts(emptyProcessed(), mats);
     expect(read(nextTask({ materials: mats, wb: wbOf(p), lectures: [] }))).toEqual([
-      { materialId: 'a', pdfPages: range(1, 26) }, { materialId: 'b', pdfPages: range(1, 62) }, { materialId: 'c', pdfPages: range(1, 12) },
+      { materialId: 'o', pdfPages: range(1, 7) }, { materialId: 'a', pdfPages: range(1, 26) }, { materialId: 'b', pdfPages: range(1, 62) },
     ]);
-    const p2 = { ...p, readPages: { a: range(1, 26), b: range(1, 62), c: range(1, 12) } };
-    expect(read(nextTask({ materials: mats, wb: wbOf(p2), lectures: [] }))).toEqual([{ materialId: 'c', pdfPages: range(13, 40) }, { materialId: 'q' }]);
+    const p2 = { ...p, readPages: { o: range(1, 7), a: range(1, 26), b: range(1, 62) } };
+    expect(read(nextTask({ materials: mats, wb: wbOf(p2), lectures: [] }))).toEqual([{ materialId: 'c', pdfPages: range(1, 24) }, { materialId: 'q' }]);
+  });
+
+  it('조각 없는 큰 파일(100쪽 넘음)만 나눈다', () => {
+    const mats = [mat('big', '교재.pdf', 'textbook', 250)];
+    const p = assignShorts(emptyProcessed(), mats);
+    expect(read(nextTask({ materials: mats, wb: wbOf(p), lectures: [] }))).toEqual([{ materialId: 'big', pdfPages: range(1, 100) }]);
   });
 
   it('가공이 끝나면 개념 박스가 없는 장 모두 만들기 (수업에서 다루는지 따지지 않음)', () => {
