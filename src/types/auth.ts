@@ -45,18 +45,3 @@ export type AuthProviders = {
   google: { provider: 'google'; enabled: boolean };
   naver: { provider: 'custom:naver'; enabled: boolean };
 };
-
-/** 열람자의 포스트잇 — 사용자 기록 (콘텐츠 블록이 아니다) */
-export type UserNote = {
-  id: Id;
-  userId: Id;
-  subjectId: Id;
-  nodeId?: Id;
-  blockId?: Id;
-  /** 펜툴로 고른 문구에 붙였으면: 본문 점선 밑줄 자리 (TextMark와 같은 방식) */
-  quote?: string;
-  occurrence?: number;
-  markdown: string;
-  createdAt: string;
-  updatedAt: string;
-};

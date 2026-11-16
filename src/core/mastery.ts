@@ -58,10 +58,3 @@ export function computeMastery(tree: TreeNode[], quizzes: Quiz[], attempts: Quiz
   tree.forEach(visit);
   return out;
 }
-
-/** 배지 숫자: 정답 / 전체 × 100 (반올림). 문제가 없으면 null. */
-export function masteryPercent(stat: MasteryStat | undefined): number | null {
-  if (!stat) return null;
-  const total = stat.correct + stat.wrong + stat.unsolved;
-  return total === 0 ? null : Math.round((stat.correct / total) * 100);
-}

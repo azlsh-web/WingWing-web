@@ -74,5 +74,5 @@
   .has-solve { padding-bottom: 0; }
   .has-solve .subject-tools { display: none; }
   .subject-grid .col-3.solve-full { position: fixed; inset: 0; z-index: 70; padding: 0; border: 0; border-radius: 0; max-height: none; background: var(--color-surface); }
-  .col-3.solve-full > .fp, .col-3.solve-full > .mq { min-height: 100%; padding: var(--space-4); }
+  .col-3.solve-full > .fp { min-height: 100%; padding: var(--space-4); }
 }

@@ -49,4 +49,3 @@ export const authAPIService = {
     if (error) throw error;
   },
 };
-export { api as authAPI };
