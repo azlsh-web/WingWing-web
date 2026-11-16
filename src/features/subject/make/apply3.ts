@@ -9,10 +9,9 @@ import { positionBetween } from '../../../core/position';
 import type { DataPort } from '../../../data/port';
 import type { AIApplyJob, ApplyPlan, BlockRevision, ContentBlock, Id, LectureSession, Material, SubjectSnapshot } from '../../../types/schema';
 import { PROTOCOL } from '../../../types/schema';
-import { applyChapter } from './apply';
+import { applyChapter, type ChapterCheck } from './apply';
 import type { MakeCheck } from './makeresult';
 import { mergeRead, type ReadCheck } from './readresult';
-import type { ChapterCheck } from './take';
 import type { LectureNote, Workbench } from './workbench';
 
 type Step = (s: string) => void;
@@ -74,7 +73,10 @@ export async function applyMake(port: DataPort, subjectId: Id, wb: Workbench, ch
     onStep(`${r.chapter} 반영하는 중…`);
     const c: ChapterCheck = { chapter: r.chapter, got: Object.keys(r.files), files: r.files, lectures: [], report: r.report, parsed: r.parsed, missing: [] };
     const r2 = await reflectChapter(port, next, c, materials, sessions, onStep);
-    next = r2.wb;
+    // 장 이름은 처음엔 파일 첫 쪽 제목 — 만든 개념 박스의 장 이름으로 바꾼다 ("1장 Linux 명령어와 Vim" → "Linux 명령어와 Vim")
+    const label = r.parsed.chapters[0]?.label.replace(/^\d+장\s*/, '').trim();
+    const ch = r2.wb.processed.chapters[r.chapter];
+    next = label && ch ? { ...r2.wb, processed: { ...r2.wb.processed, chapters: { ...r2.wb.processed.chapters, [r.chapter]: { ...ch, title: label } } } } : r2.wb;
     done.skipped.push(...r2.skipped);
     done.chapters.push(r.chapter);
   }

@@ -282,7 +282,7 @@ function Supplement({ node, piece, snap, urls, onActive, onListen }: {
 }
 
 /** "2026-10-30" → "10/30" */
-const mmdd = (date?: string) => (date ? `${Number(date.slice(5, 7))}/${date.slice(8, 10)}` : '');
+const mmdd = (date?: string) => (date ? `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))}` : '');
 
 /** v2 단원 카드: 제목 → 항목(▸)마다 [그림·본문·출처] → 그 항목의 펫쌤 설명 */
 function ItemsBox({ unit, snap, urls, onActive, onListen }: {

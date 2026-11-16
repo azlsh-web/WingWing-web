@@ -21,6 +21,8 @@ export type TaskView = {
   why: string;
   /** zip을 이미 받았으면 그때(예: "11/16 14:20") — 결과를 기다리는 중 */
   gotZipAt?: string;
+  /** 이번에 보내는 것 (zip 받기 전에 늘 펼쳐 보인다) */
+  sending: { lines: { what: string; detail: string }[]; total: string };
 };
 export type ChapterRow = { key: string; title: string; concept: boolean; explain: boolean; quiz: boolean };
 export type LectureRow = { id: string; date: string; done: boolean };
@@ -37,6 +39,12 @@ export function MagicView(p: {
   onSourceFiles: (bin: Bin, files: File[]) => void;
   onGetZip: () => void;
   onResult: (files: File[]) => void;
+  /** 결과를 넣은 뒤 받은 것 미리보기 + [반영] (할 일 카드 안 3 아래) */
+  preview?: ReactNode;
+  /** 원본 넣기 아래: 사람이 할 일 카드(PPT·녹음 등)·날짜 묻기 — 있을 때만 */
+  extra?: ReactNode;
+  /** 맨 아래 (문제 신고함 등) */
+  footer?: ReactNode;
 }) {
   const empty = !Object.values(p.files).some((f) => f.length);
   const [over, setOver] = useState(false);
@@ -72,7 +80,9 @@ export function MagicView(p: {
         </section>
       )}
 
-      {!empty && (p.task ? <TaskCard task={p.task} busy={p.busy} onGetZip={p.onGetZip} onResult={p.onResult} /> : (
+      {p.extra}
+
+      {!empty && (p.task ? <TaskCard task={p.task} busy={p.busy} onGetZip={p.onGetZip} onResult={p.onResult} preview={p.preview} /> : (
         <section className="mv-done" aria-label="지금 할 일">
           <strong>다 됐어요</strong>
           <p className="muted">새 수업 전사본을 🎙 칸에 넣으면 이어서 만들어요.</p>
@@ -80,11 +90,12 @@ export function MagicView(p: {
       ))}
 
       {(p.chapters.length > 0 || p.lectures.length > 0) && <Overview chapters={p.chapters} lectures={p.lectures} />}
+      {p.footer}
     </div>
   );
 }
 
-function TaskCard({ task, busy, onGetZip, onResult }: { task: TaskView; busy: boolean; onGetZip: () => void; onResult: (f: File[]) => void }) {
+function TaskCard({ task, busy, onGetZip, onResult, preview }: { task: TaskView; busy: boolean; onGetZip: () => void; onResult: (f: File[]) => void; preview?: ReactNode }) {
   const got = !!task.gotZipAt;
   const [copied, setCopied] = useState(false);
   const copy = () => void navigator.clipboard.writeText(ONE_LINE).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); });
@@ -95,6 +106,10 @@ function TaskCard({ task, busy, onGetZip, onResult }: { task: TaskView; busy: bo
       <p className="muted">{task.why}</p>
       <ol className="mv-steps">
         <Step n={1} now={!got} done={got}>
+          <div className="mv-send" aria-label={got ? '보낸 것' : '이번에 보내는 것'}>
+            <p className="mv-send-h">{got ? '보낸 것' : '이번에 보내는 것'} <span className="muted">{task.sending.total}</span></p>
+            <ul>{task.sending.lines.map((l, i) => <li key={i}><span>{l.what}</span><span className="muted">{l.detail}</span></li>)}</ul>
+          </div>
           {got ? (
             <div className="mv-row"><span>zip을 받았어요 <span className="muted">{task.gotZipAt}</span></span><button className="mv-link" disabled={busy} onClick={onGetZip}>다시 받기</button></div>
           ) : <Button variant="primary" className="mv-big" disabled={busy} onClick={onGetZip}>zip 받기</Button>}
@@ -111,6 +126,7 @@ function TaskCard({ task, busy, onGetZip, onResult }: { task: TaskView; busy: bo
         </Step>
         <Step n={3} now={got} done={false}>
           <ResultDrop ai={task.ai} disabled={busy} onFiles={onResult} />
+          {preview}
         </Step>
       </ol>
     </section>

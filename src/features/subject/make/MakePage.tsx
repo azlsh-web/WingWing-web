@@ -1,28 +1,31 @@
 /**
- * 🪄 마술봉 (v2, 2026-11-15) — 과목 주인이 브라우저만으로(파이썬·서버 키 없이) 과목을 만든다.
- *   ① 원본 넣기 → ② 가공 zip(ChatGPT) → ③ 생성 zip(Gemini) → ④ 결과 넣기 · 검사 · 내 과목에 반영
- * 지금 할 단계 하나만 눈에 띄게 하고, 끝난 단계는 접어 둔다. 중간 결과는 서버 작업대(magic_workbench)에 둬서 다른 날·기기에서 잇는다.
- * 로컬 도구(tools/workflow/make_zip.py·take.py, server npm run workflow)와 같은 규칙 — docs/WORKFLOW.md
+ * 🪄 마술봉 v3 (docs/MAGIC_V3.md, 화면 승인 2026-11-16) — 과목 주인이 브라우저만으로 과목을 만든다.
+ *   원본 넣기 → 할 일 카드 하나(1 zip 받기 · 2 AI에 보내기 · 3 결과 zip 넣기) → 받은 것 미리보기 → [반영]
+ * 할 일은 사이트의 할 일 함수(todo.ts)가 정하고, 화면은 그것을 그대로 보인다: zip 받기 전 "이번에 보내는 것", 넣은 뒤 "받은 것".
+ * 맡긴 일(sent)은 서버 작업대에 둬서 다른 날·기기에서 결과를 넣어도 보낸 그대로와 견준다.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useData, useRefreshSubject, useSubjectSnapshot } from '../../../data/DataProvider';
-import type { Id, SubjectSnapshot } from '../../../types/schema';
+import type { Id, Material, SubjectSnapshot } from '../../../types/schema';
 import { Button, Modal } from '../../../ui';
 import { downloadBlob, makeZip, readZipEntries } from '../magic/zip';
 import { useUploads } from '../magic/uploads';
-import { applyChapter, uploadCrop } from './apply';
-import { buildGenZip, GEN_AI, genPlan, zipOrder, type Need } from './generate';
-import { canvasBlob, forgetPdfs, renderPage, slicePages } from './pdfpages';
-import { applyRead, applyToc, assignShorts, autoChapters, hasTextbook, isImage, isScanned, madeChapters, nextReadBatch, pageFile, PROCESS_AI, processState, readReadme, tocPages, tocReadme, wholeDir } from './process';
-import { AiGuide, type AiName } from './AiGuide';
+import { applyMake, applyRead } from './apply3';
+import { useIntake } from './intake';
+import type { Bin } from './judge';
+import { MagicView, type ChapterRow, type LectureRow, type SourceFile, type TaskView } from './MagicView';
+import { checkMake, type MakeCheck } from './makeresult';
+import { buildMakeZip, makeGuideVersions } from './makezip';
+import { canvasBlob, forgetPdfs, renderPage } from './pdfpages';
+import { assignShorts, isPdf } from './process';
 import { QuizInbox } from './QuizInbox';
-import { Sources } from './Sources';
-import { checkChapter, expectedFiles, sortReturned, type ChapterCheck } from './take';
-import { byChapter, nextRun, readWorkbench, type Processed, type Run, type Workbench } from './workbench';
+import { checkRead, type ReadCheck } from './readresult';
+import { buildReadZip, READ_GUIDE } from './readzip';
+import { makePreview, mmdd, readPreview, sendList } from './summary';
+import { hasConcepts, nextTask, unreadPages, type Task } from './todo';
+import { byChapter, nextRun, readWorkbench, type Workbench } from './workbench';
 import './make.css';
-
-type Step = 1 | 2 | 3 | 4;
 
 export function MakePage({ subjectId, onBack, onOpenSubject }: { subjectId: Id; onBack: () => void; onOpenSubject: (nodeId?: Id) => void }) {
   const port = useData();
@@ -35,15 +38,25 @@ export function MakePage({ subjectId, onBack, onOpenSubject }: { subjectId: Id; 
   return <Make key={subjectId} snap={snap} initial={wbQuery.data} onBack={onBack} onOpenSubject={onOpenSubject} onSaved={() => void client.invalidateQueries({ queryKey: ['workbench', subjectId] })} />;
 }
 
+/** 넣은 결과 zip을 검사한 것 — [반영]을 누를 때까지 화면에만 둔다 */
+type Got =
+  | { kind: '가공'; check: ReadCheck; images: Record<string, Blob> }
+  | { kind: '만들기'; check: MakeCheck };
+
+const BIN_OF: Record<Material['kind'], Bin> = { textbook: 'textbook', slides: 'slides', 'past-exam': 'past-exam', other: 'other' };
+const when = (iso: string) => { const d = new Date(iso); return `${d.getMonth() + 1}/${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+
 function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: SubjectSnapshot; initial: { data: Record<string, unknown>; updatedAt: string | null }; onBack: () => void; onOpenSubject: (nodeId?: Id) => void; onSaved: () => void }) {
   const port = useData();
   const refresh = useRefreshSubject();
   const [wb, setWb] = useState<Workbench>(() => readWorkbench(initial.data));
   const base = useRef(initial.updatedAt);
   const [busy, setBusy] = useState('');
-  // 방금 끝난 일 + 다음 할 일 — 알림처럼 사라지지 않고 다음 일을 시작할 때까지 아래 막대에 남는다
-  const [notice, setNotice] = useState<{ tone: 'ok' | 'bad'; text: string } | null>(null);
   const [sourceBusy, setSourceBusy] = useState('');
+  // 방금 끝난 일 + 다음 할 일 — 다음 일을 시작할 때까지 아래 막대에 남는다
+  const [notice, setNotice] = useState<{ tone: 'ok' | 'bad'; text: string } | null>(null);
+  const [got, setGot] = useState<Got | null>(null);
+  const [confirm, setConfirm] = useState<string[] | null>(null);
   const uploads = useUploads(snap.subject.id).filter((u) => u.status !== 'done' && u.status !== 'error');
   const working = busy || sourceBusy || (uploads.length ? `파일 넣는 중 — ${uploads[0]!.name} ${uploads[0]!.status === 'reading' ? `글자 읽기 ${uploads[0]!.page ?? 0}/${uploads[0]!.total ?? '?'}` : uploads[0]!.status === 'splitting' ? '큰 원본 나누기' : uploads[0]!.status === 'saving' ? '저장' : '기다리는 중'}${uploads.length > 1 ? ` (남은 파일 ${uploads.length - 1})` : ''}` : '');
   // 하는 동안 탭을 닫거나 새로 고치면 멈춘다 — 브라우저가 한 번 묻게 한다
@@ -53,17 +66,16 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
     window.addEventListener('beforeunload', stop);
     return () => window.removeEventListener('beforeunload', stop);
   }, [working]);
+
   const subject = snap.subject;
   const mats = snap.materials;
-
-  // 자료가 늘면 짧은 이름·(교재 없는 과목) 장을 붙인다 — 저장은 무언가를 할 때 함께
-  const proc: Processed = useMemo(() => autoChapters(assignShorts(wb.processed, mats), mats), [wb.processed, mats]);
-  const pstate = processState(proc, mats);
-  const plan = genPlan({ ...wb, processed: proc }, snap.lectures);
-  const lastGen = [...wb.runs].reverse().find((r) => r.kind === '생성');
-  const waitingResult = !!lastGen && !lastGen.result;
-
-  const step: Step = !mats.length ? 1 : pstate.toc || pstate.pages || pstate.whole || wb.pending ? 2 : waitingResult ? 4 : Object.keys(plan).length ? 3 : 4;
+  const intake = useIntake({ snap, onBusy: setSourceBusy, onDone: (text) => setNotice({ tone: 'ok', text }) });
+  // 자료가 늘면 짧은 이름(교재·노트1 …)을 붙인다 — 저장은 무언가를 할 때 함께
+  const proc = useMemo(() => assignShorts(wb.processed, mats), [wb.processed, mats]);
+  const wbp: Workbench = { ...wb, processed: proc };
+  const lectureDates = snap.lectures.filter((l) => l.transcriptText.trim()).map((l) => l.date).sort();
+  // 맡겨 둔 일이 있으면 그 일, 없으면 지금 할 일
+  const task: Task | null = wb.sent?.task ?? nextTask({ materials: mats, wb: wbp, lectures: lectureDates });
 
   async function save(next: Workbench) {
     const r = await port.saveWorkbench(subject.id, next as unknown as Record<string, unknown>, base.current);
@@ -71,257 +83,185 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
     setWb(next);
     onSaved();
   }
-  /** done = 끝나면 남길 "무엇이 됐고 다음엔 무엇을" 한 줄. fn이 notice를 직접 정하면 그대로 둔다 */
-  async function run(label: string, fn: () => Promise<void>, done?: string) {
+  async function run(label: string, fn: () => Promise<void>) {
     setBusy(label);
     setNotice(null);
-    try { await fn(); if (done) setNotice({ tone: 'ok', text: done }); }
+    try { await fn(); }
     catch (e) { setNotice({ tone: 'bad', text: `하지 못했어요: ${e instanceof Error ? e.message : '알 수 없는 오류'}` }); }
     finally { setBusy(''); }
   }
-  const addRun = (w: Workbench, r: Omit<Run, 'n' | 'at'>): Workbench => ({ ...w, runs: [...w.runs, { n: nextRun(w), at: new Date().toISOString(), ...r }] });
-  const setRunResult = (w: Workbench, n: number, result: string): Workbench => ({ ...w, runs: w.runs.map((r) => (r.n === n ? { ...r, result } : r)) });
 
-  // ── ② 차례 읽기 zip
-  const tocZip = () => run('차례 zip 만드는 중…', async () => {
+  // ── 1 zip 받기 (다시 받기도 같은 일·같은 번호로)
+  const getZip = () => run('zip 만드는 중…', async () => {
+    if (!task) return;
+    const n = wb.sent?.n ?? nextRun(wb);
     const files: { name: string; blob: Blob }[] = [];
-    for (const m of mats.filter((x) => x.kind === 'textbook')) {
-      const short = proc.materials[m.id]!.short;
-      if (isScanned(m)) {
-        for (const pg of tocPages(m)) { setBusy(`차례 쪽 그리는 중 ${pg}/${tocPages(m).length}`); files.push({ name: pageFile(short, pg), blob: await canvasBlob(await renderPage(port, m, pg, 1100), 'image/jpeg') }); }
-      } else {
-        const pages = await port.getMaterialPages(m.id, 1, tocPages(m).length);
-        files.push({ name: `${short}/차례.md`, blob: new Blob([pages.map((p) => `## PDF ${p.page}쪽\n\n${p.text}\n`).join('\n')]) });
+    if (task.kind === '가공') {
+      const plan = buildReadZip({ subject: subject.name, run: n, asks: task.asks, materials: mats, processed: proc });
+      for (const [name, text] of Object.entries(plan.texts)) files.push({ name, blob: new Blob([text]) });
+      for (const [i, pg] of plan.pages.entries()) {
+        setBusy(`쪽 그리는 중 ${i + 1}/${plan.pages.length}`);
+        const m = mats.find((x) => x.id === pg.materialId)!;
+        files.push({ name: pg.path, blob: await canvasBlob(await renderPage(port, m, pg.pdfPage), 'image/jpeg') });
       }
-    }
-    for (const m of mats.filter((x) => x.kind === 'slides' && !isImage(x) && !isScanned(x))) {
-      const pages = await port.getMaterialPages(m.id, 1, 2);
-      files.push({ name: `강의노트/${m.name.replace(/\.[^.]+$/, '')}.md`, blob: new Blob([pages.map((p) => p.text).join('\n').split('\n').slice(0, 60).join('\n')]) });
-    }
-    const readme = tocReadme(subject.name, proc, mats);
-    const next = addRun({ ...wb, processed: proc }, { kind: '가공-차례', ai: 'ChatGPT', chapters: [], guides: '차례 판 1', plan: '교재 차례 → 장·쪽 범위·pageOffset' });
-    await save(next);
-    downloadBlob(await makeZip([{ name: 'README.md', blob: new Blob([readme]) }, ...files]), `${subject.name}_가공_차례.zip`);
-  }, '✓ 차례 zip을 받았어요 → ChatGPT Work 모드에 그 zip과 아래 한 줄을 보내고, 돌려받은 가공_차례.json을 ② 칸에 넣어요');
-
-  const applyTocText = (text: string) => run('차례 결과 넣는 중…', async () => {
-    const r = applyToc(text, proc, mats);
-    if (r.problems.length) throw new Error(`차례 결과를 넣지 못했어요: ${r.problems.slice(0, 3).join(' · ')}`);
-    for (const m of mats.filter((x) => x.kind === 'textbook')) {
-      const off = r.processed.materials[m.id]?.pageOffset;
-      if (off !== undefined && off !== m.pageOffset) await port.updateMaterial(m.id, { pageOffset: off });
-    }
-    const last = [...wb.runs].reverse().find((x) => x.kind === '가공-차례');
-    let next: Workbench = { ...wb, processed: r.processed };
-    if (last) next = setRunResult(next, last.n, `장 ${Object.keys(r.processed.chapters).length}개`);
-    await save(next);
-    await refresh(subject.id);
-    setNotice({ tone: 'ok', text: `✓ 장 ${Object.keys(r.processed.chapters).length}개를 읽었어요 → ②에서 수업에서 다루는 장을 고른 뒤, 쪽 읽기 zip을 받아요` });
-  });
-
-  // ── ② 쪽 읽기 zip (+ zip을 못 여는 경우를 위한 쪽 PDF)
-  const readZip = (pdfOnly = false) => run('쪽 읽기 zip 만드는 중…', async () => {
-    const batch = wb.pending ?? nextReadBatch(proc, mats, nextRun(wb));
-    if (!batch) return;
-    const files: { name: string; blob: Blob }[] = [];
-    if (pdfOnly) {
-      for (const b of batch.pages) {
-        const m = mats.find((x) => x.id === b.materialId)!;
-        downloadBlob(await slicePages(port, m, b.pdfPages), `${subject.name}_${b.chapter}_쪽.pdf`);
+      for (const c of plan.copies) {
+        const m = mats.find((x) => x.id === c.materialId)!;
+        const url = await port.getMaterialFileUrl(m);
+        // 원본을 보관하지 않은 글 파일은 뽑아 둔 글자로
+        files.push({ name: c.path, blob: url ? await (await fetch(url)).blob() : new Blob([(await port.getMaterialPages(m.id)).map((p) => p.text).join('\n\n')]) });
       }
-      downloadBlob(new Blob([readReadme(subject.name, batch, proc, mats)], { type: 'text/markdown' }), `${subject.name}_쪽읽기_README.md`);
-      return;
+    } else {
+      const lectureTexts = Object.fromEntries(snap.lectures.map((l) => [l.date, l.transcriptText]));
+      const texts = buildMakeZip({ subject: subject.name, run: n, task, wb: wbp, materials: mats, lectureTexts });
+      for (const [name, text] of Object.entries(texts)) files.push({ name, blob: new Blob([text]) });
     }
-    let i = 0;
-    const total = batch.pages.reduce((n, b) => n + b.pdfPages.length, 0);
-    for (const b of batch.pages) {
-      const m = mats.find((x) => x.id === b.materialId)!;
-      for (const pg of b.pdfPages) { setBusy(`쪽 그리는 중 ${++i}/${total}`); files.push({ name: pageFile(proc.materials[m.id]!.short, pg), blob: await canvasBlob(await renderPage(port, m, pg), 'image/jpeg') }); }
+    setBusy('zip 묶는 중…');
+    const zip = await makeZip(files);
+    const at = new Date().toISOString();
+    let next: Workbench = { ...wbp, sent: { n, at, kind: task.kind, task } };
+    if (!wb.sent) {
+      const what = task.kind === '가공' ? `쪽 ${task.asks.reduce((k, a) => k + (a.pdfPages?.length ?? 1), 0)}` : [task.chapters.join('·'), task.lectures.map(mmdd).join('·')].filter(Boolean).join(' / 수업 ');
+      next = { ...next, runs: [...wb.runs, { n, at, kind: task.kind, ai: task.ai, chapters: task.kind === '만들기' ? task.chapters : [], guides: task.kind === '가공' ? `가공 판 ${READ_GUIDE.version}` : makeGuideVersions(), plan: what }] };
     }
-    for (const id of batch.whole) {
-      const m = mats.find((x) => x.id === id)!;
-      const dir = wholeDir(proc.materials[id]!.short);
-      if (isImage(m)) { const url = await port.getMaterialFileUrl(m); files.push({ name: `${dir}/${m.name}`, blob: await (await fetch(url)).blob() }); }
-      else for (let pg = 1; pg <= m.pageCount; pg++) files.push({ name: `${dir}/p${String(pg).padStart(4, '0')}.jpg`, blob: await canvasBlob(await renderPage(port, m, pg), 'image/jpeg') });
-    }
-    const readme = readReadme(subject.name, batch, proc, mats);
-    let next: Workbench = { ...wb, processed: proc, pending: batch };
-    if (!wb.pending) next = addRun(next, { kind: '가공-쪽', ai: 'ChatGPT', chapters: [...new Set(batch.pages.map((b) => b.chapter))], guides: '쪽 읽기 판 1', plan: `쪽 ${total} · 자료 ${batch.whole.length}` });
     await save(next);
-    downloadBlob(await makeZip([{ name: 'README.md', blob: new Blob([readme]) }, ...files]), `${subject.name}_가공_쪽${batch.run}.zip`);
-  }, pdfOnly ? '✓ 쪽 PDF와 README를 받았어요 → ChatGPT Work 모드에 둘 다와 아래 한 줄을 보내고, 돌려받은 가공_쪽.json을 ② 칸에 넣어요' : '✓ 쪽 읽기 zip을 받았어요 → ChatGPT Work 모드에 그 zip과 아래 한 줄을 보내고, 돌려받은 가공_쪽.json을 ② 칸에 넣어요');
-
-  const applyReadText = (text: string) => run('쪽 결과 넣는 중…', async () => {
-    if (!wb.pending) throw new Error('맡긴 쪽 읽기가 없어요');
-    const r = applyRead(text, wb.pending, proc, mats);
-    let processed = r.processed;
-    for (const [i, f] of r.newFigures.entries()) {
-      setBusy(`그림 자르는 중 ${i + 1}/${r.newFigures.length}`);
-      const old = snap.assets.find((a) => a.key === f.key);
-      const assetId = old ? old.id : await uploadCrop(port, subject.id, processed, mats, f);
-      processed = { ...processed, figures: processed.figures.map((x) => (x.key === f.key ? { ...x, assetId } : x)) };
-    }
-    const { pending: _done, ...rest } = wb;
-    void _done;
-    let next: Workbench = { ...rest, processed };
-    next = setRunResult(next, wb.pending.run, r.problems.length ? `받음 · 빠짐 ${r.problems.length}` : '받음 · 빠짐 없음');
-    await save(next);
-    await refresh(subject.id);
-    setNotice(r.problems.length
-      ? { tone: 'bad', text: `넣었어요, 그런데 확인할 것: ${r.problems.slice(0, 3).join(' · ')}` }
-      : { tone: 'ok', text: `✓ 쪽 글과 그림 ${r.newFigures.length}개를 넣었어요 → 남은 쪽이 있으면 ②에서 다음 zip, 없으면 ③ 생성 zip을 받아요` });
+    setGot(null);
+    downloadBlob(zip, `${subject.name}_${task.kind}_${n}.zip`);
+    setNotice({ tone: 'ok', text: `✓ zip을 받았어요 → ${task.ai}에 그 zip과 한 줄을 보내고, 돌려받은 zip을 3에 넣어요` });
   });
 
-  const toggleChapter = (key: string) => run('저장 중…', async () => {
-    const ch = proc.chapters[key]!;
-    await save({ ...wb, processed: { ...proc, chapters: { ...proc.chapters, [key]: { ...ch, make: !ch.make } } } });
-  });
-
-  // ── ③ 생성 zip
-  const genZip = () => run('생성 zip 만드는 중…', async () => {
-    const pageTexts: Record<Id, Record<number, string>> = {};
-    const need = new Set<Id>();
-    for (const c of madeChapters(proc)) {
-      const ch = proc.chapters[c]!;
-      for (const short of Object.keys(ch.ranges)) { const id = Object.values(proc.materials).find((m) => m.short === short)?.materialId; if (id) need.add(id); }
-      if (ch.noteId) need.add(ch.noteId);
-    }
-    for (const id of need) {
-      const m = mats.find((x) => x.id === id);
-      if (!m) continue;
-      if (isScanned(m)) pageTexts[id] = Object.fromEntries(Object.entries(proc.pageText[id] ?? {}).map(([k, v]) => [Number(k), v]));
-      else pageTexts[id] = Object.fromEntries((await port.getMaterialPages(id)).map((p) => [p.page, p.text]));
-    }
-    const z = buildGenZip({ subject: subject.name, wb: { ...wb, processed: proc }, materials: mats, lectures: snap.lectures, pageTexts });
-    if (!z) { setNotice({ tone: 'ok', text: '만들 것이 없어요' }); return; }
-    const files = Object.entries(z.files).sort(([a], [b]) => zipOrder(a, b)).map(([name, text]) => ({ name, blob: new Blob([text]) }));
-    for (const p of z.pdfs) {
-      setBusy(`${p.path} 자르는 중…`);
-      const m = mats.find((x) => x.id === p.materialId)!;
-      files.push({ name: p.path, blob: await slicePages(port, m, Array.from({ length: p.through - p.from + 1 }, (_, i) => p.from + i)) });
-    }
-    const next = addRun({ ...wb, processed: proc }, { kind: '생성', ai: 'Gemini', chapters: Object.keys(z.plan).sort(byChapter), guides: z.guides, plan: Object.entries(z.plan).map(([c, n]) => `${c}: ${n.join('·')}`).join(' / '), expect: z.plan, lectures: z.newLectures });
-    await save(next);
-    downloadBlob(await makeZip(files), `${subject.name}.zip`);
-    setNotice({ tone: 'ok', text: `✓ ${subject.name}.zip을 받았어요 → Gemini 작업 모드에 그 zip과 아래 한 줄을 보내고, 돌려받은 받은것.zip을 ④에 넣어요` });
-  });
-
-  // ── ④ 결과 넣기 · 검사 · 반영
-  const [checks, setChecks] = useState<ChapterCheck[]>([]);
-  const [confirm, setConfirm] = useState<ChapterCheck[] | null>(null);
+  // ── 3 결과 zip 넣기 → 검사 → 받은 것 미리보기
   const takeResult = (files: File[]) => run('결과 읽는 중…', async () => {
-    const entries: { name: string; text: string }[] = [];
+    const sent = wb.sent;
+    if (!sent) throw new Error('먼저 1에서 zip을 받아 AI에 보내요');
+    const texts: Record<string, string> = {};
+    const images: Record<string, Blob> = {};
+    const put = async (name: string, blob: Blob) => {
+      if (/\.(md|json|txt)$/i.test(name)) texts[name] = await blob.text();
+      else if (/\.(png|jpe?g|webp)$/i.test(name)) images[name] = blob;
+    };
     for (const f of files) {
-      if (/\.zip$/i.test(f.name)) for (const e of await readZipEntries(f)) { if (/\.md$/i.test(e.name)) entries.push({ name: e.name, text: await e.blob.text() }); }
-      else if (/\.md$/i.test(f.name)) entries.push({ name: f.name, text: await f.text() });
+      if (/\.zip$/i.test(f.name)) for (const e of await readZipEntries(f)) await put(e.name, e.blob);
+      else await put(f.name, f);
     }
-    const byCh = sortReturned(entries);
-    if (!Object.keys(byCh).length) throw new Error('결과 파일(받은것/<장>/뼈대.md 등)을 찾지 못했어요');
-    const out: ChapterCheck[] = [];
-    for (const c of Object.keys(byCh).sort(byChapter)) {
-      const ch = proc.chapters[c];
-      const note = ch?.noteId ? mats.find((m) => m.id === ch.noteId) : undefined;
-      const noteText = note && /\.(md|txt)$/i.test(note.name) ? (await port.getMaterialPages(note.id)).map((p) => p.text).join('\n') : '';
-      out.push(checkChapter({ ...wb, processed: proc }, c, byCh[c]!, mats, snap.lectures, noteText, expectedFiles(lastGen?.expect?.[c] ?? [])));
+    if (sent.task.kind === '가공') {
+      setGot({ kind: '가공', images, check: checkRead({ run: sent.n, asks: sent.task.asks, materials: mats, processed: proc, texts, images: Object.keys(images) }) });
+    } else {
+      const t = sent.task;
+      const madeConcepts = Object.fromEntries(t.made.map((c) => [c, wb.results[c]?.['개념.md'] ?? wb.results[c]?.['뼈대.md'] ?? '']));
+      setGot({ kind: '만들기', check: checkMake({ run: sent.n, chapters: t.chapters, lectures: t.lectures, processed: proc, madeConcepts, texts }) });
     }
-    setChecks(out);
-    const bad = out.filter((c) => c.report.errors.length).map((c) => c.chapter);
-    setNotice(bad.length
-      ? { tone: 'bad', text: `검사했어요: ${bad.join('·')}에 오류가 있어요 → ④의 빨간 줄을 보고 알려 주세요(오류가 있는 장은 반영하지 않아요)` }
-      : { tone: 'ok', text: `✓ 검사 통과 (${out.map((c) => c.chapter).join('·')}) → ④에서 반영을 눌러요` });
   });
 
-  const applyAll = (list: ChapterCheck[]) => run('반영하는 중…', async () => {
-    let next: Workbench = { ...wb, processed: proc };
-    const done: string[] = [];
-    for (const c of list) {
-      next = await applyChapter(port, next, c, mats, setBusy);
-      await save(next); // 장마다 저장 — 중간에 멈춰도 반영한 장은 기록에 남는다
-      done.push(c.chapter);
+  // ── [반영]
+  const apply = () => run('반영하는 중…', async () => {
+    if (!got || !wb.sent) return;
+    const n = wb.sent.n;
+    let next: Workbench;
+    let text: string;
+    if (got.kind === '가공') {
+      next = await applyRead(port, snap, wbp, got.check, mats, got.images, setBusy);
+      // 교재의 쪽 차이는 자료에도 적는다 (공부 화면의 출처 쪽 보기가 쓴다)
+      for (const m of mats) {
+        const off = next.processed.materials[m.id]?.pageOffset;
+        if (off !== undefined && off !== m.pageOffset) await port.updateMaterial(m.id, { pageOffset: off });
+      }
+      const left = got.check.problems.length;
+      next = { ...next, runs: next.runs.map((r) => (r.n === n ? { ...r, result: `쪽 ${got.check.pages.length} · 그림 ${got.check.figures.length}${left ? ` · 빠짐 ${left}` : ''}` } : r)) };
+      text = `✓ 쪽 ${got.check.pages.length}개 · 그림 ${got.check.figures.length}개를 넣었어요${left ? ` — 빠진 쪽은 다음 zip으로 다시 보내요` : ''}`;
+    } else {
+      const r = await applyMake(port, subject.id, wbp, got.check, mats, snap.lectures, setBusy);
+      next = { ...r.wb, runs: r.wb.runs.map((x) => (x.n === n ? { ...x, result: `반영 ${[...r.done.chapters, ...r.done.lectures.map(mmdd)].join('·')}${r.done.skipped.length ? ` · 뺌 ${r.done.skipped.join('·')}` : ''}` } : x)) };
+      delete next.sent;
+      text = `✓ ${[...r.done.chapters, ...r.done.lectures.map((d) => `${mmdd(d)} 수업`)].join(' · ')}을 반영했어요${r.done.skipped.length ? ` — 뺀 것: ${r.done.skipped.join(', ')}` : ''} → "공부 화면 보기"로 확인해요`;
     }
-    if (lastGen && !lastGen.result) {
-      const seen = [...new Set([...(next.processed.lecturesSeen ?? []), ...(lastGen.lectures ?? [])])];
-      next = setRunResult({ ...next, processed: { ...next.processed, lecturesSeen: seen } }, lastGen.n, `반영 ${done.join('·')} · ${list.map((c) => `${c.chapter} 오류 0 경고 ${c.report.warnings.length}`).join(' / ')}`);
-      await save(next);
-    }
-    setChecks((cs) => cs.filter((c) => !done.includes(c.chapter)));
+    await save(next);
+    setGot(null);
     await refresh(subject.id);
-    setNotice({ tone: 'ok', text: `✓ ${done.join('·')}을 반영했어요 → 위 "공부 화면 보기"로 확인해요` });
+    setNotice({ tone: 'ok', text });
   });
-  const askApply = (list: ChapterCheck[]) => (list.some((c) => wb.applied[c.chapter]) ? setConfirm(list) : applyAll(list));
+  // 이미 반영한 장을 다시 반영하면 그 장의 펜·포스트잇이 사라진다 — 한 번 묻는다
+  const askApply = () => {
+    const again = got?.kind === '만들기' ? got.check.chapters.filter((c) => wb.applied[c.chapter] && c.parsed && !c.report?.errors.length && !c.missing.length).map((c) => c.chapter) : [];
+    if (again.length) setConfirm(again);
+    else void apply();
+  };
+
+  // ── 화면에 넘길 모양
+  const files = Object.fromEntries((['textbook', 'slides', 'past-exam', 'lecture', 'other'] as Bin[]).map((b) => [b, [] as SourceFile[]])) as Record<Bin, SourceFile[]>;
+  for (const m of mats) files[BIN_OF[m.kind]].push({ id: m.id, name: m.name, tone: (isPdf(m) ? unreadPages(proc, m).length > 0 : !proc.readIds.includes(m.id)) ? 'wait' : 'ok' });
+  const seen = new Set(proc.lecturesSeen ?? []);
+  for (const d of lectureDates) files.lecture.push({ id: d, name: `${mmdd(d)} 수업`, tone: seen.has(d) ? 'ok' : 'wait' });
+  const chapters: ChapterRow[] = Object.keys(proc.chapters).sort(byChapter).map((c) => {
+    const r = wb.results[c] ?? {};
+    return { key: c, title: proc.chapters[c]!.title, concept: hasConcepts(wbp, c), explain: Object.keys(r).some((f) => /^(설명|펫쌤)_/.test(f)), quiz: !!r['문제.md'] };
+  });
+  const lectures: LectureRow[] = lectureDates.map((d) => ({ id: d, date: mmdd(d), done: seen.has(d) }));
+  const view: TaskView | null = task && {
+    ai: task.ai,
+    title: task.kind === '가공' ? '자료 가공 — 글과 그림 나누기' : [task.chapters.length ? `${task.chapters.join('·')} 만들기` : '', task.lectures.length ? `수업 ${task.lectures.length}개 블록` : ''].filter(Boolean).join(' + '),
+    why: task.kind === '가공'
+      ? '넣은 파일을 ChatGPT가 쪽마다 글로 옮기고 그림을 잘라요. 장 나누기와 쪽 번호는 사이트가 계산해요.'
+      : '개념 박스 · 세 쌤 설명 · 문제를 만들고, 수업마다 교수님 말씀을 그 개념 아래 블록으로 붙여요.',
+    ...(wb.sent ? { gotZipAt: when(wb.sent.at) } : {}),
+    sending: sendList(task, mats, proc, snap.lectures),
+  };
 
   return (
-    <div className="mk-page">
-      <header className="mk-head">
-        <Button variant="ghost" onClick={onBack}>← 돌아가기</Button>
-        <h1>🪄 {subject.name} 마술봉</h1>
-        {Object.keys(wb.applied).length > 0 && <Button variant="ghost" onClick={() => onOpenSubject()}>공부 화면 보기</Button>}
-      </header>
-
-      <Section n={1} now={step} title="원본 넣기" sub="칸에 맞게 넣기만 하면 사이트가 파일마다 할 일을 정해요">
-        <Sources snap={snap} readIds={proc.readIds} onBusy={setSourceBusy} onDone={(text) => setNotice({ tone: 'ok', text })} />
-      </Section>
-
-      <Section n={2} now={step} title="가공 — ChatGPT" sub={!hasTextbook(mats) && !pstate.whole ? '교재·스캔·사진이 없으면 건너뛰어요' : '스캔 교재·사진을 ChatGPT가 읽어 장·쪽·그림을 정리해요'}
-        done={!pstate.toc && !pstate.pages && !pstate.whole && !wb.pending}>
-        {pstate.toc ? (
-          <Task title="차례 읽기" ai={PROCESS_AI} hint="교재 앞쪽에서 장마다 쪽 범위를 읽어요.">
-            <Button variant="primary" disabled={!!busy} onClick={() => void tocZip()}>zip 받기</Button>
-            <Paste label="ChatGPT가 준 가공_차례.json" onText={(t) => void applyTocText(t)} disabled={!!busy} />
-          </Task>
-        ) : Object.keys(proc.chapters).length > 0 && hasTextbook(mats) && (
-          <div className="mk-chapters" role="group" aria-label="만들 장 고르기">
-            <p className="muted">수업에서 다루는 장을 눌러 고르세요.</p>
-            {Object.keys(proc.chapters).sort(byChapter).map((k) => {
-              const c = proc.chapters[k]!;
-              return <button key={k} className={`mk-ch ${c.make ? 'on' : ''}`} aria-pressed={c.make} disabled={!!busy || !!wb.applied[k]} onClick={() => void toggleChapter(k)} title={Object.entries(c.ranges).map(([s, r]) => `${s} ${r.from}-${r.through}쪽`).join(', ')}>{k} {c.title}</button>;
-            })}
-          </div>
-        )}
-        {!pstate.toc && (pstate.pages > 0 || pstate.whole > 0 || wb.pending) && (
-          <Task title={`쪽 읽기${wb.pending ? ` (맡김 ${wb.pending.run})` : ''}`} ai={PROCESS_AI} hint={`남은 것: 교재 ${pstate.pages}쪽 · 사진·스캔 ${pstate.whole}개. 한 번에 30쪽씩 맡겨요.`}>
-            <Button variant="primary" disabled={!!busy} onClick={() => void readZip()}>{wb.pending ? 'zip 다시 받기' : 'zip 받기'}</Button>
-            <Button variant="ghost" disabled={!!busy} onClick={() => void readZip(true)} title="ChatGPT가 zip 안 그림을 못 볼 때: 쪽 PDF와 README를 따로 올려요">쪽 PDF로 받기</Button>
-            {wb.pending && <Paste label="ChatGPT가 준 가공_쪽.json" onText={(t) => void applyReadText(t)} disabled={!!busy} />}
-          </Task>
-        )}
-        {proc.figures.length > 0 && <p className="muted">잘라 둔 그림 {proc.figures.filter((f) => f.assetId).length}개</p>}
-      </Section>
-
-      <Section n={3} now={step} title="생성 — Gemini" sub="뼈대·펫쌤 세 쌤·강조·문제를 지금 필요한 것만 zip 하나로" done={!Object.keys(plan).length && !waitingResult}>
-        {Object.keys(plan).length ? (
-          <Task title="지금 필요한 것" ai={GEN_AI} hint="돌려받은 받은것.zip을 ④에 넣어요.">
-            <ul className="mk-plan">{Object.keys(plan).sort(byChapter).map((c) => <li key={c}><strong>{c}</strong> {plan[c]!.map((s: Need) => <span key={s} className="mk-tag">{s}</span>)}</li>)}</ul>
-            <Button variant="primary" disabled={!!busy || step === 2} onClick={() => void genZip()}>zip 받기</Button>
-            {step === 2 && <p className="muted">② 가공을 먼저 끝내요.</p>}
-          </Task>
-        ) : <p className="muted">만들 것이 없어요. 새 강의노트·전사본을 ①에 넣으면 다시 생겨요.</p>}
-      </Section>
-
-      <Section n={4} now={step} title="결과 넣기 · 반영" sub="검사를 통과한 장만 내 과목에 들어가요">
-        <Drop label="Gemini가 준 받은것.zip" onFiles={(f) => void takeResult(f)} disabled={!!busy} />
-        {checks.map((c) => <CheckCard key={c.chapter} c={c} applied={!!wb.applied[c.chapter]} busy={!!busy} onApply={() => askApply([c])} />)}
-        {checks.length > 1 && checks.every((c) => !c.report.errors.length) && <Button variant="primary" disabled={!!busy} onClick={() => askApply(checks)}>모두 반영</Button>}
-      </Section>
-
-      <QuizInbox subjectId={subject.id} />
-
-      {wb.runs.length > 0 && (
-        <details className="mk-runs">
-          <summary>맡긴 기록 {wb.runs.length}</summary>
-          <table>
-            <thead><tr><th>번호</th><th>때</th><th>무엇</th><th>AI</th><th>지시서</th><th>결과</th></tr></thead>
-            <tbody>{[...wb.runs].reverse().map((r) => <tr key={r.n}><td>{r.n}</td><td>{r.at.slice(5, 16).replace('T', ' ')}</td><td>{r.kind} {r.plan}</td><td>{r.ai}</td><td>{r.guides}</td><td>{r.result ?? '—'}</td></tr>)}</tbody>
-          </table>
-        </details>
-      )}
-
+    <>
+      <MagicView subjectName={subject.name} files={files} lectures={lectures} chapters={chapters} task={view} busy={!!working}
+        onBack={onBack} onOpenStudy={Object.keys(wb.applied).length ? () => onOpenSubject() : undefined}
+        onSourceFiles={(bin, f) => void intake.take(bin, f)} onGetZip={() => void getZip()} onResult={(f) => void takeResult(f)}
+        extra={intake.extra}
+        preview={got && wb.sent && <Preview got={got} task={wb.sent.task} wb={wbp} mats={mats} busy={!!working} onApply={askApply} onCancel={() => setGot(null)} />}
+        footer={<QuizInbox subjectId={subject.id} />} />
       <StatusBar working={working} notice={notice} onClose={() => setNotice(null)} />
-
       <Modal open={!!confirm} title="이미 반영한 장을 다시 반영할까요?" onClose={() => setConfirm(null)}
-        actions={<><Button variant="ghost" onClick={() => setConfirm(null)}>취소</Button><Button variant="danger" onClick={() => { const l = confirm!; setConfirm(null); void applyAll(l); }}>다시 반영</Button></>}>
-        <p>{confirm?.filter((c) => wb.applied[c.chapter]).map((c) => c.chapter).join(', ')}을 다시 반영하면 그 장의 펜·포스트잇이 사라지고 오답노트가 새로 시작해요. 친구들이 쓰기 시작한 장이면 다시 반영하지 말고 공부 화면에서 ✏️로 고쳐 주세요.</p>
+        actions={<><Button variant="ghost" onClick={() => setConfirm(null)}>취소</Button><Button variant="danger" onClick={() => { setConfirm(null); void apply(); }}>다시 반영</Button></>}>
+        <p>{confirm?.join(', ')}을 다시 반영하면 그 장의 펜·포스트잇이 사라지고 오답노트가 새로 시작해요. 수업 블록은 다시 붙어요.</p>
       </Modal>
+    </>
+  );
+}
+
+/** 받은 것 미리보기 → [반영]. 틀린 것은 빼고 반영하고, 다음 할 일로 남는다 */
+function Preview({ got, task, wb, mats, busy, onApply, onCancel }: { got: Got; task: Task; wb: Workbench; mats: Material[]; busy: boolean; onApply: () => void; onCancel: () => void }) {
+  const rejected = got.check.rejected;
+  if (rejected) return <div className="mv-got" role="alert"><p className="mv-reject">{rejected}</p></div>;
+  const actions = (can: boolean, note: string) => (
+    <div className="mv-got-act">
+      <Button variant="primary" className="mv-big" disabled={busy || !can} onClick={onApply}>반영</Button>
+      <Button variant="ghost" disabled={busy} onClick={onCancel}>넣지 않기</Button>
+      {note && <span className="muted">{note}</span>}
+    </div>
+  );
+  if (got.kind === '가공' && task.kind === '가공') {
+    const r = readPreview(got.check, task, wb.processed, mats);
+    return (
+      <div className="mv-got" aria-label="받은 것">
+        <p className="mv-got-h">받은 것 <span className="muted">쪽 {r.pages}/{r.expected} · 그림 {r.figures}</span></p>
+        {r.chapters.length > 0 && <ul>{r.chapters.map((l) => <li key={l.what}><span>{l.what}</span><span className="muted">{l.detail}</span></li>)}</ul>}
+        {r.notChapters.length > 0 && <p className="muted">장이 아닌 것: {r.notChapters.join(', ')}</p>}
+        {r.problems.length > 0 && <ul className="mv-errs">{r.problems.slice(0, 12).map((p) => <li key={p}>{p}</li>)}{r.problems.length > 12 && <li>… {r.problems.length - 12}개 더</li>}</ul>}
+        {actions(r.pages > 0, r.problems.length ? '빠진 쪽은 빼고 넣고, 다음 zip으로 다시 보내요' : '')}
+      </div>
+    );
+  }
+  if (got.kind !== '만들기') return null;
+  const rows = makePreview(got.check, wb.processed);
+  const bad = rows.filter((r) => !r.ok).length;
+  return (
+    <div className="mv-got" aria-label="받은 것">
+      <p className="mv-got-h">받은 것</p>
+      <ul>
+        {rows.map((r) => (
+          <li key={r.what}>
+            <span><i className={`mv-dot ${r.ok ? 'on' : 'bad'}`} role="img" aria-label={r.ok ? '검사 통과' : '검사 오류'} />{r.what}</span>
+            <span className="muted">{r.detail}</span>
+            {r.errors.length > 0 && <ul className="mv-errs">{r.errors.slice(0, 8).map((e) => <li key={e}>{e}</li>)}{r.errors.length > 8 && <li>… {r.errors.length - 8}개 더</li>}</ul>}
+          </li>
+        ))}
+      </ul>
+      {actions(rows.some((r) => r.ok), bad ? '빨간 것은 빼고 반영하고, 다음에 다시 맡겨요' : '')}
     </div>
   );
 }
@@ -351,78 +291,3 @@ function StatusBar({ working, notice, onClose }: { working: string; notice: { to
     </div>
   );
 }
-
-function Section({ n, now, title, sub, done = false, children }: { n: Step; now: Step; title: string; sub: string; done?: boolean; children: React.ReactNode }) {
-  const current = n === now;
-  return (
-    <section className={`mk-step ${current ? 'now' : ''} ${done && !current ? 'done' : ''}`} aria-current={current ? 'step' : undefined} aria-labelledby={`mk-s${n}`}>
-      <h2 id={`mk-s${n}`}><span className="mk-num" aria-hidden>{'①②③④'[n - 1]}</span>{title}</h2>
-      <p className="muted mk-sub">{sub}</p>
-      {children}
-    </section>
-  );
-}
-
-function Task({ title, ai, hint, children }: { title: string; ai: { name: AiName; url: string }; hint: string; children: React.ReactNode }) {
-  return (
-    <div className="mk-task">
-      <div className="mk-task-head"><strong>{title}</strong><a href={ai.url} target="_blank" rel="noreferrer" className="mk-link">{ai.name} 열기 ↗</a></div>
-      <p className="muted">{hint} <b>{ai.name}의 Work(작업) 모드</b>에만 올려요(다른 AI·모드 결과와 섞지 않게).</p>
-      <AiGuide ai={ai.name} />
-      <div className="mk-row">{children}</div>
-    </div>
-  );
-}
-
-/** AI 결과 넣기: 파일(json·zip·md) 또는 채팅에 쓴 답 붙여넣기 */
-function Paste({ label, onText, disabled }: { label: string; onText: (t: string) => void; disabled: boolean }) {
-  const [text, setText] = useState('');
-  const input = useRef<HTMLInputElement>(null);
-  async function fromFiles(files: File[]) {
-    for (const f of files) {
-      if (/\.zip$/i.test(f.name)) { const e = (await readZipEntries(f)).find((x) => /\.(json|md|txt)$/i.test(x.name)); if (e) return onText(await e.blob.text()); }
-      else return onText(await f.text());
-    }
-  }
-  return (
-    <div className="mk-paste">
-      <Button size="small" disabled={disabled} onClick={() => input.current?.click()}>{label} 넣기</Button>
-      <input ref={input} type="file" accept=".json,.zip,.md,.txt" hidden onChange={(e) => { void fromFiles([...(e.target.files ?? [])]); e.target.value = ''; }} />
-      <details>
-        <summary>채팅에 답을 썼으면 붙여넣기</summary>
-        <textarea value={text} onChange={(e) => setText(e.target.value)} rows={4} aria-label={`${label} 붙여넣기`} placeholder="{ … }" />
-        <Button size="small" disabled={disabled || !text.trim()} onClick={() => onText(text)}>넣기</Button>
-      </details>
-    </div>
-  );
-}
-
-function Drop({ label, onFiles, disabled }: { label: string; onFiles: (f: File[]) => void; disabled: boolean }) {
-  const input = useRef<HTMLInputElement>(null);
-  const [over, setOver] = useState(false);
-  return (
-    <div className={`mk-drop ${over ? 'over' : ''}`} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); onFiles([...e.dataTransfer.files]); }}>
-      <Button variant="primary" disabled={disabled} onClick={() => input.current?.click()}>{label} 넣기</Button>
-      <span className="muted">또는 여기로 끌어다 놓기</span>
-      <input ref={input} type="file" accept=".zip,.md" multiple hidden onChange={(e) => { onFiles([...(e.target.files ?? [])]); e.target.value = ''; }} />
-    </div>
-  );
-}
-
-function CheckCard({ c, applied, busy, onApply }: { c: ChapterCheck; applied: boolean; busy: boolean; onApply: () => void }) {
-  const s = c.report.stats;
-  const ok = !c.report.errors.length;
-  return (
-    <section className={`mk-check ${ok ? 'ok' : 'bad'}`} aria-label={`${c.chapter} 검사`}>
-      <div className="mk-task-head">
-        <strong><i className={`mk-dot ${ok ? 'ok' : 'bad'}`} aria-label={ok ? '검사 통과' : '검사 오류'} />{c.chapter}</strong>
-        <Button size="small" variant="primary" disabled={!ok || busy} onClick={onApply}>{applied ? '다시 반영' : '반영'}</Button>
-      </div>
-      <p className="muted">단원 {s.units} · 항목 {s.items} · 펫쌤 설명 {s.supplements} · 문제 {s.quizzes} · 수업 {c.lectures.join(', ') || '없음'}</p>
-      {c.missing.length > 0 && <p className="mk-warn">안 온 파일: {c.missing.join(', ')}</p>}
-      {c.report.errors.length > 0 && <ul className="mk-errors">{c.report.errors.slice(0, 12).map((e, i) => <li key={i}>{e.file}{e.line ? `:${e.line}` : ''} {e.message}</li>)}{c.report.errors.length > 12 && <li>… {c.report.errors.length - 12}개 더</li>}</ul>}
-      {c.report.warnings.length > 0 && <details><summary>확인할 것 {c.report.warnings.length}</summary><ul>{c.report.warnings.slice(0, 30).map((w, i) => <li key={i}>{w.file}:{w.line} {w.message}</li>)}</ul></details>}
-    </section>
-  );
-}
-

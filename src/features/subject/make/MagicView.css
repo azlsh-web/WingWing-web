@@ -73,3 +73,19 @@
   .mv-chip { font-size: var(--text-xs); padding: var(--space-1) var(--space-2); gap: var(--space-1); }
   .mv-chip svg { display: none; }
 }
+
+/* 이번에 보내는 것 · 받은 것 미리보기 — 사이트가 정한 범위를 사람이 눈으로 확인 (접지 않는다) */
+.mv-send, .mv-got { display: flex; flex-direction: column; gap: var(--space-1); font-size: var(--text-sm); }
+.mv-send-h { font-weight: 600; }
+.mv-send-h .muted, .mv-got-h .muted { font-weight: 400; margin-left: var(--space-1); }
+.mv-send ul, .mv-got ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.mv-send li, .mv-got li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--space-3); padding: var(--space-1) 0; border-top: 1px solid var(--color-border); }
+.mv-send li > :first-child, .mv-got li > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.mv-got { padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg); background: var(--color-surface-2); }
+.mv-got-h { font-weight: 700; font-size: var(--text-md); }
+.mv-got li { align-items: baseline; }
+.mv-got li .mv-dot { margin-right: var(--space-2); }
+.mv-dot.bad { background: var(--color-danger); }
+.mv-errs { flex-basis: 100%; margin: var(--space-1) 0 0; padding-left: var(--space-4); color: var(--color-danger); font-size: var(--text-xs); }
+.mv-got-act { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; margin-top: var(--space-2); }
+.mv-reject { color: var(--color-danger); font-weight: 600; }

@@ -6,6 +6,7 @@
  * 원본 파일은 materials, 자른 그림은 assets에 있다. 여기엔 id·키만 둔다.
  */
 import type { Id, PetVoice } from '../../../types/schema';
+import type { Task } from './todo';
 
 /** 책 쪽 범위 (출처 {교재 140}와 같은 숫자 = 책에 찍힌 쪽. PDF 쪽 = 책 쪽 + pageOffset) */
 export type PageRange = { from: number; through: number };
@@ -75,14 +76,17 @@ export type Processed = {
   pageInfo?: Record<Id, Record<string, { printed: string; ch: string; title: string }>>;
 };
 
-/** v3: 지금 AI에 맡겨 둔 zip (결과를 넣으면 지운다). 화면은 이것으로 "zip을 받았어요"를 보인다 */
-export type Sent = { n: number; at: string; kind: '목차' | '가공' | '만들기' };
+/**
+ * v3: 지금 AI에 맡겨 둔 zip (결과를 반영하면 지운다). 화면은 이것으로 "zip을 받았어요"를 보이고,
+ * 결과는 다시 계산한 할 일이 아니라 **보낸 그대로의 일(task)**과 견준다 — 그 사이 파일을 더 넣어도 섞이지 않게.
+ */
+export type Sent = { n: number; at: string; kind: '가공' | '만들기'; task: Task };
 
 export type Run = {
   n: number;
   at: string;
   /** 가공-차례 · 가공-쪽 · 생성 */
-  kind: '가공-차례' | '가공-쪽' | '생성';
+  kind: '가공-차례' | '가공-쪽' | '생성' | '가공' | '만들기';
   ai: 'ChatGPT' | 'Gemini';
   chapters: string[];
   /** 지시서 판 ("뼈대 판 2, 펫쌤 판 3") */
@@ -102,21 +106,11 @@ export type Applied = { jobId: Id; at: string; keys?: Record<string, Id> };
 /** v3 수업 블록 하나 (만들기 결과 수업/<날짜>/수업_<쌤>.md의 ▸ 블록). 원본은 작업대에 보관 — 장을 다시 반영하면 이것으로 다시 붙인다 */
 export type LectureNote = { chapter: string; key: string; star: boolean; voice: PetVoice; markdown: string };
 
-/** ② 쪽 읽기로 지금 맡긴 묶음 — 결과를 받을 때 무엇이 와야 하는지 안다. 결과를 넣으면 지운다 */
-export type ReadBatch = {
-  run: number;
-  /** 교재 장 쪽: 자료 id·장·PDF 쪽들 */
-  pages: { materialId: Id; chapter: string; pdfPages: number[] }[];
-  /** 통째로 읽을 자료(사진·스캔 기출·스캔 기타) */
-  whole: Id[];
-};
-
 export type Workbench = {
   processed: Processed;
   results: Record<string, Record<string, string>>;
   runs: Run[];
   applied: Record<string, Applied>;
-  pending?: ReadBatch;
   sent?: Sent;
   /** v3 수업 블록: 수업 날짜 → 받은 블록 (세 쌤 모두) */
   lectureNotes?: Record<string, LectureNote[]>;
@@ -146,8 +140,8 @@ export function readWorkbench(data: Record<string, unknown>): Workbench {
     results: obj(data.results) as Workbench['results'],
     runs: Array.isArray(data.runs) ? (data.runs as Run[]) : [],
     applied: obj(data.applied) as Workbench['applied'],
-    ...(data.pending && typeof data.pending === 'object' ? { pending: data.pending as ReadBatch } : {}),
-    ...(data.sent && typeof data.sent === 'object' ? { sent: data.sent as Sent } : {}),
+    // 옛 모양(일 없이 번호만)의 맡김은 버린다 — 그 결과는 견줄 기준이 없다
+    ...(data.sent && typeof data.sent === 'object' && 'task' in data.sent ? { sent: data.sent as Sent } : {}),
     ...(Object.keys(obj(data.lectureNotes)).length ? { lectureNotes: obj(data.lectureNotes) as Workbench['lectureNotes'] } : {}),
   };
 }
