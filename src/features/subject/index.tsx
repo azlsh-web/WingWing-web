@@ -34,7 +34,7 @@ import './settings.css';
 
 
 /** 3열: 포스트잇 / ⚔️ 도전 = 지금 범위의 문제 바로 풀기 (만들기 화면 Challenge는 나중에 다시 연결) */
-type Side = { kind: 'postit' } | { kind: 'settings' } | { kind: 'solve'; scopeId: Id | null; visit: number; format?: QuizFormat | null; set?: string | null; making?: boolean; filter?: QuizFilter };
+type Side = { kind: 'postit' } | { kind: 'settings' } | { kind: 'solve'; scopeIds: Id[]; visit: number; format?: QuizFormat | null; set?: string | null; making?: boolean; filter?: QuizFilter };
 
 
 // 마지막으로 읽던 단원 — 이 브라우저에만 기억 (없거나 막혀 있으면 전체 범위 맨 앞)
@@ -68,7 +68,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const [selectedId, setSelectedId] = useState<Id | null>(target.nodeId ?? null);
   const [focusUnitId, setFocusUnitId] = useState<Id | null>(() => target.nodeId ?? loadLastUnit(target.subjectId));
   const [activeUnitId, setActiveUnitId] = useState<Id | null>(() => target.nodeId ?? loadLastUnit(target.subjectId));
-  const [side, setSide] = useState<Side>(target.challenge ? { kind: 'solve', scopeId: target.nodeId ?? null, visit: 0 } : { kind: 'postit' });
+  const [side, setSide] = useState<Side>(target.challenge ? { kind: 'solve', scopeIds: target.nodeId ? [target.nodeId] : [], visit: 0 } : { kind: 'postit' });
   const [notePick, setNotePick] = useState<Id | null>(null); // 📒 문제집에서 고른 문제
   const [phone, setPhone] = useState(() => window.matchMedia('(max-width: 760px)').matches);
   useEffect(() => {
@@ -134,15 +134,18 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     // 장·절을 고르면 읽는 단원도 그 범위의 첫 단원부터 (이전 범위의 단원이 남지 않게)
     setActiveUnitId(n?.kind === 'unit' ? n.id : null);
     // 정보는 1열 → 2열 → 3열로 흐른다: 목차를 고르면 하던 것(문제·듣기)은 처음부터, 새 범위로 다시 연다
-    if (side.kind === 'solve' && side.scopeId !== id) setSide({ ...side, scopeId: id, visit: Date.now() });
+    if (side.kind === 'solve' && side.scopeIds.join() !== (id ?? '')) setSide({ ...side, scopeIds: id ? [id] : [], visit: Date.now() });
     setNotePick(null); // 📒 문제집도 새 범위의 목록부터
   }
   const inlinePostits = side.kind === 'postit' && tree.length > 0;
-  // ⚔️ 범위: 목차에서 고른 것(장·절이면 그 아래 전체), 없으면 지금 읽는 단원
-  // 범위는 목차에서 고른 곳 그대로(과목 이름을 고르면 전체). 읽던 단원으로 좁히지 않는다
-  const challenge = () => setSide({ kind: 'solve', scopeId: selectedId, visit: Date.now() });
-  const solveScope = side.kind === 'solve' && side.scopeId ? findNode(tree, side.scopeId) : null;
-  const solveUnits = solveScope ? new Set(unitsInScope(tree, [solveScope.id]).map((u) => u.id)) : undefined;
+  // ⚔️ 범위: 처음엔 목차에서 고른 곳(과목 이름을 고르면 전체). 문제 고르기에서 여러 곳으로 바꿀 수 있다
+  const challenge = () => setSide({ kind: 'solve', scopeIds: selectedId ? [selectedId] : [], visit: Date.now() });
+  const solveIds = side.kind === 'solve' ? side.scopeIds : [];
+  const solveList = unitsInScope(tree, solveIds);
+  const solveUnits = solveIds.length ? new Set(solveList.map((u) => u.id)) : undefined;
+  const firstId = solveIds[0];
+  const firstLabel = firstId ? findNode(tree, firstId)?.label : undefined;
+  const solveTitle = !firstLabel ? snap.subject.name : solveIds.length > 1 ? `${firstLabel} 외 ${solveIds.length - 1}곳` : firstLabel;
 
   const notesUnitIds = selected ? new Set(unitsInScope(tree, [selected.id]).map((u) => u.id)) : undefined;
   const solving = side.kind === 'solve';
@@ -165,14 +168,14 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
       <SettingsPanel petOn={showNotes} onPetOn={pickNotes} voice={voice} voicesHere={voicesHere} onVoice={pickVoice} showSources={showSources} onSources={pickSources}
         textScale={textScale} onTextScale={pickScale} onHelp={help} onClose={() => setSide({ kind: 'postit' })} account={account} />
     ) : side.kind === 'solve' && side.making ? (
-      <MyQuizMaker key={side.scopeId ?? 'all'} snap={snap} units={solveScope ? unitsInScope(tree, [solveScope.id]) : unitsInScope(tree)} scopeTitle={solveScope?.label ?? snap.subject.name}
+      <MyQuizMaker key={solveIds.join() || 'all'} snap={snap} units={solveList} scopeTitle={solveTitle}
         onClose={() => setSide({ ...side, making: false, format: undefined })} />
     ) : side.kind === 'solve' && side.format === undefined ? (
-      <FormatPick snap={snap} unitIds={solveUnits} scopeTitle={solveScope?.label ?? snap.subject.name}
+      <FormatPick snap={snap} unitIds={solveUnits} scopeTitle={solveTitle} tree={tree} scopeIds={solveIds} onScope={(ids) => setSide({ ...side, scopeIds: ids })}
         onPick={(format, set, filter) => setSide({ ...side, format, set: set ?? null, filter, visit: Date.now() })}
         onMake={() => setSide({ ...side, making: true })} />
     ) : side.kind === 'solve' ? (
-      <QuizPanel key={side.visit} snap={snap} title={`⚔️ ${side.format ? QUIZ_FORMAT_LABEL[side.format] : '전부'}${side.set ? ` · ${side.set === 'official' ? 'WingWing 공식' : `✍️ ${snap.authors?.find((x) => x.id === side.set)?.nickname ?? '친구'}`}` : ''}`} scopeTitle={solveScope?.label ?? snap.subject.name} initialFilter={side.filter ?? 'auto'}
+      <QuizPanel key={side.visit} snap={snap} title={`⚔️ ${side.format ? QUIZ_FORMAT_LABEL[side.format] : '전부'}${side.set ? ` · ${side.set === 'official' ? 'WingWing 공식' : `✍️ ${snap.authors?.find((x) => x.id === side.set)?.nickname ?? '친구'}`}` : ''}`} scopeTitle={solveTitle} initialFilter={side.filter ?? 'auto'}
         unitIds={solveUnits} format={side.format} set={side.set} onCurrent={onCurrentQuiz} onPeek={setPeekQuiz} onConcept={goConcept} openBook={openBook} peekAsk={peekAsk} peekByPet={phone}
         onClose={() => setSide({ ...side, format: undefined })} urls={urls} />
     ) : (
