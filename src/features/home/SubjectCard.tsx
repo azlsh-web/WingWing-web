@@ -98,7 +98,7 @@ function RecordButton({ snap, now, onDay }: { snap: SubjectSnapshot; now: Date; 
 
 export function SubjectCard({ snap, now, side, onSide, onOpen, onMagic, flash, canEdit = true }: {
   snap: SubjectSnapshot; now: Date; side: HomeSide; onSide: (s: HomeSide) => void; onOpen: HomeScreenProps['onOpen']; flash: boolean;
-  /** 🪄 만들기 (내 과목만) */
+  /** 🪄 마술봉 (내 과목만) */
   onMagic?: HomeScreenProps['onMagic'];
   /** 열람자는 보기만: ✏️·🎙 없음, 달력 날짜는 눌러도 열지 않는다 */
   canEdit?: boolean;
@@ -114,7 +114,7 @@ export function SubjectCard({ snap, now, side, onSide, onOpen, onMagic, flash, c
       <header className="mg-head">
         <h2 title={snap.subject.name}>{snap.subject.name}</h2>
         {canEdit && <button className="mg-edit" onClick={() => setEditing(true)} aria-label="과목 정보 고치기" title="과목 정보 고치기"><Pencil size={15} aria-hidden /></button>}
-        {canEdit && onMagic && <button className="mg-edit" onClick={() => onMagic(subjectId)} aria-label="🪄 만들기" title="🪄 만들기 — 자료를 넣고 AI로 채우기"><span aria-hidden>🪄</span></button>}
+        {canEdit && onMagic && <button className="mg-edit" onClick={() => onMagic(subjectId)} aria-label="🪄 마술봉" title="🪄 마술봉 — 자료를 넣고 AI로 채우기"><span aria-hidden>🪄</span></button>}
         <span className="mg-spacer" />
         {canEdit && <RecordButton snap={snap} now={now} onDay={openDay} />}
         <button className="icon-btn primary" onClick={() => onOpen({ subjectId })} aria-label="학습 시작" title="학습 시작"><Play size={16} aria-hidden /></button>

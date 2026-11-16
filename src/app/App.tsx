@@ -4,7 +4,7 @@
  * - #/login · #/register → 로그인·가입
  * - #/admin → AdminRoute(관리자) → 관리 화면 (🪄 마술봉도 여기, #/admin?magic=<과목>이면 그 과목 🪄를 연다)
  * - #/?subject=<과목>&node=<노드> → 과목 화면을 그 노드로 (🪄 반영 뒤 바로 가기)
- * - #/make?subject=<과목> → 🪄 만들기 v2 (과목 주인만 — 서버가 주인을 확인한다)
+ * - #/make?subject=<과목> → 🪄 마술봉 v2 (과목 주인만 — 서버가 주인을 확인한다)
  * - 나머지 → ProtectedRoute(로그인) → 열람 권한이 있으면 과목, 없으면 열람 신청
  * mock 모드(VITE_DATA_SOURCE=mock, 보드 ?db=memory)는 로그인 없이 바로 과목 화면.
  */

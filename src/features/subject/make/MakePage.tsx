@@ -1,5 +1,5 @@
 /**
- * 🪄 만들기 (v2, 2026-11-15) — 과목 주인이 브라우저만으로(파이썬·서버 키 없이) 과목을 만든다.
+ * 🪄 마술봉 (v2, 2026-11-15) — 과목 주인이 브라우저만으로(파이썬·서버 키 없이) 과목을 만든다.
  *   ① 원본 넣기 → ② 가공 zip(ChatGPT) → ③ 생성 zip(Gemini) → ④ 결과 넣기 · 검사 · 내 과목에 반영
  * 지금 할 단계 하나만 눈에 띄게 하고, 끝난 단계는 접어 둔다. 중간 결과는 서버 작업대(magic_workbench)에 둬서 다른 날·기기에서 잇는다.
  * 로컬 도구(tools/workflow/make_zip.py·take.py, server npm run workflow)와 같은 규칙 — docs/WORKFLOW.md
@@ -254,7 +254,7 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
     <div className="mk-page">
       <header className="mk-head">
         <Button variant="ghost" onClick={onBack}>← 돌아가기</Button>
-        <h1>🪄 {subject.name} 만들기</h1>
+        <h1>🪄 {subject.name} 마술봉</h1>
         {Object.keys(wb.applied).length > 0 && <Button variant="ghost" onClick={() => onOpenSubject()}>공부 화면 보기</Button>}
       </header>
 

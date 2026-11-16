@@ -214,7 +214,7 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, settings }
         {!pending && !inTerm.length && (
           <div className="home-empty">
             <h2>{termLabel(term)} 과목이 없어요</h2>
-            <p className="muted">과목을 만들고 🪄 만들기에서 교재·강의노트를 넣으면 목차와 설명이 채워져요.</p>
+            <p className="muted">과목을 만들고 🪄 마술봉에서 교재·강의노트를 넣으면 목차와 설명이 채워져요.</p>
             {canEdit && <Button variant="primary" onClick={() => setCreating(true)}><Plus size={16} aria-hidden />과목 추가</Button>}
           </div>
         )}

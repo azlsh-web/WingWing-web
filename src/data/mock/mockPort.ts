@@ -548,7 +548,7 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
       return (await db()).jobs.filter((j) => j.subjectId === subjectId).sort((a, b) => b.appliedAt.localeCompare(a.appliedAt));
     },
 
-    // 🪄 만들기 작업대: 과목마다 한 덩어리 (서버의 magic_workbench와 같은 규칙 — base가 다르면 실패)
+    // 🪄 마술봉 작업대: 과목마다 한 덩어리 (서버의 magic_workbench와 같은 규칙 — base가 다르면 실패)
     async getWorkbench(subjectId) {
       return (await store.get<{ data: Record<string, unknown>; updatedAt: string }>(`workbench:${subjectId}`)) ?? { data: {}, updatedAt: null };
     },

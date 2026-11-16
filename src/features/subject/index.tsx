@@ -266,8 +266,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
                 <div className="read-empty">
                   <h2>아직 공부할 내용이 없어요</h2>
                   {onMagic ? <>
-                    <p className="muted">🪄 만들기에서 ① 원본을 넣고 ② ChatGPT ③ Gemini에 zip을 올려 ④ 결과를 넣으면 목차·설명·문제가 채워져요.</p>
-                    <Button variant="primary" onClick={() => onMagic(snap.subject.id)}>🪄 만들기</Button>
+                    <p className="muted">🪄 마술봉에서 ① 원본을 넣고 ② ChatGPT ③ Gemini에 zip을 올려 ④ 결과를 넣으면 목차·설명·문제가 채워져요.</p>
+                    <Button variant="primary" onClick={() => onMagic(snap.subject.id)}>🪄 마술봉</Button>
                   </> : <p className="muted">곧 채워져요.</p>}
                 </div>
               ) : (
@@ -295,5 +295,5 @@ export function SubjectMagic({ subjectId, onClose, onGo }: { subjectId: Id; onCl
   return <div className="col-3"><MagicPanel snap={snap} onClose={onClose} onGo={onGo} /></div>;
 }
 
-/** 🪄 만들기 v2 — 과목 주인이 원본 → 가공(ChatGPT) → 생성(Gemini) → 반영까지 (앱 셸이 #/make?subject=로 연다) */
+/** 🪄 마술봉 v2 — 과목 주인이 원본 → 가공(ChatGPT) → 생성(Gemini) → 반영까지 (앱 셸이 #/make?subject=로 연다) */
 export { MakePage } from './make/MakePage';
