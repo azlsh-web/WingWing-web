@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './app/App';
 import { setClock } from './core';
+import { BusyNotice } from './data/busy';
 import { DataProvider } from './data/DataProvider';
 import { createMockPort, memoryStore } from './data/mock/mockPort';
 import { ToastProvider } from './ui';
@@ -18,6 +19,7 @@ createRoot(document.getElementById('root')!).render(
     <DataProvider port={port}>
       <ToastProvider>
         <App />
+        <BusyNotice />
       </ToastProvider>
     </DataProvider>
   </StrictMode>,

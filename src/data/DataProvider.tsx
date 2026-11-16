@@ -5,6 +5,7 @@ import { requireSupabase } from '../config/supabase';
 import type { Id, NoteAnchor, SubjectSnapshot, TextMark } from '../types/schema';
 import { createHttpPort } from './http/httpPort';
 import type { DataPort } from './port';
+import { trackBusy } from './busy';
 import { createMockPort } from './mock/mockPort';
 
 const DataContext = createContext<DataPort | null>(null);
@@ -42,7 +43,7 @@ function createPort(): DataPort {
 
 /** port를 넘기면(테스트·보드 ?db=memory) 그 포트를 쓴다 */
 export function DataProvider({ port, children }: { port?: DataPort; children: ReactNode }) {
-  const [value] = useState<DataPort>(() => port ?? createPort());
+  const [value] = useState<DataPort>(() => trackBusy(port ?? createPort()));
   const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } }));
   return (
     <DataContext.Provider value={value}>
