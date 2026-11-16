@@ -63,8 +63,6 @@ export type Processed = {
   notChapters: Id[];
   /** ② 차례 읽기를 끝냈나 (교재가 있는 과목만 필요) */
   tocDone?: boolean;
-  /** 만들 장을 고르고 [이 장으로]를 눌렀나 (교재가 있는 과목만) */
-  picked?: boolean;
   /** ② 쪽 읽기까지 끝낸 자료(스캔 PDF·사진·기출) */
   readIds: Id[];
   /** ③에 '새 수업'으로 보낸 뒤 결과를 받은 수업 날짜 — 어느 장도 안 다뤘어도 다시 보내지 않는다 */
@@ -106,8 +104,6 @@ export type Workbench = {
   runs: Run[];
   applied: Record<string, Applied>;
   pending?: ReadBatch;
-  /** ① 원본을 다 넣었다고 사람이 눌렀나 — 그 전엔 다음 단계로 넘어가지 않는다(3회차: 8장.md를 빠뜨린 채 넘어감) */
-  sourcesDone?: boolean;
 };
 
 export const emptyProcessed = (): Processed => ({ materials: {}, chapters: {}, pageText: {}, figures: [], exercises: {}, notChapters: [], readIds: [] });
@@ -128,13 +124,11 @@ export function readWorkbench(data: Record<string, unknown>): Workbench {
       readIds: Array.isArray(p.readIds) ? (p.readIds as Id[]) : [],
       ...(Array.isArray(p.lecturesSeen) ? { lecturesSeen: p.lecturesSeen as string[] } : {}),
       ...(p.tocDone === true ? { tocDone: true } : {}),
-      ...(p.picked === true ? { picked: true } : {}),
     },
     results: obj(data.results) as Workbench['results'],
     runs: Array.isArray(data.runs) ? (data.runs as Run[]) : [],
     applied: obj(data.applied) as Workbench['applied'],
     ...(data.pending && typeof data.pending === 'object' ? { pending: data.pending as ReadBatch } : {}),
-    ...(data.sourcesDone === true ? { sourcesDone: true } : {}),
   };
 }
 
