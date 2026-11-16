@@ -17,6 +17,11 @@
 .solve-pet { position: absolute; bottom: var(--space-6); width: 60px; height: 60px; padding: var(--space-1); border: 0; background: none; cursor: pointer; }
 .solve-pet img { width: 100%; height: 100%; object-fit: contain; }
 .solve-heart, .solve-pat { position: absolute; right: 0; top: 0; color: var(--color-ok); font-size: var(--text-lg); }
+/* 밝은 진행도 점에서도 결과 기호가 보이게 한다. */
+.solve .solve-dot:is(.o, .peek, .x) { color: var(--color-accent-contrast); }
+.solve-dot.o::after { content: 'O'; }
+.solve-dot.peek::after { content: '△'; }
+.solve-dot.x::after { content: 'X'; }
 .solve-pat { color: var(--color-warn); }
 .solve-pet.joy, .solve-end-pet.joy { animation: solve-joy .65s ease-in-out 2; }
 .solve-pet.pat, .solve-end-pet.pat { animation: solve-pat 1.2s ease-in-out 2; }
@@ -40,9 +45,15 @@
 .solve-overall { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-3); padding: var(--space-3); background: var(--color-surface-2); border-radius: var(--radius); }
 .solve-overall > span { font-weight: 800; }
 .solve-nav { display: grid; grid-template-columns: 1fr auto 1fr; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-top: 1px solid var(--color-border); background: var(--color-surface); }
+/* 무채색에서도 정답과 오답을 바로 구분할 수 있게 한다. */
+.solve-choices button.right { box-shadow: inset 0 0 0 1px var(--color-ok); }
+.solve-choices button.wrong { outline: 1px dashed var(--color-danger); outline-offset: -1px; }
+.solve-choices button.right::after, .solve-choices button.wrong::after { margin-left: auto; font-size: var(--text-xs); white-space: nowrap; }
+.solve-choices button.right::after { content: '정답'; }
+.solve-choices button.wrong::after { content: '오답'; }
 .solve-nav .ui-button { min-height: 44px; }
 .solve-nav .ui-button:nth-child(2) { width: 48px; }
-.solve-note { width: 100%; resize: vertical; min-height: 72px; font: inherit; font-size: var(--text-sm); color: var(--color-text); background: var(--postit-bg); border: 1px solid var(--postit-edge); border-radius: 4px 4px 14px 4px; padding: var(--space-3) var(--space-4); box-shadow: 0 2px 6px rgb(120 100 20 / 0.12); }
+.solve-note { width: 100%; resize: vertical; min-height: 72px; font: inherit; font-size: var(--text-sm); color: var(--color-text); background: var(--postit-bg); border: 1px solid var(--postit-edge); border-radius: 4px 4px 14px 4px; padding: var(--space-3) var(--space-4); box-shadow: var(--shadow-note); }
 .solve-note::placeholder { color: var(--color-text-muted); }
 .solve-note:focus { outline: 2px solid var(--postit-edge); }
 .solve-end { display: grid; justify-items: center; align-content: center; gap: var(--space-6); min-height: 100%; padding: var(--space-6) 0; }
