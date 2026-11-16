@@ -6,12 +6,12 @@
 import { allItems, readResult, type WfParsed, type WfReport } from '../../../core';
 import type { PetVoice } from '../../../types/schema';
 import { SAMS } from './todo';
-import type { Processed } from './workbench';
+import type { LectureNote, Processed } from './workbench';
 
 const VOICE: Record<(typeof SAMS)[number], PetVoice> = { 딱쌤: 'ttak', 다정쌤: 'dajeong', 야야쌤: 'yaya' };
 
 export type ChapterResult = { chapter: string; missing: string[]; parsed?: WfParsed; report?: WfReport; files: Record<string, string> };
-export type LectureBlock = { chapter: string; key: string; star: boolean; voice: PetVoice; markdown: string };
+export type LectureBlock = LectureNote;
 export type LectureResult = { date: string; blocks: LectureBlock[]; errors: string[] };
 export type MakeCheck = { rejected?: string; chapters: ChapterResult[]; lectures: LectureResult[] };
 

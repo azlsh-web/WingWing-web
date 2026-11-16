@@ -173,9 +173,13 @@ export type PetVoice = 'ttak' | 'dajeong' | 'yaya';
 export const PET_VOICES: readonly PetVoice[] = ['ttak', 'dajeong', 'yaya'];
 export const DEFAULT_VOICE: PetVoice = 'ttak';
 export const isPetVoice = (v: unknown): v is PetVoice => typeof v === 'string' && (PET_VOICES as readonly string[]).includes(v);
-export type SupplementNote = { style: 'explain' | 'emphasis'; lectureDate?: IsoDate; voice?: PetVoice; group?: undefined };
+/**
+ * lecture = 🪄 v3 "MM/DD 수업" 블록(2026-11-16): 쌤마다 말투로 교수님이 그날 하신 말씀. lectureDate 필수, star = 교수님이 시험·중요라고 직접 말한 것(⭐).
+ * 기본 설명(explain)과 따로 쌓이고, 장을 다시 반영해도 작업대에 보관한 글로 다시 붙는다.
+ */
+export type SupplementNote = { style: 'explain' | 'emphasis' | 'lecture'; lectureDate?: IsoDate; voice?: PetVoice; star?: true; group?: undefined };
 /** 항목(concept) 꾸밈: group = 이 항목부터 시작하는 소주제 문장(강의노트의 > 줄). 다음 group이 나올 때까지 같은 소주제. 없으면 소주제 없이 이어진다 */
-export type ConceptNote = { group: string; style?: undefined; lectureDate?: undefined; voice?: undefined };
+export type ConceptNote = { group: string; style?: undefined; lectureDate?: undefined; voice?: undefined; star?: undefined };
 
 export type ContentBlock = {
   id: Id;

@@ -5,7 +5,7 @@
  *   runs      = 맡긴 기록(무엇을 언제 어느 AI에, 결과는 어땠나) — 판끼리 견준다
  * 원본 파일은 materials, 자른 그림은 assets에 있다. 여기엔 id·키만 둔다.
  */
-import type { Id } from '../../../types/schema';
+import type { Id, PetVoice } from '../../../types/schema';
 
 /** 책 쪽 범위 (출처 {교재 140}와 같은 숫자 = 책에 찍힌 쪽. PDF 쪽 = 책 쪽 + pageOffset) */
 export type PageRange = { from: number; through: number };
@@ -96,7 +96,11 @@ export type Run = {
   lectures?: string[];
 };
 
-export type Applied = { jobId: Id; at: string };
+/** keys = 개념 박스 항목 키 → 반영한 블록 id (수업 블록을 그 항목 아래에 붙일 때 쓴다) */
+export type Applied = { jobId: Id; at: string; keys?: Record<string, Id> };
+
+/** v3 수업 블록 하나 (만들기 결과 수업/<날짜>/수업_<쌤>.md의 ▸ 블록). 원본은 작업대에 보관 — 장을 다시 반영하면 이것으로 다시 붙인다 */
+export type LectureNote = { chapter: string; key: string; star: boolean; voice: PetVoice; markdown: string };
 
 /** ② 쪽 읽기로 지금 맡긴 묶음 — 결과를 받을 때 무엇이 와야 하는지 안다. 결과를 넣으면 지운다 */
 export type ReadBatch = {
@@ -114,6 +118,8 @@ export type Workbench = {
   applied: Record<string, Applied>;
   pending?: ReadBatch;
   sent?: Sent;
+  /** v3 수업 블록: 수업 날짜 → 받은 블록 (세 쌤 모두) */
+  lectureNotes?: Record<string, LectureNote[]>;
 };
 
 export const emptyProcessed = (): Processed => ({ materials: {}, chapters: {}, pageText: {}, figures: [], exercises: {}, notChapters: [], readIds: [] });
@@ -142,6 +148,7 @@ export function readWorkbench(data: Record<string, unknown>): Workbench {
     applied: obj(data.applied) as Workbench['applied'],
     ...(data.pending && typeof data.pending === 'object' ? { pending: data.pending as ReadBatch } : {}),
     ...(data.sent && typeof data.sent === 'object' ? { sent: data.sent as Sent } : {}),
+    ...(Object.keys(obj(data.lectureNotes)).length ? { lectureNotes: obj(data.lectureNotes) as Workbench['lectureNotes'] } : {}),
   };
 }
 

@@ -103,6 +103,6 @@ export async function applyChapter(port: DataPort, wb: Workbench, check: Chapter
     ...wb,
     processed: { ...processed, chapters: { ...processed.chapters, [chapter]: { ...ch, lectures: check.lectures } } },
     results: { ...wb.results, [chapter]: check.files },
-    applied: { ...wb.applied, [chapter]: { jobId: job.id, at: now } },
+    applied: { ...wb.applied, [chapter]: { jobId: job.id, at: now, keys: plan.keyToBlockId } },
   };
 }
