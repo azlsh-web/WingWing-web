@@ -32,6 +32,23 @@
 
 - 로그인·실제 관리자 화면은 현재 mock 모드에서 접근할 수 없어 직접 화면 검증하지 않았다. 공통 토큰은 해당 화면의 기존 CSS에도 적용된다.
 - 기본 lint의 중첩 작업 폴더 수집 문제는 공용 설정 담당이 정리해야 한다.
+- 다음 `main` 자동 배포에서도 테마를 유지하려면 Lead가 `c-color`의 색상 변경을 `main`에 반영해야 한다. 이번에는 기존 협업 규칙에 따라 병합·push 없이 Vercel CLI로 운영 배포했다.
+
+## 운영 배포 — 2026-11-16
+
+- 사용자 후속 지시: "배포까지 해".
+- 운영 주소: https://wingwing-web.vercel.app
+- Vercel 프로젝트: `azlsh-web/wingwing-web` (`prj_jyVt0CcIUIv1U60rTd2qIzWoiXew`).
+- 배포 ID: `dpl_CcUuQqY6JCx4n84B5c6pdCDJok1U`, 상태 `READY`, 환경 `production`, 프레임워크 Vite, 준비 시간 약 17.4초.
+- 고유 배포 주소: https://wingwing-8prmtekrk-azlsh-web.vercel.app
+- 배포 준비 중 다른 세션의 운영 변경을 발견했다. 최신 `origin/main`의 `aead4d22595e761746477bd2edec6c7ab24e0ff0`을 임시 폴더에 추출하고, 이 세션 커밋 `f1bc0fe91599a3129c54adbe2af610dac3afdfa0`의 CSS 6개 파일 변경만 적용했다. 다른 세션의 최신 기능·삭제·되돌리기를 유지했다.
+- 색상 패치 범위: `git diff --unified=0 d30b0154b8922d5e3545beafd771ce8ce37cddb1 f1bc0fe91599a3129c54adbe2af610dac3afdfa0 -- src/ui/tokens.css src/ui/ui.css src/features/home/home.css src/features/subject/subject.css src/features/subject/phone.css src/features/subject/quiz/QuizPanel.css`. 최신 소스에서 `git apply --check --unidiff-zero`를 통과한 뒤 적용했다.
+- 실제 배포 소스로 재검증: 테스트 22개 파일·110개 테스트 통과, 타입 검사·Vite 빌드 통과.
+- 기존 운영 환경 설정으로 `--prod --skip-domain` 빌드를 생성하고 HTML·CSS를 확인한 뒤 `vercel promote`로 운영 도메인에 반영했다.
+- 운영 URL HTTP 200, 스타일 파일 `/assets/index-CYF-g5SZ.css`, 배경 `rgb(16, 16, 16)`, 글자 `rgb(237, 237, 237)`, `color-scheme: dark` 확인.
+- 운영 브라우저의 기존 익명 세션으로 열람 신청 화면이 표시됐다. 해당 화면의 다크 테마를 캡처해 확인했고 브라우저 콘솔 오류는 없었다. 계정 상태나 로그인 정보는 변경하지 않았다.
+- 해당 배포의 최근 10분 Vercel 런타임 오류 로그 조회 결과 0건. 정적 프런트엔드 검사이며 Render 백엔드 전체 상태를 검증한 것은 아니다.
+- 보호된 배포 확인 과정에서 CLI가 자동 생성한 임시 검증용 우회 자격은 확인 후 폐기했다.
 
 ## 제안:
 
