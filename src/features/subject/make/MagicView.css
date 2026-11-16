@@ -1,0 +1,75 @@
+/* 🪄 마술봉 v3 — 원본(크게/한 줄) → 지금 할 일 카드 하나 → 있는 것(점). 접는 칸 없음, 버튼 테두리 없음 */
+.mv-page { max-width: 820px; margin: 0 auto; padding: var(--space-4) var(--space-4) 120px; display: flex; flex-direction: column; gap: var(--space-5); min-height: 100vh; }
+.mv-page.over { outline: 2px dashed var(--color-border-strong); outline-offset: -8px; }
+.mv-head { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.mv-head h1 { font-size: var(--text-xl); margin: 0; flex: 1; min-width: 0; }
+.mv-page h2 { margin: 0; font-size: var(--text-lg); }
+.mv-page p { margin: 0; }
+
+/* 처음: 큰 칸 다섯 */
+.mv-first { display: flex; flex-direction: column; gap: var(--space-3); }
+.mv-bins { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-3); }
+.mv-bin { font: inherit; color: inherit; cursor: pointer; text-align: left; min-height: 150px; display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-4);
+  border: 1.5px dashed var(--color-border-strong); border-radius: var(--radius-lg); background: var(--color-surface); }
+.mv-bin:hover:not(:disabled), .mv-bin.over { background: var(--color-surface-2); border-color: var(--color-accent); }
+.mv-bin-icon { font-size: 28px; line-height: 1.2; }
+.mv-bin strong { font-size: var(--text-md); }
+.mv-bin small { font-size: var(--text-xs); }
+.mv-bin-add { margin-top: auto; display: inline-flex; align-items: center; gap: var(--space-1); font-weight: 600; font-size: var(--text-sm); }
+
+/* 이미 넣은 과목: 한 줄 */
+.mv-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.mv-chip { font: inherit; font-size: var(--text-sm); color: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3);
+  border: 0; border-radius: var(--radius-pill); background: var(--color-surface-2); }
+.mv-chip.none { color: var(--color-text-muted); }
+.mv-chip b { font-weight: 700; }
+.mv-chip:hover:not(:disabled), .mv-chip.over { background: var(--color-accent-soft); outline: 1.5px dashed var(--color-accent); }
+
+/* 지금 할 일 */
+.mv-task { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-5); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-card); border: 1.5px solid var(--color-border-strong); }
+.mv-steps { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-4); }
+.mv-step { display: flex; gap: var(--space-3); align-items: flex-start; }
+.mv-n { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: var(--text-sm); background: var(--color-surface-2); color: var(--color-text-muted); }
+.mv-step.now .mv-n { background: var(--color-accent); color: var(--color-accent-contrast); }
+.mv-step.done .mv-n { background: var(--color-ok-soft); color: var(--color-ok); }
+.mv-step-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-2); padding-top: 3px; }
+.mv-row { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; font-size: var(--text-sm); }
+.mv-big { min-height: 48px; font-size: var(--text-md); padding: 0 var(--space-6); align-self: flex-start; }
+.mv-link { border: 0; background: none; padding: 0; font: inherit; font-size: var(--text-sm); color: var(--color-text-muted); text-decoration: underline; cursor: pointer; }
+.mv-ai { color: var(--color-accent); font-weight: 700; text-decoration: none; font-size: var(--text-md); }
+.mv-ai:hover { text-decoration: underline; }
+.mv-line { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--color-surface-2); font-size: var(--text-sm); }
+.mv-line > span { flex: 1; min-width: 200px; }
+.mv-drop { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); padding: var(--space-4); border: 1.5px dashed var(--color-border-strong); border-radius: var(--radius-lg); }
+.mv-step.now .mv-drop { border-color: var(--color-accent); background: var(--color-surface-2); }
+.mv-drop.over { border-color: var(--color-accent); background: var(--color-accent-soft); }
+.mv-drop .muted { font-size: var(--text-sm); }
+
+/* 다 됐어요 */
+.mv-done { padding: var(--space-5); border-radius: var(--radius-lg); background: var(--color-surface); display: flex; flex-direction: column; gap: var(--space-1); }
+.mv-done strong { font-size: var(--text-lg); }
+
+/* 있는 것 */
+.mv-have { display: flex; flex-direction: column; gap: var(--space-3); }
+.mv-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.mv-table th { text-align: center; font-weight: 500; color: var(--color-text-muted); font-size: var(--text-xs); padding: var(--space-1) var(--space-2); }
+.mv-table th:first-child, .mv-table td:first-child { text-align: left; }
+.mv-table td { text-align: center; padding: var(--space-2); border-top: 1px solid var(--color-border); }
+.mv-table th:not(:first-child), .mv-table td:not(:first-child) { width: 56px; }
+.mv-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--color-border); }
+.mv-dot.on { background: var(--color-ok); }
+.mv-lectures { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); font-size: var(--text-sm); }
+.mv-lec { display: inline-flex; align-items: center; gap: var(--space-1); }
+
+@media (max-width: 600px) {
+  .mv-page { padding: var(--space-3) var(--space-4) 120px; gap: var(--space-4); }
+  .mv-bins { grid-template-columns: 1fr 1fr; }
+  .mv-bin { min-height: 120px; }
+  .mv-task { padding: var(--space-4); }
+  .mv-big { align-self: stretch; }
+  .mv-head { gap: var(--space-1); }
+  .mv-head h1 { font-size: var(--text-lg); }
+  .mv-chips { gap: var(--space-1); }
+  .mv-chip { font-size: var(--text-xs); padding: var(--space-1) var(--space-2); gap: var(--space-1); }
+  .mv-chip svg { display: none; }
+}
