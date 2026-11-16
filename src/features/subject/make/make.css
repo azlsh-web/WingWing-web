@@ -1,14 +1,7 @@
-/* 🪄 마술봉 — 위에서 아래로 네 단계. 지금 할 단계만 테두리·그림자로 띄우고, 끝난 단계는 옅게 */
+/* 🪄 마술봉 — 지금 할 일 카드 하나만 크게, 끝난 일은 한 줄(초록 점), 앞으로 할 일은 회색 제목 */
 .mk-page { max-width: 920px; margin: 0 auto; padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-4); }
 .mk-head { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
 .mk-head h1 { font-size: var(--text-xl); margin: 0; flex: 1; min-width: 0; }
-
-.mk-step { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); }
-.mk-step.now { border-color: var(--color-accent); box-shadow: var(--shadow-card); }
-.mk-step.done { opacity: 0.72; }
-.mk-step h2 { margin: 0; font-size: var(--text-lg); display: flex; align-items: center; gap: var(--space-2); }
-.mk-num { color: var(--color-accent); font-size: var(--text-xl); line-height: 1; }
-.mk-sub { margin: 0; font-size: var(--text-sm); }
 
 .mk-bins { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: var(--space-3); }
 .mk-bin { border: 1.5px dashed var(--color-border-strong); border-radius: var(--radius); padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-2); background: var(--color-surface-2); min-width: 0; }
@@ -32,14 +25,6 @@
 .mk-link { color: var(--color-accent); font-weight: 600; text-decoration: none; }
 .mk-link:hover { text-decoration: underline; }
 
-.mk-task { display: flex; flex-direction: column; gap: var(--space-2); }
-.mk-task-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; }
-.mk-task p { margin: 0; font-size: var(--text-sm); }
-.mk-row { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
-.mk-paste { display: flex; flex-direction: column; gap: var(--space-2); flex-basis: 100%; }
-.mk-paste textarea { width: 100%; box-sizing: border-box; font: var(--text-sm) / 1.5 ui-monospace, monospace; border: 1px solid var(--color-border); border-radius: var(--radius); padding: var(--space-2); }
-.mk-paste summary, .mk-runs summary, .mk-check summary { cursor: pointer; font-size: var(--text-sm); color: var(--color-text-muted); }
-
 .mk-chapters { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .mk-chapters p { flex-basis: 100%; margin: 0; font-size: var(--text-sm); }
 .mk-ch { border: 1px solid var(--color-border); background: var(--color-surface); border-radius: var(--radius-pill); padding: var(--space-1) var(--space-3); cursor: pointer; font: inherit; font-size: var(--text-sm); }
@@ -49,22 +34,15 @@
 .mk-plan { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); font-size: var(--text-sm); }
 .mk-tag { display: inline-block; margin-left: var(--space-1); padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--color-surface-2); border: 1px solid var(--color-border); font-size: var(--text-xs); }
 
-.mk-drop { border: 1.5px dashed var(--color-border-strong); border-radius: var(--radius); padding: var(--space-4); display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
-.mk-drop.over { border-color: var(--color-accent); background: var(--color-accent-soft); }
 .mk-check { border: 1px solid var(--color-border); border-radius: var(--radius); padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-1); }
 .mk-check.bad { border-color: var(--color-danger); }
 .mk-check p { margin: 0; font-size: var(--text-sm); }
 .mk-errors { margin: 0; padding-left: var(--space-5); font-size: var(--text-sm); color: var(--color-danger); }
 .mk-warn { color: var(--color-warn); }
 
-.mk-runs table { width: 100%; border-collapse: collapse; font-size: var(--text-xs); margin-top: var(--space-2); }
-.mk-runs th, .mk-runs td { text-align: left; padding: var(--space-1) var(--space-2); border-bottom: 1px solid var(--color-border); vertical-align: top; }
-.mk-runs { overflow-x: auto; }
-
 @media (max-width: 600px) {
   .mk-page { padding: var(--space-3); }
   .mk-bins { grid-template-columns: 1fr 1fr; }
-  .mk-runs th:nth-child(5), .mk-runs td:nth-child(5) { display: none; }
 }
 
 /* 아래 고정 상태 막대 — 하는 중(파랑, 진행 막대) · 끝남(초록) · 문제(빨강). 하는 동안 무엇이 얼마나 됐는지 늘 보이게 */
@@ -83,24 +61,39 @@
 .mk-spin { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 3px solid var(--color-accent-soft); border-top-color: var(--color-accent); animation: mk-rot .8s linear infinite; }
 @keyframes mk-rot { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .mk-spin, .mk-bar.flow i { animation: none; } }
-.mk-oneline { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--color-accent-soft); font-size: var(--text-sm); }
-.mk-oneline span { flex: 1; min-width: 200px; }
 
-/* AI에 맡기는 법 — 앱 화면을 같은 배치로 다시 그린 그림 (실제 캡처는 개인 정보 때문에 쓰지 않는다) */
-.mk-guide { border: 1px solid var(--color-border); border-radius: var(--radius); padding: var(--space-2) var(--space-3); background: var(--color-surface-2); }
-.mk-guide summary { cursor: pointer; font-weight: 600; font-size: var(--text-sm); }
-.mk-guide-need { margin: var(--space-2) 0 0; font-size: var(--text-sm); color: var(--color-warn); }
-.mk-guide-steps { margin: var(--space-2) 0 0; padding-left: var(--space-5); display: flex; flex-direction: column; gap: var(--space-3); font-size: var(--text-sm); }
-.mk-guide mark { background: var(--color-highlight); color: #1d2433; padding: 0 2px; border-radius: 3px; }
-.mk-shot { margin-top: var(--space-2); display: flex; border-radius: var(--radius); overflow: hidden; background: #17171c; color: #e8e8ee; font-size: var(--text-xs); max-width: 520px; }
-.mk-shot-side { flex: none; width: 96px; padding: var(--space-2); display: flex; flex-direction: column; gap: var(--space-2); background: #1f1f26; }
-.mk-shot-side i { font-style: normal; }
-.mk-shot-main { flex: 1; min-width: 0; padding: var(--space-3); display: flex; flex-direction: column; align-items: center; gap: var(--space-2); }
-.mk-shot-title { font-size: var(--text-md); font-weight: 600; }
-.mk-seg { display: inline-flex; border-radius: var(--radius-pill); background: #2a2a33; padding: 2px; }
-.mk-seg span { padding: 2px var(--space-3); border-radius: var(--radius-pill); color: #b9b9c6; }
-.mk-seg span.pick { background: #3d3d4a; color: #fff; outline: 2px solid #ff4d4d; outline-offset: 1px; }
-.mk-input { width: 100%; box-sizing: border-box; display: flex; align-items: center; gap: var(--space-2); border-radius: var(--radius-lg); background: #26262e; padding: var(--space-2) var(--space-3); }
-.mk-ph { flex: 1; min-width: 0; color: #8d8d9a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mk-model { flex: none; outline: 2px solid #ff4d4d; outline-offset: 2px; border-radius: 4px; padding: 0 4px; }
-.mk-oneline q { flex: 1; min-width: 200px; }
+/* 흐름: 끝난 줄 · 지금 카드 · 앞으로 할 줄 */
+.mk-flow { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.mk-line { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; padding: var(--space-2) var(--space-3); font-size: var(--text-sm); }
+.mk-line.done .muted { flex: 1; min-width: 0; }
+.mk-line.later { color: var(--color-text-muted); padding-left: calc(var(--space-3) + 14px); }
+.mk-card { background: var(--color-surface); border: 1.5px solid var(--color-accent); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); }
+.mk-card h2 { margin: 0; font-size: var(--text-lg); }
+.mk-what { margin: 0; }
+.mk-next { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; padding-top: var(--space-3); border-top: 1px solid var(--color-border); font-size: var(--text-sm); }
+.mk-row { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+
+/* AI에 맡기는 세 줄: 지금 할 줄만 진하게 */
+.mk-ai { display: flex; flex-direction: column; gap: var(--space-3); }
+.mk-first { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--color-warn-soft); font-size: var(--text-sm); }
+.mk-first span { flex: 1; min-width: 220px; }
+.mk-do { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-4); }
+.mk-do > li { display: flex; gap: var(--space-3); align-items: flex-start; }
+.mk-do-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.mk-n { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; border: 2px solid var(--color-border-strong); color: var(--color-text-muted); }
+.mk-do > li.now .mk-n { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-accent-contrast); }
+.mk-do > li.done .mk-n { border-color: var(--color-ok); color: var(--color-ok); }
+.mk-do small { font-size: var(--text-xs); }
+.mk-btn-link { display: inline-flex; align-items: center; padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--color-accent); color: var(--color-accent-contrast); font-weight: 600; text-decoration: none; }
+.mk-btn-link:hover { filter: brightness(1.08); }
+.mk-text-btn { border: 0; background: none; padding: 0; font: inherit; font-size: var(--text-xs); color: var(--color-text-muted); text-decoration: underline; cursor: pointer; }
+.mk-zone { width: 100%; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: var(--space-1); padding: var(--space-5) var(--space-3); border: 2px dashed var(--color-border-strong); border-radius: var(--radius-lg); background: var(--color-surface-2); color: var(--color-text); font: inherit; cursor: pointer; }
+.mk-zone:hover, .mk-zone.over { border-color: var(--color-accent); background: var(--color-accent-soft); }
+.mk-zone:disabled { cursor: default; opacity: .6; }
+
+/* 공유 신청함(QuizInbox)·검사 카드 머리 */
+.mk-step { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); }
+.mk-step h2 { margin: 0; font-size: var(--text-lg); }
+.mk-sub { margin: 0; font-size: var(--text-sm); }
+.mk-task-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; }
+.mk-check summary { cursor: pointer; font-size: var(--text-sm); color: var(--color-text-muted); }
