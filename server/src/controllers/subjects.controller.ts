@@ -37,6 +37,9 @@ export const listNotes = asyncHandler(async (req, res) => {
 export const createNote = asyncHandler(async (req, res) => {
   res.status(201).json({ data: await records.createNote(req.params.id, req.body, req.auth!) });
 });
+export const noteUploadUrl = asyncHandler(async (req, res) => {
+  res.json({ data: await records.noteUploadUrl(req.params.id, req.auth!) });
+});
 export const updateNote = asyncHandler(async (req, res) => {
   res.json({ data: await records.updateNote(req.params.id, req.body, req.auth!) });
 });

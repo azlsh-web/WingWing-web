@@ -316,6 +316,17 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
       return blob ? URL.createObjectURL(blob) : '';
     },
 
+    // 포스트잇 그림: 경로를 그대로 IndexedDB 키로 쓴다
+    async uploadNoteImage(subjectId, blob) {
+      const path = `${subjectId}/notes/${MOCK_USER_ID}/${uuid()}`;
+      await store.set(path, blob);
+      return path;
+    },
+    async getNoteImageUrl(_subjectId, path) {
+      const blob = await store.get<Blob>(path);
+      return blob ? URL.createObjectURL(blob) : '';
+    },
+
     async uploadAsset({ blob, ...meta }) {
       const asset: Asset = { ...meta, id: uuid(), storagePath: `mock://${meta.subjectId}/${meta.key}` };
       await store.set(blobKey(asset.id), blob);
@@ -408,22 +419,27 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
       }),
 
     listNotes: async (subjectId) => ((await db()).notes ?? []).filter((n) => n.subjectId === subjectId && n.userId === MOCK_USER_ID),
-    addNote: ({ subjectId, nodeId, markdown, anchor }) =>
+    addNote: ({ subjectId, nodeId, markdown, anchor, mediaPaths }) =>
       write((d) => {
-        const note: UserNote = { id: uuid(), userId: MOCK_USER_ID, subjectId, nodeId, ...anchor, markdown, createdAt: now(), updatedAt: now() };
+        const note: UserNote = { id: uuid(), userId: MOCK_USER_ID, subjectId, nodeId, ...anchor, markdown, ...(mediaPaths?.length && { mediaPaths }), createdAt: now(), updatedAt: now() };
         d.notes = [...(d.notes ?? []), note];
         return note;
       }),
-    updateNote: (id, markdown) =>
+    updateNote: (id, { markdown, mediaPaths }) =>
       write((d) => {
         const note = (d.notes ?? []).find((n) => n.id === id && n.userId === MOCK_USER_ID);
         if (!note) throw new Error('포스트잇을 찾지 못했습니다.');
-        note.markdown = markdown;
+        if (markdown !== undefined) note.markdown = markdown;
+        if (mediaPaths) {
+          for (const p of note.mediaPaths ?? []) if (!mediaPaths.includes(p)) void store.del(p);
+          note.mediaPaths = mediaPaths;
+        }
         note.updatedAt = now();
         return { ...note };
       }),
     deleteNote: (id) =>
       write((d) => {
+        for (const p of (d.notes ?? []).find((n) => n.id === id)?.mediaPaths ?? []) void store.del(p);
         d.notes = (d.notes ?? []).filter((n) => n.id !== id);
       }),
 

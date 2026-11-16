@@ -5,6 +5,7 @@ import type { Row } from "../types/database.types";
 import HttpError from "../utils/httpError";
 import { objectBody, textField, uuid } from "../utils/input";
 import { requireRead } from "./access.service";
+import { noteFolder } from "./records.service";
 
 const URL_TTL = 60 * 60; // 서명 URL 유효 시간(초)
 /** 주인이 아닌 사람에게는 비우는 칸: 수업 기록(전사본)은 주인 것 */
@@ -54,6 +55,9 @@ export async function signedUrl(subjectId: string, body: unknown, user: AppUser)
   const download = input.download === undefined ? undefined : textField(input.download, "download", false, 300);
   if (!path.startsWith(`${subject.id}/`) || path.includes(".."))
     throw new HttpError(403, "이 과목의 파일이 아닙니다.");
+  // 포스트잇 그림은 그 사람 것: 본인과 과목 관리자(👁 이 사람으로 보기)만
+  if (path.startsWith(`${subject.id}/notes/`) && subject.owner_id !== user.id && !path.startsWith(noteFolder(subject.id, user.id)))
+    throw new HttpError(403, "다른 사람의 포스트잇 그림입니다.");
   const { data, error } = await getSupabase().storage.from(BUCKET).createSignedUrl(path, URL_TTL, download ? { download } : undefined);
   return error || !data ? "" : data.signedUrl;
 }

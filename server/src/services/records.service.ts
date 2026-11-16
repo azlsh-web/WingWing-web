@@ -2,7 +2,7 @@
  * 자기 기록 — 풀이(quiz_attempts)·북마크·메모(quiz_user_state)·펜 표시(text_marks)·포스트잇(user_notes).
  * [이론: 사용자 ID] user_id는 언제나 req.auth.id. 요청 본문의 userId는 받지 않는다.
  */
-import { getSupabase, throwDatabaseError } from "../config/supabase";
+import { BUCKET, getSupabase, throwDatabaseError } from "../config/supabase";
 import type { AppUser } from "../types/auth.types";
 import type { Row } from "../types/database.types";
 import HttpError from "../utils/httpError";
@@ -126,6 +126,34 @@ export async function listNotes(subjectId: string, user: AppUser) {
   if (error) throwDatabaseError(error);
   return (data ?? []) as Row[];
 }
+/** 내 포스트잇 그림 폴더 — 과목 그림(assets)과 따로, 사람마다 */
+export const noteFolder = (subjectId: string, userId: string) => `${subjectId}/notes/${userId}/`;
+const MAX_NOTE_IMAGES = 10;
+
+/** 그림 경로 목록: 내 폴더 안의 것만 받는다 (남의 파일·과목 그림을 내 메모에 끼워 지우지 못하게) */
+function mediaPaths(value: unknown, folder: string): string[] {
+  if (!Array.isArray(value) || value.length > MAX_NOTE_IMAGES || value.some((p) => typeof p !== "string"))
+    throw new HttpError(400, `'media_paths'는 ${MAX_NOTE_IMAGES}개 이하의 문자열 배열이어야 합니다.`);
+  const paths = value as string[];
+  if (paths.some((p) => !p.startsWith(folder) || p.includes("..") || p.length > 300))
+    throw new HttpError(403, "내 포스트잇 그림이 아닙니다.");
+  return [...new Set(paths)];
+}
+async function removeNoteFiles(paths: string[]) {
+  if (!paths.length) return;
+  const { error } = await getSupabase().storage.from(BUCKET).remove(paths);
+  if (error) console.error("[Storage] 포스트잇 그림 지우기 실패", error.message);
+}
+
+/** 포스트잇 그림 올릴 곳: 경로는 서버가 정한다 → 브라우저가 서명 URL로 바로 올린다 → 메모에 경로를 적는다 */
+export async function noteUploadUrl(subjectId: string, user: AppUser) {
+  const subject = await requireRead(user, uuid(subjectId, "과목 ID"));
+  const path = `${noteFolder(subject.id, user.id)}${crypto.randomUUID()}`;
+  const { data, error } = await getSupabase().storage.from(BUCKET).createSignedUploadUrl(path);
+  if (error || !data) throw new HttpError(503, "그림 올릴 곳을 만들지 못했습니다.");
+  return { path: data.path, token: data.token };
+}
+
 export async function createNote(subjectId: string, body: unknown, user: AppUser) {
   const subject = await requireRead(user, uuid(subjectId, "과목 ID"));
   const input = objectBody(body);
@@ -136,6 +164,7 @@ export async function createNote(subjectId: string, body: unknown, user: AppUser
     quote: input.block_id == null || input.quote == null ? null : rawText(input.quote, "quote", 2000),
     occurrence: input.block_id == null || input.quote == null ? null : intField(input.occurrence, "occurrence"),
     markdown: rawText(input.markdown, "markdown", 20000),
+    ...(input.media_paths !== undefined && { media_paths: mediaPaths(input.media_paths, noteFolder(subject.id, user.id)) }),
     subject_id: subject.id,
     user_id: user.id,
   };
@@ -143,20 +172,31 @@ export async function createNote(subjectId: string, body: unknown, user: AppUser
   if (error) throwDatabaseError(error);
   return data as Row;
 }
+/** 글·그림 고치기 (안 보낸 칸은 그대로). 빠진 그림은 Storage에서도 지운다 */
 export async function updateNote(id: string, body: unknown, user: AppUser) {
-  const markdown = rawText(objectBody(body).markdown, "markdown", 20000);
-  const { data, error } = await getSupabase()
-    .from("user_notes")
-    .update({ markdown, updated_at: new Date().toISOString() })
-    .eq("id", uuid(id, "포스트잇 ID"))
-    .eq("user_id", user.id)
-    .select("*")
-    .maybeSingle();
+  const noteId = uuid(id, "포스트잇 ID");
+  const input = objectBody(body);
+  const db = getSupabase();
+  const found = await db.from("user_notes").select("subject_id, media_paths").eq("id", noteId).eq("user_id", user.id).maybeSingle();
+  if (found.error) throwDatabaseError(found.error);
+  const before = found.data as { subject_id: string; media_paths: string[] | null } | null;
+  if (!before) throw new HttpError(404, "Note not found");
+  const oldPaths = [...(before.media_paths ?? [])];
+  const patch: Row = { updated_at: new Date().toISOString() };
+  if (input.markdown !== undefined) patch.markdown = rawText(input.markdown, "markdown", 20000);
+  const media = input.media_paths === undefined ? undefined : mediaPaths(input.media_paths, noteFolder(before.subject_id, user.id));
+  if (media) patch.media_paths = media;
+  if (input.markdown === undefined && !media) throw new HttpError(400, "markdown·media_paths 중 하나는 있어야 합니다.");
+  const { data, error } = await db.from("user_notes").update(patch).eq("id", noteId).eq("user_id", user.id).select("*").maybeSingle();
   if (error) throwDatabaseError(error);
   if (!data) throw new HttpError(404, "Note not found");
+  if (media) await removeNoteFiles(oldPaths.filter((p) => !media.includes(p)));
   return data as Row;
 }
 export async function deleteNote(id: string, user: AppUser) {
-  const { error } = await getSupabase().from("user_notes").delete().eq("id", uuid(id, "포스트잇 ID")).eq("user_id", user.id);
+  const noteId = uuid(id, "포스트잇 ID");
+  const db = getSupabase();
+  const { data, error } = await db.from("user_notes").delete().eq("id", noteId).eq("user_id", user.id).select("media_paths");
   if (error) throwDatabaseError(error);
+  await removeNoteFiles(((data ?? []) as { media_paths: string[] | null }[]).flatMap((r) => r.media_paths ?? []));
 }
