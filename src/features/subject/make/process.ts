@@ -147,7 +147,7 @@ ${notes.length ? '\n강의노트마다 앞부분은 `강의노트/<이름>.md`�
 \`\`\`
 - \`key\`는 "<장 번호>장". 교재의 **모든 장**을 적습니다(수업에서 다룰 장은 사람이 고릅니다). 노트가 없는 장은 \`note\`를 빼요.
 - 쪽은 모두 **책에 찍힌 쪽 번호**(pageOffset·pageCheck의 첫 숫자만 PDF 기준).
-- 장의 끝 쪽을 모르면 \`through\`를 빼도 됩니다(사이트가 다음 장 첫 쪽 − 1로 채웁니다). 첫 쪽이 로마 숫자(x·xii)처럼 숫자가 아니면 \`from\`을 빼요(앞 장 끝 쪽 + 1로 채웁니다).
+- 장의 끝 쪽을 모르면 \`through\`를 빼도 됩니다(사이트가 다음 장 첫 쪽 − 1로 채웁니다).
 - 결과는 **파일로** 돌려줍니다(코드 실행으로 \`가공_차례.json\`을 쓰고 다운로드 링크). 파일을 만들 수 없으면 JSON만 코드 블록 하나로 답합니다. 다른 말은 쓰지 않습니다.
 `;
 }
@@ -204,19 +204,14 @@ export function applyToc(text: string, p: Processed, mats: Material[]): { proces
     const m = books.find((x) => x.id === shortToId.get(short));
     return m ? m.pageCount - (materials[m.id]?.pageOffset ?? 0) : null;
   };
-  const ends: { short: string; through: number }[] = [];
-  for (const c of data.chapters) if (isObj(c) && isObj(c.textbook)) for (const [short, r] of Object.entries(c.textbook)) { const t = isObj(r) ? intOf(r.through) : null; if (t !== null) ends.push({ short, through: t }); }
-  const startOf = (short: string, through: number) => Math.max(0, ...ends.filter((x) => x.short === short && x.through < through).map((x) => x.through)) + 1;
   const noteId = (name: unknown) => (typeof name === 'string' ? byName.get(name) ?? byName.get(name.replace(/\.md$/, '')) ?? [...byName].find(([n]) => n.replace(/\.[^.]+$/, '') === name.replace(/\.[^.]+$/, ''))?.[1] : undefined);
   const chapters: Record<string, ProcChapter> = {};
   data.chapters.forEach((c, i) => {
     if (!isObj(c) || typeof c.key !== 'string' || !/^\d+장$/.test(c.key)) { problems.push(`chapters[${i}]: key가 "7장" 모양이 아니에요`); return; }
     const ranges: ProcChapter['ranges'] = {};
     if (isObj(c.textbook)) for (const [short, r] of Object.entries(c.textbook)) {
-      const t0 = isObj(r) ? intOf(r.through) : null;
-      // 첫 쪽이 숫자가 아니면(차례에 로마 숫자 "X"로 찍힌 1장 — 리허설 3회차) 앞 장 끝 쪽 + 1, 첫 장이면 1
-      const from = (isObj(r) ? intOf(r.from) : null) ?? (t0 === null ? null : startOf(short, t0));
-      const through = t0 ?? (from === null ? null : endOf(short, from));
+      const from = isObj(r) ? intOf(r.from) : null;
+      const through = (isObj(r) ? intOf(r.through) : null) ?? (from === null ? null : endOf(short, from));
       const id = shortToId.get(short);
       const m = books.find((x) => x.id === id);
       if (!m) { problems.push(`${c.key}: 모르는 교재 "${short}"`); continue; }

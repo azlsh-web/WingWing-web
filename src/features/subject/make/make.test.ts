@@ -75,11 +75,6 @@ describe('② 가공', () => {
     expect(ok.processed.materials.book!.pageOffset).toBe(8);
     expect(ok.processed.chapters['18장']!.ranges['교재']).toEqual({ from: 412, through: 439 });
     expect(ok.processed.chapters['19장']!.ranges['교재']).toEqual({ from: 440, through: 514 });
-    // 3회차 실제: 차례에 1장 첫 쪽이 로마 숫자 "X"로 찍혀 ChatGPT가 "from": "X" — 결과 전체를 거부하지 않고 1로 채운다
-    const roman = applyToc(JSON.stringify({ pageOffset: { 교재: 8 }, pageCheck: { 교재: [[183, 175], [287, 279], [392, 384]] }, chapters: [{ key: '1장', textbook: { 교재: { from: 'X', through: 29 } } }, { key: '2장', textbook: { 교재: { from: 30, through: 53 } } }, { key: '3장', textbook: { 교재: { through: 71 } } }] }), p, mats);
-    expect(roman.problems).toEqual([]);
-    expect(roman.processed.chapters['1장']!.ranges['교재']).toEqual({ from: 1, through: 29 });
-    expect(roman.processed.chapters['3장']!.ranges['교재']).toEqual({ from: 54, through: 71 });
   });
 
   it('그림 키는 장 번호·그림 번호, 겹치면 뒤에 붙인다', () => {

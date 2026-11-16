@@ -99,7 +99,7 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
       files.push({ name: `강의노트/${m.name.replace(/\.[^.]+$/, '')}.md`, blob: new Blob([pages.map((p) => p.text).join('\n').split('\n').slice(0, 60).join('\n')]) });
     }
     const readme = tocReadme(subject.name, proc, mats);
-    const next = addRun({ ...wb, processed: proc }, { kind: '가공-차례', ai: 'ChatGPT', chapters: [], guides: '차례 판 2', plan: '교재 차례 → 장·쪽 범위·pageOffset' });
+    const next = addRun({ ...wb, processed: proc }, { kind: '가공-차례', ai: 'ChatGPT', chapters: [], guides: '차례 판 1', plan: '교재 차례 → 장·쪽 범위·pageOffset' });
     await save(next);
     downloadBlob(await makeZip([{ name: 'README.md', blob: new Blob([readme]) }, ...files]), `${subject.name}_가공_차례.zip`);
   }, '✓ 차례 zip을 받았어요 → ChatGPT Work 모드에 그 zip과 아래 한 줄을 보내고, 돌려받은 가공_차례.json을 ② 칸에 넣어요');

@@ -50,10 +50,8 @@ async function tree(s: Row) {
     for (const b of await rows(db.from("content_blocks").select("node_id").eq("kind", "concept").in("node_id", ids.slice(i, i + 100)))) items.set(String(b.node_id), (items.get(String(b.node_id)) ?? 0) + 1);
   const out: string[] = [];
   const walk = (parent: unknown, depth: number) => {
-    for (const n of nodes.filter((x) => (x.parent_id ?? null) === parent).sort((a, b) => String(a.position).localeCompare(String(b.position)))) {
-      out.push(`${"  ".repeat(depth)}${n.label}${items.get(String(n.id)) ? ` [${items.get(String(n.id))}]` : ""}`);
-      walk(n.id, depth + 1);
-    }
+    for (const n of nodes.filter((x) => (x.parent_id ?? null) === parent).sort((a, b) => String(a.position).localeCompare(String(b.position))))
+      out.push(`${"  ".repeat(depth)}${n.label}${items.get(String(n.id)) ? ` [${items.get(String(n.id))}]` : ""}`), walk(n.id, depth + 1);
   };
   walk(null, 0);
   return out.join("\n");
