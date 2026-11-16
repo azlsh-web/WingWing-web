@@ -33,7 +33,7 @@
 .home-empty h2 { margin: 0; }
 
 .live { display: flex; align-items: stretch; gap: var(--space-2); }
-@keyframes live-pulse { 0% { box-shadow: 0 0 0 0 rgb(229 72 77 / 0.5); } 70% { box-shadow: 0 0 0 8px rgb(229 72 77 / 0); } 100% { box-shadow: 0 0 0 0 rgb(229 72 77 / 0); } }
+@keyframes live-pulse { 0% { box-shadow: 0 0 0 0 var(--color-live-pulse); } 70% { box-shadow: 0 0 0 8px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
 .mg-card { padding: var(--space-4) var(--space-5); border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); }
 .mg-head { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
 .mg-head h2 { margin: 0; font-size: var(--text-lg); }
@@ -82,7 +82,7 @@
 
 /* 1열: 이름 앞 고정 상태 점 · 이름 한 줄 말줄임 · 오른쪽 전사본 대기 수 */
 .side-list li { display: flex; align-items: center; gap: 2px; border-radius: var(--radius); }
-.side-list li.dragging { background: var(--color-surface); box-shadow: 0 6px 18px rgb(0 0 0 / 0.25); position: relative; z-index: 1; }
+.side-list li.dragging { background: var(--color-surface); box-shadow: var(--shadow-floating); position: relative; z-index: 1; }
 .side-list.sorting, .side-list.sorting * { cursor: grabbing !important; user-select: none; }
 .side-list li { transition: background 0.12s; }
 .side-row { flex: 1; min-width: 0; display: grid !important; grid-template-columns: 10px minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); }
@@ -207,7 +207,7 @@
   /* 폰: ❔는 ⚙️ 안에서, 3열은 열렸을 때만 아래 시트 */
   .home-help { display: none; }
   .home-col3 { display: none; }
-  .home-col3.sheet { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; max-height: 86vh; border: 1px solid var(--color-border); border-bottom: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; box-shadow: 0 -8px 28px rgb(0 0 0 / 0.18); padding: var(--space-4) var(--space-3) calc(var(--space-4) + env(safe-area-inset-bottom, 0px)); }
+  .home-col3.sheet { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; max-height: 86vh; border: 1px solid var(--color-border); border-bottom: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; box-shadow: var(--shadow-sheet); padding: var(--space-4) var(--space-3) calc(var(--space-4) + env(safe-area-inset-bottom, 0px)); }
 }
 /* 과목 정보 고치기: 공개·친구 펜 (내 과목만) */
 .hf-check { display: flex; align-items: flex-start; gap: var(--space-2); font-size: var(--text-sm); cursor: pointer; }

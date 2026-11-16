@@ -1,9 +1,9 @@
-/** 1열 목차: 숙련도 링만 깔끔하게. 과목명 옆 ✏️로 목차 고치기(이름 바꾸기·지우기) */
+/** 1열 목차: 숙련도 표시는 통계가 생길 때까지 뺐다. 과목명 옆 ✏️로 목차 고치기(이름 바꾸기·지우기) */
 import { useState, type ReactNode } from 'react';
 import { ChevronRight, Pencil, Trash2 } from 'lucide-react';
 import { useData, useRefreshSubject } from '../../../data/DataProvider';
 import type { Id, MasteryStat, TreeNode } from '../../../types/schema';
-import { Button, MasteryRing, Modal, useToast } from '../../../ui';
+import { Button, Modal, useToast } from '../../../ui';
 import { useSubjectView } from './view';
 
 /** 목차 고치기에서 노드 하나: 이름 칸 + 지우기 */
@@ -33,7 +33,7 @@ type Props = {
   footer?: ReactNode;
 };
 
-export function Toc({ tree, mastery, selectedId, openIds, onSelect, title, subjectId, footer }: Props) {
+export function Toc({ tree, selectedId, openIds, onSelect, title, subjectId, footer }: Props) {
   const port = useData();
   const refresh = useRefreshSubject();
   const toast = useToast();
@@ -82,7 +82,6 @@ export function Toc({ tree, mastery, selectedId, openIds, onSelect, title, subje
           {editing ? <EditRow key={node.label} node={node} onRename={(v) => void rename(node, v)} onDelete={() => setDeleting(node)} /> : (
             <>
               <button className="toc-label" onClick={() => onSelect(node.id)}>{node.label}{hidesSelected && <span aria-label="안에 고른 단원이 있음"> •</span>}</button>
-              <MasteryRing stat={mastery.get(node.id)} />
             </>
           )}
         </div>
