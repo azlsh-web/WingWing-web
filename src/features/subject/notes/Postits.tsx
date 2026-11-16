@@ -9,7 +9,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { comparePosition } from '../../../core';
 import { useData, useNotes, useRefreshSubject } from '../../../data/DataProvider';
-import type { BlockRevision, ContentBlock, SubjectSnapshot, TreeNode, UserNote } from '../../../types/schema';
+import type { BlockRevision, ContentBlock, NoteAnchor, SubjectSnapshot, TreeNode, UserNote } from '../../../types/schema';
+import { setPendingNote, usePendingNote } from './pendingNote';
 import { MediaList, useAddImageToBlock } from '../images';
 import { Markdown, useToast } from '../../../ui';
 import { useSubjectView } from './view';
@@ -42,16 +43,20 @@ export function Postits({ snap, unit, urls }: { snap: SubjectSnapshot; unit: Tre
   const [editing, setEditing] = useState<string | null>(null);
   const mine = useNotes(snap.subject.id);
   const { canEdit } = useSubjectView();
+  // 펜툴에서 이 단원 문구로 포스트잇을 눌렀으면 빈 입력칸을 연다 (적기 전에는 저장하지 않는다)
+  const pending = usePendingNote();
+  const anchor = pending && unit && pending.nodeId === unit.id ? pending.anchor : null;
 
   if (!unit) return null;
   // 예전 콘텐츠 블록 포스트잇: 관리자만 (열람자에게 남의 메모가 보이지 않게)
   const postits = canEdit ? snap.blocks.filter((b) => b.nodeId === unit.id && b.kind === 'postit').sort(comparePosition) : [];
   const notes = mine.notes.filter((n) => n.nodeId === unit.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
-  async function create(text: string) {
+  async function create(text: string, at?: NoteAnchor) {
     setAdding(false);
+    if (at) setPendingNote(null);
     if (!text.trim()) return;
-    try { await mine.add(unit!.id, text.trim()); }
+    try { await mine.add(unit!.id, text.trim(), at); }
     catch { toast('포스트잇을 저장하지 못했어요.', 'error'); }
   }
   async function update(block: ContentBlock, rev: BlockRevision | undefined, text: string) {
@@ -80,7 +85,10 @@ export function Postits({ snap, unit, urls }: { snap: SubjectSnapshot; unit: Tre
 
   return (
     <div className="pi">
-      {adding
+      {anchor
+        // 문구가 바뀌면 새 입력칸으로 (key)
+        ? <div className="pi-note editing anchored" key={`${anchor.blockId}:${anchor.occurrence}:${anchor.quote}`}><NoteArea initial="" placeholder="이 문구에 붙일 메모를 적어요" onCommit={(t) => void create(t, anchor)} /></div>
+        : adding
         ? <div className="pi-note editing"><NoteArea initial="" placeholder="내 말로 정리하거나, 설명이 마음에 안 들면 여기에 고쳐 적어요" onCommit={(t) => void create(t)} /></div>
         : <button className="pi-new" onClick={() => setAdding(true)} aria-label={`${unit.label}에 포스트잇 붙이기`} title="포스트잇 붙이기"><Plus size={18} aria-hidden /></button>}
       {notes.map((n) => (
