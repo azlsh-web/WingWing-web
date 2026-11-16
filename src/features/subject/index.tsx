@@ -206,7 +206,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
         </button>
         {/* 📒 개념 ↔ 오답노트를 버튼 하나로 오간다 (켜지면 오답노트) */}
         <button type="button" data-tour="notes" className={`magic-btn ${tab === 'notes' ? 'notes-on' : ''}`} aria-pressed={tab === 'notes'}
-          onClick={() => setTab(tab === 'notes' ? 'study' : 'notes')}
+          onClick={() => { setTocOpen(false); closeSheet(); setTab(tab === 'notes' ? 'study' : 'notes'); }}
           aria-label={tab === 'notes' ? '개념으로 돌아가기' : '오답노트 열기'}
           title={tab === 'notes' ? '📖 개념으로 돌아가기' : '📒 오답노트'}>
           {/* 지금 보는 쪽 책이 앞 (개념 = 파랑, 오답노트 = 빨강). 버튼 이름은 aria-label이 말한다 */}
