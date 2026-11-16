@@ -45,7 +45,8 @@ export function FormatPick({ snap, unitIds, scopeTitle, tree, scopeIds, onScope,
       {/* 지금까지 고른 것 — 누르면 그 단계로 돌아간다 */}
       <nav className="fp-crumbs" aria-label="고른 것">
         <span aria-hidden>⚔️</span>
-        {hasScope ? <button type="button" aria-current={step === 1 ? 'step' : undefined} onClick={() => setStep(1)}>{scopeTitle}</button> : <span>{scopeTitle}</span>}
+        {/* ①에서는 할 일을, 지나간 뒤에는 고른 범위를 보여 준다 */}
+        {step === 1 ? <span aria-current="step">범위 선택</span> : hasScope ? <button type="button" onClick={() => setStep(1)}>{scopeTitle}</button> : <span>{scopeTitle}</span>}
         {step >= 2 && <><span aria-hidden>›</span><button type="button" aria-current={step === 2 ? 'step' : undefined} onClick={() => setStep(2)}>{step === 3 ? formatLabel(f) : '유형'}</button></>}
         {step === 3 && <><span aria-hidden>›</span><span aria-current="step">문제집</span></>}
       </nav>
@@ -55,7 +56,8 @@ export function FormatPick({ snap, unitIds, scopeTitle, tree, scopeIds, onScope,
         <div className="fp-scope">
           <TreeCheck tree={tree!} value={scopeIds!} onChange={onScope!} label="문제 범위" />
         </div>
-        <Button variant="primary" className="fp-next" onClick={() => setStep(2)}>다음 · 문제 {count(null)}개</Button>
+        {/* 다 해제하면 고를 문제가 없다 */}
+        <Button variant="primary" className="fp-next" disabled={!scopeIds!.length} onClick={() => setStep(2)}>{scopeIds!.length ? `다음 · 문제 ${count(null)}개` : '범위를 골라 주세요'}</Button>
       </>}
       {step === 2 && <div className="fp-row" role="group" aria-label="유형">{FORMATS.map((x) => (
         // 0개여도 고를 수 있다 — ③에서 [+]로 그 유형 문제를 만들 수 있어서

@@ -135,13 +135,15 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     // 장·절을 고르면 읽는 단원도 그 범위의 첫 단원부터 (이전 범위의 단원이 남지 않게)
     setActiveUnitId(n?.kind === 'unit' ? n.id : null);
     // 정보는 1열 → 2열 → 3열로 흐른다: 목차를 고르면 하던 것(문제·듣기)은 처음부터, 새 범위로 다시 연다
-    if (side.kind === 'solve' && side.scopeIds.join() !== (id ?? '')) setSide({ ...side, scopeIds: id ? [id] : [], visit: Date.now() });
+    if (side.kind === 'solve' && side.scopeIds.join() !== (id ?? '')) setSide({ ...side, scopeIds: id ? [id] : tree.map((n) => n.id), visit: Date.now() });
     setNotePick(null); // 📒 문제집도 새 범위의 목록부터
   }
   const inlinePostits = side.kind === 'postit' && tree.length > 0;
   // ⚔️ 범위: 처음엔 목차에서 고른 곳(과목 이름을 고르면 전체). 문제 고르기에서 여러 곳으로 바꿀 수 있다
-  const challenge = () => setSide({ kind: 'solve', scopeIds: selectedId ? [selectedId] : [], visit: Date.now() });
-  const solveIds = side.kind === 'solve' ? side.scopeIds : [];
+  // 범위 체크 기본값 = 1열에서 고른 곳. 아무것도 안 골랐으면(과목 전체) 전부 체크해서 보여 준다
+  const challenge = () => setSide({ kind: 'solve', scopeIds: selectedId ? [selectedId] : tree.map((n) => n.id), visit: Date.now() });
+  // 바로가기로 들어온 첫 화면(visit 0)의 빈 범위도 과목 전체
+  const solveIds = side.kind === 'solve' ? (side.visit === 0 && !side.scopeIds.length ? tree.map((n) => n.id) : side.scopeIds) : [];
   const solveList = unitsInScope(tree, solveIds);
   const solveUnits = solveIds.length ? new Set(solveList.map((u) => u.id)) : undefined;
   const firstId = solveIds[0];
