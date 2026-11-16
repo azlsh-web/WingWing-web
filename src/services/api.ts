@@ -70,6 +70,8 @@ export const publicApi = {
 
 type Row = Record<string, unknown>;
 type Data<T> = { data: T };
+/** 🛠 관리 화면: 과목 하나와 주인 */
+export type OwnedSubject = { id: string; name: string; ownerId: string; published: boolean; publishLocked: boolean; createdAt: string; quizCount: number };
 const data = async <T>(p: Promise<Data<T>>) => (await p).data;
 
 /** 열람 신청 (실습의 submissionAPI) */
@@ -110,6 +112,8 @@ export type Upload = { path: string; token: string };
 /** 관리자 쓰기 — 기능별 엔드포인트 */
 export const adminAPI = {
   createSubject: (row: Row) => data(api.post<Data<Row>>('/api/admin/subjects', row)),
+  /** 🛠 개발자: 모든 과목과 주인 (비공개 포함) */
+  listAllSubjects: () => data(api.get<Data<OwnedSubject[]>>('/api/admin/subjects/all')),
   updateSubject: (id: string, patch: Row) => data(api.patch<Data<Row>>(`/api/admin/subjects/${id}`, patch)),
   deleteSubject: (id: string) => api.delete<void>(`/api/admin/subjects/${id}`),
   reorderSubjects: (ids: string[]) => api.put<void>('/api/admin/subjects/order', { ids }),

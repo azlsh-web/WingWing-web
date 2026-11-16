@@ -10,6 +10,9 @@ import type { ChildKind } from "../services/content.service";
 export const createSubject = asyncHandler(async (req, res) => {
   res.status(201).json({ data: await content.createSubject(req.body, req.auth!) });
 });
+export const listAllSubjects = asyncHandler(async (_req, res) => {
+  res.json({ data: await content.listAllSubjects() });
+});
 export const updateSubject = asyncHandler(async (req, res) => {
   res.json({ data: await content.updateSubject(req.params.id, req.body, req.auth!) });
 });

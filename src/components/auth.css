@@ -90,3 +90,9 @@
 .admin-magic.open { border-color: var(--color-accent); }
 .admin-magic-panel { min-width: 0; }
 .admin-magic-panel .col-3 { padding: 0; }
+
+/* 🛠 사용자마다 가진 과목 — 점: 초록 = 공개, 회색 = 비공개 (글자 상태 대신) */
+.admin-owned { list-style: none; margin: var(--space-1) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); font-size: var(--text-sm); }
+.admin-owned li { display: inline-flex; align-items: center; gap: var(--space-1); }
+.admin-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--color-border-strong); }
+.admin-dot.on { background: var(--color-ok); }

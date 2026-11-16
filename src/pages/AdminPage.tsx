@@ -47,6 +47,9 @@ export default function AdminPage({ onViewAs, renderMagic }: { onViewAs?: (who: 
   const invites = useQuery({ queryKey: ['invites'], queryFn: async () => (await authAPIService.getInvites()).data.invites });
   const [inviteText, setInviteText] = useState('');
   const { data: subjects = [] } = useSubjects();
+  // 누가 어떤 과목을 갖고 있나 — 비공개 과목까지 (useSubjects는 내가 볼 수 있는 것만)
+  const allSubjects = useQuery({ queryKey: ['all-subjects'], queryFn: () => adminAPI.listAllSubjects() });
+  const subjectsOf = (id: string) => (allSubjects.data ?? []).filter((s) => s.ownerId === id);
   // 내 과목은 공개·펜을 고르고, 친구 과목은 공개 내리기(잠금)·잠금 풀기만 (서버가 그것만 받는다)
   const mySubjects = subjects.filter((s) => s.ownerId === user?.id);
   const friendSubjects = subjects.filter((s) => s.ownerId !== user?.id);
@@ -62,6 +65,7 @@ export default function AdminPage({ onViewAs, renderMagic }: { onViewAs?: (who: 
         client.invalidateQueries({ queryKey: ['invites'] }),
         client.invalidateQueries({ queryKey: ['quiz-reports'] }),
         client.invalidateQueries({ queryKey: queryKeys.subjects }),
+        client.invalidateQueries({ queryKey: ['all-subjects'] }),
       ]);
     } catch (e) {
       toast(msg(e, '처리하지 못했어요'), 'error');
@@ -181,7 +185,7 @@ export default function AdminPage({ onViewAs, renderMagic }: { onViewAs?: (who: 
           <ul className="admin-list">
             {friendSubjects.map((s) => (
               <li key={s.id} className="admin-item">
-                <div className="admin-who"><strong>{s.name}</strong></div>
+                <div className="admin-who"><strong>{s.name}</strong><span className="muted">{(users.data ?? []).find((u: AppUser) => u.id === s.ownerId)?.name ?? ''}</span></div>
                 {s.publishLocked
                   ? <Button size="small" variant="ghost" disabled={!!busy} onClick={() => void act(`u${s.id}`, () => adminAPI.updateSubject(s.id, { publish_locked: false }), `${s.name}: 잠금을 풀었어요`)}>잠금 풀기</Button>
                   : <Button size="small" variant="danger" disabled={!!busy} onClick={() => void act(`d${s.id}`, () => adminAPI.updateSubject(s.id, { published: false }), `${s.name}: 공개를 내렸어요`)}>공개 내리기</Button>}
@@ -230,12 +234,21 @@ export default function AdminPage({ onViewAs, renderMagic }: { onViewAs?: (who: 
           <p className="auth-error" role="alert">{msg(users.error, '불러오지 못했어요')}</p>
         ) : (
           <ul className="admin-list">
-            {/* 이메일 없는 옛 익명 계정은 숨기되, 열람 권한이 있으면 보여 준다(잘못 승인된 걸 알아보게) */}
-            {(users.data ?? []).filter((u: AppUser) => u.email || u.canView).map((u: AppUser) => (
+            {/* 이메일 없는 옛 익명 계정은 숨기되, 열람 권한이 있거나 과목을 가졌으면 보여 준다 */}
+            {(users.data ?? []).filter((u: AppUser) => u.email || u.canView || subjectsOf(u.id).length > 0).map((u: AppUser) => (
               <li key={u.id} className="admin-item">
                 <div className="admin-who">
                   <strong>{u.name}{u.nickname ? <span className="muted"> · ✍️ {u.nickname}</span> : ''}</strong>
                   {u.email ? <span className="muted">{u.email} · {u.provider}</span> : <span className="auth-error">⚠ 이메일 없는 옛 익명 계정</span>}
+                  {subjectsOf(u.id).length > 0 && (
+                    <ul className="admin-owned" aria-label={`${u.name}의 과목`}>
+                      {subjectsOf(u.id).map((s) => (
+                        <li key={s.id} title={`${s.published ? '공개' : '비공개'}${s.publishLocked ? ' · 잠김' : ''} · 문제 ${s.quizCount} · ${new Date(s.createdAt).toLocaleDateString('ko-KR')} 만듦`}>
+                          <i className={`admin-dot ${s.published ? 'on' : ''}`} aria-label={s.published ? '공개' : '비공개'} />{s.name}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
                 {(() => {
                   const x = u as AppUser & { lastSeenAt?: string | null; lastWhere?: Where };

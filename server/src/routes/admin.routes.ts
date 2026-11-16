@@ -6,6 +6,7 @@ import * as controller from "../controllers/admin.controller";
 const router = Router();
 router.use(isAuthenticated, requireApproved);
 
+router.get("/subjects/all", requireAdmin, controller.listAllSubjects); // 🛠 누가 어떤 과목을 갖고 있나 (비공개 포함)
 router.post("/subjects", controller.createSubject);
 router.put("/subjects/order", controller.reorderSubjects);
 router.patch("/subjects/:id", controller.updateSubject); // 과목 정보 · 공개(published)

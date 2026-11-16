@@ -44,6 +44,17 @@ export async function createSubject(body: unknown, user: AppUser) {
   }
   return subject;
 }
+/** 🛠 개발자: 모든 과목과 주인 (비공개 포함) — 누가 어떤 과목을 갖고 있는지 보기. 내용은 주지 않는다 */
+export async function listAllSubjects() {
+  const db = getSupabase();
+  const { data, error } = await db.from("subjects").select("id, name, owner_id, published, publish_locked, created_at").order("created_at");
+  if (error) throwDatabaseError(error);
+  const quizzes = await db.from("quizzes").select("subject_id").eq("retired", false);
+  if (quizzes.error) throwDatabaseError(quizzes.error);
+  const count = new Map<string, number>();
+  for (const q of (quizzes.data ?? []) as Row[]) count.set(String(q.subject_id), (count.get(String(q.subject_id)) ?? 0) + 1);
+  return ((data ?? []) as Row[]).map((s) => ({ id: s.id, name: s.name, ownerId: s.owner_id, published: s.published === true, publishLocked: s.publish_locked === true, createdAt: s.created_at, quizCount: count.get(String(s.id)) ?? 0 }));
+}
 export async function updateSubject(id: string, body: unknown, user: AppUser) {
   const subjectId = uuid(id, "과목 ID");
   const found = await loadSubject(subjectId);
