@@ -53,6 +53,9 @@ export type UserNote = {
   subjectId: Id;
   nodeId?: Id;
   blockId?: Id;
+  /** 펜툴로 고른 문구에 붙였으면: 본문 점선 밑줄 자리 (TextMark와 같은 방식) */
+  quote?: string;
+  occurrence?: number;
   markdown: string;
   createdAt: string;
   updatedAt: string;

@@ -31,6 +31,7 @@
   --badge-warn-fg: #b25e00;
   --postit-bg: #fff6c2;
   --postit-edge: #f0dd7a;
+  --postit-line: #d39b00; /* 본문 점선 밑줄 (포스트잇 주석) */
   --concept-border: 1.5px solid #cfd5e3;
   --concept-bg: #ffffff;
 
@@ -95,6 +96,7 @@
     --badge-warn-fg: #ffbd6b;
     --postit-bg: #3d3719;
     --postit-edge: #5c5223;
+    --postit-line: #c9a43a;
     --concept-border: 1.5px solid #3c465c;
     --concept-bg: #1d212b;
     color-scheme: dark;

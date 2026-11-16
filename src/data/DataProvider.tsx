@@ -2,7 +2,7 @@
 import { QueryClient, QueryClientProvider, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { requireSupabase } from '../config/supabase';
-import type { Id, SubjectSnapshot, TextMark } from '../types/schema';
+import type { Id, NoteAnchor, SubjectSnapshot, TextMark } from '../types/schema';
 import { createHttpPort } from './http/httpPort';
 import type { DataPort } from './port';
 import { createMockPort } from './mock/mockPort';
@@ -74,7 +74,7 @@ export function useNotes(subjectId: Id) {
   const refresh = () => client.invalidateQueries({ queryKey: queryKeys.notes(subjectId) });
   return {
     notes: query.data ?? [],
-    add: async (nodeId: Id, markdown: string) => { await port.addNote({ subjectId, nodeId, markdown }); await refresh(); },
+    add: async (nodeId: Id, markdown: string, anchor?: NoteAnchor) => { await port.addNote({ subjectId, nodeId, markdown, anchor }); await refresh(); },
     update: async (id: Id, markdown: string) => { await port.updateNote(id, markdown); await refresh(); },
     remove: async (id: Id) => { await port.deleteNote(id); await refresh(); },
   };

@@ -408,9 +408,9 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
       }),
 
     listNotes: async (subjectId) => ((await db()).notes ?? []).filter((n) => n.subjectId === subjectId && n.userId === MOCK_USER_ID),
-    addNote: ({ subjectId, nodeId, markdown }) =>
+    addNote: ({ subjectId, nodeId, markdown, anchor }) =>
       write((d) => {
-        const note: UserNote = { id: uuid(), userId: MOCK_USER_ID, subjectId, nodeId, markdown, createdAt: now(), updatedAt: now() };
+        const note: UserNote = { id: uuid(), userId: MOCK_USER_ID, subjectId, nodeId, ...anchor, markdown, createdAt: now(), updatedAt: now() };
         d.notes = [...(d.notes ?? []), note];
         return note;
       }),
