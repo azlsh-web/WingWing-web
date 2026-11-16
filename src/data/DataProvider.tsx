@@ -83,11 +83,15 @@ export function useNotes(subjectId: Id) {
   };
 }
 
-/** 포스트잇 그림 한 장의 화면용 URL. 서명 URL은 1시간짜리라 30분마다 새로 받는다. 못 받으면 '' */
-export function useNoteImageUrl(subjectId: Id, path: string): string {
+/** 포스트잇 그림 경로 → 화면용 URL. 서명 URL은 1시간짜리라 30분마다 새로 받는다. 못 받은 그림은 지도에 없다 */
+export function useNoteImageUrls(subjectId: Id, paths: string[]): Map<string, string> {
   const port = useData();
-  const query = useQuery({ queryKey: ['note-image', path], queryFn: () => port.getNoteImageUrl(subjectId, path), staleTime: 30 * 60_000 });
-  return query.data ?? '';
+  const results = useQueries({
+    queries: paths.map((p) => ({ queryKey: ['note-image', p], queryFn: () => port.getNoteImageUrl(subjectId, p), staleTime: 30 * 60_000 })),
+  });
+  const map = new Map<string, string>();
+  results.forEach((r, i) => { if (r.data) map.set(paths[i]!, r.data); });
+  return map;
 }
 
 /** 펜툴 표시(형광펜·밑줄). 스냅샷과 따로 읽어 칠할 때마다 과목 전체를 다시 받지 않는다 */

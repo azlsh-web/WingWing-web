@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useNotes } from '../../../data/DataProvider';
 import type { Id } from '../../../types/schema';
+import { onAnchorJump } from './anchorJump';
 import { rangeFor, spanOf, textNodes } from './pen';
 
 const BASE = 'note-anchor';
@@ -56,6 +57,21 @@ export function NoteAnchors({ root, subjectId }: { root: RefObject<HTMLElement |
   }, [root, notes, hot]);
 
   useEffect(() => () => { if (canPaint()) { CSS.highlights.delete(BASE); CSS.highlights.delete(HOT); } }, []);
+
+  // 포스트잇 문구 콜아웃을 누르면: 본문 그 문구로 가서 밑줄을 몇 번 깜빡인다
+  useEffect(() => {
+    const timers: number[] = [];
+    const off = onAnchorJump((id) => {
+      const p = painted.current.find((x) => x.id === id);
+      const at = p?.range.startContainer.parentElement;
+      if (!at) return;
+      at.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      timers.forEach(clearTimeout);
+      timers.length = 0;
+      for (let i = 0; i < 6; i++) timers.push(window.setTimeout(() => setHot(i % 2 ? null : id), 250 + i * 200));
+    });
+    return () => { off(); timers.forEach(clearTimeout); };
+  }, []);
 
   // 밑줄 위 마우스·누르기: Highlight는 이벤트를 받지 않아 좌표로 찾는다
   useEffect(() => {
