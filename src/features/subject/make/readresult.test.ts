@@ -43,7 +43,8 @@ describe('가공 결과 받기', () => {
     const rows: object[] = [];
     for (const m of mats) for (const pg of [1, 2]) {
       const dir = `노트/${p.materials[m.id]!.short}`;
-      rows.push({ 파일: dir, 쪽: pg, 찍힌쪽: String(pg), 장: '', 장제목: '' });
+      // 실제 결과처럼 슬라이드 안 절 번호("1. Bash 개요")를 장으로 적어도 파일 하나 = 장 하나
+      rows.push({ 파일: dir, 쪽: pg, 찍힌쪽: String(pg), 장: String(pg), 장제목: '절' });
       texts[`결과/쪽/${dir}/p000${pg}.md`] = pg === 1 ? `# ${m.name.slice(3, -4)} 시작` : '터미널 화면\n\n![터미널](fig:p0002a)';
     }
     texts['결과/쪽.json'] = JSON.stringify(rows);

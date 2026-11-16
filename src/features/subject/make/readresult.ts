@@ -163,8 +163,8 @@ export function chapterOfPage(p: Processed, materialId: Id, pdfPage: number): st
 
 /**
  * 장 나누기 — 늘 처음부터 다시 계산한다(받은 쪽이 늘면 결과도 같이 는다).
- *   쪽에 장 번호가 보이는 파일(교재): 번호가 바뀌는 곳에서 장이 바뀐다. 장이 안 적힌 쪽은 앞 쪽의 장.
- *   장 번호가 하나도 안 보이는 파일(슬라이드·노트): 파일 하나 = 장 하나. 개요·소개는 장이 아니다.
+ *   교재(쪽에 장 번호가 보임): 번호가 바뀌는 곳에서 장이 바뀐다. 장이 안 적힌 쪽은 앞 쪽의 장.
+ *   그 밖의 파일(슬라이드·노트·사진): 파일 하나 = 장 하나. 개요·소개는 장이 아니다.
  */
 export function groupChapters(p: Processed, materials: Material[]): Processed {
   const info = p.pageInfo ?? {};
@@ -184,7 +184,8 @@ export function groupChapters(p: Processed, materials: Material[]): Processed {
     if (!pages) continue;
     const pm = materialsP[m.id];
     if (!pm) continue;
-    if (!Object.values(pages).some((i) => /^\d+$/.test(i.ch))) { fileChapters.push(m); continue; }
+    // 쪽에 적힌 장 번호는 교재에서만 쓴다 — 슬라이드의 "1. Bash 개요" 같은 번호는 절 번호다(2026-11-16 오픈소스 실제 결과)
+    if (m.kind !== 'textbook' || !Object.values(pages).some((i) => /^\d+$/.test(i.ch))) { fileChapters.push(m); continue; }
     const off = pageOffset(pages);
     if (off !== undefined) materialsP[m.id] = { ...pm, pageOffset: off };
     const o = off ?? 0;
