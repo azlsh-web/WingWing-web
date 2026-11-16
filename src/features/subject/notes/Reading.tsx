@@ -6,7 +6,7 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { History, Pencil, Play } from 'lucide-react';
 import { DEFAULT_VOICE, isPetVoice, type BlockRevision, type ContentBlock, type Id, type MasteryStat, type PetVoice, type SubjectSnapshot, type TreeNode } from '../../../types/schema';
 import { ancestorsOf, isItemized, pageLabel, type Piece } from '../../../core';
-import { Markdown, MasteryRing } from '../../../ui';
+import { Markdown } from '../../../ui';
 
 import type { Unit } from './content';
 import { UnitEdit, UnitHistory, UnitTitle } from './Edit';
@@ -210,7 +210,7 @@ function UnitView({ unit, snap, urls, stat, active, onActive, side, onListen }: 
 }
 
 /** 개념 Box: 그림이 맨 위, 그다음 요약. 어디서든 캡처를 Ctrl+V/끌어놓으면 그림이 더해진다 */
-function ConceptBox({ node, concept, snap, urls, stat, onActive }: {
+function ConceptBox({ node, concept, snap, urls, onActive }: {
   node: TreeNode; concept?: BlockRevision; snap: SubjectSnapshot; urls: Map<string, string>; stat?: MasteryStat;
   onActive: () => void;
 }) {
@@ -219,7 +219,6 @@ function ConceptBox({ node, concept, snap, urls, stat, onActive }: {
   return (
     <article className={`read-box ${add.over ? 'drop-over' : ''}`} data-unit={node.id} tabIndex={-1} onClick={onActive} {...add.handlers}>
       <header className="read-box-head">
-        <MasteryRing stat={stat} />
         <UnitTitle node={node} />
       </header>
       {concept ? (
@@ -274,7 +273,7 @@ function Supplement({ node, piece, snap, urls, onActive, onListen }: {
 }
 
 /** v2 단원 카드: 제목 → 항목(▸)마다 [그림·본문·출처] → 그 항목의 펫쌤 설명 */
-function ItemsBox({ unit, snap, urls, stat, onActive, onListen }: {
+function ItemsBox({ unit, snap, urls, onActive, onListen }: {
   unit: Unit; snap: SubjectSnapshot; urls: Map<string, string>; stat?: MasteryStat; onActive: () => void; onListen?: ((blockId: Id) => void) | null;
 }) {
   const { node, blocks } = unit;
@@ -283,7 +282,6 @@ function ItemsBox({ unit, snap, urls, stat, onActive, onListen }: {
   return (
     <article className={`read-box read-items ${add.over ? 'drop-over' : ''}`} data-unit={node.id} tabIndex={-1} onClick={onActive} {...add.handlers}>
       <header className="read-box-head">
-        <MasteryRing stat={stat} />
         <UnitTitle node={node} />
       </header>
       {blocks.items.map((item, i) => (
