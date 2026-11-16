@@ -40,6 +40,20 @@ export function spanOf(text: string, mark: Pick<TextMark, 'quote' | 'occurrence'
   return at < 0 ? null : { start: at, end: at + mark.quote.length };
 }
 
+/**
+ * 예전 표시 구간(old)에서 새로 칠한 구간(cut)을 빼고 남는 조각들.
+ * 일부만 겹쳐 덧칠해도 겹치지 않은 앞뒤는 예전 색 그대로 남기려고 쓴다.
+ */
+export function leftovers(text: string, old: { start: number; end: number }, cut: { start: number; end: number }): { quote: string; occurrence: number }[] {
+  const pieces = [trimSpan(text, old.start, Math.min(old.end, cut.start)), trimSpan(text, Math.max(old.start, cut.end), old.end)];
+  return pieces
+    .filter((p) => p.end > p.start)
+    .map((p) => {
+      const quote = text.slice(p.start, p.end);
+      return { quote, occurrence: occurrenceAt(text, quote, p.start) };
+    });
+}
+
 // ── DOM
 
 /** 블록 안 글자 노드들. 수식의 MathML 사본(화면에 안 보이는 글자)은 건너뛴다 */

@@ -11,7 +11,7 @@ import { useMarks, useNotes } from '../../../data/DataProvider';
 import { useSubjectView } from './view';
 import type { Id, MarkColor, MarkStyle, SubjectSnapshot } from '../../../types/schema';
 import { useToast } from '../../../ui';
-import { PEN_COLORS, PEN_COLOR_LABEL, PEN_STYLES, highlightName, occurrenceAt, positionOf, rangeFor, spanOf, textNodes, trimSpan } from './pen';
+import { PEN_COLORS, PEN_COLOR_LABEL, PEN_STYLES, highlightName, leftovers, occurrenceAt, positionOf, rangeFor, spanOf, textNodes, trimSpan } from './pen';
 
 type Picked = { blockId: Id; quote: string; occurrence: number; start: number; end: number; x: number; y: number; penOff: boolean };
 
@@ -122,9 +122,14 @@ export function PenTool({ root, snap, onPostit }: { root: RefObject<HTMLElement 
   async function mark(style: MarkStyle, c = color) {
     const p = picked!;
     try {
-      // 같은 자리에 같은 모양이 있으면 새로 쌓지 않고 바꾼다
+      // 같은 자리에 같은 모양이 있으면 새로 쌓지 않고 바꾼다 — 겹친 부분만, 앞뒤 남는 조각은 예전 색 그대로
       const same = overlapping.filter((m) => m.style === style);
       if (same.length) await remove(same.map((m) => m.id));
+      for (const m of same) {
+        const s = spanOf(text, m);
+        if (!s) continue;
+        for (const piece of leftovers(text, s, p)) await add({ subjectId, blockId: p.blockId, ...piece, style, color: m.color });
+      }
       await add({ subjectId, blockId: p.blockId, quote: p.quote, occurrence: p.occurrence, style, color: c });
       done();
     } catch (e) { toast(e instanceof Error ? e.message : '표시하지 못했어요.', 'error'); }
