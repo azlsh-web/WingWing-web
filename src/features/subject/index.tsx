@@ -34,7 +34,8 @@ import './settings.css';
 
 
 /** 3열: 포스트잇 / ⚔️ 도전 = 고른 범위(여러 곳)의 문제 바로 풀기 */
-type Side = { kind: 'postit' } | { kind: 'settings' } | { kind: 'solve'; scopeIds: Id[]; visit: number; format?: QuizFormat | null; set?: string | null; making?: boolean; filter?: QuizFilter };
+type Side = { kind: 'postit' } | { kind: 'settings' } | { kind: 'solve'; scopeIds: Id[]; visit: number; format?: QuizFormat | null; set?: string | null; making?: boolean; filter?: QuizFilter; back?: QuizFormat | null };
+// back: 풀기·만들기를 닫고 돌아오면 문제 고르기를 이 유형의 ③ 문제집부터 보여 준다
 
 
 // 마지막으로 읽던 단원 — 이 브라우저에만 기억 (없거나 막혀 있으면 전체 범위 맨 앞)
@@ -175,16 +176,16 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
       <SettingsPanel petOn={showNotes} onPetOn={pickNotes} voice={voice} voicesHere={voicesHere} onVoice={pickVoice} showSources={showSources} onSources={pickSources}
         textScale={textScale} onTextScale={pickScale} onHelp={help} onClose={() => setSide({ kind: 'postit' })} account={account} />
     ) : side.kind === 'solve' && side.making ? (
-      <MyQuizMaker key={solveIds.join() || 'all'} snap={snap} units={solveList} scopeTitle={solveTitle}
-        onClose={() => setSide({ ...side, making: false, format: undefined })} />
+      <MyQuizMaker key={solveIds.join() || 'all'} snap={snap} units={solveList} scopeTitle={solveTitle} format={side.format ?? null}
+        onClose={() => setSide({ ...side, making: false, back: side.format ?? null, format: undefined })} />
     ) : side.kind === 'solve' && side.format === undefined ? (
-      <FormatPick snap={snap} unitIds={solveUnits} scopeTitle={solveTitle} tree={tree} scopeIds={solveIds} onScope={(ids) => setSide({ ...side, scopeIds: ids })}
+      <FormatPick snap={snap} unitIds={solveUnits} scopeTitle={solveTitle} tree={tree} scopeIds={solveIds} onScope={(ids) => setSide({ ...side, scopeIds: ids })} startFormat={side.back}
         onPick={(format, set, filter) => setSide({ ...side, format, set: set ?? null, filter, visit: Date.now() })}
-        onMake={() => setSide({ ...side, making: true })} />
+        onMake={(format) => setSide({ ...side, making: true, format })} />
     ) : side.kind === 'solve' ? (
       <QuizPanel key={side.visit} snap={snap} title={`⚔️ ${side.format ? QUIZ_FORMAT_LABEL[side.format] : '전부'}${side.set ? ` · ${side.set === 'official' ? 'WingWing 공식' : `✍️ ${snap.authors?.find((x) => x.id === side.set)?.nickname ?? '친구'}`}` : ''}`} scopeTitle={solveTitle} initialFilter={side.filter ?? 'auto'}
         unitIds={solveUnits} format={side.format} set={side.set} onCurrent={onCurrentQuiz} onPeek={setPeekQuiz} onConcept={goConcept} openBook={openBook} peekAsk={peekAsk} peekByPet={phone}
-        onClose={() => setSide({ ...side, format: undefined })} urls={urls} />
+        onClose={() => setSide({ ...side, back: side.format, format: undefined })} urls={urls} />
     ) : (
       <>
         <Postits key={activeUnit?.id ?? 'none'} snap={snap} unit={activeUnit} urls={urls} />

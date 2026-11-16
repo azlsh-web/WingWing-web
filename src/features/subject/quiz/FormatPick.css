@@ -1,17 +1,31 @@
 .fp { align-content: start; }
-.fp-list h3 { margin: var(--space-4) 0 var(--space-2); font-size: var(--text-sm); }
-.fp-sets button[aria-pressed='true'] { color: var(--color-accent); border-color: var(--color-accent); background: var(--color-accent-soft); }
-.fp-sets button:disabled { opacity: .4; cursor: default; }
-.fp-buckets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
-.fp-buckets button { display: grid; gap: var(--space-2); padding: var(--space-4) var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); cursor: pointer; }
-.fp-buckets button strong { font-size: var(--text-xl); }
-.fp-buckets button:hover:not(:disabled) { border-color: var(--color-accent); background: var(--color-accent-soft); }
-.fp-buckets button:disabled { opacity: .35; cursor: default; }
-.fp-create { margin-top: var(--space-6); justify-self: start; }
+.fp-list { display: grid; gap: var(--space-3); margin-top: var(--space-3); }
 
+/* 머리: ← · 고른 것 줄 (누르면 그 단계로) */
+.fp-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); margin-right: auto; min-width: 0; font-size: var(--text-md); }
+.fp-crumbs button { max-width: 14rem; padding: 2px var(--space-1); border: 0; border-radius: var(--radius); background: none; color: var(--color-accent); font: inherit; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fp-crumbs button:hover { background: var(--color-accent-soft); }
+.fp-crumbs [aria-current='step'] { color: var(--color-text); font-weight: 700; }
+
+/* ① 범위: 접지 않고 늘 펼친다 */
+.fp-scope { display: grid; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--color-surface-2); }
+
+/* ② 유형 */
 .fp .fp-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .fp .fp-row .fp-btn { padding: var(--space-3) var(--space-2); }
 .fp .fp-row strong { font-size: var(--text-sm); white-space: nowrap; }
 
-/* 범위: 지금 범위를 누르면 체크 트리가 펼쳐진다 */
-.fp-scope { display: grid; gap: var(--space-2); margin-top: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--color-surface-2); }
+/* ③ 문제집: 누르면 그 아래 안 푼·X·★·전부가 펼쳐진다 */
+.fp-books { display: grid; gap: var(--space-2); }
+.fp-book { display: grid; gap: var(--space-2); }
+.fp-book-btn { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); color: inherit; font: inherit; cursor: pointer; text-align: left; }
+.fp-book-btn:hover:not(:disabled), .fp-book.on .fp-book-btn { border-color: var(--color-accent); background: var(--color-accent-soft); }
+.fp-book-btn:disabled { opacity: .4; cursor: default; }
+.fp-buckets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
+.fp-buckets button { display: grid; gap: var(--space-2); padding: var(--space-4) var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); color: inherit; font: inherit; cursor: pointer; }
+.fp-buckets button strong { font-size: var(--text-xl); }
+.fp-buckets button:hover:not(:disabled) { border-color: var(--color-accent); background: var(--color-accent-soft); }
+.fp-buckets button:disabled { opacity: .35; cursor: default; }
+/* [+] 내 문제 만들기: 문제집 목록 끝의 점선 칸 */
+.fp-make { display: grid; place-items: center; padding: var(--space-3); border: 1px dashed var(--color-border); border-radius: var(--radius-lg); background: none; color: inherit; cursor: pointer; }
+.fp-make:hover { border-color: var(--color-accent); color: var(--color-accent); background: var(--color-accent-soft); }
