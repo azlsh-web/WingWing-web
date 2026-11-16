@@ -36,8 +36,8 @@ git diff --name-only --cached -- 'src/**/*.tsx' 'src/**/*.css'
 
 ```bash
 npm run lint
-npm run build
 ```
+`npm run build`(타입 검사)는 커밋 직전에 한 번만 한다(`ww-ship`). 여기서 또 돌리지 않는다.
 
 ## 4. 보고
 

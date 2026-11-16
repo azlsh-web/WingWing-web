@@ -14,7 +14,8 @@ description: WingWing worktree 브랜치 작업을 끝내고 main에 병합·pus
 ```bash
 git status --short          # 내 파일만인지 확인. git add -A 금지(다른 세션 파일이 섞인 적 있음)
 git add <내 파일들>
-npm test && npm run build && npm run lint
+# 바뀐 곳에 맞는 검사만: src/core·로직을 바꿨으면 npm test, 화면이면 화면 확인. 셋을 매번 다 돌리지 않는다
+npm run build               # 타입 검사는 커밋 직전에 한 번
 git commit -m "[L] 한 줄 요약 (한국어, 사용자가 본 이름으로)"
 ```
 화면을 바꿨으면 커밋 전에 `ww-check` 스킬을 먼저 돌린다.
@@ -27,12 +28,13 @@ cd C:/Dev/Web/WingWing-web
 git fetch origin
 git merge --ff-only origin/main           # 공용 main을 최신으로 (안 되면 멈추고 알린다)
 git merge refs/heads/<내 브랜치>          # 이름 겹침 방지로 refs/heads/ 붙임
-npm test && npm run build
+npm test && npm run build                 # 병합 뒤 검사는 여기서 한 번만
 git push origin main                      # push는 허락돼 있음 → Vercel 자동 배포
 ```
 충돌이 나면 혼자 크게 고치지 말고 충돌 파일·양쪽 의도를 질문 도구로 묻는다.
 
-## 3. 배포 확인
+## 3. 배포 확인 — 서버·DB·설정이 바뀔 때만
+화면 코드만 바뀌었으면 건너뛴다(로컬 화면 확인으로 충분). `server/`, `supabase/migrations`, 환경변수·`vite.config`·`package.json` 같은 설정이 바뀌었을 때만:
 - Vercel: https://wingwing-web.vercel.app 를 `preview_start {url}`로 열어 바꾼 화면을 확인(1~2분 걸림, 새로고침).
 - 서버(`server/`)를 바꿨으면 Render `https://wingwing-api.onrender.com/health`가 200인지.
 
