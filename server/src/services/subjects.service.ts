@@ -20,13 +20,15 @@ export async function withAuthors(snapshot: Row): Promise<Row> {
   return snapshot;
 }
 
-/** 관리자: 내 과목 전부 · 열람자: 공개한 과목 */
+/** 내 과목 전부(공개 여부와 상관없이) + 남이 공개한 과목. 관리자는 여기에 자기가 내린(잠근) 친구 과목도 — 잠금을 풀 수 있게. 내용은 공개된 것만 읽는다(canRead) */
 export async function listSubjects(user: AppUser) {
   let query = getSupabase().from("subjects").select("*");
-  query = user.userType === "admin" ? query.eq("owner_id", user.id) : query.eq("published", true);
+  query = user.canView ? query.or(`owner_id.eq.${user.id},published.eq.true${user.userType === "admin" ? ",publish_locked.eq.true" : ""}`) : query.eq("owner_id", user.id);
   const { data, error } = await query.order("sort_order", { ascending: true, nullsFirst: false }).order("created_at");
   if (error) throwDatabaseError(error);
-  return (data ?? []) as Row[];
+  // 내 과목을 앞에 (sort_order는 주인마다 따로 매긴다)
+  const rows = (data ?? []) as Row[];
+  return [...rows.filter((r) => r.owner_id === user.id), ...rows.filter((r) => r.owner_id !== user.id)];
 }
 
 /** get_snapshot을 "이 사람으로" 부른다 → 풀이·메모는 이 사람 것만 (DB 함수가 auth.uid()로 거른다) */

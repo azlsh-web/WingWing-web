@@ -46,7 +46,7 @@ function saveLastUnit(subjectId: Id, unitId: Id) {
   try { localStorage.setItem(lastUnitKey(subjectId), unitId); } catch { /* 저장 못 해도 읽기는 그대로 */ }
 }
 
-export function SubjectScreen({ target, onHome, canEdit = true, onMagic, prefs, onPrefs, account }: SubjectScreenProps) {
+export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId, onMagic: onMagicProp, prefs, onPrefs, account }: SubjectScreenProps) {
   // 🐾 펫쌤 켜기(⚙️) = 설명 보이기 + 🎧 듣기. 기본은 꺼 두고(필기만, 단권화) 켜면 고른 쌤(기본 딱쌤)
   // 설정은 계정에 저장(onPrefs) — 어느 기기로 들어와도 같다. 계정 값이 없으면 이 브라우저에 기억한 값
   const [showNotes, setShowNotes] = useState(() => prefs?.showNotes ?? loadShowNotes());
@@ -108,6 +108,9 @@ export function SubjectScreen({ target, onHome, canEdit = true, onMagic, prefs, 
 
   if (isError) return <div className="subject-msg">과목을 불러오지 못했어요. <Button size="small" onClick={() => void refetch()}>다시 시도</Button></div>;
   if (!snap) return <div className="subject-msg muted" role="status">불러오는 중…</div>;
+  // 고치기·🪄는 이 과목 주인만 — 남이 공개한 과목은 만들기 모드여도 읽기만 (서버도 404)
+  const canEdit = editMode && (!userId || snap.subject.ownerId === userId);
+  const onMagic = canEdit ? onMagicProp : undefined;
 
   // 이 과목에 설명이 있는 쌤 (⚙️에서 "아직 없어요" 표시). 고른 쌤 설명이 없는 자리는 목소리 없는 설명으로 채운다
   const voicesHere = new Set(snap.blocks.map((b) => b.note?.voice).filter(isPetVoice));
@@ -260,8 +263,8 @@ export function SubjectScreen({ target, onHome, canEdit = true, onMagic, prefs, 
                 <div className="read-empty">
                   <h2>아직 공부할 내용이 없어요</h2>
                   {onMagic ? <>
-                    <p className="muted">관리 화면의 🪄 마술봉에서 ① 교재·강의노트를 넣고 ② 프롬프트를 복사해 AI에 붙여넣고 ③ 답을 붙여넣으면 목차·설명·개념이 채워져요.</p>
-                    <Button variant="primary" onClick={() => onMagic(snap.subject.id)}>🪄 관리 화면에서 채우기</Button>
+                    <p className="muted">🪄 만들기에서 ① 원본을 넣고 ② ChatGPT ③ Gemini에 zip을 올려 ④ 결과를 넣으면 목차·설명·문제가 채워져요.</p>
+                    <Button variant="primary" onClick={() => onMagic(snap.subject.id)}>🪄 만들기</Button>
                   </> : <p className="muted">곧 채워져요.</p>}
                 </div>
               ) : (
@@ -288,3 +291,6 @@ export function SubjectMagic({ subjectId, onClose, onGo }: { subjectId: Id; onCl
   if (!snap) return <p className="muted" role="status">불러오는 중…</p>;
   return <div className="col-3"><MagicPanel snap={snap} onClose={onClose} onGo={onGo} /></div>;
 }
+
+/** 🪄 만들기 v2 — 과목 주인이 원본 → 가공(ChatGPT) → 생성(Gemini) → 반영까지 (앱 셸이 #/make?subject=로 연다) */
+export { MakePage } from './make/MakePage';

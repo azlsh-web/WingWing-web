@@ -137,3 +137,30 @@ test("풀이 기록: 예전 줄은 solve_id = 자기 id·peeked false, 새 줄�
   assert.equal(snap.attempts.length, 3);
   assert.deepEqual(snap.attempts.filter((a) => a.solve_id === solve).map((a) => [a.solve_id, a.peeked, a.is_correct]), [[solve, true, false], [solve, true, true]]);
 });
+
+test("🪄 v2: 열람 승인된 친구는 자기 과목에 apply_plan을 하고, 승인 없거나 남의 과목이면 막힌다", async () => {
+  const FR = "44444444-4444-4444-4444-444444444444";
+  await db.exec(`insert into auth.users (id, email, raw_user_meta_data) values ('${FR}', 'fr@a.a', '{"name":"반영친구"}')`);
+  const sid = (await db.query<{ id: string }>(`insert into public.subjects (owner_id, name) values ('${FR}', '친구 과목') returning id`)).rows[0].id;
+  const plan = (s: string, j: string, u: string) => JSON.stringify({ job: { id: j, subject_id: s, request_id: `fr-${j}`, action: "APPLY_TEXT", payload: {}, created_ids: {} }, nodes: [{ id: u, subject_id: s, parent_id: null, position: "a0", kind: "chapter", label: "1장" }] });
+  const as = (who: string) => db.exec(`select set_config('request.jwt.claim.sub', '${who}', false)`);
+  try {
+    await as(FR);
+    // 승인 전: 자기 과목이어도 못 쓴다
+    await assert.rejects(db.query(`select public.apply_plan($1::jsonb)`, [plan(sid, id(701), id(702))]));
+    await db.exec(`insert into public.access_grants (user_id, granted_by) values ('${FR}', '${U}')`);
+    await db.query(`select public.apply_plan($1::jsonb)`, [plan(sid, id(703), id(704))]);
+    const n = (await db.query<{ c: number }>(`select count(*)::int as c from public.nodes where subject_id = $1`, [sid])).rows[0].c;
+    assert.equal(n, 1);
+    // 관리자 과목에는 친구가 못 쓴다
+    const adminSid = (await db.query<{ id: string }>(`select id from public.subjects where owner_id = '${U}' limit 1`)).rows[0].id;
+    await assert.rejects(db.query(`select public.apply_plan($1::jsonb)`, [plan(adminSid, id(705), id(706))]));
+    // 관리자도 친구 과목에는 못 쓴다
+    await as(U);
+    await assert.rejects(db.query(`select public.apply_plan($1::jsonb)`, [plan(sid, id(707), id(708))]));
+    const row = (await db.query<{ publish_locked: boolean }>(`select publish_locked from public.subjects where id = $1`, [sid])).rows[0];
+    assert.equal(row.publish_locked, false);
+  } finally {
+    await as(U);
+  }
+});

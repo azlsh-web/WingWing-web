@@ -1,0 +1,69 @@
+/* 🪄 만들기 — 위에서 아래로 네 단계. 지금 할 단계만 테두리·그림자로 띄우고, 끝난 단계는 옅게 */
+.mk-page { max-width: 920px; margin: 0 auto; padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-4); }
+.mk-head { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.mk-head h1 { font-size: var(--text-xl); margin: 0; flex: 1; min-width: 0; }
+.mk-busy { position: sticky; top: 0; z-index: 5; margin: 0; padding: var(--space-2) var(--space-3); background: var(--color-accent-soft); border-radius: var(--radius); color: var(--color-accent); font-size: var(--text-sm); }
+
+.mk-step { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); }
+.mk-step.now { border-color: var(--color-accent); box-shadow: var(--shadow-card); }
+.mk-step.done { opacity: 0.72; }
+.mk-step h2 { margin: 0; font-size: var(--text-lg); display: flex; align-items: center; gap: var(--space-2); }
+.mk-num { color: var(--color-accent); font-size: var(--text-xl); line-height: 1; }
+.mk-sub { margin: 0; font-size: var(--text-sm); }
+
+.mk-bins { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: var(--space-3); }
+.mk-bin { border: 1.5px dashed var(--color-border-strong); border-radius: var(--radius); padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-2); background: var(--color-surface-2); min-width: 0; }
+.mk-bin.over { border-color: var(--color-accent); background: var(--color-accent-soft); }
+.mk-bin header { display: flex; flex-direction: column; }
+.mk-bin-name { font-weight: 600; }
+.mk-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); font-size: var(--text-sm); }
+.mk-items li { display: flex; align-items: center; gap: var(--space-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mk-dot { flex: none; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--color-border-strong); margin-right: var(--space-1); }
+.mk-dot.ok, .mk-dot.done { background: var(--color-ok); }
+.mk-dot.warn { background: var(--color-warn); }
+.mk-dot.bad { background: var(--color-danger); }
+.mk-uploads { margin: 0; padding-left: var(--space-5); font-size: var(--text-sm); color: var(--color-text-muted); }
+
+.mk-todo { border-left: 4px solid var(--color-warn); background: var(--color-warn-soft); border-radius: var(--radius); padding: var(--space-3); }
+.mk-todo-head { display: flex; justify-content: space-between; gap: var(--space-2); }
+.mk-todo ol { margin: var(--space-2) 0 0; padding-left: var(--space-5); font-size: var(--text-sm); }
+.mk-todo p { margin: var(--space-1) 0 0; }
+.mk-x { border: 0; background: none; cursor: pointer; color: var(--color-text-muted); padding: 0; }
+.mk-links { display: flex; gap: var(--space-3); flex-wrap: wrap; }
+.mk-link { color: var(--color-accent); font-weight: 600; text-decoration: none; }
+.mk-link:hover { text-decoration: underline; }
+
+.mk-task { display: flex; flex-direction: column; gap: var(--space-2); }
+.mk-task-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; }
+.mk-task p { margin: 0; font-size: var(--text-sm); }
+.mk-row { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.mk-paste { display: flex; flex-direction: column; gap: var(--space-2); flex-basis: 100%; }
+.mk-paste textarea { width: 100%; box-sizing: border-box; font: var(--text-sm) / 1.5 ui-monospace, monospace; border: 1px solid var(--color-border); border-radius: var(--radius); padding: var(--space-2); }
+.mk-paste summary, .mk-runs summary, .mk-check summary { cursor: pointer; font-size: var(--text-sm); color: var(--color-text-muted); }
+
+.mk-chapters { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.mk-chapters p { flex-basis: 100%; margin: 0; font-size: var(--text-sm); }
+.mk-ch { border: 1px solid var(--color-border); background: var(--color-surface); border-radius: var(--radius-pill); padding: var(--space-1) var(--space-3); cursor: pointer; font: inherit; font-size: var(--text-sm); }
+.mk-ch.on { background: var(--color-accent-soft); border-color: var(--color-accent); color: var(--color-accent); font-weight: 600; }
+.mk-ch:disabled { cursor: default; }
+
+.mk-plan { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); font-size: var(--text-sm); }
+.mk-tag { display: inline-block; margin-left: var(--space-1); padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--color-surface-2); border: 1px solid var(--color-border); font-size: var(--text-xs); }
+
+.mk-drop { border: 1.5px dashed var(--color-border-strong); border-radius: var(--radius); padding: var(--space-4); display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.mk-drop.over { border-color: var(--color-accent); background: var(--color-accent-soft); }
+.mk-check { border: 1px solid var(--color-border); border-radius: var(--radius); padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-1); }
+.mk-check.bad { border-color: var(--color-danger); }
+.mk-check p { margin: 0; font-size: var(--text-sm); }
+.mk-errors { margin: 0; padding-left: var(--space-5); font-size: var(--text-sm); color: var(--color-danger); }
+.mk-warn { color: var(--color-warn); }
+
+.mk-runs table { width: 100%; border-collapse: collapse; font-size: var(--text-xs); margin-top: var(--space-2); }
+.mk-runs th, .mk-runs td { text-align: left; padding: var(--space-1) var(--space-2); border-bottom: 1px solid var(--color-border); vertical-align: top; }
+.mk-runs { overflow-x: auto; }
+
+@media (max-width: 600px) {
+  .mk-page { padding: var(--space-3); }
+  .mk-bins { grid-template-columns: 1fr 1fr; }
+  .mk-runs th:nth-child(5), .mk-runs td:nth-child(5) { display: none; }
+}

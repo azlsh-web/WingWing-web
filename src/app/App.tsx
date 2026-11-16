@@ -4,6 +4,7 @@
  * - #/login · #/register → 로그인·가입
  * - #/admin → AdminRoute(관리자) → 관리 화면 (🪄 마술봉도 여기, #/admin?magic=<과목>이면 그 과목 🪄를 연다)
  * - #/?subject=<과목>&node=<노드> → 과목 화면을 그 노드로 (🪄 반영 뒤 바로 가기)
+ * - #/make?subject=<과목> → 🪄 만들기 v2 (과목 주인만 — 서버가 주인을 확인한다)
  * - 나머지 → ProtectedRoute(로그인) → 열람 권한이 있으면 과목, 없으면 열람 신청
  * mock 모드(VITE_DATA_SOURCE=mock, 보드 ?db=memory)는 로그인 없이 바로 과목 화면.
  */
@@ -19,7 +20,7 @@ import { navigate, parseHash, useHashRoute } from '../utils/hashRoute';
 import { DataProvider, dataSource, useData } from '../data/DataProvider';
 import { viewAsPort } from '../data/http/viewAs';
 import { HomeScreen } from '../features/home';
-import { SubjectMagic, SubjectScreen } from '../features/subject';
+import { MakePage, SubjectMagic, SubjectScreen } from '../features/subject';
 import AccessRequestPage from '../pages/AccessRequestPage';
 import AdminPage from '../pages/AdminPage';
 import { MagicAdminPage, type RenderMagic } from '../pages/MagicAdmin';
@@ -41,7 +42,16 @@ const noLogin = () => dataSource() === 'mock' || new URLSearchParams(location.se
 
 /** 관리 화면의 🪄 패널 (pages는 feature를 import하지 않아 앱 셸이 넘긴다) */
 const renderMagic: RenderMagic = (subjectId, onClose, onGo) => <SubjectMagic subjectId={subjectId} onClose={onClose} onGo={onGo} />;
-const openMagic = (subjectId: Id) => navigate(`/admin?magic=${encodeURIComponent(subjectId)}`);
+/** 🪄는 v2 만들기 화면으로 (옛 관리 화면 🪄 왕복은 시험 뒤 걷어낸다 — DECISIONS 2026-11-15) */
+const openMagic = (subjectId: Id) => navigate(`/make?subject=${encodeURIComponent(subjectId)}`);
+
+/** #/make?subject=… — 돌아가기는 뒤로(없으면 홈), 공부 화면 보기는 그 과목 */
+function MakeRoute() {
+  const { params } = useHashRoute();
+  const subjectId = params.get('subject');
+  if (!subjectId) return <p className="muted">과목을 골라 주세요.</p>;
+  return <MakePage subjectId={subjectId} onBack={() => (history.length > 1 ? history.back() : navigate('/'))} onOpenSubject={(nodeId) => navigate(`/?subject=${encodeURIComponent(subjectId)}${nodeId ? `&node=${encodeURIComponent(nodeId)}` : ''}`)} />;
+}
 
 export default function App() {
   if (noLogin()) return <NoLoginRoutes />;
@@ -57,6 +67,12 @@ export default function App() {
 const VIEW_KEY = 'wingwing:as-viewer';
 const loadAsViewer = () => { try { return localStorage.getItem(VIEW_KEY) === '1'; } catch { return false; } };
 const saveAsViewer = (on: boolean) => { try { localStorage.setItem(VIEW_KEY, on ? '1' : '0'); } catch { /* 저장이 막혀도 화면은 바뀐다 */ } };
+
+/**
+ * 친구도 자기 과목을 만든다(🪄 v2, 2026-11-15 DECISIONS). 서버는 이미 "주인 + 열람 승인"이면 쓰게 했지만,
+ * 친구 시작은 가공 단계까지 검증된 뒤라 그때 true로 바꾼다 — 그 전엔 친구 화면에 과목 추가·🪄가 안 보인다
+ */
+const FRIENDS_MAKE = false;
 
 /** 👁 이 사람으로 보기 (관리자만): 이 탭에서만 기억 */
 type ViewAs = { id: string; name: string } | null;
@@ -76,6 +92,7 @@ function NoLoginRoutes() {
   const { path } = useHashRoute();
   const canEdit = !new URLSearchParams(location.search).has('viewer');
   if (path === '/admin' && canEdit) return <MagicAdminPage renderMagic={renderMagic} />;
+  if (path === '/make' && canEdit) return <MakeRoute />;
   return <><Screens canEdit={canEdit} /><WhatsNew /></>;
 }
 
@@ -109,13 +126,14 @@ function AuthRoutes() {
       </AdminRoute>
     );
   }
+  if (path === '/make') return <ProtectedRoute>{user?.canView ? <MakeRoute /> : <AccessRequestPage />}</ProtectedRoute>;
   return (
     <ProtectedRoute>
       {user?.canView ? (
         <>
           {user.userType === 'admin' && viewAs
             ? <AsUser who={viewAs}><Screens key={viewAs.id} canEdit={false} account admin={admin} /></AsUser>
-            : <Screens canEdit={user.userType === 'admin' && !asViewer} prefs={prefs} onPrefs={savePrefs} account admin={admin} />}
+            : <Screens canEdit={user.userType === 'admin' ? !asViewer : FRIENDS_MAKE} userId={user.id} prefs={prefs} onPrefs={savePrefs} account admin={admin} />}
           {!user.nickname && <NicknameDialog open required onClose={() => {}} />}
           <WhatsNew />
         </>
@@ -126,9 +144,9 @@ function AuthRoutes() {
   );
 }
 
-/** canEdit = 관리자. 🪄는 관리 화면에만 있다(열람자는 서버도 403) */
+/** canEdit = 만들기 모드(관리자, 친구는 FRIENDS_MAKE). 그래도 고치는 건 내 과목(userId가 주인)뿐 — 화면이 과목마다 다시 본다 */
 /** account = 로그인한 경우만 ⚙️에 계정 칸(닉네임·로그아웃). mock·memory는 로그인이 없어 뺀다 */
-function Screens({ canEdit, prefs, onPrefs, account = false, admin }: { canEdit: boolean; prefs?: ViewPrefs; onPrefs?: (patch: ViewPrefs) => void; account?: boolean; admin?: AdminControls }) {
+function Screens({ canEdit, userId, prefs, onPrefs, account = false, admin }: { canEdit: boolean; userId?: string; prefs?: ViewPrefs; onPrefs?: (patch: ViewPrefs) => void; account?: boolean; admin?: AdminControls }) {
   // #/?subject=…&node=… 로 들어오면(관리 화면 🪄에서 바뀐 단원 누름) 그 과목·단원부터
   const [route, setRoute] = useState<Route>(() => {
     const p = parseHash(location.hash.replace(/^#/, '')).params;
@@ -167,6 +185,7 @@ function Screens({ canEdit, prefs, onPrefs, account = false, admin }: { canEdit:
       <HomeScreen
         onOpen={open}
         canEdit={canEdit}
+        userId={userId}
         settings={account ? (onHelp) => <AccountSettings admin={admin} onHelp={onHelp} /> : undefined}
         onMagic={onMagic}
       />
@@ -178,6 +197,7 @@ function Screens({ canEdit, prefs, onPrefs, account = false, admin }: { canEdit:
       target={route.target}
       onHome={goHome}
       canEdit={canEdit}
+      userId={userId}
       onMagic={canEdit ? openMagic : undefined}
       prefs={prefs}
       onPrefs={onPrefs}

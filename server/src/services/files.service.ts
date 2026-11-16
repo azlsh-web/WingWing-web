@@ -55,6 +55,18 @@ export async function materialPages(id: string, query: Record<string, unknown>, 
   const pages = ((data as { pages?: { page: number; text: string }[] } | null)?.pages ?? []);
   return pages.filter((p) => p.page >= from && p.page <= to);
 }
+/** 🪄 가공에서 알게 된 쪽 보정(pageOffset)·주차만 고친다 — 원본·쪽 글은 그대로 */
+export async function updateMaterial(id: string, body: unknown, user: AppUser) {
+  const materialId = uuid(id, "자료 ID");
+  await requireOwnRow(user, "materials", materialId);
+  const input = objectBody(body);
+  const patch: Row = {};
+  if (input.page_offset !== undefined) patch.page_offset = input.page_offset === null ? null : intField(input.page_offset, "page_offset", -2000, 2000);
+  if (input.week !== undefined) patch.week = input.week === null ? null : intField(input.week, "week", 1, 30);
+  if (!Object.keys(patch).length) throw new HttpError(400, "page_offset·week만 고칠 수 있어요.");
+  const { error } = await getSupabase().from("materials").update(patch).eq("id", materialId);
+  if (error) throwDatabaseError(error);
+}
 export async function deleteMaterial(id: string, user: AppUser) {
   const materialId = uuid(id, "자료 ID");
   await requireOwnRow(user, "materials", materialId);

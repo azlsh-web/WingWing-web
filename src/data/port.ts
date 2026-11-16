@@ -128,4 +128,11 @@ export interface DataPort {
   applyPlan(plan: ApplyPlan): Promise<AIApplyJob>;
   undoApplyJob(jobId: Id): Promise<void>;
   listApplyJobs(subjectId: Id): Promise<AIApplyJob[]>; // 최신이 먼저
+
+  // 🪄 만들기 작업대 (과목 주인만) — 가공 데이터·쓰기로 한 결과 파일. 모양은 features/subject/make/workbench.ts
+  getWorkbench(subjectId: Id): Promise<{ data: Record<string, unknown>; updatedAt: string | null }>;
+  /** 통째로 저장. base = 마지막으로 읽은 updatedAt — 그 사이 다른 곳에서 바꿨으면 실패한다 */
+  saveWorkbench(subjectId: Id, data: Record<string, unknown>, base: string | null): Promise<{ updatedAt: string }>;
+  /** 가공에서 알게 된 쪽 보정(책 쪽 = PDF 쪽 − pageOffset)·주차만 고친다 */
+  updateMaterial(id: Id, patch: { pageOffset?: number | null; week?: number | null }): Promise<void>;
 }

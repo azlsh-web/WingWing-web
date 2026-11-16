@@ -211,6 +211,9 @@ export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => U
       return fromRow<AIApplyJob>(await A.applyPlan(plan.job.subjectId, p));
     },
     undoApplyJob: (jobId) => A.undoApplyJob(jobId), // 그림 파일은 서버가 지운다
+    getWorkbench: (subjectId) => A.getWorkbench(subjectId),
+    saveWorkbench: (subjectId, data, base) => A.saveWorkbench(subjectId, { data, base }),
+    updateMaterial: (id, patch) => A.updateMaterial(id, toRow(patch)),
     async listApplyJobs(subjectId) {
       return fromRows<AIApplyJob>(await A.listApplyJobs(subjectId));
     },

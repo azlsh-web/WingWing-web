@@ -3,6 +3,7 @@ import * as content from "../services/content.service";
 import * as files from "../services/files.service";
 import * as myQuizzes from "../services/my-quizzes.service";
 import * as presence from "../services/presence.service";
+import * as workbench from "../services/workbench.service";
 import type { ChildKind } from "../services/content.service";
 
 // 과목
@@ -72,6 +73,14 @@ export const listApplyJobs = asyncHandler(async (req, res) => {
   res.json({ data: await content.listApplyJobs(req.params.id, req.auth!) });
 });
 
+// 🪄 만들기 작업대
+export const getWorkbench = asyncHandler(async (req, res) => {
+  res.json({ data: await workbench.getWorkbench(req.params.id, req.auth!) });
+});
+export const saveWorkbench = asyncHandler(async (req, res) => {
+  res.json({ data: await workbench.saveWorkbench(req.params.id, req.body, req.auth!) });
+});
+
 // 자료 · 그림
 export const materialUploadUrls = asyncHandler(async (req, res) => {
   res.json({ data: await files.materialUploadUrls(req.params.id, req.body, req.auth!) });
@@ -81,6 +90,10 @@ export const createMaterial = asyncHandler(async (req, res) => {
 });
 export const materialPages = asyncHandler(async (req, res) => {
   res.json({ data: await files.materialPages(req.params.id, req.query, req.auth!) });
+});
+export const updateMaterial = asyncHandler(async (req, res) => {
+  await files.updateMaterial(req.params.id, req.body, req.auth!);
+  res.status(204).send();
 });
 export const deleteMaterial = asyncHandler(async (req, res) => {
   await files.deleteMaterial(req.params.id, req.auth!);

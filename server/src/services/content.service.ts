@@ -1,6 +1,6 @@
 /**
- * 관리자 콘텐츠 쓰기 — 과목·시험·달력·목차·블록·문제·수업 기록·🪄 반영.
- * 순서는 늘 같다: requireAdmin(라우트) → "내 과목인가"(access.service) → DB. 주인·과목 칸은 서버가 채운다.
+ * 과목 주인의 콘텐츠 쓰기 — 과목·시험·달력·목차·블록·문제·수업 기록·🪄 반영. 주인은 관리자 또는 열람 승인된 친구(🪄 v2).
+ * 순서는 늘 같다: requireApproved(라우트) → "내 과목인가"(access.service) → DB. 주인·과목 칸은 서버가 채운다.
  * 여러 행을 한 번에 바꾸는 일은 원래 DB 함수를 "그 관리자로"(run_as_user) 부른다 — 함수 안의 auth.uid()·주인 확인이 그대로 걸린다.
  */
 import { BUCKET, getSupabase, throwDatabaseError } from "../config/supabase";
@@ -8,7 +8,7 @@ import type { AppUser } from "../types/auth.types";
 import type { Row } from "../types/database.types";
 import HttpError from "../utils/httpError";
 import { columns, objectBody, oneOf, rawText, stringList, textField, uuid, uuidList } from "../utils/input";
-import { requireOwn, requireOwnRow } from "./access.service";
+import { loadSubject, requireOwn, requireOwnRow, type SubjectAccess } from "./access.service";
 
 function first(rows: unknown, what: string): Row {
   const row = (rows as Row[] | null)?.[0];
@@ -45,8 +45,26 @@ export async function createSubject(body: unknown, user: AppUser) {
   return subject;
 }
 export async function updateSubject(id: string, body: unknown, user: AppUser) {
-  const subject = await requireOwn(user, uuid(id, "과목 ID"));
-  const { data, error } = await getSupabase().from("subjects").update(columns(body)).eq("id", subject.id).select("*");
+  const subjectId = uuid(id, "과목 ID");
+  const found = await loadSubject(subjectId);
+  // 관리자는 남의 과목(친구 과목)의 공개만 내리거나(잠금) 잠금을 푼다 — 내용·정보는 못 고친다
+  if (found && found.owner_id !== user.id && user.userType === "admin") return moderateSubject(found, body);
+  const subject = await requireOwn(user, subjectId);
+  const patch = columns(body);
+  if (patch.published === true && subject.publish_locked) throw new HttpError(403, "관리자가 공개를 내린 과목이에요. 관리자에게 물어봐 주세요.");
+  const { data, error } = await getSupabase().from("subjects").update(patch).eq("id", subject.id).select("*");
+  if (error) throwDatabaseError(error);
+  return first(data, "Subject");
+}
+/** 관리자 → 남의 과목: {published: false} = 내리고 잠금, {publish_locked: false} = 잠금만 풀기(공개는 주인이 다시 켠다) */
+async function moderateSubject(subject: SubjectAccess, body: unknown) {
+  const input = objectBody(body);
+  const keys = Object.keys(input);
+  let patch: Row;
+  if (keys.length === 1 && input.published === false) patch = { published: false, publish_locked: true };
+  else if (keys.length === 1 && input.publish_locked === false) patch = { publish_locked: false };
+  else throw new HttpError(403, "남의 과목은 공개 내리기·잠금 풀기만 할 수 있어요.");
+  const { data, error } = await getSupabase().from("subjects").update(patch).eq("id", subject.id).select("*");
   if (error) throwDatabaseError(error);
   return first(data, "Subject");
 }

@@ -5,7 +5,6 @@ import { queryKeys, useData, useSubjects } from '../data/DataProvider';
 import { accessRequestAPI, adminAPI } from '../services/api';
 import { authAPIService } from '../services/authApi';
 import type { AccessRequestStatus, AppUser } from '../types/auth';
-import type { Subject } from '../types/schema';
 import { Button, Chip, useToast } from '../ui';
 import { navigate } from '../utils/hashRoute';
 import { MagicSection, type RenderMagic } from './MagicAdmin';
@@ -48,6 +47,9 @@ export default function AdminPage({ onViewAs, renderMagic }: { onViewAs?: (who: 
   const invites = useQuery({ queryKey: ['invites'], queryFn: async () => (await authAPIService.getInvites()).data.invites });
   const [inviteText, setInviteText] = useState('');
   const { data: subjects = [] } = useSubjects();
+  // 내 과목은 공개·펜을 고르고, 친구 과목은 공개 내리기(잠금)·잠금 풀기만 (서버가 그것만 받는다)
+  const mySubjects = subjects.filter((s) => s.ownerId === user?.id);
+  const friendSubjects = subjects.filter((s) => s.ownerId !== user?.id);
 
   async function act(key: string, f: () => Promise<unknown>, done: string) {
     setBusy(key);
@@ -75,7 +77,7 @@ export default function AdminPage({ onViewAs, renderMagic }: { onViewAs?: (who: 
         <Button onClick={() => navigate('/')}>← 과목으로</Button>
       </div>
 
-      <MagicSection renderMagic={renderMagic} />
+      <MagicSection renderMagic={renderMagic} userId={user?.id} />
 
       <section className="admin-section" aria-labelledby="admin-requests">
         <h3 id="admin-requests">열람 신청</h3>
@@ -146,12 +148,12 @@ export default function AdminPage({ onViewAs, renderMagic }: { onViewAs?: (who: 
         <h3 id="admin-subjects">과목 공개</h3>
         <p className="muted">켠 과목만 열람 승인된 사람이 볼 수 있어요. 보기와 자기 풀이만 되고 내용은 못 고쳐요.</p>
         <p className="muted">펜은 내용이 굳었을 때 켜요. 장을 다시 반영하면 그 장의 펜 표시가 사라져요. 펫쌤 설명에는 켜도 펜을 못 써요.</p>
-        {!subjects.length ? (
+        {!mySubjects.length ? (
           <p className="muted">과목이 없어요.</p>
         ) : (
           <ul className="admin-list">
-            {subjects.map((s) => {
-              const on = (s as Subject & { published?: boolean }).published === true;
+            {mySubjects.map((s) => {
+              const on = s.published === true;
               return (
                 <li key={s.id} className="admin-item">
                   <div className="admin-who"><strong>{s.name}</strong></div>
@@ -173,6 +175,20 @@ export default function AdminPage({ onViewAs, renderMagic }: { onViewAs?: (who: 
             })}
           </ul>
         )}
+        {friendSubjects.length > 0 && <>
+          <h4>친구가 공개한 과목</h4>
+          <p className="muted">내리면 잠겨서 만든 사람이 다시 켜지 못해요. 잠금을 풀면 만든 사람이 다시 켤 수 있어요(공개는 만든 사람이 켜요).</p>
+          <ul className="admin-list">
+            {friendSubjects.map((s) => (
+              <li key={s.id} className="admin-item">
+                <div className="admin-who"><strong>{s.name}</strong></div>
+                {s.publishLocked
+                  ? <Button size="small" variant="ghost" disabled={!!busy} onClick={() => void act(`u${s.id}`, () => adminAPI.updateSubject(s.id, { publish_locked: false }), `${s.name}: 잠금을 풀었어요`)}>잠금 풀기</Button>
+                  : <Button size="small" variant="danger" disabled={!!busy} onClick={() => void act(`d${s.id}`, () => adminAPI.updateSubject(s.id, { published: false }), `${s.name}: 공개를 내렸어요`)}>공개 내리기</Button>}
+              </li>
+            ))}
+          </ul>
+        </>}
       </section>
 
       <section className="admin-section" aria-labelledby="admin-users">
