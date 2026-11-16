@@ -99,8 +99,15 @@ export function processState(p: Processed, mats: Material[]): ProcessState {
 /** 차례가 있을 법한 앞쪽 */
 export const TOC_PAGES = 24;
 
-/** 차례 읽기 zip에 넣을 교재 쪽 (스캔이면 그림으로, 글자면 글로) */
-export const tocPages = (m: Material) => Array.from({ length: Math.min(TOC_PAGES, m.pageCount) }, (_, i) => i + 1);
+/**
+ * 차례 읽기 zip에 넣을 교재 쪽 (스캔이면 그림으로, 글자면 글로): 앞쪽 + 쪽 번호가 찍혔을 본문 쪽 셋(35·55·75%)
+ * 2026-11-16 v2 2회차: 앞쪽만 보낸 ChatGPT가 pageOffset을 10으로 틀렸다(맞는 값 8) — 본문 쪽에서 짝을 읽어 확인하게
+ */
+export const tocPages = (m: Material) => {
+  const front = Array.from({ length: Math.min(TOC_PAGES, m.pageCount) }, (_, i) => i + 1);
+  const mid = [0.35, 0.55, 0.75].map((r) => Math.round(m.pageCount * r)).filter((p) => p > TOC_PAGES && p <= m.pageCount);
+  return [...new Set([...front, ...mid])];
+};
 
 export function tocReadme(subject: string, p: Processed, mats: Material[]): string {
   const books = mats.filter((m) => m.kind === 'textbook');
@@ -121,7 +128,8 @@ ${list.join('\n')}
 ${notes.length ? '\n강의노트마다 앞부분은 `강의노트/<이름>.md`에 있습니다(제목을 보고 어느 장인지 정합니다).\n' : ''}
 1. 교재 앞쪽에서 **차례**를 찾아, 장마다 번호·제목·**책에 찍힌 첫 쪽**을 읽습니다.
 2. 장의 끝 쪽 = 다음 장 첫 쪽 − 1. 마지막 장은 찾아보기·부록 바로 앞까지.
-3. **pageOffset** = 그림 파일 이름의 PDF 쪽 − 그 쪽에 찍힌 책 쪽 번호. (예: \`p0020.jpg\`에 "12"가 찍혀 있으면 8.) 쪽 번호가 찍힌 쪽 두 군데 이상으로 확인합니다.
+3. **쪽 번호 짝** — 그림 파일 이름의 숫자가 PDF 쪽입니다. 본문 쪽(뒤쪽 그림 \`p0183.jpg\` 같은 것) 아래·위에 **찍힌 책 쪽 번호**를 읽어, 서로 다른 쪽 **3군데**의 [PDF 쪽, 책 쪽] 짝을 \`pageCheck\`에 적습니다. 장 첫 쪽·사진만 있는 쪽처럼 번호가 안 보이는 쪽은 쓰지 않습니다.
+   **pageOffset** = PDF 쪽 − 책 쪽 (세 짝 모두 같아야 합니다. 다르면 다시 읽습니다).
 4. 강의노트마다 어느 장의 노트인지 정합니다. 장이 아닌 노트(강의 개요·오리엔테이션 등)는 \`notChapters\`에.
 5. 강의노트 안에서 필기로 옮기지 않을 묶음 제목(연습문제·요약 등)이 있으면 장의 \`skip\`에.
 
@@ -130,6 +138,7 @@ ${notes.length ? '\n강의노트마다 앞부분은 `강의노트/<이름>.md`�
 \`\`\`json
 {
   "pageOffset": { "교재": 8 },
+  "pageCheck": { "교재": [[183, 175], [287, 279], [392, 384]] },
   "chapters": [
     { "key": "7장", "title": "진화 사상과 소진화", "textbook": { "교재": { "from": 138, "through": 155 } }, "note": "7장.md", "skip": ["교재 연습문제"] }
   ],
@@ -137,7 +146,8 @@ ${notes.length ? '\n강의노트마다 앞부분은 `강의노트/<이름>.md`�
 }
 \`\`\`
 - \`key\`는 "<장 번호>장". 교재의 **모든 장**을 적습니다(수업에서 다룰 장은 사람이 고릅니다). 노트가 없는 장은 \`note\`를 빼요.
-- 쪽은 모두 **책에 찍힌 쪽 번호**(pageOffset만 PDF 기준).
+- 쪽은 모두 **책에 찍힌 쪽 번호**(pageOffset·pageCheck의 첫 숫자만 PDF 기준).
+- 장의 끝 쪽을 모르면 \`through\`를 빼도 됩니다(사이트가 다음 장 첫 쪽 − 1로 채웁니다).
 - 결과는 **파일로** 돌려줍니다(코드 실행으로 \`가공_차례.json\`을 쓰고 다운로드 링크). 파일을 만들 수 없으면 JSON만 코드 블록 하나로 답합니다. 다른 말은 쓰지 않습니다.
 `;
 }
@@ -173,7 +183,27 @@ export function applyToc(text: string, p: Processed, mats: Material[]): { proces
       else materials[id] = { ...materials[id]!, pageOffset: n };
     }
   }
+  // 쪽 번호 짝으로 pageOffset을 확인한다 — 짝끼리 다르거나 pageOffset과 다르면 받지 않는다
+  for (const m of books) {
+    const short = materials[m.id]!.short;
+    const pairs = isObj(data.pageCheck) && Array.isArray(data.pageCheck[short]) ? (data.pageCheck[short] as unknown[]) : [];
+    const offs = pairs.map((x) => (Array.isArray(x) && x.length === 2 && intOf(x[0]) !== null && intOf(x[1]) !== null ? intOf(x[0])! - intOf(x[1])! : null)).filter((x): x is number => x !== null);
+    if (offs.length < 2) { if (isScanned(m)) problems.push(`pageCheck ${short}: [PDF 쪽, 책 쪽] 짝이 2개 이상 있어야 해요`); continue; }
+    if (new Set(offs).size > 1) { problems.push(`pageCheck ${short}: 짝마다 차이가 달라요 (${offs.join(', ')}) — 쪽 번호를 다시 읽어야 해요`); continue; }
+    const given = materials[m.id]!.pageOffset;
+    if (given !== undefined && given !== offs[0] && isObj(data.pageOffset) && data.pageOffset[short] !== undefined) problems.push(`pageOffset ${short}: ${given}인데 쪽 번호 짝으로는 ${offs[0]}이에요`);
+    else materials[m.id] = { ...materials[m.id]!, pageOffset: offs[0]! };
+  }
   const byName = new Map(mats.filter((m) => m.kind === 'slides').map((m) => [m.name, m.id]));
+  // 끝 쪽이 빠진 장: 같은 교재의 다음 장 첫 쪽 − 1, 마지막 장은 책 끝 (2회차: 19장 through가 null)
+  const starts: { key: string; short: string; from: number }[] = [];
+  for (const c of data.chapters) if (isObj(c) && typeof c.key === 'string' && isObj(c.textbook)) for (const [short, r] of Object.entries(c.textbook)) { const f = isObj(r) ? intOf(r.from) : null; if (f !== null) starts.push({ key: c.key, short, from: f }); }
+  const endOf = (short: string, from: number) => {
+    const next = starts.filter((x) => x.short === short && x.from > from).sort((a, b) => a.from - b.from)[0];
+    if (next) return next.from - 1;
+    const m = books.find((x) => x.id === shortToId.get(short));
+    return m ? m.pageCount - (materials[m.id]?.pageOffset ?? 0) : null;
+  };
   const noteId = (name: unknown) => (typeof name === 'string' ? byName.get(name) ?? byName.get(name.replace(/\.md$/, '')) ?? [...byName].find(([n]) => n.replace(/\.[^.]+$/, '') === name.replace(/\.[^.]+$/, ''))?.[1] : undefined);
   const chapters: Record<string, ProcChapter> = {};
   data.chapters.forEach((c, i) => {
@@ -181,7 +211,7 @@ export function applyToc(text: string, p: Processed, mats: Material[]): { proces
     const ranges: ProcChapter['ranges'] = {};
     if (isObj(c.textbook)) for (const [short, r] of Object.entries(c.textbook)) {
       const from = isObj(r) ? intOf(r.from) : null;
-      const through = isObj(r) ? intOf(r.through) : null;
+      const through = (isObj(r) ? intOf(r.through) : null) ?? (from === null ? null : endOf(short, from));
       const id = shortToId.get(short);
       const m = books.find((x) => x.id === id);
       if (!m) { problems.push(`${c.key}: 모르는 교재 "${short}"`); continue; }

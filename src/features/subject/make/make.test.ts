@@ -36,7 +36,7 @@ describe('② 가공', () => {
     let p = assignShorts(emptyProcessed(), mats);
     expect(p.materials.book!.short).toBe('교재');
     expect(processState(p, mats).toc).toBe(true);
-    const toc = applyToc('```json\n{"pageOffset":{"교재":8},"chapters":[{"key":"7장","title":"진화","textbook":{"교재":{"from":138,"through":155}},"note":"7장.md","skip":["교재 연습문제"]},{"key":"8장","title":"종분화","textbook":{"교재":{"from":156,"through":175}}}],"notChapters":[]}\n```', p, mats);
+    const toc = applyToc('```json\n{"pageOffset":{"교재":8},"pageCheck":{"교재":[[183,175],[287,279]]},"chapters":[{"key":"7장","title":"진화","textbook":{"교재":{"from":138,"through":155}},"note":"7장.md","skip":["교재 연습문제"]},{"key":"8장","title":"종분화","textbook":{"교재":{"from":156,"through":175}}}],"notChapters":[]}\n```', p, mats);
     expect(toc.problems).toEqual([]);
     p = toc.processed;
     expect(p.chapters['7장']).toMatchObject({ make: true, noteId: 'n7', skip: ['교재 연습문제'] });
@@ -60,6 +60,21 @@ describe('② 가공', () => {
     expect(got.processed.exercises['7장']).toContain('퀴즈 1번');
     // 못 받은 쪽만 다음 묶음에
     expect(nextReadBatch(got.processed, mats, 2)!.pages[0]!.pdfPages).toEqual([163]);
+  });
+
+  it('차례: 쪽 번호 짝이 pageOffset과 다르면 받지 않고, 끝 쪽이 없으면 다음 장 첫 쪽 − 1·책 끝으로 채운다', () => {
+    const mats = [mat('book', '교재.pdf', 'textbook', 522, 0)];
+    const p = assignShorts(emptyProcessed(), mats);
+    const ch = (through: number | null) => [{ key: '18장', textbook: { 교재: { from: 412, through: 439 } } }, { key: '19장', textbook: { 교재: { from: 440, through } } }];
+    // 2회차 실제: ChatGPT가 pageOffset 10 (맞는 값 8)
+    expect(applyToc(JSON.stringify({ pageOffset: { 교재: 10 }, pageCheck: { 교재: [[183, 175], [287, 279]] }, chapters: ch(null) }), p, mats).problems.join()).toMatch(/짝으로는 8/);
+    expect(applyToc(JSON.stringify({ pageOffset: { 교재: 8 }, pageCheck: { 교재: [[183, 175], [287, 280]] }, chapters: ch(null) }), p, mats).problems.join()).toMatch(/짝마다 차이가 달라요/);
+    expect(applyToc(JSON.stringify({ pageOffset: { 교재: 8 }, chapters: ch(null) }), p, mats).problems.join()).toMatch(/pageCheck/);
+    const ok = applyToc(JSON.stringify({ pageCheck: { 교재: [[183, 175], [287, 279], [392, 384]] }, chapters: [{ key: '18장', textbook: { 교재: { from: 412 } } }, ...ch(null).slice(1)] }), p, mats);
+    expect(ok.problems).toEqual([]);
+    expect(ok.processed.materials.book!.pageOffset).toBe(8);
+    expect(ok.processed.chapters['18장']!.ranges['교재']).toEqual({ from: 412, through: 439 });
+    expect(ok.processed.chapters['19장']!.ranges['교재']).toEqual({ from: 440, through: 514 });
   });
 
   it('그림 키는 장 번호·그림 번호, 겹치면 뒤에 붙인다', () => {

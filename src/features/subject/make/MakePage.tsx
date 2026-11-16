@@ -8,8 +8,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useData, useRefreshSubject, useSubjectSnapshot } from '../../../data/DataProvider';
 import type { Id, SubjectSnapshot } from '../../../types/schema';
-import { Button, Modal, useToast } from '../../../ui';
+import { Button, Modal } from '../../../ui';
 import { downloadBlob, makeZip, readZipEntries } from '../magic/zip';
+import { useUploads } from '../magic/uploads';
 import { applyChapter, uploadCrop } from './apply';
 import { buildGenZip, GEN_AI, genPlan, zipOrder, type Need } from './generate';
 import { canvasBlob, forgetPdfs, renderPage, slicePages } from './pdfpages';
@@ -35,10 +36,21 @@ export function MakePage({ subjectId, onBack, onOpenSubject }: { subjectId: Id; 
 function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: SubjectSnapshot; initial: { data: Record<string, unknown>; updatedAt: string | null }; onBack: () => void; onOpenSubject: (nodeId?: Id) => void; onSaved: () => void }) {
   const port = useData();
   const refresh = useRefreshSubject();
-  const toast = useToast();
   const [wb, setWb] = useState<Workbench>(() => readWorkbench(initial.data));
   const base = useRef(initial.updatedAt);
   const [busy, setBusy] = useState('');
+  // 방금 끝난 일 + 다음 할 일 — 알림처럼 사라지지 않고 다음 일을 시작할 때까지 아래 막대에 남는다
+  const [notice, setNotice] = useState<{ tone: 'ok' | 'bad'; text: string } | null>(null);
+  const [sourceBusy, setSourceBusy] = useState('');
+  const uploads = useUploads(snap.subject.id).filter((u) => u.status !== 'done' && u.status !== 'error');
+  const working = busy || sourceBusy || (uploads.length ? `파일 넣는 중 — ${uploads[0]!.name} ${uploads[0]!.status === 'reading' ? `글자 읽기 ${uploads[0]!.page ?? 0}/${uploads[0]!.total ?? '?'}` : uploads[0]!.status === 'splitting' ? '큰 원본 나누기' : uploads[0]!.status === 'saving' ? '저장' : '기다리는 중'}${uploads.length > 1 ? ` (남은 파일 ${uploads.length - 1})` : ''}` : '');
+  // 하는 동안 탭을 닫거나 새로 고치면 멈춘다 — 브라우저가 한 번 묻게 한다
+  useEffect(() => {
+    if (!working) return;
+    const stop = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', stop);
+    return () => window.removeEventListener('beforeunload', stop);
+  }, [working]);
   const subject = snap.subject;
   const mats = snap.materials;
 
@@ -57,10 +69,12 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
     setWb(next);
     onSaved();
   }
-  async function run(label: string, fn: () => Promise<void>) {
+  /** done = 끝나면 남길 "무엇이 됐고 다음엔 무엇을" 한 줄. fn이 notice를 직접 정하면 그대로 둔다 */
+  async function run(label: string, fn: () => Promise<void>, done?: string) {
     setBusy(label);
-    try { await fn(); }
-    catch (e) { toast(e instanceof Error ? e.message : '하지 못했어요', 'error'); }
+    setNotice(null);
+    try { await fn(); if (done) setNotice({ tone: 'ok', text: done }); }
+    catch (e) { setNotice({ tone: 'bad', text: `하지 못했어요: ${e instanceof Error ? e.message : '알 수 없는 오류'}` }); }
     finally { setBusy(''); }
   }
   const addRun = (w: Workbench, r: Omit<Run, 'n' | 'at'>): Workbench => ({ ...w, runs: [...w.runs, { n: nextRun(w), at: new Date().toISOString(), ...r }] });
@@ -86,7 +100,7 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
     const next = addRun({ ...wb, processed: proc }, { kind: '가공-차례', ai: 'ChatGPT', chapters: [], guides: '차례 판 1', plan: '교재 차례 → 장·쪽 범위·pageOffset' });
     await save(next);
     downloadBlob(await makeZip([{ name: 'README.md', blob: new Blob([readme]) }, ...files]), `${subject.name}_가공_차례.zip`);
-  });
+  }, '✓ 차례 zip을 받았어요 → ChatGPT Chat 새 채팅에 그 zip과 아래 한 줄을 보내고, 돌려받은 가공_차례.json을 ② 칸에 넣어요');
 
   const applyTocText = (text: string) => run('차례 결과 넣는 중…', async () => {
     const r = applyToc(text, proc, mats);
@@ -100,7 +114,7 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
     if (last) next = setRunResult(next, last.n, `장 ${Object.keys(r.processed.chapters).length}개`);
     await save(next);
     await refresh(subject.id);
-    toast(`장 ${Object.keys(r.processed.chapters).length}개를 읽었어요. 만들 장을 골라 주세요`);
+    setNotice({ tone: 'ok', text: `✓ 장 ${Object.keys(r.processed.chapters).length}개를 읽었어요 → ②에서 수업에서 다루는 장을 고른 뒤, 쪽 읽기 zip을 받아요` });
   });
 
   // ── ② 쪽 읽기 zip (+ zip을 못 여는 경우를 위한 쪽 PDF)
@@ -133,7 +147,7 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
     if (!wb.pending) next = addRun(next, { kind: '가공-쪽', ai: 'ChatGPT', chapters: [...new Set(batch.pages.map((b) => b.chapter))], guides: '쪽 읽기 판 1', plan: `쪽 ${total} · 자료 ${batch.whole.length}` });
     await save(next);
     downloadBlob(await makeZip([{ name: 'README.md', blob: new Blob([readme]) }, ...files]), `${subject.name}_가공_쪽${batch.run}.zip`);
-  });
+  }, pdfOnly ? '✓ 쪽 PDF와 README를 받았어요 → ChatGPT Chat 새 채팅에 둘 다와 아래 한 줄을 보내고, 돌려받은 가공_쪽.json을 ② 칸에 넣어요' : '✓ 쪽 읽기 zip을 받았어요 → ChatGPT Chat 새 채팅에 그 zip과 아래 한 줄을 보내고, 돌려받은 가공_쪽.json을 ② 칸에 넣어요');
 
   const applyReadText = (text: string) => run('쪽 결과 넣는 중…', async () => {
     if (!wb.pending) throw new Error('맡긴 쪽 읽기가 없어요');
@@ -151,8 +165,9 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
     next = setRunResult(next, wb.pending.run, r.problems.length ? `받음 · 빠짐 ${r.problems.length}` : '받음 · 빠짐 없음');
     await save(next);
     await refresh(subject.id);
-    if (r.problems.length) toast(`넣었어요. 확인할 것: ${r.problems.slice(0, 2).join(' · ')}`, 'error');
-    else toast(`쪽 글·그림 ${r.newFigures.length}개를 넣었어요`);
+    setNotice(r.problems.length
+      ? { tone: 'bad', text: `넣었어요, 그런데 확인할 것: ${r.problems.slice(0, 3).join(' · ')}` }
+      : { tone: 'ok', text: `✓ 쪽 글과 그림 ${r.newFigures.length}개를 넣었어요 → 남은 쪽이 있으면 ②에서 다음 zip, 없으면 ③ 생성 zip을 받아요` });
   });
 
   const toggleChapter = (key: string) => run('저장 중…', async () => {
@@ -176,7 +191,7 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
       else pageTexts[id] = Object.fromEntries((await port.getMaterialPages(id)).map((p) => [p.page, p.text]));
     }
     const z = buildGenZip({ subject: subject.name, wb: { ...wb, processed: proc }, materials: mats, lectures: snap.lectures, pageTexts });
-    if (!z) { toast('만들 것이 없어요'); return; }
+    if (!z) { setNotice({ tone: 'ok', text: '만들 것이 없어요' }); return; }
     const files = Object.entries(z.files).sort(([a], [b]) => zipOrder(a, b)).map(([name, text]) => ({ name, blob: new Blob([text]) }));
     for (const p of z.pdfs) {
       setBusy(`${p.path} 자르는 중…`);
@@ -186,6 +201,7 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
     const next = addRun({ ...wb, processed: proc }, { kind: '생성', ai: 'Gemini', chapters: Object.keys(z.plan).sort(byChapter), guides: z.guides, plan: Object.entries(z.plan).map(([c, n]) => `${c}: ${n.join('·')}`).join(' / '), expect: z.plan, lectures: z.newLectures });
     await save(next);
     downloadBlob(await makeZip(files), `${subject.name}.zip`);
+    setNotice({ tone: 'ok', text: `✓ ${subject.name}.zip을 받았어요 → Gemini Chat 새 채팅에 그 zip과 아래 한 줄을 보내고, 돌려받은 받은것.zip을 ④에 넣어요` });
   });
 
   // ── ④ 결과 넣기 · 검사 · 반영
@@ -207,6 +223,10 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
       out.push(checkChapter({ ...wb, processed: proc }, c, byCh[c]!, mats, snap.lectures, noteText, expectedFiles(lastGen?.expect?.[c] ?? [])));
     }
     setChecks(out);
+    const bad = out.filter((c) => c.report.errors.length).map((c) => c.chapter);
+    setNotice(bad.length
+      ? { tone: 'bad', text: `검사했어요: ${bad.join('·')}에 오류가 있어요 → ④의 빨간 줄을 보고 알려 주세요(오류가 있는 장은 반영하지 않아요)` }
+      : { tone: 'ok', text: `✓ 검사 통과 (${out.map((c) => c.chapter).join('·')}) → ④에서 반영을 눌러요` });
   });
 
   const applyAll = (list: ChapterCheck[]) => run('반영하는 중…', async () => {
@@ -224,7 +244,7 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
     }
     setChecks((cs) => cs.filter((c) => !done.includes(c.chapter)));
     await refresh(subject.id);
-    toast(`${done.join('·')}을 반영했어요`);
+    setNotice({ tone: 'ok', text: `✓ ${done.join('·')}을 반영했어요 → 위 "공부 화면 보기"로 확인해요` });
   });
   const askApply = (list: ChapterCheck[]) => (list.some((c) => wb.applied[c.chapter]) ? setConfirm(list) : applyAll(list));
 
@@ -235,10 +255,9 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
         <h1>🪄 {subject.name} 만들기</h1>
         {Object.keys(wb.applied).length > 0 && <Button variant="ghost" onClick={() => onOpenSubject()}>공부 화면 보기</Button>}
       </header>
-      {busy && <p className="mk-busy" role="status">{busy}</p>}
 
       <Section n={1} now={step} title="원본 넣기" sub="칸에 맞게 넣기만 하면 사이트가 파일마다 할 일을 정해요">
-        <Sources snap={snap} readIds={proc.readIds} />
+        <Sources snap={snap} readIds={proc.readIds} onBusy={setSourceBusy} onDone={(text) => setNotice({ tone: 'ok', text })} />
       </Section>
 
       <Section n={2} now={step} title="가공 — ChatGPT" sub={!hasTextbook(mats) && !pstate.whole ? '교재·스캔·사진이 없으면 건너뛰어요' : '스캔 교재·사진을 ChatGPT가 읽어 장·쪽·그림을 정리해요'}
@@ -269,7 +288,7 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
 
       <Section n={3} now={step} title="생성 — Gemini" sub="뼈대·펫쌤 세 쌤·강조·문제를 지금 필요한 것만 zip 하나로" done={!Object.keys(plan).length && !waitingResult}>
         {Object.keys(plan).length ? (
-          <Task title="지금 필요한 것" ai={GEN_AI} hint="zip만 올리고 아무 말도 쓰지 않아요. 돌려받은 받은것.zip을 ④에 넣어요.">
+          <Task title="지금 필요한 것" ai={GEN_AI} hint="돌려받은 받은것.zip을 ④에 넣어요.">
             <ul className="mk-plan">{Object.keys(plan).sort(byChapter).map((c) => <li key={c}><strong>{c}</strong> {plan[c]!.map((s: Need) => <span key={s} className="mk-tag">{s}</span>)}</li>)}</ul>
             <Button variant="primary" disabled={!!busy || step === 2} onClick={() => void genZip()}>zip 받기</Button>
             {step === 2 && <p className="muted">② 가공을 먼저 끝내요.</p>}
@@ -293,10 +312,38 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
         </details>
       )}
 
+      <StatusBar working={working} notice={notice} onClose={() => setNotice(null)} />
+
       <Modal open={!!confirm} title="이미 반영한 장을 다시 반영할까요?" onClose={() => setConfirm(null)}
         actions={<><Button variant="ghost" onClick={() => setConfirm(null)}>취소</Button><Button variant="danger" onClick={() => { const l = confirm!; setConfirm(null); void applyAll(l); }}>다시 반영</Button></>}>
         <p>{confirm?.filter((c) => wb.applied[c.chapter]).map((c) => c.chapter).join(', ')}을 다시 반영하면 그 장의 펜·포스트잇이 사라지고 오답노트가 새로 시작해요. 친구들이 쓰기 시작한 장이면 다시 반영하지 말고 공부 화면에서 ✏️로 고쳐 주세요.</p>
       </Modal>
+    </div>
+  );
+}
+
+/** 화면 아래 고정 막대: 하는 중이면 무엇을·얼마나, 끝나면 무엇이 됐고 다음엔 무엇을 */
+function StatusBar({ working, notice, onClose }: { working: string; notice: { tone: 'ok' | 'bad'; text: string } | null; onClose: () => void }) {
+  if (!working && !notice) return null;
+  const m = /(\d+)\s*\/\s*(\d+)/.exec(working);
+  const pct = m ? Math.min(100, Math.round((Number(m[1]) / Math.max(1, Number(m[2]))) * 100)) : null;
+  return (
+    <div className={`mk-status ${working ? 'work' : notice!.tone}`} role="status" aria-live="polite">
+      {working ? (
+        <>
+          <span className="mk-spin" aria-hidden />
+          <div className="mk-status-body">
+            <strong>{working}</strong>
+            <small>끝날 때까지 이 탭을 닫거나 새로 고치지 마세요. 다른 탭(ChatGPT·Gemini)에 가 있어도 계속돼요.</small>
+            <div className={`mk-bar ${pct === null ? 'flow' : ''}`}><i style={pct === null ? undefined : { width: `${pct}%` }} /></div>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="mk-status-body"><strong>{notice!.text}</strong></div>
+          <button className="mk-x" onClick={onClose} aria-label="닫기">✕</button>
+        </>
+      )}
     </div>
   );
 }
@@ -316,8 +363,25 @@ function Task({ title, ai, hint, children }: { title: string; ai: { name: string
   return (
     <div className="mk-task">
       <div className="mk-task-head"><strong>{title}</strong><a href={ai.url} target="_blank" rel="noreferrer" className="mk-link">{ai.name} 열기 ↗</a></div>
-      <p className="muted">{hint} <b>{ai.name}에만</b> 올려요(다른 AI 결과와 섞지 않게).</p>
+      <p className="muted">{hint} <b>{ai.name}의 Chat 새 채팅</b>에만 올려요(다른 AI·모드 결과와 섞지 않게).</p>
       <div className="mk-row">{children}</div>
+      <OneLine />
+    </div>
+  );
+}
+
+/**
+ * zip과 함께 보내는 고정 한 줄 — ChatGPT Chat은 zip만 받으면 README를 열지 않고 되묻는다(2026-11-16 v2 2회차).
+ * AI·모드마다 지시가 달라지지 않게 모든 zip에 같은 한 줄 (DECISIONS 2026-11-16)
+ */
+export const ONE_LINE = 'zip 안의 README.md가 지시의 전부야. 묻지 말고 README.md를 열어 그대로 끝까지 하고, 결과 파일을 돌려줘.';
+function OneLine() {
+  const [copied, setCopied] = useState(false);
+  const copy = () => void navigator.clipboard.writeText(ONE_LINE).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); });
+  return (
+    <div className="mk-oneline">
+      <span>zip과 함께 이 한 줄을 붙여 보내요: <q>{ONE_LINE}</q></span>
+      <Button size="small" onClick={copy}>{copied ? '복사했어요' : '한 줄 복사'}</Button>
     </div>
   );
 }
