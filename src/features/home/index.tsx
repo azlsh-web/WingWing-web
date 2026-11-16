@@ -152,7 +152,8 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, settings }
           {termList.map((t) => <option key={termKey(t)} value={termKey(t)}>{termLabel(t)}</option>)}
         </select>
         <span className="home-spacer" />
-        <button className="home-help" data-tour="home-help" onClick={() => setTouring(true)} aria-label="사용법 다시 보기" title="사용법 다시 보기">❔</button>
+        {/* ❔ 사용법은 ⚙️ 설정 안에만. ⚙️가 없는 로그인 없는 개발용에서만 따로 띄운다 */}
+        {!settings && <button className="home-help" data-tour="settings" onClick={() => setTouring(true)} aria-label="사용법 다시 보기" title="사용법 다시 보기">❔</button>}
         {settings && (
           <button className={`home-gear ${side?.kind === 'settings' ? 'on' : ''}`} data-tour="settings" onClick={() => setSide(side?.kind === 'settings' ? null : { kind: 'settings', subjectId: '' })}
             aria-pressed={side?.kind === 'settings'} aria-label="설정" title="설정: 사용법 · 계정"><Settings size={18} aria-hidden /></button>
