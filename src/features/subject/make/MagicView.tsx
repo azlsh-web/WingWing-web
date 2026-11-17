@@ -100,6 +100,8 @@ export function MagicView(p: {
 
       {busy && <Working text={p.working} />}
       {!busy && p.notice && <p className={`mv-notice ${p.notice.tone}`} role={p.notice.tone === 'bad' ? 'alert' : 'status'}>{p.notice.text}</p>}
+      {/* 사람이 할 일 카드(녹화 영상·PPT 등)·날짜 묻기 — 어느 단계에서든 보인다 */}
+      {p.extra}
 
       {view === 'add' && (
         <section className="mv-sec" aria-labelledby="mv-add-h">
@@ -108,13 +110,12 @@ export function MagicView(p: {
           <div className="mv-bins">
             {BINS.map((b) => <BinBox key={b.bin} icon={b.icon} label={b.label} hint={b.hint} files={p.files[b.bin]} disabled={busy} onFiles={(f) => p.onSourceFiles(b.bin, f)} />)}
           </div>
-          {p.extra}
           <div className="mv-act">
             {peekAdd && p.stage !== 'add'
               ? <Button variant="primary" className="mv-big" disabled={busy} onClick={() => setPeekAdd(false)}>{p.stage === 'done' ? '돌아가기' : '하던 단계로'}</Button>
               : p.onAddNext
                 ? <Button variant="primary" className="mv-big" disabled={busy} onClick={p.onAddNext.onClick}>{p.onAddNext.label}</Button>
-                : <span className="muted">{Object.values(p.files).some((f) => f.length) ? '넣은 자료는 모두 반영했어요. 새 자료가 생기면 여기에 넣어요.' : ''}</span>}
+                : <span className="muted">{p.stage === 'done' ? '넣은 자료는 모두 반영했어요. 새 자료가 생기면 여기에 넣어요.' : p.files.lecture.length ? '수업 전사본은 장이 생긴 뒤에 붙어요. 교재나 강의노트를 넣어 주세요.' : ''}</span>}
           </div>
         </section>
       )}

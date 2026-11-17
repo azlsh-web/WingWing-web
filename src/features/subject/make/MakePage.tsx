@@ -220,7 +220,8 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
   const lectures: LectureRow[] = lectureDates.map((d) => ({ id: d, date: mmdd(d), done: seen.has(d) }));
   // 단계: 맡긴 일이 있으면 그 단계, 없으면 할 일이 있을 때 ①, 다 했으면 '다 됐어요'
   const sent = wb.sent;
-  const stage: Stage = hold ? hold.stage : sent ? (sent.kind === '가공' ? 'read' : 'make') : task || (!mats.length && !lectureDates.length) ? 'add' : 'done';
+  // '다 됐어요'는 반영한 장이 있고 할 일이 없을 때만 — 전사본만 넣었으면 장이 없어 기다리는 중이라 ①에 둔다
+  const stage: Stage = hold ? hold.stage : sent ? (sent.kind === '가공' ? 'read' : 'make') : !task && Object.keys(wb.applied).length ? 'done' : 'add';
   const view: TaskView | null = hold ? hold.view : sent ? { ai: sent.task.ai, zipName: zipName(sent.n, sent.kind), ...(sent.batch ? { batch: sent.batch } : {}), sending: sendList(sent.task, mats, proc, snap.lectures) } : null;
   const okGot = !!got && !got.check.rejected;
   const nextAction: NextAction | undefined = stage === 'read'
