@@ -88,6 +88,20 @@ export function nextReadAsks(p: Processed, materials: Material[]): ReadAsk[] {
   return asks;
 }
 
+/** 남은 가공 zip 수 — 묶음을 하나씩 다 읽었다고 치고 nextReadAsks를 다시 돌려 센다 (화면의 1/2) */
+export function readBatches(p: Processed, materials: Material[]): number {
+  const sim: Processed = { ...p, readIds: [...p.readIds], readPages: { ...(p.readPages ?? {}) } };
+  let n = 0;
+  for (let asks = nextReadAsks(sim, materials); asks.length && n < 99; asks = nextReadAsks(sim, materials)) {
+    n += 1;
+    for (const a of asks) {
+      if (a.pdfPages) sim.readPages![a.materialId] = [...(sim.readPages![a.materialId] ?? []), ...a.pdfPages];
+      else sim.readIds.push(a.materialId);
+    }
+  }
+  return n;
+}
+
 export function nextTask(input: TodoInput): Task | null {
   const { materials, wb, lectures } = input;
   const p = wb.processed;

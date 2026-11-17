@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Material } from '../../../types/schema';
 import { assignShorts } from './process';
-import { nextTask, type Task } from './todo';
+import { nextTask, readBatches, type Task } from './todo';
 import { emptyProcessed, type ProcChapter, type Processed, type Workbench } from './workbench';
 
 let order = 0;
@@ -89,5 +89,19 @@ describe('할 일 정하기 (v3)', () => {
     const mats = [mat('a', '01.pdf', 'slides', 1)];
     const p: Processed = { ...assignShorts(emptyProcessed(), mats), readPages: { a: [1] }, chapters: chapters('1장'), lecturesSeen: ['2026-10-30'] };
     expect(nextTask({ materials: mats, wb: wbOf(p, { '1장': made }), lectures: ['2026-10-30'] })).toBeNull();
+  });
+});
+
+describe('가공 zip 수 (화면의 1/2)', () => {
+  it('오픈소스SW입문 1회차 모양: 7+26+62쪽 한 zip, git 24쪽 다음 zip → 2개, 하나 끝내면 1개', () => {
+    const mats = [mat('o0', '00_강의개요.pdf', 'slides', 7), mat('o1', '01_linux.pdf', 'slides', 26), mat('o2', '02_bash.pdf', 'slides', 62), mat('o3', '03_git.pdf', 'slides', 24)];
+    const p = assignShorts(emptyProcessed(), mats);
+    expect(readBatches(p, mats)).toBe(2);
+    expect(readBatches({ ...p, readPages: { o0: range(1, 7), o1: range(1, 26), o2: range(1, 62) } }, mats)).toBe(1);
+    expect(readBatches({ ...p, readPages: { o0: range(1, 7), o1: range(1, 26), o2: range(1, 62), o3: range(1, 24) } }, mats)).toBe(0);
+  });
+  it('저장 조각 세 개짜리 교재 + md 노트 → 4개', () => {
+    const mats = [mat('b', '교재.pdf', 'textbook', 522, { fileParts: [{ from: 1, through: 110 }, { from: 111, through: 230 }, { from: 231, through: 522 }] }), mat('n', '7장.md', 'slides', 1)];
+    expect(readBatches(assignShorts(emptyProcessed(), mats), mats)).toBe(4);
   });
 });

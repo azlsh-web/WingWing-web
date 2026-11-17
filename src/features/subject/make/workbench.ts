@@ -80,7 +80,8 @@ export type Processed = {
  * v3: 지금 AI에 맡겨 둔 zip (결과를 반영하면 지운다). 화면은 이것으로 "zip을 받았어요"를 보이고,
  * 결과는 다시 계산한 할 일이 아니라 **보낸 그대로의 일(task)**과 견준다 — 그 사이 파일을 더 넣어도 섞이지 않게.
  */
-export type Sent = { n: number; at: string; kind: '가공' | '만들기'; task: Task };
+/** batch = 가공 zip이 여러 개일 때 몇 번째/모두 몇 개 (화면에 1/2로 보인다) */
+export type Sent = { n: number; at: string; kind: '가공' | '만들기'; task: Task; batch?: { k: number; of: number } };
 
 export type Run = {
   n: number;

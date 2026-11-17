@@ -10,11 +10,12 @@ import type { MaterialKind } from '../../../types/schema';
 
 export type Bin = MaterialKind | 'lecture';
 
+/** 넣는 칸 순서: 뼈대가 되는 교재·강의노트 → 수업 전사본 → 기출·기타 */
 export const BINS: { bin: Bin; icon: string; label: string; hint: string }[] = [
   { bin: 'textbook', icon: '📘', label: '교재', hint: '스캔본도 돼요' },
   { bin: 'slides', icon: '📄', label: '강의노트', hint: '슬라이드 PDF·노션 필기' },
-  { bin: 'past-exam', icon: '📝', label: '기출', hint: '기출·장끝 문제·퀴즈 사진' },
   { bin: 'lecture', icon: '🎙', label: '수업 전사본', hint: '녹음을 글로 바꾼 txt' },
+  { bin: 'past-exam', icon: '📝', label: '기출', hint: '기출·장끝 문제·퀴즈 사진' },
   { bin: 'other', icon: '📎', label: '기타', hint: '보충 자료' },
 ];
 
