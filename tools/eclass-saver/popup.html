@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <h1>eclass 자료 저장</h1>
+    <button id="reload" type="button" title="학기 목록 다시 읽기">↻</button>
+  </header>
+  <p id="msg" class="msg" hidden></p>
+  <table id="terms">
+    <thead><tr><th>받기</th><th>학기</th><th title="30분마다 새 자료 확인">자동</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <div class="row">
+    <button id="run" type="button" class="primary">고른 학기 받기</button>
+    <button id="open" type="button">폴더 열기</button>
+  </div>
+  <p id="status" class="status"></p>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
