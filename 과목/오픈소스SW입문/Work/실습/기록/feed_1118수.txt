@@ -18,8 +18,6 @@ git push
 git pull
 git config pull.ff only
 git pull
-git config pull.rebase false
-git pull
 # (nano) 병합 메시지를 그대로 두고 저장
 git merge --no-ff --no-edit
 cat README.md
@@ -41,10 +39,8 @@ git config user.name "SangHyuk foss-2026"
 cat config
 cat ~/.gitconfig
 cd ..
-git commit
 # (vi) Line 4 뒤에 FOSS를 씀
 sed -i 's/^\* Line 4$/* Line 4 FOSS/' README.md
-git commit
 git -a commit
 git add *
 # (vi) 열린 커밋 메시지 창에 FOSS add를 쓰고 저장
@@ -69,7 +65,6 @@ git branch
 git branch SSH_A
 git branch
 git checkout SSH_A
-ls -al
 git branch
 # (vi) 맨 위에 # SSH_A와 빈 줄 두 개를 넣음
 sed -i '1i # SSH_A\n\n' README.md

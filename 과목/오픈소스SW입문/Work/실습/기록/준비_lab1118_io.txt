@@ -64,18 +64,18 @@ warning: You appear to have cloned an empty repository.
 ]0;foss054@ajousw: ~/practice/lab1118[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118[00m$ ls -al . remote
 .:
 total 20
-drwxr-xr-x 5 foss054 foss 4096 Nov 20 19:02 [0m[01;34m.[0m
-drwxr-xr-x 8 foss054 foss 4096 Nov 20 19:02 [01;34m..[0m
-drwxr-xr-x 3 foss054 foss 4096 Nov 20 19:02 [01;34mfoss-2026-2[0m
-drwxr-xr-x 4 foss054 foss 4096 Nov 20 19:02 [01;34mremote[0m
-drwxr-xr-x 3 foss054 foss 4096 Nov 20 19:02 [01;34mweb[0m
+drwxr-xr-x 5 foss054 foss 4096 Nov 20 19:09 [0m[01;34m.[0m
+drwxr-xr-x 9 foss054 foss 4096 Nov 20 19:08 [01;34m..[0m
+drwxr-xr-x 3 foss054 foss 4096 Nov 20 19:09 [01;34mfoss-2026-2[0m
+drwxr-xr-x 4 foss054 foss 4096 Nov 20 19:09 [01;34mremote[0m
+drwxr-xr-x 3 foss054 foss 4096 Nov 20 19:09 [01;34mweb[0m
 
 remote:
 total 16
-drwxr-xr-x 4 foss054 foss 4096 Nov 20 19:02 [01;34m.[0m
-drwxr-xr-x 5 foss054 foss 4096 Nov 20 19:02 [01;34m..[0m
-drwxr-xr-x 7 foss054 foss 4096 Nov 20 19:02 [01;34mfinal-exam.git[0m
-drwxr-xr-x 7 foss054 foss 4096 Nov 20 19:02 [01;34mfoss-2026-2.git[0m
+drwxr-xr-x 4 foss054 foss 4096 Nov 20 19:09 [01;34m.[0m
+drwxr-xr-x 5 foss054 foss 4096 Nov 20 19:09 [01;34m..[0m
+drwxr-xr-x 7 foss054 foss 4096 Nov 20 19:09 [01;34mfinal-exam.git[0m
+drwxr-xr-x 7 foss054 foss 4096 Nov 20 19:09 [01;34mfoss-2026-2.git[0m
 ]0;foss054@ajousw: ~/practice/lab1118[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118[00m$ exit
 logout
 치익 딱!

@@ -3,25 +3,25 @@
 ]0;foss054@ajousw: ~/practice/lab1118[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118[00m$ ls -al . remote
 .:
 total 20
-drwxr-xr-x 5 foss054 foss 4096 Nov 20 19:02 [0m[01;34m.[0m
-drwxr-xr-x 9 foss054 foss 4096 Nov 20 19:03 [01;34m..[0m
-drwxr-xr-x 3 foss054 foss 4096 Nov 20 19:02 [01;34mfoss-2026-2[0m
-drwxr-xr-x 4 foss054 foss 4096 Nov 20 19:02 [01;34mremote[0m
-drwxr-xr-x 3 foss054 foss 4096 Nov 20 19:02 [01;34mweb[0m
+drwxr-xr-x 5 foss054 foss 4096 Nov 20 19:09 [0m[01;34m.[0m
+drwxr-xr-x 9 foss054 foss 4096 Nov 20 19:08 [01;34m..[0m
+drwxr-xr-x 3 foss054 foss 4096 Nov 20 19:09 [01;34mfoss-2026-2[0m
+drwxr-xr-x 4 foss054 foss 4096 Nov 20 19:09 [01;34mremote[0m
+drwxr-xr-x 3 foss054 foss 4096 Nov 20 19:09 [01;34mweb[0m
 
 remote:
 total 16
-drwxr-xr-x 4 foss054 foss 4096 Nov 20 19:02 [01;34m.[0m
-drwxr-xr-x 5 foss054 foss 4096 Nov 20 19:02 [01;34m..[0m
-drwxr-xr-x 7 foss054 foss 4096 Nov 20 19:02 [01;34mfinal-exam.git[0m
-drwxr-xr-x 7 foss054 foss 4096 Nov 20 19:02 [01;34mfoss-2026-2.git[0m
+drwxr-xr-x 4 foss054 foss 4096 Nov 20 19:09 [01;34m.[0m
+drwxr-xr-x 5 foss054 foss 4096 Nov 20 19:09 [01;34m..[0m
+drwxr-xr-x 7 foss054 foss 4096 Nov 20 19:09 [01;34mfinal-exam.git[0m
+drwxr-xr-x 7 foss054 foss 4096 Nov 20 19:09 [01;34mfoss-2026-2.git[0m
 ]0;foss054@ajousw: ~/practice/lab1118[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118[00m$ cd foss-2026-2/
 ]0;foss054@ajousw: ~/practice/lab1118/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/foss-2026-2[00m$ ls -al
 total 16
-drwxr-xr-x 3 foss054 foss 4096 Nov 20 19:02 [0m[01;34m.[0m
-drwxr-xr-x 5 foss054 foss 4096 Nov 20 19:02 [01;34m..[0m
-drwxr-xr-x 8 foss054 foss 4096 Nov 20 19:02 [01;34m.git[0m
--rw-r--r-- 1 foss054 foss  330 Nov 20 19:02 README.md
+drwxr-xr-x 3 foss054 foss 4096 Nov 20 19:09 [0m[01;34m.[0m
+drwxr-xr-x 5 foss054 foss 4096 Nov 20 19:09 [01;34m..[0m
+drwxr-xr-x 8 foss054 foss 4096 Nov 20 19:09 [01;34m.git[0m
+-rw-r--r-- 1 foss054 foss  330 Nov 20 19:09 README.md
 ]0;foss054@ajousw: ~/practice/lab1118/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/foss-2026-2[00m$ # (웹) git.ajou에서 README.md 맨 끝에 Line 1~4를 쓰고 커밋 (Line 4 뒤 줄바꿈 없음)
 ]0;foss054@ajousw: ~/practice/lab1118/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/foss-2026-2[00m$ (cd ../web && printf '\n* Line 1\n* Line 2\n* Line 3\n* Line 4' >> README.md && git commit -q -am "Edit line 1 2 3 4 added" && git push -q)
 ]0;foss054@ajousw: ~/practice/lab1118/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/foss-2026-2[00m$ git pull
@@ -29,10 +29,10 @@ remote: Enumerating objects: 5, done.[K
 remote: Counting objects: 100% (5/5), done.[K
 remote: Compressing objects: 100% (2/2), done.[K
 remote: Total 3 (delta 1), reused 0 (delta 0), pack-reused 0[K
-Unpacking objects: 100% (3/3), 280 bytes | 280.00 KiB/s, done.
+Unpacking objects: 100% (3/3), 279 bytes | 279.00 KiB/s, done.
 From /home/course/foss/foss054/practice/lab1118/remote/foss-2026-2
-   ed4983b..56932b2  main       -> origin/main
-Updating ed4983b..56932b2
+   81764f9..026a10d  main       -> origin/main
+Updating 81764f9..026a10d
 Fast-forward
  README.md | 5 [32m+++++[m
  1 file changed, 5 insertions(+)
@@ -87,7 +87,7 @@ Changes not staged for commit:
 
 no changes added to commit (use "git add" and/or "git commit -a")
 ]0;foss054@ajousw: ~/practice/lab1118/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/foss-2026-2[00m$ git commit -a -m LINE3
-[main a230cce] LINE3
+[main 7318195] LINE3
  1 file changed, 2 insertions(+), 2 deletions(-)
 ]0;foss054@ajousw: ~/practice/lab1118/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/foss-2026-2[00m$ # (웹) git.ajou에서 Line 1 뒤에 WEB GIT.AJOU.AC.KR를 쓰고 커밋
 ]0;foss054@ajousw: ~/practice/lab1118/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/foss-2026-2[00m$ (cd ../web && sed -i 's/^\* Line 1$/* Line 1 WEB GIT.AJOU.AC.KR/' README.md && git commit -q -am "Edit README.md line1 web" && git push -q)
@@ -107,7 +107,7 @@ remote: Compressing objects: 100% (2/2), done.[K
 remote: Total 3 (delta 1), reused 0 (delta 0), pack-reused 0[K
 Unpacking objects: 100% (3/3), 300 bytes | 300.00 KiB/s, done.
 From /home/course/foss/foss054/practice/lab1118/remote/foss-2026-2
-   56932b2..24c9cef  main       -> origin/main
+   026a10d..5f127d9  main       -> origin/main
 [33mhint: You have divergent branches and need to specify how to reconcile them.[m
 [33mhint: You can do so by running one of the following commands sometime before[m
 [33mhint: your next pull:[m
@@ -122,18 +122,6 @@ From /home/course/foss/foss054/practice/lab1118/remote/foss-2026-2
 [33mhint: invocation.[m
 fatal: Need to specify how to reconcile divergent branches.
 ]0;foss054@ajousw: ~/practice/lab1118/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/foss-2026-2[00m$ git config pull.ff only
-]0;foss054@ajousw: ~/practice/lab1118/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/foss-2026-2[00m$ git pull
-[33mhint: Diverging branches can't be fast-forwarded, you need to either:[m
-[33mhint: [m
-[33mhint: 	git merge --no-ff[m
-[33mhint: [m
-[33mhint: or:[m
-[33mhint: [m
-[33mhint: 	git rebase[m
-[33mhint: [m
-[33mhint: Disable this message with "git config advice.diverging false"[m
-fatal: Not possible to fast-forward, aborting.
-]0;foss054@ajousw: ~/practice/lab1118/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/foss-2026-2[00m$ git config pull.rebase false
 ]0;foss054@ajousw: ~/practice/lab1118/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/foss-2026-2[00m$ git pull
 [33mhint: Diverging branches can't be fast-forwarded, you need to either:[m
 [33mhint: [m
@@ -192,7 +180,7 @@ function add(int a, int b)
 * Line 4
 ]0;foss054@ajousw: ~/practice/lab1118/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/foss-2026-2[00m$ cd
 ]0;foss054@ajousw: ~[01;32mfoss054@ajousw[00m:[01;34m~[00m$ ls -al .gitconfig
--rw-r--r-- 1 foss054 foss 60 Nov 18 14:00 .gitconfig
+-rw-r--r-- 1 foss054 foss 60 Nov 20 19:04 .gitconfig
 ]0;foss054@ajousw: ~[01;32mfoss054@ajousw[00m:[01;34m~[00m$ cat .gitconfig
 [user]
 	email = azlsh@ajou.ac.kr
@@ -206,22 +194,22 @@ function add(int a, int b)
 ]0;foss054@ajousw: ~/practice/lab1118/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/foss-2026-2[00m$ cd .git
 ]0;foss054@ajousw: ~/practice/lab1118/foss-2026-2/.git[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/foss-2026-2/.git[00m$ ls -al
 total 64
-drwxr-xr-x  8 foss054 foss 4096 Nov 20 19:03 [0m[01;34m.[0m
-drwxr-xr-x  3 foss054 foss 4096 Nov 20 19:03 [01;34m..[0m
-drwxr-xr-x  2 foss054 foss 4096 Nov 20 19:02 [01;34mbranches[0m
--rw-r--r--  1 foss054 foss    6 Nov 20 19:03 COMMIT_EDITMSG
--rw-r--r--  1 foss054 foss  320 Nov 20 19:03 config
--rw-r--r--  1 foss054 foss   73 Nov 20 19:02 description
--rw-r--r--  1 foss054 foss  121 Nov 20 19:03 FETCH_HEAD
--rw-r--r--  1 foss054 foss   21 Nov 20 19:02 HEAD
-drwxr-xr-x  2 foss054 foss 4096 Nov 20 19:02 [01;34mhooks[0m
--rw-r--r--  1 foss054 foss  137 Nov 20 19:03 index
-drwxr-xr-x  2 foss054 foss 4096 Nov 20 19:02 [01;34minfo[0m
-drwxr-xr-x  3 foss054 foss 4096 Nov 20 19:02 [01;34mlogs[0m
-drwxr-xr-x 19 foss054 foss 4096 Nov 20 19:03 [01;34mobjects[0m
--rw-r--r--  1 foss054 foss   41 Nov 20 19:03 ORIG_HEAD
--rw-r--r--  1 foss054 foss  112 Nov 20 19:02 packed-refs
-drwxr-xr-x  5 foss054 foss 4096 Nov 20 19:02 [01;34mrefs[0m
+drwxr-xr-x  8 foss054 foss 4096 Nov 20 19:09 [0m[01;34m.[0m
+drwxr-xr-x  3 foss054 foss 4096 Nov 20 19:09 [01;34m..[0m
+drwxr-xr-x  2 foss054 foss 4096 Nov 20 19:09 [01;34mbranches[0m
+-rw-r--r--  1 foss054 foss    6 Nov 20 19:09 COMMIT_EDITMSG
+-rw-r--r--  1 foss054 foss  304 Nov 20 19:09 config
+-rw-r--r--  1 foss054 foss   73 Nov 20 19:09 description
+-rw-r--r--  1 foss054 foss  121 Nov 20 19:09 FETCH_HEAD
+-rw-r--r--  1 foss054 foss   21 Nov 20 19:09 HEAD
+drwxr-xr-x  2 foss054 foss 4096 Nov 20 19:09 [01;34mhooks[0m
+-rw-r--r--  1 foss054 foss  137 Nov 20 19:09 index
+drwxr-xr-x  2 foss054 foss 4096 Nov 20 19:09 [01;34minfo[0m
+drwxr-xr-x  3 foss054 foss 4096 Nov 20 19:09 [01;34mlogs[0m
+drwxr-xr-x 19 foss054 foss 4096 Nov 20 19:09 [01;34mobjects[0m
+-rw-r--r--  1 foss054 foss   41 Nov 20 19:09 ORIG_HEAD
+-rw-r--r--  1 foss054 foss  112 Nov 20 19:09 packed-refs
+drwxr-xr-x  5 foss054 foss 4096 Nov 20 19:09 [01;34mrefs[0m
 ]0;foss054@ajousw: ~/practice/lab1118/foss-2026-2/.git[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/foss-2026-2/.git[00m$ cat config
 [core]
 	repositoryformatversion = 0
@@ -236,7 +224,6 @@ drwxr-xr-x  5 foss054 foss 4096 Nov 20 19:02 [01;34mrefs[0m
 	merge = refs/heads/main
 [pull]
 	ff = only
-	rebase = false
 ]0;foss054@ajousw: ~/practice/lab1118/foss-2026-2/.git[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/foss-2026-2/.git[00m$ git config core.editor "vi"
 ]0;foss054@ajousw: ~/practice/lab1118/foss-2026-2/.git[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/foss-2026-2/.git[00m$ cat config
 [core]
@@ -253,7 +240,6 @@ drwxr-xr-x  5 foss054 foss 4096 Nov 20 19:02 [01;34mrefs[0m
 	merge = refs/heads/main
 [pull]
 	ff = only
-	rebase = false
 ]0;foss054@ajousw: ~/practice/lab1118/foss-2026-2/.git[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/foss-2026-2/.git[00m$ git --global config core.editor "vi"
 unknown option: --global
 usage: git [-v | --version] [-h | --help] [-C <path>] [-c <name>=<value>]
@@ -284,7 +270,6 @@ usage: git [-v | --version] [-h | --help] [-C <path>] [-c <name>=<value>]
 	merge = refs/heads/main
 [pull]
 	ff = only
-	rebase = false
 [user]
 	name = SangHyuk foss-2026
 ]0;foss054@ajousw: ~/practice/lab1118/foss-2026-2/.git[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/foss-2026-2/.git[00m$ cat ~/.gitconfig
@@ -294,25 +279,8 @@ usage: git [-v | --version] [-h | --help] [-C <path>] [-c <name>=<value>]
 [core]
 	editor = vi
 ]0;foss054@ajousw: ~/practice/lab1118/foss-2026-2/.git[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/foss-2026-2/.git[00m$ cd ..
-]0;foss054@ajousw: ~/practice/lab1118/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/foss-2026-2[00m$ git commit
-On branch main
-Your branch is ahead of 'origin/main' by 2 commits.
-  (use "git push" to publish your local commits)
-
-nothing to commit, working tree clean
 ]0;foss054@ajousw: ~/practice/lab1118/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/foss-2026-2[00m$ # (vi) Line 4 뒤에 FOSS를 씀
 ]0;foss054@ajousw: ~/practice/lab1118/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/foss-2026-2[00m$ sed -i 's/^\* Line 4$/* Line 4 FOSS/' README.md
-]0;foss054@ajousw: ~/practice/lab1118/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/foss-2026-2[00m$ git commit
-On branch main
-Your branch is ahead of 'origin/main' by 2 commits.
-  (use "git push" to publish your local commits)
-
-Changes not staged for commit:
-  (use "git add <file>..." to update what will be committed)
-  (use "git restore <file>..." to discard changes in working directory)
-	[31mmodified:   README.md[m
-
-no changes added to commit (use "git add" and/or "git commit -a")
 ]0;foss054@ajousw: ~/practice/lab1118/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/foss-2026-2[00m$ git -a commit
 unknown option: -a
 usage: git [-v | --version] [-h | --help] [-C <path>] [-c <name>=<value>]
@@ -323,43 +291,43 @@ usage: git [-v | --version] [-h | --help] [-C <path>] [-c <name>=<value>]
 ]0;foss054@ajousw: ~/practice/lab1118/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/foss-2026-2[00m$ git add *
 ]0;foss054@ajousw: ~/practice/lab1118/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/foss-2026-2[00m$ # (vi) 열린 커밋 메시지 창에 FOSS add를 쓰고 저장
 ]0;foss054@ajousw: ~/practice/lab1118/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/foss-2026-2[00m$ git commit -m "FOSS add"
-[main 0d13849] FOSS add
+[main 78e87da] FOSS add
  1 file changed, 1 insertion(+), 1 deletion(-)
 ]0;foss054@ajousw: ~/practice/lab1118/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/foss-2026-2[00m$ git log
-[33mcommit 0d138499ce946d43e4eed61d9ccd784f1ad83a74[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m)[m
+[33mcommit 78e87da09784ea34426918fc963c63cec4538d7a[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m)[m
 Author: SangHyuk foss-2026 <azlsh@ajou.ac.kr>
-Date:   Fri Nov 20 19:04:03 2026 +0900
+Date:   Fri Nov 20 19:10:07 2026 +0900
 
     FOSS add
 
-[33mcommit ea77b98e8d255e7e2fe8f089139b602c2b031fbc[m
-Merge: a230cce 24c9cef
+[33mcommit 2712a0ad0e439fc557ce47eae3a7bf729acce373[m
+Merge: 7318195 5f127d9
 Author: SangHyuk Lee (SSH) <azlsh@ajou.ac.kr>
-Date:   Fri Nov 20 19:03:46 2026 +0900
+Date:   Fri Nov 20 19:09:51 2026 +0900
 
     Merge remote-tracking branch 'refs/remotes/origin/main'
 
-[33mcommit 24c9cefb697863f1053f61f40d61b00bf056c072[m[33m ([m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m
+[33mcommit 5f127d9ab50e9f50067d6a5f76e69d7483c62280[m[33m ([m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m
 Author: SangHyuk Lee <azlsh@ajou.ac.kr>
-Date:   Fri Nov 20 19:03:41 2026 +0900
+Date:   Fri Nov 20 19:09:47 2026 +0900
 
     Edit README.md line1 web
 
-[33mcommit a230cce433a76819f7df1536800e4f32b9c28dc4[m
+[33mcommit 7318195c20a19ec2bbf738ee4bfe031bd928b2c1[m
 Author: SangHyuk Lee (SSH) <azlsh@ajou.ac.kr>
-Date:   Fri Nov 20 19:03:39 2026 +0900
+Date:   Fri Nov 20 19:09:46 2026 +0900
 
     LINE3
 
-[33mcommit 56932b29627d9bbcb60647f04f8f3ae69516da9e[m
+[33mcommit 026a10dbba390921ec1a08a9d9fac43f0dc698cd[m
 Author: SangHyuk Lee <azlsh@ajou.ac.kr>
-Date:   Fri Nov 20 19:03:35 2026 +0900
+Date:   Fri Nov 20 19:09:42 2026 +0900
 
     Edit line 1 2 3 4 added
 
-[33mcommit ed4983be9998e2ffb6e22757f94698814c0f6e62[m
+[33mcommit 81764f9d38ce45f6292bcaffdb315791a452ba4a[m
 Author: SangHyuk Lee <azlsh@ajou.ac.kr>
-Date:   Fri Nov 20 19:02:42 2026 +0900
+Date:   Fri Nov 20 19:09:24 2026 +0900
 
     Initial commit
 ]0;foss054@ajousw: ~/practice/lab1118/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/foss-2026-2[00m$ URL="$HOME/practice/lab1118/remote/final-exam.git"
@@ -370,40 +338,40 @@ fatal: repository 'URL' does not exist
 ]0;foss054@ajousw: ~/practice/lab1118/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/foss-2026-2[00m$ echo 2101201021 >> README.md
 ]0;foss054@ajousw: ~/practice/lab1118/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/foss-2026-2[00m$ git tag sid
 ]0;foss054@ajousw: ~/practice/lab1118/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/foss-2026-2[00m$ git log
-[33mcommit 0d138499ce946d43e4eed61d9ccd784f1ad83a74[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;33mtag: [m[1;33msid[m[33m)[m
+[33mcommit 78e87da09784ea34426918fc963c63cec4538d7a[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;33mtag: [m[1;33msid[m[33m)[m
 Author: SangHyuk foss-2026 <azlsh@ajou.ac.kr>
-Date:   Fri Nov 20 19:04:03 2026 +0900
+Date:   Fri Nov 20 19:10:07 2026 +0900
 
     FOSS add
 
-[33mcommit ea77b98e8d255e7e2fe8f089139b602c2b031fbc[m
-Merge: a230cce 24c9cef
+[33mcommit 2712a0ad0e439fc557ce47eae3a7bf729acce373[m
+Merge: 7318195 5f127d9
 Author: SangHyuk Lee (SSH) <azlsh@ajou.ac.kr>
-Date:   Fri Nov 20 19:03:46 2026 +0900
+Date:   Fri Nov 20 19:09:51 2026 +0900
 
     Merge remote-tracking branch 'refs/remotes/origin/main'
 
-[33mcommit 24c9cefb697863f1053f61f40d61b00bf056c072[m[33m ([m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m
+[33mcommit 5f127d9ab50e9f50067d6a5f76e69d7483c62280[m[33m ([m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m
 Author: SangHyuk Lee <azlsh@ajou.ac.kr>
-Date:   Fri Nov 20 19:03:41 2026 +0900
+Date:   Fri Nov 20 19:09:47 2026 +0900
 
     Edit README.md line1 web
 
-[33mcommit a230cce433a76819f7df1536800e4f32b9c28dc4[m
+[33mcommit 7318195c20a19ec2bbf738ee4bfe031bd928b2c1[m
 Author: SangHyuk Lee (SSH) <azlsh@ajou.ac.kr>
-Date:   Fri Nov 20 19:03:39 2026 +0900
+Date:   Fri Nov 20 19:09:46 2026 +0900
 
     LINE3
 
-[33mcommit 56932b29627d9bbcb60647f04f8f3ae69516da9e[m
+[33mcommit 026a10dbba390921ec1a08a9d9fac43f0dc698cd[m
 Author: SangHyuk Lee <azlsh@ajou.ac.kr>
-Date:   Fri Nov 20 19:03:35 2026 +0900
+Date:   Fri Nov 20 19:09:42 2026 +0900
 
     Edit line 1 2 3 4 added
 
-[33mcommit ed4983be9998e2ffb6e22757f94698814c0f6e62[m
+[33mcommit 81764f9d38ce45f6292bcaffdb315791a452ba4a[m
 Author: SangHyuk Lee <azlsh@ajou.ac.kr>
-Date:   Fri Nov 20 19:02:42 2026 +0900
+Date:   Fri Nov 20 19:09:24 2026 +0900
 
     Initial commit
 ]0;foss054@ajousw: ~/practice/lab1118/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/foss-2026-2[00m$ git push
@@ -411,17 +379,17 @@ Enumerating objects: 13, done.
 Counting objects: 100% (13/13), done.
 Delta compression using up to 16 threads
 Compressing objects: 100% (6/6), done.
-Writing objects: 100% (9/9), 830 bytes | 830.00 KiB/s, done.
+Writing objects: 100% (9/9), 828 bytes | 828.00 KiB/s, done.
 Total 9 (delta 3), reused 0 (delta 0), pack-reused 0
 To /home/course/foss/foss054/practice/lab1118/remote/foss-2026-2.git
-   24c9cef..0d13849  main -> main
+   5f127d9..78e87da  main -> main
 ]0;foss054@ajousw: ~/practice/lab1118/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/foss-2026-2[00m$ git log --oneline
-[33m0d13849[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;33mtag: [m[1;33msid[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m FOSS add
-[33mea77b98[m Merge remote-tracking branch 'refs/remotes/origin/main'
-[33m24c9cef[m Edit README.md line1 web
-[33ma230cce[m LINE3
-[33m56932b2[m Edit line 1 2 3 4 added
-[33med4983b[m Initial commit
+[33m78e87da[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;33mtag: [m[1;33msid[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m FOSS add
+[33m2712a0a[m Merge remote-tracking branch 'refs/remotes/origin/main'
+[33m5f127d9[m Edit README.md line1 web
+[33m7318195[m LINE3
+[33m026a10d[m Edit line 1 2 3 4 added
+[33m81764f9[m Initial commit
 ]0;foss054@ajousw: ~/practice/lab1118/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/foss-2026-2[00m$ # (웹) Branches > New branch: main에서 bugfix-A를 만듦
 ]0;foss054@ajousw: ~/practice/lab1118/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/foss-2026-2[00m$ (cd ../web && git pull -q && git checkout -q -b bugfix-A && git push -q -u origin bugfix-A)
 ]0;foss054@ajousw: ~/practice/lab1118/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/foss-2026-2[00m$ # (웹) bugfix-A에서 README.md 맨 위에 BUGFIX A를 쓰고 커밋
@@ -433,11 +401,11 @@ remote: Enumerating objects: 6, done.[K
 remote: Counting objects: 100% (6/6), done.[K
 remote: Compressing objects: 100% (3/3), done.[K
 remote: Total 4 (delta 2), reused 0 (delta 0), pack-reused 0[K
-Unpacking objects: 100% (4/4), 367 bytes | 367.00 KiB/s, done.
+Unpacking objects: 100% (4/4), 368 bytes | 368.00 KiB/s, done.
 From /home/course/foss/foss054/practice/lab1118/remote/foss-2026-2
-   0d13849..0f0cc4c  main       -> origin/main
+   78e87da..681cfac  main       -> origin/main
  * [new branch]      bugfix-A   -> origin/bugfix-A
-Updating 0d13849..0f0cc4c
+Updating 78e87da..681cfac
 error: Your local changes to the following files would be overwritten by merge:
 	README.md
 Please commit your changes or stash them before you merge.
@@ -451,12 +419,6 @@ Aborting
 ]0;foss054@ajousw: ~/practice/lab1118/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/foss-2026-2[00m$ git checkout SSH_A
 M	README.md
 Switched to branch 'SSH_A'
-]0;foss054@ajousw: ~/practice/lab1118/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/foss-2026-2[00m$ ls -al
-total 16
-drwxr-xr-x 3 foss054 foss 4096 Nov 20 19:04 [0m[01;34m.[0m
-drwxr-xr-x 5 foss054 foss 4096 Nov 20 19:02 [01;34m..[0m
-drwxr-xr-x 8 foss054 foss 4096 Nov 20 19:04 [01;34m.git[0m
--rw-r--r-- 1 foss054 foss  413 Nov 20 19:04 README.md
 ]0;foss054@ajousw: ~/practice/lab1118/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/foss-2026-2[00m$ git branch
 * [32mSSH_A[m
   main[m
@@ -566,7 +528,7 @@ function add(int a, int b)
 2101201021
 ]0;foss054@ajousw: ~/practice/lab1118/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/foss-2026-2[00m$ git add *
 ]0;foss054@ajousw: ~/practice/lab1118/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/foss-2026-2[00m$ git commit -m "SSH_A br"
-[SSH_A 5777024] SSH_A br
+[SSH_A 633a857] SSH_A br
  1 file changed, 4 insertions(+)
 ]0;foss054@ajousw: ~/practice/lab1118/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/foss-2026-2[00m$ head README.md
 # SSH_A
@@ -604,15 +566,15 @@ To /home/course/foss/foss054/practice/lab1118/remote/foss-2026-2.git
 [33mhint: See the 'Note about fast-forwards' in 'git push --help' for details.[m
 ]0;foss054@ajousw: ~/practice/lab1118/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/foss-2026-2[00m$ # 보충: 처음 merge --no-ff가 만든 그래프 (LINE3와 line1 web이 갈라졌다 합쳐짐)
 ]0;foss054@ajousw: ~/practice/lab1118/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/foss-2026-2[00m$ git log --oneline --graph -7 SSH_A
-* [33m5777024[m[33m ([m[1;32mSSH_A[m[33m)[m SSH_A br
-* [33m0d13849[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;33mtag: [m[1;33msid[m[33m)[m FOSS add
-*   [33mea77b98[m Merge remote-tracking branch 'refs/remotes/origin/main'
+* [33m633a857[m[33m ([m[1;32mSSH_A[m[33m)[m SSH_A br
+* [33m78e87da[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;33mtag: [m[1;33msid[m[33m)[m FOSS add
+*   [33m2712a0a[m Merge remote-tracking branch 'refs/remotes/origin/main'
 [32m|[m[33m\[m  
-[32m|[m * [33m24c9cef[m Edit README.md line1 web
-* [33m|[m [33ma230cce[m LINE3
+[32m|[m * [33m5f127d9[m Edit README.md line1 web
+* [33m|[m [33m7318195[m LINE3
 [33m|[m[33m/[m  
-* [33m56932b2[m Edit line 1 2 3 4 added
-* [33med4983b[m Initial commit
+* [33m026a10d[m Edit line 1 2 3 4 added
+* [33m81764f9[m Initial commit
 ]0;foss054@ajousw: ~/practice/lab1118/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/foss-2026-2[00m$ # 보충: pull이 막혔던 까닭은 커밋 안 한 echo 줄. 커밋해서 지금은 main이 깨끗함
 ]0;foss054@ajousw: ~/practice/lab1118/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/foss-2026-2[00m$ git status
 On branch main
@@ -621,7 +583,7 @@ Your branch is behind 'origin/main' by 2 commits, and can be fast-forwarded.
 
 nothing to commit, working tree clean
 ]0;foss054@ajousw: ~/practice/lab1118/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/foss-2026-2[00m$ git pull
-Updating 0d13849..0f0cc4c
+Updating 78e87da..681cfac
 Fast-forward
  README.md | 2 [32m++[m
  1 file changed, 2 insertions(+)
@@ -632,7 +594,7 @@ Enumerating objects: 5, done.
 Counting objects: 100% (5/5), done.
 Delta compression using up to 16 threads
 Compressing objects: 100% (2/2), done.
-Writing objects: 100% (3/3), 302 bytes | 302.00 KiB/s, done.
+Writing objects: 100% (3/3), 301 bytes | 301.00 KiB/s, done.
 Total 3 (delta 1), reused 0 (delta 0), pack-reused 0
 To /home/course/foss/foss054/practice/lab1118/remote/foss-2026-2.git
  * [new branch]      SSH_A -> SSH_A
@@ -652,22 +614,22 @@ done.
 ]0;foss054@ajousw: ~/practice/lab1118[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118[00m$ cd final-exam
 ]0;foss054@ajousw: ~/practice/lab1118/final-exam[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/final-exam[00m$ echo 2101201021 >> README.md
 ]0;foss054@ajousw: ~/practice/lab1118/final-exam[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/final-exam[00m$ git commit -a -m "학번 추가"
-[main 184fad5] 학번 추가
+[main 22829ab] 학번 추가
  1 file changed, 1 insertion(+)
 ]0;foss054@ajousw: ~/practice/lab1118/final-exam[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/final-exam[00m$ git tag sid
 ]0;foss054@ajousw: ~/practice/lab1118/final-exam[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/final-exam[00m$ echo "중간에 한 작업" >> README.md
 ]0;foss054@ajousw: ~/practice/lab1118/final-exam[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/final-exam[00m$ git commit -a -m "중간 작업"
-[main 44d9e01] 중간 작업
+[main 5778b11] 중간 작업
  1 file changed, 1 insertion(+)
 ]0;foss054@ajousw: ~/practice/lab1118/final-exam[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/final-exam[00m$ git log --oneline
-[33m44d9e01[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m)[m 중간 작업
-[33m184fad5[m[33m ([m[1;33mtag: [m[1;33msid[m[33m)[m 학번 추가
-[33m4b710cc[m[33m ([m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m Initial commit
+[33m5778b11[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m)[m 중간 작업
+[33m22829ab[m[33m ([m[1;33mtag: [m[1;33msid[m[33m)[m 학번 추가
+[33m5139e7a[m[33m ([m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m Initial commit
 ]0;foss054@ajousw: ~/practice/lab1118/final-exam[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/final-exam[00m$ git reset --hard sid
-HEAD is now at 184fad5 학번 추가
+HEAD is now at 22829ab 학번 추가
 ]0;foss054@ajousw: ~/practice/lab1118/final-exam[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/final-exam[00m$ git log --oneline
-[33m184fad5[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;33mtag: [m[1;33msid[m[33m)[m 학번 추가
-[33m4b710cc[m[33m ([m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m Initial commit
+[33m22829ab[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;33mtag: [m[1;33msid[m[33m)[m 학번 추가
+[33m5139e7a[m[33m ([m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m Initial commit
 ]0;foss054@ajousw: ~/practice/lab1118/final-exam[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/final-exam[00m$ cat README.md
 # final-exam
 2101201021
