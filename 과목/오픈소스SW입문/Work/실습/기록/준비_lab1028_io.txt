@@ -1,9 +1,8 @@
-PS1='\u@ajousw:\w$ '
-foss054@ajousw:~$ PS1='\u@ajousw:\w$ '
-foss054@ajousw:~$ cd ~/practice
-foss054@ajousw:~/practice$ mkdir lab1028
-foss054@ajousw:~/practice$ cd lab1028
-foss054@ajousw:~/practice/lab1028$ cat > in.c
+[?2004l]0;foss054@ajousw: ~[01;32mfoss054@ajousw[00m:[01;34m~[00m$ cd ~
+]0;foss054@ajousw: ~[01;32mfoss054@ajousw[00m:[01;34m~[00m$ cd ~/practice
+]0;foss054@ajousw: ~/practice[01;32mfoss054@ajousw[00m:[01;34m~/practice[00m$ mkdir lab1028
+]0;foss054@ajousw: ~/practice[01;32mfoss054@ajousw[00m:[01;34m~/practice[00m$ cd lab1028
+]0;foss054@ajousw: ~/practice/lab1028[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1028[00m$ cat > in.c
 #include <stdio.h>
 int main()
 {
@@ -13,8 +12,9 @@ int main()
 	fprintf(stderr, "STDERR: %d\n", a);
 	return a;
 }
-foss054@ajousw:~/practice/lab1028$ gcc -o io in.c
-foss054@ajousw:~/practice/lab1028$ ls
-in.c  io
-foss054@ajousw:~/practice/lab1028$ exit
-exit
+]0;foss054@ajousw: ~/practice/lab1028[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1028[00m$ gcc -o io in.c
+]0;foss054@ajousw: ~/practice/lab1028[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1028[00m$ ls
+in.c  [0m[01;32mio[0m
+]0;foss054@ajousw: ~/practice/lab1028[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1028[00m$ exit
+logout
+치익 딱!

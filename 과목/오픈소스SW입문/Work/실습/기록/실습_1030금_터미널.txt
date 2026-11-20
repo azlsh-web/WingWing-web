@@ -4,7 +4,7 @@
 ]0;foss054@ajousw: ~/practice[01;32mfoss054@ajousw[00m:[01;34m~/practice[00m$ cd lab1030/
 ]0;foss054@ajousw: ~/practice/lab1030[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1030[00m$ ls
 ]0;foss054@ajousw: ~/practice/lab1030[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1030[00m$ funtion fadd() { echo $1+$2 ;}
-bash: syntax error near unexpected token `('
+-bash: syntax error near unexpected token `('
 ]0;foss054@ajousw: ~/practice/lab1030[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1030[00m$ function fadd( ) { echo $1+$2 ;}
 ]0;foss054@ajousw: ~/practice/lab1030[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1030[00m$ fadd 100 200
 100+200
@@ -18,7 +18,7 @@ fadd ()
 }
 ]0;foss054@ajousw: ~/practice/lab1030[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1030[00m$ declare -f fadd > fadd_fn.sh
 ]0;foss054@ajousw: ~/practice/lab1030[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1030[00m$ fadd 100
-bash: 100+: syntax error: operand expected (error token is "+")
+-bash: 100+: syntax error: operand expected (error token is "+")
 ]0;foss054@ajousw: ~/practice/lab1030[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1030[00m$ echo $?
 1
 ]0;foss054@ajousw: ~/practice/lab1030[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1030[00m$ function fadd( ) { if [[ $#=2 ]]; then echo $(($1+$2)) ; else return 10; fi ;}
@@ -33,7 +33,7 @@ fadd ()
     fi
 }
 ]0;foss054@ajousw: ~/practice/lab1030[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1030[00m$ fadd 100
-bash: 100+: syntax error: operand expected (error token is "+")
+-bash: 100+: syntax error: operand expected (error token is "+")
 ]0;foss054@ajousw: ~/practice/lab1030[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1030[00m$ fadd 100 200
 300
 ]0;foss054@ajousw: ~/practice/lab1030[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1030[00m$ [[ 3=3 ]]
@@ -53,8 +53,8 @@ bash: 100+: syntax error: operand expected (error token is "+")
 ]0;foss054@ajousw: ~/practice/lab1030[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1030[00m$ echo $?
 10
 ]0;foss054@ajousw: ~/practice/lab1030[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1030[00m$ function faddAll( ) { sum=0; if [[ $# >= 1 ]]; then for i in $@; do sum+=$i; done; echo $(($sum)) ; else return 10; fi ;}
-bash: syntax error in conditional expression
-bash: syntax error near `1'
+-bash: syntax error in conditional expression
+-bash: syntax error near `1'
 ]0;foss054@ajousw: ~/practice/lab1030[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1030[00m$ function faddAll( ) { sum=0; if [[ $# -ge 1 ]]; then for i in $@; do sum+=$i; done; echo $(($sum)) ; else return 10; fi ;}
 ]0;foss054@ajousw: ~/practice/lab1030[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1030[00m$ faddAll 100
 64
@@ -121,7 +121,7 @@ faddAll ()
     echo $(($sum))}
 ]0;foss054@ajousw: ~/practice/lab1030[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1030[00m$ . !$
 . faddAll.sh
-bash: faddAll.sh: line 9: syntax error: unexpected end of file
+-bash: ./faddAll.sh: line 9: syntax error: unexpected end of file
 ]0;foss054@ajousw: ~/practice/lab1030[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1030[00m$ # (vi) 붙인 } 앞에 ; 와 띄어쓰기를 넣는다: echo $(($sum)) ;}
 ]0;foss054@ajousw: ~/practice/lab1030[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1030[00m$ sed -i 's/))}$/)) ;}/' faddAll.sh
 ]0;foss054@ajousw: ~/practice/lab1030[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1030[00m$ cat faddAll.sh
@@ -137,18 +137,18 @@ faddAll ()
 ]0;foss054@ajousw: ~/practice/lab1030[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1030[00m$ echo a b c }
 a b c }
 ]0;foss054@ajousw: ~/practice/lab1030[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1030[00m$ history 12
- 1922  declare -f faddAll > faddAll.sh
- 1923  . faddAll.sh
- 1924  # (vi) 마지막 } 를 echo 줄 끝에 붙여 본다: echo $(($sum))}
- 1925  sed -i -e 's/^    echo \$((\$sum))$/    echo $(($sum))}/' -e '/^}$/d' faddAll.sh
- 1926  cat faddAll.sh
- 1927  . faddAll.sh
- 1928  # (vi) 붙인 } 앞에 ; 와 띄어쓰기를 넣는다: echo $(($sum)) ;}
- 1929  sed -i 's/))}$/)) ;}/' faddAll.sh
- 1930  cat faddAll.sh
- 1931  . faddAll.sh
- 1932  echo a b c }
- 1933  history 12
+ 2052  declare -f faddAll > faddAll.sh
+ 2053  . faddAll.sh
+ 2054  # (vi) 마지막 } 를 echo 줄 끝에 붙여 본다: echo $(($sum))}
+ 2055  sed -i -e 's/^    echo \$((\$sum))$/    echo $(($sum))}/' -e '/^}$/d' faddAll.sh
+ 2056  cat faddAll.sh
+ 2057  . faddAll.sh
+ 2058  # (vi) 붙인 } 앞에 ; 와 띄어쓰기를 넣는다: echo $(($sum)) ;}
+ 2059  sed -i 's/))}$/)) ;}/' faddAll.sh
+ 2060  cat faddAll.sh
+ 2061  . faddAll.sh
+ 2062  echo a b c }
+ 2063  history 12
 ]0;foss054@ajousw: ~/practice/lab1030[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1030[00m$ fadd 100 200 300 4000 500 600
 ]0;foss054@ajousw: ~/practice/lab1030[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1030[00m$ echo $sum
 0+100+200+zzz
@@ -197,22 +197,22 @@ a b c }
 ]0;foss054@ajousw: ~/practice/lab1030[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1030[00m$ ln test.sh linktest.sh
 ]0;foss054@ajousw: ~/practice/lab1030[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1030[00m$ ls -al
 total 28
-drwxr-xr-x 2 foss054 foss 4096 Nov 20 16:47 [0m[01;34m.[0m
-drwxr-xr-x 4 foss054 foss 4096 Nov 20 16:46 [01;34m..[0m
--rw-r--r-- 1 foss054 foss    0 Nov 20 16:47 1111111
--rw-r--r-- 1 foss054 foss  102 Nov 20 16:47 faddAll.sh
--rw-r--r-- 1 foss054 foss  101 Nov 20 16:47 fadd_fn.sh
--rw-r--r-- 2 foss054 foss   18 Nov 20 16:47 linktest.sh
--rw-r--r-- 1 foss054 foss    5 Nov 20 16:47 SumResultFile
--rw-r--r-- 2 foss054 foss   18 Nov 20 16:47 test.sh
+drwxr-xr-x 2 foss054 foss 4096 Nov 20 18:43 [0m[01;34m.[0m
+drwxr-xr-x 4 foss054 foss 4096 Nov 20 18:42 [01;34m..[0m
+-rw-r--r-- 1 foss054 foss    0 Nov 20 18:43 1111111
+-rw-r--r-- 1 foss054 foss  102 Nov 20 18:43 faddAll.sh
+-rw-r--r-- 1 foss054 foss  101 Nov 20 18:42 fadd_fn.sh
+-rw-r--r-- 2 foss054 foss   18 Nov 20 18:43 linktest.sh
+-rw-r--r-- 1 foss054 foss    5 Nov 20 18:43 SumResultFile
+-rw-r--r-- 2 foss054 foss   18 Nov 20 18:43 test.sh
 ]0;foss054@ajousw: ~/practice/lab1030[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1030[00m$ ls -li
 total 20
-2779920 -rw-r--r-- 1 foss054 foss   0 Nov 20 16:47 1111111
-2779918 -rw-r--r-- 1 foss054 foss 102 Nov 20 16:47 faddAll.sh
-2779916 -rw-r--r-- 1 foss054 foss 101 Nov 20 16:47 fadd_fn.sh
-2779917 -rw-r--r-- 2 foss054 foss  18 Nov 20 16:47 linktest.sh
-2779919 -rw-r--r-- 1 foss054 foss   5 Nov 20 16:47 SumResultFile
-2779917 -rw-r--r-- 2 foss054 foss  18 Nov 20 16:47 test.sh
+2779920 -rw-r--r-- 1 foss054 foss   0 Nov 20 18:43 1111111
+2779917 -rw-r--r-- 1 foss054 foss 102 Nov 20 18:43 faddAll.sh
+2779915 -rw-r--r-- 1 foss054 foss 101 Nov 20 18:42 fadd_fn.sh
+2779916 -rw-r--r-- 2 foss054 foss  18 Nov 20 18:43 linktest.sh
+2779919 -rw-r--r-- 1 foss054 foss   5 Nov 20 18:43 SumResultFile
+2779916 -rw-r--r-- 2 foss054 foss  18 Nov 20 18:43 test.sh
 ]0;foss054@ajousw: ~/practice/lab1030[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1030[00m$ test test.sh -ef linktest.sh ; echo $?
 0
 ]0;foss054@ajousw: ~/practice/lab1030[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1030[00m$ test fadd_fn.sh -ef linktest.sh ; echo $?
@@ -220,41 +220,41 @@ total 20
 ]0;foss054@ajousw: ~/practice/lab1030[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1030[00m$ ln -s test.sh slink
 ]0;foss054@ajousw: ~/practice/lab1030[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1030[00m$ ls -al
 total 28
-drwxr-xr-x 2 foss054 foss 4096 Nov 20 16:47 [0m[01;34m.[0m
-drwxr-xr-x 4 foss054 foss 4096 Nov 20 16:46 [01;34m..[0m
--rw-r--r-- 1 foss054 foss    0 Nov 20 16:47 1111111
--rw-r--r-- 1 foss054 foss  102 Nov 20 16:47 faddAll.sh
--rw-r--r-- 1 foss054 foss  101 Nov 20 16:47 fadd_fn.sh
--rw-r--r-- 2 foss054 foss   18 Nov 20 16:47 linktest.sh
-lrwxrwxrwx 1 foss054 foss    7 Nov 20 16:47 [01;36mslink[0m -> test.sh
--rw-r--r-- 1 foss054 foss    5 Nov 20 16:47 SumResultFile
--rw-r--r-- 2 foss054 foss   18 Nov 20 16:47 test.sh
+drwxr-xr-x 2 foss054 foss 4096 Nov 20 18:43 [0m[01;34m.[0m
+drwxr-xr-x 4 foss054 foss 4096 Nov 20 18:42 [01;34m..[0m
+-rw-r--r-- 1 foss054 foss    0 Nov 20 18:43 1111111
+-rw-r--r-- 1 foss054 foss  102 Nov 20 18:43 faddAll.sh
+-rw-r--r-- 1 foss054 foss  101 Nov 20 18:42 fadd_fn.sh
+-rw-r--r-- 2 foss054 foss   18 Nov 20 18:43 linktest.sh
+lrwxrwxrwx 1 foss054 foss    7 Nov 20 18:43 [01;36mslink[0m -> test.sh
+-rw-r--r-- 1 foss054 foss    5 Nov 20 18:43 SumResultFile
+-rw-r--r-- 2 foss054 foss   18 Nov 20 18:43 test.sh
 ]0;foss054@ajousw: ~/practice/lab1030[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1030[00m$ test -L slink ; echo $?
 0
 ]0;foss054@ajousw: ~/practice/lab1030[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1030[00m$ {ls;ls}
 Command '{ls' not found, did you mean:
   command 'rls' from snap rustup (1.29.2)
-  command 'rls' from deb rustup (1.26.0-5ubuntu0.1)
+  command 'als' from deb atool (0.39.0-13)
   command 'bls' from deb bacula-sd (9.6.7-7)
-  command 'hls' from deb hfsutils (3.2.6-15build2)
-  command 'fls' from deb sleuthkit (4.12.1+dfsg-1)
+  command 'rls' from deb rustup (1.26.0-5ubuntu0.1)
   command 'ils' from deb sleuthkit (4.12.1+dfsg-1)
   command 'ols' from deb speech-tools (1:2.5.0-13)
-  command 'als' from deb atool (0.39.0-13)
-  command 'jls' from deb sleuthkit (4.12.1+dfsg-1)
+  command 'hls' from deb hfsutils (3.2.6-15build2)
   command 'ls' from deb coreutils (9.4-3ubuntu6.2)
+  command 'jls' from deb sleuthkit (4.12.1+dfsg-1)
+  command 'fls' from deb sleuthkit (4.12.1+dfsg-1)
 See 'snap info <snapname>' for additional versions.
 Command 'ls}' not found, did you mean:
   command 'lsd' from snap lsd (0.16.0)
-  command 'lsw' from deb suckless-tools (47-1)
   command 'lsh' from deb lsh-client (2.1-14)
-  command 'lsc' from deb livescript (1.6.1+dfsg-3)
   command 'ls' from deb coreutils (9.4-3ubuntu6.2)
+  command 'lsc' from deb livescript (1.6.1+dfsg-3)
   command 'lsd' from deb lsd (0.23.1-8)
+  command 'lsw' from deb suckless-tools (47-1)
   command 'lsm' from deb lsm (1.0.4-2)
 See 'snap info <snapname>' for additional versions.
 ]0;foss054@ajousw: ~/practice/lab1030[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1030[00m$ {ls;ls;}
-bash: syntax error near unexpected token `}'
+-bash: syntax error near unexpected token `}'
 ]0;foss054@ajousw: ~/practice/lab1030[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1030[00m$ { ls;ls;}
 1111111  faddAll.sh  fadd_fn.sh  linktest.sh  [0m[01;36mslink[0m  SumResultFile  test.sh
 1111111  faddAll.sh  fadd_fn.sh  linktest.sh  [0m[01;36mslink[0m  SumResultFile  test.sh
@@ -283,13 +283,11 @@ Try: apt install <deb name>
 in.c  [0m[01;32mio[0m
 ]0;foss054@ajousw: ~/practice/lab1030[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1030[00m$ cp ../lab1028/io .
 ]0;foss054@ajousw: ~/practice/lab1030[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1030[00m$ io
-Command 'io' not found, but can be installed with:
-apt install linuxcnc-uspace
-Please ask your administrator.
-]0;foss054@ajousw: ~/practice/lab1030[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1030[00m$ ./io
-100
-STDOUT: 100
-STDERR: 100
+./io
+STDOUT: 32767
+STDERR: 32767
+]0;foss054@ajousw: ~/practice/lab1030[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1030[00m$ 100
+100: command not found
 ]0;foss054@ajousw: ~/practice/lab1030[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1030[00m$ ./io >& allfile
 200
 ]0;foss054@ajousw: ~/practice/lab1030[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1030[00m$ cat allfile
@@ -342,20 +340,21 @@ Enter the name of an animal: snake
 The snake has an unknown number of legs.
 ]0;foss054@ajousw: ~/practice/lab1030[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1030[00m$ ls -al
 total 56
-drwxr-xr-x 2 foss054 foss  4096 Nov 20 16:48 [0m[01;34m.[0m
-drwxr-xr-x 4 foss054 foss  4096 Nov 20 16:46 [01;34m..[0m
--rw-r--r-- 1 foss054 foss     0 Nov 20 16:47 1111111
--rw-r--r-- 1 foss054 foss    24 Nov 20 16:48 allfile
--rw-r--r-- 1 foss054 foss   225 Nov 20 16:48 animal.sh
--rw-r--r-- 1 foss054 foss   115 Nov 20 16:48 echo
--rw-r--r-- 1 foss054 foss     0 Nov 20 16:47 errfile
--rw-r--r-- 1 foss054 foss   102 Nov 20 16:47 faddAll.sh
--rw-r--r-- 1 foss054 foss   101 Nov 20 16:47 fadd_fn.sh
--rwxr-xr-x 1 foss054 foss 16192 Nov 20 16:48 [01;32mio[0m
--rw-r--r-- 2 foss054 foss    18 Nov 20 16:47 linktest.sh
--rw-r--r-- 1 foss054 foss     0 Nov 20 16:48 outfile
-lrwxrwxrwx 1 foss054 foss     7 Nov 20 16:47 [01;36mslink[0m -> test.sh
--rw-r--r-- 1 foss054 foss     5 Nov 20 16:47 SumResultFile
--rw-r--r-- 2 foss054 foss    18 Nov 20 16:47 test.sh
+drwxr-xr-x 2 foss054 foss  4096 Nov 20 18:44 [0m[01;34m.[0m
+drwxr-xr-x 4 foss054 foss  4096 Nov 20 18:42 [01;34m..[0m
+-rw-r--r-- 1 foss054 foss     0 Nov 20 18:43 1111111
+-rw-r--r-- 1 foss054 foss    24 Nov 20 18:43 allfile
+-rw-r--r-- 1 foss054 foss   225 Nov 20 18:44 animal.sh
+-rw-r--r-- 1 foss054 foss   115 Nov 20 18:43 echo
+-rw-r--r-- 1 foss054 foss     0 Nov 20 18:43 errfile
+-rw-r--r-- 1 foss054 foss   102 Nov 20 18:43 faddAll.sh
+-rw-r--r-- 1 foss054 foss   101 Nov 20 18:42 fadd_fn.sh
+-rwxr-xr-x 1 foss054 foss 16192 Nov 20 18:43 [01;32mio[0m
+-rw-r--r-- 2 foss054 foss    18 Nov 20 18:43 linktest.sh
+-rw-r--r-- 1 foss054 foss     0 Nov 20 18:43 outfile
+lrwxrwxrwx 1 foss054 foss     7 Nov 20 18:43 [01;36mslink[0m -> test.sh
+-rw-r--r-- 1 foss054 foss     5 Nov 20 18:43 SumResultFile
+-rw-r--r-- 2 foss054 foss    18 Nov 20 18:43 test.sh
 ]0;foss054@ajousw: ~/practice/lab1030[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1030[00m$ exit
-exit
+logout
+치익 딱!
