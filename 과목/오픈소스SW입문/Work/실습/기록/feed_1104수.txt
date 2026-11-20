@@ -15,7 +15,6 @@ cd ~/practice
 exec bash 3> three.out
 echo lalal >&3
 cat three.out
-ls aaaaaaa 1> outfile 2>&1
 cd lab1104/
 touch aaa
 ls aaa bbb
@@ -44,8 +43,6 @@ cat mypipe
 __SLEEP 2__
 __INT__
 cat mypipe &
-
-
 echo aaa > mypipe
 echo aaa > mypipe
 __SLEEP 2__
@@ -80,8 +77,6 @@ which [[
 which [
 touch -
 ls -al
-touch "-"
-ls -al
 touch "   -   "
 ls -al
 rm   -
@@ -100,13 +95,10 @@ for i in $A
 do echo $i
 done
 for i in ${A[@]}; do echo $i; done
-unset 'A[1]'
-for i in ${A[@]}; do echo $i; done
 unset A[1]
 for i in ${A[@]}; do echo $i; done
-history 15
-!2016
-ls -al
+history 5
+!2022
 ls -lh
 !!
 !!

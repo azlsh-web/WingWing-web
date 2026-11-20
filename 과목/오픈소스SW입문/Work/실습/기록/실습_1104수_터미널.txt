@@ -11,8 +11,7 @@ Fri Nov 20 06:54:53 PM KST 2026
 [?2004h]0;foss054@ajousw: ~/practice[01;32mfoss054@ajousw[00m:[01;34m~/practice[00m$ echo lalal >&3
 [?2004l[?2004h]0;foss054@ajousw: ~/practice[01;32mfoss054@ajousw[00m:[01;34m~/practice[00m$ cat three.out
 [?2004llalal
-[?2004h]0;foss054@ajousw: ~/practice[01;32mfoss054@ajousw[00m:[01;34m~/practice[00m$ ls aaaaaaa 1> outfile 2>&1
-[?2004l[?2004h]0;foss054@ajousw: ~/practice[01;32mfoss054@ajousw[00m:[01;34m~/practice[00m$ cd lab1104/
+[?2004h]0;foss054@ajousw: ~/practice[01;32mfoss054@ajousw[00m:[01;34m~/practice[00m$ cd lab1104/
 [?2004l[?2004h]0;foss054@ajousw: ~/practice/lab1104[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1104[00m$ touch aaa
 [?2004l[?2004h]0;foss054@ajousw: ~/practice/lab1104[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1104[00m$ ls aaa bbb
 [?2004lls: cannot access 'bbb': No such file or directory
@@ -52,22 +51,20 @@ outfile
 [?2004h]0;foss054@ajousw: ~/practice/lab1104[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1104[00m$ mkfifo mypipe
 [?2004l[?2004h]0;foss054@ajousw: ~/practice/lab1104[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1104[00m$ ls -al
 [?2004ltotal 20
-drwxr-xr-x 2 foss054 foss 4096 Nov 20 18:56 [0m[01;34m.[0m
-drwxr-xr-x 5 foss054 foss 4096 Nov 20 18:55 [01;34m..[0m
--rw-r--r-- 1 foss054 foss    0 Nov 20 18:55 aaa
--rw-r--r-- 1 foss054 foss   55 Nov 20 18:56 file2
--rw-r--r-- 1 foss054 foss   25 Nov 20 18:56 file33
-prw-r--r-- 1 foss054 foss    0 Nov 20 18:56 [40;33mmypipe[0m
--rw-r--r-- 1 foss054 foss   55 Nov 20 18:56 outfile
+drwxr-xr-x 2 foss054 foss 4096 Nov 20 19:11 [0m[01;34m.[0m
+drwxr-xr-x 9 foss054 foss 4096 Nov 20 19:10 [01;34m..[0m
+-rw-r--r-- 1 foss054 foss    0 Nov 20 19:10 aaa
+-rw-r--r-- 1 foss054 foss   55 Nov 20 19:11 file2
+-rw-r--r-- 1 foss054 foss   25 Nov 20 19:11 file33
+prw-r--r-- 1 foss054 foss    0 Nov 20 19:11 [40;33mmypipe[0m
+-rw-r--r-- 1 foss054 foss   55 Nov 20 19:10 outfile
 [?2004h]0;foss054@ajousw: ~/practice/lab1104[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1104[00m$ echo aaa > mypipe
 [?2004l^C
 [?2004h]0;foss054@ajousw: ~/practice/lab1104[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1104[00m$ cat mypipe
 [?2004l^C
 [?2004h]0;foss054@ajousw: ~/practice/lab1104[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1104[00m$ cat mypipe &
-[?2004l[1] 3599103
-[?2004h]0;foss054@ajousw: ~/practice/lab1104[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1104[00m$ 
-[?2004l[?2004h]0;foss054@ajousw: ~/practice/lab1104[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1104[00m$ 
-[?2004l[?2004h]0;foss054@ajousw: ~/practice/lab1104[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1104[00m$ echo aaa > mypipe
+[?2004l[1] 3648654
+[?2004h]0;foss054@ajousw: ~/practice/lab1104[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1104[00m$ echo aaa > mypipe
 [?2004laaa
 [?2004h]0;foss054@ajousw: ~/practice/lab1104[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1104[00m$ echo aaa > mypipe
 [?2004l^C
@@ -87,13 +84,13 @@ bbb
 ]0;foss054@ajousw: ~[01;32mfoss054@ajousw[00m:[01;34m~[00m$ cd ~/practice/lab1104/
 ]0;foss054@ajousw: ~/practice/lab1104[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1104[00m$ ls -al
 total 20
-drwxr-xr-x 2 foss054 foss 4096 Nov 20 18:56 [0m[01;34m.[0m
-drwxr-xr-x 5 foss054 foss 4096 Nov 20 18:55 [01;34m..[0m
--rw-r--r-- 1 foss054 foss    0 Nov 20 18:55 aaa
--rw-r--r-- 1 foss054 foss   55 Nov 20 18:56 file2
--rw-r--r-- 1 foss054 foss   25 Nov 20 18:56 file33
-prw-r--r-- 1 foss054 foss    0 Nov 20 18:56 [40;33mmypipe[0m
--rw-r--r-- 1 foss054 foss   55 Nov 20 18:56 outfile
+drwxr-xr-x 2 foss054 foss 4096 Nov 20 19:11 [0m[01;34m.[0m
+drwxr-xr-x 9 foss054 foss 4096 Nov 20 19:10 [01;34m..[0m
+-rw-r--r-- 1 foss054 foss    0 Nov 20 19:10 aaa
+-rw-r--r-- 1 foss054 foss   55 Nov 20 19:11 file2
+-rw-r--r-- 1 foss054 foss   25 Nov 20 19:11 file33
+prw-r--r-- 1 foss054 foss    0 Nov 20 19:11 [40;33mmypipe[0m
+-rw-r--r-- 1 foss054 foss   55 Nov 20 19:10 outfile
 ]0;foss054@ajousw: ~/practice/lab1104[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1104[00m$ ls > mypipe
 ]0;foss054@ajousw: ~/practice/lab1104[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1104[00m$ cat > mypipe
 aaa
@@ -106,34 +103,24 @@ bbb
 ]0;foss054@ajousw: ~/practice/lab1104[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1104[00m$ touch -
 ]0;foss054@ajousw: ~/practice/lab1104[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1104[00m$ ls -al
 total 20
-drwxr-xr-x 2 foss054 foss 4096 Nov 20 18:58 [0m[01;34m.[0m
-drwxr-xr-x 6 foss054 foss 4096 Nov 20 18:58 [01;34m..[0m
--rw-r--r-- 1 foss054 foss    0 Nov 20 18:55 aaa
--rw-r--r-- 1 foss054 foss   55 Nov 20 18:56 file2
--rw-r--r-- 1 foss054 foss   25 Nov 20 18:56 file33
-prw-r--r-- 1 foss054 foss    0 Nov 20 18:56 [40;33mmypipe[0m
--rw-r--r-- 1 foss054 foss   55 Nov 20 18:56 outfile
-]0;foss054@ajousw: ~/practice/lab1104[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1104[00m$ touch "-"
-]0;foss054@ajousw: ~/practice/lab1104[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1104[00m$ ls -al
-total 20
-drwxr-xr-x 2 foss054 foss 4096 Nov 20 18:58 [0m[01;34m.[0m
-drwxr-xr-x 6 foss054 foss 4096 Nov 20 18:58 [01;34m..[0m
--rw-r--r-- 1 foss054 foss    0 Nov 20 18:55 aaa
--rw-r--r-- 1 foss054 foss   55 Nov 20 18:56 file2
--rw-r--r-- 1 foss054 foss   25 Nov 20 18:56 file33
-prw-r--r-- 1 foss054 foss    0 Nov 20 18:56 [40;33mmypipe[0m
--rw-r--r-- 1 foss054 foss   55 Nov 20 18:56 outfile
+drwxr-xr-x 2 foss054 foss 4096 Nov 20 19:11 [0m[01;34m.[0m
+drwxr-xr-x 9 foss054 foss 4096 Nov 20 19:10 [01;34m..[0m
+-rw-r--r-- 1 foss054 foss    0 Nov 20 19:10 aaa
+-rw-r--r-- 1 foss054 foss   55 Nov 20 19:11 file2
+-rw-r--r-- 1 foss054 foss   25 Nov 20 19:11 file33
+prw-r--r-- 1 foss054 foss    0 Nov 20 19:11 [40;33mmypipe[0m
+-rw-r--r-- 1 foss054 foss   55 Nov 20 19:10 outfile
 ]0;foss054@ajousw: ~/practice/lab1104[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1104[00m$ touch "   -   "
 ]0;foss054@ajousw: ~/practice/lab1104[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1104[00m$ ls -al
 total 20
--rw-r--r-- 1 foss054 foss    0 Nov 20 18:58 '   -   '
-drwxr-xr-x 2 foss054 foss 4096 Nov 20 18:58  [0m[01;34m.[0m
-drwxr-xr-x 6 foss054 foss 4096 Nov 20 18:58  [01;34m..[0m
--rw-r--r-- 1 foss054 foss    0 Nov 20 18:55  aaa
--rw-r--r-- 1 foss054 foss   55 Nov 20 18:56  file2
--rw-r--r-- 1 foss054 foss   25 Nov 20 18:56  file33
-prw-r--r-- 1 foss054 foss    0 Nov 20 18:56  [40;33mmypipe[0m
--rw-r--r-- 1 foss054 foss   55 Nov 20 18:56  outfile
+-rw-r--r-- 1 foss054 foss    0 Nov 20 19:11 '   -   '
+drwxr-xr-x 2 foss054 foss 4096 Nov 20 19:11  [0m[01;34m.[0m
+drwxr-xr-x 9 foss054 foss 4096 Nov 20 19:10  [01;34m..[0m
+-rw-r--r-- 1 foss054 foss    0 Nov 20 19:10  aaa
+-rw-r--r-- 1 foss054 foss   55 Nov 20 19:11  file2
+-rw-r--r-- 1 foss054 foss   25 Nov 20 19:11  file33
+prw-r--r-- 1 foss054 foss    0 Nov 20 19:11  [40;33mmypipe[0m
+-rw-r--r-- 1 foss054 foss   55 Nov 20 19:10  outfile
 ]0;foss054@ajousw: ~/practice/lab1104[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1104[00m$ rm   -
 rm: cannot remove '-': No such file or directory
 ]0;foss054@ajousw: ~/practice/lab1104[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1104[00m$ rm '   -   '
@@ -162,74 +149,50 @@ aaa  file2  file33  [0m[40;33mmypipe[0m  outfile
 111
 333
 5555
-]0;foss054@ajousw: ~/practice/lab1104[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1104[00m$ unset 'A[1]'
-]0;foss054@ajousw: ~/practice/lab1104[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1104[00m$ for i in ${A[@]}; do echo $i; done
-111
-333
-5555
 ]0;foss054@ajousw: ~/practice/lab1104[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1104[00m$ unset A[1]
 ]0;foss054@ajousw: ~/practice/lab1104[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1104[00m$ for i in ${A[@]}; do echo $i; done
 111
 333
 5555
-]0;foss054@ajousw: ~/practice/lab1104[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1104[00m$ history 15
- 2016  echo $A
- 2017  echo $A[1]
- 2018  echo ${A[1]}
- 2019  echo ${A[@]}
- 2020  A=(${A[@]} 5555)
- 2021  echo ${A[@]}
- 2022  unset A[1]
- 2023  echo ${A[@]}
- 2024  for i in $A; do echo $i; done
+]0;foss054@ajousw: ~/practice/lab1104[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1104[00m$ history 5
+ 2022  for i in $A; do echo $i; done
+ 2023  for i in ${A[@]}; do echo $i; done
+ 2024  unset A[1]
  2025  for i in ${A[@]}; do echo $i; done
- 2026  unset 'A[1]'
- 2027  for i in ${A[@]}; do echo $i; done
- 2028  unset A[1]
- 2029  for i in ${A[@]}; do echo $i; done
- 2030  history 15
-]0;foss054@ajousw: ~/practice/lab1104[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1104[00m$ !2016
-echo $A
+ 2026  history 5
+]0;foss054@ajousw: ~/practice/lab1104[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1104[00m$ !2022
+for i in $A; do echo $i; done
 111
-]0;foss054@ajousw: ~/practice/lab1104[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1104[00m$ ls -al
-total 20
-drwxr-xr-x 2 foss054 foss 4096 Nov 20 18:58 [0m[01;34m.[0m
-drwxr-xr-x 6 foss054 foss 4096 Nov 20 18:58 [01;34m..[0m
--rw-r--r-- 1 foss054 foss    0 Nov 20 18:55 aaa
--rw-r--r-- 1 foss054 foss   55 Nov 20 18:56 file2
--rw-r--r-- 1 foss054 foss   25 Nov 20 18:56 file33
-prw-r--r-- 1 foss054 foss    0 Nov 20 18:56 [40;33mmypipe[0m
--rw-r--r-- 1 foss054 foss   55 Nov 20 18:56 outfile
 ]0;foss054@ajousw: ~/practice/lab1104[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1104[00m$ ls -lh
 total 12K
--rw-r--r-- 1 foss054 foss  0 Nov 20 18:55 aaa
--rw-r--r-- 1 foss054 foss 55 Nov 20 18:56 file2
--rw-r--r-- 1 foss054 foss 25 Nov 20 18:56 file33
-prw-r--r-- 1 foss054 foss  0 Nov 20 18:56 [0m[40;33mmypipe[0m
--rw-r--r-- 1 foss054 foss 55 Nov 20 18:56 outfile
+-rw-r--r-- 1 foss054 foss  0 Nov 20 19:10 aaa
+-rw-r--r-- 1 foss054 foss 55 Nov 20 19:11 file2
+-rw-r--r-- 1 foss054 foss 25 Nov 20 19:11 file33
+prw-r--r-- 1 foss054 foss  0 Nov 20 19:11 [0m[40;33mmypipe[0m
+-rw-r--r-- 1 foss054 foss 55 Nov 20 19:10 outfile
 ]0;foss054@ajousw: ~/practice/lab1104[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1104[00m$ !!
 ls -lh
 total 12K
--rw-r--r-- 1 foss054 foss  0 Nov 20 18:55 aaa
--rw-r--r-- 1 foss054 foss 55 Nov 20 18:56 file2
--rw-r--r-- 1 foss054 foss 25 Nov 20 18:56 file33
-prw-r--r-- 1 foss054 foss  0 Nov 20 18:56 [0m[40;33mmypipe[0m
--rw-r--r-- 1 foss054 foss 55 Nov 20 18:56 outfile
+-rw-r--r-- 1 foss054 foss  0 Nov 20 19:10 aaa
+-rw-r--r-- 1 foss054 foss 55 Nov 20 19:11 file2
+-rw-r--r-- 1 foss054 foss 25 Nov 20 19:11 file33
+prw-r--r-- 1 foss054 foss  0 Nov 20 19:11 [0m[40;33mmypipe[0m
+-rw-r--r-- 1 foss054 foss 55 Nov 20 19:10 outfile
 ]0;foss054@ajousw: ~/practice/lab1104[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1104[00m$ !!
 ls -lh
 total 12K
--rw-r--r-- 1 foss054 foss  0 Nov 20 18:55 aaa
--rw-r--r-- 1 foss054 foss 55 Nov 20 18:56 file2
--rw-r--r-- 1 foss054 foss 25 Nov 20 18:56 file33
-prw-r--r-- 1 foss054 foss  0 Nov 20 18:56 [0m[40;33mmypipe[0m
--rw-r--r-- 1 foss054 foss 55 Nov 20 18:56 outfile
+-rw-r--r-- 1 foss054 foss  0 Nov 20 19:10 aaa
+-rw-r--r-- 1 foss054 foss 55 Nov 20 19:11 file2
+-rw-r--r-- 1 foss054 foss 25 Nov 20 19:11 file33
+prw-r--r-- 1 foss054 foss  0 Nov 20 19:11 [0m[40;33mmypipe[0m
+-rw-r--r-- 1 foss054 foss 55 Nov 20 19:10 outfile
 ]0;foss054@ajousw: ~/practice/lab1104[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1104[00m$ ls -al aaa file2 outfile
--rw-r--r-- 1 foss054 foss  0 Nov 20 18:55 aaa
--rw-r--r-- 1 foss054 foss 55 Nov 20 18:56 file2
--rw-r--r-- 1 foss054 foss 55 Nov 20 18:56 outfile
+-rw-r--r-- 1 foss054 foss  0 Nov 20 19:10 aaa
+-rw-r--r-- 1 foss054 foss 55 Nov 20 19:11 file2
+-rw-r--r-- 1 foss054 foss 55 Nov 20 19:10 outfile
 ]0;foss054@ajousw: ~/practice/lab1104[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1104[00m$ ls -l !$
 ls -l outfile
--rw-r--r-- 1 foss054 foss 55 Nov 20 18:56 outfile
+-rw-r--r-- 1 foss054 foss 55 Nov 20 19:10 outfile
 ]0;foss054@ajousw: ~/practice/lab1104[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1104[00m$ mkdir test ; cd !$
 mkdir test ; cd outfile
 -bash: cd: outfile: Not a directory
