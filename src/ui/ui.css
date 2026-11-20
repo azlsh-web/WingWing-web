@@ -46,7 +46,8 @@
 .ui-markdown pre { background: var(--color-bg); padding: var(--space-3); border-radius: var(--radius); overflow-x: auto; font-size: var(--text-sm); }
 .ui-markdown :not(pre) > code { background: var(--code-inline-bg); color: var(--code-inline-fg); padding: 1px var(--space-1); border-radius: var(--space-1); font-size: 0.92em; }
 /* 터미널 기록: 기록에 담긴 색(ANSI)을 Git Bash(mintty) 기본 색으로 그린다 */
-.ui-markdown pre.ui-term { background: var(--term-bg); line-height: 1.6; }
+/* 가로 스크롤 대신 화면 너비에 맞춰 줄바꿈 (2026-11-20 사용자) */
+.ui-markdown pre.ui-term { background: var(--term-bg); line-height: 1.6; overflow-x: visible; white-space: pre-wrap; overflow-wrap: anywhere; }
 .ui-term code { display: block; color: var(--term-fg); }
 .ui-term .t-line { display: block; min-height: 1.6em; }
 .ui-term .t-bold { font-weight: 700; }
