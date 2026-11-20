@@ -1,0 +1,18 @@
+PS1='\u@ajousw:\w$ '
+cd ~/practice
+mkdir lab1028
+cd lab1028
+cat > in.c
+#include <stdio.h>
+int main()
+{
+	int a;
+	fscanf(stdin, "%d", &a);
+	fprintf(stdout, "STDOUT: %d\n", a);
+	fprintf(stderr, "STDERR: %d\n", a);
+	return a;
+}
+__EOF__
+gcc -o io in.c
+ls
+exit

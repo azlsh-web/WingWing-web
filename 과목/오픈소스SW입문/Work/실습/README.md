@@ -13,8 +13,8 @@
 ## 2. 다시 해 보기 — 수업과 같은 곳에서
 
 - 수업 때와 같은 환경: 학교 서버는 ssh `foss054@ssh.ajousw.kr`(키 `~/.ssh/id_ed25519_ajousw`), 로컬 Git Bash, git.ajou는 그날 사용자에게 묻는다. 로그인·사이트 접속이 필요하면 사용자에게 부탁한다.
-- 서버에서는 출석 폴더 `~/labMMDD`를 건드리지 않고 `~/practice/labMMDD`에서 한다(나중에 사용자가 복사). 파일 시각을 고치지 않는다.
-- 기록: `feed` 파일(한 줄 = 사람이 치는 한 줄, `__EOF__` = Ctrl-D)을 `script`로 연 bash에 0.6초씩 넣어 터미널 그대로 남긴다. 첫 줄 `set +o emacs`(긴 줄 안 잘리게), 둘째 줄 `PS1='\u@ajousw:\w$ '`. vi처럼 화면 편집은 같은 수정을 sed로 하고 `# (vi) …` 주석 줄을 남긴다.
+- 서버에서는 출석 폴더 `~/foss-2026-2/labMMDD`를 건드리지 않고 `~/practice/labMMDD`에서 한다(나중에 사용자가 복사). 파일 시각을 고치지 않는다.
+- 기록: `Work/실습/기록/feed_<날짜>.txt`(한 줄 = 사람이 치는 한 줄, `__EOF__` = Ctrl-D)를 `bash tools/workflow/practice_record.sh <feed> <기록>`으로 넣는다 — `script`로 연 bash(`TERM=xterm-256color`)에 0.6초씩 넣어 **터미널 색(ANSI)까지** 그대로 남긴다. 첫 줄 `set +o emacs`(긴 줄 안 잘리게), 둘째 줄 `cd ~`, 받은 기록의 앞 두 줄은 지운다. 프롬프트는 서버 기본 그대로(초록 `foss054@ajousw`, 파란 경로). vi처럼 화면 편집은 같은 수정을 sed로 하고 `# (vi) …` 주석 줄을 남긴다.
 - 기록 파일: `C:\Univ\2026\3-1_26-2\Class\오픈소스SW입문\실습\<날짜>\` 와 `Work/실습/기록/실습_<날짜>_터미널.txt`.
 - 앞 날짜에서 만든 것이 필요하면(예: 10/28의 io) `준비_*.txt`로 따로 만들어 기록한다.
 
@@ -51,7 +51,7 @@
 ## 5. 터미널 기록 넣기
 
 - `{{T a-b}}` = 기록의 a~b번째 명령(프롬프트 줄 + 출력). `python -I -X utf8 tools/workflow/practice_build.py 오픈소스SW입문`이 ` ```console ` 블록으로 바꿔 `Work/실습/뼈대.md`를 만든다.
-- 프롬프트는 `~/lab1030$`로 줄여 보인다. 사이트는 경로(파랑)·명령(흰색 굵게)·출력(회색)·에러(빨강)·주석(흐린 기울임)으로 칠한다.
+- 경로의 `~/practice`만 `~`로 바꿔 수업 화면과 같게 보인다(`foss054@ajousw:~/lab1030$`). 사이트는 기록에 담긴 색을 Git Bash(mintty) 기본 색 그대로 그린다(`src/ui` Terminal, `tokens.css`의 `--term-*`) — 따로 색을 정하지 않는다.
 
 ## 6. 반영
 

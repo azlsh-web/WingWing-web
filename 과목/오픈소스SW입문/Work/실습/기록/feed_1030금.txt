@@ -1,0 +1,148 @@
+set +o emacs
+cd ~
+cd ~/practice
+mkdir lab1030
+cd lab1030/
+ls
+funtion fadd() { echo $1+$2 ;}
+function fadd( ) { echo $1+$2 ;}
+fadd 100 200
+function fadd( ) { echo $(($1+$2)) ;}
+fadd 100 200
+declare -f fadd
+declare -f fadd > fadd_fn.sh
+fadd 100
+echo $?
+function fadd( ) { if [[ $#=2 ]]; then echo $(($1+$2)) ; else return 10; fi ;}
+declare -f fadd > fadd_fn.sh
+declare -f fadd
+fadd 100
+fadd 100 200
+[[ 3=3 ]]
+echo $?
+[[ 5=3 ]]; echo $?
+[[ 5 = 3 ]]; echo $?
+function fadd( ) { if [[ $# = 2 ]]; then echo $(($1+$2)) ; else return 10; fi ;}
+fadd 100
+echo $?
+fadd 100 200
+fadd 100 200 300
+echo $?
+function faddAll( ) { sum=0; if [[ $# >= 1 ]]; then for i in $@; do sum+=$i; done; echo $(($sum)) ; else return 10; fi ;}
+function faddAll( ) { sum=0; if [[ $# -ge 1 ]]; then for i in $@; do sum+=$i; done; echo $(($sum)) ; else return 10; fi ;}
+faddAll 100
+faddAll 100 200 300
+echo 'echo $* ; echo $@' > test.sh
+. test.sh 100 300 400
+function faddAll( ) { sum=0; if [[ $# -ge 1 ]]; then for i in $@; do echo $i ":" $sum ; sum+=$i; done; echo $(($sum)) ; else return 10; fi ;}
+faddAll 100 200 300
+function faddAll( ) { sum=0; if [[ $# -ge 1 ]]; then for i in $@; do echo $i ":" $sum ; sum+="+$i"; done; echo $(($sum)) ; else return 10; fi ;}
+faddAll 100 200 300
+faddAll 300
+faddAll
+echo $?
+function faddAll( ) { sum=0; for i in $@; do echo $i ":" $sum ; sum+="+$i"; done; echo $(($sum)) ;}
+faddAll 100 200
+faddAll
+function faddAll( ) { sum=0; for i in $@; do sum+="+$i"; done; echo $(($sum)) ;}
+faddAll 100 200
+faddAll 100 200 zzz
+echo $?
+declare -f faddAll
+declare -f faddAll > faddAll.sh
+. faddAll.sh
+# (vi) 마지막 } 를 echo 줄 끝에 붙여 본다: echo $(($sum))}
+sed -i -e 's/^    echo \$((\$sum))$/    echo $(($sum))}/' -e '/^}$/d' faddAll.sh
+cat faddAll.sh
+. !$
+# (vi) 붙인 } 앞에 ; 와 띄어쓰기를 넣는다: echo $(($sum)) ;}
+sed -i 's/))}$/)) ;}/' faddAll.sh
+cat faddAll.sh
+. faddAll.sh
+echo a b c }
+history 12
+fadd 100 200 300 4000 500 600
+echo $sum
+function faddAll( ) { sum=0; for i in $@; do sum+="+$i"; done; echo $(($sum)) ;} > SumResultFile
+faddAll 100 200 300 400
+cat SumResultFile
+AAA=100
+[[ -n $AAA ]]
+echo $?
+[[ -n $AAAA ]]
+echo $?
+test -n $AAA ; echo $?
+[[ 100 > 9 ]] ; echo $?
+[[ 100 < 9 ]] ; echo $?
+(( 100 < 9 )) ; echo $?
+(( 100 <= 9 )) ; echo $?
+(( 100 >= 9 )) ; echo $?
+echo $AAA
+[[ $AAA == 1* ]] ; echo $?
+touch 1111111
+[[ $AAA == 1* ]] ; echo $?
+[[ $AAA == '1*' ]] ; echo $?
+[[ $AAA == "1*" ]] ; echo $?
+[[ $AAA == "*0" ]] ; echo $?
+[[ $AAA == *0 ]] ; echo $?
+[[ $AAA =~ 1* ]] ; echo $?
+ls
+ln test.sh linktest.sh
+ls -al
+ls -li
+test test.sh -ef linktest.sh ; echo $?
+test fadd_fn.sh -ef linktest.sh ; echo $?
+ln -s test.sh slink
+ls -al
+test -L slink ; echo $?
+{ls;ls}
+{ls;ls;}
+{ ls;ls;}
+{1..100..3}
+echo {1..100..3}
+echo {    1..100..3}
+echo {1.. 100..3}
+echo {1..100..3}
+1> outfile 2> errfile echo "Hwan"
+cat outfile
+1> outfile 2> echo "Hwan"
+ls
+cat echo
+ls ../lab1028/
+cp ../lab1028/io .
+io
+./io
+100
+./io >& allfile
+200
+cat allfile
+./io 2>&1
+100
+cat ../lab1028/io.c
+cat ../lab1028/in.c
+# 보충: 함수 안 변수는 local을 써야 함수 밖에서 안 보인다
+function fl( ) { local v=5; w=7; echo "in: $v $w" ;}
+fl
+echo "out: [$v] [$w]"
+# 보충: 0으로 시작하는 수는 8진수 — 0100 = 64
+echo $((0100)) $((0100200300))
+# 보충: case 예제 (슬라이드 그대로 파일로)
+cat > animal.sh
+echo -n "Enter the name of an animal: "
+read ANIMAL
+echo -n "The $ANIMAL has "
+case $ANIMAL in
+  horse | dog | cat) echo -n "four";;
+  man | kangaroo ) echo -n "two";;
+  *) echo -n "an unknown number of";;
+esac
+echo " legs."
+__EOF__
+bash animal.sh
+dog
+bash animal.sh
+kangaroo
+bash animal.sh
+snake
+ls -al
+exit

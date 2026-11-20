@@ -11,20 +11,22 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-PROMPT = re.compile(r"^[\w.-]+@[\w.-]+:(\S*?)\$ ")
+PROMPT = re.compile(r"^[\w.-]+@[\w.-]+:\S*?\$ ")
 SLOT = re.compile(r"^\{\{T (\d+)-(\d+)\}\}\s*$")
-ORDER = {"월": 0, "화": 1, "수": 2, "목": 3, "금": 4, "토": 5, "일": 6}
+SGR = re.compile(r"\x1b\[[0-9;]*m")
+# 색(SGR)만 남기고 창 제목(OSC)·붙여넣기 모드 같은 나머지 제어 문자는 지운다
+NOISE = re.compile(r"\x1b\][^\x07]*\x07|\x1b\[[0-9;?]*[A-Za-ln-z]|\x07")
 
 
 def commands(log: str) -> list[list[str]]:
-    """명령 하나 = 프롬프트 줄부터 다음 프롬프트 줄 전까지. 1번부터 센다."""
+    """명령 하나 = 프롬프트 줄부터 다음 프롬프트 줄 전까지. 1번부터 센다.
+    기록은 실제 터미널 색(ANSI)을 담고 있고, 사이트가 그 색 그대로 그린다(src/ui Terminal)."""
     out: list[list[str]] = []
-    for line in log.splitlines():
-        m = PROMPT.match(line)
-        if m:
+    for raw in log.splitlines():
+        line = NOISE.sub("", raw)
+        if PROMPT.match(SGR.sub("", line)):
             # ~/practice/lab1030 → ~/lab1030 : 수업 화면과 같은 경로로 보이게
-            cwd = m.group(1).replace("~/practice", "~")
-            out.append([f"{cwd}$ {line[m.end():]}"])
+            out.append([line.replace("~/practice", "~", 1)])
         elif out:
             out[-1].append(line)
     return out

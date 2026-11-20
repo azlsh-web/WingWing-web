@@ -1,0 +1,13 @@
+#!/bin/bash
+# 실습 명령을 (오픈소스SW입문 실습 장, Work/실습/README.md) 학교 서버에서 한 줄씩(사람이 치듯) 넣고, 터미널 화면 그대로를 글로 남긴다.
+# 사용: bash tools/workflow/practice_record.sh <feed 파일> <기록 파일>
+# feed 안의 "__EOF__" 줄은 Ctrl-D(입력 끝)로 바뀐다.
+feed="$1"; out="$2"
+{
+  while IFS= read -r l; do
+    if [ "$l" = "__EOF__" ]; then printf '\004'; else printf '%s\n' "$l"; fi
+    sleep 0.6
+  done < "$feed"
+  sleep 1
+} | ssh -i ~/.ssh/id_ed25519_ajousw -o BatchMode=yes foss054@ssh.ajousw.kr 'TERM=xterm-256color script -qfec "bash -i" /dev/null' 2>&1 \
+  | sed 's/\r//g' > "$out"

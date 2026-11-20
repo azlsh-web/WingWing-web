@@ -45,16 +45,43 @@
 .ui-markdown th, .ui-markdown td { border: 1px solid var(--color-border); padding: var(--space-1) var(--space-2); }
 .ui-markdown pre { background: var(--color-bg); padding: var(--space-3); border-radius: var(--radius); overflow-x: auto; font-size: var(--text-sm); }
 .ui-markdown :not(pre) > code { background: var(--code-inline-bg); color: var(--code-inline-fg); padding: 1px var(--space-1); border-radius: var(--space-1); font-size: 0.92em; }
-/* 터미널 기록: 프롬프트(경로)·명령·출력·에러·주석을 bash 창처럼 */
+/* 터미널 기록: 기록에 담긴 색(ANSI)을 Git Bash(mintty) 기본 색으로 그린다 */
 .ui-markdown pre.ui-term { background: var(--term-bg); line-height: 1.6; }
-.ui-term code { display: block; color: var(--term-out); }
+.ui-term code { display: block; color: var(--term-fg); }
 .ui-term .t-line { display: block; min-height: 1.6em; }
-.ui-term .t-cmd-line { margin-top: var(--space-1); }
-.ui-term .t-cmd-line:first-child { margin-top: 0; }
-.ui-term .t-path { color: var(--term-path); font-weight: 700; }
-.ui-term .t-cmd { color: var(--term-cmd); font-weight: 600; }
-.ui-term .t-err { color: var(--term-err); }
-.ui-term .t-comment { color: var(--term-comment); font-style: italic; font-weight: 400; }
+.ui-term .t-bold { font-weight: 700; }
+.ui-term .t-fg0 { color: var(--term-0); }
+.ui-term .t-fg1 { color: var(--term-1); }
+.ui-term .t-fg2 { color: var(--term-2); }
+.ui-term .t-fg3 { color: var(--term-3); }
+.ui-term .t-fg4 { color: var(--term-4); }
+.ui-term .t-fg5 { color: var(--term-5); }
+.ui-term .t-fg6 { color: var(--term-6); }
+.ui-term .t-fg7 { color: var(--term-7); }
+.ui-term .t-fg8 { color: var(--term-8); }
+.ui-term .t-fg9 { color: var(--term-9); }
+.ui-term .t-fg10 { color: var(--term-10); }
+.ui-term .t-fg11 { color: var(--term-11); }
+.ui-term .t-fg12 { color: var(--term-12); }
+.ui-term .t-fg13 { color: var(--term-13); }
+.ui-term .t-fg14 { color: var(--term-14); }
+.ui-term .t-fg15 { color: var(--term-15); }
+.ui-term .t-bg0 { background: var(--term-0); }
+.ui-term .t-bg1 { background: var(--term-1); }
+.ui-term .t-bg2 { background: var(--term-2); }
+.ui-term .t-bg3 { background: var(--term-3); }
+.ui-term .t-bg4 { background: var(--term-4); }
+.ui-term .t-bg5 { background: var(--term-5); }
+.ui-term .t-bg6 { background: var(--term-6); }
+.ui-term .t-bg7 { background: var(--term-7); }
+.ui-term .t-bg8 { background: var(--term-8); }
+.ui-term .t-bg9 { background: var(--term-9); }
+.ui-term .t-bg10 { background: var(--term-10); }
+.ui-term .t-bg11 { background: var(--term-11); }
+.ui-term .t-bg12 { background: var(--term-12); }
+.ui-term .t-bg13 { background: var(--term-13); }
+.ui-term .t-bg14 { background: var(--term-14); }
+.ui-term .t-bg15 { background: var(--term-15); }
 .ui-missing-figure { color: var(--color-text-muted); font-size: var(--text-sm); }
 
 /* 입력 공통 */

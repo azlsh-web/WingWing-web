@@ -144,29 +144,52 @@ function splitMarks(node: MdNode) {
 }
 const remarkMark = () => (tree: MdNode) => splitMarks(tree);
 
-// ── 터미널 기록(```console): 실습을 따라 할 때 명령과 출력을 한눈에 가르게 bash 창처럼 색칠한다
-const PROMPT = /^([~/][^\s$]*)\$ ?(.*)$/;
-const ERROR = /^(-?bash: |cat: |ls: |cp: |rm: |mkdir: |Command '.*' not found|fatal: |error: )/;
+// ── 터미널 기록(```console): 실제로 다시 한 기록에 담긴 터미널 색(ANSI SGR)을 그대로 그린다 — 수업 화면(Git Bash에서 ssh)과 같은 색 조합
 type HastNode = { type: string; tagName?: string; value?: string; properties?: { className?: unknown }; children?: HastNode[] };
 const textOf = (n: HastNode): string => n.value ?? (n.children ?? []).map(textOf).join('');
+type Pen = { fg?: number; bg?: number; bold: boolean };
+type Seg = { text: string; pen: Pen };
+const SGR = new RegExp(`${String.fromCharCode(27)}\\[([0-9;]*)m`, 'g'); // ESC[…m (색·굵게)
+
+/** 한 줄을 색 조각으로. 굵게 + 기본 8색은 밝은 색으로(Git Bash의 mintty처럼) */
+export function ansiSegments(line: string): Seg[] {
+  const out: Seg[] = [];
+  let pen: Pen = { bold: false };
+  let at = 0;
+  for (const m of line.matchAll(SGR)) {
+    if (m.index > at) out.push({ text: line.slice(at, m.index), pen });
+    at = m.index + m[0].length;
+    const codes = (m[1] || '0').split(';').map(Number);
+    pen = { ...pen };
+    for (const c of codes) {
+      if (c === 0) pen = { bold: false };
+      else if (c === 1) pen.bold = true;
+      else if (c === 22) pen.bold = false;
+      else if (c >= 30 && c <= 37) pen.fg = c - 30;
+      else if (c >= 90 && c <= 97) pen.fg = c - 90 + 8;
+      else if (c === 39) pen.fg = undefined;
+      else if (c >= 40 && c <= 47) pen.bg = c - 40;
+      else if (c >= 100 && c <= 107) pen.bg = c - 100 + 8;
+      else if (c === 49) pen.bg = undefined;
+    }
+  }
+  if (at < line.length) out.push({ text: line.slice(at), pen });
+  return out;
+}
+
+const penClass = ({ fg, bg, bold }: Pen) =>
+  [fg !== undefined && `t-fg${bold && fg < 8 ? fg + 8 : fg}`, bg !== undefined && `t-bg${bg}`, bold && 't-bold'].filter(Boolean).join(' ');
 
 function Terminal({ text }: { text: string }) {
   const lines = text.replace(/\n$/, '').split('\n');
   return (
     <pre className="ui-term">
       <code>
-        {lines.map((line, i) => {
-          const m = PROMPT.exec(line);
-          if (m) {
-            const cmd = m[2] ?? '';
-            return (
-              <span key={i} className="t-line t-cmd-line">
-                <span className="t-path">{m[1]}</span>$ <span className={cmd.startsWith('#') ? 't-comment' : 't-cmd'}>{cmd}</span>
-              </span>
-            );
-          }
-          return <span key={i} className={`t-line ${ERROR.test(line) ? 't-err' : ''}`}>{line || ' '}</span>;
-        })}
+        {lines.map((line, i) => (
+          <span key={i} className="t-line">
+            {line ? ansiSegments(line).map((s, j) => (penClass(s.pen) ? <span key={j} className={penClass(s.pen)}>{s.text}</span> : s.text)) : ' '}
+          </span>
+        ))}
       </code>
     </pre>
   );
