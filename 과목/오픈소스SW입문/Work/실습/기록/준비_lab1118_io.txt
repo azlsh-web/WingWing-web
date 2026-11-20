@@ -1,0 +1,81 @@
+[?2004l]0;foss054@ajousw: ~[01;32mfoss054@ajousw[00m:[01;34m~[00m$ cd ~
+]0;foss054@ajousw: ~[01;32mfoss054@ajousw[00m:[01;34m~[00m$ # 11/18 준비: git.ajou 대신 쓸 연습 원격(bare 저장소)과 clone 두 개 (서버 = foss-2026-2, 웹 대신 = web)
+]0;foss054@ajousw: ~[01;32mfoss054@ajousw[00m:[01;34m~[00m$ mkdir -p ~/practice/lab1118/remote
+]0;foss054@ajousw: ~[01;32mfoss054@ajousw[00m:[01;34m~[00m$ cd ~/practice/lab1118
+]0;foss054@ajousw: ~/practice/lab1118[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118[00m$ git init -q --bare -b main remote/foss-2026-2.git
+]0;foss054@ajousw: ~/practice/lab1118[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118[00m$ git clone -q remote/foss-2026-2.git web
+warning: You appear to have cloned an empty repository.
+]0;foss054@ajousw: ~/practice/lab1118[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118[00m$ cd web
+]0;foss054@ajousw: ~/practice/lab1118/web[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/web[00m$ git config user.name "SangHyuk Lee"
+]0;foss054@ajousw: ~/practice/lab1118/web[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/web[00m$ git config user.email "azlsh@ajou.ac.kr"
+]0;foss054@ajousw: ~/practice/lab1118/web[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/web[00m$ git config pull.ff only
+]0;foss054@ajousw: ~/practice/lab1118/web[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/web[00m$ cat > README.md
+# foss-2026-2
+
+2022111111
+홍길동
+
+## 교수님
+
+이환용 교수님
+
+## 내용
+
+이 프로젝트는 오픈소스SW입문 과목 실습 프로젝트입니다.
+
+### Lab 1113
+
+test test test
+
+* list AAA (WEB)
+* BBB (`ssh.ajousw.kr`)
+* CCC (my PC)
+
+
+## Project
+
+
+```C
+int amin()
+{
+    return 100;
+}
+
+function add(int a, int b)
+```
+]0;foss054@ajousw: ~/practice/lab1118/web[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/web[00m$ git add README.md
+]0;foss054@ajousw: ~/practice/lab1118/web[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/web[00m$ git commit -q -m "Initial commit"
+]0;foss054@ajousw: ~/practice/lab1118/web[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/web[00m$ git push -q -u origin main
+]0;foss054@ajousw: ~/practice/lab1118/web[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/web[00m$ cd ..
+]0;foss054@ajousw: ~/practice/lab1118[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118[00m$ git clone remote/foss-2026-2.git foss-2026-2
+Cloning into 'foss-2026-2'...
+done.
+]0;foss054@ajousw: ~/practice/lab1118[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118[00m$ # 기말 예시용 원격 final-exam.git
+]0;foss054@ajousw: ~/practice/lab1118[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118[00m$ git init -q --bare -b main remote/final-exam.git
+]0;foss054@ajousw: ~/practice/lab1118[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118[00m$ git clone -q remote/final-exam.git tmp
+warning: You appear to have cloned an empty repository.
+]0;foss054@ajousw: ~/practice/lab1118[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118[00m$ cd tmp
+]0;foss054@ajousw: ~/practice/lab1118/tmp[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/tmp[00m$ echo "# final-exam" > README.md
+]0;foss054@ajousw: ~/practice/lab1118/tmp[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/tmp[00m$ git add README.md
+]0;foss054@ajousw: ~/practice/lab1118/tmp[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/tmp[00m$ git commit -q -m "Initial commit"
+]0;foss054@ajousw: ~/practice/lab1118/tmp[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/tmp[00m$ git push -q -u origin main
+]0;foss054@ajousw: ~/practice/lab1118/tmp[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118/tmp[00m$ cd ..
+]0;foss054@ajousw: ~/practice/lab1118[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118[00m$ rm -rf tmp
+]0;foss054@ajousw: ~/practice/lab1118[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118[00m$ ls -al . remote
+.:
+total 20
+drwxr-xr-x 5 foss054 foss 4096 Nov 20 19:02 [0m[01;34m.[0m
+drwxr-xr-x 8 foss054 foss 4096 Nov 20 19:02 [01;34m..[0m
+drwxr-xr-x 3 foss054 foss 4096 Nov 20 19:02 [01;34mfoss-2026-2[0m
+drwxr-xr-x 4 foss054 foss 4096 Nov 20 19:02 [01;34mremote[0m
+drwxr-xr-x 3 foss054 foss 4096 Nov 20 19:02 [01;34mweb[0m
+
+remote:
+total 16
+drwxr-xr-x 4 foss054 foss 4096 Nov 20 19:02 [01;34m.[0m
+drwxr-xr-x 5 foss054 foss 4096 Nov 20 19:02 [01;34m..[0m
+drwxr-xr-x 7 foss054 foss 4096 Nov 20 19:02 [01;34mfinal-exam.git[0m
+drwxr-xr-x 7 foss054 foss 4096 Nov 20 19:02 [01;34mfoss-2026-2.git[0m
+]0;foss054@ajousw: ~/practice/lab1118[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1118[00m$ exit
+logout
+치익 딱!

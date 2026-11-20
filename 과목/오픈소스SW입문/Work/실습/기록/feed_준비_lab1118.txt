@@ -1,0 +1,63 @@
+set +o emacs; export GIT_PAGER=cat
+cd ~
+# 11/18 준비: git.ajou 대신 쓸 연습 원격(bare 저장소)과 clone 두 개 (서버 = foss-2026-2, 웹 대신 = web)
+mkdir -p ~/practice/lab1118/remote
+cd ~/practice/lab1118
+git init -q --bare -b main remote/foss-2026-2.git
+git clone -q remote/foss-2026-2.git web
+cd web
+git config user.name "SangHyuk Lee"
+git config user.email "azlsh@ajou.ac.kr"
+git config pull.ff only
+cat > README.md
+# foss-2026-2
+
+2022111111
+홍길동
+
+## 교수님
+
+이환용 교수님
+
+## 내용
+
+이 프로젝트는 오픈소스SW입문 과목 실습 프로젝트입니다.
+
+### Lab 1113
+
+test test test
+
+* list AAA (WEB)
+* BBB (`ssh.ajousw.kr`)
+* CCC (my PC)
+
+
+## Project
+
+
+```C
+int amin()
+{
+    return 100;
+}
+
+function add(int a, int b)
+```
+__EOF__
+git add README.md
+git commit -q -m "Initial commit"
+git push -q -u origin main
+cd ..
+git clone remote/foss-2026-2.git foss-2026-2
+# 기말 예시용 원격 final-exam.git
+git init -q --bare -b main remote/final-exam.git
+git clone -q remote/final-exam.git tmp
+cd tmp
+echo "# final-exam" > README.md
+git add README.md
+git commit -q -m "Initial commit"
+git push -q -u origin main
+cd ..
+rm -rf tmp
+ls -al . remote
+exit
