@@ -1,14 +1,9 @@
 set +o emacs
 cd ~
 cd ~/practice
-mkdir lab1118
-rmdir lab1118
-mkdir lab1108
+mkdir lab1106
 cd !$
 touch aaa
-cd ..
-mv lab1108/ lab1106
-cd !$
 ls bbb ; ls aaa
 set -o errexit
 ls bbb ; ls aaa
@@ -21,7 +16,6 @@ echo aaa > aaa
 echo bbbaaa > aaa
 set -o noclobber
 echo bbbaaa > aaa
-set | tail -12
 set -o
 echo a*
 echo b*
@@ -41,7 +35,6 @@ echo **
 echo **/*
 cd lab1106/
 !e
-df .
 shopt -s histverify
 shopt histverify
 # (vi) ~/.profile: PATH 맨 앞에 $HOME/bin 이 들어 있는 줄 확인
@@ -54,8 +47,6 @@ n
 alias rm='rm -i'
 rm aaa
 n
-p4
-w
 shopt -s expand_aliases
 rm aaa
 n
@@ -77,18 +68,14 @@ ls -al
 cd .
 echo $PATH
 which ls
-~/bin
 cd ~bin
 echo 'echo BABO' > ls
-cd ~/bin
 cd ~
-cd bin
 mkdir bin
 cd bin
 !echo
 chmod 770 ls
 cd ../practice/lab1106
-ls
 touch aaa
 ls
 which ls
@@ -128,7 +115,6 @@ __EOF__
 Hwwan
 
 LC_ALL=ko_KR.UTF-8
-LC_ALL=ko_KR
 date
 # (vi) test.sh 둘째 줄에 echo $0 넣기
 sed -i '1a echo $0' test.sh
@@ -149,7 +135,6 @@ sed -i '2a echo $10' test.sh
 
 echo $LANG
 echo $TERM
-ls
 ls -al
 # 보충: 열 번째 인자부터는 중괄호가 필요함 — $10 은 $1 뒤에 0
 set -- a b c d e f g h i j

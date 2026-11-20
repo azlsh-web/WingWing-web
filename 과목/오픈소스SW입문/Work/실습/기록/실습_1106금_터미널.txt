@@ -1,15 +1,9 @@
 [?2004l]0;foss054@ajousw: ~[01;32mfoss054@ajousw[00m:[01;34m~[00m$ cd ~
 ]0;foss054@ajousw: ~[01;32mfoss054@ajousw[00m:[01;34m~[00m$ cd ~/practice
-]0;foss054@ajousw: ~/practice[01;32mfoss054@ajousw[00m:[01;34m~/practice[00m$ mkdir lab1118
-]0;foss054@ajousw: ~/practice[01;32mfoss054@ajousw[00m:[01;34m~/practice[00m$ rmdir lab1118
-]0;foss054@ajousw: ~/practice[01;32mfoss054@ajousw[00m:[01;34m~/practice[00m$ mkdir lab1108
-]0;foss054@ajousw: ~/practice[01;32mfoss054@ajousw[00m:[01;34m~/practice[00m$ cd !$
-cd lab1108
-]0;foss054@ajousw: ~/practice/lab1108[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1108[00m$ touch aaa
-]0;foss054@ajousw: ~/practice/lab1108[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1108[00m$ cd ..
-]0;foss054@ajousw: ~/practice[01;32mfoss054@ajousw[00m:[01;34m~/practice[00m$ mv lab1108/ lab1106
+]0;foss054@ajousw: ~/practice[01;32mfoss054@ajousw[00m:[01;34m~/practice[00m$ mkdir lab1106
 ]0;foss054@ajousw: ~/practice[01;32mfoss054@ajousw[00m:[01;34m~/practice[00m$ cd !$
 cd lab1106
+]0;foss054@ajousw: ~/practice/lab1106[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1106[00m$ touch aaa
 ]0;foss054@ajousw: ~/practice/lab1106[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1106[00m$ ls bbb ; ls aaa
 ls: cannot access 'bbb': No such file or directory
 aaa
@@ -25,19 +19,6 @@ aaa
 ]0;foss054@ajousw: ~/practice/lab1106[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1106[00m$ set -o noclobber
 ]0;foss054@ajousw: ~/practice/lab1106[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1106[00m$ echo bbbaaa > aaa
 -bash: aaa: cannot overwrite existing file
-]0;foss054@ajousw: ~/practice/lab1106[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1106[00m$ set | tail -12
-}
-quote () 
-{ 
-    local quoted=${1//\'/\'\\\'\'};
-    printf "'%s'" "$quoted"
-}
-quote_readline () 
-{ 
-    local ret;
-    _quote_readline_by_ref "$1" ret;
-    printf %s "$ret"
-}
 ]0;foss054@ajousw: ~/practice/lab1106[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1106[00m$ set -o
 allexport      	off
 braceexpand    	on
@@ -90,16 +71,13 @@ aaa .bbb
 [0m[01;34m.[0m  [01;34m..[0m  aaa  .bbb
 ]0;foss054@ajousw: ~/practice/lab1106[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1106[00m$ cd ..
 ]0;foss054@ajousw: ~/practice[01;32mfoss054@ajousw[00m:[01;34m~/practice[00m$ echo **
-lab1028 lab1030 lab1104 lab1106 outfile three.out
+lab1028 lab1030 lab1104 lab1106 lab1111 lab1113 lab1118 three.out
 ]0;foss054@ajousw: ~/practice[01;32mfoss054@ajousw[00m:[01;34m~/practice[00m$ echo **/*
-lab1028/in.c lab1028/io lab1030/allfile lab1030/animal.sh lab1030/echo lab1030/errfile lab1030/faddAll.sh lab1030/fadd_fn.sh lab1030/io lab1030/linktest.sh lab1030/outfile lab1030/slink lab1030/SumResultFile lab1030/test.sh lab1104/aaa lab1104/file2 lab1104/file33 lab1104/mypipe lab1104/outfile lab1106/aaa lab1106/.bbb
+lab1028/in.c lab1028/io lab1030/allfile lab1030/animal.sh lab1030/echo lab1030/errfile lab1030/faddAll.sh lab1030/fadd_fn.sh lab1030/io lab1030/linktest.sh lab1030/outfile lab1030/slink lab1030/SumResultFile lab1030/test.sh lab1104/aaa lab1104/file2 lab1104/file33 lab1104/mypipe lab1104/outfile lab1106/aaa lab1106/.bbb lab1111/lab1028 lab1111/lab1030 lab1113/foss-2026-2-practice lab1118/final-exam lab1118/foss-2026-2 lab1118/remote lab1118/web
 ]0;foss054@ajousw: ~/practice[01;32mfoss054@ajousw[00m:[01;34m~/practice[00m$ cd lab1106/
 ]0;foss054@ajousw: ~/practice/lab1106[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1106[00m$ !e
 echo **/*
 -bash: no match: **/*
-]0;foss054@ajousw: ~/practice/lab1106[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1106[00m$ df .
-Filesystem     1K-blocks      Used Available Use% Mounted on
-/dev/sda2      458755216 293194912 142183360  68% /
 ]0;foss054@ajousw: ~/practice/lab1106[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1106[00m$ shopt -s histverify
 ]0;foss054@ajousw: ~/practice/lab1106[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1106[00m$ shopt histverify
 histverify     	on
@@ -117,16 +95,6 @@ histverify     	on
 [?2004h]0;foss054@ajousw: ~/practice/lab1106[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1106[00m$ alias rm='rm -i'
 [?2004l[?2004h]0;foss054@ajousw: ~/practice/lab1106[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1106[00m$ rm aaa
 [?2004lrm: remove regular file 'aaa'? n
-[?2004h]0;foss054@ajousw: ~/practice/lab1106[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1106[00m$ p4
-[?2004lp4: command not found
-[?2004h]0;foss054@ajousw: ~/practice/lab1106[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1106[00m$ w
-[?2004l 18:58:52 up 5 days,  4:45,  5 users,  load average: 3.66, 3.94, 4.98
-USER     TTY      FROM             LOGIN@   IDLE   JCPU   PCPU  WHAT
-foss054           221.162.120.52   18:58   36:19m  0.00s  0.01s sshd: foss054 [priv]
-foss054           221.162.120.52   18:58   36:19m  0.00s  0.01s sshd: foss054 [priv]
-foss054           221.162.120.52   18:19   36:19m  0.00s  0.05s sshd: foss054 [priv]
-foss054           221.162.120.52   16:45   36:19m  0.00s  0.07s sshd: foss054 [priv]
-gdm      tty1     -                Sun14    5days 14:30   0.05s /usr/bin/gjs -m /usr/share/gnome-shell/org.gnome.ScreenSaver
 [?2004h]0;foss054@ajousw: ~/practice/lab1106[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1106[00m$ shopt -s expand_aliases
 [?2004l[?2004h]0;foss054@ajousw: ~/practice/lab1106[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1106[00m$ rm aaa
 [?2004lrm: remove regular file 'aaa'? n
@@ -156,31 +124,24 @@ ls: cannot access 'wc': No such file or directory
 [?2004h]0;foss054@ajousw: ~/practice/lab1106[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1106[00m$ PWD=/
 [?2004l[?2004h]0;foss054@ajousw: /[01;32mfoss054@ajousw[00m:[01;34m/[00m$ ls -al
 [?2004ltotal 8
-drwxr-xr-x 2 foss054 foss 4096 Nov 20 18:58 [0m[01;34m.[0m
-drwxr-xr-x 6 foss054 foss 4096 Nov 20 18:58 [01;34m..[0m
--rw-r--r-- 1 foss054 foss    0 Nov 20 18:58 .bbb
+drwxr-xr-x 2 foss054 foss 4096 Nov 20 19:05 [0m[01;34m.[0m
+drwxr-xr-x 9 foss054 foss 4096 Nov 20 19:04 [01;34m..[0m
+-rw-r--r-- 1 foss054 foss    0 Nov 20 19:05 .bbb
 [?2004h]0;foss054@ajousw: /[01;32mfoss054@ajousw[00m:[01;34m/[00m$ cd .
 [?2004l[?2004h]0;foss054@ajousw: ~/practice/lab1106[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1106[00m$ echo $PATH
 [?2004l/home/course/foss/foss054/bin:/home/course/foss/foss054/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin:.
 [?2004h]0;foss054@ajousw: ~/practice/lab1106[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1106[00m$ which ls
 [?2004l/usr/bin/ls
-[?2004h]0;foss054@ajousw: ~/practice/lab1106[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1106[00m$ ~/bin
-[?2004lbash: /home/course/foss/foss054/bin: No such file or directory
 [?2004h]0;foss054@ajousw: ~/practice/lab1106[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1106[00m$ cd ~bin
 [?2004l[?2004h]0;foss054@ajousw: /bin[01;32mfoss054@ajousw[00m:[01;34m/bin[00m$ echo 'echo BABO' > ls
 [?2004lbash: ls: Permission denied
-[?2004h]0;foss054@ajousw: /bin[01;32mfoss054@ajousw[00m:[01;34m/bin[00m$ cd ~/bin
-[?2004lbash: cd: /home/course/foss/foss054/bin: No such file or directory
 [?2004h]0;foss054@ajousw: /bin[01;32mfoss054@ajousw[00m:[01;34m/bin[00m$ cd ~
-[?2004l[?2004h]0;foss054@ajousw: ~[01;32mfoss054@ajousw[00m:[01;34m~[00m$ cd bin
-[?2004lbash: cd: bin: No such file or directory
-[?2004h]0;foss054@ajousw: ~[01;32mfoss054@ajousw[00m:[01;34m~[00m$ mkdir bin
+[?2004l[?2004h]0;foss054@ajousw: ~[01;32mfoss054@ajousw[00m:[01;34m~[00m$ mkdir bin
 [?2004l[?2004h]0;foss054@ajousw: ~[01;32mfoss054@ajousw[00m:[01;34m~[00m$ cd bin
 [?2004l[?2004h]0;foss054@ajousw: ~/bin[01;32mfoss054@ajousw[00m:[01;34m~/bin[00m$ !echo
 [?2004lecho 'echo BABO' > ls
 [?2004h]0;foss054@ajousw: ~/bin[01;32mfoss054@ajousw[00m:[01;34m~/bin[00m$ chmod 770 ls
 [?2004l[?2004h]0;foss054@ajousw: ~/bin[01;32mfoss054@ajousw[00m:[01;34m~/bin[00m$ cd ../practice/lab1106
-[?2004l[?2004h]0;foss054@ajousw: ~/practice/lab1106[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1106[00m$ ls
 [?2004l[?2004h]0;foss054@ajousw: ~/practice/lab1106[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1106[00m$ touch aaa
 [?2004l[?2004h]0;foss054@ajousw: ~/practice/lab1106[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1106[00m$ ls
 [?2004laaa
@@ -234,10 +195,8 @@ To finish press enter key
 Finished
 ]0;foss054@ajousw: ~/practice/lab1106[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1106[00m$ LC_ALL=ko_KR.UTF-8
 -bash: warning: setlocale: LC_ALL: cannot change locale (ko_KR.UTF-8): No such file or directory
-]0;foss054@ajousw: ~/practice/lab1106[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1106[00m$ LC_ALL=ko_KR
--bash: warning: setlocale: LC_ALL: cannot change locale (ko_KR): No such file or directory
 ]0;foss054@ajousw: ~/practice/lab1106[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1106[00m$ date
-Fri Nov 20 06:59:46 PM KST 2026
+Fri Nov 20 07:06:13 PM KST 2026
 ]0;foss054@ajousw: ~/practice/lab1106[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1106[00m$ # (vi) test.sh 둘째 줄에 echo $0 넣기
 ]0;foss054@ajousw: ~/practice/lab1106[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1106[00m$ sed -i '1a echo $0' test.sh
 ]0;foss054@ajousw: ~/practice/lab1106[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1106[00m$ source test.sh 10 20 30
@@ -258,11 +217,11 @@ To finish press enter key
 
 Finished
 ]0;foss054@ajousw: ~/practice/lab1106[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1106[00m$ echo $RANDOM
-18879
+22909
 ]0;foss054@ajousw: ~/practice/lab1106[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1106[00m$ echo $RANDOM
-16263
+3639
 ]0;foss054@ajousw: ~/practice/lab1106[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1106[00m$ echo $RANDOM
-15648
+27914
 ]0;foss054@ajousw: ~/practice/lab1106[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1106[00m$ # (vi) test.sh 셋째 줄에 echo $10 넣기
 ]0;foss054@ajousw: ~/practice/lab1106[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1106[00m$ sed -i '2a echo $10' test.sh
 ]0;foss054@ajousw: ~/practice/lab1106[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1106[00m$ ./test.sh 100
@@ -278,15 +237,13 @@ Finished
 en_US.UTF-8
 ]0;foss054@ajousw: ~/practice/lab1106[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1106[00m$ echo $TERM
 xterm-256color
-]0;foss054@ajousw: ~/practice/lab1106[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1106[00m$ ls
-aaa  [0m[01;32mtest.sh[0m
 ]0;foss054@ajousw: ~/practice/lab1106[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1106[00m$ ls -al
 total 12
-drwxr-xr-x 2 foss054 foss 4096 Nov 20 18:59 [0m[01;34m.[0m
-drwxr-xr-x 7 foss054 foss 4096 Nov 20 18:59 [01;34m..[0m
--rw-r--r-- 1 foss054 foss    0 Nov 20 18:59 aaa
--rw-r--r-- 1 foss054 foss    0 Nov 20 18:58 .bbb
--rwx------ 1 foss054 foss  129 Nov 20 18:59 [01;32mtest.sh[0m
+drwxr-xr-x 2 foss054 foss 4096 Nov 20 19:06 [0m[01;34m.[0m
+drwxr-xr-x 9 foss054 foss 4096 Nov 20 19:04 [01;34m..[0m
+-rw-r--r-- 1 foss054 foss    0 Nov 20 19:05 aaa
+-rw-r--r-- 1 foss054 foss    0 Nov 20 19:05 .bbb
+-rwx------ 1 foss054 foss  129 Nov 20 19:06 [01;32mtest.sh[0m
 ]0;foss054@ajousw: ~/practice/lab1106[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1106[00m$ # 보충: 열 번째 인자부터는 중괄호가 필요함 — $10 은 $1 뒤에 0
 ]0;foss054@ajousw: ~/practice/lab1106[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1106[00m$ set -- a b c d e f g h i j
 ]0;foss054@ajousw: ~/practice/lab1106[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1106[00m$ echo $10 ${10}
@@ -300,7 +257,7 @@ POSIX
 ]0;foss054@ajousw: ~/practice/lab1106[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1106[00m$ # 보충: LC_ALL=값 을 명령 앞에 붙이면 그 명령에만 적용됨
 ]0;foss054@ajousw: ~/practice/lab1106[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1106[00m$ unset LC_ALL
 ]0;foss054@ajousw: ~/practice/lab1106[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1106[00m$ LC_ALL=C date
-Fri Nov 20 19:00:04 KST 2026
+Fri Nov 20 19:06:30 KST 2026
 ]0;foss054@ajousw: ~/practice/lab1106[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1106[00m$ echo "[$LC_ALL]"
 []
 ]0;foss054@ajousw: ~/practice/lab1106[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1106[00m$ # 보충: errexit 는 스크립트 안에서 쓰면 그 스크립트만 멈춤
