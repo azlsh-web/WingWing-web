@@ -144,6 +144,34 @@ function splitMarks(node: MdNode) {
 }
 const remarkMark = () => (tree: MdNode) => splitMarks(tree);
 
+// ── 터미널 기록(```console): 실습을 따라 할 때 명령과 출력을 한눈에 가르게 bash 창처럼 색칠한다
+const PROMPT = /^([~/][^\s$]*)\$ ?(.*)$/;
+const ERROR = /^(-?bash: |cat: |ls: |cp: |rm: |mkdir: |Command '.*' not found|fatal: |error: )/;
+type HastNode = { type: string; tagName?: string; value?: string; properties?: { className?: unknown }; children?: HastNode[] };
+const textOf = (n: HastNode): string => n.value ?? (n.children ?? []).map(textOf).join('');
+
+function Terminal({ text }: { text: string }) {
+  const lines = text.replace(/\n$/, '').split('\n');
+  return (
+    <pre className="ui-term">
+      <code>
+        {lines.map((line, i) => {
+          const m = PROMPT.exec(line);
+          if (m) {
+            const cmd = m[2] ?? '';
+            return (
+              <span key={i} className="t-line t-cmd-line">
+                <span className="t-path">{m[1]}</span>$ <span className={cmd.startsWith('#') ? 't-comment' : 't-cmd'}>{cmd}</span>
+              </span>
+            );
+          }
+          return <span key={i} className={`t-line ${ERROR.test(line) ? 't-err' : ''}`}>{line || ' '}</span>;
+        })}
+      </code>
+    </pre>
+  );
+}
+
 export function Markdown({ markdown, resolveAsset }: { markdown: string; resolveAsset?: (key: string) => string | undefined }) {
   return (
     <div className="ui-markdown">
@@ -152,7 +180,13 @@ export function Markdown({ markdown, resolveAsset }: { markdown: string; resolve
         rehypePlugins={[[rehypeKatex, { throwOnError: false, strict: false }]]}
         urlTransform={(url) => (url.startsWith('fig:') ? url : defaultUrlTransform(url))}
         components={{
-          img: ({ src, alt }) => {
+          pre: ({ node, children }) => {
+            const code = (node as HastNode | undefined)?.children?.find((c) => c.tagName === 'code');
+            const cls = code?.properties?.className;
+            if (code && Array.isArray(cls) && cls.includes('language-console')) return <Terminal text={textOf(code)} />;
+            return <pre>{children}</pre>;
+          },
+          img:({ src, alt }) => {
             const key = typeof src === 'string' && src.startsWith('fig:') ? src.slice(4) : null;
             const resolved = key ? resolveAsset?.(key) : src;
             if (!resolved) return <span className="ui-missing-figure">[그림 없음: {alt || key}]</span>;

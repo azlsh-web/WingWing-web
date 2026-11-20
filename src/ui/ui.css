@@ -44,7 +44,17 @@
 .ui-markdown table { border-collapse: collapse; display: block; overflow-x: auto; font-size: var(--text-sm); }
 .ui-markdown th, .ui-markdown td { border: 1px solid var(--color-border); padding: var(--space-1) var(--space-2); }
 .ui-markdown pre { background: var(--color-bg); padding: var(--space-3); border-radius: var(--radius); overflow-x: auto; font-size: var(--text-sm); }
-.ui-markdown :not(pre) > code { background: var(--color-bg); padding: 0 var(--space-1); border-radius: var(--space-1); font-size: 0.92em; }
+.ui-markdown :not(pre) > code { background: var(--code-inline-bg); color: var(--code-inline-fg); padding: 1px var(--space-1); border-radius: var(--space-1); font-size: 0.92em; }
+/* 터미널 기록: 프롬프트(경로)·명령·출력·에러·주석을 bash 창처럼 */
+.ui-markdown pre.ui-term { background: var(--term-bg); line-height: 1.6; }
+.ui-term code { display: block; color: var(--term-out); }
+.ui-term .t-line { display: block; min-height: 1.6em; }
+.ui-term .t-cmd-line { margin-top: var(--space-1); }
+.ui-term .t-cmd-line:first-child { margin-top: 0; }
+.ui-term .t-path { color: var(--term-path); font-weight: 700; }
+.ui-term .t-cmd { color: var(--term-cmd); font-weight: 600; }
+.ui-term .t-err { color: var(--term-err); }
+.ui-term .t-comment { color: var(--term-comment); font-style: italic; font-weight: 400; }
 .ui-missing-figure { color: var(--color-text-muted); font-size: var(--text-sm); }
 
 /* 입력 공통 */

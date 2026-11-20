@@ -35,6 +35,16 @@
   --pen-green-line: #5fd38d;
   --pen-blue-line: #7aa7ff;
   --pen-pink-line: #ff7eb3;
+  /* 터미널 기록(```console)은 실제 bash 창처럼 색을 쓴다 — 실습을 보고 따라 할 때 명령과 출력을 한눈에 가르려고 (학습용 예외) */
+  --term-bg: #0c0c0c;
+  --term-path: #6ea8ff;
+  --term-cmd: #f5f5f5;
+  --term-out: #b8b8b8;
+  --term-err: #ff7b72;
+  --term-comment: #7d8590;
+  /* 본문 속 명령(`code`)은 눈에 띄게 — 터미널 명령 색과 맞춘다 */
+  --code-inline-fg: #ffd479;
+  --code-inline-bg: #2a2a2a;
   --badge-warn-fg: var(--color-warn);
   --postit-bg: #252525;
   --postit-edge: #505050;
