@@ -56,7 +56,8 @@
 .read-bridge { padding: 0 var(--space-1); font-size: var(--text-lg); line-height: 1.8; color: var(--color-text); border-left: 3px solid transparent; transition: border-color 0.2s, background 0.2s; }
 .read-box { border: var(--concept-border); border-radius: var(--radius-lg); background: var(--concept-bg); padding: var(--space-4) var(--space-5); box-shadow: var(--shadow-card); scroll-margin-top: var(--space-4); font-size: var(--text-md); transition: border-color 0.15s; }
 .read-box-head { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); }
-.read-box-head h2 { margin: 0 auto 0 0; font-size: var(--text-md); }
+/* 단원 제목: 소주제와 같은 노션 인용 모양(왼쪽 막대) — 2026-11-20 사용자 */
+.read-box-head h2 { margin: 0 auto 0 0; font-size: var(--text-md); padding-left: var(--space-3); border-left: 3px solid var(--color-text); }
 .read-media { display: grid; gap: var(--space-2); margin-bottom: var(--space-3); }
 /* 그림 크기는 ui Figure가 같은 배율로 정한다 (높이 상한을 두면 그림마다 배율이 달라진다) */
 .read-empty { max-width: 460px; margin: 15vh auto 0; text-align: center; display: grid; justify-items: center; gap: var(--space-2); }
