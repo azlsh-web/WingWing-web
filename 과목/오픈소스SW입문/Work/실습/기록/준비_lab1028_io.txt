@@ -1,0 +1,20 @@
+PS1='\u@ajousw:\w$ '
+foss054@ajousw:~$ PS1='\u@ajousw:\w$ '
+foss054@ajousw:~$ cd ~/practice
+foss054@ajousw:~/practice$ mkdir lab1028
+foss054@ajousw:~/practice$ cd lab1028
+foss054@ajousw:~/practice/lab1028$ cat > in.c
+#include <stdio.h>
+int main()
+{
+	int a;
+	fscanf(stdin, "%d", &a);
+	fprintf(stdout, "STDOUT: %d\n", a);
+	fprintf(stderr, "STDERR: %d\n", a);
+	return a;
+}
+foss054@ajousw:~/practice/lab1028$ gcc -o io in.c
+foss054@ajousw:~/practice/lab1028$ ls
+in.c  io
+foss054@ajousw:~/practice/lab1028$ exit
+exit

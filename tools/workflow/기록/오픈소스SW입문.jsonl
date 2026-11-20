@@ -24,3 +24,5 @@
 {"at":"2026-11-14T17:55:22.367Z","step":"pets","chapter":"3장","ok":true,"jobId":"44b4f976-46e7-4ab0-8bb1-57b86299b6b5","blocks":96,"removed":96}
 {"at":"2026-11-14T17:55:25.279Z","step":"emphasis","chapter":"3장","ok":true,"jobId":"6758fa04-ba88-4e72-bb7a-fc7e619acddb","blocks":9,"removed":0}
 {"at":"2026-11-14T17:55:29.950Z","step":"register","chapter":"3장","ok":true,"materials":1,"lectures":2}
+{"at":"2026-11-20T07:06:59.905Z","step":"check","chapter":"실습","ok":true,"ms":3,"bytes":21423,"errors":0,"warnings":2,"stats":{"units":1,"items":24,"supplements":0,"lectureNotes":0,"byVoice":{"ttak":0,"dajeong":0,"yaya":0},"quizzes":0,"covered":0,"byFormat":{},"coveredByFormat":{"ox":0,"mc3":0,"mc5":0}},"note":""}
+{"at":"2026-11-20T07:07:16.210Z","step":"apply","chapter":"실습","ok":true,"jobId":"6f352a37-16cf-46ac-9f51-83716cddecec","ms":5535,"bytes":21423,"stats":{"units":1,"items":24,"supplements":0,"lectureNotes":0,"byVoice":{"ttak":0,"dajeong":0,"yaya":0},"quizzes":0,"covered":0,"byFormat":{},"coveredByFormat":{"ox":0,"mc3":0,"mc5":0}},"warnings":2,"note":"L8 실습_1030금 (서버에서 다시 한 터미널 기록)"}

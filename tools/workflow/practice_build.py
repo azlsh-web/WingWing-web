@@ -1,0 +1,58 @@
+"""실습 장 뼈대 만들기 (오픈소스SW입문 "실습" 장, 2026-11-20 L8).
+
+과목/<과목>/Work/실습/틀_<MMDD요일>.md 의 {{T a-b}} 자리에
+기록/실습_<MMDD요일>_터미널.txt 의 a~b번째 명령(프롬프트 줄 + 그 출력)을 코드 블록으로 넣고,
+날짜 순서대로 이어 Work/실습/뼈대.md 를 만든다. 항목 설명은 사람이 틀에 쓰고, 터미널 글은 실제로 다시 한 기록 그대로 쓰기 위해서다.
+
+    python -I tools/workflow/practice_build.py 오픈소스SW입문
+"""
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+PROMPT = re.compile(r"^[\w.-]+@[\w.-]+:(\S*?)\$ ")
+SLOT = re.compile(r"^\{\{T (\d+)-(\d+)\}\}\s*$")
+ORDER = {"월": 0, "화": 1, "수": 2, "목": 3, "금": 4, "토": 5, "일": 6}
+
+
+def commands(log: str) -> list[list[str]]:
+    """명령 하나 = 프롬프트 줄부터 다음 프롬프트 줄 전까지. 1번부터 센다."""
+    out: list[list[str]] = []
+    for line in log.splitlines():
+        m = PROMPT.match(line)
+        if m:
+            # ~/practice/lab1030 → ~/lab1030 : 수업 화면과 같은 경로로 보이게
+            cwd = m.group(1).replace("~/practice", "~")
+            out.append([f"{cwd}$ {line[m.end():]}"])
+        elif out:
+            out[-1].append(line)
+    return out
+
+
+def build(subject: str) -> None:
+    work = ROOT / "과목" / subject / "Work" / "실습"
+    parts = ["# 실습", ""]
+    frames = sorted(work.glob("틀_*.md"), key=lambda p: p.stem[2:6])
+    for frame in frames:
+        day = frame.stem[2:]
+        cmds = commands((work / "기록" / f"실습_{day}_터미널.txt").read_text(encoding="utf-8"))
+        for line in frame.read_text(encoding="utf-8").splitlines():
+            m = SLOT.match(line)
+            if not m:
+                parts.append(line)
+                continue
+            a, b = int(m.group(1)), int(m.group(2))
+            if not (1 <= a <= b <= len(cmds)):
+                sys.exit(f"{frame.name}: {{{{T {a}-{b}}}}} 범위가 기록(명령 {len(cmds)}개) 밖이에요")
+            parts.append("```console")
+            for c in cmds[a - 1 : b]:
+                parts.extend(c)
+            parts.append("```")
+        parts.append("")
+    (work / "뼈대.md").write_text("\n".join(parts).rstrip() + "\n", encoding="utf-8")
+    print(f"{work / '뼈대.md'} - 날짜 {len(frames)}개")
+
+
+if __name__ == "__main__":
+    build(sys.argv[1] if len(sys.argv) > 1 else "오픈소스SW입문")
