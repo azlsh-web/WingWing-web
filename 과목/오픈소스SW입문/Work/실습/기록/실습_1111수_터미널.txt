@@ -1,0 +1,327 @@
+]0;foss054@ajousw: ~/practice/lab1111[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1111[00m$ tty
+/dev/pts/2
+]0;foss054@ajousw: ~/practice/lab1111[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1111[00m$ ps
+    PID TTY          TIME CMD
+3689451 pts/2    00:00:00 bash
+3689690 pts/2    00:00:00 ps
+]0;foss054@ajousw: ~/practice/lab1111[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1111[00m$ hostname
+ajousw.kr
+]0;foss054@ajousw: ~/practice/lab1111[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1111[00m$ git clone git.ajou/foss-2026-2.git
+Cloning into 'foss-2026-2'...
+done.
+]0;foss054@ajousw: ~/practice/lab1111[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1111[00m$ ls -al
+total 24
+drwxr-xr-x 6 foss054 foss 4096 Nov 20 19:22 [0m[01;34m.[0m
+drwxr-xr-x 9 foss054 foss 4096 Nov 20 19:10 [01;34m..[0m
+drwxr-xr-x 3 foss054 foss 4096 Nov 20 19:22 [01;34mfoss-2026-2[0m
+drwxr-xr-x 3 foss054 foss 4096 Nov 20 19:17 [01;34mgit.ajou[0m
+drwxr-xr-x 2 foss054 foss 4096 Nov 20 18:44 [01;34mlab1028[0m
+drwxr-xr-x 2 foss054 foss 4096 Nov 20 18:50 [01;34mlab1030[0m
+]0;foss054@ajousw: ~/practice/lab1111[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1111[00m$ cd foss-2026-2/
+]0;foss054@ajousw: ~/practice/lab1111/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1111/foss-2026-2[00m$ ls -al
+total 16
+drwxr-xr-x 3 foss054 foss 4096 Nov 20 19:22 [0m[01;34m.[0m
+drwxr-xr-x 6 foss054 foss 4096 Nov 20 19:22 [01;34m..[0m
+drwxr-xr-x 8 foss054 foss 4096 Nov 20 19:22 [01;34m.git[0m
+-rw-r--r-- 1 foss054 foss  138 Nov 20 19:22 README.md
+]0;foss054@ajousw: ~/practice/lab1111/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1111/foss-2026-2[00m$ cat README.md
+# foss-2026-2
+
+연습용 원격 저장소 (git.ajou 대신 서버 안에 둠)
+
+## 내용
+
+오픈소스SW입문 과목 실습 프로젝트
+]0;foss054@ajousw: ~/practice/lab1111/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1111/foss-2026-2[00m$ du -sh .git
+328K	.git
+]0;foss054@ajousw: ~/practice/lab1111/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1111/foss-2026-2[00m$ exit
+logout
+치익 딱!
+]0;UCRT64:/c/Users/azlsh
+[32mazlsh@BOOK-RSIP0MCAV8 [35mUCRT64 [33m~[36m[0m
+$ cd /c/Univ/2026/3-1_26-2/Class/오픈소스SW입문/실습/1111수
+]0;UCRT64:/c/Univ/2026/3-1_26-2/Class/오픈소스SW입문/실습/1111수
+[32mazlsh@BOOK-RSIP0MCAV8 [35mUCRT64 [33m/c/Univ/2026/3-1_26-2/Class/오픈소스SW입문/실습/1111수[36m[0m
+$ ls
+]0;UCRT64:/c/Univ/2026/3-1_26-2/Class/오픈소스SW입문/실습/1111수
+[32mazlsh@BOOK-RSIP0MCAV8 [35mUCRT64 [33m/c/Univ/2026/3-1_26-2/Class/오픈소스SW입문/실습/1111수[36m[0m
+$ git clone foss-2026-2
+fatal: repository 'foss-2026-2' does not exist
+]0;UCRT64:/c/Univ/2026/3-1_26-2/Class/오픈소스SW입문/실습/1111수
+[32mazlsh@BOOK-RSIP0MCAV8 [35mUCRT64 [33m/c/Univ/2026/3-1_26-2/Class/오픈소스SW입문/실습/1111수[36m[0m
+$ git clone foss054@ssh.ajousw.kr:practice/lab1111/git.ajou/foss-2026-2.git
+Cloning into 'foss-2026-2'...
+]0;UCRT64:/c/Univ/2026/3-1_26-2/Class/오픈소스SW입문/실습/1111수
+[32mazlsh@BOOK-RSIP0MCAV8 [35mUCRT64 [33m/c/Univ/2026/3-1_26-2/Class/오픈소스SW입문/실습/1111수[36m[0m
+$ cd foss-2026-2/
+]0;UCRT64:/c/Univ/2026/3-1_26-2/Class/오픈소스SW입문/실습/1111수/foss-2026-2
+[32mazlsh@BOOK-RSIP0MCAV8 [35mUCRT64 [33m/c/Univ/2026/3-1_26-2/Class/오픈소스SW입문/실습/1111수/foss-2026-2[36m (main)[0m
+$ ls -al
+total 5
+drwxr-xr-x 1 azlsh 197609   0 11월 20 19:22 [0m[01;34m.[0m
+drwxr-xr-x 1 azlsh 197609   0 11월 20 19:22 [01;34m..[0m
+drwxr-xr-x 1 azlsh 197609   0 11월 20 19:22 [01;34m.git[0m
+-rw-r--r-- 1 azlsh 197609 145 11월 20 19:22 README.md
+]0;UCRT64:/c/Univ/2026/3-1_26-2/Class/오픈소스SW입문/실습/1111수/foss-2026-2
+[32mazlsh@BOOK-RSIP0MCAV8 [35mUCRT64 [33m/c/Univ/2026/3-1_26-2/Class/오픈소스SW입문/실습/1111수/foss-2026-2[36m (main)[0m
+$ git status
+On branch main
+Your branch is up to date with 'origin/main'.
+
+nothing to commit, working tree clean
+]0;UCRT64:/c/Univ/2026/3-1_26-2/Class/오픈소스SW입문/실습/1111수/foss-2026-2
+[32mazlsh@BOOK-RSIP0MCAV8 [35mUCRT64 [33m/c/Univ/2026/3-1_26-2/Class/오픈소스SW입문/실습/1111수/foss-2026-2[36m (main)[0m
+$ exit
+logout
+]0;foss054@ajousw: ~/practice/lab1111[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1111[00m$ ls -al
+total 24
+drwxr-xr-x 6 foss054 foss 4096 Nov 20 19:22 [0m[01;34m.[0m
+drwxr-xr-x 9 foss054 foss 4096 Nov 20 19:10 [01;34m..[0m
+drwxr-xr-x 3 foss054 foss 4096 Nov 20 19:22 [01;34mfoss-2026-2[0m
+drwxr-xr-x 3 foss054 foss 4096 Nov 20 19:17 [01;34mgit.ajou[0m
+drwxr-xr-x 2 foss054 foss 4096 Nov 20 18:44 [01;34mlab1028[0m
+drwxr-xr-x 2 foss054 foss 4096 Nov 20 18:50 [01;34mlab1030[0m
+]0;foss054@ajousw: ~/practice/lab1111[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1111[00m$ tar cvf backup1111.tar lab*
+lab1028/
+lab1028/io
+lab1028/in.c
+lab1030/
+lab1030/fadd_fn.sh
+lab1030/slink
+lab1030/SumResultFile
+lab1030/errfile
+lab1030/echo
+lab1030/io
+lab1030/outfile
+lab1030/linktest.sh
+lab1030/faddAll.sh
+lab1030/test.sh
+lab1030/allfile
+lab1030/animal.sh
+]0;foss054@ajousw: ~/practice/lab1111[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1111[00m$ ls -al
+total 76
+drwxr-xr-x 6 foss054 foss  4096 Nov 20 19:22 [0m[01;34m.[0m
+drwxr-xr-x 9 foss054 foss  4096 Nov 20 19:10 [01;34m..[0m
+-rw-r--r-- 1 foss054 foss 51200 Nov 20 19:22 [01;31mbackup1111.tar[0m
+drwxr-xr-x 3 foss054 foss  4096 Nov 20 19:22 [01;34mfoss-2026-2[0m
+drwxr-xr-x 3 foss054 foss  4096 Nov 20 19:17 [01;34mgit.ajou[0m
+drwxr-xr-x 2 foss054 foss  4096 Nov 20 18:44 [01;34mlab1028[0m
+drwxr-xr-x 2 foss054 foss  4096 Nov 20 18:50 [01;34mlab1030[0m
+]0;foss054@ajousw: ~/practice/lab1111[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1111[00m$ mv lab???? foss-2026-2/
+]0;foss054@ajousw: ~/practice/lab1111[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1111[00m$ ls -al
+total 68
+drwxr-xr-x 4 foss054 foss  4096 Nov 20 19:22 [0m[01;34m.[0m
+drwxr-xr-x 9 foss054 foss  4096 Nov 20 19:10 [01;34m..[0m
+-rw-r--r-- 1 foss054 foss 51200 Nov 20 19:22 [01;31mbackup1111.tar[0m
+drwxr-xr-x 5 foss054 foss  4096 Nov 20 19:22 [01;34mfoss-2026-2[0m
+drwxr-xr-x 3 foss054 foss  4096 Nov 20 19:17 [01;34mgit.ajou[0m
+]0;foss054@ajousw: ~/practice/lab1111[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1111[00m$ cd foss-2026-2/
+]0;foss054@ajousw: ~/practice/lab1111/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1111/foss-2026-2[00m$ ls -al
+total 24
+drwxr-xr-x 5 foss054 foss 4096 Nov 20 19:22 [0m[01;34m.[0m
+drwxr-xr-x 4 foss054 foss 4096 Nov 20 19:22 [01;34m..[0m
+drwxr-xr-x 8 foss054 foss 4096 Nov 20 19:22 [01;34m.git[0m
+drwxr-xr-x 2 foss054 foss 4096 Nov 20 18:44 [01;34mlab1028[0m
+drwxr-xr-x 2 foss054 foss 4096 Nov 20 18:50 [01;34mlab1030[0m
+-rw-r--r-- 1 foss054 foss  138 Nov 20 19:22 README.md
+]0;foss054@ajousw: ~/practice/lab1111/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1111/foss-2026-2[00m$ git status
+On branch main
+Your branch is up to date with 'origin/main'.
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	[31mlab1028/[m
+	[31mlab1030/[m
+
+nothing added to commit but untracked files present (use "git add" to track)
+]0;foss054@ajousw: ~/practice/lab1111/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1111/foss-2026-2[00m$ git add *
+]0;foss054@ajousw: ~/practice/lab1111/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1111/foss-2026-2[00m$ git status
+On branch main
+Your branch is up to date with 'origin/main'.
+
+Changes to be committed:
+  (use "git restore --staged <file>..." to unstage)
+	[32mnew file:   lab1028/in.c[m
+	[32mnew file:   lab1028/io[m
+	[32mnew file:   lab1030/SumResultFile[m
+	[32mnew file:   lab1030/allfile[m
+	[32mnew file:   lab1030/animal.sh[m
+	[32mnew file:   lab1030/echo[m
+	[32mnew file:   lab1030/errfile[m
+	[32mnew file:   lab1030/faddAll.sh[m
+	[32mnew file:   lab1030/fadd_fn.sh[m
+	[32mnew file:   lab1030/io[m
+	[32mnew file:   lab1030/linktest.sh[m
+	[32mnew file:   lab1030/outfile[m
+	[32mnew file:   lab1030/slink[m
+	[32mnew file:   lab1030/test.sh[m
+
+]0;foss054@ajousw: ~/practice/lab1111/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1111/foss-2026-2[00m$ git commit
+Author identity unknown
+
+*** Please tell me who you are.
+
+Run
+
+  git config --global user.email "you@example.com"
+  git config --global user.name "Your Name"
+
+to set your account's default identity.
+Omit --global to set the identity only in this repository.
+
+fatal: empty ident name (for <foss054@ajousw.kr>) not allowed
+]0;foss054@ajousw: ~/practice/lab1111/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1111/foss-2026-2[00m$ git config --global user.email "azlsh@ajou.ac.kr"
+]0;foss054@ajousw: ~/practice/lab1111/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1111/foss-2026-2[00m$ git config --global user.name "SangHyuk Lee (SSH)"
+]0;foss054@ajousw: ~/practice/lab1111/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1111/foss-2026-2[00m$ # (nano) git commit → 편집기 맨 위에 메시지를 쓰고 Ctrl-X → Y → Enter 로 저장
+]0;foss054@ajousw: ~/practice/lab1111/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1111/foss-2026-2[00m$ git commit -m "lab???? directory를 복사해서 올리려고 함"
+[main acc1202] lab???? directory를 복사해서 올리려고 함
+ 14 files changed, 43 insertions(+)
+ create mode 100644 lab1028/in.c
+ create mode 100755 lab1028/io
+ create mode 100644 lab1030/SumResultFile
+ create mode 100644 lab1030/allfile
+ create mode 100644 lab1030/animal.sh
+ create mode 100644 lab1030/echo
+ create mode 100644 lab1030/errfile
+ create mode 100644 lab1030/faddAll.sh
+ create mode 100644 lab1030/fadd_fn.sh
+ create mode 100755 lab1030/io
+ create mode 100644 lab1030/linktest.sh
+ create mode 100644 lab1030/outfile
+ create mode 120000 lab1030/slink
+ create mode 100644 lab1030/test.sh
+]0;foss054@ajousw: ~/practice/lab1111/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1111/foss-2026-2[00m$ git status
+On branch main
+Your branch is ahead of 'origin/main' by 1 commit.
+  (use "git push" to publish your local commits)
+
+nothing to commit, working tree clean
+]0;foss054@ajousw: ~/practice/lab1111/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1111/foss-2026-2[00m$ git push
+Enumerating objects: 16, done.
+Counting objects: 100% (16/16), done.
+Delta compression using up to 16 threads
+Compressing objects: 100% (10/10), done.
+Writing objects: 100% (15/15), 3.84 KiB | 3.84 MiB/s, done.
+Total 15 (delta 0), reused 0 (delta 0), pack-reused 0
+To /home/course/foss/foss054/practice/lab1111/git.ajou/foss-2026-2.git
+   fa3fc4d..acc1202  main -> main
+]0;foss054@ajousw: ~/practice/lab1111/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1111/foss-2026-2[00m$ git status
+On branch main
+Your branch is up to date with 'origin/main'.
+
+nothing to commit, working tree clean
+]0;foss054@ajousw: ~/practice/lab1111/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1111/foss-2026-2[00m$ exit
+logout
+치익 딱!
+]0;UCRT64:/c/Users/azlsh
+[32mazlsh@BOOK-RSIP0MCAV8 [35mUCRT64 [33m~[36m[0m
+$ cd /c/Univ/2026/3-1_26-2/Class/오픈소스SW입문/실습/1111수/foss-2026-2/
+]0;UCRT64:/c/Univ/2026/3-1_26-2/Class/오픈소스SW입문/실습/1111수/foss-2026-2
+[32mazlsh@BOOK-RSIP0MCAV8 [35mUCRT64 [33m/c/Univ/2026/3-1_26-2/Class/오픈소스SW입문/실습/1111수/foss-2026-2[36m (main)[0m
+$ ls -al
+total 5
+drwxr-xr-x 1 azlsh 197609   0 11월 20 19:22 [0m[01;34m.[0m
+drwxr-xr-x 1 azlsh 197609   0 11월 20 19:22 [01;34m..[0m
+drwxr-xr-x 1 azlsh 197609   0 11월 20 19:22 [01;34m.git[0m
+-rw-r--r-- 1 azlsh 197609 145 11월 20 19:22 README.md
+]0;UCRT64:/c/Univ/2026/3-1_26-2/Class/오픈소스SW입문/실습/1111수/foss-2026-2
+[32mazlsh@BOOK-RSIP0MCAV8 [35mUCRT64 [33m/c/Univ/2026/3-1_26-2/Class/오픈소스SW입문/실습/1111수/foss-2026-2[36m (main)[0m
+$ git status
+On branch main
+Your branch is up to date with 'origin/main'.
+
+nothing to commit, working tree clean
+]0;UCRT64:/c/Univ/2026/3-1_26-2/Class/오픈소스SW입문/실습/1111수/foss-2026-2
+[32mazlsh@BOOK-RSIP0MCAV8 [35mUCRT64 [33m/c/Univ/2026/3-1_26-2/Class/오픈소스SW입문/실습/1111수/foss-2026-2[36m (main)[0m
+$ git fetch
+From ssh.ajousw.kr:practice/lab1111/git.ajou/foss-2026-2
+   fa3fc4d..acc1202  main       -> origin/main
+]0;UCRT64:/c/Univ/2026/3-1_26-2/Class/오픈소스SW입문/실습/1111수/foss-2026-2
+[32mazlsh@BOOK-RSIP0MCAV8 [35mUCRT64 [33m/c/Univ/2026/3-1_26-2/Class/오픈소스SW입문/실습/1111수/foss-2026-2[36m (main)[0m
+$ git status
+On branch main
+Your branch is behind 'origin/main' by 1 commit, and can be fast-forwarded.
+  (use "git pull" to update your local branch)
+
+nothing to commit, working tree clean
+]0;UCRT64:/c/Univ/2026/3-1_26-2/Class/오픈소스SW입문/실습/1111수/foss-2026-2
+[32mazlsh@BOOK-RSIP0MCAV8 [35mUCRT64 [33m/c/Univ/2026/3-1_26-2/Class/오픈소스SW입문/실습/1111수/foss-2026-2[36m (main)[0m
+$ git pull
+Updating fa3fc4d..acc1202
+Fast-forward
+ lab1028/in.c          |   9 [32m+++++++++[m
+ lab1028/io            | Bin [31m0[m -> [32m16192[m bytes
+ lab1030/SumResultFile |   1 [32m+[m
+ lab1030/allfile       |   2 [32m++[m
+ lab1030/animal.sh     |   9 [32m+++++++++[m
+ lab1030/echo          |   3 [32m+++[m
+ lab1030/errfile       |   0
+ lab1030/faddAll.sh    |   8 [32m++++++++[m
+ lab1030/fadd_fn.sh    |   8 [32m++++++++[m
+ lab1030/io            | Bin [31m0[m -> [32m16192[m bytes
+ lab1030/linktest.sh   |   1 [32m+[m
+ lab1030/outfile       |   0
+ lab1030/slink         |   1 [32m+[m
+ lab1030/test.sh       |   1 [32m+[m
+ 14 files changed, 43 insertions(+)
+ create mode 100644 lab1028/in.c
+ create mode 100755 lab1028/io
+ create mode 100644 lab1030/SumResultFile
+ create mode 100644 lab1030/allfile
+ create mode 100644 lab1030/animal.sh
+ create mode 100644 lab1030/echo
+ create mode 100644 lab1030/errfile
+ create mode 100644 lab1030/faddAll.sh
+ create mode 100644 lab1030/fadd_fn.sh
+ create mode 100755 lab1030/io
+ create mode 100644 lab1030/linktest.sh
+ create mode 100644 lab1030/outfile
+ create mode 120000 lab1030/slink
+ create mode 100644 lab1030/test.sh
+]0;UCRT64:/c/Univ/2026/3-1_26-2/Class/오픈소스SW입문/실습/1111수/foss-2026-2
+[32mazlsh@BOOK-RSIP0MCAV8 [35mUCRT64 [33m/c/Univ/2026/3-1_26-2/Class/오픈소스SW입문/실습/1111수/foss-2026-2[36m (main)[0m
+$ ls -al
+total 9
+drwxr-xr-x 1 azlsh 197609   0 11월 20 19:23 [0m[01;34m.[0m
+drwxr-xr-x 1 azlsh 197609   0 11월 20 19:22 [01;34m..[0m
+drwxr-xr-x 1 azlsh 197609   0 11월 20 19:23 [01;34m.git[0m
+drwxr-xr-x 1 azlsh 197609   0 11월 20 19:23 [01;34mlab1028[0m
+drwxr-xr-x 1 azlsh 197609   0 11월 20 19:23 [01;34mlab1030[0m
+-rw-r--r-- 1 azlsh 197609 145 11월 20 19:22 README.md
+]0;UCRT64:/c/Univ/2026/3-1_26-2/Class/오픈소스SW입문/실습/1111수/foss-2026-2
+[32mazlsh@BOOK-RSIP0MCAV8 [35mUCRT64 [33m/c/Univ/2026/3-1_26-2/Class/오픈소스SW입문/실습/1111수/foss-2026-2[36m (main)[0m
+$ exit
+logout
+]0;foss054@ajousw: ~/practice/lab1111/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1111/foss-2026-2[00m$ # 보충: 0바이트 파일도 git이 추적한다 — 내용이 같으면 해시(blob)가 같을 뿐
+]0;foss054@ajousw: ~/practice/lab1111/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1111/foss-2026-2[00m$ ls -l lab1030/errfile lab1030/outfile
+-rw-r--r-- 1 foss054 foss 0 Nov 20 18:50 lab1030/errfile
+-rw-r--r-- 1 foss054 foss 0 Nov 20 18:50 lab1030/outfile
+]0;foss054@ajousw: ~/practice/lab1111/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1111/foss-2026-2[00m$ git ls-files -s lab1030/errfile lab1030/outfile
+100644 e69de29bb2d1d6434b8b29ae775ad8c2e48c5391 0	lab1030/errfile
+100644 e69de29bb2d1d6434b8b29ae775ad8c2e48c5391 0	lab1030/outfile
+]0;foss054@ajousw: ~/practice/lab1111/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1111/foss-2026-2[00m$ git hash-object /dev/null
+e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+]0;foss054@ajousw: ~/practice/lab1111/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1111/foss-2026-2[00m$ # 보충(기말 예시): README.md 맨 끝 줄에 이름 추가 → 확인 → 되돌리기
+]0;foss054@ajousw: ~/practice/lab1111/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1111/foss-2026-2[00m$ echo "SangHyuk Lee" >> README.md
+]0;foss054@ajousw: ~/practice/lab1111/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1111/foss-2026-2[00m$ tail -2 README.md
+오픈소스SW입문 과목 실습 프로젝트
+SangHyuk Lee
+]0;foss054@ajousw: ~/practice/lab1111/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1111/foss-2026-2[00m$ git status
+On branch main
+Your branch is up to date with 'origin/main'.
+
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+	[31mmodified:   README.md[m
+
+no changes added to commit (use "git add" and/or "git commit -a")
+]0;foss054@ajousw: ~/practice/lab1111/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1111/foss-2026-2[00m$ git restore README.md
+]0;foss054@ajousw: ~/practice/lab1111/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1111/foss-2026-2[00m$ git status
+On branch main
+Your branch is up to date with 'origin/main'.
+
+nothing to commit, working tree clean
+]0;foss054@ajousw: ~/practice/lab1111/foss-2026-2[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1111/foss-2026-2[00m$ exit
+logout
+치익 딱!

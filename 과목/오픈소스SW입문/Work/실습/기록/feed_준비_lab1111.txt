@@ -1,0 +1,16 @@
+set +o emacs
+cd ~
+cd ~/practice/lab1111
+# (먼저 함) cp -a ~/practice/lab1028 ~/practice/lab1030 .   ← 앞 날짜 실습 폴더를 시각 그대로 복사
+# git.ajou 대신: README.md 하나만 있는 연습용 원격 저장소
+git init --bare -b main git.ajou/foss-2026-2.git
+git clone git.ajou/foss-2026-2.git tmp
+cd tmp
+printf '# foss-2026-2\n\n연습용 원격 저장소 (git.ajou 대신 서버 안에 둠)\n\n## 내용\n\n오픈소스SW입문 과목 실습 프로젝트\n' > README.md
+git add README.md
+git -c user.name="git.ajou" -c user.email="practice@localhost" commit -q -m "README.md 만듦"
+git push -q origin main
+cd ..
+rm -rf tmp
+ls -al
+exit
