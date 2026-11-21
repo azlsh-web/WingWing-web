@@ -1,0 +1,9 @@
+cd ~/practice/lab1113/foss-2026-2-practice
+# (vi) <<<<<<< ======= >>>>>>> 줄을 dd로 지우고, function add 줄은 코드 아래로 옮김
+sed -i '/^<<<<<<< /d; /^=======/d; /^>>>>>>> /d; /^function add/d' README.md
+printf '\r\nfunction add(int a, int b)\r\n' >> README.md
+cat README.md
+git status
+rm README.md---
+git commit -a -m "main function conflict fixed"
+git push

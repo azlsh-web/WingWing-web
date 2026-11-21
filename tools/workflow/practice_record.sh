@@ -12,4 +12,5 @@ feed="$1"; out="$2"
   done < "$feed"
   sleep 1
 } | ssh -i ~/.ssh/id_ed25519_ajousw -o BatchMode=yes foss054@ssh.ajousw.kr 'TERM=xterm-256color script -qfec "exec -a -bash bash -i" /dev/null' 2>&1 \
-  | sed 's/\r//g' > "$out"
+  | perl -ne 'chomp; s/\r+$//; my @s = grep { (my $t = $_) =~ s/\e\[[0-9;?]*[A-Za-z]//g; $t ne "" } split /\r/; print((@s ? $s[-1] : ""), "\n")' > "$out"
+# ↑ git 진행률처럼 \r로 덮어쓴 줄은 화면에 남는 마지막 모습(글자가 남는 마지막 조각)만

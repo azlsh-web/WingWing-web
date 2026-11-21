@@ -1,0 +1,25 @@
+cd ~/practice/lab1113/foss-2026-2-practice
+git log
+ls -al
+cd .git
+ls -al
+cat HEAD
+cd objects
+ls
+cd 13
+ls -al
+git log -1
+cd ~/practice/lab1113
+mkdir aaa
+cd aaa
+git init
+ls -al
+git status
+cd ../foss-2026-2-practice
+git tag
+git tag "Start 1113"
+git tag "Start1113"
+git tag
+git log -1
+git push
+git push origin Start1113

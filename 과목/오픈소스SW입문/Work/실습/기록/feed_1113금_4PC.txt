@@ -1,0 +1,6 @@
+cd ~/practice/lab1113/foss-2026-2-practice
+git commit -a -m "PC edit - CCC"
+git config --global user.email "azlsh@ajou.ac.kr"
+git config --global user.name "SangHyuk PC"
+git commit -a -m "PC edit - CCC"
+git push

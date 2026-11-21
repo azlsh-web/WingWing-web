@@ -12,6 +12,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 PROMPT = re.compile(r"^[\w.-]+@[\w.-]+:\S*?\$ ")
+# PC의 Git Bash 프롬프트는 두 줄: "이름@컴퓨터 UCRT64 ~/경로 (브랜치)" 다음 줄 "$ 명령" — 첫 줄에서 명령 하나가 시작된다
+GITBASH = re.compile(r"^[\w.-]+@[\w.-]+ (?:UCRT64|MINGW64|MINGW32|CLANG64|MSYS) ")
 SLOT = re.compile(r"^\{\{T (\d+)-(\d+)\}\}\s*$")
 SGR = re.compile(r"\x1b\[[0-9;]*m")
 # 색(SGR)만 남기고 창 제목(OSC)·붙여넣기 모드 같은 나머지 제어 문자는 지운다
@@ -24,7 +26,7 @@ def commands(log: str) -> list[list[str]]:
     out: list[list[str]] = []
     for raw in log.splitlines():
         line = NOISE.sub("", raw)
-        if PROMPT.match(SGR.sub("", line)):
+        if PROMPT.match(SGR.sub("", line)) or GITBASH.match(SGR.sub("", line)):
             # ~/practice/lab1030 → ~/lab1030 : 수업 화면과 같은 경로로 보이게
             out.append([line.replace("~/practice", "~", 1)])
         elif out:

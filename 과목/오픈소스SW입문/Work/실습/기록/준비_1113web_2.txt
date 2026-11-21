@@ -1,0 +1,29 @@
+]0;foss054@ajousw: ~[01;32mfoss054@ajousw[00m:[01;34m~[00m$ cd ~/practice/lab1113/web
+]0;foss054@ajousw: ~/practice/lab1113/web[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1113/web[00m$ git pull
+remote: Enumerating objects: 6, done.[K
+remote: Counting objects: 100% (6/6), done.[K
+remote: Compressing objects: 100% (4/4), done.[K
+remote: Total 6 (delta 1), reused 0 (delta 0), pack-reused 0[K
+Unpacking objects: 100% (6/6), 624 bytes | 624.00 KiB/s, done.
+From /home/course/foss/foss054/practice/lab1113/remote/foss-2026-2-practice
+   8c26244..b44b702  main       -> origin/main
+Updating 8c26244..b44b702
+Fast-forward
+ README.md | 2 [32m++[m
+ 1 file changed, 2 insertions(+)
+]0;foss054@ajousw: ~/practice/lab1113/web[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1113/web[00m$ sed -i 's/^\* BBB (ssh.ajousw.kr)$/* BBB (`ssh.ajousw.kr`)/' README.md
+]0;foss054@ajousw: ~/practice/lab1113/web[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1113/web[00m$ printf '\n```c\nint amin()\n{\n    return 100;\n}\n```\n' >> README.md
+]0;foss054@ajousw: ~/practice/lab1113/web[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1113/web[00m$ git commit -a -m "int main code added"
+[main 9029ee1] int main code added
+ 1 file changed, 8 insertions(+), 1 deletion(-)
+]0;foss054@ajousw: ~/practice/lab1113/web[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1113/web[00m$ git push
+Enumerating objects: 5, done.
+Counting objects: 100% (5/5), done.
+Delta compression using up to 16 threads
+Compressing objects: 100% (2/2), done.
+Writing objects: 100% (3/3), 348 bytes | 348.00 KiB/s, done.
+Total 3 (delta 1), reused 0 (delta 0), pack-reused 0
+To /home/course/foss/foss054/practice/lab1113/remote/foss-2026-2-practice.git
+   b44b702..9029ee1  main -> main
+]0;foss054@ajousw: ~/practice/lab1113/web[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1113/web[00m$ logout
+치익 딱!

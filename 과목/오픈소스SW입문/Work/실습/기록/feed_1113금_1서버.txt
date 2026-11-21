@@ -1,0 +1,18 @@
+stty cols 150 rows 50; export GIT_PAGER=cat; set +o emacs
+cd ~/practice/lab1113
+git status
+cd foss-2026-2-practice/
+ls -al
+git status
+git fetch
+git status
+git pull
+cat README.md
+git log
+# (vi) README.md 맨 아래에 "* BBB (ssh.ajousw.kr)" 한 줄 추가
+sed -i '$a * BBB (ssh.ajousw.kr)' README.md
+git status
+git commit -a -m "BBB (ssh)"
+git status
+git push
+git status
