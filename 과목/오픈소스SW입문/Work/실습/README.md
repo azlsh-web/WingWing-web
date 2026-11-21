@@ -8,15 +8,17 @@
 
 - 소리: `BaseData/수업전사본/<MMDD요일>.txt` (없으면 faster-whisper).
 - 화면: ffmpeg로 1분마다 자른 그림을 2×2로 묶어 읽고(`fps=1/60,scale=960:-1,tile=2x2`), 빠진 구간은 15초 간격으로 다시 본다.
-- 실습 목록: 교수님이 친 명령을 순서대로 적는다. 오타·에러도 그대로(배울 거리).
+- 실습 목록: 교수님이 친 명령을 순서대로 적는다.
+- **헤매신 것은 뺀다**(사용자, 2026-11-20): 단순 오타 반복(`funtion`, `eclare`), 파일 이름 잘못 친 것, 결론 없이 넘어간 시험("다음에 설명할게요"), `history` 출력처럼 의미 없는 확인 줄. 단 **실수가 곧 배울 거리인 것은 남긴다** — 띄어쓰기 에러(`[[ $#=2 ]]`, `{ls;ls;}`), 잘못된 연산자(`>=` → `-ge`), 디버깅해서 원인을 찾은 과정, 시험에 낸다고 한 것. 출석 확인 파일을 만드는 명령은 꼭 남긴다.
 
 ## 2. 다시 해 보기 — 수업과 같은 곳에서
 
 - 수업 때와 같은 환경: 학교 서버는 ssh `foss054@ssh.ajousw.kr`(키 `~/.ssh/id_ed25519_ajousw`), 로컬 Git Bash, git.ajou는 그날 사용자에게 묻는다. 로그인·사이트 접속이 필요하면 사용자에게 부탁한다.
 - 서버에서는 출석 폴더 `~/foss-2026-2/labMMDD`를 건드리지 않고 `~/practice/labMMDD`에서 한다(나중에 사용자가 복사). 파일 시각을 고치지 않는다.
 - 기록: `Work/실습/기록/feed_<날짜>.txt`(한 줄 = 사람이 치는 한 줄, `__EOF__` = Ctrl-D)를 `bash tools/workflow/practice_record.sh <feed> <기록>`으로 넣는다 — `script`로 연 bash(`TERM=xterm-256color`)에 0.6초씩 넣어 **터미널 색(ANSI)까지** 그대로 남긴다. 첫 줄 `set +o emacs`(긴 줄 안 잘리게), 둘째 줄 `cd ~`, 받은 기록의 앞 두 줄은 지운다. 프롬프트는 서버 기본 그대로(초록 `foss054@ajousw`, 파란 경로). vi처럼 화면 편집은 같은 수정을 sed로 하고 `# (vi) …` 주석 줄을 남긴다.
+- PC(Git Bash = MSYS2 UCRT64, 수업과 같은 프롬프트)는 `bash tools/workflow/practice_record_local.sh <feed> <기록>` — Windows엔 `script`가 없어 `bash -l -i`에 파이프로 넣고, 가려진 첫 줄에서 ls·git 색을 켠다(파이프라 `remote: …` 진행 줄은 안 나옴). 서버·PC를 오가는 날은 feed를 `@@ 서버`/`@@ PC` 구간으로 나눠 차례로 기록해 한 파일로 잇는다(1111수). git 전역 설정은 가려진 첫 줄의 `GIT_CONFIG_GLOBAL=~/practice/.gitconfig`로 바꿔 진짜 `~/.gitconfig`를 안 건드린다.
+- nano처럼 편집기를 진짜 띄울 때(사용자 선택, 1111수): feed에 `__WAIT__`(편집기가 뜰 때까지 4초), `__TYPE__:글자`(줄바꿈 없이 치기), `__^X__`(Ctrl-X), `__^M__`(Enter). 편집기 화면은 기록에 안 남으므로, 같은 상태에서 tmux(`capture-pane -e`, 90×24)로 찍은 화면을 그 명령 바로 아래에 넣는다.
 - **실제 출력과 같아야 한다**(사용자가 직접 쳐 보고 대조함, 2026-11-20): 도구는 실제 ssh 접속처럼 **로그인 셸**(`exec -a -bash bash -i`)로 열어 에러가 `-bash: …`로 나온다(일반 `bash -i`면 `bash: …`로 달라짐). 기록을 만든 뒤 녹화 그림의 같은 명령 출력과 한 줄씩 대조하고, 다르면 원인(셸 종류·앞 명령 빠짐·폴더 상태)을 찾아 feed를 고쳐 다시 기록한다. 날짜·inode·서버 안내문처럼 환경 때문에 다른 것만 그대로 둔다.
-- PC(Git Bash = MSYS2 UCRT64, 수업과 같은 프롬프트)는 `bash tools/workflow/practice_record_local.sh <feed> <기록>` — Windows엔 `script`가 없어 `bash -l -i`에 파이프로 넣고, 가려진 첫 줄에서 ls·git 색을 켠다(파이프라 `remote: …` 진행 줄은 안 나옴). 서버·PC를 오가는 날은 feed를 `@@ 서버`/`@@ PC` 구간으로 나눠 차례로 기록해 한 파일로 잇는다(1111수). git 전역 설정은 가려진 첫 줄의 `GIT_CONFIG_GLOBAL=~/practice/labMMDD/.gitconfig`로 바꿔 진짜 `~/.gitconfig`를 안 건드린다.
 - 기록 파일: `C:\Univ\2026\3-1_26-2\Class\오픈소스SW입문\실습\<날짜>\` 와 `Work/실습/기록/실습_<날짜>_터미널.txt`.
 - 앞 날짜에서 만든 것이 필요하면(예: 10/28의 io) `준비_*.txt`로 따로 만들어 기록한다.
 

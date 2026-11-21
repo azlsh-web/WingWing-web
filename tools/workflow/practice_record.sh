@@ -6,7 +6,12 @@
 feed="$1"; out="$2"
 {
   while IFS= read -r l; do
-    if [ "$l" = "__EOF__" ]; then printf '\004'; else printf '%s\n' "$l"; fi
+    if [ "$l" = "__EOF__" ]; then printf '\004'
+    elif [ "$l" = "__^X__" ]; then printf '\030'  # nano 끝내기(Ctrl-X)
+    elif [ "$l" = "__^M__" ]; then printf '\r'    # 편집기 안의 Enter
+    elif [ "$l" = "__WAIT__" ]; then sleep 4      # 편집기가 뜰 때까지 기다림(뜨기 전에 친 글자는 버려짐)
+    elif [ "${l#__TYPE__:}" != "$l" ]; then printf '%s' "${l#__TYPE__:}"  # 줄바꿈 없이 치기(편집기 안)
+    else printf '%s\n' "$l"; fi
     sleep 0.6
     [ -z "$started" ] && { started=1; sleep 3; }  # 로그인 셸은 시작이 느려 첫 프롬프트를 기다린다
   done < "$feed"

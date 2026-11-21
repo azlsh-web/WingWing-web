@@ -1,8 +1,5 @@
 @@ 서버
-set +o emacs; export GIT_CONFIG_GLOBAL=~/practice/lab1111/.gitconfig GIT_EDITOR=false; cd ~/practice/lab1111
-tty
-ps
-hostname
+set +o emacs; export GIT_CONFIG_GLOBAL=~/practice/.gitconfig; cd ~/practice
 git clone git.ajou/foss-2026-2.git
 ls -al
 cd foss-2026-2/
@@ -12,15 +9,13 @@ du -sh .git
 exit
 @@ PC
 cd /c/Univ/2026/3-1_26-2/Class/오픈소스SW입문/실습/1111수
-ls
-git clone foss-2026-2
-git clone foss054@ssh.ajousw.kr:practice/lab1111/git.ajou/foss-2026-2.git
+git clone foss054@ssh.ajousw.kr:practice/git.ajou/foss-2026-2.git
 cd foss-2026-2/
 ls -al
 git status
 exit
 @@ 서버
-set +o emacs; export GIT_CONFIG_GLOBAL=~/practice/lab1111/.gitconfig GIT_EDITOR=false; cd ~/practice/lab1111
+set +o emacs; export GIT_CONFIG_GLOBAL=~/practice/.gitconfig; cd ~/practice
 ls -al
 tar cvf backup1111.tar lab*
 ls -al
@@ -34,8 +29,13 @@ git status
 git commit
 git config --global user.email "azlsh@ajou.ac.kr"
 git config --global user.name "SangHyuk Lee (SSH)"
-# (nano) git commit → 편집기 맨 위에 메시지를 쓰고 Ctrl-X → Y → Enter 로 저장
-git commit -m "lab???? directory를 복사해서 올리려고 함"
+git commit
+__WAIT__
+__TYPE__:lab???? directory를 복사해서 올리려고 함
+__WAIT__
+__^X__
+__TYPE__:y
+__^M__
 git status
 git push
 git status
@@ -50,7 +50,7 @@ git pull
 ls -al
 exit
 @@ 서버
-set +o emacs; export GIT_CONFIG_GLOBAL=~/practice/lab1111/.gitconfig GIT_EDITOR=false; cd ~/practice/lab1111/foss-2026-2
+set +o emacs; export GIT_CONFIG_GLOBAL=~/practice/.gitconfig; cd ~/practice/foss-2026-2
 # 보충: 0바이트 파일도 git이 추적한다 — 내용이 같으면 해시(blob)가 같을 뿐
 ls -l lab1030/errfile lab1030/outfile
 git ls-files -s lab1030/errfile lab1030/outfile
