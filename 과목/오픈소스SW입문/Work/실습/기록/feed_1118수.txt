@@ -1,6 +1,64 @@
-set +o emacs; export GIT_PAGER=cat
+set +o emacs; export GIT_PAGER=cat GIT_TERMINAL_PROMPT=0 GIT_EDITOR=vi PATH=~/practice/.fake1118:$PATH; rm -f ~/practice/.fake1118/count
 cd ~
+# 11/18 준비: git.ajou 대신 쓸 연습 원격(bare 저장소)과 clone 두 개 (서버 작업 = foss-2026-2, 웹 대신 = web)
+mkdir -p ~/practice/lab1118/remote
 cd ~/practice/lab1118
+git init -q --bare -b main remote/foss-2026-2.git
+git clone -q remote/foss-2026-2.git web
+cd web
+git config user.name "SangHyuk Lee"
+git config user.email "azlsh@ajou.ac.kr"
+git config pull.ff only
+cat > README.md
+# foss-2026-2
+
+2022111111
+이환용
+
+## 교수님
+
+이환용 교수님 - hwan@ajou.ac.kr
+
+## 내용
+
+이 프로젝트는 오픈소스SW입문 과목 실습 프로젝트입니다.
+
+### Lab 1113
+
+test test test
+
+* list AAA (WEB)
+* BBB (`ssh.ajousw.kr`)
+* CCC (my PC)
+
+
+## Project
+
+
+```C
+int amin()
+{
+    return 100;
+}
+
+function add(int a, int b)
+```
+__EOF__
+git add README.md
+git commit -q -m "Initial commit"
+git push -q -u origin main
+cd ..
+git clone remote/foss-2026-2.git foss-2026-2
+# 기말 예시(보충)에서 쓸 원격 final-exam.git
+git init -q --bare -b main remote/final-exam.git
+git clone -q remote/final-exam.git tmp
+cd tmp
+echo "# final-exam" > README.md
+git add README.md
+git commit -q -m "Initial commit"
+git push -q -u origin main
+cd ..
+rm -rf tmp
 ls -al . remote
 cd foss-2026-2/
 ls -al
@@ -8,8 +66,8 @@ ls -al
 (cd ../web && printf '\n* Line 1\n* Line 2\n* Line 3\n* Line 4' >> README.md && git commit -q -am "Edit line 1 2 3 4 added" && git push -q)
 git pull
 cat README.md
-# (vi) Line 3 뒤에 DESKTOP PC를 씀 (vi로 저장하면 끝 줄바꿈도 생김)
-sed -i -e 's/^\* Line 3$/* Line 3 DESKTOP PC/' -e '$a\' README.md
+vi README.md
+# (vi) Line 3 뒤에 DESKTOP PC를 쓰고 :wq (vi로 저장하면 끝 줄바꿈도 생김)
 git commit -m LINE3
 git commit -a -m LINE3
 # (웹) git.ajou에서 Line 1 뒤에 WEB GIT.AJOU.AC.KR를 쓰고 커밋
@@ -18,11 +76,11 @@ git push
 git pull
 git config pull.ff only
 git pull
-# (nano) 병합 메시지를 그대로 두고 저장
-git merge --no-ff --no-edit
+git merge --no-ff
+# (nano) 병합 메시지 창이 뜸, 그대로 두고 Ctrl-X로 저장
 cat README.md
 cd
-ls -al .gitconfig
+ls -al
 cat .gitconfig
 git config --global user.name "SangHyuk ssh"
 cat .gitconfig
@@ -39,15 +97,16 @@ git config user.name "SangHyuk foss-2026"
 cat config
 cat ~/.gitconfig
 cd ..
-# (vi) Line 4 뒤에 FOSS를 씀
-sed -i 's/^\* Line 4$/* Line 4 FOSS/' README.md
+vi README.md
+# (vi) Line 4 뒤에 FOSS를 쓰고 :wq
 git -a commit
 git add *
-# (vi) 열린 커밋 메시지 창에 FOSS add를 쓰고 저장
-git commit -m "FOSS add"
+git commit
+# (vi) 커밋 메시지 창(vi)이 뜸, FOSS add를 쓰고 :wq
 git log
-URL="$HOME/practice/lab1118/remote/final-exam.git"
-git clone URL
+URL="https://git.ajou.ac.kr/hwan/final-exam.git"
+git clone $URL
+# (수업) Username을 물어서 Ctrl-C로 취소함 (기록은 묻지 않고 바로 실패하게 함)
 cd final-exam
 echo 2101201021 >> README.md
 git tag sid
@@ -66,8 +125,8 @@ git branch SSH_A
 git branch
 git checkout SSH_A
 git branch
-# (vi) 맨 위에 # SSH_A와 빈 줄 두 개를 넣음
-sed -i '1i # SSH_A\n\n' README.md
+vi README.md
+# (vi) 맨 위에 # SSH_A와 빈 줄 두 개를 넣고 :wq
 git status
 git checkout main
 cat README.md
@@ -79,6 +138,7 @@ head README.md
 git checkout main
 head README.md
 git push
+w
 # 보충: 처음 merge --no-ff가 만든 그래프 (LINE3와 line1 web이 갈라졌다 합쳐짐)
 git log --oneline --graph -7 SSH_A
 # 보충: pull이 막혔던 까닭은 커밋 안 한 echo 줄. 커밋해서 지금은 main이 깨끗함
@@ -87,8 +147,9 @@ git pull
 git push
 git push -u origin SSH_A
 git branch -a
-# 보충: 기말 예시 흐름 (clone은 $URL, 태그 sid로 돌아가기)
+# 보충: 기말 예시 흐름 (clone은 $URL, 태그 sid로 돌아가기). 연습 원격 final-exam.git으로 함
 cd ..
+URL="$HOME/practice/lab1118/remote/final-exam.git"
 git clone $URL
 cd final-exam
 echo 2101201021 >> README.md
