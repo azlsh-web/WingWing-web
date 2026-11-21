@@ -12,8 +12,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 PROMPT = re.compile(r"^[\w.-]+@[\w.-]+:\S*?\$ ")
-# PC의 Git Bash 프롬프트는 두 줄: "이름@컴퓨터 UCRT64 ~/경로 (브랜치)" 다음 줄 "$ 명령" — 첫 줄에서 명령 하나가 시작된다
-GITBASH = re.compile(r"^[\w.-]+@[\w.-]+ (?:UCRT64|MINGW64|MINGW32|CLANG64|MSYS) ")
+# PC Git Bash(MSYS2) 프롬프트는 두 줄: "user@PC UCRT64 ~/경로 (브랜치)" 다음 줄 "$ 명령"
+PROMPT_PC = re.compile(r"^[\w.-]+@[\w.-]+ (UCRT64|MINGW64|MINGW32|MSYS|CLANG64) ")
 SLOT = re.compile(r"^\{\{T (\d+)-(\d+)\}\}\s*$")
 SGR = re.compile(r"\x1b\[[0-9;]*m")
 # 색(SGR)만 남기고 창 제목(OSC)·붙여넣기 모드 같은 나머지 제어 문자는 지운다
@@ -26,9 +26,15 @@ def commands(log: str) -> list[list[str]]:
     out: list[list[str]] = []
     for raw in log.splitlines():
         line = NOISE.sub("", raw)
-        if PROMPT.match(SGR.sub("", line)) or GITBASH.match(SGR.sub("", line)):
+        plain = SGR.sub("", line)
+        if PROMPT.match(plain):
             # ~/practice/lab1030 → ~/lab1030 : 수업 화면과 같은 경로로 보이게
             out.append([line.replace("~/practice", "~", 1)])
+        elif PROMPT_PC.match(plain):
+            # 프롬프트 앞 빈 줄(PS1 맨 앞 줄바꿈)은 앞 명령 끝에서 떼어 이 명령 앞에 둔다 — 화면처럼 명령 사이가 한 줄 띄어 보임
+            if out and out[-1][-1] == "":
+                out[-1].pop()
+            out.append(["", line])
         elif out:
             out[-1].append(line)
     return out
@@ -50,8 +56,8 @@ def build(subject: str) -> None:
             if not (1 <= a <= b <= len(cmds)):
                 sys.exit(f"{frame.name}: {{{{T {a}-{b}}}}} 범위가 기록(명령 {len(cmds)}개) 밖이에요")
             parts.append("```console")
-            for c in cmds[a - 1 : b]:
-                parts.extend(c)
+            block = [ln for c in cmds[a - 1 : b] for ln in c]
+            parts.extend(block[1:] if block and block[0] == "" else block)
             parts.append("```")
         parts.append("")
     (work / "뼈대.md").write_text("\n".join(parts).rstrip() + "\n", encoding="utf-8")

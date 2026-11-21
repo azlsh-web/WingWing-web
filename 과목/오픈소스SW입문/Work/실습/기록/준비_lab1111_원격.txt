@@ -1,0 +1,31 @@
+]0;foss054@ajousw: ~[01;32mfoss054@ajousw[00m:[01;34m~[00m$ cd ~
+]0;foss054@ajousw: ~[01;32mfoss054@ajousw[00m:[01;34m~[00m$ cd ~/practice
+]0;foss054@ajousw: ~/practice[01;32mfoss054@ajousw[00m:[01;34m~/practice[00m$ # git.ajou 대신: README.md 하나만 있는 연습용 원격 저장소 (README는 수업 화면처럼, 학번·이름은 예시)
+]0;foss054@ajousw: ~/practice[01;32mfoss054@ajousw[00m:[01;34m~/practice[00m$ git init --bare -b main git.ajou/foss-2026-2.git
+Initialized empty Git repository in /home/course/foss/foss054/practice/git.ajou/foss-2026-2.git/
+]0;foss054@ajousw: ~/practice[01;32mfoss054@ajousw[00m:[01;34m~/practice[00m$ git clone git.ajou/foss-2026-2.git tmp
+Cloning into 'tmp'...
+warning: You appear to have cloned an empty repository.
+done.
+]0;foss054@ajousw: ~/practice[01;32mfoss054@ajousw[00m:[01;34m~/practice[00m$ cd tmp
+]0;foss054@ajousw: ~/practice/tmp[01;32mfoss054@ajousw[00m:[01;34m~/practice/tmp[00m$ printf '# foss-2026-2\n\n2026000000\n홍길동\n\n## 교수님\n\n이환용 교수님 - hwan@ajou.ac.kr\n\n## 내용\n\n이 프로젝트는 오픈소스SW입문 과목 실습 프로젝트입니다.\n' > README.md
+]0;foss054@ajousw: ~/practice/tmp[01;32mfoss054@ajousw[00m:[01;34m~/practice/tmp[00m$ git add README.md
+]0;foss054@ajousw: ~/practice/tmp[01;32mfoss054@ajousw[00m:[01;34m~/practice/tmp[00m$ git -c user.name="git.ajou" -c user.email="practice@localhost" commit -q -m "my name, prof. name added"
+]0;foss054@ajousw: ~/practice/tmp[01;32mfoss054@ajousw[00m:[01;34m~/practice/tmp[00m$ git push -q origin main
+]0;foss054@ajousw: ~/practice/tmp[01;32mfoss054@ajousw[00m:[01;34m~/practice/tmp[00m$ cd ..
+]0;foss054@ajousw: ~/practice[01;32mfoss054@ajousw[00m:[01;34m~/practice[00m$ rm -rf tmp
+]0;foss054@ajousw: ~/practice[01;32mfoss054@ajousw[00m:[01;34m~/practice[00m$ ls -al
+total 40
+drwxr-xr-x  9 foss054 foss 4096 Nov 21 12:48 [0m[01;34m.[0m
+drwx------ 25 foss054 foss 4096 Nov 21 12:47 [01;34m..[0m
+drwxr-xr-x  3 foss054 foss 4096 Nov 21 12:48 [01;34mgit.ajou[0m
+drwxr-xr-x  2 foss054 foss 4096 Nov 20 18:44 [01;34mlab1028[0m
+drwxr-xr-x  2 foss054 foss 4096 Nov 20 18:50 [01;34mlab1030[0m
+drwxr-xr-x  4 foss054 foss 4096 Nov 20 19:30 [01;34mlab1104[0m
+drwxr-xr-x  2 foss054 foss 4096 Nov 21 12:41 [01;34mlab1106[0m
+drwxr-xr-x  5 foss054 foss 4096 Nov 21 12:45 [01;34mlab1113[0m
+drwxr-xr-x  6 foss054 foss 4096 Nov 20 19:10 [01;34mlab1118[0m
+-rw-r--r--  1 foss054 foss    6 Nov 20 19:29 three.out
+]0;foss054@ajousw: ~/practice[01;32mfoss054@ajousw[00m:[01;34m~/practice[00m$ exit
+logout
+치익 딱!
