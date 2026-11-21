@@ -1,7 +1,5 @@
 set +o emacs
 cd ~
-mkdir lab1118
-rmdir lab1118
 cd ~/practice
 mkdir lab1108
 cd !$
