@@ -1,9 +1,14 @@
 set +o emacs
 cd ~
+mkdir lab1118
+rmdir lab1118
 cd ~/practice
-mkdir lab1106
+mkdir lab1108
 cd !$
 touch aaa
+cd ..
+mv lab1108/ lab1106
+cd !$
 ls bbb ; ls aaa
 set -o errexit
 ls bbb ; ls aaa
@@ -16,6 +21,7 @@ echo aaa > aaa
 echo bbbaaa > aaa
 set -o noclobber
 echo bbbaaa > aaa
+set
 set -o
 echo a*
 echo b*
@@ -35,22 +41,36 @@ echo **
 echo **/*
 cd lab1106/
 !e
+df .
+# (줄 편집 켬) histverify 는 줄 편집이 켜져 있어야 보임
+set -o emacs
 shopt -s histverify
-shopt histverify
-# (vi) ~/.profile: PATH 맨 앞에 $HOME/bin 이 들어 있는 줄 확인
-grep -n "HOME/bin" ~/.profile
-# (vi) ~/.bashrc: 맨 끝에 shopt -s histverify 를 넣으면 로그인할 때마다 켜짐 (이 기록에서는 넣지 않음)
-grep -n 'shopt -s' ~/.bashrc
+!r
+__CTRLC__
+vi ~/.profile
+:q
+vi ~/.bashrc
+:q
 bash
+# (수업은 ~/.bashrc 에 넣어 새 bash 에서도 켜져 있었음)
+shopt -s histverify
+!!
+__CTRLC__
 rm -i aaa
 n
 alias rm='rm -i'
 rm aaa
 n
+p4
+w
 shopt -s expand_aliases
 rm aaa
 n
-yes | head -3
+yes
+__CTRLC__
+__CTRLC__
+__CTRLC__
+__CTRLC__
 yes | rm aaa
 touch aaa
 rm aaa
@@ -68,14 +88,19 @@ ls -al
 cd .
 echo $PATH
 which ls
+~/bin
 cd ~bin
 echo 'echo BABO' > ls
+cd ~/bin
 cd ~
+cd bin
 mkdir bin
 cd bin
 !echo
+
 chmod 770 ls
 cd ../practice/lab1106
+ls
 touch aaa
 ls
 which ls
@@ -89,11 +114,7 @@ ls
 cd bin
 rm ls
 ls
-# 보충: bash는 한 번 찾은 명령 위치를 기억함(hash) → hash -r 로 잊게 하면 다시 PATH에서 찾음
-hash
-hash -r
-ls
-# 정리: 빈 bin 폴더도 지움 (그대로 두면 다음 로그인부터 PATH 맨 앞에 들어감)
+# 정리: 가짜 ls 를 넣었던 bin 폴더도 지움
 cd ~
 rmdir bin
 exit
@@ -101,51 +122,47 @@ __RELOGIN__
 set +o emacs
 cd ~/practice
 cd lab1106
-# (vi) test.sh 를 새로 만듦 (read 로 한 줄 입력받기)
-cat > test.sh
-#!/bin/bash
+vi test.sh
+:set paste
+i#!/bin/bash
 echo "who are you?"
 read NAME
 echo "Hi" $NAME
 echo "To finish press enter key"
 read
-echo "Finished"
-__EOF__
+__NONL__echo "Finished"
+__ESC__
+:wq
 . !$
 Hwwan
 
 LC_ALL=ko_KR.UTF-8
+LC_ALL=ko_KR
 date
-# (vi) test.sh 둘째 줄에 echo $0 넣기
-sed -i '1a echo $0' test.sh
+vi test.sh
+:set paste
+__NONL__ggoecho $0
+__ESC__
+:wq
 source test.sh 10 20 30
 100
 
 chmod 700 test.sh
 ./test.sh
-Hwwan
-
+__CTRLC__
 echo $RANDOM
 echo $RANDOM
 echo $RANDOM
-# (vi) test.sh 셋째 줄에 echo $10 넣기
-sed -i '2a echo $10' test.sh
+!vi
+:set paste
+__NONL__ggjoecho $10
+__ESC__
+:wq
 ./test.sh 100
 
 
 echo $LANG
 echo $TERM
+ls
 ls -al
-# 보충: 열 번째 인자부터는 중괄호가 필요함 — $10 은 $1 뒤에 0
-set -- a b c d e f g h i j
-echo $10 ${10}
-# 보충: 서버에 있는 로케일은 locale -a 로 확인. ko_KR 은 없음
-locale -a
-# 보충: LC_ALL=값 을 명령 앞에 붙이면 그 명령에만 적용됨
-unset LC_ALL
-LC_ALL=C date
-echo "[$LC_ALL]"
-# 보충: errexit 는 스크립트 안에서 쓰면 그 스크립트만 멈춤
-bash -c 'set -o errexit; ls bbb; ls aaa'
-echo $?
 exit
