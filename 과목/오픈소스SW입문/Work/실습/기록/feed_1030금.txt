@@ -1,10 +1,9 @@
 set +o emacs
 cd ~
-cd ~/practice
+cd ~/practice/foss-2026-2
 mkdir lab1030
 cd lab1030/
 ls
-funtion fadd() { echo $1+$2 ;}
 function fadd( ) { echo $1+$2 ;}
 fadd 100 200
 function fadd( ) { echo $(($1+$2)) ;}
@@ -60,8 +59,6 @@ sed -i 's/))}$/)) ;}/' faddAll.sh
 cat faddAll.sh
 . faddAll.sh
 echo a b c }
-history 12
-fadd 100 200 300 4000 500 600
 echo $sum
 function faddAll( ) { sum=0; for i in $@; do sum+="+$i"; done; echo $(($sum)) ;} > SumResultFile
 faddAll 100 200 300 400
@@ -98,7 +95,6 @@ test -L slink ; echo $?
 {ls;ls}
 {ls;ls;}
 { ls;ls;}
-{1..100..3}
 echo {1..100..3}
 echo {    1..100..3}
 echo {1.. 100..3}
@@ -110,7 +106,6 @@ ls
 cat echo
 ls ../lab1028/
 cp ../lab1028/io .
-io
 ./io
 100
 ./io >& allfile
@@ -118,7 +113,6 @@ io
 cat allfile
 ./io 2>&1
 100
-cat ../lab1028/io.c
 cat ../lab1028/in.c
 # 보충: 함수 안 변수는 local을 써야 함수 밖에서 안 보인다
 function fl( ) { local v=5; w=7; echo "in: $v $w" ;}
