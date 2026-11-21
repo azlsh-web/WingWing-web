@@ -1,0 +1,11 @@
+cd ~/practice/lab1113/foss-2026-2-practice
+ls -a
+git status
+git fetch
+git status
+git pull
+ls
+cat README.md
+# (메모장) README.md 맨 아래에 "* CCC (my PC)" 한 줄 추가하고 저장
+printf '* CCC (my PC)\r\n' >> README.md
+git status

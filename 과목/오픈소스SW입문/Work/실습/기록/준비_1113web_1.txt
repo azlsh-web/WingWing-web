@@ -1,0 +1,29 @@
+]0;foss054@ajousw: ~[01;32mfoss054@ajousw[00m:[01;34m~[00m$ cd ~/practice/lab1113/web
+]0;foss054@ajousw: ~/practice/lab1113/web[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1113/web[00m$ printf '\n### Lab 1113\n\ntest test test\ntest\n\ntest\n' >> README.md
+]0;foss054@ajousw: ~/practice/lab1113/web[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1113/web[00m$ git commit -a -m "Edit README.md - test 몇개씀 - web에서 edit"
+[main 4c93eab] Edit README.md - test 몇개씀 - web에서 edit
+ 1 file changed, 7 insertions(+)
+]0;foss054@ajousw: ~/practice/lab1113/web[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1113/web[00m$ git push
+Enumerating objects: 5, done.
+Counting objects: 100% (5/5), done.
+Delta compression using up to 16 threads
+Compressing objects: 100% (2/2), done.
+Writing objects: 100% (3/3), 347 bytes | 347.00 KiB/s, done.
+Total 3 (delta 1), reused 0 (delta 0), pack-reused 0
+To /home/course/foss/foss054/practice/lab1113/remote/foss-2026-2-practice.git
+   428455a..4c93eab  main -> main
+]0;foss054@ajousw: ~/practice/lab1113/web[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1113/web[00m$ printf '\n* list AAA (WEB)\n' >> README.md
+]0;foss054@ajousw: ~/practice/lab1113/web[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1113/web[00m$ git commit -a -m "AAA"
+[main 8c26244] AAA
+ 1 file changed, 2 insertions(+)
+]0;foss054@ajousw: ~/practice/lab1113/web[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1113/web[00m$ git push
+Enumerating objects: 5, done.
+Counting objects: 100% (5/5), done.
+Delta compression using up to 16 threads
+Compressing objects: 100% (2/2), done.
+Writing objects: 100% (3/3), 289 bytes | 289.00 KiB/s, done.
+Total 3 (delta 1), reused 0 (delta 0), pack-reused 0
+To /home/course/foss/foss054/practice/lab1113/remote/foss-2026-2-practice.git
+   4c93eab..8c26244  main -> main
+]0;foss054@ajousw: ~/practice/lab1113/web[01;32mfoss054@ajousw[00m:[01;34m~/practice/lab1113/web[00m$ logout
+치익 딱!

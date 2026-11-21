@@ -1,0 +1,8 @@
+set +o emacs
+cd ~/practice/lab1113/web
+printf '\n### Lab 1113\n\ntest test test\ntest\n\ntest\n' >> README.md
+git commit -a -m "Edit README.md - test 몇개씀 - web에서 edit"
+git push
+printf '\n* list AAA (WEB)\n' >> README.md
+git commit -a -m "AAA"
+git push

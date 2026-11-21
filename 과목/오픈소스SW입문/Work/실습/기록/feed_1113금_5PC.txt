@@ -1,0 +1,9 @@
+cd ~/practice/lab1113/foss-2026-2-practice
+# (메모장) README.md 맨 아래에 "## Project"와 "function add(int a, int b)"를 추가하고 저장
+printf '\r\n## Project\r\n\r\nfunction add(int a, int b)\r\n' >> README.md
+git commit -a -m "add function added"
+git push
+cp README.md README.md---
+git pull
+cat README.md
+git status
