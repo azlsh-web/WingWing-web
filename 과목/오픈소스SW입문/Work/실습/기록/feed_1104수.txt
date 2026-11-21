@@ -1,0 +1,129 @@
+# 1104수 실습 feed — 한 줄 = 사람이 치는 한 줄. __EOF__=Ctrl-D, __INT__=Ctrl-C, __SLEEP n__=n초 기다림.
+# 이 맨 위 #줄들과 "#### 기록 N" 줄은 넣지 않는다. 기록마다 새로 로그인(로그인 셸)해서 넣고, 기록 3A·3B는 동시에(3B를 2초 늦게) 넣는다.
+#### 기록 1 폴더 만들기 + sleep + exec ls(접속 끊김)
+set +o emacs
+cd ~
+cd ~/practice
+date
+mkdir lab1104
+cd lab1104
+sleep 3*1 ; date
+date ; sleep $((3*1)) ; date
+__SLEEP 4__
+exec ls
+#### 기록 2 다시 로그인 — exec bash 3>, 리디렉션 순서, 파이프, mkfifo
+set +o emacs
+cd ~
+cd ~/practice
+exec bash 3> three.out
+echo lalal >&3
+cat three.out
+cd lab1104/
+touch aaa
+ls aaa bbb
+ls aaa  1> outfile 2>&1
+cat outfile
+ls aaa 2>&1  1> outfile
+cat outfile
+ls aaa bbb 2>&1  1> outfile
+cat outfile
+ls aaa bbb  1> outfile 2>&1
+wc -l outfile
+ls
+ls | wc -l
+cat outfile
+cat outfile | cat > file2
+cat file2
+ls
+ls | tee file33
+ls | tee file33 | wc
+mkfifo mypipe
+ls -al
+echo aaa > mypipe
+__SLEEP 2__
+__INT__
+cat mypipe
+__SLEEP 2__
+__INT__
+cat mypipe &
+echo aaa > mypipe
+echo aaa > mypipe
+__SLEEP 2__
+__INT__
+#### 기록 3A 창 A(읽는 쪽)
+set +o emacs
+cd ~
+cd ~/practice/lab1104
+cat mypipe
+__SLEEP 10__
+cat mypipe
+__SLEEP 16__
+#### 기록 3B 창 B(보내는 쪽, 수업은 로컬 Git Bash에서 ssh로 접속)
+set +o emacs
+cd ~
+cd ~/practice/lab1104/
+ls -al
+ls > mypipe
+__SLEEP 10__
+cat > mypipe
+aaa
+__SLEEP 2__
+bbb
+__SLEEP 2__
+__EOF__
+__SLEEP 2__
+#### 기록 4 다시 로그인 — 특수 파일 이름, 배열, history, 더 알아 두기
+set +o emacs
+cd ~
+cd ~/practice/lab1104
+which [[
+which [
+touch -
+ls -al
+touch "   -   "
+ls -al
+rm   -
+rm '   -   '
+ls
+A=(111 222 333)
+echo $A
+echo $A[1]
+echo ${A[1]}
+echo ${A[@]}
+A=(${A[@]} 5555)
+echo ${A[@]}
+unset A[1]
+echo ${A[@]}
+for i in $A
+do echo $i
+done
+for i in ${A[@]}; do echo $i; done
+unset A[1]
+for i in ${A[@]}; do echo $i; done
+history 15
+!2014
+ls -lh
+!!
+!!
+ls -al aaa file2 outfile
+ls -l !$
+mkdir test ; cd !$
+mkdir test_one_miilion
+cd !$
+cd ..
+cd test_one_million
+^ll^il
+!c
+!l
+cd ..
+!l
+!c
+cd ~/practice/lab1104
+type [[ [
+touch ./-
+ls
+rm ./-
+echo ${!A[@]}
+A=(${A[@]})
+echo ${!A[@]}
+echo ${A[@]}
