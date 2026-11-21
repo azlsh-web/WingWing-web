@@ -1,0 +1,166 @@
+set +o emacs
+cd ~
+cd ~/practice
+mkdir lab1108
+cd !$
+touch aaa
+cd ..
+mv lab1108/ lab1106
+cd !$
+ls bbb ; ls aaa
+set -o errexit
+ls bbb ; ls aaa
+__RELOGIN__
+set +o emacs
+cd ~/practice
+cd lab1106/
+ls
+echo aaa > aaa
+echo bbbaaa > aaa
+set -o noclobber
+echo bbbaaa > aaa
+set
+set -o
+echo a*
+echo b*
+shopt -s nullglob
+echo b*
+echo $?
+shopt -s failglob
+echo b*
+echo $?
+touch .bbb
+echo *
+shopt -s dotglob
+echo *
+ls -a
+cd ..
+echo **
+echo **/*
+cd lab1106/
+!e
+df .
+# (줄 편집 켬) histverify 는 줄 편집이 켜져 있어야 보임
+set -o emacs
+shopt -s histverify
+!r
+__CTRLC__
+vi ~/.profile
+:q
+vi ~/.bashrc
+:q
+bash
+# (수업은 ~/.bashrc 에 넣어 새 bash 에서도 켜져 있었음)
+shopt -s histverify
+!!
+__CTRLC__
+rm -i aaa
+n
+alias rm='rm -i'
+rm aaa
+n
+p4
+w
+shopt -s expand_aliases
+rm aaa
+n
+yes
+__CTRLC__
+__CTRLC__
+__CTRLC__
+__CTRLC__
+yes | rm aaa
+touch aaa
+rm aaa
+n
+\rm aaa
+ls -l | wc -l
+echo 'ls -l | wc -l'
+A=$(echo 'ls -l | wc -l')
+echo $A
+$A
+eval $A
+echo $PWD
+PWD=/
+ls -al
+cd .
+echo $PATH
+which ls
+~/bin
+cd ~bin
+echo 'echo BABO' > ls
+cd ~/bin
+cd ~
+cd bin
+mkdir bin
+cd bin
+!echo
+
+chmod 770 ls
+cd ../practice/lab1106
+ls
+touch aaa
+ls
+which ls
+ls
+exit
+exit
+__RELOGIN__
+set +o emacs
+cd ~
+ls
+cd bin
+rm ls
+ls
+# 정리: 가짜 ls 를 넣었던 bin 폴더도 지움
+cd ~
+rmdir bin
+exit
+__RELOGIN__
+set +o emacs
+cd ~/practice
+cd lab1106
+vi test.sh
+:set paste
+i#!/bin/bash
+echo "who are you?"
+read NAME
+echo "Hi" $NAME
+echo "To finish press enter key"
+read
+__NONL__echo "Finished"
+__ESC__
+:wq
+. !$
+Hwwan
+
+LC_ALL=ko_KR.UTF-8
+LC_ALL=ko_KR
+date
+vi test.sh
+:set paste
+__NONL__ggoecho $0
+__ESC__
+:wq
+source test.sh 10 20 30
+100
+
+chmod 700 test.sh
+./test.sh
+__CTRLC__
+echo $RANDOM
+echo $RANDOM
+echo $RANDOM
+!vi
+:set paste
+__NONL__ggjoecho $10
+__ESC__
+:wq
+./test.sh 100
+
+
+echo $LANG
+echo $TERM
+ls
+ls -al
+exit
