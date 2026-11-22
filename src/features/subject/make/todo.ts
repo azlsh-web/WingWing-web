@@ -7,6 +7,7 @@
 import type { Id, Material } from '../../../types/schema';
 import { isPdf } from './process';
 import { byChapter, type Processed, type Workbench } from './workbench';
+import { neededParts, selectedChapters, type MakePart } from './generation';
 
 export type AiName = 'ChatGPT' | 'Gemini';
 export const AI_URL: Record<AiName, string> = { ChatGPT: 'https://chatgpt.com/', Gemini: 'https://gemini.google.com/' };
@@ -31,6 +32,8 @@ export type Task =
       lectures: string[];
       /** 수업 블록을 붙일 후보 중 이미 만든 장 */
       made: string[];
+      parts?: Record<string, MakePart[]>;
+      feedback?: string;
       files: string[];
     };
 
@@ -60,10 +63,14 @@ export const unreadPages = (p: Processed, m: Material): number[] => {
 const needsReading = (p: Processed, m: Material) => (isPdf(m) ? unreadPages(p, m).length > 0 : !p.readIds.includes(m.id));
 
 /** 다음 가공 묶음: 파일 넣은 순서대로 BATCH_PAGES까지(작은 파일은 쪼개지 않음). 저장 조각이 있는 큰 파일은 그 조각 하나만 따로 */
-export function nextReadAsks(p: Processed, materials: Material[]): ReadAsk[] {
+export function nextReadAsks(p: Processed, materials: Material[], chapterKeys?: string[]): ReadAsk[] {
   const asks: ReadAsk[] = [];
   let budget = BATCH_PAGES;
   for (const m of [...materials].sort((a, b) => a.createdAt.localeCompare(b.createdAt))) {
+    const short = p.materials[m.id]?.short;
+    const ranges = chapterKeys?.flatMap((c) => { const r = short ? p.chapters[c]?.ranges[short] : undefined; return r ? [r] : []; });
+    const extra = chapterKeys?.some((c) => p.chapters[c]?.extraIds?.includes(m.id));
+    if (ranges && !ranges.length && !extra) continue;
     if (!needsReading(p, m)) continue;
     if (!isPdf(m)) {
       if (budget <= 0) break;
@@ -71,7 +78,9 @@ export function nextReadAsks(p: Processed, materials: Material[]): ReadAsk[] {
       budget -= 1;
       continue;
     }
-    const left = unreadPages(p, m);
+    const offset = p.materials[m.id]?.pageOffset ?? 0;
+    const left = unreadPages(p, m).filter((pg) => !ranges || extra || ranges.some((r) => pg - offset >= r.from && pg - offset <= r.through));
+    if (!left.length) continue;
     const part = m.fileParts?.find((x) => left[0]! >= x.from && left[0]! <= x.through);
     if (part) {
       // 큰 원본: 조각 하나 = zip 하나 (이미 다른 파일을 담았으면 다음 zip으로)
@@ -89,10 +98,10 @@ export function nextReadAsks(p: Processed, materials: Material[]): ReadAsk[] {
 }
 
 /** 남은 가공 zip 수 — 묶음을 하나씩 다 읽었다고 치고 nextReadAsks를 다시 돌려 센다 (화면의 1/2) */
-export function readBatches(p: Processed, materials: Material[]): number {
+export function readBatches(p: Processed, materials: Material[], chapterKeys?: string[]): number {
   const sim: Processed = { ...p, readIds: [...p.readIds], readPages: { ...(p.readPages ?? {}) } };
   let n = 0;
-  for (let asks = nextReadAsks(sim, materials); asks.length && n < 99; asks = nextReadAsks(sim, materials)) {
+  for (let asks = nextReadAsks(sim, materials, chapterKeys); asks.length && n < 99; asks = nextReadAsks(sim, materials, chapterKeys)) {
     n += 1;
     for (const a of asks) {
       if (a.pdfPages) sim.readPages![a.materialId] = [...(sim.readPages![a.materialId] ?? []), ...a.pdfPages];
@@ -105,10 +114,10 @@ export function readBatches(p: Processed, materials: Material[]): number {
 export function nextTask(input: TodoInput): Task | null {
   const { materials, wb, lectures } = input;
   const p = wb.processed;
-  if (!materials.length && !lectures.length) return null;
+  if (!materials.length && !lectures.length && !Object.keys(p.chapters).length) return null;
 
   // 1. 가공 — 넣은 파일은 모두
-  const asks = nextReadAsks(p, materials);
+  const asks = nextReadAsks(p, materials, wb.learning?.chapters);
   if (asks.length) {
     const files = ['README.md', '작업.json', '지금장.md'];
     for (const a of asks) {
@@ -121,14 +130,15 @@ export function nextTask(input: TodoInput): Task | null {
   }
 
   // 2. 만들기 — 개념 박스가 없는 장 + 새 전사본
-  const chapters = Object.keys(p.chapters).sort(byChapter);
-  const fresh = chapters.filter((c) => !hasConcepts(wb, c));
+  const chapters = selectedChapters(wb).sort(byChapter);
+  const fresh = chapters.filter((c) => neededParts(wb, c).length > 0);
+  const parts = Object.fromEntries(fresh.map((c) => [c, neededParts(wb, c)]));
   const seen = new Set(p.lecturesSeen ?? []);
-  const newLectures = [...new Set(lectures)].filter((d) => !seen.has(d)).sort();
+  const newLectures = [...new Set(lectures)].filter((d) => !seen.has(d) && !chapters.every((c) => p.lectureScopes?.[d]?.includes(c)) && chapters.some((c) => !p.chapters[c]!.lectures.length || p.chapters[c]!.lectures.includes(d))).sort();
   // 수업 블록은 붙일 개념이 있어야 한다 — 장이 하나도 없으면 전사본은 기다린다
-  const withLectures = newLectures.length > 0 && chapters.length > 0;
+  const withLectures = wb.learning?.includeLectures === true && newLectures.length > 0 && chapters.length > 0;
   if (!fresh.length && !withLectures) return null;
-  const made = withLectures ? chapters.filter((c) => hasConcepts(wb, c)) : [];
+  const made = withLectures ? chapters.filter((c) => hasConcepts(wb, c) && !fresh.includes(c)) : [];
 
   const files = ['README.md', '작업.json'];
   if (fresh.length) files.push('지시서/개념.md', '지시서/설명.md');
@@ -143,5 +153,5 @@ export function nextTask(input: TodoInput): Task | null {
     files.push('수업/README.md', ...newLectures.map((d) => `수업/전사본_${d}.txt`));
     for (const c of made) files.push(`수업/${c}/개념.md`);
   }
-  return { kind: '만들기', ai: input.makeAi ?? 'ChatGPT', chapters: fresh, lectures: withLectures ? newLectures : [], made, files };
+  return { kind: '만들기', ai: input.makeAi ?? 'Gemini', chapters: fresh, lectures: withLectures ? newLectures : [], made, parts, feedback: wb.learning?.feedback ?? '', files };
 }

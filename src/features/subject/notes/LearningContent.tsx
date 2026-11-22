@@ -1,0 +1,11 @@
+import { Markdown } from '../../../ui';
+import { learningFlags } from './learningFlags';
+import './LearningContent.css';
+
+export function LearningContent({ markdown, resolveAsset }: { markdown: string; resolveAsset?: (key: string) => string | undefined }) {
+  const { flags, text } = learningFlags(markdown);
+  return <>
+    {flags.length > 0 && <ul className="lc-flags" aria-label="학습 범위 표시">{flags.map((f, i) => <li key={i} className={f.label === '시험 제외' ? 'lc-excluded' : ''}><strong>{f.label === '시험 제외' ? '⊘ ' : '＋ '}{f.label}</strong>{f.detail && <span>{f.detail}</span>}</li>)}</ul>}
+    <Markdown markdown={text} resolveAsset={resolveAsset} />
+  </>;
+}
