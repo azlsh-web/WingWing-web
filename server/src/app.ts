@@ -8,9 +8,12 @@ import { attemptsRouter, marksRouter, myQuizzesRouter, notesRouter, quizStatesRo
 import adminRouter from "./routes/admin.routes";
 import notFound from "./middleware/notFound.middleware";
 import errorHandler from "./middleware/error.middleware";
+import { rateLimit, securityHeaders } from "./middleware/security.middleware";
 
 export default function createApp(): Express {
   const app = express();
+  app.disable("x-powered-by");
+  app.use(securityHeaders());
   const origins = (process.env.CLIENT_URL ?? "http://127.0.0.1:5173")
     .split(",")
     .map((value) => value.trim())
@@ -27,6 +30,8 @@ export default function createApp(): Express {
   app.get("/health", (_req, res) => {
     res.json({ status: "ok" });
   });
+  // 한 사용자가 1분에 600번을 넘기면 429 (화면의 자동 저장·접속 표시를 넉넉히 허용하는 값)
+  app.use("/api", rateLimit({ max: 600, windowMs: 60_000 }));
   app.use("/api/auth", createAuthRouter());
   app.use("/api/users", usersRouter);
   app.use("/api/access-requests", accessRequestsRouter);
