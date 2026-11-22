@@ -71,6 +71,8 @@ test('안 푼 문제를 풀면 새로고침 뒤에도 안 푼 문제가 0으로 
   // 풀이 화면: 1 / 1 에서 O 또는 X를 고르는 순간 채점된다
   await expect(page.getByText('1 / 1')).toBeVisible();
   await page.getByRole('button', { name: 'O', exact: true }).click();
+  // 기록은 IndexedDB에 비동기로 쓰인다. 느린 CI에서 쓰기 전에 새로고침하면 사라지므로 잠깐 기다린다
+  await page.waitForTimeout(1500);
 
   // 새로고침해도 풀이 기록은 브라우저 저장소에 남아 있다 (홈으로 돌아오거나 과목이 그대로 열린다)
   await page.reload();
