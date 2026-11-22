@@ -1,0 +1,69 @@
+# 변경을 올릴 때마다 같은 환경에서 검사한다 (수업 9주차 "지속적 통합(CI)").
+# 화면(루트)과 서버(server/)를 따로 돌려, 어느 쪽이 깨졌는지 바로 보이게 한다.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# 같은 브랜치에 연달아 올리면 앞선 실행은 멈춘다
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    name: 화면 (린트 · 테스트 · 빌드)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  server:
+    name: 서버 (타입 · 테스트 · 빌드)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      # jest(요청 흐름) + SQL(모든 마이그레이션을 PGlite에 올려 확인). 실제 Supabase에는 연결하지 않는다
+      - run: npm test
+      - run: npm run build
+
+  e2e:
+    name: 종단 간 (브라우저로 실제 화면 확인)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7

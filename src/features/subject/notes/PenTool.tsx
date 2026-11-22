@@ -14,7 +14,7 @@ import type { Id, MarkColor, MarkStyle, SubjectSnapshot } from '../../../types/s
 import { useToast } from '../../../ui';
 import { PEN_COLORS, PEN_COLOR_LABEL, PEN_STYLES, highlightName, leftovers, occurrenceAt, positionOf, rangeFor, spanOf, textNodes, trimSpan } from './pen';
 
-type Picked = { blockId: Id; quote: string; occurrence: number; start: number; end: number; x: number; y: number; penOff: boolean };
+type Picked = { blockId: Id; quote: string; occurrence: number; start: number; end: number; x: number; y: number; penOff: boolean; eraseOnly?: boolean };
 
 const COLOR_KEY = 'wingwing:pen-color';
 const savedColor = (): MarkColor => {
@@ -35,6 +35,9 @@ export function PenTool({ root, snap, onPostit }: { root: RefObject<HTMLElement 
   const [picked, setPicked] = useState<Picked | null>(null);
   const [color, setColor] = useState<MarkColor>(savedColor);
   const bar = useRef<HTMLDivElement>(null);
+  // 클릭 처리(아래 effect)는 한 번만 달아 두므로 최신 표시 목록은 ref로 읽는다
+  const marksRef = useRef(marks);
+  useEffect(() => { marksRef.current = marks; }, [marks]);
 
   // 칠하기: 표시가 바뀌거나 본문이 다시 그려질 때마다 범위를 새로 찾는다
   useEffect(() => {
@@ -71,9 +74,29 @@ export function PenTool({ root, snap, onPostit }: { root: RefObject<HTMLElement 
   useEffect(() => {
     const el = root.current;
     if (!el) return;
-    const read = () => {
+    // 이미 칠한 자국을 그냥 눌렀을 때(고른 글자 없음): 그 자리의 자국을 찾아 지우개만 있는 도구줄을 띄운다
+    const hitMark = (ev: MouseEvent) => {
+      const caret = document.caretPositionFromPoint?.(ev.clientX, ev.clientY);
+      const node = caret?.offsetNode;
+      if (!caret || !node) return setPicked(null);
+      const blk = (node.nodeType === Node.TEXT_NODE ? node.parentElement : (node as Element))?.closest<HTMLElement>('[data-mark-block]');
+      if (!blk || !el.contains(blk)) return setPicked(null);
+      const nodes = textNodes(blk);
+      const text = nodes.map((t) => t.data).join('');
+      const pos = positionOf(nodes, node, caret.offset);
+      const id = blk.dataset.markBlock!;
+      for (const m of marksRef.current) {
+        if (m.blockId !== id) continue;
+        const s = spanOf(text, m);
+        if (!s || pos < s.start || pos >= s.end) continue;
+        setPicked({ blockId: id, quote: text.slice(s.start, s.end), occurrence: m.occurrence, ...s, x: Math.min(Math.max(ev.clientX, 60), window.innerWidth - 60), y: Math.max(ev.clientY - 28, 60), penOff: false, eraseOnly: true });
+        return;
+      }
+      setPicked(null);
+    };
+    const read = (ev?: MouseEvent) => {
       const sel = window.getSelection();
-      if (!sel || sel.isCollapsed || !sel.rangeCount) return setPicked(null);
+      if (!sel || sel.isCollapsed || !sel.rangeCount) return ev ? hitMark(ev) : setPicked(null);
       const range = sel.getRangeAt(0);
       const startEl = range.startContainer.parentElement?.closest<HTMLElement>('[data-mark-block]') ?? (range.startContainer as Element).closest?.('[data-mark-block]');
       const endEl = range.endContainer.parentElement?.closest<HTMLElement>('[data-mark-block]') ?? (range.endContainer as Element).closest?.('[data-mark-block]');
@@ -90,7 +113,7 @@ export function PenTool({ root, snap, onPostit }: { root: RefObject<HTMLElement 
         penOff: startEl.hasAttribute('data-pen-off'),
       });
     };
-    const later = () => requestAnimationFrame(read);
+    const later = (ev?: MouseEvent) => requestAnimationFrame(() => read(ev));
     const onKey = (e: KeyboardEvent) => { if (e.shiftKey || e.key === 'Shift') later(); };
     const onSel = () => { if (window.getSelection()?.isCollapsed) setPicked(null); };
     const hide = (e: Event) => { if (!bar.current?.contains(e.target as Node)) setPicked(null); };
@@ -158,18 +181,27 @@ export function PenTool({ root, snap, onPostit }: { root: RefObject<HTMLElement 
 
   const keep = (e: ReactMouseEvent) => e.preventDefault(); // 누를 때 고른 글자가 풀리지 않게
   const canMark = penAllowed && !picked.penOff;
+  // 칠해 둔 자국을 눌렀을 때: 지우개만
+  if (picked.eraseOnly) {
+    return (
+      <div ref={bar} className="pen-bar" role="toolbar" aria-label="펜 자국" style={{ left: picked.x, top: picked.y }} onMouseDown={keep}>
+        <button className="pen-erase-mark" onClick={() => void erase()} disabled={!overlapping.length} title="이 자국 지우기" aria-label="자국 지우기"><Eraser size={16} aria-hidden /> 지우기</button>
+      </div>
+    );
+  }
   return (
     <div ref={bar} className="pen-bar" role="toolbar" aria-label="펜툴" style={{ left: picked.x, top: picked.y }} onMouseDown={keep}>
       <button onClick={() => void copy()} title="복사" aria-label="복사"><Copy size={16} aria-hidden /></button>
       {canMark && <>
       <span className="pen-sep" aria-hidden />
-      <button onClick={() => void mark('highlight')} title="형광펜" aria-label="형광펜"><Highlighter size={16} aria-hidden /></button>
-      <button onClick={() => void mark('underline')} title="밑줄" aria-label="밑줄"><Underline size={16} aria-hidden /></button>
-      <span className="pen-colors">
+      {/* 색을 먼저 고르고(왼쪽), 그 색으로 형광펜·밑줄을 긋는다. 지금 고른 색은 테두리로 표시된다 */}
+      <span className="pen-colors" role="group" aria-label="펜 색">
         {PEN_COLORS.map((c) => (
-          <button key={c} className={`pen-dot ${c}`} aria-pressed={color === c} onClick={() => pickColor(c)} title={`${PEN_COLOR_LABEL[c]}`} aria-label={`${PEN_COLOR_LABEL[c]} 펜`} />
+          <button key={c} className={`pen-dot ${c}`} aria-pressed={color === c} onClick={() => pickColor(c)} title={`${PEN_COLOR_LABEL[c]}${color === c ? ' (지금 고른 색)' : ''}`} aria-label={`${PEN_COLOR_LABEL[c]} 펜`} />
         ))}
       </span>
+      <button onClick={() => void mark('highlight')} title="형광펜" aria-label="형광펜"><Highlighter size={16} aria-hidden /></button>
+      <button onClick={() => void mark('underline')} title="밑줄" aria-label="밑줄"><Underline size={16} aria-hidden /></button>
       <span className="pen-sep" aria-hidden />
       </>}
       {/* 막기 전에 칠해 둔 표시는 지울 수 있게 */}

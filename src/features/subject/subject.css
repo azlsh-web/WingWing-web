@@ -261,6 +261,7 @@ button.pi-quote:hover { color: var(--color-text); }
 .pen-bar button { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: var(--radius); background: none; color: var(--color-text); cursor: pointer; }
 .pen-bar button:hover:not(:disabled) { background: var(--color-surface-2); }
 .pen-bar button:disabled { opacity: 0.35; cursor: default; }
+.pen-bar button.pen-erase-mark { width: auto; padding: 0 var(--space-3); font-size: var(--font-sm, 13px); }
 .pen-sep { width: 1px; height: 20px; margin: 0 4px; background: var(--color-border); }
 .pen-colors { display: flex; gap: 2px; }
 .pen-bar .pen-dot { width: 24px; height: 32px; }
