@@ -75,7 +75,9 @@
           "through": 207
         }
       },
-      "lectures": {},
+      "lectures": {
+        "2026-11-16": "BaseData/수업전사본/생명1116월.txt"
+      },
       "notes": {
         "file": "BaseData/강의노트/9장.md",
         "skip": [
