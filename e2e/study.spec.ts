@@ -94,3 +94,14 @@ test('풀이 화면에서 O를 누르면 바로 채점되어 다음 문제로 �
   await page.getByRole('button', { name: '다음 ›' }).click();
   await expect(page.getByText('2 / 6')).toBeVisible();
 });
+
+test('빈칸 연습을 켜면 핵심어가 가려지고, 눌러서 확인할 수 있다', async ({ page }) => {
+  await openSubject(page);
+  const toggle = page.getByRole('button', { name: '빈칸 연습' }).first();
+  await expect(toggle).toBeVisible();
+  await toggle.click();
+  const blank = page.getByRole('button', { name: '빈칸 — 눌러서 정답 보기' }).first();
+  await expect(blank).toBeVisible();
+  await blank.click();
+  await expect(page.getByRole('button', { name: '정답 가리기' }).first()).toBeVisible();
+});
