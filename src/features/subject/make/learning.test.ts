@@ -62,6 +62,11 @@ describe('범위·피드백·결과가 이어지는 생성', () => {
     expect(result.chapters[0]?.missing).toEqual([]);
     expect(result.chapters[0]?.report?.errors).toEqual([]);
   });
+  it('목록 속 시험 제외에도 근거를 요구하고 코드 예시는 검사에서 제외한다', () => {
+    const check = (body: string) => checkMake({ run: 1, chapters: ['9장'], lectures: [], processed: wbOf().processed, madeConcepts: {}, parts: { '9장': ['개념'] }, texts: { '작업.json': JSON.stringify({ 작업: '만들기', 번호: 1 }), '9장/개념.md': skeleton + body } });
+    expect(check('- **[시험 제외]** 배열').chapters[0]?.report?.errors.some((e) => e.message.includes('근거'))).toBe(true);
+    expect(check('```text\n- **[시험 제외]** 표시 예시\n```').chapters[0]?.report?.errors).toEqual([]);
+  });
 });
 
 it('기존 사이트 내용을 복구하고, 개선 반영 후에도 항목·메모·풀이 ID를 유지한다', async () => {
@@ -98,4 +103,20 @@ it('기존 사이트 내용을 복구하고, 개선 반영 후에도 항목·메
   expect(final.attempts.some((a) => a.id === attempt.id)).toBe(true);
   expect(final.quizzes.filter((quiz) => !quiz.retired)).toHaveLength(3);
   expect(final.blocks.map((b) => b.id).sort()).toEqual(end.blocks.map((b) => b.id).sort());
+});
+
+it('번호 없는 새 프로젝트 장을 기존 목차 뒤에 추가한다', async () => {
+  const port = createMockPort({ seed: false, store: memoryStore() });
+  const subject = await port.createSubject({ name: '목차 순서 확인', schedule: [] });
+  const material = await port.createMaterial({ subjectId: subject.id, name: '강의 안내', kind: 'other', pageCount: 1 });
+  const initial = buildPlan(readResult({ skeleton }, cfg).parsed, { subjectId: subject.id, materialIds: {}, afterPosition: null, now: '2026-11-23T00:00:00Z', requestId: 'seed' });
+  await port.applyPlan(initial);
+  const wb: Workbench = { processed: { ...emptyProcessed(), chapters: { 프로젝트: { key: '프로젝트', title: '프로젝트 안내', make: true, ranges: {}, lectures: [] } } }, applied: {}, results: {}, runs: [] };
+  const texts = { '작업.json': JSON.stringify({ 작업: '만들기', 번호: 1 }), ...Object.fromEntries(Object.entries(made).map(([name, text]) => [`프로젝트/${name}`, name === '개념.md' ? text.replace('9장 유전', '프로젝트 안내') : text])) };
+  const check = checkMake({ run: 1, chapters: ['프로젝트'], lectures: [], processed: wb.processed, madeConcepts: {}, texts });
+  expect(check.chapters[0]?.report?.errors).toEqual([]);
+  await applyMake(port, subject.id, wb, check, [material], []);
+  const roots = (await port.getSnapshot(subject.id)).nodes.filter((n) => !n.parentId).sort((a, b) => a.position.localeCompare(b.position));
+  expect(roots.map((n) => n.label)).toEqual(['9장 유전', '프로젝트 안내']);
+  expect(roots[0]!.position).not.toBe(roots[1]!.position);
 });

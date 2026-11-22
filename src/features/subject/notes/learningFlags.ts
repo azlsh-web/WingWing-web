@@ -5,7 +5,7 @@ export function learningFlags(markdown: string) {
   const text = markdown.split('\n').filter((line) => {
     if (/^\s*(```|~~~)/.test(line)) { inCode = !inCode; return true; }
     if (inCode) return true;
-    const m = /^\*\*\[(시험 제외|수업 외 보충|선택 학습)([^\]]*)\]\*\*\s*(.*)$/.exec(line.trim());
+    const m = /^(?:[-+*]\s+)?\*\*\[(시험 제외|수업 외 보충|선택 학습)([^\]]*)\]\*\*\s*(.*)$/.exec(line.trim());
     if (!m) return true;
     flags.push({ label: m[1]!, detail: `${m[2] ?? ''} ${m[3] ?? ''}`.trim().replace(/^[·:—\s]+/, '') });
     return false;

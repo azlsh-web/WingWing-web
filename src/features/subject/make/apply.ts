@@ -59,6 +59,8 @@ function chapterSlot(snap: SubjectSnapshot, label: string) {
   const num = (s: string) => Number(/^(\d+)/.exec(s)?.[1] ?? Number.NaN);
   const rows = snap.nodes.filter((n) => !n.parentId).sort((a, b) => (a.position < b.position ? -1 : a.position > b.position ? 1 : 0));
   const me = num(label);
+  // 날짜별 실습·프로젝트처럼 번호 없는 새 장은 기존 목차 뒤에 둔다.
+  if (Number.isNaN(me)) return { afterPosition: rows.at(-1)?.position ?? null, beforePosition: null };
   const before = rows.filter((r) => num(r.label) < me).pop();
   const after = rows.find((r) => num(r.label) > me);
   return { afterPosition: before?.position ?? null, beforePosition: after?.position ?? null };

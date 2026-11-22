@@ -60,7 +60,11 @@ export function checkMake(input: { run: number; chapters: string[]; lectures: st
     // 종류를 나눠 만드는 중에는 아직 요청하지 않은 설명·문제의 빈칸으로 막지 않는다.
     report.errors = report.errors.filter((e) => e.file === '뼈대.md' || (e.file.startsWith('펫쌤') && parts.includes('설명')) || (e.file === '문제.md' && parts.includes('문제')));
     if (baseline['개념.md']?.trim() && !sameRevisionStructure(baseline['개념.md'], parsed)) report.errors.push({ file: '개념.md', line: 0, message: '기존 항목 키·순서·목차 계층이 바뀌었어요. 본문과 제목 문구만 고쳐 주세요.' });
-    for (const line of files['개념.md']!.split('\n')) if (/^\*\*\[시험 제외/.test(line.trim()) && (!/교수님 명시/.test(line) || !/\d{4}-\d{2}-\d{2}/.test(line) || !/범위[:：]/.test(line) || !/근거[:：]/.test(line))) report.errors.push({ file: '개념.md', line: 0, message: '시험 제외 표시에 교수님 명시·날짜·범위·근거가 필요해요.' });
+    let inCode = false;
+    for (const [index, line] of files['개념.md']!.split('\n').entries()) {
+      if (/^\s*(```|~~~)/.test(line)) { inCode = !inCode; continue; }
+      if (!inCode && /^(?:[-+*]\s+)?\*\*\[시험 제외/.test(line.trim()) && (!/교수님 명시/.test(line) || !/\d{4}-\d{2}-\d{2}/.test(line) || !/범위[:：]/.test(line) || !/근거[:：]/.test(line))) report.errors.push({ file: '개념.md', line: index + 1, message: '시험 제외 표시에 교수님 명시·날짜·범위·근거가 필요해요.' });
+    }
     // 지금 검사기는 옛 파일 이름(뼈대.md·펫쌤_<쌤>.md)으로 말한다 — 화면엔 새 이름으로
     const rename = (f: string) => f.replace('뼈대.md', '개념.md').replace(/^펫쌤_/, '설명_');
     for (const x of [...report.errors, ...report.warnings]) x.file = rename(x.file);

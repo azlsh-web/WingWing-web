@@ -14,3 +14,11 @@ it('코드 블록 안의 표시 예시는 변경하지 않는다', () => {
   const code = '```text\n**[선택 학습]** 예시\n```';
   expect(learningFlags(code)).toEqual({ flags: [], text: code });
 });
+
+it('생성 원고의 목록 안에 있는 제외 표시도 강조하고 후속 설명을 보존한다', () => {
+  const result = learningFlags('- **[시험 제외 · 교수님 명시 · 2026-11-04]** 범위: 배열 / 근거: 전사본\n- 목적: 원소를 확인한다.\n```text\n- **[선택 학습]** 코드 예시\n```');
+  expect(result.flags).toHaveLength(1);
+  expect(result.flags[0]?.label).toBe('시험 제외');
+  expect(result.text).toContain('- 목적: 원소를 확인한다.');
+  expect(result.text).toContain('- **[선택 학습]** 코드 예시');
+});
