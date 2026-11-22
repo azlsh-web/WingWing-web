@@ -111,3 +111,7 @@
 .ui-zoom::backdrop { background: var(--color-backdrop); }
 .ui-zoom img { display: block; max-width: calc(96vw - 2 * var(--space-2)); max-height: calc(94dvh - 4em); width: auto; height: auto; margin: 0 auto; }
 .ui-zoom-cap { margin: var(--space-1) 0 0; text-align: center; font-size: var(--text-sm); color: var(--color-text-muted); }
+
+/* 빈칸 연습: 글자는 두고 색만 가린다 */
+.ui-markdown mark.ui-blank { cursor: pointer; color: transparent; background: var(--color-surface-2); border-radius: var(--radius); box-shadow: inset 0 0 0 1px var(--color-border-strong); }
+.ui-markdown mark.ui-blank.shown { color: inherit; background: revert; box-shadow: none; }

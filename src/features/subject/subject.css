@@ -493,3 +493,7 @@ button.pi-quote:hover { color: var(--color-text); }
 /* 풀이를 나갈 때 묻는 팝업(quiz/LeaveSolve): 펫쌤 말풍선 */
 .leave-pet { display: flex; align-items: flex-start; gap: var(--space-3); }
 .leave-bubble { margin: 0; padding: var(--space-3); border-radius: var(--radius-lg); background: var(--color-surface-2); line-height: 1.5; }
+
+.blank-toggle { border: 0; background: none; color: var(--color-text); font-size: var(--text-sm); padding: var(--space-1) var(--space-2); border-radius: var(--radius); cursor: pointer; }
+.blank-toggle:hover { background: var(--color-surface-2); }
+.blank-toggle[aria-pressed='true'] { background: var(--color-surface-2); color: var(--color-text); font-weight: 600; }

@@ -216,15 +216,17 @@ function ConceptBox({ node, concept, snap, urls, onActive }: {
 }) {
   const subjectId = snap.subject.id;
   const add = useAddImageToBlock(subjectId, concept);
+  const [blank, setBlank] = useState(false); // 빈칸 연습: 형광펜 친 핵심어를 가린다
   return (
     <article className={`read-box ${add.over ? 'drop-over' : ''}`} data-unit={node.id} tabIndex={-1} onClick={onActive} {...add.handlers}>
       <header className="read-box-head">
         <UnitTitle node={node} />
+        {concept && <button type="button" className="blank-toggle" aria-pressed={blank} title="핵심어를 가리고 눌러서 확인해요" onClick={() => setBlank((v) => !v)}>빈칸 연습</button>}
       </header>
       {concept ? (
         <>
           <MediaList keys={concept.mediaKeys} assets={snap.assets} urls={urls} />
-          <div data-mark-block={concept.blockId}><Markdown markdown={stripShown(concept.markdown, concept.mediaKeys)} resolveAsset={(k) => urls.get(k)} /></div>
+          <div data-mark-block={concept.blockId}><Markdown blank={blank} markdown={stripShown(concept.markdown, concept.mediaKeys)} resolveAsset={(k) => urls.get(k)} /></div>
           {add.busy && <p className="read-paste-hint" role="status">그림 올리는 중…</p>}
         </>
       ) : <p className="muted">아직 내용이 없어요.</p>}
