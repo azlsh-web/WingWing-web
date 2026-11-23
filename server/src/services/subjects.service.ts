@@ -6,6 +6,7 @@ import HttpError from "../utils/httpError";
 import { objectBody, textField, uuid } from "../utils/input";
 import { requireRead } from "./access.service";
 import { noteFolder } from "./records.service";
+import { orEq } from "../utils/filters";
 
 const URL_TTL = 60 * 60; // 서명 URL 유효 시간(초)
 /** 주인이 아닌 사람에게는 비우는 칸: 수업 기록(전사본)은 주인 것 */
@@ -24,7 +25,9 @@ export async function withAuthors(snapshot: Row): Promise<Row> {
 /** 내 과목 전부(공개 여부와 상관없이) + 남이 공개한 과목. 관리자는 여기에 자기가 내린(잠근) 친구 과목도 — 잠금을 풀 수 있게. 내용은 공개된 것만 읽는다(canRead) */
 export async function listSubjects(user: AppUser) {
   let query = getSupabase().from("subjects").select("*");
-  query = user.canView ? query.or(`owner_id.eq.${user.id},published.eq.true${user.userType === "admin" ? ",publish_locked.eq.true" : ""}`) : query.eq("owner_id", user.id);
+  query = user.canView
+    ? query.or(orEq([["owner_id", user.id], ["published", true], ...(user.userType === "admin" ? [["publish_locked", true] as [string, boolean]] : [])]))
+    : query.eq("owner_id", user.id);
   const { data, error } = await query.order("sort_order", { ascending: true, nullsFirst: false }).order("created_at");
   if (error) throwDatabaseError(error);
   // 내 과목을 앞에 (sort_order는 주인마다 따로 매긴다)

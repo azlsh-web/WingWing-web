@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { isAuthenticated, requireAdmin, requireApproved } from "../middleware/auth.middleware";
 import * as controller from "../controllers/admin.controller";
+import { limits } from "../middleware/security.middleware";
 // 과목 주인의 쓰기 — 기능별 엔드포인트. 주인 = 관리자 또는 열람 승인된 친구(🪄 v2, 2026-11-15).
 // 서비스가 "내 과목인가"(requireOwn)를 다시 확인한다. 주소는 예전 그대로 /api/admin (화면 통로를 바꾸지 않게)
 const router = Router();
@@ -43,14 +44,14 @@ router.post("/subjects/:id/apply", controller.applyPlan);
 router.get("/subjects/:id/apply-jobs", controller.listApplyJobs);
 router.post("/apply-jobs/:id/undo", controller.undoApplyJob);
 
-router.post("/subjects/:id/materials/upload-urls", controller.materialUploadUrls);
+router.post("/subjects/:id/materials/upload-urls", limits.upload, controller.materialUploadUrls);
 router.post("/subjects/:id/materials", controller.createMaterial);
 router.get("/materials/:id/pages", controller.materialPages);
 router.patch("/materials/:id", controller.updateMaterial);
 router.delete("/materials/:id", controller.deleteMaterial);
-router.post("/subjects/:id/assets/upload-url", controller.assetUploadUrl);
+router.post("/subjects/:id/assets/upload-url", limits.upload, controller.assetUploadUrl);
 router.post("/subjects/:id/assets", controller.createAsset);
-router.post("/assets/:id/fill-url", controller.assetFillUrl);
+router.post("/assets/:id/fill-url", limits.upload, controller.assetFillUrl);
 router.post("/assets/:id/filled", controller.assetFilled);
 router.post("/subjects/:id/files/remove", controller.removeSubjectFiles);
 export default router;

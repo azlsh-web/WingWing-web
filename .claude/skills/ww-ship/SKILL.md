@@ -16,6 +16,7 @@ git status --short          # 내 파일만인지 확인. git add -A 금지(다�
 git add <내 파일들>
 # 바뀐 곳에 맞는 검사만: src/core·로직을 바꿨으면 npm test, 화면이면 화면 확인. 셋을 매번 다 돌리지 않는다
 npm run build               # 타입 검사는 커밋 직전에 한 번
+npm run security:check      # server/·업로드·package.json·migration을 바꿨으면 (npm audit + 보안 지킴이, docs/SECURITY.md)
 git commit -m "[L] 한 줄 요약 (한국어, 사용자가 본 이름으로)"
 ```
 화면을 바꿨으면 커밋 전에 `ww-check` 스킬을 먼저 돌린다.
@@ -47,4 +48,4 @@ git push origin main                      # push는 허락돼 있음 → Vercel 
 - 다 쓴 worktree는 병합 확인 뒤 사용자에게 지울지 묻는다.
 
 ## 6. 보고
-바꾼 것 · 확인한 것(테스트·빌드·배포 화면) · 확인 못 한 것 · 사용자가 직접 볼 곳(어디를 누르면 되는지) 한 줄.
+바꾼 것 · 확인한 것(테스트·빌드·배포 화면) · 확인 못 한 것 · 사용자가 직접 볼 곳(어디를 누르면 되는지) 한 줄 · 보안 영향 한 줄(5원칙 중 건드린 것, 없으면 "보안 영향 없음").

@@ -1,7 +1,10 @@
 import express from "express";
 import request from "supertest";
 import createApp from "../src/app";
-import { rateLimit, securityHeaders } from "../src/middleware/security.middleware";
+import { failureLock, rateLimit, securityHeaders } from "../src/middleware/security.middleware";
+import errorHandler from "../src/middleware/error.middleware";
+import { orEq } from "../src/utils/filters";
+import HttpError from "../src/utils/httpError";
 
 describe("보안 헤더", () => {
   const app = createApp();
@@ -47,5 +50,44 @@ describe("요청 제한", () => {
     for (let i = 0; i < 4; i++) await request(app).get("/x").set("Authorization", "Bearer aaaaaaaaaaaaaaaaaaaaaaaaaaaa");
     const other = await request(app).get("/x").set("Authorization", "Bearer bbbbbbbbbbbbbbbbbbbbbbbbbbbb");
     expect(other.status).toBe(200);
+  });
+});
+
+describe("실패 잠금", () => {
+  test("max번 실패하면 잠기고, 시간이 지나거나 성공하면 풀린다", () => {
+    let t = 0;
+    const lock = failureLock({ max: 3, lockMs: 1000, now: () => t });
+    for (let i = 0; i < 3; i++) { expect(() => lock.check("ip:1")).not.toThrow(); lock.fail("ip:1"); }
+    expect(() => lock.check("ip:1")).toThrow(expect.objectContaining({ statusCode: 429 }));
+    expect(() => lock.check("ip:2")).not.toThrow(); // 다른 IP는 따로
+    t = 1500;
+    expect(() => lock.check("ip:1")).not.toThrow();
+    lock.fail("ip:1"); lock.fail("ip:1"); lock.succeed("ip:1"); lock.fail("ip:1");
+    expect(() => lock.check("ip:1")).not.toThrow();
+  });
+});
+
+describe("필터 문자열 (orEq)", () => {
+  test("UUID·참거짓은 그대로, 쉼표·괄호·점이 섞인 값은 400", () => {
+    expect(orEq([["owner_id", "11111111-1111-4111-8111-111111111111"], ["published", true]])).toBe("owner_id.eq.11111111-1111-4111-8111-111111111111,published.eq.true");
+    expect(() => orEq([["owner_id", "x,published.eq.true"]])).toThrow(expect.objectContaining({ statusCode: 400 }));
+    expect(() => orEq([["owner_id", "a)or(b"]])).toThrow();
+    expect(() => orEq([["owner_id; drop", "a"]])).toThrow();
+  });
+});
+
+describe("오류 응답", () => {
+  test("예상 못 한 500은 원문을 숨기고, 우리가 만든 오류 문구는 그대로", async () => {
+    const app = express()
+      .get("/boom", () => { throw new Error("relation \"secret_table\" does not exist"); })
+      .get("/mine", () => { throw new HttpError(409, "이미 있어요."); })
+      .use(errorHandler);
+    const spy = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    const boom = await request(app).get("/boom");
+    spy.mockRestore();
+    expect(boom.status).toBe(500);
+    expect(JSON.stringify(boom.body)).not.toContain("secret_table");
+    const mine = await request(app).get("/mine");
+    expect(mine.body.message).toBe("이미 있어요.");
   });
 });

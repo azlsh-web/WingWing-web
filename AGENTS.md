@@ -24,6 +24,7 @@ Orca가 너를 띄울 때 프롬프트에 **세션 ID**(예: `C2`)를 준다. �
 2. `docs/ARCHITECTURE.md` — 폴더·데이터 흐름 지도 (옛 `WORKPLAN` 등은 `docs/archive/`)
 3. Lead가 준 세션 브리프와 그 "읽을 것"
 4. `src/types/schema.ts` — 데이터의 기준
+5. API·폼·업로드·패키지·DB 함수를 건드리면 `docs/SECURITY.md`
 
 ## 반드시 지킬 것
 
@@ -64,11 +65,24 @@ npm run lint
 npm run build      # 타입 검사 포함
 ```
 
+## 보안 (5원칙 — 자세히는 `docs/SECURITY.md`)
+
+보안 코드는 기능마다 새로 짜지 않는다. 아래 공용 부품을 붙인다. 지킴이 테스트(`server/tests/security-rules.test.ts`)와 CI가 어긴 것을 잡는다.
+
+1. **SQL 인젝션:** 입력은 서버에서 `server/src/utils/input.ts`로 검사한다. 쿼리는 supabase-js 메서드로만 만들고, `.or()`·`.filter()`에 값을 이어 붙이지 않는다(`utils/filters.ts`의 `orEq`). DB 함수의 동적 SQL은 `format(%I/%L)`·`using`만 쓴다.
+2. **무차별 대입:** 로그인은 구글(아주대)만 쓴다. 이메일·비밀번호 로그인을 다시 만들지 않는다. 민감한 경로에는 `security.middleware.ts`의 `limits.upload`·`limits.request`를 붙인다.
+3. **비밀번호:** 우리 DB와 서버에 비밀번호 칸·해싱 코드를 만들지 않는다(Supabase Auth가 bcrypt로 관리). 요청 본문·토큰·비밀번호를 로그에 찍지 않는다.
+4. **업로드:** 브라우저에서는 `checkUpload`(`src/core`), 서버에서는 행 저장 전에 `verifyUploaded`를 부른다. 허용 표 `UPLOAD_RULES`는 브라우저와 서버가 같아야 한다. SVG·실행 파일은 받지 않는다.
+5. **의존성:** 패키지를 추가·업데이트하거나 커밋·배포하기 전에 `npm run security:check`를 돌린다(npm audit + 지킴이). CI는 매주 월요일에도 돈다.
+
+새 API·폼·업로드·패키지·DB 함수를 만들면 `docs/SECURITY.md`의 **새 기능 체크리스트**를 따른다. 끝 보고에는 보안에 관련된 변경을 한 줄로 적는다(없으면 "보안 영향 없음").
+
 ## 끝낼 때
 
 1. 브리프의 완료 기준을 직접 확인한다. 바뀐 곳에 맞는 검사만 한다 — 셋을 매번 다 돌리지 않는다.
    - 화면을 바꿨으면 화면 확인, `src/core`·로직을 바꿨으면 `npm test`.
    - `npm run build`(타입 검사)는 커밋 직전에 한 번.
+   - API·업로드·패키지·migration을 바꿨으면 `npm run security:check`도 커밋 직전에 한 번.
 2. **Orca가 띄운 워커 세션만** `handoff/<세션ID>.md`를 쓴다. 사용자와 직접 일하는 Lead는 커밋 메시지와 끝 보고로 대신한다:
    ```
    # <세션ID> <제목>

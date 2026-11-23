@@ -4,6 +4,7 @@
  * - useImageDrop: 개념 Box·포스트잇 어디서나 붙이면 새 그림을 만들어 그 블록 위에 더한다
  */
 import { useState, type ClipboardEvent, type DragEvent } from 'react';
+import { checkUpload } from '../../core';
 import { useData, useRefreshSubject } from '../../data/DataProvider';
 import type { Asset, BlockRevision, Id } from '../../types/schema';
 import { Figure, useToast } from '../../ui';
@@ -27,7 +28,7 @@ export function useImageDrop(onImage: (file: File) => Promise<void>) {
   async function take(file: File | null) {
     if (!file || busy) return;
     setBusy(true);
-    try { await onImage(file); }
+    try { checkUpload(file, 'image'); await onImage(file); } // 형식·크기가 틀리면 올리기 전에 바로 알린다
     catch (e) { toast(e instanceof Error ? e.message : '그림을 올리지 못했어요.', 'error'); }
     finally { setBusy(false); }
   }

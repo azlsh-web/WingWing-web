@@ -4,6 +4,11 @@ import { profileResponse } from "../types/auth.types";
 import type { ProfileRow } from "../types/database.types";
 import HttpError from "../utils/httpError";
 import asyncHandler from "../utils/asyncHandler";
+import { failureLock } from "./security.middleware";
+
+/** 틀린·만료된 토큰을 IP마다 센다: 15분에 30번 틀리면 15분 동안 확인도 하지 않고 429 (토큰 맞히기·Auth 서버 두드리기 방지).
+ * 30인 이유: 강의실 와이파이는 여러 학생이 IP 하나를 같이 쓴다 — 만료 토큰 몇 번에 반 전체가 잠기지 않게 */
+export const badTokenLock = failureLock({ max: 30, lockMs: 15 * 60_000 });
 
 /** 열람은 아주대 계정만 (구글 로그인은 Google Cloud에서, 이메일 가입·옛 익명 계정은 여기서 막는다) */
 /** 기본 닉네임 = 이메일 @ 앞 아이디 (2~16자에 맞춘다) */
@@ -19,15 +24,22 @@ export const isAuthenticated = asyncHandler(async (req, _res, next) => {
   // [이론: HTTP의 무상태성·토큰] 매 요청의 증표를 읽습니다. Bearer 형식만 맞는다고 인증된 것은 아닙니다.
   const match = req.get("authorization")?.match(/^Bearer\s+(\S+)$/i);
   if (!match) throw new HttpError(401, "로그인이 필요합니다.");
+  const ipKey = `ip:${req.ip ?? "unknown"}`;
+  badTokenLock.check(ipKey);
   const db = getSupabase();
   // [이론: JWT 검증] Supabase Auth에 검증을 맡깁니다. 디코딩한 값만으로 신원을 인정하지 않습니다.
   const { data, error } = await db.auth.getUser(match[1]);
   if (error) {
     if (!error.status || error.status >= 500)
       throw new HttpError(503, "인증 서버에 연결할 수 없습니다.");
+    badTokenLock.fail(ipKey);
     throw new HttpError(401, "로그인이 만료되었거나 유효하지 않습니다.");
   }
-  if (!data.user) throw new HttpError(401, "로그인이 필요합니다.");
+  if (!data.user) {
+    badTokenLock.fail(ipKey);
+    throw new HttpError(401, "로그인이 필요합니다.");
+  }
+  badTokenLock.succeed(ipKey);
   // [이론: 계정과 사용자 ID] 요청 본문의 ID가 아니라 검증 결과의 UUID로 앱 프로필을 찾습니다.
   const result = await db
     .from("profiles")

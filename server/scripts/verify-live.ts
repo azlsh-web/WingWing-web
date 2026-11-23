@@ -8,6 +8,8 @@ import { getSupabase, throwDatabaseError } from "../src/config/supabase";
 
 // 실제 Supabase로 끝까지 확인한다: 가입 → 401/403 → 열람 신청 → 승인(두 번) → 열람 성공 → 관리자 쓰기.
 // 이 실행에서 만든 계정·과목만 만들고 지운다(관리자 계정 둘·과목 하나). 기존 데이터는 건드리지 않는다.
+// 주의: 검사용 계정을 비밀번호로 로그인시키므로 Supabase Email 로그인이 켜져 있어야 돈다. 운영은 구글만 쓰므로 꺼 두었다(docs/SECURITY.md) —
+//      이 검사가 꼭 필요할 때만 잠깐 켜고 끝나면 다시 끈다.
 async function main() {
   const db = getSupabase();
   const url = process.env.SUPABASE_URL!;

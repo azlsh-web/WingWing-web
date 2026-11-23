@@ -6,6 +6,7 @@ import { BUCKET, getSupabase, throwDatabaseError } from "../config/supabase";
 import type { AppUser } from "../types/auth.types";
 import type { Row } from "../types/database.types";
 import HttpError from "../utils/httpError";
+import { verifyUploaded } from "../utils/uploadPolicy";
 import { intField, objectBody, oneOf, rawText, uuid, uuidList } from "../utils/input";
 import { requireRead } from "./access.service";
 
@@ -168,6 +169,7 @@ export async function createNote(subjectId: string, body: unknown, user: AppUser
     subject_id: subject.id,
     user_id: user.id,
   };
+  if (row.media_paths) await verifyUploaded(row.media_paths, "image");
   const { data, error } = await getSupabase().from("user_notes").insert(row).select("*").single();
   if (error) throwDatabaseError(error);
   return data as Row;
@@ -185,7 +187,10 @@ export async function updateNote(id: string, body: unknown, user: AppUser) {
   const patch: Row = { updated_at: new Date().toISOString() };
   if (input.markdown !== undefined) patch.markdown = rawText(input.markdown, "markdown", 20000);
   const media = input.media_paths === undefined ? undefined : mediaPaths(input.media_paths, noteFolder(before.subject_id, user.id));
-  if (media) patch.media_paths = media;
+  if (media) {
+    await verifyUploaded(media.filter((p) => !oldPaths.includes(p)), "image"); // 새로 붙인 그림만 본다
+    patch.media_paths = media;
+  }
   if (input.markdown === undefined && !media) throw new HttpError(400, "markdown·media_paths 중 하나는 있어야 합니다.");
   const { data, error } = await db.from("user_notes").update(patch).eq("id", noteId).eq("user_id", user.id).select("*").maybeSingle();
   if (error) throwDatabaseError(error);

@@ -1,7 +1,7 @@
 /**
  * 앱 셸: 로그인 관문 → 홈과 과목 화면을 오간다. 소유: Lead (로그인 부분: D1, 8주차 client의 App 구성).
  * - /auth/callback → AuthCallbackHandler (AuthProvider 밖, 실습과 같음)
- * - #/login · #/register → 로그인·가입
+ * - #/login → 구글(아주대) 로그인 (#/register도 여기로)
  * - #/admin → AdminRoute(관리자) → 관리 화면 (🪄 마술봉도 여기, #/admin?magic=<과목>이면 그 과목 🪄를 연다)
  * - #/?subject=<과목>&node=<노드> → 과목 화면을 그 노드로 (🪄 반영 뒤 바로 가기)
  * - #/make?subject=<과목> → 🪄 마술봉 v2 (과목 주인만 — 서버가 주인을 확인한다)
@@ -25,7 +25,6 @@ import AccessRequestPage from '../pages/AccessRequestPage';
 import AdminPage from '../pages/AdminPage';
 import { MagicAdminPage, type RenderMagic } from '../pages/MagicAdmin';
 import LoginPage from '../pages/LoginPage';
-import RegisterPage from '../pages/RegisterPage';
 
 import { authAPIService } from '../services/authApi';
 import { useToast } from '../ui';
@@ -118,7 +117,7 @@ function AuthRoutes() {
     onLeaveViewAs: () => { saveViewAs(null); setViewAs(null); navigate('/admin'); },
   } : undefined;
   if (path === '/login') return <LoginPage />;
-  if (path === '/register') return <RegisterPage />;
+  if (path === '/register') return <LoginPage />; // 옛 가입 주소 — 가입도 구글 로그인으로
   if (path === '/admin') {
     return (
       <AdminRoute>

@@ -28,13 +28,15 @@ import { adminAPI, subjectAPI } from '../../services/api';
 import type { DataPort } from '../port';
 import { MAX_ORIGINAL, snapshotFromRaw } from './snapshot';
 import { fromRow, fromRows, toRow } from './rows';
+import { checkUpload } from '../../core/uploadPolicy';
 
 const URL_TTL_MS = 55 * 60 * 1000; // 서버 서명 URL은 1시간 → 조금 일찍 새로 받는다
 
 export const READ_ONLY_MESSAGE = '열람 계정은 내용을 고칠 수 없어요. 풀이·펜 표시만 저장돼요.';
 
 /** 서명 업로드 URL의 토큰으로 Storage에 직접 올린다 (큰 원본이 서버를 거치지 않게) */
-export type Uploader = (path: string, token: string, blob: Blob) => Promise<void>;
+/** contentType은 checkUpload가 정한 값 — Storage 버킷이 이 형식만 받는다 */
+export type Uploader = (path: string, token: string, blob: Blob, contentType: string) => Promise<void>;
 
 export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => UserType | null; upload: Uploader; subjects?: typeof subjectAPI; admin?: typeof adminAPI }): DataPort {
   const { userId, role, upload, subjects: S = subjectAPI, admin: A = adminAPI } = opts;
@@ -98,8 +100,9 @@ export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => U
     updateNote: async (id, { markdown, mediaPaths }) => fromRow<UserNote>(await S.updateNote(id, { ...(markdown !== undefined && { markdown }), ...(mediaPaths && { media_paths: mediaPaths }) })),
     // 포스트잇 그림: 서버가 정한 내 폴더 경로로 바로 올린다 (과목 그림 assets와 따로)
     async uploadNoteImage(subjectId, blob) {
+      const type = checkUpload(blob, 'image');
       const spot = await S.noteUploadUrl(subjectId);
-      await upload(spot.path, spot.token, blob);
+      await upload(spot.path, spot.token, blob, type);
       return spot.path;
     },
     getNoteImageUrl: (subjectId, path) => signed(subjectId, path),
@@ -152,12 +155,13 @@ export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => U
     async createMaterial({ file, parts, ...input }) {
       // 큰 원본은 쪽 범위 조각(.1 .2 …), 너무 크면 원본 없이 글자만 — supabase 포트와 같은 규칙
       const blobs = parts?.length ? parts.map((p) => p.blob) : file && file.size <= MAX_ORIGINAL ? [file] : [];
+      const types = blobs.map((b) => checkUpload(b, 'material', input.name)); // 올리기 전에 (서버도 다시 본다)
       const { id, uploads } = await A.materialUploadUrls(input.subjectId, parts?.length ?? 0);
       const done: string[] = [];
       try {
         if (blobs.length) {
           for (const [i, u] of uploads.entries()) {
-            await upload(u.path, u.token, blobs[i]!);
+            await upload(u.path, u.token, blobs[i]!, types[i]!);
             done.push(u.path);
           }
         }
@@ -176,13 +180,15 @@ export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => U
     deleteMaterial: (id) => A.deleteMaterial(id),
 
     async uploadAsset({ blob, subjectId, key, caption }) {
+      const type = checkUpload(blob, 'image');
       const spot = await A.assetUploadUrl(subjectId);
-      await upload(spot.path, spot.token, blob);
+      await upload(spot.path, spot.token, blob, type);
       return fromRow<Asset>(await A.createAsset(subjectId, { id: spot.id, key, caption })); // 행을 못 넣으면 서버가 파일을 치운다
     },
     async fillAsset(asset, blob) {
+      const type = checkUpload(blob, 'image');
       const spot = await A.assetFillUrl(asset.id);
-      await upload(spot.path, spot.token, blob);
+      await upload(spot.path, spot.token, blob, type);
       forget(spot.path);
       return fromRow<Asset>(await A.assetFilled(asset.id));
     },

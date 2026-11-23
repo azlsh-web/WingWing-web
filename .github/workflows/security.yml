@@ -1,0 +1,33 @@
+# 보안 점검 (docs/SECURITY.md 5번): 의존성 취약점(npm audit) + 보안 규칙 지킴이 테스트.
+# 변경을 올릴 때마다, 그리고 코드가 안 바뀌어도 새 취약점이 공개될 수 있으므로 매주 월요일 아침에 한 번 더 돈다.
+name: Security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 0 * * 1" # 매주 월요일 09:00 (한국 시간)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  security:
+    name: 보안 점검 (npm audit · 보안 규칙)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            server/package-lock.json
+      - run: npm ci
+      - run: npm ci
+        working-directory: server
+      # moderate 이상이 있으면 실패한다. 실패하면: npm audit 으로 무엇인지 보고 → npm audit fix(또는 해당 패키지 업데이트) → 화면·테스트 확인
+      - run: npm run security:check

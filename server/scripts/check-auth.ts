@@ -12,7 +12,8 @@ async function main() {
     throw new Error(`Supabase Auth 설정 조회 실패 (${settingsResponse.status})`);
   const settings = (await settingsResponse.json()) as { external?: Record<string, boolean> };
   const checks = {
-    emailPasswordEnabled: settings.external?.email === true,
+    // 이메일·비밀번호 로그인은 꺼져 있어야 한다 (구글만, docs/SECURITY.md)
+    emailPasswordDisabled: settings.external?.email !== true,
     googleEnabled: settings.external?.google === true,
   };
   console.log(

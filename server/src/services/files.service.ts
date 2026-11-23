@@ -7,6 +7,7 @@ import type { AppUser } from "../types/auth.types";
 import type { Row } from "../types/database.types";
 import HttpError from "../utils/httpError";
 import { columns, intField, objectBody, textField, uuid } from "../utils/input";
+import { verifyUploaded } from "../utils/uploadPolicy";
 import { requireOwn, requireOwnRow } from "./access.service";
 
 /** 자료 목록에 쓰는 칸 (쪽 글자 pages는 크므로 뺀다) */
@@ -41,6 +42,8 @@ export async function createMaterial(subjectId: string, body: unknown, user: App
   const id = uuid(input.id, "자료 ID");
   const { has_file: hasFile, ...rest } = columns(input);
   const row = { ...rest, id, subject_id: subject.id, storage_path: hasFile === true ? materialBase(subject.id, id) : null };
+  // 올라간 원본(또는 조각)이 PDF·txt·md이고 45MB 이하인지 — 아니면 지우고 400
+  if (row.storage_path) await verifyUploaded(materialPaths(row.storage_path, Array.isArray(rest.file_parts) ? rest.file_parts.length : 0), "material");
   const { data, error } = await getSupabase().from("materials").insert(row).select(MATERIAL_COLUMNS);
   if (error) throwDatabaseError(error);
   return (data as unknown as Row[])[0]!;
@@ -96,6 +99,7 @@ export async function createAsset(subjectId: string, body: unknown, user: AppUse
     subject_id: subject.id,
     storage_path: `${subject.id}/${id}`,
   };
+  await verifyUploaded([row.storage_path], "image");
   const { data, error } = await getSupabase().from("assets").insert(row).select("*");
   if (error) {
     await removeFiles([row.storage_path]); // 행을 못 넣었으면 파일도 치운다
@@ -113,6 +117,7 @@ export async function assetFillUrl(assetId: string, user: AppUser) {
 export async function assetFilled(assetId: string, user: AppUser) {
   const id = uuid(assetId, "그림 ID");
   const subjectId = await requireOwnRow(user, "assets", id);
+  await verifyUploaded([`${subjectId}/${id}`], "image");
   const { data, error } = await getSupabase().from("assets").update({ storage_path: `${subjectId}/${id}` }).eq("id", id).select("*");
   if (error) throwDatabaseError(error);
   return (data as Row[])[0]!;

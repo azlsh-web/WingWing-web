@@ -1,4 +1,5 @@
 import type { NextFunction, Request, RequestHandler, Response } from "express";
+import HttpError from "../utils/httpError";
 
 /**
  * 보안 기본값 (수업 12주차 "Test / Security / Quality" 대비).
@@ -28,18 +29,27 @@ export interface RateLimitOptions {
   windowMs: number;
   /** 테스트에서 시간을 바꿔 끼우려고 열어 둔 현재 시각 함수 */
   now?: () => number;
+  /** 무엇으로 셀지 (기본: 토큰 앞부분, 없으면 IP) */
+  key?: (req: Request) => string;
 }
+
+/** 토큰이 있으면 토큰으로, 없으면 IP로 (app.set("trust proxy")가 있어야 Render 뒤에서 진짜 IP) */
+const tokenOrIp = (req: Request) => {
+  const auth = req.header("authorization");
+  return auth ? `t:${auth.slice(-24)}` : `ip:${req.ip ?? "unknown"}`;
+};
+/** IP로만 센다 — 가짜 토큰을 바꿔 가며 보내 토큰별 제한을 피하는 것을 막는다 */
+export const byIp = (req: Request) => `ip:${req.ip ?? "unknown"}`;
 
 /**
  * 같은 사용자(토큰 앞부분, 없으면 IP)가 짧은 시간에 너무 많이 부르면 429.
  * 메모리에 세므로 서버가 하나일 때만 정확하다. Render 무료 한 대 기준이라 이걸로 충분하다.
  */
-export function rateLimit({ max, windowMs, now = Date.now }: RateLimitOptions): RequestHandler {
+export function rateLimit({ max, windowMs, now = Date.now, key: keyOf = tokenOrIp }: RateLimitOptions): RequestHandler {
   const hits = new Map<string, { count: number; resetAt: number }>();
   return (req: Request, res: Response, next: NextFunction) => {
     const t = now();
-    const auth = req.header("authorization");
-    const key = auth ? `t:${auth.slice(-24)}` : `ip:${req.ip ?? "unknown"}`;
+    const key = keyOf(req);
     let slot = hits.get(key);
     if (!slot || slot.resetAt <= t) {
       slot = { count: 0, resetAt: t + windowMs };
@@ -56,5 +66,47 @@ export function rateLimit({ max, windowMs, now = Date.now }: RateLimitOptions): 
     // 오래된 칸이 쌓이지 않게 가끔 치운다
     if (hits.size > 5000) for (const [k, v] of hits) if (v.resetAt <= t) hits.delete(k);
     next();
+  };
+}
+
+/**
+ * 민감한 경로에 붙이는 정해 둔 제한. 새 민감 경로는 직접 짜지 말고 여기 하나를 골라 붙인다 (docs/SECURITY.md).
+ * - upload: 업로드 URL 발급 (그림 붙여넣기를 여러 번 해도 넉넉하게, 자동 반복은 막게)
+ * - request: 열람 신청처럼 사람이 몇 번만 하는 일
+ */
+export const limits = {
+  upload: rateLimit({ max: 120, windowMs: 10 * 60_000 }),
+  request: rateLimit({ max: 5, windowMs: 10 * 60_000 }),
+};
+
+/**
+ * 실패 잠금 (무차별 대입 방어): 실패할 때만 fail(), 성공하면 succeed()로 지운다. max번 실패하면 lockMs 동안 check()가 429.
+ * 전체 요청 수와 따로 세는 이유: 무차별 대입은 "성공하지 못한 시도"가 쌓이는 것이다.
+ */
+export function failureLock({ max, lockMs, now = Date.now }: { max: number; lockMs: number; now?: () => number }) {
+  const fails = new Map<string, { count: number; resetAt: number }>();
+  const live = (key: string) => {
+    const slot = fails.get(key);
+    if (slot && slot.resetAt <= now()) fails.delete(key);
+    return fails.get(key);
+  };
+  return {
+    /** 잠겼으면 429 HttpError를 던진다 — 확인(비싼 일)을 하기 전에 부른다 */
+    check(key: string) {
+      const slot = live(key);
+      if (slot && slot.count >= max)
+        throw Object.assign(new HttpError(429, "실패가 너무 많아 잠시 막았어요. 잠시 뒤에 다시 해 주세요."), {
+          retryAfter: Math.max(1, Math.ceil((slot.resetAt - now()) / 1000)),
+        });
+    },
+    fail(key: string) {
+      const slot = live(key) ?? { count: 0, resetAt: now() + lockMs };
+      slot.count += 1;
+      fails.set(key, slot);
+      if (fails.size > 5000) for (const [k, v] of fails) if (v.resetAt <= now()) fails.delete(k);
+    },
+    succeed(key: string) {
+      fails.delete(key);
+    },
   };
 }

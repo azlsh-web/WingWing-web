@@ -6,14 +6,11 @@ import { supabase } from '../config/supabase';
 import { authAPIService } from '../services/authApi';
 import type { AppUser } from '../types/auth';
 
-type Result = { success: boolean; message: string; needsConfirmation?: boolean };
 type AuthValue = {
   user: AppUser | null;
   loading: boolean;
   authError: string;
   isAuthenticated: boolean;
-  login: (credentials: { email: string; password: string }) => Promise<Result>;
-  register: (data: { email: string; password: string; name: string }) => Promise<Result>;
   logout: () => Promise<void>;
   checkAuthStatus: () => Promise<AppUser>;
   isAdmin: () => boolean;
@@ -107,34 +104,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [queryClient]);
 
-  const login: AuthValue['login'] = async (credentials) => {
-    try {
-      await authAPIService.login(credentials);
-    } catch (error) {
-      // 가입 확인 대기 중에는 이메일 링크에 쓸 PKCE 검증값을 유지한다
-      return { success: false, message: messageOf(error) };
-    }
-    try {
-      await checkAuthStatus();
-      return { success: true, message: '로그인되었습니다.' };
-    } catch (error) {
-      await supabase?.auth.signOut({ scope: 'local' });
-      return { success: false, message: messageOf(error) };
-    }
-  };
-  const register: AuthValue['register'] = async (data) => {
-    try {
-      const result = await authAPIService.register(data);
-      if (result.session) await checkAuthStatus();
-      return {
-        success: true,
-        needsConfirmation: !result.session,
-        message: result.session ? '회원가입이 완료되었습니다.' : '가입 확인 메일을 확인한 뒤 로그인하세요.',
-      };
-    } catch (error) {
-      return { success: false, message: messageOf(error) };
-    }
-  };
+  // 로그인은 구글(아주대)만 — 이메일·비밀번호 로그인은 없앴다 (docs/SECURITY.md 2·3번: 비밀번호 무차별 대입·비밀번호 저장을 아예 없앤다)
   const logout = async () => {
     await authAPIService.logout();
     setUser(null);
@@ -150,8 +120,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         loading,
         authError,
         isAuthenticated: Boolean(user),
-        login,
-        register,
         logout,
         checkAuthStatus,
         isAdmin: () => user?.userType === 'admin',

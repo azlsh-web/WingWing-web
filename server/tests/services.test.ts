@@ -2,6 +2,9 @@ jest.mock("../src/config/supabase", () => ({
   ...jest.requireActual("../src/config/supabase"),
   getSupabase: jest.fn(),
 }));
+// 올라간 파일 검사는 tests/upload-policy.test.ts가 따로 본다 — 여기서는 "불렀는지"만
+jest.mock("../src/utils/uploadPolicy", () => ({ ...jest.requireActual("../src/utils/uploadPolicy"), verifyUploaded: jest.fn(async () => undefined) }));
+import { verifyUploaded } from "../src/utils/uploadPolicy";
 import { getSupabase } from "../src/config/supabase";
 import * as access from "../src/services/access.service";
 import * as accessRequests from "../src/services/access-requests.service";
@@ -266,6 +269,8 @@ describe("관리자 쓰기", () => {
     expect(up.uploads.map((u) => u.path)).toEqual([`${PUB}/materials/${up.id}.1`, `${PUB}/materials/${up.id}.2`]);
     const saved = await files.createMaterial(PUB, { id: up.id, name: "교재.pdf", has_file: true, storage_path: "evil" }, admin);
     expect(saved).toMatchObject({ storage_path: `${PUB}/materials/${up.id}`, subject_id: PUB });
+    // 행을 넣기 전에 올라간 원본을 자료 규칙으로 검사한다
+    expect(verifyUploaded).toHaveBeenCalledWith([`${PUB}/materials/${up.id}`], "material");
   });
   test("남의 과목 폴더 파일은 못 지운다", async () => {
     await expect(files.removeSubjectFiles(PUB, { paths: [`${ALIEN}/x`] }, admin)).rejects.toMatchObject({ statusCode: 403 });

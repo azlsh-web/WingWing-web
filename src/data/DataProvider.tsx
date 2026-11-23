@@ -34,8 +34,8 @@ function createPort(): DataPort {
       return data.session.user.id;
     },
     // 서버가 준 서명 업로드 토큰으로 Storage에 직접 (원본이 서버를 거치지 않게)
-    upload: async (path, token, blob) => {
-      const { error } = await sb.storage.from('assets').uploadToSignedUrl(path, token, blob, { contentType: blob.type || 'application/octet-stream' });
+    upload: async (path, token, blob, contentType) => {
+      const { error } = await sb.storage.from('assets').uploadToSignedUrl(path, token, blob, { contentType });
       if (error) throw new Error(`파일 올리기: ${error.message}`);
     },
   }));

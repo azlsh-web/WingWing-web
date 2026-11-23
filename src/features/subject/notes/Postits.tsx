@@ -9,7 +9,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { ImagePlus, Plus, Trash2 } from 'lucide-react';
-import { comparePosition } from '../../../core';
+import { acceptOf, comparePosition } from '../../../core';
 import { useData, useNoteImageUrls, useNotes, useRefreshSubject } from '../../../data/DataProvider';
 import type { BlockRevision, ContentBlock, NoteAnchor, SubjectSnapshot, TreeNode, UserNote } from '../../../types/schema';
 import { setPendingNote, usePendingNote } from './pendingNote';
@@ -129,7 +129,7 @@ function NoteTools({ onPick, onRemove, canPick }: { onPick: (f: File | null) => 
     <div className="pi-tools" onMouseLeave={() => setConfirm(false)}>
       {canPick && (
         <>
-          <input ref={file} type="file" accept="image/*" hidden onClick={(e) => e.stopPropagation()} onChange={(e) => { onPick(e.target.files?.[0] ?? null); e.target.value = ''; }} />
+          <input ref={file} type="file" accept={acceptOf('image')} hidden onClick={(e) => e.stopPropagation()} onChange={(e) => { onPick(e.target.files?.[0] ?? null); e.target.value = ''; }} />
           <button className="pi-del" aria-label="그림 붙이기" title="그림 붙이기 (Ctrl+V로도 돼요)" onClick={(e) => { e.stopPropagation(); file.current?.click(); }}>
             <ImagePlus size={13} aria-hidden />
           </button>
