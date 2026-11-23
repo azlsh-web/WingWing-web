@@ -1,0 +1,106 @@
+set +o emacs; export GIT_PAGER=cat GIT_TERMINAL_PROMPT=0 GIT_EDITOR=vi GIT_CONFIG_GLOBAL=~/practice/.gitconfig
+cd ~/practice/lab1120/foss-2026-2
+git branch
+echo 201610002 >> sid.txt
+ls ; git checkout main ; ls
+git pull
+ls
+git add sid.txt
+git commit -m "In main sid.txt add"
+git checkout SSH_A
+ls
+git merge main
+git status
+# (vi) README.md의 충돌 표시(<<<<<<<, =======, >>>>>>>)를 지우고 두 줄을 모두 남김 (:wq)
+sed -i '/^<<<<<<< /d;/^=======$/d;/^>>>>>>> /d' README.md
+git commit -a -m "conflict in READ.me resolved"
+cat README.md
+git checkout main
+head README.md
+git merge SSH_A
+git fetch
+git status
+git push
+git checkout SSH_A
+git status
+git push
+git push --set-upstream origin SSH_A
+git pull bugfix-A
+git pull origin/bugfix-A
+git pull origin bugfix-A
+branch
+git branch
+git branch bugfix-A
+git checkout bugfix-A
+git pull origin bugfix-A
+ls -al
+git branch
+git checkout main
+# (vi) .gitignore에 *.o *.bak *.out *.pdf *.mp4를 쓰고 :wq
+printf '*.o\n*.bak\n*.out\n*.pdf\n*.mp4\n' > .gitignore
+cat .gitignore
+git add .gitignore
+git commit -m "ignore file is added"
+git push
+# (vi) sid.txt 맨 아래에 이름을 쓰고 :wq
+echo "Hwanyong Lee" >> sid.txt
+git status
+git add sid.txt
+git diff
+git diff --staged
+git commit -m "sid.txt name add"
+cd ~/practice/lab1120
+mkdir GIT_TEST
+cd GIT_TEST
+mkdir aaa
+cd aaa
+git init
+echo 201610002 > sid.txt
+git add sid.txt
+git commit -m "initial commit"
+git log
+cat .git/config
+cd ..
+mkdir bbb
+cd bbb
+git clone ../aaa/.git
+cd aaa
+ls -al
+cat sid.txt
+cat .git/config
+# (vi) sid.txt 맨 아래에 줄을 더함 (:wq)
+echo "in bbb" >> sid.txt
+git add sid.txt
+git commit -m "in bbb"
+git push
+git config --global receive.denyCurrentBranch warn
+git push
+cd ~/practice/lab1120/foss-2026-2
+# (vi) sid.txt 맨 아래에 MAIN AAA를 쓰고 :wq
+echo "MAIN AAA" >> sid.txt
+git status
+git diff
+git add sid.txt
+git diff
+git diff --staged
+git reset sid.txt
+cat sid.txt
+git add sid.txt
+git restore sid.txt
+cat sid.txt
+# (vi) sid.txt 맨 아래에 BBB를 쓰고 :wq
+echo BBB >> sid.txt
+git add sid.txt
+git restore sid.txt
+cat sid.txt
+git log --oneline
+git stash
+# 수업은 해시 앞 몇 글자를 씀(git reset --hard 126531a). 기록은 해시 대신 커밋 메시지 "In main sid.txt add"로 찾은 해시를 씀
+git reset --hard $(git log --grep="In main sid.txt add" --format=%h)
+git log --oneline
+cat sid.txt
+git reset --hard ORIG_HEAD
+git log --oneline
+git stash pop
+cat sid.txt
+exit

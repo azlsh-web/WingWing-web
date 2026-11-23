@@ -1,0 +1,56 @@
+set +o emacs; export GIT_PAGER=cat GIT_TERMINAL_PROMPT=0 GIT_EDITOR=vi GIT_CONFIG_GLOBAL=~/practice/.gitconfig
+cd ~
+# 11/20 준비: 11/18 끝 상태를 ~/practice/lab1120에 만듦 (원격 = remote/foss-2026-2.git, 웹 대신 = web, 서버 작업 = foss-2026-2)
+rm -rf ~/practice/lab1120
+git config --global user.name "SangHyuk Lee"
+git config --global user.email "azlsh@ajou.ac.kr"
+git config --global color.ui auto
+mkdir -p ~/practice/lab1120/remote
+cd ~/practice/lab1120
+git init -q --bare -b main remote/foss-2026-2.git
+git clone -q remote/foss-2026-2.git web
+cd web
+cat > README.md
+## foss-2026-2
+
+2022111111
+이환용
+
+## 교수님
+
+이환용 교수님 - hwan@ajou.ac.kr
+
+## 내용
+
+이 프로젝트는 오픈소스SW입문 과목 실습 프로젝트입니다.
+
+### Lab 1113
+
+test test test
+
+* Line 1 WEB GIT.AJOU.AC.KR
+* Line 2
+* Line 3 DESKTOP PC
+* Line 4 FOSS
+__EOF__
+git add README.md
+git commit -q -m "Initial commit"
+git push -q -u origin main
+cd ..
+git clone -q remote/foss-2026-2.git foss-2026-2
+cd foss-2026-2
+git config pull.ff only
+git config pull.rebase false
+git config core.editor vi
+git branch SSH_A
+git checkout -q SSH_A
+sed -i '1i # SSH_A\n' README.md
+git commit -q -a -m "SSH_A br"
+git checkout -q main
+# (웹) bugfix-A 브랜치를 만들어 README 맨 위에 BUGFIX A를 쓰고, main에 merge request로 합침
+(cd ../web && git checkout -q -b bugfix-A && git push -q -u origin bugfix-A && sed -i '1i # BUGFIX A\n' README.md && git commit -q -am "Edit README.md in branch BUFIX-A" && git push -q && git checkout -q main && git merge -q --no-ff -m "conflict in READ.me resolved" bugfix-A && git push -q)
+git fetch -q
+git checkout -q SSH_A
+git status -sb
+git branch -a
+exit
