@@ -83,6 +83,45 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, focus
     return () => io.disconnect();
   }, [units, onActiveUnit]);
 
+  // 브라우저 확대·축소(창 크기가 바뀜)로 글이 다시 흐르면 보던 곳이 밀린다 → 맨 위에 보이던 블록을 같은 높이에 다시 맞춘다
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const sc: HTMLElement | null = el.closest<HTMLElement>('.col-scroll') ?? document.scrollingElement as HTMLElement | null;
+    if (!sc) return;
+    const topOf = () => (sc === document.scrollingElement ? 0 : sc.getBoundingClientRect().top);
+    let anchor: { node: Element; offset: number } | null = null;
+    let frame = 0;
+    let locked = false; // 다시 맞추는 동안에는 새 위치를 기억하지 않는다
+    const remember = () => {
+      if (locked) return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const top = topOf();
+        const node = [...el.querySelectorAll('[data-mark-block]')].find((n) => n.getBoundingClientRect().bottom > top + 1);
+        anchor = node ? { node, offset: node.getBoundingClientRect().top - top } : null;
+      });
+    };
+    const restore = () => {
+      if (!anchor?.node.isConnected) return;
+      locked = true;
+      cancelAnimationFrame(frame);
+      requestAnimationFrame(() => {
+        if (anchor) sc.scrollTop += anchor.node.getBoundingClientRect().top - topOf() - anchor.offset;
+        requestAnimationFrame(() => { locked = false; });
+      });
+    };
+    const scrollTarget: HTMLElement | Window = sc === document.scrollingElement ? window : sc;
+    scrollTarget.addEventListener('scroll', remember, { passive: true });
+    window.addEventListener('resize', restore);
+    remember();
+    return () => {
+      cancelAnimationFrame(frame);
+      scrollTarget.removeEventListener('scroll', remember);
+      window.removeEventListener('resize', restore);
+    };
+  }, [units]);
+
   useEffect(() => {
     if (focusUnitId) root.current?.querySelector(`[data-unit="${focusUnitId}"]`)?.scrollIntoView({ block: 'start' });
   }, [focusUnitId]);
