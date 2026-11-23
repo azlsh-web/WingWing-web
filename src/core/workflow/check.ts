@@ -131,6 +131,8 @@ export function checkResult(r: WfParsed, cfg: WfConfig): WfReport {
     if (q.format === 'ox' && q.choices.map((c) => c.text).join() !== 'O,X') err('문제.md', q.line, 'ox 선지는 O, X 순서여야 해요');
     q.choices.forEach((c, i) => {
       if (!c.explanation) err('문제.md', q.line, `${i + 1}번 선지의 해설이 비었어요`);
+      // 한 마디 해설은 공부에 도움이 안 된다는 피드백(2026-11-23) — 막지는 않고 사람이 보게 한다
+      else if (c.explanation.length < 25) warn('문제.md', q.line, `${i + 1}번 선지의 해설이 너무 짧아요 (${c.explanation.length}자) — 왜 그런지 근거를 적어 주세요`);
       if (c.review && !keys.has(c.review)) err('문제.md', q.line, `${i + 1}번 선지의 다시 볼 항목 ${c.review}가 없어요`);
     });
     checkFigures('문제.md', q.line, q.question);

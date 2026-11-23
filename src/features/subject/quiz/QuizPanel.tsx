@@ -13,6 +13,15 @@ import './QuizPanel.css';
 import { LeaveSolve } from './LeaveSolve';
 import { useSolveFocus } from './useSolveFocus';
 
+/** 선지 해설 아래 "관련 개념 보기" — 이 선지가 어느 개념에서 왔는지 펼쳐 바로 다시 읽게 한다.
+ *  펼치기 전에는 본문이 안 보이므로 정답을 미리 알려 주지 않는다. */
+function ReviewConcept({ snap, blockId, urls }: { snap: SubjectSnapshot; blockId: Id; urls: Map<string, string> }) {
+  const block = snap.blocks.find((b) => b.id === blockId);
+  const markdown = block ? snap.revisions[block.id]?.markdown : undefined;
+  if (!markdown) return null;
+  return <details className="solve-review"><summary>관련 개념 다시 보기</summary><Markdown markdown={markdown} resolveAsset={(k) => urls.get(k)} /></details>;
+}
+
 type Props = {
   snap: SubjectSnapshot; unitIds?: Set<Id>; scopeTitle: string; initialFilter: QuizFilter;
   layoutNote?: string; onCurrent?: (quiz: Quiz | undefined, graded: boolean) => void;
@@ -288,7 +297,7 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
         </div> : <ol className="solve-choices">{quiz.choices.map((c, i) => {
           const right = showAll && i === quiz.answerIndex;
           const wrong = picked.has(i) && i !== quiz.answerIndex;
-          return <li key={i}><button className={right ? 'right' : wrong ? 'wrong' : ''} disabled={busy || correct || (quiz.format === 'ox' && rows.length > 0) || picked.has(i)} aria-pressed={picked.has(i)} onClick={() => void choose(i, i === quiz.answerIndex)}><span className="solve-choice-no">{quiz.format === 'ox' ? c.text : i + 1}</span>{quiz.format !== 'ox' && <span>{c.text}</span>}</button>{(showAll || wrong) && c.explanation && <div className="solve-explanation"><Markdown markdown={c.explanation} resolveAsset={(k) => urls.get(k)} /></div>}</li>;
+          return <li key={i}><button className={right ? 'right' : wrong ? 'wrong' : ''} disabled={busy || correct || (quiz.format === 'ox' && rows.length > 0) || picked.has(i)} aria-pressed={picked.has(i)} onClick={() => void choose(i, i === quiz.answerIndex)}><span className="solve-choice-no">{quiz.format === 'ox' ? c.text : i + 1}</span>{quiz.format !== 'ox' && <span>{c.text}</span>}</button>{(showAll || wrong) && c.explanation && <div className="solve-explanation"><Markdown markdown={c.explanation} resolveAsset={(k) => urls.get(k)} />{c.reviewBlockId && <ReviewConcept snap={snap} blockId={c.reviewBlockId} urls={urls} />}</div>}</li>;
         })}</ol>}
         {/* 전체 해설이 정답 선지 해설과 같으면 두 번 보이지 않게 */}
         {showAll && quiz.explanation && quiz.explanation.trim() !== (quiz.answerIndex == null ? undefined : quiz.choices[quiz.answerIndex]?.explanation?.trim()) && <div className="solve-overall"><span className={result ?? ''}>{result ? symbols[result] : ''}</span><Markdown markdown={quiz.explanation} resolveAsset={(k) => urls.get(k)} /></div>}
