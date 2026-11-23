@@ -494,6 +494,4 @@ button.pi-quote:hover { color: var(--color-text); }
 .leave-pet { display: flex; align-items: flex-start; gap: var(--space-3); }
 .leave-bubble { margin: 0; padding: var(--space-3); border-radius: var(--radius-lg); background: var(--color-surface-2); line-height: 1.5; }
 
-.blank-toggle { border: 0; background: none; color: var(--color-text); font-size: var(--text-sm); padding: var(--space-1) var(--space-2); border-radius: var(--radius); cursor: pointer; }
-.blank-toggle:hover { background: var(--color-surface-2); }
-.blank-toggle[aria-pressed='true'] { background: var(--color-surface-2); color: var(--color-text); font-weight: 600; }
+.unit-rail .rail-blank[aria-pressed='true'] { color: var(--color-accent); border-color: var(--color-accent); }

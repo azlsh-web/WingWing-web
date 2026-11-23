@@ -3,10 +3,10 @@
  * v1 옛 과목: 테두리 없는 브릿지 글 → 개념 Box(그림 먼저). 🎧는 브릿지와 숨긴 구어체를 읽는다.
  */
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
-import { History, Pencil, Play } from 'lucide-react';
+import { History, Pencil, Play, SquareDashed } from 'lucide-react';
 import { DEFAULT_VOICE, isPetVoice, type BlockRevision, type ContentBlock, type Id, type MasteryStat, type PetVoice, type SubjectSnapshot, type TreeNode } from '../../../types/schema';
 import { ancestorsOf, isItemized, pageLabel, type Piece } from '../../../core';
-import { Markdown } from '../../../ui';
+import { BlankContext, Markdown } from '../../../ui';
 
 import type { Unit } from './content';
 import { UnitEdit, UnitHistory, UnitTitle } from './Edit';
@@ -143,6 +143,8 @@ function BlockFrame({ node, rev, part, subjectId, urls, onActive, onListen, with
   const { canEdit } = useSubjectView();
   const [mode, setMode] = useState<'view' | 'edit' | 'history'>('view');
   const done = () => setMode('view');
+  const [blank, setBlank] = useState(false); // 빈칸 연습: 이 블록의 굵은 핵심어를 가린다
+  const blankable = !!rev && (part === 'item' || part === 'concept');
   const label = part === 'bridge' ? '설명' : part === 'supplement' ? '펫쌤 설명' : part === 'item' ? '항목' : '개념';
   // 펫쌤 설명은 글만 있는 블록이라 브릿지 편집칸(설명)으로 고친다
   const blocks = part === 'bridge' || part === 'supplement' ? { bridge: rev } : { concept: rev };
@@ -150,12 +152,13 @@ function BlockFrame({ node, rev, part, subjectId, urls, onActive, onListen, with
   if (rev && mode === 'history') return <UnitHistory node={node} {...blocks} subjectId={subjectId} assets={urls} onDone={done} />;
   return (
     <div className={`blk blk-${part}`}>
-      {children}
-      {rev && (canEdit || onListen) && (
+      <BlankContext.Provider value={blank}>{children}</BlankContext.Provider>
+      {rev && (canEdit || onListen || blankable) && (
         <div className="unit-rail" aria-label={`${node.label} ${label} 도구`}>
           {canEdit && <button onClick={() => { onActive(); setMode('edit'); }} title={`${label} 고치기`} aria-label={`${node.label} ${label} 고치기`}><Pencil size={15} aria-hidden /></button>}
           {canEdit && <button onClick={() => { onActive(); setMode('history'); }} title={`${label} 버전 기록`} aria-label={`${node.label} ${label} 버전 기록`}><History size={15} aria-hidden /></button>}
           {onListen && <button className="rail-play" onClick={() => { onActive(); onListen(); }} title="이 블록부터 듣기" aria-label={`${node.label} ${label}부터 듣기`}><Play size={15} aria-hidden /></button>}
+          {blankable && <button className="rail-blank" aria-pressed={blank} onClick={() => { onActive(); setBlank((v) => !v); }} title={blank ? '빈칸 채우기 끄기' : '빈칸 채우기 (핵심어를 가려요)'} aria-label={`${node.label} ${label} 빈칸 채우기`}><SquareDashed size={15} aria-hidden /></button>}
         </div>
       )}
     </div>
@@ -216,17 +219,15 @@ function ConceptBox({ node, concept, snap, urls, onActive }: {
 }) {
   const subjectId = snap.subject.id;
   const add = useAddImageToBlock(subjectId, concept);
-  const [blank, setBlank] = useState(false); // 빈칸 연습: 형광펜 친 핵심어를 가린다
   return (
     <article className={`read-box ${add.over ? 'drop-over' : ''}`} data-unit={node.id} tabIndex={-1} onClick={onActive} {...add.handlers}>
       <header className="read-box-head">
         <UnitTitle node={node} />
-        {concept && <button type="button" className="blank-toggle" aria-pressed={blank} title="핵심어를 가리고 눌러서 확인해요" onClick={() => setBlank((v) => !v)}>빈칸 연습</button>}
       </header>
       {concept ? (
         <>
           <MediaList keys={concept.mediaKeys} assets={snap.assets} urls={urls} />
-          <div data-mark-block={concept.blockId}><Markdown blank={blank} markdown={stripShown(concept.markdown, concept.mediaKeys)} resolveAsset={(k) => urls.get(k)} /></div>
+          <div data-mark-block={concept.blockId}><Markdown markdown={stripShown(concept.markdown, concept.mediaKeys)} resolveAsset={(k) => urls.get(k)} /></div>
           {add.busy && <p className="read-paste-hint" role="status">그림 올리는 중…</p>}
         </>
       ) : <p className="muted">아직 내용이 없어요.</p>}
@@ -293,12 +294,10 @@ function ItemsBox({ unit, snap, urls, onActive, onListen }: {
   const { node, blocks } = unit;
   const subjectId = snap.subject.id;
   const add = useAddImageToBlock(subjectId, unit.concept);
-  const [blank, setBlank] = useState(false); // 빈칸 연습: 굵게 표시한 핵심어를 가린다
   return (
     <article className={`read-box read-items ${add.over ? 'drop-over' : ''}`} data-unit={node.id} tabIndex={-1} onClick={onActive} {...add.handlers}>
       <header className="read-box-head">
         <UnitTitle node={node} />
-        <button type="button" className="blank-toggle" aria-pressed={blank} title="굵게 표시된 핵심어를 가리고, 눌러서 확인해요" onClick={() => setBlank((v) => !v)}>빈칸 연습</button>
       </header>
       {blocks.items.map((item, i) => (
         <Fragment key={item.block.id}>
@@ -307,7 +306,7 @@ function ItemsBox({ unit, snap, urls, onActive, onListen }: {
           <BlockFrame node={node} rev={item.rev} part="item" subjectId={subjectId} urls={urls} onActive={onActive} withTitle={i === 0}>
             <div className="read-item">
               <MediaList keys={item.rev.mediaKeys} assets={snap.assets} urls={urls} />
-              <div data-mark-block={item.block.id}><Markdown blank={blank} markdown={stripShown(item.rev.markdown, item.rev.mediaKeys)} resolveAsset={(k) => urls.get(k)} /></div>
+              <div data-mark-block={item.block.id}><Markdown markdown={stripShown(item.rev.markdown, item.rev.mediaKeys)} resolveAsset={(k) => urls.get(k)} /></div>
               <Sources rev={item.rev} snap={snap} />
             </div>
           </BlockFrame>

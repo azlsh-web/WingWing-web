@@ -195,6 +195,9 @@ function Terminal({ text }: { text: string }) {
   );
 }
 
+/** 빈칸 연습을 켠 블록 안의 글에 알린다 (블록마다 따로 켠다) */
+export const BlankContext = createContext(false);
+
 /** 빈칸 연습: 글자는 그대로 두고(펜 위치가 어긋나지 않게) 색만 가린다. 눌러서 확인하고, 다시 누르면 가린다 */
 function BlankMark({ children, as: Tag = 'mark' }: { children?: ReactNode; as?: 'mark' | 'strong' }) {
   const [shown, setShown] = useState(false);
@@ -211,7 +214,9 @@ function BlankMark({ children, as: Tag = 'mark' }: { children?: ReactNode; as?: 
   );
 }
 
-export function Markdown({ markdown, resolveAsset, blank }: { markdown: string; resolveAsset?: (key: string) => string | undefined; blank?: boolean }) {
+export function Markdown({ markdown, resolveAsset, blank: blankProp }: { markdown: string; resolveAsset?: (key: string) => string | undefined; blank?: boolean }) {
+  const inBlank = useContext(BlankContext);
+  const blank = blankProp ?? inBlank;
   return (
     <div className="ui-markdown">
       <ReactMarkdown
