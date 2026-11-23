@@ -1,7 +1,8 @@
 import type { ProfileRow } from "./database.types";
 
-/** canView = 관리자이거나 열람 신청이 승인됨(access_grants) */
-export function profileResponse(row: ProfileRow, canView = false) {
+/** canView = 관리자이거나 아주대 계정. canMake = 관리자이거나 만들기 신청이 승인됨(access_grants) — 만들기는 열람 위에만 */
+export function profileResponse(row: ProfileRow, canView = false, canMake = false) {
+  const admin = row.user_type === "admin";
   return {
     id: row.id,
     email: row.email,
@@ -12,7 +13,8 @@ export function profileResponse(row: ProfileRow, canView = false) {
     provider: row.provider,
     userType: row.user_type,
     isActive: row.is_active,
-    canView: row.user_type === "admin" || canView,
+    canView: admin || canView,
+    canMake: admin || (canView && canMake),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };

@@ -2,7 +2,7 @@ import { Router } from "express";
 import { isAuthenticated, requireApproved } from "../middleware/auth.middleware";
 import * as controller from "../controllers/subjects.controller";
 import { limits } from "../middleware/security.middleware";
-// 과목 열람과 그 과목의 내 기록 — 열람 권한이 있는 사람(승인된 신청 또는 관리자)
+// 과목 열람과 그 과목의 내 기록 — 열람 권한이 있는 사람(아주대 계정 또는 관리자, 승인 없음)
 const router = Router();
 router.use(isAuthenticated, requireApproved);
 router.get("/", controller.list);

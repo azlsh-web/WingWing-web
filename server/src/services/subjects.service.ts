@@ -1,4 +1,4 @@
-/** 과목 열람 (승인된 사람) */
+/** 과목 열람 (아주대 계정) */
 import { BUCKET, getSupabase, throwDatabaseError } from "../config/supabase";
 import type { AppUser } from "../types/auth.types";
 import type { Row } from "../types/database.types";

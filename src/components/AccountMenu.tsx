@@ -1,5 +1,5 @@
 /**
- * ⚙️ 설정 안의 계정 칸: 내 이름 · 닉네임 바꾸기 · (관리자) 관리 모드 켜기·끄기 · 📋 관리 화면 · 로그아웃.
+ * ⚙️ 설정 안의 계정 칸: 내 이름 · 닉네임 바꾸기 · (만들기 권한 없으면) 🪄 만들기 신청 · (관리자) 관리 모드 켜기·끄기 · 📋 관리 화면 · 로그아웃.
  * 화면 모서리에는 아무것도 띄우지 않는다 — 관리자도 친구들과 같은 화면을 보고, 관리 일은 ⚙️ 안에서만.
  * ⚙️ 설정은 3열 패널: 학습 화면은 SettingsPanel 아래에 AccountItems, 홈은 AccountSettings(앱 셸이 넘긴다).
  */
@@ -40,7 +40,7 @@ function AdminItems({ admin }: { admin: AdminControls }) {
         <i className="acct-knob" aria-hidden />
       </button>
       <button type="button" role="menuitem" className="acct-btn" onClick={() => navigate('/admin')}>
-        <span><strong>📋 개발자 화면{waiting > 0 && <span className="header-badge" aria-label={`열람 신청 대기 ${waiting}건`}>{waiting}</span>}</strong><small>🪄 마술봉 · 열람 신청 · 사람 · 문제 신고</small></span>
+        <span><strong>📋 개발자 화면{waiting > 0 && <span className="header-badge" aria-label={`만들기 신청 대기 ${waiting}건`}>{waiting}</span>}</strong><small>🪄 마술봉 · 만들기 신청 · 사람 · 문제 신고</small></span>
       </button>
     </>
   );
@@ -56,6 +56,12 @@ export function AccountItems({ admin }: { admin?: AdminControls }) {
       <button type="button" role="menuitem" className="acct-btn" onClick={() => setNicking(true)}>
         <span><strong>✍️ 닉네임 바꾸기</strong><small>내가 만든 문제에 붙는 이름</small></span>
       </button>
+      {/* 열람은 아주대 계정이면 바로, 🪄 만들기는 신청 → 관리자 승인 (2026-11-23) */}
+      {!user.canMake && (
+        <button type="button" role="menuitem" className="acct-btn" onClick={() => navigate('/make-request')}>
+          <span><strong>🪄 만들기 신청</strong><small>내 과목을 만들고 자료로 채우기 — 관리자가 승인하면 열려요</small></span>
+        </button>
+      )}
       {admin && isAdmin() && <AdminItems admin={admin} />}
       <button type="button" role="menuitem" className="acct-btn" onClick={() => void logout().then(() => navigate('/login'))}>
         <span><strong>로그아웃</strong></span>
