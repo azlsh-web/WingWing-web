@@ -207,3 +207,21 @@ describe('슬라이드 빠짐 (2026-11-16)', () => {
     expect(report.warnings.map((w) => w.message).join()).toContain('노트 4쪽이 어느 항목의 출처에도 없어요');
   });
 });
+
+describe('해설 품질 경고', () => {
+  it('오답이 "맞아요", 정답이 "맞아요"뿐, 5지에 전체 해설이 없으면 경고한다', () => {
+    const bad = `Q mc5 | a1
+지문이에요.
+- [ ] 가 | 맞아요. 이게 정답이에요 진짜로
+- [x] 나 | 맞아요.
+- [ ] 다 | 다른 개념의 설명이라서 지문과 달라요 정말로요
+- [ ] 라 | 다른 개념의 설명이라서 지문과 달라요 정말로요
+- [ ] 마 | 다른 개념의 설명이라서 지문과 달라요 정말로요
+`;
+    const { report } = readResult({ skeleton, supplements, quizzes: bad }, cfg);
+    const msgs = report.warnings.map((w) => w.message).join('\n');
+    expect(msgs).toContain('1번 오답 선지의 해설이 정답을 알려 주거나');
+    expect(msgs).toContain('2번 정답 선지의 해설이 "맞아요" 뿐');
+    expect(msgs).toContain('5지에는 전체 해설');
+  });
+});
