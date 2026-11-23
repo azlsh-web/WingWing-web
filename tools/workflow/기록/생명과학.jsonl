@@ -60,3 +60,7 @@
 {"at":"2026-11-22T20:04:08.482Z","step":"pets","chapter":"9장","ok":true,"jobId":"165bad14-317c-4f0f-8443-b64b89ed06f1","blocks":405,"removed":405}
 {"at":"2026-11-22T20:04:12.777Z","step":"emphasis","chapter":"9장","ok":true,"jobId":"b12af66f-a8b5-4c00-98c7-90383e245e9f","blocks":6,"removed":0}
 {"at":"2026-11-22T20:04:24.540Z","step":"register","chapter":"9장","ok":true,"materials":2,"lectures":1}
+{"at":"2026-11-23T03:03:58.169Z","step":"apply","chapter":"7장","ok":true,"jobId":"e896d0ec-0e44-4049-ba52-7e3a4c5f1b2a","ms":8673,"bytes":172521,"stats":{"units":8,"items":55,"supplements":189,"lectureNotes":105,"byVoice":{"ttak":63,"dajeong":63,"yaya":63},"quizzes":139,"covered":55,"byFormat":{"ox":55,"mc3":53,"mc5":31},"coveredByFormat":{"ox":55,"mc3":55,"mc5":55}},"warnings":0,"note":"소주제(> 줄) 반영 재올림"}
+{"at":"2026-11-23T03:04:07.940Z","step":"apply","chapter":"8장","ok":true,"jobId":"5f8a6ec3-4ec6-4da1-8094-63d48938f8a6","ms":6767,"bytes":190568,"stats":{"units":8,"items":42,"supplements":150,"lectureNotes":108,"byVoice":{"ttak":50,"dajeong":50,"yaya":50},"quizzes":132,"covered":42,"byFormat":{"ox":42,"mc3":44,"mc5":46},"coveredByFormat":{"ox":42,"mc3":42,"mc5":42}},"warnings":0,"note":"소주제(> 줄) 반영 재올림"}
+{"at":"2026-11-23T03:04:22.639Z","step":"register","chapter":"7장","ok":true,"materials":2,"lectures":1}
+{"at":"2026-11-23T03:04:30.731Z","step":"register","chapter":"8장","ok":true,"materials":2,"lectures":2}
