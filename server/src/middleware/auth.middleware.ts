@@ -1,6 +1,7 @@
 import type { RequestHandler } from "express";
 import { getSupabase, throwDatabaseError } from "../config/supabase";
-import { profileResponse } from "../types/auth.types";
+import { profileResponse, type AppUser } from "../types/auth.types";
+import { cachedAuth } from "./auth-cache";
 import type { ProfileRow } from "../types/database.types";
 import HttpError from "../utils/httpError";
 import asyncHandler from "../utils/asyncHandler";
@@ -15,13 +16,25 @@ export const defaultNickname = (email: string, ...names: (string | null | undefi
 };
 export const isAjou = (email: unknown) => typeof email === "string" && /@ajou\.ac\.kr$/i.test(email.trim());
 
-export const isAuthenticated = asyncHandler(async (req, _res, next) => {
+export const isAuthenticated = asyncHandler(async (req, res, next) => {
   // [이론: HTTP의 무상태성·토큰] 매 요청의 증표를 읽습니다. Bearer 형식만 맞는다고 인증된 것은 아닙니다.
   const match = req.get("authorization")?.match(/^Bearer\s+(\S+)$/i);
   if (!match) throw new HttpError(401, "로그인이 필요합니다.");
+  const token = match[1]!;
+  const started = performance.now();
+  // 같은 토큰의 확인 결과는 만료까지 기억한다 (auth-cache.ts). 처음 한 번만 Supabase에 묻는다
+  const { user, hit } = await cachedAuth(token, () => loadAuth(token));
+  // 고치기 전후를 브라우저 개발자 도구(Network → Timing)에서 비교하려고 남긴다
+  res.setHeader("Server-Timing", `auth;dur=${(performance.now() - started).toFixed(1)};desc="${hit ? "hit" : "miss"}"`);
+  req.auth = user;
+  next();
+});
+
+/** 토큰 하나를 Supabase로 확인하고 프로필·열람 권한을 읽는다 (예전 isAuthenticated 본문 그대로) */
+async function loadAuth(token: string): Promise<AppUser> {
   const db = getSupabase();
   // [이론: JWT 검증] Supabase Auth에 검증을 맡깁니다. 디코딩한 값만으로 신원을 인정하지 않습니다.
-  const { data, error } = await db.auth.getUser(match[1]);
+  const { data, error } = await db.auth.getUser(token);
   if (error) {
     if (!error.status || error.status >= 500)
       throw new HttpError(503, "인증 서버에 연결할 수 없습니다.");
@@ -70,9 +83,8 @@ export const isAuthenticated = asyncHandler(async (req, _res, next) => {
   }
   // 아주대 계정만 (관리자 빼고): 옛 익명 계정·다른 이메일로 가입한 계정은 승인돼 있어도 못 본다
   if (profile.user_type !== "admin" && !isAjou(profile.email)) canView = false;
-  req.auth = profileResponse(profile, canView);
-  next();
-});
+  return profileResponse(profile, canView);
+}
 /** 열람 신청이 승인된 사람(또는 관리자)만 — 과목 열람·자기 기록 */
 export const requireApproved: RequestHandler = (req, _res, next) => {
   if (!req.auth?.canView)

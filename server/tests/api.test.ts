@@ -14,6 +14,7 @@ import request from "supertest";
 import createApp from "../src/app";
 import { getSupabase } from "../src/config/supabase";
 import { defaultNickname } from "../src/middleware/auth.middleware";
+import { clearAuthCache } from "../src/middleware/auth-cache";
 import * as accessRequests from "../src/services/access-requests.service";
 import * as records from "../src/services/records.service";
 import * as subjects from "../src/services/subjects.service";
@@ -51,6 +52,7 @@ const asUser = (canView: boolean, userType: "user" | "admin" = "user") => {
 };
 beforeEach(() => {
   jest.clearAllMocks();
+  clearAuthCache(); // 테스트마다 다른 사람으로 들어오므로 기억을 비운다
   jest.mocked(getSupabase).mockReturnValue(client as unknown as ReturnType<typeof getSupabase>);
   client.auth.getUser.mockResolvedValue({ data: { user: { id: profile.id } }, error: null });
   asUser(false);
@@ -181,6 +183,9 @@ test("프로필 응답에는 UUID와 camelCase 역할·열람 권한이 있다",
   expect(response.body.data.user).not.toHaveProperty("password");
   expect(client.auth.getUser).toHaveBeenCalledWith("token");
   asUser(true);
+  // 서버 밖에서 생긴 권한은 기억을 비우기 전(토큰 만료 전)에는 옛 값 — 서버 API로 바꾸면 비운다
+  expect((await request(app).get("/api/auth/me").set("Authorization", "Bearer token")).body.data.user.canView).toBe(false);
+  clearAuthCache();
   expect((await request(app).get("/api/auth/me").set("Authorization", "Bearer token")).body.data.user.canView).toBe(true);
 });
 test("승인 전에도 열람 신청과 내 신청 보기는 된다", async () => {
@@ -218,4 +223,50 @@ test("없는 경로·서버가 다루지 않는 일은 404", async () => {
 test("오류 응답 모양은 실습과 같다", async () => {
   const result = await request(app).get("/api/subjects");
   expect(result.body).toEqual({ success: false, message: "로그인이 필요합니다.", error: { message: "로그인이 필요합니다." } });
+});
+
+// ── 로그인 확인 기억 (auth-cache.ts, 2026-11-23)
+test("같은 토큰은 두 번째 요청부터 Supabase에 다시 묻지 않는다", async () => {
+  asUser(true);
+  jest.mocked(subjects.listSubjects).mockResolvedValue([]);
+  const first = await request(app).get("/api/subjects").set("Authorization", "Bearer cached-token");
+  const second = await request(app).get("/api/subjects").set("Authorization", "Bearer cached-token");
+  expect(first.status).toBe(200);
+  expect(second.status).toBe(200);
+  expect(client.auth.getUser).toHaveBeenCalledTimes(1);
+  expect(first.headers["server-timing"]).toContain('desc="miss"');
+  expect(second.headers["server-timing"]).toContain('desc="hit"');
+});
+test("다른 토큰은 따로 확인한다", async () => {
+  asUser(true);
+  jest.mocked(subjects.listSubjects).mockResolvedValue([]);
+  await request(app).get("/api/subjects").set("Authorization", "Bearer token-a");
+  await request(app).get("/api/subjects").set("Authorization", "Bearer token-b");
+  expect(client.auth.getUser).toHaveBeenCalledTimes(2);
+});
+test("실패한 확인은 기억하지 않는다", async () => {
+  client.auth.getUser.mockResolvedValueOnce({ data: { user: null }, error: { status: 401 } });
+  expect((await request(app).get("/api/subjects").set("Authorization", "Bearer bad-then-good")).status).toBe(401);
+  asUser(true);
+  jest.mocked(subjects.listSubjects).mockResolvedValue([]);
+  expect((await request(app).get("/api/subjects").set("Authorization", "Bearer bad-then-good")).status).toBe(200);
+});
+test("열람 신청을 승인하면 기억을 비워 다시 확인한다", async () => {
+  asUser(false);
+  expect((await request(app).get("/api/subjects").set("Authorization", "Bearer friend")).status).toBe(403);
+  asUser(true, "admin");
+  jest.mocked(accessRequests.approveAccessRequest).mockResolvedValue({} as never);
+  await request(app).post("/api/access-requests/1/approve").set("Authorization", "Bearer admin");
+  asUser(true);
+  jest.mocked(subjects.listSubjects).mockResolvedValue([]);
+  expect((await request(app).get("/api/subjects").set("Authorization", "Bearer friend")).status).toBe(200);
+});
+test("관리자 권한을 거두면 바로 반영된다", async () => {
+  asUser(true, "admin");
+  jest.mocked(users.getAllUsers).mockResolvedValue([] as never);
+  expect((await request(app).get("/api/users/all").set("Authorization", "Bearer was-admin")).status).toBe(200);
+  jest.mocked(users.changeUserType).mockResolvedValue({} as never);
+  await request(app).put("/api/users/22222222-2222-4222-8222-222222222222/type").set("Authorization", "Bearer was-admin").send({ userType: "user" });
+  asUser(true, "user");
+  expect((await request(app).get("/api/users/all").set("Authorization", "Bearer was-admin")).status).toBe(403);
 });

@@ -22,9 +22,15 @@ export default function createApp(): Express {
     cors({
       origin: origins,
       allowedHeaders: ["Content-Type", "Authorization"],
+      exposedHeaders: ["Server-Timing"],
       credentials: false,
     }),
   );
+  // 다른 주소(Vercel)의 화면에서도 개발자 도구가 Server-Timing을 보여 주게
+  app.use((_req, res, next) => {
+    res.setHeader("Timing-Allow-Origin", origins.join(", "));
+    next();
+  });
   // 실습은 100kb. 🪄 반영 계획(apply_plan)·교재 쪽 글자(materials.pages)가 커서 늘린다
   app.use(express.json({ limit: "25mb" }));
   app.get("/health", (_req, res) => {
