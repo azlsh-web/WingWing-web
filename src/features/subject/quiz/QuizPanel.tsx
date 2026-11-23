@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from
 import { Star } from 'lucide-react';
 import type { QuizFilter } from '../../../app/contracts';
 import { lastResult, quizBuckets, solvesOf, tallySolves, unitsInScope, buildTree, type QuizSet } from '../../../core';
-import { useData, useRefreshSubject } from '../../../data/DataProvider';
+import { useData, usePatchSnapshot } from '../../../data/DataProvider';
 import { DEFAULT_VOICE, type Id, type Quiz, type QuizAttempt, type QuizFormat, type SubjectSnapshot } from '../../../types/schema';
 import { Button, Markdown, Modal, useToast } from '../../../ui';
 import { MediaList } from '../images';
@@ -58,7 +58,7 @@ const gulp = (b: Element | undefined) => b?.animate([{ transform: 'none' }, { tr
 export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent, onClose, onlyIds, title, onMore, urls, format, set, onPeek, onConcept, openBook = false, peekAsk = 0, peekByPet = true }: Props) {
   const panel = useSolveFocus();
   const port = useData();
-  const refresh = useRefreshSubject();
+  const patchSnap = usePatchSnapshot();
   const toast = useToast();
   const pet = PETS[useSubjectView().voice ?? DEFAULT_VOICE];
   // C5의 간식 계약이 들어오기 전에도 같은 화면으로 동작한다.
@@ -74,8 +74,6 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
   const [localAttempts, setLocalAttempts] = useState<QuizAttempt[]>([]);
   const [at, setAt] = useState(0);
   const [ended, setEnded] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const lock = useRef(false);
   const [peekUntil, setPeekUntil] = useState(0);
   const [confirm, setConfirm] = useState(false);
   const [askPeek, setAskPeek] = useState(false);
@@ -168,20 +166,26 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
     if (quiz) setSessions((prev) => ({ ...prev, [quiz.id]: { ...prev[quiz.id]!, ...values } }));
   }
   async function choose(index: number | null, isCorrect: boolean) {
-    if (!quiz || !session || lock.current || correct || (quiz.format === 'ox' && rows.length > 0) || (index !== null && picked.has(index))) return;
-    lock.current = true; setBusy(true);
+    if (!quiz || !session || correct || (quiz.format === 'ox' && rows.length > 0) || (index !== null && picked.has(index))) return;
+    // 고르는 순간 정답·오답을 먼저 보여 주고(임시 줄), 저장은 뒤에서 한다. 저장을 기다리면 누를 때마다 1~2초 멈췄다
+    const input = { quizId: quiz.id, solveId: session.solveId, selectedChoice: index, isCorrect, peeked: session.peeked, contentHash: quiz.contentHash };
+    const temp: QuizAttempt = { ...input, id: `tmp-${crypto.randomUUID()}`, userId: '', at: new Date().toISOString() };
+    const subjectId = quiz.subjectId;
+    setLocalAttempts((prev) => [...prev, temp]);
     try {
-      const row = await port.addAttempt({ quizId: quiz.id, solveId: session.solveId, selectedChoice: index, isCorrect, peeked: session.peeked, contentHash: quiz.contentHash });
-      setLocalAttempts((prev) => [...prev, row]);
-      void refresh(quiz.subjectId).catch(() => toast('기록은 저장했어요. 목록을 다시 불러오지 못했어요.', 'error'));
-    } catch { toast('저장하지 못했어요. 선지를 다시 골라 주세요.', 'error'); }
-    finally { lock.current = false; setBusy(false); }
+      const row = await port.addAttempt(input);
+      setLocalAttempts((prev) => prev.map((a) => (a.id === temp.id ? row : a)));
+      patchSnap.addAttempt(subjectId, row); // 과목 전체를 다시 받지 않는다 (홈 통계·오답노트도 이 캐시를 본다)
+    } catch {
+      setLocalAttempts((prev) => prev.filter((a) => a.id !== temp.id));
+      toast('저장하지 못했어요. 선지를 다시 골라 주세요.', 'error');
+    }
   }
   // 3지·5지를 못 맞힌 채 다음 → 정답을 띄운다. 정답을 골라야 넘어간다
   const mustPick = !!quiz && !!session && rows.length > 0 && !correct && (quiz.format === 'mc3' || quiz.format === 'mc5');
   function move(direction: number) {
     if (turn) { skipTurn(); return; }
-    if (busy || !quiz || !session) return;
+    if (!quiz || !session) return;
     if (direction > 0 && mustPick) {
       if (!session.reveal) patch({ reveal: true });
       // 정답 선지로 초점 — Enter 한 번이면 고르고 다음으로
@@ -203,7 +207,7 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
   }
   // 컨닝: 누르면 먼저 묻는다(남은 횟수). 다 쓰면 열리지 않는다. 확인해서 실제로 봤을 때만 peeked
   function openPeek() {
-    if (openBook || !quiz || !session || busy || ended || correct) return;
+    if (openBook || !quiz || !session || ended || correct) return;
     if (peek) { setPeekUntil(0); return; }
     if (session.peeksLeft <= 0) return;
     setAskPeek(true);
@@ -249,7 +253,7 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
   const phoneStart = Math.max(0, Math.min(unitAt - 1, unitQuestions.length - 3));
   const Snack = <>{snack ? <img src={snack.img} alt={snack.name} /> : <span aria-label="간식">🍪</span>}</>;
 
-  return <section className={`solve ${peek ? 'is-peeking' : ''}`} aria-label="문제 풀이" aria-busy={busy} ref={panel} onKeyDown={onKey}>
+  return <section className={`solve ${peek ? 'is-peeking' : ''}`} aria-label="문제 풀이" ref={panel} onKeyDown={onKey}>
     {peek && <div className="solve-peek-clock" role="progressbar" aria-label="개념 보기 남은 시간" ><span key={peekUntil} style={{ animationDuration: `${PEEK_MS}ms` }} /></div>}
     {/* 폰: 컨닝하는 동안 화면 전체가 그 단원 개념(묻는 항목 강조)이 된다. 시간이 끝나기 전에 돌아올 수 있게 */}
     {peek && peekByPet && <button type="button" className="solve-peek-back" onClick={() => setPeekUntil(0)}>문제로 돌아가기</button>}
@@ -293,11 +297,11 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
         {quiz.format === 'short' ? <div className="solve-short">
           <input className="ui-input" aria-label="내 답" value={session.answer} disabled={rows.length > 0 || session.reveal} onChange={(e) => patch({ answer: e.target.value })} />
           {!session.reveal && !rows.length && <Button onClick={() => patch({ reveal: true })}>답 비교하기</Button>}
-          {(session.reveal || rows.length > 0) && <><p>{quiz.acceptedAnswers?.join(', ') || '해설 참고'}</p>{!rows.length && <div className="qp-row"><Button disabled={busy} onClick={() => void choose(null, true)}>O</Button><Button disabled={busy} onClick={() => void choose(null, false)}>X</Button></div>}</>}
+          {(session.reveal || rows.length > 0) && <><p>{quiz.acceptedAnswers?.join(', ') || '해설 참고'}</p>{!rows.length && <div className="qp-row"><Button onClick={() => void choose(null, true)}>O</Button><Button onClick={() => void choose(null, false)}>X</Button></div>}</>}
         </div> : <ol className="solve-choices">{quiz.choices.map((c, i) => {
           const right = showAll && i === quiz.answerIndex;
           const wrong = picked.has(i) && i !== quiz.answerIndex;
-          return <li key={i}><button className={right ? 'right' : wrong ? 'wrong' : ''} disabled={busy || correct || (quiz.format === 'ox' && rows.length > 0) || picked.has(i)} aria-pressed={picked.has(i)} onClick={() => void choose(i, i === quiz.answerIndex)}><span className="solve-choice-no">{quiz.format === 'ox' ? c.text : i + 1}</span>{quiz.format !== 'ox' && <span>{c.text}</span>}</button>{(showAll || wrong) && c.explanation && <div className="solve-explanation"><Markdown markdown={c.explanation} resolveAsset={(k) => urls.get(k)} />{c.reviewBlockId && <ReviewConcept snap={snap} blockId={c.reviewBlockId} urls={urls} />}</div>}</li>;
+          return <li key={i}><button className={right ? 'right' : wrong ? 'wrong' : ''} disabled={correct || (quiz.format === 'ox' && rows.length > 0) || picked.has(i)} aria-pressed={picked.has(i)} onClick={() => void choose(i, i === quiz.answerIndex)}><span className="solve-choice-no">{quiz.format === 'ox' ? c.text : i + 1}</span>{quiz.format !== 'ox' && <span>{c.text}</span>}</button>{(showAll || wrong) && c.explanation && <div className="solve-explanation"><Markdown markdown={c.explanation} resolveAsset={(k) => urls.get(k)} />{c.reviewBlockId && <ReviewConcept snap={snap} blockId={c.reviewBlockId} urls={urls} />}</div>}</li>;
         })}</ol>}
         {/* 전체 해설이 정답 선지 해설과 같으면 두 번 보이지 않게 */}
         {showAll && quiz.explanation && quiz.explanation.trim() !== (quiz.answerIndex == null ? undefined : quiz.choices[quiz.answerIndex]?.explanation?.trim()) && <div className="solve-overall"><span className={result ?? ''}>{result ? symbols[result] : ''}</span><Markdown markdown={quiz.explanation} resolveAsset={(k) => urls.get(k)} /></div>}
@@ -305,7 +309,7 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
         
       </article>}
     </div>
-    {!ended && quiz && <footer className="solve-nav" ref={nav}><Button variant="ghost" disabled={busy || at === 0 || ended} onClick={() => move(-1)}>‹ 이전</Button><Button variant="ghost" aria-label="개념으로 돌아가기" onClick={() => setConfirm(true)}>📖</Button><Button variant="primary" disabled={busy || ended || !quiz || (mustPick && !!session?.reveal)} onClick={() => move(1)}>다음 ›</Button></footer>}
+    {!ended && quiz && <footer className="solve-nav" ref={nav}><Button variant="ghost" disabled={at === 0 || ended} onClick={() => move(-1)}>‹ 이전</Button><Button variant="ghost" aria-label="개념으로 돌아가기" onClick={() => setConfirm(true)}>📖</Button><Button variant="primary" disabled={ended || !quiz || (mustPick && !!session?.reveal)} onClick={() => move(1)}>다음 ›</Button></footer>}
     {/* 📖·×로 나가도 머리줄 버튼과 같은 팝업·같은 기능(개념으로) */}
     <LeaveSolve open={confirm} onStay={() => setConfirm(false)} onLeave={leave} />
     <Modal open={askPeek} title="컨닝할까요?" onClose={() => setAskPeek(false)} actions={<><Button onClick={() => setAskPeek(false)}>취소</Button><Button variant="primary" onClick={startPeek}>볼래요</Button></>}><p>이 문제가 묻는 개념을 {PEEK_MS / 1000}초 보여 줘요. 남은 횟수 <b>{peeksLeft}</b> / {PEEKS}</p></Modal>
@@ -313,19 +317,22 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
 }
 
 function CardTools({ quiz, snap }: { quiz: Quiz; snap: SubjectSnapshot }) {
-  const port = useData(); const refresh = useRefreshSubject(); const toast = useToast();
+  const port = useData(); const patchSnap = usePatchSnapshot(); const toast = useToast();
   const [busy, setBusy] = useState(false);
   const starred = snap.quizStates.find((s) => s.quizId === quiz.id)?.bookmarked ?? false;
   async function star() {
+    // 누르는 순간 별을 바꾸고 저장은 뒤에서 — 못 하면 되돌린다 (저장 중에는 한 번 더 못 누르게 해 순서가 꼬이지 않게)
+    const prev = snap.quizStates.find((s) => s.quizId === quiz.id);
+    patchSnap.setQuizState(quiz.subjectId, { userId: prev?.userId ?? '', quizId: quiz.id, bookmarked: !starred, feedbackMemo: prev?.feedbackMemo, updatedAt: new Date().toISOString() });
     setBusy(true);
-    try { await port.saveQuizUserState({ quizId: quiz.id, bookmarked: !starred }); await refresh(quiz.subjectId); }
-    catch { toast('별표를 저장하지 못했어요.', 'error'); } finally { setBusy(false); }
+    try { patchSnap.setQuizState(quiz.subjectId, await port.saveQuizUserState({ quizId: quiz.id, bookmarked: !starred })); }
+    catch { patchSnap.restoreQuizState(quiz.subjectId, quiz.id, prev); toast('별표를 저장하지 못했어요.', 'error'); } finally { setBusy(false); }
   }
   return <header className="qc-card-meta"><ReportButton quizId={quiz.id} /><button className={`qc-star ${starred ? 'on' : ''}`} aria-label="별표" aria-pressed={starred} disabled={busy} onClick={() => void star()}><Star size={18} aria-hidden /></button></header>;
 }
 
 function Memo({ quiz, snap }: { quiz: Quiz; snap: SubjectSnapshot }) {
-  const port = useData(); const refresh = useRefreshSubject(); const toast = useToast();
+  const port = useData(); const patchSnap = usePatchSnapshot(); const toast = useToast();
   const saved = snap.quizStates.find((s) => s.quizId === quiz.id)?.feedbackMemo ?? '';
   const [memo, setMemo] = useState(saved);
   const last = useRef(saved);
@@ -333,7 +340,7 @@ function Memo({ quiz, snap }: { quiz: Quiz; snap: SubjectSnapshot }) {
   async function save(text: string) {
     if (text === last.current) return;
     last.current = text;
-    try { await port.saveQuizUserState({ quizId: quiz.id, feedbackMemo: text }); await refresh(quiz.subjectId); }
+    try { patchSnap.setQuizState(quiz.subjectId, await port.saveQuizUserState({ quizId: quiz.id, feedbackMemo: text })); }
     catch { last.current = ''; toast('메모를 저장하지 못했어요.', 'error'); }
   }
   useEffect(() => {

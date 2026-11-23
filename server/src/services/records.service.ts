@@ -10,11 +10,18 @@ import { verifyUploaded } from "../utils/uploadPolicy";
 import { intField, objectBody, oneOf, rawText, uuid, uuidList } from "../utils/input";
 import { requireRead } from "./access.service";
 
+// 문제가 어느 과목 것인지는 바뀌지 않는다 → 한 번 읽으면 기억한다 (답을 고를 때마다 묻던 왕복 하나를 줄인다)
+const quizSubjects = new Map<string, string>();
 async function quizSubject(quizId: string): Promise<string> {
+  const known = quizSubjects.get(quizId);
+  if (known) return known;
   const { data, error } = await getSupabase().from("quizzes").select("subject_id").eq("id", quizId).maybeSingle();
   if (error) throwDatabaseError(error);
   if (!data) throw new HttpError(404, "Quiz not found");
-  return String((data as Row).subject_id);
+  if (quizSubjects.size > 20_000) quizSubjects.clear();
+  const subjectId = String((data as Row).subject_id);
+  quizSubjects.set(quizId, subjectId);
+  return subjectId;
 }
 
 // ── 펜 표시
@@ -78,11 +85,11 @@ export async function addAttempt(body: unknown, user: AppUser) {
   const input = objectBody(body);
   const quizId = uuid(input.quiz_id, "문제 ID");
   const solveId = uuid(input.solve_id, "풀이 ID");
-  await requireRead(user, await quizSubject(quizId));
+  // 읽기 권한과 "내 풀이인가"는 서로 기다릴 필요가 없어 함께 확인한다
+  await Promise.all([quizSubject(quizId).then((sid) => requireRead(user, sid)), requireSolveOwner(solveId, quizId, user)]);
   const selected = input.selected_choice === null || input.selected_choice === undefined ? null : intField(input.selected_choice, "selected_choice");
   if (typeof input.is_correct !== "boolean") throw new HttpError(400, "'is_correct' 값이 올바르지 않습니다.");
   if (input.peeked !== undefined && typeof input.peeked !== "boolean") throw new HttpError(400, "'peeked' 값이 올바르지 않습니다.");
-  await requireSolveOwner(solveId, quizId, user);
   const row = {
     quiz_id: quizId,
     solve_id: solveId,
@@ -100,12 +107,15 @@ export async function addAttempt(body: unknown, user: AppUser) {
 // ── 북마크·메모 (안 보낸 칸은 이전 값을 지킨다)
 export async function saveQuizState(quizIdParam: string, body: unknown, user: AppUser) {
   const quizId = uuid(quizIdParam, "문제 ID");
-  await requireRead(user, await quizSubject(quizId));
   const input = objectBody(body);
   if (input.bookmarked !== undefined && typeof input.bookmarked !== "boolean") throw new HttpError(400, "'bookmarked' 값이 올바르지 않습니다.");
   if (input.feedback_memo !== undefined && input.feedback_memo !== null) rawText(input.feedback_memo, "feedback_memo", 20000);
   const db = getSupabase();
-  const prev = await db.from("quiz_user_state").select("*").eq("user_id", user.id).eq("quiz_id", quizId).maybeSingle();
+  // 읽기 권한 확인과 이전 값 읽기를 함께 (권한이 없으면 아래에서 멈추고 아무것도 쓰지 않는다)
+  const [, prev] = await Promise.all([
+    quizSubject(quizId).then((sid) => requireRead(user, sid)),
+    db.from("quiz_user_state").select("*").eq("user_id", user.id).eq("quiz_id", quizId).maybeSingle(),
+  ]);
   if (prev.error) throwDatabaseError(prev.error);
   const before = prev.data as Row | null;
   const next = {

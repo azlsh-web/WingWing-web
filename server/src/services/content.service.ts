@@ -8,7 +8,7 @@ import type { AppUser } from "../types/auth.types";
 import type { Row } from "../types/database.types";
 import HttpError from "../utils/httpError";
 import { columns, objectBody, oneOf, rawText, stringList, textField, uuid, uuidList } from "../utils/input";
-import { loadSubject, requireOwn, requireOwnRow, type SubjectAccess } from "./access.service";
+import { clearSubjectAccess, loadSubject, requireOwn, requireOwnRow, type SubjectAccess } from "./access.service";
 
 function first(rows: unknown, what: string): Row {
   const row = (rows as Row[] | null)?.[0];
@@ -64,6 +64,7 @@ export async function updateSubject(id: string, body: unknown, user: AppUser) {
   const patch = columns(body);
   if (patch.published === true && subject.publish_locked) throw new HttpError(403, "관리자가 공개를 내린 과목이에요. 관리자에게 물어봐 주세요.");
   const { data, error } = await getSupabase().from("subjects").update(patch).eq("id", subject.id).select("*");
+  clearSubjectAccess(subject.id); // 공개·잠금이 바뀌었을 수 있다 → 읽기 권한을 바로 다시 본다
   if (error) throwDatabaseError(error);
   return first(data, "Subject");
 }
@@ -76,6 +77,7 @@ async function moderateSubject(subject: SubjectAccess, body: unknown) {
   else if (keys.length === 1 && input.publish_locked === false) patch = { publish_locked: false };
   else throw new HttpError(403, "남의 과목은 공개 내리기·잠금 풀기만 할 수 있어요.");
   const { data, error } = await getSupabase().from("subjects").update(patch).eq("id", subject.id).select("*");
+  clearSubjectAccess(subject.id); // 공개·잠금이 바뀌었을 수 있다 → 읽기 권한을 바로 다시 본다
   if (error) throwDatabaseError(error);
   return first(data, "Subject");
 }
@@ -85,6 +87,7 @@ export async function deleteSubject(id: string, user: AppUser) {
   const assets = await db.from("assets").select("storage_path").eq("subject_id", subject.id);
   if (assets.error) throwDatabaseError(assets.error);
   const { error } = await db.from("subjects").delete().eq("id", subject.id);
+  clearSubjectAccess(subject.id);
   if (error) throwDatabaseError(error);
   await removeFiles(((assets.data ?? []) as Row[]).map((a) => String(a.storage_path ?? "")));
 }

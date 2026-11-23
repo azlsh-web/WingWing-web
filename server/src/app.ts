@@ -31,6 +31,15 @@ export default function createApp(): Express {
   // 다른 주소(Vercel)의 화면에서도 개발자 도구가 Server-Timing을 보여 주게
   app.use((_req, res, next) => {
     res.setHeader("Timing-Allow-Origin", origins.join(", "));
+    // 요청 하나를 서버가 처리한 전체 시간 (auth는 그중 로그인 확인). 느린 곳이 서버인지 네트워크인지 가른다
+    const started = performance.now();
+    const writeHead = res.writeHead.bind(res) as (...args: unknown[]) => typeof res;
+    res.writeHead = ((...args: unknown[]) => {
+      const prev = res.getHeader("Server-Timing");
+      const total = `app;dur=${(performance.now() - started).toFixed(1)}`;
+      res.setHeader("Server-Timing", prev ? `${String(prev)}, ${total}` : total);
+      return writeHead(...args);
+    }) as typeof res.writeHead;
     next();
   });
   app.get("/health", (_req, res) => {

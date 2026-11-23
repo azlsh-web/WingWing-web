@@ -2,7 +2,7 @@
 import { QueryClient, QueryClientProvider, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { requireSupabase } from '../config/supabase';
-import type { Id, NoteAnchor, SubjectSnapshot, TextMark, UserNote } from '../types/schema';
+import type { Id, NoteAnchor, QuizAttempt, QuizUserState, SubjectSnapshot, TextMark, UserNote } from '../types/schema';
 import { createHttpPort } from './http/httpPort';
 import type { DataPort } from './port';
 import { trackBusy } from './busy';
@@ -41,10 +41,16 @@ function createPort(): DataPort {
   }));
 }
 
+/**
+ * 받은 데이터를 이만큼은 새것으로 본다. 30초였을 때 창을 오갈 때마다 과목 전체(약 480kB)를 다시 받아 느렸다(2026-11-23).
+ * 내 기록은 누를 때 캐시를 바로 고치고(usePatchSnapshot·useMarks·useNotes), 남이 바꾼 내용은 5분 안에 따라온다.
+ */
+const STALE_MS = 5 * 60_000;
+
 /** port를 넘기면(테스트·보드 ?db=memory) 그 포트를 쓴다 */
 export function DataProvider({ port, children }: { port?: DataPort; children: ReactNode }) {
   const [value] = useState<DataPort>(() => trackBusy(port ?? createPort()));
-  const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } }));
+  const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: STALE_MS } } }));
   return (
     <DataContext.Provider value={value}>
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
@@ -175,6 +181,23 @@ export function useAssetUrls(subjectId: Id | null): Map<string, string> {
     enabled: !!snap,
   });
   return data ?? new Map();
+}
+
+/**
+ * 과목 전체를 다시 받지 않고 캐시의 내 기록만 고친다 — 답 고르기·⭐·메모처럼 자주 누르는 것.
+ * 서버가 돌려준 행을 넣으므로 다시 받은 것과 같다. (전체를 다시 받으면 약 480kB라 누를 때마다 2초씩 걸렸다)
+ */
+export function usePatchSnapshot() {
+  const client = useQueryClient();
+  const edit = (subjectId: Id, fn: (s: SubjectSnapshot) => SubjectSnapshot) =>
+    client.setQueryData<SubjectSnapshot>(queryKeys.snapshot(subjectId), (s) => (s ? fn(s) : s));
+  return {
+    addAttempt: (subjectId: Id, row: QuizAttempt) => edit(subjectId, (s) => ({ ...s, attempts: [...s.attempts.filter((a) => a.id !== row.id), row] })),
+    setQuizState: (subjectId: Id, row: QuizUserState) => edit(subjectId, (s) => ({ ...s, quizStates: [...s.quizStates.filter((q) => q.quizId !== row.quizId), row] })),
+    /** 저장에 실패했을 때 누르기 전 상태로 (전에 없었으면 지운다) */
+    restoreQuizState: (subjectId: Id, quizId: Id, prev: QuizUserState | undefined) =>
+      edit(subjectId, (s) => ({ ...s, quizStates: [...s.quizStates.filter((q) => q.quizId !== quizId), ...(prev ? [prev] : [])] })),
+  };
 }
 
 export function useRefreshSubject() {

@@ -25,8 +25,29 @@ export function canRead(user: AppUser, subject: SubjectAccess): boolean {
   return subject.owner_id === user.id || (subject.published === true && user.canView);
 }
 
+/**
+ * 읽기 권한 확인용 과목 정보(주인·공개 여부)를 잠깐 기억한다 (2026-11-23, 누를 때마다 느리던 문제).
+ * 열람·기록 요청마다 subjects를 다시 읽던 왕복을 줄인다. 과목을 고치거나 지우면 clearSubjectAccess로 바로 잊고,
+ * 서버 밖에서 바꾼 공개 여부는 ACCESS_MS 안에 따라온다. 고치기 권한(requireOwn)은 기억하지 않는다.
+ */
+const ACCESS_MS = 60_000;
+const accessCache = new Map<string, { at: number; subject: Promise<SubjectAccess | null> }>();
+async function loadSubjectAccess(subjectId: string): Promise<SubjectAccess | null> {
+  const hit = accessCache.get(subjectId);
+  if (hit && Date.now() - hit.at < ACCESS_MS) return hit.subject;
+  if (accessCache.size > 500) accessCache.clear();
+  const subject = Promise.resolve(getSupabase().from("subjects").select("id, owner_id, published, publish_locked").eq("id", subjectId).maybeSingle())
+    .then(({ data, error }) => { if (error) throwDatabaseError(error); return (data as SubjectAccess | null) ?? null; });
+  accessCache.set(subjectId, { at: Date.now(), subject });
+  subject.catch(() => accessCache.delete(subjectId));
+  return subject;
+}
+export function clearSubjectAccess(subjectId?: string) {
+  if (subjectId) accessCache.delete(subjectId); else accessCache.clear();
+}
+
 export async function requireRead(user: AppUser, subjectId: string): Promise<SubjectAccess> {
-  const subject = await loadSubject(subjectId);
+  const subject = await loadSubjectAccess(subjectId);
   if (!subject || !canRead(user, subject)) throw new HttpError(404, "Subject not found");
   return subject;
 }
