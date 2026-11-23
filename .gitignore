@@ -24,3 +24,19 @@ supabase/.branches/
 # Playwright 결과
 test-results/
 playwright-report/
+
+# 비밀값·인증서·키 파일 (실수로 올라가는 것을 막는 보험)
+# .env 외에 키를 담기 쉬운 파일 이름들. 진짜 값은 로컬 .env.local이나 배포 서비스(Vercel·Render) 화면에만 둔다
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+service-account*.json
+*credentials*.json
+*-key.json
+.dev.vars
+supabase/.env
+supabase/.env.*
+.claude/settings.local.json
+*.log
