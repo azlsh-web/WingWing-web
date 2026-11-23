@@ -2,10 +2,11 @@
 import { QueryClient, QueryClientProvider, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { requireSupabase } from '../config/supabase';
-import type { Id, NoteAnchor, QuizAttempt, QuizUserState, SubjectSnapshot, TextMark, UserNote } from '../types/schema';
+import type { Id, NoteAnchor, QuizAttempt, QuizUserState, SubjectSnapshot, UserNote } from '../types/schema';
 import { createHttpPort } from './http/httpPort';
 import type { DataPort } from './port';
 import { trackBusy } from './busy';
+import { markOps } from './markOps';
 import { createMockPort } from './mock/mockPort';
 
 const DataContext = createContext<DataPort | null>(null);
@@ -112,33 +113,12 @@ export function useNoteImageUrls(subjectId: Id, paths: string[]): Map<string, st
   return map;
 }
 
-const TEMP = 'tmp-';
-
 /** 펜툴 표시(형광펜·밑줄). 스냅샷과 따로 읽어 칠할 때마다 과목 전체를 다시 받지 않는다 */
 export function useMarks(subjectId: Id) {
   const port = useData();
   const client = useQueryClient();
   const query = useQuery({ queryKey: queryKeys.marks(subjectId), queryFn: () => port.listMarks(subjectId) });
-  const key = queryKeys.marks(subjectId);
-  const edit = (fn: (list: TextMark[]) => TextMark[]) => client.setQueryData<TextMark[]>(key, (list) => fn(list ?? []));
-  return {
-    marks: query.data ?? [],
-    // 칠하는 순간 먼저 화면에 보이고(임시 id), 서버가 돌려준 진짜 표시로 바뀐다
-    add: async (input: Omit<TextMark, 'id' | 'userId' | 'createdAt'>) => {
-      const temp: TextMark = { ...input, id: `${TEMP}${crypto.randomUUID()}`, userId: '', createdAt: new Date().toISOString() };
-      edit((list) => [...list, temp]);
-      try {
-        const made = await port.addMark(input);
-        edit((list) => list.map((m) => (m.id === temp.id ? made : m)));
-      } catch (e) { edit((list) => list.filter((m) => m.id !== temp.id)); throw e; }
-    },
-    remove: async (ids: Id[]) => {
-      const before = client.getQueryData<TextMark[]>(key);
-      edit((list) => list.filter((m) => !ids.includes(m.id)));
-      const real = ids.filter((id) => !id.startsWith(TEMP)); // 아직 서버에 없는 임시 표시는 화면에서만 지운다
-      try { if (real.length) await port.deleteMarks(real); } catch (e) { client.setQueryData(key, before); throw e; }
-    },
-  };
+  return { marks: query.data ?? [], ...markOps(client, queryKeys.marks(subjectId), port) };
 }
 
 export function useSubjects() {
