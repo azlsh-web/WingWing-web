@@ -1,0 +1,116 @@
+set +o emacs; export GIT_PAGER=cat; rm -rf ~/practice/lab1028; cd ~/practice
+mkdir lab1028
+echo aaa bbb
+echo "aaa bbb"
+echo aaa                        bbb
+echo "aaa                        bbb"
+A="aaa                        bbb"
+echo $A
+echo "$A"
+B="line1
+line2
+line3
+"
+echo $B
+echo "$B"
+cd lab1028
+# (vi) one.c에 main이 1을 돌려주는 코드를 씀 (:wq)
+printf 'int main()\n{\n\treturn 1;\n}\n' > one.c
+which cc
+ls -l `which cc`
+ls -l /etc/alternatives/cc
+ls -l /usr/bin/gcc
+ls -l /usr/bin/gcc-13
+ls -l /usr/bin/x86_64-linux-gnu-gcc-13
+cc one.c
+ls -al
+file a.out
+mv a.out one
+ls -al
+# (vi) zero.c에 main이 0을 돌려주는 코드를 씀 (:wq)
+printf 'int main()\n{\n\treturn 0;\n}\n' > zero.c
+cc zero.c -o zero
+ls -al
+echo AAA > result
+ls -al
+set noclobbing
+set -o noclobbing
+set -o noclobber
+echo BBB > result
+set +o noclobber
+echo BBB > result
+./one
+echo $?
+./zero
+echo $?
+./one && ls
+./zero && ls
+if ./zero
+then
+echo true
+echo asdkjsadh
+echo akjdshasdkj
+else
+echo false
+echo k,askjnsaklsdaw
+fi
+if ./zero ; then echo true; else echo false; fi
+if ./one ; then echo true; else echo false; fi
+touch aaa bbb
+ls -al
+if ls aaa ; then echo true; else echo false; fi
+ls aaa
+echo $?
+if ls ccc ; then echo true; else echo false; fi
+if ls ccc >& /dev/null ; then echo true; else echo false; fi
+if ls aaa bbb >& /dev/null ; then echo true; else echo false; fi
+if ls aaa bbb ccc >& /dev/null ; then echo true; else echo false; fi
+# (vi) in.c에 정수를 읽어 STDOUT·STDERR로 출력하고 그 값을 돌려주는 코드를 씀 (:wq)
+cat > in.c
+#include <stdio.h>
+int main()
+{
+	int a;
+	fscanf(stdin, "%d", &a);
+	fprintf(stdout, "STDOUT: %d\n", a);
+	fprintf(stderr, "STDERR: %d\n", a);
+	return a;
+}
+__EOF__
+cc in.c -o io
+echo $PATH
+./io
+__WAIT__
+10
+./io > outfile
+__WAIT__
+10
+echo 10 > infile
+cat infile
+./io > outfile <infile
+./io > outfile <infile 2> errfile
+./io > outfile <infile 2> errfile | wc -l
+./io
+__WAIT__
+100
+echo $?
+io && io && io
+__WAIT__
+3
+io || io || io
+__WAIT__
+3
+__WAIT__
+2
+__WAIT__
+0
+io
+__WAIT__
+500
+echo $?
+echo $((500%256))
+io
+__WAIT__
+-1
+echo $?
+exit
