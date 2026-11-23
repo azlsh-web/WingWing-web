@@ -293,10 +293,12 @@ function ItemsBox({ unit, snap, urls, onActive, onListen }: {
   const { node, blocks } = unit;
   const subjectId = snap.subject.id;
   const add = useAddImageToBlock(subjectId, unit.concept);
+  const [blank, setBlank] = useState(false); // 빈칸 연습: 굵게 표시한 핵심어를 가린다
   return (
     <article className={`read-box read-items ${add.over ? 'drop-over' : ''}`} data-unit={node.id} tabIndex={-1} onClick={onActive} {...add.handlers}>
       <header className="read-box-head">
         <UnitTitle node={node} />
+        <button type="button" className="blank-toggle" aria-pressed={blank} title="굵게 표시된 핵심어를 가리고, 눌러서 확인해요" onClick={() => setBlank((v) => !v)}>빈칸 연습</button>
       </header>
       {blocks.items.map((item, i) => (
         <Fragment key={item.block.id}>
@@ -305,7 +307,7 @@ function ItemsBox({ unit, snap, urls, onActive, onListen }: {
           <BlockFrame node={node} rev={item.rev} part="item" subjectId={subjectId} urls={urls} onActive={onActive} withTitle={i === 0}>
             <div className="read-item">
               <MediaList keys={item.rev.mediaKeys} assets={snap.assets} urls={urls} />
-              <div data-mark-block={item.block.id}><Markdown markdown={stripShown(item.rev.markdown, item.rev.mediaKeys)} resolveAsset={(k) => urls.get(k)} /></div>
+              <div data-mark-block={item.block.id}><Markdown blank={blank} markdown={stripShown(item.rev.markdown, item.rev.mediaKeys)} resolveAsset={(k) => urls.get(k)} /></div>
               <Sources rev={item.rev} snap={snap} />
             </div>
           </BlockFrame>
