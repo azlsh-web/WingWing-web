@@ -133,8 +133,13 @@ export function checkResult(r: WfParsed, cfg: WfConfig): WfReport {
       if (!c.explanation) err('문제.md', q.line, `${i + 1}번 선지의 해설이 비었어요`);
       // 한 마디 해설은 공부에 도움이 안 된다는 피드백(2026-11-23) — 막지는 않고 사람이 보게 한다
       else if (c.explanation.length < 25) warn('문제.md', q.line, `${i + 1}번 선지의 해설이 너무 짧아요 (${c.explanation.length}자) — 왜 그런지 근거를 적어 주세요`);
+      // 오답 해설이 정답을 알려 주거나 "맞아요"로 시작하면 스포 — 9장 손질에서 나온 규칙(2026-11-23)
+      if (!c.answer && /^맞아요|정답은|정답이에요|옳은 (설명|가정|말)이에요\.?$/.test(c.explanation.trim())) warn('문제.md', q.line, `${i + 1}번 오답 선지의 해설이 정답을 알려 주거나 한 마디예요 — 이 선지가 실제로 무엇인지를 써 주세요`);
+      // 정답 해설이 "맞아요." 하나로 끝나면 왜 맞는지 모른다
+      if (c.answer && /^맞아요\.?$/.test(c.explanation.trim())) warn('문제.md', q.line, `${i + 1}번 정답 선지의 해설이 "맞아요" 뿐이에요 — 왜 맞는지 근거를 써 주세요`);
       if (c.review && !keys.has(c.review)) err('문제.md', q.line, `${i + 1}번 선지의 다시 볼 항목 ${c.review}가 없어요`);
     });
+    if (q.format === 'mc5' && !q.explanation) warn('문제.md', q.line, '5지에는 전체 해설(해설:)이 있어야 해요 — 정답 근거와 선지를 가르는 기준을 써 주세요');
     checkFigures('문제.md', q.line, q.question);
   }
   // 항목마다 OX·3지·5지가 하나씩 있어야 ⚔️에서 어느 유형을 골라도 모든 항목이 나온다
