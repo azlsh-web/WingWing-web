@@ -195,23 +195,28 @@ function Terminal({ text }: { text: string }) {
   );
 }
 
+/** 빈칸 연습을 켠 블록 안의 글에 알린다 (블록마다 따로 켠다) */
+export const BlankContext = createContext(false);
+
 /** 빈칸 연습: 글자는 그대로 두고(펜 위치가 어긋나지 않게) 색만 가린다. 눌러서 확인하고, 다시 누르면 가린다 */
-function BlankMark({ children }: { children?: ReactNode }) {
+function BlankMark({ children, as: Tag = 'mark' }: { children?: ReactNode; as?: 'mark' | 'strong' }) {
   const [shown, setShown] = useState(false);
   const toggle = () => setShown((v) => !v);
   return (
-    <mark
+    <Tag
       className={`ui-blank ${shown ? 'shown' : ''}`}
       role="button"
       tabIndex={0}
       aria-label={shown ? '정답 가리기' : '빈칸 — 눌러서 정답 보기'}
       onClick={toggle}
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } }}
-    >{children}</mark>
+    >{children}</Tag>
   );
 }
 
-export function Markdown({ markdown, resolveAsset, blank }: { markdown: string; resolveAsset?: (key: string) => string | undefined; blank?: boolean }) {
+export function Markdown({ markdown, resolveAsset, blank: blankProp }: { markdown: string; resolveAsset?: (key: string) => string | undefined; blank?: boolean }) {
+  const inBlank = useContext(BlankContext);
+  const blank = blankProp ?? inBlank;
   return (
     <div className="ui-markdown">
       <ReactMarkdown
@@ -219,7 +224,7 @@ export function Markdown({ markdown, resolveAsset, blank }: { markdown: string; 
         rehypePlugins={[[rehypeKatex, { throwOnError: false, strict: false }]]}
         urlTransform={(url) => (url.startsWith('fig:') ? url : defaultUrlTransform(url))}
         components={{
-          ...(blank ? { mark: ({ children }) => <BlankMark>{children}</BlankMark> } : {}),
+          ...(blank ? { mark: ({ children }) => <BlankMark>{children}</BlankMark>, strong: ({ children }) => <BlankMark as="strong">{children}</BlankMark> } : {}),
           pre: ({ node, children }) => {
             const code = (node as HastNode | undefined)?.children?.find((c) => c.tagName === 'code');
             const cls = code?.properties?.className;

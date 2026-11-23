@@ -2,7 +2,7 @@
 import { QueryClient, QueryClientProvider, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { requireSupabase } from '../config/supabase';
-import type { Id, NoteAnchor, SubjectSnapshot, TextMark } from '../types/schema';
+import type { Id, NoteAnchor, SubjectSnapshot, TextMark, UserNote } from '../types/schema';
 import { createHttpPort } from './http/httpPort';
 import type { DataPort } from './port';
 import { trackBusy } from './busy';
@@ -72,14 +72,26 @@ export function useNotes(subjectId: Id) {
   const port = useData();
   const client = useQueryClient();
   const query = useQuery({ queryKey: queryKeys.notes(subjectId), queryFn: () => port.listNotes(subjectId) });
-  const refresh = () => client.invalidateQueries({ queryKey: queryKeys.notes(subjectId) });
+  const key = queryKeys.notes(subjectId);
+  // 저장 뒤 다시 받아 오지 않고, 서버가 돌려준 값을 바로 목록에 반영한다 (입력 → 화면까지 왕복 한 번 덜)
+  const edit = (fn: (list: UserNote[]) => UserNote[]) => client.setQueryData<UserNote[]>(key, (list) => fn(list ?? []));
   return {
     notes: query.data ?? [],
-    add: async (nodeId: Id, markdown: string, anchor?: NoteAnchor, mediaPaths?: string[]) => { await port.addNote({ subjectId, nodeId, markdown, anchor, mediaPaths }); await refresh(); },
-    update: async (id: Id, patch: { markdown?: string; mediaPaths?: string[] }) => { await port.updateNote(id, patch); await refresh(); },
+    add: async (nodeId: Id, markdown: string, anchor?: NoteAnchor, mediaPaths?: string[]) => {
+      const made = await port.addNote({ subjectId, nodeId, markdown, anchor, mediaPaths });
+      edit((list) => [...list.filter((n) => n.id !== made.id), made]);
+    },
+    update: async (id: Id, patch: { markdown?: string; mediaPaths?: string[] }) => {
+      const saved = await port.updateNote(id, patch);
+      edit((list) => list.map((n) => (n.id === id ? saved : n)));
+    },
     /** 그림을 올리고 경로를 돌려준다 (메모에 붙이는 건 add·update) */
     uploadImage: (blob: Blob) => port.uploadNoteImage(subjectId, blob),
-    remove: async (id: Id) => { await port.deleteNote(id); await refresh(); },
+    remove: async (id: Id) => {
+      const before = client.getQueryData<UserNote[]>(key);
+      edit((list) => list.filter((n) => n.id !== id)); // 지우기는 먼저 화면에서 치운다
+      try { await port.deleteNote(id); } catch (e) { client.setQueryData(key, before); throw e; }
+    },
   };
 }
 
@@ -94,16 +106,32 @@ export function useNoteImageUrls(subjectId: Id, paths: string[]): Map<string, st
   return map;
 }
 
+const TEMP = 'tmp-';
+
 /** 펜툴 표시(형광펜·밑줄). 스냅샷과 따로 읽어 칠할 때마다 과목 전체를 다시 받지 않는다 */
 export function useMarks(subjectId: Id) {
   const port = useData();
   const client = useQueryClient();
   const query = useQuery({ queryKey: queryKeys.marks(subjectId), queryFn: () => port.listMarks(subjectId) });
-  const refresh = () => client.invalidateQueries({ queryKey: queryKeys.marks(subjectId) });
+  const key = queryKeys.marks(subjectId);
+  const edit = (fn: (list: TextMark[]) => TextMark[]) => client.setQueryData<TextMark[]>(key, (list) => fn(list ?? []));
   return {
     marks: query.data ?? [],
-    add: async (input: Omit<TextMark, 'id' | 'userId' | 'createdAt'>) => { await port.addMark(input); await refresh(); },
-    remove: async (ids: Id[]) => { await port.deleteMarks(ids); await refresh(); },
+    // 칠하는 순간 먼저 화면에 보이고(임시 id), 서버가 돌려준 진짜 표시로 바뀐다
+    add: async (input: Omit<TextMark, 'id' | 'userId' | 'createdAt'>) => {
+      const temp: TextMark = { ...input, id: `${TEMP}${crypto.randomUUID()}`, userId: '', createdAt: new Date().toISOString() };
+      edit((list) => [...list, temp]);
+      try {
+        const made = await port.addMark(input);
+        edit((list) => list.map((m) => (m.id === temp.id ? made : m)));
+      } catch (e) { edit((list) => list.filter((m) => m.id !== temp.id)); throw e; }
+    },
+    remove: async (ids: Id[]) => {
+      const before = client.getQueryData<TextMark[]>(key);
+      edit((list) => list.filter((m) => !ids.includes(m.id)));
+      const real = ids.filter((id) => !id.startsWith(TEMP)); // 아직 서버에 없는 임시 표시는 화면에서만 지운다
+      try { if (real.length) await port.deleteMarks(real); } catch (e) { client.setQueryData(key, before); throw e; }
+    },
   };
 }
 

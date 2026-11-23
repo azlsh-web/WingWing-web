@@ -11,15 +11,19 @@
   --color-accent-hover: #d4d4d4;
   --color-accent-contrast: #101010;
   --color-accent-soft: #2b2b2b;
-  /* 상태는 문구·기호와 함께 명도 차이로 구분한다. */
-  --color-danger: #d4d4d4;
+  /* 상태 색: 맞음=초록, 틀림=빨강, 별표·보기=노랑, 현재 선택=파랑. 색만으로 구분하지 않고 기호·문구도 함께 쓴다. */
+  --color-danger: #f87171;
+  --color-danger-soft: #3a1c1c;
+  --color-select: #60a5fa;
+  --color-select-soft: #172a45;
+  --color-star: #facc15;
   --color-live: #f5f5f5;
   --color-live-soft: #292929;
   --color-live-pulse: rgb(245 245 245 / 0.3);
-  --color-ok: #ededed;
-  --color-ok-soft: #303030;
-  --color-warn: #bdbdbd;
-  --color-warn-soft: #242424;
+  --color-ok: #4ade80;
+  --color-ok-soft: #14301f;
+  --color-warn: #fbbf24;
+  --color-warn-soft: #33290f;
   --color-highlight: #444444;
   --color-selection: rgb(255 255 255 / 0.2);
   --color-backdrop: rgb(0 0 0 / 0.7);

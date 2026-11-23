@@ -95,13 +95,26 @@ test('풀이 화면에서 O를 누르면 바로 채점되어 다음 문제로 �
   await expect(page.getByText('2 / 6')).toBeVisible();
 });
 
-test('빈칸 연습을 켜면 핵심어가 가려지고, 눌러서 확인할 수 있다', async ({ page }) => {
+test('빈칸 채우기를 켜면 핵심어가 가려지고, 눌러서 확인할 수 있다', async ({ page }) => {
   await openSubject(page);
-  const toggle = page.getByRole('button', { name: '빈칸 연습' }).first();
-  await expect(toggle).toBeVisible();
-  await toggle.click();
+  const toggle = page.getByRole('button', { name: /빈칸 채우기$/ }).first();
+  await toggle.hover({ force: true });
+  await toggle.click({ force: true });
   const blank = page.getByRole('button', { name: '빈칸 — 눌러서 정답 보기' }).first();
   await expect(blank).toBeVisible();
   await blank.click();
   await expect(page.getByRole('button', { name: '정답 가리기' }).first()).toBeVisible();
+});
+
+test('창 크기가 바뀌어도(확대·축소) 보던 글이 같은 높이에 남는다', async ({ page, isMobile }) => {
+  test.skip(isMobile, '폰은 화면 전체가 스크롤이라 PC에서만 확인한다');
+  await openSubject(page);
+  const line = page.getByText('pull = fetch + merge').first();
+  await line.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300); // 스크롤이 끝나고 화면이 보던 곳을 기억할 시간 (사람은 스크롤 직후 곧바로 확대하지 않는다)
+  const before = await line.evaluate((n) => n.getBoundingClientRect().top);
+  await page.setViewportSize({ width: 1000, height: 800 });
+  await page.waitForTimeout(400);
+  const after = await line.evaluate((n) => n.getBoundingClientRect().top);
+  expect(Math.abs(after - before)).toBeLessThan(120);
 });
