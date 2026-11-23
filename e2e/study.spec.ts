@@ -111,6 +111,7 @@ test('창 크기가 바뀌어도(확대·축소) 보던 글이 같은 높이에 
   await openSubject(page);
   const line = page.getByText('pull = fetch + merge').first();
   await line.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300); // 스크롤이 끝나고 화면이 보던 곳을 기억할 시간 (사람은 스크롤 직후 곧바로 확대하지 않는다)
   const before = await line.evaluate((n) => n.getBoundingClientRect().top);
   await page.setViewportSize({ width: 1000, height: 800 });
   await page.waitForTimeout(400);
