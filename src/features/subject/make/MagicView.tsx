@@ -52,6 +52,8 @@ export function MagicView(p: {
   next?: NextAction;
   /** ① 칸 아래: 사람이 할 일 카드(PPT·녹음 등)·날짜 묻기 */
   extra?: ReactNode;
+  learning?: ReactNode;
+  onRestart?: () => void;
   footer?: ReactNode;
 }) {
   // ①은 언제든 단계표로 다시 볼 수 있다 (자료를 더 넣을 때). 그 밖엔 사이트가 정한 단계
@@ -102,6 +104,7 @@ export function MagicView(p: {
       {!busy && p.notice && <p className={`mv-notice ${p.notice.tone}`} role={p.notice.tone === 'bad' ? 'alert' : 'status'}>{p.notice.text}</p>}
       {/* 사람이 할 일 카드(녹화 영상·PPT 등)·날짜 묻기 — 어느 단계에서든 보인다 */}
       {p.extra}
+      {p.learning}
 
       {view === 'add' && (
         <section className="mv-sec" aria-labelledby="mv-add-h">
@@ -126,6 +129,7 @@ export function MagicView(p: {
           <ol className="mv-do">
             <li>
               <span><b>{p.task.zipName}</b>을 내려받았어요 <button className="mv-link" disabled={busy} onClick={p.onRedownload}>다시 받기</button></span>
+              {p.onRestart && <Button variant="ghost" disabled={busy} onClick={p.onRestart}>이번 요청 취소하고 범위 다시 고르기</Button>}
             </li>
             <li>
               <span><a className="mv-ai" href={AI_URL[p.task.ai]} target="_blank" rel="noreferrer">{p.task.ai} 열기 ↗</a> 새 채팅에 그 zip을 붙이고 이 한 줄을 보내요</span>

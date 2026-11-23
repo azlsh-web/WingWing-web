@@ -16,6 +16,7 @@ import { NoteAnchors } from './NoteAnchors';
 import { useListen } from './Listen';
 import { useSubjectView } from './view';
 import { PetFace } from './Pet';
+import { LearningContent } from './LearningContent';
 
 /** 설명 옆 얼굴: 그 설명을 쓴 쌤. 목소리 없는 설명(🪄 AI·수업 강조)은 고른 쌤 얼굴로 */
 function useFaceOf(): (b?: ContentBlock) => PetVoice {
@@ -266,7 +267,7 @@ function ConceptBox({ node, concept, snap, urls, onActive }: {
       {concept ? (
         <>
           <MediaList keys={concept.mediaKeys} assets={snap.assets} urls={urls} />
-          <div data-mark-block={concept.blockId}><Markdown markdown={stripShown(concept.markdown, concept.mediaKeys)} resolveAsset={(k) => urls.get(k)} /></div>
+          <div data-mark-block={concept.blockId}><LearningContent markdown={stripShown(concept.markdown, concept.mediaKeys)} resolveAsset={(k) => urls.get(k)} /></div>
           {add.busy && <p className="read-paste-hint" role="status">그림 올리는 중…</p>}
         </>
       ) : <p className="muted">아직 내용이 없어요.</p>}
@@ -345,7 +346,7 @@ function ItemsBox({ unit, snap, urls, onActive, onListen }: {
           <BlockFrame node={node} rev={item.rev} part="item" subjectId={subjectId} urls={urls} onActive={onActive} withTitle={i === 0}>
             <div className="read-item">
               <MediaList keys={item.rev.mediaKeys} assets={snap.assets} urls={urls} />
-              <div data-mark-block={item.block.id}><Markdown markdown={stripShown(item.rev.markdown, item.rev.mediaKeys)} resolveAsset={(k) => urls.get(k)} /></div>
+              <div data-mark-block={item.block.id}><LearningContent markdown={stripShown(item.rev.markdown, item.rev.mediaKeys)} resolveAsset={(k) => urls.get(k)} /></div>
               <Sources rev={item.rev} snap={snap} />
             </div>
           </BlockFrame>

@@ -7,6 +7,7 @@
  */
 import type { Id, PetVoice } from '../../../types/schema';
 import type { Task } from './todo';
+import type { LearningPlan } from './generation';
 
 /** 책 쪽 범위 (출처 {교재 140}와 같은 숫자 = 책에 찍힌 쪽. PDF 쪽 = 책 쪽 + pageOffset) */
 export type PageRange = { from: number; through: number };
@@ -53,6 +54,8 @@ export type ProcFigure = {
 };
 
 export type Processed = {
+  /** 제한한 장만 수업을 보정했을 때 다른 장의 수업까지 완료 처리하지 않는다. */
+  lectureScopes?: Record<string, string[]>;
   /** 자료 id → 짧은 이름·쪽 보정 */
   materials: Record<Id, ProcMaterial>;
   /** 장 키 → 장 (순서는 장 번호) */
@@ -84,6 +87,7 @@ export type Processed = {
 export type Sent = { n: number; at: string; kind: '가공' | '만들기'; task: Task; batch?: { k: number; of: number } };
 
 export type Run = {
+  review?: string[];
   n: number;
   at: string;
   /** 가공-차례 · 가공-쪽 · 생성 */
@@ -108,6 +112,7 @@ export type Applied = { jobId: Id; at: string; keys?: Record<string, Id> };
 export type LectureNote = { chapter: string; key: string; star: boolean; voice: PetVoice; markdown: string };
 
 export type Workbench = {
+  learning?: LearningPlan;
   processed: Processed;
   results: Record<string, Record<string, string>>;
   runs: Run[];
@@ -134,6 +139,7 @@ export function readWorkbench(data: Record<string, unknown>): Workbench {
       notChapters: Array.isArray(p.notChapters) ? (p.notChapters as Id[]) : [],
       readIds: Array.isArray(p.readIds) ? (p.readIds as Id[]) : [],
       ...(Array.isArray(p.lecturesSeen) ? { lecturesSeen: p.lecturesSeen as string[] } : {}),
+      ...(Object.keys(obj(p.lectureScopes)).length ? { lectureScopes: obj(p.lectureScopes) as Record<string, string[]> } : {}),
       ...(p.tocDone === true ? { tocDone: true } : {}),
       ...(Object.keys(obj(p.readPages)).length ? { readPages: obj(p.readPages) as Record<Id, number[]> } : {}),
       ...(Object.keys(obj(p.pageInfo)).length ? { pageInfo: obj(p.pageInfo) as NonNullable<Processed['pageInfo']> } : {}),
@@ -141,6 +147,12 @@ export function readWorkbench(data: Record<string, unknown>): Workbench {
     results: obj(data.results) as Workbench['results'],
     runs: Array.isArray(data.runs) ? (data.runs as Run[]) : [],
     applied: obj(data.applied) as Workbench['applied'],
+    ...(data.learning && typeof data.learning === 'object' ? { learning: {
+      ...(Array.isArray(obj(data.learning).chapters) ? { chapters: (obj(data.learning).chapters as unknown[]).filter((c): c is string => typeof c === 'string') } : {}),
+      includeLectures: obj(data.learning).includeLectures === true,
+      feedback: typeof obj(data.learning).feedback === 'string' ? obj(data.learning).feedback as string : '',
+      pending: Object.fromEntries(Object.entries(obj(obj(data.learning).pending)).map(([c, parts]) => [c, Array.isArray(parts) ? parts.filter((p): p is '개념' | '설명' | '문제' => p === '개념' || p === '설명' || p === '문제') : []])),
+    } } : {}),
     // 옛 모양(일 없이 번호만)의 맡김은 버린다 — 그 결과는 견줄 기준이 없다
     ...(data.sent && typeof data.sent === 'object' && 'task' in data.sent ? { sent: data.sent as Sent } : {}),
     ...(Object.keys(obj(data.lectureNotes)).length ? { lectureNotes: obj(data.lectureNotes) as Workbench['lectureNotes'] } : {}),

@@ -10,7 +10,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useData, useRefreshSubject, useSubjectSnapshot } from '../../../data/DataProvider';
 import type { Id, Material, SubjectSnapshot } from '../../../types/schema';
-import { Button, Modal } from '../../../ui';
+import { Button } from '../../../ui';
 import { downloadBlob, makeZip, readZipEntries } from '../magic/zip';
 import { useUploads } from '../magic/uploads';
 import { applyMake, applyRead } from './apply3';
@@ -22,6 +22,9 @@ import { buildMakeZip, makeGuideVersions } from './makezip';
 import { canvasBlob, forgetPdfs, renderPage } from './pdfpages';
 import { assignShorts, isPdf } from './process';
 import { QuizInbox } from './QuizInbox';
+import { LearningEditor } from './LearningEditor';
+import { defaultLearningPlan, resultFiles } from './generation';
+import { connectSourceTexts, recoverPublished } from './recover';
 import { checkRead, type ReadCheck } from './readresult';
 import { buildReadZip, READ_GUIDE } from './readzip';
 import { makePreview, mmdd, readPreview, sendList } from './summary';
@@ -50,7 +53,7 @@ const BIN_OF: Record<Material['kind'], Bin> = { textbook: 'textbook', slides: 's
 function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: SubjectSnapshot; initial: { data: Record<string, unknown>; updatedAt: string | null }; onBack: () => void; onOpenSubject: (nodeId?: Id) => void; onSaved: () => void }) {
   const port = useData();
   const refresh = useRefreshSubject();
-  const [wb, setWb] = useState<Workbench>(() => readWorkbench(initial.data));
+  const [wb, setWb] = useState<Workbench>(() => recoverPublished(readWorkbench(initial.data), snap));
   const base = useRef(initial.updatedAt);
   const [busy, setBusy] = useState('');
   const [sourceBusy, setSourceBusy] = useState('');
@@ -59,7 +62,6 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
   const [got, setGot] = useState<Got | null>(null);
   // ② [다음]이 가공을 저장하고 다음 zip을 만드는 동안엔 맡긴 일이 잠깐 비어도 ② 화면을 그대로 둔다
   const [hold, setHold] = useState<{ stage: Stage; view: TaskView | null } | null>(null);
-  const [confirm, setConfirm] = useState<string[] | null>(null);
   const uploads = useUploads(snap.subject.id).filter((u) => u.status !== 'done' && u.status !== 'error');
   const working = busy || sourceBusy || (uploads.length ? `파일 넣는 중 — ${uploads[0]!.name} ${uploads[0]!.status === 'reading' ? `글자 읽기 ${uploads[0]!.page ?? 0}/${uploads[0]!.total ?? '?'}` : uploads[0]!.status === 'splitting' ? '큰 원본 나누기' : uploads[0]!.status === 'saving' ? '저장' : '기다리는 중'}${uploads.length > 1 ? ` (남은 파일 ${uploads.length - 1})` : ''}` : '');
   // 하는 동안 탭을 닫거나 새로 고치면 멈춘다 — 브라우저가 한 번 묻게 한다
@@ -116,11 +118,20 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
       }
     } else {
       setBusy(`${label} 만드는 중…`);
+      const pageText = { ...w.processed.pageText };
+      for (const c of t.chapters) for (const short of Object.keys(w.processed.chapters[c]!.ranges)) {
+        const pm = Object.values(w.processed.materials).find((m) => m.short === short);
+        if (!pm) throw new Error(`${c}의 자료 ${short}를 찾지 못했어요.`);
+        const pages = await port.getMaterialPages(pm.materialId);
+        pageText[pm.materialId] = { ...Object.fromEntries(pages.map((pg) => [String(pg.page), pg.text])), ...pageText[pm.materialId] };
+      }
+      w = { ...w, processed: { ...w.processed, pageText } };
       const lectureTexts = Object.fromEntries(snap.lectures.map((l) => [l.date, l.transcriptText]));
       const texts = buildMakeZip({ subject: subject.name, run: n, task: t, wb: w, materials: mats, lectureTexts });
       for (const [name, text] of Object.entries(texts)) files.push({ name, blob: new Blob([text]) });
     }
     setBusy(`${label} 묶는 중…`);
+    t = { ...t, files: files.map((f) => f.name) };
     const zip = await makeZip(files);
     const at = new Date().toISOString();
     let next: Workbench = { ...w, sent: { n, at, kind: t.kind, task: t, ...(batch ? { batch } : {}) } };
@@ -162,7 +173,10 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
     } else {
       const t = sent.task;
       const madeConcepts = Object.fromEntries(t.made.map((c) => [c, wb.results[c]?.['개념.md'] ?? wb.results[c]?.['뼈대.md'] ?? '']));
-      setGot({ kind: '만들기', check: checkMake({ run: sent.n, chapters: t.chapters, lectures: t.lectures, processed: proc, madeConcepts, texts }) });
+      const check = checkMake({ run: sent.n, chapters: t.chapters, lectures: t.lectures, processed: proc, madeConcepts, texts, parts: t.parts, existing: wb.results, subject: subject.name });
+      setGot({ kind: '만들기', check });
+      const review = check.rejected ? [check.rejected] : makePreview(check, proc).flatMap((r) => r.errors.map((e) => `${r.what}: ${e}`));
+      await save({ ...wb, runs: wb.runs.map((r) => r.n === sent.n ? { ...r, review, result: review.length ? `검사 오류 ${review.length}개` : '검사 통과 · 반영 전' } : r) });
     }
   });
 
@@ -201,12 +215,36 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
     await refresh(subject.id);
     setNotice({ tone: 'ok', text: `✓ ${[...r.done.chapters, ...r.done.lectures.map((d) => `${mmdd(d)} 수업`)].join(' · ')}을 반영했어요${r.done.skipped.length ? ` — 뺀 것(${r.done.skipped.join(', ')})은 ① [다음]으로 다시 보내요` : ''}` });
   });
-  // 이미 반영한 장을 다시 반영하면 그 장의 펜·포스트잇이 사라진다 — 한 번 묻는다
-  const askApply = () => {
-    const again = got?.kind === '만들기' ? got.check.chapters.filter((c) => wb.applied[c.chapter] && c.parsed && !c.report?.errors.length && !c.missing.length).map((c) => c.chapter) : [];
-    if (again.length) setConfirm(again);
-    else void apply();
-  };
+  const restart = () => void run('요청 정리 중…', async () => {
+    const next = { ...wb, runs: wb.runs.map((r) => r.n === wb.sent?.n ? { ...r, result: '취소 · 범위 다시 선택' } : r) };
+    delete next.sent;
+    await save(next);
+    setGot(null);
+  });
+  const connect = () => void run('사이트 내용·자료 연결 중…', async () => {
+    const pages = await Promise.all(mats.map(async (m) => [m.id, await port.getMaterialPages(m.id)] as const));
+    await save(connectSourceTexts(wbp, snap, Object.fromEntries(pages)));
+    setNotice({ tone: 'ok', text: '이미 공부 중인 내용과 글 자료를 연결했어요. 만들 장을 확인해 주세요.' });
+  });
+  const retry = () => void run('검사 피드백을 담아 다시 만드는 중…', async () => {
+    if (!wb.sent) return;
+    const t = wb.sent.task;
+    const next = { ...wb }; delete next.sent;
+    await sendZip(t, next);
+  });
+  const addChapter = (title: string) => void run('새 장 준비 중…', async () => {
+    const records = snap.lectures.filter((l) => l.transcriptText.trim());
+    if (!records.length) throw new Error('먼저 수업 전사본을 넣어 주세요.');
+    const key = `${Math.max(0, ...Object.keys(proc.chapters).map((c) => Number(/^(\d+)/.exec(c)?.[1] ?? 0))) + 1}장`;
+    const text = records.map((l) => `## ${l.date} 수업\n\n${l.transcriptText}`).join('\n\n');
+    const material = await port.createMaterial({ subjectId: subject.id, name: `${key}_${title}_수업기록.md`, kind: 'other', pageCount: 1, pages: [{ page: 1, text }], file: new Blob([text], { type: 'text/markdown' }) });
+    const p = assignShorts(proc, [...mats, material]);
+    const short = p.materials[material.id]!.short;
+    const learning = wb.learning ?? defaultLearningPlan();
+    await save({ ...wb, processed: { ...p, readIds: [...p.readIds, material.id], pageText: { ...p.pageText, [material.id]: { '1': text } }, chapters: { ...p.chapters, [key]: { key, title, ranges: { [short]: { from: 1, through: 1 } }, make: true, lectures: records.map((l) => l.date) } } }, learning: { ...learning, chapters: [key], feedback: `${learning.feedback}\n${title}: 전사본에서 이 주제와 관련된 교수님 안내만 근거 날짜와 함께 정리한다. 제출 과제와 수업 예시를 구분하고 확인되지 않은 마감·배점·제출물은 추측하지 않는다.` } });
+    await refresh(subject.id);
+    setNotice({ tone: 'ok', text: `${key} ${title}을 준비했어요. 피드백을 확인하고 ZIP을 받아 주세요.` });
+  });
 
   // ── 화면에 넘길 모양
   const files = Object.fromEntries((['textbook', 'slides', 'past-exam', 'lecture', 'other'] as Bin[]).map((b) => [b, [] as SourceFile[]])) as Record<Bin, SourceFile[]>;
@@ -214,8 +252,8 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
   const seen = new Set(proc.lecturesSeen ?? []);
   for (const d of lectureDates) files.lecture.push({ id: d, name: `${mmdd(d)} 수업`, tone: seen.has(d) ? 'ok' : 'wait' });
   const chapters: ChapterRow[] = Object.keys(proc.chapters).sort(byChapter).map((c) => {
-    const r = wb.results[c] ?? {};
-    return { key: c, title: proc.chapters[c]!.title, concept: hasConcepts(wbp, c), explain: Object.keys(r).some((f) => /^(설명|펫쌤)_/.test(f)), quiz: !!r['문제.md'] };
+    const r = resultFiles(wb.results[c]);
+    return { key: c, title: proc.chapters[c]!.title, concept: hasConcepts(wbp, c), explain: ['딱쌤', '다정쌤', '야야쌤'].every((s) => !!r[`설명_${s}.md`]?.trim()), quiz: !!r['문제.md']?.trim() };
   });
   const lectures: LectureRow[] = lectureDates.map((d) => ({ id: d, date: mmdd(d), done: seen.has(d) }));
   // 단계: 맡긴 일이 있으면 그 단계, 없으면 할 일이 있을 때 ①, 다 했으면 '다 됐어요'
@@ -226,7 +264,7 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
   const okGot = !!got && !got.check.rejected;
   const nextAction: NextAction | undefined = stage === 'read'
     ? { label: sent?.batch && sent.batch.k < sent.batch.of ? `다음 — 가공 zip ${sent.batch.k + 1}/${sent.batch.of} 받기` : '다음 — 반영 zip 받기', can: okGot && got?.kind === '가공' && got.check.pages.length > 0, onClick: readNext }
-    : stage === 'make' ? { label: '반영', can: okGot && got?.kind === '만들기' && makePreview(got.check, proc).some((r) => r.ok), onClick: askApply } : undefined;
+    : stage === 'make' ? { label: '반영', can: okGot && got?.kind === '만들기' && makePreview(got.check, proc).some((r) => r.ok), onClick: () => void apply() } : undefined;
   const addNextLabel = sent ? undefined : task ? (task.kind === '가공' ? '다음 — 가공 zip 받기' : '다음 — 반영 zip 받기') : undefined;
 
   return (
@@ -239,11 +277,9 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
         got={got && sent && <Preview got={got} task={sent.task} wb={wbp} mats={mats} />}
         next={nextAction}
         extra={intake.extra}
+        learning={<><LearningEditor key={JSON.stringify(wb.learning?.chapters)} wb={wbp} disabled={!!working || !!sent} onConnect={connect} onAddChapter={addChapter} onSave={(learning) => void run('범위·학습 피드백 저장 중…', async () => { await save({ ...wbp, learning }); setNotice({ tone: 'ok', text: '저장했어요. 다음 ZIP에도 이 피드백을 적용해요.' }); })} />{!sent && task && <div className="mv-got"><p>이번 ZIP에 담을 것</p><ul>{sendList(task, mats, proc, snap.lectures).lines.map((l, i) => <li key={i}>{l.what} · {l.detail}</li>)}</ul></div>}{got?.kind === '만들기' && (got.check.rejected || makePreview(got.check, proc).some((r) => r.errors.length)) && <Button onClick={retry} disabled={!!working}>검사 오류를 담아 다시 맡기기</Button>}</>}
+        onRestart={sent ? restart : undefined}
         footer={<QuizInbox subjectId={subject.id} />} />
-      <Modal open={!!confirm} title="이미 반영한 장을 다시 반영할까요?" onClose={() => setConfirm(null)}
-        actions={<><Button variant="ghost" onClick={() => setConfirm(null)}>취소</Button><Button variant="danger" onClick={() => { setConfirm(null); void apply(); }}>다시 반영</Button></>}>
-        <p>{confirm?.join(', ')}을 다시 반영하면 그 장의 펜·포스트잇이 사라지고 오답노트가 새로 시작해요. 수업 블록은 다시 붙어요.</p>
-      </Modal>
     </>
   );
 }

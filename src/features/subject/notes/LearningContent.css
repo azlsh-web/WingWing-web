@@ -1,0 +1,5 @@
+.lc-flags { display: flex; flex-direction: column; gap: var(--space-2); list-style: none; padding: 0; margin: 0 0 var(--space-3); }
+.lc-flags li { display: flex; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-2) var(--space-3); background: var(--color-surface-2); border: 1px solid var(--color-border-strong); border-radius: var(--radius); }
+.lc-flags .lc-excluded { border-left: var(--space-1) solid var(--color-accent); background: var(--color-warn-soft); }
+.lc-flags strong { white-space: nowrap; }
+.lc-flags span { color: var(--color-text-muted); }

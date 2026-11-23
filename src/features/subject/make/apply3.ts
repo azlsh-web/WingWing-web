@@ -13,6 +13,7 @@ import { applyChapter, type ChapterCheck } from './apply';
 import type { MakeCheck } from './makeresult';
 import { mergeRead, type ReadCheck } from './readresult';
 import type { LectureNote, Workbench } from './workbench';
+import { buildRevisionPlan } from './revise';
 
 type Step = (s: string) => void;
 
@@ -60,17 +61,29 @@ export async function applyMake(port: DataPort, subjectId: Id, wb: Workbench, ch
   // 수업 블록을 먼저 보관해 둔다 — 장 반영이 끝날 때 그 장의 블록이 함께 붙는다
   const notes = { ...(next.lectureNotes ?? {}) };
   const seen = new Set(next.processed.lecturesSeen ?? []);
+  const lectureScopes = { ...next.processed.lectureScopes };
   for (const l of check.lectures) {
     if (l.errors.length) { done.skipped.push(`${l.date} 수업`); continue; }
-    notes[l.date] = l.blocks;
-    seen.add(l.date);
+    const scope = check.scope ?? [...new Set(l.blocks.map((b) => b.chapter))];
+    notes[l.date] = [...(notes[l.date] ?? []).filter((b) => !scope.includes(b.chapter)), ...l.blocks];
+    lectureScopes[l.date] = [...new Set([...(lectureScopes[l.date] ?? []), ...scope])];
+    if (Object.keys(next.processed.chapters).filter((c) => next.processed.chapters[c]!.make !== false).every((c) => lectureScopes[l.date]!.includes(c))) seen.add(l.date);
     done.lectures.push(l.date);
   }
-  next = { ...next, lectureNotes: notes, processed: { ...next.processed, lecturesSeen: [...seen].sort() } };
+  next = { ...next, lectureNotes: notes, processed: { ...next.processed, lecturesSeen: [...seen].sort(), lectureScopes } };
 
   for (const r of check.chapters) {
     if (r.missing.length || !r.parsed || !r.report || r.report.errors.length) { done.skipped.push(r.chapter); continue; }
     onStep(`${r.chapter} 반영하는 중…`);
+    if (next.applied[r.chapter]) {
+      const { renames, ...plan } = buildRevisionPlan({ snap: await port.getSnapshot(subjectId), wb: next, chapter: r.chapter, parsed: r.parsed, parts: r.parts ?? ['개념', '설명', '문제'], now: new Date().toISOString() });
+      await port.applyPlan(plan);
+      for (const rename of renames) await port.renameNode(rename.id, rename.label);
+      next = { ...next, results: { ...next.results, [r.chapter]: r.files } };
+      if (next.learning) { const pending = { ...next.learning.pending }; delete pending[r.chapter]; next = { ...next, learning: { ...next.learning, pending } }; }
+      done.chapters.push(r.chapter);
+      continue;
+    }
     const c: ChapterCheck = { chapter: r.chapter, got: Object.keys(r.files), files: r.files, lectures: [], report: r.report, parsed: r.parsed, missing: [] };
     const r2 = await reflectChapter(port, next, c, materials, sessions, onStep);
     // 장 이름은 처음엔 파일 첫 쪽 제목 — 만든 개념 박스의 장 이름으로 바꾼다 ("1장 Linux 명령어와 Vim" → "Linux 명령어와 Vim")
@@ -79,6 +92,7 @@ export async function applyMake(port: DataPort, subjectId: Id, wb: Workbench, ch
     next = label && ch ? { ...r2.wb, processed: { ...r2.wb.processed, chapters: { ...r2.wb.processed.chapters, [r.chapter]: { ...ch, title: label } } } } : r2.wb;
     done.skipped.push(...r2.skipped);
     done.chapters.push(r.chapter);
+    if (next.learning) { const pending = { ...next.learning.pending }; delete pending[r.chapter]; next = { ...next, learning: { ...next.learning, pending } }; }
   }
   // 이번에 새로 만들지 않은 장(이미 있던 장)에 붙는 수업 블록
   const touched = new Set(done.lectures.flatMap((d) => notes[d]!.map((b) => b.chapter)));

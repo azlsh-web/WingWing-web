@@ -61,14 +61,14 @@ describe('할 일 정하기 (v3)', () => {
     const mats = [mat('a', '01.pdf', 'slides', 3)];
     const p: Processed = { ...assignShorts(emptyProcessed(), mats), readPages: { a: [1, 2, 3] }, chapters: chapters('1장', '2장'), figures: [{ key: 'c1-01', chapter: '1장', material: '노트1', pdfPage: 2, caption: '그림' }], exercises: { '2장': '1. …' } };
     const t = nextTask({ materials: mats, wb: wbOf(p), lectures: [] });
-    expect(t).toMatchObject({ kind: '만들기', ai: 'ChatGPT', chapters: ['1장', '2장'], lectures: [], made: [] });
+    expect(t).toMatchObject({ kind: '만들기', ai: 'Gemini', chapters: ['1장', '2장'], lectures: [], made: [] });
     expect(t!.files).toEqual(['README.md', '작업.json', '지시서/개념.md', '지시서/설명.md', '지시서/문제.md', '1장/README.md', '1장/자료.md', '1장/그림목록.md', '2장/README.md', '2장/자료.md', '2장/기출.md']);
   });
 
   it('새 전사본만: 수업 블록 일만, 이미 만든 장 모두가 후보', () => {
     const mats = [mat('a', '01.pdf', 'slides', 3)];
     const p: Processed = { ...assignShorts(emptyProcessed(), mats), readPages: { a: [1, 2, 3] }, chapters: chapters('1장', '2장'), lecturesSeen: ['2026-10-30'] };
-    const t = nextTask({ materials: mats, wb: wbOf(p, { '1장': made, '2장': made }), lectures: ['2026-10-30', '2026-11-06'] });
+    const t = nextTask({ materials: mats, wb: { ...wbOf(p, { '1장': made, '2장': made }), learning: { includeLectures: true, feedback: '', pending: {} } }, lectures: ['2026-10-30', '2026-11-06'] });
     expect(t).toMatchObject({ kind: '만들기', chapters: [], lectures: ['2026-11-06'], made: ['1장', '2장'] });
     expect(t!.files).toEqual(['README.md', '작업.json', '지시서/문제.md', '지시서/수업.md', '수업/README.md', '수업/전사본_2026-11-06.txt', '수업/1장/개념.md', '수업/2장/개념.md']);
   });
@@ -76,7 +76,7 @@ describe('할 일 정하기 (v3)', () => {
   it('새 파일 + 새 전사본: 가공 먼저, 그다음 만들기 zip 하나에 새 장과 수업 블록', () => {
     const mats = [mat('a', '01.pdf', 'slides', 3), mat('b', '02.pdf', 'slides', 4)];
     let p: Processed = { ...assignShorts(emptyProcessed(), mats), readPages: { a: [1, 2, 3] }, chapters: chapters('1장'), lecturesSeen: ['2026-10-30'] };
-    const wb = (x: Processed) => wbOf(x, { '1장': made });
+    const wb = (x: Processed) => ({ ...wbOf(x, { '1장': made }), learning: { includeLectures: true, feedback: '', pending: {} } });
     expect(nextTask({ materials: mats, wb: wb(p), lectures: ['2026-10-30', '2026-11-06'] })).toMatchObject({ kind: '가공', asks: [{ materialId: 'b', pdfPages: [1, 2, 3, 4] }] });
     p = { ...p, readPages: { a: [1, 2, 3], b: [1, 2, 3, 4] }, chapters: chapters('1장', '2장') };
     const t = nextTask({ materials: mats, wb: wb(p), lectures: ['2026-10-30', '2026-11-06'], makeAi: 'Gemini' });
