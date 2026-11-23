@@ -17,7 +17,7 @@
 /* 목차 */
 .toc { display: flex; flex-direction: column; min-height: 100%; padding: var(--space-3) var(--space-2); gap: var(--space-1); }
 .toc-all { text-align: left; border: 0; background: none; padding: 6px var(--space-2); border-radius: var(--radius); cursor: pointer; font-size: var(--text-md); font-weight: 800; color: var(--color-text); }
-.toc-all.on { background: var(--color-accent-soft); color: var(--color-accent); }
+.toc-all.on { background: var(--color-select-soft); color: var(--color-select); }
 .toc-top { display: flex; align-items: center; gap: var(--space-1); }
 .toc-top .toc-all { flex: 1; min-width: 0; }
 .toc-edit-btn, .toc-del { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border: 0; border-radius: var(--radius); background: none; cursor: pointer; color: var(--color-text-muted); }
@@ -29,8 +29,8 @@
 .toc-tree, .toc-tree ul { list-style: none; margin: 0; padding: 0; }
 .toc-row { display: flex; align-items: center; gap: 2px; border-radius: var(--radius); padding-right: var(--space-2); }
 .toc-row:hover { background: var(--color-surface); }
-.toc-row.on { background: var(--color-accent-soft); }
-.toc-row.on .toc-label { color: var(--color-accent); font-weight: 700; }
+.toc-row.on { background: var(--color-select-soft); }
+.toc-row.on .toc-label { color: var(--color-select); font-weight: 700; }
 .toc-caret { display: grid; place-items: center; width: 18px; height: 18px; flex: none; border: 0; background: none; padding: 0; cursor: pointer; color: var(--color-text-muted); }
 .toc-caret svg { transition: transform 0.12s; }
 .toc-caret.open svg { transform: rotate(90deg); }
@@ -107,7 +107,7 @@ button.pi-quote:hover { color: var(--color-text); }
 .qp-row { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .qc-card-meta { display: flex; align-items: center; justify-content: space-between; font-size: var(--text-xs); color: var(--color-text-muted); }
 .qc-star { border: 0; background: none; cursor: pointer; color: var(--color-text-muted); padding: 2px; }
-.qc-star.on { color: var(--color-accent); }
+.qc-star.on { color: var(--color-star); }
 .qc-star.on svg { fill: currentColor; }
 
 /* 자료 준비 */
@@ -327,14 +327,14 @@ button.pi-quote:hover { color: var(--color-text); }
 .wb-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .wb-row { width: 100%; display: grid; grid-template-columns: 34px minmax(0, 1fr) 36px auto; align-items: center; gap: var(--space-2); padding: 8px 10px; border: 1px solid transparent; border-radius: var(--radius); background: none; cursor: pointer; text-align: left; font: inherit; font-size: var(--text-sm); color: var(--color-text); }
 .wb-row:hover { background: var(--color-surface); border-color: var(--color-border); }
-.wb-row.on { background: var(--color-accent-soft); border-color: var(--color-accent); }
+.wb-row.on { background: var(--color-select-soft); border-color: var(--color-select); }
 .wb-no { color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .wb-q { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wb-fmt { font-size: 11px; color: var(--color-text-muted); text-align: center; border: 1px solid var(--color-border); border-radius: 6px; padding: 0 4px; }
 .wb-rec { display: inline-flex; gap: 3px; align-items: center; font-size: 12px; min-width: 70px; justify-content: flex-end; }
 .wb-rec .ok { color: var(--color-ok); font-style: normal; } .wb-rec .bad { color: var(--color-danger); font-style: normal; }
 .wb-rec em { font-style: normal; color: var(--color-text-muted); font-size: 11px; }
-.wb-star { color: var(--color-warn); }
+.wb-star { color: var(--color-star); }
 .wb-hint { padding: var(--space-4); }
 /* 1단계 확정: 듣기 속도 */
 .listen .listen-rate { font-size: 12px; font-variant-numeric: tabular-nums; }
@@ -366,7 +366,7 @@ button.pi-quote:hover { color: var(--color-text); }
 .read-supp.emph { border-left-color: var(--color-warn); background: var(--color-warn-soft); }
 /* 🪄 v3 "MM/DD 수업" 블록: 기본 설명 글줄에 맞춰 들여 쓰고, 날짜 한 줄 + 글 */
 .read-supp.lecture { display: block; margin-left: calc(32px + var(--space-2)); border-left-color: var(--color-accent); background: var(--color-accent-soft); }
-.read-supp.lecture.star { border-left-color: var(--color-warn); background: var(--color-warn-soft); }
+.read-supp.lecture.star { border-left-color: var(--color-star); background: var(--color-warn-soft); }
 @media (max-width: 760px) { .read-supp.lecture { margin-left: var(--space-3); } } /* 폰은 글 폭이 좁아 한 단만 들여 쓴다 */
 .read-lec-head { margin: 0 0 var(--space-half); font-size: var(--text-xs); font-weight: 600; color: var(--color-text-muted); }
 .read-supp-tag { display: block; font-size: var(--text-xs); color: var(--color-text-muted); margin-bottom: var(--space-half); }
