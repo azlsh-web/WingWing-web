@@ -6,7 +6,7 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { History, Pencil, Play, SquareDashed } from 'lucide-react';
 import { DEFAULT_VOICE, isPetVoice, type BlockRevision, type ContentBlock, type Id, type MasteryStat, type PetVoice, type SubjectSnapshot, type TreeNode } from '../../../types/schema';
 import { ancestorsOf, isItemized, pageLabel, type Piece } from '../../../core';
-import { BlankContext, Markdown } from '../../../ui';
+import { BlankContext, Markdown, NodeLabel } from '../../../ui';
 
 import type { Unit } from './content';
 import { UnitEdit, UnitHistory, UnitTitle } from './Edit';
@@ -73,6 +73,12 @@ function groupHeads(snap: SubjectSnapshot, units: Unit[], scopeId: Id | null | u
   });
 }
 
+/** 2열을 실제로 스크롤하는 칸. 폰처럼 칸이 펼쳐져 창이 스크롤되면 null */
+function scrollerOf(el: HTMLElement): HTMLElement | null {
+  const sc = el.closest<HTMLElement>('.col-scroll');
+  return sc && getComputedStyle(sc).overflowY !== 'visible' ? sc : null;
+}
+
 export function Reading({ snap, units, title, mastery, urls, activeUnitId, focusUnitId, onActiveUnit, renderSide, listenHost, scopeKey, scopeId, highlightBlockIds }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const { showNotes } = useSubjectView();
@@ -83,13 +89,24 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, focus
   useEffect(() => {
     const el = root.current;
     if (!el) return;
+    // PC는 2열 칸이 스크롤되고, 폰은 칸이 펼쳐져 창 전체가 스크롤된다(위 머리줄은 고정)
+    const sc = scrollerOf(el);
+    const head = sc ? 0 : document.querySelector<HTMLElement>('.subject-top')?.offsetHeight ?? 0;
     const io = new IntersectionObserver((entries) => {
       const top = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
       const id = top?.target.getAttribute('data-unit');
       if (id) onActiveUnit(id);
-    }, { root: el.closest('.col-scroll'), rootMargin: '0px 0px -55% 0px' });
+    }, { root: sc, rootMargin: `-${head}px 0px -55% 0px` });
     el.querySelectorAll('[data-unit]').forEach((n) => io.observe(n));
-    return () => io.disconnect();
+    // 맨 위로 올리면 첫 단원 — 첫 상자가 화면 위쪽 절반 아래에서 시작하면 위 감시가 못 잡는다
+    const onTop = () => {
+      if ((sc ? sc.scrollTop : window.scrollY) > 2) return;
+      const id = el.querySelector('[data-unit]')?.getAttribute('data-unit');
+      if (id) onActiveUnit(id);
+    };
+    const target: HTMLElement | Window = sc ?? window;
+    target.addEventListener('scroll', onTop, { passive: true });
+    return () => { io.disconnect(); target.removeEventListener('scroll', onTop); };
   }, [units, onActiveUnit]);
 
   // 브라우저 확대·축소(창 크기가 바뀜)로 글이 다시 흐르면 보던 곳이 밀린다 → 맨 위에 보이던 블록을 같은 높이에 다시 맞춘다
@@ -132,7 +149,11 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, focus
   }, [units]);
 
   useEffect(() => {
-    if (focusUnitId) root.current?.querySelector(`[data-unit="${focusUnitId}"]`)?.scrollIntoView({ block: 'start' });
+    if (!focusUnitId) return;
+    const el = root.current?.querySelector(`[data-unit="${focusUnitId}"]`);
+    // 장·절을 고르면 그 범위의 맨 위(제목)부터 — 상자가 없는 id라 그냥 두면 앞 범위의 스크롤 위치가 남는다
+    if (el) el.scrollIntoView({ block: 'start' });
+    else if (root.current) (scrollerOf(root.current) ?? window).scrollTo({ top: 0 });
   }, [focusUnitId]);
 
   // 컨닝할 때 묻는 항목만 비추고 첫 항목으로 간다.
@@ -164,7 +185,7 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, focus
       {groupHeads(snap, units, scopeId).flatMap((heads, i) => {
         const u = units[i]!;
         return [
-          ...heads.map((h) => row(`g-${h.id}`, <p className={`read-group d${Math.min(h.depth, 3)}`} role="heading" aria-level={Math.min(h.depth + 2, 6)}>{h.label}</p>, null)),
+          ...heads.map((h) => row(`g-${h.id}`, <p className={`read-group d${Math.min(h.depth, 3)}`} role="heading" aria-level={Math.min(h.depth + 2, 6)}><NodeLabel label={h.label} /></p>, null)),
           <UnitView key={u.node.id} unit={u} snap={snap} urls={urls} stat={mastery.get(u.node.id)} onListen={showNotes ? listen.startFrom : null}
           active={activeUnitId === u.node.id} onActive={() => onActiveUnit(u.node.id)}
           side={renderSide ? renderSide(u.node) ?? null : undefined} />,

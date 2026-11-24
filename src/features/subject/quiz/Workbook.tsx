@@ -4,7 +4,7 @@
  */
 import { useEffect, useState } from 'react';
 import { useData, useRefreshSubject } from '../../../data/DataProvider';
-import { useToast } from '../../../ui';
+import { NodeLabel, useToast } from '../../../ui';
 import { inQuizSet, lastResult, solveHistory, type QuizSet } from '../../../core';
 import type { Id, Quiz, QuizFormat, SubjectSnapshot, TreeNode } from '../../../types/schema';
 import './Workbook.css';
@@ -76,7 +76,7 @@ export function Workbook({ snap, units, title, picked, onPick }: { snap: Subject
       {!groups.length && <p className="muted">{inScope.length ? '고른 조건에 맞는 문제가 없어요.' : '이 범위에는 아직 문제가 없어요. 문제가 들어오면 여기서 풀 수 있어요.'}</p>}
       {groups.map(({ unit, quizzes, from }) => (
         <section key={unit.id} className="wb-unit">
-          <h2>{unit.label}</h2>
+          <h2><NodeLabel label={unit.label} /></h2>
           <ol className="wb-list">
             {quizzes.map((q, i) => {
               const n = from + i;

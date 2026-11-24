@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, 
 import { ChevronRight, Pencil, Trash2 } from 'lucide-react';
 import { useData, useRefreshSubject } from '../../../data/DataProvider';
 import type { Id, MasteryStat, TreeNode } from '../../../types/schema';
-import { Button, Modal, useToast } from '../../../ui';
+import { Button, Modal, NodeLabel, useToast } from '../../../ui';
 import { useSubjectView } from './view';
 
 /** 목차 고치기에서 노드 하나: 이름 칸 + 지우기 */
@@ -135,17 +135,34 @@ export function Toc({ tree, selectedId, openIds, viewingId, onSelect, title, sub
   }
 
   const viewingPath = new Set(viewingId ? pathTo(tree, viewingId) : []);
+  // 표시는 하나만: 2열에서 지금 읽는 단원이 있으면 그 줄, 없으면(문제집 탭 등) 고른 줄
+  const marked = viewingId ?? selectedId;
+
+  // 읽는 단원이 바뀌면 1열도 그 줄이 보이게 따라 내려간다 (아래 고정된 파일 진행 칸에 가리지 않게)
+  useEffect(() => {
+    if (!viewingId || editing) return;
+    const nav = navRef.current;
+    const sc = nav?.closest<HTMLElement>('.col-scroll');
+    const row = nav?.querySelector<HTMLElement>('.toc-row.on');
+    if (!sc || !row || sc.scrollHeight <= sc.clientHeight) return;
+    const box = sc.getBoundingClientRect(), r = row.getBoundingClientRect();
+    const foot = nav?.querySelector<HTMLElement>('.toc-footer')?.offsetHeight ?? 0;
+    const pad = 24;
+    if (r.top < box.top + pad) sc.scrollTop -= box.top + pad - r.top;
+    else if (r.bottom > box.bottom - foot - pad) sc.scrollTop += r.bottom - (box.bottom - foot - pad);
+  }, [viewingId, editing, closed]);
 
   const render = (node: TreeNode, depth: number, parentId: Id | null, siblings: TreeNode[]): ReactNode => {
     const hasKids = node.children.length > 0;
     const open = hasKids && !closed.has(node.id);
     // 접혀서 고른 단원이 안 보이면 장 이름 옆 점으로 알린다
-    const hidesSelected = hasKids && !open && isAncestor(node.id);
+    const hidesSelected = !viewingId && hasKids && !open && isAncestor(node.id);
     // 보는 단원이 접힌 장·절 안에 있으면 보이는 가장 가까운 위 줄에 막대를 옮긴다
-    const viewing = !editing && (node.id === viewingId || (hasKids && !open && viewingPath.has(node.id)));
+    const viewing = !editing && !!viewingId && (node.id === viewingId || (hasKids && !open && viewingPath.has(node.id)));
+    const on = viewingId ? viewing : selectedId === node.id;
     return (
       <li key={node.id} role="treeitem" aria-expanded={hasKids ? open : undefined} aria-selected={selectedId === node.id}>
-        <div data-row={node.id} className={`toc-row ${node.kind} ${selectedId === node.id ? 'on' : ''} ${dragging === node.id ? 'dragging' : ''} ${viewing ? 'viewing' : ''}`} style={{ paddingLeft: 6 + depth * 14 }}>
+        <div data-row={node.id} className={`toc-row ${node.kind} ${on ? 'on' : ''} ${dragging === node.id ? 'dragging' : ''}`} style={{ paddingLeft: 6 + depth * 14 }}>
           {hasKids ? (
             <button className={`toc-caret ${open ? 'open' : ''}`} aria-label={open ? '접기' : '펼치기'} tabIndex={-1} onClick={() => toggle(node.id)}><ChevronRight size={14} aria-hidden /></button>
           ) : <span className="toc-caret" />}
@@ -155,7 +172,7 @@ export function Toc({ tree, selectedId, openIds, viewingId, onSelect, title, sub
           )}
           {editing ? <EditRow key={node.label} node={node} onRename={(v) => void rename(node, v)} onDelete={() => setDeleting(node)} /> : (
             <>
-              <button className="toc-label" onClick={() => onSelect(node.id)} aria-current={viewing ? 'location' : undefined}>{node.label}{hidesSelected && <span aria-label="안에 고른 단원이 있음"> •</span>}</button>
+              <button className="toc-label" onClick={() => onSelect(node.id)} aria-current={viewing ? 'location' : undefined}>{<NodeLabel label={node.label} />}{hidesSelected && <span aria-label="안에 고른 단원이 있음"> •</span>}</button>
             </>
           )}
         </div>
@@ -167,7 +184,7 @@ export function Toc({ tree, selectedId, openIds, viewingId, onSelect, title, sub
   return (
     <nav ref={navRef} className={`toc ${dragging ? 'sorting' : ''}`} aria-label="목차">
       <div className="toc-top">
-        <button className={`toc-all ${selectedId === null ? 'on' : ''}`} onClick={() => onSelect(null)} title="과목 전체 보기">{title}</button>
+        <button className={`toc-all ${marked === null ? 'on' : ''}`} onClick={() => onSelect(null)} title="과목 전체 보기">{title}</button>
         {canEdit && tree.length > 0 && (editing
           ? <Button size="small" variant="primary" onClick={() => setEditing(false)}>완료</Button>
           : <button className="toc-edit-btn" onClick={() => setEditing(true)} aria-label="목차 고치기" title="목차 고치기: 이름 바꾸기·순서 옮기기·지우기"><Pencil size={14} aria-hidden /></button>)}

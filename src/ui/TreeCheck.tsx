@@ -6,6 +6,7 @@
 import type { ReactNode } from 'react';
 import { scopeChecks, toggleScope } from '../core';
 import type { Id, TreeNode } from '../types/schema';
+import { NodeLabel } from './NodeLabel';
 import './TreeCheck.css';
 
 export function TreeCheck({ tree, value, onChange, units = true, extra, label }: {
@@ -28,7 +29,7 @@ export function TreeCheck({ tree, value, onChange, units = true, extra, label }:
           <input type="checkbox" checked={checked.has(n.id)}
             ref={(el) => { if (el) el.indeterminate = partial.has(n.id); }}
             onChange={() => onChange(toggleScope(tree, value, n.id))} />
-          <span className={n.kind === 'unit' ? 'tc-unit' : 'tc-group'}>{n.label}</span>
+          <span className={n.kind === 'unit' ? 'tc-unit' : 'tc-group'}><NodeLabel label={n.label} /></span>
           {extra?.(n)}
         </label>
         {kids.length > 0 && <ul>{render(kids)}</ul>}

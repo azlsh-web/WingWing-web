@@ -35,13 +35,10 @@
 .toc-row:hover { background: var(--color-surface); }
 .toc-row.on { background: var(--color-select-soft); }
 .toc-row.on .toc-label { color: var(--color-select); font-weight: 700; }
-/* 2열에서 지금 보는 개념 박스: 글자 대신 왼쪽 막대 하나 */
-.toc-row.viewing { position: relative; }
-.toc-row.viewing::before { content: ''; position: absolute; left: 0; top: 4px; bottom: 4px; width: 3px; border-radius: 2px; background: var(--color-select); }
 .toc-caret { display: grid; place-items: center; width: 18px; height: 18px; flex: none; border: 0; background: none; padding: 0; cursor: pointer; color: var(--color-text-muted); }
 .toc-caret svg { transition: transform 0.12s; }
 .toc-caret.open svg { transform: rotate(90deg); }
-.toc-label { flex: 1; min-width: 0; text-align: left; border: 0; background: none; padding: 5px 2px; cursor: pointer; font-size: var(--text-sm); line-height: 1.35; }
+.toc-label { flex: 1; min-width: 0; text-align: left; border: 0; background: none; padding: 5px 2px; cursor: pointer; font-size: var(--text-sm); line-height: 1.35; word-break: keep-all; overflow-wrap: anywhere; text-wrap: pretty; }
 .toc-row.chapter .toc-label { font-weight: 700; }
 .toc-row.unit .toc-label { color: var(--color-text-muted); }
 .toc-empty { padding: var(--space-2); font-size: var(--text-sm); }
