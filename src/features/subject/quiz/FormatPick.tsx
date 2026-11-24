@@ -90,7 +90,8 @@ export function FormatPick({ snap, unitIds, tree, scopeIds, onScope, startFormat
           <TreeCheck tree={tree!} value={scopeIds!} onChange={onScope!} label="문제 범위" />
         </div>
         {/* 다 해제하면 고를 문제가 없다 */}
-        <Button variant="primary" className="fp-next" disabled={!scopeIds!.length} onClick={() => setStep(2)}>{scopeIds!.length ? `다음 · 문제 ${count(null)}개` : '범위를 골라 주세요'}</Button>
+        {/* 목차가 길어도 내려가지 않고 누를 수 있게 바닥에 붙어 있다 */}
+        <div className="fp-foot"><Button variant="primary" className="fp-next" disabled={!scopeIds!.length} onClick={() => setStep(2)}>{scopeIds!.length ? `다음 · 문제 ${count(null)}개` : '범위를 골라 주세요'}</Button></div>
       </>}
       {step === 2 && <div className="fp-row" role="group" aria-label="유형">{FORMATS.map((x) => (
         // 0개여도 고를 수 있다 — ③에서 [+]로 그 유형 문제를 만들 수 있어서

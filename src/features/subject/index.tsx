@@ -28,6 +28,7 @@ import { tourSeen } from '../../ui/Tour';
 import { useUploads } from './magic/uploads';
 import { SubjectViewContext, loadShowNotes, loadShowSources, loadTextScale, loadVoice, saveShowNotes, saveShowSources, saveTextScale, saveVoice } from './notes/view';
 import { SettingsButton, SettingsPanel } from './notes/PetMenu';
+import { getBgm, setBgm } from './sound/audio';
 import './subject.css';
 import './phone.css';
 import './settings.css';
@@ -82,6 +83,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   // 폰: 목차는 ☰ 서랍 — 열어서 고르면 닫힌다 (PC는 늘 1열)
   const [tocOpen, setTocOpen] = useState(false);
   // ⚙️ 안 ✨ 새 기능을 누르면 설정을 닫는다 (WhatsNew가 보내는 신호)
+  // 과목에 들어오면 읽기 곡, 떠나면 끈다. 풀이 화면이 같이 열리면 그쪽 곡이 먼저 정해지니 덮지 않는다
+  useEffect(() => { if (!getBgm()) setBgm('read'); return () => setBgm(null); }, []);
   useEffect(() => {
     const shut = () => setSide((s) => (s.kind === 'settings' ? { kind: 'postit' } : s));
     window.addEventListener('wingwing:close-settings', shut);
