@@ -3,9 +3,8 @@ import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, 
 import { ChevronRight, Pencil, Trash2 } from 'lucide-react';
 import { useData, useRefreshSubject } from '../../../data/DataProvider';
 import type { Id, MasteryStat, TreeNode } from '../../../types/schema';
-import { Button, Modal, useToast } from '../../../ui';
+import { Button, Modal, NodeLabel, useToast } from '../../../ui';
 import { useSubjectView } from './view';
-import { NodeLabel } from './NodeLabel';
 
 /** 목차 고치기에서 노드 하나: 이름 칸 + 지우기 */
 function EditRow({ node, onDelete, onRename }: { node: TreeNode; onDelete: () => void; onRename: (label: string) => void }) {

@@ -1,5 +1,5 @@
 import type { TreeNode } from '../../../types/schema';
-import { NodeLabel } from './NodeLabel';
+import { NodeLabel } from '../../../ui';
 
 /** 단원 제목. 시험 제외 항목이 있으면 제목 왼쪽에 ⊘ — 열자마자 "이건 시험에 안 나온다"가 보이게 (자세한 범위는 본문 표시) */
 export function UnitTitle({ node, excluded }: { node: TreeNode; excluded?: 'all' | 'some' }) {

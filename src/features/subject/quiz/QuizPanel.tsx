@@ -5,7 +5,7 @@ import type { QuizFilter } from '../../../app/contracts';
 import { lastResult, quizBuckets, solvesOf, tallySolves, unitsInScope, buildTree, type QuizSet } from '../../../core';
 import { useData, usePatchSnapshot } from '../../../data/DataProvider';
 import { DEFAULT_VOICE, type Id, type Quiz, type QuizAttempt, type QuizFormat, type SubjectSnapshot } from '../../../types/schema';
-import { Button, Markdown, Modal, useToast } from '../../../ui';
+import { Button, Markdown, Modal, NodeLabel, useToast } from '../../../ui';
 import { MediaList } from '../images';
 import { PETS } from '../notes/pets';
 import { useSubjectView } from '../notes/view';
@@ -270,7 +270,7 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
       <div className="solve-heading"><span className="solve-where" title={title ?? scopeTitle}>{quiz && !ended ? snap.nodes.find((n) => n.id === quiz.nodeId)?.label : scopeTitle}</span>{!ended && quiz && <span className="solve-count">{at + 1} / {quizzes.length}</span>}{onClose && <Button size="small" variant="ghost" onClick={() => { if (quiz && !ended) setConfirm(true); else { setPeekUntil(0); onClose(); } }} aria-label="문제 닫기">×</Button>}</div>
       {!ended && quiz && <>
         <div className={`solve-track ${turn?.phase === 'name' ? 'is-name' : ''}`} ref={track} aria-label={`단원 진행도 ${unitAt + 1} / ${unitQuestions.length}`}>
-          {turn?.phase === 'name' && <span className="solve-turn-name"><b style={{ animationDuration: `${TURN_NAME_MS}ms` }}>{turn.label}</b></span>}
+          {turn?.phase === 'name' && <span className="solve-turn-name"><b style={{ animationDuration: `${TURN_NAME_MS}ms` }}><NodeLabel label={turn.label} /></b></span>}
           {start > 0 && <span className="solve-more" aria-hidden>…</span>}
           {unitQuestions.map((q, i) => {
             const r = solvesOf(q, attempts.filter((a) => a.solveId === sessions[q.id]?.solveId))[0]?.result;

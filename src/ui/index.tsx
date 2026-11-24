@@ -14,6 +14,7 @@ import './ui.css';
 import { Figure } from './Figure';
 export { Figure, FIG_REF } from './Figure';
 export { TreeCheck } from './TreeCheck';
+export { NodeLabel } from './NodeLabel';
 
 // ── Button
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
