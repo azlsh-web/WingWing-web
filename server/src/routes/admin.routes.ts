@@ -1,11 +1,11 @@
 import { Router } from "express";
-import { isAuthenticated, requireAdmin, requireApproved } from "../middleware/auth.middleware";
+import { isAuthenticated, requireAdmin, requireMaker } from "../middleware/auth.middleware";
 import * as controller from "../controllers/admin.controller";
 import { limits } from "../middleware/security.middleware";
-// 과목 주인의 쓰기 — 기능별 엔드포인트. 주인 = 관리자 또는 열람 승인된 친구(🪄 v2, 2026-11-15).
+// 과목 주인의 쓰기 — 기능별 엔드포인트. 주인 = 관리자 또는 만들기 승인된 친구(🪄 v2 2026-11-15, 승인 대상을 만들기로 2026-11-23).
 // 서비스가 "내 과목인가"(requireOwn)를 다시 확인한다. 주소는 예전 그대로 /api/admin (화면 통로를 바꾸지 않게)
 const router = Router();
-router.use(isAuthenticated, requireApproved);
+router.use(isAuthenticated, requireMaker);
 
 router.get("/subjects/all", requireAdmin, controller.listAllSubjects); // 🛠 누가 어떤 과목을 갖고 있나 (비공개 포함)
 router.post("/subjects", controller.createSubject);

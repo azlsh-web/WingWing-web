@@ -28,7 +28,7 @@ export const listInvites = asyncHandler(async (_req, res) => {
 });
 export const addInvites = asyncHandler(async (req, res) => {
   const invites = await service.addInvites(req.body, req.auth!.id);
-  clearAuthCache(); // 이미 가입한 사람은 방금 열람 권한이 생겼다
+  clearAuthCache(); // 이미 가입한 사람은 방금 만들기 권한이 생겼다
   res.json({ success: true, data: { invites } });
 });
 export const removeInvite = asyncHandler(async (req, res) => {

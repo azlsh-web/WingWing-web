@@ -5,7 +5,8 @@ import HttpError from "../utils/httpError";
 import { isAjou } from "../middleware/auth.middleware";
 import { numericId, objectBody, textField } from "../utils/input";
 
-/** 열람 신청 (실습의 제보 submissions와 같은 구조). 승인 = 열람 권한(access_grants, 실습의 restaurants) 생성 */
+/** 만들기 신청 (실습의 제보 submissions와 같은 구조). 승인 = 🪄 만들기 권한(access_grants, 실습의 restaurants) 생성.
+ * 표 이름은 열람 신청 시절 그대로 — 2026-11-23부터 열람은 아주대 계정이면 승인 없이 된다 */
 function accessRequestResponse(row: AccessRequestRow) {
   return {
     id: row.id,
@@ -57,7 +58,7 @@ export async function listMyAccessRequests(user: AppUser) {
 }
 export async function createAccessRequest(body: unknown, user: AppUser) {
   const input = objectBody(body ?? {});
-  if (user.canView) throw new HttpError(409, "이미 과목을 볼 수 있습니다.");
+  if (user.canMake) throw new HttpError(409, "이미 🪄 만들기를 쓸 수 있어요.");
   // 이메일 없는 계정 = 예전 익명 로그인 시절 계정. 누구인지 알 수 없어 신청을 받지 않는다(2026-11-13 잘못 승인된 일)
   if (!isAjou(user.email)) throw new HttpError(403, "아주대 계정(@ajou.ac.kr)만 신청할 수 있어요. 로그아웃하고 아주대 구글 계정으로 로그인해 주세요.");
   const { data, error } = await getSupabase()

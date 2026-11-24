@@ -84,7 +84,7 @@ export default function AdminPage({ onViewAs, renderMagic }: { onViewAs?: (who: 
       <MagicSection renderMagic={renderMagic} userId={user?.id} />
 
       <section className="admin-section" aria-labelledby="admin-requests">
-        <h3 id="admin-requests">열람 신청</h3>
+        <h3 id="admin-requests">🪄 만들기 신청</h3>
         <div className="admin-tabs" role="tablist">
           {TABS.map((t) => (
             <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className={`admin-tab ${tab === t.key ? 'on' : ''}`} onClick={() => setTab(t.key)}>
@@ -199,7 +199,7 @@ export default function AdminPage({ onViewAs, renderMagic }: { onViewAs?: (who: 
         <h3 id="admin-users">사용자</h3>
         <div className="admin-invite">
           <strong>미리 승인 명단</strong>
-          <p className="muted">여기 넣은 이메일로 처음 로그인하면 열람 신청·승인 없이 바로 공개 과목을 볼 수 있어요. 🪄·고치기는 관리자만 돼요.</p>
+          <p className="muted">아주대 계정은 누구나 공개 과목을 봐요. 여기 넣은 이메일은 처음 로그인할 때 신청·승인 없이 🪄 만들기도 쓸 수 있어요.</p>
           <div className="auth-row">
             <textarea className="ui-input admin-invite-input" rows={2} value={inviteText} placeholder={'한 줄에 한 명: 이메일 이름\n예) tkddn2887@ajou.ac.kr 심상우'}
               aria-label="미리 승인할 이메일" onChange={(e) => setInviteText(e.target.value)} />
@@ -219,9 +219,9 @@ export default function AdminPage({ onViewAs, renderMagic }: { onViewAs?: (who: 
                 return (
                   <li key={i.email} className="admin-item">
                     <div className="admin-who"><strong>{i.email}</strong>{i.note && <span className="muted">{i.note}</span>}</div>
-                    <Chip tone={u?.canView ? 'ok' : 'default'}>{!u ? '가입 전' : u.canView ? '열람' : '다음 로그인 때 열람'}</Chip>
+                    <Chip tone={u?.canMake ? 'ok' : 'default'}>{!u ? '가입 전' : u.canMake ? '🪄 만들기' : '다음 로그인 때 🪄'}</Chip>
                     <Button size="small" variant="ghost" disabled={!!busy} aria-label={`${i.email} 명단에서 빼기`}
-                      onClick={() => void act(`i${i.email}`, () => authAPIService.removeInvite(i.email), '명단에서 뺐어요 (이미 생긴 열람 권한은 그대로)')}>빼기</Button>
+                      onClick={() => void act(`i${i.email}`, () => authAPIService.removeInvite(i.email), '명단에서 뺐어요 (이미 생긴 만들기 권한은 그대로)')}>빼기</Button>
                   </li>
                 );
               })}
@@ -261,8 +261,8 @@ export default function AdminPage({ onViewAs, renderMagic }: { onViewAs?: (who: 
                 {u.id !== user?.id && u.canView && onViewAs && (
                   <Button size="small" variant="ghost" onClick={() => onViewAs({ id: u.id, name: u.name })} title="이 사람이 보는 화면(풀이·펜·포스트잇)을 읽기 전용으로 보기">👁 이 사람으로 보기</Button>
                 )}
-                <Chip tone={u.userType === 'admin' ? 'accent' : u.canView ? 'ok' : 'default'}>
-                  {u.userType === 'admin' ? '관리자' : u.canView ? '열람' : '미승인'}
+                <Chip tone={u.userType === 'admin' ? 'accent' : u.canMake ? 'ok' : 'default'}>
+                  {u.userType === 'admin' ? '관리자' : u.canMake ? '🪄 만들기' : u.canView ? '열람' : '아주대 아님'}
                 </Chip>
                 {u.id !== user?.id && (
                   <Button size="small" disabled={!!busy}

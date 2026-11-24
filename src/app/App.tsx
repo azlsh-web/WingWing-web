@@ -67,12 +67,6 @@ const VIEW_KEY = 'wingwing:as-viewer';
 const loadAsViewer = () => { try { return localStorage.getItem(VIEW_KEY) === '1'; } catch { return false; } };
 const saveAsViewer = (on: boolean) => { try { localStorage.setItem(VIEW_KEY, on ? '1' : '0'); } catch { /* 저장이 막혀도 화면은 바뀐다 */ } };
 
-/**
- * 친구도 자기 과목을 만든다(🪄 v2, 2026-11-15 DECISIONS). 서버는 이미 "주인 + 열람 승인"이면 쓰게 했지만,
- * 친구 시작은 가공 단계까지 검증된 뒤라 그때 true로 바꾼다 — 그 전엔 친구 화면에 과목 추가·🪄가 안 보인다
- */
-const FRIENDS_MAKE = false;
-
 /** 👁 이 사람으로 보기 (관리자만): 이 탭에서만 기억 */
 type ViewAs = { id: string; name: string } | null;
 const WHO_KEY = 'wingwing:view-as-user';
@@ -125,14 +119,16 @@ function AuthRoutes() {
       </AdminRoute>
     );
   }
-  if (path === '/make') return <ProtectedRoute>{user?.canView ? <MakeRoute /> : <AccessRequestPage />}</ProtectedRoute>;
+  // 🪄 만들기는 승인된 사람만(2026-11-23). 열람만 되는 친구는 ⚙️ → 🪄 만들기 신청
+  if (path === '/make') return <ProtectedRoute>{user?.canMake ? <MakeRoute /> : <AccessRequestPage />}</ProtectedRoute>;
+  if (path === '/make-request') return <ProtectedRoute><AccessRequestPage /></ProtectedRoute>;
   return (
     <ProtectedRoute>
       {user?.canView ? (
         <>
           {user.userType === 'admin' && viewAs
             ? <AsUser who={viewAs}><Screens key={viewAs.id} canEdit={false} account admin={admin} /></AsUser>
-            : <Screens canEdit={user.userType === 'admin' ? !asViewer : FRIENDS_MAKE} userId={user.id} prefs={prefs} onPrefs={savePrefs} account admin={admin} />}
+            : <Screens canEdit={user.userType === 'admin' ? !asViewer : user.canMake} userId={user.id} prefs={prefs} onPrefs={savePrefs} account admin={admin} />}
           {!user.nickname && <NicknameDialog open required onClose={() => {}} />}
           <WhatsNew />
         </>
@@ -143,7 +139,7 @@ function AuthRoutes() {
   );
 }
 
-/** canEdit = 만들기 모드(관리자, 친구는 FRIENDS_MAKE). 그래도 고치는 건 내 과목(userId가 주인)뿐 — 화면이 과목마다 다시 본다 */
+/** canEdit = 만들기 모드(관리자는 🛠 스위치, 친구는 만들기 승인 canMake). 그래도 고치는 건 내 과목(userId가 주인)뿐 — 화면이 과목마다 다시 본다 */
 /** account = 로그인한 경우만 ⚙️에 계정 칸(닉네임·로그아웃). mock·memory는 로그인이 없어 뺀다 */
 function Screens({ canEdit, userId, prefs, onPrefs, account = false, admin }: { canEdit: boolean; userId?: string; prefs?: ViewPrefs; onPrefs?: (patch: ViewPrefs) => void; account?: boolean; admin?: AdminControls }) {
   // #/?subject=…&node=… 로 들어오면(관리 화면 🪄에서 바뀐 단원 누름) 그 과목·단원부터

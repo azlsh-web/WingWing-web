@@ -1,7 +1,7 @@
 /**
  * 누가 어떤 과목을 읽고 고칠 수 있는가 — secret 키는 RLS를 건너뛰므로 여기서 정한다.
  * - 읽기: 주인이거나, 공개(published)한 과목이고 열람 권한(canView)이 있는 사람
- * - 고치기: 그 과목 주인이고 열람 승인된 사람(관리자 포함). 친구도 자기 과목을 만들어 반영한다(🪄 v2, 2026-11-15)
+ * - 고치기: 그 과목 주인이고 만들기 승인된 사람(관리자 포함). 친구도 자기 과목을 만들어 반영한다(🪄 v2, 2026-11-15)
  *   남의 과목은 관리자도 고치지 못한다 — 관리자는 공개 내리기만(subjects.service setPublished)
  * 못 읽거나 남의 과목이면 404 (있는지조차 알리지 않는다)
  */
@@ -54,7 +54,7 @@ export async function requireRead(user: AppUser, subjectId: string): Promise<Sub
 
 export async function requireOwn(user: AppUser, subjectId: string | null | undefined): Promise<SubjectAccess> {
   const subject = subjectId ? await loadSubject(subjectId) : null;
-  if (!subject || !user.canView || subject.owner_id !== user.id)
+  if (!subject || !user.canMake || subject.owner_id !== user.id)
     throw new HttpError(404, "Subject not found");
   return subject;
 }

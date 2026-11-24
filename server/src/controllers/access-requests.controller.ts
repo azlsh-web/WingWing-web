@@ -12,7 +12,7 @@ export const get = asyncHandler(async (req, res) => {
 });
 export const create = asyncHandler(async (req, res) => {
   const data = await service.createAccessRequest(req.body, req.auth!);
-  clearAuthCache(); // 자동 승인(AUTO_APPROVE_EMAILS)이면 열람 권한이 방금 생겼다
+  clearAuthCache(); // 자동 승인(AUTO_APPROVE_EMAILS)이면 만들기 권한이 방금 생겼다
   res.status(201).json({ data });
 });
 export const reject = asyncHandler(async (req, res) => {
