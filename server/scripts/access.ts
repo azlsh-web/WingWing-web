@@ -3,7 +3,7 @@ import { getSupabase, throwDatabaseError } from "../src/config/supabase";
 
 /**
  * 관리자 터미널 명령 (서버 키 필요, 공개 HTTP 라우트 아님)
- *   npm run access -- invite <이메일> [이메일 …]   미리 승인 명단에 넣기 (가입한 사람이면 바로 열람 권한)
+ *   npm run access -- invite <이메일> [이메일 …]   미리 승인 명단에 넣기 (가입한 사람이면 바로 🪄 만들기 권한)
  *   npm run access -- list                         명단과 권한 보기
  *   npm run access -- publish <과목 이름>          관리자 과목을 공개로 (unpublish로 되돌림)
  */
@@ -39,7 +39,7 @@ async function main() {
     const byEmail = new Map(((prof.data ?? []) as { id: string; email: string }[]).map((x) => [x.email, x.id]));
     for (const i of (inv.data ?? []) as { email: string }[]) {
       const id = byEmail.get(i.email);
-      console.log(`${i.email}  ${!id ? "아직 가입 전" : granted.has(id) ? "열람 가능" : "가입함(다음 로그인 때 권한)"}`);
+      console.log(`${i.email}  ${!id ? "아직 가입 전" : granted.has(id) ? "만들기 가능" : "가입함(다음 로그인 때 만들기 권한)"}`);
     }
   } else if ((cmd === "publish" || cmd === "unpublish") && args.length) {
     const by = await admin();

@@ -2,6 +2,7 @@ import { getSupabase, throwDatabaseError } from "../config/supabase";
 import { profileResponse } from "../types/auth.types";
 import type { ProfileRow, UserPrefs } from "../types/database.types";
 import HttpError from "../utils/httpError";
+import { isAjou } from "../middleware/auth.middleware";
 import { objectBody, textField, uuid } from "../utils/input";
 
 export async function getAllUsers() {
@@ -14,9 +15,9 @@ export async function getAllUsers() {
   if (error) throwDatabaseError(error);
   const grants = await db.from("access_grants").select("user_id");
   if (grants.error) throwDatabaseError(grants.error);
-  const viewers = new Set((grants.data ?? []).map((g) => g.user_id as string));
+  const makers = new Set((grants.data ?? []).map((g) => g.user_id as string));
   // 관리 화면: 마지막 접속 시각·보던 곳도 함께
-  return ((data ?? []) as ProfileRow[]).map((row) => ({ ...profileResponse(row, viewers.has(row.id)), lastSeenAt: row.last_seen_at ?? null, lastWhere: row.last_where ?? null }));
+  return ((data ?? []) as ProfileRow[]).map((row) => ({ ...profileResponse(row, isAjou(row.email), makers.has(row.id)), lastSeenAt: row.last_seen_at ?? null, lastWhere: row.last_where ?? null }));
 }
 /** 보기 설정: 아는 키·값만 통과 (아무 JSON이나 쌓이지 않게) */
 export function prefsField(value: unknown): UserPrefs {
@@ -87,7 +88,7 @@ export async function listInvites() {
   if (error) throwDatabaseError(error);
   return ((data ?? []) as { email: string; note: string; created_at: string }[]).map((r) => ({ email: r.email, note: r.note, createdAt: r.created_at }));
 }
-/** 이메일 여러 개를 명단에 넣는다. 이미 가입한 사람은 바로 열람 권한을 만든다 */
+/** 이메일 여러 개를 명단에 넣는다. 이미 가입한 사람은 바로 만들기 권한을 만든다 */
 export async function addInvites(body: unknown, adminId: string) {
   const raw = objectBody(body).emails;
   if (!Array.isArray(raw) || !raw.length || raw.length > 200) throw new HttpError(400, "이메일을 1~200개 넣어 주세요.");
@@ -108,7 +109,7 @@ export async function addInvites(body: unknown, adminId: string) {
   }
   return listInvites();
 }
-/** 명단에서만 뺀다. 이미 생긴 열람 권한은 그대로 둔다 */
+/** 명단에서만 뺀다. 이미 생긴 만들기 권한은 그대로 둔다 */
 export async function removeInvite(email: string) {
   const { error } = await getSupabase().from("access_invites").delete().eq("email", String(email).trim().toLowerCase());
   if (error) throwDatabaseError(error);

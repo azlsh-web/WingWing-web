@@ -19,8 +19,10 @@ export type AppUser = {
   provider: string;
   userType: UserType;
   isActive: boolean;
-  /** 관리자이거나 열람 신청이 승인됨 */
+  /** 관리자이거나 아주대 계정 (승인 없이, 2026-11-23) */
   canView: boolean;
+  /** 관리자이거나 🪄 만들기 신청이 승인됨 — 과목 추가·🪄·고치기 */
+  canMake: boolean;
   createdAt: string;
   updatedAt: string;
 };

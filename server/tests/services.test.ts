@@ -27,12 +27,14 @@ const PUB_QUIZ2 = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const SOLVE = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 const FRIEND = "dddddddd-dddd-4ddd-8ddd-dddddddddddd"; // 친구(viewer)가 만든 비공개 과목
 
-const user = (id: string, userType: "user" | "admin", canView: boolean): AppUser => ({
-  id, email: `${id.slice(0, 4)}@ajou.ac.kr`, name: "이름", nickname: null, avatar: "", prefs: {}, provider: "email", userType, isActive: true, canView: userType === "admin" || canView, createdAt: "", updatedAt: "",
+const user = (id: string, userType: "user" | "admin", canView: boolean, canMake = canView): AppUser => ({
+  id, email: `${id.slice(0, 4)}@ajou.ac.kr`, name: "이름", nickname: null, avatar: "", prefs: {}, provider: "email", userType, isActive: true,
+  canView: userType === "admin" || canView, canMake: userType === "admin" || (canView && canMake), createdAt: "", updatedAt: "",
 });
 const admin = user(ADMIN, "admin", true);
 const viewer = user(USER, "user", true);
 const stranger = user(USER, "user", false);
+const reader = user(USER, "user", true, false); // 아주대 열람자, 만들기 승인 전
 
 /** 아주 작은 메모리 Supabase 대역 — eq·in 거르기와 insert·update·delete·rpc만 */
 type Row = Record<string, unknown>;
@@ -122,7 +124,7 @@ describe("과목 접근 (access.service)", () => {
     expect(access.canRead(viewer, { id: PRIV, owner_id: ADMIN, published: false })).toBe(false);
     expect(access.canRead(admin, { id: PRIV, owner_id: ADMIN, published: false })).toBe(true);
   });
-  test("고치기: 주인이고 열람 승인됨(관리자 또는 친구). 남의 과목은 관리자도 404", async () => {
+  test("고치기: 주인이고 만들기 승인됨(관리자 또는 친구). 남의 과목은 관리자도 404", async () => {
     await expect(access.requireOwn(admin, PUB)).resolves.toMatchObject({ id: PUB });
     await expect(access.requireOwn(admin, ALIEN)).rejects.toMatchObject({ statusCode: 404 });
     await expect(access.requireOwn(admin, FRIEND)).rejects.toMatchObject({ statusCode: 404 });
@@ -130,6 +132,9 @@ describe("과목 접근 (access.service)", () => {
     await expect(access.requireOwn(viewer, FRIEND)).resolves.toMatchObject({ id: FRIEND });
     // 승인이 없으면(신청 전·취소) 자기 과목이어도 못 고친다
     await expect(access.requireOwn(stranger, FRIEND)).rejects.toMatchObject({ statusCode: 404 });
+    // 열람만 되는 사람(만들기 승인 전)도 자기 과목을 못 고친다 — 읽기는 된다
+    await expect(access.requireOwn(reader, FRIEND)).rejects.toMatchObject({ statusCode: 404 });
+    expect(access.canRead(reader, { id: FRIEND, owner_id: USER, published: false })).toBe(true);
   });
   test("목록: 내 과목(비공개 포함) 먼저 + 남이 공개한 과목. 친구의 비공개 과목은 관리자에게도 안 보인다", async () => {
     const ids = (await subjects.listSubjects(viewer)).map((r) => r.id);

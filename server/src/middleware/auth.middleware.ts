@@ -11,7 +11,6 @@ import { failureLock } from "./security.middleware";
  * 30인 이유: 강의실 와이파이는 여러 학생이 IP 하나를 같이 쓴다 — 만료 토큰 몇 번에 반 전체가 잠기지 않게 */
 export const badTokenLock = failureLock({ max: 30, lockMs: 15 * 60_000 });
 
-/** 열람은 아주대 계정만 (구글 로그인은 Google Cloud에서, 이메일 가입·옛 익명 계정은 여기서 막는다) */
 /** 기본 닉네임 = 이메일 @ 앞 아이디 (2~16자에 맞춘다) */
 export const defaultNickname = (email: string, ...names: (string | null | undefined)[]) => {
   // 명단 이름·구글 이름 중 처음 쓸 만한 것 ("사용자"는 옛 익명 기본값이라 뺀다), 없으면 이메일 @ 앞 아이디
@@ -47,7 +46,7 @@ export const isAuthenticated = asyncHandler(async (req, res, next) => {
   next();
 });
 
-/** 토큰 하나를 Supabase로 확인하고 프로필·열람 권한을 읽는다 (예전 isAuthenticated 본문 그대로) */
+/** 토큰 하나를 Supabase로 확인하고 프로필·열람·만들기 권한을 읽는다 (예전 isAuthenticated 본문 그대로) */
 async function loadAuth(token: string): Promise<AppUser> {
   const db = getSupabase();
   // [이론: JWT 검증] Supabase Auth에 검증을 맡깁니다. 디코딩한 값만으로 신원을 인정하지 않습니다.
@@ -79,33 +78,42 @@ async function loadAuth(token: string): Promise<AppUser> {
     if (!up.error) profile.nickname = nick;
   }
   if (!profile.is_active) throw new HttpError(403, "비활성화된 계정입니다.");
-  // 열람 권한: 승인된 열람 신청이 만든 access_grants 행
-  const grant = await db
-    .from("access_grants")
-    .select("user_id")
-    .eq("user_id", profile.id)
-    .maybeSingle();
-  if (grant.error) throwDatabaseError(grant.error);
-  let canView = Boolean(grant.data);
-  // 미리 승인 명단(access_invites)에 있는 이메일이면 첫 로그인 때 열람 권한을 만든다 (신청·승인 건너뛰기)
-  if (!canView && profile.user_type !== "admin") {
-    const invite = await db.from("access_invites").select("invited_by").eq("email", String(profile.email).toLowerCase()).maybeSingle();
-    // 명단 표가 아직 없으면(마이그레이션 전) 명단 없음으로 본다 — 로그인이 500으로 막히지 않게
-    if (invite.error && invite.error.code !== "PGRST205") throwDatabaseError(invite.error);
-    if (invite.data) {
-      const made = await db.from("access_grants").upsert({ user_id: profile.id, granted_by: (invite.data as { invited_by: string | null }).invited_by }, { onConflict: "user_id", ignoreDuplicates: true });
-      if (made.error) throwDatabaseError(made.error);
-      canView = true;
+  // 열람: 아주대 계정이면 로그인만으로 (구글 로그인으로 이미 증명됨, 2026-11-23). 관리자는 늘
+  const canView = profile.user_type === "admin" || isAjou(profile.email);
+  // 만들기(🪄·과목 쓰기): 승인된 만들기 신청이 만든 access_grants 행. 표 이름은 열람 시절 그대로
+  let canMake = false;
+  if (canView && profile.user_type !== "admin") {
+    const grant = await db
+      .from("access_grants")
+      .select("user_id")
+      .eq("user_id", profile.id)
+      .maybeSingle();
+    if (grant.error) throwDatabaseError(grant.error);
+    canMake = Boolean(grant.data);
+    // 미리 승인 명단(access_invites)에 있는 이메일이면 첫 로그인 때 만들기 권한을 만든다 (신청·승인 건너뛰기)
+    if (!canMake) {
+      const invite = await db.from("access_invites").select("invited_by").eq("email", String(profile.email).toLowerCase()).maybeSingle();
+      // 명단 표가 아직 없으면(마이그레이션 전) 명단 없음으로 본다 — 로그인이 500으로 막히지 않게
+      if (invite.error && invite.error.code !== "PGRST205") throwDatabaseError(invite.error);
+      if (invite.data) {
+        const made = await db.from("access_grants").upsert({ user_id: profile.id, granted_by: (invite.data as { invited_by: string | null }).invited_by }, { onConflict: "user_id", ignoreDuplicates: true });
+        if (made.error) throwDatabaseError(made.error);
+        canMake = true;
+      }
     }
   }
-  // 아주대 계정만 (관리자 빼고): 옛 익명 계정·다른 이메일로 가입한 계정은 승인돼 있어도 못 본다
-  if (profile.user_type !== "admin" && !isAjou(profile.email)) canView = false;
-  return profileResponse(profile, canView);
+  return profileResponse(profile, canView, canMake);
 }
-/** 열람 신청이 승인된 사람(또는 관리자)만 — 과목 열람·자기 기록 */
+/** 아주대 계정(또는 관리자)만 — 과목 열람·자기 기록(풀이·펜·포스트잇·내 문제) */
 export const requireApproved: RequestHandler = (req, _res, next) => {
   if (!req.auth?.canView)
-    return next(new HttpError(403, "관리자 승인 후 볼 수 있습니다. 열람 신청을 해 주세요."));
+    return next(new HttpError(403, "아주대 계정(@ajou.ac.kr)으로 로그인해야 볼 수 있어요."));
+  next();
+};
+/** 만들기 권한(승인된 만들기 신청·미리 승인 명단, 또는 관리자)만 — 과목 만들기·🪄 반영·자료 올리기 */
+export const requireMaker: RequestHandler = (req, _res, next) => {
+  if (!req.auth?.canMake)
+    return next(new HttpError(403, "🪄 만들기는 관리자 승인 후 쓸 수 있어요. ⚙️에서 만들기 신청을 해 주세요."));
   next();
 };
 export const requireAdmin: RequestHandler = (req, _res, next) => {
