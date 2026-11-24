@@ -4,6 +4,7 @@ import { Play, Square } from 'lucide-react';
 import { BGM_SLOTS, SFX_SLOTS, SOUNDS, type Slot, type SoundItem } from './catalog';
 import { getSoundSet, playSfx, soundKeyFor, stopPreview, togglePreview, usePreviewKey } from './audio';
 import { setSoundPrefs, SOUND_ENABLED, useSoundPrefs } from './prefs';
+import { OnOff } from '../../../ui';
 import './SoundSettings.css';
 
 const SLOT_NAME: Record<Slot, string> = {
@@ -60,9 +61,13 @@ export function SoundSettings() {
   if (!SOUND_ENABLED) return null;
   // 설정에 버튼이 너무 많아지지 않게, 소리는 한 줄로 접어 두고 누르면 전부 펼친다 (사용자 2026-11-25)
   return <>
-    <button className="set-help snd-more" aria-expanded={open} onClick={() => { if (open) stopPreview(); setOpen(!open); }}>
-      <span><strong>🔊 소리</strong><small>효과음 · BGM 크기, 칸별로 바꾸기 · 이 기기만</small></span>
-    </button>
+    {/* 켜고 끄기는 같은 줄 오른쪽 [ON | OFF]로 — 설정 줄 수를 늘리지 않는다. 글자 쪽을 누르면 크기·칸별 바꾸기가 펼쳐진다 */}
+    <div className="snd-head">
+      <button className="set-help snd-more" aria-expanded={open} onClick={() => { if (open) stopPreview(); setOpen(!open); }}>
+        <span><strong>🔊 소리</strong><small>크기 · 칸별로 바꾸기 · 이 기기만</small></span>
+      </button>
+      <OnOff label="소리" on={p.on} onChange={(on) => { setSoundPrefs({ on }); if (on) playSfx('correct'); }} />
+    </div>
     {open && <>
       {/* 놓는 순간 그 크기로 한 번 들려 준다 */}
       <Volume label="효과음" hint="맞히거나 틀리거나 간식을 줄 때" value={p.sfx} onChange={(v) => setSoundPrefs({ sfx: v })} onDone={() => playSfx('correct')} />

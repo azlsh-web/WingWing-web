@@ -15,6 +15,7 @@ import { Figure } from './Figure';
 export { Figure, FIG_REF } from './Figure';
 export { TreeCheck } from './TreeCheck';
 export { NodeLabel } from './NodeLabel';
+export { OnOff } from './OnOff';
 
 // ── Button
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {

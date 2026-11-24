@@ -5,7 +5,7 @@
  */
 import { useSyncExternalStore } from 'react';
 import { BGM_SLOTS, PICKS, SOUNDS, type Bgm, type Sfx, type Slot, type SoundSet } from './catalog';
-import { getSoundPrefs, SOUND_ENABLED, subscribeSoundPrefs } from './prefs';
+import { getSoundPrefs, liveLevel, SOUND_ENABLED, subscribeSoundPrefs } from './prefs';
 
 export type { Bgm, Sfx } from './catalog';
 
@@ -47,9 +47,8 @@ function ramp(param: AudioParam, value: number, seconds: number): void {
 
 function updateVolume(): void {
   if (!engine) return;
-  const p = getSoundPrefs();
-  ramp(engine.sfx.gain, p.sfx, 0.05);
-  ramp(engine.bgm.gain, p.bgm * (ducked ? DUCK : 1), 0.3);
+  ramp(engine.sfx.gain, liveLevel('sfx'), 0.05);
+  ramp(engine.bgm.gain, liveLevel('bgm') * (ducked ? DUCK : 1), 0.3);
 }
 
 function ensureAudio(): Engine | null {
@@ -105,7 +104,7 @@ function buffer(key: string): Promise<AudioBuffer | null> {
 
 /** 지금 세트의 효과음 5개를 미리 받아 둔다 — 맞히는 순간 바로 나게 */
 function preloadSfx(): void {
-  if (!engine || getSoundPrefs().sfx === 0) return;
+  if (!engine || liveLevel('sfx') === 0) return;
   for (const s of ['correct', 'wrong', 'snack', 'flip', 'done'] as const) void buffer(soundKeyFor(s));
 }
 
@@ -121,7 +120,7 @@ function playBuffer(key: string, target: GainNode): void {
 }
 
 export function playSfx(s: Sfx): void {
-  if (getSoundPrefs().sfx === 0) return;
+  if (liveLevel('sfx') === 0) return;
   if (!ensureAudio()) return;
   wake();
   try { playBuffer(soundKeyFor(s), engine!.sfx); } catch { /* 소리만 생략 */ }
@@ -153,7 +152,7 @@ function stopTrack(t: Track, fade = 0.8): void {
 function syncBgm(): void {
   if (!engine) return;
   const key = wanted ? soundKeyFor(wanted) : null;
-  if (!key || getSoundPrefs().bgm === 0 || hidden() || engine.ctx.state !== 'running') {
+  if (!key || liveLevel('bgm') === 0 || hidden() || engine.ctx.state !== 'running') {
     if (playing) { stopTrack(playing, hidden() ? 0.05 : 0.8); playing = null; }
     return;
   }

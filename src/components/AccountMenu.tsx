@@ -9,6 +9,7 @@ import NicknameDialog from './NicknameDialog';
 import { useAuth } from '../contexts/AuthContext';
 import { accessRequestAPI } from '../services/api';
 import { navigate } from '../utils/hashRoute';
+import { OnOff } from '../ui';
 import './auth.css';
 
 /** 관리자 전환 — 앱 셸이 채운다 */
@@ -33,13 +34,11 @@ function AdminItems({ admin }: { admin: AdminControls }) {
       </button>
     );
   }
-  // 개발자 화면 버튼은 만들기 모드를 켰을 때만 오른쪽에. 대기 숫자는 꺼져 있어도 스위치에 붙인다
+  // [🛠 만들기 모드 · ON|OFF], 켜면 개발자 화면 버튼이 오른쪽에. 대기 숫자는 꺼져 있어도 이름에 붙인다
   return (
-    <div className={`acct-row admin ${admin.manage ? '' : 'one'}`}>
-      <button type="button" role="menuitemcheckbox" aria-checked={admin.manage} className={`acct-btn acct-switch ${admin.manage ? 'on' : ''}`} onClick={() => admin.onManage(!admin.manage)}>
-        <strong>🛠 만들기 모드{!admin.manage && waiting > 0 && <span className="header-badge" aria-label={`만들기 신청 대기 ${waiting}건`}>{waiting}</span>}</strong>
-        <i className="acct-knob" aria-hidden />
-      </button>
+    <div className="acct-make">
+      <strong>🛠 만들기 모드{!admin.manage && waiting > 0 && <span className="header-badge" aria-label={`만들기 신청 대기 ${waiting}건`}>{waiting}</span>}</strong>
+      <OnOff label="만들기 모드" on={admin.manage} onChange={admin.onManage} />
       {admin.manage && (
         <button type="button" role="menuitem" className="acct-btn" onClick={() => navigate('/admin')}>
           <strong>개발자 화면{waiting > 0 && <span className="header-badge" aria-label={`만들기 신청 대기 ${waiting}건`}>{waiting}</span>}</strong>
