@@ -246,6 +246,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
             mastery={mastery}
             selectedId={selectedId}
             openIds={openIds}
+            viewingId={tab === 'study' && tree.length > 0 ? activeUnit?.id ?? null : null}
             onSelect={(id) => guard(() => select(id))}
             footer={
               <div className="toc-foot">

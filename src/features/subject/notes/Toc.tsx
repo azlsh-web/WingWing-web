@@ -26,6 +26,8 @@ type Props = {
   mastery: Map<Id, MasteryStat>;
   selectedId: Id | null;
   openIds: Set<Id>; // 선택한 노드와 그 조상. 선택이 바뀔 때 조상을 한 번 펼친다
+  /** 2열에서 지금 화면 위쪽에 걸린 개념 박스의 단원. 목차 왼쪽 막대로 보여 준다 */
+  viewingId?: Id | null;
   onSelect: (id: Id | null) => void;
   /** 맨 위 과목명. 누르면 전체 범위 */
   title: string;
@@ -33,7 +35,17 @@ type Props = {
   footer?: ReactNode;
 };
 
-export function Toc({ tree, selectedId, openIds, onSelect, title, subjectId, footer }: Props) {
+/** 루트에서 id까지 거치는 노드 id들 (자신 포함). 없으면 빈 배열 */
+function pathTo(nodes: TreeNode[], id: Id): Id[] {
+  for (const n of nodes) {
+    if (n.id === id) return [n.id];
+    const sub = pathTo(n.children, id);
+    if (sub.length) return [n.id, ...sub];
+  }
+  return [];
+}
+
+export function Toc({ tree, selectedId, openIds, viewingId, onSelect, title, subjectId, footer }: Props) {
   const port = useData();
   const refresh = useRefreshSubject();
   const toast = useToast();
@@ -122,14 +134,18 @@ export function Toc({ tree, selectedId, openIds, onSelect, title, subjectId, foo
     setClosed((prev) => new Set([...prev].filter((id) => !isAncestor(id))));
   }
 
+  const viewingPath = new Set(viewingId ? pathTo(tree, viewingId) : []);
+
   const render = (node: TreeNode, depth: number, parentId: Id | null, siblings: TreeNode[]): ReactNode => {
     const hasKids = node.children.length > 0;
     const open = hasKids && !closed.has(node.id);
     // 접혀서 고른 단원이 안 보이면 장 이름 옆 점으로 알린다
     const hidesSelected = hasKids && !open && isAncestor(node.id);
+    // 보는 단원이 접힌 장·절 안에 있으면 보이는 가장 가까운 위 줄에 막대를 옮긴다
+    const viewing = !editing && (node.id === viewingId || (hasKids && !open && viewingPath.has(node.id)));
     return (
       <li key={node.id} role="treeitem" aria-expanded={hasKids ? open : undefined} aria-selected={selectedId === node.id}>
-        <div data-row={node.id} className={`toc-row ${node.kind} ${selectedId === node.id ? 'on' : ''} ${dragging === node.id ? 'dragging' : ''}`} style={{ paddingLeft: 6 + depth * 14 }}>
+        <div data-row={node.id} className={`toc-row ${node.kind} ${selectedId === node.id ? 'on' : ''} ${dragging === node.id ? 'dragging' : ''} ${viewing ? 'viewing' : ''}`} style={{ paddingLeft: 6 + depth * 14 }}>
           {hasKids ? (
             <button className={`toc-caret ${open ? 'open' : ''}`} aria-label={open ? '접기' : '펼치기'} tabIndex={-1} onClick={() => toggle(node.id)}><ChevronRight size={14} aria-hidden /></button>
           ) : <span className="toc-caret" />}
@@ -139,7 +155,7 @@ export function Toc({ tree, selectedId, openIds, onSelect, title, subjectId, foo
           )}
           {editing ? <EditRow key={node.label} node={node} onRename={(v) => void rename(node, v)} onDelete={() => setDeleting(node)} /> : (
             <>
-              <button className="toc-label" onClick={() => onSelect(node.id)}>{node.label}{hidesSelected && <span aria-label="안에 고른 단원이 있음"> •</span>}</button>
+              <button className="toc-label" onClick={() => onSelect(node.id)} aria-current={viewing ? 'location' : undefined}>{node.label}{hidesSelected && <span aria-label="안에 고른 단원이 있음"> •</span>}</button>
             </>
           )}
         </div>
