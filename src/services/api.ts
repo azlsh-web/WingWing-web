@@ -124,6 +124,7 @@ export const adminAPI = {
   saveLecture: (subjectId: string, row: Row) => data(api.post<Data<Row>>(`/api/admin/subjects/${subjectId}/lectures`, row)),
   deleteLecture: (id: string) => api.delete<void>(`/api/admin/lectures/${id}`),
   renameNode: (id: string, label: string) => api.patch<void>(`/api/admin/nodes/${id}`, { label }),
+  reorderNodes: (subjectId: string, parentId: string | null, ids: string[]) => api.put<void>(`/api/admin/subjects/${subjectId}/nodes/order`, { parent_id: parentId, ids }),
   deleteNode: (id: string) => api.delete<void>(`/api/admin/nodes/${id}`),
   createPostit: (nodeId: string, row: Row) => data(api.post<Data<Row>>(`/api/admin/nodes/${nodeId}/postits`, row)),
   listRevisions: (blockId: string) => data(api.get<Data<Row[]>>(`/api/admin/blocks/${blockId}/revisions`)),

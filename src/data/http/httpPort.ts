@@ -140,6 +140,7 @@ export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => U
     deleteClassEvent: (id) => A.deleteClassEvent(id),
 
     renameNode: (id, label) => A.renameNode(id, label),
+    reorderNodes: (subjectId, parentId, ids) => A.reorderNodes(subjectId, parentId, ids),
     deleteNode: (id) => A.deleteNode(id),
     async saveRevision({ blockId, draft, source, baseRevisionId }) {
       return fromRow<BlockRevision>(await A.saveRevision(blockId, { markdown: draft.markdown, media_keys: draft.mediaKeys, source, base_revision_id: baseRevisionId }));

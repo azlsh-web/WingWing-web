@@ -26,6 +26,10 @@
 .toc-del:hover { background: var(--color-surface); }
 .toc-edit { flex: 1; min-width: 0; margin: 2px 0; padding: 3px 6px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-surface); color: inherit; font: inherit; font-size: var(--text-sm); }
 .toc-hint { margin: 0; padding: 0 var(--space-2) var(--space-1); font-size: var(--text-xs); }
+.toc-grip { flex: none; display: grid; place-items: center; width: 20px; height: 28px; padding: 0; border: 0; border-radius: var(--radius); background: none; color: var(--color-text-muted); cursor: grab; touch-action: none; font-size: var(--text-sm); }
+.toc-grip:hover, .toc-grip:focus-visible { color: var(--color-text); background: var(--color-surface); }
+.toc.sorting, .toc.sorting * { cursor: grabbing !important; user-select: none; }
+.toc-row.dragging { background: var(--color-select-soft); }
 .toc-tree, .toc-tree ul { list-style: none; margin: 0; padding: 0; }
 .toc-row { display: flex; align-items: center; gap: 2px; border-radius: var(--radius); padding-right: var(--space-2); }
 .toc-row:hover { background: var(--color-surface); }
@@ -58,6 +62,7 @@
 .read-box-head { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); }
 /* 단원 제목: 소주제와 같은 노션 인용 모양(왼쪽 막대) — 2026-11-20 사용자 */
 .read-box-head h2 { margin: 0 auto 0 0; font-size: var(--text-md); padding-left: var(--space-3); border-left: 3px solid var(--color-text); }
+.ed-excluded { display: inline-block; margin-right: var(--space-2); padding: 0 var(--space-2); border-radius: var(--radius); background: var(--color-warn-soft); color: var(--color-accent); font-size: var(--text-xs); font-weight: 700; vertical-align: middle; white-space: nowrap; }
 .read-media { display: grid; gap: var(--space-2); margin-bottom: var(--space-3); }
 /* 그림 크기는 ui Figure가 같은 배율로 정한다 (높이 상한을 두면 그림마다 배율이 달라진다) */
 .read-empty { max-width: 460px; margin: 15vh auto 0; text-align: center; display: grid; justify-items: center; gap: var(--space-2); }

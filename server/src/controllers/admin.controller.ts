@@ -42,6 +42,10 @@ export const renameNode = asyncHandler(async (req, res) => {
   await content.renameNode(req.params.id, req.body, req.auth!);
   res.status(204).send();
 });
+export const reorderNodes = asyncHandler(async (req, res) => {
+  await content.reorderNodes(req.params.id, req.body, req.auth!);
+  res.status(204).send();
+});
 export const deleteNode = asyncHandler(async (req, res) => {
   await content.deleteNode(req.params.id, req.auth!);
   res.status(204).send();

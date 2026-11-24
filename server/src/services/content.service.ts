@@ -138,6 +138,35 @@ export async function renameNode(id: string, body: unknown, user: AppUser) {
   const { error } = await getSupabase().from("nodes").update({ label }).eq("id", nodeId);
   if (error) throwDatabaseError(error);
 }
+/** 순서 키: fractional-indexing의 정수 키(a0…az, b00…)라 브라우저의 positionBetween이 그대로 이어 쓸 수 있다 */
+const DIGITS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+export function orderKey(i: number): string {
+  if (i < 62) return `a${DIGITS[i]}`;
+  if (i < 62 * 62) return `b${DIGITS[Math.floor(i / 62)]}${DIGITS[i % 62]}`;
+  throw new HttpError(400, "한 단계에 목차가 너무 많습니다.");
+}
+/**
+ * 목차 순서 바꾸기: 같은 부모 아래 형제들의 새 순서를 통째로 받는다(홈의 과목 순서와 같은 방식).
+ * 형제 목록이 하나라도 다르면(다른 창에서 바뀜·남의 노드) 400 — 일부만 받아 섞이지 않게.
+ */
+export async function reorderNodes(subjectId: string, body: unknown, user: AppUser) {
+  const subject = await requireOwn(user, uuid(subjectId, "과목 ID"));
+  const input = objectBody(body);
+  const parentId = input.parent_id == null ? null : uuid(input.parent_id, "부모 ID");
+  const ids = uuidList(input.ids, "ids", 500);
+  const db = getSupabase();
+  let query = db.from("nodes").select("id").eq("subject_id", subject.id);
+  query = parentId ? query.eq("parent_id", parentId) : query.is("parent_id", null);
+  const { data, error } = await query;
+  if (error) throwDatabaseError(error);
+  const siblings = new Set(((data ?? []) as { id: string }[]).map((r) => r.id));
+  if (ids.length !== siblings.size || new Set(ids).size !== ids.length || ids.some((id) => !siblings.has(id)))
+    throw new HttpError(400, "목차가 그사이 바뀌었어요. 새로 고친 뒤 다시 옮겨 주세요.");
+  for (const [i, id] of ids.entries()) {
+    const { error: e } = await db.from("nodes").update({ position: orderKey(i) }).eq("id", id).eq("subject_id", subject.id);
+    if (e) throwDatabaseError(e);
+  }
+}
 /** 아래 노드·블록까지. 기록이 달린 문제는 지우지 않고 retired (delete_node) */
 export async function deleteNode(id: string, user: AppUser) {
   const nodeId = uuid(id, "목차 ID");

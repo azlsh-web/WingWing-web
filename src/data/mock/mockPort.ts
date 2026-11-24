@@ -23,6 +23,7 @@ import type { UserNote,
 } from '../../types/schema';
 import type { DataPort } from '../port';
 import { MOCK_USER_ID, createSeed } from './seed';
+import { positionsBetween } from '../../core/position';
 
 type MockDb = {
   version: 1;
@@ -236,6 +237,15 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
     renameNode: (id, label) =>
       write((d) => {
         must(d.nodes.find((n) => n.id === id), '노드').label = label;
+      }),
+
+    reorderNodes: (subjectId, parentId, ids) =>
+      write((d) => {
+        const keys = positionsBetween(null, null, ids.length);
+        ids.forEach((id, i) => {
+          const n = must(d.nodes.find((x) => x.id === id && x.subjectId === subjectId && (x.parentId ?? null) === parentId), '노드');
+          n.position = keys[i]!;
+        });
       }),
 
     deleteNode: (id) =>

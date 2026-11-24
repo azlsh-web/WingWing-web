@@ -1,5 +1,5 @@
-/** 1열 목차: 숙련도 표시는 통계가 생길 때까지 뺐다. 과목명 옆 ✏️로 목차 고치기(이름 바꾸기·지우기) */
-import { useState, type ReactNode } from 'react';
+/** 1열 목차: 숙련도 표시는 통계가 생길 때까지 뺐다. 과목명 옆 ✏️로 목차 고치기(이름 바꾸기·순서 옮기기·지우기) */
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { ChevronRight, Pencil, Trash2 } from 'lucide-react';
 import { useData, useRefreshSubject } from '../../../data/DataProvider';
 import type { Id, MasteryStat, TreeNode } from '../../../types/schema';
@@ -41,11 +41,65 @@ export function Toc({ tree, selectedId, openIds, onSelect, title, subjectId, foo
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState<TreeNode | null>(null);
   const [busy, setBusy] = useState(false);
+  // 순서 옮기기: 끄는 동안(또는 저장이 끝날 때까지) 그 부모의 형제 순서를 화면에서 먼저 바꿔 보여 준다
+  const [order, setOrder] = useState<{ parentId: Id | null; ids: Id[]; dragId: Id | null } | null>(null);
+  const navRef = useRef<HTMLElement>(null);
+  const orderRef = useRef(order);
+  useEffect(() => { orderRef.current = order; }, [order]);
 
   async function rename(node: TreeNode, label: string) {
     try { await port.renameNode(node.id, label); await refresh(subjectId); }
     catch { toast('이름을 바꾸지 못했어요.', 'error'); }
   }
+  async function saveOrder(parentId: Id | null, ids: Id[], focusId?: Id) {
+    setOrder({ parentId, ids, dragId: null });
+    try { await port.reorderNodes(subjectId, parentId, ids); await refresh(subjectId); }
+    catch { toast('순서를 저장하지 못했어요.', 'error'); }
+    finally {
+      setOrder(null);
+      // 키보드로 옮겼으면 옮긴 줄의 ⠿에 그대로 머문다
+      if (focusId) requestAnimationFrame(() => navRef.current?.querySelector<HTMLElement>(`[data-grip="${focusId}"]`)?.focus());
+    }
+  }
+  const sortedKids = (parentId: Id | null, kids: TreeNode[]) =>
+    order && order.parentId === parentId ? order.ids.map((id) => kids.find((k) => k.id === id)).filter((k): k is TreeNode => !!k) : kids;
+  // ⠿를 누른 채 위아래로 끌면 같은 부모 안에서 자리가 바뀌고, 놓으면 저장 (홈의 과목 순서와 같은 손놀림)
+  function onGripDown(e: ReactPointerEvent, parentId: Id | null, kids: TreeNode[], id: Id) {
+    e.preventDefault();
+    setOrder({ parentId, ids: kids.map((k) => k.id), dragId: id });
+  }
+  const dragging = order?.dragId ?? null;
+  useEffect(() => {
+    if (!dragging) return;
+    const move = (e: PointerEvent) => {
+      const cur = orderRef.current;
+      if (!cur?.dragId) return;
+      const rows = cur.ids.map((id) => navRef.current?.querySelector<HTMLElement>(`[data-row="${id}"]`));
+      const others = cur.ids.filter((id) => id !== cur.dragId);
+      // 놓을 자리 = 포인터보다 가운데가 위에 있는 (끄는 줄을 뺀) 형제 수
+      const at = others.filter((id) => { const r = rows[cur.ids.indexOf(id)]?.getBoundingClientRect(); return r ? r.top + r.height / 2 < e.clientY : false; }).length;
+      const next = [...others.slice(0, at), cur.dragId, ...others.slice(at)];
+      if (next.join() !== cur.ids.join()) setOrder({ ...cur, ids: next });
+    };
+    const up = () => {
+      const cur = orderRef.current;
+      if (cur) void saveOrder(cur.parentId, cur.ids);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up, { once: true });
+    return () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 끄는 동안 한 번만 건다(최신 순서는 ref로 읽는다)
+  }, [dragging]);
+  function onGripKey(e: ReactKeyboardEvent, parentId: Id | null, kids: TreeNode[], id: Id) {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    e.preventDefault();
+    const ids = kids.map((k) => k.id);
+    const i = ids.indexOf(id), j = e.key === 'ArrowUp' ? i - 1 : i + 1;
+    if (j < 0 || j >= ids.length || order) return;
+    [ids[i], ids[j]] = [ids[j]!, ids[i]!];
+    void saveOrder(parentId, ids, id);
+  }
+
   async function remove(node: TreeNode) {
     setBusy(true);
     try {
@@ -68,38 +122,42 @@ export function Toc({ tree, selectedId, openIds, onSelect, title, subjectId, foo
     setClosed((prev) => new Set([...prev].filter((id) => !isAncestor(id))));
   }
 
-  const render = (node: TreeNode, depth: number): ReactNode => {
+  const render = (node: TreeNode, depth: number, parentId: Id | null, siblings: TreeNode[]): ReactNode => {
     const hasKids = node.children.length > 0;
     const open = hasKids && !closed.has(node.id);
     // 접혀서 고른 단원이 안 보이면 장 이름 옆 점으로 알린다
     const hidesSelected = hasKids && !open && isAncestor(node.id);
     return (
       <li key={node.id} role="treeitem" aria-expanded={hasKids ? open : undefined} aria-selected={selectedId === node.id}>
-        <div className={`toc-row ${node.kind} ${selectedId === node.id ? 'on' : ''}`} style={{ paddingLeft: 6 + depth * 14 }}>
+        <div data-row={node.id} className={`toc-row ${node.kind} ${selectedId === node.id ? 'on' : ''} ${dragging === node.id ? 'dragging' : ''}`} style={{ paddingLeft: 6 + depth * 14 }}>
           {hasKids ? (
             <button className={`toc-caret ${open ? 'open' : ''}`} aria-label={open ? '접기' : '펼치기'} tabIndex={-1} onClick={() => toggle(node.id)}><ChevronRight size={14} aria-hidden /></button>
           ) : <span className="toc-caret" />}
+          {editing && siblings.length > 1 && (
+            <button className="toc-grip" data-grip={node.id} aria-label={`${node.label} 순서 옮기기 (위·아래 화살표)`} title="끌어서 순서 옮기기"
+              onPointerDown={(e) => onGripDown(e, parentId, siblings, node.id)} onKeyDown={(e) => onGripKey(e, parentId, siblings, node.id)}>⠿</button>
+          )}
           {editing ? <EditRow key={node.label} node={node} onRename={(v) => void rename(node, v)} onDelete={() => setDeleting(node)} /> : (
             <>
               <button className="toc-label" onClick={() => onSelect(node.id)}>{node.label}{hidesSelected && <span aria-label="안에 고른 단원이 있음"> •</span>}</button>
             </>
           )}
         </div>
-        {open && <ul role="group">{node.children.map((c) => render(c, depth + 1))}</ul>}
+        {open && <ul role="group">{sortedKids(node.id, node.children).map((c, _i, all) => render(c, depth + 1, node.id, all))}</ul>}
       </li>
     );
   };
 
   return (
-    <nav className="toc" aria-label="목차">
+    <nav ref={navRef} className={`toc ${dragging ? 'sorting' : ''}`} aria-label="목차">
       <div className="toc-top">
         <button className={`toc-all ${selectedId === null ? 'on' : ''}`} onClick={() => onSelect(null)} title="과목 전체 보기">{title}</button>
         {canEdit && tree.length > 0 && (editing
           ? <Button size="small" variant="primary" onClick={() => setEditing(false)}>완료</Button>
-          : <button className="toc-edit-btn" onClick={() => setEditing(true)} aria-label="목차 고치기" title="목차 고치기: 이름 바꾸기·지우기"><Pencil size={14} aria-hidden /></button>)}
+          : <button className="toc-edit-btn" onClick={() => setEditing(true)} aria-label="목차 고치기" title="목차 고치기: 이름 바꾸기·순서 옮기기·지우기"><Pencil size={14} aria-hidden /></button>)}
       </div>
-      {editing && <p className="toc-hint muted">이름을 바로 고치고, 🗑로 지워요.</p>}
-      {tree.length ? <ul role="tree" className="toc-tree">{tree.map((n) => render(n, 0))}</ul> : <p className="toc-empty muted">아직 목차가 없어요.</p>}
+      {editing && <p className="toc-hint muted">이름을 바로 고치고, ⠿를 끌어 순서를 옮기고, 🗑로 지워요.</p>}
+      {tree.length ? <ul role="tree" className="toc-tree">{sortedKids(null, tree).map((n, _i, all) => render(n, 0, null, all))}</ul> : <p className="toc-empty muted">아직 목차가 없어요.</p>}
       {footer && <div className="toc-footer">{footer}</div>}
       <Modal open={!!deleting} title="목차에서 지울까요?" onClose={() => !busy && setDeleting(null)}
         actions={<>

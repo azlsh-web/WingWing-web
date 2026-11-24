@@ -17,6 +17,14 @@ import { useListen } from './Listen';
 import { useSubjectView } from './view';
 import { PetFace } from './Pet';
 import { LearningContent } from './LearningContent';
+import { learningFlags } from './learningFlags';
+
+const isExcluded = (markdown: string) => learningFlags(markdown).flags.some((f) => f.label === '시험 제외');
+/** 항목 전부가 시험 제외면 'all', 일부만이면 'some' */
+const excludedOf = (markdowns: string[]): 'all' | 'some' | undefined => {
+  const n = markdowns.filter(isExcluded).length;
+  return n === 0 ? undefined : n === markdowns.length ? 'all' : 'some';
+};
 
 /** 설명 옆 얼굴: 그 설명을 쓴 쌤. 목소리 없는 설명(🪄 AI·수업 강조)은 고른 쌤 얼굴로 */
 function useFaceOf(): (b?: ContentBlock) => PetVoice {
@@ -262,7 +270,7 @@ function ConceptBox({ node, concept, snap, urls, onActive }: {
   return (
     <article className={`read-box ${add.over ? 'drop-over' : ''}`} data-unit={node.id} tabIndex={-1} onClick={onActive} {...add.handlers}>
       <header className="read-box-head">
-        <UnitTitle node={node} />
+        <UnitTitle node={node} excluded={concept && isExcluded(concept.markdown) ? 'all' : undefined} />
       </header>
       {concept ? (
         <>
@@ -337,7 +345,7 @@ function ItemsBox({ unit, snap, urls, onActive, onListen }: {
   return (
     <article className={`read-box read-items ${add.over ? 'drop-over' : ''}`} data-unit={node.id} tabIndex={-1} onClick={onActive} {...add.handlers}>
       <header className="read-box-head">
-        <UnitTitle node={node} />
+        <UnitTitle node={node} excluded={excludedOf(blocks.items.map((it) => it.rev.markdown))} />
       </header>
       {blocks.items.map((item, i) => (
         <Fragment key={item.block.id}>

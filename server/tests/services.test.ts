@@ -71,6 +71,7 @@ function fakeClient() {
       delete: () => ((action = "delete"), q),
       eq: (c: string, v: unknown) => (filters.push((r) => r[c] === v), q),
       in: (c: string, v: unknown[]) => (filters.push((r) => v.includes(r[c])), q),
+      is: (c: string, v: unknown) => (filters.push((r) => (r[c] ?? null) === v), q),
       // "a.eq.x,b.eq.true" 꼴만
       or: (expr: string) => (filters.push((r) => expr.split(",").some((part) => { const [c, , v] = part.split("."); return String(r[c!]) === v; })), q),
       order: () => q,
@@ -151,6 +152,39 @@ describe("과목 접근 (access.service)", () => {
   });
   test("블록은 목차를 거쳐 과목을 찾는다", async () => {
     await expect(access.subjectOf("content_blocks", "b1")).resolves.toBe(PUB);
+  });
+});
+
+describe("목차 순서", () => {
+  const A = "aaaaaaaa-0000-4000-8000-000000000001", B = "aaaaaaaa-0000-4000-8000-000000000002", C = "aaaaaaaa-0000-4000-8000-000000000003";
+  const K = "aaaaaaaa-0000-4000-8000-000000000004";
+  beforeEach(() => {
+    tables.nodes = [
+      { id: A, subject_id: PUB, parent_id: null, position: "a0" },
+      { id: B, subject_id: PUB, parent_id: null, position: "a0" }, // 같은 위치값(실제로 있던 일)도 새 순서로 풀린다
+      { id: C, subject_id: PUB, parent_id: null, position: "a1" },
+      { id: K, subject_id: PUB, parent_id: A, position: "a0" },
+    ];
+  });
+  test("형제 전부를 받은 순서대로 a0·a1·a2", async () => {
+    await content.reorderNodes(PUB, { parent_id: null, ids: [C, A, B] }, admin);
+    const pos = Object.fromEntries(tables.nodes!.map((n) => [n.id, n.position]));
+    expect([pos[C], pos[A], pos[B]]).toEqual(["a0", "a1", "a2"]);
+    expect(pos[K]).toBe("a0"); // 다른 부모는 그대로
+  });
+  test("형제가 빠지거나 남의 노드·다른 부모 노드가 섞이면 400, 남의 과목은 404", async () => {
+    await expect(content.reorderNodes(PUB, { parent_id: null, ids: [C, A] }, admin)).rejects.toMatchObject({ statusCode: 400 });
+    await expect(content.reorderNodes(PUB, { parent_id: null, ids: [C, A, K] }, admin)).rejects.toMatchObject({ statusCode: 400 });
+    await expect(content.reorderNodes(PUB, { parent_id: null, ids: [C, A, A] }, admin)).rejects.toMatchObject({ statusCode: 400 });
+    await expect(content.reorderNodes(PUB, { parent_id: null, ids: ["x"] }, admin)).rejects.toMatchObject({ statusCode: 400 });
+    await expect(content.reorderNodes(ALIEN, { parent_id: null, ids: [] }, admin)).rejects.toMatchObject({ statusCode: 404 });
+    await expect(content.reorderNodes(PUB, { parent_id: null, ids: [C, A, B] }, viewer)).rejects.toMatchObject({ statusCode: 404 });
+  });
+  test("순서 키는 fractional-indexing 정수 키", () => {
+    expect(content.orderKey(0)).toBe("a0");
+    expect(content.orderKey(61)).toBe("az");
+    expect(content.orderKey(62)).toBe("b10");
+    expect(content.orderKey(63) > content.orderKey(62)).toBe(true);
   });
 });
 

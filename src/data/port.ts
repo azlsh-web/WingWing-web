@@ -51,6 +51,8 @@ export interface DataPort {
 
   // 목차 직접 편집 (AI는 추가만 하고, 이름 변경·삭제는 사용자가 한다)
   renameNode(id: Id, label: string): Promise<void>;
+  /** 같은 부모(null = 최상위) 아래 형제 전부의 새 순서 — 홈의 과목 순서처럼 통째로 */
+  reorderNodes(subjectId: Id, parentId: Id | null, ids: Id[]): Promise<void>;
   deleteNode(id: Id): Promise<void>; // 아래 노드·블록까지. 기록이 있는 문제는 retired 처리
 
   // 콘텐츠 (직접 수정·되돌리기·포스트잇)

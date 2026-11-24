@@ -179,6 +179,4 @@ export function UnitHistory({ node, bridge, concept, subjectId, assets, onDone }
 }
 
 /** 단원 제목 (고치기는 개념 Box ✏️에서 본문과 함께) */
-export function UnitTitle({ node }: { node: TreeNode }) {
-  return <h2 className="ed-h2">{node.label}</h2>;
-}
+export { UnitTitle } from './UnitTitle';

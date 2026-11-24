@@ -20,6 +20,7 @@ router.delete("/class-events/:id", controller.deleteChild("class-events"));
 router.post("/subjects/:id/lectures", controller.saveChild("lectures"));
 router.delete("/lectures/:id", controller.deleteChild("lectures"));
 
+router.put("/subjects/:id/nodes/order", controller.reorderNodes); // 목차 순서 (같은 부모 아래 형제 전부)
 router.patch("/nodes/:id", controller.renameNode);
 router.delete("/nodes/:id", controller.deleteNode);
 router.post("/nodes/:id/postits", controller.createPostit);
