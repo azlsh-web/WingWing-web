@@ -1,0 +1,10 @@
+/* ⚙️ 소리 칸 — 슬라이드 바 둘 + 칸별로 바꾸기 */
+.snd-vol { display: grid; gap: var(--space-1); padding-bottom: var(--space-1); }
+.snd-vol input[type='range'] { width: auto; margin: 0 var(--space-2); accent-color: var(--color-select); }
+.pet-pop .snd-more span { display: grid; gap: 1px; }
+.pet-pop .snd-more[aria-expanded='true'] { background: var(--color-accent-soft); }
+.snd-slots { display: grid; gap: var(--space-1); padding: 0 var(--space-2) var(--space-2); }
+.snd-slot { display: grid; grid-template-columns: 3em minmax(0, 1fr) 32px; align-items: center; gap: var(--space-2); }
+.snd-slot-name { font-size: var(--text-sm); color: var(--color-text-muted); }
+.snd-slot select { min-width: 0; height: 32px; padding: 0 var(--space-1); border: 0; border-radius: var(--radius); background: var(--color-surface-2); color: var(--color-text); font: inherit; font-size: var(--text-sm); }
+.pet-pop .snd-play { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border-radius: var(--radius-pill); }

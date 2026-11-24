@@ -1,83 +1,82 @@
-/** 효과음·BGM — 소리 파일 없이 Web Audio로 그 자리에서 만든다 (새 패키지·자산 없음). 몸통은 Codex(C7)가 씀. */
+/**
+ * 효과음·BGM — CC0 소리 파일(Supabase Storage 공개 버킷 sounds)을 Web Audio로 튼다.
+ * 크기를 GainNode로 조절하는 이유: 아이폰 Safari는 <audio>.volume을 무시한다.
+ * 효과음은 짧아서 미리 받아 두고(바로 나게), BGM은 <audio>로 흘려 받으며 반복한다.
+ */
+import { useSyncExternalStore } from 'react';
+import { BGM_SLOTS, PICKS, SOUNDS, type Bgm, type Sfx, type Slot, type SoundSet } from './catalog';
 import { getSoundPrefs, SOUND_ENABLED, subscribeSoundPrefs } from './prefs';
 
-export type Sfx = 'correct' | 'wrong' | 'snack' | 'turn' | 'finish';
-export type Bgm = 'read' | 'solve' | 'result';
+export type { Bgm, Sfx } from './catalog';
 
-type Engine = { ctx: AudioContext; master: GainNode; sfx: GainNode; bgm: GainNode };
-type Track = {
-  name: Bgm; gain: GainNode; voices: Set<OscillatorNode>; stopped: boolean;
-  next: number; step: number; start: number;
-};
+const BASE = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.replace(/\/$/, '');
+/** 소리 파일 주소. Supabase 주소가 없는 환경(테스트 등)에서는 소리 없이 */
+export function soundUrl(key: string): string | null {
+  return BASE ? `${BASE}/storage/v1/object/public/sounds/${key}.mp3` : null;
+}
 
-const BGM_LEVEL = 0.075;
-const CHORDS = [
-  [48, 52, 55, 59], [45, 48, 52, 55], [41, 45, 48, 52], [43, 47, 50, 52],
-  [40, 43, 47, 50], [45, 48, 52, 55], [38, 41, 45, 48], [43, 47, 50, 53],
-] as const;
+type Engine = { ctx: AudioContext; sfx: GainNode; bgm: GainNode };
+type Track = { key: string; el: HTMLAudioElement; src: MediaElementAudioSourceNode; gain: GainNode };
+
+const DUCK = 0.2; // 🎧 듣는 동안 BGM 크기
 let engine: Engine | null = null;
 let unavailable = false;
+let set: SoundSet = 'base';
 let wanted: Bgm | null = null;
 let playing: Track | null = null;
-let timer: ReturnType<typeof setInterval> | null = null;
 let ducked = false;
-let resultDone = false;
+const buffers = new Map<string, Promise<AudioBuffer | null>>();
 
-function hidden(): boolean {
-  return typeof document !== 'undefined' && document.hidden;
+const isBgmKey = (key: string) => (BGM_SLOTS as readonly string[]).some((b) => key.includes(`-${b}-`));
+const hidden = () => typeof document !== 'undefined' && document.hidden;
+
+/** 이 칸에 지금 틀 후보: 칸별로 바꾼 것 → 없으면 지금 세트에서 고른 것 */
+export function soundKeyFor(slot: Slot, s: SoundSet = set, swap = getSoundPrefs().swap): string {
+  return swap[slot] ?? `${s}-${slot}-${PICKS[s][slot]}`;
 }
+export function getSoundSet(): SoundSet { return set; }
 
 function ramp(param: AudioParam, value: number, seconds: number): void {
   if (!engine) return;
   const now = engine.ctx.currentTime;
-  // 페이드 도중에도 현재 음량에서 이어서 클릭음을 막는다.
-  if (typeof param.cancelAndHoldAtTime === 'function') param.cancelAndHoldAtTime(now);
-  else {
-    const current = param.value;
-    param.cancelScheduledValues(now);
-    param.setValueAtTime(current, now);
-  }
+  // 페이드 도중에도 지금 크기에서 이어서 — 딸깍 소리를 막는다
+  param.cancelScheduledValues(now);
+  param.setValueAtTime(param.value, now);
   param.linearRampToValueAtTime(value, now + seconds);
 }
 
 function updateVolume(): void {
   if (!engine) return;
-  const volume = getSoundPrefs().volume;
-  ramp(engine.master.gain, Number.isFinite(volume) ? Math.max(0, Math.min(1, volume)) : 0, 0.05);
+  const p = getSoundPrefs();
+  ramp(engine.sfx.gain, p.sfx, 0.05);
+  ramp(engine.bgm.gain, p.bgm * (ducked ? DUCK : 1), 0.3);
 }
 
 function ensureAudio(): Engine | null {
   if (engine) return engine;
   // 꺼 둔 동안은 AudioContext도 만들지 않는다
-  if (!SOUND_ENABLED || unavailable || typeof window === 'undefined' || typeof window.AudioContext !== 'function') return null;
-  let ctx: AudioContext | null = null;
+  if (!SOUND_ENABLED || !BASE || unavailable || typeof window === 'undefined' || typeof window.AudioContext !== 'function') return null;
   try {
-    ctx = new window.AudioContext();
-    const master = ctx.createGain();
+    const ctx = new window.AudioContext();
     const sfx = ctx.createGain();
     const bgm = ctx.createGain();
-    master.gain.value = 0;
-    sfx.gain.value = 0.24;
-    bgm.gain.value = BGM_LEVEL * (ducked ? 0.2 : 1);
-    sfx.connect(master);
-    bgm.connect(master);
-    master.connect(ctx.destination);
-    engine = { ctx, master, sfx, bgm };
+    sfx.gain.value = 0;
+    bgm.gain.value = 0;
+    sfx.connect(ctx.destination);
+    bgm.connect(ctx.destination);
+    engine = { ctx, sfx, bgm };
     updateVolume();
-    // 자동 재생이 막혀도 다음 사용자 동작에서 선택한 음악을 시작한다.
+    // 자동 재생이 막혀도 다음 사용자 동작에서 곡을 시작한다
     window.addEventListener('pointerdown', wake, { passive: true });
     window.addEventListener('keydown', wake);
-    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => {
-      if (hidden()) syncBgm();
-      else wake();
-    });
+    document.addEventListener('visibilitychange', syncBgm);
     ctx.addEventListener('statechange', syncBgm);
-    subscribeSoundPrefs(() => { updateVolume(); wake(); });
+    subscribeSoundPrefs(() => { updateVolume(); preloadSfx(); syncBgm(); });
+    preloadSfx();
     return engine;
   } catch {
     unavailable = true;
     engine = null;
-    if (ctx) void ctx.close().catch(() => {});
     return null;
   }
 }
@@ -86,156 +85,84 @@ function wake(): void {
   if (!engine) return;
   try {
     if (engine.ctx.state === 'suspended') void engine.ctx.resume().then(syncBgm, () => {});
-    syncBgm();
-  } catch { /* 오디오가 차단돼도 학습 흐름은 유지한다. */ }
+    else syncBgm();
+  } catch { /* 오디오가 막혀도 학습 흐름은 그대로 */ }
 }
 
-function hz(midi: number): number {
-  return 440 * 2 ** ((midi - 69) / 12);
+function buffer(key: string): Promise<AudioBuffer | null> {
+  let b = buffers.get(key);
+  if (!b) {
+    const url = soundUrl(key);
+    const ctx = engine?.ctx;
+    b = !url || !ctx ? Promise.resolve(null)
+      : fetch(url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+        .then((a) => ctx.decodeAudioData(a))
+        .catch(() => { buffers.delete(key); return null; }); // 실패하면 다음에 다시 받는다
+    buffers.set(key, b);
+  }
+  return b;
 }
 
-function tone(
-  target: AudioNode, at: number, duration: number, frequency: number,
-  level: number, shape: OscillatorType = 'sine', attack = 0.012,
-  cutoff = 2400, endFrequency = frequency, track?: Track,
-): void {
-  if (!engine) return;
-  const { ctx } = engine;
-  const osc = ctx.createOscillator();
-  const env = ctx.createGain();
-  const filter = ctx.createBiquadFilter();
-  osc.type = shape;
-  osc.frequency.setValueAtTime(frequency, at);
-  osc.frequency.exponentialRampToValueAtTime(endFrequency, at + duration);
-  filter.type = 'lowpass';
-  filter.frequency.value = cutoff;
-  filter.Q.value = 0.45;
-  env.gain.setValueAtTime(0, at);
-  env.gain.linearRampToValueAtTime(level, at + attack);
-  // 패드는 음을 유지해 마디 사이의 빈틈을 부드럽게 잇는다.
-  if (attack >= 0.15) env.gain.linearRampToValueAtTime(level * 0.8, at + duration * 0.65);
-  env.gain.exponentialRampToValueAtTime(0.0001, at + duration);
-  env.gain.linearRampToValueAtTime(0, at + duration + 0.015);
-  osc.connect(filter);
-  filter.connect(env);
-  env.connect(target);
-  track?.voices.add(osc);
-  osc.onended = () => {
-    osc.disconnect();
-    filter.disconnect();
-    env.disconnect();
-    track?.voices.delete(osc);
-    if (track?.stopped && track.voices.size === 0) track.gain.disconnect();
-  };
-  osc.start(at);
-  osc.stop(at + duration + 0.02);
+/** 지금 세트의 효과음 5개를 미리 받아 둔다 — 맞히는 순간 바로 나게 */
+function preloadSfx(): void {
+  if (!engine || getSoundPrefs().sfx === 0) return;
+  for (const s of ['correct', 'wrong', 'snack', 'flip', 'done'] as const) void buffer(soundKeyFor(s));
+}
+
+function playBuffer(key: string, target: GainNode): void {
+  void buffer(key).then((b) => {
+    if (!b || !engine) return;
+    const node = engine.ctx.createBufferSource();
+    node.buffer = b;
+    node.connect(target);
+    node.onended = () => node.disconnect();
+    node.start();
+  });
 }
 
 export function playSfx(s: Sfx): void {
-  if (!getSoundPrefs().sfx) return;
-  const audio = ensureAudio();
-  if (!audio) return;
+  if (getSoundPrefs().sfx === 0) return;
+  if (!ensureAudio()) return;
   wake();
-  try {
-    const at = audio.ctx.currentTime + 0.01;
-    const note = (offset: number, midi: number, length: number, level = 0.65) =>
-      tone(audio.sfx, at + offset, length, hz(midi), level);
-    if (s === 'correct') {
-      note(0, 76, 0.2); note(0.12, 83, 0.22);
-    } else if (s === 'wrong') {
-      tone(audio.sfx, at, 0.17, hz(55), 0.65, 'sine', 0.015, 800, hz(52));
-      note(0.15, 48, 0.18, 0.55);
-    } else if (s === 'snack') {
-      [72, 79, 76, 84].forEach((midi, i) =>
-        tone(audio.sfx, at + i * 0.09, 0.1, hz(midi), 0.55, 'sine', 0.005, 2000, hz(midi - 5)));
-    } else if (s === 'turn') {
-      // 노이즈 대신 겹친 주파수 스윕으로 부드러운 바람 느낌을 낸다.
-      [0, 7, 12].forEach((shift, i) =>
-        tone(audio.sfx, at + i * 0.035, 0.5, hz(55 + shift), 0.2, 'triangle', 0.12, 1300, hz(79 + shift)));
-    } else {
-      [72, 76, 79, 84, 79, 88].forEach((midi, i) => note(i * 0.14, midi, i === 5 ? 0.46 : 0.25, 0.55));
-    }
-  } catch { /* 지원이 불완전한 환경에서는 소리만 생략한다. */ }
+  try { playBuffer(soundKeyFor(s), engine!.sfx); } catch { /* 소리만 생략 */ }
 }
 
-function stopTrack(track: Track, fade = 0.8): void {
-  if (!engine || track.stopped) return;
-  track.stopped = true;
-  ramp(track.gain.gain, 0, fade);
-  const end = engine.ctx.currentTime + fade + 0.02;
-  for (const osc of track.voices) osc.stop(end);
-  if (!track.voices.size) track.gain.disconnect();
+function startTrack(key: string, out: GainNode, loop: boolean): Track | null {
+  const url = soundUrl(key);
+  if (!engine || !url) return null;
+  const el = new Audio();
+  el.crossOrigin = 'anonymous'; // Web Audio로 크기를 조절하려면 CORS로 받아야 한다
+  el.loop = loop;
+  el.preload = 'auto';
+  el.src = url;
+  const src = engine.ctx.createMediaElementSource(el);
+  const gain = engine.ctx.createGain();
+  gain.gain.value = 0;
+  src.connect(gain);
+  gain.connect(out);
+  void el.play().catch(() => { /* 첫 동작 전이면 wake에서 다시 */ });
+  ramp(gain.gain, 1, 0.8);
+  return { key, el, src, gain };
 }
 
-function stopPlaying(fade = 0.8): void {
-  if (timer !== null) clearInterval(timer);
-  timer = null;
-  if (playing) stopTrack(playing, fade);
-  playing = null;
-}
-
-function scheduleStep(track: Track, beat: number): void {
-  const { next: at, step, gain } = track;
-  const chord = CHORDS[Math.floor(step / 8) % CHORDS.length] ?? CHORDS[0];
-  const note = (midi: number, length: number, level: number, shape: OscillatorType = 'sine', attack = 0.015) =>
-    tone(gain, at, length, hz(midi), level, shape, attack, 1500, hz(midi), track);
-  if (track.name === 'read') {
-    if (step % 8 === 0) chord.forEach((midi) => note(midi + 12, beat * 4 + 0.1, 0.12, 'triangle', 0.25));
-    if (step % 8 === 2 || step % 8 === 6) note(chord[step % 8 === 2 ? 1 : 3] + 24, beat * 1.3, 0.23);
-  } else if (track.name === 'solve') {
-    if (step % 4 === 0) note(chord[step % 8 === 0 ? 0 : 2] - 12, beat * 1.3, 0.34);
-    if (step % 2 === 0) note((chord[(step / 2) % 4] ?? chord[0]) + 12, beat * 0.65, 0.27, 'triangle');
-    if (step % 8 === 3 || step % 8 === 7) note(chord[1] + 24, beat * 0.4, 0.13);
-  } else {
-    if (step === 0) [48, 55, 60, 64].forEach((midi) => note(midi, 3.8, 0.13, 'triangle', 0.15));
-    if (step < 8) note([72, 76, 79, 83, 84, 79, 76, 84][step] ?? 84, step === 7 ? 2.15 : 0.55, 0.28);
-  }
-}
-
-function tick(): void {
-  if (!engine || !playing || engine.ctx.state !== 'running') return;
-  const track = playing;
-  const now = engine.ctx.currentTime;
-  const beat = 60 / (track.name === 'read' ? 70 : track.name === 'solve' ? 100 : 120);
-  const interval = beat / 2;
-  // 백그라운드 지연으로 지난 음들을 한꺼번에 재생하지 않는다.
-  if (track.next < now - 0.05) {
-    const skipped = Math.ceil((now - track.next) / interval);
-    track.step += skipped;
-    track.next += skipped * interval;
-  }
-  if (track.name === 'result' && now >= track.start + 4) {
-    resultDone = true;
-    stopPlaying(0.08);
-    return;
-  }
-  while (track.next < now + 0.3 && (track.name !== 'result' || track.step < 16)) {
-    scheduleStep(track, beat);
-    track.next += interval;
-    track.step += 1;
-  }
+function stopTrack(t: Track, fade = 0.8): void {
+  ramp(t.gain.gain, 0, fade);
+  setTimeout(() => { t.el.pause(); t.el.removeAttribute('src'); t.el.load(); t.src.disconnect(); t.gain.disconnect(); }, fade * 1000 + 50);
 }
 
 function syncBgm(): void {
   if (!engine) return;
-  if (!wanted || !getSoundPrefs().bgm || hidden() || engine.ctx.state !== 'running') {
-    stopPlaying();
+  const key = wanted ? soundKeyFor(wanted) : null;
+  if (!key || getSoundPrefs().bgm === 0 || hidden() || engine.ctx.state !== 'running') {
+    if (playing) { stopTrack(playing, hidden() ? 0.05 : 0.8); playing = null; }
     return;
   }
-  if (playing?.name === wanted || (wanted === 'result' && resultDone)) return;
-  stopPlaying();
-  const gain = engine.ctx.createGain();
-  gain.gain.value = 0;
-  gain.connect(engine.bgm);
-  const start = engine.ctx.currentTime + 0.04;
-  playing = { name: wanted, gain, voices: new Set(), stopped: false, next: start, step: 0, start };
-  ramp(gain.gain, 1, 0.8);
-  tick();
-  timer = setInterval(tick, 100);
+  if (playing?.key === key) { if (playing.el.paused) void playing.el.play().catch(() => {}); return; }
+  if (playing) stopTrack(playing);
+  playing = startTrack(key, engine.bgm, true);
 }
 
 export function setBgm(b: Bgm | null): void {
-  if (wanted !== b) resultDone = false;
   wanted = b;
   if (ensureAudio()) wake();
 }
@@ -243,10 +170,59 @@ export function setBgm(b: Bgm | null): void {
 /** 지금 바라는 곡 — 과목을 떠나 null이 된 뒤 풀이 화면 정리가 읽기 곡을 되살리지 않게 */
 export function getBgm(): Bgm | null { return wanted; }
 
+/** 펫쌤을 따라 세트를 바꾼다 (펫쌤 끔 = 기본 세트) */
+export function setSoundSet(s: SoundSet): void {
+  if (s === set) return;
+  set = s;
+  if (engine) { preloadSfx(); syncBgm(); }
+}
+
 export function duckBgm(on: boolean): void {
   ducked = on;
-  const audio = ensureAudio();
-  if (!audio) return;
+  if (!ensureAudio()) return;
   wake();
-  ramp(audio.bgm.gain, BGM_LEVEL * (on ? 0.2 : 1), 0.3);
+  updateVolume();
+}
+
+/* ── ⚙️ 칸별 바꾸기에서 미리 듣기: 한 번에 하나, 다시 누르면 멈춤 ── */
+let preview: { key: string; stop: () => void } | null = null;
+const previewListeners = new Set<() => void>();
+const previewChanged = () => previewListeners.forEach((f) => f());
+
+export function stopPreview(): void {
+  if (!preview) return;
+  preview.stop();
+  preview = null;
+  if (!ducked) updateVolume();
+  previewChanged();
+}
+
+export function togglePreview(key: string): void {
+  const same = preview?.key === key;
+  stopPreview();
+  if (same || !ensureAudio() || !SOUNDS.some((s) => s.key === key)) return;
+  const e = engine!;
+  if (e.ctx.state === 'suspended') void e.ctx.resume();
+  const p = getSoundPrefs();
+  // 끈 칸이라도 고를 땐 들려 준다
+  const out = e.ctx.createGain();
+  out.gain.value = isBgmKey(key) ? (p.bgm || 0.35) : (p.sfx || 0.7);
+  out.connect(e.ctx.destination);
+  if (isBgmKey(key)) {
+    ramp(e.bgm.gain, 0, 0.3); // 지금 곡은 잠깐 내린다
+    const t = startTrack(key, out, false);
+    if (!t) return;
+    t.el.addEventListener('ended', () => { if (preview?.key === key) stopPreview(); });
+    preview = { key, stop: () => { stopTrack(t, 0.2); setTimeout(() => out.disconnect(), 400); } };
+  } else {
+    playBuffer(key, out);
+    const timer = setTimeout(() => { if (preview?.key === key) stopPreview(); }, 2500);
+    preview = { key, stop: () => { clearTimeout(timer); setTimeout(() => out.disconnect(), 3000); } };
+  }
+  previewChanged();
+}
+
+const getPreview = () => preview?.key ?? null;
+export function usePreviewKey(): string | null {
+  return useSyncExternalStore((f) => { previewListeners.add(f); return () => { previewListeners.delete(f); }; }, getPreview, getPreview);
 }

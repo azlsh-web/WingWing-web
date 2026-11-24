@@ -160,9 +160,9 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
   // 풀 때 곡 → 다 풀면 마무리 곡. 나가면 읽기 곡으로 (과목을 아예 떠나 이미 꺼졌으면 다시 켜지 않는다)
   useEffect(() => { setBgm(ended ? 'result' : 'solve'); }, [ended]);
   useEffect(() => () => { if (getBgm()) setBgm('read'); }, []);
-  useEffect(() => { if (ended) playSfx('finish'); }, [ended]);
+  useEffect(() => { if (ended) playSfx('done'); }, [ended]);
   useEffect(() => { if (eating) playSfx('snack'); }, [eating]);
-  useEffect(() => { if (turn?.phase === 'out') playSfx('turn'); }, [turn?.phase]);
+  useEffect(() => { if (turn?.phase === 'out') playSfx('flip'); }, [turn?.phase]);
   useEffect(() => {
     if (!eating) return;
     const timer = window.setTimeout(() => setEating(false), 1900);
