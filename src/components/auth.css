@@ -16,9 +16,6 @@
 .admin-section { display: grid; gap: var(--space-3); margin-bottom: var(--space-6); }
 .admin-section h3 { margin: 0; font-size: var(--text-lg); }
 .admin-section p { margin: 0; }
-.admin-tabs { display: flex; gap: var(--space-1); }
-.admin-tab { min-height: 30px; padding: 0 var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-pill); background: var(--color-surface); color: var(--color-text-muted); font: inherit; font-size: var(--text-sm); cursor: pointer; }
-.admin-tab.on { border-color: var(--color-accent); background: var(--color-accent-soft); color: var(--color-accent); font-weight: 600; }
 .admin-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
 .admin-item { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius); }
 .admin-who { display: grid; flex: 1; min-width: 180px; font-size: var(--text-sm); }
@@ -32,9 +29,6 @@
 .auth-textarea { min-height: 80px; padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius); font: inherit; font-weight: 400; resize: vertical; }
 
 /* 미리 승인 명단 */
-.admin-invite { display: grid; gap: var(--space-2); padding: var(--space-3); margin-bottom: var(--space-3); border: 1px dashed var(--color-border-strong); border-radius: var(--radius-lg); }
-.admin-invite > p { margin: 0; }
-.admin-invite-input { flex: 1; min-width: 0; resize: vertical; }
 
 /* 로그인: 아주대 계정 안내 */
 .auth-notice { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--color-accent-soft); color: var(--color-text); line-height: 1.5; }
@@ -75,7 +69,18 @@
 .acct-knob::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--color-surface); transition: transform 0.12s; }
 .acct-switch.on .acct-knob { background: var(--color-accent); }
 .acct-switch.on .acct-knob::after { transform: translateX(14px); }
-.acct-btn .header-badge { margin-left: 6px; vertical-align: 1px; }
+.acct-btn .header-badge { display: inline-grid; margin-left: 6px; vertical-align: 1px; }
+/* 두 칸 한 줄: [이름 | 로그아웃], [만들기 모드 | 개발자 화면] */
+.acct-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px; align-items: stretch; }
+.acct-row.one { grid-template-columns: minmax(0, 1fr); }
+.acct-row .acct-btn { align-content: center; }
+.acct-row .acct-btn strong { white-space: nowrap; }
+/* 만들기 모드 줄: 스위치는 글자 폭만큼, 남는 폭은 개발자 화면 */
+.acct-row.admin { grid-template-columns: auto minmax(0, 1fr); }
+.acct-row.admin .acct-btn { padding-inline: var(--space-1); }
+.acct-row.admin.one { grid-template-columns: minmax(0, 1fr); }
+.acct-row.admin .acct-btn:last-child:not(.acct-switch) { justify-content: end; }
+.acct-out { white-space: nowrap; }
 .acct-label { margin: var(--space-2) var(--space-2) 0; font-size: var(--text-xs); font-weight: 700; color: var(--color-text-muted); }
 
 /* 🪄 마술봉 칸: 과목 줄을 누르면 그 아래로 패널이 펼쳐진다 */
@@ -91,3 +96,8 @@
 .admin-owned li { display: inline-flex; align-items: center; gap: var(--space-1); }
 .admin-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--color-border-strong); }
 .admin-dot.on { background: var(--color-ok); }
+/* 사용자 역할 점: 진한 색 = 관리자, 초록 = 🪄 만들기, 회색 = 열람, 테두리만 = 아주대 아님 */
+.admin-role { display: inline-block; width: 8px; height: 8px; margin-right: var(--space-1); border-radius: 50%; vertical-align: 1px; background: var(--color-border-strong); }
+.admin-role.admin { background: var(--color-accent); }
+.admin-role.make { background: var(--color-ok); }
+.admin-role.off { background: transparent; box-shadow: inset 0 0 0 1px var(--color-border-strong); }

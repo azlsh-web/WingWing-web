@@ -1,5 +1,5 @@
 /**
- * ⚙️ 설정 안의 계정 칸: 내 이름 · 닉네임 바꾸기 · (만들기 권한 없으면) 🪄 만들기 신청 · (관리자) 관리 모드 켜기·끄기 · 📋 관리 화면 · 로그아웃.
+ * ⚙️ 설정 안의 계정 칸: [내 이름(누르면 닉네임 바꾸기) | 로그아웃] · (만들기 권한 없으면) 🪄 만들기 신청 · (관리자) [🛠 만들기 모드 | 켜면 📋 개발자 화면].
  * 화면 모서리에는 아무것도 띄우지 않는다 — 관리자도 친구들과 같은 화면을 보고, 관리 일은 ⚙️ 안에서만.
  * ⚙️ 설정은 3열 패널: 학습 화면은 SettingsPanel 아래에 AccountItems, 홈은 AccountSettings(앱 셸이 넘긴다).
  */
@@ -33,16 +33,19 @@ function AdminItems({ admin }: { admin: AdminControls }) {
       </button>
     );
   }
+  // 개발자 화면 버튼은 만들기 모드를 켰을 때만 오른쪽에. 대기 숫자는 꺼져 있어도 스위치에 붙인다
   return (
-    <>
+    <div className={`acct-row admin ${admin.manage ? '' : 'one'}`}>
       <button type="button" role="menuitemcheckbox" aria-checked={admin.manage} className={`acct-btn acct-switch ${admin.manage ? 'on' : ''}`} onClick={() => admin.onManage(!admin.manage)}>
-        <span><strong>🛠 만들기 모드</strong><small>{admin.manage ? '✏️·달력 같은 관리 버튼이 보여요' : '꺼짐 — 친구들과 같은 화면'}</small></span>
+        <strong>🛠 만들기 모드{!admin.manage && waiting > 0 && <span className="header-badge" aria-label={`만들기 신청 대기 ${waiting}건`}>{waiting}</span>}</strong>
         <i className="acct-knob" aria-hidden />
       </button>
-      <button type="button" role="menuitem" className="acct-btn" onClick={() => navigate('/admin')}>
-        <span><strong>📋 개발자 화면{waiting > 0 && <span className="header-badge" aria-label={`만들기 신청 대기 ${waiting}건`}>{waiting}</span>}</strong><small>🪄 마술봉 · 만들기 신청 · 사람 · 문제 신고</small></span>
-      </button>
-    </>
+      {admin.manage && (
+        <button type="button" role="menuitem" className="acct-btn" onClick={() => navigate('/admin')}>
+          <strong>개발자 화면{waiting > 0 && <span className="header-badge" aria-label={`만들기 신청 대기 ${waiting}건`}>{waiting}</span>}</strong>
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -52,10 +55,15 @@ export function AccountItems({ admin }: { admin?: AdminControls }) {
   if (!user) return null;
   return (
     <div className="acct-items">
-      <p className="acct-who"><strong>{user.nickname || user.name || '내 계정'}</strong><small>{user.email}</small></p>
-      <button type="button" role="menuitem" className="acct-btn" onClick={() => setNicking(true)}>
-        <span><strong>✍️ 닉네임 바꾸기</strong><small>내가 만든 문제에 붙는 이름</small></span>
-      </button>
+      {/* 이름을 누르면 닉네임 바꾸기, 바로 오른쪽은 로그아웃 */}
+      <div className="acct-row">
+        <button type="button" role="menuitem" className="acct-btn acct-who" onClick={() => setNicking(true)} title="닉네임 바꾸기 — 내가 만든 문제에 붙는 이름">
+          <strong>{user.nickname || user.name || '내 계정'}</strong><small>{user.email}</small>
+        </button>
+        <button type="button" role="menuitem" className="acct-btn acct-out" onClick={() => void logout().then(() => navigate('/login'))}>
+          <strong>로그아웃</strong>
+        </button>
+      </div>
       {/* 열람은 아주대 계정이면 바로, 🪄 만들기는 신청 → 관리자 승인 (2026-11-23) */}
       {!user.canMake && (
         <button type="button" role="menuitem" className="acct-btn" onClick={() => navigate('/make-request')}>
@@ -63,9 +71,6 @@ export function AccountItems({ admin }: { admin?: AdminControls }) {
         </button>
       )}
       {admin && isAdmin() && <AdminItems admin={admin} />}
-      <button type="button" role="menuitem" className="acct-btn" onClick={() => void logout().then(() => navigate('/login'))}>
-        <span><strong>로그아웃</strong></span>
-      </button>
       {nicking && <NicknameDialog open required={false} onClose={() => setNicking(false)} />}
     </div>
   );
