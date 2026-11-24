@@ -1,7 +1,7 @@
-/* [ON | OFF] — 네모난 두 칸, 고른 칸만 밝게 (버튼 테두리 없음) */
+/* [OFF | ON] — 네모난 두 칸, 고른 칸만 밝게 (버튼 테두리 없음) */
 .onoff { display: inline-flex; flex: none; gap: 2px; padding: 2px; border-radius: var(--space-1); background: var(--color-bg); }
 .onoff .onoff-b { min-width: 40px; padding: 4px var(--space-2); border: 0; border-radius: var(--space-half); background: none; color: var(--color-text-muted); font: inherit; font-size: var(--text-xs); font-weight: 700; cursor: pointer; }
 .onoff .onoff-b:hover { color: var(--color-text); }
 .onoff .onoff-b[aria-checked='true'] { background: var(--color-surface-2); color: var(--color-text); box-shadow: var(--shadow-card); }
-.onoff .onoff-b[aria-checked='true']:first-child { background: var(--color-accent); color: var(--color-accent-contrast); }
+.onoff .onoff-b[aria-checked='true']:last-child { background: var(--color-accent); color: var(--color-accent-contrast); }
 .onoff .onoff-b:not([aria-checked='true']):hover:not(:disabled) { background: none; } /* 설정 칸의 버튼 hover 칠하기를 덮는다 */

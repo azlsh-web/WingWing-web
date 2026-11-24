@@ -16,15 +16,23 @@ export function soundUrl(key: string): string | null {
 }
 
 type Engine = { ctx: AudioContext; sfx: GainNode; bgm: GainNode };
-type Track = { key: string; el: HTMLAudioElement; src: MediaElementAudioSourceNode; gain: GainNode };
+type Track = { key: string; el: HTMLAudioElement; src: MediaElementAudioSourceNode; gain: GainNode; timer: ReturnType<typeof setTimeout> | null };
 
 const DUCK = 0.2; // 🎧 듣는 동안 BGM 크기
+/* BGM은 늘 하나만: 곡이 바뀌면 앞 곡을 FADE_OUT 동안 줄여 끝낸 뒤에 새 곡을 FADE_IN 동안 키운다 — 겹치지도, 딱 끊기지도 않게 (사용자 2026-11-25) */
+const FADE_OUT = 1;
+const FADE_IN = 1.5;
 let engine: Engine | null = null;
 let unavailable = false;
 let set: SoundSet = 'base';
 let wanted: Bgm | null = null;
 let playing: Track | null = null;
 let ducked = false;
+let held = false; // ⚙️에서 곡을 미리 듣는 동안 지금 곡은 0
+let yielded = false; // 다른 WingWing 탭이 곡을 틀고 있으면 이 탭은 쉰다
+const tabId = Math.random().toString(36).slice(2);
+let startedAt = 0; // 이 탭이 마지막으로 곡을 시작한 때
+const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('wingwing-bgm') : null;
 const buffers = new Map<string, Promise<AudioBuffer | null>>();
 
 const isBgmKey = (key: string) => (BGM_SLOTS as readonly string[]).some((b) => key.includes(`-${b}-`));
@@ -48,7 +56,7 @@ function ramp(param: AudioParam, value: number, seconds: number): void {
 function updateVolume(): void {
   if (!engine) return;
   ramp(engine.sfx.gain, liveLevel('sfx'), 0.05);
-  ramp(engine.bgm.gain, liveLevel('bgm') * (ducked ? DUCK : 1), 0.3);
+  ramp(engine.bgm.gain, held ? 0 : liveLevel('bgm') * (ducked ? DUCK : 1), 0.3);
 }
 
 function ensureAudio(): Engine | null {
@@ -65,10 +73,17 @@ function ensureAudio(): Engine | null {
     bgm.connect(ctx.destination);
     engine = { ctx, sfx, bgm };
     updateVolume();
-    // 자동 재생이 막혀도 다음 사용자 동작에서 곡을 시작한다
-    window.addEventListener('pointerdown', wake, { passive: true });
-    window.addEventListener('keydown', wake);
-    document.addEventListener('visibilitychange', syncBgm);
+    // 자동 재생이 막혀도 다음 사용자 동작에서 곡을 시작한다. 이 탭을 만지면 곡도 이 탭으로 온다
+    const claim = () => { yielded = false; wake(); };
+    window.addEventListener('pointerdown', claim, { passive: true });
+    window.addEventListener('keydown', claim);
+    document.addEventListener('visibilitychange', () => { if (!hidden()) yielded = false; syncBgm(); });
+    // 나중에 튼 탭이 이긴다 (동시에 틀면 id로 한쪽만) — 둘 다 양보해서 둘 다 꺼지지 않게
+    channel?.addEventListener('message', (e: MessageEvent<{ from?: string; at?: number }>) => {
+      const { from, at = 0 } = e.data ?? {};
+      if (!from || from === tabId || !playing) return;
+      if (at > startedAt || (at === startedAt && from > tabId)) { yielded = true; syncBgm(); }
+    });
     ctx.addEventListener('statechange', syncBgm);
     subscribeSoundPrefs(() => { updateVolume(); preloadSfx(); syncBgm(); });
     preloadSfx();
@@ -126,39 +141,63 @@ export function playSfx(s: Sfx): void {
   try { playBuffer(soundKeyFor(s), engine!.sfx); } catch { /* 소리만 생략 */ }
 }
 
-function startTrack(key: string, out: GainNode, loop: boolean): Track | null {
+/** 곡 하나를 delay초 뒤에 0에서 FADE_IN 동안 키우며 시작한다 */
+function startTrack(key: string, out: GainNode, loop: boolean, delay = 0): Track | null {
   const url = soundUrl(key);
   if (!engine || !url) return null;
   const el = new Audio();
   el.crossOrigin = 'anonymous'; // Web Audio로 크기를 조절하려면 CORS로 받아야 한다
   el.loop = loop;
   el.preload = 'auto';
-  el.src = url;
+  el.src = url; // 앞 곡이 줄어드는 동안 미리 받아 둔다
   const src = engine.ctx.createMediaElementSource(el);
   const gain = engine.ctx.createGain();
   gain.gain.value = 0;
   src.connect(gain);
   gain.connect(out);
-  void el.play().catch(() => { /* 첫 동작 전이면 wake에서 다시 */ });
-  ramp(gain.gain, 1, 0.8);
-  return { key, el, src, gain };
+  const t: Track = { key, el, src, gain, timer: null };
+  const begin = () => {
+    t.timer = null;
+    void el.play().catch(() => { /* 첫 동작 전이면 wake에서 다시 */ });
+    ramp(gain.gain, 1, FADE_IN);
+  };
+  if (delay > 0) t.timer = setTimeout(begin, delay * 1000); else begin();
+  return t;
 }
 
-function stopTrack(t: Track, fade = 0.8): void {
+function stopTrack(t: Track, fade = FADE_OUT): void {
+  const clean = () => { t.el.pause(); t.el.removeAttribute('src'); t.el.load(); t.src.disconnect(); t.gain.disconnect(); };
+  // 아직 시작 전(앞 곡이 줄어드는 중)이면 틀지 않고 바로 치운다
+  if (t.timer !== null) { clearTimeout(t.timer); clean(); return; }
   ramp(t.gain.gain, 0, fade);
-  setTimeout(() => { t.el.pause(); t.el.removeAttribute('src'); t.el.load(); t.src.disconnect(); t.gain.disconnect(); }, fade * 1000 + 50);
+  setTimeout(clean, fade * 1000 + 50);
 }
+
+/** 늦게 끝나는 앞 곡이 있으면 그 곡이 다 줄어든 뒤에 시작한다 */
+let quietAt = 0;
 
 function syncBgm(): void {
   if (!engine) return;
   const key = wanted ? soundKeyFor(wanted) : null;
-  if (!key || liveLevel('bgm') === 0 || hidden() || engine.ctx.state !== 'running') {
-    if (playing) { stopTrack(playing, hidden() ? 0.05 : 0.8); playing = null; }
+  const now = performance.now();
+  if (!key || liveLevel('bgm') === 0 || hidden() || yielded || engine.ctx.state !== 'running') {
+    if (playing) {
+      const fade = hidden() ? 0.05 : FADE_OUT;
+      if (playing.timer === null) quietAt = Math.max(quietAt, now + fade * 1000 + 60);
+      stopTrack(playing, fade);
+      playing = null;
+    }
     return;
   }
-  if (playing?.key === key) { if (playing.el.paused) void playing.el.play().catch(() => {}); return; }
-  if (playing) stopTrack(playing);
-  playing = startTrack(key, engine.bgm, true);
+  if (playing?.key === key) { if (playing.timer === null && playing.el.paused) void playing.el.play().catch(() => {}); return; }
+  if (playing) {
+    if (playing.timer === null) quietAt = Math.max(quietAt, now + FADE_OUT * 1000 + 60);
+    stopTrack(playing);
+  }
+  playing = startTrack(key, engine.bgm, true, Math.max(0, quietAt - now) / 1000);
+  // 다른 탭에 '이제 내가 튼다'고 알린다 — 그 탭은 곡을 줄여 끈다
+  startedAt = Date.now();
+  channel?.postMessage({ from: tabId, at: startedAt });
 }
 
 export function setBgm(b: Bgm | null): void {
@@ -192,7 +231,8 @@ export function stopPreview(): void {
   if (!preview) return;
   preview.stop();
   preview = null;
-  if (!ducked) updateVolume();
+  held = false;
+  updateVolume();
   previewChanged();
 }
 
@@ -208,8 +248,9 @@ export function togglePreview(key: string): void {
   out.gain.value = isBgmKey(key) ? (p.bgm || 0.35) : (p.sfx || 0.7);
   out.connect(e.ctx.destination);
   if (isBgmKey(key)) {
-    ramp(e.bgm.gain, 0, 0.3); // 지금 곡은 잠깐 내린다
-    const t = startTrack(key, out, false);
+    held = true; // 지금 곡은 미리 듣는 동안 0 — 슬라이드 바를 움직여도 다시 커지지 않게
+    updateVolume();
+    const t = startTrack(key, out, false, 0.3);
     if (!t) return;
     t.el.addEventListener('ended', () => { if (preview?.key === key) stopPreview(); });
     preview = { key, stop: () => { stopTrack(t, 0.2); setTimeout(() => out.disconnect(), 400); } };
