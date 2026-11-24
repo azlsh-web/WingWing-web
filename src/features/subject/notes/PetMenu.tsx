@@ -1,5 +1,5 @@
 /**
- * ⚙️ 설정 버튼과 3열 설정 패널: 펫쌤 켜기·끄기(켜면 어느 쌤) · 출처 쪽 · 글씨 크기 · 사용법 · 계정
+ * ⚙️ 설정 버튼과 3열 설정 패널: 펫쌤 켜기·끄기(켜면 어느 쌤) · 출처 쪽 · 글씨 크기 · 소리 · 사용법 · 계정
  * 펫쌤을 켜면 본문에 펫쌤 설명이 보이고 🎧 듣기 버튼이 생긴다 — 끄면 둘 다 사라진다(필기만).
  * 머리줄의 펫쌤 얼굴 버튼은 없앴다: 켜고 끄는 곳이 둘이면 헷갈려서 설정 한 곳에서만.
  */
@@ -9,6 +9,7 @@ import { Settings } from 'lucide-react';
 import { PET_VOICES, type PetVoice } from '../../../types/schema';
 import { PetFace } from './Pet';
 import { PETS } from './pets';
+import { SoundSettings } from '../sound/SoundSettings';
 
 /** ⚙️ 설정 버튼 — 누르면 3열(폰은 아래 시트)에 설정 패널이 열린다 */
 export function SettingsButton({ open, onToggle }: { open: boolean; onToggle: () => void }) {
@@ -68,6 +69,8 @@ export function SettingsPanel({ petOn, onPetOn, voice, voicesHere, onVoice, show
               style={{ fontSize: `${Math.round(12 * s.value)}px` }} onClick={() => onTextScale(s.value)}>{s.label}</button>
           ))}
         </div>
+        <hr />
+        <SoundSettings />
         <hr />
         <button className="set-help" onClick={onHelp}><span><strong>❔ 사용법 다시 보기</strong></span></button>
         {/* ✨ 새 기능: 안 본 소식이 있을 때만 여기에 뜬다(WhatsNew가 그림), 다 보면 사라짐 */}

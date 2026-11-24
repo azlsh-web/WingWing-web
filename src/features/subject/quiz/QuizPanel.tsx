@@ -12,6 +12,7 @@ import { useSubjectView } from '../notes/view';
 import './QuizPanel.css';
 import { LeaveSolve } from './LeaveSolve';
 import { useSolveFocus } from './useSolveFocus';
+import { getBgm, playSfx, setBgm } from '../sound/audio';
 
 /** 선지 해설 아래 "관련 개념 보기" — 이 선지가 어느 개념에서 왔는지 펼쳐 바로 다시 읽게 한다.
  *  펼치기 전에는 본문이 안 보이므로 정답을 미리 알려 주지 않는다. */
@@ -156,6 +157,12 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
     setAt(turn.to); setTurn(null);
   }
 
+  // 풀 때 곡 → 다 풀면 마무리 곡. 나가면 읽기 곡으로 (과목을 아예 떠나 이미 꺼졌으면 다시 켜지 않는다)
+  useEffect(() => { setBgm(ended ? 'result' : 'solve'); }, [ended]);
+  useEffect(() => () => { if (getBgm()) setBgm('read'); }, []);
+  useEffect(() => { if (ended) playSfx('finish'); }, [ended]);
+  useEffect(() => { if (eating) playSfx('snack'); }, [eating]);
+  useEffect(() => { if (turn?.phase === 'out') playSfx('turn'); }, [turn?.phase]);
   useEffect(() => {
     if (!eating) return;
     const timer = window.setTimeout(() => setEating(false), 1900);
@@ -172,6 +179,7 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
     const temp: QuizAttempt = { ...input, id: `tmp-${crypto.randomUUID()}`, userId: '', at: new Date().toISOString() };
     const subjectId = quiz.subjectId;
     setLocalAttempts((prev) => [...prev, temp]);
+    playSfx(isCorrect ? 'correct' : 'wrong');
     try {
       const row = await port.addAttempt(input);
       setLocalAttempts((prev) => prev.map((a) => (a.id === temp.id ? row : a)));

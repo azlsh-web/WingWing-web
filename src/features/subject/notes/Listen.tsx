@@ -13,6 +13,7 @@ import type { Id } from '../../../types/schema';
 import { stripCites } from '../../../ui';
 import type { Unit } from './content';
 import { rangeFor, textNodes } from './pen';
+import { duckBgm } from '../sound/audio';
 
 type Line = { unitId: Id; text: string; target: { kind: 'range'; blockId: Id; start: number; end: number } | { kind: 'li'; blockId: Id } };
 
@@ -89,6 +90,8 @@ export function bestItem(sentence: string, items: string[]): number {
 
 export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], host: HTMLElement | null, scopeKey?: string) {
   const [state, setState] = useState<'off' | 'playing' | 'paused'>('off');
+  // 펫쌤이 읽어 주는 동안 BGM을 줄여 목소리가 묻히지 않게
+  useEffect(() => { duckBgm(state === 'playing'); return () => duckBgm(false); }, [state]);
   const [at, setAt] = useState(0);
   const lines = useRef<Line[]>([]);
   const token = useRef(0); // 멈추거나 건너뛸 때마다 올려서, 이전 문장의 onend가 다음으로 넘어가지 않게
