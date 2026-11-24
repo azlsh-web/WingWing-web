@@ -16,9 +16,6 @@
 .admin-section { display: grid; gap: var(--space-3); margin-bottom: var(--space-6); }
 .admin-section h3 { margin: 0; font-size: var(--text-lg); }
 .admin-section p { margin: 0; }
-.admin-tabs { display: flex; gap: var(--space-1); }
-.admin-tab { min-height: 30px; padding: 0 var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-pill); background: var(--color-surface); color: var(--color-text-muted); font: inherit; font-size: var(--text-sm); cursor: pointer; }
-.admin-tab.on { border-color: var(--color-accent); background: var(--color-accent-soft); color: var(--color-accent); font-weight: 600; }
 .admin-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
 .admin-item { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius); }
 .admin-who { display: grid; flex: 1; min-width: 180px; font-size: var(--text-sm); }
@@ -32,9 +29,6 @@
 .auth-textarea { min-height: 80px; padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius); font: inherit; font-weight: 400; resize: vertical; }
 
 /* 미리 승인 명단 */
-.admin-invite { display: grid; gap: var(--space-2); padding: var(--space-3); margin-bottom: var(--space-3); border: 1px dashed var(--color-border-strong); border-radius: var(--radius-lg); }
-.admin-invite > p { margin: 0; }
-.admin-invite-input { flex: 1; min-width: 0; resize: vertical; }
 
 /* 로그인: 아주대 계정 안내 */
 .auth-notice { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--color-accent-soft); color: var(--color-text); line-height: 1.5; }
@@ -102,3 +96,8 @@
 .admin-owned li { display: inline-flex; align-items: center; gap: var(--space-1); }
 .admin-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--color-border-strong); }
 .admin-dot.on { background: var(--color-ok); }
+/* 사용자 역할 점: 진한 색 = 관리자, 초록 = 🪄 만들기, 회색 = 열람, 테두리만 = 아주대 아님 */
+.admin-role { display: inline-block; width: 8px; height: 8px; margin-right: var(--space-1); border-radius: 50%; vertical-align: 1px; background: var(--color-border-strong); }
+.admin-role.admin { background: var(--color-accent); }
+.admin-role.make { background: var(--color-ok); }
+.admin-role.off { background: transparent; box-shadow: inset 0 0 0 1px var(--color-border-strong); }

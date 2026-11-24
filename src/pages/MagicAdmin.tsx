@@ -28,8 +28,7 @@ export function MagicSection({ renderMagic, userId }: { renderMagic: RenderMagic
 
   return (
     <section className="admin-section" aria-labelledby="admin-magic">
-      <h3 id="admin-magic">🪄 마술봉</h3>
-      <p className="muted">과목을 골라 ① 교재·강의노트·수업 기록을 넣고 ② 프롬프트를 복사해 AI에 붙여넣고 ③ 답을 붙여넣으면 목차·설명·개념이 채워져요. 숫자는 반영을 기다리는 자료 수예요.</p>
+      <h3 id="admin-magic" title="과목을 골라 ① 자료를 넣고 ② 프롬프트를 복사해 AI에 붙여넣고 ③ 답을 붙여넣으면 채워져요. 숫자는 반영을 기다리는 자료 수">🪄 마술봉</h3>
       {pending && !snapshots.length ? (
         <p className="muted">불러오는 중…</p>
       ) : !snapshots.length ? (
