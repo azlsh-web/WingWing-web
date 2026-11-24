@@ -66,18 +66,11 @@ async function main() {
     await api("PATCH", `/api/admin/subjects/${subjectId}`, 200, admin.token, { published: true });
     await api("PATCH", `/api/admin/subjects/${subjectId}`, 403, user.token, { published: false });
 
-    // 열람 신청 → 승인 두 번(같은 결과) → 열람
-    const request = await api("POST", "/api/access-requests", 201, user.token, { message: "검사" });
-    await api("POST", "/api/access-requests", 409, user.token, {});
-    await api("POST", `/api/access-requests/${request?.id}/approve`, 403, user.token);
-    const first = await api("POST", `/api/access-requests/${request?.id}/approve`, 200, admin.token);
-    const again = await api("POST", `/api/access-requests/${request?.id}/approve`, 200, admin.token);
-    assert.deepEqual(again, first);
-    const list = (await api("GET", "/api/subjects", 200, user.token)) as unknown as { id: string }[];
-    assert.ok(list.some((s) => s.id === subjectId));
-    // get_snapshot을 run_as_user로 — 열람자는 수업 기록이 비어 있다
-    const snap = await api("GET", `/api/subjects/${subjectId}/snapshot`, 200, user.token);
-    assert.deepEqual(snap?.lectures, []);
+    // 아주대가 아닌 계정: 열람·만들기 신청·주인 쓰기 모두 막힌다 (2026-11-23: 열람은 아주대 계정이면 승인 없이, 신청은 🪄 만들기 권한용)
+    // 아주대 계정은 Google 로그인으로만 만들 수 있어 이 검사에서는 만들지 않는다 — 열람·만들기 경계는 server/tests/api.test.ts가 본다
+    assert.equal((me?.user as { canMake: boolean }).canMake, false);
+    await api("POST", "/api/access-requests", 403, user.token, { message: "검사" });
+    await api("GET", `/api/subjects/${subjectId}/snapshot`, 403, user.token);
     await api("GET", `/api/subjects/${subjectId}/snapshot`, 200, admin.token);
     await api("DELETE", `/api/admin/subjects/${subjectId}`, 403, user.token);
     console.log(JSON.stringify({ ok: true, report }, null, 2));
