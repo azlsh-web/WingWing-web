@@ -1,6 +1,9 @@
 /** 소리 설정 (이 기기만). 글씨 크기처럼 localStorage에 두고, 여러 화면이 같은 값을 보게 작은 저장소로 나눠 준다. */
 import { useSyncExternalStore } from 'react';
 
+/** 소리를 다시 기획하는 동안 끈다(2026-11-24 사용자: 지금 소리가 별로) — true로 바꾸면 설정 칸과 소리가 함께 돌아온다 */
+export const SOUND_ENABLED = false;
+
 export type SoundPrefs = { sfx: boolean; bgm: boolean; volume: number };
 const KEY = 'wingwing:sound-v1';
 /** 처음 온 사람은 둘 다 켜짐 (사용자 결정 2026-11-24) */
@@ -23,7 +26,8 @@ function load(): SoundPrefs {
 let prefs = load();
 const listeners = new Set<() => void>();
 
-export function getSoundPrefs(): SoundPrefs { return prefs; }
+const OFF: SoundPrefs = { ...DEFAULTS, sfx: false, bgm: false };
+export function getSoundPrefs(): SoundPrefs { return SOUND_ENABLED ? prefs : OFF; }
 export function setSoundPrefs(next: Partial<SoundPrefs>) {
   prefs = { ...prefs, ...next };
   try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch { /* 기억 못 해도 이번엔 쓴다 */ }

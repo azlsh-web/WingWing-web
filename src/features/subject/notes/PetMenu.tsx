@@ -10,6 +10,7 @@ import { PET_VOICES, type PetVoice } from '../../../types/schema';
 import { PetFace } from './Pet';
 import { PETS } from './pets';
 import { SoundSettings } from '../sound/SoundSettings';
+import { SOUND_ENABLED } from '../sound/prefs';
 
 /** ⚙️ 설정 버튼 — 누르면 3열(폰은 아래 시트)에 설정 패널이 열린다 */
 export function SettingsButton({ open, onToggle }: { open: boolean; onToggle: () => void }) {
@@ -70,8 +71,8 @@ export function SettingsPanel({ petOn, onPetOn, voice, voicesHere, onVoice, show
           ))}
         </div>
         <hr />
-        <SoundSettings />
-        <hr />
+        {/* 소리는 다시 기획하는 동안 숨긴다 (구분선도 같이) */}
+        {SOUND_ENABLED && <><SoundSettings /><hr /></>}
         <button className="set-help" onClick={onHelp}><span><strong>❔ 사용법 다시 보기</strong></span></button>
         {/* ✨ 새 기능: 안 본 소식이 있을 때만 여기에 뜬다(WhatsNew가 그림), 다 보면 사라짐 */}
         <span className="news-slot" />

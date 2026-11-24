@@ -1,5 +1,5 @@
 /** 효과음·BGM — 소리 파일 없이 Web Audio로 그 자리에서 만든다 (새 패키지·자산 없음). 몸통은 Codex(C7)가 씀. */
-import { getSoundPrefs, subscribeSoundPrefs } from './prefs';
+import { getSoundPrefs, SOUND_ENABLED, subscribeSoundPrefs } from './prefs';
 
 export type Sfx = 'correct' | 'wrong' | 'snack' | 'turn' | 'finish';
 export type Bgm = 'read' | 'solve' | 'result';
@@ -48,7 +48,8 @@ function updateVolume(): void {
 
 function ensureAudio(): Engine | null {
   if (engine) return engine;
-  if (unavailable || typeof window === 'undefined' || typeof window.AudioContext !== 'function') return null;
+  // 꺼 둔 동안은 AudioContext도 만들지 않는다
+  if (!SOUND_ENABLED || unavailable || typeof window === 'undefined' || typeof window.AudioContext !== 'function') return null;
   let ctx: AudioContext | null = null;
   try {
     ctx = new window.AudioContext();

@@ -1,11 +1,12 @@
 /** ⚙️ 설정 안의 소리 칸: 효과음 · BGM 켜고 끄기 + 음량. 이 기기에만 기억한다. */
 import { playSfx } from './audio';
-import { setSoundPrefs, useSoundPrefs, VOLUMES } from './prefs';
+import { setSoundPrefs, SOUND_ENABLED, useSoundPrefs, VOLUMES } from './prefs';
 
 const VOLUME_LABEL: Record<(typeof VOLUMES)[number], string> = { 0.3: '작게', 0.6: '보통', 1: '크게' };
 
 export function SoundSettings() {
   const p = useSoundPrefs();
+  if (!SOUND_ENABLED) return null;
   return <>
     <button role="switch" aria-checked={p.sfx} className={`set-switch ${p.sfx ? 'on' : ''}`}
       onClick={() => { setSoundPrefs({ sfx: !p.sfx }); if (!p.sfx) playSfx('correct'); }}>
