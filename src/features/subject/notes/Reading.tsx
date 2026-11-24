@@ -10,6 +10,7 @@ import { BlankContext, Markdown } from '../../../ui';
 
 import type { Unit } from './content';
 import { UnitEdit, UnitHistory, UnitTitle } from './Edit';
+import { NodeLabel } from './NodeLabel';
 import { MediaList, useAddImageToBlock } from '../images';
 import { PenTool } from './PenTool';
 import { NoteAnchors } from './NoteAnchors';
@@ -89,7 +90,15 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, focus
       if (id) onActiveUnit(id);
     }, { root: el.closest('.col-scroll'), rootMargin: '0px 0px -55% 0px' });
     el.querySelectorAll('[data-unit]').forEach((n) => io.observe(n));
-    return () => io.disconnect();
+    // 맨 위로 올리면 첫 단원 — 첫 상자가 화면 위쪽 절반 아래에서 시작하면 위 감시가 못 잡는다
+    const sc = el.closest<HTMLElement>('.col-scroll');
+    const onTop = () => {
+      if (sc && sc.scrollTop > 2) return;
+      const id = el.querySelector('[data-unit]')?.getAttribute('data-unit');
+      if (id) onActiveUnit(id);
+    };
+    sc?.addEventListener('scroll', onTop, { passive: true });
+    return () => { io.disconnect(); sc?.removeEventListener('scroll', onTop); };
   }, [units, onActiveUnit]);
 
   // 브라우저 확대·축소(창 크기가 바뀜)로 글이 다시 흐르면 보던 곳이 밀린다 → 맨 위에 보이던 블록을 같은 높이에 다시 맞춘다
@@ -164,7 +173,7 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, focus
       {groupHeads(snap, units, scopeId).flatMap((heads, i) => {
         const u = units[i]!;
         return [
-          ...heads.map((h) => row(`g-${h.id}`, <p className={`read-group d${Math.min(h.depth, 3)}`} role="heading" aria-level={Math.min(h.depth + 2, 6)}>{h.label}</p>, null)),
+          ...heads.map((h) => row(`g-${h.id}`, <p className={`read-group d${Math.min(h.depth, 3)}`} role="heading" aria-level={Math.min(h.depth + 2, 6)}><NodeLabel label={h.label} /></p>, null)),
           <UnitView key={u.node.id} unit={u} snap={snap} urls={urls} stat={mastery.get(u.node.id)} onListen={showNotes ? listen.startFrom : null}
           active={activeUnitId === u.node.id} onActive={() => onActiveUnit(u.node.id)}
           side={renderSide ? renderSide(u.node) ?? null : undefined} />,
