@@ -1,5 +1,5 @@
 /** 한 묶음 안에서 문제마다 풀이 id를 유지하고, 고를 때마다 기록한다. */
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Star } from 'lucide-react';
 import type { QuizFilter } from '../../../app/contracts';
 import { lastResult, quizBuckets, solvesOf, tallySolves, unitsInScope, buildTree, type QuizSet } from '../../../core';
@@ -298,7 +298,8 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
           <input className="ui-input" aria-label="내 답" value={session.answer} disabled={rows.length > 0 || session.reveal} onChange={(e) => patch({ answer: e.target.value })} />
           {!session.reveal && !rows.length && <Button onClick={() => patch({ reveal: true })}>답 비교하기</Button>}
           {(session.reveal || rows.length > 0) && <><p>{quiz.acceptedAnswers?.join(', ') || '해설 참고'}</p>{!rows.length && <div className="qp-row"><Button onClick={() => void choose(null, true)}>O</Button><Button onClick={() => void choose(null, false)}>X</Button></div>}</>}
-        </div> : <ol className="solve-choices">{quiz.choices.map((c, i) => {
+        </div> : quiz.format === 'ox' ? <OxChoices quiz={quiz} picked={rows[0]?.selectedChoice ?? null} answered={rows.length > 0} onPick={(i) => void choose(i, i === quiz.answerIndex)} explain={(m) => <Markdown markdown={m} resolveAsset={(k) => urls.get(k)} />} review={(id) => <ReviewConcept snap={snap} blockId={id} urls={urls} />} />
+        : <ol className="solve-choices">{quiz.choices.map((c, i) => {
           const right = showAll && i === quiz.answerIndex;
           const wrong = picked.has(i) && i !== quiz.answerIndex;
           return <li key={i}><button className={right ? 'right' : wrong ? 'wrong' : ''} disabled={correct || (quiz.format === 'ox' && rows.length > 0) || picked.has(i)} aria-pressed={picked.has(i)} onClick={() => void choose(i, i === quiz.answerIndex)}><span className="solve-choice-no">{quiz.format === 'ox' ? c.text : i + 1}</span>{quiz.format !== 'ox' && <span>{c.text}</span>}</button>{(showAll || wrong) && c.explanation && <div className="solve-explanation"><Markdown markdown={c.explanation} resolveAsset={(k) => urls.get(k)} />{c.reviewBlockId && <ReviewConcept snap={snap} blockId={c.reviewBlockId} urls={urls} />}</div>}</li>;
@@ -314,6 +315,23 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
     <LeaveSolve open={confirm} onStay={() => setConfirm(false)} onLeave={leave} />
     <Modal open={askPeek} title="컨닝할까요?" onClose={() => setAskPeek(false)} actions={<><Button onClick={() => setAskPeek(false)}>취소</Button><Button variant="primary" onClick={startPeek}>볼래요</Button></>}><p>이 문제가 묻는 개념을 {PEEK_MS / 1000}초 보여 줘요. 남은 횟수 <b>{peeksLeft}</b> / {PEEKS}</p></Modal>
   </section>;
+}
+
+/**
+ * OX: 두 칸을 좌우로. 고르기 전엔 O 옅은 초록 · X 옅은 빨강으로 기다린다.
+ * 고르면 정답 칸이 제 색으로 꽉 차며 톡 튀고, 틀리게 고른 칸은 흔들린 뒤 흐려진다(남은 칸도 흐려짐).
+ * 해설은 두 칸 아래에 한 줄로(칸 밑에 붙이면 좌우 높이가 어긋난다) — 정답 먼저.
+ */
+function OxChoices({ quiz, picked, answered, onPick, explain, review }: { quiz: Quiz; picked: number | null; answered: boolean; onPick: (i: number) => void; explain: (md: string) => ReactNode; review: (blockId: string) => ReactNode }) {
+  const tone = (text: string) => (text.trim().toUpperCase() === 'X' ? 'ox-x' : 'ox-o');
+  const notes = quiz.choices.map((c, i) => ({ c, i })).filter(({ c }) => answered && c.explanation).sort((a, b) => Number(b.i === quiz.answerIndex) - Number(a.i === quiz.answerIndex));
+  return <>
+    <ol className="solve-choices is-ox">{quiz.choices.map((c, i) => {
+      const state = !answered ? '' : i === quiz.answerIndex ? 'is-answer' : i === picked ? 'is-miss' : 'is-rest';
+      return <li key={i}><button className={`${tone(c.text)} ${state}`} disabled={answered} aria-pressed={i === picked} aria-label={c.text} onClick={() => onPick(i)}>{c.text}</button></li>;
+    })}</ol>
+    {notes.length > 0 && <div className="solve-ox-notes">{notes.map(({ c, i }) => <div key={i} className={tone(c.text)}><b aria-hidden>{c.text}</b><div className="solve-explanation">{explain(c.explanation)}{c.reviewBlockId && review(c.reviewBlockId)}</div></div>)}</div>}
+  </>;
 }
 
 function CardTools({ quiz, snap }: { quiz: Quiz; snap: SubjectSnapshot }) {

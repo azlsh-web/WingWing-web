@@ -54,6 +54,27 @@
 .solve-choices button.right::after, .solve-choices button.wrong::after { margin-left: auto; font-size: var(--text-xs); white-space: nowrap; }
 .solve-choices button.right::after { content: '정답'; }
 .solve-choices button.wrong::after { content: '오답'; }
+/* OX: 좌우 두 칸. 기다릴 땐 옅은 제 색, 고르면 정답 칸이 제 색으로 꽉 차고 틀린 칸은 흔들린 뒤 흐려진다 */
+.solve-choices.is-ox { grid-template-columns: 1fr 1fr; }
+.solve-choices.is-ox button { justify-content: center; align-items: center; min-height: 128px; font-size: 52px; font-weight: 800; line-height: 1; border-radius: var(--radius-lg); transition: background-color .25s, color .25s, opacity .35s, transform .15s; }
+.solve-choices.is-ox .ox-o { background: var(--color-ok-soft); color: var(--color-ok); }
+.solve-choices.is-ox .ox-x { background: var(--color-danger-soft); color: var(--color-danger); }
+.solve-choices.is-ox button:hover:not(:disabled) { transform: translateY(-3px); }
+.solve-choices.is-ox button:active:not(:disabled) { transform: scale(.97); }
+.solve-choices.is-ox .ox-o.is-answer { background: var(--color-ok); color: var(--color-accent-contrast); animation: solve-ox-pop .42s ease-out; }
+.solve-choices.is-ox .ox-x.is-answer { background: var(--color-danger); color: var(--color-accent-contrast); animation: solve-ox-pop .42s ease-out; }
+.solve-choices.is-ox .is-miss { opacity: .4; animation: solve-ox-shake .4s ease-in-out; }
+.solve-choices.is-ox .is-rest { opacity: .3; }
+.solve-ox-notes { display: grid; gap: var(--space-2); }
+.solve-ox-notes > div { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2); align-items: baseline; }
+.solve-ox-notes > div > b { padding-left: var(--space-3); }
+.solve-ox-notes .ox-o > b { color: var(--color-ok); }
+.solve-ox-notes .ox-x > b { color: var(--color-danger); }
+.solve-ox-notes .solve-explanation { padding-left: 0; }
+@keyframes solve-ox-pop { 0% { transform: scale(.94); } 55% { transform: scale(1.05); } 100% { transform: none; } }
+@keyframes solve-ox-shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+@media (max-width: 760px) { .solve-choices.is-ox button { min-height: 104px; font-size: 44px; } }
+@media (prefers-reduced-motion: reduce) { .solve-choices.is-ox button { animation: none !important; transition: none; } }
 .solve-nav .ui-button { min-height: 44px; }
 .solve-nav .ui-button:nth-child(2) { width: 48px; }
 .solve-note { width: 100%; resize: vertical; min-height: 72px; font: inherit; font-size: var(--text-sm); color: var(--color-text); background: var(--postit-bg); border: 1px solid var(--postit-edge); border-radius: 4px 4px 14px 4px; padding: var(--space-3) var(--space-4); box-shadow: var(--shadow-note); }
