@@ -1,12 +1,11 @@
-/** ⚙️ 설정 안의 소리 칸: 효과음·BGM 크기 슬라이드 바(0이면 끔) + 칸별로 바꾸기(같은 칸 후보 12개). 이 기기에만 기억한다. */
+/** ⚙️ 설정 안의 소리 칸: 효과음·BGM 크기 슬라이드 바(0이면 끔) + 칸별로 바꾸기(칸마다 그 칸 후보 12개, 칸끼리 섞지 않음). 이 기기에만 기억한다. */
 import { useState } from 'react';
 import { Play, Square } from 'lucide-react';
-import { BGM_SLOTS, SFX_SLOTS, SOUND_SETS, SOUNDS, type Slot, type SoundSet } from './catalog';
+import { BGM_SLOTS, SFX_SLOTS, SOUNDS, type Slot, type SoundItem } from './catalog';
 import { getSoundSet, playSfx, soundKeyFor, stopPreview, togglePreview, usePreviewKey } from './audio';
 import { setSoundPrefs, SOUND_ENABLED, useSoundPrefs } from './prefs';
 import './SoundSettings.css';
 
-const SET_NAME: Record<SoundSet, string> = { base: '기본', ttak: '딱쌤', dajeong: '다정쌤', yaya: '야야쌤' };
 const SLOT_NAME: Record<Slot, string> = {
   read: '읽기', solve: '풀기', result: '결과', correct: '정답', wrong: '오답', snack: '간식', flip: '넘김', done: '완료',
 };
@@ -25,28 +24,27 @@ function Volume({ label, hint, value, onChange, onDone }: { label: string; hint:
   );
 }
 
+/** 칸마다 그 칸의 후보만 (읽기는 읽기 곡 12개, 정답은 정답 소리 12개 — 8칸은 서로 섞지 않는다).
+ * 쌤은 위에서 이미 골랐으니 쌤별로 묶지 않고 한 목록으로 (사용자 2026-11-25) */
+const CHOICES = Object.fromEntries([...BGM_SLOTS, ...SFX_SLOTS].map((slot) => [slot,
+  SOUNDS.filter((it) => it.key.includes(`-${slot}-`)).sort((a, b) => a.title.localeCompare(b.title))])) as Record<Slot, SoundItem[]>;
+
 function SlotRow({ slot }: { slot: Slot }) {
   const p = useSoundPrefs();
   const playing = usePreviewKey();
   const key = soundKeyFor(slot);
-  const chosen = p.swap[slot] ?? '';
   const pick = (k: string) => {
     const swap = { ...p.swap };
-    if (k) swap[slot] = k; else delete swap[slot];
+    // 지금 쌤의 기본 곡을 다시 고르면 바꾼 기록을 지운다 — 쌤을 바꾸면 그 쌤 곡을 따라가게
+    if (k === soundKeyFor(slot, getSoundSet(), {})) delete swap[slot]; else swap[slot] = k;
     setSoundPrefs({ swap });
-    if (k) togglePreview(k);
+    togglePreview(k);
   };
   return (
     <div className="snd-slot">
       <span className="snd-slot-name">{SLOT_NAME[slot]}</span>
-      <select aria-label={`${SLOT_NAME[slot]} 소리`} value={chosen} onChange={(e) => pick(e.target.value)}>
-        {/* 안 바꾼 칸은 지금 펫쌤 세트의 곡 이름을 그대로 — '펫쌤 따라'를 8번 되풀이하지 않게 */}
-        <option value="">{byKey.get(soundKeyFor(slot, getSoundSet(), {}))?.title}</option>
-        {SOUND_SETS.map((s) => (
-          <optgroup key={s} label={SET_NAME[s]}>
-            {[1, 2, 3].map((n) => { const it = byKey.get(`${s}-${slot}-${n}`); return it && <option key={it.key} value={it.key}>{it.title}</option>; })}
-          </optgroup>
-        ))}
+      <select aria-label={`${SLOT_NAME[slot]} 소리`} value={key} onChange={(e) => pick(e.target.value)}>
+        {CHOICES[slot].map((it) => <option key={it.key} value={it.key}>{it.title}</option>)}
       </select>
       <button className="snd-play" onClick={() => togglePreview(key)}
         aria-label={`${SLOT_NAME[slot]} ${playing === key ? '멈추기' : '듣기'}`} title={byKey.get(key)?.title}>
