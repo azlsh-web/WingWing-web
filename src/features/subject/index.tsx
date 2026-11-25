@@ -36,7 +36,7 @@ import './settings.css';
 
 
 /** 3열: 포스트잇 / ⚔️ 도전 = 고른 범위(여러 곳)의 문제 바로 풀기 */
-type Side = { kind: 'postit' } | { kind: 'settings' } | { kind: 'solve'; scopeIds: Id[]; visit: number; format?: QuizFormat | null; set?: string | null; making?: boolean; filter?: QuizFilter; back?: QuizFormat | null };
+type Side = { kind: 'postit' } | { kind: 'settings' } | { kind: 'solve'; scopeIds: Id[]; visit: number; format?: QuizFormat | null; set?: string | null; making?: boolean; filter?: QuizFilter; back?: QuizFormat | null; openBook?: boolean };
 // back: 풀기·만들기를 닫고 돌아오면 문제 고르기를 이 유형의 ③ 문제집부터 보여 준다
 
 
@@ -170,8 +170,10 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const phonePeek = mobileSolve && !!peekQuiz;
   // 오픈북이면 개념을 보며 푼다. 그 외(클로즈북·미정·시험 없음)는 유형에 관계없이 풀이 중 2열을 가리고, 컨닝할 때만 그 항목을 비춘다
   // 맞히고 나면 다시 보여 준다(복습) — 그 문제가 묻는 항목을 비춘 채로
-  const blur2 = !openBook && !!solvingQuiz.quiz && !solvingQuiz.graded && !peekQuiz;
-  const shownBlockIds = peekQuiz ? quizBlockIds(peekQuiz, snap.blocks) : solvingQuiz.quiz && (openBook || solvingQuiz.graded) ? quizBlockIds(solvingQuiz.quiz, snap.blocks) : undefined;
+  // ⚔️ 도전은 시작 팝업에서 고른 풀이 방식(처음 값은 시험 설정), 📒 오답노트는 시험 설정 그대로
+  const solveOpenBook = tab !== 'notes' && side.kind === 'solve' && side.openBook !== undefined ? side.openBook : openBook;
+  const blur2 = !solveOpenBook && !!solvingQuiz.quiz && !solvingQuiz.graded && !peekQuiz;
+  const shownBlockIds = peekQuiz ? quizBlockIds(peekQuiz, snap.blocks) : solvingQuiz.quiz && (solveOpenBook || solvingQuiz.graded) ? quizBlockIds(solvingQuiz.quiz, snap.blocks) : undefined;
   const goConcept = () => { setTab('study'); setSide({ kind: 'postit' }); setNotePick(null); setPeekQuiz(undefined); setFocusUnitId(solvingQuiz.quiz?.nodeId ?? focusUnitId); };
 
   // 폰: 목차 서랍과 아래 시트(문제 고르기·설정)는 한 번에 하나만. 빈 곳을 누르면 둘 다 닫힌다
@@ -194,12 +196,12 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
       <MyQuizMaker key={solveIds.join() || 'all'} snap={snap} units={solveList} scopeTitle={solveTitle} format={side.format ?? null}
         onClose={() => setSide({ ...side, making: false, back: side.format ?? null, format: undefined })} />
     ) : side.kind === 'solve' && side.format === undefined ? (
-      <FormatPick snap={snap} unitIds={solveUnits} scopeTitle={solveTitle} tree={tree} scopeIds={solveIds} onScope={(ids) => setSide({ ...side, scopeIds: ids })} startFormat={side.back}
-        onPick={(format, set, filter) => setSide({ ...side, format, set: set ?? null, filter, visit: Date.now() })}
+      <FormatPick snap={snap} unitIds={solveUnits} scopeTitle={solveTitle} tree={tree} scopeIds={solveIds} onScope={(ids) => setSide({ ...side, scopeIds: ids })} startFormat={side.back} openBook={side.openBook ?? openBook}
+        onPick={(format, set, filter, book) => setSide({ ...side, format, set: set ?? null, filter, openBook: book, visit: Date.now() })}
         onMake={(format) => setSide({ ...side, making: true, format })} />
     ) : side.kind === 'solve' ? (
       <QuizPanel key={side.visit} snap={snap} title={`⚔️ ${side.format ? QUIZ_FORMAT_LABEL[side.format] : '전부'}${side.set ? ` · ${side.set === 'official' ? 'WingWing 공식' : `✍️ ${snap.authors?.find((x) => x.id === side.set)?.nickname ?? '친구'}`}` : ''}`} scopeTitle={solveTitle} initialFilter={side.filter ?? 'auto'}
-        unitIds={solveUnits} format={side.format} set={side.set} onCurrent={onCurrentQuiz} onPeek={setPeekQuiz} onConcept={goConcept} openBook={openBook} peekAsk={peekAsk} peekByPet={phone}
+        unitIds={solveUnits} format={side.format} set={side.set} onCurrent={onCurrentQuiz} onPeek={setPeekQuiz} onConcept={goConcept} openBook={solveOpenBook} peekAsk={peekAsk} peekByPet={phone}
         onClose={() => setSide({ ...side, back: side.format, format: undefined })} urls={urls} />
     ) : (
       <>

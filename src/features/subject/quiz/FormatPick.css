@@ -13,33 +13,38 @@
 .fp-steps li.now small { color: var(--color-accent); opacity: 1; font-weight: 700; }
 .fp-steps li.later > * { opacity: .45; }
 
-/* 시작 팝업: 고른 것 한 줄(작게) + 펫쌤 말풍선 */
-.fp-ask-what { margin: calc(-1 * var(--space-2)) 0 var(--space-3); font-size: var(--text-sm); }
+/* 시작 팝업: 펫쌤 말풍선 + 고른 것 간추림 · [클로즈북 | 오픈북] */
+.fp-ask-sum { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--color-border); }
+.fp-ask-tags { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.fp-ask-tags > span { display: inline-flex; align-items: center; gap: var(--space-1); padding: 2px var(--space-2); border-radius: var(--space-1); background: var(--color-surface-2); font-size: var(--text-sm); font-weight: 600; }
 .fp-ask { display: flex; align-items: flex-start; gap: var(--space-3); }
 .fp-ask-bubble { margin: 0; padding: var(--space-3); border-radius: var(--radius-lg); background: var(--color-surface-2); line-height: 1.5; }
 
-/* ① 범위: 접지 않고 늘 펼친다 */
-.fp-scope { display: grid; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--color-surface-2); }
-
-/* [다음]: 3열(폰은 시트)이 스크롤돼도 바닥에 붙는다. 3열 아래 여백만큼 내려 그 틈으로 목록이 비치지 않게 */
-.fp-foot { position: sticky; bottom: calc(-1 * var(--space-4)); z-index: 2; margin-bottom: calc(-1 * var(--space-4)); padding: var(--space-2) 0 var(--space-4); background: var(--color-surface-2); }
+/* ① 범위: 목차 칸과 [다음] 칸을 나눈다. 3열(폰은 시트)을 위아래로 세우고, 목차만 그 안에서 스크롤 */
+.col-3:has(> .fp-s1) { display: flex; flex-direction: column; overflow: hidden; }
+.fp.fp-s1 { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.fp-s1 .fp-list { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.fp-scope { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; align-content: start; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--color-surface); }
+.fp-foot { flex: none; }
 .fp-foot .fp-next { width: 100%; }
 
-/* ② 유형 */
-.fp .fp-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.fp .fp-row .fp-btn { padding: var(--space-3) var(--space-2); }
-.fp .fp-row strong { font-size: var(--text-sm); white-space: nowrap; }
+/* ② 유형: 2×2, 칸마다 아이콘 + 이름 */
+.fp-types { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+.fp-types button { display: grid; justify-items: center; gap: var(--space-2); padding: var(--space-4) var(--space-2); border: 0; border-radius: var(--radius-lg); background: var(--color-surface); color: inherit; font: inherit; cursor: pointer; }
+.fp-types button:hover, .fp-types button.on { background: var(--color-accent-soft); }
+.fp-types strong { font-size: var(--text-sm); }
 
-/* ③ 문제집 · ④ 도전 */
-.fp-books { display: grid; gap: var(--space-2); }
-.fp-book-btn { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); color: inherit; font: inherit; cursor: pointer; text-align: left; }
-.fp-book-btn:hover:not(:disabled) { border-color: var(--color-accent); background: var(--color-accent-soft); }
+/* ③ 문제집: 좌우로 넘겨 본다. [+]는 맨 오른쪽. ②③④ 버튼은 테두리 없이 바탕색으로 */
+.fp-books { display: flex; gap: var(--space-2); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: thin; padding-bottom: var(--space-1); }
+.fp-books > * { flex: 0 0 auto; scroll-snap-align: start; }
+.fp-book-btn { display: grid; align-content: space-between; gap: var(--space-3); width: 9rem; min-height: 5.5rem; padding: var(--space-3); border: 0; border-radius: var(--radius-lg); background: var(--color-surface); color: inherit; font: inherit; cursor: pointer; text-align: left; }
+.fp-book-btn:hover:not(:disabled) { background: var(--color-accent-soft); }
 .fp-book-btn:disabled { opacity: .4; cursor: default; }
 .fp-buckets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
-.fp-buckets button { display: grid; gap: var(--space-2); padding: var(--space-4) var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); color: inherit; font: inherit; cursor: pointer; }
+.fp-buckets button { display: grid; gap: var(--space-2); padding: var(--space-4) var(--space-2); border: 0; border-radius: var(--radius-lg); background: var(--color-surface); color: inherit; font: inherit; cursor: pointer; }
 .fp-buckets button strong { font-size: var(--text-xl); }
-.fp-buckets button:hover:not(:disabled) { border-color: var(--color-accent); background: var(--color-accent-soft); }
+.fp-buckets button:hover:not(:disabled) { background: var(--color-accent-soft); }
 .fp-buckets button:disabled { opacity: .35; cursor: default; }
-/* [+] 내 문제 만들기: 문제집 목록 끝의 점선 칸 */
-.fp-make { display: grid; place-items: center; padding: var(--space-3); border: 1px dashed var(--color-border); border-radius: var(--radius-lg); background: none; color: inherit; cursor: pointer; }
+/* [+] 내 문제 만들기: 문제집 줄 끝의 점선 칸 */
+.fp-make { display: grid; place-items: center; width: 4rem; padding: var(--space-3); border: 1px dashed var(--color-border); border-radius: var(--radius-lg); background: none; color: inherit; cursor: pointer; }
 .fp-make:hover { border-color: var(--color-accent); color: var(--color-accent); background: var(--color-accent-soft); }

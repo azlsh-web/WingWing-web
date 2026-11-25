@@ -1,5 +1,5 @@
 /**
- * ⚔️ 문제 고르기 — ① 범위 → ② 유형 → ③ 문제집(+ 내 문제 만들기) → ④ 도전(안 푼·X·★·모두) → 펫쌤 팝업에서 [시작].
+ * ⚔️ 문제 고르기 — ① 범위 → ② 유형 → ③ 문제집(+ 내 문제 만들기) → ④ 도전(안 푼·X·★·모두) → 펫쌤 팝업에서 [클로즈북 | 오픈북] 고르고 [시작].
  * 맨 위는 네 칸 단계표: 칸마다 위에 작은 단계 이름, 아래에 고른 것(고르고 넘어간 단계만). 지금 칸은 밑줄
  */
 import { useState } from 'react';
@@ -8,21 +8,22 @@ import type { QuizFilter } from '../../../app/contracts';
 import { quizBuckets, type QuizSet } from '../../../core';
 import type { Id, PetVoice, QuizFormat, SubjectSnapshot, TreeNode } from '../../../types/schema';
 import { DEFAULT_VOICE, QUIZ_FORMAT_LABEL } from '../../../types/schema';
-import { Button, Modal, TreeCheck } from '../../../ui';
+import { Button, Modal, OnOff, TreeCheck } from '../../../ui';
 import { PetFace } from '../notes/Pet';
 import { PETS } from '../notes/pets';
 import { useSubjectView } from '../notes/view';
 import './FormatPick.css';
+import { FormatIcon } from './FormatIcon';
 import { useSolveFocus } from './useSolveFocus';
 
 type Step = 1 | 2 | 3 | 4;
 type Filter = 'unsolved' | 'wrong' | 'bookmarked' | 'all';
-const FORMATS: (QuizFormat | null)[] = ['ox', 'mc3', 'mc5', null];
+const FORMATS: (QuizFormat | null)[] = [null, 'ox', 'mc3', 'mc5']; // 2×2: All·OX / 3지·5지
 const FILTERS: { id: Filter; label: string; what: string }[] = [
   { id: 'unsolved', label: '안 푼', what: '안 푼' }, { id: 'wrong', label: 'X', what: '틀린' },
   { id: 'bookmarked', label: '★', what: '★ 표시한' }, { id: 'all', label: '모두', what: '모든' },
 ];
-const formatLabel = (f: QuizFormat | null) => (f ? QUIZ_FORMAT_LABEL[f] : '모두');
+const formatLabel = (f: QuizFormat | null) => (f ? QUIZ_FORMAT_LABEL[f] : 'All');
 // 펫쌤 말투대로 (딱쌤·다정쌤 존댓말, 야야쌤 반말)
 const ASK: Record<PetVoice, (what: string, n: number) => string> = {
   ttak: (what, n) => `${what} 문제 ${n}개. 도전해 볼까요?`,
@@ -30,13 +31,15 @@ const ASK: Record<PetVoice, (what: string, n: number) => string> = {
   yaya: (what, n) => `${what} 문제 ${n}개! 도전해 볼래?`,
 };
 
-export function FormatPick({ snap, unitIds, tree, scopeIds, onScope, startFormat, onPick, onMake }: {
+export function FormatPick({ snap, unitIds, tree, scopeIds, onScope, startFormat, openBook: bookDefault = false, onPick, onMake }: {
   snap: SubjectSnapshot; unitIds?: Set<Id>; scopeTitle?: string;
   /** 범위 고르기 (여러 곳). 비우면 과목 전체 */
   tree?: TreeNode[]; scopeIds?: Id[]; onScope?: (ids: Id[]) => void;
   /** 풀기·만들기에서 돌아올 때 고르던 유형 — ③ 문제집부터 다시 보여 준다 */
   startFormat?: QuizFormat | null;
-  onPick: (format: QuizFormat | null, set: QuizSet, filter?: QuizFilter) => void;
+  /** 시작 팝업 스위치의 처음 값 — 다가오는 시험 설정(또는 이번에 고른 것) */
+  openBook?: boolean;
+  onPick: (format: QuizFormat | null, set: QuizSet, filter: QuizFilter | undefined, openBook: boolean) => void;
   onMake?: (format: QuizFormat | null) => void; // 닫기 버튼은 두지 않는다 — ⚔️를 다시 누르면 닫힌다
 }) {
   const panel = useSolveFocus();
@@ -49,6 +52,7 @@ export function FormatPick({ snap, unitIds, tree, scopeIds, onScope, startFormat
   const [step, setStep] = useState<Step>(startFormat !== undefined ? 3 : first);
   const [book, setBook] = useState<{ id: QuizSet; short: string }>({ id: null, short: '모두' });
   const [ask, setAsk] = useState<(typeof FILTERS)[number] & { n: number } | null>(null); // 시작 팝업
+  const [open, setOpen] = useState(bookDefault);
   const buckets = (f: QuizFormat | null, s?: QuizSet) => quizBuckets(snap, unitIds, f, s);
   const count = (f: QuizFormat | null, s?: QuizSet) => {
     const b = buckets(f, s);
@@ -71,7 +75,7 @@ export function FormatPick({ snap, unitIds, tree, scopeIds, onScope, startFormat
     { at: 4, name: '도전', value: ask?.label },
   ];
 
-  return <section className="qp fp" aria-label="문제 고르기" ref={panel}>
+  return <section className={`qp fp fp-s${step}`} aria-label="문제 고르기" ref={panel}>
     <header className="qp-head fp-head">
       {step > first && <Button size="small" variant="ghost" aria-label="뒤로" onClick={() => setStep((step - 1) as Step)}><ArrowLeft size={16} aria-hidden /></Button>}
       <ol className="fp-steps" aria-label="고른 것">
@@ -89,14 +93,13 @@ export function FormatPick({ snap, unitIds, tree, scopeIds, onScope, startFormat
         <div className="fp-scope">
           <TreeCheck tree={tree!} value={scopeIds!} onChange={onScope!} label="문제 범위" />
         </div>
-        {/* 다 해제하면 고를 문제가 없다 */}
-        {/* 목차가 길어도 내려가지 않고 누를 수 있게 바닥에 붙어 있다 */}
+        {/* 다 해제하면 고를 문제가 없다. 목차는 위 칸 안에서만 스크롤되고, [다음]은 그 아래 따로 있다 */}
         <div className="fp-foot"><Button variant="primary" className="fp-next" disabled={!scopeIds!.length} onClick={() => setStep(2)}>{scopeIds!.length ? `다음 · 문제 ${count(null)}개` : '범위를 골라 주세요'}</Button></div>
       </>}
-      {step === 2 && <div className="fp-row" role="group" aria-label="유형">{FORMATS.map((x) => (
-        // 0개여도 고를 수 있다 — ③에서 [+]로 그 유형 문제를 만들 수 있어서
-        <button key={String(x)} className={`fp-btn ${picked === x ? 'on' : ''}`} aria-pressed={picked === x} onClick={() => { setFormat(x); setStep(3); }}>
-          <strong>{formatLabel(x)}</strong><span className="muted">{count(x)}</span>
+      {step === 2 && <div className="fp-types" role="group" aria-label="유형">{FORMATS.map((x) => (
+        // 0개여도 고를 수 있다 — ③에서 [+]로 그 유형 문제를 만들 수 있어서. 개수는 ③④에서 보인다
+        <button key={String(x)} type="button" className={picked === x ? 'on' : ''} aria-pressed={picked === x} onClick={() => { setFormat(x); setStep(3); }}>
+          <FormatIcon format={x} /><strong>{formatLabel(x)}</strong>
         </button>
       ))}</div>}
       {step === 3 && <div className="fp-books" role="group" aria-label="문제집">
@@ -115,11 +118,15 @@ export function FormatPick({ snap, unitIds, tree, scopeIds, onScope, startFormat
     </div>
     {/* 바로 시작하지 않고 펫쌤이 한 번 묻는다. [취소] 왼쪽, [시작] 오른쪽 */}
     <Modal open={!!ask} title="도전!" onClose={() => setAsk(null)}
-      actions={<><Button onClick={() => setAsk(null)}>취소</Button><Button variant="primary" onClick={() => { if (ask) onPick(format, book.id, ask.id); }}>시작</Button></>}>
-      {ask && <p className="fp-ask-what muted">{[snap.subject.name, formatLabel(format), book.short, ask.label].join(' · ')}</p>}
+      actions={<><Button onClick={() => setAsk(null)}>취소</Button><Button variant="primary" onClick={() => { if (ask) onPick(format, book.id, ask.id, open); }}>시작</Button></>}>
       {ask && <div className="fp-ask">
         <PetFace voice={voice} size={56} />
         <p className="fp-ask-bubble"><b>{PETS[voice].name}</b><br />{ASK[voice](ask.what, ask.n)}</p>
+      </div>}
+      {/* 고른 것 간추림: 유형 · 문제집 (도전·개수는 말풍선에 있다) + 풀이 방식 스위치 */}
+      {ask && <div className="fp-ask-sum">
+        <span className="fp-ask-tags"><span><FormatIcon format={format} size={16} />{formatLabel(format)}</span><span>{book.short}</span></span>
+        <OnOff label="풀이 방식" names={['클로즈북', '오픈북']} on={open} onChange={setOpen} />
       </div>}
     </Modal>
   </section>;
