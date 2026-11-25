@@ -6,14 +6,16 @@ import { accessRequestAPI, adminAPI } from '../services/api';
 import { authAPIService } from '../services/authApi';
 import type { AppUser } from '../types/auth';
 import { Button, useToast } from '../ui';
-import { navigate } from '../utils/hashRoute';
+import { navigate, useHashRoute } from '../utils/hashRoute';
 import { MagicSection, type RenderMagic } from './MagicAdmin';
+import { ADMIN_PARTS, type AdminPart } from './adminParts';
 import '../components/auth.css';
 
 const msg = (e: unknown, fallback: string) => (e as { userMessage?: string }).userMessage ?? fallback;
 
 /** #/admin — 🪄 마술봉 · (있을 때만) 만들기 신청 · 신고된 문제 · 과목 공개 · 사용자.
- *  설명 글은 빼고 제목에 마우스를 올리면 보이게, 처리할 게 없는 칸은 숨긴다 (2026-11-25) */
+ *  설명 글은 빼고 제목에 마우스를 올리면 보이게, 처리할 게 없는 칸은 숨긴다 (2026-11-25)
+ *  #/admin?part=<칸>이면 그 칸 하나만 넓게 — ⚙️ 개발자 모드의 칸 버튼이 연다 (2026-11-25) */
 /** "지금 접속 중" = 2분 안에 알림이 온 사람 */
 const ONLINE_MS = 2 * 60_000;
 function seenLabel(at?: string | null): { online: boolean; text: string } {
@@ -45,6 +47,8 @@ export default function AdminPage({ onViewAs, renderMagic }: { onViewAs?: (who: 
   const toast = useToast();
   const client = useQueryClient();
   const [busy, setBusy] = useState<string>('');
+  const part = useHashRoute().params.get('part');
+  const shows = (k: AdminPart) => !part || part === k;
 
   // 대기 중인 것만 — ⚙️ 계정 칸 배지와 같은 키라 한 번만 불러온다
   const requests = useQuery({ queryKey: ['access-requests', 'pending'], queryFn: () => accessRequestAPI.listAccessRequests('pending') });
@@ -77,14 +81,15 @@ export default function AdminPage({ onViewAs, renderMagic }: { onViewAs?: (who: 
   return (
     <div className="admin-page">
       <div className="admin-page-head">
-        <h1>개발자 화면</h1>
+        <h1>{ADMIN_PARTS.find((x) => x.key === part)?.label ?? '개발자 화면'}</h1>
         <Button onClick={() => navigate('/')}>← 과목으로</Button>
       </div>
 
-      <MagicSection renderMagic={renderMagic} userId={user?.id} />
+      {shows('magic') && <MagicSection renderMagic={renderMagic} userId={user?.id} />}
 
-      {requests.error && <p className="auth-error" role="alert">{msg(requests.error, '만들기 신청을 불러오지 못했어요')}</p>}
-      {!!requests.data?.length && (
+      {part === 'requests' && requests.data?.length === 0 && <p className="muted">기다리는 신청이 없어요.</p>}
+      {shows('requests') && requests.error && <p className="auth-error" role="alert">{msg(requests.error, '만들기 신청을 불러오지 못했어요')}</p>}
+      {shows('requests') && !!requests.data?.length && (
         <section className="admin-section" aria-labelledby="admin-requests">
           <h3 id="admin-requests">🪄 만들기 신청</h3>
           <ul className="admin-list">
@@ -106,8 +111,9 @@ export default function AdminPage({ onViewAs, renderMagic }: { onViewAs?: (who: 
         </section>
       )}
 
-      {quizReports.error && <p className="auth-error" role="alert">{msg(quizReports.error, '신고를 불러오지 못했어요')}</p>}
-      {!!quizReports.data?.length && (
+      {part === 'reports' && quizReports.data?.length === 0 && <p className="muted">신고된 문제가 없어요.</p>}
+      {shows('reports') && quizReports.error && <p className="auth-error" role="alert">{msg(quizReports.error, '신고를 불러오지 못했어요')}</p>}
+      {shows('reports') && !!quizReports.data?.length && (
         <section className="admin-section" aria-labelledby="admin-quiz-reports">
           <h3 id="admin-quiz-reports" title="내리면 모두에게서 사라지고(풀이 기록은 남아요), 그대로 두면 신고만 닫혀요">🚩 신고된 문제</h3>
           <ul className="admin-list">
@@ -130,7 +136,7 @@ export default function AdminPage({ onViewAs, renderMagic }: { onViewAs?: (who: 
         </section>
       )}
 
-      <section className="admin-section" aria-labelledby="admin-subjects">
+      {shows('subjects') && <section className="admin-section" aria-labelledby="admin-subjects">
         <h3 id="admin-subjects" title="공개: 친구들이 보고 풀 수만 있어요. 펜툴: 내용이 굳었을 때 켜요(장을 다시 반영하면 그 장 펜 표시가 사라져요)">과목 공개</h3>
         {mySubjects.length > 0 && (
           <ul className="admin-list">
@@ -167,9 +173,9 @@ export default function AdminPage({ onViewAs, renderMagic }: { onViewAs?: (who: 
             ))}
           </ul>
         </>}
-      </section>
+      </section>}
 
-      <section className="admin-section" aria-labelledby="admin-users">
+      {shows('users') && <section className="admin-section" aria-labelledby="admin-users">
         <h3 id="admin-users" title="이름 앞 점: 진한 색 = 관리자, 초록 = 🪄 만들기, 회색 = 열람">사용자</h3>
         {users.isPending ? (
           <p className="muted">불러오는 중…</p>
@@ -209,7 +215,7 @@ export default function AdminPage({ onViewAs, renderMagic }: { onViewAs?: (who: 
             })}
           </ul>
         )}
-      </section>
+      </section>}
     </div>
   );
 }

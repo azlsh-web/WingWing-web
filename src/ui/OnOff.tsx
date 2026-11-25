@@ -1,5 +1,5 @@
-/** [OFF | ON] 고르기 (보통처럼 ON이 오른쪽) — 예전 [📖 개념 | 📒 오답노트] 탭처럼 둘 중 고른 쪽이 밝다. 네모난 모양 (사용자 2026-11-25).
- * 켜고 끄는 곳(소리·만들기 모드)은 모두 이것을 쓴다 */
+/** [OFF | ON] 스위치 — 겉모양은 두 칸(켜진 쪽이 밝다, ON이 오른쪽)이지만 버튼은 하나: 어디를 눌러도 바뀐다 (사용자 2026-11-25).
+ * 켜고 끄는 곳(펫쌤·소리·출처 쪽·개발자 모드·풀이 방식)은 모두 이것을 쓴다. 켜면 그 아래에 상세 설정을 펼친다(부르는 쪽이 그림) */
 import './OnOff.css';
 
 export function OnOff({ on, onChange, label, names = ['OFF', 'ON'] }: {
@@ -8,9 +8,9 @@ export function OnOff({ on, onChange, label, names = ['OFF', 'ON'] }: {
   names?: [string, string];
 }) {
   return (
-    <span className="onoff" role="radiogroup" aria-label={label}>
-      <button type="button" className="onoff-b" role="radio" aria-checked={!on} onClick={() => { if (on) onChange(false); }}>{names[0]}</button>
-      <button type="button" className="onoff-b" role="radio" aria-checked={on} onClick={() => { if (!on) onChange(true); }}>{names[1]}</button>
-    </span>
+    <button type="button" className="onoff" role="switch" aria-checked={on} aria-label={`${label}: ${on ? names[1] : names[0]}`} onClick={() => onChange(!on)}>
+      <span className="onoff-b" data-lit={!on || undefined}>{names[0]}</span>
+      <span className="onoff-b" data-lit={on || undefined}>{names[1]}</span>
+    </button>
   );
 }

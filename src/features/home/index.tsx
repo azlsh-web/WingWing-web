@@ -7,14 +7,15 @@
  *   3열: 평소 비어 있고, 누르면 그 날 하루 (학습 통계는 나중에). 🪄 마술봉은 관리 화면에
  */
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
-import { GripVertical, Pencil, Play, Plus, Settings, Trash2 } from 'lucide-react';
+import { GripVertical, Home, Pencil, Play, Plus, Settings, Trash2 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { HomeScreenProps } from '../../app/contracts';
-import { clockNow, compareTermDesc, liveSession, pendingTranscripts, subjectTerm, termKey, termLabel, termOfDate, type Term } from '../../core';
+import { clockNow, liveSession, pendingTranscripts, subjectTerm, termKey, termLabel, termOfDate, type Term } from '../../core';
 import { useAllSnapshots, useData, useSubjects } from '../../data/DataProvider';
 import type { SubjectSnapshot } from '../../types/schema';
 import { Button, Modal, useToast } from '../../ui';
 import { tourSeen } from '../../ui/Tour';
+import { TermSelect, loadTermPick, saveTermPick } from '../../components/TermSelect';
 import { DayPanel } from './DayPanel';
 import { HOME_TOUR_KEY, HomeTour } from './HomeTour';
 import { SubjectCard, type HomeSide } from './SubjectCard';
@@ -28,8 +29,6 @@ function useNow(ms: number) {
   return now;
 }
 
-const TERM_KEY = 'wingwing:term';
-const loadTerm = (): string | null => { try { return localStorage.getItem(TERM_KEY); } catch { return null; } };
 
 export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, settings }: HomeScreenProps) {
   const { snapshots, pending } = useAllSnapshots();
@@ -62,14 +61,16 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, settings }
   // 학기: 기본은 오늘이 속한 학기, 고른 학기는 이 브라우저에 기억
   const current = termOfDate(now);
   const terms = new Map<string, Term>([[termKey(current), current]]);
-  for (const x of snapshots) { const t = subjectTerm(x.subject); terms.set(termKey(t), t); }
-  const termList = [...terms.values()].sort(compareTermDesc);
-  const [termPick, setTermPick] = useState<string | null>(loadTerm);
+  for (const x of [...snapshots.map((y) => y.subject), ...subjectRows]) { const t = subjectTerm(x); terms.set(termKey(t), t); }
+  // 학습 화면에서 학기를 바꾸고 오면 그 학기로 (같은 기억 칸)
+  const [termPick, setTermPick] = useState<string | null>(loadTermPick);
   const term = (termPick && terms.get(termPick)) || current;
-  const pickTerm = (key: string) => { setTermPick(key); setSide(null); try { localStorage.setItem(TERM_KEY, key); } catch { /* 기억 못 해도 지금은 쓴다 */ } };
+  const pickTerm = (key: string) => { setTermPick(key); setSide(null); saveTermPick(key); };
+  // 🏠: 열린 칸을 닫고 처음 상태로
+  const goTop = () => { setSide(null); setManaging(false); window.scrollTo({ top: 0 }); };
 
   const inTerm = snapshots.filter((x) => termKey(subjectTerm(x.subject)) === termKey(term));
-  // 고치는 건 내 과목뿐 — 남이 공개한 과목은 만들기 모드에서도 보기만 (서버도 404)
+  // 고치는 건 내 과목뿐 — 남이 공개한 과목은 개발자 모드에서도 보기만 (서버도 404)
   const mine = (x: SubjectSnapshot) => canEdit && (!userId || x.subject.ownerId === userId);
   const myInTerm = inTerm.filter(mine);
   // 순서 옮기기·지우기는 내 과목만 줄 세운다(서버가 남의 과목 순서를 받지 않는다)
@@ -147,17 +148,12 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, settings }
   return (
     <div className="home">
       <header className="home-top">
-        <span className="home-brand">WingWing</span>
-        <select className="term-select" aria-label="학기" value={termKey(term)} onChange={(e) => pickTerm(e.target.value)}>
-          {termList.map((t) => <option key={termKey(t)} value={termKey(t)}>{termLabel(t)}</option>)}
-        </select>
+        {/* 맨 윗줄은 학습 화면과 같다: 🏠 · 학기 · ⚙️ (사용자 2026-11-25) */}
+        <button className="home-homebtn" onClick={goTop} aria-label="홈 처음으로" title="홈"><Home size={18} aria-hidden /></button>
+        <TermSelect value={term} onPick={pickTerm} extra={[...terms.values()]} />
         <span className="home-spacer" />
-        {/* ❔ 사용법은 ⚙️ 설정 안에만. ⚙️가 없는 로그인 없는 개발용에서만 따로 띄운다 */}
-        {!settings && <button className="home-help" data-tour="settings" onClick={() => setTouring(true)} aria-label="사용법 다시 보기" title="사용법 다시 보기">❔</button>}
-        {settings && (
-          <button className={`home-gear ${side?.kind === 'settings' ? 'on' : ''}`} data-tour="settings" onClick={() => setSide(side?.kind === 'settings' ? null : { kind: 'settings', subjectId: '' })}
-            aria-pressed={side?.kind === 'settings'} aria-label="설정" title="설정: 사용법 · 계정"><Settings size={18} aria-hidden /></button>
-        )}
+        <button className={`home-gear ${side?.kind === 'settings' ? 'on' : ''}`} data-tour="settings" onClick={() => setSide(side?.kind === 'settings' ? null : { kind: 'settings', subjectId: '' })}
+          aria-pressed={side?.kind === 'settings'} aria-label="설정" title="설정: 펫쌤 · 소리 · 글씨 크기 · 출처 쪽 · 계정"><Settings size={18} aria-hidden /></button>
       </header>
 
       <aside className="home-side" aria-label="내 과목">
@@ -235,12 +231,7 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, settings }
       </main>
 
       <aside className={`home-col3 col-scroll ${side ? 'sheet' : ''}`} aria-label="자세히">
-        {side?.kind === 'settings' && settings && (
-          <section className="home-settings" aria-label="설정">
-            <div className="panel-head"><strong>⚙️ 설정</strong><button className="st-close" onClick={() => setSide(null)} aria-label="설정 닫기">✕</button></div>
-            {settings(() => { setSide(null); setTouring(true); })}
-          </section>
-        )}
+        {side?.kind === 'settings' && settings?.({ onHelp: () => { setSide(null); setTouring(true); }, onClose: () => setSide(null) })}
         {sideSnap && side?.kind === 'day' && side.date && <DayPanel key={side.date} snap={sideSnap} date={side.date} now={now} onClose={() => setSide(null)} />}
       </aside>
 

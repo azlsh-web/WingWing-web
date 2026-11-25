@@ -11,7 +11,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import AdminRoute from '../components/AdminRoute';
 import AuthCallbackHandler from '../components/AuthCallbackHandler';
-import { AccountItems, AccountSettings, type AdminControls } from '../components/AccountMenu';
+import { AccountItems, type AdminControls } from '../components/AccountMenu';
 import NicknameDialog from '../components/NicknameDialog';
 import WhatsNew from '../components/WhatsNew';
 import ProtectedRoute from '../components/ProtectedRoute';
@@ -20,7 +20,7 @@ import { navigate, parseHash, useHashRoute } from '../utils/hashRoute';
 import { DataProvider, dataSource, useData } from '../data/DataProvider';
 import { viewAsPort } from '../data/http/viewAs';
 import { HomeScreen } from '../features/home';
-import { MakePage, SubjectMagic, SubjectScreen } from '../features/subject';
+import { HomeSettings, MakePage, SubjectMagic, SubjectScreen } from '../features/subject';
 import AccessRequestPage from '../pages/AccessRequestPage';
 import AdminPage from '../pages/AdminPage';
 import { MagicAdminPage, type RenderMagic } from '../pages/MagicAdmin';
@@ -139,7 +139,7 @@ function AuthRoutes() {
   );
 }
 
-/** canEdit = 만들기 모드(관리자는 🛠 스위치, 친구는 만들기 승인 canMake). 그래도 고치는 건 내 과목(userId가 주인)뿐 — 화면이 과목마다 다시 본다 */
+/** canEdit = 개발자 모드(관리자는 🛠 스위치, 친구는 만들기 승인 canMake). 그래도 고치는 건 내 과목(userId가 주인)뿐 — 화면이 과목마다 다시 본다 */
 /** account = 로그인한 경우만 ⚙️에 계정 칸(닉네임·로그아웃). mock·memory는 로그인이 없어 뺀다 */
 function Screens({ canEdit, userId, prefs, onPrefs, account = false, admin }: { canEdit: boolean; userId?: string; prefs?: ViewPrefs; onPrefs?: (patch: ViewPrefs) => void; account?: boolean; admin?: AdminControls }) {
   // #/?subject=…&node=… 로 들어오면(관리 화면 🪄에서 바뀐 단원 누름) 그 과목·단원부터
@@ -181,7 +181,7 @@ function Screens({ canEdit, userId, prefs, onPrefs, account = false, admin }: { 
         onOpen={open}
         canEdit={canEdit}
         userId={userId}
-        settings={account ? (onHelp) => <AccountSettings admin={admin} onHelp={onHelp} /> : undefined}
+        settings={({ onHelp, onClose }) => <HomeSettings prefs={prefs} onPrefs={onPrefs} onHelp={onHelp} onClose={onClose} account={account ? <AccountItems admin={admin} /> : undefined} />}
         onMagic={onMagic}
       />
     );
