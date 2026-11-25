@@ -10,6 +10,7 @@ import { PET_VOICES, type PetVoice } from '../../../types/schema';
 import { PetFace } from './Pet';
 import { PETS } from './pets';
 import { SoundSettings } from '../sound/SoundSettings';
+import { OnOff } from '../../../ui';
 import { SOUND_ENABLED } from '../sound/prefs';
 
 /** ⚙️ 설정 버튼 — 누르면 3열(폰은 아래 시트)에 설정 패널이 열린다 */
@@ -43,10 +44,10 @@ export function SettingsPanel({ petOn, onPetOn, voice, voicesHere, onVoice, show
         <button className="st-close" onClick={onClose} aria-label="설정 닫기">✕</button>
       </header>
       <div className="pet-pop set-panel">
-        <button role="switch" aria-checked={petOn} className={`set-switch ${petOn ? 'on' : ''}`} onClick={() => onPetOn(!petOn)}>
+        <div className="set-onoff">
           <span><strong>펫쌤</strong><small>켜면 펫쌤 설명이 보이고 🎧로 읽어 줘요</small></span>
-          <i className="set-knob" aria-hidden />
-        </button>
+          <OnOff label="펫쌤" on={petOn} onChange={onPetOn} />
+        </div>
         {petOn && PET_VOICES.map((v) => {
           const off = voicesHere.size > 0 && !voicesHere.has(v);
           return (
@@ -58,10 +59,10 @@ export function SettingsPanel({ petOn, onPetOn, voice, voicesHere, onVoice, show
           );
         })}
         <hr />
-        <button role="switch" aria-checked={showSources} className={`set-switch ${showSources ? 'on' : ''}`} onClick={() => onSources(!showSources)}>
+        <div className="set-onoff">
           <span><strong>출처 쪽 보이기</strong><small>항목 끝에 '교재 12쪽'처럼 붙고, 누르면 그 쪽만 열려요</small></span>
-          <i className="set-knob" aria-hidden />
-        </button>
+          <OnOff label="출처 쪽 보이기" on={showSources} onChange={onSources} />
+        </div>
         <hr />
         <p className="set-label">글씨 크기 <small className="muted">이 기기만 · 본문과 문제</small></p>
         <div className="set-scale" role="radiogroup" aria-label="글씨 크기">

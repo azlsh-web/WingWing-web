@@ -458,14 +458,6 @@ button.pi-quote:hover { color: var(--color-text); }
 .set-menu { position: relative; display: inline-flex; }
 .set-menu .pet-pop { width: 250px; }
 .set-label { margin: 0; padding: var(--space-1) var(--space-2) 0; font-size: var(--text-xs); color: var(--color-text-muted); }
-.pet-pop .set-switch { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-2); }
-.pet-pop .set-switch > span { display: grid; gap: 1px; }
-.pet-pop .set-switch.on { background: transparent; }
-.pet-pop .set-switch:hover { background: var(--color-accent-soft); }
-.set-knob { position: relative; width: 32px; height: 18px; border-radius: 999px; background: var(--color-border-strong); transition: background 0.12s; }
-.set-knob::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--color-surface); transition: transform 0.12s; }
-.set-switch.on .set-knob { background: var(--color-accent); }
-.set-switch.on .set-knob::after { transform: translateX(14px); }
 
 /* 출처 쪽: 항목 끝에 바로 붙는 작은 줄 */
 .read-item .read-src { margin-top: 2px; justify-content: flex-end; }
