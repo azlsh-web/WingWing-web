@@ -8,7 +8,8 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Home, Menu } from 'lucide-react';
 import type { QuizFilter, SubjectScreenProps } from '../../app/contracts';
-import { ancestorsOf, buildTree, computeMastery, currentExam, findNode, quizBlockIds, unitsInScope } from '../../core';
+import { ancestorsOf, buildTree, computeMastery, currentExam, findNode, quizBlockIds, subjectTerm, unitsInScope } from '../../core';
+import { TermSelect, saveTermPick } from '../../components/TermSelect';
 import { useAssetUrls, useData, useSubjectSnapshot } from '../../data/DataProvider';
 import { isPetVoice, type Id, type PetVoice, type Quiz, type QuizFormat } from '../../types/schema';
 import { QUIZ_FORMAT_LABEL } from '../../types/schema';
@@ -31,7 +32,6 @@ import { SettingsButton, SettingsPanel } from './notes/PetMenu';
 import { getBgm, setBgm, setSoundSet } from './sound/audio';
 import './subject.css';
 import './phone.css';
-import './settings.css';
 
 
 
@@ -117,7 +117,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
 
   if (isError) return <div className="subject-msg">과목을 불러오지 못했어요. <Button size="small" onClick={() => void refetch()}>다시 시도</Button></div>;
   if (!snap) return <div className="subject-msg muted" role="status">불러오는 중…</div>;
-  // 고치기·🪄는 이 과목 주인만 — 남이 공개한 과목은 만들기 모드여도 읽기만 (서버도 404)
+  // 고치기·🪄는 이 과목 주인만 — 남이 공개한 과목은 개발자 모드여도 읽기만 (서버도 404)
   const canEdit = editMode && (!userId || snap.subject.ownerId === userId);
   const onMagic = canEdit ? onMagicProp : undefined;
 
@@ -214,6 +214,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     <div className={`subject ${mobileSolve ? 'has-solve' : ''} ${phonePeek ? 'phone-peek' : ''}`} style={{ '--text-scale': textScale } as CSSProperties}>
       <header className="subject-top" inert={mobileSolve || undefined}>
         <button className="subject-back" onClick={() => guard(onHome)} aria-label="홈으로" title="홈으로"><Home size={18} aria-hidden /></button>
+        {/* 맨 윗줄은 홈과 같다: 🏠 · 학기 · ⚙️. 학기를 바꾸면 그 학기 홈으로 (사용자 2026-11-25) */}
+        <TermSelect value={subjectTerm(snap.subject)} onPick={(key) => guard(() => { saveTermPick(key); onHome(); })} />
         {/* 폰 머리줄용 빈칸(🏠 ↔ ⚙️). PC에선 📒 뒤 빈칸이 대신한다 */}
         <span className="subject-spacer spacer-phone" />
         {/* PC는 머리줄에 그대로(display: contents), 폰은 화면 아래 고정 막대 */}
@@ -324,3 +326,4 @@ export function SubjectMagic({ subjectId, onClose, onGo }: { subjectId: Id; onCl
 
 /** 🪄 마술봉 v2 — 과목 주인이 원본 → 가공(ChatGPT) → 생성(Gemini) → 반영까지 (앱 셸이 #/make?subject=로 연다) */
 export { MakePage } from './make/MakePage';
+export { HomeSettings } from './notes/PetMenu';

@@ -1,7 +1,7 @@
 /**
- * ⚙️ 설정 안의 계정 칸: [내 이름(누르면 닉네임 바꾸기) | 로그아웃] · (만들기 권한 없으면) 🪄 만들기 신청 · (관리자) [🛠 만들기 모드 | 켜면 📋 개발자 화면].
+ * ⚙️ 설정 안의 계정 칸: [내 이름(누르면 닉네임 바꾸기) | 로그아웃] · (만들기 권한 없으면) 🪄 만들기 신청 · (관리자) [🛠 개발자 모드 OFF|ON, 켜면 아래에 개발자 화면 칸 버튼들].
  * 화면 모서리에는 아무것도 띄우지 않는다 — 관리자도 친구들과 같은 화면을 보고, 관리 일은 ⚙️ 안에서만.
- * ⚙️ 설정은 3열 패널: 학습 화면은 SettingsPanel 아래에 AccountItems, 홈은 AccountSettings(앱 셸이 넘긴다).
+ * ⚙️ 설정 패널은 홈·학습 화면이 같은 것(SettingsPanel)을 쓰고, 이 계정 칸은 앱 셸이 넘긴다.
  */
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -10,11 +10,12 @@ import { useAuth } from '../contexts/AuthContext';
 import { accessRequestAPI } from '../services/api';
 import { navigate } from '../utils/hashRoute';
 import { OnOff } from '../ui';
+import { ADMIN_PARTS } from '../pages/adminParts';
 import './auth.css';
 
 /** 관리자 전환 — 앱 셸이 채운다 */
 export type AdminControls = {
-  manage: boolean; // 🛠 관리 모드(만들기·고치기 버튼이 보임). 끄면 친구와 같은 화면
+  manage: boolean; // 🛠 개발자 모드(만들기·고치기 버튼이 보임). 끄면 친구와 같은 화면
   onManage: (on: boolean) => void;
   viewAs?: { name: string } | null; // 👁 그 사람 화면 보는 중
   onLeaveViewAs?: () => void;
@@ -34,17 +35,19 @@ function AdminItems({ admin }: { admin: AdminControls }) {
       </button>
     );
   }
-  // [🛠 만들기 모드 · ON|OFF], 켜면 개발자 화면 버튼이 오른쪽에. 대기 숫자는 꺼져 있어도 이름에 붙인다
+  // [🛠 개발자 모드 · OFF|ON], 켜면 바로 아래에 개발자 화면 칸 버튼들(누르면 그 칸만 넓게). 대기 숫자는 꺼져 있어도 이름에 붙인다
   return (
-    <div className="acct-make">
-      <strong>🛠 만들기 모드{!admin.manage && waiting > 0 && <span className="header-badge" aria-label={`만들기 신청 대기 ${waiting}건`}>{waiting}</span>}</strong>
-      <OnOff label="만들기 모드" on={admin.manage} onChange={admin.onManage} />
-      {admin.manage && (
-        <button type="button" role="menuitem" className="acct-btn" onClick={() => navigate('/admin')}>
-          <strong>개발자 화면{waiting > 0 && <span className="header-badge" aria-label={`만들기 신청 대기 ${waiting}건`}>{waiting}</span>}</strong>
+    <>
+      <div className="set-onoff">
+        <span><strong>🛠 개발자 모드{waiting > 0 && <span className="header-badge" aria-label={`만들기 신청 대기 ${waiting}건`}>{waiting}</span>}</strong><small>켜면 만들기 · 고치기 버튼이 보여요</small></span>
+        <OnOff label="개발자 모드" on={admin.manage} onChange={admin.onManage} />
+      </div>
+      {admin.manage && ADMIN_PARTS.map((p) => (
+        <button key={p.key} type="button" role="menuitem" className="acct-btn acct-part" onClick={() => navigate(`/admin?part=${p.key}`)}>
+          <strong>{p.label}{p.key === 'requests' && waiting > 0 && <span className="header-badge" aria-label={`대기 ${waiting}건`}>{waiting}</span>}</strong>
         </button>
-      )}
-    </div>
+      ))}
+    </>
   );
 }
 
@@ -71,18 +74,6 @@ export function AccountItems({ admin }: { admin?: AdminControls }) {
       )}
       {admin && isAdmin() && <AdminItems admin={admin} />}
       {nicking && <NicknameDialog open required={false} onClose={() => setNicking(false)} />}
-    </div>
-  );
-}
-
-/** 홈 ⚙️ 설정 패널(3열) 내용: 사용법 + 계정 칸 */
-export function AccountSettings({ admin, onHelp }: { admin?: AdminControls; onHelp: () => void }) {
-  return (
-    <div className="acct-items">
-      <button type="button" className="acct-btn" onClick={onHelp}><span><strong>❔ 사용법 다시 보기</strong></span></button>
-      <span className="news-slot" />
-      <p className="acct-label">계정</p>
-      <AccountItems admin={admin} />
     </div>
   );
 }

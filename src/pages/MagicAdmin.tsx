@@ -24,7 +24,12 @@ export function MagicSection({ renderMagic, userId }: { renderMagic: RenderMagic
   const snapshots = userId ? all.snapshots.filter((x) => x.subject.ownerId === userId) : all.snapshots;
   // 연 과목은 주소(#/admin?magic=<id>)에 둔다 — 새로 고쳐도, 홈에서 바로 와도 그대로 열린다
   const openId = params.get('magic');
-  const pick = (id: Id | null) => navigate(id ? `${path}?magic=${encodeURIComponent(id)}` : path, { replace: true });
+  // 다른 주소 값(?part= 개발자 칸)은 그대로 두고 magic만 바꾼다
+  const pick = (id: Id | null) => {
+    const q = new URLSearchParams(params);
+    if (id) q.set('magic', id); else q.delete('magic');
+    navigate(q.size ? `${path}?${q.toString()}` : path, { replace: true });
+  };
 
   return (
     <section className="admin-section" aria-labelledby="admin-magic">

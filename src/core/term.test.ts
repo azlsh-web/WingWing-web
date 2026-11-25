@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ClassEvent, Exam, LectureSession, Subject, SubjectSnapshot, TreeNodeRow } from '../types/schema';
-import { examUnits, firstWeekday, isoDate, liveSession, nextExam, pendingTranscripts, sessionTodo, sessionsBetween, termLabel, termOfDate, termRange, weekOf } from './term';
+import { examUnits, firstWeekday, isoDate, liveSession, nextExam, pendingTranscripts, sessionTodo, sessionsBetween, termLabel, termOfDate, termShort, termRange, weekOf } from './term';
 
 const subject = (extra: Partial<Subject> = {}): Subject => ({
   id: 's', ownerId: 'u', name: '생명과학', createdAt: '2026-09-01T00:00:00+09:00',
@@ -18,6 +18,9 @@ describe('학기', () => {
     expect(termLabel(termOfDate(new Date(2026, 10, 11)))).toBe('2026학년 2학기');
     expect(termLabel(termOfDate(new Date(2027, 0, 10)))).toBe('2026학년 겨울학기');
     expect(termLabel(termOfDate(new Date(2026, 6, 1)))).toBe('2026학년 여름학기');
+    expect(termShort(termOfDate(new Date(2026, 10, 11)))).toBe('26-2');
+    expect(termShort(termOfDate(new Date(2027, 0, 10)))).toBe('26-겨울');
+    expect(termShort(termOfDate(new Date(2026, 3, 1)))).toBe('26-1');
   });
 
   it('정규학기는 3월·9월 첫 평일부터 16주', () => {

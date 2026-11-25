@@ -1,34 +1,38 @@
 /**
- * ⚙️ 설정 버튼과 3열 설정 패널: 펫쌤 켜기·끄기(켜면 어느 쌤) · 출처 쪽 · 글씨 크기 · 소리 · 사용법 · 계정
+ * ⚙️ 설정 버튼과 3열 설정 패널: ① 펫쌤(켜면 어느 쌤) ② 소리 ③ 글씨 크기 ④ 출처 쪽 ⑤ 계정 ⑥ 사용법 (사용자 2026-11-25).
+ * 홈과 학습 화면이 같은 패널을 쓴다 — 홈은 HomeSettings(설정 값을 스스로 읽고 저장)로 감싸서.
+ * [OFF | ON] 줄은 켜면 바로 아래에 상세 설정이 펼쳐진다.
  * 펫쌤을 켜면 본문에 펫쌤 설명이 보이고 🎧 듣기 버튼이 생긴다 — 끄면 둘 다 사라진다(필기만).
  * 머리줄의 펫쌤 얼굴 버튼은 없앴다: 켜고 끄는 곳이 둘이면 헷갈려서 설정 한 곳에서만.
  */
-import type { ReactNode } from 'react';
-import { TEXT_SCALES } from './view';
+import { useState, type ReactNode } from 'react';
+import type { ViewPrefs } from '../../../app/contracts';
+import { TEXT_SCALES, loadShowNotes, loadShowSources, loadTextScale, loadVoice, saveShowNotes, saveShowSources, saveTextScale, saveVoice } from './view';
 import { Settings } from 'lucide-react';
-import { PET_VOICES, type PetVoice } from '../../../types/schema';
+import { PET_VOICES, isPetVoice, type PetVoice } from '../../../types/schema';
 import { PetFace } from './Pet';
 import { PETS } from './pets';
 import { SoundSettings } from '../sound/SoundSettings';
 import { OnOff } from '../../../ui';
 import { SOUND_ENABLED } from '../sound/prefs';
+import '../settings.css';
 
 /** ⚙️ 설정 버튼 — 누르면 3열(폰은 아래 시트)에 설정 패널이 열린다 */
 export function SettingsButton({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   return (
     <button className={`magic-btn ${open ? 'on' : ''}`} onClick={onToggle} aria-pressed={open}
-      data-tour="settings" aria-label="설정" title="설정: 펫쌤 켜기 · 출처 쪽 · 글씨 크기 · 계정">
+      data-tour="settings" aria-label="설정" title="설정: 펫쌤 · 소리 · 글씨 크기 · 출처 쪽 · 계정">
       <Settings size={18} aria-hidden />
     </button>
   );
 }
 
-/** ⚙️ 설정 패널 (3열): 펫쌤 · 출처 쪽 · 글씨 크기 · 사용법 · 계정(앱 셸이 넘김) */
+/** ⚙️ 설정 패널 (3열): 펫쌤 · 소리 · 글씨 크기 · 출처 쪽 · 계정(앱 셸이 넘김) · 사용법 */
 export function SettingsPanel({ petOn, onPetOn, voice, voicesHere, onVoice, showSources, onSources, textScale, onTextScale, onHelp, onClose, account }: {
   /** 펫쌤 켜짐 = 설명 보이기 + 🎧 듣기 */
   petOn: boolean; onPetOn: (on: boolean) => void;
   voice: PetVoice;
-  /** 이 과목에 설명이 있는 쌤. 없는 쌤도 고를 수는 있다(설명이 생기면 바로 그 쌤으로) */
+  /** 이 과목에 설명이 있는 쌤. 없는 쌤도 고를 수는 있다(설명이 생기면 바로 그 쌤으로). 비면(홈) 표시 없이 모두 */
   voicesHere: ReadonlySet<PetVoice>; onVoice: (v: PetVoice) => void; showSources: boolean; onSources: (on: boolean) => void;
   /** 글씨 크기 (이 기기) */
   textScale: number; onTextScale: (v: number) => void;
@@ -59,11 +63,8 @@ export function SettingsPanel({ petOn, onPetOn, voice, voicesHere, onVoice, show
           );
         })}
         <hr />
-        <div className="set-onoff">
-          <span><strong>출처 쪽 보이기</strong><small>항목 끝에 '교재 12쪽'처럼 붙고, 누르면 그 쪽만 열려요</small></span>
-          <OnOff label="출처 쪽 보이기" on={showSources} onChange={onSources} />
-        </div>
-        <hr />
+        {/* 소리는 다시 기획하는 동안 숨긴다 (구분선도 같이) */}
+        {SOUND_ENABLED && <><SoundSettings /><hr /></>}
         <p className="set-label">글씨 크기 <small className="muted">이 기기만 · 본문과 문제</small></p>
         <div className="set-scale" role="radiogroup" aria-label="글씨 크기">
           {TEXT_SCALES.map((s) => (
@@ -72,13 +73,34 @@ export function SettingsPanel({ petOn, onPetOn, voice, voicesHere, onVoice, show
           ))}
         </div>
         <hr />
-        {/* 소리는 다시 기획하는 동안 숨긴다 (구분선도 같이) */}
-        {SOUND_ENABLED && <><SoundSettings /><hr /></>}
+        <div className="set-onoff">
+          <span><strong>출처 쪽 보이기</strong><small>항목 끝에 '교재 12쪽'처럼 붙고, 누르면 그 쪽만 열려요</small></span>
+          <OnOff label="출처 쪽 보이기" on={showSources} onChange={onSources} />
+        </div>
+        {account && <><hr /><p className="set-label">계정</p>{account}</>}
+        <hr />
         <button className="set-help" onClick={onHelp}><span><strong>❔ 사용법 다시 보기</strong></span></button>
         {/* ✨ 새 기능: 안 본 소식이 있을 때만 여기에 뜬다(WhatsNew가 그림), 다 보면 사라짐 */}
         <span className="news-slot" />
-        {account && <><hr /><p className="set-label">계정</p>{account}</>}
       </div>
     </section>
+  );
+}
+
+/** 홈의 ⚙️ — 학습 화면과 같은 패널. 과목이 없으니 설정 값을 스스로 읽고(계정 값 → 이 브라우저) 저장한다 */
+export function HomeSettings({ prefs, onPrefs, onHelp, onClose, account }: {
+  prefs?: ViewPrefs; onPrefs?: (patch: ViewPrefs) => void; onHelp: () => void; onClose: () => void; account?: ReactNode;
+}) {
+  const [petOn, setPetOn] = useState(() => prefs?.showNotes ?? loadShowNotes());
+  const [voice, setVoice] = useState<PetVoice>(() => (isPetVoice(prefs?.voice) ? prefs.voice : loadVoice()));
+  const [showSources, setShowSources] = useState(() => prefs?.showSources ?? loadShowSources());
+  const [textScale, setTextScale] = useState(loadTextScale);
+  return (
+    <SettingsPanel
+      petOn={petOn} onPetOn={(on) => { saveShowNotes(on); setPetOn(on); onPrefs?.({ showNotes: on }); }}
+      voice={voice} voicesHere={new Set()} onVoice={(v) => { saveVoice(v); setVoice(v); onPrefs?.({ voice: v }); }}
+      showSources={showSources} onSources={(on) => { saveShowSources(on); setShowSources(on); onPrefs?.({ showSources: on }); }}
+      textScale={textScale} onTextScale={(v) => { saveTextScale(v); setTextScale(v); }}
+      onHelp={onHelp} onClose={onClose} account={account} />
   );
 }

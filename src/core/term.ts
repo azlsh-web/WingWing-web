@@ -22,6 +22,9 @@ export const at = (date: IsoDate, time: string) => { const d = parseDate(date); 
 
 export const termKey = (t: Term) => `${t.year}-${t.season}`;
 export const termLabel = (t: Term) => `${t.year}학년 ${SEASON_LABEL[t.season]}`;
+/** 학기 고르기용 짧은 이름: 26-1 · 26-여름 · 26-2 · 26-겨울 (폰 머리줄에 🏠·학기·⚙️가 함께 들어가게) */
+const SEASON_SHORT: Record<TermSeason, string> = { spring: '1', summer: '여름', fall: '2', winter: '겨울' };
+export const termShort = (t: Term) => `${String(t.year % 100).padStart(2, '0')}-${SEASON_SHORT[t.season]}`;
 /** 최근 학기가 앞 */
 export const compareTermDesc = (a: Term, b: Term) => b.year - a.year || SEASON_ORDER[b.season] - SEASON_ORDER[a.season];
 

@@ -21,12 +21,12 @@ export type HomeScreenProps = {
   onOpen: (target: SubjectTarget) => void;
   /** 🪄 마술봉은 관리 화면에 있다 — 그 과목의 🪄를 연 관리 화면으로 간다 (새 과목을 만든 뒤 · 빈 과목) */
   onMagic: (subjectId: Id) => void;
-  /** 만들기 모드 = 과목 추가·고치기·달력 날짜 편집 — 내 과목(userId가 주인)에만. 열람자(또는 👀 친구 화면)는 보기만 */
+  /** 개발자 모드 = 과목 추가·고치기·달력 날짜 편집 — 내 과목(userId가 주인)에만. 열람자(또는 👀 친구 화면)는 보기만 */
   canEdit?: boolean;
   /** 로그인한 사람. 과목 주인(subject.ownerId)과 같아야 고친다. 없으면(로그인 없는 개발용) 모두 내 과목 */
   userId?: Id;
-  /** ⚙️ 설정 패널(3열) 안 내용: 사용법 · 계정 · 관리자 모드 — 앱 셸이 그린다. 없으면(로그인 없는 개발용) ⚙️ 없음 */
-  settings?: (onHelp: () => void) => ReactNode;
+  /** ⚙️ 설정 패널(3열) — 학습 화면과 같은 패널을 앱 셸이 그린다(계정 칸은 로그인한 경우만) */
+  settings?: (ctl: { onHelp: () => void; onClose: () => void }) => ReactNode;
 };
 /** 보기 설정: 어느 펫쌤 · 펫쌤 설명 켜짐 · 출처 쪽 보이기 (서버 profiles.prefs와 같은 모양) */
 export type ViewPrefs = { voice?: PetVoice; showNotes?: boolean; showSources?: boolean };
@@ -34,7 +34,7 @@ export type ViewPrefs = { voice?: PetVoice; showNotes?: boolean; showSources?: b
 export type SubjectScreenProps = {
   target: SubjectTarget;
   onHome: () => void;
-  /** 만들기 모드 = ✏️ 고치기 — 이 과목 주인일 때만. 열람자는 읽기·풀이·펜·내 포스트잇만 (서버도 403) */
+  /** 개발자 모드 = ✏️ 고치기 — 이 과목 주인일 때만. 열람자는 읽기·풀이·펜·내 포스트잇만 (서버도 403) */
   canEdit?: boolean;
   /** 로그인한 사람. 없으면(로그인 없는 개발용) 주인으로 본다 */
   userId?: Id;
