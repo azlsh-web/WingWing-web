@@ -153,7 +153,7 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, settings }
         <TermSelect value={term} onPick={pickTerm} extra={[...terms.values()]} />
         <span className="home-spacer" />
         <button className={`home-gear ${side?.kind === 'settings' ? 'on' : ''}`} data-tour="settings" onClick={() => setSide(side?.kind === 'settings' ? null : { kind: 'settings', subjectId: '' })}
-          aria-pressed={side?.kind === 'settings'} aria-label="설정" title="설정: 펫쌤 · 소리 · 글씨 크기 · 출처 쪽 · 계정"><Settings size={18} aria-hidden /></button>
+          aria-pressed={side?.kind === 'settings'} aria-label="설정" title="설정: 펫쌤 · 소리 · 출처 쪽 · 글씨 크기 · 계정"><Settings size={18} aria-hidden /></button>
       </header>
 
       <aside className="home-side" aria-label="내 과목">

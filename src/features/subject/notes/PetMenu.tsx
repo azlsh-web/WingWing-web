@@ -1,5 +1,5 @@
 /**
- * ⚙️ 설정 버튼과 3열 설정 패널: ① 펫쌤(켜면 어느 쌤) ② 소리 ③ 글씨 크기 ④ 출처 쪽 ⑤ 계정 ⑥ 사용법 (사용자 2026-11-25).
+ * ⚙️ 설정 버튼과 3열 설정 패널: ① 펫쌤(켜면 어느 쌤) ② 소리 ③ 출처 쪽 ④ 글씨 크기 ⑤ 계정 ⑥ 사용법 (사용자 2026-11-25).
  * 홈과 학습 화면이 같은 패널을 쓴다 — 홈은 HomeSettings(설정 값을 스스로 읽고 저장)로 감싸서.
  * [OFF | ON] 줄은 켜면 바로 아래에 상세 설정이 펼쳐진다.
  * 펫쌤을 켜면 본문에 펫쌤 설명이 보이고 🎧 듣기 버튼이 생긴다 — 끄면 둘 다 사라진다(필기만).
@@ -21,13 +21,13 @@ import '../settings.css';
 export function SettingsButton({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   return (
     <button className={`magic-btn ${open ? 'on' : ''}`} onClick={onToggle} aria-pressed={open}
-      data-tour="settings" aria-label="설정" title="설정: 펫쌤 · 소리 · 글씨 크기 · 출처 쪽 · 계정">
+      data-tour="settings" aria-label="설정" title="설정: 펫쌤 · 소리 · 출처 쪽 · 글씨 크기 · 계정">
       <Settings size={18} aria-hidden />
     </button>
   );
 }
 
-/** ⚙️ 설정 패널 (3열): 펫쌤 · 소리 · 글씨 크기 · 출처 쪽 · 계정(앱 셸이 넘김) · 사용법 */
+/** ⚙️ 설정 패널 (3열): 펫쌤 · 소리 · 출처 쪽 · 글씨 크기 · 계정(앱 셸이 넘김) · 사용법 */
 export function SettingsPanel({ petOn, onPetOn, voice, voicesHere, onVoice, showSources, onSources, textScale, onTextScale, onHelp, onClose, account }: {
   /** 펫쌤 켜짐 = 설명 보이기 + 🎧 듣기 */
   petOn: boolean; onPetOn: (on: boolean) => void;
@@ -65,17 +65,17 @@ export function SettingsPanel({ petOn, onPetOn, voice, voicesHere, onVoice, show
         <hr />
         {/* 소리는 다시 기획하는 동안 숨긴다 (구분선도 같이) */}
         {SOUND_ENABLED && <><SoundSettings /><hr /></>}
+        <div className="set-onoff">
+          <span><strong>출처 쪽 보이기</strong><small>항목 끝에 '교재 12쪽'처럼 붙고, 누르면 그 쪽만 열려요</small></span>
+          <OnOff label="출처 쪽 보이기" on={showSources} onChange={onSources} />
+        </div>
+        <hr />
         <p className="set-label">글씨 크기 <small className="muted">이 기기만 · 본문과 문제</small></p>
         <div className="set-scale" role="radiogroup" aria-label="글씨 크기">
           {TEXT_SCALES.map((s) => (
             <button key={s.value} role="radio" aria-checked={textScale === s.value} className={textScale === s.value ? 'on' : ''}
               style={{ fontSize: `${Math.round(12 * s.value)}px` }} onClick={() => onTextScale(s.value)}>{s.label}</button>
           ))}
-        </div>
-        <hr />
-        <div className="set-onoff">
-          <span><strong>출처 쪽 보이기</strong><small>항목 끝에 '교재 12쪽'처럼 붙고, 누르면 그 쪽만 열려요</small></span>
-          <OnOff label="출처 쪽 보이기" on={showSources} onChange={onSources} />
         </div>
         {account && <><hr /><p className="set-label">계정</p>{account}</>}
         <hr />
