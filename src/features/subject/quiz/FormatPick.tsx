@@ -24,6 +24,9 @@ const FILTERS: { id: Filter; label: string; what: string }[] = [
   { id: 'bookmarked', label: '★', what: '★ 표시한' }, { id: 'all', label: '모두', what: '모든' },
 ];
 const formatLabel = (f: QuizFormat | null) => (f ? QUIZ_FORMAT_LABEL[f] : 'All');
+/** 유형 표시: All은 글자, 나머지는 아이콘만 (사용자 2026-11-25). 이름은 부르는 쪽 aria-label·title로 */
+const TypeMark = ({ format, size }: { format: QuizFormat | null; size: number }) =>
+  format === null ? <strong className="fp-all">All</strong> : <FormatIcon format={format} size={size} />;
 // 펫쌤 말투대로 (딱쌤·다정쌤 존댓말, 야야쌤 반말)
 const ASK: Record<PetVoice, (what: string, n: number) => string> = {
   ttak: (what, n) => `${what} 문제 ${n}개. 도전해 볼까요?`,
@@ -98,8 +101,8 @@ export function FormatPick({ snap, unitIds, tree, scopeIds, onScope, startFormat
       </>}
       {step === 2 && <div className="fp-types" role="group" aria-label="유형">{FORMATS.map((x) => (
         // 0개여도 고를 수 있다 — ③에서 [+]로 그 유형 문제를 만들 수 있어서. 개수는 ③④에서 보인다
-        <button key={String(x)} type="button" className={picked === x ? 'on' : ''} aria-pressed={picked === x} onClick={() => { setFormat(x); setStep(3); }}>
-          <FormatIcon format={x} /><strong>{formatLabel(x)}</strong>
+        <button key={String(x)} type="button" className={picked === x ? 'on' : ''} aria-pressed={picked === x} aria-label={formatLabel(x)} title={formatLabel(x)} onClick={() => { setFormat(x); setStep(3); }}>
+          <TypeMark format={x} size={36} />
         </button>
       ))}</div>}
       {step === 3 && <div className="fp-books" role="group" aria-label="문제집">
@@ -125,7 +128,7 @@ export function FormatPick({ snap, unitIds, tree, scopeIds, onScope, startFormat
       </div>}
       {/* 고른 것 간추림: 유형 · 문제집 (도전·개수는 말풍선에 있다) + 풀이 방식 스위치 */}
       {ask && <div className="fp-ask-sum">
-        <span className="fp-ask-tags"><span><FormatIcon format={format} size={16} />{formatLabel(format)}</span><span>{book.short}</span></span>
+        <span className="fp-ask-tags"><span title={formatLabel(format)} aria-label={formatLabel(format)}><TypeMark format={format} size={18} /></span><span>{book.short}</span></span>
         <OnOff label="풀이 방식" names={['클로즈북', '오픈북']} on={open} onChange={setOpen} />
       </div>}
     </Modal>
