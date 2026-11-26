@@ -1,6 +1,6 @@
 .subject { display: grid; grid-template-rows: var(--header-height) 1fr; height: 100%; }
 .subject-msg { padding: var(--space-8); }
-.subject-top { display: flex; align-items: center; gap: var(--space-3); padding: 0 var(--space-4); border-bottom: 1px solid var(--color-border); background: var(--color-surface); }
+.subject-top { display: flex; align-items: center; gap: var(--space-3); padding: 0 var(--space-4); border-bottom: 1px solid var(--color-border); background: var(--bar-bg); }
 .subject-back { display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: var(--radius); background: none; cursor: pointer; color: var(--color-text-muted); }
 .subject-back:hover { background: var(--color-surface-2); color: var(--color-text); }
 .subject-spacer { margin-left: auto; }
@@ -10,9 +10,9 @@
 .col { min-height: 0; }
 .col[hidden] { display: none; }
 .col-scroll { overflow-y: auto; overscroll-behavior: contain; }
-.col-1 { border-right: 1px solid var(--color-border); background: var(--color-surface-2); }
+.col-1 { border-right: 1px solid var(--color-border); background: var(--pane-bg); }
 .col-2 { padding: var(--space-6) var(--space-8) var(--space-8); }
-.col-3 { border-left: 1px solid var(--color-border); background: var(--color-surface-2); padding: var(--space-4); }
+.col-3 { border-left: 1px solid var(--color-border); background: var(--pane-bg); padding: var(--space-4); }
 
 /* 목차 */
 .toc { display: flex; flex-direction: column; min-height: 100%; padding: var(--space-3) var(--space-2); gap: var(--space-1); }
@@ -299,7 +299,7 @@ button.pi-quote:hover { color: var(--color-text); }
 .read-main > * { max-width: min(var(--col2-max), calc(100% - 56px)); margin-left: auto; margin-right: auto; }
 .read-row:first-child .read-main, .read-row:first-child .read-side { padding-top: var(--space-6); }
 .read-unit.with-side > .read-side:empty { padding: 0; }
-.read-side { border-left: 1px solid var(--color-border); background: var(--color-surface-2); padding: var(--space-2) var(--space-4) var(--space-3); }
+.read-side { border-left: 1px solid var(--color-border); background: var(--pane-bg); padding: var(--space-2) var(--space-4) var(--space-3); }
 .read-tail { height: 55vh; }
 @media (max-width: 760px) {
   .col-2.with-postits { grid-column: auto; }
