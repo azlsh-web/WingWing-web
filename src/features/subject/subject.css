@@ -71,7 +71,7 @@
 .read-empty { max-width: 460px; margin: 15vh auto 0; text-align: center; display: grid; justify-items: center; gap: var(--space-2); }
 .read-empty h2 { margin: 0; }
 
-/* ── 포스트잇 (2026-11-27 사용자): 접힘 = 상자 오른쪽 가장자리 깃발(문구 줄 높이), 펼침 = 깃발 옆 상자 위 종이.
+/* ── 포스트잇 (2026-11-27 사용자): 접힘 = 문구 첫 글자 왼쪽 위 작은 아이콘(여러 장이면 겹친 종이), 펼침 = 문구 아래 종이.
    본문(.read) 위에 겹친 층이라 스크롤하면 같이 움직인다. 종이 색은 테마와 상관없이 진짜 포스트잇 색(tokens --note-*) */
 .read { position: relative; }
 .note-layer { position: absolute; inset: 0; z-index: 30; pointer-events: none; }
@@ -80,26 +80,29 @@
 .paper-green { --paper: var(--note-green); }
 .paper-blue { --paper: var(--note-blue); }
 .paper-pink { --paper: var(--note-pink); }
-/* 깃발: 반은 상자 위, 반은 밖으로 삐져나온 견출지. 접힌 모서리 하나 */
-.note-flag { position: absolute; width: 14px; height: 20px; padding: 0; border: 0; border-radius: 2px 3px 3px 2px; background: var(--paper); box-shadow: var(--note-shadow-flag); cursor: pointer; transition: transform 0.12s, box-shadow 0.12s; }
-.note-flag::after { content: ''; position: absolute; right: 0; bottom: 0; border-style: solid; border-width: 0 0 5px 5px; border-color: transparent transparent var(--note-fold) transparent; }
-.note-flag:hover, .note-flag:focus-visible { transform: translateX(3px); }
-/* 펼친 포스트잇의 깃발은 조금 밖으로 나와 있다 (어느 것이 펴져 있는지) */
-.note-flag[aria-pressed="true"] { transform: translateX(4px); box-shadow: var(--note-shadow-flag), 0 0 0 1.5px var(--note-ink-muted); }
+/* 아이콘: 포스트잇을 단 문구 첫 글자의 왼쪽 위. 작은 종이(접힌 모서리 하나), 여러 장이면 겹친 종이. 누르는 자리 22px(폰 30px), 종이는 11px */
+.note-pin { position: absolute; width: 22px; height: 22px; padding: 0; border: 0; border-radius: var(--space-1); background: none; cursor: pointer; transition: transform 0.12s; }
+.note-pin i { position: absolute; left: 9px; top: 9px; width: 11px; height: 11px; border-radius: 2px 2px 5px 2px; background: var(--paper); box-shadow: var(--note-shadow-flag); }
+.note-pin i::after { content: ''; position: absolute; right: 0; bottom: 0; border-style: solid; border-width: 0 0 4px 4px; border-color: transparent transparent var(--note-fold) transparent; }
+.note-pin { transform-origin: 14px 14px; }
+.note-pin:hover, .note-pin:focus-visible { transform: scale(1.18); }
+/* 펼쳐 둔 아이콘: 앞장 둘레에 종이 색 고리 — 어느 것이 펴져 있는지 */
+.note-pin[aria-pressed="true"] i:first-child { box-shadow: var(--note-shadow-flag), 0 0 0 1.5px var(--color-bg), 0 0 0 3px var(--paper); }
+@media (hover: none) { .note-pin { width: 30px; height: 30px; margin: -8px 0 0 -8px; } .note-pin i { left: 17px; top: 17px; } }
 
 /* 종이: 윗띠(끈끈이 — 잡고 끌기·도구) + 본문. 안쪽 글·코드·표는 종이 색에 맞춰 잉크색으로 */
 .note-card { position: absolute; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--paper); color: var(--note-ink); border-radius: 2px 2px 16px 2px; box-shadow: var(--note-shadow); font-size: var(--text-sm);
   --color-text: var(--note-ink); --color-text-muted: var(--note-ink-muted); --color-surface: var(--note-strip); --color-surface-2: var(--note-strip); --color-border: var(--note-fold); --color-accent: var(--note-ink); --color-highlight: var(--note-strip); }
-/* 접기·펴기: 펼 때는 깃발 자리(transform-origin)에서 커져 나오고, 접을 때는 깃발 쪽으로 줄어 들어가 깃발이 받아 튄다 (noteStore toggleNotes) */
+/* 접기·펴기: 펼 때는 아이콘 자리(transform-origin)에서 커져 나오고, 접을 때는 아이콘 쪽으로 줄어 들어가 아이콘이 받아 튄다 (noteStore toggleNotes) */
 @keyframes note-in { from { transform: scale(0.04); opacity: 0.3; } to { transform: none; opacity: 1; } }
 @keyframes note-out { from { transform: none; opacity: 1; } to { transform: scale(0.04); opacity: 0; } }
 .note-card.opening { animation: note-in 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.1) both; }
 .note-card.closing { animation: note-out 0.24s cubic-bezier(0.5, 0, 0.8, 0.4) forwards; pointer-events: none; }
-@keyframes flag-take { 0%, 55% { transform: none; } 80% { transform: translateX(2px) scale(1.45); } 100% { transform: none; } }
-@keyframes flag-give { 0% { transform: translateX(2px) scale(1.45); } 100% { transform: translateX(4px); } }
-.note-flag.taking { animation: flag-take 0.3s ease-out; }
-.note-flag.giving { animation: flag-give 0.24s ease-out; }
-@media (prefers-reduced-motion: reduce) { .note-card.opening, .note-card.closing, .note-flag.taking, .note-flag.giving { animation: none; } }
+@keyframes pin-take { 0%, 55% { transform: none; } 80% { transform: scale(1.5); } 100% { transform: none; } }
+@keyframes pin-give { 0% { transform: scale(1.5); } 100% { transform: none; } }
+.note-pin.taking { animation: pin-take 0.3s ease-out; }
+.note-pin.giving { animation: pin-give 0.24s ease-out; }
+@media (prefers-reduced-motion: reduce) { .note-card.opening, .note-card.closing, .note-pin.taking, .note-pin.giving { animation: none; } }
 .note-card.dragging { box-shadow: var(--note-shadow-lift); }
 .note-card.saving { opacity: 0.75; }
 .nc-strip { display: flex; align-items: center; gap: var(--space-1); min-height: 28px; padding: 2px var(--space-1) 2px var(--space-2); border-radius: 2px 2px 0 0; background: var(--note-strip); cursor: grab; touch-action: none; user-select: none; }
@@ -337,14 +340,14 @@
 ::highlight(pen-underline-blue) { text-decoration: underline 2px var(--pen-blue-line); }
 ::highlight(pen-underline-pink) { text-decoration: underline 2px var(--pen-pink-line); }
 /* 포스트잇 주석: 펜툴로 붙인 포스트잇의 본문 자리. 포스트잇에 마우스를 올리면 진해진다 */
-/* 포스트잇을 단 문구: 그 포스트잇 색을 옅게 깔고 같은 색 굵은 점선(펜은 점선이 없다). 펼쳐 둔 것·마우스를 올린 것은 종이 색 그대로 — 2026-11-27 사용자 */
-::highlight(note-anchor-yellow) { background-color: color-mix(in srgb, var(--note-yellow) 42%, transparent); text-decoration: underline dotted 3px var(--pen-yellow-line); text-underline-offset: 4px; }
+/* 포스트잇을 단 문구: 그 포스트잇 색 굵은 점선(펜은 점선이 없다). 펼쳐 둔 것·마우스를 올린 것은 종이 색 바탕으로 진하게 — 2026-11-27 사용자 */
+::highlight(note-anchor-yellow) { text-decoration: underline dotted 3px var(--pen-yellow-line); text-underline-offset: 4px; }
 ::highlight(note-anchor-hot-yellow) { background-color: var(--note-yellow); color: var(--note-ink); text-decoration: underline dotted 3px var(--pen-yellow-line); text-underline-offset: 4px; }
-::highlight(note-anchor-green) { background-color: color-mix(in srgb, var(--note-green) 42%, transparent); text-decoration: underline dotted 3px var(--pen-green-line); text-underline-offset: 4px; }
+::highlight(note-anchor-green) { text-decoration: underline dotted 3px var(--pen-green-line); text-underline-offset: 4px; }
 ::highlight(note-anchor-hot-green) { background-color: var(--note-green); color: var(--note-ink); text-decoration: underline dotted 3px var(--pen-green-line); text-underline-offset: 4px; }
-::highlight(note-anchor-blue) { background-color: color-mix(in srgb, var(--note-blue) 42%, transparent); text-decoration: underline dotted 3px var(--pen-blue-line); text-underline-offset: 4px; }
+::highlight(note-anchor-blue) { text-decoration: underline dotted 3px var(--pen-blue-line); text-underline-offset: 4px; }
 ::highlight(note-anchor-hot-blue) { background-color: var(--note-blue); color: var(--note-ink); text-decoration: underline dotted 3px var(--pen-blue-line); text-underline-offset: 4px; }
-::highlight(note-anchor-pink) { background-color: color-mix(in srgb, var(--note-pink) 42%, transparent); text-decoration: underline dotted 3px var(--pen-pink-line); text-underline-offset: 4px; }
+::highlight(note-anchor-pink) { text-decoration: underline dotted 3px var(--pen-pink-line); text-underline-offset: 4px; }
 ::highlight(note-anchor-hot-pink) { background-color: var(--note-pink); color: var(--note-ink); text-decoration: underline dotted 3px var(--pen-pink-line); text-underline-offset: 4px; }
 
 /* 🎧 듣기 — 머리줄 🪄 왼쪽. 재생 중엔 [⏮][⏸][⏭][⏹]이 왼쪽으로 펼쳐지고, ⏹는 [듣기] 자리 그대로 */

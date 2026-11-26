@@ -130,7 +130,7 @@ export function PenTool({ root, snap, onPostit }: { root: RefObject<HTMLElement 
     };
     const later = (ev?: MouseEvent) => {
       if (ev && bar.current?.contains(ev.target as Node)) return; // 도구줄 단추를 누른 것 — 본문을 누른 게 아니다
-      if (ev && (ev.target as Element).closest?.('.note-layer > *')) return; // 포스트잇·깃발 위 (포스트잇 층도 본문 안에 있다)
+      if (ev && (ev.target as Element).closest?.('.note-layer > *')) return; // 포스트잇·아이콘 위 (포스트잇 층도 본문 안에 있다)
       requestAnimationFrame(() => read(ev));
     };
     const onKey = (e: KeyboardEvent) => { if (e.shiftKey || e.key === 'Shift') later(); };

@@ -16,7 +16,7 @@ const SUBJECT_TOUR_KEY = 'wingwing:tour-v1';
 const CLOSE_SETTINGS = 'wingwing:close-settings'; // 학습 화면 사용법 안내 (features/subject/Tour)
 
 const NEWS: (TourStep & { date: string })[] = [
-  { date: '11/27', target: '.read-box-head .unit-notes', title: '📝 포스트잇을 붙인 자리에', body: '글자를 골라 [포스트잇으로] 하면 그 문구 아래에 바로 써요. 접으면 상자 오른쪽 가장자리에 깃발로 남고, 깃발이나 점선 밑줄을 누르면 다시 펼쳐져요. 윗띠를 끌어 옮기고, 색은 4가지. 단원 제목 📝는 모두 접기·펴기, ＋는 단원에 붙이기.' },
+  { date: '11/27', target: '.read-box-head .unit-notes', title: '📝 포스트잇을 붙인 자리에', body: '글자를 골라 [포스트잇으로] 하면 그 문구 아래에 바로 써요. 접으면 그 문구 첫 글자 왼쪽 위에 작은 포스트잇 아이콘으로 남고(여러 장이면 겹쳐서), 아이콘이나 점선 밑줄을 누르면 다시 펼쳐져요. 윗띠를 끌어 옮기고, 색은 4가지. 단원 제목 📝는 모두 접기·펴기, ＋는 단원에 붙이기.' },
   { date: '11/15', target: '[data-tour="settings"]', title: '펫쌤은 ⚙️ 설정에서 켜요', body: '머리줄의 펫쌤 얼굴 버튼이 없어졌어요. ⚙️ 설정에서 펫쌤을 켜고 쌤을 고르면 설명이 보이고 🎧 듣기 버튼이 생겨요. 폰에선 🎧가 화면 오른쪽 아래에 떠 있어요.' },
   { date: '11/15', target: '[data-tour="notes"]', title: '📒 오답노트는 버튼 하나로', body: '개념 · 오답노트 탭 대신 📒 버튼 하나로 오가요. 누르면 오답노트, 한 번 더 누르면 개념으로 돌아와요. PC에선 🏠 바로 오른쪽에 있어요. ❔ 사용법은 ⚙️ 설정 안에 있어요.' },
   { date: '11/14', target: '[data-tour="settings"]', title: '⚙️ 닉네임 · 로그아웃은 설정에', body: '왼쪽 아래 계정 표시가 없어졌어요. 닉네임 바꾸기와 로그아웃은 오른쪽 위 ⚙️ 설정에서 해요. 과목은 이제 전체 범위로, 마지막에 읽던 곳부터 열려요.' },

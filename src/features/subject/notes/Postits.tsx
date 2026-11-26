@@ -1,5 +1,5 @@
 /**
- * 포스트잇 한 장: 진짜 포스트잇처럼 윗띠(끈끈이) + 종이. 자리(깃발 옆, 끈 만큼)는 NoteBoard가 정해 준다.
+ * 포스트잇 한 장: 진짜 포스트잇처럼 윗띠(끈끈이) + 종이. 자리(문구 아래, 끈 만큼)는 NoteBoard가 정해 준다.
  * - 윗띠를 끌면 옮겨진다(손가락도). 윗띠: 색 4개 · — 접기(오른쪽 끝). 아래 줄: 🖼 그림 · 🗑 지우기(두 번) — 접기와 지우기를 멀리 떼어 둔다.
  *   PC는 포스트잇에 올렸을 때만 도구가 보인다.
  * - 글을 누르면 그 자리에서 고치고, 벗어나면 저장한다. 비운 채 벗어나면 원래 글로 돌아가고, 새 포스트잇은 사라진다.
@@ -29,7 +29,7 @@ type Resolve = (key: string) => string | undefined;
 /** NoteBoard가 정해 주는 자리. onMove(끈 만큼)로 새 자리를 돌려준다 */
 export type CardPlace = {
   left: number; top: number; width: number; z: number; onMove: (dx: number, dy: number) => void;
-  /** 깃발 가운데(종이 기준) — 펼칠 때 여기서 커져 나오고 접을 때 여기로 줄어든다 */
+  /** 아이콘 가운데(종이 기준) — 펼칠 때 여기서 커져 나오고 접을 때 여기로 줄어든다 */
   origin?: string; motion?: 'in' | 'out';
 };
 
@@ -147,7 +147,7 @@ function TopTools({ color, onColor, onFold }: { color: MarkColor; onColor?: (c: 
       )}
       {/* 접기는 쓰던 글을 먼저 저장(벗어남)한 뒤 접는다 — keepFocus를 걸지 않는다 */}
       {onFold && (
-        <button type="button" className="nc-btn nc-fold" aria-label="포스트잇 접기" title="접기 (깃발로)" onClick={onFold}>
+        <button type="button" className="nc-btn nc-fold" aria-label="포스트잇 접기" title="접기 (아이콘으로)" onClick={onFold}>
           <Minus size={16} aria-hidden />
         </button>
       )}
@@ -184,7 +184,7 @@ function FootTools({ onPick, onRemove, removeNow }: {
 /**
  * 포스트잇 껍데기: 윗띠(끌어 옮기기 + 색·접기) + 종이(본문) + 아래 줄(그림·지우기). 누르면 맨 위로 올라온다.
  * 끄는 동안은 transform으로만 움직이고, 놓을 때 NoteBoard에 끈 만큼을 알려 자리를 기억시킨다.
- * 펼칠 때는 깃발 자리에서 커져 나오고, 접을 때는 깃발 쪽으로 줄어든다(place.motion·origin).
+ * 펼칠 때는 아이콘 자리에서 커져 나오고, 접을 때는 아이콘 쪽으로 줄어든다(place.motion·origin).
  */
 function CardShell({ uiId, noteId, color, place, editing, over, dropHandlers, top, foot, children, saving }: {
   uiId: string; noteId?: string; color: MarkColor; place: CardPlace; editing: boolean; over?: boolean; saving?: boolean;

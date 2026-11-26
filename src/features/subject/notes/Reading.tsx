@@ -195,7 +195,7 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, focus
   );
 }
 
-/** 블록 하나(브릿지 또는 개념 Box)와 그 오른쪽 바깥 세로 도구 줄: ✏️ 고치기 · 🕘 버전 기록 (포스트잇은 상자 가장자리 깃발 — NoteBoard) */
+/** 블록 하나(브릿지 또는 개념 Box)와 그 오른쪽 바깥 세로 도구 줄: ✏️ 고치기 · 🕘 버전 기록 (포스트잇은 문구 첫 글자 왼쪽 위 아이콘 — NoteBoard) */
 function BlockFrame({ node, rev, part, subjectId, urls, onActive, onListen, withTitle = true, children }: {
   node: TreeNode; rev?: BlockRevision; part: 'bridge' | 'concept' | 'item' | 'supplement'; subjectId: Id; urls: Map<string, string>;
   /** ✏️에서 단원 제목도 고칠지 (v2 항목은 첫 항목에서만) */

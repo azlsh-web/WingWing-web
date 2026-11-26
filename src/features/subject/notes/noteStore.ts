@@ -19,7 +19,7 @@ const store = <T,>(initial: T) => {
   };
 };
 
-// ── 펼침·자리 (포스트잇 id → 상태). dx·dy는 기본 자리(깃발 옆)에서 끌어 옮긴 만큼
+// ── 펼침·자리 (포스트잇 id → 상태). dx·dy는 기본 자리(문구 아래)에서 끌어 옮긴 만큼
 export type NoteUi = { open?: boolean; dx?: number; dy?: number };
 const UI_KEY = 'wingwing:postit-ui';
 const loadUi = (): Record<string, NoteUi> => {
@@ -40,7 +40,7 @@ export const setNotesOpen = (ids: string[], open: boolean) => {
   saveUi(next);
 };
 /**
- * 접기·펴기를 눈에 보이게: 펼 때는 종이가 깃발 자리에서 커져 나오고, 접을 때는 깃발 쪽으로 줄어들어 들어간 뒤 접힌다.
+ * 접기·펴기를 눈에 보이게: 펼 때는 종이가 아이콘 자리에서 커져 나오고, 접을 때는 아이콘 쪽으로 줄어들어 들어간 뒤 접힌다.
  * 'in'·'out'은 그 움직임이 도는 동안만 붙는다(처음 열 때 기억된 펼침은 움직이지 않는다). 움직임 줄이기면 바로 바뀐다
  */
 export const NOTE_MOTION_MS = 300;
@@ -53,7 +53,7 @@ const setMotion = (ids: string[], m: 'in' | 'out' | null) => {
   for (const id of ids) { if (m) next[id] = m; else delete next[id]; }
   motion.set(next);
 };
-/** 펴기·접기는 모두 여기로 (깃발·— 접기·단원 📝·밑줄 누르기) */
+/** 펴기·접기는 모두 여기로 (아이콘·— 접기·단원 📝·밑줄 누르기) */
 export function toggleNotes(ids: string[], open: boolean) {
   for (const id of ids) { window.clearTimeout(timers.get(id)); timers.delete(id); }
   if (reduceMotion()) { setMotion(ids, null); setNotesOpen(ids, open); return; }
