@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" role="img" aria-label="빈칸 채우기 모드 켜짐: 핵심어 빈칸">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" role="img" aria-label="빈칸 채우기 모드 켜짐: 빨간 암기 필름으로 글씨를 가린 노트">
+  <rect x="2.8" y="2.5" width="15" height="18.5" rx="1.8" fill="#f7fbff" />
+  <path d="M4.6 2.5H6V21H4.6A1.8 1.8 0 0 1 2.8 19.2V4.3A1.8 1.8 0 0 1 4.6 2.5Z" fill="#a9c4ff" />
   <g stroke="#1d2433" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="3" y="2.4" width="18" height="19.2" rx="2" fill="#fffdf7" />
-    <path d="M5.8 7H18.2M5.8 12H7M17 12H18.2M5.8 17H14.8" />
-    <g>
-      <rect x="8.5" y="9.6" width="7" height="4.8" rx="1" stroke-dasharray="1.2 1.8" />
-    </g>
+    <rect x="2.8" y="2.5" width="15" height="18.5" rx="1.8" />
+    <path d="M6 2.5V21" />
+    <rect x="7" y="4.8" width="14.5" height="13" rx="1.3" transform="rotate(-8 14.25 11.3)" fill="#e5484d" fill-opacity="0.85" />
   </g>
 </svg>
