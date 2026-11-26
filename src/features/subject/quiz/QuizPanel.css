@@ -57,17 +57,24 @@
 .solve-choices button.is-answer { box-shadow: inset 0 0 0 3px var(--color-ok); color: var(--color-ok); }
 .solve-choices button.is-answer .solve-choice-no { color: inherit; }
 .solve-choices button.is-rest { opacity: .35; }
+/* OX·단답 두 칸: 한 칸만 남는다. 다른 칸은 자리를 지킨 채 사라지고(남은 칸이 옆으로 튀지 않게), 틀리게 고른 칸은 흔들림을 본 뒤 */
+.solve-choices.is-ox > li.gone { pointer-events: none; animation: solve-fade .35s ease-in forwards; }
+.solve-choices.is-ox > li.gone.late { animation-delay: .65s; }
+@keyframes solve-fade { to { opacity: 0; visibility: hidden; } }
 @keyframes solve-hit { 0% { transform: scale(.96); } 55% { transform: scale(1.03); } 100% { transform: none; } }
 @keyframes solve-miss { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
 /* OX: 좌우 두 칸. 기다릴 땐 옅은 제 색, 고르면 정답 칸이 제 색으로 꽉 차고 틀린 칸은 흔들린 뒤 흐려진다 */
 .solve-choices.is-ox { grid-template-columns: 1fr 1fr; }
-.solve-choices.is-ox button { justify-content: center; align-items: center; min-height: 128px; font-size: 52px; font-weight: 800; line-height: 1; border-radius: var(--radius-lg); background: var(--color-surface-2); color: var(--color-text); }
+.solve-choices.is-ox button { justify-content: center; align-items: center; min-height: 128px; font-size: 52px; font-weight: 800; line-height: 1; border-radius: var(--radius-lg); }
+.solve-choices.is-ox .ox-o { background: var(--color-ok-soft); color: var(--color-ok); }
+.solve-choices.is-ox .ox-x { background: var(--color-danger-soft); color: var(--color-danger); }
 .solve-choices.is-ox button:hover:not(:disabled) { transform: translateY(-3px); }
 .solve-choices.is-ox button:active:not(:disabled) { transform: scale(.97); }
-/* OX는 칸이 커서 테두리도 굵게 (맞힘·틀림 색은 위 공통 규칙) */
-.solve-choices.is-ox button.is-hit { background: var(--color-ok); color: var(--color-accent-contrast); }
-.solve-choices.is-ox button.is-miss { background: var(--color-danger); color: var(--color-accent-contrast); }
-.solve-choices.is-ox button.is-answer { box-shadow: inset 0 0 0 4px var(--color-ok); color: var(--color-ok); }
+/* OX: 맞힌 칸은 제 색으로 꽉 차며 톡, 틀리게 고른 칸은 제 색 그대로 흔들린 뒤 사라진다 */
+.solve-choices.is-ox .ox-o.is-hit { background: var(--color-ok); color: var(--color-accent-contrast); }
+.solve-choices.is-ox .ox-x.is-hit { background: var(--color-danger); color: var(--color-accent-contrast); }
+.solve-choices.is-ox .ox-o.is-miss { background: var(--color-ok-soft); color: var(--color-ok); }
+.solve-choices.is-ox .ox-x.is-miss { background: var(--color-danger-soft); color: var(--color-danger); }
 .solve-ox-notes { display: grid; gap: var(--space-2); }
 .solve-ox-notes > div { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2); align-items: baseline; }
 .solve-ox-notes > div > b { padding-left: var(--space-3); }
@@ -80,7 +87,10 @@
 .solve-short.is-hit > .ui-input { box-shadow: inset 0 0 0 3px var(--color-ok); }
 .solve-short.is-miss > .ui-input { box-shadow: inset 0 0 0 3px var(--color-danger); }
 @media (max-width: 760px) { .solve-choices.is-ox button { min-height: 104px; font-size: 44px; } }
-@media (prefers-reduced-motion: reduce) { .solve-choices button { animation: none !important; transition: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .solve-choices button { animation: none !important; transition: none; }
+  .solve-choices.is-ox > li.gone { animation: none; visibility: hidden; }
+}
 .solve-nav .ui-button { min-height: 44px; }
 .solve-nav .ui-button:nth-child(2) { width: 48px; }
 .solve-note { width: 100%; resize: vertical; min-height: 72px; font: inherit; font-size: var(--text-sm); color: var(--color-text); background: var(--postit-bg); border: 1px solid var(--postit-edge); border-radius: 4px 4px 14px 4px; padding: var(--space-3) var(--space-4); box-shadow: var(--shadow-note); }
