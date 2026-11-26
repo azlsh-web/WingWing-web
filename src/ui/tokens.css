@@ -102,6 +102,9 @@
   /* 테마 바탕 장식(그라데이션)과 맨 위 띠 — 다크는 없음 */
   --bg-deco: none;
   --bg-stripe: none;
+  /* 양옆 패널·위 막대 바탕 — 테마에서는 반투명이라 뒤 풍경이 화면 한 장으로 이어져 보인다 */
+  --pane-bg: var(--color-surface-2);
+  --bar-bg: var(--color-surface);
   color-scheme: dark;
   accent-color: var(--color-accent);
 }
@@ -138,6 +141,10 @@ mark { background: var(--color-highlight); color: inherit; padding: 0 2px; borde
   --color-selection: color-mix(in srgb, var(--color-select) 25%, transparent);
   --badge-warn-fg: var(--color-warn);
   --postit-line: var(--color-text-muted);
+  /* 패널이 얼마나 비치나 (0%면 다 비침) */
+  --pane-mix: 62%;
+  --pane-bg: color-mix(in srgb, var(--color-surface-2) var(--pane-mix), transparent);
+  --bar-bg: color-mix(in srgb, var(--color-surface) calc(var(--pane-mix) + 14%), transparent);
 }
 [data-theme='dark'] {
   --bg-deco: radial-gradient(ellipse at 50% 0%, #1d1f26 0, transparent 60%);

@@ -69,6 +69,8 @@
   .subject-grid .col-3.sheet-idle { display: none; }
   /* 시트는 목차 서랍처럼 머리줄과 아래 막대 사이(2행)에만 — 막대의 ⚔️를 다시 눌러 닫을 수 있게 */
   .subject-grid .col-3.sheet { position: fixed; left: 0; right: 0; bottom: var(--tools-height); z-index: 50; max-height: calc(100dvh - var(--header-height) - var(--tools-height)); overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--color-border); border-bottom: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; box-shadow: var(--shadow-sheet); padding: var(--space-4) var(--space-3); }
+  /* 폰에서 위에 뜨는 목차·시트는 비치지 않게 (본문 위라 읽기 어렵다) */
+  .subject-grid .col-1.toc-open, .subject-grid .col-3.sheet { background: var(--color-surface-2); }
   .subject-grid .col-3.sheet::before { content: ''; display: block; width: 40px; height: 4px; margin: -6px auto var(--space-3); border-radius: 2px; background: var(--color-border-strong, var(--color-border)); }
 }
 

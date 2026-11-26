@@ -1,3 +1,5 @@
-/* 테마 그림 캔버스 — 화면 위에 얹지만 클릭은 그대로 아래로 지나간다. 메뉴·시트(50~)보다는 아래 */
+/* 테마 풍경 — 뒤 캔버스는 패널 뒤(바탕 그라데이션 바로 위), 앞 캔버스는 패널 위. 클릭은 둘 다 그대로 아래로 지나간다.
+   앞은 메뉴·시트(50~)보다는 아래 */
+.theme-back { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
 .theme-live { position: fixed; inset: 0; z-index: 30; pointer-events: none; }
-@media print { .theme-live { display: none; } }
+@media print { .theme-back, .theme-live { display: none; } }

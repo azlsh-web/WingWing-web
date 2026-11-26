@@ -1,7 +1,7 @@
 .home { display: grid; grid-template-columns: 240px minmax(0, 1fr) minmax(320px, 440px); grid-template-rows: var(--header-height) 1fr; height: 100%; }
 /* 3열 자리는 늘 비워 둔다 — 🪄·통계가 열려도 2열 폭이 그대로 (학습 화면 3열과 같은 원리) */
 /* 3열: 🪄 마술봉 / 📊 통계 — 과목 화면 3열과 같은 자리 */
-.home-col3 { border-left: 1px solid var(--color-border); padding: var(--space-4); background: var(--color-surface-2); overflow-y: auto; min-height: 0; }
+.home-col3 { border-left: 1px solid var(--color-border); padding: var(--space-4); background: var(--pane-bg); overflow-y: auto; min-height: 0; }
 .st-close { margin-left: auto; border: 0; background: none; cursor: pointer; font-size: var(--text-md); color: var(--color-text-muted); padding: 4px 8px; border-radius: var(--radius); }
 .st-close:hover { background: var(--color-surface); }
 /* 카드 오른쪽 위 동그란 아이콘 버튼 (🪄 📊) */
@@ -9,9 +9,9 @@
 .icon-btn { position: relative; display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: var(--radius); background: none; cursor: pointer; font-size: 17px; }
 .icon-btn:hover, .icon-btn.on { background: var(--color-accent-soft); }
 .home-main, .home-side { overflow-y: auto; min-height: 0; }
-.home-top { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--space-4); padding: 0 var(--space-6); border-bottom: 1px solid var(--color-border); background: var(--color-surface); }
+.home-top { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--space-4); padding: 0 var(--space-6); border-bottom: 1px solid var(--color-border); background: var(--bar-bg); }
 
-.home-side { border-right: 1px solid var(--color-border); padding: var(--space-5) var(--space-3); display: flex; flex-direction: column; gap: var(--space-2); background: var(--color-surface-2); }
+.home-side { border-right: 1px solid var(--color-border); padding: var(--space-5) var(--space-3); display: flex; flex-direction: column; gap: var(--space-2); background: var(--pane-bg); }
 .side-title { margin: 0 var(--space-2); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.04em; color: var(--color-text-muted); }
 .side-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .side-list button { width: 100%; display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2); border: 0; border-radius: var(--radius); background: none; cursor: pointer; text-align: left; font-weight: 600; font-size: var(--text-sm); }
@@ -126,10 +126,10 @@
 .cal-day.today span { text-decoration: underline; text-underline-offset: 2px; }
 .cal-day.sel { outline: 2px solid var(--color-text); outline-offset: -1px; }
 
-/* 3열: 평소 비어 있고 배경은 같게 */
-.home-col3 { background: var(--color-bg) !important; }
+/* 3열: 평소 비어 있고 배경은 같게 — 뒤 풍경이 그대로 보이게 */
+.home-col3 { background: transparent !important; }
 /* ⚙️ 설정이 열리면 학습 화면 3열과 같은 바탕 (같은 패널이 같은 모양으로 보이게) */
-.home-col3:has(.set-panel-wrap) { background: var(--color-surface-2) !important; }
+.home-col3:has(.set-panel-wrap) { background: var(--pane-bg) !important; }
 .panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-3); }
 .panel-x { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: var(--radius); background: none; cursor: pointer; color: var(--color-text-muted); }
 .panel-x:hover { background: var(--color-surface-2); }
@@ -203,6 +203,9 @@
   /* 폰: 3열은 열렸을 때만 아래 시트 */
   .home-col3 { display: none; }
   .home-col3.sheet { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; max-height: 86vh; border: 1px solid var(--color-border); border-bottom: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; box-shadow: var(--shadow-sheet); padding: var(--space-4) var(--space-3) calc(var(--space-4) + env(safe-area-inset-bottom, 0px)); }
+  /* 폰 시트는 화면 위에 뜨니 비치지 않게 */
+  .home-col3.sheet { background: var(--color-bg) !important; }
+  .home-col3.sheet:has(.set-panel-wrap) { background: var(--color-surface-2) !important; }
 }
 /* 과목 정보 고치기: 공개·친구 펜 (내 과목만) */
 .hf-check { display: flex; align-items: flex-start; gap: var(--space-2); font-size: var(--text-sm); cursor: pointer; }
