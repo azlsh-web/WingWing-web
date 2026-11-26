@@ -263,6 +263,8 @@ button.pi-quote:hover { color: var(--color-text); }
 
 /* 펜툴 — 고른 글자 위 도구줄 */
 .pen-bar { position: fixed; z-index: 50; transform: translate(-50%, -100%); display: flex; align-items: center; gap: 2px; padding: 4px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-floating); }
+/* 폰: 휴대폰 자체 메뉴가 글자 위에 뜨니 도구줄은 글자 아래 */
+.pen-bar.below { transform: translate(-50%, 0); }
 .pen-bar button { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: var(--radius); background: none; color: var(--color-text); cursor: pointer; }
 .pen-bar button:hover:not(:disabled) { background: var(--color-surface-2); }
 .pen-bar button:disabled { opacity: 0.35; cursor: default; }
@@ -486,7 +488,9 @@ button.pi-quote:hover { color: var(--color-text); }
 .peek-cover { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; border: 0; background: repeating-linear-gradient(135deg, var(--color-surface-2) 0 14px, var(--color-bg) 14px 28px); cursor: pointer; font-size: 44px; }
 .peek-cover:hover span, .peek-cover:focus-visible span { transform: scale(1.15); }
 .peek-cover span { transition: transform .15s; }
-.quiz-peek-item { background: var(--color-accent-soft); outline: 2px solid var(--color-accent); outline-offset: var(--space-2); border-radius: var(--radius); }
+/* 강조: 옅은 바탕 + 왼쪽 막대. 테두리를 두르면 붙어 있는 두 항목(문제 항목 + 🔍 선지 항목)의 테두리가 겹쳐 보인다 —
+   막대·바탕은 붙어도 한 덩어리로 이어져 보인다. 글자는 막대에서 조금 띄운다 */
+.quiz-peek-item { background: var(--color-accent-soft); outline: 2px solid var(--color-accent); outline-offset: -2px; padding-inline: var(--space-2); margin-block: var(--space-1); border-radius: var(--radius); }
 
 /* 풀이를 나갈 때 묻는 팝업(quiz/LeaveSolve): 펫쌤 말풍선 */
 .leave-pet { display: flex; align-items: flex-start; gap: var(--space-3); }
