@@ -2,7 +2,7 @@
  * 과목 화면 — 📒 버튼 하나로 [개념 ↔ 오답노트]. 버튼 줄은 PC·폰 같은 순서(☰ 폰만 · 📒 · 🎧 · ⚔️), PC는 📒가 🏠 바로 오른쪽(숫자 배지 없음). ❔ 사용법은 ⚙️ 안에.
  * 📒 오른쪽은 빈칸 채우기 버튼(늘 있음, 폰은 떠 있는 🎧 위). 🎧는 ⚙️에서 펫쌤을 켰을 때만 있다. 폰은 하단바에 ☰ · 📒 · ⚔️ 셋만 두고, 🎧는 본문 오른쪽 아래에 떠 있다(듣는 중엔 하단바가 듣기 조작으로).
  * 학습: 1열 목차(숙련도 링, ✨ 방금 바뀐 단원). 🪄 마술봉(① 파일 넣기 ② 프롬프트 복사 ③ 답 붙여넣기)은 관리 화면에 — 여기는 공부만
- *       2열 브릿지↔개념 Box · 3열 포스트잇 ↔ ⚔️ 문제 도전(고른 범위의 새 문제를 그 자리에서 만들어 바로 풀기)
+ *       2열 브릿지↔개념 Box(포스트잇은 문구 옆·제목 📝 창) · 3열 ⚔️ 문제 도전(고른 범위의 새 문제를 그 자리에서 만들어 바로 풀기)
  * 오답노트: 지금까지 만든 문제 전부를 틀린·안 푼·별표·전부로 다시 푼다.
  */
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
@@ -15,7 +15,6 @@ import { isPetVoice, type Id, type PetVoice, type Quiz, type QuizFormat } from '
 import { QUIZ_FORMAT_LABEL } from '../../types/schema';
 import { Button } from '../../ui';
 import { LeaveSolve } from './quiz/LeaveSolve';
-import { Postits } from './notes/Postits';
 import { Workbook } from './quiz/Workbook';
 import { FormatPick } from './quiz/FormatPick';
 import { MyQuizMaker } from './quiz/MyQuizMaker';
@@ -36,7 +35,7 @@ import './phone.css';
 
 
 
-/** 3열: 포스트잇 / ⚔️ 도전 = 고른 범위(여러 곳)의 문제 바로 풀기 */
+/** 3열: 'postit' = 비어 있음(2열이 넓게, 포스트잇은 본문 안 창) / ⚔️ 도전 = 고른 범위(여러 곳)의 문제 바로 풀기 */
 type Side = { kind: 'postit' } | { kind: 'solve'; scopeIds: Id[]; visit: number; format?: QuizFormat | null; set?: string | null; making?: boolean; filter?: QuizFilter; back?: QuizFormat | null; openBook?: boolean; resume?: { order: Id[]; quizId: Id } };
 // back: 풀기·만들기를 닫고 돌아오면 문제 고르기를 이 유형의 ③ 문제집부터 보여 준다
 
@@ -174,7 +173,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     if (side.kind === 'solve' && side.scopeIds.join() !== (id ?? '')) setSide({ ...side, scopeIds: id ? [id] : tree.map((n) => n.id), visit: Date.now() });
     setNotePick(null); // 📒 문제집도 새 범위의 목록부터
   }
-  const inlinePostits = side.kind === 'postit' && tree.length > 0;
+  // 포스트잇은 3열이 아니라 본문 안 창에 뜬다 — 3열이 빌 때는 2열이 그 자리까지 넓게
+  const col3Empty = side.kind === 'postit';
   // ⚔️ 범위: 처음엔 목차에서 고른 곳(과목 이름을 고르면 전체). 문제 고르기에서 여러 곳으로 바꿀 수 있다
   // 범위 체크 기본값 = 1열에서 고른 곳. 아무것도 안 골랐으면(과목 전체) 전부 체크해서 보여 준다
   const challenge = () => setSide({ kind: 'solve', scopeIds: selectedId ? [selectedId] : tree.map((n) => n.id), visit: Date.now() });
@@ -212,7 +212,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
 
   // 폰: 목차 서랍과 아래 시트(문제 고르기·설정)는 한 번에 하나만. 빈 곳을 누르면 둘 다 닫힌다
   // 내 문제 만들기는 쓰던 게 날아가지 않게 빈 곳으로 닫지 않는다
-  const sheetOpen = tab === 'study' && !inlinePostits && side.kind !== 'postit' && !solveStarted;
+  const sheetOpen = tab === 'study' && !col3Empty && !solveStarted;
   const backdropCloses = tocOpen || (sheetOpen && !(side.kind === 'solve' && side.making));
   const closeSheet = () => { if (sheetOpen) setSide({ kind: 'postit' }); };
   const closeAll = () => { setTocOpen(false); if (!(side.kind === 'solve' && side.making)) closeSheet(); };
@@ -246,11 +246,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
           saveResume(snap.subject.id, next); setResume(next);
         }}
         onClose={() => setSide({ ...side, back: side.format, format: undefined, resume: undefined })} urls={urls} />
-    ) : (
-      <>
-        <Postits key={activeUnit?.id ?? 'none'} snap={snap} unit={activeUnit} urls={urls} />
-      </>
-    );
+    ) : null;
 
   // 폰은 1행 아래 내용 칸 하나에 본문·덮개·시트·서랍을 겹쳐 둔다. 위에 보일 것이 뒤에 오도록 DOM 순서로 정한다(z-index 안 씀)
   // 본문 → 덮개 → 시트(3열) → 서랍(1열). PC는 1열이 맨 앞(왼쪽 칸·Tab 순서), 덮개는 폰만
@@ -348,8 +344,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
         ) : (
           <>
             {/* 풀이 패널은 항상 같은 자리에 두어 선택 기록과 연습장을 유지한다. */}
-            {/* 포스트잇일 때는 2열이 3열 자리까지 차지하고 단원마다 그 옆에 포스트잇을 그린다 (스크롤·줄 맞춤 함께) */}
-            <main data-tour="read" className={`col col-2 col-scroll ${inlinePostits ? 'with-postits' : ''} ${blur2 ? 'blurred' : ''}`} inert={(mobileSolve && !phonePeek) || undefined}>
+            <main data-tour="read" className={`col col-2 col-scroll ${col3Empty ? 'col-wide' : ''} ${blur2 ? 'blurred' : ''}`} inert={(mobileSolve && !phonePeek) || undefined}>
               {/* 가린 개념은 visibility로 감춰 읽기·Tab에서 빠지고, 이 덮개만 누를 수 있다 */}
               {blur2 && <button type="button" className="peek-cover" onClick={() => setPeekAsk((n) => n + 1)} aria-label="개념 컨닝하기"><span aria-hidden>🙈</span></button>}
               {tree.length === 0 ? (
@@ -363,13 +358,12 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
               ) : (
                 <Reading snap={snap} units={readUnits} title={readScope?.label ?? snap.subject.name} mastery={mastery} urls={urls}
                   highlightBlockIds={shownBlockIds} activeUnitId={activeUnit?.id ?? null} focusUnitId={peekQuiz?.nodeId ?? focusUnitId}
-                  onActiveUnit={onActiveUnit} listenHost={tab === 'study' ? listenHost : null} scopeKey={selectedId ?? 'all'} scopeId={readScope?.id ?? null}
-                  renderSide={inlinePostits ? (node) => <Postits snap={snap} unit={node} urls={urls} /> : undefined} />
+                  onActiveUnit={onActiveUnit} listenHost={tab === 'study' ? listenHost : null} scopeKey={selectedId ?? 'all'} scopeId={readScope?.id ?? null} />
               )}
             </main>
-            {/* 폰: 고르기·설정은 아래에서 올라오는 시트, 풀기가 시작되면 화면 전체. 포스트잇만 있을 땐 숨김(단원 아래에 붙어 있다) */}
+            {/* 폰: 고르기·설정은 아래에서 올라오는 시트, 풀기가 시작되면 화면 전체. 3열이 빌 땐(포스트잇) 그리지 않는다 */}
             {backdrop}
-            {!inlinePostits && <aside className={`col col-scroll col-3 ${side.kind === 'postit' ? 'sheet-idle' : solveStarted ? 'solve-full' : 'sheet'}`}>{sidePanel}</aside>}
+            {!col3Empty && <aside className={`col col-scroll col-3 ${solveStarted ? 'solve-full' : 'sheet'}`}>{sidePanel}</aside>}
           </>
         )}
         {phone && toc}

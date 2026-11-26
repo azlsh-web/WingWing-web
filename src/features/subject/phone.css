@@ -58,7 +58,7 @@
   .subject:has(:is(textarea, [contenteditable='true'], input:not([type='checkbox'], [type='radio'], [type='range'], [type='button'], [type='submit'])):focus) > .subject-tools { display: none; }
 
   /* 내용 칸: 칸 하나에 본문·덮개·시트·서랍을 겹쳐 둔다. 각 판은 자기 안의 겹침(포스트잇·컨닝 덮개 등)을 바깥으로 흘리지 않는다(isolation) */
-  .subject-grid, .subject-grid.mode-quiz-open { position: relative; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .subject-grid { position: relative; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
   .subject-grid > * { grid-area: 1 / 1; min-height: 0; isolation: isolate; }
 
   /* D 목차: 칸 왼쪽 서랍 — 막대 위에서 멈춰 ☰를 다시 눌러 닫을 수 있다 */
@@ -66,21 +66,12 @@
   .subject-grid .col-1.toc-open { display: block; justify-self: start; width: min(86vw, 340px); max-height: none; overflow-y: auto; border-right: 1px solid var(--color-border); border-bottom: 0; box-shadow: var(--shadow-card); }
   .toc-backdrop { display: block; border: 0; padding: 0; background: var(--color-backdrop-soft); cursor: pointer; }
 
-  /* C 본문: 화면 폭을 다 쓴다, 포스트잇은 단원 아래 */
-  .col-2 { padding: var(--space-3) var(--space-3) var(--space-6); }
+  /* C 본문: 화면 폭을 다 쓴다 */
+  .col-2, .col-2.col-wide { padding: var(--space-3) var(--space-3) var(--space-6); }
   .read { max-width: 100%; }
-  .read-row, .read-unit.with-side { grid-template-columns: minmax(0, 1fr); }
-  .read-main { padding: var(--space-2) 0; }
-  .read-main > * { max-width: 100%; }
-  .read-side { border-left: 0; padding: 0 0 var(--space-3); background: none; }
-  .read-unit.with-side > .read-side { padding: 0 0 var(--space-3); }
-  /* 포스트잇이 단원 옆에 붙는 읽기는 2열 여백이 없어 여기서 준다 */
-  .col-2.with-postits { padding: 0; }
-  .with-postits .read-main { padding: var(--space-2) var(--space-3); }
-  .with-postits .read-side, .with-postits .read-unit.with-side > .read-side { padding: 0 var(--space-3) var(--space-3); }
   .unit-rail { position: static; flex-direction: row; opacity: 1; margin: var(--space-1) 0 0; }
 
-  /* E 3열: 할 일이 있을 때만 칸 아래에 붙는 시트, 포스트잇뿐이면 숨김 — 막대의 ⚔️를 다시 눌러 닫을 수 있다 */
+  /* E 문제 칸: 할 일이 있을 때만 칸 아래에 붙는 시트 — 막대의 ⚔️를 다시 눌러 닫을 수 있다 */
   .subject-grid .col-3.sheet-idle { display: none; }
   .subject-grid .col-3.sheet { align-self: end; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--color-border); border-bottom: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; box-shadow: var(--shadow-sheet); padding: var(--space-4) var(--space-3); }
   /* 폰에서 위에 뜨는 목차·시트는 비치지 않게 (본문 위라 읽기 어렵다) */

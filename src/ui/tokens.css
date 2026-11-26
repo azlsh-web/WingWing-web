@@ -88,8 +88,7 @@
 
   --col1-width: 272px;
   --col2-max: 760px;
-  --col3-width: 320px;
-  --col3-quiz-width: 460px;
+  --note-pop-width: 360px; /* 포스트잇 창 (3열은 없다 — 문제 칸은 2열과 반반) */
   --header-height: 56px;
 
   --font-sans: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;

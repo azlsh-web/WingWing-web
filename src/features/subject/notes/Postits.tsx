@@ -1,19 +1,16 @@
 /**
- * 3열 포스트잇: 단원마다 그 단원 2열 옆에 나란히 (Reading renderSide).
- * 모든 포스트잇은 같은 모양: 맨 위 단원 이름 → (펜툴로 붙였으면) 고른 문구 콜아웃 → 글과 그림을 입력한 순서대로.
- * 맨 위 점선 ＋ 카드로 붙이고, 모두 펼쳐 세로로 쌓는다. 누르면 그 자리에서 고치고, 칸을 벗어나면 저장한다.
+ * 포스트잇 목록: 문구 옆·단원 제목 옆 창(NotePop) 안에 그린다.
+ * 문구 창에는 문구가 바로 위에 있으니 머리 없이 글·그림만, 단원 창의 "문구를 못 찾는" 포스트잇은 예전 문구를 작게 위에 둔다.
+ * 글과 그림은 입력한 순서대로. 누르면 그 자리에서 고치고, 칸을 벗어나면 저장한다.
  * 비어 있게 두고 벗어나면 새 포스트잇은 사라지고, 고치던 포스트잇은 원래 글로 돌아간다. 모서리 🗑는 두 번 눌러 지운다.
  * 그림: Ctrl+V(캡처)·이미지 끌어다 놓기·모서리 🖼(폰). 쓰는 중이면 커서 자리에 [그림 N]으로 들어가고, 그 글자를 지우면 그림이 빠진다.
- * 문구 콜아웃을 누르면 본문 그 문구로 가서 밑줄이 깜빡인다.
  * 포스트잇 = 내 개인 메모(user_notes): 나만 보이고 열람자도 쓸 수 있다. 예전에 콘텐츠 블록(postit)으로 붙인 것은 관리자에게만 보인다.
  */
 import { useEffect, useRef, useState } from 'react';
 import { ImagePlus, Plus, Trash2 } from 'lucide-react';
 import { acceptOf, comparePosition } from '../../../core';
 import { useData, useNoteImageUrls, useNotes, useRefreshSubject } from '../../../data/DataProvider';
-import type { BlockRevision, ContentBlock, NoteAnchor, SubjectSnapshot, TreeNode, UserNote } from '../../../types/schema';
-import { setPendingNote, usePendingNote } from './pendingNote';
-import { jumpToAnchor } from './anchorJump';
+import type { BlockRevision, ContentBlock, Id, NoteAnchor, SubjectSnapshot, UserNote } from '../../../types/schema';
 import { appendFig, figKeys, fromEditable, insertAt, label, toEditable, withLooseFirst } from './noteBody';
 import { useImageDrop } from '../images';
 import { Markdown, useToast } from '../../../ui';
@@ -104,16 +101,9 @@ function BodyEditor({ initial, placeholder, resolve, onUpload, onCommit }: {
   );
 }
 
-/** 포스트잇 머리: 단원 이름, 펜툴로 붙였으면 고른 문구 콜아웃(누르면 본문 그 문구로) */
-function NoteHead({ unit, quote, noteId }: { unit: string; quote?: string; noteId?: string }) {
-  return (
-    <div className="pi-head">
-      <p className="pi-unit" title={unit}>{unit}</p>
-      {quote && (noteId
-        ? <button className="pi-quote" title="본문에서 이 문구 보기" onClick={(e) => { e.stopPropagation(); jumpToAnchor(noteId); }}>{quote}</button>
-        : <p className="pi-quote">{quote}</p>)}
-    </div>
-  );
+/** 단원 창에서만: 본문에서 더는 못 찾는 예전 문구 (문구 창은 문구가 바로 위에 있어 다시 쓰지 않는다) */
+function LostQuote({ quote }: { quote?: string }) {
+  return quote ? <p className="pi-quote" title="본문을 고쳐 이 문구를 찾지 못해요">{quote}</p> : null;
 }
 
 /** 저장된 본문 보기: 순서 정보 없는 예전 그림은 글 위에, 나머지는 본문 순서대로 */
@@ -144,70 +134,72 @@ function NoteTools({ onPick, onRemove, canPick }: { onPick: (f: File | null) => 
 }
 
 /** 새 포스트잇 칸: 적는 동안 붙인 그림은 미리 올려 두고, 칸을 벗어날 때 글과 함께 저장한다 */
-function NewNote({ subjectId, unit, quote, placeholder, onUpload, onCommit }: {
-  subjectId: string; unit: string; quote?: string; placeholder: string;
+function NewNote({ subjectId, placeholder, onUpload, onCommit }: {
+  subjectId: string; placeholder: string;
   onUpload: (f: File) => Promise<string>; onCommit: (markdown: string, media: string[]) => void;
 }) {
   const [paths, setPaths] = useState<string[]>([]);
   const urls = useNoteImageUrls(subjectId, paths);
   const upload = async (f: File) => { const p = await onUpload(f); setPaths((x) => [...x, p]); return p; };
   return (
-    <div className={`pi-note editing ${quote ? 'anchored' : ''}`}>
-      <NoteHead unit={unit} quote={quote} />
+    <div className="pi-note editing">
       <BodyEditor initial="" placeholder={placeholder} resolve={(k) => urls.get(k)} onUpload={upload}
         onCommit={(r) => onCommit(r?.markdown ?? '', r?.used ?? [])} />
     </div>
   );
 }
 
-export function Postits({ snap, unit, urls }: { snap: SubjectSnapshot; unit: TreeNode | null; urls: Map<string, string> }) {
-  const [adding, setAdding] = useState(false);
+export function NoteList({ snap, nodeId, anchor, adding: startAdding, filter, legacy, urls }: {
+  snap: SubjectSnapshot; nodeId: Id;
+  /** 문구 창: 이 문구 자리로 새 포스트잇을 붙인다 */
+  anchor?: NoteAnchor;
+  /** 열자마자 빈 입력칸 (펜툴 [포스트잇으로]) */
+  adding?: boolean;
+  /** 이 창에 보일 내 포스트잇 */
+  filter: (n: UserNote) => boolean;
+  /** 예전 관리자 포스트잇(콘텐츠 블록)도 보일지 — 단원 창에서만 */
+  legacy?: boolean;
+  urls: Map<string, string>;
+}) {
+  const [adding, setAdding] = useState(!!startAdding);
   const [editing, setEditing] = useState<string | null>(null);
   const mine = useNotes(snap.subject.id);
   const toast = useToast();
   const { canEdit } = useSubjectView();
-  // 펜툴에서 이 단원 문구로 포스트잇을 눌렀으면 빈 입력칸을 연다 (적기 전에는 저장하지 않는다)
-  const pending = usePendingNote();
-  const anchor = pending && unit && pending.nodeId === unit.id ? pending.anchor : null;
+  const unit = snap.nodes.find((n) => n.id === nodeId)?.label ?? '';
 
-  if (!unit) return null;
   // 예전 콘텐츠 블록 포스트잇: 관리자만 (열람자에게 남의 메모가 보이지 않게)
-  const postits = canEdit ? snap.blocks.filter((b) => b.nodeId === unit.id && b.kind === 'postit').sort(comparePosition) : [];
-  const notes = mine.notes.filter((n) => n.nodeId === unit.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const postits = legacy && canEdit ? snap.blocks.filter((b) => b.nodeId === nodeId && b.kind === 'postit').sort(comparePosition) : [];
+  const notes = mine.notes.filter((n) => n.nodeId === nodeId && filter(n)).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 
-  async function create(markdown: string, at: NoteAnchor | undefined, media: string[]) {
+  async function create(markdown: string, media: string[]) {
     setAdding(false);
-    if (at) setPendingNote(null);
     if (!markdown.trim() && !media.length) return; // 그림만 붙여도 남긴다
-    try { await mine.add(unit!.id, markdown.trim(), at, media); }
+    try { await mine.add(nodeId, markdown.trim(), anchor, media); }
     catch { toast('포스트잇을 저장하지 못했어요.', 'error'); }
   }
 
   return (
     <div className="pi">
-      {anchor
-        // 문구가 바뀌면 새 입력칸으로 (key)
-        ? <NewNote key={`${anchor.blockId}:${anchor.occurrence}:${anchor.quote}`} subjectId={snap.subject.id} unit={unit.label} quote={anchor.quote}
-            placeholder="이 문구에 붙일 메모를 적어요 (그림은 Ctrl+V)" onUpload={mine.uploadImage} onCommit={(t, m) => void create(t, anchor, m)} />
-        : adding
-        ? <NewNote subjectId={snap.subject.id} unit={unit.label} placeholder="내 말로 정리하거나, 설명이 마음에 안 들면 여기에 고쳐 적어요 (그림은 Ctrl+V)"
-            onUpload={mine.uploadImage} onCommit={(t, m) => void create(t, undefined, m)} />
-        : <button className="pi-new" onClick={() => setAdding(true)} aria-label={`${unit.label}에 포스트잇 붙이기`} title="포스트잇 붙이기"><Plus size={18} aria-hidden /></button>}
       {notes.map((n) => (
-        <MyNote key={n.id} note={n} unit={unit.label} editing={editing === n.id} onEdit={() => setEditing(n.id)} onDone={() => setEditing(null)}
+        <MyNote key={n.id} note={n} lost={!anchor} editing={editing === n.id} onEdit={() => setEditing(n.id)} onDone={() => setEditing(null)}
           onUpload={mine.uploadImage} onSave={(patch) => mine.update(n.id, patch)} onRemove={() => mine.remove(n.id)} />
       ))}
       {postits.map((b) => (
-        <PostitNote key={b.id} block={b} rev={snap.revisions[b.id]} snap={snap} unit={unit.label} urls={urls} editing={editing === b.id}
+        <PostitNote key={b.id} block={b} rev={snap.revisions[b.id]} snap={snap} urls={urls} editing={editing === b.id}
           onEdit={() => setEditing(b.id)} onDone={() => setEditing(null)} />
       ))}
+      {adding
+        ? <NewNote subjectId={snap.subject.id} placeholder={anchor ? '이 문구에 붙일 메모를 적어요 (그림은 Ctrl+V)' : '내 말로 정리하거나, 설명이 마음에 안 들면 여기에 고쳐 적어요 (그림은 Ctrl+V)'}
+            onUpload={mine.uploadImage} onCommit={(t, m) => void create(t, m)} />
+        : <button className="pi-new" onClick={() => setAdding(true)} aria-label={`${unit}에 포스트잇 붙이기`} title="포스트잇 붙이기"><Plus size={18} aria-hidden /></button>}
     </div>
   );
 }
 
 /** 내 포스트잇 한 장 (개인 메모) */
-function MyNote({ note, unit, editing, onEdit, onDone, onUpload, onSave, onRemove }: {
-  note: UserNote; unit: string; editing: boolean; onEdit: () => void; onDone: () => void;
+function MyNote({ note, lost, editing, onEdit, onDone, onUpload, onSave, onRemove }: {
+  note: UserNote; lost: boolean; editing: boolean; onEdit: () => void; onDone: () => void;
   onUpload: (f: File) => Promise<string>; onSave: (patch: { markdown?: string; mediaPaths?: string[] }) => Promise<void>; onRemove: () => Promise<void>;
 }) {
   const toast = useToast();
@@ -235,11 +227,10 @@ function MyNote({ note, unit, editing, onEdit, onDone, onUpload, onSave, onRemov
   }
 
   return (
-    <div className={`pi-note ${editing ? 'editing' : ''} ${note.quote ? 'anchored' : ''} ${drop.over ? 'drop-over' : ''}`} tabIndex={editing ? -1 : 0} aria-label="포스트잇" data-note={note.id}
-      onAnimationEnd={(e) => e.currentTarget.classList.remove('flash')}
+    <div className={`pi-note ${editing ? 'editing' : ''} ${drop.over ? 'drop-over' : ''}`} tabIndex={editing ? -1 : 0} aria-label="포스트잇" data-note={note.id}
       onClick={() => { if (!editing) onEdit(); }} onKeyDown={(e) => { if (!editing && e.key === 'Enter' && e.target === e.currentTarget) onEdit(); }}
       {...(editing ? {} : drop.handlers)}>
-      <NoteHead unit={unit} quote={note.quote} noteId={note.id} />
+      {lost && <LostQuote quote={note.quote} />}
       {editing
         ? <BodyEditor initial={withLooseFirst(note.markdown, loose)} resolve={resolve} onCommit={commit}
             onUpload={async (f) => { const p = await onUpload(f); setExtra((x) => [...x, p]); return p; }} />
@@ -251,8 +242,8 @@ function MyNote({ note, unit, editing, onEdit, onDone, onUpload, onSave, onRemov
 }
 
 /** 예전 관리자 포스트잇 (콘텐츠 블록): 모양은 같고, 그림은 과목 그림(assets)으로 올린다 */
-function PostitNote({ block, rev, snap, unit, urls, editing, onEdit, onDone }: {
-  block: ContentBlock; rev?: BlockRevision; snap: SubjectSnapshot; unit: string; urls: Map<string, string>; editing: boolean;
+function PostitNote({ block, rev, snap, urls, editing, onEdit, onDone }: {
+  block: ContentBlock; rev?: BlockRevision; snap: SubjectSnapshot; urls: Map<string, string>; editing: boolean;
   onEdit: () => void; onDone: () => void;
 }) {
   const port = useData();
@@ -295,7 +286,6 @@ function PostitNote({ block, rev, snap, unit, urls, editing, onEdit, onDone }: {
     <div className={`pi-note ${editing ? 'editing' : ''} ${drop.over ? 'drop-over' : ''}`} tabIndex={editing ? -1 : 0} aria-label="포스트잇" data-block={block.id}
       onClick={() => { if (!editing) onEdit(); }} onKeyDown={(e) => { if (!editing && e.key === 'Enter' && e.target === e.currentTarget) onEdit(); }}
       {...(editing ? {} : drop.handlers)}>
-      <NoteHead unit={unit} />
       {editing
         ? <BodyEditor initial={withLooseFirst(markdown, loose)} resolve={resolve} onUpload={upload} onCommit={commit} />
         : <NoteView markdown={markdown} loose={loose} resolve={resolve} />}
