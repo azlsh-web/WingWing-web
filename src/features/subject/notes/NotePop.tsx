@@ -36,7 +36,12 @@ export function NotePop({ root, snap, urls }: { root: RefObject<HTMLElement | nu
   const state = useNotePop();
   const placed = usePlacedNotes();
   const box = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState<{ left: number; top: number; up: boolean } | null>(null);
+  // 어느 창의 자리인지(key)도 같이 — 자리를 잡기 전에는 목록을 그리지 않는다.
+  // 먼저 그리면 입력칸이 숨은 창(본문 맨 아래 기본 자리)에서 포커스를 받으려다 실패하거나, 그 자리로 화면이 튄다
+  const [pos, setPos] = useState<{ key: string; left: number; top: number; up: boolean } | null>(null);
+  const key = !state ? '' : state.anchor
+    ? `${state.anchor.blockId}:${state.anchor.occurrence}:${state.anchor.quote}:${state.adding ? 'new' : ''}`
+    : `unit:${state.nodeId}`;
 
   // 자리 잡기: 열 때, 그리고 본문이 다시 흐르거나(창 크기·그림 로드) 창 안 글이 늘어날 때
   useLayoutEffect(() => {
@@ -48,19 +53,21 @@ export function NotePop({ root, snap, urls }: { root: RefObject<HTMLElement | nu
       if (!t) return;
       const { rect: r } = t;
       const base = el.getBoundingClientRect();
-      // 위에 띄울 자리가 본문 안에 없으면(맨 위 문구) 아래로
-      const up = t.up && r.top - base.top >= (box.current?.offsetHeight ?? 0) + GAP;
+      // 위에 띄울 자리가 지금 보이는 칸 안에 없으면(맨 위 문구, 포스트잇이 많아 창이 길 때) 아래로 — 화면 위로 잘리지 않게
+      const visibleTop = Math.max(base.top, el.closest<HTMLElement>('.col-scroll')?.getBoundingClientRect().top ?? 0);
+      const up = t.up && r.top - visibleTop >= (box.current?.offsetHeight ?? 0) + GAP;
       const width = box.current?.offsetWidth ?? 320;
       const left = Math.min(Math.max((t.right ? r.right - width : r.left) - base.left, 0), Math.max(base.width - width, 0));
-      setPos({ left, top: (up ? r.top : r.bottom) - base.top + (up ? -GAP : GAP), up });
+      setPos({ key, left, top: (up ? r.top : r.bottom) - base.top + (up ? -GAP : GAP), up });
     };
     const schedule = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(place); };
     place();
     const ro = new ResizeObserver(schedule);
     ro.observe(el);
+    if (box.current) ro.observe(box.current); // 창 안 글이 늘면(폰은 위로 띄울 자리가 모자랄 수 있다) 다시
     window.addEventListener('resize', schedule);
     return () => { cancelAnimationFrame(frame); ro.disconnect(); window.removeEventListener('resize', schedule); };
-  }, [root, state]);
+  }, [root, state, key]);
 
   // 바깥을 누르면 닫는다. 쓰던 칸은 먼저 blur로 저장시킨다(지워지는 칸은 blur가 오지 않는다).
   // 펜 도구줄은 같이 뜨는 짝이라 눌러도 닫지 않는다. 밑줄을 누르면 NoteAnchors가 그 문구 창을 다시 연다
@@ -86,13 +93,13 @@ export function NotePop({ root, snap, urls }: { root: RefObject<HTMLElement | nu
   }, [state]);
 
   if (!state) return null;
+  const ready = pos?.key === key;
   const anchor = state.anchor;
   const filter = anchor ? (n: UserNote) => sameAnchor(anchor, n) : (n: UserNote) => !placed.has(n.id);
-  const key = anchor ? `${anchor.blockId}:${anchor.occurrence}:${anchor.quote}:${state.adding ? 'new' : ''}` : `unit:${state.nodeId}`;
   return (
-    <div ref={box} className={`note-pop ${pos?.up ? 'up' : ''}`} role="dialog" aria-label="포스트잇"
-      style={pos ? { left: pos.left, top: pos.top } : { visibility: 'hidden' }}>
-      <NoteList key={key} snap={snap} nodeId={state.nodeId} anchor={anchor} adding={state.adding} filter={filter} legacy={!anchor} urls={urls} />
+    <div ref={box} className={`note-pop ${ready && pos.up ? 'up' : ''}`} role="dialog" aria-label="포스트잇"
+      style={ready ? { left: pos.left, top: pos.top } : { visibility: 'hidden', left: 0, top: 0 }}>
+      {ready && <NoteList key={key} snap={snap} nodeId={state.nodeId} anchor={anchor} adding={state.adding} filter={filter} legacy={!anchor} urls={urls} />}
     </div>
   );
 }

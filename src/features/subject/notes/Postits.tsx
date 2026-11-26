@@ -38,6 +38,8 @@ function BodyEditor({ initial, placeholder, resolve, onUpload, onCommit }: {
   const keys = useRef(start.keys);
   const [keyList, setKeyList] = useState(start.keys); // 그리기용 (ref는 저장할 때 최신 값)
   const area = useRef<HTMLTextAreaElement>(null);
+  // 열자마자 쓸 수 있게 — 창이 자리를 잡은 뒤에만 그려지므로 여기서 포커스, 화면은 움직이지 않게
+  useEffect(() => { area.current?.focus({ preventScroll: true }); }, []);
   const caret = useRef<number | null>(null);
   const done = useRef(false);
   const uploading = useRef(0);
@@ -82,7 +84,7 @@ function BodyEditor({ initial, placeholder, resolve, onUpload, onCommit }: {
   const shown = [...new Set([...text.matchAll(LABEL_IN_TEXT)].map((m) => Number(m[1])))].filter((n) => keyList[n - 1]);
   return (
     <div className="pi-editor" {...drop.handlers}>
-      <textarea ref={area} className="pi-input" autoFocus rows={3} value={text} placeholder={placeholder} aria-label="포스트잇 내용"
+      <textarea ref={area} className="pi-input" rows={3} value={text} placeholder={placeholder} aria-label="포스트잇 내용"
         onChange={(e) => change(e.target.value)} onBlur={() => finish(false)}
         onKeyDown={(e) => {
           if (e.key === 'Escape') finish(true);
@@ -111,8 +113,8 @@ function NoteView({ markdown, loose, resolve }: { markdown: string; loose: strin
   return <Markdown markdown={withLooseFirst(markdown, loose)} resolveAsset={resolve} />;
 }
 
-/** 모서리 🖼(그림 고르기, 폰)·🗑(두 번 눌러 지우기) */
-function NoteTools({ onPick, onRemove, canPick }: { onPick: (f: File | null) => void; onRemove: () => void; canPick: boolean }) {
+/** 모서리 ＋(같은 자리에 한 장 더, 늘 보임)·🖼(그림 고르기, 폰)·🗑(두 번 눌러 지우기) */
+function NoteTools({ onAdd, onPick, onRemove, canPick }: { onAdd: () => void; onPick: (f: File | null) => void; onRemove: () => void; canPick: boolean }) {
   const [confirm, setConfirm] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   return (
@@ -128,6 +130,10 @@ function NoteTools({ onPick, onRemove, canPick }: { onPick: (f: File | null) => 
       <button className={`pi-del ${confirm ? 'confirm' : ''}`} aria-label={confirm ? '정말 지우기' : '포스트잇 지우기'} title={confirm ? '한 번 더 누르면 지워요' : '지우기'}
         onClick={(e) => { e.stopPropagation(); if (confirm) onRemove(); else setConfirm(true); }}>
         {confirm ? '지우기?' : <Trash2 size={13} aria-hidden />}
+      </button>
+      {/* ＋: 같은 자리(문구·단원)에 한 장 더 — 늘 보이고 맨 오른쪽 끝 */}
+      <button className="pi-del pi-add" aria-label="여기에 포스트잇 하나 더" title="포스트잇 하나 더" onClick={(e) => { e.stopPropagation(); onAdd(); }}>
+        <Plus size={14} aria-hidden />
       </button>
     </div>
   );
@@ -166,7 +172,6 @@ export function NoteList({ snap, nodeId, anchor, adding: startAdding, filter, le
   const mine = useNotes(snap.subject.id);
   const toast = useToast();
   const { canEdit } = useSubjectView();
-  const unit = snap.nodes.find((n) => n.id === nodeId)?.label ?? '';
 
   // 예전 콘텐츠 블록 포스트잇: 관리자만 (열람자에게 남의 메모가 보이지 않게)
   const postits = legacy && canEdit ? snap.blocks.filter((b) => b.nodeId === nodeId && b.kind === 'postit').sort(comparePosition) : [];
@@ -179,27 +184,30 @@ export function NoteList({ snap, nodeId, anchor, adding: startAdding, filter, le
     catch { toast('포스트잇을 저장하지 못했어요.', 'error'); }
   }
 
+  // ＋: 같은 자리에 한 장 더. 고치던 칸은 먼저 닫는다(blur로 저장)
+  const add = () => { setEditing(null); setAdding(true); };
+
   return (
     <div className="pi">
       {notes.map((n) => (
         <MyNote key={n.id} note={n} lost={!anchor} editing={editing === n.id} onEdit={() => setEditing(n.id)} onDone={() => setEditing(null)}
-          onUpload={mine.uploadImage} onSave={(patch) => mine.update(n.id, patch)} onRemove={() => mine.remove(n.id)} />
+          onUpload={mine.uploadImage} onSave={(patch) => mine.update(n.id, patch)} onRemove={() => mine.remove(n.id)} onAdd={add} />
       ))}
       {postits.map((b) => (
         <PostitNote key={b.id} block={b} rev={snap.revisions[b.id]} snap={snap} urls={urls} editing={editing === b.id}
-          onEdit={() => setEditing(b.id)} onDone={() => setEditing(null)} />
+          onEdit={() => setEditing(b.id)} onDone={() => setEditing(null)} onAdd={add} />
       ))}
-      {adding
-        ? <NewNote subjectId={snap.subject.id} placeholder={anchor ? '이 문구에 붙일 메모를 적어요 (그림은 Ctrl+V)' : '내 말로 정리하거나, 설명이 마음에 안 들면 여기에 고쳐 적어요 (그림은 Ctrl+V)'}
-            onUpload={mine.uploadImage} onCommit={(t, m) => void create(t, m)} />
-        : <button className="pi-new" onClick={() => setAdding(true)} aria-label={`${unit}에 포스트잇 붙이기`} title="포스트잇 붙이기"><Plus size={18} aria-hidden /></button>}
+      {/* 아직 한 장도 없으면 바로 입력칸 (＋는 포스트잇 오른쪽 위에 있다) */}
+      {(adding || (!notes.length && !postits.length))
+        && <NewNote subjectId={snap.subject.id} placeholder={anchor ? '이 문구에 붙일 메모를 적어요 (그림은 Ctrl+V)' : '내 말로 정리하거나, 설명이 마음에 안 들면 여기에 고쳐 적어요 (그림은 Ctrl+V)'}
+            onUpload={mine.uploadImage} onCommit={(t, m) => void create(t, m)} />}
     </div>
   );
 }
 
 /** 내 포스트잇 한 장 (개인 메모) */
-function MyNote({ note, lost, editing, onEdit, onDone, onUpload, onSave, onRemove }: {
-  note: UserNote; lost: boolean; editing: boolean; onEdit: () => void; onDone: () => void;
+function MyNote({ note, lost, editing, onEdit, onDone, onUpload, onSave, onRemove, onAdd }: {
+  note: UserNote; lost: boolean; editing: boolean; onEdit: () => void; onDone: () => void; onAdd: () => void;
   onUpload: (f: File) => Promise<string>; onSave: (patch: { markdown?: string; mediaPaths?: string[] }) => Promise<void>; onRemove: () => Promise<void>;
 }) {
   const toast = useToast();
@@ -230,21 +238,22 @@ function MyNote({ note, lost, editing, onEdit, onDone, onUpload, onSave, onRemov
     <div className={`pi-note ${editing ? 'editing' : ''} ${drop.over ? 'drop-over' : ''}`} tabIndex={editing ? -1 : 0} aria-label="포스트잇" data-note={note.id}
       onClick={() => { if (!editing) onEdit(); }} onKeyDown={(e) => { if (!editing && e.key === 'Enter' && e.target === e.currentTarget) onEdit(); }}
       {...(editing ? {} : drop.handlers)}>
+      {/* 도구는 맨 앞에 두고 오른쪽으로 띄운다(float) — 글이 ＋ 밑으로 들어가지 않고 옆으로 흐른다 */}
+      {!editing && <NoteTools onAdd={onAdd} canPick onPick={drop.pick} onRemove={() => void onRemove().catch(() => toast('지우지 못했어요.', 'error'))} />}
       {lost && <LostQuote quote={note.quote} />}
       {editing
         ? <BodyEditor initial={withLooseFirst(note.markdown, loose)} resolve={resolve} onCommit={commit}
             onUpload={async (f) => { const p = await onUpload(f); setExtra((x) => [...x, p]); return p; }} />
         : <NoteView markdown={note.markdown} loose={loose} resolve={resolve} />}
       {drop.busy && <p className="pi-busy" role="status">그림 올리는 중…</p>}
-      {!editing && <NoteTools canPick onPick={drop.pick} onRemove={() => void onRemove().catch(() => toast('지우지 못했어요.', 'error'))} />}
     </div>
   );
 }
 
 /** 예전 관리자 포스트잇 (콘텐츠 블록): 모양은 같고, 그림은 과목 그림(assets)으로 올린다 */
-function PostitNote({ block, rev, snap, urls, editing, onEdit, onDone }: {
+function PostitNote({ block, rev, snap, urls, editing, onEdit, onDone, onAdd }: {
   block: ContentBlock; rev?: BlockRevision; snap: SubjectSnapshot; urls: Map<string, string>; editing: boolean;
-  onEdit: () => void; onDone: () => void;
+  onEdit: () => void; onDone: () => void; onAdd: () => void;
 }) {
   const port = useData();
   const refresh = useRefreshSubject();
@@ -286,11 +295,11 @@ function PostitNote({ block, rev, snap, urls, editing, onEdit, onDone }: {
     <div className={`pi-note ${editing ? 'editing' : ''} ${drop.over ? 'drop-over' : ''}`} tabIndex={editing ? -1 : 0} aria-label="포스트잇" data-block={block.id}
       onClick={() => { if (!editing) onEdit(); }} onKeyDown={(e) => { if (!editing && e.key === 'Enter' && e.target === e.currentTarget) onEdit(); }}
       {...(editing ? {} : drop.handlers)}>
+      {!editing && <NoteTools onAdd={onAdd} canPick={!!rev} onPick={drop.pick} onRemove={() => void remove()} />}
       {editing
         ? <BodyEditor initial={withLooseFirst(markdown, loose)} resolve={resolve} onUpload={upload} onCommit={commit} />
         : <NoteView markdown={markdown} loose={loose} resolve={resolve} />}
       {drop.busy && <p className="pi-busy" role="status">그림 올리는 중…</p>}
-      {!editing && <NoteTools canPick={!!rev} onPick={drop.pick} onRemove={() => void remove()} />}
     </div>
   );
 }
