@@ -350,6 +350,8 @@ export type UserNote = {
   markdown: string;
   /** 붙인 그림의 Storage 경로 "<subject_id>/notes/<user_id>/<uuid>" (서버가 정한다). 과목 그림(assets)과 섞지 않는다 */
   mediaPaths?: string[];
+  /** 종이 색 (펜과 같은 4가지). 없으면 노랑 */
+  color?: MarkColor;
   createdAt: IsoDateTime;
   updatedAt: IsoDateTime;
 };

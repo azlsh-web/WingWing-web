@@ -1,13 +1,12 @@
 /**
- * 포스트잇 창 하나: 본문 문구(점선 밑줄) 바로 옆, 또는 단원 제목 📝 옆에 뜬다.
- * 여는 곳(밑줄 누르기·펜툴 [포스트잇으로]·제목 📝)과 그리는 곳(NotePop)이 서로 다른 컴포넌트라 작은 저장소로 잇는다.
- * - anchor가 있으면: 그 문구에 붙은 포스트잇들. adding이면 빈 입력칸을 연다(적기 전에는 저장하지 않는다).
- * - anchor가 없으면: 그 단원의 문구 없는 포스트잇(＋로 붙인 것, 본문을 다시 써서 문구를 못 찾는 것).
+ * 포스트잇 화면 상태 — 여는 곳(밑줄·펜툴·단원 제목 📝＋)과 그리는 곳(NoteBoard)이 서로 다른 컴포넌트라 작은 저장소로 잇는다.
+ * - 펼침·끌어 옮긴 자리: 포스트잇마다 이 기기에 기억한다(브라우저 저장소). 처음 보는 포스트잇은 접힌 채.
+ * - 새로 쓰는 포스트잇(draft): 적기 전에는 저장하지 않는다. 다 적고 벗어나면 저장되고, 펼친 채·같은 자리로 이어진다.
+ * - 앞뒤 순서: 마지막에 만진 포스트잇이 맨 위.
  */
 import { useSyncExternalStore } from 'react';
-import type { Id, NoteAnchor } from '../../../types/schema';
-
-export type NotePopState = { nodeId: Id; anchor?: NoteAnchor; adding?: boolean };
+import type { Id, MarkColor, NoteAnchor } from '../../../types/schema';
+import { PEN_COLORS } from './pen';
 
 const store = <T,>(initial: T) => {
   let value = initial;
@@ -20,18 +19,69 @@ const store = <T,>(initial: T) => {
   };
 };
 
-const pop = store<NotePopState | null>(null);
-export const openNotePop = (next: NotePopState | null) => pop.set(next);
-export const useNotePop = pop.use;
-
-/** 본문에서 문구를 찾아 밑줄을 그린 포스트잇 id (NoteAnchors가 채운다). 여기 없는 내 포스트잇은 단원 제목 📝로 모인다 */
-const placed = store<ReadonlySet<Id>>(new Set());
-export const setPlacedNotes = (ids: ReadonlySet<Id>) => {
-  const prev = placed.get();
-  if (prev.size === ids.size && [...ids].every((id) => prev.has(id))) return; // 같으면 다시 그리지 않는다
-  placed.set(ids);
+// ── 펼침·자리 (포스트잇 id → 상태). dx·dy는 기본 자리(깃발 옆)에서 끌어 옮긴 만큼
+export type NoteUi = { open?: boolean; dx?: number; dy?: number };
+const UI_KEY = 'wingwing:postit-ui';
+const loadUi = (): Record<string, NoteUi> => {
+  try { return JSON.parse(localStorage.getItem(UI_KEY) ?? '{}') as Record<string, NoteUi>; } catch { return {}; }
 };
-export const usePlacedNotes = placed.use;
+const ui = store<Record<string, NoteUi>>(loadUi());
+const saveUi = (next: Record<string, NoteUi>) => {
+  ui.set(next);
+  try { localStorage.setItem(UI_KEY, JSON.stringify(next)); } catch { /* 저장 못 해도 이번에는 쓴다 */ }
+};
+export const useNoteUi = ui.use;
+export const getNoteUi = ui.get;
+export const setNoteUi = (id: string, patch: NoteUi) => saveUi({ ...ui.get(), [id]: { ...ui.get()[id], ...patch } });
+/** 여러 장을 한꺼번에 접거나 편다 (단원 📝, 밑줄 누르기) */
+export const setNotesOpen = (ids: string[], open: boolean) => {
+  const next = { ...ui.get() };
+  for (const id of ids) next[id] = { ...next[id], open };
+  saveUi(next);
+};
+export const forgetNoteUi = (id: string) => {
+  const next = { ...ui.get() };
+  delete next[id];
+  saveUi(next);
+};
+
+// ── 새로 쓰는 포스트잇 (한 번에 하나)
+/** token: 새 칸마다 다른 번호 — 앞 칸을 저장하는 사이 새 칸이 열려도 앞 칸이 새 칸을 닫지 않게 */
+export type NoteDraft = { token: number; nodeId: Id; anchor?: NoteAnchor; color: MarkColor; dx?: number; dy?: number };
+const draft = store<NoteDraft | null>(null);
+let tokens = 0;
+export const useNoteDraft = draft.use;
+export const getNoteDraft = draft.get;
+export const startNoteDraft = (at: { nodeId: Id; anchor?: NoteAnchor }) => {
+  // 쓰던 포스트잇이 있으면 먼저 벗어나 저장시킨다 (새 칸이 그 칸을 지우기 전에)
+  const a = document.activeElement;
+  if (a instanceof HTMLElement && a.closest('.note-layer')) a.blur();
+  draft.set({ ...at, token: ++tokens, color: lastColor() });
+};
+export const patchNoteDraft = (patch: Partial<NoteDraft>) => { const d = draft.get(); if (d) draft.set({ ...d, ...patch }); };
+/** token을 주면 그 칸일 때만 닫는다 */
+export const endNoteDraft = (token?: number) => { if (token === undefined || draft.get()?.token === token) draft.set(null); };
+/** 새 포스트잇 칸의 id 대신 쓰는 열쇠 (앞뒤 순서·끌기) */
+export const DRAFT_ID = 'draft';
+
+// ── 마지막에 고른 종이 색: 다음 새 포스트잇도 그 색으로
+const COLOR_KEY = 'wingwing:postit-color';
+export const lastColor = (): MarkColor => {
+  try {
+    const c = localStorage.getItem(COLOR_KEY);
+    return PEN_COLORS.includes(c as MarkColor) ? (c as MarkColor) : 'yellow';
+  } catch { return 'yellow'; }
+};
+export const rememberColor = (c: MarkColor) => { try { localStorage.setItem(COLOR_KEY, c); } catch { /* 이번에만 */ } };
+
+// ── 앞뒤 순서: 뒤에 있을수록 위
+const front = store<string[]>([]);
+export const useNoteFront = front.use;
+export const bringNoteToFront = (id: string) => {
+  const list = front.get();
+  if (list[list.length - 1] === id) return;
+  front.set([...list.filter((x) => x !== id), id]);
+};
 
 export const sameAnchor = (a: NoteAnchor, b: { blockId?: Id; quote?: string; occurrence?: number }) =>
   a.blockId === b.blockId && a.quote === b.quote && a.occurrence === b.occurrence;

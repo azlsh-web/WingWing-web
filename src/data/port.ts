@@ -2,7 +2,7 @@
  * DataPort — UI가 데이터에 접근하는 유일한 길. mock(IndexedDB)과 Supabase가 같은 계약을 구현한다.
  * 소유: Lead. 메서드를 바꾸거나 추가하려면 `제안:`.
  */
-import type { MyQuizInput, PresenceWhere, QuizReport, QuizRequest, QuizShare, UserNote, NoteAnchor,
+import type { MyQuizInput, PresenceWhere, QuizReport, QuizRequest, QuizShare, UserNote, NoteAnchor, MarkColor,
   AIApplyJob,
   ApplyPlan,
   Asset,
@@ -29,6 +29,8 @@ export type NewSubjectInput = Pick<Subject, 'name' | 'schedule'> & Partial<Pick<
   };
 
 export type SubjectPatch = Partial<Pick<Subject, SubjectFields>>;
+/** 포스트잇 고치기: 안 준 칸은 그대로 */
+export type NotePatch = { markdown?: string; mediaPaths?: string[]; color?: MarkColor };
 
 export interface DataPort {
   currentUserId(): Promise<Id>;
@@ -94,9 +96,9 @@ export interface DataPort {
 
   // 내 포스트잇 (개인 메모, user_notes) — 현재 사용자 것만
   listNotes(subjectId: Id): Promise<UserNote[]>;
-  addNote(input: { subjectId: Id; nodeId: Id; markdown: string; anchor?: NoteAnchor; mediaPaths?: string[] }): Promise<UserNote>;
+  addNote(input: { subjectId: Id; nodeId: Id; markdown: string; anchor?: NoteAnchor; mediaPaths?: string[]; color?: MarkColor }): Promise<UserNote>;
   /** 안 준 칸은 그대로. mediaPaths에서 빠진 그림은 파일도 지운다 */
-  updateNote(id: Id, patch: { markdown?: string; mediaPaths?: string[] }): Promise<UserNote>;
+  updateNote(id: Id, patch: NotePatch): Promise<UserNote>;
   /** 포스트잇 그림 올리기 → Storage 경로. 경로를 addNote·updateNote의 mediaPaths에 넣어야 메모에 붙는다 */
   uploadNoteImage(subjectId: Id, blob: Blob): Promise<string>;
   /** 포스트잇 그림 화면용 URL. 못 받으면 '' */

@@ -140,6 +140,8 @@ export async function listNotes(subjectId: string, user: AppUser) {
 /** 내 포스트잇 그림 폴더 — 과목 그림(assets)과 따로, 사람마다 */
 export const noteFolder = (subjectId: string, userId: string) => `${subjectId}/notes/${userId}/`;
 const MAX_NOTE_IMAGES = 10;
+/** 포스트잇 종이 색 = 펜 색 (DB check와 같은 목록) */
+const NOTE_COLORS = ["yellow", "green", "blue", "pink"] as const;
 
 /** 그림 경로 목록: 내 폴더 안의 것만 받는다 (남의 파일·과목 그림을 내 메모에 끼워 지우지 못하게) */
 function mediaPaths(value: unknown, folder: string): string[] {
@@ -176,6 +178,7 @@ export async function createNote(subjectId: string, body: unknown, user: AppUser
     occurrence: input.block_id == null || input.quote == null ? null : intField(input.occurrence, "occurrence"),
     markdown: rawText(input.markdown, "markdown", 20000),
     ...(input.media_paths !== undefined && { media_paths: mediaPaths(input.media_paths, noteFolder(subject.id, user.id)) }),
+    ...(input.color != null && { color: oneOf(input.color, "color", NOTE_COLORS) }),
     subject_id: subject.id,
     user_id: user.id,
   };
@@ -196,12 +199,13 @@ export async function updateNote(id: string, body: unknown, user: AppUser) {
   const oldPaths = [...(before.media_paths ?? [])];
   const patch: Row = { updated_at: new Date().toISOString() };
   if (input.markdown !== undefined) patch.markdown = rawText(input.markdown, "markdown", 20000);
+  if (input.color !== undefined) patch.color = oneOf(input.color, "color", NOTE_COLORS);
   const media = input.media_paths === undefined ? undefined : mediaPaths(input.media_paths, noteFolder(before.subject_id, user.id));
   if (media) {
     await verifyUploaded(media.filter((p) => !oldPaths.includes(p)), "image"); // 새로 붙인 그림만 본다
     patch.media_paths = media;
   }
-  if (input.markdown === undefined && !media) throw new HttpError(400, "markdown·media_paths 중 하나는 있어야 합니다.");
+  if (input.markdown === undefined && !media && input.color === undefined) throw new HttpError(400, "markdown·media_paths·color 중 하나는 있어야 합니다.");
   const { data, error } = await db.from("user_notes").update(patch).eq("id", noteId).eq("user_id", user.id).select("*").maybeSingle();
   if (error) throwDatabaseError(error);
   if (!data) throw new HttpError(404, "Note not found");

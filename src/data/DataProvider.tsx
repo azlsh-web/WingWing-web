@@ -2,9 +2,9 @@
 import { QueryClient, QueryClientProvider, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { requireSupabase } from '../config/supabase';
-import type { Id, NoteAnchor, QuizAttempt, QuizUserState, SubjectSnapshot, UserNote } from '../types/schema';
+import type { Id, MarkColor, NoteAnchor, QuizAttempt, QuizUserState, SubjectSnapshot, UserNote } from '../types/schema';
 import { createHttpPort } from './http/httpPort';
-import type { DataPort } from './port';
+import type { DataPort, NotePatch } from './port';
 import { trackBusy } from './busy';
 import { markOps } from './markOps';
 import { createMockPort } from './mock/mockPort';
@@ -84,13 +84,20 @@ export function useNotes(subjectId: Id) {
   const edit = (fn: (list: UserNote[]) => UserNote[]) => client.setQueryData<UserNote[]>(key, (list) => fn(list ?? []));
   return {
     notes: query.data ?? [],
-    add: async (nodeId: Id, markdown: string, anchor?: NoteAnchor, mediaPaths?: string[]) => {
-      const made = await port.addNote({ subjectId, nodeId, markdown, anchor, mediaPaths });
+    /** 만든 포스트잇을 돌려준다 (새 id로 펼침·자리를 이어 받게) */
+    add: async (nodeId: Id, markdown: string, anchor?: NoteAnchor, mediaPaths?: string[], color?: MarkColor) => {
+      const made = await port.addNote({ subjectId, nodeId, markdown, anchor, mediaPaths, color });
       edit((list) => [...list.filter((n) => n.id !== made.id), made]);
+      return made;
     },
-    update: async (id: Id, patch: { markdown?: string; mediaPaths?: string[] }) => {
-      const saved = await port.updateNote(id, patch);
-      edit((list) => list.map((n) => (n.id === id ? saved : n)));
+    update: async (id: Id, patch: NotePatch) => {
+      // 색처럼 바로 보여야 하는 칸은 먼저 화면에 반영하고, 못 저장하면 되돌린다
+      const before = client.getQueryData<UserNote[]>(key);
+      if (patch.color) edit((list) => list.map((n) => (n.id === id ? { ...n, color: patch.color } : n)));
+      try {
+        const saved = await port.updateNote(id, patch);
+        edit((list) => list.map((n) => (n.id === id ? saved : n)));
+      } catch (e) { client.setQueryData(key, before); throw e; }
     },
     /** 그림을 올리고 경로를 돌려준다 (메모에 붙이는 건 add·update) */
     uploadImage: (blob: Blob) => port.uploadNoteImage(subjectId, blob),

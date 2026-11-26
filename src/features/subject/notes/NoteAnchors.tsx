@@ -1,13 +1,13 @@
 /**
  * 포스트잇 주석: 펜툴로 고른 문구에 붙인 내 포스트잇은 본문 그 문구에 점선 밑줄로 보인다.
  * 펜 표시처럼 CSS Custom Highlight로만 칠한다 — 본문 DOM·콘텐츠는 그대로.
- * 밑줄을 짧게 누르면 그 문구 옆에 포스트잇 창(NotePop)이 뜨고, 포스트잇에 마우스를 올리면 밑줄이 진해진다.
- * 포스트잇을 지우면 같은 행이라 밑줄도 사라진다. 문구를 못 찾은 포스트잇은 단원 제목 📝로 모인다(setPlacedNotes).
+ * 밑줄을 짧게 누르면 그 문구의 포스트잇이 펼쳐지고(다 펼쳐져 있으면 접힌다), 포스트잇·깃발에 마우스를 올리면 밑줄이 진해진다.
+ * 포스트잇을 지우면 같은 행이라 밑줄도 사라진다. 깃발·펼친 자리는 NoteBoard가 그린다.
  */
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useNotes } from '../../../data/DataProvider';
 import type { Id } from '../../../types/schema';
-import { openNotePop, setPlacedNotes } from './noteStore';
+import { bringNoteToFront, getNoteUi, sameAnchor, setNotesOpen } from './noteStore';
 import { rangeFor, spanOf, textNodes } from './pen';
 
 const BASE = 'note-anchor';
@@ -39,7 +39,6 @@ export function NoteAnchors({ root, subjectId }: { root: RefObject<HTMLElement |
         if (range) out.push({ id: n.id, range });
       }
       painted.current = out;
-      setPlacedNotes(new Set(out.map((p) => p.id)));
       CSS.highlights.set(BASE, new Highlight(...out.filter((p) => p.id !== hot).map((p) => p.range)));
       CSS.highlights.set(HOT, new Highlight(...out.filter((p) => p.id === hot).map((p) => p.range)));
     };
@@ -52,7 +51,6 @@ export function NoteAnchors({ root, subjectId }: { root: RefObject<HTMLElement |
 
   useEffect(() => () => {
     if (canPaint()) { CSS.highlights.delete(BASE); CSS.highlights.delete(HOT); }
-    setPlacedNotes(new Set());
   }, []);
 
   // 밑줄 위 마우스·누르기: Highlight는 이벤트를 받지 않아 좌표로 찾는다
@@ -65,8 +63,8 @@ export function NoteAnchors({ root, subjectId }: { root: RefObject<HTMLElement |
           if (x >= r.left && x <= r.right && y >= r.top - 2 && y <= r.bottom + 4) return p.id;
       return null;
     };
-    // 포스트잇 창도 본문(.read) 안에 있다 — 창 안에서는 밑의 밑줄을 찾지 않는다
-    const inPop = (e: Event) => !!(e.target as Element).closest?.('.note-pop');
+    // 포스트잇 층도 본문(.read) 안에 있다 — 포스트잇·깃발 위에서는 밑의 밑줄을 찾지 않는다
+    const inPop = (e: Event) => !!(e.target as Element).closest?.('.note-layer > *');
     const onMove = (e: MouseEvent) => {
       if (inPop(e)) { el.style.cursor = ''; return; }
       const id = hit(e.clientX, e.clientY);
@@ -79,7 +77,14 @@ export function NoteAnchors({ root, subjectId }: { root: RefObject<HTMLElement |
       if (!window.getSelection()?.isCollapsed) return; // 글자를 고르던 중이면 펜툴 차례 (짧게 누르기만 창을 연다)
       const id = hit(e.clientX, e.clientY);
       const n = id && notesRef.current.find((x) => x.id === id);
-      if (n && n.nodeId && n.blockId && n.quote && n.occurrence != null) openNotePop({ nodeId: n.nodeId, anchor: { blockId: n.blockId, quote: n.quote, occurrence: n.occurrence } });
+      if (!n || !n.blockId || !n.quote || n.occurrence == null) return;
+      // 같은 문구에 붙은 포스트잇을 한꺼번에: 하나라도 접혀 있으면 모두 펴고, 다 펴져 있으면 접는다
+      const anchor = { blockId: n.blockId, quote: n.quote, occurrence: n.occurrence };
+      const ids = notesRef.current.filter((x) => sameAnchor(anchor, x)).map((x) => x.id);
+      const ui = getNoteUi();
+      const open = ids.some((x) => !ui[x]?.open);
+      setNotesOpen(ids, open);
+      if (open) ids.forEach(bringNoteToFront);
     };
     // 포스트잇에 마우스를 올리면 그 밑줄을 진하게
     const onOver = (e: MouseEvent) => {

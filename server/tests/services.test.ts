@@ -281,6 +281,12 @@ describe("자기 기록", () => {
     await expect(subjects.signedUrl(PUB, { path }, admin)).resolves.toBe(`signed:${path}`);
     await expect(subjects.signedUrl(PUB, { path: `${PUB}/notes/${ADMIN}/a` }, viewer)).rejects.toMatchObject({ statusCode: 403 });
   });
+  test("포스트잇 색: 4가지만, 색만 바꿔도 된다", async () => {
+    tables.user_notes = [{ id: "99999999-9999-4999-8999-999999999999", user_id: USER, subject_id: PUB, markdown: "a" }];
+    await expect(records.updateNote("99999999-9999-4999-8999-999999999999", { color: "pink" }, viewer)).resolves.toMatchObject({ markdown: "a", color: "pink" });
+    await expect(records.updateNote("99999999-9999-4999-8999-999999999999", { color: "red" }, viewer)).rejects.toMatchObject({ statusCode: 400 });
+    await expect(records.createNote(PUB, { markdown: "b", color: "blue" }, viewer)).resolves.toMatchObject({ color: "blue" });
+  });
   test("남의 포스트잇은 못 고친다", async () => {
     tables.user_notes = [{ id: "99999999-9999-4999-8999-999999999999", user_id: ADMIN, markdown: "a" }];
     await expect(records.updateNote("99999999-9999-4999-8999-999999999999", { markdown: "b" }, viewer)).rejects.toMatchObject({ statusCode: 404 });

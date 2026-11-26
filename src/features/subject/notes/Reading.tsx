@@ -13,8 +13,8 @@ import { UnitEdit, UnitHistory, UnitTitle } from './Edit';
 import { MediaList, useAddImageToBlock } from '../images';
 import { PenTool } from './PenTool';
 import { NoteAnchors } from './NoteAnchors';
-import { NotePop, UnitNoteButton } from './NotePop';
-import { openNotePop } from './noteStore';
+import { NoteBoard, UnitNoteTools } from './NoteBoard';
+import { endNoteDraft } from './noteStore';
 import { useListen } from './Listen';
 import { useSubjectView } from './view';
 import { PetFace } from './Pet';
@@ -169,8 +169,8 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, focus
     return () => targets.forEach((el) => el.classList.remove('quiz-peek-item'));
   }, [highlightKey]);
 
-  // 범위를 바꾸거나 과목을 나가면 포스트잇 창을 닫는다 (창은 과목 밖 저장소에 있다)
-  useEffect(() => () => openNotePop(null), [scopeKey, snap.subject.id]);
+  // 범위를 바꾸거나 과목을 나가면 쓰던 새 포스트잇 칸을 닫는다 (칸은 과목 밖 저장소에 있다). 펼친 포스트잇은 기억한 대로 둔다
+  useEffect(() => () => endNoteDraft(), [scopeKey, snap.subject.id]);
 
 
   return (
@@ -188,14 +188,14 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, focus
       })}
       <PenTool root={root} snap={snap} onPostit={onActiveUnit} />
       <NoteAnchors root={root} subjectId={snap.subject.id} />
-      <NotePop root={root} snap={snap} urls={urls} />
+      <NoteBoard root={root} snap={snap} urls={urls} />
       {listen.node}
       {listen.jump}
     </div>
   );
 }
 
-/** 블록 하나(브릿지 또는 개념 Box)와 그 오른쪽 바깥 세로 도구 줄: ✏️ 고치기 · 🕘 버전 기록 (포스트잇은 제목 📝·문구 옆 창) */
+/** 블록 하나(브릿지 또는 개념 Box)와 그 오른쪽 바깥 세로 도구 줄: ✏️ 고치기 · 🕘 버전 기록 (포스트잇은 상자 가장자리 깃발 — NoteBoard) */
 function BlockFrame({ node, rev, part, subjectId, urls, onActive, onListen, withTitle = true, children }: {
   node: TreeNode; rev?: BlockRevision; part: 'bridge' | 'concept' | 'item' | 'supplement'; subjectId: Id; urls: Map<string, string>;
   /** ✏️에서 단원 제목도 고칠지 (v2 항목은 첫 항목에서만) */
@@ -275,7 +275,7 @@ function ConceptBox({ node, concept, snap, urls, onActive }: {
     <article className={`read-box ${add.over ? 'drop-over' : ''}`} data-unit={node.id} tabIndex={-1} onClick={onActive} {...add.handlers}>
       <header className="read-box-head">
         <UnitTitle node={node} excluded={concept && isExcluded(concept.markdown) ? 'all' : undefined} />
-        <UnitNoteButton snap={snap} nodeId={node.id} label={node.label} />
+        <UnitNoteTools snap={snap} nodeId={node.id} label={node.label} />
       </header>
       {concept ? (
         <>
@@ -351,7 +351,7 @@ function ItemsBox({ unit, snap, urls, onActive, onListen }: {
     <article className={`read-box read-items ${add.over ? 'drop-over' : ''}`} data-unit={node.id} tabIndex={-1} onClick={onActive} {...add.handlers}>
       <header className="read-box-head">
         <UnitTitle node={node} excluded={excludedOf(blocks.items.map((it) => it.rev.markdown))} />
-        <UnitNoteButton snap={snap} nodeId={node.id} label={node.label} />
+        <UnitNoteTools snap={snap} nodeId={node.id} label={node.label} />
       </header>
       {blocks.items.map((item, i) => (
         <Fragment key={item.block.id}>

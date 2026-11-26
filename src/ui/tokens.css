@@ -83,12 +83,18 @@
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.2), 0 4px 14px rgb(0 0 0 / 0.15);
   --shadow-note: 0 2px 6px rgb(0 0 0 / 0.2);
   --shadow-floating: 0 6px 24px rgb(0 0 0 / 0.35);
+  /* 포스트잇 종이: 테마와 상관없이 진짜 포스트잇 색 (펜과 같은 4가지) + 잉크 */
+  --note-yellow: #fdf0a2; --note-green: #cdeec5; --note-blue: #cde2fb; --note-pink: #fbd2e2;
+  --note-ink: #2b2a26; --note-ink-muted: #5f5b52; --note-paper-ink: #ffffff;
+  --note-strip: rgb(0 0 0 / 0.06); --note-fold: rgb(0 0 0 / 0.16);
+  --note-shadow: 0 1px 2px rgb(0 0 0 / 0.25), 0 8px 20px rgb(0 0 0 / 0.28);
+  --note-shadow-lift: 0 2px 4px rgb(0 0 0 / 0.25), 0 16px 32px rgb(0 0 0 / 0.32);
+  --note-shadow-flag: 0 1px 3px rgb(0 0 0 / 0.35);
   --shadow-sheet: 0 -8px 28px rgb(0 0 0 / 0.35);
   --shadow-tour: 0 0 0 9999px var(--color-backdrop);
 
   --col1-width: 272px;
   --col2-max: 760px;
-  --note-pop-width: 360px; /* 포스트잇 창 (3열은 없다 — 문제 칸은 2열과 반반) */
   --header-height: 56px;
 
   --font-sans: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
@@ -174,6 +180,9 @@ mark { background: var(--color-highlight); color: inherit; padding: 0 2px; borde
   --shadow-note: 0 2px 6px rgb(0 0 0 / 0.08);
   --shadow-floating: 0 6px 24px rgb(0 0 0 / 0.14);
   --shadow-sheet: 0 -8px 28px rgb(0 0 0 / 0.14);
+  --note-shadow: 0 1px 2px rgb(0 0 0 / 0.14), 0 6px 16px rgb(0 0 0 / 0.14);
+  --note-shadow-lift: 0 2px 4px rgb(0 0 0 / 0.16), 0 14px 28px rgb(0 0 0 / 0.2);
+  --note-shadow-flag: 0 1px 2px rgb(0 0 0 / 0.22);
 }
 [data-tone='dark'] { color-scheme: dark; }
 [data-theme='light'] {

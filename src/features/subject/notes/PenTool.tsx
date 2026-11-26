@@ -1,6 +1,6 @@
 /**
  * 펜툴: 2열 글자를 드래그해 고르면 위에 도구줄이 뜬다.
- * [복사] [색 4개] [형광펜] [밑줄] [지우개] [포스트잇으로 — 그 문구 옆에 포스트잇 창(NotePop)이 열리고, 적으면 본문 그 문구에 점선 밑줄(NoteAnchors)]
+ * [복사] [색 4개] [형광펜] [밑줄] [지우개] [포스트잇으로 — 그 문구 줄 상자 위에 새 포스트잇이 펼쳐지고(NoteBoard), 적으면 본문 그 문구에 점선 밑줄(NoteAnchors)]
  * 이미 칠한 자국을 누르면 같은 도구줄이 뜨고, 그 자국의 색·종류가 눌린 채로 보인다. 다른 색·종류를 누르면 그 자국이 바로 바뀐다.
  * 표시는 TextMark(사용자 기록)로 저장하고, 화면에는 CSS Custom Highlight로 칠한다 — 본문 DOM·콘텐츠는 그대로.
  * 칠하기는 두 곳에서 막는다(복사·포스트잇은 된다): 펫쌤 설명·브릿지(data-pen-off — 세 쌤을 다시 쓰면 블록을 지웠다 넣어 펜이 사라진다),
@@ -9,7 +9,7 @@
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type RefObject } from 'react';
 import { Copy, Eraser, Highlighter, StickyNote, Underline } from 'lucide-react';
 import { useMarks } from '../../../data/DataProvider';
-import { openNotePop } from './noteStore';
+import { startNoteDraft } from './noteStore';
 import { useSubjectView } from './view';
 import type { Id, MarkColor, MarkStyle, SubjectSnapshot, TextMark } from '../../../types/schema';
 import { useToast } from '../../../ui';
@@ -130,7 +130,7 @@ export function PenTool({ root, snap, onPostit }: { root: RefObject<HTMLElement 
     };
     const later = (ev?: MouseEvent) => {
       if (ev && bar.current?.contains(ev.target as Node)) return; // 도구줄 단추를 누른 것 — 본문을 누른 게 아니다
-      if (ev && (ev.target as Element).closest?.('.note-pop')) return; // 포스트잇 창 안 (창도 본문 안에 있다)
+      if (ev && (ev.target as Element).closest?.('.note-layer > *')) return; // 포스트잇·깃발 위 (포스트잇 층도 본문 안에 있다)
       requestAnimationFrame(() => read(ev));
     };
     const onKey = (e: KeyboardEvent) => { if (e.shiftKey || e.key === 'Shift') later(); };
@@ -215,8 +215,8 @@ export function PenTool({ root, snap, onPostit }: { root: RefObject<HTMLElement 
     const nodeId = snap.blocks.find((x) => x.id === picked!.blockId)?.nodeId;
     if (!nodeId) return;
     const p = picked!;
-    // 바로 저장하지 않는다: 그 문구 옆 창에 빈 입력칸을 열고, 적으면 이 문구 자리와 함께 저장(Postits) → 본문에 점선 밑줄(NoteAnchors)
-    openNotePop({ nodeId, anchor: { blockId: p.blockId, quote: p.quote, occurrence: p.occurrence }, adding: true });
+    // 바로 저장하지 않는다: 그 문구 줄 상자 위에 새 포스트잇을 펼치고, 적으면 이 문구 자리와 함께 저장(Postits) → 본문에 점선 밑줄(NoteAnchors)
+    startNoteDraft({ nodeId, anchor: { blockId: p.blockId, quote: p.quote, occurrence: p.occurrence } });
     onPostit(nodeId);
     done();
   }
