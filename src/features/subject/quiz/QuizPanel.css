@@ -129,8 +129,9 @@
   .solve-track { height: 100px; }
   .solve-body { padding: var(--space-4); }
   .solve-nav { padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom, 0px)); }
-  /* 컨닝 중 [문제로 돌아가기]: 개념 화면 위 아래쪽에 떠 있다 (subject/phone.css의 .phone-peek이 개념을 화면 전체로 띄운다) */
-  .solve-peek-back { display: block; position: fixed; left: 50%; bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 121; padding: var(--space-3) var(--space-5, var(--space-4)); border: 1px solid var(--color-accent); border-radius: var(--radius-pill); background: var(--color-surface); color: var(--color-accent); font: inherit; font-weight: 600; box-shadow: var(--shadow-card); cursor: pointer; }
+  /* 컨닝 중 남은 시간 막대는 내용 칸 맨 위, [문제로 돌아가기]는 칸 아래쪽 — 1행을 덮지 않는다 (기준점은 subject/phone.css의 .subject-grid) */
+  .solve-peek-clock { position: absolute; }
+  .solve-peek-back { display: block; position: absolute; left: 50%; bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); padding: var(--space-3) var(--space-5, var(--space-4)); border: 1px solid var(--color-accent); border-radius: var(--radius-pill); background: var(--color-surface); color: var(--color-accent); font: inherit; font-weight: 600; box-shadow: var(--shadow-card); cursor: pointer; }
 }
 @media (prefers-reduced-motion: reduce) {
   .solve-pet, .solve-end-pet, .solve-snack, .solve-bite { animation: none !important; }

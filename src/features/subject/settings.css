@@ -25,6 +25,7 @@
 .set-float-backdrop { position: fixed; inset: 0; z-index: 80; border: 0; padding: 0; background: transparent; cursor: default; }
 .set-float { position: fixed; top: calc(var(--header-height) + var(--space-2)); right: var(--space-3); z-index: 81; width: min(360px, calc(100vw - 2 * var(--space-3))); max-height: calc(100dvh - var(--header-height) - 2 * var(--space-3)); overflow-y: auto; overscroll-behavior: contain; padding: var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface-2); box-shadow: var(--shadow-floating); }
 @media (max-width: 760px) {
-  /* 폰: 아래에서 올라오는 시트 (풀이 화면 전체보다 위) */
-  .set-float { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 86dvh; border-bottom: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; box-shadow: var(--shadow-sheet); padding: var(--space-4) var(--space-3) calc(var(--space-4) + env(safe-area-inset-bottom, 0px)); background: var(--color-surface-2); }
+  /* 폰: 1행 아래(내용·막대 두 줄)에 붙는 시트 — 1행은 늘 보이고 ⚙️를 다시 누르면 닫힌다. 풀이 중에도 그 위에 열린다(DOM 순서가 뒤) */
+  .set-float-backdrop, .set-float { position: static; grid-row: 2 / -1; grid-column: 1; isolation: isolate; }
+  .set-float { align-self: end; width: auto; min-height: 0; max-height: 100%; border-bottom: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; box-shadow: var(--shadow-sheet); padding: var(--space-4) var(--space-3) calc(var(--space-4) + env(safe-area-inset-bottom, 0px)); background: var(--color-surface-2); }
 }
