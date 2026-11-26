@@ -19,7 +19,8 @@
 
   /* 폰은 화면 전체에 테마 배경이 보인다 (사용자 2026-11-26) — 1행·막대는 PC 칸처럼 테마 투명도(--pane-mix, 테마는 0%)를 따르고, 본문 위에 뜨는 판(서랍·시트·설정)은 흐린 유리 */
   .subject { --phone-bar-bg: color-mix(in srgb, var(--color-surface) var(--pane-mix, 100%), transparent); --phone-glass-bg: color-mix(in srgb, var(--color-surface-2) 72%, transparent); }
-  .subject .subject-top { background: var(--phone-bar-bg); }
+  /* 줄 사이 구분선 없이 배경 한 장으로 이어진다 (사용자 2026-11-26) */
+  .subject .subject-top { background: var(--phone-bar-bg); border-bottom: 0; }
 
   /* A 머리줄: 한 줄 */
   .subject-top { flex-wrap: nowrap; gap: var(--space-2); height: var(--header-height); padding: 0 var(--space-2); }
@@ -31,7 +32,7 @@
   .spacer-pc { display: none; }
 
   /* A 나머지 버튼: 셋째 줄 도구 막대. 떠 있는 🎧·빈칸 버튼이 막대 위에 붙도록 기준점이 된다(relative) */
-  .subject-tools { position: relative; display: flex; align-items: center; justify-content: space-evenly; gap: 0; padding: var(--space-2) var(--space-2) calc(var(--space-2) + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--color-border); background: var(--phone-bar-bg); }
+  .subject-tools { position: relative; display: flex; align-items: center; justify-content: space-evenly; gap: 0; padding: var(--space-2) var(--space-2) calc(var(--space-2) + env(safe-area-inset-bottom, 0px)); background: var(--phone-bar-bg); }
   /* 아래 막대: 동그라미 없이 아이콘만, 같은 간격 */
   .subject-tools .magic-btn, .subject-tools .listen button { width: 48px; height: 44px; border: 0; border-radius: var(--radius); background: none; box-shadow: none; }
   .subject-tools .magic-btn:not(:disabled):hover, .subject-tools .listen button:hover:not(:disabled) { background: none; }

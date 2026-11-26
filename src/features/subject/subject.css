@@ -1,7 +1,7 @@
 .subject { display: grid; grid-template-rows: var(--header-height) 1fr; height: 100%; }
 .subject-msg { padding: var(--space-8); }
 .subject-top { display: flex; align-items: center; gap: var(--space-3); padding: 0 var(--space-4); border-bottom: 1px solid var(--color-border); background: var(--bar-bg); }
-.subject-back { display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: var(--radius); background: none; cursor: pointer; color: var(--color-text-muted); }
+.subject-back { display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: var(--radius); background: none; cursor: pointer; color: var(--color-text); }
 .subject-back:hover { background: var(--color-surface-2); color: var(--color-text); }
 .subject-spacer { margin-left: auto; }
 
