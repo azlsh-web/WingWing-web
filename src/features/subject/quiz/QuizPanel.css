@@ -1,10 +1,12 @@
 .solve { height: 100%; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--color-surface); border-radius: var(--radius-lg); overflow: hidden; }
-.solve-progress { padding: var(--space-3) var(--space-4) 0; border-bottom: 1px solid var(--color-border); }
+.solve-progress { padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4); border-bottom: 1px solid var(--color-border); }
+/* 아래: 진도율 + 이전·다음 */
+.solve-foot { border-top: 1px solid var(--color-border); background: var(--color-surface); }
 .solve-heading { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
 .solve-heading > div { min-width: 0; display: grid; }
 .solve-heading strong { font-size: var(--text-sm); }
 .solve-heading .muted { font-size: var(--text-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.solve-track { display: flex; justify-content: center; align-items: flex-end; height: 112px; padding-bottom: var(--space-4); gap: var(--space-2); }
+.solve-track { display: flex; justify-content: center; align-items: flex-end; height: 104px; padding-bottom: var(--space-3); gap: var(--space-2); }
 .solve-slot { position: relative; display: flex; justify-content: center; align-items: end; flex: 1; max-width: 72px; height: 100%; }
 .solve-slot.outside { display: none; }
 .solve-dot { width: 26px; height: 26px; border: 2px solid var(--color-border-strong); border-radius: 50%; display: grid; place-items: center; font-size: var(--text-xs); font-weight: 800; }
@@ -47,7 +49,7 @@
 .solve-review[open] { padding: var(--space-2) var(--space-3); background: var(--color-surface-2); border-radius: var(--radius); }
 .solve-overall { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-3); padding: var(--space-3); background: var(--color-surface-2); border-radius: var(--radius); }
 .solve-overall > span { font-weight: 800; }
-.solve-nav { display: grid; grid-template-columns: 1fr auto 1fr; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-top: 1px solid var(--color-border); background: var(--color-surface); }
+.solve-nav { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); padding: 0 var(--space-4) var(--space-3); }
 /* 결과 표시 — 모든 유형 같은 규칙. 무엇을 고르든 고르는 순간 정답 칸이 배경색으로 꽉 차며 톡,
    틀리게 고른 칸만 흔들린 뒤 작아진다 (OX는 작아지며 사라진다) */
 .solve-choices button { transition: background-color .25s, color .25s, opacity .35s, transform .15s; }
@@ -90,7 +92,6 @@
   .solve-choices.is-ox button.is-miss { visibility: hidden; }
 }
 .solve-nav .ui-button { min-height: 44px; }
-.solve-nav .ui-button:nth-child(2) { width: 48px; }
 .solve-note { width: 100%; resize: vertical; min-height: 72px; font: inherit; font-size: var(--text-sm); color: var(--color-text); background: var(--postit-bg); border: 1px solid var(--postit-edge); border-radius: 4px 4px 14px 4px; padding: var(--space-3) var(--space-4); box-shadow: var(--shadow-note); }
 .solve-note::placeholder { color: var(--color-text-muted); }
 .solve-note:focus { outline: 2px solid var(--postit-edge); }
@@ -120,7 +121,7 @@
   .solve-slot.outside { display: flex; }
   .solve-slot.phone-outside { display: none; }
   .solve-slot { max-width: 88px; }
-  .solve-track { height: 108px; }
+  .solve-track { height: 100px; }
   .solve-body { padding: var(--space-4); }
   .solve-nav { padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom, 0px)); }
   /* 컨닝 중 [문제로 돌아가기]: 개념 화면 위 아래쪽에 떠 있다 (subject/phone.css의 .phone-peek이 개념을 화면 전체로 띄운다) */
@@ -137,6 +138,8 @@
 span.solve-pet { cursor: default; }
 
 /* 머리 한 줄 */
-.solve-where { flex: 1; min-width: 0; font-size: var(--text-sm); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.solve-where { flex: 0 1 auto; min-width: 0; font-size: var(--text-sm); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .solve-count { flex: none; font-size: var(--text-xs); color: var(--color-text-muted); }
-.qc-card-meta { justify-content: flex-end; }
+.solve-heading-gap { flex: 1; }
+.solve-heading .qc-card-meta { flex: none; gap: var(--space-1); }
+.solve-heading .ui-button[aria-label="문제 닫기"] { color: var(--color-text); }
