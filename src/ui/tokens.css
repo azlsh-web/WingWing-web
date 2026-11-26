@@ -141,8 +141,8 @@ mark { background: var(--color-highlight); color: inherit; padding: 0 2px; borde
   --color-selection: color-mix(in srgb, var(--color-select) 25%, transparent);
   --badge-warn-fg: var(--color-warn);
   --postit-line: var(--color-text-muted);
-  /* 패널이 얼마나 비치나 (0%면 다 비침) */
-  --pane-mix: 62%;
+  /* 패널이 얼마나 비치나 — 0%: 테두리만 남기고 풍경이 화면 한 장으로 (사용자 2026-11-26 시안 C) */
+  --pane-mix: 0%;
   --pane-bg: color-mix(in srgb, var(--color-surface-2) var(--pane-mix), transparent);
   --bar-bg: color-mix(in srgb, var(--color-surface) calc(var(--pane-mix) + 14%), transparent);
 }
