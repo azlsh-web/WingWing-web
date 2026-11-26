@@ -35,7 +35,7 @@ export const dark: SceneMaker = (w0) => {
   let flies: Fly[] = [], motes: Mote[] = [];
   let call: Bloom | null = null;
   const resize = (w: World) => {
-    flies = Array.from({ length: Math.round(18 * w.dense) }, () => ({ x: rnd(0, w.W), y: rnd(w.H * 0.2, w.H), vx: 0, vy: 0, hd: rnd(0, 6), ph: rnd(0, 6), rate: rnd(0.25, 0.5), flash: 0, come: false }));
+    flies = Array.from({ length: Math.round(18 * w.dense) }, () => ({ x: rnd(0, w.W), y: rnd(w.H * 0.2, w.H), vx: 0, vy: 0, hd: rnd(0, 6), ph: rnd(0, 6), rate: rnd(0.15, 0.35), flash: 0, come: false }));
     motes = Array.from({ length: Math.round(40 * w.dense) }, () => ({ x: rnd(0, w.W), y: rnd(0, w.H), vx: 0, vy: 0, r: rnd(0.5, 1.3), ph: rnd(0, 6), c: '#ffffff' }));
   };
   resize(w0);
@@ -67,8 +67,9 @@ export const dark: SceneMaker = (w0) => {
         if (f.x < -20 || f.x > w.W + 20 || f.y < -20 || f.y > w.H + 20) f.hd += Math.PI;
         f.x = clamp(f.x, -20, w.W + 20); f.y = clamp(f.y, -20, w.H + 20);
         // 깜빡임: 부르면 다 같이 빨리 반짝
-        f.ph += dt * f.rate * (c ? 3 : 1);
-        f.flash = Math.max(0, Math.sin(f.ph * Math.PI * 2)) ** 6;
+        f.ph += dt * f.rate * (c ? 1.6 : 1);
+        // 천천히 차올랐다 스러지는 은은한 깜빡임 (번쩍이지 않게)
+        f.flash = Math.max(0, Math.sin(f.ph * Math.PI * 2)) ** 2;
         if (c && c.age < 0.15) f.ph = Math.round(f.ph) - 0.25; // 다 같이 한 번 번쩍
       }
       for (const mo of motes) drift(w, mo, dt);
@@ -79,9 +80,9 @@ export const dark: SceneMaker = (w0) => {
     },
     front(g) {
       for (const f of flies) {
-        const a = 0.12 + f.flash * 0.88;
-        glow(g, f.x, f.y, 8 + f.flash * 22, 'rgb(190 255 110 / 0.75)', a);
-        dot(g, f.x, f.y, 1.4 + f.flash * 0.8, f.flash > 0.3 ? '#f4ffc0' : '#c8e88a', 0.35 + f.flash * 0.65);
+        const a = 0.15 + f.flash * 0.4;
+        glow(g, f.x, f.y, 6 + f.flash * 6, 'rgb(190 255 110 / 0.6)', a);
+        dot(g, f.x, f.y, 1.3 + f.flash * 0.4, '#e6f7a8', 0.3 + f.flash * 0.45);
       }
     },
     tap(_w, x, y) {
@@ -127,7 +128,7 @@ export const light: SceneMaker = (w0) => {
       }
     },
     back(g, w) {
-      blobs(g, w, ['rgb(200 215 255 / 0.9)', 'rgb(230 210 255 / 0.8)', 'rgb(205 240 235 / 0.8)'], 0.5);
+      blobs(g, w, ['rgb(190 205 255 / 0.9)', 'rgb(225 200 255 / 0.8)', 'rgb(195 235 230 / 0.8)'], 0.3);
       for (const b of bokeh) glow(g, b.x, b.y, b.r, b.c, 0.35 + 0.1 * Math.sin(w.t * 0.8 + b.ph));
     },
     front(g) {

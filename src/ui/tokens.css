@@ -99,7 +99,7 @@
   --text-md: 15px;
   --text-lg: 17px;
   --text-xl: 22px;
-  /* 테마 바탕 장식(그라데이션)과 맨 위 띠 — 다크는 없음 */
+  /* 테마 바탕 장식(그라데이션)과 맨 위 띠 — 테마마다 위→아래로 분명히 변하는 그라데이션 + 색 번짐 (사용자 2026-11-26: 밤하늘처럼) */
   --bg-deco: none;
   --bg-stripe: none;
   /* 양옆 패널·위 막대 바탕 — 테마에서는 반투명이라 뒤 풍경이 화면 한 장으로 이어져 보인다 */
@@ -159,7 +159,7 @@ mark { background: var(--color-highlight); color: inherit; padding: 0 2px; borde
   --bar-bg: color-mix(in srgb, var(--color-surface) calc(var(--pane-mix) + 14%), transparent);
 }
 [data-theme='dark'] {
-  --bg-deco: radial-gradient(ellipse at 50% 0%, #1d1f26 0, transparent 60%);
+  --bg-deco: radial-gradient(ellipse at 85% 0%, rgb(110 90 200 / 0.28) 0, transparent 50%), radial-gradient(ellipse at 5% 100%, rgb(40 120 130 / 0.22) 0, transparent 50%), linear-gradient(180deg, #1b1e30 0, #121318 55%, #09090b 100%);
   --color-accent-hover: #d4d4d4; --color-accent-soft: #2b2b2b; --color-border-strong: #666666;
   --color-danger-soft: #3a1c1c; --color-select-soft: #172a45; --color-ok-soft: #14301f; --color-warn-soft: #33290f;
   --color-live: #f5f5f5; --color-live-soft: #292929; --color-live-pulse: rgb(245 245 245 / 0.3);
@@ -185,7 +185,7 @@ mark { background: var(--color-highlight); color: inherit; padding: 0 2px; borde
   --postit-bg: #f3f3f3; --postit-edge: #d0d0d0;
   --pen-yellow: rgba(255,214,0,.45); --pen-yellow-line: #d9a800; --pen-green: rgba(52,199,89,.30); --pen-green-line: #22a04a;
   --pen-blue: rgba(56,132,255,.24); --pen-blue-line: #2f6fe0; --pen-pink: rgba(255,64,150,.22); --pen-pink-line: #e0388a;
-  --bg-deco: linear-gradient(180deg, #eef2f8 0, #ffffff 45%, #f6f7fa 100%);
+  --bg-deco: radial-gradient(ellipse at 15% 0%, rgb(170 195 255 / 0.55) 0, transparent 50%), radial-gradient(ellipse at 95% 100%, rgb(255 205 225 / 0.5) 0, transparent 50%), linear-gradient(180deg, #dce6ff 0, #f3f5ff 45%, #fff4ee 100%);
   --bg-stripe: none;
 }
 [data-theme='paper'] {
@@ -197,7 +197,7 @@ mark { background: var(--color-highlight); color: inherit; padding: 0 2px; borde
   --postit-bg: #fff6d4; --postit-edge: #e0cf9f;
   --pen-yellow: rgba(255,214,0,.50); --pen-yellow-line: #c99a00; --pen-green: rgba(52,180,80,.30); --pen-green-line: #23913f;
   --pen-blue: rgba(56,120,240,.24); --pen-blue-line: #2a62c8; --pen-pink: rgba(240,60,140,.22); --pen-pink-line: #cf2f7c;
-  --bg-deco: radial-gradient(ellipse at 50% 0%, #fff9e8 0, transparent 60%), linear-gradient(180deg, #f3e6c6 0, #fcf8ee 45%, #f1e4c4 100%);
+  --bg-deco: radial-gradient(ellipse at 8% 0%, rgb(255 244 210 / 0.9) 0, transparent 50%), radial-gradient(ellipse at 100% 100%, rgb(214 170 110 / 0.35) 0, transparent 50%), linear-gradient(180deg, #efd9ad 0, #faf0d9 45%, #e8d0a0 100%);
   --bg-stripe: none;
 }
 [data-theme='spring'] {
@@ -209,7 +209,7 @@ mark { background: var(--color-highlight); color: inherit; padding: 0 2px; borde
   --postit-bg: #fffbe0; --postit-edge: #ffc6e1;
   --pen-yellow: rgba(255,214,0,.55); --pen-yellow-line: #d1a000; --pen-green: rgba(40,190,80,.32); --pen-green-line: #1f9a44;
   --pen-blue: rgba(56,120,255,.26); --pen-blue-line: #2a5fe0; --pen-pink: rgba(220,20,110,.30); --pen-pink-line: #c0105e;
-  --bg-deco: radial-gradient(circle at 12% 0%, #ffcfe6 0, transparent 45%), radial-gradient(circle at 95% 100%, #fff0a6 0, transparent 40%), radial-gradient(circle at 75% 25%, #e8dcff 0, transparent 40%), linear-gradient(160deg, #ffe3f1 0, #fff6fb 45%, #f3ecff 100%);
+  --bg-deco: radial-gradient(circle at 12% 0%, #ffc2df 0, transparent 45%), radial-gradient(circle at 95% 100%, #fff0a6 0, transparent 40%), radial-gradient(circle at 80% 20%, #e2d4ff 0, transparent 40%), linear-gradient(170deg, #ffd3e8 0, #fff2f8 45%, #e8e0ff 100%);
   --bg-stripe: linear-gradient(90deg, #ff9cc7, #fff09a, #c9b8ff, #ff9cc7);
 }
 [data-theme='summer'] {
@@ -221,7 +221,7 @@ mark { background: var(--color-highlight); color: inherit; padding: 0 2px; borde
   --postit-bg: #fff7cc; --postit-edge: #ffb000;
   --pen-yellow: rgba(255,214,0,.60); --pen-yellow-line: #d19a00; --pen-green: rgba(30,190,90,.34); --pen-green-line: #14914a;
   --pen-blue: rgba(20,60,220,.26); --pen-blue-line: #1838b8; --pen-pink: rgba(255,60,150,.28); --pen-pink-line: #dc2a82;
-  --bg-deco: radial-gradient(circle at 0% 100%, #fff3b8 0, rgb(255 210 90 / 0.5) 10%, transparent 32%), linear-gradient(180deg, #b9dcff 0, #e4f2ff 45%, #d4f3ff 100%);
+  --bg-deco: radial-gradient(ellipse at 90% 8%, rgb(255 240 170 / 0.7) 0, transparent 40%), linear-gradient(180deg, #74baff 0, #b4dcff 35%, #e4f4ff 62%, #d8f2ff 100%);
   --bg-stripe: linear-gradient(90deg, #0068d6 0, #38bdf8 55%, #ffd23d 85%, #ff9f1c 100%);
 }
 [data-theme='autumn'] {
@@ -233,7 +233,7 @@ mark { background: var(--color-highlight); color: inherit; padding: 0 2px; borde
   --postit-bg: #3e2512; --postit-edge: #7a3414;
   --pen-yellow: rgba(255,224,80,.36); --pen-yellow-line: #ffd84a; --pen-green: rgba(130,230,120,.30); --pen-green-line: #86e07a;
   --pen-blue: rgba(110,170,255,.36); --pen-blue-line: #8ab6ff; --pen-pink: rgba(255,120,190,.34); --pen-pink-line: #ff8ac4;
-  --bg-deco: radial-gradient(circle at 100% 0%, rgb(255 90 40 / 0.28) 0, transparent 45%), radial-gradient(circle at 0% 100%, rgb(255 190 60 / 0.2) 0, transparent 45%), linear-gradient(180deg, #3a1a0e 0, #22120b 50%, #2c170c 100%);
+  --bg-deco: radial-gradient(ellipse at 85% 85%, rgb(255 120 40 / 0.4) 0, transparent 50%), radial-gradient(ellipse at 0% 0%, rgb(150 50 20 / 0.35) 0, transparent 45%), linear-gradient(180deg, #4b1f0d 0, #2a130a 50%, #3d1b0b 100%);
   --bg-stripe: linear-gradient(90deg, #e5382b, #ff7a2f, #ffc93d, #a0522d);
 }
 [data-theme='winter'] {
@@ -245,7 +245,7 @@ mark { background: var(--color-highlight); color: inherit; padding: 0 2px; borde
   --postit-bg: #fff4f4; --postit-edge: #c8102e;
   --pen-yellow: rgba(255,214,0,.48); --pen-yellow-line: #d4a017; --pen-green: rgba(30,170,80,.30); --pen-green-line: #1f8f45;
   --pen-blue: rgba(56,132,255,.24); --pen-blue-line: #2f6fe0; --pen-pink: rgba(255,64,150,.24); --pen-pink-line: #d92f7f;
-  --bg-deco: radial-gradient(ellipse at 0% 100%, #d6ecfa 0, transparent 35%), radial-gradient(ellipse at 100% 100%, #d6ecfa 0, transparent 35%), linear-gradient(180deg, #ddeefa 0, #f6fbfe 45%, #ffffff 100%);
+  --bg-deco: radial-gradient(ellipse at 50% 0%, rgb(180 215 245 / 0.7) 0, transparent 55%), radial-gradient(ellipse at 0% 100%, #d6ecfa 0, transparent 35%), radial-gradient(ellipse at 100% 100%, #d6ecfa 0, transparent 35%), linear-gradient(180deg, #c6e1f6 0, #eaf5fd 45%, #ffffff 100%);
   --bg-stripe: repeating-linear-gradient(135deg, #c8102e 0 7px, #ffffff 7px 14px, #155e3f 14px 21px, #ffffff 21px 28px);
 }
 [data-theme='night'] {

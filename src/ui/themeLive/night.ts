@@ -1,9 +1,9 @@
 /**
  * 밤하늘 — 오로라가 일렁이고 달이 떠 있다.
  * 놀이: 별자리 그리기 (사용자 2026-11-26).
- *   누르는 곳마다 별이 찍힌다(선은 긋지 않는다). 찍은 순서를 기억했다가, 2개 이상 찍고 잠깐(1.5초) 멈추면
- *   빛 한 점이 찍은 순서대로 별에서 별로 달려가며 이어 주고(3개 이상이면 첫 별로 돌아온다), 끝나면 반짝 터진다.
- *   터지는 빛은 금방 사라지고, 별은 몇 초 더 머물다 스르르 사라진다.
+ *   누르는 곳마다 별이 찍힌다(찍는 동안엔 선이 없다). 찍은 순서를 기억했다가, 2개 이상 찍고 잠깐(1.5초) 멈추면
+ *   빛 한 점이 찍은 순서대로 별에서 별로 달려가며 옅은 선을 그어 별자리로 잇고(3개 이상이면 첫 별로 돌아온다), 다 이으면 반짝 터진다.
+ *   터진 뒤 선과 빛은 금방 사라지고, 별은 몇 초 더 머물다 스르르 사라진다.
  *   꾹 누르면 별똥별이 쏟아진다.
  */
 import { type Bit, type SceneMaker, type World, burstBits, clamp, clear, dist, dot, drawBits, glow, rnd, sprite, stepBits } from './engine';
@@ -17,7 +17,7 @@ const WAIT = 1.5;
 /** 터진 뒤 별이 머무는 시간 */
 const LINGER = 4;
 /** 빛이 별 하나 건너가는 시간 */
-const HOP = 0.16;
+const HOP = 0.28;
 
 export const night: SceneMaker = (w0) => {
   let dust: { x: number; y: number; r: number; ph: number }[] = [];
@@ -113,7 +113,21 @@ export const night: SceneMaker = (w0) => {
           glow(g, p.x, p.y, 18 + flash * 30 + lit * 8, 'rgb(255 220 120 / 0.6)', a * (0.35 + flash * 0.65 + lit * 0.3));
           sprite(g, w.img('night-star'), p.x, p.y, (d.popped ? 12 : 15) + flash * 14 + lit * 3, t * 0.3 + i, a * (0.75 + 0.25 * Math.sin(t * 2 + i)));
         });
-        // 이어 주는 빛 한 점 (짧은 꼬리만, 선은 남기지 않는다)
+        // 별자리 선: 빛이 지나간 만큼 그어지고, 터지면 0.6초 만에 사라진다 (옅게 — 사용자: 진하면 거슬림)
+        const la = d.popped ? clamp(1 - d.age / 0.6, 0, 1) * (0.5 + flash * 0.5) : 0.45;
+        if (la > 0) {
+          const upto = d.popped ? legs(d) : d.k;
+          g.save();
+          g.globalAlpha = la; g.strokeStyle = '#ffe9a6'; g.lineWidth = 1.2; g.lineCap = 'round'; g.lineJoin = 'round';
+          g.shadowColor = '#ffd86b'; g.shadowBlur = 6;
+          g.beginPath(); g.moveTo(d.pts[0]!.x, d.pts[0]!.y);
+          for (let i = 0; i < Math.ceil(upto); i++) {
+            const A = at(d, i), B = at(d, i + 1), f = Math.min(1, upto - i);
+            g.lineTo(A.x + (B.x - A.x) * f, A.y + (B.y - A.y) * f);
+          }
+          g.stroke(); g.restore();
+        }
+        // 이어 주는 빛 한 점
         if (!d.popped) {
           const i = Math.floor(d.k), f = d.k - i, A = at(d, i), B = at(d, i + 1);
           for (let q = 0; q < 6; q++) {
