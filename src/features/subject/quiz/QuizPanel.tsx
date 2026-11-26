@@ -48,7 +48,7 @@ const fresh = (): Session => ({ solveId: crypto.randomUUID(), peeked: false, pee
 const symbols = { o: 'O', peek: '△', x: 'X' } as const;
 const PEEK_MS = 10000;
 /** 모든 유형 같은 규칙: 무엇을 고르든 고르는 순간 정답 칸이 배경색으로 꽉 차며 톡(is-hit).
- *  틀리게 고른 칸만 흔들린 뒤 작아진다(is-miss) — OX는 작아지며 사라진다. 한 번 고르면 끝 */
+ *  틀리게 고른 칸은 흔들리기만 한다(is-miss) — OX는 흔들린 뒤 작아지며 사라진다. 한 번 고르면 끝 */
 function mark(answered: boolean, mine: boolean, right: boolean) {
   if (!answered) return '';
   return right ? 'is-hit' : mine ? 'is-miss' : '';
