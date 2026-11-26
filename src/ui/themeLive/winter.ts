@@ -1,13 +1,16 @@
 /**
  * 겨울 — 눈이 내려 바닥에 소복이 쌓이고, 화면 맨 위 가장자리에 고드름이 금방금방 자란다.
  * 놀이: 마우스는 따뜻해서 가까이 온 눈송이가 녹고, 쌓인 눈을 쓸면 흩날린다. 고드름을 스치면 똑 부러져 떨어진다.
- *       꾹 누르고 있으면 그 자리에서 눈덩이가 점점 커지고, 떼면 위로 날아가 고드름을 맞혀 부순다(클수록 많이).
+ *       새총: 꾹 누르면 그 자리에서 눈덩이가 커지고, 누른 채 끌면 고무줄이 당겨진다. 떼면 반대쪽으로 포물선을 그리며 날아가
+ *       고드름을 맞혀 부순다(클수록 많이). 당기지 않고 떼면 툭 떨어져 바닥 눈에 박힌다.
  */
 import { type Bit, type SceneMaker, type World, burstBits, clamp, dist, drawBits, pick, rnd, speed, sprite, stepBits } from './engine';
 
 type Flake = { x: number; y: number; vy: number; s: number; rot: number; ph: number; img: string; melt: number };
-/** 눈덩이: 누르는 동안 r이 커지고(held), 떼면 위로 날아간다 */
-type Ball = { x: number; y: number; r: number; vy: number; spin: number };
+/** 눈덩이: 누르는 동안 r이 커지고(held, 새총 자리 ax·ay에서 당겨진 x·y), 떼면 날아간다 */
+type Ball = { x: number; y: number; r: number; vx: number; vy: number; spin: number; ax: number; ay: number };
+const GRAV = 650;
+const PULL = 150;
 /** 고드름: len이 maxLen까지 천천히 자라고, 부러지면 0부터 다시 */
 type Icicle = { x: number; wd: number; len: number; maxLen: number; drip: number };
 type Shard = { x: number; y: number; vx: number; vy: number; wd: number; len: number; rot: number; vr: number };
@@ -118,7 +121,7 @@ export const winter: SceneMaker = (w0) => {
       // 던진 눈덩이: 위로 날아가며 닿는 고드름을 부순다
       for (let i = balls.length - 1; i >= 0; i--) {
         const b = balls[i]!;
-        b.vy += 500 * dt; b.y += b.vy * dt; b.spin += dt * 6;
+        b.vy += GRAV * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.spin += dt * 6;
         for (const ic of icicles) {
           if (ic.len > 4 && Math.abs(ic.x - b.x) < b.r + ic.wd / 2 && b.y - b.r < ic.len) {
             shards.push({ x: ic.x, y: 0, vx: (ic.x - b.x) * rnd(4, 8), vy: rnd(-260, -80), wd: ic.wd, len: ic.len, rot: 0, vr: rnd(-6, 6) });
@@ -126,9 +129,13 @@ export const winter: SceneMaker = (w0) => {
             ic.len = 0;
           }
         }
-        if (b.y - b.r < 8 || b.vy > 0) {
-          burstBits(bits, b.x, Math.max(b.y, b.r), Math.round(10 + b.r), { speed: [60, 240], sizes: [1.5, 4], colors: ['#ffffff', '#e6f3ff'], grav: 380, life: 1.1 });
-          burstBits(bits, b.x, Math.max(b.y, b.r), 4, { speed: [40, 120], sizes: [10, 16], imgs: FLAKES, grav: 80, life: 1.2 });
+        // 천장·바닥 눈·화면 옆에 닿으면 퍽
+        const floorHit = b.vy > 0 && b.y + b.r * 0.5 > top(w, b.x);
+        if (b.y - b.r < 6 || floorHit || b.x < -b.r || b.x > w.W + b.r) {
+          const y = clamp(b.y, b.r, w.H);
+          burstBits(bits, b.x, y, Math.round(10 + b.r), { speed: [60, 240], up: floorHit ? 120 : 0, sizes: [1.5, 4], colors: ['#ffffff', '#e6f3ff'], grav: 380, life: 1.1 });
+          burstBits(bits, b.x, y, 4, { speed: [40, 120], sizes: [10, 16], imgs: FLAKES, grav: 80, life: 1.2 });
+          if (floorHit) addSnow(b.x, b.r * 0.25);
           balls.splice(i, 1);
         }
       }
@@ -168,16 +175,39 @@ export const winter: SceneMaker = (w0) => {
         if (f.melt > 0.6) { g.fillStyle = 'rgb(120 180 230 / 0.7)'; g.beginPath(); g.ellipse(f.x, f.y, 2, 3.4, 0, 0, Math.PI * 2); g.fill(); }
         else sprite(g, w.img(f.img), f.x, f.y, f.s * (1 - f.melt * 0.8), f.rot, 0.9 * (1 - f.melt * 0.5));
       }
+      // 새총: 고무줄 두 가닥과 날아갈 길 미리 보기
+      if (held) {
+        const dx = held.ax - held.x, dy = held.ay - held.y, pulled = Math.hypot(dx, dy) > 12;
+        if (pulled) {
+          g.strokeStyle = 'rgb(140 80 50 / 0.85)'; g.lineWidth = 3; g.lineCap = 'round';
+          for (const side of [-1, 1]) { g.beginPath(); g.moveTo(held.ax + side * 22, held.ay - 6); g.lineTo(held.x, held.y); g.stroke(); }
+          g.fillStyle = 'rgb(140 80 50 / 0.9)';
+          for (const side of [-1, 1]) { g.beginPath(); g.arc(held.ax + side * 22, held.ay - 6, 3.5, 0, Math.PI * 2); g.fill(); }
+          const vx = dx * 7; let px = held.x, py = held.y, vy = dy * 7;
+          g.fillStyle = 'rgb(60 110 170)';
+          for (let k = 0; k < 14; k++) {
+            for (let q = 0; q < 4; q++) { vy += GRAV * 0.016; px += vx * 0.016; py += vy * 0.016; }
+            g.globalAlpha = 0.55 * (1 - k / 14); g.beginPath(); g.arc(px, py, 3.2, 0, Math.PI * 2); g.fill();
+          }
+          g.globalAlpha = 1;
+        }
+      }
       for (const b of held ? [...balls, held] : balls) snowball(g, b);
       drawBits(g, bits, w);
     },
-    press(_w, x, y) { held = { x, y, r: 7, vy: 0, spin: 0 }; },
+    press(_w, x, y) { held = { x, y, r: 7, vx: 0, vy: 0, spin: 0, ax: x, ay: y }; },
+    drag(_w, x, y) {
+      if (!held) return;
+      // 당기는 길이는 PULL까지
+      const dx = x - held.ax, dy = y - held.ay, d = Math.hypot(dx, dy) || 1, k = Math.min(1, PULL / d);
+      held.x = held.ax + dx * k; held.y = held.ay + dy * k;
+    },
     release(_w, _x, _y, cancel) {
       const b = held; held = null;
       if (!b) return;
       if (cancel) { burstBits(bits, b.x, b.y, 8, { speed: [30, 90], sizes: [1, 2.4], color: '#ffffff', grav: 200, life: 0.6 }); return; }
-      // 꼭대기까지 닿을 만큼 세게 (위로 갈수록 느려진다)
-      b.vy = -Math.sqrt(2 * 500 * (b.y + 40));
+      // 당긴 반대쪽으로 쏜다. 안 당겼으면 툭 떨어진다
+      b.vx = (b.ax - b.x) * 7; b.vy = (b.ay - b.y) * 7;
       balls.push(b);
       if (balls.length > 5) balls.shift();
     },

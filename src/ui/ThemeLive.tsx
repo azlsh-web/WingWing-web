@@ -118,7 +118,8 @@ export function ThemeLive() {
     const onLeave = () => { w.mouse.on = false; w.mouse.x = -9999; w.mouse.y = -9999; };
     // 누르기 = 누른 자리에서 거의 움직이지 않고 뗀 것 (끌어서 글자를 고르는 건 놀이가 아니다)
     let holdTimer = 0;
-    let down: { x: number; y: number; t: number } | null = null;
+    /** aim: 꾹 누른 뒤 끌기(새총) 중 — 이때는 눌러 뗀 게 '누르기'가 아니라 '쏘기' */
+    let down: { x: number; y: number; t: number; aim?: boolean } | null = null;
     const onDown = (e: PointerEvent) => {
       down = null;
       if (!running() || e.button !== 0) return;
@@ -134,6 +135,7 @@ export function ThemeLive() {
       const cancel = !d || e.type !== 'pointerup' || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6;
       if (e.pointerType !== 'mouse') onLeave();
       if (!d) return;
+      if (d.aim) { scene.release?.(w, e.clientX, e.clientY, e.type !== 'pointerup'); return; }
       if (cancel) { scene.release?.(w, e.clientX, e.clientY, true); return; }
       // 펜 자국을 누르면 펜 도구줄이 뜬다 — 그때는 놀이를 하지 않는다 (도구줄은 한 박자 뒤에 뜬다)
       window.setTimeout(() => {
@@ -142,7 +144,14 @@ export function ThemeLive() {
         scene.release?.(w, d.x, d.y, no);
       }, 70);
     };
-    const onMoveCancel = (e: PointerEvent) => { if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) { down = null; window.clearTimeout(holdTimer); scene.release?.(w, e.clientX, e.clientY, true); } };
+    const onMoveCancel = (e: PointerEvent) => {
+      if (!down) return;
+      if (down.aim) { window.getSelection()?.removeAllRanges(); scene.drag?.(w, e.clientX, e.clientY); return; }
+      if (Math.hypot(e.clientX - down.x, e.clientY - down.y) <= 6) return;
+      // 꾹 누른 뒤 끌면 새총, 바로 끌면 글자 고르기(놀이 아님)
+      if (scene.drag && performance.now() - down.t > 250) { down.aim = true; window.clearTimeout(holdTimer); window.getSelection()?.removeAllRanges(); scene.drag(w, e.clientX, e.clientY); return; }
+      down = null; window.clearTimeout(holdTimer); scene.release?.(w, e.clientX, e.clientY, true);
+    };
     const onResize = () => { measure(); scene.resize?.(w); if (!running()) start(); };
 
     start();

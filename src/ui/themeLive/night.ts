@@ -1,19 +1,23 @@
 /**
  * 밤하늘 — 오로라가 일렁이고 달이 떠 있다.
  * 놀이: 별자리 그리기 (사용자 2026-11-26).
- *   누르는 곳마다 별이 찍히고 바로 앞 별과 빛나는 선으로 이어진다.
- *   2개 이상 찍고 잠깐(1.5초) 손을 멈추면 찍은 별들이 고리로 이어지며 반짝 터진다. 첫 별 가까이를 눌러도 바로 완성.
- *   터진 뒤 잔상은 짧게(약 2초).
+ *   누르는 곳마다 별이 찍힌다(선은 긋지 않는다). 찍은 순서를 기억했다가, 2개 이상 찍고 잠깐(1.5초) 멈추면
+ *   빛 한 점이 찍은 순서대로 별에서 별로 달려가며 이어 주고(3개 이상이면 첫 별로 돌아온다), 끝나면 반짝 터진다.
+ *   터지는 빛은 금방 사라지고, 별은 몇 초 더 머물다 스르르 사라진다.
  *   꾹 누르면 별똥별이 쏟아진다.
  */
 import { type Bit, type SceneMaker, type World, burstBits, clamp, clear, dist, dot, drawBits, glow, rnd, sprite, stepBits } from './engine';
 
 type Pt = { x: number; y: number; age: number };
 type Shoot = { x: number; y: number; vx: number; vy: number; age: number };
-type Done = { pts: Pt[]; closed: boolean; age: number };
+/** 이어 주는 중(k: 지나온 구간 수, 소수 포함)이거나 다 이어진 별자리(age: 터진 뒤 흐른 시간) */
+type Done = { pts: Pt[]; closed: boolean; k: number; age: number; popped: boolean };
 
 const WAIT = 1.5;
-const FADE = 2.2;
+/** 터진 뒤 별이 머무는 시간 */
+const LINGER = 4;
+/** 빛이 별 하나 건너가는 시간 */
+const HOP = 0.16;
 
 export const night: SceneMaker = (w0) => {
   let dust: { x: number; y: number; r: number; ph: number }[] = [];
@@ -28,27 +32,21 @@ export const night: SceneMaker = (w0) => {
   const shoot = (w: World, x = rnd(w.W * 0.05, w.W * 0.7), y = rnd(0, w.H * 0.35)) => shoots.push({ x, y, vx: rnd(420, 560), vy: rnd(150, 240), age: 0 });
 
   const finish = (closed: boolean) => {
-    if (chain.length >= 2) {
-      // 2개면 선 하나, 3개 이상이면 고리로 닫는다
-      done.push({ pts: chain, closed: closed || chain.length >= 3, age: 0 });
-      for (const p of chain) {
-        burstBits(bits, p.x, p.y, 8, { speed: [60, 190], sizes: [7, 12], imgs: ['night-star'], grav: 40, life: 1.1 });
-        burstBits(bits, p.x, p.y, 10, { speed: [40, 160], sizes: [1, 2.2], color: '#fff3c4', grav: 30, life: 0.9 });
-      }
-    }
+    // 별 하나뿐이면 잇지 않고 그대로 머물다 사라진다
+    if (chain.length) done.push({ pts: chain, closed: closed || chain.length >= 3, k: chain.length >= 2 ? 0 : 99, age: 0, popped: chain.length < 2 });
     chain = [];
     while (done.length > 5) done.shift();
   };
 
-  const line = (g: CanvasRenderingContext2D, pts: Pt[], closed: boolean, a: number, wd: number) => {
-    g.globalAlpha = a; g.strokeStyle = '#ffe9a6'; g.lineWidth = wd; g.lineJoin = 'round'; g.lineCap = 'round';
-    g.shadowColor = '#ffd86b'; g.shadowBlur = 10;
-    g.beginPath();
-    pts.forEach((p, i) => { if (i) g.lineTo(p.x, p.y); else g.moveTo(p.x, p.y); });
-    if (closed) g.closePath();
-    g.stroke();
-    g.shadowBlur = 0; g.globalAlpha = 1;
+  const pop = (pts: Pt[]) => {
+    for (const p of pts) {
+      burstBits(bits, p.x, p.y, 6, { speed: [60, 170], sizes: [6, 10], imgs: ['night-star'], grav: 40, life: 0.7 });
+      burstBits(bits, p.x, p.y, 8, { speed: [40, 150], sizes: [1, 2], color: '#fff3c4', grav: 30, life: 0.6 });
+    }
   };
+  /** 구간 수: 고리면 첫 별로 돌아오는 한 구간 더 */
+  const legs = (d: Done) => d.pts.length - 1 + (d.closed ? 1 : 0);
+  const at = (d: Done, i: number): Pt => d.pts[i % d.pts.length]!;
 
   return {
     resize,
@@ -56,8 +54,16 @@ export const night: SceneMaker = (w0) => {
       idle += dt;
       for (const p of chain) p.age += dt;
       if (chain.length && idle > WAIT) finish(false);
-      for (const d of done) d.age += dt;
-      while (done[0] && done[0].age > FADE) done.shift();
+      for (const d of done) {
+        if (!d.popped) {
+          const before = Math.floor(d.k);
+          d.k += dt / HOP;
+          // 빛이 별에 닿을 때마다 그 별이 톡
+          if (Math.floor(d.k) > before && Math.floor(d.k) <= legs(d)) { const p = at(d, Math.floor(d.k)); burstBits(bits, p.x, p.y, 6, { speed: [30, 90], sizes: [1, 2], color: '#fff3c4', grav: 0, life: 0.45 }); }
+          if (d.k >= legs(d)) { d.popped = true; pop(d.pts); }
+        } else d.age += dt;
+      }
+      while (done[0] && done[0].popped && done[0].age > LINGER) done.shift();
       for (let i = shoots.length - 1; i >= 0; i--) {
         const s = shoots[i]!;
         s.age += dt; s.x += s.vx * dt; s.y += s.vy * dt;
@@ -92,26 +98,29 @@ export const night: SceneMaker = (w0) => {
     },
     front(g, w) {
       const { t } = w;
-      // 완성된 별자리: 반짝 → 천천히 사라짐
-      for (const d of done) {
-        // 0.35초 번쩍 → 별은 터져 사라지고 선만 잠깐 남았다 사라진다
-        const flash = Math.max(0, 1 - d.age / 0.35), a = clamp((FADE - d.age) / 1.4, 0, 1);
-        line(g, d.pts, d.closed, a * (0.55 + flash * 0.45), 1.6 + flash * 2);
-        for (const p of d.pts) {
-          glow(g, p.x, p.y, 26 + flash * 30, 'rgb(255 220 120 / 0.7)', a * (0.2 + flash * 0.8));
-          if (flash > 0) sprite(g, w.img('night-star'), p.x, p.y, 16 + flash * 14, t * 0.3, flash);
-        }
+      // 찍어 둔 별 (선 없음)
+      for (const p of chain) {
+        const pop0 = Math.max(0, 1 - p.age / 0.3);
+        glow(g, p.x, p.y, 20 + pop0 * 16, 'rgb(255 220 120 / 0.6)', 0.55 + pop0 * 0.45);
+        sprite(g, w.img('night-star'), p.x, p.y, 15 + pop0 * 8, t * 0.3, 1);
       }
-      // 그리는 중
-      if (chain.length) {
-        line(g, chain, false, 0.85, 1.6);
-        const first = chain[0]!;
-        // 첫 별로 돌아오면 닫힌다는 걸 알려 주는 은은한 숨쉬기
-        if (chain.length >= 3) glow(g, first.x, first.y, 34, 'rgb(255 230 140 / 0.6)', 0.35 + 0.3 * Math.sin(t * 5));
-        for (const p of chain) {
-          const pop = Math.max(0, 1 - p.age / 0.3);
-          glow(g, p.x, p.y, 22 + pop * 16, 'rgb(255 220 120 / 0.7)', 0.6 + pop * 0.4);
-          sprite(g, w.img('night-star'), p.x, p.y, 15 + pop * 8, t * 0.3, 1);
+      for (const d of done) {
+        // 별: 터진 뒤에도 조금 작고 은은하게 머물다 스르르
+        const flash = d.popped ? Math.max(0, 1 - d.age / 0.3) : 0;
+        const a = d.popped ? clamp((LINGER - d.age) / 1.5, 0, 1) : 1;
+        d.pts.forEach((p, i) => {
+          const lit = !d.popped && i <= Math.floor(d.k) ? 1 : 0;
+          glow(g, p.x, p.y, 18 + flash * 30 + lit * 8, 'rgb(255 220 120 / 0.6)', a * (0.35 + flash * 0.65 + lit * 0.3));
+          sprite(g, w.img('night-star'), p.x, p.y, (d.popped ? 12 : 15) + flash * 14 + lit * 3, t * 0.3 + i, a * (0.75 + 0.25 * Math.sin(t * 2 + i)));
+        });
+        // 이어 주는 빛 한 점 (짧은 꼬리만, 선은 남기지 않는다)
+        if (!d.popped) {
+          const i = Math.floor(d.k), f = d.k - i, A = at(d, i), B = at(d, i + 1);
+          for (let q = 0; q < 6; q++) {
+            const ff = f - q * 0.06; if (ff < 0) break;
+            const x = A.x + (B.x - A.x) * ff, y = A.y + (B.y - A.y) * ff;
+            glow(g, x, y, 14 - q * 1.6, 'rgb(255 245 200 / 0.9)', 0.9 - q * 0.14);
+          }
         }
       }
       for (const s of shoots) {
@@ -125,7 +134,7 @@ export const night: SceneMaker = (w0) => {
     tap(_w, x, y) {
       idle = 0;
       const first = chain[0];
-      if (first && chain.length >= 3 && dist(first.x, first.y, x, y) < 40) { finish(true); return; }
+      if (first && chain.length >= 3 && dist(first.x, first.y, x, y) < 40) { finish(true); return; } // 첫 별을 다시 누르면 바로 잇기
       chain.push({ x, y, age: 0 });
       if (chain.length > 12) finish(false);
     },

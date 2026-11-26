@@ -101,7 +101,7 @@ export const light: SceneMaker = (w0) => {
   const trail: { x: number; y: number; age: number }[] = [];
   const COLS = ['rgb(120 160 255 / 0.5)', 'rgb(180 150 255 / 0.45)', 'rgb(120 220 210 / 0.45)', 'rgb(255 190 150 / 0.4)'];
   const RAINBOW = ['#ff8fb1', '#ffc46b', '#fff07a', '#7be3a6', '#6fc3ff', '#a98bff'];
-  const LIFE = 0.35;
+  const LIFE = 0.14; // 잔상은 아주 짧게 (사용자 2026-11-26)
   const resize = (w: World) => { bokeh = Array.from({ length: Math.round(10 * w.dense) + 3 }, (_, i) => ({ x: rnd(0, w.W), y: rnd(0, w.H), vx: 0, vy: 0, r: rnd(40, 110), ph: rnd(0, 6), c: COLS[i % COLS.length]! })); };
   resize(w0);
   /** 네 갈래 반짝임 */

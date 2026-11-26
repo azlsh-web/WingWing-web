@@ -17,7 +17,7 @@ export const autumn: SceneMaker = (w0) => {
 
   const floor = (w: World) => w.H - (w.narrow ? 10 : 16);
   const newLeaf = (w: World, anywhere: boolean): Leaf => ({
-    x: rnd(-40, w.W), y: anywhere ? rnd(0, w.H * 0.9) : -30, vx: rnd(-8, 8), vy: rnd(26, 48), s: rnd(16, 26), rot: rnd(0, 6), vr: rnd(-1.4, 1.4), ph: rnd(0, 6),
+    x: rnd(16, w.W - 16), y: anywhere ? rnd(0, w.H * 0.9) : -30, vx: rnd(-8, 8), vy: rnd(26, 48), s: rnd(16, 26), rot: rnd(0, 6), vr: rnd(-1.4, 1.4), ph: rnd(0, 6),
     img: pick(IMGS), rest: 0, floor: Math.random() ** 1.8 * 40, // 아래로 갈수록 빽빽한 더미
   });
   const resize = (w: World) => {
@@ -34,7 +34,8 @@ export const autumn: SceneMaker = (w0) => {
     resize,
     step(w, dt) {
       const m = w.mouse;
-      const wind = 18 + Math.sin(w.t * 0.25) * 16;
+      // 바람은 좌우로 번갈아 (한쪽으로만 불면 낙엽이 한쪽 벽에 몰린다)
+      const wind = Math.sin(w.t * 0.25) * 22;
       for (const s of swirls) s.age += dt;
       while (swirls[0] && swirls[0].age > 1.6) swirls.shift();
       for (let i = air.length - 1; i >= 0; i--) {
@@ -53,7 +54,13 @@ export const autumn: SceneMaker = (w0) => {
         if (l.y >= floor(w) - l.floor && l.vy > 0) {
           air.splice(i, 1); l.y = floor(w) - l.floor; l.rest = 0; pile.push(l);
           if (pile.length > Math.round(PILE * w.dense)) pile.shift();
-        } else if (l.x > w.W + 60 || l.x < -80 || l.y < -200) air.splice(i, 1);
+        } else {
+          // 낙엽은 화면 밖으로 나가지 않는다 — 옆 벽·천장에 닿으면 튕겨 돌아온다 (사용자 2026-11-26)
+          const m2 = l.s / 2;
+          if (l.x < m2) { l.x = m2; l.vx = Math.abs(l.vx) * 0.6 + 20; }
+          if (l.x > w.W - m2) { l.x = w.W - m2; l.vx = -Math.abs(l.vx) * 0.6 - 20; }
+          if (l.y < m2 && l.vy < 0) { l.y = m2; l.vy = Math.abs(l.vy) * 0.3; }
+        }
       }
       while (air.length < Math.round(16 * w.dense)) air.push(newLeaf(w, false));
       // 바닥 쓸기
@@ -110,7 +117,7 @@ export const autumn: SceneMaker = (w0) => {
       const dir = x < w.W / 2 ? 1 : -1;
       swirls.push({ x, y: clamp(y, 0, w.H), age: 0, dir, streaks: Array.from({ length: 5 }, (_, i) => ({ dy: (i - 2) * 16 + rnd(-6, 6), len: rnd(180, 300), bend: rnd(-18, 18), delay: i * 0.06 + rnd(0, 0.1) })) });
       if (swirls.length > 4) swirls.shift();
-      for (let i = 0; i < 4; i++) bits.push({ x, y, vx: dir * rnd(140, 260), vy: rnd(-120, -20), size: rnd(14, 22), rot: rnd(0, 6), vr: dir * rnd(2, 6), age: 0, life: 1.6, grav: 90, drag: 0.8, img: IMGS[i % IMGS.length] });
+      for (let i = 0; i < 4; i++) { const l = newLeaf(w, true); l.x = x; l.y = y; l.vx = dir * rnd(140, 260); l.vy = rnd(-120, -20); l.vr = dir * rnd(2, 6); air.push(l); }
     },
   };
 };
