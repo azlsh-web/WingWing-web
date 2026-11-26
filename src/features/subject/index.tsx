@@ -252,6 +252,65 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
       </>
     );
 
+  // 폰은 1행 아래 내용 칸 하나에 본문·덮개·시트·서랍을 겹쳐 둔다. 위에 보일 것이 뒤에 오도록 DOM 순서로 정한다(z-index 안 씀)
+  // 본문 → 덮개 → 시트(3열) → 서랍(1열). PC는 1열이 맨 앞(왼쪽 칸·Tab 순서), 덮개는 폰만
+  const backdrop = phone && backdropCloses && <button type="button" className="toc-backdrop" onClick={closeAll} aria-label={tocOpen ? '목차 닫기' : '닫기'} />;
+  const toc = (
+    <aside className={`col col-1 col-scroll ${tocOpen ? 'toc-open' : ''}`} data-tour="toc" inert={mobileSolve || undefined}>
+      <Toc
+        title={snap.subject.name}
+        subjectId={snap.subject.id}
+        tree={tree}
+        mastery={mastery}
+        selectedId={selectedId}
+        openIds={openIds}
+        viewingId={tab === 'study' && tree.length > 0 ? activeUnit?.id ?? null : null}
+        onSelect={(id) => guard(() => select(id))}
+        footer={
+          <div className="toc-foot">
+            {uploads.map((j) => (
+              <p key={j.id} className="toc-upload" role="status">
+                📥 {j.name} {j.status === 'reading' ? `글자 뽑는 중 ${j.page ?? 0}/${j.total ?? '?'}쪽` : j.status === 'saving' ? '저장 중…' : '대기 중'}
+                {j.status === 'reading' && j.total ? <progress max={j.total} value={j.page ?? 0} /> : null}
+              </p>
+            ))}
+          </div>
+        }
+      />
+    </aside>
+  );
+
+  // 도구 막대: PC는 머리줄 안에 그대로(display: contents), 폰은 내용 칸 아래 세 번째 줄 — 1행·내용·막대가 자기 칸만 쓴다
+  const tools = (
+    <div className="subject-tools">
+      {/* 폰에서만 보인다: 아래 막대 맨 왼쪽 ☰ 목차 (PC는 1열이 늘 보임) */}
+      <button type="button" className="toc-open-btn" onClick={() => { if (!tocOpen) closeSheet(); setTocOpen(!tocOpen); }} aria-expanded={tocOpen} aria-label={`목차 열기 (지금: ${selected?.label ?? '전체'})`} title={selected?.label ?? '전체'}>
+        <Menu size={20} aria-hidden />
+      </button>
+      {/* 📒 개념 ↔ 오답노트를 버튼 하나로 오간다 (켜지면 오답노트) */}
+      <button type="button" data-tour="notes" className={`magic-btn ${tab === 'notes' ? 'notes-on' : ''}`} aria-pressed={tab === 'notes'}
+        onClick={() => guard(() => { setTocOpen(false); closeSheet(); setTab(tab === 'notes' ? 'study' : 'notes'); })}
+        aria-label={tab === 'notes' ? '개념으로 돌아가기' : '오답노트 열기'}
+        title={tab === 'notes' ? '📖 개념으로 돌아가기' : '📒 오답노트'}>
+        {/* 지금 보는 쪽 책이 앞 (개념 = 파랑, 오답노트 = 빨강). 버튼 이름은 aria-label이 말한다 */}
+        <img className="books-icon" src={tab === 'notes' ? '/icons/books-wrong.svg' : '/icons/books-concept.svg'} alt="" />
+      </button>
+      {/* 빈칸 채우기: PC는 📒 바로 오른쪽, 폰은 떠 있는 🎧 위(phone.css). 문제 푸는 중(답 확인·컨닝)에는 가리지 않는다. 그림이 켜짐/꺼짐을 보여 준다 */}
+      <button type="button" data-tour="blank" className="magic-btn blank-btn" aria-pressed={blankMode} onClick={toggleBlank}
+        aria-label="빈칸 채우기" title={blankMode ? '빈칸 채우기 끄기' : '빈칸 채우기: 개념의 핵심어를 가려요 (눌러서 확인)'}>
+        <img className="blank-icon" src={blankMode ? '/icons/blank-on.svg' : '/icons/blank-off.svg'} alt="" />
+      </button>
+      {/* PC: 📒는 🏠 바로 오른쪽, 나머지(🎧 · ⚔️ · ⚙️)는 오른쪽 끝 — 지금 어느 책을 보는지가 먼저라서 */}
+      <span className="subject-spacer spacer-pc" />
+      <span className="listen-host" ref={setListenHost} />
+      <button data-tour="challenge" className={`magic-btn ${side.kind === 'solve' ? 'on' : ''}`} disabled={!tree.length}
+        onClick={() => guard(() => { setTab('study'); setTocOpen(false); if (side.kind === 'solve') setSide({ kind: 'postit' }); else challenge(); })}
+        aria-label="문제 도전: 지금 범위의 문제 풀기" title={tree.length ? '⚔️ 문제 도전: 목차에서 고른 범위(없으면 지금 단원)의 문제 풀기' : '목차가 생기면 문제를 풀 수 있어요'}>
+        ⚔️
+      </button>
+    </div>
+  );
+
   return (
     <SubjectViewContext.Provider value={{ canEdit, showNotes, setShowNotes: pickNotes, voice, showSources, blank: blankMode && !solvingQuiz.quiz && !peekQuiz }}>
     <div className={`subject ${mobileSolve ? 'has-solve' : ''} ${phonePeek ? 'phone-peek' : ''}`} style={{ '--text-scale': textScale } as CSSProperties}>
@@ -261,62 +320,13 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
         <TermSelect value={subjectTerm(snap.subject)} onPick={(key) => guard(() => { saveTermPick(key); onHome(); })} />
         {/* 폰 머리줄용 빈칸(🏠 ↔ ⚙️). PC에선 📒 뒤 빈칸이 대신한다 */}
         <span className="subject-spacer spacer-phone" />
-        {/* PC는 머리줄에 그대로(display: contents), 폰은 화면 아래 고정 막대 */}
-        <div className="subject-tools">
-        {/* 폰에서만 보인다: 아래 막대 맨 왼쪽 ☰ 목차 (PC는 1열이 늘 보임) */}
-        <button type="button" className="toc-open-btn" onClick={() => { if (!tocOpen) closeSheet(); setTocOpen(!tocOpen); }} aria-expanded={tocOpen} aria-label={`목차 열기 (지금: ${selected?.label ?? '전체'})`} title={selected?.label ?? '전체'}>
-          <Menu size={20} aria-hidden />
-        </button>
-        {/* 📒 개념 ↔ 오답노트를 버튼 하나로 오간다 (켜지면 오답노트) */}
-        <button type="button" data-tour="notes" className={`magic-btn ${tab === 'notes' ? 'notes-on' : ''}`} aria-pressed={tab === 'notes'}
-          onClick={() => guard(() => { setTocOpen(false); closeSheet(); setTab(tab === 'notes' ? 'study' : 'notes'); })}
-          aria-label={tab === 'notes' ? '개념으로 돌아가기' : '오답노트 열기'}
-          title={tab === 'notes' ? '📖 개념으로 돌아가기' : '📒 오답노트'}>
-          {/* 지금 보는 쪽 책이 앞 (개념 = 파랑, 오답노트 = 빨강). 버튼 이름은 aria-label이 말한다 */}
-          <img className="books-icon" src={tab === 'notes' ? '/icons/books-wrong.svg' : '/icons/books-concept.svg'} alt="" />
-        </button>
-        {/* 빈칸 채우기: PC는 📒 바로 오른쪽, 폰은 떠 있는 🎧 위(phone.css). 문제 푸는 중(답 확인·컨닝)에는 가리지 않는다. 그림이 켜짐/꺼짐을 보여 준다 */}
-        <button type="button" data-tour="blank" className="magic-btn blank-btn" aria-pressed={blankMode} onClick={toggleBlank}
-          aria-label="빈칸 채우기" title={blankMode ? '빈칸 채우기 끄기' : '빈칸 채우기: 개념의 핵심어를 가려요 (눌러서 확인)'}>
-          <img className="blank-icon" src={blankMode ? '/icons/blank-on.svg' : '/icons/blank-off.svg'} alt="" />
-        </button>
-        {/* PC: 📒는 🏠 바로 오른쪽, 나머지(🎧 · ⚔️ · ⚙️)는 오른쪽 끝 — 지금 어느 책을 보는지가 먼저라서 */}
-        <span className="subject-spacer spacer-pc" />
-        <span className="listen-host" ref={setListenHost} />
-        <button data-tour="challenge" className={`magic-btn ${side.kind === 'solve' ? 'on' : ''}`} disabled={!tree.length}
-          onClick={() => guard(() => { setTab('study'); setTocOpen(false); if (side.kind === 'solve') setSide({ kind: 'postit' }); else challenge(); })}
-          aria-label="문제 도전: 지금 범위의 문제 풀기" title={tree.length ? '⚔️ 문제 도전: 목차에서 고른 범위(없으면 지금 단원)의 문제 풀기' : '목차가 생기면 문제를 풀 수 있어요'}>
-          ⚔️
-        </button>
-        </div>
+        {!phone && tools}
         <SettingsButton open={settingsOpen} onToggle={() => { setTocOpen(false); setSettingsOpen(!settingsOpen); }} />
       </header>
       {touring && tab === 'study' && tree.length > 0 && <SubjectTour onClose={() => setTouring(false)} />}
 
       <div className={`subject-grid mode-${mode}`}>
-        {backdropCloses && <button type="button" className="toc-backdrop" onClick={closeAll} aria-label={tocOpen ? '목차 닫기' : '닫기'} />}
-        <aside className={`col col-1 col-scroll ${tocOpen ? 'toc-open' : ''}`} data-tour="toc" inert={mobileSolve || undefined}>
-          <Toc
-            title={snap.subject.name}
-            subjectId={snap.subject.id}
-            tree={tree}
-            mastery={mastery}
-            selectedId={selectedId}
-            openIds={openIds}
-            viewingId={tab === 'study' && tree.length > 0 ? activeUnit?.id ?? null : null}
-            onSelect={(id) => guard(() => select(id))}
-            footer={
-              <div className="toc-foot">
-                {uploads.map((j) => (
-                  <p key={j.id} className="toc-upload" role="status">
-                    📥 {j.name} {j.status === 'reading' ? `글자 뽑는 중 ${j.page ?? 0}/${j.total ?? '?'}쪽` : j.status === 'saving' ? '저장 중…' : '대기 중'}
-                    {j.status === 'reading' && j.total ? <progress max={j.total} value={j.page ?? 0} /> : null}
-                  </p>
-                ))}
-              </div>
-            }
-          />
-        </aside>
+        {!phone && toc}
 
         {tab === 'notes' ? (
           <>
@@ -326,6 +336,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
                 : look && solvingQuiz.quiz ? <Reading snap={snap} units={readUnits} title={snap.subject.name} mastery={mastery} urls={urls} activeUnitId={solvingQuiz.quiz.nodeId} focusUnitId={solvingQuiz.quiz.nodeId} onActiveUnit={onActiveUnit} listenHost={null} highlightBlockIds={lookedBlockIds} /> : <Workbook snap={snap} units={unitsInScope(tree, selected ? [selected.id] : undefined)} title={`📒 ${selected?.label ?? snap.subject.name} 문제집`}
                 picked={notePick} onPick={(q) => setNotePick(q.id)} />}
             </main>
+            {backdrop}
             <aside className={`col col-scroll col-3 ${notePick ? 'solve-full' : 'sheet-idle'}`}>
               {notePick
                 ? <QuizPanel key={notePick} snap={snap} unitIds={notesUnitIds} scopeTitle={selected?.label ?? '과목 전체'} title="📒 문제집" initialFilter="all" onlyIds={[notePick]}
@@ -356,18 +367,21 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
               )}
             </main>
             {/* 폰: 고르기·설정은 아래에서 올라오는 시트, 풀기가 시작되면 화면 전체. 포스트잇만 있을 땐 숨김(단원 아래에 붙어 있다) */}
+            {backdrop}
             {!inlinePostits && <aside className={`col col-scroll col-3 ${side.kind === 'postit' ? 'sheet-idle' : solveStarted ? 'solve-full' : 'sheet'}`}>{sidePanel}</aside>}
           </>
         )}
+        {phone && toc}
+        {/* 폰 🔍: 개념 화면 전체(펜툴 그대로)에서 풀던 문제로 돌아온다. 컨닝과 달리 시간·횟수 없음 — 내용 칸 아래쪽에 떠 있다 */}
+        {look?.open && phonePeek && !peekQuiz && <button type="button" className="solve-peek-back" onClick={() => setLook({ ...look, open: false })}>문제로 돌아가기</button>}
       </div>
+      {phone && tools}
 
-      {/* ⚙️ 설정: 풀이·읽기 위에 떠 있다. 바깥을 누르면 닫힌다 */}
+      {/* ⚙️ 설정: PC는 오른쪽 위에 떠 있고, 폰은 1행 아래(내용·막대 칸)에서 올라오는 시트. 바깥을 누르면 닫힌다 */}
       {settingsOpen && <>
         <button type="button" className="set-float-backdrop" onClick={() => setSettingsOpen(false)} aria-label="설정 닫기" />
         <div className="set-float">{settingsPanel}</div>
       </>}
-      {/* 폰 🔍: 개념 화면 전체(펜툴 그대로)에서 풀던 문제로 돌아온다. 컨닝과 달리 시간·횟수 없음 */}
-      {look?.open && phonePeek && !peekQuiz && <button type="button" className="solve-peek-back" onClick={() => setLook({ ...look, open: false })}>문제로 돌아가기</button>}
       <LeaveSolve open={leaveAsk} onStay={() => setLeaveAsk(false)} onLeave={() => { setLeaveAsk(false); goConcept(); }} />
     </div>
     </SubjectViewContext.Provider>
