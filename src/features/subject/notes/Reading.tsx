@@ -3,7 +3,7 @@
  * v1 옛 과목: 테두리 없는 브릿지 글 → 개념 Box(그림 먼저). 🎧는 브릿지와 숨긴 구어체를 읽는다.
  */
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
-import { History, Pencil, Play, SquareDashed } from 'lucide-react';
+import { History, Pencil, Play } from 'lucide-react';
 import { DEFAULT_VOICE, isPetVoice, type BlockRevision, type ContentBlock, type Id, type MasteryStat, type PetVoice, type SubjectSnapshot, type TreeNode } from '../../../types/schema';
 import { ancestorsOf, isItemized, pageLabel, type Piece } from '../../../core';
 import { BlankContext, Markdown, NodeLabel } from '../../../ui';
@@ -209,11 +209,11 @@ function BlockFrame({ node, rev, part, subjectId, urls, onActive, onListen, with
   /** 🎧 이 블록부터 듣기 (읽을 글이 있을 때만) */
   onListen?: () => void;
 }) {
-  const { canEdit } = useSubjectView();
+  const { canEdit, blank: blankMode } = useSubjectView();
   const [mode, setMode] = useState<'view' | 'edit' | 'history'>('view');
   const done = () => setMode('view');
-  const [blank, setBlank] = useState(false); // 빈칸 연습: 이 블록의 굵은 핵심어를 가린다
-  const blankable = !!rev && (part === 'item' || part === 'concept');
+  // 빈칸 연습: 머리줄 버튼 하나가 켜고 끈다(과목 전체). 가리는 곳은 개념·항목의 굵은 핵심어만
+  const blank = !!blankMode && !!rev && (part === 'item' || part === 'concept');
   const label = part === 'bridge' ? '설명' : part === 'supplement' ? '펫쌤 설명' : part === 'item' ? '항목' : '개념';
   // 펫쌤 설명은 글만 있는 블록이라 브릿지 편집칸(설명)으로 고친다
   const blocks = part === 'bridge' || part === 'supplement' ? { bridge: rev } : { concept: rev };
@@ -222,12 +222,11 @@ function BlockFrame({ node, rev, part, subjectId, urls, onActive, onListen, with
   return (
     <div className={`blk blk-${part}`}>
       <BlankContext.Provider value={blank}>{children}</BlankContext.Provider>
-      {rev && (canEdit || onListen || blankable) && (
+      {rev && (canEdit || onListen) && (
         <div className="unit-rail" aria-label={`${node.label} ${label} 도구`}>
           {canEdit && <button onClick={() => { onActive(); setMode('edit'); }} title={`${label} 고치기`} aria-label={`${node.label} ${label} 고치기`}><Pencil size={15} aria-hidden /></button>}
           {canEdit && <button onClick={() => { onActive(); setMode('history'); }} title={`${label} 버전 기록`} aria-label={`${node.label} ${label} 버전 기록`}><History size={15} aria-hidden /></button>}
           {onListen && <button className="rail-play" onClick={() => { onActive(); onListen(); }} title="이 블록부터 듣기" aria-label={`${node.label} ${label}부터 듣기`}><Play size={15} aria-hidden /></button>}
-          {blankable && <button className="rail-blank" aria-pressed={blank} onClick={() => { onActive(); setBlank((v) => !v); }} title={blank ? '빈칸 채우기 끄기' : '빈칸 채우기 (핵심어를 가려요)'} aria-label={`${node.label} ${label} 빈칸 채우기`}><SquareDashed size={15} aria-hidden /></button>}
         </div>
       )}
     </div>

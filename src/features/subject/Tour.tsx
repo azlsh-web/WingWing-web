@@ -13,6 +13,7 @@ const STEPS: TourStep[] = [
   { target: '.pi', title: '포스트잇', body: '지금 단원에 내 생각·질문을 붙여 두는 곳이에요. 나와 관리자만 볼 수 있어요.' },
   { target: '[data-tour="challenge"]', title: '⚔️ 문제 도전', body: '목차에서 고른 범위(없으면 지금 단원)의 문제를 풀어요. OX·3지선다·5지선다 중 유형을 골라 풀고, 틀리면 다시 볼 항목을 알려 줘요.' },
   { target: '[data-tour="notes"]', title: '📒 오답노트', body: '범위의 문제가 목차 순서대로 모여요. 유형(OX·3지·5지)과 ✖ 틀린 것만으로 걸러 볼 수 있어요. 시험 전에 여기만 다시 풀어도 돼요.' },
+  { target: '[data-tour="blank"]', title: '빈칸 채우기', body: '켜면 필기의 핵심어가 빈칸으로 가려져요. 빈칸을 눌러 답을 확인해요. 목차를 옮겨도 켜진 채로예요.' },
 ];
 
 export function SubjectTour({ onClose }: { onClose: () => void }) {

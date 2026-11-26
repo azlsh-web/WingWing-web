@@ -257,7 +257,7 @@ button.pi-quote:hover { color: var(--color-text); }
 .magic-btn:not(:disabled):hover, .magic-btn.on { background: var(--color-accent-soft); }
 /* 📒 오답노트를 보는 중엔 개념(파랑)과 다른 빨강 */
 .magic-btn.notes-on, .magic-btn.notes-on:not(:disabled):hover { background: var(--color-live-soft); }
-.magic-btn .books-icon { width: 26px; height: 26px; display: block; }
+.magic-btn .books-icon, .magic-btn .blank-icon { width: 26px; height: 26px; display: block; }
 /* 📒 버튼의 틀린 문제 수 */
 .col-3 > .magic { display: grid; gap: var(--space-4); }
 
@@ -492,4 +492,3 @@ button.pi-quote:hover { color: var(--color-text); }
 .leave-pet { display: flex; align-items: flex-start; gap: var(--space-3); }
 .leave-bubble { margin: 0; padding: var(--space-3); border-radius: var(--radius-lg); background: var(--color-surface-2); line-height: 1.5; }
 
-.unit-rail .rail-blank[aria-pressed='true'] { color: var(--color-accent); border-color: var(--color-accent); }
