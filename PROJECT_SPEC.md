@@ -1,7 +1,7 @@
 # WingWing — PROJECT SPEC (v2, 2026-11-16 갱신)
 
 > 대학 수업부터 시험 직전 단권화, 문제 풀이까지 책임지는 학습 플랫폼.
-> **그림으로 보는 기준 지도(와이어프레임·장면 판): https://claude.ai/artifact/MFTXTBvgUN6CkZhmDqWcVk** — 이 문서는 그 글 버전이다. v1 원문은 [`docs/archive/PROJECT_SPEC_v1.md`](docs/archive/PROJECT_SPEC_v1.md).
+> **그림으로 보는 기준 지도(와이어프레임·장면 판): https://claude.ai/artifact/SXuvRuPoNHDceQS4Wcik3b** — 이 문서는 그 글 버전이다. v1 원문은 [`docs/archive/PROJECT_SPEC_v1.md`](docs/archive/PROJECT_SPEC_v1.md).
 
 | 항목 | 어디 |
 |---|---|

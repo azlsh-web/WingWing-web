@@ -1,6 +1,6 @@
 # WingWing 구조 지도
 
-> 2026-11-16 기준(커밋 `33fc9cf` 뒤). 그림으로 본 기준 지도(와이어프레임·장면 판 포함): https://claude.ai/artifact/MFTXTBvgUN6CkZhmDqWcVk
+> 2026-11-16 기준(커밋 `33fc9cf` 뒤). 그림으로 본 기준 지도(와이어프레임·장면 판 포함): https://claude.ai/artifact/SXuvRuPoNHDceQS4Wcik3b
 > 데이터의 기준은 [`src/types/schema.ts`](../src/types/schema.ts) v2. 로그인·권한은 [`AUTH.md`](AUTH.md), 서버는 [`server/README.md`](../server/README.md), 결정은 [`DECISIONS.md`](../DECISIONS.md).
 > 옛 문서(Wave 1 분업표, 아키텍처 검토, 사용자 흐름 v1, 프롬프트 설계, 데이터 설계)는 [`archive/`](archive/)에 있다. 지금 구조와 다르다.
 

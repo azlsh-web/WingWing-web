@@ -4,7 +4,7 @@
 
 > **지금 상태 한 줄 (2026-11-15 밤):** 생명과학 7·8장 공개, 오픈소스SW입문 1~3장 + 새 수업 3개(11/6·11/11·11/13) 펫쌤·강조·문제 반영(Gemini, `make_zip` 버튼 하나 흐름). 과목 화면은 📒 버튼 하나로 개념 ↔ 오답노트(PC는 🏠 바로 오른쪽, 숫자 없음), 풀이 화면(C6)·풀이 기록(D6)·간식(C5) 병합 끝, 남은 worktree에 안 넣은 커밋 없음. 결정은 `DECISIONS.md`, 과목 만들기 절차·교훈은 `docs/WORKFLOW.md`.
 
-> **한 장짜리 기준 지도: https://claude.ai/artifact/MFTXTBvgUN6CkZhmDqWcVk** (왜·화면·데이터·흐름·코드·결정·문서 전부). 글 버전은 `PROJECT_SPEC.md`·`docs/ARCHITECTURE.md`.
+> **한 장짜리 기준 지도: https://claude.ai/artifact/SXuvRuPoNHDceQS4Wcik3b** (왜·화면·데이터·흐름·코드·결정·문서 전부). 글 버전은 `PROJECT_SPEC.md`·`docs/ARCHITECTURE.md`.
 > 다른 Claude 계정이 이어받을 때 **이 파일부터 끝까지** 읽는다. 사용자는 Lead(세션 ID `L…`)하고만 대화한다. 답은 항상 한국어.
 > 그다음 `AGENTS.md`, `CLAUDE.md`를 읽는다.
 
@@ -150,7 +150,7 @@
 ## 6. 리팩토링 (L3, 2026-11-13, 끝)
 
 사용자 결정: 생명과학보다 먼저 파일을 정리해 아키텍처를 다시 잡는다. 범위는 보드의 1~5 전부, Lead가 직접, 옛 문서는 archive로.
-- 보드: https://claude.ai/artifact/MFTXTBvgUN6CkZhmDqWcVk · 지도 문서: `docs/ARCHITECTURE.md`
+- 보드: https://claude.ai/artifact/SXuvRuPoNHDceQS4Wcik3b · 지도 문서: `docs/ARCHITECTURE.md`
 - 예전 계정의 보드(8peNg…, AdkSJ…, GAThy…)는 이 계정에서 안 열릴 수 있다 → 결정은 5절 기억 파일 기록을 따른다.
 - **한 일**
   - 옛 문서(WORKPLAN·ARCHITECTURE_REVIEW·USER_FLOW·PROMPTS·DATA_DESIGN, gemini 기획, DATA_DESIGN.pdf) → `docs/archive/`
