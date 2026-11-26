@@ -62,16 +62,13 @@
 .solve-overall > span { font-weight: 800; }
 .solve-nav { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); padding: 0 var(--space-4) var(--space-3); }
 /* 결과 표시 — 모든 유형 같은 규칙. 무엇을 고르든 고르는 순간 정답 칸이 배경색으로 꽉 차며 톡,
-   틀리게 고른 칸만 흔들린 뒤 작아진다 (OX는 작아지며 사라진다) */
+   틀리게 고른 칸은 흔들리기만 한다 (OX는 흔들린 뒤 작아지며 사라진다) */
 .solve-choices button { transition: background-color .25s, color .25s, opacity .35s, transform .15s; }
 .solve-choices button.is-hit { background: var(--color-ok); color: var(--color-accent-contrast); animation: solve-hit .42s ease-out; }
 .solve-choices button.is-miss { background: var(--color-danger-soft); color: var(--color-danger); animation: solve-miss .4s ease-in-out; }
-/* 작아지는 건 칸을 감싼 쪽 — 위에 겹친 🔍도 같이 작아지게 */
-.solve-choice:has(> button.is-miss) { animation: solve-shrink .3s .45s ease-out forwards; }
 .solve-choices button:is(.is-hit, .is-miss) .solve-choice-no { color: inherit; }
 @keyframes solve-hit { 0% { transform: scale(.96); } 55% { transform: scale(1.03); } 100% { transform: none; } }
 @keyframes solve-miss { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
-@keyframes solve-shrink { to { transform: scale(.88); opacity: .6; } }
 @keyframes solve-vanish { to { transform: scale(.3); opacity: 0; visibility: hidden; } }
 /* OX: 좌우 두 칸. 기다릴 땐 옅은 제 색, 고르면 정답 칸이 제 색으로 꽉 차고 틀린 칸은 흔들린 뒤 흐려진다 */
 .solve-choices.is-ox { grid-template-columns: 1fr 1fr; }
@@ -101,8 +98,6 @@
 @media (max-width: 760px) { .solve-choices.is-ox button { min-height: 104px; font-size: 44px; } }
 @media (prefers-reduced-motion: reduce) {
   .solve-choices button { animation: none !important; transition: none; }
-  .solve-choice { animation: none !important; }
-  .solve-choice:has(> button.is-miss) { transform: scale(.88); opacity: .6; }
   .solve-choices.is-ox button.is-miss { visibility: hidden; }
 }
 .solve-nav .ui-button { min-height: 44px; }
