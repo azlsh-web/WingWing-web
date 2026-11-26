@@ -1,6 +1,6 @@
 /**
  * 과목 화면 — 📒 버튼 하나로 [개념 ↔ 오답노트]. 버튼 줄은 PC·폰 같은 순서(☰ 폰만 · 📒 · 🎧 · ⚔️), PC는 📒가 🏠 바로 오른쪽(숫자 배지 없음). ❔ 사용법은 ⚙️ 안에.
- * 🎧 오른쪽은 빈칸 채우기 버튼(늘 있음). 🎧는 ⚙️에서 펫쌤을 켰을 때만 있다. 폰은 하단바에 ☰ · 📒 · ⚔️ 셋만 두고, 🎧는 본문 오른쪽 아래에 떠 있다(듣는 중엔 하단바가 듣기 조작으로).
+ * 📒 오른쪽은 빈칸 채우기 버튼(늘 있음, 폰은 떠 있는 🎧 위). 🎧는 ⚙️에서 펫쌤을 켰을 때만 있다. 폰은 하단바에 ☰ · 📒 · ⚔️ 셋만 두고, 🎧는 본문 오른쪽 아래에 떠 있다(듣는 중엔 하단바가 듣기 조작으로).
  * 학습: 1열 목차(숙련도 링, ✨ 방금 바뀐 단원). 🪄 마술봉(① 파일 넣기 ② 프롬프트 복사 ③ 답 붙여넣기)은 관리 화면에 — 여기는 공부만
  *       2열 브릿지↔개념 Box · 3열 포스트잇 ↔ ⚔️ 문제 도전(고른 범위의 새 문제를 그 자리에서 만들어 바로 풀기)
  * 오답노트: 지금까지 만든 문제 전부를 틀린·안 푼·별표·전부로 다시 푼다.
@@ -62,7 +62,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   // 글씨 크기: 기기마다 (폰은 크게, 노트북은 보통처럼)
   const [textScale, setTextScale] = useState(loadTextScale);
   const pickScale = (v: number) => { saveTextScale(v); setTextScale(v); };
-  // 빈칸 채우기 모드: 머리줄 🎧 오른쪽 버튼 하나로 켜고 끈다 (목차 범위가 바뀌어도 그대로)
+  // 빈칸 채우기 모드: 머리줄 📒 오른쪽 버튼 하나로 켜고 끈다 (목차 범위가 바뀌어도 그대로)
   const [blankMode, setBlankMode] = useState(loadBlankMode);
   const toggleBlank = () => { saveBlankMode(!blankMode); setBlankMode(!blankMode); };
   const pickSources = (on: boolean) => { saveShowSources(on); setShowSources(on); onPrefs?.({ showSources: on }); };
@@ -248,14 +248,14 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
           {/* 지금 보는 쪽 책이 앞 (개념 = 파랑, 오답노트 = 빨강). 버튼 이름은 aria-label이 말한다 */}
           <img className="books-icon" src={tab === 'notes' ? '/icons/books-wrong.svg' : '/icons/books-concept.svg'} alt="" />
         </button>
-        {/* PC: 📒는 🏠 바로 오른쪽, 나머지(🎧 · ⚔️ · ⚙️)는 오른쪽 끝 — 지금 어느 책을 보는지가 먼저라서 */}
-        <span className="subject-spacer spacer-pc" />
-        <span className="listen-host" ref={setListenHost} />
-        {/* 빈칸 채우기: 문제 푸는 중(답 확인·컨닝)에는 가리지 않는다. 그림이 켜짐/꺼짐을 보여 준다 */}
+        {/* 빈칸 채우기: PC는 📒 바로 오른쪽, 폰은 떠 있는 🎧 위(phone.css). 문제 푸는 중(답 확인·컨닝)에는 가리지 않는다. 그림이 켜짐/꺼짐을 보여 준다 */}
         <button type="button" data-tour="blank" className="magic-btn blank-btn" aria-pressed={blankMode} onClick={toggleBlank}
           aria-label="빈칸 채우기" title={blankMode ? '빈칸 채우기 끄기' : '빈칸 채우기: 개념의 핵심어를 가려요 (눌러서 확인)'}>
           <img className="blank-icon" src={blankMode ? '/icons/blank-on.svg' : '/icons/blank-off.svg'} alt="" />
         </button>
+        {/* PC: 📒는 🏠 바로 오른쪽, 나머지(🎧 · ⚔️ · ⚙️)는 오른쪽 끝 — 지금 어느 책을 보는지가 먼저라서 */}
+        <span className="subject-spacer spacer-pc" />
+        <span className="listen-host" ref={setListenHost} />
         <button data-tour="challenge" className={`magic-btn ${side.kind === 'solve' ? 'on' : ''}`} disabled={!tree.length}
           onClick={() => guard(() => { setTab('study'); setTocOpen(false); if (side.kind === 'solve') setSide({ kind: 'postit' }); else challenge(); })}
           aria-label="문제 도전: 지금 범위의 문제 풀기" title={tree.length ? '⚔️ 문제 도전: 목차에서 고른 범위(없으면 지금 단원)의 문제 풀기' : '목차가 생기면 문제를 풀 수 있어요'}>
