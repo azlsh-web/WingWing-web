@@ -1,7 +1,7 @@
 /**
  * 차분한 세 테마 — 공부 화면 본래 느낌을 해치지 않게 은은하게. 원이 퍼지는 효과는 쓰지 않는다(사용자: 대놓고 원이라 어색).
  * - 다크: 화면 전체에 느릿한 빛 덩어리. 반딧불(연두빛, 평소엔 흐리다 짧게 반짝)이 제멋대로 날고 마우스 곁을 맴돈다.
- *         누르면 반딧불이 1초 안에 그 자리로 몰려와 맴돌며 다 같이 반짝인다.
+ *         누르면 가까운 반딧불 몇 마리가 1초 안에 와서 그 둘레를 넓게 맴돌며 같이 반짝이다 흩어진다.
  * - 라이트: 커다란 빛 방울(보케)이 떠다니고, 마우스 뒤로 가는 빛 실이 짧게 따라온다. 누르면 무지개빛 반짝이가 톡 흩어진다.
  * - 종이: 왼쪽 위 창에서 햇살이 비스듬히 들고 먼지가 떠다닌다. 누르면 종이비행기가 접혀 날아간다.
  */
@@ -28,13 +28,14 @@ const drift = (w: World, m: Mote, dt: number, k = 1) => {
   if (m.y < -20) m.y = w.H + 20; if (m.y > w.H + 20) m.y = -20;
 };
 
-type Fly = { x: number; y: number; vx: number; vy: number; hd: number; ph: number; rate: number; flash: number };
+/** come: 이번에 부른 자리로 오는 반딧불인가 (가까운 것만, 다 오진 않는다) */
+type Fly = { x: number; y: number; vx: number; vy: number; hd: number; ph: number; rate: number; flash: number; come: boolean };
 
 export const dark: SceneMaker = (w0) => {
   let flies: Fly[] = [], motes: Mote[] = [];
   let call: Bloom | null = null;
   const resize = (w: World) => {
-    flies = Array.from({ length: Math.round(18 * w.dense) }, () => ({ x: rnd(0, w.W), y: rnd(w.H * 0.2, w.H), vx: 0, vy: 0, hd: rnd(0, 6), ph: rnd(0, 6), rate: rnd(0.25, 0.5), flash: 0 }));
+    flies = Array.from({ length: Math.round(18 * w.dense) }, () => ({ x: rnd(0, w.W), y: rnd(w.H * 0.2, w.H), vx: 0, vy: 0, hd: rnd(0, 6), ph: rnd(0, 6), rate: rnd(0.25, 0.5), flash: 0, come: false }));
     motes = Array.from({ length: Math.round(40 * w.dense) }, () => ({ x: rnd(0, w.W), y: rnd(0, w.H), vx: 0, vy: 0, r: rnd(0.5, 1.3), ph: rnd(0, 6), c: '#ffffff' }));
   };
   resize(w0);
@@ -42,32 +43,33 @@ export const dark: SceneMaker = (w0) => {
     resize,
     step(w, dt) {
       const m = w.mouse;
-      if (call) { call.age += dt; if (call.age > 3.2) call = null; }
+      if (call) { call.age += dt; if (call.age > 2.2) call = null; }
       for (const f of flies) {
+        const c = call && f.come ? call : null;
         // 반딧불: 제멋대로 방향을 틀며 날다가, 가끔 짧게 반짝 (평소엔 거의 꺼져 있다)
         f.hd += rnd(-2.5, 2.5) * dt;
         let sp = 34;
         let tx: number | null = null, ty: number | null = null;
-        if (call) { tx = call.x; ty = call.y; sp = clamp(dist(f.x, f.y, call.x, call.y) * 2.4, 90, 900); } // 멀수록 빨리 — 1초 안팎이면 다 모인다
+        if (c) { tx = c.x; ty = c.y; sp = clamp(dist(f.x, f.y, c.x, c.y) * 1.8, 70, 520); } // 멀수록 빨리 — 1초 안팎이면 모인다
         else if (m.on && dist(f.x, f.y, m.x, m.y) < 260) { tx = m.x; ty = m.y; sp = 60; }
         if (tx !== null && ty !== null) {
           const d = dist(f.x, f.y, tx, ty);
-          const want = call ? 14 + (f.ph % 1) * 46 : 50 + (f.ph % 1) * 70;
+          const want = c ? 40 + (f.ph % 1) * 120 : 50 + (f.ph % 1) * 70; // 한 점에 뭉치지 않게 넓게 맴돈다
           // 가까이 오면 그 둘레를 맴돈다
           const to = Math.atan2(ty - f.y, tx - f.x) + (d < want ? Math.PI * 0.55 : 0);
           let diff = to - f.hd; while (diff > Math.PI) diff -= Math.PI * 2; while (diff < -Math.PI) diff += Math.PI * 2;
-          f.hd += diff * Math.min(1, dt * (call ? 6 : 2));
+          f.hd += diff * Math.min(1, dt * (c ? 5 : 2));
           if (d < want) sp *= 0.5;
         }
-        const k = Math.min(1, dt * (call ? 8 : 3));
+        const k = Math.min(1, dt * (c ? 6 : 3));
         f.vx += (Math.cos(f.hd) * sp - f.vx) * k; f.vy += (Math.sin(f.hd) * sp - f.vy) * k;
         f.x += f.vx * dt; f.y += f.vy * dt;
         if (f.x < -20 || f.x > w.W + 20 || f.y < -20 || f.y > w.H + 20) f.hd += Math.PI;
         f.x = clamp(f.x, -20, w.W + 20); f.y = clamp(f.y, -20, w.H + 20);
         // 깜빡임: 부르면 다 같이 빨리 반짝
-        f.ph += dt * f.rate * (call ? 3 : 1);
+        f.ph += dt * f.rate * (c ? 3 : 1);
         f.flash = Math.max(0, Math.sin(f.ph * Math.PI * 2)) ** 6;
-        if (call && call.age < 0.15) f.ph = Math.round(f.ph) - 0.25; // 다 같이 한 번 번쩍
+        if (c && c.age < 0.15) f.ph = Math.round(f.ph) - 0.25; // 다 같이 한 번 번쩍
       }
       for (const mo of motes) drift(w, mo, dt);
     },
@@ -82,7 +84,11 @@ export const dark: SceneMaker = (w0) => {
         dot(g, f.x, f.y, 1.4 + f.flash * 0.8, f.flash > 0.3 ? '#f4ffc0' : '#c8e88a', 0.35 + f.flash * 0.65);
       }
     },
-    tap(_w, x, y) { call = { x, y, age: 0 }; },
+    tap(_w, x, y) {
+      call = { x, y, age: 0 };
+      // 가까운 반딧불 중 절반쯤만 온다 — 화면 전체가 한 점으로 몰리지 않게
+      for (const f of flies) f.come = dist(f.x, f.y, x, y) < 420 && Math.random() < 0.6;
+    },
   };
 };
 
