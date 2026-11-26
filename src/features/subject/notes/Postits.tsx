@@ -15,7 +15,7 @@ import { appendFig, figKeys, fromEditable, insertAt, label, toEditable, withLoos
 import { useImageDrop } from '../images';
 import { Markdown, useToast } from '../../../ui';
 import { PEN_COLORS, PEN_COLOR_LABEL } from './pen';
-import { DRAFT_ID, bringNoteToFront, endNoteDraft, toggleNotes, forgetNoteUi, getNoteDraft, patchNoteDraft, rememberColor, setNoteUi, type NoteDraft } from './noteStore';
+import { DRAFT_ID, bringNoteToFront, clearNoteEditing, endNoteDraft, setNoteEditing, toggleNotes, forgetNoteUi, getNoteDraft, patchNoteDraft, rememberColor, setNoteUi, type NoteDraft } from './noteStore';
 
 /** 한 포스트잇에 붙일 수 있는 그림 수 (서버·DB와 같은 값) */
 const MAX_IMAGES = 10;
@@ -31,6 +31,10 @@ export type CardPlace = {
   left: number; top: number; width: number; z: number; onMove: (dx: number, dy: number) => void;
   /** 아이콘 가운데(종이 기준) — 펼칠 때 여기서 커져 나오고 접을 때 여기로 줄어든다 */
   origin?: string; motion?: 'in' | 'out';
+  /** 윗변 꼬리 자리(종이 왼쪽에서) — 붙인 문구 첫 글자를 가리킨다. 끌어 옮겼거나 아래로 밀렸으면 없다 */
+  tail?: number;
+  /** 지금 보는 문구를 덮고 있어 흐려져 비켜 준다(눌리지 않음) */
+  yielding?: boolean;
 };
 
 /**
@@ -216,9 +220,10 @@ function CardShell({ uiId, noteId, color, place, editing, over, dropHandlers, to
   }
 
   return (
-    <div className={`note-card paper-${color} ${editing ? 'editing' : ''} ${drag ? 'dragging' : ''} ${over ? 'drop-over' : ''} ${saving ? 'saving' : ''} ${place.motion === 'in' ? 'opening' : place.motion === 'out' ? 'closing' : ''}`}
+    <div className={`note-card paper-${color} ${editing ? 'editing' : ''} ${drag ? 'dragging' : ''} ${over ? 'drop-over' : ''} ${saving ? 'saving' : ''} ${place.motion === 'in' ? 'opening' : place.motion === 'out' ? 'closing' : ''} ${place.yielding ? 'yielding' : ''}`}
       style={{ left: place.left, top: place.top, width: place.width, zIndex: place.z, transform: drag ? `translate(${drag.x}px, ${drag.y}px)` : undefined, transformOrigin: place.origin }}
       role="group" aria-label="포스트잇" data-note={noteId} data-ui={uiId} onPointerDownCapture={() => bringNoteToFront(uiId)} {...dropHandlers}>
+      {place.tail != null && <span className="nc-tail" style={{ left: place.tail - 5 }} aria-hidden />}
       <div className="nc-strip" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} title="끌어서 옮기기">
         {top}
       </div>
@@ -251,6 +256,8 @@ export function MyNoteCard({ note, place, lost }: { note: UserNote; place: CardP
   const resolve: Resolve = (k) => urls.get(k);
   const loose = media.filter((p) => !figKeys(note.markdown).includes(p));
   const color = note.color ?? 'yellow';
+  // 고치는 동안: 이 문구를 진하게, 이 문구를 덮은 다른 포스트잇은 비켜 주게
+  useEffect(() => { if (!editing) return; setNoteEditing(note.id); return () => clearNoteEditing(note.id); }, [editing, note.id]);
   const save = (patch: { markdown?: string; mediaPaths?: string[]; color?: MarkColor }) => update(note.id, patch).catch(() => toast('포스트잇을 저장하지 못했어요.', 'error'));
 
   // 고치지 않는 중에 붙인 그림은 본문 끝에 (예전 그림은 이때 본문 맨 위로 옮겨 순서를 갖게 한다)
@@ -341,6 +348,7 @@ export function LegacyCard({ block, rev, snap, urls, place }: {
   const keys = rev?.mediaKeys ?? [];
   const loose = keys.filter((k) => !figKeys(markdown).includes(k));
   const resolve: Resolve = (k) => urls.get(k);
+  useEffect(() => { if (!editing) return; setNoteEditing(block.id); return () => clearNoteEditing(block.id); }, [editing, block.id]);
 
   async function upload(f: File) {
     const key = `img_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;

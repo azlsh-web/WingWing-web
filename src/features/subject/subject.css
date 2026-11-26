@@ -81,7 +81,8 @@
 .paper-blue { --paper: var(--note-blue); }
 .paper-pink { --paper: var(--note-pink); }
 /* 아이콘: 포스트잇을 단 문구 첫 글자의 왼쪽 위. 작은 종이(접힌 모서리 하나), 여러 장이면 겹친 종이. 누르는 자리 22px(폰 30px), 종이는 11px */
-.note-pin { position: absolute; width: 22px; height: 22px; padding: 0; border: 0; border-radius: var(--space-1); background: none; cursor: pointer; transition: transform 0.12s; }
+/* 아이콘은 펼친 포스트잇보다 위 — 포스트잇 밑에 깔린 문구도 어디 있는지 보인다 */
+.note-pin { position: absolute; z-index: 1500; width: 22px; height: 22px; padding: 0; border: 0; border-radius: var(--space-1); background: none; cursor: pointer; transition: transform 0.12s; }
 .note-pin i { position: absolute; left: 9px; top: 9px; width: 11px; height: 11px; border-radius: 2px 2px 5px 2px; background: var(--paper); box-shadow: var(--note-shadow-flag); }
 .note-pin i::after { content: ''; position: absolute; right: 0; bottom: 0; border-style: solid; border-width: 0 0 4px 4px; border-color: transparent transparent var(--note-fold) transparent; }
 .note-pin { transform-origin: 14px 14px; }
@@ -104,6 +105,14 @@
 .note-pin.giving { animation: pin-give 0.24s ease-out; }
 @media (prefers-reduced-motion: reduce) { .note-card.opening, .note-card.closing, .note-pin.taking, .note-pin.giving { animation: none; } }
 .note-card.dragging { box-shadow: var(--note-shadow-lift); }
+/* 꼬리: 포스트잇 윗변에서 붙인 문구(첫 글자)를 가리킨다 — 윗띠와 같은 색 */
+.nc-tail { position: absolute; top: -5px; width: 10px; height: 10px; transform: rotate(45deg); border-radius: 2px 0 0 0; background: linear-gradient(var(--note-strip), var(--note-strip)), var(--paper); }
+/* 비켜 주기: 지금 쓰는·고치는·마우스를 올린 문구를 덮은 포스트잇은 흐려져 비치고 눌리지 않는다 */
+.note-card { transition: opacity 0.15s; }
+.note-card.yielding { opacity: 0.07; pointer-events: none; }
+/* 끌어 옮겼거나 밀려서 꼬리가 맞지 않으면: 지금 보는 포스트잇에서 그 문구 아이콘까지 점선 */
+.note-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 1400; }
+.note-lines line { stroke: var(--paper); stroke-width: 2; stroke-dasharray: 2 5; stroke-linecap: round; }
 .note-card.saving { opacity: 0.75; }
 .nc-strip { display: flex; align-items: center; gap: var(--space-1); min-height: 28px; padding: 2px var(--space-1) 2px var(--space-2); border-radius: 2px 2px 0 0; background: var(--note-strip); cursor: grab; touch-action: none; user-select: none; }
 .note-card.dragging .nc-strip { cursor: grabbing; }
