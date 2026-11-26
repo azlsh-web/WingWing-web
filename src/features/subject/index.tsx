@@ -37,7 +37,7 @@ import './phone.css';
 
 
 /** 3열: 포스트잇 / ⚔️ 도전 = 고른 범위(여러 곳)의 문제 바로 풀기 */
-type Side = { kind: 'postit' } | { kind: 'settings' } | { kind: 'solve'; scopeIds: Id[]; visit: number; format?: QuizFormat | null; set?: string | null; making?: boolean; filter?: QuizFilter; back?: QuizFormat | null; openBook?: boolean; resume?: { order: Id[]; quizId: Id } };
+type Side = { kind: 'postit' } | { kind: 'solve'; scopeIds: Id[]; visit: number; format?: QuizFormat | null; set?: string | null; making?: boolean; filter?: QuizFilter; back?: QuizFormat | null; openBook?: boolean; resume?: { order: Id[]; quizId: Id } };
 // back: 풀기·만들기를 닫고 돌아오면 문제 고르기를 이 유형의 ③ 문제집부터 보여 준다
 
 
@@ -75,6 +75,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const [selectedId, setSelectedId] = useState<Id | null>(target.nodeId ?? null);
   const [focusUnitId, setFocusUnitId] = useState<Id | null>(() => target.nodeId ?? loadLastUnit(target.subjectId));
   const [activeUnitId, setActiveUnitId] = useState<Id | null>(() => target.nodeId ?? loadLastUnit(target.subjectId));
+  // ⚙️ 설정은 3열을 차지하지 않고 위에 떠 있다 — 문제를 풀다가도 나가지 않고 바로 연다
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [side, setSide] = useState<Side>(target.challenge ? { kind: 'solve', scopeIds: target.nodeId ? [target.nodeId] : [], visit: 0 } : { kind: 'postit' });
   const [notePick, setNotePick] = useState<Id | null>(null); // 📒 문제집에서 고른 문제
   // ⚔️ 이어 풀기: 마지막 도전을 풀던 자리 (이 브라우저에만)
@@ -94,10 +96,16 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   // 소리 세트는 펫쌤을 따라간다 (끄면 기본 세트 — 잔잔한 피아노)
   useEffect(() => { setSoundSet(showNotes ? voice : 'base'); }, [showNotes, voice]);
   useEffect(() => {
-    const shut = () => setSide((s) => (s.kind === 'settings' ? { kind: 'postit' } : s));
+    const shut = () => setSettingsOpen(false);
     window.addEventListener('wingwing:close-settings', shut);
     return () => window.removeEventListener('wingwing:close-settings', shut);
   }, []);
+  useEffect(() => {
+    if (!settingsOpen) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setSettingsOpen(false); };
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, [settingsOpen]);
   // 풀이 중 개념은 가리고, 컨닝할 때만 해당 항목을 비춘다
   const [solvingQuiz, setSolvingQuiz] = useState<{ quiz?: Quiz; graded: boolean }>({ graded: false });
   const [peekQuiz, setPeekQuiz] = useState<Quiz | undefined>();
@@ -195,13 +203,15 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   // 다 풀기 전(지금 문제가 있음)에만 묻는다. [나가기]는 누른 버튼과 상관없이 풀이만 끝내고 개념으로 (goConcept). 다 풀고 결과 화면이면 버튼대로 바로 간다
   const guard = (go: () => void) => { if (solvingQuiz.quiz) setLeaveAsk(true); else go(); };
 
-  const help = () => { setTab('study'); setSide({ kind: 'postit' }); setTouring(true); };
+  // 사용법 안내는 개념 화면에서 하니, 풀던 중이면 먼저 묻는다
+  const help = () => { setSettingsOpen(false); guard(() => { setTab('study'); setSide({ kind: 'postit' }); setTouring(true); }); };
+  const settingsPanel = (
+    <SettingsPanel onTheme={(t) => onPrefs?.({ theme: t })} petOn={showNotes} onPetOn={pickNotes} voice={voice} voicesHere={voicesHere} onVoice={pickVoice} showSources={showSources} onSources={pickSources}
+      textScale={textScale} onTextScale={pickScale} onHelp={help} onClose={() => setSettingsOpen(false)} account={account} />
+  );
 
   const sidePanel =
-    side.kind === 'settings' ? (
-      <SettingsPanel onTheme={(t) => onPrefs?.({ theme: t })} petOn={showNotes} onPetOn={pickNotes} voice={voice} voicesHere={voicesHere} onVoice={pickVoice} showSources={showSources} onSources={pickSources}
-        textScale={textScale} onTextScale={pickScale} onHelp={help} onClose={() => setSide({ kind: 'postit' })} account={account} />
-    ) : side.kind === 'solve' && side.making ? (
+    side.kind === 'solve' && side.making ? (
       <MyQuizMaker key={solveIds.join() || 'all'} snap={snap} units={solveList} scopeTitle={solveTitle} format={side.format ?? null}
         onClose={() => setSide({ ...side, making: false, back: side.format ?? null, format: undefined })} />
     ) : side.kind === 'solve' && side.format === undefined ? (
@@ -262,7 +272,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
           ⚔️
         </button>
         </div>
-        <SettingsButton open={side.kind === 'settings'} onToggle={() => guard(() => { setTab('study'); setTocOpen(false); setSide(side.kind === 'settings' ? { kind: 'postit' } : { kind: 'settings' }); })} />
+        <SettingsButton open={settingsOpen} onToggle={() => { setTocOpen(false); setSettingsOpen(!settingsOpen); }} />
       </header>
       {touring && tab === 'study' && tree.length > 0 && <SubjectTour onClose={() => setTouring(false)} />}
 
@@ -332,6 +342,11 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
         )}
       </div>
 
+      {/* ⚙️ 설정: 풀이·읽기 위에 떠 있다. 바깥을 누르면 닫힌다 */}
+      {settingsOpen && <>
+        <button type="button" className="set-float-backdrop" onClick={() => setSettingsOpen(false)} aria-label="설정 닫기" />
+        <div className="set-float">{settingsPanel}</div>
+      </>}
       <LeaveSolve open={leaveAsk} onStay={() => setLeaveAsk(false)} onLeave={() => { setLeaveAsk(false); goConcept(); }} />
     </div>
     </SubjectViewContext.Provider>
