@@ -6,6 +6,8 @@
  * - 펼침 = 문구 바로 아래(단원 포스트잇은 제목 줄 아래), 첫 글자 쪽에서 시작하는 포스트잇. 아이콘에서 커져 나오고 접으면 아이콘으로 줄어든다.
  *   펼친 것끼리는 겹치지 않게 쌓인다. 윗띠를 끌어 옮길 수 있고, 펼침·옮긴 자리는 이 기기에 기억한다(noteStore).
  *   붙여 둔 종이라 바깥을 눌러도 접히지 않는다 — 접기(—)·아이콘·점선 밑줄·단원 📝로 접는다.
+ * - 어디에 메모하는지: 문구의 점선 밑줄과 아이콘이 표시다. 쓰는·고치는 동안 그 문구가 진해진다. 포스트잇은 말풍선이 아니라 어디로든 옮기는 종이(꼬리·잇는 선 없음).
+ *   지금 쓰는·고치는·마우스를 올린 문구를 덮은 다른 포스트잇은 흐려져 비켜 준다. 아이콘은 펼친 포스트잇보다 위.
  * 본문 안 absolute 층이라 스크롤하면 같이 움직이고, 본문이 다시 흐르면(창 크기·그림 로드·고치기) 자리를 다시 잡는다.
  */
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
@@ -13,7 +15,7 @@ import { Plus, StickyNote } from 'lucide-react';
 import { useNotes } from '../../../data/DataProvider';
 import type { ContentBlock, Id, MarkColor, NoteAnchor, SubjectSnapshot, UserNote } from '../../../types/schema';
 import { DraftCard, LegacyCard, MyNoteCard, type CardPlace } from './Postits';
-import { DRAFT_ID, bringNoteToFront, patchNoteDraft, setNoteUi, startNoteDraft, toggleNotes, useNoteDraft, useNoteFront, useNoteMotion, useNoteUi } from './noteStore';
+import { DRAFT_ID, bringNoteToFront, patchNoteDraft, setNoteUi, startNoteDraft, toggleNotes, useNoteDraft, useNoteEditing, useNoteFront, useNoteHot, useNoteMotion, useNoteUi } from './noteStore';
 import { cardSpot, cascadeCards, spreadPins } from './noteLayout';
 import { rangeFor, spanOf, textNodes } from './pen';
 import { useSubjectView } from './view';
@@ -27,7 +29,9 @@ const CARD_W = 280;
  * 본문에서 찾은 자리 (본문 칸 기준 좌표).
  * pin = 아이콘 열쇠(같은 문구·같은 단원이면 같은 아이콘), x = 펼친 포스트잇의 왼쪽 끝, home = 펼친 포스트잇의 위 끝, group = 상자
  */
-type Spot = { pin: string; x: number; home: number; group: string; placed: boolean };
+type Box = [left: number, top: number, right: number, bottom: number];
+/** marks = 붙인 문구가 차지한 줄들(단원 포스트잇은 제목 줄) — 이걸 덮은 포스트잇이 비켜 준다 */
+type Spot = { pin: string; x: number; home: number; group: string; placed: boolean; marks: Box[] };
 type Layout = { area: number; spots: Record<string, Spot>; pins: Record<string, { x: number; y: number }>; draft?: Spot };
 
 const anchorOf = (n: UserNote): NoteAnchor | undefined =>
@@ -68,8 +72,9 @@ function measure(el: HTMLElement, items: { id: string; nodeId?: Id; anchor?: Not
         const box = b.closest('.read-box') ?? b.closest('.blk') ?? b;
         const key = `q:${anchor.blockId}:${anchor.occurrence}:${anchor.quote}`;
         pinAt(key, r);
+        const marks = Array.from(rects!, (q): Box => [q.left - base.left, q.top - base.top, q.right - base.left, q.bottom - base.top]);
         // 펼친 포스트잇은 문구 바로 아래 — 붙인 문구가 가려지지 않게
-        return { pin: key, x: r.left - base.left - 10, home: rects[rects.length - 1]!.bottom - base.top + 6, group: groupOf(box), placed: true };
+        return { pin: key, x: r.left - base.left - 10, home: rects[rects.length - 1]!.bottom - base.top + 6, group: groupOf(box), placed: true, marks };
       }
     }
     // 문구가 없거나 못 찾으면 단원 제목. 펼치면 제목 줄 아래에 (제목 옆 📝·＋를 가리지 않게)
@@ -79,9 +84,10 @@ function measure(el: HTMLElement, items: { id: string; nodeId?: Id; anchor?: Not
     const r = firstCharRect(head.querySelector('h2') ?? head) ?? head.getBoundingClientRect();
     const key = `u:${nodeId}`;
     pinAt(key, r);
-    return { pin: key, x: r.left - base.left - 10, home: head.getBoundingClientRect().bottom - base.top + 4, group: groupOf(box), placed: false };
+    const h = head.getBoundingClientRect();
+    return { pin: key, x: r.left - base.left - 10, home: h.bottom - base.top + 4, group: groupOf(box), placed: false, marks: [[h.left - base.left, h.top - base.top, h.right - base.left, h.bottom - base.top]] };
   };
-  const round = (s: Spot): Spot => ({ ...s, x: Math.round(s.x), home: Math.round(s.home) });
+  const round = (s: Spot): Spot => ({ ...s, x: Math.round(s.x), home: Math.round(s.home), marks: s.marks.map((m) => m.map(Math.round) as Box) });
   const spots: Record<string, Spot> = {};
   for (const it of items) { const s = placeOf(it.nodeId, it.anchor); if (s) spots[it.id] = round(s); }
   const d = draft ? placeOf(draft.nodeId, draft.anchor) : null;
@@ -96,9 +102,23 @@ export function NoteBoard({ root, snap, urls }: { root: RefObject<HTMLElement | 
   const { canEdit } = useSubjectView();
   const ui = useNoteUi();
   const motion = useNoteMotion();
+  const hot = useNoteHot();
+  const editing = useNoteEditing();
   const draft = useNoteDraft();
   const front = useNoteFront();
   const layer = useRef<HTMLDivElement>(null);
+  // 본문 글자를 끌어 고르는 동안에는 펼친 포스트잇이 모두 비켜 준다 — 그 밑 글자까지 이어서 고를 수 있게(포스트잇 안 글자를 고를 때는 빼고)
+  const [selecting, setSelecting] = useState(false);
+  useLayoutEffect(() => {
+    const onSel = () => {
+      const sel = window.getSelection();
+      const a = sel && !sel.isCollapsed ? sel.anchorNode : null;
+      const at = a && (a.nodeType === Node.ELEMENT_NODE ? (a as Element) : a.parentElement);
+      setSelecting(!!at && !!root.current?.contains(at) && !at.closest('.note-layer'));
+    };
+    document.addEventListener('selectionchange', onSel);
+    return () => document.removeEventListener('selectionchange', onSel);
+  }, [root]);
   const [layout, setLayout] = useState<Layout | null>(null);
 
   // 예전 콘텐츠 블록 포스트잇: 관리자만 (열람자에게 남의 메모가 보이지 않게). 단원 제목에
@@ -183,8 +203,24 @@ export function NoteBoard({ root, snap, urls }: { root: RefObject<HTMLElement | 
     };
   };
 
+  // 지금 보는 포스트잇: 쓰는 새 칸 > 고치는 것 > 마우스를 올린 것(아이콘·종이·밑줄)
+  const active = draft ? [DRAFT_ID] : editing ? [editing] : hot.split(',').filter(Boolean);
+  const activeMarks = layout ? active.flatMap((a) => (a === DRAFT_ID ? layout.draft?.marks : layout.spots[a]?.marks) ?? []) : [];
+  const overlaps = (b: Box) => activeMarks.some((m) => b[0] < m[2] && m[0] < b[2] && b[1] < m[3] + 2 && m[1] - 2 < b[3]);
+
   const noteById = new Map(notes.map((n) => [n.id, n]));
   const textOf = (id: string) => firstLine(noteById.get(id)?.markdown ?? snap.revisions[id]?.markdown ?? '');
+  // 펼친 포스트잇 자리 (그리기 전에 — 비켜 주기에 쓴다)
+  const cards = new Map<string, { place: CardPlace; spot: Spot }>();
+  if (layout) for (const { id } of items) {
+    const spot = layout.spots[id];
+    const off = ui[id];
+    if (!spot || !off?.open) continue;
+    const place = placeFor(id, spot, off, (dx, dy) => setNoteUi(id, { dx, dy }));
+    const box: Box = [place.left, place.top, place.left + place.width, place.top + (heights[id] ?? 80)];
+    cards.set(id, { spot, place: { ...place, yielding: selecting || (!active.includes(id) && overlaps(box)) } });
+  }
+  const draftPlace = layout?.draft && draft ? { ...placeFor(DRAFT_ID, layout.draft, draft, (dx, dy) => patchNoteDraft({ dx, dy })), z: 1000 } : null;
   // 아이콘마다 그 자리의 포스트잇들 (만든 순서)
   const byPin = new Map<string, string[]>();
   if (layout) for (const { id } of items) { const s = layout.spots[id]; if (s) byPin.set(s.pin, [...(byPin.get(s.pin) ?? []), id]); }
@@ -211,19 +247,15 @@ export function NoteBoard({ root, snap, urls }: { root: RefObject<HTMLElement | 
         );
       })}
       {layout && items.map(({ id }) => {
-        const spot = layout.spots[id];
-        const off = ui[id];
-        if (!spot || !off?.open) return null;
-        const place = placeFor(id, spot, off, (dx, dy) => setNoteUi(id, { dx, dy }));
+        const card = cards.get(id);
+        if (!card) return null;
+        const { place, spot } = card;
         const note = noteById.get(id);
         if (note) return <MyNoteCard key={id} note={note} place={place} lost={!spot.placed && !!anchorOf(note)} />;
         const block = legacy.find((b) => b.id === id);
         return block ? <LegacyCard key={id} block={block} rev={snap.revisions[block.id]} snap={snap} urls={urls} place={place} /> : null;
       })}
-      {layout?.draft && draft && (
-        <DraftCard key={draft.token} draft={draft} subjectId={snap.subject.id}
-          place={{ ...placeFor(DRAFT_ID, layout.draft, draft, (dx, dy) => patchNoteDraft({ dx, dy })), z: 1000 }} />
-      )}
+      {draftPlace && draft && <DraftCard key={draft.token} draft={draft} subjectId={snap.subject.id} place={draftPlace} />}
     </div>
   );
 }

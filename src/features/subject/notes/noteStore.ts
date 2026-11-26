@@ -117,5 +117,15 @@ export const bringNoteToFront = (id: string) => {
   front.set([...list.filter((x) => x !== id), id]);
 };
 
+// ── 지금 보는 포스트잇: 마우스를 올린 것(쉼표로 이은 id — 아이콘 하나에 여러 장)·고치는 것.
+//    그 문구를 진하게 칠하고(NoteAnchors), 그 문구를 덮은 다른 포스트잇은 흐려져 비켜 준다(NoteBoard)
+const hot = store('');
+export const useNoteHot = hot.use;
+export const setNoteHot = (ids: string) => { if (hot.get() !== ids) hot.set(ids); };
+const editing = store<string | null>(null);
+export const useNoteEditing = editing.use;
+export const setNoteEditing = (id: string) => editing.set(id);
+export const clearNoteEditing = (id: string) => { if (editing.get() === id) editing.set(null); };
+
 export const sameAnchor = (a: NoteAnchor, b: { blockId?: Id; quote?: string; occurrence?: number }) =>
   a.blockId === b.blockId && a.quote === b.quote && a.occurrence === b.occurrence;
