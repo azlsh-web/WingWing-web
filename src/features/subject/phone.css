@@ -17,8 +17,8 @@
   .subject > .subject-grid { grid-area: 2 / 1; }
   .subject > .subject-tools { grid-area: 3 / 1; }
 
-  /* 폰은 화면 전체에 테마 배경이 보인다 (사용자 2026-11-26) — 1행·막대는 살짝만 덮고, 본문 위에 뜨는 판(서랍·시트·설정)은 흐린 유리 */
-  .subject { --phone-bar-bg: color-mix(in srgb, var(--color-surface) 35%, transparent); --phone-glass-bg: color-mix(in srgb, var(--color-surface-2) 72%, transparent); }
+  /* 폰은 화면 전체에 테마 배경이 보인다 (사용자 2026-11-26) — 1행·막대는 PC 칸처럼 테마 투명도(--pane-mix, 테마는 0%)를 따르고, 본문 위에 뜨는 판(서랍·시트·설정)은 흐린 유리 */
+  .subject { --phone-bar-bg: color-mix(in srgb, var(--color-surface) var(--pane-mix, 100%), transparent); --phone-glass-bg: color-mix(in srgb, var(--color-surface-2) 72%, transparent); }
   .subject .subject-top { background: var(--phone-bar-bg); }
 
   /* A 머리줄: 한 줄 */
