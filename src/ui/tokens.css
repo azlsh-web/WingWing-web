@@ -122,6 +122,18 @@ mark { background: var(--color-highlight); color: inherit; padding: 0 2px; borde
 .muted { color: var(--color-text-muted); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
+/* 스크롤바: 마우스를 스크롤바 자리에 갖다 댈 때만 보인다(src/ui/scrollbars.ts가 data-scroll-show를 붙임).
+   자리는 그대로 두어 나타날 때 글이 밀리지 않는다. 터치 기기는 브라우저 기본. 화면마다 따로 꾸미지 않는다. */
+@media (hover: hover) and (pointer: fine) {
+  * { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+  [data-scroll-show] { scrollbar-color: var(--color-border-strong) transparent; }
+  @supports not (scrollbar-color: red blue) {
+    ::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; }
+    ::-webkit-scrollbar-thumb { background: transparent; border-radius: 5px; }
+    [data-scroll-show]::-webkit-scrollbar-thumb { background: var(--color-border-strong); }
+  }
+}
+
 /* ── 테마 (⚙️ 설정 맨 위, 2026-11-26) ──
    다크는 위 :root 그대로. 나머지는 <html data-theme data-tone> 로 색 변수만 덮어쓴다(src/ui/themes.ts).
    원본 종이(--color-paper)·터미널(--term-*)은 수업 화면과 같게 고정.
