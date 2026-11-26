@@ -2,11 +2,12 @@
  * 학습 화면 보기 설정 — 깊은 부품(블록 도구 줄·항목 상자)까지 props 없이 전한다.
  * canEdit = 관리자(✏️·🕘를 그린다). showNotes = 🐾 펫쌤 설명을 모두 펼침(기본은 접어서 필기만, 단권화).
  * showSources = 항목 끝 출처 쪽(교재 12쪽) 보이기 (⚙️ 설정, 기본 끔 — 본문을 깔끔하게).
+ * blank = 빈칸 채우기 모드 (머리줄 버튼). 목차 범위와 상관없이 이것 하나가 가린다/만다를 정한다.
  */
 import { createContext, useContext } from 'react';
 import { DEFAULT_VOICE, isPetVoice, type PetVoice } from '../../../types/schema';
 
-export type SubjectView = { canEdit: boolean; showNotes: boolean; setShowNotes?: (on: boolean) => void; voice?: PetVoice; showSources?: boolean };
+export type SubjectView = { canEdit: boolean; showNotes: boolean; setShowNotes?: (on: boolean) => void; voice?: PetVoice; showSources?: boolean; blank?: boolean };
 export const SubjectViewContext = createContext<SubjectView>({ canEdit: true, showNotes: false });
 export const useSubjectView = () => useContext(SubjectViewContext);
 
@@ -78,6 +79,23 @@ export function loadTextScale(): number {
 export function saveTextScale(v: number) {
   try {
     localStorage.setItem(SCALE_KEY, String(v));
+  } catch {
+    // 저장이 막혀도 지금 화면에는 반영된다
+  }
+}
+
+// 빈칸 채우기 모드: 이 브라우저에 기억 (과목을 나갔다 와도 켜진 채로)
+const BLANK_KEY = 'wingwing:blank-mode';
+export function loadBlankMode(): boolean {
+  try {
+    return localStorage.getItem(BLANK_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+export function saveBlankMode(on: boolean) {
+  try {
+    localStorage.setItem(BLANK_KEY, on ? '1' : '0');
   } catch {
     // 저장이 막혀도 지금 화면에는 반영된다
   }

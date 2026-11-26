@@ -39,8 +39,11 @@
   .subject-tools .listen.off { display: contents; }
   .subject-tools .listen.off .listen-main { position: fixed; right: var(--space-4); bottom: calc(var(--tools-height) + var(--space-4)); z-index: 41; width: 52px; height: 52px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-pill); background: var(--color-surface); color: var(--color-accent); box-shadow: var(--shadow-card); }
   .subject-tools .listen.off .listen-main:hover { background: var(--color-surface); }
+  /* 빈칸 채우기도 하단바 밖에 떠 있다 — 🎧가 떠 있으면 그 위, 없으면(펫쌤 꺼짐·듣는 중) 🎧 자리 */
+  .subject-tools .magic-btn.blank-btn { position: fixed; right: var(--space-4); bottom: calc(var(--tools-height) + var(--space-4)); z-index: 41; width: 52px; height: 52px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-pill); background: var(--color-surface); box-shadow: var(--shadow-card); }
+  .subject-tools:has(.listen.off) .magic-btn.blank-btn { bottom: calc(var(--tools-height) + var(--space-4) + 52px + var(--space-3)); }
   /* 듣는 중(재생·일시정지)엔 막대에 듣기 조작만 — ⏹로 멈추면 원래 버튼들이 돌아온다 */
-  .subject-tools:has(.listen.playing, .listen.paused) > :not(.listen-host) { display: none; }
+  .subject-tools:has(.listen.playing, .listen.paused) > :not(.listen-host, .blank-btn) { display: none; }
   /* 듣기 조작도 막대 폭에 같은 간격으로 */
   .subject-tools .listen.playing, .subject-tools .listen.paused { flex: 1; justify-content: space-evenly; gap: 0; }
   .subject-tools:has(.listen.playing, .listen.paused) .listen-host { display: contents; }
