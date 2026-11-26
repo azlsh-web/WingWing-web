@@ -27,5 +27,5 @@
 @media (max-width: 760px) {
   /* 폰: 1행 아래(내용·막대 두 줄)에 붙는 시트 — 1행은 늘 보이고 ⚙️를 다시 누르면 닫힌다. 풀이 중에도 그 위에 열린다(DOM 순서가 뒤) */
   .set-float-backdrop, .set-float { position: static; grid-row: 2 / -1; grid-column: 1; isolation: isolate; }
-  .set-float { align-self: end; width: auto; min-height: 0; max-height: 100%; border-bottom: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; box-shadow: var(--shadow-sheet); padding: var(--space-4) var(--space-3) calc(var(--space-4) + env(safe-area-inset-bottom, 0px)); background: var(--color-surface-2); }
+  .set-float { align-self: end; width: auto; min-height: 0; max-height: 100%; border-bottom: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; box-shadow: var(--shadow-sheet); padding: var(--space-4) var(--space-3) calc(var(--space-4) + env(safe-area-inset-bottom, 0px)); background: var(--phone-glass-bg); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
 }
