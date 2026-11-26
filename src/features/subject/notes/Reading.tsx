@@ -13,6 +13,8 @@ import { UnitEdit, UnitHistory, UnitTitle } from './Edit';
 import { MediaList, useAddImageToBlock } from '../images';
 import { PenTool } from './PenTool';
 import { NoteAnchors } from './NoteAnchors';
+import { NotePop, UnitNoteButton } from './NotePop';
+import { openNotePop } from './noteStore';
 import { useListen } from './Listen';
 import { useSubjectView } from './view';
 import { PetFace } from './Pet';
@@ -50,8 +52,6 @@ type Props = {
   activeUnitId: Id | null;
   focusUnitId: Id | null; // 들어올 때 이 단원으로 스크롤
   onActiveUnit: (id: Id) => void;
-  /** 있으면 단원마다 오른쪽(3열 자리)에 이것을 나란히 그린다 — 포스트잇이 그 단원 옆에 줄을 맞춰 선다 */
-  renderSide?: (node: TreeNode) => ReactNode;
   /** 🎧 듣기 버튼을 그릴 머리줄 자리 */
   listenHost: HTMLElement | null;
   /** 목차에서 고른 것 — 바뀌면 듣기를 처음으로 (같은 절 안의 다른 단원을 골라도) */
@@ -79,13 +79,13 @@ function scrollerOf(el: HTMLElement): HTMLElement | null {
   return sc && getComputedStyle(sc).overflowY !== 'visible' ? sc : null;
 }
 
-export function Reading({ snap, units, title, mastery, urls, activeUnitId, focusUnitId, onActiveUnit, renderSide, listenHost, scopeKey, scopeId, highlightBlockIds }: Props) {
+export function Reading({ snap, units, title, mastery, urls, activeUnitId, focusUnitId, onActiveUnit, listenHost, scopeKey, scopeId, highlightBlockIds }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const { showNotes } = useSubjectView();
   // 🎧 듣기는 ⚙️에서 펫쌤을 켰을 때만. 듣는 중에 끄면 범위 열쇠가 바뀌어 바로 멈춘다
   const listen = useListen(root, units, showNotes ? listenHost : null, showNotes ? scopeKey : 'pet-off');
 
-  // 화면 위쪽에 걸린 개념 Box를 "지금 보는 단원"으로 삼아 3열 포스트잇을 맞춘다
+  // 화면 위쪽에 걸린 개념 Box를 "지금 보는 단원"으로 삼는다 (이어 읽기·접속 표시)
   useEffect(() => {
     const el = root.current;
     if (!el) return;
@@ -169,38 +169,33 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, focus
     return () => targets.forEach((el) => el.classList.remove('quiz-peek-item'));
   }, [highlightKey]);
 
+  // 범위를 바꾸거나 과목을 나가면 포스트잇 창을 닫는다 (창은 과목 밖 저장소에 있다)
+  useEffect(() => () => openNotePop(null), [scopeKey, snap.subject.id]);
 
-  const row = (key: string, main: ReactNode, side: ReactNode) => renderSide
-    ? <div className="read-row" key={key}><div className="read-main">{main}</div><div className="read-side">{side}</div></div>
-    : <Fragment key={key}>{main}</Fragment>;
 
   return (
-    <div className={`read ${renderSide ? 'with-side' : ''} ${showNotes ? '' : 'notes-folded'} ${listen.playing ? 'listening' : ''}`} ref={root}>
-      {/* 3열을 나란히 그릴 때는 한 줄 = [2열 내용 | 3열 자리] */}
-      {row('head', (
-        <header className="read-head">
-          <h1>{title}</h1>
-        </header>
-      ), null)}
+    <div className={`read ${showNotes ? '' : 'notes-folded'} ${listen.playing ? 'listening' : ''}`} ref={root}>
+      <header className="read-head">
+        <h1>{title}</h1>
+      </header>
       {groupHeads(snap, units, scopeId).flatMap((heads, i) => {
         const u = units[i]!;
         return [
-          ...heads.map((h) => row(`g-${h.id}`, <p className={`read-group d${Math.min(h.depth, 3)}`} role="heading" aria-level={Math.min(h.depth + 2, 6)}><NodeLabel label={h.label} /></p>, null)),
+          ...heads.map((h) => <p key={`g-${h.id}`} className={`read-group d${Math.min(h.depth, 3)}`} role="heading" aria-level={Math.min(h.depth + 2, 6)}><NodeLabel label={h.label} /></p>),
           <UnitView key={u.node.id} unit={u} snap={snap} urls={urls} stat={mastery.get(u.node.id)} onListen={showNotes ? listen.startFrom : null}
-          active={activeUnitId === u.node.id} onActive={() => onActiveUnit(u.node.id)}
-          side={renderSide ? renderSide(u.node) ?? null : undefined} />,
+          active={activeUnitId === u.node.id} onActive={() => onActiveUnit(u.node.id)} />,
         ];
       })}
-      {renderSide && row('tail', <div className="read-tail" />, null)}
       <PenTool root={root} snap={snap} onPostit={onActiveUnit} />
       <NoteAnchors root={root} subjectId={snap.subject.id} />
+      <NotePop root={root} snap={snap} urls={urls} />
       {listen.node}
       {listen.jump}
     </div>
   );
 }
 
-/** 블록 하나(브릿지 또는 개념 Box)와 그 오른쪽 바깥 세로 도구 줄: ✏️ 고치기 · 🕘 버전 기록 (포스트잇은 3열에서) */
+/** 블록 하나(브릿지 또는 개념 Box)와 그 오른쪽 바깥 세로 도구 줄: ✏️ 고치기 · 🕘 버전 기록 (포스트잇은 제목 📝·문구 옆 창) */
 function BlockFrame({ node, rev, part, subjectId, urls, onActive, onListen, withTitle = true, children }: {
   node: TreeNode; rev?: BlockRevision; part: 'bridge' | 'concept' | 'item' | 'supplement'; subjectId: Id; urls: Map<string, string>;
   /** ✏️에서 단원 제목도 고칠지 (v2 항목은 첫 항목에서만) */
@@ -234,11 +229,9 @@ function BlockFrame({ node, rev, part, subjectId, urls, onActive, onListen, with
 }
 
 /** 단원 하나: 브릿지 → 개념 Box */
-function UnitView({ unit, snap, urls, stat, active, onActive, side, onListen }: {
+function UnitView({ unit, snap, urls, stat, active, onActive, onListen }: {
   unit: Unit; snap: SubjectSnapshot; urls: Map<string, string>; stat?: MasteryStat; active: boolean;
   onActive: () => void;
-  /** 3열 자리에 그릴 것(포스트잇). 있으면 [브릿지 | 빈칸] / [개념 Box | 포스트잇] 두 줄로 놓아 개념 Box 옆에 맞춘다 */
-  side?: ReactNode;
   /** 🎧 블록부터 듣기 */
   onListen?: ((blockId: Id) => void) | null;
 }) {
@@ -263,15 +256,6 @@ function UnitView({ unit, snap, urls, stat, active, onActive, side, onListen }: 
   const notesEl = isItemized(unit.blocks) && (
     <ItemsBox unit={unit} snap={snap} urls={urls} stat={stat} onActive={onActive} onListen={onListen} />
   );
-  if (side !== undefined) {
-    return (
-      <section className={`read-unit with-side ${active ? 'active' : ''}`}>
-        {bridgeEl && <><div className="read-main">{bridgeEl}</div><div className="read-side" /></>}
-        <div className="read-main">{notesEl || conceptEl}</div>
-        <div className="read-side">{side}</div>
-      </section>
-    );
-  }
   return (
     <section className={`read-unit ${active ? 'active' : ''}`}>
       {bridgeEl}
@@ -291,6 +275,7 @@ function ConceptBox({ node, concept, snap, urls, onActive }: {
     <article className={`read-box ${add.over ? 'drop-over' : ''}`} data-unit={node.id} tabIndex={-1} onClick={onActive} {...add.handlers}>
       <header className="read-box-head">
         <UnitTitle node={node} excluded={concept && isExcluded(concept.markdown) ? 'all' : undefined} />
+        <UnitNoteButton snap={snap} nodeId={node.id} label={node.label} />
       </header>
       {concept ? (
         <>
@@ -366,6 +351,7 @@ function ItemsBox({ unit, snap, urls, onActive, onListen }: {
     <article className={`read-box read-items ${add.over ? 'drop-over' : ''}`} data-unit={node.id} tabIndex={-1} onClick={onActive} {...add.handlers}>
       <header className="read-box-head">
         <UnitTitle node={node} excluded={excludedOf(blocks.items.map((it) => it.rev.markdown))} />
+        <UnitNoteButton snap={snap} nodeId={node.id} label={node.label} />
       </header>
       {blocks.items.map((item, i) => (
         <Fragment key={item.block.id}>
