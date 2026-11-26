@@ -156,7 +156,8 @@ mark { background: var(--color-highlight); color: inherit; padding: 0 2px; borde
   /* 패널이 얼마나 비치나 — 0%: 테두리만 남기고 풍경이 화면 한 장으로 (사용자 2026-11-26 시안 C) */
   --pane-mix: 0%;
   --pane-bg: color-mix(in srgb, var(--color-surface-2) var(--pane-mix), transparent);
-  --bar-bg: color-mix(in srgb, var(--color-surface) calc(var(--pane-mix) + 14%), transparent);
+  /* 1행(머리줄)은 늘 불투명 — 풍경은 그 아래 칸에만 비친다 (사용자 2026-11-26) */
+  --bar-bg: var(--color-surface);
 }
 [data-theme='dark'] {
   --bg-deco: radial-gradient(ellipse at 85% 0%, rgb(110 90 200 / 0.28) 0, transparent 50%), radial-gradient(ellipse at 5% 100%, rgb(40 120 130 / 0.22) 0, transparent 50%), linear-gradient(180deg, #1b1e30 0, #121318 55%, #09090b 100%);

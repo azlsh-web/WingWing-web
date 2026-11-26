@@ -1,5 +1,6 @@
 /* 테마 풍경 — 뒤 캔버스는 패널 뒤(바탕 그라데이션 바로 위), 앞 캔버스는 패널 위. 클릭은 둘 다 그대로 아래로 지나간다.
    앞은 메뉴·시트(50~)보다는 아래 */
 .theme-back { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
-.theme-live { position: fixed; inset: 0; z-index: 30; pointer-events: none; }
+/* 1행(머리줄)은 늘 불투명이라 앞 캔버스도 그 아래만 보인다. 좌표는 그대로 두려고 크기 대신 clip-path로 자른다 */
+.theme-live { position: fixed; inset: 0; z-index: 30; pointer-events: none; clip-path: inset(var(--header-height) 0 0 0); }
 @media print { .theme-back, .theme-live { display: none; } }
