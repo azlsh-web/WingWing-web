@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 64">
+  <defs>
+    <linearGradient id="night-shooting-tail" x1="5" y1="5" x2="136" y2="44" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#a6c8ff" stop-opacity="0"/><stop offset=".5" stop-color="#dbe7ff" stop-opacity=".25"/><stop offset="1" stop-color="#fff3bf" stop-opacity=".9"/>
+    </linearGradient>
+    <radialGradient id="night-shooting-glow">
+      <stop stop-color="#fff4c7" stop-opacity=".8"/><stop offset="1" stop-color="#fff1bb" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <path d="M4 4Q78 13 139 41L136 49Q73 23 4 4Z" fill="url(#night-shooting-tail)"/>
+  <path d="M26 13L136 44" fill="none" stroke="url(#night-shooting-tail)" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="136" cy="44" r="18" fill="url(#night-shooting-glow)"/>
+  <path d="M136 31Q138 42 149 44Q138 46 136 57Q134 46 123 44Q134 42 136 31Z" fill="#fff2bf"/>
+  <circle cx="136" cy="44" r="3.5" fill="#fff"/>
+</svg>

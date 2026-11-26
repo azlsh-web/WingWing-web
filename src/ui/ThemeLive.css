@@ -1,0 +1,3 @@
+/* 테마 그림 캔버스 — 화면 위에 얹지만 클릭은 그대로 아래로 지나간다. 메뉴·시트(50~)보다는 아래 */
+.theme-live { position: fixed; inset: 0; z-index: 30; pointer-events: none; }
+@media print { .theme-live { display: none; } }

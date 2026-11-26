@@ -16,6 +16,9 @@ export { Figure, FIG_REF } from './Figure';
 export { TreeCheck } from './TreeCheck';
 export { NodeLabel } from './NodeLabel';
 export { OnOff } from './OnOff';
+export { ThemePicker } from './ThemePicker';
+export { ThemeLive } from './ThemeLive';
+export { THEMES, THEME_IDS, isThemeId, setTheme, useTheme, type ThemeId } from './themes';
 
 // ── Button
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {

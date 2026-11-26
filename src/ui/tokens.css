@@ -1,4 +1,4 @@
-﻿/* 디자인 토큰. 색·간격은 여기 변수만 쓴다. */
+/* 디자인 토큰. 색·간격은 여기 변수만 쓴다. */
 :root {
   --color-bg: #101010;
   --color-surface: #191919;
@@ -99,13 +99,16 @@
   --text-md: 15px;
   --text-lg: 17px;
   --text-xl: 22px;
+  /* 테마 바탕 장식(그라데이션)과 맨 위 띠 — 다크는 없음 */
+  --bg-deco: none;
+  --bg-stripe: none;
   color-scheme: dark;
   accent-color: var(--color-accent);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
 html, body, #root { height: 100%; }
-body { margin: 0; font: var(--text-md) / 1.65 var(--font-sans); color: var(--color-text); background: var(--color-bg); -webkit-font-smoothing: antialiased; }
+body { margin: 0; font: var(--text-md) / 1.65 var(--font-sans); color: var(--color-text); background-color: var(--color-bg); background-image: var(--bg-deco); background-attachment: fixed; -webkit-font-smoothing: antialiased; }
 button, input, select, textarea { font: inherit; color: inherit; }
 a { color: var(--color-accent); }
 ::selection { background: var(--color-selection); color: var(--color-text); }
@@ -115,3 +118,128 @@ h1, h2, h3, h4 { letter-spacing: -0.02em; line-height: 1.3; }
 mark { background: var(--color-highlight); color: inherit; padding: 0 2px; border-radius: 3px; }
 .muted { color: var(--color-text-muted); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ── 테마 (⚙️ 설정 맨 위, 2026-11-26) ──
+   다크는 위 :root 그대로. 나머지는 <html data-theme data-tone> 로 색 변수만 덮어쓴다(src/ui/themes.ts).
+   원본 종이(--color-paper)·터미널(--term-*)은 수업 화면과 같게 고정.
+   펜 4색은 이름(뜻)은 같고 테마마다 진하기만 조정 — 저장된 펜 색의 뜻이 테마를 바꿔도 같게.
+   형광펜(==글씨==, --color-highlight)은 펜 4색과 겹치지 않는 색으로. */
+[data-theme] {
+  --color-accent-hover: color-mix(in srgb, var(--color-accent) 82%, var(--color-bg));
+  --color-accent-soft: color-mix(in srgb, var(--color-accent) 14%, var(--color-bg));
+  --color-border-strong: color-mix(in srgb, var(--color-text) 40%, var(--color-bg));
+  --color-danger-soft: color-mix(in srgb, var(--color-danger) 14%, var(--color-bg));
+  --color-select-soft: color-mix(in srgb, var(--color-select) 15%, var(--color-bg));
+  --color-ok-soft: color-mix(in srgb, var(--color-ok) 14%, var(--color-bg));
+  --color-warn-soft: color-mix(in srgb, var(--color-warn) 14%, var(--color-bg));
+  --color-live: var(--color-accent);
+  --color-live-soft: color-mix(in srgb, var(--color-accent) 12%, var(--color-bg));
+  --color-live-pulse: color-mix(in srgb, var(--color-accent) 30%, transparent);
+  --color-selection: color-mix(in srgb, var(--color-select) 25%, transparent);
+  --badge-warn-fg: var(--color-warn);
+  --postit-line: var(--color-text-muted);
+}
+[data-theme='dark'] {
+  --bg-deco: radial-gradient(ellipse at 50% 0%, #1d1f26 0, transparent 60%);
+  --color-accent-hover: #d4d4d4; --color-accent-soft: #2b2b2b; --color-border-strong: #666666;
+  --color-danger-soft: #3a1c1c; --color-select-soft: #172a45; --color-ok-soft: #14301f; --color-warn-soft: #33290f;
+  --color-live: #f5f5f5; --color-live-soft: #292929; --color-live-pulse: rgb(245 245 245 / 0.3);
+  --color-selection: rgb(255 255 255 / 0.2); --postit-line: #bdbdbd;
+}
+[data-tone='light'] {
+  color-scheme: light;
+  --color-backdrop: rgb(20 20 30 / 0.45);
+  --color-backdrop-soft: rgb(20 20 30 / 0.25);
+  --shadow: 0 18px 60px rgb(0 0 0 / 0.18);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.06), 0 4px 14px rgb(0 0 0 / 0.06);
+  --shadow-note: 0 2px 6px rgb(0 0 0 / 0.08);
+  --shadow-floating: 0 6px 24px rgb(0 0 0 / 0.14);
+  --shadow-sheet: 0 -8px 28px rgb(0 0 0 / 0.14);
+}
+[data-tone='dark'] { color-scheme: dark; }
+[data-theme='light'] {
+  --color-bg: #ffffff; --color-surface: #f6f6f6; --color-surface-2: #ececec;
+  --color-text: #171717; --color-text-muted: #5c5c5c; --color-border: #dedede;
+  --color-accent: #171717; --color-accent-contrast: #ffffff;
+  --color-ok: #15803d; --color-danger: #dc2626; --color-warn: #b45309; --color-star: #ca8a04; --color-select: #2563eb;
+  --color-highlight: #e5e5e5; --code-inline-fg: #b45309; --code-inline-bg: #f1f1f1;
+  --postit-bg: #f3f3f3; --postit-edge: #d0d0d0;
+  --pen-yellow: rgba(255,214,0,.45); --pen-yellow-line: #d9a800; --pen-green: rgba(52,199,89,.30); --pen-green-line: #22a04a;
+  --pen-blue: rgba(56,132,255,.24); --pen-blue-line: #2f6fe0; --pen-pink: rgba(255,64,150,.22); --pen-pink-line: #e0388a;
+  --bg-deco: linear-gradient(180deg, #eef2f8 0, #ffffff 45%, #f6f7fa 100%);
+  --bg-stripe: none;
+}
+[data-theme='paper'] {
+  --color-bg: #fcf8ee; --color-surface: #f7f0df; --color-surface-2: #f1e7d0;
+  --color-text: #2e2820; --color-text-muted: #6a5f4d; --color-border: #e7dcc3;
+  --color-accent: #a4501f; --color-accent-contrast: #fffaf0;
+  --color-ok: #2f7d3a; --color-danger: #c0392b; --color-warn: #a8600a; --color-star: #c98a0b; --color-select: #2f62b0;
+  --color-highlight: #fbe9a6; --code-inline-fg: #9a4a14; --code-inline-bg: #f1e6cc;
+  --postit-bg: #fff6d4; --postit-edge: #e0cf9f;
+  --pen-yellow: rgba(255,214,0,.50); --pen-yellow-line: #c99a00; --pen-green: rgba(52,180,80,.30); --pen-green-line: #23913f;
+  --pen-blue: rgba(56,120,240,.24); --pen-blue-line: #2a62c8; --pen-pink: rgba(240,60,140,.22); --pen-pink-line: #cf2f7c;
+  --bg-deco: radial-gradient(ellipse at 50% 0%, #fff9e8 0, transparent 60%), linear-gradient(180deg, #f3e6c6 0, #fcf8ee 45%, #f1e4c4 100%);
+  --bg-stripe: none;
+}
+[data-theme='spring'] {
+  --color-bg: #fff6fb; --color-surface: #ffeaf4; --color-surface-2: #ffdcec;
+  --color-text: #3d1630; --color-text-muted: #86476b; --color-border: #ffc6e1;
+  --color-accent: #d6246f; --color-accent-contrast: #ffffff;
+  --color-ok: #2f9e44; --color-danger: #d62828; --color-warn: #c76a00; --color-star: #f0a500; --color-select: #7c5cff;
+  --color-highlight: #ffe0cf; --code-inline-fg: #c2187a; --code-inline-bg: #ffe1f0;
+  --postit-bg: #fffbe0; --postit-edge: #ffc6e1;
+  --pen-yellow: rgba(255,214,0,.55); --pen-yellow-line: #d1a000; --pen-green: rgba(40,190,80,.32); --pen-green-line: #1f9a44;
+  --pen-blue: rgba(56,120,255,.26); --pen-blue-line: #2a5fe0; --pen-pink: rgba(220,20,110,.30); --pen-pink-line: #c0105e;
+  --bg-deco: radial-gradient(circle at 12% 0%, #ffcfe6 0, transparent 45%), radial-gradient(circle at 95% 100%, #fff0a6 0, transparent 40%), radial-gradient(circle at 75% 25%, #e8dcff 0, transparent 40%), linear-gradient(160deg, #ffe3f1 0, #fff6fb 45%, #f3ecff 100%);
+  --bg-stripe: linear-gradient(90deg, #ff9cc7, #fff09a, #c9b8ff, #ff9cc7);
+}
+[data-theme='summer'] {
+  --color-bg: #eef7ff; --color-surface: #e0f0ff; --color-surface-2: #cfe7ff;
+  --color-text: #08243d; --color-text-muted: #3f6282; --color-border: #c4defa;
+  --color-accent: #0068d6; --color-accent-contrast: #ffffff;
+  --color-ok: #12855a; --color-danger: #e0453a; --color-warn: #d97a00; --color-star: #ffa800; --color-select: #3a4fd9;
+  --color-highlight: #d2f4ff; --code-inline-fg: #0062b8; --code-inline-bg: #d8ecff;
+  --postit-bg: #fff7cc; --postit-edge: #ffb000;
+  --pen-yellow: rgba(255,214,0,.60); --pen-yellow-line: #d19a00; --pen-green: rgba(30,190,90,.34); --pen-green-line: #14914a;
+  --pen-blue: rgba(20,60,220,.26); --pen-blue-line: #1838b8; --pen-pink: rgba(255,60,150,.28); --pen-pink-line: #dc2a82;
+  --bg-deco: radial-gradient(circle at 0% 100%, #fff3b8 0, rgb(255 210 90 / 0.5) 10%, transparent 32%), linear-gradient(180deg, #b9dcff 0, #e4f2ff 45%, #d4f3ff 100%);
+  --bg-stripe: linear-gradient(90deg, #0068d6 0, #38bdf8 55%, #ffd23d 85%, #ff9f1c 100%);
+}
+[data-theme='autumn'] {
+  --color-bg: #22120b; --color-surface: #2d1810; --color-surface-2: #3a1f12;
+  --color-text: #fdeedb; --color-text-muted: #d6b28a; --color-border: #5e331b;
+  --color-accent: #ff7a2f; --color-accent-contrast: #22120b;
+  --color-ok: #a8d36b; --color-danger: #ff5a4e; --color-warn: #ffb13d; --color-star: #ffc93d; --color-select: #ffb13d;
+  --color-highlight: #7a3414; --code-inline-fg: #ffd36b; --code-inline-bg: #3d2213;
+  --postit-bg: #3e2512; --postit-edge: #7a3414;
+  --pen-yellow: rgba(255,224,80,.36); --pen-yellow-line: #ffd84a; --pen-green: rgba(130,230,120,.30); --pen-green-line: #86e07a;
+  --pen-blue: rgba(110,170,255,.36); --pen-blue-line: #8ab6ff; --pen-pink: rgba(255,120,190,.34); --pen-pink-line: #ff8ac4;
+  --bg-deco: radial-gradient(circle at 100% 0%, rgb(255 90 40 / 0.28) 0, transparent 45%), radial-gradient(circle at 0% 100%, rgb(255 190 60 / 0.2) 0, transparent 45%), linear-gradient(180deg, #3a1a0e 0, #22120b 50%, #2c170c 100%);
+  --bg-stripe: linear-gradient(90deg, #e5382b, #ff7a2f, #ffc93d, #a0522d);
+}
+[data-theme='winter'] {
+  --color-bg: #ffffff; --color-surface: #f3f8fb; --color-surface-2: #e7f0f6;
+  --color-text: #13262a; --color-text-muted: #52707a; --color-border: #dbe8ef;
+  --color-accent: #155e3f; --color-accent-contrast: #ffffff;
+  --color-ok: #1f7f4c; --color-danger: #c8102e; --color-warn: #a8600a; --color-star: #d4a017; --color-select: #c8102e;
+  --color-highlight: #d8eefb; --code-inline-fg: #c8102e; --code-inline-bg: #f0f5f8;
+  --postit-bg: #fff4f4; --postit-edge: #c8102e;
+  --pen-yellow: rgba(255,214,0,.48); --pen-yellow-line: #d4a017; --pen-green: rgba(30,170,80,.30); --pen-green-line: #1f8f45;
+  --pen-blue: rgba(56,132,255,.24); --pen-blue-line: #2f6fe0; --pen-pink: rgba(255,64,150,.24); --pen-pink-line: #d92f7f;
+  --bg-deco: radial-gradient(ellipse at 0% 100%, #d6ecfa 0, transparent 35%), radial-gradient(ellipse at 100% 100%, #d6ecfa 0, transparent 35%), linear-gradient(180deg, #ddeefa 0, #f6fbfe 45%, #ffffff 100%);
+  --bg-stripe: repeating-linear-gradient(135deg, #c8102e 0 7px, #ffffff 7px 14px, #155e3f 14px 21px, #ffffff 21px 28px);
+}
+[data-theme='night'] {
+  --color-bg: #0b1026; --color-surface: #121a38; --color-surface-2: #19234a;
+  --color-text: #e9ecff; --color-text-muted: #a3abd6; --color-border: #26315e;
+  --color-accent: #ffd86b; --color-accent-contrast: #0b1026;
+  --color-ok: #6ee7b7; --color-danger: #ff8fa3; --color-warn: #ffc66b; --color-star: #ffd86b; --color-select: #8ab4ff;
+  --color-highlight: #2d3a72; --code-inline-fg: #ffe08a; --code-inline-bg: #1a2348;
+  --postit-bg: #161f42; --postit-edge: #3a4a8a;
+  --pen-yellow: rgba(255,220,90,.34); --pen-yellow-line: #ffd84a; --pen-green: rgba(100,230,160,.28); --pen-green-line: #6ee7b7;
+  --pen-blue: rgba(120,170,255,.36); --pen-blue-line: #8ab4ff; --pen-pink: rgba(255,130,200,.32); --pen-pink-line: #ff8ac8;
+  --bg-deco: radial-gradient(ellipse at 20% 0%, rgb(80 220 170 / 0.2) 0, transparent 40%), radial-gradient(ellipse at 80% 0%, rgb(150 110 255 / 0.22) 0, transparent 45%), linear-gradient(180deg, #161d4a 0, #0b1026 60%, #060918 100%);
+  --bg-stripe: none;
+}
+/* 맨 위 띠 (겨울 캔디케인·여름 햇살 등) — 화면 맨 위 3px, 클릭은 지나간다 */
+body::before { content: ''; position: fixed; inset: 0 0 auto 0; height: 3px; background: var(--bg-stripe); z-index: 50; pointer-events: none; }

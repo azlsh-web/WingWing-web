@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="night-moon-glow">
+      <stop stop-color="#ffeeb0" stop-opacity=".3"/><stop offset=".6" stop-color="#ffeeb0" stop-opacity=".14"/><stop offset="1" stop-color="#ffeeb0" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="night-moon-cream" x1=".2" y1="0" x2=".8" y2="1">
+      <stop stop-color="#fff6cf"/><stop offset="1" stop-color="#f8d976"/>
+    </linearGradient>
+  </defs>
+  <circle cx="32" cy="32" r="31" fill="url(#night-moon-glow)"/>
+  <path d="M40 8C21 5 8 21 12 38C16 56 38 61 51 47C35 52 23 39 26 25C27 17 32 11 40 8Z" fill="url(#night-moon-cream)"/>
+  <path d="M22 18Q14 26 17 36" fill="none" stroke="#fffbe8" stroke-width="2.5" stroke-linecap="round" opacity=".8"/>
+</svg>

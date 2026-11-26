@@ -16,7 +16,8 @@ export type ProfileRow = {
   prefs?: UserPrefs | null;
 };
 /** 계정에 저장하는 보기 설정 — 서버가 아는 키만 */
-export type UserPrefs = { voice?: "ttak" | "dajeong" | "yaya"; showNotes?: boolean; showSources?: boolean };
+export const THEMES = ["dark", "light", "paper", "spring", "summer", "autumn", "winter", "night"] as const;
+export type UserPrefs = { voice?: "ttak" | "dajeong" | "yaya"; showNotes?: boolean; showSources?: boolean; theme?: (typeof THEMES)[number] };
 export type AccessRequestRow = {
   id: number;
   requester_id: string;

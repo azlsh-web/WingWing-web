@@ -5,7 +5,7 @@ import { setClock } from './core';
 import { BusyNotice } from './data/busy';
 import { DataProvider } from './data/DataProvider';
 import { createMockPort, memoryStore } from './data/mock/mockPort';
-import { ToastProvider } from './ui';
+import { ThemeLive, ToastProvider } from './ui';
 import './ui/tokens.css';
 
 // 보드(board.html)가 장면마다 띄울 때: ?db=memory 는 샘플 데이터로 새로 시작하고 저장하지 않는다, ?now= 는 시각을 옮긴다
@@ -20,6 +20,7 @@ createRoot(document.getElementById('root')!).render(
       <ToastProvider>
         <App />
         <BusyNotice />
+        <ThemeLive />
       </ToastProvider>
     </DataProvider>
   </StrictMode>,

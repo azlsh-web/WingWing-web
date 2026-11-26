@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="summer-bubble-film" cx=".35" cy=".3" r=".75">
+      <stop stop-color="#fff" stop-opacity=".03"/><stop offset=".72" stop-color="#d6f5ff" stop-opacity=".08"/><stop offset="1" stop-color="#b7e8ff" stop-opacity=".45"/>
+    </radialGradient>
+  </defs>
+  <circle cx="32" cy="32" r="24" fill="url(#summer-bubble-film)" stroke="#c1ecff" stroke-width="2" stroke-opacity=".8"/>
+  <path d="M16 27C17 21 21 17 27 16" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" opacity=".9"/>
+  <circle cx="34" cy="14" r="2" fill="#fff" opacity=".8"/>
+  <path d="M39 51Q48 48 51 39" fill="none" stroke="#e7faff" stroke-width="2" stroke-linecap="round" opacity=".75"/>
+</svg>

@@ -4,6 +4,7 @@
  */
 import type { ReactNode } from 'react';
 import type { Id, PetVoice } from '../types/schema';
+import type { ThemeId } from '../ui/themes';
 
 /** 문제 패널을 어떤 묶음으로 여는가 */
 export type QuizFilter = 'auto' | 'unsolved' | 'wrong' | 'bookmarked' | 'all';
@@ -29,7 +30,7 @@ export type HomeScreenProps = {
   settings?: (ctl: { onHelp: () => void; onClose: () => void }) => ReactNode;
 };
 /** 보기 설정: 어느 펫쌤 · 펫쌤 설명 켜짐 · 출처 쪽 보이기 (서버 profiles.prefs와 같은 모양) */
-export type ViewPrefs = { voice?: PetVoice; showNotes?: boolean; showSources?: boolean };
+export type ViewPrefs = { voice?: PetVoice; showNotes?: boolean; showSources?: boolean; theme?: ThemeId };
 
 export type SubjectScreenProps = {
   target: SubjectTarget;

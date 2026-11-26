@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="summer-cloud-sky" x2="0" y2="1">
+      <stop offset=".45" stop-color="#fff"/><stop offset="1" stop-color="#d6edfc"/>
+    </linearGradient>
+  </defs>
+  <path d="M15 48C7 48 3 43 4 37C4 31 9 27 15 28C15 19 21 14 29 15C36 15 41 20 42 26C49 22 56 26 56 33C63 34 63 42 58 46Q55 48 49 48Z" fill="url(#summer-cloud-sky)"/>
+  <path d="M13 44Q18 46 25 45H48Q54 45 56 42" fill="none" stroke="#b8dcf2" stroke-width="2" stroke-linecap="round" opacity=".55"/>
+  <path d="M21 25Q24 20 30 21" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+</svg>

@@ -1,6 +1,6 @@
 import { getSupabase, throwDatabaseError } from "../config/supabase";
 import { profileResponse } from "../types/auth.types";
-import type { ProfileRow, UserPrefs } from "../types/database.types";
+import { THEMES, type ProfileRow, type UserPrefs } from "../types/database.types";
 import HttpError from "../utils/httpError";
 import { isAjou } from "../middleware/auth.middleware";
 import { objectBody, textField, uuid } from "../utils/input";
@@ -30,6 +30,10 @@ export function prefsField(value: unknown): UserPrefs {
     } else if (k === "showNotes" || k === "showSources") {
       if (typeof v !== "boolean") throw new HttpError(400, `${k}는 true/false여야 합니다.`);
       out[k] = v;
+    } else if (k === "theme") {
+      // 테마 (⚙️ 맨 위) — 아는 이름만
+      if (typeof v !== "string" || !(THEMES as readonly string[]).includes(v)) throw new HttpError(400, `theme는 ${THEMES.join("·")} 중 하나여야 합니다.`);
+      out.theme = v as UserPrefs["theme"];
     } else throw new HttpError(400, `모르는 설정입니다: ${k}`);
   }
   return out;

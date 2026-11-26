@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="summer-glint-light">
+      <stop offset=".2" stop-color="#fff"/><stop offset="1" stop-color="#fff2af"/>
+    </radialGradient>
+  </defs>
+  <path d="M31 6Q34 27 55 30Q34 33 31 56Q28 33 7 30Q28 27 31 6Z" fill="url(#summer-glint-light)"/>
+  <path d="M51 5Q52 12 59 13Q52 14 51 21Q50 14 43 13Q50 12 51 5Z" fill="#fff9dc" opacity=".8"/>
+  <circle cx="13" cy="49" r="2" fill="#fff" opacity=".8"/>
+</svg>
