@@ -39,6 +39,40 @@ export const setNotesOpen = (ids: string[], open: boolean) => {
   for (const id of ids) next[id] = { ...next[id], open };
   saveUi(next);
 };
+/**
+ * 접기·펴기를 눈에 보이게: 펼 때는 종이가 깃발 자리에서 커져 나오고, 접을 때는 깃발 쪽으로 줄어들어 들어간 뒤 접힌다.
+ * 'in'·'out'은 그 움직임이 도는 동안만 붙는다(처음 열 때 기억된 펼침은 움직이지 않는다). 움직임 줄이기면 바로 바뀐다
+ */
+export const NOTE_MOTION_MS = 300;
+const motion = store<Record<string, 'in' | 'out'>>({});
+export const useNoteMotion = motion.use;
+const timers = new Map<string, number>();
+const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const setMotion = (ids: string[], m: 'in' | 'out' | null) => {
+  const next = { ...motion.get() };
+  for (const id of ids) { if (m) next[id] = m; else delete next[id]; }
+  motion.set(next);
+};
+/** 펴기·접기는 모두 여기로 (깃발·— 접기·단원 📝·밑줄 누르기) */
+export function toggleNotes(ids: string[], open: boolean) {
+  for (const id of ids) { window.clearTimeout(timers.get(id)); timers.delete(id); }
+  if (reduceMotion()) { setMotion(ids, null); setNotesOpen(ids, open); return; }
+  if (open) {
+    setNotesOpen(ids, true);
+    setMotion(ids, 'in');
+  } else {
+    const shown = ids.filter((id) => ui.get()[id]?.open);
+    if (!shown.length) { setNotesOpen(ids, false); return; }
+    setMotion(shown, 'out');
+  }
+  // 움직임이 끝나면: 접기는 그때 실제로 접고, 둘 다 표시를 뗀다
+  const t = window.setTimeout(() => {
+    if (!open) setNotesOpen(ids, false);
+    setMotion(ids, null);
+    for (const id of ids) timers.delete(id);
+  }, NOTE_MOTION_MS);
+  for (const id of ids) timers.set(id, t);
+}
 export const forgetNoteUi = (id: string) => {
   const next = { ...ui.get() };
   delete next[id];

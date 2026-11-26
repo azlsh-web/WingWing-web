@@ -1,6 +1,7 @@
 /**
  * 포스트잇 한 장: 진짜 포스트잇처럼 윗띠(끈끈이) + 종이. 자리(깃발 옆, 끈 만큼)는 NoteBoard가 정해 준다.
- * - 윗띠를 끌면 옮겨진다(손가락도). 띠 위 도구: 색 4개 · 🖼 그림 · — 접기 · 🗑 지우기(두 번). PC는 포스트잇에 올렸을 때만 도구가 보인다.
+ * - 윗띠를 끌면 옮겨진다(손가락도). 윗띠: 색 4개 · — 접기(오른쪽 끝). 아래 줄: 🖼 그림 · 🗑 지우기(두 번) — 접기와 지우기를 멀리 떼어 둔다.
+ *   PC는 포스트잇에 올렸을 때만 도구가 보인다.
  * - 글을 누르면 그 자리에서 고치고, 벗어나면 저장한다. 비운 채 벗어나면 원래 글로 돌아가고, 새 포스트잇은 사라진다.
  * - 그림: Ctrl+V(캡처)·이미지 끌어다 놓기·🖼. 쓰는 중이면 커서 자리에 [그림 N]으로 들어가고, 그 글자를 지우면 그림이 빠진다.
  * 포스트잇 = 내 개인 메모(user_notes): 나만 보이고 열람자도 쓸 수 있다. 예전에 콘텐츠 블록(postit)으로 붙인 것은 관리자에게만 보인다.
@@ -14,7 +15,7 @@ import { appendFig, figKeys, fromEditable, insertAt, label, toEditable, withLoos
 import { useImageDrop } from '../images';
 import { Markdown, useToast } from '../../../ui';
 import { PEN_COLORS, PEN_COLOR_LABEL } from './pen';
-import { DRAFT_ID, bringNoteToFront, endNoteDraft, forgetNoteUi, getNoteDraft, patchNoteDraft, rememberColor, setNoteUi, type NoteDraft } from './noteStore';
+import { DRAFT_ID, bringNoteToFront, endNoteDraft, toggleNotes, forgetNoteUi, getNoteDraft, patchNoteDraft, rememberColor, setNoteUi, type NoteDraft } from './noteStore';
 
 /** 한 포스트잇에 붙일 수 있는 그림 수 (서버·DB와 같은 값) */
 const MAX_IMAGES = 10;
@@ -26,7 +27,11 @@ const touch = () => typeof window !== 'undefined' && window.matchMedia('(hover: 
 type Resolve = (key: string) => string | undefined;
 
 /** NoteBoard가 정해 주는 자리. onMove(끈 만큼)로 새 자리를 돌려준다 */
-export type CardPlace = { left: number; top: number; width: number; z: number; onMove: (dx: number, dy: number) => void };
+export type CardPlace = {
+  left: number; top: number; width: number; z: number; onMove: (dx: number, dy: number) => void;
+  /** 깃발 가운데(종이 기준) — 펼칠 때 여기서 커져 나오고 접을 때 여기로 줄어든다 */
+  origin?: string; motion?: 'in' | 'out';
+};
 
 /**
  * 글·그림 입력칸. 저장된 본문(그림 줄 포함)을 [그림 N]으로 바꿔 보여 주고, 붙인 그림은 커서 자리에 넣는다.
@@ -128,14 +133,8 @@ function NoteView({ markdown, loose, resolve }: { markdown: string; loose: strin
 /** 누를 때 쓰던 입력칸이 벗어나지 않게 (색을 바꾸거나 지울 때 저장이 먼저 일어나지 않게) */
 const keepFocus = (e: ReactPointerEvent) => e.preventDefault();
 
-/** 윗띠 도구: 색 4개(왼쪽) … 🖼 · — · 🗑 (오른쪽) */
-function StripTools({ color, onColor, onPick, onFold, onRemove, removeNow }: {
-  color: MarkColor; onColor?: (c: MarkColor) => void; onPick?: (f: File | null) => void; onFold?: () => void; onRemove: () => void;
-  /** 새 포스트잇(아직 저장 전)은 한 번에 버린다 */
-  removeNow?: boolean;
-}) {
-  const [confirm, setConfirm] = useState(false);
-  const file = useRef<HTMLInputElement>(null);
+/** 윗띠: 색 4개(왼쪽) … — 접기(오른쪽 끝). 지우기는 일부러 멀리(종이 아래 줄) — 접으려다 지우지 않게 */
+function TopTools({ color, onColor, onFold }: { color: MarkColor; onColor?: (c: MarkColor) => void; onFold?: () => void }) {
   return (
     <>
       {onColor && (
@@ -146,37 +145,50 @@ function StripTools({ color, onColor, onPick, onFold, onRemove, removeNow }: {
           ))}
         </span>
       )}
-      <span className="nc-tools" onMouseLeave={() => setConfirm(false)}>
-        {onPick && (
-          <>
-            <input ref={file} type="file" accept={acceptOf('image')} hidden onChange={(e) => { onPick(e.target.files?.[0] ?? null); e.target.value = ''; }} />
-            <button type="button" className="nc-btn" aria-label="그림 붙이기" title="그림 붙이기 (Ctrl+V·끌어놓기도 돼요)" onClick={() => file.current?.click()}>
-              <ImagePlus size={14} aria-hidden />
-            </button>
-          </>
-        )}
-        {/* 접기는 쓰던 글을 먼저 저장(벗어남)한 뒤 접는다 — keepFocus를 걸지 않는다 */}
-        {onFold && (
-          <button type="button" className="nc-btn" aria-label="포스트잇 접기" title="접기 (깃발로)" onClick={onFold}>
-            <Minus size={15} aria-hidden />
-          </button>
-        )}
-        <button type="button" className={`nc-btn ${confirm ? 'confirm' : ''}`} aria-label={confirm ? '정말 지우기' : '포스트잇 지우기'} title={confirm ? '한 번 더 누르면 지워요' : '지우기'}
-          onPointerDown={keepFocus} onClick={() => { if (removeNow || confirm) onRemove(); else setConfirm(true); }}>
-          {confirm ? '지우기?' : <Trash2 size={14} aria-hidden />}
+      {/* 접기는 쓰던 글을 먼저 저장(벗어남)한 뒤 접는다 — keepFocus를 걸지 않는다 */}
+      {onFold && (
+        <button type="button" className="nc-btn nc-fold" aria-label="포스트잇 접기" title="접기 (깃발로)" onClick={onFold}>
+          <Minus size={16} aria-hidden />
         </button>
-      </span>
+      )}
     </>
   );
 }
 
+/** 종이 아래 줄: 🖼 그림(왼쪽) … 🗑 지우기(오른쪽, 두 번 눌러) */
+function FootTools({ onPick, onRemove, removeNow }: {
+  onPick?: (f: File | null) => void; onRemove: () => void;
+  /** 새 포스트잇(아직 저장 전)은 한 번에 버린다 */
+  removeNow?: boolean;
+}) {
+  const [confirm, setConfirm] = useState(false);
+  const file = useRef<HTMLInputElement>(null);
+  return (
+    <div className="nc-foot" onMouseLeave={() => setConfirm(false)}>
+      {onPick && (
+        <>
+          <input ref={file} type="file" accept={acceptOf('image')} hidden onChange={(e) => { onPick(e.target.files?.[0] ?? null); e.target.value = ''; }} />
+          <button type="button" className="nc-btn" aria-label="그림 붙이기" title="그림 붙이기 (Ctrl+V·끌어놓기도 돼요)" onClick={() => file.current?.click()}>
+            <ImagePlus size={15} aria-hidden />
+          </button>
+        </>
+      )}
+      <button type="button" className={`nc-btn nc-del ${confirm ? 'confirm' : ''}`} aria-label={confirm ? '정말 지우기' : '포스트잇 지우기'} title={confirm ? '한 번 더 누르면 지워요' : '지우기'}
+        onPointerDown={keepFocus} onClick={() => { if (removeNow || confirm) onRemove(); else setConfirm(true); }}>
+        {confirm ? '지우기?' : <Trash2 size={15} aria-hidden />}
+      </button>
+    </div>
+  );
+}
+
 /**
- * 포스트잇 껍데기: 윗띠(끌어 옮기기 + 도구) + 종이(본문). 누르면 맨 위로 올라온다.
+ * 포스트잇 껍데기: 윗띠(끌어 옮기기 + 색·접기) + 종이(본문) + 아래 줄(그림·지우기). 누르면 맨 위로 올라온다.
  * 끄는 동안은 transform으로만 움직이고, 놓을 때 NoteBoard에 끈 만큼을 알려 자리를 기억시킨다.
+ * 펼칠 때는 깃발 자리에서 커져 나오고, 접을 때는 깃발 쪽으로 줄어든다(place.motion·origin).
  */
-function CardShell({ uiId, noteId, color, place, editing, over, dropHandlers, tools, children, saving }: {
+function CardShell({ uiId, noteId, color, place, editing, over, dropHandlers, top, foot, children, saving }: {
   uiId: string; noteId?: string; color: MarkColor; place: CardPlace; editing: boolean; over?: boolean; saving?: boolean;
-  dropHandlers?: ReturnType<typeof useImageDrop>['handlers']; tools: ReactNode; children: ReactNode;
+  dropHandlers?: ReturnType<typeof useImageDrop>['handlers']; top: ReactNode; foot: ReactNode; children: ReactNode;
 }) {
   const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
   const from = useRef<{ x: number; y: number } | null>(null);
@@ -204,13 +216,14 @@ function CardShell({ uiId, noteId, color, place, editing, over, dropHandlers, to
   }
 
   return (
-    <div className={`note-card paper-${color} ${editing ? 'editing' : ''} ${drag ? 'dragging' : ''} ${over ? 'drop-over' : ''} ${saving ? 'saving' : ''}`}
-      style={{ left: place.left, top: place.top, width: place.width, zIndex: place.z, transform: drag ? `translate(${drag.x}px, ${drag.y}px)` : undefined }}
+    <div className={`note-card paper-${color} ${editing ? 'editing' : ''} ${drag ? 'dragging' : ''} ${over ? 'drop-over' : ''} ${saving ? 'saving' : ''} ${place.motion === 'in' ? 'opening' : place.motion === 'out' ? 'closing' : ''}`}
+      style={{ left: place.left, top: place.top, width: place.width, zIndex: place.z, transform: drag ? `translate(${drag.x}px, ${drag.y}px)` : undefined, transformOrigin: place.origin }}
       role="group" aria-label="포스트잇" data-note={noteId} data-ui={uiId} onPointerDownCapture={() => bringNoteToFront(uiId)} {...dropHandlers}>
       <div className="nc-strip" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} title="끌어서 옮기기">
-        {tools}
+        {top}
       </div>
       {children}
+      {foot}
     </div>
   );
 }
@@ -255,15 +268,14 @@ export function MyNoteCard({ note, place, lost }: { note: UserNote; place: CardP
     void save({ markdown: r.markdown, mediaPaths: r.used });
   }
 
-  const tools = (
-    <StripTools color={color}
+  const top = (
+    <TopTools color={color}
       onColor={(c) => { rememberColor(c); if (c !== color) void save({ color: c }); }}
-      onPick={editing ? undefined : drop.pick}
-      onFold={() => setNoteUi(note.id, { open: false })}
-      onRemove={() => void remove(note.id).then(() => forgetNoteUi(note.id), () => toast('지우지 못했어요.', 'error'))} />
+      onFold={() => toggleNotes([note.id], false)} />
   );
+  const foot = <FootTools onPick={editing ? undefined : drop.pick} onRemove={() => void remove(note.id).then(() => forgetNoteUi(note.id), () => toast('지우지 못했어요.', 'error'))} />;
   return (
-    <CardShell uiId={note.id} noteId={note.id} color={color} place={place} editing={editing} over={drop.over} tools={tools}
+    <CardShell uiId={note.id} noteId={note.id} color={color} place={place} editing={editing} over={drop.over} top={top} foot={foot}
       dropHandlers={editing ? undefined : drop.handlers}>
       <Paper editing={editing} onEdit={() => setEditing(true)}>
         {lost && <LostQuote quote={note.quote} />}
@@ -302,14 +314,11 @@ export function DraftCard({ draft, subjectId, place }: { draft: NoteDraft; subje
     finally { endNoteDraft(draft.token); }
   }
 
-  const tools = (
-    <StripTools color={draft.color} removeNow
-      onColor={(c) => { rememberColor(c); patchNoteDraft({ color: c }); }}
-      onRemove={() => { thrown.current = true; endNoteDraft(draft.token); }} />
-  );
+  const top = <TopTools color={draft.color} onColor={(c) => { rememberColor(c); patchNoteDraft({ color: c }); }} />;
+  const foot = <FootTools removeNow onRemove={() => { thrown.current = true; endNoteDraft(draft.token); }} />;
   const hint = touch() ? '' : ' (그림은 Ctrl+V)';
   return (
-    <CardShell uiId={DRAFT_ID} color={draft.color} place={place} editing={!saving} saving={!!saving} tools={tools}>
+    <CardShell uiId={DRAFT_ID} color={draft.color} place={place} editing={!saving} saving={!!saving} top={top} foot={foot}>
       <Paper editing onEdit={() => undefined}>
         {saving != null
           ? <NoteView markdown={saving} loose={[]} resolve={(k) => urls.get(k)} />
@@ -361,12 +370,10 @@ export function LegacyCard({ block, rev, snap, urls, place }: {
     catch { toast('지우지 못했어요.', 'error'); }
   }
 
-  const tools = (
-    <StripTools color="yellow" onPick={editing || !rev ? undefined : drop.pick}
-      onFold={() => setNoteUi(block.id, { open: false })} onRemove={() => void remove()} />
-  );
+  const top = <TopTools color="yellow" onFold={() => toggleNotes([block.id], false)} />;
+  const foot = <FootTools onPick={editing || !rev ? undefined : drop.pick} onRemove={() => void remove()} />;
   return (
-    <CardShell uiId={block.id} color="yellow" place={place} editing={editing} over={drop.over} tools={tools}
+    <CardShell uiId={block.id} color="yellow" place={place} editing={editing} over={drop.over} top={top} foot={foot}
       dropHandlers={editing ? undefined : drop.handlers}>
       <Paper editing={editing} onEdit={() => setEditing(true)}>
         {editing

@@ -88,28 +88,41 @@
 .note-flag[aria-pressed="true"] { transform: translateX(4px); box-shadow: var(--note-shadow-flag), 0 0 0 1.5px var(--note-ink-muted); }
 
 /* 종이: 윗띠(끈끈이 — 잡고 끌기·도구) + 본문. 안쪽 글·코드·표는 종이 색에 맞춰 잉크색으로 */
-.note-card { position: absolute; display: grid; grid-template-rows: auto minmax(0, 1fr); background: var(--paper); color: var(--note-ink); border-radius: 2px 2px 16px 2px; box-shadow: var(--note-shadow); font-size: var(--text-sm); transform-origin: top right; animation: note-in 0.14s ease-out;
+.note-card { position: absolute; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--paper); color: var(--note-ink); border-radius: 2px 2px 16px 2px; box-shadow: var(--note-shadow); font-size: var(--text-sm);
   --color-text: var(--note-ink); --color-text-muted: var(--note-ink-muted); --color-surface: var(--note-strip); --color-surface-2: var(--note-strip); --color-border: var(--note-fold); --color-accent: var(--note-ink); --color-highlight: var(--note-strip); }
-@keyframes note-in { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .note-card { animation: none; } }
-.note-card.dragging { box-shadow: var(--note-shadow-lift); animation: none; }
+/* 접기·펴기: 펼 때는 깃발 자리(transform-origin)에서 커져 나오고, 접을 때는 깃발 쪽으로 줄어 들어가 깃발이 받아 튄다 (noteStore toggleNotes) */
+@keyframes note-in { from { transform: scale(0.04); opacity: 0.3; } to { transform: none; opacity: 1; } }
+@keyframes note-out { from { transform: none; opacity: 1; } to { transform: scale(0.04); opacity: 0; } }
+.note-card.opening { animation: note-in 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.1) both; }
+.note-card.closing { animation: note-out 0.24s cubic-bezier(0.5, 0, 0.8, 0.4) forwards; pointer-events: none; }
+@keyframes flag-take { 0%, 55% { transform: none; } 80% { transform: translateX(2px) scale(1.45); } 100% { transform: none; } }
+@keyframes flag-give { 0% { transform: translateX(2px) scale(1.45); } 100% { transform: translateX(4px); } }
+.note-flag.taking { animation: flag-take 0.3s ease-out; }
+.note-flag.giving { animation: flag-give 0.24s ease-out; }
+@media (prefers-reduced-motion: reduce) { .note-card.opening, .note-card.closing, .note-flag.taking, .note-flag.giving { animation: none; } }
+.note-card.dragging { box-shadow: var(--note-shadow-lift); }
 .note-card.saving { opacity: 0.75; }
 .nc-strip { display: flex; align-items: center; gap: var(--space-1); min-height: 28px; padding: 2px var(--space-1) 2px var(--space-2); border-radius: 2px 2px 0 0; background: var(--note-strip); cursor: grab; touch-action: none; user-select: none; }
 .note-card.dragging .nc-strip { cursor: grabbing; }
-.nc-colors { display: flex; align-items: center; gap: var(--space-2); }
-.nc-dot { width: 13px; height: 13px; padding: 0; border: 0; border-radius: 50%; background: var(--paper); box-shadow: inset 0 0 0 1px var(--note-fold); cursor: pointer; }
-.nc-dot[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--note-fold), 0 0 0 2px var(--note-ink); }
-.nc-tools { display: flex; align-items: center; gap: 2px; margin-left: auto; }
+.nc-colors { display: flex; align-items: center; gap: 2px; margin-left: calc(-1 * var(--space-1)); }
+.nc-dot { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.nc-dot::before { content: ""; width: 16px; height: 16px; border-radius: 50%; background: var(--paper); box-shadow: inset 0 0 0 1px var(--note-fold); transition: transform 0.1s; }
+.nc-dot:hover::before { transform: scale(1.15); }
+.nc-dot[aria-pressed="true"]::before { box-shadow: inset 0 0 0 1px var(--note-fold), 0 0 0 2px var(--paper), 0 0 0 4px var(--note-ink); }
+/* 접기는 윗띠 오른쪽 끝, 지우기는 아래 줄 오른쪽 — 위아래로 떨어져 잘못 누르지 않는다 */
+.nc-fold { margin-left: auto; }
+.nc-foot { display: flex; align-items: center; justify-content: space-between; min-height: 28px; padding: 0 var(--space-1) var(--space-1); }
+.nc-del { margin-left: auto; }
 .nc-btn { display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0 var(--space-1); border: 0; border-radius: var(--space-1); background: none; color: var(--note-ink-muted); cursor: pointer; font-size: var(--text-xs); font-weight: 700; }
 .nc-btn:hover { background: var(--note-strip); color: var(--note-ink); }
 .nc-btn.confirm { background: var(--color-danger); color: var(--note-paper-ink); }
 /* PC: 도구·색은 포스트잇에 올렸을 때·쓰는 중에만 (띠는 늘 보인다). 폰은 늘 */
-@media (hover: none) { .nc-colors { gap: var(--space-3); } .nc-dot { width: 20px; height: 20px; } .nc-btn { min-width: 32px; height: 32px; } } /* 손가락으로 누를 만큼 */
+@media (hover: none) { .nc-dot { width: 34px; height: 34px; } .nc-dot::before { width: 22px; height: 22px; } .nc-btn { min-width: 34px; height: 34px; } } /* 손가락으로 누를 만큼 */
 @media (hover: hover) {
-  .nc-colors, .nc-tools { opacity: 0; transition: opacity 0.12s; }
-  .note-card:hover .nc-colors, .note-card:hover .nc-tools, .note-card:focus-within .nc-colors, .note-card:focus-within .nc-tools { opacity: 1; }
+  .nc-colors, .nc-fold, .nc-foot > * { opacity: 0; transition: opacity 0.12s; }
+  .note-card:hover :is(.nc-colors, .nc-fold, .nc-foot > *), .note-card:focus-within :is(.nc-colors, .nc-fold, .nc-foot > *), .nc-del.confirm { opacity: 1; }
 }
-.nc-body { min-height: 44px; max-height: min(50vh, 440px); overflow-y: auto; overscroll-behavior: contain; padding: var(--space-2) var(--space-3) var(--space-3); line-height: 1.6; cursor: text; }
+.nc-body { min-height: 44px; max-height: min(50vh, 440px); overflow-y: auto; overscroll-behavior: contain; padding: var(--space-2) var(--space-3) 0; line-height: 1.6; cursor: text; }
 .nc-body:focus-visible { outline: 2px solid var(--note-ink-muted); outline-offset: -3px; }
 .nc-input { display: block; width: 100%; resize: none; border: 0; padding: 0; background: transparent; color: inherit; font: inherit; line-height: 1.6; }
 .nc-input:focus, .nc-input:focus-visible { outline: none; }
@@ -324,8 +337,15 @@
 ::highlight(pen-underline-blue) { text-decoration: underline 2px var(--pen-blue-line); }
 ::highlight(pen-underline-pink) { text-decoration: underline 2px var(--pen-pink-line); }
 /* 포스트잇 주석: 펜툴로 붙인 포스트잇의 본문 자리. 포스트잇에 마우스를 올리면 진해진다 */
-::highlight(note-anchor) { text-decoration: underline dotted 2px var(--postit-line); }
-::highlight(note-anchor-hot) { text-decoration: underline dotted 2px var(--postit-line); background-color: var(--postit-bg); }
+/* 포스트잇을 단 문구: 그 포스트잇 색을 옅게 깔고 같은 색 굵은 점선(펜은 점선이 없다). 펼쳐 둔 것·마우스를 올린 것은 종이 색 그대로 — 2026-11-27 사용자 */
+::highlight(note-anchor-yellow) { background-color: color-mix(in srgb, var(--note-yellow) 42%, transparent); text-decoration: underline dotted 3px var(--pen-yellow-line); text-underline-offset: 4px; }
+::highlight(note-anchor-hot-yellow) { background-color: var(--note-yellow); color: var(--note-ink); text-decoration: underline dotted 3px var(--pen-yellow-line); text-underline-offset: 4px; }
+::highlight(note-anchor-green) { background-color: color-mix(in srgb, var(--note-green) 42%, transparent); text-decoration: underline dotted 3px var(--pen-green-line); text-underline-offset: 4px; }
+::highlight(note-anchor-hot-green) { background-color: var(--note-green); color: var(--note-ink); text-decoration: underline dotted 3px var(--pen-green-line); text-underline-offset: 4px; }
+::highlight(note-anchor-blue) { background-color: color-mix(in srgb, var(--note-blue) 42%, transparent); text-decoration: underline dotted 3px var(--pen-blue-line); text-underline-offset: 4px; }
+::highlight(note-anchor-hot-blue) { background-color: var(--note-blue); color: var(--note-ink); text-decoration: underline dotted 3px var(--pen-blue-line); text-underline-offset: 4px; }
+::highlight(note-anchor-pink) { background-color: color-mix(in srgb, var(--note-pink) 42%, transparent); text-decoration: underline dotted 3px var(--pen-pink-line); text-underline-offset: 4px; }
+::highlight(note-anchor-hot-pink) { background-color: var(--note-pink); color: var(--note-ink); text-decoration: underline dotted 3px var(--pen-pink-line); text-underline-offset: 4px; }
 
 /* 🎧 듣기 — 머리줄 🪄 왼쪽. 재생 중엔 [⏮][⏸][⏭][⏹]이 왼쪽으로 펼쳐지고, ⏹는 [듣기] 자리 그대로 */
 .listen-host { display: contents; }

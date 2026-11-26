@@ -11,7 +11,7 @@ import { Plus, StickyNote } from 'lucide-react';
 import { useNotes } from '../../../data/DataProvider';
 import type { ContentBlock, Id, NoteAnchor, SubjectSnapshot, UserNote } from '../../../types/schema';
 import { DraftCard, LegacyCard, MyNoteCard, type CardPlace } from './Postits';
-import { DRAFT_ID, bringNoteToFront, patchNoteDraft, setNoteUi, setNotesOpen, startNoteDraft, useNoteDraft, useNoteFront, useNoteUi } from './noteStore';
+import { DRAFT_ID, bringNoteToFront, patchNoteDraft, setNoteUi, startNoteDraft, toggleNotes, useNoteDraft, useNoteFront, useNoteMotion, useNoteUi } from './noteStore';
 import { FLAG_H, FLAG_OUT, FLAG_W, cardSpot, cascadeCards, stackFlags } from './noteLayout';
 import { rangeFor, spanOf, textNodes } from './pen';
 import { useSubjectView } from './view';
@@ -73,6 +73,7 @@ export function NoteBoard({ root, snap, urls }: { root: RefObject<HTMLElement | 
   const { notes } = useNotes(snap.subject.id);
   const { canEdit } = useSubjectView();
   const ui = useNoteUi();
+  const motion = useNoteMotion();
   const draft = useNoteDraft();
   const front = useNoteFront();
   const layer = useRef<HTMLDivElement>(null);
@@ -149,7 +150,9 @@ export function NoteBoard({ root, snap, urls }: { root: RefObject<HTMLElement | 
       ? cardSpot(spot.x, spot.home, width, area, off.dx, off.dy)
       : cardSpot(spot.x, stacked.get(id) ?? spot.home, width, area);
     return {
-      ...shown, width, z: z(id),
+      ...shown, width, z: z(id), motion: motion[id],
+      // 깃발 가운데(종이 기준) — 펼칠 때 여기서 커져 나오고 접을 때 여기로 줄어든다
+      origin: `${spot.x + FLAG_W / 2 - shown.left}px ${spot.y + FLAG_H / 2 - shown.top}px`,
       onMove: (mx, my) => {
         const q = cardSpot(spot.x, spot.home, width, area, shown.left - home.left + mx, shown.top - home.top + my);
         save(q.left - home.left, q.top - home.top);
@@ -165,12 +168,14 @@ export function NoteBoard({ root, snap, urls }: { root: RefObject<HTMLElement | 
         if (!spot) return null;
         const note = noteById.get(id);
         const block = note ? undefined : legacy.find((b) => b.id === id);
-        const open = !!ui[id]?.open;
+        const open = !!ui[id]?.open && motion[id] !== 'out';
         const name = firstLine(note?.markdown ?? (block ? snap.revisions[block.id]?.markdown ?? '' : ''));
         return (
-          <button key={`f-${id}`} type="button" className={`note-flag paper-${note?.color ?? 'yellow'}`} style={{ left: spot.x, top: spot.y }}
+          <button key={`f-${id}`} type="button" style={{ left: spot.x, top: spot.y }}
+            // 접힐 때는 깃발이 종이를 받아 살짝 튀고(taking), 펼 때는 종이를 내보내며 튄다(giving)
+            className={`note-flag paper-${note?.color ?? 'yellow'} ${motion[id] === 'out' ? 'taking' : motion[id] === 'in' ? 'giving' : ''}`}
             data-note={note ? id : undefined} aria-pressed={open} aria-label={`포스트잇 ${open ? '접기' : '펴기'}${name ? `: ${name}` : ''}`} title={name || '포스트잇'}
-            onClick={() => { setNoteUi(id, { open: !open }); if (!open) bringNoteToFront(id); }} />
+            onClick={() => { toggleNotes([id], !open); if (!open) bringNoteToFront(id); }} />
         );
       })}
       {layout && items.map(({ id }) => {
@@ -209,7 +214,7 @@ export function UnitNoteTools({ snap, nodeId, label }: { snap: SubjectSnapshot; 
       {ids.length > 0 && (
         <button type="button" className="unit-note has" aria-pressed={anyOpen} aria-label={`${label} 포스트잇 모두 ${anyOpen ? '접기' : '펴기'}`}
           title={anyOpen ? '이 단원 포스트잇 모두 접기' : '이 단원 포스트잇 모두 펴기'}
-          onClick={(e) => { e.stopPropagation(); setNotesOpen(ids, !anyOpen); }}>
+          onClick={(e) => { e.stopPropagation(); toggleNotes(ids, !anyOpen); }}>
           <StickyNote size={16} aria-hidden />
         </button>
       )}

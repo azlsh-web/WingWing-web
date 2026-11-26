@@ -1,5 +1,6 @@
 /**
- * 포스트잇 주석: 펜툴로 고른 문구에 붙인 내 포스트잇은 본문 그 문구에 점선 밑줄로 보인다.
+ * 포스트잇 주석: 펜툴로 고른 문구에 붙인 내 포스트잇은 본문 그 문구에 그 포스트잇 색 바탕 + 굵은 점선 밑줄로 보인다(펜은 점선이 없다).
+ * 펼쳐 둔 포스트잇과 마우스를 올린 포스트잇의 문구는 종이 색 그대로 진하게 — 어디에 붙였는지 한눈에.
  * 펜 표시처럼 CSS Custom Highlight로만 칠한다 — 본문 DOM·콘텐츠는 그대로.
  * 밑줄을 짧게 누르면 그 문구의 포스트잇이 펼쳐지고(다 펼쳐져 있으면 접힌다), 포스트잇·깃발에 마우스를 올리면 밑줄이 진해진다.
  * 포스트잇을 지우면 같은 행이라 밑줄도 사라진다. 깃발·펼친 자리는 NoteBoard가 그린다.
@@ -7,16 +8,20 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useNotes } from '../../../data/DataProvider';
 import type { Id } from '../../../types/schema';
-import { bringNoteToFront, getNoteUi, sameAnchor, setNotesOpen } from './noteStore';
-import { rangeFor, spanOf, textNodes } from './pen';
+import type { MarkColor } from '../../../types/schema';
+import { bringNoteToFront, getNoteUi, sameAnchor, toggleNotes, useNoteUi } from './noteStore';
+import { PEN_COLORS, rangeFor, spanOf, textNodes } from './pen';
 
-const BASE = 'note-anchor';
-const HOT = 'note-anchor-hot';
+const BASE = (c: MarkColor) => `note-anchor-${c}`;
+const HOT = (c: MarkColor) => `note-anchor-hot-${c}`;
 const canPaint = () => typeof CSS !== 'undefined' && 'highlights' in CSS;
 
 export function NoteAnchors({ root, subjectId }: { root: RefObject<HTMLElement | null>; subjectId: Id }) {
   const { notes } = useNotes(subjectId);
   const [hot, setHot] = useState<Id | null>(null);
+  const ui = useNoteUi();
+  // 펼쳐 둔 포스트잇 (문자열로 — 펼침이 바뀔 때만 다시 칠한다)
+  const openKey = notes.filter((n) => ui[n.id]?.open).map((n) => n.id).join(',');
   const painted = useRef<{ id: Id; range: Range }[]>([]);
   // 클릭 처리는 한 번만 달아 두므로 최신 포스트잇은 ref로 읽는다
   const notesRef = useRef(notes);
@@ -28,7 +33,7 @@ export function NoteAnchors({ root, subjectId }: { root: RefObject<HTMLElement |
     if (!el || !canPaint()) return;
     let frame = 0;
     const paint = () => {
-      const out: { id: Id; range: Range }[] = [];
+      const out: { id: Id; range: Range; color: MarkColor }[] = [];
       for (const n of notes) {
         if (!n.blockId || !n.quote || n.occurrence == null) continue;
         const b = el.querySelector<HTMLElement>(`[data-mark-block="${n.blockId}"]`);
@@ -36,21 +41,27 @@ export function NoteAnchors({ root, subjectId }: { root: RefObject<HTMLElement |
         if (!nodes.length) continue;
         const span = spanOf(nodes.map((t) => t.data).join(''), { quote: n.quote, occurrence: n.occurrence });
         const range = span && rangeFor(nodes, span.start, span.end);
-        if (range) out.push({ id: n.id, range });
+        if (range) out.push({ id: n.id, range, color: n.color ?? 'yellow' });
       }
       painted.current = out;
-      CSS.highlights.set(BASE, new Highlight(...out.filter((p) => p.id !== hot).map((p) => p.range)));
-      CSS.highlights.set(HOT, new Highlight(...out.filter((p) => p.id === hot).map((p) => p.range)));
+      const strong = new Set(openKey ? openKey.split(',') : []);
+      if (hot) strong.add(hot);
+      // 펜 표시보다 위에 (같은 글자에 형광펜이 있어도 포스트잇 자리가 보이게)
+      const hl = (ranges: Range[], priority: number) => { const h = new Highlight(...ranges); h.priority = priority; return h; };
+      for (const c of PEN_COLORS) {
+        CSS.highlights.set(BASE(c), hl(out.filter((p) => p.color === c && !strong.has(p.id)).map((p) => p.range), 1));
+        CSS.highlights.set(HOT(c), hl(out.filter((p) => p.color === c && strong.has(p.id)).map((p) => p.range), 2));
+      }
     };
     const schedule = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(paint); };
     schedule();
     const mo = new MutationObserver(schedule);
     mo.observe(el, { subtree: true, childList: true, characterData: true });
     return () => { mo.disconnect(); cancelAnimationFrame(frame); };
-  }, [root, notes, hot]);
+  }, [root, notes, hot, openKey]);
 
   useEffect(() => () => {
-    if (canPaint()) { CSS.highlights.delete(BASE); CSS.highlights.delete(HOT); }
+    if (canPaint()) for (const c of PEN_COLORS) { CSS.highlights.delete(BASE(c)); CSS.highlights.delete(HOT(c)); }
   }, []);
 
   // 밑줄 위 마우스·누르기: Highlight는 이벤트를 받지 않아 좌표로 찾는다
@@ -81,9 +92,9 @@ export function NoteAnchors({ root, subjectId }: { root: RefObject<HTMLElement |
       // 같은 문구에 붙은 포스트잇을 한꺼번에: 하나라도 접혀 있으면 모두 펴고, 다 펴져 있으면 접는다
       const anchor = { blockId: n.blockId, quote: n.quote, occurrence: n.occurrence };
       const ids = notesRef.current.filter((x) => sameAnchor(anchor, x)).map((x) => x.id);
-      const ui = getNoteUi();
-      const open = ids.some((x) => !ui[x]?.open);
-      setNotesOpen(ids, open);
+      const now = getNoteUi();
+      const open = ids.some((x) => !now[x]?.open);
+      toggleNotes(ids, open);
       if (open) ids.forEach(bringNoteToFront);
     };
     // 포스트잇에 마우스를 올리면 그 밑줄을 진하게
