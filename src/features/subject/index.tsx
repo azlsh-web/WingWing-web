@@ -1,15 +1,14 @@
 /**
- * 과목 화면 — 📒 버튼 하나로 [개념 ↔ 오답노트]. 버튼 줄은 PC·폰 같은 순서(☰ 폰만 · 📒 · 🎧 · ⚔️), PC는 📒가 🏠 바로 오른쪽(숫자 배지 없음). ❔ 사용법은 ⚙️ 안에.
- * 📒 오른쪽은 빈칸 채우기 버튼(늘 있음, 폰은 떠 있는 🎧 위). 🎧는 ⚙️에서 펫쌤을 켰을 때만 있다. 폰은 하단바에 ☰ · 📒 · ⚔️ 셋만 두고, 🎧는 본문 오른쪽 아래에 떠 있다(듣는 중엔 하단바가 듣기 조작으로).
- * 학습: 1열 목차(숙련도 링, ✨ 방금 바뀐 단원). 🪄 마술봉(① 파일 넣기 ② 프롬프트 복사 ③ 답 붙여넣기)은 관리 화면에 — 여기는 공부만
- *       2열 브릿지↔개념 Box(포스트잇은 문구 옆·제목 📝 창) · 3열 ⚔️ 문제 도전(고른 범위의 새 문제를 그 자리에서 만들어 바로 풀기)
- * 오답노트: 지금까지 만든 문제 전부를 틀린·안 푼·별표·전부로 다시 푼다.
+ * 과목 화면 — 맨 윗줄 없이 버튼은 한곳에 (설계 지도 F0 · F2 · F11, 사용자 2026-11-27).
+ * PC는 왼쪽 한 줄(⌂ · ☰ │ 🎧 · 빈칸 · OX · 3지 · 5지 │ 📒 … ⚙), 폰은 아래 막대(☰ │ 같은 순서 │ 📒)이고 ⌂ · ⚙는 ☰ 판 맨 위 줄 — Rail.tsx.
+ * 개념은 늘 과목 전체를 넓게 펼친다. ☰ 목차는 그 자리로 옮겨 갈 뿐 범위를 고르지 않는다(누르면 판이 닫힘).
+ * OX · 3지 · 5지 = 그 유형 문제 고르기가 왼쪽 줄 옆에 뜨고(범위 처음 값 = 지금 보던 장), 풀기 · 내 문제 만들기 · 📒 오답노트는 개념과 반반.
+ * 🪄 마술봉은 관리 화면에 — 여기는 공부만. ❔ 사용법은 ⚙ 안에.
  */
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { Home, Menu } from 'lucide-react';
+import { Home } from 'lucide-react';
 import type { QuizFilter, SubjectScreenProps } from '../../app/contracts';
-import { ancestorsOf, buildTree, computeMastery, currentExam, findNode, quizBlockIds, subjectTerm, unitsInScope } from '../../core';
-import { TermSelect, saveTermPick } from '../../components/TermSelect';
+import { ancestorsOf, buildTree, computeMastery, currentExam, findNode, quizBlockIds, unitsInScope } from '../../core';
 import { useAssetUrls, useData, useSubjectSnapshot } from '../../data/DataProvider';
 import { isPetVoice, type Id, type PetVoice, type Quiz, type QuizFormat } from '../../types/schema';
 import { QUIZ_FORMAT_LABEL } from '../../types/schema';
@@ -30,17 +29,23 @@ import { useUploads } from './magic/uploads';
 import { SubjectViewContext, loadBlankMode, saveBlankMode, loadShowNotes, loadShowSources, loadTextScale, loadVoice, saveShowNotes, saveShowSources, saveTextScale, saveVoice } from './notes/view';
 import { SettingsButton, SettingsPanel } from './notes/PetMenu';
 import { getBgm, setBgm, setSoundSet } from './sound/audio';
+import { Rail } from './Rail';
+import { railFormat, type RailFormat } from './railFormat';
 import './subject.css';
 import './phone.css';
 
 
 
-/** 3열: 'postit' = 비어 있음(2열이 넓게, 포스트잇은 본문 안 창) / ⚔️ 도전 = 고른 범위(여러 곳)의 문제 바로 풀기 */
+/** 문제 칸: 'postit' = 없음(개념이 넓게) / 'solve' = 문제 고르기(떠 있는 판) → 풀기 · 내 문제 만들기(개념과 반반) */
 type Side = { kind: 'postit' } | { kind: 'solve'; scopeIds: Id[]; visit: number; format?: QuizFormat | null; set?: string | null; making?: boolean; filter?: QuizFilter; back?: QuizFormat | null; openBook?: boolean; resume?: { order: Id[]; quizId: Id } };
-// back: 풀기·만들기를 닫고 돌아오면 문제 고르기를 이 유형의 ③ 문제집부터 보여 준다
+// back: 문제 고르기를 이 유형의 ③ 문제집부터 보여 준다 (왼쪽 줄 OX · 3지 · 5지, 풀기 · 만들기를 닫고 돌아올 때)
+
 
 
 // 마지막으로 읽던 단원 — 이 브라우저에만 기억 (없거나 막혀 있으면 전체 범위 맨 앞)
+/** 목차 판은 고른 줄이 없다 — 지금 보는 단원 막대만 (☰는 옮겨 가기만) */
+const NO_IDS = new Set<Id>();
+
 const lastUnitKey = (subjectId: Id) => `wingwing.lastUnit.${subjectId}`;
 function loadLastUnit(subjectId: Id): Id | null {
   try { return localStorage.getItem(lastUnitKey(subjectId)); } catch { return null; }
@@ -61,7 +66,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   // 글씨 크기: 기기마다 (폰은 크게, 노트북은 보통처럼)
   const [textScale, setTextScale] = useState(loadTextScale);
   const pickScale = (v: number) => { saveTextScale(v); setTextScale(v); };
-  // 빈칸 채우기 모드: 머리줄 📒 오른쪽 버튼 하나로 켜고 끈다 (목차 범위가 바뀌어도 그대로)
+  // 빈칸: 왼쪽 줄 버튼 하나로 켜고 끈다 (옮겨 다녀도 그대로)
   const [blankMode, setBlankMode] = useState(loadBlankMode);
   const toggleBlank = () => { saveBlankMode(!blankMode); setBlankMode(!blankMode); };
   const pickSources = (on: boolean) => { saveShowSources(on); setShowSources(on); onPrefs?.({ showSources: on }); };
@@ -70,11 +75,13 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   // 관리 화면 🪄에서 넣은 파일 처리가 아직 돌고 있으면 1열 아래에 진행 상황을 보여 준다
   const uploads = useUploads(target.subjectId).filter((j) => j.status === 'waiting' || j.status === 'reading' || j.status === 'saving');
   const [tab, setTab] = useState<'study' | 'notes'>(target.view ?? (target.quiz ? 'notes' : 'study'));
-  // 그냥 들어오면 전체 범위를 열고 마지막으로 읽던 단원으로 스크롤 (특정 단원을 골라 온 때만 그 범위)
-  const [selectedId, setSelectedId] = useState<Id | null>(target.nodeId ?? null);
+  // 개념은 늘 과목 전체. 들어오면 골라 온 곳(없으면 마지막으로 읽던 단원)으로 스크롤한다
   const [focusUnitId, setFocusUnitId] = useState<Id | null>(() => target.nodeId ?? loadLastUnit(target.subjectId));
+  const [focusKey, setFocusKey] = useState(0); // ☰에서 같은 곳을 또 눌러도 다시 그 자리로
+  // 📒 오답노트의 범위 = 열 때 보던 장 (골라 온 곳이 있으면 그곳)
+  const [notesScopeId, setNotesScopeId] = useState<Id | null>(target.nodeId ?? null);
   const [activeUnitId, setActiveUnitId] = useState<Id | null>(() => target.nodeId ?? loadLastUnit(target.subjectId));
-  // ⚙️ 설정은 3열을 차지하지 않고 위에 떠 있다 — 문제를 풀다가도 나가지 않고 바로 연다
+  // ⚙ 설정은 문제 칸을 차지하지 않고 떠 있다 — 문제를 풀다가도 나가지 않고 바로 연다
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [side, setSide] = useState<Side>(target.challenge ? { kind: 'solve', scopeIds: target.nodeId ? [target.nodeId] : [], visit: 0 } : { kind: 'postit' });
   const [notePick, setNotePick] = useState<Id | null>(null); // 📒 문제집에서 고른 문제
@@ -87,7 +94,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     media.addEventListener('change', update);
     return () => media.removeEventListener('change', update);
   }, []);
-  // 폰: 목차는 ☰ 서랍 — 열어서 고르면 닫힌다 (PC는 늘 1열)
+  // ☰ 목차 판 — 열어서 고르면 닫힌다 (PC는 왼쪽 줄 옆에 뜨고, 폰은 내용 칸 전체)
   const [tocOpen, setTocOpen] = useState(false);
   // ⚙️ 안 ✨ 새 기능을 누르면 설정을 닫는다 (WhatsNew가 보내는 신호)
   // 과목에 들어오면 읽기 곡, 떠나면 끈다. 풀이 화면이 같이 열리면 그쪽 곡이 먼저 정해지니 덮지 않는다
@@ -105,12 +112,30 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     window.addEventListener('keydown', esc);
     return () => window.removeEventListener('keydown', esc);
   }, [settingsOpen]);
+  // 떠 있는 판(☰ 목차 · 문제 고르기)도 Esc로 닫는다 — 판 안의 팝업(dialog)이 열려 있으면 그 팝업만 닫히게 둔다
+  const picking = side.kind === 'solve' && side.format === undefined && !side.making;
+  useEffect(() => {
+    if (!tocOpen && !picking) return;
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || document.querySelector('dialog[open]')) return;
+      setTocOpen(false);
+      setSide((cur) => (cur.kind === 'solve' && cur.format === undefined && !cur.making ? { kind: 'postit' } : cur));
+    };
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, [tocOpen, picking]);
+  // ☰ 판을 열면 지금 보는 단원 줄에 초점 — 키보드로 바로 옮겨 간다
+  useEffect(() => {
+    if (!tocOpen) return;
+    const frame = requestAnimationFrame(() => document.querySelector<HTMLElement>('.col-1.toc-open .toc-row.on .toc-label, .col-1.toc-open .toc-all')?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [tocOpen]);
   // 풀이 중 개념은 가리고, 컨닝할 때만 해당 항목을 비춘다
   const [solvingQuiz, setSolvingQuiz] = useState<{ quiz?: Quiz; graded: boolean }>({ graded: false });
   const [peekQuiz, setPeekQuiz] = useState<Quiz | undefined>();
   // PC: 가려진 2열을 누르면 풀이 패널에 "컨닝할까요?"를 묻게 한다 (누를 때마다 1씩)
   const [peekAsk, setPeekAsk] = useState(0);
-  // 풀이 중에 다른 곳(🏠·목차·📒·⚔️·⚙️)을 누르면 바로 가지 않고 "풀이를 나갈까요?"를 묻는다 — 어느 버튼이든 같은 팝업, 같은 기능
+  // 풀이 중에 다른 곳(⌂ · 목차 · 📒 · 유형)을 누르면 바로 가지 않고 "풀이를 나갈까요?"를 묻는다 — 어느 버튼이든 같은 팝업, 같은 기능
   const [leaveAsk, setLeaveAsk] = useState(false);
   const onCurrentQuiz = useCallback((quiz: Quiz | undefined, graded: boolean) => { setSolvingQuiz({ quiz, graded }); if (quiz) setFocusUnitId(quiz.nodeId); }, []);
   // 🔍 관련 개념 보기: 비추는 항목을 누른 선지의 개념으로 바꾼다(n = 같은 것을 다시 눌러도 다시 그 자리로). 폰은 개념 화면 전체로 넘어간다(open)
@@ -148,37 +173,28 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const canEdit = editMode && (!userId || snap.subject.ownerId === userId);
   const onMagic = canEdit ? onMagicProp : undefined;
 
-  // 이 과목에 설명이 있는 쌤 (⚙️에서 "아직 없어요" 표시). 고른 쌤 설명이 없는 자리는 목소리 없는 설명으로 채운다
+  // 이 과목에 설명이 있는 쌤 (⚙에서 "아직 없어요" 표시). 고른 쌤 설명이 없는 자리는 목소리 없는 설명으로 채운다
   const voicesHere = new Set(snap.blocks.map((b) => b.note?.voice).filter(isPetVoice));
-  const selected = selectedId ? findNode(tree, selectedId) : null;
-  // 단원을 고르면 그 단원이 속한 절을 펼쳐 읽고, 그 단원으로 스크롤한다
-  const readScope = selected?.kind === 'unit' && selected.parentId ? findNode(tree, selected.parentId) : selected;
+  // 개념은 과목 전체를 펼친다. 풀이 중에는 그 문제(와 🔍로 본 선지)의 단원만
   const readingIds = solvingQuiz.quiz ? new Set([solvingQuiz.quiz.nodeId, ...snap.blocks.filter((b) => solvingQuiz.quiz && (quizBlockIds(solvingQuiz.quiz, snap.blocks).includes(b.id) || b.id === look?.blockId)).map((b) => b.nodeId)]) : null;
-  const readUnits = unitsWithContent(unitsInScope(tree, readingIds ? [...readingIds] : readScope ? [readScope.id] : undefined), snap.blocks, snap.revisions, voice);
-  const openIds = new Set(selectedId ? [...ancestorsOf(snap.nodes, selectedId).map((n) => n.id), selectedId] : []);
+  const readUnits = unitsWithContent(unitsInScope(tree, readingIds ? [...readingIds] : undefined), snap.blocks, snap.revisions, voice);
   const activeUnit = (activeUnitId && findNode(tree, activeUnitId)) || readUnits[0]?.node || null;
+  // 지금 보던 장 — 문제 고르기 · 📒 범위의 처음 값 (설계 지도 F3)
+  const viewChapterId = activeUnit ? ancestorsOf(snap.nodes, activeUnit.id)[0]?.id ?? activeUnit.id : null;
 
   const exam = currentExam(snap.exams);
   // 풀이 방식은 다가오는 시험 설정을 따른다. 미정·시험 없음은 클로즈북처럼
   const openBook = exam?.examType === 'open-book';
 
-  function select(id: Id | null) {
+  // ☰ 목차: 그 자리로 옮겨 가고 판을 닫는다(범위는 그대로 과목 전체). 📒를 보던 중이면 개념으로
+  function jump(id: Id | null) {
     setTocOpen(false);
-    setSelectedId(id);
+    if (tab === 'notes') { setTab('study'); setNotePick(null); }
     setFocusUnitId(id);
-    const n = id ? findNode(tree, id) : null;
-    // 장·절을 고르면 읽는 단원도 그 범위의 첫 단원부터 (이전 범위의 단원이 남지 않게)
-    setActiveUnitId(n?.kind === 'unit' ? n.id : null);
-    // 정보는 1열 → 2열 → 3열로 흐른다: 목차를 고르면 하던 것(문제·듣기)은 처음부터, 새 범위로 다시 연다
-    if (side.kind === 'solve' && side.scopeIds.join() !== (id ?? '')) setSide({ ...side, scopeIds: id ? [id] : tree.map((n) => n.id), visit: Date.now() });
-    setNotePick(null); // 📒 문제집도 새 범위의 목록부터
+    setFocusKey((n) => n + 1);
   }
-  // 포스트잇은 3열이 아니라 본문 안 창에 뜬다 — 3열이 빌 때는 2열이 그 자리까지 넓게
   const col3Empty = side.kind === 'postit';
-  // ⚔️ 범위: 처음엔 목차에서 고른 곳(과목 이름을 고르면 전체). 문제 고르기에서 여러 곳으로 바꿀 수 있다
-  // 범위 체크 기본값 = 1열에서 고른 곳. 아무것도 안 골랐으면(과목 전체) 전부 체크해서 보여 준다
-  const challenge = () => setSide({ kind: 'solve', scopeIds: selectedId ? [selectedId] : tree.map((n) => n.id), visit: Date.now() });
-  // 바로가기로 들어온 첫 화면(visit 0)의 빈 범위도 과목 전체
+  // 바로가기로 들어온 첫 화면(visit 0)의 빈 범위는 과목 전체
   const solveIds = side.kind === 'solve' ? (side.visit === 0 && !side.scopeIds.length ? tree.map((n) => n.id) : side.scopeIds) : [];
   const solveList = unitsInScope(tree, solveIds);
   const solveUnits = solveIds.length ? new Set(solveList.map((u) => u.id)) : undefined;
@@ -186,19 +202,19 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const firstLabel = firstId ? findNode(tree, firstId)?.label : undefined;
   const solveTitle = !firstLabel || tree.every((n) => solveIds.includes(n.id)) ? snap.subject.name : solveIds.length > 1 ? `${firstLabel} 외 ${solveIds.length - 1}곳` : firstLabel;
 
-  const notesUnitIds = selected ? new Set(unitsInScope(tree, [selected.id]).map((u) => u.id)) : undefined;
-  const solving = side.kind === 'solve';
-  // 유형에 관계없이 같은 3열에서 푼다
-  // 📒 문제집: 2열 문제 목록 + 3열 풀기 (문제를 3열에서 푸는 다른 화면과 같은 배치)
-  const mode = tab === 'notes' ? 'quiz-open' : solving ? 'quiz-open' : 'read';
-  // 고르기(①②③)까지는 폰에서 시트, ③을 눌러 풀기가 시작되면 화면 전체
+  const notesScope = notesScopeId ? findNode(tree, notesScopeId) : null;
+  const notesUnitIds = notesScope ? new Set(unitsInScope(tree, [notesScope.id]).map((u) => u.id)) : undefined;
+  const making = side.kind === 'solve' && !!side.making;
+  // 고르기까지는 떠 있는 판(폰은 내용 칸 전체), 풀기가 시작되면 개념과 반반(폰은 화면 전체)
   const solveStarted = side.kind === 'solve' && side.format !== undefined && !side.making;
+  // 풀기 · 내 문제 만들기 · 📒 오답노트는 개념과 반반, 아니면 개념이 넓게
+  const mode = tab === 'notes' || solveStarted || making ? 'quiz-open' : 'read';
   const mobileSolve = phone && ((solveStarted && tab === 'study') || !!notePick);
-  // 폰 컨닝: 풀이 화면을 잠깐 숨기고 2열(그 단원 개념, 묻는 항목 강조)을 화면 전체로 보여 준다 — PC와 같은 내용
+  // 폰 컨닝: 풀이 화면을 잠깐 숨기고 개념(그 단원, 묻는 항목 강조)을 화면 전체로 보여 준다 — PC와 같은 내용
   const phonePeek = mobileSolve && (!!peekQuiz || !!look?.open);
-  // 오픈북이면 개념을 보며 푼다. 그 외(클로즈북·미정·시험 없음)는 유형에 관계없이 풀이 중 2열을 가리고, 컨닝할 때만 그 항목을 비춘다
+  // 오픈북이면 개념을 보며 푼다. 그 외(클로즈북·미정·시험 없음)는 유형에 관계없이 풀이 중 개념을 가리고, 컨닝할 때만 그 항목을 비춘다
   // 맞히고 나면 다시 보여 준다(복습) — 그 문제가 묻는 항목을 비춘 채로
-  // ⚔️ 도전은 시작 팝업에서 고른 풀이 방식(처음 값은 시험 설정), 📒 오답노트는 시험 설정 그대로
+  // 문제 고르기는 시작 팝업에서 고른 풀이 방식(처음 값은 시험 설정), 📒 오답노트는 시험 설정 그대로
   const solveOpenBook = tab !== 'notes' && side.kind === 'solve' && side.openBook !== undefined ? side.openBook : openBook;
   const blur2 = !solveOpenBook && !!solvingQuiz.quiz && !solvingQuiz.graded && !peekQuiz;
   const questionBlockIds = solvingQuiz.quiz ? quizBlockIds(solvingQuiz.quiz, snap.blocks) : [];
@@ -210,12 +226,12 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const resumePick = resume && resumeLeft.length ? { format: resume.format, set: resume.set, at: Math.max(0, resumeLeft.indexOf(resume.quizId)) + 1, total: resumeLeft.length, openBook: resume.openBook } : undefined;
   const goConcept = () => { setTab('study'); setSide({ kind: 'postit' }); setNotePick(null); setPeekQuiz(undefined); setFocusUnitId(solvingQuiz.quiz?.nodeId ?? focusUnitId); };
 
-  // 폰: 목차 서랍과 아래 시트(문제 고르기·설정)는 한 번에 하나만. 빈 곳을 누르면 둘 다 닫힌다
-  // 내 문제 만들기는 쓰던 게 날아가지 않게 빈 곳으로 닫지 않는다
+  // 목차 판과 문제 고르기 판은 한 번에 하나만. 바깥(덮개)을 누르면 둘 다 닫힌다
+  // 내 문제 만들기는 쓰던 게 날아가지 않게 바깥을 눌러도 닫지 않는다
   const sheetOpen = tab === 'study' && !col3Empty && !solveStarted;
-  const backdropCloses = tocOpen || (sheetOpen && !(side.kind === 'solve' && side.making));
+  const backdropCloses = tocOpen || (sheetOpen && !making);
   const closeSheet = () => { if (sheetOpen) setSide({ kind: 'postit' }); };
-  const closeAll = () => { setTocOpen(false); if (!(side.kind === 'solve' && side.making)) closeSheet(); };
+  const closeAll = () => { setTocOpen(false); if (!making) closeSheet(); };
 
   // 다 풀기 전(지금 문제가 있음)에만 묻는다. [나가기]는 누른 버튼과 상관없이 풀이만 끝내고 개념으로 (goConcept). 다 풀고 결과 화면이면 버튼대로 바로 간다
   const guard = (go: () => void) => { if (solvingQuiz.quiz) setLeaveAsk(true); else go(); };
@@ -232,13 +248,14 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
       <MyQuizMaker key={solveIds.join() || 'all'} snap={snap} units={solveList} scopeTitle={solveTitle} format={side.format ?? null}
         onClose={() => setSide({ ...side, making: false, back: side.format ?? null, format: undefined })} />
     ) : side.kind === 'solve' && side.format === undefined ? (
-      <FormatPick snap={snap} unitIds={solveUnits} scopeTitle={solveTitle} tree={tree} scopeIds={solveIds} onScope={(ids) => setSide({ ...side, scopeIds: ids })} startFormat={side.back} openBook={side.openBook ?? openBook}
+      // 유형 버튼을 바꿔 누르면 새로 연다(visit) — 고르던 단계가 앞 유형 것으로 남지 않게
+      <FormatPick key={side.visit} snap={snap} unitIds={solveUnits} scopeTitle={solveTitle} tree={tree} scopeIds={solveIds} onScope={(ids) => setSide({ ...side, scopeIds: ids })} startFormat={side.back} openBook={side.openBook ?? openBook}
         onPick={(format, set, filter, book) => setSide({ ...side, format, set: set ?? null, filter, openBook: book, resume: undefined, visit: Date.now() })}
         onMake={(format) => setSide({ ...side, making: true, format, resume: undefined })}
         resume={resumePick}
         onResume={(book) => { if (resume) setSide({ kind: 'solve', scopeIds: resume.scopeIds, format: resume.format, set: resume.set, filter: resume.filter, openBook: book, resume: { order: resume.order, quizId: resume.quizId }, visit: Date.now() }); }} />
     ) : side.kind === 'solve' ? (
-      <QuizPanel key={side.visit} snap={snap} title={`⚔️ ${side.format ? QUIZ_FORMAT_LABEL[side.format] : '전부'}${side.set ? ` · ${side.set === 'official' ? 'WingWing 공식' : `✍️ ${snap.authors?.find((x) => x.id === side.set)?.nickname ?? '친구'}`}` : ''}`} scopeTitle={solveTitle} initialFilter={side.filter ?? 'auto'}
+      <QuizPanel key={side.visit} snap={snap} title={`${side.format ? QUIZ_FORMAT_LABEL[side.format] : '전부'}${side.set ? ` · ${side.set === 'official' ? 'WingWing 공식' : `✍️ ${snap.authors?.find((x) => x.id === side.set)?.nickname ?? '친구'}`}` : ''}`} scopeTitle={solveTitle} initialFilter={side.filter ?? 'auto'}
         unitIds={solveUnits} format={side.format} set={side.set} onCurrent={onCurrentQuiz} onPeek={setPeekQuiz} onLook={onLook} onConcept={goConcept} openBook={solveOpenBook} peekAsk={peekAsk} peekByPet={phone}
         resume={side.resume} onProgress={(order, quizId) => {
           // 다 풀면 이어 풀 것이 없다
@@ -248,20 +265,49 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
         onClose={() => setSide({ ...side, back: side.format, format: undefined, resume: undefined })} urls={urls} />
     ) : null;
 
-  // 폰은 1행 아래 내용 칸 하나에 본문·덮개·시트·서랍을 겹쳐 둔다. 위에 보일 것이 뒤에 오도록 DOM 순서로 정한다(z-index 안 씀)
-  // 본문 → 덮개 → 시트(3열) → 서랍(1열). PC는 1열이 맨 앞(왼쪽 칸·Tab 순서), 덮개는 폰만
-  const backdrop = phone && backdropCloses && <button type="button" className="toc-backdrop" onClick={closeAll} aria-label={tocOpen ? '목차 닫기' : '닫기'} />;
-  const toc = (
-    <aside className={`col col-1 col-scroll ${tocOpen ? 'toc-open' : ''}`} data-tour="toc" inert={mobileSolve || undefined}>
+  // 왼쪽 줄(폰은 아래 막대) 버튼 — 누르면 떠 있던 ⚙ 설정은 닫힌다
+  const openFormat = (f: RailFormat) => guard(() => {
+    setTocOpen(false); setNotePick(null); setTab('study');
+    // 같은 유형 고르기가 이미 떠 있으면 닫는다 (버튼을 다시 누름)
+    if (picking && side.kind === 'solve' && side.back === f) setSide({ kind: 'postit' });
+    else setSide({ kind: 'solve', scopeIds: viewChapterId ? [viewChapterId] : tree.map((n) => n.id), visit: Date.now(), back: f });
+  });
+  const toggleNotes = () => guard(() => {
+    setTocOpen(false); closeSheet();
+    if (tab !== 'notes') setNotesScopeId(viewChapterId);
+    setTab(tab === 'notes' ? 'study' : 'notes');
+  });
+  const withoutSettings = (go: () => void) => () => { setSettingsOpen(false); go(); };
+  const settingsButton = <SettingsButton className="rail-btn" open={settingsOpen} onToggle={() => { setTocOpen(false); setSettingsOpen(!settingsOpen); }} />;
+  const rail = (
+    <Rail phone={phone} tocOpen={tocOpen} blank={blankMode} notes={tab === 'notes'} quizReady={tree.length > 0}
+      format={tab === 'study' && side.kind === 'solve' ? railFormat(side.format !== undefined ? side.format : side.back) : null}
+      onHome={() => guard(onHome)}
+      // 폰은 ⚙가 ☰ 판 안이라, 설정을 보다가 ☰를 누르면 ⚙를 눌렀던 목차 판으로 돌아간다
+      onToc={withoutSettings(() => { if (!tocOpen) closeSheet(); setTocOpen(!tocOpen); })}
+      onBlank={withoutSettings(toggleBlank)}
+      onFormat={(f) => { setSettingsOpen(false); openFormat(f); }}
+      onNotes={withoutSettings(toggleNotes)}
+      listenSlot={setListenHost}
+      settings={settingsButton} />
+  );
+
+  // 내용 칸에서 위에 보일 것이 뒤에 오도록 DOM 순서로 정한다(z-index 대신): 본문 → 덮개 → 문제 칸 → 목차 판
+  const backdrop = backdropCloses && <button type="button" className="toc-backdrop" onClick={closeAll} aria-label={tocOpen ? '목차 닫기' : '닫기'} />;
+  const toc = tocOpen && (
+    <aside className="col col-1 col-scroll toc-open" inert={mobileSolve || undefined}>
       <Toc
         title={snap.subject.name}
         subjectId={snap.subject.id}
         tree={tree}
         mastery={mastery}
-        selectedId={selectedId}
-        openIds={openIds}
+        selectedId={null}
+        openIds={NO_IDS}
         viewingId={tab === 'study' && tree.length > 0 ? activeUnit?.id ?? null : null}
-        onSelect={(id) => guard(() => select(id))}
+        onSelect={(id) => guard(() => jump(id))}
+        // 폰: 맨 위 줄 왼쪽 ⌂ · 오른쪽 ⚙ (PC는 왼쪽 줄에 있다)
+        lead={phone ? <button type="button" className="rail-btn" onClick={() => guard(onHome)} aria-label="홈으로" title="홈으로"><Home size={20} aria-hidden /></button> : undefined}
+        trail={phone ? settingsButton : undefined}
         // 처리 중인 파일이 있을 때만 — 빈 칸이면 위 구분선만 남아 목차 아래에 가로선이 생긴다
         footer={uploads.length > 0 &&
           <div className="toc-foot">
@@ -277,66 +323,25 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     </aside>
   );
 
-  // 도구 막대: PC는 머리줄 안에 그대로(display: contents), 폰은 내용 칸 아래 세 번째 줄 — 1행·내용·막대가 자기 칸만 쓴다
-  const tools = (
-    <div className="subject-tools">
-      {/* 폰에서만 보인다: 아래 막대 맨 왼쪽 ☰ 목차 (PC는 1열이 늘 보임) */}
-      <button type="button" className="toc-open-btn" onClick={() => { if (!tocOpen) closeSheet(); setTocOpen(!tocOpen); }} aria-expanded={tocOpen} aria-label={`목차 열기 (지금: ${selected?.label ?? '전체'})`} title={selected?.label ?? '전체'}>
-        <Menu size={20} aria-hidden />
-      </button>
-      {/* 📒 개념 ↔ 오답노트를 버튼 하나로 오간다 (켜지면 오답노트) */}
-      <button type="button" data-tour="notes" className={`magic-btn ${tab === 'notes' ? 'notes-on' : ''}`} aria-pressed={tab === 'notes'}
-        onClick={() => guard(() => { setTocOpen(false); closeSheet(); setTab(tab === 'notes' ? 'study' : 'notes'); })}
-        aria-label={tab === 'notes' ? '개념으로 돌아가기' : '오답노트 열기'}
-        title={tab === 'notes' ? '📖 개념으로 돌아가기' : '📒 오답노트'}>
-        {/* 지금 보는 쪽 책이 앞 (개념 = 파랑, 오답노트 = 빨강). 버튼 이름은 aria-label이 말한다 */}
-        <img className="books-icon" src={tab === 'notes' ? '/icons/books-wrong.svg' : '/icons/books-concept.svg'} alt="" />
-      </button>
-      {/* 빈칸 채우기: PC는 📒 바로 오른쪽, 폰은 떠 있는 🎧 위(phone.css). 문제 푸는 중(답 확인·컨닝)에는 가리지 않는다. 그림이 켜짐/꺼짐을 보여 준다 */}
-      <button type="button" data-tour="blank" className="magic-btn blank-btn" aria-pressed={blankMode} onClick={toggleBlank}
-        aria-label="빈칸 채우기" title={blankMode ? '빈칸 채우기 끄기' : '빈칸 채우기: 개념의 핵심어를 가려요 (눌러서 확인)'}>
-        <img className="blank-icon" src={blankMode ? '/icons/blank-on.svg' : '/icons/blank-off.svg'} alt="" />
-      </button>
-      {/* PC: 📒는 🏠 바로 오른쪽, 나머지(🎧 · ⚔️ · ⚙️)는 오른쪽 끝 — 지금 어느 책을 보는지가 먼저라서 */}
-      <span className="subject-spacer spacer-pc" />
-      <span className="listen-host" ref={setListenHost} />
-      <button data-tour="challenge" className={`magic-btn ${side.kind === 'solve' ? 'on' : ''}`} disabled={!tree.length}
-        onClick={() => guard(() => { setTab('study'); setTocOpen(false); if (side.kind === 'solve') setSide({ kind: 'postit' }); else challenge(); })}
-        aria-label="문제 도전: 지금 범위의 문제 풀기" title={tree.length ? '⚔️ 문제 도전: 목차에서 고른 범위(없으면 지금 단원)의 문제 풀기' : '목차가 생기면 문제를 풀 수 있어요'}>
-        ⚔️
-      </button>
-    </div>
-  );
-
   return (
     <SubjectViewContext.Provider value={{ canEdit, showNotes, setShowNotes: pickNotes, voice, showSources, blank: blankMode && !solvingQuiz.quiz && !peekQuiz }}>
     <div className={`subject ${mobileSolve ? 'has-solve' : ''} ${phonePeek ? 'phone-peek' : ''}`} style={{ '--text-scale': textScale } as CSSProperties}>
-      <header className="subject-top">
-        <button className="subject-back" onClick={() => guard(onHome)} aria-label="홈으로" title="홈으로"><Home size={18} aria-hidden /></button>
-        {/* 맨 윗줄은 홈과 같다: 🏠 · 학기 · ⚙️. 학기를 바꾸면 그 학기 홈으로 (사용자 2026-11-25) */}
-        <TermSelect value={subjectTerm(snap.subject)} onPick={(key) => guard(() => { saveTermPick(key); onHome(); })} />
-        {/* 폰 머리줄용 빈칸(🏠 ↔ ⚙️). PC에선 📒 뒤 빈칸이 대신한다 */}
-        <span className="subject-spacer spacer-phone" />
-        {!phone && tools}
-        <SettingsButton open={settingsOpen} onToggle={() => { setTocOpen(false); setSettingsOpen(!settingsOpen); }} />
-      </header>
+      {!phone && rail}
       {touring && tab === 'study' && tree.length > 0 && <SubjectTour onClose={() => setTouring(false)} />}
 
       <div className={`subject-grid mode-${mode}`}>
-        {!phone && toc}
-
         {tab === 'notes' ? (
           <>
             <main className="col col-2 col-scroll" inert={(mobileSolve && !phonePeek) || undefined}>
               {peekQuiz ? <Reading snap={snap} units={readUnits} title={snap.subject.name} mastery={mastery} urls={urls} activeUnitId={peekQuiz.nodeId} focusUnitId={peekQuiz.nodeId} onActiveUnit={onActiveUnit} listenHost={null} highlightBlockIds={quizBlockIds(peekQuiz, snap.blocks)} />
-                // 📒 오답노트에서 🔍를 누르면 2열이 문제 목록 대신 그 개념(누른 항목 비춤)
-                : look && solvingQuiz.quiz ? <Reading snap={snap} units={readUnits} title={snap.subject.name} mastery={mastery} urls={urls} activeUnitId={solvingQuiz.quiz.nodeId} focusUnitId={solvingQuiz.quiz.nodeId} onActiveUnit={onActiveUnit} listenHost={null} highlightBlockIds={lookedBlockIds} /> : <Workbook snap={snap} units={unitsInScope(tree, selected ? [selected.id] : undefined)} title={`📒 ${selected?.label ?? snap.subject.name} 문제집`}
+                // 📒 오답노트에서 🔍를 누르면 문제 목록 대신 그 개념(누른 항목 비춤)
+                : look && solvingQuiz.quiz ? <Reading snap={snap} units={readUnits} title={snap.subject.name} mastery={mastery} urls={urls} activeUnitId={solvingQuiz.quiz.nodeId} focusUnitId={solvingQuiz.quiz.nodeId} onActiveUnit={onActiveUnit} listenHost={null} highlightBlockIds={lookedBlockIds} /> : <Workbook snap={snap} units={unitsInScope(tree, notesScope ? [notesScope.id] : undefined)} title={`📒 ${notesScope?.label ?? snap.subject.name} 문제집`}
                 picked={notePick} onPick={(q) => setNotePick(q.id)} />}
             </main>
             {backdrop}
             <aside className={`col col-scroll col-3 ${notePick ? 'solve-full' : 'sheet-idle'}`}>
               {notePick
-                ? <QuizPanel key={notePick} snap={snap} unitIds={notesUnitIds} scopeTitle={selected?.label ?? '과목 전체'} title="📒 문제집" initialFilter="all" onlyIds={[notePick]}
+                ? <QuizPanel key={notePick} snap={snap} unitIds={notesUnitIds} scopeTitle={notesScope?.label ?? '과목 전체'} title="📒 문제집" initialFilter="all" onlyIds={[notePick]}
                     onClose={() => setNotePick(null)} onConcept={goConcept} onCurrent={onCurrentQuiz} onPeek={setPeekQuiz} onLook={onLook} openBook={openBook} urls={urls} />
                 : <p className="muted wb-hint">왼쪽에서 문제를 누르면 여기서 풀어요.</p>}
             </aside>
@@ -344,7 +349,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
         ) : (
           <>
             {/* 풀이 패널은 항상 같은 자리에 두어 선택 기록과 연습장을 유지한다. */}
-            <main data-tour="read" className={`col col-2 col-scroll ${col3Empty ? 'col-wide' : ''} ${blur2 ? 'blurred' : ''}`} inert={(mobileSolve && !phonePeek) || undefined}>
+            <main data-tour="read" className={`col col-2 col-scroll ${blur2 ? 'blurred' : ''}`} inert={(mobileSolve && !phonePeek) || undefined}>
               {/* 가린 개념은 visibility로 감춰 읽기·Tab에서 빠지고, 이 덮개만 누를 수 있다 */}
               {blur2 && <button type="button" className="peek-cover" onClick={() => setPeekAsk((n) => n + 1)} aria-label="개념 컨닝하기"><span aria-hidden>🙈</span></button>}
               {tree.length === 0 ? (
@@ -356,23 +361,24 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
                   </> : <p className="muted">곧 채워져요.</p>}
                 </div>
               ) : (
-                <Reading snap={snap} units={readUnits} title={readScope?.label ?? snap.subject.name} mastery={mastery} urls={urls}
-                  highlightBlockIds={shownBlockIds} activeUnitId={activeUnit?.id ?? null} focusUnitId={peekQuiz?.nodeId ?? focusUnitId}
-                  onActiveUnit={onActiveUnit} listenHost={tab === 'study' ? listenHost : null} scopeKey={selectedId ?? 'all'} scopeId={readScope?.id ?? null} />
+                // scopeKey: ☰로 옮겨 가면 듣기 · 쓰던 새 포스트잇 칸을 멈춘다 (예전에 목차로 범위를 바꿀 때처럼)
+                <Reading snap={snap} units={readUnits} title={snap.subject.name} mastery={mastery} urls={urls}
+                  highlightBlockIds={shownBlockIds} activeUnitId={activeUnit?.id ?? null} focusUnitId={peekQuiz?.nodeId ?? focusUnitId} focusKey={focusKey}
+                  onActiveUnit={onActiveUnit} listenHost={tab === 'study' ? listenHost : null} scopeKey={`at-${focusKey}`} scopeId={null} />
               )}
             </main>
-            {/* 폰: 고르기·설정은 아래에서 올라오는 시트, 풀기가 시작되면 화면 전체. 3열이 빌 땐(포스트잇) 그리지 않는다 */}
+            {/* 문제 고르기는 떠 있는 판(폰은 내용 칸 전체), 만들기는 개념 옆, 풀기가 시작되면 개념 옆 반반(폰은 화면 전체) */}
             {backdrop}
-            {!col3Empty && <aside className={`col col-scroll col-3 ${solveStarted ? 'solve-full' : 'sheet'}`}>{sidePanel}</aside>}
+            {!col3Empty && <aside className={`col col-scroll col-3 ${solveStarted ? 'solve-full' : making ? 'sheet make' : 'sheet pick'}`}>{sidePanel}</aside>}
           </>
         )}
-        {phone && toc}
+        {toc}
         {/* 폰 🔍: 개념 화면 전체(펜툴 그대로)에서 풀던 문제로 돌아온다. 컨닝과 달리 시간·횟수 없음 — 내용 칸 아래쪽에 떠 있다 */}
         {look?.open && phonePeek && !peekQuiz && <button type="button" className="solve-peek-back" onClick={() => setLook({ ...look, open: false })}>문제로 돌아가기</button>}
       </div>
-      {phone && tools}
+      {phone && rail}
 
-      {/* ⚙️ 설정: PC는 오른쪽 위에 떠 있고, 폰은 1행 아래(내용·막대 칸)에서 올라오는 시트. 바깥을 누르면 닫힌다 */}
+      {/* ⚙ 설정: PC는 왼쪽 줄 맨 아래 ⚙ 옆에 떠 있고, 폰은 내용 칸 전체. 바깥을 누르면(폰은 막대 버튼을 누르면) 닫힌다 */}
       {settingsOpen && <>
         <button type="button" className="set-float-backdrop" onClick={() => setSettingsOpen(false)} aria-label="설정 닫기" />
         <div className="set-float">{settingsPanel}</div>

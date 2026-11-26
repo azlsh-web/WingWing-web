@@ -1,4 +1,4 @@
-/** 1열 목차: 숙련도 표시는 통계가 생길 때까지 뺐다. 과목명 옆 ✏️로 목차 고치기(이름 바꾸기·순서 옮기기·지우기) */
+/** ☰ 목차 판: 누르면 개념이 그 자리로 간다(범위 고르기 아님 — 설계 지도 F2, 사용자 2026-11-27). 과목명 옆 ✏️로 목차 고치기(이름 바꾸기·순서 옮기기·지우기) */
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { ChevronRight, Pencil, Trash2 } from 'lucide-react';
 import { useData, useRefreshSubject } from '../../../data/DataProvider';
@@ -29,10 +29,13 @@ type Props = {
   /** 2열에서 지금 화면 위쪽에 걸린 개념 박스의 단원. 목차 왼쪽 막대로 보여 준다 */
   viewingId?: Id | null;
   onSelect: (id: Id | null) => void;
-  /** 맨 위 과목명. 누르면 전체 범위 */
+  /** 맨 위 과목명. 누르면 개념 맨 위로 */
   title: string;
   subjectId: Id;
   footer?: ReactNode;
+  /** 맨 위 줄 양끝 (폰: 왼쪽 ⌂ · 오른쪽 ⚙) */
+  lead?: ReactNode;
+  trail?: ReactNode;
 };
 
 /** 루트에서 id까지 거치는 노드 id들 (자신 포함). 없으면 빈 배열 */
@@ -45,7 +48,7 @@ function pathTo(nodes: TreeNode[], id: Id): Id[] {
   return [];
 }
 
-export function Toc({ tree, selectedId, openIds, viewingId, onSelect, title, subjectId, footer }: Props) {
+export function Toc({ tree, selectedId, openIds, viewingId, onSelect, title, subjectId, footer, lead, trail }: Props) {
   const port = useData();
   const refresh = useRefreshSubject();
   const toast = useToast();
@@ -184,10 +187,12 @@ export function Toc({ tree, selectedId, openIds, viewingId, onSelect, title, sub
   return (
     <nav ref={navRef} className={`toc ${dragging ? 'sorting' : ''}`} aria-label="목차">
       <div className="toc-top">
-        <button className={`toc-all ${marked === null ? 'on' : ''}`} onClick={() => onSelect(null)} title="과목 전체 보기">{title}</button>
+        {lead}
+        <button className={`toc-all ${marked === null ? 'on' : ''}`} onClick={() => onSelect(null)} title="맨 위로">{title}</button>
         {canEdit && tree.length > 0 && (editing
           ? <Button size="small" variant="primary" onClick={() => setEditing(false)}>완료</Button>
           : <button className="toc-edit-btn" onClick={() => setEditing(true)} aria-label="목차 고치기" title="목차 고치기: 이름 바꾸기·순서 옮기기·지우기"><Pencil size={14} aria-hidden /></button>)}
+        {trail}
       </div>
       {editing && <p className="toc-hint muted">이름을 바로 고치고, ⠿를 끌어 순서를 옮기고, 🗑로 지워요.</p>}
       {tree.length ? <ul role="tree" className="toc-tree">{sortedKids(null, tree).map((n, _i, all) => render(n, 0, null, all))}</ul> : <p className="toc-empty muted">아직 목차가 없어요.</p>}

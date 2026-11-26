@@ -17,12 +17,12 @@ import { OnOff, ThemePicker, type ThemeId } from '../../../ui';
 import { SOUND_ENABLED } from '../sound/prefs';
 import '../settings.css';
 
-/** ⚙️ 설정 버튼 — 누르면 3열(폰은 아래 시트)에 설정 패널이 열린다 */
-export function SettingsButton({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+/** ⚙️ 설정 버튼 — 누르면 설정 판이 뜬다 (PC는 왼쪽 줄 맨 아래, 폰은 ☰ 목차 판 맨 위 줄 오른쪽) */
+export function SettingsButton({ open, onToggle, className = 'magic-btn' }: { open: boolean; onToggle: () => void; className?: string }) {
   return (
-    <button className={`magic-btn ${open ? 'on' : ''}`} onClick={onToggle} aria-pressed={open}
+    <button type="button" className={`${className} ${open ? 'on' : ''}`} onClick={onToggle} aria-pressed={open}
       data-tour="settings" aria-label="설정" title="설정: 펫쌤 · 소리 · 출처 쪽 · 글씨 크기 · 계정">
-      <Settings size={18} aria-hidden />
+      <Settings size={20} aria-hidden />
     </button>
   );
 }

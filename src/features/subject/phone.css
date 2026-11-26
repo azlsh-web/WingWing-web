@@ -1,94 +1,43 @@
-/* 학습 화면 — 폰(좁은 화면) 배치. 장면 판의 A·C·D·E.
- * 머리줄은 🏠 · ⚙️만, 나머지 버튼은 아래 도구 막대(☰ 목차 · 📒 오답노트 · …) — PC와 같은 순서(PC는 📒만 🏠 바로 오른쪽).
- * 화면은 세 칸 [1행 | 내용 | 아래 막대]. 목차 서랍·문제 시트·풀이·컨닝은 모두 가운데 내용 칸 안에서만 열린다.
- * 내용 칸에서 무엇이 위에 보일지는 z-index 숫자가 아니라 DOM 순서로 정한다: 본문 → 덮개 → 시트(3열) → 서랍(1열) (index.tsx) */
-
-/* PC: 묶음은 없는 것처럼 — 버튼이 머리줄에 그대로 선다 */
-.subject-tools { display: contents; }
-.toc-open-btn, .toc-backdrop { display: none; }
-/* PC는 📒 뒤 빈칸, 폰은 🏠 뒤 빈칸 */
-.spacer-phone { display: none; }
+/* 학습 화면 — 폰(좁은 화면) 배치 (설계 지도 F0 폰 줄, 사용자 2026-11-27).
+ * 맨 윗줄은 없다. 화면은 두 칸 [내용 | 아래 막대(Rail.tsx)]. ⌂ · ⚙는 ☰ 목차 판 맨 위 줄 왼쪽 · 오른쪽.
+ * 목차 판 · 문제 고르기 · 풀이 · 컨닝 · 설정은 모두 내용 칸 안에서만 열린다.
+ * 내용 칸에서 무엇이 위에 보일지는 z-index 숫자가 아니라 DOM 순서로 정한다: 본문 → 덮개 → 3열 → 목차 판 (index.tsx) */
 
 @media (max-width: 760px) {
-  /* 세 칸: 1행 · 내용 · 아래 막대. 각자 자기 줄만 쓰고, 스크롤은 내용 칸 안에서만 (창은 움직이지 않는다) */
-  .subject { grid-template-rows: var(--header-height) minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); height: 100%; }
-  /* 줄만 정하면 겹치는 ⚙️ 시트(2~3줄)를 피해 옆 열이 새로 생긴다 — 열도 1로 못 박는다 */
-  .subject > .subject-top { grid-area: 1 / 1; }
-  .subject > .subject-grid { grid-area: 2 / 1; }
-  .subject > .subject-tools { grid-area: 3 / 1; }
-
-  /* 폰은 화면 전체에 테마 배경이 보인다 (사용자 2026-11-26) — 1행·막대는 PC 칸처럼 테마 투명도(--pane-mix, 테마는 0%)를 따르고, 목차·문제·설정 판도 2행 전체에 같은 투명도 */
+  /* 두 칸: 내용 · 아래 막대. 스크롤은 내용 칸 안에서만 (창은 움직이지 않는다) */
+  .subject { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+  .subject > .subject-grid { grid-area: 1 / 1; }
+  /* 폰은 화면 전체에 테마 배경이 보인다 (사용자 2026-11-26) — 막대 · 판은 테마 투명도(--pane-mix, 테마는 0%)를 따른다 */
   .subject { --phone-bar-bg: color-mix(in srgb, var(--color-surface) var(--pane-mix, 100%), transparent); }
-  /* 줄 사이 구분선 없이 배경 한 장으로 이어진다 (사용자 2026-11-26) */
-  .subject .subject-top { background: var(--phone-bar-bg); border-bottom: 0; }
+  /* 폰 키보드가 올라와 글을 쓰는 동안은 막대를 숨겨 내용 칸을 넓힌다 (체크 · 라디오는 글쓰기가 아니라 빼고) */
+  .subject:has(:is(textarea, [contenteditable='true'], input:not([type='checkbox'], [type='radio'], [type='range'], [type='button'], [type='submit'])):focus) > .subject-rail { display: none; }
 
-  /* A 머리줄: 한 줄 */
-  .subject-top { flex-wrap: nowrap; gap: var(--space-2); height: var(--header-height); padding: 0 var(--space-2); }
-  /* ☰ 목차: 아래 막대 맨 왼쪽, 다른 버튼과 같은 크기 — 열리면 아이콘 아래 짧은 막대 */
-  .toc-open-btn { display: grid; place-items: center; flex: none; width: 48px; height: 44px; border: 0; border-radius: var(--radius); background: none; color: var(--color-text); cursor: pointer; }
-  .toc-open-btn[aria-expanded='true'] { color: var(--color-accent); box-shadow: inset 0 -3px 0 var(--color-accent); border-radius: 0; }
-  .subject-top .subject-spacer { margin-left: auto; }
-  .spacer-phone { display: block; }
-  .spacer-pc { display: none; }
+  /* 내용 칸: 칸 하나에 본문 · 덮개 · 3열 · 목차 판을 겹쳐 둔다. 각 판은 자기 안의 겹침(포스트잇 · 컨닝 덮개 등)을 바깥으로 흘리지 않는다(isolation) */
+  .subject-grid, .subject-grid.mode-quiz-open { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .subject-grid > *, .subject-grid > .col-2, .subject-grid > .col-3 { grid-area: 1 / 1; min-height: 0; isolation: isolate; }
 
-  /* A 나머지 버튼: 셋째 줄 도구 막대. 떠 있는 🎧·빈칸 버튼이 막대 위에 붙도록 기준점이 된다(relative) */
-  .subject-tools { position: relative; display: flex; align-items: center; justify-content: space-evenly; gap: 0; padding: var(--space-2) var(--space-2) calc(var(--space-2) + env(safe-area-inset-bottom, 0px)); background: var(--phone-bar-bg); }
-  /* 아래 막대: 동그라미 없이 아이콘만, 같은 간격 */
-  .subject-tools .magic-btn, .subject-tools .listen button { width: 48px; height: 44px; border: 0; border-radius: var(--radius); background: none; box-shadow: none; }
-  .subject-tools .magic-btn:not(:disabled):hover, .subject-tools .listen button:hover:not(:disabled) { background: none; }
-  /* 켜진 것(⚔️ 열림 · ⏹)은 아이콘 아래 짧은 막대로 */
-  .subject-tools .magic-btn.on, .subject-tools .listen .listen-main.stop { background: none; box-shadow: inset 0 -3px 0 var(--color-accent); border-radius: 0; }
-  .subject-tools .magic-btn.notes-on { background: none; box-shadow: inset 0 -3px 0 var(--color-live); }
-  .subject-tools .listen { flex: none; }
-  /* 🎧(듣기 전)는 막대 밖, 내용 칸 오른쪽 아래(막대 바로 위)에 떠 있는 동그란 버튼 — 막대는 늘 ☰ · 📒 · ⚔️ 셋
-     감싸는 칸이 막대에 빈 자리로 남아 간격을 어긋나게 하지 않도록 칸은 없앤다(contents) */
-  .subject-tools .listen.off { display: contents; }
-  .subject-tools .listen.off .listen-main { position: absolute; right: var(--space-4); bottom: calc(100% + var(--space-4)); width: 52px; height: 52px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-pill); background: var(--color-surface); color: var(--color-accent); box-shadow: var(--shadow-card); }
-  .subject-tools .listen.off .listen-main:hover { background: var(--color-surface); }
-  /* 빈칸 채우기도 막대 밖에 떠 있다 — 🎧가 떠 있으면 그 위, 없으면(펫쌤 꺼짐·듣는 중) 🎧 자리 */
-  .subject-tools .magic-btn.blank-btn { position: absolute; right: var(--space-4); bottom: calc(100% + var(--space-4)); width: 52px; height: 52px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-pill); background: var(--color-surface); box-shadow: var(--shadow-card); }
-  .subject-tools:has(.listen.off) .magic-btn.blank-btn { bottom: calc(100% + var(--space-4) + 52px + var(--space-3)); }
-  /* 서랍·시트가 열리면 떠 있는 버튼은 숨는다 — 읽기용 버튼이고, 열린 판의 내용을 가리지 않게 */
-  .subject:has(.col-1.toc-open, .col-3.sheet, > .set-float) .subject-tools :is(.listen.off .listen-main, .blank-btn) { visibility: hidden; }
-  /* 듣는 중(재생·일시정지)엔 막대에 듣기 조작만 — ⏹로 멈추면 원래 버튼들이 돌아온다 */
-  .subject-tools:has(.listen.playing, .listen.paused) > :not(.listen-host, .blank-btn) { display: none; }
-  /* 듣기 조작도 막대 폭에 같은 간격으로 */
-  .subject-tools .listen.playing, .subject-tools .listen.paused { flex: 1; justify-content: space-evenly; gap: 0; }
-  .subject-tools:has(.listen.playing, .listen.paused) .listen-host { display: contents; }
-  /* 폰 키보드가 올라와 글을 쓰는 동안은 막대를 숨겨 내용 칸을 넓힌다 (체크·라디오는 글쓰기가 아니라 빼고) */
-  .subject:has(:is(textarea, [contenteditable='true'], input:not([type='checkbox'], [type='radio'], [type='range'], [type='button'], [type='submit'])):focus) > .subject-tools { display: none; }
+  /* ☰ 목차 판: 내용 칸 전체 (사용자 2026-11-26) — ☰를 다시 누르거나 단원을 고르면 닫힌다. 맨 위 줄 왼쪽 ⌂ · 오른쪽 ⚙ */
+  .subject-grid > .col-1.toc-open { position: static; width: 100%; max-height: none; overflow-y: auto; border: 0; border-radius: 0; box-shadow: none; background: var(--phone-bar-bg); }
+  .toc-backdrop { position: static; background: none; cursor: pointer; }
 
-  /* 내용 칸: 칸 하나에 본문·덮개·시트·서랍을 겹쳐 둔다. 각 판은 자기 안의 겹침(포스트잇·컨닝 덮개 등)을 바깥으로 흘리지 않는다(isolation) */
-  .subject-grid { position: relative; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
-  /* 넓게 쓰는 본문의 PC용 grid-column(2 / 4)까지 덮어야 빈 열이 생기지 않는다 */
-  .subject-grid > *, .subject-grid > .col-2.col-wide { grid-area: 1 / 1; min-height: 0; isolation: isolate; }
-
-  /* D 목차: 2행 전체를 쓰는 판 (사용자 2026-11-26) — 막대 위에서 멈춰 ☰를 다시 눌러 닫을 수 있다 */
-  .subject-grid .col-1 { display: none; }
-  .subject-grid .col-1.toc-open { display: block; width: 100%; max-height: none; overflow-y: auto; border: 0; }
-  .toc-backdrop { display: block; border: 0; padding: 0; background: none; cursor: pointer; }
-
-  /* C 본문: 화면 폭을 다 쓴다 */
-  .col-2, .col-2.col-wide { padding: var(--space-3) var(--space-3) var(--space-6); }
+  /* 본문: 화면 폭을 다 쓴다 */
+  .col-2 { padding: var(--space-3) var(--space-3) var(--space-6); }
   .read { max-width: 100%; }
   .unit-rail { position: static; flex-direction: row; opacity: 1; margin: var(--space-1) 0 0; }
 
-  /* E 문제 칸: 할 일이 있을 때만 2행 전체를 쓰는 판 (사용자 2026-11-26) — 막대의 ⚔️를 다시 눌러 닫을 수 있다 */
-  .subject-grid .col-3.sheet-idle { display: none; }
-  .subject-grid .col-3.sheet { overflow-y: auto; overscroll-behavior: contain; border: 0; padding: var(--space-4) var(--space-3); }
-  /* 목차·시트도 PC 칸처럼 테마 투명도를 따라 배경이 화면 전체에 보인다 (사용자 2026-11-26).
-     대신 그 밑 본문은 감춘다 — 글자가 겹쳐 읽기 어렵지 않게 (풀이 판과 같은 방식) */
-  .subject-grid .col-1.toc-open, .subject-grid .col-3.sheet { background: var(--phone-bar-bg); }
+  /* 문제 고르기 · 만들기: 할 일이 있을 때만 내용 칸 전체를 쓰는 판 (사용자 2026-11-26) — 같은 버튼을 다시 누르면 닫힌다 */
+  .subject-grid > .col-3.sheet-idle { display: none; }
+  .subject-grid > .col-3.sheet, .subject-grid > .col-3.sheet.pick { grid-area: 1 / 1; position: static; width: auto; max-height: none; overflow-y: auto; overscroll-behavior: contain; border: 0; border-radius: 0; box-shadow: none; padding: var(--space-4) var(--space-3); background: var(--phone-bar-bg); }
+  /* 판 밑 본문은 감춘다 — 글자가 겹쳐 읽기 어렵지 않게 (풀이 판과 같은 방식) */
   .subject:has(.col-1.toc-open, .col-3.sheet) .subject-grid > .col-2 { visibility: hidden; }
 
-  /* 앞 풍경도 화면 전체 — 서랍·시트·설정이 열려 있을 때만 그 판을 가리지 않게 숨긴다 */
-  body:has(.subject) .theme-live { clip-path: none; }
+  /* 앞 풍경도 화면 전체 — 판 · 설정이 열려 있을 때만 그 판을 가리지 않게 숨긴다 */
   body:has(.subject :is(.col-1.toc-open, .col-3.sheet, .set-float)) .theme-live { visibility: hidden; }
 }
 
-/* 풀이와 고르기는 내용 칸 전체를 쓴다. 1행은 그대로, 막대는 숨겨 그 줄까지 풀이가 내려온다 */
+/* 풀이는 내용 칸 전체를 쓴다. 막대는 숨겨 그 줄까지 풀이가 내려온다 */
 @media (max-width: 760px) {
-  .has-solve .subject-tools { display: none; }
+  .has-solve .subject-rail { display: none; }
   .subject-grid .col-3.solve-full { padding: 0; border: 0; border-radius: 0; max-height: none; background: none; }
   /* 풀이 판은 비치니 그 밑 개념은 감춘다(컨닝 때만 보임) — 배경만 보이게 */
   .has-solve:not(.phone-peek) .subject-grid > .col-2 { visibility: hidden; }

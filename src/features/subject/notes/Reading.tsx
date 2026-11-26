@@ -50,9 +50,11 @@ type Props = {
   mastery: Map<Id, MasteryStat>;
   urls: Map<string, string>; // 그림 key → 화면용 URL (빈 자리는 없음)
   activeUnitId: Id | null;
-  focusUnitId: Id | null; // 들어올 때 이 단원으로 스크롤
+  focusUnitId: Id | null; // 들어올 때 이 단원(또는 장·절 제목)으로 스크롤
+  /** 바뀔 때마다 focusUnitId로 다시 간다 — ☰ 목차에서 같은 곳을 또 눌러도 그 자리로 */
+  focusKey?: number;
   onActiveUnit: (id: Id) => void;
-  /** 🎧 듣기 버튼을 그릴 머리줄 자리 */
+  /** 🎧 듣기 버튼을 그릴 왼쪽 줄(폰은 아래 막대) 자리 */
   listenHost: HTMLElement | null;
   /** 목차에서 고른 것 — 바뀌면 듣기를 처음으로 (같은 절 안의 다른 단원을 골라도) */
   scopeKey?: string;
@@ -79,7 +81,7 @@ function scrollerOf(el: HTMLElement): HTMLElement | null {
   return sc && getComputedStyle(sc).overflowY !== 'visible' ? sc : null;
 }
 
-export function Reading({ snap, units, title, mastery, urls, activeUnitId, focusUnitId, onActiveUnit, listenHost, scopeKey, scopeId, highlightBlockIds }: Props) {
+export function Reading({ snap, units, title, mastery, urls, activeUnitId, focusUnitId, focusKey, onActiveUnit, listenHost, scopeKey, scopeId, highlightBlockIds }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const { showNotes } = useSubjectView();
   // 🎧 듣기는 ⚙️에서 펫쌤을 켰을 때만. 듣는 중에 끄면 범위 열쇠가 바뀌어 바로 멈춘다
@@ -89,14 +91,13 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, focus
   useEffect(() => {
     const el = root.current;
     if (!el) return;
-    // PC는 2열 칸이 스크롤되고, 폰은 칸이 펼쳐져 창 전체가 스크롤된다(위 머리줄은 고정)
+    // 보통은 개념 칸이 스크롤된다. 칸이 펼쳐져 창 전체가 스크롤되는 경우(sc 없음)도 맨 윗줄이 없어 위를 뺄 것이 없다
     const sc = scrollerOf(el);
-    const head = sc ? 0 : document.querySelector<HTMLElement>('.subject-top')?.offsetHeight ?? 0;
     const io = new IntersectionObserver((entries) => {
       const top = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
       const id = top?.target.getAttribute('data-unit');
       if (id) onActiveUnit(id);
-    }, { root: sc, rootMargin: `-${head}px 0px -55% 0px` });
+    }, { root: sc, rootMargin: '0px 0px -55% 0px' });
     el.querySelectorAll('[data-unit]').forEach((n) => io.observe(n));
     // 맨 위로 올리면 첫 단원 — 첫 상자가 화면 위쪽 절반 아래에서 시작하면 위 감시가 못 잡는다
     const onTop = () => {
@@ -149,12 +150,13 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, focus
   }, [units]);
 
   useEffect(() => {
-    if (!focusUnitId) return;
-    const el = root.current?.querySelector(`[data-unit="${focusUnitId}"]`);
-    // 장·절을 고르면 그 범위의 맨 위(제목)부터 — 상자가 없는 id라 그냥 두면 앞 범위의 스크롤 위치가 남는다
-    if (el) el.scrollIntoView({ block: 'start' });
-    else if (root.current) (scrollerOf(root.current) ?? window).scrollTo({ top: 0 });
-  }, [focusUnitId]);
+    const rootEl = root.current;
+    if (!rootEl) return;
+    // ☰ 맨 위 과목명 = 개념 맨 위로
+    if (!focusUnitId) { if (focusKey) (scrollerOf(rootEl) ?? window).scrollTo({ top: 0 }); return; }
+    // 단원은 그 상자, 장·절은 그 제목부터. 못 찾으면(내용 없는 장) 보던 자리 그대로
+    rootEl.querySelector(`[data-unit="${focusUnitId}"], [data-group="${focusUnitId}"]`)?.scrollIntoView({ block: 'start' });
+  }, [focusUnitId, focusKey]);
 
   // 컨닝할 때 묻는 항목만 비추고 첫 항목으로 간다.
   // 배열은 그릴 때마다 새로 만들어지니, 같은 항목이면 다시 스크롤하지 않게 문자열로 비교한다
@@ -181,7 +183,7 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, focus
       {groupHeads(snap, units, scopeId).flatMap((heads, i) => {
         const u = units[i]!;
         return [
-          ...heads.map((h) => <p key={`g-${h.id}`} className={`read-group d${Math.min(h.depth, 3)}`} role="heading" aria-level={Math.min(h.depth + 2, 6)}><NodeLabel label={h.label} /></p>),
+          ...heads.map((h) => <p key={`g-${h.id}`} data-group={h.id} className={`read-group d${Math.min(h.depth, 3)}`} role="heading" aria-level={Math.min(h.depth + 2, 6)}><NodeLabel label={h.label} /></p>),
           <UnitView key={u.node.id} unit={u} snap={snap} urls={urls} stat={mastery.get(u.node.id)} onListen={showNotes ? listen.startFrom : null}
           active={activeUnitId === u.node.id} onActive={() => onActiveUnit(u.node.id)} />,
         ];

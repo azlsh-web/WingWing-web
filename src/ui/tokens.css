@@ -94,6 +94,7 @@
   --shadow-tour: 0 0 0 9999px var(--color-backdrop);
 
   --col1-width: 272px;
+  --rail-width: 56px; /* 학습 화면 왼쪽 버튼 줄 (PC) */
   --col2-max: 760px;
   --header-height: 56px;
 

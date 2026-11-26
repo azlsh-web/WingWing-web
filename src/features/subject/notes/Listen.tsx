@@ -52,13 +52,12 @@ function scrollerOf(el: HTMLElement): HTMLElement {
   return (document.scrollingElement as HTMLElement | null) ?? document.documentElement;
 }
 
-/** 스크롤 상자 안에서 보이는 위·아래 경계 (폰은 위 머리줄·아래 도구줄을 뺀다) */
+/** 스크롤 상자 안에서 보이는 위·아래 경계 (창 전체가 스크롤되면 아래 막대를 뺀다 — 맨 윗줄은 없다) */
 function viewOf(sc: HTMLElement) {
   if (sc === document.scrollingElement || sc === document.documentElement) {
-    const tools = document.querySelector('.subject-tools');
+    const tools = document.querySelector('.subject-rail');
     const tb = tools && getComputedStyle(tools).position === 'fixed' ? tools.getBoundingClientRect().top : window.innerHeight;
-    const head = document.querySelector('.subject-top')?.getBoundingClientRect().bottom ?? 0;
-    return { top: Math.max(0, head), bottom: tb };
+    return { top: 0, bottom: tb };
   }
   const r = sc.getBoundingClientRect();
   return { top: r.top, bottom: r.bottom };
@@ -272,7 +271,7 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
     const onScroll = () => { if (!anim.current && !frame) frame = requestAnimationFrame(check); };
     const byHand = () => { lastUser.current = Date.now(); stopGlide(); follow.current = false; onScroll(); };
     // 목차·3열을 스크롤하는 건 글을 떠난 게 아니다
-    const inside = (e: Event) => scTarget === window ? !(e.target instanceof Element && e.target.closest('.col-1, .col-3')) : e.target instanceof Node && sc.contains(e.target);
+    const inside = (e: Event) => scTarget === window ? !(e.target instanceof Element && e.target.closest('.col-1, .col-3, .subject-rail')) : e.target instanceof Node && sc.contains(e.target);
     const onHand = (e: Event) => { if (inside(e)) byHand(); };
     const onKey = (e: KeyboardEvent) => {
       const t = e.target;

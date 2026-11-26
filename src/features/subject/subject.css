@@ -1,21 +1,25 @@
-.subject { display: grid; grid-template-rows: var(--header-height) 1fr; height: 100%; }
+/* 맨 윗줄은 없다: [왼쪽 버튼 줄(Rail) | 내용]. 개념은 늘 과목 전체를 넓게, 글 칸은 가운데 (설계 지도 F0, 사용자 2026-11-27) */
+.subject { display: grid; grid-template-columns: var(--rail-width) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); height: 100%; }
 .subject-msg { padding: var(--space-8); }
-.subject-top { display: flex; align-items: center; gap: var(--space-3); padding: 0 var(--space-4); border-bottom: 1px solid var(--color-border); background: var(--bar-bg); }
-.subject-back { display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: var(--radius); background: none; cursor: pointer; color: var(--color-text); }
-.subject-back:hover { background: var(--color-surface-2); color: var(--color-text); }
-.subject-spacer { margin-left: auto; }
 
-/* 3열은 따로 없다: 문제(⚔️ 고르기·풀기, 📒 풀기)가 열리면 2열과 반반, 아니면 2열이 그 자리까지 넓게(.col-wide) — 2026-11-26 사용자 */
-.subject-grid { display: grid; min-height: 0; grid-template-columns: var(--col1-width) minmax(0, 1fr) minmax(0, 1fr); }
-/* 넓게 쓸 때도 글은 펼치지 않는다: 오른쪽을 목차 폭만큼 비워 글 칸이 화면 전체의 가운데(좌우 대칭)에 오게.
-   좁은 창에서는 비우는 폭이 줄어든다(글 칸 760px이 먼저) — 2026-11-26 사용자 */
-.col-2.col-wide { --toc-w: var(--col1-width); grid-column: 2 / 4; padding-right: clamp(var(--space-8), calc(100% - var(--col2-max) - var(--space-8) - 96px), var(--toc-w)); }
+/* 내용: 평소엔 개념 하나. 풀기 · 내 문제 만들기 · 📒 오답노트는 개념과 반반 */
+.subject > .subject-grid { grid-area: 1 / 2; }
+.subject-grid { position: relative; display: grid; min-height: 0; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+.subject-grid.mode-quiz-open { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.subject-grid > .col-2 { grid-area: 1 / 1; }
+.subject-grid > .col-3 { grid-area: 1 / 2; }
 .col { min-height: 0; }
 .col[hidden] { display: none; }
 .col-scroll { overflow-y: auto; overscroll-behavior: contain; }
-.col-1 { border-right: 1px solid var(--color-border); background: var(--pane-bg); }
 .col-2 { padding: var(--space-6) var(--space-8) var(--space-8); }
 .col-3 { border-left: 1px solid var(--color-border); background: var(--pane-bg); padding: var(--space-4); }
+
+/* 떠 있는 판(☰ 목차 · 문제 고르기): 왼쪽 줄 옆에 뜨고, 바깥(옅은 덮개)을 누르면 닫힌다 (F2 · F3) */
+.subject-grid > .col-1.toc-open, .subject-grid > .col-3.sheet.pick { position: absolute; z-index: 41; left: var(--space-2); top: var(--space-2); max-height: calc(100% - 2 * var(--space-2)); overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface-2); box-shadow: var(--shadow-floating); }
+.subject-grid > .col-1.toc-open { width: var(--col1-width); }
+/* 떠 있는 판은 칸 자리를 쓰지 않는다 — 2열 자리를 주면 칸이 하나인 개념 화면에서 오른쪽 바깥으로 밀린다 */
+.subject-grid > .col-3.sheet.pick { grid-area: auto; width: min(420px, calc(100% - 2 * var(--space-2))); padding: var(--space-4); }
+.toc-backdrop { position: absolute; inset: 0; z-index: 40; border: 0; padding: 0; background: color-mix(in srgb, var(--color-backdrop-soft) 40%, transparent); cursor: default; }
 
 /* 목차 */
 .toc { display: flex; flex-direction: column; min-height: 100%; padding: var(--space-3) var(--space-2); gap: var(--space-1); }
@@ -179,16 +183,10 @@
 .side { display: grid; gap: var(--space-5); }
 
 @media (max-width: 1100px) {
-  .subject-grid { grid-template-columns: 220px minmax(0, 1fr) minmax(0, 1fr); }
   .col-2 { padding: var(--space-4); }
-  .col-2.col-wide { --toc-w: 220px; padding-right: clamp(var(--space-4), calc(100% - var(--col2-max) - var(--space-4) - 96px), var(--toc-w)); }
 }
 @media (max-width: 760px) {
-  .subject-grid { grid-template-columns: 1fr; }
-  .col-2.col-wide { grid-column: auto; }
-  .col-1 { border-right: 0; border-bottom: 1px solid var(--color-border); max-height: 40vh; overflow-y: auto; }
-  .col-3 { border-left: 0; border-top: 1px solid var(--color-border); }
-  .subject-top { flex-wrap: wrap; height: auto; padding: var(--space-2) var(--space-4); }
+  .col-3 { border-left: 0; }
 }
 
 /* 2열 직접 편집 */
@@ -311,10 +309,6 @@
 .magic-btn { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: var(--radius); background: none; cursor: pointer; font-size: 20px; }
 .magic-btn:disabled { opacity: .4; cursor: default; }
 .magic-btn:not(:disabled):hover, .magic-btn.on { background: var(--color-accent-soft); }
-/* 📒 오답노트를 보는 중엔 개념(파랑)과 다른 빨강 */
-.magic-btn.notes-on, .magic-btn.notes-on:not(:disabled):hover { background: var(--color-live-soft); }
-.magic-btn .books-icon, .magic-btn .blank-icon { width: 26px; height: 26px; display: block; }
-/* 📒 버튼의 틀린 문제 수 */
 .col-3 > .magic { display: grid; gap: var(--space-4); }
 
 /* 펜툴 — 고른 글자 위 도구줄 */
