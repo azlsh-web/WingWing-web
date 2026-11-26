@@ -6,7 +6,8 @@
  * - 펼침 = 문구 바로 아래(단원 포스트잇은 제목 줄 아래), 첫 글자 쪽에서 시작하는 포스트잇. 아이콘에서 커져 나오고 접으면 아이콘으로 줄어든다.
  *   펼친 것끼리는 겹치지 않게 쌓인다. 윗띠를 끌어 옮길 수 있고, 펼침·옮긴 자리는 이 기기에 기억한다(noteStore).
  *   붙여 둔 종이라 바깥을 눌러도 접히지 않는다 — 접기(—)·아이콘·점선 밑줄·단원 📝로 접는다.
- * - 어디에 메모하는지: 문구의 점선 밑줄과 아이콘이 표시다. 쓰는·고치는 동안 그 문구가 진해진다. 포스트잇은 말풍선이 아니라 어디로든 옮기는 종이(꼬리·잇는 선 없음).
+ * - 어디에 메모하는지: 문구의 점선 밑줄과 첫 글자 바로 왼쪽 아이콘. 아이콘은 접혀 있으면 테두리만, 펼쳐 있거나 지금 쓰는 중이면 색이 채워진다.
+ *   포스트잇은 말풍선이 아니라 어디로든 옮기는 종이(꼬리·잇는 선 없음).
  *   지금 쓰는·고치는·마우스를 올린 문구를 덮은 다른 포스트잇은 흐려져 비켜 준다. 아이콘은 펼친 포스트잇보다 위.
  * 본문 안 absolute 층이라 스크롤하면 같이 움직이고, 본문이 다시 흐르면(창 크기·그림 로드·고치기) 자리를 다시 잡는다.
  */
@@ -20,8 +21,9 @@ import { cardSpot, cascadeCards, spreadPins } from './noteLayout';
 import { rangeFor, spanOf, textNodes } from './pen';
 import { useSubjectView } from './view';
 
-/** 아이콘 자리 안 종이 가운데 (CSS .note-pin i: 9px + 11px/2) */
-const PIN_PAPER = 14;
+/** 아이콘 자리 안 종이 가운데 (CSS .note-pin i: 왼쪽 9px + 10px/2, 위 2px + 10px/2) */
+const PIN_PAPER_X = 14;
+const PIN_PAPER_Y = 7;
 /** 펼친 포스트잇 폭 (좁은 화면은 본문 칸에 맞춘다) */
 const CARD_W = 280;
 
@@ -58,9 +60,9 @@ function measure(el: HTMLElement, items: { id: string; nodeId?: Id; anchor?: Not
   const groups = new Map<Element, string>();
   const groupOf = (box: Element) => { let g = groups.get(box); if (g == null) { g = String(groups.size); groups.set(box, g); } return g; };
   const pins: Record<string, { x: number; y: number }> = {};
-  // 아이콘(11px 종이)의 오른쪽 아래 모서리가 첫 글자의 왼쪽 위 모서리에 살짝 걸친다 — 윗줄 글자를 덜 가리게 줄 사이에.
-  // 누르는 자리는 종이의 왼쪽 위로 넓혀 둔다(글자 쪽으로는 넓히지 않는다 — 첫 글자부터 끌어 고를 수 있게)
-  const pinAt = (key: string, r: DOMRect) => { pins[key] ??= { x: r.left - base.left - 18, y: r.top - base.top - 16 }; };
+  // 아이콘(10px 종이)은 첫 글자 바로 왼쪽, 글자 높이 안 — 줄 사이(윗줄 점선 자리)로 나가지 않는다.
+  // 누르는 자리(20×14)도 종이 왼쪽으로만 넓힌다(위아래 줄 사이·첫 글자 쪽으로는 넓히지 않는다)
+  const pinAt = (key: string, r: DOMRect) => { pins[key] ??= { x: r.left - base.left - 20, y: r.top - base.top - 1 }; };
   const placeOf = (nodeId?: Id, anchor?: NoteAnchor): Spot | null => {
     if (anchor) {
       const b = el.querySelector<HTMLElement>(`[data-mark-block="${anchor.blockId}"]`);
@@ -195,7 +197,7 @@ export function NoteBoard({ root, snap, urls }: { root: RefObject<HTMLElement | 
     return {
       ...shown, width, z: z(id), motion: motion[id],
       // 아이콘 가운데(종이 기준) — 펼칠 때 여기서 커져 나오고 접을 때 여기로 줄어든다
-      origin: pin ? `${pin.x + PIN_PAPER - shown.left}px ${pin.y + PIN_PAPER - shown.top}px` : undefined,
+      origin: pin ? `${pin.x + PIN_PAPER_X - shown.left}px ${pin.y + PIN_PAPER_Y - shown.top}px` : undefined,
       onMove: (mx, my) => {
         const q = cardSpot(spot.x, spot.home, width, area, shown.left - home.left + mx, shown.top - home.top + my);
         save(q.left - home.left, q.top - home.top);
@@ -224,14 +226,20 @@ export function NoteBoard({ root, snap, urls }: { root: RefObject<HTMLElement | 
   // 아이콘마다 그 자리의 포스트잇들 (만든 순서)
   const byPin = new Map<string, string[]>();
   if (layout) for (const { id } of items) { const s = layout.spots[id]; if (s) byPin.set(s.pin, [...(byPin.get(s.pin) ?? []), id]); }
+  // 쓰는 중인 새 포스트잇도 그 문구 아이콘에 (맨 앞장, 채움)
+  if (layout?.draft && draft) byPin.set(layout.draft.pin, [DRAFT_ID, ...(byPin.get(layout.draft.pin) ?? [])]);
 
   return (
     <div className="note-layer" ref={layer}>
-      {layout && [...byPin].map(([key, ids]) => {
+      {layout && [...byPin].map(([key, all]) => {
+        let ids = all;
         const at = layout.pins[key];
         if (!at) return null;
-        const colors: MarkColor[] = ids.map((id) => noteById.get(id)?.color ?? 'yellow');
-        const open = ids.some((id) => ui[id]?.open && motion[id] !== 'out');
+        const colors: MarkColor[] = ids.map((id) => (id === DRAFT_ID ? draft?.color : noteById.get(id)?.color) ?? 'yellow');
+        const writing = ids.includes(DRAFT_ID);
+        ids = ids.filter((id) => id !== DRAFT_ID); // 누르기는 저장된 것만
+        // 채움 = 하나라도 펼쳐 있거나 지금 쓰는 중
+        const open = writing || ids.some((id) => ui[id]?.open && motion[id] !== 'out');
         const closed = ids.some((id) => !ui[id]?.open || motion[id] === 'out');
         const moving = ids.some((id) => motion[id] === 'out') ? 'taking' : ids.some((id) => motion[id] === 'in') ? 'giving' : '';
         const names = ids.map(textOf).filter(Boolean);
@@ -240,7 +248,7 @@ export function NoteBoard({ root, snap, urls }: { root: RefObject<HTMLElement | 
             data-note={ids.join(',')} aria-pressed={open}
             aria-label={`포스트잇 ${ids.length}장 ${closed ? '펴기' : '접기'}${names[0] ? `: ${names[0]}` : ''}`} title={names.join(' · ') || '포스트잇'}
             // 하나라도 접혀 있으면 모두 펴고, 다 펴져 있으면 모두 접는다
-            onClick={() => { toggleNotes(ids, closed); if (closed) ids.forEach(bringNoteToFront); }}>
+            onClick={() => { if (!ids.length) return; toggleNotes(ids, closed); if (closed) ids.forEach(bringNoteToFront); }}>
             {/* 여러 장이면 종이를 겹쳐 보인다 (앞장이 맨 위, 셋까지) */}
             {colors.slice(0, 3).map((c, i) => <i key={i} className={`paper-${c}`} style={{ zIndex: 3 - i, transform: i ? `translate(${i * 2}px, ${i * 2}px)` : undefined }} />)}
           </button>

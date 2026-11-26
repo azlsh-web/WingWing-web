@@ -86,11 +86,12 @@ const draft = store<NoteDraft | null>(null);
 let tokens = 0;
 export const useNoteDraft = draft.use;
 export const getNoteDraft = draft.get;
-export const startNoteDraft = (at: { nodeId: Id; anchor?: NoteAnchor }) => {
+/** color: 펜툴에서 고른 색으로 열 때. 없으면 마지막에 쓴 포스트잇 색 */
+export const startNoteDraft = (at: { nodeId: Id; anchor?: NoteAnchor; color?: MarkColor }) => {
   // 쓰던 포스트잇이 있으면 먼저 벗어나 저장시킨다 (새 칸이 그 칸을 지우기 전에)
   const a = document.activeElement;
   if (a instanceof HTMLElement && a.closest('.note-layer')) a.blur();
-  draft.set({ ...at, token: ++tokens, color: lastColor() });
+  draft.set({ ...at, token: ++tokens, color: at.color ?? lastColor() });
 };
 export const patchNoteDraft = (patch: Partial<NoteDraft>) => { const d = draft.get(); if (d) draft.set({ ...d, ...patch }); };
 /** token을 주면 그 칸일 때만 닫는다 */

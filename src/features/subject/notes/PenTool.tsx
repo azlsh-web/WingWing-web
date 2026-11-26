@@ -1,6 +1,7 @@
 /**
  * 펜툴: 2열 글자를 드래그해 고르면 위에 도구줄이 뜬다.
- * [복사] [색 4개] [형광펜] [밑줄] [지우개] [포스트잇으로 — 그 문구 줄 상자 위에 새 포스트잇이 펼쳐지고(NoteBoard), 적으면 본문 그 문구에 점선 밑줄(NoteAnchors)]
+ * [복사] [색 4개] [형광펜] [밑줄] [포스트잇] [지우개] — 색을 고르고 형광펜·밑줄·포스트잇 중 하나를 누른다. 포스트잇은 그 색으로 문구 아래에 펼쳐지고(NoteBoard),
+ * 적으면 본문 그 문구에 점선 밑줄(NoteAnchors). 펜을 못 쓰는 곳(색이 안 보임)에서는 [복사] [포스트잇]만, 포스트잇은 마지막에 쓴 색으로.
  * 이미 칠한 자국을 누르면 같은 도구줄이 뜨고, 그 자국의 색·종류가 눌린 채로 보인다. 다른 색·종류를 누르면 그 자국이 바로 바뀐다.
  * 표시는 TextMark(사용자 기록)로 저장하고, 화면에는 CSS Custom Highlight로 칠한다 — 본문 DOM·콘텐츠는 그대로.
  * 칠하기는 두 곳에서 막는다(복사·포스트잇은 된다): 펫쌤 설명·브릿지(data-pen-off — 세 쌤을 다시 쓰면 블록을 지웠다 넣어 펜이 사라진다),
@@ -211,12 +212,13 @@ export function PenTool({ root, snap, onPostit }: { root: RefObject<HTMLElement 
     try { await navigator.clipboard.writeText(picked!.quote); toast('복사했어요.'); } catch { toast('복사하지 못했어요.', 'error'); }
     done();
   }
-  function toPostit() {
+  /** color: 펜툴에서 고른 색 (색 줄이 보일 때만) */
+  function toPostit(color?: MarkColor) {
     const nodeId = snap.blocks.find((x) => x.id === picked!.blockId)?.nodeId;
     if (!nodeId) return;
     const p = picked!;
     // 바로 저장하지 않는다: 그 문구 줄 상자 위에 새 포스트잇을 펼치고, 적으면 이 문구 자리와 함께 저장(Postits) → 본문에 점선 밑줄(NoteAnchors)
-    startNoteDraft({ nodeId, anchor: { blockId: p.blockId, quote: p.quote, occurrence: p.occurrence } });
+    startNoteDraft({ nodeId, anchor: { blockId: p.blockId, quote: p.quote, occurrence: p.occurrence }, color });
     onPostit(nodeId);
     done();
   }
@@ -234,7 +236,7 @@ export function PenTool({ root, snap, onPostit }: { root: RefObject<HTMLElement 
       <button onClick={() => void copy()} title="복사" aria-label="복사"><Copy size={16} aria-hidden /></button>
       {canMark && <>
       <span className="pen-sep" aria-hidden />
-      {/* 색을 먼저 고르고(왼쪽), 그 색으로 형광펜·밑줄을 긋는다. 지금 고른 색은 테두리로 표시된다 */}
+      {/* 색을 먼저 고르고(왼쪽), 그 색으로 형광펜·밑줄을 긋거나 포스트잇을 붙인다. 지금 고른 색은 테두리로 표시된다 */}
       <span className="pen-colors" role="group" aria-label="펜 색">
         {PEN_COLORS.map((c) => (
           <button key={c} className={`pen-dot ${c}`} aria-pressed={shownColor === c} onClick={() => pickColor(c)} title={`${PEN_COLOR_LABEL[c]}${shownColor === c ? ' (지금 고른 색)' : ''}`} aria-label={`${PEN_COLOR_LABEL[c]} 펜`} />
@@ -242,11 +244,12 @@ export function PenTool({ root, snap, onPostit }: { root: RefObject<HTMLElement 
       </span>
       {styleBtn('highlight', '형광펜', Highlighter)}
       {styleBtn('underline', '밑줄', Underline)}
+      <button onClick={() => toPostit(shownColor)} title={`${PEN_COLOR_LABEL[shownColor]} 포스트잇으로 붙이기`} aria-label="포스트잇으로 붙이기"><StickyNote size={16} aria-hidden /></button>
       <span className="pen-sep" aria-hidden />
       </>}
       {/* 막기 전에 칠해 둔 표시는 지울 수 있게 */}
       {(canMark || overlapping.length > 0) && <button onClick={() => void erase()} disabled={!overlapping.length} title="지우개: 고른 곳의 표시를 지워요" aria-label="지우개"><Eraser size={16} aria-hidden /></button>}
-      <button onClick={toPostit} title="포스트잇으로 붙이기" aria-label="포스트잇으로 붙이기"><StickyNote size={16} aria-hidden /></button>
+      {!canMark && <button onClick={() => toPostit()} title="포스트잇으로 붙이기" aria-label="포스트잇으로 붙이기"><StickyNote size={16} aria-hidden /></button>}
     </div>
   );
 }

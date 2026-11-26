@@ -1,19 +1,20 @@
 /**
  * 포스트잇 한 장: 진짜 포스트잇처럼 윗띠(끈끈이) + 종이. 자리(문구 아래, 끈 만큼)는 NoteBoard가 정해 준다.
- * - 윗띠를 끌면 옮겨진다(손가락도). 윗띠: 색 4개 · — 접기(오른쪽 끝). 아래 줄: 🖼 그림 · 🗑 지우기(두 번) — 접기와 지우기를 멀리 떼어 둔다.
+ * - 윗띠를 끌면 옮겨진다(손가락도). 윗띠: 색 4개 · — 접기(오른쪽 끝). 아래 줄: 🖼 그림 · 🗑 지우기("지울까요?" 창) — 접기와 지우기를 멀리 떼어 둔다.
  *   PC는 포스트잇에 올렸을 때만 도구가 보인다.
  * - 글을 누르면 그 자리에서 고치고, 벗어나면 저장한다. 비운 채 벗어나면 원래 글로 돌아가고, 새 포스트잇은 사라진다.
  * - 그림: Ctrl+V(캡처)·이미지 끌어다 놓기·🖼. 쓰는 중이면 커서 자리에 [그림 N]으로 들어가고, 그 글자를 지우면 그림이 빠진다.
  * 포스트잇 = 내 개인 메모(user_notes): 나만 보이고 열람자도 쓸 수 있다. 예전에 콘텐츠 블록(postit)으로 붙인 것은 관리자에게만 보인다.
  */
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { ImagePlus, Minus, Trash2 } from 'lucide-react';
 import { acceptOf } from '../../../core';
 import { useData, useNoteImageUrls, useNotes, useRefreshSubject } from '../../../data/DataProvider';
 import type { BlockRevision, ContentBlock, MarkColor, SubjectSnapshot, UserNote } from '../../../types/schema';
 import { appendFig, figKeys, fromEditable, insertAt, label, toEditable, withLooseFirst } from './noteBody';
 import { useImageDrop } from '../images';
-import { Markdown, useToast } from '../../../ui';
+import { Button, Markdown, Modal, useToast } from '../../../ui';
 import { PEN_COLORS, PEN_COLOR_LABEL } from './pen';
 import { DRAFT_ID, bringNoteToFront, clearNoteEditing, endNoteDraft, setNoteEditing, toggleNotes, forgetNoteUi, getNoteDraft, patchNoteDraft, rememberColor, setNoteUi, type NoteDraft } from './noteStore';
 
@@ -157,16 +158,16 @@ function TopTools({ color, onColor, onFold }: { color: MarkColor; onColor?: (c: 
   );
 }
 
-/** 종이 아래 줄: 🖼 그림(왼쪽) … 🗑 지우기(오른쪽, 두 번 눌러) */
+/** 종이 아래 줄: 🖼 그림(왼쪽) … 🗑 지우기(오른쪽) — 저장된 포스트잇은 "지울까요?" 창으로 한 번 묻는다 (홈 과목·목차 지우기와 같은 창) */
 function FootTools({ onPick, onRemove, removeNow }: {
   onPick?: (f: File | null) => void; onRemove: () => void;
   /** 새 포스트잇(아직 저장 전)은 한 번에 버린다 */
   removeNow?: boolean;
 }) {
-  const [confirm, setConfirm] = useState(false);
+  const [asking, setAsking] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   return (
-    <div className="nc-foot" onMouseLeave={() => setConfirm(false)}>
+    <div className="nc-foot">
       {onPick && (
         <>
           <input ref={file} type="file" accept={acceptOf('image')} hidden onChange={(e) => { onPick(e.target.files?.[0] ?? null); e.target.value = ''; }} />
@@ -175,10 +176,18 @@ function FootTools({ onPick, onRemove, removeNow }: {
           </button>
         </>
       )}
-      <button type="button" className={`nc-btn nc-del ${confirm ? 'confirm' : ''}`} aria-label={confirm ? '정말 지우기' : '포스트잇 지우기'} title={confirm ? '한 번 더 누르면 지워요' : '지우기'}
-        onPointerDown={keepFocus} onClick={() => { if (removeNow || confirm) onRemove(); else setConfirm(true); }}>
-        {confirm ? '지우기?' : <Trash2 size={15} aria-hidden />}
+      <button type="button" className="nc-btn nc-del" aria-label="포스트잇 지우기" title="지우기"
+        onPointerDown={keepFocus} onClick={() => { if (removeNow) onRemove(); else setAsking(true); }}>
+        <Trash2 size={15} aria-hidden />
       </button>
+      {/* 창은 포스트잇 밖(body)에 — 포스트잇 안의 종이·잉크 색이 창에 물들지 않게 */}
+      {asking && createPortal(<Modal open title="포스트잇을 지울까요?" onClose={() => setAsking(false)}
+        actions={<>
+          <Button variant="ghost" onClick={() => setAsking(false)}>취소</Button>
+          <Button variant="danger" onClick={() => { setAsking(false); onRemove(); }}>지우기</Button>
+        </>}>
+        <p>이 포스트잇의 글과 그림이 지워져요. 되돌릴 수 없어요.</p>
+      </Modal>, document.body)}
     </div>
   );
 }
