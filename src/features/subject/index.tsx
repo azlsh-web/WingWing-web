@@ -114,7 +114,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   // 풀이 중에 다른 곳(🏠·목차·📒·⚔️·⚙️)을 누르면 바로 가지 않고 "풀이를 나갈까요?"를 묻는다 — 어느 버튼이든 같은 팝업, 같은 기능
   const [leaveAsk, setLeaveAsk] = useState(false);
   const onCurrentQuiz = useCallback((quiz: Quiz | undefined, graded: boolean) => { setSolvingQuiz({ quiz, graded }); if (quiz) setFocusUnitId(quiz.nodeId); }, []);
-  // 🔍 관련 개념 보기: 누른 선지의 개념도 함께 비춘다(n = 같은 것을 다시 눌러도 다시 그 자리로). 폰은 개념 화면 전체로 넘어간다(open)
+  // 🔍 관련 개념 보기: 비추는 항목을 누른 선지의 개념으로 바꾼다(n = 같은 것을 다시 눌러도 다시 그 자리로). 폰은 개념 화면 전체로 넘어간다(open)
   const [lookState, setLook] = useState<{ quizId: Id; blockId: Id; n: number; open: boolean } | null>(null);
   const lookQuizId = solvingQuiz.quiz?.id;
   const onLook = (blockId: Id) => {
@@ -202,8 +202,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const solveOpenBook = tab !== 'notes' && side.kind === 'solve' && side.openBook !== undefined ? side.openBook : openBook;
   const blur2 = !solveOpenBook && !!solvingQuiz.quiz && !solvingQuiz.graded && !peekQuiz;
   const questionBlockIds = solvingQuiz.quiz ? quizBlockIds(solvingQuiz.quiz, snap.blocks) : [];
-  // 🔍로 고른 선지 개념을 맨 앞에 — Reading은 첫 항목으로 스크롤한다
-  const lookedBlockIds = look ? [look.blockId, ...questionBlockIds.filter((id) => id !== look.blockId)] : questionBlockIds;
+  // 강조는 한 번에 하나: 처음엔 문제가 묻는 항목, 🔍를 누르면 그 선지 항목으로 바뀐다
+  const lookedBlockIds = look ? [look.blockId] : questionBlockIds;
   const shownBlockIds = peekQuiz ? quizBlockIds(peekQuiz, snap.blocks) : solvingQuiz.quiz && (solveOpenBook || solvingQuiz.graded) ? lookedBlockIds : undefined;
   // 이어 풀기 버튼에 쓸 것: 그사이 지워진 문제는 빼고 센다
   const resumeLeft = resume ? resume.order.filter((id) => snap.quizzes.some((q) => q.id === id && !q.retired)) : [];
@@ -322,7 +322,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
           <>
             <main className="col col-2 col-scroll" inert={(mobileSolve && !phonePeek) || undefined}>
               {peekQuiz ? <Reading snap={snap} units={readUnits} title={snap.subject.name} mastery={mastery} urls={urls} activeUnitId={peekQuiz.nodeId} focusUnitId={peekQuiz.nodeId} onActiveUnit={onActiveUnit} listenHost={null} highlightBlockIds={quizBlockIds(peekQuiz, snap.blocks)} />
-                // 📒 오답노트에서 🔍를 누르면 2열이 문제 목록 대신 그 개념(문제 항목 + 누른 선지 항목 비춤)
+                // 📒 오답노트에서 🔍를 누르면 2열이 문제 목록 대신 그 개념(누른 항목 비춤)
                 : look && solvingQuiz.quiz ? <Reading snap={snap} units={readUnits} title={snap.subject.name} mastery={mastery} urls={urls} activeUnitId={solvingQuiz.quiz.nodeId} focusUnitId={solvingQuiz.quiz.nodeId} onActiveUnit={onActiveUnit} listenHost={null} highlightBlockIds={lookedBlockIds} /> : <Workbook snap={snap} units={unitsInScope(tree, selected ? [selected.id] : undefined)} title={`📒 ${selected?.label ?? snap.subject.name} 문제집`}
                 picked={notePick} onPick={(q) => setNotePick(q.id)} />}
             </main>
