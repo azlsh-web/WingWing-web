@@ -266,7 +266,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
         openIds={openIds}
         viewingId={tab === 'study' && tree.length > 0 ? activeUnit?.id ?? null : null}
         onSelect={(id) => guard(() => select(id))}
-        footer={
+        // 처리 중인 파일이 있을 때만 — 빈 칸이면 위 구분선만 남아 목차 아래에 가로선이 생긴다
+        footer={uploads.length > 0 &&
           <div className="toc-foot">
             {uploads.map((j) => (
               <p key={j.id} className="toc-upload" role="status">
