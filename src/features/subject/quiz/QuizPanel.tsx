@@ -108,6 +108,8 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
   const attempts = [...new Map([...snap.attempts, ...localAttempts].map((a) => [a.id, a])).values()];
   const quizzes = order.flatMap((id) => { const q = snap.quizzes.find((q) => q.id === id && !q.retired); return q ? [q] : []; });
   const quiz = quizzes[at];
+  // 정답 선지는 따로 '다시 볼 항목'을 저장하지 않는다(오답만) — 🔍는 문제가 묻는 항목으로 간다
+  const asked = quiz ? quizBlockIds(quiz, snap.blocks)[0] : undefined;
   const session = quiz ? sessions[quiz.id] : undefined;
   const rows = session ? attempts.filter((a) => a.solveId === session.solveId) : [];
   const correct = rows.some((a) => a.isCorrect);
@@ -307,15 +309,15 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
               const mine = rows.length > 0 && rows[0]!.isCorrect === ok;
               return <li key={String(ok)}><button className={`${ok ? 'ox-o' : 'ox-x'} ${mine ? 'is-hit' : ''}`} disabled={rows.length > 0} aria-pressed={mine} aria-label={ok ? '맞았어요' : '틀렸어요'} onClick={() => void choose(null, ok)}>{ok ? 'O' : 'X'}</button></li>;
             })}</ol></>}
-        </div> : quiz.format === 'ox' ? <OxChoices quiz={quiz} picked={rows[0]?.selectedChoice ?? null} answered={rows.length > 0} onPick={(i) => void choose(i, i === quiz.answerIndex)} explain={(m) => <Markdown markdown={m} resolveAsset={(k) => urls.get(k)} />} review={(id) => <LookButton blockId={id} onLook={onLook} />} />
+        </div> : quiz.format === 'ox' ? <OxChoices quiz={quiz} picked={rows[0]?.selectedChoice ?? null} answered={rows.length > 0} onPick={(i) => void choose(i, i === quiz.answerIndex)} explain={(m) => <Markdown markdown={m} resolveAsset={(k) => urls.get(k)} />} review={(id) => <LookButton blockId={id ?? asked} onLook={onLook} />} />
         : <ol className="solve-choices">{quiz.choices.map((c, i) => {
           const right = i === quiz.answerIndex;
           const mine = picked.has(i);
           const wrong = mine && !right;
-          return <li key={i}><button className={mark(answered, mine, right)} disabled={answered} aria-pressed={picked.has(i)} onClick={() => void choose(i, i === quiz.answerIndex)}><span className="solve-choice-no">{quiz.format === 'ox' ? c.text : i + 1}</span>{quiz.format !== 'ox' && <span>{c.text}</span>}</button>{(showAll || wrong) && c.explanation && <div className="solve-explanation"><Markdown markdown={c.explanation} resolveAsset={(k) => urls.get(k)} /><LookButton blockId={c.reviewBlockId} onLook={onLook} /></div>}</li>;
+          return <li key={i}><button className={mark(answered, mine, right)} disabled={answered} aria-pressed={picked.has(i)} onClick={() => void choose(i, i === quiz.answerIndex)}><span className="solve-choice-no">{quiz.format === 'ox' ? c.text : i + 1}</span>{quiz.format !== 'ox' && <span>{c.text}</span>}</button>{(showAll || wrong) && c.explanation && <div className="solve-explanation"><Markdown markdown={c.explanation} resolveAsset={(k) => urls.get(k)} /><LookButton blockId={c.reviewBlockId ?? asked} onLook={onLook} /></div>}</li>;
         })}</ol>}
         {/* 전체 해설이 정답 선지 해설과 같으면 두 번 보이지 않게 */}
-        {showAll && quiz.explanation && quiz.explanation.trim() !== (quiz.answerIndex == null ? undefined : quiz.choices[quiz.answerIndex]?.explanation?.trim()) && <div className="solve-overall"><span className={result ?? ''}>{result ? symbols[result] : ''}</span><Markdown markdown={quiz.explanation} resolveAsset={(k) => urls.get(k)} /><LookButton blockId={quizBlockIds(quiz, snap.blocks)[0]} onLook={onLook} /></div>}
+        {showAll && quiz.explanation && quiz.explanation.trim() !== (quiz.answerIndex == null ? undefined : quiz.choices[quiz.answerIndex]?.explanation?.trim()) && <div className="solve-overall"><span className={result ?? ''}>{result ? symbols[result] : ''}</span><Markdown markdown={quiz.explanation} resolveAsset={(k) => urls.get(k)} /><LookButton blockId={asked} onLook={onLook} /></div>}
         <Memo key={`memo-${quiz.id}`} quiz={quiz} snap={snap} />
         
       </article>}
@@ -359,14 +361,14 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
  * OX: 두 칸을 좌우로. 규칙은 oxTone 위 설명.
  * 해설은 두 칸 아래에 한 줄로(칸 밑에 붙이면 좌우 높이가 어긋난다) — 정답 먼저.
  */
-function OxChoices({ quiz, picked, answered, onPick, explain, review }: { quiz: Quiz; picked: number | null; answered: boolean; onPick: (i: number) => void; explain: (md: string) => ReactNode; review: (blockId: string) => ReactNode }) {
+function OxChoices({ quiz, picked, answered, onPick, explain, review }: { quiz: Quiz; picked: number | null; answered: boolean; onPick: (i: number) => void; explain: (md: string) => ReactNode; review: (blockId: string | undefined) => ReactNode }) {
   const notes = quiz.choices.map((c, i) => ({ c, i })).filter(({ c, i }) => answered && i === quiz.answerIndex && c.explanation);
   return <>
     <ol className="solve-choices is-ox">{quiz.choices.map((c, i) => {
       const right = i === quiz.answerIndex, mine = i === picked;
       return <li key={i}><button className={`${oxTone(c.text)} ${mark(answered, mine, right)}`} disabled={answered} aria-pressed={i === picked} aria-label={c.text} onClick={() => onPick(i)}>{c.text}</button></li>;
     })}</ol>
-    {notes.length > 0 && <div className="solve-ox-notes">{notes.map(({ c, i }) => <div key={i} className={oxTone(c.text)}><b aria-hidden>{c.text}</b><div className="solve-explanation">{explain(c.explanation)}{c.reviewBlockId && review(c.reviewBlockId)}</div></div>)}</div>}
+    {notes.length > 0 && <div className="solve-ox-notes">{notes.map(({ c, i }) => <div key={i} className={oxTone(c.text)}><b aria-hidden>{c.text}</b><div className="solve-explanation">{explain(c.explanation)}{review(c.reviewBlockId)}</div></div>)}</div>}
   </>;
 }
 
