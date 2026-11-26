@@ -28,7 +28,7 @@ export function SettingsButton({ open, onToggle }: { open: boolean; onToggle: ()
 }
 
 /** ⚙️ 설정 패널 (3열): 펫쌤 · 소리 · 출처 쪽 · 글씨 크기 · 계정(앱 셸이 넘김) · 사용법 */
-export function SettingsPanel({ onTheme, petOn, onPetOn, voice, voicesHere, onVoice, showSources, onSources, textScale, onTextScale, onHelp, onClose, account }: {
+export function SettingsPanel({ onTheme, petOn, onPetOn, voice, voicesHere, onVoice, showSources, onSources, textScale, onTextScale, onHelp, account }: {
   /** 테마를 고르면 계정에 저장 */
   onTheme?: (id: ThemeId) => void;
   /** 펫쌤 켜짐 = 설명 보이기 + 🎧 듣기 */
@@ -39,16 +39,13 @@ export function SettingsPanel({ onTheme, petOn, onPetOn, voice, voicesHere, onVo
   /** 글씨 크기 (이 기기) */
   textScale: number; onTextScale: (v: number) => void;
   onHelp: () => void;
-  onClose: () => void;
+  /** 닫기는 ⚙️를 다시 누르거나 바깥을 누른다 — 패널 안에 ✕·제목 줄은 두지 않는다 (사용자 2026-11-26) */
+  onClose?: () => void;
   /** 계정 칸(닉네임 · 관리자 모드 · 로그아웃) — 앱 셸이 넘긴다 */
   account?: ReactNode;
 }) {
   return (
     <section className="qp set-panel-wrap" aria-label="설정">
-      <header className="qp-head">
-        <div className="qp-title"><strong>⚙️ 설정</strong></div>
-        <button className="st-close" onClick={onClose} aria-label="설정 닫기">✕</button>
-      </header>
       <div className="pet-pop set-panel">
         <ThemePicker onPick={onTheme} />
         <hr />

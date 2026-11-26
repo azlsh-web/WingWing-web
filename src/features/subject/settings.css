@@ -25,7 +25,9 @@
 .set-float-backdrop { position: fixed; inset: 0; z-index: 80; border: 0; padding: 0; background: transparent; cursor: default; }
 .set-float { position: fixed; top: calc(var(--header-height) + var(--space-2)); right: var(--space-3); z-index: 81; width: min(360px, calc(100vw - 2 * var(--space-3))); max-height: calc(100dvh - var(--header-height) - 2 * var(--space-3)); overflow-y: auto; overscroll-behavior: contain; padding: var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface-2); box-shadow: var(--shadow-floating); }
 @media (max-width: 760px) {
-  /* 폰: 1행 아래(내용·막대 두 줄)에 붙는 시트 — 1행은 늘 보이고 ⚙️를 다시 누르면 닫힌다. 풀이 중에도 그 위에 열린다(DOM 순서가 뒤) */
-  .set-float-backdrop, .set-float { position: static; grid-row: 2 / -1; grid-column: 1; isolation: isolate; }
-  .set-float { align-self: end; width: auto; min-height: 0; max-height: 100%; border-bottom: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; box-shadow: var(--shadow-sheet); padding: var(--space-4) var(--space-3) calc(var(--space-4) + env(safe-area-inset-bottom, 0px)); background: var(--phone-glass-bg); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+  /* 폰: 목차·문제 판처럼 2행 전체를 쓰고 비친다(테마 투명도) — ⚙️를 다시 누르면 닫힌다. 풀이 중에도 그 위에 열린다(DOM 순서가 뒤) */
+  .set-float-backdrop, .set-float { position: static; grid-row: 2; grid-column: 1; isolation: isolate; }
+  .set-float { width: auto; min-height: 0; max-height: none; border: 0; border-radius: 0; box-shadow: none; padding: var(--space-4) var(--space-3); background: var(--phone-bar-bg); }
+  /* 그 밑 본문·풀이는 감춘다 — 글자가 겹치지 않게 */
+  .subject:has(> .set-float) .subject-grid { visibility: hidden; }
 }
