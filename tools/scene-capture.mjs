@@ -1,7 +1,7 @@
 // 장면 판 캡처: 헤드리스 Chrome(--remote-debugging-port=9334)에 붙어 장면마다 PC·폰 스크린샷을 남긴다.
 // 쓰는 법: chrome --headless=new --remote-debugging-port=9334 --user-data-dir=<임시> 를 띄우고, npm run dev 뒤
 //   node tools/scene-capture.mjs http://localhost:5173 <출력 폴더> [장면id,...]
-// 결과는 설계 지도(claude.ai/artifact/MFTXTBvgUN6CkZhmDqWcVk)의 장면 판 scenes/ 로 올린다.
+// 결과는 설계 지도(claude.ai/artifact/SXuvRuPoNHDceQS4Wcik3b)의 장면 판 scenes/ 로 올린다.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 

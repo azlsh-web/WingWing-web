@@ -1,13 +1,13 @@
 ---
 name: ww-board
-description: WingWing 실제 화면을 PC·폰으로 캡처해 기준 설계 지도 artifact(MFTXTBvgUN6CkZhmDqWcVk)의 "장면 판"에 장면별 데이터 흐름과 함께 올린다. 새 화면·흐름을 기획할 때, 마일스톤을 마칠 때, 또는 "장면 판", "보드로 보여 줘", "지도 갱신"이라고 할 때 쓴다.
+description: WingWing 실제 화면을 PC·폰으로 캡처해 기준 설계 지도 artifact(SXuvRuPoNHDceQS4Wcik3b)의 "장면 판"에 장면별 데이터 흐름과 함께 올린다. 새 화면·흐름을 기획할 때, 마일스톤을 마칠 때, 또는 "장면 판", "보드로 보여 줘", "지도 갱신"이라고 할 때 쓴다.
 ---
 
 # 장면 판 갱신
 
 사용자는 사이트를 하나씩 눌러 보기보다 **여러 장면을 한 판에 펼치고 장면 사이 데이터 흐름(입력 → 처리 → 저장 → 화면)**을 보고 싶어 한다. 판은 **기준 지도 하나**다. 새 artifact를 만들지 않는다.
 
-- 기준 지도: https://claude.ai/artifact/MFTXTBvgUN6CkZhmDqWcVk ("WingWing 설계 지도", 장면 판 장)
+- 기준 지도: https://claude.ai/artifact/SXuvRuPoNHDceQS4Wcik3b ("WingWing 설계 지도", 장면 판 장)
 - 매 작업마다 하지 않는다. 새 화면·흐름 기획 때, 마일스톤 끝에만.
 
 ## 1. 캡처
