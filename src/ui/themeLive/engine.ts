@@ -34,6 +34,10 @@ export type Scene = {
   tap?: (w: World, x: number, y: number) => void;
   /** 빈 곳을 꾹 눌렀을 때 (0.6초) */
   hold?: (w: World, x: number, y: number) => void;
+  /** 누르기 시작 (누르는 동안 무언가 키울 때) */
+  press?: (w: World, x: number, y: number) => void;
+  /** 손을 뗌 — cancel: 끌어서 글자를 고른 것 등 놀이가 아니었음 */
+  release?: (w: World, x: number, y: number, cancel: boolean) => void;
   resize?: (w: World) => void;
 };
 

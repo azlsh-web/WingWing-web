@@ -8,6 +8,8 @@ type Leaf = { x: number; y: number; vx: number; vy: number; s: number; rot: numb
 /** 누른 자리에서 부는 돌풍 — dir: 부는 쪽(1 오른쪽, -1 왼쪽) */
 type Swirl = { x: number; y: number; age: number; dir: number; streaks: { dy: number; len: number; bend: number; delay: number }[] };
 
+/** 바닥 낙엽 더미 최대 개수 (PC 기준) */
+const PILE = 240;
 const IMGS = ['autumn-maple-red', 'autumn-maple-orange', 'autumn-ginkgo', 'autumn-leaf-brown'];
 
 export const autumn: SceneMaker = (w0) => {
@@ -16,13 +18,13 @@ export const autumn: SceneMaker = (w0) => {
   const floor = (w: World) => w.H - (w.narrow ? 10 : 16);
   const newLeaf = (w: World, anywhere: boolean): Leaf => ({
     x: rnd(-40, w.W), y: anywhere ? rnd(0, w.H * 0.9) : -30, vx: rnd(-8, 8), vy: rnd(26, 48), s: rnd(16, 26), rot: rnd(0, 6), vr: rnd(-1.4, 1.4), ph: rnd(0, 6),
-    img: pick(IMGS), rest: 0, floor: rnd(0, 22),
+    img: pick(IMGS), rest: 0, floor: Math.random() ** 1.8 * 40, // 아래로 갈수록 빽빽한 더미
   });
   const resize = (w: World) => {
     air.length = 0; pile.length = 0;
     for (let i = 0; i < Math.round(16 * w.dense); i++) air.push(newLeaf(w, true));
-    // 처음부터 조금 쌓여 있게
-    for (let i = 0; i < Math.round(40 * w.dense); i++) { const l = newLeaf(w, true); l.x = rnd(0, w.W); l.y = floor(w) - l.floor; pile.push(l); }
+    // 처음부터 바닥에 수북이 (사용자 2026-11-26: 더 많은 낙엽이 밑에 가라앉아 있게)
+    for (let i = 0; i < Math.round(PILE * 0.85 * w.dense); i++) { const l = newLeaf(w, true); l.x = rnd(0, w.W); l.y = floor(w) - l.floor; pile.push(l); }
   };
   resize(w0);
 
@@ -50,7 +52,7 @@ export const autumn: SceneMaker = (w0) => {
         l.rot += l.vr * dt;
         if (l.y >= floor(w) - l.floor && l.vy > 0) {
           air.splice(i, 1); l.y = floor(w) - l.floor; l.rest = 0; pile.push(l);
-          if (pile.length > Math.round(90 * w.dense)) pile.shift();
+          if (pile.length > Math.round(PILE * w.dense)) pile.shift();
         } else if (l.x > w.W + 60 || l.x < -80 || l.y < -200) air.splice(i, 1);
       }
       while (air.length < Math.round(16 * w.dense)) air.push(newLeaf(w, false));

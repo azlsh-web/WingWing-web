@@ -1,7 +1,8 @@
 /**
  * 차분한 세 테마 — 공부 화면 본래 느낌을 해치지 않게 은은하게. 원이 퍼지는 효과는 쓰지 않는다(사용자: 대놓고 원이라 어색).
- * - 다크: 화면 전체에 느릿한 빛 덩어리, 반딧불이 마우스 곁을 천천히 맴돈다. 누르면 그 자리로 반딧불이 모여들어 은은히 밝아진다.
- * - 라이트: 커다란 빛 방울(보케)이 떠다니고, 마우스 뒤로 망토처럼 긴 빛 리본이 따라온다. 누르면 그 자리에 빛이 부드럽게 번졌다 사라진다.
+ * - 다크: 화면 전체에 느릿한 빛 덩어리. 반딧불(연두빛, 평소엔 흐리다 짧게 반짝)이 제멋대로 날고 마우스 곁을 맴돈다.
+ *         누르면 반딧불이 1초 안에 그 자리로 몰려와 맴돌며 다 같이 반짝인다.
+ * - 라이트: 커다란 빛 방울(보케)이 떠다니고, 마우스 뒤로 가는 빛 실이 짧게 따라온다. 누르면 무지개빛 반짝이가 톡 흩어진다.
  * - 종이: 왼쪽 위 창에서 햇살이 비스듬히 들고 먼지가 떠다닌다. 누르면 종이비행기가 접혀 날아간다.
  */
 import { type SceneMaker, type World, clamp, dist, dot, glow, mousePush, rnd } from './engine';
@@ -27,14 +28,13 @@ const drift = (w: World, m: Mote, dt: number, k = 1) => {
   if (m.y < -20) m.y = w.H + 20; if (m.y > w.H + 20) m.y = -20;
 };
 
-/** 0→1→0 으로 부드럽게 (번졌다 사라지는 빛) */
-const swell = (f: number) => Math.sin(Math.PI * clamp(f, 0, 1)) ** 2;
+type Fly = { x: number; y: number; vx: number; vy: number; hd: number; ph: number; rate: number; flash: number };
 
 export const dark: SceneMaker = (w0) => {
-  let flies: Mote[] = [], motes: Mote[] = [];
+  let flies: Fly[] = [], motes: Mote[] = [];
   let call: Bloom | null = null;
   const resize = (w: World) => {
-    flies = Array.from({ length: Math.round(16 * w.dense) }, () => ({ x: rnd(0, w.W), y: rnd(0, w.H), vx: 0, vy: 0, r: rnd(1.6, 2.6), ph: rnd(0, 6), c: '#fff6c8' }));
+    flies = Array.from({ length: Math.round(18 * w.dense) }, () => ({ x: rnd(0, w.W), y: rnd(w.H * 0.2, w.H), vx: 0, vy: 0, hd: rnd(0, 6), ph: rnd(0, 6), rate: rnd(0.25, 0.5), flash: 0 }));
     motes = Array.from({ length: Math.round(40 * w.dense) }, () => ({ x: rnd(0, w.W), y: rnd(0, w.H), vx: 0, vy: 0, r: rnd(0.5, 1.3), ph: rnd(0, 6), c: '#ffffff' }));
   };
   resize(w0);
@@ -42,52 +42,69 @@ export const dark: SceneMaker = (w0) => {
     resize,
     step(w, dt) {
       const m = w.mouse;
-      if (call) { call.age += dt; if (call.age > 4) call = null; }
+      if (call) { call.age += dt; if (call.age > 3.2) call = null; }
       for (const f of flies) {
-        // 가고 싶은 곳: 부른 자리 > 마우스 곁 > 제자리에서 맴돌기
-        const tx = call ? call.x : m.on ? m.x : null, ty = call ? call.y : m.on ? m.y : null;
+        // 반딧불: 제멋대로 방향을 틀며 날다가, 가끔 짧게 반짝 (평소엔 거의 꺼져 있다)
+        f.hd += rnd(-2.5, 2.5) * dt;
+        let sp = 34;
+        let tx: number | null = null, ty: number | null = null;
+        if (call) { tx = call.x; ty = call.y; sp = clamp(dist(f.x, f.y, call.x, call.y) * 2.4, 90, 900); } // 멀수록 빨리 — 1초 안팎이면 다 모인다
+        else if (m.on && dist(f.x, f.y, m.x, m.y) < 260) { tx = m.x; ty = m.y; sp = 60; }
         if (tx !== null && ty !== null) {
-          const dx = tx - f.x, dy = ty - f.y, d = Math.hypot(dx, dy) || 1;
-          const want = (call ? 18 : 60) + (f.ph % 1) * (call ? 40 : 80);
-          if (d < (call ? 520 : 300)) {
-            const pull = clamp((d - want) * 0.35, -40, 40), orbit = 22;
-            f.vx += ((dx / d) * pull - (dy / d) * orbit - f.vx) * dt * 0.7;
-            f.vy += ((dy / d) * pull + (dx / d) * orbit - f.vy) * dt * 0.7;
-          }
+          const d = dist(f.x, f.y, tx, ty);
+          const want = call ? 14 + (f.ph % 1) * 46 : 50 + (f.ph % 1) * 70;
+          // 가까이 오면 그 둘레를 맴돈다
+          const to = Math.atan2(ty - f.y, tx - f.x) + (d < want ? Math.PI * 0.55 : 0);
+          let diff = to - f.hd; while (diff > Math.PI) diff -= Math.PI * 2; while (diff < -Math.PI) diff += Math.PI * 2;
+          f.hd += diff * Math.min(1, dt * (call ? 6 : 2));
+          if (d < want) sp *= 0.5;
         }
-        f.vx *= Math.exp(-0.4 * dt); f.vy *= Math.exp(-0.4 * dt);
-        f.x += (f.vx + Math.sin(w.t * 0.5 + f.ph * 3) * 10) * dt; f.y += (f.vy + Math.cos(w.t * 0.45 + f.ph * 2) * 9) * dt;
-        f.x = clamp(f.x, -10, w.W + 10); f.y = clamp(f.y, -10, w.H + 10);
+        const k = Math.min(1, dt * (call ? 8 : 3));
+        f.vx += (Math.cos(f.hd) * sp - f.vx) * k; f.vy += (Math.sin(f.hd) * sp - f.vy) * k;
+        f.x += f.vx * dt; f.y += f.vy * dt;
+        if (f.x < -20 || f.x > w.W + 20 || f.y < -20 || f.y > w.H + 20) f.hd += Math.PI;
+        f.x = clamp(f.x, -20, w.W + 20); f.y = clamp(f.y, -20, w.H + 20);
+        // 깜빡임: 부르면 다 같이 빨리 반짝
+        f.ph += dt * f.rate * (call ? 3 : 1);
+        f.flash = Math.max(0, Math.sin(f.ph * Math.PI * 2)) ** 6;
+        if (call && call.age < 0.15) f.ph = Math.round(f.ph) - 0.25; // 다 같이 한 번 번쩍
       }
       for (const mo of motes) drift(w, mo, dt);
     },
     back(g, w) {
       blobs(g, w, ['rgb(70 90 160 / 0.5)', 'rgb(110 70 150 / 0.4)', 'rgb(40 110 120 / 0.4)'], 0.35);
-      for (const mo of motes) dot(g, mo.x, mo.y, mo.r, mo.c, 0.15 + 0.2 * Math.sin(w.t + mo.ph));
-      if (call) glow(g, call.x, call.y, 160, 'rgb(255 236 160 / 0.35)', swell(call.age / 4));
+      for (const mo of motes) dot(g, mo.x, mo.y, mo.r, mo.c, 0.12 + 0.15 * Math.sin(w.t + mo.ph));
     },
-    front(g, w) {
+    front(g) {
       for (const f of flies) {
-        // 부른 자리 가까이 모인 반딧불은 더 밝게
-        const near = call ? clamp(1 - dist(f.x, f.y, call.x, call.y) / 160, 0, 1) * swell(call.age / 4) : 0;
-        const a = clamp(0.4 + 0.5 * Math.max(0, Math.sin(w.t * 2 + f.ph * 5)) + near * 0.5, 0, 1);
-        glow(g, f.x, f.y, 14 + near * 10, 'rgb(255 240 150 / 0.6)', a * 0.7);
-        dot(g, f.x, f.y, f.r, f.c, a);
+        const a = 0.12 + f.flash * 0.88;
+        glow(g, f.x, f.y, 8 + f.flash * 22, 'rgb(190 255 110 / 0.75)', a);
+        dot(g, f.x, f.y, 1.4 + f.flash * 0.8, f.flash > 0.3 ? '#f4ffc0' : '#c8e88a', 0.35 + f.flash * 0.65);
       }
     },
     tap(_w, x, y) { call = { x, y, age: 0 }; },
   };
 };
 
+type Spark = { x: number; y: number; vx: number; vy: number; age: number; life: number; c: string; s: number; rot: number };
+
 export const light: SceneMaker = (w0) => {
   let bokeh: Mote[] = [];
-  const blooms: Bloom[] = [];
-  /** 망토 리본: 마우스가 지나간 자리 (최근 것이 앞) */
+  const sparks: Spark[] = [];
+  /** 꼬리: 마우스가 지나간 자리 (최근 것이 앞) — 가는 실처럼 짧게 */
   const trail: { x: number; y: number; age: number }[] = [];
   const COLS = ['rgb(120 160 255 / 0.5)', 'rgb(180 150 255 / 0.45)', 'rgb(120 220 210 / 0.45)', 'rgb(255 190 150 / 0.4)'];
-  const LIFE = 0.9;
+  const RAINBOW = ['#ff8fb1', '#ffc46b', '#fff07a', '#7be3a6', '#6fc3ff', '#a98bff'];
+  const LIFE = 0.35;
   const resize = (w: World) => { bokeh = Array.from({ length: Math.round(10 * w.dense) + 3 }, (_, i) => ({ x: rnd(0, w.W), y: rnd(0, w.H), vx: 0, vy: 0, r: rnd(40, 110), ph: rnd(0, 6), c: COLS[i % COLS.length]! })); };
   resize(w0);
+  /** 네 갈래 반짝임 */
+  const star = (g: CanvasRenderingContext2D, x: number, y: number, s: number, rot: number, c: string, a: number) => {
+    g.save(); g.translate(x, y); g.rotate(rot); g.globalAlpha = clamp(a, 0, 1); g.fillStyle = c;
+    g.beginPath();
+    for (let i = 0; i < 8; i++) { const r = i % 2 ? s * 0.22 : s, an = (i * Math.PI) / 4; g.lineTo(Math.cos(an) * r, Math.sin(an) * r); }
+    g.closePath(); g.fill(); g.restore();
+  };
   return {
     resize,
     step(w, dt) {
@@ -95,46 +112,39 @@ export const light: SceneMaker = (w0) => {
       const m = w.mouse;
       for (const p of trail) p.age += dt;
       while (trail.length && trail[trail.length - 1]!.age > LIFE) trail.pop();
-      if (m.on) {
-        const h = trail[0];
-        if (!h || dist(h.x, h.y, m.x, m.y) > 3) trail.unshift({ x: m.x, y: m.y, age: 0 });
+      if (m.on) { const h = trail[0]; if (!h || dist(h.x, h.y, m.x, m.y) > 2) trail.unshift({ x: m.x, y: m.y, age: 0 }); }
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const p = sparks[i]!;
+        p.age += dt; p.vx *= Math.exp(-2.2 * dt); p.vy = p.vy * Math.exp(-2.2 * dt) + 30 * dt;
+        p.x += p.vx * dt; p.y += p.vy * dt; p.rot += dt * 2;
+        if (p.age > p.life) sparks.splice(i, 1);
       }
-      for (const b of blooms) b.age += dt;
-      while (blooms[0] && blooms[0].age > 2.4) blooms.shift();
     },
     back(g, w) {
       blobs(g, w, ['rgb(200 215 255 / 0.9)', 'rgb(230 210 255 / 0.8)', 'rgb(205 240 235 / 0.8)'], 0.5);
       for (const b of bokeh) glow(g, b.x, b.y, b.r, b.c, 0.35 + 0.1 * Math.sin(w.t * 0.8 + b.ph));
     },
     front(g) {
-      // 빛 번짐: 크기가 커지며 밝아졌다 사라진다 (테두리 없는 부드러운 빛)
-      for (const b of blooms) {
-        const f = b.age / 2.4;
-        glow(g, b.x, b.y, 60 + 120 * Math.sqrt(f), 'rgb(140 170 255 / 0.5)', swell(f) * 0.8);
+      // 가는 빛 실: 머리는 2px, 꼬리로 갈수록 가늘고 옅게
+      g.lineCap = 'round';
+      for (let i = 1; i < trail.length; i++) {
+        const p = trail[i - 1]!, q = trail[i]!, f = 1 - q.age / LIFE;
+        g.strokeStyle = `rgb(90 120 255 / ${0.45 * f})`; g.lineWidth = 0.5 + 1.8 * f;
+        g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); g.stroke();
       }
-      // 망토: 앞은 넓고 꼬리로 갈수록 가늘고 옅게
-      if (trail.length > 2) {
-        const left: [number, number][] = [], right: [number, number][] = [];
-        for (let i = 0; i < trail.length; i++) {
-          const p = trail[i]!, q = trail[Math.min(trail.length - 1, i + 1)]!, o = trail[Math.max(0, i - 1)]!;
-          let nx = -(q.y - o.y), ny = q.x - o.x; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
-          const f = 1 - p.age / LIFE, wd = 14 * f * f * Math.min(1, i / 4 + 0.25);
-          left.push([p.x + nx * wd, p.y + ny * wd]); right.push([p.x - nx * wd, p.y - ny * wd]);
-        }
-        const head = trail[0]!, tail = trail[trail.length - 1]!;
-        const gr = g.createLinearGradient(head.x, head.y, tail.x, tail.y);
-        gr.addColorStop(0, 'rgb(90 130 255 / 0.32)'); gr.addColorStop(0.5, 'rgb(170 140 255 / 0.18)'); gr.addColorStop(1, 'rgb(170 140 255 / 0)');
-        g.fillStyle = gr;
-        g.beginPath();
-        left.forEach(([x, y], i) => { if (i) g.lineTo(x, y); else g.moveTo(x, y); });
-        for (let i = right.length - 1; i >= 0; i--) g.lineTo(right[i]![0], right[i]![1]);
-        g.closePath(); g.fill();
+      for (const p of sparks) {
+        const f = p.age / p.life, tw = 0.6 + 0.4 * Math.sin(p.age * 18 + p.rot * 3);
+        star(g, p.x, p.y, p.s * (1 - f * 0.5), p.rot, p.c, (1 - f) * tw);
       }
+      g.globalAlpha = 1;
     },
     tap(_w, x, y) {
-      blooms.push({ x, y, age: 0 });
-      if (blooms.length > 4) blooms.shift();
-      for (const b of bokeh) { const d = dist(b.x, b.y, x, y) || 1; if (d < 260) { b.vx += ((b.x - x) / d) * 30; b.vy += ((b.y - y) / d) * 30; } }
+      // 무지개빛 반짝이가 톡 흩어진다
+      for (let i = 0; i < 20; i++) {
+        const a = rnd(0, Math.PI * 2), s = rnd(60, 190);
+        sparks.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 40, age: 0, life: rnd(0.7, 1.2), c: RAINBOW[i % RAINBOW.length]!, s: rnd(7, 13), rot: rnd(0, 6) });
+      }
+      while (sparks.length > 80) sparks.shift();
     },
   };
 };

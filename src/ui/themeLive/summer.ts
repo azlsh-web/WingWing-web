@@ -1,6 +1,7 @@
 /**
  * 여름 — 바닷가. 하늘·수평선·바다, 맨 아래 모래사장으로 파도가 밀려왔다 빠진다. 해는 오른쪽 위.
- * 놀이: 물수제비. 누르면 모래사장 쪽에서 납작한 돌이 그 방향 바다로 날아가 몇 번 통통 튀고 가라앉는다.
+ * 놀이: 물수제비. 누르면 그 자리에서 납작한 돌이 날아가 가까운 화면 가장자리 쪽 바다를 옆으로 통통 튀고 가라앉는다.
+ *       (가운데 개념 박스에 가리지 않게 옆 패널 쪽으로 — 사용자 2026-11-26) 물결·물보라는 박스 위에도 보이게 앞에 그린다.
  *       물 위로 마우스를 훑으면 잔물결이 인다.
  */
 import { type Bit, type SceneMaker, type World, burstBits, clamp, drawBits, glow, rnd, sprite, stepBits } from './engine';
@@ -48,7 +49,7 @@ export const summer: SceneMaker = (w0) => {
       if (m.on && m.y > hz(w) && m.y < shore(w) && Math.hypot(m.vx, m.vy) > 80 && lastRipple > 0.12) { lastRipple = 0; ripple(m.x, m.y, 0.6); }
       for (let i = stones.length - 1; i >= 0; i--) {
         const s = stones[i]!;
-        s.k += dt * (s.seg === 0 ? 2.2 : 3.2 + s.seg * 0.5);
+        s.k += dt * (s.seg === 0 ? 2.4 : 2.8 + s.seg * 0.6);
         if (s.k < 1) continue;
         s.k = 0; s.seg++;
         const p = s.pts[s.seg];
@@ -111,6 +112,9 @@ export const summer: SceneMaker = (w0) => {
       g.beginPath();
       for (let x = 0; x <= W + 16; x += 16) { const y = wash(w, x); if (x) g.lineTo(x, y); else g.moveTo(x, y); }
       g.stroke();
+      g.globalAlpha = 1;
+    },
+    front(g, w) {
       // 물수제비 물결 — 원근으로 납작한 타원
       for (const r of ripples) {
         const f = r.age / 2.2, d = depth(w, r.y), R = (8 + 46 * f) * (0.3 + d) * r.r;
@@ -118,14 +122,12 @@ export const summer: SceneMaker = (w0) => {
         g.beginPath(); g.ellipse(r.x, r.y, R, R * (0.18 + d * 0.12), 0, 0, Math.PI * 2); g.stroke();
       }
       g.globalAlpha = 1;
-    },
-    front(g, w) {
       for (const s of stones) {
         const a = s.pts[s.seg], b = s.pts[s.seg + 1];
         if (!a || !b) continue;
         const x = a[0] + (b[0] - a[0]) * s.k, yLine = a[1] + (b[1] - a[1]) * s.k;
-        const d = depth(w, yLine), hop = s.seg === 0 ? 120 : (34 * (0.3 + d)) / (s.seg * 0.6 + 0.6);
-        const y = yLine - Math.sin(s.k * Math.PI) * hop, sz = 3 + 6 * Math.max(d, s.seg === 0 ? 1 - s.k * 0.5 : 0);
+        const d = depth(w, yLine), hop = s.seg === 0 ? 70 : (34 * (0.3 + d)) / (s.seg * 0.6 + 0.6);
+        const y = yLine - Math.sin(s.k * Math.PI) * hop, sz = 4 + 5 * d;
         g.save(); g.translate(x, y); g.rotate(s.spin + s.k * 6);
         g.fillStyle = '#7d8a94'; g.beginPath(); g.ellipse(0, 0, sz, sz * 0.55, 0, 0, Math.PI * 2); g.fill();
         g.fillStyle = 'rgb(255 255 255 / 0.35)'; g.beginPath(); g.ellipse(-sz * 0.3, -sz * 0.15, sz * 0.4, sz * 0.18, 0, 0, Math.PI * 2); g.fill();
@@ -134,16 +136,17 @@ export const summer: SceneMaker = (w0) => {
       drawBits(g, bits, w);
     },
     tap(w, x, y) {
-      // 모래사장에서 누른 쪽 바다로 던진다. 바다를 눌렀으면 그 자리까지, 아니면 수평선 가까이까지
+      // 누른 자리에서 던져, 가까운 가장자리 쪽 바다 위를 옆으로 튄다 (튈수록 간격이 짧아진다)
       const y0 = hz(w), ys = shore(w);
-      const target = y > y0 && y < ys ? y : y0 + (ys - y0) * 0.12;
-      const n = Math.round(rnd(3, 7));
-      const sx = clamp(x + rnd(-80, 80), 20, w.W - 20);
-      const pts: [number, number][] = [[sx, w.H + 10]];
+      const dir = x < w.W / 2 ? -1 : 1;
+      const lane = y > y0 + 10 && y < ys - 6 ? y : rnd(y0 + (ys - y0) * 0.35, ys - 14);
+      const room = dir < 0 ? x : w.W - x;
+      const n = Math.round(rnd(4, 7));
+      let gap = Math.max(60, room * 0.42), px = x;
+      const pts: [number, number][] = [[x, y]];
       for (let i = 0; i < n; i++) {
-        // 첫 번째는 물가 가까이, 뒤로 갈수록 간격이 좁아진다
-        const f = 1 - (1 - (i + 1) / n) ** 1.6;
-        pts.push([sx + (x - sx) * f + rnd(-6, 6), ys - 12 - (ys - 12 - target) * f]);
+        px += dir * gap; gap *= 0.72;
+        pts.push([px, lane + rnd(-4, 4) - i * 2]);
       }
       stones.push({ pts, seg: 0, k: 0, spin: rnd(0, 6) });
       if (stones.length > 4) stones.shift();

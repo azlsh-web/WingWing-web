@@ -125,20 +125,24 @@ export function ThemeLive() {
       const el = e.target instanceof Element ? e.target : null;
       if (el?.closest(BLOCK) || pointy(el)) return;
       down = { x: e.clientX, y: e.clientY, t: performance.now() };
+      scene.press?.(w, e.clientX, e.clientY);
       if (scene.hold) { const x = e.clientX, y = e.clientY; holdTimer = window.setTimeout(() => { if (down) { down = null; scene.hold?.(w, x, y); } }, 600); }
     };
     const onUp = (e: PointerEvent) => {
       window.clearTimeout(holdTimer);
       const d = down; down = null;
+      const cancel = !d || e.type !== 'pointerup' || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6;
       if (e.pointerType !== 'mouse') onLeave();
-      if (!d || e.type !== 'pointerup' || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6) return;
+      if (!d) return;
+      if (cancel) { scene.release?.(w, e.clientX, e.clientY, true); return; }
       // 펜 자국을 누르면 펜 도구줄이 뜬다 — 그때는 놀이를 하지 않는다 (도구줄은 한 박자 뒤에 뜬다)
       window.setTimeout(() => {
-        if (window.getSelection()?.toString() || document.querySelector('.pen-bar')) return;
-        scene.tap?.(w, d.x, d.y);
+        const no = !!window.getSelection()?.toString() || !!document.querySelector('.pen-bar');
+        if (!no) scene.tap?.(w, d.x, d.y);
+        scene.release?.(w, d.x, d.y, no);
       }, 70);
     };
-    const onMoveCancel = (e: PointerEvent) => { if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) { down = null; window.clearTimeout(holdTimer); } };
+    const onMoveCancel = (e: PointerEvent) => { if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) { down = null; window.clearTimeout(holdTimer); scene.release?.(w, e.clientX, e.clientY, true); } };
     const onResize = () => { measure(); scene.resize?.(w); if (!running()) start(); };
 
     start();

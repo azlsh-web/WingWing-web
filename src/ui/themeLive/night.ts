@@ -2,7 +2,8 @@
  * 밤하늘 — 오로라가 일렁이고 달이 떠 있다.
  * 놀이: 별자리 그리기 (사용자 2026-11-26).
  *   누르는 곳마다 별이 찍히고 바로 앞 별과 빛나는 선으로 이어진다.
- *   첫 별 가까이를 누르면 고리가 닫히며, 또는 3초 동안 안 누르면 그대로 별자리가 완성돼 반짝인 뒤 천천히 사라진다.
+ *   2개 이상 찍고 잠깐(1.5초) 손을 멈추면 찍은 별들이 고리로 이어지며 반짝 터진다. 첫 별 가까이를 눌러도 바로 완성.
+ *   터진 뒤 잔상은 짧게(약 2초).
  *   꾹 누르면 별똥별이 쏟아진다.
  */
 import { type Bit, type SceneMaker, type World, burstBits, clamp, clear, dist, dot, drawBits, glow, rnd, sprite, stepBits } from './engine';
@@ -11,8 +12,8 @@ type Pt = { x: number; y: number; age: number };
 type Shoot = { x: number; y: number; vx: number; vy: number; age: number };
 type Done = { pts: Pt[]; closed: boolean; age: number };
 
-const WAIT = 3;
-const FADE = 9;
+const WAIT = 1.5;
+const FADE = 2.2;
 
 export const night: SceneMaker = (w0) => {
   let dust: { x: number; y: number; r: number; ph: number }[] = [];
@@ -28,8 +29,12 @@ export const night: SceneMaker = (w0) => {
 
   const finish = (closed: boolean) => {
     if (chain.length >= 2) {
-      done.push({ pts: chain, closed, age: 0 });
-      for (const p of chain) burstBits(bits, p.x, p.y, 6, { speed: [30, 110], sizes: [7, 11], imgs: ['night-star'], grav: 20, life: 1.2 });
+      // 2개면 선 하나, 3개 이상이면 고리로 닫는다
+      done.push({ pts: chain, closed: closed || chain.length >= 3, age: 0 });
+      for (const p of chain) {
+        burstBits(bits, p.x, p.y, 8, { speed: [60, 190], sizes: [7, 12], imgs: ['night-star'], grav: 40, life: 1.1 });
+        burstBits(bits, p.x, p.y, 10, { speed: [40, 160], sizes: [1, 2.2], color: '#fff3c4', grav: 30, life: 0.9 });
+      }
     }
     chain = [];
     while (done.length > 5) done.shift();
@@ -89,11 +94,12 @@ export const night: SceneMaker = (w0) => {
       const { t } = w;
       // 완성된 별자리: 반짝 → 천천히 사라짐
       for (const d of done) {
-        const flash = Math.max(0, 1 - d.age / 0.6), a = clamp((FADE - d.age) / 4, 0, 1);
+        // 0.35초 번쩍 → 별은 터져 사라지고 선만 잠깐 남았다 사라진다
+        const flash = Math.max(0, 1 - d.age / 0.35), a = clamp((FADE - d.age) / 1.4, 0, 1);
         line(g, d.pts, d.closed, a * (0.55 + flash * 0.45), 1.6 + flash * 2);
         for (const p of d.pts) {
-          glow(g, p.x, p.y, 26, 'rgb(255 220 120 / 0.7)', a * (0.4 + flash * 0.6));
-          sprite(g, w.img('night-star'), p.x, p.y, 16 + flash * 8, t * 0.3, a);
+          glow(g, p.x, p.y, 26 + flash * 30, 'rgb(255 220 120 / 0.7)', a * (0.2 + flash * 0.8));
+          if (flash > 0) sprite(g, w.img('night-star'), p.x, p.y, 16 + flash * 14, t * 0.3, flash);
         }
       }
       // 그리는 중

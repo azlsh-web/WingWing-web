@@ -1,15 +1,16 @@
 /**
- * 겨울 — 눈이 내려 바닥에 소복이 쌓이고, 화면 맨 위 가장자리에 고드름이 천천히 자란다.
- * 놀이: 마우스는 따뜻해서 가까이 온 눈송이가 녹고, 쌓인 눈을 쓸면 흩날린다.
- *       고드름을 스치면 똑 부러져 떨어지고(바닥에 닿으면 와장창), 누르면 눈덩이를 던져 퍽!
+ * 겨울 — 눈이 내려 바닥에 소복이 쌓이고, 화면 맨 위 가장자리에 고드름이 금방금방 자란다.
+ * 놀이: 마우스는 따뜻해서 가까이 온 눈송이가 녹고, 쌓인 눈을 쓸면 흩날린다. 고드름을 스치면 똑 부러져 떨어진다.
+ *       꾹 누르고 있으면 그 자리에서 눈덩이가 점점 커지고, 떼면 위로 날아가 고드름을 맞혀 부순다(클수록 많이).
  */
-import { type Bit, type SceneMaker, type World, burstBits, clamp, dist, drawBits, glow, pick, rnd, speed, sprite, stepBits } from './engine';
+import { type Bit, type SceneMaker, type World, burstBits, clamp, dist, drawBits, pick, rnd, speed, sprite, stepBits } from './engine';
 
 type Flake = { x: number; y: number; vy: number; s: number; rot: number; ph: number; img: string; melt: number };
-type Ball = { x0: number; y0: number; x1: number; y1: number; age: number; dur: number };
+/** 눈덩이: 누르는 동안 r이 커지고(held), 떼면 위로 날아간다 */
+type Ball = { x: number; y: number; r: number; vy: number; spin: number };
 /** 고드름: len이 maxLen까지 천천히 자라고, 부러지면 0부터 다시 */
 type Icicle = { x: number; wd: number; len: number; maxLen: number; drip: number };
-type Shard = { x: number; y: number; vy: number; wd: number; len: number; rot: number; vr: number };
+type Shard = { x: number; y: number; vx: number; vy: number; wd: number; len: number; rot: number; vr: number };
 
 const COL = 6;
 
@@ -27,7 +28,17 @@ function icicle(g: CanvasRenderingContext2D, x: number, y: number, wd: number, l
 }
 const FLAKES = ['winter-snowflake-1', 'winter-snowflake-2'];
 
+/** 눈덩이 — 아래쪽에 옅은 그늘, 굴린 자국 */
+function snowball(g: CanvasRenderingContext2D, b: Ball) {
+  const gr = g.createRadialGradient(b.x - b.r * 0.35, b.y - b.r * 0.4, b.r * 0.1, b.x, b.y, b.r);
+  gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.75, '#f1f7fc'); gr.addColorStop(1, '#cfe1f0');
+  g.fillStyle = gr; g.beginPath(); g.arc(b.x, b.y, b.r, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = 'rgb(170 200 225 / 0.5)'; g.lineWidth = 1;
+  for (let k = 0; k < 3; k++) { const a = b.spin + k * 2.1; g.beginPath(); g.arc(b.x, b.y, b.r * 0.6, a, a + 0.7); g.stroke(); }
+}
+
 export const winter: SceneMaker = (w0) => {
+  let held: Ball | null = null;
   const flakes: Flake[] = [], balls: Ball[] = [], bits: Bit[] = [], icicles: Icicle[] = [], shards: Shard[] = [];
   const stars: { x: number; y: number; ph: number }[] = [];
   let snow: number[] = [];
@@ -39,10 +50,10 @@ export const winter: SceneMaker = (w0) => {
     snow = Array.from({ length: Math.ceil(w.W / COL) + 1 }, (_, i) => 6 + Math.sin(i * 0.08) * 3);
     flakes.length = 0; icicles.length = 0; stars.length = 0;
     for (let i = 0; i < Math.round(34 * w.dense); i++) flakes.push(newFlake(w, true));
-    // 고드름: 맨 위 가장자리를 따라 크기가 들쭉날쭉 (짧게 — 본문을 가리지 않게)
-    for (let x = rnd(4, 20); x < w.W; x += rnd(14, 34)) {
-      const maxLen = rnd(10, w.narrow ? 30 : 46) * (Math.random() < 0.2 ? 1.4 : 1);
-      icicles.push({ x, wd: rnd(5, 10), len: maxLen * rnd(0.6, 1), maxLen, drip: rnd(2, 9) });
+    // 고드름: 맨 위 가장자리를 따라 크기가 들쭉날쭉, 가끔 아주 긴 것
+    for (let x = rnd(4, 20); x < w.W; x += rnd(16, 38)) {
+      const maxLen = rnd(w.narrow ? 16 : 28, w.narrow ? 50 : 90) * (Math.random() < 0.2 ? 1.5 : 1);
+      icicles.push({ x, wd: rnd(8, 16) * (w.narrow ? 0.8 : 1), len: maxLen * rnd(0.5, 1), maxLen, drip: rnd(2, 9) });
     }
     for (let i = 0; i < Math.round(8 * w.dense); i++) stars.push({ x: rnd(0, w.W), y: rnd(w.H * 0.15, w.H * 0.6), ph: rnd(0, 6) });
   };
@@ -82,28 +93,42 @@ export const winter: SceneMaker = (w0) => {
       }
       // 고드름: 자라고, 끝에서 물방울이 똑, 마우스로 스치면 부러진다
       for (const ic of icicles) {
-        ic.len = Math.min(ic.maxLen, ic.len + dt * 1.2);
+        ic.len = Math.min(ic.maxLen, ic.len + dt * 12);
         ic.drip -= dt;
         if (ic.drip <= 0) { ic.drip = rnd(4, 12); if (ic.len > 10) bits.push({ x: ic.x, y: ic.len, vx: 0, vy: 20, size: 2.2, rot: 0, vr: 0, age: 0, life: 1.6, grav: 600, drag: 0, color: 'rgb(140 195 235 / 0.9)' }); }
         if (m.on && ic.len > 8 && Math.abs(m.x - ic.x) < ic.wd && m.y < ic.len + 4 && speed(m) > 60) {
-          shards.push({ x: ic.x, y: 0, vy: 0, wd: ic.wd, len: ic.len, rot: 0, vr: rnd(-2, 2) });
+          shards.push({ x: ic.x, y: 0, vx: 0, vy: 0, wd: ic.wd, len: ic.len, rot: 0, vr: rnd(-2, 2) });
           ic.len = 0;
         }
       }
       for (let i = shards.length - 1; i >= 0; i--) {
         const sh = shards[i]!;
-        sh.vy += 900 * dt; sh.y += sh.vy * dt; sh.rot += sh.vr * dt;
+        sh.vy += 900 * dt; sh.y += sh.vy * dt; sh.x += sh.vx * dt; sh.rot += sh.vr * dt;
         if (sh.y + sh.len > top(w, sh.x)) {
           burstBits(bits, sh.x, top(w, sh.x), 10, { speed: [60, 180], up: 140, sizes: [1, 2.6], colors: ['#ffffff', '#cfe8fa', '#a9d4f2'], grav: 500, life: 0.8 });
           shards.splice(i, 1);
         }
       }
+      // 누르고 있는 눈덩이는 점점 커진다
+      if (held) {
+        held.r = Math.min(w.narrow ? 30 : 44, held.r + dt * 20);
+        held.spin += dt * 2;
+        if (Math.random() < dt * 20) burstBits(bits, held.x + rnd(-held.r, held.r), held.y + held.r * 0.8, 1, { speed: [10, 40], up: 30, sizes: [1, 2], color: '#ffffff', grav: 200, life: 0.5 });
+      }
+      // 던진 눈덩이: 위로 날아가며 닿는 고드름을 부순다
       for (let i = balls.length - 1; i >= 0; i--) {
         const b = balls[i]!;
-        b.age += dt;
-        if (b.age >= b.dur) {
-          burstBits(bits, b.x1, b.y1, 18, { speed: [60, 220], sizes: [1.5, 4], colors: ['#ffffff', '#e6f3ff'], grav: 300, life: 1.1 });
-          burstBits(bits, b.x1, b.y1, 4, { speed: [40, 120], sizes: [10, 16], imgs: FLAKES, grav: 80, life: 1.2 });
+        b.vy += 500 * dt; b.y += b.vy * dt; b.spin += dt * 6;
+        for (const ic of icicles) {
+          if (ic.len > 4 && Math.abs(ic.x - b.x) < b.r + ic.wd / 2 && b.y - b.r < ic.len) {
+            shards.push({ x: ic.x, y: 0, vx: (ic.x - b.x) * rnd(4, 8), vy: rnd(-260, -80), wd: ic.wd, len: ic.len, rot: 0, vr: rnd(-6, 6) });
+            burstBits(bits, ic.x, ic.len * 0.6, 5, { speed: [60, 160], sizes: [1, 2.4], colors: ['#ffffff', '#cfe8fa'], grav: 400, life: 0.7 });
+            ic.len = 0;
+          }
+        }
+        if (b.y - b.r < 8 || b.vy > 0) {
+          burstBits(bits, b.x, Math.max(b.y, b.r), Math.round(10 + b.r), { speed: [60, 240], sizes: [1.5, 4], colors: ['#ffffff', '#e6f3ff'], grav: 380, life: 1.1 });
+          burstBits(bits, b.x, Math.max(b.y, b.r), 4, { speed: [40, 120], sizes: [10, 16], imgs: FLAKES, grav: 80, life: 1.2 });
           balls.splice(i, 1);
         }
       }
@@ -143,19 +168,18 @@ export const winter: SceneMaker = (w0) => {
         if (f.melt > 0.6) { g.fillStyle = 'rgb(120 180 230 / 0.7)'; g.beginPath(); g.ellipse(f.x, f.y, 2, 3.4, 0, 0, Math.PI * 2); g.fill(); }
         else sprite(g, w.img(f.img), f.x, f.y, f.s * (1 - f.melt * 0.8), f.rot, 0.9 * (1 - f.melt * 0.5));
       }
-      for (const b of balls) {
-        const k = b.age / b.dur, x = b.x0 + (b.x1 - b.x0) * k, y = b.y0 + (b.y1 - b.y0) * k - Math.sin(k * Math.PI) * 140;
-        glow(g, x, y, 16, 'rgb(160 200 235 / 0.6)');
-        g.fillStyle = '#ffffff'; g.beginPath(); g.arc(x, y, 10, 0, Math.PI * 2); g.fill();
-      }
+      for (const b of held ? [...balls, held] : balls) snowball(g, b);
       drawBits(g, bits, w);
     },
-    tap(w, x, y) {
-      // 가까운 아래 모서리 쪽 눈더미에서 퍼 와서 던진다
-      const fromLeft = x > w.W / 2;
-      const x0 = fromLeft ? w.W * 0.08 : w.W * 0.92;
-      addSnow(x0, -3);
-      balls.push({ x0, y0: top(w, x0), x1: x, y1: y, age: 0, dur: clamp(dist(x0, w.H, x, y) / 900, 0.35, 0.8) });
+    press(_w, x, y) { held = { x, y, r: 7, vy: 0, spin: 0 }; },
+    release(_w, _x, _y, cancel) {
+      const b = held; held = null;
+      if (!b) return;
+      if (cancel) { burstBits(bits, b.x, b.y, 8, { speed: [30, 90], sizes: [1, 2.4], color: '#ffffff', grav: 200, life: 0.6 }); return; }
+      // 꼭대기까지 닿을 만큼 세게 (위로 갈수록 느려진다)
+      b.vy = -Math.sqrt(2 * 500 * (b.y + 40));
+      balls.push(b);
+      if (balls.length > 5) balls.shift();
     },
   };
 };
