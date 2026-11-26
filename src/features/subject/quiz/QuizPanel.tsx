@@ -1,6 +1,6 @@
 /** 한 묶음 안에서 문제마다 풀이 id를 유지하고, 고를 때마다 기록한다. */
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { Star, X } from 'lucide-react';
+import { Star } from 'lucide-react';
 import type { QuizFilter } from '../../../app/contracts';
 import { lastResult, quizBuckets, solvesOf, tallySolves, unitsInScope, buildTree, type QuizSet } from '../../../core';
 import { useData, usePatchSnapshot } from '../../../data/DataProvider';
@@ -11,6 +11,7 @@ import { PETS } from '../notes/pets';
 import { useSubjectView } from '../notes/view';
 import './QuizPanel.css';
 import { LeaveSolve } from './LeaveSolve';
+import { CloseIcon, ReportIcon } from './SolveIcons';
 import { useSolveFocus } from './useSolveFocus';
 import { getBgm, playSfx, setBgm } from '../sound/audio';
 
@@ -285,7 +286,7 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
     {peek && peekByPet && <button type="button" className="solve-peek-back" onClick={() => setPeekUntil(0)}>문제로 돌아가기</button>}
     <header className="solve-progress">
       {/* 1행: 지금 문제의 단원 · 몇 번째 ··· 신고 · 별표 · 닫기 (유형·문제집·범위 이름은 고를 때 이미 봤으니 다시 쓰지 않는다) */}
-      <div className="solve-heading"><span className="solve-where" title={title ?? scopeTitle}>{quiz && !ended ? snap.nodes.find((n) => n.id === quiz.nodeId)?.label : scopeTitle}</span>{!ended && quiz && <span className="solve-count">{at + 1} / {quizzes.length}</span>}<span className="solve-heading-gap" />{!ended && quiz && <CardTools key={quiz.id} quiz={quiz} snap={snap} />}{onClose && <Button size="small" variant="ghost" onClick={() => { if (quiz && !ended) setConfirm(true); else { setPeekUntil(0); onClose(); } }} aria-label="문제 닫기"><X size={20} strokeWidth={2.5} aria-hidden /></Button>}</div>
+      <div className="solve-heading"><span className="solve-where" title={title ?? scopeTitle}>{quiz && !ended ? snap.nodes.find((n) => n.id === quiz.nodeId)?.label : scopeTitle}</span>{!ended && quiz && <span className="solve-count">{at + 1} / {quizzes.length}</span>}<span className="solve-heading-gap" />{!ended && quiz && <CardTools key={quiz.id} quiz={quiz} snap={snap} />}{onClose && <Button size="small" variant="ghost" onClick={() => { if (quiz && !ended) setConfirm(true); else { setPeekUntil(0); onClose(); } }} aria-label="문제 닫기"><CloseIcon /></Button>}</div>
     </header>
     <div className={`solve-body ${turn ? 'is-hold' : ''}`} ref={body} inert={turn ? true : undefined}>
       {ended || !quiz || !session ? <div className="solve-end" tabIndex={-1}>
@@ -380,7 +381,7 @@ function CardTools({ quiz, snap }: { quiz: Quiz; snap: SubjectSnapshot }) {
     try { patchSnap.setQuizState(quiz.subjectId, await port.saveQuizUserState({ quizId: quiz.id, bookmarked: !starred })); }
     catch { patchSnap.restoreQuizState(quiz.subjectId, quiz.id, prev); toast('별표를 저장하지 못했어요.', 'error'); } finally { setBusy(false); }
   }
-  return <span className="qc-card-meta"><ReportButton quizId={quiz.id} /><button className={`qc-star ${starred ? 'on' : ''}`} aria-label="별표" aria-pressed={starred} disabled={busy} onClick={() => void star()}><Star size={18} aria-hidden /></button></span>;
+  return <span className="qc-card-meta"><ReportButton quizId={quiz.id} /><button className={`qc-star ${starred ? 'on' : ''}`} aria-label="별표" aria-pressed={starred} disabled={busy} onClick={() => void star()}><Star size={20} aria-hidden /></button></span>;
 }
 
 function Memo({ quiz, snap }: { quiz: Quiz; snap: SubjectSnapshot }) {
@@ -416,7 +417,7 @@ function ReportButton({ quizId }: { quizId: Id }) {
   }
   return (
     <span className="qc-report">
-      <button className="qc-report-btn" aria-label="문제 신고" onClick={() => setOpen(!open)} aria-expanded={open} title="문제가 이상하면 알려 주세요">🚩</button>
+      <button className="qc-report-btn" aria-label="문제 신고" onClick={() => setOpen(!open)} aria-expanded={open} title="문제가 이상하면 알려 주세요"><ReportIcon /></button>
       {open && (
         <span className="qc-report-pop">
           <textarea className="ui-input" rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder="무엇이 이상한가요? (예: 정답이 틀렸어요, 선지가 두 개 맞아요)" aria-label="신고 내용" />

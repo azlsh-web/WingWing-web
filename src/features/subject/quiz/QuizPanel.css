@@ -145,5 +145,5 @@ span.solve-pet { cursor: default; }
 /* 신고 · 별표 · 닫기: 같은 크기 칸에 가운데 정렬해야 한 줄로 보인다 */
 .solve-heading .qc-report { display: flex; }
 .solve-heading :is(.qc-report-btn, .qc-star, .ui-button[aria-label="문제 닫기"]) { display: grid; place-items: center; width: 36px; height: 36px; min-height: 0; padding: 0; line-height: 1; }
-.solve-heading .qc-report-btn { font-size: var(--text-md); }
-.solve-heading .ui-button[aria-label="문제 닫기"] { color: var(--color-text); }
+/* 세 버튼 모두 글자색 한 가지 (별표를 켜면 별만 별색) */
+.solve-heading :is(.qc-report-btn, .qc-star:not(.on), .ui-button[aria-label="문제 닫기"]) { color: var(--color-text); opacity: 1; }
