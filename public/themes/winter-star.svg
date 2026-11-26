@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="winter-star-gold" x1=".25" y1="0" x2=".75" y2="1">
+      <stop stop-color="#ffe58b"/><stop offset=".55" stop-color="#edc14b"/><stop offset="1" stop-color="#d4a017"/>
+    </linearGradient>
+  </defs>
+  <path d="M32 5L40 23L59 25L45 39L49 58L32 48L15 58L19 39L5 25L24 23Z" fill="url(#winter-star-gold)" stroke="#bf8d1d" stroke-width="1.7" stroke-linejoin="round"/>
+  <path d="M32 11L32 35L10 27L25 26Z" fill="#fff2b5" opacity=".65"/>
+  <path d="M32 35L46 53L43 39L54 28Z" fill="#d4a017" opacity=".45"/>
+  <path d="M32 15L28 25" stroke="#fff8da" stroke-width="2.4" stroke-linecap="round"/>
+</svg>

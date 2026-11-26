@@ -27,7 +27,7 @@ import { MagicAdminPage, type RenderMagic } from '../pages/MagicAdmin';
 import LoginPage from '../pages/LoginPage';
 
 import { authAPIService } from '../services/authApi';
-import { useToast } from '../ui';
+import { isThemeId, setTheme, useToast } from '../ui';
 import type { Id } from '../types/schema';
 import type { SubjectTarget, ViewPrefs } from './contracts';
 
@@ -99,6 +99,9 @@ function AuthRoutes() {
   const [prefPatch, setPrefPatch] = useState<ViewPrefs>({});
   const toast = useToast();
   const prefs: ViewPrefs = { ...user?.prefs, ...prefPatch };
+  // 테마: 계정에 저장된 것을 따른다(다른 기기에서 고른 것도). 이 기기 기억은 번쩍임 방지용
+  const accountTheme = user?.prefs?.theme;
+  useEffect(() => { if (isThemeId(accountTheme)) setTheme(accountTheme); }, [accountTheme]);
   const savePrefs = (patch: ViewPrefs) => {
     setPrefPatch((p) => ({ ...p, ...patch }));
     authAPIService.updateProfile({ prefs: patch }).catch(() => toast('설정을 계정에 저장하지 못했어요. 이 기기에서만 기억해요.', 'error'));

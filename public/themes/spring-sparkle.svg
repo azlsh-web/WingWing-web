@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="spring-sparkle-halo">
+      <stop stop-color="#fff" stop-opacity=".8"/><stop offset="1" stop-color="#fff2c7" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="spring-sparkle-light">
+      <stop stop-color="#fff"/><stop offset=".45" stop-color="#fffef6"/><stop offset="1" stop-color="#ffe7a6"/>
+    </radialGradient>
+  </defs>
+  <circle cx="32" cy="32" r="30" fill="url(#spring-sparkle-halo)"/>
+  <path d="M32 5C35 25 39 29 59 32C39 35 35 39 32 59C29 39 25 35 5 32C25 29 29 25 32 5Z" fill="url(#spring-sparkle-light)"/>
+  <circle cx="48" cy="14" r="2" fill="#fff" opacity=".85"/>
+  <circle cx="14" cy="49" r="1.7" fill="#fff3cb"/>
+</svg>

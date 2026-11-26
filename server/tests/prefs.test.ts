@@ -8,7 +8,9 @@ describe("보기 설정(prefs)", () => {
   it("모르는 키나 틀린 값은 400", () => {
     expect(() => prefsField({ voice: "loud" })).toThrow();
     expect(() => prefsField({ showNotes: "yes" })).toThrow();
-    expect(() => prefsField({ theme: "dark" })).toThrow();
+    expect(() => prefsField({ fontFamily: "serif" })).toThrow();
+    expect(() => prefsField({ theme: "neon" })).toThrow();
+    expect(prefsField({ theme: "winter" })).toEqual({ theme: "winter" });
     expect(() => prefsField(["x"])).toThrow();
   });
 });

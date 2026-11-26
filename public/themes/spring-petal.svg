@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="spring-petal-pink" x1="18" y1="12" x2="43" y2="53" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffc6de"/>
+      <stop offset="1" stop-color="#ff9cc7"/>
+    </linearGradient>
+  </defs>
+  <path d="M32 56C25 49 9 36 11 22C12 12 21 8 28 14L32 19L36 14C43 8 52 12 53 22C55 36 39 49 32 56Z" fill="url(#spring-petal-pink)" stroke="#f58ab7" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M19 23C17 31 23 39 27 42" fill="none" stroke="#fff0f7" stroke-width="3" stroke-linecap="round" opacity=".65"/>
+</svg>

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <linearGradient id="winter-frost-ice" x2="1" y2="1">
+      <stop stop-color="#b3d9f2" stop-opacity=".65"/><stop offset="1" stop-color="#dff3ff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <path d="M0 0H198L152 7L167 13L115 17L135 26L83 31L99 42L56 48L48 65L43 98L31 84L26 135L17 115L13 166L7 151L0 198Z" fill="url(#winter-frost-ice)"/>
+  <g fill="none" stroke="#9cc8e8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 3Q67 8 179 12M3 3Q8 67 12 179M4 4Q37 32 80 80" stroke-width="2.4" opacity=".8"/>
+    <path d="M27 5L40 28L57 36M40 28L43 16M54 7L71 23L89 28M71 23L76 12M88 9L104 21L123 24M104 21L111 13M124 11L140 22L154 24M5 27L28 40L36 57M28 40L16 43M7 54L23 71L28 89M23 71L12 76M9 88L21 104L24 123M21 104L13 111M11 124L22 140L24 154M26 24L29 47L44 62M29 47L18 53M47 44L61 48L70 61M61 48L63 37" stroke-width="1.8" opacity=".7"/>
+  </g>
+  <g fill="#e7f6ff" stroke="#9cc8e8" stroke-width="1.2" stroke-linejoin="round">
+    <path d="M44 64L48 72L44 82L40 72Z"/><path d="M73 54L82 58L73 62L66 58Z"/><path d="M99 30L104 37L99 45L95 37Z"/><path d="M30 100L35 109L30 117L26 109Z"/>
+  </g>
+  <path d="M5 5L50 9M5 5L9 50M9 9L42 40" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".9"/>
+</svg>

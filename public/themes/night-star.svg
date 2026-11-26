@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="night-star-glow">
+      <stop stop-color="#fff6bd" stop-opacity=".65"/><stop offset=".4" stop-color="#fff1b3" stop-opacity=".2"/><stop offset="1" stop-color="#fff1b3" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="night-star-core">
+      <stop offset=".2" stop-color="#fff"/><stop offset="1" stop-color="#fff0b2"/>
+    </radialGradient>
+  </defs>
+  <circle cx="32" cy="32" r="31" fill="url(#night-star-glow)"/>
+  <path d="M32 7C35 25 39 29 56 32C39 35 35 39 32 57C29 39 25 35 8 32C25 29 29 25 32 7Z" fill="url(#night-star-core)"/>
+  <circle cx="32" cy="32" r="3" fill="#fff"/>
+</svg>

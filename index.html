@@ -5,6 +5,13 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>WingWing</title>
+    <script>
+      // 테마를 화면 그리기 전에 붙인다 — 안 그러면 잠깐 다크로 번쩍인다 (src/ui/themes.ts와 같은 키)
+      (function () {
+        var light = { light: 1, paper: 1, spring: 1, summer: 1, winter: 1 };
+        try { var t = localStorage.getItem('ww-theme'); if (t && /^[a-z]+$/.test(t)) { document.documentElement.dataset.theme = t; document.documentElement.dataset.tone = light[t] ? 'light' : 'dark'; } } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

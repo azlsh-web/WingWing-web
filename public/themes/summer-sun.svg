@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="summer-sun-warm" cx=".35" cy=".3" r=".8">
+      <stop stop-color="#fff08a"/><stop offset=".5" stop-color="#ffd34e"/><stop offset="1" stop-color="#ff9a38"/>
+    </radialGradient>
+  </defs>
+  <path d="M32 3V9M32 55V61M3 32H9M55 32H61M11.5 11.5L16 16M48 48L52.5 52.5M11.5 52.5L16 48M48 16L52.5 11.5" fill="none" stroke="#ffc04a" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="32" cy="32" r="19" fill="url(#summer-sun-warm)" stroke="#ffb044" stroke-width="1.5"/>
+  <path d="M21 27C22 23 25 21 29 20" fill="none" stroke="#fff5b2" stroke-width="3.5" stroke-linecap="round"/>
+</svg>
