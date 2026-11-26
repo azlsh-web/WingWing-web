@@ -156,12 +156,19 @@ export const winter: SceneMaker = (w0) => {
         g.save(); g.globalAlpha = 0.55; g.translate(W, H); g.scale(-1, -1); g.drawImage(fr, 0, 0, fs, fs); g.restore();
       }
       // 쌓인 눈
+      // 윤곽 그늘: 흐린 그림자(shadowBlur)는 폰에서 매 프레임 그리기 무거워(끌 때 버벅임) 폰은 옅은 선으로 대신한다
       g.fillStyle = '#ffffff';
-      g.shadowColor = 'rgb(120 170 210 / 0.45)'; g.shadowBlur = 10; g.shadowOffsetY = -2;
+      if (!w.narrow) { g.shadowColor = 'rgb(120 170 210 / 0.45)'; g.shadowBlur = 10; g.shadowOffsetY = -2; }
       g.beginPath(); g.moveTo(0, H);
       for (let i = 0; i < snow.length; i++) g.lineTo(i * COL, H - snow[i]!);
       g.lineTo(W, H); g.closePath(); g.fill();
       g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetY = 0;
+      if (w.narrow) {
+        g.strokeStyle = 'rgb(120 170 210 / 0.4)'; g.lineWidth = 2;
+        g.beginPath();
+        for (let i = 0; i < snow.length; i++) g.lineTo(i * COL, H - snow[i]! - 1);
+        g.stroke();
+      }
       // 맨 위 쌓인 눈 띠 + 고드름
       g.fillStyle = 'rgb(255 255 255 / 0.9)';
       g.beginPath(); g.moveTo(0, 0);
