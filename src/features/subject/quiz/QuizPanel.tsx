@@ -46,16 +46,13 @@ const PEEKS = 3;
 const fresh = (): Session => ({ solveId: crypto.randomUUID(), peeked: false, peeksLeft: PEEKS, reveal: false, pad: '', answer: '' });
 const symbols = { o: 'O', peek: '△', x: 'X' } as const;
 const PEEK_MS = 10000;
-/** 결과 색 하나로 모든 유형을 맞춘다: 맞힘 = 초록으로 꽉 차며 톡, 틀림 = 빨강으로 꽉 차며 흔들림 */
-const feel = (ok: boolean) => (ok ? 'is-hit' : 'is-miss');
-/** 선지 한 칸의 결과 표시. 내가 고른 칸만 꽉 찬 색이고, 못 맞혀서 드러난 정답은 초록 테두리만 — 내 것과 헷갈리지 않게 */
-function mark(mine: boolean, right: boolean, revealed: boolean, done: boolean) {
-  if (mine) return feel(right);
-  if (right && revealed) return 'is-answer';
-  return done ? 'is-rest' : '';
+/** 모든 유형 같은 규칙: 무엇을 고르든 고르는 순간 정답 칸이 배경색으로 꽉 차며 톡(is-hit).
+ *  틀리게 고른 칸만 흔들린 뒤 작아진다(is-miss) — OX는 작아지며 사라진다. 한 번 고르면 끝 */
+function mark(answered: boolean, mine: boolean, right: boolean) {
+  if (!answered) return '';
+  return right ? 'is-hit' : mine ? 'is-miss' : '';
 }
-/** OX·단답 두 칸: 기다릴 땐 O 옅은 초록·X 옅은 빨강. 고르면 한 칸만 남는다 — 맞힌 칸은 제 색으로 꽉 차며 톡,
- *  틀리게 고른 칸은 흔들린 뒤 사라져 정답 칸만 남는다 (색이 기호를 따라가도 남은 칸이 곧 정답이라 헷갈리지 않는다) */
+/** OX·단답 두 칸: 기다릴 땐 O 옅은 초록·X 옅은 빨강, 정답 칸은 제 색으로 꽉 찬다 */
 const oxTone = (text: string) => (text.trim().toUpperCase() === 'X' ? 'ox-x' : 'ox-o');
 /** 단원이 바뀔 때(옛 사이트의 box 넘김): 펫쌤이 버튼 속으로 → 다음 단원 이름이 지나감 → 반대쪽 버튼에서 튀어나와 첫 점에 앉음 */
 type Turn = { phase: 'out' | 'name' | 'in'; dir: 1 | -1; to: number; label: string };
@@ -115,7 +112,9 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
   const correct = rows.some((a) => a.isCorrect);
   const picked = new Set(rows.flatMap((a) => a.selectedChoice === null ? [] : [a.selectedChoice]));
   const result = quiz ? solvesOf(quiz, rows)[0]?.result : undefined;
-  const showAll = correct || (!!rows.length && quiz?.format === 'ox') || !!session?.reveal;
+  // 단답 말고는 한 번 고르면 끝 — 고르는 순간 정답이 드러난다
+  const answered = !!rows.length && quiz?.format !== 'short';
+  const showAll = correct || answered || !!session?.reveal;
   const peek = peekUntil > 0 && !!quiz && !ended;
   const currentId = quiz?.id;
   const current = onCurrent;
@@ -200,7 +199,7 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
     if (quiz) setSessions((prev) => ({ ...prev, [quiz.id]: { ...prev[quiz.id]!, ...values } }));
   }
   async function choose(index: number | null, isCorrect: boolean) {
-    if (!quiz || !session || correct || (quiz.format === 'ox' && rows.length > 0) || (index !== null && picked.has(index))) return;
+    if (!quiz || !session || correct || answered) return;
     // 고르는 순간 정답·오답을 먼저 보여 주고(임시 줄), 저장은 뒤에서 한다. 저장을 기다리면 누를 때마다 1~2초 멈췄다
     const input = { quizId: quiz.id, solveId: session.solveId, selectedChoice: index, isCorrect, peeked: session.peeked, contentHash: quiz.contentHash };
     const temp: QuizAttempt = { ...input, id: `tmp-${crypto.randomUUID()}`, userId: '', at: new Date().toISOString() };
@@ -216,17 +215,9 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
       toast('저장하지 못했어요. 선지를 다시 골라 주세요.', 'error');
     }
   }
-  // 3지·5지를 못 맞힌 채 다음 → 정답을 띄운다. 정답을 골라야 넘어간다
-  const mustPick = !!quiz && !!session && rows.length > 0 && !correct && (quiz.format === 'mc3' || quiz.format === 'mc5');
   function move(direction: number) {
     if (turn) { skipTurn(); return; }
     if (!quiz || !session) return;
-    if (direction > 0 && mustPick) {
-      if (!session.reveal) patch({ reveal: true });
-      // 정답 선지로 초점 — Enter 한 번이면 고르고 다음으로
-      window.setTimeout(() => body.current?.querySelector<HTMLElement>('.solve-choices button.right')?.focus(), 0);
-      return;
-    }
     setPeekUntil(0);
     const to = at + direction;
     if (to >= quizzes.length) { setEnded(true); return; }
@@ -332,21 +323,21 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
         <CardTools quiz={quiz} snap={snap} />
         {quiz.assetKey && <MediaList keys={[quiz.assetKey]} assets={snap.assets} urls={urls} />}
         <div className="solve-question" ref={question} tabIndex={-1}><Markdown markdown={quiz.question} resolveAsset={(k) => urls.get(k)} /></div>
-        {quiz.format === 'short' ? <div className={`solve-short ${rows.length ? feel(rows[0]!.isCorrect) : ''}`}>
+        {quiz.format === 'short' ? <div className={`solve-short ${rows.length ? (rows[0]!.isCorrect ? 'is-hit' : 'is-miss') : ''}`}>
           <input className="ui-input" aria-label="내 답" value={session.answer} disabled={rows.length > 0 || session.reveal} onChange={(e) => patch({ answer: e.target.value })} />
           {!session.reveal && !rows.length && <Button onClick={() => patch({ reveal: true })}>답 비교하기</Button>}
           {(session.reveal || rows.length > 0) && <><p className="solve-short-answer">{quiz.acceptedAnswers?.join(', ') || '해설 참고'}</p>
             {/* 스스로 채점도 OX 문제와 같은 두 칸 — O를 누르면 맞힘(초록), X를 누르면 틀림(빨강) */}
             <ol className="solve-choices is-ox" aria-label="내 답이 맞았나요?">{[true, false].map((ok) => {
               const mine = rows.length > 0 && rows[0]!.isCorrect === ok;
-              return <li key={String(ok)} className={rows.length && !mine ? 'gone' : ''}><button className={`${ok ? 'ox-o' : 'ox-x'} ${mine ? 'is-hit' : ''}`} disabled={rows.length > 0} aria-pressed={mine} aria-label={ok ? '맞았어요' : '틀렸어요'} onClick={() => void choose(null, ok)}>{ok ? 'O' : 'X'}</button></li>;
+              return <li key={String(ok)}><button className={`${ok ? 'ox-o' : 'ox-x'} ${mine ? 'is-hit' : ''}`} disabled={rows.length > 0} aria-pressed={mine} aria-label={ok ? '맞았어요' : '틀렸어요'} onClick={() => void choose(null, ok)}>{ok ? 'O' : 'X'}</button></li>;
             })}</ol></>}
         </div> : quiz.format === 'ox' ? <OxChoices quiz={quiz} picked={rows[0]?.selectedChoice ?? null} answered={rows.length > 0} onPick={(i) => void choose(i, i === quiz.answerIndex)} explain={(m) => <Markdown markdown={m} resolveAsset={(k) => urls.get(k)} />} review={(id) => <ReviewConcept snap={snap} blockId={id} urls={urls} />} />
         : <ol className="solve-choices">{quiz.choices.map((c, i) => {
           const right = i === quiz.answerIndex;
           const mine = picked.has(i);
           const wrong = mine && !right;
-          return <li key={i}><button className={mark(mine, right, showAll, correct)} disabled={correct || (quiz.format === 'ox' && rows.length > 0) || picked.has(i)} aria-pressed={picked.has(i)} onClick={() => void choose(i, i === quiz.answerIndex)}><span className="solve-choice-no">{quiz.format === 'ox' ? c.text : i + 1}</span>{quiz.format !== 'ox' && <span>{c.text}</span>}</button>{(showAll || wrong) && c.explanation && <div className="solve-explanation"><Markdown markdown={c.explanation} resolveAsset={(k) => urls.get(k)} />{c.reviewBlockId && <ReviewConcept snap={snap} blockId={c.reviewBlockId} urls={urls} />}</div>}</li>;
+          return <li key={i}><button className={mark(answered, mine, right)} disabled={answered} aria-pressed={picked.has(i)} onClick={() => void choose(i, i === quiz.answerIndex)}><span className="solve-choice-no">{quiz.format === 'ox' ? c.text : i + 1}</span>{quiz.format !== 'ox' && <span>{c.text}</span>}</button>{(showAll || wrong) && c.explanation && <div className="solve-explanation"><Markdown markdown={c.explanation} resolveAsset={(k) => urls.get(k)} />{c.reviewBlockId && <ReviewConcept snap={snap} blockId={c.reviewBlockId} urls={urls} />}</div>}</li>;
         })}</ol>}
         {/* 전체 해설이 정답 선지 해설과 같으면 두 번 보이지 않게 */}
         {showAll && quiz.explanation && quiz.explanation.trim() !== (quiz.answerIndex == null ? undefined : quiz.choices[quiz.answerIndex]?.explanation?.trim()) && <div className="solve-overall"><span className={result ?? ''}>{result ? symbols[result] : ''}</span><Markdown markdown={quiz.explanation} resolveAsset={(k) => urls.get(k)} /></div>}
@@ -354,7 +345,7 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
         
       </article>}
     </div>
-    {!ended && quiz && <footer className="solve-nav" ref={nav}><Button variant="ghost" disabled={at === 0 || ended} onClick={() => move(-1)}>‹ 이전</Button><Button variant="ghost" aria-label="개념으로 돌아가기" onClick={() => setConfirm(true)}>📖</Button><Button variant="primary" disabled={ended || !quiz || (mustPick && !!session?.reveal)} onClick={() => move(1)}>다음 ›</Button></footer>}
+    {!ended && quiz && <footer className="solve-nav" ref={nav}><Button variant="ghost" disabled={at === 0 || ended} onClick={() => move(-1)}>‹ 이전</Button><Button variant="ghost" aria-label="개념으로 돌아가기" onClick={() => setConfirm(true)}>📖</Button><Button variant="primary" disabled={ended || !quiz} onClick={() => move(1)}>다음 ›</Button></footer>}
     {/* 📖·×로 나가도 머리줄 버튼과 같은 팝업·같은 기능(개념으로) */}
     <LeaveSolve open={confirm} onStay={() => setConfirm(false)} onLeave={leave} />
     <Modal open={askPeek} title="컨닝할까요?" onClose={() => setAskPeek(false)} actions={<><Button onClick={() => setAskPeek(false)}>취소</Button><Button variant="primary" onClick={startPeek}>볼래요</Button></>}><p>이 문제가 묻는 개념을 {PEEK_MS / 1000}초 보여 줘요. 남은 횟수 <b>{peeksLeft}</b> / {PEEKS}</p></Modal>
@@ -370,11 +361,9 @@ function OxChoices({ quiz, picked, answered, onPick, explain, review }: { quiz: 
   return <>
     <ol className="solve-choices is-ox">{quiz.choices.map((c, i) => {
       const right = i === quiz.answerIndex, mine = i === picked;
-      const state = !answered ? '' : mine ? (right ? 'is-hit' : 'is-miss') : '';
-      const gone = !answered ? '' : mine && !right ? 'gone late' : !right ? 'gone' : '';
-      return <li key={i} className={gone}><button className={`${oxTone(c.text)} ${state}`} disabled={answered} aria-pressed={i === picked} aria-label={c.text} onClick={() => onPick(i)}>{c.text}</button></li>;
+      return <li key={i}><button className={`${oxTone(c.text)} ${mark(answered, mine, right)}`} disabled={answered} aria-pressed={i === picked} aria-label={c.text} onClick={() => onPick(i)}>{c.text}</button></li>;
     })}</ol>
-    {notes.length > 0 && <div className="solve-ox-notes">{notes.map(({ c, i }) => <div key={i} className={i === quiz.answerIndex ? 'is-answer' : ''}><b aria-hidden>{c.text}</b><div className="solve-explanation">{explain(c.explanation)}{c.reviewBlockId && review(c.reviewBlockId)}</div></div>)}</div>}
+    {notes.length > 0 && <div className="solve-ox-notes">{notes.map(({ c, i }) => <div key={i} className={oxTone(c.text)}><b aria-hidden>{c.text}</b><div className="solve-explanation">{explain(c.explanation)}{c.reviewBlockId && review(c.reviewBlockId)}</div></div>)}</div>}
   </>;
 }
 
