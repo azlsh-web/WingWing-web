@@ -48,6 +48,12 @@
 /* 🔍 관련 개념 보기: 해설 끝. 테두리 없이 글자색 아이콘 */
 .solve-card button.solve-look { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--radius); background: none; color: var(--color-text); cursor: pointer; }
 .solve-card button.solve-look:hover, .solve-card button.solve-look:focus-visible { background: var(--color-surface-2); color: var(--color-accent); }
+/* 선지 칸 안 맨 오른쪽: 칸 위에 겹쳐 올리고, 글이 아이콘 밑으로 들어가지 않게 칸 오른쪽을 비운다 */
+.solve-choice { position: relative; }
+.solve-choice.has-look > button:not(.solve-look) { padding-right: calc(var(--space-3) + 32px + var(--space-2)); }
+.solve-choice > button.solve-look { position: absolute; top: 50%; right: var(--space-2); transform: translateY(-50%); }
+.solve-choice:has(> button.is-hit) > button.solve-look { color: var(--color-accent-contrast); }
+.solve-choice:has(> button.is-hit) > button.solve-look:is(:hover, :focus-visible) { background: none; color: var(--color-accent-contrast); }
 /* PC(마우스)는 그 선지·해설에 올렸을 때만, 폰(hover 없음)은 늘 보인다 */
 @media (hover: hover) {
   .solve-look { opacity: 0; transition: opacity 0.12s; }
@@ -59,7 +65,9 @@
    틀리게 고른 칸만 흔들린 뒤 작아진다 (OX는 작아지며 사라진다) */
 .solve-choices button { transition: background-color .25s, color .25s, opacity .35s, transform .15s; }
 .solve-choices button.is-hit { background: var(--color-ok); color: var(--color-accent-contrast); animation: solve-hit .42s ease-out; }
-.solve-choices button.is-miss { background: var(--color-danger-soft); color: var(--color-danger); animation: solve-miss .4s ease-in-out, solve-shrink .3s .45s ease-out forwards; }
+.solve-choices button.is-miss { background: var(--color-danger-soft); color: var(--color-danger); animation: solve-miss .4s ease-in-out; }
+/* 작아지는 건 칸을 감싼 쪽 — 위에 겹친 🔍도 같이 작아지게 */
+.solve-choice:has(> button.is-miss) { animation: solve-shrink .3s .45s ease-out forwards; }
 .solve-choices button:is(.is-hit, .is-miss) .solve-choice-no { color: inherit; }
 @keyframes solve-hit { 0% { transform: scale(.96); } 55% { transform: scale(1.03); } 100% { transform: none; } }
 @keyframes solve-miss { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
@@ -93,7 +101,8 @@
 @media (max-width: 760px) { .solve-choices.is-ox button { min-height: 104px; font-size: 44px; } }
 @media (prefers-reduced-motion: reduce) {
   .solve-choices button { animation: none !important; transition: none; }
-  .solve-choices button.is-miss { transform: scale(.88); opacity: .6; }
+  .solve-choice { animation: none !important; }
+  .solve-choice:has(> button.is-miss) { transform: scale(.88); opacity: .6; }
   .solve-choices.is-ox button.is-miss { visibility: hidden; }
 }
 .solve-nav .ui-button { min-height: 44px; }
