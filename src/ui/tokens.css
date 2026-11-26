@@ -108,7 +108,7 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html, body, #root { height: 100%; }
-body { margin: 0; font: var(--text-md) / 1.65 var(--font-sans); color: var(--color-text); background: var(--color-bg) var(--bg-deco) fixed; -webkit-font-smoothing: antialiased; }
+body { margin: 0; font: var(--text-md) / 1.65 var(--font-sans); color: var(--color-text); background-color: var(--color-bg); background-image: var(--bg-deco); background-attachment: fixed; -webkit-font-smoothing: antialiased; }
 button, input, select, textarea { font: inherit; color: inherit; }
 a { color: var(--color-accent); }
 ::selection { background: var(--color-selection); color: var(--color-text); }
@@ -140,6 +140,7 @@ mark { background: var(--color-highlight); color: inherit; padding: 0 2px; borde
   --postit-line: var(--color-text-muted);
 }
 [data-theme='dark'] {
+  --bg-deco: radial-gradient(ellipse at 50% 0%, #1d1f26 0, transparent 60%);
   --color-accent-hover: #d4d4d4; --color-accent-soft: #2b2b2b; --color-border-strong: #666666;
   --color-danger-soft: #3a1c1c; --color-select-soft: #172a45; --color-ok-soft: #14301f; --color-warn-soft: #33290f;
   --color-live: #f5f5f5; --color-live-soft: #292929; --color-live-pulse: rgb(245 245 245 / 0.3);
@@ -165,7 +166,7 @@ mark { background: var(--color-highlight); color: inherit; padding: 0 2px; borde
   --postit-bg: #f3f3f3; --postit-edge: #d0d0d0;
   --pen-yellow: rgba(255,214,0,.45); --pen-yellow-line: #d9a800; --pen-green: rgba(52,199,89,.30); --pen-green-line: #22a04a;
   --pen-blue: rgba(56,132,255,.24); --pen-blue-line: #2f6fe0; --pen-pink: rgba(255,64,150,.22); --pen-pink-line: #e0388a;
-  --bg-deco: none;
+  --bg-deco: linear-gradient(180deg, #eef2f8 0, #ffffff 45%, #f6f7fa 100%);
   --bg-stripe: none;
 }
 [data-theme='paper'] {
@@ -177,7 +178,7 @@ mark { background: var(--color-highlight); color: inherit; padding: 0 2px; borde
   --postit-bg: #fff6d4; --postit-edge: #e0cf9f;
   --pen-yellow: rgba(255,214,0,.50); --pen-yellow-line: #c99a00; --pen-green: rgba(52,180,80,.30); --pen-green-line: #23913f;
   --pen-blue: rgba(56,120,240,.24); --pen-blue-line: #2a62c8; --pen-pink: rgba(240,60,140,.22); --pen-pink-line: #cf2f7c;
-  --bg-deco: none;
+  --bg-deco: radial-gradient(ellipse at 50% 0%, #fff9e8 0, transparent 60%), linear-gradient(180deg, #f3e6c6 0, #fcf8ee 45%, #f1e4c4 100%);
   --bg-stripe: none;
 }
 [data-theme='spring'] {
@@ -189,7 +190,7 @@ mark { background: var(--color-highlight); color: inherit; padding: 0 2px; borde
   --postit-bg: #fffbe0; --postit-edge: #ffc6e1;
   --pen-yellow: rgba(255,214,0,.55); --pen-yellow-line: #d1a000; --pen-green: rgba(40,190,80,.32); --pen-green-line: #1f9a44;
   --pen-blue: rgba(56,120,255,.26); --pen-blue-line: #2a5fe0; --pen-pink: rgba(220,20,110,.30); --pen-pink-line: #c0105e;
-  --bg-deco: radial-gradient(circle at 12% 0%, #ffd6ec 0, transparent 45%), radial-gradient(circle at 95% 100%, #fff3b0 0, transparent 40%), radial-gradient(circle at 70% 20%, #e6ddff 0, transparent 35%);
+  --bg-deco: radial-gradient(circle at 12% 0%, #ffcfe6 0, transparent 45%), radial-gradient(circle at 95% 100%, #fff0a6 0, transparent 40%), radial-gradient(circle at 75% 25%, #e8dcff 0, transparent 40%), linear-gradient(160deg, #ffe3f1 0, #fff6fb 45%, #f3ecff 100%);
   --bg-stripe: linear-gradient(90deg, #ff9cc7, #fff09a, #c9b8ff, #ff9cc7);
 }
 [data-theme='summer'] {
@@ -201,7 +202,7 @@ mark { background: var(--color-highlight); color: inherit; padding: 0 2px; borde
   --postit-bg: #fff7cc; --postit-edge: #ffb000;
   --pen-yellow: rgba(255,214,0,.60); --pen-yellow-line: #d19a00; --pen-green: rgba(30,190,90,.34); --pen-green-line: #14914a;
   --pen-blue: rgba(20,60,220,.26); --pen-blue-line: #1838b8; --pen-pink: rgba(255,60,150,.28); --pen-pink-line: #dc2a82;
-  --bg-deco: radial-gradient(circle at 94% 0%, #fffbe0 0, #ffe27a 5%, rgb(255 196 60 / 0.45) 12%, rgb(255 196 60 / 0) 30%), linear-gradient(180deg, #cde6ff 0, #eef7ff 55%, #dff4ff 100%);
+  --bg-deco: radial-gradient(circle at 0% 100%, #fff3b8 0, rgb(255 210 90 / 0.5) 10%, transparent 32%), linear-gradient(180deg, #b9dcff 0, #e4f2ff 45%, #d4f3ff 100%);
   --bg-stripe: linear-gradient(90deg, #0068d6 0, #38bdf8 55%, #ffd23d 85%, #ff9f1c 100%);
 }
 [data-theme='autumn'] {
@@ -213,7 +214,7 @@ mark { background: var(--color-highlight); color: inherit; padding: 0 2px; borde
   --postit-bg: #3e2512; --postit-edge: #7a3414;
   --pen-yellow: rgba(255,224,80,.36); --pen-yellow-line: #ffd84a; --pen-green: rgba(130,230,120,.30); --pen-green-line: #86e07a;
   --pen-blue: rgba(110,170,255,.36); --pen-blue-line: #8ab6ff; --pen-pink: rgba(255,120,190,.34); --pen-pink-line: #ff8ac4;
-  --bg-deco: radial-gradient(circle at 100% 0%, rgb(255 90 40 / 0.22) 0, transparent 45%), radial-gradient(circle at 0% 100%, rgb(255 190 60 / 0.16) 0, transparent 45%);
+  --bg-deco: radial-gradient(circle at 100% 0%, rgb(255 90 40 / 0.28) 0, transparent 45%), radial-gradient(circle at 0% 100%, rgb(255 190 60 / 0.2) 0, transparent 45%), linear-gradient(180deg, #3a1a0e 0, #22120b 50%, #2c170c 100%);
   --bg-stripe: linear-gradient(90deg, #e5382b, #ff7a2f, #ffc93d, #a0522d);
 }
 [data-theme='winter'] {
@@ -225,7 +226,7 @@ mark { background: var(--color-highlight); color: inherit; padding: 0 2px; borde
   --postit-bg: #fff4f4; --postit-edge: #c8102e;
   --pen-yellow: rgba(255,214,0,.48); --pen-yellow-line: #d4a017; --pen-green: rgba(30,170,80,.30); --pen-green-line: #1f8f45;
   --pen-blue: rgba(56,132,255,.24); --pen-blue-line: #2f6fe0; --pen-pink: rgba(255,64,150,.24); --pen-pink-line: #d92f7f;
-  --bg-deco: radial-gradient(ellipse at 0% 0%, #d6ecfa 0, transparent 30%), radial-gradient(ellipse at 100% 0%, #d6ecfa 0, transparent 30%), linear-gradient(180deg, #eaf4fb 0, #ffffff 40%);
+  --bg-deco: radial-gradient(ellipse at 0% 100%, #d6ecfa 0, transparent 35%), radial-gradient(ellipse at 100% 100%, #d6ecfa 0, transparent 35%), linear-gradient(180deg, #ddeefa 0, #f6fbfe 45%, #ffffff 100%);
   --bg-stripe: repeating-linear-gradient(135deg, #c8102e 0 7px, #ffffff 7px 14px, #155e3f 14px 21px, #ffffff 21px 28px);
 }
 [data-theme='night'] {
@@ -237,7 +238,7 @@ mark { background: var(--color-highlight); color: inherit; padding: 0 2px; borde
   --postit-bg: #161f42; --postit-edge: #3a4a8a;
   --pen-yellow: rgba(255,220,90,.34); --pen-yellow-line: #ffd84a; --pen-green: rgba(100,230,160,.28); --pen-green-line: #6ee7b7;
   --pen-blue: rgba(120,170,255,.36); --pen-blue-line: #8ab4ff; --pen-pink: rgba(255,130,200,.32); --pen-pink-line: #ff8ac8;
-  --bg-deco: radial-gradient(ellipse at 20% 0%, rgb(80 220 170 / 0.16) 0, transparent 40%), radial-gradient(ellipse at 80% 0%, rgb(150 110 255 / 0.18) 0, transparent 45%);
+  --bg-deco: radial-gradient(ellipse at 20% 0%, rgb(80 220 170 / 0.2) 0, transparent 40%), radial-gradient(ellipse at 80% 0%, rgb(150 110 255 / 0.22) 0, transparent 45%), linear-gradient(180deg, #161d4a 0, #0b1026 60%, #060918 100%);
   --bg-stripe: none;
 }
 /* 맨 위 띠 (겨울 캔디케인·여름 햇살 등) — 화면 맨 위 3px, 클릭은 지나간다 */
