@@ -1,9 +1,10 @@
 /**
  * ⚔️ 문제 고르기 — ① 범위 → ② 유형 → ③ 문제집(+ 내 문제 만들기) → ④ 도전(안 푼·X·★·모두) → 펫쌤 팝업에서 [클로즈북 | 오픈북] 고르고 [시작].
+ * 그 위에 ▶ 이어 풀기(지난 도전을 풀던 문제부터) — 지난 도전이 있을 때만. 누르면 같은 펫쌤 팝업을 거친다.
  * 맨 위는 네 칸 단계표: 칸마다 위에 작은 단계 이름, 아래에 고른 것(고르고 넘어간 단계만). 지금 칸은 밑줄
  */
 import { useState } from 'react';
-import { ArrowLeft, Plus } from 'lucide-react';
+import { ArrowLeft, Play, Plus } from 'lucide-react';
 import type { QuizFilter } from '../../../app/contracts';
 import { quizBuckets, type QuizSet } from '../../../core';
 import type { Id, PetVoice, QuizFormat, SubjectSnapshot, TreeNode } from '../../../types/schema';
@@ -33,8 +34,13 @@ const ASK: Record<PetVoice, (what: string, n: number) => string> = {
   dajeong: (what, n) => `${what} 문제가 ${n}개 있어요. 같이 도전해 볼까요?`,
   yaya: (what, n) => `${what} 문제 ${n}개! 도전해 볼래?`,
 };
+const ASK_RESUME: Record<PetVoice, (at: number, n: number) => string> = {
+  ttak: (at, n) => `${n}문제 중 ${at}번째부터 이어서 풀까요?`,
+  dajeong: (at, n) => `지난번에 ${n}문제 중 ${at}번째까지 왔어요. 이어서 풀어 볼까요?`,
+  yaya: (at, n) => `${n}문제 중 ${at}번째부터! 이어서 풀래?`,
+};
 
-export function FormatPick({ snap, unitIds, tree, scopeIds, onScope, startFormat, openBook: bookDefault = false, onPick, onMake }: {
+export function FormatPick({ snap, unitIds, tree, scopeIds, onScope, startFormat, openBook: bookDefault = false, onPick, onMake, resume, onResume }: {
   snap: SubjectSnapshot; unitIds?: Set<Id>; scopeTitle?: string;
   /** 범위 고르기 (여러 곳). 비우면 과목 전체 */
   tree?: TreeNode[]; scopeIds?: Id[]; onScope?: (ids: Id[]) => void;
@@ -44,6 +50,9 @@ export function FormatPick({ snap, unitIds, tree, scopeIds, onScope, startFormat
   openBook?: boolean;
   onPick: (format: QuizFormat | null, set: QuizSet, filter: QuizFilter | undefined, openBook: boolean) => void;
   onMake?: (format: QuizFormat | null) => void; // 닫기 버튼은 두지 않는다 — ⚔️를 다시 누르면 닫힌다
+  /** 지난 도전: 유형·문제집, 몇 번째(1부터) / 모두 몇 문제, 그때 풀이 방식 */
+  resume?: { format: QuizFormat | null; set: QuizSet; at: number; total: number; openBook: boolean };
+  onResume?: (openBook: boolean) => void;
 }) {
   const panel = useSolveFocus();
   const voice = useSubjectView().voice ?? DEFAULT_VOICE;
@@ -56,6 +65,7 @@ export function FormatPick({ snap, unitIds, tree, scopeIds, onScope, startFormat
   const [book, setBook] = useState<{ id: QuizSet; short: string }>({ id: null, short: '모두' });
   const [ask, setAsk] = useState<(typeof FILTERS)[number] & { n: number } | null>(null); // 시작 팝업
   const [open, setOpen] = useState(bookDefault);
+  const [askResume, setAskResume] = useState(false);
   const buckets = (f: QuizFormat | null, s?: QuizSet) => quizBuckets(snap, unitIds, f, s);
   const count = (f: QuizFormat | null, s?: QuizSet) => {
     const b = buckets(f, s);
@@ -69,6 +79,11 @@ export function FormatPick({ snap, unitIds, tree, scopeIds, onScope, startFormat
     ...authors.map((id) => ({ id, label: `✍️ ${nick(id)}`, short: nick(id) })),
     { id: null, label: '모두', short: '모두' },
   ];
+  const bookShort = (id: QuizSet) => (id === 'official' ? '공식' : id ? nick(id) : '모두');
+  // 팝업 간추림: 이어 풀기면 지난번 것, 아니면 지금 고른 것
+  const sumFormat = askResume && resume ? resume.format : format;
+  const sumBook = askResume && resume ? bookShort(resume.set) : book.short;
+  const closeAsk = () => { setAsk(null); setAskResume(false); };
 
   // 단계표: 네 칸을 늘 보여 주고, 지나온 단계만 고른 것을 쓴다. 지나온 칸을 누르면 그 화면으로
   const crumbs: { at: Step; name: string; value?: string }[] = [
@@ -79,6 +94,12 @@ export function FormatPick({ snap, unitIds, tree, scopeIds, onScope, startFormat
   ];
 
   return <section className={`qp fp fp-s${step}`} aria-label="문제 고르기" ref={panel}>
+    {resume && onResume && <button type="button" className="fp-resume" onClick={() => { setOpen(resume.openBook); setAskResume(true); }}
+      aria-label={`이어 풀기: ${formatLabel(resume.format)} · ${bookShort(resume.set)} · ${resume.total}문제 중 ${resume.at}번째부터`}>
+      <Play size={18} aria-hidden /><span>이어 풀기</span>
+      <span className="fp-resume-tags" aria-hidden><TypeMark format={resume.format} size={18} /><span>{bookShort(resume.set)}</span></span>
+      <b aria-hidden>{resume.at} / {resume.total}</b>
+    </button>}
     <header className="qp-head fp-head">
       {step > first && <Button size="small" variant="ghost" aria-label="뒤로" onClick={() => setStep((step - 1) as Step)}><ArrowLeft size={16} aria-hidden /></Button>}
       <ol className="fp-steps" aria-label="고른 것">
@@ -120,15 +141,15 @@ export function FormatPick({ snap, unitIds, tree, scopeIds, onScope, startFormat
       })}</div>}
     </div>
     {/* 바로 시작하지 않고 펫쌤이 한 번 묻는다. [취소] 왼쪽, [시작] 오른쪽 */}
-    <Modal open={!!ask} title="도전!" onClose={() => setAsk(null)}
-      actions={<><Button onClick={() => setAsk(null)}>취소</Button><Button variant="primary" onClick={() => { if (ask) onPick(format, book.id, ask.id, open); }}>시작</Button></>}>
-      {ask && <div className="fp-ask">
+    <Modal open={!!ask || askResume} title="도전!" onClose={closeAsk}
+      actions={<><Button onClick={closeAsk}>취소</Button><Button variant="primary" onClick={() => { if (askResume) onResume?.(open); else if (ask) onPick(format, book.id, ask.id, open); }}>시작</Button></>}>
+      {(ask || askResume) && <div className="fp-ask">
         <PetFace voice={voice} size={56} />
-        <p className="fp-ask-bubble"><b>{PETS[voice].name}</b><br />{ASK[voice](ask.what, ask.n)}</p>
+        <p className="fp-ask-bubble"><b>{PETS[voice].name}</b><br />{askResume && resume ? ASK_RESUME[voice](resume.at, resume.total) : ask ? ASK[voice](ask.what, ask.n) : ''}</p>
       </div>}
       {/* 고른 것 간추림: 유형 · 문제집 (도전·개수는 말풍선에 있다) + 풀이 방식 스위치 */}
-      {ask && <div className="fp-ask-sum">
-        <span className="fp-ask-tags"><span title={formatLabel(format)} aria-label={formatLabel(format)}><TypeMark format={format} size={18} /></span><span>{book.short}</span></span>
+      {(ask || askResume) && <div className="fp-ask-sum">
+        <span className="fp-ask-tags"><span title={formatLabel(sumFormat)} aria-label={formatLabel(sumFormat)}><TypeMark format={sumFormat} size={18} /></span><span>{sumBook}</span></span>
         <OnOff label="풀이 방식" names={['클로즈북', '오픈북']} on={open} onChange={setOpen} />
       </div>}
     </Modal>

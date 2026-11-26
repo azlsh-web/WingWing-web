@@ -35,6 +35,10 @@ type Props = {
   peekAsk?: number;
   /** 펫쌤을 눌러 컨닝하나. 가린 2열이 있는 PC 개념 화면에선 false (2열만 입구) */
   peekByPet?: boolean;
+  /** ⚔️ 이어 풀기: 지난번 문제 순서와 풀던 문제부터 */
+  resume?: { order: Id[]; quizId: Id };
+  /** 문제를 넘길 때마다 순서·지금 문제를 알린다 (다 풀면 null) — 이어 풀기 기억용 */
+  onProgress?: (order: Id[], quizId: Id | null) => void;
 };
 type Session = { solveId: Id; peeked: boolean; peeksLeft: number; reveal: boolean; pad: string; answer: string };
 /** 컨닝은 문제마다 3번까지 */
@@ -56,7 +60,7 @@ function gap(el: Element, to: Element) {
 /** 버튼이 펫쌤을 삼키거나 내보낼 때 꿀꺽 */
 const gulp = (b: Element | undefined) => b?.animate([{ transform: 'none' }, { transform: 'scale(1.08)', offset: .4 }, { transform: 'none' }], { duration: 300, easing: 'ease-out' });
 
-export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent, onClose, onlyIds, title, onMore, urls, format, set, onPeek, onConcept, openBook = false, peekAsk = 0, peekByPet = true }: Props) {
+export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent, onClose, onlyIds, title, onMore, urls, format, set, onPeek, onConcept, openBook = false, peekAsk = 0, peekByPet = true, resume, onProgress }: Props) {
   const panel = useSolveFocus();
   const port = useData();
   const patchSnap = usePatchSnapshot();
@@ -65,15 +69,23 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
   // C5의 간식 계약이 들어오기 전에도 같은 화면으로 동작한다.
   const snack = 'snack' in pet ? pet.snack as { name: string; img: string } : undefined;
   const [order, setOrder] = useState<Id[]>(() => {
+    // 이어 풀기: 그사이 지워지거나 숨겨진 문제만 빼고 지난 순서 그대로
+    if (resume) return resume.order.filter((id) => snap.quizzes.some((q) => q.id === id && !q.retired));
     const b = quizBuckets(snap, unitIds, format, set);
     const f = initialFilter === 'auto' ? b.unsolved.length ? 'unsolved' : b.wrong.length ? 'wrong' : 'all' : initialFilter;
-    const ids = new Set(onlyIds ?? (f === 'all' ? [...b.unsolved, ...b.wrong, ...b.correct] : b[f]).map((q) => q.id));
+    // '안 푼'도 문제집 전체를 가져오고 첫 안 푼 문제에서 시작한다 — 푼 문제를 잘라내면 순서·위치가 매번 달라진다
+    const ids = new Set(onlyIds ?? (f === 'all' || f === 'unsolved' ? [...b.unsolved, ...b.wrong, ...b.correct] : b[f]).map((q) => q.id));
     const rank = new Map(unitsInScope(buildTree(snap.nodes)).map((u, i) => [u.id, i]));
     return snap.quizzes.filter((q) => ids.has(q.id) && !q.retired).sort((a, b) => (rank.get(a.nodeId) ?? 0) - (rank.get(b.nodeId) ?? 0)).map((q) => q.id);
   });
   const [sessions, setSessions] = useState<Record<Id, Session>>(() => Object.fromEntries(order.map((id) => [id, fresh()])));
   const [localAttempts, setLocalAttempts] = useState<QuizAttempt[]>([]);
-  const [at, setAt] = useState(0);
+  const [at, setAt] = useState(() => {
+    if (resume) return Math.max(0, order.indexOf(resume.quizId));
+    if (onlyIds || initialFilter !== 'unsolved') return 0;
+    const unsolved = new Set(quizBuckets(snap, unitIds, format, set).unsolved.map((q) => q.id));
+    return Math.max(0, order.findIndex((id) => unsolved.has(id)));
+  });
   const [ended, setEnded] = useState(false);
   const [peekUntil, setPeekUntil] = useState(0);
   const [confirm, setConfirm] = useState(false);
@@ -105,6 +117,10 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
     const timer = window.setTimeout(() => setPeekUntil(0), Math.max(0, peekUntil - Date.now()));
     return () => { window.clearTimeout(timer); onPeek?.(undefined); };
   }, [peek, peekUntil, quiz, onPeek]);
+  const progress = useRef(onProgress);
+  useEffect(() => { progress.current = onProgress; });
+  const nowId = ended ? null : quiz?.id ?? null;
+  useEffect(() => { progress.current?.(order, nowId); }, [order, nowId]);
   const turning = !!turn;
   useEffect(() => {
     if (turning) return;

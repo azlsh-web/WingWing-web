@@ -20,6 +20,7 @@ import { Workbook } from './quiz/Workbook';
 import { FormatPick } from './quiz/FormatPick';
 import { MyQuizMaker } from './quiz/MyQuizMaker';
 import { QuizPanel } from './quiz/QuizPanel';
+import { loadResume, saveResume, type QuizResume } from './quiz/resume';
 import { unitsWithContent } from './notes/content';
 import { Reading } from './notes/Reading';
 import { Toc } from './notes/Toc';
@@ -36,7 +37,7 @@ import './phone.css';
 
 
 /** 3열: 포스트잇 / ⚔️ 도전 = 고른 범위(여러 곳)의 문제 바로 풀기 */
-type Side = { kind: 'postit' } | { kind: 'settings' } | { kind: 'solve'; scopeIds: Id[]; visit: number; format?: QuizFormat | null; set?: string | null; making?: boolean; filter?: QuizFilter; back?: QuizFormat | null; openBook?: boolean };
+type Side = { kind: 'postit' } | { kind: 'settings' } | { kind: 'solve'; scopeIds: Id[]; visit: number; format?: QuizFormat | null; set?: string | null; making?: boolean; filter?: QuizFilter; back?: QuizFormat | null; openBook?: boolean; resume?: { order: Id[]; quizId: Id } };
 // back: 풀기·만들기를 닫고 돌아오면 문제 고르기를 이 유형의 ③ 문제집부터 보여 준다
 
 
@@ -73,6 +74,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const [activeUnitId, setActiveUnitId] = useState<Id | null>(() => target.nodeId ?? loadLastUnit(target.subjectId));
   const [side, setSide] = useState<Side>(target.challenge ? { kind: 'solve', scopeIds: target.nodeId ? [target.nodeId] : [], visit: 0 } : { kind: 'postit' });
   const [notePick, setNotePick] = useState<Id | null>(null); // 📒 문제집에서 고른 문제
+  // ⚔️ 이어 풀기: 마지막 도전을 풀던 자리 (이 브라우저에만)
+  const [resume, setResume] = useState<QuizResume | null>(() => loadResume(target.subjectId));
   const [phone, setPhone] = useState(() => window.matchMedia('(max-width: 760px)').matches);
   useEffect(() => {
     const media = window.matchMedia('(max-width: 760px)');
@@ -174,6 +177,9 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const solveOpenBook = tab !== 'notes' && side.kind === 'solve' && side.openBook !== undefined ? side.openBook : openBook;
   const blur2 = !solveOpenBook && !!solvingQuiz.quiz && !solvingQuiz.graded && !peekQuiz;
   const shownBlockIds = peekQuiz ? quizBlockIds(peekQuiz, snap.blocks) : solvingQuiz.quiz && (solveOpenBook || solvingQuiz.graded) ? quizBlockIds(solvingQuiz.quiz, snap.blocks) : undefined;
+  // 이어 풀기 버튼에 쓸 것: 그사이 지워진 문제는 빼고 센다
+  const resumeLeft = resume ? resume.order.filter((id) => snap.quizzes.some((q) => q.id === id && !q.retired)) : [];
+  const resumePick = resume && resumeLeft.length ? { format: resume.format, set: resume.set, at: Math.max(0, resumeLeft.indexOf(resume.quizId)) + 1, total: resumeLeft.length, openBook: resume.openBook } : undefined;
   const goConcept = () => { setTab('study'); setSide({ kind: 'postit' }); setNotePick(null); setPeekQuiz(undefined); setFocusUnitId(solvingQuiz.quiz?.nodeId ?? focusUnitId); };
 
   // 폰: 목차 서랍과 아래 시트(문제 고르기·설정)는 한 번에 하나만. 빈 곳을 누르면 둘 다 닫힌다
@@ -197,12 +203,19 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
         onClose={() => setSide({ ...side, making: false, back: side.format ?? null, format: undefined })} />
     ) : side.kind === 'solve' && side.format === undefined ? (
       <FormatPick snap={snap} unitIds={solveUnits} scopeTitle={solveTitle} tree={tree} scopeIds={solveIds} onScope={(ids) => setSide({ ...side, scopeIds: ids })} startFormat={side.back} openBook={side.openBook ?? openBook}
-        onPick={(format, set, filter, book) => setSide({ ...side, format, set: set ?? null, filter, openBook: book, visit: Date.now() })}
-        onMake={(format) => setSide({ ...side, making: true, format })} />
+        onPick={(format, set, filter, book) => setSide({ ...side, format, set: set ?? null, filter, openBook: book, resume: undefined, visit: Date.now() })}
+        onMake={(format) => setSide({ ...side, making: true, format, resume: undefined })}
+        resume={resumePick}
+        onResume={(book) => { if (resume) setSide({ kind: 'solve', scopeIds: resume.scopeIds, format: resume.format, set: resume.set, filter: resume.filter, openBook: book, resume: { order: resume.order, quizId: resume.quizId }, visit: Date.now() }); }} />
     ) : side.kind === 'solve' ? (
       <QuizPanel key={side.visit} snap={snap} title={`⚔️ ${side.format ? QUIZ_FORMAT_LABEL[side.format] : '전부'}${side.set ? ` · ${side.set === 'official' ? 'WingWing 공식' : `✍️ ${snap.authors?.find((x) => x.id === side.set)?.nickname ?? '친구'}`}` : ''}`} scopeTitle={solveTitle} initialFilter={side.filter ?? 'auto'}
         unitIds={solveUnits} format={side.format} set={side.set} onCurrent={onCurrentQuiz} onPeek={setPeekQuiz} onConcept={goConcept} openBook={solveOpenBook} peekAsk={peekAsk} peekByPet={phone}
-        onClose={() => setSide({ ...side, back: side.format, format: undefined })} urls={urls} />
+        resume={side.resume} onProgress={(order, quizId) => {
+          // 다 풀면 이어 풀 것이 없다
+          const next = quizId ? { scopeIds: solveIds, format: side.format ?? null, set: side.set ?? null, filter: side.filter, openBook: solveOpenBook, order, quizId } : null;
+          saveResume(snap.subject.id, next); setResume(next);
+        }}
+        onClose={() => setSide({ ...side, back: side.format, format: undefined, resume: undefined })} urls={urls} />
     ) : (
       <>
         <Postits key={activeUnit?.id ?? 'none'} snap={snap} unit={activeUnit} urls={urls} />
