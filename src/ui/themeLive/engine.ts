@@ -38,7 +38,7 @@ export type Scene = {
   press?: (w: World, x: number, y: number) => void;
   /** 손을 뗌 — cancel: 끌어서 글자를 고른 것 등 놀이가 아니었음 */
   release?: (w: World, x: number, y: number, cancel: boolean) => void;
-  /** 꾹 누른 뒤(0.25초) 끄는 중 — 새총 당기기처럼. 있으면 그동안 글자 고르기를 막는다 */
+  /** 누른 채 끄는 중 — 새총 당기기처럼 (본문 글자 위는 0.15초 뒤부터). 있으면 그동안 글자 고르기를 막는다 */
   drag?: (w: World, x: number, y: number) => void;
   resize?: (w: World) => void;
 };

@@ -114,7 +114,7 @@ export const winter: SceneMaker = (w0) => {
       }
       // 누르고 있는 눈덩이는 점점 커진다
       if (held) {
-        held.r = Math.min(w.narrow ? 30 : 44, held.r + dt * 20);
+        held.r = Math.min(w.narrow ? 30 : 44, held.r + dt * 28);
         held.spin += dt * 2;
         if (Math.random() < dt * 20) burstBits(bits, held.x + rnd(-held.r, held.r), held.y + held.r * 0.8, 1, { speed: [10, 40], up: 30, sizes: [1, 2], color: '#ffffff', grav: 200, life: 0.5 });
       }
@@ -195,7 +195,7 @@ export const winter: SceneMaker = (w0) => {
       for (const b of held ? [...balls, held] : balls) snowball(g, b);
       drawBits(g, bits, w);
     },
-    press(_w, x, y) { held = { x, y, r: 7, vx: 0, vy: 0, spin: 0, ax: x, ay: y }; },
+    press(_w, x, y) { held = { x, y, r: 11, vx: 0, vy: 0, spin: 0, ax: x, ay: y }; },
     drag(_w, x, y) {
       if (!held) return;
       // 당기는 길이는 PULL까지

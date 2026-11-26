@@ -119,13 +119,14 @@ export function ThemeLive() {
     // 누르기 = 누른 자리에서 거의 움직이지 않고 뗀 것 (끌어서 글자를 고르는 건 놀이가 아니다)
     let holdTimer = 0;
     /** aim: 꾹 누른 뒤 끌기(새총) 중 — 이때는 눌러 뗀 게 '누르기'가 아니라 '쏘기' */
-    let down: { x: number; y: number; t: number; aim?: boolean } | null = null;
+    let down: { x: number; y: number; t: number; aim?: boolean; onText: boolean } | null = null;
     const onDown = (e: PointerEvent) => {
       down = null;
       if (!running() || e.button !== 0) return;
       const el = e.target instanceof Element ? e.target : null;
       if (el?.closest(BLOCK) || pointy(el)) return;
-      down = { x: e.clientX, y: e.clientY, t: performance.now() };
+      // 펜으로 고를 수 있는 본문 글자 위에서 눌렀나 — 그때만 끌기를 잠깐 기다려 글자 고르기와 나눈다
+      down = { x: e.clientX, y: e.clientY, t: performance.now(), onText: !!el?.closest('[data-mark-block]') };
       scene.press?.(w, e.clientX, e.clientY);
       if (scene.hold) { const x = e.clientX, y = e.clientY; holdTimer = window.setTimeout(() => { if (down) { down = null; scene.hold?.(w, x, y); } }, 600); }
     };
@@ -148,8 +149,8 @@ export function ThemeLive() {
       if (!down) return;
       if (down.aim) { window.getSelection()?.removeAllRanges(); scene.drag?.(w, e.clientX, e.clientY); return; }
       if (Math.hypot(e.clientX - down.x, e.clientY - down.y) <= 6) return;
-      // 꾹 누른 뒤 끌면 새총, 바로 끌면 글자 고르기(놀이 아님)
-      if (scene.drag && performance.now() - down.t > 250) { down.aim = true; window.clearTimeout(holdTimer); window.getSelection()?.removeAllRanges(); scene.drag(w, e.clientX, e.clientY); return; }
+      // 새총: 빈 곳은 누르자마자 끌어도 되고, 본문 글자 위는 0.15초 꾹 누른 뒤 끌어야 한다(바로 끌면 글자 고르기)
+      if (scene.drag && (!down.onText || performance.now() - down.t > 150)) { down.aim = true; window.clearTimeout(holdTimer); window.getSelection()?.removeAllRanges(); scene.drag(w, e.clientX, e.clientY); return; }
       down = null; window.clearTimeout(holdTimer); scene.release?.(w, e.clientX, e.clientY, true);
     };
     const onResize = () => { measure(); scene.resize?.(w); if (!running()) start(); };
