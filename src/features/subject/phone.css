@@ -82,7 +82,8 @@
   .has-solve { padding-bottom: 0; }
   .has-solve .subject-tools { display: none; }
   /* 1행(🏠 · 학기 · ⚙️)은 풀 때도 늘 보인다 — 풀이는 그 아래 전체 */
-  .has-solve .subject-top { z-index: 72; }
+  /* 풀 때는 1행도 풀이 판과 같은 단색 — 테마 배경이 1행에만 비치면 화면이 잘려 보인다 */
+  .has-solve .subject-top { z-index: 72; background: var(--color-surface); }
   .subject-grid .col-3.solve-full { position: fixed; inset: var(--header-height) 0 0 0; z-index: 70; padding: 0; border: 0; border-radius: 0; max-height: none; background: var(--color-surface); }
   .col-3.solve-full > .fp { min-height: 100%; padding: var(--space-4); }
 }
