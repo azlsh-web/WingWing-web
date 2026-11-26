@@ -140,17 +140,16 @@ export function FormatPick({ snap, unitIds, tree, scopeIds, onScope, startFormat
         return <button key={x.id} disabled={!n} onClick={() => setAsk({ ...x, n })}><span>{x.label}</span><strong>{n}</strong></button>;
       })}</div>}
     </div>
-    {/* 바로 시작하지 않고 펫쌤이 한 번 묻는다. [취소] 왼쪽, [시작] 오른쪽 */}
+    {/* 바로 시작하지 않고 펫쌤이 한 번 묻는다. 두 줄: [도전! · 유형 · 문제집 · 클로즈북|오픈북] / [대사 · 취소|시작] */}
     <Modal open={!!ask || askResume} title="도전!" onClose={closeAsk}
-      actions={<><Button onClick={closeAsk}>취소</Button><Button variant="primary" onClick={() => { if (askResume) onResume?.(open); else if (ask) onPick(format, book.id, ask.id, open); }}>시작</Button></>}>
+      aside={(ask || askResume) && <div className="fp-ask-sum">
+        <span className="fp-ask-tags"><span title={formatLabel(sumFormat)} aria-label={formatLabel(sumFormat)}><TypeMark format={sumFormat} size={18} /></span><span>{sumBook}</span></span>
+        <OnOff label="풀이 방식" names={['클로즈북', '오픈북']} on={open} onChange={setOpen} />
+      </div>}>
       {(ask || askResume) && <div className="fp-ask">
         <PetFace voice={voice} size={56} />
         <p className="fp-ask-bubble"><b>{PETS[voice].name}</b><br />{askResume && resume ? ASK_RESUME[voice](resume.at, resume.total) : ask ? ASK[voice](ask.what, ask.n) : ''}</p>
-      </div>}
-      {/* 고른 것 간추림: 유형 · 문제집 (도전·개수는 말풍선에 있다) + 풀이 방식 스위치 */}
-      {(ask || askResume) && <div className="fp-ask-sum">
-        <span className="fp-ask-tags"><span title={formatLabel(sumFormat)} aria-label={formatLabel(sumFormat)}><TypeMark format={sumFormat} size={18} /></span><span>{sumBook}</span></span>
-        <OnOff label="풀이 방식" names={['클로즈북', '오픈북']} on={open} onChange={setOpen} />
+        <div className="fp-ask-go"><Button onClick={closeAsk}>취소</Button><Button variant="primary" onClick={() => { if (askResume) onResume?.(open); else if (ask) onPick(format, book.id, ask.id, open); }}>시작</Button></div>
       </div>}
     </Modal>
   </section>;

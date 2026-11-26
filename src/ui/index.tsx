@@ -29,15 +29,19 @@ export function Button({ variant = 'default', size = 'normal', className = '', t
   return <button type={type} className={`ui-button ${variant} ${size === 'small' ? 'small' : ''} ${className}`} {...rest} />;
 }
 
-// ── Modal (네이티브 <dialog>: Esc·포커스 가두기를 브라우저가 처리)
-export function Modal({ open, title, onClose, children, actions }: {
+// ── Modal (네이티브 <dialog>: Esc·포커스 가두기를 브라우저가 처리). 바깥(허공)을 누르면 닫힌다
+export function Modal({ open, title, onClose, children, actions, aside }: {
   open: boolean;
   title: string;
   onClose: () => void;
   children: ReactNode;
   actions?: ReactNode;
+  /** 제목 줄 오른쪽에 함께 둘 것 */
+  aside?: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  // 안에서 누르기 시작해 바깥에서 뗀 드래그(글자 고르기)는 닫지 않는다 — 누른 곳·뗀 곳 모두 바깥일 때만
+  const downOutside = useRef(false);
   const titleId = useId();
   useEffect(() => {
     const d = ref.current;
@@ -46,9 +50,12 @@ export function Modal({ open, title, onClose, children, actions }: {
     if (!open && d.open) d.close();
   }, [open]);
   return (
-    <dialog ref={ref} className="ui-modal" onClose={onClose} aria-labelledby={titleId}>
+    <dialog ref={ref} className="ui-modal" onClose={onClose} aria-labelledby={titleId}
+      onMouseDown={(e) => { downOutside.current = e.target === e.currentTarget; }}
+      onClick={(e) => { if (downOutside.current && e.target === e.currentTarget) onClose(); }}>
       <div className="ui-modal-body">
-        <h2 id={titleId} className="ui-modal-title">{title}</h2>
+        {aside ? <div className="ui-modal-head"><h2 id={titleId} className="ui-modal-title">{title}</h2>{aside}</div>
+          : <h2 id={titleId} className="ui-modal-title">{title}</h2>}
         {children}
         {actions && <div className="ui-modal-actions">{actions}</div>}
       </div>

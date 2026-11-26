@@ -12,6 +12,8 @@
 .ui-modal::backdrop { background: var(--color-backdrop); }
 .ui-modal-body { padding: var(--space-6); }
 .ui-modal-title { margin: 0 0 var(--space-4); font-size: var(--text-xl); }
+.ui-modal-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); }
+.ui-modal-head > .ui-modal-title { margin: 0; }
 .ui-modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-6); }
 
 .ui-toasts { position: fixed; bottom: var(--space-6); left: 50%; transform: translateX(-50%); display: grid; gap: var(--space-2); z-index: 100; max-width: calc(100vw - var(--space-8)); width: max-content; pointer-events: none; }

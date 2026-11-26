@@ -20,12 +20,13 @@
 .fp-steps li.now small { color: var(--color-accent); opacity: 1; font-weight: 700; }
 .fp-steps li.later > * { opacity: .45; }
 
-/* 시작 팝업: 펫쌤 말풍선 + 고른 것 간추림 · [클로즈북 | 오픈북] */
-.fp-ask-sum { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--color-border); }
+/* 시작 팝업 두 줄: [도전! · 유형 · 문제집 ··· 클로즈북|오픈북] / [펫쌤 말풍선 ··· 취소|시작] */
+.fp-ask-sum { flex: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); min-width: 0; }
 .fp-ask-tags { display: flex; flex-wrap: wrap; gap: var(--space-1); }
 .fp-ask-tags > span { display: inline-flex; align-items: center; gap: var(--space-1); padding: 2px var(--space-2); border-radius: var(--space-1); background: var(--color-surface-2); font-size: var(--text-sm); font-weight: 600; }
-.fp-ask { display: flex; align-items: flex-start; gap: var(--space-3); }
-.fp-ask-bubble { margin: 0; padding: var(--space-3); border-radius: var(--radius-lg); background: var(--color-surface-2); line-height: 1.5; }
+.fp-ask { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.fp-ask-bubble { flex: 1 1 14rem; margin: 0; padding: var(--space-3); border-radius: var(--radius-lg); background: var(--color-surface-2); line-height: 1.5; }
+.fp-ask-go { display: flex; gap: var(--space-2); margin-left: auto; }
 
 /* ① 범위: 목차 칸과 [다음] 칸을 나눈다. 3열(폰은 시트)을 위아래로 세우고, 목차만 그 안에서 스크롤 */
 .col-3:has(> .fp-s1) { display: flex; flex-direction: column; overflow: hidden; }
