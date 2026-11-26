@@ -141,5 +141,9 @@ span.solve-pet { cursor: default; }
 .solve-where { flex: 0 1 auto; min-width: 0; font-size: var(--text-sm); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .solve-count { flex: none; font-size: var(--text-xs); color: var(--color-text-muted); }
 .solve-heading-gap { flex: 1; }
-.solve-heading .qc-card-meta { flex: none; gap: var(--space-1); }
+.solve-heading .qc-card-meta { flex: none; gap: 0; }
+/* 신고 · 별표 · 닫기: 같은 크기 칸에 가운데 정렬해야 한 줄로 보인다 */
+.solve-heading .qc-report { display: flex; }
+.solve-heading :is(.qc-report-btn, .qc-star, .ui-button[aria-label="문제 닫기"]) { display: grid; place-items: center; width: 36px; height: 36px; min-height: 0; padding: 0; line-height: 1; }
+.solve-heading .qc-report-btn { font-size: var(--text-md); }
 .solve-heading .ui-button[aria-label="문제 닫기"] { color: var(--color-text); }
