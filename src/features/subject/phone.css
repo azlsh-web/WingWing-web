@@ -64,7 +64,7 @@
   /* D 목차: 칸 왼쪽 서랍 — 막대 위에서 멈춰 ☰를 다시 눌러 닫을 수 있다 */
   .subject-grid .col-1 { display: none; }
   .subject-grid .col-1.toc-open { display: block; justify-self: start; width: min(86vw, 340px); max-height: none; overflow-y: auto; border-right: 1px solid var(--color-border); border-bottom: 0; box-shadow: var(--shadow-card); }
-  .toc-backdrop { display: block; border: 0; padding: 0; background: var(--color-backdrop-soft); cursor: pointer; }
+  .toc-backdrop { display: block; border: 0; padding: 0; background: none; cursor: pointer; }
 
   /* C 본문: 화면 폭을 다 쓴다, 포스트잇은 단원 아래 */
   .col-2 { padding: var(--space-3) var(--space-3) var(--space-6); }
@@ -83,8 +83,10 @@
   /* E 3열: 할 일이 있을 때만 칸 아래에 붙는 시트, 포스트잇뿐이면 숨김 — 막대의 ⚔️를 다시 눌러 닫을 수 있다 */
   .subject-grid .col-3.sheet-idle { display: none; }
   .subject-grid .col-3.sheet { align-self: end; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--color-border); border-bottom: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; box-shadow: var(--shadow-sheet); padding: var(--space-4) var(--space-3); }
-  /* 폰에서 위에 뜨는 목차·시트는 비치지 않게 (본문 위라 읽기 어렵다) */
-  .subject-grid .col-1.toc-open, .subject-grid .col-3.sheet { background: var(--phone-glass-bg); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+  /* 목차·시트도 PC 칸처럼 테마 투명도를 따라 배경이 화면 전체에 보인다 (사용자 2026-11-26).
+     대신 그 밑 본문은 감춘다 — 글자가 겹쳐 읽기 어렵지 않게 (풀이 판과 같은 방식) */
+  .subject-grid .col-1.toc-open, .subject-grid .col-3.sheet { background: var(--phone-bar-bg); }
+  .subject:has(.col-1.toc-open, .col-3.sheet) .subject-grid > .col-2 { visibility: hidden; }
   .subject-grid .col-3.sheet::before { content: ''; display: block; width: 40px; height: 4px; margin: -6px auto var(--space-3); border-radius: 2px; background: var(--color-border-strong, var(--color-border)); }
 
   /* 앞 풍경도 화면 전체 — 서랍·시트·설정이 열려 있을 때만 그 판을 가리지 않게 숨긴다 */
