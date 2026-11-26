@@ -31,8 +31,6 @@ export type CardPlace = {
   left: number; top: number; width: number; z: number; onMove: (dx: number, dy: number) => void;
   /** 아이콘 가운데(종이 기준) — 펼칠 때 여기서 커져 나오고 접을 때 여기로 줄어든다 */
   origin?: string; motion?: 'in' | 'out';
-  /** 윗변 꼬리 자리(종이 왼쪽에서) — 붙인 문구 첫 글자를 가리킨다. 끌어 옮겼거나 아래로 밀렸으면 없다 */
-  tail?: number;
   /** 지금 보는 문구를 덮고 있어 흐려져 비켜 준다(눌리지 않음) */
   yielding?: boolean;
 };
@@ -223,7 +221,6 @@ function CardShell({ uiId, noteId, color, place, editing, over, dropHandlers, to
     <div className={`note-card paper-${color} ${editing ? 'editing' : ''} ${drag ? 'dragging' : ''} ${over ? 'drop-over' : ''} ${saving ? 'saving' : ''} ${place.motion === 'in' ? 'opening' : place.motion === 'out' ? 'closing' : ''} ${place.yielding ? 'yielding' : ''}`}
       style={{ left: place.left, top: place.top, width: place.width, zIndex: place.z, transform: drag ? `translate(${drag.x}px, ${drag.y}px)` : undefined, transformOrigin: place.origin }}
       role="group" aria-label="포스트잇" data-note={noteId} data-ui={uiId} onPointerDownCapture={() => bringNoteToFront(uiId)} {...dropHandlers}>
-      {place.tail != null && <span className="nc-tail" style={{ left: place.tail - 5 }} aria-hidden />}
       <div className="nc-strip" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} title="끌어서 옮기기">
         {top}
       </div>
