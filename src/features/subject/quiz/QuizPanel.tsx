@@ -289,10 +289,13 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
           {turn?.phase === 'name' && <span className="solve-turn-name"><b style={{ animationDuration: `${TURN_NAME_MS}ms` }}><NodeLabel label={turn.label} /></b></span>}
           {start > 0 && <span className="solve-more" aria-hidden>…</span>}
           {unitQuestions.map((q, i) => {
-            const r = solvesOf(q, attempts.filter((a) => a.solveId === sessions[q.id]?.solveId))[0]?.result;
+            const mine = solvesOf(q, attempts.filter((a) => a.solveId === sessions[q.id]?.solveId))[0]?.result;
+            // 이번에 아직 안 풀었으면 지난번 결과를 흐리게 — 어디까지 풀었는지 이어 볼 수 있게
+            const before = mine ? undefined : lastResult(q, attempts.filter((a) => a.quizId === q.id));
+            const r = mine ?? before;
             const now = q.id === quiz.id;
             return <span key={q.id} className={`solve-slot ${i < start || i >= start + 5 ? 'outside' : ''} ${i < phoneStart || i >= phoneStart + 3 ? 'phone-outside' : ''}`}>
-              <span className={`solve-dot ${r ?? ''}`} aria-label={`${i + 1} ${r ? symbols[r] : '○'}`} aria-current={now ? 'step' : undefined} />
+              <span className={`solve-dot ${r ?? ''} ${before ? 'past' : ''}`} aria-label={`${i + 1} ${r ? `${before ? '지난번 ' : ''}${symbols[r]}` : '○'}`} aria-current={now ? 'step' : undefined} />
               {now && (() => {
                 const face = <><img src={pet.img} alt={pet.name} />{correct && <span className="solve-heart" aria-hidden>♥</span>}{rows.length > 0 && !correct && <span className="solve-pat" aria-hidden>♡</span>}{eating && <span className="solve-bite" aria-hidden>{Snack}</span>}</>;
                 const cls = `solve-pet ${correct ? 'joy' : rows.length ? 'pat' : ''} ${eating ? 'eating' : ''}`;

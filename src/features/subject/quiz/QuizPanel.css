@@ -22,6 +22,8 @@
 .solve-dot.o::after { content: 'O'; }
 .solve-dot.peek::after { content: '△'; }
 .solve-dot.x::after { content: 'X'; }
+/* 지난번 결과: 이번 결과와 구분되게 흐리게 */
+.solve-dot.past { opacity: .4; }
 .solve-pat { color: var(--color-warn); }
 .solve-pet.joy, .solve-end-pet.joy { animation: solve-joy .65s ease-in-out 2; }
 .solve-pet.pat, .solve-end-pet.pat { animation: solve-pat 1.2s ease-in-out 2; }
