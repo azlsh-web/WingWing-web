@@ -1,11 +1,12 @@
 /**
  * 가을 — 노을 진 언덕에 낙엽이 떨어져 바닥에 수북이 쌓인다.
- * 놀이: 마우스로 바닥을 쓸면 낙엽이 차올라 흩날리고, 빈 곳을 누르면 회오리가 일어 주변 낙엽을 감아올린다.
+ * 놀이: 마우스로 바닥을 쓸면 낙엽이 차올라 흩날리고, 누르면 그 자리에서 한 줄기 돌풍이 불어(옅은 바람결이 스친다) 주변 낙엽을 날려 보낸다.
  */
-import { type Bit, type SceneMaker, type World, burstBits, clamp, dist, drawBits, glow, mousePush, pick, rnd, speed, sprite, stepBits } from './engine';
+import { type Bit, type SceneMaker, type World, clamp, dist, drawBits, glow, mousePush, pick, rnd, speed, sprite, stepBits } from './engine';
 
 type Leaf = { x: number; y: number; vx: number; vy: number; s: number; rot: number; vr: number; ph: number; img: string; rest: number; floor: number };
-type Swirl = { x: number; y: number; age: number };
+/** 누른 자리에서 부는 돌풍 — dir: 부는 쪽(1 오른쪽, -1 왼쪽) */
+type Swirl = { x: number; y: number; age: number; dir: number; streaks: { dy: number; len: number; bend: number; delay: number }[] };
 
 const IMGS = ['autumn-maple-red', 'autumn-maple-orange', 'autumn-ginkgo', 'autumn-leaf-brown'];
 
@@ -40,7 +41,8 @@ export const autumn: SceneMaker = (w0) => {
         l.vx += (px - l.vx * 0.5) * dt * 3; l.vy += (py * 0.5 + (40 - l.vy) * 0.6) * dt * 2;
         for (const s of swirls) {
           const dx = l.x - s.x, dy = l.y - s.y, d = Math.hypot(dx, dy) || 1;
-          if (d < 260) { const f = (1 - d / 260) * (1 - s.age / 1.6) * 900 * dt; l.vx += (-dy / d) * f - (dx / d) * f * 0.25; l.vy += (dx / d) * f - f * 0.6; }
+          // 바람 부는 쪽 앞의 낙엽일수록 세게, 조금 떠오르며 날아간다
+          if (d < 300 && dx * s.dir > -80) { const f = (1 - d / 300) * (1 - s.age / 1.6) * 700 * dt; l.vx += s.dir * f; l.vy -= f * 0.45; l.vr += s.dir * f * 0.01; }
         }
         // 팔랑팔랑: 옆으로 흔들리며 내려온다
         l.x += (l.vx + wind * 0.6 + Math.sin(w.t * 1.7 + l.ph) * 26) * dt;
@@ -63,7 +65,7 @@ export const autumn: SceneMaker = (w0) => {
       for (const s of swirls) if (s.age < 0.1) for (let i = pile.length - 1; i >= 0; i--) {
         const l = pile[i]!;
         // 회오리가 바닥 가까이에서 일어났을 때만 쌓인 낙엽을 감아올린다
-        if (Math.abs(l.x - s.x) < 200 && floor(w) - s.y < 320) { pile.splice(i, 1); lift(l, rnd(-60, 60), -rnd(200, 420)); }
+        if (Math.abs(l.x - s.x) < 200 && floor(w) - s.y < 320) { pile.splice(i, 1); lift(l, s.dir * rnd(120, 320), -rnd(160, 360)); }
       }
       for (const l of pile) l.rest += dt;
       stepBits(bits, dt);
@@ -85,17 +87,28 @@ export const autumn: SceneMaker = (w0) => {
     },
     front(g, w) {
       for (const l of air) sprite(g, w.img(l.img), l.x, l.y, l.s, l.rot, 0.9, Math.cos(w.t * 2.6 + l.ph));
-      for (const s of swirls) {
-        const f = 1 - s.age / 1.6;
-        g.globalAlpha = f * 0.35; g.strokeStyle = '#ffd39a'; g.lineWidth = 2;
-        for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(s.x, s.y, 30 + k * 34 + s.age * 60, s.age * 6 + k, s.age * 6 + k + 2.2); g.stroke(); }
+      // 바람결: 가늘고 옅은 줄이 바람 부는 쪽으로 스치며 앞이 그려지고 꼬리가 사라진다
+      g.lineCap = 'round';
+      for (const s of swirls) for (const k of s.streaks) {
+        const a = clamp((s.age - k.delay) / 1.1, 0, 1);
+        if (a <= 0 || a >= 1) continue;
+        const head = Math.min(1, a * 1.6), tail = Math.max(0, a * 1.6 - 0.6);
+        g.strokeStyle = `rgb(255 225 180 / ${0.28 * Math.sin(a * Math.PI)})`; g.lineWidth = 1.4;
+        g.beginPath();
+        for (let q = tail; q <= head + 0.001; q += 0.05) {
+          const x = s.x + s.dir * (q * k.len - 40), y = s.y + k.dy + Math.sin(q * Math.PI) * k.bend;
+          if (q === tail) g.moveTo(x, y); else g.lineTo(x, y);
+        }
+        g.stroke();
       }
-      g.globalAlpha = 1;
       drawBits(g, bits, w);
     },
     tap(w, x, y) {
-      swirls.push({ x, y: clamp(y, 0, w.H), age: 0 });
-      burstBits(bits, x, y, 6, { speed: [80, 200], sizes: [14, 22], imgs: IMGS, grav: 90, life: 1.5, up: 80 });
+      // 화면 가운데 쪽으로 분다
+      const dir = x < w.W / 2 ? 1 : -1;
+      swirls.push({ x, y: clamp(y, 0, w.H), age: 0, dir, streaks: Array.from({ length: 5 }, (_, i) => ({ dy: (i - 2) * 16 + rnd(-6, 6), len: rnd(180, 300), bend: rnd(-18, 18), delay: i * 0.06 + rnd(0, 0.1) })) });
+      if (swirls.length > 4) swirls.shift();
+      for (let i = 0; i < 4; i++) bits.push({ x, y, vx: dir * rnd(140, 260), vy: rnd(-120, -20), size: rnd(14, 22), rot: rnd(0, 6), vr: dir * rnd(2, 6), age: 0, life: 1.6, grav: 90, drag: 0.8, img: IMGS[i % IMGS.length] });
     },
   };
 };

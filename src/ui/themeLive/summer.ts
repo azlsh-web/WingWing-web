@@ -1,140 +1,152 @@
 /**
- * 여름 — 화면 아래로 파도가 계속 친다.
- * 놀이: 물 위를 마우스로 훑으면 물결이 출렁이고, 빈 곳을 누르면 물방울이 떨어져 첨벙. 떠오르는 비눗방울은 마우스로 건드리면 톡.
+ * 여름 — 바닷가. 하늘·수평선·바다, 맨 아래 모래사장으로 파도가 밀려왔다 빠진다. 해는 오른쪽 위.
+ * 놀이: 물수제비. 누르면 모래사장 쪽에서 납작한 돌이 그 방향 바다로 날아가 몇 번 통통 튀고 가라앉는다.
+ *       물 위로 마우스를 훑으면 잔물결이 인다.
  */
-import { type Bit, type SceneMaker, burstBits, clamp, dist, drawBits, glow, ring, rnd, sprite, stepBits } from './engine';
+import { type Bit, type SceneMaker, type World, burstBits, clamp, drawBits, glow, rnd, sprite, stepBits } from './engine';
 
-type Bubble = { x: number; y: number; vy: number; r: number; ph: number };
-type Drop = { x: number; y: number; vy: number };
 type Cloud = { x: number; y: number; s: number; vx: number; a: number };
-
-const GAP = 14;
+type Ripple = { x: number; y: number; age: number; r: number };
+/** 물수제비 돌: 튀는 자리(pts)를 미리 정해 두고 그 사이를 포물선으로 난다 */
+type Stone = { pts: [number, number][]; seg: number; k: number; spin: number };
 
 export const summer: SceneMaker = (w0) => {
-  let h: number[] = [], v: number[] = [];
-  const bubbles: Bubble[] = [], drops: Drop[] = [], bits: Bit[] = [], clouds: Cloud[] = [];
-  const glints: { x: number; ph: number }[] = [];
-  /** 큰 파도가 왼쪽→오른쪽으로 밀려오는 위치 */
-  let swell = -400;
+  const clouds: Cloud[] = [], ripples: Ripple[] = [], stones: Stone[] = [], bits: Bit[] = [];
+  let glints: { x: number; y: number; ph: number }[] = [];
+  let boat = { x: 0, dir: 1 };
+  let lastRipple = 0;
 
-  const sea = (w: { H: number; narrow: boolean }) => w.H * (w.narrow ? 0.8 : 0.85);
-  const surf = (w: { W: number; H: number; t: number; narrow: boolean }, x: number) => {
-    const i = clamp(Math.round(x / GAP), 0, h.length - 1);
-    const crest = 26 * Math.exp(-(((x - swell) / 220) ** 2));
-    return sea(w) + (h[i] ?? 0) + Math.sin(x * 0.012 + w.t * 1.4) * 5 + Math.sin(x * 0.031 - w.t * 2.1) * 2.5 - crest;
-  };
+  /** 수평선·물가 높이 */
+  const hz = (w: World) => w.H * (w.narrow ? 0.66 : 0.66);
+  const shore = (w: World) => w.H * (w.narrow ? 0.82 : 0.86);
+  /** 0(수평선) ~ 1(물가): 가까울수록 크게 */
+  const depth = (w: World, y: number) => clamp((y - hz(w)) / (shore(w) - hz(w)), 0, 1);
+  /** 파도가 모래 위로 올라온 높이 (밀려왔다 빠진다) */
+  const wash = (w: World, x: number) => shore(w) + 6 + (Math.sin(w.t * 0.55) * 0.5 + 0.5) * 26 + Math.sin(x * 0.012 + w.t * 0.8) * 5 + Math.sin(x * 0.031 - w.t * 0.6) * 3;
 
-  const resize = (w: typeof w0) => {
-    const n = Math.ceil(w.W / GAP) + 2;
-    h = Array.from({ length: n }, () => 0); v = Array.from({ length: n }, () => 0);
-    bubbles.length = 0; clouds.length = 0; glints.length = 0;
-    for (let i = 0; i < Math.round(12 * w.dense); i++) bubbles.push(newBubble(w, true));
-    for (let i = 0; i < (w.narrow ? 2 : 4); i++) clouds.push({ x: rnd(0, w.W), y: rnd(w.H * 0.06, w.H * 0.32), s: rnd(90, 170), vx: rnd(6, 14), a: rnd(0.55, 0.85) });
-    for (let i = 0; i < Math.round(14 * w.dense); i++) glints.push({ x: rnd(0, w.W), ph: rnd(0, 6) });
+  const resize = (w: World) => {
+    clouds.length = 0;
+    for (let i = 0; i < (w.narrow ? 2 : 4); i++) clouds.push({ x: rnd(0, w.W), y: rnd(w.H * 0.08, w.H * 0.35), s: rnd(90, 170) * (w.narrow ? 0.7 : 1), vx: rnd(5, 12), a: rnd(0.6, 0.9) });
+    glints = Array.from({ length: Math.round(22 * w.dense) }, () => ({ x: rnd(0, w.W), y: rnd(0, 1), ph: rnd(0, 6) }));
+    boat = { x: rnd(w.W * 0.2, w.W * 0.6), dir: Math.random() < 0.5 ? -1 : 1 };
   };
-  const newBubble = (w: typeof w0, anywhere: boolean): Bubble => ({ x: rnd(0, w.W), y: anywhere ? rnd(w.H * 0.2, sea(w)) : sea(w) + 10, vy: rnd(18, 40), r: rnd(6, 13), ph: rnd(0, 6) });
-  const kick = (x: number, f: number) => { const i = Math.round(x / GAP); for (let k = -2; k <= 2; k++) if (v[i + k] !== undefined) v[i + k]! += f * (1 - Math.abs(k) * 0.3); };
-  const splash = (w: typeof w0, x: number, y: number, f: number) => {
-    kick(x, f);
-    burstBits(bits, x, y, 14, { speed: [60, 200], up: 160, sizes: [1.5, 3.5], colors: ['#ffffff', '#bfe6ff', '#7cc4ff'], grav: 520, drag: 0.6, life: 0.9 });
-    ring(bits, x, y, 34, '#ffffff', 0.8);
-    void w;
-  };
-
   resize(w0);
+
+  const ripple = (x: number, y: number, r: number) => { ripples.push({ x, y, age: 0, r }); if (ripples.length > 30) ripples.shift(); };
+
   return {
     resize,
     step(w, dt) {
-      // 큰 파도가 7초마다 한 번 밀려온다
-      swell += 140 * dt;
-      if (swell > w.W + 400) swell = -400 - rnd(0, 600);
-      // 물 — 용수철 줄: 가까운 칸끼리 출렁임을 넘겨준다
-      for (let i = 0; i < h.length; i++) { v[i]! += (-30 * h[i]! - 2.2 * v[i]!) * dt; }
-      for (let pass = 0; pass < 2; pass++) for (let i = 0; i < h.length; i++) {
-        const l = h[i - 1] ?? h[i]!, r = h[i + 1] ?? h[i]!;
-        v[i]! += (l + r - 2 * h[i]!) * 26 * dt;
-      }
-      for (let i = 0; i < h.length; i++) h[i]! += v[i]! * dt;
-      // 마우스가 물 위를 훑으면 출렁
       const m = w.mouse;
-      if (m.on && Math.abs(m.y - surf(w, m.x)) < 70) kick(m.x, clamp(m.vy * 0.08 + Math.abs(m.vx) * 0.04, -120, 120) * dt * 10);
-      // 떨어지는 물방울 → 물에 닿으면 첨벙
-      for (let i = drops.length - 1; i >= 0; i--) {
-        const d = drops[i]!;
-        d.vy += 900 * dt; d.y += d.vy * dt;
-        if (d.y >= surf(w, d.x)) { splash(w, d.x, surf(w, d.x), clamp(d.vy * 0.5, 80, 420)); drops.splice(i, 1); }
-      }
-      // 비눗방울: 마우스에 닿으면 톡
-      for (let i = 0; i < bubbles.length; i++) {
-        const b = bubbles[i]!;
-        b.y -= b.vy * dt; b.x += Math.sin(w.t * 1.6 + b.ph) * 14 * dt;
-        const pop = m.on && dist(b.x, b.y, m.x, m.y) < b.r + 8;
-        if (pop) {
-          burstBits(bits, b.x, b.y, 8, { speed: [40, 110], sizes: [1, 2.2], colors: ['#ffffff', '#cfefff'], grav: 60, life: 0.5 });
-          ring(bits, b.x, b.y, b.r * 2.2, '#ffffff', 0.4);
-        }
-        if (pop || b.y < -20) bubbles[i] = newBubble(w, false);
-      }
-      for (const c of clouds) {
-        c.x += c.vx * dt;
-        // 구름은 마우스에 살짝 밀린다
-        if (m.on && dist(c.x, c.y, m.x, m.y) < c.s * 0.7) c.x += m.vx * 0.02 * dt * 10;
-        if (c.x - c.s > w.W) { c.x = -c.s; c.y = rnd(w.H * 0.06, w.H * 0.32); }
+      for (const c of clouds) { c.x += c.vx * dt; if (c.x - c.s > w.W) { c.x = -c.s; c.y = rnd(w.H * 0.08, w.H * 0.35); } }
+      boat.x += boat.dir * 6 * dt;
+      if (boat.x < -40 || boat.x > w.W + 40) boat.dir *= -1;
+      for (const r of ripples) r.age += dt;
+      while (ripples[0] && ripples[0].age > 2.2) ripples.shift();
+      // 물 위를 훑으면 잔물결
+      lastRipple += dt;
+      if (m.on && m.y > hz(w) && m.y < shore(w) && Math.hypot(m.vx, m.vy) > 80 && lastRipple > 0.12) { lastRipple = 0; ripple(m.x, m.y, 0.6); }
+      for (let i = stones.length - 1; i >= 0; i--) {
+        const s = stones[i]!;
+        s.k += dt * (s.seg === 0 ? 2.2 : 3.2 + s.seg * 0.5);
+        if (s.k < 1) continue;
+        s.k = 0; s.seg++;
+        const p = s.pts[s.seg];
+        if (!p) { stones.splice(i, 1); continue; }
+        const d = depth(w, p[1]);
+        ripple(p[0], p[1], 0.4 + d);
+        burstBits(bits, p[0], p[1], Math.round(4 + d * 6), { speed: [20, 60 * (0.4 + d)], up: 40 * (0.4 + d), sizes: [0.8, 1.8 * (0.5 + d)], colors: ['#ffffff', '#d6f0ff'], grav: 220, life: 0.5 });
+        if (s.seg === s.pts.length - 1) stones.splice(i, 1);
       }
       stepBits(bits, dt);
     },
     back(g, w) {
       const { W, H, t } = w;
-      // 해 — 오른쪽 위에서 천천히 숨 쉬듯
-      const sx = W * (w.narrow ? 0.78 : 0.66), sy = H * 0.13;
-      glow(g, sx, sy, w.narrow ? 150 : 260, 'rgb(255 236 150 / 0.55)');
-      sprite(g, w.img('summer-sun'), sx, sy, (w.narrow ? 80 : 150) + Math.sin(t * 0.7) * 6, t * 0.05, 0.9);
+      const y0 = hz(w), ys = shore(w);
+      // 해 — 오른쪽 위 (가운데 개념 박스에 가리지 않게)
+      const sx = W * (w.narrow ? 0.8 : 0.9), sy = H * (w.narrow ? 0.12 : 0.14);
+      glow(g, sx, sy, w.narrow ? 140 : 240, 'rgb(255 236 150 / 0.6)');
+      sprite(g, w.img('summer-sun'), sx, sy, (w.narrow ? 70 : 120) + Math.sin(t * 0.7) * 4, t * 0.05, 0.95);
       for (const c of clouds) sprite(g, w.img('summer-cloud'), c.x, c.y, c.s, 0, c.a);
-      // 먼 바다 두 겹
-      const base = sea(w);
-      const layer = (dy: number, amp: number, f: number, sp: number, col: string) => {
-        g.fillStyle = col;
-        g.beginPath(); g.moveTo(0, H);
-        for (let x = 0; x <= W + 20; x += 20) g.lineTo(x, base + dy + Math.sin(x * f + t * sp) * amp + Math.sin(x * f * 2.3 - t * sp * 0.7) * amp * 0.4);
-        g.lineTo(W, H); g.closePath(); g.fill();
-      };
-      layer(-34, 6, 0.007, 0.5, 'rgb(120 190 255 / 0.35)');
-      layer(-18, 7, 0.01, -0.8, 'rgb(60 150 245 / 0.45)');
-      // 앞 파도 — 출렁이는 줄
-      const grad = g.createLinearGradient(0, base - 40, 0, H);
-      grad.addColorStop(0, 'rgb(30 130 235 / 0.75)');
-      grad.addColorStop(1, 'rgb(0 80 180 / 0.9)');
-      g.fillStyle = grad;
-      g.beginPath(); g.moveTo(0, H);
-      for (let x = 0; x <= W + GAP; x += GAP) g.lineTo(x, surf(w, x));
-      g.lineTo(W, H); g.closePath(); g.fill();
-      // 물거품
-      g.strokeStyle = 'rgb(255 255 255 / 0.85)'; g.lineWidth = 2.5; g.lineCap = 'round';
-      g.beginPath();
-      for (let x = 0; x <= W + GAP; x += GAP) { const y = surf(w, x); if (x === 0) g.moveTo(x, y); else g.lineTo(x, y); }
-      g.stroke();
-      // 큰 파도 꼭대기 거품
-      for (let k = 0; k < 10; k++) {
-        const x = swell + (k - 5) * 22 + Math.sin(t * 3 + k) * 6;
-        if (x > 0 && x < W) glow(g, x, surf(w, x) + 2, 16, 'rgb(255 255 255 / 0.9)', 0.6 * Math.exp(-(((x - swell) / 120) ** 2)));
+      // 바다 — 옆 패널 글씨가 위에 얹혀도 읽히게 옅게 (사용자 2026-11-26: 패널 투명 0%)
+      const sea = g.createLinearGradient(0, y0, 0, ys);
+      sea.addColorStop(0, 'rgb(110 175 235 / 0.55)'); sea.addColorStop(1, 'rgb(140 215 240 / 0.6)');
+      g.fillStyle = sea; g.fillRect(0, y0, W, ys - y0 + 30);
+      // 해가 바다에 비친 반짝 길
+      g.save(); g.globalCompositeOperation = 'lighter';
+      const path = g.createLinearGradient(sx - 60, 0, sx + 60, 0);
+      path.addColorStop(0, 'rgb(255 240 180 / 0)'); path.addColorStop(0.5, 'rgb(255 240 180 / 0.22)'); path.addColorStop(1, 'rgb(255 240 180 / 0)');
+      g.fillStyle = path; g.fillRect(sx - 60, y0, 120, ys - y0);
+      g.restore();
+      // 멀리서 밀려오는 물결 줄 (가까울수록 간격·굵기가 커진다)
+      g.strokeStyle = 'rgb(255 255 255 / 0.5)'; g.lineCap = 'round';
+      for (let k = 0; k < 7; k++) {
+        const f = (k / 7 + t * 0.035) % 1, y = y0 + (ys - y0) * f * f;
+        g.globalAlpha = 0.15 + f * 0.5; g.lineWidth = 0.6 + f * 2;
+        g.beginPath();
+        for (let x = 0; x <= W; x += 24) { const yy = y + Math.sin(x * (0.02 - f * 0.012) + t + k) * (1 + f * 3); if (x) g.lineTo(x, yy); else g.moveTo(x, yy); }
+        g.stroke();
       }
-      // 햇빛 반짝임
+      g.globalAlpha = 1;
       for (const gl of glints) {
-        const a = Math.max(0, Math.sin(t * 2 + gl.ph)) ** 3;
-        sprite(g, w.img('summer-glint'), gl.x, surf(w, gl.x) + 14 + (gl.ph % 1) * 30, 14, 0, a * 0.9);
+        const y = y0 + (ys - y0) * gl.y * gl.y, a = Math.max(0, Math.sin(t * 1.8 + gl.ph)) ** 3;
+        sprite(g, w.img('summer-glint'), gl.x, y, 6 + 10 * depth(w, y), 0, a * 0.8);
       }
+      // 수평선 위 작은 돛단배
+      const bx = boat.x, by = y0 - 1 + Math.sin(t * 1.2) * 0.8;
+      g.fillStyle = 'rgb(255 255 255 / 0.95)'; g.beginPath(); g.moveTo(bx, by - 16); g.lineTo(bx + 9 * boat.dir, by - 3); g.lineTo(bx, by - 3); g.closePath(); g.fill();
+      g.fillStyle = 'rgb(200 80 60 / 0.9)'; g.beginPath(); g.moveTo(bx - 8, by - 3); g.lineTo(bx + 8, by - 3); g.lineTo(bx + 5, by); g.lineTo(bx - 5, by); g.closePath(); g.fill();
+      // 모래사장
+      const sand = g.createLinearGradient(0, ys, 0, H);
+      sand.addColorStop(0, 'rgb(246 229 186 / 0.9)'); sand.addColorStop(1, 'rgb(238 214 160 / 0.9)');
+      g.fillStyle = sand; g.fillRect(0, ys, W, H - ys);
+      // 밀려온 물 (젖은 모래 → 얇은 물 → 거품 끝)
+      g.fillStyle = 'rgb(200 170 110 / 0.35)'; g.beginPath(); g.moveTo(0, ys);
+      for (let x = 0; x <= W + 16; x += 16) g.lineTo(x, wash(w, x) + 10);
+      g.lineTo(W, ys); g.closePath(); g.fill();
+      g.fillStyle = 'rgb(160 220 240 / 0.7)'; g.beginPath(); g.moveTo(0, ys - 2);
+      for (let x = 0; x <= W + 16; x += 16) g.lineTo(x, wash(w, x));
+      g.lineTo(W, ys - 2); g.closePath(); g.fill();
+      g.strokeStyle = 'rgb(255 255 255 / 0.95)'; g.lineWidth = 2.5;
+      g.beginPath();
+      for (let x = 0; x <= W + 16; x += 16) { const y = wash(w, x); if (x) g.lineTo(x, y); else g.moveTo(x, y); }
+      g.stroke();
+      // 물수제비 물결 — 원근으로 납작한 타원
+      for (const r of ripples) {
+        const f = r.age / 2.2, d = depth(w, r.y), R = (8 + 46 * f) * (0.3 + d) * r.r;
+        g.globalAlpha = (1 - f) * 0.7; g.strokeStyle = '#ffffff'; g.lineWidth = 1 + d;
+        g.beginPath(); g.ellipse(r.x, r.y, R, R * (0.18 + d * 0.12), 0, 0, Math.PI * 2); g.stroke();
+      }
+      g.globalAlpha = 1;
     },
     front(g, w) {
-      for (const b of bubbles) sprite(g, w.img('summer-bubble'), b.x, b.y, b.r * 2, 0, 0.75);
-      for (const d of drops) {
-        g.fillStyle = 'rgb(60 160 255 / 0.85)';
-        g.beginPath(); g.ellipse(d.x, d.y, 4, 6, 0, 0, Math.PI * 2); g.fill();
+      for (const s of stones) {
+        const a = s.pts[s.seg], b = s.pts[s.seg + 1];
+        if (!a || !b) continue;
+        const x = a[0] + (b[0] - a[0]) * s.k, yLine = a[1] + (b[1] - a[1]) * s.k;
+        const d = depth(w, yLine), hop = s.seg === 0 ? 120 : (34 * (0.3 + d)) / (s.seg * 0.6 + 0.6);
+        const y = yLine - Math.sin(s.k * Math.PI) * hop, sz = 3 + 6 * Math.max(d, s.seg === 0 ? 1 - s.k * 0.5 : 0);
+        g.save(); g.translate(x, y); g.rotate(s.spin + s.k * 6);
+        g.fillStyle = '#7d8a94'; g.beginPath(); g.ellipse(0, 0, sz, sz * 0.55, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = 'rgb(255 255 255 / 0.35)'; g.beginPath(); g.ellipse(-sz * 0.3, -sz * 0.15, sz * 0.4, sz * 0.18, 0, 0, Math.PI * 2); g.fill();
+        g.restore();
       }
       drawBits(g, bits, w);
     },
     tap(w, x, y) {
-      if (y >= surf(w, x) - 10) splash(w, x, surf(w, x), 260);
-      else { drops.push({ x, y, vy: 0 }); ring(bits, x, y, 18, '#7cc4ff', 0.5); }
+      // 모래사장에서 누른 쪽 바다로 던진다. 바다를 눌렀으면 그 자리까지, 아니면 수평선 가까이까지
+      const y0 = hz(w), ys = shore(w);
+      const target = y > y0 && y < ys ? y : y0 + (ys - y0) * 0.12;
+      const n = Math.round(rnd(3, 7));
+      const sx = clamp(x + rnd(-80, 80), 20, w.W - 20);
+      const pts: [number, number][] = [[sx, w.H + 10]];
+      for (let i = 0; i < n; i++) {
+        // 첫 번째는 물가 가까이, 뒤로 갈수록 간격이 좁아진다
+        const f = 1 - (1 - (i + 1) / n) ** 1.6;
+        pts.push([sx + (x - sx) * f + rnd(-6, 6), ys - 12 - (ys - 12 - target) * f]);
+      }
+      stones.push({ pts, seg: 0, k: 0, spin: rnd(0, 6) });
+      if (stones.length > 4) stones.shift();
     },
   };
 };

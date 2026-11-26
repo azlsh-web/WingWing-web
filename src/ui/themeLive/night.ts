@@ -1,47 +1,64 @@
 /**
  * 밤하늘 — 오로라가 일렁이고 달이 떠 있다.
- * 놀이: 별자리 잇기. 큰 별을 차례로 누르면 빛나는 선으로 이어지고, 처음 별로 돌아오면 별자리가 완성돼 반짝 터진다.
- *       빈 하늘을 누르면 그 자리에 새 별이 생기고, 꾹 누르면 별똥별이 쏟아진다.
+ * 놀이: 별자리 그리기 (사용자 2026-11-26).
+ *   누르는 곳마다 별이 찍히고 바로 앞 별과 빛나는 선으로 이어진다.
+ *   첫 별 가까이를 누르면 고리가 닫히며, 또는 3초 동안 안 누르면 그대로 별자리가 완성돼 반짝인 뒤 천천히 사라진다.
+ *   꾹 누르면 별똥별이 쏟아진다.
  */
-import { type Bit, type SceneMaker, type World, burstBits, clear, dist, dot, drawBits, glow, ring, rnd, sprite, stepBits } from './engine';
+import { type Bit, type SceneMaker, type World, burstBits, clamp, clear, dist, dot, drawBits, glow, rnd, sprite, stepBits } from './engine';
 
-type Star = { x: number; y: number; s: number; ph: number; hot: number };
+type Pt = { x: number; y: number; age: number };
 type Shoot = { x: number; y: number; vx: number; vy: number; age: number };
-type Done = { pts: [number, number][]; age: number };
+type Done = { pts: Pt[]; closed: boolean; age: number };
+
+const WAIT = 3;
+const FADE = 9;
 
 export const night: SceneMaker = (w0) => {
   let dust: { x: number; y: number; r: number; ph: number }[] = [];
-  const stars: Star[] = [], shoots: Shoot[] = [], bits: Bit[] = [], done: Done[] = [];
-  let chain: number[] = [];
+  const shoots: Shoot[] = [], bits: Bit[] = [], done: Done[] = [];
+  let chain: Pt[] = [];
   let idle = 0;
 
-  const newStar = (w: World, x?: number, y?: number): Star => ({ x: x ?? rnd(w.W * 0.08, w.W * 0.92), y: y ?? rnd(w.H * 0.12, w.H * 0.8), s: rnd(12, 20), ph: rnd(0, 6), hot: 0 });
   const resize = (w: World) => {
     dust = Array.from({ length: Math.round(160 * w.dense) }, () => ({ x: rnd(0, w.W), y: rnd(0, w.H), r: rnd(0.4, 1.4), ph: rnd(0, 6) }));
-    stars.length = 0; chain = [];
-    for (let i = 0; i < Math.round(12 * w.dense); i++) stars.push(newStar(w));
   };
   resize(w0);
   const shoot = (w: World, x = rnd(w.W * 0.05, w.W * 0.7), y = rnd(0, w.H * 0.35)) => shoots.push({ x, y, vx: rnd(420, 560), vy: rnd(150, 240), age: 0 });
+
+  const finish = (closed: boolean) => {
+    if (chain.length >= 2) {
+      done.push({ pts: chain, closed, age: 0 });
+      for (const p of chain) burstBits(bits, p.x, p.y, 6, { speed: [30, 110], sizes: [7, 11], imgs: ['night-star'], grav: 20, life: 1.2 });
+    }
+    chain = [];
+    while (done.length > 5) done.shift();
+  };
+
+  const line = (g: CanvasRenderingContext2D, pts: Pt[], closed: boolean, a: number, wd: number) => {
+    g.globalAlpha = a; g.strokeStyle = '#ffe9a6'; g.lineWidth = wd; g.lineJoin = 'round'; g.lineCap = 'round';
+    g.shadowColor = '#ffd86b'; g.shadowBlur = 10;
+    g.beginPath();
+    pts.forEach((p, i) => { if (i) g.lineTo(p.x, p.y); else g.moveTo(p.x, p.y); });
+    if (closed) g.closePath();
+    g.stroke();
+    g.shadowBlur = 0; g.globalAlpha = 1;
+  };
 
   return {
     resize,
     step(w, dt) {
       idle += dt;
-      // 오래 손대지 않으면 이어 둔 선이 사라진다
-      if (idle > 12 && chain.length) chain = [];
-      for (const s of stars) {
-        const near = w.mouse.on && dist(s.x, s.y, w.mouse.x, w.mouse.y) < 40;
-        s.hot += ((near ? 1 : 0) - s.hot) * Math.min(1, dt * 8);
-      }
+      for (const p of chain) p.age += dt;
+      if (chain.length && idle > WAIT) finish(false);
+      for (const d of done) d.age += dt;
+      while (done[0] && done[0].age > FADE) done.shift();
       for (let i = shoots.length - 1; i >= 0; i--) {
         const s = shoots[i]!;
         s.age += dt; s.x += s.vx * dt; s.y += s.vy * dt;
         if (Math.random() < 0.5) bits.push({ x: s.x, y: s.y, vx: rnd(-20, 20), vy: rnd(-20, 20), size: rnd(0.8, 1.8), rot: 0, vr: 0, age: 0, life: 0.6, grav: 20, drag: 1, color: '#fff6d0' });
         if (s.age > 1.3) shoots.splice(i, 1);
       }
-      for (const d of done) d.age += dt;
-      while (done[0] && done[0].age > 8) done.shift();
       if (Math.random() < dt * 0.12) shoot(w);
       stepBits(bits, dt);
     },
@@ -62,36 +79,35 @@ export const night: SceneMaker = (w0) => {
       });
       g.restore();
       for (const d of dust) dot(g, d.x, d.y, d.r, '#ffffff', 0.25 + 0.55 * Math.max(0, Math.sin(t * 1.5 + d.ph)));
-      // 달
-      const mx = W * (w.narrow ? 0.78 : 0.86), my = H * 0.17;
+      // 달 — 오른쪽 위
+      const mx = W * (w.narrow ? 0.8 : 0.9), my = H * 0.15;
       const near = w.mouse.on && dist(mx, my, w.mouse.x, w.mouse.y) < 120;
       glow(g, mx, my, near ? 220 : 170, 'rgb(255 236 170 / 0.4)');
-      sprite(g, w.img('night-moon'), mx, my, w.narrow ? 80 : 120, -0.2 + Math.sin(t * 0.3) * 0.03, 0.95);
+      sprite(g, w.img('night-moon'), mx, my, w.narrow ? 70 : 110, -0.2 + Math.sin(t * 0.3) * 0.03, 0.95);
     },
     front(g, w) {
       const { t } = w;
-      // 완성된 별자리: 천천히 사라진다
+      // 완성된 별자리: 반짝 → 천천히 사라짐
       for (const d of done) {
-        const a = Math.min(1, (8 - d.age) / 3) * (d.age < 0.4 ? 1 : 0.6);
-        g.globalAlpha = a; g.strokeStyle = '#ffe9a6'; g.lineWidth = 2; g.shadowColor = '#ffd86b'; g.shadowBlur = 12;
-        g.beginPath(); d.pts.forEach(([x, y], i) => { if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.closePath(); g.stroke();
+        const flash = Math.max(0, 1 - d.age / 0.6), a = clamp((FADE - d.age) / 4, 0, 1);
+        line(g, d.pts, d.closed, a * (0.55 + flash * 0.45), 1.6 + flash * 2);
+        for (const p of d.pts) {
+          glow(g, p.x, p.y, 26, 'rgb(255 220 120 / 0.7)', a * (0.4 + flash * 0.6));
+          sprite(g, w.img('night-star'), p.x, p.y, 16 + flash * 8, t * 0.3, a);
+        }
       }
-      g.shadowBlur = 0; g.globalAlpha = 1;
-      // 잇는 중인 선
+      // 그리는 중
       if (chain.length) {
-        g.strokeStyle = 'rgb(255 233 166 / 0.85)'; g.lineWidth = 1.6; g.setLineDash([6, 5]); g.lineDashOffset = -t * 20;
-        g.beginPath();
-        chain.forEach((si, i) => { const s = stars[si]; if (!s) return; if (i) g.lineTo(s.x, s.y); else g.moveTo(s.x, s.y); });
-        // 마지막 별에서 마우스까지 이어질 선 미리 보기
-        if (w.mouse.on) g.lineTo(w.mouse.x, w.mouse.y);
-        g.stroke(); g.setLineDash([]);
+        line(g, chain, false, 0.85, 1.6);
+        const first = chain[0]!;
+        // 첫 별로 돌아오면 닫힌다는 걸 알려 주는 은은한 숨쉬기
+        if (chain.length >= 3) glow(g, first.x, first.y, 34, 'rgb(255 230 140 / 0.6)', 0.35 + 0.3 * Math.sin(t * 5));
+        for (const p of chain) {
+          const pop = Math.max(0, 1 - p.age / 0.3);
+          glow(g, p.x, p.y, 22 + pop * 16, 'rgb(255 220 120 / 0.7)', 0.6 + pop * 0.4);
+          sprite(g, w.img('night-star'), p.x, p.y, 15 + pop * 8, t * 0.3, 1);
+        }
       }
-      stars.forEach((s, i) => {
-        const on = chain.includes(i);
-        const tw = 0.6 + 0.4 * Math.sin(t * 2 + s.ph);
-        if (on || s.hot > 0.05) glow(g, s.x, s.y, s.s * 2.4, 'rgb(255 220 120 / 0.6)', on ? 0.9 : s.hot);
-        sprite(g, w.img('night-star'), s.x, s.y, s.s * (1 + s.hot * 0.4 + (on ? 0.3 : 0)), t * 0.2 + s.ph, on ? 1 : tw * 0.85);
-      });
       for (const s of shoots) {
         const a = 1 - s.age / 1.3;
         g.save(); g.globalAlpha = a; g.translate(s.x, s.y); g.rotate(Math.atan2(s.vy, s.vx));
@@ -100,25 +116,12 @@ export const night: SceneMaker = (w0) => {
       }
       drawBits(g, bits, w);
     },
-    tap(w, x, y) {
+    tap(_w, x, y) {
       idle = 0;
-      let hit = -1, bd = 34;
-      stars.forEach((s, i) => { const d = dist(s.x, s.y, x, y); if (d < bd) { bd = d; hit = i; } });
-      if (hit < 0) {
-        // 빈 하늘: 새 별 (너무 많으면 이어지지 않은 오래된 별부터 지운다)
-        stars.push(newStar(w, x, y));
-        if (stars.length > Math.round(18 * w.dense) + 4) { const k = stars.findIndex((_, i) => !chain.includes(i)); if (k >= 0) { stars.splice(k, 1); chain = chain.map((c) => (c > k ? c - 1 : c)); } }
-        burstBits(bits, x, y, 8, { speed: [30, 90], sizes: [1, 2.4], color: '#fff3c4', grav: 0, life: 0.8 });
-        return;
-      }
-      const s = stars[hit]!;
-      ring(bits, s.x, s.y, 30, '#ffe9a6', 0.6);
-      if (chain.length >= 3 && hit === chain[0]) {
-        // 별자리 완성!
-        done.push({ pts: chain.map((i) => [stars[i]!.x, stars[i]!.y] as [number, number]), age: 0 });
-        for (const i of chain) burstBits(bits, stars[i]!.x, stars[i]!.y, 10, { speed: [40, 140], sizes: [8, 13], imgs: ['night-star'], grav: 30, life: 1.3 });
-        chain = [];
-      } else if (chain[chain.length - 1] !== hit && !chain.includes(hit)) chain.push(hit);
+      const first = chain[0];
+      if (first && chain.length >= 3 && dist(first.x, first.y, x, y) < 40) { finish(true); return; }
+      chain.push({ x, y, age: 0 });
+      if (chain.length > 12) finish(false);
     },
     hold(w, x, y) {
       for (let k = 0; k < 6; k++) shoot(w, x - 300 + rnd(-200, 200), y - 200 + rnd(-120, 60));

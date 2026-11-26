@@ -3,7 +3,7 @@
  * 캔버스 두 장으로 화면 하나를 풍경 한 장처럼 그린다(클릭은 둘 다 지나감).
  * - 뒤: 패널 뒤에 깔리는 풍경(파도·언덕·쌓인 눈·오로라). 양옆 패널은 반투명이라 한 장으로 이어져 보인다.
  * - 앞: 패널 위로 날아다니는 것(꽃잎·낙엽·눈송이·물방울). 적게·작게.
- * 테마마다 놀이는 src/ui/themeLive/*.ts. 마우스 움직임은 어디서나, 누르기는 버튼·글자가 없는 빈 곳에서만 반응한다.
+ * 테마마다 놀이는 src/ui/themeLive/*.ts. 마우스 움직임은 어디서나, 누르기는 버튼·입력·펜 자국이 아닌 곳(본문 글자 위 포함)에서 반응한다.
  * 기기의 '움직임 줄이기'·⚙️ 배경 움직임 OFF·탭이 숨으면 멈추고, 풍경은 멈춘 그림 한 장으로 남긴다.
  * 그림은 public/themes/*.svg (Codex가 그림).
  */
@@ -29,8 +29,13 @@ const SPRITES: Partial<Record<ThemeId, string[]>> = {
   night: ['night-star', 'night-moon', 'night-shooting'],
 };
 
-/** 누르면 안 되는 곳: 버튼·입력·글자(본문·문제)·대화상자 */
-const BLOCK = 'button, a, input, textarea, select, label, [contenteditable], [role="button"], [role="dialog"], dialog, p, li, h1, h2, h3, h4, mark, code, pre, img, svg, table';
+/** 놀이가 끼어들면 안 되는 곳: 버튼·입력·링크·대화상자·메뉴 (본문 글자 위는 된다 — 사용자 2026-11-26) */
+const BLOCK = 'button, a, input, textarea, select, label, summary, [contenteditable], [role="button"], [role="dialog"], [role="menu"], dialog, .pen-bar, .ui-blank';
+/** 누르면 무언가 되는 곳(손가락 모양 커서)도 비켜 간다 — 빈칸 가리개·그림 크게 보기 등 */
+const pointy = (el: Element | null) => {
+  for (let e = el; e && e !== document.body; e = e.parentElement) if (getComputedStyle(e).cursor === 'pointer') return true;
+  return false;
+};
 
 export function ThemeLive() {
   const theme = useTheme();
@@ -111,17 +116,29 @@ export function ThemeLive() {
       w.mouse.x = e.clientX; w.mouse.y = e.clientY; w.mouse.on = true;
     };
     const onLeave = () => { w.mouse.on = false; w.mouse.x = -9999; w.mouse.y = -9999; };
+    // 누르기 = 누른 자리에서 거의 움직이지 않고 뗀 것 (끌어서 글자를 고르는 건 놀이가 아니다)
     let holdTimer = 0;
+    let down: { x: number; y: number; t: number } | null = null;
     const onDown = (e: PointerEvent) => {
+      down = null;
       if (!running() || e.button !== 0) return;
       const el = e.target instanceof Element ? e.target : null;
-      if (el?.closest(BLOCK)) return;
-      // 글자를 끌어 고르는 중이면 놀이를 하지 않는다
-      if (window.getSelection()?.toString()) return;
-      scene.tap?.(w, e.clientX, e.clientY);
-      if (scene.hold) { const x = e.clientX, y = e.clientY; holdTimer = window.setTimeout(() => scene.hold?.(w, x, y), 600); }
+      if (el?.closest(BLOCK) || pointy(el)) return;
+      down = { x: e.clientX, y: e.clientY, t: performance.now() };
+      if (scene.hold) { const x = e.clientX, y = e.clientY; holdTimer = window.setTimeout(() => { if (down) { down = null; scene.hold?.(w, x, y); } }, 600); }
     };
-    const onTouchEnd = (e: PointerEvent) => { window.clearTimeout(holdTimer); if (e.pointerType !== 'mouse') onLeave(); };
+    const onUp = (e: PointerEvent) => {
+      window.clearTimeout(holdTimer);
+      const d = down; down = null;
+      if (e.pointerType !== 'mouse') onLeave();
+      if (!d || e.type !== 'pointerup' || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6) return;
+      // 펜 자국을 누르면 펜 도구줄이 뜬다 — 그때는 놀이를 하지 않는다 (도구줄은 한 박자 뒤에 뜬다)
+      window.setTimeout(() => {
+        if (window.getSelection()?.toString() || document.querySelector('.pen-bar')) return;
+        scene.tap?.(w, d.x, d.y);
+      }, 70);
+    };
+    const onMoveCancel = (e: PointerEvent) => { if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) { down = null; window.clearTimeout(holdTimer); } };
     const onResize = () => { measure(); scene.resize?.(w); if (!running()) start(); };
 
     start();
@@ -129,8 +146,9 @@ export function ThemeLive() {
     window.addEventListener('pointermove', onMove, { passive: true });
     document.documentElement.addEventListener('pointerleave', onLeave);
     window.addEventListener('pointerdown', onDown, { passive: true });
-    window.addEventListener('pointerup', onTouchEnd, { passive: true });
-    window.addEventListener('pointercancel', onTouchEnd, { passive: true });
+    window.addEventListener('pointermove', onMoveCancel, { passive: true });
+    window.addEventListener('pointerup', onUp, { passive: true });
+    window.addEventListener('pointercancel', onUp, { passive: true });
     document.addEventListener('visibilitychange', start);
     reduce.addEventListener('change', start);
     return () => {
@@ -140,8 +158,9 @@ export function ThemeLive() {
       window.removeEventListener('pointermove', onMove);
       document.documentElement.removeEventListener('pointerleave', onLeave);
       window.removeEventListener('pointerdown', onDown);
-      window.removeEventListener('pointerup', onTouchEnd);
-      window.removeEventListener('pointercancel', onTouchEnd);
+      window.removeEventListener('pointermove', onMoveCancel);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
       document.removeEventListener('visibilitychange', start);
       reduce.removeEventListener('change', start);
     };
