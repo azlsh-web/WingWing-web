@@ -37,6 +37,9 @@ const pointy = (el: Element | null) => {
   return false;
 };
 
+/** 손가락: 이만큼(ms) 멈췄다 끌어야 새총, 그 전에 끌면 스크롤 */
+const TOUCH_AIM = 180;
+
 export function ThemeLive() {
   const theme = useTheme();
   const motionOn = useThemeMotion();
@@ -147,13 +150,32 @@ export function ThemeLive() {
     };
     const onMoveCancel = (e: PointerEvent) => {
       if (!down) return;
-      if (down.aim) { window.getSelection()?.removeAllRanges(); scene.drag?.(w, e.clientX, e.clientY); return; }
+      // 끄는 동안 매번 글자 고르기를 지우면 폰에서 버벅인다 — 시작할 때 한 번만 지운다
+      if (down.aim) { scene.drag?.(w, e.clientX, e.clientY); return; }
       if (Math.hypot(e.clientX - down.x, e.clientY - down.y) <= 6) return;
-      // 새총: 빈 곳은 누르자마자 끌어도 되고, 본문 글자 위는 0.15초 꾹 누른 뒤 끌어야 한다(바로 끌면 글자 고르기)
-      if (scene.drag && (!down.onText || performance.now() - down.t > 150)) { down.aim = true; window.clearTimeout(holdTimer); window.getSelection()?.removeAllRanges(); scene.drag(w, e.clientX, e.clientY); return; }
+      // 새총: 빈 곳은 누르자마자 끌어도 되고, 본문 글자 위는 0.15초 꾹 누른 뒤 끌어야 한다(바로 끌면 글자 고르기).
+      // 손가락은 어디서든 잠깐 멈췄다 끌어야 한다 — 바로 끌면 스크롤이다
+      const wait = e.pointerType === 'mouse' ? (down.onText ? 150 : 0) : TOUCH_AIM;
+      if (scene.drag && performance.now() - down.t > wait) { down.aim = true; window.clearTimeout(holdTimer); window.getSelection()?.removeAllRanges(); scene.drag(w, e.clientX, e.clientY); return; }
       down = null; window.clearTimeout(holdTimer); scene.release?.(w, e.clientX, e.clientY, true);
     };
-    const onResize = () => { measure(); scene.resize?.(w); if (!running()) start(); };
+    // 폰 스크롤 중 주소창이 들어가고 나오면 높이만 바뀐다 — 그때마다 눈·고드름을 새로 깔면 화면이 번쩍이고 무겁다.
+    // 한 프레임에 한 번만 재고, 폭이 바뀔 때만 풍경을 새로 깐다
+    let resizeRaf = 0;
+    const onResize = () => {
+      cancelAnimationFrame(resizeRaf);
+      resizeRaf = requestAnimationFrame(() => {
+        const oldW = w.W;
+        measure();
+        if (w.W !== oldW) scene.resize?.(w);
+        if (!running()) start();
+      });
+    };
+    // 손가락으로 새총을 당기는 중에는 화면이 스크롤되지 않게 막는다.
+    // pointer 이벤트로는 못 막아서(스크롤이 시작되면 pointercancel) touchmove를 직접 막는다
+    const onTouchMove = (e: TouchEvent) => {
+      if (down && scene.drag && e.cancelable && (down.aim || performance.now() - down.t > TOUCH_AIM)) e.preventDefault();
+    };
 
     start();
     window.addEventListener('resize', onResize);
@@ -163,6 +185,7 @@ export function ThemeLive() {
     window.addEventListener('pointermove', onMoveCancel, { passive: true });
     window.addEventListener('pointerup', onUp, { passive: true });
     window.addEventListener('pointercancel', onUp, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: false });
     document.addEventListener('visibilitychange', start);
     reduce.addEventListener('change', start);
     return () => {
@@ -175,6 +198,8 @@ export function ThemeLive() {
       window.removeEventListener('pointermove', onMoveCancel);
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onUp);
+      window.removeEventListener('touchmove', onTouchMove);
+      cancelAnimationFrame(resizeRaf);
       document.removeEventListener('visibilitychange', start);
       reduce.removeEventListener('change', start);
     };
