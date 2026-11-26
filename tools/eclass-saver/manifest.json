@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "eclass 자료 저장",
+  "version": "0.1.0",
+  "description": "아주대 eclass 수업 자료를 학기·과목·종류별로 내 컴퓨터에 받아 둔다",
+  "permissions": ["downloads", "storage", "alarms", "scripting", "tabs"],
+  "host_permissions": ["https://eclass2.ajou.ac.kr/*"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": { "default_popup": "popup.html", "default_title": "eclass 자료 저장" }
+}
