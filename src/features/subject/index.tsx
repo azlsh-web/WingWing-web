@@ -238,7 +238,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   return (
     <SubjectViewContext.Provider value={{ canEdit, showNotes, setShowNotes: pickNotes, voice, showSources, blank: blankMode && !solvingQuiz.quiz && !peekQuiz }}>
     <div className={`subject ${mobileSolve ? 'has-solve' : ''} ${phonePeek ? 'phone-peek' : ''}`} style={{ '--text-scale': textScale } as CSSProperties}>
-      <header className="subject-top" inert={mobileSolve || undefined}>
+      <header className="subject-top">
         <button className="subject-back" onClick={() => guard(onHome)} aria-label="홈으로" title="홈으로"><Home size={18} aria-hidden /></button>
         {/* 맨 윗줄은 홈과 같다: 🏠 · 학기 · ⚙️. 학기를 바꾸면 그 학기 홈으로 (사용자 2026-11-25) */}
         <TermSelect value={subjectTerm(snap.subject)} onPick={(key) => guard(() => { saveTermPick(key); onHome(); })} />
