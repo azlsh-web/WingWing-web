@@ -1,8 +1,8 @@
 /** 한 묶음 안에서 문제마다 풀이 id를 유지하고, 고를 때마다 기록한다. */
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { Star } from 'lucide-react';
+import { Search, Star } from 'lucide-react';
 import type { QuizFilter } from '../../../app/contracts';
-import { lastResult, quizBuckets, solvesOf, tallySolves, unitsInScope, buildTree, type QuizSet } from '../../../core';
+import { lastResult, quizBlockIds, quizBuckets, solvesOf, tallySolves, unitsInScope, buildTree, type QuizSet } from '../../../core';
 import { useData, usePatchSnapshot } from '../../../data/DataProvider';
 import { DEFAULT_VOICE, type Id, type Quiz, type QuizAttempt, type QuizFormat, type SubjectSnapshot } from '../../../types/schema';
 import { Button, Markdown, Modal, NodeLabel, useToast } from '../../../ui';
@@ -15,13 +15,11 @@ import { CloseIcon, ReportIcon } from './SolveIcons';
 import { useSolveFocus } from './useSolveFocus';
 import { getBgm, playSfx, setBgm } from '../sound/audio';
 
-/** 선지 해설 아래 "관련 개념 보기" — 이 선지가 어느 개념에서 왔는지 펼쳐 바로 다시 읽게 한다.
- *  펼치기 전에는 본문이 안 보이므로 정답을 미리 알려 주지 않는다. */
-function ReviewConcept({ snap, blockId, urls }: { snap: SubjectSnapshot; blockId: Id; urls: Map<string, string> }) {
-  const block = snap.blocks.find((b) => b.id === blockId);
-  const markdown = block ? snap.revisions[block.id]?.markdown : undefined;
-  if (!markdown) return null;
-  return <details className="solve-review"><summary>관련 개념 다시 보기</summary><Markdown markdown={markdown} resolveAsset={(k) => urls.get(k)} /></details>;
+/** 해설 끝 🔍: 이 선지(문제)가 나온 개념으로 가서 비춘다. 해설은 정답이 공개된 뒤에만 보이니 미리 알려 주지 않는다.
+ *  PC는 마우스를 올리면, 폰(hover 없음)은 늘 보인다 (QuizPanel.css) */
+function LookButton({ blockId, onLook }: { blockId: Id | undefined; onLook?: (blockId: Id) => void }) {
+  if (!blockId || !onLook) return null;
+  return <button type="button" className="solve-look" aria-label="관련 개념 보기" title="관련 개념 보기" onClick={() => onLook(blockId)}><Search size={16} aria-hidden /></button>;
 }
 
 type Props = {
@@ -30,6 +28,8 @@ type Props = {
   onClose?: () => void; onlyIds?: Id[]; title?: string; onMore?: () => void;
   urls: Map<string, string>; format?: QuizFormat | null; set?: QuizSet;
   onPeek?: (quiz: Quiz | undefined) => void; onConcept?: () => void;
+  /** 🔍 관련 개념 보기: 그 개념으로 가서 비춘다 (정답 공개 뒤에만 보이는 해설 끝에 있다) */
+  onLook?: (blockId: Id) => void;
   /** 다가오는 시험이 오픈북이면 개념을 보며 푼다 — 가리지도, 컨닝을 묻지도 않는다 */
   openBook?: boolean;
   /** PC에서 가린 2열을 누를 때마다 1씩 늘어난다 → "컨닝할까요?"를 묻는다 */
@@ -69,7 +69,7 @@ function gap(el: Element, to: Element) {
 /** 버튼이 펫쌤을 삼키거나 내보낼 때 꿀꺽 */
 const gulp = (b: Element | undefined) => b?.animate([{ transform: 'none' }, { transform: 'scale(1.08)', offset: .4 }, { transform: 'none' }], { duration: 300, easing: 'ease-out' });
 
-export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent, onClose, onlyIds, title, onMore, urls, format, set, onPeek, onConcept, openBook = false, peekAsk = 0, peekByPet = true, resume, onProgress }: Props) {
+export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent, onClose, onlyIds, title, onMore, urls, format, set, onPeek, onConcept, onLook, openBook = false, peekAsk = 0, peekByPet = true, resume, onProgress }: Props) {
   const panel = useSolveFocus();
   const port = useData();
   const patchSnap = usePatchSnapshot();
@@ -120,7 +120,8 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
   const currentId = quiz?.id;
   const current = onCurrent;
   const activeQuiz = ended ? undefined : quiz;
-  useEffect(() => { current?.(activeQuiz, correct); }, [current, activeQuiz, correct]);
+  // 정답이 공개되면(맞히든 틀리든, 단답은 답 비교) 개념을 다시 보여 준다 — 그 문제가 묻는 항목을 비춘 채로
+  useEffect(() => { current?.(activeQuiz, showAll); }, [current, activeQuiz, showAll]);
   useEffect(() => () => current?.(undefined, false), [current]);
   useEffect(() => {
     onPeek?.(peek ? quiz : undefined);
@@ -306,15 +307,15 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
               const mine = rows.length > 0 && rows[0]!.isCorrect === ok;
               return <li key={String(ok)}><button className={`${ok ? 'ox-o' : 'ox-x'} ${mine ? 'is-hit' : ''}`} disabled={rows.length > 0} aria-pressed={mine} aria-label={ok ? '맞았어요' : '틀렸어요'} onClick={() => void choose(null, ok)}>{ok ? 'O' : 'X'}</button></li>;
             })}</ol></>}
-        </div> : quiz.format === 'ox' ? <OxChoices quiz={quiz} picked={rows[0]?.selectedChoice ?? null} answered={rows.length > 0} onPick={(i) => void choose(i, i === quiz.answerIndex)} explain={(m) => <Markdown markdown={m} resolveAsset={(k) => urls.get(k)} />} review={(id) => <ReviewConcept snap={snap} blockId={id} urls={urls} />} />
+        </div> : quiz.format === 'ox' ? <OxChoices quiz={quiz} picked={rows[0]?.selectedChoice ?? null} answered={rows.length > 0} onPick={(i) => void choose(i, i === quiz.answerIndex)} explain={(m) => <Markdown markdown={m} resolveAsset={(k) => urls.get(k)} />} review={(id) => <LookButton blockId={id} onLook={onLook} />} />
         : <ol className="solve-choices">{quiz.choices.map((c, i) => {
           const right = i === quiz.answerIndex;
           const mine = picked.has(i);
           const wrong = mine && !right;
-          return <li key={i}><button className={mark(answered, mine, right)} disabled={answered} aria-pressed={picked.has(i)} onClick={() => void choose(i, i === quiz.answerIndex)}><span className="solve-choice-no">{quiz.format === 'ox' ? c.text : i + 1}</span>{quiz.format !== 'ox' && <span>{c.text}</span>}</button>{(showAll || wrong) && c.explanation && <div className="solve-explanation"><Markdown markdown={c.explanation} resolveAsset={(k) => urls.get(k)} />{c.reviewBlockId && <ReviewConcept snap={snap} blockId={c.reviewBlockId} urls={urls} />}</div>}</li>;
+          return <li key={i}><button className={mark(answered, mine, right)} disabled={answered} aria-pressed={picked.has(i)} onClick={() => void choose(i, i === quiz.answerIndex)}><span className="solve-choice-no">{quiz.format === 'ox' ? c.text : i + 1}</span>{quiz.format !== 'ox' && <span>{c.text}</span>}</button>{(showAll || wrong) && c.explanation && <div className="solve-explanation"><Markdown markdown={c.explanation} resolveAsset={(k) => urls.get(k)} /><LookButton blockId={c.reviewBlockId} onLook={onLook} /></div>}</li>;
         })}</ol>}
         {/* 전체 해설이 정답 선지 해설과 같으면 두 번 보이지 않게 */}
-        {showAll && quiz.explanation && quiz.explanation.trim() !== (quiz.answerIndex == null ? undefined : quiz.choices[quiz.answerIndex]?.explanation?.trim()) && <div className="solve-overall"><span className={result ?? ''}>{result ? symbols[result] : ''}</span><Markdown markdown={quiz.explanation} resolveAsset={(k) => urls.get(k)} /></div>}
+        {showAll && quiz.explanation && quiz.explanation.trim() !== (quiz.answerIndex == null ? undefined : quiz.choices[quiz.answerIndex]?.explanation?.trim()) && <div className="solve-overall"><span className={result ?? ''}>{result ? symbols[result] : ''}</span><Markdown markdown={quiz.explanation} resolveAsset={(k) => urls.get(k)} /><LookButton blockId={quizBlockIds(quiz, snap.blocks)[0]} onLook={onLook} /></div>}
         <Memo key={`memo-${quiz.id}`} quiz={quiz} snap={snap} />
         
       </article>}

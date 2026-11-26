@@ -16,7 +16,7 @@ import { useToast } from '../../../ui';
 import { PEN_COLORS, PEN_COLOR_LABEL, PEN_STYLES, highlightName, leftovers, occurrenceAt, positionOf, rangeFor, spanOf, textNodes, trimSpan } from './pen';
 
 /** onMark: 칠해 둔 자국을 눌러 연 도구줄 — 그 자국을 바꾸는 모드 */
-type Picked = { blockId: Id; quote: string; occurrence: number; start: number; end: number; x: number; y: number; penOff: boolean; onMark?: boolean };
+type Picked = { blockId: Id; quote: string; occurrence: number; start: number; end: number; x: number; y: number; penOff: boolean; onMark?: boolean; below?: boolean };
 
 const COLOR_KEY = 'wingwing:pen-color';
 const savedColor = (): MarkColor => {
@@ -75,9 +75,13 @@ export function PenTool({ root, snap, onPostit }: { root: RefObject<HTMLElement 
   useEffect(() => () => { if (canPaint()) for (const s of PEN_STYLES) for (const c of PEN_COLORS) CSS.highlights.delete(highlightName(s, c)); }, []);
 
   // 고르기: 마우스를 떼거나 Shift+방향키로 고른 뒤 도구줄을 띄운다
+  // 폰(hover 없음)은 길게 눌러 고르면 mouseup이 오지 않는다 — 고르기가 잠깐 멈추면 읽고, 휴대폰 자체 메뉴(복사 등)와 겹치지 않게 글자 아래에 띄운다
   useEffect(() => {
     const el = root.current;
     if (!el) return;
+    const touch = window.matchMedia('(hover: none)').matches;
+    let selTimer = 0;
+    let barTouchedAt = 0;
     // 이미 칠한 자국을 그냥 눌렀을 때(고른 글자 없음): 그 자리의 자국(겹치면 나중에 칠한 것)을 찾아 펜툴을 띄운다
     const hitMark = (ev: MouseEvent) => {
       const caret = document.caretPositionFromPoint?.(ev.clientX, ev.clientY);
@@ -117,7 +121,8 @@ export function PenTool({ root, snap, onPostit }: { root: RefObject<HTMLElement 
       const rect = range.getBoundingClientRect();
       setPicked({
         blockId: startEl.dataset.markBlock!, quote, occurrence: occurrenceAt(text, quote, span.start), ...span,
-        x: Math.min(Math.max(rect.left + rect.width / 2, 200), window.innerWidth - 200), y: Math.max(rect.top - 10, 60),
+        x: Math.min(Math.max(rect.left + rect.width / 2, 200), window.innerWidth - 200),
+        y: touch ? Math.min(rect.bottom + 10, window.innerHeight - 60) : Math.max(rect.top - 10, 60), below: touch,
         penOff: startEl.hasAttribute('data-pen-off'),
       });
     };
@@ -127,14 +132,26 @@ export function PenTool({ root, snap, onPostit }: { root: RefObject<HTMLElement 
     };
     const onKey = (e: KeyboardEvent) => { if (e.shiftKey || e.key === 'Shift') later(); };
     // 자국을 눌러 연 도구줄은 고른 글자가 없어서, 누를 때 뒤늦게 오는 selectionchange로 닫지 않는다 — 대신 도구줄 밖을 누르면 닫는다
-    const onSel = () => { if (window.getSelection()?.isCollapsed) setPicked((p) => (p?.onMark ? p : null)); };
+    const onSel = () => {
+      if (window.getSelection()?.isCollapsed) {
+        // 폰은 도구줄 단추를 누르는 순간 고른 글자가 풀릴 수 있다 — 그때는 닫지 않는다
+        if (touch && Date.now() - barTouchedAt < 800) return;
+        setPicked((p) => (p?.onMark ? p : null));
+        return;
+      }
+      if (touch) { window.clearTimeout(selTimer); selTimer = window.setTimeout(() => read(), 350); }
+    };
+    const onTouch = (e: TouchEvent) => { if (bar.current?.contains(e.target as Node)) barTouchedAt = Date.now(); };
     const hide = (e: Event) => { if (!bar.current?.contains(e.target as Node)) setPicked(null); };
     el.addEventListener('mouseup', later);
     el.addEventListener('keyup', onKey);
     document.addEventListener('selectionchange', onSel);
     document.addEventListener('scroll', hide, true);
     document.addEventListener('mousedown', hide);
+    document.addEventListener('touchstart', onTouch, true);
     return () => {
+      window.clearTimeout(selTimer);
+      document.removeEventListener('touchstart', onTouch, true);
       el.removeEventListener('mouseup', later);
       el.removeEventListener('keyup', onKey);
       document.removeEventListener('selectionchange', onSel);
@@ -210,7 +227,7 @@ export function PenTool({ root, snap, onPostit }: { root: RefObject<HTMLElement 
       title={label} aria-label={label}><Icon size={16} aria-hidden /></button>
   );
   return (
-    <div ref={bar} className="pen-bar" role="toolbar" aria-label="펜툴" style={{ left: picked.x, top: picked.y }} onMouseDown={keep}>
+    <div ref={bar} className={`pen-bar ${picked.below ? 'below' : ''}`} role="toolbar" aria-label="펜툴" style={{ left: picked.x, top: picked.y }} onMouseDown={keep}>
       <button onClick={() => void copy()} title="복사" aria-label="복사"><Copy size={16} aria-hidden /></button>
       {canMark && <>
       <span className="pen-sep" aria-hidden />

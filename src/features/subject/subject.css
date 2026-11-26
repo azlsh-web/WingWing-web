@@ -263,6 +263,8 @@ button.pi-quote:hover { color: var(--color-text); }
 
 /* 펜툴 — 고른 글자 위 도구줄 */
 .pen-bar { position: fixed; z-index: 50; transform: translate(-50%, -100%); display: flex; align-items: center; gap: 2px; padding: 4px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-floating); }
+/* 폰: 휴대폰 자체 메뉴가 글자 위에 뜨니 도구줄은 글자 아래 */
+.pen-bar.below { transform: translate(-50%, 0); }
 .pen-bar button { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: var(--radius); background: none; color: var(--color-text); cursor: pointer; }
 .pen-bar button:hover:not(:disabled) { background: var(--color-surface-2); }
 .pen-bar button:disabled { opacity: 0.35; cursor: default; }
