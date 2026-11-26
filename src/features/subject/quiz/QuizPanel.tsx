@@ -1,6 +1,6 @@
 /** 한 묶음 안에서 문제마다 풀이 id를 유지하고, 고를 때마다 기록한다. */
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { Star } from 'lucide-react';
+import { Star, X } from 'lucide-react';
 import type { QuizFilter } from '../../../app/contracts';
 import { lastResult, quizBuckets, solvesOf, tallySolves, unitsInScope, buildTree, type QuizSet } from '../../../core';
 import { useData, usePatchSnapshot } from '../../../data/DataProvider';
@@ -284,34 +284,8 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
     {/* 폰: 컨닝하는 동안 화면 전체가 그 단원 개념(묻는 항목 강조)이 된다. 시간이 끝나기 전에 돌아올 수 있게 */}
     {peek && peekByPet && <button type="button" className="solve-peek-back" onClick={() => setPeekUntil(0)}>문제로 돌아가기</button>}
     <header className="solve-progress">
-      {/* 한 줄: 지금 문제의 단원 · 몇 번째 · 닫기 (유형·문제집·범위 이름은 고를 때 이미 봤으니 다시 쓰지 않는다) */}
-      <div className="solve-heading"><span className="solve-where" title={title ?? scopeTitle}>{quiz && !ended ? snap.nodes.find((n) => n.id === quiz.nodeId)?.label : scopeTitle}</span>{!ended && quiz && <span className="solve-count">{at + 1} / {quizzes.length}</span>}{onClose && <Button size="small" variant="ghost" onClick={() => { if (quiz && !ended) setConfirm(true); else { setPeekUntil(0); onClose(); } }} aria-label="문제 닫기">×</Button>}</div>
-      {!ended && quiz && <>
-        <div className={`solve-track ${turn?.phase === 'name' ? 'is-name' : ''}`} ref={track} aria-label={`단원 진행도 ${unitAt + 1} / ${unitQuestions.length}`}>
-          {turn?.phase === 'name' && <span className="solve-turn-name"><b style={{ animationDuration: `${TURN_NAME_MS}ms` }}><NodeLabel label={turn.label} /></b></span>}
-          {start > 0 && <span className="solve-more" aria-hidden>…</span>}
-          {unitQuestions.map((q, i) => {
-            const mine = solvesOf(q, attempts.filter((a) => a.solveId === sessions[q.id]?.solveId))[0]?.result;
-            // 이번에 아직 안 풀었으면 지난번 결과를 흐리게 — 어디까지 풀었는지 이어 볼 수 있게
-            const before = mine ? undefined : lastResult(q, attempts.filter((a) => a.quizId === q.id));
-            const r = mine ?? before;
-            const now = q.id === quiz.id;
-            return <span key={q.id} className={`solve-slot ${i < start || i >= start + 5 ? 'outside' : ''} ${i < phoneStart || i >= phoneStart + 3 ? 'phone-outside' : ''}`}>
-              <span className={`solve-dot ${r ?? ''} ${before ? 'past' : ''}`} aria-label={`${i + 1} ${r ? `${before ? '지난번 ' : ''}${symbols[r]}` : '○'}`} aria-current={now ? 'step' : undefined} />
-              {now && (() => {
-                const face = <><img src={pet.img} alt={pet.name} />{correct && <span className="solve-heart" aria-hidden>♥</span>}{rows.length > 0 && !correct && <span className="solve-pat" aria-hidden>♡</span>}{eating && <span className="solve-bite" aria-hidden>{Snack}</span>}</>;
-                const cls = `solve-pet ${correct ? 'joy' : rows.length ? 'pat' : ''} ${eating ? 'eating' : ''}`;
-                // 오픈북은 개념이 늘 보이니 컨닝 버튼이 아니다
-                // PC 개념 화면은 가린 2열이 컨닝 입구라 펫쌤은 남은 횟수만 보여 준다
-                return openBook || correct ? <span className={cls}>{face}</span>
-                  : !peekByPet ? <span className={`${cls} ${peeksLeft ? '' : 'spent'}`} aria-label={`컨닝 남은 ${peeksLeft}번`}>{face}<span className="solve-peeks" aria-hidden>{peeksLeft}</span></span>
-                  : <button className={`${cls} ${peeksLeft ? '' : 'spent'}`} onClick={openPeek} aria-label={`${pet.name}: 컨닝 (남은 ${peeksLeft}번)`} aria-expanded={peek} aria-disabled={!peeksLeft && !peek}>{face}<span className="solve-peeks" aria-hidden>{peeksLeft}</span></button>;
-              })()}
-              {i === unitAt + 1 && <span className={`solve-snack ${correct ? 'wanted' : ''}`} aria-hidden>{Snack}</span>}
-            </span>;
-          })}
-          {start + 5 < unitQuestions.length && <span className="solve-more" aria-hidden>…</span>}
-        </div></>}
+      {/* 1행: 지금 문제의 단원 · 몇 번째 ··· 신고 · 별표 · 닫기 (유형·문제집·범위 이름은 고를 때 이미 봤으니 다시 쓰지 않는다) */}
+      <div className="solve-heading"><span className="solve-where" title={title ?? scopeTitle}>{quiz && !ended ? snap.nodes.find((n) => n.id === quiz.nodeId)?.label : scopeTitle}</span>{!ended && quiz && <span className="solve-count">{at + 1} / {quizzes.length}</span>}<span className="solve-heading-gap" />{!ended && quiz && <CardTools key={quiz.id} quiz={quiz} snap={snap} />}{onClose && <Button size="small" variant="ghost" onClick={() => { if (quiz && !ended) setConfirm(true); else { setPeekUntil(0); onClose(); } }} aria-label="문제 닫기"><X size={20} strokeWidth={2.5} aria-hidden /></Button>}</div>
     </header>
     <div className={`solve-body ${turn ? 'is-hold' : ''}`} ref={body} inert={turn ? true : undefined}>
       {ended || !quiz || !session ? <div className="solve-end" tabIndex={-1}>
@@ -320,7 +294,6 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
         {!quizzes.length && <p className="muted">이 묶음에는 문제가 없어요.</p>}
         <div className="qp-row"><Button disabled={!tally.x} onClick={retryWrong}>X만 다시</Button><Button variant="primary" onClick={leave}>개념으로</Button>{onMore && <Button onClick={onMore}>문제 고르기</Button>}</div>
       </div> : <article className="solve-card" key={quiz.id}>
-        <CardTools quiz={quiz} snap={snap} />
         {quiz.assetKey && <MediaList keys={[quiz.assetKey]} assets={snap.assets} urls={urls} />}
         <div className="solve-question" ref={question} tabIndex={-1}><Markdown markdown={quiz.question} resolveAsset={(k) => urls.get(k)} /></div>
         {quiz.format === 'short' ? <div className={`solve-short ${rows.length ? (rows[0]!.isCorrect ? 'is-hit' : 'is-miss') : ''}`}>
@@ -345,8 +318,36 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
         
       </article>}
     </div>
-    {!ended && quiz && <footer className="solve-nav" ref={nav}><Button variant="ghost" disabled={at === 0 || ended} onClick={() => move(-1)}>‹ 이전</Button><Button variant="ghost" aria-label="개념으로 돌아가기" onClick={() => setConfirm(true)}>📖</Button><Button variant="primary" disabled={ended || !quiz} onClick={() => move(1)}>다음 ›</Button></footer>}
-    {/* 📖·×로 나가도 머리줄 버튼과 같은 팝업·같은 기능(개념으로) */}
+    {/* 진도율은 이전·다음 바로 위 — 단원을 넘길 때 펫쌤이 그 버튼으로 뛰어든다 */}
+    {!ended && quiz && <div className="solve-foot">
+        <div className={`solve-track ${turn?.phase === 'name' ? 'is-name' : ''}`} ref={track} aria-label={`단원 진행도 ${unitAt + 1} / ${unitQuestions.length}`}>
+          {turn?.phase === 'name' && <span className="solve-turn-name"><b style={{ animationDuration: `${TURN_NAME_MS}ms` }}><NodeLabel label={turn.label} /></b></span>}
+          {start > 0 && <span className="solve-more" aria-hidden>…</span>}
+          {unitQuestions.map((q, i) => {
+            const mine = solvesOf(q, attempts.filter((a) => a.solveId === sessions[q.id]?.solveId))[0]?.result;
+            // 이번에 아직 안 풀었으면 지난번 결과를 흐리게 — 어디까지 풀었는지 이어 볼 수 있게
+            const before = mine ? undefined : lastResult(q, attempts.filter((a) => a.quizId === q.id));
+            const r = mine ?? before;
+            const now = q.id === quiz.id;
+            return <span key={q.id} className={`solve-slot ${i < start || i >= start + 5 ? 'outside' : ''} ${i < phoneStart || i >= phoneStart + 3 ? 'phone-outside' : ''}`}>
+              <span className={`solve-dot ${r ?? ''} ${before ? 'past' : ''}`} aria-label={`${i + 1} ${r ? `${before ? '지난번 ' : ''}${symbols[r]}` : '○'}`} aria-current={now ? 'step' : undefined} />
+              {now && (() => {
+                const face = <><img src={pet.img} alt={pet.name} />{correct && <span className="solve-heart" aria-hidden>♥</span>}{rows.length > 0 && !correct && <span className="solve-pat" aria-hidden>♡</span>}{eating && <span className="solve-bite" aria-hidden>{Snack}</span>}</>;
+                const cls = `solve-pet ${correct ? 'joy' : rows.length ? 'pat' : ''} ${eating ? 'eating' : ''}`;
+                // 오픈북은 개념이 늘 보이니 컨닝 버튼이 아니다
+                // PC 개념 화면은 가린 2열이 컨닝 입구라 펫쌤은 남은 횟수만 보여 준다
+                return openBook || correct ? <span className={cls}>{face}</span>
+                  : !peekByPet ? <span className={`${cls} ${peeksLeft ? '' : 'spent'}`} aria-label={`컨닝 남은 ${peeksLeft}번`}>{face}<span className="solve-peeks" aria-hidden>{peeksLeft}</span></span>
+                  : <button className={`${cls} ${peeksLeft ? '' : 'spent'}`} onClick={openPeek} aria-label={`${pet.name}: 컨닝 (남은 ${peeksLeft}번)`} aria-expanded={peek} aria-disabled={!peeksLeft && !peek}>{face}<span className="solve-peeks" aria-hidden>{peeksLeft}</span></button>;
+              })()}
+              {i === unitAt + 1 && <span className={`solve-snack ${correct ? 'wanted' : ''}`} aria-hidden>{Snack}</span>}
+            </span>;
+          })}
+          {start + 5 < unitQuestions.length && <span className="solve-more" aria-hidden>…</span>}
+        </div>
+      <nav className="solve-nav" ref={nav} aria-label="문제 넘기기"><Button variant="ghost" disabled={at === 0 || ended} onClick={() => move(-1)}>‹ 이전</Button><Button variant="primary" disabled={ended || !quiz} onClick={() => move(1)}>다음 ›</Button></nav>
+    </div>}
+    {/* ×로 나가면 확인 팝업 — 개념으로 */}
     <LeaveSolve open={confirm} onStay={() => setConfirm(false)} onLeave={leave} />
     <Modal open={askPeek} title="컨닝할까요?" onClose={() => setAskPeek(false)} actions={<><Button onClick={() => setAskPeek(false)}>취소</Button><Button variant="primary" onClick={startPeek}>볼래요</Button></>}><p>이 문제가 묻는 개념을 {PEEK_MS / 1000}초 보여 줘요. 남은 횟수 <b>{peeksLeft}</b> / {PEEKS}</p></Modal>
   </section>;
@@ -379,7 +380,7 @@ function CardTools({ quiz, snap }: { quiz: Quiz; snap: SubjectSnapshot }) {
     try { patchSnap.setQuizState(quiz.subjectId, await port.saveQuizUserState({ quizId: quiz.id, bookmarked: !starred })); }
     catch { patchSnap.restoreQuizState(quiz.subjectId, quiz.id, prev); toast('별표를 저장하지 못했어요.', 'error'); } finally { setBusy(false); }
   }
-  return <header className="qc-card-meta"><ReportButton quizId={quiz.id} /><button className={`qc-star ${starred ? 'on' : ''}`} aria-label="별표" aria-pressed={starred} disabled={busy} onClick={() => void star()}><Star size={18} aria-hidden /></button></header>;
+  return <span className="qc-card-meta"><ReportButton quizId={quiz.id} /><button className={`qc-star ${starred ? 'on' : ''}`} aria-label="별표" aria-pressed={starred} disabled={busy} onClick={() => void star()}><Star size={18} aria-hidden /></button></span>;
 }
 
 function Memo({ quiz, snap }: { quiz: Quiz; snap: SubjectSnapshot }) {
