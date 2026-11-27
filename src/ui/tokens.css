@@ -39,6 +39,12 @@
   --pen-green-line: #5fd38d;
   --pen-blue-line: #7aa7ff;
   --pen-pink-line: #ff7eb3;
+  /* 빛 펜(컨닝 중 개념 칸에 그으면 잠깐 빛나다 사라지는 선): 번짐 색 · 밝은 심 · 심 굵기(px) · 번짐 크기(px).
+     어두운 바탕은 흰 심 + 붉은 빛, 밝은 바탕은 아래 [data-tone='light']에서 진한 심으로 */
+  --light-pen: #ff3d6e;
+  --light-pen-core: #fff1f5;
+  --light-pen-width: 3;
+  --light-pen-blur: 14;
   /* 터미널 기록(```console)은 수업 화면(Git Bash = mintty 기본 색)과 같은 색 — 실습을 보고 그대로 따라 하게 (학습용 예외) */
   --term-bg: #000000;
   --term-fg: #bfbfbf;
@@ -184,6 +190,10 @@ mark { background: var(--color-highlight); color: inherit; padding: 0 2px; borde
   --note-shadow: 0 1px 2px rgb(0 0 0 / 0.14), 0 6px 16px rgb(0 0 0 / 0.14);
   --note-shadow-lift: 0 2px 4px rgb(0 0 0 / 0.16), 0 14px 28px rgb(0 0 0 / 0.2);
   --note-shadow-flag: 0 1px 2px rgb(0 0 0 / 0.22);
+  /* 빛 펜: 흰 바탕에선 흰 심이 묻히니 진한 심 + 옅은 번짐 */
+  --light-pen: #ff5a85;
+  --light-pen-core: #e5114a;
+  --light-pen-blur: 10;
 }
 [data-tone='dark'] { color-scheme: dark; }
 [data-theme='light'] {

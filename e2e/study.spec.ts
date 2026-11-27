@@ -106,6 +106,90 @@ test('풀이에서 O를 누르면 바로 채점되어 다음 문제로 넘어가
   await expect(page.getByRole('button', { name: /^이어 풀기/ })).toBeVisible();
 });
 
+/** 빛 펜 캔버스에 칠해진 픽셀 수 (캔버스가 없으면 -1) */
+const litPixels = (page: Page) => page.evaluate(() => {
+  const c = document.querySelector<HTMLCanvasElement>('.light-pen canvas');
+  const g = c?.getContext('2d');
+  if (!c || !g) return -1;
+  const d = g.getImageData(0, 0, c.width, c.height).data;
+  let n = 0;
+  for (let i = 3; i < d.length; i += 4) if (d[i]! > 20) n++;
+  return n;
+});
+
+test('컨닝 10초 동안 개념은 읽기만 — 펜툴 · 포스트잇 대신 빛 펜(잠깐 빛나다 사라짐), 컨닝이 끝나면 펜툴이 평소대로', async ({ page, isMobile }) => {
+  await openSubject(page);
+  const pick = await openOxBuckets(page);
+  await pick.getByRole('button', { name: /^모두\s*6$/ }).click();
+  // 클로즈북으로 시작 (오픈북엔 컨닝이 없다)
+  const pop = page.getByRole('dialog', { name: '도전!' });
+  const book = pop.getByRole('switch', { name: /^풀이 방식/ });
+  if ((await book.getAttribute('aria-checked')) === 'true') await book.click();
+  await pop.getByRole('button', { name: '시작', exact: true }).click();
+  await expect(page.locator('.solve-count')).toHaveText('1 / 6');
+
+  const concept = page.locator('main.col-2');
+  const pet = page.getByRole('button', { name: /: 컨닝 \(남은/ });
+  await pet.click();
+  // 읽기 전용: 펜툴 · 포스트잇 · ✏️🕘 없이 읽기만, 테마 놀이 대신 빛 펜
+  await expect(concept.locator('.read.read-only')).toHaveCount(1);
+  await expect(concept.locator('.unit-rail, .unit-note, .note-layer')).toHaveCount(0);
+  await expect(concept).toHaveAttribute('data-no-theme-play', '');
+  await expect(page.locator('.light-pen canvas')).toHaveCount(1);
+  expect(await litPixels(page)).toBe(0);
+
+  const box = (await concept.boundingBox())!;
+  const y = box.y + box.height * 0.5;
+  const path = Array.from({ length: 16 }, (_, i) => [box.x + box.width * (0.15 + i * 0.04), y + Math.sin(i / 3) * 16] as const);
+  const scrollTop = () => concept.evaluate((el) => el.scrollTop);
+  if (!isMobile) {
+    // PC: 누른 채 끌면 빛 펜 (글자는 골라지지 않는다)
+    await page.mouse.move(...path[0]!);
+    await page.mouse.down();
+    for (const p of path.slice(1)) await page.mouse.move(...p);
+    expect(await litPixels(page)).toBeGreaterThan(100);
+    await page.mouse.up();
+    expect(await page.evaluate(() => getSelection()?.toString() ?? '')).toBe('');
+  } else {
+    // 폰: 바로 끌면 스크롤(빛 없음), 0.18초 멈췄다 끌면 빛 펜(스크롤 안 됨) — 실제 터치 이벤트로
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', pts: (readonly [number, number])[]) =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, py]) => ({ x, y: py })) });
+    const before = await scrollTop();
+    await touch('touchStart', [[box.x + box.width / 2, y + 60]]);
+    for (let i = 1; i <= 8; i++) await touch('touchMove', [[box.x + box.width / 2, y + 60 - i * 14]]);
+    await touch('touchEnd', []);
+    await expect.poll(scrollTop).not.toBe(before);
+    expect(await litPixels(page)).toBe(0);
+    const still = await scrollTop();
+    await touch('touchStart', [path[0]!]);
+    await page.waitForTimeout(260);
+    for (const p of path.slice(1)) await touch('touchMove', [p]);
+    expect(await litPixels(page)).toBeGreaterThan(100);
+    await touch('touchEnd', []);
+    expect(await scrollTop()).toBe(still);
+  }
+  // 저장하지 않고 1~2초 뒤 사라진다
+  await expect.poll(() => litPixels(page), { timeout: 4000 }).toBe(0);
+
+  // 컨닝을 끝내면(펫쌤 다시) 읽기 전용이 풀린다 — 10초가 이미 지났으면 저절로 끝나 있다
+  if (await page.locator('.solve.is-peeking').count()) await pet.click();
+  await expect(page.locator('.light-pen')).toHaveCount(0);
+  await expect(concept.locator('.read.read-only')).toHaveCount(0);
+  await expect(concept).not.toHaveAttribute('data-no-theme-play');
+  // 채점 뒤 다시 보이는 개념에서는 펜툴이 평소대로 (PC: 글자를 끌어 고르면 도구줄)
+  await page.getByRole('button', { name: 'O', exact: true }).click();
+  await expect(concept.locator('.unit-rail').first()).toBeAttached();
+  if (!isMobile) {
+    const item = (await concept.locator('.quiz-peek-item').first().boundingBox())!;
+    await page.mouse.move(item.x + 8, item.y + 12);
+    await page.mouse.down();
+    await page.mouse.move(item.x + 140, item.y + 12, { steps: 6 });
+    await page.mouse.up();
+    await expect(page.getByRole('toolbar', { name: '펜툴' })).toBeVisible();
+  }
+});
+
 test.describe('🎧 듣기', () => {
   // 펫쌤을 켜 둔다. 소리는 내지 않고 문장이 끝나지 않게 해 읽는 줄이 그대로 머물게 한다 (CI 브라우저엔 목소리가 없을 수 있다)
   test.beforeEach(async ({ page }) => {
