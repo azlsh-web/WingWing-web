@@ -35,20 +35,25 @@
   body:has(.subject :is(.col-1.toc-open, .col-3.sheet, .set-float)) .theme-live { visibility: hidden; }
 }
 
-/* 풀이는 내용 칸 전체를 쓴다. 막대는 숨겨 그 줄까지 풀이가 내려온다 */
+/* 폰 풀이 (F5 · F6 폰 줄): 위(개념) · 아래(문제) 반반. 개념을 가린 동안(클로즈북 · 안 푼 문제)과 끝 화면은 문제만.
+ * 아래 막대는 그대로 — 다른 버튼을 누르면 묻지 않고 바로 그 일을 한다 (F7) */
 @media (max-width: 760px) {
-  .has-solve .subject-rail { display: none; }
-  .subject-grid .col-3.solve-full { padding: 0; border: 0; border-radius: 0; max-height: none; background: none; }
-  /* 풀이 판은 비치니 그 밑 개념은 감춘다(컨닝 때만 보임) — 배경만 보이게 */
-  .has-solve:not(.phone-peek) .subject-grid > .col-2 { visibility: hidden; }
+  .has-solve .subject-grid { grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
+  .has-solve .subject-grid > .col-2 { grid-area: 1 / 1; }
+  .has-solve .subject-grid > .col-3 { grid-area: 2 / 1; border-top: 1px solid var(--color-border); }
+  /* 문제만: 문제 칸이 두 줄을 다 쓰고, 개념은 감춰 둔다(스크롤 자리는 그대로 — 나가면 읽던 곳) */
+  .has-solve.quiz-only .subject-grid > .col-3 { grid-area: 1 / 1 / 3 / 2; border-top: 0; }
+  .has-solve.quiz-only .subject-grid > .col-2 { visibility: hidden; }
+  .subject-grid .col-3.solve-full { padding: 0; border-radius: 0; max-height: none; background: none; }
   .col-3.solve-full .solve { background: none; }
   .col-3.solve-full .solve-foot { background: var(--phone-bar-bg); }
-  .col-3.solve-full > .fp { min-height: 100%; padding: var(--space-4); }
-}
-
-/* 폰 컨닝: 풀이 판은 잠깐 숨기고(남은 시간 막대·돌아가기만 보임) 같은 칸 아래에 있던 2열 개념을 보여 준다 */
-@media (max-width: 760px) {
-  .phone-peek .subject-grid .col-3.solve-full { visibility: hidden; }
-  .phone-peek .solve-peek-clock, .phone-peek .solve-peek-back { visibility: visible; }
-  .phone-peek .subject-grid .col-2 { padding-bottom: 96px; }
+  /* 위 반쪽 개념은 좁으니 여백을 줄인다 */
+  .has-solve:not(.quiz-only) .subject-grid > .col-2 { padding: var(--space-2) var(--space-3) var(--space-4); }
+  /* 아래 반쪽 문제도 좁다 — 펫쌤 줄을 낮춰 지문 · 선지 자리를 넓힌다 */
+  .has-solve:not(.quiz-only) .solve-track { height: 64px; padding-bottom: var(--space-2); }
+  .has-solve:not(.quiz-only) .solve-pet { width: 40px; height: 40px; bottom: var(--space-5); }
+  .has-solve:not(.quiz-only) .solve-peeks { top: 50%; left: calc(100% + var(--space-1)); transform: translateY(-50%); flex-direction: column; }
+  .has-solve:not(.quiz-only) .solve-dot { width: 22px; height: 22px; }
+  .has-solve:not(.quiz-only) .solve-nav { padding-bottom: var(--space-2); }
+  .has-solve:not(.quiz-only) .solve-choices.is-ox button { min-height: 72px; font-size: 36px; }
 }

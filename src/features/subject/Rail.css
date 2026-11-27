@@ -8,6 +8,9 @@
 /* 📒 오답노트를 보는 중엔 개념(파랑)과 다른 빨강 */
 .rail-btn.notes-on, .rail-btn.notes-on:not(:disabled):hover { background: var(--color-live-soft); }
 .rail-img { display: block; width: 26px; height: 26px; }
+/* 진행 점 (OX · 3지 · 5지 귀퉁이): 그 유형 패널 범위에서 풀어 본 문제 비율만큼 초록이 차오르는 작은 원 */
+.rail-btn { position: relative; }
+.rail-pg { position: absolute; right: var(--space-1); bottom: var(--space-1); width: 10px; height: 10px; border-radius: 50%; background: conic-gradient(var(--color-ok) var(--p), var(--color-border-strong) 0); box-shadow: 0 0 0 var(--space-half) var(--bar-bg); pointer-events: none; }
 .rail-sep { display: block; flex: none; width: 20px; height: 1px; margin: var(--space-1) 0; background: var(--color-border); }
 .rail-group { display: flex; flex-direction: column; gap: var(--space-1); }
 .rail-space { flex: 1; }
@@ -31,6 +34,7 @@ body:has(.subject) .theme-live { clip-path: inset(0 0 0 var(--rail-width)); }
   .rail-btn.on, .rail-btn.notes-on { background: none; box-shadow: inset 0 -3px 0 var(--color-accent); border-radius: 0; }
   .rail-btn.notes-on { box-shadow: inset 0 -3px 0 var(--color-live); }
   .rail-sep { width: 1px; height: 20px; margin: 0 var(--space-1); }
+  .rail-pg { right: var(--space-half); bottom: var(--space-2); box-shadow: none; }
   .rail-group { flex-direction: row; gap: 0; }
   /* 듣기 조작 막대는 아래 막대 바로 위 오른쪽에 */
   .subject-rail .listen:not(.off) { position: absolute; right: var(--space-3); bottom: calc(100% + var(--space-3)); }

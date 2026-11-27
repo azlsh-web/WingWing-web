@@ -1,0 +1,33 @@
+/* 문제 패널 (QuizPick.tsx, 설계 지도 F3 · F4): 줄마다 왼쪽 작은 이름 + 오른쪽 고를 것. 버튼은 테두리 없이 바탕색으로 */
+.qk { display: grid; gap: var(--space-3); align-content: start; animation: qp-in 0.2s ease-out; }
+@media (prefers-reduced-motion: reduce) { .qk, .qk-row { animation: none; } }
+.qk-row { display: grid; grid-template-columns: 3.5em minmax(0, 1fr); gap: var(--space-2); align-items: start; animation: qp-in 0.18s ease-out; }
+.qk-label { padding-top: var(--space-2); font-size: var(--text-xs); color: var(--color-text-muted); }
+
+/* 범위: 목차가 길어도 판이 화면을 넘지 않게 이 칸 안에서만 굴린다 */
+.qk-scope { max-height: 34vh; overflow-y: auto; overscroll-behavior: contain; padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--color-surface); }
+
+.qk-chips { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.qk-chips button { display: inline-flex; align-items: baseline; gap: var(--space-1); min-height: 34px; padding: var(--space-1) var(--space-3); border: 0; border-radius: var(--radius); background: var(--color-surface); color: var(--color-text); font: inherit; font-size: var(--text-sm); cursor: pointer; }
+.qk-chips button b { font-variant-numeric: tabular-nums; }
+.qk-chips button:hover:not(:disabled) { background: var(--color-accent-soft); }
+.qk-chips button.on { background: var(--color-accent-soft); color: var(--color-accent); font-weight: 700; }
+.qk-chips button:disabled { opacity: .35; cursor: default; }
+/* ＋ 내 문제 만들기: 문제집 줄 끝, 글자 없이 ＋만 */
+.qk-chips .qk-make { align-items: center; color: var(--color-text-muted); }
+.qk-chips .qk-make:hover { color: var(--color-accent); }
+
+/* ▶ 이어서 (맨 위) · ▶ 시작 (맨 아래) */
+.qk-resume, .qk-go { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 40px; padding: var(--space-2) var(--space-3); border: 0; border-radius: var(--radius); font: inherit; cursor: pointer; text-align: left; }
+.qk-resume { background: var(--color-surface); color: var(--color-text); }
+.qk-resume:hover { background: var(--color-accent-soft); }
+.qk-resume > svg { flex: none; color: var(--color-accent); }
+.qk-resume-where { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-muted); font-size: var(--text-sm); }
+.qk-resume > b { flex: none; font-variant-numeric: tabular-nums; font-size: var(--text-sm); }
+.qk-go { justify-content: center; background: var(--color-accent); color: var(--color-accent-contrast); font-weight: 700; animation: qp-in 0.18s ease-out; }
+.qk-go:hover { background: var(--color-accent-hover); }
+
+@media (max-width: 760px) {
+  .qk-scope { max-height: 40vh; }
+  .qk-chips button { min-height: 40px; }
+}

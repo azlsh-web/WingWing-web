@@ -1,16 +1,18 @@
-/** 한 묶음 안에서 문제마다 풀이 id를 유지하고, 고를 때마다 기록한다. */
+/**
+ * 문제 풀이 (설계 지도 F5 · F6). 한 묶음 안에서 문제마다 풀이 id를 유지하고, 고를 때마다 기록한다.
+ * 컨닝 = 펫쌤 누르기(PC · 폰 같음): 묻지 않고 바로 그 항목만 10초, 문제마다 3번. 나가기(×)는 묻지 않고 바로 — 풀던 자리는 이어서로 남는다.
+ */
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Search, Star } from 'lucide-react';
 import type { QuizFilter } from '../../../app/contracts';
-import { lastResult, quizBlockIds, quizBuckets, solvesOf, tallySolves, unitsInScope, buildTree, type QuizSet } from '../../../core';
+import { lastResult, quizBlockIds, quizBuckets, solvesOf, tallySolves, unitsInScope, buildTree } from '../../../core';
 import { useData, usePatchSnapshot } from '../../../data/DataProvider';
 import { DEFAULT_VOICE, type Id, type Quiz, type QuizAttempt, type QuizFormat, type SubjectSnapshot } from '../../../types/schema';
-import { Button, Markdown, Modal, NodeLabel, useToast } from '../../../ui';
+import { Button, Markdown, NodeLabel, useToast } from '../../../ui';
 import { MediaList } from '../images';
 import { PETS } from '../notes/pets';
 import { useSubjectView } from '../notes/view';
 import './QuizPanel.css';
-import { LeaveSolve } from './LeaveSolve';
 import { CloseIcon, ReportIcon } from './SolveIcons';
 import { useSolveFocus } from './useSolveFocus';
 import { getBgm, playSfx, setBgm } from '../sound/audio';
@@ -22,31 +24,41 @@ function LookButton({ blockId, onLook }: { blockId: Id | undefined; onLook?: (bl
   return <button type="button" className="solve-look" aria-label="관련 개념 보기" title="관련 개념 보기" onClick={() => onLook(blockId)}><Search size={16} aria-hidden /></button>;
 }
 
+/** 컨닝 중: 어느 문제를 언제까지 (개념 쪽이 그 항목만 비추고 남은 시간 막대를 그린다) */
+export type Peek = { quiz: Quiz; until: number; ms: number };
+
 type Props = {
-  snap: SubjectSnapshot; unitIds?: Set<Id>; scopeTitle: string; initialFilter: QuizFilter;
-  layoutNote?: string; onCurrent?: (quiz: Quiz | undefined, graded: boolean) => void;
-  onClose?: () => void; onlyIds?: Id[]; title?: string; onMore?: () => void;
-  urls: Map<string, string>; format?: QuizFormat | null; set?: QuizSet;
-  onPeek?: (quiz: Quiz | undefined) => void; onConcept?: () => void;
+  snap: SubjectSnapshot; unitIds?: Set<Id>; initialFilter: QuizFilter;
+  onCurrent?: (quiz: Quiz | undefined, graded: boolean) => void;
+  /** 끝 화면인가 (다 풀었거나 문제가 없음) — 끝 화면은 PC 가운데 한 칸, 폰은 문제만 */
+  onEnded?: (ended: boolean) => void;
+  /** × 나가기 — 묻지 않고 바로 */
+  onClose?: () => void; onlyIds?: Id[];
+  urls: Map<string, string>; format?: QuizFormat | null;
+  /** 문제집으로 거르기 (공식 · 친구 · 내 것). 없으면 전부 */
+  inSet?: (q: Quiz) => boolean;
+  onPeek?: (peek: Peek | undefined) => void;
+  /** 끝 화면 [개념으로] */
+  onConcept?: () => void;
   /** 🔍 관련 개념 보기: 그 개념으로 가서 비춘다 (정답 공개 뒤에만 보이는 해설 끝에 있다) */
   onLook?: (blockId: Id) => void;
-  /** 다가오는 시험이 오픈북이면 개념을 보며 푼다 — 가리지도, 컨닝을 묻지도 않는다 */
+  /** 오픈북이면 개념을 보며 푼다 — 가리지도, 컨닝하지도 않는다 */
   openBook?: boolean;
-  /** PC에서 가린 2열을 누를 때마다 1씩 늘어난다 → "컨닝할까요?"를 묻는다 */
-  peekAsk?: number;
-  /** 펫쌤을 눌러 컨닝하나. 가린 2열이 있는 PC 개념 화면에선 false (2열만 입구) */
-  peekByPet?: boolean;
-  /** ⚔️ 이어 풀기: 지난번 문제 순서와 풀던 문제부터 */
+  /** 바깥(PC 가린 개념의 컨닝 제안 [보기])에서 컨닝을 시작할 때마다 1씩 늘어난다 */
+  peekNow?: number;
+  /** 지금 문제에서 컨닝할 수 있으면 남은 횟수, 아니면(풀었거나 오픈북) null — 컨닝 제안에 쓴다 */
+  onPeekLeft?: (left: number | null) => void;
+  /** ▶ 이어서: 지난번 문제 순서와 풀던 문제부터 */
   resume?: { order: Id[]; quizId: Id };
-  /** 문제를 넘길 때마다 순서·지금 문제를 알린다 (다 풀면 null) — 이어 풀기 기억용 */
+  /** 문제를 넘길 때마다 순서·지금 문제를 알린다 (다 풀면 null) — 이어서 기억용 */
   onProgress?: (order: Id[], quizId: Id | null) => void;
 };
 type Session = { solveId: Id; peeked: boolean; peeksLeft: number; reveal: boolean; pad: string; answer: string };
 /** 컨닝은 문제마다 3번까지 */
-const PEEKS = 3;
+export const PEEKS = 3;
 const fresh = (): Session => ({ solveId: crypto.randomUUID(), peeked: false, peeksLeft: PEEKS, reveal: false, pad: '', answer: '' });
 const symbols = { o: 'O', peek: '△', x: 'X' } as const;
-const PEEK_MS = 10000;
+export const PEEK_MS = 10000;
 /** 모든 유형 같은 규칙: 무엇을 고르든 고르는 순간 정답 칸이 배경색으로 꽉 차며 톡(is-hit).
  *  틀리게 고른 칸은 흔들리기만 한다(is-miss) — OX는 흔들린 뒤 작아지며 사라진다. 한 번 고르면 끝 */
 function mark(answered: boolean, mine: boolean, right: boolean) {
@@ -69,7 +81,7 @@ function gap(el: Element, to: Element) {
 /** 버튼이 펫쌤을 삼키거나 내보낼 때 꿀꺽 */
 const gulp = (b: Element | undefined) => b?.animate([{ transform: 'none' }, { transform: 'scale(1.08)', offset: .4 }, { transform: 'none' }], { duration: 300, easing: 'ease-out' });
 
-export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent, onClose, onlyIds, title, onMore, urls, format, set, onPeek, onConcept, onLook, openBook = false, peekAsk = 0, peekByPet = true, resume, onProgress }: Props) {
+export function QuizPanel({ snap, unitIds, initialFilter, onCurrent, onEnded, onClose, onlyIds, urls, format, inSet, onPeek, onConcept, onLook, openBook = false, peekNow = 0, onPeekLeft, resume, onProgress }: Props) {
   const panel = useSolveFocus();
   const port = useData();
   const patchSnap = usePatchSnapshot();
@@ -77,10 +89,16 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
   const pet = PETS[useSubjectView().voice ?? DEFAULT_VOICE];
   // C5의 간식 계약이 들어오기 전에도 같은 화면으로 동작한다.
   const snack = 'snack' in pet ? pet.snack as { name: string; img: string } : undefined;
+  // 범위 · 유형으로 나눈 묶음을 문제집으로 한 번 더 거른다
+  const bucketsNow = () => {
+    const b = quizBuckets(snap, unitIds, format);
+    if (!inSet) return b;
+    return { unsolved: b.unsolved.filter(inSet), wrong: b.wrong.filter(inSet), correct: b.correct.filter(inSet), bookmarked: b.bookmarked.filter(inSet) };
+  };
   const [order, setOrder] = useState<Id[]>(() => {
-    // 이어 풀기: 그사이 지워지거나 숨겨진 문제만 빼고 지난 순서 그대로
+    // 이어서: 그사이 지워지거나 숨겨진 문제만 빼고 지난 순서 그대로
     if (resume) return resume.order.filter((id) => snap.quizzes.some((q) => q.id === id && !q.retired));
-    const b = quizBuckets(snap, unitIds, format, set);
+    const b = bucketsNow();
     const f = initialFilter === 'auto' ? b.unsolved.length ? 'unsolved' : b.wrong.length ? 'wrong' : 'all' : initialFilter;
     // '안 푼'도 문제집 전체를 가져오고 첫 안 푼 문제에서 시작한다 — 푼 문제를 잘라내면 순서·위치가 매번 달라진다
     const ids = new Set(onlyIds ?? (f === 'all' || f === 'unsolved' ? [...b.unsolved, ...b.wrong, ...b.correct] : b[f]).map((q) => q.id));
@@ -92,13 +110,11 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
   const [at, setAt] = useState(() => {
     if (resume) return Math.max(0, order.indexOf(resume.quizId));
     if (onlyIds || initialFilter !== 'unsolved') return 0;
-    const unsolved = new Set(quizBuckets(snap, unitIds, format, set).unsolved.map((q) => q.id));
+    const unsolved = new Set(bucketsNow().unsolved.map((q) => q.id));
     return Math.max(0, order.findIndex((id) => unsolved.has(id)));
   });
   const [ended, setEnded] = useState(false);
   const [peekUntil, setPeekUntil] = useState(0);
-  const [confirm, setConfirm] = useState(false);
-  const [askPeek, setAskPeek] = useState(false);
   const [eating, setEating] = useState(false);
   const [turn, setTurn] = useState<Turn | null>(null);
   const body = useRef<HTMLDivElement>(null);
@@ -125,8 +141,10 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
   // 정답이 공개되면(맞히든 틀리든, 단답은 답 비교) 개념을 다시 보여 준다 — 그 문제가 묻는 항목을 비춘 채로
   useEffect(() => { current?.(activeQuiz, showAll); }, [current, activeQuiz, showAll]);
   useEffect(() => () => current?.(undefined, false), [current]);
+  const over = ended || !quiz;
+  useEffect(() => { onEnded?.(over); }, [onEnded, over]);
   useEffect(() => {
-    onPeek?.(peek ? quiz : undefined);
+    onPeek?.(peek && quiz ? { quiz, until: peekUntil, ms: PEEK_MS } : undefined);
     if (!peek) return;
     const timer = window.setTimeout(() => setPeekUntil(0), Math.max(0, peekUntil - Date.now()));
     return () => { window.clearTimeout(timer); onPeek?.(undefined); };
@@ -235,26 +253,25 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
     setEating(direction > 0 && correct && quiz.nodeId === next?.nodeId);
     setAt(Math.max(0, to));
   }
-  // 컨닝: 누르면 먼저 묻는다(남은 횟수). 다 쓰면 열리지 않는다. 확인해서 실제로 봤을 때만 peeked
-  function openPeek() {
-    if (openBook || !quiz || !session || ended || correct) return;
-    if (peek) { setPeekUntil(0); return; }
-    if (session.peeksLeft <= 0) return;
-    setAskPeek(true);
-  }
+  // 컨닝: 묻지 않고 바로 그 항목만 10초. 풀기 전에만, 문제마다 3번. 컨닝하고 맞히면 △
+  const canPeek = !openBook && !!quiz && !!session && !ended && !showAll;
   function startPeek() {
-    setAskPeek(false);
-    if (!quiz || !session || session.peeksLeft <= 0) return;
-    patch({ peeksLeft: session.peeksLeft - 1, ...(rows.length ? {} : { peeked: true }) });
+    if (!canPeek || !session || session.peeksLeft <= 0) return;
+    patch({ peeksLeft: session.peeksLeft - 1, peeked: true });
     setPeekUntil(Date.now() + PEEK_MS);
   }
-  // PC: 가린 2열을 눌렀다 (처음 값은 무시)
-  const lastAsk = useRef(peekAsk);
+  // 펫쌤을 다시 누르면 컨닝을 일찍 끝낸다
+  const togglePeek = () => { if (peek) setPeekUntil(0); else startPeek(); };
+  // 바깥(PC 가린 개념의 컨닝 제안 [보기])에서 시작 (처음 값은 무시)
+  const lastPeekNow = useRef(peekNow);
   useEffect(() => {
-    if (peekAsk === lastAsk.current) return;
-    lastAsk.current = peekAsk;
-    openPeek();
+    if (peekNow === lastPeekNow.current) return;
+    lastPeekNow.current = peekNow;
+    startPeek();
   });
+  const peekLeft = canPeek && session ? session.peeksLeft : null;
+  useEffect(() => { onPeekLeft?.(peekLeft); }, [onPeekLeft, peekLeft]);
+  useEffect(() => () => onPeekLeft?.(null), [onPeekLeft]);
   // 키보드: 숫자로 선지, ←·→로 이전·다음 (입력칸에서는 그대로 글자)
   function onKey(e: KeyboardEvent) {
     const el = e.target as HTMLElement;
@@ -268,13 +285,17 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
       if (btn && !btn.disabled) { e.preventDefault(); btn.click(); }
     }
   }
-  function retryWrong() {
-    const wrong = quizzes.filter((q) => lastResult(q, attempts.filter((a) => a.solveId === sessions[q.id]?.solveId)) === 'x');
-    setOrder(wrong.map((q) => q.id));
-    setSessions(Object.fromEntries(wrong.map((q) => [q.id, fresh()])));
+  // 끝 화면 [X 다시] [★ 다시] [전체 다시]: 그 문제들만 새 풀이로 처음부터
+  function retry(list: Quiz[]) {
+    setOrder(list.map((q) => q.id));
+    setSessions(Object.fromEntries(list.map((q) => [q.id, fresh()])));
     setAt(0); setEnded(false); setEating(false); setTurn(null);
   }
-  const leave = () => { setPeekUntil(0); setConfirm(false); (onConcept ?? onClose)?.(); };
+  const wrongNow = quizzes.filter((q) => lastResult(q, attempts.filter((a) => a.solveId === sessions[q.id]?.solveId)) === 'x');
+  const starredIds = new Set(snap.quizStates.filter((s) => s.bookmarked).map((s) => s.quizId));
+  const starredNow = quizzes.filter((q) => starredIds.has(q.id));
+  const leave = () => { setPeekUntil(0); (onConcept ?? onClose)?.(); };
+  const exit = () => { setPeekUntil(0); onClose?.(); };
   const peeksLeft = session?.peeksLeft ?? 0;
   const tally = tallySolves(attempts, Object.values(sessions).map((s) => s.solveId));
   const unitQuestions = quizzes.filter((q) => q.nodeId === quiz?.nodeId);
@@ -284,19 +305,18 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
   const Snack = <>{snack ? <img src={snack.img} alt={snack.name} /> : <span aria-label="간식">🍪</span>}</>;
 
   return <section className={`solve ${peek ? 'is-peeking' : ''}`} aria-label="문제 풀이" ref={panel} onKeyDown={onKey}>
-    {peek && <div className="solve-peek-clock" role="progressbar" aria-label="개념 보기 남은 시간" ><span key={peekUntil} style={{ animationDuration: `${PEEK_MS}ms` }} /></div>}
-    {/* 폰: 컨닝하는 동안 화면 전체가 그 단원 개념(묻는 항목 강조)이 된다. 시간이 끝나기 전에 돌아올 수 있게 */}
-    {peek && peekByPet && <button type="button" className="solve-peek-back" onClick={() => setPeekUntil(0)}>문제로 돌아가기</button>}
     <header className="solve-progress">
-      {/* 1행: 지금 문제의 단원 · 몇 번째 ··· 신고 · 별표 · 닫기 (유형·문제집·범위 이름은 고를 때 이미 봤으니 다시 쓰지 않는다) */}
-      <div className="solve-heading"><span className="solve-where" title={title ?? scopeTitle}>{quiz && !ended ? snap.nodes.find((n) => n.id === quiz.nodeId)?.label : scopeTitle}</span>{!ended && quiz && <span className="solve-count">{at + 1} / {quizzes.length}</span>}<span className="solve-heading-gap" />{!ended && quiz && <CardTools key={quiz.id} quiz={quiz} snap={snap} />}{onClose && <Button size="small" variant="ghost" onClick={() => { if (quiz && !ended) setConfirm(true); else { setPeekUntil(0); onClose(); } }} aria-label="문제 닫기"><CloseIcon /></Button>}</div>
+      {/* 1행: 지금 문제의 단원 · 몇 번째 ··· 신고 · 별표 · 나가기 (유형·문제집·범위 이름은 고를 때 이미 봤으니 다시 쓰지 않는다) */}
+      <div className="solve-heading">{quiz && !ended && <><span className="solve-where">{snap.nodes.find((n) => n.id === quiz.nodeId)?.label}</span><span className="solve-count">{at + 1} / {quizzes.length}</span></>}<span className="solve-heading-gap" />{!ended && quiz && <CardTools key={quiz.id} quiz={quiz} snap={snap} />}{onClose && <Button size="small" variant="ghost" onClick={exit} aria-label="나가기" title="나가기"><CloseIcon /></Button>}</div>
     </header>
     <div className={`solve-body ${turn ? 'is-hold' : ''}`} ref={body} inert={turn ? true : undefined}>
       {ended || !quiz || !session ? <div className="solve-end" tabIndex={-1}>
         <img className={`solve-end-pet ${tally.x ? 'pat' : 'joy'}`} src={pet.img} alt={tally.x ? `${pet.name}이 토닥여요` : `${pet.name}이 기뻐해요`} />
         <div className="solve-tally" aria-label={`O ${tally.o}, △ ${tally.peek}, X ${tally.x}`}><span className="o">O <b>{tally.o}</b></span><span className="peek">△ <b>{tally.peek}</b></span><span className="x">X <b>{tally.x}</b></span></div>
         {!quizzes.length && <p className="muted">이 묶음에는 문제가 없어요.</p>}
-        <div className="qp-row"><Button disabled={!tally.x} onClick={retryWrong}>X만 다시</Button><Button variant="primary" onClick={leave}>개념으로</Button>{onMore && <Button onClick={onMore}>문제 고르기</Button>}</div>
+        {/* [X 다시] [★ 다시] [전체 다시] / [개념으로] (설계 지도 F5 끝) */}
+        <div className="qp-row"><Button disabled={!wrongNow.length} onClick={() => retry(wrongNow)}>X 다시</Button><Button disabled={!starredNow.length} onClick={() => retry(starredNow)}>★ 다시</Button><Button disabled={!quizzes.length} onClick={() => retry(quizzes)}>전체 다시</Button></div>
+        <Button variant="primary" onClick={leave}>개념으로</Button>
       </div> : <article className="solve-card" key={quiz.id}>
         {quiz.assetKey && <MediaList keys={[quiz.assetKey]} assets={snap.assets} urls={urls} />}
         <div className="solve-question" ref={question} tabIndex={-1}><Markdown markdown={quiz.question} resolveAsset={(k) => urls.get(k)} /></div>
@@ -340,11 +360,10 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
               {now && (() => {
                 const face = <><img src={pet.img} alt={pet.name} />{correct && <span className="solve-heart" aria-hidden>♥</span>}{rows.length > 0 && !correct && <span className="solve-pat" aria-hidden>♡</span>}{eating && <span className="solve-bite" aria-hidden>{Snack}</span>}</>;
                 const cls = `solve-pet ${correct ? 'joy' : rows.length ? 'pat' : ''} ${eating ? 'eating' : ''}`;
-                // 오픈북은 개념이 늘 보이니 컨닝 버튼이 아니다
-                // PC 개념 화면은 가린 2열이 컨닝 입구라 펫쌤은 남은 횟수만 보여 준다
-                return openBook || correct ? <span className={cls}>{face}</span>
-                  : !peekByPet ? <span className={`${cls} ${peeksLeft ? '' : 'spent'}`} aria-label={`컨닝 남은 ${peeksLeft}번`}>{face}<span className="solve-peeks" aria-hidden>{peeksLeft}</span></span>
-                  : <button className={`${cls} ${peeksLeft ? '' : 'spent'}`} onClick={openPeek} aria-label={`${pet.name}: 컨닝 (남은 ${peeksLeft}번)`} aria-expanded={peek} aria-disabled={!peeksLeft && !peek}>{face}<span className="solve-peeks" aria-hidden>{peeksLeft}</span></button>;
+                // 컨닝 = 펫쌤 누르기 (PC · 폰 같음). 오픈북 · 풀고 난 뒤엔 개념이 보이니 버튼이 아니다
+                // 남은 횟수는 펫쌤 위 작은 점 (다 쓰면 흐리게)
+                return !canPeek && !peek ? <span className={cls}>{face}</span>
+                  : <button className={`${cls} ${peeksLeft ? '' : 'spent'}`} onClick={togglePeek} aria-label={`${pet.name}: 컨닝 (남은 ${peeksLeft}번)`} title="컨닝: 그 항목만 10초" aria-expanded={peek} aria-disabled={!peeksLeft && !peek}>{face}<PeekDots left={peeksLeft} /></button>;
               })()}
               {i === unitAt + 1 && <span className={`solve-snack ${correct ? 'wanted' : ''}`} aria-hidden>{Snack}</span>}
             </span>;
@@ -353,10 +372,12 @@ export function QuizPanel({ snap, unitIds, scopeTitle, initialFilter, onCurrent,
         </div>
       <nav className="solve-nav" ref={nav} aria-label="문제 넘기기"><Button variant="ghost" disabled={at === 0 || ended} onClick={() => move(-1)}>‹ 이전</Button><Button variant="primary" disabled={ended || !quiz} onClick={() => move(1)}>다음 ›</Button></nav>
     </div>}
-    {/* ×로 나가면 확인 팝업 — 개념으로 */}
-    <LeaveSolve open={confirm} onStay={() => setConfirm(false)} onLeave={leave} />
-    <Modal open={askPeek} title="컨닝할까요?" onClose={() => setAskPeek(false)} actions={<><Button onClick={() => setAskPeek(false)}>취소</Button><Button variant="primary" onClick={startPeek}>볼래요</Button></>}><p>이 문제가 묻는 개념을 {PEEK_MS / 1000}초 보여 줘요. 남은 횟수 <b>{peeksLeft}</b> / {PEEKS}</p></Modal>
   </section>;
+}
+
+/** 컨닝 남은 횟수: 점 셋 중 남은 만큼 채움 (글자 없이) */
+export function PeekDots({ left, className = 'solve-peeks' }: { left: number; className?: string }) {
+  return <span className={className} aria-hidden>{Array.from({ length: PEEKS }, (_, i) => <i key={i} className={i < left ? 'on' : ''} />)}</span>;
 }
 
 /**

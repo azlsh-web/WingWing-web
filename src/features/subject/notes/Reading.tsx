@@ -44,6 +44,10 @@ function stripShown(markdown: string, keys: string[]) {
 
 type Props = {
   highlightBlockIds?: Id[];
+  /** 바뀔 때마다 비추는 항목으로 다시 간다 — 같은 항목이어도 (오픈북에서 문제가 바뀔 때, 🔍를 또 누를 때) */
+  highlightNonce?: string;
+  /** 컨닝: 비추는 항목만 보이고 나머지는 흐리게 (설계 지도 F5 "그 항목만") */
+  veilOthers?: boolean;
   snap: SubjectSnapshot;
   units: Unit[];
   title: string;
@@ -52,7 +56,7 @@ type Props = {
   activeUnitId: Id | null;
   focusUnitId: Id | null; // 들어올 때 이 단원(또는 장·절 제목)으로 스크롤
   /** 바뀔 때마다 focusUnitId로 다시 간다 — ☰ 목차에서 같은 곳을 또 눌러도 그 자리로 */
-  focusKey?: number;
+  focusKey?: number | string;
   onActiveUnit: (id: Id) => void;
   /** 🎧 듣기 버튼을 그릴 왼쪽 줄(폰은 아래 막대) 자리 */
   listenHost: HTMLElement | null;
@@ -81,7 +85,7 @@ function scrollerOf(el: HTMLElement): HTMLElement | null {
   return sc && getComputedStyle(sc).overflowY !== 'visible' ? sc : null;
 }
 
-export function Reading({ snap, units, title, mastery, urls, activeUnitId, focusUnitId, focusKey, onActiveUnit, listenHost, scopeKey, scopeId, highlightBlockIds }: Props) {
+export function Reading({ snap, units, title, mastery, urls, activeUnitId, focusUnitId, focusKey, onActiveUnit, listenHost, scopeKey, scopeId, highlightBlockIds, highlightNonce, veilOthers }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const { showNotes } = useSubjectView();
   // 🎧 듣기는 ⚙️에서 펫쌤을 켰을 때만. 듣는 중에 끄면 범위 열쇠가 바뀌어 바로 멈춘다
@@ -158,8 +162,8 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, focus
     rootEl.querySelector(`[data-unit="${focusUnitId}"], [data-group="${focusUnitId}"]`)?.scrollIntoView({ block: 'start' });
   }, [focusUnitId, focusKey]);
 
-  // 컨닝할 때 묻는 항목만 비추고 첫 항목으로 간다.
-  // 배열은 그릴 때마다 새로 만들어지니, 같은 항목이면 다시 스크롤하지 않게 문자열로 비교한다
+  // 풀이 · 컨닝할 때 묻는 항목을 비추고 첫 항목으로 간다.
+  // 배열은 그릴 때마다 새로 만들어지니, 같은 항목이면 다시 스크롤하지 않게 문자열로 비교한다 (다시 가야 하면 highlightNonce)
   const highlightKey = highlightBlockIds?.join(',') ?? '';
   useEffect(() => {
     const rootEl = root.current;
@@ -167,9 +171,25 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, focus
     const ids = highlightKey.split(',');
     const targets = [...rootEl.querySelectorAll<HTMLElement>('[data-mark-block]')].filter((el) => ids.includes(el.dataset.markBlock ?? ''));
     targets.forEach((el) => el.classList.add('quiz-peek-item'));
+    // 컨닝: 비추는 항목까지 가는 길의 옆 가지를 모두 흐린다 (항목 안은 그대로)
+    const veiled: Element[] = [];
+    if (veilOthers && targets.length) {
+      const path = new Set<Element>();
+      for (const t of targets) for (let el: Element | null = t; el && el !== rootEl; el = el.parentElement) path.add(el);
+      const walk = (parent: Element) => {
+        for (const child of parent.children) {
+          if (targets.includes(child as HTMLElement)) continue;
+          if (path.has(child)) walk(child);
+          else veiled.push(child);
+        }
+      };
+      walk(rootEl);
+      // class가 아니라 data 속성 — 스크롤로 "지금 보는 단원"이 바뀌어 React가 className을 다시 써도 지워지지 않게
+      veiled.forEach((el) => el.setAttribute('data-peek-veil', ''));
+    }
     targets[0]?.scrollIntoView({ block: 'center' });
-    return () => targets.forEach((el) => el.classList.remove('quiz-peek-item'));
-  }, [highlightKey]);
+    return () => { targets.forEach((el) => el.classList.remove('quiz-peek-item')); veiled.forEach((el) => el.removeAttribute('data-peek-veil')); };
+  }, [highlightKey, highlightNonce, veilOthers]);
 
   // 범위를 바꾸거나 과목을 나가면 쓰던 새 포스트잇 칸을 닫는다 (칸은 과목 밖 저장소에 있다). 펼친 포스트잇은 기억한 대로 둔다
   useEffect(() => () => endNoteDraft(), [scopeKey, snap.subject.id]);

@@ -361,7 +361,7 @@
 
 
 /* 오픈북이 아니면 푸는 동안 2열 개념을 가린다 */
-.col-2.blurred > :not(.peek-cover) { filter: blur(7px); pointer-events: none; user-select: none; transition: filter 0.2s; }
+.col-2.blurred > :not(.peek-cover, .peek-suggest) { filter: blur(7px); pointer-events: none; user-select: none; transition: filter 0.2s; }
 
 /* 📒 문제집: 목차 순서대로, 누르면 3열에서 풀기 */
 .wb { max-width: var(--col2-max); margin: 0 auto; display: grid; gap: var(--space-4); padding-bottom: 30vh; }
@@ -413,12 +413,6 @@
 .read-supp > div > :first-child { margin-top: 0; }
 .read-supp > div > :last-child { margin-bottom: 0; }
 
-/* ⚔️ 유형 고르기 */
-.fp-list { display: grid; gap: var(--space-2); }
-.fp-list > p { margin: 0 0 var(--space-1); }
-.fp-btn { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); color: inherit; font: inherit; cursor: pointer; text-align: left; }
-.fp-btn:hover:not(:disabled) { border-color: var(--color-accent); background: var(--color-accent-soft); }
-.fp-btn:disabled { opacity: 0.5; cursor: default; }
 
 /* 📒 문제집 거르기: 유형 · 틀린 것만 */
 .wb-filters { display: flex; flex-wrap: wrap; gap: var(--space-1); }
@@ -467,17 +461,6 @@
 .qc-report-pop { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; width: 280px; display: grid; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-card); }
 .qc-report-row { display: flex; justify-content: flex-end; gap: var(--space-2); }
 
-/* ⚔️ ① 유형은 가로 한 줄 (좁으면 접힌다) */
-.fp-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr)); gap: var(--space-2); margin-bottom: var(--space-2); }
-.fp-row .fp-btn { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 0; padding: var(--space-3); }
-.fp-row .fp-btn strong { margin-bottom: var(--space-1); }
-.fp-row .fp-btn .muted { font-size: var(--text-sm); }
-.fp-row .fp-btn.on { border-color: var(--color-accent); background: var(--color-accent-soft); }
-
-/* ⚔️ ② 그 유형이 있는 문제집 고르기 → 바로 풀기 */
-.fp-sets { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); margin-bottom: var(--space-2); }
-.fp-sets button { padding: var(--space-1) var(--space-3); border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); color: inherit; font: inherit; font-size: var(--text-sm); cursor: pointer; }
-.fp-sets button:hover { border-color: var(--color-accent); background: var(--color-accent-soft); }
 
 /* 펫쌤 캐릭터 얼굴 (Pet.tsx) — 설명 왼쪽 위에 말하는 사람처럼 */
 .pet-face { display: block; flex: none; object-fit: contain; user-select: none; }
@@ -512,19 +495,35 @@
 .pv-page figcaption { font-size: var(--text-xs); }
 /* 풀이 중 개념은 가리고, 펫쌤을 누른 동안 해당 항목을 비춘다. */
 .col-3.solve-full { overflow: hidden; padding: var(--space-3); }
-.col-3.solve-full:has(.fp) { overflow-y: auto; }
 .col-2.blurred { position: relative; overflow: hidden; }
 /* 가린 내용은 아예 빼서 2열이 스크롤되지 않게 한다 — 남겨 두면 문제 단원으로 스크롤될 때 덮개가 위로 밀려 빈칸이 드러난다 */
-.col-2.blurred > :not(.peek-cover) { display: none; }
-/* PC: 가린 2열 전체가 컨닝 버튼 — 누르면 풀이 패널이 "컨닝할까요?"를 묻는다 */
+.col-2.blurred > :not(.peek-cover, .peek-suggest) { display: none; }
+/* PC: 가린 2열 전체가 컨닝 입구 — 누르면 그 가운데에 컨닝 제안(.peek-suggest) */
 .peek-cover { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; border: 0; background: repeating-linear-gradient(135deg, var(--color-surface-2) 0 14px, var(--color-bg) 14px 28px); cursor: pointer; font-size: 44px; }
 .peek-cover:hover span, .peek-cover:focus-visible span { transform: scale(1.15); }
 .peek-cover span { transition: transform .15s; }
+.peek-cover[aria-expanded='true'] span { opacity: 0; } /* 컨닝 제안이 떠 있으면 🙈는 비켜 준다 */
 /* 강조: 옅은 바탕 + 왼쪽 막대. 테두리를 두르면 붙어 있는 두 항목(문제 항목 + 🔍 선지 항목)의 테두리가 겹쳐 보인다 —
    막대·바탕은 붙어도 한 덩어리로 이어져 보인다. 글자는 막대에서 조금 띄운다 */
 .quiz-peek-item { background: var(--color-accent-soft); outline: 2px solid var(--color-accent); outline-offset: -2px; padding-inline: var(--space-2); margin-block: var(--space-1); border-radius: var(--radius); }
 
-/* 풀이를 나갈 때 묻는 팝업(quiz/LeaveSolve): 펫쌤 말풍선 */
-.leave-pet { display: flex; align-items: flex-start; gap: var(--space-3); }
-.leave-bubble { margin: 0; padding: var(--space-3); border-radius: var(--radius-lg); background: var(--color-surface-2); line-height: 1.5; }
+/* 컨닝 (F5): 그 항목만 보이고 나머지는 흐리게 — 비추는 항목까지 가는 길의 옆 가지에 Reading이 붙인다 */
+[data-peek-veil] { filter: blur(6px); opacity: .45; pointer-events: none; user-select: none; }
+/* 남은 시간 막대: 개념 칸 맨 위에서 줄어든다 (개념 칸과 같은 자리에 겹친다) */
+.peek-clock { grid-area: 1 / 1; align-self: start; position: relative; z-index: 3; height: var(--space-1); background: var(--color-border); pointer-events: none; }
+.peek-clock > span { display: block; height: 100%; background: var(--color-accent); transform-origin: left; animation: peek-clock linear forwards; }
+@keyframes peek-clock { to { transform: scaleX(0); } }
+/* PC: 가린 개념을 누르면 그 가운데에 컨닝 제안 — 펫쌤 · 10초 볼까요? · 남은 횟수 점 · [보기]. 바깥을 누르면 닫힘 */
+.peek-suggest { position: absolute; z-index: 3; left: 50%; top: 45%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-floating); white-space: nowrap; animation: qp-in .15s ease-out; }
+.peek-suggest-dots { display: flex; gap: var(--space-1); }
+.peek-suggest-dots > i { width: 9px; height: 9px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--color-accent); }
+.peek-suggest-dots > i.on { background: var(--color-accent); }
+.peek-suggest-go { min-height: 36px; padding: 0 var(--space-4); border: 0; border-radius: var(--radius); background: var(--color-accent); color: var(--color-accent-contrast); font: inherit; font-weight: 700; cursor: pointer; }
+.peek-suggest-go:hover:not(:disabled) { background: var(--color-accent-hover); }
+.peek-suggest-go:disabled { opacity: .4; cursor: default; }
+/* 오픈북: 문제가 바뀌면 그 항목을 옅게 비춘다 (클로즈북 채점 뒤 · 컨닝보다 옅게) */
+.col-2.open-book .quiz-peek-item { outline: none; background: color-mix(in srgb, var(--color-accent-soft) 60%, transparent); }
+/* PC 끝 화면 (F5 끝): 반반이 아니라 가운데 한 칸 — 개념은 뒤에 숨겨 두고(읽던 자리 유지) 끝 화면만 */
+.subject-grid.mode-quiz-end > .col-2 { visibility: hidden; }
+.subject-grid.mode-quiz-end > .col-3 { grid-area: 1 / 1; justify-self: center; width: min(560px, 100%); border-left: 0; background: none; }
 

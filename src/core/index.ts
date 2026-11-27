@@ -5,6 +5,9 @@ export { contentHash, quizHash } from './hash';
 export { computeMastery, latestResults, quizUnits } from './mastery';
 export { resultOf, solvesOf, solveHistory, lastResult, tallySolves } from './solve';
 export type { Solve } from './solve';
+// 왼쪽 줄 OX · 3지 · 5지 진행 점 (풀이 기록에서 계산, 저장 없음)
+export { formatProgress, progressShare } from './progress';
+export type { Progress } from './progress';
 export { quizBuckets, inQuizSet, unappliedLectures, currentExam, ringOf, activityByDay, activeQuizzes, localDate } from './insights';
 export type { QuizBuckets, Ring, DayActivity } from './insights';
 export { clockNow, setClock } from './clock';
