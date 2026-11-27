@@ -1,105 +1,89 @@
 /**
- * 📒 오답노트 = 문제집. 개념 탭처럼 목차 순서대로 쭉(1열에서 범위), 문제마다 번호 · 지문 한 줄 · 형식 · 내 풀이 결과(X △ O).
- * 누르면 3열에서 그 문제를 푼다.
+ * 📒 오답노트 목록 (설계 지도 F9, 사용자 2026-11-27) — 📒 판에서 고른 범위의 문제를 목차 순서대로, 개념 칸 자리에.
+ * 위에 거르기 [안 푼] [X] [△] [★] [모두](처음 X)와 ▶ 다 풀기(걸러진 문제를 차례로). 문제 하나를 누르면 그것만 푼다.
+ * 문제마다 푼 순서대로 결과 O · △ · X(색 글자 — 문제집 풀이 기록은 색 점 규칙의 예외, 2026-11-25 사용자) + 끝에 유형 아이콘.
+ * 풀이는 문제 고르기와 같은 풀이 화면(개념과 반반 · 컨닝 · 끝 화면 · 팝업 없는 나가기) — index.tsx.
  */
-import { useEffect, useState } from 'react';
+import { Play, Star } from 'lucide-react';
 import { useData, useRefreshSubject } from '../../../data/DataProvider';
-import { NodeLabel, useToast } from '../../../ui';
-import { inQuizSet, lastResult, solveHistory, type QuizSet } from '../../../core';
-import type { Id, Quiz, QuizFormat, SubjectSnapshot, TreeNode } from '../../../types/schema';
+import { Button, NodeLabel, useToast } from '../../../ui';
+import { NOTE_FILTERS, noteFilters, solveHistory, type NoteFilter } from '../../../core';
+import type { Id, Quiz, SubjectSnapshot, TreeNode } from '../../../types/schema';
+import { QUIZ_FORMAT_LABEL } from '../../../types/schema';
+import { FormatIcon } from './FormatIcon';
+import { workbookOrder } from './workbookOrder';
+import { CloseIcon } from './SolveIcons';
 import './Workbook.css';
 
-const FORMAT_SHORT: Record<QuizFormat, string> = { ox: 'OX', mc3: '3지', mc5: '5지', short: '단답' };
-const PICKS: (QuizFormat | 'all')[] = ['all', 'ox', 'mc3', 'mc5'];
-/** 지문 첫 줄을 마크다운 기호 없이 */
-const firstLine = (md: string) => md.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/[*_`#>=$]/g, '').split('\n').map((x) => x.trim()).find(Boolean) ?? '(지문 없음)';
-
-export function Workbook({ snap, units, title, picked, onPick }: { snap: SubjectSnapshot; units: TreeNode[]; title: string; picked: Id | null; onPick: (quiz: Quiz) => void }) {
+const NOTE_FILTER_LABEL: Record<NoteFilter, string> = { unsolved: '안 푼', wrong: 'X', peek: '△', bookmarked: '★', all: '모두' };
+const MARK = { o: 'O', peek: '△', x: 'X' } as const;
+/** 지문 첫 줄을 마크다운 표시 없이 — 글자 속 #·= 같은 기호는 남긴다(`#`로 끝날 때, x=1 …) */
+const firstLine = (md: string) => md.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/`([^`]*)`/g, '$1').replace(/==|\*\*|__|\$/g, '')
+  .split('\n').map((x) => x.replace(/^\s*(?:#+|>)\s*/, '').trim()).find(Boolean) ?? '(지문 없음)';
+export function Workbook({ snap, units, title, me, filter, onFilter, onSolve, onClose }: {
+  snap: SubjectSnapshot;
+  /** 범위의 단원 (목차 순서) */
+  units: TreeNode[];
+  title: string;
+  me: Id | null;
+  filter: NoteFilter;
+  onFilter: (f: NoteFilter) => void;
+  /** ▶ 다 풀기(걸러진 문제 전부) · 문제 하나 — 목록 순서 그대로 */
+  onSolve: (ids: Id[]) => void;
+  /** 나가기 — 📒 판을 열기 전에 보던 개념 자리로 */
+  onClose: () => void;
+}) {
   const port = useData();
   const refresh = useRefreshSubject();
   const toast = useToast();
-  const [me, setMe] = useState<Id | null>(null);
-  useEffect(() => { void port.currentUserId().then(setMe).catch(() => setMe(null)); }, [port]);
-  const [mineOnly, setMineOnly] = useState(false);
-  const [set, setSet] = useState<QuizSet>(null);
-  async function act(f: () => Promise<void>, done: string) {
-    try { await f(); await refresh(snap.subject.id); toast(done); }
+  async function retire(q: Quiz) {
+    try { await port.retireMyQuiz(q.id); await refresh(snap.subject.id); toast('내 문제에서 뺐어요'); }
     catch (e) { toast(e instanceof Error ? e.message : '처리하지 못했어요.', 'error'); }
   }
-  const [format, setFormat] = useState<QuizFormat | 'all'>('all');
-  const [wrongOnly, setWrongOnly] = useState(false);
-  const unitIds = new Set(units.map((u) => u.id));
-  const inScope = snap.quizzes.filter((q) => !q.retired && unitIds.has(q.nodeId));
-  const latestAll = new Map(inScope.map((q) => [q.id, lastResult(q, snap.attempts)]));
-  // 유형·틀린 것만으로 거른다 (개수는 거르기 전 범위 기준)
-  // 한 번에 올린 문제는 생성 시각이 같아 서버 순서가 id(무작위)로 섞인다 → 묻는 항목의 본문 순서 · 올린 순서 · 유형 순으로 다시 줄 세운다
-  const blockPos = new Map(snap.blocks.map((b) => [b.id, b.position]));
-  const posOf = (q: Quiz) => blockPos.get(q.blockIds?.[0] ?? '') ?? '￿';
-  const fmtRank = (f: QuizFormat) => ['ox', 'mc3', 'mc5', 'short'].indexOf(f);
-  const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
-  const live = [...inScope].sort((a, b) => cmp(posOf(a), posOf(b)) || cmp(a.createdAt, b.createdAt) || fmtRank(a.format) - fmtRank(b.format)).filter((q) => (format === 'all' || q.format === format) && (!wrongOnly || latestAll.get(q.id) === 'x') && (!mineOnly || (!!me && q.authorId === me)) && inQuizSet(q, set));
-  const attemptsOf = solveHistory(inScope, snap.attempts);
+  const ordered = workbookOrder(snap, units);
   const starred = new Set(snap.quizStates.filter((s) => s.bookmarked).map((s) => s.quizId));
-  // 번호는 목차 순서대로 1부터 이어서
-  const groups = units.map((u) => ({ unit: u, quizzes: live.filter((q) => q.nodeId === u.id) })).filter((g) => g.quizzes.length)
-    .reduce<{ unit: TreeNode; quizzes: Quiz[]; from: number }[]>((acc, g) => [...acc, { ...g, from: (acc.at(-1)?.from ?? 1) + (acc.at(-1)?.quizzes.length ?? 0) }], []);
+  const lists = noteFilters(ordered, snap.attempts, starred);
+  const shown = lists[filter];
+  const history = solveHistory(shown, snap.attempts);
+  const groups = units.map((u) => ({ unit: u, quizzes: shown.filter((q) => q.nodeId === u.id) })).filter((g) => g.quizzes.length);
 
   return (
     <div className="wb">
-      <h1 className="wb-title">{title}</h1>
-      {/* 유형 먼저, 그다음 그 유형이 있는 문제집 (⚔️ 문제 도전과 같은 순서) */}
-      <div className="wb-filters" role="group" aria-label="문제 거르기">
-        {PICKS.map((f) => {
-          const n = inScope.filter((q) => (f === 'all' || q.format === f) && (!wrongOnly || latestAll.get(q.id) === 'x')).length;
-          return (
-            <button key={f} aria-pressed={format === f} className={format === f ? 'on' : ''} disabled={!n && format !== f} onClick={() => { setFormat(f); setSet(null); }}>
-              {f === 'all' ? '전부' : FORMAT_SHORT[f]} <b>{n}</b>
-            </button>
-          );
-        })}
-        <button aria-pressed={wrongOnly} className={`wb-wrong ${wrongOnly ? 'on' : ''}`} onClick={() => setWrongOnly(!wrongOnly)}>X만</button>
-        {inScope.some((q) => me && q.authorId === me) && <button aria-pressed={mineOnly} className={mineOnly ? 'on' : ''} onClick={() => setMineOnly(!mineOnly)}>✍️ 내 문제</button>}
+      <header className="wb-head">
+        <h1 className="wb-title"><NodeLabel label={title} /></h1>
+        <Button size="small" variant="ghost" onClick={onClose} aria-label="나가기" title="나가기 (보던 개념으로)"><CloseIcon /></Button>
+      </header>
+      <div className="wb-bar">
+        <div className="wb-filters" role="radiogroup" aria-label="거르기">
+          {NOTE_FILTERS.map((f) => {
+            const n = lists[f].length;
+            return <button key={f} type="button" role="radio" aria-checked={filter === f} className={filter === f ? 'on' : ''} disabled={!n && filter !== f}
+              onClick={() => onFilter(f)} aria-label={`${NOTE_FILTER_LABEL[f]} ${n}문제`}>
+              {/* 개수는 쓰지 않는다 — 아래 목록이 곧 그 문제들이다. 없으면 흐림 */}
+              <span className={`wb-chip-${f}`}>{NOTE_FILTER_LABEL[f]}</span>
+            </button>;
+          })}
+        </div>
+        <Button variant="primary" className="wb-all" disabled={!shown.length} onClick={() => onSolve(shown.map((q) => q.id))}><Play size={16} aria-hidden /> 다 풀기</Button>
       </div>
-      {inScope.some((q) => q.authorId) && (() => {
-        const ofFormat = inScope.filter((q) => format === 'all' || q.format === format);
-        const authors = [...new Set(ofFormat.map((q) => q.authorId).filter((x): x is Id => !!x))];
-        const sets = [{ id: 'official' as QuizSet, label: 'WingWing 공식' },
-          ...authors.map((id) => ({ id: id as QuizSet, label: `✍️ ${snap.authors?.find((a) => a.id === id)?.nickname ?? '친구'}` })),
-          { id: null as QuizSet, label: '전부' }]
-          .map((x) => ({ ...x, n: ofFormat.filter((q) => inQuizSet(q, x.id)).length })).filter((x) => x.n > 0 || x.id === null);
-        return (
-          <div className="wb-filters" role="radiogroup" aria-label="문제집">
-            {sets.map((x) => <button key={String(x.id)} role="radio" aria-checked={set === x.id} className={set === x.id ? 'on' : ''} onClick={() => setSet(x.id)}>{x.label} <b>{x.n}</b></button>)}
-          </div>
-        );
-      })()}
-      {!groups.length && <p className="muted">{inScope.length ? '고른 조건에 맞는 문제가 없어요.' : '이 범위에는 아직 문제가 없어요. 문제가 들어오면 여기서 풀 수 있어요.'}</p>}
-      {groups.map(({ unit, quizzes, from }) => (
+      {!groups.length && <p className="muted">{ordered.length ? '이 거르기에 맞는 문제가 없어요.' : '이 범위에는 아직 문제가 없어요.'}</p>}
+      {groups.map(({ unit, quizzes }) => (
         <section key={unit.id} className="wb-unit">
           <h2><NodeLabel label={unit.label} /></h2>
           <ol className="wb-list">
-            {quizzes.map((q, i) => {
-              const n = from + i;
-              const tries = attemptsOf.get(q.id) ?? [];
-              const last = latestAll.get(q.id);
+            {quizzes.map((q) => {
+              const tries = history.get(q.id) ?? [];
+              const mine = !!me && q.authorId === me;
               return (
                 <li key={q.id}>
-                  <button className={`wb-row ${picked === q.id ? 'on' : ''} ${last === 'x' ? 'wrong' : ''}`} onClick={() => onPick(q)} aria-current={picked === q.id}>
-                    <span className="wb-no">{n}.</span>
+                  <button type="button" className="wb-row" onClick={() => onSolve([q.id])}
+                    aria-label={`${firstLine(q.question)} — ${QUIZ_FORMAT_LABEL[q.format]}${starred.has(q.id) ? ', 별표' : ''}, ${tries.length ? `풀이 기록 ${tries.map((r) => MARK[r]).join(' ')}` : '안 풀었음'}`}>
+                    <span className="wb-rec" aria-hidden>{tries.map((r, i) => <i key={i} className={r}>{MARK[r]}</i>)}</span>
                     <span className="wb-q">{firstLine(q.question)}</span>
-                    <span className="wb-fmt">{FORMAT_SHORT[q.format]}</span>
-                    {q.authorId && <span className="wb-mine" title="친구가 만든 문제">✍️ {snap.authors?.find((x) => x.id === q.authorId)?.nickname ?? '친구'}</span>}
-                    <b className="wb-star" aria-label={starred.has(q.id) ? '별표 있음' : '별표 없음'}>{starred.has(q.id) ? '★' : ''}</b>
-                    <span className="wb-rec" aria-label={tries.length ? `풀이 기록 ${tries.map((r) => r === 'o' ? 'O' : r === 'peek' ? '△' : 'X').join(' ')}` : '안 풀었음'}>
-                      {tries.map((r, i) => <i key={i} className={r}>{r === 'o' ? 'O' : r === 'peek' ? '△' : 'X'}</i>)}
-                    </span>
+                    {starred.has(q.id) && <Star className="wb-star" size={14} aria-hidden />}
+                    <span className="wb-fmt" aria-hidden><FormatIcon format={q.format} size={18} /></span>
                   </button>
-                  {me && q.authorId === me && (
-                    <span className="wb-mine-acts">
-                      <span className="muted">내가 만든 문제 · 모두에게 보여요</span>
-                      <button onClick={() => void act(() => port.retireMyQuiz(q.id), '내 문제에서 뺐어요')}>빼기</button>
-                    </span>
-                  )}
+                  {mine && <span className="wb-mine-acts"><span className="muted">내가 만든 문제 · 모두에게 보여요</span><button type="button" onClick={() => void retire(q)}>빼기</button></span>}
                 </li>
               );
             })}

@@ -28,3 +28,15 @@ export function loadPick(subjectId: Id, format: RailFormat): PickMemory | null {
 export function savePick(subjectId: Id, format: RailFormat, m: PickMemory) {
   try { localStorage.setItem(key(subjectId, format), JSON.stringify(m)); } catch { /* 기억 못 해도 지금 고른 값은 그대로 */ }
 }
+
+/** 📒 오답노트 판에서 고른 범위 — 과목마다 (처음엔 보던 장, 다음부턴 지난 값) */
+const notesKey = (subjectId: Id) => `wingwing.notesScope.${subjectId}`;
+export function loadNotesScope(subjectId: Id): Id[] | null {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(notesKey(subjectId)) ?? 'null');
+    return Array.isArray(v) && v.every((x) => typeof x === 'string') ? v as Id[] : null;
+  } catch { return null; }
+}
+export function saveNotesScope(subjectId: Id, scopeIds: Id[]) {
+  try { localStorage.setItem(notesKey(subjectId), JSON.stringify(scopeIds)); } catch { /* 기억 못 해도 지금 고른 값은 그대로 */ }
+}

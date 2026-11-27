@@ -8,6 +8,9 @@ export type { Solve } from './solve';
 // 왼쪽 줄 OX · 3지 · 5지 진행 점 (풀이 기록에서 계산, 저장 없음)
 export { formatProgress, progressShare } from './progress';
 export type { Progress } from './progress';
+// 📒 오답노트 거르기: 안 푼 · X · △ · ★ · 모두 (풀이 기록에서 계산, 저장 없음)
+export { noteFilters, NOTE_FILTERS } from './workbook';
+export type { NoteFilter } from './workbook';
 export { quizBuckets, inQuizSet, unappliedLectures, currentExam, ringOf, activityByDay, activeQuizzes, localDate } from './insights';
 export type { QuizBuckets, Ring, DayActivity } from './insights';
 export { clockNow, setClock } from './clock';

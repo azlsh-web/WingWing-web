@@ -33,7 +33,9 @@ type Props = {
   /** 끝 화면인가 (다 풀었거나 문제가 없음) — 끝 화면은 PC 가운데 한 칸, 폰은 문제만 */
   onEnded?: (ended: boolean) => void;
   /** × 나가기 — 묻지 않고 바로 */
-  onClose?: () => void; onlyIds?: Id[];
+  onClose?: () => void;
+  /** 📒 목록에서 고른 문제들 — 이 순서 그대로 푼다 */
+  onlyIds?: Id[];
   urls: Map<string, string>; format?: QuizFormat | null;
   /** 문제집으로 거르기 (공식 · 친구 · 내 것). 없으면 전부 */
   inSet?: (q: Quiz) => boolean;
@@ -98,10 +100,12 @@ export function QuizPanel({ snap, unitIds, initialFilter, onCurrent, onEnded, on
   const [order, setOrder] = useState<Id[]>(() => {
     // 이어서: 그사이 지워지거나 숨겨진 문제만 빼고 지난 순서 그대로
     if (resume) return resume.order.filter((id) => snap.quizzes.some((q) => q.id === id && !q.retired));
+    // 📒 목록에서 고른 문제: 목록 순서 그대로
+    if (onlyIds) return onlyIds.filter((id) => snap.quizzes.some((q) => q.id === id && !q.retired));
     const b = bucketsNow();
     const f = initialFilter === 'auto' ? b.unsolved.length ? 'unsolved' : b.wrong.length ? 'wrong' : 'all' : initialFilter;
     // '안 푼'도 문제집 전체를 가져오고 첫 안 푼 문제에서 시작한다 — 푼 문제를 잘라내면 순서·위치가 매번 달라진다
-    const ids = new Set(onlyIds ?? (f === 'all' || f === 'unsolved' ? [...b.unsolved, ...b.wrong, ...b.correct] : b[f]).map((q) => q.id));
+    const ids = new Set((f === 'all' || f === 'unsolved' ? [...b.unsolved, ...b.wrong, ...b.correct] : b[f]).map((q) => q.id));
     const rank = new Map(unitsInScope(buildTree(snap.nodes)).map((u, i) => [u.id, i]));
     return snap.quizzes.filter((q) => ids.has(q.id) && !q.retired).sort((a, b) => (rank.get(a.nodeId) ?? 0) - (rank.get(b.nodeId) ?? 0)).map((q) => q.id);
   });

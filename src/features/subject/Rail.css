@@ -15,13 +15,8 @@
 .rail-group { display: flex; flex-direction: column; gap: var(--space-1); }
 .rail-space { flex: 1; }
 
-/* 🎧 자리: 듣기 버튼은 Listen이 그린다. 펫쌤이 꺼져 있으면(버튼 없음) 자리도 없다 */
-.rail-listen { display: contents; }
-.rail-listen-mark { display: none; }
-.subject-rail .listen.off .listen-main { width: 40px; height: 40px; }
-/* 듣는 중: 조작 막대는 개념 칸 오른쪽 아래에 떠 있고, 줄에는 켜진 🎧만 남는다 (F1) */
-.rail-listen:has(.listen:not(.off)) .rail-listen-mark { display: grid; cursor: default; }
-.subject-rail .listen:not(.off) { position: fixed; right: var(--space-4); bottom: var(--space-4); z-index: 50; display: inline-flex; gap: var(--space-1); padding: var(--space-1); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-floating); }
+/* 🎧는 줄에 없다(개념 칸 오른쪽 아래에 떠 있다). 폰에서 듣는 동안만 이 막대가 통째로 듣기 조작이 된다 — 아래 */
+.rail-listen-bar { display: none; }
 
 /* 앞 풍경(테마 놀이)은 버튼 줄 위로는 그리지 않는다 — 줄은 늘 불투명 */
 body:has(.subject) .theme-live { clip-path: inset(0 0 0 var(--rail-width)); }
@@ -29,14 +24,19 @@ body:has(.subject) .theme-live { clip-path: inset(0 0 0 var(--rail-width)); }
 @media (max-width: 760px) {
   /* 아래 막대: 같은 간격, 켜진 것은 아이콘 아래 짧은 막대 */
   .subject-rail { position: relative; grid-area: 2 / 1; width: auto; flex-direction: row; justify-content: space-evenly; gap: 0; padding: var(--space-1) var(--space-1) calc(var(--space-1) + env(safe-area-inset-bottom, 0px)); overflow: visible; border-right: 0; background: var(--phone-bar-bg); }
-  .rail-btn, .subject-rail .listen.off .listen-main { width: 40px; height: 44px; }
+  .rail-btn { width: 40px; height: 44px; }
   .rail-btn:not(:disabled):hover, .rail-btn.notes-on:not(:disabled):hover { background: none; }
   .rail-btn.on, .rail-btn.notes-on { background: none; box-shadow: inset 0 -3px 0 var(--color-accent); border-radius: 0; }
   .rail-btn.notes-on { box-shadow: inset 0 -3px 0 var(--color-live); }
   .rail-sep { width: 1px; height: 20px; margin: 0 var(--space-1); }
   .rail-pg { right: var(--space-half); bottom: var(--space-2); box-shadow: none; }
   .rail-group { flex-direction: row; gap: 0; }
-  /* 듣기 조작 막대는 아래 막대 바로 위 오른쪽에 */
-  .subject-rail .listen:not(.off) { position: absolute; right: var(--space-3); bottom: calc(100% + var(--space-3)); }
+  /* 듣는 동안: 막대의 버튼은 감추고 [⏮ ⏸ ⏭ 1× ⏹] 한 줄 (사용자 2026-11-27) — ⏹면 원래 막대로 */
+  .subject-rail.listening > :not(.rail-listen-bar) { display: none; }
+  .subject-rail.listening > .rail-listen-bar { display: flex; flex: 1; }
+  .rail-listen-bar .listen { flex: 1; justify-content: space-evenly; }
+  .rail-listen-bar .listen button { width: 44px; height: 44px; }
+  .rail-listen-bar .listen-rate { order: 1; }
+  .rail-listen-bar .listen-stop { order: 2; }
   body:has(.subject) .theme-live { clip-path: none; }
 }

@@ -1,0 +1,6 @@
+/* 📒 오답노트 판 (NotesPick.tsx) — 문제 고르기(QuizPick.css) ① 범위와 같은 결: 목차만 그 안에서 스크롤, [시작]은 그 아래 따로 */
+.col-3:has(> .np) { display: flex; flex-direction: column; overflow: hidden; }
+.np { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; gap: var(--space-2); }
+.np-label { flex: none; margin: 0; font-size: var(--text-xs); color: var(--color-text-muted); }
+.np-scope { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--color-surface); }
+.np-start { flex: none; width: 100%; }

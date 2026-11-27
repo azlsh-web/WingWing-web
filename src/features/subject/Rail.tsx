@@ -1,17 +1,18 @@
 /**
  * 학습 화면 버튼 한 줄 — 맨 윗줄 없이 버튼을 한곳에 모은다 (설계 지도 F0, 사용자 2026-11-27).
- * PC = 왼쪽 세로 줄: ⌂ · ☰ │ 🎧 · 빈칸 · OX · 3지 · 5지 │ 📒 … 맨 아래 ⚙
- * 폰 = 아래 막대:   ☰ │ 🎧 · 빈칸 · OX · 3지 · 5지 │ 📒   (⌂ · ⚙는 ☰ 목차 판 맨 위 줄)
- * 가운데 다섯은 공부 순서대로 놓았을 뿐, 아무거나 골라도 된다.
+ * PC = 왼쪽 세로 줄: ⌂ · ☰ │ 빈칸 · OX · 3지 · 5지 │ 📒 … 맨 아래 ⚙
+ * 폰 = 아래 막대:   ☰ │ 빈칸 · OX · 3지 · 5지 │ 📒   (⌂ · ⚙는 ☰ 목차 판 맨 위 줄)
+ * 가운데 넷은 공부 순서대로 놓았을 뿐, 아무거나 골라도 된다.
+ * 🎧 듣기는 줄에 없다 — 개념을 읽을 때만 개념 칸 오른쪽 아래에 떠 있다(펫쌤을 끄면 없어도 줄이 밀리지 않게). 폰에서 듣는 동안은 이 막대가 통째로 듣기 조작이 된다.
  */
 import type { CSSProperties, ReactNode } from 'react';
-import { Headphones, Home, Menu } from 'lucide-react';
+import { Home, Menu } from 'lucide-react';
 import { QUIZ_FORMAT_LABEL } from '../../types/schema';
 import { FormatIcon } from './quiz/FormatIcon';
 import { RAIL_FORMATS, type RailFormat } from './railFormat';
 import './Rail.css';
 
-export function Rail({ phone, tocOpen, blank, notes, format, progress, quizReady, onHome, onToc, onBlank, onFormat, onNotes, listenSlot, settings }: {
+export function Rail({ phone, tocOpen, blank, notes, format, progress, quizReady, onHome, onToc, onBlank, onFormat, onNotes, listening, listenSlot, settings }: {
   phone: boolean;
   tocOpen: boolean;
   blank: boolean;
@@ -27,22 +28,21 @@ export function Rail({ phone, tocOpen, blank, notes, format, progress, quizReady
   onBlank: () => void;
   onFormat: (f: RailFormat) => void;
   onNotes: () => void;
-  /** 🎧 자리: 듣기(Listen)가 여기에 버튼을 그린다. 듣는 중엔 조작 막대가 떠 있고 이 자리는 켜진 🎧만 */
+  /** 폰에서 듣는 중 — 막대의 버튼을 감추고 듣기 조작만 */
+  listening: boolean;
+  /** 폰 막대 안 듣기 조작 자리 (Listen이 여기에 그린다) */
   listenSlot: (el: HTMLElement | null) => void;
   /** ⚙ 버튼 — PC만 (폰은 ☰ 판 안) */
   settings: ReactNode;
 }) {
   return (
-    <nav className="subject-rail" aria-label="학습 도구">
+    <nav className={`subject-rail ${phone && listening ? 'listening' : ''}`} aria-label="학습 도구">
+      {phone && <span className="rail-listen-bar" ref={listenSlot} />}
       {!phone && <button type="button" className="rail-btn" onClick={onHome} aria-label="홈으로" title="홈으로"><Home size={20} aria-hidden /></button>}
       <button type="button" data-tour="toc" className={`rail-btn ${tocOpen ? 'on' : ''}`} onClick={onToc} aria-expanded={tocOpen} aria-label="목차" title="목차: 누르면 그 자리로">
         <Menu size={20} aria-hidden />
       </button>
       <i className="rail-sep" aria-hidden />
-      <span className="rail-listen">
-        <span className="listen-host" ref={listenSlot} />
-        <span className="rail-btn on rail-listen-mark" aria-hidden><Headphones size={18} /></span>
-      </span>
       <button type="button" data-tour="blank" className={`rail-btn ${blank ? 'on' : ''}`} aria-pressed={blank} onClick={onBlank}
         aria-label="빈칸" title={blank ? '빈칸 끄기' : '빈칸: 개념의 핵심어를 가려요 (눌러서 확인)'}>
         <img className="rail-img" src={blank ? '/icons/blank-on.svg' : '/icons/blank-off.svg'} alt="" />
@@ -59,9 +59,9 @@ export function Rail({ phone, tocOpen, blank, notes, format, progress, quizReady
         })}
       </span>
       <i className="rail-sep" aria-hidden />
-      {/* 📒 개념 ↔ 오답노트 (켜지면 오답노트). 지금 보는 쪽 책이 앞 */}
+      {/* 📒 오답노트: 범위 판 → 목록. 켜져 있을 때 다시 누르면 보던 개념으로. 지금 보는 쪽 책이 앞 */}
       <button type="button" data-tour="notes" className={`rail-btn ${notes ? 'on notes-on' : ''}`} aria-pressed={notes} onClick={onNotes}
-        aria-label={notes ? '개념으로 돌아가기' : '오답노트'} title={notes ? '📖 개념으로 돌아가기' : '📒 오답노트'}>
+        aria-label={notes ? '오답노트 닫기' : '오답노트'} title={notes ? '📖 개념으로 돌아가기' : '📒 오답노트'}>
         <img className="rail-img" src={notes ? '/icons/books-wrong.svg' : '/icons/books-concept.svg'} alt="" />
       </button>
       {!phone && <><span className="rail-space" />{settings}</>}

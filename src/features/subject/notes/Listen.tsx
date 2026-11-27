@@ -1,10 +1,12 @@
 /**
- * 🎧 듣기: 단원마다 브릿지 → 개념 구어체(숨김) 순서로 한 문장씩 읽는다.
- * - 브릿지는 화면 글자에서 문장을 잘라 읽고, 읽는 문장을 칠한다.
+ * 🎧 듣기 (설계 지도 F1, 사용자 2026-11-27): 개념을 읽을 때만 개념 칸 오른쪽 아래에 🎧가 떠 있다(펫쌤을 끄면 없음, 문제 푸는 중엔 없음).
+ * 누르면 보던 단원부터 바로 읽는다 — 판 · ▶ 이어서는 없다. 블록 옆 ▶는 "이 블록부터 듣기".
+ * 단원마다 브릿지 → 펫쌤 설명(v1은 숨긴 구어체) 순서로 한 문장씩 읽는다.
+ * - 화면에 있는 글은 그 글자에서 문장을 잘라 읽고, 읽는 문장을 칠한다.
  * - 구어체는 화면에 없으니, 그 문장과 낱말이 가장 많이 겹치는 개념 Box 항목(li)을 칠한다.
- * 조작: [⏮ 이전 문장] [⏸/▶ 일시정지·다시] [⏭ 다음 문장] [1×] [⏹ 중지] — ⏹는 원래 [🎧 듣기] 자리라 같은 곳을 다시 누르면 멈춘다.
- * 속도는 누를 때마다 1× → 1.25× → 1.5× → 2× (이 브라우저에 기억). 2열 블록 옆 ▶로 "이 블록부터 듣기".
- * 일시정지는 브라우저 pause가 불안정해서, 멈췄다가 그 문장 처음부터 다시 읽는다.
+ * 듣는 동안 조작 [1×] [⏮] [⏸/▶] [⏭] [⏹]: PC는 🎧 자리에 떠 있는 묶음, 폰은 아래 막대가 통째로 이 조작으로 바뀌고 ⏹면 원래 막대로.
+ * 문제 고르기를 열거나 풀기를 시작하면 바깥(stopN)에서 멈춘다. 듣기는 "끝"이 없다 — 진행 점 없음.
+ * 속도는 누를 때마다 1× → 1.25× → 1.5× → 2× (이 브라우저에 기억). 일시정지는 브라우저 pause가 불안정해서, 멈췄다가 그 문장 처음부터 다시 읽는다.
  */
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
@@ -16,6 +18,14 @@ import { rangeFor, textNodes } from './pen';
 import { duckBgm } from '../sound/audio';
 
 type Line = { unitId: Id; text: string; target: { kind: 'range'; blockId: Id; start: number; end: number } | { kind: 'li'; blockId: Id } };
+
+/** 바깥(index.tsx)과 주고받기 */
+export type ListenCtl = {
+  /** 늘어날 때마다 멈춘다 — 문제 고르기를 열거나 풀기를 시작할 때 */
+  stopN: number;
+  /** 듣는 중인가 (폰 아래 막대를 조작으로 바꿀지) */
+  onPlaying: (on: boolean) => void;
+};
 
 const HL = 'tts-now';
 const RATES = [1, 1.25, 1.5, 2];
@@ -87,8 +97,13 @@ export function bestItem(sentence: string, items: string[]): number {
   return best;
 }
 
-export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], host: HTMLElement | null, scopeKey?: string) {
+/** host = 🎧를 그릴 자리(떠 있는 모서리), bar = 듣는 동안 조작을 그릴 자리(폰 아래 막대 · 없으면 host) */
+export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], host: HTMLElement | null, scopeKey: string | undefined, ctl?: ListenCtl, bar?: HTMLElement | null) {
   const [state, setState] = useState<'off' | 'playing' | 'paused'>('off');
+  // 콜백은 그릴 때마다 새로 오니 ref로 들고 있다 (문장 끝 onend가 늘 지금 것을 부르게)
+  const ctlRef = useRef(ctl);
+  useEffect(() => { ctlRef.current = ctl; });
+  useEffect(() => { ctlRef.current?.onPlaying(state !== 'off'); }, [state]);
   // 펫쌤이 읽어 주는 동안 BGM을 줄여 목소리가 묻히지 않게
   useEffect(() => { duckBgm(state === 'playing'); return () => duckBgm(false); }, [state]);
   const [at, setAt] = useState(0);
@@ -237,13 +252,23 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
     const from = top ? lines.current.findIndex((l) => l.unitId === top.getAttribute('data-unit')) : 0;
     speakAt(Math.max(0, from));
   }
-  /** 2열 블록 옆 ▶: 그 블록의 첫 문장부터 */
+  /** 블록 옆 ▶: 그 블록의 첫 문장부터 */
   function startFrom(blockId: string) {
     follow.current = true;
     lines.current = build();
     const i = lines.current.findIndex((l) => l.target.blockId === blockId);
     if (i >= 0) speakAt(i);
   }
+  // 바깥에서 멈추기: 숫자가 바뀔 때만 (처음 값은 무시)
+  const stopN = ctl?.stopN ?? 0;
+  const lastStop = useRef(stopN);
+  useEffect(() => {
+    if (stopN === lastStop.current) return;
+    lastStop.current = stopN;
+    stop();
+    // 숫자가 바뀔 때만 — stop은 ref · setState만 쓴다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stopN]);
   function nextRate() {
     const r = RATES[(RATES.indexOf(rate) + 1) % RATES.length]!;
     setRate(r);
@@ -310,35 +335,33 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
     setState('off');
   }, [unitKey, scopeKey]);
 
-  if (!canSpeak()) return { node: null, jump: null, startFrom: null };
+  if (!canSpeak()) return { node: null, jump: null, playing: false, startFrom: null };
   const total = lines.current.length;
   const playing = state !== 'off';
-  // 글 맨 끝에 붙은 sticky 줄이라 2열 가운데 아래(폰은 도구줄 바로 위)에 떠 있다
+  // 글 맨 끝에 붙은 sticky 줄이라 2열 가운데 아래(폰은 아래 막대 바로 위)에 떠 있다
   const jump = playing && away !== 0 ? (
     <div className="listen-jump">
-      <button onClick={jumpBack} aria-label={away < 0 ? '위쪽 읽는 곳으로' : '아래쪽 읽는 곳으로'} title="읽는 곳으로">
+      <button type="button" onClick={jumpBack} aria-label={away < 0 ? '위쪽 읽는 곳으로' : '아래쪽 읽는 곳으로'} title="읽는 곳으로">
         {away < 0 ? <ArrowUp size={20} aria-hidden /> : <ArrowDown size={20} aria-hidden />}
       </button>
     </div>
   ) : null;
-  if (!host) return { node: null, jump, startFrom, playing };
-  return { startFrom, playing, jump, node: createPortal(
-    <span className={`listen ${state}`} role="group" aria-label="듣기">
-      {state !== 'off' && (
-        <>
+  if (!host) return { node: null, jump, playing, startFrom };
+  const place = playing ? bar ?? host : host;
+  // 떠 있는 자리(개념 칸 오른쪽 아래): 멈춰 있으면 🎧 하나, 듣는 동안은 그 자리에 조작 막대
+  return { playing, jump, startFrom, node: createPortal(
+    state === 'off'
+      ? <button type="button" className="listen-main" onClick={start} aria-label="듣기" title="펫쌤 설명을 소리로 들어요 (보던 단원부터)"><Headphones size={20} aria-hidden /></button>
+      : <span className={`listen ${state}`} role="group" aria-label="듣기">
           {/* 속도는 맨 왼쪽 — 재생 조작(⏮⏸⏭⏹)이 한데 모이게 */}
-          <button className="listen-rate" onClick={nextRate} aria-label={`읽는 속도 ${rate}배 (누르면 바꿈)`} title="읽는 속도">{rate}×</button>
-          <button onClick={() => speakAt(Math.max(0, at - 1))} disabled={at === 0} aria-label="이전 문장" title="이전 문장"><SkipBack size={16} aria-hidden /></button>
+          <button type="button" className="listen-rate" onClick={nextRate} aria-label={`읽는 속도 ${rate}배 (누르면 바꿈)`} title="읽는 속도">{rate}×</button>
+          <button type="button" onClick={() => speakAt(Math.max(0, at - 1))} disabled={at === 0} aria-label="이전 문장" title="이전 문장"><SkipBack size={16} aria-hidden /></button>
           {state === 'playing'
-            ? <button onClick={pause} aria-label="일시정지" title="일시정지"><Pause size={16} aria-hidden /></button>
-            : <button onClick={() => speakAt(at)} aria-label="다시 듣기" title="이어서 듣기"><Play size={16} aria-hidden /></button>}
-          <button onClick={() => speakAt(at + 1)} disabled={at >= total - 1} aria-label="다음 문장" title="다음 문장"><SkipForward size={16} aria-hidden /></button>
-        </>
-      )}
-      {state === 'off'
-        ? <button className="listen-main" onClick={start} aria-label="듣기" title="설명과 개념을 소리로 들어요 (지금 보는 단원부터)"><Headphones size={18} aria-hidden /></button>
-        : <button className="listen-main stop" onClick={stop} aria-label="듣기 중지" title="중지"><Square size={16} aria-hidden /></button>}
-    </span>,
-    host,
+            ? <button type="button" onClick={pause} aria-label="일시정지" title="일시정지"><Pause size={16} aria-hidden /></button>
+            : <button type="button" onClick={() => speakAt(at)} aria-label="다시 듣기" title="이어서 듣기"><Play size={16} aria-hidden /></button>}
+          <button type="button" onClick={() => speakAt(at + 1)} disabled={at >= total - 1} aria-label="다음 문장" title="다음 문장"><SkipForward size={16} aria-hidden /></button>
+          <button type="button" className="listen-stop" onClick={stop} aria-label="듣기 중지" title="그만 듣기"><Square size={16} aria-hidden /></button>
+        </span>,
+    place,
   ) };
 }
