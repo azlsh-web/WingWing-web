@@ -161,6 +161,9 @@ test('컨닝 10초 동안 개념은 읽기만 — 펜툴 · 포스트잇 대신 
     await touch('touchEnd', []);
     await expect.poll(scrollTop).not.toBe(before);
     expect(await litPixels(page)).toBe(0);
+    // 튕긴 스크롤(관성)이 멈출 때까지 기다린 뒤 잰다
+    let last = -1;
+    await expect.poll(async () => { const now = await scrollTop(); const same = now === last; last = now; return same; }, { intervals: [250] }).toBe(true);
     const still = await scrollTop();
     await touch('touchStart', [path[0]!]);
     await page.waitForTimeout(260);

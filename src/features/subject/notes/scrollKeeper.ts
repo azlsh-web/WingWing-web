@@ -79,14 +79,24 @@ type Anchor = { node: Element | null; offset: number; top: number };
 /** 화면 맨 위에 걸린 블록과 그 높이. 포스트잇·떠 있는 단추가 위에 있어도 그 밑의 블록을 찾는다 */
 function measure(root: HTMLElement, sc: HTMLElement, block: string): Anchor {
   const top = topOf(sc);
+  const at = (node: Element): Anchor => ({ node, offset: node.getBoundingClientRect().top - top, top: sc.scrollTop });
+  // 풀이 중 비춘 항목(컨닝 · 오픈북 · 채점 뒤)이 화면에 있으면 그 항목을 붙잡는다 — 위 그림이 늦게 떠도 그 항목이 화면에서 밀려나지 않게.
+  // 컨닝 중 나머지는 흐리고 눌리지 않게(pointer-events: none) 해 둬서 아래 elementsFromPoint로는 못 찾는다 (사용자 2026-11-27: 컨닝 때 전부 뿌옇게만 보임)
+  const lit = root.querySelector('.quiz-peek-item');
+  if (lit) {
+    const q = lit.getBoundingClientRect();
+    if (q.bottom > top && q.top < top + sc.clientHeight) return at(lit);
+  }
   const r = root.getBoundingClientRect();
   const x = r.left + r.width / 2;
   for (let dy = 2; dy < 240; dy += 24) {
     for (const hit of document.elementsFromPoint(x, top + dy)) {
       const node = hit.closest(block);
-      if (node && node !== root && root.contains(node)) return { node, offset: node.getBoundingClientRect().top - top, top: sc.scrollTop };
+      if (node && node !== root && root.contains(node)) return at(node);
     }
   }
+  // 못 찾으면(누를 수 없게 흐린 블록뿐) 자리로 찾는다 — 스크롤 숫자만 붙잡으면 위가 길어질 때 보던 글이 밀려난다
+  if (block !== '*') for (const node of root.querySelectorAll(block)) if (node.getBoundingClientRect().bottom > top + 1) return at(node);
   return { node: null, offset: 0, top: sc.scrollTop };
 }
 

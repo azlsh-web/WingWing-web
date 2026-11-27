@@ -49,21 +49,20 @@ function drawStroke(g: CanvasRenderingContext2D, s: PenStroke, look: Look, now: 
   g.shadowColor = look.glow;
   g.shadowBlur = look.blur;
   if (pts.length > 1) {
-    // 번짐(같은 색 빛) 위에 밝은 심
+    // 옅은 번짐 위에 가는 심 — 굵어 보이지 않게 번짐은 심보다 조금만 넓고 옅게
     trace(g, pts);
-    g.strokeStyle = look.glow; g.lineWidth = look.width * 2.2; g.stroke();
-    g.shadowBlur = 0;
+    g.globalAlpha = a * 0.45;
+    g.strokeStyle = look.glow; g.lineWidth = look.width * 1.8; g.stroke();
+    g.globalAlpha = a;
+    g.shadowBlur = look.blur / 2;
     g.strokeStyle = look.core; g.lineWidth = look.width; g.stroke();
   }
   // 머리 점: 누르고 있는 자리(또는 한 번 누른 자리)가 빛난다
   const head = s.live ? s.points[s.points.length - 1] : pts.length === 1 ? pts[0] : undefined;
   if (head) {
     g.shadowBlur = look.blur;
-    g.fillStyle = look.glow;
-    g.beginPath(); g.arc(head.x, head.y, look.width * 1.6, 0, Math.PI * 2); g.fill();
-    g.shadowBlur = 0;
     g.fillStyle = look.core;
-    g.beginPath(); g.arc(head.x, head.y, look.width * 0.8, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(head.x, head.y, look.width * 1.3, 0, Math.PI * 2); g.fill();
   }
   g.restore();
 }
