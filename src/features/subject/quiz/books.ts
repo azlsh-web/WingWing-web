@@ -1,6 +1,6 @@
 /**
  * 문제 패널의 문제집 · 묶음 (설계 지도 F3, 사용자 2026-11-27).
- * 문제집은 하나만 고른다: 공식(만든 사람 없음) · 친구(남이 만든 것 전부) · 내 것. '모두'(섞기)는 없다 — 섞어 풀기는 📒 오답노트에서.
+ * 문제집 순서는 I(공식) · II(내가 만든 문제) · III(친구가 만든 문제)다.
  */
 import { useEffect, useState } from 'react';
 import { quizBuckets, type QuizBuckets } from '../../../core';
@@ -9,7 +9,9 @@ import type { Id, Quiz, QuizFormat, SubjectSnapshot } from '../../../types/schem
 
 export type Book = 'official' | 'friends' | 'mine';
 export const BOOKS: { id: Book; label: string }[] = [
-  { id: 'official', label: '공식' }, { id: 'friends', label: '친구' }, { id: 'mine', label: '내 것' },
+  { id: 'official', label: 'I' },
+  { id: 'mine', label: 'II' },
+  { id: 'friends', label: 'III' },
 ];
 export const isBook = (v: unknown): v is Book => BOOKS.some((b) => b.id === v);
 
