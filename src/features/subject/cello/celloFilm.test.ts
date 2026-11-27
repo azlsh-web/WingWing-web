@@ -41,10 +41,10 @@ describe('셀로판지 판 아래 핵심어 숨기기', () => {
 });
 
 describe('판 크기 · 자리', () => {
-  it('높이는 PC 개념 칸의 1/4, 폰 1/5 (너무 작으면 최소)', () => {
-    expect(panelHeight(900, false)).toBe(225);
-    expect(panelHeight(800, true)).toBe(160);
-    expect(panelHeight(300, true)).toBe(PANEL_MIN);
+  it('높이는 PC 개념 칸의 1/2, 폰 2/5 (너무 작으면 최소)', () => {
+    expect(panelHeight(900, false)).toBe(450);
+    expect(panelHeight(800, true)).toBe(320);
+    expect(panelHeight(200, true)).toBe(PANEL_MIN);
     expect(panelHeight(60, false)).toBe(60);
   });
 
