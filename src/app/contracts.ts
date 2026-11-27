@@ -26,8 +26,7 @@ export type HomeScreenProps = {
   canEdit?: boolean;
   /** 로그인한 사람. 과목 주인(subject.ownerId)과 같아야 고친다. 없으면(로그인 없는 개발용) 모두 내 과목 */
   userId?: Id;
-  /** ⚙️ 설정 패널(3열) — 학습 화면과 같은 패널을 앱 셸이 그린다(계정 칸은 로그인한 경우만) */
-  settings?: (ctl: { onHelp: () => void; onClose: () => void }) => ReactNode;
+  // 설정 · 로그아웃은 홈에 없다 — 과목 안 ⚙에서만 (C12, 2026-11-27)
 };
 /** 보기 설정: 어느 펫쌤 · 펫쌤 설명 켜짐 · 출처 쪽 보이기 (서버 profiles.prefs와 같은 모양) */
 export type ViewPrefs = { voice?: PetVoice; showNotes?: boolean; showSources?: boolean; theme?: ThemeId };

@@ -1,4 +1,4 @@
-# 보안 규칙 (2026-11-23, Lead)
+# 보안 규칙 (2026-11-23, Lead · 11-28 ▶ 이어서 더함)
 
 WingWing의 보안 원칙 5가지와 각 원칙을 지키는 장치다. `AGENTS.md`의 "보안" 체크리스트는 이 문서를 줄인 것이다.
 **보안 코드는 기능마다 새로 짜지 않는다. 아래 "쓰는 곳"의 공용 부품을 붙인다.**
@@ -13,6 +13,7 @@ WingWing의 보안 원칙 5가지와 각 원칙을 지키는 장치다. `AGENTS.
 ```
 
 - 브라우저는 DB를 직접 부르지 않는다. 표 쓰기와 읽기는 모두 Express를 거친다(`20261112060000_browser_lockdown.sql`).
+- 사용자 기록 표는 **본인 행만** 읽고 쓴다. 서버가 토큰의 사람으로 `user_id`를 채우고 본문의 사람 값은 믿지 않는다. 표에는 RLS 정책을 두 번째 겹으로 둔다 — 예: `quiz_resume`(▶ 이어서, 사람 · 과목 · 유형마다 한 줄, `20261127010000_quiz_resume.sql`)는 `user_id = auth.uid()`이고 읽을 수 있는 과목에만 쓴다. 권한은 서버(service_role)에만.
 - 파일은 크기 때문에 브라우저가 Storage에 직접 올린다. 그래서 업로드 검사는 **브라우저 · 서버(행 저장 때) · 버킷 설정** 세 겹이다.
 
 ## 1. SQL 인젝션 방지
@@ -32,6 +33,7 @@ WingWing의 보안 원칙 5가지와 각 원칙을 지키는 장치다. `AGENTS.
 | **이메일·비밀번호 로그인이 없다.** 아주대 구글 계정만 쓴다. 맞혀 볼 비밀번호가 없어서 비밀번호 대입이 성립하지 않는다 | `LoginPage.tsx`, Supabase 대시보드 Email 로그인 끔, `supabase/config.toml [auth.email] enabled = false` |
 | 전체 API 요청 제한: 토큰마다 1분 600번, IP마다 1분 1500번 | `server/src/app.ts` + `security.middleware.ts` `rateLimit` |
 | 민감한 경로는 더 좁게: 업로드 URL 발급 10분 120번, 열람 신청 10분 5번 | `security.middleware.ts`의 `limits.upload`·`limits.request` |
+| 화면이 알아서 하는 작은 자동 저장(▶ 이어서 `PUT /api/subjects/:id/resume/:format`)은 1분 60번. 사람이 몇 번만 하는 일이 아니라서 `limits.request`(10분 5번)는 맞지 않는다. 화면이 1초씩 묶어 보낸다 | `limits.save` |
 | 틀린 토큰 실패 잠금: IP마다 15분에 30번 실패하면 15분 동안 429 | `auth.middleware.ts`의 `badTokenLock` (`failureLock`) |
 | Render 프록시 뒤에서 진짜 IP를 쓴다 | `app.set("trust proxy", 1)` |
 | 본문 크기: `/api/admin` 25MB, 나머지 5MB. 속도 제한을 통과한 요청만 본문을 읽는다 | `app.ts` |
@@ -78,7 +80,8 @@ SVG·HTML·실행 파일·압축 파일은 받지 않는다. SVG를 막는 이�
 - [ ] `isAuthenticated` 뒤에 권한(`requireApproved`·`requireAdmin`·`requireOwn`)을 붙였다
 - [ ] 본문과 경로 값은 모두 `utils/input.ts`로 검사했다(UUID는 `uuid()`, 글자는 길이 상한)
 - [ ] `.or()`·`.filter()`에 값을 이어 붙이지 않았다(`orEq`)
-- [ ] 사람이 몇 번만 하는 일, 비용이 큰 일이면 `limits.*`를 붙였다
+- [ ] 사람이 몇 번만 하는 일, 비용이 큰 일이면 `limits.request`·`limits.upload`, 화면의 자동 저장이면 `limits.save`를 붙였다
+- [ ] 사용자 기록이면 `user_id`는 토큰에서 채우고, 본인 행만 읽고 쓴다
 - [ ] 오류 응답에 DB 원문을 싣지 않았다(`throwDatabaseError` 사용)
 
 **새 폼(입력 화면)**
