@@ -1,5 +1,5 @@
 /**
- * 홈 3열: 달력에서 고른 그 날 하루.
+ * ✎ 과목 관리 판: 달력에서 고른 그 날 하루 (PC는 달력 오른쪽, 폰은 아래).
  * 수업 시간 · 할 일(녹음 시작 확인 / 전사본 넣기 · 녹음 없음) · 휴강으로 · 시간 바꾸기, 빈 날은 보강 추가.
  */
 import { useRef, useState } from 'react';
@@ -60,7 +60,8 @@ export function DayPanel({ snap, date, now, onClose }: { snap: SubjectSnapshot; 
   return (
     <section className="day" aria-label="그 날 수업">
       <header className="panel-head">
-        <strong>{snap.subject.name} · {Number(date.slice(5, 7))}/{Number(date.slice(8))}({DAYS[d.getDay()]}){week ? ` · ${week}주차` : ''}</strong>
+        {/* 과목 이름은 ✎ 판 제목에 있으니 날짜만 */}
+        <strong>{Number(date.slice(5, 7))}/{Number(date.slice(8))}({DAYS[d.getDay()]}){week ? ` · ${week}주차` : ''}</strong>
         <button className="panel-x" onClick={onClose} aria-label="닫기"><X size={16} aria-hidden /></button>
       </header>
 

@@ -16,6 +16,7 @@ import { NoteAnchors } from './NoteAnchors';
 import { NoteBoard, UnitNoteTools } from './NoteBoard';
 import { endNoteDraft } from './noteStore';
 import { useListen, type ListenCtl } from './Listen';
+import { allowScroll, keepScroll } from './scrollKeeper';
 import { useSubjectView } from './view';
 import { PetFace } from './Pet';
 import { LearningContent } from './LearningContent';
@@ -46,8 +47,6 @@ type Props = {
   highlightBlockIds?: Id[];
   /** 바뀔 때마다 비추는 항목으로 다시 간다 — 같은 항목이어도 (오픈북에서 문제가 바뀔 때, 🔍를 또 누를 때) */
   highlightNonce?: string;
-  /** 컨닝: 비추는 항목만 보이고 나머지는 흐리게 (설계 지도 F5 "그 항목만") */
-  veilOthers?: boolean;
   snap: SubjectSnapshot;
   units: Unit[];
   title: string;
@@ -89,7 +88,7 @@ function scrollerOf(el: HTMLElement): HTMLElement | null {
   return sc && getComputedStyle(sc).overflowY !== 'visible' ? sc : null;
 }
 
-export function Reading({ snap, units, title, mastery, urls, activeUnitId, focusUnitId, focusKey, onActiveUnit, listenHost, listenBar, listen: listenCtl, scopeKey, scopeId, highlightBlockIds, highlightNonce, veilOthers }: Props) {
+export function Reading({ snap, units, title, mastery, urls, activeUnitId, focusUnitId, focusKey, onActiveUnit, listenHost, listenBar, listen: listenCtl, scopeKey, scopeId, highlightBlockIds, highlightNonce }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const { showNotes, readOnly } = useSubjectView();
   // 🎧 듣기는 ⚙️에서 펫쌤을 켰을 때만. 듣는 중에 끄면 범위 열쇠가 바뀌어 바로 멈춘다. 컨닝 중(읽기 전용)엔 🎧 · ▶ 없음 (풀이 중엔 원래 없다)
@@ -119,51 +118,19 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, focus
     return () => { io.disconnect(); target.removeEventListener('scroll', onTop); };
   }, [units, onActiveUnit]);
 
-  // 브라우저 확대·축소(창 크기가 바뀜)로 글이 다시 흐르면 보던 곳이 밀린다 → 맨 위에 보이던 블록을 같은 높이에 다시 맞춘다
+  // 보던 자리는 손이나 누른 이동만 바꾼다 — 그림이 늦게 뜨거나 글이 다시 흘러도 같은 블록을 같은 높이에 (scrollKeeper.ts)
   useEffect(() => {
     const el = root.current;
-    if (!el) return;
-    const sc: HTMLElement | null = el.closest<HTMLElement>('.col-scroll') ?? document.scrollingElement as HTMLElement | null;
-    if (!sc) return;
-    const topOf = () => (sc === document.scrollingElement ? 0 : sc.getBoundingClientRect().top);
-    let anchor: { node: Element; offset: number } | null = null;
-    let frame = 0;
-    let locked = false; // 다시 맞추는 동안에는 새 위치를 기억하지 않는다
-    const remember = () => {
-      if (locked) return;
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const top = topOf();
-        const node = [...el.querySelectorAll('[data-mark-block]')].find((n) => n.getBoundingClientRect().bottom > top + 1);
-        anchor = node ? { node, offset: node.getBoundingClientRect().top - top } : null;
-      });
-    };
-    const restore = () => {
-      if (!anchor?.node.isConnected) return;
-      locked = true;
-      cancelAnimationFrame(frame);
-      requestAnimationFrame(() => {
-        if (anchor) sc.scrollTop += anchor.node.getBoundingClientRect().top - topOf() - anchor.offset;
-        requestAnimationFrame(() => { locked = false; });
-      });
-    };
-    const scrollTarget: HTMLElement | Window = sc === document.scrollingElement ? window : sc;
-    scrollTarget.addEventListener('scroll', remember, { passive: true });
-    window.addEventListener('resize', restore);
-    remember();
-    return () => {
-      cancelAnimationFrame(frame);
-      scrollTarget.removeEventListener('scroll', remember);
-      window.removeEventListener('resize', restore);
-    };
-  }, [units]);
+    return el ? keepScroll(el) : undefined;
+  }, []);
 
   useEffect(() => {
     const rootEl = root.current;
     if (!rootEl) return;
     // ☰ 맨 위 과목명 = 개념 맨 위로
-    if (!focusUnitId) { if (focusKey) (scrollerOf(rootEl) ?? window).scrollTo({ top: 0 }); return; }
+    if (!focusUnitId) { if (focusKey) { allowScroll(); (scrollerOf(rootEl) ?? window).scrollTo({ top: 0 }); } return; }
     // 단원은 그 상자, 장·절은 그 제목부터. 못 찾으면(내용 없는 장) 보던 자리 그대로
+    allowScroll();
     rootEl.querySelector(`[data-unit="${focusUnitId}"], [data-group="${focusUnitId}"]`)?.scrollIntoView({ block: 'start' });
   }, [focusUnitId, focusKey]);
 
@@ -175,26 +142,11 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, focus
     if (!rootEl || !highlightKey) return;
     const ids = highlightKey.split(',');
     const targets = [...rootEl.querySelectorAll<HTMLElement>('[data-mark-block]')].filter((el) => ids.includes(el.dataset.markBlock ?? ''));
+    // 컨닝 중에도 나머지를 흐리지 않는다 — 개념 전체가 보이고 그 항목만 비춘다 (사용자 2026-11-28, 예전 F5 "그 항목만"을 대신함)
     targets.forEach((el) => el.classList.add('quiz-peek-item'));
-    // 컨닝: 비추는 항목까지 가는 길의 옆 가지를 모두 흐린다 (항목 안은 그대로)
-    const veiled: Element[] = [];
-    if (veilOthers && targets.length) {
-      const path = new Set<Element>();
-      for (const t of targets) for (let el: Element | null = t; el && el !== rootEl; el = el.parentElement) path.add(el);
-      const walk = (parent: Element) => {
-        for (const child of parent.children) {
-          if (targets.includes(child as HTMLElement)) continue;
-          if (path.has(child)) walk(child);
-          else veiled.push(child);
-        }
-      };
-      walk(rootEl);
-      // class가 아니라 data 속성 — 스크롤로 "지금 보는 단원"이 바뀌어 React가 className을 다시 써도 지워지지 않게
-      veiled.forEach((el) => el.setAttribute('data-peek-veil', ''));
-    }
-    targets[0]?.scrollIntoView({ block: 'center' });
-    return () => { targets.forEach((el) => el.classList.remove('quiz-peek-item')); veiled.forEach((el) => el.removeAttribute('data-peek-veil')); };
-  }, [highlightKey, highlightNonce, veilOthers]);
+    if (targets[0]) { allowScroll(); targets[0].scrollIntoView({ block: 'center' }); }
+    return () => { targets.forEach((el) => el.classList.remove('quiz-peek-item')); };
+  }, [highlightKey, highlightNonce]);
 
   // 범위를 바꾸거나 과목을 나가면 쓰던 새 포스트잇 칸을 닫는다 (칸은 과목 밖 저장소에 있다). 펼친 포스트잇은 기억한 대로 둔다
   useEffect(() => () => endNoteDraft(), [scopeKey, snap.subject.id]);
@@ -231,11 +183,11 @@ function BlockFrame({ node, rev, part, subjectId, urls, onActive, onListen, with
   /** 🎧 이 블록부터 듣기 (읽을 글이 있을 때만) */
   onListen?: () => void;
 }) {
-  const { canEdit, blank: blankMode, readOnly } = useSubjectView();
+  const { canEdit, blankUnits, readOnly } = useSubjectView();
   const [mode, setMode] = useState<'view' | 'edit' | 'history'>('view');
   const done = () => setMode('view');
-  // 빈칸 연습: 머리줄 버튼 하나가 켜고 끈다(과목 전체). 가리는 곳은 개념·항목의 굵은 핵심어만
-  const blank = !!blankMode && !!rev && (part === 'item' || part === 'concept');
+  // 빈칸(셀로판지 판): 시작한 범위의 단원만, 개념 · 항목의 핵심어(굵게 · 형광)만 판 색 글자로. 펫쌤 설명은 그대로
+  const blank = !!rev && (part === 'item' || part === 'concept') && !!blankUnits?.has(node.id);
   const label = part === 'bridge' ? '설명' : part === 'supplement' ? '펫쌤 설명' : part === 'item' ? '항목' : '개념';
   // 펫쌤 설명은 글만 있는 블록이라 브릿지 편집칸(설명)으로 고친다
   const blocks = part === 'bridge' || part === 'supplement' ? { bridge: rev } : { concept: rev };

@@ -39,12 +39,19 @@
   --pen-green-line: #5fd38d;
   --pen-blue-line: #7aa7ff;
   --pen-pink-line: #ff7eb3;
-  /* 빛 펜(컨닝 중 개념 칸에 그으면 잠깐 빛나다 사라지는 선): 번짐 색 · 밝은 심 · 심 굵기(px) · 번짐 크기(px).
-     어두운 바탕은 흰 심 + 붉은 빛, 밝은 바탕은 아래 [data-tone='light']에서 진한 심으로 */
-  --light-pen: #ff3d6e;
-  --light-pen-core: #fff1f5;
-  --light-pen-width: 3;
-  --light-pen-blur: 14;
+  /* 빛 펜(컨닝 중 개념 칸에 그으면 잠깐 빛나다 사라지는 선): 번짐 색 · 심 색 · 심 굵기(px) · 번짐 크기(px).
+     진짜 레이저처럼 새빨간 가는 선 — 어느 테마에서나 같은 빨강 (사용자 2026-11-27: 굵고 분홍빛이라 아쉽다) */
+  --light-pen: #ff0000;
+  --light-pen-core: #ff0000;
+  --light-pen-width: 2;
+  --light-pen-blur: 6;
+  /* 셀로판지 판(빈칸): 판 색마다 핵심어 글자 · 반투명 판 · 판 가장자리. 판 아래 핵심어는 색을 섞지 않고 숨긴다(Cello.tsx) — 학습용 예외 색.
+     어두운 바탕은 밝은 글자 + 옅은 판, 밝은 바탕은 아래 [data-tone='light'] */
+  --cello-red: #ff6b6b; --cello-red-film: rgb(255 80 80 / 0.26); --cello-red-edge: rgb(255 107 107 / 0.55);
+  --cello-green: #4ade80; --cello-green-film: rgb(60 210 120 / 0.22); --cello-green-edge: rgb(74 222 128 / 0.5);
+  --cello-blue: #6ea8ff; --cello-blue-film: rgb(80 140 255 / 0.26); --cello-blue-edge: rgb(110 168 255 / 0.55);
+  --cello-orange: #ffa94d; --cello-orange-film: rgb(255 160 60 / 0.24); --cello-orange-edge: rgb(255 169 77 / 0.55);
+  --cello-grip: rgb(255 255 255 / 0.6);
   /* 터미널 기록(```console)은 수업 화면(Git Bash = mintty 기본 색)과 같은 색 — 실습을 보고 그대로 따라 하게 (학습용 예외) */
   --term-bg: #000000;
   --term-fg: #bfbfbf;
@@ -190,10 +197,12 @@ mark { background: var(--color-highlight); color: inherit; padding: 0 2px; borde
   --note-shadow: 0 1px 2px rgb(0 0 0 / 0.14), 0 6px 16px rgb(0 0 0 / 0.14);
   --note-shadow-lift: 0 2px 4px rgb(0 0 0 / 0.16), 0 14px 28px rgb(0 0 0 / 0.2);
   --note-shadow-flag: 0 1px 2px rgb(0 0 0 / 0.22);
-  /* 빛 펜: 흰 바탕에선 흰 심이 묻히니 진한 심 + 옅은 번짐 */
-  --light-pen: #ff5a85;
-  --light-pen-core: #e5114a;
-  --light-pen-blur: 10;
+  /* 셀로판지 판: 흰 바탕엔 진한 글자 + 조금 진한 판 */
+  --cello-red: #d92d33; --cello-red-film: rgb(229 72 77 / 0.24); --cello-red-edge: rgb(217 45 51 / 0.5);
+  --cello-green: #15994a; --cello-green-film: rgb(30 170 90 / 0.2); --cello-green-edge: rgb(21 153 74 / 0.45);
+  --cello-blue: #1f63d6; --cello-blue-film: rgb(40 110 230 / 0.2); --cello-blue-edge: rgb(31 99 214 / 0.45);
+  --cello-orange: #d96b00; --cello-orange-film: rgb(245 140 30 / 0.24); --cello-orange-edge: rgb(217 107 0 / 0.5);
+  --cello-grip: rgb(255 255 255 / 0.85);
 }
 [data-tone='dark'] { color-scheme: dark; }
 [data-theme='light'] {

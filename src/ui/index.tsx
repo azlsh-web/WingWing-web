@@ -207,23 +207,13 @@ function Terminal({ text }: { text: string }) {
   );
 }
 
-/** 빈칸 연습을 켠 블록 안의 글에 알린다 (블록마다 따로 켠다) */
+/** 빈칸(셀로판지 판) 범위 안 블록의 글에 알린다 — 그 블록의 핵심어(==형광== · **굵게**)를 판 색 글자로 */
 export const BlankContext = createContext(false);
 
-/** 빈칸 연습: 글자는 그대로 두고(펜 위치가 어긋나지 않게) 색만 가린다. 눌러서 확인하고, 다시 누르면 가린다 */
+/** 빈칸 핵심어: 글자는 그대로 두고(펜 위치가 어긋나지 않게) 판 색 글자로만 칠한다. 누르기는 없다 —
+ *  판 아래로 들면 숨기는 건 학습 화면의 판이 한다(data-under). 2026-11-27 셀로판지 판으로 바뀌며 눌러서 확인하기는 없앴다 */
 function BlankMark({ children, as: Tag = 'mark' }: { children?: ReactNode; as?: 'mark' | 'strong' }) {
-  const [shown, setShown] = useState(false);
-  const toggle = () => setShown((v) => !v);
-  return (
-    <Tag
-      className={`ui-blank ${shown ? 'shown' : ''}`}
-      role="button"
-      tabIndex={0}
-      aria-label={shown ? '정답 가리기' : '빈칸 — 눌러서 정답 보기'}
-      onClick={toggle}
-      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } }}
-    >{children}</Tag>
-  );
+  return <Tag className="ui-blank">{children}</Tag>;
 }
 
 export function Markdown({ markdown, resolveAsset, blank: blankProp }: { markdown: string; resolveAsset?: (key: string) => string | undefined; blank?: boolean }) {

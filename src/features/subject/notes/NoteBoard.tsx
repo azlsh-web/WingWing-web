@@ -10,6 +10,9 @@
  *   포스트잇은 말풍선이 아니라 어디로든 옮기는 종이(꼬리·잇는 선 없음).
  *   지금 쓰는·고치는·마우스를 올린 문구를 덮은 다른 포스트잇은 흐려져 비켜 준다. 아이콘은 펼친 포스트잇보다 위.
  * 본문 안 absolute 층이라 스크롤하면 같이 움직이고, 본문이 다시 흐르면(창 크기·그림 로드·고치기) 자리를 다시 잡는다.
+ * 자리는 늘 다시 잰다 (2026-11-27 C11): 본문 칸 크기(반반 열고 닫기 · 창 · 글씨 크기 · 펫쌤), 본문 안 class(강조 · 듣는 줄),
+ * 글꼴 로드, 스크롤이 멈춘 뒤, 본문을 누를 때, 그리고 1.5초마다 한 번(안전망 — 놓친 변화가 있어도 곧 제자리). 바뀐 게 없으면 다시 그리지 않는다.
+ * 아이콘은 그 문구가 보이는 한 늘 보인다: 본문 칸 안으로 맞추고(clampPin), 포스트잇 층 맨 위, 글자 고르기 바탕이 덮지 않게(user-select 없음).
  * 컨닝 중(readOnly)엔 아이콘 · 종이를 모두 숨긴다(문구 점선만 남음, NoteAnchors). 펼침 · 옮긴 자리는 기억한 채라 컨닝이 끝나면 그대로.
  */
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
@@ -19,7 +22,7 @@ import type { ContentBlock, Id, MarkColor, NoteAnchor, SubjectSnapshot, UserNote
 import { DraftCard, LegacyCard, MyNoteCard, type CardPlace } from './Postits';
 import { DRAFT_ID, bringNoteToFront, patchNoteDraft, setNoteUi, startNoteDraft, toggleNotes, useNoteDraft, useNoteEditing, useNoteFront, useNoteHot, useNoteMotion, useNoteUi } from './noteStore';
 import { cardSpot, cascadeCards, spreadPins } from './noteLayout';
-import { rangeFor, spanOf, textNodes } from './pen';
+import { anchorRange, clampPin, tapHandlers } from './noteTap';
 import { useSubjectView } from './view';
 
 /** 아이콘 자리 안 종이 가운데 (CSS .note-pin i: 왼쪽 9px + 10px/2, 위 2px + 10px/2) */
@@ -66,10 +69,9 @@ function measure(el: HTMLElement, items: { id: string; nodeId?: Id; anchor?: Not
   const pinAt = (key: string, r: DOMRect) => { pins[key] ??= { x: r.left - base.left - 20, y: r.top - base.top - 1 }; };
   const placeOf = (nodeId?: Id, anchor?: NoteAnchor): Spot | null => {
     if (anchor) {
-      const b = el.querySelector<HTMLElement>(`[data-mark-block="${anchor.blockId}"]`);
-      const nodes = b ? textNodes(b) : [];
-      const span = nodes.length ? spanOf(nodes.map((t) => t.data).join(''), anchor) : null;
-      const rects = span ? rangeFor(nodes, span.start, span.end)?.getClientRects() : undefined;
+      const range = anchorRange(el, anchor);
+      const b = range?.startContainer.parentElement?.closest('[data-mark-block]');
+      const rects = range?.getClientRects();
       const r = rects?.[0];
       if (b && r) {
         const box = b.closest('.read-box') ?? b.closest('.blk') ?? b;
@@ -96,7 +98,8 @@ function measure(el: HTMLElement, items: { id: string; nodeId?: Id; anchor?: Not
   const d = draft ? placeOf(draft.nodeId, draft.anchor) : null;
   // 같은 줄에서 겹치는 아이콘은 옆으로
   const xs = spreadPins(Object.entries(pins).map(([key, p]) => ({ key, ...p })));
-  for (const [key, p] of Object.entries(pins)) pins[key] = { x: Math.round(xs.get(key) ?? p.x), y: Math.round(p.y) };
+  // 문구가 본문 칸 끝에 붙어 있어도 아이콘이 칸 밖으로 잘리지 않게
+  for (const [key, p] of Object.entries(pins)) pins[key] = { x: Math.round(clampPin(xs.get(key) ?? p.x, base.width)), y: Math.round(p.y) };
   return { area: Math.round(base.width), spots, pins, ...(d && { draft: round(d) }) };
 }
 
@@ -110,17 +113,38 @@ export function NoteBoard({ root, snap, urls }: { root: RefObject<HTMLElement | 
   const draft = useNoteDraft();
   const front = useNoteFront();
   const layer = useRef<HTMLDivElement>(null);
-  // 본문 글자를 끌어 고르는 동안에는 펼친 포스트잇이 모두 비켜 준다 — 그 밑 글자까지 이어서 고를 수 있게(포스트잇 안 글자를 고를 때는 빼고)
+  // 본문 글자를 끌어 고르는 동안에는 펼친 포스트잇이 모두 비켜 준다 — 그 밑 글자까지 이어서 고를 수 있게(포스트잇 안 글자를 고를 때는 빼고).
+  // "고르는 동안"만: 누르고 있거나 고르기가 막 바뀐 1.5초 안(폰 손잡이 끌기는 pointer가 오지 않는다). 남은 고르기가 포스트잇을 계속 숨기지 않게
   const [selecting, setSelecting] = useState(false);
   useLayoutEffect(() => {
-    const onSel = () => {
+    let pressing = false;
+    let timer = 0;
+    const inBody = () => {
       const sel = window.getSelection();
       const a = sel && !sel.isCollapsed ? sel.anchorNode : null;
       const at = a && (a.nodeType === Node.ELEMENT_NODE ? (a as Element) : a.parentElement);
-      setSelecting(!!at && !!root.current?.contains(at) && !at.closest('.note-layer'));
+      return !!at && !!root.current?.contains(at) && !at.closest('.note-layer');
     };
+    const settle = () => setSelecting(pressing && inBody());
+    const onSel = () => {
+      window.clearTimeout(timer);
+      const on = inBody();
+      setSelecting(on);
+      if (on) timer = window.setTimeout(settle, 1500);
+    };
+    const onDown = () => { pressing = true; };
+    const onUp = () => { pressing = false; window.clearTimeout(timer); timer = window.setTimeout(settle, 0); };
     document.addEventListener('selectionchange', onSel);
-    return () => document.removeEventListener('selectionchange', onSel);
+    document.addEventListener('pointerdown', onDown, true);
+    document.addEventListener('pointerup', onUp, true);
+    document.addEventListener('pointercancel', onUp, true);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('selectionchange', onSel);
+      document.removeEventListener('pointerdown', onDown, true);
+      document.removeEventListener('pointerup', onUp, true);
+      document.removeEventListener('pointercancel', onUp, true);
+    };
   }, [root]);
   const [layout, setLayout] = useState<Layout | null>(null);
 
@@ -142,19 +166,43 @@ export function NoteBoard({ root, snap, urls }: { root: RefObject<HTMLElement | 
     let frame = 0;
     let last = '';
     const place = () => {
+      // 본문이 감춰져 있으면(클로즈북 가림) 재지 않는다 — 다시 보이면 크기가 바뀌어 곧 다시 잰다
+      if (!el.isConnected || !el.getClientRects().length) return;
       const next = measure(el, list, at ? { nodeId: at[0], anchor: at[1] } : null);
       const key = JSON.stringify(next);
       if (key !== last) { last = key; setLayout(next); }
     };
     const schedule = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(place); };
     place();
+    // 본문 칸 크기: 반반 열고 닫기 · 창 크기 · 글씨 크기 · 펫쌤 켜고 끄기 · 그림 로드
     const ro = new ResizeObserver(schedule);
     ro.observe(el);
-    // 본문이 다시 그려지면(고치기·펫쌤 켜고 끄기) 다시. 포스트잇 층 안의 변화는 본문 자리와 상관없다
+    // 본문이 다시 그려지거나 본문 안 class가 바뀌면(고치기 · 문제 항목 강조 · 듣는 줄) 다시. 포스트잇 층 안의 변화는 본문 자리와 상관없다.
+    // style은 보지 않는다 — 밑줄 위 손 모양(NoteAnchors)이 본문 style을 바꾼다
     const mo = new MutationObserver((records) => { if (records.some((r) => !layer.current?.contains(r.target))) schedule(); });
-    mo.observe(el, { subtree: true, childList: true, characterData: true });
+    mo.observe(el, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden', 'open', 'data-peek-veil'] });
+    // 스크롤 칸이 바뀌거나 스크롤로 무언가 펼쳐질 수 있다 — 멈춘 뒤 한 번
+    let still = 0;
+    const onScroll = () => { window.clearTimeout(still); still = window.setTimeout(schedule, 150); };
+    // 본문을 누르는 순간에도 (누른 뒤 그리는 것이 지금 자리를 쓰게)
+    const onDown = (e: PointerEvent) => { if (e.target instanceof Node && el.contains(e.target)) schedule(); };
+    // 안전망: 놓친 변화가 있어도 곧 제자리 (바뀐 게 없으면 다시 그리지 않는다). 탭이 감춰져 있으면 쉬고, 돌아오면 바로
+    const heal = window.setInterval(() => { if (document.visibilityState === 'visible') schedule(); }, 1500);
+    const fonts = document.fonts as FontFaceSet | undefined;
     window.addEventListener('resize', schedule);
-    return () => { cancelAnimationFrame(frame); ro.disconnect(); mo.disconnect(); window.removeEventListener('resize', schedule); };
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    document.addEventListener('pointerdown', onDown, true);
+    document.addEventListener('visibilitychange', schedule);
+    fonts?.addEventListener('loadingdone', schedule);
+    return () => {
+      cancelAnimationFrame(frame); window.clearTimeout(still); window.clearInterval(heal);
+      ro.disconnect(); mo.disconnect();
+      window.removeEventListener('resize', schedule);
+      document.removeEventListener('scroll', onScroll, { capture: true });
+      document.removeEventListener('pointerdown', onDown, true);
+      document.removeEventListener('visibilitychange', schedule);
+      fonts?.removeEventListener('loadingdone', schedule);
+    };
   }, [root, itemsKey, draftKey, readOnly]);
 
   // 펼친 포스트잇 높이 (겹치지 않게 쌓을 때 쓴다). 글을 고치거나 그림이 뜨면 다시 잰다
@@ -249,8 +297,8 @@ export function NoteBoard({ root, snap, urls }: { root: RefObject<HTMLElement | 
           <button key={`p-${key}`} type="button" className={`note-pin ${moving}`} style={{ left: at.x, top: at.y }}
             data-note={ids.join(',')} aria-pressed={open}
             aria-label={`포스트잇 ${ids.length}장 ${closed ? '펴기' : '접기'}${names[0] ? `: ${names[0]}` : ''}`} title={names.join(' · ') || '포스트잇'}
-            // 하나라도 접혀 있으면 모두 펴고, 다 펴져 있으면 모두 접는다
-            onClick={() => { if (!ids.length) return; toggleNotes(ids, closed); if (closed) ids.forEach(bringNoteToFront); }}>
+            // 하나라도 접혀 있으면 모두 펴고, 다 펴져 있으면 모두 접는다. 짧게 누름은 pointer로 판정해 떼는 순간 바로(click을 기다리지 않는다), 키보드는 click
+            {...tapHandlers<HTMLButtonElement>(() => { if (!ids.length) return; toggleNotes(ids, closed); if (closed) ids.forEach(bringNoteToFront); })}>
             {/* 여러 장이면 종이를 겹쳐 보인다 (앞장이 맨 위, 셋까지) */}
             {colors.slice(0, 3).map((c, i) => <i key={i} className={`paper-${c}`} style={{ zIndex: 3 - i, transform: i ? `translate(${i * 2}px, ${i * 2}px)` : undefined }} />)}
           </button>

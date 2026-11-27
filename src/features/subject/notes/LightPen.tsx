@@ -1,5 +1,5 @@
 /**
- * 빛 펜 (컨닝 10초 동안 개념 칸, 2026-11-27 사용자): 마우스 · 손가락으로 그은 선이 레이저처럼 빛나다가 1~2초 뒤 사라진다. 저장하지 않는다.
+ * 빛 펜 (컨닝 10초 동안 개념 칸, 2026-11-27 사용자): 마우스 · 손가락으로 그은 선이 레이저처럼 빛나다가, 손을 떼면 잠깐 뒤 선 전체가 함께 옅어져 1.4초 안에 사라진다. 저장하지 않는다.
  * - PC: 누른 채 끌면 빛 펜(읽기 전용이라 글자를 고를 일이 없다). 그냥 누르면 그 자리에 빛 한 점. 휠은 그대로 스크롤.
  * - 폰: 손가락을 잠깐(0.18초) 멈췄다 끌면 빛 펜, 바로 끌면 스크롤 — 테마 놀이 끌기와 같은 규칙.
  * - 선은 개념 칸 안 자리에 붙는다(스크롤하면 그 글자와 같이 움직인다) — 가리킨 글자를 떠나 엉뚱한 줄 위에 남지 않게.
@@ -7,7 +7,7 @@
  * 캔버스는 개념 칸과 같은 칸(grid)에 겹쳐 있고 누르기는 그대로 지나간다. 받는 쪽은 개념 칸(pane)이다.
  */
 import { useEffect, useRef } from 'react';
-import { MOVE_SLOP, TOUCH_HOLD, addPoint, alivePoints, strokeAlpha, strokeGone, touchIntent, type PenPoint, type PenStroke } from './lightStroke';
+import { MOVE_SLOP, TOUCH_HOLD, addPoint, strokeAlpha, strokeGone, touchIntent, type PenPoint, type PenStroke } from './lightStroke';
 import './LightPen.css';
 
 /** 빛 펜이 받지 않는 곳: 입력 · 대화상자 · 그림이 아닌 버튼(출처 쪽 등) · 링크 — 누르면 제 일을 한다 */
@@ -39,7 +39,7 @@ function trace(g: CanvasRenderingContext2D, pts: PenPoint[]) {
 }
 
 function drawStroke(g: CanvasRenderingContext2D, s: PenStroke, look: Look, now: number) {
-  const pts = alivePoints(s.points, now);
+  const pts = s.points;
   const a = strokeAlpha(s, now);
   if (a <= 0) return;
   g.save();
@@ -49,21 +49,20 @@ function drawStroke(g: CanvasRenderingContext2D, s: PenStroke, look: Look, now: 
   g.shadowColor = look.glow;
   g.shadowBlur = look.blur;
   if (pts.length > 1) {
-    // 번짐(같은 색 빛) 위에 밝은 심
+    // 옅은 번짐 위에 가는 심 — 굵어 보이지 않게 번짐은 심보다 조금만 넓고 옅게
     trace(g, pts);
-    g.strokeStyle = look.glow; g.lineWidth = look.width * 2.2; g.stroke();
-    g.shadowBlur = 0;
+    g.globalAlpha = a * 0.45;
+    g.strokeStyle = look.glow; g.lineWidth = look.width * 1.8; g.stroke();
+    g.globalAlpha = a;
+    g.shadowBlur = look.blur / 2;
     g.strokeStyle = look.core; g.lineWidth = look.width; g.stroke();
   }
   // 머리 점: 누르고 있는 자리(또는 한 번 누른 자리)가 빛난다
   const head = s.live ? s.points[s.points.length - 1] : pts.length === 1 ? pts[0] : undefined;
   if (head) {
     g.shadowBlur = look.blur;
-    g.fillStyle = look.glow;
-    g.beginPath(); g.arc(head.x, head.y, look.width * 1.6, 0, Math.PI * 2); g.fill();
-    g.shadowBlur = 0;
     g.fillStyle = look.core;
-    g.beginPath(); g.arc(head.x, head.y, look.width * 0.8, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(head.x, head.y, look.width * 1.3, 0, Math.PI * 2); g.fill();
   }
   g.restore();
 }
@@ -127,6 +126,7 @@ export function LightPen({ pane }: { pane: HTMLElement | null }) {
     const end = () => {
       if (!drawing) return;
       drawing.stroke.live = false;
+      drawing.stroke.end = performance.now();
       // 끌어 그었거나 손가락으로 멈췄다 그은 것 — 그림 위였어도 크게 보기가 열리지 않게
       if (drawing.moved || drawing.touch) swallowClickUntil = performance.now() + 400;
       drawing = null;
