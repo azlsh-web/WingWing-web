@@ -11,8 +11,8 @@ export type CelloColor = (typeof CELLO_COLORS)[number];
 export const CELLO_LABEL: Record<CelloColor, string> = { red: '빨강', green: '초록', blue: '파랑', orange: '주황' };
 export const isCelloColor = (v: unknown): v is CelloColor => typeof v === 'string' && (CELLO_COLORS as readonly string[]).includes(v);
 
-/** 판 높이 = 개념 칸 높이의 이만큼 (PC 1/4 · 폰 1/5, 사용자 2026-11-27) */
-export const PANEL_SHARE = { pc: 1 / 4, phone: 1 / 5 } as const;
+/** 판 높이 = 개념 칸 높이의 이만큼 (PC 1/2 · 폰 2/5 — 처음 1/4 · 1/5에서 사용자 2026-11-28 "높이 2배") */
+export const PANEL_SHARE = { pc: 1 / 2, phone: 2 / 5 } as const;
 /** 판이 너무 작아지지 않게 (px) */
 export const PANEL_MIN = 96;
 /** 처음 판 자리: 칸 위에서 이만큼 내려온 곳 */
