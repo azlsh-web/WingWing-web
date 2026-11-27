@@ -93,4 +93,10 @@ describe("2. 무차별 대입·요청 제한", () => {
     const routes = files(join(ROOT, "server", "src", "routes"), /\.ts$/).map((p) => readFileSync(p, "utf8")).join("\n");
     for (const line of routes.split("\n").filter((l) => /upload-url|fill-url|router\.post\("\/", /.test(l))) expect(line).toMatch(/limits\.(upload|request)/);
   });
+  test("▶ 이어서 저장 경로에 limits.save가 붙어 있다 (문제를 넘길 때마다 오는 저장)", () => {
+    const routes = files(join(ROOT, "server", "src", "routes"), /\.ts$/).map((p) => readFileSync(p, "utf8")).join("\n");
+    const saves = routes.split("\n").filter((l) => /\.put\("[^"]*\/resume\//.test(l));
+    expect(saves.length).toBeGreaterThan(0);
+    for (const line of saves) expect(line).toMatch(/limits\.save/);
+  });
 });

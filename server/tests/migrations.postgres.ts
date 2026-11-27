@@ -174,3 +174,35 @@ test("포스트잇: 글이나 그림 중 하나는 있어야 저장된다 (그�
   await assert.rejects(insert("", []));
   await assert.rejects(insert("x".repeat(20001), []));
 });
+
+test("▶ 이어서(quiz_resume): 유형마다 한 줄, 브라우저 역할은 표에 못 닿고, 정책도 본인 행만 보인다", async () => {
+  const sid = (await db.query<{ id: string }>(`insert into public.subjects (owner_id, name) values ('${U}', '이어서') returning id`)).rows[0].id;
+  const put = (user: string, format: string, run: object | null) =>
+    db.query(`insert into public.quiz_resume (user_id, subject_id, format, pick, run, run_at) values ($1, $2, $3, '{"scopeIds":[]}', $4, now())`, [user, sid, format, run === null ? null : JSON.stringify(run)]);
+  await put(U, "ox", { order: [id(1)], quizId: id(1) });
+  await put(L, "ox", { order: [id(2)], quizId: id(2) });
+  await put(L, "mc3", null);
+  await assert.rejects(put(U, "ox", null)); // 같은 사람 · 과목 · 유형은 한 줄
+  await assert.rejects(put(U, "short", null)); // 유형은 ox · mc3 · mc5만
+  await assert.rejects(db.query(`insert into public.quiz_resume (user_id, subject_id, format, run) values ($1, $2, 'mc5', '[1]')`, [U, sid])); // 객체만
+  // 1) 브라우저 역할(authenticated)은 권한이 없다 — 표는 서버(service_role)만 읽고 쓴다
+  await db.exec(`set role authenticated`);
+  try {
+    await assert.rejects(db.query(`select * from public.quiz_resume`), /permission denied/);
+  } finally {
+    await db.exec(`reset role`);
+  }
+  // 2) 누가 나중에 읽기 권한을 잘못 열어도 정책이 본인 행만 보여 준다
+  await db.exec(`begin`);
+  try {
+    await db.exec(`grant usage on schema auth to authenticated; grant select on public.quiz_resume to authenticated;`);
+    await db.exec(`select set_config('request.jwt.claim.sub', '${L}', true); set local role authenticated;`);
+    const rows = (await db.query<{ user_id: string; format: string }>(`select user_id, format from public.quiz_resume order by format`)).rows;
+    assert.deepEqual(rows.map((r) => [r.user_id, r.format]), [[L, "mc3"], [L, "ox"]]);
+  } finally {
+    await db.exec(`rollback`);
+  }
+  // 과목을 지우면 이어서도 같이 지워진다
+  await db.query(`delete from public.subjects where id = $1`, [sid]);
+  assert.equal((await db.query(`select 1 from public.quiz_resume where subject_id = $1`, [sid])).rows.length, 0);
+});

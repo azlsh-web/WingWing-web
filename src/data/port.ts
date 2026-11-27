@@ -32,6 +32,19 @@ export type SubjectPatch = Partial<Pick<Subject, SubjectFields>>;
 /** 포스트잇 고치기: 안 준 칸은 그대로 */
 export type NotePatch = { markdown?: string; mediaPaths?: string[]; color?: MarkColor };
 
+/**
+ * ▶ 이어서 — 사람 · 과목 · 유형(ox · mc3 · mc5)마다 한 줄 (quiz_resume, 6단계). 폰에서 풀던 걸 PC에서 이어 간다.
+ * 문제집 · 묶음은 화면이 정한 글자(features/subject/quiz/books.ts) — 화면이 읽을 때 다시 검사한다.
+ */
+export type ResumeFormat = 'ox' | 'mc3' | 'mc5';
+/** 문제 패널에서 고른 값 (고른 단계까지만) */
+export type QuizPickState = { scopeIds: Id[]; book?: string; bucket?: string; openBook?: boolean };
+/** 풀던 자리: 시작할 때 고른 값 + 정해진 문제 순서 + 지금 문제 */
+export type QuizRunState = { scopeIds: Id[]; book: string; bucket: string; openBook: boolean; order: Id[]; quizId: Id };
+export type QuizResumeRow = { format: ResumeFormat; pick?: QuizPickState; run?: QuizRunState; runAt?: string; updatedAt: string };
+/** 저장: 준 칸만 바꾼다. run: null = 다 풀어서 이어 갈 것이 없다 */
+export type QuizResumePatch = { pick?: QuizPickState; run?: QuizRunState | null };
+
 export interface DataPort {
   currentUserId(): Promise<Id>;
 
@@ -125,6 +138,9 @@ export interface DataPort {
   /** 선지를 고를 때마다 한 줄. solveId는 풀이를 시작할 때 화면이 만든 UUID(한 풀이 동안 같음) */
   addAttempt(input: Pick<QuizAttempt, 'quizId' | 'solveId' | 'selectedChoice' | 'isCorrect' | 'peeked' | 'contentHash'>): Promise<QuizAttempt>;
   saveQuizUserState(input: { quizId: Id; bookmarked?: boolean; feedbackMemo?: string }): Promise<QuizUserState>;
+  /** ▶ 이어서: 이 과목의 내 것 (유형마다 하나, 많아야 셋). 두 기기에서 같이 풀면 마지막에 저장한 쪽이 이긴다 */
+  listQuizResume(subjectId: Id): Promise<QuizResumeRow[]>;
+  saveQuizResume(subjectId: Id, format: ResumeFormat, patch: QuizResumePatch): Promise<QuizResumeRow>;
 
   // 수업 기록
   saveLectureSession(

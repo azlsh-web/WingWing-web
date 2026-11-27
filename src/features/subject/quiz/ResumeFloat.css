@@ -1,0 +1,18 @@
+/* 떠 있는 ▶ 이어서 — 🎧(.listen-main, 48px)와 같은 높이 · 바탕 · 그림자. 모서리 세로 묶음(.float-corner)에서 🎧 위에 온다(order) */
+.resume-float {
+  order: -1;
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  height: 48px; max-width: min(320px, calc(100vw - 2 * var(--space-4)));
+  padding: 0 var(--space-4) 0 var(--space-3);
+  border: 0; border-radius: var(--radius-lg);
+  background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-floating);
+  font: inherit; font-weight: 600; cursor: pointer;
+}
+.resume-float:hover { background: var(--color-accent-soft); }
+.resume-float > svg { flex: none; }
+.resume-float-play { color: var(--color-accent); }
+.resume-float-where { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); }
+.resume-float > b { flex: none; font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) {
+  .resume-float { max-width: calc(100vw - 2 * var(--space-3)); }
+}
