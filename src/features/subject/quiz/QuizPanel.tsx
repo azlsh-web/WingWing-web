@@ -15,6 +15,7 @@ import { useSubjectView } from '../notes/view';
 import './QuizPanel.css';
 import { CloseIcon, ReportIcon } from './SolveIcons';
 import { useSolveFocus } from './useSolveFocus';
+import { byCreation } from './books';
 import { getBgm, playSfx, setBgm } from '../sound/audio';
 
 /** 🔍 (선지 칸 오른쪽·OX와 전체 해설은 해설 끝): 이 선지(문제)가 나온 개념으로 가서 비춘다. 해설은 정답이 공개된 뒤에만 보이니 미리 알려 주지 않는다.
@@ -35,7 +36,7 @@ type Props = {
   /** × 나가기 — 묻지 않고 바로 */
   onClose?: () => void; onlyIds?: Id[];
   urls: Map<string, string>; format?: QuizFormat | null;
-  /** 문제집으로 거르기 (공식 · 친구 · 내 것). 없으면 전부 */
+  /** 고른 작성자와 차수의 문제만 풀 때 사용한다. */
   inSet?: (q: Quiz) => boolean;
   onPeek?: (peek: Peek | undefined) => void;
   /** 끝 화면 [개념으로] */
@@ -102,8 +103,10 @@ export function QuizPanel({ snap, unitIds, initialFilter, onCurrent, onEnded, on
     const f = initialFilter === 'auto' ? b.unsolved.length ? 'unsolved' : b.wrong.length ? 'wrong' : 'all' : initialFilter;
     // '안 푼'도 문제집 전체를 가져오고 첫 안 푼 문제에서 시작한다 — 푼 문제를 잘라내면 순서·위치가 매번 달라진다
     const ids = new Set(onlyIds ?? (f === 'all' || f === 'unsolved' ? [...b.unsolved, ...b.wrong, ...b.correct] : b[f]).map((q) => q.id));
+    const quizzes = snap.quizzes.filter((q) => ids.has(q.id) && !q.retired);
+    if (inSet) return quizzes.sort(byCreation).map((q) => q.id);
     const rank = new Map(unitsInScope(buildTree(snap.nodes)).map((u, i) => [u.id, i]));
-    return snap.quizzes.filter((q) => ids.has(q.id) && !q.retired).sort((a, b) => (rank.get(a.nodeId) ?? 0) - (rank.get(b.nodeId) ?? 0)).map((q) => q.id);
+    return quizzes.sort((a, b) => (rank.get(a.nodeId) ?? 0) - (rank.get(b.nodeId) ?? 0)).map((q) => q.id);
   });
   const [sessions, setSessions] = useState<Record<Id, Session>>(() => Object.fromEntries(order.map((id) => [id, fresh()])));
   const [localAttempts, setLocalAttempts] = useState<QuizAttempt[]>([]);

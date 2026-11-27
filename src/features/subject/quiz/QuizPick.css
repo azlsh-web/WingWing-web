@@ -41,6 +41,7 @@
 .fp-books { display: flex; gap: var(--space-2); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: thin; padding-bottom: var(--space-1); }
 .fp-books > * { flex: 0 0 auto; scroll-snap-align: start; }
 .fp-book-btn { display: grid; align-content: space-between; gap: var(--space-3); width: 9rem; min-height: 5.5rem; padding: var(--space-3); border: 0; border-radius: var(--radius-lg); background: var(--color-surface); color: inherit; font: inherit; cursor: pointer; text-align: left; }
+.fp-book-btn > span { overflow-wrap: anywhere; }
 .fp-book-btn:hover:not(:disabled), .fp-book-btn.on { background: var(--color-accent-soft); }
 .fp-book-btn.on { color: var(--color-accent); font-weight: 700; }
 .fp-book-btn:disabled { opacity: .4; cursor: default; }
