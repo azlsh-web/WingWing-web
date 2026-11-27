@@ -90,6 +90,30 @@
         "dir": "BaseData/교재/9장 그림 9.K",
         "prefix": "bio-9-"
       }
+    },
+    "13장": {
+      "materials": {
+        "교재": {
+          "from": 288,
+          "through": 309
+        }
+      },
+      "lectures": {
+        "2026-11-19": "BaseData/수업전사본/생명1119목.txt",
+        "2026-11-23": "BaseData/수업전사본/생명1123월.txt"
+      },
+      "notes": {
+        "file": "BaseData/강의노트/13장.md",
+        "skip": [
+          "#13 호흡계와 순환계",
+          "왜 중요한가?",
+          "연습문제"
+        ]
+      },
+      "figures": {
+        "dir": "BaseData/교재/기말 챕터별 그림 M.N 모음/13장 그림 13.N",
+        "prefix": "c13-"
+      }
     }
   }
 }
