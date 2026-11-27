@@ -1,5 +1,5 @@
 /**
- * 빛 펜 (컨닝 10초 동안 개념 칸, 2026-11-27 사용자): 마우스 · 손가락으로 그은 선이 레이저처럼 빛나다가 1~2초 뒤 사라진다. 저장하지 않는다.
+ * 빛 펜 (컨닝 10초 동안 개념 칸, 2026-11-27 사용자): 마우스 · 손가락으로 그은 선이 레이저처럼 빛나다가, 손을 떼면 잠깐 뒤 선 전체가 함께 옅어져 1.4초 안에 사라진다. 저장하지 않는다.
  * - PC: 누른 채 끌면 빛 펜(읽기 전용이라 글자를 고를 일이 없다). 그냥 누르면 그 자리에 빛 한 점. 휠은 그대로 스크롤.
  * - 폰: 손가락을 잠깐(0.18초) 멈췄다 끌면 빛 펜, 바로 끌면 스크롤 — 테마 놀이 끌기와 같은 규칙.
  * - 선은 개념 칸 안 자리에 붙는다(스크롤하면 그 글자와 같이 움직인다) — 가리킨 글자를 떠나 엉뚱한 줄 위에 남지 않게.
@@ -7,7 +7,7 @@
  * 캔버스는 개념 칸과 같은 칸(grid)에 겹쳐 있고 누르기는 그대로 지나간다. 받는 쪽은 개념 칸(pane)이다.
  */
 import { useEffect, useRef } from 'react';
-import { MOVE_SLOP, TOUCH_HOLD, addPoint, alivePoints, strokeAlpha, strokeGone, touchIntent, type PenPoint, type PenStroke } from './lightStroke';
+import { MOVE_SLOP, TOUCH_HOLD, addPoint, strokeAlpha, strokeGone, touchIntent, type PenPoint, type PenStroke } from './lightStroke';
 import './LightPen.css';
 
 /** 빛 펜이 받지 않는 곳: 입력 · 대화상자 · 그림이 아닌 버튼(출처 쪽 등) · 링크 — 누르면 제 일을 한다 */
@@ -39,7 +39,7 @@ function trace(g: CanvasRenderingContext2D, pts: PenPoint[]) {
 }
 
 function drawStroke(g: CanvasRenderingContext2D, s: PenStroke, look: Look, now: number) {
-  const pts = alivePoints(s.points, now);
+  const pts = s.points;
   const a = strokeAlpha(s, now);
   if (a <= 0) return;
   g.save();
@@ -126,6 +126,7 @@ export function LightPen({ pane }: { pane: HTMLElement | null }) {
     const end = () => {
       if (!drawing) return;
       drawing.stroke.live = false;
+      drawing.stroke.end = performance.now();
       // 끌어 그었거나 손가락으로 멈췄다 그은 것 — 그림 위였어도 크게 보기가 열리지 않게
       if (drawing.moved || drawing.touch) swallowClickUntil = performance.now() + 400;
       drawing = null;

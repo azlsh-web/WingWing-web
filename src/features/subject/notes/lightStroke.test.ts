@@ -1,26 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { FADE, MAX_POINTS, POINT_LIFE, TOUCH_HOLD, addPoint, alivePoints, strokeAlpha, strokeGone, touchIntent, type PenStroke } from './lightStroke';
+import { FADE, HOLD, MAX_POINTS, POINT_LIFE, TOUCH_HOLD, addPoint, strokeAlpha, strokeGone, touchIntent, type PenStroke } from './lightStroke';
 
-const stroke = (ts: number[], live = false): PenStroke => ({ live, points: ts.map((t, i) => ({ x: i * 10, y: 0, t })) });
+const stroke = (ts: number[], live = false, end?: number): PenStroke => ({ live, end, points: ts.map((t, i) => ({ x: i * 10, y: 0, t })) });
 
 describe('빛 펜', () => {
-  it('오래된 꼬리부터 사라지고, 다 긋고 POINT_LIFE 뒤에는 모두 사라진다', () => {
-    const s = stroke([0, 100, 200, 300]);
-    expect(alivePoints(s.points, 0)).toHaveLength(4);
-    expect(alivePoints(s.points, POINT_LIFE + 150).map((p) => p.t)).toEqual([200, 300]);
-    expect(alivePoints(s.points, POINT_LIFE + 300)).toHaveLength(0);
-    // 1~2초 안에 사라진다 (브리프)
-    expect(POINT_LIFE).toBeGreaterThanOrEqual(1000);
-    expect(POINT_LIFE).toBeLessThanOrEqual(2000);
+  it('긋는 동안은 오래 그어도 선 전체가 그대로 빛난다 (꼬리부터 먹히지 않는다)', () => {
+    expect(strokeAlpha(stroke([0, 5000], true), 99999)).toBe(1);
+    expect(strokeGone(stroke([0], true), 99999)).toBe(false);
   });
 
-  it('누르고 있는 동안은 밝고, 떼면 마지막 FADE 동안 흐려진다', () => {
-    expect(strokeAlpha(stroke([0], true), 99999)).toBe(1);
-    const s = stroke([0, 300]);
-    expect(strokeAlpha(s, 300)).toBe(1);
-    expect(strokeAlpha(s, 300 + POINT_LIFE - FADE / 2)).toBeCloseTo(0.5);
-    expect(strokeGone(s, 300 + POINT_LIFE)).toBe(true);
-    expect(strokeGone({ ...s, live: true }, 300 + POINT_LIFE)).toBe(false);
+  it('손을 떼면 HOLD 동안 그대로, 그다음 FADE 동안 선 전체가 함께 옅어져 1~2초 안에 사라진다', () => {
+    const s = stroke([0, 300], false, 400);
+    expect(strokeAlpha(s, 400)).toBe(1);
+    expect(strokeAlpha(s, 400 + HOLD)).toBe(1);
+    expect(strokeAlpha(s, 400 + HOLD + FADE / 2)).toBeCloseTo(0.5);
+    expect(strokeGone(s, 400 + POINT_LIFE)).toBe(true);
+    expect(POINT_LIFE).toBeGreaterThanOrEqual(1000);
+    expect(POINT_LIFE).toBeLessThanOrEqual(2000);
+    // 뗀 시각을 모르면 마지막 점 시각부터
+    expect(strokeAlpha(stroke([0, 300]), 300 + HOLD + FADE / 2)).toBeCloseTo(0.5);
   });
 
   it('폰: 바로 끌면 스크롤, 잠깐 멈췄다 끌면 빛 펜, 떨림은 기다림', () => {
