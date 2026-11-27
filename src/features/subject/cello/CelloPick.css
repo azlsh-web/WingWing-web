@@ -1,0 +1,13 @@
+/* 빈칸 판 (CelloPick.tsx) — 📒 범위 판(NotesPick.css)과 같은 결: 목차만 그 안에서 스크롤, 판 색 · [시작]은 그 아래 따로 */
+.col-3:has(> .cp) { display: flex; flex-direction: column; overflow: hidden; }
+.qp.cp { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; gap: var(--space-2); }
+.cp-label { flex: none; margin: 0; font-size: var(--text-xs); color: var(--color-text-muted); }
+.cp-scope { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--color-surface); }
+/* 판 색 네 칸: 테두리 없이 바탕색, 고른 것은 켜진 바탕 */
+.cp-colors { flex: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
+.cp-color { display: grid; justify-items: center; gap: var(--space-1); padding: var(--space-2) var(--space-1); border: 0; border-radius: var(--radius-lg); background: var(--color-surface); color: inherit; font: inherit; font-size: var(--text-sm); cursor: pointer; }
+.cp-color:hover, .cp-color.on { background: var(--color-accent-soft); }
+.cp-color.on { font-weight: 700; }
+.cp-swatch { display: grid; place-items: center; width: 36px; height: 28px; border-radius: var(--radius); background: var(--sw-film); }
+.cp-swatch b { color: var(--sw-ink); font-size: var(--text-md); }
+.cp-start { flex: none; width: 100%; margin-top: var(--space-1); }

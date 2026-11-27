@@ -231,11 +231,11 @@ function BlockFrame({ node, rev, part, subjectId, urls, onActive, onListen, with
   /** 🎧 이 블록부터 듣기 (읽을 글이 있을 때만) */
   onListen?: () => void;
 }) {
-  const { canEdit, blank: blankMode, readOnly } = useSubjectView();
+  const { canEdit, blankUnits, readOnly } = useSubjectView();
   const [mode, setMode] = useState<'view' | 'edit' | 'history'>('view');
   const done = () => setMode('view');
-  // 빈칸 연습: 머리줄 버튼 하나가 켜고 끈다(과목 전체). 가리는 곳은 개념·항목의 굵은 핵심어만
-  const blank = !!blankMode && !!rev && (part === 'item' || part === 'concept');
+  // 빈칸(셀로판지 판): 시작한 범위의 단원만, 개념 · 항목의 핵심어(굵게 · 형광)만 판 색 글자로. 펫쌤 설명은 그대로
+  const blank = !!rev && (part === 'item' || part === 'concept') && !!blankUnits?.has(node.id);
   const label = part === 'bridge' ? '설명' : part === 'supplement' ? '펫쌤 설명' : part === 'item' ? '항목' : '개념';
   // 펫쌤 설명은 글만 있는 블록이라 브릿지 편집칸(설명)으로 고친다
   const blocks = part === 'bridge' || part === 'supplement' ? { bridge: rev } : { concept: rev };

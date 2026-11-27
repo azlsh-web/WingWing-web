@@ -13,7 +13,7 @@ const STEPS: TourStep[] = [
   { target: '.pi', title: '포스트잇', body: '지금 단원에 내 생각·질문을 붙여 두는 곳이에요. 나와 관리자만 볼 수 있어요.' },
   { target: '[data-tour="quiz"]', title: 'OX · 3지 · 5지 문제', body: '유형을 누르면 지금 보던 장의 문제를 골라 풀어요. 틀리면 다시 볼 항목을 알려 줘요.' },
   { target: '[data-tour="notes"]', title: '📒 오답노트', body: '범위를 고르고 시작하면 그 범위의 문제가 목차 순서대로 모여요. 처음엔 X(틀린 것)만, 위에서 안 푼 · △ · ★ · 모두로 바꿔요. ▶ 다 풀기는 걸러진 문제를 차례로, 문제 하나를 누르면 그것만 풀어요.' },
-  { target: '[data-tour="blank"]', title: '빈칸', body: '켜면 필기의 핵심어가 빈칸으로 가려져요. 빈칸을 눌러 답을 확인해요. 다른 곳으로 옮겨도 켜진 채로예요.' },
+  { target: '[data-tour="blank"]', title: '빈칸', body: '범위와 판 색을 고르고 시작하면 핵심어가 그 색 글자로 바뀌고, 그 위에 셀로판지 판이 떠요. 판 아래로 든 핵심어만 안 보여요. 스크롤하면 글만 지나가고, 판은 꾹 눌러 끌어 옮겨요(폰은 잠깐 멈췄다 끌기).' },
 ];
 
 export function SubjectTour({ onClose }: { onClose: () => void }) {

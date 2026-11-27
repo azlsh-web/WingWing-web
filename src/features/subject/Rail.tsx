@@ -15,6 +15,7 @@ import './Rail.css';
 export function Rail({ phone, tocOpen, blank, notes, format, progress, quizReady, onHome, onToc, onBlank, onFormat, onNotes, listening, listenSlot, settings }: {
   phone: boolean;
   tocOpen: boolean;
+  /** 빈칸 판(범위 · 색)이 떠 있거나 셀로판지 판을 띄운 중 */
   blank: boolean;
   notes: boolean;
   /** 지금 고르거나 푸는 유형 — 그 버튼이 켜진다 */
@@ -44,7 +45,7 @@ export function Rail({ phone, tocOpen, blank, notes, format, progress, quizReady
       </button>
       <i className="rail-sep" aria-hidden />
       <button type="button" data-tour="blank" className={`rail-btn ${blank ? 'on' : ''}`} aria-pressed={blank} onClick={onBlank}
-        aria-label="빈칸" title={blank ? '빈칸 끄기' : '빈칸: 개념의 핵심어를 가려요 (눌러서 확인)'}>
+        aria-label="빈칸" title={blank ? '빈칸 나가기' : '빈칸: 셀로판지 판을 올려 핵심어를 가려요'}>
         <img className="rail-img" src={blank ? '/icons/blank-on.svg' : '/icons/blank-off.svg'} alt="" />
       </button>
       <span className="rail-group" data-tour="quiz">

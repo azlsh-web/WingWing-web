@@ -115,7 +115,9 @@
 .ui-zoom-cap { margin: var(--space-1) 0 0; text-align: center; font-size: var(--text-sm); color: var(--color-text-muted); }
 
 /* 빈칸 연습: 글자는 두고 색만 가린다 */
-.ui-markdown .ui-blank { cursor: pointer; color: transparent; background: var(--color-surface-2); border-radius: var(--radius); box-shadow: inset 0 0 0 1px var(--color-border-strong); }
-.ui-markdown .ui-blank.shown { color: inherit; background: revert; box-shadow: none; }
+/* 빈칸 = 셀로판지 판(BlankMark): 범위 안 핵심어는 판 색 글자(형광 바탕 없이 — 빨간 펜 암기 노트처럼), 판 아래로 든 것(data-under)만 글자가 투명. 색은 --cello-ink (학습 화면이 정한다) */
+.ui-markdown .ui-blank, .ui-markdown .ui-blank * { color: var(--cello-ink, inherit); }
+.ui-markdown mark.ui-blank { background: none; }
+.ui-markdown .ui-blank[data-under], .ui-markdown .ui-blank[data-under] * { color: transparent; -webkit-text-fill-color: transparent; }
 /* 수업에서 뺀 단원(목차·제목·범위 고르기): 글자 대신 흐린 취소선 */
 .node-dropped { color: var(--color-text-muted); opacity: 0.7; }

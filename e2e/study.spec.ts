@@ -254,13 +254,94 @@ test('📒 범위를 골라 시작하면 X 목록, 거르기를 바꿔 ▶ 다 �
   await expect(page.locator('.solve-count')).toHaveText('1 / 1');
 });
 
-test('빈칸을 켜면 핵심어가 가려지고, 눌러서 확인할 수 있다', async ({ page }) => {
+test('빈칸 = 셀로판지 판: 판 아래 핵심어만 안 보이고, 스크롤은 개념만 · 꾹 끌면 판만, 판 밖 펜툴은 그대로, ×로 나간다', async ({ page, isMobile }) => {
   await openSubject(page);
+  // 새 기능 소식 안내는 들어오고 2초쯤 뒤에 뜬다 — 판을 끌고 스크롤 자리를 재는 도중에 뜨면 화면을 가리고 제 대상으로 스크롤을 옮기니, 먼저 떠서 닫히게 둔다
+  await expect.poll(() => page.getByRole('dialog', { name: '사용법 안내' }).count(), { timeout: 5000 }).toBeGreaterThan(0).catch(() => {});
+  // 빈칸 → 판(범위 · 판 색) → 시작
   await rail(page).getByRole('button', { name: '빈칸', exact: true }).click();
-  const blank = page.getByRole('button', { name: '빈칸 — 눌러서 정답 보기' }).first();
-  await expect(blank).toBeVisible();
-  await blank.click();
-  await expect(page.getByRole('button', { name: '정답 가리기' }).first()).toBeVisible();
+  const pick = page.getByRole('region', { name: '빈칸 고르기' });
+  await pick.getByRole('button', { name: /파랑/ }).click();
+  await expect(pick.getByRole('button', { name: /파랑/ })).toHaveAttribute('aria-pressed', 'true');
+  await pick.getByRole('button', { name: '시작', exact: true }).click();
+
+  const concept = page.locator('main.col-2');
+  const panel = page.locator('.cello-panel');
+  await expect(panel).toBeVisible();
+  // 범위(보던 1장) 안 핵심어는 판 색 글자, 그중 판 아래로 든 것만 글자가 투명 (판은 처음에 1장 첫 항목들 위)
+  await expect(concept.locator('.ui-blank').first()).toBeAttached();
+  await expect(concept.locator('.ui-blank[data-under]').first()).toBeAttached();
+  expect(await concept.locator('.ui-blank[data-under]').first().evaluate((el) => getComputedStyle(el).color)).toBe('rgba(0, 0, 0, 0)');
+  const shown = concept.locator('.ui-blank:not([data-under])').first();
+  if (await shown.count()) expect(await shown.evaluate((el) => getComputedStyle(el).color)).not.toBe('rgba(0, 0, 0, 0)');
+
+  const scrollTop = () => concept.evaluate((el) => el.scrollTop);
+  const box = (await panel.boundingBox())!;
+  const x = box.x + box.width * 0.3, y = box.y + box.height / 2;
+  const cdp = isMobile ? await page.context().newCDPSession(page) : null;
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', pts: (readonly [number, number])[]) =>
+    cdp!.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([px, py]) => ({ x: px, y: py })) });
+
+  // 판 위에서 휠 · 바로 끌기 = 개념만 스크롤, 판은 그 자리
+  const top0 = await scrollTop();
+  if (!isMobile) {
+    await page.mouse.move(x, y);
+    await page.mouse.wheel(0, 300);
+  } else {
+    await touch('touchStart', [[x, box.y + box.height - 8]]);
+    for (let i = 1; i <= 8; i++) await touch('touchMove', [[x, box.y + box.height - 8 - i * 16]]);
+    await touch('touchEnd', []);
+  }
+  await expect.poll(scrollTop).toBeGreaterThan(top0);
+  expect((await panel.boundingBox())!.y).toBeCloseTo(box.y, 0);
+  // 관성 스크롤이 멈출 때까지 (도는 중의 터치는 브라우저가 막지 못하게 한다 — 사람도 멈춘 뒤 판을 잡는다)
+  let last = -1;
+  await expect.poll(async () => { const now = await scrollTop(); const settled = now === last; last = now; return settled; }, { intervals: [250] }).toBe(true);
+
+  // 판 위에서 꾹 끌기 = 판만 옮김 (PC 누른 채 끌기, 폰 0.18초 멈췄다 끌기). 글자는 골라지지 않고 개념은 그대로
+  const still = await scrollTop();
+  if (!isMobile) {
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y + 150, { steps: 8 });
+    await page.mouse.up();
+  } else {
+    await touch('touchStart', [[x, y]]);
+    await page.waitForTimeout(260);
+    for (let i = 1; i <= 8; i++) await touch('touchMove', [[x, y + i * 15]]);
+    await touch('touchEnd', []);
+  }
+  await expect.poll(async () => (await panel.boundingBox())!.y).toBeGreaterThan(box.y + 100);
+  expect(await scrollTop()).toBe(still);
+  expect(await page.evaluate(() => getSelection()?.toString() ?? '')).toBe('');
+  // 판 자리는 이 기기에 기억
+  expect(await page.evaluate(() => localStorage.getItem('wingwing:cello-spot'))).not.toBeNull();
+
+  // 판 밖은 그대로: PC는 글자를 끌어 고르면 펜툴 도구줄
+  if (!isMobile) {
+    const panelTop = (await panel.boundingBox())!.y;
+    const target = await concept.evaluate((pane, top) => {
+      const r0 = pane.getBoundingClientRect();
+      for (const el of pane.querySelectorAll('[data-mark-block]')) {
+        const r = el.getBoundingClientRect();
+        if (r.top > r0.top + 8 && r.top + 24 < top && r.width > 200) return { x: r.left + 6, y: r.top + 10 };
+      }
+      return null;
+    }, panelTop);
+    expect(target).not.toBeNull();
+    await page.mouse.move(target!.x, target!.y);
+    await page.mouse.down();
+    await page.mouse.move(target!.x + 140, target!.y, { steps: 6 });
+    await page.mouse.up();
+    await expect(page.getByRole('toolbar', { name: '펜툴' })).toBeVisible();
+  }
+
+  // × = 나가기: 판 · 판 색 글자가 사라지고 보던 개념 자리 그대로
+  const before = await scrollTop();
+  await page.getByRole('button', { name: '빈칸 나가기' }).click();
+  await expect(panel).toHaveCount(0);
+  await expect(concept.locator('.ui-blank')).toHaveCount(0);
+  expect(Math.abs((await scrollTop()) - before)).toBeLessThan(3);
 });
 
 test('창 크기가 바뀌어도(확대·축소) 보던 글이 같은 높이에 남는다', async ({ page, isMobile }) => {
