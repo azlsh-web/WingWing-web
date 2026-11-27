@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 /**
  * 사용자 행동 하나를 처음부터 끝까지 따라간다 (재설계 화면, 2026-11-27):
@@ -318,4 +318,202 @@ test('창 크기가 바뀌어도(확대·축소) 보던 글이 같은 높이에 
   await page.waitForTimeout(400);
   const after = await line.evaluate((n) => n.getBoundingClientRect().top);
   expect(Math.abs(after - before)).toBeLessThan(120);
+});
+
+/**
+ * 📝 포스트잇은 어떤 화면 상태에서도 반응한다 (C11, 2026-11-27 — 배포 사이트 풀이 반반에서 밑줄 · 아이콘이 먹통이던 일).
+ * 아이콘 · 점선 밑줄은 진짜 누르기(PC 마우스 · 폰 손가락)로 펴고 접는다. 아이콘은 문구 첫 글자 바로 왼쪽에 보이고 맨 앞에 있어야 한다.
+ */
+test.describe('📝 포스트잇 누르기', () => {
+  // 풀이를 열고 포스트잇을 쓰고 여러 번 누른다 — 폰 손가락 누르기가 느려 기본 30초로는 모자라다
+  test.describe.configure({ timeout: 90_000 });
+
+  /** 과목을 열고, 처음 들어올 때 저절로 뜨는 새 기능 소식이 지나가게 한다 (포스트잇을 쓰는 중에 뜨면 쓰던 칸이 닫힌다) */
+  async function openStudy(page: Page) {
+    await openSubject(page);
+    const news = page.getByRole('dialog', { name: '사용법 안내' });
+    await news.waitFor({ timeout: 4000 }).catch(() => undefined);
+    // 아무 동작이나 하면 맨 위 ignoreTours 처리기가 소식을 닫는다
+    await page.locator('.read h1').first().hover();
+    await expect(news).toHaveCount(0);
+  }
+
+  /** OX 풀이 시작: 오픈북 = 개념 옆(폰은 위) 반반, 클로즈북 = 채점하면 개념이 다시 보인다(묻는 항목 칠함) */
+  async function startSolve(page: Page, openBook: boolean) {
+    const pick = await openOxBuckets(page);
+    await pick.getByRole('button', { name: /^모두\s*6$/ }).click();
+    const pop = page.getByRole('dialog', { name: '도전!' });
+    const book = pop.getByRole('switch', { name: /^풀이 방식/ });
+    if ((await book.getAttribute('aria-checked')) !== String(openBook)) await book.click();
+    await pop.getByRole('button', { name: '시작', exact: true }).click();
+    await expect(page.locator('.solve-count')).toHaveText('1 / 6');
+    if (!openBook) await page.getByRole('button', { name: 'O', exact: true }).click(); // 채점 뒤
+    const item = page.locator('main.col-2 .quiz-peek-item').first();
+    await expect(item).toBeVisible();
+    return item;
+  }
+
+  /** scope 안 첫 글자 넷을 골라 펜툴 [포스트잇]으로 붙이고 다 쓴 뒤 접는다. 그 아이콘을 돌려준다 */
+  async function addPostit(page: Page, scope: Locator, memo: string) {
+    await scope.evaluate((el) => {
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
+        acceptNode: (n) => ((n as Text).data.trim().length >= 6 && n.parentElement?.checkVisibility() && !n.parentElement.closest('.katex, button, .note-layer') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP),
+      });
+      const t = walker.nextNode() as Text | null;
+      if (!t) throw new Error('고를 글자가 없다');
+      const i = t.data.search(/\S/);
+      const r = document.createRange();
+      r.setStart(t, i);
+      r.setEnd(t, i + 4);
+      const sel = getSelection()!;
+      sel.removeAllRanges();
+      sel.addRange(r);
+      // PC 펜툴은 Shift로 고른 뒤에도 뜬다 (폰은 고르기가 멈추면 뜬다)
+      t.parentElement!.dispatchEvent(new KeyboardEvent('keyup', { key: 'Shift', shiftKey: true, bubbles: true }));
+    });
+    await page.getByRole('toolbar', { name: '펜툴' }).getByRole('button', { name: '포스트잇으로 붙이기' }).click();
+    const box = page.getByRole('textbox', { name: '포스트잇 내용' });
+    await box.fill(memo);
+    await box.press('Control+Enter');
+    // 저장되면 펼친 채 — 접어 두고 시작한다
+    const saved = page.locator('.note-card[data-note]');
+    await expect(saved).toHaveCount(1);
+    await saved.getByRole('button', { name: '포스트잇 접기' }).click();
+    await expect(saved).toHaveCount(0);
+    return page.getByRole('button', { name: new RegExp(`^포스트잇 1장 (펴기|접기): ${memo}`) });
+  }
+
+  /** 붙인 문구의 첫 줄 자리 (CSS Highlight에서 — 점선 밑줄 그대로) */
+  const quoteRect = (page: Page) => page.evaluate(() => {
+    for (const c of ['yellow', 'green', 'blue', 'pink']) {
+      const h = CSS.highlights.get(`note-anchor-${c}`);
+      for (const r of (h ?? []) as Iterable<Range>) {
+        const q = r.getClientRects()[0];
+        if (q) return { left: q.left, top: q.top, right: q.right, bottom: q.bottom };
+      }
+    }
+    return null;
+  });
+
+  /** 진짜 누르기: PC 마우스 · 폰 손가락 */
+  const tapAt = (page: Page, isMobile: boolean, x: number, y: number) => (isMobile ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
+  const tapQuote = async (page: Page, isMobile: boolean) => {
+    const q = await quoteRect(page);
+    if (!q) throw new Error('붙인 문구가 칠해져 있지 않다');
+    await tapAt(page, isMobile, (q.left + q.right) / 2, (q.top + q.bottom) / 2);
+  };
+  const tapPin = (pin: Locator, isMobile: boolean) => (isMobile ? pin.tap() : pin.click());
+  const card = (page: Page) => page.locator('.note-card[data-note]');
+
+  /** 아이콘: 보이고, 맨 앞(그 자리를 누르면 아이콘이 받는다), 문구 첫 글자 바로 왼쪽 */
+  async function expectPinAtQuote(page: Page, pin: Locator) {
+    await expect(pin).toBeVisible();
+    await pin.scrollIntoViewIfNeeded();
+    await expect(pin).toBeInViewport();
+    expect(await pin.evaluate((el) => {
+      const i = el.querySelector('i')!.getBoundingClientRect();
+      const hit = document.elementFromPoint(i.left + i.width / 2, i.top + i.height / 2);
+      return !!hit && el.contains(hit);
+    })).toBe(true);
+    await expect.poll(async () => {
+      const q = await quoteRect(page);
+      const p = await pin.boundingBox();
+      if (!q || !p) return '없음';
+      const dx = Math.round(p.x + p.width - q.left);
+      const dy = Math.round(p.y + p.height / 2 - (q.top + q.bottom) / 2);
+      return Math.abs(dx) <= 3 && Math.abs(dy) <= 14 ? 'ok' : `dx=${dx} dy=${dy}`;
+    }).toBe('ok');
+  }
+
+  /** 아이콘으로 펴고 접고, 밑줄로 펴고 접는다 */
+  async function toggleBoth(page: Page, pin: Locator, isMobile: boolean) {
+    await tapPin(pin, isMobile);
+    await expect(card(page)).toHaveCount(1);
+    await tapPin(pin, isMobile);
+    await expect(card(page)).toHaveCount(0);
+    await tapQuote(page, isMobile);
+    await expect(card(page)).toHaveCount(1);
+    await tapQuote(page, isMobile);
+    await expect(card(page)).toHaveCount(0);
+  }
+
+  for (const openBook of [true, false]) {
+    test(`풀이 반반(${openBook ? '오픈북' : '클로즈북 채점 뒤'})에서 아이콘 · 밑줄 누르기로 펴고 접는다`, async ({ page, isMobile }, info) => {
+      await openStudy(page);
+      const item = await startSolve(page, openBook);
+      const pin = await addPostit(page, item, '반반 메모');
+      await expectPinAtQuote(page, pin);
+      await page.screenshot({ path: info.outputPath('반반-아이콘.png') });
+      await tapQuote(page, isMobile);
+      await expect(card(page)).toHaveCount(1);
+      await page.screenshot({ path: info.outputPath('반반-펴진-종이.png') });
+      await tapQuote(page, isMobile);
+      await expect(card(page)).toHaveCount(0);
+      await toggleBoth(page, pin, isMobile);
+    });
+  }
+
+  test('글자를 일부 고른 채(누를 때도 풀리지 않게)로 밑줄 · 아이콘을 짧게 누르면 펴고 접힌다', async ({ page, isMobile }) => {
+    await openStudy(page);
+    const item = await startSolve(page, true);
+    const pin = await addPostit(page, item, '고르기 메모');
+    // 다른 블록의 글자 고르기가 누르는 동안에도 남아 있게: 누를 때마다 다시 고른다 (보라빛 고르기 바탕이 남은 화면)
+    await page.evaluate(() => {
+      const blocks = [...document.querySelectorAll<HTMLElement>('.read [data-mark-block]')].filter((b) => !b.classList.contains('quiz-peek-item') && b.textContent!.trim().length > 8);
+      const t = document.createTreeWalker(blocks[0]!, NodeFilter.SHOW_TEXT).nextNode()!;
+      const keep = () => {
+        const r = document.createRange();
+        r.selectNodeContents(t);
+        const sel = getSelection()!;
+        sel.removeAllRanges();
+        sel.addRange(r);
+      };
+      keep();
+      for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchend']) window.addEventListener(type, keep, true);
+    });
+    expect(await page.evaluate(() => getSelection()!.isCollapsed)).toBe(false);
+    await tapQuote(page, isMobile);
+    await expect(card(page)).toHaveCount(1);
+    expect(await page.evaluate(() => getSelection()!.isCollapsed)).toBe(false);
+    await tapQuote(page, isMobile);
+    await expect(card(page)).toHaveCount(0);
+    await tapPin(pin, isMobile);
+    await expect(card(page)).toHaveCount(1);
+    // 고르기가 남아 있어도 펼친 종이는 잠깐 뒤 다시 또렷하다 (계속 비켜 있지 않는다)
+    await expect(card(page)).not.toHaveClass(/yielding/, { timeout: 4000 });
+  });
+
+  test('반반 ↔ 읽기를 오가도 아이콘이 문구 첫 글자 옆을 따라간다', async ({ page, isMobile }) => {
+    await openStudy(page);
+    const item = await startSolve(page, true);
+    const pin = await addPostit(page, item, '따라가기 메모');
+    await expectPinAtQuote(page, pin);
+    const halfWidth = await page.locator('.read').evaluate((el) => el.getBoundingClientRect().width);
+    // 나가기 = 읽기 (PC는 개념 칸이 넓어진다)
+    await page.getByRole('button', { name: '나가기', exact: true }).click();
+    await expect(page.locator('.solve')).toHaveCount(0);
+    if (!isMobile) await expect.poll(() => page.locator('.read').evaluate((el) => el.getBoundingClientRect().width)).toBeGreaterThan(halfWidth + 40);
+    await expectPinAtQuote(page, pin);
+    await toggleBoth(page, pin, isMobile);
+    // 다시 반반
+    await startSolve(page, true);
+    await expectPinAtQuote(page, pin);
+    await toggleBoth(page, pin, isMobile);
+  });
+
+  test('📒 오답노트를 다녀온 뒤에도 아이콘 · 밑줄이 반응한다', async ({ page, isMobile }) => {
+    await openStudy(page);
+    const pin = await addPostit(page, page.locator('main.col-2 [data-mark-block]:visible').first(), '오답 메모');
+    await rail(page).getByRole('button', { name: '오답노트', exact: true }).click();
+    const panel = page.getByRole('region', { name: '오답노트 범위 고르기' });
+    const all = panel.getByRole('button', { name: '모두 선택' });
+    if (await all.isEnabled()) await all.click();
+    await panel.getByRole('button', { name: /^시작 · 문제/ }).click();
+    await expect(page.getByRole('region', { name: '오답노트', exact: true })).toBeVisible();
+    // 📒를 다시 누르면 보던 개념으로
+    await rail(page).getByRole('button', { name: '오답노트 닫기', exact: true }).click();
+    await expect(page.getByRole('region', { name: '오답노트', exact: true })).toHaveCount(0);
+    await expectPinAtQuote(page, pin);
+    await toggleBoth(page, pin, isMobile);
+  });
 });
