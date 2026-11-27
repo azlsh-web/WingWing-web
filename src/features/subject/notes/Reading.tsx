@@ -47,8 +47,6 @@ type Props = {
   highlightBlockIds?: Id[];
   /** 바뀔 때마다 비추는 항목으로 다시 간다 — 같은 항목이어도 (오픈북에서 문제가 바뀔 때, 🔍를 또 누를 때) */
   highlightNonce?: string;
-  /** 컨닝: 비추는 항목만 보이고 나머지는 흐리게 (설계 지도 F5 "그 항목만") */
-  veilOthers?: boolean;
   snap: SubjectSnapshot;
   units: Unit[];
   title: string;
@@ -90,7 +88,7 @@ function scrollerOf(el: HTMLElement): HTMLElement | null {
   return sc && getComputedStyle(sc).overflowY !== 'visible' ? sc : null;
 }
 
-export function Reading({ snap, units, title, mastery, urls, activeUnitId, focusUnitId, focusKey, onActiveUnit, listenHost, listenBar, listen: listenCtl, scopeKey, scopeId, highlightBlockIds, highlightNonce, veilOthers }: Props) {
+export function Reading({ snap, units, title, mastery, urls, activeUnitId, focusUnitId, focusKey, onActiveUnit, listenHost, listenBar, listen: listenCtl, scopeKey, scopeId, highlightBlockIds, highlightNonce }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const { showNotes, readOnly } = useSubjectView();
   // 🎧 듣기는 ⚙️에서 펫쌤을 켰을 때만. 듣는 중에 끄면 범위 열쇠가 바뀌어 바로 멈춘다. 컨닝 중(읽기 전용)엔 🎧 · ▶ 없음 (풀이 중엔 원래 없다)
@@ -144,26 +142,11 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, focus
     if (!rootEl || !highlightKey) return;
     const ids = highlightKey.split(',');
     const targets = [...rootEl.querySelectorAll<HTMLElement>('[data-mark-block]')].filter((el) => ids.includes(el.dataset.markBlock ?? ''));
+    // 컨닝 중에도 나머지를 흐리지 않는다 — 개념 전체가 보이고 그 항목만 비춘다 (사용자 2026-11-28, 예전 F5 "그 항목만"을 대신함)
     targets.forEach((el) => el.classList.add('quiz-peek-item'));
-    // 컨닝: 비추는 항목까지 가는 길의 옆 가지를 모두 흐린다 (항목 안은 그대로)
-    const veiled: Element[] = [];
-    if (veilOthers && targets.length) {
-      const path = new Set<Element>();
-      for (const t of targets) for (let el: Element | null = t; el && el !== rootEl; el = el.parentElement) path.add(el);
-      const walk = (parent: Element) => {
-        for (const child of parent.children) {
-          if (targets.includes(child as HTMLElement)) continue;
-          if (path.has(child)) walk(child);
-          else veiled.push(child);
-        }
-      };
-      walk(rootEl);
-      // class가 아니라 data 속성 — 스크롤로 "지금 보는 단원"이 바뀌어 React가 className을 다시 써도 지워지지 않게
-      veiled.forEach((el) => el.setAttribute('data-peek-veil', ''));
-    }
     if (targets[0]) { allowScroll(); targets[0].scrollIntoView({ block: 'center' }); }
-    return () => { targets.forEach((el) => el.classList.remove('quiz-peek-item')); veiled.forEach((el) => el.removeAttribute('data-peek-veil')); };
-  }, [highlightKey, highlightNonce, veilOthers]);
+    return () => { targets.forEach((el) => el.classList.remove('quiz-peek-item')); };
+  }, [highlightKey, highlightNonce]);
 
   // 범위를 바꾸거나 과목을 나가면 쓰던 새 포스트잇 칸을 닫는다 (칸은 과목 밖 저장소에 있다). 펼친 포스트잇은 기억한 대로 둔다
   useEffect(() => () => endNoteDraft(), [scopeKey, snap.subject.id]);

@@ -497,9 +497,6 @@
    막대·바탕은 붙어도 한 덩어리로 이어져 보인다. 글자는 막대에서 조금 띄운다 */
 .quiz-peek-item { background: var(--color-accent-soft); outline: 2px solid var(--color-accent); outline-offset: -2px; padding-inline: var(--space-2); margin-block: var(--space-1); border-radius: var(--radius); }
 
-/* 컨닝 (F5): 그 항목만 보이고 나머지는 흐리게 — 비추는 항목까지 가는 길의 옆 가지에 Reading이 붙인다 */
-/* 컨닝 중(.read-only)에만 — 표시가 남아도 컨닝이 아니면 흐리지도 누르기를 막지도 않는다 (C11) */
-.read.read-only [data-peek-veil] { filter: blur(6px); opacity: .45; pointer-events: none; user-select: none; }
 /* 남은 시간 막대: 개념 칸 맨 위에서 줄어든다 (개념 칸과 같은 자리에 겹친다) */
 .peek-clock { grid-area: 1 / 1; align-self: start; position: relative; z-index: 3; height: var(--space-1); background: var(--color-border); pointer-events: none; }
 .peek-clock > span { display: block; height: 100%; background: var(--color-accent); transform-origin: left; animation: peek-clock linear forwards; }

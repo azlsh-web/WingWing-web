@@ -1,6 +1,6 @@
 /**
  * 문제 풀이 (설계 지도 F5 · F6). 한 묶음 안에서 문제마다 풀이 id를 유지하고, 고를 때마다 기록한다.
- * 컨닝 = 펫쌤 누르기(PC · 폰 같음): 묻지 않고 바로 그 항목만 10초, 문제마다 3번. 나가기(×)는 묻지 않고 바로 — 풀던 자리는 이어서로 남는다.
+ * 컨닝 = 펫쌤 누르기(PC · 폰 같음): 묻지 않고 바로 개념을 10초(그 항목을 비춤), 문제마다 3번. 나가기(×)는 묻지 않고 바로 — 풀던 자리는 이어서로 남는다.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Search, Star } from 'lucide-react';
@@ -25,7 +25,7 @@ function LookButton({ blockId, onLook }: { blockId: Id | undefined; onLook?: (bl
   return <button type="button" className="solve-look" aria-label="관련 개념 보기" title="관련 개념 보기" onClick={() => onLook(blockId)}><Search size={16} aria-hidden /></button>;
 }
 
-/** 컨닝 중: 어느 문제를 언제까지 (개념 쪽이 그 항목만 비추고 남은 시간 막대를 그린다) */
+/** 컨닝 중: 어느 문제를 언제까지 (개념 쪽이 그 항목을 비추고 남은 시간 막대를 그린다) */
 export type Peek = { quiz: Quiz; until: number; ms: number };
 
 type Props = {
@@ -264,7 +264,7 @@ export function QuizPanel({ snap, unitIds, initialFilter, onCurrent, onEnded, on
     setEating(direction > 0 && correct && quiz.nodeId === next?.nodeId);
     setAt(Math.max(0, to));
   }
-  // 컨닝: 묻지 않고 바로 그 항목만 10초. 풀기 전에만, 문제마다 3번. 컨닝하고 맞히면 △
+  // 컨닝: 묻지 않고 바로 개념 10초(그 항목을 비춤). 풀기 전에만, 문제마다 3번. 컨닝하고 맞히면 △
   const canPeek = !openBook && !!quiz && !!session && !ended && !showAll;
   function startPeek() {
     if (!canPeek || !session || session.peeksLeft <= 0) return;
@@ -375,7 +375,7 @@ export function QuizPanel({ snap, unitIds, initialFilter, onCurrent, onEnded, on
                 // 컨닝 = 펫쌤 누르기 (PC · 폰 같음). 오픈북 · 풀고 난 뒤엔 개념이 보이니 버튼이 아니다
                 // 남은 횟수는 펫쌤 위 작은 점 (다 쓰면 흐리게)
                 return !canPeek && !peek ? <span className={cls}>{face}</span>
-                  : <button className={`${cls} ${peeksLeft ? '' : 'spent'}`} onClick={togglePeek} aria-label={`${pet.name}: 컨닝 (남은 ${peeksLeft}번)`} title="컨닝: 그 항목만 10초" aria-expanded={peek} aria-disabled={!peeksLeft && !peek}>{face}<PeekDots left={peeksLeft} /></button>;
+                  : <button className={`${cls} ${peeksLeft ? '' : 'spent'}`} onClick={togglePeek} aria-label={`${pet.name}: 컨닝 (남은 ${peeksLeft}번)`} title="컨닝: 개념 10초" aria-expanded={peek} aria-disabled={!peeksLeft && !peek}>{face}<PeekDots left={peeksLeft} /></button>;
               })()}
               {i === unitAt + 1 && <span className={`solve-snack ${correct ? 'wanted' : ''}`} aria-hidden>{Snack}</span>}
             </span>;
