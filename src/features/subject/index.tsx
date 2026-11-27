@@ -25,8 +25,9 @@ import { MyQuizMaker } from './quiz/MyQuizMaker';
 import { PeekDots, QuizPanel, type Peek } from './quiz/QuizPanel';
 import { QuizPick, type PickReady } from './quiz/QuizPick';
 import { inBook, useMe } from './quiz/books';
-import { loadNotesScope, loadPick, saveNotesScope, savePick, type PickMemory } from './quiz/pickMemory';
-import { loadResume, saveResume, type QuizResume } from './quiz/resume';
+import { loadNotesScope, saveNotesScope, type PickMemory } from './quiz/pickMemory';
+import { useQuizResume, type QuizResume } from './quiz/resume';
+import { ResumeFloat } from './quiz/ResumeFloat';
 import { unitsWithContent } from './notes/content';
 import { Reading } from './notes/Reading';
 import { Toc } from './notes/Toc';
@@ -113,9 +114,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const [settingsOpen, setSettingsOpen] = useState(false);
   // 홈의 문제 바로가기(challenge)는 OX 패널부터
   const [side, setSide] = useState<Side>(target.challenge ? { kind: 'pick', format: 'ox' } : NONE);
-  // 문제 패널에서 고른 값 · ▶ 이어서 — 유형마다, 이 브라우저에 (계정 저장은 6단계)
-  const [picks, setPicks] = useState(() => byFormat((f) => loadPick(target.subjectId, f)));
-  const [resumes, setResumes] = useState(() => byFormat((f) => loadResume(target.subjectId, f)));
+  // 문제 패널에서 고른 값 · ▶ 이어서 — 유형마다, 계정에 (폰 ↔ PC, 6단계 — quiz/resume)
+  const { picks, runs: resumes, setPick, setRun } = useQuizResume(target.subjectId);
   const me = useMe();
   const [phone, setPhone] = useState(() => window.matchMedia('(max-width: 760px)').matches);
   useEffect(() => {
@@ -258,7 +258,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     return kept.length ? kept : viewChapterId ? [viewChapterId] : tree.map((n) => n.id);
   };
   const pickValue = (f: RailFormat): PickMemory => ({ ...picks[f], scopeIds: scopeOr(picks[f]?.scopeIds) });
-  const changePick = (f: RailFormat, m: PickMemory) => { savePick(snap.subject.id, f, m); setPicks((p) => ({ ...p, [f]: m })); };
+  const changePick = (f: RailFormat, m: PickMemory) => setPick(f, m);
   const unitSet = (ids: Id[]) => new Set(unitsInScope(tree, ids).map((u) => u.id));
   // 진행 점: 그 유형 패널의 범위에서 풀어 본 문제 / 전체 (문제집 상관없이, retired 뺌)
   const progress = byFormat((f) => {
@@ -271,6 +271,9 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     const left = r ? r.order.filter((id) => snap.quizzes.some((q) => q.id === id && !q.retired)) : [];
     return r && left.length ? { r, at: Math.max(0, left.indexOf(r.quizId)) + 1, total: left.length } : null;
   };
+  // 떠 있는 ▶: 이 과목에서 가장 최근에 풀던 것 하나
+  const latest = RAIL_FORMATS.flatMap((f) => { const info = resumeInfo(f); return info ? [{ f, ...info }] : []; })
+    .sort((a, b) => (b.r.savedAt ?? '').localeCompare(a.r.savedAt ?? ''))[0];
   // 📒 범위 판의 지금 값 (처음엔 보던 장, 다음부턴 지난 값) · 📒 목록의 범위 (비어 있으면 과목 전체 — 홈 바로가기)
   const notesValue = scopeOr(notesPick);
   const notesUnits = notes ? unitsInScope(tree, notes.scopeIds.filter((id) => nodeIds.has(id)).length ? notes.scopeIds : undefined) : [];
@@ -300,8 +303,12 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const saveRunResume = (run: QuizRun, order: Id[], quizId: Id | null) => {
     // 다 풀면 이어 갈 것이 없다
     const next: QuizResume | null = quizId ? { format: run.format, scopeIds: run.scopeIds, book: run.book, bucket: run.bucket, openBook: run.openBook, order, quizId } : null;
-    saveResume(snap.subject.id, run.format, next);
-    setResumes((r) => ({ ...r, [run.format]: next }));
+    setRun(run.format, next);
+  };
+  // ▶ 이어서: 그 유형 · 범위 · 풀던 자리로 (풀이 방식은 문제 고르기 팝업에서 고른 것, 떠 있는 ▶는 지난번 그대로)
+  const resumeRun = (f: RailFormat, openBook?: boolean) => {
+    const res = resumeInfo(f);
+    if (res) startRun({ from: 'pick', format: f, scopeIds: res.r.scopeIds, book: res.r.book, bucket: res.r.bucket, openBook: openBook ?? res.r.openBook, resume: { order: res.r.order, quizId: res.r.quizId } });
   };
   // 📒 [시작]: 그 범위의 목록, 처음 거르기는 X
   const startNotes = () => {
@@ -366,7 +373,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
       const value = pickValue(f);
       return <QuizPick key={f} snap={snap} tree={tree} format={f} me={me} value={value} scopeTitle={scopeName(tree, value.scopeIds, snap.subject.name)} onChange={(m) => changePick(f, m)} bookDefault={examOpenBook}
         resume={res ? { where: scopeName(tree, res.r.scopeIds, snap.subject.name), book: res.r.book, at: res.at, total: res.total, openBook: res.r.openBook } : undefined}
-        onResume={(openBook) => { if (res) startRun({ from: 'pick', format: f, scopeIds: res.r.scopeIds, book: res.r.book, bucket: res.r.bucket, openBook, resume: { order: res.r.order, quizId: res.r.quizId } }); }}
+        onResume={(openBook) => resumeRun(f, openBook)}
         onStart={(ready) => startRun({ ...ready, from: 'pick', format: f })}
         onMake={() => { rememberSpot(); stopListen(); setSide({ kind: 'make', format: f }); }} />;
     }
@@ -494,8 +501,10 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
           <Workbook snap={snap} units={notesUnits} title={scopeName(tree, notes.scopeIds.length ? notes.scopeIds : tree.map((n) => n.id), snap.subject.name)} me={me}
             filter={notes.filter} onFilter={(f) => setNotes({ ...notes, filter: f })} onSolve={solveNotes} onClose={exitNotes} />
         </section>}
-        {/* 🎧 떠 있는 모서리 (개념 칸 오른쪽 아래). 6단계의 떠 있는 ▶ 이어서도 여기에 위아래로 쌓인다 */}
-        <div className="float-corner" ref={setCornerHost} hidden={!cornerShown} />
+        {/* 🎧 떠 있는 모서리 (개념 칸 오른쪽 아래). 떠 있는 ▶ 이어서는 그 위에 쌓인다 */}
+        <div className="float-corner" ref={setCornerHost} hidden={!cornerShown}>
+          {latest && <ResumeFloat format={latest.f} where={scopeName(tree, latest.r.scopeIds, snap.subject.name)} at={latest.at} total={latest.total} onGo={() => resumeRun(latest.f)} />}
+        </div>
         {peekClock}
         {/* 문제 패널 · 📒 범위 판은 떠 있는 판(폰은 내용 칸 전체), 만들기 · 풀기는 개념 옆 반반(폰은 위아래) */}
         {backdrop}

@@ -10,6 +10,7 @@ jest.mock("../src/services/content.service");
 jest.mock("../src/services/files.service");
 jest.mock("../src/services/my-quizzes.service");
 jest.mock("../src/services/presence.service");
+jest.mock("../src/services/resume.service");
 import request from "supertest";
 import createApp from "../src/app";
 import { getSupabase } from "../src/config/supabase";
@@ -104,6 +105,8 @@ const viewerRoutes: [string, string][] = [
   ["put", `/api/my-quizzes/${SUBJECT}/share`],
   ["post", `/api/my-quizzes/${SUBJECT}/retire`],
   ["post", `/api/my-quizzes/${SUBJECT}/report`],
+  ["get", `/api/subjects/${SUBJECT}/resume`],
+  ["put", `/api/subjects/${SUBJECT}/resume/ox`],
 ];
 
 test.each([...adminRoutes, ...ownerRoutes, ...viewerRoutes])("비로그인 %s %s 요청은 401", async (method, url) => {

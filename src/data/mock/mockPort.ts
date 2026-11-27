@@ -21,7 +21,7 @@ import type { UserNote,
   SubjectSnapshot,
   TreeNodeRow,
 } from '../../types/schema';
-import type { DataPort } from '../port';
+import type { DataPort, QuizResumeRow } from '../port';
 import { MOCK_USER_ID, createSeed } from './seed';
 import { positionsBetween } from '../../core/position';
 
@@ -559,6 +559,23 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
       return (await db()).jobs.filter((j) => j.subjectId === subjectId).sort((a, b) => b.appliedAt.localeCompare(a.appliedAt));
     },
 
+    // ▶ 이어서: 과목마다 유형별 한 줄 (서버의 quiz_resume와 같은 규칙 — 준 칸만 바꾸고, 마지막 저장이 이긴다). 로그인이 없으니 이 브라우저에만
+    async listQuizResume(subjectId) {
+      return (await store.get<QuizResumeRow[]>(`quizResume:${subjectId}`)) ?? [];
+    },
+    async saveQuizResume(subjectId, format, { pick, run }) {
+      const rows = (await store.get<QuizResumeRow[]>(`quizResume:${subjectId}`)) ?? [];
+      const at = now();
+      const prev = rows.find((r) => r.format === format);
+      const next: QuizResumeRow = { ...prev, format, updatedAt: at };
+      if (pick !== undefined) next.pick = pick;
+      if (run !== undefined) {
+        if (run) next.run = run; else delete next.run;
+        next.runAt = at;
+      }
+      await store.set(`quizResume:${subjectId}`, [...rows.filter((r) => r.format !== format), next]);
+      return next;
+    },
     // 🪄 마술봉 작업대: 과목마다 한 덩어리 (서버의 magic_workbench와 같은 규칙 — base가 다르면 실패)
     async getWorkbench(subjectId) {
       return (await store.get<{ data: Record<string, unknown>; updatedAt: string }>(`workbench:${subjectId}`)) ?? { data: {}, updatedAt: null };

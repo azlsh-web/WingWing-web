@@ -73,10 +73,12 @@ export function rateLimit({ max, windowMs, now = Date.now, key: keyOf = tokenOrI
  * 민감한 경로에 붙이는 정해 둔 제한. 새 민감 경로는 직접 짜지 말고 여기 하나를 골라 붙인다 (docs/SECURITY.md).
  * - upload: 업로드 URL 발급 (그림 붙여넣기를 여러 번 해도 넉넉하게, 자동 반복은 막게)
  * - request: 만들기 신청처럼 사람이 몇 번만 하는 일
+ * - save: 화면이 알아서 저장하는 작은 기록(▶ 이어서). 문제를 넘길 때마다 오지만 화면이 1초씩 묶어 보낸다 — 자동 반복만 막게
  */
 export const limits = {
   upload: rateLimit({ max: 120, windowMs: 10 * 60_000 }),
   request: rateLimit({ max: 5, windowMs: 10 * 60_000 }),
+  save: rateLimit({ max: 60, windowMs: 60_000 }),
 };
 
 /**

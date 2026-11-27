@@ -1,6 +1,7 @@
 /**
- * 문제 패널에서 고른 값 — 유형마다, 과목마다 이 브라우저에 기억한다 (사용자 2026-11-27).
- * 두 번째부터는 지난 값이 다 펼쳐진 채 떠서 [시작]만 누르면 된다. 계정에 저장해 기기끼리 잇는 건 6단계(이어서).
+ * 문제 패널에서 고른 값 — 유형마다, 과목마다 (사용자 2026-11-27).
+ * 두 번째부터는 지난 값이 다 펼쳐진 채 떠서 [시작]만 누르면 된다. 6단계부터 계정에 둔다(quiz/resume.ts의 useQuizResume) —
+ * 여기 남은 브라우저 저장값(wingwing.quizPick.*)은 옛 값이라 처음 한 번 읽어 계정으로 옮기고 지운다.
  */
 import type { Id } from '../../../types/schema';
 import type { RailFormat } from '../railFormat';
@@ -8,28 +9,33 @@ import { isBook, isBucket, type Book, type Bucket } from './books';
 
 export type PickMemory = { scopeIds: Id[]; book?: Book; bucket?: Bucket; openBook?: boolean };
 
+/** 저장된 값(브라우저 · 계정) → 고른 값. 모양이 틀린 칸은 버리고, 범위가 틀리면 없는 것으로 */
+export function toPickMemory(raw: unknown): PickMemory | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const v = raw as Record<string, unknown>;
+  if (!Array.isArray(v.scopeIds) || !v.scopeIds.every((x) => typeof x === 'string')) return null;
+  return {
+    scopeIds: v.scopeIds as Id[],
+    ...(isBook(v.book) && { book: v.book }),
+    ...(isBucket(v.bucket) && { bucket: v.bucket }),
+    ...(typeof v.openBook === 'boolean' && { openBook: v.openBook }),
+  };
+}
+
 const key = (subjectId: Id, format: RailFormat) => `wingwing.quizPick.${subjectId}.${format}`;
 
-export function loadPick(subjectId: Id, format: RailFormat): PickMemory | null {
+/** 옛 브라우저 저장값 (5단계까지) — 계정으로 옮길 때만 읽는다 */
+export function loadLegacyPick(subjectId: Id, format: RailFormat): PickMemory | null {
   try {
     const raw = localStorage.getItem(key(subjectId, format));
-    if (!raw) return null;
-    const v = JSON.parse(raw) as Record<string, unknown>;
-    if (!Array.isArray(v.scopeIds) || !v.scopeIds.every((x) => typeof x === 'string')) return null;
-    return {
-      scopeIds: v.scopeIds as Id[],
-      ...(isBook(v.book) && { book: v.book }),
-      ...(isBucket(v.bucket) && { bucket: v.bucket }),
-      ...(typeof v.openBook === 'boolean' && { openBook: v.openBook }),
-    };
+    return raw ? toPickMemory(JSON.parse(raw)) : null;
   } catch { return null; }
 }
-
-export function savePick(subjectId: Id, format: RailFormat, m: PickMemory) {
-  try { localStorage.setItem(key(subjectId, format), JSON.stringify(m)); } catch { /* 기억 못 해도 지금 고른 값은 그대로 */ }
+export function dropLegacyPick(subjectId: Id, format: RailFormat) {
+  try { localStorage.removeItem(key(subjectId, format)); } catch { /* 못 지워도 다음에 또 옮기지 않는다(계정 줄이 있으면 버림) */ }
 }
 
-/** 📒 오답노트 판에서 고른 범위 — 과목마다 (처음엔 보던 장, 다음부턴 지난 값) */
+/** 📒 오답노트 판에서 고른 범위 — 과목마다 이 브라우저에 (처음엔 보던 장, 다음부턴 지난 값). 처음 값일 뿐이라 계정에 두지 않는다(Lead 2026-11-27) */
 const notesKey = (subjectId: Id) => `wingwing.notesScope.${subjectId}`;
 export function loadNotesScope(subjectId: Id): Id[] | null {
   try {
