@@ -16,6 +16,7 @@ import { appendFig, figKeys, fromEditable, insertAt, label, toEditable, withLoos
 import { useImageDrop } from '../images';
 import { Button, Markdown, Modal, useToast } from '../../../ui';
 import { PEN_COLORS, PEN_COLOR_LABEL } from './pen';
+import { tapHandlers } from './noteTap';
 import { DRAFT_ID, bringNoteToFront, clearNoteEditing, endNoteDraft, setNoteEditing, toggleNotes, forgetNoteUi, getNoteDraft, patchNoteDraft, rememberColor, setNoteUi, type NoteDraft } from './noteStore';
 
 /** 한 포스트잇에 붙일 수 있는 그림 수 (서버·DB와 같은 값) */
@@ -239,11 +240,14 @@ function CardShell({ uiId, noteId, color, place, editing, over, dropHandlers, to
   );
 }
 
-/** 종이 부분: 보기 ↔ 고치기. 보기에서 누르거나 Enter면 고친다 */
+/**
+ * 종이 부분: 보기 ↔ 고치기. 보기에서 짧게 누르거나 Enter면 고친다.
+ * 짧게 누름은 pointer로 판정한다(noteTap) — 끌어 글자를 고르거나 길게 누르면 고치지 않고, 어딘가 남은 글자 고르기는 상관없다
+ */
 function Paper({ editing, onEdit, children }: { editing: boolean; onEdit: () => void; children: ReactNode }) {
   return (
     <div className="nc-body" tabIndex={editing ? -1 : 0} aria-label={editing ? undefined : '누르면 고쳐요'}
-      onClick={() => { if (!editing && !window.getSelection()?.toString()) onEdit(); }}
+      {...tapHandlers<HTMLDivElement>(() => { if (!editing) onEdit(); }, 'click')}
       onKeyDown={(e) => { if (!editing && e.key === 'Enter' && e.target === e.currentTarget) { e.preventDefault(); onEdit(); } }}>
       {children}
     </div>
