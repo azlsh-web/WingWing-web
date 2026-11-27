@@ -1,113 +1,95 @@
-.home { display: grid; grid-template-columns: 240px minmax(0, 1fr) minmax(320px, 440px); grid-template-rows: var(--header-height) 1fr; height: 100%; }
-/* 3열 자리는 늘 비워 둔다 — 🪄·통계가 열려도 2열 폭이 그대로 (학습 화면 3열과 같은 원리) */
-/* 3열: 🪄 마술봉 / 📊 통계 — 과목 화면 3열과 같은 자리 */
-.home-col3 { border-left: 1px solid var(--color-border); padding: var(--space-4); background: var(--pane-bg); overflow-y: auto; min-height: 0; }
-.st-close { margin-left: auto; border: 0; background: none; cursor: pointer; font-size: var(--text-md); color: var(--color-text-muted); padding: 4px 8px; border-radius: var(--radius); }
-.st-close:hover { background: var(--color-surface); }
-/* 카드 오른쪽 위 동그란 아이콘 버튼 (🪄 📊) */
-/* 아이콘 버튼은 동그라미로 감싸지 않는다: 평소엔 아이콘만, 올리거나 켜졌을 때만 옅은 네모 바탕 */
-.icon-btn { position: relative; display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: var(--radius); background: none; cursor: pointer; font-size: 17px; }
-.icon-btn:hover, .icon-btn.on { background: var(--color-accent-soft); }
-.home-main, .home-side { overflow-y: auto; min-height: 0; }
-.home-top { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--space-4); padding: 0 var(--space-6); border-bottom: 1px solid var(--color-border); background: var(--bar-bg); }
+/* ── 홈: 맨 위 작은 흐린 학기 글자 + 과목만 (2026-11-27, 설계 지도 H0~H3) ─────────── */
+/* 바탕은 비워 둔다 — 테마 풍경이 그대로 보이게. 아래쪽 빈 곳은 나중에 놀이 자리 */
+.home { min-height: 100%; box-sizing: border-box; display: flex; flex-direction: column; padding: var(--space-5) var(--space-8) var(--space-8); }
 
-.home-side { border-right: 1px solid var(--color-border); padding: var(--space-5) var(--space-3); display: flex; flex-direction: column; gap: var(--space-2); background: var(--pane-bg); }
-.side-title { margin: 0 var(--space-2); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.04em; color: var(--color-text-muted); }
-.side-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-.side-list button { width: 100%; display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2); border: 0; border-radius: var(--radius); background: none; cursor: pointer; text-align: left; font-weight: 600; font-size: var(--text-sm); }
-.side-list button:hover { background: var(--color-surface); }
-.side-list button.on { background: var(--color-surface); box-shadow: inset 3px 0 0 var(--color-accent); }
-.side-name { flex: 1; display: flex; align-items: center; gap: var(--space-2); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.side-count { min-width: 20px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--color-warn-soft); color: var(--color-warn); font-size: 11px; text-align: center; }
-.side-add { justify-content: flex-start; margin-top: auto; }
-.side-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 28px; }
-.side-edit { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: var(--radius); background: none; cursor: pointer; color: var(--color-text-muted); }
-.side-edit:hover { background: var(--color-surface); color: var(--color-text); }
-.side-list li { display: flex; align-items: center; gap: 2px; }
-.side-list li > button:first-child { flex: 1; min-width: 0; }
-.side-list .side-del { flex: none; width: 32px; justify-content: center; color: var(--color-danger); }
+/* 학기: 작은 흐린 글자, ‹ ›로 한 학기씩. 넘길 학기가 없는 쪽 화살표는 자리만 남기고 숨긴다 */
+.home-term { display: flex; align-items: center; gap: var(--space-1); color: var(--color-text-muted); font-size: var(--text-xs); }
+/* PC: 학기 글자를 첫 카드 왼쪽 끝과 맞춘다(카드 줄 왼쪽에 ‹ 자리가 있어서) */
+@media (min-width: 761px) { .home-term { padding-left: var(--space-4); } }
+.term-step { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--radius); background: none; color: inherit; cursor: pointer; }
+.term-step:hover:not(:disabled), .term-step:focus-visible { background: var(--color-surface-2); color: var(--color-text); }
+.term-step:disabled { visibility: hidden; }
 
-.home-main { padding: var(--space-6) var(--space-8); width: 100%; display: grid; gap: var(--space-4); align-content: start; }
-.home-empty { padding: var(--space-8); border: 1px dashed var(--color-border-strong); border-radius: var(--radius-lg); text-align: center; display: grid; justify-items: center; gap: var(--space-2); }
-.home-empty h2 { margin: 0; }
+.home-main { margin-top: var(--space-6); min-width: 0; }
+.home-empty { margin: 18vh auto 0; display: grid; justify-items: center; gap: var(--space-3); color: var(--color-text-muted); text-align: center; }
+.home-empty p { margin: 0; }
+.home-add { display: inline-flex; align-items: center; gap: var(--space-1); padding: var(--space-2) var(--space-4); border: 0; border-radius: var(--radius); background: var(--color-accent); color: var(--color-accent-contrast); font: inherit; font-weight: 700; cursor: pointer; }
+.home-add:hover { background: var(--color-accent-hover); }
 
-.live { display: flex; align-items: stretch; gap: var(--space-2); }
-@keyframes live-pulse { 0% { box-shadow: 0 0 0 0 var(--color-live-pulse); } 70% { box-shadow: 0 0 0 8px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
-.mg-card { padding: var(--space-4) var(--space-5); border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); }
-.mg-head { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
-.mg-head h2 { margin: 0; font-size: var(--text-lg); }
-.mg-spacer { margin-left: auto; }
-.mg-edit { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: var(--radius); background: none; color: var(--color-text-muted); cursor: pointer; }
-.mg-edit:hover { background: var(--color-surface-2); color: var(--color-text); }
-.mg-card.picked { border-color: var(--color-accent); }
-.mg-card.flash { animation: mg-flash 1.4s ease-out; }
-@keyframes mg-flash { 0% { box-shadow: 0 0 0 4px var(--color-accent-soft); background: var(--color-accent-soft); } 100% { box-shadow: 0 0 0 0 transparent; background: var(--color-surface); } }
-.mg-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-items: center; margin-top: var(--space-3); }
-.icon-btn.primary { color: var(--color-accent); }
-.icon-btn.primary:hover { background: var(--color-accent-soft); }
-@media (max-width: 720px) { .mg-body { grid-template-columns: 1fr; } }
+/* PC: 가로 한 줄 카드, 넘칠 때만 양옆 ‹ › */
+.hs-wrap { display: flex; align-items: center; gap: var(--space-2); }
+.hs-arrow { flex: none; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--radius-pill); background: none; color: var(--color-text-muted); cursor: pointer; }
+.hs-arrow:hover:not(:disabled), .hs-arrow:focus-visible { background: var(--color-surface-2); color: var(--color-text); }
+.hs-arrow:disabled { visibility: hidden; }
+.hs-list { flex: 1; min-width: 0; list-style: none; margin: 0; padding: var(--space-2) var(--space-1) var(--space-4); display: flex; gap: var(--space-4); overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: var(--space-1); }
+.hs-item { position: relative; flex: none; width: 208px; scroll-snap-align: start; }
+.hs-open { width: 100%; height: 100%; display: flex; flex-direction: column; padding: 0; border: 0; border-radius: var(--radius-lg); overflow: hidden; background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-card); cursor: pointer; text-align: left; font: inherit; transition: transform 0.12s, box-shadow 0.12s; }
+.hs-open:hover, .hs-open:focus-visible { transform: translateY(-2px); box-shadow: var(--shadow-floating); }
+.hs-band { flex: none; height: 64px; background: linear-gradient(135deg, var(--color-accent-soft), var(--color-select-soft)); }
+.hs-body { display: grid; gap: var(--space-half); align-content: start; min-height: 64px; padding: var(--space-3) var(--space-4) var(--space-4); }
+.hs-name { display: flex; align-items: center; gap: var(--space-2); font-weight: 700; line-height: 1.35; min-width: 0; }
+.hs-name > span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.hs-sched { font-size: var(--text-xs); color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hs-play { position: absolute; right: var(--space-3); bottom: var(--space-3); display: grid; color: var(--color-accent); opacity: 0; transition: opacity 0.12s; pointer-events: none; }
+.hs-open:hover .hs-play, .hs-open:focus-visible .hs-play { opacity: 1; }
+/* 빨간 점 = 지금 수업 중 */
+.hs-live { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--color-danger); animation: hs-pulse 1.6s infinite; }
+@keyframes hs-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-danger) 45%, transparent); } 70% { box-shadow: 0 0 0 7px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+@media (prefers-reduced-motion: reduce) { .hs-live { animation: none; } .hs-open { transition: none; } }
+/* ✎ 내 과목만. 할 일(녹음 시작 확인 · 넣을 전사본)이 있으면 주황 점 */
+.hs-edit { position: absolute; top: var(--space-2); right: var(--space-2); display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--radius); background: none; color: var(--color-text-muted); cursor: pointer; }
+.hs-edit:hover, .hs-edit:focus-visible { background: var(--color-surface); color: var(--color-text); }
+.hs-todo { position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: var(--color-warn); }
+/* ＋ 과목 추가: 줄 맨 끝, 테두리 없이 흐린 글자 */
+.hs-add-item { width: 120px; }
+.hs-add { width: 100%; height: 100%; min-height: 128px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-1); padding: 0; border: 0; border-radius: var(--radius-lg); background: none; color: var(--color-text-muted); cursor: pointer; font: inherit; font-size: var(--text-sm); }
+.hs-add:hover, .hs-add:focus-visible { background: var(--color-surface-2); color: var(--color-text); }
 
-.hf { display: grid; gap: var(--space-4); }
-.hf fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: var(--space-4); }
-.hf-sec { display: grid; gap: var(--space-2); }
-.hf-head { display: flex; align-items: center; gap: var(--space-1); }
-.hf-add.ui-button { width: 28px; min-height: 28px; padding: 0; border: 1px solid var(--color-border); color: var(--color-text); }
-.hf-head h3 { margin: 0; font-size: var(--text-md); }
-.hf-help { margin: 0; font-size: var(--text-xs); color: var(--color-text-muted); }
-.hf-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
-.hf-row select, .hf-row input, .hf-exam input, .hf-exam select { padding: var(--space-1) var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); }
-.hf-exam-label { width: 36px; font-size: var(--text-sm); }
-.hf-tbd { display: inline-flex; align-items: center; gap: 4px; font-size: var(--text-sm); color: var(--color-text-muted); cursor: pointer; white-space: nowrap; }
-.hf-days { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--radius); background: var(--color-bg); border: 1px solid var(--color-border); }
-.hf-days button { width: 32px; height: 30px; border: 0; border-radius: 6px; background: none; cursor: pointer; font-size: var(--text-sm); font-weight: 700; color: var(--color-text-muted); }
-.hf-days button[aria-pressed='true'] { background: var(--color-accent); color: var(--color-accent-contrast); }
-.hf-row-del { margin-left: auto; }
-.hf-error { color: var(--color-danger); margin: 0; font-size: var(--text-sm); }
-
+/* 폰: 세로 목록 (같은 줄을 모양만 바꾼다) */
 @media (max-width: 760px) {
-  .home { grid-template-columns: 1fr; }
-  .home-side { border-right: 0; border-bottom: 1px solid var(--color-border); }
-  .home-main { padding: var(--space-4); }
+  .home { padding: var(--space-4) var(--space-4) var(--space-8); }
+  .home-main { margin-top: var(--space-3); }
+  .home-empty { margin-top: 24vh; }
+  .hs-arrow { display: none; }
+  .hs-list { flex-direction: column; gap: var(--space-1); padding: 0; overflow: visible; scroll-snap-type: none; }
+  .hs-item { width: auto; display: flex; align-items: center; gap: var(--space-1); }
+  .hs-open { flex: 1; min-width: 0; flex-direction: row; align-items: center; gap: var(--space-2); min-height: 56px; padding: var(--space-2); border-radius: var(--radius); background: none; box-shadow: none; }
+  .hs-open:hover, .hs-open:focus-visible { transform: none; box-shadow: none; background: var(--color-surface); }
+  .hs-band { display: none; }
+  .hs-body { flex: 1; min-width: 0; min-height: 0; padding: 0; }
+  .hs-play { position: static; opacity: 0.6; flex: none; }
+  .hs-edit { position: relative; top: auto; right: auto; flex: none; width: 40px; height: 40px; }
+  .hs-add-item { width: auto; }
+  .hs-add { min-height: 48px; flex-direction: row; justify-content: flex-start; gap: var(--space-2); padding: var(--space-2); border-radius: var(--radius); }
 }
 
-/* 수정 버튼은 마우스를 올릴 때만 (키보드로 가면 보인다) */
-.mg-edit, .side-edit { opacity: 0; transition: opacity 0.12s; }
-.mg-card:hover .mg-edit, .mg-edit:focus-visible, .home-side:hover .side-edit, .side-edit:focus-visible { opacity: 1; }
-.ui-modal:has(.hf) { width: min(920px, calc(100vw - 32px)); max-width: none; }
-
-/* ── 1단계 확정 (2026-11-11) ─────────────────────────── */
-/* 맨 위: 학기 선택 */
-
-/* 1열: 이름 앞 고정 상태 점 · 이름 한 줄 말줄임 · 오른쪽 전사본 대기 수 */
-.side-list li { display: flex; align-items: center; gap: 2px; border-radius: var(--radius); }
-.side-list li.dragging { background: var(--color-surface); box-shadow: var(--shadow-floating); position: relative; z-index: 1; }
-.side-list.sorting, .side-list.sorting * { cursor: grabbing !important; user-select: none; }
-.side-list li { transition: background 0.12s; }
-.side-row { flex: 1; min-width: 0; display: grid !important; grid-template-columns: 10px minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); }
-.side-row .side-name { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.side-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-.side-dot.live { background: var(--color-live); animation: live-pulse 1.6s infinite; }
-.side-dot.wait { background: var(--color-warn); }
-.side-count { font-style: normal; font-weight: 700; }
-.side-grip { flex: none; width: 22px !important; padding: 4px 0 !important; justify-content: center; color: var(--color-text-muted); cursor: grab; touch-action: none; }
-
-/* 2열 카드 */
-.mg-card { scroll-margin-top: var(--space-4); }
-.mg-head h2 { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mg-line { margin: var(--space-1) 0 0; font-size: var(--text-sm); color: var(--color-text-muted); }
+/* ── ✎ 과목 관리 판 (SubjectCard) ─────────────────────────────── */
+/* 판 너비는 안에 든 것만큼: 날짜를 누르면 오른쪽에 그 날 하루가 붙는다 */
+.ui-modal:has(.mg-panel) { width: fit-content; max-width: min(780px, 94vw); }
+.mg-head { display: flex; align-items: center; gap: var(--space-1); flex-wrap: wrap; }
+.mg-order { display: inline-flex; }
+.mg-edit { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--radius); background: none; color: var(--color-text-muted); cursor: pointer; font-size: 16px; }
+.mg-edit:hover:not(:disabled), .mg-edit:focus-visible { background: var(--color-surface-2); color: var(--color-text); }
+.mg-edit:disabled { opacity: 0.3; cursor: default; }
+.mg-del:hover:not(:disabled) { color: var(--color-danger); }
+.mg-panel { display: grid; grid-template-columns: 280px; gap: var(--space-5); align-items: start; }
+.mg-panel.with-day { grid-template-columns: 280px minmax(300px, 1fr); }
+.mg-line { margin: 0 0 var(--space-3); font-size: var(--text-sm); color: var(--color-text-muted); }
 .mg-dday { color: var(--color-danger); }
-.mg-body { grid-template-columns: 260px minmax(0, 1fr); align-items: start; }
-.mg-card.flash { animation: mg-flash 1.4s ease-out; }
+@media (max-width: 760px) {
+  .ui-modal:has(.mg-panel) { width: 100%; }
+  .mg-panel, .mg-panel.with-day { grid-template-columns: minmax(0, 1fr); }
+}
 
-/* 🎙 녹음 알림 버튼 */
-.rec-btn { border: 1px solid var(--color-live); color: var(--color-live); background: var(--color-surface); border-radius: var(--radius-pill); padding: 5px 12px; font-weight: 700; font-size: var(--text-xs); cursor: pointer; white-space: nowrap; }
-.rec-btn.on { background: var(--color-live); color: var(--color-surface); }
-.rec-btn.wait { border-color: var(--color-warn); color: var(--color-warn); }
+/* 🎙 녹음 알림 버튼 — 테두리 없이 바탕색으로 */
+.rec-btn { margin-left: var(--space-2); border: 0; border-radius: var(--radius-pill); padding: 5px 12px; background: var(--color-danger-soft); color: var(--color-danger); font: inherit; font-weight: 700; font-size: var(--text-xs); cursor: pointer; white-space: nowrap; }
+.rec-btn.on { background: var(--color-danger); color: var(--color-surface); }
+.rec-btn.wait { background: var(--color-warn-soft); color: var(--color-warn); }
 .rec-btn.blink { animation: rec-blink 1.4s ease-in-out infinite; }
 @keyframes rec-blink { 50% { opacity: 0.45; } }
-@media (prefers-reduced-motion: reduce) { .rec-btn.blink, .side-dot.live { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .rec-btn.blink { animation: none; } }
 
-/* 한 달 달력: 수업일(테두리) · 할 일(주황) · 휴강(취소선) · 시험(빨강 + D-day) */
+/* 한 달 달력: 수업일(테두리) · 할 일(주황) · 녹음본 들어옴(초록) · 휴강(취소선) · 시험(빨강 + D-day) */
 .cal { display: grid; gap: 4px; font-size: var(--text-xs); }
 .cal-head { display: flex; align-items: center; justify-content: center; gap: var(--space-2); font-weight: 700; }
 .cal-head button { display: grid; place-items: center; width: 22px; height: 22px; border: 0; border-radius: 6px; background: none; cursor: pointer; color: var(--color-text-muted); }
@@ -126,10 +108,7 @@
 .cal-day.today span { text-decoration: underline; text-underline-offset: 2px; }
 .cal-day.sel { outline: 2px solid var(--color-text); outline-offset: -1px; }
 
-/* 3열: 평소 비어 있고 배경은 같게 — 뒤 풍경이 그대로 보이게 */
-.home-col3 { background: transparent !important; }
-/* ⚙️ 설정이 열리면 학습 화면 3열과 같은 바탕 (같은 패널이 같은 모양으로 보이게) */
-.home-col3:has(.set-panel-wrap) { background: var(--pane-bg) !important; }
+/* 그 날 하루 (DayPanel) */
 .panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-3); }
 .panel-x { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: var(--radius); background: none; cursor: pointer; color: var(--color-text-muted); }
 .panel-x:hover { background: var(--color-surface-2); }
@@ -144,69 +123,30 @@
 .day-time { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .link { border: 0; background: none; padding: 0; color: var(--color-accent); cursor: pointer; font: inherit; font-size: var(--text-xs); text-decoration: underline; text-underline-offset: 2px; }
 
-/* 과목 정보 */
+/* ── 과목 만들기 · 정보 고치기 (SubjectForm) ─────────────────────── */
+.ui-modal:has(.hf) { width: min(920px, calc(100vw - 32px)); max-width: none; }
+.hf { display: grid; gap: var(--space-4); }
+.hf fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: var(--space-4); }
+.hf-sec { display: grid; gap: var(--space-2); }
+.hf-head { display: flex; align-items: center; gap: var(--space-1); }
+/* 버튼은 테두리 없이 옅은 바탕 */
+.hf-add.ui-button { width: 28px; min-height: 28px; padding: 0; border: 0; background: var(--color-surface-2); color: var(--color-text); }
+.hf-head h3 { margin: 0; font-size: var(--text-md); }
+.hf-help { margin: 0; font-size: var(--text-xs); color: var(--color-text-muted); }
+.hf-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.hf-row select, .hf-row input, .hf-exam input, .hf-exam select { padding: var(--space-1) var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); }
+.hf-exam-label { width: 36px; font-size: var(--text-sm); }
+.hf-tbd { display: inline-flex; align-items: center; gap: 4px; font-size: var(--text-sm); color: var(--color-text-muted); cursor: pointer; white-space: nowrap; }
+.hf-days { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--radius); background: var(--color-bg); border: 1px solid var(--color-border); }
+.hf-days button { width: 32px; height: 30px; border: 0; border-radius: 6px; background: none; cursor: pointer; font-size: var(--text-sm); font-weight: 700; color: var(--color-text-muted); }
+.hf-days button[aria-pressed='true'] { background: var(--color-accent); color: var(--color-accent-contrast); }
+.hf-row-del { margin-left: auto; }
+.hf-error { color: var(--color-danger); margin: 0; font-size: var(--text-sm); }
 .hf-short { width: 150px; }
 .hf-inline { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-sm); color: var(--color-text-muted); }
 .hf-exam-wrap { display: grid; gap: var(--space-1); }
-.hf-scope-btn { border: 1px solid var(--color-border); background: var(--color-surface); border-radius: var(--radius); padding: 3px 8px; cursor: pointer; font-size: var(--text-xs); color: var(--color-text); white-space: nowrap; }
+.hf-scope-btn { border: 0; background: var(--color-surface-2); border-radius: var(--radius); padding: 3px 8px; cursor: pointer; font-size: var(--text-xs); color: var(--color-text); white-space: nowrap; }
 .hf-scope { margin-left: 44px; padding: var(--space-2) var(--space-3); border: 1px dashed var(--color-border); border-radius: var(--radius); display: grid; gap: 2px; max-height: 220px; overflow-y: auto; }
-
-/* ❔ 사용법 다시 보기 */
-.home-spacer { flex: 1; }
-
-/* 1열 줄 맞춤: 상태 점이 없을 땐 자리도 비우지 않는다 — 이름이 "내 과목" 제목과 같은 선에서 시작 */
-.side-row { display: flex !important; align-items: center; gap: var(--space-2); }
-.side-row .side-name { flex: 1; min-width: 0; }
-.side-dot { flex: none; }
-
-/* 관리 모드가 아닐 때: 줄 하나가 입구. 올리면 수업 시간 · ▶ */
-.side-go { min-height: 40px; }
-.side-text { flex: 1; min-width: 0; display: grid; }
-.side-sched { font-weight: 400; font-size: var(--text-xs); color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-height: 0; opacity: 0; transition: max-height 0.15s, opacity 0.15s; }
-.side-play { flex: none; display: grid; place-items: center; width: 26px; height: 26px; color: var(--color-accent); opacity: 0; transition: opacity 0.12s; }
-.side-go:hover .side-sched, .side-go:focus-visible .side-sched { max-height: 1.6em; opacity: 1; }
-.side-go .side-play { opacity: 0.6; } /* ▶는 늘 보여 눌러도 되는 줄인 걸 알린다, 올리면 진하게 */
-.side-go:hover .side-play, .side-go:focus-visible .side-play { opacity: 1; }
-/* 마우스를 올릴 수 없는 화면(휴대폰)은 늘 보인다 */
-@media (hover: none) { .side-sched { max-height: none; opacity: 1; } .side-play { opacity: 1; } }
-
-.home-hint { margin: var(--space-8) auto 0; max-width: 420px; text-align: center; line-height: 1.7; }
-.home-hint p { margin: 0; }
-.home-hint-main { display: flex; align-items: center; justify-content: center; gap: var(--space-2); font-size: var(--text-lg); font-weight: 700; }
-.home-hint-arrow { color: var(--color-accent); font-size: 1.4em; line-height: 1; }
-.home-hint .narrow { display: none; }
-.home-soon { margin-top: var(--space-6) !important; font-size: var(--text-sm); }
-/* 좁은 화면은 과목 목록이 위에 온다 */
-@media (max-width: 760px) { .home-hint .wide { display: none; } .home-hint .narrow { display: inline; } }
-
-/* 폰(좁은 화면) — 장면 판의 A·B·F */
-@media (max-width: 760px) {
-  /* B 1열은 과목 줄 높이만큼, 안내는 바로 아래 */
-  .home { grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--header-height) auto auto; height: auto; min-height: 100%; }
-  .home-side { padding: var(--space-3); overflow: visible; }
-  .side-add { margin-top: var(--space-2); }
-  .home-hint { margin-top: var(--space-4); }
-  /* A 머리줄 한 줄: 간격 줄이고 ✨는 아이콘만 */
-  .home-top { gap: var(--space-2); padding: 0 var(--space-3); }
-  /* F 관리 모드 과목 카드: 넘치지 않게 */
-  .mg-card { min-width: 0; padding: var(--space-3); }
-  .mg-head h2 { flex: 1 1 100%; min-width: 0; overflow-wrap: anywhere; }
-  .mg-head .mg-spacer { display: none; }
-}
-
-/* ⚙️ 설정 버튼(❔ 옆)과 3열 설정 패널 */
-.home-homebtn { display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: var(--radius); background: none; color: var(--color-text-muted); cursor: pointer; }
-.home-homebtn:hover { background: var(--color-surface-2); color: var(--color-text); }
-.home-gear { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: var(--radius); background: none; color: inherit; cursor: pointer; }
-.home-gear:hover, .home-gear.on { background: var(--color-accent-soft); }
-@media (max-width: 760px) {
-  /* 폰: 3열은 열렸을 때만 아래 시트 */
-  .home-col3 { display: none; }
-  .home-col3.sheet { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; max-height: 86vh; border: 1px solid var(--color-border); border-bottom: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; box-shadow: var(--shadow-sheet); padding: var(--space-4) var(--space-3) calc(var(--space-4) + env(safe-area-inset-bottom, 0px)); }
-  /* 폰 시트는 화면 위에 뜨니 비치지 않게 */
-  .home-col3.sheet { background: var(--color-bg) !important; }
-  .home-col3.sheet:has(.set-panel-wrap) { background: var(--color-surface-2) !important; }
-}
-/* 과목 정보 고치기: 공개·친구 펜 (내 과목만) */
+/* 공개 · 친구 펜 (내 과목만) */
 .hf-check { display: flex; align-items: flex-start; gap: var(--space-2); font-size: var(--text-sm); cursor: pointer; }
 .hf-check input { margin-top: 3px; }

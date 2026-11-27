@@ -1,23 +1,21 @@
 /**
- * 홈 2열 과목 카드 (한 줄에 하나, 1열 순서대로).
- *   1줄: 과목명 · ✏️(마우스 올리면) · 할 일이 있을 때만 🎙 · ▶ 학습 시작
- *   2줄: 수업일 · 가장 가까운 시험 D-day
- *   3줄: 한 달 달력(일정 관리: 수업일 · 할 일 · 휴강 · 시험). 자료 넣기·반영은 관리 화면의 🪄에서
- * 학습 통계는 나중에 (지금은 자료를 받아 구조에 맞게 보여 주는 데 집중).
+ * ✎ 과목 관리 판 — 홈 카드의 ✎(내 과목만)를 누르면 뜨는 팝업, 바깥을 누르면 닫힌다 (사용자 2026-11-27).
+ *   머리줄: 과목 이름 · 🪄 마술봉 · 과목 정보 고치기 · 순서 ‹ › · 🗑 지우기 · 할 일이 있을 때만 🎙
+ *   그 아래: 수업 시간 · 가장 가까운 시험 D-day, 한 달 달력(수업일 · 할 일 · 휴강 · 시험)
+ *   날짜를 누르면 판 오른쪽(폰은 달력 아래)에 그 날 하루(DayPanel)
+ * 예전 홈 2열 과목 카드 · 관리 모드를 이 판 하나로 옮겼다. 할 일은 글 목록이 아니라 달력 칸 색으로만.
  * 🎙는 녹음 앱을 켜는 걸 잊지 않게 하는 버튼: 수업 15분 전부터 깜빡 → "녹음 시작했어요" → 끝나면 "전사본 넣기 N".
  */
 import { useState } from 'react';
-import { ChevronLeft, ChevronRight, Pencil, Play } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pencil, Trash2 } from 'lucide-react';
 import type { HomeScreenProps } from '../../app/contracts';
 import { dday, isoDate, liveSession, nextExam, pendingTranscripts, sessionTodo, sessionsBetween, termRange } from '../../core';
 import { useData, useRefreshSubject } from '../../data/DataProvider';
 import type { IsoDate, SubjectSnapshot } from '../../types/schema';
-import { useToast } from '../../ui';
+import { Modal, useToast } from '../../ui';
+import { DayPanel } from './DayPanel';
 import { SubjectForm } from './SubjectForm';
 import { DAYS, scheduleText } from './labels';
-
-/** 3열: 그 날 하루 · ⚙️ 설정(과목 없음, subjectId 빈 값) */
-export type HomeSide = { kind: 'day' | 'settings'; subjectId: string; date?: IsoDate } | null;
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -96,37 +94,53 @@ function RecordButton({ snap, now, onDay }: { snap: SubjectSnapshot; now: Date; 
   return null;
 }
 
-export function SubjectCard({ snap, now, side, onSide, onOpen, onMagic, flash, canEdit = true }: {
-  snap: SubjectSnapshot; now: Date; side: HomeSide; onSide: (s: HomeSide) => void; onOpen: HomeScreenProps['onOpen']; flash: boolean;
-  /** 🪄 마술봉 (내 과목만) */
-  onMagic?: HomeScreenProps['onMagic'];
-  /** 열람자는 보기만: ✏️·🎙 없음, 달력 날짜는 눌러도 열지 않는다 */
-  canEdit?: boolean;
+export function SubjectCard({ snap, now, onClose, onMagic, onMove, canPrev, canNext, onDelete }: {
+  snap: SubjectSnapshot; now: Date; onClose: () => void;
+  /** 🪄 마술봉 */
+  onMagic: HomeScreenProps['onMagic'];
+  /** 순서 ‹ ›: 내 과목끼리 한 칸 앞(-1) · 뒤(1) */
+  onMove: (dir: -1 | 1) => void; canPrev: boolean; canNext: boolean;
+  /** 🗑 — 묻는 창은 홈이 띄운다 */
+  onDelete: () => void;
 }) {
   const [editing, setEditing] = useState(false);
+  const [day, setDay] = useState<IsoDate | null>(null);
   const subjectId = snap.subject.id;
+  const name = snap.subject.name;
   const exam = nextExam(snap.exams, now);
   const dd = exam ? dday(exam, now) : null;
-  const openDay = (date: IsoDate) => canEdit && onSide(side?.kind === 'day' && side.subjectId === subjectId && side.date === date ? null : { kind: 'day', subjectId, date });
+  const openDay = (date: IsoDate) => setDay((d) => (d === date ? null : date));
 
+  const actions = (
+    <div className="mg-head">
+      <button className="mg-edit" onClick={() => onMagic(subjectId)} aria-label="🪄 마술봉" title="🪄 마술봉 — 자료를 넣고 AI로 채우기"><span aria-hidden>🪄</span></button>
+      <button className="mg-edit" onClick={() => setEditing(true)} aria-label="과목 정보 고치기" title="과목 정보 고치기"><Pencil size={15} aria-hidden /></button>
+      <span className="mg-order">
+        <button className="mg-edit" disabled={!canPrev} onClick={() => onMove(-1)} aria-label="순서 앞으로" title="순서 앞으로"><ChevronLeft size={16} aria-hidden /></button>
+        <button className="mg-edit" disabled={!canNext} onClick={() => onMove(1)} aria-label="순서 뒤로" title="순서 뒤로"><ChevronRight size={16} aria-hidden /></button>
+      </span>
+      <button className="mg-edit mg-del" onClick={onDelete} aria-label={`${name} 지우기`} title="과목 지우기"><Trash2 size={15} aria-hidden /></button>
+      {/* 그 날 하루가 열려 있으면 거기에 같은 버튼이 있다 */}
+      {!day && <RecordButton snap={snap} now={now} onDay={openDay} />}
+    </div>
+  );
+
+  // 과목 정보 고치기 창은 판 밖(형제)에 둔다 — 안에 두면 그 창을 닫을 때 판도 같이 닫힌다(dialog close가 위로 전해짐)
   return (
-    <section id={`card-${subjectId}`} className={`mg-card ${flash ? 'flash' : ''}`} aria-label={snap.subject.name}>
-      <header className="mg-head">
-        <h2 title={snap.subject.name}>{snap.subject.name}</h2>
-        {canEdit && <button className="mg-edit" onClick={() => setEditing(true)} aria-label="과목 정보 고치기" title="과목 정보 고치기"><Pencil size={15} aria-hidden /></button>}
-        {canEdit && onMagic && <button className="mg-edit" onClick={() => onMagic(subjectId)} aria-label="🪄 마술봉" title="🪄 마술봉 — 자료를 넣고 AI로 채우기"><span aria-hidden>🪄</span></button>}
-        <span className="mg-spacer" />
-        {canEdit && <RecordButton snap={snap} now={now} onDay={openDay} />}
-        <button className="icon-btn primary" onClick={() => onOpen({ subjectId })} aria-label="학습 시작" title="학습 시작"><Play size={16} aria-hidden /></button>
-      </header>
-      <p className="mg-line">
-        {scheduleText(snap.subject.schedule) || '수업 시간 없음'}
-        {exam && <> · <b className="mg-dday">{exam.name} {dd === null ? '날짜 미정' : dd === 0 ? 'D-DAY' : `D-${dd}`}</b></>}
-      </p>
-      <div className="mg-body">
-        <MonthCalendar snap={snap} now={now} selected={side?.kind === 'day' && side.subjectId === subjectId ? side.date : undefined} onDay={openDay} canEdit={canEdit} />
-      </div>
+    <>
+      <Modal open title={name} onClose={onClose} aside={actions}>
+        <div className={`mg-panel ${day ? 'with-day' : ''}`}>
+          <div className="mg-main">
+            <p className="mg-line">
+              {scheduleText(snap.subject.schedule) || '수업 시간 없음'}
+              {exam && <> · <b className="mg-dday">{exam.name} {dd === null ? '날짜 미정' : dd === 0 ? 'D-DAY' : `D-${dd}`}</b></>}
+            </p>
+            <MonthCalendar snap={snap} now={now} selected={day ?? undefined} onDay={openDay} canEdit />
+          </div>
+          {day && <DayPanel key={day} snap={snap} date={day} now={now} onClose={() => setDay(null)} />}
+        </div>
+      </Modal>
       {editing && <SubjectForm snap={snap} onClose={() => setEditing(false)} />}
-    </section>
+    </>
   );
 }
