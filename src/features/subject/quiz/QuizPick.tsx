@@ -1,105 +1,151 @@
 /**
- * 문제 패널 (설계 지도 F3 · F4, 사용자 2026-11-27) — 왼쪽 줄 OX · 3지 · 5지를 누르면 뜬다. 유형은 누른 버튼이 정한다('All' 없음).
- * 줄: ▶ 이어서(있으면) → 범위 → 문제집(공식 · 친구 · 내 것 · ＋) → 묶음(안 푼 · X · ★ · 모두) → 방식(클로즈북 · 오픈북) + ▶ 시작.
- * 하나를 고르면 바로 아래 줄이 펼쳐진다. 고른 값은 부르는 쪽이 기억해(유형마다 · 과목마다) 두 번째부터는 다 펼쳐진 채 뜬다.
- * 0개인 문제집 · 묶음은 흐리고, 기억한 값이 0개가 되면 그 아래 줄은 접힌다. 시작은 판 안 버튼 — 펫쌤 확인 팝업은 없다.
+ * 문제 고르기 — 왼쪽 줄 OX · 3지 · 5지를 누르면 뜬다. 유형은 누른 버튼이 정하니 묻지 않는다('All' 없음).
+ * 예전 ⚔️ 고르기와 같은 모양(사용자 2026-11-27): 맨 위 세 칸 단계표 + 한 화면에 하나씩
+ *   ① 범위 → ② 문제집(공식 · 친구 · 내 것 + 내 문제 만들기) → ③ 도전(안 푼 · X · ★ · 모두) → 펫쌤 "도전!" 팝업에서 [클로즈북 | 오픈북] 고르고 [시작].
+ * 늘 ① 범위부터 연다. 처음엔 보던 장이 골라진 채, 다음부터는 지난번에 고른 값(유형마다 · 과목마다 기억)이 골라진 채.
+ * 그 위에 ▶ 이어 풀기(이 유형에서 풀던 것) — 있을 때만. 누르면 같은 펫쌤 팝업을 거친다.
  */
-import { useEffect, useRef } from 'react';
-import { Play, Plus } from 'lucide-react';
-import { unitsInScope } from '../../../core';
-import type { Id, SubjectSnapshot, TreeNode } from '../../../types/schema';
-import { QUIZ_FORMAT_LABEL } from '../../../types/schema';
-import { TreeCheck } from '../../../ui';
+import { useState } from 'react';
+import { ArrowLeft, Play, Plus } from 'lucide-react';
+import { quizBuckets, unitsInScope } from '../../../core';
+import type { Id, PetVoice, SubjectSnapshot, TreeNode } from '../../../types/schema';
+import { DEFAULT_VOICE, QUIZ_FORMAT_LABEL } from '../../../types/schema';
+import { Button, Modal, OnOff, TreeCheck } from '../../../ui';
+import { PetFace } from '../notes/Pet';
+import { PETS } from '../notes/pets';
+import { useSubjectView } from '../notes/view';
 import type { RailFormat } from '../railFormat';
 import { BOOKS, BUCKETS, bookBuckets, bucketCount, type Book, type Bucket } from './books';
+import { FormatIcon } from './FormatIcon';
 import type { PickMemory } from './pickMemory';
 import { useSolveFocus } from './useSolveFocus';
 import './QuizPick.css';
 
-/** 고른 값이 시작할 수 있는 모양이면 그 값, 아니면 null */
+/** 시작할 수 있게 다 고른 값 */
 export type PickReady = { scopeIds: Id[]; book: Book; bucket: Bucket; openBook: boolean };
 
-export function QuizPick({ snap, tree, format, me, value, onChange, bookDefault, resume, onResume, onStart, onMake }: {
+type Step = 1 | 2 | 3;
+/** 팝업에서 쓰는 말: 안 푼 · 틀린 · ★ 표시한 · 모든 */
+const WHAT: Record<Bucket, string> = { unsolved: '안 푼', wrong: '틀린', bookmarked: '★ 표시한', all: '모든' };
+const bookLabel = (b: Book) => BOOKS.find((x) => x.id === b)?.label ?? '';
+// 펫쌤 말투대로 (딱쌤·다정쌤 존댓말, 야야쌤 반말)
+const ASK: Record<PetVoice, (what: string, n: number) => string> = {
+  ttak: (what, n) => `${what} 문제 ${n}개. 도전해 볼까요?`,
+  dajeong: (what, n) => `${what} 문제가 ${n}개 있어요. 같이 도전해 볼까요?`,
+  yaya: (what, n) => `${what} 문제 ${n}개! 도전해 볼래?`,
+};
+const ASK_RESUME: Record<PetVoice, (at: number, n: number) => string> = {
+  ttak: (at, n) => `${n}문제 중 ${at}번째부터 이어서 풀까요?`,
+  dajeong: (at, n) => `지난번에 ${n}문제 중 ${at}번째까지 왔어요. 이어서 풀어 볼까요?`,
+  yaya: (at, n) => `${n}문제 중 ${at}번째부터! 이어서 풀래?`,
+};
+
+export function QuizPick({ snap, tree, format, me, value, scopeTitle, onChange, bookDefault, resume, onResume, onStart, onMake }: {
   snap: SubjectSnapshot;
   tree: TreeNode[];
   format: RailFormat;
   me: Id | null;
-  /** 지금 고른 값 (처음 열면 범위 = 보던 장) */
+  /** 지금 골라진 값 (처음엔 범위 = 보던 장) */
   value: PickMemory;
+  /** 골라진 범위 이름 (단계표) */
+  scopeTitle: string;
   onChange: (next: PickMemory) => void;
-  /** 방식의 처음 값 — 다가오는 시험 설정 */
+  /** 팝업 [클로즈북 | 오픈북]의 처음 값 — 다가오는 시험 설정 */
   bookDefault: boolean;
-  /** 이 유형에서 풀던 것: 범위 이름 · 몇 번째(1부터) / 모두 */
-  resume?: { where: string; at: number; total: number };
-  onResume: () => void;
+  /** 이 유형에서 풀던 것: 범위 이름 · 문제집 · 몇 번째(1부터) / 모두 · 그때 풀이 방식 */
+  resume?: { where: string; book: Book; at: number; total: number; openBook: boolean };
+  onResume: (openBook: boolean) => void;
   onStart: (ready: PickReady) => void;
   /** ＋ 내 문제 만들기 (지금 범위 · 이 유형) */
   onMake: () => void;
 }) {
   const panel = useSolveFocus();
-  const scope = useRef<HTMLDivElement>(null);
-  const unitIds = value.scopeIds.length ? new Set(unitsInScope(tree, value.scopeIds).map((u) => u.id)) : null;
-  const count = (book: Book) => (unitIds ? bucketCount(bookBuckets(snap, unitIds, format, book, me), 'all') : 0);
-  // 기억한 값이라도 지금 0개면 고르지 않은 것으로 — 그 아래 줄은 접힌다
-  const book = value.book && unitIds && count(value.book) > 0 ? value.book : undefined;
-  const buckets = book && unitIds ? bookBuckets(snap, unitIds, format, book, me) : null;
-  const bucket = value.bucket && buckets && bucketCount(buckets, value.bucket) > 0 ? value.bucket : undefined;
-  const openBook = value.openBook ?? bookDefault;
-  const set = (patch: Partial<PickMemory>) => onChange({ ...value, ...patch });
-
-  // 처음 열 때 골라진 범위(보던 장)가 보이게 범위 칸 안에서만 굴린다
-  useEffect(() => {
-    const box = scope.current;
-    const on = box?.querySelector<HTMLInputElement>('input:checked, input:indeterminate');
-    if (box && on) box.scrollTop = Math.max(0, on.offsetTop - box.offsetTop - 8);
-  }, []);
-
+  const voice = useSubjectView().voice ?? DEFAULT_VOICE;
+  const [step, setStep] = useState<Step>(1);
+  const [ask, setAsk] = useState<{ book: Book; bucket: Bucket; n: number } | null>(null); // 시작 팝업
+  const [askResume, setAskResume] = useState(false);
+  const [open, setOpen] = useState(value.openBook ?? bookDefault);
+  const unitIds = value.scopeIds.length ? new Set(unitsInScope(tree, value.scopeIds).map((u) => u.id)) : undefined;
+  const all = unitIds ? quizBuckets(snap, unitIds, format) : null;
+  const total = all ? all.unsolved.length + all.wrong.length + all.correct.length : 0;
+  const count = (b: Book) => (unitIds ? bucketCount(bookBuckets(snap, unitIds, format, b, me), 'all') : 0);
+  const buckets = value.book && unitIds ? bookBuckets(snap, unitIds, format, value.book, me) : null;
   const name = QUIZ_FORMAT_LABEL[format];
-  return <section className="qk" aria-label={`${name} 문제 고르기`} ref={panel}>
-    {resume && <button type="button" className="qk-resume" onClick={onResume} aria-label={`이어서: ${resume.where} ${resume.total}문제 중 ${resume.at}번째부터`}>
-      <Play size={16} aria-hidden /><span>이어서</span><span className="qk-resume-where">{resume.where}</span><b>{resume.at}/{resume.total}</b>
+  // 팝업 간추림: 이어 풀기면 지난번 문제집, 아니면 지금 고른 것
+  const sumBook = askResume && resume ? bookLabel(resume.book) : ask ? bookLabel(ask.book) : '';
+  const closeAsk = () => { setAsk(null); setAskResume(false); };
+  function go() {
+    if (askResume) { onResume(open); return; }
+    if (!ask || !value.scopeIds.length) return;
+    onChange({ ...value, openBook: open }); // 다음에 팝업을 열면 이번 방식이 처음 값
+    onStart({ scopeIds: value.scopeIds, book: ask.book, bucket: ask.bucket, openBook: open });
+  }
+
+  // 단계표: 세 칸을 늘 보여 주고, 지나온 단계만 고른 것을 쓴다. 지나온 칸을 누르면 그 화면으로
+  const crumbs: { at: Step; name: string; value?: string }[] = [
+    { at: 1, name: '범위', value: step > 1 ? scopeTitle : undefined },
+    { at: 2, name: '문제집', value: step > 2 && value.book ? bookLabel(value.book) : undefined },
+    { at: 3, name: '도전', value: ask ? BUCKETS.find((x) => x.id === ask.bucket)?.label : undefined },
+  ];
+
+  return <section className={`qp fp fp-s${step}`} aria-label={`${name} 문제 고르기`} ref={panel}>
+    {resume && <button type="button" className="fp-resume" onClick={() => { setOpen(resume.openBook); setAskResume(true); }}
+      aria-label={`이어 풀기: ${resume.where} · ${bookLabel(resume.book)} · ${resume.total}문제 중 ${resume.at}번째부터`}>
+      <Play size={18} aria-hidden /><span>이어 풀기</span>
+      <span className="fp-resume-tags" aria-hidden><span>{resume.where}</span><span>{bookLabel(resume.book)}</span></span>
+      <b aria-hidden>{resume.at} / {resume.total}</b>
     </button>}
-
-    <div className="qk-row">
-      <span className="qk-label">범위</span>
-      <div className="qk-scope" ref={scope}><TreeCheck tree={tree} value={value.scopeIds} onChange={(ids) => set({ scopeIds: ids })} label="문제 범위" /></div>
-    </div>
-
-    {unitIds && <div className="qk-row">
-      <span className="qk-label">문제집</span>
-      <div className="qk-chips" role="group" aria-label="문제집">
+    <header className="qp-head fp-head">
+      {step > 1 && <Button size="small" variant="ghost" aria-label="뒤로" onClick={() => setStep((step - 1) as Step)}><ArrowLeft size={16} aria-hidden /></Button>}
+      <ol className="fp-steps" aria-label="고른 것">
+        {crumbs.map((c) => {
+          const inner = <><small>{c.name}</small><span>{c.value ?? ' '}</span></>;
+          const cls = c.at === step ? 'now' : c.at > step ? 'later' : '';
+          return <li key={c.at} className={cls} aria-current={c.at === step ? 'step' : undefined}>
+            {c.at < step ? <button type="button" onClick={() => setStep(c.at)} aria-label={`${c.name} ${c.value ?? ''} 다시 고르기`}>{inner}</button> : <div>{inner}</div>}
+          </li>;
+        })}
+      </ol>
+    </header>
+    <div className="fp-list">
+      {step === 1 && <>
+        <div className="fp-scope">
+          <TreeCheck tree={tree} value={value.scopeIds} onChange={(ids) => onChange({ ...value, scopeIds: ids })} label="문제 범위" />
+        </div>
+        {/* 다 해제하면 고를 문제가 없다. 목차는 위 칸 안에서만 스크롤되고, [다음]은 그 아래 따로 있다 */}
+        <div className="fp-foot"><Button variant="primary" className="fp-next" disabled={!value.scopeIds.length} onClick={() => setStep(2)}>{value.scopeIds.length ? `다음 · 문제 ${total}개` : '범위를 골라 주세요'}</Button></div>
+      </>}
+      {/* 지난번에 고른 문제집 · 도전은 켜진 채로 보인다 — 다시 누르면 다음으로 */}
+      {step === 2 && <div className="fp-books" role="group" aria-label="문제집">
         {BOOKS.map((b) => {
           const n = count(b.id);
-          return <button key={b.id} type="button" className={book === b.id ? 'on' : ''} aria-pressed={book === b.id} disabled={!n}
-            aria-label={`${b.label} ${n}문제`} onClick={() => set({ book: b.id })}>{b.label}</button>;
+          return <button key={b.id} type="button" className={`fp-book-btn ${value.book === b.id ? 'on' : ''}`} aria-pressed={value.book === b.id} disabled={!n}
+            onClick={() => { onChange({ ...value, book: b.id }); setStep(3); }}>
+            <span>{b.label}</span><b>{n}</b>
+          </button>;
         })}
-        <button type="button" className="qk-make" onClick={onMake} aria-label={`${name} 내 문제 만들기`} title="내 문제 만들기"><Plus size={16} aria-hidden /></button>
-      </div>
-    </div>}
-
-    {buckets && <div className="qk-row">
-      <span className="qk-label">묶음</span>
-      <div className="qk-chips" role="group" aria-label="묶음">
-        {BUCKETS.map((b) => {
-          const n = bucketCount(buckets, b.id);
-          return <button key={b.id} type="button" className={bucket === b.id ? 'on' : ''} aria-pressed={bucket === b.id} disabled={!n}
-            onClick={() => set({ bucket: b.id })}><span>{b.label}</span><b>{n}</b></button>;
-        })}
-      </div>
-    </div>}
-
-    {book && bucket && <>
-      <div className="qk-row">
-        <span className="qk-label">방식</span>
-        <div className="qk-chips" role="group" aria-label="풀이 방식">
-          {([false, true] as const).map((open) => (
-            <button key={String(open)} type="button" className={openBook === open ? 'on' : ''} aria-pressed={openBook === open} onClick={() => set({ openBook: open })}>
-              {open ? '오픈북' : '클로즈북'}
-            </button>
-          ))}
-        </div>
-      </div>
-      <button type="button" className="qk-go" onClick={() => onStart({ scopeIds: value.scopeIds, book, bucket, openBook })}><Play size={16} aria-hidden />시작</button>
-    </>}
+        <button type="button" className="fp-make" onClick={onMake} aria-label={`${name} 내 문제 만들기`} title="내 문제 만들기"><Plus size={18} aria-hidden /></button>
+      </div>}
+      {step === 3 && buckets && value.book && <div className="fp-buckets" role="group" aria-label="도전">{BUCKETS.map((x) => {
+        const n = bucketCount(buckets, x.id);
+        const book = value.book!;
+        return <button key={x.id} type="button" className={value.bucket === x.id ? 'on' : ''} aria-pressed={value.bucket === x.id} disabled={!n}
+          onClick={() => { onChange({ ...value, bucket: x.id }); setOpen(value.openBook ?? bookDefault); setAsk({ book, bucket: x.id, n }); }}>
+          <span>{x.label}</span><strong>{n}</strong>
+        </button>;
+      })}</div>}
+    </div>
+    {/* 바로 시작하지 않고 펫쌤이 한 번 묻는다. 두 줄: [도전! · 유형 · 문제집 · 클로즈북|오픈북] / [대사 · 취소|시작] */}
+    <Modal open={!!ask || askResume} title="도전!" onClose={closeAsk}
+      aside={(ask || askResume) && <div className="fp-ask-sum">
+        <span className="fp-ask-tags"><span title={name} aria-label={name}><FormatIcon format={format} size={18} /></span><span>{sumBook}</span></span>
+        <OnOff label="풀이 방식" names={['클로즈북', '오픈북']} on={open} onChange={setOpen} />
+      </div>}>
+      {(ask || askResume) && <div className="fp-ask">
+        <PetFace voice={voice} size={56} />
+        <p className="fp-ask-bubble"><b>{PETS[voice].name}</b><br />{askResume && resume ? ASK_RESUME[voice](resume.at, resume.total) : ask ? ASK[voice](WHAT[ask.bucket], ask.n) : ''}</p>
+        <div className="fp-ask-go"><Button onClick={closeAsk}>취소</Button><Button variant="primary" onClick={go}>시작</Button></div>
+      </div>}
+    </Modal>
   </section>;
 }

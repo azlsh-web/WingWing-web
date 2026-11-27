@@ -1,33 +1,56 @@
-/* 문제 패널 (QuizPick.tsx, 설계 지도 F3 · F4): 줄마다 왼쪽 작은 이름 + 오른쪽 고를 것. 버튼은 테두리 없이 바탕색으로 */
-.qk { display: grid; gap: var(--space-3); align-content: start; animation: qp-in 0.2s ease-out; }
-@media (prefers-reduced-motion: reduce) { .qk, .qk-row { animation: none; } }
-.qk-row { display: grid; grid-template-columns: 3.5em minmax(0, 1fr); gap: var(--space-2); align-items: start; animation: qp-in 0.18s ease-out; }
-.qk-label { padding-top: var(--space-2); font-size: var(--text-xs); color: var(--color-text-muted); }
+/* 문제 고르기 (QuizPick.tsx) — 예전 ⚔️ 고르기 모양 그대로, 유형 단계만 뺐다: 세 칸 단계표 · ① 범위 · ② 문제집 · ③ 도전 · 펫쌤 팝업 */
+.fp { align-content: start; }
+/* ▶ 이어 풀기: 맨 위 한 줄. 테두리 없이 강조 바탕 */
+.fp-resume { display: flex; align-items: center; gap: var(--space-2); width: 100%; margin-bottom: var(--space-3); padding: var(--space-3); border: 0; border-radius: var(--radius-lg); background: var(--color-accent-soft); color: inherit; font: inherit; font-weight: 600; cursor: pointer; text-align: left; }
+.fp-resume:hover { background: var(--color-surface-2); }
+.fp-resume > svg { color: var(--color-accent); flex: none; }
+.fp-resume-tags { display: inline-flex; align-items: center; gap: var(--space-1); min-width: 0; margin-left: auto; font-size: var(--text-sm); color: var(--color-text-muted, inherit); }
+.fp-resume-tags > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fp-resume > b { flex: none; font-variant-numeric: tabular-nums; }
+.fp-list { display: grid; gap: var(--space-3); margin-top: var(--space-3); }
 
-/* 범위: 목차가 길어도 판이 화면을 넘지 않게 이 칸 안에서만 굴린다 */
-.qk-scope { max-height: 34vh; overflow-y: auto; overscroll-behavior: contain; padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--color-surface); }
+/* 머리: ← · 세 칸 단계표 (위 작은 단계 이름, 아래 고른 것, 지금 칸은 밑줄) */
+.fp-head { align-items: stretch; }
+.fp-steps { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-1); margin: 0; padding: 0; list-style: none; min-width: 0; }
+.fp-steps li > * { display: grid; gap: var(--space-half); width: 100%; height: 100%; padding: var(--space-1) var(--space-1) var(--space-2); border: 0; border-bottom: 2px solid var(--color-border); background: none; color: inherit; font: inherit; text-align: left; }
+.fp-steps small { font-size: var(--text-xs); color: var(--color-text-muted, inherit); opacity: .75; }
+.fp-steps span { min-height: 1.4em; font-size: var(--text-sm); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fp-steps button { cursor: pointer; border-radius: var(--radius) var(--radius) 0 0; }
+.fp-steps button:hover { background: var(--color-accent-soft); }
+.fp-steps li.now > * { border-bottom-color: var(--color-accent); }
+.fp-steps li.now small { color: var(--color-accent); opacity: 1; font-weight: 700; }
+.fp-steps li.later > * { opacity: .45; }
 
-.qk-chips { display: flex; flex-wrap: wrap; gap: var(--space-1); }
-.qk-chips button { display: inline-flex; align-items: baseline; gap: var(--space-1); min-height: 34px; padding: var(--space-1) var(--space-3); border: 0; border-radius: var(--radius); background: var(--color-surface); color: var(--color-text); font: inherit; font-size: var(--text-sm); cursor: pointer; }
-.qk-chips button b { font-variant-numeric: tabular-nums; }
-.qk-chips button:hover:not(:disabled) { background: var(--color-accent-soft); }
-.qk-chips button.on { background: var(--color-accent-soft); color: var(--color-accent); font-weight: 700; }
-.qk-chips button:disabled { opacity: .35; cursor: default; }
-/* ＋ 내 문제 만들기: 문제집 줄 끝, 글자 없이 ＋만 */
-.qk-chips .qk-make { align-items: center; color: var(--color-text-muted); }
-.qk-chips .qk-make:hover { color: var(--color-accent); }
+/* 시작 팝업 두 줄: [도전! · 유형 · 문제집 ··· 클로즈북|오픈북] / [펫쌤 말풍선 ··· 취소|시작] */
+.fp-ask-sum { flex: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); min-width: 0; }
+.fp-ask-tags { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.fp-ask-tags > span { display: inline-flex; align-items: center; gap: var(--space-1); padding: var(--space-half) var(--space-2); border-radius: var(--space-1); background: var(--color-surface-2); font-size: var(--text-sm); font-weight: 600; }
+.fp-ask { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.fp-ask-bubble { flex: 1 1 14rem; margin: 0; padding: var(--space-3); border-radius: var(--radius-lg); background: var(--color-surface-2); line-height: 1.5; }
+.fp-ask-go { display: flex; gap: var(--space-2); margin-left: auto; }
 
-/* ▶ 이어서 (맨 위) · ▶ 시작 (맨 아래) */
-.qk-resume, .qk-go { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 40px; padding: var(--space-2) var(--space-3); border: 0; border-radius: var(--radius); font: inherit; cursor: pointer; text-align: left; }
-.qk-resume { background: var(--color-surface); color: var(--color-text); }
-.qk-resume:hover { background: var(--color-accent-soft); }
-.qk-resume > svg { flex: none; color: var(--color-accent); }
-.qk-resume-where { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-muted); font-size: var(--text-sm); }
-.qk-resume > b { flex: none; font-variant-numeric: tabular-nums; font-size: var(--text-sm); }
-.qk-go { justify-content: center; background: var(--color-accent); color: var(--color-accent-contrast); font-weight: 700; animation: qp-in 0.18s ease-out; }
-.qk-go:hover { background: var(--color-accent-hover); }
+/* ① 범위: 목차 칸과 [다음] 칸을 나눈다. 3열(폰은 시트)을 위아래로 세우고, 목차만 그 안에서 스크롤 */
+.col-3:has(> .fp-s1) { display: flex; flex-direction: column; overflow: hidden; }
+.fp.fp-s1 { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.fp-s1 .fp-list { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.fp-scope { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; align-content: start; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--color-surface); }
+.fp-foot { flex: none; }
+.fp-foot .fp-next { width: 100%; }
 
-@media (max-width: 760px) {
-  .qk-scope { max-height: 40vh; }
-  .qk-chips button { min-height: 40px; }
-}
+/* ② 문제집: 좌우로 넘겨 본다. [+]는 맨 오른쪽. ②③ 버튼은 테두리 없이 바탕색으로, 지난번에 고른 것은 켜진 채 */
+.fp-books { display: flex; gap: var(--space-2); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: thin; padding-bottom: var(--space-1); }
+.fp-books > * { flex: 0 0 auto; scroll-snap-align: start; }
+.fp-book-btn { display: grid; align-content: space-between; gap: var(--space-3); width: 9rem; min-height: 5.5rem; padding: var(--space-3); border: 0; border-radius: var(--radius-lg); background: var(--color-surface); color: inherit; font: inherit; cursor: pointer; text-align: left; }
+.fp-book-btn:hover:not(:disabled), .fp-book-btn.on { background: var(--color-accent-soft); }
+.fp-book-btn.on { color: var(--color-accent); font-weight: 700; }
+.fp-book-btn:disabled { opacity: .4; cursor: default; }
+/* ③ 도전: 안 푼 · X · ★ · 모두 (개수, 0이면 흐림) */
+.fp-buckets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
+.fp-buckets button { display: grid; gap: var(--space-2); padding: var(--space-4) var(--space-2); border: 0; border-radius: var(--radius-lg); background: var(--color-surface); color: inherit; font: inherit; cursor: pointer; }
+.fp-buckets button strong { font-size: var(--text-xl); }
+.fp-buckets button:hover:not(:disabled), .fp-buckets button.on { background: var(--color-accent-soft); }
+.fp-buckets button.on { color: var(--color-accent); }
+.fp-buckets button:disabled { opacity: .35; cursor: default; }
+/* [+] 내 문제 만들기: 문제집 줄 끝의 점선 칸 */
+.fp-make { display: grid; place-items: center; width: 4rem; padding: var(--space-3); border: 1px dashed var(--color-border); border-radius: var(--radius-lg); background: none; color: inherit; cursor: pointer; }
+.fp-make:hover { border-color: var(--color-accent); color: var(--color-accent); background: var(--color-accent-soft); }

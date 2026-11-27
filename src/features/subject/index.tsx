@@ -2,7 +2,7 @@
  * 과목 화면 — 맨 윗줄 없이 버튼은 한곳에 (설계 지도 F0 · F2 · F11, 사용자 2026-11-27).
  * PC는 왼쪽 한 줄(⌂ · ☰ │ 🎧 · 빈칸 · OX · 3지 · 5지 │ 📒 … ⚙), 폰은 아래 막대(☰ │ 같은 순서 │ 📒)이고 ⌂ · ⚙는 ☰ 판 맨 위 줄 — Rail.tsx.
  * 개념은 늘 과목 전체를 넓게 펼친다. ☰ 목차는 그 자리로 옮겨 갈 뿐 범위를 고르지 않는다(누르면 판이 닫힘).
- * OX · 3지 · 5지 = 그 유형 문제 패널이 왼쪽 줄 옆에 뜬다(F3 · F4, quiz/QuizPick). 풀기 · 내 문제 만들기 · 📒 오답노트는 개념과 반반(폰은 위아래).
+ * OX · 3지 · 5지 = 그 유형 문제 고르기가 왼쪽 줄 옆에 뜬다(quiz/QuizPick — 예전 ⚔️ 단계 화면에서 유형만 뺌). 풀기 · 내 문제 만들기 · 📒 오답노트는 개념과 반반(폰은 위아래).
  * 풀이(F5 · F6): 클로즈북은 개념을 가리고 컨닝(펫쌤 · PC는 가린 개념도)할 때만 그 항목, 오픈북은 문제마다 그 항목으로 저절로.
  * 나가기(F7): × · 끝 화면 [개념으로] · 왼쪽 줄 다른 버튼 = 묻지 않고 바로, 패널을 열기 전에 읽던 자리로. 풀던 자리는 ▶ 이어서로 남는다.
  * 🪄 마술봉은 관리 화면에 — 여기는 공부만. ❔ 사용법은 ⚙ 안에.
@@ -302,9 +302,10 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     if (side.kind === 'pick') {
       const f = side.format;
       const res = resumeInfo(f);
-      return <QuizPick key={f} snap={snap} tree={tree} format={f} me={me} value={pickValue(f)} onChange={(m) => changePick(f, m)} bookDefault={examOpenBook}
-        resume={res ? { where: scopeName(tree, res.r.scopeIds, snap.subject.name), at: res.at, total: res.total } : undefined}
-        onResume={() => { if (res) startRun({ format: f, scopeIds: res.r.scopeIds, book: res.r.book, bucket: res.r.bucket, openBook: res.r.openBook, resume: { order: res.r.order, quizId: res.r.quizId } }); }}
+      const value = pickValue(f);
+      return <QuizPick key={f} snap={snap} tree={tree} format={f} me={me} value={value} scopeTitle={scopeName(tree, value.scopeIds, snap.subject.name)} onChange={(m) => changePick(f, m)} bookDefault={examOpenBook}
+        resume={res ? { where: scopeName(tree, res.r.scopeIds, snap.subject.name), book: res.r.book, at: res.at, total: res.total, openBook: res.r.openBook } : undefined}
+        onResume={(openBook) => { if (res) startRun({ format: f, scopeIds: res.r.scopeIds, book: res.r.book, bucket: res.r.bucket, openBook, resume: { order: res.r.order, quizId: res.r.quizId } }); }}
         onStart={(ready) => startRun({ ...ready, format: f })}
         onMake={() => { rememberSpot(); setSide({ kind: 'make', format: f }); }} />;
     }
