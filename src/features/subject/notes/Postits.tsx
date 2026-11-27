@@ -17,6 +17,7 @@ import { useImageDrop } from '../images';
 import { Button, Markdown, Modal, useToast } from '../../../ui';
 import { PEN_COLORS, PEN_COLOR_LABEL } from './pen';
 import { DRAFT_ID, bringNoteToFront, clearNoteEditing, endNoteDraft, setNoteEditing, toggleNotes, forgetNoteUi, getNoteDraft, patchNoteDraft, rememberColor, setNoteUi, type NoteDraft } from './noteStore';
+import { allowScroll } from './scrollKeeper';
 
 /** 한 포스트잇에 붙일 수 있는 그림 수 (서버·DB와 같은 값) */
 const MAX_IMAGES = 10;
@@ -57,7 +58,7 @@ function BodyEditor({ initial, placeholder, resolve, onUpload, onCommit }: {
     el.focus({ preventScroll: true });
     el.setSelectionRange(el.value.length, el.value.length);
     if (!touch()) return;
-    const t = window.setTimeout(() => el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 350);
+    const t = window.setTimeout(() => { allowScroll(); el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 350);
     return () => window.clearTimeout(t);
   }, []);
   const caret = useRef<number | null>(null);

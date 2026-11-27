@@ -27,6 +27,7 @@ import { loadNotesScope, loadPick, saveNotesScope, savePick, type PickMemory } f
 import { loadResume, saveResume, type QuizResume } from './quiz/resume';
 import { unitsWithContent } from './notes/content';
 import { Reading } from './notes/Reading';
+import { allowScroll } from './notes/scrollKeeper';
 import { Toc } from './notes/Toc';
 import { PetFace } from './notes/Pet';
 import { MagicPanel } from './magic/MagicPanel';
@@ -194,14 +195,14 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     const top = pendingTop.current;
     if (top === null) return;
     pendingTop.current = null;
-    requestAnimationFrame(() => { const pane = conceptPane(); if (pane) pane.scrollTop = top; });
+    requestAnimationFrame(() => { const pane = conceptPane(); if (pane) { allowScroll(); pane.scrollTop = top; } });
   });
   const wasSplit = useRef(split);
   useEffect(() => {
     const top = readingSpot.current;
     if (wasSplit.current && !split && top !== null) {
       readingSpot.current = null;
-      requestAnimationFrame(() => { const pane = conceptPane(); if (pane) pane.scrollTop = top; });
+      requestAnimationFrame(() => { const pane = conceptPane(); if (pane) { allowScroll(); pane.scrollTop = top; } });
     }
     wasSplit.current = split;
   }, [split]);

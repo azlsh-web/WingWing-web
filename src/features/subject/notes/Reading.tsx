@@ -16,6 +16,7 @@ import { NoteAnchors } from './NoteAnchors';
 import { NoteBoard, UnitNoteTools } from './NoteBoard';
 import { endNoteDraft } from './noteStore';
 import { useListen, type ListenCtl } from './Listen';
+import { allowScroll, keepScroll } from './scrollKeeper';
 import { useSubjectView } from './view';
 import { PetFace } from './Pet';
 import { LearningContent } from './LearningContent';
@@ -118,51 +119,19 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, focus
     return () => { io.disconnect(); target.removeEventListener('scroll', onTop); };
   }, [units, onActiveUnit]);
 
-  // 브라우저 확대·축소(창 크기가 바뀜)로 글이 다시 흐르면 보던 곳이 밀린다 → 맨 위에 보이던 블록을 같은 높이에 다시 맞춘다
+  // 보던 자리는 손이나 누른 이동만 바꾼다 — 그림이 늦게 뜨거나 글이 다시 흘러도 같은 블록을 같은 높이에 (scrollKeeper.ts)
   useEffect(() => {
     const el = root.current;
-    if (!el) return;
-    const sc: HTMLElement | null = el.closest<HTMLElement>('.col-scroll') ?? document.scrollingElement as HTMLElement | null;
-    if (!sc) return;
-    const topOf = () => (sc === document.scrollingElement ? 0 : sc.getBoundingClientRect().top);
-    let anchor: { node: Element; offset: number } | null = null;
-    let frame = 0;
-    let locked = false; // 다시 맞추는 동안에는 새 위치를 기억하지 않는다
-    const remember = () => {
-      if (locked) return;
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const top = topOf();
-        const node = [...el.querySelectorAll('[data-mark-block]')].find((n) => n.getBoundingClientRect().bottom > top + 1);
-        anchor = node ? { node, offset: node.getBoundingClientRect().top - top } : null;
-      });
-    };
-    const restore = () => {
-      if (!anchor?.node.isConnected) return;
-      locked = true;
-      cancelAnimationFrame(frame);
-      requestAnimationFrame(() => {
-        if (anchor) sc.scrollTop += anchor.node.getBoundingClientRect().top - topOf() - anchor.offset;
-        requestAnimationFrame(() => { locked = false; });
-      });
-    };
-    const scrollTarget: HTMLElement | Window = sc === document.scrollingElement ? window : sc;
-    scrollTarget.addEventListener('scroll', remember, { passive: true });
-    window.addEventListener('resize', restore);
-    remember();
-    return () => {
-      cancelAnimationFrame(frame);
-      scrollTarget.removeEventListener('scroll', remember);
-      window.removeEventListener('resize', restore);
-    };
-  }, [units]);
+    return el ? keepScroll(el) : undefined;
+  }, []);
 
   useEffect(() => {
     const rootEl = root.current;
     if (!rootEl) return;
     // ☰ 맨 위 과목명 = 개념 맨 위로
-    if (!focusUnitId) { if (focusKey) (scrollerOf(rootEl) ?? window).scrollTo({ top: 0 }); return; }
+    if (!focusUnitId) { if (focusKey) { allowScroll(); (scrollerOf(rootEl) ?? window).scrollTo({ top: 0 }); } return; }
     // 단원은 그 상자, 장·절은 그 제목부터. 못 찾으면(내용 없는 장) 보던 자리 그대로
+    allowScroll();
     rootEl.querySelector(`[data-unit="${focusUnitId}"], [data-group="${focusUnitId}"]`)?.scrollIntoView({ block: 'start' });
   }, [focusUnitId, focusKey]);
 
@@ -191,7 +160,7 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, focus
       // class가 아니라 data 속성 — 스크롤로 "지금 보는 단원"이 바뀌어 React가 className을 다시 써도 지워지지 않게
       veiled.forEach((el) => el.setAttribute('data-peek-veil', ''));
     }
-    targets[0]?.scrollIntoView({ block: 'center' });
+    if (targets[0]) { allowScroll(); targets[0].scrollIntoView({ block: 'center' }); }
     return () => { targets.forEach((el) => el.classList.remove('quiz-peek-item')); veiled.forEach((el) => el.removeAttribute('data-peek-veil')); };
   }, [highlightKey, highlightNonce, veilOthers]);
 

@@ -16,6 +16,7 @@ import './QuizPanel.css';
 import { CloseIcon, ReportIcon } from './SolveIcons';
 import { useSolveFocus } from './useSolveFocus';
 import { getBgm, playSfx, setBgm } from '../sound/audio';
+import { allowScroll, keepScroll, nearestBox } from '../notes/scrollKeeper';
 
 /** 🔍 (선지 칸 오른쪽·OX와 전체 해설은 해설 끝): 이 선지(문제)가 나온 개념으로 가서 비춘다. 해설은 정답이 공개된 뒤에만 보이니 미리 알려 주지 않는다.
  *  PC는 마우스를 올리면, 폰(hover 없음)은 늘 보인다 (QuizPanel.css) */
@@ -158,8 +159,14 @@ export function QuizPanel({ snap, unitIds, initialFilter, onCurrent, onEnded, on
   const nowId = ended ? null : quiz?.id ?? null;
   useEffect(() => { progress.current?.(order, nowId); }, [order, nowId]);
   const turning = !!turn;
+  // 풀이 칸도 보던 자리는 손이나 누른 이동만 바꾼다 (notes/scrollKeeper.ts — 태블릿에서 올린 자리가 되돌아가던 것)
+  useEffect(() => {
+    const el = body.current;
+    return el ? keepScroll(el, { box: nearestBox, block: '*' }) : undefined;
+  }, []);
   useEffect(() => {
     if (turning) return;
+    allowScroll(); // 새 문제는 맨 위부터 — 지킴이가 되돌리지 않게
     body.current?.scrollTo({ top: 0 });
     (question.current ?? body.current?.querySelector<HTMLElement>('.solve-end'))?.focus({ preventScroll: true });
   }, [currentId, ended, turning]);
