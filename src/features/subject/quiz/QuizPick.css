@@ -38,9 +38,10 @@
 .fp-foot .fp-next { width: 100%; }
 
 /* ② 문제집: 좌우로 넘겨 본다. [+]는 맨 오른쪽. ②③ 버튼은 테두리 없이 바탕색으로, 지난번에 고른 것은 켜진 채 */
-.fp-books { display: flex; gap: var(--space-2); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: thin; padding-bottom: var(--space-1); }
-.fp-books > * { flex: 0 0 auto; scroll-snap-align: start; }
-.fp-book-btn { display: grid; align-content: space-between; gap: var(--space-3); width: 9rem; min-height: 5.5rem; padding: var(--space-3); border: 0; border-radius: var(--radius-lg); background: var(--color-surface); color: inherit; font: inherit; cursor: pointer; text-align: left; }
+/* 문제집은 [공식] [친구] [내 것] 셋 + ＋ — 가로로 넘기지 않고 한 줄 네 칸에 다 보인다(좁은 판에서 ＋가 밀려 안 보이던 것) */
+.fp-books { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) 4rem; gap: var(--space-2); }
+.fp-books > * { min-width: 0; }
+.fp-book-btn { display: grid; align-content: space-between; gap: var(--space-3); width: auto; min-height: 5.5rem; padding: var(--space-3); border: 0; border-radius: var(--radius-lg); background: var(--color-surface); color: inherit; font: inherit; cursor: pointer; text-align: left; }
 .fp-book-btn:hover:not(:disabled), .fp-book-btn.on { background: var(--color-accent-soft); }
 .fp-book-btn.on { color: var(--color-accent); font-weight: 700; }
 .fp-book-btn:disabled { opacity: .4; cursor: default; }
@@ -52,5 +53,6 @@
 .fp-buckets button.on { color: var(--color-accent); }
 .fp-buckets button:disabled { opacity: .35; cursor: default; }
 /* [+] 내 문제 만들기: 문제집 줄 끝의 점선 칸 */
-.fp-make { display: grid; place-items: center; width: 4rem; padding: var(--space-3); border: 1px dashed var(--color-border); border-radius: var(--radius-lg); background: none; color: inherit; cursor: pointer; }
-.fp-make:hover { border-color: var(--color-accent); color: var(--color-accent); background: var(--color-accent-soft); }
+/* ＋ 내 문제 만들기: 문제집 칸처럼 테두리 없이 바탕색 (버튼 테두리 없음 — 사용자 2026-11-27) */
+.fp-make { display: grid; place-items: center; width: auto; padding: var(--space-3); border: 0; border-radius: var(--radius-lg); background: var(--color-surface); color: inherit; cursor: pointer; }
+.fp-make:hover { color: var(--color-accent); background: var(--color-accent-soft); }
