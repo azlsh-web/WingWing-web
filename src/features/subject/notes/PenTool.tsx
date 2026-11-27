@@ -6,6 +6,7 @@
  * 표시는 TextMark(사용자 기록)로 저장하고, 화면에는 CSS Custom Highlight로 칠한다 — 본문 DOM·콘텐츠는 그대로.
  * 칠하기는 두 곳에서 막는다(복사·포스트잇은 된다): 펫쌤 설명·브릿지(data-pen-off — 세 쌤을 다시 쓰면 블록을 지웠다 넣어 펜이 사라진다),
  * 그리고 관리자가 펜을 켜지 않은 과목의 친구(subject.penEnabled — 장을 다시 반영하면 블록이 새로 생긴다).
+ * 컨닝 중(readOnly)엔 도구줄을 띄우지 않고 칠해 둔 자국만 보인다 — 끌기는 빛 펜 차례.
  */
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type RefObject } from 'react';
 import { Copy, Eraser, Highlighter, StickyNote, Underline } from 'lucide-react';
@@ -35,8 +36,9 @@ export function PenTool({ root, snap, onPostit }: { root: RefObject<HTMLElement 
   const subjectId = snap.subject.id;
   const { marks, replace, remove } = useMarks(subjectId);
   const toast = useToast();
+  const { canEdit, readOnly } = useSubjectView();
   // 주인(관리자)은 언제나, 친구는 관리자가 이 과목에 펜을 켰을 때만
-  const penAllowed = useSubjectView().canEdit === true || snap.subject.penEnabled === true;
+  const penAllowed = canEdit === true || snap.subject.penEnabled === true;
   const [picked, setPicked] = useState<Picked | null>(null);
   const [color, setColor] = useState<MarkColor>(savedColor);
   const bar = useRef<HTMLDivElement>(null);
@@ -79,7 +81,7 @@ export function PenTool({ root, snap, onPostit }: { root: RefObject<HTMLElement 
   // 폰(hover 없음)은 길게 눌러 고르면 mouseup이 오지 않는다 — 고르기가 잠깐 멈추면 읽고, 휴대폰 자체 메뉴(복사 등)와 겹치지 않게 글자 아래에 띄운다
   useEffect(() => {
     const el = root.current;
-    if (!el) return;
+    if (!el || readOnly) return;
     const touch = window.matchMedia('(hover: none)').matches;
     let selTimer = 0;
     let barTouchedAt = 0;
@@ -161,10 +163,11 @@ export function PenTool({ root, snap, onPostit }: { root: RefObject<HTMLElement 
       document.removeEventListener('selectionchange', onSel);
       document.removeEventListener('scroll', hide, true);
       document.removeEventListener('mousedown', hide);
+      setPicked(null); // 컨닝이 시작되면 떠 있던 도구줄도 닫는다
     };
-  }, [root]);
+  }, [root, readOnly]);
 
-  if (!picked) return null;
+  if (!picked || readOnly) return null;
   const done = () => { window.getSelection()?.removeAllRanges(); setPicked(null); };
 
   // 고른 구간과 겹치는 내 표시 (지우개 대상)
