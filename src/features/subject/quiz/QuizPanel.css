@@ -1,4 +1,6 @@
 .solve { height: 100%; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--color-surface); border-radius: var(--radius-lg); overflow: hidden; }
+/* 끝 화면은 머리줄 · 아래 줄 없이 가운데 한 칸 */
+.solve.is-end { grid-template-rows: minmax(0, 1fr); }
 .solve-progress { padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4); border-bottom: 1px solid var(--color-border); }
 /* 아래: 진도율 + 이전·다음 */
 .solve-foot { border-top: 1px solid var(--color-border); background: var(--color-surface); }

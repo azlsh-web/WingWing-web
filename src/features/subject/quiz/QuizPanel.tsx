@@ -304,11 +304,12 @@ export function QuizPanel({ snap, unitIds, initialFilter, onCurrent, onEnded, on
   const phoneStart = Math.max(0, Math.min(unitAt - 1, unitQuestions.length - 3));
   const Snack = <>{snack ? <img src={snack.img} alt={snack.name} /> : <span aria-label="간식">🍪</span>}</>;
 
-  return <section className={`solve ${peek ? 'is-peeking' : ''}`} aria-label="문제 풀이" ref={panel} onKeyDown={onKey}>
-    <header className="solve-progress">
-      {/* 1행: 지금 문제의 단원 · 몇 번째 ··· 신고 · 별표 · 나가기 (유형·문제집·범위 이름은 고를 때 이미 봤으니 다시 쓰지 않는다) */}
-      <div className="solve-heading">{quiz && !ended && <><span className="solve-where">{snap.nodes.find((n) => n.id === quiz.nodeId)?.label}</span><span className="solve-count">{at + 1} / {quizzes.length}</span></>}<span className="solve-heading-gap" />{!ended && quiz && <CardTools key={quiz.id} quiz={quiz} snap={snap} />}{onClose && <Button size="small" variant="ghost" onClick={exit} aria-label="나가기" title="나가기"><CloseIcon /></Button>}</div>
-    </header>
+  return <section className={`solve ${peek ? 'is-peeking' : ''} ${over ? 'is-end' : ''}`} aria-label="문제 풀이" ref={panel} onKeyDown={onKey}>
+    {/* 1행: 지금 문제의 단원 · 몇 번째 ··· 신고 · 별표 · 나가기 (유형·문제집·범위 이름은 고를 때 이미 봤으니 다시 쓰지 않는다).
+        끝 화면엔 이 줄이 없다 — 나가기는 [개념으로]가 대신한다 (사용자 2026-11-27) */}
+    {!over && quiz && <header className="solve-progress">
+      <div className="solve-heading"><span className="solve-where">{snap.nodes.find((n) => n.id === quiz.nodeId)?.label}</span><span className="solve-count">{at + 1} / {quizzes.length}</span><span className="solve-heading-gap" /><CardTools key={quiz.id} quiz={quiz} snap={snap} />{onClose && <Button size="small" variant="ghost" onClick={exit} aria-label="나가기" title="나가기"><CloseIcon /></Button>}</div>
+    </header>}
     <div className={`solve-body ${turn ? 'is-hold' : ''}`} ref={body} inert={turn ? true : undefined}>
       {ended || !quiz || !session ? <div className="solve-end" tabIndex={-1}>
         <img className={`solve-end-pet ${tally.x ? 'pat' : 'joy'}`} src={pet.img} alt={tally.x ? `${pet.name}이 토닥여요` : `${pet.name}이 기뻐해요`} />
