@@ -3,7 +3,7 @@
 .subject-grid > .cello { grid-area: 1 / 1; position: relative; z-index: 33; min-width: 0; min-height: 0; overflow: hidden; pointer-events: none; }
 .cello-panel { position: absolute; top: 0; left: 0; border-radius: var(--radius-lg); background: var(--cello-film); box-shadow: inset 0 0 0 1px var(--cello-edge); }
 /* 위 가운데 손잡이 줄 — 키보드로는 여기서 ↑↓ (마우스 · 손가락은 판 어디든 꾹) */
-.cello-grip { position: absolute; left: 50%; top: var(--space-2); width: 40px; height: var(--space-1); margin-left: -20px; padding: 0; border: 0; border-radius: var(--space-1); background: var(--cello-grip); pointer-events: none; }
+.cello-grip { position: absolute; left: 50%; top: var(--space-2); width: 40px; height: var(--space-1); transform: translateX(-50%); padding: 0; border: 0; border-radius: var(--space-1); background: var(--cello-grip); pointer-events: none; }
 .cello-grip:focus-visible { outline: 2px solid var(--cello-ink); outline-offset: var(--space-1); }
 /* 나가기 × — 판 오른쪽 위. 판에서 누를 수 있는 건 이것 하나 */
 .cello-x { position: absolute; top: var(--space-1); right: var(--space-1); display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--radius); background: none; color: var(--cello-ink); cursor: pointer; pointer-events: auto; }
