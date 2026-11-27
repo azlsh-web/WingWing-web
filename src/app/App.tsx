@@ -20,7 +20,7 @@ import { navigate, parseHash, useHashRoute } from '../utils/hashRoute';
 import { DataProvider, dataSource, useData } from '../data/DataProvider';
 import { viewAsPort } from '../data/http/viewAs';
 import { HomeScreen } from '../features/home';
-import { HomeSettings, MakePage, SubjectMagic, SubjectScreen } from '../features/subject';
+import { MakePage, SubjectMagic, SubjectScreen } from '../features/subject';
 import AccessRequestPage from '../pages/AccessRequestPage';
 import AdminPage from '../pages/AdminPage';
 import { MagicAdminPage, type RenderMagic } from '../pages/MagicAdmin';
@@ -184,7 +184,6 @@ function Screens({ canEdit, userId, prefs, onPrefs, account = false, admin }: { 
         onOpen={open}
         canEdit={canEdit}
         userId={userId}
-        settings={({ onHelp, onClose }) => <HomeSettings prefs={prefs} onPrefs={onPrefs} onHelp={onHelp} onClose={onClose} account={account ? <AccountItems admin={admin} /> : undefined} />}
         onMagic={onMagic}
       />
     );

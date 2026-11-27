@@ -15,6 +15,7 @@ import type { Id } from '../../../types/schema';
 import { stripCites } from '../../../ui';
 import type { Unit } from './content';
 import { rangeFor, textNodes } from './pen';
+import { allowScroll } from './scrollKeeper';
 import { duckBgm } from '../sound/audio';
 
 type Line = { unitId: Id; text: string; target: { kind: 'range'; blockId: Id; start: number; end: number } | { kind: 'li'; blockId: Id } };
@@ -152,18 +153,20 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
     const to = Math.max(0, Math.min(sc.scrollHeight - sc.clientHeight, from + delta));
     stopGlide();
     if (Math.abs(to - from) < 2) return;
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { sc.scrollTo({ top: to, behavior: 'instant' }); return; }
+    // 듣기 따라가기는 사용자가 켠 이동 — 스크롤 지킴이가 되돌리지 않게 옮길 때마다 알린다
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { allowScroll(); sc.scrollTo({ top: to, behavior: 'instant' }); return; }
     const dur = Math.min(900, 450 + Math.abs(to - from) / 4);
     const t0 = performance.now();
     const step = (now: number) => {
       const t = Math.min(1, (now - t0) / dur);
+      allowScroll();
       sc.scrollTo({ top: from + (to - from) * easeInOut(t), behavior: 'instant' });
       if (t < 1) anim.current = requestAnimationFrame(step);
       else stopGlide();
     };
     anim.current = requestAnimationFrame(step);
     // 프레임이 멈춰 있으면(화면 꺼짐·창 숨김) 제때 끝 자리로 바로 놓는다
-    animEnd.current = window.setTimeout(() => { if (anim.current) { stopGlide(); sc.scrollTo({ top: to, behavior: 'instant' }); } }, dur + 150);
+    animEnd.current = window.setTimeout(() => { if (anim.current) { stopGlide(); allowScroll(); sc.scrollTo({ top: to, behavior: 'instant' }); } }, dur + 150);
   }
 
   /** 새 문장을 칠한 뒤: 따라가는 중이면 이동, 아니면 화살표 방향만 고친다 */
