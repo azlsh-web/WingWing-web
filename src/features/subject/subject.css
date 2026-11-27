@@ -372,6 +372,9 @@
 
 /* 오픈북이 아니면 푸는 동안 2열 개념을 가린다 */
 .col-2.blurred > :not(.peek-cover, .peek-suggest) { filter: blur(7px); pointer-events: none; user-select: none; transition: filter 0.2s; }
+/* 컨닝 중 개념은 읽기만 — 끌기는 글자 고르기가 아니라 빛 펜(notes/LightPen), 폰 길게 누르기 메뉴 · 그림 끌기도 없다 */
+.read.read-only { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.read.read-only img { -webkit-user-drag: none; }
 
 /* 1단계 확정: 듣기 속도 */
 .listen .listen-rate { font-size: 12px; font-variant-numeric: tabular-nums; }

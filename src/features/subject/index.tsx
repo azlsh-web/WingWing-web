@@ -7,6 +7,8 @@
  * 📒 오답노트(F9): 같은 자리에 범위 판 → 개념 칸 자리에 문제 목록(거르기 · ▶ 다 풀기) → 풀이는 문제 고르기와 같은 풀이 화면.
  * 풀이(F5 · F6): 클로즈북은 개념을 가리고 컨닝(펫쌤 · PC는 가린 개념도)할 때만 그 항목, 오픈북은 문제마다 그 항목으로 저절로.
  * 나가기(F7): × · 끝 화면 [개념으로] · 왼쪽 줄 다른 버튼 = 묻지 않고 바로, 판을 열기 전에 읽던 자리로(📒에서 푼 문제의 ×는 목록으로). 풀던 자리는 ▶ 이어서로 남는다.
+ * 컨닝 10초 동안 개념은 읽기 전용(readOnly): 펜툴 · 포스트잇 · ✏️🕘를 숨기고, 개념 칸에서 그으면 빛 펜(notes/LightPen) — 테마 놀이 대신.
+ *   그 밖의 풀이 중(오픈북 · 채점 뒤 · 📒 풀기)은 펜툴 · 포스트잇이 평소대로 된다 (사용자 2026-11-27).
  * 🪄 마술봉은 관리 화면에 — 여기는 공부만. ❔ 사용법은 ⚙ 안에.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
@@ -29,6 +31,7 @@ import { unitsWithContent } from './notes/content';
 import { Reading } from './notes/Reading';
 import { allowScroll } from './notes/scrollKeeper';
 import { Toc } from './notes/Toc';
+import { LightPen } from './notes/LightPen';
 import { PetFace } from './notes/Pet';
 import { MagicPanel } from './magic/MagicPanel';
 import { SUBJECT_TOUR_KEY, SubjectTour } from './Tour';
@@ -126,6 +129,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const [tocOpen, setTocOpen] = useState(false);
   // 🎧 듣기: 개념 칸 오른쪽 아래 모서리(cornerHost)에 🎧, 폰은 듣는 동안 아래 막대(barHost)가 조작. 문제 고르기 · 풀기 · 📒를 열면 멈춘다(listenStop)
   const [cornerHost, setCornerHost] = useState<HTMLElement | null>(null);
+  // 개념 칸 — 빛 펜이 누르기를 받는 곳
+  const [conceptEl, setConceptEl] = useState<HTMLElement | null>(null);
   const [barHost, setBarHost] = useState<HTMLElement | null>(null);
   const [listening, setListening] = useState(false);
   const [listenStop, setListenStop] = useState(0);
@@ -329,6 +334,11 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   // 폰 풀이는 위(개념) · 아래(문제) 반반. 개념을 가린 동안(클로즈북 · 안 푼 문제)과 끝 화면은 문제만 (F5 폰 줄)
   const hasSolve = phone && solving;
   const quizOnly = hasSolve && (solveEnded || !solvingQuiz.quiz || veiled);
+  // 개념 읽기 전용 + 빛 펜 = 컨닝 10초 동안만 (펫쌤 컨닝 · PC 가린 개념 [보기] 둘 다 peek). 켜고 끄는 곳은 여기 하나(SubjectViewContext의 readOnly).
+  // 그 밖의 풀이 중엔 펜툴 · 포스트잇이 평소대로 (사용자 2026-11-27: "컨닝 때만, 평소에는 펜툴 잘 돼야지"). 5단계 셀로판지가 쓸지는 그때 여기서 정한다
+  const readOnly = solving && !!peek;
+  // 빛 펜은 개념이 보일 때만 (폰 문제만 · PC 끝 화면엔 개념이 없다 — 컨닝 중엔 보통 보인다)
+  const lightPen = readOnly && !veiled && !quizOnly && mode !== 'quiz-end';
 
   // 목차 판과 떠 있는 판(문제 패널 · 📒 범위 판)은 한 번에 하나만. 바깥(덮개)을 누르면 둘 다 닫힌다
   const sheetOpen = picking;
@@ -443,14 +453,16 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const sideClass = side.kind === 'solve' ? 'solve-full' : making ? 'sheet make' : 'sheet pick';
 
   return (
-    <SubjectViewContext.Provider value={{ canEdit, showNotes, setShowNotes: pickNotes, voice, showSources, blank: blankMode && !solvingQuiz.quiz && !peek }}>
+    <SubjectViewContext.Provider value={{ canEdit, showNotes, setShowNotes: pickNotes, voice, showSources, blank: blankMode && !solvingQuiz.quiz && !peek, readOnly }}>
     <div className={`subject ${hasSolve ? 'has-solve' : ''} ${quizOnly ? 'quiz-only' : ''}`} style={{ '--text-scale': textScale } as CSSProperties}>
       {!phone && rail}
       {touring && !notes && tree.length > 0 && <SubjectTour onClose={() => setTouring(false)} />}
 
       <div className={`subject-grid mode-${mode}`}>
         {/* 개념은 늘 그대로 둔다 — 📒 목록을 보는 동안엔 그 밑에 감춰 두어(스크롤 자리 그대로) 나가면 읽던 곳 */}
-        <main data-tour="read" className={`col col-2 col-scroll ${veiled ? 'blurred' : ''} ${solving && solveOpenBook ? 'open-book' : ''} ${notesList ? 'under-notes' : ''}`} inert={quizOnly || notesList || undefined}>
+        {/* 컨닝 중엔 개념 칸의 누르기 · 끌기를 테마 놀이 대신 빛 펜이 받는다 (data-no-theme-play — ui/ThemeLive) */}
+        <main ref={setConceptEl} data-tour="read" className={`col col-2 col-scroll ${veiled ? 'blurred' : ''} ${solving && solveOpenBook ? 'open-book' : ''} ${notesList ? 'under-notes' : ''}`} inert={quizOnly || notesList || undefined}
+          data-no-theme-play={readOnly ? '' : undefined}>
           {/* 가린 개념은 visibility로 감춰 읽기·Tab에서 빠지고, 이 덮개만 누를 수 있다 — 누르면 컨닝 제안 (PC) */}
           {veiled && <button type="button" className="peek-cover" onClick={() => setSuggestFor(showSuggest ? null : solvingQuiz.quiz?.id ?? null)} aria-label="개념 컨닝하기" aria-expanded={showSuggest}><span aria-hidden>🙈</span></button>}
           {showSuggest && <div className="peek-suggest" role="dialog" aria-label="컨닝할까요?">
@@ -477,6 +489,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
               scopeKey={`at-${focusKey}`} scopeId={null} />
           )}
         </main>
+        {lightPen && <LightPen pane={conceptEl} />}
         {/* 📒 오답노트 목록: 개념 칸 자리. 풀이를 열면 감춰 두었다가(스크롤 그대로) ×로 돌아온다 */}
         {notes && <section className={`col col-2 col-scroll notes-pane ${solving ? 'away' : ''}`} inert={solving || undefined} aria-label="오답노트">
           <Workbook snap={snap} units={notesUnits} title={scopeName(tree, notes.scopeIds.length ? notes.scopeIds : tree.map((n) => n.id), snap.subject.name)} me={me}

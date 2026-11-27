@@ -10,6 +10,7 @@
  *   포스트잇은 말풍선이 아니라 어디로든 옮기는 종이(꼬리·잇는 선 없음).
  *   지금 쓰는·고치는·마우스를 올린 문구를 덮은 다른 포스트잇은 흐려져 비켜 준다. 아이콘은 펼친 포스트잇보다 위.
  * 본문 안 absolute 층이라 스크롤하면 같이 움직이고, 본문이 다시 흐르면(창 크기·그림 로드·고치기) 자리를 다시 잡는다.
+ * 컨닝 중(readOnly)엔 아이콘 · 종이를 모두 숨긴다(문구 점선만 남음, NoteAnchors). 펼침 · 옮긴 자리는 기억한 채라 컨닝이 끝나면 그대로.
  */
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { Plus, StickyNote } from 'lucide-react';
@@ -101,7 +102,7 @@ function measure(el: HTMLElement, items: { id: string; nodeId?: Id; anchor?: Not
 
 export function NoteBoard({ root, snap, urls }: { root: RefObject<HTMLElement | null>; snap: SubjectSnapshot; urls: Map<string, string> }) {
   const { notes } = useNotes(snap.subject.id);
-  const { canEdit } = useSubjectView();
+  const { canEdit, readOnly } = useSubjectView();
   const ui = useNoteUi();
   const motion = useNoteMotion();
   const hot = useNoteHot();
@@ -135,7 +136,7 @@ export function NoteBoard({ root, snap, urls }: { root: RefObject<HTMLElement | 
 
   useLayoutEffect(() => {
     const el = root.current;
-    if (!el) return;
+    if (!el || readOnly) return;
     const list = JSON.parse(itemsKey) as typeof items;
     const at = draftKey ? (JSON.parse(draftKey) as [Id, NoteAnchor | undefined]) : null;
     let frame = 0;
@@ -154,7 +155,7 @@ export function NoteBoard({ root, snap, urls }: { root: RefObject<HTMLElement | 
     mo.observe(el, { subtree: true, childList: true, characterData: true });
     window.addEventListener('resize', schedule);
     return () => { cancelAnimationFrame(frame); ro.disconnect(); mo.disconnect(); window.removeEventListener('resize', schedule); };
-  }, [root, itemsKey, draftKey]);
+  }, [root, itemsKey, draftKey, readOnly]);
 
   // 펼친 포스트잇 높이 (겹치지 않게 쌓을 때 쓴다). 글을 고치거나 그림이 뜨면 다시 잰다
   const [heights, setHeights] = useState<Record<string, number>>({});
@@ -229,6 +230,7 @@ export function NoteBoard({ root, snap, urls }: { root: RefObject<HTMLElement | 
   // 쓰는 중인 새 포스트잇도 그 문구 아이콘에 (맨 앞장, 채움)
   if (layout?.draft && draft) byPin.set(layout.draft.pin, [DRAFT_ID, ...(byPin.get(layout.draft.pin) ?? [])]);
 
+  if (readOnly) return null;
   return (
     <div className="note-layer" ref={layer}>
       {layout && [...byPin].map(([key, all]) => {
@@ -270,12 +272,13 @@ export function NoteBoard({ root, snap, urls }: { root: RefObject<HTMLElement | 
 
 /**
  * 단원 제목 오른쪽: 📝 = 이 단원 포스트잇 모두 접기/펴기 (포스트잇이 있을 때만), ＋ = 문구 없이 이 단원에 붙이기.
- * ＋는 PC는 제목 줄에 올렸을 때만, 폰은 흐리게 늘.
+ * ＋는 PC는 제목 줄에 올렸을 때만, 폰은 흐리게 늘. 컨닝 중(readOnly)엔 둘 다 없음.
  */
 export function UnitNoteTools({ snap, nodeId, label }: { snap: SubjectSnapshot; nodeId: Id; label: string }) {
   const { notes } = useNotes(snap.subject.id);
-  const { canEdit } = useSubjectView();
+  const { canEdit, readOnly } = useSubjectView();
   const ui = useNoteUi();
+  if (readOnly) return null;
   const ids = [
     ...notes.filter((n) => n.nodeId === nodeId).map((n) => n.id),
     ...(canEdit === true ? snap.blocks.filter((b) => b.nodeId === nodeId && b.kind === 'postit').map((b) => b.id) : []),

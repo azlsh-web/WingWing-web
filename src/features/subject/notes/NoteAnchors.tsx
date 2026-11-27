@@ -4,6 +4,7 @@
  * 펜 표시처럼 CSS Custom Highlight로만 칠한다 — 본문 DOM·콘텐츠는 그대로.
  * 밑줄을 짧게 누르면 그 문구의 포스트잇이 펼쳐지고(다 펼쳐져 있으면 접힌다), 포스트잇·아이콘에 마우스를 올리면 밑줄이 진해진다.
  * 포스트잇을 지우면 같은 행이라 밑줄도 사라진다. 아이콘·펼친 자리는 NoteBoard가 그린다.
+ * 컨닝 중(readOnly)엔 점선만 보이고 누르기 · 올리기는 받지 않는다(포스트잇이 숨어 있다).
  */
 import { useEffect, useRef, type RefObject } from 'react';
 import { useNotes } from '../../../data/DataProvider';
@@ -11,12 +12,14 @@ import type { Id } from '../../../types/schema';
 import type { MarkColor } from '../../../types/schema';
 import { bringNoteToFront, getNoteUi, sameAnchor, setNoteHot, toggleNotes, useNoteDraft } from './noteStore';
 import { PEN_COLORS, rangeFor, spanOf, textNodes } from './pen';
+import { useSubjectView } from './view';
 
 const BASE = (c: MarkColor) => `note-anchor-${c}`;
 const canPaint = () => typeof CSS !== 'undefined' && 'highlights' in CSS;
 
 export function NoteAnchors({ root, subjectId }: { root: RefObject<HTMLElement | null>; subjectId: Id }) {
   const { notes } = useNotes(subjectId);
+  const { readOnly } = useSubjectView();
   // 쓰는 중인 새 포스트잇: 아직 저장 전이라 밑줄이 없다 — 어디에 쓰는지 그 문구에도 그 색 점선
   const draft = useNoteDraft();
   const draftKey = draft?.anchor ? JSON.stringify([draft.anchor, draft.color]) : '';
@@ -70,7 +73,7 @@ export function NoteAnchors({ root, subjectId }: { root: RefObject<HTMLElement |
   // 밑줄 위 마우스·누르기: Highlight는 이벤트를 받지 않아 좌표로 찾는다
   useEffect(() => {
     const el = root.current;
-    if (!el) return;
+    if (!el || readOnly) return;
     const hit = (x: number, y: number): Id | null => {
       for (const p of painted.current)
         for (const r of p.range.getClientRects())
@@ -114,8 +117,9 @@ export function NoteAnchors({ root, subjectId }: { root: RefObject<HTMLElement |
       el.removeEventListener('click', onClick);
       document.removeEventListener('mouseover', onOver);
       el.style.cursor = '';
+      setNoteHot('');
     };
-  }, [root]);
+  }, [root, readOnly]);
 
   return null;
 }

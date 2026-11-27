@@ -92,9 +92,10 @@ function scrollerOf(el: HTMLElement): HTMLElement | null {
 
 export function Reading({ snap, units, title, mastery, urls, activeUnitId, focusUnitId, focusKey, onActiveUnit, listenHost, listenBar, listen: listenCtl, scopeKey, scopeId, highlightBlockIds, highlightNonce, veilOthers }: Props) {
   const root = useRef<HTMLDivElement>(null);
-  const { showNotes } = useSubjectView();
-  // 🎧 듣기는 ⚙️에서 펫쌤을 켰을 때만. 듣는 중에 끄면 범위 열쇠가 바뀌어 바로 멈춘다
-  const listen = useListen(root, units, showNotes ? listenHost : null, showNotes ? scopeKey : 'pet-off', listenCtl, listenBar);
+  const { showNotes, readOnly } = useSubjectView();
+  // 🎧 듣기는 ⚙️에서 펫쌤을 켰을 때만. 듣는 중에 끄면 범위 열쇠가 바뀌어 바로 멈춘다. 컨닝 중(읽기 전용)엔 🎧 · ▶ 없음 (풀이 중엔 원래 없다)
+  const listenAt = showNotes && !readOnly ? listenHost : null;
+  const listen = useListen(root, units, listenAt, showNotes ? scopeKey : 'pet-off', listenCtl, listenBar);
 
   // 화면 위쪽에 걸린 개념 Box를 "지금 보는 단원"으로 삼는다 (이어 읽기·접속 표시)
   useEffect(() => {
@@ -169,7 +170,7 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, focus
 
 
   return (
-    <div className={`read ${showNotes ? '' : 'notes-folded'} ${listen.playing ? 'listening' : ''}`} ref={root}>
+    <div className={`read ${showNotes ? '' : 'notes-folded'} ${listen.playing ? 'listening' : ''} ${readOnly ? 'read-only' : ''}`} ref={root}>
       <header className="read-head">
         <h1>{title}</h1>
       </header>
@@ -177,7 +178,7 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, focus
         const u = units[i]!;
         return [
           ...heads.map((h) => <p key={`g-${h.id}`} data-group={h.id} className={`read-group d${Math.min(h.depth, 3)}`} role="heading" aria-level={Math.min(h.depth + 2, 6)}><NodeLabel label={h.label} /></p>),
-          <UnitView key={u.node.id} unit={u} snap={snap} urls={urls} stat={mastery.get(u.node.id)} onListen={showNotes && listenHost ? listen.startFrom : null}
+          <UnitView key={u.node.id} unit={u} snap={snap} urls={urls} stat={mastery.get(u.node.id)} onListen={listenAt ? listen.startFrom : null}
           active={activeUnitId === u.node.id} onActive={() => onActiveUnit(u.node.id)} />,
         ];
       })}
@@ -190,7 +191,7 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, focus
   );
 }
 
-/** 블록 하나(브릿지 또는 개념 Box)와 그 오른쪽 바깥 세로 도구 줄: ✏️ 고치기 · 🕘 버전 기록 (포스트잇은 문구 첫 글자 왼쪽 위 아이콘 — NoteBoard) */
+/** 블록 하나(브릿지 또는 개념 Box)와 그 오른쪽 바깥 세로 도구 줄: ✏️ 고치기 · 🕘 버전 기록 (포스트잇은 문구 첫 글자 왼쪽 위 아이콘 — NoteBoard). 컨닝 중(읽기 전용)엔 도구 줄 없음 */
 function BlockFrame({ node, rev, part, subjectId, urls, onActive, onListen, withTitle = true, children }: {
   node: TreeNode; rev?: BlockRevision; part: 'bridge' | 'concept' | 'item' | 'supplement'; subjectId: Id; urls: Map<string, string>;
   /** ✏️에서 단원 제목도 고칠지 (v2 항목은 첫 항목에서만) */
@@ -199,7 +200,7 @@ function BlockFrame({ node, rev, part, subjectId, urls, onActive, onListen, with
   /** 🎧 이 블록부터 듣기 (읽을 글이 있을 때만) */
   onListen?: () => void;
 }) {
-  const { canEdit, blank: blankMode } = useSubjectView();
+  const { canEdit, blank: blankMode, readOnly } = useSubjectView();
   const [mode, setMode] = useState<'view' | 'edit' | 'history'>('view');
   const done = () => setMode('view');
   // 빈칸 연습: 머리줄 버튼 하나가 켜고 끈다(과목 전체). 가리는 곳은 개념·항목의 굵은 핵심어만
@@ -207,12 +208,13 @@ function BlockFrame({ node, rev, part, subjectId, urls, onActive, onListen, with
   const label = part === 'bridge' ? '설명' : part === 'supplement' ? '펫쌤 설명' : part === 'item' ? '항목' : '개념';
   // 펫쌤 설명은 글만 있는 블록이라 브릿지 편집칸(설명)으로 고친다
   const blocks = part === 'bridge' || part === 'supplement' ? { bridge: rev } : { concept: rev };
+  // 이미 열어 둔 고치기 · 버전 기록은 컨닝(읽기 전용) 동안에도 닫지 않는다 — 쓰던 글이 날아가지 않게. 새로 여는 ✏️ · 🕘만 숨긴다
   if (rev && canEdit && mode === 'edit') return <UnitEdit node={node} {...blocks} withTitle={withTitle} subjectId={subjectId} assets={urls} onDone={done} />;
   if (rev && mode === 'history') return <UnitHistory node={node} {...blocks} subjectId={subjectId} assets={urls} onDone={done} />;
   return (
     <div className={`blk blk-${part}`}>
       <BlankContext.Provider value={blank}>{children}</BlankContext.Provider>
-      {rev && (canEdit || onListen) && (
+      {rev && !readOnly && (canEdit || onListen) && (
         <div className="unit-rail" aria-label={`${node.label} ${label} 도구`}>
           {canEdit && <button onClick={() => { onActive(); setMode('edit'); }} title={`${label} 고치기`} aria-label={`${node.label} ${label} 고치기`}><Pencil size={15} aria-hidden /></button>}
           {canEdit && <button onClick={() => { onActive(); setMode('history'); }} title={`${label} 버전 기록`} aria-label={`${node.label} ${label} 버전 기록`}><History size={15} aria-hidden /></button>}

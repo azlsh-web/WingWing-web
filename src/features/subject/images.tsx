@@ -50,7 +50,7 @@ export function useImageDrop(onImage: (file: File) => Promise<void>) {
 export function useAddImageToBlock(subjectId: Id, rev: BlockRevision | undefined) {
   const port = useData();
   const refresh = useRefreshSubject();
-  const { canEdit } = useSubjectView();
+  const { canEdit, readOnly } = useSubjectView();
   const drop = useImageDrop(async (f) => {
     if (!rev) throw new Error('그림을 붙일 블록이 없어요.');
     const key = `img_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
@@ -58,8 +58,8 @@ export function useAddImageToBlock(subjectId: Id, rev: BlockRevision | undefined
     await port.saveRevision({ blockId: rev.blockId, draft: { markdown: rev.markdown, mediaKeys: [...rev.mediaKeys, key] }, source: 'user-edit', baseRevisionId: rev.id });
     await refresh(subjectId);
   });
-  // 열람자는 관리자가 만든 내용을 고칠 수 없다 — 붙여넣기·끌어놓기를 아예 받지 않는다 (글 붙여넣기는 그대로)
-  return canEdit ? drop : { ...drop, handlers: {} };
+  // 열람자는 관리자가 만든 내용을 고칠 수 없다 — 붙여넣기·끌어놓기를 아예 받지 않는다 (글 붙여넣기는 그대로). 컨닝 중(읽기 전용)엔 주인도
+  return canEdit && !readOnly ? drop : { ...drop, handlers: {} };
 }
 
 /** mediaKeys를 그린다. 그림은 🪄 ③에서 답과 함께 넣으므로 빈 자리는 2열에 보이지 않는다 */
