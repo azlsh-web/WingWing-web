@@ -327,7 +327,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   // 풀이를 닫은 바로 그 그림에선 아직 지난 문제가 남아 있다 — 풀이 중(solving)일 때만 가리고 비춘다 (가린 채면 되돌린 스크롤이 0으로 잘린다)
   const veiled = solving && !solveOpenBook && !!solvingQuiz.quiz && !solvingQuiz.graded && !peek;
   const questionBlockIds = solvingQuiz.quiz ? quizBlockIds(solvingQuiz.quiz, snap.blocks) : [];
-  // 강조는 한 번에 하나: 처음엔 문제가 묻는 항목, 🔍를 누르면 그 선지 항목으로 바뀐다. 컨닝 중엔 그 문제 항목만(나머지는 흐림)
+  // 강조는 한 번에 하나: 처음엔 문제가 묻는 항목, 🔍를 누르면 그 선지 항목으로 바뀐다. 컨닝 중엔 그 문제 항목(개념 전체는 흐리지 않고 보인다)
   const lookedBlockIds = look ? [look.blockId] : questionBlockIds;
   const shownBlockIds = peek ? quizBlockIds(peek.quiz, snap.blocks) : solving && solvingQuiz.quiz && (solveOpenBook || solvingQuiz.graded) ? lookedBlockIds : undefined;
   const highlightNonce = `${solvingQuiz.quiz?.id ?? ''}:${look?.n ?? 0}:${peek?.until ?? ''}`;
@@ -482,7 +482,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
           ) : (
             // scopeKey: ☰로 옮겨 가면 듣기 · 쓰던 새 포스트잇 칸을 멈춘다 (예전에 목차로 범위를 바꿀 때처럼)
             // 풀이 중엔 그 문제 단원으로 가고(채점되면 한 번 더), 비추는 항목이 있으면 그 항목 가운데로
-            <Reading {...readingProps} highlightBlockIds={shownBlockIds} veilOthers={!!peek} activeUnitId={activeUnit?.id ?? null}
+            <Reading {...readingProps} highlightBlockIds={shownBlockIds} activeUnitId={activeUnit?.id ?? null}
               focusUnitId={solving && solvingQuiz.quiz ? solvingQuiz.quiz.nodeId : focusUnitId}
               focusKey={solving && solvingQuiz.quiz ? `q-${solvingQuiz.quiz.id}-${solvingQuiz.graded}` : focusKey}
               listenHost={reading ? cornerHost : null} listenBar={phone ? barHost : null} listen={{ stopN: listenStop, onPlaying: setListening }}
