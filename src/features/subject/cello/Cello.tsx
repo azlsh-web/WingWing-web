@@ -9,7 +9,7 @@
  *   핵심어 자리는 크기가 바뀔 때만 다시 재고, 스크롤 · 판 끌기 때는 잰 값과 판 자리만 비교한다(celloFilm.ts).
  */
 import { useEffect, useRef, type CSSProperties } from 'react';
-import { X } from 'lucide-react';
+import { Minus } from 'lucide-react';
 import { TOUCH_HOLD, touchIntent } from '../notes/lightStroke';
 import {
   CELLO_COLORS, CELLO_LABEL, clampTop, loadCelloSpot, panelHeight, saveCelloSpot, spotFromTop, topFromSpot, underPanel,
@@ -22,7 +22,7 @@ const SIDE_PAD = { pc: 20, phone: 8 } as const;
 /** 키보드 ↑↓ 한 번에 (Shift는 4배) */
 const KEY_STEP = 24;
 const UNDER = 'data-under';
-const PANEL_CONTROLS = '.cello-color, .cello-x';
+const PANEL_CONTROLS = '.cello-color, .cello-close';
 /** 판의 버튼과 판보다 위에 뜨는 것은 눌러도 판을 끌지 않는다 */
 const ABOVE = `${PANEL_CONTROLS}, .pen-bar, dialog, [role="dialog"], [role="menu"]`;
 
@@ -232,7 +232,6 @@ export function Cello({ pane, phone, color, onColor, onExit }: {
   return (
     <div className="cello" ref={layer}>
       <div className="cello-panel" ref={panelRef} role="group" aria-label="셀로판지 판">
-        <button type="button" className="cello-grip" aria-label="판 옮기기 (위아래 화살표)" title="꾹 눌러 끌면 판이 옮겨져요" />
         <div className="cello-colors" role="group" aria-label="판 색" onPointerDown={(e) => e.stopPropagation()}>
           {CELLO_COLORS.map((c) => (
             <button
@@ -247,7 +246,8 @@ export function Cello({ pane, phone, color, onColor, onExit }: {
             />
           ))}
         </div>
-        <button type="button" className="cello-x" onClick={() => exitRef.current()} aria-label="빈칸 나가기" title="빈칸 나가기"><X size={16} aria-hidden /></button>
+        <button type="button" className="cello-grip" aria-label="판 옮기기 (위아래 화살표)" title="꾹 눌러 끌면 판이 옮겨져요" />
+        <button type="button" className="cello-close" onClick={() => exitRef.current()} aria-label="빈칸 나가기" title="빈칸 나가기"><Minus size={16} aria-hidden /></button>
       </div>
     </div>
   );
