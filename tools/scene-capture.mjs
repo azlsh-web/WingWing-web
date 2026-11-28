@@ -7,7 +7,8 @@ import { join } from 'node:path';
 
 const [, , base, outDir, only] = process.argv;
 mkdirSync(outDir, { recursive: true });
-const port = 9334;
+// 다른 세션 Chrome과 부딪히면 CDP_PORT로 바꾼다 (기본 9334)
+const port = Number(process.env.CDP_PORT) || 9334;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function target() {
@@ -15,7 +16,7 @@ async function target() {
     try { const l = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json(); const p = l.find((t) => t.type === 'page'); if (p) return p.webSocketDebuggerUrl; } catch { /* 아직 */ }
     await sleep(250);
   }
-  throw new Error('헤드리스 Chrome이 9334에 없어요');
+  throw new Error(`헤드리스 Chrome이 ${port}에 없어요`);
 }
 const ws = new WebSocket(await target());
 await new Promise((r) => ws.addEventListener('open', r, { once: true }));
@@ -43,11 +44,12 @@ const openSubject=async()=>{ await click(q('.hs-open')||byLabel(/학습 시작/)
 const rail=(re)=>byLabel(re,q('nav[aria-label="학습 도구"]'));
 // 빈칸 · OX · 3지 · 5지: PC는 줄에 바로, 폰은 가운데 ⚔️ 다이얼을 먼저 연다 (2026-11-28)
 const railPick=async(re,ms=900)=>{ let b=rail(re); if(!b){ await click(rail(/^도전$/),500); b=rail(re); } await click(b,ms); };
-const openDial=async()=>{ const h=rail(/^도전$/); if(h) await click(h,600); };
+// 📒 다이얼은 고른 뒤에도 열려 있으니, 열려 있으면 누르지 않는다(누르면 닫힘)
+const openDial=async()=>{ const h=qa('.rail-dial-hub').find(vis); if(h&&h.getAttribute('aria-expanded')!=='true') await click(h,600); };
 const region=()=>qa('section.qp').find(vis);
-// OX → ① 범위(전체) → ② 문제집 공식 → ③ 도전 줄
+// OX → ① 범위(전체) → ② 첫 문제집 → ③ 도전 줄
 const toRange=async()=>{ await railPick(/^OX/,900); const all=byText('모두 선택','button',region()); if(all&&!all.disabled) await click(all,400); };
-const toBuckets=async()=>{ await toRange(); await click(q('.fp-next'),700); await click(byText('공식','button',region()),800); };
+const toBuckets=async()=>{ await toRange(); await click(q('.fp-next'),700); await click(q('.fp-book-btn'),800); }; // 첫 문제집(이름은 과목마다 — 'WingWing I' 등)
 const pickBucket=async(t)=>{ const bs=qa('[aria-label="도전"] button').filter(x=>!x.disabled); await click(bs.find(x=>x.textContent.trim().startsWith(t))||bs[0],900); };
 const dlg=()=>qa('[role="dialog"]').find(vis);
 const startPop=async()=>{ await click(byText('시작','button',dlg()),1500); };

@@ -63,3 +63,15 @@ export function loadNotesScope(subjectId: Id): Id[] | null {
 export function saveNotesScope(subjectId: Id, scopeIds: Id[]) {
   try { localStorage.setItem(notesKey(subjectId), JSON.stringify(scopeIds)); } catch { /* 기억 못 해도 지금 고른 값은 그대로 */ }
 }
+
+/** 📒 풀이 방식 [클로즈북 | 오픈북] — 과목마다 이 브라우저에. 고른 적 없으면 null(= 다가오는 시험 설정, C9 제안 7 · 2026-11-28) */
+const notesBookKey = (subjectId: Id) => `wingwing.notesOpenBook.${subjectId}`;
+export function loadNotesOpenBook(subjectId: Id): boolean | null {
+  try {
+    const v = localStorage.getItem(notesBookKey(subjectId));
+    return v === '1' ? true : v === '0' ? false : null;
+  } catch { return null; }
+}
+export function saveNotesOpenBook(subjectId: Id, openBook: boolean) {
+  try { localStorage.setItem(notesBookKey(subjectId), openBook ? '1' : '0'); } catch { /* 기억 못 해도 지금 고른 값은 그대로 */ }
+}
