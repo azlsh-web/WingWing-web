@@ -100,15 +100,18 @@ test('✎는 내 과목에만: 누르면 그 과목 관리 판(🪄 · 정보 ·
   await expect(page.getByRole('button', { name: '과목 추가' })).toHaveCount(0);
 });
 
-test('☰ 목차에서 단원을 누르면 그 자리로 옮겨 가고 목차가 닫힌다', async ({ page }) => {
+test('☰ 목차에서 단원으로 이동하고, 폰에서는 본문으로 돌아온다', async ({ page, isMobile }) => {
   await openSubject(page);
+  const reading = page.locator('main.col-2');
+  const before = await reading.boundingBox();
   await rail(page).getByRole('button', { name: '목차' }).click();
+  if (!isMobile) expect(await reading.boundingBox()).toEqual(before);
   await page.getByRole('button', { name: '2.2.3 원격 저장소: push와 pull', exact: true }).first().click();
   await expect(page.getByText('pull = fetch + merge')).toBeInViewport();
-  await expect(page.locator('.toc-open')).toHaveCount(0);
+  await expect(page.locator('.toc-open')).toHaveCount(isMobile ? 0 : 1);
 });
 
-/** OX → ① 범위(과목 전체) → ② WingWing 문제집(공식, G90부터 "작성자 차수") → ③ 도전 줄까지. 범위는 지난 값이 기억되니 이미 전체면 그대로 */
+/** OX → ① 범위에서 과목 전체 선택 → ② WingWing 문제집 → ③ 도전 줄까지 */
 async function openOxBuckets(page: Page) {
   await railItem(page, /^OX( \(|$)/);
   const pick = page.getByRole('region', { name: 'OX 문제 고르기' });
@@ -122,6 +125,38 @@ async function openOxBuckets(page: Page) {
 async function startFromPopup(page: Page) {
   await page.getByRole('dialog', { name: '도전!' }).getByRole('button', { name: '시작', exact: true }).click();
 }
+
+test('문제 범위는 현재 개념으로 다시 열리고 오픈북에서 목차로 이동해도 풀이가 유지된다', async ({ page, isMobile }) => {
+  await openSubject(page);
+  const tocButton = rail(page).getByRole('button', { name: '목차' });
+  const toc = page.getByRole('navigation', { name: '목차' });
+  const name = '1.1.2 셸과 터미널';
+  await tocButton.click();
+  await toc.getByRole('button', { name, exact: true }).click();
+  const pick = page.getByRole('region', { name: 'OX 문제 고르기' });
+  await railItem(page, /^OX( \(|$)/);
+  await expect(pick.getByRole('checkbox', { name, exact: true })).toBeChecked();
+  await expect(pick.getByRole('button', { name: '다음 · 문제 1개' })).toBeVisible();
+  await pick.getByRole('button', { name: '모두 해제' }).click();
+  await expect(pick.getByRole('button', { name: '범위를 골라 주세요' })).toBeDisabled();
+  await page.keyboard.press('Escape');
+  const again = await openOxBuckets(page);
+  await again.getByRole('button', { name: /^모두\s*6$/ }).click();
+  const book = page.getByRole('dialog', { name: '도전!' }).getByRole('switch', { name: /^풀이 방식/ });
+  if (await book.getAttribute('aria-checked') !== 'true') await book.click();
+  await startFromPopup(page);
+  await expect(page.locator('.solve-count')).toHaveText('1 / 6');
+  if (isMobile || !await toc.isVisible()) await tocButton.click();
+  await toc.getByRole('button', { name: '1.2.1 기본 명령어: ls, cd, pwd', exact: true }).click();
+  await expect(page.locator('.solve-count')).toHaveText('1 / 6');
+  if (isMobile) {
+    await expect(page.locator('.subject')).toHaveClass(/is-flipped/);
+    await page.getByRole('button', { name: /문제로 돌아가기/ }).click();
+    await expect(page.locator('.subject')).not.toHaveClass(/is-flipped/);
+    await page.getByRole('button', { name: /개념 보기 \(카드 뒤집기\)/ }).click();
+    await expect(page.locator('.subject')).toHaveClass(/is-flipped/);
+  }
+});
 
 test('OX 안 푼 문제를 풀면 새로고침 뒤에도 안 푼 문제가 0으로 남는다', async ({ page }) => {
   await openSubject(page);
@@ -159,7 +194,7 @@ test('풀이에서 O를 누르면 바로 채점되어 다음 문제로 넘어가
   await page.getByRole('button', { name: '나가기', exact: true }).click();
   await expect(page.locator('.solve')).toHaveCount(0);
   await railItem(page, /^OX( \(|$)/);
-  await expect(page.getByRole('button', { name: /^이어 풀기/ })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'OX 문제 고르기' }).getByRole('button', { name: /^이어 풀기/ })).toBeVisible();
 });
 
 /** 빛 펜 캔버스에 칠해진 픽셀 수 (캔버스가 없으면 -1) */
@@ -186,6 +221,11 @@ test('컨닝 10초 동안 개념은 읽기만 — 펜툴 · 포스트잇 대신 
 
   const concept = page.locator('main.col-2');
   const pet = page.getByRole('button', { name: /: 컨닝 \(남은/ });
+  const stopPeek = isMobile ? page.getByRole('button', { name: '컨닝 끝내기' }) : pet;
+  const tocButton = rail(page).getByRole('button', { name: '목차' });
+  await tocButton.click();
+  await expect(page.locator('.toc-label').first()).toBeDisabled();
+  await tocButton.click();
   const scrollTop = () => concept.evaluate((el) => el.scrollTop);
   /** 스크롤(관성 · 컨닝이 그 항목으로 옮겨 가는 것)이 멈출 때까지 — 움직이는 중에 재면 한 칸(14px쯤) 어긋난다 */
   const settle = async () => {
@@ -197,7 +237,7 @@ test('컨닝 10초 동안 개념은 읽기만 — 펜툴 · 포스트잇 대신 
    * 그래서 확인 묶음마다 새로 컨닝한다(문제마다 3번) — 사용자도 10초 안에 한 가지씩 긋는다.
    */
   const peekFresh = async () => {
-    if (await page.locator('.solve.is-peeking').count()) await pet.click();
+    if (await page.locator('.solve.is-peeking').count()) await stopPeek.click();
     await expect(page.locator('.light-pen')).toHaveCount(0);
     await pet.click();
     await expect(page.locator('.light-pen canvas')).toHaveCount(1);
@@ -280,7 +320,7 @@ test('컨닝 10초 동안 개념은 읽기만 — 펜툴 · 포스트잇 대신 
   await expect.poll(() => litPixels(page), { timeout: 4000 }).toBe(0);
 
   // 컨닝을 끝내면(펫쌤 다시) 읽기 전용이 풀린다 — 10초가 이미 지났으면 저절로 끝나 있다
-  if (await page.locator('.solve.is-peeking').count()) await pet.click();
+  if (await page.locator('.solve.is-peeking').count()) await stopPeek.click();
   await expect(page.locator('.light-pen')).toHaveCount(0);
   await expect(concept.locator('.read.read-only')).toHaveCount(0);
   await expect(concept).not.toHaveAttribute('data-no-theme-play');
@@ -397,7 +437,7 @@ test('📒 범위를 골라 시작하면 X 목록, 거르기를 바꿔 ▶ 다 �
   await expect(page.locator('.solve-count')).toHaveText('1 / 1');
 });
 
-test('📒 [클로즈북 | 오픈북]: 처음은 다가오는 시험 설정, 고르면 다 풀기 · 문제 하나에 그대로, 새로고침 뒤에도 기억', async ({ page }, info) => {
+test('📒 [클로즈북 | 오픈북]: 처음은 다가오는 시험 설정, 고르면 다 풀기 · 문제 하나에 그대로, 새로고침 뒤에도 기억', async ({ page, isMobile }, info) => {
   await openSubject(page);
   const openList = async () => {
     await rail(page).getByRole('button', { name: '오답노트', exact: true }).click();
@@ -426,8 +466,10 @@ test('📒 [클로즈북 | 오픈북]: 처음은 다가오는 시험 설정, 고
   await list.getByRole('button', { name: /다 풀기/ }).click();
   await expect(page.locator('.solve-count')).toHaveText(/^1 \/ /);
   await expect(peekBtn).toHaveCount(0);
+  if (isMobile) await page.getByRole('button', { name: /개념 보기 \(카드 뒤집기\)/ }).click();
   await expect(page.locator('main.col-2 .read-box').first()).toBeVisible();
   await page.screenshot({ path: info.outputPath('notes-book-open-solve.png') });
+  if (isMobile) await page.getByRole('button', { name: /문제로 돌아가기/ }).click();
   await page.getByRole('button', { name: '나가기', exact: true }).click();
   await list.locator('.wb-row').first().click();
   await expect(page.locator('.solve-count')).toHaveText('1 / 1');
@@ -575,6 +617,7 @@ test.describe('테마 놀이 누르기', () => {
   });
 
   test('글자 고르기가 남아 있어도 빈 곳을 짧게 누르면 놀이가 반응한다', async ({ page, isMobile }) => {
+    await page.addInitScript(() => localStorage.setItem('ww-theme-motion', '1'));
     await openSubject(page);
     await countPlays(page);
     const spot = await blankSpot(page);
@@ -623,8 +666,8 @@ test.describe('📝 포스트잇 누르기', () => {
     await expect(news).toHaveCount(0);
   }
 
-  /** OX 풀이 시작: 오픈북 = 개념 옆(폰은 위) 반반, 클로즈북 = 채점하면 개념이 다시 보인다(묻는 항목 칠함) */
-  async function startSolve(page: Page, openBook: boolean) {
+  /** OX 풀이에서 개념을 보고, 폰은 카드의 개념 면으로 전환한다. */
+  async function startSolve(page: Page, openBook: boolean, isMobile: boolean) {
     const pick = await openOxBuckets(page);
     await pick.getByRole('button', { name: /^모두\s*6$/ }).click();
     const pop = page.getByRole('dialog', { name: '도전!' });
@@ -633,6 +676,10 @@ test.describe('📝 포스트잇 누르기', () => {
     await pop.getByRole('button', { name: '시작', exact: true }).click();
     await expect(page.locator('.solve-count')).toHaveText('1 / 6');
     if (!openBook) await page.getByRole('button', { name: 'O', exact: true }).click(); // 채점 뒤
+    if (isMobile) {
+      await page.getByRole('button', { name: /개념 보기 \(카드 뒤집기\)/ }).click();
+      await expect(page.locator('main.col-2')).toHaveCSS('transform', 'none');
+    }
     const item = page.locator('main.col-2 .quiz-peek-item').first();
     await expect(item).toBeVisible();
     return item;
@@ -725,7 +772,7 @@ test.describe('📝 포스트잇 누르기', () => {
   for (const openBook of [true, false]) {
     test(`풀이 반반(${openBook ? '오픈북' : '클로즈북 채점 뒤'})에서 아이콘 · 밑줄 누르기로 펴고 접는다`, async ({ page, isMobile }, info) => {
       await openStudy(page);
-      const item = await startSolve(page, openBook);
+      const item = await startSolve(page, openBook, isMobile);
       const pin = await addPostit(page, item, '반반 메모');
       await expectPinAtQuote(page, pin);
       await page.screenshot({ path: info.outputPath('반반-아이콘.png') });
@@ -740,7 +787,7 @@ test.describe('📝 포스트잇 누르기', () => {
 
   test('글자를 일부 고른 채(누를 때도 풀리지 않게)로 밑줄 · 아이콘을 짧게 누르면 펴고 접힌다', async ({ page, isMobile }) => {
     await openStudy(page);
-    const item = await startSolve(page, true);
+    const item = await startSolve(page, true, isMobile);
     const pin = await addPostit(page, item, '고르기 메모');
     // 다른 블록의 글자 고르기가 누르는 동안에도 남아 있게: 누를 때마다 다시 고른다 (보라빛 고르기 바탕이 남은 화면)
     await page.evaluate(() => {
@@ -770,18 +817,19 @@ test.describe('📝 포스트잇 누르기', () => {
 
   test('반반 ↔ 읽기를 오가도 아이콘이 문구 첫 글자 옆을 따라간다', async ({ page, isMobile }) => {
     await openStudy(page);
-    const item = await startSolve(page, true);
+    const item = await startSolve(page, true, isMobile);
     const pin = await addPostit(page, item, '따라가기 메모');
     await expectPinAtQuote(page, pin);
     const halfWidth = await page.locator('.read').evaluate((el) => el.getBoundingClientRect().width);
     // 나가기 = 읽기 (PC는 개념 칸이 넓어진다)
+    if (isMobile) await page.getByRole('button', { name: /문제로 돌아가기/ }).click();
     await page.getByRole('button', { name: '나가기', exact: true }).click();
     await expect(page.locator('.solve')).toHaveCount(0);
     if (!isMobile) await expect.poll(() => page.locator('.read').evaluate((el) => el.getBoundingClientRect().width)).toBeGreaterThan(halfWidth + 40);
     await expectPinAtQuote(page, pin);
     await toggleBoth(page, pin, isMobile);
     // 다시 반반
-    await startSolve(page, true);
+    await startSolve(page, true, isMobile);
     await expectPinAtQuote(page, pin);
     await toggleBoth(page, pin, isMobile);
   });

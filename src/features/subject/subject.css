@@ -2,23 +2,21 @@
 .subject { display: grid; grid-template-columns: var(--rail-width) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); height: 100%; }
 .subject-msg { padding: var(--space-8); }
 
-/* 내용: 평소엔 개념 하나. 풀기 · 내 문제 만들기 · 📒 오답노트는 개념과 반반 */
+/* 목차를 접어도 본문 폭과 줄바꿈이 그대로 유지되도록 왼쪽 칸을 잡아 둔다. */
 .subject > .subject-grid { grid-area: 1 / 2; }
-.subject-grid { position: relative; display: grid; min-height: 0; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
-.subject-grid.mode-quiz-open { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-.subject-grid > .col-2 { grid-area: 1 / 1; }
-.subject-grid > .col-3 { grid-area: 1 / 2; }
+.subject-grid { position: relative; display: grid; min-height: 0; grid-template-columns: var(--col1-width) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+.subject-grid.mode-quiz-open { grid-template-columns: var(--col1-width) minmax(0, 1fr) minmax(0, 1fr); }
+.subject-grid > .col-1.toc-open { grid-area: 1 / 1; border-right: 1px solid var(--color-border); background: var(--pane-bg); }
+.subject-grid > .col-2 { grid-area: 1 / 2; }
+.subject-grid > .col-3 { grid-area: 1 / 3; }
 .col { min-height: 0; }
 .col[hidden] { display: none; }
 .col-scroll { overflow-y: auto; overscroll-behavior: contain; }
 .col-2 { padding: var(--space-6) var(--space-8) var(--space-8); }
 .col-3 { border-left: 1px solid var(--color-border); background: var(--pane-bg); padding: var(--space-4); }
 
-/* 떠 있는 판(☰ 목차 · 문제 고르기): 왼쪽 줄 옆에 뜨고, 바깥(옅은 덮개)을 누르면 닫힌다 (F2 · F3) */
-.subject-grid > .col-1.toc-open, .subject-grid > .col-3.sheet.pick { position: absolute; z-index: 41; left: var(--space-2); top: var(--space-2); max-height: calc(100% - 2 * var(--space-2)); overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface-2); box-shadow: var(--shadow-floating); }
-.subject-grid > .col-1.toc-open { width: var(--col1-width); }
-/* 떠 있는 판은 칸 자리를 쓰지 않는다 — 2열 자리를 주면 칸이 하나인 개념 화면에서 오른쪽 바깥으로 밀린다 */
-.subject-grid > .col-3.sheet.pick { grid-area: auto; width: min(420px, calc(100% - 2 * var(--space-2))); padding: var(--space-4); }
+/* 떠 있는 문제 고르기 판: 왼쪽 줄 옆에 뜨고, 바깥(옅은 덮개)을 누르면 닫힌다 (F3) */
+.subject-grid > .col-3.sheet.pick { position: absolute; z-index: 41; left: calc(var(--col1-width) + var(--space-2)); top: var(--space-2); max-height: calc(100% - 2 * var(--space-2)); overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface-2); box-shadow: var(--shadow-floating); grid-area: auto; width: min(420px, calc(100% - var(--col1-width) - 2 * var(--space-2))); padding: var(--space-4); }
 .toc-backdrop { position: absolute; inset: 0; z-index: 40; border: 0; padding: 0; background: color-mix(in srgb, var(--color-backdrop-soft) 40%, transparent); cursor: default; }
 
 /* 목차 */
@@ -40,8 +38,9 @@
 .toc-tree, .toc-tree ul { list-style: none; margin: 0; padding: 0; }
 .toc-row { display: flex; align-items: center; gap: 2px; border-radius: var(--radius); padding-right: var(--space-2); }
 .toc-row:hover { background: var(--color-surface); }
-.toc-row.on { background: var(--color-select-soft); }
+.toc-row.on { background: var(--color-select-soft); box-shadow: inset 3px 0 0 var(--color-select); }
 .toc-row.on .toc-label { color: var(--color-select); font-weight: 700; }
+.toc.locked .toc-label, .toc.locked .toc-all { opacity: 0.45; cursor: not-allowed; }
 .toc-caret { display: grid; place-items: center; width: 18px; height: 18px; flex: none; border: 0; background: none; padding: 0; cursor: pointer; color: var(--color-text-muted); }
 .toc-caret svg { transition: transform 0.12s; }
 .toc-caret.open svg { transform: rotate(90deg); }
@@ -514,7 +513,10 @@
 .col-2.open-book .quiz-peek-item { outline: none; background: color-mix(in srgb, var(--color-accent-soft) 60%, transparent); }
 /* PC 끝 화면 (F5 끝): 반반이 아니라 가운데 한 칸 — 개념은 뒤에 숨겨 두고(읽던 자리 유지) 끝 화면만 */
 .subject-grid.mode-quiz-end > .col-2 { visibility: hidden; }
-.subject-grid.mode-quiz-end > .col-3 { grid-area: 1 / 1; justify-self: center; width: min(560px, 100%); border-left: 0; background: none; }
+.subject-grid.mode-quiz-end > .col-3 { grid-area: 1 / 2; justify-self: center; width: min(560px, 100%); border-left: 0; background: none; }
+.subject-grid > .peek-clock { grid-area: 1 / 2; }
+.solve-flip-btn { display: inline-flex; align-items: center; gap: var(--space-1); font-weight: 700; }
+.phone-flip-back { display: none; }
 
 /* ── PC 배치 (사용자 2026-11-28): 왼쪽 버튼 줄은 바탕 없이 떠 있다. 글 칸은 화면 전체의 가운데,
    반반(풀기 · 내 문제 만들기)은 화면 가운데 선을 기준으로 거울처럼 — 두 칸이 같은 폭 · 같은 여백 · 같은 카드.

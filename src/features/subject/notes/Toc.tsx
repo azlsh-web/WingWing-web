@@ -36,6 +36,8 @@ type Props = {
   /** 맨 위 줄 양끝 (폰: 왼쪽 ⌂ · 오른쪽 ⚙) */
   lead?: ReactNode;
   trail?: ReactNode;
+  /** 클로즈북 풀이·컨닝 중엔 목차 순간이동을 잠근다 */
+  locked?: boolean;
 };
 
 /** 루트에서 id까지 거치는 노드 id들 (자신 포함). 없으면 빈 배열 */
@@ -48,7 +50,7 @@ function pathTo(nodes: TreeNode[], id: Id): Id[] {
   return [];
 }
 
-export function Toc({ tree, selectedId, openIds, viewingId, onSelect, title, subjectId, footer, lead, trail }: Props) {
+export function Toc({ tree, selectedId, openIds, viewingId, onSelect, title, subjectId, footer, lead, trail, locked = false }: Props) {
   const port = useData();
   const refresh = useRefreshSubject();
   const toast = useToast();
@@ -175,7 +177,8 @@ export function Toc({ tree, selectedId, openIds, viewingId, onSelect, title, sub
           )}
           {editing ? <EditRow key={node.label} node={node} onRename={(v) => void rename(node, v)} onDelete={() => setDeleting(node)} /> : (
             <>
-              <button className="toc-label" onClick={() => onSelect(node.id)} aria-current={viewing ? 'location' : undefined}>{<NodeLabel label={node.label} />}{hidesSelected && <span aria-label="안에 고른 단원이 있음"> •</span>}</button>
+              <button className="toc-label" disabled={locked} title={locked ? '클로즈북 풀이 중에는 목차를 이동할 수 없어요' : undefined}
+                onClick={() => onSelect(node.id)} aria-current={viewing ? 'location' : undefined}>{<NodeLabel label={node.label} />}{hidesSelected && <span aria-label="안에 고른 단원이 있음"> •</span>}</button>
             </>
           )}
         </div>
@@ -185,15 +188,17 @@ export function Toc({ tree, selectedId, openIds, viewingId, onSelect, title, sub
   };
 
   return (
-    <nav ref={navRef} className={`toc ${dragging ? 'sorting' : ''}`} aria-label="목차">
+    <nav ref={navRef} className={`toc ${dragging ? 'sorting' : ''} ${locked ? 'locked' : ''}`} aria-label="목차">
       <div className="toc-top">
         {lead}
-        <button className={`toc-all ${marked === null ? 'on' : ''}`} onClick={() => onSelect(null)} title="맨 위로">{title}</button>
+        <button className={`toc-all ${marked === null ? 'on' : ''}`} disabled={locked}
+          onClick={() => onSelect(null)} title={locked ? '클로즈북 풀이 중에는 목차를 이동할 수 없어요' : '맨 위로'}>{title}</button>
         {canEdit && tree.length > 0 && (editing
           ? <Button size="small" variant="primary" onClick={() => setEditing(false)}>완료</Button>
           : <button className="toc-edit-btn" onClick={() => setEditing(true)} aria-label="목차 고치기" title="목차 고치기: 이름 바꾸기·순서 옮기기·지우기"><Pencil size={14} aria-hidden /></button>)}
         {trail}
       </div>
+      {locked && <p className="toc-hint muted">클로즈북 풀이 중에는 목차 이동이 잠겨요.</p>}
       {editing && <p className="toc-hint muted">이름을 바로 고치고, ⠿를 끌어 순서를 옮기고, 🗑로 지워요.</p>}
       {tree.length ? <ul role="tree" className="toc-tree">{sortedKids(null, tree).map((n, _i, all) => render(n, 0, null, all))}</ul> : <p className="toc-empty muted">아직 목차가 없어요.</p>}
       {footer && <div className="toc-footer">{footer}</div>}

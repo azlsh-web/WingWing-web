@@ -1,7 +1,7 @@
 /* 학습 화면 — 폰(좁은 화면) 배치 (설계 지도 F0 폰 줄, 사용자 2026-11-27).
  * 맨 윗줄은 없다. 화면은 두 칸 [내용 | 아래 막대(Rail.tsx)]. ⌂ · ⚙는 ☰ 목차 판 맨 위 줄 왼쪽 · 오른쪽.
  * 목차 판 · 문제 고르기 · 풀이 · 컨닝 · 설정은 모두 내용 칸 안에서만 열린다.
- * 내용 칸에서 무엇이 위에 보일지는 z-index 숫자가 아니라 DOM 순서로 정한다: 본문 → 덮개 → 3열 → 목차 판 (index.tsx) */
+ * 목차를 열면 내용 칸을 교체하고 아래 막대는 그대로 둔다. */
 
 @media (max-width: 760px) {
   /* 두 칸: 내용 · 아래 막대. 스크롤은 내용 칸 안에서만 (창은 움직이지 않는다) */
@@ -12,12 +12,12 @@
   /* 폰 키보드가 올라와 글을 쓰는 동안은 막대를 숨겨 내용 칸을 넓힌다 (체크 · 라디오는 글쓰기가 아니라 빼고) */
   .subject:has(:is(textarea, [contenteditable='true'], input:not([type='checkbox'], [type='radio'], [type='range'], [type='button'], [type='submit'])):focus) > .subject-rail { display: none; }
 
-  /* 내용 칸: 칸 하나에 본문 · 덮개 · 3열 · 목차 판을 겹쳐 둔다. 각 판은 자기 안의 겹침(포스트잇 · 컨닝 덮개 등)을 바깥으로 흘리지 않는다(isolation) */
+  /* 내용 칸: 칸 하나에 본문 · 덮개 · 3열 · 목차 영역을 겹쳐 둔다. 각 판은 자기 안의 겹침(포스트잇 · 컨닝 덮개 등)을 바깥으로 흘리지 않는다(isolation) */
   .subject-grid, .subject-grid.mode-quiz-open { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
-  .subject-grid > *, .subject-grid > .col-2, .subject-grid > .col-3 { grid-area: 1 / 1; min-height: 0; isolation: isolate; }
+  .subject-grid > *, .subject-grid > .col-2, .subject-grid > .col-3, .subject-grid > .peek-clock { grid-area: 1 / 1; min-height: 0; isolation: isolate; }
 
-  /* ☰ 목차 판: 내용 칸 전체 (사용자 2026-11-26) — ☰를 다시 누르거나 단원을 고르면 닫힌다. 맨 위 줄 왼쪽 ⌂ · 오른쪽 ⚙ */
-  .subject-grid > .col-1.toc-open { position: static; width: 100%; max-height: none; overflow-y: auto; border: 0; border-radius: 0; box-shadow: none; background: var(--phone-bar-bg); }
+  /* ☰ 목차 영역: 폰에서는 내용 창 전체가 목차로 바뀐다 — ☰를 다시 누르거나 단원을 고르면 내용으로 돌아간다. 맨 위 줄 왼쪽 ⌂ · 오른쪽 ⚙ */
+  .subject-grid > .col-1.toc-open { z-index: 41; border: 0; background: var(--phone-bar-bg); }
   .toc-backdrop { position: static; background: none; cursor: pointer; }
 
   /* 본문: 화면 폭을 다 쓴다 */
@@ -27,33 +27,56 @@
 
   /* 문제 고르기 · 만들기: 할 일이 있을 때만 내용 칸 전체를 쓰는 판 (사용자 2026-11-26) — 같은 버튼을 다시 누르면 닫힌다 */
   .subject-grid > .col-3.sheet-idle { display: none; }
-  .subject-grid > .col-3.sheet, .subject-grid > .col-3.sheet.pick { grid-area: 1 / 1; position: static; width: auto; max-height: none; overflow-y: auto; overscroll-behavior: contain; border: 0; border-radius: 0; box-shadow: none; padding: var(--space-4) var(--space-3); background: var(--phone-bar-bg); }
-  /* 판 밑 본문은 감춘다 — 글자가 겹쳐 읽기 어렵지 않게 (풀이 판과 같은 방식) */
-  .subject:has(.col-1.toc-open, .col-3.sheet) .subject-grid > .col-2 { visibility: hidden; }
+  .subject-grid > .col-3.sheet, .subject-grid > .col-3.sheet.pick { grid-area: 1 / 1; position: static; left: auto; width: auto; max-width: none; max-height: none; overflow-y: auto; overscroll-behavior: contain; border: 0; border-radius: 0; box-shadow: none; padding: var(--space-4) var(--space-3); background: var(--phone-bar-bg); }
+  /* 목차·문제 고르기 판 밑 본문·풀이는 감춘다 — 글자가 겹쳐 읽기 어렵지 않게 */
+  .subject:has(.col-1.toc-open, .col-3.sheet) .subject-grid > :is(.col-2, .col-3.solve-full) { visibility: hidden; }
 
   /* 앞 풍경도 화면 전체 — 판 · 설정이 열려 있을 때만 그 판을 가리지 않게 숨긴다 */
   body:has(.subject :is(.col-1.toc-open, .col-3.sheet, .set-float)) .theme-live { visibility: hidden; }
 }
 
-/* 폰 풀이 (F5 · F6 폰 줄): 위(개념) · 아래(문제) 반반. 개념을 가린 동안(클로즈북 · 안 푼 문제)과 끝 화면은 문제만.
- * 아래 막대는 그대로 — 다른 버튼을 누르면 묻지 않고 바로 그 일을 한다 (F7) */
+/* 폰 풀이: 기본은 문제만(클로즈북 가림 · 끝 화면), 오픈북·컨닝·채점 뒤에는 카드 뒤집기 UI로 문제 ↔ 개념을 전체 화면으로 전환한다 */
 @media (max-width: 760px) {
-  .has-solve .subject-grid { grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
-  .has-solve .subject-grid > .col-2 { grid-area: 1 / 1; }
-  .has-solve .subject-grid > .col-3 { grid-area: 2 / 1; border-top: 1px solid var(--color-border); }
-  /* 문제만: 문제 칸이 두 줄을 다 쓰고, 개념은 감춰 둔다(스크롤 자리는 그대로 — 나가면 읽던 곳) */
-  .has-solve.quiz-only .subject-grid > .col-3 { grid-area: 1 / 1 / 3 / 2; border-top: 0; }
+  /* 가로 회전 중에도 세로 좌표가 그대로여야 개념과 함께 순간이동할 수 있다. */
+  .has-solve.is-phone-flip .subject-grid > :is(.col-2, .col-3) {
+    height: 100%;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .has-solve.is-phone-flip:not(.is-flipped) .subject-grid > .col-3 { transform: none; z-index: 2; }
+  .has-solve.is-phone-flip:not(.is-flipped) .subject-grid > .col-2 { transform: rotateY(-180deg); pointer-events: none; z-index: 1; }
+  .has-solve.is-phone-flip.is-flipped .subject-grid > .col-3 { transform: rotateY(180deg); pointer-events: none; z-index: 1; }
+  /* 전환된 면에는 변형을 남기지 않아야 고정 위치 펜툴이 화면 좌표로 표시된다. */
+  .has-solve.is-phone-flip.is-flipped .subject-grid > .col-2 { transform: none; z-index: 2; }
+  .phone-flip-back {
+    position: sticky;
+    top: 0;
+    z-index: 15;
+    float: right;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin: 0 0 var(--space-2) var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+    font-size: var(--text-xs);
+    font-weight: 700;
+    box-shadow: var(--shadow-card);
+    cursor: pointer;
+  }
+  .phone-flip-back:hover, .phone-flip-back:focus-visible { border-color: var(--color-accent); color: var(--color-accent); }
+  /* 문제만: 문제 칸이 전체를 쓰고, 개념은 감춰 둔다(스크롤 자리는 그대로 — 나가면 읽던 곳) */
+  .has-solve.quiz-only .subject-grid > .col-3 { grid-area: 1 / 1; border-top: 0; }
   .has-solve.quiz-only .subject-grid > .col-2 { visibility: hidden; }
   .subject-grid .col-3.solve-full { padding: 0; border-radius: 0; max-height: none; background: none; }
   .col-3.solve-full .solve { background: none; }
   .col-3.solve-full .solve-foot { background: var(--phone-bar-bg); }
-  /* 위 반쪽 개념은 좁으니 여백을 줄인다 */
-  .has-solve:not(.quiz-only) .subject-grid > .col-2 { padding: var(--space-2) var(--space-3) var(--space-4); }
-  /* 아래 반쪽 문제도 좁다 — 펫쌤 줄을 낮춰 지문 · 선지 자리를 넓힌다 */
-  .has-solve:not(.quiz-only) .solve-track { height: 64px; padding-bottom: var(--space-2); }
-  .has-solve:not(.quiz-only) .solve-pet { width: 40px; height: 40px; bottom: var(--space-5); }
-  .has-solve:not(.quiz-only) .solve-peeks { top: 50%; left: calc(100% + var(--space-1)); transform: translateY(-50%); flex-direction: column; }
-  .has-solve:not(.quiz-only) .solve-dot { width: 22px; height: 22px; }
-  .has-solve:not(.quiz-only) .solve-nav { padding-bottom: var(--space-2); }
-  .has-solve:not(.quiz-only) .solve-choices.is-ox button { min-height: 72px; font-size: 36px; }
+}
+@media (max-width: 760px) and (prefers-reduced-motion: reduce) {
+  .has-solve.is-phone-flip .subject-grid > :is(.col-2, .col-3) { transition: none; }
 }

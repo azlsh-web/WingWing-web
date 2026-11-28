@@ -80,13 +80,6 @@ type Anchor = { node: Element | null; offset: number; top: number };
 function measure(root: HTMLElement, sc: HTMLElement, block: string): Anchor {
   const top = topOf(sc);
   const at = (node: Element): Anchor => ({ node, offset: node.getBoundingClientRect().top - top, top: sc.scrollTop });
-  // 풀이 중 비춘 항목(컨닝 · 오픈북 · 채점 뒤)이 화면에 있으면 그 항목을 붙잡는다 — 위 그림이 늦게 떠도 그 항목이 화면에서 밀려나지 않게.
-  // 컨닝 중 나머지는 흐리고 눌리지 않게(pointer-events: none) 해 둬서 아래 elementsFromPoint로는 못 찾는다 (사용자 2026-11-27: 컨닝 때 전부 뿌옇게만 보임)
-  const lit = root.querySelector('.quiz-peek-item');
-  if (lit) {
-    const q = lit.getBoundingClientRect();
-    if (q.bottom > top && q.top < top + sc.clientHeight) return at(lit);
-  }
   const r = root.getBoundingClientRect();
   const x = r.left + r.width / 2;
   for (let dy = 2; dy < 240; dy += 24) {

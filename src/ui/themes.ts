@@ -40,7 +40,7 @@ function write(key: string, v: string) {
 }
 
 let current: ThemeId = isThemeId(read(KEY)) ? (read(KEY) as ThemeId) : 'dark';
-let motion = read(MOTION_KEY) !== '0';
+let motion = read(MOTION_KEY) === '1';
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((f) => f());
 

@@ -27,7 +27,7 @@ function LookButton({ blockId, onLook }: { blockId: Id | undefined; onLook?: (bl
 }
 
 /** 컨닝 중: 어느 문제를 언제까지 (개념 쪽이 그 항목을 비추고 남은 시간 막대를 그린다) */
-export type Peek = { quiz: Quiz; until: number; ms: number };
+export type Peek = { quiz: Quiz; until: number; ms: number; stop: () => void };
 
 type Props = {
   snap: SubjectSnapshot; unitIds?: Set<Id>; initialFilter: QuizFilter;
@@ -56,6 +56,8 @@ type Props = {
   resume?: { order: Id[]; quizId: Id };
   /** 문제를 넘길 때마다 순서·지금 문제를 알린다 (다 풀면 null) — 이어서 기억용 */
   onProgress?: (order: Id[], quizId: Id | null) => void;
+  /** 폰 카드 뒤집기용 개념 보기 버튼 */
+  flipButton?: ReactNode;
 };
 type Session = { solveId: Id; peeked: boolean; peeksLeft: number; reveal: boolean; pad: string; answer: string };
 /** 컨닝은 문제마다 3번까지 */
@@ -85,7 +87,7 @@ function gap(el: Element, to: Element) {
 /** 버튼이 펫쌤을 삼키거나 내보낼 때 꿀꺽 */
 const gulp = (b: Element | undefined) => b?.animate([{ transform: 'none' }, { transform: 'scale(1.08)', offset: .4 }, { transform: 'none' }], { duration: 300, easing: 'ease-out' });
 
-export function QuizPanel({ snap, unitIds, initialFilter, onCurrent, onEnded, onClose, onlyIds, urls, format, inSet, onPeek, onConcept, onLook, openBook = false, peekNow = 0, onPeekLeft, resume, onProgress }: Props) {
+export function QuizPanel({ snap, unitIds, initialFilter, onCurrent, onEnded, onClose, onlyIds, urls, format, inSet, onPeek, onConcept, onLook, openBook = false, peekNow = 0, onPeekLeft, resume, onProgress, flipButton }: Props) {
   const panel = useSolveFocus();
   const port = useData();
   const patchSnap = usePatchSnapshot();
@@ -144,19 +146,22 @@ export function QuizPanel({ snap, unitIds, initialFilter, onCurrent, onEnded, on
   const showAll = correct || answered || !!session?.reveal;
   const peek = peekUntil > 0 && !!quiz && !ended;
   const currentId = quiz?.id;
-  const current = onCurrent;
   const activeQuiz = ended ? undefined : quiz;
+  const onCurrentRef = useRef(onCurrent);
+  useEffect(() => { onCurrentRef.current = onCurrent; });
   // 정답이 공개되면(맞히든 틀리든, 단답은 답 비교) 개념을 다시 보여 준다 — 그 문제가 묻는 항목을 비춘 채로
-  useEffect(() => { current?.(activeQuiz, showAll); }, [current, activeQuiz, showAll]);
-  useEffect(() => () => current?.(undefined, false), [current]);
+  useEffect(() => { onCurrentRef.current?.(activeQuiz, showAll); }, [activeQuiz, showAll]);
+  useEffect(() => () => onCurrentRef.current?.(undefined, false), []);
   const over = ended || !quiz;
   useEffect(() => { onEnded?.(over); }, [onEnded, over]);
+  const onPeekRef = useRef(onPeek);
+  useEffect(() => { onPeekRef.current = onPeek; });
   useEffect(() => {
-    onPeek?.(peek && quiz ? { quiz, until: peekUntil, ms: PEEK_MS } : undefined);
+    onPeekRef.current?.(peek && quiz ? { quiz, until: peekUntil, ms: PEEK_MS, stop: () => setPeekUntil(0) } : undefined);
     if (!peek) return;
     const timer = window.setTimeout(() => setPeekUntil(0), Math.max(0, peekUntil - Date.now()));
-    return () => { window.clearTimeout(timer); onPeek?.(undefined); };
-  }, [peek, peekUntil, quiz, onPeek]);
+    return () => { window.clearTimeout(timer); onPeekRef.current?.(undefined); };
+  }, [peek, peekUntil, quiz]);
   const progress = useRef(onProgress);
   useEffect(() => { progress.current = onProgress; });
   const nowId = ended ? null : quiz?.id ?? null;
@@ -322,7 +327,7 @@ export function QuizPanel({ snap, unitIds, initialFilter, onCurrent, onEnded, on
     {/* 1행: 지금 문제의 단원 · 몇 번째 ··· 신고 · 별표 · 나가기 (유형·문제집·범위 이름은 고를 때 이미 봤으니 다시 쓰지 않는다).
         끝 화면엔 이 줄이 없다 — 나가기는 [개념으로]가 대신한다 (사용자 2026-11-27) */}
     {!over && quiz && <header className="solve-progress">
-      <div className="solve-heading"><span className="solve-where">{snap.nodes.find((n) => n.id === quiz.nodeId)?.label}</span><span className="solve-count">{at + 1} / {quizzes.length}</span><span className="solve-heading-gap" /><CardTools key={quiz.id} quiz={quiz} snap={snap} />{onClose && <Button size="small" variant="ghost" onClick={exit} aria-label="나가기" title="나가기"><CloseIcon /></Button>}</div>
+      <div className="solve-heading"><span className="solve-where">{snap.nodes.find((n) => n.id === quiz.nodeId)?.label}</span><span className="solve-count">{at + 1} / {quizzes.length}</span><span className="solve-heading-gap" />{flipButton}<CardTools key={quiz.id} quiz={quiz} snap={snap} />{onClose && <Button size="small" variant="ghost" onClick={exit} aria-label="나가기" title="나가기"><CloseIcon /></Button>}</div>
     </header>}
     <div className={`solve-body ${turn ? 'is-hold' : ''}`} ref={body} inert={turn ? true : undefined}>
       {ended || !quiz || !session ? <div className="solve-end" tabIndex={-1}>
