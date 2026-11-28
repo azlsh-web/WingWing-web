@@ -15,26 +15,28 @@ const SUBJECT_TOUR_KEY = 'wingwing:tour-v1';
 /** 설정 패널을 닫아 달라는 신호 — 홈·학습 화면이 듣는다 */
 const CLOSE_SETTINGS = 'wingwing:close-settings'; // 학습 화면 사용법 안내 (features/subject/Tour)
 
+// 11/28 = UI 재설계 한 묶음. 옛 화면(머리줄 · ⚔️ · 개념 ↔ 오답노트 탭 · 폰 떠 있는 🎧 · 홈 옆 목록)을 말하던 소식은 뺐다
 const NEWS: (TourStep & { date: string })[] = [
-  { date: '11/27', target: '.read-box-head .unit-notes', title: '📝 포스트잇을 붙인 자리에', body: '글자를 골라 [포스트잇으로] 하면 그 문구 아래에 바로 써요. 접으면 그 문구 첫 글자 왼쪽 위에 작은 포스트잇 아이콘으로 남고(여러 장이면 겹쳐서), 아이콘이나 점선 밑줄을 누르면 다시 펼쳐져요. 윗띠를 끌어 옮기고, 색은 4가지. 단원 제목 📝는 모두 접기·펴기, ＋는 단원에 붙이기.' },
-  { date: '11/15', target: '[data-tour="settings"]', title: '펫쌤은 ⚙️ 설정에서 켜요', body: '머리줄의 펫쌤 얼굴 버튼이 없어졌어요. ⚙️ 설정에서 펫쌤을 켜고 쌤을 고르면 설명이 보이고 🎧 듣기 버튼이 생겨요. 폰에선 🎧가 화면 오른쪽 아래에 떠 있어요.' },
-  { date: '11/15', target: '[data-tour="notes"]', title: '📒 오답노트는 버튼 하나로', body: '개념 · 오답노트 탭 대신 📒 버튼 하나로 오가요. 누르면 오답노트, 한 번 더 누르면 개념으로 돌아와요. PC에선 🏠 바로 오른쪽에 있어요. ❔ 사용법은 ⚙️ 설정 안에 있어요.' },
-  { date: '11/14', target: '[data-tour="settings"]', title: '⚙️ 닉네임 · 로그아웃은 설정에', body: '왼쪽 아래 계정 표시가 없어졌어요. 닉네임 바꾸기와 로그아웃은 오른쪽 위 ⚙️ 설정에서 해요. 과목은 이제 전체 범위로, 마지막에 읽던 곳부터 열려요.' },
-  { date: '11/14', target: '.set-menu', title: '⚙️ 설정', body: '딱쌤·다정쌤·야야쌤 중 어느 펫쌤으로 볼지, 항목 끝에 출처 쪽(교재 12쪽)을 보일지 여기서 골라요. 출처 쪽을 누르면 교재 파일 전체를 받지 않고 그 쪽만 바로 열려요.' },
-  { date: '11/14', target: '.home-side', title: '홈 과목 목록', body: '과목에 마우스를 올리면 수업 시간과 ▶ 학습 시작이 그 줄에 떠요.' },
-  { date: '11/13', target: '[data-tour="challenge"]', title: '⚔️ 문제집·유형 골라 풀기 · ➕ 내 문제 만들기', body: '문제집(WingWing 공식 · ✍️ 친구별)과 유형(OX · 3지 · 5지)을 골라서 풀어요. "➕ 내 문제 만들기"로 만든 문제는 바로 모두에게 "✍️ 닉네임"과 함께 보여요. 이상한 문제는 문제 오른쪽 위 🚩로 알려 주세요.' },
-  { date: '11/13', target: '[data-tour="notes"]', title: '📒 유형별 오답노트', body: '오답노트도 유형별, ✖ 틀린 것만, ✍️ 내 문제로 걸러 볼 수 있어요.' },
-  { date: '11/13', target: '.read-box-head .unit-notes', title: '📌 내 포스트잇', body: '단원마다 내 생각·질문을 붙여 둬요. 나와 개발자만 볼 수 있어요.' },
-  { date: '11/13', target: '[data-tour="settings"]', title: '✍️ 닉네임', body: '내가 만든 문제에 붙는 이름이에요. ⚙️ 설정에서 바꿀 수 있어요.' },
+  { date: '11/28', target: '.subject-rail', title: '버튼이 한 줄로 모였어요', body: '맨 윗줄이 없어지고 개념이 넓어졌어요. PC는 왼쪽 줄, 폰은 아래 막대에 버튼이 다 있어요. ⚙ 설정은 PC 왼쪽 줄 맨 아래, 폰은 ☰ 안에 있어요.' },
+  { date: '11/28', target: '[data-tour="toc"]', title: '☰ 목차', body: '누르면 목차가 떠요. 장 · 절 · 단원을 누르면 개념이 그 자리로 가요.' },
+  { date: '11/28', target: '[data-tour="quiz"]', title: 'OX · 3지 · 5지', body: '유형 버튼을 누르고 범위 → 문제집 → 안 푼 · X · ★ 순서로 골라 풀어요. 지난번에 고른 대로 골라져 있어요. 버튼 귀퉁이 작은 원이 차오르면 그만큼 풀어 본 거예요.' },
+  { date: '11/28', target: '[data-tour="quiz"]', title: '▶ 폰 ↔ PC 이어서', body: '폰에서 풀던 문제를 PC에서 이어 풀어요. 개념 오른쪽 아래 ▶나 문제 고르기 맨 위 ▶를 누르면 풀던 자리로 가요.' },
+  { date: '11/28', target: '[data-tour="read"]', title: '🎧 듣기는 오른쪽 아래', body: '펫쌤을 켜면 개념 오른쪽 아래에 🎧가 떠요. 누르면 보던 단원부터 바로 읽어 줘요. 폰에선 듣는 동안 아래 막대가 듣기 조작으로 바뀌어요.' },
+  { date: '11/28', target: '[data-tour="notes"]', title: '📒 범위 → 목록', body: '📒를 누르고 범위를 고른 뒤 시작하면 그 범위 문제가 목록으로 모여요. 처음엔 X만, 위에서 안 푼 · △ · ★ · 모두로 바꿔요.' },
+  { date: '11/28', target: '[data-tour="blank"]', title: '빈칸 = 셀로판지', body: '범위와 판 색을 고르면 셀로판지 판이 떠요. 판 아래로 든 핵심어만 안 보여요. 판은 꾹 눌러 위아래로 옮겨요.' },
+  { date: '11/28', target: '[data-tour="read"]', title: '컨닝하며 빛 펜', body: '풀다가 펫쌤을 눌러 컨닝하는 10초 동안 개념에 그어 보세요. 빨간 빛 선이 잠깐 남았다 사라져요. 폰은 잠깐 멈췄다 끌어요.' },
+  { date: '11/27', target: '.read-box-head .unit-notes', title: '📝 포스트잇을 붙인 자리에', body: '글자를 골라 [포스트잇으로] 하면 그 문구 아래에 바로 써요. 접으면 그 문구 첫 글자 왼쪽에 작은 포스트잇 아이콘으로 남고, 아이콘이나 점선 밑줄을 누르면 다시 펼쳐져요. 윗띠를 끌어 옮기고, 색은 4가지. 단원 제목 📝는 모두 접기 · 펴기, ＋는 단원에 붙이기.' },
+  { date: '11/14', target: '[data-tour="settings"]', title: '⚙️ 설정', body: '딱쌤 · 다정쌤 · 야야쌤 중 어느 펫쌤으로 볼지, 항목 끝에 출처 쪽(교재 12쪽)을 보일지 여기서 골라요. 닉네임 바꾸기 · 로그아웃도 여기서 해요.' },
+  { date: '11/13', target: '[data-tour="quiz"]', title: '＋ 내 문제 만들기', body: '문제 고르기의 문제집 칸 ＋로 내 문제를 만들어요. 만든 문제는 닉네임과 함께 친구들에게도 보여요. 이상한 문제는 문제 오른쪽 위 🚩로 알려 주세요.' },
 ];
 
 const newsId = (n: { date: string; title: string }) => `${n.date}|${n.title}`;
-const LEGACY_LAST = 2; // NEWS[2]부터가 옛 판(2026-11-14b)까지의 소식
+const LEGACY_UNTIL = '11/14'; // 옛 판(2026-11-14b)까지의 소식 = 이 날짜까지 (MM/DD는 글자 비교로 순서가 맞다)
 function loadSeen(): Set<string> {
   try {
     const raw = localStorage.getItem(SEEN_KEY);
     if (raw) return new Set(JSON.parse(raw) as string[]);
-    if (localStorage.getItem(LEGACY_KEY) === '1') return new Set(NEWS.slice(LEGACY_LAST).map(newsId));
+    if (localStorage.getItem(LEGACY_KEY) === '1') return new Set(NEWS.filter((n) => n.date <= LEGACY_UNTIL).map(newsId));
   } catch { /* 막혀 있으면 처음 온 것처럼 */ }
   return new Set();
 }

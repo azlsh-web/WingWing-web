@@ -174,6 +174,43 @@ test('컨닝 10초 동안 개념은 읽기만 — 펜툴 · 포스트잇 대신 
 
   const concept = page.locator('main.col-2');
   const pet = page.getByRole('button', { name: /: 컨닝 \(남은/ });
+  const scrollTop = () => concept.evaluate((el) => el.scrollTop);
+  /** 스크롤(관성 · 컨닝이 그 항목으로 옮겨 가는 것)이 멈출 때까지 — 움직이는 중에 재면 한 칸(14px쯤) 어긋난다 */
+  const settle = async () => {
+    let last = -1;
+    await expect.poll(async () => { const now = await scrollTop(); const same = now === last; last = now; return same; }, { intervals: [250] }).toBe(true);
+  };
+  /**
+   * 컨닝은 10초뿐이라 느린 기계(CI)에선 한 번에 다 하면 도중에 끝나 빛 펜이 사라진다.
+   * 그래서 확인 묶음마다 새로 컨닝한다(문제마다 3번) — 사용자도 10초 안에 한 가지씩 긋는다.
+   */
+  const peekFresh = async () => {
+    if (await page.locator('.solve.is-peeking').count()) await pet.click();
+    await expect(page.locator('.light-pen')).toHaveCount(0);
+    await pet.click();
+    await expect(page.locator('.light-pen canvas')).toHaveCount(1);
+    await settle();
+  };
+  /**
+   * 그을 길: 개념 칸 가운데쯤에서 글자 위로만 지나는 줄 — 버튼 · 링크(출처 등)는 빛 펜이 아니라 제 일을 하므로 피한다.
+   * 글꼴(CI 리눅스)에 따라 줄 자리가 달라 높이를 몇 군데 찾아본다.
+   */
+  const penPath = async () => {
+    const box = (await concept.boundingBox())!;
+    const line = (y: number) => Array.from({ length: 16 }, (_, i) => [box.x + box.width * (0.15 + i * 0.04), y + Math.sin(i / 3) * 16] as const);
+    // 가운데부터 위아래로 번갈아
+    const fs = Array.from({ length: 21 }, (_, i) => 0.5 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.03);
+    for (const f of fs) {
+      const path = line(box.y + box.height * f);
+      const ok = await page.evaluate((pts) => pts.every(([x, y]) => {
+        const el = document.elementFromPoint(x, y);
+        return !!el?.closest('main.col-2') && !el.closest('input, textarea, select, [contenteditable], dialog, [role="dialog"], a, button:not(.ui-fig), [role="button"]');
+      }), path.map((q) => [...q]));
+      if (ok) return { box, path };
+    }
+    throw new Error('개념 칸 가운데에 그을 만한 글자 줄이 없다');
+  };
+
   await pet.click();
   // 읽기 전용: 펜툴 · 포스트잇 · ✏️🕘 없이 읽기만, 테마 놀이 대신 빛 펜
   await expect(concept.locator('.read.read-only')).toHaveCount(1);
@@ -181,17 +218,16 @@ test('컨닝 10초 동안 개념은 읽기만 — 펜툴 · 포스트잇 대신 
   await expect(concept).toHaveAttribute('data-no-theme-play', '');
   await expect(page.locator('.light-pen canvas')).toHaveCount(1);
   expect(await litPixels(page)).toBe(0);
+  await settle();
 
-  const box = (await concept.boundingBox())!;
-  const y = box.y + box.height * 0.5;
-  const path = Array.from({ length: 16 }, (_, i) => [box.x + box.width * (0.15 + i * 0.04), y + Math.sin(i / 3) * 16] as const);
-  const scrollTop = () => concept.evaluate((el) => el.scrollTop);
   if (!isMobile) {
     // PC: 누른 채 끌면 빛 펜 (글자는 골라지지 않는다)
+    const { path } = await penPath();
     await page.mouse.move(...path[0]!);
     await page.mouse.down();
     for (const p of path.slice(1)) await page.mouse.move(...p);
-    expect(await litPixels(page)).toBeGreaterThan(100);
+    // 그리기는 다음 화면 그리기(rAF)에 — 한 번만 재지 않고 잠깐 기다린다
+    await expect.poll(() => litPixels(page), { timeout: 2000 }).toBeGreaterThan(100);
     await page.mouse.up();
     expect(await page.evaluate(() => getSelection()?.toString() ?? '')).toBe('');
   } else {
@@ -199,20 +235,32 @@ test('컨닝 10초 동안 개념은 읽기만 — 펜툴 · 포스트잇 대신 
     const cdp = await page.context().newCDPSession(page);
     const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', pts: (readonly [number, number])[]) =>
       cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, py]) => ({ x, y: py })) });
+    const box = (await concept.boundingBox())!;
+    const x0 = box.x + box.width / 2, y0 = box.y + box.height * 0.5 + 60;
     const before = await scrollTop();
-    await touch('touchStart', [[box.x + box.width / 2, y + 60]]);
-    for (let i = 1; i <= 8; i++) await touch('touchMove', [[box.x + box.width / 2, y + 60 - i * 14]]);
-    await touch('touchEnd', []);
-    await expect.poll(scrollTop).not.toBe(before);
-    expect(await litPixels(page)).toBe(0);
-    // 튕긴 스크롤(관성)이 멈출 때까지 기다린 뒤 잰다
-    let last = -1;
-    await expect.poll(async () => { const now = await scrollTop(); const same = now === last; last = now; return same; }, { intervals: [250] }).toBe(true);
+    // 바로 끌기: 누르자마자 움직인다 — 누르기와 첫 움직임은 함께 보낸다. 하나씩 응답을 기다리며 보내면 느린 기계에선
+    // 첫 움직임이 늦게(이 PC에서 0.12초까지) 닿아 0.18초를 넘기면 빛 펜이 된다. 나머지까지 한꺼번에 보내면 한 프레임에 합쳐져
+    // 스크롤이 시작되지 않으니(손가락보다 빠름) 차례로. (한 CDP 세션의 명령은 보낸 순서대로 처리된다)
+    // 기계가 바쁘면 흉내 낸 터치가 가끔 스크롤을 시작하지 않는다(앱은 막지도 되돌리지도 않음 — handoff/C14) — 손가락처럼 한 번 더 튕긴다.
+    // 매번 빛은 켜지지 않아야 한다.
+    const at = (i: number) => [[x0, y0 - i * 14] as const];
+    for (let tries = 0; tries < 3 && (await scrollTop()) === before; tries++) {
+      await Promise.all([touch('touchStart', at(0)), touch('touchMove', at(1))]);
+      for (let i = 2; i <= 8; i++) await touch('touchMove', at(i));
+      await touch('touchEnd', []);
+      expect(await litPixels(page)).toBe(0);
+      await expect.poll(scrollTop, { timeout: 800 }).not.toBe(before).catch(() => {});
+    }
+    expect(await scrollTop()).not.toBe(before);
+
+    // 멈췄다 끌기는 새 컨닝에서 (10초가 모자라지 않게)
+    await peekFresh();
+    const { path } = await penPath();
     const still = await scrollTop();
     await touch('touchStart', [path[0]!]);
     await page.waitForTimeout(260);
     for (const p of path.slice(1)) await touch('touchMove', [p]);
-    expect(await litPixels(page)).toBeGreaterThan(100);
+    await expect.poll(() => litPixels(page), { timeout: 2000 }).toBeGreaterThan(100);
     await touch('touchEnd', []);
     expect(await scrollTop()).toBe(still);
   }

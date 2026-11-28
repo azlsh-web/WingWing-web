@@ -1,6 +1,6 @@
 # WingWing 구조 지도
 
-> 2026-11-16 기준(커밋 `33fc9cf` 뒤). 그림으로 본 기준 지도(와이어프레임·장면 판 포함): https://claude.ai/artifact/SXuvRuPoNHDceQS4Wcik3b
+> 2026-11-28 기준(UI 재설계 1~6단계 · 빛 펜 · 셀로판지 · ▶ 이어서 뒤, 커밋 `4008e09`). 그림으로 본 기준 지도(와이어프레임·장면 판 포함): https://claude.ai/artifact/SXuvRuPoNHDceQS4Wcik3b
 > 데이터의 기준은 [`src/types/schema.ts`](../src/types/schema.ts) v2. 로그인·권한은 [`AUTH.md`](AUTH.md), 서버는 [`server/README.md`](../server/README.md), 결정은 [`DECISIONS.md`](../DECISIONS.md).
 > 옛 문서(Wave 1 분업표, 아키텍처 검토, 사용자 흐름 v1, 프롬프트 설계, 데이터 설계)는 [`archive/`](archive/)에 있다. 지금 구조와 다르다.
 
@@ -24,16 +24,23 @@ src/
     http/              api: Express로 (httpPort), 행 변환, 스냅숏 변환, viewAs(👁 이 사람으로 보기)
     mock/              mock: 브라우저 IndexedDB, 로그인 없음. 장면 판 캡처용
   features/
-    home/              학기·과목 카드·달력·DayPanel
-    subject/           과목 화면 조립(index.tsx), 그림(images.tsx), subject.css
-      notes/           목차 · 개념 박스 · 펫쌤 설명 · 포스트잇 · 펜툴 · 🎧 · 고치기
-      quiz/            FormatPick(⚔️ 4단계) · QuizPanel(풀이·컨닝·끝) · LeaveSolve(나가기 팝업)
-                       Workbook(📒 오답노트) · MyQuizMaker(➕ 내 문제)
+    home/              학기 ‹ ›(맨 위 작은 흐린 글자) · 과목 카드(PC 가로 한 줄, 폰 세로 목록)
+                       SubjectCard = 내 과목 ✎ → 관리 판 팝업(🪄 · 정보 · 순서 · 🗑 + 달력 · DayPanel)
+    subject/           과목 화면 조립(index.tsx), Rail(왼쪽 줄 · 폰 아래 막대), 그림(images.tsx), subject.css · phone.css
+      notes/           Toc(☰ 목차 판) · Reading(개념 박스 · 펫쌤 설명) · NoteBoard · Postits · noteTap(포스트잇 누르기 판정)
+                       PenTool(펜툴) · LightPen(컨닝 10초 빛 펜) · Listen(🎧 개념 칸 오른쪽 아래) · Edit(✏️ 고치기)
+                       scrollKeeper(스크롤 자리 지킴이) · PetMenu(⚙ 설정 판)
+      quiz/            QuizPick(OX · 3지 · 5지 버튼마다 ① 범위 → ② 문제집 → ③ 도전 → 펫쌤 "도전!" 팝업)
+                       QuizPanel(풀이 · 컨닝 · 끝) · NotesPick(📒 범위 판) · Workbook(📒 목록) · MyQuizMaker(＋ 내 문제)
+                       resume.ts(풀던 자리 · 계정 저장) · ResumeFloat(떠 있는 ▶ 이어서) · pickMemory(고른 값 기억)
+      cello/           빈칸 = 셀로판지 판: CelloPick(범위 · 판 색) → Cello(판), 숨길 핵심어 계산 celloFilm
+      sound/           효과음 고르기 · 재생
       make/            🪄 마술봉 v2 #/make — ① 원본 판정 ② 가공 zip ③ 생성 zip ④ 검사·반영
       magic/           옛 🪄 패널 (개발자 화면 안)
   ui/                  공용 부품(TreeCheck 등), tokens.css
 server/                Express(TypeScript). 모든 DB 요청을 secret 키로
-supabase/migrations/   DB 표·함수 28개, 마지막 20261116020000_note_image_only
+                       ▶ 이어서: GET /api/subjects/:id/resume · PUT …/resume/:format(limits.save) → resume.service → quiz_resume
+supabase/migrations/   DB 표·함수 32개, 마지막 20261127010000_quiz_resume
 tools/workflow/        make_zip · take · 검사 · 평가 (Lead 컴퓨터용 과목 만들기)
 tools/scene-capture.mjs 장면 판 캡처
 prompts/               옛 사이트 🪄 왕복 프롬프트 (v1, 시험 뒤 걷어냄)
@@ -48,16 +55,26 @@ docs/                  이 지도, AUTH.md, WORKFLOW.md, MAGIC_V3.md(검토 중)
 ## 2. 화면 흐름
 
 ```
-로그인·가입 → 열람 신청(승인 전이면 멈춤, 미리 승인 명단이면 건너뜀) → 홈 → 과목
-홈 과목 카드 🪄(만든 사람) → #/make?subject= → [공부 화면 보기]
-⚙️ → 📋 개발자 화면 #/admin(🛠 개발자) → 👁 이 사람으로 보기
+로그인·가입 → 열람 신청(승인 전이면 멈춤, 미리 승인 명단이면 건너뜀) → 홈 → 과목(지난번 보던 단원부터)
+홈 내 과목 ✎ → 관리 판 → 🪄 #/make?subject= → [공부 화면 보기]
+과목 안 ⚙ → 계정 칸(닉네임 · 로그아웃) · 📋 개발자 화면 #/admin(🛠 개발자) → 👁 이 사람으로 보기
 ```
 
-과목 안에서는 주소가 바뀌지 않는다. 문제 칸(PC는 2열과 반반, 폰은 아래 시트)에 무엇을 띄우느냐로 바뀐다: ⚔️ 고르기 · 풀이 · 📒에서 누른 문제. 비어 있으면 2열만 가운데. 포스트잇은 본문 위에 겹친 층(`notes/NoteBoard.tsx`): 문구 첫 글자 왼쪽 위 아이콘(접힘) ↔ 문구 아래 종이(펼침, 끌어 옮기기). 펼침·자리는 `noteStore.ts`가 브라우저에 기억.
-- 머리줄 PC: 🏠 📒 … (🎧) ⚔️ ⚙️. 폰: 위 🏠 ⚙️, 아래 막대 ☰ 📒 ⚔️, 🎧는 떠 있는 버튼.
-- 펫쌤은 ⚙️ 스위치 하나(기본 끔). 켜야 설명과 🎧.
-- ⚔️ = ① 범위 → ② 유형 → ③ 문제집(＋ 내 문제) → ④ 도전(안 푼·X·★·모두) → 펫쌤 시작 팝업.
-- 풀이 중 2열은 가림. 컨닝 = PC 가린 2열 / 폰·📒 펫쌤, 10초·문제마다 3번. 어디를 눌러 나가도 같은 "문제 풀이를 나갈까요?" 팝업.
+**홈** — 맨 위 학기 ‹ › + 그 학기 과목만. 빨간 점 = 수업 중. ⌂ · ⚙ · 계정 칸은 없다(과목 안 ⚙에서). 할 일은 ✎ 위 주황 점 + 달력 칸 색. ＋ 과목 추가는 만들기 권한이 있을 때 줄 맨 끝.
+
+**과목** — 맨 윗줄 없이 개념이 늘 전부 펼친 채 넓게. 주소는 바뀌지 않고, 무엇을 띄우느냐로 바뀐다.
+- 버튼 줄(`Rail`): PC = 왼쪽 세로 줄 ⌂ · ☰ │ 빈칸 · OX · 3지 · 5지 │ 📒 … 맨 아래 ⚙. 폰 = 아래 막대 ☰ │ 빈칸 · OX · 3지 · 5지 │ 📒, ⌂ · ⚙는 ☰ 판 맨 위 줄. OX · 3지 · 5지 귀퉁이 진행 점 = 그 범위에서 풀어 본 문제 / 전체(계산만).
+- ☰ 목차 = 그 자리로 이동만(범위 고르기 아님), 누르면 닫힘.
+- 🎧 듣기 = 개념을 읽을 때만 개념 칸 오른쪽 아래(펫쌤 켰을 때). 누르면 보던 단원부터 바로. 듣는 동안 PC는 그 자리에 조작 묶음, 폰은 아래 막대가 통째로 조작.
+- ▶ 이어서 = 🎧와 같은 줄 왼쪽 끝 알림, 그 과목에서 가장 최근에 풀던 것. 계정(`quiz_resume`)에 저장해 폰 ↔ PC로 이어 간다. × 로 닫으면 풀던 자리가 바뀔 때 다시 뜬다.
+- OX · 3지 · 5지 = 문제 고르기(`QuizPick`): 세 칸 단계표 + ① 범위 → ② 문제집 [공식] [친구] [내 것] [＋] → ③ 안 푼 · X · ★ · 모두 → 펫쌤 "도전!" 팝업에서 클로즈북 | 오픈북 → 시작. 늘 ① 범위부터, 지난번 값이 골라진 채. 맨 위 ▶ 이어 풀기.
+- 풀이: 개념 옆 반반(폰은 위아래). 클로즈북은 개념을 가리고, 고르면 바로 채점 뒤 개념이 다시 보인다. 오픈북은 문제가 바뀌면 개념이 그 항목으로 간다. PC 끝 화면은 가운데 한 칸.
+- 컨닝 = 펫쌤 누르기(PC는 가린 개념을 눌러도), 10초 · 문제마다 3번. 개념은 전체가 보이고 그 항목만 비춘다. 그 10초 동안 개념은 읽기만 — 펜툴 · 포스트잇이 숨고 그으면 빛 펜(빨강, 손 떼면 옅어져 사라짐, 저장 없음).
+- 나가기(× · [개념으로] · 다른 버튼) = 팝업 없이 패널을 열기 전 읽던 자리로. 풀던 자리는 ▶ 이어서로 남는다.
+- 📒 = 문제 고르기 자리에 범위 판(`NotesPick`) → [시작] → 개념 칸 자리에 목록(`Workbook`, 거르기 X · 안 푼 · △ · ★ · 모두, ▶ 다 풀기). 기록은 색 글자 O · △ · X.
+- 빈칸 = 판(범위 · 판 색) → 셀로판지 판(`cello/`): 판 아래 범위 안 핵심어만 안 보인다. 판은 꾹 눌러 위아래로, 개념은 휠 · 스크롤. × · 다른 버튼 · Esc = 나가기.
+- 포스트잇: 본문 위에 겹친 층(`notes/NoteBoard.tsx`). 문구 첫 글자 왼쪽 아이콘(접힘) ↔ 문구 아래 종이(펼침, 끌어 옮기기). 누르기는 `noteTap` 한 길(짧게 누름). 펼침 · 자리는 `noteStore.ts`가 브라우저에 기억.
+- 펫쌤은 ⚙ 스위치 하나(기본 끔). 켜야 설명과 🎧.
 
 ## 3. 역할 (2026-11-16)
 
@@ -94,6 +111,7 @@ docs/                  이 지도, AUTH.md, WORKFLOW.md, MAGIC_V3.md(검토 중)
 | 포스트잇 문구 자리 `block_id·quote·occurrence`, 그림 `media_paths` (11-16) | `user_notes` |
 | 닉네임·접속·보기 설정 `prefs` (11-13~14) | `profiles` |
 | 미리 승인 명단, 🚩 신고 | `access_invites`, `quiz_reports` |
+| ▶ 이어서: 사람 · 과목 · 유형마다 한 줄, 고른 값 `pick` · 풀던 자리 `run`, 마지막 저장이 이김 (11-27, 본인 행만) | `quiz_resume` |
 | v1 옛 블록 `speech`는 읽기만 | |
 
 서버 테스트 `server/tests/migrations.postgres.ts`가 모든 마이그레이션을 PGlite에 올려 `apply_plan → get_snapshot`으로 오가는지 본다. 원격 DB 적용(`db push`)은 Claude가 worktree에서 하고 `migration list`로 확인한다.

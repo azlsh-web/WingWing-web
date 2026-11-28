@@ -575,9 +575,9 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
           <Workbook snap={snap} units={notesUnits} title={scopeName(tree, notes.scopeIds.length ? notes.scopeIds : tree.map((n) => n.id), snap.subject.name)} me={me}
             format={notes.format} filter={notes.filter} onFilter={(f) => setNotes({ ...notes, filter: f })} onSolve={solveNotes} onClose={exitNotes} />
         </section>}
-        {/* 🎧 떠 있는 모서리 (개념 칸 오른쪽 아래). 떠 있는 ▶ 이어서는 그 위에 쌓인다 */}
+        {/* 🎧 떠 있는 줄 (개념 칸 아래, 🎧는 오른쪽 끝). 떠 있는 ▶ 이어서 알림은 같은 줄 왼쪽 끝 */}
         <div className="float-corner" ref={setCornerHost} hidden={!cornerShown}>
-          {latest && <ResumeFloat format={latest.f} where={scopeName(tree, latest.r.scopeIds, snap.subject.name)} at={latest.at} total={latest.total} onGo={() => resumeRun(latest.f)} />}
+          {latest && <ResumeFloat subjectId={snap.subject.id} format={latest.f} quizId={latest.r.quizId} where={scopeName(tree, latest.r.scopeIds, snap.subject.name)} at={latest.at} total={latest.total} onGo={() => resumeRun(latest.f)} />}
         </div>
         {peekClock}
         {/* 문제 패널 · 📒 범위 판은 떠 있는 판(폰은 내용 칸 전체), 만들기 · 풀기는 개념 옆 반반(폰은 위아래) */}
