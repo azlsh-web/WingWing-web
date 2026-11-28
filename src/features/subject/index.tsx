@@ -196,7 +196,16 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   // 풀이 중 지금 문제 · 채점됐나 · 끝났나. 클로즈북은 개념을 가리고, 컨닝할 때만 그 항목을 비춘다
   const [solvingQuiz, setSolvingQuiz] = useState<{ quiz?: Quiz; graded: boolean }>({ graded: false });
   const [solveEnded, setSolveEnded] = useState(false);
-  const [peek, setPeek] = useState<Peek | undefined>();
+  const [peekSent, setPeek] = useState<Peek | undefined>();
+  // 컨닝은 끝 시각(until)으로도 묶는다 (C11 제안): 풀이 판 타이머가 peek을 못 지운 채 남아도, 그 시각이 지나면 읽기 전용 · 빛 펜 · 비춤이 저절로 풀린다
+  const [peekOver, setPeekOver] = useState(0);
+  useEffect(() => {
+    if (!peekSent) return;
+    const until = peekSent.until;
+    const timer = window.setTimeout(() => setPeekOver(until), Math.max(0, until - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [peekSent]);
+  const peek = peekSent && peekSent.until !== peekOver ? peekSent : undefined;
   // PC: 가린 개념을 누르면 그 자리에 컨닝 제안(남은 횟수 점 + [보기]) — 문제마다. [보기]는 풀이 판에 컨닝 시작을 알린다(peekNow)
   const [suggestFor, setSuggestFor] = useState<Id | null>(null);
   const [peekLeft, setPeekLeft] = useState<number | null>(null);
