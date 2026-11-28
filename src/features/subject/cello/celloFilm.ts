@@ -2,7 +2,7 @@
  * 빈칸 = 셀로판지 판 계산 (그리기 · 이벤트는 Cello.tsx, 사용자 2026-11-27 · 설계 지도 F8).
  * 핵심어는 판 색 글자, 판 아래로 든 것만 안 보인다. 색 섞기 CSS(브라우저마다 다름) 대신 핵심어 자리를 판 자리와 비교해 숨긴다.
  * 자리는 개념 칸 기준 px: 핵심어 줄은 내용 좌표(스크롤 포함, 잴 때 한 번), 판은 칸에 보이는 자리(스크롤과 상관없음).
- * 고른 값(범위 · 색)과 판 자리는 이 기기(브라우저)에만 기억한다.
+ * 고른 색과 판 자리는 이 기기(브라우저)에만 기억한다.
  */
 import type { Id } from '../../../types/schema';
 
@@ -55,21 +55,24 @@ export function underPanel(words: Box[][], panel: Box, scrollTop: number): boole
   return words.map((lines) => lines.some((l) => lineUnder(l, panel, scrollTop)));
 }
 
-// ── 이 기기에 기억: 범위 · 색(과목마다), 판 자리(기기 하나)
-export type CelloChoice = { scopeIds: Id[]; color: CelloColor };
+// ── 이 기기에 기억: 색(과목마다), 판 자리(기기 하나)
 const pickKey = (subjectId: Id) => `wingwing.celloPick.${subjectId}`;
 
-export function loadCelloPick(subjectId: Id): Partial<CelloChoice> | null {
+function readPick(subjectId: Id): Record<string, unknown> | null {
   try {
     const v: unknown = JSON.parse(localStorage.getItem(pickKey(subjectId)) ?? 'null');
-    if (!v || typeof v !== 'object') return null;
-    const o = v as Record<string, unknown>;
-    const scopeIds = Array.isArray(o.scopeIds) && o.scopeIds.every((x) => typeof x === 'string') ? (o.scopeIds as Id[]) : undefined;
-    return { ...(scopeIds && { scopeIds }), ...(isCelloColor(o.color) && { color: o.color }) };
+    return v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : null;
   } catch { return null; }
 }
-export function saveCelloPick(subjectId: Id, pick: CelloChoice) {
-  try { localStorage.setItem(pickKey(subjectId), JSON.stringify(pick)); } catch { /* 기억 못 해도 지금 고른 값은 그대로 */ }
+
+export function loadCelloColor(subjectId: Id): CelloColor {
+  const color = readPick(subjectId)?.color;
+  return isCelloColor(color) ? color : 'red';
+}
+
+export function saveCelloColor(subjectId: Id, color: CelloColor): void {
+  // 예전 범위 정보가 들어 있는 객체에서도 색만 바꾼다.
+  try { localStorage.setItem(pickKey(subjectId), JSON.stringify({ ...readPick(subjectId), color })); } catch { /* 기억 못 해도 지금 고른 색은 그대로 */ }
 }
 
 const SPOT_KEY = 'wingwing:cello-spot';
