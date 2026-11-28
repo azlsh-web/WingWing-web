@@ -35,6 +35,23 @@ export function dropLegacyPick(subjectId: Id, format: RailFormat) {
   try { localStorage.removeItem(key(subjectId, format)); } catch { /* 못 지워도 다음에 또 옮기지 않는다(계정 줄이 있으면 버림) */ }
 }
 
+const roundKey = (subjectId: Id, format: RailFormat) => 'wingwing.quizRound.' + subjectId + '.' + format;
+
+/** 계정의 문제 범위와 풀던 문항은 서버에, 고른 차수 표시는 이 브라우저에 기억한다. */
+export function loadBookRound(subjectId: Id, format: RailFormat): Book | undefined {
+  try {
+    const book = localStorage.getItem(roundKey(subjectId, format));
+    return isBook(book) && book.startsWith('author:') ? book : undefined;
+  } catch { return undefined; }
+}
+
+export function saveBookRound(subjectId: Id, format: RailFormat, book?: Book) {
+  try {
+    if (book?.startsWith('author:')) localStorage.setItem(roundKey(subjectId, format), book);
+    else localStorage.removeItem(roundKey(subjectId, format));
+  } catch { /* 저장하지 못해도 열린 화면은 그대로 */ }
+}
+
 /** 📒 오답노트 판에서 고른 범위 — 과목마다 이 브라우저에 (처음엔 보던 장, 다음부턴 지난 값). 처음 값일 뿐이라 계정에 두지 않는다(Lead 2026-11-27) */
 const notesKey = (subjectId: Id) => `wingwing.notesScope.${subjectId}`;
 export function loadNotesScope(subjectId: Id): Id[] | null {

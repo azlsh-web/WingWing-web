@@ -26,8 +26,8 @@ import { NotesPick } from './quiz/NotesPick';
 import { MyQuizMaker } from './quiz/MyQuizMaker';
 import { PeekDots, QuizPanel, type Peek } from './quiz/QuizPanel';
 import { QuizPick, type PickReady } from './quiz/QuizPick';
-import { inBook, useMe } from './quiz/books';
-import { loadNotesScope, saveNotesScope, type PickMemory } from './quiz/pickMemory';
+import { buildQuizBooks, resumeBookKey, type Book } from './quiz/books';
+import { loadBookRound, loadNotesScope, saveBookRound, saveNotesScope, type PickMemory } from './quiz/pickMemory';
 import { useQuizResume, type QuizResume } from './quiz/resume';
 import { ResumeFloat } from './quiz/ResumeFloat';
 import { unitsWithContent } from './notes/content';
@@ -123,7 +123,14 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const [side, setSide] = useState<Side>(target.challenge ? { kind: 'pick', format: 'ox' } : NONE);
   // 문제 패널에서 고른 값 · ▶ 이어서 — 유형마다, 계정에 (폰 ↔ PC, 6단계 — quiz/resume)
   const { picks, runs: resumes, setPick, setRun } = useQuizResume(target.subjectId);
-  const me = useMe();
+  const port = useData();
+  const [me, setMe] = useState<Id | null>(userId ?? null);
+  const [bookRounds, setBookRounds] = useState(() => byFormat((f) => loadBookRound(target.subjectId, f)));
+  useEffect(() => {
+    let active = true;
+    void port.currentUserId().then((id) => { if (active) setMe(id); }).catch(() => { if (active) setMe(null); });
+    return () => { active = false; };
+  }, [port]);
   const [phone, setPhone] = useState(() => window.matchMedia('(max-width: 760px)').matches);
   useEffect(() => {
     const media = window.matchMedia('(max-width: 760px)');
@@ -240,11 +247,11 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
 
   const tree = useMemo(() => (snap ? buildTree(snap.nodes) : []), [snap]);
   const mastery = useMemo(() => (snap ? computeMastery(tree, snap.quizzes, snap.attempts) : new Map()), [snap, tree]);
+  const books = useMemo(() => buildQuizBooks(snap?.quizzes ?? [], snap?.authors), [snap?.quizzes, snap?.authors]);
   // 처음 들어오면 한 번 사용법 안내 (내용이 있는 과목에서만)
   const [touring, setTouring] = useState(() => !tourSeen(SUBJECT_TOUR_KEY));
   const onActiveUnit = useCallback((id: Id) => { setActiveUnitId(id); saveLastUnit(target.subjectId, id); }, [target.subjectId]);
   // 접속 상태: 관리 화면에 "지금 ○○ · 단원 · 개념/문제 보는 중"
-  const port = useData();
   const presenceUnit = activeUnitId && snap ? snap.nodes.find((n) => n.id === activeUnitId)?.label : undefined;
   const presenceView = side.kind === 'solve' ? '문제 풀기' : notes ? '오답노트' : '개념';
   useEffect(() => {
@@ -275,8 +282,18 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     const kept = ids?.filter((id) => nodeIds.has(id)) ?? [];
     return kept.length ? kept : viewChapterId ? [viewChapterId] : tree.map((n) => n.id);
   };
-  const pickValue = (f: RailFormat): PickMemory => ({ ...picks[f], scopeIds: scopeOr(picks[f]?.scopeIds) });
-  const changePick = (f: RailFormat, m: PickMemory) => setPick(f, m);
+  const pickValue = (f: RailFormat): PickMemory => {
+    const pick = picks[f];
+    const round = bookRounds[f];
+    const book = round && books.labels.has(round) && resumeBookKey(round, books, me) === pick?.book ? round : pick?.book;
+    return { ...pick, book, scopeIds: scopeOr(pick?.scopeIds) };
+  };
+  const changePick = (f: RailFormat, m: PickMemory) => {
+    const round = m.book?.startsWith('author:') ? m.book : undefined;
+    setBookRounds((previous) => ({ ...previous, [f]: round }));
+    saveBookRound(snap.subject.id, f, round);
+    setPick(f, { ...m, book: resumeBookKey(m.book, books, me) });
+  };
   const unitSet = (ids: Id[]) => new Set(unitsInScope(tree, ids).map((u) => u.id));
   // 진행 점: 그 유형 패널의 범위에서 풀어 본 문제 / 전체 (문제집 상관없이, retired 뺌)
   const progress = byFormat((f) => {
@@ -287,7 +304,11 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const resumeInfo = (f: RailFormat) => {
     const r = resumes[f];
     const left = r ? r.order.filter((id) => snap.quizzes.some((q) => q.id === id && !q.retired)) : [];
-    return r && left.length ? { r, at: Math.max(0, left.indexOf(r.quizId)) + 1, total: left.length } : null;
+    if (!r || !left.length) return null;
+    const at = Math.max(0, left.indexOf(r.quizId));
+    const book = books.byQuiz.get(left[at]!);
+    const label = (book && books.labels.get(book)?.label) || '';
+    return { r, label, at: at + 1, total: left.length };
   };
   // 떠 있는 ▶: 이 과목에서 가장 최근에 풀던 것 하나
   const latest = RAIL_FORMATS.flatMap((f) => { const info = resumeInfo(f); return info ? [{ f, ...info }] : []; })
@@ -322,8 +343,9 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     setSide({ kind: 'solve', run, visit: nextVisit() });
   };
   const saveRunResume = (run: QuizRun, order: Id[], quizId: Id | null) => {
-    // 다 풀면 이어 갈 것이 없다
-    const next: QuizResume | null = quizId ? { format: run.format, scopeIds: run.scopeIds, book: run.book, bucket: run.bucket, openBook: run.openBook, order, quizId } : null;
+    // 서버에는 기존 분류와 정확한 문항 순서를 저장한다.
+    const book: Book = resumeBookKey(run.book, books, me) ?? 'official';
+    const next: QuizResume | null = quizId ? { format: run.format, scopeIds: run.scopeIds, book, bucket: run.bucket, openBook: run.openBook, order, quizId } : null;
     setRun(run.format, next);
   };
   // ▶ 이어서: 그 유형 · 범위 · 풀던 자리로 (풀이 방식은 문제 고르기 팝업에서 고른 것, 떠 있는 ▶는 지난번 그대로)
@@ -395,8 +417,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
       const f = side.format;
       const res = resumeInfo(f);
       const value = pickValue(f);
-      return <QuizPick key={f} snap={snap} tree={tree} format={f} me={me} value={value} scopeTitle={scopeName(tree, value.scopeIds, snap.subject.name)} onChange={(m) => changePick(f, m)} bookDefault={examOpenBook}
-        resume={res ? { where: scopeName(tree, res.r.scopeIds, snap.subject.name), book: res.r.book, at: res.at, total: res.total, openBook: res.r.openBook } : undefined}
+      return <QuizPick key={f} snap={snap} tree={tree} format={f} me={me} books={books} value={value} scopeTitle={scopeName(tree, value.scopeIds, snap.subject.name)} onChange={(m) => changePick(f, m)} bookDefault={examOpenBook}
+        resume={res ? { where: scopeName(tree, res.r.scopeIds, snap.subject.name), label: res.label, at: res.at, total: res.total, openBook: res.r.openBook } : undefined}
         onResume={(openBook) => resumeRun(f, openBook)}
         onStart={(ready) => startRun({ ...ready, from: 'pick', format: f })}
         onMake={() => { rememberSpot(); stopListen(); setSide({ kind: 'make', format: f }); }} />;
@@ -414,7 +436,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
       const common = { snap, urls, onCurrent: onCurrentQuiz, onEnded: setSolveEnded, onPeek: setPeek, onPeekLeft: setPeekLeft, peekNow, onLook, openBook: run.openBook } as const;
       // 📒에서 푼 것: × = 목록으로, 끝 화면 [개념으로] = 📒를 닫고 보던 개념으로
       if (run.from === 'notes') return <QuizPanel key={side.visit} {...common} initialFilter="all" onlyIds={run.ids} onClose={leave} onConcept={exitNotes} />;
-      return <QuizPanel key={side.visit} {...common} unitIds={unitSet(run.scopeIds)} format={run.format} inSet={(q) => inBook(q, run.book, me)} initialFilter={run.bucket}
+      return <QuizPanel key={side.visit} {...common} unitIds={unitSet(run.scopeIds)} format={run.format} inSet={(q) => books.byQuiz.get(q.id) === run.book} initialFilter={run.bucket}
         onConcept={leave} onClose={leave} resume={run.resume} onProgress={(order, quizId) => saveRunResume(run, order, quizId)} />;
     }
     return null;
