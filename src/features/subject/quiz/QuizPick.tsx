@@ -1,7 +1,7 @@
 /**
  * 문제 고르기 — 왼쪽 줄 OX · 3지 · 5지를 누르면 뜬다. 유형은 누른 버튼이 정하니 묻지 않는다('All' 없음).
  * 예전 ⚔️ 고르기와 같은 모양(사용자 2026-11-27): 맨 위 세 칸 단계표 + 한 화면에 하나씩
- *   ① 범위 → ② 문제집(공식 · 친구 · 내 것 + 내 문제 만들기) → ③ 도전(안 푼 · X · ★ · 모두) → 펫쌤 "도전!" 팝업에서 [클로즈북 | 오픈북] 고르고 [시작].
+ *   ① 범위 → ② 문제집(작성자와 차수 + 내 문제 만들기) → ③ 도전(안 푼 · X · ★ · 모두) → 펫쌤 "도전!" 팝업에서 [클로즈북 | 오픈북] 고르고 [시작].
  * 늘 ① 범위부터 연다. 처음엔 보던 장이 골라진 채, 다음부터는 지난번에 고른 값(유형마다 · 과목마다 기억)이 골라진 채.
  * 그 위에 ▶ 이어 풀기(이 유형에서 풀던 것) — 있을 때만. 누르면 같은 펫쌤 팝업을 거친다.
  */
@@ -15,7 +15,7 @@ import { PetFace } from '../notes/Pet';
 import { PETS } from '../notes/pets';
 import { useSubjectView } from '../notes/view';
 import type { RailFormat } from '../railFormat';
-import { BOOKS, BUCKETS, bookBuckets, bucketCount, type Book, type Bucket } from './books';
+import { BUCKETS, bookBuckets, booksInScope, bucketCount, pickedBook, type Book, type Bucket, type QuizBooks } from './books';
 import { FormatIcon } from './FormatIcon';
 import type { PickMemory } from './pickMemory';
 import { useSolveFocus } from './useSolveFocus';
@@ -27,7 +27,6 @@ export type PickReady = { scopeIds: Id[]; book: Book; bucket: Bucket; openBook: 
 type Step = 1 | 2 | 3;
 /** 팝업에서 쓰는 말: 안 푼 · 틀린 · ★ 표시한 · 모든 */
 const WHAT: Record<Bucket, string> = { unsolved: '안 푼', wrong: '틀린', bookmarked: '★ 표시한', all: '모든' };
-const bookLabel = (b: Book) => BOOKS.find((x) => x.id === b)?.label ?? '';
 // 펫쌤 말투대로 (딱쌤·다정쌤 존댓말, 야야쌤 반말)
 const ASK: Record<PetVoice, (what: string, n: number) => string> = {
   ttak: (what, n) => `${what} 문제 ${n}개. 도전해 볼까요?`,
@@ -40,11 +39,12 @@ const ASK_RESUME: Record<PetVoice, (at: number, n: number) => string> = {
   yaya: (at, n) => `${n}문제 중 ${at}번째부터! 이어서 풀래?`,
 };
 
-export function QuizPick({ snap, tree, format, me, value, scopeTitle, onChange, bookDefault, resume, onResume, onStart, onMake }: {
+export function QuizPick({ snap, tree, format, me, books, value, scopeTitle, onChange, bookDefault, resume, onResume, onStart, onMake }: {
   snap: SubjectSnapshot;
   tree: TreeNode[];
   format: RailFormat;
   me: Id | null;
+  books: QuizBooks;
   /** 지금 골라진 값 (처음엔 범위 = 보던 장) */
   value: PickMemory;
   /** 골라진 범위 이름 (단계표) */
@@ -53,7 +53,7 @@ export function QuizPick({ snap, tree, format, me, value, scopeTitle, onChange, 
   /** 팝업 [클로즈북 | 오픈북]의 처음 값 — 다가오는 시험 설정 */
   bookDefault: boolean;
   /** 이 유형에서 풀던 것: 범위 이름 · 문제집 · 몇 번째(1부터) / 모두 · 그때 풀이 방식 */
-  resume?: { where: string; book: Book; at: number; total: number; openBook: boolean };
+  resume?: { where: string; label: string; at: number; total: number; openBook: boolean };
   onResume: (openBook: boolean) => void;
   onStart: (ready: PickReady) => void;
   /** ＋ 내 문제 만들기 (지금 범위 · 이 유형) */
@@ -67,12 +67,13 @@ export function QuizPick({ snap, tree, format, me, value, scopeTitle, onChange, 
   const [open, setOpen] = useState(value.openBook ?? bookDefault);
   const unitIds = value.scopeIds.length ? new Set(unitsInScope(tree, value.scopeIds).map((u) => u.id)) : undefined;
   const all = unitIds ? quizBuckets(snap, unitIds, format) : null;
-  const total = all ? all.unsolved.length + all.wrong.length + all.correct.length : 0;
-  const count = (b: Book) => (unitIds ? bucketCount(bookBuckets(snap, unitIds, format, b, me), 'all') : 0);
-  const buckets = value.book && unitIds ? bookBuckets(snap, unitIds, format, value.book, me) : null;
+  const total = all ? bucketCount(all, 'all') : 0;
+  const visible = all ? booksInScope(all, books) : [];
+  const currentBook = pickedBook(visible, value.book, me);
+  const buckets = currentBook && all ? bookBuckets(all, currentBook, books) : null;
   const name = QUIZ_FORMAT_LABEL[format];
   // 팝업 간추림: 이어 풀기면 지난번 문제집, 아니면 지금 고른 것
-  const sumBook = askResume && resume ? bookLabel(resume.book) : ask ? bookLabel(ask.book) : '';
+  const sumBook = askResume && resume ? resume.label : ask ? books.labels.get(ask.book)?.label : undefined;
   const closeAsk = () => { setAsk(null); setAskResume(false); };
   function go() {
     if (askResume) { onResume(open); return; }
@@ -84,15 +85,15 @@ export function QuizPick({ snap, tree, format, me, value, scopeTitle, onChange, 
   // 단계표: 세 칸을 늘 보여 주고, 지나온 단계만 고른 것을 쓴다. 지나온 칸을 누르면 그 화면으로
   const crumbs: { at: Step; name: string; value?: string }[] = [
     { at: 1, name: '범위', value: step > 1 ? scopeTitle : undefined },
-    { at: 2, name: '문제집', value: step > 2 && value.book ? bookLabel(value.book) : undefined },
+    { at: 2, name: '문제집', value: step > 2 && currentBook ? books.labels.get(currentBook)?.label : undefined },
     { at: 3, name: '도전', value: ask ? BUCKETS.find((x) => x.id === ask.bucket)?.label : undefined },
   ];
 
   return <section className={`qp fp fp-s${step}`} aria-label={`${name} 문제 고르기`} ref={panel}>
     {resume && <button type="button" className="fp-resume" onClick={() => { setOpen(resume.openBook); setAskResume(true); }}
-      aria-label={`이어 풀기: ${resume.where} · ${bookLabel(resume.book)} · ${resume.total}문제 중 ${resume.at}번째부터`}>
+      aria-label={`이어 풀기: ${resume.where} · ${resume.label} · ${resume.total}문제 중 ${resume.at}번째부터`}>
       <Play size={18} aria-hidden /><span>이어 풀기</span>
-      <span className="fp-resume-tags" aria-hidden><span>{resume.where}</span><span>{bookLabel(resume.book)}</span></span>
+      <span className="fp-resume-tags" aria-hidden><span>{resume.where}</span><span>{resume.label}</span></span>
       <b aria-hidden>{resume.at} / {resume.total}</b>
     </button>}
     <header className="qp-head fp-head">
@@ -117,20 +118,18 @@ export function QuizPick({ snap, tree, format, me, value, scopeTitle, onChange, 
       </>}
       {/* 지난번에 고른 문제집 · 도전은 켜진 채로 보인다 — 다시 누르면 다음으로 */}
       {step === 2 && <div className="fp-books" role="group" aria-label="문제집">
-        {BOOKS.map((b) => {
-          const n = count(b.id);
-          return <button key={b.id} type="button" className={`fp-book-btn ${value.book === b.id ? 'on' : ''}`} aria-pressed={value.book === b.id} disabled={!n}
+        {visible.map((b) => (
+          <button key={b.id} type="button" className={`fp-book-btn ${currentBook === b.id ? 'on' : ''}`} aria-pressed={currentBook === b.id}
             onClick={() => { onChange({ ...value, book: b.id }); setStep(3); }}>
-            <span>{b.label}</span><b>{n}</b>
-          </button>;
-        })}
+            <span>{b.label}</span><b>{b.count}</b>
+          </button>
+        ))}
         <button type="button" className="fp-make" onClick={onMake} aria-label={`${name} 내 문제 만들기`} title="내 문제 만들기"><Plus size={18} aria-hidden /></button>
       </div>}
-      {step === 3 && buckets && value.book && <div className="fp-buckets" role="group" aria-label="도전">{BUCKETS.map((x) => {
+      {step === 3 && buckets && currentBook && <div className="fp-buckets" role="group" aria-label="도전">{BUCKETS.map((x) => {
         const n = bucketCount(buckets, x.id);
-        const book = value.book!;
         return <button key={x.id} type="button" className={value.bucket === x.id ? 'on' : ''} aria-pressed={value.bucket === x.id} disabled={!n}
-          onClick={() => { onChange({ ...value, bucket: x.id }); setOpen(value.openBook ?? bookDefault); setAsk({ book, bucket: x.id, n }); }}>
+          onClick={() => { onChange({ ...value, book: currentBook, bucket: x.id }); setOpen(value.openBook ?? bookDefault); setAsk({ book: currentBook, bucket: x.id, n }); }}>
           <span>{x.label}</span><strong>{n}</strong>
         </button>;
       })}</div>}
@@ -138,7 +137,7 @@ export function QuizPick({ snap, tree, format, me, value, scopeTitle, onChange, 
     {/* 바로 시작하지 않고 펫쌤이 한 번 묻는다. 두 줄: [도전! · 유형 · 문제집 · 클로즈북|오픈북] / [대사 · 취소|시작] */}
     <Modal open={!!ask || askResume} title="도전!" onClose={closeAsk}
       aside={(ask || askResume) && <div className="fp-ask-sum">
-        <span className="fp-ask-tags"><span title={name} aria-label={name}><FormatIcon format={format} size={18} /></span><span>{sumBook}</span></span>
+        <span className="fp-ask-tags"><span title={name} aria-label={name}><FormatIcon format={format} size={18} /></span>{sumBook && <span>{sumBook}</span>}</span>
         <OnOff label="풀이 방식" names={['클로즈북', '오픈북']} on={open} onChange={setOpen} />
       </div>}>
       {(ask || askResume) && <div className="fp-ask">
