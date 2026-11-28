@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Home } from 'lucide-react';
 import type { SubjectScreenProps } from '../../app/contracts';
-import { ancestorsOf, buildTree, computeMastery, currentExam, findNode, formatProgress, progressShare, quizBlockIds, unitsInScope } from '../../core';
+import { ancestorsOf, buildTree, computeMastery, currentExam, examUnits, findNode, formatProgress, progressShare, quizBlockIds, unitsInScope, withExamQuizzes } from '../../core';
 import { useAssetUrls, useData, useSubjectSnapshot } from '../../data/DataProvider';
 import { isPetVoice, type Id, type PetVoice, type Quiz, type TreeNode } from '../../types/schema';
 import { Button } from '../../ui';
@@ -81,7 +81,12 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const [blankMode, setBlankMode] = useState(loadBlankMode);
   const toggleBlank = () => { saveBlankMode(!blankMode); setBlankMode(!blankMode); };
   const pickSources = (on: boolean) => { saveShowSources(on); setShowSources(on); onPrefs?.({ showSources: on }); };
-  const { data: snap, isError, refetch } = useSubjectSnapshot(target.subjectId);
+  const { data: rawSnap, isError, refetch } = useSubjectSnapshot(target.subjectId);
+  const exams = rawSnap?.exams;
+  const nodes = rawSnap?.nodes;
+  const exam = exams ? currentExam(exams) : undefined;
+  const examUnitIds = useMemo(() => nodes && exams && exam?.scopeNodeIds.length ? new Set(examUnits(nodes, exams, exam)) : undefined, [nodes, exams, exam]);
+  const snap = useMemo(() => rawSnap && withExamQuizzes(rawSnap, examUnitIds), [rawSnap, examUnitIds]);
   const urls = useAssetUrls(target.subjectId);
   // 관리 화면 🪄에서 넣은 파일 처리가 아직 돌고 있으면 1열 아래에 진행 상황을 보여 준다
   const uploads = useUploads(target.subjectId).filter((j) => j.status === 'waiting' || j.status === 'reading' || j.status === 'saving');
@@ -186,7 +191,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     return () => { document.removeEventListener('pointerdown', out); window.removeEventListener('keydown', esc); };
   }, [suggestFor]);
 
-  const tree = useMemo(() => (snap ? buildTree(snap.nodes) : []), [snap]);
+  const tree = useMemo(() => (nodes ? buildTree(nodes) : []), [nodes]);
   const mastery = useMemo(() => (snap ? computeMastery(tree, snap.quizzes, snap.attempts) : new Map()), [snap, tree]);
   const [listenHost, setListenHost] = useState<HTMLElement | null>(null);
   // 처음 들어오면 한 번 사용법 안내 (내용이 있는 과목에서만)
@@ -214,7 +219,6 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   // 지금 보던 장 — 문제 패널 범위의 처음 값 (설계 지도 F3)
   const viewChapterId = activeUnit ? ancestorsOf(snap.nodes, activeUnit.id)[0]?.id ?? activeUnit.id : null;
 
-  const exam = currentExam(snap.exams);
   // 풀이 방식의 처음 값은 다가오는 시험 설정을 따른다. 미정·시험 없음은 클로즈북처럼
   const examOpenBook = exam?.examType === 'open-book';
 
@@ -296,7 +300,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const sidePanel = (() => {
     if (side.kind === 'make') {
       const ids = pickValue(side.format).scopeIds;
-      return <MyQuizMaker key={ids.join()} snap={snap} units={unitsInScope(tree, ids)} scopeTitle={scopeName(tree, ids, snap.subject.name)} format={side.format}
+      const units = unitsInScope(tree, ids).filter((unit) => !examUnitIds || examUnitIds.has(unit.id));
+      return <MyQuizMaker key={ids.join()} snap={snap} units={units} scopeTitle={scopeName(tree, ids, snap.subject.name)} format={side.format}
         onClose={() => setSide({ kind: 'pick', format: side.format })} />;
     }
     if (side.kind === 'pick') {

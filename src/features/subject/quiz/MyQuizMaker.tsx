@@ -8,7 +8,7 @@
 import { useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import guide from '../../../../tools/workflow/지시서/문제.md?raw';
-import { itemKey, myQuizzesFromText, quizHash, skeletonText } from '../../../core';
+import { hasExamExclusion, isWholeItemExcluded, itemKey, myQuizzesFromText, quizHash, skeletonText } from '../../../core';
 import { useData, useRefreshSubject } from '../../../data/DataProvider';
 import type { BlockRevision, ContentBlock, Id, MyQuizInput, QuizFormat, SubjectSnapshot, TreeNode } from '../../../types/schema';
 import { QUIZ_FORMAT_LABEL } from '../../../types/schema';
@@ -35,7 +35,7 @@ export function MyQuizMaker({ snap, units, scopeTitle, format, onClose }: {
   const items = units.map((u) => ({
     unit: u,
     items: snap.blocks.filter((b): b is ContentBlock => b.nodeId === u.id && b.kind === 'concept').sort((a, b) => (a.position < b.position ? -1 : 1))
-      .flatMap((b) => { const rev: BlockRevision | undefined = snap.revisions[b.id]; return rev ? [{ id: b.id, markdown: rev.markdown, ...(b.note?.group ? { group: b.note.group } : {}) }] : []; }),
+      .flatMap((b) => { const rev: BlockRevision | undefined = snap.revisions[b.id]; return rev && !isWholeItemExcluded(rev.markdown) ? [{ id: b.id, markdown: rev.markdown, ...(b.note?.group ? { group: b.note.group } : {}) }] : []; }),
   })).filter((x) => x.items.length);
   const all = items.flatMap((x) => x.items);
 
@@ -49,7 +49,7 @@ export function MyQuizMaker({ snap, units, scopeTitle, format, onClose }: {
         <button role="tab" aria-selected={tab === 'ai'} className={tab === 'ai' ? 'on' : ''} onClick={() => setTab('ai')}>🤖 AI로 만들기</button>
         <button role="tab" aria-selected={tab === 'hand'} className={tab === 'hand' ? 'on' : ''} onClick={() => setTab('hand')}>✍️ 직접 쓰기</button>
       </div>
-      {!all.length ? <p className="muted">이 범위에는 필기 항목이 없어요. 범위를 다시 골라 주세요.</p>
+      {!all.length ? <p className="muted">이 범위에는 문제를 만들 수 있는 시험 범위 항목이 없어요.</p>
         : tab === 'ai' ? <ByAi snap={snap} scopeTitle={scopeTitle} formats={fixed ? [fixed] : FORMATS} items={items} onDone={onClose} />
         : <ByHand snap={snap} fixed={fixed} items={items} onDone={onClose} />}
       <p className="muted mq-note">만든 문제는 바로 모두에게 "✍️ 내 닉네임"과 함께 보여요. 이상한 문제는 누구나 🚩로 신고할 수 있어요.</p>
@@ -117,7 +117,7 @@ function ByAi({ snap, scopeTitle, formats, items, onDone }: { snap: SubjectSnaps
       '',
       `이 zip의 파일만 보고 유형마다 따로 ${formats.map((f) => `\`${fileName(f)}\``).join(', ')} 파일을 만들어 **다운로드할 수 있는 파일**로 주세요.`,
       `- \`지시서_문제.md\`의 형식을 그대로 따른다. 자료는 \`뼈대.md\`(항목 ${all.length}개).`,
-      `- 유형: ${kinds}. 뼈대의 **항목마다 이 유형을 하나씩** 만든다. 지시서의 "OX·3지·5지 1개씩"보다 이 줄이 먼저다.`,
+      `- 유형: ${kinds}. 뼈대에서 **시험 범위에 해당하는 항목마다 이 유형을 하나씩** 만든다. 일부가 시험 제외된 항목은 시험 범위에 해당하는 내용만 묻는다.`,
       '- 한 파일에는 그 유형 문제만 넣는다 (`문제_OX.md`에는 `Q ox`만).',
       ...(formats.length > 1 ? ['- 파일이 여러 개면 zip 하나로 묶어 줘도 된다.'] : []),
       '- 항목 키는 뼈대.md의 `▸` 뒤 8자리 키만 쓴다. 뼈대에 없는 내용은 묻지 않는다.',
@@ -175,7 +175,8 @@ function ByAi({ snap, scopeTitle, formats, items, onDone }: { snap: SubjectSnaps
 function ByHand({ snap, fixed, items, onDone }: { snap: SubjectSnapshot; fixed: Fmt | null; items: Scope; onDone: () => void }) {
   const [picked, setPicked] = useState<Fmt>('mc5');
   const format = fixed ?? picked;
-  const [item, setItem] = useState<Id>(items[0]!.items[0]!.id);
+  const [pickedItem, setItem] = useState<Id>(items[0]!.items[0]!.id);
+  const item = items.some((group) => group.items.some((i) => i.id === pickedItem)) ? pickedItem : '';
   const [question, setQuestion] = useState('');
   const [choices, setChoices] = useState<{ text: string; explanation: string }[]>(() => Array.from({ length: 5 }, () => ({ text: '', explanation: '' })));
   const [answer, setAnswer] = useState(0);
@@ -184,11 +185,13 @@ function ByHand({ snap, fixed, items, onDone }: { snap: SubjectSnapshot; fixed: 
 
   const n = COUNT[format];
   const list = format === 'ox' ? [{ text: 'O', explanation: choices[0]?.explanation ?? '' }, { text: 'X', explanation: choices[1]?.explanation ?? '' }] : choices.slice(0, n);
-  const ready = question.trim() && list.every((c) => c.text.trim() && c.explanation.trim());
+  const questionExcluded = hasExamExclusion(question);
+  const ready = item && question.trim() && !questionExcluded && list.every((c) => c.text.trim() && c.explanation.trim());
   const setChoice = (i: number, patch: Partial<{ text: string; explanation: string }>) =>
     setChoices((cs) => cs.map((c, j) => (j === i ? { ...c, ...patch } : c)));
 
   function submit() {
+    if (!ready) return;
     const out = list.map((c, i) => ({ text: c.text.trim(), explanation: c.explanation.trim(), ...(i === answer ? {} : { reviewBlockId: item }) }));
     const q: MyQuizInput = { format, question: question.trim(), choices: out, answerIndex: answer, ...(explanation.trim() ? { explanation: explanation.trim() } : {}), blockIds: [item], contentHash: quizHash({ question: question.trim(), choices: out, answerIndex: answer }) };
     void save([q]);
@@ -198,6 +201,7 @@ function ByHand({ snap, fixed, items, onDone }: { snap: SubjectSnapshot; fixed: 
     <div className="mq-body mq-hand">
       <label>묻는 항목
         <select className="ui-input" value={item} onChange={(e) => setItem(e.target.value)}>
+          {!item && <option value="" disabled>시험 범위에서 다시 골라 주세요.</option>}
           {items.map((x) => (
             <optgroup key={x.unit.id} label={x.unit.label}>
               {x.items.map((i) => <option key={i.id} value={i.id}>{firstLine(i.markdown).slice(0, 40)}</option>)}
@@ -210,6 +214,7 @@ function ByHand({ snap, fixed, items, onDone }: { snap: SubjectSnapshot; fixed: 
         {FORMATS.map((f) => <label key={f} className="mq-check"><input type="radio" name="mq-format" checked={format === f} onChange={() => { setPicked(f); setAnswer(0); }} />{QUIZ_FORMAT_LABEL[f]}</label>)}
       </div>}
       <label>지문<textarea className="ui-input" rows={3} value={question} onChange={(e) => setQuestion(e.target.value)} /></label>
+      {questionExcluded && <p className="muted" role="status">시험 제외 범위를 묻는 문제는 저장할 수 없어요.</p>}
       {list.map((c, i) => (
         <div key={i} className="mq-choice">
           <label className="mq-check" title="정답"><input type="radio" name="mq-answer" checked={answer === i} onChange={() => setAnswer(i)} aria-label={`${i + 1}번이 정답`} />{i + 1}</label>
