@@ -525,10 +525,10 @@
   /* 읽기 · 📒 목록: 오른쪽을 버튼 줄 폭만큼 더 비워 가운데를 화면 가운데에 맞춘다 */
   .subject-grid.mode-read > .col-2 { padding-right: calc(var(--space-8) + var(--rail-width)); }
   .subject-grid:is(.mode-quiz-open, .mode-quiz-end) { padding: var(--split-gap) calc(var(--rail-width) + var(--split-gap)) var(--split-gap) var(--split-gap); column-gap: calc(2 * var(--split-gap)); }
-  .subject-grid:is(.mode-quiz-open, .mode-quiz-end) > :is(.col-2, .col-3) { border: 0; border-radius: var(--radius-lg); background: var(--split-card); }
-  /* 개념 카드: 글은 양옆 --split-inset만 비우고 다 쓴다(도구 줄은 오른쪽 여백 안에 뜬다) */
-  .subject-grid.mode-quiz-open > .col-2 { padding: var(--space-6) var(--space-2) var(--space-8) var(--split-inset); }
-  .subject-grid.mode-quiz-open > .col-2 .read { max-width: none; margin: 0 calc(var(--split-inset) - var(--space-2)) 0 0; }
+  .subject-grid:is(.mode-quiz-open, .mode-quiz-end) > .col-3 { border: 0; border-radius: var(--radius-lg); background: var(--split-card); }
+  /* 개념 칸은 카드 없이 맨바닥 — 개념 box들이 칸 폭을 거의 다 쓴다(오른쪽은 블록 옆 ✏️🕘 도구 줄 자리만). 사용자 2026-11-28: 개념 box 뒤 배경은 별로, box 자체를 넓게 */
+  .subject-grid.mode-quiz-open > .col-2 { border: 0; background: none; padding: var(--space-3) 0 var(--space-8) 0; }
+  .subject-grid.mode-quiz-open > .col-2 .read { max-width: none; margin: 0 var(--split-inset) 0 0; }
   /* 문제 칸: 칸 자체가 카드라 풀이 판은 안을 채우기만 하고, 머리줄 · 지문 · 선지 · 아래 줄 모두 개념과 같은 양옆 여백 */
   .subject-grid > .col-3.solve-full { padding: 0; }
   .col-3.solve-full .solve { border-radius: 0; background: none; }
@@ -536,7 +536,7 @@
   .col-3.solve-full :is(.solve-progress, .solve-body) { padding-inline: var(--split-inset); }
   .col-3.solve-full .solve-nav { padding-inline: var(--split-inset); }
   .subject-grid > .col-3.sheet.make { padding: var(--space-6) var(--split-inset); }
-  /* 컨닝 남은 시간 막대는 개념 카드의 둥근 모서리 안쪽에서 */
+  /* 컨닝 남은 시간 막대는 개념 칸 위 끝에서 (문제 카드와 둥근 모서리를 맞춰) */
   .subject-grid.mode-quiz-open > .peek-clock { margin-inline: var(--radius-lg); }
 }
 @media (min-width: 761px) and (max-width: 1100px) {
