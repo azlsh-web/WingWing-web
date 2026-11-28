@@ -105,6 +105,7 @@
   background-color: color-mix(in srgb, var(--pen-line) 48%, transparent);
 }
 .read[data-pen-mode='underline'] ::highlight(pen-preview) {
+  background-color: color-mix(in srgb, var(--pen-line) 18%, transparent);
   text-decoration: underline 3px var(--pen-line);
 }
 

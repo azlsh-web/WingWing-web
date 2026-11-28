@@ -1108,6 +1108,10 @@ test.describe('개념 펜툴', () => {
       await down();
       await move();
       await expect.poll(() => count(page, 'pen-preview')).toBeGreaterThan(0);
+      if (style === 'underline') {
+        const tint = await page.locator('.read-box [data-mark-block] li').first().evaluate((el) => getComputedStyle(el, '::highlight(pen-preview)').backgroundColor);
+        expect(tint).not.toBe('rgba(0, 0, 0, 0)');
+      }
       if (!isMobile) await expect(page.locator('.pen-cursor')).toBeVisible();
       await up();
       await expect.poll(() => count(page, `pen-${style}-blue`)).toBeGreaterThan(0);
@@ -1179,5 +1183,24 @@ test.describe('개념 펜툴', () => {
     await expect(note.locator('.nc-text')).toHaveText(memo);
     await expect(note.locator('.katex, strong, h1')).toHaveCount(0);
     await page.screenshot({ path: info.outputPath('개념-펜툴-포스트잇.png') });
+  });
+
+  test('본문 위치가 살짝 바뀌는 동안에도 한 번 눌러 포스트잇을 붙인다', async ({ page, isMobile }) => {
+    await openSubject(page);
+    await pen(page).getByRole('button', { name: '포스트잇', exact: true }).click();
+    const article = page.locator('.read-box').first();
+    const { x, y, width } = (await article.boundingBox())!;
+    const point = { x: x + width * 0.25, y: y + 18 };
+    const touch = isMobile ? await page.context().newCDPSession(page) : null;
+    if (touch) await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+    else { await page.mouse.move(point.x, point.y); await page.mouse.down(); }
+    // 누르는 사이에 본문이 이동해도 같은 박스를 짧게 누른 동작은 유효하다.
+    await page.locator('main.col-2').evaluate((el) => {
+      el.scrollTop += 8;
+      el.dispatchEvent(new Event('scroll'));
+    });
+    if (touch) await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    else await page.mouse.up();
+    await expect(page.getByRole('textbox', { name: '포스트잇 내용' })).toBeFocused();
   });
 });

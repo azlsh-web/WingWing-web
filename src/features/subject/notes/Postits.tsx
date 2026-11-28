@@ -43,8 +43,9 @@ export type CardPlace = {
  * 글·그림 입력칸. 저장된 본문(그림 줄 포함)을 [그림 N]으로 바꿔 보여 주고, 붙인 그림은 커서 자리에 넣는다.
  * 칸을 벗어나면 onCommit(마크다운, 쓰인 그림 key), Esc는 onCommit(null) = 고치기 취소. Ctrl+Enter는 다 썼다.
  */
-function BodyEditor({ initial, attachments, placeholder, resolve, autoFocus = true, onFocus, onUpload, onCommit }: {
+function BodyEditor({ initial, attachments, placeholder, resolve, autoFocus = true, revealOnOpen, onFocus, onUpload, onCommit }: {
   initial: string; attachments: string[]; placeholder?: string; resolve: Resolve; autoFocus?: boolean;
+  revealOnOpen?: boolean;
   onFocus?: () => void;
   onUpload: (f: File) => Promise<string>; onCommit: (result: { markdown: string; used: string[] } | null) => void;
 }) {
@@ -57,13 +58,19 @@ function BodyEditor({ initial, attachments, placeholder, resolve, autoFocus = tr
   useEffect(() => {
     const el = area.current;
     if (!el || !autoFocus) return;
-    // 열자마자 쓸 수 있게, 커서는 글 끝에. 화면은 움직이지 않는다(PC) — 폰은 키보드가 올라온 뒤 가리지 않게 보이는 곳으로
+    // 열자마자 쓸 수 있게 커서를 놓고, 칸이 화면 끝에 걸렸으면 보이는 만큼만 옮긴다.
     el.focus({ preventScroll: true });
     el.setSelectionRange(el.value.length, el.value.length);
-    if (!touch()) return;
-    const t = window.setTimeout(() => { allowScroll(); el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 350);
-    return () => window.clearTimeout(t);
-  }, [autoFocus]);
+    const reveal = () => {
+      if (document.activeElement !== el) return;
+      allowScroll();
+      const target = revealOnOpen ? el.closest('.note-card') ?? el : el;
+      target.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+    };
+    const frame = revealOnOpen ? requestAnimationFrame(reveal) : 0;
+    const timer = touch() ? window.setTimeout(reveal, 350) : 0;
+    return () => { cancelAnimationFrame(frame); window.clearTimeout(timer); };
+  }, [autoFocus, revealOnOpen]);
   const caret = useRef<number | null>(null);
   const done = useRef(false);
   const uploading = useRef(0);
@@ -351,7 +358,7 @@ export function DraftCard({ draft, subjectId, place }: { draft: NoteDraft; subje
       <Paper editing onEdit={() => undefined}>
         {saving != null
           ? <NoteView markdown={saving.markdown} attachments={saving.used} resolve={(k) => urls.get(k)} />
-          : <BodyEditor initial="" attachments={[]} placeholder={'메모 입력' + hint} resolve={(k) => urls.get(k)}
+          : <BodyEditor initial="" attachments={[]} revealOnOpen placeholder={'메모 입력' + hint} resolve={(k) => urls.get(k)}
               onUpload={upload} onCommit={(r) => void commit(r)} />}
       </Paper>
     </CardShell>

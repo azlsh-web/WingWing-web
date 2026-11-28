@@ -4,7 +4,7 @@ import { Eraser, Highlighter, PenLine, StickyNote, Underline } from 'lucide-reac
 import { useMarks } from '../../../data/DataProvider';
 import type { Id, MarkColor, MarkStyle, SubjectSnapshot, TextMark } from '../../../types/schema';
 import { useToast } from '../../../ui';
-import { startNoteDraft } from './noteStore';
+import { startNoteDraft, type NotePosition } from './noteStore';
 import { isTap, type Press } from './noteTap';
 import { useSubjectView } from './view';
 import { PEN_COLORS, PEN_COLOR_LABEL, PEN_STYLES, PEN_TEXT, highlightName, leftovers, occurrenceAt, penCaret, penSpans, rangeFor, spanOf, textNodes, trimSpan } from './pen';
@@ -12,7 +12,7 @@ import './PenTool.css';
 
 type Tool = MarkStyle | 'note' | 'erase';
 const TOOLS = [
-  { id: 'underline', label: '밑줄', hint: '개념 글자를 드래그해 밑줄을 그어요.', icon: Underline, cursor: PenLine },
+  { id: 'underline', label: '밑줄', hint: '글자를 드래그하면 밑줄을 그을 범위가 보여요.', icon: Underline, cursor: PenLine },
   { id: 'highlight', label: '형광펜', hint: '개념 글자를 드래그해 형광펜을 칠해요.', icon: Highlighter, cursor: Highlighter },
   { id: 'note', label: '포스트잇', hint: '개념 박스에서 붙일 위치를 눌러요.', icon: StickyNote, cursor: StickyNote },
   { id: 'erase', label: '지우개', hint: '지울 밑줄이나 형광펜 위를 누르거나 드래그해요.', icon: Eraser, cursor: Eraser },
@@ -20,7 +20,7 @@ const TOOLS = [
 const COLOR_KEY = 'wingwing:pen-color';
 const PREVIEW = 'pen-preview';
 const BOX = '.read-box[data-unit]';
-const CONTROLS = 'button, a[href], input, textarea, select, label, summary, [contenteditable], .ui-blank, .unit-rail, .note-layer, .unit-edit';
+const CONTROLS = 'button, a[href], input, textarea, select, label, summary, [contenteditable], .unit-rail, .note-layer, .unit-edit';
 const MAX_QUOTE = 2000;
 const canPaint = () => typeof CSS !== 'undefined' && 'highlights' in CSS && typeof Highlight !== 'undefined';
 const isPaint = (tool: Tool | null): tool is MarkStyle => tool === 'highlight' || tool === 'underline';
@@ -53,6 +53,7 @@ type Gesture = {
   id: number;
   box: HTMLElement;
   down: Press;
+  notePosition?: NotePosition;
   from: ReturnType<typeof penCaret>;
   moved: boolean;
   erased: Set<Id>;
@@ -176,14 +177,8 @@ export function PenTool({ root, snap, host, onPostit }: {
     catch (error) { toast(error instanceof Error ? error.message : '지우지 못했어요.', 'error'); }
   });
 
-  const addPostit = useEffectEvent((box: HTMLElement, at: Press) => {
-    const nodeId = box.dataset.unit;
-    const rect = box.getBoundingClientRect();
-    if (!nodeId || !rect.width || !rect.height) return;
-    startNoteDraft({ nodeId, color, position: {
-      x: (at.x - rect.left) / rect.width,
-      y: (at.y - rect.top) / rect.height,
-    } });
+  const addPostit = useEffectEvent((nodeId: Id, position: NotePosition) => {
+    startNoteDraft({ nodeId, color, position });
     onPostit(nodeId);
   });
 
@@ -194,7 +189,7 @@ export function PenTool({ root, snap, host, onPostit }: {
     el.setAttribute('data-pen-mode', active);
     let hoverBox: HTMLElement | null = null;
     let gesture: Gesture | null = null;
-    let tapped: Gesture | null = null;
+    let noteFrame = 0;
     const finishGesture = () => {
       gesture?.box.removeAttribute('data-no-theme-play');
       gesture = null;
@@ -225,7 +220,6 @@ export function PenTool({ root, snap, host, onPostit }: {
     };
     const clearPreview = () => { if (canPaint()) CSS.highlights.delete(PREVIEW); };
     const onDown = (e: PointerEvent) => {
-      tapped = null;
       if (!e.isPrimary || e.button !== 0 || !(e.target instanceof Element)) return;
       const box = boxAt(e.clientX, e.clientY, e.target);
       if (!box) return;
@@ -233,11 +227,15 @@ export function PenTool({ root, snap, host, onPostit }: {
       const from = isPaint(active) && block ? penCaret(block, e.clientX, e.clientY, true) : null;
       if (isPaint(active) && !from) return;
       if (active === 'erase' && !block) return;
-      if (active !== 'note') e.preventDefault();
+      const down = pressAt(e);
+      const rect = active === 'note' ? box.getBoundingClientRect() : null;
+      const notePosition = rect?.width && rect.height ? { x: (down.x - rect.left) / rect.width, y: (down.y - rect.top) / rect.height } : undefined;
+      // 박스가 포커스를 받아 스크롤되거나 이미 열어 둔 입력창을 가리지 않게 한다.
+      e.preventDefault();
       window.getSelection()?.removeAllRanges();
       finishGesture();
       box.setAttribute('data-no-theme-play', '');
-      gesture = { id: e.pointerId, box, down: pressAt(e), from, moved: false, erased: new Set() };
+      gesture = { id: e.pointerId, box, down, notePosition, from, moved: false, erased: new Set() };
       if (active === 'erase' && block) marksAt(block, e.clientX, e.clientY).forEach((id) => gesture?.erased.add(id));
     };
     const onPoint = (e: PointerEvent, ending = false) => {
@@ -251,12 +249,19 @@ export function PenTool({ root, snap, host, onPostit }: {
         updateCursor(box, e, ready);
       }
       if (!sameGesture) return;
-      const { down, from, erased } = sameGesture;
+      const { down, from, erased, notePosition } = sameGesture;
       sameGesture.moved ||= Math.hypot(e.clientX - down.x, e.clientY - down.y) >= 4;
       if (ending) finishGesture();
       if (box !== sameGesture.box) { clearPreview(); return; }
       if (active === 'note') {
-        if (ending && !sameGesture.moved && isTap(down, pressAt(e))) tapped = sameGesture;
+        const nodeId = box.dataset.unit;
+        if (ending && nodeId && notePosition && !sameGesture.moved && isTap(down, pressAt(e))) {
+          // 터치 뒤에 오는 브라우저 클릭을 마친 다음, 눌렀던 위치에 입력창을 열고 포커스를 옮긴다.
+          cancelAnimationFrame(noteFrame);
+          noteFrame = requestAnimationFrame(() => {
+            if (el.contains(box)) addPostit(nodeId, notePosition);
+          });
+        }
         return;
       }
       if (active === 'erase') {
@@ -276,24 +281,23 @@ export function PenTool({ root, snap, host, onPostit }: {
     };
     const onMove = (e: PointerEvent) => onPoint(e);
     const onUp = (e: PointerEvent) => onPoint(e, true);
-    const onClick = (e: MouseEvent) => {
-      const at = tapped;
-      tapped = null;
-      if (at && e.target instanceof Element && boxOf(e.target) === at.box) addPostit(at.box, at.down);
+    const resetPointer = () => { finishGesture(); clearPreview(); updateCursor(null); };
+    const cancel = () => { resetPointer(); cancelAnimationFrame(noteFrame); };
+    const onScroll = () => {
+      if (active === 'note') updateCursor(null);
+      else resetPointer();
     };
-    const cancel = () => { finishGesture(); tapped = null; clearPreview(); updateCursor(null); };
     const onLeave = (e: PointerEvent) => {
       // 터치는 손을 떼면 click보다 먼저 영역을 벗어난다.
-      if (e.pointerType === 'mouse') cancel();
+      if (e.pointerType === 'mouse') resetPointer();
       else updateCursor(null);
     };
     document.addEventListener('pointerdown', onDown, true);
     document.addEventListener('pointermove', onMove, { passive: true });
     document.addEventListener('pointerup', onUp, true);
     document.addEventListener('pointercancel', cancel);
-    document.addEventListener('scroll', cancel, true);
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true });
     document.documentElement.addEventListener('pointerleave', onLeave);
-    el.addEventListener('click', onClick, true);
     window.addEventListener('blur', cancel);
     return () => {
       cancel();
@@ -302,9 +306,8 @@ export function PenTool({ root, snap, host, onPostit }: {
       document.removeEventListener('pointermove', onMove);
       document.removeEventListener('pointerup', onUp, true);
       document.removeEventListener('pointercancel', cancel);
-      document.removeEventListener('scroll', cancel, true);
+      document.removeEventListener('scroll', onScroll, true);
       document.documentElement.removeEventListener('pointerleave', onLeave);
-      el.removeEventListener('click', onClick, true);
       window.removeEventListener('blur', cancel);
     };
   }, [active, root]);

@@ -7,3 +7,9 @@
   max-width: 100%;
   height: auto;
 }
+.note-card[data-ui='draft'] {
+  scroll-margin-block: var(--space-3);
+}
+@media (max-width: 760px) {
+  .note-card[data-ui='draft'] { scroll-margin-block-end: calc(2 * var(--space-8)); }
+}
