@@ -1,15 +1,13 @@
 /**
  * ⚙️ 설정 버튼과 3열 설정 패널: ⓪ 테마 2행 4열·배경 움직임(2026-11-26) ① 펫쌤(켜면 어느 쌤) ② 소리 ③ 출처 쪽 ④ 글씨 크기 ⑤ 계정 ⑥ 사용법 (사용자 2026-11-25).
- * 홈과 학습 화면이 같은 패널을 쓴다 — 홈은 HomeSettings(설정 값을 스스로 읽고 저장)로 감싸서.
  * [OFF | ON] 줄은 켜면 바로 아래에 상세 설정이 펼쳐진다.
  * 펫쌤을 켜면 본문에 펫쌤 설명이 보이고 🎧 듣기 버튼이 생긴다 — 끄면 둘 다 사라진다(필기만).
  * 머리줄의 펫쌤 얼굴 버튼은 없앴다: 켜고 끄는 곳이 둘이면 헷갈려서 설정 한 곳에서만.
  */
-import { useState, type ReactNode } from 'react';
-import type { ViewPrefs } from '../../../app/contracts';
-import { TEXT_SCALES, loadShowNotes, loadShowSources, loadTextScale, loadVoice, saveShowNotes, saveShowSources, saveTextScale, saveVoice } from './view';
+import type { ReactNode } from 'react';
+import { TEXT_SCALES } from './view';
 import { Settings } from 'lucide-react';
-import { PET_VOICES, isPetVoice, type PetVoice } from '../../../types/schema';
+import { PET_VOICES, type PetVoice } from '../../../types/schema';
 import { PetFace } from './Pet';
 import { PETS } from './pets';
 import { SoundSettings } from '../sound/SoundSettings';
@@ -85,24 +83,5 @@ export function SettingsPanel({ onTheme, petOn, onPetOn, voice, voicesHere, onVo
         <span className="news-slot" />
       </div>
     </section>
-  );
-}
-
-/** 홈의 ⚙️ — 학습 화면과 같은 패널. 과목이 없으니 설정 값을 스스로 읽고(계정 값 → 이 브라우저) 저장한다 */
-export function HomeSettings({ prefs, onPrefs, onHelp, onClose, account }: {
-  prefs?: ViewPrefs; onPrefs?: (patch: ViewPrefs) => void; onHelp: () => void; onClose: () => void; account?: ReactNode;
-}) {
-  const [petOn, setPetOn] = useState(() => prefs?.showNotes ?? loadShowNotes());
-  const [voice, setVoice] = useState<PetVoice>(() => (isPetVoice(prefs?.voice) ? prefs.voice : loadVoice()));
-  const [showSources, setShowSources] = useState(() => prefs?.showSources ?? loadShowSources());
-  const [textScale, setTextScale] = useState(loadTextScale);
-  return (
-    <SettingsPanel
-      onTheme={(t) => onPrefs?.({ theme: t })}
-      petOn={petOn} onPetOn={(on) => { saveShowNotes(on); setPetOn(on); onPrefs?.({ showNotes: on }); }}
-      voice={voice} voicesHere={new Set()} onVoice={(v) => { saveVoice(v); setVoice(v); onPrefs?.({ voice: v }); }}
-      showSources={showSources} onSources={(on) => { saveShowSources(on); setShowSources(on); onPrefs?.({ showSources: on }); }}
-      textScale={textScale} onTextScale={(v) => { saveTextScale(v); setTextScale(v); }}
-      onHelp={onHelp} onClose={onClose} account={account} />
   );
 }

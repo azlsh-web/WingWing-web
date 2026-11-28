@@ -9,6 +9,7 @@
  */
 import { useEffect, useRef } from 'react';
 import { useTheme, useThemeMotion, type ThemeId } from './themes';
+import { isPlayTap, pressOpenedPen, type PlaySeen } from './ThemeLiveTap';
 import type { SceneMaker, World } from './themeLive/engine';
 import { autumn } from './themeLive/autumn';
 import { dark, light, paper } from './themeLive/calm';
@@ -120,32 +121,35 @@ export function ThemeLive() {
       w.mouse.x = e.clientX; w.mouse.y = e.clientY; w.mouse.on = true;
     };
     const onLeave = () => { w.mouse.on = false; w.mouse.x = -9999; w.mouse.y = -9999; };
-    // 누르기 = 누른 자리에서 거의 움직이지 않고 뗀 것 (끌어서 글자를 고르는 건 놀이가 아니다)
+    // 누르기 = 누른 자리에서 거의 움직이지 않고 뗀 것 (끌어서 글자를 고르는 건 놀이가 아니다) — ThemeLiveTap
     let holdTimer = 0;
+    const seen = (): PlaySeen => ({ sel: window.getSelection()?.toString() ?? '', bar: !!document.querySelector('.pen-bar') });
     /** aim: 꾹 누른 뒤 끌기(새총) 중 — 이때는 눌러 뗀 게 '누르기'가 아니라 '쏘기' */
-    let down: { x: number; y: number; t: number; aim?: boolean; onText: boolean } | null = null;
+    let down: { x: number; y: number; t: number; aim?: boolean; onText: boolean; before: PlaySeen } | null = null;
     const onDown = (e: PointerEvent) => {
       down = null;
       if (!running() || e.button !== 0) return;
       const el = e.target instanceof Element ? e.target : null;
       if (el?.closest(BLOCK) || pointy(el)) return;
       // 펜으로 고를 수 있는 본문 글자 위에서 눌렀나 — 그때만 끌기를 잠깐 기다려 글자 고르기와 나눈다
-      down = { x: e.clientX, y: e.clientY, t: performance.now(), onText: !!el?.closest('[data-mark-block]') };
+      // 누를 때 이미 있던 고르기 · 펜툴은 기억만 한다 — 남아 있어도 놀이를 막지 않는다
+      down = { x: e.clientX, y: e.clientY, t: performance.now(), onText: !!el?.closest('[data-mark-block]'), before: seen() };
       scene.press?.(w, e.clientX, e.clientY);
       if (scene.hold) { const x = e.clientX, y = e.clientY; holdTimer = window.setTimeout(() => { if (down) { down = null; scene.hold?.(w, x, y); } }, 600); }
     };
     const onUp = (e: PointerEvent) => {
       window.clearTimeout(holdTimer);
       const d = down; down = null;
-      const cancel = !d || e.type !== 'pointerup' || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6;
+      const cancel = !d || e.type !== 'pointerup' || !isPlayTap(d, { x: e.clientX, y: e.clientY });
       if (e.pointerType !== 'mouse') onLeave();
       if (!d) return;
       if (d.aim) { scene.release?.(w, e.clientX, e.clientY, e.type !== 'pointerup'); return; }
       if (cancel) { scene.release?.(w, e.clientX, e.clientY, true); return; }
-      // 펜 자국을 누르면 펜 도구줄이 뜬다 — 그때는 놀이를 하지 않는다 (도구줄은 한 박자 뒤에 뜬다)
+      // 이 누르기로 펜툴이 뜨거나(펜 자국) 단어가 골라지면 놀이를 하지 않는다 (도구줄은 한 박자 뒤에 뜬다)
       window.setTimeout(() => {
-        const no = !!window.getSelection()?.toString() || !!document.querySelector('.pen-bar');
-        if (!no) scene.tap?.(w, d.x, d.y);
+        const no = pressOpenedPen(d.before, seen());
+        // 놀이가 받은 누르기를 알린다 — 종단 간 검사가 '반응했나'를 본다(그림은 매 프레임 움직여 픽셀로는 못 잰다)
+        if (!no) { scene.tap?.(w, d.x, d.y); window.dispatchEvent(new CustomEvent('ww-theme-tap', { detail: { x: d.x, y: d.y } })); }
         scene.release?.(w, d.x, d.y, no);
       }, 70);
     };
@@ -153,7 +157,7 @@ export function ThemeLive() {
       if (!down) return;
       // 끄는 동안 매번 글자 고르기를 지우면 폰에서 버벅인다 — 시작할 때 한 번만 지운다
       if (down.aim) { scene.drag?.(w, e.clientX, e.clientY); return; }
-      if (Math.hypot(e.clientX - down.x, e.clientY - down.y) <= 6) return;
+      if (isPlayTap(down, { x: e.clientX, y: e.clientY })) return;
       // 새총: 빈 곳은 누르자마자 끌어도 되고, 본문 글자 위는 0.15초 꾹 누른 뒤 끌어야 한다(바로 끌면 글자 고르기).
       // 손가락은 어디서든 잠깐 멈췄다 끌어야 한다 — 바로 끌면 스크롤이다
       const wait = e.pointerType === 'mouse' ? (down.onText ? 150 : 0) : TOUCH_AIM;
