@@ -66,6 +66,7 @@ type Props = {
   onActiveUnit: (id: Id) => void;
   /** 🎧를 그릴 자리 (개념 칸 오른쪽 아래에 떠 있다). 없으면 듣기 없음 */
   listenHost: HTMLElement | null;
+  penHost?: HTMLElement | null;
   /** 바깥에서 멈추기 · 듣는 중 알림 (index.tsx) */
   listen?: ListenCtl;
   /** 목차에서 고른 것 — 바뀌면 듣기를 처음으로 (같은 절 안의 다른 단원을 골라도) */
@@ -93,7 +94,7 @@ function scrollerOf(el: HTMLElement): HTMLElement | null {
   return sc && getComputedStyle(sc).overflowY !== 'visible' ? sc : null;
 }
 
-export function Reading({ snap, units, title, mastery, urls, activeUnitId, scrollCmd, onActiveUnit, listenHost, listen: listenCtl, scopeKey, scopeId, highlightBlockIds }: Props) {
+export function Reading({ snap, units, title, mastery, urls, activeUnitId, scrollCmd, onActiveUnit, listenHost, penHost, listen: listenCtl, scopeKey, scopeId, highlightBlockIds }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const { showNotes, readOnly } = useSubjectView();
   // 🎧 듣기는 ⚙️에서 펫쌤을 켰을 때만. 듣는 중에 끄면 범위 열쇠가 바뀌어 바로 멈춘다. 컨닝 중(읽기 전용)엔 🎧 · ▶ 없음 (풀이 중엔 원래 없다)
@@ -214,7 +215,7 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, scrol
           active={activeUnitId === u.node.id} onActive={() => onActiveUnit(u.node.id)} />,
         ];
       })}
-      <PenTool root={root} snap={snap} onPostit={onActiveUnit} />
+      <PenTool root={root} snap={snap} host={penHost} onPostit={onActiveUnit} />
       <NoteAnchors root={root} subjectId={snap.subject.id} />
       <NoteBoard root={root} snap={snap} urls={urls} />
       {listen.node}

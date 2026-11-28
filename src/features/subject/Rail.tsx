@@ -2,10 +2,11 @@ import type { ReactNode } from 'react';
 import { Menu, X } from 'lucide-react';
 import './Rail.css';
 
-export function Rail({ tocOpen, leading, onToc, trailing }: {
+export function Rail({ tocOpen, leading, onToc, tools, trailing }: {
   tocOpen: boolean;
   leading?: ReactNode;
   onToc: () => void;
+  tools?: ReactNode;
   trailing: ReactNode;
 }) {
   return (
@@ -15,6 +16,7 @@ export function Rail({ tocOpen, leading, onToc, trailing }: {
         aria-label="목차" title={tocOpen ? '목차 닫기' : '목차 열기'}>
         {tocOpen ? <X size={20} aria-hidden /> : <Menu size={20} aria-hidden />}
       </button>
+      {tools}
       {trailing}
     </nav>
   );

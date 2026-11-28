@@ -1,0 +1,128 @@
+.pen-bar {
+  position: relative;
+  z-index: 42;
+  display: grid;
+  gap: var(--space-half);
+  padding-block: var(--space-1);
+  border-block: 1px solid var(--color-border);
+}
+.pen-bar [data-pen-color], .pen-bar[data-pen-color], .pen-cursor, .read[data-pen-color] {
+  --pen-line: var(--pen-yellow-line);
+  --pen-fill: var(--pen-yellow);
+}
+.pen-bar [data-pen-color='green'], .pen-bar[data-pen-color='green'], .pen-cursor[data-pen-color='green'], .read[data-pen-color='green'] {
+  --pen-line: var(--pen-green-line);
+  --pen-fill: var(--pen-green);
+}
+.pen-bar [data-pen-color='blue'], .pen-bar[data-pen-color='blue'], .pen-cursor[data-pen-color='blue'], .read[data-pen-color='blue'] {
+  --pen-line: var(--pen-blue-line);
+  --pen-fill: var(--pen-blue);
+}
+.pen-bar [data-pen-color='pink'], .pen-bar[data-pen-color='pink'], .pen-cursor[data-pen-color='pink'], .read[data-pen-color='pink'] {
+  --pen-line: var(--pen-pink-line);
+  --pen-fill: var(--pen-pink);
+}
+.pen-bar button {
+  display: grid;
+  place-items: center;
+  width: calc(var(--space-5) * 2);
+  height: calc(var(--space-5) * 2);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--color-text);
+  cursor: pointer;
+}
+.pen-bar button:hover:not(:disabled) { background: var(--color-surface-2); }
+.pen-bar button:disabled { cursor: default; opacity: .38; }
+.pen-bar button[data-pen-tool][aria-pressed='true'] {
+  background: var(--pen-fill);
+  box-shadow: inset 0 0 0 1px var(--pen-line);
+}
+.pen-bar button[data-pen-tool='erase'][aria-pressed='true'] {
+  background: var(--color-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--color-border-strong);
+}
+.pen-swatch {
+  width: var(--space-4);
+  height: var(--space-4);
+  border-radius: 50%;
+  background: var(--pen-line);
+  box-shadow: 0 0 0 1px var(--color-border-strong);
+}
+.pen-palette, .pen-hint {
+  position: absolute;
+  left: calc(100% + var(--space-2));
+  top: var(--space-1);
+  padding: var(--space-1);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-floating);
+}
+.pen-palette { display: flex; gap: var(--space-half); }
+.pen-palette [aria-pressed='true'] .pen-swatch {
+  outline: 2px solid var(--color-text);
+  outline-offset: var(--space-half);
+}
+.pen-hint {
+  display: none;
+  top: auto;
+  bottom: var(--space-1);
+  width: max-content;
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  pointer-events: none;
+}
+.pen-bar:is(:hover, :focus-within) .pen-hint { display: block; }
+
+.read :is(.read-box[data-pen-hover], .read-box[data-pen-hover] *) { cursor: none !important; }
+.read:is([data-pen-mode='underline'], [data-pen-mode='highlight'], [data-pen-mode='erase'])
+  .read-box [data-mark-block]:not([data-pen-off]) { touch-action: none; }
+.pen-cursor {
+  position: fixed;
+  z-index: 2000;
+  pointer-events: none;
+  color: var(--pen-line);
+  filter: drop-shadow(0 1px 1px var(--note-ink));
+}
+.pen-cursor::before {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: var(--space-1);
+  height: var(--space-1);
+  border-radius: 50%;
+  translate: -50% -50%;
+  background: currentColor;
+  content: '';
+}
+.pen-cursor svg { display: block; translate: var(--space-half) calc(-1 * var(--space-4)); }
+.pen-cursor[data-ready='false'] { opacity: .48; }
+.pen-cursor[data-pen-tool='erase'] { color: var(--note-yellow); }
+.read[data-pen-mode='highlight'] ::highlight(pen-preview) {
+  background-color: color-mix(in srgb, var(--pen-line) 48%, transparent);
+}
+.read[data-pen-mode='underline'] ::highlight(pen-preview) {
+  text-decoration: underline 3px var(--pen-line);
+}
+
+@media (max-width: 760px) {
+  .phone-pen-slot { margin-inline-end: auto; }
+  .pen-bar {
+    grid-auto-flow: column;
+    padding: var(--space-1);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-floating);
+  }
+  .pen-bar button { width: var(--space-8); height: calc(var(--space-5) * 2); }
+  .pen-palette, .pen-hint {
+    left: var(--space-1);
+    top: auto;
+    bottom: calc(100% + var(--space-2));
+  }
+  .pen-palette { left: calc(var(--space-8) + var(--space-1)); }
+}

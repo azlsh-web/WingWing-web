@@ -1,6 +1,5 @@
 /**
- * 포스트잇 주석: 펜툴로 고른 문구에 붙인 내 포스트잇은 본문 그 문구에 그 포스트잇 색 굵은 점선 밑줄로 보인다(펜은 점선이 없다).
- * 문구에는 점선 밑줄만 — 펼쳤는지는 문구 왼쪽 위 아이콘이 보여 준다(접힘 = 테두리, 펼침 = 색 채움, NoteBoard). 쓰는 중인 새 포스트잇 문구도 그 색 점선.
+ * 예전에 문구에 붙인 포스트잇은 그 문구의 점선 밑줄로도 열 수 있다. 새 포스트잇은 박스 좌표에 붙는다(NoteBoard).
  * 펜 표시처럼 CSS Custom Highlight로만 칠한다 — 본문 DOM·콘텐츠는 그대로.
  * 밑줄을 짧게 누르면 그 문구의 포스트잇이 펼쳐지고(다 펼쳐져 있으면 접힌다), 포스트잇·아이콘에 마우스를 올리면 밑줄이 진해진다.
  * 누르기는 어떤 화면 상태에서도 반응하게 (2026-11-27 C11): document에 한 번만 달고(noteTap watchTaps), 누를 때마다 지금의 본문(.read)과
@@ -11,7 +10,7 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import { useNotes } from '../../../data/DataProvider';
 import type { Id, MarkColor, NoteAnchor, UserNote } from '../../../types/schema';
-import { bringNoteToFront, getNoteUi, sameAnchor, setNoteHot, toggleNotes, useNoteDraft } from './noteStore';
+import { bringNoteToFront, getNoteUi, sameAnchor, setNoteHot, toggleNotes } from './noteStore';
 import { anchorRange, hitUnderline, watchTaps } from './noteTap';
 import { PEN_COLORS } from './pen';
 import { useSubjectView } from './view';
@@ -39,9 +38,6 @@ function rangesOf(el: HTMLElement, notes: UserNote[]): Painted[] {
 export function NoteAnchors({ root, subjectId }: { root: RefObject<HTMLElement | null>; subjectId: Id }) {
   const { notes } = useNotes(subjectId);
   const { readOnly } = useSubjectView();
-  // 쓰는 중인 새 포스트잇: 아직 저장 전이라 밑줄이 없다 — 어디에 쓰는지 그 문구에도 그 색 점선
-  const draft = useNoteDraft();
-  const draftKey = draft?.anchor ? JSON.stringify([draft.anchor, draft.color]) : '';
   const painted = useRef<Painted[]>([]);
   // 누르기 처리는 document에 한 번만 달아 두므로 최신 포스트잇 · 읽기 전용은 ref로 읽는다
   const notesRef = useRef(notes);
@@ -58,16 +54,10 @@ export function NoteAnchors({ root, subjectId }: { root: RefObject<HTMLElement |
     const paint = () => {
       const mine = rangesOf(el, notes);
       painted.current = mine;
-      const out = [...mine];
-      if (draftKey) {
-        const [a, color] = JSON.parse(draftKey) as [NoteAnchor, MarkColor];
-        const range = anchorRange(el, a);
-        if (range) out.push({ id: 'draft', range, color });
-      }
       // 펜 표시보다 위에 (같은 글자에 형광펜이 있어도 포스트잇 자리가 보이게)
       const hl = (ranges: Range[], priority: number) => { const h = new Highlight(...ranges); h.priority = priority; return h; };
       for (const c of PEN_COLORS) {
-        CSS.highlights.set(BASE(c), hl(out.filter((p) => p.color === c).map((p) => p.range), 1));
+        CSS.highlights.set(BASE(c), hl(mine.filter((p) => p.color === c).map((p) => p.range), 1));
       }
     };
     const schedule = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(paint); };
@@ -75,7 +65,7 @@ export function NoteAnchors({ root, subjectId }: { root: RefObject<HTMLElement |
     const mo = new MutationObserver(schedule);
     mo.observe(el, { subtree: true, childList: true, characterData: true });
     return () => { mo.disconnect(); cancelAnimationFrame(frame); };
-  }, [root, notes, draftKey]);
+  }, [root, notes]);
 
   useEffect(() => () => {
     if (canPaint()) for (const c of PEN_COLORS) CSS.highlights.delete(BASE(c));
@@ -94,7 +84,7 @@ export function NoteAnchors({ root, subjectId }: { root: RefObject<HTMLElement |
     // 짧게 누름: 그 자리에서 문구 범위를 새로 찾아 맞힌다 (칠해 둔 범위가 낡았어도 상관없다)
     const stop = watchTaps(({ x, y, target }) => {
       const el = live();
-      if (!el || !el.contains(target) || target.closest(NOT_UNDERLINE)) return;
+      if (!el || !el.contains(target) || target.closest(NOT_UNDERLINE) || (el.dataset.penMode && target.closest('.read-box'))) return;
       const list = rangesOf(el, notesRef.current);
       painted.current = list;
       const id = hitAt(list, x, y);
@@ -123,7 +113,7 @@ export function NoteAnchors({ root, subjectId }: { root: RefObject<HTMLElement |
       const el = live();
       if (!el || !at || !el.contains(at.target)) { cursor(null, false); return; }
       // 포스트잇 층도 본문 안에 있다 — 포스트잇 · 아이콘 위에서는 밑의 밑줄을 찾지 않는다
-      if (at.target.closest('.note-layer > *')) { cursor(el, false); return; }
+      if (at.target.closest('.note-layer > *') || (el.dataset.penMode && at.target.closest('.read-box'))) { cursor(el, false); return; }
       if (painted.current.some((p) => !el.contains(p.range.startContainer))) painted.current = rangesOf(el, notesRef.current);
       const id = hitAt(painted.current, at.x, at.y);
       cursor(el, !!id);

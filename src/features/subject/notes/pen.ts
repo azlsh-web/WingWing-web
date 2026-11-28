@@ -104,3 +104,48 @@ export function rangeFor(nodes: Text[], start: number, end: number): Range | nul
   r.setEnd(to[0], to[1]);
   return r;
 }
+
+export const PEN_TEXT = '[data-mark-block]:not([data-pen-off])';
+
+type Caret = { node: Node; offset: number };
+
+/** 빈 여백에서는 브라우저가 가장 가까운 글자로 보정하므로, 시작할 때에는 실제 글자 자리도 확인한다. */
+export function penCaret(block: Element, x: number, y: number, requireText = false): Caret | null {
+  const doc = block.ownerDocument;
+  const point = doc.caretPositionFromPoint?.(x, y);
+  const legacy = point ? null : doc.caretRangeFromPoint?.(x, y);
+  const node = point?.offsetNode ?? legacy?.startContainer;
+  const offset = point?.offset ?? legacy?.startOffset;
+  if (!node || offset == null || !block.contains(node)) return null;
+  if (requireText) {
+    if (!(node instanceof Text) || node.parentElement?.closest('.katex-mathml')) return null;
+    const glyph = rangeFor([node], Math.max(0, offset - 1), Math.min(node.length, offset + 1));
+    if (!glyph || !Array.from(glyph.getClientRects()).some((r) => r.left <= x && x <= r.right && r.top <= y && y <= r.bottom)) return null;
+  }
+  return { node, offset };
+}
+
+/** 한 Box 안의 여러 항목에 걸친 드래그도 서버에 저장하는 블록별 범위로 나눈다. */
+export function penSpans(box: Element, from: Caret, to: Caret) {
+  if (!box.contains(from.node) || !box.contains(to.node)) return [];
+  const probe = box.ownerDocument.createRange();
+  probe.setStart(from.node, from.offset);
+  probe.collapse(true);
+  if (probe.comparePoint(to.node, to.offset) < 0) {
+    probe.setStart(to.node, to.offset);
+    probe.setEnd(from.node, from.offset);
+  } else {
+    probe.setEnd(to.node, to.offset);
+  }
+  if (probe.collapsed) return [];
+  return [...box.querySelectorAll<HTMLElement>(PEN_TEXT)].flatMap((block) => {
+    if (!probe.intersectsNode(block)) return [];
+    const nodes = textNodes(block);
+    const text = nodes.map((t) => t.data).join('');
+    const span = trimSpan(text,
+      block.contains(probe.startContainer) ? positionOf(nodes, probe.startContainer, probe.startOffset) : 0,
+      block.contains(probe.endContainer) ? positionOf(nodes, probe.endContainer, probe.endOffset) : text.length);
+    const range = rangeFor(nodes, span.start, span.end);
+    return span.start < span.end && range ? [{ blockId: block.dataset.markBlock!, text, ...span, range }] : [];
+  });
+}

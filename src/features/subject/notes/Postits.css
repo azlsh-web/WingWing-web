@@ -1,0 +1,9 @@
+.nc-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.nc-text img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}

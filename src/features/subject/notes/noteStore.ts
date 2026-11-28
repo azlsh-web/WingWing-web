@@ -19,8 +19,10 @@ const store = <T,>(initial: T) => {
   };
 };
 
-// ── 펼침·자리 (포스트잇 id → 상태). dx·dy는 기본 자리(문구 아래)에서 끌어 옮긴 만큼
-export type NoteUi = { open?: boolean; dx?: number; dy?: number };
+// ── 펼침·자리 (포스트잇 id → 상태). dx·dy는 기본 자리에서 끌어 옮긴 만큼
+/** 개념 박스 크기가 바뀌어도 붙인 자리를 따라가게, 박스 안의 비율로 기억한다. */
+export type NotePosition = { x: number; y: number };
+export type NoteUi = { open?: boolean; dx?: number; dy?: number; position?: NotePosition };
 const UI_KEY = 'wingwing:postit-ui';
 const loadUi = (): Record<string, NoteUi> => {
   try { return JSON.parse(localStorage.getItem(UI_KEY) ?? '{}') as Record<string, NoteUi>; } catch { return {}; }
@@ -81,13 +83,13 @@ export const forgetNoteUi = (id: string) => {
 
 // ── 새로 쓰는 포스트잇 (한 번에 하나)
 /** token: 새 칸마다 다른 번호 — 앞 칸을 저장하는 사이 새 칸이 열려도 앞 칸이 새 칸을 닫지 않게 */
-export type NoteDraft = { token: number; nodeId: Id; anchor?: NoteAnchor; color: MarkColor; dx?: number; dy?: number };
+export type NoteDraft = { token: number; nodeId: Id; position?: NotePosition; color: MarkColor; dx?: number; dy?: number };
 const draft = store<NoteDraft | null>(null);
 let tokens = 0;
 export const useNoteDraft = draft.use;
 export const getNoteDraft = draft.get;
 /** color: 펜툴에서 고른 색으로 열 때. 없으면 마지막에 쓴 포스트잇 색 */
-export const startNoteDraft = (at: { nodeId: Id; anchor?: NoteAnchor; color?: MarkColor }) => {
+export const startNoteDraft = (at: { nodeId: Id; position?: NotePosition; color?: MarkColor }) => {
   // 쓰던 포스트잇이 있으면 먼저 벗어나 저장시킨다 (새 칸이 그 칸을 지우기 전에)
   const a = document.activeElement;
   if (a instanceof HTMLElement && a.closest('.note-layer')) a.blur();
