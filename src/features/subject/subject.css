@@ -334,7 +334,7 @@
 .float-corner { bottom: var(--space-4); align-items: flex-end; flex-wrap: wrap; }
 .resume-corner { top: var(--space-4); }
 .float-corner > *, .resume-corner > * { pointer-events: auto; }
-.study-listen-slot, .workbook-formats { display: flex; gap: var(--space-2); }
+.study-listen-slot { display: flex; gap: var(--space-2); }
 .study-listen-slot:empty { display: none; }
 .listen-main {
   display: grid;
@@ -351,31 +351,46 @@
 }
 .listen-main:hover:not(:disabled), .listen-main.on { background: var(--color-accent-soft); color: var(--color-accent); }
 .listen-main:disabled { opacity: .55; cursor: default; }
-.workbook-formats .listen-main.on:disabled { opacity: 1; }
-.study-view-toggle.ui-button {
+.study-view-toggle {
   display: flex;
-  gap: var(--space-1);
+  gap: var(--space-half);
   align-items: center;
-  min-height: 48px;
   padding: var(--space-1);
-  border: 0;
   border-radius: var(--radius-lg);
   background: var(--color-surface);
   box-shadow: var(--shadow-floating);
 }
-.study-view-toggle > span { padding: var(--space-2); border-radius: var(--radius); }
-.study-view-toggle > .on { background: var(--color-accent-soft); color: var(--color-accent); font-weight: 700; }
+.study-view-toggle button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: calc(2 * var(--space-5));
+  padding-inline: var(--space-2);
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.study-view-toggle img { width: var(--space-6); height: var(--space-6); }
+.study-view-toggle button:hover,
+.study-view-toggle button[aria-pressed='true'] { background: var(--color-accent-soft); color: var(--color-accent); }
 .float-corner .listen { padding: var(--space-1); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-floating); }
 @media (max-width: 760px) {
   .float-corner, .resume-corner { left: var(--space-3); right: var(--space-3); }
   .float-corner { bottom: var(--space-3); }
-  .subject-rail > .study-view-toggle.ui-button {
-    justify-content: center;
-    flex: 1;
-    min-height: 44px;
+  .subject-rail > .study-view-toggle {
+    flex: 2;
+    padding-block: 0;
     background: transparent;
     box-shadow: none;
   }
+  .subject-rail > .study-view-toggle button { flex: 1; min-height: calc(var(--space-6) + var(--space-5)); }
   .resume-corner { top: var(--space-3); }
 }
 .listen { display: inline-flex; align-items: center; gap: var(--space-1); }

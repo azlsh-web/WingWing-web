@@ -35,6 +35,13 @@ export function cardSpot(anchorX: number, homeTop: number, width: number, area: 
   return { left: Math.min(Math.max(anchorX + dx, 0), Math.max(area - width, 0)), top: Math.max(homeTop + dy, 0) };
 }
 
+/** 눌린 자리에서 오른쪽으로 펴고, 공간이 부족하면 왼쪽이나 양쪽으로 펼친다. */
+export function pinnedCardLeft(x: number, width: number, left: number, right: number): number {
+  if (x + width <= right) return Math.max(x, left);
+  if (x - width >= left) return Math.min(x, right) - width;
+  return Math.max(left, Math.min(x - width / 2, right - width));
+}
+
 /** 펼친 포스트잇끼리 겹치지 않게: 같은 상자에서 위 포스트잇 아래 끝보다 위면 그 아래로 민다 (끌어 옮긴 것은 넣지 않는다) */
 export function cascadeCards(cards: { id: string; group: string; top: number; height: number }[], gap = 6): Map<string, number> {
   const out = new Map<string, number>();

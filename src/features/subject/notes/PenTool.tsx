@@ -229,7 +229,9 @@ export function PenTool({ root, snap, host, onPostit }: {
       if (active === 'erase' && !block) return;
       const down = pressAt(e);
       const rect = active === 'note' ? box.getBoundingClientRect() : null;
-      const notePosition = rect?.width && rect.height ? { x: (down.x - rect.left) / rect.width, y: (down.y - rect.top) / rect.height } : undefined;
+      const notePosition: NotePosition | undefined = rect?.width && rect.height
+        ? { x: down.x - rect.left, y: down.y - rect.top, unit: 'px' }
+        : undefined;
       // 박스가 포커스를 받아 스크롤되거나 이미 열어 둔 입력창을 가리지 않게 한다.
       e.preventDefault();
       window.getSelection()?.removeAllRanges();

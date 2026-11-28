@@ -1,4 +1,4 @@
-/** 왼쪽 줄(폰은 아래 막대)에서 바로 고르는 문제 유형 — 섞어 풀기('All')는 📒 오답노트 '모두'로 (사용자 2026-11-27) */
+/** 오답노트에서 고를 수 있는 문제 유형. */
 import type { QuizFormat } from '../../types/schema';
 
 export const RAIL_FORMATS = ['ox', 'mc3', 'mc5'] as const satisfies readonly QuizFormat[];

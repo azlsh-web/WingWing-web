@@ -33,6 +33,8 @@ type Resolve = (key: string) => string | undefined;
 /** NoteBoard가 정해 주는 자리. onMove(끈 만큼)로 새 자리를 돌려준다 */
 export type CardPlace = {
   left: number; top: number; width: number; z: number; onMove: (dx: number, dy: number) => void;
+  /** 눌렀던 점의 위치. 종이가 어느 쪽으로 펼쳐져도 이 점을 기준으로 삼는다. */
+  anchorX?: number;
   /** 아이콘 가운데(종이 기준) — 펼칠 때 여기서 커져 나오고 접을 때 여기로 줄어든다 */
   origin?: string; motion?: 'in' | 'out';
   /** 지금 보는 문구를 덮고 있어 흐려져 비켜 준다(눌리지 않음) */
@@ -247,6 +249,7 @@ function CardShell({ uiId, noteId, color, place, editing, over, dropHandlers, to
     <div className={`note-card paper-${color} ${editing ? 'editing' : ''} ${drag ? 'dragging' : ''} ${over ? 'drop-over' : ''} ${saving ? 'saving' : ''} ${place.motion === 'in' ? 'opening' : place.motion === 'out' ? 'closing' : ''} ${place.yielding ? 'yielding' : ''}`}
       style={{ left: place.left, top: place.top, width: place.width, zIndex: place.z, transform: drag ? `translate(${drag.x}px, ${drag.y}px)` : undefined, transformOrigin: place.origin }}
       role="group" aria-label="포스트잇" data-note={noteId} data-ui={uiId} onPointerDownCapture={() => bringNoteToFront(uiId)} {...dropHandlers}>
+      {place.anchorX != null && !drag && <span className="note-point" style={{ left: place.anchorX }} aria-hidden />}
       <div className="nc-strip" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} title="끌어서 옮기기">
         {top}
       </div>

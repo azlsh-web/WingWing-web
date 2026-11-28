@@ -10,6 +10,18 @@
 .note-card[data-ui='draft'] {
   scroll-margin-block: var(--space-3);
 }
+.note-point {
+  position: absolute;
+  top: 0;
+  z-index: 1;
+  width: var(--space-2);
+  height: var(--space-2);
+  translate: -50% -50%;
+  border: 1px solid var(--note-ink);
+  border-radius: 50%;
+  background: var(--paper-line);
+  pointer-events: none;
+}
 @media (max-width: 760px) {
   .note-card[data-ui='draft'] { scroll-margin-block-end: calc(2 * var(--space-8)); }
 }

@@ -20,8 +20,8 @@ const store = <T,>(initial: T) => {
 };
 
 // ── 펼침·자리 (포스트잇 id → 상태). dx·dy는 기본 자리에서 끌어 옮긴 만큼
-/** 개념 박스 크기가 바뀌어도 붙인 자리를 따라가게, 박스 안의 비율로 기억한다. */
-export type NotePosition = { x: number; y: number };
+/** 박스 왼쪽 위에서 누른 거리. 이전에 저장한 좌표는 unit 없이 박스 크기에 대한 비율로 들어 있다. */
+export type NotePosition = { x: number; y: number; unit?: 'px' };
 export type NoteUi = { open?: boolean; dx?: number; dy?: number; position?: NotePosition };
 const UI_KEY = 'wingwing:postit-ui';
 const loadUi = (): Record<string, NoteUi> => {

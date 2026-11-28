@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { PIN, cardSpot, cascadeCards, spreadPins } from './noteLayout';
+import { PIN, cardSpot, cascadeCards, pinnedCardLeft, spreadPins } from './noteLayout';
 
 describe('포스트잇 아이콘 놓기', () => {
   test('같은 줄에서 겹치면 오른쪽으로 비켜 놓는다', () => {
@@ -30,6 +30,12 @@ describe('펼친 포스트잇 자리', () => {
   test('본문 칸 밖으로는 나가지 않는다', () => {
     expect(cardSpot(700, 196, 280, 760)).toEqual({ left: 480, top: 196 });
     expect(cardSpot(120, 196, 280, 760, -500, -900)).toEqual({ left: 0, top: 0 });
+  });
+  test('남는 공간에 맞춰 펼치면서 누른 점을 종이 윗변에 둔다', () => {
+    expect(pinnedCardLeft(75, 280, 0, 380)).toBe(75);
+    expect(pinnedCardLeft(345, 280, 0, 380)).toBe(65);
+    expect(pinnedCardLeft(190, 280, 0, 380)).toBe(50);
+    expect(pinnedCardLeft(460, 280, -160, 800)).toBe(460);
   });
   test('가까운 줄의 포스트잇은 아래로 비켜 쌓이고, 다른 상자는 제자리', () => {
     const at = cascadeCards([
