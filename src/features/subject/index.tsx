@@ -452,7 +452,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
       // 📒에서 푼 것: × = 목록으로, 끝 화면 [개념으로] = 📒를 닫고 보던 개념으로
       if (run.from === 'notes') return <QuizPanel key={side.visit} {...common} initialFilter="all" onlyIds={run.ids} onClose={leave} onConcept={exitNotes} />;
       return <QuizPanel key={side.visit} {...common} unitIds={unitSet(run.scopeIds)} format={run.format} inSet={(q) => books.byQuiz.get(q.id) === run.book} initialFilter={run.bucket}
-        onConcept={leave} onClose={leave} resume={run.resume} onProgress={(order, quizId) => saveRunResume(run, order, quizId)} />;
+        onConcept={leave} onClose={leave} shuffle={run.shuffle} resume={run.resume} onProgress={(order, quizId) => saveRunResume(run, order, quizId)} />;
     }
     return null;
   })();

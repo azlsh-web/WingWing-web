@@ -23,6 +23,7 @@
 
 /* 시작 팝업 두 줄: [도전! · 유형 · 문제집 ··· 클로즈북|오픈북] / [펫쌤 말풍선 ··· 취소|시작] */
 .fp-ask-sum { flex: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); min-width: 0; }
+.fp-ask-options { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .fp-ask-tags { display: flex; flex-wrap: wrap; gap: var(--space-1); }
 .fp-ask-tags > span { display: inline-flex; align-items: center; gap: var(--space-1); padding: var(--space-half) var(--space-2); border-radius: var(--space-1); background: var(--color-surface-2); font-size: var(--text-sm); font-weight: 600; }
 .fp-ask { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
