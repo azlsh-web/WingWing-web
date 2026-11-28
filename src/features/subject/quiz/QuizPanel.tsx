@@ -5,7 +5,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Search, Star } from 'lucide-react';
 import type { QuizFilter } from '../../../app/contracts';
-import { lastResult, quizBlockIds, quizBuckets, solvesOf, tallySolves, unitsInScope, buildTree } from '../../../core';
+import { lastResult, quizBlockIds, quizBuckets, solvesOf, tallySolves } from '../../../core';
 import { useData, usePatchSnapshot } from '../../../data/DataProvider';
 import { DEFAULT_VOICE, type Id, type Quiz, type QuizAttempt, type QuizFormat, type SubjectSnapshot } from '../../../types/schema';
 import { Button, Markdown, NodeLabel, useToast } from '../../../ui';
@@ -15,7 +15,7 @@ import { useSubjectView } from '../notes/view';
 import './QuizPanel.css';
 import { CloseIcon, ReportIcon } from './SolveIcons';
 import { useSolveFocus } from './useSolveFocus';
-import { byCreation } from './books';
+import { quizOrder } from './quizOrder';
 import { getBgm, playSfx, setBgm } from '../sound/audio';
 import { allowScroll, keepScroll, nearestBox } from '../notes/scrollKeeper';
 
@@ -48,6 +48,7 @@ type Props = {
   onLook?: (blockId: Id) => void;
   /** 오픈북이면 개념을 보며 푼다 — 가리지도, 컨닝하지도 않는다 */
   openBook?: boolean;
+  shuffle?: boolean;
   /** 바깥(PC 가린 개념의 컨닝 제안 [보기])에서 컨닝을 시작할 때마다 1씩 늘어난다 */
   peekNow?: number;
   /** 지금 문제에서 컨닝할 수 있으면 남은 횟수, 아니면(풀었거나 오픈북) null — 컨닝 제안에 쓴다 */
@@ -85,7 +86,7 @@ function gap(el: Element, to: Element) {
 /** 버튼이 펫쌤을 삼키거나 내보낼 때 꿀꺽 */
 const gulp = (b: Element | undefined) => b?.animate([{ transform: 'none' }, { transform: 'scale(1.08)', offset: .4 }, { transform: 'none' }], { duration: 300, easing: 'ease-out' });
 
-export function QuizPanel({ snap, unitIds, initialFilter, onCurrent, onEnded, onClose, onlyIds, urls, format, inSet, onPeek, onConcept, onLook, openBook = false, peekNow = 0, onPeekLeft, resume, onProgress }: Props) {
+export function QuizPanel({ snap, unitIds, initialFilter, onCurrent, onEnded, onClose, onlyIds, urls, format, inSet, onPeek, onConcept, onLook, openBook = false, shuffle = false, peekNow = 0, onPeekLeft, resume, onProgress }: Props) {
   const panel = useSolveFocus();
   const port = useData();
   const patchSnap = usePatchSnapshot();
@@ -109,9 +110,7 @@ export function QuizPanel({ snap, unitIds, initialFilter, onCurrent, onEnded, on
     // '안 푼'도 문제집 전체를 가져오고 첫 안 푼 문제에서 시작한다 — 푼 문제를 잘라내면 순서·위치가 매번 달라진다
     const ids = new Set((f === 'all' || f === 'unsolved' ? [...b.unsolved, ...b.wrong, ...b.correct] : b[f]).map((q) => q.id));
     const quizzes = snap.quizzes.filter((q) => ids.has(q.id) && !q.retired);
-    if (inSet) return quizzes.sort(byCreation).map((q) => q.id);
-    const rank = new Map(unitsInScope(buildTree(snap.nodes)).map((u, i) => [u.id, i]));
-    return quizzes.sort((a, b) => (rank.get(a.nodeId) ?? 0) - (rank.get(b.nodeId) ?? 0)).map((q) => q.id);
+    return quizOrder(snap, quizzes, shuffle);
   });
   const [sessions, setSessions] = useState<Record<Id, Session>>(() => Object.fromEntries(order.map((id) => [id, fresh()])));
   const [localAttempts, setLocalAttempts] = useState<QuizAttempt[]>([]);
