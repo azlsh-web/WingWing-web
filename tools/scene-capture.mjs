@@ -45,9 +45,9 @@ const rail=(re)=>byLabel(re,q('nav[aria-label="학습 도구"]'));
 const railPick=async(re,ms=900)=>{ let b=rail(re); if(!b){ await click(rail(/^도전$/),500); b=rail(re); } await click(b,ms); };
 const openDial=async()=>{ const h=rail(/^도전$/); if(h) await click(h,600); };
 const region=()=>qa('section.qp').find(vis);
-// OX → ① 범위(전체) → ② 문제집 공식 → ③ 도전 줄
+// OX → ① 범위(전체) → ② 첫 문제집 → ③ 도전 줄
 const toRange=async()=>{ await railPick(/^OX/,900); const all=byText('모두 선택','button',region()); if(all&&!all.disabled) await click(all,400); };
-const toBuckets=async()=>{ await toRange(); await click(q('.fp-next'),700); await click(byText('공식','button',region()),800); };
+const toBuckets=async()=>{ await toRange(); await click(q('.fp-next'),700); await click(q('.fp-book-btn'),800); }; // 첫 문제집(이름은 과목마다 — 'WingWing I' 등)
 const pickBucket=async(t)=>{ const bs=qa('[aria-label="도전"] button').filter(x=>!x.disabled); await click(bs.find(x=>x.textContent.trim().startsWith(t))||bs[0],900); };
 const dlg=()=>qa('[role="dialog"]').find(vis);
 const startPop=async()=>{ await click(byText('시작','button',dlg()),1500); };
