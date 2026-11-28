@@ -27,10 +27,23 @@ async function openSubject(page: Page) {
   await page.goto('/');
   await page.getByRole('button', { name: '학습 시작' }).first().click();
   await expect(page.locator('.read-box').first()).toBeVisible();
+  // 새 기능 소식은 들어오고 2초쯤 뒤에 뜬다 — "도전!" 같은 팝업이 열린 뒤에 뜨면 그 팝업에 가려 닫지 못한다(폰에서 자주).
+  // 먼저 떠서 닫히게 둔다: 아무 동작이나 하면 ignoreTours 처리기가 닫는다
+  const news = page.getByRole('dialog', { name: '사용법 안내' });
+  if (await news.waitFor({ timeout: 4000 }).then(() => true, () => false)) {
+    await page.locator('.read h1').first().hover();
+    await expect(news).toHaveCount(0);
+  }
 }
 
 /** PC는 왼쪽 버튼 줄, 폰은 아래 막대 — 이름은 같다 */
 const rail = (page: Page) => page.getByRole('navigation', { name: '학습 도구' });
+/** 빈칸 · OX · 3지 · 5지: PC는 왼쪽 줄에 따로, 폰은 가운데 ⚔️(도전) 다이얼을 펼친 뒤 (d48ffe0 — 이름은 "OX", 진도가 있으면 "OX (…풀어 봄)") */
+async function railItem(page: Page, name: RegExp) {
+  const hub = rail(page).getByRole('button', { name: '도전', exact: true });
+  if (await hub.isVisible()) await hub.click();
+  await rail(page).getByRole('button', { name }).click();
+}
 
 test('홈에서 과목을 열면 개념 본문이 보이고, ☰ 목차에 장이 있다', async ({ page }) => {
   await ignoreTours(page);
@@ -95,14 +108,14 @@ test('☰ 목차에서 단원을 누르면 그 자리로 옮겨 가고 목차가
   await expect(page.locator('.toc-open')).toHaveCount(0);
 });
 
-/** OX → ① 범위(과목 전체) → ② 공식 → ③ 도전 줄까지. 범위는 지난 값이 기억되니 이미 전체면 그대로 */
+/** OX → ① 범위(과목 전체) → ② WingWing 문제집(공식, G90부터 "작성자 차수") → ③ 도전 줄까지. 범위는 지난 값이 기억되니 이미 전체면 그대로 */
 async function openOxBuckets(page: Page) {
-  await rail(page).getByRole('button', { name: /^OX 문제/ }).click();
+  await railItem(page, /^OX( \(|$)/);
   const pick = page.getByRole('region', { name: 'OX 문제 고르기' });
   const all = pick.getByRole('button', { name: '모두 선택' });
   if (await all.isEnabled()) await all.click();
   await pick.getByRole('button', { name: '다음 · 문제 6개' }).click();
-  await pick.getByRole('button', { name: /^공식/ }).click();
+  await pick.getByRole('button', { name: /^WingWing I\b/ }).click();
   return pick;
 }
 /** 펫쌤 "도전!" 팝업에서 [시작] */
@@ -127,8 +140,7 @@ test('OX 안 푼 문제를 풀면 새로고침 뒤에도 안 푼 문제가 0으�
   // 새로고침해도 풀이 기록은 브라우저 저장소에 남아 있다 (홈으로 돌아오거나 과목이 그대로 열린다)
   await page.reload();
   const start = page.getByRole('button', { name: '학습 시작' }).first();
-  const ox = rail(page).getByRole('button', { name: /^OX 문제/ });
-  await expect(start.or(ox)).toBeVisible();
+  await expect(start.or(rail(page))).toBeVisible();
   if (await start.isVisible()) await start.click();
   const again = await openOxBuckets(page);
   await expect(again.getByRole('button', { name: /^안 푼\s*0$/ })).toBeDisabled();
@@ -146,7 +158,7 @@ test('풀이에서 O를 누르면 바로 채점되어 다음 문제로 넘어가
   // 나가기 = 팝업 없이 바로 개념으로 (풀던 자리는 ▶ 이어 풀기로 남는다)
   await page.getByRole('button', { name: '나가기', exact: true }).click();
   await expect(page.locator('.solve')).toHaveCount(0);
-  await rail(page).getByRole('button', { name: /^OX 문제/ }).click();
+  await railItem(page, /^OX( \(|$)/);
   await expect(page.getByRole('button', { name: /^이어 풀기/ })).toBeVisible();
 });
 
@@ -285,6 +297,42 @@ test('컨닝 10초 동안 개념은 읽기만 — 펜툴 · 포스트잇 대신 
   }
 });
 
+test('컨닝 끝 시각이 지나면 풀이 판이 컨닝을 못 지워도 읽기 전용이 풀린다 — 펜툴 · 포스트잇 · 테마 놀이가 돌아온다', async ({ page }) => {
+  test.setTimeout(60_000);
+  // 풀이 판의 컨닝 끝 타이머(10초)를 한 번 삼켜 peek이 남은 상태를 만든다 (C11이 본 "읽기 전용이 남는" 길)
+  await page.addInitScript(() => {
+    const orig = window.setTimeout.bind(window);
+    let dropped = false;
+    window.setTimeout = ((handler: TimerHandler, ms?: number, ...args: unknown[]) => {
+      if (!dropped && document.body?.dataset.dropPeek === '1' && typeof ms === 'number' && ms > 9000 && ms <= 10_000) { dropped = true; return 0; }
+      return orig(handler, ms, ...args);
+    }) as typeof window.setTimeout;
+  });
+  await openSubject(page);
+  const pick = await openOxBuckets(page);
+  await pick.getByRole('button', { name: /^모두\s*6$/ }).click();
+  const pop = page.getByRole('dialog', { name: '도전!' });
+  const book = pop.getByRole('switch', { name: /^풀이 방식/ });
+  if ((await book.getAttribute('aria-checked')) === 'true') await book.click();
+  await pop.getByRole('button', { name: '시작', exact: true }).click();
+  await expect(page.locator('.solve-count')).toHaveText('1 / 6');
+
+  const concept = page.locator('main.col-2');
+  await page.evaluate(() => { document.body.dataset.dropPeek = '1'; });
+  await page.getByRole('button', { name: /: 컨닝 \(남은/ }).click();
+  await expect(concept.locator('.read.read-only')).toHaveCount(1);
+  await expect(concept).toHaveAttribute('data-no-theme-play', '');
+  // 10초가 지나면 풀이 판은 아직 컨닝 중이라 여겨도(타이머를 삼킴) 개념은 평소대로
+  await expect(concept.locator('.read.read-only')).toHaveCount(0, { timeout: 14_000 });
+  await expect(page.locator('.solve.is-peeking')).toHaveCount(1);
+  await expect(concept).not.toHaveAttribute('data-no-theme-play');
+  await expect(page.locator('.light-pen')).toHaveCount(0);
+  // 채점하면 다시 보이는 개념에 펜툴(✏️🕘 줄) · 포스트잇 층이 돌아와 있다
+  await page.getByRole('button', { name: 'O', exact: true }).click();
+  await expect(concept.locator('.unit-rail').first()).toBeAttached();
+  await expect(concept.locator('.note-layer').first()).toBeAttached();
+});
+
 test.describe('🎧 듣기', () => {
   // 펫쌤을 켜 둔다. 소리는 내지 않고 문장이 끝나지 않게 해 읽는 줄이 그대로 머물게 한다 (CI 브라우저엔 목소리가 없을 수 있다)
   test.beforeEach(async ({ page }) => {
@@ -311,7 +359,7 @@ test.describe('🎧 듣기', () => {
     await openSubject(page);
     await page.getByRole('button', { name: '듣기', exact: true }).click();
     await expect(page.getByRole('button', { name: '듣기 중지' })).toBeVisible();
-    await rail(page).getByRole('button', { name: /^OX 문제/ }).click();
+    await railItem(page, /^OX( \(|$)/);
     await expect(page.getByRole('button', { name: '듣기 중지' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: '듣기', exact: true })).toBeHidden();
   });
@@ -349,12 +397,55 @@ test('📒 범위를 골라 시작하면 X 목록, 거르기를 바꿔 ▶ 다 �
   await expect(page.locator('.solve-count')).toHaveText('1 / 1');
 });
 
+test('📒 [클로즈북 | 오픈북]: 처음은 다가오는 시험 설정, 고르면 다 풀기 · 문제 하나에 그대로, 새로고침 뒤에도 기억', async ({ page }, info) => {
+  await openSubject(page);
+  const openList = async () => {
+    await rail(page).getByRole('button', { name: '오답노트', exact: true }).click();
+    const panel = page.getByRole('region', { name: '오답노트 범위 고르기' });
+    const all = panel.getByRole('button', { name: '모두 선택' });
+    if (await all.isEnabled()) await all.click();
+    await panel.getByRole('button', { name: /^시작 · 문제/ }).click();
+    const list = page.getByRole('region', { name: '오답노트', exact: true });
+    await list.getByRole('radio', { name: /^모두 / }).click();
+    return list;
+  };
+  let list = await openList();
+  const sw = () => list.getByRole('switch', { name: /^풀이 방식/ });
+  // 샘플 과목의 다가오는 시험(기말) = 클로즈북
+  await expect(sw()).toHaveAttribute('aria-checked', 'false');
+  // 클로즈북 = 개념을 가리고 펫쌤 컨닝이 있다
+  const peekBtn = page.getByRole('button', { name: /: 컨닝 \(남은/ });
+  await list.getByRole('button', { name: /다 풀기/ }).click();
+  await expect(peekBtn).toBeVisible();
+  await page.getByRole('button', { name: '나가기', exact: true }).click();
+
+  // 오픈북으로 바꾸면 다 풀기 · 문제 하나 모두 오픈북 (컨닝 없음 · 개념이 보인다)
+  await sw().click();
+  await expect(sw()).toHaveAttribute('aria-checked', 'true');
+  await page.screenshot({ path: info.outputPath('notes-book-switch.png') });
+  await list.getByRole('button', { name: /다 풀기/ }).click();
+  await expect(page.locator('.solve-count')).toHaveText(/^1 \/ /);
+  await expect(peekBtn).toHaveCount(0);
+  await expect(page.locator('main.col-2 .read-box').first()).toBeVisible();
+  await page.screenshot({ path: info.outputPath('notes-book-open-solve.png') });
+  await page.getByRole('button', { name: '나가기', exact: true }).click();
+  await list.locator('.wb-row').first().click();
+  await expect(page.locator('.solve-count')).toHaveText('1 / 1');
+  await expect(peekBtn).toHaveCount(0);
+
+  // 이 기기에 과목마다 기억
+  await page.reload();
+  await expect(page.locator('.read-box').first()).toBeVisible();
+  list = await openList();
+  await expect(sw()).toHaveAttribute('aria-checked', 'true');
+});
+
 test('빈칸 = 셀로판지 판: 판 아래 핵심어만 안 보이고, 스크롤은 개념만 · 꾹 끌면 판만, 판 밖 펜툴은 그대로, ×로 나간다', async ({ page, isMobile }) => {
   await openSubject(page);
   // 새 기능 소식 안내는 들어오고 2초쯤 뒤에 뜬다 — 판을 끌고 스크롤 자리를 재는 도중에 뜨면 화면을 가리고 제 대상으로 스크롤을 옮기니, 먼저 떠서 닫히게 둔다
   await expect.poll(() => page.getByRole('dialog', { name: '사용법 안내' }).count(), { timeout: 5000 }).toBeGreaterThan(0).catch(() => {});
   // 빈칸 → 판(범위 · 판 색) → 시작
-  await rail(page).getByRole('button', { name: '빈칸', exact: true }).click();
+  await railItem(page, /^빈칸$/);
   const pick = page.getByRole('region', { name: '빈칸 고르기' });
   await pick.getByRole('button', { name: /파랑/ }).click();
   await expect(pick.getByRole('button', { name: /파랑/ })).toHaveAttribute('aria-pressed', 'true');
@@ -456,6 +547,68 @@ test('창 크기가 바뀌어도(확대·축소) 보던 글이 같은 높이에 
  * 📝 포스트잇은 어떤 화면 상태에서도 반응한다 (C11, 2026-11-27 — 배포 사이트 풀이 반반에서 밑줄 · 아이콘이 먹통이던 일).
  * 아이콘 · 점선 밑줄은 진짜 누르기(PC 마우스 · 폰 손가락)로 펴고 접는다. 아이콘은 문구 첫 글자 바로 왼쪽에 보이고 맨 앞에 있어야 한다.
  */
+test.describe('테마 놀이 누르기', () => {
+  /** ThemeLive가 놀이로 받은 누르기마다 알린다(ww-theme-tap) — 그 수를 센다 */
+  const countPlays = (page: Page) => page.evaluate(() => {
+    document.body.dataset.plays = '0';
+    window.addEventListener('ww-theme-tap', () => { document.body.dataset.plays = String(Number(document.body.dataset.plays) + 1); });
+  });
+  const plays = (page: Page) => page.evaluate(() => Number(document.body.dataset.plays ?? '0'));
+  /** 놀이가 받는 빈 곳: 버튼 · 입력 · 본문 글자 · 손가락 모양 커서가 아닌 자리 (개념 칸 안을 먼저) */
+  const blankSpot = (page: Page) => page.evaluate(() => {
+    const no = 'button, a, input, textarea, select, label, summary, [contenteditable], [role="button"], [role="dialog"], [role="menu"], dialog, .pen-bar, .ui-blank, [data-no-theme-play], [data-mark-block], nav';
+    const pointy = (el: Element | null) => {
+      for (let e = el; e && e !== document.body; e = e.parentElement) if (getComputedStyle(e).cursor === 'pointer') return true;
+      return false;
+    };
+    for (const inConcept of [true, false]) {
+      for (let y = innerHeight * 0.25; y < innerHeight * 0.85; y += 17) {
+        for (let x = 12; x < innerWidth - 12; x += 23) {
+          const el = document.elementFromPoint(x, y);
+          if (!el || el.closest(no) || pointy(el)) continue;
+          if (inConcept && !el.closest('main.col-2')) continue;
+          return { x, y };
+        }
+      }
+    }
+    return null;
+  });
+
+  test('글자 고르기가 남아 있어도 빈 곳을 짧게 누르면 놀이가 반응한다', async ({ page, isMobile }) => {
+    await openSubject(page);
+    await countPlays(page);
+    const spot = await blankSpot(page);
+    if (!spot) throw new Error('누를 빈 곳이 없다');
+    const tap = () => (isMobile ? page.touchscreen.tap(spot.x, spot.y) : page.mouse.click(spot.x, spot.y));
+    // 고르기가 없을 때 — 원래 되던 것
+    await tap();
+    await expect.poll(() => plays(page)).toBe(1);
+    // 본문 글자를 골라 펜툴을 띄워 두고, 누를 때마다 다시 골라 고르기가 풀리지 않게 한다 (사용자가 본 "남은 고르기" 화면)
+    await page.evaluate(() => {
+      const b = [...document.querySelectorAll<HTMLElement>('main.col-2 [data-mark-block]')].find((x) => x.checkVisibility() && x.textContent!.trim().length > 8)!;
+      const t = document.createTreeWalker(b, NodeFilter.SHOW_TEXT, { acceptNode: (n) => ((n as Text).data.trim().length >= 4 ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP) }).nextNode() as Text;
+      const keep = () => {
+        const r = document.createRange();
+        r.setStart(t, 0);
+        r.setEnd(t, Math.min(t.data.length, 6));
+        const sel = getSelection()!;
+        sel.removeAllRanges();
+        sel.addRange(r);
+      };
+      keep();
+      t.parentElement!.dispatchEvent(new KeyboardEvent('keyup', { key: 'Shift', shiftKey: true, bubbles: true }));
+      for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchend']) window.addEventListener(type, keep, true);
+    });
+    await expect(page.getByRole('toolbar', { name: '펜툴' })).toBeVisible();
+    expect(await page.evaluate(() => getSelection()!.isCollapsed)).toBe(false);
+    await tap();
+    await expect.poll(() => plays(page)).toBe(2);
+    expect(await page.evaluate(() => getSelection()!.isCollapsed)).toBe(false);
+    await tap();
+    await expect.poll(() => plays(page)).toBe(3);
+  });
+});
+
 test.describe('📝 포스트잇 누르기', () => {
   // 풀이를 열고 포스트잇을 쓰고 여러 번 누른다 — 폰 손가락 누르기가 느려 기본 30초로는 모자라다
   test.describe.configure({ timeout: 90_000 });

@@ -148,7 +148,8 @@ export function ThemeLive() {
       // 이 누르기로 펜툴이 뜨거나(펜 자국) 단어가 골라지면 놀이를 하지 않는다 (도구줄은 한 박자 뒤에 뜬다)
       window.setTimeout(() => {
         const no = pressOpenedPen(d.before, seen());
-        if (!no) scene.tap?.(w, d.x, d.y);
+        // 놀이가 받은 누르기를 알린다 — 종단 간 검사가 '반응했나'를 본다(그림은 매 프레임 움직여 픽셀로는 못 잰다)
+        if (!no) { scene.tap?.(w, d.x, d.y); window.dispatchEvent(new CustomEvent('ww-theme-tap', { detail: { x: d.x, y: d.y } })); }
         scene.release?.(w, d.x, d.y, no);
       }, 70);
     };
