@@ -14,7 +14,7 @@
 
   /* 내용 칸: 칸 하나에 본문 · 덮개 · 3열 · 목차 영역을 겹쳐 둔다. 각 판은 자기 안의 겹침(포스트잇 · 컨닝 덮개 등)을 바깥으로 흘리지 않는다(isolation) */
   .subject-grid, .subject-grid.mode-quiz-open { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
-  .subject-grid > *, .subject-grid > .col-2, .subject-grid > .col-3, .subject-grid > .peek-clock { grid-area: 1 / 1; min-height: 0; isolation: isolate; }
+  .subject-grid > *, .subject-grid > .col-2, .subject-grid.mode-quiz-open > .col-3, .subject-grid > .peek-clock { grid-area: 1 / 1; min-height: 0; isolation: isolate; }
 
   /* ☰ 목차 영역: 폰에서는 내용 창 전체가 목차로 바뀐다 — ☰를 다시 누르거나 단원을 고르면 내용으로 돌아간다. 맨 위 줄 왼쪽 ⌂ · 오른쪽 ⚙ */
   .subject-grid > .col-1.toc-open { z-index: 41; border: 0; background: var(--phone-bar-bg); }

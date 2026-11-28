@@ -1,18 +1,21 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import type { Id, Quiz, SubjectSnapshot } from '../../../types/schema';
 import { Button, Markdown } from '../../../ui';
 import { MediaList } from '../images';
 import { CloseIcon } from './SolveIcons';
 import './QuizPaper.css';
 
-export function QuizPaper({ quizzes, snap, urls, currentId, onOpen, onClose }: {
+export function QuizPaper({ quizzes, snap, urls, currentId, selectedChoices, onChoose, onOpen, onClose }: {
   quizzes: Quiz[];
   snap: SubjectSnapshot;
   urls: Map<string, string>;
   currentId?: Id;
+  selectedChoices: ReadonlyMap<Id, number | null | undefined>;
+  onChoose: (questionIndex: number, choiceIndex: number) => void;
   onOpen: (index: number) => void;
   onClose?: () => void;
 }) {
+  const choicePrefix = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   const current = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -28,20 +31,43 @@ export function QuizPaper({ quizzes, snap, urls, currentId, onOpen, onClose }: {
         {onClose && <Button size="small" variant="ghost" onClick={onClose} aria-label="시험지 닫기" title="시험지 닫기"><CloseIcon /></Button>}
       </header>
       {quizzes.length ? <ol className="quiz-paper-list">
-        {quizzes.map((quiz, index) => (
-          <li key={quiz.id} className="quiz-paper-question">
-            <div className="quiz-paper-question-head">
-              <strong>{index + 1}.</strong>
-              <button type="button" className="ui-button ghost small" ref={quiz.id === currentId ? current : undefined}
-                aria-label={`${index + 1}번 문제 풀기`} onClick={() => onOpen(index)}>풀기</button>
-            </div>
-            {quiz.assetKey && <MediaList keys={[quiz.assetKey]} assets={snap.assets} urls={urls} />}
-            <Markdown markdown={quiz.question} resolveAsset={resolveAsset} />
-            {quiz.format !== 'short' && <ol className="quiz-paper-choices">
-              {quiz.choices.map((choice, i) => <li key={i}><Markdown markdown={choice.text} resolveAsset={resolveAsset} /></li>)}
-            </ol>}
-          </li>
-        ))}
+        {quizzes.map((quiz, index) => {
+          const picked = selectedChoices.get(quiz.id);
+          const answered = picked != null;
+          const ox = quiz.format === 'ox';
+          const correct = quiz.answerIndex == null ? '' : ox ? quiz.choices[quiz.answerIndex]?.text : `${quiz.answerIndex + 1}번`;
+          return (
+            <li key={quiz.id} className="quiz-paper-question">
+              <div className="quiz-paper-question-head">
+                <strong>{index + 1}.</strong>
+                <button type="button" className="ui-button ghost small" ref={quiz.id === currentId ? current : undefined}
+                  aria-label={`${index + 1}번 문제 풀기`} onClick={() => onOpen(index)}>풀기</button>
+              </div>
+              {quiz.assetKey && <MediaList keys={[quiz.assetKey]} assets={snap.assets} urls={urls} />}
+              <Markdown markdown={quiz.question} resolveAsset={resolveAsset} />
+              {quiz.format !== 'short' && <>
+                <ol className={`quiz-paper-choices ${ox ? 'is-ox' : ''}`} aria-label={`${index + 1}번 문제 선지`}>
+                  {quiz.choices.map((choice, i) => {
+                    const label = `${choicePrefix}-${index}-${i}`;
+                    const tone = answered && i === quiz.answerIndex ? 'is-hit' : picked === i ? 'is-miss' : '';
+                    return <li key={i} className={tone}>
+                      <div id={label} className="quiz-paper-choice-label" inert>
+                        {!ox && <span>{i + 1}.</span>}
+                        <Markdown markdown={choice.text} resolveAsset={resolveAsset} />
+                      </div>
+                      <button type="button" className="quiz-paper-choice"
+                        aria-labelledby={label} aria-pressed={picked === i} aria-disabled={answered}
+                        onClick={answered ? undefined : () => onChoose(index, i)} />
+                    </li>;
+                  })}
+                </ol>
+                <div className="quiz-paper-result" role="status">
+                  {answered && (picked === quiz.answerIndex ? '정답이에요.' : `오답이에요. 정답은 ${correct}입니다.`)}
+                </div>
+              </>}
+            </li>
+          );
+        })}
       </ol> : <p className="quiz-paper-empty muted">풀 문제가 없어요.</p>}
     </section>
   );

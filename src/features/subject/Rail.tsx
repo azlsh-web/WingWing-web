@@ -11,7 +11,7 @@
  * 🎧 듣기는 줄에 없다 — 개념을 읽을 때만 개념 칸 오른쪽 아래에 떠 있다. 폰에서 듣는 동안은 이 막대가 통째로 듣기 조작이 된다.
  */
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
-import { Home, Menu, Swords } from 'lucide-react';
+import { Home, Menu, Swords, X } from 'lucide-react';
 import { QUIZ_FORMAT_LABEL } from '../../types/schema';
 import { FormatIcon } from './quiz/FormatIcon';
 import { RAIL_FORMATS, type RailFormat } from './railFormat';
@@ -235,15 +235,15 @@ export function Rail({ phone, tocOpen, notes, dial, on, progress, disabled, onHo
     <nav className={`subject-rail ${phone && listening ? 'listening' : ''}`} aria-label="학습 도구">
       {phone && <span className="rail-listen-bar" ref={listenSlot} />}
       {!phone && <button type="button" className="rail-btn" onClick={onHome} aria-label="홈으로" title="홈으로"><Home size={20} aria-hidden /></button>}
-      <button type="button" data-tour="toc" className={`rail-btn ${tocOpen ? 'on' : ''}`} onClick={onToc} aria-expanded={tocOpen} aria-label="목차" title="목차: 누르면 그 자리로">
-        <Menu size={20} aria-hidden />
+      <button type="button" data-tour="toc" className={`rail-btn ${tocOpen ? 'on' : ''}`} onClick={onToc} aria-expanded={tocOpen} aria-label="목차" title={tocOpen ? "목차 닫기" : "목차 열기"}>
+        {tocOpen ? <X size={20} aria-hidden /> : <Menu size={20} aria-hidden />}
       </button>
       <i className="rail-sep" aria-hidden />
       {challenge}
       <i className="rail-sep" aria-hidden />
       {/* 📒 오답노트: 범위 판 → 목록. 켜져 있을 때 다시 누르면 보던 개념으로. 지금 보는 쪽 책이 앞 */}
       <button type="button" data-tour="notes" className={`rail-btn ${notes ? 'on notes-on' : ''}`} aria-pressed={notes} onClick={onNotes}
-        aria-label={notes ? '오답노트 닫기' : '오답노트'} title={notes ? '📖 개념으로 돌아가기' : '📒 오답노트'}>
+        aria-label={notes ? '오답노트 닫기' : '오답노트'} title={notes ? '오답노트 닫기' : '오답노트'}>
         <img className="rail-img" src={notes ? '/icons/books-wrong.svg' : '/icons/books-concept.svg'} alt="" />
       </button>
       {!phone && <><span className="rail-space" />{settings}</>}

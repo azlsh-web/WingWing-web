@@ -513,7 +513,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
 
   // 왼쪽 줄(폰은 아래 막대) 버튼 — 풀던 중이어도 묻지 않고 바로 그 버튼의 일을 한다(풀던 자리는 이어서로 남음). 떠 있던 ⚙ 설정은 닫힌다
   const openFormat = (f: RailFormat) => {
-    stopListen(); if (phone) setTocOpen(false);
+    stopListen(); setTocOpen(false);
     setPeek(undefined); setSuggestFor(null);
     exitNotes();
     // 같은 유형 패널이 이미 떠 있으면 닫는다 (버튼을 다시 누름)
@@ -546,7 +546,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     setSide({ kind: 'cello' });
   };
   const withoutSettings = (go: () => void) => () => { setSettingsOpen(false); go(); };
-  const settingsButton = <SettingsButton className="rail-btn" open={settingsOpen} onToggle={() => { setTocOpen(false); setSettingsOpen(!settingsOpen); }} />;
+  const settingsButton = <SettingsButton className="rail-btn" open={settingsOpen} onToggle={() => { setTocOpen(false); if (!settingsOpen) closeSheet(); setSettingsOpen(!settingsOpen); }} />;
   // 네 칸(PC 줄 · 폰 ⚔️ 다이얼): 📒 목록을 보는 중이면 목록 유형 거르기(여러 개), 아니면 빈칸 · 유형 패널. 켜진 것이 켜진 버튼(폰은 가운데 아이콘)
   const notesOrder = notes ? workbookOrder(snap, notesUnits) : [];
   const conceptOn = side.kind === 'cello' || cello ? 'blank' : formatOf(side);
@@ -587,8 +587,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
       settings={settingsButton} />
   );
 
-  // 내용 칸에서 위에 보일 것이 뒤에 오도록 DOM 순서로 정한다(z-index 대신): 본문 → 📒 목록 → 덮개 → 문제 칸 → 목차 판
-  const backdrop = sheetOpen && <button type="button" className="toc-backdrop" onClick={closeSheet} aria-label="닫기" />;
+  // 폰 범위 판에서만 아래 개념과 누르기가 겹치지 않게 한다.
+  const backdrop = phone && sheetOpen && <button type="button" className="toc-backdrop" onClick={closeSheet} aria-label="닫기" />;
   const toc = tocOpen && (
     <aside className="col col-1 col-scroll toc-open">
       <Toc
@@ -683,9 +683,9 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
       </div>
       {phone && rail}
 
-      {/* ⚙ 설정: PC는 왼쪽 줄 맨 아래 ⚙ 옆에 떠 있고, 폰은 내용 칸 전체. 바깥을 누르면(폰은 막대 버튼을 누르면) 닫힌다 */}
+      {/* ⚙ 설정: PC는 왼쪽 줄 옆, 폰은 내용 칸 전체. */}
       {settingsOpen && <>
-        <button type="button" className="set-float-backdrop" onClick={() => setSettingsOpen(false)} aria-label="설정 닫기" />
+        {phone && <button type="button" className="set-float-backdrop" onClick={() => setSettingsOpen(false)} aria-label="설정 닫기" />}
         <div className="set-float">{settingsPanel}</div>
       </>}
     </div>

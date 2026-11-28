@@ -133,12 +133,19 @@ export function QuizPanel({ snap, unitIds, initialFilter, onCurrent, onEnded, on
   const track = useRef<HTMLDivElement>(null);
   const nav = useRef<HTMLElement>(null);
   const attempts = [...new Map([...snap.attempts, ...localAttempts].map((a) => [a.id, a])).values()];
+  const attemptsBySolve = new Map<Id, QuizAttempt[]>();
+  for (const attempt of attempts) {
+    const entries = attemptsBySolve.get(attempt.solveId);
+    if (entries) entries.push(attempt);
+    else attemptsBySolve.set(attempt.solveId, [attempt]);
+  }
+  const saving = useRef(new Set<Id>());
   const quizzes = order.flatMap((id) => { const q = snap.quizzes.find((q) => q.id === id && !q.retired); return q ? [q] : []; });
   const quiz = quizzes[at];
   // 정답 선지는 따로 '다시 볼 항목'을 저장하지 않는다(오답만) — 🔍는 문제가 묻는 항목으로 간다
   const asked = quiz ? quizBlockIds(quiz, snap.blocks)[0] : undefined;
   const session = quiz ? sessions[quiz.id] : undefined;
-  const rows = session ? attempts.filter((a) => a.solveId === session.solveId) : [];
+  const rows = (session && attemptsBySolve.get(session.solveId)) ?? [];
   const correct = rows.some((a) => a.isCorrect);
   const picked = new Set(rows.flatMap((a) => a.selectedChoice === null ? [] : [a.selectedChoice]));
   const result = quiz ? solvesOf(quiz, rows)[0]?.result : undefined;
@@ -242,21 +249,24 @@ export function QuizPanel({ snap, unitIds, initialFilter, onCurrent, onEnded, on
   function patch(values: Partial<Session>) {
     if (quiz) setSessions((prev) => ({ ...prev, [quiz.id]: { ...prev[quiz.id]!, ...values } }));
   }
-  async function choose(index: number | null, isCorrect: boolean) {
-    if (!quiz || !session || correct || answered) return;
-    // 고르는 순간 정답·오답을 먼저 보여 주고(임시 줄), 저장은 뒤에서 한다. 저장을 기다리면 누를 때마다 1~2초 멈췄다
-    const input = { quizId: quiz.id, solveId: session.solveId, selectedChoice: index, isCorrect, peeked: session.peeked, contentHash: quiz.contentHash };
+  async function choose(target: Quiz, index: number | null, isCorrect: boolean) {
+    const targetSession = sessions[target.id];
+    if (!targetSession || attemptsBySolve.has(targetSession.solveId) || saving.current.has(targetSession.solveId)) return;
+    saving.current.add(targetSession.solveId);
+    // 시험지와 상세 풀이가 같은 풀이 ID에 기록해야 화면을 옮겨도 답이 이어진다.
+    const input = { quizId: target.id, solveId: targetSession.solveId, selectedChoice: index, isCorrect, peeked: targetSession.peeked, contentHash: target.contentHash };
     const temp: QuizAttempt = { ...input, id: `tmp-${crypto.randomUUID()}`, userId: '', at: new Date().toISOString() };
-    const subjectId = quiz.subjectId;
     setLocalAttempts((prev) => [...prev, temp]);
     playSfx(isCorrect ? 'correct' : 'wrong');
     try {
       const row = await port.addAttempt(input);
       setLocalAttempts((prev) => prev.map((a) => (a.id === temp.id ? row : a)));
-      patchSnap.addAttempt(subjectId, row); // 과목 전체를 다시 받지 않는다 (홈 통계·오답노트도 이 캐시를 본다)
+      patchSnap.addAttempt(target.subjectId, row);
     } catch {
       setLocalAttempts((prev) => prev.filter((a) => a.id !== temp.id));
       toast('저장하지 못했어요. 선지를 다시 골라 주세요.', 'error');
+    } finally {
+      saving.current.delete(targetSession.solveId);
     }
   }
   function move(direction: number) {
@@ -324,15 +334,26 @@ export function QuizPanel({ snap, unitIds, initialFilter, onCurrent, onEnded, on
       paper.onChange(true);
     } else onClose?.();
   };
-  if (paperVisible && paper) return (
-    <QuizPaper quizzes={quizzes} snap={snap} urls={urls} currentId={paperStarted ? quiz?.id : undefined} onClose={onClose}
+  if (paperVisible && paper) {
+    const activate = (index: number) => {
+      setAt(index);
+      setEnded(false);
+      setPaperStarted(true);
+    };
+    const selectedChoices = new Map(quizzes.map((q) => [q.id, attemptsBySolve.get(sessions[q.id]!.solveId)?.[0]?.selectedChoice]));
+    return <QuizPaper quizzes={quizzes} snap={snap} urls={urls} currentId={paperStarted ? quiz?.id : undefined}
+      selectedChoices={selectedChoices} onClose={onClose}
+      onChoose={(index, choice) => {
+        const target = quizzes[index];
+        if (!target?.choices[choice]) return;
+        activate(index);
+        void choose(target, choice, choice === target.answerIndex);
+      }}
       onOpen={(index) => {
-        setAt(index);
-        setEnded(false);
-        setPaperStarted(true);
+        activate(index);
         paper.onChange(false);
-      }} />
-  );
+      }} />;
+  }
   const peeksLeft = session?.peeksLeft ?? 0;
   const tally = tallySolves(attempts, Object.values(sessions).map((s) => s.solveId));
   const unitQuestions = quizzes.filter((q) => q.nodeId === quiz?.nodeId);
@@ -365,16 +386,16 @@ export function QuizPanel({ snap, unitIds, initialFilter, onCurrent, onEnded, on
             {/* 스스로 채점도 OX 문제와 같은 두 칸 — O를 누르면 맞힘(초록), X를 누르면 틀림(빨강) */}
             <ol className="solve-choices is-ox" aria-label="내 답이 맞았나요?">{[true, false].map((ok) => {
               const mine = rows.length > 0 && rows[0]!.isCorrect === ok;
-              return <li key={String(ok)}><button className={`${ok ? 'ox-o' : 'ox-x'} ${mine ? 'is-hit' : ''}`} disabled={rows.length > 0} aria-pressed={mine} aria-label={ok ? '맞았어요' : '틀렸어요'} onClick={() => void choose(null, ok)}>{ok ? 'O' : 'X'}</button></li>;
+              return <li key={String(ok)}><button className={`${ok ? 'ox-o' : 'ox-x'} ${mine ? 'is-hit' : ''}`} disabled={rows.length > 0} aria-pressed={mine} aria-label={ok ? '맞았어요' : '틀렸어요'} onClick={() => void choose(quiz, null, ok)}>{ok ? 'O' : 'X'}</button></li>;
             })}</ol></>}
-        </div> : quiz.format === 'ox' ? <OxChoices quiz={quiz} picked={rows[0]?.selectedChoice ?? null} answered={rows.length > 0} onPick={(i) => void choose(i, i === quiz.answerIndex)} explain={(m) => <Markdown markdown={m} resolveAsset={(k) => urls.get(k)} />} review={(id) => <LookButton blockId={id ?? asked} onLook={onLook} />} />
+        </div> : quiz.format === 'ox' ? <OxChoices quiz={quiz} picked={rows[0]?.selectedChoice ?? null} answered={rows.length > 0} onPick={(i) => void choose(quiz, i, i === quiz.answerIndex)} explain={(m) => <Markdown markdown={m} resolveAsset={(k) => urls.get(k)} />} review={(id) => <LookButton blockId={id ?? asked} onLook={onLook} />} />
         : <ol className="solve-choices">{quiz.choices.map((c, i) => {
           const right = i === quiz.answerIndex;
           const mine = picked.has(i);
           const wrong = mine && !right;
           // 🔍는 선지 칸 안 맨 오른쪽 (버튼 안에 버튼을 넣을 수 없어 칸 위에 겹쳐 올린다). 정답이 공개된 뒤에만
           const look = (showAll || wrong) && onLook ? c.reviewBlockId ?? asked : undefined;
-          return <li key={i}><div className={`solve-choice ${look ? 'has-look' : ''}`}><button className={mark(answered, mine, right)} disabled={answered} aria-pressed={picked.has(i)} onClick={() => void choose(i, i === quiz.answerIndex)}><span className="solve-choice-no">{quiz.format === 'ox' ? c.text : i + 1}</span>{quiz.format !== 'ox' && <span>{c.text}</span>}</button><LookButton blockId={look} onLook={onLook} /></div>{(showAll || wrong) && c.explanation && <div className="solve-explanation"><Markdown markdown={c.explanation} resolveAsset={(k) => urls.get(k)} /></div>}</li>;
+          return <li key={i}><div className={`solve-choice ${look ? 'has-look' : ''}`}><button className={mark(answered, mine, right)} disabled={answered} aria-pressed={picked.has(i)} onClick={() => void choose(quiz, i, i === quiz.answerIndex)}><span className="solve-choice-no">{quiz.format === 'ox' ? c.text : i + 1}</span>{quiz.format !== 'ox' && <span>{c.text}</span>}</button><LookButton blockId={look} onLook={onLook} /></div>{(showAll || wrong) && c.explanation && <div className="solve-explanation"><Markdown markdown={c.explanation} resolveAsset={(k) => urls.get(k)} /></div>}</li>;
         })}</ol>}
         {/* 전체 해설이 정답 선지 해설과 같으면 두 번 보이지 않게 */}
         {showAll && quiz.explanation && quiz.explanation.trim() !== (quiz.answerIndex == null ? undefined : quiz.choices[quiz.answerIndex]?.explanation?.trim()) && <div className="solve-overall"><span className={result ?? ''}>{result ? symbols[result] : ''}</span><Markdown markdown={quiz.explanation} resolveAsset={(k) => urls.get(k)} /><LookButton blockId={asked} onLook={onLook} /></div>}
