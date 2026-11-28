@@ -15,20 +15,31 @@
 .rail-group { display: flex; flex-direction: column; gap: var(--space-1); }
 .rail-space { flex: 1; }
 
-/* ⚔️ 다이얼 (폰만): 가운데 버튼 위로 네 칸이 반원으로(왼쪽 → 오른쪽). 칸마다 각도(--a)만큼 돌려 반지름만큼 밀고, 아이콘은 되돌려 똑바로 세운다 */
+/* ⚔️ 다이얼 (폰만) = 손가락으로 돌리는 바퀴 (사용자 2026-11-28): 가운데 버튼 위 반원에 동그란 칸 넷.
+ * 칸마다 각도(--a, Rail.tsx가 dialWheel.ts로 계산)만큼 돌려 반지름만큼 밀고, 다시 되돌려 아이콘이 늘 똑바로 서게.
+ * 동그란 칸은 화면 규칙 4번(아이콘을 동그라미로 감싸지 않는다)의 예외 — 사용자가 다이얼 칸만 직접 정함 */
 .rail-dial-wrap { position: relative; display: grid; place-items: center; flex: none; }
-.rail-dial { --dial-r: 80px; position: absolute; left: 50%; top: 50%; width: 0; height: 0; z-index: 40; }
-.rail-dial-item { --a: calc(-150deg + var(--i) * 40deg); position: absolute; left: -24px; top: -24px; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: var(--radius);
-  background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-floating); cursor: pointer;
-  transform: rotate(var(--a)) translateX(var(--dial-r)) rotate(calc(-1 * var(--a)));
-  animation: rail-dial-in 160ms ease-out both; animation-delay: calc(var(--i) * 25ms); }
+.rail-dial { --dial-r: 130px; --dial-item: 46px; position: absolute; left: 50%; top: 50%; width: 0; height: 0; z-index: 40; touch-action: none; }
+/* 칸 사이 빈 곳을 잡아도 돌아가게 깐 투명한 바닥 — 가운데 버튼은 덮지 않는다 */
+.rail-dial-pad { position: absolute; left: calc(-1 * (var(--dial-r) + var(--dial-item))); bottom: calc(var(--dial-item) / 2); width: calc(2 * (var(--dial-r) + var(--dial-item)));
+  height: calc(var(--dial-r) + var(--dial-item) - var(--dial-item) / 2); border-radius: 50% 50% 0 0 / 100% 100% 0 0; touch-action: none; }
+.rail-dial-item { position: absolute; left: calc(var(--dial-item) / -2); top: calc(var(--dial-item) / -2); display: grid; place-items: center; width: var(--dial-item); height: var(--dial-item); padding: 0; border: 0; border-radius: 50%;
+  background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-floating); cursor: grab; touch-action: none;
+  transform: rotate(var(--a)) translateX(var(--dial-r)) rotate(calc(-1 * var(--a))) scale(var(--s));
+  animation: rail-dial-in 160ms ease-out backwards; animation-delay: calc(var(--i) * 25ms); }
+/* 손을 떼면 맨 위로 미끄러져 멈춘다 (끄는 동안은 손가락을 바로 따라오게 transition 없음) — Rail.tsx SETTLE_MS와 같게 */
+.rail-dial.settle .rail-dial-item { transition: transform 200ms cubic-bezier(0.2, 0.8, 0.3, 1); }
 .rail-dial-item:not(:disabled):hover { background: var(--color-accent-soft); }
-.rail-dial-item.cur { color: var(--color-accent); background: var(--color-accent-soft); }
+.rail-dial-item.on { color: var(--color-accent); background: var(--color-accent-soft); }
 .rail-dial-item:disabled { opacity: 0.4; cursor: default; }
-.rail-dial-item .rail-pg { right: var(--space-half); bottom: var(--space-half); box-shadow: 0 0 0 var(--space-half) var(--color-surface); }
+.rail-dial-item .rail-pg { right: var(--space-1); bottom: var(--space-1); box-shadow: 0 0 0 var(--space-half) var(--color-surface); }
 /* 가운데에서 제자리로 펼쳐진다 */
 @keyframes rail-dial-in { from { opacity: 0; transform: rotate(var(--a)) translateX(0) rotate(calc(-1 * var(--a))) scale(0.4); } }
-@media (prefers-reduced-motion: reduce) { .rail-dial-item { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .rail-dial-item { animation: none; } .rail-dial.settle .rail-dial-item { transition: none; } }
+/* 📒에서 두 유형을 거를 때 가운데 버튼: 두 아이콘을 작게 겹쳐 */
+.rail-hub-pair { display: grid; grid-template-columns: repeat(2, 12px); align-items: center; }
+.rail-hub-pair > :first-child { transform: translateY(calc(-1 * var(--space-1))); }
+.rail-hub-pair > :last-child { transform: translateY(var(--space-1)); }
 
 /* 🎧는 줄에 없다(개념 칸 오른쪽 아래에 떠 있다). 폰에서 듣는 동안만 이 막대가 통째로 듣기 조작이 된다 — 아래 */
 .rail-listen-bar { display: none; }
