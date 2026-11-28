@@ -313,7 +313,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
       const run = side.run;
       return <QuizPanel key={side.visit} snap={snap} unitIds={unitSet(run.scopeIds)} format={run.format} inSet={(q) => inBook(q, run.book, me)} initialFilter={run.bucket}
         onCurrent={onCurrentQuiz} onEnded={setSolveEnded} onPeek={setPeek} onPeekLeft={setPeekLeft} peekNow={peekNow} onLook={onLook}
-        onConcept={leave} onClose={leave} openBook={run.openBook} resume={run.resume} urls={urls}
+        onConcept={leave} onClose={leave} openBook={run.openBook} shuffle={run.shuffle} resume={run.resume} urls={urls}
         onProgress={(order, quizId) => saveRunResume(run, order, quizId)} />;
     }
     return null;
