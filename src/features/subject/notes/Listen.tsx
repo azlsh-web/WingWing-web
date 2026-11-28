@@ -24,8 +24,6 @@ type Line = { unitId: Id; text: string; target: { kind: 'range'; blockId: Id; st
 export type ListenCtl = {
   /** 늘어날 때마다 멈춘다 — 문제 고르기를 열거나 풀기를 시작할 때 */
   stopN: number;
-  /** 듣는 중인가 (폰 아래 막대를 조작으로 바꿀지) */
-  onPlaying: (on: boolean) => void;
 };
 
 const HL = 'tts-now';
@@ -99,12 +97,8 @@ export function bestItem(sentence: string, items: string[]): number {
 }
 
 /** host = 🎧를 그릴 자리(떠 있는 모서리), bar = 듣는 동안 조작을 그릴 자리(폰 아래 막대 · 없으면 host) */
-export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], host: HTMLElement | null, scopeKey: string | undefined, ctl?: ListenCtl, bar?: HTMLElement | null) {
+export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], host: HTMLElement | null, scopeKey: string | undefined, ctl?: ListenCtl) {
   const [state, setState] = useState<'off' | 'playing' | 'paused'>('off');
-  // 콜백은 그릴 때마다 새로 오니 ref로 들고 있다 (문장 끝 onend가 늘 지금 것을 부르게)
-  const ctlRef = useRef(ctl);
-  useEffect(() => { ctlRef.current = ctl; });
-  useEffect(() => { ctlRef.current?.onPlaying(state !== 'off'); }, [state]);
   // 펫쌤이 읽어 주는 동안 BGM을 줄여 목소리가 묻히지 않게
   useEffect(() => { duckBgm(state === 'playing'); return () => duckBgm(false); }, [state]);
   const [at, setAt] = useState(0);
@@ -350,7 +344,6 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
     </div>
   ) : null;
   if (!host) return { node: null, jump, playing, startFrom };
-  const place = playing ? bar ?? host : host;
   // 떠 있는 자리(개념 칸 오른쪽 아래): 멈춰 있으면 🎧 하나, 듣는 동안은 그 자리에 조작 막대
   return { playing, jump, startFrom, node: createPortal(
     state === 'off'
@@ -365,6 +358,6 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
           <button type="button" onClick={() => speakAt(at + 1)} disabled={at >= total - 1} aria-label="다음 문장" title="다음 문장"><SkipForward size={16} aria-hidden /></button>
           <button type="button" className="listen-stop" onClick={stop} aria-label="듣기 중지" title="그만 듣기"><Square size={16} aria-hidden /></button>
         </span>,
-    place,
+    host,
   ) };
 }

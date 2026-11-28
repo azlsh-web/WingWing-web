@@ -66,8 +66,6 @@ type Props = {
   onActiveUnit: (id: Id) => void;
   /** 🎧를 그릴 자리 (개념 칸 오른쪽 아래에 떠 있다). 없으면 듣기 없음 */
   listenHost: HTMLElement | null;
-  /** 듣는 동안 조작을 그릴 자리 — 폰은 아래 막대 (없으면 listenHost) */
-  listenBar?: HTMLElement | null;
   /** 바깥에서 멈추기 · 듣는 중 알림 (index.tsx) */
   listen?: ListenCtl;
   /** 목차에서 고른 것 — 바뀌면 듣기를 처음으로 (같은 절 안의 다른 단원을 골라도) */
@@ -95,12 +93,12 @@ function scrollerOf(el: HTMLElement): HTMLElement | null {
   return sc && getComputedStyle(sc).overflowY !== 'visible' ? sc : null;
 }
 
-export function Reading({ snap, units, title, mastery, urls, activeUnitId, scrollCmd, onActiveUnit, listenHost, listenBar, listen: listenCtl, scopeKey, scopeId, highlightBlockIds }: Props) {
+export function Reading({ snap, units, title, mastery, urls, activeUnitId, scrollCmd, onActiveUnit, listenHost, listen: listenCtl, scopeKey, scopeId, highlightBlockIds }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const { showNotes, readOnly } = useSubjectView();
   // 🎧 듣기는 ⚙️에서 펫쌤을 켰을 때만. 듣는 중에 끄면 범위 열쇠가 바뀌어 바로 멈춘다. 컨닝 중(읽기 전용)엔 🎧 · ▶ 없음 (풀이 중엔 원래 없다)
   const listenAt = showNotes && !readOnly ? listenHost : null;
-  const listen = useListen(root, units, listenAt, showNotes ? scopeKey : 'pet-off', listenCtl, listenBar);
+  const listen = useListen(root, units, listenAt, showNotes ? scopeKey : 'pet-off', listenCtl);
 
   // 화면 상단에 걸린 개념 Box를 "지금 보는 단원"으로 삼는다 (목차 표시 · 이어 읽기 · 문제 기본 범위)
   useEffect(() => {

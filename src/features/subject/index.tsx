@@ -1,27 +1,15 @@
-/**
- * 과목 화면 — 맨 윗줄 없이 버튼은 한곳에 (설계 지도 F0 · F2 · F11, 사용자 2026-11-27).
- * PC는 왼쪽 한 줄(⌂ · ☰ │ 빈칸 · OX · 3지 · 5지 │ 📒 … ⚙), 폰은 아래 막대 세 칸(☰ │ ⚔️ 다이얼 │ 📒)이고 ⌂ · ⚙는 ☰ 판 맨 위 줄 — Rail.tsx.
- * 📒 목록을 보는 중엔 그 네 칸이 목록 유형 거르기(모두 · OX · 3지 · 5지) — 사용자 2026-11-28.
- * 개념은 늘 과목 전체를 펼친다. ☰ 목차에서 단원을 누르면 그 자리로 옮겨 간다.
- * 🎧 듣기(F1): 개념을 읽을 때만 개념 칸 오른쪽 아래에 떠 있다(펫쌤을 켰을 때). 누르면 보던 단원부터, 폰은 듣는 동안 아래 막대가 조작으로 — notes/Listen.
- * OX · 3지 · 5지 = 그 유형 문제 고르기. 풀기 중 개념은 PC에서 옆에, 폰에서는 카드 뒷면에 표시한다.
- * 빈칸(F8): 같은 자리에 판(범위 · 판 색) → 시작하면 개념 칸 위에 셀로판지 판(cello/Cello) — 판 아래 핵심어만 안 보인다. 끝이 없다: × · 다른 버튼 · Esc = 나가기.
- * 📒 오답노트(F9): 같은 자리에 범위 판 → 개념 칸 자리에 문제 목록(거르기 · ▶ 다 풀기) → 풀이는 문제 고르기와 같은 풀이 화면.
- * 풀이(F5 · F6): 클로즈북은 개념을 가리고 컨닝(펫쌤 · PC는 가린 개념도)할 때만 그 항목, 오픈북은 문제마다 그 항목으로 저절로.
- * 나가기(F7): × · 끝 화면 [개념으로] · 왼쪽 줄 다른 버튼 = 묻지 않고 바로, 판을 열기 전에 읽던 자리로(📒에서 푼 문제의 ×는 목록으로). 풀던 자리는 ▶ 이어서로 남는다.
- * 컨닝 10초 동안 개념은 읽기 전용(readOnly): 펜툴 · 포스트잇 · ✏️🕘를 숨기고, 개념 칸에서 그으면 빛 펜(notes/LightPen) — 테마 놀이 대신.
- *   그 밖의 풀이 중(오픈북 · 채점 뒤 · 📒 풀기)은 펜툴 · 포스트잇이 평소대로 된다 (사용자 2026-11-27).
- * 🪄 마술봉은 관리 화면에 — 여기는 공부만. ❔ 사용법은 ⚙ 안에.
- */
+/** 과목 화면: 탐색과 설정은 왼쪽 줄, 공부 도구는 현재 보기의 오른쪽 아래에 둔다. */
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { BookOpen, Home, RotateCw } from 'lucide-react';
+import { BookOpen, Headphones, Home, RotateCw } from 'lucide-react';
 import type { QuizFilter, SubjectScreenProps } from '../../app/contracts';
-import { ancestorsOf, buildTree, computeMastery, currentExam, findNode, formatProgress, progressShare, quizBlockIds, quizScopeTree, unitsInScope, withExamQuizzes, type NoteFilter } from '../../core';
+import { ancestorsOf, buildTree, computeMastery, currentExam, findNode, noteFilters, quizBlockIds, quizScopeTree, unitsInScope, withExamQuizzes, type NoteFilter } from '../../core';
 import { useAssetUrls, useData, useSubjectSnapshot } from '../../data/DataProvider';
-import { isPetVoice, type Id, type PetVoice, type Quiz, type TreeNode } from '../../types/schema';
+import { isPetVoice, QUIZ_FORMAT_LABEL, type Id, type PetVoice, type Quiz, type TreeNode } from '../../types/schema';
 import { Button } from '../../ui';
 import { MagicSkeleton, SubjectSkeleton } from './SubjectSkeleton';
 import { Workbook } from './quiz/Workbook';
+import { FormatIcon } from './quiz/FormatIcon';
+import { quizOrder } from './quiz/quizOrder';
 import { workbookOrder } from './quiz/workbookOrder';
 import { NotesPick } from './quiz/NotesPick';
 import { MyQuizMaker } from './quiz/MyQuizMaker';
@@ -44,26 +32,22 @@ import { useUploads } from './magic/uploads';
 import { SubjectViewContext, loadShowNotes, loadShowSources, loadTextScale, loadVoice, saveShowNotes, saveShowSources, saveTextScale, saveVoice } from './notes/view';
 import { SettingsButton, SettingsPanel } from './notes/PetMenu';
 import { getBgm, setBgm, setSoundSet } from './sound/audio';
-import { Rail, type DialItem } from './Rail';
+import { Rail } from './Rail';
 import { Cello } from './cello/Cello';
-import { CelloPick } from './cello/CelloPick';
-import { loadCelloPick, saveCelloPick, type CelloChoice } from './cello/celloFilm';
+import { loadCelloColor, saveCelloColor, type CelloColor } from './cello/celloFilm';
 import { RAIL_FORMATS, type RailFormat } from './railFormat';
-import { toggleFormat } from './dialWheel';
 import './subject.css';
 import './phone.css';
 
 /** 한 번 풀기: 문제 패널에서 고른 값 (+ ▶ 이어서면 지난 순서 · 풀던 문제) */
 type QuizRun = PickReady & { from: 'pick'; format: RailFormat; resume?: { order: Id[]; quizId: Id } };
 /** 📒 목록에서 풀기: 걸러진 문제 전부(▶ 다 풀기) 또는 누른 문제 하나, 목록 순서 그대로 */
-type NotesRun = { from: 'notes'; ids: Id[]; openBook: boolean };
+type ResumeConfig = Pick<QuizRun, 'format' | 'scopeIds' | 'book' | 'bucket' | 'openBook'>;
+type NotesRun = { from: 'notes'; ids: Id[]; openBook: boolean; progress?: ResumeConfig };
 type Run = QuizRun | NotesRun;
 /** 개념 옆 칸: 없음(개념이 넓게) / 문제 패널 · 📒 범위 판 · 빈칸 판(떠 있는 판) / 내 문제 만들기 · 풀기(개념과 반반) */
-type Side = { kind: 'none' } | { kind: 'pick'; format: RailFormat } | { kind: 'make'; format: RailFormat } | { kind: 'notes' } | { kind: 'cello' } | { kind: 'solve'; run: Run; visit: number };
+type Side = { kind: 'none' } | { kind: 'pick'; format: RailFormat } | { kind: 'make'; format: RailFormat } | { kind: 'notes' } | { kind: 'solve'; run: Run; visit: number };
 const NONE: Side = { kind: 'none' };
-const formatOf = (s: Side): RailFormat | null => (s.kind === 'solve' ? (s.run.from === 'pick' ? s.run.format : null) : s.kind === 'pick' || s.kind === 'make' ? s.format : null);
-/** 📒 목록: 범위 · 거르기 (처음 거르기는 X) · 유형(⚔️ 다이얼, 없으면 모두) */
-/** 📒 목록: 범위 · 거르기 · 유형들(⚔️ 다이얼 · PC 줄에서 여러 개, 빈 목록 = 모두) */
 type Notes = { scopeIds: Id[]; filter: NoteFilter; formats: RailFormat[] };
 /** 홈 바로가기의 묶음 → 📒 거르기 */
 const NOTE_FROM_TARGET: Record<QuizFilter, NoteFilter> = { auto: 'wrong', unsolved: 'unsolved', wrong: 'wrong', bookmarked: 'bookmarked', all: 'all' };
@@ -104,10 +88,10 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   // 글씨 크기: 기기마다 (폰은 크게, 노트북은 보통처럼)
   const [textScale, setTextScale] = useState(loadTextScale);
   const pickScale = (v: number) => { saveTextScale(v); setTextScale(v); };
-  // 빈칸 = 셀로판지 판(F8): 고른 범위 · 판 색은 이 기기에 기억, 띄운 판(cello)은 기억하지 않는다 — 끝이 없어 나가면 그만
-  const [celloPick, setCelloPick] = useState(() => loadCelloPick(target.subjectId));
-  const [cello, setCello] = useState<CelloChoice | null>(null);
-  const endCello = () => setCello(null);
+  const [cello, setCello] = useState(false);
+  const [celloColor, setCelloColor] = useState(() => loadCelloColor(target.subjectId));
+  const endCello = () => setCello(false);
+  const pickCelloColor = (color: CelloColor) => { saveCelloColor(target.subjectId, color); setCelloColor(color); };
   const pickSources = (on: boolean) => { saveShowSources(on); setShowSources(on); onPrefs?.({ showSources: on }); };
   const { data: rawSnap, isError, refetch } = useSubjectSnapshot(target.subjectId);
   const exams = rawSnap?.exams;
@@ -122,7 +106,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   // 관리 화면 🪄에서 넣은 파일 처리가 아직 돌고 있으면 1열 아래에 진행 상황을 보여 준다
   const uploads = useUploads(target.subjectId).filter((j) => j.status === 'waiting' || j.status === 'reading' || j.status === 'saving');
   // 📒 오답노트 목록 (없으면 개념). 홈 바로가기(view · quiz)로 바로 열 수도 있다 — 범위는 골라 온 곳, 없으면 과목 전체
-  const [notes, setNotes] = useState<Notes | null>(() => (target.view === 'notes' || target.quiz ? { scopeIds: target.nodeId ? [target.nodeId] : [], filter: NOTE_FROM_TARGET[target.quiz ?? 'auto'], formats: [] } : null));
+  const [notes, setNotes] = useState<Notes | null>(() => (target.view === 'notes' || target.quiz ? { scopeIds: target.nodeId ? [target.nodeId] : [], filter: NOTE_FROM_TARGET[target.quiz ?? 'auto'], formats: [...RAIL_FORMATS] } : null));
   const [notesPick, setNotesPick] = useState(() => loadNotesScope(target.subjectId));
   // 📒 풀이 방식: 고른 적 없으면 null = 다가오는 시험 설정을 따른다
   const [notesBook, setNotesBook] = useState(() => loadNotesOpenBook(target.subjectId));
@@ -161,12 +145,10 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   }, []);
   // ☰ 목차 판 — 열어서 고르면 닫힌다 (PC는 왼쪽 줄 옆에 뜨고, 폰은 내용 칸 전체)
   const [tocOpen, setTocOpen] = useState(false);
-  // 🎧 듣기: 개념 칸 오른쪽 아래 모서리(cornerHost)에 🎧, 폰은 듣는 동안 아래 막대(barHost)가 조작. 문제 고르기 · 풀기 · 📒를 열면 멈춘다(listenStop)
-  const [cornerHost, setCornerHost] = useState<HTMLElement | null>(null);
+  // 듣기와 재생 조작은 같은 자리에서 바뀐다.
+  const [listenHost, setListenHost] = useState<HTMLElement | null>(null);
   // 개념 칸 — 빛 펜이 누르기를 받는 곳
   const [conceptEl, setConceptEl] = useState<HTMLElement | null>(null);
-  const [barHost, setBarHost] = useState<HTMLElement | null>(null);
-  const [listening, setListening] = useState(false);
   const [listenStop, setListenStop] = useState(0);
   const stopListen = () => setListenStop((n) => n + 1);
   // ⚙️ 안 ✨ 새 기능을 누르면 설정을 닫는다 (WhatsNew가 보내는 신호)
@@ -186,13 +168,13 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     return () => window.removeEventListener('keydown', esc);
   }, [settingsOpen]);
   // 떠 있는 판(☰ 목차 · 문제 패널 · 📒 범위 판)도 Esc로 닫는다 — 판 안의 팝업(dialog)이 열려 있으면 그 팝업만 닫히게 둔다
-  const picking = side.kind === 'pick' || side.kind === 'notes' || side.kind === 'cello';
+  const picking = side.kind === 'pick' || side.kind === 'notes';
   useEffect(() => {
     if (!tocOpen && !picking) return;
     const esc = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || document.querySelector('dialog[open]')) return;
       setTocOpen(false);
-      setSide((cur) => (cur.kind === 'pick' || cur.kind === 'notes' || cur.kind === 'cello' ? NONE : cur));
+      setSide((cur) => (cur.kind === 'pick' || cur.kind === 'notes' ? NONE : cur));
     };
     window.addEventListener('keydown', esc);
     return () => window.removeEventListener('keydown', esc);
@@ -203,7 +185,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     if (!celloOpen || tocOpen || picking || settingsOpen) return;
     const esc = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || document.querySelector('dialog[open]') || (e.target instanceof Element && e.target.closest('input, textarea, [contenteditable="true"]'))) return;
-      setCello(null);
+      setCello(false);
     };
     window.addEventListener('keydown', esc);
     return () => window.removeEventListener('keydown', esc);
@@ -349,12 +331,6 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     setPick(f, { ...m, scopeIds: [], book: resumeBookKey(m.book, books, me) });
   };
   const unitSet = (ids: Id[]) => new Set(unitsInScope(quizTree, ids).map((u) => u.id));
-  // 진행 점: 그 유형 패널의 범위에서 풀어 본 문제 / 전체 (문제집 상관없이, retired 뺌)
-  const progress = byFormat((f) => {
-    const scope = side.kind === 'pick' && side.format === f ? pickValue(f).scopeIds : defaultScope;
-    const p = formatProgress(snap.quizzes, snap.attempts, f, scope.length ? unitSet(scope) : new Set<Id>());
-    return { ...p, share: progressShare(p) };
-  });
   // ▶ 이어서: 그사이 지워진 문제는 빼고 센다
   const resumeInfo = (f: RailFormat) => {
     const r = resumes[f];
@@ -368,12 +344,13 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   // 떠 있는 ▶: 이 과목에서 가장 최근에 풀던 것 하나
   const latest = RAIL_FORMATS.flatMap((f) => { const info = resumeInfo(f); return info ? [{ f, ...info }] : []; })
     .sort((a, b) => (b.r.savedAt ?? '').localeCompare(a.r.savedAt ?? ''))[0];
-  // 📒 범위 판의 지금 값 (처음엔 보던 장, 다음부턴 지난 값) · 📒 목록의 범위 (비어 있으면 과목 전체 — 홈 바로가기)
-  const notesValue = scopeOr(notesPick);
-  // 빈칸 판의 지금 값: 범위는 처음엔 보던 장 · 다음부턴 지난 값, 판 색은 처음엔 빨강
-  const celloValue: CelloChoice = { scopeIds: scopeOr(celloPick?.scopeIds), color: celloPick?.color ?? 'red' };
-  const changeCello = (m: CelloChoice) => { saveCelloPick(snap.subject.id, m); setCelloPick(m); };
+  const notesValue = notesPick ?? scopeOr(notes?.scopeIds);
   const notesUnits = notes ? unitsInScope(quizTree, notes.scopeIds.filter((id) => nodeIds.has(id)).length ? notes.scopeIds : undefined) : [];
+  const notesFormat = notes?.formats.length === 1 ? notes.formats[0] : undefined;
+  const scopedQuestions = picking && side.kind === 'notes' && notes && notesValue.length
+    ? noteFilters(workbookOrder(snap, unitsInScope(quizTree, notesValue), notes.formats), snap.attempts,
+      new Set(snap.quizStates.filter((state) => state.bookmarked).map((state) => state.quizId)))[notes.filter]
+    : [];
 
   const solvingClosedBook = side.kind === 'solve' && !solveOpenBook;
   // 오픈북에서 목차를 누르면 풀이를 둔 채 개념만 옮긴다.
@@ -404,7 +381,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     setPaperVisible(preferPaper && !run.resume);
     setSide({ kind: 'solve', run, visit: nextVisit() });
   };
-  const saveRunResume = (run: QuizRun, order: Id[], quizId: Id | null) => {
+  const saveRunResume = (run: ResumeConfig, order: Id[], quizId: Id | null) => {
     // 서버에는 기존 분류와 정확한 문항 순서를 저장한다.
     const book: Book = resumeBookKey(run.book, books, me) ?? 'official';
     const next: QuizResume | null = quizId ? { format: run.format, scopeIds: run.scopeIds, book, bucket: run.bucket, openBook: run.openBook, order, quizId } : null;
@@ -415,27 +392,37 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     const res = resumeInfo(f);
     if (res) startRun({ from: 'pick', format: f, scopeIds: res.r.scopeIds, book: res.r.book, bucket: res.r.bucket, openBook: openBook ?? res.r.openBook, resume: { order: res.r.order, quizId: res.r.quizId } });
   };
-  // 📒 [시작]: 그 범위의 목록, 처음 거르기는 X
-  const startNotes = () => {
-    saveNotesScope(snap.subject.id, notesValue); setNotesPick(notesValue);
-    notesSpot.current = conceptPane()?.scrollTop ?? null; setSide(NONE);
-    setNotes({ scopeIds: notesValue, filter: 'wrong', formats: [] });
-  };
-  // 📒 ▶ 다 풀기 · 문제 하나: 목록의 [클로즈북 | 오픈북] 값 (처음엔 다가오는 시험 설정)
   const notesOpenBook = notesBook ?? examOpenBook;
   const pickNotesBook = (openBook: boolean) => { saveNotesOpenBook(snap.subject.id, openBook); setNotesBook(openBook); };
-  const solveNotes = (ids: Id[]) => {
-    stopListen(); setSolveEnded(false); setPeek(undefined); setSuggestFor(null); setPhoneConcept(false);
-    setSide({ kind: 'solve', run: { from: 'notes', ids, openBook: notesOpenBook }, visit: nextVisit() });
+  const openNotesPick = () => {
+    setTocOpen(false); setSettingsOpen(false);
+    setNotesPick(scopeOr(notesPick?.length ? notesPick : notes?.scopeIds));
+    setSide({ kind: 'notes' });
   };
-
-  const paper = preferPaper && side.kind === 'solve' && side.run.from === 'pick' && paperVisible;
+  const solveNotes = (ids: Id[], progress?: ResumeConfig) => {
+    stopListen(); setTocOpen(false); setSolveEnded(false); setPeek(undefined); setSuggestFor(null); setPhoneConcept(false);
+    setPaperVisible(preferPaper && !!progress);
+    setSide({ kind: 'solve', run: { from: 'notes', ids, openBook: notesOpenBook, progress }, visit: nextVisit() });
+  };
+  const startNotes = (shuffle: boolean) => {
+    const first = scopedQuestions[0];
+    if (!first || first.format === 'short') return;
+    saveNotesScope(snap.subject.id, notesValue);
+    const ids = shuffle ? quizOrder(snap, scopedQuestions, true) : scopedQuestions.map((q) => q.id);
+    solveNotes(ids, { format: first.format, scopeIds: notesValue, book: books.byQuiz.get(first.id) ?? 'official', bucket: 'all', openBook: notesOpenBook });
+  };
+  const pickNotesBookSet = (format: RailFormat) => {
+    exitNotes();
+    setPickScope(notesValue);
+    setSide({ kind: 'pick', format });
+  };
+  const paper = preferPaper && side.kind === 'solve' && paperVisible;
   const solving = side.kind === 'solve' && !paper;
   const making = side.kind === 'make';
   // 풀기 · 내 문제 만들기는 개념과 반반, 아니면 개념(또는 📒 목록)이 넓게. PC 끝 화면은 가운데 한 칸 (F5 끝)
   const mode = paper ? 'paper' : solving && solveEnded && !phone ? 'quiz-end' : solving || making ? 'quiz-open' : 'read';
   // 📒 목록을 보는 중 (풀이를 열면 목록은 밑에 감춰 둔다 — 나가면 그 자리 그대로)
-  const notesList = !!notes && !solving;
+  const notesList = !!notes && side.kind !== 'solve';
   // 오픈북이면 개념을 보며 푼다. 클로즈북은 개념을 가리고, 컨닝할 때만 그 항목을 비춘다. 정답이 나오면 다시 보여 준다(그 항목 비춤)
   // 풀이를 닫은 바로 그 그림에선 아직 지난 문제가 남아 있다 — 풀이 중(solving)일 때만 가리고 비춘다 (가린 채면 되돌린 스크롤이 0으로 잘린다)
   const veiled = solving && !solveOpenBook && !!solvingQuiz.quiz && !solvingQuiz.graded && !peek;
@@ -458,16 +445,13 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const readOnly = solving && !!peek;
   // 빛 펜은 개념이 보일 때만 (폰 문제만 · PC 끝 화면엔 개념이 없다 — 컨닝 중엔 보통 보인다)
   const lightPen = readOnly && !veiled && !quizOnly && mode !== 'quiz-end';
-  // 셀로판지 판은 개념을 읽을 때만 (풀기 · 📒를 열면 이미 나갔다 — 그 사이 한 그림도 띄우지 않게)
-  const celloOn = cello && !split && !notes ? cello : null;
-  const blankUnits = celloOn ? unitSet(celloOn.scopeIds) : undefined;
+  const celloOn = cello && !split && !notes;
+  const blankUnits = celloOn ? quizUnitIds : undefined;
 
-  // 떠 있는 판만 덮개를 사용한다. 목차는 본문과 별도 칸이다.
   const sheetOpen = picking;
   const closeSheet = () => { if (sheetOpen) setSide(NONE); };
-  // 🎧는 개념을 읽을 때만: 반반 · 📒 목록이면 없고(듣기 자리도 없음), 판 · 설정이 떠 있는 동안은 숨긴다
   const reading = !split && !notes && tree.length > 0;
-  const cornerShown = reading && !tocOpen && !sheetOpen && !settingsOpen;
+  const toolsShown = !split && (!phone || !tocOpen) && !sheetOpen && !settingsOpen;
 
   const help = () => { setSettingsOpen(false); endCello(); exitNotes(); leave(); setTouring(true); };
   const settingsPanel = (
@@ -490,102 +474,55 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
         resume={res ? { where: scopeName(tree, res.r.scopeIds, snap.subject.name), label: res.label, at: res.at, total: res.total, openBook: res.r.openBook } : undefined}
         onResume={(openBook) => resumeRun(f, openBook)}
         onStart={(ready) => startRun({ ...ready, from: 'pick', format: f })}
-        onMake={() => { rememberSpot(); stopListen(); setSide({ kind: 'make', format: f }); }} />;
-    }
-    if (side.kind === 'cello') {
-      return <CelloPick tree={quizTree} scopeIds={celloValue.scopeIds} color={celloValue.color}
-        onScope={(ids) => changeCello({ ...celloValue, scopeIds: ids })} onColor={(c) => changeCello({ ...celloValue, color: c })} onStart={startCello} />;
+        onMake={() => { rememberSpot(); stopListen(); setSide({ kind: 'make', format: f }); }} onClose={closeSheet} />;
     }
     if (side.kind === 'notes') {
-      return <NotesPick tree={quizTree} value={notesValue} count={workbookOrder(snap, unitsInScope(quizTree, notesValue)).length}
-        onChange={(ids) => { saveNotesScope(snap.subject.id, ids); setNotesPick(ids); }} onStart={startNotes} />;
+      return <NotesPick tree={quizTree} value={notesValue} count={scopedQuestions.length}
+        onChange={setNotesPick} onStart={startNotes} onClose={closeSheet}
+        onBooks={notesFormat ? () => pickNotesBookSet(notesFormat) : undefined} />;
     }
     if (side.kind === 'solve') {
       const run = side.run;
-      const common = { snap, urls, onCurrent: onCurrentQuiz, onEnded: setSolveEnded, onPeek, onPeekLeft: setPeekLeft, peekNow, onLook, openBook: run.openBook, flipButton } as const;
+      const paperMode = preferPaper && (run.from === 'pick' || run.progress) ? {
+        visible: paper,
+        onChange: (visible: boolean) => { setPhoneConcept(false); setSuggestFor(null); setPaperVisible(visible); },
+      } : undefined;
+      const common = { snap, urls, onCurrent: onCurrentQuiz, onEnded: setSolveEnded, onPeek, onPeekLeft: setPeekLeft, peekNow, onLook, openBook: run.openBook, flipButton, paper: paperMode } as const;
       // 📒에서 푼 것: × = 목록으로, 끝 화면 [개념으로] = 📒를 닫고 보던 개념으로
-      if (run.from === 'notes') return <QuizPanel key={side.visit} {...common} initialFilter="all" onlyIds={run.ids} onClose={leave} onConcept={exitNotes} />;
+      if (run.from === 'notes') {
+        const config = run.progress;
+        return <QuizPanel key={side.visit} {...common} initialFilter="all" onlyIds={run.ids} onClose={leave}
+          onConcept={config ? leave : exitNotes} onProgress={config ? (order, quizId) => saveRunResume(config, order, quizId) : undefined} />;
+      }
       return <QuizPanel key={side.visit} {...common} unitIds={unitSet(run.scopeIds)} format={run.format} inSet={(q) => books.byQuiz.get(q.id) === run.book} initialFilter={run.bucket}
-        onConcept={leave} onClose={leave} paper={preferPaper ? { visible: paper, onChange: (visible) => { setPhoneConcept(false); setSuggestFor(null); setPaperVisible(visible); } } : undefined} shuffle={run.shuffle} resume={run.resume} onProgress={(order, quizId) => saveRunResume(run, order, quizId)} />;
+        onConcept={leave} onClose={leave} shuffle={run.shuffle} resume={run.resume} onProgress={(order, quizId) => saveRunResume(run, order, quizId)} />;
     }
     return null;
   })();
 
-  // 왼쪽 줄(폰은 아래 막대) 버튼 — 풀던 중이어도 묻지 않고 바로 그 버튼의 일을 한다(풀던 자리는 이어서로 남음). 떠 있던 ⚙ 설정은 닫힌다
-  const openFormat = (f: RailFormat) => {
-    stopListen(); setTocOpen(false);
-    setPeek(undefined); setSuggestFor(null);
-    exitNotes();
-    // 같은 유형 패널이 이미 떠 있으면 닫는다 (버튼을 다시 누름)
-    const closing = side.kind === 'pick' && side.format === f;
-    if (!closing) setPickScope(defaultScope);
-    setSide(closing ? NONE : { kind: 'pick', format: f });
-  };
-  // 📒: 범위 판 → 목록. 판이 떠 있거나 📒를 보는 중에 다시 누르면 닫고 보던 개념으로
   const toggleNotes = () => {
-    setTocOpen(false);
+    setTocOpen(false); setSettingsOpen(false); endCello();
     if (notes) { exitNotes(); return; }
-    if (side.kind === 'notes') { setSide(NONE); return; }
-    stopListen(); leave();
-    setSide({ kind: 'notes' });
+    stopListen();
+    notesSpot.current = conceptPane()?.scrollTop ?? null;
+    leave();
+    setNotes({ scopeIds: [], filter: 'wrong', formats: [...RAIL_FORMATS] });
   };
-  // 빈칸: 판(범위 · 색) → [시작]이면 개념 칸 위에 셀로판지 판. 판이 떠 있거나 판을 띄운 중에 다시 누르면 닫고 보던 개념 자리 그대로
-  function startCello() {
-    changeCello(celloValue);
-    setSide(NONE);
-    setCello(celloValue);
-    // 보던 곳이 범위 밖이면 범위 첫 단원으로 (범위 안이면 그 자리 그대로)
-    const inScope = unitsInScope(quizTree, celloValue.scopeIds);
-    if (inScope[0] && !inScope.some((u) => u.id === activeUnit?.id)) jumpTo({ unitId: inScope[0].id });
-  }
-  const toggleCello = () => {
-    setTocOpen(false);
-    if (cello) { endCello(); return; }
-    if (side.kind === 'cello') { setSide(NONE); return; }
-    stopListen(); exitNotes(); leave();
-    setSide({ kind: 'cello' });
+  const toggleNotesFormat = (format: RailFormat) => {
+    if (!notes) return;
+    const selected = notes.formats.includes(format);
+    if (selected && notes.formats.length === 1) return;
+    setNotes({ ...notes, formats: selected ? notes.formats.filter((f) => f !== format) : [...notes.formats, format] });
   };
-  const withoutSettings = (go: () => void) => () => { setSettingsOpen(false); go(); };
-  const settingsButton = <SettingsButton className="rail-btn" open={settingsOpen} onToggle={() => { setTocOpen(false); if (!settingsOpen) closeSheet(); setSettingsOpen(!settingsOpen); }} />;
-  // 네 칸(PC 줄 · 폰 ⚔️ 다이얼): 📒 목록을 보는 중이면 목록 유형 거르기(여러 개), 아니면 빈칸 · 유형 패널. 켜진 것이 켜진 버튼(폰은 가운데 아이콘)
-  const notesOrder = notes ? workbookOrder(snap, notesUnits) : [];
-  const conceptOn = side.kind === 'cello' || cello ? 'blank' : formatOf(side);
-  const railOn: DialItem[] = notes ? notes.formats : conceptOn ? [conceptOn] : [];
-  const pickDial = (item: DialItem) => {
-    setSettingsOpen(false);
-    if (notes) {
-      // 📒: 누를 때마다 그 유형을 켜고 끈다(셋 다면 모두로). 안 푼 · X · △ · ★ 거르기는 그대로, 풀던 중이면 목록으로
-      setTocOpen(false);
-      if (item !== 'blank') setNotes({ ...notes, formats: toggleFormat(notes.formats, item) });
-      if (solving) leave();
-      return;
-    }
-    if (item === 'blank') toggleCello();
-    else if (item !== 'all') { endCello(); openFormat(item); }
-  };
-  // 개념에서 켜진 것을 다시 누름 = 바로 끄기 (개념으로). 📒는 다이얼 · 줄에서 켜고 끄므로 여기 오지 않는다
-  const offDial = () => {
-    setSettingsOpen(false); setTocOpen(false);
-    endCello(); leave();
-  };
-  const dialDisabled = (item: DialItem) => {
-    if (item === 'blank' || item === 'all') return false;
-    // 📒 범위에 그 유형 문제가 없으면 흐림
-    if (notes) return !notes.formats.includes(item) && !notesOrder.some((q) => q.format === item);
-    return tree.length === 0;
-  };
-  const rail = (
-    <Rail phone={phone} tocOpen={tocOpen} notes={!!notes || side.kind === 'notes'}
-      dial={notes ? 'notes' : 'concept'} on={railOn} progress={progress} disabled={dialDisabled}
-      onHome={onHome}
-      // 폰은 ⚙가 ☰ 판 안이라, 설정을 보다가 ☰를 누르면 ⚙를 눌렀던 목차 판으로 돌아간다
-      // 다른 버튼 = 셀로판지 판 나가기 (⚙ 설정은 판을 둔 채 연다)
-      onToc={withoutSettings(() => { endCello(); if (!tocOpen) closeSheet(); setTocOpen(!tocOpen); })}
-      onPick={pickDial} onOff={offDial}
-      onNotes={() => { setSettingsOpen(false); endCello(); toggleNotes(); }}
-      listening={listening} listenSlot={setBarHost}
-      settings={settingsButton} />
-  );
+  const viewToggle = <Button data-tour="notes" className="study-view-toggle" aria-pressed={!!notes} onClick={toggleNotes}>
+    <span className={!notes ? 'on' : ''}>개념</span><span className={notes ? 'on' : ''}>오답노트</span>
+  </Button>;
+  const homeButton = <button type="button" className="rail-btn" onClick={onHome} aria-label="홈으로" title="홈으로"><Home size={20} aria-hidden /></button>;
+  const settingsButton = <SettingsButton className="rail-btn" open={settingsOpen}
+    onToggle={() => { setTocOpen(false); if (!settingsOpen) closeSheet(); setSettingsOpen(!settingsOpen); }} />;
+  const rail = <Rail tocOpen={tocOpen} leading={phone ? undefined : homeButton}
+    onToc={() => { setSettingsOpen(false); if (!tocOpen) closeSheet(); setTocOpen(!tocOpen); }}
+    trailing={phone ? viewToggle : settingsButton} />;
 
   // 폰 범위 판에서만 아래 개념과 누르기가 겹치지 않게 한다.
   const backdrop = phone && sheetOpen && <button type="button" className="toc-backdrop" onClick={closeSheet} aria-label="닫기" />;
@@ -601,8 +538,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
         viewingId={(!notes || solving) ? activeUnit?.id ?? null : null}
         onSelect={jump}
         locked={solvingClosedBook}
-        // 폰: 맨 위 줄 왼쪽 ⌂ · 오른쪽 ⚙ (PC는 왼쪽 줄에 있다)
-        lead={phone ? <button type="button" className="rail-btn" onClick={onHome} aria-label="홈으로" title="홈으로"><Home size={20} aria-hidden /></button> : undefined}
+        lead={phone ? homeButton : undefined}
         trail={phone ? settingsButton : undefined}
         // 처리 중인 파일이 있을 때만 — 빈 칸이면 위 구분선만 남아 목차 아래에 가로선이 생긴다
         footer={uploads.length > 0 &&
@@ -628,8 +564,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     <SubjectViewContext.Provider value={{ canEdit, showNotes, setShowNotes: pickNotes, voice, showSources, blankUnits, readOnly }}>
     {/* 셀로판지 판 색: 핵심어 글자(--cello-ink) · 판(--cello-film) · 판 가장자리 (tokens.css) */}
     <div className={`subject ${hasSolve ? 'has-solve' : ''} ${quizOnly ? 'quiz-only' : ''} ${phoneFlip ? 'is-phone-flip' : ''} ${conceptFace ? 'is-flipped' : ''}`}
-      style={{ '--text-scale': textScale, ...(celloOn && { '--cello-ink': `var(--cello-${celloOn.color})`, '--cello-film': `var(--cello-${celloOn.color}-film)`, '--cello-edge': `var(--cello-${celloOn.color}-edge)` }) } as CSSProperties}>
-      {!phone && rail}
+      style={{ '--text-scale': textScale, ...(celloOn && { '--cello-ink': `var(--cello-${celloColor})`, '--cello-film': `var(--cello-${celloColor}-film)`, '--cello-edge': `var(--cello-${celloColor}-edge)` }) } as CSSProperties}>
+      {rail}
       {touring && !notes && tree.length > 0 && <SubjectTour onClose={() => setTouring(false)} />}
 
       <div className={`subject-grid mode-${mode}`}>
@@ -660,28 +596,47 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
           ) : (
             <Reading {...readingProps} highlightBlockIds={shownBlockIds} activeUnitId={activeUnit?.id ?? null}
               scrollCmd={scrollCmd}
-              listenHost={reading ? cornerHost : null} listenBar={phone ? barHost : null} listen={{ stopN: listenStop, onPlaying: setListening }}
+              listenHost={reading && toolsShown ? listenHost : null} listen={{ stopN: listenStop }}
               scopeKey={snap.subject.id} scopeId={null} />
           )}
         </main>
         {lightPen && <LightPen pane={conceptEl} />}
-        {celloOn && <Cello pane={conceptEl} phone={phone} onExit={endCello} />}
+        {celloOn && <Cello pane={conceptEl} phone={phone} color={celloColor} onColor={pickCelloColor} onExit={endCello} />}
         {/* 📒 오답노트 목록: 개념 칸 자리. 풀이를 열면 감춰 두었다가(스크롤 그대로) ×로 돌아온다 */}
-        {notes && <section className={`col col-2 col-scroll notes-pane ${solving ? 'away' : ''}`} inert={solving || undefined} aria-label="오답노트">
+        {notes && <section className={`col col-2 col-scroll notes-pane ${!notesList ? 'away' : ''}`} inert={!notesList || undefined} aria-label="오답노트">
           <Workbook snap={snap} units={notesUnits} title={scopeName(tree, notes.scopeIds.length ? notes.scopeIds : tree.map((n) => n.id), snap.subject.name)} me={me}
-            formats={notes.formats} filter={notes.filter} onFilter={(f) => setNotes({ ...notes, filter: f })} openBook={notesOpenBook} onOpenBook={pickNotesBook} onSolve={solveNotes} onClose={exitNotes} />
+            formats={notes.formats} filter={notes.filter} onFilter={(f) => setNotes({ ...notes, filter: f })} openBook={notesOpenBook} onOpenBook={pickNotesBook} onSolve={solveNotes} onPickScope={openNotesPick} />
         </section>}
-        {/* 🎧 떠 있는 줄 (개념 칸 아래, 🎧는 오른쪽 끝). 떠 있는 ▶ 이어서 알림은 같은 줄 왼쪽 끝 */}
-        <div className="float-corner" ref={setCornerHost} hidden={!cornerShown}>
-          {latest && <ResumeFloat subjectId={snap.subject.id} format={latest.f} quizId={latest.r.quizId} where={scopeName(tree, latest.r.scopeIds, snap.subject.name)} at={latest.at} total={latest.total} onGo={() => resumeRun(latest.f)} />}
-        </div>
+        {toolsShown && latest && <div className="resume-corner">
+          <ResumeFloat subjectId={snap.subject.id} format={latest.f} quizId={latest.r.quizId} where={scopeName(tree, latest.r.scopeIds, snap.subject.name)}
+            at={latest.at} total={latest.total} onGo={() => resumeRun(latest.f)} />
+        </div>}
+        {toolsShown && <div className="float-corner" role="group" aria-label={notes ? '오답노트 도구' : '개념 도구'}>
+          {notes ? <div className="workbook-formats" role="group" aria-label="문제 유형">
+            {RAIL_FORMATS.map((format) => {
+              const selected = notes.formats.includes(format);
+              return <button key={format} type="button" className={`listen-main ${selected ? 'on' : ''}`}
+                aria-label={QUIZ_FORMAT_LABEL[format]} aria-pressed={selected}
+                disabled={selected && notes.formats.length === 1} onClick={() => toggleNotesFormat(format)}>
+                <FormatIcon format={format} size={20} />
+              </button>;
+            })}
+          </div> : <>
+            {reading && showNotes && <span className="study-listen-slot" ref={setListenHost} />}
+            {reading && !showNotes && <button type="button" className="listen-main" disabled aria-label="듣기" title="설정에서 펫쌤을 켜면 들을 수 있어요"><Headphones size={20} aria-hidden /></button>}
+            {reading && <button type="button" data-tour="cello" className={`listen-main ${cello ? 'on' : ''}`} aria-label="셀로판지"
+              aria-pressed={cello} title="셀로판지" onClick={() => setCello(!cello)}>
+              <img className="rail-img" src={cello ? '/icons/blank-on.svg' : '/icons/blank-off.svg'} alt="" />
+            </button>}
+          </>}
+          {!phone && viewToggle}
+        </div>}
         {peekClock}
         {/* 폰에서는 개념과 풀이가 같은 칸을 써서 전환 중에도 풀이를 유지한다. */}
         {backdrop}
         {side.kind !== 'none' && <aside className={`col col-scroll col-3 ${sideClass}`} inert={conceptFace || undefined}>{sidePanel}</aside>}
         {toc}
       </div>
-      {phone && rail}
 
       {/* ⚙ 설정: PC는 왼쪽 줄 옆, 폰은 내용 칸 전체. */}
       {settingsOpen && <>

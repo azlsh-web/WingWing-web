@@ -6,7 +6,7 @@
  * 그 위에 ▶ 이어 풀기(이 유형에서 풀던 것) — 있을 때만. 누르면 같은 펫쌤 팝업을 거친다.
  */
 import { useState } from 'react';
-import { ArrowLeft, Play, Plus } from 'lucide-react';
+import { ArrowLeft, Play, Plus, X } from 'lucide-react';
 import { quizBuckets, unitsInScope } from '../../../core';
 import type { Id, PetVoice, SubjectSnapshot, TreeNode } from '../../../types/schema';
 import { DEFAULT_VOICE, QUIZ_FORMAT_LABEL } from '../../../types/schema';
@@ -39,7 +39,7 @@ const ASK_RESUME: Record<PetVoice, (at: number, n: number) => string> = {
   yaya: (at, n) => `${n}문제 중 ${at}번째부터! 이어서 풀래?`,
 };
 
-export function QuizPick({ snap, tree, format, me, books, value, scopeTitle, onChange, bookDefault, resume, onResume, onStart, onMake }: {
+export function QuizPick({ snap, tree, format, me, books, value, scopeTitle, onChange, bookDefault, resume, onResume, onStart, onMake, onClose }: {
   snap: SubjectSnapshot;
   tree: TreeNode[];
   format: RailFormat;
@@ -58,6 +58,7 @@ export function QuizPick({ snap, tree, format, me, books, value, scopeTitle, onC
   onStart: (ready: PickReady) => void;
   /** ＋ 내 문제 만들기 (지금 범위 · 이 유형) */
   onMake: () => void;
+  onClose?: () => void;
 }) {
   const panel = useSolveFocus();
   const voice = useSubjectView().voice ?? DEFAULT_VOICE;
@@ -108,6 +109,7 @@ export function QuizPick({ snap, tree, format, me, books, value, scopeTitle, onC
           </li>;
         })}
       </ol>
+      {onClose && <Button size="small" variant="ghost" onClick={onClose} aria-label="문제 고르기 닫기"><X size={16} aria-hidden /></Button>}
     </header>
     <div className="fp-list">
       {step === 1 && <>

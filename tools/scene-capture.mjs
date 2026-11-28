@@ -42,13 +42,11 @@ await skip();
 // 홈에서 과목 열기: 카드 본문(.hs-open). 지난번 보던 단원부터 열린다
 const openSubject=async()=>{ await click(q('.hs-open')||byLabel(/학습 시작/),1500); await sl(1200); await skip(); };
 const rail=(re)=>byLabel(re,q('nav[aria-label="학습 도구"]'));
-// 빈칸 · OX · 3지 · 5지: PC는 줄에 바로, 폰은 가운데 ⚔️ 다이얼을 먼저 연다 (2026-11-28)
-const railPick=async(re,ms=900)=>{ let b=rail(re); if(!b){ await click(rail(/^도전$/),500); b=rail(re); } await click(b,ms); };
-// 📒 다이얼은 고른 뒤에도 열려 있으니, 열려 있으면 누르지 않는다(누르면 닫힘)
-const openDial=async()=>{ const h=qa('.rail-dial-hub').find(vis); if(h&&h.getAttribute('aria-expanded')!=='true') await click(h,600); };
-const region=()=>qa('section.qp').find(vis);
-// OX → ① 범위(전체) → ② 첫 문제집 → ③ 도전 줄
-const toRange=async()=>{ await railPick(/^OX/,900); const all=byText('모두 선택','button',region()); if(all&&!all.disabled) await click(all,400); };
+const openNotes=async()=>{ await click(q('.study-view-toggle'),900); };
+const openScope=async()=>{ await click(q('.wb-all'),900); };
+const onlyOx=async()=>{ for(const b of qa('.workbook-formats button[aria-pressed="true"]')) if(b.getAttribute('aria-label')!=='OX') await click(b,300); };
+// OX만 선택 → 범위 → 문제집 선택
+const toRange=async()=>{ await openNotes(); await onlyOx(); await openScope(); const panel=q('.np'); const all=byText('모두 선택','button',panel); if(all&&!all.disabled) await click(all,400); await click(byText('문제집 선택','button',panel),700); };
 const toBuckets=async()=>{ await toRange(); await click(q('.fp-next'),700); await click(q('.fp-book-btn'),800); }; // 첫 문제집(이름은 과목마다 — 'WingWing I' 등)
 const pickBucket=async(t)=>{ const bs=qa('[aria-label="도전"] button').filter(x=>!x.disabled); await click(bs.find(x=>x.textContent.trim().startsWith(t))||bs[0],900); };
 const dlg=()=>qa('[role="dialog"]').find(vis);
@@ -59,7 +57,7 @@ const next=async()=>{ const n=byText('다음 ›')||byText('다음'); if(n) awai
 const leave=async()=>{ await click(byLabel(/^나가기$/),1200); };
 const openSettings=async()=>{ let s=qa('[data-tour="settings"]').find(vis); if(!s){ await click(rail(/^목차/),700); s=qa('[data-tour="settings"]').find(vis); } await click(s,800); };
 `;
-const SEEN = `localStorage.clear(); ['wingwing:tour-v1','wingwing:home-tour-v1'].forEach(k=>localStorage.setItem(k,'1')); localStorage.setItem('wingwing:news-seen', JSON.stringify(['*']));`;
+const SEEN = `localStorage.clear(); ['wingwing:tour-v1','wingwing:home-tour-v1'].forEach(k=>localStorage.setItem(k,'1')); localStorage.setItem('wingwing:news-seen', JSON.stringify(['*'])); localStorage.setItem('wingwing.quizPaper','cards');`;
 // pre = 새로고침 전에 localStorage에 넣을 것 — 펫쌤 켜기(설명 · 🎧 · 컨닝 펫쌤)
 const PET = `localStorage.setItem('wingwing:show-notes','1');`;
 
@@ -72,27 +70,27 @@ const scenes = [
   { id: 'h3-edit', q: '', steps: `await click(byLabel(/고치기(, 할 일 있음)?$/),1000);` },
   { id: 'h3-day', q: '', steps: `await click(byLabel(/고치기(, 할 일 있음)?$/),1000); const d=qa('.cal-grid button:not([disabled])').filter(vis); await click(d[Math.min(12,d.length-1)],900);` },
   { id: 'f0-read', q: '?viewer=1', pre: PET, steps: `await openSubject();` },
-  // 폰 ⚔️ 다이얼 펼침 (PC는 다이얼이 없어 개념 화면 그대로)
-  { id: 'f0-dial', q: '?viewer=1', steps: `await openSubject(); await openDial();` },
+  // 장면 ID는 유지하고 오답노트 유형 버튼을 찍는다.
+  { id: 'f0-dial', q: '?viewer=1', steps: `await openSubject(); await openNotes();` },
   { id: 'f1-listen', q: '?viewer=1', pre: PET, steps: `await openSubject(); await click(q('.listen-main'),2200);` },
   { id: 'f2-toc', q: '?viewer=1', steps: `await openSubject(); await click(rail(/^목차/),900);` },
   { id: 'f3-range', q: '?viewer=1', steps: `await openSubject(); await toRange();` },
   { id: 'f3-books', q: '?viewer=1', steps: `await openSubject(); await toRange(); await click(q('.fp-next'),900);` },
   { id: 'f3-buckets', q: '?viewer=1', steps: `await openSubject(); await toBuckets();` },
   { id: 'f3-ask', q: '?viewer=1', pre: PET, steps: `await openSubject(); await toBuckets(); await pickBucket('모두');` },
-  { id: 'f4-again', q: '?viewer=1', steps: `await openSubject(); await solveNow(); await answer(); await leave(); await railPick(/^OX/,1000);` },
+  { id: 'f4-again', q: '?viewer=1', steps: `await openSubject(); await solveNow(); await answer(); await leave();` },
   { id: 'f5-solve', q: '?viewer=1', pre: PET, steps: `await openSubject(); await solveNow();` },
   { id: 'f5-graded', q: '?viewer=1', pre: PET, steps: `await openSubject(); await solveNow(); await answer('X');` },
   { id: 'f5-peek', q: '?viewer=1', pre: PET, draw: true, steps: `await openSubject(); await solveNow(); await next(); await click(byLabel(/: 컨닝 \\(남은/),900);` },
   { id: 'f5-end', q: '?viewer=1', pre: PET, steps: `await openSubject(); await solveNow(); for(let i=0;i<14&&!q('.solve.is-end');i++){ await answer().catch(()=>{}); await sl(300); await next(); await sl(500); }` },
   { id: 'f6-open', q: '?viewer=1', pre: PET, steps: `await openSubject(); await toBuckets(); await pickBucket('모두'); const sw=qa('[role="switch"]').find((x)=>vis(x)&&/풀이 방식/.test(x.getAttribute('aria-label')||'')); if(sw&&sw.getAttribute('aria-checked')!=='true') await click(sw,400); await startPop(); await next();` },
   { id: 'f7-exit', q: '?viewer=1', pre: PET, steps: `await openSubject(); await solveNow(); await answer(); await next(); await leave();` },
-  { id: 'f8-pick', q: '?viewer=1', steps: `await openSubject(); await railPick(/^빈칸/,1000);` },
-  { id: 'f8-cello', q: '?viewer=1', steps: `await openSubject(); await railPick(/^빈칸/,900); await click(q('.cp-start'),1600);` },
-  { id: 'f9-pick', q: '?viewer=1', steps: `await openSubject(); await click(rail(/오답노트/),1000);` },
-  { id: 'f9-list', q: '?viewer=1', steps: `await openSubject(); await solveNow(); await answer('X'); await leave(); await click(rail(/오답노트/),900); await click(q('.np-start'),1500);` },
-  // 📒 목록에서 유형 거르기: 폰은 ⚔️ 다이얼(모두 · OX · 3지 · 5지), PC는 줄의 같은 네 칸 — OX만
-  { id: 'f9-type', q: '?viewer=1', steps: `await openSubject(); await solveNow(); await answer('X'); await leave(); await click(rail(/오답노트/),900); await click(q('.np-start'),1500); await railPick(/^OX/,900); await openDial();` },
+  { id: 'f8-pick', q: '?viewer=1', steps: `await openSubject(); await click(byLabel(/^셀로판지$/),1000);` },
+  { id: 'f8-cello', q: '?viewer=1', steps: `await openSubject(); await click(byLabel(/^셀로판지$/),900); await click(byLabel(/파랑/,q('.cello-panel')),500);` },
+  { id: 'f9-pick', q: '?viewer=1', steps: `await openSubject(); await openNotes(); await openScope();` },
+  { id: 'f9-list', q: '?viewer=1', steps: `await openSubject(); await solveNow(); await answer('X'); await leave(); await openNotes();` },
+  // 오답노트에서 OX만 선택
+  { id: 'f9-type', q: '?viewer=1', steps: `await openSubject(); await solveNow(); await answer('X'); await leave(); await openNotes(); await onlyOx();` },
   { id: 'f10-go', q: '?viewer=1', pre: PET, steps: `await openSubject(); await solveNow(); await answer(); await next(); await leave(); await click(q('.resume-float-go'),1500);` },
   { id: 'f11-settings', q: '?viewer=1', steps: `await openSubject(); await openSettings();` },
 ];

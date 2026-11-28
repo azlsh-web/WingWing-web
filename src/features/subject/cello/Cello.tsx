@@ -8,10 +8,13 @@
  * - 숨기기: 범위 안 핵심어(.ui-blank, 판 색 글자) 중 판 아래로 든 것만 data-under → 글자를 투명하게.
  *   핵심어 자리는 크기가 바뀔 때만 다시 재고, 스크롤 · 판 끌기 때는 잰 값과 판 자리만 비교한다(celloFilm.ts).
  */
-import { useEffect, useRef } from 'react';
-import { X } from 'lucide-react';
+import { useEffect, useRef, type CSSProperties } from 'react';
+import { Minus } from 'lucide-react';
 import { TOUCH_HOLD, touchIntent } from '../notes/lightStroke';
-import { clampTop, loadCelloSpot, panelHeight, saveCelloSpot, spotFromTop, topFromSpot, underPanel, type Box } from './celloFilm';
+import {
+  CELLO_COLORS, CELLO_LABEL, clampTop, loadCelloSpot, panelHeight, saveCelloSpot, spotFromTop, topFromSpot, underPanel,
+  type Box, type CelloColor,
+} from './celloFilm';
 import './Cello.css';
 
 /** 판이 글 칸보다 양옆으로 이만큼(px) 넓다 */
@@ -19,10 +22,17 @@ const SIDE_PAD = { pc: 20, phone: 8 } as const;
 /** 키보드 ↑↓ 한 번에 (Shift는 4배) */
 const KEY_STEP = 24;
 const UNDER = 'data-under';
-/** 개념 칸 안이지만 판보다 위에 뜨는 것 + 판의 × — 판 자리여도 누르면 제 일을 한다 */
-const ABOVE = '.cello-x, .pen-bar, dialog, [role="dialog"], [role="menu"]';
+const PANEL_CONTROLS = '.cello-color, .cello-close';
+/** 판의 버튼과 판보다 위에 뜨는 것은 눌러도 판을 끌지 않는다 */
+const ABOVE = `${PANEL_CONTROLS}, .pen-bar, dialog, [role="dialog"], [role="menu"]`;
 
-export function Cello({ pane, phone, onExit }: { pane: HTMLElement | null; phone: boolean; onExit: () => void }) {
+export function Cello({ pane, phone, color, onColor, onExit }: {
+  pane: HTMLElement | null;
+  phone: boolean;
+  color: CelloColor;
+  onColor: (color: CelloColor) => void;
+  onExit: () => void;
+}) {
   const layer = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const exitRef = useRef(onExit);
@@ -89,7 +99,7 @@ export function Cello({ pane, phone, onExit }: { pane: HTMLElement | null; phone
     };
     const remember = () => { spot = spotFromTop(top, pane.clientHeight); saveCelloSpot(spot); };
 
-    // ── 누르기: 판 자리에서 시작한 것만 판이 받는다 (× 버튼은 제 일)
+    // ── 누르기: 판 자리에서 시작한 것만 판이 받는다
     const inPanel = (x: number, y: number) => {
       const b = panel.getBoundingClientRect();
       return x >= b.left && x <= b.right && y >= b.top && y <= b.bottom;
@@ -151,6 +161,8 @@ export function Cello({ pane, phone, onExit }: { pane: HTMLElement | null; phone
     };
     const onClick = (e: MouseEvent) => {
       if (performance.now() >= swallowUntil) return;
+      // 판을 옮긴 직후에도 키보드로 판 버튼을 누를 수 있어야 한다.
+      if (e.detail === 0 && e.target instanceof Element && e.target.closest(PANEL_CONTROLS)) return;
       swallowUntil = 0;
       e.preventDefault(); e.stopPropagation();
     };
@@ -220,8 +232,22 @@ export function Cello({ pane, phone, onExit }: { pane: HTMLElement | null; phone
   return (
     <div className="cello" ref={layer}>
       <div className="cello-panel" ref={panelRef} role="group" aria-label="셀로판지 판">
+        <div className="cello-colors" role="group" aria-label="판 색" onPointerDown={(e) => e.stopPropagation()}>
+          {CELLO_COLORS.map((c) => (
+            <button
+              key={c}
+              type="button"
+              className="cello-color"
+              aria-label={CELLO_LABEL[c]}
+              title={CELLO_LABEL[c]}
+              aria-pressed={c === color}
+              style={{ '--cello-swatch': `var(--cello-${c})` } as CSSProperties}
+              onClick={(e) => { e.stopPropagation(); onColor(c); }}
+            />
+          ))}
+        </div>
         <button type="button" className="cello-grip" aria-label="판 옮기기 (위아래 화살표)" title="꾹 눌러 끌면 판이 옮겨져요" />
-        <button type="button" className="cello-x" onClick={() => exitRef.current()} aria-label="빈칸 나가기" title="빈칸 나가기"><X size={16} aria-hidden /></button>
+        <button type="button" className="cello-close" onClick={() => exitRef.current()} aria-label="빈칸 나가기" title="빈칸 나가기"><Minus size={16} aria-hidden /></button>
       </div>
     </div>
   );

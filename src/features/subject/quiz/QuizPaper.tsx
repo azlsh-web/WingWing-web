@@ -35,7 +35,13 @@ export function QuizPaper({ quizzes, snap, urls, currentId, selectedChoices, onC
           const picked = selectedChoices.get(quiz.id);
           const answered = picked != null;
           const ox = quiz.format === 'ox';
-          const correct = quiz.answerIndex == null ? '' : ox ? quiz.choices[quiz.answerIndex]?.text : `${quiz.answerIndex + 1}번`;
+          const correctChoice = quiz.answerIndex == null ? undefined : quiz.choices[quiz.answerIndex];
+          const correct = quiz.answerIndex == null ? '' : ox ? correctChoice?.text : `${quiz.answerIndex + 1}번`;
+          const explanations = answered && picked !== quiz.answerIndex ? [
+            { label: '해설', text: quiz.explanation },
+            { label: '정답 선지 해설', text: correctChoice?.explanation },
+            { label: '고른 선지 해설', text: quiz.choices[picked]?.explanation },
+          ].map(({ label, text }) => ({ label, text: text?.trim() ?? '' })) : [];
           return (
             <li key={quiz.id} className="quiz-paper-question">
               <div className="quiz-paper-question-head">
@@ -62,8 +68,13 @@ export function QuizPaper({ quizzes, snap, urls, currentId, selectedChoices, onC
                   })}
                 </ol>
                 <div className="quiz-paper-result" role="status">
-                  {answered && (picked === quiz.answerIndex ? '정답이에요.' : `오답이에요. 정답은 ${correct}입니다.`)}
+                  {answered && (picked === quiz.answerIndex ? '정답이에요.' : `오답이에요.${correct ? ` 정답은 ${correct}입니다.` : ''}`)}
                 </div>
+                {explanations.filter(({ text }, i) => text && explanations.findIndex((entry) => entry.text === text) === i)
+                  .map(({ label, text }) => <div key={label} className="quiz-paper-explanation">
+                    <strong>{label}</strong>
+                    <Markdown markdown={text} resolveAsset={resolveAsset} />
+                  </div>)}
               </>}
             </li>
           );

@@ -1,9 +1,7 @@
-/* 떠 있는 ▶ 이어서 알림 — 🎧(.listen-main, 48px)와 같은 줄 왼쪽 끝, 같은 높이 · 바탕 · 그림자.
-   모서리 줄(.float-corner)에서 맨 앞(order)에 오고 오른쪽을 밀어(margin-right: auto) 🎧는 오른쪽 끝에 남는다. 좁으면 범위 이름만 줄어든다 */
+/* 이어 풀기: 공부 화면 오른쪽 위에서 현재 범위와 진행을 보여 준다. */
 .resume-float {
-  order: -1; margin-right: auto;
   display: inline-flex; align-items: center;
-  flex: 0 1 auto; min-width: 0; max-width: 320px; height: 48px;
+  flex: 0 1 auto; min-width: 0; max-width: min(320px, 100%); height: 48px;
   border-radius: var(--radius-lg);
   background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-floating);
 }
@@ -19,7 +17,3 @@
 .resume-float-play { color: var(--color-accent); }
 .resume-float-where { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); }
 .resume-float-go > b { flex: none; font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
-/* PC: 글 칸이 화면 가운데라, 알림은 글 칸 왼쪽 빈자리까지만 넓어진다(범위 이름이 줄어든다) — 좁은 PC에선 겹칠 수 있지만 ×로 닫힌다 */
-@media (min-width: 761px) {
-  .resume-float { max-width: max(160px, min(320px, calc(50vw - var(--col2-max) / 2 - var(--rail-width) - var(--space-8)))); }
-}
