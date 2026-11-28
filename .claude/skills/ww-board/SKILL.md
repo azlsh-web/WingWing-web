@@ -16,16 +16,16 @@ description: WingWing 실제 화면을 PC·폰으로 캡처해 기준 설계 지
    ```bash
    "C:/Program Files/Google/Chrome/Application/chrome.exe" --headless=new --remote-debugging-port=9334 --user-data-dir="<스크래치패드>/chrome-scene"
    ```
-3. 캡처 (장면 id는 `tools/scene-capture.mjs`의 `scenes` 배열, 생략하면 전부):
+3. 캡처 (장면 id는 `tools/scene-capture.mjs`의 `scenes` 배열 — 설계 지도 흐름 이름 `h0-home` · `f0-read` · `f9-list` 같은 꼴, 생략하면 전부. 파일은 `<id>-pc.webp` · `<id>-phone.webp`):
    ```bash
-   node tools/scene-capture.mjs http://localhost:5173 <스크래치패드>/scenes read,quiz
+   node tools/scene-capture.mjs http://localhost:5173 <스크래치패드>/scenes f0-read,f9-list
    ```
    열람자(학생) 화면은 장면에 `?viewer=1`이 이미 붙어 있다. 새 화면이면 `scenes`에 장면을 더한다(손놀림은 파일 위 `H` 도우미).
-4. 찍힌 PNG를 직접 열어(Read) 잘 찍혔는지 본다.
+4. 찍힌 webp를 직접 열어(Read) 잘 찍혔는지 본다. 같은 폴더의 기록(가로 넘침 `overflowX` · 오류)도 본다.
 
 ## 2. 지도에 올리기
 1. `Artifact read`로 지도를 읽는다(다른 대화에서 만든 것이므로 반드시 먼저 read).
-2. 바뀐 장면 PNG를 `files`의 `scenes/<id>-pc.png`, `scenes/<id>-phone.png`로 같은 URL에 올린다(바꾼 장면만).
+2. 바뀐 장면 webp를 `files`의 `scenes/<id>-pc.webp`, `scenes/<id>-phone.webp`로 같은 URL에 올린다(바꾼 장면만).
 3. 장면마다 붙일 것: **입력 → 처리 → 저장 → 화면**(실제 함수·표 이름 말고 화면에 보이는 이름으로), 폰 문제가 있으면 빨간 A~F 표시.
 4. 글 버전도 맞출지 확인: `PROJECT_SPEC.md`, `docs/ARCHITECTURE.md`, `HANDOFF.md`.
 

@@ -27,7 +27,7 @@ import { MyQuizMaker } from './quiz/MyQuizMaker';
 import { PeekDots, QuizPanel, type Peek } from './quiz/QuizPanel';
 import { QuizPick, type PickReady } from './quiz/QuizPick';
 import { buildQuizBooks, resumeBookKey, type Book } from './quiz/books';
-import { loadBookRound, loadNotesScope, saveBookRound, saveNotesScope, type PickMemory } from './quiz/pickMemory';
+import { loadBookRound, loadNotesOpenBook, loadNotesScope, saveBookRound, saveNotesOpenBook, saveNotesScope, type PickMemory } from './quiz/pickMemory';
 import { useQuizResume, type QuizResume } from './quiz/resume';
 import { ResumeFloat } from './quiz/ResumeFloat';
 import { unitsWithContent } from './notes/content';
@@ -113,6 +113,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   // 📒 오답노트 목록 (없으면 개념). 홈 바로가기(view · quiz)로 바로 열 수도 있다 — 범위는 골라 온 곳, 없으면 과목 전체
   const [notes, setNotes] = useState<Notes | null>(() => (target.view === 'notes' || target.quiz ? { scopeIds: target.nodeId ? [target.nodeId] : [], filter: NOTE_FROM_TARGET[target.quiz ?? 'auto'], format: null } : null));
   const [notesPick, setNotesPick] = useState(() => loadNotesScope(target.subjectId));
+  // 📒 풀이 방식: 고른 적 없으면 null = 다가오는 시험 설정을 따른다
+  const [notesBook, setNotesBook] = useState(() => loadNotesOpenBook(target.subjectId));
   // 개념은 늘 과목 전체. 들어오면 골라 온 곳(없으면 마지막으로 읽던 단원)으로 스크롤한다
   const [focusUnitId, setFocusUnitId] = useState<Id | null>(() => target.nodeId ?? loadLastUnit(target.subjectId));
   const [focusKey, setFocusKey] = useState(0); // ☰에서 같은 곳을 또 눌러도 다시 그 자리로
@@ -368,10 +370,12 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     notesSpot.current = conceptPane()?.scrollTop ?? null; setSide(NONE);
     setNotes({ scopeIds: notesValue, filter: 'wrong', format: null });
   };
-  // 📒 ▶ 다 풀기 · 문제 하나: 풀이 방식은 다가오는 시험 설정 (📒에는 방식 고르기가 없다)
+  // 📒 ▶ 다 풀기 · 문제 하나: 목록의 [클로즈북 | 오픈북] 값 (처음엔 다가오는 시험 설정)
+  const notesOpenBook = notesBook ?? examOpenBook;
+  const pickNotesBook = (openBook: boolean) => { saveNotesOpenBook(snap.subject.id, openBook); setNotesBook(openBook); };
   const solveNotes = (ids: Id[]) => {
     stopListen(); setSolveEnded(false); setPeek(undefined); setSuggestFor(null);
-    setSide({ kind: 'solve', run: { from: 'notes', ids, openBook: examOpenBook }, visit: nextVisit() });
+    setSide({ kind: 'solve', run: { from: 'notes', ids, openBook: notesOpenBook }, visit: nextVisit() });
   };
 
   const solving = side.kind === 'solve';
@@ -604,7 +608,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
         {/* 📒 오답노트 목록: 개념 칸 자리. 풀이를 열면 감춰 두었다가(스크롤 그대로) ×로 돌아온다 */}
         {notes && <section className={`col col-2 col-scroll notes-pane ${solving ? 'away' : ''}`} inert={solving || undefined} aria-label="오답노트">
           <Workbook snap={snap} units={notesUnits} title={scopeName(tree, notes.scopeIds.length ? notes.scopeIds : tree.map((n) => n.id), snap.subject.name)} me={me}
-            format={notes.format} filter={notes.filter} onFilter={(f) => setNotes({ ...notes, filter: f })} onSolve={solveNotes} onClose={exitNotes} />
+            format={notes.format} filter={notes.filter} onFilter={(f) => setNotes({ ...notes, filter: f })} openBook={notesOpenBook} onOpenBook={pickNotesBook} onSolve={solveNotes} onClose={exitNotes} />
         </section>}
         {/* 🎧 떠 있는 줄 (개념 칸 아래, 🎧는 오른쪽 끝). 떠 있는 ▶ 이어서 알림은 같은 줄 왼쪽 끝 */}
         <div className="float-corner" ref={setCornerHost} hidden={!cornerShown}>
@@ -637,4 +641,3 @@ export function SubjectMagic({ subjectId, onClose, onGo }: { subjectId: Id; onCl
 
 /** 🪄 마술봉 v2 — 과목 주인이 원본 → 가공(ChatGPT) → 생성(Gemini) → 반영까지 (앱 셸이 #/make?subject=로 연다) */
 export { MakePage } from './make/MakePage';
-export { HomeSettings } from './notes/PetMenu';
