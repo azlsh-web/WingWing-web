@@ -20,6 +20,7 @@ import { useSubjectView } from './view';
 import { PetFace } from './Pet';
 import { LearningContent } from './LearningContent';
 import { learningFlags } from './learningFlags';
+import { computeScrollTop, pickActiveUnit } from './readingScroll';
 
 const isExcluded = (markdown: string) => learningFlags(markdown).flags.some((f) => f.label === '시험 제외');
 /** 항목 전부가 시험 제외면 'all', 일부만이면 'some' */
@@ -42,10 +43,18 @@ function stripShown(markdown: string, keys: string[]) {
 }
 
 
+export type ScrollCommand = {
+  /** 단원·장·절로 이동할 때의 대상 노드 id (null이면 맨 위로) */
+  unitId?: Id | null;
+  /** 특정 블록(🔍·문제 항목)으로 이동할 때의 블록 id */
+  blockId?: Id;
+  align?: 'start' | 'center';
+  /** 이 숫자가 바뀔 때만 한 번 순간이동한다 — 화면을 고정하지 않는다 */
+  nonce: number;
+};
+
 type Props = {
   highlightBlockIds?: Id[];
-  /** 바뀔 때마다 비추는 항목으로 다시 간다 — 같은 항목이어도 (오픈북에서 문제가 바뀔 때, 🔍를 또 누를 때) */
-  highlightNonce?: string;
   /** 컨닝: 비추는 항목만 보이고 나머지는 흐리게 (설계 지도 F5 "그 항목만") */
   veilOthers?: boolean;
   snap: SubjectSnapshot;
@@ -54,13 +63,12 @@ type Props = {
   mastery: Map<Id, MasteryStat>;
   urls: Map<string, string>; // 그림 key → 화면용 URL (빈 자리는 없음)
   activeUnitId: Id | null;
-  focusUnitId: Id | null; // 들어올 때 이 단원(또는 장·절 제목)으로 스크롤
-  /** 바뀔 때마다 focusUnitId로 다시 간다 — ☰ 목차에서 같은 곳을 또 눌러도 그 자리로 */
-  focusKey?: number | string;
+  /** 바뀔 때(nonce 증가)만 한 번 해당 위치로 순간이동 */
+  scrollCmd?: ScrollCommand | null;
   onActiveUnit: (id: Id) => void;
   /** 🎧 듣기 버튼을 그릴 왼쪽 줄(폰은 아래 막대) 자리 */
   listenHost: HTMLElement | null;
-  /** 목차에서 고른 것 — 바뀌면 듣기를 처음으로 (같은 절 안의 다른 단원을 골라도) */
+  /** 과목이 바뀌면 듣기 · 새 포스트잇 초안을 정리 */
   scopeKey?: string;
   /** 지금 읽는 범위 노드(없으면 과목 전체). 이 아래의 묶음 제목만 단원 위에 보여 준다 */
   scopeId?: Id | null;
@@ -85,33 +93,50 @@ function scrollerOf(el: HTMLElement): HTMLElement | null {
   return sc && getComputedStyle(sc).overflowY !== 'visible' ? sc : null;
 }
 
-export function Reading({ snap, units, title, mastery, urls, activeUnitId, focusUnitId, focusKey, onActiveUnit, listenHost, scopeKey, scopeId, highlightBlockIds, highlightNonce, veilOthers }: Props) {
+export function Reading({ snap, units, title, mastery, urls, activeUnitId, scrollCmd, onActiveUnit, listenHost, scopeKey, scopeId, highlightBlockIds, veilOthers }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const { showNotes } = useSubjectView();
   // 🎧 듣기는 ⚙️에서 펫쌤을 켰을 때만. 듣는 중에 끄면 범위 열쇠가 바뀌어 바로 멈춘다
   const listen = useListen(root, units, showNotes ? listenHost : null, showNotes ? scopeKey : 'pet-off');
 
-  // 화면 위쪽에 걸린 개념 Box를 "지금 보는 단원"으로 삼는다 (이어 읽기·접속 표시)
+  // 화면 상단에 걸린 개념 Box를 "지금 보는 단원"으로 삼는다 (목차 표시 · 이어 읽기 · 문제 기본 범위)
   useEffect(() => {
     const el = root.current;
     if (!el) return;
-    // 보통은 개념 칸이 스크롤된다. 칸이 펼쳐져 창 전체가 스크롤되는 경우(sc 없음)도 맨 윗줄이 없어 위를 뺄 것이 없다
     const sc = scrollerOf(el);
-    const io = new IntersectionObserver((entries) => {
-      const top = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
-      const id = top?.target.getAttribute('data-unit');
-      if (id) onActiveUnit(id);
-    }, { root: sc, rootMargin: '0px 0px -55% 0px' });
-    el.querySelectorAll('[data-unit]').forEach((n) => io.observe(n));
-    // 맨 위로 올리면 첫 단원 — 첫 상자가 화면 위쪽 절반 아래에서 시작하면 위 감시가 못 잡는다
-    const onTop = () => {
-      if ((sc ? sc.scrollTop : window.scrollY) > 2) return;
-      const id = el.querySelector('[data-unit]')?.getAttribute('data-unit');
-      if (id) onActiveUnit(id);
+    let frame = 0;
+    let lastId: Id | null = null;
+    const syncActive = () => {
+      const boxRect = sc ? sc.getBoundingClientRect() : null;
+      const viewTop = boxRect ? boxRect.top : 0;
+      const viewHeight = sc ? sc.clientHeight : window.innerHeight;
+      if (viewHeight <= 0) return;
+      const atTop = (sc ? sc.scrollTop : window.scrollY) <= 2;
+      const boxes = [...el.querySelectorAll<HTMLElement>('[data-unit]')].map((n) => {
+        const r = n.getBoundingClientRect();
+        return { id: n.dataset.unit ?? '', top: r.top, bottom: r.bottom };
+      }).filter((b) => b.id && (b.bottom - b.top > 0 || b.top !== 0));
+      const next = pickActiveUnit(boxes, viewTop, viewHeight, atTop);
+      if (next && next !== lastId) {
+        lastId = next;
+        onActiveUnit(next);
+      }
+    };
+    const schedule = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(syncActive);
     };
     const target: HTMLElement | Window = sc ?? window;
-    target.addEventListener('scroll', onTop, { passive: true });
-    return () => { io.disconnect(); target.removeEventListener('scroll', onTop); };
+    target.addEventListener('scroll', schedule, { passive: true });
+    const ro = new ResizeObserver(schedule);
+    ro.observe(el);
+    if (sc) ro.observe(sc);
+    syncActive();
+    return () => {
+      cancelAnimationFrame(frame);
+      target.removeEventListener('scroll', schedule);
+      ro.disconnect();
+    };
   }, [units, onActiveUnit]);
 
   // 브라우저 확대·축소(창 크기가 바뀜)로 글이 다시 흐르면 보던 곳이 밀린다 → 맨 위에 보이던 블록을 같은 높이에 다시 맞춘다
@@ -153,17 +178,45 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, focus
     };
   }, [units]);
 
+  // 순간이동 명령(nonce가 바뀔 때만 1회 실행): 스크롤을 잠그거나 되돌리지 않는다
+  const lastScrollNonce = useRef<number | null>(null);
   useEffect(() => {
     const rootEl = root.current;
-    if (!rootEl) return;
-    // ☰ 맨 위 과목명 = 개념 맨 위로
-    if (!focusUnitId) { if (focusKey) (scrollerOf(rootEl) ?? window).scrollTo({ top: 0 }); return; }
-    // 단원은 그 상자, 장·절은 그 제목부터. 못 찾으면(내용 없는 장) 보던 자리 그대로
-    rootEl.querySelector(`[data-unit="${focusUnitId}"], [data-group="${focusUnitId}"]`)?.scrollIntoView({ block: 'start' });
-  }, [focusUnitId, focusKey]);
+    if (!rootEl || !scrollCmd || lastScrollNonce.current === scrollCmd.nonce) return;
+    lastScrollNonce.current = scrollCmd.nonce;
+    const sc = scrollerOf(rootEl);
+    const jumpTo = () => {
+      if (scrollCmd.blockId) {
+        const blockEl = rootEl.querySelector<HTMLElement>(`[data-mark-block="${scrollCmd.blockId}"]`);
+        if (blockEl) {
+          const r = blockEl.getBoundingClientRect();
+          if (r.width === 0 && r.height === 0) return;
+          const box = sc ? sc.getBoundingClientRect() : { top: 0, height: window.innerHeight };
+          const top = computeScrollTop(sc ? sc.scrollTop : window.scrollY, r.top, r.height, box.top, box.height, 16, scrollCmd.align ?? 'center');
+          if (sc) sc.scrollTo({ top });
+          else window.scrollTo({ top });
+          return;
+        }
+      }
+      if (!scrollCmd.unitId) {
+        if (sc) sc.scrollTo({ top: 0 });
+        else window.scrollTo({ top: 0 });
+        return;
+      }
+      const targetEl = rootEl.querySelector<HTMLElement>(`[data-unit="${scrollCmd.unitId}"], [data-group="${scrollCmd.unitId}"]`);
+      if (!targetEl) return;
+      const r = targetEl.getBoundingClientRect();
+      if (r.width === 0 && r.height === 0) return;
+      const box = sc ? sc.getBoundingClientRect() : { top: 0, height: window.innerHeight };
+      const marginTop = parseFloat(getComputedStyle(targetEl).scrollMarginTop) || 16;
+      const top = computeScrollTop(sc ? sc.scrollTop : window.scrollY, r.top, r.height, box.top, box.height, marginTop, scrollCmd.align ?? 'start');
+      if (sc) sc.scrollTo({ top });
+      else window.scrollTo({ top });
+    };
+    jumpTo();
+  }, [scrollCmd]);
 
-  // 풀이 · 컨닝할 때 묻는 항목을 비추고 첫 항목으로 간다.
-  // 배열은 그릴 때마다 새로 만들어지니, 같은 항목이면 다시 스크롤하지 않게 문자열로 비교한다 (다시 가야 하면 highlightNonce)
+  // 풀이 · 컨닝할 때 묻는 항목만 시각적으로 비춘다 — 스크롤 위치는 건드리지 않는다
   const highlightKey = highlightBlockIds?.join(',') ?? '';
   useEffect(() => {
     const rootEl = root.current;
@@ -187,9 +240,8 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, focus
       // class가 아니라 data 속성 — 스크롤로 "지금 보는 단원"이 바뀌어 React가 className을 다시 써도 지워지지 않게
       veiled.forEach((el) => el.setAttribute('data-peek-veil', ''));
     }
-    targets[0]?.scrollIntoView({ block: 'center' });
     return () => { targets.forEach((el) => el.classList.remove('quiz-peek-item')); veiled.forEach((el) => el.removeAttribute('data-peek-veil')); };
-  }, [highlightKey, highlightNonce, veilOthers]);
+  }, [highlightKey, veilOthers]);
 
   // 범위를 바꾸거나 과목을 나가면 쓰던 새 포스트잇 칸을 닫는다 (칸은 과목 밖 저장소에 있다). 펼친 포스트잇은 기억한 대로 둔다
   useEffect(() => () => endNoteDraft(), [scopeKey, snap.subject.id]);

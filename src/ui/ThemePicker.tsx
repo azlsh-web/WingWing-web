@@ -21,7 +21,13 @@ export function ThemePicker({ onPick }: { /** 계정에 저장 (바꾼 것만) *
         ))}
       </div>
       <div className="set-onoff">
-        <span><strong>배경 움직임</strong><small>꽃잎·눈·별이 움직이고, 빈 곳을 누르면 터져요 · 이 기기만</small></span>
+        <span>
+          <span className="theme-motion-head">
+            <strong>배경 움직임</strong>
+            <span className="ui-chip warn">실험 중 · 체험판</span>
+          </span>
+          <small>미완성 실험 기능이에요. 오류가 나면 꺼 두세요 · 이 기기만</small>
+        </span>
         <OnOff label="배경 움직임" on={motion} onChange={setThemeMotion} />
       </div>
     </>
