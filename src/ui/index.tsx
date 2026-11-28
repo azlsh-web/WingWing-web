@@ -18,6 +18,7 @@ export { NodeLabel } from './NodeLabel';
 export { OnOff } from './OnOff';
 export { ThemePicker } from './ThemePicker';
 export { ThemeLive } from './ThemeLive';
+export { Loading, Skel, SkelLines, SkelRows } from './Skeleton';
 export { THEMES, THEME_IDS, isThemeId, setTheme, useTheme, type ThemeId } from './themes';
 
 // ── Button

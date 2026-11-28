@@ -14,7 +14,7 @@ import type { HomeScreenProps } from '../../app/contracts';
 import { clockNow, liveSession, subjectTerm, termKey, termLabel, termOfDate } from '../../core';
 import { useAllSnapshots, useData, useSubjects } from '../../data/DataProvider';
 import type { SubjectSnapshot } from '../../types/schema';
-import { Button, Modal, useToast } from '../../ui';
+import { Button, Loading, Modal, Skel, SkelLines, useToast } from '../../ui';
 import { tourSeen } from '../../ui/Tour';
 import { HOME_TOUR_KEY, HomeTour } from './HomeTour';
 import { SubjectCard } from './SubjectCard';
@@ -126,7 +126,16 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId }: HomeScre
       </nav>
 
       <main className="home-main">
-        {pending && !snapshots.length && <p className="muted" role="status">불러오는 중…</p>}
+        {pending && !snapshots.length && (
+          // 과목 카드 모양 네 장 — 띠 + 이름 · 시간 줄 (실제 카드 .hs-item 크기 그대로)
+          <Loading what="과목" className="hs-wrap hs-skel">
+            <ul className="hs-list" aria-hidden>
+              {Array.from({ length: 4 }, (_, i) => (
+                <li key={i} className="hs-item"><span className="hs-skel-card"><Skel h={64} w="100%" className="hs-skel-band" /><span className="hs-body"><SkelLines n={2} /></span></span></li>
+              ))}
+            </ul>
+          </Loading>
+        )}
         {!pending && !inTerm.length && (
           <div className="home-empty">
             <p>{termLabel(term)} 과목이 없어요</p>

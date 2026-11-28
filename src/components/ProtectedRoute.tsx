@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { useAuth } from '../contexts/AuthContext';
+import { Loading, Skel } from '../ui';
 import { navigate } from '../utils/hashRoute';
 import './auth.css';
 
@@ -12,9 +13,9 @@ export default function ProtectedRoute({ children, redirectTo = '/login' }: { ch
 
   if (loading) {
     return (
-      <div className="auth-page" role="status">
-        <p className="muted">로그인 상태를 확인하는 중...</p>
-      </div>
+      <Loading what="로그인 상태" className="auth-page">
+        <Skel w={168} h={20} />
+      </Loading>
     );
   }
   if (!isAuthenticated) return null;

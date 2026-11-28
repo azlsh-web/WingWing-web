@@ -10,7 +10,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useData, useRefreshSubject, useSubjectSnapshot } from '../../../data/DataProvider';
 import type { Id, Material, SubjectSnapshot } from '../../../types/schema';
-import { Button } from '../../../ui';
+import { Button, Loading, Skel, SkelLines } from '../../../ui';
 import { downloadBlob, makeZip, readZipEntries } from '../magic/zip';
 import { useUploads } from '../magic/uploads';
 import { applyMake, applyRead } from './apply3';
@@ -39,7 +39,16 @@ export function MakePage({ subjectId, onBack, onOpenSubject }: { subjectId: Id; 
   const client = useQueryClient();
   useEffect(() => () => forgetPdfs(), []);
   if (isError || wbQuery.isError) return <div className="mk-page"><p role="alert">불러오지 못했어요. 이 과목을 만든 사람만 🪄를 쓸 수 있어요.</p><Button onClick={onBack}>← 돌아가기</Button></div>;
-  if (!snap || !wbQuery.data) return <div className="mk-page"><p className="muted" role="status">불러오는 중…</p></div>;
+  if (!snap || !wbQuery.data) return (
+    <div className="mk-page">
+      <Loading what="만들기" className="ui-skel-stack">
+        <Skel h={26} w="34%" />
+        <Skel h={96} w="100%" />
+        <SkelLines n={3} />
+        <Skel h={96} w="100%" />
+      </Loading>
+    </div>
+  );
   return <Make key={subjectId} snap={snap} initial={wbQuery.data} onBack={onBack} onOpenSubject={onOpenSubject} onSaved={() => void client.invalidateQueries({ queryKey: ['workbench', subjectId] })} />;
 }
 

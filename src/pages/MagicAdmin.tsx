@@ -7,7 +7,7 @@ import type { ReactNode } from 'react';
 import { unappliedLectures } from '../core';
 import { useAllSnapshots } from '../data/DataProvider';
 import type { Id } from '../types/schema';
-import { Button } from '../ui';
+import { Button, Loading, SkelRows } from '../ui';
 import { navigate, useHashRoute } from '../utils/hashRoute';
 import '../components/auth.css';
 
@@ -35,7 +35,7 @@ export function MagicSection({ renderMagic, userId }: { renderMagic: RenderMagic
     <section className="admin-section" aria-labelledby="admin-magic">
       <h3 id="admin-magic" title="과목을 골라 ① 자료를 넣고 ② 프롬프트를 복사해 AI에 붙여넣고 ③ 답을 붙여넣으면 채워져요. 숫자는 반영을 기다리는 자료 수">🪄 마술봉</h3>
       {pending && !snapshots.length ? (
-        <p className="muted">불러오는 중…</p>
+        <Loading what="마술봉 과목"><SkelRows n={3} /></Loading>
       ) : !snapshots.length ? (
         <p className="muted">과목이 없어요. 홈에서 과목을 먼저 만들어 주세요.</p>
       ) : (

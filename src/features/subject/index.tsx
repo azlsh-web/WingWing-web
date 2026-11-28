@@ -16,10 +16,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { BookOpen, Home, RotateCw } from 'lucide-react';
 import type { QuizFilter, SubjectScreenProps } from '../../app/contracts';
-import { ancestorsOf, buildTree, computeMastery, currentExam, findNode, formatProgress, progressShare, quizBlockIds, unitsInScope, type NoteFilter } from '../../core';
+import { ancestorsOf, buildTree, computeMastery, currentExam, findNode, formatProgress, progressShare, quizBlockIds, quizScopeTree, unitsInScope, withExamQuizzes, type NoteFilter } from '../../core';
 import { useAssetUrls, useData, useSubjectSnapshot } from '../../data/DataProvider';
 import { isPetVoice, type Id, type PetVoice, type Quiz, type TreeNode } from '../../types/schema';
 import { Button } from '../../ui';
+import { MagicSkeleton, SubjectSkeleton } from './SubjectSkeleton';
 import { Workbook } from './quiz/Workbook';
 import { workbookOrder } from './quiz/workbookOrder';
 import { NotesPick } from './quiz/NotesPick';
@@ -27,7 +28,7 @@ import { MyQuizMaker } from './quiz/MyQuizMaker';
 import { PeekDots, QuizPanel, type Peek } from './quiz/QuizPanel';
 import { QuizPick, type PickReady } from './quiz/QuizPick';
 import { buildQuizBooks, resumeBookKey, type Book } from './quiz/books';
-import { loadBookRound, loadNotesOpenBook, loadNotesScope, saveBookRound, saveNotesOpenBook, saveNotesScope, type PickMemory } from './quiz/pickMemory';
+import { loadBookRound, loadNotesOpenBook, loadNotesScope, loadQuizPaper, saveBookRound, saveNotesOpenBook, saveNotesScope, saveQuizPaper, type PickMemory } from './quiz/pickMemory';
 import { useQuizResume, type QuizResume } from './quiz/resume';
 import { ResumeFloat } from './quiz/ResumeFloat';
 import { unitsWithContent } from './notes/content';
@@ -108,7 +109,15 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const [cello, setCello] = useState<CelloChoice | null>(null);
   const endCello = () => setCello(null);
   const pickSources = (on: boolean) => { saveShowSources(on); setShowSources(on); onPrefs?.({ showSources: on }); };
-  const { data: snap, isError, refetch } = useSubjectSnapshot(target.subjectId);
+  const { data: rawSnap, isError, refetch } = useSubjectSnapshot(target.subjectId);
+  const exams = rawSnap?.exams;
+  const nodes = rawSnap?.nodes;
+  const tree = useMemo(() => nodes ? buildTree(nodes) : [], [nodes]);
+  const exam = exams ? currentExam(exams) : undefined;
+  const examScope = exam?.scopeNodeIds;
+  const quizTree = useMemo(() => quizScopeTree(tree, examScope), [tree, examScope]);
+  const quizUnitIds = useMemo(() => new Set(unitsInScope(quizTree).map((unit) => unit.id)), [quizTree]);
+  const snap = useMemo(() => rawSnap && withExamQuizzes(rawSnap, quizUnitIds), [rawSnap, quizUnitIds]);
   const urls = useAssetUrls(target.subjectId);
   // 관리 화면 🪄에서 넣은 파일 처리가 아직 돌고 있으면 1열 아래에 진행 상황을 보여 준다
   const uploads = useUploads(target.subjectId).filter((j) => j.status === 'waiting' || j.status === 'reading' || j.status === 'saving');
@@ -126,6 +135,9 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const [activeUnitId, setActiveUnitId] = useState<Id | null>(() => target.nodeId ?? loadLastUnit(target.subjectId));
   // ⚙ 설정은 문제 칸을 차지하지 않고 떠 있다 — 문제를 풀다가도 나가지 않고 바로 연다
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [preferPaper, setPreferPaper] = useState(loadQuizPaper);
+  const [paperVisible, setPaperVisible] = useState(false);
+  const pickPaper = (on: boolean) => { saveQuizPaper(on); setPreferPaper(on); };
   // 홈의 문제 바로가기(challenge)는 OX 패널부터
   const [side, setSide] = useState<Side>(target.challenge ? { kind: 'pick', format: 'ox' } : NONE);
   const [pickScope, setPickScope] = useState<Id[] | null>(null);
@@ -289,13 +301,12 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     return () => { document.removeEventListener('pointerdown', out); window.removeEventListener('keydown', esc); };
   }, [suggestFor]);
 
-  const { nodes, blocks, revisions } = snap ?? {};
-  const tree = useMemo(() => (nodes ? buildTree(nodes) : []), [nodes]);
+  const { blocks, revisions } = rawSnap ?? {};
   const readUnits = useMemo(() => blocks && revisions
     ? unitsWithContent(unitsInScope(tree), blocks, revisions, voice)
     : [], [tree, blocks, revisions, voice]);
   const mastery = useMemo(() => (snap ? computeMastery(tree, snap.quizzes, snap.attempts) : new Map()), [snap, tree]);
-  const books = useMemo(() => buildQuizBooks(snap?.quizzes ?? [], snap?.authors), [snap?.quizzes, snap?.authors]);
+  const books = useMemo(() => buildQuizBooks(rawSnap?.quizzes ?? [], rawSnap?.authors), [rawSnap?.quizzes, rawSnap?.authors]);
   // 처음 들어오면 한 번 사용법 안내 (내용이 있는 과목에서만)
   const [touring, setTouring] = useState(() => !tourSeen(SUBJECT_TOUR_KEY));
   const onActiveUnit = useCallback((id: Id) => { setActiveUnitId(id); saveLastUnit(target.subjectId, id); }, [target.subjectId]);
@@ -307,7 +318,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   }, [port, snap, presenceUnit, presenceView]);
 
   if (isError) return <div className="subject-msg">과목을 불러오지 못했어요. <Button size="small" onClick={() => void refetch()}>다시 시도</Button></div>;
-  if (!snap) return <div className="subject-msg muted" role="status">불러오는 중…</div>;
+  if (!snap) return <SubjectSkeleton />;
   // 고치기·🪄는 이 과목 주인만 — 남이 공개한 과목은 개발자 모드여도 읽기만 (서버도 404)
   const canEdit = editMode && (!userId || snap.subject.ownerId === userId);
   const onMagic = canEdit ? onMagicProp : undefined;
@@ -316,11 +327,13 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const voicesHere = new Set(snap.blocks.map((b) => b.note?.voice).filter(isPetVoice));
   const activeUnit = readUnits.find(({ node }) => node.id === activeUnitId)?.node ?? readUnits[0]?.node;
   const viewChapterId = activeUnit ? ancestorsOf(snap.nodes, activeUnit.id)[0]?.id ?? activeUnit.id : null;
-  const defaultScope = activeUnit ? [activeUnit.id] : [];
-  const nodeIds = new Set(snap.nodes.map((n) => n.id));
+  const defaultScope = activeUnit && quizUnitIds.has(activeUnit.id) ? [activeUnit.id] : [];
+  const nodeIds = new Set<Id>();
+  const addScopeNodes = (nodes: TreeNode[]) => nodes.forEach((node) => { nodeIds.add(node.id); addScopeNodes(node.children); });
+  addScopeNodes(quizTree);
   const scopeOr = (ids: Id[] | undefined | null) => {
     const kept = ids?.filter((id) => nodeIds.has(id)) ?? [];
-    return kept.length ? kept : viewChapterId ? [viewChapterId] : tree.map((n) => n.id);
+    return kept.length ? kept : viewChapterId && nodeIds.has(viewChapterId) ? [viewChapterId] : quizTree.map((n) => n.id);
   };
   const pickValue = (f: RailFormat): PickMemory => {
     const pick = picks[f];
@@ -335,7 +348,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     saveBookRound(snap.subject.id, f, round);
     setPick(f, { ...m, scopeIds: [], book: resumeBookKey(m.book, books, me) });
   };
-  const unitSet = (ids: Id[]) => new Set(unitsInScope(tree, ids).map((u) => u.id));
+  const unitSet = (ids: Id[]) => new Set(unitsInScope(quizTree, ids).map((u) => u.id));
   // 진행 점: 그 유형 패널의 범위에서 풀어 본 문제 / 전체 (문제집 상관없이, retired 뺌)
   const progress = byFormat((f) => {
     const scope = side.kind === 'pick' && side.format === f ? pickValue(f).scopeIds : defaultScope;
@@ -360,7 +373,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   // 빈칸 판의 지금 값: 범위는 처음엔 보던 장 · 다음부턴 지난 값, 판 색은 처음엔 빨강
   const celloValue: CelloChoice = { scopeIds: scopeOr(celloPick?.scopeIds), color: celloPick?.color ?? 'red' };
   const changeCello = (m: CelloChoice) => { saveCelloPick(snap.subject.id, m); setCelloPick(m); };
-  const notesUnits = notes ? unitsInScope(tree, notes.scopeIds.filter((id) => nodeIds.has(id)).length ? notes.scopeIds : undefined) : [];
+  const notesUnits = notes ? unitsInScope(quizTree, notes.scopeIds.filter((id) => nodeIds.has(id)).length ? notes.scopeIds : undefined) : [];
 
   const solvingClosedBook = side.kind === 'solve' && !solveOpenBook;
   // 오픈북에서 목차를 누르면 풀이를 둔 채 개념만 옮긴다.
@@ -388,6 +401,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const startRun = (run: QuizRun) => {
     rememberSpot(); stopListen();
     setSolveEnded(false); setPeek(undefined); setSuggestFor(null); setPhoneConcept(false);
+    setPaperVisible(preferPaper && !run.resume);
     setSide({ kind: 'solve', run, visit: nextVisit() });
   };
   const saveRunResume = (run: QuizRun, order: Id[], quizId: Id | null) => {
@@ -415,10 +429,11 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     setSide({ kind: 'solve', run: { from: 'notes', ids, openBook: notesOpenBook }, visit: nextVisit() });
   };
 
-  const solving = side.kind === 'solve';
+  const paper = preferPaper && side.kind === 'solve' && side.run.from === 'pick' && paperVisible;
+  const solving = side.kind === 'solve' && !paper;
   const making = side.kind === 'make';
   // 풀기 · 내 문제 만들기는 개념과 반반, 아니면 개념(또는 📒 목록)이 넓게. PC 끝 화면은 가운데 한 칸 (F5 끝)
-  const mode = solving && solveEnded && !phone ? 'quiz-end' : solving || making ? 'quiz-open' : 'read';
+  const mode = paper ? 'paper' : solving && solveEnded && !phone ? 'quiz-end' : solving || making ? 'quiz-open' : 'read';
   // 📒 목록을 보는 중 (풀이를 열면 목록은 밑에 감춰 둔다 — 나가면 그 자리 그대로)
   const notesList = !!notes && !solving;
   // 오픈북이면 개념을 보며 푼다. 클로즈북은 개념을 가리고, 컨닝할 때만 그 항목을 비춘다. 정답이 나오면 다시 보여 준다(그 항목 비춤)
@@ -457,31 +472,32 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const help = () => { setSettingsOpen(false); endCello(); exitNotes(); leave(); setTouring(true); };
   const settingsPanel = (
     <SettingsPanel onTheme={(t) => onPrefs?.({ theme: t })} petOn={showNotes} onPetOn={pickNotes} voice={voice} voicesHere={voicesHere} onVoice={pickVoice} showSources={showSources} onSources={pickSources}
-      textScale={textScale} onTextScale={pickScale} onHelp={help} onClose={() => setSettingsOpen(false)} account={account} />
+      textScale={textScale} onTextScale={pickScale} quizPaper={preferPaper} onQuizPaper={pickPaper} onHelp={help} onClose={() => setSettingsOpen(false)} account={account} />
   );
 
   const sidePanel = (() => {
     if (side.kind === 'make') {
       const ids = pickValue(side.format).scopeIds;
-      return <MyQuizMaker key={ids.join()} snap={snap} units={unitsInScope(tree, ids)} scopeTitle={scopeName(tree, ids, snap.subject.name)} format={side.format}
+      const units = unitsInScope(quizTree, ids);
+      return <MyQuizMaker key={ids.join()} snap={snap} units={units} scopeTitle={scopeName(tree, ids, snap.subject.name)} format={side.format}
         onClose={() => setSide({ kind: 'pick', format: side.format })} />;
     }
     if (side.kind === 'pick') {
       const f = side.format;
       const res = resumeInfo(f);
       const value = pickValue(f);
-      return <QuizPick key={f} snap={snap} tree={tree} format={f} me={me} books={books} value={value} scopeTitle={scopeName(tree, value.scopeIds, snap.subject.name)} onChange={(m) => changePick(f, m)} bookDefault={examOpenBook}
+      return <QuizPick key={f} snap={snap} tree={quizTree} format={f} me={me} books={books} value={value} scopeTitle={scopeName(tree, value.scopeIds, snap.subject.name)} onChange={(m) => changePick(f, m)} bookDefault={examOpenBook}
         resume={res ? { where: scopeName(tree, res.r.scopeIds, snap.subject.name), label: res.label, at: res.at, total: res.total, openBook: res.r.openBook } : undefined}
         onResume={(openBook) => resumeRun(f, openBook)}
         onStart={(ready) => startRun({ ...ready, from: 'pick', format: f })}
         onMake={() => { rememberSpot(); stopListen(); setSide({ kind: 'make', format: f }); }} />;
     }
     if (side.kind === 'cello') {
-      return <CelloPick tree={tree} scopeIds={celloValue.scopeIds} color={celloValue.color}
+      return <CelloPick tree={quizTree} scopeIds={celloValue.scopeIds} color={celloValue.color}
         onScope={(ids) => changeCello({ ...celloValue, scopeIds: ids })} onColor={(c) => changeCello({ ...celloValue, color: c })} onStart={startCello} />;
     }
     if (side.kind === 'notes') {
-      return <NotesPick tree={tree} value={notesValue} count={workbookOrder(snap, unitsInScope(tree, notesValue)).length}
+      return <NotesPick tree={quizTree} value={notesValue} count={workbookOrder(snap, unitsInScope(quizTree, notesValue)).length}
         onChange={(ids) => { saveNotesScope(snap.subject.id, ids); setNotesPick(ids); }} onStart={startNotes} />;
     }
     if (side.kind === 'solve') {
@@ -490,7 +506,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
       // 📒에서 푼 것: × = 목록으로, 끝 화면 [개념으로] = 📒를 닫고 보던 개념으로
       if (run.from === 'notes') return <QuizPanel key={side.visit} {...common} initialFilter="all" onlyIds={run.ids} onClose={leave} onConcept={exitNotes} />;
       return <QuizPanel key={side.visit} {...common} unitIds={unitSet(run.scopeIds)} format={run.format} inSet={(q) => books.byQuiz.get(q.id) === run.book} initialFilter={run.bucket}
-        onConcept={leave} onClose={leave} resume={run.resume} onProgress={(order, quizId) => saveRunResume(run, order, quizId)} />;
+        onConcept={leave} onClose={leave} paper={preferPaper ? { visible: paper, onChange: (visible) => { setPhoneConcept(false); setSuggestFor(null); setPaperVisible(visible); } } : undefined} shuffle={run.shuffle} resume={run.resume} onProgress={(order, quizId) => saveRunResume(run, order, quizId)} />;
     }
     return null;
   })();
@@ -519,7 +535,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     setSide(NONE);
     setCello(celloValue);
     // 보던 곳이 범위 밖이면 범위 첫 단원으로 (범위 안이면 그 자리 그대로)
-    const inScope = unitsInScope(tree, celloValue.scopeIds);
+    const inScope = unitsInScope(quizTree, celloValue.scopeIds);
     if (inScope[0] && !inScope.some((u) => u.id === activeUnit?.id)) jumpTo({ unitId: inScope[0].id });
   }
   const toggleCello = () => {
@@ -619,7 +635,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
       <div className={`subject-grid mode-${mode}`}>
         {/* 개념은 늘 그대로 둔다 — 📒 목록을 보는 동안엔 그 밑에 감춰 두어(스크롤 자리 그대로) 나가면 읽던 곳 */}
         {/* 컨닝 중엔 개념 칸의 누르기 · 끌기를 테마 놀이 대신 빛 펜이 받는다 (data-no-theme-play — ui/ThemeLive) */}
-        <main ref={setConceptEl} data-tour="read" className={`col col-2 col-scroll ${veiled ? 'blurred' : ''} ${solving && solveOpenBook ? 'open-book' : ''} ${notesList ? 'under-notes' : ''}`} inert={quizOnly || (phoneFlip && !conceptFace) || notesList || undefined}
+        <main ref={setConceptEl} data-tour="read" className={`col col-2 col-scroll ${veiled ? 'blurred' : ''} ${solving && solveOpenBook ? 'open-book' : ''} ${notesList ? 'under-notes' : ''}`} inert={quizOnly || (phoneFlip && !conceptFace) || notesList || paper || undefined}
           data-no-theme-play={readOnly ? '' : undefined}>
           {phoneFlip && <button type="button" className="phone-flip-back" onClick={peek?.stop ?? (() => setPhoneConcept(false))}
             aria-label={peek ? '컨닝 끝내기' : '문제로 돌아가기 (카드 뒤집기)'}>
@@ -680,7 +696,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
 /** 관리 화면의 🪄 마술봉 — 과목 화면에 들어가지 않고 그 과목의 자료를 넣고 반영한다 */
 export function SubjectMagic({ subjectId, onClose, onGo }: { subjectId: Id; onClose: () => void; onGo: (nodeId: Id) => void }) {
   const { data: snap } = useSubjectSnapshot(subjectId);
-  if (!snap) return <p className="muted" role="status">불러오는 중…</p>;
+  if (!snap) return <MagicSkeleton />;
   return <div className="col-3"><MagicPanel snap={snap} onClose={onClose} onGo={onGo} /></div>;
 }
 

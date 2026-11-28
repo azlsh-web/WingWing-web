@@ -5,7 +5,7 @@ import { queryKeys, useData, useSubjects } from '../data/DataProvider';
 import { accessRequestAPI, adminAPI } from '../services/api';
 import { authAPIService } from '../services/authApi';
 import type { AppUser } from '../types/auth';
-import { Button, useToast } from '../ui';
+import { Button, Loading, SkelRows, useToast } from '../ui';
 import { navigate, useHashRoute } from '../utils/hashRoute';
 import { MagicSection, type RenderMagic } from './MagicAdmin';
 import { ADMIN_PARTS, type AdminPart } from './adminParts';
@@ -178,7 +178,7 @@ export default function AdminPage({ onViewAs, renderMagic }: { onViewAs?: (who: 
       {shows('users') && <section className="admin-section" aria-labelledby="admin-users">
         <h3 id="admin-users" title="이름 앞 점: 진한 색 = 관리자, 초록 = 🪄 만들기, 회색 = 열람">사용자</h3>
         {users.isPending ? (
-          <p className="muted">불러오는 중…</p>
+          <Loading what="사용자 목록"><SkelRows /></Loading>
         ) : users.error ? (
           <p className="auth-error" role="alert">{msg(users.error, '불러오지 못했어요')}</p>
         ) : (

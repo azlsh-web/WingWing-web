@@ -150,3 +150,8 @@
 /* 공개 · 친구 펜 (내 과목만) */
 .hf-check { display: flex; align-items: flex-start; gap: var(--space-2); font-size: var(--text-sm); cursor: pointer; }
 .hf-check input { margin-top: 3px; }
+
+/* 과목을 불러오는 동안 (index.tsx): 실제 카드와 같은 크기의 빈 카드 — 띠 · 이름 · 시간 줄에 빛이 지나간다 */
+.hs-skel .hs-list { overflow: hidden; }
+.hs-skel-card { display: flex; flex-direction: column; border-radius: var(--radius-lg); overflow: hidden; background: var(--color-surface); box-shadow: var(--shadow-card); }
+.hs-skel-band.ui-skel { border-radius: 0; }

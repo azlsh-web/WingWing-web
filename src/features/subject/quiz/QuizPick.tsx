@@ -22,7 +22,7 @@ import { useSolveFocus } from './useSolveFocus';
 import './QuizPick.css';
 
 /** 시작할 수 있게 다 고른 값 */
-export type PickReady = { scopeIds: Id[]; book: Book; bucket: Bucket; openBook: boolean };
+export type PickReady = { scopeIds: Id[]; book: Book; bucket: Bucket; openBook: boolean; shuffle?: boolean };
 
 type Step = 1 | 2 | 3;
 /** 팝업에서 쓰는 말: 안 푼 · 틀린 · ★ 표시한 · 모든 */
@@ -65,6 +65,7 @@ export function QuizPick({ snap, tree, format, me, books, value, scopeTitle, onC
   const [ask, setAsk] = useState<{ book: Book; bucket: Bucket; n: number } | null>(null); // 시작 팝업
   const [askResume, setAskResume] = useState(false);
   const [open, setOpen] = useState(value.openBook ?? bookDefault);
+  const [shuffle, setShuffle] = useState(false);
   const unitIds = value.scopeIds.length ? new Set(unitsInScope(tree, value.scopeIds).map((u) => u.id)) : undefined;
   const all = unitIds ? quizBuckets(snap, unitIds, format) : null;
   const total = all ? bucketCount(all, 'all') : 0;
@@ -74,12 +75,12 @@ export function QuizPick({ snap, tree, format, me, books, value, scopeTitle, onC
   const name = QUIZ_FORMAT_LABEL[format];
   // 팝업 간추림: 이어 풀기면 지난번 문제집, 아니면 지금 고른 것
   const sumBook = askResume && resume ? resume.label : ask ? books.labels.get(ask.book)?.label : undefined;
-  const closeAsk = () => { setAsk(null); setAskResume(false); };
+  const closeAsk = () => { setAsk(null); setAskResume(false); setShuffle(false); };
   function go() {
     if (askResume) { onResume(open); return; }
     if (!ask || !value.scopeIds.length) return;
     onChange({ ...value, openBook: open }); // 다음에 팝업을 열면 이번 방식이 처음 값
-    onStart({ scopeIds: value.scopeIds, book: ask.book, bucket: ask.bucket, openBook: open });
+    onStart({ scopeIds: value.scopeIds, book: ask.book, bucket: ask.bucket, openBook: open, shuffle });
   }
 
   // 단계표: 세 칸을 늘 보여 주고, 지나온 단계만 고른 것을 쓴다. 지나온 칸을 누르면 그 화면으로
@@ -138,7 +139,10 @@ export function QuizPick({ snap, tree, format, me, books, value, scopeTitle, onC
     <Modal open={!!ask || askResume} title="도전!" onClose={closeAsk}
       aside={(ask || askResume) && <div className="fp-ask-sum">
         <span className="fp-ask-tags"><span title={name} aria-label={name}><FormatIcon format={format} size={18} /></span>{sumBook && <span>{sumBook}</span>}</span>
-        <OnOff label="풀이 방식" names={['클로즈북', '오픈북']} on={open} onChange={setOpen} />
+        <div className="fp-ask-options">
+          <OnOff label="풀이 방식" names={['클로즈북', '오픈북']} on={open} onChange={setOpen} />
+          {!askResume && <OnOff label="문제 순서" names={['개념 순', '무작위']} on={shuffle} onChange={setShuffle} />}
+        </div>
       </div>}>
       {(ask || askResume) && <div className="fp-ask">
         <PetFace voice={voice} size={56} />

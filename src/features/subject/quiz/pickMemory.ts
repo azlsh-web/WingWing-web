@@ -75,3 +75,13 @@ export function loadNotesOpenBook(subjectId: Id): boolean | null {
 export function saveNotesOpenBook(subjectId: Id, openBook: boolean) {
   try { localStorage.setItem(notesBookKey(subjectId), openBook ? '1' : '0'); } catch { /* 기억 못 해도 지금 고른 값은 그대로 */ }
 }
+
+const PAPER_KEY = 'wingwing.quizPaper';
+
+export function loadQuizPaper() {
+  try { return localStorage.getItem(PAPER_KEY) !== 'cards'; } catch { return true; }
+}
+
+export function saveQuizPaper(on: boolean) {
+  try { localStorage.setItem(PAPER_KEY, on ? 'paper' : 'cards'); } catch { /* 저장이 막혀도 지금 화면에는 적용한다. */ }
+}

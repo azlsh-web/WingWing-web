@@ -223,7 +223,7 @@
 .ed-title { flex: 1; margin-right: auto; font: inherit; font-weight: 700; padding: 2px 6px; border: 1px solid var(--color-accent); border-radius: 6px; background: var(--color-surface); }
 
 /* 그림 붙이기 */
-.img-loading { height: 120px; border-radius: var(--radius); background: var(--color-surface-2); }
+.img-loading { height: 120px; border-radius: var(--radius); }
 
 .read-box:focus { outline: none; border-color: var(--color-accent); }
 .drop-over { outline: 2px dashed var(--color-accent) !important; outline-offset: 2px; }
@@ -479,6 +479,7 @@
 .pv-btn:hover { border-color: var(--color-accent); }
 .pv-pages { overflow-y: auto; padding: var(--space-3); display: grid; gap: var(--space-4); justify-items: center; background: var(--color-surface-2); }
 .pv-page { position: relative; margin: 0; width: 100%; display: grid; justify-items: center; gap: 4px; }
+.pv-page canvas:not(.ui-skel) { background: var(--color-paper); }
 .pv-page canvas { max-width: 100%; background: var(--color-paper); box-shadow: var(--shadow-card); }
 .pv-page.loading canvas, .pv-page.error canvas { width: 100%; max-width: 640px; aspect-ratio: 1 / 1.414; }
 .pv-note { position: absolute; top: 40%; margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--color-surface); font-size: var(--text-sm); }
@@ -544,3 +545,9 @@
 @media (min-width: 761px) and (max-width: 1100px) {
   .subject-grid.mode-read > .col-2 { padding-right: calc(var(--space-4) + var(--rail-width)); }
 }
+
+/* 과목을 여는 동안 (SubjectSkeleton.tsx): 줄의 버튼 자리 · 본문 줄만 회색 상자 */
+.subject-skel .rail-skel { margin: 6px; }
+.subject-skel .read { padding-top: var(--space-2); gap: var(--space-6); }
+/* 출처 쪽을 그리는 동안: 종이 자리(canvas.ui-skel)에 빛만, 읽기 프로그램용 안내는 자리를 차지하지 않게 */
+.pv-wait { position: absolute; }

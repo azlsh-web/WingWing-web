@@ -10,6 +10,7 @@ import { ExternalLink, X } from 'lucide-react';
 import type { Material } from '../../../types/schema';
 import { pageLabel } from '../../../core';
 import { useData } from '../../../data/DataProvider';
+import { Loading } from '../../../ui';
 
 /** 한 번에 그리는 최대 쪽 수 (출처가 넓게 잡혀도 창이 무거워지지 않게) */
 const MAX_PAGES = 8;
@@ -144,8 +145,9 @@ function PageCanvas({ material, page }: { material: Material; page: number }) {
 
   return (
     <figure className={`pv-page ${state}`}>
-      <canvas ref={canvas} aria-label={`${page}쪽`} />
-      {state === 'loading' && <p className="pv-note muted" role="status">{page}쪽 불러오는 중…</p>}
+      {/* 그리는 동안은 쪽 크기 종이 자리에 빛이 지나간다 (글자 안내 대신) */}
+      <canvas ref={canvas} aria-label={`${page}쪽`} className={state === 'loading' ? 'ui-skel' : undefined} />
+      {state === 'loading' && <Loading what={`${page}쪽`} className="pv-wait" />}
       {state === 'error' && <p className="pv-note">{page}쪽을 불러오지 못했어요. 위의 "원본"으로 열어 보세요.</p>}
       <figcaption className="muted">{page}쪽</figcaption>
     </figure>

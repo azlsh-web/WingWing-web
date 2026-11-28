@@ -80,3 +80,10 @@
 @media (max-width: 760px) and (prefers-reduced-motion: reduce) {
   .has-solve.is-phone-flip .subject-grid > :is(.col-2, .col-3) { transition: none; }
 }
+
+/* 과목을 여는 동안: 폰 아래 막대는 세 칸 (☰ · ⚔️ · 📒) */
+@media (max-width: 760px) {
+  .subject-skel .subject-rail { justify-content: space-around; align-items: center; }
+  .subject-skel .rail-skel:nth-child(n + 4) { display: none; }
+  .subject-skel .read { max-width: none; }
+}

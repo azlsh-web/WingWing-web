@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { Button } from '../ui';
+import { Button, Loading, Skel } from '../ui';
 import { navigate } from '../utils/hashRoute';
 import './auth.css';
 
@@ -13,9 +13,9 @@ export default function AdminRoute({ children }: { children: ReactNode }) {
 
   if (loading) {
     return (
-      <div className="auth-page" role="status">
-        <p className="muted">로딩 중...</p>
-      </div>
+      <Loading what="접근 권한" className="auth-page">
+        <Skel w={168} h={20} />
+      </Loading>
     );
   }
   if (!isAuthenticated) return null;

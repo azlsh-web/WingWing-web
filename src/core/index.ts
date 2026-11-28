@@ -1,5 +1,5 @@
 // src/core 공개 계약. UI는 여기서만 가져온다. 시그니처 변경은 Lead 승인 필요.
-export { buildTree, findNode, unitsUnder, unitsInScope, ancestorsOf, comparePosition, scopeChecks, compactScope, toggleScope } from './tree';
+export { buildTree, findNode, unitsUnder, unitsInScope, quizScopeTree, ancestorsOf, comparePosition, scopeChecks, compactScope, toggleScope } from './tree';
 export { positionBetween, positionsBetween } from './position';
 export { contentHash, quizHash } from './hash';
 export { computeMastery, latestResults, quizUnits } from './mastery';
@@ -21,6 +21,8 @@ export type { TextPromptInput, QuizGenMode } from './roundtrip/prompt';
 export * from './term';
 export { unitBlocks, isItemized, quizBlockIds, pageLabel } from './content';
 export type { Piece, Item, UnitBlocks } from './content';
+export { learningFlags, hasExamExclusion, isWholeItemExcluded } from './learningFlags';
+export { withExamQuizzes } from './examQuizzes';
 // 내가 만드는 문제: 뼈대 글·문제.md → 저장할 문제 (core/workflow/mine)
 export { itemKey, myQuizzesFromText, skeletonText } from './workflow/mine';
 // 🪄 v2 만들기: 결과 파일 검사 → 반영 계획 (서버 CLI npm run workflow와 같은 검사기)

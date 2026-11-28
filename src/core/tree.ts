@@ -70,6 +70,22 @@ export function unitsInScope(tree: TreeNode[], scopeIds?: Id[] | null): TreeNode
   return all.filter((u) => wanted.has(u.id));
 }
 
+/** 수업에서 뺀 가지는 하위 항목까지 문제 범위에서 제외한다. */
+export const isDroppedUnit = (node: { label: string }) => /\(수업에서 뺌\)\s*$/.test(node.label);
+
+export function quizScopeTree(tree: TreeNode[], scopeIds: Id[] = []): TreeNode[] {
+  // 장을 다시 반영해 시험 범위 ID가 전부 바뀐 과목도 기존 문제를 열 수 있어야 한다.
+  const knownScope = scopeIds.filter((id) => findNode(tree, id));
+  const allowedUnits = knownScope.length ? new Set(unitsInScope(tree, knownScope).map((node) => node.id)) : undefined;
+  const prune = (nodes: TreeNode[]): TreeNode[] => nodes.flatMap((node) => {
+    if (isDroppedUnit(node)) return [];
+    if (node.kind === 'unit') return !allowedUnits || allowedUnits.has(node.id) ? [node] : [];
+    const children = prune(node.children);
+    return children.length ? [{ ...node, children }] : [];
+  });
+  return prune(tree);
+}
+
 /** 루트부터 해당 노드의 부모까지 (자기 자신 제외). 순환이 있어도 멈춘다. */
 export function ancestorsOf(rows: TreeNodeRow[], id: Id): TreeNodeRow[] {
   const byId = new Map(rows.map((r) => [r.id, r]));

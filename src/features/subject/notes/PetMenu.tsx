@@ -26,7 +26,7 @@ export function SettingsButton({ open, onToggle, className = 'magic-btn' }: { op
 }
 
 /** ⚙️ 설정 패널 (3열): 펫쌤 · 소리 · 출처 쪽 · 글씨 크기 · 계정(앱 셸이 넘김) · 사용법 */
-export function SettingsPanel({ onTheme, petOn, onPetOn, voice, voicesHere, onVoice, showSources, onSources, textScale, onTextScale, onHelp, account }: {
+export function SettingsPanel({ onTheme, petOn, onPetOn, voice, voicesHere, onVoice, showSources, onSources, textScale, onTextScale, quizPaper, onQuizPaper, onHelp, account }: {
   /** 테마를 고르면 계정에 저장 */
   onTheme?: (id: ThemeId) => void;
   /** 펫쌤 켜짐 = 설명 보이기 + 🎧 듣기 */
@@ -36,6 +36,7 @@ export function SettingsPanel({ onTheme, petOn, onPetOn, voice, voicesHere, onVo
   voicesHere: ReadonlySet<PetVoice>; onVoice: (v: PetVoice) => void; showSources: boolean; onSources: (on: boolean) => void;
   /** 글씨 크기 (이 기기) */
   textScale: number; onTextScale: (v: number) => void;
+  quizPaper?: boolean; onQuizPaper?: (on: boolean) => void;
   onHelp: () => void;
   /** 닫기는 ⚙️를 다시 누르거나 바깥을 누른다 — 패널 안에 ✕·제목 줄은 두지 않는다 (사용자 2026-11-26) */
   onClose?: () => void;
@@ -76,6 +77,13 @@ export function SettingsPanel({ onTheme, petOn, onPetOn, voice, voicesHere, onVo
               style={{ fontSize: `${Math.round(12 * s.value)}px` }} onClick={() => onTextScale(s.value)}>{s.label}</button>
           ))}
         </div>
+        {onQuizPaper && <>
+          <hr />
+          <div className="set-onoff">
+            <span><strong>문제 보기</strong></span>
+            <OnOff label="문제 보기" names={['카드', '시험지']} on={!!quizPaper} onChange={onQuizPaper} />
+          </div>
+        </>}
         {account && <><hr /><p className="set-label">계정</p>{account}</>}
         <hr />
         <button className="set-help" onClick={onHelp}><span><strong>❔ 사용법 다시 보기</strong></span></button>

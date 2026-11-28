@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { supabase } from '../config/supabase';
+import { Loading, Skel } from '../ui';
 import { completeAuthCallback } from '../utils/oauthCallback';
 import './auth.css';
 
@@ -18,8 +19,8 @@ export default function AuthCallbackHandler() {
     };
   }, []);
   return (
-    <div className="auth-page">
-      <p role="status">로그인 확인 중...</p>
-    </div>
+    <Loading what="로그인 상태" className="auth-page">
+      <Skel w={168} h={20} />
+    </Loading>
   );
 }

@@ -4,6 +4,8 @@
  * 경고로 두었다가 빠진 채 반영돼 다시 만든 일이 있었다(docs/WORKFLOW.md "교훈").
  * warnings는 반영은 되지만 사람이 볼 것(출처 쪽 없음 등). 실행 기록에 그대로 남긴다.
  */
+import { isDroppedUnit } from '../tree';
+import { hasExamExclusion, isWholeItemExcluded } from '../learningFlags';
 import { EMPHASIS_FILE, PET_FILES, allItems, sameLabel, type WfHeading, type WfOutline, type WfProblem, type WfQuiz, type WfSource, type WfSupplement } from './format';
 
 export type WfConfig = {
@@ -69,6 +71,13 @@ export function checkResult(r: WfParsed, cfg: WfConfig): WfReport {
   });
 
   const items = allItems(r.chapters);
+  const excluded = new Set(items.filter(({ item }) => isWholeItemExcluded(item.markdown)).map(({ item }) => item.key));
+  const markDropped = (heading: WfHeading, inherited: boolean) => {
+    const dropped = inherited || isDroppedUnit(heading);
+    if (dropped) heading.items.forEach(({ key }) => excluded.add(key));
+    heading.children.forEach((child) => markDropped(child, dropped));
+  };
+  r.chapters.forEach((chapter) => markDropped(chapter, false));
 
   // 2026-11-14 교훈: 노트의 소주제 문장(> …)을 담을 자리가 없어 빠지거나 항목 첫 줄에 섞였다 → 묶음이 하나라도 빠지면 반영을 막는다
   if (cfg.outline?.length) {
@@ -122,6 +131,10 @@ export function checkResult(r: WfParsed, cfg: WfConfig): WfReport {
   const coveredBy: Record<string, Set<string>> = { ox: new Set(), mc3: new Set(), mc5: new Set() };
   const byFormat: Record<string, number> = {};
   for (const q of r.quizzes) {
+    if (hasExamExclusion(q.question) || q.keys.some((key) => excluded.has(key))) {
+      err('문제.md', q.line, '시험 제외 범위를 묻는 문제는 빼 주세요.');
+      continue;
+    }
     byFormat[q.format] = (byFormat[q.format] ?? 0) + 1;
     if (!q.keys.length) err('문제.md', q.line, '묻는 항목 키가 없어요');
     q.keys.forEach((k) => (keys.has(k) ? (covered.add(k), coveredBy[q.format]!.add(k)) : err('문제.md', q.line, `없는 항목 ${k}`)));
@@ -142,7 +155,6 @@ export function checkResult(r: WfParsed, cfg: WfConfig): WfReport {
     if (q.format === 'mc5' && !q.explanation) warn('문제.md', q.line, '5지에는 전체 해설(해설:)이 있어야 해요 — 정답 근거와 선지를 가르는 기준을 써 주세요');
     checkFigures('문제.md', q.line, q.question);
   }
-  // 항목마다 OX·3지·5지가 하나씩 있어야 ⚔️에서 어느 유형을 골라도 모든 항목이 나온다
   // 쌤이 하나라도 있으면 세 쌤 다 있어야 한다 — 누구를 골라도 모든 항목을 공부할 수 있게
   const voices = new Set<string>(r.supplements.filter((x) => x.style !== 'emphasis').map((x) => x.voice ?? ''));
   if ([...voices].some(Boolean)) for (const v of Object.keys(PET_FILES)) voices.add(v);
@@ -183,6 +195,7 @@ export function checkResult(r: WfParsed, cfg: WfConfig): WfReport {
   }
 
   for (const { item } of items) {
+    if (excluded.has(item.key)) continue;
     const missing = (['ox', 'mc3', 'mc5'] as const).filter((f) => !coveredBy[f]!.has(item.key));
     // 2026-11-13 교훈: 유형이 빠지면 ⚔️ 유형 고르기에서 그 항목이 안 나온다 → 반영을 막는다
     if (missing.length && r.quizzes.length) err('문제.md', item.line, `항목 ${item.key}에 ${missing.join('·')} 문제가 없어요`);

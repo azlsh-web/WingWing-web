@@ -5,7 +5,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Search, Star } from 'lucide-react';
 import type { QuizFilter } from '../../../app/contracts';
-import { lastResult, quizBlockIds, quizBuckets, solvesOf, tallySolves, unitsInScope, buildTree } from '../../../core';
+import { lastResult, quizBlockIds, quizBuckets, solvesOf, tallySolves } from '../../../core';
 import { useData, usePatchSnapshot } from '../../../data/DataProvider';
 import { DEFAULT_VOICE, type Id, type Quiz, type QuizAttempt, type QuizFormat, type SubjectSnapshot } from '../../../types/schema';
 import { Button, Markdown, NodeLabel, useToast } from '../../../ui';
@@ -15,7 +15,8 @@ import { useSubjectView } from '../notes/view';
 import './QuizPanel.css';
 import { CloseIcon, ReportIcon } from './SolveIcons';
 import { useSolveFocus } from './useSolveFocus';
-import { byCreation } from './books';
+import { QuizPaper } from './QuizPaper';
+import { quizOrder } from './quizOrder';
 import { getBgm, playSfx, setBgm } from '../sound/audio';
 import { allowScroll, keepScroll, nearestBox } from '../notes/scrollKeeper';
 
@@ -36,6 +37,7 @@ type Props = {
   onEnded?: (ended: boolean) => void;
   /** × 나가기 — 묻지 않고 바로 */
   onClose?: () => void;
+  paper?: { visible: boolean; onChange: (visible: boolean) => void };
   /** 📒 목록에서 고른 문제들 — 이 순서 그대로 푼다 */
   onlyIds?: Id[];
   urls: Map<string, string>; format?: QuizFormat | null;
@@ -48,6 +50,7 @@ type Props = {
   onLook?: (blockId: Id) => void;
   /** 오픈북이면 개념을 보며 푼다 — 가리지도, 컨닝하지도 않는다 */
   openBook?: boolean;
+  shuffle?: boolean;
   /** 바깥(PC 가린 개념의 컨닝 제안 [보기])에서 컨닝을 시작할 때마다 1씩 늘어난다 */
   peekNow?: number;
   /** 지금 문제에서 컨닝할 수 있으면 남은 횟수, 아니면(풀었거나 오픈북) null — 컨닝 제안에 쓴다 */
@@ -87,7 +90,7 @@ function gap(el: Element, to: Element) {
 /** 버튼이 펫쌤을 삼키거나 내보낼 때 꿀꺽 */
 const gulp = (b: Element | undefined) => b?.animate([{ transform: 'none' }, { transform: 'scale(1.08)', offset: .4 }, { transform: 'none' }], { duration: 300, easing: 'ease-out' });
 
-export function QuizPanel({ snap, unitIds, initialFilter, onCurrent, onEnded, onClose, onlyIds, urls, format, inSet, onPeek, onConcept, onLook, openBook = false, peekNow = 0, onPeekLeft, resume, onProgress, flipButton }: Props) {
+export function QuizPanel({ snap, unitIds, initialFilter, onCurrent, onEnded, onClose, paper, onlyIds, urls, format, inSet, onPeek, onConcept, onLook, openBook = false, shuffle = false, peekNow = 0, onPeekLeft, resume, onProgress, flipButton }: Props) {
   const panel = useSolveFocus();
   const port = useData();
   const patchSnap = usePatchSnapshot();
@@ -111,9 +114,7 @@ export function QuizPanel({ snap, unitIds, initialFilter, onCurrent, onEnded, on
     // '안 푼'도 문제집 전체를 가져오고 첫 안 푼 문제에서 시작한다 — 푼 문제를 잘라내면 순서·위치가 매번 달라진다
     const ids = new Set((f === 'all' || f === 'unsolved' ? [...b.unsolved, ...b.wrong, ...b.correct] : b[f]).map((q) => q.id));
     const quizzes = snap.quizzes.filter((q) => ids.has(q.id) && !q.retired);
-    if (inSet) return quizzes.sort(byCreation).map((q) => q.id);
-    const rank = new Map(unitsInScope(buildTree(snap.nodes)).map((u, i) => [u.id, i]));
-    return quizzes.sort((a, b) => (rank.get(a.nodeId) ?? 0) - (rank.get(b.nodeId) ?? 0)).map((q) => q.id);
+    return quizOrder(snap, quizzes, shuffle);
   });
   const [sessions, setSessions] = useState<Record<Id, Session>>(() => Object.fromEntries(order.map((id) => [id, fresh()])));
   const [localAttempts, setLocalAttempts] = useState<QuizAttempt[]>([]);
@@ -146,13 +147,15 @@ export function QuizPanel({ snap, unitIds, initialFilter, onCurrent, onEnded, on
   const showAll = correct || answered || !!session?.reveal;
   const peek = peekUntil > 0 && !!quiz && !ended;
   const currentId = quiz?.id;
-  const activeQuiz = ended ? undefined : quiz;
+  const paperVisible = !!paper?.visible;
+  const [paperStarted, setPaperStarted] = useState(!paperVisible);
+  const activeQuiz = ended || paperVisible ? undefined : quiz;
   const onCurrentRef = useRef(onCurrent);
   useEffect(() => { onCurrentRef.current = onCurrent; });
   // 정답이 공개되면(맞히든 틀리든, 단답은 답 비교) 개념을 다시 보여 준다 — 그 문제가 묻는 항목을 비춘 채로
   useEffect(() => { onCurrentRef.current?.(activeQuiz, showAll); }, [activeQuiz, showAll]);
   useEffect(() => () => onCurrentRef.current?.(undefined, false), []);
-  const over = ended || !quiz;
+  const over = !paperVisible && (ended || !quiz);
   useEffect(() => { onEnded?.(over); }, [onEnded, over]);
   const onPeekRef = useRef(onPeek);
   useEffect(() => { onPeekRef.current = onPeek; });
@@ -165,19 +168,19 @@ export function QuizPanel({ snap, unitIds, initialFilter, onCurrent, onEnded, on
   const progress = useRef(onProgress);
   useEffect(() => { progress.current = onProgress; });
   const nowId = ended ? null : quiz?.id ?? null;
-  useEffect(() => { progress.current?.(order, nowId); }, [order, nowId]);
+  useEffect(() => { if (paperStarted) progress.current?.(order, nowId); }, [order, nowId, paperStarted]);
   const turning = !!turn;
   // 풀이 칸도 보던 자리는 손이나 누른 이동만 바꾼다 (notes/scrollKeeper.ts — 태블릿에서 올린 자리가 되돌아가던 것)
   useEffect(() => {
     const el = body.current;
     return el ? keepScroll(el, { box: nearestBox, block: '*' }) : undefined;
-  }, []);
+  }, [paperVisible]);
   useEffect(() => {
-    if (turning) return;
+    if (turning || paperVisible) return;
     allowScroll(); // 새 문제는 맨 위부터 — 지킴이가 되돌리지 않게
     body.current?.scrollTo({ top: 0 });
     (question.current ?? body.current?.querySelector<HTMLElement>('.solve-end'))?.focus({ preventScroll: true });
-  }, [currentId, ended, turning]);
+  }, [currentId, ended, turning, paperVisible]);
 
   // 단원 넘김 한 단계씩. 그리기 전에 움직임을 걸어야 펫쌤·점이 한 번 번쩍 보이지 않는다
   useLayoutEffect(() => {
@@ -314,7 +317,22 @@ export function QuizPanel({ snap, unitIds, initialFilter, onCurrent, onEnded, on
   const starredIds = new Set(snap.quizStates.filter((s) => s.bookmarked).map((s) => s.quizId));
   const starredNow = quizzes.filter((q) => starredIds.has(q.id));
   const leave = () => { setPeekUntil(0); (onConcept ?? onClose)?.(); };
-  const exit = () => { setPeekUntil(0); onClose?.(); };
+  const exit = () => {
+    setPeekUntil(0);
+    if (paper) {
+      setTurn(null);
+      paper.onChange(true);
+    } else onClose?.();
+  };
+  if (paperVisible && paper) return (
+    <QuizPaper quizzes={quizzes} snap={snap} urls={urls} currentId={paperStarted ? quiz?.id : undefined} onClose={onClose}
+      onOpen={(index) => {
+        setAt(index);
+        setEnded(false);
+        setPaperStarted(true);
+        paper.onChange(false);
+      }} />
+  );
   const peeksLeft = session?.peeksLeft ?? 0;
   const tally = tallySolves(attempts, Object.values(sessions).map((s) => s.solveId));
   const unitQuestions = quizzes.filter((q) => q.nodeId === quiz?.nodeId);
@@ -327,7 +345,7 @@ export function QuizPanel({ snap, unitIds, initialFilter, onCurrent, onEnded, on
     {/* 1행: 지금 문제의 단원 · 몇 번째 ··· 신고 · 별표 · 나가기 (유형·문제집·범위 이름은 고를 때 이미 봤으니 다시 쓰지 않는다).
         끝 화면엔 이 줄이 없다 — 나가기는 [개념으로]가 대신한다 (사용자 2026-11-27) */}
     {!over && quiz && <header className="solve-progress">
-      <div className="solve-heading"><span className="solve-where">{snap.nodes.find((n) => n.id === quiz.nodeId)?.label}</span><span className="solve-count">{at + 1} / {quizzes.length}</span><span className="solve-heading-gap" />{flipButton}<CardTools key={quiz.id} quiz={quiz} snap={snap} />{onClose && <Button size="small" variant="ghost" onClick={exit} aria-label="나가기" title="나가기"><CloseIcon /></Button>}</div>
+      <div className="solve-heading"><span className="solve-where">{snap.nodes.find((n) => n.id === quiz.nodeId)?.label}</span><span className="solve-count">{at + 1} / {quizzes.length}</span><span className="solve-heading-gap" />{flipButton}<CardTools key={quiz.id} quiz={quiz} snap={snap} />{onClose && <Button size="small" variant="ghost" onClick={exit} aria-label={paper ? "시험지로 돌아가기" : "나가기"} title={paper ? "시험지로 돌아가기" : "나가기"}><CloseIcon /></Button>}</div>
     </header>}
     <div className={`solve-body ${turn ? 'is-hold' : ''}`} ref={body} inert={turn ? true : undefined}>
       {ended || !quiz || !session ? <div className="solve-end" tabIndex={-1}>
@@ -336,7 +354,7 @@ export function QuizPanel({ snap, unitIds, initialFilter, onCurrent, onEnded, on
         {!quizzes.length && <p className="muted">이 묶음에는 문제가 없어요.</p>}
         {/* [X 다시] [★ 다시] [전체 다시] / [개념으로] (설계 지도 F5 끝) */}
         <div className="qp-row"><Button disabled={!wrongNow.length} onClick={() => retry(wrongNow)}>X 다시</Button><Button disabled={!starredNow.length} onClick={() => retry(starredNow)}>★ 다시</Button><Button disabled={!quizzes.length} onClick={() => retry(quizzes)}>전체 다시</Button></div>
-        <Button variant="primary" onClick={leave}>개념으로</Button>
+        <Button variant="primary" onClick={paper ? exit : leave}>{paper ? "시험지로 돌아가기" : "개념으로"}</Button>
       </div> : <article className="solve-card" key={quiz.id}>
         {quiz.assetKey && <MediaList keys={[quiz.assetKey]} assets={snap.assets} urls={urls} />}
         <div className="solve-question" ref={question} tabIndex={-1}><Markdown markdown={quiz.question} resolveAsset={(k) => urls.get(k)} /></div>

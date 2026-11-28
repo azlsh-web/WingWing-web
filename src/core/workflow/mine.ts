@@ -4,6 +4,7 @@
  */
 import type { ContentBlock, Id, MyQuizInput } from '../../types/schema';
 import { quizHash } from '../hash';
+import { hasExamExclusion } from '../learningFlags';
 import { parseQuizzes, type WfProblem } from './format';
 
 const CHOICES = { ox: 2, mc3: 3, mc5: 5 } as const;
@@ -29,6 +30,7 @@ export function myQuizzesFromText(text: string, items: Pick<ContentBlock, 'id'>[
   const out: MyQuizInput[] = [];
   if (!quizzes.length && !problems.length) err(1, '문제가 없어요. "Q ox | 키" 줄로 시작해야 해요');
   for (const q of quizzes) {
+    if (hasExamExclusion(q.question)) { err(q.line, '시험 제외 범위를 묻는 문제는 빼 주세요.'); continue; }
     const bad = q.keys.filter((k) => !byKey.has(k));
     if (!q.keys.length || bad.length) { err(q.line, bad.length ? `범위에 없는 항목 ${bad.join(', ')}` : '묻는 항목 키가 없어요'); continue; }
     if (q.choices.length !== CHOICES[q.format]) { err(q.line, `${q.format}는 선지가 ${CHOICES[q.format]}개여야 해요`); continue; }
