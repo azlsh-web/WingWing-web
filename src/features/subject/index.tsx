@@ -442,7 +442,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     </Button>
   ) : undefined;
   // 개념 읽기 전용 + 빛 펜 = 컨닝 10초 동안만 (펫쌤 컨닝 · PC 가린 개념 [보기] 둘 다 peek). 켜고 끄는 곳은 여기 하나(SubjectViewContext의 readOnly).
-  // 그 밖의 풀이 중엔 펜툴 · 포스트잇이 평소대로 (사용자 2026-11-27: "컨닝 때만, 평소에는 펜툴 잘 돼야지"). 빈칸(셀로판지 판)은 읽기 전용을 쓰지 않는다 — 판 밖 펜툴 · 포스트잇 · 테마 놀이는 그대로
+  // 개념을 볼 수 있는 풀이 화면에는 저장한 표시와 포스트잇이 보인다.
   const readOnly = solving && !!peek;
   // 빛 펜은 개념이 보일 때만 (폰 문제만 · PC 끝 화면엔 개념이 없다 — 컨닝 중엔 보통 보인다)
   const lightPen = readOnly && !veiled && !quizOnly && mode !== 'quiz-end';
@@ -453,6 +453,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const closeSheet = () => { if (sheetOpen) setSide(NONE); };
   const reading = !split && !notes && tree.length > 0;
   const toolsShown = !split && (!phone || !tocOpen) && !sheetOpen && !settingsOpen;
+  const penShown = reading && toolsShown;
 
   const help = () => { setSettingsOpen(false); endCello(); exitNotes(); leave(); setTouring(true); };
   const settingsPanel = (
@@ -521,8 +522,6 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const homeButton = <button type="button" className="rail-btn" onClick={onHome} aria-label="홈으로" title="홈으로"><Home size={20} aria-hidden /></button>;
   const settingsButton = <SettingsButton className="rail-btn" open={settingsOpen}
     onToggle={() => { setTocOpen(false); if (!settingsOpen) closeSheet(); setSettingsOpen(!settingsOpen); }} />;
-  const penShown = tree.length > 0 && !notesList && !readOnly && !veiled && !paper && mode !== 'quiz-end'
-    && !quizOnly && (!phoneFlip || conceptFace) && !sheetOpen && !settingsOpen && (!phone || !tocOpen);
   const rail = <Rail tocOpen={tocOpen} leading={phone ? undefined : homeButton}
     onToc={() => { setSettingsOpen(false); if (!tocOpen) closeSheet(); setTocOpen(!tocOpen); }}
     tools={!phone && penShown ? <div ref={setPenHost} /> : undefined}
@@ -616,9 +615,9 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
           <ResumeFloat subjectId={snap.subject.id} format={latest.f} quizId={latest.r.quizId} where={scopeName(tree, latest.r.scopeIds, snap.subject.name)}
             at={latest.at} total={latest.total} onGo={() => resumeRun(latest.f)} />
         </div>}
-        {(toolsShown || (phone && penShown)) && <div className="float-corner" role="group" aria-label={notesList ? '오답노트 도구' : '개념 도구'}>
+        {toolsShown && <div className="float-corner" role="group" aria-label={notes ? '오답노트 도구' : '개념 도구'}>
           {phone && penShown && <div className="phone-pen-slot" ref={setPenHost} />}
-          {toolsShown && (notes ? <div className="workbook-formats" role="group" aria-label="문제 유형">
+          {notes ? <div className="workbook-formats" role="group" aria-label="문제 유형">
             {RAIL_FORMATS.map((format) => {
               const selected = notes.formats.includes(format);
               return <button key={format} type="button" className={`listen-main ${selected ? 'on' : ''}`}
@@ -634,8 +633,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
               aria-pressed={cello} title="셀로판지" onClick={() => setCello(!cello)}>
               <img className="rail-img" src={cello ? '/icons/blank-on.svg' : '/icons/blank-off.svg'} alt="" />
             </button>}
-          </>)}
-          {toolsShown && !phone && viewToggle}
+          </>}
+          {!phone && viewToggle}
         </div>}
         {peekClock}
         {/* 폰에서는 개념과 풀이가 같은 칸을 써서 전환 중에도 풀이를 유지한다. */}

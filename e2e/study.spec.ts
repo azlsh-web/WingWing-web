@@ -139,7 +139,7 @@ test('목차 버튼으로 열고 닫거나 왼쪽 도구를 골라도 PC 개념�
   const reading = page.locator('main.col-2 .read');
   const toolBar = rail(page);
   const toggle = toolBar.getByRole('button', { name: '목차' });
-  await expect(toolBar.getByRole('button')).toHaveCount(isMobile ? 2 : 3);
+  await expect(toolBar.getByRole('button')).toHaveCount(isMobile ? 2 : 8);
   await expect(toolBar.getByRole('button', { name: /개념\s*오답노트/ })).toHaveCount(isMobile ? 1 : 0);
   if (isMobile) {
     const floating = page.getByRole('group', { name: '개념 도구' });
@@ -342,7 +342,7 @@ const litPixels = (page: Page) => page.evaluate(() => {
   return n;
 });
 
-test('컨닝 10초 동안 개념은 읽기만 — 펜툴 · 포스트잇 대신 빛 펜(잠깐 빛나다 사라짐), 컨닝이 끝나면 펜툴이 평소대로', async ({ page, isMobile }) => {
+test('컨닝 10초 동안 빛 펜을 쓰고, 채점 뒤 개념에서는 저장한 표시를 볼 수 있다', async ({ page, isMobile }) => {
   await openSubject(page);
   const pick = await openOxBuckets(page);
   await pick.getByRole('button', { name: /^모두\s*6$/ }).click();
@@ -458,15 +458,13 @@ test('컨닝 10초 동안 개념은 읽기만 — 펜툴 · 포스트잇 대신 
   await expect(page.locator('.light-pen')).toHaveCount(0);
   await expect(concept.locator('.read.read-only')).toHaveCount(0);
   await expect(concept).not.toHaveAttribute('data-no-theme-play');
-  // 채점 뒤 다시 보이는 개념에서는 왼쪽 펜툴을 사용할 수 있다.
+  // 채점 뒤에도 풀이 화면이므로 펜툴이 숨겨져 있다.
   await page.getByRole('button', { name: 'O', exact: true }).click();
   await expect(concept.locator('.unit-rail').first()).toBeAttached();
-  if (!isMobile) {
-    await expect(page.getByRole('toolbar', { name: '펜툴' })).toBeVisible();
-  }
+  await expect(page.getByRole('toolbar', { name: '펜툴' })).toHaveCount(0);
 });
 
-test('컨닝 끝 시각이 지나면 풀이 판이 컨닝을 못 지워도 읽기 전용이 풀린다 — 펜툴 · 포스트잇 · 테마 놀이가 돌아온다', async ({ page }) => {
+test('컨닝 끝 시각이 지나면 풀이 판이 컨닝을 못 지워도 읽기 전용이 풀린다', async ({ page }) => {
   test.setTimeout(60_000);
   // 풀이 판의 컨닝 끝 타이머(10초)를 한 번 삼켜 peek이 남은 상태를 만든다 (C11이 본 "읽기 전용이 남는" 길)
   await page.addInitScript(() => {
@@ -496,7 +494,7 @@ test('컨닝 끝 시각이 지나면 풀이 판이 컨닝을 못 지워도 읽�
   await expect(page.locator('.solve.is-peeking')).toHaveCount(1);
   await expect(concept).not.toHaveAttribute('data-no-theme-play');
   await expect(page.locator('.light-pen')).toHaveCount(0);
-  // 채점하면 다시 보이는 개념에 펜툴(✏️🕘 줄) · 포스트잇 층이 돌아와 있다
+  // 채점하면 풀이 중에 볼 수 있는 개념과 포스트잇이 다시 보인다.
   await page.getByRole('button', { name: 'O', exact: true }).click();
   await expect(concept.locator('.unit-rail').first()).toBeAttached();
   await expect(concept.locator('.note-layer').first()).toBeAttached();
@@ -1026,6 +1024,36 @@ test.describe('개념 펜툴', () => {
   const pen = (page: Page) => page.getByRole('toolbar', { name: '펜툴' });
   const count = (page: Page, name: string) => page.evaluate((key) => CSS.highlights.get(key)?.size ?? 0, name);
   const tapAt = (page: Page, mobile: boolean, x: number, y: number) => mobile ? page.touchscreen.tap(x, y) : page.mouse.click(x, y);
+
+  test('기본 개념 화면에서만 펜툴을 표시하고 작동시킨다', async ({ page, isMobile }) => {
+    await openSubject(page);
+    const toolbar = pen(page);
+    const reading = page.locator('main.col-2 .read');
+    if (!isMobile) await expect(rail(page).getByRole('toolbar', { name: '펜툴' })).toBeVisible();
+    await toolbar.getByRole('button', { name: '포스트잇', exact: true }).click();
+    await expect(reading).toHaveAttribute('data-pen-mode', 'note');
+
+    await openWorkbook(page);
+    await expect(toolbar).toHaveCount(0);
+    await expect(reading).not.toHaveAttribute('data-pen-mode');
+    await viewToggle(page).click();
+    await expect(toolbar).toBeVisible();
+
+    const pick = await openOxBuckets(page);
+    await pick.getByRole('button', { name: /^모두\s*6$/ }).click();
+    const book = page.getByRole('dialog', { name: '도전!' }).getByRole('switch', { name: /^풀이 방식/ });
+    if (await book.getAttribute('aria-checked') !== 'true') await book.click();
+    await startFromPopup(page);
+    if (isMobile) await page.getByRole('button', { name: /개념 보기 \(카드 뒤집기\)/ }).click();
+    await expect(reading.locator('.read-box').first()).toBeVisible();
+    await expect(toolbar).toHaveCount(0);
+    await expect(reading).not.toHaveAttribute('data-pen-mode');
+    await expect(page.locator('.pen-cursor')).toHaveCount(0);
+
+    if (isMobile) await page.getByRole('button', { name: /문제로 돌아가기/ }).click();
+    await page.getByRole('button', { name: '나가기', exact: true }).click();
+    await expect(toolbar).toBeVisible();
+  });
 
   test('색을 골라 밑줄과 형광펜을 끌어 칠하고 지운다', async ({ page, isMobile }) => {
     await openSubject(page);
