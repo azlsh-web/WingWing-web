@@ -428,8 +428,9 @@
 
 /* ➕ 내 문제 만들기 */
 .mq-tabs { display: flex; gap: var(--space-1); }
-.mq-tabs button { flex: 1; padding: var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); color: inherit; font: inherit; cursor: pointer; }
-.mq-tabs button.on { border-color: var(--color-accent); background: var(--color-accent-soft); }
+/* 버튼 테두리 없음 — 켜진 탭은 옅은 바탕 + 강조 글자색 */
+.mq-tabs button { flex: 1; padding: var(--space-2); border: 0; border-radius: var(--radius); background: var(--color-surface); color: inherit; font: inherit; cursor: pointer; }
+.mq-tabs button.on { background: var(--color-accent-soft); color: var(--color-accent); }
 .mq-body { display: grid; gap: var(--space-3); }
 .mq-steps { margin: 0; padding-left: 1.2em; display: grid; gap: var(--space-3); }
 .mq-steps li { display: grid; gap: var(--space-2); }
