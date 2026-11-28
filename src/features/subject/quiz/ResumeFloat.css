@@ -19,3 +19,7 @@
 .resume-float-play { color: var(--color-accent); }
 .resume-float-where { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); }
 .resume-float-go > b { flex: none; font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+/* PC: 글 칸이 화면 가운데라, 알림은 글 칸 왼쪽 빈자리까지만 넓어진다(범위 이름이 줄어든다) — 좁은 PC에선 겹칠 수 있지만 ×로 닫힌다 */
+@media (min-width: 761px) {
+  .resume-float { max-width: max(160px, min(320px, calc(50vw - var(--col2-max) / 2 - var(--rail-width) - var(--space-8)))); }
+}
