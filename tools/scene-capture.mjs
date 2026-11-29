@@ -42,9 +42,9 @@ await skip();
 // 홈에서 과목 열기: 카드 본문(.hs-open). 지난번 보던 단원부터 열린다
 const openSubject=async()=>{ await click(q('.hs-open')||byLabel(/학습 시작/),1500); await sl(1200); await skip(); };
 const rail=(re)=>byLabel(re,q('nav[aria-label="학습 도구"]'));
-const openNotes=async()=>{ await click(q('.study-view-toggle'),900); };
+const openNotes=async()=>{ await click(byText('오답노트','button',q('.study-view-toggle')),900); };
 const openScope=async()=>{ await click(q('.wb-all'),900); };
-const onlyOx=async()=>{ for(const b of qa('.workbook-formats button[aria-pressed="true"]')) if(b.getAttribute('aria-label')!=='OX') await click(b,300); };
+const onlyOx=async()=>{ for(const b of qa('.workbook-formats button[aria-pressed="true"]')) if(b.textContent.trim()!=='OX') await click(b,300); };
 // OX만 선택 → 범위 → 문제집 선택
 const toRange=async()=>{ await openNotes(); await onlyOx(); await openScope(); const panel=q('.np'); const all=byText('모두 선택','button',panel); if(all&&!all.disabled) await click(all,400); await click(byText('문제집 선택','button',panel),700); };
 const toBuckets=async()=>{ await toRange(); await click(q('.fp-next'),700); await click(q('.fp-book-btn'),800); }; // 첫 문제집(이름은 과목마다 — 'WingWing I' 등)

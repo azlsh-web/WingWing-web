@@ -12,10 +12,10 @@ import './PenTool.css';
 
 type Tool = MarkStyle | 'note' | 'erase';
 const TOOLS = [
-  { id: 'underline', label: '밑줄', hint: '글자를 드래그하면 밑줄을 그을 범위가 보여요.', icon: Underline, cursor: PenLine },
-  { id: 'highlight', label: '형광펜', hint: '개념 글자를 드래그해 형광펜을 칠해요.', icon: Highlighter, cursor: Highlighter },
-  { id: 'note', label: '포스트잇', hint: '개념 박스에서 붙일 위치를 눌러요.', icon: StickyNote, cursor: StickyNote },
-  { id: 'erase', label: '지우개', hint: '지울 밑줄이나 형광펜 위를 누르거나 드래그해요.', icon: Eraser, cursor: Eraser },
+  { id: 'underline', label: '밑줄', icon: Underline, cursor: PenLine },
+  { id: 'highlight', label: '형광펜', icon: Highlighter, cursor: Highlighter },
+  { id: 'note', label: '포스트잇', icon: StickyNote, cursor: StickyNote },
+  { id: 'erase', label: '지우개', icon: Eraser, cursor: Eraser },
 ] as const;
 const COLOR_KEY = 'wingwing:pen-color';
 const PREVIEW = 'pen-preview';
@@ -346,16 +346,13 @@ export function PenTool({ root, snap, host, onPostit }: {
             <span className="pen-swatch" aria-hidden />
           </button>)}
         </div>}
-        {TOOLS.map(({ id, label, hint, icon: Icon }) => {
+        {TOOLS.map(({ id, label, icon: Icon }) => {
           const disabled = isPaint(id) && !paintAllowed;
           return <button type="button" key={id} data-pen-tool={id} aria-label={label} aria-pressed={active === id} disabled={disabled}
-            title={disabled ? '이 화면에서는 개념에 색을 칠할 수 없어요.' : hint}
             onClick={() => { setPalette(false); setTool(tool === id ? null : id); }}>
             <Icon size={20} aria-hidden />
           </button>;
         })}
-        <span className="sr-only" role="status">{selected?.hint}</span>
-        {selected && !palette && <span className="pen-hint" aria-hidden>{selected.hint}</span>}
       </div>, host)}
     {CursorIcon && createPortal(
       <span ref={cursor} className="pen-cursor" data-pen-color={color} data-pen-tool={active} hidden aria-hidden>

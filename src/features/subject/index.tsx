@@ -1,10 +1,10 @@
 /** 과목 화면: 탐색과 설정은 왼쪽 줄, 공부 도구는 현재 보기의 오른쪽 아래에 둔다. */
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { BookOpen, Headphones, Home, RotateCw } from 'lucide-react';
+import { BookOpen, Check, Headphones, Home, RotateCw } from 'lucide-react';
 import type { QuizFilter, SubjectScreenProps } from '../../app/contracts';
 import { ancestorsOf, buildTree, computeMastery, currentExam, findNode, noteFilters, quizBlockIds, quizScopeTree, unitsInScope, withExamQuizzes, type NoteFilter } from '../../core';
 import { useAssetUrls, useData, useSubjectSnapshot } from '../../data/DataProvider';
-import { isPetVoice, type Id, type PetVoice, type Quiz, type TreeNode } from '../../types/schema';
+import { isPetVoice, QUIZ_FORMAT_LABEL, type Id, type PetVoice, type Quiz, type TreeNode } from '../../types/schema';
 import { Button } from '../../ui';
 import { MagicSkeleton, SubjectSkeleton } from './SubjectSkeleton';
 import { Workbook } from './quiz/Workbook';
@@ -451,8 +451,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const sheetOpen = picking;
   const closeSheet = () => { if (sheetOpen) setSide(NONE); };
   const reading = !split && !notes && tree.length > 0;
-  const toolsShown = !split && (!phone || !tocOpen) && !sheetOpen && !settingsOpen;
-  const penShown = reading && toolsShown;
+  const toolsShown = !split && (!phone || !tocOpen) && !sheetOpen;
+  const penShown = reading && toolsShown && !settingsOpen;
 
   const help = () => { setSettingsOpen(false); endCello(); exitNotes(); leave(); setTouring(true); };
   const settingsPanel = (
@@ -509,12 +509,11 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     leave();
     setNotes({ scopeIds: [], filter: 'wrong', formats: [...RAIL_FORMATS] });
   };
-  const toggleNotesFormat = (format: RailFormat | null) => {
+  const toggleNotesFormat = (format: RailFormat) => {
     setNotes((current) => {
       if (!current) return current;
-      const selected = format != null && current.formats.includes(format);
-      if (format == null || (selected && current.formats.length === 1)) return { ...current, formats: [...RAIL_FORMATS] };
-      if (current.formats.length === RAIL_FORMATS.length) return { ...current, formats: [format] };
+      const selected = current.formats.includes(format);
+      if (selected && current.formats.length === 1) return current;
       const formats = RAIL_FORMATS.filter((f) => f === format ? !selected : current.formats.includes(f));
       return { ...current, formats };
     });
@@ -617,20 +616,28 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
         {/* 📒 오답노트 목록: 개념 칸 자리. 풀이를 열면 감춰 두었다가(스크롤 그대로) ×로 돌아온다 */}
         {notes && <section className={`col col-2 col-scroll notes-pane ${!notesList ? 'away' : ''}`} inert={!notesList || undefined} aria-label="오답노트">
           <Workbook snap={snap} units={notesUnits} title={scopeName(tree, notes.scopeIds.length ? notes.scopeIds : tree.map((n) => n.id), snap.subject.name)} me={me}
-            formats={notes.formats} onToggleFormat={toggleNotesFormat} filter={notes.filter} onFilter={(f) => setNotes({ ...notes, filter: f })}
+            formats={notes.formats} filter={notes.filter} onFilter={(f) => setNotes({ ...notes, filter: f })}
             openBook={notesOpenBook} onOpenBook={pickNotesBook} onSolve={solveNotes} onPickScope={openNotesPick} />
         </section>}
-        {toolsShown && latest && <div className="resume-corner">
+        {toolsShown && !settingsOpen && latest && <div className="resume-corner">
           <ResumeFloat subjectId={snap.subject.id} format={latest.f} quizId={latest.r.quizId} where={scopeName(tree, latest.r.scopeIds, snap.subject.name)}
             at={latest.at} total={latest.total} onGo={() => resumeRun(latest.f)} />
         </div>}
-        {toolsShown && (!notes || !phone) && <div className="float-corner" role="group" aria-label={notes ? '오답노트 도구' : '개념 도구'}>
+        {toolsShown && <div className="float-corner" role="group" aria-label={notes ? '오답노트 도구' : '개념 도구'}>
           {phone && penShown && <div className="phone-pen-slot" ref={setPenHost} />}
-          {!notes && <>
+          {notes ? <div className="workbook-formats" role="group" aria-label="문제 유형">
+            {RAIL_FORMATS.map((format) => {
+              const selected = notes.formats.includes(format);
+              return <button key={format} type="button" aria-pressed={selected}
+                disabled={selected && notes.formats.length === 1} onClick={() => toggleNotesFormat(format)}>
+                <Check size={14} aria-hidden /> {QUIZ_FORMAT_LABEL[format]}
+              </button>;
+            })}
+          </div> : <>
             {reading && showNotes && <span className="study-listen-slot" ref={setListenHost} />}
             {reading && !showNotes && <button type="button" className="listen-main" disabled aria-label="듣기" title="설정에서 펫쌤을 켜면 들을 수 있어요"><Headphones size={20} aria-hidden /></button>}
             {reading && <button type="button" data-tour="cello" className={`listen-main ${cello ? 'on' : ''}`} aria-label="셀로판지"
-              aria-pressed={cello} title="셀로판지" onClick={() => setCello(!cello)}>
+              aria-pressed={cello} title="셀로판지" onClick={() => { if (phone) setSettingsOpen(false); setCello(!cello); }}>
               <img className="rail-img" src={cello ? '/icons/blank-on.svg' : '/icons/blank-off.svg'} alt="" />
             </button>}
           </>}

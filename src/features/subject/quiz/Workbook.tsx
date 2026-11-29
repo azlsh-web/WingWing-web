@@ -6,24 +6,22 @@ import { NOTE_FILTERS, noteFilters, solveHistory, type NoteFilter } from '../../
 import type { Id, Quiz, SubjectSnapshot, TreeNode } from '../../../types/schema';
 import { QUIZ_FORMAT_LABEL } from '../../../types/schema';
 import { FormatIcon } from './FormatIcon';
-import { RAIL_FORMATS, type RailFormat } from '../railFormat';
+import type { RailFormat } from '../railFormat';
 import { workbookOrder } from './workbookOrder';
 import './Workbook.css';
 
 const NOTE_FILTER_LABEL: Record<NoteFilter, string> = { unsolved: '안 푼', wrong: 'X', peek: '△', bookmarked: '★', all: '모두' };
-const TYPE_LABEL: Record<RailFormat, string> = { ox: 'OX', mc3: '3지', mc5: '5지' };
 const MARK = { o: 'O', peek: '△', x: 'X' } as const;
 /** 지문 첫 줄을 마크다운 표시 없이 — 글자 속 #·= 같은 기호는 남긴다(`#`로 끝날 때, x=1 …) */
 const firstLine = (md: string) => md.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/`([^`]*)`/g, '$1').replace(/==|\*\*|__|\$/g, '')
   .split('\n').map((x) => x.replace(/^\s*(?:#+|>)\s*/, '').trim()).find(Boolean) ?? '(지문 없음)';
-export function Workbook({ snap, units, title, me, formats, onToggleFormat, filter, onFilter, openBook, onOpenBook, onSolve, onPickScope }: {
+export function Workbook({ snap, units, title, me, formats, filter, onFilter, openBook, onOpenBook, onSolve, onPickScope }: {
   snap: SubjectSnapshot;
   /** 범위의 단원 (목차 순서) */
   units: TreeNode[];
   title: string;
   me: Id | null;
   formats: readonly RailFormat[];
-  onToggleFormat: (format: RailFormat | null) => void;
   filter: NoteFilter;
   onFilter: (f: NoteFilter) => void;
   /** 풀이 방식 (true = 오픈북) */
@@ -45,26 +43,12 @@ export function Workbook({ snap, units, title, me, formats, onToggleFormat, filt
   const shown = lists[filter];
   const history = solveHistory(shown, snap.attempts);
   const groups = units.map((u) => ({ unit: u, quizzes: shown.filter((q) => q.nodeId === u.id) })).filter((g) => g.quizzes.length);
-  const allFormats = formats.length === RAIL_FORMATS.length;
 
   return (
     <div className="wb">
       <header className="wb-head">
         <h1 className="wb-title"><NodeLabel label={title} /></h1>
       </header>
-      <div className="wb-types" role="group" aria-label="문제 유형">
-        <span className="wb-type-label" aria-hidden>문제 유형</span>
-        <div className="wb-type-options">
-          <button type="button" aria-pressed={allFormats} onClick={() => onToggleFormat(null)}>전체</button>
-          {RAIL_FORMATS.map((format) => (
-            <button type="button" key={format} aria-pressed={!allFormats && formats.includes(format)}
-              aria-label={QUIZ_FORMAT_LABEL[format]} onClick={() => onToggleFormat(format)}>
-              {format !== 'ox' && <FormatIcon format={format} size={16} />}
-              {TYPE_LABEL[format]}
-            </button>
-          ))}
-        </div>
-      </div>
       <div className="wb-bar">
         <div className="wb-filters" role="radiogroup" aria-label="거르기">
           {NOTE_FILTERS.map((f) => {

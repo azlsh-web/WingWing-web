@@ -45,5 +45,7 @@
   .set-float-backdrop { padding: 0; border: 0; background: none; }
   .set-float { z-index: 42; overflow-y: auto; overscroll-behavior: contain; width: auto; min-height: 0; max-height: none; border: 0; border-radius: 0; box-shadow: none; padding: var(--space-4) var(--space-3); background: var(--phone-bar-bg); }
   /* 그 밑 본문·풀이는 감춘다 — 글자가 겹치지 않게 */
-  .subject:has(> .set-float) .subject-grid { visibility: hidden; }
+  .subject:has(> .set-float) .subject-grid > :not(.float-corner) { visibility: hidden; }
+  .subject:has(> .set-float) .float-corner { z-index: 43; }
+  .subject:has(.float-corner) > .set-float { margin-block-end: calc(var(--space-8) * 2); }
 }

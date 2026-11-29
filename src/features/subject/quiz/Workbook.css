@@ -2,47 +2,6 @@
 .wb { max-width: min(var(--col2-max), 100%); margin: 0 auto; display: grid; gap: var(--space-4); padding-bottom: 30vh; }
 .wb-head { display: flex; align-items: center; gap: var(--space-2); }
 .wb-title { margin: 0 auto 0 0; font-size: var(--text-xl); }
-.wb-types {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-3);
-}
-.wb-type-label { font-size: var(--text-sm); color: var(--color-text-muted); }
-.wb-type-options {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-half);
-  padding: var(--space-1);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-}
-.wb-type-options button {
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  gap: var(--space-1);
-  min-width: calc(2 * var(--space-8));
-  min-height: calc(var(--space-6) + var(--space-4));
-  padding-inline: var(--space-2);
-  border: 0;
-  border-radius: var(--radius);
-  background: none;
-  color: var(--color-text-muted);
-  font: inherit;
-  font-size: var(--text-sm);
-  font-weight: 700;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.wb-type-options button:hover { background: var(--color-surface-2); color: var(--color-text); }
-.wb-type-options button[aria-pressed='true'] {
-  background: var(--color-accent-soft);
-  color: var(--color-accent);
-  box-shadow: inset 0 0 0 1px var(--color-accent);
-}
 /* 위쪽 가운데에서 결과를 고르고 범위 선택을 연다. */
 .wb-bar { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-2); }
 .wb-filters { display: flex; flex-wrap: wrap; gap: var(--space-1); }
@@ -75,8 +34,6 @@
 .wb-mine-acts button { padding: 0 var(--space-2); border: 0; border-radius: var(--radius-pill); background: var(--color-surface); color: inherit; font: inherit; cursor: pointer; }
 .wb-mine-acts button:hover { background: var(--color-accent-soft); }
 @media (max-width: 760px) {
-  .wb-types { display: grid; justify-content: stretch; }
-  .wb-type-options button { min-width: 0; min-height: calc(var(--space-6) + var(--space-5)); }
   .wb-row { grid-template-columns: minmax(var(--space-6), auto) minmax(0, 1fr) auto auto; padding: var(--space-2); }
   .wb-go { justify-content: center; }
   .wb-all { flex: 1; justify-content: center; }
