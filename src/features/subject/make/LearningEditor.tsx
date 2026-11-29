@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { submitOnShortcut } from '../submitShortcut';
 import { Button, TreeCheck } from '../../../ui';
 import type { TreeNode } from '../../../types/schema';
 import { defaultLearningPlan, MAKE_PARTS, selectedChapters, type LearningPlan, type MakePart } from './generation';
@@ -26,7 +27,8 @@ export function LearningEditor({ wb, disabled, onSave, onAddChapter, onConnect }
         <TreeCheck tree={tree} value={selected} onChange={(chapters) => setDraft({ ...draft, chapters })} label="만들 장 선택" />
         <label className="le-check"><input type="checkbox" checked={draft.includeLectures} onChange={(e) => setDraft({ ...draft, includeLectures: e.target.checked })} />선택한 장의 새 수업 블록도 만들기</label>
         <label className="le-feedback">다음 생성에도 계속 적용할 피드백
-          <textarea rows={5} value={draft.feedback} onChange={(e) => setDraft({ ...draft, feedback: e.target.value })} placeholder="예: 코드를 입력하는 이유, 옵션과 인자의 뜻, 출력 각 줄의 의미를 설명하고 앞 실습의 결과에서 다음 실습으로 이어 주세요." />
+          <textarea rows={5} value={draft.feedback} onChange={(e) => setDraft({ ...draft, feedback: e.target.value })}
+            onKeyDown={(e) => submitOnShortcut(e, () => { if (!disabled) save(false); })} placeholder="예: 코드를 입력하는 이유, 옵션과 인자의 뜻, 출력 각 줄의 의미를 설명하고 앞 실습의 결과에서 다음 실습으로 이어 주세요." />
         </label>
         <div className="le-actions"><Button onClick={() => save(false)}>범위·피드백 저장</Button></div>
         <fieldset>

@@ -7,6 +7,7 @@ import { X } from 'lucide-react';
 import { useData, useRefreshSubject } from '../../../data/DataProvider';
 import type { BlockRevision, Id, RevisionSource, TreeNode } from '../../../types/schema';
 import { Button, Loading, Markdown, SkelRows, useToast } from '../../../ui';
+import { submitOnShortcut } from '../submitShortcut';
 
 const SOURCE_LABEL: Record<RevisionSource, string> = { skeleton: '뼈대', lecture: '수업 반영', 'user-edit': '직접 수정', restore: '되돌림' };
 /** 저장 시각(UTC ISO)을 내 시간대로 "11/09 23:08" */
@@ -42,7 +43,7 @@ function GrowArea({ label, value, onChange, onSave, onCancel, autoFocus }: {
       <textarea ref={area} className="ui-input ed-text" value={value} autoFocus={autoFocus} aria-label={`${label} 마크다운`}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) onSave();
+          submitOnShortcut(e, onSave);
           if (e.key === 'Escape') onCancel();
         }} />
     </label>

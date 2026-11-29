@@ -12,6 +12,7 @@ import { Button, Markdown, NodeLabel, useToast } from '../../../ui';
 import { MediaList } from '../images';
 import { PETS } from '../notes/pets';
 import { useSubjectView } from '../notes/view';
+import { submitOnShortcut } from '../submitShortcut';
 import './QuizPanel.css';
 import { CloseIcon, ReportIcon } from './SolveIcons';
 import { useSolveFocus } from './useSolveFocus';
@@ -485,7 +486,7 @@ function Memo({ quiz, snap }: { quiz: Quiz; snap: SubjectSnapshot }) {
     const t = window.setTimeout(() => void save(memo), 1200);
     return () => window.clearTimeout(t);
   }, [memo]); // eslint-disable-line react-hooks/exhaustive-deps
-  return <textarea className="solve-note" rows={3} aria-label="내 메모" placeholder="메모 · 계산 · 왜 헷갈렸는지" value={memo} onChange={(e) => setMemo(e.target.value)} onBlur={() => void save(memo)} />;
+  return <textarea className="solve-note" rows={3} aria-label="내 메모" placeholder="메모 · 계산 · 왜 헷갈렸는지 (Ctrl+Enter로 저장)" value={memo} onChange={(e) => setMemo(e.target.value)} onBlur={() => void save(memo)} onKeyDown={(e) => submitOnShortcut(e, () => void save(memo))} />;
 }
 /** 🚩 이상해요: 무엇이 이상한지 적어 관리자에게 보낸다 (누구나, 어느 문제든) */
 function ReportButton({ quizId }: { quizId: Id }) {
@@ -494,18 +495,23 @@ function ReportButton({ quizId }: { quizId: Id }) {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
+  const sending = useRef(false);
   async function send() {
+    const body = text.trim();
+    if (!body || sending.current) return;
+    sending.current = true;
     setBusy(true);
-    try { await port.reportQuiz(quizId, text.trim()); toast('신고를 보냈어요. 관리자가 확인할게요.'); setOpen(false); setText(''); }
+    try { await port.reportQuiz(quizId, body); toast('신고를 보냈어요. 관리자가 확인할게요.'); setOpen(false); setText(''); }
     catch (e) { toast(e instanceof Error ? e.message : '보내지 못했어요.', 'error'); }
-    finally { setBusy(false); }
+    finally { sending.current = false; setBusy(false); }
   }
   return (
     <span className="qc-report">
       <button className="qc-report-btn" aria-label="문제 신고" onClick={() => setOpen(!open)} aria-expanded={open} title="문제가 이상하면 알려 주세요"><ReportIcon /></button>
       {open && (
         <span className="qc-report-pop">
-          <textarea className="ui-input" rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder="무엇이 이상한가요? (예: 정답이 틀렸어요, 선지가 두 개 맞아요)" aria-label="신고 내용" />
+          <textarea className="ui-input" rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder="무엇이 이상한가요? (Ctrl+Enter로 보내기)" aria-label="신고 내용"
+            onKeyDown={(e) => submitOnShortcut(e, () => void send())} />
           <span className="qc-report-row">
             <Button size="small" variant="ghost" onClick={() => setOpen(false)}>취소</Button>
             <Button size="small" variant="primary" disabled={busy || !text.trim()} onClick={() => void send()}>신고 보내기</Button>

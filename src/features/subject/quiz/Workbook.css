@@ -4,17 +4,6 @@
 .wb-title { margin: 0 auto 0 0; font-size: var(--text-xl); }
 /* 위쪽 가운데에서 결과를 고르고 범위 선택을 연다. */
 .wb-bar { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-2); }
-.wb-filters { display: flex; flex-wrap: wrap; gap: var(--space-1); }
-.wb-filters button { min-width: var(--space-8); padding: var(--space-1) var(--space-3); border: 0; border-radius: var(--radius-pill); background: var(--color-surface); color: inherit; font: inherit; font-size: var(--text-sm); cursor: pointer; }
-.wb-filters button:hover:not(:disabled), .wb-filters button.on { background: var(--color-accent-soft); }
-.wb-filters button.on { color: var(--color-accent); font-weight: 700; }
-.wb-filters button:disabled { opacity: .4; cursor: default; }
-/* 칩의 O△X는 결과 색 그대로 (X 빨강 · △ 노랑 · ★ 별색) */
-.wb-chip-wrong { color: var(--color-danger); font-weight: 700; }
-.wb-chip-peek { color: var(--color-warn); font-weight: 700; }
-.wb-chip-bookmarked { color: var(--color-star); }
-/* [클로즈북 | 오픈북] · 풀기는 한 묶음 */
-.wb-go { display: flex; align-items: center; gap: var(--space-2); }
 .wb-all { display: inline-flex; align-items: center; gap: var(--space-1); }
 
 .wb-unit h2 { margin: 0 0 var(--space-2); font-size: var(--text-sm); color: var(--color-text-muted); font-weight: 700; }
@@ -35,6 +24,4 @@
 .wb-mine-acts button:hover { background: var(--color-accent-soft); }
 @media (max-width: 760px) {
   .wb-row { grid-template-columns: minmax(var(--space-6), auto) minmax(0, 1fr) auto auto; padding: var(--space-2); }
-  .wb-go { justify-content: center; }
-  .wb-all { flex: 1; justify-content: center; }
 }

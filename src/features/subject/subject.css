@@ -123,8 +123,8 @@
 /* PC: 도구·색은 포스트잇에 올렸을 때·쓰는 중에만 (띠는 늘 보인다). 폰은 늘 */
 @media (hover: none) { .nc-dot { width: 34px; height: 34px; } .nc-dot::before { width: 22px; height: 22px; } .nc-btn { min-width: 34px; height: 34px; } } /* 손가락으로 누를 만큼 */
 @media (hover: hover) {
-  .nc-colors, .nc-fold, .nc-foot > * { opacity: 0; transition: opacity 0.12s; }
-  .note-card:hover :is(.nc-colors, .nc-fold, .nc-foot > *), .note-card:focus-within :is(.nc-colors, .nc-fold, .nc-foot > *) { opacity: 1; }
+  .nc-colors, .nc-foot > * { opacity: 0; transition: opacity 0.12s; }
+  .note-card:hover :is(.nc-colors, .nc-foot > *), .note-card:focus-within :is(.nc-colors, .nc-foot > *) { opacity: 1; }
 }
 .nc-body { min-height: 44px; max-height: min(50vh, 440px); overflow-y: auto; overscroll-behavior: contain; padding: var(--space-2) var(--space-3) 0; line-height: 1.6; cursor: text; }
 .nc-body:focus-visible { outline: 2px solid var(--note-ink-muted); outline-offset: -3px; }
@@ -351,8 +351,8 @@
 }
 .listen-main:hover:not(:disabled), .listen-main.on { background: var(--color-accent-soft); color: var(--color-accent); }
 .listen-main:disabled { opacity: .55; cursor: default; }
-.workbook-formats { display: flex; gap: var(--space-1); }
-.workbook-formats button {
+.workbook-filters { display: flex; gap: var(--space-1); }
+.workbook-filters button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -370,54 +370,38 @@
   white-space: nowrap;
   cursor: pointer;
 }
-.workbook-formats button[aria-pressed='true'] {
+.workbook-filters button[aria-pressed='true'] {
   background: var(--color-accent-soft);
   color: var(--color-accent);
   box-shadow: inset 0 0 0 1px var(--color-accent), var(--shadow-floating);
 }
-.workbook-formats button:hover:not(:disabled) { box-shadow: inset 0 0 0 1px var(--color-accent), var(--shadow-floating); }
-.workbook-formats button[aria-pressed='false'] svg { visibility: hidden; }
-.workbook-formats button:disabled { cursor: default; }
+.workbook-filters button:hover:not(:disabled) { box-shadow: inset 0 0 0 1px var(--color-accent), var(--shadow-floating); }
+.workbook-filters button[aria-pressed='false'] svg { visibility: hidden; }
+.workbook-filters button:disabled { cursor: default; }
 .study-view-toggle {
-  display: flex;
-  gap: var(--space-half);
-  align-items: center;
-  padding: var(--space-1);
+  display: grid;
+  place-items: center;
+  width: calc(2 * var(--space-6));
+  height: calc(2 * var(--space-6));
+  padding: 0;
+  border: 0;
   border-radius: var(--radius-lg);
   background: var(--color-surface);
   box-shadow: var(--shadow-floating);
-}
-.study-view-toggle button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-1);
-  min-height: calc(2 * var(--space-5));
-  padding-inline: var(--space-2);
-  border: 0;
-  border-radius: var(--radius);
-  background: none;
-  color: var(--color-text-muted);
-  font: inherit;
-  font-size: var(--text-sm);
-  font-weight: 700;
-  white-space: nowrap;
   cursor: pointer;
 }
-.study-view-toggle img { width: var(--space-6); height: var(--space-6); }
-.study-view-toggle button:hover,
-.study-view-toggle button[aria-pressed='true'] { background: var(--color-accent-soft); color: var(--color-accent); }
+.study-view-toggle img { width: calc(var(--space-6) + var(--space-1)); height: calc(var(--space-6) + var(--space-1)); }
+.study-view-toggle:hover, .study-view-toggle[aria-pressed='true'] { background: var(--color-accent-soft); }
 .float-corner .listen { padding: var(--space-1); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-floating); }
 @media (max-width: 760px) {
   .float-corner, .resume-corner { left: var(--space-3); right: var(--space-3); }
   .float-corner { bottom: var(--space-3); }
   .subject-rail > .study-view-toggle {
-    flex: 2;
-    padding-block: 0;
+    flex: 1;
+    height: calc(var(--space-6) + var(--space-5));
     background: transparent;
     box-shadow: none;
   }
-  .subject-rail > .study-view-toggle button { flex: 1; min-height: calc(var(--space-6) + var(--space-5)); }
   .resume-corner { top: var(--space-3); }
 }
 .listen { display: inline-flex; align-items: center; gap: var(--space-1); }

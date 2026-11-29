@@ -1,12 +1,12 @@
 /**
  * 포스트잇 한 장: 윗띠와 종이. 붙인 자리와 옮긴 거리는 NoteBoard가 정해 준다.
  * - 윗띠를 끌면 옮겨진다(손가락도). 윗띠: 색 4개 · — 접기(오른쪽 끝). 아래 줄: 🖼 그림 · 🗑 지우기("지울까요?" 창) — 접기와 지우기를 멀리 떼어 둔다.
- *   PC는 포스트잇에 올렸을 때만 도구가 보인다.
+ *   접기 버튼은 늘 보이고 PC의 색·그림·지우기 버튼은 포스트잇에 올리거나 초점을 둘 때 보인다.
  * - 글을 누르면 그 자리에서 고치고, 벗어나면 저장한다. 비운 채 벗어나면 원래 글로 돌아가고, 새 포스트잇은 사라진다.
  * - 그림: Ctrl+V(캡처)·이미지 끌어다 놓기·🖼. 쓰는 중이면 커서 자리에 [그림 N]으로 들어가고, 그 글자를 지우면 그림이 빠진다.
  * 포스트잇 = 내 개인 메모(user_notes): 나만 보이고 열람자도 쓸 수 있다. 예전에 콘텐츠 블록(postit)으로 붙인 것은 관리자에게만 보인다.
  */
-import { Fragment, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ImagePlus, Minus, Trash2 } from 'lucide-react';
 import { acceptOf } from '../../../core';
@@ -19,6 +19,7 @@ import { PEN_COLORS, PEN_COLOR_LABEL } from './pen';
 import { tapHandlers } from './noteTap';
 import { DRAFT_ID, bringNoteToFront, clearNoteEditing, endNoteDraft, setNoteEditing, toggleNotes, forgetNoteUi, getNoteDraft, patchNoteDraft, rememberColor, setNoteUi, type NoteDraft } from './noteStore';
 import { allowScroll } from './scrollKeeper';
+import { submitOnShortcut } from '../submitShortcut';
 import './Postits.css';
 
 /** 한 포스트잇에 붙일 수 있는 그림 수 (서버·DB와 같은 값) */
@@ -41,15 +42,21 @@ export type CardPlace = {
   yielding?: boolean;
 };
 
+type NoteEdit = { markdown: string; used: string[] };
+type NoteEditorHandle = { saveAndFold: () => void };
+const NOTE_PLACEHOLDER = '메모를 입력하세요.\n빈 곳 누르기 · − · Ctrl+Enter로 저장';
+
 /**
  * 글·그림 입력칸. 저장된 본문(그림 줄 포함)을 [그림 N]으로 바꿔 보여 주고, 붙인 그림은 커서 자리에 넣는다.
  * 칸을 벗어나면 onCommit(마크다운, 쓰인 그림 key), Esc는 onCommit(null) = 고치기 취소. Ctrl+Enter는 다 썼다.
  */
-function BodyEditor({ initial, attachments, placeholder, resolve, autoFocus = true, revealOnOpen, onFocus, onUpload, onCommit }: {
-  initial: string; attachments: string[]; placeholder?: string; resolve: Resolve; autoFocus?: boolean;
+function BodyEditor({ initial, attachments, resolve, autoFocus = true, revealOnOpen, editorRef, forceSave, onFocus, onUpload, onCommit }: {
+  initial: string; attachments: string[]; resolve: Resolve; autoFocus?: boolean;
   revealOnOpen?: boolean;
+  editorRef: Ref<NoteEditorHandle>;
+  forceSave?: boolean;
   onFocus?: () => void;
-  onUpload: (f: File) => Promise<string>; onCommit: (result: { markdown: string; used: string[] } | null) => void;
+  onUpload: (f: File) => Promise<string>; onCommit: (result: NoteEdit | null, fold: boolean) => void;
 }) {
   const [start] = useState(() => toEditable(initial, attachments));
   const [text, setText] = useState(start.text);
@@ -76,7 +83,8 @@ function BodyEditor({ initial, attachments, placeholder, resolve, autoFocus = tr
   const caret = useRef<number | null>(null);
   const done = useRef(false);
   const uploading = useRef(0);
-  const commitLater = useRef(false);
+  const commitLater = useRef<{ fold: boolean } | null>(null);
+  const interacted = useRef(false);
 
   const change = (next: string) => { textRef.current = next; setText(next); };
   useEffect(() => {
@@ -87,13 +95,30 @@ function BodyEditor({ initial, attachments, placeholder, resolve, autoFocus = tr
     if (caret.current != null) { el.setSelectionRange(caret.current, caret.current); caret.current = null; }
   }, [text]);
 
-  const finish = (cancel: boolean) => {
+  const finish = useCallback((cancel: boolean, fold = false) => {
     if (done.current) return;
-    // 그림을 올리는 중에 칸을 벗어나면 다 올린 뒤 그 그림까지 넣고 저장한다
-    if (!cancel && uploading.current > 0) { commitLater.current = true; return; }
+    // 그림이 올라오는 동안 접기를 눌러도 업로드한 뒤 한 번만 저장한다.
+    if (!cancel && uploading.current > 0) {
+      commitLater.current = { fold: fold || !!commitLater.current?.fold };
+      return;
+    }
     done.current = true;
-    onCommit(cancel || (textRef.current === start.text && keys.current === start.keys) ? null : fromEditable(textRef.current, keys.current));
-  };
+    const unchanged = textRef.current === start.text && keys.current === start.keys;
+    onCommit(cancel || (!forceSave && unchanged) ? null : fromEditable(textRef.current, keys.current), fold);
+  }, [forceSave, onCommit, start]);
+  useImperativeHandle(editorRef, () => ({ saveAndFold: () => finish(false, true) }), [finish]);
+
+  useEffect(() => {
+    const card = area.current?.closest('.note-card');
+    if (!card) return;
+    // 빈 배경을 눌렀을 때 포커스가 그대로여도 저장한다.
+    const outside = (event: MouseEvent) => {
+      if (interacted.current && event.target instanceof Element && !card.contains(event.target)
+          && !event.target.closest('[aria-modal="true"], dialog[open]')) finish(false);
+    };
+    window.addEventListener('click', outside, true);
+    return () => window.removeEventListener('click', outside, true);
+  }, [finish]);
 
   const drop = useImageDrop(async (f) => {
     const used = new Set([...textRef.current.matchAll(LABEL_IN_TEXT)].map((m) => m[1]));
@@ -109,7 +134,11 @@ function BodyEditor({ initial, attachments, placeholder, resolve, autoFocus = tr
       change(next.text);
     } finally {
       uploading.current -= 1;
-      if (commitLater.current && uploading.current === 0) { commitLater.current = false; finish(false); }
+      if (commitLater.current && uploading.current === 0) {
+        const { fold } = commitLater.current;
+        commitLater.current = null;
+        finish(false, fold);
+      }
     }
   });
 
@@ -117,11 +146,17 @@ function BodyEditor({ initial, attachments, placeholder, resolve, autoFocus = tr
   const shown = [...new Set([...text.matchAll(LABEL_IN_TEXT)].map((m) => Number(m[1])))].filter((n) => keyList[n - 1]);
   return (
     <div className="nc-editor" {...drop.handlers}>
-      <textarea ref={area} className="nc-input" rows={2} value={text} placeholder={placeholder} aria-label="포스트잇 내용" maxLength={20000}
-        onChange={(e) => change(e.target.value)} onFocus={onFocus} onBlur={() => finish(false)}
+      <textarea ref={area} className="nc-input" rows={3} value={text} placeholder={NOTE_PLACEHOLDER} aria-label="포스트잇 내용" maxLength={20000}
+        onChange={(e) => { interacted.current = true; change(e.target.value); }}
+        onFocus={() => { interacted.current = true; onFocus?.(); }}
+        onBlur={(e) => {
+          const next = e.relatedTarget;
+          if (!next || (!e.currentTarget.closest('.note-card')?.contains(next)
+              && !next.closest('[aria-modal="true"], dialog[open]'))) finish(false);
+        }}
         onKeyDown={(e) => {
           if (e.key === 'Escape') { e.stopPropagation(); finish(true); }
-          if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) area.current?.blur();
+          submitOnShortcut(e, () => finish(false));
         }} />
       {shown.length > 0 && (
         <div className="nc-thumbs">
@@ -167,9 +202,8 @@ function TopTools({ color, onColor, onFold }: { color: MarkColor; onColor?: (c: 
           ))}
         </span>
       )}
-      {/* 접기는 쓰던 글을 먼저 저장(벗어남)한 뒤 접는다 — keepFocus를 걸지 않는다 */}
       {onFold && (
-        <button type="button" className="nc-btn nc-fold" aria-label="포스트잇 접기" title="접기 (아이콘으로)" onClick={onFold}>
+        <button type="button" className="nc-btn nc-fold" aria-label="포스트잇 접기" title="저장하고 접기" onPointerDown={keepFocus} onClick={onFold}>
           <Minus size={16} aria-hidden />
         </button>
       )}
@@ -225,7 +259,7 @@ function CardShell({ uiId, noteId, color, place, editing, over, dropHandlers, to
   const moved = useRef({ x: 0, y: 0 });
 
   function down(e: ReactPointerEvent<HTMLDivElement>) {
-    if ((e.target as Element).closest('button, input')) return;
+    if (saving || (e.target as Element).closest('button, input')) return;
     e.preventDefault(); // 끄는 동안 글자가 골라지거나(PC) 화면이 스크롤되지(폰) 않게. 쓰던 칸도 그대로 둔다
     e.currentTarget.setPointerCapture(e.pointerId);
     from.current = { x: e.clientX, y: e.clientY };
@@ -279,6 +313,7 @@ export function MyNoteCard({ note, place, lost, focus }: { note: UserNote; place
   const { update, remove, uploadImage } = useNotes(note.subjectId);
   const [editing, setEditing] = useState(true);
   const [editActivated, setEditActivated] = useState(false);
+  const editorRef = useRef<NoteEditorHandle>(null);
   const media = note.mediaPaths ?? [];
   // 쓰는 중에 새로 올린 그림도 미리 보이게 지도에 더한다
   const [extra, setExtra] = useState<string[]>([]);
@@ -297,10 +332,11 @@ export function MyNoteCard({ note, place, lost, focus }: { note: UserNote; place
     await update(note.id, { markdown: appendFig(withLooseFirst(note.markdown, loose), p), mediaPaths: [...media, p] });
   });
 
-  function commit(r: { markdown: string; used: string[] } | null) {
+  function commit(r: NoteEdit | null, fold: boolean) {
     clearNoteEditing(note.id);
     setEditing(false);
     setExtra([]);
+    if (fold) toggleNotes([note.id], false);
     if (!r || (!r.markdown.trim() && !r.used.length)) return; // 취소·비우기는 원래대로
     if (r.markdown === note.markdown && r.used.join('|') === media.join('|')) return;
     void save({ markdown: r.markdown, mediaPaths: r.used });
@@ -309,7 +345,7 @@ export function MyNoteCard({ note, place, lost, focus }: { note: UserNote; place
   const top = (
     <TopTools color={color}
       onColor={(c) => { rememberColor(c); if (c !== color) void save({ color: c }); }}
-      onFold={() => toggleNotes([note.id], false)} />
+      onFold={() => editorRef.current ? editorRef.current.saveAndFold() : toggleNotes([note.id], false)} />
   );
   const foot = <FootTools onPick={editing ? undefined : drop.pick} onRemove={() => void remove(note.id).then(() => forgetNoteUi(note.id), () => toast('지우지 못했어요.', 'error'))} />;
   return (
@@ -318,7 +354,7 @@ export function MyNoteCard({ note, place, lost, focus }: { note: UserNote; place
       <Paper editing={editing} onEdit={() => { setEditActivated(true); setEditing(true); }}>
         {lost && <LostQuote quote={note.quote} />}
         {editing
-          ? <BodyEditor initial={withLooseFirst(note.markdown, loose)} attachments={media} resolve={resolve} onCommit={commit} autoFocus={focus || editActivated}
+          ? <BodyEditor initial={withLooseFirst(note.markdown, loose)} attachments={media} resolve={resolve} editorRef={editorRef} onCommit={commit} autoFocus={focus || editActivated}
               onFocus={() => { setNoteEditing(note.id); bringNoteToFront(note.id); }}
               onUpload={async (f) => { const p = await uploadImage(f); setExtra((x) => [...x, p]); return p; }} />
           : <NoteView markdown={withLooseFirst(note.markdown, loose)} attachments={media} resolve={resolve} />}
@@ -334,35 +370,40 @@ export function DraftCard({ draft, subjectId, place }: { draft: NoteDraft; subje
   const { add, uploadImage } = useNotes(subjectId);
   const [paths, setPaths] = useState<string[]>([]);
   const urls = useNoteImageUrls(subjectId, paths);
-  const [saving, setSaving] = useState<{ markdown: string; used: string[] } | null>(null);
+  const [saving, setSaving] = useState<NoteEdit | null>(null);
+  const [retry, setRetry] = useState<NoteEdit | null>(null);
+  const editorRef = useRef<NoteEditorHandle>(null);
   const thrown = useRef(false);
   const upload = async (f: File) => { const p = await uploadImage(f); setPaths((x) => [...x, p]); return p; };
 
-  async function commit(r: { markdown: string; used: string[] } | null) {
-    if (thrown.current) return;
+  async function commit(r: NoteEdit | null, fold: boolean) {
+    if (thrown.current || saving) return;
     if (!r || (!r.markdown.trim() && !r.used.length)) { endNoteDraft(draft.token); return; }
     setSaving(r);
-    // 저장하는 사이 바꾼 색·옮긴 자리도 가져가게 지금 값을 읽는다
+    // 쓰는 동안 바꾼 색과 위치가 저장된 포스트잇에도 이어지게 한다.
     const now = getNoteDraft()?.token === draft.token ? getNoteDraft()! : draft;
     try {
       const made = await add(now.nodeId, r.markdown, undefined, r.used, now.color);
-      // 방금 쓴 포스트잇은 펼친 채, 쓰던 자리 그대로
-      setNoteUi(made.id, { open: true, position: now.position, dx: now.dx, dy: now.dy });
-      bringNoteToFront(made.id);
-    } catch { toast('포스트잇을 저장하지 못했어요.', 'error'); }
-    finally { endNoteDraft(draft.token); }
+      setNoteUi(made.id, { open: !fold, position: now.position, dx: now.dx, dy: now.dy });
+      if (!fold) bringNoteToFront(made.id);
+      endNoteDraft(draft.token);
+    } catch {
+      setRetry(r);
+      setSaving(null);
+      toast('포스트잇을 저장하지 못했어요. 다시 저장해 주세요.', 'error');
+    }
   }
 
-  const top = <TopTools color={draft.color} onColor={(c) => { rememberColor(c); patchNoteDraft({ color: c }); }} />;
-  const foot = <FootTools removeNow onRemove={() => { thrown.current = true; endNoteDraft(draft.token); }} />;
-  const hint = touch() ? '' : ' (그림은 Ctrl+V)';
+  const top = <TopTools color={draft.color} onColor={saving ? undefined : (c) => { rememberColor(c); patchNoteDraft({ color: c }); }}
+    onFold={saving ? undefined : () => editorRef.current?.saveAndFold()} />;
+  const foot = !saving && <FootTools removeNow onRemove={() => { thrown.current = true; endNoteDraft(draft.token); }} />;
   return (
     <CardShell uiId={DRAFT_ID} color={draft.color} place={place} editing={!saving} saving={!!saving} top={top} foot={foot}>
       <Paper editing onEdit={() => undefined}>
         {saving != null
           ? <NoteView markdown={saving.markdown} attachments={saving.used} resolve={(k) => urls.get(k)} />
-          : <BodyEditor initial="" attachments={[]} revealOnOpen placeholder={'메모 입력' + hint} resolve={(k) => urls.get(k)}
-              onUpload={upload} onCommit={(r) => void commit(r)} />}
+          : <BodyEditor initial={retry?.markdown ?? ''} attachments={retry?.used ?? []} revealOnOpen forceSave editorRef={editorRef}
+              resolve={(k) => urls.get(k)} onUpload={upload} onCommit={(r, fold) => void commit(r, fold)} />}
       </Paper>
     </CardShell>
   );
@@ -377,6 +418,7 @@ export function LegacyCard({ block, rev, snap, urls, place, focus }: {
   const toast = useToast();
   const [editing, setEditing] = useState(true);
   const [editActivated, setEditActivated] = useState(false);
+  const editorRef = useRef<NoteEditorHandle>(null);
   const markdown = rev?.markdown ?? '';
   const keys = rev?.mediaKeys ?? [];
   const loose = keys.filter((k) => !figKeys(markdown).includes(k));
@@ -400,9 +442,10 @@ export function LegacyCard({ block, rev, snap, urls, place, focus }: {
     const key = await upload(f);
     await save(appendFig(withLooseFirst(markdown, loose), key), [...keys, key]);
   });
-  function commit(r: { markdown: string; used: string[] } | null) {
+  function commit(r: NoteEdit | null, fold: boolean) {
     clearNoteEditing(block.id);
     setEditing(false);
+    if (fold) toggleNotes([block.id], false);
     if (!r || (!r.markdown.trim() && !r.used.length)) return;
     if (r.markdown === markdown && r.used.join('|') === keys.join('|')) return;
     void save(r.markdown, r.used);
@@ -412,14 +455,14 @@ export function LegacyCard({ block, rev, snap, urls, place, focus }: {
     catch { toast('지우지 못했어요.', 'error'); }
   }
 
-  const top = <TopTools color="yellow" onFold={() => toggleNotes([block.id], false)} />;
+  const top = <TopTools color="yellow" onFold={() => editorRef.current ? editorRef.current.saveAndFold() : toggleNotes([block.id], false)} />;
   const foot = <FootTools onPick={editing || !rev ? undefined : drop.pick} onRemove={() => void remove()} />;
   return (
     <CardShell uiId={block.id} color="yellow" place={place} editing={editing} over={drop.over} top={top} foot={foot}
       dropHandlers={editing ? undefined : drop.handlers}>
       <Paper editing={editing} onEdit={() => { setEditActivated(true); setEditing(true); }}>
         {editing
-          ? <BodyEditor initial={withLooseFirst(markdown, loose)} attachments={keys} resolve={resolve} onUpload={upload} onCommit={commit} autoFocus={focus || editActivated}
+          ? <BodyEditor initial={withLooseFirst(markdown, loose)} attachments={keys} resolve={resolve} editorRef={editorRef} onUpload={upload} onCommit={commit} autoFocus={focus || editActivated}
               onFocus={() => { setNoteEditing(block.id); bringNoteToFront(block.id); }} />
           : <NoteView markdown={withLooseFirst(markdown, loose)} attachments={keys} resolve={resolve} />}
         {drop.busy && <p className="nc-busy" role="status">그림 올리는 중…</p>}

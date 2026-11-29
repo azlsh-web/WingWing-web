@@ -6,6 +6,7 @@
  * 형식·검사는 관리자 워크플로와 같다(core/workflow, tools/workflow/지시서/문제.md).
  */
 import { useState } from 'react';
+import { submitOnShortcut } from '../submitShortcut';
 import { ArrowLeft } from 'lucide-react';
 import guide from '../../../../tools/workflow/지시서/문제.md?raw';
 import { hasExamExclusion, isWholeItemExcluded, itemKey, myQuizzesFromText, quizHash, skeletonText } from '../../../core';
@@ -156,7 +157,8 @@ function ByAi({ snap, scopeTitle, formats, items, onDone }: { snap: SubjectSnaps
           <strong>받은 {formats.map(fileName).join(' · ')} 넣기</strong> (파일 여러 개나 zip을 한 번에, 또는 글을 붙여 넣기)
           <input type="file" multiple accept=".md,.txt,.zip" aria-label="문제 파일" onChange={(e) => { if (e.target.files?.length) void pickFiles(e.target.files); }} />
           {files.length > 0 && <p className="muted">{files.map((f) => f.name).join(' · ')}</p>}
-          <textarea className="ui-input mq-text" rows={6} value={text} onChange={(e) => setText(e.target.value)} placeholder={`Q ${formats[0]} | ${itemKey(all[0]!.id)}\n지문…`} aria-label="문제 내용 붙여 넣기" />
+          <textarea className="ui-input mq-text" rows={6} value={text} onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => submitOnShortcut(e, () => { if (!busy && result?.quizzes.length) void save(result.quizzes); })} placeholder={`Q ${formats[0]} | ${itemKey(all[0]!.id)}\n지문…`} aria-label="문제 내용 붙여 넣기" />
         </li>
       </ol>
       {result && (
@@ -191,7 +193,7 @@ function ByHand({ snap, fixed, items, onDone }: { snap: SubjectSnapshot; fixed: 
     setChoices((cs) => cs.map((c, j) => (j === i ? { ...c, ...patch } : c)));
 
   function submit() {
-    if (!ready) return;
+    if (busy || !ready) return;
     const out = list.map((c, i) => ({ text: c.text.trim(), explanation: c.explanation.trim(), ...(i === answer ? {} : { reviewBlockId: item }) }));
     const q: MyQuizInput = { format, question: question.trim(), choices: out, answerIndex: answer, ...(explanation.trim() ? { explanation: explanation.trim() } : {}), blockIds: [item], contentHash: quizHash({ question: question.trim(), choices: out, answerIndex: answer }) };
     void save([q]);
@@ -213,7 +215,7 @@ function ByHand({ snap, fixed, items, onDone }: { snap: SubjectSnapshot; fixed: 
       {!fixed && <div className="mq-row" role="radiogroup" aria-label="유형">
         {FORMATS.map((f) => <label key={f} className="mq-check"><input type="radio" name="mq-format" checked={format === f} onChange={() => { setPicked(f); setAnswer(0); }} />{QUIZ_FORMAT_LABEL[f]}</label>)}
       </div>}
-      <label>지문<textarea className="ui-input" rows={3} value={question} onChange={(e) => setQuestion(e.target.value)} /></label>
+      <label>지문<textarea className="ui-input" rows={3} value={question} onChange={(e) => setQuestion(e.target.value)} onKeyDown={(e) => submitOnShortcut(e, submit)} /></label>
       {questionExcluded && <p className="muted" role="status">시험 제외 범위를 묻는 문제는 저장할 수 없어요.</p>}
       {list.map((c, i) => (
         <div key={i} className="mq-choice">
@@ -222,7 +224,7 @@ function ByHand({ snap, fixed, items, onDone }: { snap: SubjectSnapshot; fixed: 
           <input className="ui-input" value={c.explanation} onChange={(e) => setChoice(i, { explanation: e.target.value })} placeholder={answer === i ? '왜 맞는지' : '왜 틀렸는지'} aria-label={`${i + 1}번 해설`} />
         </div>
       ))}
-      <label>전체 해설 (선택)<textarea className="ui-input" rows={2} value={explanation} onChange={(e) => setExplanation(e.target.value)} /></label>
+      <label>전체 해설 (선택)<textarea className="ui-input" rows={2} value={explanation} onChange={(e) => setExplanation(e.target.value)} onKeyDown={(e) => submitOnShortcut(e, submit)} /></label>
       <Button variant="primary" disabled={busy || !ready} onClick={submit}>{busy ? '저장하는 중…' : '이 문제 저장'}</Button>
     </div>
   );

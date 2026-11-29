@@ -39,11 +39,10 @@ async function openSubject(page: Page, usePaper = false) {
 
 /** PC는 왼쪽 버튼 줄, 폰은 아래 막대 — 이름은 같다 */
 const rail = (page: Page) => page.getByRole('navigation', { name: '학습 도구' });
-const viewSwitch = (page: Page) => page.getByRole('group', { name: '보기 전환' });
-const viewToggle = (page: Page, name: '개념' | '오답노트' = '개념') => viewSwitch(page).getByRole('button', { name, exact: true });
+const viewToggle = (page: Page) => page.getByRole('button', { name: '개념과 오답노트 전환' });
 const workbook = (page: Page) => page.getByRole('region', { name: '오답노트', exact: true });
 async function openWorkbook(page: Page) {
-  if (!await workbook(page).isVisible()) await viewToggle(page, '오답노트').click();
+  if (!await workbook(page).isVisible()) await viewToggle(page).click();
   await expect(workbook(page)).toBeVisible();
   return workbook(page);
 }
@@ -56,10 +55,12 @@ async function pickAllScope(panel: Locator) {
   const all = panel.getByRole('button', { name: '모두 선택' });
   if (await all.isEnabled()) await all.click();
 }
-async function startWorkbookPractice(page: Page) {
-  const panel = await openPracticeScope(page);
+async function startScope(panel: Locator) {
   await pickAllScope(panel);
   await panel.getByRole('button', { name: /^시작 · 문제/ }).click();
+}
+async function startWorkbookPractice(page: Page) {
+  await startScope(await openPracticeScope(page));
 }
 async function openOxScope(page: Page, unit?: string) {
   await openWorkbook(page);
@@ -140,11 +141,10 @@ test('목차 버튼으로 열고 닫거나 왼쪽 도구를 골라도 PC 개념�
   const reading = page.locator('main.col-2 .read');
   const toolBar = rail(page);
   const toggle = toolBar.getByRole('button', { name: '목차' });
-  await expect(toolBar.getByRole('button')).toHaveCount(isMobile ? 3 : 8);
-  await expect(toolBar.getByRole('group', { name: '보기 전환' })).toHaveCount(isMobile ? 1 : 0);
-  await expect(viewToggle(page, '개념').locator('img')).toHaveAttribute('src', '/icons/books-concept.svg');
-  await expect(viewToggle(page, '오답노트').locator('img')).toHaveAttribute('src', '/icons/books-wrong.svg');
-  await expect(viewToggle(page, '개념')).toHaveAttribute('aria-pressed', 'true');
+  await expect(toolBar.getByRole('button')).toHaveCount(isMobile ? 2 : 8);
+  await expect(toolBar.getByRole('button', { name: '개념과 오답노트 전환' })).toHaveCount(isMobile ? 1 : 0);
+  await expect(viewToggle(page).locator('img')).toHaveAttribute('src', '/icons/books-concept.svg');
+  await expect(viewToggle(page)).toHaveAttribute('aria-pressed', 'false');
   if (isMobile) {
     const floating = page.getByRole('group', { name: '개념 도구' });
     await expect(floating.getByRole('button', { name: '듣기', exact: true })).toBeVisible();
@@ -576,13 +576,35 @@ test('펫쌤이 꺼져 있으면 듣기를 누를 수 없다', async ({ page }) 
 test('오답노트는 바로 열리고 유형을 조합한 뒤 풀기에서 범위를 고른다', async ({ page, isMobile }) => {
   await openSubject(page);
   const list = await openWorkbook(page);
-  await expect(list.getByRole('radio', { name: /^X / })).toHaveAttribute('aria-checked', 'true');
-  await list.getByRole('radio', { name: /^모두 / }).click();
+  const results = list.getByRole('group', { name: '풀이 결과' });
+  await expect(results.getByRole('button')).toHaveCount(3);
+  const chosenResults = results.locator('button[aria-pressed="true"]');
+  const unsolved = results.getByRole('button', { name: '안 푼', exact: true });
+  const wrong = results.getByRole('button', { name: 'X', exact: true });
+  const starred = results.getByRole('button', { name: '별표', exact: true });
+  await expect(chosenResults).toHaveText(['안 푼', 'X', '별표']);
+  await unsolved.click();
+  await expect(chosenResults).toHaveText(['X', '별표']);
+  await wrong.click();
+  await expect(chosenResults).toHaveText(['별표']);
+  await expect(list.locator('.wb-row')).toHaveCount(1);
+  await unsolved.click();
+  await expect(chosenResults).toHaveText(['안 푼', '별표']);
+  await starred.click();
+  await expect(chosenResults).toHaveText(['안 푼']);
+  await wrong.click();
+  await expect(chosenResults).toHaveText(['안 푼', 'X']);
+  await unsolved.click();
+  await expect(chosenResults).toHaveText(['X']);
+  await starred.click();
+  await unsolved.click();
+  await expect(chosenResults).toHaveText(['안 푼', 'X', '별표']);
 
   const formats = page.getByRole('group', { name: '문제 유형' });
   await expect(formats.getByRole('button')).toHaveCount(3);
   await expect(list.getByRole('group', { name: '문제 유형' })).toHaveCount(0);
-  await expect(viewToggle(page, '오답노트')).toHaveAttribute('aria-pressed', 'true');
+  await expect(viewToggle(page)).toHaveAttribute('aria-pressed', 'true');
+  await expect(viewToggle(page).locator('img')).toHaveAttribute('src', '/icons/books-wrong.svg');
   const box = (await formats.boundingBox())!;
   const content = (await page.locator('.subject-grid').boundingBox())!;
   expect(box.x + box.width / 2).toBeGreaterThan(content.x + content.width / 2);
@@ -592,7 +614,7 @@ test('오답노트는 바로 열리고 유형을 조합한 뒤 풀기에서 범�
     expect(box.y + box.height).toBeLessThanOrEqual(barBox.y);
     expect(box.x + box.width).toBeGreaterThan(barBox.x + barBox.width - 24);
   } else {
-    const viewBox = (await viewSwitch(page).boundingBox())!;
+    const viewBox = (await viewToggle(page).boundingBox())!;
     expect(box.x + box.width).toBeLessThanOrEqual(viewBox.x);
   }
   const ox = formats.getByRole('button', { name: 'OX', exact: true });
@@ -618,11 +640,13 @@ test('오답노트는 바로 열리고 유형을 조합한 뒤 풀기에서 범�
   await expect(chosen).toHaveText(['3지선다']);
   await mc5.click();
 
+  await wrong.click();
+  await expect(chosenResults).toHaveText(['안 푼', '별표']);
   const rows = await list.locator('.wb-row').count();
   await startWorkbookPractice(page);
   await expect(page.locator('.solve-count')).toHaveText(`1 / ${rows}`);
   await page.getByRole('button', { name: '나가기', exact: true }).click();
-  await expect(list.getByRole('radio', { name: /^모두 / })).toHaveAttribute('aria-checked', 'true');
+  await expect(chosenResults).toHaveText(['안 푼', '별표']);
   await expect(ox).toHaveAttribute('aria-pressed', 'false');
 
   await list.locator('.wb-row').first().click();
@@ -631,13 +655,12 @@ test('오답노트는 바로 열리고 유형을 조합한 뒤 풀기에서 범�
 
 test('시험지의 한국어 3지·5지 선지가 한 열로 읽히고 오답 바로 아래에 해설이 나온다', async ({ page }) => {
   await openSubject(page, true);
-  const list = await openWorkbook(page);
-  await list.getByRole('radio', { name: /^모두 / }).click();
+  await openWorkbook(page);
   await page.getByRole('group', { name: '문제 유형' }).getByRole('button', { name: 'OX', exact: true }).click();
   await startWorkbookPractice(page);
   const paper = page.getByRole('region', { name: '시험지' });
-  const three = paper.locator('.quiz-paper-question').filter({ hasText: '프롬프트가' });
-  const five = paper.locator('.quiz-paper-question').filter({ hasText: '경로에 대한 설명으로' });
+  const three = paper.locator('.quiz-paper-question').filter({ hasText: '브랜치의 실체에' });
+  const five = paper.locator('.quiz-paper-question').filter({ hasText: 'chmod 754 a.sh' });
   for (const [question, count] of [[three, 3], [five, 5]] as const) {
     const choices = question.locator('.quiz-paper-choices > li');
     await expect(choices).toHaveCount(count);
@@ -653,34 +676,47 @@ test('시험지의 한국어 3지·5지 선지가 한 열로 읽히고 오답 �
       if (i > 0) expect(row.y).toBeGreaterThan(rows[i - 1]!.y);
     }
   }
-  await expect(three.getByText('일반 사용자는 보통', { exact: false })).toHaveCount(0);
-  await three.getByRole('button', { name: /일반 사용자/ }).click();
-  await expect(three.getByText('일반 사용자는 보통', { exact: false })).toBeVisible();
+  await expect(three.getByText('복사하지 않는다', { exact: false })).toHaveCount(0);
+  await three.getByRole('button', { name: /전체의 복사본/ }).click();
+  await expect(three.getByText('복사하지 않는다', { exact: false })).toBeVisible();
   await expect(paper).toBeVisible();
+});
+
+test('신고 내용 입력칸에서 Ctrl+Enter로 신고를 보낼 수 있다', async ({ page }) => {
+  await openSubject(page);
+  const list = await openWorkbook(page);
+  await list.locator('.wb-row').first().click();
+  await page.getByRole('button', { name: '문제 신고' }).click();
+  const report = page.getByRole('textbox', { name: '신고 내용' });
+  await report.press('Control+Enter');
+  await expect(report).toBeVisible();
+  await report.fill('선지 설명을 검토해 주세요.');
+  await report.press('Control+Enter');
+  await expect(page.getByText('신고를 보냈어요.', { exact: false })).toBeVisible();
+  await expect(report).toHaveCount(0);
 });
 
 test('📒 [클로즈북 | 오픈북]: 처음은 다가오는 시험 설정, 고르면 다 풀기 · 문제 하나에 그대로, 새로고침 뒤에도 기억', async ({ page, isMobile }, info) => {
   await openSubject(page);
-  const openList = async () => {
-    const list = await openWorkbook(page);
-    await list.getByRole('radio', { name: /^모두 / }).click();
-    return list;
-  };
-  let list = await openList();
-  const sw = () => list.getByRole('switch', { name: /^풀이 방식/ });
-  // 샘플 과목의 다가오는 시험(기말) = 클로즈북
+  const list = await openWorkbook(page);
+  await expect(list.getByRole('switch', { name: /^풀이 방식/ })).toHaveCount(0);
+  let panel = await openPracticeScope(page);
+  const sw = () => panel.getByRole('switch', { name: /^풀이 방식/ });
   await expect(sw()).toHaveAttribute('aria-checked', 'false');
-  // 클로즈북 = 개념을 가리고 펫쌤 컨닝이 있다
   const peekBtn = page.getByRole('button', { name: /: 컨닝 \(남은/ });
-  await startWorkbookPractice(page);
+  await startScope(panel);
   await expect(peekBtn).toBeVisible();
   await page.getByRole('button', { name: '나가기', exact: true }).click();
 
-  // 오픈북으로 바꾸면 다 풀기 · 문제 하나 모두 오픈북 (컨닝 없음 · 개념이 보인다)
+  panel = await openPracticeScope(page);
   await sw().click();
   await expect(sw()).toHaveAttribute('aria-checked', 'true');
+  const order = panel.getByRole('switch', { name: /^문제 순서/ });
+  await expect(order).toHaveAttribute('aria-checked', 'false');
+  await order.click();
+  await expect(order).toHaveAttribute('aria-checked', 'true');
   await page.screenshot({ path: info.outputPath('notes-book-switch.png') });
-  await startWorkbookPractice(page);
+  await startScope(panel);
   await expect(page.locator('.solve-count')).toHaveText(/^1 \/ /);
   await expect(peekBtn).toHaveCount(0);
   if (isMobile) await page.getByRole('button', { name: /개념 보기 \(카드 뒤집기\)/ }).click();
@@ -695,7 +731,7 @@ test('📒 [클로즈북 | 오픈북]: 처음은 다가오는 시험 설정, 고
   // 이 기기에 과목마다 기억
   await page.reload();
   await expect(page.locator('.read-box').first()).toBeVisible();
-  list = await openList();
+  panel = await openPracticeScope(page);
   await expect(sw()).toHaveAttribute('aria-checked', 'true');
 });
 
@@ -1241,6 +1277,37 @@ test.describe('개념 펜툴', () => {
     await expect(note.locator('.nc-text')).toHaveText(memo);
     await expect(note.locator('.katex, strong, h1')).toHaveCount(0);
     await page.screenshot({ path: info.outputPath('개념-펜툴-포스트잇.png') });
+  });
+
+  test('포스트잇은 빈 곳을 누르거나 오른쪽 위 접기 버튼을 눌러도 저장된다', async ({ page, isMobile }) => {
+    await openSubject(page);
+    const article = page.locator('.read-box').first();
+    const startDraft = async (offset: number) => {
+      const tool = pen(page).getByRole('button', { name: '포스트잇', exact: true });
+      if (await tool.getAttribute('aria-pressed') !== 'true') await tool.click();
+      const box = (await article.boundingBox())!;
+      await tapAt(page, isMobile, box.x + box.width * offset, box.y + 14);
+      const draft = page.locator('.note-card[data-ui="draft"]');
+      await expect(draft.getByRole('textbox')).toBeFocused();
+      return draft;
+    };
+    let draft = await startDraft(0.25);
+    await expect(draft.getByRole('textbox')).toHaveAttribute('placeholder', /빈 곳.*Ctrl\+Enter/);
+    await draft.getByRole('textbox').fill('빈 곳으로 저장한 메모');
+    const pane = (await page.locator('main.col-2').boundingBox())!;
+    await tapAt(page, isMobile, pane.x + 5, pane.y + 36);
+    const note = page.locator('.note-card[data-note]');
+    await expect(note).toHaveCount(1);
+    await note.getByRole('button', { name: '포스트잇 접기' }).click();
+    draft = await startDraft(0.7);
+    await draft.getByRole('textbox').fill('접으며 저장한 메모');
+    await draft.getByRole('button', { name: '포스트잇 접기' }).click();
+    await expect(draft).toHaveCount(0);
+    await page.reload();
+    const pin = page.getByRole('button', { name: /접으며 저장한 메모/ });
+    await expect(pin).toBeVisible();
+    await pin.click();
+    await expect.poll(() => note.locator('textarea').evaluateAll((inputs) => inputs.map((input) => input.value))).toContain('접으며 저장한 메모');
   });
 
   test('본문 위치가 살짝 바뀌는 동안에도 한 번 눌러 포스트잇을 붙인다', async ({ page, isMobile }) => {

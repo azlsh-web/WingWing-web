@@ -12,7 +12,7 @@ const STEPS: TourStep[] = [
   { target: '.listen-main', title: '🎧 듣기', body: '보던 단원부터 고른 펫쌤이 설명을 소리로 읽어 줘요. 읽는 줄이 칠해지고, 이동하면서 들을 때 좋아요. 문제를 풀 때는 없어요.' },
   { target: '.pi', title: '포스트잇', body: '지금 단원에 내 생각·질문을 붙여 두는 곳이에요. 나와 관리자만 볼 수 있어요.' },
   { target: '[data-tour="cello"]', title: '셀로판지', body: '버튼을 누르면 읽던 자리에 판이 놓여요. 위아래로 옮겨 핵심어를 가리고 판 위에서 색을 바꿀 수 있어요.' },
-  { target: '[data-tour="notes"]', title: '개념과 오답노트', body: '오답노트 위에서 풀이 결과를, 오른쪽 아래에서 문제 유형을 골라요. 유형 버튼은 각각 켜고 끌 수 있어요. 풀기를 누르면 범위를 골라 시작해요.' },
+  { target: '[data-tour="notes"]', title: '개념과 오답노트', body: '오른쪽 아래에서 문제 유형을 고르고 위에서 풀이 결과를 골라요. 각 버튼은 켜고 끌 수 있어요. 풀기를 누르면 범위와 풀이 방식을 골라요.' },
 ];
 
 export function SubjectTour({ onClose }: { onClose: () => void }) {

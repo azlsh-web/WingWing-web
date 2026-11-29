@@ -1,32 +1,51 @@
 /** 오답노트 목록: 결과와 유형으로 거르고, 범위를 고른 뒤 묶어서 푼다. */
-import { Play, Star } from 'lucide-react';
+import { Check, Play, Star } from 'lucide-react';
 import { useData, useRefreshSubject } from '../../../data/DataProvider';
-import { Button, NodeLabel, OnOff, useToast } from '../../../ui';
-import { NOTE_FILTERS, noteFilters, solveHistory, type NoteFilter } from '../../../core';
+import { Button, NodeLabel, useToast } from '../../../ui';
+import { solveHistory } from '../../../core';
 import type { Id, Quiz, SubjectSnapshot, TreeNode } from '../../../types/schema';
 import { QUIZ_FORMAT_LABEL } from '../../../types/schema';
 import { FormatIcon } from './FormatIcon';
 import type { RailFormat } from '../railFormat';
-import { workbookOrder } from './workbookOrder';
+import { WORKBOOK_RESULTS, workbookOrder, workbookResults, type WorkbookResult } from './workbookOrder';
 import './Workbook.css';
 
-const NOTE_FILTER_LABEL: Record<NoteFilter, string> = { unsolved: '안 푼', wrong: 'X', peek: '△', bookmarked: '★', all: '모두' };
+const RESULT_LABEL: Record<WorkbookResult, string> = { unsolved: '안 푼', wrong: 'X', bookmarked: '별표' };
+
+export function WorkbookFilterButtons<T extends string>({ group, options, selected, onToggle, labels, className }: {
+  group: string;
+  options: readonly T[];
+  selected: readonly T[];
+  onToggle: (option: T) => void;
+  labels: Readonly<Record<T, string>>;
+  className?: string;
+}) {
+  return (
+    <div className={['workbook-filters', className].filter(Boolean).join(' ')} role="group" aria-label={group}>
+      {options.map((option) => {
+        const active = selected.includes(option);
+        return <button key={option} type="button" aria-pressed={active}
+          disabled={active && selected.length === 1} onClick={() => onToggle(option)}>
+          <Check size={14} aria-hidden /> {labels[option]}
+        </button>;
+      })}
+    </div>
+  );
+}
+
 const MARK = { o: 'O', peek: '△', x: 'X' } as const;
 /** 지문 첫 줄을 마크다운 표시 없이 — 글자 속 #·= 같은 기호는 남긴다(`#`로 끝날 때, x=1 …) */
 const firstLine = (md: string) => md.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/`([^`]*)`/g, '$1').replace(/==|\*\*|__|\$/g, '')
   .split('\n').map((x) => x.replace(/^\s*(?:#+|>)\s*/, '').trim()).find(Boolean) ?? '(지문 없음)';
-export function Workbook({ snap, units, title, me, formats, filter, onFilter, openBook, onOpenBook, onSolve, onPickScope }: {
+export function Workbook({ snap, units, title, me, formats, results, onResult, onSolve, onPickScope }: {
   snap: SubjectSnapshot;
   /** 범위의 단원 (목차 순서) */
   units: TreeNode[];
   title: string;
   me: Id | null;
   formats: readonly RailFormat[];
-  filter: NoteFilter;
-  onFilter: (f: NoteFilter) => void;
-  /** 풀이 방식 (true = 오픈북) */
-  openBook: boolean;
-  onOpenBook: (openBook: boolean) => void;
+  results: readonly WorkbookResult[];
+  onResult: (result: WorkbookResult) => void;
   onSolve: (ids: Id[]) => void;
   onPickScope: () => void;
 }) {
@@ -39,8 +58,7 @@ export function Workbook({ snap, units, title, me, formats, filter, onFilter, op
   }
   const ordered = workbookOrder(snap, units, formats);
   const starred = new Set(snap.quizStates.filter((s) => s.bookmarked).map((s) => s.quizId));
-  const lists = noteFilters(ordered, snap.attempts, starred);
-  const shown = lists[filter];
+  const shown = workbookResults(ordered, snap.attempts, starred, results);
   const history = solveHistory(shown, snap.attempts);
   const groups = units.map((u) => ({ unit: u, quizzes: shown.filter((q) => q.nodeId === u.id) })).filter((g) => g.quizzes.length);
 
@@ -50,20 +68,9 @@ export function Workbook({ snap, units, title, me, formats, filter, onFilter, op
         <h1 className="wb-title"><NodeLabel label={title} /></h1>
       </header>
       <div className="wb-bar">
-        <div className="wb-filters" role="radiogroup" aria-label="거르기">
-          {NOTE_FILTERS.map((f) => {
-            const n = lists[f].length;
-            return <button key={f} type="button" role="radio" aria-checked={filter === f} className={filter === f ? 'on' : ''} disabled={!n && filter !== f}
-              onClick={() => onFilter(f)} aria-label={`${NOTE_FILTER_LABEL[f]} ${n}문제`}>
-              {/* 개수는 쓰지 않는다 — 아래 목록이 곧 그 문제들이다. 없으면 흐림 */}
-              <span className={`wb-chip-${f}`}>{NOTE_FILTER_LABEL[f]}</span>
-            </button>;
-          })}
-        </div>
-        <div className="wb-go">
-          <OnOff label="풀이 방식" names={['클로즈북', '오픈북']} on={openBook} onChange={onOpenBook} />
-          <Button variant="primary" className="wb-all" disabled={!units.length} onClick={onPickScope}><Play size={16} aria-hidden /> 풀기</Button>
-        </div>
+        <WorkbookFilterButtons group="풀이 결과" options={WORKBOOK_RESULTS} selected={results}
+          onToggle={onResult} labels={RESULT_LABEL} />
+        <Button variant="primary" className="wb-all" disabled={!units.length} onClick={onPickScope}><Play size={16} aria-hidden /> 풀기</Button>
       </div>
       {!groups.length && <p className="muted">{ordered.length ? '이 거르기에 맞는 문제가 없어요.' : formats.length ? `이 범위에는 ${formats.map((f) => QUIZ_FORMAT_LABEL[f]).join(' · ')} 문제가 없어요.` : '이 범위에는 아직 문제가 없어요.'}</p>}
       {groups.map(({ unit, quizzes }) => (
