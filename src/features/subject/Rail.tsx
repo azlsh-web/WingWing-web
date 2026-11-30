@@ -5,7 +5,7 @@
  * 가운데 다섯은 공부 순서대로 놓았을 뿐, 아무거나 골라도 된다.
  */
 import type { CSSProperties, ReactNode } from 'react';
-import { Headphones, Home, Menu } from 'lucide-react';
+import { Headphones, Home, Menu, X } from 'lucide-react';
 import { QUIZ_FORMAT_LABEL } from '../../types/schema';
 import { FormatIcon } from './quiz/FormatIcon';
 import { RAIL_FORMATS, type RailFormat } from './railFormat';
@@ -32,11 +32,12 @@ export function Rail({ phone, tocOpen, blank, notes, format, progress, quizReady
   /** ⚙ 버튼 — PC만 (폰은 ☰ 판 안) */
   settings: ReactNode;
 }) {
+  const TocIcon = phone && tocOpen ? X : Menu;
   return (
     <nav className="subject-rail" aria-label="학습 도구">
       {!phone && <button type="button" className="rail-btn" onClick={onHome} aria-label="홈으로" title="홈으로"><Home size={20} aria-hidden /></button>}
-      <button type="button" data-tour="toc" className={`rail-btn ${tocOpen ? 'on' : ''}`} onClick={onToc} aria-expanded={tocOpen} aria-label="목차" title="목차: 누르면 그 자리로">
-        <Menu size={20} aria-hidden />
+      <button type="button" data-tour="toc" className={`rail-btn rail-toc${!phone && tocOpen ? ' on' : ''}`} onClick={onToc} aria-expanded={tocOpen} aria-label="목차" title="목차: 누르면 그 자리로">
+        <TocIcon size={20} aria-hidden />
       </button>
       <i className="rail-sep" aria-hidden />
       <span className="rail-listen">

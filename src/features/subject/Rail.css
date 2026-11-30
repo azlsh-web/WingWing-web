@@ -31,6 +31,7 @@ body:has(.subject) .theme-live { clip-path: inset(0 0 0 var(--rail-width)); }
   .subject-rail { position: relative; grid-area: 2 / 1; width: auto; flex-direction: row; justify-content: space-evenly; gap: 0; padding: var(--space-1) var(--space-1) calc(var(--space-1) + env(safe-area-inset-bottom, 0px)); overflow: visible; border-right: 0; background: var(--phone-bar-bg); }
   .rail-btn, .subject-rail .listen.off .listen-main { width: 40px; height: 44px; }
   .rail-btn:not(:disabled):hover, .rail-btn.notes-on:not(:disabled):hover { background: none; }
+  .rail-toc { -webkit-tap-highlight-color: transparent; }
   .rail-btn.on, .rail-btn.notes-on { background: none; box-shadow: inset 0 -3px 0 var(--color-accent); border-radius: 0; }
   .rail-btn.notes-on { box-shadow: inset 0 -3px 0 var(--color-live); }
   .rail-sep { width: 1px; height: 20px; margin: 0 var(--space-1); }
