@@ -40,4 +40,9 @@ body:has(.subject) .theme-live { clip-path: none; }
     background: var(--phone-bar-bg);
   }
   .subject-rail > .rail-btn { flex: 1 1 0; width: auto; height: 44px; }
+  .subject-rail > .rail-toc {
+    background: none;
+    color: var(--color-text);
+    -webkit-tap-highlight-color: transparent;
+  }
 }

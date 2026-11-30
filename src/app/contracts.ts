@@ -15,6 +15,7 @@ export type SubjectTarget = {
   nodeId?: Id | null; // 목차에서 고를 노드 (그 아래 전체가 범위)
   view?: 'notes'; // 📒 오답노트 탭으로 연다
   quiz?: QuizFilter; // 오답노트를 이 묶음으로 연다 (틀린·안 푼…)
+  challenge?: boolean; // ⚔️ 문제 도전을 바로 연다
 };
 
 export type HomeScreenProps = {

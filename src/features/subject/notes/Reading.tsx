@@ -5,10 +5,10 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { History, Pencil, Play } from 'lucide-react';
 import { DEFAULT_VOICE, isPetVoice, type BlockRevision, type ContentBlock, type Id, type MasteryStat, type PetVoice, type SubjectSnapshot, type TreeNode } from '../../../types/schema';
-import { ancestorsOf, isItemized, pageLabel, type Piece } from '../../../core';
-import { BlankContext, Markdown, NodeLabel } from '../../../ui';
+import { isItemized, pageLabel, type Piece } from '../../../core';
+import { BlankContext, Markdown } from '../../../ui';
 
-import type { Unit } from './content';
+import { unitExclusion, type Unit } from './content';
 import { UnitEdit, UnitHistory, UnitTitle } from './Edit';
 import { MediaList, useAddImageToBlock } from '../images';
 import { PenTool } from './PenTool';
@@ -18,17 +18,10 @@ import { endNoteDraft } from './noteStore';
 import { useListen, type ListenCtl } from './Listen';
 import { allowScroll, keepScroll } from './scrollKeeper';
 import { computeScrollTop, pickActiveUnit } from './readingScroll';
+import { UnitFlow } from './UnitFlow';
 import { useSubjectView } from './view';
 import { PetFace } from './Pet';
 import { LearningContent } from './LearningContent';
-import { learningFlags } from './learningFlags';
-
-const isExcluded = (markdown: string) => learningFlags(markdown).flags.some((f) => f.label === '시험 제외');
-/** 항목 전부가 시험 제외면 'all', 일부만이면 'some' */
-const excludedOf = (markdowns: string[]): 'all' | 'some' | undefined => {
-  const n = markdowns.filter(isExcluded).length;
-  return n === 0 ? undefined : n === markdowns.length ? 'all' : 'some';
-};
 
 /** 설명 옆 얼굴: 그 설명을 쓴 쌤. 목소리 없는 설명(🪄 AI·수업 강조)은 고른 쌤 얼굴로 */
 function useFaceOf(): (b?: ContentBlock) => PetVoice {
@@ -74,19 +67,6 @@ type Props = {
   /** 지금 읽는 범위 노드(없으면 과목 전체). 이 아래의 묶음 제목만 단원 위에 보여 준다 */
   scopeId?: Id | null;
 };
-
-/** 단원마다 범위 아래의 묶음 줄(장·절·소단원·소주제…) — 앞 단원과 달라지는 층부터 제목을 다시 보여 준다. 깊이는 정해져 있지 않다 */
-function groupHeads(snap: SubjectSnapshot, units: Unit[], scopeId: Id | null | undefined) {
-  let prev: { id: Id; label: string }[] = [];
-  return units.map((u) => {
-    const chain = ancestorsOf(snap.nodes, u.node.id);
-    const chainBelow = chain.slice(chain.findIndex((n) => n.id === scopeId) + 1);
-    let same = 0;
-    while (same < chainBelow.length && prev[same]?.id === chainBelow[same]!.id) same++;
-    prev = chainBelow;
-    return chainBelow.slice(same).map((n, i) => ({ id: n.id, label: n.label, depth: same + i }));
-  });
-}
 
 /** 2열을 실제로 스크롤하는 칸. 폰처럼 칸이 펼쳐져 창이 스크롤되면 null */
 function scrollerOf(el: HTMLElement): HTMLElement | null {
@@ -207,14 +187,10 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, scrol
       <header className="read-head">
         <h1>{title}</h1>
       </header>
-      {groupHeads(snap, units, scopeId).flatMap((heads, i) => {
-        const u = units[i]!;
-        return [
-          ...heads.map((h) => <p key={`g-${h.id}`} data-group={h.id} className={`read-group d${Math.min(h.depth, 3)}`} role="heading" aria-level={Math.min(h.depth + 2, 6)}><NodeLabel label={h.label} /></p>),
-          <UnitView key={u.node.id} unit={u} snap={snap} urls={urls} stat={mastery.get(u.node.id)} onListen={listenAt ? listen.startFrom : null}
-          active={activeUnitId === u.node.id} onActive={() => onActiveUnit(u.node.id)} />,
-        ];
-      })}
+      <UnitFlow nodes={snap.nodes} units={units} scopeId={scopeId}>{(unit) => (
+        <UnitView unit={unit} snap={snap} urls={urls} stat={mastery.get(unit.node.id)} onListen={showNotes ? listen.startFrom : null}
+          active={activeUnitId === unit.node.id} onActive={() => onActiveUnit(unit.node.id)} />
+      )}</UnitFlow>
       <PenTool root={root} snap={snap} host={penHost} onPostit={onActiveUnit} />
       <NoteAnchors root={root} subjectId={snap.subject.id} />
       <NoteBoard root={root} snap={snap} urls={urls} />
@@ -304,7 +280,7 @@ function ConceptBox({ node, concept, snap, urls, onActive }: {
   return (
     <article className={`read-box ${add.over ? 'drop-over' : ''}`} data-unit={node.id} tabIndex={-1} onClick={onActive} {...add.handlers}>
       <header className="read-box-head">
-        <UnitTitle node={node} excluded={concept && isExcluded(concept.markdown) ? 'all' : undefined} />
+        <UnitTitle node={node} excluded={concept && unitExclusion([concept.markdown])} />
         <UnitNoteTools snap={snap} nodeId={node.id} label={node.label} />
       </header>
       {concept ? (
@@ -380,7 +356,7 @@ function ItemsBox({ unit, snap, urls, onActive, onListen }: {
   return (
     <article className={`read-box read-items ${add.over ? 'drop-over' : ''}`} data-unit={node.id} tabIndex={-1} onClick={onActive} {...add.handlers}>
       <header className="read-box-head">
-        <UnitTitle node={node} excluded={excludedOf(blocks.items.map((it) => it.rev.markdown))} />
+        <UnitTitle node={node} excluded={unitExclusion(blocks.items.map((it) => it.rev.markdown))} />
         <UnitNoteTools snap={snap} nodeId={node.id} label={node.label} />
       </header>
       {blocks.items.map((item, i) => (

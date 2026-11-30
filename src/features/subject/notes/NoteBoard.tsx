@@ -5,7 +5,7 @@ import { useNotes } from '../../../data/DataProvider';
 import type { ContentBlock, Id, MarkColor, NoteAnchor, SubjectSnapshot, UserNote } from '../../../types/schema';
 import { DraftCard, LegacyCard, MyNoteCard, type CardPlace } from './Postits';
 import { DRAFT_ID, bringNoteToFront, patchNoteDraft, setNoteUi, startNoteDraft, toggleNotes, useNoteDraft, useNoteEditing, useNoteFront, useNoteHot, useNoteMotion, useNoteUi, type NotePosition } from './noteStore';
-import { cardSpot, cascadeCards, pinnedCardLeft, spreadPins } from './noteLayout';
+import { cardSpot, cascadeCards, spreadPins } from './noteLayout';
 import { anchorRange, clampPin, tapHandlers } from './noteTap';
 import { useSubjectView } from './view';
 import './NoteBoard.css';
@@ -45,7 +45,8 @@ function firstCharRect(el: Element): DOMRect | null {
 function measure(el: HTMLElement, items: NoteLocation[], draft: NoteLocation | null): Layout {
   const base = el.getBoundingClientRect();
   const pane = el.closest<HTMLElement>('.col-2');
-  const visibleLeft = pane ? pane.getBoundingClientRect().left + pane.clientLeft - base.left + CARD_INSET : 0;
+  // 가로로 이동해도 종이 폭과 끌기 범위는 본문 좌표에서 그대로 둔다.
+  const visibleLeft = pane ? pane.getBoundingClientRect().left + pane.clientLeft - base.left - pane.scrollLeft + CARD_INSET : 0;
   const visibleRight = pane ? visibleLeft + pane.clientWidth - 2 * CARD_INSET : base.width;
   const pins: Record<string, { x: number; y: number }> = {};
   const oldPins: typeof pins = {};
@@ -231,9 +232,10 @@ export function NoteBoard({ root, snap, urls }: { root: RefObject<HTMLElement | 
   const placeFor = (id: string, spot: Spot, off: { dx?: number; dy?: number }, save: (dx: number, dy: number) => void): CardPlace => {
     const { pins, visibleLeft, visibleRight } = layout!;
     const pin = pins[spot.pin]!;
-    const left = spot.exact ? visibleLeft : 0;
-    const right = spot.exact ? visibleRight : area;
-    const cardWidth = spot.exact ? Math.min(CARD_W, Math.max(0, right - left)) : width;
+    const left = spot.exact ? Math.min(visibleLeft, pin.x) : 0;
+    const cardWidth = spot.exact ? Math.min(CARD_W, Math.max(0, visibleRight - visibleLeft)) : width;
+    // 오른쪽에 남은 공간이 적어도 종이는 누른 점에서 시작한다. 그 끝까지 끌 수 있게 한다.
+    const right = spot.exact ? Math.max(visibleRight, pin.x + cardWidth) : area;
     const bounded = (dx?: number, dy?: number) => {
       const at = cardSpot(pin.x - left, pin.y, cardWidth, right - left, dx, dy);
       return { left: at.left + left, top: at.top };
@@ -242,11 +244,12 @@ export function NoteBoard({ root, snap, urls }: { root: RefObject<HTMLElement | 
     const shown = wasMoved
       ? bounded(off.dx, off.dy)
       : spot.exact
-        ? { left: pinnedCardLeft(pin.x, cardWidth, left, right), top: pin.y }
+        ? { left: pin.x, top: pin.y }
         : cardSpot(pin.x, stacked.get(id) ?? pin.y, width, area);
+    const pinned = spot.exact && !wasMoved;
     return {
-      ...shown, width: cardWidth, z: z(id), motion: motion[id],
-      anchorX: spot.exact && !wasMoved ? pin.x - shown.left : undefined,
+      ...shown, width: cardWidth, z: z(id), motion: motion[id], pinned,
+      reveal: pinned && (id === DRAFT_ID || front.at(-1) === id),
       // 아이콘 가운데(종이 기준) — 펼칠 때 여기서 커져 나오고 접을 때 여기로 줄어든다
       origin: `${pin.x - shown.left}px ${pin.y - shown.top}px`,
       onMove: (mx, my) => {
