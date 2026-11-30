@@ -144,17 +144,6 @@
 .nc-thumbs figcaption, .nc-busy { font-size: 11px; color: var(--note-ink-muted); }
 .nc-busy { margin: var(--space-1) 0 0; }
 
-/* 단원 제목 오른쪽: 📝 = 이 단원 포스트잇 모두 접기/펴기(있을 때만), ＋ = 문구 없이 붙이기(PC는 제목 줄에 올렸을 때만, 폰은 흐리게 늘) */
-.unit-notes { display: flex; align-items: center; gap: 2px; }
-.unit-note { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--radius); background: none; color: var(--color-text-muted); cursor: pointer; }
-.unit-note:hover, .unit-note:focus-visible { background: var(--color-surface-2); color: var(--color-text); }
-.unit-note[aria-pressed="true"] { color: var(--color-text); }
-@media (hover: hover) {
-  .unit-note-add { opacity: 0; transition: opacity 0.12s; }
-  .read-box-head:hover .unit-note-add, .unit-note-add:focus-visible { opacity: 1; }
-}
-@media (hover: none) { .unit-note-add { opacity: 0.45; } }
-
 /* 문제 패널 */
 .qp { display: grid; gap: var(--space-3); align-content: start; animation: qp-in 0.2s ease-out; }
 @keyframes qp-in { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }

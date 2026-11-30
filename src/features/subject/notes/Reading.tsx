@@ -13,7 +13,7 @@ import { UnitEdit, UnitHistory, UnitTitle } from './Edit';
 import { MediaList, useAddImageToBlock } from '../images';
 import { PenTool } from './PenTool';
 import { NoteAnchors } from './NoteAnchors';
-import { NoteBoard, UnitNoteTools } from './NoteBoard';
+import { NoteBoard } from './NoteBoard';
 import { endNoteDraft } from './noteStore';
 import { useListen, type ListenCtl } from './Listen';
 import { allowScroll, keepScroll } from './scrollKeeper';
@@ -281,7 +281,6 @@ function ConceptBox({ node, concept, snap, urls, onActive }: {
     <article className={`read-box ${add.over ? 'drop-over' : ''}`} data-unit={node.id} tabIndex={-1} onClick={onActive} {...add.handlers}>
       <header className="read-box-head">
         <UnitTitle node={node} excluded={concept && unitExclusion([concept.markdown])} />
-        <UnitNoteTools snap={snap} nodeId={node.id} label={node.label} />
       </header>
       {concept ? (
         <>
@@ -357,7 +356,6 @@ function ItemsBox({ unit, snap, urls, onActive, onListen }: {
     <article className={`read-box read-items ${add.over ? 'drop-over' : ''}`} data-unit={node.id} tabIndex={-1} onClick={onActive} {...add.handlers}>
       <header className="read-box-head">
         <UnitTitle node={node} excluded={unitExclusion(blocks.items.map((it) => it.rev.markdown))} />
-        <UnitNoteTools snap={snap} nodeId={node.id} label={node.label} />
       </header>
       {blocks.items.map((item, i) => (
         <Fragment key={item.block.id}>
