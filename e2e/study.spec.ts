@@ -1233,6 +1233,7 @@ test.describe('개념 펜툴', () => {
     await note.getByRole('button', { name: '포스트잇 접기' }).click();
     const pin = page.locator('.note-pin');
     await expect(pin).toBeVisible();
+    await expect(article.locator('.read-box-head').getByRole('button', { name: /포스트잇/, includeHidden: true })).toHaveCount(0);
     const offset = () => pin.evaluate((el) => {
       const paper = el.querySelector('i')!.getBoundingClientRect();
       const box = document.querySelector('.read-box')!.getBoundingClientRect();
