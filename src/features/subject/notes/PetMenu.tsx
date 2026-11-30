@@ -25,6 +25,17 @@ export function SettingsButton({ open, onToggle, className = 'magic-btn' }: { op
   );
 }
 
+/** 폰에서 아직 브라우저로 보고 있으면 "홈 화면에 추가" 한 줄 — 주소창이 없어져 읽는 칸이 넓어진다. 이미 앱으로 열었거나 PC면 안 보인다 */
+function installTip(): string | null {
+  if (typeof navigator === 'undefined' || typeof window === 'undefined') return null;
+  const standalone = window.matchMedia?.('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  if (standalone) return null;
+  const ua = navigator.userAgent;
+  if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return '아이폰: 사파리 공유 → 홈 화면에 추가로 열면 주소창 없이 넓게 보여요';
+  if (/Android/.test(ua)) return '안드로이드: 크롬 ⋮ → 홈 화면에 추가로 열면 주소창 없이 넓게 보여요';
+  return null;
+}
+
 /** ⚙️ 설정 패널 (3열): 펫쌤 · 소리 · 출처 쪽 · 글씨 크기 · 계정(앱 셸이 넘김) · 사용법 */
 export function SettingsPanel({ onTheme, petOn, onPetOn, voice, voicesHere, onVoice, showSources, onSources, textScale, onTextScale, quizPaper, onQuizPaper, onHelp, account }: {
   /** 테마를 고르면 계정에 저장 */
@@ -43,6 +54,7 @@ export function SettingsPanel({ onTheme, petOn, onPetOn, voice, voicesHere, onVo
   /** 계정 칸(닉네임 · 관리자 모드 · 로그아웃) — 앱 셸이 넘긴다 */
   account?: ReactNode;
 }) {
+  const tip = installTip();
   return (
     <section className="qp set-panel-wrap" aria-label="설정">
       <div className="pet-pop set-panel">
@@ -87,6 +99,7 @@ export function SettingsPanel({ onTheme, petOn, onPetOn, voice, voicesHere, onVo
         {account && <><hr /><p className="set-label">계정</p>{account}</>}
         <hr />
         <button className="set-help" onClick={onHelp}><span><strong>❔ 사용법 다시 보기</strong></span></button>
+        {tip && <p className="set-label">{tip}</p>}
         {/* ✨ 새 기능: 안 본 소식이 있을 때만 여기에 뜬다(WhatsNew가 그림), 다 보면 사라짐 */}
         <span className="news-slot" />
       </div>

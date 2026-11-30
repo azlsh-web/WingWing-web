@@ -130,6 +130,8 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html, body, #root { height: 100%; }
+/* 홈 화면에 추가(웹 앱)로 열면 주소창이 없어 노치 · 상태 표시줄 밑까지 그려진다 — 위만 비운다(아래는 폰 아래 막대가 맡음). 브라우저에선 0 */
+#root { padding-top: env(safe-area-inset-top, 0px); }
 body { margin: 0; font: var(--text-md) / 1.65 var(--font-sans); color: var(--color-text); background-color: var(--color-bg); background-image: var(--bg-deco); background-attachment: fixed; -webkit-font-smoothing: antialiased; }
 button, input, select, textarea { font: inherit; color: inherit; }
 a { color: var(--color-accent); }

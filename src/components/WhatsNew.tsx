@@ -17,6 +17,7 @@ const CLOSE_SETTINGS = 'wingwing:close-settings'; // 학습 화면 사용법 안
 
 // 11/28 = UI 재설계 한 묶음. 옛 화면(머리줄 · ⚔️ · 개념 ↔ 오답노트 탭 · 폰 떠 있는 🎧 · 홈 옆 목록)을 말하던 소식은 뺐다
 const NEWS: (TourStep & { date: string })[] = [
+  { date: '11/30', target: '[data-tour="settings"]', title: '📱 폰은 홈 화면에 추가', body: '아이폰은 사파리 공유, 안드로이드는 크롬 ⋮ → 홈 화면에 추가로 열면 주소창 없이 앱처럼 넓게 보여요. 방법은 ⚙ 설정 사용법 아래에도 있어요.' },
   { date: '11/28', target: '.subject-rail', title: '버튼이 한 줄로 모였어요', body: '맨 윗줄이 없어지고 개념이 넓어졌어요. PC는 왼쪽 줄, 폰은 아래 막대에 버튼이 다 있어요. ⚙ 설정은 PC 왼쪽 줄 맨 아래, 폰은 ☰ 안에 있어요.' },
   { date: '11/28', target: '[data-tour="toc"]', title: '☰ 목차', body: '누르면 목차가 떠요. 장 · 절 · 단원을 누르면 개념이 그 자리로 가요.' },
   { date: '11/28', target: '[data-tour="quiz"]', title: 'OX · 3지 · 5지', body: '유형 버튼을 누르고 범위 → 문제집 → 안 푼 · X · ★ 순서로 골라 풀어요. 지난번에 고른 대로 골라져 있어요. 버튼 귀퉁이 작은 원이 차오르면 그만큼 풀어 본 거예요.' },
