@@ -5,7 +5,7 @@
  *   ✍️ 직접: 한 문제씩 지문·선지·정답·해설 (모두일 때만 문제마다 유형을 고른다)
  * 형식·검사는 관리자 워크플로와 같다(core/workflow, tools/workflow/지시서/문제.md).
  */
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { submitOnShortcut } from '../submitShortcut';
 import { ArrowLeft } from 'lucide-react';
 import guide from '../../../../tools/workflow/지시서/문제.md?raw';
@@ -25,10 +25,11 @@ const fileName = (f: Fmt) => `문제_${FILE_TAG[f]}.md`;
 const tagOf = (name: string) => FORMATS.find((f) => name.toUpperCase().includes(FILE_TAG[f].toUpperCase()));
 const firstLine = (md: string) => md.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/[*_`#>=$]/g, '').split('\n').map((x) => x.trim()).find(Boolean) ?? '';
 
-export function MyQuizMaker({ snap, units, scopeTitle, format, onClose }: {
+export function MyQuizMaker({ snap, units, scopeTitle, format, scopeControl, onClose }: {
   snap: SubjectSnapshot; units: TreeNode[]; scopeTitle: string;
   /** 문제 고르기 ② 유형. null = 모두 */
   format: QuizFormat | null;
+  scopeControl?: ReactNode;
   onClose: () => void;
 }) {
   const [tab, setTab] = useState<'ai' | 'hand'>('ai');
@@ -46,6 +47,7 @@ export function MyQuizMaker({ snap, units, scopeTitle, format, onClose }: {
         <Button size="small" variant="ghost" aria-label="문제집으로 돌아가기" onClick={onClose}><ArrowLeft size={16} aria-hidden /></Button>
         <div className="qp-title"><strong>➕ 내 문제 만들기</strong><span className="muted">{scopeTitle} · {fixed ? QUIZ_FORMAT_LABEL[fixed] : '모두'} · 항목 {all.length}개</span></div>
       </header>
+      {scopeControl}
       <div className="mq-tabs" role="tablist">
         <button role="tab" aria-selected={tab === 'ai'} className={tab === 'ai' ? 'on' : ''} onClick={() => setTab('ai')}>🤖 AI로 만들기</button>
         <button role="tab" aria-selected={tab === 'hand'} className={tab === 'hand' ? 'on' : ''} onClick={() => setTab('hand')}>✍️ 직접 쓰기</button>
@@ -72,7 +74,7 @@ function useSave(subjectId: Id, onDone: () => void) {
       try {
         await port.addMyQuizzes(subjectId, quizzes);
         await refresh(subjectId);
-        toast(`내 문제 ${quizzes.length}개를 저장했어요. ⚔️에서 풀 수 있어요.`);
+        toast(`내 문제 ${quizzes.length}개를 저장했어요. 문제집에서 풀 수 있어요.`);
         onDone();
       } catch (e) {
         toast(e instanceof Error ? e.message : '저장하지 못했어요.', 'error');

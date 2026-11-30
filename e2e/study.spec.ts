@@ -1307,6 +1307,7 @@ test.describe('개념 펜툴', () => {
   });
 
   test('박스 오른쪽에서도 누른 점에 포스트잇이 붙고 접었다 다시 펴도 그 자리를 유지한다', async ({ page, isMobile }) => {
+    if (!isMobile) await page.setViewportSize({ width: 860, height: 800 });
     await openSubject(page);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await pen(page).getByRole('button', { name: '포스트잇', exact: true }).click();
@@ -1328,14 +1329,26 @@ test.describe('개념 펜툴', () => {
       expect(actualX).toBeCloseTo(at.x, 0);
       expect(actualY).toBeCloseTo(at.y, 0);
     };
+    const matchesPaperCorner = async (card: Locator) => {
+      const corner = await card.evaluate((el) => {
+        const paper = el.getBoundingClientRect();
+        const box = document.querySelector('.read-box')!.getBoundingClientRect();
+        return [paper.left - box.left, paper.top - box.top];
+      });
+      expect(corner[0]).toBeCloseTo(at.x, 0);
+      expect(corner[1]).toBeCloseTo(at.y, 0);
+    };
     const input = page.getByRole('textbox', { name: '포스트잇 내용' });
     await expect(input).toBeFocused();
-    await matchesTap(page.locator('.note-card[data-ui="draft"] .note-point'));
+    const draft = page.locator('.note-card[data-ui="draft"]');
+    await matchesTap(draft.locator('.note-point'));
+    await matchesPaperCorner(draft);
     await input.fill('오른쪽 메모');
     await input.press('Control+Enter');
 
     const note = page.locator('.note-card[data-note]');
     await matchesTap(note.locator('.note-point'));
+    await matchesPaperCorner(note);
     const width = page.viewportSize()!.width;
     const paper = (await note.boundingBox())!;
     expect(paper.x).toBeGreaterThanOrEqual(0);
@@ -1345,5 +1358,6 @@ test.describe('개념 펜툴', () => {
     await matchesTap(pin.locator('i'));
     if (isMobile) await pin.tap(); else await pin.click();
     await matchesTap(note.locator('.note-point'));
+    await matchesPaperCorner(note);
   });
 });

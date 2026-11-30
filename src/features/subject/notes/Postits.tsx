@@ -6,7 +6,7 @@
  * - 그림: Ctrl+V(캡처)·이미지 끌어다 놓기·🖼. 쓰는 중이면 커서 자리에 [그림 N]으로 들어가고, 그 글자를 지우면 그림이 빠진다.
  * 포스트잇 = 내 개인 메모(user_notes): 나만 보이고 열람자도 쓸 수 있다. 예전에 콘텐츠 블록(postit)으로 붙인 것은 관리자에게만 보인다.
  */
-import { Fragment, useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ImagePlus, Minus, Trash2 } from 'lucide-react';
 import { acceptOf } from '../../../core';
@@ -34,8 +34,9 @@ type Resolve = (key: string) => string | undefined;
 /** NoteBoard가 정해 주는 자리. onMove(끈 만큼)로 새 자리를 돌려준다 */
 export type CardPlace = {
   left: number; top: number; width: number; z: number; onMove: (dx: number, dy: number) => void;
-  /** 눌렀던 점의 위치. 종이가 어느 쪽으로 펼쳐져도 이 점을 기준으로 삼는다. */
-  anchorX?: number;
+  /** 종이의 왼쪽 위가 눌렀던 점에 붙어 있다. */
+  pinned?: boolean;
+  reveal?: boolean;
   /** 아이콘 가운데(종이 기준) — 펼칠 때 여기서 커져 나오고 접을 때 여기로 줄어든다 */
   origin?: string; motion?: 'in' | 'out';
   /** 지금 보는 문구를 덮고 있어 흐려져 비켜 준다(눌리지 않음) */
@@ -254,9 +255,25 @@ function CardShell({ uiId, noteId, color, place, editing, over, dropHandlers, to
   uiId: string; noteId?: string; color: MarkColor; place: CardPlace; editing: boolean; over?: boolean; saving?: boolean;
   dropHandlers?: ReturnType<typeof useImageDrop>['handlers']; top: ReactNode; foot: ReactNode; children: ReactNode;
 }) {
+  const root = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
   const from = useRef<{ x: number; y: number } | null>(null);
   const moved = useRef({ x: 0, y: 0 });
+
+  useLayoutEffect(() => {
+    if (!place.reveal) return;
+    const card = root.current;
+    const pane = card?.closest<HTMLElement>('.col-scroll');
+    if (!card?.offsetParent || !pane) return;
+    // 입력창이 저장된 종이로 바뀔 때도 전체 폭을 보여 준다. 펼침 애니메이션의 크기는 쓰지 않는다.
+    const left = card.offsetParent.getBoundingClientRect().left + card.offsetLeft;
+    const start = pane.getBoundingClientRect().left + pane.clientLeft;
+    const end = start + pane.clientWidth;
+    const shift = left < start ? left - start : Math.max(0, left + card.offsetWidth - end);
+    if (!shift) return;
+    allowScroll();
+    pane.scrollLeft += shift;
+  }, [place.reveal]);
 
   function down(e: ReactPointerEvent<HTMLDivElement>) {
     if (saving || (e.target as Element).closest('button, input')) return;
@@ -280,10 +297,10 @@ function CardShell({ uiId, noteId, color, place, editing, over, dropHandlers, to
   }
 
   return (
-    <div className={`note-card paper-${color} ${editing ? 'editing' : ''} ${drag ? 'dragging' : ''} ${over ? 'drop-over' : ''} ${saving ? 'saving' : ''} ${place.motion === 'in' ? 'opening' : place.motion === 'out' ? 'closing' : ''} ${place.yielding ? 'yielding' : ''}`}
+    <div ref={root} className={`note-card paper-${color} ${editing ? 'editing' : ''} ${drag ? 'dragging' : ''} ${over ? 'drop-over' : ''} ${saving ? 'saving' : ''} ${place.motion === 'in' ? 'opening' : place.motion === 'out' ? 'closing' : ''} ${place.yielding ? 'yielding' : ''}`}
       style={{ left: place.left, top: place.top, width: place.width, zIndex: place.z, transform: drag ? `translate(${drag.x}px, ${drag.y}px)` : undefined, transformOrigin: place.origin }}
       role="group" aria-label="포스트잇" data-note={noteId} data-ui={uiId} onPointerDownCapture={() => bringNoteToFront(uiId)} {...dropHandlers}>
-      {place.anchorX != null && !drag && <span className="note-point" style={{ left: place.anchorX }} aria-hidden />}
+      {place.pinned && !drag && <span className="note-point" aria-hidden />}
       <div className="nc-strip" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} title="끌어서 옮기기">
         {top}
       </div>
@@ -354,7 +371,7 @@ export function MyNoteCard({ note, place, lost, focus }: { note: UserNote; place
       <Paper editing={editing} onEdit={() => { setEditActivated(true); setEditing(true); }}>
         {lost && <LostQuote quote={note.quote} />}
         {editing
-          ? <BodyEditor initial={withLooseFirst(note.markdown, loose)} attachments={media} resolve={resolve} editorRef={editorRef} onCommit={commit} autoFocus={focus || editActivated}
+          ? <BodyEditor initial={withLooseFirst(note.markdown, loose)} attachments={media} resolve={resolve} editorRef={editorRef} onCommit={commit} autoFocus={focus || editActivated} revealOnOpen={!!focus && place.pinned}
               onFocus={() => { setNoteEditing(note.id); bringNoteToFront(note.id); }}
               onUpload={async (f) => { const p = await uploadImage(f); setExtra((x) => [...x, p]); return p; }} />
           : <NoteView markdown={withLooseFirst(note.markdown, loose)} attachments={media} resolve={resolve} />}
