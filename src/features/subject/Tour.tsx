@@ -11,8 +11,7 @@ const STEPS: TourStep[] = [
   { target: '[data-tour="read"]', title: '펜', body: '필기 글자를 드래그하면 펜 막대가 떠요. 형광펜·밑줄은 나와 관리자만 볼 수 있어요.' },
   { target: '.listen-main', title: '🎧 듣기', body: '고른 펫쌤이 설명과 개념을 소리로 읽어 줘요. 이동하면서 들을 때 좋아요.' },
   { target: '.pi', title: '포스트잇', body: '지금 단원에 내 생각·질문을 붙여 두는 곳이에요. 나와 관리자만 볼 수 있어요.' },
-  { target: '[data-tour="quiz"]', title: 'OX · 3지 · 5지 문제', body: '유형을 누르면 지금 보던 장의 문제를 골라 풀어요. 틀리면 다시 볼 항목을 알려 줘요.' },
-  { target: '[data-tour="notes"]', title: '📒 오답노트', body: '지금 보던 장의 문제가 목차 순서대로 모여요. 유형(OX·3지·5지)과 ✖ 틀린 것만으로 걸러 볼 수 있어요. 시험 전에 여기만 다시 풀어도 돼요.' },
+  { target: '[data-tour="notes"]', title: '📒 문제집', body: '목차 순서로 펼쳐진 문제의 답을 바로 고를 수 있어요. ☰에서 원하는 장·절·단원으로 이동해요.' },
   { target: '[data-tour="blank"]', title: '빈칸', body: '켜면 필기의 핵심어가 빈칸으로 가려져요. 빈칸을 눌러 답을 확인해요. 다른 곳으로 옮겨도 켜진 채로예요.' },
 ];
 

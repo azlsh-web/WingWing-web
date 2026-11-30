@@ -5,11 +5,12 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { History, Pencil, Play } from 'lucide-react';
 import { DEFAULT_VOICE, isPetVoice, type BlockRevision, type ContentBlock, type Id, type MasteryStat, type PetVoice, type SubjectSnapshot, type TreeNode } from '../../../types/schema';
-import { ancestorsOf, isItemized, pageLabel, type Piece } from '../../../core';
-import { BlankContext, Markdown, NodeLabel } from '../../../ui';
+import { isItemized, pageLabel, type Piece } from '../../../core';
+import { BlankContext, Markdown } from '../../../ui';
 
-import type { Unit } from './content';
-import { UnitEdit, UnitHistory, UnitTitle } from './Edit';
+import { unitExclusion, type Unit } from './content';
+import { UnitEdit, UnitHistory } from './Edit';
+import { UnitTitle } from './UnitTitle';
 import { MediaList, useAddImageToBlock } from '../images';
 import { PenTool } from './PenTool';
 import { NoteAnchors } from './NoteAnchors';
@@ -19,15 +20,9 @@ import { useListen } from './Listen';
 import { useSubjectView } from './view';
 import { PetFace } from './Pet';
 import { LearningContent } from './LearningContent';
-import { learningFlags } from './learningFlags';
-import { computeScrollTop, pickActiveUnit } from './readingScroll';
-
-const isExcluded = (markdown: string) => learningFlags(markdown).flags.some((f) => f.label === '시험 제외');
-/** 항목 전부가 시험 제외면 'all', 일부만이면 'some' */
-const excludedOf = (markdowns: string[]): 'all' | 'some' | undefined => {
-  const n = markdowns.filter(isExcluded).length;
-  return n === 0 ? undefined : n === markdowns.length ? 'all' : 'some';
-};
+import { UnitFlow } from './UnitFlow';
+import { useUnitScroll, type ScrollCommand } from './useUnitScroll';
+export type { ScrollCommand } from './useUnitScroll';
 
 /** 설명 옆 얼굴: 그 설명을 쓴 쌤. 목소리 없는 설명(🪄 AI·수업 강조)은 고른 쌤 얼굴로 */
 function useFaceOf(): (b?: ContentBlock) => PetVoice {
@@ -42,16 +37,6 @@ function stripShown(markdown: string, keys: string[]) {
   return markdown.replace(/!\[[^\]]*\]\(fig:([A-Za-z0-9_-]+)\)/g, (m, key: string) => (keys.includes(key) ? '' : m));
 }
 
-
-export type ScrollCommand = {
-  /** 단원·장·절로 이동할 때의 대상 노드 id (null이면 맨 위로) */
-  unitId?: Id | null;
-  /** 특정 블록(🔍·문제 항목)으로 이동할 때의 블록 id */
-  blockId?: Id;
-  align?: 'start' | 'center';
-  /** 이 숫자가 바뀔 때만 한 번 순간이동한다 — 화면을 고정하지 않는다 */
-  nonce: number;
-};
 
 type Props = {
   highlightBlockIds?: Id[];
@@ -74,70 +59,13 @@ type Props = {
   scopeId?: Id | null;
 };
 
-/** 단원마다 범위 아래의 묶음 줄(장·절·소단원·소주제…) — 앞 단원과 달라지는 층부터 제목을 다시 보여 준다. 깊이는 정해져 있지 않다 */
-function groupHeads(snap: SubjectSnapshot, units: Unit[], scopeId: Id | null | undefined) {
-  let prev: { id: Id; label: string }[] = [];
-  return units.map((u) => {
-    const chain = ancestorsOf(snap.nodes, u.node.id);
-    const chainBelow = chain.slice(chain.findIndex((n) => n.id === scopeId) + 1);
-    let same = 0;
-    while (same < chainBelow.length && prev[same]?.id === chainBelow[same]!.id) same++;
-    prev = chainBelow;
-    return chainBelow.slice(same).map((n, i) => ({ id: n.id, label: n.label, depth: same + i }));
-  });
-}
-
-/** 2열을 실제로 스크롤하는 칸. 폰처럼 칸이 펼쳐져 창이 스크롤되면 null */
-function scrollerOf(el: HTMLElement): HTMLElement | null {
-  const sc = el.closest<HTMLElement>('.col-scroll');
-  return sc && getComputedStyle(sc).overflowY !== 'visible' ? sc : null;
-}
-
 export function Reading({ snap, units, title, mastery, urls, activeUnitId, scrollCmd, onActiveUnit, listenHost, scopeKey, scopeId, highlightBlockIds, veilOthers }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const { showNotes } = useSubjectView();
   // 🎧 듣기는 ⚙️에서 펫쌤을 켰을 때만. 듣는 중에 끄면 범위 열쇠가 바뀌어 바로 멈춘다
   const listen = useListen(root, units, showNotes ? listenHost : null, showNotes ? scopeKey : 'pet-off');
 
-  // 화면 상단에 걸린 개념 Box를 "지금 보는 단원"으로 삼는다 (목차 표시 · 이어 읽기 · 문제 기본 범위)
-  useEffect(() => {
-    const el = root.current;
-    if (!el) return;
-    const sc = scrollerOf(el);
-    let frame = 0;
-    let lastId: Id | null = null;
-    const syncActive = () => {
-      const boxRect = sc ? sc.getBoundingClientRect() : null;
-      const viewTop = boxRect ? boxRect.top : 0;
-      const viewHeight = sc ? sc.clientHeight : window.innerHeight;
-      if (viewHeight <= 0) return;
-      const atTop = (sc ? sc.scrollTop : window.scrollY) <= 2;
-      const boxes = [...el.querySelectorAll<HTMLElement>('[data-unit]')].map((n) => {
-        const r = n.getBoundingClientRect();
-        return { id: n.dataset.unit ?? '', top: r.top, bottom: r.bottom };
-      }).filter((b) => b.id && (b.bottom - b.top > 0 || b.top !== 0));
-      const next = pickActiveUnit(boxes, viewTop, viewHeight, atTop);
-      if (next && next !== lastId) {
-        lastId = next;
-        onActiveUnit(next);
-      }
-    };
-    const schedule = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(syncActive);
-    };
-    const target: HTMLElement | Window = sc ?? window;
-    target.addEventListener('scroll', schedule, { passive: true });
-    const ro = new ResizeObserver(schedule);
-    ro.observe(el);
-    if (sc) ro.observe(sc);
-    syncActive();
-    return () => {
-      cancelAnimationFrame(frame);
-      target.removeEventListener('scroll', schedule);
-      ro.disconnect();
-    };
-  }, [units, onActiveUnit]);
+  useUnitScroll(root, units, onActiveUnit, scrollCmd);
 
   // 브라우저 확대·축소(창 크기가 바뀜)로 글이 다시 흐르면 보던 곳이 밀린다 → 맨 위에 보이던 블록을 같은 높이에 다시 맞춘다
   useEffect(() => {
@@ -178,44 +106,6 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, scrol
     };
   }, [units]);
 
-  // 순간이동 명령(nonce가 바뀔 때만 1회 실행): 스크롤을 잠그거나 되돌리지 않는다
-  const lastScrollNonce = useRef<number | null>(null);
-  useEffect(() => {
-    const rootEl = root.current;
-    if (!rootEl || !scrollCmd || lastScrollNonce.current === scrollCmd.nonce) return;
-    lastScrollNonce.current = scrollCmd.nonce;
-    const sc = scrollerOf(rootEl);
-    const jumpTo = () => {
-      if (scrollCmd.blockId) {
-        const blockEl = rootEl.querySelector<HTMLElement>(`[data-mark-block="${scrollCmd.blockId}"]`);
-        if (blockEl) {
-          const r = blockEl.getBoundingClientRect();
-          if (r.width === 0 && r.height === 0) return;
-          const box = sc ? sc.getBoundingClientRect() : { top: 0, height: window.innerHeight };
-          const top = computeScrollTop(sc ? sc.scrollTop : window.scrollY, r.top, r.height, box.top, box.height, 16, scrollCmd.align ?? 'center');
-          if (sc) sc.scrollTo({ top });
-          else window.scrollTo({ top });
-          return;
-        }
-      }
-      if (!scrollCmd.unitId) {
-        if (sc) sc.scrollTo({ top: 0 });
-        else window.scrollTo({ top: 0 });
-        return;
-      }
-      const targetEl = rootEl.querySelector<HTMLElement>(`[data-unit="${scrollCmd.unitId}"], [data-group="${scrollCmd.unitId}"]`);
-      if (!targetEl) return;
-      const r = targetEl.getBoundingClientRect();
-      if (r.width === 0 && r.height === 0) return;
-      const box = sc ? sc.getBoundingClientRect() : { top: 0, height: window.innerHeight };
-      const marginTop = parseFloat(getComputedStyle(targetEl).scrollMarginTop) || 16;
-      const top = computeScrollTop(sc ? sc.scrollTop : window.scrollY, r.top, r.height, box.top, box.height, marginTop, scrollCmd.align ?? 'start');
-      if (sc) sc.scrollTo({ top });
-      else window.scrollTo({ top });
-    };
-    jumpTo();
-  }, [scrollCmd]);
-
   // 풀이 · 컨닝할 때 묻는 항목만 시각적으로 비춘다 — 스크롤 위치는 건드리지 않는다
   const highlightKey = highlightBlockIds?.join(',') ?? '';
   useEffect(() => {
@@ -252,14 +142,10 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, scrol
       <header className="read-head">
         <h1>{title}</h1>
       </header>
-      {groupHeads(snap, units, scopeId).flatMap((heads, i) => {
-        const u = units[i]!;
-        return [
-          ...heads.map((h) => <p key={`g-${h.id}`} data-group={h.id} className={`read-group d${Math.min(h.depth, 3)}`} role="heading" aria-level={Math.min(h.depth + 2, 6)}><NodeLabel label={h.label} /></p>),
-          <UnitView key={u.node.id} unit={u} snap={snap} urls={urls} stat={mastery.get(u.node.id)} onListen={showNotes ? listen.startFrom : null}
-          active={activeUnitId === u.node.id} onActive={() => onActiveUnit(u.node.id)} />,
-        ];
-      })}
+      <UnitFlow nodes={snap.nodes} units={units} scopeId={scopeId}>{(unit) => (
+        <UnitView unit={unit} snap={snap} urls={urls} stat={mastery.get(unit.node.id)} onListen={showNotes ? listen.startFrom : null}
+          active={activeUnitId === unit.node.id} onActive={() => onActiveUnit(unit.node.id)} />
+      )}</UnitFlow>
       <PenTool root={root} snap={snap} onPostit={onActiveUnit} />
       <NoteAnchors root={root} subjectId={snap.subject.id} />
       <NoteBoard root={root} snap={snap} urls={urls} />
@@ -348,7 +234,7 @@ function ConceptBox({ node, concept, snap, urls, onActive }: {
   return (
     <article className={`read-box ${add.over ? 'drop-over' : ''}`} data-unit={node.id} tabIndex={-1} onClick={onActive} {...add.handlers}>
       <header className="read-box-head">
-        <UnitTitle node={node} excluded={concept && isExcluded(concept.markdown) ? 'all' : undefined} />
+        <UnitTitle node={node} excluded={concept && unitExclusion([concept.markdown])} />
         <UnitNoteTools snap={snap} nodeId={node.id} label={node.label} />
       </header>
       {concept ? (
@@ -424,7 +310,7 @@ function ItemsBox({ unit, snap, urls, onActive, onListen }: {
   return (
     <article className={`read-box read-items ${add.over ? 'drop-over' : ''}`} data-unit={node.id} tabIndex={-1} onClick={onActive} {...add.handlers}>
       <header className="read-box-head">
-        <UnitTitle node={node} excluded={excludedOf(blocks.items.map((it) => it.rev.markdown))} />
+        <UnitTitle node={node} excluded={unitExclusion(blocks.items.map((it) => it.rev.markdown))} />
         <UnitNoteTools snap={snap} nodeId={node.id} label={node.label} />
       </header>
       {blocks.items.map((item, i) => (

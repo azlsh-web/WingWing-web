@@ -1,11 +1,11 @@
 /**
- * ➕ 내 문제 만들기 (⚔️ ③ 문제집의 [+]). 범위·유형은 문제 고르기에서 받아 온다.
+ * ➕ 내 문제 만들기. 범위·유형은 문제집에서 받아 온다.
  * 만든 문제는 바로 모두에게 "✍️ 닉네임"과 함께 보이고, 누구나 🚩 신고할 수 있다.
  *   🤖 AI로: 범위의 뼈대 + 지시서를 zip으로 받아 ChatGPT에 → 유형마다 따로 돌려받은 문제_<유형>.md를 넣으면 검사 뒤 저장
  *   ✍️ 직접: 한 문제씩 지문·선지·정답·해설 (모두일 때만 문제마다 유형을 고른다)
  * 형식·검사는 관리자 워크플로와 같다(core/workflow, tools/workflow/지시서/문제.md).
  */
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import guide from '../../../../tools/workflow/지시서/문제.md?raw';
 import { itemKey, myQuizzesFromText, quizHash, skeletonText } from '../../../core';
@@ -24,10 +24,11 @@ const fileName = (f: Fmt) => `문제_${FILE_TAG[f]}.md`;
 const tagOf = (name: string) => FORMATS.find((f) => name.toUpperCase().includes(FILE_TAG[f].toUpperCase()));
 const firstLine = (md: string) => md.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/[*_`#>=$]/g, '').split('\n').map((x) => x.trim()).find(Boolean) ?? '';
 
-export function MyQuizMaker({ snap, units, scopeTitle, format, onClose }: {
+export function MyQuizMaker({ snap, units, scopeTitle, format, scopeControl, onClose }: {
   snap: SubjectSnapshot; units: TreeNode[]; scopeTitle: string;
-  /** 문제 고르기 ② 유형. null = 모두 */
+  /** 문제집에서 고른 유형. null = 모두 */
   format: QuizFormat | null;
+  scopeControl?: ReactNode;
   onClose: () => void;
 }) {
   const [tab, setTab] = useState<'ai' | 'hand'>('ai');
@@ -45,6 +46,7 @@ export function MyQuizMaker({ snap, units, scopeTitle, format, onClose }: {
         <Button size="small" variant="ghost" aria-label="문제집으로 돌아가기" onClick={onClose}><ArrowLeft size={16} aria-hidden /></Button>
         <div className="qp-title"><strong>➕ 내 문제 만들기</strong><span className="muted">{scopeTitle} · {fixed ? QUIZ_FORMAT_LABEL[fixed] : '모두'} · 항목 {all.length}개</span></div>
       </header>
+      {scopeControl}
       <div className="mq-tabs" role="tablist">
         <button role="tab" aria-selected={tab === 'ai'} className={tab === 'ai' ? 'on' : ''} onClick={() => setTab('ai')}>🤖 AI로 만들기</button>
         <button role="tab" aria-selected={tab === 'hand'} className={tab === 'hand' ? 'on' : ''} onClick={() => setTab('hand')}>✍️ 직접 쓰기</button>
@@ -71,7 +73,7 @@ function useSave(subjectId: Id, onDone: () => void) {
       try {
         await port.addMyQuizzes(subjectId, quizzes);
         await refresh(subjectId);
-        toast(`내 문제 ${quizzes.length}개를 저장했어요. ⚔️에서 풀 수 있어요.`);
+        toast(`내 문제 ${quizzes.length}개를 저장했어요. 문제집에서 풀 수 있어요.`);
         onDone();
       } catch (e) {
         toast(e instanceof Error ? e.message : '저장하지 못했어요.', 'error');
@@ -175,7 +177,8 @@ function ByAi({ snap, scopeTitle, formats, items, onDone }: { snap: SubjectSnaps
 function ByHand({ snap, fixed, items, onDone }: { snap: SubjectSnapshot; fixed: Fmt | null; items: Scope; onDone: () => void }) {
   const [picked, setPicked] = useState<Fmt>('mc5');
   const format = fixed ?? picked;
-  const [item, setItem] = useState<Id>(items[0]!.items[0]!.id);
+  const [pickedItem, setItem] = useState<Id>(items[0]!.items[0]!.id);
+  const item = items.some((group) => group.items.some((i) => i.id === pickedItem)) ? pickedItem : '';
   const [question, setQuestion] = useState('');
   const [choices, setChoices] = useState<{ text: string; explanation: string }[]>(() => Array.from({ length: 5 }, () => ({ text: '', explanation: '' })));
   const [answer, setAnswer] = useState(0);
@@ -184,11 +187,12 @@ function ByHand({ snap, fixed, items, onDone }: { snap: SubjectSnapshot; fixed: 
 
   const n = COUNT[format];
   const list = format === 'ox' ? [{ text: 'O', explanation: choices[0]?.explanation ?? '' }, { text: 'X', explanation: choices[1]?.explanation ?? '' }] : choices.slice(0, n);
-  const ready = question.trim() && list.every((c) => c.text.trim() && c.explanation.trim());
+  const ready = item && question.trim() && list.every((c) => c.text.trim() && c.explanation.trim());
   const setChoice = (i: number, patch: Partial<{ text: string; explanation: string }>) =>
     setChoices((cs) => cs.map((c, j) => (j === i ? { ...c, ...patch } : c)));
 
   function submit() {
+    if (!ready) return;
     const out = list.map((c, i) => ({ text: c.text.trim(), explanation: c.explanation.trim(), ...(i === answer ? {} : { reviewBlockId: item }) }));
     const q: MyQuizInput = { format, question: question.trim(), choices: out, answerIndex: answer, ...(explanation.trim() ? { explanation: explanation.trim() } : {}), blockIds: [item], contentHash: quizHash({ question: question.trim(), choices: out, answerIndex: answer }) };
     void save([q]);
@@ -198,6 +202,7 @@ function ByHand({ snap, fixed, items, onDone }: { snap: SubjectSnapshot; fixed: 
     <div className="mq-body mq-hand">
       <label>묻는 항목
         <select className="ui-input" value={item} onChange={(e) => setItem(e.target.value)}>
+          {!item && <option value="" disabled>묻는 항목을 다시 골라 주세요.</option>}
           {items.map((x) => (
             <optgroup key={x.unit.id} label={x.unit.label}>
               {x.items.map((i) => <option key={i.id} value={i.id}>{firstLine(i.markdown).slice(0, 40)}</option>)}

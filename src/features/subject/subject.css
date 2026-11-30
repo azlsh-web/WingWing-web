@@ -364,22 +364,6 @@
 /* 오픈북이 아니면 푸는 동안 2열 개념을 가린다 */
 .col-2.blurred > :not(.peek-cover, .peek-suggest) { filter: blur(7px); pointer-events: none; user-select: none; transition: filter 0.2s; }
 
-/* 📒 문제집: 목차 순서대로, 누르면 3열에서 풀기 */
-.wb { max-width: var(--col2-max); margin: 0 auto; display: grid; gap: var(--space-4); padding-bottom: 30vh; }
-.wb-title { margin: 0; font-size: var(--text-xl); }
-.wb-unit h2 { margin: 0 0 var(--space-2); font-size: var(--text-sm); color: var(--color-text-muted); font-weight: 700; }
-.wb-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-.wb-row { width: 100%; display: grid; grid-template-columns: 34px minmax(0, 1fr) 36px auto; align-items: center; gap: var(--space-2); padding: 8px 10px; border: 1px solid transparent; border-radius: var(--radius); background: none; cursor: pointer; text-align: left; font: inherit; font-size: var(--text-sm); color: var(--color-text); }
-.wb-row:hover { background: var(--color-surface); border-color: var(--color-border); }
-.wb-row.on { background: var(--color-select-soft); border-color: var(--color-select); }
-.wb-no { color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
-.wb-q { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wb-fmt { font-size: 11px; color: var(--color-text-muted); text-align: center; border: 1px solid var(--color-border); border-radius: 6px; padding: 0 4px; }
-.wb-rec { display: inline-flex; gap: 3px; align-items: center; font-size: 12px; min-width: 70px; justify-content: flex-end; }
-.wb-rec .ok { color: var(--color-ok); font-style: normal; } .wb-rec .bad { color: var(--color-danger); font-style: normal; }
-.wb-rec em { font-style: normal; color: var(--color-text-muted); font-size: 11px; }
-.wb-star { color: var(--color-star); }
-.wb-hint { padding: var(--space-4); }
 /* 1단계 확정: 듣기 속도 */
 .listen .listen-rate { font-size: 12px; font-variant-numeric: tabular-nums; }
 /* 손으로 스크롤해 읽는 곳을 벗어났을 때 뜨는 ↑/↓ — 높이 0인 sticky 줄이라 글 흐름을 밀지 않는다 */
@@ -415,12 +399,6 @@
 .read-supp > div > :last-child { margin-bottom: 0; }
 
 
-/* 📒 문제집 거르기: 유형 · 틀린 것만 */
-.wb-filters { display: flex; flex-wrap: wrap; gap: var(--space-1); }
-.wb-filters button { padding: var(--space-1) var(--space-3); border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); color: inherit; font: inherit; font-size: var(--text-sm); cursor: pointer; }
-.wb-filters button.on { border-color: var(--color-accent); background: var(--color-accent-soft); }
-.wb-filters button:disabled { opacity: 0.45; cursor: default; }
-.wb-filters .wb-wrong { margin-left: auto; }
 
 /* 🐾 펫쌤 설명 접기: 기본은 필기만(단권화). 🐾로 연 것·🎧 듣는 중에는 보인다 */
 .read.notes-folded:not(.listening) .blk-supplement,
@@ -451,9 +429,6 @@
 .mq-choice { display: grid; grid-template-columns: auto 1fr 1.4fr; gap: var(--space-2); align-items: center; }
 .mq-note { font-size: var(--text-sm); }
 /* 📒 내 문제 표시·공유 */
-.wb-mine { font-size: 0.85em; }
-.wb-mine-acts { display: flex; gap: var(--space-2); align-items: center; padding: 2px 0 var(--space-2) 2.2em; font-size: var(--text-sm); }
-.wb-mine-acts button { padding: 0 var(--space-2); border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); color: inherit; font: inherit; cursor: pointer; }
 
 /* ✍️ 친구 문제 · 🚩 신고 */
 .qc-report { position: relative; margin-left: auto; }

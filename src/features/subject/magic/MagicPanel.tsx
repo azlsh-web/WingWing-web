@@ -459,7 +459,7 @@ function RoundTrip({ snap, onGo }: { snap: SubjectSnapshot; onGo: (nodeId: Id) =
             <ul className="report">
               {applied.report.added.length > 0 && <li><b>새 단원 {applied.report.added.length}</b> {unitLinks(applied.report.added)}</li>}
               {applied.report.updated.length > 0 && <li><b>보강 {applied.report.updated.length}</b> {unitLinks(applied.report.updated)}</li>}
-              {applied.report.quizzes > 0 && <li><b>기본 문제 {applied.report.quizzes}</b> <span className="muted">📒 오답노트나 ⚔️에서 풀어요</span></li>}
+              {applied.report.quizzes > 0 && <li><b>기본 문제 {applied.report.quizzes}</b> <span className="muted">📒 문제집에서 풀어요</span></li>}
               {!!applied.report.filled?.length && <li><b>🖼️ 그림 {applied.report.filled.length}개 자동으로 넣음</b></li>}
               {(() => { const left = applied.report.slots.filter((s) => !applied.report.filled?.includes(s.key)); return left.length > 0 && <li><b>🖼️ 캡처 필요 {left.length}</b> {left.map((s, i) => <button key={i} className="rep-link" onClick={() => onGo(s.id)}>{s.label} · {s.caption}</button>)}</li>; })()}
               {(applied.report.materials.length > 0 || applied.report.lectures.length > 0) && <li><b>✓ 반영됨</b> <span className="muted">{[...applied.report.materials, ...applied.report.lectures.map((d) => `${d} 수업`)].join(', ')}</span></li>}
