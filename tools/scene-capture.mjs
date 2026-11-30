@@ -48,14 +48,14 @@ const fill=async(el,text)=>{ const set=Object.getOwnPropertyDescriptor(HTMLTextA
 const paperPick=async(n,i)=>{ const li=qa('.quiz-paper-question')[n]; const bs=li?[...li.querySelectorAll('.quiz-paper-choice')]:[]; if(bs[i]) await click(bs[i],700); };
 const rail=(re)=>byLabel(re,q('nav[aria-label="학습 도구"]'));
 const openNotes=async()=>{ await click(q('.study-view-toggle[aria-pressed=false]'),900); };
-const openScope=async()=>{ await click(q('.wb-all'),900); };
 // 📒 맨 위 유형 줄에서 OX만 (하나는 늘 켜져 있어야 하니 OX부터 켜고 나머지를 끈다)
 const fmts=()=>qa('[role="group"][aria-label="문제 유형"] button[aria-pressed]');
 const onlyOx=async()=>{ const ox=fmts().find((b)=>/^OX/.test(b.textContent.trim())); if(ox&&ox.getAttribute('aria-pressed')!=='true') await click(ox,300); for(const b of fmts()) if(b!==ox&&b.getAttribute('aria-pressed')==='true') await click(b,300); };
 // OX만 → N문제 풀기 → 범위 판(과목 전체)
-const toRange=async()=>{ await openNotes(); await onlyOx(); await openScope(); const panel=q('.np'); const all=byText('모두 선택','button',panel); if(all&&!all.disabled) await click(all,400); };
-const startScope=async()=>{ await click(q('.np-start'),1500); };
-const solveNow=async()=>{ await toRange(); await startScope(); };
+// 11-30 C2: 범위 판 · [N문제 풀기]가 없어졌다 — 문제집 목록에서 OX만 켜면 문항 카드가 바로 있다 (f3 · f5 · f6 장면은 지도 갱신 때 다시 맞춘다)
+const toRange=async()=>{ await openNotes(); await onlyOx(); };
+const startScope=async()=>{ await sl(300); };
+const solveNow=async()=>{ await toRange(); };
 const answer=async(t='O')=>{ const bs=qa('.solve-choices button').filter(x=>!x.disabled); await click(bs.find(x=>x.textContent.trim().startsWith(t))||bs[0],900); };
 const next=async()=>{ const n=byText('다음 ›')||byText('다음'); if(n) await click(n,700); };
 const leave=async()=>{ await click(byLabel(/^나가기$/),1200); };
@@ -91,7 +91,7 @@ const scenes = [
   { id: 'f7-exit', q: '?viewer=1', pre: PET, steps: `await openSubject(); await solveNow(); await answer(); await next(); await leave();` },
   { id: 'f8-pick', q: '?viewer=1', steps: `await openSubject(); await click(byLabel(/^셀로판지$/),1000);` },
   { id: 'f8-cello', q: '?viewer=1', steps: `await openSubject(); await click(byLabel(/^셀로판지$/),900); await click(byLabel(/파랑/,q('.cello-panel')),500);` },
-  { id: 'f9-pick', q: '?viewer=1', steps: `await openSubject(); await openNotes(); await openScope();` },
+  { id: 'f9-pick', q: '?viewer=1', steps: `await openSubject(); await openNotes();` },
   { id: 'f9-list', q: '?viewer=1', steps: `await openSubject(); await solveNow(); await answer('X'); await leave(); await openNotes();` },
   // 오답노트에서 OX만 선택
   { id: 'f9-type', q: '?viewer=1', steps: `await openSubject(); await solveNow(); await answer('X'); await leave(); await openNotes(); await onlyOx();` },

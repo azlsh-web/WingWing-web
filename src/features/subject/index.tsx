@@ -11,9 +11,8 @@ import { Workbook } from './quiz/Workbook';
 import { toggleWorkbookBook, toggleWorkbookFilter, WORKBOOK_FORMATS, WORKBOOK_RESULTS, type WorkbookBook, type WorkbookResult } from './quiz/workbookOrder';
 import { MyQuizMaker } from './quiz/MyQuizMaker';
 import { PeekDots, QuizPanel, type Peek } from './quiz/QuizPanel';
-import { QuizPick, type PickReady } from './quiz/QuizPick';
-import { buildQuizBooks, resumeBookKey, type Book } from './quiz/books';
-import { loadBookRound, loadQuizPaper, saveBookRound, saveQuizPaper, type PickMemory } from './quiz/pickMemory';
+import { buildQuizBooks, resumeBookKey, type Book, type Bucket } from './quiz/books';
+import { loadQuizPaper, saveQuizPaper } from './quiz/pickMemory';
 import { useQuizResume, type QuizResume } from './quiz/resume';
 import { ResumeFloat } from './quiz/ResumeFloat';
 import { unitsWithContent } from './notes/content';
@@ -36,10 +35,10 @@ import { RAIL_FORMATS, type RailFormat } from './railFormat';
 import './subject.css';
 import './phone.css';
 
-/** 한 번 풀기: 문제 패널에서 고른 값 (+ ▶ 이어서면 지난 순서 · 풀던 문제) */
-type QuizRun = PickReady & { from: 'pick'; format: RailFormat; resume?: { order: Id[]; quizId: Id } };
+/** 한 번 풀기: 범위 · 문제집 · 묶음 · 풀이 방식 (+ ▶ 이어서면 지난 순서 · 풀던 문제) */
+type QuizRun = { from: 'pick'; format: RailFormat; scopeIds: Id[]; book: Book; bucket: Bucket; openBook: boolean; shuffle?: boolean; resume?: { order: Id[]; quizId: Id } };
 type ResumeConfig = Pick<QuizRun, 'format' | 'scopeIds' | 'book' | 'bucket' | 'openBook'>;
-type Side = { kind: 'none' } | { kind: 'pick'; format: RailFormat } | { kind: 'make'; format: QuizFormat | null; scopeIds?: Id[] } | { kind: 'solve'; run: QuizRun; visit: number };
+type Side = { kind: 'none' } | { kind: 'make'; format: QuizFormat | null; scopeIds: Id[] } | { kind: 'solve'; run: QuizRun; visit: number };
 const NONE: Side = { kind: 'none' };
 /** 📒 맨 위 세 줄에서 고른 것: 유형 · 문제집(끈 것만) · 상태 */
 type Notes = { results: WorkbookResult[]; formats: QuizFormat[]; offBooks: string[] };
@@ -62,7 +61,6 @@ function saveLastUnit(subjectId: Id, unitId: Id) {
 /** 풀이를 새로 열 때마다 새 번호 — 같은 묶음을 다시 풀어도 풀이 판을 처음부터 */
 let visits = 0;
 const nextVisit = () => ++visits;
-const byFormat = <T,>(make: (f: RailFormat) => T) => Object.fromEntries(RAIL_FORMATS.map((f) => [f, make(f)])) as Record<RailFormat, T>;
 /** 범위 이름: 과목 전체면 과목 이름, 여러 곳이면 "첫 곳 외 n곳" */
 function scopeName(tree: TreeNode[], ids: Id[], subjectName: string) {
   const first = ids[0] ? findNode(tree, ids[0])?.label : undefined;
@@ -122,13 +120,11 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const [paperVisible, setPaperVisible] = useState(false);
   const pickPaper = (on: boolean) => { saveQuizPaper(on); setPreferPaper(on); };
   const [side, setSide] = useState<Side>(NONE);
-  const [pickScope, setPickScope] = useState<Id[] | null>(null);
   const [phoneConcept, setPhoneConcept] = useState(false);
   // 문제 패널에서 고른 값 · ▶ 이어서 — 유형마다, 계정에 (폰 ↔ PC, 6단계 — quiz/resume)
-  const { picks, runs: resumes, setPick, setRun } = useQuizResume(target.subjectId);
+  const { runs: resumes, setRun } = useQuizResume(target.subjectId);
   const port = useData();
   const [me, setMe] = useState<Id | null>(userId ?? null);
-  const [bookRounds, setBookRounds] = useState(() => byFormat((f) => loadBookRound(target.subjectId, f)));
   useEffect(() => {
     let active = true;
     void port.currentUserId().then((id) => { if (active) setMe(id); }).catch(() => { if (active) setMe(null); });
@@ -166,29 +162,27 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     window.addEventListener('keydown', esc);
     return () => window.removeEventListener('keydown', esc);
   }, [settingsOpen]);
-  // 떠 있는 판(☰ 목차 · 문제 패널 · 📒 범위 판)도 Esc로 닫는다 — 판 안의 팝업(dialog)이 열려 있으면 그 팝업만 닫히게 둔다
-  const picking = side.kind === 'pick';
+  // 떠 있는 ☰ 목차 판도 Esc로 닫는다 — 판 안의 팝업(dialog)이 열려 있으면 그 팝업만 닫히게 둔다
   useEffect(() => {
-    if (!tocOpen && !picking) return;
+    if (!tocOpen) return;
     const esc = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || document.querySelector('dialog[open]')) return;
       setTocOpen(false);
-      setSide((cur) => (cur.kind === 'pick' ? NONE : cur));
     };
     window.addEventListener('keydown', esc);
     return () => window.removeEventListener('keydown', esc);
-  }, [tocOpen, picking]);
+  }, [tocOpen]);
   // 셀로판지 판: Esc = 나가기 (떠 있는 판 · 설정 · 팝업 · 글쓰기 칸이 먼저 받는다)
   const celloOpen = !!cello;
   useEffect(() => {
-    if (!celloOpen || tocOpen || picking || settingsOpen) return;
+    if (!celloOpen || tocOpen || settingsOpen) return;
     const esc = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || document.querySelector('dialog[open]') || (e.target instanceof Element && e.target.closest('input, textarea, [contenteditable="true"]'))) return;
       setCello(false);
     };
     window.addEventListener('keydown', esc);
     return () => window.removeEventListener('keydown', esc);
-  }, [celloOpen, tocOpen, picking, settingsOpen]);
+  }, [celloOpen, tocOpen, settingsOpen]);
   // ☰ 판을 열면 지금 보는 단원 줄에 초점 — 키보드로 바로 옮겨 간다
   useEffect(() => {
     if (!tocOpen) return;
@@ -310,26 +304,12 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const voicesHere = new Set(snap.blocks.map((b) => b.note?.voice).filter(isPetVoice));
   const activeUnit = readUnits.find(({ node }) => node.id === activeUnitId)?.node ?? readUnits[0]?.node;
   const viewChapterId = activeUnit ? ancestorsOf(snap.nodes, activeUnit.id)[0]?.id ?? activeUnit.id : null;
-  const defaultScope = activeUnit && quizUnitIds.has(activeUnit.id) ? [activeUnit.id] : [];
   const nodeIds = new Set<Id>();
   const addScopeNodes = (nodes: TreeNode[]) => nodes.forEach((node) => { nodeIds.add(node.id); addScopeNodes(node.children); });
   addScopeNodes(quizTree);
   const scopeOr = (ids: Id[] | undefined | null) => {
     const kept = ids?.filter((id) => nodeIds.has(id)) ?? [];
     return kept.length ? kept : viewChapterId && nodeIds.has(viewChapterId) ? [viewChapterId] : quizTree.map((n) => n.id);
-  };
-  const pickValue = (f: RailFormat): PickMemory => {
-    const pick = picks[f];
-    const round = bookRounds[f];
-    const book = round && books.labels.has(round) && resumeBookKey(round, books, me) === pick?.book ? round : pick?.book;
-    return { ...pick, book, scopeIds: pickScope?.filter((id) => nodeIds.has(id)) ?? defaultScope };
-  };
-  const changePick = (f: RailFormat, m: PickMemory) => {
-    setPickScope(m.scopeIds);
-    const round = m.book?.startsWith('author:') ? m.book : undefined;
-    setBookRounds((previous) => ({ ...previous, [f]: round }));
-    saveBookRound(snap.subject.id, f, round);
-    setPick(f, { ...m, scopeIds: [], book: resumeBookKey(m.book, books, me) });
   };
   const unitSet = (ids: Id[]) => new Set(unitsInScope(quizTree, ids).map((u) => u.id));
   // ▶ 이어서: 그사이 지워진 문제는 빼고 센다
@@ -357,7 +337,6 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     }
     readingSpot.current = null;
     if (side.kind === 'solve') setPhoneConcept(true);
-    if (side.kind === 'pick') setSide(NONE);
     if (workbookReview) setWorkbookReview({});
     jumpTo({ unitId: id });
   }
@@ -438,10 +417,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const celloOn = cello && !split && !notes;
   const blankUnits = celloOn ? quizUnitIds : undefined;
 
-  const sheetOpen = picking;
-  const closeSheet = () => { if (sheetOpen) setSide(NONE); };
   const reading = !split && !notes && tree.length > 0;
-  const toolsShown = !split && (!phone || !tocOpen) && !sheetOpen;
+  const toolsShown = !split && (!phone || !tocOpen);
   const penShown = reading && toolsShown && !settingsOpen;
 
   const help = () => { setSettingsOpen(false); endCello(); exitNotes(); leave(); setTouring(true); };
@@ -452,23 +429,12 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
 
   const sidePanel = (() => {
     if (side.kind === 'make') {
-      // 📒 문제집 줄의 ＋에서 왔으면 그 범위 · 닫으면 목록으로, 아니면 문제 고르기의 범위 · 닫으면 문제 고르기로
+      // 📒 문제집 줄의 ＋에서 온다 — 범위는 판 안에서 고르고, 닫으면 목록으로
       const { format, scopeIds } = side;
-      const ids = scopeIds ?? (format && format !== 'short' ? pickValue(format).scopeIds : []);
-      const units = scopeIds && !scopeIds.length ? [] : unitsInScope(quizTree, ids);
-      return <MyQuizMaker key={scopeIds ? 'workbook' : ids.join()} snap={snap} units={units} scopeTitle={scopeName(tree, ids, snap.subject.name)} format={format}
-        scopeControl={scopeIds && <TreeCheck tree={quizTree} value={scopeIds} onChange={(selection) => setSide({ kind: 'make', format, scopeIds: selection })} label="문제 만들기 범위" />}
-        onClose={() => setSide(scopeIds || !format || format === 'short' ? NONE : { kind: 'pick', format })} />;
-    }
-    if (side.kind === 'pick') {
-      const f = side.format;
-      const res = resumeInfo(f);
-      const value = pickValue(f);
-      return <QuizPick key={f} snap={snap} tree={quizTree} format={f} me={me} books={books} value={value} scopeTitle={scopeName(tree, value.scopeIds, snap.subject.name)} onChange={(m) => changePick(f, m)} bookDefault={examOpenBook}
-        resume={res ? { where: scopeName(tree, res.r.scopeIds, snap.subject.name), label: res.label, at: res.at, total: res.total, openBook: res.r.openBook } : undefined}
-        onResume={(openBook) => resumeRun(f, openBook)}
-        onStart={(ready) => startRun({ ...ready, from: 'pick', format: f })}
-        onMake={() => { rememberSpot(); stopListen(); setSide({ kind: 'make', format: f }); }} onClose={closeSheet} />;
+      const units = scopeIds.length ? unitsInScope(quizTree, scopeIds) : [];
+      return <MyQuizMaker key="workbook" snap={snap} units={units} scopeTitle={scopeName(tree, scopeIds, snap.subject.name)} format={format}
+        scopeControl={<TreeCheck tree={quizTree} value={scopeIds} onChange={(selection) => setSide({ kind: 'make', format, scopeIds: selection })} label="문제 만들기 범위" />}
+        onClose={() => setSide(NONE)} />;
     }
     if (side.kind === 'solve') {
       const run = side.run;
@@ -505,14 +471,12 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   </button>;
   const homeButton = <button type="button" className="rail-btn" onClick={onHome} aria-label="홈으로" title="홈으로"><Home size={20} aria-hidden /></button>;
   const settingsButton = <SettingsButton className="rail-btn" open={settingsOpen}
-    onToggle={() => { setTocOpen(false); if (!settingsOpen) closeSheet(); setSettingsOpen(!settingsOpen); }} />;
+    onToggle={() => { setTocOpen(false); setSettingsOpen(!settingsOpen); }} />;
   const rail = <Rail tocOpen={tocOpen} leading={phone ? undefined : homeButton}
-    onToc={() => { setSettingsOpen(false); if (!tocOpen) closeSheet(); setTocOpen(!tocOpen); }}
+    onToc={() => { setSettingsOpen(false); setTocOpen(!tocOpen); }}
     tools={!phone && penShown ? <div ref={setPenHost} /> : undefined}
     trailing={phone ? viewToggle : settingsButton} />;
 
-  // 폰 범위 판에서만 아래 개념과 누르기가 겹치지 않게 한다.
-  const backdrop = phone && sheetOpen && <button type="button" className="toc-backdrop" onClick={closeSheet} aria-label="닫기" />;
   const toc = tocOpen && (
     <aside className="col col-1 col-scroll toc-open">
       <Toc
@@ -545,7 +509,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const peekClock = peek && <div className="peek-clock" role="progressbar" aria-label="컨닝 남은 시간"><span key={peek.until} style={{ animationDuration: `${peek.ms}ms` }} /></div>;
   const showSuggest = veiled && !!solvingQuiz.quiz && suggestFor === solvingQuiz.quiz.id;
   const readingProps = { snap, units: readUnits, title: snap.subject.name, mastery, urls, onActiveUnit } as const;
-  const sideClass = side.kind === 'solve' ? 'solve-full' : making ? 'sheet make' : 'sheet pick';
+  const sideClass = side.kind === 'solve' ? 'solve-full' : 'sheet make';
 
   return (
     <SubjectViewContext.Provider value={{ canEdit, showNotes, setShowNotes: pickNotes, voice, showSources, blankUnits, readOnly }}>
@@ -624,7 +588,6 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
         </div>}
         {peekClock}
         {/* 폰에서는 개념과 풀이가 같은 칸을 써서 전환 중에도 풀이를 유지한다. */}
-        {backdrop}
         {side.kind !== 'none' && <aside className={`col col-scroll col-3 ${sideClass}`} inert={conceptFace || undefined}>{sidePanel}</aside>}
         {toc}
       </div>

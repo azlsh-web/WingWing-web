@@ -1,4 +1,4 @@
-/** 📒 오답노트 목록 순서 — 목록(Workbook)과 범위 판의 문제 수(NotesPick)가 같이 쓴다 */
+/** 📒 오답노트 목록 순서와 맨 위 세 줄(유형 · 문제집 · 상태) 거르기 */
 import { noteFilters, type NoteFilter } from '../../../core';
 import type { Id, Quiz, QuizAttempt, QuizFormat, SubjectSnapshot, TreeNode } from '../../../types/schema';
 import { RAIL_FORMATS } from '../railFormat';
