@@ -87,6 +87,8 @@ export default function AdminPage({ onViewAs, renderMagic }: { onViewAs?: (who: 
 
       {shows('magic') && <MagicSection renderMagic={renderMagic} userId={user?.id} />}
 
+      {/* 그 탭만 볼 때는 기다리는 동안 빈 화면 대신 목록 모양 (전체 보기에선 있을 때만 생기는 칸이라 두지 않는다) */}
+      {part === 'requests' && requests.isPending && <Loading what="만들기 신청"><SkelRows n={3} /></Loading>}
       {part === 'requests' && requests.data?.length === 0 && <p className="muted">기다리는 신청이 없어요.</p>}
       {shows('requests') && requests.error && <p className="auth-error" role="alert">{msg(requests.error, '만들기 신청을 불러오지 못했어요')}</p>}
       {shows('requests') && !!requests.data?.length && (
@@ -111,6 +113,7 @@ export default function AdminPage({ onViewAs, renderMagic }: { onViewAs?: (who: 
         </section>
       )}
 
+      {part === 'reports' && quizReports.isPending && <Loading what="신고"><SkelRows n={3} /></Loading>}
       {part === 'reports' && quizReports.data?.length === 0 && <p className="muted">신고된 문제가 없어요.</p>}
       {shows('reports') && quizReports.error && <p className="auth-error" role="alert">{msg(quizReports.error, '신고를 불러오지 못했어요')}</p>}
       {shows('reports') && !!quizReports.data?.length && (

@@ -55,6 +55,7 @@ Orca가 너를 띄울 때 프롬프트에 **세션 ID**(예: `C2`)를 준다. �
 - 화면 문구와 주석은 한국어. 주석은 "왜"를 짧게.
 - 스타일은 컴포넌트 옆 같은 이름의 `.css`, 색·간격은 `src/ui/tokens.css`의 변수만.
 - 스크롤바는 화면마다 꾸미지 않는다. 마우스를 스크롤바 자리에 갖다 댈 때만 보이게 전역으로 처리돼 있다(`tokens.css` + `src/ui/scrollbars.ts`). `scrollbar-color`·`::-webkit-scrollbar`를 따로 쓰지 않는다.
+- 데이터를 기다리는 자리는 "불러오는 중…" 글자 대신 스켈레톤(`src/ui`의 `Loading` · `Skel` · `SkelLines` · `SkelRows`)으로 실제 화면 모양을 그린다. 빛이 지나가는 효과·숨긴 안내는 부품에 들어 있다. 지킴이: `src/ui/skeleton.test.ts`.
 
 ## 명령
 

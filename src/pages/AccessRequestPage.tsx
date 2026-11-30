@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { accessRequestAPI } from '../services/api';
 import type { AccessRequest } from '../types/auth';
-import { Button } from '../ui';
+import { Button, Loading, Skel, SkelLines } from '../ui';
 import { navigate } from '../utils/hashRoute';
 import '../components/auth.css';
 
@@ -53,6 +53,17 @@ export default function AccessRequestPage() {
       setBusy(false);
     }
   }
+
+  // 신청 기록을 받기 전엔 카드 모양만 — 신청 양식이 먼저 보였다가 "승인을 기다리고 있어요"로 바뀌지 않게
+  if (ajou && mine.isPending) return (
+    <div className="auth-page">
+      <Loading what="만들기 신청" className="auth-card ui-skel-stack">
+        <Skel h={26} w="60%" />
+        <SkelLines n={2} />
+        <Skel h={40} w="100%" />
+      </Loading>
+    </div>
+  );
 
   return (
     <div className="auth-page">

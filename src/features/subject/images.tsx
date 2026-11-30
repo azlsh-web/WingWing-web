@@ -71,8 +71,8 @@ export function MediaList({ keys, assets, urls }: { keys: string[]; assets: Asse
         const url = urls.get(k);
         const asset = assets.find((a) => a.key === k);
         if (url) return <Figure key={k} src={url} alt={asset?.caption ?? ''} />;
-        // 채운 그림인데 URL을 아직 못 받았으면 잠시 비워 둔다
-        if (asset?.storagePath) return <div key={k} className="img-loading" />;
+        // 채운 그림인데 URL을 아직 못 받았으면 그 자리에 빛 상자만 둔다
+        if (asset?.storagePath) return <div key={k} className="img-loading ui-skel" aria-hidden />;
         return null;
       })}
     </div>

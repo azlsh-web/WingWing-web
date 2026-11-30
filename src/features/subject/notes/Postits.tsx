@@ -162,7 +162,7 @@ function BodyEditor({ initial, attachments, resolve, autoFocus = true, revealOnO
         <div className="nc-thumbs">
           {shown.map((n) => {
             const url = resolve(keyList[n - 1]!);
-            return <figure key={n}>{url ? <img src={url} alt="" /> : <span className="img-loading" />}<figcaption>그림 {n}</figcaption></figure>;
+            return <figure key={n}>{url ? <img src={url} alt="" /> : <span className="img-loading ui-skel" aria-hidden />}<figcaption>그림 {n}</figcaption></figure>;
           })}
         </div>
       )}
@@ -182,7 +182,7 @@ function NoteView({ markdown, attachments, resolve }: { markdown: string; attach
     {plainNoteParts(markdown, attachments).map((part, i) => {
       if ('text' in part) return <Fragment key={i}>{part.text}</Fragment>;
       const url = resolve(part.image);
-      return url ? <img key={i} src={url} alt="포스트잇에 붙인 그림" /> : <span key={i} className="img-loading" />;
+      return url ? <img key={i} src={url} alt="포스트잇에 붙인 그림" /> : <span key={i} className="img-loading ui-skel" aria-hidden />;
     })}
   </div>;
 }
