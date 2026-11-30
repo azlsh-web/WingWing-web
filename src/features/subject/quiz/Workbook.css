@@ -1,15 +1,7 @@
-/* 맨 위 세 줄: [이름 | 버튼들]. 이름 칸 폭을 맞춰 버튼들이 같은 세로줄에서 시작한다 */
-.wb-bar { display: grid; gap: var(--space-2); }
-.wb-line { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
-.wb-line-name { flex: none; width: calc(var(--space-8) + var(--space-4)); font-size: var(--text-sm); font-weight: 700; color: var(--color-text-muted); }
-.wb-line .workbook-filters { flex-wrap: wrap; min-width: 0; }
-.workbook-filters .cnt { font-weight: 400; font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
-.workbook-filters button[aria-pressed='true'] .cnt { color: inherit; }
-/* 문제집 줄 맨 뒤 ＋ — 문제집 수만큼 줄이 늘고 넘치면 같이 다음 줄로 */
-.workbook-filters .wb-make { display: grid; place-items: center; min-height: calc(var(--space-6) + var(--space-5)); padding-inline: var(--space-2); border: 0; border-radius: var(--radius-lg); background: var(--color-surface); color: var(--color-text-muted); box-shadow: var(--shadow-floating); cursor: pointer; }
-.workbook-filters .wb-make:hover { color: var(--color-accent); background: var(--color-accent-soft); }
-/* 꺼져 있고 0문제면 눌러 보기 전에 비었다는 걸 알게 흐리게 */
-.workbook-filters button.empty { opacity: .45; }
+/* 필터에서 아직 안 고른 단계가 있을 때 — 안내 + [필터 열기] */
+.wb-empty { display: grid; justify-items: start; gap: var(--space-2); }
+.wb-empty .muted { margin: 0; }
+.wb-empty .ui-button { display: inline-flex; align-items: center; gap: var(--space-1); }
 
 .wb-unit { min-width: 0; }
 .wb-unit > .read-box-head:last-child { margin-bottom: 0; }
@@ -31,11 +23,6 @@
 .wb-rec .x, .wb-question .solve-overall .x { color: var(--color-danger); }
 .wb-rec .peek, .wb-question .solve-overall .peek { color: var(--color-warn); }
 .wb-question-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
-@media (max-width: 760px) {
-  .wb-line { flex-wrap: wrap; row-gap: var(--space-1); }
-  .wb-line-name { width: auto; }
-  .wb-line .workbook-filters { flex-basis: 100%; }
-}
 
 .wb-back-bar { position: sticky; top: 0; z-index: 5; display: flex; margin-bottom: var(--space-3); }
 .wb-back-bar .ui-button { background: var(--color-surface); border-color: var(--color-border); }

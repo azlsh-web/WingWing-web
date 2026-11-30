@@ -1,9 +1,9 @@
 import { getSupabase, throwDatabaseError } from "../config/supabase";
 import { profileResponse } from "../types/auth.types";
-import { THEMES, type ProfileRow, type UserPrefs } from "../types/database.types";
+import { THEMES, WORKBOOK_FORMATS, WORKBOOK_RESULTS, type ProfileRow, type UserPrefs, type WorkbookPickPref } from "../types/database.types";
 import HttpError from "../utils/httpError";
 import { isAjou } from "../middleware/auth.middleware";
-import { objectBody, textField, uuid } from "../utils/input";
+import { objectBody, oneOf, textField, uuid } from "../utils/input";
 
 export async function getAllUsers() {
   const db = getSupabase();
@@ -18,6 +18,31 @@ export async function getAllUsers() {
   const makers = new Set((grants.data ?? []).map((g) => g.user_id as string));
   // 관리 화면: 마지막 접속 시각·보던 곳도 함께
   return ((data ?? []) as ProfileRow[]).map((row) => ({ ...profileResponse(row, isAjou(row.email), makers.has(row.id)), lastSeenAt: row.last_seen_at ?? null, lastWhere: row.last_where ?? null }));
+}
+/** 문제집 id 모양: author:<작성자 uuid 또는 wingwing>:<회차> (src/features/subject/quiz/books.ts) */
+const BOOK_ID = /^author:(wingwing|[0-9a-f-]{36}):[1-9]\d{0,3}$/i;
+/** 📒 필터 기억: 과목 uuid → 고른 값. 과목 수 · 목록 길이를 묶어 칸이 한없이 커지지 않게 */
+function workbookPrefs(value: unknown): Record<string, WorkbookPickPref> {
+  const input = objectBody(value);
+  const entries = Object.entries(input);
+  if (entries.length > 200) throw new HttpError(400, "workbook은 과목 200개까지입니다.");
+  const out: Record<string, WorkbookPickPref> = {};
+  for (const [subjectId, raw] of entries) {
+    const pick = objectBody(raw);
+    const list = (v: unknown, field: string, max: number) => {
+      if (!Array.isArray(v) || v.length > max) throw new HttpError(400, `workbook.${field}는 ${max}개까지의 배열이어야 합니다.`);
+      return v as unknown[];
+    };
+    out[uuid(subjectId, "과목 ID")] = {
+      books: list(pick.books, "books", 100).map((b) => {
+        if (typeof b !== "string" || !BOOK_ID.test(b)) throw new HttpError(400, "workbook.books 값이 올바르지 않습니다.");
+        return b;
+      }),
+      formats: list(pick.formats, "formats", WORKBOOK_FORMATS.length).map((f) => oneOf(f, "workbook.formats", WORKBOOK_FORMATS)),
+      results: list(pick.results, "results", WORKBOOK_RESULTS.length).map((r) => oneOf(r, "workbook.results", WORKBOOK_RESULTS)),
+    };
+  }
+  return out;
 }
 /** 보기 설정: 아는 키·값만 통과 (아무 JSON이나 쌓이지 않게) */
 export function prefsField(value: unknown): UserPrefs {
@@ -34,6 +59,8 @@ export function prefsField(value: unknown): UserPrefs {
       // 테마 (⚙️ 맨 위) — 아는 이름만
       if (typeof v !== "string" || !(THEMES as readonly string[]).includes(v)) throw new HttpError(400, `theme는 ${THEMES.join("·")} 중 하나여야 합니다.`);
       out.theme = v as UserPrefs["theme"];
+    } else if (k === "workbook") {
+      out.workbook = workbookPrefs(v);
     } else throw new HttpError(400, `모르는 설정입니다: ${k}`);
   }
   return out;
