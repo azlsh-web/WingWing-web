@@ -212,6 +212,24 @@ const MAX_NOTE_IMAGES = 10;
 /** 포스트잇 종이 색 = 펜 색 (DB check와 같은 목록) */
 const NOTE_COLORS = ["yellow", "green", "blue", "pink"] as const;
 
+/**
+ * 놓은 자리 { node, x, y, block?, by? } — 단원·블록 ID와 비율만 받는다(다른 칸은 버린다).
+ * 비율은 상자 밖 여백까지 넉넉히 -50~50 (화면에서 칸 안으로 다시 맞춘다).
+ */
+function notePlace(value: unknown) {
+  const input = objectBody(value);
+  const ratio = (v: unknown, name: string) => {
+    if (typeof v !== "number" || !Number.isFinite(v) || Math.abs(v) > 50) throw new HttpError(400, `'place.${name}'는 -50~50 사이 숫자여야 합니다.`);
+    return Math.round(v * 1e6) / 1e6; // 화면(noteLayout ratio)과 같은 자리수
+  };
+  return {
+    node: uuid(input.node, "place.node"),
+    x: ratio(input.x, "x"),
+    y: ratio(input.y, "y"),
+    ...(input.block != null && { block: uuid(input.block, "place.block"), by: ratio(input.by, "by") }),
+  };
+}
+
 /** 그림 경로 목록: 내 폴더 안의 것만 받는다 (남의 파일·과목 그림을 내 메모에 끼워 지우지 못하게) */
 function mediaPaths(value: unknown, folder: string): string[] {
   if (!Array.isArray(value) || value.length > MAX_NOTE_IMAGES || value.some((p) => typeof p !== "string"))
@@ -248,6 +266,7 @@ export async function createNote(subjectId: string, body: unknown, user: AppUser
     markdown: rawText(input.markdown, "markdown", 20000),
     ...(input.media_paths !== undefined && { media_paths: mediaPaths(input.media_paths, noteFolder(subject.id, user.id)) }),
     ...(input.color != null && { color: oneOf(input.color, "color", NOTE_COLORS) }),
+    ...(input.place != null && { place: notePlace(input.place) }),
     subject_id: subject.id,
     user_id: user.id,
   };
@@ -269,12 +288,13 @@ export async function updateNote(id: string, body: unknown, user: AppUser) {
   const patch: Row = { updated_at: new Date().toISOString() };
   if (input.markdown !== undefined) patch.markdown = rawText(input.markdown, "markdown", 20000);
   if (input.color !== undefined) patch.color = oneOf(input.color, "color", NOTE_COLORS);
+  if (input.place !== undefined) patch.place = notePlace(input.place);
   const media = input.media_paths === undefined ? undefined : mediaPaths(input.media_paths, noteFolder(before.subject_id, user.id));
   if (media) {
     await verifyUploaded(media.filter((p) => !oldPaths.includes(p)), "image"); // 새로 붙인 그림만 본다
     patch.media_paths = media;
   }
-  if (input.markdown === undefined && !media && input.color === undefined) throw new HttpError(400, "markdown·media_paths·color 중 하나는 있어야 합니다.");
+  if (input.markdown === undefined && !media && input.color === undefined && input.place === undefined) throw new HttpError(400, "markdown·media_paths·color·place 중 하나는 있어야 합니다.");
   const { data, error } = await db.from("user_notes").update(patch).eq("id", noteId).eq("user_id", user.id).select("*").maybeSingle();
   if (error) throwDatabaseError(error);
   if (!data) throw new HttpError(404, "Note not found");

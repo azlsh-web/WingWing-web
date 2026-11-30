@@ -304,6 +304,16 @@ describe("자기 기록", () => {
     await expect(records.updateNote("99999999-9999-4999-8999-999999999999", { color: "red" }, viewer)).rejects.toMatchObject({ statusCode: 400 });
     await expect(records.createNote(PUB, { markdown: "b", color: "blue" }, viewer)).resolves.toMatchObject({ color: "blue" });
   });
+  test("포스트잇 자리: 단원 ID와 비율만, 자리만 바꿔도 된다", async () => {
+    tables.user_notes = [{ id: "99999999-9999-4999-8999-999999999999", user_id: USER, subject_id: PUB, markdown: "a" }];
+    const place = { node: "11111111-1111-4111-8111-111111111111", x: -0.12345678, y: 0.5, block: "22222222-2222-4222-8222-222222222222", by: 1.2, extra: "버림" };
+    await expect(records.updateNote("99999999-9999-4999-8999-999999999999", { place }, viewer))
+      .resolves.toMatchObject({ markdown: "a", place: { node: place.node, x: -0.123457, y: 0.5, block: place.block, by: 1.2 } });
+    expect((tables.user_notes[0] as { place: object }).place).not.toHaveProperty("extra");
+    await expect(records.updateNote("99999999-9999-4999-8999-999999999999", { place: { ...place, x: 1e9 } }, viewer)).rejects.toMatchObject({ statusCode: 400 });
+    await expect(records.updateNote("99999999-9999-4999-8999-999999999999", { place: { ...place, node: "x" } }, viewer)).rejects.toMatchObject({ statusCode: 400 });
+    await expect(records.createNote(PUB, { markdown: "b", place: { node: place.node, x: 0.1, y: 0.2 } }, viewer)).resolves.toMatchObject({ place: { node: place.node, x: 0.1, y: 0.2 } });
+  });
   test("남의 포스트잇은 못 고친다", async () => {
     tables.user_notes = [{ id: "99999999-9999-4999-8999-999999999999", user_id: ADMIN, markdown: "a" }];
     await expect(records.updateNote("99999999-9999-4999-8999-999999999999", { markdown: "b" }, viewer)).rejects.toMatchObject({ statusCode: 404 });

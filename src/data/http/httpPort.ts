@@ -101,8 +101,8 @@ export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => U
     saveTextEdit: async (subjectId, target, text) => fromRow<TextEdit>(await S.saveTextEdit(subjectId, { ...toRow(target), text })),
     deleteTextEdit: (subjectId, target) => S.deleteTextEdit(subjectId, toRow(target)),
     listNotes: async (subjectId) => fromRows<UserNote>(await S.listNotes(subjectId)),
-    addNote: async ({ subjectId, nodeId, markdown, anchor, mediaPaths, color }) => fromRow<UserNote>(await S.createNote(subjectId, { node_id: nodeId, markdown, ...(mediaPaths?.length && { media_paths: mediaPaths }), ...(color && { color }), ...(anchor && { block_id: anchor.blockId, quote: anchor.quote, occurrence: anchor.occurrence }) })),
-    updateNote: async (id, { markdown, mediaPaths, color }) => fromRow<UserNote>(await S.updateNote(id, { ...(markdown !== undefined && { markdown }), ...(mediaPaths && { media_paths: mediaPaths }), ...(color && { color }) })),
+    addNote: async ({ subjectId, nodeId, markdown, anchor, mediaPaths, color, place }) => fromRow<UserNote>(await S.createNote(subjectId, { node_id: nodeId, markdown, ...(mediaPaths?.length && { media_paths: mediaPaths }), ...(color && { color }), ...(place && { place }), ...(anchor && { block_id: anchor.blockId, quote: anchor.quote, occurrence: anchor.occurrence }) })),
+    updateNote: async (id, { markdown, mediaPaths, color, place }) => fromRow<UserNote>(await S.updateNote(id, { ...(markdown !== undefined && { markdown }), ...(mediaPaths && { media_paths: mediaPaths }), ...(color && { color }), ...(place && { place }) })),
     // 포스트잇 그림: 서버가 정한 내 폴더 경로로 바로 올린다 (과목 그림 assets와 따로)
     async uploadNoteImage(subjectId, blob) {
       const type = checkUpload(blob, 'image');
