@@ -41,15 +41,18 @@ export type Point = { x: number; y: number };
 export type Bounds = { left: number; top: number; right: number; bottom: number };
 
 /** 한 축: [lo + room, hi - room] 안에 size만큼 들어가게. 칸보다 크면 앞쪽(lo + room)에 둔다 */
-const fit = (v: number, size: number, lo: number, hi: number) => Math.max(lo + ROOM, Math.min(v, hi - ROOM - size));
+const fit = (v: number, size: number, lo: number, hi: number, room: number) => Math.max(lo + room, Math.min(v, hi - room - size));
 
-/** 왼쪽 위가 (x, y)이고 크기가 w×h인 것을 여유를 지켜 칸 안에 넣은 왼쪽 위 */
-export function fitBox(x: number, y: number, w: number, h: number, b: Bounds): Point {
-  return { x: fit(x, w, b.left, b.right), y: fit(y, h, b.top, b.bottom) };
+/**
+ * 왼쪽 위가 (x, y)이고 크기가 w×h인 것을 여유를 지켜 칸 안에 넣은 왼쪽 위.
+ * room: 본문 px로 친 여유 — 글자 크기(zoom)가 걸려 있으면 화면에서 16px이 되게 ROOM / 배율을 넘긴다
+ */
+export function fitBox(x: number, y: number, w: number, h: number, b: Bounds, room = ROOM): Point {
+  return { x: fit(x, w, b.left, b.right, room), y: fit(y, h, b.top, b.bottom, room) };
 }
 
 /** 펼친 종이 폭: 기본 폭, 좁은 화면은 양쪽 여유를 뺀 만큼 */
-export const cardWidth = (max: number, b: Bounds) => Math.max(0, Math.min(max, b.right - b.left - 2 * ROOM));
+export const cardWidth = (max: number, b: Bounds, room = ROOM) => Math.max(0, Math.min(max, b.right - b.left - 2 * room));
 
 /** (x, y)를 기준으로 삼을 단원 상자: 그 높이에 걸친 상자, 없으면 위아래로 가장 가까운 상자 */
 export function nearestUnit<T extends { top: number; bottom: number }>(y: number, units: T[]): T | null {

@@ -6,7 +6,7 @@ import type { Id, MarkColor, MarkStyle, NotePlace, SubjectSnapshot, TextMark } f
 import { useToast } from '../../../ui';
 import { startNoteDraft } from './noteStore';
 import { toPlace } from './noteLayout';
-import { measureUnits } from './noteUnits';
+import { measureUnits, zoomOf } from './noteUnits';
 import { isTap, type Press } from './noteTap';
 import { useSubjectView } from './view';
 import { PEN_COLORS, PEN_COLOR_LABEL, PEN_STYLES, PEN_TEXT, highlightName, leftovers, markKey, markTarget, occurrenceAt, penCaret, penSpans, rangeFor, spanOf, textNodes, trimSpan } from './pen';
@@ -258,7 +258,9 @@ export function PenTool({ root, extra, noNote = false, snap, host, onPostit }: {
       if (active === 'erase' && !block) return;
       const down = pressAt(e);
       const base = active === 'note' ? el.getBoundingClientRect() : null;
-      const notePlace = base ? toPlace({ x: down.x - base.left, y: down.y - base.top }, measureUnits(el, base)) ?? undefined : undefined;
+      // 누른 점(화면 px)을 본문 px로 — 글자 크기 zoom이 걸린 본문 기준으로 잰 단원 자리와 같은 단위로 맞춘다
+      const z = zoomOf(el);
+      const notePlace = base ? toPlace({ x: (down.x - base.left) / z, y: (down.y - base.top) / z }, measureUnits(el, base, z)) ?? undefined : undefined;
       // 박스가 포커스를 받아 스크롤되거나 이미 열어 둔 입력창을 가리지 않게 한다.
       e.preventDefault();
       window.getSelection()?.removeAllRanges();
