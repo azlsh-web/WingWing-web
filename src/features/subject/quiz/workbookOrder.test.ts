@@ -21,7 +21,7 @@ describe('오답노트 맨 위 세 줄', () => {
     const view = workbookView(all, [], starred, books, pick({ formats: ['ox'], results: ['bookmarked'] }));
     expect(view.shown.map((q) => q.id)).toEqual(['o1']);
     // 꺼진 3지도 상태 ★를 적용하면 0개
-    expect(view.formatCount).toEqual({ ox: 1, mc3: 0, mc5: 0 });
+    expect(view.formatCount).toEqual({ ox: 1, mc3: 0, mc5: 0, short: 0 });
     // 상태 숫자는 유형 OX만 적용 (★ 1, 안 푼 2)
     expect(view.resultCount).toEqual({ unsolved: 2, bookmarked: 1, wrong: 0 });
     expect(view.books.map((b) => b.label)).toEqual(['WingWing I', '다온 I']);
