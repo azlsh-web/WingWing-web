@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { pickAllIfAsked } from './filter';
 
 async function openSubject(page: Page) {
   await page.addInitScript(() => {
@@ -21,6 +22,7 @@ test('문제집 목차에서 장이나 단원을 고르면 목차가 닫히고 �
   const groupTitles = await concept.locator('[data-group]').allTextContents();
   const unitTitles = await concept.locator('[data-unit] .ed-h2').allTextContents();
   await page.getByRole('button', { name: '문제집', exact: true }).click();
+  await pickAllIfAsked(page);
   const list = workbook(page);
   expect(await list.locator('[data-group]').allTextContents()).toEqual(groupTitles);
   expect(await list.locator('[data-unit] .ed-h2').allTextContents()).toEqual(unitTitles);
@@ -41,6 +43,7 @@ test('문제집 목차에서 장이나 단원을 고르면 목차가 닫히고 �
 test('문제집에서 답을 고르고 관련 개념을 다녀온 뒤 기록을 확인한다', async ({ page }) => {
   await openSubject(page);
   await page.getByRole('button', { name: '문제집', exact: true }).click();
+  await pickAllIfAsked(page);
   const first = workbook(page).locator('.wb-question').first();
   const text = await first.locator('.solve-question').innerText();
   const history = first.locator('.wb-rec > span');

@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { filterPanel, filterStep, pickAllIfAsked, pressOnly, setFilter } from './filter';
 
 /**
  * 사용자 행동 하나를 처음부터 끝까지 따라간다 (재설계 화면, 2026-11-27):
@@ -58,18 +59,13 @@ const rail = (page: Page) => page.getByRole('navigation', { name: '학습 도구
 /** 개념 ↔ 문제집 전환 단추 — 이름이 상태마다 바뀌어서('문제집' / '개념으로 돌아가기') 표식으로 찾는다 */
 const viewToggle = (page: Page) => page.locator('button[data-tour="notes"]');
 const workbook = (page: Page) => page.getByRole('region', { name: '문제집', exact: true });
+/** 문제집을 연다. 처음이라 필터가 저절로 뜨면 모두 골라 목록 전체를 본다 */
 async function openWorkbook(page: Page) {
   if (!await workbook(page).isVisible()) await viewToggle(page).click();
+  // 폰은 필터가 내용 칸을 덮으니 먼저 고르고 닫는다
+  await pickAllIfAsked(page);
   await expect(workbook(page)).toBeVisible();
   return workbook(page);
-}
-/** 단추 줄에서 want에 맞는 것만 켠다 — 하나는 늘 켜져 있어야 하니 먼저 켜고 나중에 끈다 */
-async function pressOnly(group: Locator, want: RegExp[]) {
-  const buttons = group.locator('button[aria-pressed]');
-  const names = (await buttons.allTextContents()).map((t) => t.trim());
-  const hit = (n: string) => want.some((w) => w.test(n));
-  for (let i = 0; i < names.length; i++) if (hit(names[i]!) && await buttons.nth(i).getAttribute('aria-pressed') !== 'true') await buttons.nth(i).click();
-  for (let i = 0; i < names.length; i++) if (!hit(names[i]!) && await buttons.nth(i).getAttribute('aria-pressed') === 'true') await buttons.nth(i).click();
 }
 test('홈에서 과목을 열면 개념 본문이 보이고, ☰ 목차에 장이 있다', async ({ page }) => {
   await ignoreTours(page);
@@ -131,8 +127,9 @@ test('목차 버튼으로 열고 닫거나 왼쪽 도구를 골라도 PC 개념�
   const reading = page.locator('main.col-2 .read');
   const toolBar = rail(page);
   const toggle = toolBar.getByRole('button', { name: '목차' });
-  await expect(toolBar.getByRole('button')).toHaveCount(isMobile ? 2 : 8);
-  await expect(toolBar.locator('button[data-tour="notes"]')).toHaveCount(isMobile ? 1 : 0);
+  // PC: 🏠 ☰ 펜툴(5) ─ 개념|문제집 … ⚙ = 9 / 폰: ☰ 개념|문제집 (필터는 문제집일 때만)
+  await expect(toolBar.getByRole('button')).toHaveCount(isMobile ? 2 : 9);
+  await expect(toolBar.locator('button[data-tour="notes"]')).toHaveCount(1);
   await expect(viewToggle(page).locator('img')).toHaveAttribute('src', '/icons/books-concept.svg');
   await expect(viewToggle(page)).toHaveAttribute('aria-pressed', 'false');
   if (isMobile) {
@@ -170,7 +167,8 @@ test('목차 버튼으로 열고 닫거나 왼쪽 도구를 골라도 PC 개념�
 
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-  await expect(toggle.locator('svg')).toHaveClass(/lucide-menu/);
+  // 닫힌 목차 아이콘은 직접 그린 점 + 막대 세 줄(lucide 아님) — 닫기(X)만 아니면 된다
+  await expect(toggle.locator('svg')).not.toHaveClass(/lucide-x/);
   const picker = page.locator('aside.sheet.pick');
   const settings = toolBar.getByRole('button', { name: '설정', exact: true });
   await settings.click();
@@ -204,22 +202,19 @@ test('설정을 열어도 오른쪽 아래 단추는 같은 자리에 남는다'
   await page.keyboard.press('Escape');
   await expect(settings).toHaveCount(0);
 
-  // 오답노트에선 오른쪽 아래에 거르기가 없다 (목록 맨 위로 옮김) — 보기 전환만 남는다
+  // 문제집에선 오른쪽 아래에 거르기가 없다 (왼쪽 줄 필터 패널로 옮김)
   await openWorkbook(page);
   await expect(page.locator('.float-corner').getByRole('group', { name: '문제 유형' })).toHaveCount(0);
 });
 
 test('OX 안 푼 문제를 문제집에서 바로 풀면 새로고침 뒤에도 안 푼 문제가 0으로 남는다', async ({ page }) => {
   await openSubject(page);
-  // 샘플 데이터에는 안 푼 OX가 1개 있다. 문제집에서 OX · 안 푼만 켜면 그 카드 하나
+  // 샘플 데이터에는 안 푼 OX가 1개 있다. 필터에서 OX · 안 푼만 고르면 그 카드 하나
   const list = await openWorkbook(page);
-  const formats = list.getByRole('group', { name: '문제 유형' });
-  const results = list.getByRole('group', { name: '풀이 상태' });
-  await pressOnly(formats, [/^OX/]);
-  await pressOnly(results, [/안 푼/]);
+  await setFilter(page, { formats: [/^OX/], results: [/^안 푼/] });
   const cards = list.locator('.wb-question');
   await expect(cards).toHaveCount(1);
-  // 카드에서 O를 고르는 순간 채점된다 (방금 푼 카드는 거르기를 바꿀 때까지 그 자리에 남는다)
+  // 카드에서 O를 고르는 순간 채점된다 (방금 푼 카드는 필터를 바꿀 때까지 그 자리에 남는다)
   await cards.first().getByRole('button', { name: 'O', exact: true }).click();
   await expect(cards.first().locator('.solve-choices button.is-hit')).toBeVisible();
   // 기록은 IndexedDB에 비동기로 쓰인다. 느린 CI에서 쓰기 전에 새로고침하면 사라지므로 잠깐 기다린다
@@ -229,9 +224,10 @@ test('OX 안 푼 문제를 문제집에서 바로 풀면 새로고침 뒤에도 
   const start = page.getByRole('button', { name: '학습 시작' }).first();
   await expect(start.or(rail(page))).toBeVisible();
   if (await start.isVisible()) await start.click();
-  const again = await openWorkbook(page);
-  await pressOnly(again.getByRole('group', { name: '문제 유형' }), [/^OX/]);
-  await expect(again.getByRole('group', { name: '풀이 상태' }).getByRole('button', { name: /안 푼/ }).locator('.cnt')).toHaveText('0');
+  // 고른 필터는 기억한다 — 다시 열어도 패널이 뜨지 않고, 안 푼 OX는 0
+  await openWorkbook(page);
+  const results = await filterStep(page, 2);
+  await expect(results.getByRole('button', { name: /^안 푼 문제/ }).locator('.wbf-cnt')).toHaveText('0');
 });
 
 test.describe('🎧 듣기', () => {
@@ -270,51 +266,60 @@ test('펫쌤이 꺼져 있으면 듣기를 누를 수 없다', async ({ page }) 
   await expect(page.getByRole('button', { name: '듣기', exact: true })).toBeDisabled();
 });
 
-test('문제집 맨 위에서 유형 · 문제집 · 상태를 같은 모양으로 고르고 숫자를 미리 본다', async ({ page }) => {
+test('문제집을 처음 열면 필터가 뜨고, 문제집 → 유형 → 상태로 고른 마지막 숫자만큼 푼다', async ({ page }) => {
   await openSubject(page);
-  const list = await openWorkbook(page);
-  const formats = list.getByRole('group', { name: '문제 유형' });
-  const bookRow = list.getByRole('group', { name: '문제집' });
-  const results = list.getByRole('group', { name: '풀이 상태' });
+  await viewToggle(page).click();
+  const list = workbook(page);
   const cards = list.locator('.wb-question');
-  // 세 줄 모두 목록 맨 위에 있고(오른쪽 아래 도구엔 없다), 첫 카드보다 위에 있다
+  const panel = filterPanel(page);
+  // 처음엔 아무것도 안 골라 문제가 없고, 필터가 저절로 열리고, 내용 칸이 안내한다
+  await expect(panel).toBeVisible();
+  await expect(cards).toHaveCount(0);
+  // 폰은 필터가 내용 칸을 덮어 안내가 그 밑에 있다
+  await expect(page.locator('.notes-pane').getByText('필터에서 문제집 · 유형 · 상태를 골라 주세요.')).toBeAttached();
   await expect(page.locator('.float-corner').getByRole('group', { name: '문제 유형' })).toHaveCount(0);
-  await expect(bookRow.locator('button[aria-pressed]').first()).toBeVisible();
-  await expect(results.locator('button[aria-pressed]')).toHaveCount(3);
-  const firstCard = (await cards.first().boundingBox())!;
-  for (const g of [formats, bookRow, results]) expect((await g.boundingBox())!.y).toBeLessThan(firstCard.y);
 
-  const num = async (b: Locator) => Number((await b.locator('.cnt').textContent()) ?? 'NaN');
-  // 숫자: 켜진 유형 버튼 숫자의 합 = 보이는 카드 수
-  const formatButtons = formats.locator('button[aria-pressed]');
+  // ① 문제집: 하나라도 골라야 [다음]. 맨 뒤 ＋는 내 문제 만들기
+  const books = await filterStep(page, 0);
+  await expect(books.getByRole('button').last()).toHaveAccessibleName('내 문제 만들기');
+  await expect(panel.getByRole('button', { name: '다음' })).toBeDisabled();
+  await books.locator('.wbf-all').click();
+  await panel.getByRole('button', { name: '다음' }).click();
+
+  // ② 유형: OX · 3지 · 5지만 (단답은 없다)
+  const formats = panel.getByRole('group', { name: '문제 유형', exact: true });
+  await expect(formats.locator('button[aria-pressed]:not(.wbf-all)')).toHaveText([/^OX/, /^3지/, /^5지/]);
+  await pressOnly(formats, [/^OX/]);
+  await panel.getByRole('button', { name: '다음' }).click();
+
+  // ③ 상태: 숫자는 고른 문제집 · 유형 안에서 센다 — 안 푼 · O · △ · X를 더하면 유형까지 남은 수
+  const results = panel.getByRole('group', { name: '풀이 상태', exact: true });
+  const num = async (b: Locator) => Number((await b.locator('.wbf-cnt').textContent()) ?? 'NaN');
+  const parts = results.locator('button[aria-pressed]:not(.wbf-all)');
+  await expect(parts).toHaveText([/^안 푼/, /^O/, /^△/, /^X/, /^★/]);
   let sum = 0;
-  for (let i = 0; i < await formatButtons.count(); i++) if (await formatButtons.nth(i).getAttribute('aria-pressed') === 'true') sum += await num(formatButtons.nth(i));
-  await expect(cards).toHaveCount(sum);
+  for (let i = 0; i < 4; i++) sum += await num(parts.nth(i));
+  const oxLeft = Number(await panel.locator('.wbf-step').nth(1).locator('.wbf-left').textContent());
+  expect(sum).toBe(oxLeft);
+  await pressOnly(results, [/^안 푼/, /^O/, /^△/, /^X/]);
+  const go = panel.getByRole('button', { name: /문제 풀기$/ });
+  await expect(go).toHaveText(`${oxLeft}문제 풀기`);
+  await go.click();
+  await expect(panel).toHaveCount(0);
+  await expect(cards).toHaveCount(oxLeft);
+  // 왼쪽 줄 필터 아래 숫자도 같다
+  await expect(page.locator('.rail-filter .rail-count')).toHaveText(String(oxLeft));
 
-  // 상태: 하나만 남기면 그 하나는 끌 수 없다
-  const chosenResults = results.locator('button[aria-pressed="true"]');
-  await expect(chosenResults).toHaveText([/안 푼 \d+$/, /★ \d+$/, /X \d+$/]);
-  await pressOnly(results, [/★/]);
-  await expect(chosenResults).toHaveText([/★/]);
-  await expect(results.getByRole('button', { name: /★/ })).toBeDisabled();
-  await expect(cards).toHaveCount(await num(results.getByRole('button', { name: /★/ })));
-  await pressOnly(results, [/./]);
+  // ★만 남기면 ★ 숫자만큼
+  const again = await filterStep(page, 2);
+  const starN = await num(again.getByRole('button', { name: /^별표한 문제/ }));
+  await pressOnly(again, [/^★/]);
+  await expect(cards).toHaveCount(starN);
 
-  // 유형: OX를 끄면 OX 카드가 빠지고, 꺼진 버튼의 숫자는 그대로 보인다
-  const ox = formats.getByRole('button', { name: /^OX \d+$/ });
-  const oxN = await num(ox);
-  const before = await cards.count();
-  await ox.click();
-  await expect(ox).toHaveAttribute('aria-pressed', 'false');
-  await expect(cards).toHaveCount(before - oxN);
-  expect(await num(ox)).toBe(oxN);
-  await ox.click();
-
-  // 문제집: 맨 뒤 ＋는 내 문제 만들기, 하나뿐이면 끌 수 없다
-  await expect(bookRow.getByRole('button').last()).toHaveAccessibleName('내 문제 만들기');
-  const books = bookRow.locator('button[aria-pressed]');
-  if (await books.count() === 1) await expect(books.first()).toBeDisabled();
+  // ＋는 내 문제 만들기를 연다
+  const bookRow = await filterStep(page, 0);
   await bookRow.getByRole('button', { name: '내 문제 만들기' }).click();
+  await expect(panel).toHaveCount(0);
   await expect(page.locator('aside.make')).toBeVisible();
   await page.locator('aside.make').getByRole('button', { name: '문제집으로 돌아가기' }).click();
   await expect(page.locator('aside.make')).toHaveCount(0);

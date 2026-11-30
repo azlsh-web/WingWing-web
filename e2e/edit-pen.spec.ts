@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { pickAllIfAsked } from './filter';
 
 /**
  * 펜툴은 AI가 만든 모든 글에 (2026-11-30): 펫쌤 설명 · 문제 질문 · 선지까지, 개념과 📒 문제집 어디서나.
@@ -60,6 +61,7 @@ test('펫쌤 설명에도 형광펜을 칠한다', async ({ page }) => {
 test('📒 문제집에서도 질문 · 선지에 칠하고, 펜을 든 동안 선지를 눌러도 답이 골라지지 않는다', async ({ page }) => {
   await open(page);
   await page.locator('button[data-tour="notes"]').click();
+  await pickAllIfAsked(page);
   const book = page.getByRole('region', { name: '문제집', exact: true });
   await expect(book).toBeVisible();
   // 문제집에선 포스트잇 도구는 못 쓴다
