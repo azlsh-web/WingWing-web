@@ -13,13 +13,14 @@ const STEPS: Record<string, Point> = {
 
 const pressAt = (e: PointerEvent): Press => ({ x: e.clientX, y: e.clientY, t: e.timeStamp });
 
-export function NotePin({ at, ids, names, colors, onOpen, onMove }: {
+export function NotePin({ at, ids, names, colors, onOpen, limitDrag, onMove }: {
   at: Point;
   ids: string[];
   names: string[];
   colors: MarkColor[];
   onOpen: () => void;
-  onMove: (pin: HTMLButtonElement, dx: number, dy: number) => void;
+  limitDrag: (pin: HTMLButtonElement, dx: number, dy: number) => Point;
+  onMove: (dx: number, dy: number) => void;
 }) {
   const gesture = useRef<Gesture | null>(null);
   const [drag, setDrag] = useState<Point | null>(null);
@@ -29,12 +30,12 @@ export function NotePin({ at, ids, names, colors, onOpen, onMove }: {
     setDrag(null);
   }
 
-  function offset(e: PointerEvent) {
+  function offset(e: PointerEvent<HTMLButtonElement>) {
     const down = gesture.current;
     if (!down || down.id !== e.pointerId) return;
     const delta = { x: e.clientX - down.x, y: e.clientY - down.y };
     down.moved ||= Math.hypot(delta.x, delta.y) >= TAP_MOVE;
-    return { down, delta };
+    return { down, at: limitDrag(e.currentTarget, delta.x, delta.y) };
   }
 
   return (
@@ -51,13 +52,13 @@ export function NotePin({ at, ids, names, colors, onOpen, onMove }: {
       }}
       onPointerMove={(e) => {
         const move = offset(e);
-        if (move?.down.moved) setDrag(move.delta);
+        if (move?.down.moved) setDrag(move.at);
       }}
       onPointerUp={(e) => {
         const move = offset(e);
         if (!move) return;
         cancel();
-        if (move.down.moved) onMove(e.currentTarget, move.delta.x, move.delta.y);
+        if (move.down.moved) onMove(move.at.x, move.at.y);
         else if (isTap(move.down, pressAt(e))) onOpen();
       }}
       onPointerCancel={cancel}
@@ -68,7 +69,8 @@ export function NotePin({ at, ids, names, colors, onOpen, onMove }: {
         const delta = STEPS[e.key];
         if (!delta) return;
         e.preventDefault();
-        onMove(e.currentTarget, delta.x, delta.y);
+        const at = limitDrag(e.currentTarget, delta.x, delta.y);
+        onMove(at.x, at.y);
       }}>
       {colors.slice(0, 3).map((color, i) => (
         <i key={i} className={'paper-' + color} style={{ zIndex: 3 - i, translate: i ? (i * 2) + 'px ' + (i * 2) + 'px' : undefined }} />

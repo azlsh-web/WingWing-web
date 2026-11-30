@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { useNotes } from '../../../data/DataProvider';
 import type { ContentBlock, Id, MarkColor, NoteAnchor, SubjectSnapshot, UserNote } from '../../../types/schema';
 import { DraftCard, LegacyCard, MyNoteCard, type CardPlace } from './Postits';
-import { DRAFT_ID, bringNoteToFront, moveNotePins, patchNoteDraft, setNoteUi, toggleNotes, useNoteDraft, useNoteEditing, useNoteFront, useNoteHot, useNoteMotion, useNoteUi, type NotePosition, type NoteUi } from './noteStore';
+import { DRAFT_ID, bringNoteToFront, moveNotes, patchNoteDraft, toggleNotes, useNoteDraft, useNoteEditing, useNoteFront, useNoteHot, useNoteMotion, useNoteUi, type NotePosition, type NoteUi } from './noteStore';
 import { cardSpot, cascadeCards, spreadPins } from './noteLayout';
 import { anchorRange, clampPin } from './noteTap';
 import { useSubjectView } from './view';
@@ -23,6 +23,14 @@ type Spot = { pin: string; placed: boolean; marks: Box[]; exact?: boolean };
 type Pin = { x: number; y: number; baseX?: number; baseY?: number };
 type Layout = { area: number; visibleLeft: number; visibleRight: number; spots: Record<string, Spot>; pins: Record<string, Pin>; draft?: Spot };
 type NoteLocation = { id: string; nodeId?: Id; anchor?: NoteAnchor; position?: NotePosition; pinOffset?: NoteUi['pinOffset'] };
+
+/** 이전에 종이만 옮겼던 거리도 접힌 자리에 반영한다. */
+function noteOffset(ui?: NoteUi): NoteUi['pinOffset'] {
+  if (!ui) return undefined;
+  const { pinOffset, dx, dy } = ui;
+  if (dx == null && dy == null) return pinOffset;
+  return { x: (pinOffset?.x ?? 0) + (dx ?? 0), y: (pinOffset?.y ?? 0) + (dy ?? 0) };
+}
 
 const anchorOf = (n: UserNote): NoteAnchor | undefined =>
   n.blockId && n.quote && n.occurrence != null ? { blockId: n.blockId, quote: n.quote, occurrence: n.occurrence } : undefined;
@@ -86,11 +94,11 @@ function measure(el: HTMLElement, items: NoteLocation[], draft: NoteLocation | n
   };
   const spots: Record<string, Spot> = {};
   for (const it of items) { const spot = placeOf(it); if (spot) spots[it.id] = spot; }
-  const d = draft ? placeOf(draft) : null;
+  if (draft) { const spot = placeOf(draft); if (spot) spots[draft.id] = spot; }
   const xs = spreadPins(Object.entries(oldPins).map(([key, p]) => ({ key, ...p })));
   for (const [key, p] of Object.entries(oldPins)) pins[key] = { x: Math.round(clampPin(xs.get(key) ?? p.x, base.width) + 14), y: Math.round(p.y + 7) };
   // 예전 문구의 밑줄은 그대로 두고 아이콘과 종이만 새 자리에서 만난다.
-  for (const { id, pinOffset } of items) {
+  for (const { id, pinOffset } of draft ? [...items, draft] : items) {
     const spot = spots[id];
     if (!spot || !pinOffset || !Number.isFinite(pinOffset.x) || !Number.isFinite(pinOffset.y)) continue;
     const at = pins[spot.pin]!;
@@ -101,7 +109,7 @@ function measure(el: HTMLElement, items: NoteLocation[], draft: NoteLocation | n
     };
     spots[id] = { ...spot, pin, exact: true };
   }
-  return { area: Math.round(base.width), visibleLeft, visibleRight, spots, pins, ...(d && { draft: d }) };
+  return { area: Math.round(base.width), visibleLeft, visibleRight, spots, pins, draft: spots[DRAFT_ID] };
 }
 
 export function NoteBoard({ root, snap, urls }: { root: RefObject<HTMLElement | null>; snap: SubjectSnapshot; urls: Map<string, string> }) {
@@ -153,12 +161,12 @@ export function NoteBoard({ root, snap, urls }: { root: RefObject<HTMLElement | 
   // 예전 콘텐츠 블록 포스트잇: 관리자만 (열람자에게 남의 메모가 보이지 않게). 단원 제목에
   const legacy: ContentBlock[] = canEdit ? snap.blocks.filter((b) => b.kind === 'postit') : [];
   const items: NoteLocation[] = [
-    ...notes.map((n) => ({ id: n.id, nodeId: n.nodeId, anchor: anchorOf(n), position: ui[n.id]?.position, pinOffset: ui[n.id]?.pinOffset })),
-    ...legacy.map((b) => ({ id: b.id, nodeId: b.nodeId, pinOffset: ui[b.id]?.pinOffset })),
+    ...notes.map((n) => ({ id: n.id, nodeId: n.nodeId, anchor: anchorOf(n), position: ui[n.id]?.position, pinOffset: noteOffset(ui[n.id]) })),
+    ...legacy.map((b) => ({ id: b.id, nodeId: b.nodeId, pinOffset: noteOffset(ui[b.id]) })),
   ];
   // 자리를 다시 잡아야 할 때만 바뀌는 열쇠 (글을 고칠 때마다 다시 재지 않게)
   const itemsKey = JSON.stringify(items);
-  const draftKey = draft ? JSON.stringify({ id: DRAFT_ID, nodeId: draft.nodeId, position: draft.position }) : '';
+  const draftKey = draft ? JSON.stringify({ id: DRAFT_ID, nodeId: draft.nodeId, position: draft.position, pinOffset: draft.pinOffset }) : '';
 
   useLayoutEffect(() => {
     const el = root.current;
@@ -179,6 +187,8 @@ export function NoteBoard({ root, snap, urls }: { root: RefObject<HTMLElement | 
     // 본문 칸 크기: 반반 열고 닫기 · 창 크기 · 글씨 크기 · 펫쌤 켜고 끄기 · 그림 로드
     const ro = new ResizeObserver(schedule);
     ro.observe(el);
+    const pane = el.closest('.col-2');
+    if (pane) ro.observe(pane);
     // 본문이 다시 그려지거나 본문 안 class가 바뀌면(고치기 · 문제 항목 강조 · 듣는 줄) 다시. 포스트잇 층 안의 변화는 본문 자리와 상관없다.
     // style은 보지 않는다 — 밑줄 위 손 모양(NoteAnchors)이 본문 style을 바꾼다
     const mo = new MutationObserver((records) => { if (records.some((r) => !layer.current?.contains(r.target))) schedule(); });
@@ -225,14 +235,12 @@ export function NoteBoard({ root, snap, urls }: { root: RefObject<HTMLElement | 
   }, [openKey, layout]);
 
   const width = layout ? Math.min(CARD_W, Math.max(layout.area - 8, 160)) : CARD_W;
-  const area = layout?.area ?? 0;
   const z = (id: string) => 1 + front.indexOf(id) + 1;
-  const dragged = (o?: { dx?: number; dy?: number }) => o?.dx != null || o?.dy != null;
 
   // 기존 문구 한 곳에 붙은 여러 장만 차례대로 펼친다.
   const stacked = (() => {
     if (!layout) return new Map<string, number>();
-    const list = items.filter(({ id }) => ui[id]?.open && layout.spots[id] && !dragged(ui[id]))
+    const list = items.filter(({ id }) => ui[id]?.open && layout.spots[id])
       .map(({ id }) => {
         const { pin } = layout.spots[id]!;
         return { id, group: pin, top: layout.pins[pin]!.y, height: heights[id] ?? 80 };
@@ -241,33 +249,27 @@ export function NoteBoard({ root, snap, urls }: { root: RefObject<HTMLElement | 
   })();
 
   /** 보이는 자리 + 끈 만큼 옮긴 뒤 본문 칸 안으로 맞춘 자리를, 기본 자리에서 얼마나 옮겼는지로 기억한다 */
-  const placeFor = (id: string, spot: Spot, off: { dx?: number; dy?: number }, save: (dx: number, dy: number) => void): CardPlace => {
+  const placeFor = (id: string, spot: Spot, save: (dx: number, dy: number) => void): CardPlace => {
     const { pins, visibleLeft, visibleRight } = layout!;
     const pin = pins[spot.pin]!;
-    const left = spot.exact ? Math.min(visibleLeft, pin.x) : 0;
-    const cardWidth = spot.exact ? Math.min(CARD_W, Math.max(0, visibleRight - visibleLeft)) : width;
-    // 오른쪽에 남은 공간이 적어도 종이는 누른 점에서 시작한다. 그 끝까지 끌 수 있게 한다.
-    const right = spot.exact ? Math.max(visibleRight, pin.x + cardWidth) : area;
-    const bounded = (dx?: number, dy?: number) => {
-      const at = cardSpot(pin.x - left, pin.y, cardWidth, right - left, dx, dy);
-      return { left: at.left + left, top: at.top };
+    const usableWidth = Math.max(0, visibleRight - visibleLeft);
+    const cardWidth = Math.min(spot.exact ? CARD_W : width, usableWidth);
+    const bounded = (x: number, y: number) => {
+      const at = cardSpot(x - visibleLeft, y, cardWidth, usableWidth);
+      return { left: at.left + visibleLeft, top: at.top };
     };
-    const wasMoved = dragged(off);
-    const shown = wasMoved
-      ? bounded(off.dx, off.dy)
-      : spot.exact
-        ? { left: pin.x, top: stacked.get(id) ?? pin.y }
-        : cardSpot(pin.x, stacked.get(id) ?? pin.y, width, area);
-    const pinned = spot.exact && !wasMoved && shown.top === pin.y;
+    const shown = bounded(pin.x, stacked.get(id) ?? pin.y);
+    // 종이만 안쪽으로 옮겨도 접히는 위치와 펼침 표시는 아이콘 위치를 따른다.
+    const pinX = pin.x - shown.left;
     return {
-      ...shown, width: cardWidth, z: z(id), motion: motion[id], pinned,
-      reveal: pinned && (id === DRAFT_ID || front.at(-1) === id),
-      // 아이콘 가운데(종이 기준) — 펼칠 때 여기서 커져 나오고 접을 때 여기로 줄어든다
-      origin: `${pin.x - shown.left}px ${pin.y - shown.top}px`,
-      onMove: (mx, my) => {
-        const q = bounded(shown.left - pin.x + mx, shown.top - pin.y + my);
-        save(q.left - pin.x, q.top - pin.y);
+      ...shown, width: cardWidth, z: z(id), motion: motion[id],
+      pinX: spot.exact && shown.top === pin.y ? pinX : undefined,
+      origin: `${pinX}px ${pin.y - shown.top}px`,
+      limitDrag: (dx, dy) => {
+        const at = bounded(shown.left + dx, shown.top + dy);
+        return { x: at.left - shown.left, y: at.top - shown.top };
       },
+      onMove: (dx, dy) => save(shown.left + dx - (pin.baseX ?? pin.x), shown.top + dy - (pin.baseY ?? pin.y)),
     };
   };
 
@@ -284,11 +286,11 @@ export function NoteBoard({ root, snap, urls }: { root: RefObject<HTMLElement | 
     const spot = layout.spots[id];
     const off = ui[id];
     if (!spot || !off?.open) continue;
-    const place = placeFor(id, spot, off, (dx, dy) => setNoteUi(id, { dx, dy }));
+    const place = placeFor(id, spot, (x, y) => moveNotes([id], x, y));
     const box: Box = [place.left, place.top, place.left + place.width, place.top + (heights[id] ?? 80)];
     cards.set(id, { spot, place: { ...place, yielding: selecting || (!active.includes(id) && overlaps(box)) } });
   }
-  const draftPlace = layout?.draft && draft ? { ...placeFor(DRAFT_ID, layout.draft, draft, (dx, dy) => patchNoteDraft({ dx, dy })), z: 1000 } : null;
+  const draftPlace = layout?.draft && draft ? { ...placeFor(DRAFT_ID, layout.draft, (x, y) => patchNoteDraft({ pinOffset: { x, y } })), z: 1000 } : null;
   // 아이콘마다 그 자리의 포스트잇들 (만든 순서)
   const byPin = new Map<string, string[]>();
   if (layout) for (const { id } of items) { const s = layout.spots[id]; if (s) byPin.set(s.pin, [...(byPin.get(s.pin) ?? []), id]); }
@@ -311,16 +313,19 @@ export function NoteBoard({ root, snap, urls }: { root: RefObject<HTMLElement | 
               // 폰의 탭 뒤에 이어지는 클릭이 방금 연 입력창을 벗어나게 하지 않도록 기다린다.
               requestAnimationFrame(() => { setFocusId(first); });
             }}
-            onMove={(pin, dx, dy) => {
+            limitDrag={(pin, dx, dy) => {
               const body = pin.closest('.note-layer')?.getBoundingClientRect();
               const pane = pin.closest<HTMLElement>('.col-scroll');
-              if (!body || !pane) return;
+              if (!body || !pane) return { x: 0, y: 0 };
               const rect = pane.getBoundingClientRect();
               const left = rect.left + pane.clientLeft - body.left + CARD_INSET;
               const top = rect.top + pane.clientTop - body.top + CARD_INSET;
               const x = Math.min(left + pane.clientWidth - 2 * CARD_INSET, Math.max(left, at.x + dx));
               const y = Math.min(top + pane.clientHeight - 2 * CARD_INSET, Math.max(top, at.y + dy));
-              if (x !== at.x || y !== at.y) moveNotePins(ids, x - (at.baseX ?? at.x), y - (at.baseY ?? at.y));
+              return { x: x - at.x, y: y - at.y };
+            }}
+            onMove={(dx, dy) => {
+              if (dx || dy) moveNotes(ids, at.x + dx - (at.baseX ?? at.x), at.y + dy - (at.baseY ?? at.y));
             }} />
         );
       })}

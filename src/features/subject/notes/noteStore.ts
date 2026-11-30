@@ -19,11 +19,12 @@ const store = <T,>(initial: T) => {
   };
 };
 
-// ── 펼침·자리 (포스트잇 id → 상태). dx·dy는 기본 자리에서 끌어 옮긴 만큼
+// ── 펼침과 두 상태에서 함께 쓰는 자리 (포스트잇 id → 상태)
 /** 박스 왼쪽 위에서 누른 거리. 이전에 저장한 좌표는 unit 없이 박스 크기에 대한 비율로 들어 있다. */
 export type NotePosition = { x: number; y: number; unit?: 'px' };
 export type NoteUi = {
   open?: boolean;
+  /** 이전 버전에서 펼친 종이만 이동한 거리 */
   dx?: number;
   dy?: number;
   position?: NotePosition;
@@ -41,13 +42,13 @@ const saveUi = (next: Record<string, NoteUi>) => {
 export const useNoteUi = ui.use;
 export const getNoteUi = ui.get;
 export const setNoteUi = (id: string, patch: NoteUi) => saveUi({ ...ui.get(), [id]: { ...ui.get()[id], ...patch } });
-/** 접힌 자리부터 다시 펼칠 수 있게 종이를 따로 끌었던 거리는 지운다. */
-export function moveNotePins(ids: string[], x: number, y: number) {
+/** 아이콘이나 종이를 옮기면 둘이 쓸 위치를 기록한다. */
+export function moveNotes(ids: string[], x: number, y: number) {
   const next = { ...ui.get() };
   for (const id of ids) next[id] = { ...next[id], dx: undefined, dy: undefined, pinOffset: { x, y } };
   saveUi(next);
 }
-/** 여러 장을 한꺼번에 접거나 편다 (단원 📝, 밑줄 누르기) */
+/** 여러 장을 한꺼번에 접거나 편다 (아이콘·밑줄 누르기) */
 export const setNotesOpen = (ids: string[], open: boolean) => {
   const next = { ...ui.get() };
   for (const id of ids) next[id] = { ...next[id], open };
@@ -67,7 +68,7 @@ const setMotion = (ids: string[], m: 'in' | 'out' | null) => {
   for (const id of ids) { if (m) next[id] = m; else delete next[id]; }
   motion.set(next);
 };
-/** 펴기·접기는 모두 여기로 (아이콘·— 접기·단원 📝·밑줄 누르기) */
+/** 펴기·접기는 모두 여기로 (아이콘·— 접기·밑줄 누르기) */
 export function toggleNotes(ids: string[], open: boolean) {
   for (const id of ids) { window.clearTimeout(timers.get(id)); timers.delete(id); }
   if (reduceMotion()) { setMotion(ids, null); setNotesOpen(ids, open); return; }
@@ -95,7 +96,7 @@ export const forgetNoteUi = (id: string) => {
 
 // ── 새로 쓰는 포스트잇 (한 번에 하나)
 /** token: 새 칸마다 다른 번호 — 앞 칸을 저장하는 사이 새 칸이 열려도 앞 칸이 새 칸을 닫지 않게 */
-export type NoteDraft = { token: number; nodeId: Id; position?: NotePosition; color: MarkColor; dx?: number; dy?: number };
+export type NoteDraft = { token: number; nodeId: Id; position?: NotePosition; color: MarkColor; pinOffset?: NoteUi['pinOffset'] };
 const draft = store<NoteDraft | null>(null);
 let tokens = 0;
 export const useNoteDraft = draft.use;
