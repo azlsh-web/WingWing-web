@@ -5,17 +5,27 @@
 .ui-loading { animation: ui-loading-in 0.2s 0.12s both; }
 @keyframes ui-loading-in { from { opacity: 0; } to { opacity: 1; } }
 
-/* 빛 지나가기 (사용자 2026-11-28): 화면에 고정된 빛 한 줄이 왼쪽→오른쪽으로 모든 상자를 함께 훑는다 */
+/* 혜성 테두리 (사용자 2026-12-01, 2026-11-28 빛 지나가기를 바꿈): 옅은 상자 둘레를 밝은 머리 + 흐려지는 꼬리가 돈다.
+   ::before에 원뿔 그라데이션을 깔고 테두리 두께만 남게 가린다 — 상자 안 색은 그대로라 어느 테마에서나 같은 모양 */
+@property --ui-comet { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 .ui-skel {
-  display: block; flex: none; max-width: 100%; border-radius: calc(var(--radius) / 2);
-  background-color: color-mix(in srgb, var(--color-text) 9%, transparent);
-  background-image: linear-gradient(100deg, transparent 35%, color-mix(in srgb, var(--color-text) 14%, transparent) 50%, transparent 65%);
-  background-size: 100vw 100%; background-repeat: no-repeat; background-attachment: fixed;
-  animation: ui-skel-shine 1.6s ease-in-out infinite;
+  position: relative; display: block; flex: none; max-width: 100%; border-radius: calc(var(--radius) / 2);
+  background-color: color-mix(in srgb, var(--color-text) 7%, transparent);
+}
+.ui-skel::before {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none;
+  background: conic-gradient(from var(--ui-comet),
+    transparent 0 60%,
+    color-mix(in srgb, var(--color-text) 10%, transparent) 78%,
+    color-mix(in srgb, var(--color-text) 60%, transparent) 99%,
+    transparent 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: ui-skel-comet 1.6s linear infinite;
 }
 .ui-skel.round { border-radius: 50%; }
-@keyframes ui-skel-shine { from { background-position: -100vw 0; } to { background-position: 100vw 0; } }
-@media (prefers-reduced-motion: reduce) { .ui-loading { animation: none; } .ui-skel { animation: none; background-image: none; } }
+@keyframes ui-skel-comet { to { --ui-comet: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .ui-loading { animation: none; } .ui-skel::before { animation: none; display: none; } }
 
 .ui-skel-lines { display: grid; gap: var(--space-2); }
 .ui-skel-rows { display: grid; gap: var(--space-3); }
