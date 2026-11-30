@@ -1027,6 +1027,71 @@ test.describe('개념 펜툴', () => {
    * 사용자 규칙(2026-11-30) 그대로: 포스트잇 버튼을 켜고 개념 칸 어디든 누르면 그 자리에서 바로 펼쳐 쓴다.
    * 아이콘·종이는 칸 가장자리에서 늘 16px 떨어지고, 펼친 종이를 끌어 놓은 왼쪽 위에 접힌다. 여러 장을 같이 펼치고, 스크롤하면 글과 같이 움직인다.
    */
+  for (const scale of [0.9, 1.3]) {
+    // 글자 크기(설정)는 본문에 CSS zoom으로 걸린다 — 배율이 달라도 누른 점 · 양쪽 끝 16px · 접은 자리가 그대로여야 한다 (사용자 2026-11-30: 끝까지 못 감)
+    test(`글자 크기 ${scale}에서도 누른 점에 붙고, 양쪽 끝까지 끌면 16px에서 멈추고, 접으면 그 자리`, async ({ page, isMobile }) => {
+      test.setTimeout(60_000);
+      await page.addInitScript((v) => localStorage.setItem('wingwing:text-scale', String(v)), scale);
+      await openSubject(page);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await pen(page).getByRole('button', { name: '포스트잇', exact: true }).click();
+      const pane = page.locator('main.col-2');
+      const edges = () => pane.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return { left: r.left + el.clientLeft, right: r.right - parseFloat(getComputedStyle(el).borderRightWidth) };
+      });
+      const box = (await page.locator('.read-box').first().boundingBox())!;
+      const at = { x: Math.round(box.x + box.width * 0.3), y: Math.round(box.y + 40) };
+      await tapAt(page, isMobile, at.x, at.y);
+      const input = page.locator('.note-card[data-ui="draft"]').getByRole('textbox');
+      await expect(input).toBeFocused();
+      const draft = (await page.locator('.note-card[data-ui="draft"]').boundingBox())!;
+      // 왼쪽 위 = 누른 점. 종이가 오른쪽 끝을 넘치면(폰 · 큰 글자) 넘치는 만큼만 왼쪽으로
+      const room = await edges();
+      expect(Math.abs(draft.x - Math.min(at.x, room.right - ROOM - draft.width))).toBeLessThan(1.5);
+      expect(Math.abs(draft.y - at.y)).toBeLessThan(1.5);
+      await input.fill(`배율 ${scale}`);
+      await input.press('Control+Enter');
+      const card = page.locator('.note-card[data-note]');
+      await expect(card).toHaveCount(1);
+
+      const dragTo = async (tx: number) => {
+        // 윗띠의 빈 곳: 마지막 색 점과 − 접기 버튼 사이 (폰·큰 글자는 버튼이 커서 고정 거리로 잡으면 버튼을 누른다)
+        const grab = await card.locator('.nc-strip').evaluate((el) => {
+          const dots = el.querySelector('.nc-colors')!.getBoundingClientRect();
+          const fold = el.querySelector('.nc-fold')!.getBoundingClientRect();
+          const r = el.getBoundingClientRect();
+          return { x: (dots.right + fold.left) / 2, y: r.top + r.height / 2 };
+        });
+        if (isMobile) {
+          const touch = await page.context().newCDPSession(page);
+          await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [grab] });
+          for (let i = 1; i <= 8; i++) await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: grab.x + (tx - grab.x) * i / 8, y: grab.y }] });
+          await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+          await touch.detach();
+        } else {
+          await page.mouse.move(grab.x, grab.y);
+          await page.mouse.down();
+          await page.mouse.move(tx, grab.y, { steps: 8 });
+          await page.mouse.up();
+        }
+      };
+      const e = await edges();
+      await dragTo(e.left - 300);
+      await expect.poll(async () => Math.round((await card.boundingBox())!.x - e.left)).toBe(ROOM);
+      await dragTo(e.right + 300);
+      await expect.poll(async () => { const c = (await card.boundingBox())!; return Math.round(e.right - (c.x + c.width)); }).toBe(ROOM);
+      const placed = (await card.boundingBox())!;
+      await card.getByRole('button', { name: '포스트잇 접기' }).click();
+      const icon = page.getByRole('button', { name: new RegExp(`배율 ${scale}`) }).locator('i').first();
+      await expect(icon).toBeVisible();
+      if (!isMobile) await page.mouse.move(0, 0);
+      const folded = (await icon.boundingBox())!;
+      expect(Math.abs(folded.x - placed.x)).toBeLessThan(1.5);
+      expect(Math.abs(folded.y - placed.y)).toBeLessThan(1.5);
+    });
+  }
+
   test('포스트잇 여유 규칙: 어디든 붙이고, 끌어 놓은 자리에 접히고, 가장자리에서 늘 16px · 스크롤하면 같이 움직인다', async ({ page, isMobile }) => {
     test.setTimeout(90_000);
     await openSubject(page);
