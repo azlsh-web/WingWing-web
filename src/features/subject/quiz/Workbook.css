@@ -16,8 +16,16 @@
 .wb-question { min-width: 0; padding: var(--space-4) 0; }
 .wb-question + .wb-question { border-top: 1px solid var(--color-border); }
 .wb-question:last-child { padding-bottom: 0; }
-.wb-question-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); font-weight: 700; }
-.wb-question-head .qc-card-meta { margin-left: auto; }
+.wb-question-head { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); font-weight: 700; }
+.wb-question-label, .wb-question-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.wb-question-tools { margin-left: auto; }
+.wb-mine-badge { padding: var(--space-half) var(--space-2); border-radius: var(--radius-pill); background: var(--color-accent-soft); color: var(--color-text); font-size: var(--text-xs); white-space: nowrap; }
+.wb-retire-pop { position: absolute; z-index: 2; inset: calc(100% + var(--space-1)) 0 auto auto; display: grid; gap: var(--space-1); width: min(16rem, 100%); box-sizing: border-box; padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-floating); font-size: var(--text-sm); }
+.wb-retire-pop p { margin: 0; }
+.wb-retire-pop p + p { color: var(--color-text-muted); font-weight: 400; }
+.wb-retire-actions { display: flex; justify-content: flex-end; gap: var(--space-1); margin-top: var(--space-2); }
+.wb-retire-actions .danger { background: var(--color-danger-soft); }
+.wb-retire-actions .danger:hover:not(:disabled) { border-color: var(--color-danger); background: var(--color-danger-soft); }
 .wb-rec { display: inline-flex; flex-wrap: wrap; gap: var(--space-1); font-size: var(--text-sm); }
 .wb-rec .o, .wb-question .solve-overall .o { color: var(--color-ok); }
 .wb-rec .x, .wb-question .solve-overall .x { color: var(--color-danger); }

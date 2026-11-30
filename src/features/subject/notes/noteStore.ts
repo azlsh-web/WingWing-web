@@ -22,7 +22,13 @@ const store = <T,>(initial: T) => {
 // ── 펼침·자리 (포스트잇 id → 상태). dx·dy는 기본 자리에서 끌어 옮긴 만큼
 /** 박스 왼쪽 위에서 누른 거리. 이전에 저장한 좌표는 unit 없이 박스 크기에 대한 비율로 들어 있다. */
 export type NotePosition = { x: number; y: number; unit?: 'px' };
-export type NoteUi = { open?: boolean; dx?: number; dy?: number; position?: NotePosition };
+export type NoteUi = {
+  open?: boolean;
+  dx?: number;
+  dy?: number;
+  position?: NotePosition;
+  pinOffset?: { x: number; y: number };
+};
 const UI_KEY = 'wingwing:postit-ui';
 const loadUi = (): Record<string, NoteUi> => {
   try { return JSON.parse(localStorage.getItem(UI_KEY) ?? '{}') as Record<string, NoteUi>; } catch { return {}; }
@@ -35,6 +41,12 @@ const saveUi = (next: Record<string, NoteUi>) => {
 export const useNoteUi = ui.use;
 export const getNoteUi = ui.get;
 export const setNoteUi = (id: string, patch: NoteUi) => saveUi({ ...ui.get(), [id]: { ...ui.get()[id], ...patch } });
+/** 접힌 자리부터 다시 펼칠 수 있게 종이를 따로 끌었던 거리는 지운다. */
+export function moveNotePins(ids: string[], x: number, y: number) {
+  const next = { ...ui.get() };
+  for (const id of ids) next[id] = { ...next[id], dx: undefined, dy: undefined, pinOffset: { x, y } };
+  saveUi(next);
+}
 /** 여러 장을 한꺼번에 접거나 편다 (단원 📝, 밑줄 누르기) */
 export const setNotesOpen = (ids: string[], open: boolean) => {
   const next = { ...ui.get() };

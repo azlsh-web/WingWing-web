@@ -1,0 +1,78 @@
+import { useRef, useState, type PointerEvent } from 'react';
+import type { MarkColor } from '../../../types/schema';
+import { isTap, TAP_MOVE, type Press } from './noteTap';
+import './NotePin.css';
+
+type Point = { x: number; y: number };
+type Gesture = Press & { id: number; moved: boolean };
+
+const STEPS: Record<string, Point> = {
+  ArrowUp: { x: 0, y: -12 }, ArrowDown: { x: 0, y: 12 },
+  ArrowLeft: { x: -12, y: 0 }, ArrowRight: { x: 12, y: 0 },
+};
+
+const pressAt = (e: PointerEvent): Press => ({ x: e.clientX, y: e.clientY, t: e.timeStamp });
+
+export function NotePin({ at, ids, names, colors, onOpen, onMove }: {
+  at: Point;
+  ids: string[];
+  names: string[];
+  colors: MarkColor[];
+  onOpen: () => void;
+  onMove: (pin: HTMLButtonElement, dx: number, dy: number) => void;
+}) {
+  const gesture = useRef<Gesture | null>(null);
+  const [drag, setDrag] = useState<Point | null>(null);
+
+  function cancel() {
+    gesture.current = null;
+    setDrag(null);
+  }
+
+  function offset(e: PointerEvent) {
+    const down = gesture.current;
+    if (!down || down.id !== e.pointerId) return;
+    const delta = { x: e.clientX - down.x, y: e.clientY - down.y };
+    down.moved ||= Math.hypot(delta.x, delta.y) >= TAP_MOVE;
+    return { down, delta };
+  }
+
+  return (
+    <button type="button" className="note-pin" data-dragging={drag ? '' : undefined}
+      style={{ left: at.x, top: at.y, translate: drag ? drag.x + 'px ' + drag.y + 'px' : undefined }}
+      data-note={ids.join(',')} aria-expanded={false}
+      aria-label={'포스트잇 ' + ids.length + '장 펴기' + (names[0] ? ' · ' + names[0] : '')}
+      aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"
+      title={(names.join(' · ') || '포스트잇') + ' — 끌거나 방향키로 옮기기'}
+      onPointerDown={(e) => {
+        if (!e.isPrimary || e.button !== 0) return;
+        gesture.current = { ...pressAt(e), id: e.pointerId, moved: false };
+        e.currentTarget.setPointerCapture(e.pointerId);
+      }}
+      onPointerMove={(e) => {
+        const move = offset(e);
+        if (move?.down.moved) setDrag(move.delta);
+      }}
+      onPointerUp={(e) => {
+        const move = offset(e);
+        if (!move) return;
+        cancel();
+        if (move.down.moved) onMove(e.currentTarget, move.delta.x, move.delta.y);
+        else if (isTap(move.down, pressAt(e))) onOpen();
+      }}
+      onPointerCancel={cancel}
+      onLostPointerCapture={cancel}
+      onClick={(e) => { if (e.detail === 0) onOpen(); }}
+      onKeyDown={(e) => {
+        if (e.altKey || e.ctrlKey || e.metaKey) return;
+        const delta = STEPS[e.key];
+        if (!delta) return;
+        e.preventDefault();
+        onMove(e.currentTarget, delta.x, delta.y);
+      }}>
+      {colors.slice(0, 3).map((color, i) => (
+        <i key={i} className={'paper-' + color} style={{ zIndex: 3 - i, translate: i ? (i * 2) + 'px ' + (i * 2) + 'px' : undefined }} />
+      ))}
+    </button>
+  );
+}

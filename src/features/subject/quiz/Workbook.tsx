@@ -1,6 +1,6 @@
-import { Fragment, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useId, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { Check, Plus } from 'lucide-react';
-import { useData, useRefreshSubject } from '../../../data/DataProvider';
+import { dataSource, useData, useRefreshSubject } from '../../../data/DataProvider';
 import { Button, useToast } from '../../../ui';
 import { quizBlockIds, resultOf, solveHistory } from '../../../core';
 import { QUIZ_FORMAT_LABEL, type Id, type Quiz, type QuizAttempt, type QuizFormat, type SolveResult, type SubjectSnapshot } from '../../../types/schema';
@@ -106,6 +106,7 @@ export function Workbook({ snap, units, title, me, books, pick, urls, active, sc
   const root = useRef<HTMLDivElement>(null);
   useUnitScroll(root, units, onActiveUnit, scrollCmd, active);
   const [answered, setAnswered] = useState<ReadonlySet<Id>>(() => new Set());
+  const [retireId, setRetireId] = useState<Id | null>(null);
   const clearAnswered = () => setAnswered(new Set());
   const ordered = workbookOrder(snap, units.map(({ node }) => node));
   const starred = new Set(snap.quizStates.filter((s) => s.bookmarked).map((s) => s.quizId));
@@ -149,7 +150,8 @@ export function Workbook({ snap, units, title, me, books, pick, urls, active, sc
               {entries.map(({ quiz, number, blockId }) => (
                 <WorkbookQuestion key={quiz.id + ':' + quiz.contentHash} quiz={quiz} number={number} asked={blockId}
                   snap={snap} urls={urls} onLook={(id) => onLook(node.id, id)} history={history.get(quiz.id) ?? []}
-                  author={quiz.authorId ? names.get(quiz.authorId) ?? '친구' : undefined} canRetire={!!me && quiz.authorId === me}
+                  author={quiz.authorId ? names.get(quiz.authorId) ?? '친구' : undefined} mine={!!me && quiz.authorId === me}
+                  retireOpen={active && retireId === quiz.id} setRetireId={setRetireId}
                   onAnswered={() => setAnswered((previous) => new Set(previous).add(quiz.id))} />
               ))}
             </Fragment>
@@ -160,13 +162,15 @@ export function Workbook({ snap, units, title, me, books, pick, urls, active, sc
   );
 }
 
-function WorkbookQuestion({ quiz, number, asked, history, author, canRetire, snap, urls, onLook, onAnswered }: {
+function WorkbookQuestion({ quiz, number, asked, history, author, mine, retireOpen, setRetireId, snap, urls, onLook, onAnswered }: {
   quiz: Quiz;
   number: number;
   asked?: Id;
   history: SolveResult[];
   author?: string;
-  canRetire: boolean;
+  mine: boolean;
+  retireOpen: boolean;
+  setRetireId: Dispatch<SetStateAction<Id | null>>;
   snap: SubjectSnapshot;
   urls: Map<string, string>;
   onLook: (id: Id) => void;
@@ -181,7 +185,42 @@ function WorkbookQuestion({ quiz, number, asked, history, author, canRetire, sna
   const [answer, setAnswer] = useState('');
   const [revealed, setRevealed] = useState(false);
   const [retiring, setRetiring] = useState(false);
+  const retireBusy = useRef(false);
+  const retireArea = useRef<HTMLDivElement>(null);
+  const retireTrigger = useRef<HTMLButtonElement>(null);
+  const retireDialog = useRef<HTMLDivElement>(null);
+  const retireDialogId = useId();
+  const shared = quiz.share === 'shared';
+  // 실제 API는 공개 문제를 내리는 권한을 개발자에게만 준다.
+  const retireRestricted = shared && dataSource() === 'api';
   const confirmed = attempt && !attempt.id.startsWith('tmp-');
+
+  const closeRetire = useCallback(() => {
+    setRetireId((current) => current === quiz.id ? null : current);
+  }, [quiz.id, setRetireId]);
+
+  useEffect(() => {
+    if (!mine || !retireOpen) return;
+    retireDialog.current?.focus({ preventScroll: true });
+    function dismissOutside(event: Event) {
+      if (event.target instanceof Node && !retireArea.current?.contains(event.target)) closeRetire();
+    }
+    function dismissOnEscape(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      closeRetire();
+      retireTrigger.current?.focus();
+    }
+    document.addEventListener('click', dismissOutside, true);
+    document.addEventListener('focusin', dismissOutside);
+    document.addEventListener('keydown', dismissOnEscape, true);
+    return () => {
+      document.removeEventListener('click', dismissOutside, true);
+      document.removeEventListener('focusin', dismissOutside);
+      document.removeEventListener('keydown', dismissOnEscape, true);
+    };
+  }, [closeRetire, mine, retireOpen]);
 
   async function choose(index: number | null, correct: boolean) {
     if (attempt || busy.current) return;
@@ -192,10 +231,20 @@ function WorkbookQuestion({ quiz, number, asked, history, author, canRetire, sna
   }
 
   async function retire() {
+    if (!mine || retireRestricted || !retireOpen || retireBusy.current) return;
+    retireBusy.current = true;
     setRetiring(true);
-    try { await port.retireMyQuiz(quiz.id); await refresh(snap.subject.id); toast('내 문제에서 뺐어요'); }
-    catch (e) { toast(e instanceof Error ? e.message : '처리하지 못했어요.', 'error'); }
-    finally { setRetiring(false); }
+    try {
+      await port.retireMyQuiz(quiz.id);
+      closeRetire();
+      await refresh(snap.subject.id);
+      toast('문제를 내렸어요');
+    } catch (e) {
+      toast(e instanceof Error ? e.message : '처리하지 못했어요.', 'error');
+    } finally {
+      retireBusy.current = false;
+      setRetiring(false);
+    }
   }
 
   return (
@@ -203,15 +252,39 @@ function WorkbookQuestion({ quiz, number, asked, history, author, canRetire, sna
       <QuizCard quiz={quiz} snap={snap} urls={urls} asked={asked} rows={attempt ? [attempt] : []} result={attempt ? resultOf(attempt) : undefined}
         showAll={!!attempt || revealed} showMemo={!!attempt || revealed} onLook={onLook} answer={answer} revealed={revealed} onAnswer={setAnswer} onReveal={() => setRevealed(true)} choose={choose}
         header={<header className="wb-question-head">
-          <span>{number}. <span className="muted">{QUIZ_FORMAT_LABEL[quiz.format]}</span>{author && <span className="muted"> · {author}</span>}</span>
+          <span className="wb-question-label">
+            <span>{number}. <span className="muted">{QUIZ_FORMAT_LABEL[quiz.format]}</span>{!mine && author && <span className="muted"> · {author}</span>}</span>
+            {mine && <span className="wb-mine-badge" title={shared ? '모두에게 공개 중이에요' : '나에게만 보여요'}>내 문제</span>}
+          </span>
           {history.length > 0 && <span className="wb-rec" aria-label={'풀이 기록 ' + history.map((r) => SYMBOLS[r]).join(' ')}>
             {history.map((r, i) => <span key={i} className={r} aria-hidden>{SYMBOLS[r]}</span>)}
           </span>}
-          <CardTools quiz={quiz} snap={snap} />
+          <div className="wb-question-tools">
+            <CardTools quiz={quiz} snap={snap} />
+            {mine && <div ref={retireArea} onClick={(event) => event.stopPropagation()}>
+              <Button size="small" variant="ghost" onClick={(event) => {
+                retireTrigger.current = event.currentTarget;
+                setRetireId(retireOpen ? null : quiz.id);
+              }} aria-haspopup="dialog" aria-expanded={retireOpen} aria-controls={retireOpen ? retireDialogId : undefined}>내리기</Button>
+              {retireOpen && <div className="wb-retire-pop" ref={retireDialog} id={retireDialogId} role="dialog" tabIndex={-1}
+                aria-labelledby={`${retireDialogId}-title`} aria-describedby={`${retireDialogId}-detail`}>
+                <p id={`${retireDialogId}-title`}>{retireRestricted ? '공개 중인 문제예요.' : '내가 만든 문제를 내릴까요?'}</p>
+                <p id={`${retireDialogId}-detail`}>{retireRestricted ? '공개 문제는 개발자만 내릴 수 있어요.'
+                  : shared ? '모든 사람의 문제집에서 사라지고 풀이 기록은 남아요.' : '내 문제집에서 사라지고 풀이 기록은 남아요.'}</p>
+                <div className="wb-retire-actions">
+                  <Button size="small" variant="ghost" disabled={retiring} onClick={() => { closeRetire(); retireTrigger.current?.focus(); }}>
+                    {retireRestricted ? '닫기' : '취소'}
+                  </Button>
+                  {!retireRestricted && <Button size="small" variant="danger" disabled={retiring} onClick={() => void retire()}>
+                    {retiring ? '내리는 중…' : '내리기'}
+                  </Button>}
+                </div>
+              </div>}
+            </div>}
+          </div>
         </header>} />
-      {(confirmed || canRetire) && <div className="wb-question-actions">
-        {confirmed && <Button size="small" variant="ghost" onClick={() => { setAttempt(null); setAnswer(''); setRevealed(false); }}>다시 답하기</Button>}
-        {canRetire && <Button size="small" variant="ghost" disabled={retiring} onClick={() => void retire()}>내 문제에서 빼기</Button>}
+      {confirmed && <div className="wb-question-actions">
+        <Button size="small" variant="ghost" onClick={() => { setAttempt(null); setAnswer(''); setRevealed(false); }}>다시 답하기</Button>
       </div>}
     </div>
   );
