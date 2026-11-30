@@ -28,7 +28,7 @@ const js = async (code) => { const r = await cdp('Runtime.evaluate', { expressio
 const PC = { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false };
 const PHONE = { width: 390, height: 844, deviceScaleFactor: 2, mobile: true };
 
-// 공통 손놀림 — 2026-11-28 재설계 화면 기준(왼쪽 줄 · 폰 아래 막대 = nav "학습 도구", 홈 = 학기 ‹ › + 과목 카드)
+// 공통 손놀림 — 2026-11-30 화면 기준(왼쪽 줄 ⌂ · ☰ · 펜툴 · ⚙ / 폰 아래 막대 ☰ · 보기 전환 = nav "학습 도구", 문제는 📒 → 풀기 → 범위 판 → 문제집 선택)
 const H = `
 const sl=(ms)=>new Promise(r=>setTimeout(r,ms));
 const q=(s)=>document.querySelector(s);
@@ -40,7 +40,12 @@ const click=async(el,ms=700)=>{ if(!el) throw new Error('없음'); el.click(); a
 const skip=async()=>{ for(let i=0;i<3;i++){ const b=byText('건너뛰기'); if(!b) break; b.click(); await sl(300);} };
 await skip();
 // 홈에서 과목 열기: 카드 본문(.hs-open). 지난번 보던 단원부터 열린다
-const openSubject=async()=>{ await click(q('.hs-open')||byLabel(/학습 시작/),1500); await sl(1200); await skip(); };
+const until=async(f,ms=8000)=>{ for(let t=0;t<ms;t+=200){ const v=f(); if(v) return v; await sl(200);} return null; };
+const openSubject=async()=>{ await click(await until(()=>q('.hs-open')||byLabel(/학습 시작/)),1500); await until(()=>q('main.col-2 .read-box')); await sl(600); await skip(); };
+const pen=(label)=>byLabel(new RegExp('^'+label+'$'),q('[role="toolbar"][aria-label="펜툴"]'));
+const firstBox=()=>qa('main.col-2 .read-box').find((b)=>{ const r=b.getBoundingClientRect(); return r.top>40&&r.bottom<innerHeight-40; })||q('main.col-2 .read-box');
+const fill=async(el,text)=>{ const set=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set; set.call(el,text); el.dispatchEvent(new Event('input',{bubbles:true})); await sl(300); };
+const paperPick=async(n,i)=>{ const li=qa('.quiz-paper-question')[n]; const bs=li?[...li.querySelectorAll('.quiz-paper-choice')]:[]; if(bs[i]) await click(bs[i],700); };
 const rail=(re)=>byLabel(re,q('nav[aria-label="학습 도구"]'));
 const openNotes=async()=>{ await click(q('.study-view-toggle[aria-pressed=false]'),900); };
 const openScope=async()=>{ await click(q('.wb-all'),900); };
@@ -60,6 +65,8 @@ const openSettings=async()=>{ let s=qa('[data-tour="settings"]').find(vis); if(!
 const SEEN = `localStorage.clear(); ['wingwing:tour-v1','wingwing:home-tour-v1'].forEach(k=>localStorage.setItem(k,'1')); localStorage.setItem('wingwing:news-seen', JSON.stringify(['*'])); localStorage.setItem('wingwing.quizPaper','cards');`;
 // pre = 새로고침 전에 localStorage에 넣을 것 — 펫쌤 켜기(설명 · 🎧 · 컨닝 펫쌤)
 const PET = `localStorage.setItem('wingwing:show-notes','1');`;
+// 시험지(설정 → 문제 보기, 처음 값) — SEEN은 다른 장면을 위해 카드로 둔다
+const PAPER = `localStorage.setItem('wingwing.quizPaper','paper');`;
 
 // 장면 id = 설계 지도 장면 판의 흐름(F0~F11 · H0~H3) + 단계. 지도는 scenes/<id>-pc.webp · -phone.webp 를 쓴다
 const scenes = [
@@ -83,7 +90,7 @@ const scenes = [
   { id: 'f5-graded', q: '?viewer=1', pre: PET, steps: `await openSubject(); await solveNow(); await answer('X');` },
   { id: 'f5-peek', q: '?viewer=1', pre: PET, draw: true, steps: `await openSubject(); await solveNow(); await next(); await click(byLabel(/: 컨닝 \\(남은/),900);` },
   { id: 'f5-end', q: '?viewer=1', pre: PET, steps: `await openSubject(); await solveNow(); for(let i=0;i<14&&!q('.solve.is-end');i++){ await answer().catch(()=>{}); await sl(300); await next(); await sl(500); }` },
-  { id: 'f6-open', q: '?viewer=1', pre: PET, steps: `await openSubject(); await toBuckets(); await pickBucket('모두'); const sw=qa('[role="switch"]').find((x)=>vis(x)&&/풀이 방식/.test(x.getAttribute('aria-label')||'')); if(sw&&sw.getAttribute('aria-checked')!=='true') await click(sw,400); await startPop(); await next();` },
+  { id: 'f6-open', q: '?viewer=1', pre: PET, steps: `await openSubject(); await toBuckets(); await pickBucket('모두'); const sw=qa('[role="switch"]').find((x)=>vis(x)&&/풀이 방식/.test(x.getAttribute('aria-label')||'')); if(sw&&sw.getAttribute('aria-checked')!=='true') await click(sw,400); await startPop(); await next(); await sl(1200);` },
   { id: 'f7-exit', q: '?viewer=1', pre: PET, steps: `await openSubject(); await solveNow(); await answer(); await next(); await leave();` },
   { id: 'f8-pick', q: '?viewer=1', steps: `await openSubject(); await click(byLabel(/^셀로판지$/),1000);` },
   { id: 'f8-cello', q: '?viewer=1', steps: `await openSubject(); await click(byLabel(/^셀로판지$/),900); await click(byLabel(/파랑/,q('.cello-panel')),500);` },
@@ -93,6 +100,15 @@ const scenes = [
   { id: 'f9-type', q: '?viewer=1', steps: `await openSubject(); await solveNow(); await answer('X'); await leave(); await openNotes(); await onlyOx();` },
   { id: 'f10-go', q: '?viewer=1', pre: PET, steps: `await openSubject(); await solveNow(); await answer(); await next(); await leave(); await click(q('.resume-float-go'),1500);` },
   { id: 'f11-settings', q: '?viewer=1', steps: `await openSubject(); await openSettings();` },
+  // 시험지가 기본(11-28~29): 도전을 시작하면 시험지 → 선지를 누르면 그 자리 채점 · 오답 아래 해설 → 문항 [풀기] = 카드 풀이, × = 시험지로
+  { id: 'f5-paper', q: '?viewer=1', pre: PET + PAPER, steps: `await openSubject(); await solveNow(); await until(()=>q('.quiz-paper'));` },
+  { id: 'f5-paper-graded', q: '?viewer=1', pre: PET + PAPER, steps: `await openSubject(); await solveNow(); await until(()=>q('.quiz-paper')); await paperPick(0,0); await paperPick(1,1); const sc=q('.quiz-paper')?.closest('.col-scroll'); if(sc) sc.scrollTop=0; await sl(400);` },
+  { id: 'f5-paper-card', q: '?viewer=1', pre: PET + PAPER, steps: `await openSubject(); await solveNow(); await until(()=>q('.quiz-paper')); await paperPick(0,1); await click(byLabel(/^1번 문제 풀기$/),1500);` },
+  // 펜툴(11-29 C-PEN): 기본 개념 화면에만, PC 왼쪽 줄 안 세로 · 폰 아래 막대 위 가로. 도구를 고르고 끌어 칠한다 (주인 화면 — 친구는 펜 허용 과목만)
+  { id: 'f12-pen', q: '', input: 'paint', steps: `await openSubject(); await click(pen('형광펜'),400);` },
+  { id: 'f12-color', q: '', steps: `await openSubject(); await click(byLabel(/^펜 색 고르기/),500);` },
+  { id: 'f12-postit', q: '', input: 'note', steps: `await openSubject(); await click(pen('포스트잇'),400);`, after: `const t=await until(()=>q('textarea[aria-label="포스트잇 내용"]'),3000); if(t) await fill(t,'시험에 나옴 — 커널 = 운영체제의 심장');` },
+  { id: 'f12-pin', q: '', input: 'note', steps: `await openSubject(); await click(pen('포스트잇'),400);`, after: `const t=await until(()=>q('textarea[aria-label="포스트잇 내용"]'),3000); if(t) await fill(t,'시험에 나옴 — 커널 = 운영체제의 심장'); await click(byLabel(/^포스트잇 접기$/),1200);` },
 ];
 
 // 컨닝 10초 동안 개념 칸에 빛 펜 한 획 (PC = 누른 채 끌기, 폰 = 0.18초 멈췄다 끌기). 떼기 전에 찍는다 — 떼면 0.5초 뒤 옅어진다
@@ -107,6 +123,33 @@ async function lightPen(touch) {
     for (const p of pts.slice(1)) { await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: p.x, y: p.y, button: 'left', buttons: 1 }); await sleep(16); }
   }
   await sleep(120);
+}
+
+// 진짜 누르기 · 끌기가 필요한 장면 (펜툴은 pointer 이벤트로만 칠한다)
+async function tap(touch, x, y) {
+  if (touch) { await cdp('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await sleep(60); await cdp('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); }
+  else { await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: 1 }); await sleep(60); await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 }); }
+  await sleep(900);
+}
+async function act(kind, touch) {
+  if (kind === 'note') {
+    const r = await js(H + `const b=firstBox(); const r=b.getBoundingClientRect(); return {x:r.left+r.width*0.55,y:r.top+12}`);
+    await tap(touch, r.x, r.y);
+  }
+  if (kind === 'paint') {
+    // 첫 박스 첫 항목 글자 한 줄을 끈다
+    const l = await js(H + `const b=firstBox(); const li=b.querySelector('[data-mark-block] li')||b.querySelector('[data-mark-block]'); const t=[...li.childNodes].find((n)=>n instanceof Text&&n.data.trim().length>6)||li.firstChild; const rg=document.createRange(); const i=t.data.search(/\\S/); rg.setStart(t,i+1); rg.setEnd(t,Math.min(t.data.length,i+14)); const r=rg.getClientRects()[0]; return {a:r.left+1,b:r.right-1,y:r.top+r.height/2}`);
+    if (touch) {
+      await cdp('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: l.a, y: l.y }] });
+      for (let i = 1; i <= 6; i++) { await cdp('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: l.a + ((l.b - l.a) * i) / 6, y: l.y }] }); await sleep(30); }
+      await cdp('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    } else {
+      await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', x: l.a, y: l.y, button: 'left', clickCount: 1 });
+      for (let i = 1; i <= 6; i++) { await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: l.a + ((l.b - l.a) * i) / 6, y: l.y, button: 'left', buttons: 1 }); await sleep(30); }
+      await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', x: l.b, y: l.y, button: 'left', clickCount: 1 });
+    }
+    await sleep(900);
+  }
 }
 
 const log = [];
@@ -124,6 +167,8 @@ for (const s of scenes) {
       await sleep(1600);
       await js(H + s.steps);
       if (s.draw) await lightPen(vp.mobile);
+      if (s.input) await act(s.input, vp.mobile);
+      if (s.after) await js(H.replace('await skip();', '') + s.after);
       await sleep(400);
       const info = await js(`return { w: document.documentElement.scrollWidth, vw: innerWidth, h: document.documentElement.scrollHeight }`);
       const shot = await cdp('Page.captureScreenshot', { format: 'webp', quality: 82 });
