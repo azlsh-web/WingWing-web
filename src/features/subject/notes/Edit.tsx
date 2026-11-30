@@ -134,10 +134,10 @@ export function UnitEdit({ node, bridge, concept, subjectId, assets, onDone, wit
         </>
       )}
       <div className="ed-actions">
-        <span className="muted ed-hint">{mine ? '내 화면에만 바뀌어요 · ' : ''}마크다운 · ==형광펜== · $수식$ · Ctrl+Enter 저장 · Esc 취소</span>
-        {mineTargets.length > 0 && <Button size="small" variant="ghost" disabled={busy} onClick={() => void revert()}><RotateCcw size={14} aria-hidden /> 원래대로</Button>}
-        <Button size="small" variant="ghost" onClick={onDone}>취소</Button>
-        <Button size="small" variant="primary" disabled={!dirty || busy} onClick={() => void save()}>{busy ? '저장 중…' : '저장'}</Button>
+        {/* 안내 줄은 두지 않는다 — '내 화면에만'은 ✏️ 설명 · 저장 알림 · 점이 이미 알리고, 단축키는 버튼에 올리면 보인다 (사용자 2026-11-30: 자질구레한 설명이 길다) */}
+        {mineTargets.length > 0 && <Button size="small" variant="ghost" className="ed-revert" disabled={busy} onClick={() => void revert()} title="내가 고친 글을 지우고 원래 글로"><RotateCcw size={14} aria-hidden /> 원래대로</Button>}
+        <Button size="small" variant="ghost" onClick={onDone} title="Esc">취소</Button>
+        <Button size="small" variant="primary" disabled={!dirty || busy} onClick={() => void save()} title="Ctrl+Enter">{busy ? '저장 중…' : '저장'}</Button>
       </div>
     </div>
   );
