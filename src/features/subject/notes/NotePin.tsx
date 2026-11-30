@@ -13,13 +13,31 @@ const STEPS: Record<string, Point> = {
 
 const pressAt = (e: PointerEvent): Press => ({ x: e.clientX, y: e.clientY, t: e.timeStamp });
 
+/**
+ * 눌러 펼친 뒤 브라우저가 이어 보내는 click 하나를 삼킨다 — 펼친 종이(가장자리에서 안쪽으로 밀린 종이의 − 접기 버튼 등)가
+ * 손가락·마우스 자리에 오면 그 click이 방금 편 종이를 바로 접어 버린다(폰 오른쪽 끝에서 실제로 일어남).
+ */
+function swallowNextClick() {
+  const stop = (e: Event) => { e.preventDefault(); e.stopPropagation(); done(); };
+  // click이 안 오는 경우(누른 버튼이 사라짐 등)엔 다음 누르기부터는 그대로 둔다
+  const done = () => {
+    document.removeEventListener('click', stop, true);
+    document.removeEventListener('pointerdown', done, true);
+    window.clearTimeout(timer);
+  };
+  const timer = window.setTimeout(done, 600);
+  document.addEventListener('click', stop, true);
+  document.addEventListener('pointerdown', done, true);
+}
+
 export function NotePin({ at, ids, names, colors, onOpen, limitDrag, onMove }: {
   at: Point;
   ids: string[];
   names: string[];
   colors: MarkColor[];
   onOpen: () => void;
-  limitDrag: (pin: HTMLButtonElement, dx: number, dy: number) => Point;
+  /** 끈 거리를 여유 규칙 안으로 맞춘 거리 (NoteBoard — fitBox) */
+  limitDrag: (dx: number, dy: number) => Point;
   onMove: (dx: number, dy: number) => void;
 }) {
   const gesture = useRef<Gesture | null>(null);
@@ -35,7 +53,7 @@ export function NotePin({ at, ids, names, colors, onOpen, limitDrag, onMove }: {
     if (!down || down.id !== e.pointerId) return;
     const delta = { x: e.clientX - down.x, y: e.clientY - down.y };
     down.moved ||= Math.hypot(delta.x, delta.y) >= TAP_MOVE;
-    return { down, at: limitDrag(e.currentTarget, delta.x, delta.y) };
+    return { down, at: limitDrag(delta.x, delta.y) };
   }
 
   return (
@@ -59,7 +77,7 @@ export function NotePin({ at, ids, names, colors, onOpen, limitDrag, onMove }: {
         if (!move) return;
         cancel();
         if (move.down.moved) onMove(move.at.x, move.at.y);
-        else if (isTap(move.down, pressAt(e))) onOpen();
+        else if (isTap(move.down, pressAt(e))) { swallowNextClick(); onOpen(); }
       }}
       onPointerCancel={cancel}
       onLostPointerCapture={cancel}
@@ -69,7 +87,7 @@ export function NotePin({ at, ids, names, colors, onOpen, limitDrag, onMove }: {
         const delta = STEPS[e.key];
         if (!delta) return;
         e.preventDefault();
-        const at = limitDrag(e.currentTarget, delta.x, delta.y);
+        const at = limitDrag(delta.x, delta.y);
         onMove(at.x, at.y);
       }}>
       {colors.slice(0, 3).map((color, i) => (

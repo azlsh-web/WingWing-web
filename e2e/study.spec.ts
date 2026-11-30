@@ -22,18 +22,21 @@ async function ignoreTours(page: Page) {
   });
 }
 
+/** 포스트잇 여유: 아이콘·종이는 개념 칸 가장자리에서 늘 이만큼 떨어진다 (noteLayout ROOM) */
+const ROOM = 16;
+
 /**
  * 펼친 포스트잇 종이의 왼쪽 위(본문 첫 박스 기준)와, 그 종이가 있어야 할 가로 자리.
- * 종이는 누른 점(atX)에서 펼치되 본문 칸(.col-2, 안쪽 8px) 오른쪽을 넘으면 넘치는 만큼만 왼쪽으로 옮긴다.
+ * 종이는 누른 점(atX)에서 펼치되 개념 칸(.col-2) 오른쪽 여유(16px)를 넘으면 넘치는 만큼만 왼쪽으로 옮긴다.
  */
 async function paperSpot(card: Locator, atX: number) {
-  return card.evaluate((el, x) => {
+  return card.evaluate((el, [x, room]) => {
     const paper = el.getBoundingClientRect();
     const box = document.querySelector('.read-box')!.getBoundingClientRect();
     const pane = el.closest<HTMLElement>('.col-2')!;
-    const right = pane.getBoundingClientRect().left + pane.clientLeft + pane.clientWidth - 8 - box.left;
+    const right = pane.getBoundingClientRect().left + pane.clientLeft + pane.clientWidth - room - box.left;
     return { x: paper.left - box.left, y: paper.top - box.top, expectX: Math.min(x, right - paper.width) };
-  }, atX);
+  }, [atX, ROOM] as const);
 }
 
 async function openSubject(page: Page) {
@@ -730,8 +733,6 @@ test.describe('개념 펜툴', () => {
   test('박스 여백에 붙인 포스트잇을 접고 다시 열어도 위치와 일반 텍스트가 남는다', async ({ page, isMobile }, info) => {
     await openSubject(page);
     await pen(page).getByRole('button', { name: '포스트잇', exact: true }).click();
-    await page.locator('.read h1').click();
-    await expect(page.locator('.note-card')).toHaveCount(0);
     const article = page.locator('.read-box').first();
     const rect = (await article.boundingBox())!;
     const x = rect.x + rect.width * 0.2;
@@ -755,7 +756,8 @@ test.describe('개념 펜툴', () => {
     const offset = () => pin.evaluate((el) => {
       const paper = el.querySelector('i')!.getBoundingClientRect();
       const box = document.querySelector('.read-box')!.getBoundingClientRect();
-      return { x: paper.x + paper.width / 2 - box.x, y: paper.y + paper.height / 2 - box.y, width: paper.width };
+      // 아이콘의 왼쪽 위 = 누른 점 (펼친 종이의 왼쪽 위와 같은 자리)
+      return { x: paper.x - box.x, y: paper.y - box.y, width: paper.width };
     });
     const position = await offset();
     expect(position.x).toBeCloseTo(rect.width * 0.2, -1);
@@ -871,7 +873,16 @@ test.describe('개념 펜툴', () => {
     expect(paper.x + paper.width).toBeLessThanOrEqual(width);
     await note.getByRole('button', { name: '포스트잇 접기' }).click();
     const pin = page.locator('.note-pin');
-    await matchesTap(pin.locator('i'));
+    // 아이콘은 왼쪽 위가 누른 점 (오른쪽 여유를 넘으면 그만큼만 안쪽)
+    const corner = await pin.locator('i').evaluate((el, room) => {
+      const r = el.getBoundingClientRect();
+      const box = document.querySelector('.read-box')!.getBoundingClientRect();
+      const pane = el.closest<HTMLElement>('.col-2')!;
+      const right = pane.getBoundingClientRect().left + pane.clientLeft + pane.clientWidth - room - box.left;
+      return { x: r.left - box.left, y: r.top - box.top, expectX: right - r.width };
+    }, ROOM);
+    expect(corner.x).toBeCloseTo(Math.min(at.x, corner.expectX), 0);
+    expect(corner.y).toBeCloseTo(at.y, 0);
     if (isMobile) await pin.tap(); else await pin.click();
     await matchesTap(note.locator('.note-point'));
     await matchesPaperCorner(note);
@@ -891,10 +902,11 @@ test.describe('개념 펜툴', () => {
     const card = page.locator('.note-card[data-note]');
     await card.getByRole('button', { name: '포스트잇 접기' }).click();
     const pin = page.getByRole('button', { name: /접힌 채 옮긴 메모/ });
+    // 아이콘(보이는 종이)의 왼쪽 위 = 펼칠 때 종이의 왼쪽 위
     const spot = () => pin.evaluate((el) => {
-      const icon = el.getBoundingClientRect();
+      const icon = el.querySelector('i')!.getBoundingClientRect();
       const article = document.querySelector('.read-box')!.getBoundingClientRect();
-      return { x: icon.x + icon.width / 2 - article.x, y: icon.y + icon.height / 2 - article.y };
+      return { x: icon.x - article.x, y: icon.y - article.y };
     });
     await expect(pin).toBeVisible();
     const before = await spot();
@@ -917,12 +929,14 @@ test.describe('개념 펜툴', () => {
 
     await expect(card).toHaveCount(0);
     await expect.poll(async () => Math.abs((await spot()).x - before.x - 64)).toBeLessThan(1);
-    expect((await spot()).y - before.y).toBeCloseTo(48, 0);
+    expect(Math.abs((await spot()).y - before.y - 48)).toBeLessThan(1.5); // 마우스 좌표는 정수라 1px 안쪽 차이
     if (!isMobile) {
       await pin.press('ArrowLeft');
       await expect.poll(async () => Math.abs((await spot()).x - before.x - 52)).toBeLessThan(1);
       await expect(pin).toBeFocused();
     }
+    // 마우스를 올리거나 키보드 초점이 있으면 아이콘이 커져(scale) 자리가 달라 보인다
+    if (!isMobile) { await page.mouse.move(0, 0); await pin.blur(); }
     const moved = await spot();
     await page.reload();
     await expect(pin).toBeVisible();
@@ -982,14 +996,14 @@ test.describe('개념 펜툴', () => {
     await expect(card).toHaveCount(0);
     const pin = page.getByRole('button', { name: /여백으로 옮긴 메모/ });
     await expect(pin).toBeVisible();
-    const folded = await rel(pin.locator('i').first(), true);
+    const folded = await rel(pin.locator('i').first(), false);
     expect(Math.abs(folded.x - placed.x)).toBeLessThan(2);
     expect(Math.abs(folded.y - placed.y)).toBeLessThan(2);
 
     // 3) 새로고침해도, 다시 펴도 같은 자리
     await page.reload();
     await expect(pin).toBeVisible();
-    const again = await rel(pin.locator('i').first(), true);
+    const again = await rel(pin.locator('i').first(), false);
     expect(Math.abs(again.x - folded.x)).toBeLessThan(2);
     expect(Math.abs(again.y - folded.y)).toBeLessThan(2);
     await pin.click();
@@ -1002,7 +1016,131 @@ test.describe('개념 펜툴', () => {
     const strip2 = (await card.locator('.nc-strip').boundingBox())!;
     await drag({ x: strip2.x + strip2.width / 2, y: strip2.y + strip2.height / 2 }, 2000, 0);
     const edge = (await card.boundingBox())!;
-    expect(edge.x + edge.width).toBeLessThanOrEqual(pane.x + pane.width + 1);
-    expect(edge.x).toBeGreaterThanOrEqual(pane.x - 1);
+    const inner = await page.locator('.col-2').evaluate((el) => el.getBoundingClientRect().left + el.clientLeft + el.clientWidth);
+    expect(Math.abs(edge.x + edge.width - (inner - ROOM))).toBeLessThan(1.5);
   });
+
+  /**
+   * 사용자 규칙(2026-11-30) 그대로: 포스트잇 버튼을 켜고 개념 칸 어디든 누르면 그 자리에서 바로 펼쳐 쓴다.
+   * 아이콘·종이는 칸 가장자리에서 늘 16px 떨어지고, 펼친 종이를 끌어 놓은 왼쪽 위에 접힌다. 여러 장을 같이 펼치고, 스크롤하면 글과 같이 움직인다.
+   */
+  test('포스트잇 여유 규칙: 어디든 붙이고, 끌어 놓은 자리에 접히고, 가장자리에서 늘 16px · 스크롤하면 같이 움직인다', async ({ page, isMobile }) => {
+    test.setTimeout(90_000);
+    await openSubject(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const tool = pen(page).getByRole('button', { name: '포스트잇', exact: true });
+    await tool.click();
+    const pane = page.locator('main.col-2');
+    // 새로 쓰는 칸 (저장된 포스트잇도 펼치면 입력칸이라 새 칸만 고른다)
+    const input = page.locator('.note-card[data-ui="draft"]').getByRole('textbox', { name: '포스트잇 내용' });
+    const notes = page.locator('.note-card[data-note]');
+    /** 개념 칸의 보이는 안쪽 (화면 좌표) */
+    const view = () => pane.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return { left: r.left + el.clientLeft, top: r.top + el.clientTop, right: r.left + el.clientLeft + el.clientWidth, bottom: r.top + el.clientTop + el.clientHeight };
+    });
+    const scrollTo = (top: number) => pane.evaluate(async (el, to) => {
+      const { allowScroll } = await import('/src/features/subject/notes/scrollKeeper.ts');
+      allowScroll();
+      el.scrollTop = to;
+    }, top);
+    const write = async (x: number, y: number, memo: string) => {
+      await tapAt(page, isMobile, x, y);
+      await expect(input).toBeFocused();
+      await input.fill(memo);
+      await input.press('Control+Enter');
+      const card = notes.filter({ hasText: memo });
+      await expect(card).toHaveCount(1);
+      return card;
+    };
+    /** 좌우 여유 16px 이상 */
+    const roomy = async (target: Locator) => {
+      const v = await view();
+      const r = (await target.boundingBox())!;
+      expect(r.x - v.left).toBeGreaterThanOrEqual(ROOM - 1);
+      expect(v.right - (r.x + r.width)).toBeGreaterThanOrEqual(ROOM - 1);
+      return r;
+    };
+
+    // 1) 단원 상자 밖(칸 왼쪽 여백)에도 붙는다. 바로 입력창이 펼쳐지고, 왼쪽 위 = 누른 점
+    let v = await view();
+    const box = (await page.locator('.read-box').first().boundingBox())!;
+    const marginX = isMobile ? v.left + 20 : (v.left + box.x) / 2;
+    const first = await write(marginX, box.y + 30, '여백 메모');
+    const r1 = await roomy(first);
+    if (!isMobile) {
+      expect(marginX).toBeLessThan(box.x);
+      expect(r1.x).toBeCloseTo(Math.max(marginX, v.left + ROOM), 0);
+      expect(r1.y).toBeCloseTo(box.y + 30, 0);
+    }
+
+    // 2) 오른쪽 아래 구석을 누르면: 종이는 오른쪽 여유 안으로 밀리고, 화면 아래로 잘리지 않게 개념 칸을 내려 보여 준다
+    v = await view();
+    const second = await write(v.right - 6, v.bottom - (isMobile ? 140 : 30), '구석 메모');
+    await roomy(second);
+    // 떠 있는 버튼(🎧·📒 · 폰 펜툴 막대)에도 깔리지 않는다
+    const under = await second.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return [...document.querySelectorAll('.float-corner > *')].filter((f) => {
+        const q = f.getBoundingClientRect();
+        return q.height > 0 && q.left < r.right && q.right > r.left && q.top < r.bottom + 8 && q.bottom > r.top;
+      }).map((f) => `${f.className} ${JSON.stringify(f.getBoundingClientRect())} card ${JSON.stringify(r)}`);
+    });
+    expect(under).toEqual([]);
+    // 두 장을 같이 펼쳐 둘 수 있다
+    await expect(notes).toHaveCount(2);
+
+    // 3) 펼친 종이를 왼쪽 위 구석 너머로 끌면 여유 16px에서 멈추고, 접으면 아이콘이 그 왼쪽 위에
+    await scrollTo(0);
+    const strip = (await first.locator('.nc-strip').boundingBox())!;
+    // 윗띠의 빈 곳(색 점과 − 접기 버튼 사이)을 잡는다 — 폰은 색 점이 커서 가운데가 버튼이다
+    const grab = { x: strip.x + strip.width - 56, y: strip.y + strip.height / 2 };
+    if (isMobile) {
+      const touch = await page.context().newCDPSession(page);
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [grab] });
+      for (let i = 1; i <= 6; i++) {
+        await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: grab.x + (1 - grab.x) * i / 6, y: grab.y + (1 - grab.y) * i / 6 }] });
+      }
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await touch.detach();
+    } else {
+      await page.mouse.move(grab.x, grab.y);
+      await page.mouse.down();
+      await page.mouse.move(1, 1, { steps: 6 });
+      await page.mouse.up();
+    }
+    v = await view();
+    await expect.poll(async () => Math.round((await first.boundingBox())!.x - v.left)).toBe(ROOM);
+    const dropped = (await first.boundingBox())!;
+    expect(dropped.y - v.top).toBeCloseTo(ROOM, 0);
+    await first.getByRole('button', { name: '포스트잇 접기' }).click();
+    const icon = page.getByRole('button', { name: /여백 메모/ }).locator('i').first();
+    await expect(icon).toBeVisible();
+    const folded = (await icon.boundingBox())!;
+    expect(folded.x).toBeCloseTo(dropped.x, 0);
+    expect(folded.y).toBeCloseTo(dropped.y, 0);
+    // 새로고침해도 그 자리 (서버에 둔 자리)
+    await page.reload();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(icon).toBeVisible();
+    await scrollTo(0);
+    const kept = (await icon.boundingBox())!;
+    expect(kept.x).toBeCloseTo(folded.x, 0);
+    expect(kept.y).toBeCloseTo(folded.y, 0);
+
+    // 4) 스크롤하면 글과 같이 움직인다 (화면에 붙어 있지 않다)
+    await scrollTo(0);
+    await scrollTo(120);
+    await expect.poll(async () => Math.round(kept.y - (await icon.boundingBox())!.y)).toBe(120);
+
+    // 5) 아무것도 안 쓰고 버튼을 끄면 빈 포스트잇은 남지 않는다
+    v = await view();
+    await tool.click();
+    await tapAt(page, isMobile, v.left + (v.right - v.left) / 2, v.top + 200);
+    await expect(input).toBeFocused();
+    await tool.click();
+    await expect(page.locator('.note-card[data-ui="draft"]')).toHaveCount(0);
+    await expect(page.locator('.note-card[data-note], .note-pin')).toHaveCount(2);
+  });
+
 });

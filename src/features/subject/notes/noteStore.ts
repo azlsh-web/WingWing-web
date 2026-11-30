@@ -5,7 +5,7 @@
  * - 앞뒤 순서: 마지막에 만진 포스트잇이 맨 위.
  */
 import { useSyncExternalStore } from 'react';
-import type { Id, MarkColor, NoteAnchor } from '../../../types/schema';
+import type { Id, MarkColor, NoteAnchor, NotePlace } from '../../../types/schema';
 import { PEN_COLORS } from './pen';
 
 const store = <T,>(initial: T) => {
@@ -19,15 +19,18 @@ const store = <T,>(initial: T) => {
   };
 };
 
-// ── 펼침과 두 상태에서 함께 쓰는 자리 (포스트잇 id → 상태)
-/** 박스 왼쪽 위에서 누른 거리. 이전에 저장한 좌표는 unit 없이 박스 크기에 대한 비율로 들어 있다. */
+// ── 펼침 (포스트잇 id → 상태): 기기마다 다른 화면 상태라 브라우저에 둔다.
+//    놓은 자리는 내 포스트잇이면 서버(UserNote.place — PC·폰 같은 자리), 예전 관리자 포스트잇만 여기 place에.
+/** 예전 버전이 이 기기에 적어 둔 자리: 단원 상자 왼쪽 위에서 잰 px(unit 'px') 또는 상자 크기 비율 */
 export type NotePosition = { x: number; y: number; unit?: 'px' };
 export type NoteUi = {
   open?: boolean;
-  /** 이전 버전에서 펼친 종이만 이동한 거리 */
+  /** 예전 관리자 포스트잇(콘텐츠 블록)의 놓은 자리 — 서버에 칸이 없어 이 기기에만 */
+  place?: NotePlace;
+  /** 예전 버전의 자리들(position · 종이만 끈 dx·dy · 아이콘을 옮긴 pinOffset). 읽기만 하고, 내 포스트잇은 처음 그릴 때 서버 place로 옮긴다 */
+  position?: NotePosition;
   dx?: number;
   dy?: number;
-  position?: NotePosition;
   pinOffset?: { x: number; y: number };
 };
 const UI_KEY = 'wingwing:postit-ui';
@@ -42,10 +45,10 @@ const saveUi = (next: Record<string, NoteUi>) => {
 export const useNoteUi = ui.use;
 export const getNoteUi = ui.get;
 export const setNoteUi = (id: string, patch: NoteUi) => saveUi({ ...ui.get(), [id]: { ...ui.get()[id], ...patch } });
-/** 아이콘이나 종이를 옮기면 둘이 쓸 위치를 기록한다. */
-export function moveNotes(ids: string[], x: number, y: number) {
+/** 이 기기에 적은 자리를 바꾼다(예전 자리 값은 지운다). place 없이 부르면 예전 값만 지운다 — 서버로 옮긴 뒤 */
+export function placeNotes(ids: string[], place?: NotePlace) {
   const next = { ...ui.get() };
-  for (const id of ids) next[id] = { ...next[id], dx: undefined, dy: undefined, pinOffset: { x, y } };
+  for (const id of ids) next[id] = { ...next[id], place, position: undefined, dx: undefined, dy: undefined, pinOffset: undefined };
   saveUi(next);
 }
 /** 여러 장을 한꺼번에 접거나 편다 (아이콘·밑줄 누르기) */
@@ -68,9 +71,15 @@ const setMotion = (ids: string[], m: 'in' | 'out' | null) => {
   for (const id of ids) { if (m) next[id] = m; else delete next[id]; }
   motion.set(next);
 };
+/** 방금 편 포스트잇: 종이가 처음 그려질 때 한 번, 화면에 여유 있게 다 보이도록 스크롤한다 (기억된 펼침은 건드리지 않는다) */
+const revealing = new Set<string>();
+export const takeReveal = (id: string) => revealing.delete(id);
+/** 새 포스트잇을 저장해 펼친 채 이어 받을 때도 한 번 (폰: 쓰는 동안 숨었던 아래 막대가 이때 다시 올라온다) */
+export const revealOnMount = (id: string) => { revealing.add(id); };
 /** 펴기·접기는 모두 여기로 (아이콘·— 접기·밑줄 누르기) */
 export function toggleNotes(ids: string[], open: boolean) {
   for (const id of ids) { window.clearTimeout(timers.get(id)); timers.delete(id); }
+  if (open) for (const id of ids) revealing.add(id);
   if (reduceMotion()) { setMotion(ids, null); setNotesOpen(ids, open); return; }
   if (open) {
     setNotesOpen(ids, true);
@@ -96,13 +105,13 @@ export const forgetNoteUi = (id: string) => {
 
 // ── 새로 쓰는 포스트잇 (한 번에 하나)
 /** token: 새 칸마다 다른 번호 — 앞 칸을 저장하는 사이 새 칸이 열려도 앞 칸이 새 칸을 닫지 않게 */
-export type NoteDraft = { token: number; nodeId: Id; position?: NotePosition; color: MarkColor; pinOffset?: NoteUi['pinOffset'] };
+export type NoteDraft = { token: number; nodeId: Id; place?: NotePlace; color: MarkColor };
 const draft = store<NoteDraft | null>(null);
 let tokens = 0;
 export const useNoteDraft = draft.use;
 export const getNoteDraft = draft.get;
 /** color: 펜툴에서 고른 색으로 열 때. 없으면 마지막에 쓴 포스트잇 색 */
-export const startNoteDraft = (at: { nodeId: Id; position?: NotePosition; color?: MarkColor }) => {
+export const startNoteDraft = (at: { nodeId: Id; place?: NotePlace; color?: MarkColor }) => {
   // 쓰던 포스트잇이 있으면 먼저 벗어나 저장시킨다 (새 칸이 그 칸을 지우기 전에)
   const a = document.activeElement;
   if (a instanceof HTMLElement && a.closest('.note-layer')) a.blur();

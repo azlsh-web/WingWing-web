@@ -6,7 +6,7 @@
  * - 그림: Ctrl+V(캡처)·이미지 끌어다 놓기·🖼. 쓰는 중이면 커서 자리에 [그림 N]으로 들어가고, 그 글자를 지우면 그림이 빠진다.
  * 포스트잇 = 내 개인 메모(user_notes): 나만 보이고 열람자도 쓸 수 있다. 예전에 콘텐츠 블록(postit)으로 붙인 것은 관리자에게만 보인다.
  */
-import { Fragment, useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type FocusEvent as ReactFocusEvent, type Ref, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ImagePlus, Minus, Trash2 } from 'lucide-react';
 import { acceptOf } from '../../../core';
@@ -17,7 +17,8 @@ import { useImageDrop } from '../images';
 import { Button, Modal, useToast } from '../../../ui';
 import { PEN_COLORS, PEN_COLOR_LABEL } from './pen';
 import { tapHandlers } from './noteTap';
-import { DRAFT_ID, bringNoteToFront, clearNoteEditing, endNoteDraft, setNoteEditing, toggleNotes, forgetNoteUi, getNoteDraft, patchNoteDraft, rememberColor, setNoteUi, type NoteDraft } from './noteStore';
+import { DRAFT_ID, bringNoteToFront, clearNoteEditing, endNoteDraft, setNoteEditing, revealOnMount, takeReveal, toggleNotes, forgetNoteUi, getNoteDraft, patchNoteDraft, rememberColor, setNoteUi, type NoteDraft } from './noteStore';
+import { revealDelta } from './noteLayout';
 import { allowScroll } from './scrollKeeper';
 import { submitOnShortcut } from '../submitShortcut';
 import './Postits.css';
@@ -34,9 +35,10 @@ type Resolve = (key: string) => string | undefined;
 /** NoteBoard가 정해 주는 자리. onMove(끈 만큼)로 새 자리를 돌려준다 */
 export type CardPlace = {
   left: number; top: number; width: number; z: number; onMove: (dx: number, dy: number) => void;
+  /** 끈 거리를 여유 규칙 안으로 맞춘 거리 — 끄는 동안에도 칸 가장자리 16px 안쪽에서 멈춘다 */
   limitDrag: (dx: number, dy: number) => { x: number; y: number };
-  /** 눌렀던 자리에 남길 점의 가로 위치. 종이 왼쪽 변을 기준으로 잰다. */
-  pinX?: number;
+  /** 누른 점 표시의 가로 위치(종이 윗변 위, 종이 왼쪽에서 잰 거리). 종이가 위아래로 비켜나 있으면 없다 */
+  point?: number;
   /** 아이콘 가운데(종이 기준) — 펼칠 때 여기서 커져 나오고 접을 때 여기로 줄어든다 */
   origin?: string; motion?: 'in' | 'out';
   /** 지금 보는 문구를 덮고 있어 흐려져 비켜 준다(눌리지 않음) */
@@ -51,9 +53,8 @@ const NOTE_PLACEHOLDER = '메모를 입력하세요.\n빈 곳 누르기 · − �
  * 글·그림 입력칸. 저장된 본문(그림 줄 포함)을 [그림 N]으로 바꿔 보여 주고, 붙인 그림은 커서 자리에 넣는다.
  * 칸을 벗어나면 onCommit(마크다운, 쓰인 그림 key), Esc는 onCommit(null) = 고치기 취소. Ctrl+Enter는 다 썼다.
  */
-function BodyEditor({ initial, attachments, resolve, autoFocus = true, revealOnOpen, editorRef, forceSave, onFocus, onUpload, onCommit }: {
+function BodyEditor({ initial, attachments, resolve, autoFocus = true, editorRef, forceSave, onFocus, onUpload, onCommit }: {
   initial: string; attachments: string[]; resolve: Resolve; autoFocus?: boolean;
-  revealOnOpen?: boolean;
   editorRef: Ref<NoteEditorHandle>;
   forceSave?: boolean;
   onFocus?: () => void;
@@ -68,19 +69,17 @@ function BodyEditor({ initial, attachments, resolve, autoFocus = true, revealOnO
   useEffect(() => {
     const el = area.current;
     if (!el || !autoFocus) return;
-    // 열자마자 쓸 수 있게 커서를 놓고, 칸이 화면 끝에 걸렸으면 보이는 만큼만 옮긴다.
+    // 열자마자 쓸 수 있게 커서를 놓는다. 종이를 보여 주는 스크롤은 CardShell이 여유 규칙으로 한다.
     el.focus({ preventScroll: true });
     el.setSelectionRange(el.value.length, el.value.length);
-    const reveal = () => {
+    // 폰: 자판이 올라오며 가린 칸만 다시 보여 준다
+    const timer = touch() ? window.setTimeout(() => {
       if (document.activeElement !== el) return;
       allowScroll();
-      const target = revealOnOpen ? el.closest('.note-card') ?? el : el;
-      target.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
-    };
-    const frame = revealOnOpen ? requestAnimationFrame(reveal) : 0;
-    const timer = touch() ? window.setTimeout(reveal, 350) : 0;
-    return () => { cancelAnimationFrame(frame); window.clearTimeout(timer); };
-  }, [autoFocus, revealOnOpen]);
+      el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+    }, 350) : 0;
+    return () => window.clearTimeout(timer);
+  }, [autoFocus]);
   const caret = useRef<number | null>(null);
   const done = useRef(false);
   const uploading = useRef(0);
@@ -246,18 +245,59 @@ function FootTools({ onPick, onRemove, removeNow }: {
   );
 }
 
+/** 개념 칸 위에 떠 있는 버튼들 (오른쪽 아래 🎧·📒, 폰 아래 펜툴 막대) — 펼친 종이가 그 밑에 깔리지 않게 */
+const FLOATING = '.float-corner > *, .resume-corner > *';
+/** 폰 배치 (phone.css와 같은 폭) — 글을 쓰는 동안 아래 막대가 숨는다 */
+const PHONE = '(max-width: 760px)';
+
+/** 종이가 개념 칸 안에 여유(ROOM) 있게 다 보이도록 세로로 스크롤한다. 종이와 겹치는 떠 있는 버튼 위까지를 보이는 칸으로 친다 */
+function revealCard(card: HTMLElement) {
+  const pane = card.closest<HTMLElement>('.col-scroll');
+  if (!pane || !card.isConnected) return;
+  const view = pane.getBoundingClientRect();
+  const r = card.getBoundingClientRect();
+  const top = view.top + pane.clientTop;
+  let bottom = top + pane.clientHeight;
+  for (const f of document.querySelectorAll<HTMLElement>(FLOATING)) {
+    const q = f.getBoundingClientRect();
+    if (q.height && q.left < r.right && q.right > r.left && q.top < bottom && q.bottom > top + pane.clientHeight / 2) bottom = q.top;
+  }
+  // 다 가려진(스크롤해 멀리 간) 종이는 끌어오지 않는다 — 걸쳐 있을 때만
+  if (r.bottom <= top || r.top >= top + pane.clientHeight) return;
+  const delta = revealDelta(r.top, r.bottom, top, bottom);
+  if (!delta) return;
+  allowScroll();
+  pane.scrollTop += delta;
+}
+
 /**
  * 포스트잇 껍데기: 윗띠(끌어 옮기기 + 색·접기) + 종이(본문) + 아래 줄(그림·지우기). 누르면 맨 위로 올라온다.
- * 끄는 동안에도 본문 칸 안쪽으로 제한하고, 놓으면 그 자리를 기억한다.
+ * 끄는 동안에도 여유 규칙 안에서만 움직이고(limitDrag), 놓으면 그 왼쪽 위가 포스트잇의 자리가 된다.
+ * 새로 붙이거나 방금 편 종이는 처음 그려질 때 화면에 다 보이게 한 번 스크롤한다.
  * 펼칠 때는 아이콘 자리에서 커져 나오고, 접을 때는 아이콘 쪽으로 줄어든다(place.motion·origin).
  */
 function CardShell({ uiId, noteId, color, place, editing, over, dropHandlers, top, foot, children, saving }: {
   uiId: string; noteId?: string; color: MarkColor; place: CardPlace; editing: boolean; over?: boolean; saving?: boolean;
   dropHandlers?: ReturnType<typeof useImageDrop>['handlers']; top: ReactNode; foot: ReactNode; children: ReactNode;
 }) {
+  const root = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
   const from = useRef<{ x: number; y: number } | null>(null);
   const moved = useRef({ x: 0, y: 0 });
+
+  useLayoutEffect(() => {
+    if (uiId !== DRAFT_ID && !takeReveal(uiId)) return;
+    // 입력칸 높이가 잡힌 뒤(다음 그리기)에 잰다. 개발 모드의 두 번 실행에도 한 번은 돌게 취소하지 않는다
+    const card = root.current;
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (card) revealCard(card); }));
+  }, [uiId]);
+
+  // 폰: 쓰는 동안 숨었던 아래 막대가 다 쓰고 나면 다시 올라와 종이 아랫부분을 덮는다 → 그때 한 번 더 여유 있게 보여 준다
+  function afterTyping(e: ReactFocusEvent<HTMLDivElement>) {
+    const card = root.current;
+    if (!card || !window.matchMedia(PHONE).matches || (e.relatedTarget instanceof Node && card.contains(e.relatedTarget))) return;
+    requestAnimationFrame(() => requestAnimationFrame(() => revealCard(card)));
+  }
 
   function down(e: ReactPointerEvent<HTMLDivElement>) {
     if (saving || (e.target as Element).closest('button, input')) return;
@@ -281,10 +321,10 @@ function CardShell({ uiId, noteId, color, place, editing, over, dropHandlers, to
   }
 
   return (
-    <div className={`note-card paper-${color} ${editing ? 'editing' : ''} ${drag ? 'dragging' : ''} ${over ? 'drop-over' : ''} ${saving ? 'saving' : ''} ${place.motion === 'in' ? 'opening' : place.motion === 'out' ? 'closing' : ''} ${place.yielding ? 'yielding' : ''}`}
+    <div ref={root} className={`note-card paper-${color} ${editing ? 'editing' : ''} ${drag ? 'dragging' : ''} ${over ? 'drop-over' : ''} ${saving ? 'saving' : ''} ${place.motion === 'in' ? 'opening' : place.motion === 'out' ? 'closing' : ''} ${place.yielding ? 'yielding' : ''}`}
       style={{ left: place.left, top: place.top, width: place.width, zIndex: place.z, transform: drag ? `translate(${drag.x}px, ${drag.y}px)` : undefined, transformOrigin: place.origin }}
-      role="group" aria-label="포스트잇" data-note={noteId} data-ui={uiId} onPointerDownCapture={() => bringNoteToFront(uiId)} {...dropHandlers}>
-      {place.pinX !== undefined && !drag && <span className="note-point" style={{ left: place.pinX }} aria-hidden />}
+      role="group" aria-label="포스트잇" data-note={noteId} data-ui={uiId} onPointerDownCapture={() => bringNoteToFront(uiId)} onBlur={afterTyping} {...dropHandlers}>
+      {place.point !== undefined && !drag && <span className="note-point" style={{ left: place.point }} aria-hidden />}
       <div className="nc-strip" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} title="끌어서 옮기기">
         {top}
       </div>
@@ -355,7 +395,7 @@ export function MyNoteCard({ note, place, lost, focus }: { note: UserNote; place
       <Paper editing={editing} onEdit={() => { setEditActivated(true); setEditing(true); }}>
         {lost && <LostQuote quote={note.quote} />}
         {editing
-          ? <BodyEditor initial={withLooseFirst(note.markdown, loose)} attachments={media} resolve={resolve} editorRef={editorRef} onCommit={commit} autoFocus={focus || editActivated} revealOnOpen={!!focus && place.pinX !== undefined}
+          ? <BodyEditor initial={withLooseFirst(note.markdown, loose)} attachments={media} resolve={resolve} editorRef={editorRef} onCommit={commit} autoFocus={focus || editActivated}
               onFocus={() => { setNoteEditing(note.id); bringNoteToFront(note.id); }}
               onUpload={async (f) => { const p = await uploadImage(f); setExtra((x) => [...x, p]); return p; }} />
           : <NoteView markdown={withLooseFirst(note.markdown, loose)} attachments={media} resolve={resolve} />}
@@ -384,9 +424,9 @@ export function DraftCard({ draft, subjectId, place }: { draft: NoteDraft; subje
     // 쓰는 동안 바꾼 색과 위치가 저장된 포스트잇에도 이어지게 한다.
     const now = getNoteDraft()?.token === draft.token ? getNoteDraft()! : draft;
     try {
-      const made = await add(now.nodeId, r.markdown, undefined, r.used, now.color);
-      setNoteUi(made.id, { open: !fold, position: now.position, pinOffset: now.pinOffset });
-      if (!fold) bringNoteToFront(made.id);
+      const made = await add(now.nodeId, r.markdown, undefined, r.used, now.color, now.place);
+      setNoteUi(made.id, { open: !fold });
+      if (!fold) { bringNoteToFront(made.id); revealOnMount(made.id); }
       endNoteDraft(draft.token);
     } catch {
       setRetry(r);
@@ -403,7 +443,7 @@ export function DraftCard({ draft, subjectId, place }: { draft: NoteDraft; subje
       <Paper editing onEdit={() => undefined}>
         {saving != null
           ? <NoteView markdown={saving.markdown} attachments={saving.used} resolve={(k) => urls.get(k)} />
-          : <BodyEditor initial={retry?.markdown ?? ''} attachments={retry?.used ?? []} revealOnOpen forceSave editorRef={editorRef}
+          : <BodyEditor initial={retry?.markdown ?? ''} attachments={retry?.used ?? []} forceSave editorRef={editorRef}
               resolve={(k) => urls.get(k)} onUpload={upload} onCommit={(r, fold) => void commit(r, fold)} />}
       </Paper>
     </CardShell>

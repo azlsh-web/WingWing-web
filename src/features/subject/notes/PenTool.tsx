@@ -2,9 +2,11 @@ import { useEffect, useEffectEvent, useId, useRef, useState, type KeyboardEvent 
 import { createPortal } from 'react-dom';
 import { Eraser, Highlighter, PenLine, StickyNote, Underline } from 'lucide-react';
 import { useMarks } from '../../../data/DataProvider';
-import type { Id, MarkColor, MarkStyle, SubjectSnapshot, TextMark } from '../../../types/schema';
+import type { Id, MarkColor, MarkStyle, NotePlace, SubjectSnapshot, TextMark } from '../../../types/schema';
 import { useToast } from '../../../ui';
-import { startNoteDraft, type NotePosition } from './noteStore';
+import { startNoteDraft } from './noteStore';
+import { toPlace } from './noteLayout';
+import { measureUnits } from './noteUnits';
 import { isTap, type Press } from './noteTap';
 import { useSubjectView } from './view';
 import { PEN_COLORS, PEN_COLOR_LABEL, PEN_STYLES, PEN_TEXT, highlightName, leftovers, occurrenceAt, penCaret, penSpans, rangeFor, spanOf, textNodes, trimSpan } from './pen';
@@ -53,7 +55,8 @@ type Gesture = {
   id: number;
   box: HTMLElement;
   down: Press;
-  notePosition?: NotePosition;
+  /** 포스트잇: 누른 점의 놓은 자리 (누른 순간에 잰다 — 누르는 사이 본문이 움직여도 그 점) */
+  notePlace?: NotePlace;
   from: ReturnType<typeof penCaret>;
   moved: boolean;
   erased: Set<Id>;
@@ -177,9 +180,9 @@ export function PenTool({ root, snap, host, onPostit }: {
     catch (error) { toast(error instanceof Error ? error.message : '지우지 못했어요.', 'error'); }
   });
 
-  const addPostit = useEffectEvent((nodeId: Id, position: NotePosition) => {
-    startNoteDraft({ nodeId, color, position });
-    onPostit(nodeId);
+  const addPostit = useEffectEvent((place: NotePlace) => {
+    startNoteDraft({ nodeId: place.node, color, place });
+    onPostit(place.node);
   });
 
   useEffect(() => {
@@ -199,11 +202,21 @@ export function PenTool({ root, snap, host, onPostit }: {
       const box = target?.closest<HTMLElement>(BOX);
       return box && el.contains(box) && !target?.closest(CONTROLS) ? box : null;
     };
-    const boxAt = (x: number, y: number, target: Element | null) => {
-      const box = boxOf(target);
-      if (!box) return null;
+    const onFilm = (x: number, y: number) => {
       const film = el.closest('.subject-grid')?.querySelector('.cello-panel')?.getBoundingClientRect();
-      return film && x >= film.left && x <= film.right && y >= film.top && y <= film.bottom ? null : box;
+      return !!film && x >= film.left && x <= film.right && y >= film.top && y <= film.bottom;
+    };
+    /** 포스트잇은 개념 칸 어디든(단원 상자 사이·옆 여백도) — 버튼·포스트잇 위와 스크롤바는 빼고 */
+    const pane = el.closest<HTMLElement>('.col-2');
+    const noteZone = (x: number, y: number, target: Element | null) => {
+      if (!pane || !target || !pane.contains(target) || target.closest(CONTROLS) || onFilm(x, y)) return null;
+      const r = pane.getBoundingClientRect();
+      return x < r.left + pane.clientLeft + pane.clientWidth && y < r.top + pane.clientTop + pane.clientHeight ? pane : null;
+    };
+    const boxAt = (x: number, y: number, target: Element | null) => {
+      if (active === 'note') return noteZone(x, y, target);
+      const box = boxOf(target);
+      return box && !onFilm(x, y) ? box : null;
     };
     const updateCursor = (box: HTMLElement | null, e?: PointerEvent, ready = false) => {
       if (hoverBox !== box) {
@@ -228,16 +241,14 @@ export function PenTool({ root, snap, host, onPostit }: {
       if (isPaint(active) && !from) return;
       if (active === 'erase' && !block) return;
       const down = pressAt(e);
-      const rect = active === 'note' ? box.getBoundingClientRect() : null;
-      const notePosition: NotePosition | undefined = rect?.width && rect.height
-        ? { x: down.x - rect.left, y: down.y - rect.top, unit: 'px' }
-        : undefined;
+      const base = active === 'note' ? el.getBoundingClientRect() : null;
+      const notePlace = base ? toPlace({ x: down.x - base.left, y: down.y - base.top }, measureUnits(el, base)) ?? undefined : undefined;
       // 박스가 포커스를 받아 스크롤되거나 이미 열어 둔 입력창을 가리지 않게 한다.
       e.preventDefault();
       window.getSelection()?.removeAllRanges();
       finishGesture();
       box.setAttribute('data-no-theme-play', '');
-      gesture = { id: e.pointerId, box, down, notePosition, from, moved: false, erased: new Set() };
+      gesture = { id: e.pointerId, box, down, notePlace, from, moved: false, erased: new Set() };
       if (active === 'erase' && block) marksAt(block, e.clientX, e.clientY).forEach((id) => gesture?.erased.add(id));
     };
     const onPoint = (e: PointerEvent, ending = false) => {
@@ -251,17 +262,17 @@ export function PenTool({ root, snap, host, onPostit }: {
         updateCursor(box, e, ready);
       }
       if (!sameGesture) return;
-      const { down, from, erased, notePosition } = sameGesture;
+      const { down, from, erased, notePlace } = sameGesture;
       sameGesture.moved ||= Math.hypot(e.clientX - down.x, e.clientY - down.y) >= 4;
       if (ending) finishGesture();
       if (box !== sameGesture.box) { clearPreview(); return; }
       if (active === 'note') {
-        const nodeId = box.dataset.unit;
-        if (ending && nodeId && notePosition && !sameGesture.moved && isTap(down, pressAt(e))) {
+        if (ending && notePlace && !sameGesture.moved && isTap(down, pressAt(e))) {
           // 터치 뒤에 오는 브라우저 클릭을 마친 다음, 눌렀던 위치에 입력창을 열고 포커스를 옮긴다.
+          // 포스트잇 버튼은 켜 둔 채 — 다른 곳을 누르면 지금 것은 저장되고 그 자리에 새 포스트잇 (사용자)
           cancelAnimationFrame(noteFrame);
           noteFrame = requestAnimationFrame(() => {
-            if (el.contains(box)) addPostit(nodeId, notePosition);
+            if (el.isConnected) addPostit(notePlace);
           });
         }
         return;

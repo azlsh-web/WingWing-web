@@ -429,20 +429,21 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
       }),
 
     listNotes: async (subjectId) => ((await db()).notes ?? []).filter((n) => n.subjectId === subjectId && n.userId === MOCK_USER_ID),
-    addNote: ({ subjectId, nodeId, markdown, anchor, mediaPaths, color }) =>
+    addNote: ({ subjectId, nodeId, markdown, anchor, mediaPaths, color, place }) =>
       write((d) => {
         // DB와 같은 규칙: 글이나 그림 중 하나는 있어야 한다
         if (!markdown && !mediaPaths?.length) throw new Error('빈 포스트잇은 저장하지 않습니다.');
-        const note: UserNote = { id: uuid(), userId: MOCK_USER_ID, subjectId, nodeId, ...anchor, markdown, ...(mediaPaths?.length && { mediaPaths }), ...(color && { color }), createdAt: now(), updatedAt: now() };
+        const note: UserNote = { id: uuid(), userId: MOCK_USER_ID, subjectId, nodeId, ...anchor, markdown, ...(mediaPaths?.length && { mediaPaths }), ...(color && { color }), ...(place && { place }), createdAt: now(), updatedAt: now() };
         d.notes = [...(d.notes ?? []), note];
         return note;
       }),
-    updateNote: (id, { markdown, mediaPaths, color }) =>
+    updateNote: (id, { markdown, mediaPaths, color, place }) =>
       write((d) => {
         const note = (d.notes ?? []).find((n) => n.id === id && n.userId === MOCK_USER_ID);
         if (!note) throw new Error('포스트잇을 찾지 못했습니다.');
         if (markdown !== undefined) note.markdown = markdown;
         if (color) note.color = color;
+        if (place) note.place = place;
         if (mediaPaths) {
           for (const p of note.mediaPaths ?? []) if (!mediaPaths.includes(p)) void store.del(p);
           note.mediaPaths = mediaPaths;

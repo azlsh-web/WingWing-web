@@ -2,7 +2,7 @@
 import { QueryClient, QueryClientProvider, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { requireSupabase } from '../config/supabase';
-import type { Id, MarkColor, NoteAnchor, QuizAttempt, QuizUserState, SubjectSnapshot, UserNote } from '../types/schema';
+import type { Id, MarkColor, NoteAnchor, NotePlace, QuizAttempt, QuizUserState, SubjectSnapshot, UserNote } from '../types/schema';
 import { createHttpPort } from './http/httpPort';
 import type { DataPort, NotePatch } from './port';
 import { trackBusy } from './busy';
@@ -85,15 +85,16 @@ export function useNotes(subjectId: Id) {
   return {
     notes: query.data ?? [],
     /** 만든 포스트잇을 돌려준다 (새 id로 펼침·자리를 이어 받게) */
-    add: async (nodeId: Id, markdown: string, anchor?: NoteAnchor, mediaPaths?: string[], color?: MarkColor) => {
-      const made = await port.addNote({ subjectId, nodeId, markdown, anchor, mediaPaths, color });
+    add: async (nodeId: Id, markdown: string, anchor?: NoteAnchor, mediaPaths?: string[], color?: MarkColor, place?: NotePlace) => {
+      const made = await port.addNote({ subjectId, nodeId, markdown, anchor, mediaPaths, color, place });
       edit((list) => [...list.filter((n) => n.id !== made.id), made]);
       return made;
     },
     update: async (id: Id, patch: NotePatch) => {
-      // 색처럼 바로 보여야 하는 칸은 먼저 화면에 반영하고, 못 저장하면 되돌린다
+      // 색·놓은 자리처럼 바로 보여야 하는 칸은 먼저 화면에 반영하고, 못 저장하면 되돌린다
       const before = client.getQueryData<UserNote[]>(key);
-      if (patch.color) edit((list) => list.map((n) => (n.id === id ? { ...n, color: patch.color } : n)));
+      const { color, place } = patch;
+      if (color || place) edit((list) => list.map((n) => (n.id === id ? { ...n, ...(color && { color }), ...(place && { place }) } : n)));
       try {
         const saved = await port.updateNote(id, patch);
         edit((list) => list.map((n) => (n.id === id ? saved : n)));
