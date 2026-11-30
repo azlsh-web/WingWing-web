@@ -22,6 +22,20 @@ async function ignoreTours(page: Page) {
   });
 }
 
+/**
+ * 펼친 포스트잇 종이의 왼쪽 위(본문 첫 박스 기준)와, 그 종이가 있어야 할 가로 자리.
+ * 종이는 누른 점(atX)에서 펼치되 본문 칸(.col-2, 안쪽 8px) 오른쪽을 넘으면 넘치는 만큼만 왼쪽으로 옮긴다.
+ */
+async function paperSpot(card: Locator, atX: number) {
+  return card.evaluate((el, x) => {
+    const paper = el.getBoundingClientRect();
+    const box = document.querySelector('.read-box')!.getBoundingClientRect();
+    const pane = el.closest<HTMLElement>('.col-2')!;
+    const right = pane.getBoundingClientRect().left + pane.clientLeft + pane.clientWidth - 8 - box.left;
+    return { x: paper.left - box.left, y: paper.top - box.top, expectX: Math.min(x, right - paper.width) };
+  }, atX);
+}
+
 async function openSubject(page: Page) {
   await ignoreTours(page);
   await page.goto('/');
@@ -834,14 +848,11 @@ test.describe('개념 펜툴', () => {
       expect(actualX).toBeCloseTo(at.x, 0);
       expect(actualY).toBeCloseTo(at.y, 0);
     };
+    // 종이는 누른 점에서 펼치고, 본문 칸 오른쪽을 넘치면 넘치는 만큼만 왼쪽으로 옮긴다(누른 점 표시는 그대로)
     const matchesPaperCorner = async (card: Locator) => {
-      const corner = await card.evaluate((el) => {
-        const paper = el.getBoundingClientRect();
-        const box = document.querySelector('.read-box')!.getBoundingClientRect();
-        return [paper.left - box.left, paper.top - box.top];
-      });
-      expect(corner[0]).toBeCloseTo(at.x, 0);
-      expect(corner[1]).toBeCloseTo(at.y, 0);
+      const corner = await paperSpot(card, at.x);
+      expect(corner.x).toBeCloseTo(corner.expectX, 0);
+      expect(corner.y).toBeCloseTo(at.y, 0);
     };
     const input = page.getByRole('textbox', { name: '포스트잇 내용' });
     await expect(input).toBeFocused();
@@ -920,12 +931,9 @@ test.describe('개념 펜툴', () => {
     expect(restored.y).toBeCloseTo(moved.y, 0);
     if (isMobile) await pin.tap(); else await pin.press('Enter');
     await expect(input).toHaveValue('접힌 채 옮긴 메모');
-    const opened = await card.evaluate((el) => {
-      const paper = el.getBoundingClientRect();
-      const article = document.querySelector('.read-box')!.getBoundingClientRect();
-      return { x: paper.left - article.left, y: paper.top - article.top };
-    });
-    expect(opened.x).toBeCloseTo(moved.x, 0);
+    // 폰처럼 좁으면 종이가 넘치는 만큼만 왼쪽으로 옮겨 펼쳐진다
+    const opened = await paperSpot(card, moved.x);
+    expect(opened.x).toBeCloseTo(opened.expectX, 0);
     expect(opened.y).toBeCloseTo(moved.y, 0);
   });
 
