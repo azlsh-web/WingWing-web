@@ -24,7 +24,7 @@
 ## 완료 기준 — 통과/미통과, 확인 방법
 - DECISIONS 새 줄 목록 · 지운 BACKLOG 줄: 통과(위)
 - `npm run build`: 통과
-- 지도: https://claude.ai/artifact/SXuvRuPoNHDceQS4Wcik3b Version 19 (11-28 Version 17 → 이번, 같은 url). 장면 70장 실제 캡처 · 쓰지 않는 postit-1~6 · f4-again 그림은 지움
+- 지도: https://claude.ai/artifact/SXuvRuPoNHDceQS4Wcik3b Version 19 (같은 url). 장면 70장 실제 캡처 · 쓰지 않는 postit-1~6 · f4-again 그림은 지움
 - 보안 영향 없음(문서 · 캡처 도구만)
 
 ## 남은 일
