@@ -1,10 +1,9 @@
 /** 접힌 아이콘과 펼친 종이가 같은 자리를 쓴다. 이전 포스트잇은 문구나 단원 제목에서 그 자리를 찾는다. */
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
-import { Plus, StickyNote } from 'lucide-react';
 import { useNotes } from '../../../data/DataProvider';
 import type { ContentBlock, Id, MarkColor, NoteAnchor, SubjectSnapshot, UserNote } from '../../../types/schema';
 import { DraftCard, LegacyCard, MyNoteCard, type CardPlace } from './Postits';
-import { DRAFT_ID, bringNoteToFront, patchNoteDraft, setNoteUi, startNoteDraft, toggleNotes, useNoteDraft, useNoteEditing, useNoteFront, useNoteHot, useNoteMotion, useNoteUi, type NotePosition } from './noteStore';
+import { DRAFT_ID, bringNoteToFront, patchNoteDraft, setNoteUi, toggleNotes, useNoteDraft, useNoteEditing, useNoteFront, useNoteHot, useNoteMotion, useNoteUi, type NotePosition } from './noteStore';
 import { cardSpot, cascadeCards, spreadPins } from './noteLayout';
 import { anchorRange, clampPin, tapHandlers } from './noteTap';
 import { useSubjectView } from './view';
@@ -318,36 +317,5 @@ export function NoteBoard({ root, snap, urls }: { root: RefObject<HTMLElement | 
       })}
       {draftPlace && draft && <DraftCard key={draft.token} draft={draft} subjectId={snap.subject.id} place={draftPlace} />}
     </div>
-  );
-}
-
-/**
- * 단원 제목 오른쪽: 📝 = 이 단원 포스트잇 모두 접기/펴기 (포스트잇이 있을 때만), ＋ = 문구 없이 이 단원에 붙이기.
- * ＋는 PC는 제목 줄에 올렸을 때만, 폰은 흐리게 늘. 컨닝 중(readOnly)엔 둘 다 없음.
- */
-export function UnitNoteTools({ snap, nodeId, label }: { snap: SubjectSnapshot; nodeId: Id; label: string }) {
-  const { notes } = useNotes(snap.subject.id);
-  const { canEdit, readOnly } = useSubjectView();
-  const ui = useNoteUi();
-  if (readOnly) return null;
-  const ids = [
-    ...notes.filter((n) => n.nodeId === nodeId).map((n) => n.id),
-    ...(canEdit === true ? snap.blocks.filter((b) => b.nodeId === nodeId && b.kind === 'postit').map((b) => b.id) : []),
-  ];
-  const anyOpen = ids.some((id) => ui[id]?.open);
-  return (
-    <span className="unit-notes">
-      {ids.length > 0 && (
-        <button type="button" className="unit-note has" aria-pressed={anyOpen} aria-label={`${label} 포스트잇 모두 ${anyOpen ? '접기' : '펴기'}`}
-          title={anyOpen ? '이 단원 포스트잇 모두 접기' : '이 단원 포스트잇 모두 펴기'}
-          onClick={(e) => { e.stopPropagation(); toggleNotes(ids, !anyOpen); }}>
-          <StickyNote size={16} aria-hidden />
-        </button>
-      )}
-      <button type="button" className="unit-note unit-note-add" aria-label={`${label}에 포스트잇 붙이기`} title="이 단원에 포스트잇 붙이기"
-        onClick={(e) => { e.stopPropagation(); startNoteDraft({ nodeId }); }}>
-        <Plus size={16} aria-hidden />
-      </button>
-    </span>
   );
 }
