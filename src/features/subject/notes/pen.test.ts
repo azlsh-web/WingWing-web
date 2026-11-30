@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findOccurrence, leftovers, occurrenceAt, spanOf, trimSpan } from './pen';
+import { findOccurrence, leftovers, markKey, markTarget, occurrenceAt, quizMarkKey, spanOf, trimSpan } from './pen';
 
 describe('펜툴 위치 계산', () => {
   const text = '개체군은 같은 종, 군집은 여러 종. 같은 종끼리';
@@ -25,5 +25,14 @@ describe('펜툴 위치 계산', () => {
   });
   it('앞뒤 공백은 덜어 낸다', () => {
     expect(trimSpan('  군집 ', 0, 5)).toEqual({ start: 2, end: 4 });
+  });
+});
+
+describe('펜 자리 이름', () => {
+  it('개념 블록은 블록 id, 문제 글은 문제id:칸 — 표시와 자리 이름이 서로 오간다', () => {
+    expect(markKey({ blockId: 'b1' })).toBe('b1');
+    expect(markKey({ quizId: 'q1', quizPart: 'c2' })).toBe('q1:c2');
+    expect(markTarget('b1')).toEqual({ blockId: 'b1' });
+    expect(markTarget(quizMarkKey('q1', 'x0'))).toEqual({ quizId: 'q1', quizPart: 'x0' });
   });
 });

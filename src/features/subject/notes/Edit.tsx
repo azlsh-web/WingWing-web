@@ -3,11 +3,12 @@
  * 고칠 때마다 바뀐 블록에만 새 BlockRevision(user-edit / restore)이 쌓이고, 예전 버전은 지우지 않는다.
  */
 import { useEffect, useRef, useState } from 'react';
-import { X } from 'lucide-react';
+import { RotateCcw, X } from 'lucide-react';
 import { useData, useRefreshSubject } from '../../../data/DataProvider';
 import type { BlockRevision, Id, RevisionSource, TreeNode } from '../../../types/schema';
 import { Button, Loading, Markdown, SkelRows, useToast } from '../../../ui';
 import { submitOnShortcut } from '../submitShortcut';
+import { useSubjectView } from './view';
 
 const SOURCE_LABEL: Record<RevisionSource, string> = { skeleton: '뼈대', lecture: '수업 반영', 'user-edit': '직접 수정', restore: '되돌림' };
 /** 저장 시각(UTC ISO)을 내 시간대로 "11/09 23:08" */
@@ -60,6 +61,9 @@ export function UnitEdit({ node, bridge, concept, subjectId, assets, onDone, wit
   const [conceptText, setConceptText] = useState(concept?.markdown ?? '');
   const [media, setMedia] = useState(concept?.mediaKeys ?? []);
   const [busy, setBusy] = useState(false);
+  // 남의 과목: 내 화면 글로만 저장 (그림 · 버전 기록은 공식 글만)
+  const { mine } = useSubjectView();
+  const mineTargets = mine ? [bridge?.blockId, concept?.blockId, withTitle ? node.id : undefined].filter((id): id is Id => !!id && mine.edited.has(id)) : [];
 
   const bridgeDirty = !!bridge && bridgeText !== bridge.markdown;
   const conceptDirty = !!concept && (conceptText !== concept.markdown || media.join() !== concept.mediaKeys.join());
@@ -69,6 +73,17 @@ export function UnitEdit({ node, bridge, concept, subjectId, assets, onDone, wit
   async function save() {
     if (!dirty || busy) return;
     setBusy(true);
+    if (mine) {
+      try {
+        if (bridge && bridgeDirty) await mine.save({ blockId: bridge.blockId }, bridgeText);
+        if (titleDirty) await mine.save({ nodeId: node.id }, title.trim());
+        if (concept && conceptDirty) await mine.save({ blockId: concept.blockId }, conceptText);
+        toast('내 화면에만 고쳤어요.');
+        onDone();
+      } catch { toast('저장하지 못했어요. 다시 시도해 주세요.', 'error'); }
+      finally { setBusy(false); }
+      return;
+    }
     try {
       if (bridge && bridgeDirty) await port.saveRevision({ blockId: bridge.blockId, draft: { markdown: bridgeText, mediaKeys: bridge.mediaKeys }, source: 'user-edit', baseRevisionId: bridge.id });
       if (titleDirty) await port.renameNode(node.id, title.trim());
@@ -81,6 +96,17 @@ export function UnitEdit({ node, bridge, concept, subjectId, assets, onDone, wit
     } finally {
       setBusy(false);
     }
+  }
+
+  async function revert() {
+    if (!mine || busy) return;
+    setBusy(true);
+    try {
+      for (const id of mineTargets) await mine.revert(id === node.id ? { nodeId: id } : { blockId: id });
+      toast('원래 글로 돌렸어요.');
+      onDone();
+    } catch { toast('되돌리지 못했어요. 다시 시도해 주세요.', 'error'); }
+    finally { setBusy(false); }
   }
 
   return (
@@ -99,7 +125,7 @@ export function UnitEdit({ node, bridge, concept, subjectId, assets, onDone, wit
               {media.map((k) => (
                 <figure key={k}>
                   {assets.get(k) ? <img src={assets.get(k)} alt="" /> : <span className="muted">{k}</span>}
-                  <button onClick={() => setMedia(media.filter((m) => m !== k))} title="이 그림 빼기" aria-label="이 그림 빼기"><X size={13} aria-hidden /></button>
+                  {!mine && <button onClick={() => setMedia(media.filter((m) => m !== k))} title="이 그림 빼기" aria-label="이 그림 빼기"><X size={13} aria-hidden /></button>}
                 </figure>
               ))}
             </div>
@@ -108,7 +134,8 @@ export function UnitEdit({ node, bridge, concept, subjectId, assets, onDone, wit
         </>
       )}
       <div className="ed-actions">
-        <span className="muted ed-hint">마크다운 · ==형광펜== · $수식$ · Ctrl+Enter 저장 · Esc 취소</span>
+        <span className="muted ed-hint">{mine ? '내 화면에만 바뀌어요 · ' : ''}마크다운 · ==형광펜== · $수식$ · Ctrl+Enter 저장 · Esc 취소</span>
+        {mineTargets.length > 0 && <Button size="small" variant="ghost" disabled={busy} onClick={() => void revert()}><RotateCcw size={14} aria-hidden /> 원래대로</Button>}
         <Button size="small" variant="ghost" onClick={onDone}>취소</Button>
         <Button size="small" variant="primary" disabled={!dirty || busy} onClick={() => void save()}>{busy ? '저장 중…' : '저장'}</Button>
       </div>

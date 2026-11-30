@@ -66,11 +66,11 @@
   outline: 2px solid var(--color-text);
   outline-offset: var(--space-half);
 }
-.read :is(.read-box[data-pen-hover], .read-box[data-pen-hover] *) { cursor: none !important; }
+.read :is([data-pen-hover], [data-pen-hover] *) { cursor: none !important; }
 /* 포스트잇은 개념 칸 어디든 붙인다 — 여백 위에서도 포스트잇 커서만 */
 .col-2:is([data-pen-hover], [data-pen-hover] *) { cursor: none !important; }
 .read:is([data-pen-mode='underline'], [data-pen-mode='highlight'], [data-pen-mode='erase'])
-  .read-box [data-mark-block]:not([data-pen-off]) { touch-action: none; }
+  :is(.read-box, [data-pen-box]) [data-mark-block]:not([data-pen-off]) { touch-action: none; }
 .pen-cursor {
   position: fixed;
   z-index: 2000;

@@ -9,7 +9,7 @@ import { toPlace } from './noteLayout';
 import { measureUnits } from './noteUnits';
 import { isTap, type Press } from './noteTap';
 import { useSubjectView } from './view';
-import { PEN_COLORS, PEN_COLOR_LABEL, PEN_STYLES, PEN_TEXT, highlightName, leftovers, occurrenceAt, penCaret, penSpans, rangeFor, spanOf, textNodes, trimSpan } from './pen';
+import { PEN_COLORS, PEN_COLOR_LABEL, PEN_STYLES, PEN_TEXT, highlightName, leftovers, markKey, markTarget, occurrenceAt, penCaret, penSpans, rangeFor, spanOf, textNodes, trimSpan } from './pen';
 import './PenTool.css';
 
 type Tool = MarkStyle | 'note' | 'erase';
@@ -21,7 +21,8 @@ const TOOLS = [
 ] as const;
 const COLOR_KEY = 'wingwing:pen-color';
 const PREVIEW = 'pen-preview';
-const BOX = '.read-box[data-unit]';
+// 펜을 쓰는 상자: 개념 Box(단원), Box 밖 글(브릿지)은 data-pen-box. 문제집 단원도 .read-box라 문제 카드가 그 안에 든다
+const BOX = '.read-box[data-unit], [data-pen-box]';
 const CONTROLS = 'button, a[href], input, textarea, select, label, summary, [contenteditable], .unit-rail, .note-layer, .unit-edit';
 const MAX_QUOTE = 2000;
 const canPaint = () => typeof CSS !== 'undefined' && 'highlights' in CSS && typeof Highlight !== 'undefined';
@@ -33,6 +34,13 @@ function savedColor(): MarkColor {
     const color = localStorage.getItem(COLOR_KEY);
     return PEN_COLORS.find((c) => c === color) ?? 'yellow';
   } catch { return 'yellow'; }
+}
+
+/** 누른 곳이 버튼 같은 조작 안이면 펜을 쓰지 않는다 — 단, 펜 글이 그 조작 안에 들어 있으면(문제 선지 버튼) 글로 본다 */
+function onControl(target: Element) {
+  const control = target.closest(CONTROLS);
+  const text = target.closest(PEN_TEXT);
+  return !!control && !(text && control.contains(text));
 }
 
 /** 한 표시의 길이 상한을 넘는 드래그는 문자를 자르지 않고 나눠 저장한다. */
@@ -62,8 +70,13 @@ type Gesture = {
   erased: Set<Id>;
 };
 
-export function PenTool({ root, snap, host, onPostit }: {
-  root: RefObject<HTMLElement | null>; snap: SubjectSnapshot; host?: HTMLElement | null; onPostit: (nodeId: Id) => void;
+export function PenTool({ root, extra, noNote = false, snap, host, onPostit }: {
+  root: RefObject<HTMLElement | null>;
+  /** 개념 밖에서도 펜을 쓰는 곳 (📒 문제집). 칠하기·지우기만, 포스트잇은 개념에만 */
+  extra?: HTMLElement | null;
+  /** 포스트잇 도구를 못 쓰는 때 (문제집을 보는 중) */
+  noNote?: boolean;
+  snap: SubjectSnapshot; host?: HTMLElement | null; onPostit: (nodeId: Id) => void;
 }) {
   const subjectId = snap.subject.id;
   const { marks, replace, remove } = useMarks(subjectId);
@@ -77,32 +90,34 @@ export function PenTool({ root, snap, host, onPostit }: {
   const bar = useRef<HTMLDivElement>(null);
   const colorButton = useRef<HTMLButtonElement>(null);
   const cursor = useRef<HTMLSpanElement>(null);
-  const active = !host || readOnly || (isPaint(tool) && !paintAllowed) ? null : tool;
+  const active = !host || readOnly || (isPaint(tool) && !paintAllowed) || (tool === 'note' && noNote) ? null : tool;
   const selected = TOOLS.find(({ id }) => id === active);
   const CursorIcon = selected?.cursor;
 
   useEffect(() => {
-    const el = root.current;
-    if (!el || !active) return;
-    el.setAttribute('data-pen-color', color);
-    return () => { el.removeAttribute('data-pen-color'); };
-  }, [active, color, root]);
+    const els = [root.current, extra].filter((x): x is HTMLElement => !!x);
+    if (!active) return;
+    els.forEach((el) => el.setAttribute('data-pen-color', color));
+    return () => { els.forEach((el) => el.removeAttribute('data-pen-color')); };
+  }, [active, color, root, extra]);
 
   useEffect(() => {
-    const el = root.current;
-    if (!el || !canPaint()) return;
+    const els = [root.current, extra].filter((x): x is HTMLElement => !!x);
+    if (!els.length || !canPaint()) return;
     let frame = 0;
     const paint = () => {
       const groups = new Map<string, Range[]>();
       for (const s of PEN_STYLES) for (const c of PEN_COLORS) groups.set(highlightName(s, c), []);
-      const cache = new Map<Id, { nodes: Text[]; text: string }>();
+      const cache = new Map<string, { nodes: Text[]; text: string }>();
       for (const m of marks) {
-        let block = cache.get(m.blockId);
+        const key = markKey(m);
+        let block = cache.get(key);
         if (!block) {
-          const element = el.querySelector(`[data-mark-block="${CSS.escape(m.blockId)}"]`);
+          const sel = `[data-mark-block="${CSS.escape(key)}"]`;
+          const element = els.reduce<Element | null>((found, el) => found ?? el.querySelector(sel), null);
           const nodes = element ? textNodes(element) : [];
           block = { nodes, text: nodes.map((t) => t.data).join('') };
-          cache.set(m.blockId, block);
+          cache.set(key, block);
         }
         const span = spanOf(block.text, m);
         const range = span && rangeFor(block.nodes, span.start, span.end);
@@ -113,9 +128,9 @@ export function PenTool({ root, snap, host, onPostit }: {
     const schedule = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(paint); };
     schedule();
     const observer = new MutationObserver(schedule);
-    observer.observe(el, { subtree: true, childList: true, characterData: true });
+    els.forEach((el) => observer.observe(el, { subtree: true, childList: true, characterData: true }));
     return () => { observer.disconnect(); cancelAnimationFrame(frame); };
-  }, [root, marks]);
+  }, [root, extra, marks]);
 
   useEffect(() => () => {
     if (canPaint()) for (const s of PEN_STYLES) for (const c of PEN_COLORS) CSS.highlights.delete(highlightName(s, c));
@@ -146,9 +161,9 @@ export function PenTool({ root, snap, host, onPostit }: {
   const paintStroke = useEffectEvent(async (style: MarkStyle, spans: ReturnType<typeof penSpans>) => {
     const removed: Id[] = [];
     const inputs = spans.flatMap((span) => {
-      const base = { subjectId, blockId: span.blockId, style };
+      const base = { subjectId, ...markTarget(span.key), style };
       const kept = marks.flatMap((m) => {
-        if (m.blockId !== span.blockId || m.style !== style) return [];
+        if (markKey(m) !== span.key || m.style !== style) return [];
         const old = spanOf(span.text, m);
         if (!old || old.start >= span.end || span.start >= old.end) return [];
         removed.push(m.id);
@@ -162,7 +177,7 @@ export function PenTool({ root, snap, host, onPostit }: {
   });
 
   const marksAt = useEffectEvent((block: HTMLElement, x: number, y: number) => {
-    const list = marks.filter((m) => m.blockId === block.dataset.markBlock);
+    const list = marks.filter((m) => markKey(m) === block.dataset.markBlock);
     if (!list.length) return [];
     const nodes = textNodes(block);
     const text = nodes.map((node) => node.data).join('');
@@ -189,7 +204,8 @@ export function PenTool({ root, snap, host, onPostit }: {
     const el = root.current;
     const pointer = cursor.current;
     if (!el || !pointer || !active) return;
-    el.setAttribute('data-pen-mode', active);
+    const els = [el, extra].filter((x): x is HTMLElement => !!x);
+    els.forEach((x) => x.setAttribute('data-pen-mode', active));
     let hoverBox: HTMLElement | null = null;
     let gesture: Gesture | null = null;
     let noteFrame = 0;
@@ -200,7 +216,7 @@ export function PenTool({ root, snap, host, onPostit }: {
 
     const boxOf = (target: Element | null) => {
       const box = target?.closest<HTMLElement>(BOX);
-      return box && el.contains(box) && !target?.closest(CONTROLS) ? box : null;
+      return box && target && els.some((x) => x.contains(box)) && !onControl(target) ? box : null;
     };
     const onFilm = (x: number, y: number) => {
       const film = el.closest('.subject-grid')?.querySelector('.cello-panel')?.getBoundingClientRect();
@@ -292,6 +308,12 @@ export function PenTool({ root, snap, host, onPostit }: {
         CSS.highlights.set(PREVIEW, preview);
       }
     };
+    // 펜을 든 동안 문제 선지를 눌러도 답이 골라지지 않게 — 펜 글을 품은 버튼(선지)의 클릭만 막는다
+    const onClick = (e: MouseEvent) => {
+      if (active === 'note' || !(e.target instanceof Element)) return;
+      const control = e.target.closest('button');
+      if (control?.querySelector(PEN_TEXT) && els.some((x) => x.contains(control))) { e.preventDefault(); e.stopPropagation(); }
+    };
     const onMove = (e: PointerEvent) => onPoint(e);
     const onUp = (e: PointerEvent) => onPoint(e, true);
     const resetPointer = () => { finishGesture(); clearPreview(); updateCursor(null); };
@@ -306,6 +328,7 @@ export function PenTool({ root, snap, host, onPostit }: {
       else updateCursor(null);
     };
     document.addEventListener('pointerdown', onDown, true);
+    document.addEventListener('click', onClick, true);
     document.addEventListener('pointermove', onMove, { passive: true });
     document.addEventListener('pointerup', onUp, true);
     document.addEventListener('pointercancel', cancel);
@@ -314,8 +337,9 @@ export function PenTool({ root, snap, host, onPostit }: {
     window.addEventListener('blur', cancel);
     return () => {
       cancel();
-      el.removeAttribute('data-pen-mode');
+      els.forEach((x) => x.removeAttribute('data-pen-mode'));
       document.removeEventListener('pointerdown', onDown, true);
+      document.removeEventListener('click', onClick, true);
       document.removeEventListener('pointermove', onMove);
       document.removeEventListener('pointerup', onUp, true);
       document.removeEventListener('pointercancel', cancel);
@@ -323,7 +347,7 @@ export function PenTool({ root, snap, host, onPostit }: {
       document.documentElement.removeEventListener('pointerleave', onLeave);
       window.removeEventListener('blur', cancel);
     };
-  }, [active, root]);
+  }, [active, root, extra]);
 
   if (!host || readOnly) return null;
   const horizontal = host.classList.contains('phone-pen-slot');
@@ -358,7 +382,7 @@ export function PenTool({ root, snap, host, onPostit }: {
           </button>)}
         </div>}
         {TOOLS.map(({ id, label, icon: Icon }) => {
-          const disabled = isPaint(id) && !paintAllowed;
+          const disabled = (isPaint(id) && !paintAllowed) || (id === 'note' && noNote);
           return <button type="button" key={id} data-pen-tool={id} aria-label={label} aria-pressed={active === id} disabled={disabled}
             onClick={() => { setPalette(false); setTool(tool === id ? null : id); }}>
             <Icon size={20} aria-hidden />

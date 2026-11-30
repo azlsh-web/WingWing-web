@@ -12,7 +12,8 @@ export function measureUnits(el: HTMLElement, base = el.getBoundingClientRect())
     const blocks: UnitBox['blocks'] = [];
     u.querySelectorAll<HTMLElement>('[data-mark-block]').forEach((b) => {
       const q = b.getBoundingClientRect();
-      if (b.dataset.markBlock && q.height > 0) blocks.push({ id: b.dataset.markBlock, top: q.top - base.top, bottom: q.bottom - base.top });
+      // 본문 블록만 (문제 글은 'quizId:part' 열쇠라 자리 기준으로 쓰지 않는다)
+      if (b.dataset.markBlock && !b.dataset.markBlock.includes(':') && q.height > 0) blocks.push({ id: b.dataset.markBlock, top: q.top - base.top, bottom: q.bottom - base.top });
     });
     units.push({ id: u.dataset.unit, left: r.left - base.left, top: r.top - base.top, width: r.width, bottom: r.bottom - base.top, blocks });
   });

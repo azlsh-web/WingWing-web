@@ -24,7 +24,7 @@
     width: min(var(--study-drawer-width), 50%);
     border: 0;
     border-right: 1px solid var(--color-border);
-    background: var(--color-surface-2);
+    background: none; /* 판 바탕색을 넣지 않는다 (사용자 2026-11-30) */
   }
 }
 .toc-backdrop { border: 0; padding: 0; }
@@ -175,6 +175,8 @@
 /* 블록(브릿지·개념 Box) 오른쪽 바깥 세로 도구 줄: ✏️ 고치기 · 🕘 버전 기록 · (개념만) 🟨 포스트잇 — 글자 위에 겹치지 않게 */
 .unit-rail { position: absolute; top: 0; left: 100%; margin-left: var(--space-2); display: flex; flex-direction: column; gap: 4px; opacity: 0; transition: opacity 0.12s; }
 .blk { position: relative; }
+/* ✏️ 내 화면에만 고친 글: 블록 왼쪽 여백에 작은 점 (글자 대신 표시) */
+.blk-mine-dot { position: absolute; top: var(--space-2); left: calc(-1 * var(--space-3)); width: var(--space-2); height: var(--space-2); border-radius: 50%; background: var(--color-accent); }
 .blk:hover .unit-rail, .unit-rail:focus-within { opacity: 1; }
 .unit-rail button { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); cursor: pointer; color: var(--color-text-muted); }
 .unit-rail button:hover { color: var(--color-accent); border-color: var(--color-accent); }

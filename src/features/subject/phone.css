@@ -24,6 +24,9 @@
   .col-2 { padding: var(--space-3) var(--space-3) var(--space-6); }
   .read { max-width: 100%; }
   .unit-rail { position: static; flex-direction: row; opacity: 1; margin: var(--space-1) 0 0; }
+  /* 폰은 도구 줄이 늘 보여서 ✏️가 블록마다 붙으면 어지럽다 — 지금 읽는 단원에만 (2026-11-30). ✏️만 있던 줄은 통째로 숨긴다 */
+  .read-unit:not(.active) .rail-edit { display: none; }
+  .read-unit:not(.active) .unit-rail:not(:has(> :not(.rail-edit))) { display: none; }
 
   /* 문제 고르기 · 만들기: 할 일이 있을 때만 내용 칸 전체를 쓰는 판 (사용자 2026-11-26) — 같은 버튼을 다시 누르면 닫힌다 */
   .subject-grid > .col-3.sheet-idle { display: none; }

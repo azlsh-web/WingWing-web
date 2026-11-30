@@ -21,6 +21,16 @@ export const listMarks = asyncHandler(async (req, res) => {
 export const addMark = asyncHandler(async (req, res) => {
   res.status(201).json({ data: await records.addMark(req.params.id, req.body, req.auth!) });
 });
+export const listTextEdits = asyncHandler(async (req, res) => {
+  res.json({ data: await records.listTextEdits(req.params.id, req.auth!) });
+});
+export const saveTextEdit = asyncHandler(async (req, res) => {
+  res.json({ data: await records.saveTextEdit(req.params.id, req.body, req.auth!) });
+});
+export const deleteTextEdit = asyncHandler(async (req, res) => {
+  await records.deleteTextEdit(req.params.id, req.body, req.auth!);
+  res.status(204).send();
+});
 export const deleteMarks = asyncHandler(async (req, res) => {
   await records.deleteMarks(req.body, req.auth!);
   res.status(204).send();

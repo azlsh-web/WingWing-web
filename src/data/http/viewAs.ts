@@ -4,7 +4,7 @@
  * 과목 목록은 그 사람에게 보이는 것(공개 과목)만, 쓰기는 모두 막는다. 중첩 DataProvider로 끼운다(App).
  */
 import { adminAPI } from '../../services/api';
-import type { Id, Subject, TextMark, UserNote } from '../../types/schema';
+import type { Id, Subject, TextEdit, TextMark, UserNote } from '../../types/schema';
 import type { DataPort } from '../port';
 import { fromRows } from './rows';
 import { snapshotFromRaw } from './snapshot';
@@ -21,6 +21,7 @@ export function viewAsPort(base: DataPort, who: { id: Id }): DataPort {
     getSnapshot: async (subjectId) => snapshotFromRaw(await adminAPI.snapshotAs(who.id, subjectId)),
     listMarks: async (subjectId) => fromRows<TextMark>(await adminAPI.recordsAs('marks', who.id, subjectId)),
     listNotes: async (subjectId) => fromRows<UserNote>(await adminAPI.recordsAs('notes', who.id, subjectId)),
+    listTextEdits: async (subjectId) => fromRows<TextEdit>(await adminAPI.recordsAs('edits', who.id, subjectId)),
     reportPresence: () => {}, // 관리자의 접속을 그 사람 것으로 적지 않는다
   };
   return new Proxy(base, {

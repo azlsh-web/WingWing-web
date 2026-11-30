@@ -1,8 +1,8 @@
 /* eslint-disable react-refresh/only-export-components -- 훅과 Provider를 한 파일에 둔다 */
 import { QueryClient, QueryClientProvider, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
 import { requireSupabase } from '../config/supabase';
-import type { Id, MarkColor, NoteAnchor, NotePlace, QuizAttempt, QuizUserState, SubjectSnapshot, UserNote } from '../types/schema';
+import type { Id, MarkColor, NoteAnchor, NotePlace, QuizAttempt, QuizUserState, SubjectSnapshot, TextEdit, TextEditTarget, UserNote } from '../types/schema';
 import { createHttpPort } from './http/httpPort';
 import type { DataPort, NotePatch } from './port';
 import { trackBusy } from './busy';
@@ -72,6 +72,7 @@ export const queryKeys = {
   jobs: (subjectId: Id) => ['jobs', subjectId] as const,
   marks: (subjectId: Id) => ['marks', subjectId] as const,
   notes: (subjectId: Id) => ['notes', subjectId] as const,
+  edits: (subjectId: Id) => ['edits', subjectId] as const,
 };
 
 /** 내 포스트잇(개인 메모). 스냅샷과 따로 — 사용자 기록이라 과목 콘텐츠와 섞지 않는다 */
@@ -128,6 +129,25 @@ export function useMarks(subjectId: Id) {
   const query = useQuery({ queryKey: queryKeys.marks(subjectId), queryFn: () => port.listMarks(subjectId) });
   return { marks: query.data ?? [], ...markOps(client, queryKeys.marks(subjectId), port) };
 }
+
+/** ✏️ 내 화면 글. 저장하면 캐시를 바로 고친다 (과목 전체는 다시 받지 않는다) */
+export function useTextEdits(subjectId: Id, enabled = true) {
+  const port = useData();
+  const client = useQueryClient();
+  const query = useQuery({ queryKey: queryKeys.edits(subjectId), queryFn: () => port.listTextEdits(subjectId), enabled });
+  const save = useCallback(async (target: TextEditTarget, text: string) => {
+    const made = await port.saveTextEdit(subjectId, target, text);
+    client.setQueryData<TextEdit[]>(queryKeys.edits(subjectId), (list) => [...(list ?? []).filter((e) => !same(target)(e)), made]);
+  }, [port, client, subjectId]);
+  const revert = useCallback(async (target: TextEditTarget) => {
+    await port.deleteTextEdit(subjectId, target);
+    client.setQueryData<TextEdit[]>(queryKeys.edits(subjectId), (list) => (list ?? []).filter((e) => !same(target)(e)));
+  }, [port, client, subjectId]);
+  // 빈 목록도 같은 배열 — 과목 화면이 덮은 사본을 매번 다시 만들지 않게
+  return { edits: query.data ?? NO_EDITS, save, revert };
+}
+const NO_EDITS: TextEdit[] = [];
+const same = (t: TextEditTarget) => (e: TextEdit) => (t.blockId ? e.blockId === t.blockId : e.nodeId === t.nodeId);
 
 export function useSubjects() {
   const port = useData();

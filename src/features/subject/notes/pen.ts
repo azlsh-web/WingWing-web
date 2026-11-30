@@ -2,11 +2,22 @@
  * 펜툴 계산. 표시는 "블록 글자 전체에서 몇 번째 같은 문구인가"로 기억하고,
  * 화면에서는 그 문구를 다시 찾아 범위(Range)를 만든다. DOM은 고치지 않는다.
  */
-import type { MarkColor, MarkStyle, TextMark } from '../../../types/schema';
+import type { Id, MarkColor, MarkStyle, QuizPart, TextMark } from '../../../types/schema';
 
 export const PEN_COLORS: MarkColor[] = ['yellow', 'green', 'blue', 'pink'];
 export const PEN_COLOR_LABEL: Record<MarkColor, string> = { yellow: '노랑', green: '초록', blue: '파랑', pink: '분홍' };
 export const PEN_STYLES: MarkStyle[] = ['highlight', 'underline'];
+/**
+ * 화면의 펜 자리 이름(data-mark-block). 개념 글은 블록 id, 문제 글은 "문제id:칸"(q · e · c<n> · x<n>).
+ * 표시(TextMark)와 자리 이름을 오가는 길은 이 두 함수뿐이다.
+ */
+export const quizMarkKey = (quizId: Id, part: QuizPart) => `${quizId}:${part}`;
+export const markKey = (m: Pick<TextMark, 'blockId' | 'quizId' | 'quizPart'>) =>
+  m.quizId && m.quizPart ? quizMarkKey(m.quizId, m.quizPart) : (m.blockId ?? '');
+export function markTarget(key: string): Pick<TextMark, 'blockId' | 'quizId' | 'quizPart'> {
+  const at = key.indexOf(':');
+  return at < 0 ? { blockId: key } : { quizId: key.slice(0, at), quizPart: key.slice(at + 1) as QuizPart };
+}
 export const highlightName = (style: MarkStyle, color: MarkColor) => `pen-${style}-${color}`;
 
 /** text 안에서 quote의 occurrence번째(0부터) 위치. 없으면 -1 */
@@ -146,6 +157,6 @@ export function penSpans(box: Element, from: Caret, to: Caret) {
       block.contains(probe.startContainer) ? positionOf(nodes, probe.startContainer, probe.startOffset) : 0,
       block.contains(probe.endContainer) ? positionOf(nodes, probe.endContainer, probe.endOffset) : text.length);
     const range = rangeFor(nodes, span.start, span.end);
-    return span.start < span.end && range ? [{ blockId: block.dataset.markBlock!, text, ...span, range }] : [];
+    return span.start < span.end && range ? [{ key: block.dataset.markBlock!, text, ...span, range }] : [];
   });
 }

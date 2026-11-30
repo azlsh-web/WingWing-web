@@ -6,6 +6,7 @@ import { Button, Markdown, useToast } from '../../../ui';
 import { MediaList } from '../images';
 import { submitOnShortcut } from '../submitShortcut';
 import { ReportIcon } from './SolveIcons';
+import { quizMarkKey } from '../notes/pen';
 import './QuizPanel.css';
 
 /** 🔍 (선지 칸 오른쪽·OX와 전체 해설은 해설 끝): 이 선지(문제)가 나온 개념으로 가서 비춘다. 해설은 정답이 공개된 뒤에만 보이니 미리 알려 주지 않는다.
@@ -47,7 +48,7 @@ export function QuizCard({ quiz, snap, urls, rows, result, showAll, asked, onLoo
   return <article className="solve-card" key={quiz.id}>
     {header}
     {quiz.assetKey && <MediaList keys={[quiz.assetKey]} assets={snap.assets} urls={urls} />}
-    <div className="solve-question" ref={questionRef} tabIndex={-1}><Markdown markdown={quiz.question} resolveAsset={(k) => urls.get(k)} /></div>
+    <div className="solve-question" ref={questionRef} tabIndex={-1} data-mark-block={quizMarkKey(quiz.id, 'q')}><Markdown markdown={quiz.question} resolveAsset={(k) => urls.get(k)} /></div>
     {quiz.format === 'short' ? <div className={`solve-short ${rows.length ? (rows[0]!.isCorrect ? 'is-hit' : 'is-miss') : ''}`}>
       <input className="ui-input" aria-label="내 답" value={answer} disabled={rows.length > 0 || revealed} onChange={(e) => onAnswer(e.target.value)} />
       {!revealed && !rows.length && <Button onClick={onReveal}>답 비교하기</Button>}
@@ -57,17 +58,17 @@ export function QuizCard({ quiz, snap, urls, rows, result, showAll, asked, onLoo
           const mine = rows.length > 0 && rows[0]!.isCorrect === ok;
           return <li key={String(ok)}><button className={`${ok ? 'ox-o' : 'ox-x'} ${mine ? 'is-hit' : ''}`} disabled={rows.length > 0} aria-pressed={mine} aria-label={ok ? '맞았어요' : '틀렸어요'} onClick={() => void choose(null, ok)}>{ok ? 'O' : 'X'}</button></li>;
         })}</ol></>}
-    </div> : quiz.format === 'ox' ? <OxChoices quiz={quiz} picked={rows[0]?.selectedChoice ?? null} answered={rows.length > 0} onPick={(i) => void choose(i, i === quiz.answerIndex)} explain={(m) => <Markdown markdown={m} resolveAsset={(k) => urls.get(k)} />} review={(id) => <LookButton blockId={id ?? asked} onLook={onLook} />} />
+    </div> : quiz.format === 'ox' ? <OxChoices quiz={quiz} picked={rows[0]?.selectedChoice ?? null} answered={rows.length > 0} onPick={(i) => void choose(i, i === quiz.answerIndex)} explain={(m, i) => <div data-mark-block={quizMarkKey(quiz.id, `x${i}`)}><Markdown markdown={m} resolveAsset={(k) => urls.get(k)} /></div>} review={(id) => <LookButton blockId={id ?? asked} onLook={onLook} />} />
     : <ol className="solve-choices">{quiz.choices.map((c, i) => {
       const right = i === quiz.answerIndex;
       const mine = picked.has(i);
       const wrong = mine && !right;
       // 🔍는 선지 칸 안 맨 오른쪽 (버튼 안에 버튼을 넣을 수 없어 칸 위에 겹쳐 올린다). 정답이 공개된 뒤에만
       const look = (showAll || wrong) && onLook ? c.reviewBlockId ?? asked : undefined;
-      return <li key={i}><div className={`solve-choice ${look ? 'has-look' : ''}`}><button className={mark(answered, mine, right)} disabled={answered} aria-pressed={picked.has(i)} onClick={() => void choose(i, i === quiz.answerIndex)}><span className="solve-choice-no">{i + 1}</span><span>{c.text}</span></button><LookButton blockId={look} onLook={onLook} /></div>{(showAll || wrong) && c.explanation && <div className="solve-explanation"><Markdown markdown={c.explanation} resolveAsset={(k) => urls.get(k)} /></div>}</li>;
+      return <li key={i}><div className={`solve-choice ${look ? 'has-look' : ''}`}><button className={mark(answered, mine, right)} disabled={answered} aria-pressed={picked.has(i)} onClick={() => void choose(i, i === quiz.answerIndex)}><span className="solve-choice-no">{i + 1}</span><span data-mark-block={quizMarkKey(quiz.id, `c${i}`)}>{c.text}</span></button><LookButton blockId={look} onLook={onLook} /></div>{(showAll || wrong) && c.explanation && <div className="solve-explanation" data-mark-block={quizMarkKey(quiz.id, `x${i}`)}><Markdown markdown={c.explanation} resolveAsset={(k) => urls.get(k)} /></div>}</li>;
     })}</ol>}
     {/* 전체 해설이 정답 선지 해설과 같으면 두 번 보이지 않게 */}
-    {showAll && quiz.explanation && quiz.explanation.trim() !== (quiz.answerIndex == null ? undefined : quiz.choices[quiz.answerIndex]?.explanation?.trim()) && <div className="solve-overall"><span className={result ?? ''}>{result ? symbols[result] : ''}</span><Markdown markdown={quiz.explanation} resolveAsset={(k) => urls.get(k)} /><LookButton blockId={asked} onLook={onLook} /></div>}
+    {showAll && quiz.explanation && quiz.explanation.trim() !== (quiz.answerIndex == null ? undefined : quiz.choices[quiz.answerIndex]?.explanation?.trim()) && <div className="solve-overall"><span className={result ?? ''}>{result ? symbols[result] : ''}</span><div data-mark-block={quizMarkKey(quiz.id, 'e')}><Markdown markdown={quiz.explanation} resolveAsset={(k) => urls.get(k)} /></div><LookButton blockId={asked} onLook={onLook} /></div>}
     {showMemo && <Memo key={`memo-${quiz.id}`} quiz={quiz} snap={snap} />}
   </article>;
 }
@@ -76,14 +77,14 @@ export function QuizCard({ quiz, snap, urls, rows, result, showAll, asked, onLoo
  * OX: 두 칸을 좌우로. 규칙은 oxTone 위 설명.
  * 해설은 두 칸 아래에 한 줄로(칸 밑에 붙이면 좌우 높이가 어긋난다) — 정답 먼저.
  */
-function OxChoices({ quiz, picked, answered, onPick, explain, review }: { quiz: Quiz; picked: number | null; answered: boolean; onPick: (i: number) => void; explain: (md: string) => ReactNode; review: (blockId: string | undefined) => ReactNode }) {
+function OxChoices({ quiz, picked, answered, onPick, explain, review }: { quiz: Quiz; picked: number | null; answered: boolean; onPick: (i: number) => void; explain: (md: string, i: number) => ReactNode; review: (blockId: string | undefined) => ReactNode }) {
   const notes = quiz.choices.map((c, i) => ({ c, i })).filter(({ c, i }) => answered && i === quiz.answerIndex && c.explanation);
   return <>
     <ol className="solve-choices is-ox">{quiz.choices.map((c, i) => {
       const right = i === quiz.answerIndex, mine = i === picked;
       return <li key={i}><button className={`${oxTone(c.text)} ${mark(answered, mine, right)}`} disabled={answered} aria-pressed={i === picked} aria-label={c.text} onClick={() => onPick(i)}>{c.text}</button></li>;
     })}</ol>
-    {notes.length > 0 && <div className="solve-ox-notes">{notes.map(({ c, i }) => <div key={i} className={oxTone(c.text)}><b aria-hidden>{c.text}</b><div className="solve-explanation">{explain(c.explanation)}{review(c.reviewBlockId)}</div></div>)}</div>}
+    {notes.length > 0 && <div className="solve-ox-notes">{notes.map(({ c, i }) => <div key={i} className={oxTone(c.text)}><b aria-hidden>{c.text}</b><div className="solve-explanation">{explain(c.explanation, i)}{review(c.reviewBlockId)}</div></div>)}</div>}
   </>;
 }
 

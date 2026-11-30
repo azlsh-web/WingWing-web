@@ -60,6 +60,9 @@ type Props = {
   /** 🎧를 그릴 자리 (개념 칸 오른쪽 아래에 떠 있다). 없으면 듣기 없음 */
   listenHost: HTMLElement | null;
   penHost?: HTMLElement | null;
+  /** 📒 문제집 칸 — 펜툴이 문제 글에도 칠한다. penNoNote = 문제집을 보는 중이라 포스트잇 도구는 못 쓴다 */
+  penExtra?: HTMLElement | null;
+  penNoNote?: boolean;
   /** 바깥에서 멈추기 · 듣는 중 알림 (index.tsx) */
   listen?: ListenCtl;
   /** 목차에서 고른 것 — 바뀌면 듣기를 처음으로 (같은 절 안의 다른 단원을 골라도) */
@@ -74,7 +77,7 @@ function scrollerOf(el: HTMLElement): HTMLElement | null {
   return sc && getComputedStyle(sc).overflowY !== 'visible' ? sc : null;
 }
 
-export function Reading({ snap, units, title, mastery, urls, activeUnitId, scrollCmd, onActiveUnit, listenHost, penHost, listen: listenCtl, scopeKey, scopeId, highlightBlockIds }: Props) {
+export function Reading({ snap, units, title, mastery, urls, activeUnitId, scrollCmd, onActiveUnit, listenHost, penHost, penExtra, penNoNote, listen: listenCtl, scopeKey, scopeId, highlightBlockIds }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const { showNotes, readOnly } = useSubjectView();
   // 🎧 듣기는 ⚙️에서 펫쌤을 켰을 때만. 듣는 중에 끄면 범위 열쇠가 바뀌어 바로 멈춘다. 컨닝 중(읽기 전용)엔 🎧 · ▶ 없음 (풀이 중엔 원래 없다)
@@ -191,7 +194,7 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, scrol
         <UnitView unit={unit} snap={snap} urls={urls} stat={mastery.get(unit.node.id)} onListen={showNotes ? listen.startFrom : null}
           active={activeUnitId === unit.node.id} onActive={() => onActiveUnit(unit.node.id)} />
       )}</UnitFlow>
-      <PenTool root={root} snap={snap} host={penHost} onPostit={onActiveUnit} />
+      <PenTool root={root} extra={penExtra} noNote={penNoNote} snap={snap} host={penHost} onPostit={onActiveUnit} />
       <NoteAnchors root={root} subjectId={snap.subject.id} />
       <NoteBoard root={root} snap={snap} urls={urls} />
       {listen.node}
@@ -209,8 +212,11 @@ function BlockFrame({ node, rev, part, subjectId, urls, onActive, onListen, with
   /** 🎧 이 블록부터 듣기 (읽을 글이 있을 때만) */
   onListen?: () => void;
 }) {
-  const { canEdit, blankUnits, readOnly } = useSubjectView();
+  const { canEdit, blankUnits, readOnly, mine } = useSubjectView();
   const [mode, setMode] = useState<'view' | 'edit' | 'history'>('view');
+  // ✏️: 내 과목이면 공식 글, 남의 과목이면 내 화면 글 (mine). 🕘 버전 기록은 공식 글만
+  const canWrite = canEdit || !!mine;
+  const edited = !!rev && !!mine?.edited.has(rev.blockId);
   const done = () => setMode('view');
   // 빈칸(셀로판지 판): 시작한 범위의 단원만, 개념 · 항목의 핵심어(굵게 · 형광)만 판 색 글자로. 펫쌤 설명은 그대로
   const blank = !!rev && (part === 'item' || part === 'concept') && !!blankUnits?.has(node.id);
@@ -218,14 +224,15 @@ function BlockFrame({ node, rev, part, subjectId, urls, onActive, onListen, with
   // 펫쌤 설명은 글만 있는 블록이라 브릿지 편집칸(설명)으로 고친다
   const blocks = part === 'bridge' || part === 'supplement' ? { bridge: rev } : { concept: rev };
   // 이미 열어 둔 고치기 · 버전 기록은 컨닝(읽기 전용) 동안에도 닫지 않는다 — 쓰던 글이 날아가지 않게. 새로 여는 ✏️ · 🕘만 숨긴다
-  if (rev && canEdit && mode === 'edit') return <UnitEdit node={node} {...blocks} withTitle={withTitle} subjectId={subjectId} assets={urls} onDone={done} />;
+  if (rev && canWrite && mode === 'edit') return <UnitEdit node={node} {...blocks} withTitle={withTitle} subjectId={subjectId} assets={urls} onDone={done} />;
   if (rev && mode === 'history') return <UnitHistory node={node} {...blocks} subjectId={subjectId} assets={urls} onDone={done} />;
   return (
     <div className={`blk blk-${part}`}>
       <BlankContext.Provider value={blank}>{children}</BlankContext.Provider>
-      {rev && !readOnly && (canEdit || onListen) && (
+      {edited && <span className="blk-mine-dot" role="img" aria-label="내가 고친 글" title="내가 고친 글 (✏️에서 원래대로)" />}
+      {rev && !readOnly && (canWrite || onListen) && (
         <div className="unit-rail" aria-label={`${node.label} ${label} 도구`}>
-          {canEdit && <button onClick={() => { onActive(); setMode('edit'); }} title={`${label} 고치기`} aria-label={`${node.label} ${label} 고치기`}><Pencil size={15} aria-hidden /></button>}
+          {canWrite && <button className="rail-edit" onClick={() => { onActive(); setMode('edit'); }} title={mine ? `${label} 고치기 (내 화면에만)` : `${label} 고치기`} aria-label={`${node.label} ${label} 고치기`}><Pencil size={15} aria-hidden /></button>}
           {canEdit && <button onClick={() => { onActive(); setMode('history'); }} title={`${label} 버전 기록`} aria-label={`${node.label} ${label} 버전 기록`}><History size={15} aria-hidden /></button>}
           {onListen && <button className="rail-play" onClick={() => { onActive(); onListen(); }} title="이 블록부터 듣기" aria-label={`${node.label} ${label}부터 듣기`}><Play size={15} aria-hidden /></button>}
         </div>
@@ -247,9 +254,9 @@ function UnitView({ unit, snap, urls, stat, active, onActive, onListen }: {
   const bridgeEl = bridge && (
         <BlockFrame node={node} rev={bridge} part="bridge" subjectId={subjectId} urls={urls} onActive={onActive}
           onListen={onListen && bridge.markdown.trim() ? () => onListen(bridge.blockId) : undefined}>
-          <div className="read-bridge" data-bridge={node.id}>
+          <div className="read-bridge" data-bridge={node.id} data-pen-box="">
             <PetFace voice={faceOf(unit.blocks.bridge?.block)} size={32} />
-            {bridge.markdown.trim() ? <div data-mark-block={bridge.blockId} data-pen-off=""><Markdown markdown={stripShown(bridge.markdown, bridge.mediaKeys)} resolveAsset={(k) => urls.get(k)} /></div> : <p className="muted ed-empty">설명이 비어 있어요. 오른쪽 ✏️로 적을 수 있어요.</p>}
+            {bridge.markdown.trim() ? <div data-mark-block={bridge.blockId}><Markdown markdown={stripShown(bridge.markdown, bridge.mediaKeys)} resolveAsset={(k) => urls.get(k)} /></div> : <p className="muted ed-empty">설명이 비어 있어요. 오른쪽 ✏️로 적을 수 있어요.</p>}
           </div>
         </BlockFrame>
   );
@@ -329,13 +336,13 @@ function Supplement({ node, piece, snap, urls, onActive, onListen }: {
         // 🪄 v3 수업 블록: 바로 위 기본 설명과 같은 쌤이라 얼굴은 다시 그리지 않고, 날짜와 ⭐(시험·중요라고 하신 것)만
         <div className={`read-supp lecture ${lecture.star ? 'star' : ''}`}>
           <p className="read-lec-head">{mmdd(lecture.lectureDate)} 수업{lecture.star && <span role="img" aria-label="시험·중요"> ⭐</span>}</p>
-          <div data-mark-block={block.id} data-pen-off=""><Markdown markdown={rev.markdown} resolveAsset={(k) => urls.get(k)} /></div>
+          <div data-mark-block={block.id}><Markdown markdown={rev.markdown} resolveAsset={(k) => urls.get(k)} /></div>
         </div>
       ) : (
       <div className={`read-supp ${emph ? 'emph' : ''}`}>
         <PetFace voice={faceOf(block)} size={32} />
         {emph && <span className="read-supp-tag" aria-label="수업 강조">⭐</span>}
-        <div data-mark-block={block.id} data-pen-off=""><Markdown markdown={rev.markdown} resolveAsset={(k) => urls.get(k)} /></div>
+        <div data-mark-block={block.id}><Markdown markdown={rev.markdown} resolveAsset={(k) => urls.get(k)} /></div>
       </div>
       )}
     </BlockFrame>

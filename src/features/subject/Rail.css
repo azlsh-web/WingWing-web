@@ -29,6 +29,8 @@ body:has(.subject) .theme-live { clip-path: none; }
 
 @media (min-width: 761px) {
   .subject-rail > .rail-btn:last-child { margin-top: auto; }
+  /* PC: ☰·⚙️를 열어도 버튼 바탕은 투명 그대로, 아이콘 색만 바뀐다 (사용자 2026-11-30) */
+  .subject-rail > .rail-btn.on, .subject-rail > .rail-btn.on:hover { background: none; }
 }
 @media (max-width: 760px) {
   .subject-rail {

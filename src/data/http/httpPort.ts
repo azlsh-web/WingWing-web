@@ -22,6 +22,7 @@ import type {
   QuizAttempt,
   QuizUserState,
   Subject,
+  TextEdit,
   TextMark,
 } from '../../types/schema';
 import { adminAPI, subjectAPI } from '../../services/api';
@@ -79,7 +80,7 @@ export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => U
   }
 
   // ── 열람 · 자기 기록 (승인된 사람 누구나)
-  const reader: Pick<DataPort, 'currentUserId' | 'listSubjects' | 'getSnapshot' | 'getAssetUrl' | 'getMaterialFileUrl' | 'listMarks' | 'addMark' | 'deleteMarks' | 'listNotes' | 'addNote' | 'updateNote' | 'deleteNote' | 'uploadNoteImage' | 'getNoteImageUrl' | 'addMyQuizzes' | 'setMyQuizShare' | 'retireMyQuiz' | 'reportQuiz' | 'addAttempt' | 'saveQuizUserState' | 'reportPresence' | 'listQuizResume' | 'saveQuizResume'> = {
+  const reader: Pick<DataPort, 'currentUserId' | 'listSubjects' | 'getSnapshot' | 'getAssetUrl' | 'getMaterialFileUrl' | 'listMarks' | 'addMark' | 'deleteMarks' | 'listTextEdits' | 'saveTextEdit' | 'deleteTextEdit' | 'listNotes' | 'addNote' | 'updateNote' | 'deleteNote' | 'uploadNoteImage' | 'getNoteImageUrl' | 'addMyQuizzes' | 'setMyQuizShare' | 'retireMyQuiz' | 'reportQuiz' | 'addAttempt' | 'saveQuizUserState' | 'reportPresence' | 'listQuizResume' | 'saveQuizResume'> = {
     reportPresence,
     currentUserId: userId,
     listSubjects: async () => fromRows<Subject>(await S.listSubjects()),
@@ -96,6 +97,9 @@ export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => U
     },
     listMarks: async (subjectId) => fromRows<TextMark>(await S.listMarks(subjectId)),
     // 내 포스트잇: 열람자도 쓴다(서버 requireApproved, user_id는 서버가 정한다)
+    listTextEdits: async (subjectId) => fromRows<TextEdit>(await S.listTextEdits(subjectId)),
+    saveTextEdit: async (subjectId, target, text) => fromRow<TextEdit>(await S.saveTextEdit(subjectId, { ...toRow(target), text })),
+    deleteTextEdit: (subjectId, target) => S.deleteTextEdit(subjectId, toRow(target)),
     listNotes: async (subjectId) => fromRows<UserNote>(await S.listNotes(subjectId)),
     addNote: async ({ subjectId, nodeId, markdown, anchor, mediaPaths, color, place }) => fromRow<UserNote>(await S.createNote(subjectId, { node_id: nodeId, markdown, ...(mediaPaths?.length && { media_paths: mediaPaths }), ...(color && { color }), ...(place && { place }), ...(anchor && { block_id: anchor.blockId, quote: anchor.quote, occurrence: anchor.occurrence }) })),
     updateNote: async (id, { markdown, mediaPaths, color, place }) => fromRow<UserNote>(await S.updateNote(id, { ...(markdown !== undefined && { markdown }), ...(mediaPaths && { media_paths: mediaPaths }), ...(color && { color }), ...(place && { place }) })),
