@@ -44,11 +44,11 @@ export async function snapshotAs(userId: string, subjectId: string, admin: AppUs
   return withAuthors(snap);
 }
 
-/** 관리자: 그 사람의 펜 표시·포스트잇 (내 과목만) */
-export async function recordsAs(kind: "marks" | "notes", userId: string, subjectId: string, admin: AppUser) {
+/** 관리자: 그 사람의 펜 표시·포스트잇·내 화면 글 (내 과목만) */
+export async function recordsAs(kind: "marks" | "notes" | "edits", userId: string, subjectId: string, admin: AppUser) {
   const subject = await requireOwn(admin, uuid(subjectId, "과목 ID"));
   const who = await target(userId);
-  const { data, error } = await getSupabase().from(kind === "marks" ? "text_marks" : "user_notes").select("*").eq("user_id", who).eq("subject_id", subject.id);
+  const { data, error } = await getSupabase().from(kind === "marks" ? "text_marks" : kind === "edits" ? "user_text_edits" : "user_notes").select("*").eq("user_id", who).eq("subject_id", subject.id);
   if (error) throwDatabaseError(error);
   return (data ?? []) as Row[];
 }

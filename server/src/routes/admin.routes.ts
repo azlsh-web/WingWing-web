@@ -38,6 +38,7 @@ router.post("/quiz-reports/:id/resolve", controller.resolveQuizReport);
 router.get("/users/:userId/subjects/:subjectId/snapshot", requireAdmin, controller.snapshotAs);
 router.get("/users/:userId/subjects/:subjectId/marks", requireAdmin, controller.marksAs);
 router.get("/users/:userId/subjects/:subjectId/notes", requireAdmin, controller.notesAs);
+router.get("/users/:userId/subjects/:subjectId/edits", requireAdmin, controller.editsAs);
 
 router.get("/subjects/:id/workbench", controller.getWorkbench); // 🪄 만들기 작업대
 router.put("/subjects/:id/workbench", controller.saveWorkbench);

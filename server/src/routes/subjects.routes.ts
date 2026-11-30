@@ -11,6 +11,10 @@ router.get("/:id/snapshot", controller.snapshot);
 router.post("/:id/signed-url", controller.signedUrl);
 router.get("/:id/marks", controller.listMarks);
 router.post("/:id/marks", controller.addMark);
+// ✏️ 내 화면 글 (남의 과목 글을 나만 고쳐 본다). 고칠 때마다 저장하므로 limits.save
+router.get("/:id/text-edits", controller.listTextEdits);
+router.put("/:id/text-edits", limits.save, controller.saveTextEdit);
+router.delete("/:id/text-edits", limits.save, controller.deleteTextEdit);
 router.get("/:id/notes", controller.listNotes);
 router.post("/:id/notes", controller.createNote);
 router.post("/:id/notes/upload-url", limits.upload, controller.noteUploadUrl); // 내 포스트잇 그림 올릴 곳

@@ -32,3 +32,5 @@ export type { QuizSet } from './insights';
 // 업로드 규칙: 올리기 전 형식·크기 검사 (서버 server/src/utils/uploadPolicy.ts와 같은 표, docs/SECURITY.md)
 export { UPLOAD_RULES, acceptOf, checkUpload } from './uploadPolicy';
 export type { UploadKind } from './uploadPolicy';
+// ✏️ 내 화면 글 덮기 (남의 과목 글을 나만 고쳐 본다)
+export { editedIds, withTextEdits } from './textEdits';

@@ -31,15 +31,21 @@ export async function listMarks(subjectId: string, user: AppUser) {
   if (error) throwDatabaseError(error);
   return (data ?? []) as Row[];
 }
-/** 펜을 칠해도 되는가 — 화면(PenTool)과 같은 규칙. 펫쌤 설명·브릿지는 세 쌤을 다시 쓰면 블록을 지웠다 넣어 펜이 사라지고,
- *  친구는 관리자가 펜을 켠 과목에서만(장을 다시 반영하면 블록이 새로 생긴다). */
-async function requirePen(subject: { id: string; owner_id: string }, blockId: string, user: AppUser) {
+/** 펜을 칠해도 되는가 — 화면(PenTool)과 같은 규칙. 개념 글(블록)이든 문제 글이든 그 과목 것이어야 하고,
+ *  친구는 관리자가 펜을 켠 과목에서만(장을 다시 반영하면 블록이 새로 생긴다).
+ *  펫쌤 설명·브릿지에도 칠할 수 있다 — 세 쌤을 다시 쓰면 블록을 지웠다 넣어 그 위 펜이 사라지는 건 감수 (2026-11-30 사용자) */
+async function requirePen(subject: { id: string; owner_id: string }, target: { blockId: string } | { quizId: string }, user: AppUser) {
   const db = getSupabase();
-  const block = await db.from("content_blocks").select("kind, node:nodes(subject_id)").eq("id", blockId).maybeSingle();
-  if (block.error) throwDatabaseError(block.error);
-  const b = block.data as { kind: string; node: { subject_id: string } | null } | null;
-  if (!b || b.node?.subject_id !== subject.id) throw new HttpError(404, "Block not found");
-  if (b.kind === "supplement" || b.kind === "bridge") throw new HttpError(403, "펫쌤 설명에는 펜을 쓸 수 없어요.");
+  if ("blockId" in target) {
+    const block = await db.from("content_blocks").select("node:nodes(subject_id)").eq("id", target.blockId).maybeSingle();
+    if (block.error) throwDatabaseError(block.error);
+    const b = block.data as { node: { subject_id: string } | null } | null;
+    if (!b || b.node?.subject_id !== subject.id) throw new HttpError(404, "Block not found");
+  } else {
+    const quiz = await db.from("quizzes").select("subject_id").eq("id", target.quizId).maybeSingle();
+    if (quiz.error) throwDatabaseError(quiz.error);
+    if ((quiz.data as Row | null)?.subject_id !== subject.id) throw new HttpError(404, "Quiz not found");
+  }
   if (subject.owner_id === user.id) return;
   const pen = await db.from("subjects").select("pen_enabled").eq("id", subject.id).maybeSingle();
   // 마이그레이션 전(칸이 없을 때)은 예전처럼 둔다 — 배포 순서가 어긋나도 펜이 갑자기 깨지지 않게
@@ -47,13 +53,24 @@ async function requirePen(subject: { id: string; owner_id: string }, blockId: st
   if ((pen.data as Row | null)?.pen_enabled !== true) throw new HttpError(403, "이 과목은 아직 펜을 쓸 수 없어요.");
 }
 
+/** 펜 자리: 개념 블록 하나, 또는 문제 하나의 글 한 칸(질문 q · 해설 e · 선지 c<n> · 선지 해설 x<n>) */
+function markTarget(input: Record<string, unknown>) {
+  if (input.quiz_id != null) {
+    const part = rawText(input.quiz_part, "quiz_part", 3);
+    if (!/^(q|e|c[0-9]{1,2}|x[0-9]{1,2})$/.test(part)) throw new HttpError(400, "quiz_part가 올바르지 않습니다.");
+    return { quizId: uuid(input.quiz_id, "문제 ID"), part };
+  }
+  return { blockId: uuid(input.block_id, "블록 ID") };
+}
+
 export async function addMark(subjectId: string, body: unknown, user: AppUser) {
   const subject = await requireRead(user, uuid(subjectId, "과목 ID"));
   const input = objectBody(body);
-  await requirePen(subject, uuid(input.block_id, "블록 ID"), user);
-  const row = {
+  const target = markTarget(input);
+  await requirePen(subject, target, user);
+  const row: Row = {
     id: input.id === undefined ? crypto.randomUUID() : uuid(input.id, "펜 표시 ID"),
-    block_id: uuid(input.block_id, "블록 ID"),
+    ...("blockId" in target ? { block_id: target.blockId } : { quiz_id: target.quizId, quiz_part: target.part }),
     quote: rawText(input.quote, "quote", 2000),
     occurrence: intField(input.occurrence, "occurrence"),
     style: oneOf(input.style, "style", ["highlight", "underline"] as const),
@@ -69,6 +86,58 @@ export async function deleteMarks(body: unknown, user: AppUser) {
   const ids = uuidList(objectBody(body).ids, "ids");
   if (!ids.length) return;
   const { error } = await getSupabase().from("text_marks").delete().eq("user_id", user.id).in("id", ids);
+  if (error) throwDatabaseError(error);
+}
+
+// ── 내 화면 글: 남의 과목 글(블록 글·목차 이름)을 내 화면에서만 고친다. 공식 글(리비전)은 건드리지 않는다
+export async function listTextEdits(subjectId: string, user: AppUser) {
+  const subject = await requireRead(user, uuid(subjectId, "과목 ID"));
+  const { data, error } = await getSupabase().from("user_text_edits").select("*").eq("user_id", user.id).eq("subject_id", subject.id);
+  if (error) throwDatabaseError(error);
+  return (data ?? []) as Row[];
+}
+/** 고칠 자리: 블록 하나(글) 또는 노드 하나(목차 이름). 그 과목 것이어야 한다 */
+async function editTarget(subjectId: string, input: Record<string, unknown>) {
+  const db = getSupabase();
+  if (input.node_id != null) {
+    const id = uuid(input.node_id, "노드 ID");
+    const node = await db.from("nodes").select("subject_id").eq("id", id).maybeSingle();
+    if (node.error) throwDatabaseError(node.error);
+    if ((node.data as Row | null)?.subject_id !== subjectId) throw new HttpError(404, "Node not found");
+    return { column: "node_id" as const, id };
+  }
+  const id = uuid(input.block_id, "블록 ID");
+  const block = await db.from("content_blocks").select("node:nodes(subject_id)").eq("id", id).maybeSingle();
+  if (block.error) throwDatabaseError(block.error);
+  if ((block.data as { node: { subject_id: string } | null } | null)?.node?.subject_id !== subjectId) throw new HttpError(404, "Block not found");
+  return { column: "block_id" as const, id };
+}
+/** 저장(있으면 덮어쓰기) → 저장된 행 */
+export async function saveTextEdit(subjectId: string, body: unknown, user: AppUser) {
+  const subject = await requireRead(user, uuid(subjectId, "과목 ID"));
+  const input = objectBody(body);
+  const target = await editTarget(subject.id, input);
+  const text = target.column === "node_id" ? rawText(input.text, "이름", 200).trim() : rawText(input.text, "text", 200_000);
+  if (target.column === "node_id" && !text) throw new HttpError(400, "이름이 비어 있어요.");
+  const db = getSupabase();
+  const updatedAt = new Date().toISOString();
+  const up = await db.from("user_text_edits").update({ text, updated_at: updatedAt })
+    .eq("user_id", user.id).eq(target.column, target.id).select("*");
+  if (up.error) throwDatabaseError(up.error);
+  const found = (up.data ?? []) as Row[];
+  if (found[0]) return found[0];
+  const ins = await db.from("user_text_edits")
+    .insert({ user_id: user.id, subject_id: subject.id, [target.column]: target.id, text, updated_at: updatedAt }).select("*").single();
+  if (ins.error) throwDatabaseError(ins.error);
+  return ins.data as Row;
+}
+/** 원래대로: 내 것을 지워 공식 글을 다시 본다 */
+export async function deleteTextEdit(subjectId: string, body: unknown, user: AppUser) {
+  const subject = await requireRead(user, uuid(subjectId, "과목 ID"));
+  const input = objectBody(body);
+  const column = input.node_id != null ? "node_id" : "block_id";
+  const id = uuid(input[column], column === "node_id" ? "노드 ID" : "블록 ID");
+  const { error } = await getSupabase().from("user_text_edits").delete().eq("user_id", user.id).eq("subject_id", subject.id).eq(column, id);
   if (error) throwDatabaseError(error);
 }
 

@@ -2,7 +2,7 @@
  * DataPort — UI가 데이터에 접근하는 유일한 길. mock(IndexedDB)과 Supabase가 같은 계약을 구현한다.
  * 소유: Lead. 메서드를 바꾸거나 추가하려면 `제안:`.
  */
-import type { MyQuizInput, PresenceWhere, QuizReport, QuizRequest, QuizShare, UserNote, NoteAnchor, MarkColor,
+import type { TextEdit, TextEditTarget, MyQuizInput, PresenceWhere, QuizReport, QuizRequest, QuizShare, UserNote, NoteAnchor, MarkColor,
   AIApplyJob,
   ApplyPlan,
   Asset,
@@ -108,6 +108,11 @@ export interface DataPort {
   deleteMarks(ids: Id[]): Promise<void>;
 
   // 내 포스트잇 (개인 메모, user_notes) — 현재 사용자 것만
+  /** ✏️ 내 화면 글 (남의 과목 글을 나만 고쳐 본다) */
+  listTextEdits(subjectId: Id): Promise<TextEdit[]>;
+  saveTextEdit(subjectId: Id, target: TextEditTarget, text: string): Promise<TextEdit>;
+  /** 원래대로 (내 것을 지워 공식 글을 다시 본다) */
+  deleteTextEdit(subjectId: Id, target: TextEditTarget): Promise<void>;
   listNotes(subjectId: Id): Promise<UserNote[]>;
   addNote(input: { subjectId: Id; nodeId: Id; markdown: string; anchor?: NoteAnchor; mediaPaths?: string[]; color?: MarkColor }): Promise<UserNote>;
   /** 안 준 칸은 그대로. mediaPaths에서 빠진 그림은 파일도 지운다 */

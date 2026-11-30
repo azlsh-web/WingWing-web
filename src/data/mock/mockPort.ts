@@ -16,6 +16,7 @@ import type { UserNote,
   Quiz,
   QuizAttempt,
   QuizUserState,
+  TextEdit,
   TextMark,
   Subject,
   SubjectSnapshot,
@@ -41,6 +42,7 @@ type MockDb = {
   jobs: AIApplyJob[];
   classEvents?: ClassEvent[]; // 나중에 생긴 칸이라 예전 저장본에는 없다
   marks?: TextMark[]; // 나중에 생긴 칸이라 예전 저장본에는 없다
+  edits?: TextEdit[]; // ✏️ 내 화면 글 (나중에 생긴 칸)
   notes?: UserNote[]; // 나중에 생긴 칸이라 예전 저장본에는 없다
 };
 
@@ -428,6 +430,19 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
         d.marks = (d.marks ?? []).filter((m) => !gone.has(m.id));
       }),
 
+    listTextEdits: async (subjectId) => ((await db()).edits ?? []).filter((e) => e.subjectId === subjectId && e.userId === MOCK_USER_ID),
+    saveTextEdit: (subjectId, target, text) =>
+      write((d) => {
+        const same = (e: TextEdit) => e.userId === MOCK_USER_ID && (target.blockId ? e.blockId === target.blockId : e.nodeId === target.nodeId);
+        const old = (d.edits ?? []).find(same);
+        const edit: TextEdit = { id: old?.id ?? uuid(), userId: MOCK_USER_ID, subjectId, ...target, text, updatedAt: now() };
+        d.edits = [...(d.edits ?? []).filter((e) => !same(e)), edit];
+        return edit;
+      }),
+    deleteTextEdit: (subjectId, target) =>
+      write((d) => {
+        d.edits = (d.edits ?? []).filter((e) => !(e.userId === MOCK_USER_ID && e.subjectId === subjectId && (target.blockId ? e.blockId === target.blockId : e.nodeId === target.nodeId)));
+      }),
     listNotes: async (subjectId) => ((await db()).notes ?? []).filter((n) => n.subjectId === subjectId && n.userId === MOCK_USER_ID),
     addNote: ({ subjectId, nodeId, markdown, anchor, mediaPaths, color }) =>
       write((d) => {

@@ -2,8 +2,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { ArrowLeft, Headphones, Home } from 'lucide-react';
 import type { QuizFilter, SubjectScreenProps } from '../../app/contracts';
-import { ancestorsOf, buildTree, computeMastery, currentExam, findNode, quizScopeTree, unitsInScope, withExamQuizzes } from '../../core';
-import { useAssetUrls, useData, useSubjectSnapshot } from '../../data/DataProvider';
+import { ancestorsOf, buildTree, computeMastery, currentExam, editedIds, findNode, quizScopeTree, unitsInScope, withExamQuizzes, withTextEdits } from '../../core';
+import { useAssetUrls, useData, useSubjectSnapshot, useTextEdits } from '../../data/DataProvider';
 import { isPetVoice, type Id, type PetVoice, type QuizFormat, type TreeNode } from '../../types/schema';
 import { Button, TreeCheck } from '../../ui';
 import { MagicSkeleton, SubjectSkeleton } from './SubjectSkeleton';
@@ -75,7 +75,14 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const endCello = () => setCello(false);
   const pickCelloColor = (color: CelloColor) => { saveCelloColor(target.subjectId, color); setCelloColor(color); };
   const pickSources = (on: boolean) => { saveShowSources(on); setShowSources(on); onPrefs?.({ showSources: on }); };
-  const { data: rawSnap, isError, refetch } = useSubjectSnapshot(target.subjectId);
+  const { data: officialSnap, isError, refetch } = useSubjectSnapshot(target.subjectId);
+  // 내 과목(주인)이면 ✏️가 공식 글을 고친다. 아니면 ✏️는 내 화면 글만 — 그 글을 공식 위에 덮어 본다 (2026-11-30)
+  const ownsSubject = editMode && (!userId || officialSnap?.subject.ownerId === userId);
+  const textEdits = useTextEdits(target.subjectId, !!officialSnap && !ownsSubject);
+  const myEdits = ownsSubject ? null : textEdits.edits;
+  const rawSnap = useMemo(() => officialSnap && (myEdits ? withTextEdits(officialSnap, myEdits) : officialSnap), [officialSnap, myEdits]);
+  const mine = useMemo(() => (myEdits ? { edited: editedIds(myEdits), save: textEdits.save, revert: textEdits.revert } : undefined),
+    [myEdits, textEdits.save, textEdits.revert]);
   const exams = rawSnap?.exams;
   const nodes = rawSnap?.nodes;
   const tree = useMemo(() => nodes ? buildTree(nodes) : [], [nodes]);
@@ -92,7 +99,10 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     ? { results: [...NOTE_FROM_TARGET[target.quiz ?? 'auto']], formats: [...WORKBOOK_FORMATS], offBooks: [] } : null));
   const [workbookScroll, setWorkbookScroll] = useState<ScrollCommand>(() => ({ unitId: target.nodeId ?? null, nonce: 0 }));
   const [workbookUnitId, setWorkbookUnitId] = useState<Id | null>(null);
-  const workbookPane = useRef<HTMLElement>(null);
+  const workbookPane = useRef<HTMLElement | null>(null);
+  // 펜툴이 문제집 글에도 칠하려면 칸 자체가 필요하다 (ref는 바뀌어도 다시 그리지 않으니 state로도 둔다)
+  const [workbookEl, setWorkbookEl] = useState<HTMLElement | null>(null);
+  const setWorkbookPane = useCallback((el: HTMLElement | null) => { workbookPane.current = el; setWorkbookEl(el); }, []);
   const workbookSpot = useRef<{ top: number; focus: HTMLElement | null } | null>(null);
   const [workbookReview, setWorkbookReview] = useState<{ blockId?: Id } | null>(null);
   // 개념은 늘 과목 전체. 들어오면 골라 온 곳(없으면 마지막으로 읽던 단원)으로 스크롤한다
@@ -271,7 +281,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
 
   const reading = !split && !notes && tree.length > 0;
   const toolsShown = !split && (!phone || !tocOpen);
-  const penShown = reading && toolsShown && !settingsOpen;
+  // 펜툴은 개념과 📒 문제집 어디서나 (2026-11-30)
+  const penShown = (reading || (!!notes && !split && tree.length > 0)) && toolsShown && !settingsOpen;
 
   const help = () => { setSettingsOpen(false); endCello(); exitNotes(); leave(); setTouring(true); };
   const settingsPanel = (
@@ -349,7 +360,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const readingProps = { snap, units: readUnits, title: snap.subject.name, mastery, urls, onActiveUnit } as const;
 
   return (
-    <SubjectViewContext.Provider value={{ canEdit, showNotes, setShowNotes: pickNotes, voice, showSources, blankUnits, readOnly: false }}>
+    <SubjectViewContext.Provider value={{ canEdit, showNotes, setShowNotes: pickNotes, voice, showSources, blankUnits, readOnly: false, mine }}>
     {/* 셀로판지 판 색: 핵심어 글자(--cello-ink) · 판(--cello-film) · 판 가장자리 (tokens.css) */}
     <div className="subject"
       style={{ '--text-scale': textScale, ...(celloOn && { '--cello-ink': `var(--cello-${celloColor})`, '--cello-film': `var(--cello-${celloColor}-film)`, '--cello-edge': `var(--cello-${celloColor}-edge)` }) } as CSSProperties}>
@@ -376,12 +387,12 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
             <Reading {...readingProps} highlightBlockIds={shownBlockIds} activeUnitId={activeUnit?.id ?? null}
               scrollCmd={scrollCmd}
               listenHost={reading && toolsShown ? listenHost : null} listen={{ stopN: listenStop }}
-              penHost={penShown ? penHost : null}
+              penHost={penShown ? penHost : null} penExtra={workbookEl} penNoNote={notesList}
               scopeKey={snap.subject.id} scopeId={null} />
           )}
         </main>
         {celloOn && <Cello pane={conceptEl} phone={phone} color={celloColor} onColor={pickCelloColor} onExit={endCello} />}
-        {notes && <section ref={workbookPane} className={`col col-2 col-scroll notes-pane ${!notesList ? 'away' : ''}`} inert={!notesList || undefined} aria-label="문제집">
+        {notes && <section ref={setWorkbookPane} className={`col col-2 col-scroll notes-pane ${!notesList ? 'away' : ''}`} inert={!notesList || undefined} aria-label="문제집">
           <Workbook snap={snap} units={readUnits} title={snap.subject.name} me={me} books={books} pick={notes} urls={urls}
             active={notesList} scrollCmd={workbookScroll} onActiveUnit={setWorkbookUnitId} onLook={reviewWorkbookConcept}
             onMake={() => {

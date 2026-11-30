@@ -230,12 +230,29 @@ describe("자기 기록", () => {
     const mark = await records.addMark(PUB, { block_id: "88888888-8888-4888-8888-888888888888", quote: "세포", occurrence: 0, style: "highlight", color: "yellow", user_id: OTHER }, viewer);
     expect(mark).toMatchObject({ user_id: USER, subject_id: PUB });
   });
-  test("펜: 펫쌤 설명에는 못 쓰고, 친구는 관리자가 펜을 켠 과목에서만", async () => {
+  test("펜: 펫쌤 설명·문제 글에도 쓰고(그 과목 것만), 친구는 관리자가 펜을 켠 과목에서만", async () => {
     const mark = { quote: "세포", occurrence: 0, style: "highlight", color: "yellow" };
-    await expect(records.addMark(PUB, { ...mark, block_id: "77777777-7777-4777-8777-777777777777" }, viewer)).rejects.toMatchObject({ statusCode: 403 });
+    await expect(records.addMark(PUB, { ...mark, block_id: "77777777-7777-4777-8777-777777777777" }, viewer)).resolves.toMatchObject({ user_id: USER });
+    tables.quizzes!.push({ id: PUB_QUIZ, subject_id: PUB });
+    await expect(records.addMark(PUB, { ...mark, quiz_id: PUB_QUIZ, quiz_part: "c2" }, viewer)).resolves.toMatchObject({ quiz_id: PUB_QUIZ, quiz_part: "c2" });
+    await expect(records.addMark(PUB, { ...mark, quiz_id: PUB_QUIZ, quiz_part: "z9" }, viewer)).rejects.toMatchObject({ statusCode: 400 });
+    await expect(records.addMark(PUB, { ...mark, quiz_id: QUIZ, quiz_part: "q" }, viewer)).rejects.toMatchObject({ statusCode: 404 }); // 다른 과목 문제
     tables.subjects![0]!.pen_enabled = false;
     await expect(records.addMark(PUB, { ...mark, block_id: "88888888-8888-4888-8888-888888888888" }, viewer)).rejects.toMatchObject({ statusCode: 403 });
     await expect(records.addMark(PUB, { ...mark, block_id: "88888888-8888-4888-8888-888888888888" }, admin)).resolves.toMatchObject({ user_id: ADMIN });
+  });
+  test("내 화면 글: 그 과목 블록·노드만, 다시 저장하면 덮어쓰고, 원래대로는 내 것만 지운다", async () => {
+    tables.user_text_edits = [];
+    tables.nodes![0]!.id = "66666666-6666-4666-8666-666666666666";
+    const block = "88888888-8888-4888-8888-888888888888";
+    await expect(records.saveTextEdit(PUB, { block_id: block, text: "내 개념", user_id: OTHER }, viewer)).resolves.toMatchObject({ user_id: USER, block_id: block, text: "내 개념" });
+    await records.saveTextEdit(PUB, { block_id: block, text: "또 고침" }, viewer);
+    expect(tables.user_text_edits.filter((e) => e.block_id === block)).toHaveLength(1);
+    expect(tables.user_text_edits[0]).toMatchObject({ text: "또 고침" });
+    await expect(records.saveTextEdit(PUB, { node_id: "66666666-6666-4666-8666-666666666666", text: "  " }, viewer)).rejects.toMatchObject({ statusCode: 400 });
+    await expect(records.saveTextEdit(PRIV, { block_id: block, text: "x" }, viewer)).rejects.toMatchObject({ statusCode: 404 }); // 못 읽는 과목
+    await records.deleteTextEdit(PUB, { block_id: block }, viewer);
+    expect(tables.user_text_edits).toHaveLength(0);
   });
   test("비공개 과목의 문제에는 풀이를 못 남긴다", async () => {
     await expect(records.addAttempt({ quiz_id: QUIZ, solve_id: SOLVE, selected_choice: 1, is_correct: true, content_hash: "h" }, viewer)).rejects.toMatchObject({ statusCode: 404 });

@@ -327,17 +327,37 @@ export type QuizUserState = {
  *  글이 고쳐져도 같은 문구가 남아 있으면 다시 칠하고, 사라지면 조용히 안 보인다. */
 export type MarkStyle = 'highlight' | 'underline';
 export type MarkColor = 'yellow' | 'green' | 'blue' | 'pink';
+/** 문제 글 안 펜 자리: q = 질문, e = 전체 해설, c<n> = n번(0부터) 선지 글, x<n> = n번 선지 해설 */
+export type QuizPart = 'q' | 'e' | `c${number}` | `x${number}`;
 export type TextMark = {
   id: Id;
   userId: Id;
   subjectId: Id;
-  blockId: Id;
+  /** 개념 글(블록)에 칠했으면 blockId, 문제 글에 칠했으면 quizId + quizPart — 둘 중 하나만 있다 */
+  blockId?: Id;
+  quizId?: Id;
+  quizPart?: QuizPart;
   quote: string;
   occurrence: number;
   style: MarkStyle;
   color: MarkColor;
   createdAt: IsoDateTime;
 };
+
+/** 내 화면 글: 남의 과목 글을 나만 고쳐 본다 (user_text_edits). 사용자 기록이라 콘텐츠(리비전)와 섞지 않는다.
+ *  블록 글(blockId → markdown) 또는 목차 이름(nodeId → label) 중 하나. 원래 글이 바뀌어도 내 것이 그대로 보인다.
+ *  과목 주인은 ✏️로 공식 글(리비전)을 고치고 이 표를 쓰지 않는다 */
+export type TextEdit = {
+  id: Id;
+  userId: Id;
+  subjectId: Id;
+  blockId?: Id;
+  nodeId?: Id;
+  text: string;
+  updatedAt: IsoDateTime;
+};
+/** 고칠 자리 하나 */
+export type TextEditTarget = { blockId: Id; nodeId?: never } | { nodeId: Id; blockId?: never };
 
 /** 내 포스트잇 = 개인 메모. 사용자 기록이라 콘텐츠(블록)와 섞지 않는다 — 다른 사람에게 안 보인다 (user_notes) */
 export type UserNote = {

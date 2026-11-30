@@ -623,7 +623,8 @@ test.describe('개념 펜툴', () => {
   const count = (page: Page, name: string) => page.evaluate((key) => CSS.highlights.get(key)?.size ?? 0, name);
   const tapAt = (page: Page, mobile: boolean, x: number, y: number) => mobile ? page.touchscreen.tap(x, y) : page.mouse.click(x, y);
 
-  test('기본 개념 화면에서만 펜툴을 표시하고 작동시킨다', async ({ page, isMobile }) => {
+  // 펜툴은 개념과 📒 문제집 어디서나 (2026-11-30). 문제집에선 포스트잇 도구만 잠긴다 — 포스트잇은 개념에만 붙는다
+  test('개념과 문제집 어디서나 펜툴을 표시하고, 포스트잇은 개념에서만', async ({ page, isMobile }) => {
     await openSubject(page);
     const toolbar = pen(page);
     const reading = page.locator('main.col-2 .read');
@@ -632,11 +633,13 @@ test.describe('개념 펜툴', () => {
     await expect(reading).toHaveAttribute('data-pen-mode', 'note');
 
     await openWorkbook(page);
-    await expect(toolbar).toHaveCount(0);
+    await expect(toolbar).toBeVisible();
+    await expect(toolbar.getByRole('button', { name: '포스트잇', exact: true })).toBeDisabled();
     await expect(reading).not.toHaveAttribute('data-pen-mode');
     await expect(page.locator('.pen-cursor')).toHaveCount(0);
     await viewToggle(page).click();
     await expect(toolbar).toBeVisible();
+    await expect(reading).toHaveAttribute('data-pen-mode', 'note');
   });
 
   test('색을 골라 밑줄과 형광펜을 끌어 칠하고 지운다', async ({ page, isMobile }) => {
