@@ -4,12 +4,12 @@ import { BookOpen, Headphones, Home, RotateCw } from 'lucide-react';
 import type { QuizFilter, SubjectScreenProps } from '../../app/contracts';
 import { ancestorsOf, buildTree, computeMastery, currentExam, findNode, quizBlockIds, quizScopeTree, unitsInScope, withExamQuizzes } from '../../core';
 import { useAssetUrls, useData, useSubjectSnapshot } from '../../data/DataProvider';
-import { isPetVoice, QUIZ_FORMAT_LABEL, type Id, type PetVoice, type Quiz, type TreeNode } from '../../types/schema';
+import { isPetVoice, type Id, type PetVoice, type Quiz, type TreeNode } from '../../types/schema';
 import { Button } from '../../ui';
 import { MagicSkeleton, SubjectSkeleton } from './SubjectSkeleton';
-import { Workbook, WorkbookFilterButtons } from './quiz/Workbook';
+import { Workbook } from './quiz/Workbook';
 import { quizOrder } from './quiz/quizOrder';
-import { toggleWorkbookFilter, WORKBOOK_RESULTS, workbookOrder, workbookResults, type WorkbookResult } from './quiz/workbookOrder';
+import { toggleWorkbookBook, toggleWorkbookFilter, WORKBOOK_RESULTS, workbookOrder, workbookView, type WorkbookBook, type WorkbookResult } from './quiz/workbookOrder';
 import { NotesPick } from './quiz/NotesPick';
 import { MyQuizMaker } from './quiz/MyQuizMaker';
 import { PeekDots, QuizPanel, type Peek } from './quiz/QuizPanel';
@@ -45,9 +45,10 @@ type ResumeConfig = Pick<QuizRun, 'format' | 'scopeIds' | 'book' | 'bucket' | 'o
 type NotesRun = { from: 'notes'; ids: Id[]; openBook: boolean; progress?: ResumeConfig };
 type Run = QuizRun | NotesRun;
 /** 개념 옆 칸: 없음(개념이 넓게) / 문제 패널 · 📒 범위 판 · 빈칸 판(떠 있는 판) / 내 문제 만들기 · 풀기(개념과 반반) */
-type Side = { kind: 'none' } | { kind: 'pick'; format: RailFormat } | { kind: 'make'; format: RailFormat } | { kind: 'notes' } | { kind: 'solve'; run: Run; visit: number };
+type Side = { kind: 'none' } | { kind: 'pick'; format: RailFormat } | { kind: 'make'; format: RailFormat | null; scopeIds?: Id[] } | { kind: 'notes' } | { kind: 'solve'; run: Run; visit: number };
 const NONE: Side = { kind: 'none' };
-type Notes = { scopeIds: Id[]; results: WorkbookResult[]; formats: RailFormat[] };
+/** 📒 맨 위 세 줄에서 고른 것: 유형 · 문제집(끈 것만) · 상태 */
+type Notes = { scopeIds: Id[]; results: WorkbookResult[]; formats: RailFormat[]; offBooks: string[] };
 /** 홈 바로가기의 묶음 → 📒 거르기 */
 const NOTE_FROM_TARGET: Record<QuizFilter, readonly WorkbookResult[]> = {
   auto: WORKBOOK_RESULTS, unsolved: ['unsolved'], wrong: ['wrong'], bookmarked: ['bookmarked'], all: WORKBOOK_RESULTS,
@@ -107,7 +108,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   // 관리 화면 🪄에서 넣은 파일 처리가 아직 돌고 있으면 1열 아래에 진행 상황을 보여 준다
   const uploads = useUploads(target.subjectId).filter((j) => j.status === 'waiting' || j.status === 'reading' || j.status === 'saving');
   // 📒 오답노트 목록 (없으면 개념). 홈 바로가기(view · quiz)로 바로 열 수도 있다 — 범위는 골라 온 곳, 없으면 과목 전체
-  const [notes, setNotes] = useState<Notes | null>(() => (target.view === 'notes' || target.quiz ? { scopeIds: target.nodeId ? [target.nodeId] : [], results: [...NOTE_FROM_TARGET[target.quiz ?? 'auto']], formats: [...RAIL_FORMATS] } : null));
+  const [notes, setNotes] = useState<Notes | null>(() => (target.view === 'notes' || target.quiz ? { scopeIds: target.nodeId ? [target.nodeId] : [], results: [...NOTE_FROM_TARGET[target.quiz ?? 'auto']], formats: [...RAIL_FORMATS], offBooks: [] } : null));
   const [notesPick, setNotesPick] = useState(() => loadNotesScope(target.subjectId));
   // 📒 풀이 방식: 고른 적 없으면 null = 다가오는 시험 설정을 따른다
   const [notesBook, setNotesBook] = useState(() => loadNotesOpenBook(target.subjectId));
@@ -349,9 +350,10 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const notesValue = notesPick ?? scopeOr(notes?.scopeIds);
   const notesUnits = notes ? unitsInScope(quizTree, notes.scopeIds.filter((id) => nodeIds.has(id)).length ? notes.scopeIds : undefined) : [];
   const notesFormat = notes?.formats.length === 1 ? notes.formats[0] : undefined;
+  // 📒 풀기 범위 판의 문제 수 — 목록 맨 위 세 줄(유형 · 문제집 · 상태)을 그대로 적용한다
   const scopedQuestions = picking && side.kind === 'notes' && notes && notesValue.length
-    ? workbookResults(workbookOrder(snap, unitsInScope(quizTree, notesValue), notes.formats), snap.attempts,
-      new Set(snap.quizStates.filter((state) => state.bookmarked).map((state) => state.quizId)), notes.results)
+    ? workbookView(workbookOrder(snap, unitsInScope(quizTree, notesValue), RAIL_FORMATS), snap.attempts,
+      new Set(snap.quizStates.filter((state) => state.bookmarked).map((state) => state.quizId)), books, notes).shown
     : [];
 
   const solvingClosedBook = side.kind === 'solve' && !solveOpenBook;
@@ -413,6 +415,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     const ids = shuffle ? quizOrder(snap, scopedQuestions, true) : scopedQuestions.map((q) => q.id);
     solveNotes(ids, { format: first.format, scopeIds: notesValue, book: books.byQuiz.get(first.id) ?? 'official', bucket: 'all', openBook: notesOpenBook });
   };
+  // 유형 하나일 때 예전 문제 고르기(＋ 내 문제 만들기가 있는 곳)로
   const pickNotesBookSet = (format: RailFormat) => {
     exitNotes();
     setPickScope(notesValue);
@@ -464,10 +467,12 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
 
   const sidePanel = (() => {
     if (side.kind === 'make') {
-      const ids = pickValue(side.format).scopeIds;
+      // 📒 문제집 줄의 ＋에서 왔으면 그 범위 · 닫으면 목록으로, 아니면 문제 고르기의 범위 · 닫으면 문제 고르기로
+      const { format, scopeIds } = side;
+      const ids = scopeIds ?? (format ? pickValue(format).scopeIds : []);
       const units = unitsInScope(quizTree, ids);
-      return <MyQuizMaker key={ids.join()} snap={snap} units={units} scopeTitle={scopeName(tree, ids, snap.subject.name)} format={side.format}
-        onClose={() => setSide({ kind: 'pick', format: side.format })} />;
+      return <MyQuizMaker key={ids.join()} snap={snap} units={units} scopeTitle={scopeName(tree, ids, snap.subject.name)} format={format}
+        onClose={() => setSide(scopeIds || !format ? NONE : { kind: 'pick', format })} />;
     }
     if (side.kind === 'pick') {
       const f = side.format;
@@ -509,12 +514,14 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     stopListen();
     notesSpot.current = conceptPane()?.scrollTop ?? null;
     leave();
-    setNotes({ scopeIds: [], results: [...WORKBOOK_RESULTS], formats: [...RAIL_FORMATS] });
+    setNotes({ scopeIds: [], results: [...WORKBOOK_RESULTS], formats: [...RAIL_FORMATS], offBooks: [] });
   };
   const toggleNotesFormat = (format: RailFormat) => setNotes((current) => current
     ? { ...current, formats: toggleWorkbookFilter(RAIL_FORMATS, current.formats, format) } : current);
   const toggleNotesResult = (result: WorkbookResult) => setNotes((current) => current
     ? { ...current, results: toggleWorkbookFilter(WORKBOOK_RESULTS, current.results, result) } : current);
+  const toggleNotesBook = (id: string, visible: WorkbookBook[]) => setNotes((current) => current
+    ? { ...current, offBooks: toggleWorkbookBook(visible, current.offBooks, id) } : current);
   const viewToggle = <button type="button" data-tour="notes" className="study-view-toggle" aria-label="개념과 오답노트 전환"
     aria-pressed={!!notes} title={notes ? '개념으로 돌아가기' : '오답노트 열기'} onClick={toggleNotes}>
     <img src={notes ? '/icons/books-wrong.svg' : '/icons/books-concept.svg'} alt="" />
@@ -609,7 +616,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
         {/* 📒 오답노트 목록: 개념 칸 자리. 풀이를 열면 감춰 두었다가(스크롤 그대로) ×로 돌아온다 */}
         {notes && <section className={`col col-2 col-scroll notes-pane ${!notesList ? 'away' : ''}`} inert={!notesList || undefined} aria-label="오답노트">
           <Workbook snap={snap} units={notesUnits} title={scopeName(tree, notes.scopeIds.length ? notes.scopeIds : tree.map((n) => n.id), snap.subject.name)} me={me}
-            formats={notes.formats} results={notes.results} onResult={toggleNotesResult} onSolve={solveNotes} onPickScope={openNotesPick} />
+            books={books} pick={notes} onMake={() => { stopListen(); setSide({ kind: 'make', format: notes.formats.length === 1 ? notes.formats[0]! : null, scopeIds: notesValue }); }}
+            onFormat={toggleNotesFormat} onBook={toggleNotesBook} onResult={toggleNotesResult} onSolve={solveNotes} onPickScope={openNotesPick} />
         </section>}
         {toolsShown && !settingsOpen && latest && <div className="resume-corner">
           <ResumeFloat subjectId={snap.subject.id} format={latest.f} quizId={latest.r.quizId} where={scopeName(tree, latest.r.scopeIds, snap.subject.name)}
@@ -617,8 +625,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
         </div>}
         {toolsShown && <div className="float-corner" role="group" aria-label={notes ? '오답노트 도구' : '개념 도구'}>
           {phone && penShown && <div className="phone-pen-slot" ref={setPenHost} />}
-          {notes ? <WorkbookFilterButtons group="문제 유형" className="workbook-formats" options={RAIL_FORMATS}
-            selected={notes.formats} onToggle={toggleNotesFormat} labels={QUIZ_FORMAT_LABEL} /> : <>
+          {/* 📒 거르기는 목록 맨 위에 있다 — 여기엔 개념 도구만 */}
+          {!notes && <>
             {reading && showNotes && <span className="study-listen-slot" ref={setListenHost} />}
             {reading && !showNotes && <button type="button" className="listen-main" disabled aria-label="듣기" title="설정에서 펫쌤을 켜면 들을 수 있어요"><Headphones size={20} aria-hidden /></button>}
             {reading && <button type="button" data-tour="cello" className={`listen-main ${cello ? 'on' : ''}`} aria-label="셀로판지"

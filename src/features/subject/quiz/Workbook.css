@@ -2,9 +2,19 @@
 .wb { max-width: min(var(--col2-max), 100%); margin: 0 auto; display: grid; gap: var(--space-4); padding-bottom: 30vh; }
 .wb-head { display: flex; align-items: center; gap: var(--space-2); }
 .wb-title { margin: 0 auto 0 0; font-size: var(--text-xl); }
-/* 위쪽 가운데에서 결과를 고르고 범위 선택을 연다. */
-.wb-bar { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-2); }
-.wb-all { display: inline-flex; align-items: center; gap: var(--space-1); }
+/* 맨 위 세 줄: [이름 | 버튼들 | (첫 줄만) N문제 풀기]. 이름 칸 폭을 맞춰 버튼들이 같은 세로줄에서 시작한다 */
+.wb-bar { display: grid; gap: var(--space-2); }
+.wb-line { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.wb-line-name { flex: none; width: calc(var(--space-8) + var(--space-4)); font-size: var(--text-sm); font-weight: 700; color: var(--color-text-muted); }
+.wb-line .workbook-filters { flex-wrap: wrap; min-width: 0; }
+.wb-all { display: inline-flex; align-items: center; gap: var(--space-1); margin-left: auto; flex: none; font-variant-numeric: tabular-nums; }
+.workbook-filters .cnt { font-weight: 400; font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
+.workbook-filters button[aria-pressed='true'] .cnt { color: inherit; }
+/* 문제집 줄 맨 뒤 ＋ — 문제집 수만큼 줄이 늘고 넘치면 같이 다음 줄로 */
+.workbook-filters .wb-make { display: grid; place-items: center; min-height: calc(var(--space-6) + var(--space-5)); padding-inline: var(--space-2); border: 0; border-radius: var(--radius-lg); background: var(--color-surface); color: var(--color-text-muted); box-shadow: var(--shadow-floating); cursor: pointer; }
+.workbook-filters .wb-make:hover { color: var(--color-accent); background: var(--color-accent-soft); }
+/* 꺼져 있고 0문제면 눌러 보기 전에 비었다는 걸 알게 흐리게 */
+.workbook-filters button.empty { opacity: .45; }
 
 .wb-unit h2 { margin: 0 0 var(--space-2); font-size: var(--text-sm); color: var(--color-text-muted); font-weight: 700; }
 .wb-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-half); }
@@ -23,5 +33,9 @@
 .wb-mine-acts button { padding: 0 var(--space-2); border: 0; border-radius: var(--radius-pill); background: var(--color-surface); color: inherit; font: inherit; cursor: pointer; }
 .wb-mine-acts button:hover { background: var(--color-accent-soft); }
 @media (max-width: 760px) {
+  /* 폰: 이름은 위, 버튼은 아래 한 줄 — 풀기 버튼은 맨 위 줄 오른쪽 */
+  .wb-line { flex-wrap: wrap; row-gap: var(--space-1); }
+  .wb-line-name { width: auto; }
+  .wb-line .workbook-filters { order: 1; flex-basis: 100%; }
   .wb-row { grid-template-columns: minmax(var(--space-6), auto) minmax(0, 1fr) auto auto; padding: var(--space-2); }
 }

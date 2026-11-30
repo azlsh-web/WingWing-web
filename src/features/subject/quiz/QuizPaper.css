@@ -74,6 +74,8 @@
   grid-area: 1 / 1 / 2 / -1;
   width: min(100%, var(--col2-max));
   min-height: 0;
+  /* 풀이 카드는 안에서 스크롤하지만 시험지는 이 칸이 스크롤한다 (.col-3.solve-full의 overflow: hidden을 덮는다) */
+  overflow-y: auto;
   justify-self: center;
   padding: var(--space-4) var(--space-3);
   background: none;
