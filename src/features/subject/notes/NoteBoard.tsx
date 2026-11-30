@@ -8,8 +8,8 @@ import type { ContentBlock, Id, MarkColor, NoteAnchor, NotePlace, SubjectSnapsho
 import { useToast } from '../../../ui';
 import { DraftCard, LegacyCard, MyNoteCard, type CardPlace } from './Postits';
 import { DRAFT_ID, bringNoteToFront, patchNoteDraft, placeNotes, toggleNotes, useNoteDraft, useNoteEditing, useNoteFront, useNoteHot, useNoteMotion, useNoteUi, type NotePosition, type NoteUi } from './noteStore';
-import { PIN_SIZE, cardWidth, cascadeCards, fitBox, fromPlace, spreadPins, toPlace, type Bounds, type Point, type UnitBox } from './noteLayout';
-import { measureUnits } from './noteUnits';
+import { PIN_SIZE, ROOM, cardWidth, cascadeCards, fitBox, fromPlace, spreadPins, toPlace, type Bounds, type Point, type UnitBox } from './noteLayout';
+import { local, measureUnits, zoomOf } from './noteUnits';
 import { anchorRange, clampPin } from './noteTap';
 import { useSubjectView } from './view';
 import { NotePin } from './NotePin';
@@ -26,7 +26,7 @@ type Box = [left: number, top: number, right: number, bottom: number];
  */
 type Spot = { pin: string; placed: boolean; marks: Box[]; /** 예전 버전이 이 기기에 적은 자리에서 왔다 → 서버 place로 옮길 것 */ local?: boolean };
 /** points[pin] = P: 접힌 아이콘의 왼쪽 위 = 펼친 종이의 왼쪽 위 (noteLayout 머리말). units: 놓은 자리 ↔ P 바꾸기용 */
-type Layout = { bounds: Bounds; units: UnitBox[]; spots: Record<string, Spot>; points: Record<string, Point>; draft?: Spot };
+type Layout = { bounds: Bounds; /** 화면 16px을 본문 px로 (ROOM / 글자 배율) */ room: number; units: UnitBox[]; spots: Record<string, Spot>; points: Record<string, Point>; draft?: Spot };
 /** place = 놓은 자리(서버, 또는 예전 관리자 포스트잇은 이 기기). position·pinOffset = 예전 버전이 이 기기에 적은 것 */
 type NoteLocation = { id: string; nodeId?: Id; anchor?: NoteAnchor; place?: NotePlace; position?: NotePosition; pinOffset?: NoteUi['pinOffset'] };
 
@@ -58,25 +58,29 @@ function firstCharRect(el: Element): DOMRect | null {
 
 /**
  * 포스트잇이 들어갈 칸 (본문 층 좌표): 가로는 개념 칸의 보이는 폭(본문 밖 여백 포함), 세로는 개념 칸 맨 위 ~ 본문 끝.
+ * 오른쪽 끝은 칸의 바깥 테두리 안쪽 — 스크롤바는 평소 안 보이는데(tokens.css) 자리만 차지해서, clientWidth로 재면 오른쪽만 그만큼 더 띄워졌다(사용자).
  * 스크롤한 만큼을 되돌려 재서, 스크롤해도 칸은 본문 좌표에서 그대로다(포스트잇이 본문과 같이 움직인다).
  */
-function boundsOf(el: HTMLElement, base: DOMRect): Bounds {
+function boundsOf(el: HTMLElement, base: DOMRect, z: number): Bounds {
   const pane = el.closest<HTMLElement>('.col-2');
-  if (!pane) return { left: 0, top: 0, right: base.width, bottom: base.height };
+  if (!pane) return { left: 0, top: 0, right: base.width / z, bottom: base.height / z };
   const r = pane.getBoundingClientRect();
-  const left = r.left + pane.clientLeft - base.left - pane.scrollLeft;
-  const top = r.top + pane.clientTop - base.top - pane.scrollTop;
-  return { left, top, right: left + pane.clientWidth, bottom: base.height };
+  // 개념 칸은 확대되지 않고 그 안 본문만 확대된다 — 칸 가장자리(화면 px)를 본문 px로 바꾼다
+  const left = (r.left + pane.clientLeft - base.left - pane.scrollLeft) / z;
+  const top = (r.top + pane.clientTop - base.top - pane.scrollTop) / z;
+  const right = (r.right - parseFloat(getComputedStyle(pane).borderRightWidth || '0') - base.left - pane.scrollLeft) / z;
+  return { left, top, right, bottom: base.height / z };
 }
 
 function measure(el: HTMLElement, items: NoteLocation[], draft: NoteLocation | null): Layout {
   const base = el.getBoundingClientRect();
-  const bounds = boundsOf(el, base);
-  const units = measureUnits(el, base);
+  const z = zoomOf(el);
+  const bounds = boundsOf(el, base, z);
+  const units = measureUnits(el, base, z);
   const points: Record<string, Point> = {};
   /** 예전 문구·단원 제목 포스트잇의 아이콘 가운데 (같은 줄끼리 비켜 놓은 뒤 P로 바꾼다) */
   const oldPins: Record<string, Point> = {};
-  const oldPinAt = (key: string, r: DOMRect) => { oldPins[key] ??= { x: r.left - base.left - 20, y: r.top - base.top - 1 }; };
+  const oldPinAt = (key: string, r: DOMRect) => { const rb = local(r, base, z); oldPins[key] ??= { x: rb.left - 20, y: rb.top - 1 }; };
   const at = (p: Point, local?: boolean): Spot => {
     const pin = `at:${Math.round(p.x)}:${Math.round(p.y)}`;
     points[pin] = p;
@@ -97,7 +101,7 @@ function measure(el: HTMLElement, items: NoteLocation[], draft: NoteLocation | n
       if (r) {
         const key = `q:${anchor.blockId}:${anchor.occurrence}:${anchor.quote}`;
         oldPinAt(key, r);
-        const marks = Array.from(rects!, (q): Box => [q.left - base.left, q.top - base.top, q.right - base.left, q.bottom - base.top]);
+        const marks = Array.from(rects!, (q): Box => { const qb = local(q, base, z); return [qb.left, qb.top, qb.right, qb.bottom]; });
         return { pin: key, placed: true, marks };
       }
     }
@@ -107,14 +111,15 @@ function measure(el: HTMLElement, items: NoteLocation[], draft: NoteLocation | n
     const key = `u:${nodeId}`;
     oldPinAt(key, r);
     const h = head.getBoundingClientRect();
-    return { pin: key, placed: false, marks: [[h.left - base.left, h.top - base.top, h.right - base.left, h.bottom - base.top]] };
+    const hb = local(h, base, z);
+    return { pin: key, placed: false, marks: [[hb.left, hb.top, hb.right, hb.bottom]] };
   };
   const spots: Record<string, Spot> = {};
   const all = draft ? [...items, draft] : items;
   for (const it of all) { const spot = placeOf(it); if (spot) spots[it.id] = spot; }
   const xs = spreadPins(Object.entries(oldPins).map(([key, p]) => ({ key, ...p })));
   for (const [key, p] of Object.entries(oldPins)) {
-    points[key] = { x: Math.round(clampPin(xs.get(key) ?? p.x, base.width) + 14 - HALF), y: Math.round(p.y + 7 - HALF) };
+    points[key] = { x: Math.round(clampPin(xs.get(key) ?? p.x, base.width / z) + 14 - HALF), y: Math.round(p.y + 7 - HALF) };
   }
   // 예전 버전에서 옮긴 거리(아이콘·종이): 밑줄은 원래 문구에 두고 자리만 옮긴다
   for (const { id, pinOffset, place } of all) {
@@ -125,7 +130,7 @@ function measure(el: HTMLElement, items: NoteLocation[], draft: NoteLocation | n
     points[pin] = { x: base.x + pinOffset.x, y: base.y + pinOffset.y };
     spots[id] = { ...spot, pin, local: true };
   }
-  return { bounds, units, spots, points, draft: spots[DRAFT_ID] };
+  return { bounds, room: ROOM / z, units, spots, points, draft: spots[DRAFT_ID] };
 }
 
 export function NoteBoard({ root, snap, urls }: { root: RefObject<HTMLElement | null>; snap: SubjectSnapshot; urls: Map<string, string> }) {
@@ -289,11 +294,11 @@ export function NoteBoard({ root, snap, urls }: { root: RefObject<HTMLElement | 
 
   /** 펼친 종이: 왼쪽 위 = P(여유 안으로 맞춘 자리). 끌면 여유 안에서만 움직이고, 놓은 왼쪽 위가 새 P */
   const placeFor = (id: string, spot: Spot, save: (at: Point) => void): CardPlace => {
-    const { points, bounds } = layout!;
+    const { points, bounds, room } = layout!;
     const p = points[spot.pin]!;
-    const width = cardWidth(CARD_W, bounds);
+    const width = cardWidth(CARD_W, bounds, room);
     const height = heights[id] ?? 80;
-    const shown = fitBox(p.x, stacked.get(id) ?? p.y, width, height, bounds);
+    const shown = fitBox(p.x, stacked.get(id) ?? p.y, width, height, bounds, room);
     // 누른 점 표시: 종이 왼쪽 위가 P에서 비켜났어도(넘쳐서 안으로 민 경우) 누른 점은 그대로 보여 준다
     const dot = { x: p.x - shown.x, y: p.y - shown.y };
     return {
@@ -301,10 +306,10 @@ export function NoteBoard({ root, snap, urls }: { root: RefObject<HTMLElement | 
       point: Math.abs(dot.y) < 0.5 && dot.x >= 0 && dot.x <= width ? dot.x : undefined,
       origin: `${Math.max(0, Math.min(width, dot.x))}px ${Math.max(0, dot.y)}px`,
       limitDrag: (dx, dy) => {
-        const at = fitBox(shown.x + dx, shown.y + dy, width, height, bounds);
+        const at = fitBox(shown.x + dx, shown.y + dy, width, height, bounds, room);
         return { x: at.x - shown.x, y: at.y - shown.y };
       },
-      onMove: (dx, dy) => save(fitBox(shown.x + dx, shown.y + dy, width, height, bounds)),
+      onMove: (dx, dy) => save(fitBox(shown.x + dx, shown.y + dy, width, height, bounds, room)),
     };
   };
 
@@ -339,9 +344,9 @@ export function NoteBoard({ root, snap, urls }: { root: RefObject<HTMLElement | 
         const ids = all.filter((id) => !ui[id]?.open);
         const p = layout.points[key];
         if (!p || !ids.length) return null;
-        const { bounds } = layout;
+        const { bounds, room } = layout;
         // 아이콘도 같은 여유 규칙: 아이콘 왼쪽 위 = P, 가장자리면 안쪽으로
-        const icon = fitBox(p.x, p.y, PIN_SIZE, PIN_SIZE, bounds);
+        const icon = fitBox(p.x, p.y, PIN_SIZE, PIN_SIZE, bounds, room);
         const colors: MarkColor[] = ids.map((id) => noteById.get(id)?.color ?? 'yellow');
         const names = ids.map(textOf).filter(Boolean);
         return (
@@ -354,11 +359,11 @@ export function NoteBoard({ root, snap, urls }: { root: RefObject<HTMLElement | 
               requestAnimationFrame(() => { setFocusId(first); });
             }}
             limitDrag={(dx, dy) => {
-              const at = fitBox(icon.x + dx, icon.y + dy, PIN_SIZE, PIN_SIZE, bounds);
+              const at = fitBox(icon.x + dx, icon.y + dy, PIN_SIZE, PIN_SIZE, bounds, room);
               return { x: at.x - icon.x, y: at.y - icon.y };
             }}
             onMove={(dx, dy) => {
-              if (dx || dy) saveAt(ids, fitBox(icon.x + dx, icon.y + dy, PIN_SIZE, PIN_SIZE, bounds));
+              if (dx || dy) saveAt(ids, fitBox(icon.x + dx, icon.y + dy, PIN_SIZE, PIN_SIZE, bounds, room));
             }} />
         );
       })}

@@ -23,7 +23,7 @@ export function Loading({ what, className = '', children }: {
   );
 }
 
-/** 회색 상자 하나 (빛이 지나간다). 숫자는 px, 글자는 그대로('60%') */
+/** 회색 상자 하나 (둘레를 혜성 테두리가 돈다). 숫자는 px, 글자는 그대로('60%') */
 export function Skel({ w, h = 14, round, className = '', style }: { w?: Size; h?: Size; round?: boolean; className?: string; style?: CSSProperties }) {
   return <span aria-hidden className={`ui-skel ${round ? 'round' : ''} ${className}`} style={{ width: px(w), height: px(h), ...style }} />;
 }
