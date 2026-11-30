@@ -6,7 +6,7 @@ import { CloseIcon } from './SolveIcons';
 import { useSolveFocus } from './useSolveFocus';
 import './NotesPick.css';
 
-export function NotesPick({ tree, value, onChange, count, openBook, onOpenBook, onStart, onClose, onBooks }: {
+export function NotesPick({ tree, value, onChange, count, openBook, onOpenBook, onStart, onClose }: {
   tree: TreeNode[];
   value: Id[];
   onChange: (ids: Id[]) => void;
@@ -15,7 +15,6 @@ export function NotesPick({ tree, value, onChange, count, openBook, onOpenBook, 
   onOpenBook: (openBook: boolean) => void;
   onStart: (shuffle: boolean) => void;
   onClose: () => void;
-  onBooks?: () => void;
 }) {
   const panel = useSolveFocus();
   const [shuffle, setShuffle] = useState(false);
@@ -33,7 +32,6 @@ export function NotesPick({ tree, value, onChange, count, openBook, onOpenBook, 
       <Button variant="primary" className="np-start" disabled={!value.length || !count} onClick={() => onStart(shuffle)}>
         {value.length ? `시작 · 문제 ${count}개` : '범위를 골라 주세요'}
       </Button>
-      {onBooks && <Button variant="ghost" disabled={!value.length} onClick={onBooks}>문제집 선택</Button>}
     </section>
   );
 }

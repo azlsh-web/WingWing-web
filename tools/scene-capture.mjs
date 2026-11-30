@@ -28,7 +28,7 @@ const js = async (code) => { const r = await cdp('Runtime.evaluate', { expressio
 const PC = { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false };
 const PHONE = { width: 390, height: 844, deviceScaleFactor: 2, mobile: true };
 
-// 공통 손놀림 — 2026-11-30 화면 기준(왼쪽 줄 ⌂ · ☰ · 펜툴 · ⚙ / 폰 아래 막대 ☰ · 보기 전환 = nav "학습 도구", 문제는 📒 → 풀기 → 범위 판 → 문제집 선택)
+// 공통 손놀림 — 2026-11-30 화면 기준(왼쪽 줄 ⌂ · ☰ · 펜툴 · ⚙ / 폰 아래 막대 ☰ · 보기 전환 = nav "학습 도구", 문제는 📒 맨 위 유형 · 문제집 · 상태 → N문제 풀기 → 범위 판 → 시작)
 const H = `
 const sl=(ms)=>new Promise(r=>setTimeout(r,ms));
 const q=(s)=>document.querySelector(s);
@@ -49,14 +49,13 @@ const paperPick=async(n,i)=>{ const li=qa('.quiz-paper-question')[n]; const bs=l
 const rail=(re)=>byLabel(re,q('nav[aria-label="학습 도구"]'));
 const openNotes=async()=>{ await click(q('.study-view-toggle[aria-pressed=false]'),900); };
 const openScope=async()=>{ await click(q('.wb-all'),900); };
-const onlyOx=async()=>{ for(const b of qa('.workbook-formats button[aria-pressed="true"]')) if(b.textContent.trim()!=='OX') await click(b,300); };
-// OX만 선택 → 범위 → 문제집 선택
-const toRange=async()=>{ await openNotes(); await onlyOx(); await openScope(); const panel=q('.np'); const all=byText('모두 선택','button',panel); if(all&&!all.disabled) await click(all,400); await click(byText('문제집 선택','button',panel),700); };
-const toBuckets=async()=>{ await toRange(); await click(q('.fp-next'),700); await click(q('.fp-book-btn'),800); }; // 첫 문제집(이름은 과목마다 — 'WingWing I' 등)
-const pickBucket=async(t)=>{ const bs=qa('[aria-label="도전"] button').filter(x=>!x.disabled); await click(bs.find(x=>x.textContent.trim().startsWith(t))||bs[0],900); };
-const dlg=()=>qa('[role="dialog"]').find(vis);
-const startPop=async()=>{ await click(byText('시작','button',dlg()),1500); };
-const solveNow=async(t='모두')=>{ await toBuckets(); await pickBucket(t); await startPop(); };
+// 📒 맨 위 유형 줄에서 OX만 (하나는 늘 켜져 있어야 하니 OX부터 켜고 나머지를 끈다)
+const fmts=()=>qa('[role="group"][aria-label="문제 유형"] button[aria-pressed]');
+const onlyOx=async()=>{ const ox=fmts().find((b)=>/^OX/.test(b.textContent.trim())); if(ox&&ox.getAttribute('aria-pressed')!=='true') await click(ox,300); for(const b of fmts()) if(b!==ox&&b.getAttribute('aria-pressed')==='true') await click(b,300); };
+// OX만 → N문제 풀기 → 범위 판(과목 전체)
+const toRange=async()=>{ await openNotes(); await onlyOx(); await openScope(); const panel=q('.np'); const all=byText('모두 선택','button',panel); if(all&&!all.disabled) await click(all,400); };
+const startScope=async()=>{ await click(q('.np-start'),1500); };
+const solveNow=async()=>{ await toRange(); await startScope(); };
 const answer=async(t='O')=>{ const bs=qa('.solve-choices button').filter(x=>!x.disabled); await click(bs.find(x=>x.textContent.trim().startsWith(t))||bs[0],900); };
 const next=async()=>{ const n=byText('다음 ›')||byText('다음'); if(n) await click(n,700); };
 const leave=async()=>{ await click(byLabel(/^나가기$/),1200); };
@@ -81,16 +80,14 @@ const scenes = [
   { id: 'f0-dial', q: '?viewer=1', steps: `await openSubject(); await openNotes();` },
   { id: 'f1-listen', q: '?viewer=1', pre: PET, steps: `await openSubject(); await click(q('.listen-main'),2200);` },
   { id: 'f2-toc', q: '?viewer=1', steps: `await openSubject(); await click(rail(/^목차/),900);` },
+  // 11-30: 예전 단계 화면(문제집 → 도전 → "도전!" 팝업)은 없어졌다 — 📒 맨 위에서 고르고 범위 판에서 시작
   { id: 'f3-range', q: '?viewer=1', steps: `await openSubject(); await toRange();` },
-  { id: 'f3-books', q: '?viewer=1', steps: `await openSubject(); await toRange(); await click(q('.fp-next'),900);` },
-  { id: 'f3-buckets', q: '?viewer=1', steps: `await openSubject(); await toBuckets();` },
-  { id: 'f3-ask', q: '?viewer=1', pre: PET, steps: `await openSubject(); await toBuckets(); await pickBucket('모두');` },
   { id: 'f4-again', q: '?viewer=1', steps: `await openSubject(); await solveNow(); await answer(); await leave();` },
   { id: 'f5-solve', q: '?viewer=1', pre: PET, steps: `await openSubject(); await solveNow();` },
   { id: 'f5-graded', q: '?viewer=1', pre: PET, steps: `await openSubject(); await solveNow(); await answer('X');` },
   { id: 'f5-peek', q: '?viewer=1', pre: PET, draw: true, steps: `await openSubject(); await solveNow(); await next(); await click(byLabel(/: 컨닝 \\(남은/),900);` },
   { id: 'f5-end', q: '?viewer=1', pre: PET, steps: `await openSubject(); await solveNow(); for(let i=0;i<14&&!q('.solve.is-end');i++){ await answer().catch(()=>{}); await sl(300); await next(); await sl(500); }` },
-  { id: 'f6-open', q: '?viewer=1', pre: PET, steps: `await openSubject(); await toBuckets(); await pickBucket('모두'); const sw=qa('[role="switch"]').find((x)=>vis(x)&&/풀이 방식/.test(x.getAttribute('aria-label')||'')); if(sw&&sw.getAttribute('aria-checked')!=='true') await click(sw,400); await startPop(); await next(); await sl(1200);` },
+  { id: 'f6-open', q: '?viewer=1', pre: PET, steps: `await openSubject(); await toRange(); const sw=qa('[role="switch"]').find((x)=>vis(x)&&/풀이 방식/.test(x.getAttribute('aria-label')||'')); if(sw&&sw.getAttribute('aria-checked')!=='true') await click(sw,400); await startScope(); await next(); await sl(1200);` },
   { id: 'f7-exit', q: '?viewer=1', pre: PET, steps: `await openSubject(); await solveNow(); await answer(); await next(); await leave();` },
   { id: 'f8-pick', q: '?viewer=1', steps: `await openSubject(); await click(byLabel(/^셀로판지$/),1000);` },
   { id: 'f8-cello', q: '?viewer=1', steps: `await openSubject(); await click(byLabel(/^셀로판지$/),900); await click(byLabel(/파랑/,q('.cello-panel')),500);` },

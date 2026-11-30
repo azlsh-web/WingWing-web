@@ -10,20 +10,22 @@ function quiz(id: string, day: number, authorId: string | undefined, blockIds: s
   };
 }
 
-describe('작성자와 개념별 생성 차수', () => {
-  it('서로 다른 개념의 첫 문제를 묶고 범위 안에서 생성 순으로 보여 준다', () => {
+describe('문제집 = 작성자 + 몇 번째 문제집(book)', () => {
+  it('작성자와 book으로 묶고 범위 안에서 생성 순으로 보여 준다', () => {
     const first = quiz('first', 2, 'a', ['concept']);
-    const second = quiz('second', 5, 'a', ['concept']);
+    const second = quiz('second', 5, 'a', ['concept'], { book: 2 });
     const friend = quiz('friend', 3, 'b', ['concept']);
     const anotherConcept = quiz('another', 4, 'a', ['another']);
     const official = quiz('official', 1, undefined, ['concept']);
-    const all = [second, anotherConcept, official, friend, first];
+    // 같은 개념에 문제가 여러 개여도 book이 같으면 한 문제집
+    const official2 = quiz('official2', 1, undefined, ['concept'], { format: 'mc3' });
+    const all = [second, anotherConcept, official, official2, friend, first];
     const books = buildQuizBooks(all, [{ id: 'a', nickname: '다온' }, { id: 'b', nickname: '바다' }]);
-    const buckets = { unsolved: [second, friend, anotherConcept], wrong: [first], correct: [official], bookmarked: [first] };
+    const buckets = { unsolved: [second, friend, anotherConcept], wrong: [first], correct: [official, official2], bookmarked: [first] };
     const visible = booksInScope(buckets, books);
 
     expect(visible.map(({ label, count }) => [label, count])).toEqual([
-      ['WingWing I', 1], ['다온 I', 2], ['바다 I', 1], ['다온 II', 1],
+      ['WingWing I', 2], ['다온 I', 2], ['바다 I', 1], ['다온 II', 1],
     ]);
     expect(pickedBook(visible, 'mine', 'a')).toBe(books.byQuiz.get(first.id));
     expect(pickedBook(visible, 'friends', 'a')).toBe(books.byQuiz.get(friend.id));
@@ -37,17 +39,17 @@ describe('작성자와 개념별 생성 차수', () => {
     expect(booksInScope({ ...buckets, unsolved: [second], wrong: [], correct: [] }, books)[0]?.label).toBe('다온 II');
   });
 
-  it('다른 유형의 차수는 따로 세고 대표 개념과 은퇴 기록을 반영한다', () => {
+  it('한 개념에 문제가 여럿이어도 book이 없으면 모두 I, 은퇴한 문제는 빼고, 이름에 공식 같은 글자는 없다', () => {
     const old = quiz('retired', 1, 'a', ['concept'], { retired: true });
     const grouped = quiz('grouped', 2, 'a', ['another', 'concept']);
     const threeChoices = quiz('mc3', 2, 'a', ['concept'], { format: 'mc3' });
     const latest = quiz('latest', 3, 'a', ['concept']);
-    const books = buildQuizBooks([latest, old, threeChoices, grouped], []);
+    const second = quiz('second', 4, undefined, ['concept'], { book: 2 });
+    const books = buildQuizBooks([latest, old, threeChoices, grouped, second], []);
     const label = (q: Quiz) => books.labels.get(books.byQuiz.get(q.id)!)?.label;
 
     expect(books.byQuiz.has(old.id)).toBe(false);
-    expect(label(grouped)).toBe('익명 I');
-    expect(label(threeChoices)).toBe('익명 I');
-    expect(label(latest)).toBe('익명 II');
+    expect([grouped, threeChoices, latest].map(label)).toEqual(['익명 I', '익명 I', '익명 I']);
+    expect(label(second)).toBe('WingWing II');
   });
 });

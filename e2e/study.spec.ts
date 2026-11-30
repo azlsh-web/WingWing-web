@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 
 /**
  * 사용자 행동 하나를 처음부터 끝까지 따라간다 (재설계 화면, 2026-11-27):
- * 홈 → 과목 → ☰ 목차로 옮겨 가기 → OX → 문제 고르기(① 범위 → ② 문제집 → ③ 도전 → 펫쌤 "도전!" 팝업) → 풀이 → 새로고침 뒤에도 기록 유지.
+ * 홈 → 과목 → ☰ 목차로 옮겨 가기 → 📒 맨 위 유형 · 문제집 · 상태 → N문제 풀기 → 범위 판 → 풀이 → 새로고침 뒤에도 기록 유지.
  * 🎧 듣기(개념 오른쪽 아래), 📒 오답노트(범위 판 → 목록 → ▶ 다 풀기), 빈칸도 확인한다.
  * 완료 기준: 화면에 보이는 것(문구·개수·기록)과 저장된 상태(새로고침 후)를 모두 확인한다.
  */
@@ -62,23 +62,33 @@ async function startScope(panel: Locator) {
 async function startWorkbookPractice(page: Page) {
   await startScope(await openPracticeScope(page));
 }
-async function openOxScope(page: Page, unit?: string) {
-  await openWorkbook(page);
-  const formats = page.getByRole('group', { name: '문제 유형' });
-  const ox = formats.getByRole('button', { name: /^OX \d+$/ });
-  if (await ox.getAttribute('aria-pressed') !== 'true') await ox.click();
-  for (const label of [/^3지 \d+$/, /^5지 \d+$/]) {
-    const type = formats.getByRole('button', { name: label });
-    if (await type.getAttribute('aria-pressed') === 'true') await type.click();
-  }
+/** 단추 줄에서 want에 맞는 것만 켠다 — 하나는 늘 켜져 있어야 하니 먼저 켜고 나중에 끈다 */
+async function pressOnly(group: Locator, want: RegExp[]) {
+  const buttons = group.locator('button[aria-pressed]');
+  const names = (await buttons.allTextContents()).map((t) => t.trim());
+  const hit = (n: string) => want.some((w) => w.test(n));
+  for (let i = 0; i < names.length; i++) if (hit(names[i]!) && await buttons.nth(i).getAttribute('aria-pressed') !== 'true') await buttons.nth(i).click();
+  for (let i = 0; i < names.length; i++) if (!hit(names[i]!) && await buttons.nth(i).getAttribute('aria-pressed') === 'true') await buttons.nth(i).click();
+}
+/**
+ * 📒 오답노트에서 유형(기본 OX만) · 상태(기본 셋 다)를 고르고 [N문제 풀기] → 범위 판(과목 전체)에서 시작한다.
+ * 목록에 보이던 문제 수를 돌려준다 — 풀이는 그 수만큼이다.
+ */
+async function startOx(page: Page, { openBook, shuffle = false, formats = [/^OX/], results = [/./] }: { openBook?: boolean; shuffle?: boolean; formats?: RegExp[]; results?: RegExp[] } = {}) {
+  const list = await openWorkbook(page);
+  await pressOnly(list.getByRole('group', { name: '문제 유형' }), formats);
+  await pressOnly(list.getByRole('group', { name: '풀이 상태' }), results);
   const panel = await openPracticeScope(page);
-  if (unit) {
-    const clear = panel.getByRole('button', { name: '모두 해제' });
-    if (await clear.isEnabled()) await clear.click();
-    await panel.getByRole('checkbox', { name: unit, exact: true }).check();
+  await pickAllScope(panel);
+  const n = Number((await panel.getByRole('button', { name: /^시작 · 문제/ }).textContent())?.match(/(\d+)개/)?.[1]);
+  if (openBook !== undefined) {
+    const sw = panel.getByRole('switch', { name: /^풀이 방식/ });
+    if (await sw.getAttribute('aria-checked') !== String(openBook)) await sw.click();
   }
-  await panel.getByRole('button', { name: '문제집 선택' }).click();
-  return page.getByRole('region', { name: 'OX 문제 고르기' });
+  const order = panel.getByRole('switch', { name: /^문제 순서/ });
+  if (await order.getAttribute('aria-checked') !== String(shuffle)) await order.click();
+  await panel.getByRole('button', { name: /^시작 · 문제/ }).click();
+  return n;
 }
 
 test('홈에서 과목을 열면 개념 본문이 보이고, ☰ 목차에 장이 있다', async ({ page }) => {
@@ -219,31 +229,13 @@ test('설정을 열어도 오른쪽 아래 단추는 같은 자리에 남는다'
   await expect(page.locator('.float-corner').getByRole('group', { name: '문제 유형' })).toHaveCount(0);
 });
 
-/** OX → ① 범위에서 과목 전체 선택 → ② WingWing 문제집 → ③ 도전 줄까지 */
-async function openOxBuckets(page: Page) {
-  const pick = await openOxScope(page);
-  await pickAllScope(pick);
-  await pick.getByRole('button', { name: '다음 · 문제 6개' }).click();
-  await pick.getByRole('button', { name: /^WingWing I\b/ }).click();
-  return pick;
-}
-/** 펫쌤 "도전!" 팝업에서 [시작] */
-async function startFromPopup(page: Page) {
-  await page.getByRole('dialog', { name: '도전!' }).getByRole('button', { name: '시작', exact: true }).click();
-}
-
 test('시험지에서 직접 고른 답과 상세 풀이에서 고른 답을 두 화면에서 확인할 수 있다', async ({ page, isMobile }) => {
   await openSubject(page, true);
-  const pick = await openOxBuckets(page);
-  await pick.getByRole('button', { name: /^모두\s*6$/ }).click();
-  const dialog = page.getByRole('dialog', { name: '도전!' });
-  const order = dialog.getByRole('switch', { name: /^문제 순서/ });
-  await expect(order).toHaveAttribute('aria-checked', 'false');
-  await order.click();
-  await expect(order).toHaveAttribute('aria-checked', 'true');
-  await startFromPopup(page);
+  // 샘플의 📒 OX는 2문제 — 무작위 순서로 시험지를 연다
+  const n = await startOx(page, { shuffle: true });
+  expect(n).toBeGreaterThanOrEqual(2);
   const paper = page.getByRole('region', { name: '시험지' });
-  await expect(paper.getByRole('button', { name: /번 문제 풀기/ })).toHaveCount(6);
+  await expect(paper.getByRole('button', { name: /번 문제 풀기/ })).toHaveCount(n);
   const second = paper.getByRole('button', { name: '2번 문제 풀기' });
   const choices = paper.getByRole('list', { name: '2번 문제 선지' });
   const paperO = choices.getByRole('button', { name: 'O', exact: true });
@@ -254,19 +246,19 @@ test('시험지에서 직접 고른 답과 상세 풀이에서 고른 답을 두
   await expect(paperX).toBeDisabled();
   await expect(paper.locator('.quiz-paper-result').nth(1)).toHaveText(/정답|오답/);
   await expect(paper).toBeVisible();
-  const otherChoices = paper.getByRole('list', { name: '3번 문제 선지' });
+  const otherChoices = paper.getByRole('list', { name: '1번 문제 선지' });
   await expect(otherChoices.getByRole('button', { name: 'X', exact: true })).toBeEnabled();
 
   await second.click();
-  await expect(page.locator('.solve-count')).toHaveText('2 / 6');
+  await expect(page.locator('.solve-count')).toHaveText(`2 / ${n}`);
   await expect(page.locator('.solve-choices button[aria-label="O"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.solve-choices button.is-hit')).toBeVisible();
   await page.getByRole('button', { name: '시험지로 돌아가기' }).click();
   await expect(second).toBeFocused();
   await expect(paperO).toHaveAttribute('aria-pressed', 'true');
 
-  await paper.getByRole('button', { name: '3번 문제 풀기' }).click();
-  await expect(page.locator('.solve-count')).toHaveText('3 / 6');
+  await paper.getByRole('button', { name: '1번 문제 풀기' }).click();
+  await expect(page.locator('.solve-count')).toHaveText(`1 / ${n}`);
   await page.getByRole('button', { name: 'X', exact: true }).click();
   await page.getByRole('button', { name: '시험지로 돌아가기' }).click();
   await expect(otherChoices.getByRole('button', { name: 'X', exact: true })).toHaveAttribute('aria-pressed', 'true');
@@ -282,10 +274,9 @@ test('시험지에서 직접 고른 답과 상세 풀이에서 고른 답을 두
   await page.keyboard.press('Escape');
   await expect(mode).toHaveCount(0);
   if (isMobile && await page.locator('.toc-open').count()) await rail(page).getByRole('button', { name: '목차' }).click();
-  const next = await openOxBuckets(page);
-  await next.getByRole('button', { name: /^모두\s*6$/ }).click();
-  await startFromPopup(page);
-  await expect(page.locator('.solve-count')).toHaveText('1 / 6');
+  // 방금 맞힌 문제는 📒에서 빠지니 유형을 다 켜고 다시 시작한다 — 이번엔 카드
+  const next = await startOx(page, { formats: [/./] });
+  await expect(page.locator('.solve-count')).toHaveText(`1 / ${next}`);
   await expect(paper).toHaveCount(0);
 });
 
@@ -296,21 +287,18 @@ test('문제 범위는 현재 개념으로 다시 열리고 오픈북에서 목�
   const name = '1.1.2 셸과 터미널';
   await tocButton.click();
   await toc.getByRole('button', { name, exact: true }).click();
-  const pick = await openOxScope(page, name);
+  // 풀기 범위 판은 지금 읽던 장으로 열린다
+  if (isMobile && await toc.isVisible()) await tocButton.click();
+  const pick = await openPracticeScope(page);
   await expect(pick.getByRole('checkbox', { name, exact: true })).toBeChecked();
-  await expect(pick.getByRole('button', { name: '다음 · 문제 1개' })).toBeVisible();
   await pick.getByRole('button', { name: '모두 해제' }).click();
   await expect(pick.getByRole('button', { name: '범위를 골라 주세요' })).toBeDisabled();
   await page.keyboard.press('Escape');
-  const again = await openOxBuckets(page);
-  await again.getByRole('button', { name: /^모두\s*6$/ }).click();
-  const book = page.getByRole('dialog', { name: '도전!' }).getByRole('switch', { name: /^풀이 방식/ });
-  if (await book.getAttribute('aria-checked') !== 'true') await book.click();
-  await startFromPopup(page);
-  await expect(page.locator('.solve-count')).toHaveText('1 / 6');
+  const n = await startOx(page, { openBook: true, formats: [/./] });
+  await expect(page.locator('.solve-count')).toHaveText(`1 / ${n}`);
   if (isMobile || !await toc.isVisible()) await tocButton.click();
   await toc.getByRole('button', { name: '1.2.1 기본 명령어: ls, cd, pwd', exact: true }).click();
-  await expect(page.locator('.solve-count')).toHaveText('1 / 6');
+  await expect(page.locator('.solve-count')).toHaveText(`1 / ${n}`);
   if (isMobile) {
     await expect(page.locator('.subject')).toHaveClass(/is-flipped/);
     await page.getByRole('button', { name: /문제로 돌아가기/ }).click();
@@ -323,13 +311,10 @@ test('문제 범위는 현재 개념으로 다시 열리고 오픈북에서 목�
 test('OX 안 푼 문제를 풀면 새로고침 뒤에도 안 푼 문제가 0으로 남는다', async ({ page }) => {
   await openSubject(page);
 
-  // 샘플 데이터에는 안 푼 OX가 1개 있다(목록 맨 끝). ③ 도전에서 [안 푼]을 골라 시작한다
-  const pick = await openOxBuckets(page);
-  await pick.getByRole('button', { name: /^안 푼\s*1$/ }).click();
-  await startFromPopup(page);
-
-  // '안 푼'도 전체 묶음에서 첫 안 푼 문제로 시작한다 — 6개 중 6번째. O를 고르는 순간 채점된다
-  await expect(page.locator('.solve-count')).toHaveText('6 / 6');
+  // 샘플 데이터에는 안 푼 OX가 1개 있다. 📒에서 OX · 안 푼만 켜고 시작한다. O를 고르는 순간 채점된다
+  const n = await startOx(page, { results: [/안 푼/] });
+  expect(n).toBe(1);
+  await expect(page.locator('.solve-count')).toHaveText('1 / 1');
   await page.getByRole('button', { name: 'O', exact: true }).click();
   // 기록은 IndexedDB에 비동기로 쓰인다. 느린 CI에서 쓰기 전에 새로고침하면 사라지므로 잠깐 기다린다
   await page.waitForTimeout(1500);
@@ -339,19 +324,18 @@ test('OX 안 푼 문제를 풀면 새로고침 뒤에도 안 푼 문제가 0으�
   const start = page.getByRole('button', { name: '학습 시작' }).first();
   await expect(start.or(rail(page))).toBeVisible();
   if (await start.isVisible()) await start.click();
-  const again = await openOxBuckets(page);
-  await expect(again.getByRole('button', { name: /^안 푼\s*0$/ })).toBeDisabled();
+  const list = await openWorkbook(page);
+  await pressOnly(list.getByRole('group', { name: '문제 유형' }), [/^OX/]);
+  await expect(list.getByRole('group', { name: '풀이 상태' }).getByRole('button', { name: /안 푼/ }).locator('.cnt')).toHaveText('0');
 });
 
 test('풀이에서 O를 누르면 바로 채점되어 다음 문제로 넘어가고, 나가기는 묻지 않는다', async ({ page }) => {
   await openSubject(page);
-  const pick = await openOxBuckets(page);
-  await pick.getByRole('button', { name: /^모두\s*6$/ }).click();
-  await startFromPopup(page);
-  await expect(page.locator('.solve-count')).toHaveText('1 / 6');
+  const n = await startOx(page);
+  await expect(page.locator('.solve-count')).toHaveText(`1 / ${n}`);
   await page.getByRole('button', { name: 'O', exact: true }).click();
   await page.getByRole('button', { name: '다음 ›' }).click();
-  await expect(page.locator('.solve-count')).toHaveText('2 / 6');
+  await expect(page.locator('.solve-count')).toHaveText(`2 / ${n}`);
   // 나가기 = 팝업 없이 바로 개념으로 (풀던 자리는 ▶ 이어 풀기로 남는다)
   await page.getByRole('button', { name: '나가기', exact: true }).click();
   await expect(page.locator('.solve')).toHaveCount(0);
@@ -375,14 +359,9 @@ const litPixels = (page: Page) => page.evaluate(() => {
 
 test('컨닝 10초 동안 빛 펜을 쓰고, 채점 뒤 개념에서는 저장한 표시를 볼 수 있다', async ({ page, isMobile }) => {
   await openSubject(page);
-  const pick = await openOxBuckets(page);
-  await pick.getByRole('button', { name: /^모두\s*6$/ }).click();
   // 클로즈북으로 시작 (오픈북엔 컨닝이 없다)
-  const pop = page.getByRole('dialog', { name: '도전!' });
-  const book = pop.getByRole('switch', { name: /^풀이 방식/ });
-  if ((await book.getAttribute('aria-checked')) === 'true') await book.click();
-  await pop.getByRole('button', { name: '시작', exact: true }).click();
-  await expect(page.locator('.solve-count')).toHaveText('1 / 6');
+  const n = await startOx(page, { openBook: false });
+  await expect(page.locator('.solve-count')).toHaveText(`1 / ${n}`);
 
   const concept = page.locator('main.col-2');
   const pet = page.getByRole('button', { name: /: 컨닝 \(남은/ });
@@ -507,13 +486,8 @@ test('컨닝 끝 시각이 지나면 풀이 판이 컨닝을 못 지워도 읽�
     }) as typeof window.setTimeout;
   });
   await openSubject(page);
-  const pick = await openOxBuckets(page);
-  await pick.getByRole('button', { name: /^모두\s*6$/ }).click();
-  const pop = page.getByRole('dialog', { name: '도전!' });
-  const book = pop.getByRole('switch', { name: /^풀이 방식/ });
-  if ((await book.getAttribute('aria-checked')) === 'true') await book.click();
-  await pop.getByRole('button', { name: '시작', exact: true }).click();
-  await expect(page.locator('.solve-count')).toHaveText('1 / 6');
+  const n = await startOx(page, { openBook: false });
+  await expect(page.locator('.solve-count')).toHaveText(`1 / ${n}`);
 
   const concept = page.locator('main.col-2');
   await page.evaluate(() => { document.body.dataset.dropPeek = '1'; });
@@ -926,13 +900,8 @@ test.describe('📝 포스트잇 누르기', () => {
 
   /** OX 풀이에서 개념을 보고, 폰은 카드의 개념 면으로 전환한다. */
   async function startSolve(page: Page, openBook: boolean, isMobile: boolean) {
-    const pick = await openOxBuckets(page);
-    await pick.getByRole('button', { name: /^모두\s*6$/ }).click();
-    const pop = page.getByRole('dialog', { name: '도전!' });
-    const book = pop.getByRole('switch', { name: /^풀이 방식/ });
-    if ((await book.getAttribute('aria-checked')) !== String(openBook)) await book.click();
-    await pop.getByRole('button', { name: '시작', exact: true }).click();
-    await expect(page.locator('.solve-count')).toHaveText('1 / 6');
+    const n = await startOx(page, { openBook });
+    await expect(page.locator('.solve-count')).toHaveText(`1 / ${n}`);
     if (!openBook) await page.getByRole('button', { name: 'O', exact: true }).click(); // 채점 뒤
     if (isMobile) {
       await page.getByRole('button', { name: /개념 보기 \(카드 뒤집기\)/ }).click();
@@ -1096,6 +1065,8 @@ test.describe('📝 포스트잇 누르기', () => {
     if (isMobile) await page.getByRole('button', { name: /문제로 돌아가기/ }).click();
     await page.getByRole('button', { name: '나가기', exact: true }).click();
     await expect(page.locator('.solve')).toHaveCount(0);
+    // 📒에서 푼 것은 나가면 📒 목록 — 개념으로 돌아온다
+    await viewToggle(page).click();
     if (!isMobile) await expect.poll(() => page.locator('.read').evaluate((el) => el.getBoundingClientRect().width)).toBeGreaterThan(halfWidth + 40);
     await expectPinAtQuote(page, pin);
     await toggleBoth(page, pin, isMobile);
@@ -1135,11 +1106,7 @@ test.describe('개념 펜툴', () => {
     await viewToggle(page).click();
     await expect(toolbar).toBeVisible();
 
-    const pick = await openOxBuckets(page);
-    await pick.getByRole('button', { name: /^모두\s*6$/ }).click();
-    const book = page.getByRole('dialog', { name: '도전!' }).getByRole('switch', { name: /^풀이 방식/ });
-    if (await book.getAttribute('aria-checked') !== 'true') await book.click();
-    await startFromPopup(page);
+    await startOx(page, { openBook: true });
     if (isMobile) await page.getByRole('button', { name: /개념 보기 \(카드 뒤집기\)/ }).click();
     await expect(reading.locator('.read-box').first()).toBeVisible();
     await expect(toolbar).toHaveCount(0);
@@ -1148,6 +1115,9 @@ test.describe('개념 펜툴', () => {
 
     if (isMobile) await page.getByRole('button', { name: /문제로 돌아가기/ }).click();
     await page.getByRole('button', { name: '나가기', exact: true }).click();
+    // 📒에서 푼 것은 나가면 📒 목록으로 — 개념으로 돌아오면 펜툴이 다시 보인다
+    await expect(toolbar).toHaveCount(0);
+    await viewToggle(page).click();
     await expect(toolbar).toBeVisible();
   });
 

@@ -124,7 +124,7 @@ export default function AdminPage({ onViewAs, renderMagic }: { onViewAs?: (who: 
               <li key={r.id} className="admin-item admin-quiz">
                 <div className="admin-who">
                   <span className="auth-error">🚩 “{r.message}” — {r.reporter?.nickname ?? r.reporter?.name ?? '?'}</span>
-                  <span className="muted">{r.quiz.subjectName} · {r.quiz.format.toUpperCase()} · {r.author ? `✍️ ${r.author.nickname ?? r.author.name}` : '공식 문제'}</span>
+                  <span className="muted">{r.quiz.subjectName} · {r.quiz.format.toUpperCase()} · {r.author ? `✍️ ${r.author.nickname ?? r.author.name}` : 'WingWing'}</span>
                   <strong>{r.quiz.question}</strong>
                   <ol className="admin-choices">{r.quiz.choices.map((c, i) => <li key={i} className={i === r.quiz.answerIndex ? 'ok' : ''}>{c.text} <span className="muted">— {c.explanation}</span></li>)}</ol>
                 </div>

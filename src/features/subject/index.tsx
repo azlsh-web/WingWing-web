@@ -349,7 +349,6 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     .sort((a, b) => (b.r.savedAt ?? '').localeCompare(a.r.savedAt ?? ''))[0];
   const notesValue = notesPick ?? scopeOr(notes?.scopeIds);
   const notesUnits = notes ? unitsInScope(quizTree, notes.scopeIds.filter((id) => nodeIds.has(id)).length ? notes.scopeIds : undefined) : [];
-  const notesFormat = notes?.formats.length === 1 ? notes.formats[0] : undefined;
   // 📒 풀기 범위 판의 문제 수 — 목록 맨 위 세 줄(유형 · 문제집 · 상태)을 그대로 적용한다
   const scopedQuestions = picking && side.kind === 'notes' && notes && notesValue.length
     ? workbookView(workbookOrder(snap, unitsInScope(quizTree, notesValue), RAIL_FORMATS), snap.attempts,
@@ -414,12 +413,6 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     saveNotesScope(snap.subject.id, notesValue);
     const ids = shuffle ? quizOrder(snap, scopedQuestions, true) : scopedQuestions.map((q) => q.id);
     solveNotes(ids, { format: first.format, scopeIds: notesValue, book: books.byQuiz.get(first.id) ?? 'official', bucket: 'all', openBook: notesOpenBook });
-  };
-  // 유형 하나일 때 예전 문제 고르기(＋ 내 문제 만들기가 있는 곳)로
-  const pickNotesBookSet = (format: RailFormat) => {
-    exitNotes();
-    setPickScope(notesValue);
-    setSide({ kind: 'pick', format });
   };
   const paper = preferPaper && side.kind === 'solve' && paperVisible;
   const solving = side.kind === 'solve' && !paper;
@@ -486,8 +479,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     }
     if (side.kind === 'notes') {
       return <NotesPick tree={quizTree} value={notesValue} count={scopedQuestions.length}
-        onChange={setNotesPick} openBook={notesOpenBook} onOpenBook={pickNotesBook} onStart={startNotes} onClose={closeSheet}
-        onBooks={notesFormat ? () => pickNotesBookSet(notesFormat) : undefined} />;
+        onChange={setNotesPick} openBook={notesOpenBook} onOpenBook={pickNotesBook} onStart={startNotes} onClose={closeSheet} />;
     }
     if (side.kind === 'solve') {
       const run = side.run;

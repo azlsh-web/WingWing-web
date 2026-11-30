@@ -1,6 +1,6 @@
 /**
- * 문제 패널의 문제집 · 묶음 (설계 지도 F3, 사용자 2026-11-27).
- * 같은 작성자의 개념별 첫 문제끼리 I, 두 번째 문제끼리 II로 묶는다.
+ * 문제집 · 묶음. 문제집 = 작성자 + 몇 번째 문제집(Quiz.book, 한 번에 올린 묶음).
+ * 이름은 "WingWing I", "WingWing II", 친구는 "닉네임 I" — '공식' 같은 글자는 붙이지 않는다 (사용자 2026-11-30).
  */
 import type { QuizBuckets } from '../../../core';
 import type { Id, Quiz, SubjectSnapshot } from '../../../types/schema';
@@ -32,16 +32,10 @@ export function buildQuizBooks(quizzes: readonly Quiz[], authors: SubjectSnapsho
   const names = new Map(authors?.map((author) => [author.id, author.nickname]));
   const labels: QuizBooks['labels'] = new Map();
   const byQuiz: QuizBooks['byQuiz'] = new Map();
-  const rounds = new Map<string, number>();
   for (const quiz of [...quizzes].sort(byCreation)) {
-    const author = quiz.authorId ?? 'wingwing';
-    // 여러 개념을 함께 묻는 문제는 대표 개념에서 차수를 한 번만 센다.
-    const anchor = quiz.blockIds?.[0] ?? quiz.nodeId;
-    const counter = `${author}:${quiz.format}:${anchor}`;
-    const round = (rounds.get(counter) ?? 0) + 1;
-    rounds.set(counter, round);
     if (quiz.retired) continue;
-    const id: BookId = `author:${author}:${round}`;
+    const round = quiz.book && quiz.book > 0 ? Math.floor(quiz.book) : 1;
+    const id: BookId = `author:${quiz.authorId ?? 'wingwing'}:${round}`;
     byQuiz.set(quiz.id, id);
     if (!labels.has(id)) {
       const name = quiz.authorId ? names.get(quiz.authorId)?.trim() || '익명' : 'WingWing';

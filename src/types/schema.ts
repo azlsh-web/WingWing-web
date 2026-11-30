@@ -286,6 +286,8 @@ export type Quiz = {
   authorId?: Id;
   /** private = 나만, requested = 공유 신청, shared = 모두, rejected = 거절(나만). 공식은 shared */
   share?: QuizShare;
+  /** 몇 번째 문제집인지 (같은 작성자 안에서, 1부터). 한 번에 올린 묶음 = 한 문제집. 없으면 1 — 화면엔 "WingWing I"처럼 */
+  book?: number;
   createdAt: IsoDateTime;
 };
 
