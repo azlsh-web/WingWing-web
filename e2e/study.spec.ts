@@ -34,7 +34,7 @@ async function paperSpot(card: Locator, atX: number) {
     const paper = el.getBoundingClientRect();
     const box = document.querySelector('.read-box')!.getBoundingClientRect();
     const pane = el.closest<HTMLElement>('.col-2')!;
-    const right = pane.getBoundingClientRect().left + pane.clientLeft + pane.clientWidth - room - box.left;
+    const right = pane.getBoundingClientRect().right - parseFloat(getComputedStyle(pane).borderRightWidth) - room - box.left; // 안 보이는 스크롤바 자리는 빼지 않는다
     return { x: paper.left - box.left, y: paper.top - box.top, expectX: Math.min(x, right - paper.width) };
   }, [atX, ROOM] as const);
 }
@@ -881,7 +881,7 @@ test.describe('개념 펜툴', () => {
       const r = el.getBoundingClientRect();
       const box = document.querySelector('.read-box')!.getBoundingClientRect();
       const pane = el.closest<HTMLElement>('.col-2')!;
-      const right = pane.getBoundingClientRect().left + pane.clientLeft + pane.clientWidth - room - box.left;
+      const right = pane.getBoundingClientRect().right - parseFloat(getComputedStyle(pane).borderRightWidth) - room - box.left; // 안 보이는 스크롤바 자리는 빼지 않는다
       return { x: r.left - box.left, y: r.top - box.top, expectX: right - r.width };
     }, ROOM);
     expect(corner.x).toBeCloseTo(Math.min(at.x, corner.expectX), 0);
@@ -1019,7 +1019,7 @@ test.describe('개념 펜툴', () => {
     const strip2 = (await card.locator('.nc-strip').boundingBox())!;
     await drag({ x: strip2.x + strip2.width / 2, y: strip2.y + strip2.height / 2 }, 2000, 0);
     const edge = (await card.boundingBox())!;
-    const inner = await page.locator('.col-2').evaluate((el) => el.getBoundingClientRect().left + el.clientLeft + el.clientWidth);
+    const inner = await page.locator('.col-2').evaluate((el) => el.getBoundingClientRect().right - parseFloat(getComputedStyle(el).borderRightWidth));
     expect(Math.abs(edge.x + edge.width - (inner - ROOM))).toBeLessThan(1.5);
   });
 
@@ -1040,7 +1040,8 @@ test.describe('개념 펜툴', () => {
     /** 개념 칸의 보이는 안쪽 (화면 좌표) */
     const view = () => pane.evaluate((el) => {
       const r = el.getBoundingClientRect();
-      return { left: r.left + el.clientLeft, top: r.top + el.clientTop, right: r.left + el.clientLeft + el.clientWidth, bottom: r.top + el.clientTop + el.clientHeight };
+      // 오른쪽은 보이는 끝(안 보이는 스크롤바 자리 포함) — 왼쪽과 똑같이 16px
+      return { left: r.left + el.clientLeft, top: r.top + el.clientTop, right: r.right - parseFloat(getComputedStyle(el).borderRightWidth), bottom: r.top + el.clientTop + el.clientHeight };
     });
     const scrollTo = (top: number) => pane.evaluate(async (el, to) => {
       const { allowScroll } = await import('/src/features/subject/notes/scrollKeeper.ts');
@@ -1079,8 +1080,10 @@ test.describe('개념 펜툴', () => {
 
     // 2) 오른쪽 아래 구석을 누르면: 종이는 오른쪽 여유 안으로 밀리고, 화면 아래로 잘리지 않게 개념 칸을 내려 보여 준다
     v = await view();
-    const second = await write(v.right - 6, v.bottom - (isMobile ? 140 : 30), '구석 메모');
-    await roomy(second);
+    const second = await write(v.right - 24, v.bottom - (isMobile ? 140 : 90), '구석 메모'); // 오른쪽 아래 떠 있는 버튼 바로 위
+    // 오른쪽도 왼쪽과 똑같이 딱 16px (안 보이는 스크롤바 자리만큼 더 띄우지 않는다)
+    const r2 = await roomy(second);
+    expect(v.right - (r2.x + r2.width)).toBeCloseTo(ROOM, 0);
     // 떠 있는 버튼(🎧·📒 · 폰 펜툴 막대)에도 깔리지 않는다
     const under = await second.evaluate((el) => {
       const r = el.getBoundingClientRect();

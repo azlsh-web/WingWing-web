@@ -58,6 +58,7 @@ function firstCharRect(el: Element): DOMRect | null {
 
 /**
  * 포스트잇이 들어갈 칸 (본문 층 좌표): 가로는 개념 칸의 보이는 폭(본문 밖 여백 포함), 세로는 개념 칸 맨 위 ~ 본문 끝.
+ * 오른쪽 끝은 칸의 바깥 테두리 안쪽 — 스크롤바는 평소 안 보이는데(tokens.css) 자리만 차지해서, clientWidth로 재면 오른쪽만 그만큼 더 띄워졌다(사용자).
  * 스크롤한 만큼을 되돌려 재서, 스크롤해도 칸은 본문 좌표에서 그대로다(포스트잇이 본문과 같이 움직인다).
  */
 function boundsOf(el: HTMLElement, base: DOMRect): Bounds {
@@ -66,7 +67,8 @@ function boundsOf(el: HTMLElement, base: DOMRect): Bounds {
   const r = pane.getBoundingClientRect();
   const left = r.left + pane.clientLeft - base.left - pane.scrollLeft;
   const top = r.top + pane.clientTop - base.top - pane.scrollTop;
-  return { left, top, right: left + pane.clientWidth, bottom: base.height };
+  const right = r.right - parseFloat(getComputedStyle(pane).borderRightWidth || '0') - base.left - pane.scrollLeft;
+  return { left, top, right, bottom: base.height };
 }
 
 function measure(el: HTMLElement, items: NoteLocation[], draft: NoteLocation | null): Layout {
