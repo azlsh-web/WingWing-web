@@ -14,7 +14,7 @@ async function openSubject(page: Page) {
 
 const workbook = (page: Page) => page.getByRole('region', { name: '문제집', exact: true });
 
-test('문제집 목차에서 장과 단원을 골라도 개념으로 전환하지 않는다', async ({ page }) => {
+test('문제집 목차에서 장이나 단원을 고르면 목차가 닫히고 문제집은 유지된다', async ({ page }) => {
   await openSubject(page);
   const concept = page.locator('main[data-tour="read"]');
   await expect(concept.locator('[data-group]').first()).toBeVisible();
@@ -28,8 +28,10 @@ test('문제집 목차에서 장과 단원을 골라도 개념으로 전환하�
 
   const menu = page.getByRole('button', { name: '목차', exact: true });
   for (const label of ['2장 Git 기초', '2.2.3 원격 저장소: push와 pull']) {
-    if (await menu.getAttribute('aria-expanded') !== 'true') await menu.click();
+    await menu.click();
     await page.getByRole('navigation', { name: '목차', exact: true }).getByRole('button', { name: label, exact: true }).click();
+    await expect(menu).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByRole('navigation', { name: '목차', exact: true })).toHaveCount(0);
     await expect(list).toBeVisible();
     await expect(list.getByRole('heading', { name: label, exact: true })).toBeInViewport();
     await expect(concept).toBeHidden();

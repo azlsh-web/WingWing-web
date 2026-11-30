@@ -349,7 +349,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   // 오픈북에서 목차를 누르면 풀이를 둔 채 개념만 옮긴다.
   function jump(id: Id | null) {
     if (solvingClosedBook) return;
-    if (phone) setTocOpen(false);
+    if (phone || viewingWorkbook) setTocOpen(false);
     if (viewingWorkbook) {
       if (side.kind === 'make') setSide(NONE);
       setWorkbookScroll((previous) => ({ unitId: id, align: 'start', nonce: previous.nonce + 1 }));
