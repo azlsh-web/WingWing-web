@@ -4,11 +4,8 @@
  */
 import type { Id, Quiz, SubjectSnapshot } from '../../../types/schema';
 
-type LegacyBook = 'official' | 'friends' | 'mine';
 type BookId = `author:${string}:${number}`;
-export type Book = LegacyBook | BookId;
-export const isBook = (v: unknown): v is Book => v === 'official' || v === 'friends' || v === 'mine'
-  || (typeof v === 'string' && /^author:[^:]+:[1-9]\d*$/.test(v));
+export type Book = BookId;
 
 type BookLabel = { id: BookId; label: string; authorId?: Id };
 export type QuizBooks = { labels: Map<Book, BookLabel>; byQuiz: Map<Id, BookId> };
@@ -43,14 +40,3 @@ export function buildQuizBooks(quizzes: readonly Quiz[], authors: SubjectSnapsho
   }
   return { labels, byQuiz };
 }
-
-export function resumeBookKey(book: Book | undefined, books: QuizBooks, me: Id | null): LegacyBook | undefined {
-  if (book === undefined || book === 'official' || book === 'mine' || book === 'friends') return book;
-  const author = books.labels.get(book)?.authorId;
-  return !author ? 'official' : author === me ? 'mine' : 'friends';
-}
-
-/** 묶음: 안 푼 · X · ★ · 모두 — 이어 풀기 기록(서버)에 남은 값을 읽는 데 쓴다 */
-export type Bucket = 'unsolved' | 'wrong' | 'bookmarked' | 'all';
-const BUCKET_IDS: readonly Bucket[] = ['unsolved', 'wrong', 'bookmarked', 'all'];
-export const isBucket = (v: unknown): v is Bucket => BUCKET_IDS.some((b) => b === v);

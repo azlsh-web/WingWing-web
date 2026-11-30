@@ -9,8 +9,3 @@ function Icon({ size, children }: { size: number; children: ReactNode }) {
 export function ReportIcon({ size = 20 }: { size?: number }) {
   return <Icon size={size}><path d="M5 21V4" /><path d="M5 5c2-2 4.5-2 7-1s5 1 7-1v11c-2 2-4.5 2-7 1s-5-1-7 1" /></Icon>;
 }
-
-// 닫기: 테두리 없이 살짝 휘어진 X
-export function CloseIcon({ size = 20 }: { size?: number }) {
-  return <Icon size={size}><path d="M6.5 6.5C9 8 15 16 17.5 17.5M17.5 6.5C15 8 9 16 6.5 17.5" /></Icon>;
-}

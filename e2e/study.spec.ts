@@ -11,20 +11,19 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
  * 사용법 안내(처음 들어올 때, 새 기능 소식)는 언제 뜰지 모른다.
  * 뜨는 순간마다 자동으로 닫도록 걸어 두어, 아래 시나리오가 안내에 막히지 않게 한다.
  */
-async function ignoreTours(page: Page, usePaper = false) {
+async function ignoreTours(page: Page) {
   // 처음 들어올 때의 안내는 "이미 봤다"고 기억해 두고 시작한다 (키는 src/features/*/Tour.tsx와 같다)
-  await page.addInitScript((paper) => {
-    if (!paper && !localStorage.getItem('wingwing.quizPaper')) localStorage.setItem('wingwing.quizPaper', 'cards');
+  await page.addInitScript(() => {
     localStorage.setItem('wingwing:home-tour-v1', '1');
     localStorage.setItem('wingwing:tour-v1', '1');
-  }, usePaper);
+  });
   await page.addLocatorHandler(page.getByRole('dialog', { name: '사용법 안내' }), async (tour) => {
     await tour.getByRole('button', { name: /건너뛰기|시작하기/ }).first().click();
   });
 }
 
-async function openSubject(page: Page, usePaper = false) {
-  await ignoreTours(page, usePaper);
+async function openSubject(page: Page) {
+  await ignoreTours(page);
   await page.goto('/');
   await page.getByRole('button', { name: '학습 시작' }).first().click();
   await expect(page.locator('.read-box').first()).toBeVisible();
