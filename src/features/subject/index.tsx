@@ -13,9 +13,8 @@ import { toggleWorkbookBook, toggleWorkbookFilter, WORKBOOK_RESULTS, workbookOrd
 import { NotesPick } from './quiz/NotesPick';
 import { MyQuizMaker } from './quiz/MyQuizMaker';
 import { PeekDots, QuizPanel, type Peek } from './quiz/QuizPanel';
-import { QuizPick, type PickReady } from './quiz/QuizPick';
-import { buildQuizBooks, resumeBookKey, type Book } from './quiz/books';
-import { loadBookRound, loadNotesOpenBook, loadNotesScope, loadQuizPaper, saveBookRound, saveNotesOpenBook, saveNotesScope, saveQuizPaper, type PickMemory } from './quiz/pickMemory';
+import { buildQuizBooks, resumeBookKey, type Book, type Bucket } from './quiz/books';
+import { loadNotesOpenBook, loadNotesScope, loadQuizPaper, saveNotesOpenBook, saveNotesScope, saveQuizPaper } from './quiz/pickMemory';
 import { useQuizResume, type QuizResume } from './quiz/resume';
 import { ResumeFloat } from './quiz/ResumeFloat';
 import { unitsWithContent } from './notes/content';
@@ -39,13 +38,13 @@ import './subject.css';
 import './phone.css';
 
 /** 한 번 풀기: 문제 패널에서 고른 값 (+ ▶ 이어서면 지난 순서 · 풀던 문제) */
-type QuizRun = PickReady & { from: 'pick'; format: RailFormat; resume?: { order: Id[]; quizId: Id } };
+type QuizRun = { from: 'pick'; format: RailFormat; scopeIds: Id[]; book: Book; bucket: Bucket; openBook: boolean; shuffle?: boolean; resume?: { order: Id[]; quizId: Id } };
 /** 📒 목록에서 풀기: 걸러진 문제 전부(▶ 다 풀기) 또는 누른 문제 하나, 목록 순서 그대로 */
 type ResumeConfig = Pick<QuizRun, 'format' | 'scopeIds' | 'book' | 'bucket' | 'openBook'>;
 type NotesRun = { from: 'notes'; ids: Id[]; openBook: boolean; progress?: ResumeConfig };
 type Run = QuizRun | NotesRun;
 /** 개념 옆 칸: 없음(개념이 넓게) / 문제 패널 · 📒 범위 판 · 빈칸 판(떠 있는 판) / 내 문제 만들기 · 풀기(개념과 반반) */
-type Side = { kind: 'none' } | { kind: 'pick'; format: RailFormat } | { kind: 'make'; format: RailFormat | null; scopeIds?: Id[] } | { kind: 'notes' } | { kind: 'solve'; run: Run; visit: number };
+type Side = { kind: 'none' } | { kind: 'make'; format: RailFormat | null; scopeIds: Id[] } | { kind: 'notes' } | { kind: 'solve'; run: Run; visit: number };
 const NONE: Side = { kind: 'none' };
 /** 📒 맨 위 세 줄에서 고른 것: 유형 · 문제집(끈 것만) · 상태 */
 type Notes = { scopeIds: Id[]; results: WorkbookResult[]; formats: RailFormat[]; offBooks: string[] };
@@ -68,7 +67,6 @@ function saveLastUnit(subjectId: Id, unitId: Id) {
 /** 풀이를 새로 열 때마다 새 번호 — 같은 묶음을 다시 풀어도 풀이 판을 처음부터 */
 let visits = 0;
 const nextVisit = () => ++visits;
-const byFormat = <T,>(make: (f: RailFormat) => T) => Object.fromEntries(RAIL_FORMATS.map((f) => [f, make(f)])) as Record<RailFormat, T>;
 /** 범위 이름: 과목 전체면 과목 이름, 여러 곳이면 "첫 곳 외 n곳" */
 function scopeName(tree: TreeNode[], ids: Id[], subjectName: string) {
   const first = ids[0] ? findNode(tree, ids[0])?.label : undefined;
@@ -124,15 +122,12 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const [preferPaper, setPreferPaper] = useState(loadQuizPaper);
   const [paperVisible, setPaperVisible] = useState(false);
   const pickPaper = (on: boolean) => { saveQuizPaper(on); setPreferPaper(on); };
-  // 홈의 문제 바로가기(challenge)는 OX 패널부터
-  const [side, setSide] = useState<Side>(target.challenge ? { kind: 'pick', format: 'ox' } : NONE);
-  const [pickScope, setPickScope] = useState<Id[] | null>(null);
+  const [side, setSide] = useState<Side>(NONE);
   const [phoneConcept, setPhoneConcept] = useState(false);
   // 문제 패널에서 고른 값 · ▶ 이어서 — 유형마다, 계정에 (폰 ↔ PC, 6단계 — quiz/resume)
-  const { picks, runs: resumes, setPick, setRun } = useQuizResume(target.subjectId);
+  const { runs: resumes, setRun } = useQuizResume(target.subjectId);
   const port = useData();
   const [me, setMe] = useState<Id | null>(userId ?? null);
-  const [bookRounds, setBookRounds] = useState(() => byFormat((f) => loadBookRound(target.subjectId, f)));
   useEffect(() => {
     let active = true;
     void port.currentUserId().then((id) => { if (active) setMe(id); }).catch(() => { if (active) setMe(null); });
@@ -171,13 +166,13 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     return () => window.removeEventListener('keydown', esc);
   }, [settingsOpen]);
   // 떠 있는 판(☰ 목차 · 문제 패널 · 📒 범위 판)도 Esc로 닫는다 — 판 안의 팝업(dialog)이 열려 있으면 그 팝업만 닫히게 둔다
-  const picking = side.kind === 'pick' || side.kind === 'notes';
+  const picking = side.kind === 'notes';
   useEffect(() => {
     if (!tocOpen && !picking) return;
     const esc = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || document.querySelector('dialog[open]')) return;
       setTocOpen(false);
-      setSide((cur) => (cur.kind === 'pick' || cur.kind === 'notes' ? NONE : cur));
+      setSide((cur) => (cur.kind === 'notes' ? NONE : cur));
     };
     window.addEventListener('keydown', esc);
     return () => window.removeEventListener('keydown', esc);
@@ -312,26 +307,12 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const voicesHere = new Set(snap.blocks.map((b) => b.note?.voice).filter(isPetVoice));
   const activeUnit = readUnits.find(({ node }) => node.id === activeUnitId)?.node ?? readUnits[0]?.node;
   const viewChapterId = activeUnit ? ancestorsOf(snap.nodes, activeUnit.id)[0]?.id ?? activeUnit.id : null;
-  const defaultScope = activeUnit && quizUnitIds.has(activeUnit.id) ? [activeUnit.id] : [];
   const nodeIds = new Set<Id>();
   const addScopeNodes = (nodes: TreeNode[]) => nodes.forEach((node) => { nodeIds.add(node.id); addScopeNodes(node.children); });
   addScopeNodes(quizTree);
   const scopeOr = (ids: Id[] | undefined | null) => {
     const kept = ids?.filter((id) => nodeIds.has(id)) ?? [];
     return kept.length ? kept : viewChapterId && nodeIds.has(viewChapterId) ? [viewChapterId] : quizTree.map((n) => n.id);
-  };
-  const pickValue = (f: RailFormat): PickMemory => {
-    const pick = picks[f];
-    const round = bookRounds[f];
-    const book = round && books.labels.has(round) && resumeBookKey(round, books, me) === pick?.book ? round : pick?.book;
-    return { ...pick, book, scopeIds: pickScope?.filter((id) => nodeIds.has(id)) ?? defaultScope };
-  };
-  const changePick = (f: RailFormat, m: PickMemory) => {
-    setPickScope(m.scopeIds);
-    const round = m.book?.startsWith('author:') ? m.book : undefined;
-    setBookRounds((previous) => ({ ...previous, [f]: round }));
-    saveBookRound(snap.subject.id, f, round);
-    setPick(f, { ...m, scopeIds: [], book: resumeBookKey(m.book, books, me) });
   };
   const unitSet = (ids: Id[]) => new Set(unitsInScope(quizTree, ids).map((u) => u.id));
   // ▶ 이어서: 그사이 지워진 문제는 빼고 센다
@@ -462,20 +443,10 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     if (side.kind === 'make') {
       // 📒 문제집 줄의 ＋에서 왔으면 그 범위 · 닫으면 목록으로, 아니면 문제 고르기의 범위 · 닫으면 문제 고르기로
       const { format, scopeIds } = side;
-      const ids = scopeIds ?? (format ? pickValue(format).scopeIds : []);
+      const ids = scopeIds;
       const units = unitsInScope(quizTree, ids);
       return <MyQuizMaker key={ids.join()} snap={snap} units={units} scopeTitle={scopeName(tree, ids, snap.subject.name)} format={format}
-        onClose={() => setSide(scopeIds || !format ? NONE : { kind: 'pick', format })} />;
-    }
-    if (side.kind === 'pick') {
-      const f = side.format;
-      const res = resumeInfo(f);
-      const value = pickValue(f);
-      return <QuizPick key={f} snap={snap} tree={quizTree} format={f} me={me} books={books} value={value} scopeTitle={scopeName(tree, value.scopeIds, snap.subject.name)} onChange={(m) => changePick(f, m)} bookDefault={examOpenBook}
-        resume={res ? { where: scopeName(tree, res.r.scopeIds, snap.subject.name), label: res.label, at: res.at, total: res.total, openBook: res.r.openBook } : undefined}
-        onResume={(openBook) => resumeRun(f, openBook)}
-        onStart={(ready) => startRun({ ...ready, from: 'pick', format: f })}
-        onMake={() => { rememberSpot(); stopListen(); setSide({ kind: 'make', format: f }); }} onClose={closeSheet} />;
+        onClose={() => setSide(NONE)} />;
     }
     if (side.kind === 'notes') {
       return <NotesPick tree={quizTree} value={notesValue} count={scopedQuestions.length}

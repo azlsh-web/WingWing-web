@@ -1,4 +1,4 @@
-/* 📒 오답노트 판 (NotesPick.tsx) — 문제 고르기(QuizPick.css) ① 범위와 같은 결: 목차만 그 안에서 스크롤, [시작]은 그 아래 따로 */
+/* 📒 오답노트 판 (NotesPick.tsx) — 목차만 그 안에서 스크롤, [시작]은 그 아래 따로 */
 .col-3:has(> .np) { display: flex; flex-direction: column; overflow: hidden; }
 .np { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; gap: var(--space-2); }
 .np-head { justify-content: space-between; }
