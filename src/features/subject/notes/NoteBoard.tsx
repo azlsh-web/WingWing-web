@@ -4,11 +4,11 @@ import { Plus, StickyNote } from 'lucide-react';
 import { useNotes } from '../../../data/DataProvider';
 import type { ContentBlock, Id, MarkColor, NoteAnchor, SubjectSnapshot, UserNote } from '../../../types/schema';
 import { DraftCard, LegacyCard, MyNoteCard, type CardPlace } from './Postits';
-import { DRAFT_ID, bringNoteToFront, patchNoteDraft, setNoteUi, startNoteDraft, toggleNotes, useNoteDraft, useNoteEditing, useNoteFront, useNoteHot, useNoteMotion, useNoteUi, type NotePosition } from './noteStore';
+import { DRAFT_ID, bringNoteToFront, moveNotePins, patchNoteDraft, setNoteUi, startNoteDraft, toggleNotes, useNoteDraft, useNoteEditing, useNoteFront, useNoteHot, useNoteMotion, useNoteUi, type NotePosition, type NoteUi } from './noteStore';
 import { cardSpot, cascadeCards, spreadPins } from './noteLayout';
-import { anchorRange, clampPin, tapHandlers } from './noteTap';
+import { anchorRange, clampPin } from './noteTap';
 import { useSubjectView } from './view';
-import './NoteBoard.css';
+import { NotePin } from './NotePin';
 
 /** 펼친 포스트잇 폭 (좁은 화면은 본문 칸에 맞춘다) */
 const CARD_W = 280;
@@ -21,8 +21,9 @@ const CARD_INSET = 8;
 type Box = [left: number, top: number, right: number, bottom: number];
 /** marks = 붙인 문구가 차지한 줄들(단원 포스트잇은 제목 줄) — 이걸 덮은 포스트잇이 비켜 준다 */
 type Spot = { pin: string; placed: boolean; marks: Box[]; exact?: boolean };
-type Layout = { area: number; visibleLeft: number; visibleRight: number; spots: Record<string, Spot>; pins: Record<string, { x: number; y: number }>; draft?: Spot };
-type NoteLocation = { id: string; nodeId?: Id; anchor?: NoteAnchor; position?: NotePosition };
+type Pin = { x: number; y: number; baseX?: number; baseY?: number };
+type Layout = { area: number; visibleLeft: number; visibleRight: number; spots: Record<string, Spot>; pins: Record<string, Pin>; draft?: Spot };
+type NoteLocation = { id: string; nodeId?: Id; anchor?: NoteAnchor; position?: NotePosition; pinOffset?: NoteUi['pinOffset'] };
 
 const anchorOf = (n: UserNote): NoteAnchor | undefined =>
   n.blockId && n.quote && n.occurrence != null ? { blockId: n.blockId, quote: n.quote, occurrence: n.occurrence } : undefined;
@@ -48,7 +49,7 @@ function measure(el: HTMLElement, items: NoteLocation[], draft: NoteLocation | n
   // 가로로 이동해도 종이 폭과 끌기 범위는 본문 좌표에서 그대로 둔다.
   const visibleLeft = pane ? pane.getBoundingClientRect().left + pane.clientLeft - base.left - pane.scrollLeft + CARD_INSET : 0;
   const visibleRight = pane ? visibleLeft + pane.clientWidth - 2 * CARD_INSET : base.width;
-  const pins: Record<string, { x: number; y: number }> = {};
+  const pins: Record<string, Pin> = {};
   const oldPins: typeof pins = {};
   // 크기를 키워도 이전 아이콘의 가운데는 제자리에 둔다.
   const oldPinAt = (key: string, r: DOMRect) => { oldPins[key] ??= { x: r.left - base.left - 20, y: r.top - base.top - 1 }; };
@@ -89,6 +90,18 @@ function measure(el: HTMLElement, items: NoteLocation[], draft: NoteLocation | n
   const d = draft ? placeOf(draft) : null;
   const xs = spreadPins(Object.entries(oldPins).map(([key, p]) => ({ key, ...p })));
   for (const [key, p] of Object.entries(oldPins)) pins[key] = { x: Math.round(clampPin(xs.get(key) ?? p.x, base.width) + 14), y: Math.round(p.y + 7) };
+  // 예전 문구의 밑줄은 그대로 두고 아이콘과 종이만 새 자리에서 만난다.
+  for (const { id, pinOffset } of items) {
+    const spot = spots[id];
+    if (!spot || !pinOffset || !Number.isFinite(pinOffset.x) || !Number.isFinite(pinOffset.y)) continue;
+    const at = pins[spot.pin]!;
+    const pin = JSON.stringify([spot.pin, pinOffset.x, pinOffset.y]);
+    pins[pin] = {
+      x: Math.min(visibleRight, Math.max(visibleLeft, at.x + pinOffset.x)),
+      y: at.y + pinOffset.y, baseX: at.x, baseY: at.y,
+    };
+    spots[id] = { ...spot, pin, exact: true };
+  }
   return { area: Math.round(base.width), visibleLeft, visibleRight, spots, pins, ...(d && { draft: d }) };
 }
 
@@ -141,8 +154,8 @@ export function NoteBoard({ root, snap, urls }: { root: RefObject<HTMLElement | 
   // 예전 콘텐츠 블록 포스트잇: 관리자만 (열람자에게 남의 메모가 보이지 않게). 단원 제목에
   const legacy: ContentBlock[] = canEdit ? snap.blocks.filter((b) => b.kind === 'postit') : [];
   const items: NoteLocation[] = [
-    ...notes.map((n) => ({ id: n.id, nodeId: n.nodeId, anchor: anchorOf(n), position: ui[n.id]?.position })),
-    ...legacy.map((b) => ({ id: b.id, nodeId: b.nodeId })),
+    ...notes.map((n) => ({ id: n.id, nodeId: n.nodeId, anchor: anchorOf(n), position: ui[n.id]?.position, pinOffset: ui[n.id]?.pinOffset })),
+    ...legacy.map((b) => ({ id: b.id, nodeId: b.nodeId, pinOffset: ui[b.id]?.pinOffset })),
   ];
   // 자리를 다시 잡아야 할 때만 바뀌는 열쇠 (글을 고칠 때마다 다시 재지 않게)
   const itemsKey = JSON.stringify(items);
@@ -244,9 +257,9 @@ export function NoteBoard({ root, snap, urls }: { root: RefObject<HTMLElement | 
     const shown = wasMoved
       ? bounded(off.dx, off.dy)
       : spot.exact
-        ? { left: pin.x, top: pin.y }
+        ? { left: pin.x, top: stacked.get(id) ?? pin.y }
         : cardSpot(pin.x, stacked.get(id) ?? pin.y, width, area);
-    const pinned = spot.exact && !wasMoved;
+    const pinned = spot.exact && !wasMoved && shown.top === pin.y;
     return {
       ...shown, width: cardWidth, z: z(id), motion: motion[id], pinned,
       reveal: pinned && (id === DRAFT_ID || front.at(-1) === id),
@@ -291,19 +304,25 @@ export function NoteBoard({ root, snap, urls }: { root: RefObject<HTMLElement | 
         const colors: MarkColor[] = ids.map((id) => noteById.get(id)?.color ?? 'yellow');
         const names = ids.map(textOf).filter(Boolean);
         return (
-          <button key={`pin-${key}`} type="button" className="note-pin" style={{ left: at.x, top: at.y }}
-            data-note={ids.join(',')} aria-expanded={false}
-            aria-label={`포스트잇 ${ids.length}장 펴기${names[0] ? ` · ${names[0]}` : ''}`} title={names.join(' · ') || '포스트잇'}
-            {...tapHandlers<HTMLButtonElement>(() => {
+          <NotePin key={ids.join(',')} at={at} ids={ids} colors={colors} names={names}
+            onOpen={() => {
               const first = ids[0]!;
               toggleNotes(ids, true);
               bringNoteToFront(first);
               // 폰의 탭 뒤에 이어지는 클릭이 방금 연 입력창을 벗어나게 하지 않도록 기다린다.
               requestAnimationFrame(() => { setFocusId(first); });
-            })}>
-            {/* 여러 장이면 종이를 겹쳐 보인다 (앞장이 맨 위, 셋까지) */}
-            {colors.slice(0, 3).map((c, i) => <i key={i} className={`paper-${c}`} style={{ zIndex: 3 - i, transform: i ? `translate(${i * 2}px, ${i * 2}px)` : undefined }} />)}
-          </button>
+            }}
+            onMove={(pin, dx, dy) => {
+              const body = pin.closest('.note-layer')?.getBoundingClientRect();
+              const pane = pin.closest<HTMLElement>('.col-scroll');
+              if (!body || !pane) return;
+              const rect = pane.getBoundingClientRect();
+              const left = rect.left + pane.clientLeft - body.left + CARD_INSET;
+              const top = rect.top + pane.clientTop - body.top + CARD_INSET;
+              const x = Math.min(left + pane.clientWidth - 2 * CARD_INSET, Math.max(left, at.x + dx));
+              const y = Math.min(top + pane.clientHeight - 2 * CARD_INSET, Math.max(top, at.y + dy));
+              if (x !== at.x || y !== at.y) moveNotePins(ids, x - (at.baseX ?? at.x), y - (at.baseY ?? at.y));
+            }} />
         );
       })}
       {layout && items.map(({ id }) => {

@@ -1360,4 +1360,67 @@ test.describe('개념 펜툴', () => {
     await matchesTap(note.locator('.note-point'));
     await matchesPaperCorner(note);
   });
+
+  test('접힌 포스트잇을 끌면 열리지 않고 새 자리에 저장된다', async ({ page, isMobile }) => {
+    test.setTimeout(60_000);
+    await openSubject(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await pen(page).getByRole('button', { name: '포스트잇', exact: true }).click();
+    const article = page.locator('.read-box').first();
+    const box = (await article.boundingBox())!;
+    await tapAt(page, isMobile, box.x + box.width * 0.2, box.y + 16);
+    const input = page.getByRole('textbox', { name: '포스트잇 내용' });
+    await input.fill('접힌 채 옮긴 메모');
+    await input.press('Control+Enter');
+    const card = page.locator('.note-card[data-note]');
+    await card.getByRole('button', { name: '포스트잇 접기' }).click();
+    const pin = page.getByRole('button', { name: /접힌 채 옮긴 메모/ });
+    const spot = () => pin.evaluate((el) => {
+      const icon = el.getBoundingClientRect();
+      const article = document.querySelector('.read-box')!.getBoundingClientRect();
+      return { x: icon.x + icon.width / 2 - article.x, y: icon.y + icon.height / 2 - article.y };
+    });
+    await expect(pin).toBeVisible();
+    const before = await spot();
+    const icon = (await pin.boundingBox())!;
+    const from = { x: icon.x + icon.width / 2, y: icon.y + icon.height / 2 };
+    const to = { x: from.x + 64, y: from.y + 48 };
+
+    if (isMobile) {
+      const touch = await page.context().newCDPSession(page);
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [to] });
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await touch.detach();
+    } else {
+      await page.mouse.move(from.x, from.y);
+      await page.mouse.down();
+      await page.mouse.move(to.x, to.y, { steps: 5 });
+      await page.mouse.up();
+    }
+
+    await expect(card).toHaveCount(0);
+    await expect.poll(async () => Math.abs((await spot()).x - before.x - 64)).toBeLessThan(1);
+    expect((await spot()).y - before.y).toBeCloseTo(48, 0);
+    if (!isMobile) {
+      await pin.press('ArrowLeft');
+      await expect.poll(async () => Math.abs((await spot()).x - before.x - 52)).toBeLessThan(1);
+      await expect(pin).toBeFocused();
+    }
+    const moved = await spot();
+    await page.reload();
+    await expect(pin).toBeVisible();
+    const restored = await spot();
+    expect(restored.x).toBeCloseTo(moved.x, 0);
+    expect(restored.y).toBeCloseTo(moved.y, 0);
+    if (isMobile) await pin.tap(); else await pin.press('Enter');
+    await expect(input).toHaveValue('접힌 채 옮긴 메모');
+    const opened = await card.evaluate((el) => {
+      const paper = el.getBoundingClientRect();
+      const article = document.querySelector('.read-box')!.getBoundingClientRect();
+      return { x: paper.left - article.left, y: paper.top - article.top };
+    });
+    expect(opened.x).toBeCloseTo(moved.x, 0);
+    expect(opened.y).toBeCloseTo(moved.y, 0);
+  });
 });
