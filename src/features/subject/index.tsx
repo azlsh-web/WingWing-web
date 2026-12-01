@@ -96,8 +96,11 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const tree = useMemo(() => nodes ? buildTree(nodes) : [], [nodes]);
   const exam = exams ? currentExam(exams) : undefined;
   const examScope = exam?.scopeNodeIds;
-  const quizTree = useMemo(() => quizScopeTree(tree, examScope), [tree, examScope]);
+  // 📒 문제집 · 문제 만들기는 시험 범위와 상관없이 전 범위(수업에서 뺀 가지만 빠짐) — 사용자 2026-12-01: 기말 범위(9장~)만 나와 앞 장을 못 풀었다
+  const quizTree = useMemo(() => quizScopeTree(tree), [tree]);
   const quizUnitIds = useMemo(() => new Set(unitsInScope(quizTree).map((unit) => unit.id)), [quizTree]);
+  // 셀로판지가 숨기는 핵심어는 그대로 시험 범위 단원
+  const examUnitIds = useMemo(() => new Set(unitsInScope(quizScopeTree(tree, examScope)).map((unit) => unit.id)), [tree, examScope]);
   const snap = useMemo(() => rawSnap && withExamQuizzes(rawSnap, quizUnitIds), [rawSnap, quizUnitIds]);
   const urls = useAssetUrls(target.subjectId);
   // 관리 화면 🪄에서 넣은 파일 처리가 아직 돌고 있으면 1열 아래에 진행 상황을 보여 준다
@@ -309,7 +312,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const notesList = viewingWorkbook;
   const shownBlockIds = workbookReview?.blockId ? [workbookReview.blockId] : undefined;
   const celloOn = cello && !split && !notes;
-  const blankUnits = celloOn ? quizUnitIds : undefined;
+  const blankUnits = celloOn ? examUnitIds : undefined;
 
   const reading = !split && !notes && tree.length > 0;
   // 폰 ⚙ 설정은 목차 판 맨 위 줄(⌂ · ⚙)을 남긴 채 그 아래를 덮는다 — 그래서 설정 중에도 목차 판은 떠 있다
