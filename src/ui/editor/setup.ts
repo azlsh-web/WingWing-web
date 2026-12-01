@@ -15,7 +15,8 @@ import { InputRule } from '@milkdown/kit/prose/inputrules';
 import type { Node as PmNode } from '@milkdown/kit/prose/model';
 import { NodeSelection, Plugin, PluginKey, TextSelection } from '@milkdown/kit/prose/state';
 import { Decoration, DecorationSet, type EditorView, type NodeView } from '@milkdown/kit/prose/view';
-import { addRowAfter, goToNextCell, isInTable } from '@milkdown/kit/prose/tables';
+import { CellSelection, TableMap, addColumnAfter, addRowAfter, deleteColumn, deleteRow, goToNextCell, isInTable } from '@milkdown/kit/prose/tables';
+import { groupColors, isTextColor, type ColorMd, type TextColor } from '../textColor';
 import remarkMath from 'remark-math';
 import katex from 'katex';
 import { makeKeeper, type TopSpan } from './keepOriginal';
@@ -23,6 +24,11 @@ import { makeKeeper, type TopSpan } from './keepOriginal';
 type MdNode = { type: string; value?: string; children?: MdNode[]; position?: { start: { offset?: number }; end: { offset?: number } } };
 
 export type SlashState = { query: string; from: number; to: number; left: number; top: number; bottom: number };
+/** 글을 끌어 골랐을 때: 고른 자리(화면 좌표)와 지금 켜진 모양 */
+export type SelectState = { left: number; right: number; top: number; bottom: number; strong: boolean; em: boolean; strike: boolean; color: TextColor | null };
+/** 커서가 표 안일 때: 표 자리(화면 좌표)와 지금 칸이 머리줄인지 */
+export type TableState = { left: number; right: number; top: number; bottom: number; inHeader: boolean; rows: number; cols: number };
+export type FormatName = 'strong' | 'em' | 'strike';
 
 export type SetupOptions = {
   root: HTMLElement;
@@ -38,6 +44,8 @@ export type SetupOptions = {
   /** 먼저 받을 키 (/ 메뉴 · 저장 · 취소). true면 편집기는 그 키를 쓰지 않는다 */
   onKey: (event: KeyboardEvent) => boolean;
   onSlash: (state: SlashState | null) => void;
+  onSelect?: (state: SelectState | null) => void;
+  onTable?: (state: TableState | null) => void;
   /** 붙여넣기·끌어놓은 그림 파일 (없으면 그림을 받지 않는다) */
   onImageFile?: (file: File) => void;
 };
@@ -180,6 +188,15 @@ export async function createEditor(o: SetupOptions) {
   }));
   const highlightRule = $inputRule((ctx) => markRule(/(?:==)([^=]+)(?:==)$/, highlight.type(ctx)));
   const breaksRemark = $remark('wwBreaks', () => () => (tree: MdNode) => splitLineBreaks(tree));
+  // 글자 색 {red}글{/} (화면 Markdown과 같은 규칙, ../textColor)
+  const colorRemark = $remark('wwColor', () => () => (tree: ColorMd) => groupColors(tree));
+  const textColor = $markSchema('text_color', () => ({
+    attrs: { color: { default: 'red' } },
+    parseDOM: [{ tag: 'span[data-tc]', getAttrs: (d) => ({ color: (d as HTMLElement).dataset.tc ?? 'red' }) }],
+    toDOM: (m) => ['span', { 'data-tc': String(m.attrs.color), class: `ui-tc ui-tc-${String(m.attrs.color)}` }, 0],
+    parseMarkdown: { match: (n) => n.type === 'wwColor', runner: (s, n, m) => { const c = (n as { color?: unknown }).color; s.openMark(m, { color: isTextColor(c) ? c : 'red' }); s.next(n.children ?? []); s.closeMark(m); } },
+    toMarkdown: { match: (m) => m.type.name === 'text_color', runner: (s, m) => { s.withMark(m, 'wwColor', undefined, { color: String(m.attrs.color) }); } },
+  }));
 
   // fig:키 그림은 과목 그림으로, 없으면 화면과 같은 "그림 없음" 자리
   const figView = $view(imageSchema.node, () => (node) => {
@@ -192,18 +209,108 @@ export async function createEditor(o: SetupOptions) {
     return { dom, ignoreMutation: () => true };
   });
 
+  const MARK_NAME = { strong: 'strong', em: 'emphasis', strike: 'strike_through', color: 'text_color' } as const;
+  const markOf = (view: EditorView, name: FormatName | 'color') => view.state.schema.marks[MARK_NAME[name]];
+  /** 고른 글자가 모두 그 모양인가 */
+  function allHave(view: EditorView, from: number, to: number, name: FormatName) {
+    const type = markOf(view, name);
+    if (!type) return false;
+    let all = true;
+    let any = false;
+    view.state.doc.nodesBetween(from, to, (n) => { if (n.isText) { any = true; if (!type.isInSet(n.marks)) all = false; } });
+    return any && all;
+  }
+  /** 굵게 · 기울임 · 취소선 켜고 끄기 (고른 곳 전체가 이미 그 모양이면 끈다) */
+  function toggle(view: EditorView, name: FormatName) {
+    const type = markOf(view, name);
+    const { from, to, empty } = view.state.selection;
+    if (!type || empty) return;
+    view.focus();
+    view.dispatch(allHave(view, from, to, name) ? view.state.tr.removeMark(from, to, type) : view.state.tr.addMark(from, to, type.create()));
+  }
+  function colorAt(view: EditorView, from: number, to: number): TextColor | null {
+    const type = markOf(view, 'color');
+    let found: TextColor | null = null;
+    view.state.doc.nodesBetween(from, to, (n) => {
+      const m = n.isText && type ? type.isInSet(n.marks) : undefined;
+      if (m && !found && isTextColor(m.attrs.color)) found = m.attrs.color;
+    });
+    return found;
+  }
+  /** 초점이 이 편집기(또는 그 위에 뜬 판)에 있나 */
+  const inside = (view: EditorView) => view.hasFocus() || (document.activeElement instanceof Element && document.activeElement.closest('.ed-md') === view.dom.closest('.ed-md'));
+  function reportSelect(view: EditorView) {
+    if (!o.onSelect) return;
+    const sel = view.state.selection;
+    if (!inside(view) || sel.empty || !(sel instanceof TextSelection) || sel.$from.parent.type.spec.code) return o.onSelect(null);
+    const a = view.coordsAtPos(sel.from);
+    const b = view.coordsAtPos(sel.to);
+    o.onSelect({
+      left: Math.min(a.left, b.left), right: Math.max(a.right, b.right), top: Math.min(a.top, b.top), bottom: Math.max(a.bottom, b.bottom),
+      strong: allHave(view, sel.from, sel.to, 'strong'), em: allHave(view, sel.from, sel.to, 'em'), strike: allHave(view, sel.from, sel.to, 'strike'),
+      color: colorAt(view, sel.from, sel.to),
+    });
+  }
+  /** 커서가 든 표 (표 노드 자리 · 노드 · 몇째 줄) */
+  function tableAt(view: EditorView) {
+    const { $from } = view.state.selection;
+    for (let d = $from.depth; d > 0; d--) if ($from.node(d).type.spec.tableRole === 'table') return { pos: $from.before(d), node: $from.node(d), rowIndex: $from.index(d) };
+    return null;
+  }
+  function reportTable(view: EditorView) {
+    if (!o.onTable) return;
+    const t = inside(view) || view.state.selection instanceof CellSelection ? tableAt(view) : null;
+    const dom = t ? view.nodeDOM(t.pos) : null;
+    if (!t || !(dom instanceof HTMLElement)) return o.onTable(null);
+    const el = dom.tagName === 'TABLE' ? dom : dom.querySelector('table') ?? dom;
+    const r = el.getBoundingClientRect();
+    const map = TableMap.get(t.node);
+    o.onTable({ left: r.left, right: r.right, top: r.top, bottom: r.bottom, inHeader: t.rowIndex === 0, rows: map.height, cols: map.width });
+  }
+  /** 표 끝에 줄(row) 또는 칸(col)을 더하고 새로 생긴 칸으로 커서 */
+  function tableAdd(view: EditorView, what: 'row' | 'col') {
+    view.focus();
+    const t = tableAt(view);
+    if (!t) return;
+    const map = TableMap.get(t.node);
+    const row = Math.min(t.rowIndex, map.height - 1);
+    // 마지막 줄 첫 칸(줄 더하기) 또는 지금 줄 마지막 칸(칸 더하기)에 커서를 두고 그 뒤에 더한다
+    const cellAt = (m: TableMap, r: number, c: number) => m.map[r * m.width + c]!;
+    const from = what === 'row' ? cellAt(map, map.height - 1, 0) : cellAt(map, row, map.width - 1);
+    view.dispatch(view.state.tr.setSelection(TextSelection.near(view.state.doc.resolve(t.pos + 1 + from + 1))));
+    (what === 'row' ? addRowAfter : addColumnAfter)(view.state, view.dispatch);
+    const t2 = tableAt(view);
+    if (t2) {
+      const m2 = TableMap.get(t2.node);
+      const to = what === 'row' ? cellAt(m2, m2.height - 1, 0) : cellAt(m2, row, m2.width - 1);
+      view.dispatch(view.state.tr.setSelection(TextSelection.near(view.state.doc.resolve(t2.pos + 1 + to + 1))));
+    }
+    view.focus();
+  }
+
   // 키 · / 메뉴 · 빈 칸 안내 · 그림 붙여넣기
   const behaviour = $prose(() => new Plugin({
     key: slashKey,
     props: {
       handleKeyDown: (view, event) => {
         if (o.onKey(event)) return true;
+        // 취소선 Ctrl+Shift+X (노션과 같은 키)
+        if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === 'x') { toggle(view, 'strike'); return true; }
         // 표 마지막 칸에서 Tab → 줄을 하나 더 만들고 그 첫 칸으로 (노션처럼)
         if (event.key === 'Tab' && !event.shiftKey && !event.isComposing && isInTable(view.state)) {
           if (goToNextCell(1)(view.state, view.dispatch)) return true;
           if (addRowAfter(view.state, view.dispatch)) { goToNextCell(1)(view.state, view.dispatch); return true; }
         }
         return false;
+      },
+      handleDOMEvents: {
+        focus: (view) => { window.setTimeout(() => { reportSelect(view); reportTable(view); }, 0); return false; },
+        blur: (view, event) => {
+          const next = (event as FocusEvent).relatedTarget;
+          if (next instanceof Element && next.closest('.ed-md') === view.dom.closest('.ed-md')) return false;
+          o.onSelect?.(null); o.onTable?.(null); o.onSlash(null);
+          return false;
+        },
       },
       handlePaste: (_view, event) => {
         const f = o.onImageFile ? imageFile(event.clipboardData) : null;
@@ -232,6 +339,8 @@ export async function createEditor(o: SetupOptions) {
         // 글이 바뀌면 바로 알린다 (Milkdown listener는 늦게 알려서 Ctrl+Enter 직전 글이 빠질 수 있다)
         if (prev.doc !== state.doc) o.onChange();
         const sel = state.selection;
+        reportSelect(view);
+        reportTable(view);
         if (!view.hasFocus() || !sel.empty || !(sel instanceof TextSelection)) return o.onSlash(null);
         const $from = sel.$from;
         if (!$from.parent.isTextblock || $from.parent.type.spec.code) return o.onSlash(null);
@@ -253,11 +362,16 @@ export async function createEditor(o: SetupOptions) {
       // 목록은 화면에 많은 `-`로. 포스트잇은 줄바꿈을 `\` 없이 그대로 쓴다
       ctx.update(remarkStringifyOptionsCtx, (prev) => ({
         ...prev, bullet: '-' as const, rule: '-' as const,
-        handlers: { ...prev.handlers, ...(o.lineBreaks ? { break: () => '\n' } : {}) },
+        handlers: {
+          ...prev.handlers,
+          ...(o.lineBreaks ? { break: () => '\n' } : {}),
+          // 글자 색: {red}…{/}
+          wwColor: (node: { color?: string }, _parent: unknown, state: { containerPhrasing: (n: unknown, info: unknown) => string }, info: unknown) => `{${node.color ?? 'red'}}${state.containerPhrasing(node, info)}{/}`,
+        } as typeof prev.handlers,
       }));
     })
     .use(commonmark).use(gfm).use(history).use(clipboard)
-    .use([markRemark, highlight, highlightRule, figView, behaviour].flat());
+    .use([colorRemark, textColor, markRemark, highlight, highlightRule, figView, behaviour].flat());
   if (o.math) editor.use([mathRemark, mathInline, mathBlock, mathInlineView, mathBlockView, mathRule].flat());
   if (o.lineBreaks) editor.use(breaksRemark);
   await editor.create();
@@ -315,6 +429,49 @@ export async function createEditor(o: SetupOptions) {
         tr.setSelection(NodeSelection.create(tr.doc, pos));
         v.dispatch(tr);
       },
+      toggle: (name: FormatName) => toggle(view(), name),
+      /** 고른 글의 글자 색 (null = 기본색) */
+      setColor: (color: TextColor | null) => {
+        const v = view();
+        const type = v.state.schema.marks.text_color;
+        const { from, to, empty } = v.state.selection;
+        if (!type || empty) return;
+        v.focus();
+        const tr = v.state.tr.removeMark(from, to, type);
+        if (color) tr.addMark(from, to, type.create({ color }));
+        v.dispatch(tr);
+      },
+      /** 형식 초기화: 굵게 · 기울임 · 취소선 · 글자 색만 지운다 (==형광펜== 핵심어는 셀로판지 빈칸에 쓰여 남긴다) */
+      clearFormat: () => {
+        const v = view();
+        const { from, to, empty } = v.state.selection;
+        if (empty) return;
+        v.focus();
+        const tr = v.state.tr;
+        for (const name of ['strong', 'emphasis', 'strike_through', 'text_color']) { const type = v.state.schema.marks[name]; if (type) tr.removeMark(from, to, type); }
+        v.dispatch(tr);
+      },
+      /** 표 넣기 (rows는 머리줄 포함) */
+      insertTable: (rows: number, cols: number) => {
+        const v = view();
+        const n = v.state.schema.nodes;
+        const header = n.table_header, cell = n.table_cell, hrow = n.table_header_row, row = n.table_row, table = n.table;
+        if (!header || !cell || !hrow || !row || !table) return;
+        const cells = (t: NonNullable<typeof cell>) => Array.from({ length: cols }, () => t.createAndFill()!);
+        const node = table.create(null, [hrow.create(null, cells(header)), ...Array.from({ length: Math.max(1, rows - 1) }, () => row.create(null, cells(cell)))]);
+        const { $from } = v.state.selection;
+        const tr = v.state.tr;
+        // 맨 위 빈 문단에서 불렀으면 그 자리에, 아니면 그 블록 뒤에
+        const emptyPara = $from.depth === 1 && $from.parent.type.name === 'paragraph' && $from.parent.content.size === 0;
+        const pos = emptyPara ? $from.before(1) : $from.after(1);
+        if (emptyPara) tr.replaceWith(pos, pos + $from.parent.nodeSize, node); else tr.insert(pos, node);
+        tr.setSelection(TextSelection.near(tr.doc.resolve(pos + 1)));
+        v.dispatch(tr.scrollIntoView());
+        v.focus();
+      },
+      tableAdd: (what: 'row' | 'col') => tableAdd(view(), what),
+      /** 커서가 든 줄 · 칸 지우기 */
+      tableDelete: (what: 'row' | 'col') => { const v = view(); v.focus(); (what === 'row' ? deleteRow : deleteColumn)(v.state, v.dispatch); v.focus(); },
       focusEnd: () => { const v = view(); v.dispatch(v.state.tr.setSelection(TextSelection.atEnd(v.state.doc))); v.focus(); },
       destroy: () => editor.destroy(),
     };

@@ -12,6 +12,8 @@ import { ringOf, type Ring } from '../core';
 import type { MasteryStat } from '../types/schema';
 import './ui.css';
 import { Figure } from './Figure';
+import { remarkTextColor } from './textColor';
+export { TEXT_COLORS, type TextColor } from './textColor';
 export { Figure, FIG_REF } from './Figure';
 export { TreeCheck } from './TreeCheck';
 export { NodeLabel } from './NodeLabel';
@@ -249,7 +251,7 @@ export function Markdown({ markdown, resolveAsset, blank: blankProp, math: mathP
   return (
     <div className="ui-markdown">
       <ReactMarkdown
-        remarkPlugins={[remarkGfm, ...(math ? [remarkMath] : []), remarkMark, ...(lineBreaks ? [remarkBreaks] : [])]}
+        remarkPlugins={[remarkGfm, ...(math ? [remarkMath] : []), remarkTextColor, remarkMark, ...(lineBreaks ? [remarkBreaks] : [])]}
         rehypePlugins={math ? [[rehypeKatex, { throwOnError: false, strict: false }]] : []}
         urlTransform={(url) => (url.startsWith('fig:') ? url : defaultUrlTransform(url))}
         components={{

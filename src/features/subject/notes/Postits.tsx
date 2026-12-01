@@ -61,7 +61,6 @@ function BodyEditor({ initial, attachments, resolve, autoFocus = true, editorRef
 }) {
   const box = useRef<HTMLDivElement>(null);
   const editor = useRef<MarkdownEditorHandle>(null);
-  const file = useRef<HTMLInputElement>(null);
   // 이 포스트잇에 붙일 수 있는 그림 key: 원래 붙인 것 + 지금 올린 것 (남의 key를 글로 쳐 넣어도 그림이 되지 않게)
   const allowed = useRef(new Set(attachments));
   const done = useRef(false);
@@ -141,9 +140,7 @@ function BodyEditor({ initial, attachments, resolve, autoFocus = true, editorRef
         }}
         onSave={() => finish(false)}
         onCancel={() => finish(true)}
-        onImageFile={(f) => drop.pick(f)}
-        onPickImage={() => file.current?.click()} />
-      <input ref={file} type="file" accept={acceptOf('image')} hidden onChange={(e) => { drop.pick(e.target.files?.[0] ?? null); e.target.value = ''; }} />
+        onImageFile={(f) => drop.pick(f)} />
       {drop.busy && <p className="nc-busy" role="status">그림 올리는 중…</p>}
     </div>
   );

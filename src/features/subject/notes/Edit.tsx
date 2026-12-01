@@ -35,7 +35,7 @@ function Field({ label, value, onChange, onSave, onCancel, autoFocus, assets }: 
   return (
     <div className="ed-field">
       <span className="ed-label">{label}</span>
-      <MarkdownEditor className="ed-text" value={value} label={label} autoFocus={autoFocus} placeholder="/ 를 치면 표·목록·수식을 넣어요"
+      <MarkdownEditor className="ed-text" value={value} label={label} autoFocus={autoFocus} placeholder="/ 를 치면 목록·표·수식을 넣어요"
         resolveAsset={(k) => assets.get(k)} onChange={onChange} onSave={onSave} onCancel={onCancel} />
     </div>
   );

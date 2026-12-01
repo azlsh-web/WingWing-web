@@ -15,6 +15,12 @@ async function open(page: Page) {
   await page.goto('/');
   await page.getByRole('button', { name: '학습 시작' }).first().click();
   await expect(page.locator('.read-box').first()).toBeVisible();
+  // 새 기능 소식은 2초쯤 뒤에 뜬다 — 고치는 도중에 떠서 닫히면 편집기 초점이 빠지므로 먼저 띄워 닫는다 (study.spec과 같은 방법)
+  const news = page.getByRole('dialog', { name: '사용법 안내' });
+  if (await news.waitFor({ timeout: 4000 }).then(() => true, () => false)) {
+    await page.locator('.read h1').first().hover();
+    await expect(news).toHaveCount(0);
+  }
 }
 
 async function startEdit(page: Page) {
@@ -26,7 +32,7 @@ async function startEdit(page: Page) {
   return area;
 }
 
-test('✏️ 고치기: 목록 · 굵게 · 형광펜 · / 표 가 치는 순간 모양이 되고 저장한 화면도 같다', async ({ page }, info) => {
+test('✏️ 고치기: 목록 · 굵게 · 형광펜이 치는 순간 모양, / 표(크기 고르기 · + 버튼), 글 모양 막대(색 · 기울임 · 취소선 · 초기화), 저장한 화면도 같다', async ({ page }, info) => {
   await open(page);
   const area = await startEdit(page);
   const save = page.getByRole('button', { name: '저장', exact: true });
@@ -45,22 +51,56 @@ test('✏️ 고치기: 목록 · 굵게 · 형광펜 · / 표 가 치는 순간
   await area.press('Enter');
   await area.press('Enter'); // 빈 점에서 Enter → 목록 끝
 
-  await area.pressSequentially('/표');
+  // / 메뉴는 점 목록 · 번호 목록 · 표 · 수식 · 구분선만
+  await area.pressSequentially('/');
   const menu = page.getByRole('listbox', { name: '블록 넣기' });
-  await expect(menu.getByRole('option', { name: /표/ })).toBeVisible();
+  await expect(menu.getByRole('option')).toHaveText([/점 목록/, /번호 목록/, /표/, /수식/, /구분선/]);
   await page.screenshot({ path: info.outputPath('편집기-슬래시-메뉴.png') });
+  await area.pressSequentially('표');
   await area.press('Enter');
-  await expect(menu).toHaveCount(0);
-  await expect(area.locator('table')).toHaveCount(1);
+  // 표 크기 고르기: 방향키로 3 × 3 (머리줄 포함)
+  const sizer = page.getByRole('group', { name: '표 크기 고르기' });
+  await expect(sizer).toBeVisible();
+  await area.press('ArrowRight');
+  await area.press('ArrowDown');
+  await expect(sizer).toContainText('3 × 3');
+  await page.screenshot({ path: info.outputPath('편집기-표-크기.png') });
+  await area.press('Enter');
+  await expect(area.locator('table tr')).toHaveCount(3);
+  await expect(area.locator('table tr').first().locator('th')).toHaveCount(3);
   await page.keyboard.type('용어');
   await page.keyboard.press('Tab');
   await page.keyboard.type('뜻');
   await expect(area.locator('table th').first()).toHaveText('용어');
-  // 마지막 칸에서 Tab → 줄이 하나 늘어난다
-  const rows = await area.locator('table tr').count();
-  for (let i = 0; i < rows * 2 - 1; i++) await page.keyboard.press('Tab');
-  await expect(area.locator('table tr')).toHaveCount(rows + 1);
-  await page.screenshot({ path: info.outputPath('편집기-고치는-중.png') });
+  // 표 + : 오른쪽 끝은 칸, 아래 끝은 줄
+  await page.getByRole('button', { name: '칸 더하기' }).click();
+  await expect(area.locator('table tr').first().locator('th')).toHaveCount(4);
+  await page.getByRole('button', { name: '줄 더하기' }).click();
+  await expect(area.locator('table tr')).toHaveCount(4);
+  // 지우기는 커서가 든 칸(열) — 새로 더한 마지막 칸을 지운다
+  await area.locator('table tr').first().locator('th').last().click();
+  await page.getByRole('button', { name: '이 칸 지우기' }).click();
+  await expect(area.locator('table tr').first().locator('th')).toHaveCount(3);
+  await page.screenshot({ path: info.outputPath('편집기-표.png') });
+
+  // 글을 끌어 고르면 막대: 굵게 · 기울임 · 취소선 · 글자 색 · 형식 초기화
+  await area.locator('table th').first().click();
+  await page.keyboard.press('End');
+  await page.keyboard.press('Shift+Home');
+  const bar = page.getByRole('toolbar', { name: '글 모양' });
+  await expect(bar).toBeVisible();
+  await bar.getByRole('button', { name: '기울임' }).click();
+  await expect(area.locator('table th em')).toHaveText('용어');
+  await bar.getByRole('button', { name: /글자 색/ }).click();
+  await bar.getByRole('button', { name: '빨강' }).click();
+  await expect(area.locator('table th .ui-tc-red')).toHaveText('용어');
+  await page.screenshot({ path: info.outputPath('편집기-글-모양.png') });
+  await page.keyboard.press('Control+Shift+X');
+  await expect(area.locator('table th del, table th s')).toHaveCount(1);
+  await bar.getByRole('button', { name: '형식 초기화' }).click();
+  await expect(area.locator('table th em, table th .ui-tc-red, table th del, table th s')).toHaveCount(0);
+  await bar.getByRole('button', { name: /글자 색/ }).click();
+  await bar.getByRole('button', { name: '파랑' }).click();
 
   await expect(save).toBeEnabled();
   await area.press('Control+Enter');
@@ -69,7 +109,8 @@ test('✏️ 고치기: 목록 · 굵게 · 형광펜 · / 표 가 치는 순간
   await expect(read.locator('li').filter({ hasText: '첫 점' })).toHaveCount(1);
   await expect(read.locator('strong', { hasText: '굵은' })).toHaveCount(1);
   await expect(read.locator('mark', { hasText: '형광' })).toHaveCount(1);
-  await expect(read.locator('table th').first()).toHaveText('용어');
+  await expect(read.locator('table th .ui-tc-blue')).toHaveText('용어');
+  await expect(read.locator('table tr')).toHaveCount(4);
   await page.screenshot({ path: info.outputPath('편집기-저장한-화면.png') });
 });
 
