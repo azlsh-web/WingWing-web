@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { ArrowLeft, Headphones, Home, ListFilter, X } from 'lucide-react';
 import type { QuizFilter, SubjectScreenProps } from '../../app/contracts';
-import { ancestorsOf, buildTree, computeMastery, currentExam, editedIds, findNode, quizScopeTree, unitsInScope, withExamQuizzes, withTextEdits } from '../../core';
+import { ancestorsOf, buildTree, computeMastery, currentExam, editedIds, findNode, examScopeTree, unitsInScope, withExamQuizzes, withTextEdits } from '../../core';
 import { useAssetUrls, useData, useSubjectSnapshot, useTextEdits } from '../../data/DataProvider';
 import { isPetVoice, type Id, type PetVoice, type QuizFormat, type TreeNode } from '../../types/schema';
 import { Button, MathContext, TreeCheck } from '../../ui';
@@ -96,12 +96,10 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const tree = useMemo(() => nodes ? buildTree(nodes) : [], [nodes]);
   const exam = exams ? currentExam(exams) : undefined;
   const examScope = exam?.scopeNodeIds;
-  // 📒 문제집 · 문제 만들기는 시험 범위와 상관없이 전 범위(수업에서 뺀 가지만 빠짐) — 사용자 2026-12-01: 기말 범위(9장~)만 나와 앞 장을 못 풀었다
-  const quizTree = useMemo(() => quizScopeTree(tree), [tree]);
-  const quizUnitIds = useMemo(() => new Set(unitsInScope(quizTree).map((unit) => unit.id)), [quizTree]);
-  // 셀로판지가 숨기는 핵심어는 그대로 시험 범위 단원
-  const examUnitIds = useMemo(() => new Set(unitsInScope(quizScopeTree(tree, examScope)).map((unit) => unit.id)), [tree, examScope]);
-  const snap = useMemo(() => rawSnap && withExamQuizzes(rawSnap, quizUnitIds), [rawSnap, quizUnitIds]);
+  // 개념 · 문제집 · 목차 · 문제 만들기 · 셀로판지 모두 시험 범위로 고른 가지만 (고른 게 없으면 전체) — 사용자 2026-12-01
+  const scopeTree = useMemo(() => examScopeTree(tree, examScope), [tree, examScope]);
+  const scopeUnitIds = useMemo(() => new Set(unitsInScope(scopeTree).map((unit) => unit.id)), [scopeTree]);
+  const snap = useMemo(() => rawSnap && withExamQuizzes(rawSnap, scopeUnitIds), [rawSnap, scopeUnitIds]);
   const urls = useAssetUrls(target.subjectId);
   // 관리 화면 🪄에서 넣은 파일 처리가 아직 돌고 있으면 1열 아래에 진행 상황을 보여 준다
   const uploads = useUploads(target.subjectId).filter((j) => j.status === 'waiting' || j.status === 'reading' || j.status === 'saving');
@@ -232,9 +230,9 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   });
   const { blocks, revisions } = rawSnap ?? {};
   const readUnits = useMemo(() => blocks && revisions
-    ? unitsWithContent(unitsInScope(tree), blocks, revisions, voice)
-    : [], [tree, blocks, revisions, voice]);
-  const mastery = useMemo(() => (snap ? computeMastery(tree, snap.quizzes, snap.attempts) : new Map()), [snap, tree]);
+    ? unitsWithContent(unitsInScope(scopeTree), blocks, revisions, voice)
+    : [], [scopeTree, blocks, revisions, voice]);
+  const mastery = useMemo(() => (snap ? computeMastery(scopeTree, snap.quizzes, snap.attempts) : new Map()), [snap, scopeTree]);
   const books = useMemo(() => buildQuizBooks(rawSnap?.quizzes ?? [], rawSnap?.authors), [rawSnap?.quizzes, rawSnap?.authors]);
   const notes = notesRaw && fillBooks && !notesRaw.books.length && books.labels.size ? { ...notesRaw, books: [...books.labels.keys()] } : notesRaw;
   // 처음 들어오면 한 번 사용법 안내 (내용이 있는 과목에서만)
@@ -261,10 +259,10 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const viewChapterId = activeUnit ? ancestorsOf(snap.nodes, activeUnit.id)[0]?.id ?? activeUnit.id : null;
   const nodeIds = new Set<Id>();
   const addScopeNodes = (nodes: TreeNode[]) => nodes.forEach((node) => { nodeIds.add(node.id); addScopeNodes(node.children); });
-  addScopeNodes(quizTree);
+  addScopeNodes(scopeTree);
   const scopeOr = (ids: Id[] | undefined | null) => {
     const kept = ids?.filter((id) => nodeIds.has(id)) ?? [];
-    return kept.length ? kept : viewChapterId && nodeIds.has(viewChapterId) ? [viewChapterId] : quizTree.map((n) => n.id);
+    return kept.length ? kept : viewChapterId && nodeIds.has(viewChapterId) ? [viewChapterId] : scopeTree.map((n) => n.id);
   };
   // 목차: 문제집을 보는 중이면 문제집 안에서, 아니면 개념에서 그 자리로 옮긴다.
   function jump(id: Id | null) {
@@ -312,7 +310,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const notesList = viewingWorkbook;
   const shownBlockIds = workbookReview?.blockId ? [workbookReview.blockId] : undefined;
   const celloOn = cello && !split && !notes;
-  const blankUnits = celloOn ? examUnitIds : undefined;
+  const blankUnits = celloOn ? scopeUnitIds : undefined;
 
   const reading = !split && !notes && tree.length > 0;
   // 폰 ⚙ 설정은 목차 판 맨 위 줄(⌂ · ⚙)을 남긴 채 그 아래를 덮는다 — 그래서 설정 중에도 목차 판은 떠 있다
@@ -338,7 +336,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const openMake = () => {
     if (!notes) return;
     stopListen(); closePanel('filter');
-    const scopeIds = workbookUnitId && quizUnitIds.has(workbookUnitId) ? [workbookUnitId] : scopeOr(undefined);
+    const scopeIds = workbookUnitId && scopeUnitIds.has(workbookUnitId) ? [workbookUnitId] : scopeOr(undefined);
     setSide({ kind: 'make', format: notes.formats.length === 1 ? notes.formats[0]! : null, scopeIds });
   };
   const settingsPanel = (
@@ -350,9 +348,9 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     if (side.kind === 'make') {
       // 📒 문제집 줄의 ＋에서 온다 — 범위는 판 안에서 고르고, 닫으면 목록으로
       const { format, scopeIds } = side;
-      const units = scopeIds.length ? unitsInScope(quizTree, scopeIds) : [];
+      const units = scopeIds.length ? unitsInScope(scopeTree, scopeIds) : [];
       return <MyQuizMaker key="workbook" snap={snap} units={units} scopeTitle={scopeName(tree, scopeIds, snap.subject.name)} format={format}
-        scopeControl={<TreeCheck tree={quizTree} value={scopeIds} onChange={(selection) => setSide({ kind: 'make', format, scopeIds: selection })} label="문제 만들기 범위" />}
+        scopeControl={<TreeCheck tree={scopeTree} value={scopeIds} onChange={(selection) => setSide({ kind: 'make', format, scopeIds: selection })} label="문제 만들기 범위" />}
         onClose={() => setSide(NONE)} />;
     }
     return null;
@@ -414,7 +412,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
       <Toc
         title={snap.subject.name}
         subjectId={snap.subject.id}
-        tree={tree}
+        tree={scopeTree}
         mastery={mastery}
         selectedId={null}
         openIds={NO_IDS}

@@ -1,5 +1,5 @@
 // src/core 공개 계약. UI는 여기서만 가져온다. 시그니처 변경은 Lead 승인 필요.
-export { buildTree, findNode, unitsUnder, unitsInScope, quizScopeTree, ancestorsOf, comparePosition, scopeChecks, compactScope, toggleScope } from './tree';
+export { buildTree, findNode, unitsUnder, unitsInScope, examScopeTree, ancestorsOf, comparePosition, scopeChecks, compactScope, toggleScope } from './tree';
 export { positionBetween, positionsBetween } from './position';
 export { contentHash, quizHash } from './hash';
 export { computeMastery, latestResults, quizUnits } from './mastery';

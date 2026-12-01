@@ -322,7 +322,8 @@ const quizStates: QuizUserState[] = [
 ];
 
 const exams: Exam[] = [
-  { id: sid(7, 1), subjectId: SEED_SUBJECT_ID, name: '기말', date: '2026-12-15T10:00:00+09:00', location: '팔달관 309', examType: 'closed-book', scopeNodeIds: [CH1, CH2] },
+  // 1.2만 범위 밖 — 개념 · 문제집 · 목차가 시험 범위만 보여 주는지 e2e가 본다
+  { id: sid(7, 1), subjectId: SEED_SUBJECT_ID, name: '기말', date: '2026-12-15T10:00:00+09:00', location: '팔달관 309', examType: 'closed-book', scopeNodeIds: [S11, CH2, CH3] },
 ];
 
 const lectures: LectureSession[] = [
