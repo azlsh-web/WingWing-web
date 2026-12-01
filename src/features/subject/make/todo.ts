@@ -13,7 +13,7 @@ export type AiName = 'ChatGPT' | 'Gemini';
 export const AI_URL: Record<AiName, string> = { ChatGPT: 'https://chatgpt.com/', Gemini: 'https://gemini.google.com/' };
 /** zip과 함께 보내는 고정 한 줄 (DECISIONS 2026-11-16) */
 export const ONE_LINE = 'zip 안의 README.md가 지시의 전부야. 묻지 말고 끝까지 하고, 결과를 zip 하나로 돌려줘.';
-export const SAMS = ['딱쌤', '다정쌤', '야야쌤'] as const;
+export { SAMS } from './lectureblocks';
 
 /** 가공 zip 하나에 넣을 쪽 수 (저장 조각이 이보다 크면 조각 하나를 통째로) — 오픈소스 검증 때 실제로 재서 정한다 */
 export const BATCH_PAGES = 100;
