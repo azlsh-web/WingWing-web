@@ -103,12 +103,20 @@ test('필터를 좁히면 문제가 없는 단원 상자는 그리지 않고, �
   await expect(next).toBeInViewport();
 });
 
-test('문제집은 시험 범위(목업 기말 = 1 · 2장) 밖 장의 문제도 보여 준다', async ({ page }) => {
+test('개념 · 문제집 · 목차 모두 시험 범위(목업 기말 = 1.1 · 2장 · 9장)로 고른 가지만 보여 준다', async ({ page }) => {
   await openSubject(page);
+  // 목업의 1.2.1 단원은 기말 범위 밖 (문제도 있다)
+  const outside = { name: '1.2.1 기본 명령어: ls, cd, pwd', exact: true } as const;
+  const concept = page.locator('main[data-tour="read"]');
+  await expect(concept.locator('[data-unit]').first()).toBeVisible();
+  await expect(concept.getByRole('heading', outside)).toHaveCount(0);
   await page.getByRole('button', { name: '문제집', exact: true }).click();
   await pickAllIfAsked(page);
   const list = workbook(page);
   await expect(list.locator('.wb-question').first()).toBeVisible();
-  // 목업의 9.1.1 단원은 기말 범위 밖이지만 문제가 있다
-  await expect(list.getByRole('heading', { name: '9.1.1 퍼미시브와 카피레프트', exact: true })).toBeAttached();
+  await expect(list.getByRole('heading', outside)).toHaveCount(0);
+  await page.getByRole('button', { name: '목차', exact: true }).click();
+  const toc = page.getByRole('navigation', { name: '목차', exact: true });
+  await expect(toc.getByRole('button').first()).toBeVisible();
+  await expect(toc.getByRole('button', outside)).toHaveCount(0);
 });

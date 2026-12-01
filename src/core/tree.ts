@@ -70,15 +70,16 @@ export function unitsInScope(tree: TreeNode[], scopeIds?: Id[] | null): TreeNode
   return all.filter((u) => wanted.has(u.id));
 }
 
-/** 수업에서 뺀 가지는 하위 항목까지 문제 범위에서 제외한다. */
+/** 수업에서 뺀 가지 — 생성 검사(workflow/check)가 그 아래 문제를 거절한다. 화면은 시험 범위로만 거른다 */
 export const isDroppedUnit = (node: { label: string }) => /\(수업에서 뺌\)\s*$/.test(node.label);
 
-export function quizScopeTree(tree: TreeNode[], scopeIds: Id[] = []): TreeNode[] {
-  // 장을 다시 반영해 시험 범위 ID가 전부 바뀐 과목도 기존 문제를 열 수 있어야 한다.
+/** 과목 화면(개념 · 문제집 · 목차 · 문제 만들기)이 보여 줄 목차 = 시험 범위로 고른 가지만. 고른 게 없으면 전체.
+ * 시험 범위 하나로만 거른다 — 수업에서 뺀 가지도 범위 안이면 보인다 (사용자 2026-12-01) */
+export function examScopeTree(tree: TreeNode[], scopeIds: readonly Id[] = []): TreeNode[] {
+  // 장을 다시 반영해 시험 범위 ID가 전부 바뀐 과목도 기존 내용을 열 수 있어야 한다.
   const knownScope = scopeIds.filter((id) => findNode(tree, id));
   const allowedUnits = knownScope.length ? new Set(unitsInScope(tree, knownScope).map((node) => node.id)) : undefined;
   const prune = (nodes: TreeNode[]): TreeNode[] => nodes.flatMap((node) => {
-    if (isDroppedUnit(node)) return [];
     if (node.kind === 'unit') return !allowedUnits || allowedUnits.has(node.id) ? [node] : [];
     const children = prune(node.children);
     return children.length ? [{ ...node, children }] : [];
