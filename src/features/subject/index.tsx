@@ -186,7 +186,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     if (!panelOpen) return;
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) setPanel(null); };
     const outside = (e: PointerEvent) => {
-      if (e.target instanceof Element && !e.target.closest('.toc-open, .set-float, .rail-panel-btn, dialog')) setPanel(null);
+      // 안내 · 팝업(dialog, role=dialog) 안을 누른 것도 바깥이 아니다 — 사용법 안내를 넘기다 판이 닫히지 않게
+      if (e.target instanceof Element && !e.target.closest('.toc-open, .set-float, .rail-panel-btn, dialog, [role="dialog"]')) setPanel(null);
     };
     window.addEventListener('keydown', esc);
     document.addEventListener('pointerdown', outside, true);
