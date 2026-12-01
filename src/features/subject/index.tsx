@@ -96,8 +96,11 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const tree = useMemo(() => nodes ? buildTree(nodes) : [], [nodes]);
   const exam = exams ? currentExam(exams) : undefined;
   const examScope = exam?.scopeNodeIds;
-  const quizTree = useMemo(() => quizScopeTree(tree, examScope), [tree, examScope]);
+  // 📒 문제집 · 문제 만들기는 시험 범위와 상관없이 전 범위(수업에서 뺀 가지만 빠짐) — 사용자 2026-12-01: 기말 범위(9장~)만 나와 앞 장을 못 풀었다
+  const quizTree = useMemo(() => quizScopeTree(tree), [tree]);
   const quizUnitIds = useMemo(() => new Set(unitsInScope(quizTree).map((unit) => unit.id)), [quizTree]);
+  // 셀로판지가 숨기는 핵심어는 그대로 시험 범위 단원
+  const examUnitIds = useMemo(() => new Set(unitsInScope(quizScopeTree(tree, examScope)).map((unit) => unit.id)), [tree, examScope]);
   const snap = useMemo(() => rawSnap && withExamQuizzes(rawSnap, quizUnitIds), [rawSnap, quizUnitIds]);
   const urls = useAssetUrls(target.subjectId);
   // 관리 화면 🪄에서 넣은 파일 처리가 아직 돌고 있으면 1열 아래에 진행 상황을 보여 준다
@@ -162,6 +165,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     media.addEventListener('change', update);
     return () => media.removeEventListener('change', update);
   }, []);
+  // 폰 펜 말풍선 — 펜 버튼으로만 여닫는다(칠하는 중이라 바깥 누르기로는 안 접힘). 목차 · 설정에 가려져도 열림 상태는 그대로
+  const [penOpen, setPenOpen] = useState(false);
   // 듣기와 재생 조작은 같은 자리에서 바뀐다.
   const [listenHost, setListenHost] = useState<HTMLElement | null>(null);
   const [penHost, setPenHost] = useState<HTMLElement | null>(null);
@@ -187,7 +192,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) setPanel(null); };
     const outside = (e: PointerEvent) => {
       // 안내 · 팝업(dialog, role=dialog) 안을 누른 것도 바깥이 아니다 — 사용법 안내를 넘기다 판이 닫히지 않게
-      if (e.target instanceof Element && !e.target.closest('.toc-open, .set-float, .rail-panel-btn, dialog, [role="dialog"]')) setPanel(null);
+      if (e.target instanceof Element && !e.target.closest('.toc-open, .set-float, .rail-panel-btn, .rail-pen, dialog, [role="dialog"]')) setPanel(null);
     };
     window.addEventListener('keydown', esc);
     document.addEventListener('pointerdown', outside, true);
@@ -307,7 +312,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const notesList = viewingWorkbook;
   const shownBlockIds = workbookReview?.blockId ? [workbookReview.blockId] : undefined;
   const celloOn = cello && !split && !notes;
-  const blankUnits = celloOn ? quizUnitIds : undefined;
+  const blankUnits = celloOn ? examUnitIds : undefined;
 
   const reading = !split && !notes && tree.length > 0;
   // 폰 ⚙ 설정은 목차 판 맨 위 줄(⌂ · ⚙)을 남긴 채 그 아래를 덮는다 — 그래서 설정 중에도 목차 판은 떠 있다
@@ -315,7 +320,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   // 폰은 목차 · 설정이 내용 칸을 덮으니 펜툴 · 떠 있는 버튼을 모두 감춘다
   const toolsShown = !split && (!phone || !tocShown);
   // 펜툴은 개념과 📒 문제집 어디서나 (2026-11-30). PC는 ⚙ 설정을 열어도 왼쪽 줄에 그대로 — 폰만 설정이 화면을 덮어 숨긴다
-  const penShown = (reading || (!!notes && !split && tree.length > 0)) && toolsShown;
+  const penReady = reading || (!!notes && !split && tree.length > 0);
+  const penShown = penReady && toolsShown;
 
   const help = () => { closePanel('settings'); endCello(); exitNotes(); leave(); setTouring(true); };
   // 📒 필터 결과 — 왼쪽 줄 숫자 · 필터 패널이 같이 쓴다 (목록은 방금 답한 문제를 더 남겨 따로 센다)
@@ -365,7 +371,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     // 고르지 않은 단계가 있으면(처음) 필터 패널을 바로 연다
     if (!pick.books.length || !pick.formats.length || !pick.results.length) setPanel('filter');
   };
-  const filterButton = notes && wbView && <button type="button" className={`rail-btn rail-panel-btn rail-filter ${filterOpen ? 'on' : ''}`} onClick={() => togglePanel('filter')}
+  // 필터: PC는 왼쪽 줄, 폰은 오른쪽 아래 떠 있는 자리(아래 막대는 늘 3칸)
+  const filterButton = notes && wbView && <button type="button" className={`${phone ? 'listen-main' : 'rail-btn'} rail-panel-btn rail-filter ${filterOpen ? 'on' : ''}`} onClick={() => togglePanel('filter')}
     aria-expanded={filterOpen} aria-label={`필터 · ${wbView.left.results}문제`} title={filterOpen ? '필터 닫기' : '필터: 문제집 → 유형 → 상태'}>
     {filterOpen ? <X size={20} aria-hidden /> : <>
       <ListFilter size={20} aria-hidden />
@@ -380,8 +387,19 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   // 폰에서 설정의 ×를 누르면 목차 판으로 돌아간다 (들어온 길 그대로)
   const settingsButton = <SettingsButton className="rail-btn rail-panel-btn" open={settingsOpen}
     onToggle={() => setPanel((open) => (open === 'settings' ? (phone ? 'toc' : null) : 'settings'))} />;
+  // 폰 펜 버튼: 목차 · 설정 · 필터가 덮고 있으면 그것을 닫고 말풍선을 보여 준다 (눌렀는데 아무것도 안 보이면 고장 같아서)
+  const togglePen = () => {
+    if (panel !== null) { setPanel(null); setPenOpen(true); return; }
+    setPenOpen(!penOpen);
+  };
+  const penBubble = phone && penShown && penOpen;
+  const penButton = <button type="button" className={`rail-btn rail-pen ${penBubble ? 'on' : ''}`} onClick={togglePen} disabled={!penReady}
+    aria-label="펜툴" aria-expanded={penBubble} title={penBubble ? '펜툴 접기' : '펜툴 열기'}>
+    <img className="rail-img" src={penBubble ? '/icons/pen-on.png' : '/icons/pen-off.png'} alt="" />
+  </button>;
   // 왼쪽 줄: 🏠 · 펜툴 5개 · 📒개념|문제집 (문제집이면 필터) … 맨 아래 ☰ ⚙ (사용자 2026-12-01)
   // 펜툴 위아래 선은 펜툴 테두리가 긋는다 — 따로 선을 더 넣으면 두 줄이 된다
+  // 폰 아래 막대: 늘 3칸 ☰ · 개념|문제집 · 펜 (2026-12-01)
   const rail = <Rail tocOpen={tocShown} leading={phone ? undefined : homeButton}
     onToc={() => setPanel(tocShown ? null : 'toc')}
     tools={phone ? undefined : <>
@@ -389,7 +407,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
       {viewToggle}
       {filterButton}
     </>}
-    trailing={phone ? <>{viewToggle}{filterButton}</> : settingsButton} />;
+    trailing={phone ? <>{viewToggle}{penButton}</> : settingsButton} />;
 
   const toc = tocShown && (
     <aside className="col col-1 col-scroll toc-open">
@@ -461,9 +479,11 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
             active={notesList} scrollCmd={workbookScroll} onActiveUnit={setWorkbookUnitId} onLook={reviewWorkbookConcept}
             onOpenFilter={() => setPanel('filter')} />
         </section>}
+        {/* 폰 펜 말풍선: 펜 버튼 바로 위, 꼬리가 펜 버튼을 가리킨다 */}
+        {penBubble && <div className="phone-pen-pop" ref={setPenHost} />}
         {toolsShown && <div className="float-corner" role="group" aria-label={notes ? '문제집 도구' : '개념 도구'}>
-          {phone && penShown && <div className="phone-pen-slot" ref={setPenHost} />}
-          {/* 📒 개념|문제집 · 필터는 왼쪽 줄에 있다 — 여기엔 개념 도구만 */}
+          {/* PC: 개념|문제집 · 필터는 왼쪽 줄 — 여기엔 개념 도구만. 폰: 문제집이면 이 자리에 필터 */}
+          {phone && filterButton}
           {!notes && <>
             {reading && showNotes && <span className="study-listen-slot" ref={setListenHost} />}
             {reading && !showNotes && <button type="button" className="listen-main" disabled aria-label="듣기" title="설정에서 펫쌤을 켜면 들을 수 있어요"><Headphones size={20} aria-hidden /></button>}

@@ -102,3 +102,13 @@ test('필터를 좁히면 문제가 없는 단원 상자는 그리지 않고, �
   await page.getByRole('navigation', { name: '목차', exact: true }).getByRole('button', { name: allUnits[hidden]!, exact: true }).click();
   await expect(next).toBeInViewport();
 });
+
+test('문제집은 시험 범위(목업 기말 = 1 · 2장) 밖 장의 문제도 보여 준다', async ({ page }) => {
+  await openSubject(page);
+  await page.getByRole('button', { name: '문제집', exact: true }).click();
+  await pickAllIfAsked(page);
+  const list = workbook(page);
+  await expect(list.locator('.wb-question').first()).toBeVisible();
+  // 목업의 9.1.1 단원은 기말 범위 밖이지만 문제가 있다
+  await expect(list.getByRole('heading', { name: '9.1.1 퍼미시브와 카피레프트', exact: true })).toBeAttached();
+});

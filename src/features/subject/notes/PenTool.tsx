@@ -352,7 +352,8 @@ export function PenTool({ root, extra, noNote = false, snap, host, onPostit }: {
   }, [active, root, extra]);
 
   if (!host || readOnly) return null;
-  const horizontal = host.classList.contains('phone-pen-slot');
+  // 폰 펜 말풍선은 가로 한 줄
+  const horizontal = host.classList.contains('phone-pen-pop');
   const moveFocus = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     const forward = horizontal ? 'ArrowRight' : 'ArrowDown';
     const back = horizontal ? 'ArrowLeft' : 'ArrowUp';
