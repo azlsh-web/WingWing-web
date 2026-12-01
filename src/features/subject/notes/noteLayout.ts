@@ -118,3 +118,18 @@ export function cascadeCards(cards: { id: string; group: string; top: number; he
   }
   return out;
 }
+
+/**
+ * 개념 · 문제집 양옆 보기(PC): 개념 칸이 반으로 좁아져 아이콘이 글을 덮지 않게 왼쪽 바깥 여백 한 줄로 모은다 (사용자 2026-12-02).
+ * 높이는 원래 자리 그대로, 겹치는 것만 아래로 민다(위에서부터). 놓은 자리(place)는 바꾸지 않는다 — 양옆을 끄면 제자리.
+ */
+export function stackInLane(pins: { key: string; y: number }[], gap = 4): Map<string, number> {
+  const out = new Map<string, number>();
+  let bottom = -Infinity;
+  for (const p of [...pins].sort((a, b) => a.y - b.y || a.key.localeCompare(b.key))) {
+    const y = Math.max(p.y, bottom + gap);
+    out.set(p.key, y);
+    bottom = y + PIN_SIZE;
+  }
+  return out;
+}

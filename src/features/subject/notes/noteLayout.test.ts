@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { PIN, PIN_SIZE, ROOM, cardWidth, cascadeCards, fitBox, fromPlace, nearestUnit, revealDelta, spreadPins, toPlace, type UnitBox } from './noteLayout';
+import { PIN, PIN_SIZE, ROOM, cardWidth, cascadeCards, fitBox, fromPlace, nearestUnit, revealDelta, spreadPins, stackInLane, toPlace, type UnitBox } from './noteLayout';
 
 describe('포스트잇 아이콘 놓기', () => {
   test('같은 줄에서 겹치면 오른쪽으로 비켜 놓는다', () => {
@@ -93,5 +93,14 @@ describe('포스트잇 자리 하나 · 여유 16px', () => {
       { id: 'd', group: 'box1', top: 400, height: 60 },
     ]);
     expect([at.get('a'), at.get('b'), at.get('c'), at.get('d')]).toEqual([100, 186, 130, 400]);
+  });
+});
+
+describe('양옆 보기: 왼쪽 여백 한 줄', () => {
+  test('높이는 그대로, 겹치는 것만 아래로 민다', () => {
+    const ys = stackInLane([{ key: 'b', y: 105 }, { key: 'a', y: 100 }, { key: 'c', y: 300 }]);
+    expect(ys.get('a')).toBe(100);
+    expect(ys.get('b')).toBe(100 + PIN_SIZE + 4);
+    expect(ys.get('c')).toBe(300);
   });
 });

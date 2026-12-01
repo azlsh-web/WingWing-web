@@ -8,7 +8,7 @@ import type { ContentBlock, Id, MarkColor, NoteAnchor, NotePlace, SubjectSnapsho
 import { useToast } from '../../../ui';
 import { DraftCard, LegacyCard, MyNoteCard, type CardPlace } from './Postits';
 import { DRAFT_ID, bringNoteToFront, patchNoteDraft, placeNotes, toggleNotes, useNoteDraft, useNoteEditing, useNoteFront, useNoteHot, useNoteMotion, useNoteUi, type NotePosition, type NoteUi } from './noteStore';
-import { PIN_SIZE, ROOM, cardWidth, cascadeCards, fitBox, fromPlace, spreadPins, toPlace, type Bounds, type Point, type UnitBox } from './noteLayout';
+import { PIN_SIZE, ROOM, cardWidth, cascadeCards, fitBox, fromPlace, spreadPins, stackInLane, toPlace, type Bounds, type Point, type UnitBox } from './noteLayout';
 import { local, measureUnits, zoomOf } from './noteUnits';
 import { anchorRange, clampPin } from './noteTap';
 import { useSubjectView } from './view';
@@ -26,7 +26,7 @@ type Box = [left: number, top: number, right: number, bottom: number];
  */
 type Spot = { pin: string; placed: boolean; marks: Box[]; /** 예전 버전이 이 기기에 적은 자리에서 왔다 → 서버 place로 옮길 것 */ local?: boolean };
 /** points[pin] = P: 접힌 아이콘의 왼쪽 위 = 펼친 종이의 왼쪽 위 (noteLayout 머리말). units: 놓은 자리 ↔ P 바꾸기용 */
-type Layout = { bounds: Bounds; /** 화면 16px을 본문 px로 (ROOM / 글자 배율) */ room: number; units: UnitBox[]; spots: Record<string, Spot>; points: Record<string, Point>; draft?: Spot };
+type Layout = { /** 양옆 보기: 아이콘을 왼쪽 여백 한 줄에 모아 보여 주기만 한다(끌어 옮기기 없음) */ lane: boolean; bounds: Bounds; /** 화면 16px을 본문 px로 (ROOM / 글자 배율) */ room: number; units: UnitBox[]; spots: Record<string, Spot>; points: Record<string, Point>; draft?: Spot };
 /** place = 놓은 자리(서버, 또는 예전 관리자 포스트잇은 이 기기). position·pinOffset = 예전 버전이 이 기기에 적은 것 */
 type NoteLocation = { id: string; nodeId?: Id; anchor?: NoteAnchor; place?: NotePlace; position?: NotePosition; pinOffset?: NoteUi['pinOffset'] };
 
@@ -130,7 +130,14 @@ function measure(el: HTMLElement, items: NoteLocation[], draft: NoteLocation | n
     points[pin] = { x: base.x + pinOffset.x, y: base.y + pinOffset.y };
     spots[id] = { ...spot, pin, local: true };
   }
-  return { bounds, room: ROOM / z, units, spots, points, draft: spots[DRAFT_ID] };
+  // 양옆 보기(PC): 아이콘은 왼쪽 바깥 여백 한 줄 — 글을 덮지 않게. 쓰는 중인 새 포스트잇은 누른 자리 그대로
+  const lane = !!el.closest('.subject-grid.lane-pins');
+  if (lane) {
+    const draftPin = spots[DRAFT_ID]?.pin;
+    const ys = stackInLane(Object.entries(points).filter(([key]) => key !== draftPin).map(([key, p]) => ({ key, y: p.y })));
+    for (const [key, y] of ys) points[key] = { x: bounds.left + ROOM / z, y };
+  }
+  return { lane, bounds, room: ROOM / z, units, spots, points, draft: spots[DRAFT_ID] };
 }
 
 export function NoteBoard({ root, snap, urls }: { root: RefObject<HTMLElement | null>; snap: SubjectSnapshot; urls: Map<string, string> }) {
@@ -283,7 +290,7 @@ export function NoteBoard({ root, snap, urls }: { root: RefObject<HTMLElement | 
   // 예전 버전이 이 기기에만 적어 둔 자리는, 처음 그릴 때 그 자리 그대로 서버로 옮긴다 (다른 기기에서도 같은 자리)
   const moved = useRef(new Set<string>());
   useLayoutEffect(() => {
-    if (!layout) return;
+    if (!layout || layout.lane) return; // 양옆 보기의 모은 자리는 저장하지 않는다
     for (const n of notes) {
       const spot = layout.spots[n.id];
       if (!spot?.local || moved.current.has(n.id)) continue;
@@ -306,10 +313,11 @@ export function NoteBoard({ root, snap, urls }: { root: RefObject<HTMLElement | 
       point: Math.abs(dot.y) < 0.5 && dot.x >= 0 && dot.x <= width ? dot.x : undefined,
       origin: `${Math.max(0, Math.min(width, dot.x))}px ${Math.max(0, dot.y)}px`,
       limitDrag: (dx, dy) => {
+        if (layout!.lane) return { x: 0, y: 0 };
         const at = fitBox(shown.x + dx, shown.y + dy, width, height, bounds, room);
         return { x: at.x - shown.x, y: at.y - shown.y };
       },
-      onMove: (dx, dy) => save(fitBox(shown.x + dx, shown.y + dy, width, height, bounds, room)),
+      onMove: (dx, dy) => { if (!layout!.lane) save(fitBox(shown.x + dx, shown.y + dy, width, height, bounds, room)); },
     };
   };
 
@@ -359,11 +367,13 @@ export function NoteBoard({ root, snap, urls }: { root: RefObject<HTMLElement | 
               requestAnimationFrame(() => { setFocusId(first); });
             }}
             limitDrag={(dx, dy) => {
+              // 양옆 보기에서 옮기면 좁은 칸 기준으로 저장돼 원래 자리가 어긋난다 — 모아 보여 주기만
+              if (layout.lane) return { x: 0, y: 0 };
               const at = fitBox(icon.x + dx, icon.y + dy, PIN_SIZE, PIN_SIZE, bounds, room);
               return { x: at.x - icon.x, y: at.y - icon.y };
             }}
             onMove={(dx, dy) => {
-              if (dx || dy) saveAt(ids, fitBox(icon.x + dx, icon.y + dy, PIN_SIZE, PIN_SIZE, bounds, room));
+              if ((dx || dy) && !layout.lane) saveAt(ids, fitBox(icon.x + dx, icon.y + dy, PIN_SIZE, PIN_SIZE, bounds, room));
             }} />
         );
       })}

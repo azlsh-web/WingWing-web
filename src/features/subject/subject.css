@@ -577,3 +577,48 @@
 .subject-skel .read { padding-top: var(--space-2); gap: var(--space-6); }
 /* 출처 쪽을 그리는 동안: 종이 자리(canvas.ui-skel)에 빛만, 읽기 프로그램용 안내는 자리를 차지하지 않게 */
 .pv-wait { position: absolute; }
+
+/* ── 개념 · 문제집 따로 켜기 (사용자 2026-12-02) ─────────────────────────────
+   꺼진 버튼은 흐리게(글자 없이). 둘 다 켜면 .dual — PC는 왼쪽 줄을 뺀 공간을 반반, 폰은 위아래 반반.
+   칸마다 자기 오른쪽 아래에 자기 도구: 개념 = 듣기 · 셀로판지, 문제집 = 필터 */
+.study-view-toggle[aria-pressed='false'] img { opacity: 0.35; }
+.study-view-toggle[aria-pressed='false']:hover img { opacity: 0.7; }
+/* 떠 있는 도구 자리는 자기 칸(grid 영역)의 오른쪽 아래 — 위치 잡은 grid의 절대 위치 자식은 그 영역을 기준으로 한다 */
+/* 절대 위치 자식은 끝 줄이 auto면 칸 끝이 아니라 grid 끝까지 간다 — 끝 줄까지 적는다 */
+.subject-grid > .float-corner { grid-area: 1 / 1 / 2 / 2; }
+.subject-grid.dual > .notes-pane { grid-area: 1 / 2; }
+.subject-grid.dual > .float-corner.for-workbook { grid-area: 1 / 2 / 2 / 3; }
+.subject-grid.dual { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.subject-grid.dual > .notes-pane { border-left: 1px solid var(--color-border); }
+@media (min-width: 761px) {
+  /* 반반 칸: 가운데 맞추기용 오른쪽 여백(버튼 줄 폭)을 빼고 칸을 다 쓴다.
+     개념 칸 왼쪽은 포스트잇 아이콘 한 줄 자리(--pin-lane) — NoteBoard가 그 줄에 모은다 */
+  .subject-grid.dual { --pin-lane: calc(var(--space-8) + var(--space-4)); }
+  .subject-grid.dual > .col-2 { padding: var(--space-6) var(--space-6) var(--space-8); }
+  .subject-grid.dual > main.col-2 { padding-left: var(--pin-lane); }
+  .subject-grid.dual > main .read { max-width: none; }
+}
+@media (max-width: 760px) {
+  /* 폰은 위아래: 위 개념, 아래 문제집. 칸 폭은 그대로라 포스트잇도 제자리 */
+  .subject .subject-grid.dual { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+  .subject-grid.dual > .notes-pane { grid-area: 2 / 1; }
+  .subject-grid.dual > .float-corner.for-workbook { grid-area: 2 / 1 / 3 / 2; }
+  .subject-grid.dual > .notes-pane { border-left: 0; border-top: 1px solid var(--color-border); }
+}
+/* 필터 카드: 필터 버튼 바로 위에 뜬다 (듣기 막대처럼 그 자리에서). 바깥을 누르면 닫힌다 */
+.wbf-anchor { position: relative; display: flex; }
+.wbf-pop {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + var(--space-2));
+  z-index: 2;
+  width: min(var(--study-drawer-width, 300px), calc(100vw - 2 * var(--space-3)));
+  max-height: min(70vh, 560px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-floating);
+}
