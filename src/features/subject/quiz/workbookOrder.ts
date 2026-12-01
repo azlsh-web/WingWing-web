@@ -1,6 +1,6 @@
 /** 📒 문제집 목록 순서와 필터 패널(문제집 → 유형 → 상태) 거르기 */
-import { noteFilters } from '../../../core';
-import type { Id, Quiz, QuizAttempt, QuizFormat, SubjectSnapshot, TreeNode } from '../../../types/schema';
+import { ancestorsOf, noteFilters } from '../../../core';
+import type { Id, Quiz, QuizAttempt, QuizFormat, SubjectSnapshot, TreeNode, TreeNodeRow } from '../../../types/schema';
 import type { Unit } from '../notes/content';
 import { RAIL_FORMATS, type RailFormat } from '../railFormat';
 import { byCreation, type Book, type QuizBooks } from './books';
@@ -91,4 +91,16 @@ export function workbookView(scoped: Quiz[], attempts: QuizAttempt[], starred: R
     resultCount: count(WORKBOOK_RESULTS, afterFormats, inResult),
     left: { books: afterBooks.length, formats: afterFormats.length, results: afterFormats.filter(isResult).length },
   };
+}
+
+/** ☰ 목차에서 고른 단원 · 장이 문제집에 안 그려졌으면(보여 줄 문제가 없음) 그 뒤 첫 보이는 단원으로, 뒤에 없으면 앞쪽 마지막 단원으로.
+ * 그대로 두면 눌러도 아무 일이 없어 고장처럼 보이고, "여기부터 풀기"라는 뜻은 뒤 단원이 가장 가깝다 */
+export function workbookJumpTarget(nodes: TreeNodeRow[], units: Unit[], shown: ReadonlySet<Id>, target: Id): Id {
+  const under = ({ node }: Unit) => node.id === target || ancestorsOf(nodes, node.id).some((n) => n.id === target);
+  const visible = ({ node }: Unit) => shown.has(node.id);
+  if (units.some((u) => visible(u) && under(u))) return target;
+  const at = units.findIndex(under);
+  if (at < 0) return target;
+  const next = units.slice(at).find(visible) ?? units.slice(0, at).reverse().find(visible);
+  return next?.node.id ?? target;
 }
