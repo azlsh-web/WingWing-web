@@ -2,7 +2,7 @@
 /**
  * 공용 UI 부품.
  */
-import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { Suspense, createContext, lazy, useCallback, useContext, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import ReactMarkdown, { defaultUrlTransform } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
@@ -20,6 +20,16 @@ export { ThemePicker } from './ThemePicker';
 export { ThemeLive } from './ThemeLive';
 export { Loading, Skel, SkelLines, SkelRows } from './Skeleton';
 export { THEMES, THEME_IDS, isThemeId, setTheme, useTheme, type ThemeId } from './themes';
+import { SkelLines } from './Skeleton';
+import type { MarkdownEditorProps } from './editor/MarkdownEditor';
+export type { MarkdownEditorHandle, MarkdownEditorProps } from './editor/MarkdownEditor';
+
+// ── 노션식 입력칸: ProseMirror가 무거워서 ✏️·포스트잇을 열 때만 받는다 (첫 화면 크기에 안 들어감)
+const LazyEditor = lazy(() => import('./editor/MarkdownEditor'));
+export function MarkdownEditor(props: MarkdownEditorProps) {
+  const math = useContext(MathContext);
+  return <Suspense fallback={<SkelLines n={3} />}><LazyEditor math={math} {...props} /></Suspense>;
+}
 
 // ── Button
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -156,6 +166,20 @@ function splitMarks(node: MdNode) {
   node.children = out;
 }
 const remarkMark = () => (tree: MdNode) => splitMarks(tree);
+/** 포스트잇: 문단 안 줄바꿈 한 번도 줄바꿈으로 (입력한 그대로 보이게 — 편집기의 lineBreaks와 같은 규칙) */
+function splitBreaks(node: MdNode) {
+  if (!node.children) return;
+  const out: MdNode[] = [];
+  for (const child of node.children) {
+    if (child.type === 'text' && child.value?.includes('\n')) child.value.split('\n').forEach((part, i) => { if (i) out.push({ type: 'break' }); if (part) out.push({ type: 'text', value: part }); });
+    else { splitBreaks(child); out.push(child); }
+  }
+  node.children = out;
+}
+const remarkBreaks = () => (tree: MdNode) => splitBreaks(tree);
+
+/** 과목마다 수식($…$)을 켜고 끈다. 끈 과목(셸 기호 $가 많은 과목)은 $를 글자 그대로 — 과목 화면이 감싼다 */
+export const MathContext = createContext(true);
 
 // ── 터미널 기록(```console): 실제로 다시 한 기록에 담긴 터미널 색(ANSI SGR)을 그대로 그린다 — 수업 화면(Git Bash에서 ssh)과 같은 색 조합
 type HastNode = { type: string; tagName?: string; value?: string; properties?: { className?: unknown }; children?: HastNode[] };
@@ -217,14 +241,16 @@ function BlankMark({ children, as: Tag = 'mark' }: { children?: ReactNode; as?: 
   return <Tag className="ui-blank">{children}</Tag>;
 }
 
-export function Markdown({ markdown, resolveAsset, blank: blankProp }: { markdown: string; resolveAsset?: (key: string) => string | undefined; blank?: boolean }) {
+export function Markdown({ markdown, resolveAsset, blank: blankProp, math: mathProp, lineBreaks = false }: { markdown: string; resolveAsset?: (key: string) => string | undefined; blank?: boolean; math?: boolean; lineBreaks?: boolean }) {
   const inBlank = useContext(BlankContext);
+  const inMath = useContext(MathContext);
+  const math = mathProp ?? inMath;
   const blank = blankProp ?? inBlank;
   return (
     <div className="ui-markdown">
       <ReactMarkdown
-        remarkPlugins={[remarkGfm, remarkMath, remarkMark]}
-        rehypePlugins={[[rehypeKatex, { throwOnError: false, strict: false }]]}
+        remarkPlugins={[remarkGfm, ...(math ? [remarkMath] : []), remarkMark, ...(lineBreaks ? [remarkBreaks] : [])]}
+        rehypePlugins={math ? [[rehypeKatex, { throwOnError: false, strict: false }]] : []}
         urlTransform={(url) => (url.startsWith('fig:') ? url : defaultUrlTransform(url))}
         components={{
           ...(blank ? { mark: ({ children }) => <BlankMark>{children}</BlankMark>, strong: ({ children }) => <BlankMark as="strong">{children}</BlankMark> } : {}),

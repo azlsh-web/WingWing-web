@@ -1,7 +1,10 @@
 .nc-text {
-  white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+/* 마크다운으로 그리지만 메모답게 문단 간격은 좁게 (편집기 .nc-input 안도 같은 간격) */
+.nc-text .ui-markdown > :first-child, .nc-input .ed-prose > :first-child { margin-top: 0; }
+.nc-text .ui-markdown > :last-child, .nc-input .ed-prose > :last-child { margin-bottom: 0; }
+.nc-text .ui-markdown p, .nc-input .ed-prose p { margin: 0 0 var(--space-1); }
 .nc-text img {
   display: block;
   max-width: 100%;

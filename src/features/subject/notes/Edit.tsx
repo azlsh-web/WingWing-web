@@ -2,12 +2,11 @@
  * 2열 직접 편집 — 브릿지·개념 Box를 블록마다 고치고 버전 기록을 본다 (둘을 함께 넘기면 한 화면에서).
  * 고칠 때마다 바뀐 블록에만 새 BlockRevision(user-edit / restore)이 쌓이고, 예전 버전은 지우지 않는다.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { RotateCcw, X } from 'lucide-react';
 import { useData, useRefreshSubject } from '../../../data/DataProvider';
 import type { BlockRevision, Id, RevisionSource, TreeNode } from '../../../types/schema';
-import { Button, Loading, Markdown, SkelRows, useToast } from '../../../ui';
-import { submitOnShortcut } from '../submitShortcut';
+import { Button, Loading, Markdown, MarkdownEditor, SkelRows, useToast } from '../../../ui';
 import { useSubjectView } from './view';
 
 const SOURCE_LABEL: Record<RevisionSource, string> = { skeleton: '뼈대', lecture: '수업 반영', 'user-edit': '직접 수정', restore: '되돌림' };
@@ -29,25 +28,16 @@ type UnitProps = {
   withTitle?: boolean;
 };
 
-/** 글 길이에 맞춰 늘어나는 입력칸 */
-function GrowArea({ label, value, onChange, onSave, onCancel, autoFocus }: {
-  label: string; value: string; onChange: (v: string) => void; onSave: () => void; onCancel: () => void; autoFocus?: boolean;
+/** 노션식 입력칸 하나 (설명 · 개념). 글은 편집기가 들고 있고, 바뀔 때마다 마크다운을 올려 준다 */
+function Field({ label, value, onChange, onSave, onCancel, autoFocus, assets }: {
+  label: string; value: string; onChange: (v: string) => void; onSave: () => void; onCancel: () => void; autoFocus?: boolean; assets: Map<string, string>;
 }) {
-  const area = useRef<HTMLTextAreaElement>(null);
-  useEffect(() => {
-    const el = area.current;
-    if (el) { el.style.height = 'auto'; el.style.height = `${el.scrollHeight + 4}px`; }
-  }, [value]);
   return (
-    <label className="ed-field">
+    <div className="ed-field">
       <span className="ed-label">{label}</span>
-      <textarea ref={area} className="ui-input ed-text" value={value} autoFocus={autoFocus} aria-label={`${label} 마크다운`}
-        onChange={(e) => onChange(e.target.value)}
-        onKeyDown={(e) => {
-          submitOnShortcut(e, onSave);
-          if (e.key === 'Escape') onCancel();
-        }} />
-    </label>
+      <MarkdownEditor className="ed-text" value={value} label={label} autoFocus={autoFocus} placeholder="/ 를 치면 표·목록·수식을 넣어요"
+        resolveAsset={(k) => assets.get(k)} onChange={onChange} onSave={onSave} onCancel={onCancel} />
+    </div>
   );
 }
 
@@ -112,7 +102,7 @@ export function UnitEdit({ node, bridge, concept, subjectId, assets, onDone, wit
   return (
     <div className="ed-box" onClick={(e) => e.stopPropagation()}>
       <div className="ed-hist-head"><strong>✏️ {node.label} · {bridge && concept ? '설명·개념' : bridge ? '설명' : '개념'} 고치기</strong></div>
-      {bridge && <GrowArea label="설명" value={bridgeText} onChange={setBridgeText} onSave={() => void save()} onCancel={onDone} autoFocus />}
+      {bridge && <Field label="설명" value={bridge.markdown} onChange={setBridgeText} onSave={() => void save()} onCancel={onDone} autoFocus assets={assets} />}
       {concept && (
         <>
           {withTitle && <label className="ed-field">
@@ -130,7 +120,7 @@ export function UnitEdit({ node, bridge, concept, subjectId, assets, onDone, wit
               ))}
             </div>
           )}
-          <GrowArea label="개념" value={conceptText} onChange={setConceptText} onSave={() => void save()} onCancel={onDone} autoFocus={!bridge} />
+          <Field label="개념" value={concept.markdown} onChange={setConceptText} onSave={() => void save()} onCancel={onDone} autoFocus={!bridge} assets={assets} />
         </>
       )}
       <div className="ed-actions">

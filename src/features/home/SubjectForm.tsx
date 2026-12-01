@@ -76,6 +76,7 @@ export function SubjectForm({ snap, onClose, onCreated, defaultTerm, nextOrder }
   // 내 과목의 공개·친구 펜 — 만든 사람이 정한다 (개발자가 공개를 내리면 잠겨서 못 켠다)
   const [published, setPublished] = useState(s?.published === true);
   const [penEnabled, setPenEnabled] = useState(s?.penEnabled === true);
+  const [mathEnabled, setMathEnabled] = useState(s?.mathEnabled !== false);
   const [scopeOpen, setScopeOpen] = useState<string | null>(null);
   const seasonal = termSeason === 'summer' || termSeason === 'winter';
   const tree = snap ? buildTree(snap.nodes) : [];
@@ -122,6 +123,7 @@ export function SubjectForm({ snap, onClose, onCreated, defaultTerm, nextOrder }
           // 바뀐 것만 보낸다 — 잠긴 과목에 공개를 다시 보내면 서버가 거절한다
           ...(published !== (s.published === true) ? { published } : {}),
           ...(penEnabled !== (s.penEnabled === true) ? { penEnabled } : {}),
+          ...(mathEnabled !== (s.mathEnabled !== false) ? { mathEnabled } : {}),
         });
         const kept = new Set(examRows.flatMap((e) => (e.id ? [e.id] : [])));
         await Promise.all(snap.exams.filter((e) => !kept.has(e.id)).map((e) => port.deleteExam(e.id)));
@@ -177,6 +179,10 @@ export function SubjectForm({ snap, onClose, onCreated, defaultTerm, nextOrder }
               <label className="hf-check">
                 <input type="checkbox" checked={penEnabled} onChange={(e) => setPenEnabled(e.target.checked)} />
                 <span>친구 펜 허용 — 내용이 굳었을 때 켜요(장을 다시 반영하면 그 장의 펜 표시가 사라져요)</span>
+              </label>
+              <label className="hf-check">
+                <input type="checkbox" checked={mathEnabled} onChange={(e) => setMathEnabled(e.target.checked)} />
+                <span>수식 — $F_1$처럼 $ 사이를 수식으로 그려요. 셸 명령($HOME 등)이 많은 과목은 꺼요</span>
               </label>
             </section>
           )}

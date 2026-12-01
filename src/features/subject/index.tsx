@@ -5,7 +5,7 @@ import type { QuizFilter, SubjectScreenProps } from '../../app/contracts';
 import { ancestorsOf, buildTree, computeMastery, currentExam, editedIds, findNode, quizScopeTree, unitsInScope, withExamQuizzes, withTextEdits } from '../../core';
 import { useAssetUrls, useData, useSubjectSnapshot, useTextEdits } from '../../data/DataProvider';
 import { isPetVoice, type Id, type PetVoice, type QuizFormat, type TreeNode } from '../../types/schema';
-import { Button, TreeCheck } from '../../ui';
+import { Button, MathContext, TreeCheck } from '../../ui';
 import { MagicSkeleton, SubjectSkeleton } from './SubjectSkeleton';
 import { Workbook } from './quiz/Workbook';
 import { toggleWorkbookBook, toggleWorkbookFilter, WORKBOOK_FORMATS, WORKBOOK_RESULTS, type WorkbookBook, type WorkbookResult } from './quiz/workbookOrder';
@@ -361,6 +361,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
 
   return (
     <SubjectViewContext.Provider value={{ canEdit, showNotes, setShowNotes: pickNotes, voice, showSources, blankUnits, readOnly: false, mine }}>
+    {/* 수식을 끈 과목(셸 기호 $가 많은 과목)은 화면·편집기 모두 $를 글자 그대로 */}
+    <MathContext.Provider value={snap.subject.mathEnabled !== false}>
     {/* 셀로판지 판 색: 핵심어 글자(--cello-ink) · 판(--cello-film) · 판 가장자리 (tokens.css) */}
     <div className="subject"
       style={{ '--text-scale': textScale, ...(celloOn && { '--cello-ink': `var(--cello-${celloColor})`, '--cello-film': `var(--cello-${celloColor}-film)`, '--cello-edge': `var(--cello-${celloColor}-edge)` }) } as CSSProperties}>
@@ -425,6 +427,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
         <div className="set-float">{settingsPanel}</div>
       </>}
     </div>
+    </MathContext.Provider>
     </SubjectViewContext.Provider>
   );
 }

@@ -733,7 +733,7 @@ test.describe('개념 펜툴', () => {
     await expect.poll(async () => (await count(page, 'pen-underline-blue')) + (await count(page, 'pen-highlight-blue'))).toBe(0);
   });
 
-  test('박스 여백에 붙인 포스트잇을 접고 다시 열어도 위치와 일반 텍스트가 남는다', async ({ page, isMobile }, info) => {
+  test('박스 여백에 붙인 포스트잇을 접고 다시 열어도 위치와 글 모양(제목·굵게)이 남는다', async ({ page, isMobile }, info) => {
     await openSubject(page);
     await pen(page).getByRole('button', { name: '포스트잇', exact: true }).click();
     const article = page.locator('.read-box').first();
@@ -748,8 +748,10 @@ test.describe('개념 펜툴', () => {
     await expect(input).toBeFocused();
     expect(await draft.evaluate((el) => el.getBoundingClientRect().top - document.querySelector('.read-box')!.getBoundingClientRect().top)).toBeCloseTo(9, -1);
     await expect(page.locator('.note-pin')).toHaveCount(0);
-    const memo = '# 제목 $A$ **그대로**\n\n두 번째 줄';
-    await input.fill(memo);
+    // 노션식 입력칸(2026-12-01): '# '은 제목, **…**는 굵게 — 치는 순간 모양이 되고 저장 뒤에도 같은 모양
+    await input.pressSequentially('# 제목');
+    await input.press('Enter');
+    await input.pressSequentially('**굵게** 두 번째 줄');
     await input.press('Control+Enter');
     await expect(note).toHaveCount(1);
     await note.getByRole('button', { name: '포스트잇 접기' }).click();
@@ -772,11 +774,11 @@ test.describe('개념 펜툴', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     if (isMobile) await pin.tap(); else await pin.press('Enter');
     await expect(pin).toHaveCount(0);
-    await expect(input).toHaveValue(memo);
+    await expect(input.locator('h1')).toHaveText('제목');
     await expect(input).toBeFocused();
     await input.press('Control+Enter');
-    await expect(note.locator('.nc-text')).toHaveText(memo);
-    await expect(note.locator('.katex, strong, h1')).toHaveCount(0);
+    await expect(note.locator('.nc-text h1')).toHaveText('제목');
+    await expect(note.locator('.nc-text strong')).toHaveText('굵게');
     await page.screenshot({ path: info.outputPath('개념-펜툴-포스트잇.png') });
   });
 
@@ -793,7 +795,7 @@ test.describe('개념 펜툴', () => {
       return draft;
     };
     let draft = await startDraft(0.25);
-    await expect(draft.getByRole('textbox')).toHaveAttribute('placeholder', /빈 곳.*Ctrl\+Enter/);
+    await expect(draft.getByRole('textbox')).toHaveAttribute('aria-placeholder', /빈 곳.*Ctrl\+Enter/);
     await draft.getByRole('textbox').fill('빈 곳으로 저장한 메모');
     const pane = (await page.locator('main.col-2').boundingBox())!;
     await tapAt(page, isMobile, pane.x + 5, pane.y + 36);
@@ -808,7 +810,7 @@ test.describe('개념 펜툴', () => {
     const pin = page.getByRole('button', { name: /접으며 저장한 메모/ });
     await expect(pin).toBeVisible();
     await pin.click();
-    await expect.poll(() => note.locator('textarea').evaluateAll((inputs) => inputs.map((input) => input.value))).toContain('접으며 저장한 메모');
+    await expect.poll(() => note.getByRole('textbox').evaluateAll((inputs) => inputs.map((input) => input.textContent))).toContain('접으며 저장한 메모');
   });
 
   test('본문 위치가 살짝 바뀌는 동안에도 한 번 눌러 포스트잇을 붙인다', async ({ page, isMobile }) => {
@@ -947,7 +949,7 @@ test.describe('개념 펜툴', () => {
     expect(restored.x).toBeCloseTo(moved.x, 0);
     expect(restored.y).toBeCloseTo(moved.y, 0);
     if (isMobile) await pin.tap(); else await pin.press('Enter');
-    await expect(input).toHaveValue('접힌 채 옮긴 메모');
+    await expect(input).toHaveText('접힌 채 옮긴 메모');
     // 폰처럼 좁으면 종이가 넘치는 만큼만 왼쪽으로 옮겨 펼쳐진다
     const opened = await paperSpot(card, moved.x);
     expect(opened.x).toBeCloseTo(opened.expectX, 0);
