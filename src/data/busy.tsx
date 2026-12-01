@@ -25,8 +25,9 @@ function settle() {
   quietTimer = setTimeout(() => { if (writes + reads === 0 && saving) { saving = false; emit(); } }, HIDE_AFTER);
 }
 
-// 알림과 상관없는 것: 동기 함수, 화면마다 수십 번 부르는 그림 주소, 풀면서 뒤에서 저장하는 ▶ 이어서
-const SKIP = new Set<keyof DataPort>(['reportPresence', 'getAssetUrl', 'currentUserId', 'saveQuizResume']);
+// 알림과 상관없는 것: 동기 함수, 화면마다 수십 번 부르는 그림 주소, 풀면서 뒤에서 저장하는 ▶ 이어서,
+// 화면을 먼저 바꾸고 뒤에서 저장하는 펜 표시(markOps — 못 하면 되돌리고 알린다. 칠할 때마다 알림이 떠 느려 보였다, 2026-12-01)
+const SKIP = new Set<keyof DataPort>(['reportPresence', 'getAssetUrl', 'currentUserId', 'saveQuizResume', 'addMark', 'deleteMarks']);
 const isRead = (name: string) => /^(get|list)/.test(name);
 const tracked = new WeakSet<DataPort>();
 

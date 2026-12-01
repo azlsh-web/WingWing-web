@@ -9,7 +9,7 @@ import { getSupabase, throwDatabaseError } from "../config/supabase";
 import type { AppUser } from "../types/auth.types";
 import HttpError from "../utils/httpError";
 
-export type SubjectAccess = { id: string; owner_id: string; published: boolean; publish_locked?: boolean };
+export type SubjectAccess = { id: string; owner_id: string; published: boolean; publish_locked?: boolean; pen_enabled?: boolean };
 
 export async function loadSubject(subjectId: string): Promise<SubjectAccess | null> {
   const { data, error } = await getSupabase()
@@ -36,7 +36,7 @@ async function loadSubjectAccess(subjectId: string): Promise<SubjectAccess | nul
   const hit = accessCache.get(subjectId);
   if (hit && Date.now() - hit.at < ACCESS_MS) return hit.subject;
   if (accessCache.size > 500) accessCache.clear();
-  const subject = Promise.resolve(getSupabase().from("subjects").select("id, owner_id, published, publish_locked").eq("id", subjectId).maybeSingle())
+  const subject = Promise.resolve(getSupabase().from("subjects").select("id, owner_id, published, publish_locked, pen_enabled").eq("id", subjectId).maybeSingle())
     .then(({ data, error }) => { if (error) throwDatabaseError(error); return (data as SubjectAccess | null) ?? null; });
   accessCache.set(subjectId, { at: Date.now(), subject });
   subject.catch(() => accessCache.delete(subjectId));

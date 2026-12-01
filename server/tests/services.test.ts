@@ -239,6 +239,7 @@ describe("자기 기록", () => {
     await expect(records.addMark(PUB, { ...mark, quiz_id: PUB_QUIZ, quiz_part: "z9" }, viewer)).rejects.toMatchObject({ statusCode: 400 });
     await expect(records.addMark(PUB, { ...mark, quiz_id: QUIZ, quiz_part: "q" }, viewer)).rejects.toMatchObject({ statusCode: 404 }); // 다른 과목 문제
     tables.subjects![0]!.pen_enabled = false;
+    access.clearSubjectAccess(PUB); // 서버에서 과목 정보를 고치면 하는 일 (content.updateSubject)
     await expect(records.addMark(PUB, { ...mark, block_id: "88888888-8888-4888-8888-888888888888" }, viewer)).rejects.toMatchObject({ statusCode: 403 });
     await expect(records.addMark(PUB, { ...mark, block_id: "88888888-8888-4888-8888-888888888888" }, admin)).resolves.toMatchObject({ user_id: ADMIN });
   });

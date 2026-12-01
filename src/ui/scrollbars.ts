@@ -38,10 +38,18 @@ export function watchScrollbars(): void {
     next?.setAttribute('data-scroll-show', '');
     shown = next;
   };
+  // 마우스 움직임마다 요소를 거슬러 올라가며 재면 펜으로 끌 때 버벅였다(2026-12-01) — 화면 한 장마다 마지막 자리만 잰다
+  let last: PointerEvent | null = null;
+  let frame = 0;
   window.addEventListener('pointermove', (e) => {
     if (e.pointerType !== 'mouse') return; // 터치는 브라우저 기본(스크롤할 때만 잠깐 보임)
-    if (e.buttons !== 0 && shown) return; // 스크롤바를 끌어 옮기는 동안 가장자리를 벗어나도 사라지지 않게
-    set(scrollerAt(e.clientX, e.clientY));
+    last = e;
+    frame ||= requestAnimationFrame(() => {
+      frame = 0;
+      const p = last!;
+      if (p.buttons !== 0 && shown) return; // 스크롤바를 끌어 옮기는 동안 가장자리를 벗어나도 사라지지 않게
+      set(scrollerAt(p.clientX, p.clientY));
+    });
   }, { passive: true });
   document.documentElement.addEventListener('pointerleave', () => set(null));
 }

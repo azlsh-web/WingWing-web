@@ -316,10 +316,16 @@ export function PenTool({ root, extra, noNote = false, snap, host, onPostit }: {
       const control = e.target.closest('button');
       if (control?.querySelector(PEN_TEXT) && els.some((x) => x.contains(control))) { e.preventDefault(); e.stopPropagation(); }
     };
-    const onMove = (e: PointerEvent) => onPoint(e);
-    const onUp = (e: PointerEvent) => onPoint(e, true);
+    // 움직임은 1초에 60~240번 온다 — 글자 위치 찾기 · 미리 보기는 화면 한 장마다 마지막 자리로 한 번만 (2026-12-01, 끌 때 버벅임)
+    let moveFrame = 0;
+    let lastMove: PointerEvent | null = null;
+    const onMove = (e: PointerEvent) => {
+      lastMove = e;
+      moveFrame ||= requestAnimationFrame(() => { moveFrame = 0; if (lastMove) onPoint(lastMove); });
+    };
+    const onUp = (e: PointerEvent) => { cancelAnimationFrame(moveFrame); moveFrame = 0; onPoint(e, true); };
     const resetPointer = () => { finishGesture(); clearPreview(); updateCursor(null); };
-    const cancel = () => { resetPointer(); cancelAnimationFrame(noteFrame); };
+    const cancel = () => { resetPointer(); cancelAnimationFrame(noteFrame); cancelAnimationFrame(moveFrame); moveFrame = 0; };
     const onScroll = () => {
       if (active === 'note') updateCursor(null);
       else resetPointer();

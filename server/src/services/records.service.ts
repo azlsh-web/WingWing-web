@@ -8,7 +8,7 @@ import type { Row } from "../types/database.types";
 import HttpError from "../utils/httpError";
 import { verifyUploaded } from "../utils/uploadPolicy";
 import { intField, objectBody, oneOf, rawText, uuid, uuidList } from "../utils/input";
-import { requireRead } from "./access.service";
+import { requireRead, type SubjectAccess } from "./access.service";
 
 // 문제가 어느 과목 것인지는 바뀌지 않는다 → 한 번 읽으면 기억한다 (답을 고를 때마다 묻던 왕복 하나를 줄인다)
 const quizSubjects = new Map<string, string>();
@@ -34,23 +34,32 @@ export async function listMarks(subjectId: string, user: AppUser) {
 /** 펜을 칠해도 되는가 — 화면(PenTool)과 같은 규칙. 개념 글(블록)이든 문제 글이든 그 과목 것이어야 하고,
  *  친구는 관리자가 펜을 켠 과목에서만(장을 다시 반영하면 블록이 새로 생긴다).
  *  펫쌤 설명·브릿지에도 칠할 수 있다 — 세 쌤을 다시 쓰면 블록을 지웠다 넣어 그 위 펜이 사라지는 건 감수 (2026-11-30 사용자) */
-async function requirePen(subject: { id: string; owner_id: string }, target: { blockId: string } | { quizId: string }, user: AppUser) {
+async function requirePen(subject: SubjectAccess, target: { blockId: string } | { quizId: string }, user: AppUser) {
+  // 펜 허용은 권한 캐시(requireRead)에 함께 실려 온다 — 칠할 때마다 subjects를 다시 읽지 않는다 (2026-12-01, 칠할 때마다 "저장하는 중…")
+  if (subject.owner_id !== user.id && subject.pen_enabled !== true) throw new HttpError(403, "이 과목은 아직 펜을 쓸 수 없어요.");
+  const key = "blockId" in target ? `b:${target.blockId}` : `q:${target.quizId}`;
+  if ((await subjectOfTarget(key, target)) !== subject.id) throw new HttpError(404, "blockId" in target ? "Block not found" : "Quiz not found");
+}
+
+/** 블록 · 문제가 어느 과목 것인지 — 한 번 본 것은 기억한다 (블록은 과목을 옮기지 않는다. 지워진 블록은 저장 때 DB가 막는다) */
+const targetSubject = new Map<string, string | null>();
+async function subjectOfTarget(key: string, target: { blockId: string } | { quizId: string }): Promise<string | null> {
+  const hit = targetSubject.get(key);
+  if (hit) return hit;
   const db = getSupabase();
+  let found: string | null;
   if ("blockId" in target) {
     const block = await db.from("content_blocks").select("node:nodes(subject_id)").eq("id", target.blockId).maybeSingle();
     if (block.error) throwDatabaseError(block.error);
-    const b = block.data as { node: { subject_id: string } | null } | null;
-    if (!b || b.node?.subject_id !== subject.id) throw new HttpError(404, "Block not found");
+    found = (block.data as { node: { subject_id: string } | null } | null)?.node?.subject_id ?? null;
   } else {
     const quiz = await db.from("quizzes").select("subject_id").eq("id", target.quizId).maybeSingle();
     if (quiz.error) throwDatabaseError(quiz.error);
-    if ((quiz.data as Row | null)?.subject_id !== subject.id) throw new HttpError(404, "Quiz not found");
+    found = ((quiz.data as Row | null)?.subject_id as string | undefined) ?? null;
   }
-  if (subject.owner_id === user.id) return;
-  const pen = await db.from("subjects").select("pen_enabled").eq("id", subject.id).maybeSingle();
-  // 마이그레이션 전(칸이 없을 때)은 예전처럼 둔다 — 배포 순서가 어긋나도 펜이 갑자기 깨지지 않게
-  if (pen.error) return;
-  if ((pen.data as Row | null)?.pen_enabled !== true) throw new HttpError(403, "이 과목은 아직 펜을 쓸 수 없어요.");
+  if (targetSubject.size > 50000) targetSubject.clear();
+  if (found) targetSubject.set(key, found);
+  return found;
 }
 
 /** 펜 자리: 개념 블록 하나, 또는 문제 하나의 글 한 칸(질문 q · 해설 e · 선지 c<n> · 선지 해설 x<n>) */

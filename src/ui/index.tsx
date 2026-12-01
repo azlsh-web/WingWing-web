@@ -2,7 +2,7 @@
 /**
  * 공용 UI 부품.
  */
-import { Suspense, createContext, lazy, useCallback, useContext, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { Suspense, createContext, lazy, memo, useCallback, useContext, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import ReactMarkdown, { defaultUrlTransform } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
@@ -245,7 +245,21 @@ function BlankMark({ children, as: Tag = 'mark' }: { children?: ReactNode; as?: 
   return <Tag className="ui-blank">{children}</Tag>;
 }
 
-export function Markdown({ markdown, resolveAsset, blank: blankProp, math: mathProp, lineBreaks = false }: { markdown: string; resolveAsset?: (key: string) => string | undefined; blank?: boolean; math?: boolean; lineBreaks?: boolean }) {
+type MarkdownProps = { markdown: string; resolveAsset?: (key: string) => string | undefined; blank?: boolean; math?: boolean; lineBreaks?: boolean };
+const FIG = /\]\(fig:([^)\s]+)\)/g;
+/** 글 · 설정이 같고 이 글에 든 그림의 주소도 같으면 같은 것 — resolveAsset은 부를 때마다 새 함수라 함수끼리는 비교하지 않는다 */
+function sameMarkdown(a: MarkdownProps, b: MarkdownProps): boolean {
+  if (a.markdown !== b.markdown || a.blank !== b.blank || a.math !== b.math || a.lineBreaks !== b.lineBreaks) return false;
+  if (a.resolveAsset === b.resolveAsset) return true;
+  for (const m of b.markdown.matchAll(FIG)) if (a.resolveAsset?.(m[1]!) !== b.resolveAsset?.(m[1]!)) return false;
+  return true;
+}
+/**
+ * 마크다운 · 수식을 그리는 데 블록마다 수 ms — 과목 하나(블록 500여 개)를 통째로 다시 그리면 폰에서 1~2초 멈췄다.
+ * 읽던 단원이 바뀌거나 펜 · 포스트잇을 쓸 때 과목 화면이 다시 그려져도, 글이 같으면 다시 만들지 않는다 (2026-12-01).
+ * 셀로판지 · 수식 스위치(문맥 값)가 바뀌면 그대로 다시 그린다.
+ */
+export const Markdown = memo(function Markdown({ markdown, resolveAsset, blank: blankProp, math: mathProp, lineBreaks = false }: MarkdownProps) {
   const inBlank = useContext(BlankContext);
   const inMath = useContext(MathContext);
   const math = mathProp ?? inMath;
@@ -276,4 +290,4 @@ export function Markdown({ markdown, resolveAsset, blank: blankProp, math: mathP
       </ReactMarkdown>
     </div>
   );
-}
+}, sameMarkdown);
