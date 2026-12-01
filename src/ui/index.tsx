@@ -30,7 +30,10 @@ import type { MarkdownEditorProps } from './editor/MarkdownEditor';
 export type { MarkdownEditorHandle, MarkdownEditorProps } from './editor/MarkdownEditor';
 
 // ── 노션식 입력칸: ProseMirror가 무거워서 ✏️·포스트잇을 열 때만 받는다 (첫 화면 크기에 안 들어감)
-const LazyEditor = lazy(() => import('./editor/MarkdownEditor'));
+const loadEditor = () => import('./editor/MarkdownEditor');
+const LazyEditor = lazy(loadEditor);
+/** 곧 쓸 때 미리 받는다 (포스트잇 도구를 고른 순간 등) — 처음 누를 때 입력칸이 1초 넘게 늦게 떴다 (2026-12-01) */
+export function preloadEditor() { void loadEditor().catch(() => {}); }
 export function MarkdownEditor(props: MarkdownEditorProps) {
   const math = useContext(MathContext);
   return <Suspense fallback={<SkelLines n={3} />}><LazyEditor math={math} {...props} /></Suspense>;

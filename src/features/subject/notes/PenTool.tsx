@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { Eraser, Highlighter, PenLine, StickyNote, Underline } from 'lucide-react';
 import { useMarks } from '../../../data/DataProvider';
 import type { Id, MarkColor, MarkStyle, NotePlace, SubjectSnapshot, TextMark } from '../../../types/schema';
-import { useToast } from '../../../ui';
+import { preloadEditor, useToast } from '../../../ui';
 import { startNoteDraft } from './noteStore';
 import { toPlace } from './noteLayout';
 import { measureUnits, zoomOf } from './noteUnits';
@@ -93,6 +93,9 @@ export function PenTool({ root, extra, noNote = false, snap, host, onPostit }: {
   const active = !host || readOnly || (isPaint(tool) && !paintAllowed) || (tool === 'note' && noNote) ? null : tool;
   const selected = TOOLS.find(({ id }) => id === active);
   const CursorIcon = selected?.cursor;
+
+  // 포스트잇을 고르면 입력칸(편집기)을 미리 받아 둔다 — 처음 누를 때 1초 넘게 늦게 떴다
+  useEffect(() => { if (active === 'note') preloadEditor(); }, [active]);
 
   useEffect(() => {
     const els = [root.current, extra].filter((x): x is HTMLElement => !!x);
@@ -378,7 +381,7 @@ export function PenTool({ root, extra, noNote = false, snap, host, onPostit }: {
   };
   return <>
     {createPortal(
-      <div ref={bar} className="pen-bar" role="toolbar" aria-label="펜툴" aria-orientation={horizontal ? 'horizontal' : 'vertical'}
+      <div ref={bar} className="pen-bar" onPointerEnter={preloadEditor} role="toolbar" aria-label="펜툴" aria-orientation={horizontal ? 'horizontal' : 'vertical'}
         data-pen-color={color} onKeyDown={moveFocus}>
         <button type="button" ref={colorButton} className="pen-color-button" aria-label={`펜 색 고르기 · ${PEN_COLOR_LABEL[color]}`}
           title="펜 색 고르기" aria-expanded={palette} aria-controls={palette ? paletteId : undefined} onClick={() => setPalette(!palette)}>
