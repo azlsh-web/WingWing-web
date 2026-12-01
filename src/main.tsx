@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import App from './app/App';
 import { setClock } from './core';
 import { BusyNotice } from './data/busy';
+import { apiUrl } from './config/environment';
 import { DataProvider } from './data/DataProvider';
 import { createMockPort, memoryStore } from './data/mock/mockPort';
 import { ThemeLive, ToastProvider } from './ui';
@@ -14,6 +15,8 @@ const params = new URLSearchParams(location.search);
 const now = params.get('now');
 if (now) setClock(now);
 watchScrollbars();
+// Render 무료 서버는 15분 쉬면 잠들어 첫 요청이 30초 넘게 걸린다. 로그인을 기다리지 않고 지금 깨운다 (응답은 안 읽는다)
+if (import.meta.env.VITE_DATA_SOURCE === 'api') void fetch(`${apiUrl}/health`, { mode: 'no-cors', cache: 'no-store' }).catch(() => {});
 const port = params.get('db') === 'memory' ? createMockPort({ store: memoryStore() }) : undefined;
 
 createRoot(document.getElementById('root')!).render(

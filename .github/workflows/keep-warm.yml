@@ -1,0 +1,18 @@
+# Render 무료 서버(wingwing-api)가 잠들지 않게 10분마다 /health를 누른다 (15분 쉬면 잠들고, 깨는 데 30초 넘게 걸림).
+# GitHub 예약 실행은 몇 분씩 늦거나 빠질 수 있다 — 그때는 앱이 열리면서 깨운다(src/main.tsx).
+# Render 무료는 한 달 750시간: 서비스 하나를 24시간 켜 둬도 남는다(31일 = 744시간). 무료 서비스를 더 만들면 모자란다.
+name: Keep warm
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: curl -fsS --retry 3 --retry-delay 10 --max-time 90 -o /dev/null -w "%{http_code} %{time_total}s\n" https://wingwing-api.onrender.com/health
