@@ -61,5 +61,9 @@ body:has(.subject) .theme-live { clip-path: none; }
   .subject-rail > .study-view-toggle img { width: 28px; height: 28px; }
 }
 @media (max-width: 760px) {
-  .subject-rail > .rail-filter { grid-auto-flow: column; gap: var(--space-1); }
+  /* 폰 펜 버튼: 열림은 아이콘(pen-on)으로만 — 바탕은 ☰처럼 투명 */
+  .subject-rail > .rail-pen, .subject-rail > .rail-pen:hover { background: none; -webkit-tap-highlight-color: transparent; }
+  .subject-rail > .rail-pen:disabled { cursor: default; opacity: .38; }
+  /* 폰 필터는 오른쪽 아래 떠 있는 자리 — 🎧 · 셀로판지와 같은 크기, 아이콘 아래 풀 문제 수 */
+  .float-corner > .rail-filter { height: 48px; min-height: 48px; padding: var(--space-1) 0; align-content: center; gap: 0; }
 }

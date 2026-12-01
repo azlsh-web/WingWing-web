@@ -100,7 +100,6 @@
 }
 
 @media (max-width: 760px) {
-  .phone-pen-slot { margin-inline-end: auto; }
   .pen-bar {
     grid-auto-flow: column;
     padding: var(--space-1);

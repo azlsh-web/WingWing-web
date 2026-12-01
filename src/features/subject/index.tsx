@@ -159,6 +159,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   }, []);
   // ☰ 목차 판 — 열어서 고르면 닫힌다 (PC는 왼쪽 줄 옆에 뜨고, 폰은 내용 칸 전체)
   const [tocOpen, setTocOpen] = useState(false);
+  // 폰 펜 말풍선 — 펜 버튼으로만 여닫는다(칠하는 중이라 바깥 누르기로는 안 접힘). 목차 · 설정에 가려져도 열림 상태는 그대로
+  const [penOpen, setPenOpen] = useState(false);
   // 듣기와 재생 조작은 같은 자리에서 바뀐다.
   const [listenHost, setListenHost] = useState<HTMLElement | null>(null);
   const [penHost, setPenHost] = useState<HTMLElement | null>(null);
@@ -183,15 +185,16 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     return () => window.removeEventListener('keydown', esc);
   }, [settingsOpen]);
   // 떠 있는 ☰ 목차 판도 Esc로 닫는다 — 판 안의 팝업(dialog)이 열려 있으면 그 팝업만 닫히게 둔다
+  // 폰은 설정이 목차 판 안에 열린다 — 그때 Esc는 설정만 닫고 목차 판으로 돌아간다
   useEffect(() => {
-    if (!tocOpen) return;
+    if (!tocOpen || settingsOpen) return;
     const esc = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || document.querySelector('dialog[open]')) return;
       setTocOpen(false);
     };
     window.addEventListener('keydown', esc);
     return () => window.removeEventListener('keydown', esc);
-  }, [tocOpen]);
+  }, [tocOpen, settingsOpen]);
   // 셀로판지 판: Esc = 나가기 (떠 있는 판 · 설정 · 팝업 · 글쓰기 칸이 먼저 받는다)
   const celloOpen = !!cello;
   useEffect(() => {
@@ -322,9 +325,10 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const reading = !split && !notes && tree.length > 0;
   const toolsShown = !split && (!phone || !tocOpen);
   // 펜툴은 개념과 📒 문제집 어디서나 (2026-11-30). PC는 ⚙ 설정을 열어도 왼쪽 줄에 그대로 — 폰만 설정이 화면을 덮어 숨긴다
-  const penShown = (reading || (!!notes && !split && tree.length > 0)) && toolsShown && !(phone && settingsOpen);
+  const penReady = reading || (!!notes && !split && tree.length > 0);
+  const penShown = penReady && toolsShown && !(phone && settingsOpen);
 
-  const help = () => { setSettingsOpen(false); endCello(); exitNotes(); leave(); setTouring(true); };
+  const help = () => { setSettingsOpen(false); setTocOpen(false); endCello(); exitNotes(); leave(); setTouring(true); };
   // 📒 필터 결과 — 왼쪽 줄 숫자 · 필터 패널이 같이 쓴다 (목록은 방금 답한 문제를 더 남겨 따로 센다)
   const wbView = notes ? workbookViewOf(snap, readUnits, books, notes) : null;
   const pickWorkbook = (next: WorkbookPick) => {
@@ -373,7 +377,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     setFilterOpen(!pick.books.length || !pick.formats.length || !pick.results.length);
   };
   const toggleFilter = () => { setTocOpen(false); setSettingsOpen(false); setFilterOpen(!filterOpen); };
-  const filterButton = notes && wbView && <button type="button" className={`rail-btn rail-filter ${filterOpen ? 'on' : ''}`} onClick={toggleFilter}
+  // 필터: PC는 왼쪽 줄, 폰은 오른쪽 아래 떠 있는 자리(아래 막대는 늘 3칸)
+  const filterButton = notes && wbView && <button type="button" className={`${phone ? 'listen-main' : 'rail-btn'} rail-filter ${filterOpen ? 'on' : ''}`} onClick={toggleFilter}
     aria-expanded={filterOpen} aria-label={`필터 · ${wbView.left.results}문제`} title="필터: 문제집 → 유형 → 상태">
     <ListFilter size={20} aria-hidden />
     <span className="rail-count" aria-hidden>{wbView.left.results}</span>
@@ -383,10 +388,22 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     <img src={notes ? '/icons/books-wrong.svg' : '/icons/books-concept.svg'} alt="" />
   </button>;
   const homeButton = <button type="button" className="rail-btn" onClick={onHome} aria-label="홈으로" title="홈으로"><Home size={20} aria-hidden /></button>;
-  const settingsButton = <SettingsButton className="rail-btn" open={settingsOpen}
-    onToggle={() => { setTocOpen(false); setFilterOpen(false); setSettingsOpen(!settingsOpen); }} />;
+  // 폰 ⚙는 목차 판 맨 위 줄에 있고, 누르면 그 자리가 ×가 되며 설정이 목차 판 안(맨 위 줄 아래)을 덮는다 — 목차는 닫지 않는다
+  const settingsButton = <SettingsButton className="rail-btn" open={settingsOpen} closeIcon={phone}
+    onToggle={() => { if (!phone) setTocOpen(false); setFilterOpen(false); setSettingsOpen(!settingsOpen); }} />;
+  // 폰 펜 버튼: 목차 · 설정 · 필터가 덮고 있으면 그것을 닫고 말풍선을 보여 준다 (눌렀는데 아무것도 안 보이면 고장 같아서)
+  const togglePen = () => {
+    if (tocOpen || settingsOpen || filterOpen) { setTocOpen(false); setSettingsOpen(false); setFilterOpen(false); setPenOpen(true); return; }
+    setPenOpen(!penOpen);
+  };
+  const penBubble = phone && penShown && penOpen;
+  const penButton = <button type="button" className={`rail-btn rail-pen ${penBubble ? 'on' : ''}`} onClick={togglePen} disabled={!penReady}
+    aria-label="펜툴" aria-expanded={penBubble} title={penBubble ? '펜툴 접기' : '펜툴 열기'}>
+    <img className="rail-img" src={penBubble ? '/icons/pen-on.png' : '/icons/pen-off.png'} alt="" />
+  </button>;
   // 왼쪽 줄: 🏠 · 펜툴 5개 · 📒개념|문제집 (문제집이면 필터) … 맨 아래 ☰ ⚙ (사용자 2026-12-01)
   // 펜툴 위아래 선은 펜툴 테두리가 긋는다 — 따로 선을 더 넣으면 두 줄이 된다
+  // 폰 아래 막대: 늘 3칸 ☰ · 개념|문제집 · 펜 (2026-12-01)
   const rail = <Rail tocOpen={tocOpen} leading={phone ? undefined : homeButton}
     onToc={() => { setSettingsOpen(false); setFilterOpen(false); setTocOpen(!tocOpen); }}
     tools={phone ? undefined : <>
@@ -394,7 +411,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
       {viewToggle}
       {filterButton}
     </>}
-    trailing={phone ? <>{viewToggle}{filterButton}</> : settingsButton} />;
+    trailing={phone ? <>{viewToggle}{penButton}</> : settingsButton} />;
 
   const toc = tocOpen && (
     <aside className="col col-1 col-scroll toc-open">
@@ -409,6 +426,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
         onSelect={jump}
         lead={phone ? homeButton : undefined}
         trail={phone ? settingsButton : undefined}
+        cover={phone && settingsOpen ? settingsPanel : undefined}
         // 처리 중인 파일이 있을 때만 — 빈 칸이면 위 구분선만 남아 목차 아래에 가로선이 생긴다
         footer={uploads.length > 0 &&
           <div className="toc-foot">
@@ -463,9 +481,11 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
             active={notesList} scrollCmd={workbookScroll} onActiveUnit={setWorkbookUnitId} onLook={reviewWorkbookConcept}
             onOpenFilter={() => { setTocOpen(false); setSettingsOpen(false); setFilterOpen(true); }} />
         </section>}
+        {/* 폰 펜 말풍선: 펜 버튼 바로 위, 꼬리가 펜 버튼을 가리킨다 */}
+        {penBubble && <div className="phone-pen-pop" ref={setPenHost} />}
         {toolsShown && <div className="float-corner" role="group" aria-label={notes ? '문제집 도구' : '개념 도구'}>
-          {phone && penShown && <div className="phone-pen-slot" ref={setPenHost} />}
-          {/* 📒 개념|문제집 · 필터는 왼쪽 줄에 있다 — 여기엔 개념 도구만 */}
+          {/* PC: 개념|문제집 · 필터는 왼쪽 줄 — 여기엔 개념 도구만. 폰: 문제집이면 이 자리에 필터 */}
+          {phone && filterButton}
           {!notes && <>
             {reading && showNotes && <span className="study-listen-slot" ref={setListenHost} />}
             {reading && !showNotes && <button type="button" className="listen-main" disabled aria-label="듣기" title="설정에서 펫쌤을 켜면 들을 수 있어요"><Headphones size={20} aria-hidden /></button>}
@@ -479,7 +499,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
         {toc}
       </div>
 
-      {/* ⚙ 설정: PC는 왼쪽 줄 옆, 폰은 내용 칸 전체. */}
+      {/* 필터 판 · ⚙ 설정: PC는 왼쪽 줄 옆, 폰 필터는 내용 칸 전체 */}
       {filterOpen && notes && wbView && <>
         {phone && <button type="button" className="set-float-backdrop" onClick={() => setFilterOpen(false)} aria-label="필터 닫기" />}
         <div className="set-float wbf-float">
@@ -487,10 +507,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
             onDone={() => { flushPick(); setFilterOpen(false); setWorkbookScroll((previous) => ({ unitId: null, nonce: previous.nonce + 1 })); }} />
         </div>
       </>}
-      {settingsOpen && <>
-        {phone && <button type="button" className="set-float-backdrop" onClick={() => setSettingsOpen(false)} aria-label="설정 닫기" />}
-        <div className="set-float">{settingsPanel}</div>
-      </>}
+      {/* 폰 설정은 목차 판 안에 열린다 (Toc cover) */}
+      {settingsOpen && !phone && <div className="set-float">{settingsPanel}</div>}
     </div>
     </SubjectViewContext.Provider>
   );

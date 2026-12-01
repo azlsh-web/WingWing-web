@@ -37,6 +37,8 @@ type Props = {
   /** 맨 위 줄 양끝 (폰: 왼쪽 ⌂ · 오른쪽 ⚙) */
   lead?: ReactNode;
   trail?: ReactNode;
+  /** 맨 위 줄 아래를 덮는 판 (폰 ⚙ 설정) — 있으면 목차 대신 이것만 보인다 */
+  cover?: ReactNode;
   /** 클로즈북 풀이·컨닝 중엔 목차 순간이동을 잠근다 */
   locked?: boolean;
 };
@@ -51,7 +53,7 @@ function pathTo(nodes: TreeNode[], id: Id): Id[] {
   return [];
 }
 
-export function Toc({ tree, selectedId, openIds, viewingId, onSelect, title, subjectId, footer, lead, trail, locked = false }: Props) {
+export function Toc({ tree, selectedId, openIds, viewingId, onSelect, title, subjectId, footer, lead, trail, cover, locked = false }: Props) {
   const port = useData();
   const refresh = useRefreshSubject();
   const toast = useToast();
@@ -205,10 +207,12 @@ export function Toc({ tree, selectedId, openIds, viewingId, onSelect, title, sub
           : <button className="toc-edit-btn" onClick={() => setEditing(true)} aria-label="목차 고치기" title={canEdit ? '목차 고치기: 이름 바꾸기·순서 옮기기·지우기' : '목차 이름 고치기 (내 화면에만)'}><Pencil size={14} aria-hidden /></button>)}
         {trail}
       </div>
+      {cover ? <div className="toc-cover">{cover}</div> : <>
       {locked && <p className="toc-hint muted">클로즈북 풀이 중에는 목차 이동이 잠겨요.</p>}
       {editing && <p className="toc-hint muted">{canEdit ? '이름을 바로 고치고, ⠿를 끌어 순서를 옮기고, 🗑로 지워요.' : '이름을 고치면 내 화면에만 바뀌어요. 비우면 원래 이름으로.'}</p>}
       {tree.length ? <ul role="tree" className="toc-tree">{sortedKids(null, tree).map((n, _i, all) => render(n, 0, null, all))}</ul> : <p className="toc-empty muted">아직 목차가 없어요.</p>}
       {footer && <div className="toc-footer">{footer}</div>}
+      </>}
       <Modal open={!!deleting} title="목차에서 지울까요?" onClose={() => !busy && setDeleting(null)}
         actions={<>
           <Button variant="ghost" disabled={busy} onClick={() => setDeleting(null)}>취소</Button>
