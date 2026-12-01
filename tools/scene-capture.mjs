@@ -28,7 +28,7 @@ const js = async (code) => { const r = await cdp('Runtime.evaluate', { expressio
 const PC = { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false };
 const PHONE = { width: 390, height: 844, deviceScaleFactor: 2, mobile: true };
 
-// 공통 손놀림 — 2026-11-30 화면 기준(왼쪽 줄 ⌂ · ☰ · 펜툴 · ⚙ / 폰 아래 막대 ☰ · 보기 전환 = nav "학습 도구", 문제는 📒 맨 위 유형 · 문제집 · 상태 → N문제 풀기 → 범위 판 → 시작)
+// 공통 손놀림 — 2026-12-01 화면 기준(왼쪽 줄 ⌂ · 펜툴 · 보기 전환 … ☰ · ⚙ / 폰 아래 막대 ☰ · 보기 전환 · 펜 = nav "학습 도구", 폰 ⚙는 ☰ 판 맨 위 줄, 문제는 📒 맨 위 유형 · 문제집 · 상태 → N문제 풀기 → 범위 판 → 시작)
 const H = `
 const sl=(ms)=>new Promise(r=>setTimeout(r,ms));
 const q=(s)=>document.querySelector(s);
@@ -42,7 +42,9 @@ await skip();
 // 홈에서 과목 열기: 카드 본문(.hs-open). 지난번 보던 단원부터 열린다
 const until=async(f,ms=8000)=>{ for(let t=0;t<ms;t+=200){ const v=f(); if(v) return v; await sl(200);} return null; };
 const openSubject=async()=>{ await click(await until(()=>q('.hs-open')||byLabel(/학습 시작/)),1500); await until(()=>q('main.col-2 .read-box')); await sl(600); await skip(); };
-const pen=(label)=>byLabel(new RegExp('^'+label+'$'),q('[role="toolbar"][aria-label="펜툴"]'));
+// 폰 펜툴은 아래 막대 펜 버튼(aria-label "펜툴")을 눌러야 말풍선으로 열린다 (2026-12-01). PC는 늘 왼쪽 줄에 있다
+const openPen=async()=>{ const b=byLabel(/^펜툴$/,q('nav[aria-label="학습 도구"]')); if(b&&b.getAttribute('aria-expanded')==='false') await click(b,500); };
+const pen=async(label)=>{ await openPen(); return byLabel(new RegExp('^'+label+'$'),q('[role="toolbar"][aria-label="펜툴"]')); };
 const firstBox=()=>qa('main.col-2 .read-box').find((b)=>{ const r=b.getBoundingClientRect(); return r.top>40&&r.bottom<innerHeight-40; })||q('main.col-2 .read-box');
 const fill=async(el,text)=>{ const set=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set; set.call(el,text); el.dispatchEvent(new Event('input',{bubbles:true})); await sl(300); };
 const paperPick=async(n,i)=>{ const li=qa('.quiz-paper-question')[n]; const bs=li?[...li.querySelectorAll('.quiz-paper-choice')]:[]; if(bs[i]) await click(bs[i],700); };
@@ -101,11 +103,11 @@ const scenes = [
   { id: 'f5-paper', q: '?viewer=1', pre: PET + PAPER, steps: `await openSubject(); await solveNow(); await until(()=>q('.quiz-paper'));` },
   { id: 'f5-paper-graded', q: '?viewer=1', pre: PET + PAPER, steps: `await openSubject(); await solveNow(); await until(()=>q('.quiz-paper')); await paperPick(0,0); await paperPick(1,1); const sc=q('.quiz-paper')?.closest('.col-scroll'); if(sc) sc.scrollTop=0; await sl(400);` },
   { id: 'f5-paper-card', q: '?viewer=1', pre: PET + PAPER, steps: `await openSubject(); await solveNow(); await until(()=>q('.quiz-paper')); await paperPick(0,1); await click(byLabel(/^1번 문제 풀기$/),1500);` },
-  // 펜툴(11-29 C-PEN): 기본 개념 화면에만, PC 왼쪽 줄 안 세로 · 폰 아래 막대 위 가로. 도구를 고르고 끌어 칠한다 (주인 화면 — 친구는 펜 허용 과목만)
-  { id: 'f12-pen', q: '', input: 'paint', steps: `await openSubject(); await click(pen('형광펜'),400);` },
-  { id: 'f12-color', q: '', steps: `await openSubject(); await click(byLabel(/^펜 색 고르기/),500);` },
-  { id: 'f12-postit', q: '', input: 'note', steps: `await openSubject(); await click(pen('포스트잇'),400);`, after: `const t=await until(()=>q('textarea[aria-label="포스트잇 내용"]'),3000); if(t) await fill(t,'시험에 나옴 — 커널 = 운영체제의 심장');` },
-  { id: 'f12-pin', q: '', input: 'note', steps: `await openSubject(); await click(pen('포스트잇'),400);`, after: `const t=await until(()=>q('textarea[aria-label="포스트잇 내용"]'),3000); if(t) await fill(t,'시험에 나옴 — 커널 = 운영체제의 심장'); await click(byLabel(/^포스트잇 접기$/),1200);` },
+  // 펜툴(11-29 C-PEN): PC 왼쪽 줄 안 세로 · 폰은 아래 막대 펜 버튼 위 가로 말풍선(12-01). 도구를 고르고 끌어 칠한다 (주인 화면 — 친구는 펜 허용 과목만)
+  { id: 'f12-pen', q: '', input: 'paint', steps: `await openSubject(); await click(await pen('형광펜'),400);` },
+  { id: 'f12-color', q: '', steps: `await openSubject(); await openPen(); await click(byLabel(/^펜 색 고르기/),500);` },
+  { id: 'f12-postit', q: '', input: 'note', steps: `await openSubject(); await click(await pen('포스트잇'),400);`, after: `const t=await until(()=>q('textarea[aria-label="포스트잇 내용"]'),3000); if(t) await fill(t,'시험에 나옴 — 커널 = 운영체제의 심장');` },
+  { id: 'f12-pin', q: '', input: 'note', steps: `await openSubject(); await click(await pen('포스트잇'),400);`, after: `const t=await until(()=>q('textarea[aria-label="포스트잇 내용"]'),3000); if(t) await fill(t,'시험에 나옴 — 커널 = 운영체제의 심장'); await click(byLabel(/^포스트잇 접기$/),1200);` },
 ];
 
 // 컨닝 10초 동안 개념 칸에 빛 펜 한 획 (PC = 누른 채 끌기, 폰 = 0.18초 멈췄다 끌기). 떼기 전에 찍는다 — 떼면 0.5초 뒤 옅어진다

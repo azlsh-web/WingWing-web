@@ -1,4 +1,4 @@
-/** 📒 문제집 필터 패널(왼쪽 줄 필터 → 문제집 → 유형 → 상태) 손놀림 — 여러 spec이 같이 쓴다 */
+/** 📒 문제집 필터 패널(PC 왼쪽 줄 · 폰 오른쪽 아래 필터 버튼 → 문제집 → 유형 → 상태) 손놀림 — 여러 spec이 같이 쓴다 */
 import { expect, type Locator, type Page } from '@playwright/test';
 
 export const filterPanel = (page: Page) => page.getByRole('region', { name: '문제집 필터', exact: true });
