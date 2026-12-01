@@ -25,7 +25,7 @@ import type {
   TextEdit,
   TextMark,
 } from '../../types/schema';
-import { adminAPI, subjectAPI } from '../../services/api';
+import { ApiError, adminAPI, subjectAPI } from '../../services/api';
 import type { DataPort } from '../port';
 import { MAX_ORIGINAL, calendarFromRaw, snapshotFromRaw } from './snapshot';
 import { fromRow, fromRows, toRow } from './rows';
@@ -85,7 +85,19 @@ export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => U
     currentUserId: userId,
     listSubjects: async () => fromRows<Subject>(await S.listSubjects()),
     getSnapshot: async (subjectId) => snapshotFromRaw(await S.getSnapshot(subjectId)),
-    listSubjectCalendars: async () => (await S.calendars()).map(calendarFromRaw),
+    async listSubjectCalendars() {
+      try {
+        return (await S.calendars()).map(calendarFromRaw);
+      } catch (e) {
+        // 서버(Render)가 화면(Vercel)보다 늦게 배포되는 몇 분 동안은 새 주소가 없다 → 예전처럼 과목마다 전체를 받는다
+        if (!(e instanceof ApiError && e.status === 404)) throw e;
+        const subjects = fromRows<Subject>(await S.listSubjects());
+        return Promise.all(subjects.map(async (x) => {
+          const { subject, exams, lectures, classEvents } = snapshotFromRaw(await S.getSnapshot(x.id));
+          return { subject, exams, lectures, classEvents };
+        }));
+      }
+    },
     async getAssetUrl(asset: Asset) {
       if (!asset.storagePath) return '';
       if (asset.storagePath.startsWith('data:')) return asset.storagePath;
