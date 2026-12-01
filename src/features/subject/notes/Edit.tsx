@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { RotateCcw, X } from 'lucide-react';
 import { useData, useRefreshSubject } from '../../../data/DataProvider';
 import type { BlockRevision, Id, RevisionSource, TreeNode } from '../../../types/schema';
-import { Button, Loading, Markdown, MarkdownEditor, SkelRows, useToast } from '../../../ui';
+import { Button, EditorHelp, Loading, Markdown, MarkdownEditor, SkelRows, useToast } from '../../../ui';
 import { useSubjectView } from './view';
 
 const SOURCE_LABEL: Record<RevisionSource, string> = { skeleton: '뼈대', lecture: '수업 반영', 'user-edit': '직접 수정', restore: '되돌림' };
@@ -124,7 +124,8 @@ export function UnitEdit({ node, bridge, concept, subjectId, assets, onDone, wit
         </>
       )}
       <div className="ed-actions">
-        {/* 안내 줄은 두지 않는다 — '내 화면에만'은 ✏️ 설명 · 저장 알림 · 점이 이미 알리고, 단축키는 버튼에 올리면 보인다 (사용자 2026-11-30: 자질구레한 설명이 길다) */}
+        {/* 안내 줄은 두지 않는다(사용자 2026-11-30: 자질구레) — 쓰는 법은 작은 ? 를 누를 때만 (2026-12-01) */}
+        <EditorHelp />
         {mineTargets.length > 0 && <Button size="small" variant="ghost" className="ed-revert" disabled={busy} onClick={() => void revert()} title="내가 고친 글을 지우고 원래 글로"><RotateCcw size={14} aria-hidden /> 원래대로</Button>}
         <Button size="small" variant="ghost" onClick={onDone} title="Esc">취소</Button>
         <Button size="small" variant="primary" disabled={!dirty || busy} onClick={() => void save()} title="Ctrl+Enter">{busy ? '저장 중…' : '저장'}</Button>

@@ -13,6 +13,9 @@ import type { MasteryStat } from '../types/schema';
 import './ui.css';
 import { Figure } from './Figure';
 import { remarkTextColor } from './textColor';
+import { MathContext } from './mathContext';
+export { MathContext } from './mathContext';
+export { EditorHelp } from './EditorHelp';
 export { TEXT_COLORS, type TextColor } from './textColor';
 export { Figure, FIG_REF } from './Figure';
 export { TreeCheck } from './TreeCheck';
@@ -180,8 +183,7 @@ function splitBreaks(node: MdNode) {
 }
 const remarkBreaks = () => (tree: MdNode) => splitBreaks(tree);
 
-/** 과목마다 수식($…$)을 켜고 끈다. 끈 과목(셸 기호 $가 많은 과목)은 $를 글자 그대로 — 과목 화면이 감싼다 */
-export const MathContext = createContext(true);
+
 
 // ── 터미널 기록(```console): 실제로 다시 한 기록에 담긴 터미널 색(ANSI SGR)을 그대로 그린다 — 수업 화면(Git Bash에서 ssh)과 같은 색 조합
 type HastNode = { type: string; tagName?: string; value?: string; properties?: { className?: unknown }; children?: HastNode[] };

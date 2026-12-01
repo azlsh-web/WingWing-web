@@ -177,15 +177,20 @@ export default function MarkdownEditor({ value, label, math = true, lineBreaks =
   const floating = !!(slash || select || table);
   useEffect(() => {
     if (!floating) return;
-    const again = () => api.current?.refresh();
-    window.addEventListener('scroll', again, { capture: true, passive: true });
-    window.addEventListener('resize', again);
-    window.visualViewport?.addEventListener('resize', again);
-    return () => {
-      window.removeEventListener('scroll', again, { capture: true });
-      window.removeEventListener('resize', again);
-      window.visualViewport?.removeEventListener('resize', again);
+    // 판이 떠 있는 동안 편집기 상자가 움직이면(스크롤 · 포스트잇을 끌거나 자리 맞춤 · 글이 늘어남) 다시 잰다.
+    // 움직임마다 이벤트가 따로라 화면 한 장마다 상자 자리만 비교한다 (안 움직이면 아무것도 안 함)
+    let last = '';
+    let frame = 0;
+    const tick = () => {
+      const r = box.current?.getBoundingClientRect();
+      const now = r ? `${r.left},${r.top},${r.width},${r.height}` : '';
+      if (now !== last) { if (last) api.current?.refresh(); last = now; }
+      frame = requestAnimationFrame(tick);
     };
+    frame = requestAnimationFrame(tick);
+    const again = () => api.current?.refresh();
+    window.visualViewport?.addEventListener('resize', again);
+    return () => { cancelAnimationFrame(frame); window.visualViewport?.removeEventListener('resize', again); };
   }, [floating]);
 
   useImperativeHandle(handle, () => ({

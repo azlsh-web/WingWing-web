@@ -149,3 +149,48 @@ test('포스트잇: / 메뉴가 종이 밖까지 보이고, 고르면 포스트�
   // 저장된 포스트잇(data-note)에 번호 목록 그대로
   await expect(page.locator('.note-card[data-note] ol li')).toHaveCount(2);
 });
+
+test('포스트잇 표: 본문을 스크롤해도 + 버튼이 표를 따라온다', async ({ page, isMobile }) => {
+  await open(page);
+  await page.getByRole('toolbar', { name: '펜툴' }).getByRole('button', { name: '포스트잇', exact: true }).click();
+  const r = (await page.locator('.read-box').first().boundingBox())!;
+  if (isMobile) await page.touchscreen.tap(r.x + r.width * 0.3, r.y + 40); else await page.mouse.click(r.x + r.width * 0.3, r.y + 40);
+  const input = page.getByRole('textbox', { name: '포스트잇 내용' });
+  await expect(input).toBeFocused();
+  await expect(input).toHaveAttribute('aria-placeholder', /\/ 목록·표/);
+  await input.pressSequentially('/표');
+  await input.press('Enter');
+  await input.press('Enter');
+  const table = input.locator('table');
+  const add = page.getByRole('button', { name: '칸 더하기' });
+  await expect(add).toBeVisible();
+  const gap = async () => {
+    const t = (await table.boundingBox())!;
+    const b = (await add.boundingBox())!;
+    return { x: Math.round(b.x - (t.x + t.width)), y: Math.round(b.y - t.y) };
+  };
+  const before = await gap();
+  const tableY = (await table.boundingBox())!.y;
+  // 개념 칸을 조금 스크롤한다 (포스트잇은 본문과 함께 움직인다)
+  await page.locator('.col-2').first().evaluate(async (el) => {
+    const { allowScroll } = await import('/src/features/subject/notes/scrollKeeper.ts');
+    allowScroll();
+    el.scrollTop += 60;
+  });
+  await expect.poll(async () => (await table.boundingBox())!.y).not.toBe(tableY); // 정말 움직였는지
+  await expect.poll(gap).toEqual(before);
+});
+
+test('✏️ 고치기: ? 를 누르면 쓰는 법, 바깥을 누르면 닫힌다', async ({ page }) => {
+  await open(page);
+  await startEdit(page);
+  const help = page.getByRole('note', { name: '쓰는 법' });
+  await page.getByRole('button', { name: '쓰는 법' }).click();
+  await expect(help).toContainText('점 목록 · 번호 목록 · 표');
+  await expect(help).toContainText('Ctrl');
+  // 판 바깥(입력칸 오른쪽 아래 끝)을 누르면 닫힌다
+  const area = page.getByRole('textbox', { name: '개념' }).last();
+  const box = (await area.boundingBox())!;
+  await area.click({ position: { x: box.width - 8, y: box.height - 8 } });
+  await expect(help).toHaveCount(0);
+});
