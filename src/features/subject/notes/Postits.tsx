@@ -19,6 +19,7 @@ import { PEN_COLORS, PEN_COLOR_LABEL } from './pen';
 import { tapHandlers } from './noteTap';
 import { DRAFT_ID, bringNoteToFront, clearNoteEditing, endNoteDraft, setNoteEditing, revealOnMount, takeReveal, toggleNotes, forgetNoteUi, getNoteDraft, patchNoteDraft, rememberColor, setNoteUi, type NoteDraft } from './noteStore';
 import { revealDelta } from './noteLayout';
+import { zoomOf } from './noteUnits';
 import { allowScroll } from './scrollKeeper';
 import './Postits.css';
 
@@ -254,6 +255,7 @@ function CardShell({ uiId, noteId, color, place, editing, over, dropHandlers, to
   const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
   const from = useRef<{ x: number; y: number } | null>(null);
   const moved = useRef({ x: 0, y: 0 });
+  const scale = useRef(1);
 
   useLayoutEffect(() => {
     if (uiId !== DRAFT_ID && !takeReveal(uiId)) return;
@@ -274,12 +276,14 @@ function CardShell({ uiId, noteId, color, place, editing, over, dropHandlers, to
     e.preventDefault(); // 끄는 동안 글자가 골라지거나(PC) 화면이 스크롤되지(폰) 않게. 쓰던 칸도 그대로 둔다
     e.currentTarget.setPointerCapture(e.pointerId);
     from.current = { x: e.clientX, y: e.clientY };
+    scale.current = zoomOf(e.currentTarget); // 화면에서 끈 거리 → 본문 px (글자 크기 zoom)
     moved.current = { x: 0, y: 0 };
     setDrag({ x: 0, y: 0 });
   }
   function move(e: ReactPointerEvent<HTMLDivElement>) {
     if (!from.current) return;
-    moved.current = place.limitDrag(e.clientX - from.current.x, e.clientY - from.current.y);
+    const z = scale.current;
+    moved.current = place.limitDrag((e.clientX - from.current.x) / z, (e.clientY - from.current.y) / z);
     setDrag(moved.current);
   }
   function up() {

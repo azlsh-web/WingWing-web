@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { pickAllIfAsked, setFilter } from './filter';
 
 async function openSubject(page: Page) {
   await page.addInitScript(() => {
@@ -21,9 +22,15 @@ test('문제집 목차에서 장이나 단원을 고르면 목차가 닫히고 �
   const groupTitles = await concept.locator('[data-group]').allTextContents();
   const unitTitles = await concept.locator('[data-unit] .ed-h2').allTextContents();
   await page.getByRole('button', { name: '문제집', exact: true }).click();
+  await pickAllIfAsked(page);
   const list = workbook(page);
-  expect(await list.locator('[data-group]').allTextContents()).toEqual(groupTitles);
-  expect(await list.locator('[data-unit] .ed-h2').allTextContents()).toEqual(unitTitles);
+  // 문제가 없는 단원(과 그 장 · 절)은 빠지지만, 남은 제목은 개념과 같은 글 · 같은 순서다
+  const listGroups = await list.locator('[data-group]').allTextContents();
+  const listUnits = await list.locator('[data-unit] .ed-h2').allTextContents();
+  expect(listUnits.length).toBeGreaterThan(0);
+  expect(groupTitles.filter((t) => listGroups.includes(t))).toEqual(listGroups);
+  expect(unitTitles.filter((t) => listUnits.includes(t))).toEqual(listUnits);
+  await expect(list.locator('.wb-unit:not(:has(.wb-question))')).toHaveCount(0);
   await expect(list.getByRole('button', { name: /문제 풀기/ })).toHaveCount(0);
 
   const menu = page.getByRole('button', { name: '목차', exact: true });
@@ -41,6 +48,7 @@ test('문제집 목차에서 장이나 단원을 고르면 목차가 닫히고 �
 test('문제집에서 답을 고르고 관련 개념을 다녀온 뒤 기록을 확인한다', async ({ page }) => {
   await openSubject(page);
   await page.getByRole('button', { name: '문제집', exact: true }).click();
+  await pickAllIfAsked(page);
   const first = workbook(page).locator('.wb-question').first();
   const text = await first.locator('.solve-question').innerText();
   const history = first.locator('.wb-rec > span');
@@ -66,4 +74,31 @@ test('문제집에서 답을 고르고 관련 개념을 다녀온 뒤 기록을 
   await open.click();
   const saved = workbook(page).locator('.wb-question').filter({ hasText: text }).first();
   await expect(saved.locator('.wb-rec > span')).toHaveCount(before + 1);
+});
+
+test('필터를 좁히면 문제가 없는 단원 상자는 그리지 않고, 목차에서 고르면 다음 보이는 단원으로 간다', async ({ page }) => {
+  await openSubject(page);
+  const concept = page.locator('main[data-tour="read"]');
+  await expect(concept.locator('[data-unit]').first()).toBeVisible();
+  const allUnits = (await concept.locator('[data-unit] .ed-h2').allTextContents()).map((t) => t.trim());
+  await page.getByRole('button', { name: '문제집', exact: true }).click();
+  await pickAllIfAsked(page);
+  await setFilter(page, { formats: [/^OX/] });
+  const list = workbook(page);
+  await expect(list.locator('.wb-question').first()).toBeVisible();
+  const boxes = list.locator('.wb-unit');
+  // 단원 상자 수 = 문제가 있는 단원 수, 그리고 몇 단원은 빠졌다
+  await expect(boxes).toHaveCount(await boxes.filter({ has: page.locator('.wb-question') }).count());
+  const shown = (await list.locator('[data-unit] .ed-h2').allTextContents()).map((t) => t.trim());
+  expect(shown.length).toBeGreaterThan(0);
+  expect(shown.length).toBeLessThan(allUnits.length);
+  // 빠진 단원을 목차에서 고르면 그 뒤 첫 보이는 단원으로 간다
+  // 맨 위에서 이미 보이지 않게, 뒤쪽에서 고른다
+  const hidden = allUnits.findLastIndex((t, i) => !shown.includes(t) && allUnits.slice(i + 1).some((n) => shown.includes(n)));
+  expect(hidden).toBeGreaterThan(-1);
+  const next = list.getByRole('heading', { name: allUnits.slice(hidden + 1).find((n) => shown.includes(n))!, exact: true });
+  await expect(next).not.toBeInViewport();
+  await page.getByRole('button', { name: '목차', exact: true }).click();
+  await page.getByRole('navigation', { name: '목차', exact: true }).getByRole('button', { name: allUnits[hidden]!, exact: true }).click();
+  await expect(next).toBeInViewport();
 });

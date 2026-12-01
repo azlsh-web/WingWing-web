@@ -1,9 +1,9 @@
-import { Fragment, useCallback, useEffect, useId, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
-import { Check, Plus } from 'lucide-react';
+import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { ListFilter } from 'lucide-react';
 import { dataSource, useData, useRefreshSubject } from '../../../data/DataProvider';
 import { Button, useToast } from '../../../ui';
 import { quizBlockIds, resultOf, solveHistory } from '../../../core';
-import { QUIZ_FORMAT_LABEL, type Id, type Quiz, type QuizAttempt, type QuizFormat, type SolveResult, type SubjectSnapshot } from '../../../types/schema';
+import { QUIZ_FORMAT_LABEL, type Id, type Quiz, type QuizAttempt, type SolveResult, type SubjectSnapshot } from '../../../types/schema';
 import { UnitFlow } from '../notes/UnitFlow';
 import { unitExclusion, type Unit } from '../notes/content';
 import type { ScrollCommand } from '../notes/Reading';
@@ -12,38 +12,8 @@ import { UnitTitle } from '../notes/UnitTitle';
 import { CardTools, QuizCard } from './QuizCard';
 import { useSaveQuizAttempt } from './useSaveQuizAttempt';
 import type { QuizBooks } from './books';
-import { WORKBOOK_FORMATS, WORKBOOK_RESULTS, workbookOrder, workbookView, type WorkbookPick, type WorkbookResult, type WorkbookView } from './workbookOrder';
+import { workbookJumpTarget, workbookViewOf, type WorkbookPick } from './workbookOrder';
 import './Workbook.css';
-
-const RESULT_LABEL: Record<WorkbookResult, string> = { unsolved: '안 푼', wrong: 'X', bookmarked: '★' };
-const FORMAT_LABEL: Record<QuizFormat, string> = { ox: 'OX', mc3: '3지', mc5: '5지', short: '단답' };
-
-/** 여러 개를 고르는 버튼 줄. 하나는 늘 켜 둔다. 숫자가 있으면 같이 쓰고, 0개인데 꺼져 있으면 흐리게 */
-export function WorkbookFilterButtons<T extends string>({ group, options, selected, onToggle, labels, counts, trailing, className }: {
-  group: string;
-  options: readonly T[];
-  selected: readonly T[];
-  onToggle: (option: T) => void;
-  labels: Readonly<Record<T, string>>;
-  counts?: Readonly<Record<T, number>>;
-  /** 줄 맨 뒤에 붙는 것 (문제집의 ＋) — 버튼과 같이 다음 줄로 넘어간다 */
-  trailing?: ReactNode;
-  className?: string;
-}) {
-  return (
-    <div className={['workbook-filters', className].filter(Boolean).join(' ')} role="group" aria-label={group}>
-      {options.map((option) => {
-        const active = selected.includes(option);
-        const n = counts?.[option];
-        return <button key={option} type="button" aria-pressed={active} className={n === 0 && !active ? 'empty' : undefined}
-          disabled={active && selected.length === 1} onClick={() => onToggle(option)}>
-          <Check size={14} aria-hidden /> {labels[option]}{n !== undefined && <> <b className="cnt">{n}</b></>}
-        </button>;
-      })}
-      {trailing}
-    </div>
-  );
-}
 
 const SYMBOLS: Record<SolveResult, string> = { o: 'O', peek: '△', x: 'X' };
 
@@ -86,7 +56,7 @@ function workbookGroups(units: Unit[], quizzes: Quiz[]) {
   return result;
 }
 
-export function Workbook({ snap, units, title, me, books, pick, urls, active, scrollCmd, onActiveUnit, onLook, onMake, onFormat, onBook, onResult }: {
+export function Workbook({ snap, units, title, me, books, pick, urls, active, scrollCmd, onActiveUnit, onLook, onOpenFilter }: {
   snap: SubjectSnapshot;
   units: Unit[];
   title: string;
@@ -98,50 +68,47 @@ export function Workbook({ snap, units, title, me, books, pick, urls, active, sc
   scrollCmd: ScrollCommand;
   onActiveUnit: (id: Id) => void;
   onLook: (unitId: Id, blockId: Id) => void;
-  onMake: () => void;
-  onFormat: (format: QuizFormat) => void;
-  onBook: (id: string, visible: WorkbookView['books']) => void;
-  onResult: (result: WorkbookResult) => void;
+  onOpenFilter: () => void;
 }) {
   const root = useRef<HTMLDivElement>(null);
-  useUnitScroll(root, units, onActiveUnit, scrollCmd, active);
+  // 방금 답한 문제는 상태가 바뀌어도 그 자리에 둔다 — 필터를 바꾸면 비운다
   const [answered, setAnswered] = useState<ReadonlySet<Id>>(() => new Set());
+  const pickKey = [pick.books, pick.formats, pick.results].map((l) => l.join(',')).join('|');
+  const [answeredFor, setAnsweredFor] = useState(pickKey);
+  if (answeredFor !== pickKey) { setAnsweredFor(pickKey); setAnswered(new Set()); }
   const [retireId, setRetireId] = useState<Id | null>(null);
-  const clearAnswered = () => setAnswered(new Set());
-  const ordered = workbookOrder(snap, units.map(({ node }) => node));
-  const starred = new Set(snap.quizStates.filter((s) => s.bookmarked).map((s) => s.quizId));
-  const view = workbookView(ordered, snap.attempts, starred, books, pick, answered);
-  const bookIds = view.books.map((b) => b.id);
-  const bookLabels = Object.fromEntries(view.books.map((b) => [b.id, b.label]));
+  const view = workbookViewOf(snap, units, books, pick, answered);
+  const unpicked = !pick.books.length || !pick.formats.length || !pick.results.length;
   const history = solveHistory(view.shown, snap.attempts);
   const names = new Map(snap.authors?.map(({ id, nickname }) => [id, nickname]));
   const groups = workbookGroups(units, view.shown);
+  // 보여 줄 문제가 없는 단원은 그리지 않는다 — 그 아래가 다 빠진 장 · 절 제목도 UnitFlow가 같이 뺀다
+  const shownKey = units.filter(({ node }) => groups.get(node.id)?.length).map(({ node }) => node.id).join(',');
+  const shownUnits = useMemo(() => {
+    const ids = new Set(shownKey.split(','));
+    return units.filter(({ node }) => ids.has(node.id));
+  }, [units, shownKey]);
+  // 목차에서 고른 자리가 안 그려졌으면 가까운 보이는 단원으로 옮긴다
+  const jumpCmd = useMemo(() => {
+    if (!scrollCmd.unitId || scrollCmd.blockId) return scrollCmd;
+    const ids = new Set(shownUnits.map(({ node }) => node.id));
+    return { ...scrollCmd, unitId: workbookJumpTarget(snap.nodes, units, ids, scrollCmd.unitId) };
+  }, [scrollCmd, snap.nodes, units, shownUnits]);
+  useUnitScroll(root, units, onActiveUnit, jumpCmd, active);
 
   return (
     <div className="read wb" ref={root}>
       <header className="read-head">
         <h1>{title} 문제집</h1>
       </header>
-      <div className="wb-bar">
-        <div className="wb-line">
-          <span className="wb-line-name">유형</span>
-          <WorkbookFilterButtons group="문제 유형" options={WORKBOOK_FORMATS} selected={pick.formats}
-            onToggle={(format) => { clearAnswered(); onFormat(format); }} labels={FORMAT_LABEL} counts={view.formatCount} />
+      {!view.shown.length && (unpicked && view.scoped
+        ? <div className="wb-empty">
+          <p className="muted">필터에서 문제집 · 유형 · 상태를 골라 주세요.</p>
+          <Button size="small" onClick={onOpenFilter}><ListFilter size={15} aria-hidden /> 필터 열기</Button>
         </div>
-        <div className="wb-line">
-          <span className="wb-line-name">문제집</span>
-          <WorkbookFilterButtons group="문제집" options={bookIds} selected={view.books.filter((b) => b.on).map((b) => b.id)}
-            onToggle={(id) => { clearAnswered(); onBook(id, view.books); }} labels={bookLabels} counts={view.bookCount}
-            trailing={<button type="button" className="wb-make" onClick={onMake} aria-label="내 문제 만들기" title="내 문제 만들기"><Plus size={16} aria-hidden /></button>} />
-        </div>
-        <div className="wb-line">
-          <span className="wb-line-name">상태</span>
-          <WorkbookFilterButtons group="풀이 상태" options={WORKBOOK_RESULTS} selected={pick.results}
-            onToggle={(result) => { clearAnswered(); onResult(result); }} labels={RESULT_LABEL} counts={view.resultCount} />
-        </div>
-      </div>
-      {!view.shown.length && <p className="muted">{ordered.length ? '이 거르기에 맞는 문제가 없어요.' : '아직 문제가 없어요.'}</p>}
-      <UnitFlow nodes={snap.nodes} units={units}>{({ node, blocks }) => (
+        : <p className="muted">{view.scoped ? '이 필터에 맞는 문제가 없어요.' : '아직 문제가 없어요.'}</p>)}
+      {/* 고른 게 없으면 빈 단원 상자만 늘어서니 목록을 그리지 않는다 */}
+      {view.shown.length > 0 && <UnitFlow nodes={snap.nodes} units={shownUnits}>{({ node, blocks }) => (
         <section className="read-box wb-unit" data-unit={node.id}>
           <header className="read-box-head"><UnitTitle node={node} excluded={unitExclusion(blocks.items.map(({ rev }) => rev.markdown))} /></header>
           {groups.get(node.id)?.map(({ itemId, topic, entries }) => (
@@ -157,7 +124,7 @@ export function Workbook({ snap, units, title, me, books, pick, urls, active, sc
             </Fragment>
           ))}
         </section>
-      )}</UnitFlow>
+      )}</UnitFlow>}
     </div>
   );
 }

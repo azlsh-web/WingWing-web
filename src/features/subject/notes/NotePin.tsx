@@ -1,6 +1,7 @@
 import { useRef, useState, type PointerEvent } from 'react';
 import type { MarkColor } from '../../../types/schema';
 import { isTap, TAP_MOVE, type Press } from './noteTap';
+import { zoomOf } from './noteUnits';
 import './NotePin.css';
 
 type Point = { x: number; y: number };
@@ -53,6 +54,10 @@ export function NotePin({ at, ids, names, colors, onOpen, limitDrag, onMove }: {
     if (!down || down.id !== e.pointerId) return;
     const delta = { x: e.clientX - down.x, y: e.clientY - down.y };
     down.moved ||= Math.hypot(delta.x, delta.y) >= TAP_MOVE;
+    // 화면에서 끈 거리 → 본문 px (글자 크기 zoom이 걸린 본문 안이라 그대로 쓰면 배율만큼 덜·더 간다)
+    const z = zoomOf(e.currentTarget);
+    delta.x /= z;
+    delta.y /= z;
     return { down, at: limitDrag(delta.x, delta.y) };
   }
 

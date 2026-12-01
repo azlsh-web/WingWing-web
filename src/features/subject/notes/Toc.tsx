@@ -37,6 +37,8 @@ type Props = {
   /** 맨 위 줄 양끝 (폰: 왼쪽 ⌂ · 오른쪽 ⚙) */
   lead?: ReactNode;
   trail?: ReactNode;
+  /** 맨 위 줄은 그대로 두고 그 아래를 덮는 판 (폰: ⚙ 설정) */
+  cover?: ReactNode;
   /** 클로즈북 풀이·컨닝 중엔 목차 순간이동을 잠근다 */
   locked?: boolean;
 };
@@ -51,7 +53,7 @@ function pathTo(nodes: TreeNode[], id: Id): Id[] {
   return [];
 }
 
-export function Toc({ tree, selectedId, openIds, viewingId, onSelect, title, subjectId, footer, lead, trail, locked = false }: Props) {
+export function Toc({ tree, selectedId, openIds, viewingId, onSelect, title, subjectId, footer, lead, trail, cover, locked = false }: Props) {
   const port = useData();
   const refresh = useRefreshSubject();
   const toast = useToast();
@@ -154,7 +156,9 @@ export function Toc({ tree, selectedId, openIds, viewingId, onSelect, title, sub
   useEffect(() => {
     if (!viewingId || editing) return;
     const nav = navRef.current;
-    const sc = nav?.closest<HTMLElement>('.col-scroll');
+    // 폰은 맨 위 줄을 고정하고 그 아래(.toc-body)만 스크롤한다 — PC는 판 전체가 스크롤한다
+    const body = nav?.querySelector<HTMLElement>('.toc-body');
+    const sc = body && body.scrollHeight > body.clientHeight ? body : nav?.closest<HTMLElement>('.col-scroll');
     const row = nav?.querySelector<HTMLElement>('.toc-row.on');
     if (!sc || !row || sc.scrollHeight <= sc.clientHeight) return;
     const box = sc.getBoundingClientRect(), r = row.getBoundingClientRect();
@@ -200,15 +204,17 @@ export function Toc({ tree, selectedId, openIds, viewingId, onSelect, title, sub
         {lead}
         <button className={`toc-all ${marked === null ? 'on' : ''}`} disabled={locked}
           onClick={() => onSelect(null)} title={locked ? '클로즈북 풀이 중에는 목차를 이동할 수 없어요' : '맨 위로'}>{title}</button>
-        {(canEdit || mine) && tree.length > 0 && (editing
+        {!cover && (canEdit || mine) && tree.length > 0 && (editing
           ? <Button size="small" variant="primary" onClick={() => setEditing(false)}>완료</Button>
           : <button className="toc-edit-btn" onClick={() => setEditing(true)} aria-label="목차 고치기" title={canEdit ? '목차 고치기: 이름 바꾸기·순서 옮기기·지우기' : '목차 이름 고치기 (내 화면에만)'}><Pencil size={14} aria-hidden /></button>)}
         {trail}
       </div>
-      {locked && <p className="toc-hint muted">클로즈북 풀이 중에는 목차 이동이 잠겨요.</p>}
-      {editing && <p className="toc-hint muted">{canEdit ? '이름을 바로 고치고, ⠿를 끌어 순서를 옮기고, 🗑로 지워요.' : '이름을 고치면 내 화면에만 바뀌어요. 비우면 원래 이름으로.'}</p>}
-      {tree.length ? <ul role="tree" className="toc-tree">{sortedKids(null, tree).map((n, _i, all) => render(n, 0, null, all))}</ul> : <p className="toc-empty muted">아직 목차가 없어요.</p>}
-      {footer && <div className="toc-footer">{footer}</div>}
+      {cover ?? <div className="toc-body">
+        {locked && <p className="toc-hint muted">클로즈북 풀이 중에는 목차 이동이 잠겨요.</p>}
+        {editing && <p className="toc-hint muted">{canEdit ? '이름을 바로 고치고, ⠿를 끌어 순서를 옮기고, 🗑로 지워요.' : '이름을 고치면 내 화면에만 바뀌어요. 비우면 원래 이름으로.'}</p>}
+        {tree.length ? <ul role="tree" className="toc-tree">{sortedKids(null, tree).map((n, _i, all) => render(n, 0, null, all))}</ul> : <p className="toc-empty muted">아직 목차가 없어요.</p>}
+        {footer && <div className="toc-footer">{footer}</div>}
+      </div>}
       <Modal open={!!deleting} title="목차에서 지울까요?" onClose={() => !busy && setDeleting(null)}
         actions={<>
           <Button variant="ghost" disabled={busy} onClick={() => setDeleting(null)}>취소</Button>

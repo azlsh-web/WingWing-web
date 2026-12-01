@@ -29,7 +29,9 @@ export type HomeScreenProps = {
   // 설정 · 로그아웃은 홈에 없다 — 과목 안 ⚙에서만 (C12, 2026-11-27)
 };
 /** 보기 설정: 어느 펫쌤 · 펫쌤 설명 켜짐 · 출처 쪽 보이기 (서버 profiles.prefs와 같은 모양) */
-export type ViewPrefs = { voice?: PetVoice; showNotes?: boolean; showSources?: boolean; theme?: ThemeId };
+/** 📒 문제집 필터에서 고른 값 (문제집 → 유형 → 상태) — 과목마다 */
+export type WorkbookPickPref = { books: string[]; formats: string[]; results: string[] };
+export type ViewPrefs = { voice?: PetVoice; showNotes?: boolean; showSources?: boolean; theme?: ThemeId; workbook?: Record<Id, WorkbookPickPref> };
 
 export type SubjectScreenProps = {
   target: SubjectTarget;

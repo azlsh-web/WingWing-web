@@ -1,0 +1,36 @@
+/* 📒 필터 패널 — 세로 스테퍼. 단계 머리 = [아이콘 · 이름 · 고른 것 · 여기까지 남은 수] */
+.wbf { display: grid; gap: var(--space-3); }
+.wbf-steps { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.wbf-step { position: relative; display: grid; }
+/* 단계 사이 세로선 — 위에서 아래로 내려가며 고른다는 걸 보인다 */
+.wbf-step + .wbf-step::before { content: ''; position: absolute; top: calc(-1 * var(--space-1)); left: calc(var(--space-2) + var(--space-3)); height: var(--space-1); border-left: 1px solid var(--color-border); }
+.wbf-head { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); width: 100%; padding: var(--space-2); border: 0; border-radius: var(--radius); background: none; color: var(--color-text); font: inherit; text-align: left; cursor: pointer; }
+.wbf-head:hover { background: var(--color-accent-soft); }
+/* 단계 아이콘은 감싸지 않고 색만 — 고른 단계 · 펼친 단계는 진하게 */
+.wbf-icon { display: grid; place-items: center; width: var(--space-6); height: var(--space-6); color: var(--color-text-muted); }
+.wbf-step.filled .wbf-icon, .wbf-step.open .wbf-icon { color: var(--color-accent); }
+.wbf-name { font-weight: 700; }
+.wbf-sum { min-width: 0; overflow: hidden; color: var(--color-text-muted); font-size: var(--text-sm); text-overflow: ellipsis; white-space: nowrap; }
+.wbf-step.open .wbf-head .wbf-left { grid-column: 4; }
+.wbf-left { font-weight: 700; font-variant-numeric: tabular-nums; }
+.wbf-step:not(.filled) .wbf-left { color: var(--color-text-muted); }
+.wbf-body { display: grid; gap: var(--space-3); padding: var(--space-1) var(--space-2) var(--space-3) calc(var(--space-2) + var(--space-6) + var(--space-2)); }
+.wbf-next { justify-self: end; }
+.wbf > .wbf-next { justify-self: stretch; }
+
+/* 고르는 버튼: 켜면 색 바탕, 끄면 흐린 글자 (테두리 없음) */
+.wbf-chips { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.wbf-chips button { display: inline-flex; align-items: baseline; gap: var(--space-1); min-height: calc(var(--space-8) + var(--space-1)); padding: var(--space-1) var(--space-3); border: 0; border-radius: var(--radius-pill); background: none; color: var(--color-text-muted); font: inherit; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.wbf-chips button:hover { color: var(--color-text); background: var(--color-surface); }
+.wbf-chips button[aria-pressed='true']:hover { background: var(--color-accent-soft); }
+.wbf-chips button[aria-pressed='true'] { background: var(--color-accent-soft); color: var(--color-text); box-shadow: var(--shadow-floating); }
+.wbf-chips .wbf-cnt { font-weight: 400; font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.wbf-chips button.empty:not([aria-pressed='true']) { opacity: .45; }
+.wbf-chips .wbf-all { font-weight: 400; }
+/* 상태 O · △ · X 는 결과 색으로 (켰을 때 기호에만) */
+.wbf-chips .wbf-r-o[aria-pressed='true'] .wbf-label { color: var(--color-ok); }
+.wbf-chips .wbf-r-peek[aria-pressed='true'] .wbf-label { color: var(--color-warn); }
+.wbf-chips .wbf-r-wrong[aria-pressed='true'] .wbf-label { color: var(--color-danger); }
+.wbf-chips .wbf-r-bookmarked[aria-pressed='true'] .wbf-label { color: var(--color-star); }
+.wbf-chips .wbf-make { display: grid; place-items: center; padding-inline: var(--space-2); }
+.wbf-chips .wbf-make:hover { color: var(--color-accent); background: var(--color-accent-soft); }

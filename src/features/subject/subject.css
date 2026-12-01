@@ -34,6 +34,7 @@
 .toc-all { text-align: left; border: 0; background: none; padding: 6px var(--space-2); border-radius: var(--radius); cursor: pointer; font-size: var(--text-md); font-weight: 800; color: var(--color-text); }
 .toc-all.on { background: var(--color-select-soft); color: var(--color-select); }
 .toc-top { display: flex; align-items: center; gap: var(--space-1); }
+.toc-body { display: flex; flex: 1; flex-direction: column; gap: var(--space-1); }
 .toc-top .toc-all { flex: 1; min-width: 0; }
 .toc-edit-btn, .toc-del { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border: 0; border-radius: var(--radius); background: none; cursor: pointer; color: var(--color-text-muted); }
 .toc-edit-btn:hover { background: var(--color-surface); color: var(--color-text); }
@@ -343,33 +344,6 @@
 }
 .listen-main:hover:not(:disabled), .listen-main.on { background: var(--color-accent-soft); color: var(--color-accent); }
 .listen-main:disabled { opacity: .55; cursor: default; }
-.workbook-filters { display: flex; gap: var(--space-1); }
-.workbook-filters button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-1);
-  min-height: calc(var(--space-6) + var(--space-5));
-  padding-inline: var(--space-2);
-  border: 0;
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  color: var(--color-text);
-  box-shadow: var(--shadow-floating);
-  font: inherit;
-  font-size: var(--text-sm);
-  font-weight: 700;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.workbook-filters button[aria-pressed='true'] {
-  background: var(--color-accent-soft);
-  color: var(--color-accent);
-  box-shadow: inset 0 0 0 1px var(--color-accent), var(--shadow-floating);
-}
-.workbook-filters button:hover:not(:disabled) { box-shadow: inset 0 0 0 1px var(--color-accent), var(--shadow-floating); }
-.workbook-filters button[aria-pressed='false'] svg { visibility: hidden; }
-.workbook-filters button:disabled { cursor: default; }
 .study-view-toggle {
   display: grid;
   place-items: center;

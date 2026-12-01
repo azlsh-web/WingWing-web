@@ -28,7 +28,8 @@
 body:has(.subject) .theme-live { clip-path: none; }
 
 @media (min-width: 761px) {
-  .subject-rail > .rail-btn:last-child { margin-top: auto; }
+  /* ☰ 목차 · ⚙ 설정은 맨 아래 */
+  .subject-rail > .rail-toc { margin-top: auto; }
   /* PC: ☰·⚙️를 열어도 버튼 바탕은 투명 그대로, 아이콘 색만 바뀐다 (사용자 2026-11-30) */
   .subject-rail > .rail-btn.on, .subject-rail > .rail-btn.on:hover { background: none; }
 }
@@ -47,4 +48,18 @@ body:has(.subject) .theme-live { clip-path: none; }
     color: var(--color-text);
     -webkit-tap-highlight-color: transparent;
   }
+}
+
+/* 필터 버튼: 아이콘 아래 풀게 될 문제 수 */
+.rail-filter { height: auto; min-height: 40px; padding: var(--space-1) 0; gap: 0; }
+.rail-filter .rail-count { font-size: var(--text-xs); font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+@media (min-width: 761px) {
+  /* 개념|문제집 버튼도 왼쪽 줄 아이콘 버튼처럼 (떠 있는 카드 모양 빼기) */
+  .subject-rail > .study-view-toggle { width: 40px; height: 40px; border-radius: var(--radius); background: none; box-shadow: none; }
+  .subject-rail > .study-view-toggle:hover { background: var(--color-accent-soft); }
+  .subject-rail > .study-view-toggle[aria-pressed='true'] { background: none; }
+  .subject-rail > .study-view-toggle img { width: 28px; height: 28px; }
+}
+@media (max-width: 760px) {
+  .subject-rail > .rail-filter { grid-auto-flow: column; gap: var(--space-1); }
 }
