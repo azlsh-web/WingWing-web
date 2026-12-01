@@ -23,6 +23,13 @@ async function open(page: Page) {
   }
 }
 
+/** 폰 펜툴은 아래 막대 펜 버튼을 눌러야 말풍선으로 열린다 (study.spec과 같은 방법). PC는 늘 보임 */
+async function postitTool(page: Page) {
+  const button = page.getByRole('navigation', { name: '학습 도구' }).getByRole('button', { name: '펜툴', exact: true });
+  if (await button.count() && await button.getAttribute('aria-expanded') === 'false') await button.click();
+  await page.getByRole('toolbar', { name: '펜툴' }).getByRole('button', { name: '포스트잇', exact: true }).click();
+}
+
 async function startEdit(page: Page) {
   const block = page.locator('.blk-concept, .blk-item').first();
   await block.hover();
@@ -130,7 +137,7 @@ test('✏️ 고치기: Esc는 취소, / 메뉴가 열려 있으면 메뉴만 �
 
 test('포스트잇: / 메뉴가 종이 밖까지 보이고, 고르면 포스트잇은 그대로 열려 있다', async ({ page, isMobile }) => {
   await open(page);
-  await page.getByRole('toolbar', { name: '펜툴' }).getByRole('button', { name: '포스트잇', exact: true }).click();
+  await postitTool(page);
   const r = (await page.locator('.read-box').first().boundingBox())!;
   if (isMobile) await page.touchscreen.tap(r.x + r.width * 0.3, r.y + 40); else await page.mouse.click(r.x + r.width * 0.3, r.y + 40);
   const input = page.getByRole('textbox', { name: '포스트잇 내용' });
@@ -152,7 +159,7 @@ test('포스트잇: / 메뉴가 종이 밖까지 보이고, 고르면 포스트�
 
 test('포스트잇 표: 본문을 스크롤해도 + 버튼이 표를 따라온다', async ({ page, isMobile }) => {
   await open(page);
-  await page.getByRole('toolbar', { name: '펜툴' }).getByRole('button', { name: '포스트잇', exact: true }).click();
+  await postitTool(page);
   const r = (await page.locator('.read-box').first().boundingBox())!;
   if (isMobile) await page.touchscreen.tap(r.x + r.width * 0.3, r.y + 40); else await page.mouse.click(r.x + r.width * 0.3, r.y + 40);
   const input = page.getByRole('textbox', { name: '포스트잇 내용' });
