@@ -19,6 +19,10 @@ export function viewAsPort(base: DataPort, who: { id: Id }): DataPort {
     currentUserId: async () => who.id,
     listSubjects: async () => (await base.listSubjects()).filter((s) => (s as Subject & { published?: boolean }).published === true),
     getSnapshot: async (subjectId) => snapshotFromRaw(await adminAPI.snapshotAs(who.id, subjectId)),
+    // 수업 기록은 주인 것이라 비운다 (관리자 것이 섞이지 않게)
+    listSubjectCalendars: async () => (await base.listSubjectCalendars())
+      .filter((c) => (c.subject as Subject & { published?: boolean }).published === true)
+      .map((c) => ({ ...c, lectures: [] })),
     listMarks: async (subjectId) => fromRows<TextMark>(await adminAPI.recordsAs('marks', who.id, subjectId)),
     listNotes: async (subjectId) => fromRows<UserNote>(await adminAPI.recordsAs('notes', who.id, subjectId)),
     listTextEdits: async (subjectId) => fromRows<TextEdit>(await adminAPI.recordsAs('edits', who.id, subjectId)),

@@ -1,5 +1,5 @@
 import { liveSession, pendingTranscripts, sessionTodo } from '../../core';
-import type { ExamType, SubjectSnapshot } from '../../types/schema';
+import type { ExamType, SubjectCalendar } from '../../types/schema';
 
 export const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
 export const EXAM_TYPE_LABEL: Record<ExamType, string> = { 'open-book': '오픈북', 'closed-book': '클로즈북', undecided: '방식 미정' };
@@ -12,7 +12,7 @@ export function scheduleText(schedule: { dayOfWeek: number; startTime: string; e
 }
 
 /** 홈 ✎ 점: 녹음 시작을 눌러야 하거나 넣을 전사본이 남았다 (예전 1열 주황 점) */
-export function hasTodo(snap: SubjectSnapshot, now: Date): boolean {
+export function hasTodo(snap: SubjectCalendar, now: Date): boolean {
   const live = liveSession(snap, now);
   return pendingTranscripts(snap, now).length > 0 || (!!live && sessionTodo(snap, live, now) === 'start-recording');
 }

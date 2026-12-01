@@ -43,6 +43,37 @@ export async function listSubjects(user: AppUser) {
   return [...rows.filter((r) => r.owner_id === user.id), ...rows.filter((r) => r.owner_id !== user.id)];
 }
 
+/**
+ * 홈 카드 · 달력: 보이는 과목마다 과목 · 시험 · 수업 일정 · 수업 기록(내 과목만 — OWNER_ONLY_KEYS와 같은 규칙).
+ * 과목 전체(get_snapshot, 과목마다 약 480kB)는 과목을 열 때만 받는다 (2026-12-01, 홈이 느렸다). 볼 수 있는 과목은 listSubjects와 같다
+ */
+export async function listCalendars(user: AppUser) {
+  const subjects = await listSubjects(user);
+  const ids = subjects.map((r) => String(r.id));
+  if (!ids.length) return [];
+  const mine = subjects.filter((r) => r.owner_id === user.id).map((r) => String(r.id));
+  const db = getSupabase();
+  const none = Promise.resolve({ data: [] as Row[], error: null });
+  const [exams, events, lectures] = await Promise.all([
+    db.from("exams").select("*").in("subject_id", ids).order("created_at").order("id"),
+    db.from("class_events").select("*").in("subject_id", ids).order("date").order("created_at"),
+    mine.length ? db.from("lecture_sessions").select("*").in("subject_id", mine).order("date").order("created_at") : none,
+  ]);
+  for (const r of [exams, events, lectures]) if (r.error) throwDatabaseError(r.error);
+  const of = (rows: unknown[] | null, id: unknown) => ((rows ?? []) as Row[]).filter((x) => x.subject_id === id);
+  return subjects.map((subject) => ({
+    subject,
+    exams: of(exams.data, subject.id),
+    class_events: of(events.data, subject.id),
+    // 전사본 · 수업 메모는 길다(두 과목 920kB). 홈은 "넣었는지"만 보므로 글은 빼고 표시만 남긴다 — 고치는 판은 스냅숏을 쓴다
+    lectures: of(lectures.data, subject.id).map((l) => ({
+      ...l,
+      transcript_text: String(l.transcript_text ?? "").trim() ? "…" : "",
+      live_scratchpad: "",
+    })),
+  }));
+}
+
 /** get_snapshot을 "이 사람으로" 부른다 → 풀이·메모는 이 사람 것만 (DB 함수가 auth.uid()로 거른다) */
 export async function getSnapshot(subjectId: string, user: AppUser) {
   const subject = await requireRead(user, uuid(subjectId, "과목 ID"));

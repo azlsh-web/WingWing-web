@@ -7,6 +7,9 @@ import * as mine from "../services/my-quizzes.service";
 export const list = asyncHandler(async (req, res) => {
   res.json({ data: await subjects.listSubjects(req.auth!) });
 });
+export const calendars = asyncHandler(async (req, res) => {
+  res.json({ data: await subjects.listCalendars(req.auth!) });
+});
 export const snapshot = asyncHandler(async (req, res) => {
   res.json({ data: await subjects.getSnapshot(req.params.id, req.auth!) });
 });

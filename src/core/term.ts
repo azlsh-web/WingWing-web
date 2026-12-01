@@ -5,7 +5,7 @@
  * - 수업일 = 기본 시간표 + 휴강(cancel)·보강(extra)·그날만 시간 변경(change).
  * - 날짜별 할 일 = 수업 15분 전~끝: 녹음 시작 확인 / 끝난 뒤: 전사본 넣기 (넣었거나 "녹음 없음"이면 끝).
  */
-import type { ClassEvent, Exam, Id, IsoDate, LectureSession, Subject, SubjectSnapshot, TermSeason, TreeNodeRow } from '../types/schema';
+import type { ClassEvent, Exam, Id, IsoDate, LectureSession, Subject, SubjectCalendar, TermSeason, TreeNodeRow } from '../types/schema';
 
 export type Term = { year: number; season: TermSeason };
 
@@ -113,13 +113,13 @@ export function sessionsBetween(s: Subject, events: ClassEvent[], from: IsoDate,
   return out.sort((a, b) => (a.date + a.startTime).localeCompare(b.date + b.startTime));
 }
 
-export const lectureOn = (snap: SubjectSnapshot, date: IsoDate): LectureSession | undefined => snap.lectures.find((l) => l.date === date);
+export const lectureOn = (snap: SubjectCalendar, date: IsoDate): LectureSession | undefined => snap.lectures.find((l) => l.date === date);
 
 /** 날짜별 할 일: 녹음 시작 확인(수업 15분 전~끝) · 녹음 중 · 전사본 넣기(끝난 뒤) */
 export type SessionTodo = 'start-recording' | 'recording' | 'transcript' | null;
 const LEAD_MS = 15 * 60 * 1000;
 
-export function sessionTodo(snap: SubjectSnapshot, x: Session, now: Date): SessionTodo {
+export function sessionTodo(snap: SubjectCalendar, x: Session, now: Date): SessionTodo {
   if (x.cancelled) return null;
   const lec = lectureOn(snap, x.date);
   if (lec?.transcriptText.trim() || lec?.recording === 'none') return null;
@@ -132,7 +132,7 @@ export function sessionTodo(snap: SubjectSnapshot, x: Session, now: Date): Sessi
 }
 
 /** 지금 수업 중(15분 전~끝)인 수업 */
-export function liveSession(snap: SubjectSnapshot, now: Date): Session | null {
+export function liveSession(snap: SubjectCalendar, now: Date): Session | null {
   const today = isoDate(now);
   const t = now.getTime();
   return sessionsBetween(snap.subject, snap.classEvents, today, today)
@@ -140,7 +140,7 @@ export function liveSession(snap: SubjectSnapshot, now: Date): Session | null {
 }
 
 /** 전사본을 아직 안 넣은 끝난 수업 (오래된 것부터) */
-export function pendingTranscripts(snap: SubjectSnapshot, now: Date): Session[] {
+export function pendingTranscripts(snap: SubjectCalendar, now: Date): Session[] {
   // 과목을 학기 중간에 만들어도 이미 한 수업의 전사본을 넣을 수 있게, 학기 첫날부터 본다
   const { start: from } = termRange(snap.subject);
   const to = isoDate(now);

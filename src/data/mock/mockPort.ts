@@ -205,6 +205,14 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
 
     deleteExam: (id) => write((d) => void (d.exams = d.exams.filter((e) => e.id !== id))),
 
+    async listSubjectCalendars() {
+      const subjects = await port.listSubjects();
+      return Promise.all(subjects.map(async (s) => {
+        const { subject, exams, lectures, classEvents } = await port.getSnapshot(s.id);
+        return { subject, exams, lectures, classEvents };
+      }));
+    },
+
     async getSnapshot(subjectId) {
       const d = await db();
       const subject = must(d.subjects.find((s) => s.id === subjectId), '과목');

@@ -89,6 +89,7 @@ export const subjectAPI = {
   presence: (where: unknown) => api.post<void>('/api/users/presence', { where }),
   listSubjects: () => data(api.get<Data<Row[]>>('/api/subjects')),
   getSnapshot: (id: string) => data(api.get<Data<Record<string, Row[] | Row> | null>>(`/api/subjects/${id}/snapshot`)),
+  calendars: () => data(api.get<Data<Record<string, Row[] | Row>[]>>('/api/subjects/calendars')),
   signedUrl: async (id: string, path: string, download?: string) => (await data(api.post<Data<{ url: string }>>(`/api/subjects/${id}/signed-url`, { path, download }))).url,
   listMarks: (id: string) => data(api.get<Data<Row[]>>(`/api/subjects/${id}/marks`)),
   addMark: (id: string, row: Row) => data(api.post<Data<Row>>(`/api/subjects/${id}/marks`, row)),

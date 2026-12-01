@@ -1,5 +1,5 @@
 /** 서버가 넘기는 스냅숏(get_snapshot RPC 결과 그대로, snake_case) → SubjectSnapshot */
-import type { BlockRevision, QuizAttempt, Subject, SubjectSnapshot } from '../../types/schema';
+import type { BlockRevision, QuizAttempt, Subject, SubjectCalendar, SubjectSnapshot } from '../../types/schema';
 import { fromRow, fromRows } from './rows';
 
 type Row = Record<string, unknown>;
@@ -27,5 +27,16 @@ export function snapshotFromRaw(raw: Record<string, Row[] | Row> | null): Subjec
     lectures: fromRows(list('lectures')),
     classEvents: fromRows(list('class_events')),
     authors: fromRows(list('authors')),
+  };
+}
+
+/** GET /api/subjects/calendars 한 줄 → SubjectCalendar */
+export function calendarFromRaw(raw: Record<string, Row[] | Row>): SubjectCalendar {
+  const list = (k: string) => (raw[k] as Row[] | undefined) ?? [];
+  return {
+    subject: fromRow<Subject>(raw.subject as Row),
+    exams: fromRows(list('exams')),
+    lectures: fromRows(list('lectures')),
+    classEvents: fromRows(list('class_events')),
   };
 }

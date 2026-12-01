@@ -27,7 +27,7 @@ import type {
 } from '../../types/schema';
 import { adminAPI, subjectAPI } from '../../services/api';
 import type { DataPort } from '../port';
-import { MAX_ORIGINAL, snapshotFromRaw } from './snapshot';
+import { MAX_ORIGINAL, calendarFromRaw, snapshotFromRaw } from './snapshot';
 import { fromRow, fromRows, toRow } from './rows';
 import { checkUpload } from '../../core/uploadPolicy';
 import { resumeAPI } from './resumeApi';
@@ -80,11 +80,12 @@ export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => U
   }
 
   // ── 열람 · 자기 기록 (승인된 사람 누구나)
-  const reader: Pick<DataPort, 'currentUserId' | 'listSubjects' | 'getSnapshot' | 'getAssetUrl' | 'getMaterialFileUrl' | 'listMarks' | 'addMark' | 'deleteMarks' | 'listTextEdits' | 'saveTextEdit' | 'deleteTextEdit' | 'listNotes' | 'addNote' | 'updateNote' | 'deleteNote' | 'uploadNoteImage' | 'getNoteImageUrl' | 'addMyQuizzes' | 'setMyQuizShare' | 'retireMyQuiz' | 'reportQuiz' | 'addAttempt' | 'saveQuizUserState' | 'reportPresence' | 'listQuizResume' | 'saveQuizResume'> = {
+  const reader: Pick<DataPort, 'currentUserId' | 'listSubjects' | 'getSnapshot' | 'listSubjectCalendars' | 'getAssetUrl' | 'getMaterialFileUrl' | 'listMarks' | 'addMark' | 'deleteMarks' | 'listTextEdits' | 'saveTextEdit' | 'deleteTextEdit' | 'listNotes' | 'addNote' | 'updateNote' | 'deleteNote' | 'uploadNoteImage' | 'getNoteImageUrl' | 'addMyQuizzes' | 'setMyQuizShare' | 'retireMyQuiz' | 'reportQuiz' | 'addAttempt' | 'saveQuizUserState' | 'reportPresence' | 'listQuizResume' | 'saveQuizResume'> = {
     reportPresence,
     currentUserId: userId,
     listSubjects: async () => fromRows<Subject>(await S.listSubjects()),
     getSnapshot: async (subjectId) => snapshotFromRaw(await S.getSnapshot(subjectId)),
+    listSubjectCalendars: async () => (await S.calendars()).map(calendarFromRaw),
     async getAssetUrl(asset: Asset) {
       if (!asset.storagePath) return '';
       if (asset.storagePath.startsWith('data:')) return asset.storagePath;

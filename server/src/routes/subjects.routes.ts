@@ -7,6 +7,7 @@ import { limits } from "../middleware/security.middleware";
 const router = Router();
 router.use(isAuthenticated, requireApproved);
 router.get("/", controller.list);
+router.get("/calendars", controller.calendars); // 홈 카드 · 달력 (과목 전체는 /:id/snapshot)
 router.get("/:id/snapshot", controller.snapshot);
 router.post("/:id/signed-url", controller.signedUrl);
 router.get("/:id/marks", controller.listMarks);

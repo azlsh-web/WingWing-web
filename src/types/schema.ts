@@ -468,6 +468,10 @@ export type SubjectSnapshot = {
   authors?: { id: Id; nickname: string }[];
 };
 
+/** 홈 카드 · 달력에 필요한 것만 (과목 전체 스냅숏은 과목을 열 때 받는다 — 홈이 과목마다 약 480kB를 받아 느렸다, 2026-12-01) */
+// lectures의 전사본 · 수업 메모는 비어 있다(넣었으면 "…"). 저장할 때는 스냅숏의 것을 쓴다
+export type SubjectCalendar = Pick<SubjectSnapshot, 'subject' | 'exams' | 'lectures' | 'classEvents'>;
+
 /** 붙여넣은 페이로드를 DB에 넣을 행으로 바꾼 결과. 순수 함수(planApply)가 만들고 DataPort.applyPlan이 한 번에 넣는다. */
 export type ApplyPlan = {
   job: AIApplyJob;

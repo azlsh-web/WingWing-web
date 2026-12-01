@@ -12,8 +12,8 @@ import { ChevronLeft, ChevronRight, Pencil, Play, Plus } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { HomeScreenProps } from '../../app/contracts';
 import { clockNow, liveSession, subjectTerm, termKey, termLabel, termOfDate } from '../../core';
-import { useAllSnapshots, useData, useSubjects } from '../../data/DataProvider';
-import type { SubjectSnapshot } from '../../types/schema';
+import { useData, useSubjectCalendars, useSubjectSnapshot, useSubjects } from '../../data/DataProvider';
+import type { SubjectCalendar } from '../../types/schema';
 import { Button, Loading, Modal, Skel, SkelLines, useToast } from '../../ui';
 import { tourSeen } from '../../ui/Tour';
 import { HOME_TOUR_KEY, HomeTour } from './HomeTour';
@@ -54,14 +54,15 @@ function useSideScroll(deps: unknown[]) {
 }
 
 export function HomeScreen({ onOpen, onMagic, canEdit = true, userId }: HomeScreenProps) {
-  const { snapshots, pending } = useAllSnapshots();
+  // 카드 · 달력에 필요한 것만 한 번에. 과목 전체는 ✎ 관리 판을 열 때(아래) · 과목을 열 때만 받는다
+  const { data: snapshots = [], isPending: pending } = useSubjectCalendars();
   // 남의 과목의 만든 사람 닉네임 (목록에만 실려 온다)
   const { data: subjectRows = [] } = useSubjects();
   const ownerName = new Map(subjectRows.map((x) => [x.id, x.ownerName]));
   const [creating, setCreating] = useState(false);
   const [touring, setTouring] = useState(() => !tourSeen(HOME_TOUR_KEY));
   const [manageId, setManageId] = useState<string | null>(null);
-  const [deleting, setDeleting] = useState<SubjectSnapshot | null>(null);
+  const [deleting, setDeleting] = useState<SubjectCalendar | null>(null);
   const [busy, setBusy] = useState(false);
   const port = useData();
   const client = useQueryClient();
@@ -82,10 +83,11 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId }: HomeScre
 
   const inTerm = snapshots.filter((x) => termKey(subjectTerm(x.subject)) === termKey(term));
   // 고치는 건 내 과목뿐 — 남이 공개한 과목은 개발자 모드에서도 보기만 (서버도 404)
-  const mine = (x: SubjectSnapshot) => canEdit && (!userId || x.subject.ownerId === userId);
+  const mine = (x: SubjectCalendar) => canEdit && (!userId || x.subject.ownerId === userId);
   const myInTerm = inTerm.filter(mine);
-  const manageSnap = manageId ? snapshots.find((x) => x.subject.id === manageId) : undefined;
-  const myAt = manageSnap ? myInTerm.findIndex((x) => x.subject.id === manageSnap.subject.id) : -1;
+  // 관리 판(달력 · 과목 정보 · 목차)은 과목 전체가 필요하다
+  const { data: manageSnap } = useSubjectSnapshot(manageId);
+  const myAt = manageId ? myInTerm.findIndex((x) => x.subject.id === manageId) : -1;
   const { ref: rowRef, can: rowCan, page: rowPage } = useSideScroll([inTerm.length, canEdit]);
 
   // 순서는 내 과목끼리만 줄 세운다(서버가 남의 과목 순서를 받지 않는다)
@@ -98,7 +100,7 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId }: HomeScre
     catch { toast('순서를 저장하지 못했어요.', 'error'); }
   }
 
-  async function removeSubject(snap: SubjectSnapshot) {
+  async function removeSubject(snap: SubjectCalendar) {
     setBusy(true);
     try {
       await port.deleteSubject(snap.subject.id);

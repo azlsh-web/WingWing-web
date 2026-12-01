@@ -68,6 +68,8 @@ export function useData(): DataPort {
 
 export const queryKeys = {
   subjects: ['subjects'] as const,
+  /** subjects 아래에 둔다 — 과목 목록을 다시 읽는 곳(useRefreshSubject 등)에서 함께 다시 읽힌다 */
+  calendars: ['subjects', 'calendars'] as const,
   snapshot: (subjectId: Id) => ['snapshot', subjectId] as const,
   jobs: (subjectId: Id) => ['jobs', subjectId] as const,
   marks: (subjectId: Id) => ['marks', subjectId] as const,
@@ -164,7 +166,13 @@ export function useSubjectSnapshot(subjectId: Id | null) {
   });
 }
 
-/** 홈: 모든 과목의 스냅샷. 아직 못 읽은 과목은 빠진다 */
+/** 홈: 과목마다 카드 · 달력에 필요한 것만 (과목 전체는 열 때 useSubjectSnapshot) */
+export function useSubjectCalendars() {
+  const port = useData();
+  return useQuery({ queryKey: queryKeys.calendars, queryFn: () => port.listSubjectCalendars() });
+}
+
+/** 개발자 화면: 모든 과목의 스냅샷. 아직 못 읽은 과목은 빠진다 */
 export function useAllSnapshots(): { snapshots: SubjectSnapshot[]; pending: boolean } {
   const port = useData();
   const { data: subjects = [], isPending } = useSubjects();
