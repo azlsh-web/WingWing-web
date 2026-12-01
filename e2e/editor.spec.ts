@@ -164,7 +164,7 @@ test('포스트잇 표: 본문을 스크롤해도 + 버튼이 표를 따라온�
   if (isMobile) await page.touchscreen.tap(r.x + r.width * 0.3, r.y + 40); else await page.mouse.click(r.x + r.width * 0.3, r.y + 40);
   const input = page.getByRole('textbox', { name: '포스트잇 내용' });
   await expect(input).toBeFocused();
-  await expect(input).toHaveAttribute('aria-placeholder', /\/ 목록·표/);
+  await expect(input).toHaveAttribute('aria-placeholder', /\/ 로 목록·표/);
   await input.pressSequentially('/표');
   await input.press('Enter');
   await input.press('Enter');
@@ -193,7 +193,7 @@ test('✏️ 고치기: ? 를 누르면 쓰는 법, 바깥을 누르면 닫힌�
   await startEdit(page);
   const help = page.getByRole('note', { name: '쓰는 법' });
   await page.getByRole('button', { name: '쓰는 법' }).click();
-  await expect(help).toContainText('점 목록 · 번호 목록 · 표');
+  await expect(help).toContainText('목록 · 표');
   await expect(help).toContainText('Ctrl');
   // 판 바깥(입력칸 오른쪽 아래 끝)을 누르면 닫힌다
   const area = page.getByRole('textbox', { name: '개념' }).last();

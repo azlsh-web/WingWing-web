@@ -47,7 +47,7 @@ export type CardPlace = {
 type NoteEdit = { markdown: string; used: string[] };
 type NoteEditorHandle = { saveAndFold: () => void };
 // 포스트잇은 ? 버튼 대신 빈 칸 안내로 쓰는 법을 알린다 (사용자 2026-12-01)
-const NOTE_PLACEHOLDER = '메모를 입력하세요.\n/ 목록·표 · 글을 끌어 고르면 색·굵게\n빈 곳 누르기 · − · Ctrl+Enter로 저장';
+const NOTE_PLACEHOLDER = '메모를 입력하세요. / 로 목록·표\n빈 곳 · − · Ctrl+Enter로 저장';
 
 /**
  * 글·그림 입력칸 (노션식 편집기). 붙인 그림은 커서 자리에 그대로 보이고, 지우면 빠진다.

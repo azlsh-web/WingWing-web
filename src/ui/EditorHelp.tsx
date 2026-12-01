@@ -27,15 +27,13 @@ export function EditorHelp() {
       </button>
       {open && (
         <div id={id} className="ui-edhelp-pop" role="note" aria-label="쓰는 법">
-          <dl>
-            <dt><kbd>/</kbd></dt><dd>점 목록 · 번호 목록 · 표 · {math ? '수식 · ' : ''}구분선 넣기</dd>
-            <dt><kbd>-</kbd> <kbd>1.</kbd> + 빈칸</dt><dd>점 · 번호 목록. Enter로 다음 줄, 빈 줄에서 Enter면 목록 끝</dd>
-            <dt>글 끌어 고르기</dt><dd>글자 색 · 굵게 · 기울임 · 취소선 · 형식 초기화</dd>
-            <dt><kbd>**굵게**</kbd> <kbd>==형광==</kbd>{math && <> <kbd>$수식$</kbd></>}</dt><dd>닫는 기호를 치면 바로 그 모양</dd>
-            <dt>표</dt><dd>Tab 다음 칸(마지막 칸이면 줄 추가) · 오른쪽 + 칸 · 아래 + 줄</dd>
-            <dt><kbd>Ctrl</kbd>+<kbd>B</kbd> · <kbd>I</kbd> · <kbd>Shift</kbd>+<kbd>X</kbd></dt><dd>굵게 · 기울임 · 취소선</dd>
-            <dt><kbd>Ctrl</kbd>+<kbd>Enter</kbd> · <kbd>Esc</kbd></dt><dd>저장 · 취소</dd>
-          </dl>
+          {/* 짧게 네 줄만 (사용자 2026-12-01: 설명이 번잡하다). 단축키는 막대 버튼에 올리면 보인다 */}
+          <ul>
+            <li><kbd>/</kbd> 목록 · 표{math ? ' · 수식' : ''}</li>
+            <li>글을 끌어 고르면 색 · 굵게 · 기울임 · 취소선</li>
+            <li>표 마지막 칸에서 <kbd>Tab</kbd> → 줄 추가</li>
+            <li><kbd>Ctrl</kbd>+<kbd>Enter</kbd> 저장 · <kbd>Esc</kbd> 취소</li>
+          </ul>
         </div>
       )}
     </span>
