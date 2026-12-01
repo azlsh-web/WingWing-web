@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useId, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { ListFilter } from 'lucide-react';
 import { dataSource, useData, useRefreshSubject } from '../../../data/DataProvider';
 import { Button, useToast } from '../../../ui';
@@ -12,7 +12,7 @@ import { UnitTitle } from '../notes/UnitTitle';
 import { CardTools, QuizCard } from './QuizCard';
 import { useSaveQuizAttempt } from './useSaveQuizAttempt';
 import type { QuizBooks } from './books';
-import { workbookViewOf, type WorkbookPick } from './workbookOrder';
+import { workbookJumpTarget, workbookViewOf, type WorkbookPick } from './workbookOrder';
 import './Workbook.css';
 
 const SYMBOLS: Record<SolveResult, string> = { o: 'O', peek: '△', x: 'X' };
@@ -71,7 +71,6 @@ export function Workbook({ snap, units, title, me, books, pick, urls, active, sc
   onOpenFilter: () => void;
 }) {
   const root = useRef<HTMLDivElement>(null);
-  useUnitScroll(root, units, onActiveUnit, scrollCmd, active);
   // 방금 답한 문제는 상태가 바뀌어도 그 자리에 둔다 — 필터를 바꾸면 비운다
   const [answered, setAnswered] = useState<ReadonlySet<Id>>(() => new Set());
   const pickKey = [pick.books, pick.formats, pick.results].map((l) => l.join(',')).join('|');
@@ -83,6 +82,19 @@ export function Workbook({ snap, units, title, me, books, pick, urls, active, sc
   const history = solveHistory(view.shown, snap.attempts);
   const names = new Map(snap.authors?.map(({ id, nickname }) => [id, nickname]));
   const groups = workbookGroups(units, view.shown);
+  // 보여 줄 문제가 없는 단원은 그리지 않는다 — 그 아래가 다 빠진 장 · 절 제목도 UnitFlow가 같이 뺀다
+  const shownKey = units.filter(({ node }) => groups.get(node.id)?.length).map(({ node }) => node.id).join(',');
+  const shownUnits = useMemo(() => {
+    const ids = new Set(shownKey.split(','));
+    return units.filter(({ node }) => ids.has(node.id));
+  }, [units, shownKey]);
+  // 목차에서 고른 자리가 안 그려졌으면 가까운 보이는 단원으로 옮긴다
+  const jumpCmd = useMemo(() => {
+    if (!scrollCmd.unitId || scrollCmd.blockId) return scrollCmd;
+    const ids = new Set(shownUnits.map(({ node }) => node.id));
+    return { ...scrollCmd, unitId: workbookJumpTarget(snap.nodes, units, ids, scrollCmd.unitId) };
+  }, [scrollCmd, snap.nodes, units, shownUnits]);
+  useUnitScroll(root, units, onActiveUnit, jumpCmd, active);
 
   return (
     <div className="read wb" ref={root}>
@@ -96,7 +108,7 @@ export function Workbook({ snap, units, title, me, books, pick, urls, active, sc
         </div>
         : <p className="muted">{view.scoped ? '이 필터에 맞는 문제가 없어요.' : '아직 문제가 없어요.'}</p>)}
       {/* 고른 게 없으면 빈 단원 상자만 늘어서니 목록을 그리지 않는다 */}
-      {view.shown.length > 0 && <UnitFlow nodes={snap.nodes} units={units}>{({ node, blocks }) => (
+      {view.shown.length > 0 && <UnitFlow nodes={snap.nodes} units={shownUnits}>{({ node, blocks }) => (
         <section className="read-box wb-unit" data-unit={node.id}>
           <header className="read-box-head"><UnitTitle node={node} excluded={unitExclusion(blocks.items.map(({ rev }) => rev.markdown))} /></header>
           {groups.get(node.id)?.map(({ itemId, topic, entries }) => (
