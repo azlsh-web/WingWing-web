@@ -12,7 +12,7 @@ import { ChevronLeft, ChevronRight, Pencil, Play, Plus } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { HomeScreenProps } from '../../app/contracts';
 import { clockNow, liveSession, subjectTerm, termKey, termLabel, termOfDate } from '../../core';
-import { useData, useSubjectCalendars, useSubjectSnapshot, useSubjects } from '../../data/DataProvider';
+import { useData, useSubjectCalendars, useSubjectSnapshot } from '../../data/DataProvider';
 import type { SubjectCalendar } from '../../types/schema';
 import { Button, Loading, Modal, Skel, SkelLines, useToast } from '../../ui';
 import { tourSeen } from '../../ui/Tour';
@@ -56,8 +56,8 @@ function useSideScroll(deps: unknown[]) {
 export function HomeScreen({ onOpen, onMagic, canEdit = true, userId }: HomeScreenProps) {
   // 카드 · 달력에 필요한 것만 한 번에. 과목 전체는 ✎ 관리 판을 열 때(아래) · 과목을 열 때만 받는다
   const { data: snapshots = [], isPending: pending } = useSubjectCalendars();
-  // 남의 과목의 만든 사람 닉네임 (목록에만 실려 온다)
-  const { data: subjectRows = [] } = useSubjects();
+  // 남의 과목의 만든 사람 닉네임 (과목 행에 실려 온다 — 목록을 따로 받지 않는다)
+  const subjectRows = snapshots.map((x) => x.subject);
   const ownerName = new Map(subjectRows.map((x) => [x.id, x.ownerName]));
   const [creating, setCreating] = useState(false);
   const [touring, setTouring] = useState(() => !tourSeen(HOME_TOUR_KEY));
@@ -71,7 +71,7 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId }: HomeScre
   useEffect(() => { port.reportPresence({ view: '홈' }); }, [port]);
 
   // 학기: 처음엔 오늘이 속한 학기, 고른 학기는 이 브라우저에 기억
-  const terms = termList([...snapshots.map((y) => y.subject), ...subjectRows], now);
+  const terms = termList(subjectRows, now);
   const [termPick, setTermPick] = useState<string | null>(loadTermPick);
   const picked = terms.findIndex((t) => termKey(t) === termPick);
   // 기억한 학기가 없거나 이제 넘길 수 없는 학기면 오늘 학기 (늘 들어 있다)

@@ -26,6 +26,8 @@ export default function createApp(): Express {
       allowedHeaders: ["Content-Type", "Authorization"],
       exposedHeaders: ["Server-Timing"],
       credentials: false,
+      // 다른 주소(Vercel → Render)라 요청마다 브라우저가 OPTIONS 확인을 먼저 보낸다. 2시간 기억하게 해 왕복 하나를 던다 (2026-12-01)
+      maxAge: 7200,
     }),
   );
   // 다른 주소(Vercel)의 화면에서도 개발자 도구가 Server-Timing을 보여 주게

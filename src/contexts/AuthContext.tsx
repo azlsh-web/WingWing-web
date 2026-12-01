@@ -47,7 +47,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // 이미 확인한 사람의 세션이 다시 오면(탭으로 돌아올 때·토큰 갱신) 대기 화면을 띄우지 않는다 —
     // 띄우면 ProtectedRoute가 화면을 지웠다 다시 그려 🪄 검사 결과·보던 상태가 사라졌다(2026-11-15)
     let confirmedUserId: string | undefined;
-    const applySession = async (session: Session | null) => {
+    // 처음 열 때 getSession과 onAuthStateChange(INITIAL_SESSION)가 같은 세션을 함께 넘겨 /me를 두 번 불렀다 — 같은 토큰이면 하나를 같이 기다린다
+    let pending: { token: string; run: Promise<void> } | null = null;
+    const applySession = (session: Session | null): Promise<void> => {
+      if (session && pending?.token === session.access_token) return pending.run;
+      const run = applyNow(session);
+      pending = session ? { token: session.access_token, run } : null;
+      // 동시에 온 것만 묶는다 — 끝난 뒤 같은 세션이 다시 오면(탭으로 돌아올 때) 예전처럼 다시 확인
+      void run.finally(() => { if (pending?.run === run) pending = null; });
+      return run;
+    };
+    const applyNow = async (session: Session | null) => {
       if (!alive) return;
       const ticket = ++generation;
       // 사람이 바뀌면 앞사람의 화면 데이터를 지운다
