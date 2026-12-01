@@ -134,11 +134,13 @@
   .float-corner { transition: none; }
 }
 
-/* 폰 ⚙ 설정 (2026-12-01): 목차 판 맨 위 줄(⌂ · 과목 이름 · ×)은 그대로, 그 아래부터 아래 막대까지 설정이 덮는다. 스크롤은 설정 안에서만 */
+/* 폰 ⚙ 설정 (2026-12-01): 목차 판 맨 위 줄(⌂ · 과목 이름 · ×)은 그대로, 그 아래부터 화면 맨 아래(아래 막대 자리 포함)까지 설정이 덮는다. 스크롤은 설정 안에서만 */
 @media (max-width: 760px) {
   /* ⚙ → ×: PC처럼 바탕은 투명 그대로, 아이콘만 바뀐다 */
   .toc-top > .rail-btn.on, .toc-top > .rail-btn.on:hover { background: none; }
   .subject-grid > .col-1.toc-open:has(.toc-cover) { overflow: hidden; }
   .toc:has(> .toc-cover) { height: 100%; min-height: 0; padding-bottom: 0; }
-  .toc-cover { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--space-2) var(--space-1) var(--space-4); }
+  .toc-cover { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--space-2) var(--space-1) calc(var(--space-4) + env(safe-area-inset-bottom, 0px)); }
+  /* 설정은 아래 막대까지 덮는다 (사용자 2026-12-01) — 키보드 때처럼 막대를 숨기면 내용 칸이 화면 맨 아래까지 내려온다. 닫기는 맨 위 줄 × · Esc */
+  .subject:has(.toc-cover) > .subject-rail { display: none; }
 }

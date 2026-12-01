@@ -207,16 +207,23 @@ test('설정: PC는 오른쪽 아래 단추가 같은 자리에 남고, 폰은 �
     expect((await settings.boundingBox())!.y).toBeGreaterThanOrEqual((await toc.locator('.toc-top').boundingBox())!.y + 20);
     await expect(cello).toHaveCount(0);
     await expect(page.getByRole('toolbar', { name: '펜툴' })).toHaveCount(0);
-    // Esc · ×는 설정만 닫고 목차 판으로 돌아간다
+    // 아래 막대까지 덮는다 — 막대는 숨고 설정은 화면 맨 아래까지
+    await expect(rail(page)).toBeHidden();
+    const cover = (await toc.locator('.toc-cover').boundingBox())!;
+    expect(cover.y + cover.height).toBeCloseTo(page.viewportSize()!.height, 0);
+    // Esc · ×는 설정만 닫고 목차 판으로 돌아간다 (막대도 다시 보인다)
     await page.keyboard.press('Escape');
     await expect(settings).toHaveCount(0);
     await expect(toc.getByRole('tree')).toBeVisible();
+    await expect(rail(page)).toBeVisible();
     await settingsButton.click();
     await expect(settings).toBeVisible();
+    await expect(rail(page)).toBeHidden();
     await settingsButton.click();
     await expect(settings).toHaveCount(0);
     await expect(settingsButton.locator('svg')).not.toHaveClass(/lucide-x/);
     await expect(toc.getByRole('tree')).toBeVisible();
+    await expect(rail(page)).toBeVisible();
     await rail(page).getByRole('button', { name: '목차' }).click();
     await expect(cello).toBeVisible();
   } else {
