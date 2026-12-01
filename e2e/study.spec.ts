@@ -180,27 +180,38 @@ test('목차 버튼으로 열고 닫거나 왼쪽 도구를 골라도 PC 개념�
   await expect(settingsPanel).toHaveCount(0);
 });
 
-test('설정을 열어도 오른쪽 아래 단추는 같은 자리에 남는다', async ({ page, isMobile }) => {
+test('설정: PC는 오른쪽 아래 단추가 그대로, 폰은 목차 맨 위 줄 아래를 덮는다', async ({ page, isMobile }) => {
   await openSubject(page);
   const settings = page.getByRole('region', { name: '설정', exact: true });
-  const openSettings = async () => {
-    if (isMobile) await rail(page).getByRole('button', { name: '목차' }).click();
-    await page.getByRole('button', { name: '설정', exact: true }).click();
-    await expect(settings).toBeVisible();
-  };
   const cello = page.getByRole('button', { name: '셀로판지', exact: true });
   const before = await cello.boundingBox();
-  await openSettings();
-  await expect(cello).toBeVisible();
-  await expect(page.getByRole('button', { name: '듣기', exact: true })).toBeVisible();
-  expect(await cello.boundingBox()).toEqual(before);
   if (isMobile) {
-    const panel = (await page.locator('.set-float').boundingBox())!;
-    expect(panel.y + panel.height).toBeLessThan(before!.y);
+    // 폰: ☰ → 목차 맨 위 줄 ⚙ → 그 자리가 ×, 설정은 그 줄 아래부터. 떠 있는 버튼은 숨는다. ×는 목차로 돌아간다
+    await rail(page).getByRole('button', { name: '목차' }).click();
+    const top = page.locator('.toc-top');
+    const gear = top.getByRole('button', { name: '설정', exact: true });
+    await gear.click();
+    await expect(settings).toBeVisible();
+    await expect(gear).toHaveAttribute('aria-expanded', 'true');
+    await expect(gear.locator('svg')).toHaveClass(/lucide-x/);
+    await expect(top.getByRole('button', { name: '홈으로' })).toBeVisible();
+    expect((await settings.boundingBox())!.y).toBeGreaterThanOrEqual((await top.boundingBox())!.y + (await top.boundingBox())!.height - 1);
+    await expect(cello).toHaveCount(0);
+    await gear.click();
+    await expect(settings).toHaveCount(0);
+    await expect(page.locator('.toc-open .toc-tree')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.toc-open')).toHaveCount(0);
+  } else {
+    await rail(page).getByRole('button', { name: '설정', exact: true }).click();
+    await expect(settings).toBeVisible();
+    await expect(cello).toBeVisible();
+    await expect(page.getByRole('button', { name: '듣기', exact: true })).toBeVisible();
+    expect(await cello.boundingBox()).toEqual(before);
+    // 허공(본문)을 누르면 닫힌다
+    await page.locator('.read h1').first().click();
+    await expect(settings).toHaveCount(0);
   }
-  await cello.click({ trial: true });
-  await page.keyboard.press('Escape');
-  await expect(settings).toHaveCount(0);
 
   // 문제집에선 오른쪽 아래에 거르기가 없다 (왼쪽 줄 필터 패널로 옮김)
   await openWorkbook(page);

@@ -309,9 +309,12 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const blankUnits = celloOn ? quizUnitIds : undefined;
 
   const reading = !split && !notes && tree.length > 0;
-  const toolsShown = !split && (!phone || !tocOpen);
+  // 폰 ⚙ 설정은 목차 판 맨 위 줄(⌂ · ⚙)을 남긴 채 그 아래를 덮는다 — 그래서 설정 중에도 목차 판은 떠 있다
+  const tocShown = tocOpen || (phone && settingsOpen);
+  // 폰은 목차 · 설정이 내용 칸을 덮으니 펜툴 · 떠 있는 버튼을 모두 감춘다
+  const toolsShown = !split && (!phone || !tocShown);
   // 펜툴은 개념과 📒 문제집 어디서나 (2026-11-30). PC는 ⚙ 설정을 열어도 왼쪽 줄에 그대로 — 폰만 설정이 화면을 덮어 숨긴다
-  const penShown = (reading || (!!notes && !split && tree.length > 0)) && toolsShown && !(phone && settingsOpen);
+  const penShown = (reading || (!!notes && !split && tree.length > 0)) && toolsShown;
 
   const help = () => { closePanel('settings'); endCello(); exitNotes(); leave(); setTouring(true); };
   // 📒 필터 결과 — 왼쪽 줄 숫자 · 필터 패널이 같이 쓴다 (목록은 방금 답한 문제를 더 남겨 따로 센다)
@@ -373,11 +376,13 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     <img src={notes ? '/icons/books-wrong.svg' : '/icons/books-concept.svg'} alt="" />
   </button>;
   const homeButton = <button type="button" className="rail-btn" onClick={onHome} aria-label="홈으로" title="홈으로"><Home size={20} aria-hidden /></button>;
-  const settingsButton = <SettingsButton className="rail-btn rail-panel-btn" open={settingsOpen} onToggle={() => togglePanel('settings')} />;
+  // 폰에서 설정의 ×를 누르면 목차 판으로 돌아간다 (들어온 길 그대로)
+  const settingsButton = <SettingsButton className="rail-btn rail-panel-btn" open={settingsOpen}
+    onToggle={() => setPanel((open) => (open === 'settings' ? (phone ? 'toc' : null) : 'settings'))} />;
   // 왼쪽 줄: 🏠 · 펜툴 5개 · 📒개념|문제집 (문제집이면 필터) … 맨 아래 ☰ ⚙ (사용자 2026-12-01)
   // 펜툴 위아래 선은 펜툴 테두리가 긋는다 — 따로 선을 더 넣으면 두 줄이 된다
-  const rail = <Rail tocOpen={tocOpen} leading={phone ? undefined : homeButton}
-    onToc={() => togglePanel('toc')}
+  const rail = <Rail tocOpen={tocShown} leading={phone ? undefined : homeButton}
+    onToc={() => setPanel(tocShown ? null : 'toc')}
     tools={phone ? undefined : <>
       {penShown && <div ref={setPenHost} />}
       {viewToggle}
@@ -385,7 +390,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     </>}
     trailing={phone ? <>{viewToggle}{filterButton}</> : settingsButton} />;
 
-  const toc = tocOpen && (
+  const toc = tocShown && (
     <aside className="col col-1 col-scroll toc-open">
       <Toc
         title={snap.subject.name}
@@ -398,6 +403,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
         onSelect={jump}
         lead={phone ? homeButton : undefined}
         trail={phone ? settingsButton : undefined}
+        cover={phone && settingsOpen ? <div className="toc-cover">{settingsPanel}</div> : undefined}
         // 처리 중인 파일이 있을 때만 — 빈 칸이면 위 구분선만 남아 목차 아래에 가로선이 생긴다
         footer={uploads.length > 0 &&
           <div className="toc-foot">
@@ -468,7 +474,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
         {toc}
       </div>
 
-      {/* ⚙ 설정: PC는 왼쪽 줄 옆, 폰은 내용 칸 전체. */}
+      {/* 필터 · ⚙ 설정: PC는 왼쪽 줄 옆. 폰 필터는 내용 칸 전체, 폰 설정은 목차 판 맨 위 줄 아래(위 toc의 cover) */}
       {filterOpen && notes && wbView && <>
         {phone && <button type="button" className="set-float-backdrop" onClick={() => setPanel(null)} aria-label="필터 닫기" />}
         <div className="set-float wbf-float">
@@ -476,10 +482,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
             onDone={() => { flushPick(); closePanel('filter'); setWorkbookScroll((previous) => ({ unitId: null, nonce: previous.nonce + 1 })); }} />
         </div>
       </>}
-      {settingsOpen && <>
-        {phone && <button type="button" className="set-float-backdrop" onClick={() => setPanel(null)} aria-label="설정 닫기" />}
-        <div className="set-float">{settingsPanel}</div>
-      </>}
+      {settingsOpen && !phone && <div className="set-float">{settingsPanel}</div>}
     </div>
     </SubjectViewContext.Provider>
   );
