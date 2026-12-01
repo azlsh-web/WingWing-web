@@ -5,7 +5,7 @@
  */
 import { allItems, readResult, type WfParsed, type WfReport } from '../../../core';
 import type { PetVoice } from '../../../types/schema';
-import { SAMS } from './todo';
+import { SAMS, parseLecture, type LectureResult } from './lectureblocks';
 import type { LectureNote, Processed } from './workbench';
 import { MAKE_PARTS, PART_FILES, resultFiles, type MakePart } from './generation';
 import { sameRevisionStructure } from './revise';
@@ -14,10 +14,8 @@ const VOICE: Record<(typeof SAMS)[number], PetVoice> = { 딱쌤: 'ttak', 다정�
 
 export type ChapterResult = { chapter: string; missing: string[]; parsed?: WfParsed; report?: WfReport; files: Record<string, string>; parts?: MakePart[] };
 export type LectureBlock = LectureNote;
-export type LectureResult = { date: string; blocks: LectureBlock[]; errors: string[] };
+export type { LectureResult };
 export type MakeCheck = { rejected?: string; chapters: ChapterResult[]; lectures: LectureResult[]; scope?: string[] };
-
-const BLOCK_HEAD = /^▸\s+(\S+)\s+(\S+)\s+수업(\s+⭐)?\s*$/;
 
 /** 장 검사 설정: 쓸 수 있는 자료·쪽, 그림 키, 글이 있는 쪽 */
 function configOf(p: Processed, c: string) {
@@ -76,33 +74,6 @@ export function checkMake(input: { run: number; chapters: string[]; lectures: st
   for (const r of chapters) if (r.parsed && !r.report!.errors.length) keysOf[r.chapter] = new Set(allItems(r.parsed.chapters).map((x) => x.item.key));
   for (const [c, text] of Object.entries(input.madeConcepts)) keysOf[c] = new Set([...text.matchAll(/^▸\s+(\S+)/gm)].map((m) => m[1]!));
 
-  const lectures: LectureResult[] = input.lectures.map((date) => {
-    const errors: string[] = [];
-    const blocks: LectureBlock[] = [];
-    const heads: Record<string, string[]> = {};
-    for (const s of SAMS) {
-      const file = `수업/${date}/수업_${s}.md`;
-      const text = t[file];
-      if (text === undefined) { errors.push(`${file}이 안 왔어요`); continue; }
-      heads[s] = [];
-      let cur: LectureBlock | null = null;
-      text.split('\n').forEach((line, i) => {
-        if (line.startsWith('▸')) {
-          const m = BLOCK_HEAD.exec(line.trim());
-          if (!m) { errors.push(`${file}:${i + 1} 머리줄 모양이 "▸ <장> <키> 수업"이 아니에요`); cur = null; return; }
-          const [, chapter, key, star] = m;
-          if (!keysOf[chapter!]) errors.push(`${file}:${i + 1} ${chapter}은 아직 개념 박스가 없어요`);
-          else if (!keysOf[chapter!]!.has(key!)) errors.push(`${file}:${i + 1} ${chapter}에 없는 항목 ${key}`);
-          cur = { chapter: chapter!, key: key!, star: !!star, voice: VOICE[s], markdown: '' };
-          blocks.push(cur);
-          heads[s]!.push(`${chapter} ${key}${star ? ' ⭐' : ''}`);
-        } else if (cur) (cur as LectureBlock).markdown += `${line}\n`;
-      });
-    }
-    for (const b of blocks) { b.markdown = b.markdown.trim(); if (!b.markdown) errors.push(`${date} ${b.chapter} ${b.key}: 본문이 비었어요`); }
-    const [a, ...rest] = SAMS.map((s) => (heads[s] ?? []).join('|'));
-    if (rest.some((x) => x !== a)) errors.push(`${date}: 세 쌤 파일의 머리줄(장·키·⭐)이 서로 달라요`);
-    return { date, blocks, errors };
-  });
+  const lectures: LectureResult[] = input.lectures.map((date) => parseLecture(date, t, keysOf));
   return { chapters, lectures, scope: [...new Set([...input.chapters, ...Object.keys(input.madeConcepts)])] };
 }

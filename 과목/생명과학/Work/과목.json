@@ -91,6 +91,29 @@
         "prefix": "bio-9-"
       }
     },
+    "12장": {
+      "materials": {
+        "교재": {
+          "from": 260,
+          "through": 287
+        }
+      },
+      "lectures": {
+        "2026-11-26": "BaseData/수업전사본/생명1126목.txt",
+        "2026-11-30": "BaseData/수업전사본/생명1130월.txt"
+      },
+      "notes": {
+        "file": "BaseData/강의노트/12장.md",
+        "skip": [
+          "연습문제"
+        ],
+        "short": "노트1"
+      },
+      "figures": {
+        "dir": "BaseData/교재/12장 가공 그림",
+        "prefix": "c12-"
+      }
+    },
     "13장": {
       "materials": {
         "교재": {

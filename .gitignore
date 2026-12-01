@@ -20,6 +20,11 @@ supabase/.branches/
 # 과목/<이름>/Work(만든 결과·맡김 기록·평가표)는 올린다. 보낸것.zip은 보낸것/에서 다시 만들 수 있어 뺀다
 **/BaseData/
 /과목/*/Work/**/*.zip
+# 맡김 폴더의 교재 쪽 그림·PDF(저작권·용량) — 글(md·json)만 올린다
+/과목/*/Work/맡김/**/*.pdf
+/과목/*/Work/맡김/**/*.png
+/과목/*/Work/맡김/**/*.jpg
+/과목/*/Work/맡김/**/*.jpeg
 
 # Playwright 결과
 test-results/

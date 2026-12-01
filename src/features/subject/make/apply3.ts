@@ -5,15 +5,16 @@
  * 장을 다시 반영하면 DB가 개념을 지우면서 거기 붙은 수업 블록도 함께 지운다(anchor on delete cascade).
  * 그래서 수업 블록 글은 작업대(lectureNotes)에 보관하고, 장을 반영할 때마다 그 장의 수업 블록을 다시 붙인다(syncLectures).
  */
-import { positionBetween } from '../../../core/position';
 import type { DataPort } from '../../../data/port';
-import type { AIApplyJob, ApplyPlan, BlockRevision, ContentBlock, Id, LectureSession, Material, SubjectSnapshot } from '../../../types/schema';
-import { PROTOCOL } from '../../../types/schema';
+import type { Id, LectureSession, Material, SubjectSnapshot } from '../../../types/schema';
 import { applyChapter, type ChapterCheck } from './apply';
 import type { MakeCheck } from './makeresult';
 import { mergeRead, type ReadCheck } from './readresult';
-import type { LectureNote, Workbench } from './workbench';
+import type { Workbench } from './workbench';
 import { buildRevisionPlan } from './revise';
+import { buildLecturePlan, lecturePrefix } from './lectureblocks';
+
+export { buildLecturePlan, lecturePrefix };
 
 type Step = (s: string) => void;
 
@@ -108,9 +109,6 @@ export async function reflectChapter(port: DataPort, wb: Workbench, check: Chapt
   return { wb: next, skipped: await syncLectures(port, subjectId, next, check.chapter, sessions, onStep) };
 }
 
-/** 수업 블록 반영 요청 id 머리: 장마다, 수업 날짜마다 하나 */
-export const lecturePrefix = (chapter: string, date?: string) => `lec:${chapter}:${date ? `${date}:` : ''}`;
-
 async function undoLectureJobs(port: DataPort, subjectId: Id, chapter: string) {
   for (const j of await port.listApplyJobs(subjectId)) if (j.requestId.startsWith(lecturePrefix(chapter)) && !j.undoneAt) await port.undoApplyJob(j.id);
 }
@@ -137,46 +135,3 @@ export async function syncLectures(port: DataPort, subjectId: Id, wb: Workbench,
 }
 
 const mmdd = (date: string) => date.slice(5).replace('-', '/');
-
-/**
- * 수업 날짜 하나 · 장 하나의 수업 블록 → 반영 계획 (순수 함수).
- * 블록은 붙는 항목과 같은 단원, 그 단원 맨 뒤에 놓는다 — 화면은 항목 아래에 기본 설명 → 수업(날짜 순)으로 모은다.
- * 개념 박스에 없는 키(장을 다시 만들어 키가 바뀐 경우)는 붙이지 않는다.
- */
-export function buildLecturePlan(input: {
-  subjectId: Id; chapter: string; date: string; now: string;
-  /** 항목 키 → 지금 반영된 개념 블록 id */
-  keys: Record<string, Id>;
-  /** 과목의 지금 블록 (단원·순서를 찾는다) */
-  blocks: ContentBlock[];
-  notes: LectureNote[];
-  lectureIds: Id[];
-  newId?: () => Id;
-}): ApplyPlan & { skippedKeys: string[] } {
-  const newId = input.newId ?? (() => crypto.randomUUID());
-  const jobId = newId();
-  const requestId = `${lecturePrefix(input.chapter, input.date)}${input.now}`;
-  const byId = new Map(input.blocks.map((b) => [b.id, b]));
-  const last = new Map<Id, string>();
-  for (const b of input.blocks) if (!last.has(b.nodeId) || b.position > last.get(b.nodeId)!) last.set(b.nodeId, b.position);
-  const blocks: ContentBlock[] = [];
-  const revisions: BlockRevision[] = [];
-  const skippedKeys: string[] = [];
-  for (const n of input.notes) {
-    const anchor = byId.get(input.keys[n.key] ?? '');
-    if (!anchor) { if (!skippedKeys.includes(n.key)) skippedKeys.push(n.key); continue; }
-    const id = newId();
-    const revId = newId();
-    const position = positionBetween(last.get(anchor.nodeId) ?? null, null);
-    last.set(anchor.nodeId, position);
-    revisions.push({ id: revId, blockId: id, markdown: n.markdown, mediaKeys: [], source: 'lecture', applyJobId: jobId, createdAt: input.now });
-    blocks.push({ id, nodeId: anchor.nodeId, kind: 'supplement', position, currentRevisionId: revId, anchorBlockId: anchor.id, note: { style: 'lecture', lectureDate: input.date, voice: n.voice, ...(n.star ? { star: true as const } : {}) } });
-  }
-  const job: AIApplyJob = {
-    id: jobId, subjectId: input.subjectId, requestId, action: 'APPLY_TEXT',
-    payload: { protocol: PROTOCOL, requestId, action: 'APPLY_TEXT', mode: 'lecture', text: `${input.chapter} ${input.date} 수업 블록 🪄 반영` },
-    createdIds: { nodes: [], blocks: blocks.map((b) => b.id), revisions: revisions.map((r) => r.id), quizzes: [], assets: [] },
-    appliedAt: input.now,
-  };
-  return { job, nodes: [], summaryUpdates: [], blocks, revisions, blockPointers: [], quizzes: [], appliedLectureIds: input.lectureIds, skippedKeys };
-}

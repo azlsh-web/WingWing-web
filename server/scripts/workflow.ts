@@ -9,7 +9,8 @@ import { EMPHASIS_FILE, PET_FILES, allItems, buildPlan, noteOutline, readResult,
 import { positionBetween } from "../../src/core/position";
 import { fromRow, fromRows, toRow } from "../../src/data/http/rows";
 import { sessionsBetween, termRange } from "../../src/core/term";
-import type { ClassEvent, Subject } from "../../src/types/schema";
+import type { ClassEvent, ContentBlock, Subject } from "../../src/types/schema";
+import { buildLecturePlan, lecturePrefix, parseLecture } from "../../src/features/subject/make/lectureblocks";
 
 /**
  * 과목 만들기 워크플로 (docs/WORKFLOW.md) — 결과 검사와 반영.
@@ -18,6 +19,7 @@ import type { ClassEvent, Subject } from "../../src/types/schema";
  *   npm run workflow -- register <과목 폴더> <장>      내용은 그대로 두고 자료·수업 기록만 사이트와 같게 등록하고 반영됨으로 찍기
  *   npm run workflow -- pets <과목 폴더> <장> [--yes]       이미 반영한 장의 펫쌤 설명(브릿지·설명)만 세 쌤(펫쌤_<쌤>.md)으로 바꾸기 — 강조·필기·문제·풀이 기록은 그대로
  *   npm run workflow -- emphasis <과목 폴더> <장> [--yes]   이미 반영한 장의 수업 강조만 강조.md로 바꾸기 — 펫쌤 설명·필기·문제는 그대로
+ *   npm run workflow -- lectures <과목 폴더> <장> [--yes]   🪄 수업 블록(Work/<장>/수업/<날짜>/수업_<쌤>.md, 쌤마다 · ⭐)을 사이트 🪄 반영과 같게 붙이기 — 장을 다시 apply하면 함께 지워지니 다시 실행
  *   npm run workflow -- pull <과목 이름>                  Supabase에 올라간 원본(교재·강의노트·기출·기타 파일, 날짜별 전사본)을 과목/<이름>/BaseData 5칸으로 내려받기 — 이미 있는 파일은 두고
  *   npm run workflow -- no-recording <과목 폴더> <YYYY-MM-DD>  그 날짜 전 수업 중 전사본 없는 날을 달력 "녹음 없음"과 같게 표시
  * 원칙: 사이트(🪄·🎙·달력)에서 같은 일을 한 것과 똑같은 행을 남긴다 — 교재·강의노트는 materials, 녹음은 날짜별 lecture_sessions,
@@ -29,7 +31,8 @@ type ChapterCfg = {
   materials: Record<string, { from: number; through: number }>;
   /** 이 장의 강의노트 파일 (사이트 🪄 "강의노트" 칸에 올린 것과 같게 등록) */
   /** skip = 일부러 뼈대에 옮기지 않는 노트 묶음(예: "교재 연습문제"). 나머지 묶음은 검사기가 빠짐없이 확인한다 */
-  notes?: { file: string; week?: number; skip?: string[] };
+  /** short = 출처에 쓰는 이름(사이트 🪄의 "노트1" — 노트는 1쪽짜리 자료). 있으면 뼈대가 {노트1 1}로 노트를 출처로 단다 */
+  notes?: { file: string; week?: number; skip?: string[]; short?: string };
   figures?: { dir: string; prefix: string };
   lectures: Record<string, string>;
 };
@@ -64,7 +67,8 @@ function load(subjectDir: string, chapter: string) {
     for (const f of readdirSync(figDir).filter((x) => /\.(png|jpe?g)$/i.test(x)))
       figureFiles.set(ch.figures!.prefix + f.replace(/^\d+\./, "").replace(/\.\w+$/, ""), join(figDir, f));
   const outline = ch.notes ? noteOutline(readFileSync(join(dir, ch.notes.file), "utf8"), ch.notes.skip) : undefined;
-  const wf: WfConfig = { materials: ch.materials, figures: [...figureFiles.keys()], lectureDates: Object.keys(ch.lectures), outline };
+  const materials = ch.notes?.short ? { ...ch.materials, [ch.notes.short]: { from: 1, through: 1 } } : ch.materials;
+  const wf: WfConfig = { materials, figures: [...figureFiles.keys()], lectureDates: Object.keys(ch.lectures), outline };
   const { parsed, report } = readResult(files, wf);
   const bytes = [files.skeleton, files.supplements, files.emphasis, files.quizzes, ...Object.values(pets)].reduce((n, t) => n + Buffer.byteLength(t), 0);
   return { dir, cfg, ch, parsed, report, figureFiles, bytes };
@@ -253,6 +257,7 @@ async function apply(subjectDir: string, chapter: string, note: string) {
   for (const short of Object.keys(ch.materials)) materialIds[short] = await ensureMaterial(subjectId, dir, short, cfg.materials[short]!);
   await ensureFigures(subjectId, parsed, figureFiles);
   const noteId = ch.notes ? await ensureNotes(subjectId, dir, ch.notes) : null;
+  if (noteId && ch.notes?.short) materialIds[ch.notes.short] = noteId; // 노트를 출처로 단 항목 (사이트 🪄와 같게)
   const lectureIds = await ensureLectures(subjectId, dir, ch.lectures);
 
   // 같은 장의 앞 반영은 되돌린다 (요청 id = wf:<장>:<시각>)
@@ -277,7 +282,7 @@ async function apply(subjectDir: string, chapter: string, note: string) {
     quizzes: plan.quizzes.map(toRow),
     figure_keys: [],
     // 사이트 🪄 반영처럼: 쓴 자료·수업 기록에 반영 시각 (되돌리면 다시 대기)
-    applied_material_ids: [...Object.values(materialIds), ...(noteId ? [noteId] : [])],
+    applied_material_ids: [...new Set([...Object.values(materialIds), ...(noteId ? [noteId] : [])])],
     applied_lecture_ids: lectureIds,
   };
   await runAs(user, "apply_plan", { p });
@@ -330,27 +335,9 @@ async function replaceNotes(subjectDir: string, chapter: string, yes: boolean, p
   const user = await admin();
   const subjectId = await ensureSubject(user, cfg);
   const db = getSupabase();
-  const nodes = await db.from("nodes").select("id, label, kind").eq("subject_id", subjectId).eq("kind", "unit");
-  if (nodes.error) throwDatabaseError(nodes.error);
-  const unitByLabel = new Map(((nodes.data ?? []) as { id: string; label: string }[]).map((n) => [n.label, n.id]));
-  const units: WfHeading[] = [];
-  const walk = (h: WfHeading) => { if (h.items.length) units.push(h); h.children.forEach(walk); };
-  parsed.chapters.forEach(walk);
-  const unitIds = units.map((u) => { const id = unitByLabel.get(u.label); if (!id) throw new Error(`사이트에 단원 "${u.label}"이 없어요 — 먼저 apply`); return id; });
-  type Row = { id: string; node_id: string; kind: string; position: string; note: { style?: string } | null };
-  const fetchRows = async () => {
-    const r = await db.from("content_blocks").select("id, node_id, kind, position, note").in("node_id", unitIds);
-    if (r.error) throwDatabaseError(r.error);
-    return (r.data ?? []) as Row[];
-  };
+  const { unitIds, fetchRows, keyToBlock, keyToUnit } = await keyBlocks(subjectId, parsed);
+  type Row = Awaited<ReturnType<typeof fetchRows>>[number];
   let rows = await fetchRows();
-  const keyToBlock = new Map<string, string>();
-  const keyToUnit = new Map<string, string>();
-  units.forEach((u, i) => {
-    const items = rows.filter((b) => b.node_id === unitIds[i] && b.kind === "concept").sort((a, b) => (a.position < b.position ? -1 : 1));
-    if (items.length !== u.items.length) throw new Error(`"${u.label}" 항목 수가 달라요 (사이트 ${items.length} · 뼈대 ${u.items.length}) — 순서로 맞출 수 없어요`);
-    u.items.forEach((it, j) => { keyToBlock.set(it.key, items[j]!.id); keyToUnit.set(it.key, unitIds[i]!); });
-  });
 
   const isEmphasis = (b: Row) => b.kind === "supplement" && b.note?.style === "emphasis";
   const isMine = (b: Row) => (part === "emphasis" ? isEmphasis(b) : b.kind === "bridge" || (b.kind === "supplement" && !isEmphasis(b)));
@@ -410,6 +397,85 @@ async function replaceNotes(subjectDir: string, chapter: string, yes: boolean, p
   await runAs(user, "apply_plan", { p });
   console.log(`${label} ${newBlocks.length}개를 넣었어요 (필기·문제·풀이 기록은 그대로)`);
   log(cfg.subject.name, { step: part, chapter, ok: true, jobId, blocks: newBlocks.length, removed: old.length });
+}
+
+/** 항목 키 → 지금 DB의 항목 블록: 단원 이름 + 단원 안 순서로 맞춘다(반영 명령이 뼈대 순서대로 넣었으므로) */
+
+async function keyBlocks(subjectId: string, parsed: WfParsed) {
+  const db = getSupabase();
+  const nodes = await db.from("nodes").select("id, label, kind").eq("subject_id", subjectId).eq("kind", "unit");
+  if (nodes.error) throwDatabaseError(nodes.error);
+  const unitByLabel = new Map(((nodes.data ?? []) as { id: string; label: string }[]).map((n) => [n.label, n.id]));
+  const units: WfHeading[] = [];
+  const walk = (h: WfHeading) => { if (h.items.length) units.push(h); h.children.forEach(walk); };
+  parsed.chapters.forEach(walk);
+  const unitIds = units.map((u) => { const id = unitByLabel.get(u.label); if (!id) throw new Error(`사이트에 단원 "${u.label}"이 없어요 — 먼저 apply`); return id; });
+  type Row = { id: string; node_id: string; kind: string; position: string; note: { style?: string } | null };
+  const fetchRows = async () => {
+    const r = await db.from("content_blocks").select("id, node_id, kind, position, note").in("node_id", unitIds);
+    if (r.error) throwDatabaseError(r.error);
+    return (r.data ?? []) as Row[];
+  };
+  const rows = await fetchRows();
+  const keyToBlock = new Map<string, string>();
+  const keyToUnit = new Map<string, string>();
+  units.forEach((u, i) => {
+    const items = rows.filter((b) => b.node_id === unitIds[i] && b.kind === "concept").sort((a, b) => (a.position < b.position ? -1 : 1));
+    if (items.length !== u.items.length) throw new Error(`"${u.label}" 항목 수가 달라요 (사이트 ${items.length} · 뼈대 ${u.items.length}) — 순서로 맞출 수 없어요`);
+    u.items.forEach((it, j) => { keyToBlock.set(it.key, items[j]!.id); keyToUnit.set(it.key, unitIds[i]!); });
+  });
+  return { unitIds, fetchRows, keyToBlock, keyToUnit };
+}
+/**
+ * 🪄 수업 블록 붙이기 — 사이트 반영(apply3 syncLectures)과 같은 함수·같은 요청 id(lec:<장>:<날짜>:)로.
+ * 1) 결과 파일을 사이트 검사(parseLecture)로 읽고 오류면 멈춘다 2) 같은 장의 앞 수업 블록 반영을 되돌린다 3) 날짜마다 apply_plan 하나
+ */
+async function lectures(subjectDir: string, chapter: string, yes: boolean) {
+  const { dir, cfg, parsed, report } = load(subjectDir, chapter);
+  if (report.errors.length) { print(report); process.exitCode = 1; return; }
+  const base = join(dir, "Work", chapter, "수업");
+  const dates = existsSync(base) ? readdirSync(base).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort() : [];
+  if (!dates.length) throw new Error(`${base}에 수업 날짜 폴더가 없어요`);
+  const texts: Record<string, string> = {};
+  for (const d of dates) for (const f of readdirSync(join(base, d))) texts[`수업/${d}/${f}`] = readFileSync(join(base, d, f), "utf8").replace(/^﻿/, "");
+  const keysOf = { [chapter]: new Set(allItems(parsed.chapters).map((x) => x.item.key)) };
+  const results = dates.map((d) => parseLecture(d, texts, keysOf));
+  const errors = results.flatMap((r) => r.errors);
+  for (const r of results) console.log(`${r.date}: 블록 ${r.blocks.length}개 (항목 ${new Set(r.blocks.map((b) => b.key)).size} · ⭐ ${r.blocks.filter((b) => b.star).length / 3})`);
+  if (errors.length) { for (const e of errors) console.log(`  ✗ ${e}`); process.exitCode = 1; return; }
+  const strays = results.flatMap((r) => r.blocks.filter((b) => b.chapter !== chapter));
+  if (strays.length) throw new Error(`다른 장의 블록 ${strays.length}개가 섞였어요 — 장마다 따로 실행해요`);
+  if (!yes) { console.log("진행하려면 --yes를 붙여 다시 실행하세요. (같은 장의 앞 수업 블록 반영은 되돌려요)"); return; }
+
+  const user = await admin();
+  const subjectId = await ensureSubject(user, cfg);
+  const db = getSupabase();
+  const { fetchRows, keyToBlock } = await keyBlocks(subjectId, parsed);
+  const jobs = await db.from("ai_apply_jobs").select("id, request_id").eq("subject_id", subjectId).is("undone_at", null).like("request_id", `${lecturePrefix(chapter)}%`);
+  if (jobs.error) throwDatabaseError(jobs.error);
+  for (const j of (jobs.data ?? []) as { id: string; request_id: string }[]) {
+    await runAs(user, "undo_apply_job", { p_job_id: j.id });
+    console.log(`앞 수업 블록 반영 ${j.request_id}를 되돌렸어요`);
+  }
+  let total = 0;
+  for (const r of results) {
+    const rows = await fetchRows();
+    const blocks = rows.map((b) => ({ id: b.id, nodeId: b.node_id, kind: b.kind, position: b.position })) as ContentBlock[];
+    const found = await db.from("lecture_sessions").select("id").eq("subject_id", subjectId).eq("date", r.date);
+    if (found.error) throwDatabaseError(found.error);
+    const lectureIds = ((found.data ?? []) as { id: string }[]).map((x) => x.id);
+    const { skippedKeys, ...plan } = buildLecturePlan({ subjectId, chapter, date: r.date, now: new Date().toISOString(), keys: Object.fromEntries(keyToBlock), blocks, notes: r.blocks, lectureIds });
+    if (skippedKeys.length) console.log(`  ${r.date} 붙일 항목이 없어 건너뜀: ${skippedKeys.join(", ")}`);
+    if (!plan.blocks.length) continue;
+    const p = {
+      job: toRow(plan.job), nodes: [], summary_updates: [], blocks: plan.blocks.map(toRow), revisions: plan.revisions.map(toRow),
+      block_pointers: [], quizzes: [], figure_keys: [], applied_material_ids: [], applied_lecture_ids: plan.appliedLectureIds ?? [],
+    };
+    await runAs(user, "apply_plan", { p });
+    total += plan.blocks.length;
+    console.log(`  ${r.date} 수업 블록 ${plan.blocks.length}개를 붙였어요`);
+  }
+  log(cfg.subject.name, { step: "lectures", chapter, ok: true, dates, blocks: total });
 }
 
 /** 달력 → 그날 "녹음 없음"과 같게: 학기 첫날부터 before 전날까지 휴강 아닌 수업일 중 전사본 없는 날에 recording = none */
@@ -510,9 +576,10 @@ async function main() {
   if (cmd === "pull" && subjectDir) return pull(subjectDir);
   if (cmd === "no-recording" && subjectDir && chapter) return noRecording(subjectDir, chapter);
   const note = rest[0] === "--note" ? rest.slice(1).join(" ") : "";
-  if (!cmd || !subjectDir || !chapter || !["check", "apply", "register", "pets", "emphasis"].includes(cmd))
-    throw new Error("사용법: npm run workflow -- check|apply|register|pets|emphasis <과목 폴더> <장> [--note \"고친 점\"] [--yes] · pull <과목 이름>");
+  if (!cmd || !subjectDir || !chapter || !["check", "apply", "register", "pets", "emphasis", "lectures"].includes(cmd))
+    throw new Error("사용법: npm run workflow -- check|apply|register|pets|emphasis|lectures <과목 폴더> <장> [--note \"고친 점\"] [--yes] · pull <과목 이름>");
   if (cmd === "pets" || cmd === "emphasis") return replaceNotes(subjectDir, chapter, rest.includes("--yes"), cmd);
+  if (cmd === "lectures") return lectures(subjectDir, chapter, rest.includes("--yes"));
   if (cmd === "apply") return apply(subjectDir, chapter, note);
   if (cmd === "register") return register(subjectDir, chapter);
   const t0 = Date.now();
