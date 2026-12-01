@@ -5,11 +5,11 @@
  */
 import { Editor, defaultValueCtx, editorViewCtx, editorViewOptionsCtx, parserCtx, remarkCtx, remarkStringifyOptionsCtx, rootCtx, schemaCtx, serializerCtx } from '@milkdown/kit/core';
 import type { Ctx } from '@milkdown/kit/ctx';
-import { commonmark, imageSchema } from '@milkdown/kit/preset/commonmark';
+import { commonmark, imageSchema, wrapInBulletListCommand, wrapInOrderedListCommand } from '@milkdown/kit/preset/commonmark';
 import { gfm } from '@milkdown/kit/preset/gfm';
 import { history } from '@milkdown/kit/plugin/history';
 import { clipboard } from '@milkdown/kit/plugin/clipboard';
-import { $inputRule, $markSchema, $nodeSchema, $prose, $remark, $view } from '@milkdown/kit/utils';
+import { $inputRule, $markSchema, $nodeSchema, $prose, $remark, $view, callCommand } from '@milkdown/kit/utils';
 import { markRule } from '@milkdown/kit/prose';
 import { InputRule } from '@milkdown/kit/prose/inputrules';
 import type { Node as PmNode } from '@milkdown/kit/prose/model';
@@ -237,8 +237,22 @@ export async function createEditor(o: SetupOptions) {
     });
     return found;
   }
+  /** / 를 친 자리 (친 글자 · 화면 좌표) */
+  function reportSlash(view: EditorView) {
+    const sel = view.state.selection;
+    if (!inside(view) || !sel.empty || !(sel instanceof TextSelection)) return o.onSlash(null);
+    const $from = sel.$from;
+    if (!$from.parent.isTextblock || $from.parent.type.spec.code) return o.onSlash(null);
+    const before = $from.parent.textBetween(0, $from.parentOffset, undefined, '\ufffc');
+    const m = /(?:^|\s)\/([^\s/]{0,12})$/.exec(before);
+    if (!m) return o.onSlash(null);
+    const rect = view.coordsAtPos(sel.from);
+    o.onSlash({ query: m[1]!, from: sel.from - m[1]!.length - 1, to: sel.from, left: rect.left, top: rect.top, bottom: rect.bottom });
+  }
+  /** 떠 있는 판(/ 메뉴 · 글 모양 막대 · 표 버튼)을 지금 자리로 다시 잰다 */
+  function reportAll(view: EditorView) { reportSlash(view); reportSelect(view); reportTable(view); }
   /** 초점이 이 편집기(또는 그 위에 뜬 판)에 있나 */
-  const inside = (view: EditorView) => view.hasFocus() || (document.activeElement instanceof Element && document.activeElement.closest('.ed-md') === view.dom.closest('.ed-md'));
+  const inside = (view: EditorView) => view.hasFocus() || (document.activeElement instanceof Element && (document.activeElement.closest('.ed-md') === view.dom.closest('.ed-md') || !!document.activeElement.closest('[data-editor-pop]')));
   function reportSelect(view: EditorView) {
     if (!o.onSelect) return;
     const sel = view.state.selection;
@@ -304,10 +318,10 @@ export async function createEditor(o: SetupOptions) {
         return false;
       },
       handleDOMEvents: {
-        focus: (view) => { window.setTimeout(() => { reportSelect(view); reportTable(view); }, 0); return false; },
+        focus: (view) => { window.setTimeout(() => reportAll(view), 0); return false; },
         blur: (view, event) => {
           const next = (event as FocusEvent).relatedTarget;
-          if (next instanceof Element && next.closest('.ed-md') === view.dom.closest('.ed-md')) return false;
+          if (next instanceof Element && (next.closest('.ed-md') === view.dom.closest('.ed-md') || next.closest('[data-editor-pop]'))) return false;
           o.onSelect?.(null); o.onTable?.(null); o.onSlash(null);
           return false;
         },
@@ -338,18 +352,7 @@ export async function createEditor(o: SetupOptions) {
         const { state } = view;
         // 글이 바뀌면 바로 알린다 (Milkdown listener는 늦게 알려서 Ctrl+Enter 직전 글이 빠질 수 있다)
         if (prev.doc !== state.doc) o.onChange();
-        const sel = state.selection;
-        reportSelect(view);
-        reportTable(view);
-        if (!view.hasFocus() || !sel.empty || !(sel instanceof TextSelection)) return o.onSlash(null);
-        const $from = sel.$from;
-        if (!$from.parent.isTextblock || $from.parent.type.spec.code) return o.onSlash(null);
-        const before = $from.parent.textBetween(0, $from.parentOffset, undefined, '￼');
-        const m = /(?:^|\s)\/([^\s/]{0,12})$/.exec(before);
-        if (!m) return o.onSlash(null);
-        const from = sel.from - m[1]!.length - 1;
-        const rect = view.coordsAtPos(sel.from);
-        o.onSlash({ query: m[1]!, from, to: sel.from, left: rect.left, top: rect.top, bottom: rect.bottom });
+        reportAll(view);
       },
     }),
   }));
@@ -472,6 +475,21 @@ export async function createEditor(o: SetupOptions) {
       tableAdd: (what: 'row' | 'col') => tableAdd(view(), what),
       /** 커서가 든 줄 · 칸 지우기 */
       tableDelete: (what: 'row' | 'col') => { const v = view(); v.focus(); (what === 'row' ? deleteRow : deleteColumn)(v.state, v.dispatch); v.focus(); },
+      /** 점 목록 · 번호 목록: 이미 목록 안이면 그 목록의 종류를 바꾸고(노션처럼), 아니면 지금 문단을 목록으로 */
+      toList: (kind: 'bullet' | 'ordered') => {
+        const v = view();
+        const want = v.state.schema.nodes[kind === 'bullet' ? 'bullet_list' : 'ordered_list'];
+        const { $from } = v.state.selection;
+        for (let d = $from.depth; d > 0; d--) {
+          const n = $from.node(d);
+          if (n.type.name !== 'bullet_list' && n.type.name !== 'ordered_list') continue;
+          if (want && n.type !== want) v.dispatch(v.state.tr.setNodeMarkup($from.before(d), want, kind === 'ordered' ? { order: 1 } : {}));
+          return;
+        }
+        editor.action(callCommand((kind === 'bullet' ? wrapInBulletListCommand : wrapInOrderedListCommand).key));
+      },
+      /** 스크롤 · 크기 바뀜: 떠 있는 판 자리를 다시 잰다 */
+      refresh: () => reportAll(view()),
       focusEnd: () => { const v = view(); v.dispatch(v.state.tr.setSelection(TextSelection.atEnd(v.state.doc))); v.focus(); },
       destroy: () => editor.destroy(),
     };

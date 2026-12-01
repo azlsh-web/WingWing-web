@@ -127,3 +127,25 @@ test('✏️ 고치기: Esc는 취소, / 메뉴가 열려 있으면 메뉴만 �
   await area.press('Escape');
   await expect(area).toHaveCount(0);
 });
+
+test('포스트잇: / 메뉴가 종이 밖까지 보이고, 고르면 포스트잇은 그대로 열려 있다', async ({ page, isMobile }) => {
+  await open(page);
+  await page.getByRole('toolbar', { name: '펜툴' }).getByRole('button', { name: '포스트잇', exact: true }).click();
+  const r = (await page.locator('.read-box').first().boundingBox())!;
+  if (isMobile) await page.touchscreen.tap(r.x + r.width * 0.3, r.y + 40); else await page.mouse.click(r.x + r.width * 0.3, r.y + 40);
+  const input = page.getByRole('textbox', { name: '포스트잇 내용' });
+  await expect(input).toBeFocused();
+  await input.pressSequentially('- 첫 메모');
+  await input.press('Enter');
+  await input.pressSequentially('/');
+  const menu = page.getByRole('listbox', { name: '블록 넣기' });
+  await expect(menu.getByRole('option', { name: /번호 목록/ })).toBeVisible();
+  // 판은 종이 밖(body)에 그려져 잘리지 않는다
+  expect(await menu.evaluate((el) => !el.closest('.note-card'))).toBe(true);
+  await menu.getByRole('option', { name: /번호 목록/ }).click();
+  await expect(input).toBeVisible();
+  await expect(input.locator('ol li')).toHaveCount(2); // 점 목록 안에서 고르면 그 목록이 번호 목록으로
+  await input.press('Control+Enter');
+  // 저장된 포스트잇(data-note)에 번호 목록 그대로
+  await expect(page.locator('.note-card[data-note] ol li')).toHaveCount(2);
+});

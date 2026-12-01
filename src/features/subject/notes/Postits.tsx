@@ -102,7 +102,7 @@ function BodyEditor({ initial, attachments, resolve, autoFocus = true, editorRef
     // 빈 배경을 눌렀을 때 포커스가 그대로여도 저장한다.
     const outside = (event: MouseEvent) => {
       if (interacted.current && event.target instanceof Element && !card.contains(event.target)
-          && !event.target.closest('[aria-modal="true"], dialog[open]')) finish(false);
+          && !event.target.closest('[aria-modal="true"], dialog[open], [data-editor-pop]')) finish(false);
     };
     window.addEventListener('click', outside, true);
     return () => window.removeEventListener('click', outside, true);
@@ -136,7 +136,7 @@ function BodyEditor({ initial, attachments, resolve, autoFocus = true, editorRef
         onBlur={(e) => {
           const next = e.relatedTarget;
           if (!next || (!e.currentTarget.closest('.note-card')?.contains(next)
-              && !next.closest('[aria-modal="true"], dialog[open]'))) finish(false);
+              && !next.closest('[aria-modal="true"], dialog[open], [data-editor-pop]'))) finish(false);
         }}
         onSave={() => finish(false)}
         onCancel={() => finish(true)}

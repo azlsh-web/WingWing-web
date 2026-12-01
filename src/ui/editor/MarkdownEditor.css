@@ -21,7 +21,10 @@
 .ed-md span.ed-math .ed-math-input { display: inline-block; width: auto; margin: 0 0 0 var(--space-1); vertical-align: middle; }
 
 /* 떠 있는 판 (/ 메뉴 · 표 크기 · 글 모양 막대) */
-.ed-pop { position: absolute; z-index: 30; padding: var(--space-1); border-radius: var(--radius-lg); background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-floating); }
+/* 판은 body에 붙는다(포스트잇 종이 밖) — 화면 기준 자리 */
+.ed-layer { position: fixed; inset: 0; z-index: 90; pointer-events: none; }
+.ed-layer > * { pointer-events: auto; }
+.ed-pop { position: fixed; z-index: 1; padding: var(--space-1); border-radius: var(--radius-lg); background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-floating); }
 .ed-pop button { border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .ed-pop button:disabled { opacity: 0.35; cursor: default; }
 
@@ -48,9 +51,9 @@
 .ed-palette button:hover, .ed-palette button[aria-pressed='true'] { background: var(--color-select-soft); }
 
 /* 표 + (칸·줄 더하기) · 지금 줄/칸 지우기 */
-.ed-tbl-add { position: absolute; z-index: 20; display: grid; place-items: center; min-width: 20px; min-height: 20px; padding: 0; border: 0; border-radius: var(--radius); background: var(--color-surface-2); color: var(--color-text-muted); cursor: pointer; opacity: 0.7; }
+.ed-tbl-add { position: fixed; z-index: 1; display: grid; place-items: center; min-width: 20px; min-height: 20px; padding: 0; border: 0; border-radius: var(--radius); background: var(--color-surface-2); color: var(--color-text-muted); cursor: pointer; opacity: 0.7; }
 .ed-tbl-add:hover { opacity: 1; color: var(--color-text); background: var(--color-select-soft); }
-.ed-tbl-del { position: absolute; z-index: 20; display: flex; gap: 2px; }
+.ed-tbl-del { position: fixed; z-index: 1; display: flex; gap: 2px; }
 .ed-tbl-del button { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--radius); background: transparent; color: var(--color-text-muted); cursor: pointer; }
 .ed-tbl-del button:hover:not(:disabled) { color: var(--color-danger); background: var(--color-danger-soft); }
 .ed-tbl-del button:disabled { opacity: 0.3; cursor: default; }

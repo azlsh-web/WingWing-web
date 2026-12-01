@@ -8,9 +8,10 @@
  * 무거워서(ProseMirror) ui/index의 lazy 부품으로만 불러온다 — ✏️를 누를 때 받는다.
  */
 import { useEffect, useEffectEvent, useImperativeHandle, useRef, useState, type FocusEvent, type Ref } from 'react';
+import { createPortal } from 'react-dom';
 import { Bold, Italic, Plus, RemoveFormatting, Strikethrough, TableColumnsSplit, TableRowsSplit } from 'lucide-react';
 import { callCommand } from '@milkdown/kit/utils';
-import { insertHrCommand, wrapInBulletListCommand, wrapInOrderedListCommand } from '@milkdown/kit/preset/commonmark';
+import { insertHrCommand } from '@milkdown/kit/preset/commonmark';
 import { TEXT_COLORS, type TextColor } from '../textColor';
 import { createEditor, type EditorApi, type FormatName, type SelectState, type SlashState, type TableState } from './setup';
 import { SLASH_ITEMS, TABLE_PICK, filterSlash, type SlashItem } from './slashItems';
@@ -44,7 +45,7 @@ export type MarkdownEditorProps = {
   handle?: Ref<MarkdownEditorHandle>;
 };
 
-/** 떠 있는 판 자리: 편집기 상자 기준 */
+/** 떠 있는 판 자리: 화면 기준(fixed). 판은 body에 붙인다 — 포스트잇 종이가 자르거나 종이 잉크색이 물들지 않게 */
 type Place = { left: number; top?: number; bottom?: number };
 type Rect = { left: number; right: number; top: number; bottom: number };
 const touch = () => typeof window !== 'undefined' && window.matchMedia('(hover: none)').matches;
@@ -72,14 +73,12 @@ export default function MarkdownEditor({ value, label, math = true, lineBreaks =
   // 커서가 든 표 (편집기 상자 기준 자리)
   const [table, setTable] = useState<(TableState & { box: Rect }) | null>(null);
 
-  /** 화면 좌표 → 편집기 상자 기준. 아래 자리가 모자라면(폰 자판 포함) 위로 */
+  /** 화면 좌표 그대로. 아래 자리가 모자라면(폰 자판 포함) 위로, 화면 밖으로 나가지 않게 */
   function placeAt(r: { left: number; top: number; bottom: number }, height: number, width: number, preferBelow = true): Place | null {
-    const b = box.current?.getBoundingClientRect();
-    if (!b) return null;
     const seen = window.visualViewport ? window.visualViewport.offsetTop + window.visualViewport.height : window.innerHeight;
     const below = preferBelow ? seen - r.bottom > height : r.top - height < 8;
-    const left = Math.max(0, Math.min(r.left - b.left, b.width - width));
-    return below ? { left, top: r.bottom - b.top + 4 } : { left, bottom: b.bottom - r.top + 4 };
+    const left = Math.max(8, Math.min(r.left, window.innerWidth - width - 8));
+    return below ? { left, top: r.bottom + 4 } : { left, bottom: window.innerHeight - r.top + 4 };
   }
 
   function closeSlash() { setSlash(null); setSizing(null); }
@@ -91,8 +90,8 @@ export default function MarkdownEditor({ value, label, math = true, lineBreaks =
     a.clearRange(slash.from, slash.to);
     closeSlash();
     switch (item.id) {
-      case 'bullet': a.editor.action(callCommand(wrapInBulletListCommand.key)); break;
-      case 'ordered': a.editor.action(callCommand(wrapInOrderedListCommand.key)); break;
+      case 'bullet': a.toList('bullet'); break;
+      case 'ordered': a.toList('ordered'); break;
       case 'math': a.insertMathBlock(); break;
       case 'hr': a.editor.action(callCommand(insertHrCommand.key)); break;
     }
@@ -112,12 +111,12 @@ export default function MarkdownEditor({ value, label, math = true, lineBreaks =
     // Esc로 닫은 / 는 지우고 다시 치기 전까지 열지 않는다
     if (!s) { dismissed.current = null; closeSlash(); return; }
     if (dismissed.current === s.from) { closeSlash(); return; }
-    if (slash && slash.from === s.from && slash.query === s.query) return;
     const place = placeAt(s, 260, 220);
     if (!place) return;
+    // 같은 / 를 다시 잰 것(스크롤 등)이면 자리만 옮기고 고르던 항목 · 표 크기는 그대로
+    const same = !!slash && slash.from === s.from && slash.query === s.query;
     setSlash({ ...s, place });
-    setSizing(null);
-    setPick(0);
+    if (!same) { setSizing(null); setPick(0); }
   });
   const selected = useEffectEvent((s: SelectState | null) => {
     if (!s) { setSelect(null); setPalette(false); return; }
@@ -126,9 +125,8 @@ export default function MarkdownEditor({ value, label, math = true, lineBreaks =
     if (place) setSelect({ ...s, place });
   });
   const tabled = useEffectEvent((t: TableState | null) => {
-    const b = box.current?.getBoundingClientRect();
-    if (!t || !b) { setTable(null); return; }
-    setTable({ ...t, box: { left: t.left - b.left, right: t.right - b.left, top: t.top - b.top, bottom: t.bottom - b.top } });
+    if (!t) { setTable(null); return; }
+    setTable({ ...t, box: { left: t.left, right: t.right, top: t.top, bottom: t.bottom } });
   });
   const keyed = useEffectEvent((e: KeyboardEvent) => {
     if (slash && sizing && !e.isComposing) {
@@ -176,6 +174,20 @@ export default function MarkdownEditor({ value, label, math = true, lineBreaks =
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const floating = !!(slash || select || table);
+  useEffect(() => {
+    if (!floating) return;
+    const again = () => api.current?.refresh();
+    window.addEventListener('scroll', again, { capture: true, passive: true });
+    window.addEventListener('resize', again);
+    window.visualViewport?.addEventListener('resize', again);
+    return () => {
+      window.removeEventListener('scroll', again, { capture: true });
+      window.removeEventListener('resize', again);
+      window.visualViewport?.removeEventListener('resize', again);
+    };
+  }, [floating]);
+
   useImperativeHandle(handle, () => ({
     getMarkdown: () => api.current?.getMarkdown() ?? value,
     focus: () => api.current?.view().focus(),
@@ -190,72 +202,77 @@ export default function MarkdownEditor({ value, label, math = true, lineBreaks =
     <div ref={box} className={`ed-md ui-markdown ${ready ? '' : 'ed-md-wait'} ${className}`} onFocus={onFocus} onBlur={onBlur}>
       <div ref={mount} />
 
-      {slash && !sizing && items.length > 0 && (
-        <div className="ed-pop ed-slash" role="listbox" aria-label="블록 넣기" style={slash.place} onMouseDown={keep}>
-          {items.map((it, i) => (
-            <button key={it.id} type="button" role="option" aria-selected={i === pick} className={i === pick ? 'on' : ''}
-              onMouseEnter={() => setPick(i)} onClick={() => run(it)}>
-              <span>{it.label}</span>{it.hint && <em>{it.hint}</em>}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {slash && sizing && (
-        <div className="ed-pop ed-size" role="group" aria-label="표 크기 고르기" style={slash.place} onMouseDown={keep}>
-          <div className="ed-size-grid" style={{ gridTemplateColumns: `repeat(${TABLE_PICK.cols}, 1fr)` }}>
-            {Array.from({ length: TABLE_PICK.rows * TABLE_PICK.cols }, (_, i) => {
-              const c = (i % TABLE_PICK.cols) + 1;
-              const r = Math.floor(i / TABLE_PICK.cols) + 1;
-              return <button key={i} type="button" className={c <= sizing.cols && r <= sizing.rows ? 'on' : ''} aria-label={`가로 ${c}칸 세로 ${r}줄`}
-                onMouseEnter={() => setSizing({ cols: c, rows: Math.max(2, r) })} onFocus={() => setSizing({ cols: c, rows: Math.max(2, r) })}
-                onClick={() => putTable(c, Math.max(2, r))} />;
-            })}
-          </div>
-          <p className="ed-size-n" aria-live="polite">{sizing.cols} × {sizing.rows}</p>
-        </div>
-      )}
-
-      {select && !slash && (
-        <div className="ed-pop ed-bubble" role="toolbar" aria-label="글 모양" style={select.place} onMouseDown={keep} onPointerDown={keep}>
-          <button type="button" className={`ed-tc-btn ${select.color ? `ui-tc-${select.color}` : ''}`} aria-label={`글자 색 (지금 ${colorName(select.color)})`} title="글자 색"
-            aria-expanded={palette} onClick={() => setPalette(!palette)}>A</button>
-          {FORMATS.map(({ name, label: l, keys, Icon }) => (
-            <button key={name} type="button" aria-pressed={select[name]} aria-label={l} title={`${l} (${keys})`} onClick={() => api.current?.toggle(name)}>
-              <Icon size={16} aria-hidden />
-            </button>
-          ))}
-          <button type="button" aria-label="형식 초기화" title="형식 초기화 (굵게 · 기울임 · 취소선 · 글자 색)" onClick={() => { api.current?.clearFormat(); setPalette(false); }}>
-            <RemoveFormatting size={16} aria-hidden />
-          </button>
-          {palette && (
-            <div className="ed-palette" role="group" aria-label="글자 색">
-              {[null, ...TEXT_COLORS.map((c) => c.id)].map((c) => (
-                <button key={c ?? 'none'} type="button" className={c ? `ui-tc-${c}` : ''} aria-pressed={select.color === c} aria-label={colorName(c)} title={colorName(c)}
-                  onClick={() => { api.current?.setColor(c); setPalette(false); }}>A</button>
+      {floating && createPortal(
+        <div className="ed-layer" data-editor-pop="">
+          {slash && !sizing && items.length > 0 && (
+            <div className="ed-pop ed-slash" role="listbox" aria-label="블록 넣기" style={slash.place} onMouseDown={keep}>
+              {items.map((it, i) => (
+                <button key={it.id} type="button" role="option" aria-selected={i === pick} className={i === pick ? 'on' : ''}
+                  onMouseEnter={() => setPick(i)} onClick={() => run(it)}>
+                  <span>{it.label}</span>{it.hint && <em>{it.hint}</em>}
+                </button>
               ))}
             </div>
           )}
-        </div>
-      )}
-
-      {table && (
-        <>
-          <button type="button" className="ed-tbl-add ed-tbl-col" aria-label="칸 더하기" title="오른쪽에 칸 더하기" onMouseDown={keep}
-            style={{ left: table.box.right + 4, top: table.box.top, height: table.box.bottom - table.box.top }} onClick={() => api.current?.tableAdd('col')}>
-            <Plus size={14} aria-hidden />
-          </button>
-          <button type="button" className="ed-tbl-add ed-tbl-row" aria-label="줄 더하기" title="아래에 줄 더하기" onMouseDown={keep}
-            style={{ left: table.box.left, top: table.box.bottom + 4, width: table.box.right - table.box.left }} onClick={() => api.current?.tableAdd('row')}>
-            <Plus size={14} aria-hidden />
-          </button>
-          <span className="ed-tbl-del" style={{ left: table.box.left, top: table.box.bottom + 28 }}>
-            <button type="button" aria-label="이 줄 지우기" title={table.inHeader ? '머리줄은 지울 수 없어요' : '이 줄 지우기'} disabled={table.inHeader || table.rows <= 2}
-              onMouseDown={keep} onClick={() => api.current?.tableDelete('row')}><TableRowsSplit size={14} aria-hidden /></button>
-            <button type="button" aria-label="이 칸 지우기" title="이 칸 지우기" disabled={table.cols <= 1}
-              onMouseDown={keep} onClick={() => api.current?.tableDelete('col')}><TableColumnsSplit size={14} aria-hidden /></button>
-          </span>
-        </>
+    
+          {slash && sizing && (
+            <div className="ed-pop ed-size" role="group" aria-label="표 크기 고르기" style={slash.place} onMouseDown={keep}>
+              <div className="ed-size-grid" style={{ gridTemplateColumns: `repeat(${TABLE_PICK.cols}, 1fr)` }}>
+                {Array.from({ length: TABLE_PICK.rows * TABLE_PICK.cols }, (_, i) => {
+                  const c = (i % TABLE_PICK.cols) + 1;
+                  const r = Math.floor(i / TABLE_PICK.cols) + 1;
+                  return <button key={i} type="button" className={c <= sizing.cols && r <= sizing.rows ? 'on' : ''} aria-label={`가로 ${c}칸 세로 ${r}줄`}
+                    onMouseEnter={() => setSizing({ cols: c, rows: Math.max(2, r) })} onFocus={() => setSizing({ cols: c, rows: Math.max(2, r) })}
+                    onClick={() => putTable(c, Math.max(2, r))} />;
+                })}
+              </div>
+              <p className="ed-size-n" aria-live="polite">{sizing.cols} × {sizing.rows}</p>
+            </div>
+          )}
+    
+          {select && !slash && (
+            <div className="ed-pop ed-bubble" role="toolbar" aria-label="글 모양" style={select.place} onMouseDown={keep} onPointerDown={keep}>
+              <button type="button" className={`ed-tc-btn ${select.color ? `ui-tc-${select.color}` : ''}`} aria-label={`글자 색 (지금 ${colorName(select.color)})`} title="글자 색"
+                aria-expanded={palette} onClick={() => setPalette(!palette)}>A</button>
+              {FORMATS.map(({ name, label: l, keys, Icon }) => (
+                <button key={name} type="button" aria-pressed={select[name]} aria-label={l} title={`${l} (${keys})`} onClick={() => api.current?.toggle(name)}>
+                  <Icon size={16} aria-hidden />
+                </button>
+              ))}
+              <button type="button" aria-label="형식 초기화" title="형식 초기화 (굵게 · 기울임 · 취소선 · 글자 색)" onClick={() => { api.current?.clearFormat(); setPalette(false); }}>
+                <RemoveFormatting size={16} aria-hidden />
+              </button>
+              {palette && (
+                <div className="ed-palette" role="group" aria-label="글자 색">
+                  {[null, ...TEXT_COLORS.map((c) => c.id)].map((c) => (
+                    <button key={c ?? 'none'} type="button" className={c ? `ui-tc-${c}` : ''} aria-pressed={select.color === c} aria-label={colorName(c)} title={colorName(c)}
+                      onClick={() => { api.current?.setColor(c); setPalette(false); }}>A</button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+    
+          {table && (
+            <>
+              <button type="button" className="ed-tbl-add ed-tbl-col" aria-label="칸 더하기" title="오른쪽에 칸 더하기" onMouseDown={keep}
+                style={{ left: table.box.right + 4, top: table.box.top, height: table.box.bottom - table.box.top }} onClick={() => api.current?.tableAdd('col')}>
+                <Plus size={14} aria-hidden />
+              </button>
+              <button type="button" className="ed-tbl-add ed-tbl-row" aria-label="줄 더하기" title="아래에 줄 더하기" onMouseDown={keep}
+                style={{ left: table.box.left, top: table.box.bottom + 4, width: table.box.right - table.box.left }} onClick={() => api.current?.tableAdd('row')}>
+                <Plus size={14} aria-hidden />
+              </button>
+              <span className="ed-tbl-del" style={{ left: table.box.left, top: table.box.bottom + 28 }}>
+                <button type="button" aria-label="이 줄 지우기" title={table.inHeader ? '머리줄은 지울 수 없어요' : '이 줄 지우기'} disabled={table.inHeader || table.rows <= 2}
+                  onMouseDown={keep} onClick={() => api.current?.tableDelete('row')}><TableRowsSplit size={14} aria-hidden /></button>
+                <button type="button" aria-label="이 칸 지우기" title="이 칸 지우기" disabled={table.cols <= 1}
+                  onMouseDown={keep} onClick={() => api.current?.tableDelete('col')}><TableColumnsSplit size={14} aria-hidden /></button>
+              </span>
+            </>
+          )}
+        </div>,
+        document.body,
       )}
     </div>
   );
