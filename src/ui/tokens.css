@@ -1,5 +1,8 @@
 /* 디자인 토큰. 색·간격은 여기 변수만 쓴다. */
 :root {
+  /* 글자 색 9색 ({red}글{/}) — 노션 색. 어두운 바탕용, 밝은 테마는 아래 data-tone='light'에서 */
+  --tc-gray: #9b9b9b; --tc-brown: #ba856f; --tc-orange: #c77d48; --tc-yellow: #ca9849; --tc-green: #529e72;
+  --tc-blue: #379ad3; --tc-purple: #9d68d3; --tc-pink: #d15796; --tc-red: #df5452;
   --color-bg: #101010;
   --color-surface: #191919;
   --color-surface-2: #202020;
@@ -189,6 +192,8 @@ mark { background: var(--color-highlight); color: inherit; padding: 0 2px; borde
 }
 [data-tone='light'] {
   color-scheme: light;
+  --tc-gray: #787774; --tc-brown: #9f6b53; --tc-orange: #d9730d; --tc-yellow: #cb912f; --tc-green: #448361;
+  --tc-blue: #337ea9; --tc-purple: #9065b0; --tc-pink: #c14c8a; --tc-red: #d44c47;
   --color-backdrop: rgb(20 20 30 / 0.45);
   --color-backdrop-soft: rgb(20 20 30 / 0.25);
   --shadow: 0 18px 60px rgb(0 0 0 / 0.18);

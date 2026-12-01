@@ -121,3 +121,7 @@
 .ui-markdown .ui-blank[data-under], .ui-markdown .ui-blank[data-under] * { color: transparent; -webkit-text-fill-color: transparent; }
 /* 수업에서 뺀 단원(목차·제목·범위 고르기): 글자 대신 흐린 취소선 */
 .node-dropped { color: var(--color-text-muted); opacity: 0.7; }
+/* 글자 색 ({red}글{/}) */
+.ui-tc-gray { color: var(--tc-gray); } .ui-tc-brown { color: var(--tc-brown); } .ui-tc-orange { color: var(--tc-orange); }
+.ui-tc-yellow { color: var(--tc-yellow); } .ui-tc-green { color: var(--tc-green); } .ui-tc-blue { color: var(--tc-blue); }
+.ui-tc-purple { color: var(--tc-purple); } .ui-tc-pink { color: var(--tc-pink); } .ui-tc-red { color: var(--tc-red); }

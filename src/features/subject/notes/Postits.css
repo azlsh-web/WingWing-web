@@ -1,7 +1,10 @@
 .nc-text {
-  white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+/* 마크다운으로 그리지만 메모답게 문단 간격은 좁게 (편집기 .nc-input 안도 같은 간격) */
+.nc-text .ui-markdown > :first-child, .nc-input .ed-prose > :first-child { margin-top: 0; }
+.nc-text .ui-markdown > :last-child, .nc-input .ed-prose > :last-child { margin-bottom: 0; }
+.nc-text .ui-markdown p, .nc-input .ed-prose p { margin: 0 0 var(--space-1); }
 .nc-text img {
   display: block;
   max-width: 100%;
@@ -20,3 +23,6 @@
   background: var(--paper-line);
   pointer-events: none;
 }
+/* 노션식 입력칸: 예전 입력칸(3줄)만큼 높이를 두고, 안내 문구(두 줄)가 칸 안에 다 보이게. 편집기 CSS는 나중에(lazy) 붙어 같은 세기면 지므로 한 단계 세게 */
+.nc-editor .nc-input .ed-prose { min-height: 4.8em; line-height: 1.6; }
+.nc-editor .nc-input .ed-ph::before { position: static; display: block; height: 0; color: var(--note-ink-muted); }

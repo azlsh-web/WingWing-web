@@ -14,6 +14,7 @@
     "security:check": "npm audit --audit-level=moderate && cd server && npm audit --audit-level=moderate && npx jest --runInBand tests/security tests/upload-policy"
   },
   "dependencies": {
+    "@milkdown/kit": "7.23.0",
     "@supabase/supabase-js": "^2.119.0",
     "@tanstack/react-query": "^5.107.1",
     "fractional-indexing": "^4.0.0",

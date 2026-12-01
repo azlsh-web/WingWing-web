@@ -6,28 +6,26 @@
  * - 그림: Ctrl+V(캡처)·이미지 끌어다 놓기·🖼. 쓰는 중이면 커서 자리에 [그림 N]으로 들어가고, 그 글자를 지우면 그림이 빠진다.
  * 포스트잇 = 내 개인 메모(user_notes): 나만 보이고 열람자도 쓸 수 있다. 예전에 콘텐츠 블록(postit)으로 붙인 것은 관리자에게만 보인다.
  */
-import { Fragment, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type FocusEvent as ReactFocusEvent, type Ref, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type FocusEvent as ReactFocusEvent, type Ref, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ImagePlus, Minus, Trash2 } from 'lucide-react';
 import { acceptOf } from '../../../core';
 import { useData, useNoteImageUrls, useNotes, useRefreshSubject } from '../../../data/DataProvider';
 import type { BlockRevision, ContentBlock, MarkColor, SubjectSnapshot, UserNote } from '../../../types/schema';
-import { appendFig, figKeys, fromEditable, insertAt, label, plainNoteParts, toEditable, withLooseFirst } from './noteBody';
+import { appendFig, figKeys, withLooseFirst } from './noteBody';
 import { useImageDrop } from '../images';
-import { Button, Modal, useToast } from '../../../ui';
+import { Button, Markdown, MarkdownEditor, Modal, useToast, type MarkdownEditorHandle } from '../../../ui';
 import { PEN_COLORS, PEN_COLOR_LABEL } from './pen';
 import { tapHandlers } from './noteTap';
 import { DRAFT_ID, bringNoteToFront, clearNoteEditing, endNoteDraft, setNoteEditing, revealOnMount, takeReveal, toggleNotes, forgetNoteUi, getNoteDraft, patchNoteDraft, rememberColor, setNoteUi, type NoteDraft } from './noteStore';
 import { revealDelta } from './noteLayout';
 import { zoomOf } from './noteUnits';
 import { allowScroll } from './scrollKeeper';
-import { submitOnShortcut } from '../submitShortcut';
 import './Postits.css';
 
 /** 한 포스트잇에 붙일 수 있는 그림 수 (서버·DB와 같은 값) */
 const MAX_IMAGES = 10;
 const tooMany = () => new Error(`그림은 포스트잇 한 장에 ${MAX_IMAGES}장까지 붙일 수 있어요.`);
-const LABEL_IN_TEXT = /\[그림 (\d+)\]/g;
 const touch = () => typeof window !== 'undefined' && window.matchMedia('(hover: none)').matches;
 
 /** 그림 key → 화면 URL 찾기 (내 포스트잇은 Storage 경로, 예전 관리자 포스트잇은 그림 key) */
@@ -51,8 +49,9 @@ type NoteEditorHandle = { saveAndFold: () => void };
 const NOTE_PLACEHOLDER = '메모를 입력하세요.\n빈 곳 누르기 · − · Ctrl+Enter로 저장';
 
 /**
- * 글·그림 입력칸. 저장된 본문(그림 줄 포함)을 [그림 N]으로 바꿔 보여 주고, 붙인 그림은 커서 자리에 넣는다.
+ * 글·그림 입력칸 (노션식 편집기). 붙인 그림은 커서 자리에 그대로 보이고, 지우면 빠진다.
  * 칸을 벗어나면 onCommit(마크다운, 쓰인 그림 key), Esc는 onCommit(null) = 고치기 취소. Ctrl+Enter는 다 썼다.
+ * 줄바꿈 한 번도 그대로 줄바꿈 — 예전 메모가 입력한 그대로 보이게 (lineBreaks).
  */
 function BodyEditor({ initial, attachments, resolve, autoFocus = true, editorRef, forceSave, onFocus, onUpload, onCommit }: {
   initial: string; attachments: string[]; resolve: Resolve; autoFocus?: boolean;
@@ -61,40 +60,27 @@ function BodyEditor({ initial, attachments, resolve, autoFocus = true, editorRef
   onFocus?: () => void;
   onUpload: (f: File) => Promise<string>; onCommit: (result: NoteEdit | null, fold: boolean) => void;
 }) {
-  const [start] = useState(() => toEditable(initial, attachments));
-  const [text, setText] = useState(start.text);
-  const textRef = useRef(start.text);
-  const keys = useRef(start.keys);
-  const [keyList, setKeyList] = useState(start.keys); // 그리기용 (ref는 저장할 때 최신 값)
-  const area = useRef<HTMLTextAreaElement>(null);
-  useEffect(() => {
-    const el = area.current;
-    if (!el || !autoFocus) return;
-    // 열자마자 쓸 수 있게 커서를 놓는다. 종이를 보여 주는 스크롤은 CardShell이 여유 규칙으로 한다.
-    el.focus({ preventScroll: true });
-    el.setSelectionRange(el.value.length, el.value.length);
-    // 폰: 자판이 올라오며 가린 칸만 다시 보여 준다
-    const timer = touch() ? window.setTimeout(() => {
-      if (document.activeElement !== el) return;
-      allowScroll();
-      el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
-    }, 350) : 0;
-    return () => window.clearTimeout(timer);
-  }, [autoFocus]);
-  const caret = useRef<number | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const editor = useRef<MarkdownEditorHandle>(null);
+  // 이 포스트잇에 붙일 수 있는 그림 key: 원래 붙인 것 + 지금 올린 것 (남의 key를 글로 쳐 넣어도 그림이 되지 않게)
+  const allowed = useRef(new Set(attachments));
   const done = useRef(false);
   const uploading = useRef(0);
   const commitLater = useRef<{ fold: boolean } | null>(null);
   const interacted = useRef(false);
+  const current = () => editor.current?.getMarkdown() ?? initial;
 
-  const change = (next: string) => { textRef.current = next; setText(next); };
   useEffect(() => {
-    const el = area.current;
-    if (!el) return;
-    el.style.height = 'auto';
-    el.style.height = `${el.scrollHeight + 2}px`;
-    if (caret.current != null) { el.setSelectionRange(caret.current, caret.current); caret.current = null; }
-  }, [text]);
+    if (!autoFocus || !touch()) return;
+    // 폰: 자판이 올라오며 가린 칸만 다시 보여 준다. 종이를 보여 주는 스크롤은 CardShell이 여유 규칙으로 한다.
+    const timer = window.setTimeout(() => {
+      const el = box.current;
+      if (!el || !el.contains(document.activeElement)) return;
+      allowScroll();
+      el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [autoFocus]);
 
   const finish = useCallback((cancel: boolean, fold = false) => {
     if (done.current) return;
@@ -104,35 +90,34 @@ function BodyEditor({ initial, attachments, resolve, autoFocus = true, editorRef
       return;
     }
     done.current = true;
-    const unchanged = textRef.current === start.text && keys.current === start.keys;
-    onCommit(cancel || (!forceSave && unchanged) ? null : fromEditable(textRef.current, keys.current), fold);
-  }, [forceSave, onCommit, start]);
+    const markdown = current();
+    const unchanged = markdown === initial;
+    onCommit(cancel || (!forceSave && unchanged) ? null : { markdown, used: figKeys(markdown).filter((k) => allowed.current.has(k)) }, fold);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- current()는 편집기 ref를 읽는다
+  }, [forceSave, onCommit, initial]);
   useImperativeHandle(editorRef, () => ({ saveAndFold: () => finish(false, true) }), [finish]);
 
   useEffect(() => {
-    const card = area.current?.closest('.note-card');
+    const card = box.current?.closest('.note-card');
     if (!card) return;
     // 빈 배경을 눌렀을 때 포커스가 그대로여도 저장한다.
     const outside = (event: MouseEvent) => {
       if (interacted.current && event.target instanceof Element && !card.contains(event.target)
-          && !event.target.closest('[aria-modal="true"], dialog[open]')) finish(false);
+          && !event.target.closest('[aria-modal="true"], dialog[open], [data-editor-pop]')) finish(false);
     };
     window.addEventListener('click', outside, true);
     return () => window.removeEventListener('click', outside, true);
   }, [finish]);
 
   const drop = useImageDrop(async (f) => {
-    const used = new Set([...textRef.current.matchAll(LABEL_IN_TEXT)].map((m) => m[1]));
-    if (used.size >= MAX_IMAGES) throw tooMany();
-    const at = area.current?.selectionStart ?? textRef.current.length;
+    const used = figKeys(current()).filter((k) => allowed.current.has(k));
+    if (used.length >= MAX_IMAGES) throw tooMany();
     uploading.current += 1;
+    interacted.current = true;
     try {
       const key = await onUpload(f);
-      keys.current = [...keys.current, key];
-      setKeyList(keys.current);
-      const next = insertAt(textRef.current, Math.min(at, textRef.current.length), label(keys.current.length));
-      caret.current = next.caret;
-      change(next.text);
+      allowed.current.add(key);
+      editor.current?.insertImage(key);
     } finally {
       uploading.current -= 1;
       if (commitLater.current && uploading.current === 0) {
@@ -143,30 +128,20 @@ function BodyEditor({ initial, attachments, resolve, autoFocus = true, editorRef
     }
   });
 
-  // 입력칸에 남아 있는 [그림 N]만 아래에 작게 보여 준다 (무엇이 몇 번인지)
-  const shown = [...new Set([...text.matchAll(LABEL_IN_TEXT)].map((m) => Number(m[1])))].filter((n) => keyList[n - 1]);
   return (
-    <div className="nc-editor" {...drop.handlers}>
-      <textarea ref={area} className="nc-input" rows={3} value={text} placeholder={NOTE_PLACEHOLDER} aria-label="포스트잇 내용" maxLength={20000}
-        onChange={(e) => { interacted.current = true; change(e.target.value); }}
+    <div ref={box} className="nc-editor" {...drop.handlers}>
+      <MarkdownEditor handle={editor} className="nc-input" value={initial} label="포스트잇 내용" lineBreaks autoFocus={autoFocus} placeholder={NOTE_PLACEHOLDER}
+        resolveAsset={(k) => (allowed.current.has(k) ? resolve(k) : undefined)}
+        onChange={() => { interacted.current = true; }}
         onFocus={() => { interacted.current = true; onFocus?.(); }}
         onBlur={(e) => {
           const next = e.relatedTarget;
           if (!next || (!e.currentTarget.closest('.note-card')?.contains(next)
-              && !next.closest('[aria-modal="true"], dialog[open]'))) finish(false);
+              && !next.closest('[aria-modal="true"], dialog[open], [data-editor-pop]'))) finish(false);
         }}
-        onKeyDown={(e) => {
-          if (e.key === 'Escape') { e.stopPropagation(); finish(true); }
-          submitOnShortcut(e, () => finish(false));
-        }} />
-      {shown.length > 0 && (
-        <div className="nc-thumbs">
-          {shown.map((n) => {
-            const url = resolve(keyList[n - 1]!);
-            return <figure key={n}>{url ? <img src={url} alt="" /> : <span className="img-loading ui-skel" aria-hidden />}<figcaption>그림 {n}</figcaption></figure>;
-          })}
-        </div>
-      )}
+        onSave={() => finish(false)}
+        onCancel={() => finish(true)}
+        onImageFile={(f) => drop.pick(f)} />
       {drop.busy && <p className="nc-busy" role="status">그림 올리는 중…</p>}
     </div>
   );
@@ -177,15 +152,10 @@ function LostQuote({ quote }: { quote?: string }) {
   return quote ? <p className="nc-quote" title="본문이 바뀌어 이 문구를 찾지 못해요">{quote}</p> : null;
 }
 
-/** 저장된 본문 보기: 순서 정보 없는 예전 그림은 글 위에, 나머지는 본문 순서대로 */
+/** 저장된 본문 보기: 순서 정보 없는 예전 그림은 글 위에(withLooseFirst), 나머지는 본문 순서대로.
+ *  편집기와 같은 규칙(마크다운 · 줄바꿈 그대로). 이 포스트잇에 붙인 그림만 그린다 */
 function NoteView({ markdown, attachments, resolve }: { markdown: string; attachments: string[]; resolve: Resolve }) {
-  return <div className="nc-text">
-    {plainNoteParts(markdown, attachments).map((part, i) => {
-      if ('text' in part) return <Fragment key={i}>{part.text}</Fragment>;
-      const url = resolve(part.image);
-      return url ? <img key={i} src={url} alt="포스트잇에 붙인 그림" /> : <span key={i} className="img-loading ui-skel" aria-hidden />;
-    })}
-  </div>;
+  return <div className="nc-text"><Markdown markdown={markdown} lineBreaks resolveAsset={(k) => (attachments.includes(k) ? resolve(k) : undefined)} /></div>;
 }
 
 /** 누를 때 쓰던 입력칸이 벗어나지 않게 (색을 바꾸거나 지울 때 저장이 먼저 일어나지 않게) */

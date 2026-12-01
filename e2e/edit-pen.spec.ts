@@ -82,7 +82,7 @@ test('남의 과목 글은 ✏️로 내 화면에만 고치고 ↺ 원래대로
   const before = (await body.innerText()).trim();
   await block.hover();
   await block.getByRole('button', { name: /고치기$/ }).click();
-  const area = page.getByRole('textbox', { name: /마크다운/ }).last();
+  const area = page.getByRole('textbox', { name: /^(설명|개념)$/ }).last();
   await area.fill('내가 고친 글');
   await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.locator('.blk-mine-dot')).toHaveCount(1);

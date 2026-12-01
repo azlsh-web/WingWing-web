@@ -6,7 +6,7 @@
  */
 import type { ReactNode } from 'react';
 import { TEXT_SCALES } from './view';
-import { Settings } from 'lucide-react';
+import { Settings, X } from 'lucide-react';
 import { PET_VOICES, type PetVoice } from '../../../types/schema';
 import { PetFace } from './Pet';
 import { PETS } from './pets';
@@ -18,9 +18,10 @@ import '../settings.css';
 /** ⚙️ 설정 버튼 — 누르면 설정 판이 뜬다 (PC는 왼쪽 줄 맨 아래, 폰은 ☰ 목차 판 맨 위 줄 오른쪽) */
 export function SettingsButton({ open, onToggle, className = 'magic-btn' }: { open: boolean; onToggle: () => void; className?: string }) {
   return (
-    <button type="button" className={`${className} ${open ? 'on' : ''}`} onClick={onToggle} aria-pressed={open}
-      data-tour="settings" aria-label="설정" title="설정: 펫쌤 · 소리 · 출처 쪽 · 글씨 크기 · 계정">
-      <Settings size={20} aria-hidden />
+    <button type="button" className={`${className} ${open ? 'on' : ''}`} onClick={onToggle} aria-expanded={open}
+      data-tour="settings" aria-label="설정" title={open ? '설정 닫기' : '설정: 펫쌤 · 소리 · 출처 쪽 · 글씨 크기 · 계정'}>
+      {/* 열려 있으면 ×: ☰ 목차 · 필터와 같은 모양 (사용자 2026-12-01) */}
+      {open ? <X size={20} aria-hidden /> : <Settings size={20} aria-hidden />}
     </button>
   );
 }

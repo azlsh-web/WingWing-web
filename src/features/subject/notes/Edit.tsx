@@ -2,12 +2,11 @@
  * 2열 직접 편집 — 브릿지·개념 Box를 블록마다 고치고 버전 기록을 본다 (둘을 함께 넘기면 한 화면에서).
  * 고칠 때마다 바뀐 블록에만 새 BlockRevision(user-edit / restore)이 쌓이고, 예전 버전은 지우지 않는다.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { RotateCcw, X } from 'lucide-react';
 import { useData, useRefreshSubject } from '../../../data/DataProvider';
 import type { BlockRevision, Id, RevisionSource, TreeNode } from '../../../types/schema';
-import { Button, Loading, Markdown, SkelRows, useToast } from '../../../ui';
-import { submitOnShortcut } from '../submitShortcut';
+import { Button, Loading, Markdown, MarkdownEditor, SkelRows, useToast } from '../../../ui';
 import { useSubjectView } from './view';
 
 const SOURCE_LABEL: Record<RevisionSource, string> = { skeleton: '뼈대', lecture: '수업 반영', 'user-edit': '직접 수정', restore: '되돌림' };
@@ -29,25 +28,16 @@ type UnitProps = {
   withTitle?: boolean;
 };
 
-/** 글 길이에 맞춰 늘어나는 입력칸 */
-function GrowArea({ label, value, onChange, onSave, onCancel, autoFocus }: {
-  label: string; value: string; onChange: (v: string) => void; onSave: () => void; onCancel: () => void; autoFocus?: boolean;
+/** 노션식 입력칸 하나 (설명 · 개념). 글은 편집기가 들고 있고, 바뀔 때마다 마크다운을 올려 준다 */
+function Field({ label, value, onChange, onSave, onCancel, autoFocus, assets }: {
+  label: string; value: string; onChange: (v: string) => void; onSave: () => void; onCancel: () => void; autoFocus?: boolean; assets: Map<string, string>;
 }) {
-  const area = useRef<HTMLTextAreaElement>(null);
-  useEffect(() => {
-    const el = area.current;
-    if (el) { el.style.height = 'auto'; el.style.height = `${el.scrollHeight + 4}px`; }
-  }, [value]);
   return (
-    <label className="ed-field">
+    <div className="ed-field">
       <span className="ed-label">{label}</span>
-      <textarea ref={area} className="ui-input ed-text" value={value} autoFocus={autoFocus} aria-label={`${label} 마크다운`}
-        onChange={(e) => onChange(e.target.value)}
-        onKeyDown={(e) => {
-          submitOnShortcut(e, onSave);
-          if (e.key === 'Escape') onCancel();
-        }} />
-    </label>
+      <MarkdownEditor className="ed-text" value={value} label={label} autoFocus={autoFocus} placeholder="/ 를 치면 목록·표·수식을 넣어요"
+        resolveAsset={(k) => assets.get(k)} onChange={onChange} onSave={onSave} onCancel={onCancel} />
+    </div>
   );
 }
 
@@ -112,7 +102,7 @@ export function UnitEdit({ node, bridge, concept, subjectId, assets, onDone, wit
   return (
     <div className="ed-box" onClick={(e) => e.stopPropagation()}>
       <div className="ed-hist-head"><strong>✏️ {node.label} · {bridge && concept ? '설명·개념' : bridge ? '설명' : '개념'} 고치기</strong></div>
-      {bridge && <GrowArea label="설명" value={bridgeText} onChange={setBridgeText} onSave={() => void save()} onCancel={onDone} autoFocus />}
+      {bridge && <Field label="설명" value={bridge.markdown} onChange={setBridgeText} onSave={() => void save()} onCancel={onDone} autoFocus assets={assets} />}
       {concept && (
         <>
           {withTitle && <label className="ed-field">
@@ -130,14 +120,14 @@ export function UnitEdit({ node, bridge, concept, subjectId, assets, onDone, wit
               ))}
             </div>
           )}
-          <GrowArea label="개념" value={conceptText} onChange={setConceptText} onSave={() => void save()} onCancel={onDone} autoFocus={!bridge} />
+          <Field label="개념" value={concept.markdown} onChange={setConceptText} onSave={() => void save()} onCancel={onDone} autoFocus={!bridge} assets={assets} />
         </>
       )}
       <div className="ed-actions">
-        <span className="muted ed-hint">{mine ? '내 화면에만 바뀌어요 · ' : ''}마크다운 · ==형광펜== · $수식$ · Ctrl+Enter 저장 · Esc 취소</span>
-        {mineTargets.length > 0 && <Button size="small" variant="ghost" disabled={busy} onClick={() => void revert()}><RotateCcw size={14} aria-hidden /> 원래대로</Button>}
-        <Button size="small" variant="ghost" onClick={onDone}>취소</Button>
-        <Button size="small" variant="primary" disabled={!dirty || busy} onClick={() => void save()}>{busy ? '저장 중…' : '저장'}</Button>
+        {/* 안내 줄은 두지 않는다 — '내 화면에만'은 ✏️ 설명 · 저장 알림 · 점이 이미 알리고, 단축키는 버튼에 올리면 보인다 (사용자 2026-11-30: 자질구레한 설명이 길다) */}
+        {mineTargets.length > 0 && <Button size="small" variant="ghost" className="ed-revert" disabled={busy} onClick={() => void revert()} title="내가 고친 글을 지우고 원래 글로"><RotateCcw size={14} aria-hidden /> 원래대로</Button>}
+        <Button size="small" variant="ghost" onClick={onDone} title="Esc">취소</Button>
+        <Button size="small" variant="primary" disabled={!dirty || busy} onClick={() => void save()} title="Ctrl+Enter">{busy ? '저장 중…' : '저장'}</Button>
       </div>
     </div>
   );

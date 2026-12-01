@@ -180,27 +180,38 @@ test('목차 버튼으로 열고 닫거나 왼쪽 도구를 골라도 PC 개념�
   await expect(settingsPanel).toHaveCount(0);
 });
 
-test('설정을 열어도 오른쪽 아래 단추는 같은 자리에 남는다', async ({ page, isMobile }) => {
+test('설정: PC는 오른쪽 아래 단추가 그대로, 폰은 목차 맨 위 줄 아래를 덮는다', async ({ page, isMobile }) => {
   await openSubject(page);
   const settings = page.getByRole('region', { name: '설정', exact: true });
-  const openSettings = async () => {
-    if (isMobile) await rail(page).getByRole('button', { name: '목차' }).click();
-    await page.getByRole('button', { name: '설정', exact: true }).click();
-    await expect(settings).toBeVisible();
-  };
   const cello = page.getByRole('button', { name: '셀로판지', exact: true });
   const before = await cello.boundingBox();
-  await openSettings();
-  await expect(cello).toBeVisible();
-  await expect(page.getByRole('button', { name: '듣기', exact: true })).toBeVisible();
-  expect(await cello.boundingBox()).toEqual(before);
   if (isMobile) {
-    const panel = (await page.locator('.set-float').boundingBox())!;
-    expect(panel.y + panel.height).toBeLessThan(before!.y);
+    // 폰: ☰ → 목차 맨 위 줄 ⚙ → 그 자리가 ×, 설정은 그 줄 아래부터. 떠 있는 버튼은 숨는다. ×는 목차로 돌아간다
+    await rail(page).getByRole('button', { name: '목차' }).click();
+    const top = page.locator('.toc-top');
+    const gear = top.getByRole('button', { name: '설정', exact: true });
+    await gear.click();
+    await expect(settings).toBeVisible();
+    await expect(gear).toHaveAttribute('aria-expanded', 'true');
+    await expect(gear.locator('svg')).toHaveClass(/lucide-x/);
+    await expect(top.getByRole('button', { name: '홈으로' })).toBeVisible();
+    expect((await settings.boundingBox())!.y).toBeGreaterThanOrEqual((await top.boundingBox())!.y + (await top.boundingBox())!.height - 1);
+    await expect(cello).toHaveCount(0);
+    await gear.click();
+    await expect(settings).toHaveCount(0);
+    await expect(page.locator('.toc-open .toc-tree')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.toc-open')).toHaveCount(0);
+  } else {
+    await rail(page).getByRole('button', { name: '설정', exact: true }).click();
+    await expect(settings).toBeVisible();
+    await expect(cello).toBeVisible();
+    await expect(page.getByRole('button', { name: '듣기', exact: true })).toBeVisible();
+    expect(await cello.boundingBox()).toEqual(before);
+    // 허공(본문)을 누르면 닫힌다
+    await page.locator('.read h1').first().click();
+    await expect(settings).toHaveCount(0);
   }
-  await cello.click({ trial: true });
-  await page.keyboard.press('Escape');
-  await expect(settings).toHaveCount(0);
 
   // 문제집에선 오른쪽 아래에 거르기가 없다 (왼쪽 줄 필터 패널로 옮김)
   await openWorkbook(page);
@@ -738,7 +749,7 @@ test.describe('개념 펜툴', () => {
     await expect.poll(async () => (await count(page, 'pen-underline-blue')) + (await count(page, 'pen-highlight-blue'))).toBe(0);
   });
 
-  test('박스 여백에 붙인 포스트잇을 접고 다시 열어도 위치와 일반 텍스트가 남는다', async ({ page, isMobile }, info) => {
+  test('박스 여백에 붙인 포스트잇을 접고 다시 열어도 위치와 글 모양(제목·굵게)이 남는다', async ({ page, isMobile }, info) => {
     await openSubject(page);
     await pen(page).getByRole('button', { name: '포스트잇', exact: true }).click();
     const article = page.locator('.read-box').first();
@@ -753,8 +764,10 @@ test.describe('개념 펜툴', () => {
     await expect(input).toBeFocused();
     expect(await draft.evaluate((el) => el.getBoundingClientRect().top - document.querySelector('.read-box')!.getBoundingClientRect().top)).toBeCloseTo(9, -1);
     await expect(page.locator('.note-pin')).toHaveCount(0);
-    const memo = '# 제목 $A$ **그대로**\n\n두 번째 줄';
-    await input.fill(memo);
+    // 노션식 입력칸(2026-12-01): '# '은 제목, **…**는 굵게 — 치는 순간 모양이 되고 저장 뒤에도 같은 모양
+    await input.pressSequentially('# 제목');
+    await input.press('Enter');
+    await input.pressSequentially('**굵게** 두 번째 줄');
     await input.press('Control+Enter');
     await expect(note).toHaveCount(1);
     await note.getByRole('button', { name: '포스트잇 접기' }).click();
@@ -777,11 +790,11 @@ test.describe('개념 펜툴', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     if (isMobile) await pin.tap(); else await pin.press('Enter');
     await expect(pin).toHaveCount(0);
-    await expect(input).toHaveValue(memo);
+    await expect(input.locator('h1')).toHaveText('제목');
     await expect(input).toBeFocused();
     await input.press('Control+Enter');
-    await expect(note.locator('.nc-text')).toHaveText(memo);
-    await expect(note.locator('.katex, strong, h1')).toHaveCount(0);
+    await expect(note.locator('.nc-text h1')).toHaveText('제목');
+    await expect(note.locator('.nc-text strong')).toHaveText('굵게');
     await page.screenshot({ path: info.outputPath('개념-펜툴-포스트잇.png') });
   });
 
@@ -798,7 +811,7 @@ test.describe('개념 펜툴', () => {
       return draft;
     };
     let draft = await startDraft(0.25);
-    await expect(draft.getByRole('textbox')).toHaveAttribute('placeholder', /빈 곳.*Ctrl\+Enter/);
+    await expect(draft.getByRole('textbox')).toHaveAttribute('aria-placeholder', /빈 곳.*Ctrl\+Enter/);
     await draft.getByRole('textbox').fill('빈 곳으로 저장한 메모');
     const pane = (await page.locator('main.col-2').boundingBox())!;
     await tapAt(page, isMobile, pane.x + 5, pane.y + 36);
@@ -813,7 +826,7 @@ test.describe('개념 펜툴', () => {
     const pin = page.getByRole('button', { name: /접으며 저장한 메모/ });
     await expect(pin).toBeVisible();
     await pin.click();
-    await expect.poll(() => note.locator('textarea').evaluateAll((inputs) => inputs.map((input) => input.value))).toContain('접으며 저장한 메모');
+    await expect.poll(() => note.getByRole('textbox').evaluateAll((inputs) => inputs.map((input) => input.textContent))).toContain('접으며 저장한 메모');
   });
 
   test('본문 위치가 살짝 바뀌는 동안에도 한 번 눌러 포스트잇을 붙인다', async ({ page, isMobile }) => {
@@ -952,7 +965,7 @@ test.describe('개념 펜툴', () => {
     expect(restored.x).toBeCloseTo(moved.x, 0);
     expect(restored.y).toBeCloseTo(moved.y, 0);
     if (isMobile) await pin.tap(); else await pin.press('Enter');
-    await expect(input).toHaveValue('접힌 채 옮긴 메모');
+    await expect(input).toHaveText('접힌 채 옮긴 메모');
     // 폰처럼 좁으면 종이가 넘치는 만큼만 왼쪽으로 옮겨 펼쳐진다
     const opened = await paperSpot(card, moved.x);
     expect(opened.x).toBeCloseTo(opened.expectX, 0);

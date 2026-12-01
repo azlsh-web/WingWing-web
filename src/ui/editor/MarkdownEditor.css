@@ -1,0 +1,59 @@
+/* 노션식 입력칸: 읽는 화면(.ui-markdown)과 같은 모양에 커서만 얹는다 */
+.ed-md { position: relative; }
+.ed-md-wait { min-height: 3em; }
+.ed-md .ed-prose { outline: none; white-space: pre-wrap; overflow-wrap: anywhere; min-height: 1.6em; caret-color: var(--color-accent); }
+.ed-md .ed-prose > :first-child { margin-top: 0; }
+.ed-md .ed-prose > :last-child { margin-bottom: 0; }
+.ed-md .ed-prose li > p { margin: 0; }
+.ed-md .ed-prose table td, .ed-md .ed-prose table th { min-width: 4em; }
+/* 고치는 동안 표는 글 폭만큼(+ 버튼이 표 바로 옆에 오게), 오른쪽 · 아래에 표 버튼 자리를 비워 둔다 */
+.ed-md.ed-md .ed-prose table { display: inline-table; margin: 0 28px 60px 0; }
+.ed-md .ed-prose .selectedCell { background: var(--color-select-soft); }
+.ed-md .ed-ph::before { content: attr(data-placeholder); color: var(--color-text-muted); white-space: pre-wrap; pointer-events: none; position: absolute; }
+.ed-md .ed-fig { display: block; max-width: 100%; max-height: 320px; border-radius: var(--radius); }
+.ed-md .ProseMirror-selectednode.ed-fig, .ed-md .ed-math.ProseMirror-selectednode { outline: 2px solid var(--color-select); outline-offset: 2px; border-radius: var(--radius); }
+
+/* 수식: 평소엔 그려진 수식, 고르면 아래에 TeX 입력칸 */
+.ed-md .ed-math { cursor: pointer; }
+.ed-md .ed-math-block { display: block; text-align: center; margin: var(--space-2) 0; }
+.ed-md .ed-math-empty { color: var(--color-text-muted); font-size: var(--text-sm); }
+.ed-md .ed-math-input { display: block; width: 100%; min-width: 12em; margin-top: var(--space-1); padding: var(--space-1) var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); color: var(--color-text); font: var(--text-sm) / 1.5 var(--font-mono); resize: vertical; text-align: left; }
+.ed-md span.ed-math .ed-math-input { display: inline-block; width: auto; margin: 0 0 0 var(--space-1); vertical-align: middle; }
+
+/* 떠 있는 판 (/ 메뉴 · 표 크기 · 글 모양 막대) */
+/* 판은 body에 붙는다(포스트잇 종이 밖) — 화면 기준 자리 */
+.ed-layer { position: fixed; inset: 0; z-index: 90; pointer-events: none; }
+.ed-layer > * { pointer-events: auto; }
+.ed-pop { position: fixed; z-index: 1; padding: var(--space-1); border-radius: var(--radius-lg); background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-floating); }
+.ed-pop button { border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.ed-pop button:disabled { opacity: 0.35; cursor: default; }
+
+/* / 메뉴 */
+.ed-slash { width: 220px; max-height: 260px; overflow-y: auto; }
+.ed-slash button { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius); font-size: var(--text-sm); text-align: left; }
+.ed-slash button.on { background: var(--color-select-soft); }
+.ed-slash em { font-style: normal; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--color-text-muted); }
+
+/* 표 크기 고르기: 칸에 올리면(누르면) 그 크기로 */
+.ed-size { width: 180px; }
+.ed-size-grid { display: grid; gap: 3px; }
+.ed-size-grid button { aspect-ratio: 1; border-radius: 3px; background: var(--color-surface-2); }
+.ed-size-grid button.on { background: var(--color-select); }
+.ed-size-n { margin: var(--space-1) 0 0; text-align: center; font-size: var(--text-xs); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+
+/* 글을 고르면 뜨는 막대: A · B · I · S · 초기화 */
+.ed-bubble { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; max-width: 260px; }
+.ed-bubble > button { display: grid; place-items: center; min-width: 32px; height: 32px; padding: 0 var(--space-1); border-radius: var(--radius); }
+.ed-bubble > button:hover, .ed-bubble > button[aria-pressed='true'], .ed-bubble > button[aria-expanded='true'] { background: var(--color-select-soft); }
+.ed-tc-btn { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.ed-palette { display: grid; grid-template-columns: repeat(5, 32px); gap: 2px; width: 100%; padding-top: var(--space-1); }
+.ed-palette button { height: 32px; border-radius: var(--radius); font-weight: 700; }
+.ed-palette button:hover, .ed-palette button[aria-pressed='true'] { background: var(--color-select-soft); }
+
+/* 표 + (칸·줄 더하기) · 지금 줄/칸 지우기 */
+.ed-tbl-add { position: fixed; z-index: 1; display: grid; place-items: center; min-width: 20px; min-height: 20px; padding: 0; border: 0; border-radius: var(--radius); background: var(--color-surface-2); color: var(--color-text-muted); cursor: pointer; opacity: 0.7; }
+.ed-tbl-add:hover { opacity: 1; color: var(--color-text); background: var(--color-select-soft); }
+.ed-tbl-del { position: fixed; z-index: 1; display: flex; gap: 2px; }
+.ed-tbl-del button { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--radius); background: transparent; color: var(--color-text-muted); cursor: pointer; }
+.ed-tbl-del button:hover:not(:disabled) { color: var(--color-danger); background: var(--color-danger-soft); }
+.ed-tbl-del button:disabled { opacity: 0.3; cursor: default; }
