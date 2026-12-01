@@ -321,8 +321,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
 
   const reading = !split && !notes && tree.length > 0;
   const toolsShown = !split && (!phone || !tocOpen);
-  // 펜툴은 개념과 📒 문제집 어디서나 (2026-11-30)
-  const penShown = (reading || (!!notes && !split && tree.length > 0)) && toolsShown && !settingsOpen;
+  // 펜툴은 개념과 📒 문제집 어디서나 (2026-11-30). PC는 ⚙ 설정을 열어도 왼쪽 줄에 그대로 — 폰만 설정이 화면을 덮어 숨긴다
+  const penShown = (reading || (!!notes && !split && tree.length > 0)) && toolsShown && !(phone && settingsOpen);
 
   const help = () => { setSettingsOpen(false); endCello(); exitNotes(); leave(); setTouring(true); };
   // 📒 필터 결과 — 왼쪽 줄 숫자 · 필터 패널이 같이 쓴다 (목록은 방금 답한 문제를 더 남겨 따로 센다)
@@ -385,12 +385,12 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const homeButton = <button type="button" className="rail-btn" onClick={onHome} aria-label="홈으로" title="홈으로"><Home size={20} aria-hidden /></button>;
   const settingsButton = <SettingsButton className="rail-btn" open={settingsOpen}
     onToggle={() => { setTocOpen(false); setFilterOpen(false); setSettingsOpen(!settingsOpen); }} />;
-  // 왼쪽 줄: 🏠 ☰ 🖊 ─ 📒개념|문제집 (문제집이면 필터) … ⚙ (사용자 2026-11-30)
+  // 왼쪽 줄: 🏠 · 펜툴 5개 · 📒개념|문제집 (문제집이면 필터) … 맨 아래 ☰ ⚙ (사용자 2026-12-01)
+  // 펜툴 위아래 선은 펜툴 테두리가 긋는다 — 따로 선을 더 넣으면 두 줄이 된다
   const rail = <Rail tocOpen={tocOpen} leading={phone ? undefined : homeButton}
     onToc={() => { setSettingsOpen(false); setFilterOpen(false); setTocOpen(!tocOpen); }}
     tools={phone ? undefined : <>
       {penShown && <div ref={setPenHost} />}
-      <span className="rail-sep" aria-hidden />
       {viewToggle}
       {filterButton}
     </>}
