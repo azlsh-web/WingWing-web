@@ -24,6 +24,7 @@ const setup = (role?: 'user' | 'admin') => {
     if (c.url.endsWith('/snapshot')) return { status: 200, body: { data: { subject: { id: SUBJECT, name: '생명과학', schedule: [] }, nodes: [], quiz_states: [] } } };
     if (c.url.endsWith('/api/attempts')) return { status: 201, body: { data: { id: 'a', quiz_id: 'q', is_correct: true } } };
     if (c.url.endsWith('/signed-url')) return { status: 200, body: { data: { url: 'https://signed/x' } } };
+    if (c.url.endsWith('/signed-urls')) return { status: 200, body: { data: { urls: Object.fromEntries((c.body as { paths: string[] }).paths.map((p) => [p, `https://signed/${p.split('/').pop()}`])) } } };
     if (c.url.endsWith('/assets/upload-url')) return { status: 200, body: { data: { id: 'g1', path: `${SUBJECT}/g1`, token: 'up-tok' } } };
     if (c.url.endsWith(`/api/admin/subjects/${SUBJECT}/assets`)) return { status: 201, body: { data: { ...(c.body as object), subject_id: SUBJECT, storage_path: `${SUBJECT}/g1` } } };
     if (c.url.endsWith('/api/admin/subjects') && c.method === 'POST') return { status: 201, body: { data: { id: 's', ...(c.body as object) } } };
@@ -64,12 +65,14 @@ describe('HTTP 데이터 포트', () => {
     expect(a).toMatchObject({ id: 'a', quizId: 'q', isCorrect: true });
     expect(calls[0]?.body).toEqual({ quiz_id: 'q', solve_id: 's', peeked: false, selected_choice: 2, is_correct: true, content_hash: 'h' });
   });
-  it('그림 주소는 서버가 서명하고, 같은 그림은 다시 묻지 않는다', async () => {
+  it('그림 주소는 서버가 서명하고, 동시에 부른 그림은 요청 하나로, 같은 그림은 다시 묻지 않는다', async () => {
     const { port, calls } = setup('user');
     const asset = { id: 'g', subjectId: SUBJECT, key: 'k', storagePath: `${SUBJECT}/g`, createdAt: 't' } as Parameters<DataPort['getAssetUrl']>[0];
-    expect(await port.getAssetUrl(asset)).toBe('https://signed/x');
-    expect(await port.getAssetUrl(asset)).toBe('https://signed/x');
+    const urls = await Promise.all([port.getAssetUrl(asset), port.getAssetUrl({ ...asset, storagePath: `${SUBJECT}/h` })]);
+    expect(urls).toEqual(['https://signed/g', 'https://signed/h']);
+    expect(await port.getAssetUrl(asset)).toBe('https://signed/g');
     expect(calls).toHaveLength(1);
+    expect(calls[0]!.body).toEqual({ paths: [`${SUBJECT}/g`, `${SUBJECT}/h`] });
     expect(await port.getAssetUrl({ ...asset, storagePath: '' })).toBe('');
   });
   it('role을 넘기면 열람자는 고치기를 서버까지 보내지 않는다', async () => {

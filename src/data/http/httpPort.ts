@@ -30,6 +30,7 @@ import type { DataPort } from '../port';
 import { MAX_ORIGINAL, calendarFromRaw, snapshotFromRaw } from './snapshot';
 import { fromRow, fromRows, toRow } from './rows';
 import { checkUpload } from '../../core/uploadPolicy';
+import { shrinkImage } from './shrinkImage';
 import { resumeAPI } from './resumeApi';
 
 const URL_TTL_MS = 55 * 60 * 1000; // 서버 서명 URL은 1시간 → 조금 일찍 새로 받는다
@@ -48,9 +49,40 @@ export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => U
     const key = `${path}|${download ?? ''}`;
     const hit = urlCache.get(key);
     if (hit && Date.now() - hit.at < URL_TTL_MS) return hit.url;
-    const url = await S.signedUrl(subjectId, path, download).catch(() => '');
+    const url = download ? await S.signedUrl(subjectId, path, download).catch(() => '') : await batched(subjectId, path);
     if (url) urlCache.set(key, { url, at: Date.now() });
     return url;
+  }
+
+  // 그림 URL은 잠깐 모아 한 번에 받는다 — 과목을 열면 그림마다(수십 장) 서버를 부르던 것을 요청 하나로 (2026-12-01)
+  const waiting = new Map<Id, Map<string, ((url: string) => void)[]>>();
+  function batched(subjectId: Id, path: string): Promise<string> {
+    return new Promise((resolve) => {
+      let paths = waiting.get(subjectId);
+      if (!paths) {
+        paths = new Map();
+        waiting.set(subjectId, paths);
+        setTimeout(() => void flush(subjectId), 15);
+      }
+      paths.set(path, [...(paths.get(path) ?? []), resolve]);
+    });
+  }
+  async function flush(subjectId: Id) {
+    const paths = waiting.get(subjectId)!;
+    waiting.delete(subjectId);
+    const list = [...paths.keys()];
+    let urls: Record<string, string> = {};
+    for (let i = 0; i < list.length; i += 300) {
+      const part = list.slice(i, i + 300);
+      try {
+        urls = { ...urls, ...(await S.signedUrls(subjectId, part)) };
+      } catch {
+        // 서버가 아직 옛 버전(배포 중)이면 한 장씩
+        const one = await Promise.all(part.map(async (p) => [p, await S.signedUrl(subjectId, p).catch(() => '')] as const));
+        urls = { ...urls, ...Object.fromEntries(one) };
+      }
+    }
+    for (const [p, done] of paths) for (const d of done) d(urls[p] ?? '');
   }
   const forget = (path: string) => {
     for (const k of urlCache.keys()) if (k.startsWith(`${path}|`)) urlCache.delete(k);
@@ -117,7 +149,9 @@ export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => U
     addNote: async ({ subjectId, nodeId, markdown, anchor, mediaPaths, color, place }) => fromRow<UserNote>(await S.createNote(subjectId, { node_id: nodeId, markdown, ...(mediaPaths?.length && { media_paths: mediaPaths }), ...(color && { color }), ...(place && { place }), ...(anchor && { block_id: anchor.blockId, quote: anchor.quote, occurrence: anchor.occurrence }) })),
     updateNote: async (id, { markdown, mediaPaths, color, place }) => fromRow<UserNote>(await S.updateNote(id, { ...(markdown !== undefined && { markdown }), ...(mediaPaths && { media_paths: mediaPaths }), ...(color && { color }), ...(place && { place }) })),
     // 포스트잇 그림: 서버가 정한 내 폴더 경로로 바로 올린다 (과목 그림 assets와 따로)
-    async uploadNoteImage(subjectId, blob) {
+    async uploadNoteImage(subjectId, original) {
+      checkUpload(original, 'image');
+      const blob = await shrinkImage(original);
       const type = checkUpload(blob, 'image');
       const spot = await S.noteUploadUrl(subjectId);
       await upload(spot.path, spot.token, blob, type);
@@ -201,13 +235,17 @@ export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => U
     getMaterialPages: (id, from = 1, to) => A.materialPages(id, from, to),
     deleteMaterial: (id) => A.deleteMaterial(id),
 
-    async uploadAsset({ blob, subjectId, key, caption }) {
+    async uploadAsset({ blob: original, subjectId, key, caption }) {
+      checkUpload(original, 'image');
+      const blob = await shrinkImage(original);
       const type = checkUpload(blob, 'image');
       const spot = await A.assetUploadUrl(subjectId);
       await upload(spot.path, spot.token, blob, type);
       return fromRow<Asset>(await A.createAsset(subjectId, { id: spot.id, key, caption })); // 행을 못 넣으면 서버가 파일을 치운다
     },
-    async fillAsset(asset, blob) {
+    async fillAsset(asset, original) {
+      checkUpload(original, 'image');
+      const blob = await shrinkImage(original);
       const type = checkUpload(blob, 'image');
       const spot = await A.assetFillUrl(asset.id);
       await upload(spot.path, spot.token, blob, type);

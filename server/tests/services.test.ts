@@ -90,6 +90,7 @@ function fakeClient() {
     storage: { from: () => ({
       createSignedUploadUrl: async (path: string) => ({ data: { path, token: `t:${path}` }, error: null }),
       createSignedUrl: async (path: string) => ({ data: { signedUrl: `signed:${path}` }, error: null }),
+      createSignedUrls: async (paths: string[]) => ({ data: paths.map((path) => ({ path, signedUrl: `signed:${path}`, error: null })), error: null }),
       remove: async (paths: string[]) => (removed.push(...paths), { error: null }),
     }) },
   };
@@ -297,6 +298,12 @@ describe("자기 기록", () => {
     await expect(subjects.signedUrl(PUB, { path }, viewer)).resolves.toBe(`signed:${path}`);
     await expect(subjects.signedUrl(PUB, { path }, admin)).resolves.toBe(`signed:${path}`);
     await expect(subjects.signedUrl(PUB, { path: `${PUB}/notes/${ADMIN}/a` }, viewer)).rejects.toMatchObject({ statusCode: 403 });
+  });
+  test("그림 여러 장 한 번에: 볼 수 없는 경로(남의 포스트잇 · 다른 과목)는 빠진다", async () => {
+    const mine = `${PUB}/fig1`, note = `${PUB}/notes/${USER}/a`, other = `${PUB}/notes/${ADMIN}/a`, outside = `x/${PUB}/fig1`;
+    await expect(subjects.signedUrls(PUB, { paths: [mine, note, other, outside] }, viewer))
+      .resolves.toEqual({ [mine]: `signed:${mine}`, [note]: `signed:${note}` });
+    await expect(subjects.signedUrls(PUB, { paths: "x" }, viewer)).rejects.toMatchObject({ statusCode: 400 });
   });
   test("포스트잇 색: 4가지만, 색만 바꿔도 된다", async () => {
     tables.user_notes = [{ id: "99999999-9999-4999-8999-999999999999", user_id: USER, subject_id: PUB, markdown: "a" }];

@@ -10,6 +10,7 @@ router.get("/", controller.list);
 router.get("/calendars", controller.calendars); // 홈 카드 · 달력 (과목 전체는 /:id/snapshot)
 router.get("/:id/snapshot", controller.snapshot);
 router.post("/:id/signed-url", controller.signedUrl);
+router.post("/:id/signed-urls", controller.signedUrls); // 그림 여러 장 한 번에
 router.get("/:id/marks", controller.listMarks);
 router.post("/:id/marks", controller.addMark);
 // ✏️ 내 화면 글 (남의 과목 글을 나만 고쳐 본다). 고칠 때마다 저장하므로 limits.save

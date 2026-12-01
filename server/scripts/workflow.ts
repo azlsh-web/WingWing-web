@@ -222,6 +222,8 @@ async function ensureFigures(subjectId: string, parsed: WfParsed, files: Map<str
     if (ins.error) throwDatabaseError(ins.error);
     console.log(`  그림 ${key} (${basename(file)})`);
   }
+  // 원본 PNG 그대로 올라간다 — 화면이 느려지지 않게 줄인다 (사이트에서 올린 그림은 브라우저가 줄인다)
+  if ([...used.keys()].some((k) => !exists.has(k))) console.log("  → 그림을 새로 올렸다: node --env-file=server/.env tools/shrink-figures.mjs --apply 로 줄이기");
 }
 
 /** 장 번호 순서로 최상위 자리 찾기 */

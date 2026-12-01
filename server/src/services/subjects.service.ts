@@ -1,14 +1,14 @@
 /** 과목 열람 (아주대 계정) */
-import { BUCKET, getSupabase, throwDatabaseError } from "../config/supabase";
+import { getSupabase, throwDatabaseError } from "../config/supabase";
 import type { AppUser } from "../types/auth.types";
 import type { Row } from "../types/database.types";
 import HttpError from "../utils/httpError";
-import { objectBody, textField, uuid } from "../utils/input";
+import { objectBody, stringList, textField, uuid } from "../utils/input";
+import { signedOne, signPaths } from "../utils/signedUrls";
 import { requireRead } from "./access.service";
 import { noteFolder } from "./records.service";
 import { orEq } from "../utils/filters";
 
-const URL_TTL = 60 * 60; // 서명 URL 유효 시간(초)
 /** 주인이 아닌 사람에게는 비우는 칸: 수업 기록(전사본)은 주인 것 */
 const OWNER_ONLY_KEYS = ["lectures"];
 
@@ -95,11 +95,24 @@ export async function signedUrl(subjectId: string, body: unknown, user: AppUser)
   const input = objectBody(body);
   const path = textField(input.path, "path", true, 500);
   const download = input.download === undefined ? undefined : textField(input.download, "download", false, 300);
-  if (!path.startsWith(`${subject.id}/`) || path.includes(".."))
-    throw new HttpError(403, "이 과목의 파일이 아닙니다.");
+  const denied = pathDenied(subject, user, path);
+  if (denied) throw new HttpError(403, denied);
+  if (download) return signedOne(path, download);
+  return (await signPaths([path])).get(path) ?? "";
+}
+
+/** 그림 여러 장의 서명 URL을 한 번에 (과목을 열 때 그림마다 요청하던 것을 하나로). 볼 수 없는 경로는 빠진다 */
+export async function signedUrls(subjectId: string, body: unknown, user: AppUser) {
+  const subject = await requireRead(user, uuid(subjectId, "과목 ID"));
+  const paths = stringList(objectBody(body).paths, "paths", 300).filter((p) => !pathDenied(subject, user, p));
+  return Object.fromEntries(await signPaths(paths));
+}
+
+/** 이 과목 폴더의 파일이고, 포스트잇 그림이면 본인 것(또는 과목 주인)인지. 안 되면 이유 */
+function pathDenied(subject: { id: string; owner_id: string }, user: AppUser, path: string): string | null {
+  if (!path.startsWith(`${subject.id}/`) || path.includes("..")) return "이 과목의 파일이 아닙니다.";
   // 포스트잇 그림은 그 사람 것: 본인과 과목 관리자(👁 이 사람으로 보기)만
   if (path.startsWith(`${subject.id}/notes/`) && subject.owner_id !== user.id && !path.startsWith(noteFolder(subject.id, user.id)))
-    throw new HttpError(403, "다른 사람의 포스트잇 그림입니다.");
-  const { data, error } = await getSupabase().storage.from(BUCKET).createSignedUrl(path, URL_TTL, download ? { download } : undefined);
-  return error || !data ? "" : data.signedUrl;
+    return "다른 사람의 포스트잇 그림입니다.";
+  return null;
 }

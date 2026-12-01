@@ -16,6 +16,9 @@ export const snapshot = asyncHandler(async (req, res) => {
 export const signedUrl = asyncHandler(async (req, res) => {
   res.json({ data: { url: await subjects.signedUrl(req.params.id, req.body, req.auth!) } });
 });
+export const signedUrls = asyncHandler(async (req, res) => {
+  res.json({ data: { urls: await subjects.signedUrls(req.params.id, req.body, req.auth!) } });
+});
 
 // 자기 기록
 export const listMarks = asyncHandler(async (req, res) => {

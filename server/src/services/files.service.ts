@@ -8,6 +8,7 @@ import type { Row } from "../types/database.types";
 import HttpError from "../utils/httpError";
 import { columns, intField, objectBody, textField, uuid } from "../utils/input";
 import { verifyUploaded } from "../utils/uploadPolicy";
+import { forgetSignedUrl } from "../utils/signedUrls";
 import { requireOwn, requireOwnRow } from "./access.service";
 
 /** 자료 목록에 쓰는 칸 (쪽 글자 pages는 크므로 뺀다) */
@@ -118,6 +119,7 @@ export async function assetFilled(assetId: string, user: AppUser) {
   const id = uuid(assetId, "그림 ID");
   const subjectId = await requireOwnRow(user, "assets", id);
   await verifyUploaded([`${subjectId}/${id}`], "image");
+  forgetSignedUrl(`${subjectId}/${id}`); // 같은 경로에 새 그림 — 옛 URL(브라우저 캐시)을 주지 않게
   const { data, error } = await getSupabase().from("assets").update({ storage_path: `${subjectId}/${id}` }).eq("id", id).select("*");
   if (error) throwDatabaseError(error);
   return (data as Row[])[0]!;
