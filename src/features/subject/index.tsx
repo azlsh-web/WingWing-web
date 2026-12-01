@@ -1,6 +1,6 @@
 /** 과목 화면: 탐색과 설정은 왼쪽 줄, 공부 도구는 현재 보기의 오른쪽 아래에 둔다. */
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { ArrowLeft, Headphones, Home, ListFilter } from 'lucide-react';
+import { ArrowLeft, Headphones, Home, ListFilter, X } from 'lucide-react';
 import type { QuizFilter, SubjectScreenProps } from '../../app/contracts';
 import { ancestorsOf, buildTree, computeMastery, currentExam, editedIds, findNode, quizScopeTree, unitsInScope, withExamQuizzes, withTextEdits } from '../../core';
 import { useAssetUrls, useData, useSubjectSnapshot, useTextEdits } from '../../data/DataProvider';
@@ -32,6 +32,7 @@ import './phone.css';
 /** 개념 옆 칸: 없음 / 내 문제 만들기(문제집 줄의 ＋). 문제는 문제집 카드에서 바로 푼다 */
 type Side = { kind: 'none' } | { kind: 'make'; format: QuizFormat | null; scopeIds: Id[] };
 const NONE: Side = { kind: 'none' };
+type RailPanel = 'toc' | 'filter' | 'settings' | null;
 /** 홈 바로가기의 묶음 → 📒 상태 (auto · all은 기억한 값, 없으면 전체) */
 const NOTE_FROM_TARGET: Record<QuizFilter, readonly WorkbookResult[] | null> = {
   auto: null, unsolved: ['unsolved'], wrong: ['wrong'], bookmarked: ['bookmarked'], all: null,
@@ -114,7 +115,13 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     if (!results && base.books.length && base.formats.length && base.results.length) return base;
     return { books: base.books, formats: base.formats.length ? base.formats : [...WORKBOOK_FORMATS], results: results ?? (base.results.length ? base.results : [...WORKBOOK_RESULTS]) };
   });
-  const [filterOpen, setFilterOpen] = useState(false);
+  // 왼쪽 줄에서 여는 판(☰ 목차 · 필터 · ⚙ 설정)은 한 번에 하나만 — 열린 버튼은 ×로 바뀐다 (사용자 2026-12-01)
+  const [panel, setPanel] = useState<RailPanel>(null);
+  const tocOpen = panel === 'toc';
+  const filterOpen = panel === 'filter';
+  const settingsOpen = panel === 'settings';
+  const togglePanel = (which: Exclude<RailPanel, null>) => setPanel((open) => (open === which ? null : which));
+  const closePanel = (which: Exclude<RailPanel, null>) => setPanel((open) => (open === which ? null : open));
   // 고를 때마다 저장하지 않고 잠깐 멈추면 한 번 (버튼을 여러 번 눌러도 요청은 하나)
   const pickSave = useRef<{ timer: number; run: () => void } | null>(null);
   const flushPick = useCallback(() => {
@@ -140,8 +147,6 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const jumpTo = (command: Omit<ScrollCommand, 'nonce'>) =>
     setScrollCmd((previous) => ({ ...command, nonce: previous.nonce + 1 }));
   const [activeUnitId, setActiveUnitId] = useState<Id | null>(() => target.nodeId ?? loadLastUnit(target.subjectId));
-  // ⚙ 설정은 내용 칸을 차지하지 않고 떠 있다
-  const [settingsOpen, setSettingsOpen] = useState(false);
   const [side, setSide] = useState<Side>(NONE);
   const port = useData();
   const [me, setMe] = useState<Id | null>(userId ?? null);
@@ -157,8 +162,6 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     media.addEventListener('change', update);
     return () => media.removeEventListener('change', update);
   }, []);
-  // ☰ 목차 판 — 열어서 고르면 닫힌다 (PC는 왼쪽 줄 옆에 뜨고, 폰은 내용 칸 전체)
-  const [tocOpen, setTocOpen] = useState(false);
   // 듣기와 재생 조작은 같은 자리에서 바뀐다.
   const [listenHost, setListenHost] = useState<HTMLElement | null>(null);
   const [penHost, setPenHost] = useState<HTMLElement | null>(null);
@@ -172,37 +175,34 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   // 소리 세트는 펫쌤을 따라간다 (끄면 기본 세트 — 잔잔한 피아노)
   useEffect(() => { setSoundSet(showNotes ? voice : 'base'); }, [showNotes, voice]);
   useEffect(() => {
-    const shut = () => setSettingsOpen(false);
+    const shut = () => setPanel((open) => (open === 'settings' ? null : open));
     window.addEventListener('wingwing:close-settings', shut);
     return () => window.removeEventListener('wingwing:close-settings', shut);
   }, []);
+  // 열린 판은 Esc · 바깥(허공) 누르기로 닫는다. 판 안의 팝업(dialog)이 열려 있으면 그 팝업이 먼저.
+  // 왼쪽 줄의 판 버튼은 스스로 여닫으니 빼 둔다 — 넣으면 바깥 누르기로 닫힌 뒤 클릭이 다시 연다
+  const panelOpen = panel !== null;
   useEffect(() => {
-    if (!settingsOpen) return;
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setSettingsOpen(false); };
-    window.addEventListener('keydown', esc);
-    return () => window.removeEventListener('keydown', esc);
-  }, [settingsOpen]);
-  // 떠 있는 ☰ 목차 판도 Esc로 닫는다 — 판 안의 팝업(dialog)이 열려 있으면 그 팝업만 닫히게 둔다
-  useEffect(() => {
-    if (!tocOpen) return;
-    const esc = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || document.querySelector('dialog[open]')) return;
-      setTocOpen(false);
+    if (!panelOpen) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) setPanel(null); };
+    const outside = (e: PointerEvent) => {
+      if (e.target instanceof Element && !e.target.closest('.toc-open, .set-float, .rail-panel-btn, dialog')) setPanel(null);
     };
     window.addEventListener('keydown', esc);
-    return () => window.removeEventListener('keydown', esc);
-  }, [tocOpen]);
+    document.addEventListener('pointerdown', outside, true);
+    return () => { window.removeEventListener('keydown', esc); document.removeEventListener('pointerdown', outside, true); };
+  }, [panelOpen]);
   // 셀로판지 판: Esc = 나가기 (떠 있는 판 · 설정 · 팝업 · 글쓰기 칸이 먼저 받는다)
   const celloOpen = !!cello;
   useEffect(() => {
-    if (!celloOpen || tocOpen || settingsOpen) return;
+    if (!celloOpen || panelOpen) return;
     const esc = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || document.querySelector('dialog[open]') || (e.target instanceof Element && e.target.closest('input, textarea, [contenteditable="true"]'))) return;
       setCello(false);
     };
     window.addEventListener('keydown', esc);
     return () => window.removeEventListener('keydown', esc);
-  }, [celloOpen, tocOpen, settingsOpen]);
+  }, [celloOpen, panelOpen]);
   // ☰ 판을 열면 지금 보는 단원 줄에 초점 — 키보드로 바로 옮겨 간다
   useEffect(() => {
     if (!tocOpen) return;
@@ -231,17 +231,6 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const mastery = useMemo(() => (snap ? computeMastery(tree, snap.quizzes, snap.attempts) : new Map()), [snap, tree]);
   const books = useMemo(() => buildQuizBooks(rawSnap?.quizzes ?? [], rawSnap?.authors), [rawSnap?.quizzes, rawSnap?.authors]);
   const notes = notesRaw && fillBooks && !notesRaw.books.length && books.labels.size ? { ...notesRaw, books: [...books.labels.keys()] } : notesRaw;
-  // 필터 패널: Esc · 바깥 누르기로 닫는다 (왼쪽 줄 필터 버튼은 스스로 여닫는다)
-  useEffect(() => {
-    if (!filterOpen) return;
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) setFilterOpen(false); };
-    const outside = (e: PointerEvent) => {
-      if (e.target instanceof Element && !e.target.closest('.wbf-float, .rail-filter, dialog')) setFilterOpen(false);
-    };
-    window.addEventListener('keydown', esc);
-    document.addEventListener('pointerdown', outside, true);
-    return () => { window.removeEventListener('keydown', esc); document.removeEventListener('pointerdown', outside, true); };
-  }, [filterOpen]);
   // 처음 들어오면 한 번 사용법 안내 (내용이 있는 과목에서만)
   const [touring, setTouring] = useState(() => !tourSeen(SUBJECT_TOUR_KEY));
   const onActiveUnit = useCallback((id: Id) => { setActiveUnitId(id); saveLastUnit(target.subjectId, id); }, [target.subjectId]);
@@ -273,7 +262,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   };
   // 목차: 문제집을 보는 중이면 문제집 안에서, 아니면 개념에서 그 자리로 옮긴다.
   function jump(id: Id | null) {
-    if (phone || viewingWorkbook) setTocOpen(false);
+    if (phone || viewingWorkbook) closePanel('toc');
     if (viewingWorkbook) {
       if (side.kind === 'make') setSide(NONE);
       setWorkbookScroll((previous) => ({ unitId: id, align: 'start', nonce: previous.nonce + 1 }));
@@ -289,7 +278,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     if (!notes) return;
     pendingTop.current = notesSpot.current; notesSpot.current = null;
     workbookSpot.current = null;
-    setNotes(null); setWorkbookReview(null); setFilterOpen(false); leave();
+    setNotes(null); setWorkbookReview(null); closePanel('filter'); leave();
   };
   const reviewWorkbookConcept = (unitId: Id, blockId: Id) => {
     const pane = workbookPane.current;
@@ -324,7 +313,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   // 펜툴은 개념과 📒 문제집 어디서나 (2026-11-30). PC는 ⚙ 설정을 열어도 왼쪽 줄에 그대로 — 폰만 설정이 화면을 덮어 숨긴다
   const penShown = (reading || (!!notes && !split && tree.length > 0)) && toolsShown && !(phone && settingsOpen);
 
-  const help = () => { setSettingsOpen(false); endCello(); exitNotes(); leave(); setTouring(true); };
+  const help = () => { closePanel('settings'); endCello(); exitNotes(); leave(); setTouring(true); };
   // 📒 필터 결과 — 왼쪽 줄 숫자 · 필터 패널이 같이 쓴다 (목록은 방금 답한 문제를 더 남겨 따로 센다)
   const wbView = notes ? workbookViewOf(snap, readUnits, books, notes) : null;
   const pickWorkbook = (next: WorkbookPick) => {
@@ -338,13 +327,13 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   };
   const openMake = () => {
     if (!notes) return;
-    stopListen(); setFilterOpen(false);
+    stopListen(); closePanel('filter');
     const scopeIds = workbookUnitId && quizUnitIds.has(workbookUnitId) ? [workbookUnitId] : scopeOr(undefined);
     setSide({ kind: 'make', format: notes.formats.length === 1 ? notes.formats[0]! : null, scopeIds });
   };
   const settingsPanel = (
     <SettingsPanel onTheme={(t) => onPrefs?.({ theme: t })} petOn={showNotes} onPetOn={pickNotes} voice={voice} voicesHere={voicesHere} onVoice={pickVoice} showSources={showSources} onSources={pickSources}
-      textScale={textScale} onTextScale={pickScale} onHelp={help} onClose={() => setSettingsOpen(false)} account={account} />
+      textScale={textScale} onTextScale={pickScale} onHelp={help} onClose={() => closePanel('settings')} account={account} />
   );
 
   const sidePanel = (() => {
@@ -360,7 +349,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   })();
 
   const toggleNotes = () => {
-    setTocOpen(false); setSettingsOpen(false); endCello();
+    setPanel(null); endCello();
     if (notes) { exitNotes(); return; }
     stopListen();
     notesSpot.current = conceptPane()?.scrollTop ?? null;
@@ -370,25 +359,25 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     const pick = remembered();
     setNotes(pick); setFillBooks(false);
     // 고르지 않은 단계가 있으면(처음) 필터 패널을 바로 연다
-    setFilterOpen(!pick.books.length || !pick.formats.length || !pick.results.length);
+    if (!pick.books.length || !pick.formats.length || !pick.results.length) setPanel('filter');
   };
-  const toggleFilter = () => { setTocOpen(false); setSettingsOpen(false); setFilterOpen(!filterOpen); };
-  const filterButton = notes && wbView && <button type="button" className={`rail-btn rail-filter ${filterOpen ? 'on' : ''}`} onClick={toggleFilter}
-    aria-expanded={filterOpen} aria-label={`필터 · ${wbView.left.results}문제`} title="필터: 문제집 → 유형 → 상태">
-    <ListFilter size={20} aria-hidden />
-    <span className="rail-count" aria-hidden>{wbView.left.results}</span>
+  const filterButton = notes && wbView && <button type="button" className={`rail-btn rail-panel-btn rail-filter ${filterOpen ? 'on' : ''}`} onClick={() => togglePanel('filter')}
+    aria-expanded={filterOpen} aria-label={`필터 · ${wbView.left.results}문제`} title={filterOpen ? '필터 닫기' : '필터: 문제집 → 유형 → 상태'}>
+    {filterOpen ? <X size={20} aria-hidden /> : <>
+      <ListFilter size={20} aria-hidden />
+      <span className="rail-count" aria-hidden>{wbView.left.results}</span>
+    </>}
   </button>;
   const viewToggle = <button type="button" data-tour="notes" className="study-view-toggle" aria-label={notes ? '개념으로 돌아가기' : '문제집'}
     aria-pressed={!!notes} title={notes ? '개념으로 돌아가기' : '문제집 열기'} onClick={toggleNotes}>
     <img src={notes ? '/icons/books-wrong.svg' : '/icons/books-concept.svg'} alt="" />
   </button>;
   const homeButton = <button type="button" className="rail-btn" onClick={onHome} aria-label="홈으로" title="홈으로"><Home size={20} aria-hidden /></button>;
-  const settingsButton = <SettingsButton className="rail-btn" open={settingsOpen}
-    onToggle={() => { setTocOpen(false); setFilterOpen(false); setSettingsOpen(!settingsOpen); }} />;
+  const settingsButton = <SettingsButton className="rail-btn rail-panel-btn" open={settingsOpen} onToggle={() => togglePanel('settings')} />;
   // 왼쪽 줄: 🏠 · 펜툴 5개 · 📒개념|문제집 (문제집이면 필터) … 맨 아래 ☰ ⚙ (사용자 2026-12-01)
   // 펜툴 위아래 선은 펜툴 테두리가 긋는다 — 따로 선을 더 넣으면 두 줄이 된다
   const rail = <Rail tocOpen={tocOpen} leading={phone ? undefined : homeButton}
-    onToc={() => { setSettingsOpen(false); setFilterOpen(false); setTocOpen(!tocOpen); }}
+    onToc={() => togglePanel('toc')}
     tools={phone ? undefined : <>
       {penShown && <div ref={setPenHost} />}
       {viewToggle}
@@ -461,7 +450,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
         {notes && <section ref={setWorkbookPane} className={`col col-2 col-scroll notes-pane ${!notesList ? 'away' : ''}`} inert={!notesList || undefined} aria-label="문제집">
           <Workbook snap={snap} units={readUnits} title={snap.subject.name} me={me} books={books} pick={notes} urls={urls}
             active={notesList} scrollCmd={workbookScroll} onActiveUnit={setWorkbookUnitId} onLook={reviewWorkbookConcept}
-            onOpenFilter={() => { setTocOpen(false); setSettingsOpen(false); setFilterOpen(true); }} />
+            onOpenFilter={() => setPanel('filter')} />
         </section>}
         {toolsShown && <div className="float-corner" role="group" aria-label={notes ? '문제집 도구' : '개념 도구'}>
           {phone && penShown && <div className="phone-pen-slot" ref={setPenHost} />}
@@ -470,7 +459,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
             {reading && showNotes && <span className="study-listen-slot" ref={setListenHost} />}
             {reading && !showNotes && <button type="button" className="listen-main" disabled aria-label="듣기" title="설정에서 펫쌤을 켜면 들을 수 있어요"><Headphones size={20} aria-hidden /></button>}
             {reading && <button type="button" data-tour="cello" className={`listen-main ${cello ? 'on' : ''}`} aria-label="셀로판지"
-              aria-pressed={cello} title="셀로판지" onClick={() => { if (phone) setSettingsOpen(false); setCello(!cello); }}>
+              aria-pressed={cello} title="셀로판지" onClick={() => { if (phone) closePanel('settings'); setCello(!cello); }}>
               <img className="rail-img" src={cello ? '/icons/blank-on.svg' : '/icons/blank-off.svg'} alt="" />
             </button>}
           </>}
@@ -481,14 +470,14 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
 
       {/* ⚙ 설정: PC는 왼쪽 줄 옆, 폰은 내용 칸 전체. */}
       {filterOpen && notes && wbView && <>
-        {phone && <button type="button" className="set-float-backdrop" onClick={() => setFilterOpen(false)} aria-label="필터 닫기" />}
+        {phone && <button type="button" className="set-float-backdrop" onClick={() => setPanel(null)} aria-label="필터 닫기" />}
         <div className="set-float wbf-float">
           <WorkbookFilter view={wbView} pick={notes} onPick={pickWorkbook} onMake={openMake}
-            onDone={() => { flushPick(); setFilterOpen(false); setWorkbookScroll((previous) => ({ unitId: null, nonce: previous.nonce + 1 })); }} />
+            onDone={() => { flushPick(); closePanel('filter'); setWorkbookScroll((previous) => ({ unitId: null, nonce: previous.nonce + 1 })); }} />
         </div>
       </>}
       {settingsOpen && <>
-        {phone && <button type="button" className="set-float-backdrop" onClick={() => setSettingsOpen(false)} aria-label="설정 닫기" />}
+        {phone && <button type="button" className="set-float-backdrop" onClick={() => setPanel(null)} aria-label="설정 닫기" />}
         <div className="set-float">{settingsPanel}</div>
       </>}
     </div>
