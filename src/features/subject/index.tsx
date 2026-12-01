@@ -1,5 +1,5 @@
 /** 과목 화면: 탐색과 설정은 왼쪽 줄, 공부 도구는 현재 보기의 오른쪽 아래에 둔다. */
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { ArrowLeft, Headphones, Home, ListFilter, X } from 'lucide-react';
 import type { QuizFilter, SubjectScreenProps } from '../../app/contracts';
 import { ancestorsOf, buildTree, computeMastery, currentExam, editedIds, findNode, examScopeTree, unitsInScope, withExamQuizzes, withTextEdits } from '../../core';
@@ -16,7 +16,6 @@ import { unitsWithContent } from './notes/content';
 import { Reading, type ScrollCommand } from './notes/Reading';
 import { allowScroll } from './notes/scrollKeeper';
 import { Toc } from './notes/Toc';
-import { MagicPanel } from './magic/MagicPanel';
 import { SUBJECT_TOUR_KEY, SubjectTour } from './Tour';
 import { tourSeen } from '../../ui/Tour';
 import { useUploads } from './magic/uploads';
@@ -510,11 +509,14 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   );
 }
 
+// 🪄 패널은 관리 화면에서만 — 첫 화면 번들에서 뺀다
+const MagicPanel = lazy(() => import('./magic/MagicPanel').then((m) => ({ default: m.MagicPanel })));
+
 /** 관리 화면의 🪄 마술봉 — 과목 화면에 들어가지 않고 그 과목의 자료를 넣고 반영한다 */
 export function SubjectMagic({ subjectId, onClose, onGo }: { subjectId: Id; onClose: () => void; onGo: (nodeId: Id) => void }) {
   const { data: snap } = useSubjectSnapshot(subjectId);
   if (!snap) return <MagicSkeleton />;
-  return <div className="col-3"><MagicPanel snap={snap} onClose={onClose} onGo={onGo} /></div>;
+  return <div className="col-3"><Suspense fallback={<MagicSkeleton />}><MagicPanel snap={snap} onClose={onClose} onGo={onGo} /></Suspense></div>;
 }
 
 /** 🪄 마술봉 v2 — 과목 주인이 원본 → 가공(ChatGPT) → 생성(Gemini) → 반영까지 (앱 셸이 #/make?subject=로 연다) */

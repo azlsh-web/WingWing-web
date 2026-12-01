@@ -8,7 +8,7 @@
  * - 나머지 → ProtectedRoute(로그인) → 열람 권한이 있으면 과목, 없으면 열람 신청
  * mock 모드(VITE_DATA_SOURCE=mock, 보드 ?db=memory)는 로그인 없이 바로 과목 화면.
  */
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import AdminRoute from '../components/AdminRoute';
 import AuthCallbackHandler from '../components/AuthCallbackHandler';
 import { AccountItems, type AdminControls } from '../components/AccountMenu';
@@ -20,14 +20,19 @@ import { navigate, parseHash, useHashRoute } from '../utils/hashRoute';
 import { DataProvider, dataSource, useData } from '../data/DataProvider';
 import { viewAsPort } from '../data/http/viewAs';
 import { HomeScreen } from '../features/home';
-import { MakePage, SubjectMagic, SubjectScreen } from '../features/subject';
+import { SubjectMagic, SubjectScreen } from '../features/subject';
 import AccessRequestPage from '../pages/AccessRequestPage';
-import AdminPage from '../pages/AdminPage';
-import { MagicAdminPage, type RenderMagic } from '../pages/MagicAdmin';
+import type { RenderMagic } from '../pages/MagicAdmin';
+// 개발자 화면 · 🪄 만들기는 여는 사람만 받는다 — 공부하는 친구의 첫 화면 번들에서 뺀다 (2026-12-01, 첫 로딩이 느렸다)
+const AdminPage = lazy(() => import('../pages/AdminPage'));
+const MagicAdminPage = lazy(() => import('../pages/MagicAdmin').then((m) => ({ default: m.MagicAdminPage })));
+const MakePage = lazy(() => import('../features/subject/make/MakePage').then((m) => ({ default: m.MakePage })));
 import LoginPage from '../pages/LoginPage';
 
 import { authAPIService } from '../services/authApi';
-import { isThemeId, setTheme, useToast } from '../ui';
+import { isThemeId, Loading, setTheme, useToast } from '../ui';
+
+const Lazy = ({ children }: { children: ReactNode }) => <Suspense fallback={<Loading what="화면" />}>{children}</Suspense>;
 import type { Id } from '../types/schema';
 import type { SubjectTarget, ViewPrefs } from './contracts';
 
@@ -49,7 +54,7 @@ function MakeRoute() {
   const { params } = useHashRoute();
   const subjectId = params.get('subject');
   if (!subjectId) return <p className="muted">과목을 골라 주세요.</p>;
-  return <MakePage subjectId={subjectId} onBack={() => (history.length > 1 ? history.back() : navigate('/'))} onOpenSubject={(nodeId) => navigate(`/?subject=${encodeURIComponent(subjectId)}${nodeId ? `&node=${encodeURIComponent(nodeId)}` : ''}`)} />;
+  return <Lazy><MakePage subjectId={subjectId} onBack={() => (history.length > 1 ? history.back() : navigate('/'))} onOpenSubject={(nodeId) => navigate(`/?subject=${encodeURIComponent(subjectId)}${nodeId ? `&node=${encodeURIComponent(nodeId)}` : ''}`)} /></Lazy>;
 }
 
 export default function App() {
@@ -84,7 +89,7 @@ function AsUser({ who, children }: { who: { id: string }; children: ReactNode })
 function NoLoginRoutes() {
   const { path } = useHashRoute();
   const canEdit = !new URLSearchParams(location.search).has('viewer');
-  if (path === '/admin' && canEdit) return <MagicAdminPage renderMagic={renderMagic} />;
+  if (path === '/admin' && canEdit) return <Lazy><MagicAdminPage renderMagic={renderMagic} /></Lazy>;
   if (path === '/make' && canEdit) return <MakeRoute />;
   return <><Screens canEdit={canEdit} /><WhatsNew /></>;
 }
@@ -118,7 +123,7 @@ function AuthRoutes() {
   if (path === '/admin') {
     return (
       <AdminRoute>
-        <AdminPage onViewAs={(who) => pickViewAs(who)} renderMagic={renderMagic} />
+        <Lazy><AdminPage onViewAs={(who) => pickViewAs(who)} renderMagic={renderMagic} /></Lazy>
       </AdminRoute>
     );
   }

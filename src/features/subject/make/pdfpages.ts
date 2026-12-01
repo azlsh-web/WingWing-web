@@ -6,7 +6,8 @@
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import type { DataPort } from '../../../data/port';
 import type { Material } from '../../../types/schema';
-import { PDFDocument } from 'pdf-lib';
+// pdf-lib은 쓸 때만 받는다 (첫 화면 번들에서 뺀다)
+const pdfLib = () => import('pdf-lib');
 // 스캔 교재 그림(JPX·JBIG2)은 pdf.js가 wasm 해독기로 푼다 — 빌드가 파일 이름에 해시를 붙여서 이름 → 주소를 직접 넘긴다
 import openjpegWasm from 'pdfjs-dist/wasm/openjpeg.wasm?url';
 import jbig2Wasm from 'pdfjs-dist/wasm/jbig2.wasm?url';
@@ -95,6 +96,7 @@ export const canvasBlob = (canvas: HTMLCanvasElement, type: 'image/png' | 'image
 
 /** 원본(조각들)에서 from~through쪽만 모아 새 PDF (③ 장 PDF, ② 쪽 PDF) */
 export async function slicePages(port: DataPort, m: Material, pages: number[]): Promise<Blob> {
+  const { PDFDocument } = await pdfLib();
   const out = await PDFDocument.create();
   const parts = m.fileParts?.length ? m.fileParts : [{ from: 1, through: m.pageCount }];
   for (const [i, part] of parts.entries()) {
