@@ -23,19 +23,29 @@ async function ignoreTours(page: Page) {
   });
 }
 
-/** 포스트잇 여유: 아이콘·종이는 개념 칸 가장자리에서 늘 이만큼 떨어진다 (noteLayout ROOM) */
+/** 포스트잇 여유: 아이콘·종이는 놓는 칸 가장자리에서 늘 이만큼 떨어진다 (noteLayout ROOM) */
 const ROOM = 16;
+/** 포스트잇을 놓는 칸 (화면 좌표): 단원 상자 + 좁은 옆 여백(왼쪽 48 · 오른쪽 24, noteLayout SIDE). 개념 칸이 더 좁으면(폰) 개념 칸 안쪽 — 안 보이는 스크롤바 자리는 빼지 않는다 */
+const noteEdges = (page: Page) => page.locator('main.col-2').evaluate((el) => {
+  const r = el.getBoundingClientRect();
+  const b = el.querySelector('.read')!.getBoundingClientRect();
+  return {
+    left: Math.max(r.left + el.clientLeft, b.left - 48), top: r.top + el.clientTop,
+    right: Math.min(r.right - parseFloat(getComputedStyle(el).borderRightWidth), b.right + 24), bottom: r.top + el.clientTop + el.clientHeight,
+  };
+});
 
 /**
  * 펼친 포스트잇 종이의 왼쪽 위(본문 첫 박스 기준)와, 그 종이가 있어야 할 가로 자리.
- * 종이는 누른 점(atX)에서 펼치되 개념 칸(.col-2) 오른쪽 여유(16px)를 넘으면 넘치는 만큼만 왼쪽으로 옮긴다.
+ * 종이는 누른 점(atX)에서 펼치되 놓는 칸(단원 상자 + 옆 여백) 오른쪽 여유(16px)를 넘으면 넘치는 만큼만 왼쪽으로 옮긴다.
  */
 async function paperSpot(card: Locator, atX: number) {
   return card.evaluate((el, [x, room]) => {
     const paper = el.getBoundingClientRect();
     const box = document.querySelector('.read-box')!.getBoundingClientRect();
     const pane = el.closest<HTMLElement>('.col-2')!;
-    const right = pane.getBoundingClientRect().right - parseFloat(getComputedStyle(pane).borderRightWidth) - room - box.left; // 안 보이는 스크롤바 자리는 빼지 않는다
+    const paneRight = pane.getBoundingClientRect().right - parseFloat(getComputedStyle(pane).borderRightWidth);
+    const right = Math.min(paneRight, pane.querySelector('.read')!.getBoundingClientRect().right + 24) - room - box.left; // 안 보이는 스크롤바 자리는 빼지 않는다
     return { x: paper.left - box.left, y: paper.top - box.top, expectX: Math.min(x, right - paper.width) };
   }, [atX, ROOM] as const);
 }
@@ -972,12 +982,14 @@ test.describe('개념 펜툴', () => {
     expect(paper.x + paper.width).toBeLessThanOrEqual(width);
     await note.getByRole('button', { name: '포스트잇 접기' }).click();
     const pin = page.locator('.note-pin');
+    if (!isMobile) await page.mouse.move(0, 0); // 마우스가 남아 있으면 아이콘이 커져(scale) 자리가 달라 보인다
     // 아이콘은 왼쪽 위가 누른 점 (오른쪽 여유를 넘으면 그만큼만 안쪽)
     const corner = await pin.locator('i').evaluate((el, room) => {
       const r = el.getBoundingClientRect();
       const box = document.querySelector('.read-box')!.getBoundingClientRect();
       const pane = el.closest<HTMLElement>('.col-2')!;
-      const right = pane.getBoundingClientRect().right - parseFloat(getComputedStyle(pane).borderRightWidth) - room - box.left; // 안 보이는 스크롤바 자리는 빼지 않는다
+      const paneRight = pane.getBoundingClientRect().right - parseFloat(getComputedStyle(pane).borderRightWidth);
+      const right = Math.min(paneRight, pane.querySelector('.read')!.getBoundingClientRect().right + 24) - room - box.left; // 안 보이는 스크롤바 자리는 빼지 않는다
       return { x: r.left - box.left, y: r.top - box.top, expectX: right - r.width };
     }, ROOM);
     expect(corner.x).toBeCloseTo(Math.min(at.x, corner.expectX), 0);
@@ -1051,7 +1063,7 @@ test.describe('개념 펜툴', () => {
     expect(opened.y).toBeCloseTo(moved.y, 0);
   });
 
-  test('펼친 포스트잇을 박스 밖 여백으로 옮기고 접으면 그 자리에 접히고, 본문 칸 밖으로는 나가지 않는다', async ({ page, isMobile }) => {
+  test('펼친 포스트잇을 왼쪽 여백으로 옮기고 접으면 그 자리에 접히고, 옆 여백 밖으로는 나가지 않는다', async ({ page, isMobile }) => {
     test.skip(isMobile, '폰은 본문 칸에 여백이 없다');
     test.setTimeout(60_000);
     await page.setViewportSize({ width: 1400, height: 800 });
@@ -1080,17 +1092,14 @@ test.describe('개념 펜툴', () => {
       await page.mouse.up();
     };
 
-    // 1) 박스 오른쪽 바깥 여백으로 끌어 놓는다
+    // 1) 박스 왼쪽 바깥 좁은 여백으로 끌어 놓는다
     const strip = (await card.locator('.nc-strip').boundingBox())!;
-    const pane = (await page.locator('.col-2').boundingBox())!;
-    const target = box.x + box.width + 40; // 박스 오른쪽 바깥
+    const target = box.x - 20; // 박스 왼쪽 바깥
     // 윗띠 가운데(색 점·접기 버튼이 없는 곳)를 잡는다
     const grab = { x: strip.x + strip.width / 2, y: strip.y + strip.height / 2 };
     await drag(grab, target - strip.x, 120);
     const placed = await rel(card, false);
-    expect(placed.x).toBeGreaterThan(box.width); // 박스 밖에 있다
-    const shown = (await card.boundingBox())!;
-    expect(shown.x + shown.width).toBeLessThanOrEqual(pane.x + pane.width + 1); // 본문 칸 안
+    expect(placed.x).toBeCloseTo(-20, 0); // 박스 밖에 있다
 
     // 2) 접으면 옮긴 종이의 왼쪽 위에 아이콘이 남는다
     await card.getByRole('button', { name: '포스트잇 접기' }).click();
@@ -1113,11 +1122,11 @@ test.describe('개념 펜툴', () => {
     expect(Math.abs(reopened.x - placed.x)).toBeLessThan(2);
     expect(Math.abs(reopened.y - placed.y)).toBeLessThan(2);
 
-    // 4) 화면 오른쪽 끝 너머로 끌어도 본문 칸 안에 멈춘다
+    // 4) 화면 오른쪽 끝 너머로 끌어도 좁은 옆 여백 안에 멈춘다 (넓은 여백까지 가지 않는다)
     const strip2 = (await card.locator('.nc-strip').boundingBox())!;
     await drag({ x: strip2.x + strip2.width / 2, y: strip2.y + strip2.height / 2 }, 2000, 0);
     const edge = (await card.boundingBox())!;
-    const inner = await page.locator('.col-2').evaluate((el) => el.getBoundingClientRect().right - parseFloat(getComputedStyle(el).borderRightWidth));
+    const inner = (await noteEdges(page)).right;
     expect(Math.abs(edge.x + edge.width - (inner - ROOM))).toBeLessThan(1.5);
   });
 
@@ -1134,11 +1143,7 @@ test.describe('개념 펜툴', () => {
       await openPen(page);
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await pen(page).getByRole('button', { name: '포스트잇', exact: true }).click();
-      const pane = page.locator('main.col-2');
-      const edges = () => pane.evaluate((el) => {
-        const r = el.getBoundingClientRect();
-        return { left: r.left + el.clientLeft, right: r.right - parseFloat(getComputedStyle(el).borderRightWidth) };
-      });
+      const edges = () => noteEdges(page);
       const box = (await page.locator('.read-box').first().boundingBox())!;
       const at = { x: Math.round(box.x + box.width * 0.3), y: Math.round(box.y + 40) };
       await tapAt(page, isMobile, at.x, at.y);
@@ -1202,12 +1207,7 @@ test.describe('개념 펜툴', () => {
     // 새로 쓰는 칸 (저장된 포스트잇도 펼치면 입력칸이라 새 칸만 고른다)
     const input = page.locator('.note-card[data-ui="draft"]').getByRole('textbox', { name: '포스트잇 내용' });
     const notes = page.locator('.note-card[data-note]');
-    /** 개념 칸의 보이는 안쪽 (화면 좌표) */
-    const view = () => pane.evaluate((el) => {
-      const r = el.getBoundingClientRect();
-      // 오른쪽은 보이는 끝(안 보이는 스크롤바 자리 포함) — 왼쪽과 똑같이 16px
-      return { left: r.left + el.clientLeft, top: r.top + el.clientTop, right: r.right - parseFloat(getComputedStyle(el).borderRightWidth), bottom: r.top + el.clientTop + el.clientHeight };
-    });
+    const view = () => noteEdges(page);
     const scrollTo = (top: number) => pane.evaluate(async (el, to) => {
       const { allowScroll } = await import('/src/features/subject/notes/scrollKeeper.ts');
       allowScroll();
@@ -1234,7 +1234,7 @@ test.describe('개념 펜툴', () => {
     // 1) 단원 상자 밖(칸 왼쪽 여백)에도 붙는다. 바로 입력창이 펼쳐지고, 왼쪽 위 = 누른 점
     let v = await view();
     const box = (await page.locator('.read-box').first().boundingBox())!;
-    const marginX = isMobile ? v.left + 20 : (v.left + box.x) / 2;
+    const marginX = isMobile ? v.left + 20 : v.left + 22;
     const first = await write(marginX, box.y + 30, '여백 메모');
     const r1 = await roomy(first);
     if (!isMobile) {
@@ -1320,4 +1320,90 @@ test.describe('개념 펜툴', () => {
     await expect(page.locator('.note-card[data-note], .note-pin')).toHaveCount(2);
   });
 
+
+  // 양옆 보기에서도 접힌 것 · 펼친 것 다 옮겨지고, 놓은 자리는 한 화면과 같다 (사용자 2026-12-03 — 예전엔 양옆에서 끌기를 막아 고장처럼 보였다)
+  test('개념 · 문제집을 함께 켜도 포스트잇이 옮겨지고, 끄면 같은 문단 옆에 있다', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'PC 양옆 보기');
+    test.setTimeout(60_000);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openSubject(page);
+    await openPen(page);
+    await pen(page).getByRole('button', { name: '포스트잇', exact: true }).click();
+    const box = (await page.locator('.read-box').first().boundingBox())!;
+    await page.mouse.click(box.x + box.width * 0.3, box.y + 16);
+    const input = page.locator('.note-card[data-ui="draft"]').getByRole('textbox');
+    await input.fill('양옆 메모');
+    await input.press('Control+Enter');
+    const card = page.locator('.note-card[data-note]');
+    await expect(card).toHaveCount(1);
+    await pen(page).getByRole('button', { name: '포스트잇', exact: true }).click(); // 펜툴 끄기
+    await openWorkbook(page);
+    await expect(page.locator('.subject-grid.dual')).toBeVisible();
+    const drag = async (from: { x: number; y: number }, dx: number, dy: number) => {
+      await page.mouse.move(from.x, from.y);
+      await page.mouse.down();
+      await page.mouse.move(from.x + dx, from.y + dy, { steps: 6 });
+      await page.mouse.up();
+      await page.mouse.move(0, 0);
+    };
+    const still = async (target: Locator) => { let last = (await target.boundingBox())!; await expect.poll(async () => { const now = (await target.boundingBox())!; const same = now.x === last.x && now.y === last.y; last = now; return same; }, { intervals: [400] }).toBe(true); return last; };
+    // 펼친 종이: 색 버튼을 잡고 끌어도 옮겨지고, 색은 안 바뀐다
+    const before = await still(card);
+    const dot = (await card.getByRole('button', { name: '파랑 포스트잇' }).boundingBox())!;
+    const color = await card.getAttribute('class');
+    await drag({ x: dot.x + dot.width / 2, y: dot.y + dot.height / 2 }, -30, 40);
+    await expect.poll(async () => Math.round((await card.boundingBox())!.x - before.x)).toBe(-30);
+    expect(Math.round((await card.boundingBox())!.y - before.y)).toBe(40);
+    expect(await card.getAttribute('class')).toBe(color);
+    // 짧게 누르면 그대로 색이 바뀐다
+    await card.getByRole('button', { name: '파랑 포스트잇' }).click();
+    await expect(card).toHaveClass(/paper-blue/);
+    // 접힌 아이콘도
+    await card.getByRole('button', { name: '포스트잇 접기' }).click();
+    const icon = page.getByRole('button', { name: /양옆 메모/ }).locator('i').first();
+    const a = (await icon.boundingBox())!;
+    await drag({ x: a.x + 8, y: a.y + 8 }, 24, 30);
+    await expect.poll(async () => Math.round((await icon.boundingBox())!.x - a.x)).toBe(24);
+    const rel = () => icon.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const b = document.querySelector('.read-box')!.getBoundingClientRect();
+      return (r.left - b.left) / b.width;
+    });
+    const dual = await rel();
+    // 문제집을 끄면(한 화면) 같은 비율 자리
+    await viewToggle(page).click();
+    await expect(page.locator('.subject-grid.dual')).toHaveCount(0);
+    await expect.poll(async () => Math.abs((await rel()) - dual)).toBeLessThan(0.01);
+  });
+
+  // 폰은 윗띠 절반 넘게가 버튼 — 버튼을 잡고 끌어도 옮겨지고, 그 버튼은 눌리지 않는다 (사용자 2026-12-03)
+  test('폰: 윗띠의 색 · 접기 버튼을 잡고 끌면 눌리지 않고 포스트잇이 옮겨진다', async ({ page, isMobile }) => {
+    test.skip(!isMobile, '폰 손가락');
+    test.setTimeout(60_000);
+    await openSubject(page);
+    await openPen(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await pen(page).getByRole('button', { name: '포스트잇', exact: true }).click();
+    const box = (await page.locator('.read-box').first().boundingBox())!;
+    await page.touchscreen.tap(box.x + 60, box.y + 20);
+    const input = page.locator('.note-card[data-ui="draft"]').getByRole('textbox');
+    await input.fill('폰 메모');
+    await input.press('Control+Enter');
+    const card = page.locator('.note-card[data-note]');
+    await expect(card).toHaveCount(1);
+    await page.waitForTimeout(800); // 다 쓴 뒤 막대가 올라오며 한 번 스크롤한다
+    const color = await card.getAttribute('class');
+    for (const name of ['파랑 포스트잇', '포스트잇 접기']) {
+      const before = (await card.boundingBox())!;
+      const b = (await card.getByRole('button', { name }).boundingBox())!;
+      const at = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+      const touch = await page.context().newCDPSession(page);
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] });
+      for (let i = 1; i <= 6; i++) await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: at.x, y: at.y + i * 10 }] });
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await touch.detach();
+      await expect.poll(async () => Math.round((await card.boundingBox())!.y - before.y)).toBe(60);
+      expect(await card.getAttribute('class')).toBe(color);
+    }
+  });
 });

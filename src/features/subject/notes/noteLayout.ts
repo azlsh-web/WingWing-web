@@ -34,10 +34,15 @@ export function spreadPins(pins: { key: string; x: number; y: number }[]): Map<s
  * 아래 함수를 아이콘·종이·끌기·새로 붙이기가 모두 같이 쓴다 — 따로 계산하지 않는다.
  */
 export const ROOM = 16;
+/**
+ * 포스트잇을 놓는 칸은 개념만 볼 때도 양옆으로 볼 때도 똑같이 '단원 상자 + 좁은 옆 여백'이다 (화면 px, 사용자 2026-12-03).
+ * 양옆 보기 칸의 여백(subject.css --note-side-*)과 같은 값 — 그래서 어느 화면에서 옮겨 저장해도 다른 화면에서 칸 밖이 되지 않는다.
+ */
+export const SIDE = { left: 48, right: 24 };
 /** 접힌 아이콘의 보이는 종이 크기 (NotePin.css: 32px 누르는 칸 안쪽 8px씩) */
 export const PIN_SIZE = 16;
 export type Point = { x: number; y: number };
-/** 아이콘·종이가 들어갈 칸 (본문 층 좌표). 가로는 개념 칸의 보이는 폭, 세로는 본문 전체(스크롤하면 같이 움직인다) */
+/** 아이콘·종이가 들어갈 칸 (본문 층 좌표). 가로는 단원 상자 + 옆 여백(SIDE), 세로는 본문 전체(스크롤하면 같이 움직인다) */
 export type Bounds = { left: number; top: number; right: number; bottom: number };
 
 /** 한 축: [lo + room, hi - room] 안에 size만큼 들어가게. 칸보다 크면 앞쪽(lo + room)에 둔다 */
@@ -115,21 +120,6 @@ export function cascadeCards(cards: { id: string; group: string; top: number; he
       out.set(c.id, top);
       bottom = top + c.height;
     }
-  }
-  return out;
-}
-
-/**
- * 개념 · 문제집 양옆 보기(PC): 개념 칸이 반으로 좁아져 아이콘이 글을 덮지 않게 왼쪽 바깥 여백 한 줄로 모은다 (사용자 2026-12-02).
- * 높이는 원래 자리 그대로, 겹치는 것만 아래로 민다(위에서부터). 놓은 자리(place)는 바꾸지 않는다 — 양옆을 끄면 제자리.
- */
-export function stackInLane(pins: { key: string; y: number }[], gap = 4): Map<string, number> {
-  const out = new Map<string, number>();
-  let bottom = -Infinity;
-  for (const p of [...pins].sort((a, b) => a.y - b.y || a.key.localeCompare(b.key))) {
-    const y = Math.max(p.y, bottom + gap);
-    out.set(p.key, y);
-    bottom = y + PIN_SIZE;
   }
   return out;
 }

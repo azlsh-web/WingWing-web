@@ -486,8 +486,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
       {rail}
       {touring && !notes && tree.length > 0 && <SubjectTour onClose={() => setTouring(false)} />}
 
-      {/* dual = 개념 · 문제집 양옆(폰 위아래). lane-pins = PC 양옆에서 포스트잇 아이콘을 개념 칸 왼쪽 여백에 모은다(NoteBoard) */}
-      <div className={`subject-grid mode-${mode}${twoUp ? ' dual' : ''}${twoUp && !phone ? ' lane-pins' : ''}`}>
+      {/* dual = 개념 · 문제집 양옆(폰 위아래). */}
+      <div className={`subject-grid mode-${mode}${twoUp ? ' dual' : ''}`}>
         {/* 개념은 늘 그대로 둔다 — 📒 목록을 보는 동안엔 그 밑에 감춰 두어(스크롤 자리 그대로) 나가면 읽던 곳 */}
         <main ref={setConceptEl} data-tour="read" className={`col col-2 col-scroll ${conceptShown ? '' : 'under-notes'}`} inert={!conceptShown || undefined}>
           {workbookReview && <div className="wb-back-bar">

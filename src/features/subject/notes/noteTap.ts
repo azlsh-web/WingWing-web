@@ -77,6 +77,24 @@ export function watchTaps(onTap: (at: { x: number; y: number; target: Element })
   };
 }
 
+/**
+ * 눌러 펼친 뒤 브라우저가 이어 보내는 click 하나를 삼킨다 — 펼친 종이(가장자리에서 안쪽으로 밀린 종이의 − 접기 버튼 등)가
+ * 손가락·마우스 자리에 오면 그 click이 방금 편 종이를 바로 접어 버린다(폰 오른쪽 끝에서 실제로 일어남).
+ * 윗띠 버튼을 잡고 종이를 끌었을 때도 쓴다 — 놓을 때 그 버튼이 눌리지 않게.
+ */
+export function swallowNextClick() {
+  const stop = (e: Event) => { e.preventDefault(); e.stopPropagation(); done(); };
+  // click이 안 오는 경우(누른 버튼이 사라짐 등)엔 다음 누르기부터는 그대로 둔다
+  const done = () => {
+    document.removeEventListener('click', stop, true);
+    document.removeEventListener('pointerdown', done, true);
+    window.clearTimeout(timer);
+  };
+  const timer = window.setTimeout(done, 600);
+  document.addEventListener('click', stop, true);
+  document.addEventListener('pointerdown', done, true);
+}
+
 type Down = Press & { id: number };
 const downs = new WeakMap<Element, Down>();
 const tapped = new WeakMap<Element, number>();

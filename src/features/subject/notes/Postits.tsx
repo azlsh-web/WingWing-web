@@ -16,7 +16,7 @@ import { appendFig, figKeys, withLooseFirst } from './noteBody';
 import { useImageDrop } from '../images';
 import { Button, Markdown, MarkdownEditor, Modal, useToast, type MarkdownEditorHandle } from '../../../ui';
 import { PEN_COLORS, PEN_COLOR_LABEL } from './pen';
-import { tapHandlers } from './noteTap';
+import { swallowNextClick, TAP_MOVE, tapHandlers } from './noteTap';
 import { DRAFT_ID, bringNoteToFront, clearNoteEditing, endNoteDraft, setNoteEditing, revealOnMount, takeReveal, toggleNotes, forgetNoteUi, getNoteDraft, patchNoteDraft, rememberColor, setNoteUi, type NoteDraft } from './noteStore';
 import { revealDelta } from './noteLayout';
 import { zoomOf } from './noteUnits';
@@ -244,7 +244,7 @@ function revealCard(card: HTMLElement) {
 
 /**
  * 포스트잇 껍데기: 윗띠(끌어 옮기기 + 색·접기) + 종이(본문) + 아래 줄(그림·지우기). 누르면 맨 위로 올라온다.
- * 끄는 동안에도 여유 규칙 안에서만 움직이고(limitDrag), 놓으면 그 왼쪽 위가 포스트잇의 자리가 된다.
+ * 윗띠는 버튼을 잡고도 끌 수 있다. 끄는 동안에도 여유 규칙 안에서만 움직이고(limitDrag), 놓으면 그 왼쪽 위가 포스트잇의 자리가 된다.
  * 새로 붙이거나 방금 편 종이는 처음 그려질 때 화면에 다 보이게 한 번 스크롤한다.
  * 펼칠 때는 아이콘 자리에서 커져 나오고, 접을 때는 아이콘 쪽으로 줄어든다(place.motion·origin).
  */
@@ -257,6 +257,8 @@ function CardShell({ uiId, noteId, color, place, editing, over, dropHandlers, to
   const from = useRef<{ x: number; y: number } | null>(null);
   const moved = useRef({ x: 0, y: 0 });
   const scale = useRef(1);
+  // 윗띠 버튼(색·접기)을 잡음: 짧게 누르면 버튼, 움직이면 끌기 (폰은 윗띠 절반 넘게가 버튼이라 — 사용자 2026-12-03)
+  const onButton = useRef(false);
 
   useLayoutEffect(() => {
     if (uiId !== DRAFT_ID && !takeReveal(uiId)) return;
@@ -273,16 +275,20 @@ function CardShell({ uiId, noteId, color, place, editing, over, dropHandlers, to
   }
 
   function down(e: ReactPointerEvent<HTMLDivElement>) {
-    if (saving || (e.target as Element).closest('button, input')) return;
+    if (saving || !e.isPrimary || e.button !== 0) return;
     e.preventDefault(); // 끄는 동안 글자가 골라지거나(PC) 화면이 스크롤되지(폰) 않게. 쓰던 칸도 그대로 둔다
-    e.currentTarget.setPointerCapture(e.pointerId);
+    const button = (e.target as Element).closest('button');
+    onButton.current = !!button;
+    (button ?? e.currentTarget).setPointerCapture(e.pointerId); // 버튼이 잡고 있어야 짧게 눌렀을 때 click이 버튼에 간다
     from.current = { x: e.clientX, y: e.clientY };
     scale.current = zoomOf(e.currentTarget); // 화면에서 끈 거리 → 본문 px (글자 크기 zoom)
     moved.current = { x: 0, y: 0 };
-    setDrag({ x: 0, y: 0 });
+    if (!button) setDrag({ x: 0, y: 0 });
   }
   function move(e: ReactPointerEvent<HTMLDivElement>) {
     if (!from.current) return;
+    // 버튼 위에서 시작했으면 손가락이 조금 흔들린 것은 누르기로 본다
+    if (onButton.current && !drag && Math.hypot(e.clientX - from.current.x, e.clientY - from.current.y) < TAP_MOVE * 2) return;
     const z = scale.current;
     moved.current = place.limitDrag((e.clientX - from.current.x) / z, (e.clientY - from.current.y) / z);
     setDrag(moved.current);
@@ -290,6 +296,7 @@ function CardShell({ uiId, noteId, color, place, editing, over, dropHandlers, to
   function up() {
     if (!from.current) return;
     from.current = null;
+    if (onButton.current && drag) swallowNextClick();
     setDrag(null);
     const { x, y } = moved.current;
     if (Math.abs(x) > 2 || Math.abs(y) > 2) place.onMove(x, y);

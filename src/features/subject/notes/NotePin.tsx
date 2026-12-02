@@ -1,6 +1,6 @@
 import { useRef, useState, type PointerEvent } from 'react';
 import type { MarkColor } from '../../../types/schema';
-import { isTap, TAP_MOVE, type Press } from './noteTap';
+import { isTap, swallowNextClick, TAP_MOVE, type Press } from './noteTap';
 import { zoomOf } from './noteUnits';
 import './NotePin.css';
 
@@ -13,23 +13,6 @@ const STEPS: Record<string, Point> = {
 };
 
 const pressAt = (e: PointerEvent): Press => ({ x: e.clientX, y: e.clientY, t: e.timeStamp });
-
-/**
- * 눌러 펼친 뒤 브라우저가 이어 보내는 click 하나를 삼킨다 — 펼친 종이(가장자리에서 안쪽으로 밀린 종이의 − 접기 버튼 등)가
- * 손가락·마우스 자리에 오면 그 click이 방금 편 종이를 바로 접어 버린다(폰 오른쪽 끝에서 실제로 일어남).
- */
-function swallowNextClick() {
-  const stop = (e: Event) => { e.preventDefault(); e.stopPropagation(); done(); };
-  // click이 안 오는 경우(누른 버튼이 사라짐 등)엔 다음 누르기부터는 그대로 둔다
-  const done = () => {
-    document.removeEventListener('click', stop, true);
-    document.removeEventListener('pointerdown', done, true);
-    window.clearTimeout(timer);
-  };
-  const timer = window.setTimeout(done, 600);
-  document.addEventListener('click', stop, true);
-  document.addEventListener('pointerdown', done, true);
-}
 
 export function NotePin({ at, ids, names, colors, onOpen, limitDrag, onMove }: {
   at: Point;
