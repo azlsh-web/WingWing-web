@@ -171,7 +171,7 @@ export function UnitHistory({ node, bridge, concept, subjectId, assets, onDone, 
           {list.map((h) => (
             <li key={h.key}>
               <button className={preview?.key === h.key ? 'on' : ''} onClick={() => setPreview(h)}>
-                <span className="ed-part">{h.part}</span>{h.at ? <em>{when(h.at)}</em> : <span>원래 글</span>}{h.current && <b>지금</b>}
+                {list.some((x) => x.part !== h.part) && <span className="ed-part">{h.part}</span>}{h.at ? <em>{when(h.at)}</em> : <span>원래 글</span>}{h.current && <b>지금</b>}
               </button>
             </li>
           ))}

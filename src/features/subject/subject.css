@@ -202,7 +202,8 @@
 .ed-hist button.on { border-color: var(--color-accent); background: var(--color-accent-soft); }
 .ed-hist em { font-style: normal; color: var(--color-text-muted); }
 .ed-hist b { color: var(--color-accent); }
-.ed-preview { display: grid; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius); background: var(--color-surface-2); font-size: var(--text-sm); justify-items: start; }
+.ed-preview { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius); background: var(--color-surface-2); font-size: var(--text-sm); }
+.ed-preview > button { justify-self: start; }
 .ed-h2 { display: flex; align-items: center; gap: var(--space-1); }
 .ed-title { flex: 1; margin-right: auto; font: inherit; font-weight: 700; padding: 2px 6px; border: 1px solid var(--color-accent); border-radius: 6px; background: var(--color-surface); }
 
