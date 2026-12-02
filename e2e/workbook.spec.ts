@@ -15,6 +15,9 @@ async function openSubject(page: Page) {
 
 const workbook = (page: Page) => page.getByRole('region', { name: '문제집', exact: true });
 
+/** 문제집을 켜면 개념과 양옆으로 열린다(2026-12-02) — 개념을 꺼 문제집만 본다 */
+const conceptOff = (page: Page) => page.getByRole('navigation', { name: '학습 도구' }).getByRole('button', { name: '개념', exact: true }).click();
+
 test('문제집 목차에서 장이나 단원을 고르면 목차가 닫히고 문제집은 유지된다', async ({ page }) => {
   await openSubject(page);
   const concept = page.locator('main[data-tour="read"]');
@@ -23,6 +26,7 @@ test('문제집 목차에서 장이나 단원을 고르면 목차가 닫히고 �
   const unitTitles = await concept.locator('[data-unit] .ed-h2').allTextContents();
   await page.getByRole('button', { name: '문제집', exact: true }).click();
   await pickAllIfAsked(page);
+  await conceptOff(page);
   const list = workbook(page);
   // 문제가 없는 단원(과 그 장 · 절)은 빠지지만, 남은 제목은 개념과 같은 글 · 같은 순서다
   const listGroups = await list.locator('[data-group]').allTextContents();
@@ -49,6 +53,7 @@ test('문제집에서 답을 고르고 관련 개념을 다녀온 뒤 기록을 
   await openSubject(page);
   await page.getByRole('button', { name: '문제집', exact: true }).click();
   await pickAllIfAsked(page);
+  await conceptOff(page);
   const first = workbook(page).locator('.wb-question').first();
   const text = await first.locator('.solve-question').innerText();
   const history = first.locator('.wb-rec > span');

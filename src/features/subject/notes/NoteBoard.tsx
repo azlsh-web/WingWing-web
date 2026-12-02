@@ -70,7 +70,7 @@ function boundsOf(el: HTMLElement, base: DOMRect, z: number): Bounds {
   const left = (r.left + pane.clientLeft - base.left - pane.scrollLeft) / z;
   const top = (r.top + pane.clientTop - base.top - pane.scrollTop) / z;
   const right = (r.right - parseFloat(getComputedStyle(pane).borderRightWidth || '0') - base.left - pane.scrollLeft) / z;
-  return { left: Math.max(left, -SIDE.left / z), top, right: Math.min(right, (base.width + SIDE.right) / z), bottom: base.height / z };
+  return { left: Math.max(left, -SIDE / z), top, right: Math.min(right, (base.width + SIDE) / z), bottom: base.height / z };
 }
 
 function measure(el: HTMLElement, items: NoteLocation[], draft: NoteLocation | null): Layout {

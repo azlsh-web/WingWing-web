@@ -36,9 +36,9 @@ export function spreadPins(pins: { key: string; x: number; y: number }[]): Map<s
 export const ROOM = 16;
 /**
  * 포스트잇을 놓는 칸은 개념만 볼 때도 양옆으로 볼 때도 똑같이 '단원 상자 + 좁은 옆 여백'이다 (화면 px, 사용자 2026-12-03).
- * 양옆 보기 칸의 여백(subject.css --note-side-*)과 같은 값 — 그래서 어느 화면에서 옮겨 저장해도 다른 화면에서 칸 밖이 되지 않는다.
+ * 양옆 보기 칸의 여백(subject.css --note-side)과 같은 값 — 그래서 어느 화면에서 옮겨 저장해도 다른 화면에서 칸 밖이 되지 않는다.
  */
-export const SIDE = { left: 48, right: 24 };
+export const SIDE = 48;
 /** 접힌 아이콘의 보이는 종이 크기 (NotePin.css: 32px 누르는 칸 안쪽 8px씩) */
 export const PIN_SIZE = 16;
 export type Point = { x: number; y: number };

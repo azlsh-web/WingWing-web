@@ -64,7 +64,8 @@ test('📒 문제집에서도 질문 · 선지에 칠하고, 펜을 든 동안 �
   await pickAllIfAsked(page);
   const book = page.getByRole('region', { name: '문제집', exact: true });
   await expect(book).toBeVisible();
-  // 문제집에선 포스트잇 도구는 못 쓴다
+  // 개념을 끄고 문제집만 보면 포스트잇 도구는 못 쓴다
+  await page.getByRole('navigation', { name: '학습 도구' }).getByRole('button', { name: '개념', exact: true }).click();
   await expect(pen(page).getByRole('button', { name: '포스트잇' })).toBeDisabled();
   await pen(page).getByRole('button', { name: '형광펜', exact: true }).click();
   const card = book.locator('.solve-card').filter({ has: page.locator('.solve-choices:not(.is-ox) [data-mark-block]') }).first();

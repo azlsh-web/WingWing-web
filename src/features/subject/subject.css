@@ -590,10 +590,10 @@
 .subject-grid.dual > .notes-pane { border-left: 1px solid var(--color-border); }
 @media (min-width: 761px) {
   /* 반반 칸: 가운데 맞추기용 오른쪽 여백(버튼 줄 폭)을 빼고 칸을 다 쓴다.
-     개념 칸 옆 여백 = 포스트잇을 놓을 수 있는 여백(noteLayout SIDE와 같은 값: 왼쪽 48 · 오른쪽 24px) */
-  .subject-grid.dual { --note-side-left: calc(var(--space-8) + var(--space-4)); --note-side-right: var(--space-6); }
+     개념 칸 옆 여백 = 포스트잇을 놓을 수 있는 여백(noteLayout SIDE와 같은 값: 양쪽 48px). 오른쪽은 블록 옆 ✏️🕘(32px + 틈)도 이 안에 들어온다 */
+  .subject-grid.dual { --note-side: calc(var(--space-8) + var(--space-4)); }
   .subject-grid.dual > .col-2 { padding: var(--space-6) var(--space-6) var(--space-8); }
-  .subject-grid.dual > main.col-2 { padding-inline: var(--note-side-left) var(--note-side-right); }
+  .subject-grid.dual > main.col-2 { padding-inline: var(--note-side); }
   .subject-grid.dual > main .read { max-width: none; }
 }
 @media (max-width: 760px) {

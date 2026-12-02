@@ -25,13 +25,13 @@ async function ignoreTours(page: Page) {
 
 /** 포스트잇 여유: 아이콘·종이는 놓는 칸 가장자리에서 늘 이만큼 떨어진다 (noteLayout ROOM) */
 const ROOM = 16;
-/** 포스트잇을 놓는 칸 (화면 좌표): 단원 상자 + 좁은 옆 여백(왼쪽 48 · 오른쪽 24, noteLayout SIDE). 개념 칸이 더 좁으면(폰) 개념 칸 안쪽 — 안 보이는 스크롤바 자리는 빼지 않는다 */
+/** 포스트잇을 놓는 칸 (화면 좌표): 단원 상자 + 좁은 옆 여백(양쪽 48, noteLayout SIDE). 개념 칸이 더 좁으면(폰) 개념 칸 안쪽 — 안 보이는 스크롤바 자리는 빼지 않는다 */
 const noteEdges = (page: Page) => page.locator('main.col-2').evaluate((el) => {
   const r = el.getBoundingClientRect();
   const b = el.querySelector('.read')!.getBoundingClientRect();
   return {
     left: Math.max(r.left + el.clientLeft, b.left - 48), top: r.top + el.clientTop,
-    right: Math.min(r.right - parseFloat(getComputedStyle(el).borderRightWidth), b.right + 24), bottom: r.top + el.clientTop + el.clientHeight,
+    right: Math.min(r.right - parseFloat(getComputedStyle(el).borderRightWidth), b.right + 48), bottom: r.top + el.clientTop + el.clientHeight,
   };
 });
 
@@ -45,7 +45,7 @@ async function paperSpot(card: Locator, atX: number) {
     const box = document.querySelector('.read-box')!.getBoundingClientRect();
     const pane = el.closest<HTMLElement>('.col-2')!;
     const paneRight = pane.getBoundingClientRect().right - parseFloat(getComputedStyle(pane).borderRightWidth);
-    const right = Math.min(paneRight, pane.querySelector('.read')!.getBoundingClientRect().right + 24) - room - box.left; // 안 보이는 스크롤바 자리는 빼지 않는다
+    const right = Math.min(paneRight, pane.querySelector('.read')!.getBoundingClientRect().right + 48) - room - box.left; // 안 보이는 스크롤바 자리는 빼지 않는다
     return { x: paper.left - box.left, y: paper.top - box.top, expectX: Math.min(x, right - paper.width) };
   }, [atX, ROOM] as const);
 }
@@ -66,8 +66,10 @@ async function openSubject(page: Page) {
 
 /** PC는 왼쪽 버튼 줄, 폰은 아래 막대 — 이름은 같다 */
 const rail = (page: Page) => page.getByRole('navigation', { name: '학습 도구' });
-/** 개념 ↔ 문제집 전환 단추 — 이름이 상태마다 바뀌어서('문제집' / '개념으로 돌아가기') 표식으로 찾는다 */
+/** 문제집 켜고 끄는 단추 (2026-12-02부터 개념 · 문제집 따로 — 문제집을 켜면 개념과 양옆, 폰은 위아래) */
 const viewToggle = (page: Page) => page.locator('button[data-tour="notes"]');
+/** 개념 켜고 끄는 단추 — 문제집이 켜져 있을 때만 끌 수 있다 */
+const conceptToggle = (page: Page) => rail(page).getByRole('button', { name: '개념', exact: true });
 /** 폰 펜툴은 아래 막대 펜 버튼을 눌러야 말풍선으로 열린다 (2026-12-01). PC는 펜툴이 왼쪽 줄에 늘 있어 그대로 */
 async function openPen(page: Page) {
   const button = rail(page).getByRole('button', { name: '펜툴', exact: true });
@@ -143,11 +145,12 @@ test('목차 버튼으로 열고 닫거나 왼쪽 도구를 골라도 PC 개념�
   const reading = page.locator('main.col-2 .read');
   const toolBar = rail(page);
   const toggle = toolBar.getByRole('button', { name: '목차' });
-  // PC: 🏠 펜툴(5) 개념|문제집 … ☰ ⚙ = 9 / 폰: 늘 3칸 ☰ · 개념|문제집 · 펜 (필터는 오른쪽 아래 떠 있는 자리)
-  await expect(toolBar.getByRole('button')).toHaveCount(isMobile ? 3 : 9);
+  // PC: 🏠 펜툴(5) 개념 · 문제집 … ☰ ⚙ = 10 / 폰: 늘 4칸 ☰ · 개념 · 문제집 · 펜 (필터는 오른쪽 아래 떠 있는 자리)
+  await expect(toolBar.getByRole('button')).toHaveCount(isMobile ? 4 : 10);
   await expect(toolBar.locator('button[data-tour="notes"]')).toHaveCount(1);
-  await expect(viewToggle(page).locator('img')).toHaveAttribute('src', '/icons/books-concept.svg');
+  await expect(viewToggle(page).locator('img')).toHaveAttribute('src', '/icons/view-workbook.png');
   await expect(viewToggle(page)).toHaveAttribute('aria-pressed', 'false');
+  await expect(conceptToggle(page)).toHaveAttribute('aria-pressed', 'true');
   if (isMobile) {
     const floating = page.getByRole('group', { name: '개념 도구' });
     await expect(floating.getByRole('button', { name: '듣기', exact: true })).toBeVisible();
@@ -242,12 +245,12 @@ test('설정: PC는 오른쪽 아래 단추가 같은 자리에 남고, 폰은 �
     await expect(settings).toHaveCount(0);
   }
 
-  // 문제집: PC는 오른쪽 아래에 거르기가 없고(왼쪽 줄 필터), 폰은 그 자리에 필터 버튼 하나
+  // 문제집: PC · 폰 모두 문제집 칸 오른쪽 아래에 필터 버튼 하나 (2026-12-02)
   await openWorkbook(page);
   const corner = page.locator('.float-corner');
   await expect(corner.getByRole('group', { name: '문제 유형' })).toHaveCount(0);
-  await expect(corner.locator('.rail-filter')).toHaveCount(isMobile ? 1 : 0);
-  if (isMobile) await expect(rail(page).getByRole('button')).toHaveCount(3);
+  await expect(corner.locator('.rail-filter')).toHaveCount(1);
+  if (isMobile) await expect(rail(page).getByRole('button')).toHaveCount(4);
 });
 
 test('OX 안 푼 문제를 문제집에서 바로 풀면 새로고침 뒤에도 안 푼 문제가 0으로 남는다', async ({ page }) => {
@@ -294,11 +297,13 @@ test.describe('🎧 듣기', () => {
     await expect(rail(page).getByRole('button', { name: '목차' })).toBeVisible();
   });
 
-  test('듣는 중에 오답노트를 열면 재생이 멈춘다', async ({ page }) => {
+  test('듣는 중에 문제집을 함께 켜도 이어 읽고, 개념을 끄면 멈춘다', async ({ page }) => {
     await openSubject(page);
     await page.getByRole('button', { name: '듣기', exact: true }).click();
     await expect(page.getByRole('button', { name: '듣기 중지' })).toBeVisible();
     await openWorkbook(page);
+    await expect(page.getByRole('button', { name: '듣기 중지' })).toBeVisible();
+    await conceptToggle(page).click();
     await expect(page.getByRole('button', { name: '듣기 중지' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: '듣기', exact: true })).toBeHidden();
   });
@@ -674,7 +679,7 @@ test.describe('개념 펜툴', () => {
   const count = (page: Page, name: string) => page.evaluate((key) => CSS.highlights.get(key)?.size ?? 0, name);
   const tapAt = (page: Page, mobile: boolean, x: number, y: number) => mobile ? page.touchscreen.tap(x, y) : page.mouse.click(x, y);
 
-  // 펜툴은 개념과 📒 문제집 어디서나 (2026-11-30). 문제집에선 포스트잇 도구만 잠긴다 — 포스트잇은 개념에만 붙는다
+  // 펜툴은 개념과 📒 문제집 어디서나 (2026-11-30). 문제집만 볼 때는 포스트잇 도구만 잠긴다 — 포스트잇은 개념에만 붙는다
   test('개념과 문제집 어디서나 펜툴을 표시하고, 포스트잇은 개념에서만', async ({ page, isMobile }) => {
     await openSubject(page);
     await openPen(page);
@@ -684,12 +689,18 @@ test.describe('개념 펜툴', () => {
     await toolbar.getByRole('button', { name: '포스트잇', exact: true }).click();
     await expect(reading).toHaveAttribute('data-pen-mode', 'note');
 
+    // 양옆이면 개념이 보이니 그대로 쓴다
     await openWorkbook(page);
+    await expect(toolbar).toBeVisible();
+    await expect(toolbar.getByRole('button', { name: '포스트잇', exact: true })).toBeEnabled();
+    await expect(reading).toHaveAttribute('data-pen-mode', 'note');
+    // 개념을 끄면(문제집만) 잠긴다
+    await conceptToggle(page).click();
     await expect(toolbar).toBeVisible();
     await expect(toolbar.getByRole('button', { name: '포스트잇', exact: true })).toBeDisabled();
     await expect(reading).not.toHaveAttribute('data-pen-mode');
     await expect(page.locator('.pen-cursor')).toHaveCount(0);
-    await viewToggle(page).click();
+    await conceptToggle(page).click();
     await expect(toolbar).toBeVisible();
     await expect(reading).toHaveAttribute('data-pen-mode', 'note');
   });
@@ -989,7 +1000,7 @@ test.describe('개념 펜툴', () => {
       const box = document.querySelector('.read-box')!.getBoundingClientRect();
       const pane = el.closest<HTMLElement>('.col-2')!;
       const paneRight = pane.getBoundingClientRect().right - parseFloat(getComputedStyle(pane).borderRightWidth);
-      const right = Math.min(paneRight, pane.querySelector('.read')!.getBoundingClientRect().right + 24) - room - box.left; // 안 보이는 스크롤바 자리는 빼지 않는다
+      const right = Math.min(paneRight, pane.querySelector('.read')!.getBoundingClientRect().right + 48) - room - box.left; // 안 보이는 스크롤바 자리는 빼지 않는다
       return { x: r.left - box.left, y: r.top - box.top, expectX: right - r.width };
     }, ROOM);
     expect(corner.x).toBeCloseTo(Math.min(at.x, corner.expectX), 0);
@@ -1098,8 +1109,8 @@ test.describe('개념 펜툴', () => {
     // 윗띠 가운데(색 점·접기 버튼이 없는 곳)를 잡는다
     const grab = { x: strip.x + strip.width / 2, y: strip.y + strip.height / 2 };
     await drag(grab, target - strip.x, 120);
+    await expect.poll(async () => Math.round((await rel(card, false)).x)).toBe(-20); // 놓은 자리가 그려질 때까지
     const placed = await rel(card, false);
-    expect(placed.x).toBeCloseTo(-20, 0); // 박스 밖에 있다
 
     // 2) 접으면 옮긴 종이의 왼쪽 위에 아이콘이 남는다
     await card.getByRole('button', { name: '포스트잇 접기' }).click();
