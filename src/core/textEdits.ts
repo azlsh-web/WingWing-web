@@ -1,5 +1,5 @@
 /**
- * ✏️ 내 화면 글을 과목 데이터 위에 덮는다 — 남의 과목 글을 나만 고쳐 본다 (2026-11-30).
+ * ✏️ 내 화면 글을 과목 데이터 위에 덮는다 — 누구 과목이든 글을 나만 고쳐 본다 (2026-11-30, 내 과목도 2026-12-02).
  * 공식 글(리비전·노드)은 그대로 두고 화면에 줄 사본만 바꾼다. 펜은 이 사본(내가 보는 글)에서 문구를 찾는다.
  */
 import type { Id, SubjectSnapshot, TextEdit } from '../types/schema';
@@ -21,5 +21,5 @@ export function withTextEdits(snap: SubjectSnapshot, edits: TextEdit[]): Subject
   return { ...snap, revisions, nodes };
 }
 
-/** 내가 고친 자리(블록·노드 id) — 화면이 고친 곳에 점을 찍고 ↺ 원래대로를 보여 준다 */
+/** 내가 고친 자리(블록·노드 id) — 🕘에서 지금 보는 글이 내 버전인지 원래 글인지 가린다 */
 export const editedIds = (edits: TextEdit[]) => new Set(edits.map((e) => e.blockId ?? e.nodeId ?? ''));

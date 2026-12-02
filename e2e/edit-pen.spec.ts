@@ -3,7 +3,7 @@ import { pickAllIfAsked } from './filter';
 
 /**
  * 펜툴은 AI가 만든 모든 글에 (2026-11-30): 펫쌤 설명 · 문제 질문 · 선지까지, 개념과 📒 문제집 어디서나.
- * 남의 과목 글은 ✏️로 내 화면에만 고치고(점 표시), ↺ 원래대로 돌린다. PC만 — 폰 펜 동작은 study.spec이 본다.
+ * 누구 과목이든 글은 ✏️로 내 화면에만 고치고, 🕘에서 내 버전과 원래 글을 오간다. PC만 — 폰 펜 동작은 study.spec이 본다.
  */
 test.skip(({ isMobile }) => isMobile, 'PC에서만');
 
@@ -75,23 +75,52 @@ test('📒 문제집에서도 질문 · 선지에 칠하고, 펜을 든 동안 �
   await expect(card.locator('.solve-choices button[aria-pressed="true"]')).toHaveCount(0);
 });
 
-test('남의 과목 글은 ✏️로 내 화면에만 고치고 ↺ 원래대로 돌린다', async ({ page }) => {
-  await open(page, '/?viewer=1');
-  const block = page.locator('.blk-concept, .blk-item').first();
-  const body = block.locator('[data-mark-block]').first();
-  const before = (await body.innerText()).trim();
-  await block.hover();
-  await block.getByRole('button', { name: /고치기$/ }).click();
-  const area = page.getByRole('textbox', { name: /^(설명|개념)$/ }).last();
-  await area.fill('내가 고친 글');
-  await page.getByRole('button', { name: '저장', exact: true }).click();
-  await expect(page.locator('.blk-mine-dot')).toHaveCount(1);
-  await expect(page.getByText('내가 고친 글', { exact: true })).toBeVisible();
+for (const [who, url] of [['내 과목', '/'], ['남의 과목', '/?viewer=1']] as const) {
+  test(`${who}: ✏️는 내 화면 글만 고치고, 🕘에서 내 버전과 원래 글을 오간다`, async ({ page }) => {
+    await open(page, url);
+    const block = page.locator('.blk-concept, .blk-item').first();
+    const before = (await block.locator('[data-mark-block]').first().innerText()).trim().split('\n')[0]!.slice(0, 8);
+    const edit = async (text: string) => {
+      await block.hover();
+      await block.getByRole('button', { name: /고치기$/ }).click();
+      await page.getByRole('textbox', { name: /^(설명|개념)$/ }).last().fill(text);
+      await expect(page.getByRole('button', { name: '원래대로' })).toHaveCount(0);
+      await page.getByRole('button', { name: '저장', exact: true }).click();
+      await expect(block.getByText(text, { exact: true })).toBeVisible();
+    };
+    const history = page.locator('.ed-hist button');
+    const openHistory = async () => {
+      await block.hover();
+      await block.getByRole('button', { name: /버전 기록$/ }).click();
+      await expect(history.first()).toBeVisible();
+    };
+    await edit('첫 글');
+    await edit('둘째 글');
+    await expect(page.locator('.blk-mine-dot')).toHaveCount(0);
 
-  const mine = page.locator('.blk').filter({ has: page.locator('.blk-mine-dot') }).first();
-  await mine.hover();
-  await mine.getByRole('button', { name: /고치기$/ }).click();
-  await page.getByRole('button', { name: '원래대로' }).click();
-  await expect(page.locator('.blk-mine-dot')).toHaveCount(0);
-  await expect(page.getByText(before.split('\n')[0]!.slice(0, 8)).first()).toBeVisible();
-});
+    // 첫 글 · 둘째 글 · 원래 글
+    await openHistory();
+    await expect(history).toHaveCount(3);
+    await expect(history.first()).toContainText('지금');
+    await history.last().click();
+    await page.getByRole('button', { name: '이 버전으로 되돌리기' }).click();
+    await expect(block.getByText(before).first()).toBeVisible();
+
+    // 원래 글로 돌려도 내 버전은 남아 있다
+    await openHistory();
+    await expect(history).toHaveCount(3);
+    await expect(history.last()).toContainText('지금');
+    await history.nth(1).click();
+    await page.getByRole('button', { name: '이 버전으로 되돌리기' }).click();
+    await expect(block.getByText('첫 글', { exact: true })).toBeVisible();
+
+    // 공식 글(리비전)은 그대로
+    const official = await page.evaluate(async (portPath) => {
+      const { createMockPort } = await import(portPath) as typeof import('../src/data/mock/mockPort');
+      const port = createMockPort();
+      const snap = await port.getSnapshot((await port.listSubjects())[0]!.id);
+      return Object.values(snap.revisions).filter((r) => r.source === 'user-edit' && /^(첫|둘째) 글$/.test(r.markdown)).length;
+    }, '/src/data/mock/mockPort.ts');
+    expect(official).toBe(0);
+  });
+}

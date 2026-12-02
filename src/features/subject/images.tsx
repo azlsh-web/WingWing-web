@@ -50,12 +50,13 @@ export function useImageDrop(onImage: (file: File) => Promise<void>) {
 export function useAddImageToBlock(subjectId: Id, rev: BlockRevision | undefined) {
   const port = useData();
   const refresh = useRefreshSubject();
-  const { canEdit, readOnly } = useSubjectView();
+  const { canEdit, readOnly, mine } = useSubjectView();
   const drop = useImageDrop(async (f) => {
     if (!rev) throw new Error('그림을 붙일 블록이 없어요.');
     const key = `img_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
     await port.uploadAsset({ subjectId, key, blob: f, caption: f.name === 'image.png' ? '캡처' : f.name });
-    await port.saveRevision({ blockId: rev.blockId, draft: { markdown: rev.markdown, mediaKeys: [...rev.mediaKeys, key] }, source: 'user-edit', baseRevisionId: rev.id });
+    // 그림은 과목(공식)에 붙는다 — 내가 고쳐 보는 글이 공식 글로 새어 나가지 않게 원래 글로 저장
+    await port.saveRevision({ blockId: rev.blockId, draft: { markdown: mine?.officialText(rev.blockId) ?? rev.markdown, mediaKeys: [...rev.mediaKeys, key] }, source: 'user-edit', baseRevisionId: rev.id });
     await refresh(subjectId);
   });
   // 열람자는 관리자가 만든 내용을 고칠 수 없다 — 붙여넣기·끌어놓기를 아예 받지 않는다 (글 붙여넣기는 그대로). 컨닝 중(읽기 전용)엔 주인도

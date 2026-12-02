@@ -13,8 +13,9 @@ router.post("/:id/signed-url", controller.signedUrl);
 router.post("/:id/signed-urls", controller.signedUrls); // 그림 여러 장 한 번에
 router.get("/:id/marks", controller.listMarks);
 router.post("/:id/marks", controller.addMark);
-// ✏️ 내 화면 글 (남의 과목 글을 나만 고쳐 본다). 고칠 때마다 저장하므로 limits.save
+// ✏️ 내 화면 글 (누구 과목이든 나만 고쳐 본다) · 🕘 내 버전. 고칠 때마다 저장하므로 limits.save
 router.get("/:id/text-edits", controller.listTextEdits);
+router.get("/:id/text-edits/versions", controller.listTextEditVersions);
 router.put("/:id/text-edits", limits.save, controller.saveTextEdit);
 router.delete("/:id/text-edits", limits.save, controller.deleteTextEdit);
 router.get("/:id/notes", controller.listNotes);

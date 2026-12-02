@@ -98,7 +98,7 @@ export async function deleteMarks(body: unknown, user: AppUser) {
   if (error) throwDatabaseError(error);
 }
 
-// ── 내 화면 글: 남의 과목 글(블록 글·목차 이름)을 내 화면에서만 고친다. 공식 글(리비전)은 건드리지 않는다
+// ── 내 화면 글: 누구 과목이든 글(블록 글·목차 이름)을 내 화면에서만 고친다. 저장할 때마다 DB 트리거가 내 버전을 쌓는다. 공식 글(리비전)은 건드리지 않는다
 export async function listTextEdits(subjectId: string, user: AppUser) {
   const subject = await requireRead(user, uuid(subjectId, "과목 ID"));
   const { data, error } = await getSupabase().from("user_text_edits").select("*").eq("user_id", user.id).eq("subject_id", subject.id);
@@ -140,7 +140,17 @@ export async function saveTextEdit(subjectId: string, body: unknown, user: AppUs
   if (ins.error) throwDatabaseError(ins.error);
   return ins.data as Row;
 }
-/** 원래대로: 내 것을 지워 공식 글을 다시 본다 */
+/** 🕘 내 버전 (최신이 먼저, 한 자리에 최근 100개) */
+export async function listTextEditVersions(subjectId: string, query: Record<string, unknown>, user: AppUser) {
+  const subject = await requireRead(user, uuid(subjectId, "과목 ID"));
+  const column = query.node_id != null ? "node_id" : "block_id";
+  const id = uuid(query[column], column === "node_id" ? "노드 ID" : "블록 ID");
+  const { data, error } = await getSupabase().from("user_text_edit_versions").select("*")
+    .eq("user_id", user.id).eq("subject_id", subject.id).eq(column, id).order("created_at", { ascending: false }).limit(100);
+  if (error) throwDatabaseError(error);
+  return (data ?? []) as Row[];
+}
+/** 원래 글로: 내 것을 지워 공식 글을 다시 본다 (내 버전들은 남는다) */
 export async function deleteTextEdit(subjectId: string, body: unknown, user: AppUser) {
   const subject = await requireRead(user, uuid(subjectId, "과목 ID"));
   const input = objectBody(body);

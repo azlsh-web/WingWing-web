@@ -1,18 +1,18 @@
 /**
  * 학습 화면 보기 설정 — 깊은 부품(블록 도구 줄·항목 상자)까지 props 없이 전한다.
- * canEdit = 관리자(✏️·🕘를 그린다). showNotes = 🐾 펫쌤 설명을 모두 펼침(기본은 접어서 필기만, 단권화).
+ * canEdit = 과목 주인(목차 순서·지우기, 그림 붙이기·빼기). showNotes = 🐾 펫쌤 설명을 모두 펼침(기본은 접어서 필기만, 단권화).
  * showSources = 항목 끝 출처 쪽(교재 12쪽) 보이기 (⚙️ 설정, 기본 끔 — 본문을 깔끔하게).
  * blankUnits = 빈칸(셀로판지 판)을 시작한 범위의 단원들. 그 단원 개념 · 항목의 핵심어만 판 색 글자로 칠한다(판 아래로 들면 숨김 — cello/Cello.tsx).
  *   범위 밖 핵심어는 평소대로. 판이 없으면 비어 있다.
- * mine = 남의 과목에서 ✏️가 내 화면 글만 고칠 때(과목 주인이 아니면). edited = 내가 고친 블록·노드 id (점 · ↺ 원래대로).
- *   주인(canEdit)은 ✏️로 공식 글을 고치고 mine이 없다 — 관리자도 같은 규칙 (2026-11-30)
+ * mine = ✏️·🕘. 누구 과목이든 내 화면 글만 고치고 내 버전으로 쌓는다 (주인도 같다, 2026-12-02). edited = 내가 고친 블록·노드 id,
+ *   officialText = 그 자리의 원래 글(블록) · 이름(노드).
  * readOnly = 컨닝 10초 동안 개념은 읽기만 (2026-11-27 사용자). 펜툴 · 포스트잇(아이콘 · 종이 · 📝 · ＋) · 듣기(🎧 · ▶) · ✏️ · 🕘 · 그림 붙이기를 숨기고,
  *   이미 단 형광펜 · 밑줄 · 포스트잇 점선은 그대로 보인다. 그 대신 개념 칸에서 그으면 빛 펜(LightPen). 켜는 곳은 index.tsx 한 곳.
  */
 import { createContext, useContext } from 'react';
 import { DEFAULT_VOICE, isPetVoice, type Id, type PetVoice, type TextEditTarget } from '../../../types/schema';
 
-export type MineEdits = { edited: ReadonlySet<Id>; save: (target: TextEditTarget, text: string) => Promise<void>; revert: (target: TextEditTarget) => Promise<void> };
+export type MineEdits = { edited: ReadonlySet<Id>; save: (target: TextEditTarget, text: string) => Promise<void>; revert: (target: TextEditTarget) => Promise<void>; officialText: (id: Id) => string };
 
 export type SubjectView = { canEdit: boolean; showNotes: boolean; setShowNotes?: (on: boolean) => void; voice?: PetVoice; showSources?: boolean; blankUnits?: ReadonlySet<Id>; readOnly?: boolean; mine?: MineEdits };
 export const SubjectViewContext = createContext<SubjectView>({ canEdit: true, showNotes: false });

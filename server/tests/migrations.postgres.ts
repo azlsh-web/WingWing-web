@@ -30,6 +30,7 @@ before(async () => {
   for (const f of readdirSync(dir).filter((x) => x.endsWith(".sql")).sort()) {
     // 풀이 기록 마이그레이션 직전에 예전 모양(solve_id 없음)의 기록을 넣어 채우기를 확인한다
     if (f === SOLVE_MIGRATION) await seedLegacyAttempt();
+    if (f === VERSIONS_MIGRATION) await seedOldEdits();
     await db.exec(readFileSync(path.join(dir, f), "utf8")).catch((e: Error) => {
       throw new Error(`${f}: ${e.message}`);
     });
@@ -52,6 +53,19 @@ async function seedLegacyAttempt() {
       values ('${LEGACY_QUIZ}', '${LEGACY_SUBJECT}', '${LEGACY_UNIT}', 'ox', 'ai', '예전 문제', '[]', 0, 'h');
     insert into public.quiz_attempts (id, user_id, quiz_id, selected_choice, is_correct, content_hash)
       values ('${LEGACY_ATTEMPT}', '${L}', '${LEGACY_QUIZ}', 1, false, 'h');
+  `);
+}
+
+const VERSIONS_MIGRATION = "20261202090000_text_edit_versions.sql";
+const [OLD_BLOCK, OLD_REV, NOW_REV] = [905, 906, 907].map(id);
+/** 내 버전 전: 주인이 공식 글을 한 번 고쳤고(리비전 둘), 내 화면 이름도 하나 고쳐 둔 과목 */
+async function seedOldEdits() {
+  await db.exec(`
+    begin;
+    insert into public.content_blocks (id, node_id, kind, position, current_revision_id) values ('${OLD_BLOCK}', '${LEGACY_UNIT}', 'concept', 'a0', '${NOW_REV}');
+    insert into public.block_revisions (id, block_id, markdown, source) values ('${OLD_REV}', '${OLD_BLOCK}', '예전 공식', 'skeleton'), ('${NOW_REV}', '${OLD_BLOCK}', '지금 공식', 'user-edit');
+    commit;
+    insert into public.user_text_edits (user_id, subject_id, node_id, text) values ('${L}', '${LEGACY_SUBJECT}', '${LEGACY_UNIT}', '내 이름');
   `);
 }
 
@@ -205,4 +219,48 @@ test("▶ 이어서(quiz_resume): 유형마다 한 줄, 브라우저 역할은 �
   // 과목을 지우면 이어서도 같이 지워진다
   await db.query(`delete from public.subjects where id = $1`, [sid]);
   assert.equal((await db.query(`select 1 from public.quiz_resume where subject_id = $1`, [sid])).rows.length, 0);
+});
+
+test("✏️ 내 버전: 저장할 때마다 쌓이고, 원래 글로 돌려도 남고, 같은 글은 또 안 쌓이고, 본인만 본다", async () => {
+  const texts = async (user: string) => (await db.query<{ text: string }>(`select text from public.user_text_edit_versions where user_id = $1 and block_id = $2 order by created_at desc`, [user, OLD_BLOCK])).rows.map((r) => r.text);
+  // 옮기기: 주인이 덮어쓴 예전 공식 글과 이미 고쳐 둔 이름이 첫 버전 (지금 공식 글은 '원래 글'이라 안 옮긴다)
+  assert.deepEqual(await texts(L), ["예전 공식"]);
+  const label = await db.query<{ text: string }>(`select text from public.user_text_edit_versions where node_id = $1`, [LEGACY_UNIT]);
+  assert.deepEqual(label.rows.map((r) => r.text), ["내 이름"]);
+
+  await db.query(`insert into public.user_text_edits (user_id, subject_id, block_id, text) values ($1, $2, $3, 'A')`, [U, LEGACY_SUBJECT, OLD_BLOCK]);
+  const set = (text: string) => db.query(`update public.user_text_edits set text = $3 where user_id = $1 and block_id = $2`, [U, OLD_BLOCK, text]);
+  await set("B");
+  await set("B");
+  assert.deepEqual(await texts(U), ["B", "A"]);
+  // 원래 글로 = 내 것을 지움. 버전은 남고, 다시 꺼내 저장해도 같은 글이 겹치지 않는다
+  await db.query(`delete from public.user_text_edits where user_id = $1 and block_id = $2`, [U, OLD_BLOCK]);
+  assert.deepEqual(await texts(U), ["B", "A"]);
+  await db.query(`insert into public.user_text_edits (user_id, subject_id, block_id, text) values ($1, $2, $3, 'B')`, [U, LEGACY_SUBJECT, OLD_BLOCK]);
+  await set("A");
+  assert.deepEqual(await texts(U), ["A", "B", "A"]);
+  assert.deepEqual(await texts(L), ["예전 공식"]); // 남의 버전은 그대로
+  // 공식 글은 그대로
+  assert.equal((await db.query<{ markdown: string }>(`select r.markdown from public.content_blocks b join public.block_revisions r on r.id = b.current_revision_id where b.id = $1`, [OLD_BLOCK])).rows[0].markdown, "지금 공식");
+  // 한 자리에 최근 100개만
+  for (let i = 0; i < 101; i++) await set(`글 ${i}`);
+  const many = await texts(U);
+  assert.equal(many.length, 100);
+  assert.equal(many[0], "글 100");
+
+  await db.exec(`set role authenticated`);
+  try {
+    await assert.rejects(db.query(`select * from public.user_text_edit_versions`), /permission denied/);
+  } finally {
+    await db.exec(`reset role`);
+  }
+  await db.exec(`begin`);
+  try {
+    await db.exec(`grant usage on schema auth to authenticated; grant select on public.user_text_edit_versions to authenticated;`);
+    await db.exec(`select set_config('request.jwt.claim.sub', '${L}', true); set local role authenticated;`);
+    const rows = (await db.query<{ user_id: string }>(`select distinct user_id from public.user_text_edit_versions`)).rows;
+    assert.deepEqual(rows.map((r) => r.user_id), [L]);
+  } finally {
+    await db.exec(`rollback`);
+  }
 });

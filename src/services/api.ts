@@ -99,6 +99,7 @@ export const subjectAPI = {
   saveQuizState: (quizId: string, row: Row) => data(api.put<Data<Row>>(`/api/quiz-states/${quizId}`, row)),
   listTextEdits: (id: string) => data(api.get<Data<Row[]>>(`/api/subjects/${id}/text-edits`)),
   saveTextEdit: (id: string, row: Row) => data(api.put<Data<Row>>(`/api/subjects/${id}/text-edits`, row)),
+  listTextEditVersions: (id: string, at: { blockId?: string; nodeId?: string }) => data(api.get<Data<Row[]>>(`/api/subjects/${id}/text-edits/versions`, { query: { block_id: at.blockId, node_id: at.nodeId } })),
   deleteTextEdit: (id: string, row: Row) => api.delete<void>(`/api/subjects/${id}/text-edits`, row),
   listNotes: (id: string) => data(api.get<Data<Row[]>>(`/api/subjects/${id}/notes`)),
   createNote: (id: string, row: Row) => data(api.post<Data<Row>>(`/api/subjects/${id}/notes`, row)),

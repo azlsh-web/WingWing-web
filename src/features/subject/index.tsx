@@ -83,13 +83,13 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const pickCelloColor = (color: CelloColor) => { saveCelloColor(target.subjectId, color); setCelloColor(color); };
   const pickSources = (on: boolean) => { saveShowSources(on); setShowSources(on); onPrefs?.({ showSources: on }); };
   const { data: officialSnap, isError, refetch } = useSubjectSnapshot(target.subjectId);
-  // 내 과목(주인)이면 ✏️가 공식 글을 고친다. 아니면 ✏️는 내 화면 글만 — 그 글을 공식 위에 덮어 본다 (2026-11-30)
-  const ownsSubject = editMode && (!userId || officialSnap?.subject.ownerId === userId);
-  const textEdits = useTextEdits(target.subjectId, !!officialSnap && !ownsSubject);
-  const myEdits = ownsSubject ? null : textEdits.edits;
-  const rawSnap = useMemo(() => officialSnap && (myEdits ? withTextEdits(officialSnap, myEdits) : officialSnap), [officialSnap, myEdits]);
-  const mine = useMemo(() => (myEdits ? { edited: editedIds(myEdits), save: textEdits.save, revert: textEdits.revert } : undefined),
-    [myEdits, textEdits.save, textEdits.revert]);
+  // ✏️는 누구 과목이든 내 화면 글만 고친다 — 그 글을 공식 위에 덮어 본다 (2026-12-02, 주인도 같다)
+  const { edits, save: saveEdit, revert: revertEdit } = useTextEdits(target.subjectId);
+  const rawSnap = useMemo(() => officialSnap && withTextEdits(officialSnap, edits), [officialSnap, edits]);
+  const mine = useMemo(() => ({
+    edited: editedIds(edits), save: saveEdit, revert: revertEdit,
+    officialText: (id: string) => officialSnap?.revisions[id]?.markdown ?? officialSnap?.nodes.find((n) => n.id === id)?.label ?? '',
+  }), [edits, saveEdit, revertEdit, officialSnap]);
   const exams = rawSnap?.exams;
   const nodes = rawSnap?.nodes;
   const tree = useMemo(() => nodes ? buildTree(nodes) : [], [nodes]);

@@ -212,11 +212,10 @@ function BlockFrame({ node, rev, part, subjectId, urls, onActive, onListen, with
   /** 🎧 이 블록부터 듣기 (읽을 글이 있을 때만) */
   onListen?: () => void;
 }) {
-  const { canEdit, blankUnits, readOnly, mine } = useSubjectView();
+  const { blankUnits, readOnly, mine } = useSubjectView();
   const [mode, setMode] = useState<'view' | 'edit' | 'history'>('view');
-  // ✏️: 내 과목이면 공식 글, 남의 과목이면 내 화면 글 (mine). 🕘 버전 기록은 공식 글만
-  const canWrite = canEdit || !!mine;
-  const edited = !!rev && !!mine?.edited.has(rev.blockId);
+  // ✏️·🕘: 누구 과목이든 내 화면 글과 내 버전
+  const canWrite = !!mine;
   const done = () => setMode('view');
   // 빈칸(셀로판지 판): 시작한 범위의 단원만, 개념 · 항목의 핵심어(굵게 · 형광)만 판 색 글자로. 펫쌤 설명은 그대로
   const blank = !!rev && (part === 'item' || part === 'concept') && !!blankUnits?.has(node.id);
@@ -225,15 +224,14 @@ function BlockFrame({ node, rev, part, subjectId, urls, onActive, onListen, with
   const blocks = part === 'bridge' || part === 'supplement' ? { bridge: rev } : { concept: rev };
   // 이미 열어 둔 고치기 · 버전 기록은 컨닝(읽기 전용) 동안에도 닫지 않는다 — 쓰던 글이 날아가지 않게. 새로 여는 ✏️ · 🕘만 숨긴다
   if (rev && canWrite && mode === 'edit') return <UnitEdit node={node} {...blocks} withTitle={withTitle} subjectId={subjectId} assets={urls} onDone={done} />;
-  if (rev && mode === 'history') return <UnitHistory node={node} {...blocks} subjectId={subjectId} assets={urls} onDone={done} />;
+  if (rev && canWrite && mode === 'history') return <UnitHistory node={node} {...blocks} withTitle={withTitle} subjectId={subjectId} assets={urls} onDone={done} />;
   return (
     <div className={`blk blk-${part}`}>
       <BlankContext.Provider value={blank}>{children}</BlankContext.Provider>
-      {edited && <span className="blk-mine-dot" role="img" aria-label="내가 고친 글" title="내가 고친 글 (✏️에서 원래대로)" />}
       {rev && !readOnly && (canWrite || onListen) && (
         <div className="unit-rail" aria-label={`${node.label} ${label} 도구`}>
-          {canWrite && <button className="rail-edit" onClick={() => { onActive(); setMode('edit'); }} title={mine ? `${label} 고치기 (내 화면에만)` : `${label} 고치기`} aria-label={`${node.label} ${label} 고치기`}><Pencil size={15} aria-hidden /></button>}
-          {canEdit && <button onClick={() => { onActive(); setMode('history'); }} title={`${label} 버전 기록`} aria-label={`${node.label} ${label} 버전 기록`}><History size={15} aria-hidden /></button>}
+          {canWrite && <button className="rail-edit" onClick={() => { onActive(); setMode('edit'); }} title={`${label} 고치기`} aria-label={`${node.label} ${label} 고치기`}><Pencil size={15} aria-hidden /></button>}
+          {canWrite && <button className="rail-edit" onClick={() => { onActive(); setMode('history'); }} title={`${label} 버전 기록`} aria-label={`${node.label} ${label} 버전 기록`}><History size={15} aria-hidden /></button>}
           {onListen && <button className="rail-play" onClick={() => { onActive(); onListen(); }} title="이 블록부터 듣기" aria-label={`${node.label} ${label}부터 듣기`}><Play size={15} aria-hidden /></button>}
         </div>
       )}

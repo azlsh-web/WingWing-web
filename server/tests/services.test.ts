@@ -256,6 +256,18 @@ describe("자기 기록", () => {
     await records.deleteTextEdit(PUB, { block_id: block }, viewer);
     expect(tables.user_text_edits).toHaveLength(0);
   });
+  test("🕘 내 버전: 그 자리의 내 것만, 못 읽는 과목은 404, 자리 없이는 400", async () => {
+    const block = "88888888-8888-4888-8888-888888888888";
+    tables.user_text_edit_versions = [
+      { id: "v1", user_id: USER, subject_id: PUB, block_id: block, text: "내 것", created_at: "2026-12-02T01:00:00Z" },
+      { id: "v2", user_id: OTHER, subject_id: PUB, block_id: block, text: "남의 것", created_at: "2026-12-02T02:00:00Z" },
+    ];
+    const rows = await records.listTextEditVersions(PUB, { block_id: block, user_id: OTHER }, viewer);
+    expect(rows.map((r) => r.text)).toEqual(["내 것"]);
+    await expect(records.listTextEditVersions(PRIV, { block_id: block }, viewer)).rejects.toMatchObject({ statusCode: 404 });
+    await expect(records.listTextEditVersions(PUB, {}, viewer)).rejects.toMatchObject({ statusCode: 400 });
+    await expect(records.listTextEditVersions(PUB, { block_id: "x' or 1=1" }, viewer)).rejects.toMatchObject({ statusCode: 400 });
+  });
   test("비공개 과목의 문제에는 풀이를 못 남긴다", async () => {
     await expect(records.addAttempt({ quiz_id: QUIZ, solve_id: SOLVE, selected_choice: 1, is_correct: true, content_hash: "h" }, viewer)).rejects.toMatchObject({ statusCode: 404 });
   });

@@ -7,10 +7,10 @@ import { Button, Modal, NodeLabel, useToast } from '../../../ui';
 import { useSubjectView } from './view';
 
 /** 목차 고치기에서 노드 하나: 이름 칸 + 지우기 */
-/** onDelete가 없으면 이름만 (남의 과목: 내 화면에만). 내 이름을 비우면 원래 이름으로 (onRename('')) */
-function EditRow({ node, onDelete, onRename, mine = false }: { node: TreeNode; onDelete?: () => void; onRename: (label: string) => void; mine?: boolean }) {
+/** 이름은 내 화면에만 바뀌고, 비우면 원래 이름으로 (onRename('')). onDelete는 과목 주인만 */
+function EditRow({ node, onDelete, onRename }: { node: TreeNode; onDelete?: () => void; onRename: (label: string) => void }) {
   const [value, setValue] = useState(node.label);
-  const commit = () => { const v = value.trim(); if (v !== node.label && (v || mine)) onRename(v); else setValue(node.label); };
+  const commit = () => { const v = value.trim(); if (v !== node.label) onRename(v); else setValue(node.label); };
   return (
     <>
       <input className="toc-edit" value={value} aria-label={`${node.label} 이름`} onChange={(e) => setValue(e.target.value)} onBlur={commit}
@@ -68,13 +68,8 @@ export function Toc({ tree, selectedId, openIds, viewingId, onSelect, title, sub
   useEffect(() => { orderRef.current = order; }, [order]);
 
   async function rename(node: TreeNode, label: string) {
-    // 남의 과목: 내 화면 이름만 (비우면 원래 이름으로)
-    if (mine) {
-      try { await (label ? mine.save({ nodeId: node.id }, label) : mine.revert({ nodeId: node.id })); }
-      catch { toast('이름을 바꾸지 못했어요.', 'error'); }
-      return;
-    }
-    try { await port.renameNode(node.id, label); await refresh(subjectId); }
+    // 누구 과목이든 내 화면 이름만 (비우면 원래 이름으로)
+    try { await (label ? mine?.save({ nodeId: node.id }, label) : mine?.revert({ nodeId: node.id })); }
     catch { toast('이름을 바꾸지 못했어요.', 'error'); }
   }
   async function saveOrder(parentId: Id | null, ids: Id[], focusId?: Id) {
@@ -186,7 +181,7 @@ export function Toc({ tree, selectedId, openIds, viewingId, onSelect, title, sub
             <button className="toc-grip" data-grip={node.id} aria-label={`${node.label} 순서 옮기기 (위·아래 화살표)`} title="끌어서 순서 옮기기"
               onPointerDown={(e) => onGripDown(e, parentId, siblings, node.id)} onKeyDown={(e) => onGripKey(e, parentId, siblings, node.id)}>⠿</button>
           )}
-          {editing ? <EditRow key={node.label} node={node} mine={!canEdit} onRename={(v) => void rename(node, v)} onDelete={canEdit ? () => setDeleting(node) : undefined} /> : (
+          {editing ? <EditRow key={node.label} node={node} onRename={(v) => void rename(node, v)} onDelete={canEdit ? () => setDeleting(node) : undefined} /> : (
             <>
               <button className="toc-label" disabled={locked} title={locked ? '클로즈북 풀이 중에는 목차를 이동할 수 없어요' : undefined}
                 onClick={() => onSelect(node.id)} aria-current={viewing ? 'location' : undefined}>{<NodeLabel label={node.label} />}{hidesSelected && <span aria-label="안에 고른 단원이 있음"> •</span>}</button>
@@ -206,12 +201,12 @@ export function Toc({ tree, selectedId, openIds, viewingId, onSelect, title, sub
           onClick={() => onSelect(null)} title={locked ? '클로즈북 풀이 중에는 목차를 이동할 수 없어요' : '맨 위로'}>{title}</button>
         {!cover && (canEdit || mine) && tree.length > 0 && (editing
           ? <Button size="small" variant="primary" onClick={() => setEditing(false)}>완료</Button>
-          : <button className="toc-edit-btn" onClick={() => setEditing(true)} aria-label="목차 고치기" title={canEdit ? '목차 고치기: 이름 바꾸기·순서 옮기기·지우기' : '목차 이름 고치기 (내 화면에만)'}><Pencil size={14} aria-hidden /></button>)}
+          : <button className="toc-edit-btn" onClick={() => setEditing(true)} aria-label="목차 고치기" title={canEdit ? '목차 고치기: 이름 바꾸기·순서 옮기기·지우기' : '목차 이름 고치기'}><Pencil size={14} aria-hidden /></button>)}
         {trail}
       </div>
       {cover ?? <div className="toc-body">
         {locked && <p className="toc-hint muted">클로즈북 풀이 중에는 목차 이동이 잠겨요.</p>}
-        {editing && <p className="toc-hint muted">{canEdit ? '이름을 바로 고치고, ⠿를 끌어 순서를 옮기고, 🗑로 지워요.' : '이름을 고치면 내 화면에만 바뀌어요. 비우면 원래 이름으로.'}</p>}
+        {editing && <p className="toc-hint muted">{canEdit ? '이름은 내 화면에만 바뀌고, 비우면 원래 이름으로. ⠿ 순서와 🗑 지우기는 모두에게 바뀌어요.' : '이름을 고치면 내 화면에만 바뀌어요. 비우면 원래 이름으로.'}</p>}
         {tree.length ? <ul role="tree" className="toc-tree">{sortedKids(null, tree).map((n, _i, all) => render(n, 0, null, all))}</ul> : <p className="toc-empty muted">아직 목차가 없어요.</p>}
         {footer && <div className="toc-footer">{footer}</div>}
       </div>}

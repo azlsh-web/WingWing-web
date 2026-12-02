@@ -133,10 +133,10 @@ export function useMarks(subjectId: Id) {
 }
 
 /** ✏️ 내 화면 글. 저장하면 캐시를 바로 고친다 (과목 전체는 다시 받지 않는다) */
-export function useTextEdits(subjectId: Id, enabled = true) {
+export function useTextEdits(subjectId: Id) {
   const port = useData();
   const client = useQueryClient();
-  const query = useQuery({ queryKey: queryKeys.edits(subjectId), queryFn: () => port.listTextEdits(subjectId), enabled });
+  const query = useQuery({ queryKey: queryKeys.edits(subjectId), queryFn: () => port.listTextEdits(subjectId) });
   const save = useCallback(async (target: TextEditTarget, text: string) => {
     const made = await port.saveTextEdit(subjectId, target, text);
     client.setQueryData<TextEdit[]>(queryKeys.edits(subjectId), (list) => [...(list ?? []).filter((e) => !same(target)(e)), made]);

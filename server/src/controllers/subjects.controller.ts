@@ -33,6 +33,9 @@ export const listTextEdits = asyncHandler(async (req, res) => {
 export const saveTextEdit = asyncHandler(async (req, res) => {
   res.json({ data: await records.saveTextEdit(req.params.id, req.body, req.auth!) });
 });
+export const listTextEditVersions = asyncHandler(async (req, res) => {
+  res.json({ data: await records.listTextEditVersions(req.params.id, req.query, req.auth!) });
+});
 export const deleteTextEdit = asyncHandler(async (req, res) => {
   await records.deleteTextEdit(req.params.id, req.body, req.auth!);
   res.status(204).send();

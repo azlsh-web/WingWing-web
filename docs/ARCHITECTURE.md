@@ -81,7 +81,7 @@ docs/                  이 지도, AUTH.md, WORKFLOW.md, MAGIC_V3.md(검토 중)
 | 역할 | 할 수 있는 것 |
 |---|---|
 | 🛠 개발자 (`profiles.user_type = admin`) | 열람 승인·미리 승인 명단·사용자·👁 이 사람으로 보기·남의 공개 과목 내리기(`publish_locked`). 남의 과목 내용은 못 고침 |
-| 과목을 만든 사람 (`subjects.owner_id`) | 🪄 만들기·✏️ 고치기·공개·친구 펜 허용(`pen_enabled`)·내 과목 문제 신고 처리 |
+| 과목을 만든 사람 (`subjects.owner_id`) | 🪄 만들기·목차 순서와 지우기·그림 붙이기·공개·친구 펜 허용(`pen_enabled`)·내 과목 문제 신고 처리 |
 | 학생 | 읽기·풀이·펜(허용된 과목)·포스트잇·내 문제·🚩 신고 |
 
 미들웨어 `isAuthenticated → requireApproved → (과목 주인 is_subject_owner | requireAdmin)`. 화면에서 "관리자"라는 말은 쓰지 않는다.
@@ -109,6 +109,7 @@ docs/                  이 지도, AUTH.md, WORKFLOW.md, MAGIC_V3.md(검토 중)
 | 과목 주인 `owner_id`, `publish_locked`(11-15), 친구 펜 `pen_enabled`(11-14) | `subjects` |
 | 🪄 작업대 (11-15) | `magic_workbench` |
 | 포스트잇 문구 자리 `block_id·quote·occurrence`, 그림 `media_paths` (11-16) | `user_notes` |
+| ✏️ 내 화면 글 `user_text_edits`(11-30)와 🕘 내 버전 `user_text_edit_versions`(12-02, 트리거가 쌓음). 누구 과목이든 같다 | 본인 행만 |
 | 닉네임·접속·보기 설정 `prefs` (11-13~14) | `profiles` |
 | 미리 승인 명단, 🚩 신고 | `access_invites`, `quiz_reports` |
 | ▶ 이어서: 사람 · 과목 · 유형마다 한 줄, 고른 값 `pick` · 풀던 자리 `run`, 마지막 저장이 이김 (11-27, 본인 행만) | `quiz_resume` |

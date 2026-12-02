@@ -17,6 +17,7 @@ import type { UserNote,
   QuizAttempt,
   QuizUserState,
   TextEdit,
+  TextEditVersion,
   TextMark,
   Subject,
   SubjectSnapshot,
@@ -43,6 +44,7 @@ type MockDb = {
   classEvents?: ClassEvent[]; // 나중에 생긴 칸이라 예전 저장본에는 없다
   marks?: TextMark[]; // 나중에 생긴 칸이라 예전 저장본에는 없다
   edits?: TextEdit[]; // ✏️ 내 화면 글 (나중에 생긴 칸)
+  editVersions?: (TextEditVersion & { subjectId: Id })[]; // 🕘 내 버전 (나중에 생긴 칸)
   notes?: UserNote[]; // 나중에 생긴 칸이라 예전 저장본에는 없다
 };
 
@@ -445,12 +447,17 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
         const old = (d.edits ?? []).find(same);
         const edit: TextEdit = { id: old?.id ?? uuid(), userId: MOCK_USER_ID, subjectId, ...target, text, updatedAt: now() };
         d.edits = [...(d.edits ?? []).filter((e) => !same(e)), edit];
+        // DB 트리거 keep_text_edit_version과 같음: 바로 앞 버전과 같은 글은 또 쌓지 않는다
+        const last = (d.editVersions ?? []).filter((v) => (target.blockId ? v.blockId === target.blockId : v.nodeId === target.nodeId)).at(-1);
+        if (last?.text !== text) d.editVersions = [...(d.editVersions ?? []), { id: uuid(), subjectId, ...target, text, createdAt: now() }];
         return edit;
       }),
     deleteTextEdit: (subjectId, target) =>
       write((d) => {
         d.edits = (d.edits ?? []).filter((e) => !(e.userId === MOCK_USER_ID && e.subjectId === subjectId && (target.blockId ? e.blockId === target.blockId : e.nodeId === target.nodeId)));
       }),
+    listTextEditVersions: async (subjectId, target) =>
+      ((await db()).editVersions ?? []).filter((v) => v.subjectId === subjectId && (target.blockId ? v.blockId === target.blockId : v.nodeId === target.nodeId)).reverse(),
     listNotes: async (subjectId) => ((await db()).notes ?? []).filter((n) => n.subjectId === subjectId && n.userId === MOCK_USER_ID),
     addNote: ({ subjectId, nodeId, markdown, anchor, mediaPaths, color, place }) =>
       write((d) => {

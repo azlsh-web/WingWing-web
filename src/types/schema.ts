@@ -346,9 +346,9 @@ export type TextMark = {
   createdAt: IsoDateTime;
 };
 
-/** 내 화면 글: 남의 과목 글을 나만 고쳐 본다 (user_text_edits). 사용자 기록이라 콘텐츠(리비전)와 섞지 않는다.
+/** 내 화면 글: 누구 과목이든 글을 나만 고쳐 본다 (user_text_edits). 사용자 기록이라 콘텐츠(리비전)와 섞지 않는다.
  *  블록 글(blockId → markdown) 또는 목차 이름(nodeId → label) 중 하나. 원래 글이 바뀌어도 내 것이 그대로 보인다.
- *  과목 주인은 ✏️로 공식 글(리비전)을 고치고 이 표를 쓰지 않는다 */
+ *  과목 주인의 ✏️도 같다 (2026-12-02) — 공식 글은 🪄 반영으로만 바뀐다 */
 export type TextEdit = {
   id: Id;
   userId: Id;
@@ -358,6 +358,8 @@ export type TextEdit = {
   text: string;
   updatedAt: IsoDateTime;
 };
+/** ✏️ 내 버전 하나 (user_text_edit_versions): 저장할 때마다 DB가 쌓는다. 한 자리에 최근 100개, 나만 본다 */
+export type TextEditVersion = { id: Id; blockId?: Id; nodeId?: Id; text: string; createdAt: IsoDateTime };
 /** 고칠 자리 하나 */
 export type TextEditTarget = { blockId: Id; nodeId?: never } | { nodeId: Id; blockId?: never };
 
