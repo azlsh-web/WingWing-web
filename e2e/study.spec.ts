@@ -145,8 +145,8 @@ test('목차 버튼으로 열고 닫거나 왼쪽 도구를 골라도 PC 개념�
   const reading = page.locator('main.col-2 .read');
   const toolBar = rail(page);
   const toggle = toolBar.getByRole('button', { name: '목차' });
-  // PC: 🏠 펜툴(5) 개념 · 문제집 … ☰ ⚙ = 10 / 폰: 늘 4칸 ☰ · 개념 · 문제집 · 펜 (필터는 오른쪽 아래 떠 있는 자리)
-  await expect(toolBar.getByRole('button')).toHaveCount(isMobile ? 4 : 10);
+  // PC: 🏠 펜툴(5) 개념 · 문제집 · 집중모드 … ☰ ⚙ = 11 / 폰: 늘 5칸 ☰ · 개념 · 문제집 · 집중모드 · 펜 (필터는 오른쪽 아래 떠 있는 자리)
+  await expect(toolBar.getByRole('button')).toHaveCount(isMobile ? 5 : 11);
   await expect(toolBar.locator('button[data-tour="notes"]')).toHaveCount(1);
   await expect(viewToggle(page).locator('img')).toHaveAttribute('src', '/icons/view-workbook.png');
   await expect(viewToggle(page)).toHaveAttribute('aria-pressed', 'false');
@@ -250,7 +250,7 @@ test('설정: PC는 오른쪽 아래 단추가 같은 자리에 남고, 폰은 �
   const corner = page.locator('.float-corner');
   await expect(corner.getByRole('group', { name: '문제 유형' })).toHaveCount(0);
   await expect(corner.locator('.rail-filter')).toHaveCount(1);
-  if (isMobile) await expect(rail(page).getByRole('button')).toHaveCount(4);
+  if (isMobile) await expect(rail(page).getByRole('button')).toHaveCount(5);
 });
 
 test('OX 안 푼 문제를 문제집에서 바로 풀면 새로고침 뒤에도 안 푼 문제가 0으로 남는다', async ({ page }) => {

@@ -97,7 +97,7 @@
   .subject-skel .read { max-width: none; }
 }
 
-/* 폰 펜 말풍선 (2026-12-01): 아래 막대 펜 버튼 바로 위. 오른쪽 끝은 막대 오른쪽 16px에 맞추고, 꼬리는 펜 칸(막대 4칸 중 넷째) 가운데를 가리킨다.
+/* 폰 펜 말풍선 (2026-12-01): 아래 막대 펜 버튼 바로 위. 오른쪽 끝은 막대 오른쪽 16px에 맞추고, 꼬리는 펜 칸(막대 5칸 중 다섯째) 가운데를 가리킨다.
  * 말풍선이 열린 동안만 오른쪽 아래 떠 있는 버튼이 말풍선 높이만큼 올라간다 */
 @media (max-width: 760px) {
   .subject {
@@ -119,7 +119,7 @@
   /* 꼬리: 말풍선과 같은 바탕 · 테두리의 마름모 반쪽 */
   .phone-pen-pop::after {
     position: absolute;
-    left: calc(100% * 7 / 8);
+    left: calc(100% * 9 / 10);
     bottom: calc(var(--space-1) * -1 - 1px);
     z-index: 43;
     width: var(--space-3);

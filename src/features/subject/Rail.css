@@ -23,6 +23,8 @@
 }
 .rail-btn:hover, .rail-btn.on { background: var(--color-accent-soft); }
 .rail-btn.on { color: var(--color-accent); }
+.rail-focus { color: var(--color-text-muted); }
+.rail-focus:disabled { opacity: 0.35; cursor: default; }
 .rail-img { display: block; width: 26px; height: 26px; }
 
 body:has(.subject) .theme-live { clip-path: none; }

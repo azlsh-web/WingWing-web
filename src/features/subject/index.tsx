@@ -6,7 +6,7 @@ import { ancestorsOf, buildTree, computeMastery, currentExam, editedIds, findNod
 import { useAssetUrls, useData, useSubjectSnapshot, useTextEdits } from '../../data/DataProvider';
 import { isPetVoice, type Id, type PetVoice, type QuizFormat, type TreeNode } from '../../types/schema';
 import { Button, MathContext, TreeCheck } from '../../ui';
-import { MagicSkeleton, SubjectSkeleton } from './SubjectSkeleton';
+import { FocusSkeleton, MagicSkeleton, SubjectSkeleton } from './SubjectSkeleton';
 import { Workbook } from './quiz/Workbook';
 import { WorkbookFilter } from './quiz/WorkbookFilter';
 import { EMPTY_PICK, toWorkbookPick, WORKBOOK_FORMATS, WORKBOOK_RESULTS, workbookViewOf, type WorkbookPick, type WorkbookResult } from './quiz/workbookOrder';
@@ -22,11 +22,14 @@ import { useUploads } from './magic/uploads';
 import { SubjectViewContext, loadShowNotes, loadShowSources, loadTextScale, loadVoice, saveShowNotes, saveShowSources, saveTextScale, saveVoice } from './notes/view';
 import { SettingsButton, SettingsPanel } from './notes/PetMenu';
 import { getBgm, setBgm, setSoundSet } from './sound/audio';
-import { Rail } from './Rail';
+import { FocusRailButton, Rail } from './Rail';
 import { Cello } from './cello/Cello';
 import { loadCelloColor, saveCelloColor, type CelloColor } from './cello/celloFilm';
 import './subject.css';
 import './phone.css';
+
+// 집중모드는 켤 때만 받는다 (전용 데이터까지 첫 화면에 넣지 않게)
+const FocusMode = lazy(() => import('./focus/FocusMode'));
 
 /** 개념 옆 칸: 없음 / 내 문제 만들기(문제집 줄의 ＋). 문제는 문제집 카드에서 바로 푼다 */
 type Side = { kind: 'none' } | { kind: 'make'; format: QuizFormat | null; scopeIds: Id[] };
@@ -77,6 +80,9 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   // 글씨 크기: 기기마다 (폰은 크게, 노트북은 보통처럼)
   const [textScale, setTextScale] = useState(loadTextScale);
   const pickScale = (v: number) => { saveTextScale(v); setTextScale(v); };
+  // 집중모드: 개념 · 문제집과 따로 — 켜면 내용 칸 전체를 덮고, 끄면 보던 화면 그대로 (사용자 2026-12-03)
+  const [focus, setFocus] = useState(false);
+  const [focusCmd, setFocusCmd] = useState<{ id: Id | null; nonce: number }>({ id: null, nonce: 0 });
   const [cello, setCello] = useState(false);
   const [celloColor, setCelloColor] = useState(() => loadCelloColor(target.subjectId));
   const endCello = () => setCello(false);
@@ -247,7 +253,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const viewingWorkbook = !!notes && !workbookReview;
   const locationUnitId = viewingWorkbook ? workbookUnitId : activeUnitId;
   const presenceUnit = snap?.nodes.find((n) => n.id === locationUnitId)?.label;
-  const presenceView = viewingWorkbook ? '문제집' : '개념';
+  const presenceView = focus ? '집중모드' : viewingWorkbook ? '문제집' : '개념';
   useEffect(() => {
     if (snap) port.reportPresence({ subjectId: snap.subject.id, subjectName: snap.subject.name, nodeLabel: presenceUnit, view: presenceView });
   }, [port, snap, presenceUnit, presenceView]);
@@ -272,6 +278,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   // 목차: 문제집을 보는 중이면 문제집 안에서, 아니면 개념에서 그 자리로 옮긴다.
   function jump(id: Id | null) {
     if (phone || viewingWorkbook) closePanel('toc');
+    if (focus) { closePanel('toc'); setFocusCmd((previous) => ({ id, nonce: previous.nonce + 1 })); return; }
     // 양옆이면 두 칸 다 그 단원으로 (사용자 2026-12-02)
     if (dual && side.kind === 'none') {
       setWorkbookScroll((previous) => ({ unitId: id, align: 'start', nonce: previous.nonce + 1 }));
@@ -329,19 +336,19 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const conceptShown = !notes || twoUp || !!workbookReview;
   const lookId = workbookReview?.blockId ?? (twoUp ? lookBlockId : null);
   const shownBlockIds = lookId ? [lookId] : undefined;
-  const celloOn = cello && !split && (!notes || twoUp);
+  const celloOn = cello && !focus && !split && (!notes || twoUp);
   const blankUnits = celloOn ? scopeUnitIds : undefined;
 
-  const reading = !split && (!notes || twoUp) && tree.length > 0;
+  const reading = !split && !focus && (!notes || twoUp) && tree.length > 0;
   // 폰 ⚙ 설정은 목차 판 맨 위 줄(⌂ · ⚙)을 남긴 채 그 아래를 덮는다 — 그래서 설정 중에도 목차 판은 떠 있다
   const tocShown = tocOpen || (phone && settingsOpen);
   // 폰은 목차 · 설정이 내용 칸을 덮으니 펜툴 · 떠 있는 버튼을 모두 감춘다
-  const toolsShown = !split && (!phone || !tocShown);
+  const toolsShown = !split && !focus && (!phone || !tocShown);
   // 펜툴은 개념과 📒 문제집 어디서나 (2026-11-30). PC는 ⚙ 설정을 열어도 왼쪽 줄에 그대로 — 폰만 설정이 화면을 덮어 숨긴다
-  const penReady = reading || (!!notes && !split && tree.length > 0);
+  const penReady = reading || (!!notes && !split && !focus && tree.length > 0);
   const penShown = penReady && toolsShown;
 
-  const help = () => { closePanel('settings'); endCello(); exitNotes(); leave(); setTouring(true); };
+  const help = () => { closePanel('settings'); setFocus(false); endCello(); exitNotes(); leave(); setTouring(true); };
   // 📒 필터 결과 — 왼쪽 줄 숫자 · 필터 패널이 같이 쓴다 (목록은 방금 답한 문제를 더 남겨 따로 센다)
   const wbView = notes ? workbookViewOf(snap, readUnits, books, notes) : null;
   const pickWorkbook = (next: WorkbookPick) => {
@@ -378,6 +385,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
 
   // 문제집 버튼: 켜면 개념 옆에 문제집(양옆), 끄면 개념만. 하나만 켜져 있으면 그것은 끄지 않는다(빈 화면 방지)
   const toggleWorkbook = () => {
+    // 집중모드에서 누르면 원래 화면으로 — 문제집이 꺼져 있었으면 켠다
+    if (focus) { setFocus(false); setPanel(null); if (notes) return; }
     if (notes && !conceptOn) return;
     setPanel(null);
     if (notes) { exitNotes(); return; }
@@ -392,6 +401,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   };
   // 개념 버튼: 문제집이 켜져 있을 때만 끄고 켠다. 끄면 문제집만, 켜면 양옆
   const toggleConcept = () => {
+    if (focus) { setFocus(false); setPanel(null); if (conceptOn || !notes) return; }
     if (!notes) return;
     setPanel(null);
     if (conceptOn) {
@@ -402,6 +412,14 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     if (workbookReview) backToWorkbook();
     setConceptOn(true);
   };
+  const toggleFocus = () => {
+    setPanel(null);
+    if (focus) { setFocus(false); return; }
+    stopListen(); endCello(); leave();
+    if (workbookReview) backToWorkbook();
+    setFocus(true);
+  };
+  const focusButton = <FocusRailButton on={focus} disabled={tree.length === 0} onToggle={toggleFocus} />;
   // 필터: 문제집 칸 오른쪽 아래. 누르면 듣기처럼 그 자리 위로 카드가 열린다 (사용자 2026-12-02)
   const filterButton = notes && wbView && <button type="button" className={`listen-main rail-panel-btn rail-filter ${filterOpen ? 'on' : ''}`} onClick={() => togglePanel('filter')}
     aria-expanded={filterOpen} aria-label={`필터 · ${wbView.left.results}문제`} title={filterOpen ? '필터 닫기' : '필터: 문제집 → 유형 → 상태'}>
@@ -412,12 +430,12 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   </button>;
   // 개념 · 문제집 버튼: 켜진 것은 또렷하게, 꺼진 것은 흐리게 (글자 없이)
   const viewButtons = <>
-    <button type="button" className="study-view-toggle view-concept" aria-label="개념" aria-pressed={!notes || conceptOn}
-      title={!notes ? '개념' : conceptOn ? '개념 끄기' : '개념 켜기'} onClick={toggleConcept}>
+    <button type="button" className="study-view-toggle view-concept" aria-label="개념" aria-pressed={!focus && (!notes || conceptOn)}
+      title={focus || !notes ? '개념' : conceptOn ? '개념 끄기' : '개념 켜기'} onClick={toggleConcept}>
       <img src="/icons/view-concept.png" alt="" />
     </button>
-    <button type="button" data-tour="notes" className="study-view-toggle view-workbook" aria-label="문제집" aria-pressed={!!notes}
-      title={!notes ? '문제집 켜기' : conceptOn ? '문제집 끄기' : '문제집'} onClick={toggleWorkbook}>
+    <button type="button" data-tour="notes" className="study-view-toggle view-workbook" aria-label="문제집" aria-pressed={!focus && !!notes}
+      title={focus ? '문제집' : !notes ? '문제집 켜기' : conceptOn ? '문제집 끄기' : '문제집'} onClick={toggleWorkbook}>
       <img src="/icons/view-workbook.png" alt="" />
     </button>
   </>;
@@ -437,14 +455,15 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   </button>;
   // 왼쪽 줄: 🏠 · 펜툴 5개 · 개념 · 문제집 … 맨 아래 ☰ ⚙. 필터는 문제집 칸 오른쪽 아래 (사용자 2026-12-02)
   // 펜툴 위아래 선은 펜툴 테두리가 긋는다 — 따로 선을 더 넣으면 두 줄이 된다
-  // 폰 아래 막대: 4칸 ☰ · 개념 · 문제집 · 펜
+  // 폰 아래 막대: 5칸 ☰ · 개념 · 문제집 · 집중모드 · 펜
   const rail = <Rail tocOpen={tocShown} leading={phone ? undefined : homeButton}
     onToc={() => setPanel(tocShown ? null : 'toc')}
     tools={phone ? undefined : <>
       {penShown && <div ref={setPenHost} />}
       {viewButtons}
+      {focusButton}
     </>}
-    trailing={phone ? <>{viewButtons}{penButton}</> : settingsButton} />;
+    trailing={phone ? <>{viewButtons}{focusButton}{penButton}</> : settingsButton} />;
 
   const toc = tocShown && (
     <aside className="col col-1 col-scroll toc-open">
@@ -484,12 +503,12 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     <div className="subject"
       style={{ '--text-scale': textScale, ...(celloOn && { '--cello-ink': `var(--cello-${celloColor})`, '--cello-film': `var(--cello-${celloColor}-film)`, '--cello-edge': `var(--cello-${celloColor}-edge)` }) } as CSSProperties}>
       {rail}
-      {touring && !notes && tree.length > 0 && <SubjectTour onClose={() => setTouring(false)} />}
+      {touring && !notes && !focus && tree.length > 0 && <SubjectTour onClose={() => setTouring(false)} />}
 
       {/* dual = 개념 · 문제집 양옆(폰 위아래). */}
       <div className={`subject-grid mode-${mode}${twoUp ? ' dual' : ''}`}>
         {/* 개념은 늘 그대로 둔다 — 📒 목록을 보는 동안엔 그 밑에 감춰 두어(스크롤 자리 그대로) 나가면 읽던 곳 */}
-        <main ref={setConceptEl} data-tour="read" className={`col col-2 col-scroll ${conceptShown ? '' : 'under-notes'}`} inert={!conceptShown || undefined}>
+        <main ref={setConceptEl} data-tour="read" className={`col col-2 col-scroll ${conceptShown && !focus ? '' : 'under-notes'}`} inert={!conceptShown || focus || undefined}>
           {workbookReview && <div className="wb-back-bar">
             <Button size="small" variant="ghost" onClick={backToWorkbook}>
               <ArrowLeft size={15} aria-hidden /> 문제집으로
@@ -512,11 +531,14 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
           )}
         </main>
         {celloOn && <Cello pane={conceptEl} phone={phone} color={celloColor} onColor={pickCelloColor} onExit={endCello} />}
-        {notes && <section ref={setWorkbookPane} className={`col col-2 col-scroll notes-pane ${!notesList ? 'away' : ''}`} inert={!notesList || undefined} aria-label="문제집">
+        {notes && <section ref={setWorkbookPane} className={`col col-2 col-scroll notes-pane ${!notesList || focus ? 'away' : ''}`} inert={!notesList || focus || undefined} aria-label="문제집">
           <Workbook snap={snap} units={readUnits} title={snap.subject.name} me={me} books={books} pick={notes} urls={urls}
-            active={notesList} scrollCmd={workbookScroll} onActiveUnit={setWorkbookUnitId} onLook={reviewWorkbookConcept}
+            active={notesList && !focus} scrollCmd={workbookScroll} onActiveUnit={setWorkbookUnitId} onLook={reviewWorkbookConcept}
             onOpenFilter={() => setPanel('filter')} />
         </section>}
+        {focus && <Suspense fallback={<FocusSkeleton />}>
+          <FocusMode snap={snap} tree={scopeTree} units={readUnits} urls={urls} activeUnitId={locationUnitId ?? activeUnit?.id ?? null} command={focusCmd} celloColor={celloColor} />
+        </Suspense>}
         {/* 폰 펜 말풍선: 펜 버튼 바로 위, 꼬리가 펜 버튼을 가리킨다 */}
         {penBubble && <div className="phone-pen-pop" ref={setPenHost} />}
         {/* 칸마다 자기 오른쪽 아래에 자기 도구: 개념 = 듣기 · 셀로판지, 문제집 = 필터 (사용자 2026-12-02) */}

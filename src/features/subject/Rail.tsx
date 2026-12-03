@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { X } from 'lucide-react';
+import { Network, X } from 'lucide-react';
 import './Rail.css';
 
 /** 목차 아이콘: 점 + 굵은 막대 세 줄(가운데만 짧게). 글자색 한 가지로 칠한다 (사용자 2026-12-01) */
@@ -13,6 +13,15 @@ function TocIcon() {
       <rect x={6.5} y={10.7} width={11.2} height={2.6} rx={1.3} />
       <rect x={6.5} y={16.1} width={16.5} height={2.6} rx={1.3} />
     </svg>
+  );
+}
+
+/** 집중모드 켜고 끄기 — 마인드맵 전용 화면 */
+export function FocusRailButton({ on, disabled, onToggle }: { on: boolean; disabled?: boolean; onToggle: () => void }) {
+  return (
+    <button type="button" className={`rail-btn rail-focus${on ? ' on' : ''}`} aria-label="집중모드" aria-pressed={on} title={on ? '집중모드 끄기' : '집중모드'} disabled={disabled} onClick={onToggle}>
+      <Network size={22} aria-hidden />
+    </button>
   );
 }
 

@@ -1,0 +1,64 @@
+/**
+ * 집중모드 노드의 모양. 자동 변환(build.ts)과 전용 데이터 파일(data/*.ts · *.tsx)이 같은 모양을 쓴다.
+ * 글은 모두 한 줄 마크다운 — 셀로판지를 켜면 **굵게** · ==형광== 이 가려지고, 표의 값 · 흐름 단계는 통째로 가려진다.
+ */
+import type { ReactNode } from 'react';
+import type { Id } from '../../../types/schema';
+
+export type FocusDiagram =
+  /** 과목에 올린 그림 (Asset.key) */
+  | { kind: 'fig'; key: string; alt: string }
+  /** SVG 글자. 이미지로만 그려 스크립트가 돌지 않는다. 흰 종이 위에 놓인다 */
+  | { kind: 'svg'; svg: string; alt: string }
+  /** .tsx 파일에서 직접 그린 SVG — 테마 색 변수와 SvgBlank를 쓸 수 있다 */
+  | { kind: 'jsx'; node: ReactNode };
+
+export type FocusItem = { text: string; sub?: string[] };
+export type FocusRow = { label: string; values: string[] };
+
+export type FocusBody =
+  /** 왼쪽 도식 + 오른쪽 ①②③ */
+  | { layout: 'hier-svg'; items: FocusItem[] }
+  /** 2×2 교차표: 열 이름 둘, 줄 둘 */
+  | { layout: 'matrix'; cols: [string, string]; rows: [FocusRow, FocusRow]; items?: FocusItem[] }
+  /** 대조표: 대상(A · B …)마다 한 열 */
+  | { layout: 'compare'; /** 줄 이름 칸의 이름 */ corner?: string; targets: string[]; rows: FocusRow[]; items?: FocusItem[] }
+  /** 왼쪽 도식 + 단계 화살표. 흐름이 여럿일 수 있다 */
+  | { layout: 'flow-svg'; flows: string[][]; items?: FocusItem[] };
+
+type FocusCommon = {
+  title: string;
+  /** 제목 아래 한 줄 정의 */
+  summary?: string;
+  /** 개념들을 묶는 소주제 문장 */
+  topic?: string;
+  diagrams?: FocusDiagram[];
+  /** 표 이름 */
+  caption?: string;
+  /** 시험 함정 */
+  traps?: string[];
+  /** 펫쌤 브릿지 (노드 위쪽 토글) */
+  bridge?: string;
+  /** 개념 비유 (노드 아래쪽 토글). 없으면 펫쌤 설명을 쓴다 */
+  analogy?: string;
+  /** 위 모양에 안 들어가는 나머지 글 (코드 · 수식 · 문단) */
+  extra?: string;
+};
+
+export type FocusNode = FocusCommon & FocusBody & {
+  id: string;
+  /** 이 노드가 나타내는 개념 블록들 — 문제 N과 O · △ · X를 여기서 센다 */
+  blockIds: Id[];
+  flags?: string[];
+};
+
+/** 전용 데이터의 노드. concepts = 이 노드가 대신하는 개념 제목(굵은 첫 줄). 없으면 title과 같은 제목의 개념 */
+export type FocusNodeData = FocusCommon & FocusBody & { concepts?: string[] };
+/** 전용 데이터 파일 하나의 기본 내보내기: 단원 하나 또는 여럿 */
+export type FocusUnitData = {
+  /** 과목 이름 (사이트에 보이는 그대로) */
+  subject: string;
+  /** 단원 이름 전체 또는 번호("9.1.1") — 블록 id는 장을 다시 반영하면 바뀌어서 이름으로 찾는다 */
+  unit: string;
+  nodes: FocusNodeData[];
+};
