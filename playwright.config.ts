@@ -20,10 +20,19 @@ export default defineConfig({
     { name: 'PC', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } } },
     { name: '폰', use: { ...devices['Pixel 7'] } },
   ],
-  webServer: {
-    command: `npm run dev -- --host 127.0.0.1 --port ${PORT} --strictPort`,
-    url: `http://127.0.0.1:${PORT}`,
-    reuseExistingServer: !process.env.CI,
-    env: { VITE_DATA_SOURCE: 'mock' },
-  },
+  webServer: [
+    {
+      command: `npm run dev -- --host 127.0.0.1 --port ${PORT} --strictPort`,
+      url: `http://127.0.0.1:${PORT}`,
+      reuseExistingServer: !process.env.CI,
+      env: { VITE_DATA_SOURCE: 'mock' },
+    },
+    // 집중모드 스텝 검사(focus-steps): 생명과학이 든 목 데이터
+    {
+      command: `npm run dev -- --mode bio --host 127.0.0.1 --port ${PORT + 1} --strictPort`,
+      url: `http://127.0.0.1:${PORT + 1}`,
+      reuseExistingServer: !process.env.CI,
+      env: { VITE_DATA_SOURCE: 'mock' },
+    },
+  ],
 });

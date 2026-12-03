@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { unitsUnder } from '../../../core';
 import { unitsWithContent } from '../notes/content';
 import { bioFixture } from '../../../data/mock/bioFixture';
-import { assignQuizzes, buildChapterUnit, buildUnit, chapterOf } from './build';
+import { assignQuizzes, buildChapterUnit, buildUnit, chapterOf, stepCount } from './build';
 import { plain } from './chapter';
 import { focusChapters, focusData } from './data';
 
@@ -25,8 +25,8 @@ describe.each([7, 8, 9, 12, 13])('생명과학 %i장', (ch) => {
   const set = focusChapters.find((c) => c.chapter.chapter === ch)!;
   const source = set.chapter.sections.flatMap((s) => s.units).flatMap((u) => u.nodes);
   it('전용 노드가 빠짐없이 나오고, 모든 개념을 한 번씩 대신한다', () => {
-    expect(all.filter((n) => n.talk)).toHaveLength(source.length);
-    expect(all.filter((n) => !n.talk).map((n) => n.title)).toEqual([]);
+    expect(all.filter((n) => n.stepTalks)).toHaveLength(source.length);
+    expect(all.filter((n) => !n.stepTalks).map((n) => n.title)).toEqual([]);
     const ids = all.flatMap((n) => n.blockIds);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toHaveLength(blocks.length);
@@ -34,7 +34,8 @@ describe.each([7, 8, 9, 12, 13])('생명과학 %i장', (ch) => {
   });
   it('펫쌤 · 도형 또는 표 · 묶음 셋이 있다', () => {
     for (const n of all) {
-      expect(n.talk && n.next).toBeTruthy();
+      expect(n.stepTalks).toHaveLength(stepCount(n));
+      expect(n.stepTalks && n.next).toBeTruthy();
       expect(n.items).toHaveLength(3);
       expect(n.diagrams?.some((d) => d.kind === 'shapes') || n.layout === 'compare' || n.layout === 'matrix').toBe(true);
     }
@@ -48,7 +49,7 @@ describe.each([7, 8, 9, 12, 13])('생명과학 %i장', (ch) => {
 
 it('다른 과목은 같은 "9장"이어도 자동 변환', () => {
   const { all } = build(9, '물리학');
-  expect(all.some((n) => n.talk)).toBe(false);
+  expect(all.some((n) => n.stepTalks)).toBe(false);
   expect(all.length).toBe(106);
 });
 it('제목이 바뀐 개념은 전용 노드 뒤에 자동 변환으로 남는다', () => {
@@ -57,7 +58,7 @@ it('제목이 바뀐 개념은 전용 노드 뒤에 자동 변환으로 남는�
   f.revisions[first.id] = { ...f.revisions[first.id]!, markdown: '**내가 바꾼 제목** — 글' };
   const unit = unitsWithContent(f.tree.flatMap((t) => unitsUnder(t)), f.blocks, f.revisions)[0]!;
   const nodes = buildChapterUnit(unit, chapterOf(unit, f.nodes, '생명과학', focusChapters)!);
-  expect(nodes.filter((n) => !n.talk).map((n) => n.blockIds)).toEqual([[first.id]]);
+  expect(nodes.filter((n) => !n.stepTalks).map((n) => n.blockIds)).toEqual([[first.id]]);
 });
 it('묶인 문제는 여러 노드에, 못 찾는 참조는 무시, 안 묶인 문제는 단원에', () => {
   const { built, quizzes } = build(13);

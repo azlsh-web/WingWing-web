@@ -11,7 +11,10 @@ export type ChapterNode = {
   diagram: { viewBox: string; label: string; shapes: readonly FocusShape[] };
   figureKeys: readonly string[];
   quizIds: readonly string[];
-  nodeTalk: string;
+  /** 치탁 설명: 묶음 ①②③ 순서, 함정이 있으면 그다음 하나 더 */
+  stepTalks?: readonly string[];
+  /** 예전 대사(노드에 하나) — stepTalks를 채우기 전까지만 쓴다 */
+  nodeTalk?: string;
   bridgeToNext: string;
   trapTag?: string;
   table?: Grid;
@@ -65,7 +68,7 @@ export function chapterNode(n: ChapterNode, matched: FocusNode[], omitted: boole
     diagrams: [...(repeatsTable(n) ? [] : [{ kind: 'shapes' as const, ...n.diagram }]), ...figs.values()],
     traps: [...(n.trapTag ? [plain(n.trapTag.replace(/^⚠\s*/, ''))] : []), ...matched.flatMap((m) => m.traps ?? [])],
     // 치탁 대사만 **핵심어**를 쓰는 한 줄 마크다운
-    talk: n.nodeTalk,
+    stepTalks: n.stepTalks ?? Array.from({ length: n.groups.length + (n.trapTag || matched.some((m) => m.traps?.length) ? 1 : 0) }, () => n.nodeTalk ?? ''),
     next: n.bridgeToNext,
     out: out.length === matched.length && out.length ? '시험 제외' : out.length ? `시험 제외: ${out.map((m) => m.title).join(' · ')}` : omitted ? '수업에서 생략' : undefined,
   };

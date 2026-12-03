@@ -35,6 +35,7 @@ export default data;
 
 `chapter` · `sections` · `chapterIntro`가 있는 내보내기(`ch7` 등)는 장 데이터로 읽는다(`../chapter.ts`).
 - 노드의 `conceptKeys`를 `conceptTitles.ts`(뼈대의 ▸ 키 → 굵은 제목)로 바꿔 사이트 개념과 맞춘다. 뼈대 제목을 바꾸면 이 파일도 고친다(`chapter.test.ts`가 잡는다).
+- `stepTalks`는 칸마다 치탁 대사 하나(① · ② · ③, 함정이 있으면 하나 더). 2~3문장으로 이 칸의 결론이 왜 나오는지 말하고, 핵심어만 `**굵게**`(가리기 때 가려진다). `bridgeToNext`는 마지막 칸에서 다음 노드로 잇는 말. 아직 `stepTalks`가 없는 노드는 예전 `nodeTalk`를 모든 칸에서 보여 준다.
 - `quizIds`는 문제 id와 `hash:`만 쓴다. 나머지(`web:` · `textbook:` 등)는 출처 기록이고, 문제는 개념에 묶인 것으로 붙는다.
 - 글은 마크다운이 아닌 보통 글이다. 도형의 hex 색은 테마 색으로 바뀐다.
 - 로컬에서 보기: `npx vite --mode bio --port 5399` (목 데이터에 생명과학을 넣는다)

@@ -1,9 +1,8 @@
 /** 개념 노드 하나: 브릿지 → 제목 · 문제 → 모양(layout) → 함정 → 비유 */
-import { memo, useState, type ReactNode } from 'react';
+import { memo, useState, type MouseEvent, type ReactNode } from 'react';
 import { ArrowDown, Lightbulb, PawPrint, TriangleAlert } from 'lucide-react';
 import { Markdown } from '../../../ui';
 import { Blank, FocusText } from './blank';
-import { Chitak } from './Chitak';
 import { TRAP_SEP, type Tally } from './build';
 import { Diagram } from './Diagram';
 import { circled } from './text';
@@ -38,16 +37,18 @@ function Slot({ label, icon, text, resolve }: { label: string; icon: ReactNode; 
 /** 제목 · 표의 열과 줄 이름은 실마리라 가리지 않는다 */
 const Cue = ({ text }: { text: string }) => <span className="fm-text"><Markdown markdown={text} /></span>;
 
-/** 치탁이 먼저 보라고 한 ①②③ */
-const lookAt = (talk?: string) => { const m = talk && /[①②③]/.exec(talk); return m ? m[0].charCodeAt(0) - 0x2460 : -1; };
+/** 빈 곳을 눌렀을 때만 — 안의 가린 답 · 링크를 누른 것과 글을 끌어 고른 것은 뺀다 */
+const plainClick = (e: MouseEvent) => !(e.target instanceof Element && e.target.closest('button, a, [role="button"]')) && !window.getSelection()?.toString();
 
-function Items({ items, resolve, look = -1 }: { items?: FocusItem[]; resolve: Resolve; look?: number }) {
+type StepProps = { /** 지금 스텝 (-1 = 이 노드가 아님) */ step: number; /** 스텝이 있는 노드만 */ onStep?: (i: number) => void };
+
+function Items({ items, resolve, step, onStep }: { items?: FocusItem[]; resolve: Resolve } & StepProps) {
   if (!items?.length) return null;
   return (
     <ol className="fm-items">
       {items.map((item, i) => (
-        <li key={i} className={i === look ? 'is-look' : undefined}>
-          <span className="fm-item-no" aria-hidden>{circled(i)}</span>
+        <li key={i} className={onStep && 'fm-stepper'} data-step={onStep && i} aria-current={step === i ? 'step' : undefined} onClick={onStep && ((e) => { if (plainClick(e)) onStep(i); })}>
+          {onStep ? <button type="button" className="fm-item-no" aria-label={`${circled(i)} 설명 보기`} onClick={() => onStep(i)}>{circled(i)}</button> : <span className="fm-item-no" aria-hidden>{circled(i)}</span>}
           <div>
             {item.cue ? <b><Cue text={item.text} /></b> : <FocusText text={item.text} whole="auto" resolve={resolve} />}
             {item.sub && <ul className="fm-sub">{item.sub.map((s, k) => <li key={k}><FocusText text={s} whole="auto" resolve={resolve} /></li>)}</ul>}
@@ -76,11 +77,10 @@ function Table({ corner, head, rows, caption, kind, resolve }: { corner?: string
   );
 }
 
-function Body({ node, resolve }: { node: FocusNode; resolve: Resolve }) {
-  const look = lookAt(node.talk);
+function Body({ node, resolve, step, onStep }: { node: FocusNode; resolve: Resolve } & StepProps) {
   switch (node.layout) {
-    case 'matrix': return <><Table kind="matrix" corner={node.corner} head={node.cols} rows={node.rows} caption={node.caption} resolve={resolve} /><Items items={node.items} resolve={resolve} look={look} /></>;
-    case 'compare': return <><Table kind="compare" corner={node.corner} head={node.targets} rows={node.rows} caption={node.caption} resolve={resolve} /><Items items={node.items} resolve={resolve} look={look} /></>;
+    case 'matrix': return <><Table kind="matrix" corner={node.corner} head={node.cols} rows={node.rows} caption={node.caption} resolve={resolve} /><Items items={node.items} resolve={resolve} step={step} onStep={onStep} /></>;
+    case 'compare': return <><Table kind="compare" corner={node.corner} head={node.targets} rows={node.rows} caption={node.caption} resolve={resolve} /><Items items={node.items} resolve={resolve} step={step} onStep={onStep} /></>;
     case 'flow-svg': return <>
       {node.flows.map((steps, f) => (
         <ol key={f} className="fm-flow">
@@ -92,13 +92,13 @@ function Body({ node, resolve }: { node: FocusNode; resolve: Resolve }) {
           ))}
         </ol>
       ))}
-      <Items items={node.items} resolve={resolve} look={look} />
+      <Items items={node.items} resolve={resolve} step={step} onStep={onStep} />
     </>;
-    case 'hier-svg': return <Items items={node.items} resolve={resolve} look={look} />;
+    case 'hier-svg': return <Items items={node.items} resolve={resolve} step={step} onStep={onStep} />;
   }
 }
 
-export const FocusCard = memo(function FocusCard({ node, urls, myTraps, current, count, o, peek, x, onOpen, onNext }: {
+export const FocusCard = memo(function FocusCard({ node, urls, myTraps, current, count, o, peek, x, onOpen, step, onStep }: {
   node: FocusNode;
   urls: Map<string, string>;
   /** 내가 틀린 선지의 해설 (TRAP_SEP로 이은 글 — 같은 값이면 다시 그리지 않게) */
@@ -106,13 +106,16 @@ export const FocusCard = memo(function FocusCard({ node, urls, myTraps, current,
   current: boolean;
   count: number;
   onOpen: (id: string) => void;
-  /** 다음 노드로 (마지막이면 없음) */
-  onNext?: (id: string) => void;
+  /** 지금 스텝 (-1 = 다른 노드) */
+  step: number;
+  onStep: (id: string, i: number) => void;
 } & Tally) {
   const resolve = (key: string) => urls.get(key);
+  const pick = node.stepTalks ? (i: number) => onStep(node.id, i) : undefined;
+  const trapStep = node.items?.length ?? 0;
   const traps = [...(node.traps ?? []), ...(myTraps ? myTraps.split(TRAP_SEP) : [])];
   return (
-    <article className={`fm-card is-${node.layout}${node.diagrams?.some((d) => d.kind === 'shapes') ? ' has-shapes' : ''}${node.talk ? ' is-made' : ''}${current ? ' current' : ''}`} data-focus-id={node.id} tabIndex={-1}>
+    <article className={`fm-card is-${node.layout}${node.diagrams?.some((d) => d.kind === 'shapes') ? ' has-shapes' : ''}${node.stepTalks ? ' is-made' : ''}${step >= 0 ? ' is-active' : ''}${current ? ' current' : ''}`} data-focus-id={node.id}>
       <Slot label="브릿지" icon={<PawPrint size={14} aria-hidden />} text={node.bridge} resolve={resolve} />
       {node.topic && <div className="fm-topic"><Cue text={node.topic} /></div>}
       <header className="fm-card-head">
@@ -120,21 +123,19 @@ export const FocusCard = memo(function FocusCard({ node, urls, myTraps, current,
         {node.out && <span className="fm-out" role="img" title={node.out} aria-label={node.out}>⊘</span>}
         <QuizButton id={node.id} count={count} o={o} peek={peek} x={x} onOpen={onOpen} />
       </header>
-      {node.talk && <Chitak text={node.talk} />}
       {node.summary && <div className="fm-summary"><FocusText text={node.summary} resolve={resolve} /></div>}
       <div className="fm-body">
         <Diagram node={node} urls={urls} />
         <div className="fm-main">
-          <Body node={node} resolve={resolve} />
+          <Body node={node} resolve={resolve} step={step} onStep={pick} />
           {node.extra && <Blank block><div className="fm-extra"><Markdown markdown={node.extra} resolveAsset={resolve} /></div></Blank>}
-          {traps.length > 0 && <aside className="fm-trap" aria-label="시험 함정">
-            <TriangleAlert size={16} aria-hidden />
-            <div>{node.talk && <b>스톱! 여기 낚시 포인트.</b>}{traps.map((t, i) => <Markdown key={i} markdown={t} resolveAsset={resolve} />)}</div>
+          {traps.length > 0 && <aside className={`fm-trap${pick && node.traps?.length ? ' fm-stepper' : ''}`} aria-label="시험 함정" data-step={pick && trapStep} aria-current={step === trapStep && pick ? 'step' : undefined} onClick={pick && node.traps?.length ? (e) => { if (plainClick(e)) pick(trapStep); } : undefined}>
+            {pick && node.traps?.length ? <button type="button" className="fm-trap-no" aria-label="함정 설명 보기" onClick={() => pick(trapStep)}><TriangleAlert size={16} aria-hidden /></button> : <TriangleAlert size={16} aria-hidden />}
+            <div>{node.stepTalks && <b>스톱! 여기 낚시 포인트.</b>}{traps.map((t, i) => <Markdown key={i} markdown={t} resolveAsset={resolve} />)}</div>
           </aside>}
         </div>
       </div>
       <Slot label="비유" icon={<Lightbulb size={14} aria-hidden />} text={node.analogy} resolve={resolve} />
-      {node.next && <Chitak text={node.next} next={onNext && { label: '다음 개념으로', onClick: () => onNext(node.id) }} />}
     </article>
   );
 });

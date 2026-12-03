@@ -60,7 +60,8 @@ export type ChapterSources = Readonly<Record<string, ConceptSource>>;
 type NodeDraft = FocusLayout & {
   keys: string;
   title: string;
-  nodeTalk: string;
+  stepTalks?: readonly string[];
+  nodeTalk?: string;
   bridgeToNext: string;
   trapTag?: ExamTrap['trapTag'];
 };
@@ -72,7 +73,8 @@ export type FocusNode = FocusLayout & {
   figureKeys: readonly string[];
   /** 운영 UUID, 원고의 문제 해시, 교재·과제의 문항 번호. */
   quizIds: readonly QuizRef[];
-  nodeTalk: string;
+  stepTalks?: readonly string[];
+  nodeTalk?: string;
   bridgeToNext: string;
 } & (ExamTrap | { trap?: never; trapTag?: never });
 

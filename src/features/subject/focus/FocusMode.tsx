@@ -11,10 +11,11 @@ import type { CelloColor } from '../cello/celloFilm';
 import type { Unit } from '../notes/content';
 import '../quiz/Workbook.css';
 import { FocusHideContext } from './blankState';
-import { assignQuizzes, buildChapterUnit, buildUnit, chapterOf, tally, TRAP_SEP, trapOf } from './build';
+import { assignQuizzes, buildChapterUnit, buildUnit, chapterOf, stepCount, tally, TRAP_SEP, trapOf } from './build';
 import { Chitak } from './Chitak';
 import { focusChapters, focusData } from './data';
 import { FocusBar, type Place } from './FocusBar';
+import { FocusDock } from './FocusDock';
 import { FocusCard, QuizButton } from './FocusCard';
 import { QuizPanel } from './QuizPanel';
 import type { FocusNode } from './types';
@@ -56,7 +57,7 @@ export default function FocusMode({ snap, tree, units, urls, activeUnitId, comma
     const chapter = chapterOf(unit, snap.nodes, snap.subject.name, focusChapters);
     return { unit, chapter, nodes: chapter ? buildChapterUnit(unit, chapter) : buildUnit(unit, snap.subject.name, focusData) };
   }).filter((u) => u.nodes.length), [units, snap.nodes, snap.subject.name]);
-  const talks = useMemo(() => new Map(built.flatMap(({ chapter, nodes }) => (chapter && nodes.some((n) => n.talk) ? [[chapter.id, chapter.set.chapter] as const] : []))), [built]);
+  const talks = useMemo(() => new Map(built.flatMap(({ chapter, nodes }) => (chapter && nodes.some((n) => n.stepTalks) ? [[chapter.id, chapter.set.chapter] as const] : []))), [built]);
   const byUnit = useMemo(() => new Map(built.map((b) => [b.unit.node.id, b.nodes])), [built]);
   const quizMap = useMemo(() => assignQuizzes(built, snap.quizzes), [built, snap.quizzes]);
   const results = useMemo(() => {
@@ -88,31 +89,53 @@ export default function FocusMode({ snap, tree, units, urls, activeUnitId, comma
   const map = useRef<HTMLDivElement>(null);
 
   // 펼친 가지가 그려진 다음에 옮긴다
-  const [goal, setGoal] = useState<{ id: string; n: number; smooth?: boolean } | null>(() => (activeUnitId ? { id: activeUnitId, n: 0 } : null));
+  const [goal, setGoal] = useState<{ id: string; n: number; smooth?: boolean; step?: number } | null>(() => (activeUnitId ? { id: activeUnitId, n: 0 } : null));
   useEffect(() => {
     if (!goal) return;
     const el = canvas.current?.querySelector<HTMLElement>(`[data-focus-id="${CSS.escape(goal.id)}"]`);
     const smooth = goal.smooth && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    el?.scrollIntoView({ block: 'start', inline: 'nearest', behavior: smooth ? 'smooth' : 'auto' });
-    if (goal.smooth) el?.focus({ preventScroll: true });
+    const behavior = smooth ? 'smooth' : 'auto';
+    const part = goal.step === undefined ? null : el?.querySelector(`[data-step="${goal.step}"]`);
+    if (!el || !part) { el?.scrollIntoView({ block: 'start', inline: 'nearest', behavior }); return; }
+    // 카드 머리를 위에 맞추되 지금 스텝이 화면에 다 들어와야 한다. 같은 노드 안이면 안 보일 때만 움직인다
+    const view = canvas.current!.getBoundingClientRect(), gap = 12;
+    const card = el.getBoundingClientRect(), box = part.getBoundingClientRect();
+    const seen = box.top >= view.top + gap && box.bottom <= view.bottom - gap;
+    if (seen && goal.step !== 0) return;
+    const head = card.top - view.top - gap;
+    const fits = box.bottom - head <= view.bottom - gap;
+    canvas.current!.scrollBy({ top: fits && goal.step === 0 ? head : box.top < view.top + gap || box.height > view.height - 2 * gap ? box.top - view.top - gap : box.bottom - view.bottom + gap, behavior });
   }, [goal]);
-  const reveal = useCallback((targetId: string, branchId: Id, smooth = false) => {
+  const reveal = useCallback((targetId: string, branchId: Id, smooth = false, toStep?: number) => {
     const path = pathOf(branchId);
     setCollapsed((prev) => ([...path].some((id) => prev.has(id)) ? new Set([...prev].filter((id) => !path.has(id))) : prev));
-    setGoal((prev) => ({ id: targetId, n: (prev?.n ?? 0) + 1, smooth }));
+    setGoal((prev) => ({ id: targetId, n: (prev?.n ?? 0) + 1, smooth, step: toStep }));
   }, [pathOf]);
-  // 다음 개념으로: 장이 바뀌어도 이어진다. 접힌 가지는 펼친다
-  const order = useMemo(() => built.flatMap(({ unit, nodes }) => nodes.map((n) => ({ id: n.id, unitId: unit.node.id }))), [built]);
-  const goNext = useCallback((id: string) => {
-    const next = order[order.findIndex((o) => o.id === id) + 1];
-    if (next) reveal(next.id, next.unitId, true);
+  // 다음 →: ① → ② → ③ → 함정 → 다음 노드의 ①. 장이 바뀌어도 이어지고, 접힌 가지는 펼친다
+  const order = useMemo(() => built.flatMap(({ unit, nodes }) => nodes.map((n) => ({ id: n.id, unitId: unit.node.id, node: n, steps: stepCount(n) }))), [built]);
+  // 전용 데이터가 하나도 없는 과목은 치탁 없이 예전 그대로
+  const guided = talks.size > 0;
+  const [step, setStep] = useState(() => ({ id: (order.find((o) => o.unitId === activeUnitId) ?? order[0])?.id ?? '', i: 0 }));
+  const atOrder = Math.max(0, order.findIndex((o) => o.id === step.id));
+  const now = order[atOrder];
+  const goStep = useCallback((id: string, i: number) => {
+    const to = order.find((o) => o.id === id);
+    if (!to) return;
+    setStep({ id, i });
+    reveal(id, to.unitId, true, i);
   }, [order, reveal]);
+  const goNode = (by: 1 | -1) => { const to = order[atOrder + by]; return to && (() => goStep(to.id, by > 0 ? 0 : to.steps - 1)); };
+  const stepI = now ? Math.min(step.i, now.steps - 1) : 0;
+  const onNext = now && stepI + 1 < now.steps ? () => goStep(now.id, stepI + 1) : goNode(1);
+  const onPrev = now && stepI > 0 ? () => goStep(now.id, stepI - 1) : goNode(-1);
+  // 목차 · 위쪽 줄로 옮기면 그 가지의 첫 노드부터
+  const startAt = (branchId: Id) => { const first = order.find((o) => o.unitId === branchId || pathOf(o.unitId).has(branchId)); if (first) setStep({ id: first.id, i: 0 }); };
   const lastId = order.at(-1)?.id;
   // 목차에서 고르면 그 가지를 펼쳐 옮긴다
   const [seen, setSeen] = useState(command.nonce);
   if (seen !== command.nonce) {
     setSeen(command.nonce);
-    if (command.id) reveal(command.id, command.id);
+    if (command.id) { reveal(command.id, command.id); startAt(command.id); }
     else setGoal((prev) => ({ id: 'root', n: (prev?.n ?? 0) + 1 }));
   }
 
@@ -235,7 +258,7 @@ export default function FocusMode({ snap, tree, units, urls, activeUnitId, comma
     return { count: quizzes.length, ...tally(quizzes, results) };
   };
   const trapsOf = (key: string) => [...new Set((quizMap.get(key) ?? []).flatMap((q) => (results.get(q.id) === 'x' ? trapOf(q, snap.attempts) ?? [] : [])))].slice(0, 2).join(TRAP_SEP);
-  const card = (n: FocusNode) => <FocusCard key={n.id} node={n} urls={urls} myTraps={trapsOf(n.id)} current={drawerKey === n.id} {...marksOf(n.id)} onOpen={openQuiz} onNext={n.id === lastId ? undefined : goNext} />;
+  const card = (n: FocusNode) => <FocusCard key={n.id} node={n} urls={urls} myTraps={trapsOf(n.id)} current={drawerKey === n.id} {...marksOf(n.id)} onOpen={openQuiz} step={guided && now?.id === n.id ? stepI : -1} onStep={goStep} />;
 
   // 위쪽 줄의 현재 위치: 스크롤 상자 맨 위를 지난 마지막 장 · 단원 이름
   const [place, setPlace] = useState<Id | null>(activeUnitId);
@@ -294,7 +317,7 @@ export default function FocusMode({ snap, tree, units, urls, activeUnitId, comma
         {open && (nodes ? <div className="fm-cards">{nodes.map(card)}</div> : <ul className="fm-children">
           {talk && <li className="fm-talk"><Chitak text={talk.chapterIntro} /></li>}
           {n.children.filter(hasContent).map((c) => branch(c, depth + 1))}
-          {talk && <li className="fm-talk"><Chitak text={talk.chapterOutro} next={chapterEnd && chapterEnd !== lastId ? { label: '다음 장으로', onClick: () => goNext(chapterEnd) } : undefined} /></li>}
+          {talk && <li className="fm-talk"><Chitak text={talk.chapterOutro} next={chapterEnd && chapterEnd !== lastId ? { label: '다음 장으로', onClick: () => { const to = order[order.findIndex((o) => o.id === chapterEnd) + 1]; if (to) goStep(to.id, 0); } } : undefined} /></li>}
         </ul>)}
       </li>
     );
@@ -305,7 +328,7 @@ export default function FocusMode({ snap, tree, units, urls, activeUnitId, comma
       <section className="fm" aria-label="집중모드"
         style={{ '--fm-ink': `var(--cello-${celloColor})`, '--fm-film': `var(--cello-${celloColor}-film)`, '--fm-edge': `var(--cello-${celloColor}-edge)` } as CSSProperties}>
         <div className="fm-top">
-        <FocusBar chapters={[...chapters.values()].map((c) => c.place)} units={here?.units ?? []} chapter={here?.place} unit={placeUnit} tocOpen={tocOpen} onToc={onToc} onGo={(id) => reveal(id, id)} />
+        <FocusBar chapters={[...chapters.values()].map((c) => c.place)} units={here?.units ?? []} chapter={here?.place} unit={placeUnit} tocOpen={tocOpen} onToc={onToc} onGo={(id) => { reveal(id, id); startAt(id); }} />
         <div className="fm-tools" role="group" aria-label="집중모드 도구">
           <button type="button" className="fm-tool" disabled={!wrongIds.length} onClick={openWrong}>오답만 풀기</button>
           <button type="button" className={`fm-tool${hide ? ' on' : ''}`} aria-pressed={hide} onClick={() => { setRound(round + 1); setHide(!hide); }}>
@@ -319,11 +342,13 @@ export default function FocusMode({ snap, tree, units, urls, activeUnitId, comma
         </div>
         </div>
         <div className="fm-canvas" ref={canvas} tabIndex={0} role="region" aria-label="마인드맵">
-          <div className="fm-map" ref={map} style={{ zoom }}>
+          <div className={`fm-map${guided ? ' is-guided' : ''}`} ref={map} style={{ zoom }}>
             <h1 className="fm-root" data-focus-id="root">{snap.subject.name}</h1>
             <ul className="fm-children is-top">{tree.filter(hasContent).map((n) => branch(n, 0))}</ul>
           </div>
         </div>
+        {guided && now && <FocusDock stepKey={`${now.id}:${stepI}:${hide ? round : 0}`} title={now.node.title} talk={now.node.stepTalks?.[stepI]} bridge={stepI === now.steps - 1 ? now.node.next : undefined}
+          onPrev={onPrev} onNext={onNext} paused={!!drawer || tocOpen} />}
         {stop && <QuizPanel stopKey={stop.key} title={stop.title} quizzes={stop.quizzes} snap={snap} urls={urls}
           onPrev={at > 0 ? () => goStop(shownStops[at - 1]!) : undefined}
           onNext={at < shownStops.length - 1 ? () => goStop(shownStops[at + 1]!) : undefined}

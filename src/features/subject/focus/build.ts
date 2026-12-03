@@ -266,6 +266,9 @@ export function assignQuizzes(units: { unit: Unit; nodes: FocusNode[] }[], quizz
   return out;
 }
 
+/** 다음 →으로 밟는 스텝 수: 묶음마다 하나 + 함정. 자동 변환 노드는 통째로 한 스텝 */
+export const stepCount = (n: FocusNode) => (n.stepTalks ? (n.items?.length ?? 0) + (n.traps?.length ? 1 : 0) || 1 : 1);
+
 export type Tally = Record<SolveResult, number>;
 export function tally(quizzes: Quiz[], results: Map<Id, SolveResult>): Tally {
   const out: Tally = { o: 0, peek: 0, x: 0 };

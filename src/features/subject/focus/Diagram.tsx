@@ -106,7 +106,7 @@ function One({ diagram, urls }: { diagram: FocusDiagram; urls: Map<string, strin
 export function Diagram({ node, urls }: { node: FocusNode; urls: Map<string, string> }) {
   const shown = (node.diagrams ?? []).filter((d) => d.kind !== 'fig' || urls.get(d.key));
   const shapes = shown.filter((d) => d.kind === 'shapes');
-  if (shapes.length || node.talk) {
+  if (shapes.length || node.stepTalks) {
     const figs = shown.filter((d) => d.kind !== 'shapes');
     return <>
       {shapes.length > 0 && <div className="fm-diagram">{shapes.map((d, i) => <One key={i} diagram={d} urls={urls} />)}</div>}

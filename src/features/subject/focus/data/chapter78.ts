@@ -43,7 +43,8 @@ type FocusNodeContent = {
   groups: readonly [FocusGroup, FocusGroup, FocusGroup];
   diagram: FocusDiagram;
   figureKeys?: readonly FocusFigureKey[];
-  nodeTalk: string;
+  stepTalks?: readonly string[];
+  nodeTalk?: string;
   bridgeToNext: string;
 } & ({ trap?: never; trapTag?: never } | { trap: true; trapTag: `⚠ ${string}` }) & (
   | { layout: 'hier-svg' | 'flow-svg' }

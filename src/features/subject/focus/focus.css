@@ -1,6 +1,6 @@
 /* 집중모드: 내용 칸 전체를 쓰는 마인드맵 + 오른쪽 문제 드로어 */
 .subject-grid > .fm { grid-area: 1 / 1 / -1 / -1; }
-.fm { position: relative; isolation: isolate; display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; min-height: 0; overflow: hidden; }
+.fm { position: relative; isolation: isolate; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-width: 0; min-height: 0; overflow: hidden; }
 
 /* 도구 */
 .fm-top { display: flex; align-items: center; gap: var(--space-2); min-width: 0; padding: var(--space-1) var(--space-4); }
@@ -128,8 +128,33 @@
 .fm-chitak-bubble strong, .fm-chitak .fm-blank { color: var(--chitak-bolt); }
 .fm-next { display: inline-flex; flex: none; align-items: center; gap: var(--space-1); min-height: 36px; margin-left: auto; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-pill); background: var(--chitak-bolt); color: var(--chitak-bolt-ink); font: inherit; font-size: var(--text-sm); font-weight: 700; cursor: pointer; }
 .fm-next:hover { filter: brightness(1.08); }
-.fm-items > li.is-look { box-shadow: inset 3px 0 0 var(--chitak-bolt); }
-.fm-card:focus { outline: 2px solid var(--chitak-bolt); outline-offset: 1px; }
+
+/* 스텝: 지금 것만 밝게, 나머지는 흐리게 */
+.fm-stepper { cursor: pointer; transition: opacity 0.2s, box-shadow 0.2s; }
+button.fm-item-no, .fm-trap-no { align-self: start; padding: 0; border: 0; background: none; color: var(--color-select); font: inherit; font-weight: 700; cursor: pointer; }
+.fm-trap-no { margin-top: var(--space-1); color: var(--color-danger); }
+.fm-card.is-active .fm-stepper:not([aria-current]) { opacity: 0.45; }
+.fm-card.is-active .fm-stepper:not([aria-current]):hover { opacity: 0.8; }
+.fm-stepper[aria-current] { outline: 2px solid var(--chitak-bolt); background: color-mix(in srgb, var(--chitak-bolt) 14%, var(--color-surface)); box-shadow: var(--shadow-card); }
+.fm-trap.fm-stepper[aria-current] { background: var(--color-danger-soft); }
+.fm-map.is-guided .fm-card { transition: opacity 0.2s; }
+.fm-map.is-guided .fm-card:not(.is-active, .current) { opacity: 0.55; }
+.fm-map.is-guided .fm-card:not(.is-active):hover, .fm-map.is-guided .fm-card:focus-within { opacity: 1; }
+.fm-card.is-active { outline: 1px solid color-mix(in srgb, var(--chitak-bolt) 50%, transparent); }
+
+/* 아래 고정 줄. 버튼은 오른쪽 아래에서 움직이지 않는다 */
+.fm-dock { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-3); align-items: end; padding: var(--space-2) var(--space-4) var(--space-3); background: var(--chitak-bg); color: var(--chitak-text); border-top: 2px solid var(--chitak-bolt); }
+.fm-dock > img { align-self: center; border-radius: 50%; }
+.fm-dock-talk { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2); align-content: center; align-self: center; min-height: 5em; max-height: 34vh; max-width: 900px; overflow-y: auto; font-size: calc(var(--text-sm) * var(--text-scale, 1)); line-height: 1.6; }
+.fm-dock-talk > svg { margin-top: var(--space-1); }
+.fm-dock-talk p { margin: 0; word-break: keep-all; overflow-wrap: anywhere; }
+.fm-dock-talk strong, .fm-dock .fm-blank { color: var(--chitak-bolt); }
+.fm-dock .fm-blank strong { color: inherit; }
+.fm-dock-talk .fm-dock-bridge { margin-top: var(--space-1); opacity: 0.8; }
+.fm-dock-nav { display: flex; gap: var(--space-2); }
+.fm-dock-nav button { justify-content: center; min-width: 92px; min-height: 44px; }
+.fm-prev { display: inline-flex; align-items: center; gap: var(--space-1); padding: 0 var(--space-3); border: 0; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--chitak-text) 14%, transparent); color: inherit; font: inherit; font-size: var(--text-sm); font-weight: 700; cursor: pointer; }
+.fm-dock-nav button:disabled { opacity: 0.35; cursor: default; }
 
 /* 자동 변환 노드: 브릿지 · 비유 */
 .fm-slot { margin-top: var(--space-1); }
@@ -173,12 +198,16 @@
   .fm-drawer { width: 100%; }
 }
 @media (max-width: 760px) {
-  .fm-chitak > img { width: 36px; height: 36px; }
+  .fm-chitak > img, .fm-dock > img { width: 36px; height: 36px; }
+  .fm-dock { grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2); padding: var(--space-2) var(--space-3); }
+  .fm-dock-talk { height: 10.5em; max-height: none; }
+  .fm-dock-nav { grid-column: 1 / -1; }
+  .fm-dock-nav button { flex: 1; }
   .fm-branch > .fm-children, .fm-branch > .fm-cards { margin-left: var(--space-2); }
   .fm-branch > .fm-children::before, .fm-cards::before { left: calc(var(--space-1) * -1); }
   .fm-branch .fm-branch::before { left: calc(var(--space-1) * -1); width: var(--space-1); }
 }
 @media (prefers-reduced-motion: reduce) {
   .fm-drawer, .subject-grid > .col-1.toc-open.over-focus { animation: none; }
-  .fm-label-btn svg { transition: none; }
+  .fm-label-btn svg, .fm-stepper, .fm-map.is-guided .fm-card { transition: none; }
 }
