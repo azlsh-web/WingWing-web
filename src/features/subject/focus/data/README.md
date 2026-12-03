@@ -31,6 +31,16 @@ const data: FocusUnitData[] = [
 export default data;
 ```
 
+## 장 모양 (생명과학 7 · 8 · 9 · 12 · 13장)
+
+`chapter` · `sections` · `chapterIntro`가 있는 내보내기(`ch7` 등)는 장 데이터로 읽는다(`../chapter.ts`).
+- 노드의 `conceptKeys`를 `conceptTitles.ts`(뼈대의 ▸ 키 → 굵은 제목)로 바꿔 사이트 개념과 맞춘다. 뼈대 제목을 바꾸면 이 파일도 고친다(`chapter.test.ts`가 잡는다).
+- `quizIds`는 문제 id와 `hash:`만 쓴다. 나머지(`web:` · `textbook:` 등)는 출처 기록이고, 문제는 개념에 묶인 것으로 붙는다.
+- 글은 마크다운이 아닌 보통 글이다. 도형의 hex 색은 테마 색으로 바뀐다.
+- 로컬에서 보기: `npx vite --mode bio --port 5399` (목 데이터에 생명과학을 넣는다)
+
+## 쓰는 법
+
 - 글은 한 줄 마크다운. 셀로판지를 켜면 `**굵게**` · `==형광==`(표의 값 · 흐름 단계는 통째로)이 가려진다.
 - `svg` 글자는 이미지로만 그려서 스크립트가 돌지 않고, 안의 글자는 가려지지 않는다. 가리려면 `.tsx`에서 `{ kind: 'jsx', node: <svg>…</svg> }`와 `SvgBlank`(`../blank`)를 쓴다.
 - 이 파일은 사이트 JS에 들어가 로그인 없이도 받을 수 있다. 교재 문장 · 그림을 그대로 옮기지 않는다.

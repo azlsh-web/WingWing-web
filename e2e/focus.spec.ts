@@ -13,7 +13,8 @@ async function openFocus(page: Page) {
   await page.getByRole('button', { name: '학습 시작' }).first().click();
   await page.getByRole('button', { name: '집중모드', exact: true }).click();
   const focus = page.getByRole('region', { name: '집중모드', exact: true });
-  await expect(focus).toBeVisible();
+  // 개발 서버가 집중모드 코드를 처음 변환할 때는 5초를 넘긴다
+  await expect(focus).toBeVisible({ timeout: 20_000 });
   return focus;
 }
 const rail = (page: Page, name: string) => page.getByRole('navigation', { name: '학습 도구' }).getByRole('button', { name, exact: true });

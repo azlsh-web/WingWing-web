@@ -1,7 +1,8 @@
 /** 지금 과목의 개념 글 → 집중모드 노드. 전용 데이터가 있는 단원은 그것을 먼저 쓴다 */
-import { learningFlags, quizBlockIds, type Item } from '../../../core';
-import type { Id, Quiz, QuizAttempt, SolveResult } from '../../../types/schema';
+import { ancestorsOf, learningFlags, quizBlockIds, type Item } from '../../../core';
+import type { TreeNodeRow, Id, Quiz, QuizAttempt, SolveResult } from '../../../types/schema';
 import type { Unit } from '../notes/content';
+import { chapterNode, type ChapterNode, type FocusChapterSet } from './chapter';
 import { splitOutside } from './text';
 import type { FocusBody, FocusDiagram, FocusItem, FocusNode, FocusRow, FocusUnitData } from './types';
 
@@ -24,7 +25,7 @@ function tableBody(t: Table): FocusBody {
   const targets = t.head.slice(1);
   const rows: FocusRow[] = t.rows.map((r) => ({ label: r[0] ?? '', values: targets.map((_, i) => r[i + 1] ?? '') }));
   if (!t.head[0] && targets.length === 2 && rows.length === 2) {
-    return { layout: 'matrix', cols: [targets[0]!, targets[1]!], rows: [rows[0]!, rows[1]!] };
+    return { layout: 'matrix', cols: targets, rows };
   }
   return { layout: 'compare', corner: t.head[0] || undefined, targets, rows };
 }
@@ -169,7 +170,7 @@ function autoNode(item: Item, unit: Unit, first: boolean): FocusNode {
     diagrams: [...media, ...p.diagrams],
     caption: p.caption,
     extra: p.extra,
-    flags: p.flags,
+    out: p.flags.includes('시험 제외') ? '시험 제외' : undefined,
     traps,
     bridge: first ? unit.bridge?.markdown : undefined,
     analogy: note('explain').map((s) => s.rev.markdown).join('\n\n') || undefined,
@@ -180,6 +181,38 @@ const unitMatches = (data: FocusUnitData, label: string) => {
   const want = norm(data.unit), have = norm(label);
   return have === want || have.startsWith(`${want} `);
 };
+
+export type ChapterOf = { id: Id; set: FocusChapterSet };
+/** 단원이 들어 있는 장("7장 …")과 그 장의 전용 데이터 */
+export function chapterOf(unit: Unit, nodes: TreeNodeRow[], subject: string, sets: FocusChapterSet[]): ChapterOf | undefined {
+  for (const n of [unit.node, ...ancestorsOf(nodes, unit.node.id)]) {
+    const no = /^(\d+)장(\s|$)/.exec(n.label.trim())?.[1];
+    const set = no && sets.find((s) => norm(s.subject) === norm(subject) && s.chapter.chapter === Number(no));
+    if (set) return { id: n.id, set };
+  }
+  return undefined;
+}
+
+/** 장 데이터를 개념 제목으로 맞춘다. 단원 이름은 사이트와 달라서 보지 않는다. 못 맞춘 개념은 자동 변환으로 뒤에 */
+export function buildChapterUnit(unit: Unit, { set }: ChapterOf): FocusNode[] {
+  const auto = unit.blocks.items.map((item, i) => autoNode(item, unit, i === 0));
+  const byTitle = new Map<string, FocusNode>();
+  for (const a of auto) if (!byTitle.has(norm(a.title))) byTitle.set(norm(a.title), a);
+  const used = new Set<string>();
+  const matchedOf = (n: ChapterNode) => n.conceptKeys.flatMap((key) => {
+    const hit = byTitle.get(norm(set.titles[key] ?? ''));
+    return hit && !used.has(hit.id) ? [hit] : [];
+  });
+  const made = set.chapter.sections.flatMap((s) => s.units).flatMap((u) => u.nodes.flatMap((n) => {
+    const matched = matchedOf(n);
+    if (!matched.length) return [];
+    matched.forEach((a) => used.add(a.id));
+    // 한 장 데이터를 같은 과목의 두 단원이 나눠 쓰면 id가 겹친다
+    return [{ ...chapterNode(n, matched, !!u.omittedInClass), id: `${unit.node.id}:${n.id}` }];
+  }));
+  if (!made.length) return auto;
+  return [...made, ...auto.filter((a) => !used.has(a.id)).map((a) => ({ ...a, bridge: undefined }))];
+}
 
 /** 단원 하나의 노드들. 전용 데이터가 대신하지 않은 개념은 자동 변환으로 뒤에 남긴다 */
 export function buildUnit(unit: Unit, subject: string, all: FocusUnitData[]): FocusNode[] {
@@ -198,7 +231,7 @@ export function buildUnit(unit: Unit, subject: string, all: FocusUnitData[]): Fo
       ...node,
       id: `${unit.node.id}:${i}`,
       blockIds: matched.flatMap((a) => a.blockIds),
-      flags: [...new Set(matched.flatMap((a) => a.flags ?? []))],
+      out: matched.find((a) => a.out)?.out,
       bridge: inherit('bridge') ?? (i === 0 ? unit.bridge?.markdown : undefined),
       analogy: inherit('analogy'),
       traps: node.traps ?? matched.flatMap((a) => a.traps ?? []),
@@ -209,18 +242,25 @@ export function buildUnit(unit: Unit, subject: string, all: FocusUnitData[]): Fo
   return [...made, ...left];
 }
 
-/** 문제를 노드에 나눈다. 개념에 안 묶인 문제(옛 문제 · 단원 전체)는 단원 id 아래 */
+/** 문제를 노드에 나눈다. 전용 데이터가 묶은 문제는 여러 노드에 나올 수 있고, 아무 데도 안 묶인 문제(옛 문제 · 단원 전체)는 단원 id 아래 */
 export function assignQuizzes(units: { unit: Unit; nodes: FocusNode[] }[], quizzes: Quiz[]): Map<string, Quiz[]> {
   const byUnit = new Map<Id, Quiz[]>();
-  for (const q of quizzes) if (!q.retired) byUnit.set(q.nodeId, [...(byUnit.get(q.nodeId) ?? []), q]);
+  const byRef = new Map<string, Quiz[]>();
+  const push = (map: Map<string, Quiz[]>, key: string, q: Quiz) => { const list = map.get(key); if (list) list.push(q); else map.set(key, [q]); };
+  for (const q of quizzes) if (!q.retired) { push(byUnit, q.nodeId, q); push(byRef, q.id, q); push(byRef, `hash:${q.contentHash}`, q); }
   const out = new Map<string, Quiz[]>();
+  const placed = new Set<Id>();
+  const all = units.flatMap((u) => u.nodes);
+  for (const n of all) for (const ref of n.quizRefs ?? []) for (const q of byRef.get(ref) ?? []) {
+    if (!out.get(n.id)?.includes(q)) push(out, n.id, q);
+    placed.add(q.id);
+  }
   for (const { unit, nodes } of units) {
     const blocks = unit.blocks.items.map((i) => i.block);
     const owner = new Map(nodes.flatMap((n) => n.blockIds.map((id) => [id, n.id] as const)));
     for (const q of byUnit.get(unit.node.id) ?? []) {
-      const key = quizBlockIds(q, blocks).map((id) => owner.get(id)).find(Boolean) ?? unit.node.id;
-      const list = out.get(key);
-      if (list) list.push(q); else out.set(key, [q]);
+      const key = quizBlockIds(q, blocks).map((id) => owner.get(id)).find(Boolean) ?? (placed.has(q.id) ? undefined : unit.node.id);
+      if (key && !out.get(key)?.includes(q)) push(out, key, q);
     }
   }
   return out;

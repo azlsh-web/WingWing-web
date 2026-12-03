@@ -3,7 +3,7 @@
  * 개념 · 문제집 화면과 따로 움직인다(index.tsx는 켜고 끄기만).
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { ChevronRight, Maximize, Minus, Plus } from 'lucide-react';
+import { ChevronRight, Maximize, Minus, PawPrint, Plus } from 'lucide-react';
 import { ancestorsOf, lastResult } from '../../../core';
 import type { Id, Quiz, SolveResult, SubjectSnapshot, TreeNode } from '../../../types/schema';
 import { NodeLabel } from '../../../ui';
@@ -11,9 +11,10 @@ import type { CelloColor } from '../cello/celloFilm';
 import type { Unit } from '../notes/content';
 import '../quiz/Workbook.css';
 import { FocusHideContext } from './blankState';
-import { assignQuizzes, buildUnit, tally, TRAP_SEP, trapOf } from './build';
-import { focusData } from './data';
-import { FocusCard, QuizButton } from './FocusCard';
+import { assignQuizzes, buildChapterUnit, buildUnit, chapterOf, tally, TRAP_SEP, trapOf } from './build';
+import { plain } from './chapter';
+import { focusChapters, focusData } from './data';
+import { FocusCard, QuizButton, Slot } from './FocusCard';
 import { QuizPanel } from './QuizPanel';
 import type { FocusNode } from './types';
 import './focus.css';
@@ -46,7 +47,11 @@ export default function FocusMode({ snap, tree, units, urls, activeUnitId, comma
   command: FocusCommand;
   celloColor: CelloColor;
 }) {
-  const built = useMemo(() => units.map((unit) => ({ unit, nodes: buildUnit(unit, snap.subject.name, focusData) })).filter((u) => u.nodes.length), [units, snap.subject.name]);
+  const built = useMemo(() => units.map((unit) => {
+    const chapter = chapterOf(unit, snap.nodes, snap.subject.name, focusChapters);
+    return { unit, chapter, nodes: chapter ? buildChapterUnit(unit, chapter) : buildUnit(unit, snap.subject.name, focusData) };
+  }).filter((u) => u.nodes.length), [units, snap.nodes, snap.subject.name]);
+  const talks = useMemo(() => new Map(built.flatMap(({ chapter, nodes }) => (chapter && nodes.some((n) => n.talk) ? [[chapter.id, chapter.set.chapter] as const] : []))), [built]);
   const byUnit = useMemo(() => new Map(built.map((b) => [b.unit.node.id, b.nodes])), [built]);
   const quizMap = useMemo(() => assignQuizzes(built, snap.quizzes), [built, snap.quizzes]);
   const results = useMemo(() => {
@@ -60,7 +65,7 @@ export default function FocusMode({ snap, tree, units, urls, activeUnitId, comma
     ...nodes.map((n) => ({ key: n.id, title: n.title, unitId: unit.node.id, quizzes: quizMap.get(n.id) ?? [] })),
     { key: unit.node.id, title: unit.node.label, unitId: unit.node.id, quizzes: quizMap.get(unit.node.id) ?? [] },
   ].filter((s) => s.quizzes.length)), [built, quizMap]);
-  const wrongIds = useMemo(() => stops.flatMap((s) => s.quizzes).filter((q) => results.get(q.id) === 'x').map((q) => q.id), [stops, results]);
+  const wrongIds = useMemo(() => [...new Set(stops.flatMap((s) => s.quizzes).filter((q) => results.get(q.id) === 'x').map((q) => q.id))], [stops, results]);
 
   const pathOf = useCallback((id: Id) => new Set([id, ...ancestorsOf(snap.nodes, id).map((n) => n.id)]), [snap.nodes]);
   const [collapsed, setCollapsed] = useState(() => {
@@ -98,7 +103,10 @@ export default function FocusMode({ snap, tree, units, urls, activeUnitId, comma
 
   const shownStops = useMemo(() => {
     const wrong = drawer?.wrong;
-    return wrong ? stops.map((s) => ({ ...s, quizzes: s.quizzes.filter((q) => wrong.has(q.id)) })).filter((s) => s.quizzes.length) : stops;
+    if (!wrong) return stops;
+    // 한 문제가 여러 개념에 묶여 있어도 오답은 한 번만
+    const left = new Set(wrong);
+    return stops.map((s) => ({ ...s, quizzes: s.quizzes.filter((q) => left.delete(q.id)) })).filter((s) => s.quizzes.length);
   }, [drawer?.wrong, stops]);
   const at = drawer ? shownStops.findIndex((s) => s.key === drawer.key) : -1;
   const stop = at < 0 ? undefined : shownStops[at];
@@ -218,6 +226,7 @@ export default function FocusMode({ snap, tree, units, urls, activeUnitId, comma
   const branch = (n: TreeNode, depth: number) => {
     const open = !collapsed.has(n.id);
     const nodes = byUnit.get(n.id);
+    const talk = talks.get(n.id);
     return (
       <li key={n.id} className={`fm-branch d${depth}${nodes ? ' is-unit' : ''}${open ? '' : ' is-closed'}`}>
         <div className="fm-label" data-focus-id={n.id}>
@@ -226,7 +235,11 @@ export default function FocusMode({ snap, tree, units, urls, activeUnitId, comma
           </button>
           {nodes && <QuizButton id={n.id} {...marksOf(n.id)} onOpen={openQuiz} />}
         </div>
-        {open && (nodes ? <div className="fm-cards">{nodes.map(card)}</div> : <ul className="fm-children">{n.children.filter(hasContent).map((c) => branch(c, depth + 1))}</ul>)}
+        {open && (nodes ? <div className="fm-cards">{nodes.map(card)}</div> : <ul className="fm-children">
+          {talk && <li className="fm-talk"><Slot label="시작하며" icon={<PawPrint size={14} aria-hidden />} text={plain(talk.chapterIntro)} /></li>}
+          {n.children.filter(hasContent).map((c) => branch(c, depth + 1))}
+          {talk && <li className="fm-talk"><Slot label="마치며" icon={<PawPrint size={14} aria-hidden />} text={plain(talk.chapterOutro)} /></li>}
+        </ul>)}
       </li>
     );
   };

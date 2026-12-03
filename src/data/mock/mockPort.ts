@@ -93,7 +93,19 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
   });
 
   let loaded: Promise<MockDb> | null = null;
-  const db = () => (loaded ??= store.get<MockDb>(DB_KEY).then((d) => (d ? upgrade(d) : fresh())));
+  const db = () => (loaded ??= store.get<MockDb>(DB_KEY).then(async (d) => {
+    if (d) return upgrade(d);
+    const first = fresh();
+    // 로컬에서 생명과학 집중모드를 보는 길: npx vite --mode bio. 배포 빌드에서는 이 줄이 통째로 빠진다
+    if (import.meta.env.MODE === 'bio' && first.subjects[0]) {
+      const { bioSubject } = await import('./bioFixture');
+      const subject = { ...first.subjects[0], id: '00000000-0000-4000-8000-100000000002', name: '생명과학' };
+      const bio = bioSubject(subject.id);
+      first.subjects.unshift(subject);
+      first.nodes.push(...bio.nodes); first.blocks.push(...bio.blocks); first.revisions.push(...bio.revisions); first.quizzes.push(...bio.quizzes);
+    }
+    return first;
+  }));
   const save = async () => store.set(DB_KEY, await db());
   const urlCache = new Map<Id, string>();
 

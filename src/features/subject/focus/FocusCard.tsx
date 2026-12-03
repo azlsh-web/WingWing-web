@@ -1,6 +1,6 @@
 /** 개념 노드 하나: 브릿지 → 제목 · 문제 → 모양(layout) → 함정 → 비유 */
 import { memo, useState, type ReactNode } from 'react';
-import { ArrowDown, Lightbulb, PawPrint, TriangleAlert } from 'lucide-react';
+import { ArrowDown, ArrowRight, Lightbulb, PawPrint, TriangleAlert } from 'lucide-react';
 import { Markdown } from '../../../ui';
 import { Blank, FocusText } from './blank';
 import { TRAP_SEP, type Tally } from './build';
@@ -23,7 +23,7 @@ export function QuizButton({ id, count, o, peek, x, onOpen }: { id: string; coun
 }
 
 /** 펫쌤 브릿지 · 비유: 눌러 여닫는 자리 */
-function Slot({ label, icon, text, resolve }: { label: string; icon: ReactNode; text?: string; resolve: Resolve }) {
+export function Slot({ label, icon, text, resolve }: { label: string; icon: ReactNode; text?: string; resolve?: Resolve }) {
   const [open, setOpen] = useState(false);
   if (!text) return null;
   return (
@@ -45,7 +45,7 @@ function Items({ items, resolve }: { items?: FocusItem[]; resolve: Resolve }) {
         <li key={i}>
           <span className="fm-item-no" aria-hidden>{circled(i)}</span>
           <div>
-            <FocusText text={item.text} whole="auto" resolve={resolve} />
+            {item.cue ? <b><Cue text={item.text} /></b> : <FocusText text={item.text} whole="auto" resolve={resolve} />}
             {item.sub && <ul className="fm-sub">{item.sub.map((s, k) => <li key={k}><FocusText text={s} whole="auto" resolve={resolve} /></li>)}</ul>}
           </div>
         </li>
@@ -74,7 +74,7 @@ function Table({ corner, head, rows, caption, kind, resolve }: { corner?: string
 
 function Body({ node, resolve }: { node: FocusNode; resolve: Resolve }) {
   switch (node.layout) {
-    case 'matrix': return <><Table kind="matrix" head={node.cols} rows={node.rows} caption={node.caption} resolve={resolve} /><Items items={node.items} resolve={resolve} /></>;
+    case 'matrix': return <><Table kind="matrix" corner={node.corner} head={node.cols} rows={node.rows} caption={node.caption} resolve={resolve} /><Items items={node.items} resolve={resolve} /></>;
     case 'compare': return <><Table kind="compare" corner={node.corner} head={node.targets} rows={node.rows} caption={node.caption} resolve={resolve} /><Items items={node.items} resolve={resolve} /></>;
     case 'flow-svg': return <>
       {node.flows.map((steps, f) => (
@@ -105,12 +105,13 @@ export const FocusCard = memo(function FocusCard({ node, urls, myTraps, current,
   const resolve = (key: string) => urls.get(key);
   const traps = [...(node.traps ?? []), ...(myTraps ? myTraps.split(TRAP_SEP) : [])];
   return (
-    <article className={`fm-card is-${node.layout}${current ? ' current' : ''}`} data-focus-id={node.id}>
+    <article className={`fm-card is-${node.layout}${node.diagrams?.some((d) => d.kind === 'shapes') ? ' has-shapes' : ''}${node.talk ? ' is-made' : ''}${current ? ' current' : ''}`} data-focus-id={node.id}>
+      <Slot label="펫쌤" icon={<PawPrint size={14} aria-hidden />} text={node.talk} resolve={resolve} />
       <Slot label="브릿지" icon={<PawPrint size={14} aria-hidden />} text={node.bridge} resolve={resolve} />
       {node.topic && <div className="fm-topic"><Cue text={node.topic} /></div>}
       <header className="fm-card-head">
         <h3><Cue text={node.title} /></h3>
-        {node.flags?.includes('시험 제외') && <span className="fm-out" role="img" title="시험 제외" aria-label="시험 제외">⊘</span>}
+        {node.out && <span className="fm-out" role="img" title={node.out} aria-label={node.out}>⊘</span>}
         <QuizButton id={node.id} count={count} o={o} peek={peek} x={x} onOpen={onOpen} />
       </header>
       {node.summary && <div className="fm-summary"><FocusText text={node.summary} resolve={resolve} /></div>}
@@ -126,6 +127,7 @@ export const FocusCard = memo(function FocusCard({ node, urls, myTraps, current,
         </div>
       </div>
       <Slot label="비유" icon={<Lightbulb size={14} aria-hidden />} text={node.analogy} resolve={resolve} />
+      <Slot label="다음으로" icon={<ArrowRight size={14} aria-hidden />} text={node.next} resolve={resolve} />
     </article>
   );
 });

@@ -56,8 +56,17 @@
 .fm-diagram { display: grid; gap: var(--space-2); min-width: 0; align-content: start; }
 .fm-diagram img { max-width: 100%; height: auto; }
 @container (min-width: 380px) {
-  .fm-card:is(.is-hier-svg, .is-flow-svg) > .fm-body:has(> .fm-diagram):has(> .fm-main:not(:empty)) { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  .fm-card:is(.is-hier-svg, .is-flow-svg):not(.is-made) > .fm-body:has(> .fm-diagram):has(> .fm-main:not(:empty)) { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
   .fm-card.is-flow-svg > .fm-body:has(> .fm-diagram.is-flow) { grid-template-columns: 56px minmax(0, 1fr); }
+}
+/* 전용 도형 그림: 240 너비에 작은 글자라 카드 한 줄을 다 쓴다 */
+.fm-card.has-shapes { grid-column: 1 / -1; }
+.fm-shapes { display: block; width: 100%; max-width: 620px; margin-inline: auto; border-radius: var(--radius); background: var(--color-surface-2); font-weight: 600; }
+.fm-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: var(--space-2); min-width: 0; order: 1; }
+.fm-figs img { max-width: 100%; max-height: 320px; height: auto; object-fit: contain; }
+@container (min-width: 640px) {
+  .fm-card.is-made.has-shapes > .fm-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .fm-card.is-made.has-shapes .fm-figs { grid-column: 1 / -1; }
 }
 .fm-svg { display: block; width: 100%; max-width: 260px; color: var(--color-text); font-size: 14px; font-weight: 600; }
 .fm-svg text { fill: currentColor; }

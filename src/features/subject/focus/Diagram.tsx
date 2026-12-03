@@ -2,7 +2,7 @@
 import { Figure } from '../../../ui';
 import { SvgBlank } from './blank';
 import { circled, shortLabel } from './text';
-import type { FocusDiagram, FocusNode } from './types';
+import type { FocusDiagram, FocusNode, FocusShape } from './types';
 
 const WIDTH = 240;
 const ROW = 46;
@@ -52,7 +52,51 @@ function FlowSvg({ flows, title }: { flows: string[][]; title: string }) {
   );
 }
 
+/** 데이터의 어두운 화면 색 → 지금 테마 색 */
+const INK: Record<string, string> = {
+  '#16181e': 'var(--color-surface-2)',
+  '#60a5fa': 'var(--color-select)',
+  '#c084fc': 'var(--tc-purple)',
+  '#facc15': 'var(--color-warn)',
+  '#68d391': 'var(--color-ok)',
+  '#f87171': 'var(--color-danger)',
+};
+const ink = (color?: string) => (color ? INK[color.toLowerCase()] ?? color : undefined);
+/** 대략의 글자 너비 (한글 1, 나머지 0.6) — 셀로판지 판의 크기 */
+const textWidth = (text: string, size: number) => [...text].reduce((w, c) => w + (c > '\u1100' ? 1 : 0.6), 0) * size;
+
+function Shape({ shape: s }: { shape: FocusShape }) {
+  const paint = { fill: ink('fill' in s ? s.fill : 'none'), stroke: ink('stroke' in s ? s.stroke : undefined), strokeWidth: 'strokeWidth' in s ? s.strokeWidth : undefined };
+  switch (s.type) {
+    case 'rect': return <rect x={s.x} y={s.y} width={s.width} height={s.height} rx={s.rx} {...paint} />;
+    case 'circle': return <circle cx={s.cx} cy={s.cy} r={s.r} {...paint} />;
+    case 'ellipse': return <ellipse cx={s.cx} cy={s.cy} rx={s.rx} ry={s.ry} {...paint} />;
+    case 'path': return <path d={s.d} strokeDasharray={s.strokeDasharray} {...paint} />;
+    case 'line': return <line x1={s.x1} y1={s.y1} x2={s.x2} y2={s.y2} {...paint} />;
+    case 'polygon': return <polygon points={s.points} {...paint} />;
+    case 'text': {
+      const w = textWidth(s.text, s.fontSize) + 4;
+      const x = s.textAnchor === 'middle' ? s.x - w / 2 : s.textAnchor === 'end' ? s.x - w + 2 : s.x - 2;
+      return (
+        <SvgBlank>
+          <rect className="fm-hit" x={x} y={s.y - s.fontSize} width={w} height={s.fontSize * 1.3} rx={2} />
+          <text x={s.x} y={s.y} fontSize={s.fontSize} textAnchor={s.textAnchor} style={{ fill: paint.fill }}>{s.text}</text>
+        </SvgBlank>
+      );
+    }
+  }
+}
+
+function Shapes({ diagram }: { diagram: Extract<FocusDiagram, { kind: 'shapes' }> }) {
+  return (
+    <svg className="fm-shapes" viewBox={diagram.viewBox} role="group" aria-label={diagram.label}>
+      {diagram.shapes.map((s, i) => <Shape key={i} shape={s} />)}
+    </svg>
+  );
+}
+
 function One({ diagram, urls }: { diagram: FocusDiagram; urls: Map<string, string> }) {
+  if (diagram.kind === 'shapes') return <Shapes diagram={diagram} />;
   if (diagram.kind === 'jsx') return <div className="fm-jsx">{diagram.node}</div>;
   if (diagram.kind === 'svg') return <Figure src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(diagram.svg)}`} alt={diagram.alt} />;
   const src = urls.get(diagram.key);
@@ -61,6 +105,14 @@ function One({ diagram, urls }: { diagram: FocusDiagram; urls: Map<string, strin
 
 export function Diagram({ node, urls }: { node: FocusNode; urls: Map<string, string> }) {
   const shown = (node.diagrams ?? []).filter((d) => d.kind !== 'fig' || urls.get(d.key));
+  const shapes = shown.filter((d) => d.kind === 'shapes');
+  if (shapes.length || node.talk) {
+    const figs = shown.filter((d) => d.kind !== 'shapes');
+    return <>
+      {shapes.length > 0 && <div className="fm-diagram">{shapes.map((d, i) => <One key={i} diagram={d} urls={urls} />)}</div>}
+      {figs.length > 0 && <div className="fm-figs">{figs.map((d, i) => <One key={i} diagram={d} urls={urls} />)}</div>}
+    </>;
+  }
   if (shown.length) return <div className="fm-diagram">{shown.map((d, i) => <One key={i} diagram={d} urls={urls} />)}</div>;
   if (node.layout === 'flow-svg') return <div className="fm-diagram is-flow"><FlowSvg flows={node.flows} title={node.title} /></div>;
   // 한 줄뿐이거나 이름표가 하나도 없으면 나무를 그려도 알려 주는 것이 없다
