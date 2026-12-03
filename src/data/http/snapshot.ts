@@ -24,6 +24,7 @@ export function snapshotFromRaw(raw: Record<string, Row[] | Row> | null): Subjec
     // DB 마이그레이션(20261115) 전 서버여도 한 줄 = 풀이 하나로 읽는다
     attempts: fromRows<QuizAttempt>(list('attempts')).map((a) => ({ ...a, solveId: a.solveId ?? a.id, peeked: a.peeked ?? false })),
     quizStates: fromRows(list('quiz_states')),
+    quizMemos: fromRows(list('quiz_memos')),
     lectures: fromRows(list('lectures')),
     classEvents: fromRows(list('class_events')),
     authors: fromRows(list('authors')),

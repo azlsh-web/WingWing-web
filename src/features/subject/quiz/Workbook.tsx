@@ -151,6 +151,7 @@ function WorkbookQuestion({ quiz, number, asked, history, author, mine, retireOp
   const [attempt, setAttempt] = useState<QuizAttempt | null>(null);
   const [answer, setAnswer] = useState('');
   const [revealed, setRevealed] = useState(false);
+  const [round, setRound] = useState(0);
   const [retiring, setRetiring] = useState(false);
   const retireBusy = useRef(false);
   const retireArea = useRef<HTMLDivElement>(null);
@@ -217,7 +218,7 @@ function WorkbookQuestion({ quiz, number, asked, history, author, mine, retireOp
   return (
     <div className="wb-question">
       <QuizCard quiz={quiz} snap={snap} urls={urls} asked={asked} rows={attempt ? [attempt] : []} result={attempt ? resultOf(attempt) : undefined}
-        showAll={!!attempt || revealed} onLook={onLook} answer={answer} revealed={revealed} onAnswer={setAnswer} onReveal={() => setRevealed(true)} choose={choose}
+        showAll={!!attempt || revealed} round={round} onLook={onLook} answer={answer} revealed={revealed} onAnswer={setAnswer} onReveal={() => setRevealed(true)} choose={choose}
         header={<header className="wb-question-head">
           <span className="wb-question-label">
             <span>{number}. <span className="muted">{QUIZ_FORMAT_LABEL[quiz.format]}</span>{!mine && author && <span className="muted"> · {author}</span>}</span>
@@ -251,7 +252,7 @@ function WorkbookQuestion({ quiz, number, asked, history, author, mine, retireOp
           </div>
         </header>} />
       {confirmed && <div className="wb-question-actions">
-        <Button size="small" variant="ghost" onClick={() => { setAttempt(null); setAnswer(''); setRevealed(false); }}>다시 답하기</Button>
+        <Button size="small" variant="ghost" onClick={() => { setAttempt(null); setAnswer(''); setRevealed(false); setRound(round + 1); }}>다시 답하기</Button>
       </div>}
     </div>
   );

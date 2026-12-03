@@ -2,7 +2,7 @@
 import { QueryClient, QueryClientProvider, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
 import { requireSupabase } from '../config/supabase';
-import type { Id, MarkColor, NoteAnchor, NotePlace, QuizAttempt, QuizUserState, SubjectSnapshot, TextEdit, TextEditTarget, UserNote } from '../types/schema';
+import type { Id, MarkColor, NoteAnchor, NotePlace, QuizAttempt, QuizMemo, QuizUserState, SubjectSnapshot, TextEdit, TextEditTarget, UserNote } from '../types/schema';
 import { createHttpPort } from './http/httpPort';
 import type { DataPort, NotePatch } from './port';
 import { trackBusy } from './busy';
@@ -210,6 +210,8 @@ export function usePatchSnapshot() {
   return {
     addAttempt: (subjectId: Id, row: QuizAttempt) => edit(subjectId, (s) => ({ ...s, attempts: [...s.attempts.filter((a) => a.id !== row.id), row] })),
     setQuizState: (subjectId: Id, row: QuizUserState) => edit(subjectId, (s) => ({ ...s, quizStates: [...s.quizStates.filter((q) => q.quizId !== row.quizId), row] })),
+    setQuizMemo: (subjectId: Id, row: QuizMemo) => edit(subjectId, (s) => ({ ...s, quizMemos: [...(s.quizMemos ?? []).filter((m) => m.id !== row.id), row] })),
+    removeQuizMemo: (subjectId: Id, id: Id) => edit(subjectId, (s) => ({ ...s, quizMemos: (s.quizMemos ?? []).filter((m) => m.id !== id) })),
     /** 저장에 실패했을 때 누르기 전 상태로 (전에 없었으면 지운다) */
     restoreQuizState: (subjectId: Id, quizId: Id, prev: QuizUserState | undefined) =>
       edit(subjectId, (s) => ({ ...s, quizStates: [...s.quizStates.filter((q) => q.quizId !== quizId), ...(prev ? [prev] : [])] })),

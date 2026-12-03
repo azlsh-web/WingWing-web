@@ -15,6 +15,7 @@ import type { UserNote,
   Material,
   Quiz,
   QuizAttempt,
+  QuizMemo,
   QuizUserState,
   TextEdit,
   TextEditVersion,
@@ -39,6 +40,7 @@ type MockDb = {
   quizzes: Quiz[];
   attempts: QuizAttempt[];
   quizStates: QuizUserState[];
+  quizMemos?: QuizMemo[]; // 나중에 생긴 칸이라 예전 저장본에는 없다
   lectures: LectureSession[];
   jobs: AIApplyJob[];
   classEvents?: ClassEvent[]; // 나중에 생긴 칸이라 예전 저장본에는 없다
@@ -179,6 +181,7 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
         d.quizzes = d.quizzes.filter((q) => !quizIds.has(q.id));
         d.attempts = d.attempts.filter((a) => !quizIds.has(a.quizId));
         d.quizStates = d.quizStates.filter((s) => !quizIds.has(s.quizId));
+        d.quizMemos = (d.quizMemos ?? []).filter((m) => !quizIds.has(m.quizId));
         d.lectures = d.lectures.filter((l) => l.subjectId !== id);
         d.jobs = d.jobs.filter((j) => j.subjectId !== id);
       }),
@@ -241,6 +244,7 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
         quizzes,
         attempts: d.attempts.filter((a) => quizIds.has(a.quizId) && a.userId === MOCK_USER_ID),
         quizStates: d.quizStates.filter((s) => quizIds.has(s.quizId) && s.userId === MOCK_USER_ID),
+        quizMemos: (d.quizMemos ?? []).filter((m) => quizIds.has(m.quizId) && m.userId === MOCK_USER_ID),
         lectures: d.lectures.filter((l) => l.subjectId === subjectId),
         classEvents: (d.classEvents ?? []).filter((c) => c.subjectId === subjectId),
       });
@@ -487,18 +491,29 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
         d.notes = (d.notes ?? []).filter((n) => n.id !== id);
       }),
 
-    saveQuizUserState: ({ quizId, bookmarked, feedbackMemo }) =>
+    saveQuizUserState: ({ quizId, bookmarked }) =>
       write((d) => {
         const prev = d.quizStates.find((s) => s.quizId === quizId && s.userId === MOCK_USER_ID);
         const next: QuizUserState = {
           userId: MOCK_USER_ID,
           quizId,
           bookmarked: bookmarked ?? prev?.bookmarked ?? false,
-          feedbackMemo: feedbackMemo ?? prev?.feedbackMemo,
           updatedAt: now(),
         };
         d.quizStates = [...d.quizStates.filter((s) => s !== prev), next];
         return next;
+      }),
+
+    saveQuizMemo: ({ id, quizId, text }) =>
+      write((d) => {
+        const old = (d.quizMemos ?? []).find((m) => m.id === id && m.userId === MOCK_USER_ID);
+        const memo: QuizMemo = { id, quizId, text, userId: MOCK_USER_ID, createdAt: old?.createdAt ?? now(), updatedAt: now() };
+        d.quizMemos = [...(d.quizMemos ?? []).filter((m) => m !== old), memo];
+        return memo;
+      }),
+    deleteQuizMemo: (id) =>
+      write((d) => {
+        d.quizMemos = (d.quizMemos ?? []).filter((m) => !(m.id === id && m.userId === MOCK_USER_ID));
       }),
 
     saveLectureSession: (input) =>

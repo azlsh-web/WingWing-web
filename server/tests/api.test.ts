@@ -99,6 +99,8 @@ const viewerRoutes: [string, string][] = [
   ["get", `/api/subjects/${SUBJECT}/marks`],
   ["post", "/api/attempts"],
   ["put", `/api/quiz-states/${SUBJECT}`],
+  ["put", `/api/quiz-memos/${SUBJECT}`],
+  ["delete", `/api/quiz-memos/${SUBJECT}`],
   ["delete", "/api/marks"],
   ["patch", `/api/notes/${SUBJECT}`],
   ["post", `/api/subjects/${SUBJECT}/my-quizzes`],

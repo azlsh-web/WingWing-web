@@ -218,6 +218,28 @@ export async function saveQuizState(quizIdParam: string, body: unknown, user: Ap
   return data as Row;
 }
 
+// ── 연습장 (quiz_memos: 풀 때마다 한 장)
+/** 쓰는 동안 같은 id로 덮어쓴다. 없으면 새로 — 남의 id면 고칠 행이 없고 넣기는 기본 키에 걸려 409 */
+export async function saveQuizMemo(id: string, body: unknown, user: AppUser) {
+  const memoId = uuid(id, "메모 ID");
+  const input = objectBody(body);
+  const quizId = uuid(input.quiz_id, "문제 ID");
+  const text = rawText(input.text, "text", 20000);
+  if (!text.trim()) throw new HttpError(400, "빈 메모는 저장하지 않습니다.");
+  await requireRead(user, await quizSubject(quizId));
+  const db = getSupabase();
+  const old = await db.from("quiz_memos").update({ text, updated_at: new Date().toISOString() }).eq("id", memoId).eq("user_id", user.id).eq("quiz_id", quizId).select("*").maybeSingle();
+  if (old.error) throwDatabaseError(old.error);
+  if (old.data) return old.data as Row;
+  const { data, error } = await db.from("quiz_memos").insert({ id: memoId, user_id: user.id, quiz_id: quizId, text }).select("*").single();
+  if (error) throwDatabaseError(error);
+  return data as Row;
+}
+export async function deleteQuizMemo(id: string, user: AppUser) {
+  const { error } = await getSupabase().from("quiz_memos").delete().eq("id", uuid(id, "메모 ID")).eq("user_id", user.id);
+  if (error) throwDatabaseError(error);
+}
+
 // ── 내 포스트잇 (user_notes)
 export async function listNotes(subjectId: string, user: AppUser) {
   const subject = await requireRead(user, uuid(subjectId, "과목 ID"));

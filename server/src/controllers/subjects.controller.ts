@@ -50,6 +50,13 @@ export const addAttempt = asyncHandler(async (req, res) => {
 export const saveQuizState = asyncHandler(async (req, res) => {
   res.json({ data: await records.saveQuizState(req.params.quizId, req.body, req.auth!) });
 });
+export const saveQuizMemo = asyncHandler(async (req, res) => {
+  res.json({ data: await records.saveQuizMemo(req.params.id, req.body, req.auth!) });
+});
+export const deleteQuizMemo = asyncHandler(async (req, res) => {
+  await records.deleteQuizMemo(req.params.id, req.auth!);
+  res.status(204).send();
+});
 export const listNotes = asyncHandler(async (req, res) => {
   res.json({ data: await records.listNotes(req.params.id, req.auth!) });
 });

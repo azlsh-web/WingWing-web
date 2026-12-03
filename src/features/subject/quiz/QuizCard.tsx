@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { Search, Star } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { ChevronRight, Search, Star, X } from 'lucide-react';
 import { useData, usePatchSnapshot } from '../../../data/DataProvider';
-import type { Id, Quiz, QuizAttempt, SolveResult, SubjectSnapshot } from '../../../types/schema';
-import { Button, Markdown, useToast } from '../../../ui';
+import type { Id, Quiz, QuizAttempt, QuizMemo, SolveResult, SubjectSnapshot } from '../../../types/schema';
+import { Button, Markdown, Modal, useToast } from '../../../ui';
 import { MediaList } from '../images';
 import { submitOnShortcut } from '../submitShortcut';
 import { ReportIcon } from './SolveIcons';
@@ -25,7 +26,7 @@ function mark(answered: boolean, mine: boolean, right: boolean) {
 }
 /** OX·단답 두 칸: 기다릴 땐 O 옅은 초록·X 옅은 빨강, 정답 칸은 제 색으로 꽉 찬다 */
 const oxTone = (text: string) => (text.trim().toUpperCase() === 'X' ? 'ox-x' : 'ox-o');
-export function QuizCard({ quiz, snap, urls, rows, result, showAll, asked, onLook, answer, revealed, onAnswer, onReveal, choose, questionRef, header }: {
+export function QuizCard({ quiz, snap, urls, rows, result, showAll, asked, onLook, answer, revealed, onAnswer, onReveal, choose, questionRef, header, round = 0 }: {
   quiz: Quiz;
   snap: SubjectSnapshot;
   urls: Map<string, string>;
@@ -41,6 +42,8 @@ export function QuizCard({ quiz, snap, urls, rows, result, showAll, asked, onLoo
   choose: (index: number | null, correct: boolean) => void | Promise<void>;
   questionRef?: RefObject<HTMLDivElement | null>;
   header?: ReactNode;
+  /** 다시 답한 횟수 */
+  round?: number;
 }) {
   const picked = new Set(rows.flatMap((row) => row.selectedChoice === null ? [] : [row.selectedChoice]));
   const answered = rows.length > 0 && quiz.format !== 'short';
@@ -68,8 +71,8 @@ export function QuizCard({ quiz, snap, urls, rows, result, showAll, asked, onLoo
     })}</ol>}
     {/* 전체 해설이 정답 선지 해설과 같으면 두 번 보이지 않게 */}
     {showAll && quiz.explanation && quiz.explanation.trim() !== (quiz.answerIndex == null ? undefined : quiz.choices[quiz.answerIndex]?.explanation?.trim()) && <div className="solve-overall"><span className={result ?? ''}>{result ? symbols[result] : ''}</span><div data-mark-block={quizMarkKey(quiz.id, 'e')}><Markdown markdown={quiz.explanation} resolveAsset={(k) => urls.get(k)} /></div><LookButton blockId={asked} onLook={onLook} /></div>}
-    {/* 연습장: 풀기 전에도 계산을 적을 수 있게 모든 문제에 늘 있다 */}
-    <Memo key={`memo-${quiz.id}`} quiz={quiz} snap={snap} />
+    {/* 풀기 전에도 계산을 적을 수 있게 모든 문제에 늘 있다. 다시 답하면(round) 새 종이 */}
+    <Memo key={`memo-${quiz.id}-${round}`} quiz={quiz} snap={snap} solved={showAll} />
   </article>;
 }
 
@@ -95,7 +98,7 @@ export function CardTools({ quiz, snap }: { quiz: Quiz; snap: SubjectSnapshot })
   async function star() {
     // 누르는 순간 별을 바꾸고 저장은 뒤에서 — 못 하면 되돌린다 (저장 중에는 한 번 더 못 누르게 해 순서가 꼬이지 않게)
     const prev = snap.quizStates.find((s) => s.quizId === quiz.id);
-    patchSnap.setQuizState(quiz.subjectId, { userId: prev?.userId ?? '', quizId: quiz.id, bookmarked: !starred, feedbackMemo: prev?.feedbackMemo, updatedAt: new Date().toISOString() });
+    patchSnap.setQuizState(quiz.subjectId, { userId: prev?.userId ?? '', quizId: quiz.id, bookmarked: !starred, updatedAt: new Date().toISOString() });
     setBusy(true);
     try { patchSnap.setQuizState(quiz.subjectId, await port.saveQuizUserState({ quizId: quiz.id, bookmarked: !starred })); }
     catch { patchSnap.restoreQuizState(quiz.subjectId, quiz.id, prev); toast('별표를 저장하지 못했어요.', 'error'); } finally { setBusy(false); }
@@ -103,23 +106,60 @@ export function CardTools({ quiz, snap }: { quiz: Quiz; snap: SubjectSnapshot })
   return <span className="qc-card-meta"><ReportButton quizId={quiz.id} /><button className={`qc-star ${starred ? 'on' : ''}`} aria-label="별표" aria-pressed={starred} disabled={busy} onClick={() => void star()}><Star size={20} aria-hidden /></button></span>;
 }
 
-function Memo({ quiz, snap }: { quiz: Quiz; snap: SubjectSnapshot }) {
+/** 연습장: 풀 때마다 새 종이. 예전 종이는 답을 고르기 전엔 접혀 있고(답이 보이지 않게) 고르면 펼쳐진다 */
+function Memo({ quiz, snap, solved }: { quiz: Quiz; snap: SubjectSnapshot; solved: boolean }) {
   const port = useData(); const patchSnap = usePatchSnapshot(); const toast = useToast();
-  const saved = snap.quizStates.find((s) => s.quizId === quiz.id)?.feedbackMemo ?? '';
-  const [memo, setMemo] = useState(saved);
-  const last = useRef(saved);
-  // 포스트잇처럼 늘 열려 있고, 손을 떼면(잠깐 멈추거나 밖을 누르면) 저절로 저장한다 — 저장 버튼 없음
-  async function save(text: string) {
-    if (text === last.current) return;
-    last.current = text;
-    try { patchSnap.setQuizState(quiz.subjectId, await port.saveQuizUserState({ quizId: quiz.id, feedbackMemo: text })); }
-    catch { last.current = ''; toast('메모를 저장하지 못했어요.', 'error'); }
+  const [id] = useState(() => crypto.randomUUID() as Id);
+  const [memo, setMemo] = useState('');
+  const [opened, setOpened] = useState<boolean | null>(null);
+  const [deleting, setDeleting] = useState<QuizMemo | null>(null);
+  const latest = useRef('');
+  const last = useRef('');
+  const line = useRef<Promise<void>>(Promise.resolve());
+  const past = (snap.quizMemos ?? []).filter((m) => m.quizId === quiz.id && m.id !== id).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const shown = opened ?? solved;
+  // 저장 버튼 없음: 잠깐 멈추거나 밖을 누르면 저절로 저장한다. 앞 저장이 끝난 뒤 보내 순서가 뒤바뀌지 않게
+  function save() {
+    line.current = line.current.then(async () => {
+      const text = latest.current.trim() ? latest.current : '';
+      if (text === last.current) return;
+      try {
+        if (text) patchSnap.setQuizMemo(quiz.subjectId, await port.saveQuizMemo({ id, quizId: quiz.id, text }));
+        else { await port.deleteQuizMemo(id); patchSnap.removeQuizMemo(quiz.subjectId, id); }
+        last.current = text;
+      } catch { toast('메모를 저장하지 못했어요.', 'error'); }
+    });
+  }
+  async function remove(target: QuizMemo) {
+    setDeleting(null);
+    patchSnap.removeQuizMemo(quiz.subjectId, target.id);
+    try { await port.deleteQuizMemo(target.id); }
+    catch { patchSnap.setQuizMemo(quiz.subjectId, target); toast('메모를 지우지 못했어요.', 'error'); }
   }
   useEffect(() => {
-    const t = window.setTimeout(() => void save(memo), 1200);
+    const t = window.setTimeout(save, 1200);
     return () => window.clearTimeout(t);
   }, [memo]); // eslint-disable-line react-hooks/exhaustive-deps
-  return <textarea className="solve-note" rows={3} aria-label="내 메모" placeholder="메모 · 계산 · 왜 헷갈렸는지 (Ctrl+Enter로 저장)" value={memo} onChange={(e) => setMemo(e.target.value)} onBlur={() => void save(memo)} onKeyDown={(e) => submitOnShortcut(e, () => void save(memo))} />;
+  // [다시 답하기] · 필터로 카드가 사라질 때 아직 안 보낸 글을 마저 보낸다
+  useEffect(() => () => save(), []); // eslint-disable-line react-hooks/exhaustive-deps
+  return <div className="solve-memo">
+    <textarea className="solve-note" rows={3} maxLength={20000} aria-label="내 메모" placeholder="메모 · 계산 · 왜 헷갈렸는지 (Ctrl+Enter로 저장)" value={memo} onChange={(e) => { latest.current = e.target.value; setMemo(e.target.value); }} onBlur={save} onKeyDown={(e) => submitOnShortcut(e, save)} />
+    {past.length > 0 && <button type="button" className="solve-past-toggle" aria-expanded={shown} onClick={() => setOpened(!shown)}>
+      <ChevronRight size={15} aria-hidden /> 예전 메모 {past.length}
+    </button>}
+    {shown && past.length > 0 && <ul className="solve-past">{past.map((m) => <li key={m.id} className="solve-note">
+      <time dateTime={m.createdAt}>{new Date(m.createdAt).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' })}</time>
+      <button type="button" aria-label="이 메모 지우기" title="지우기" onClick={() => setDeleting(m)}><X size={15} aria-hidden /></button>
+      <p>{m.text}</p>
+    </li>)}</ul>}
+    {deleting && createPortal(<Modal open title="메모를 지울까요?" onClose={() => setDeleting(null)}
+      actions={<>
+        <Button variant="ghost" onClick={() => setDeleting(null)}>취소</Button>
+        <Button variant="danger" onClick={() => void remove(deleting)}>지우기</Button>
+      </>}>
+      <p>되돌릴 수 없어요.</p>
+    </Modal>, document.body)}
+  </div>;
 }
 /** 🚩 이상해요: 무엇이 이상한지 적어 관리자에게 보낸다 (누구나, 어느 문제든) */
 function ReportButton({ quizId }: { quizId: Id }) {

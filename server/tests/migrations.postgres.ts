@@ -31,6 +31,8 @@ before(async () => {
     // 풀이 기록 마이그레이션 직전에 예전 모양(solve_id 없음)의 기록을 넣어 채우기를 확인한다
     if (f === SOLVE_MIGRATION) await seedLegacyAttempt();
     if (f === VERSIONS_MIGRATION) await seedOldEdits();
+    // 연습장 마이그레이션 직전에 예전 한 칸 메모를 넣어 옮기기를 확인한다
+    if (f === "20261203090000_quiz_memos.sql") await db.exec(`insert into public.quiz_user_state (user_id, quiz_id, feedback_memo) values ('${L}', '${LEGACY_QUIZ}', '예전 메모')`);
     await db.exec(readFileSync(path.join(dir, f), "utf8")).catch((e: Error) => {
       throw new Error(`${f}: ${e.message}`);
     });
@@ -262,5 +264,33 @@ test("✏️ 내 버전: 저장할 때마다 쌓이고, 원래 글로 돌려도 
     assert.deepEqual(rows.map((r) => r.user_id), [L]);
   } finally {
     await db.exec(`rollback`);
+  }
+});
+
+test("연습장: 예전 메모가 첫 장이 되고, 예전 화면의 저장도 그 장에 담기고, 별표는 지운 장을 되살리지 않고, 본인 것만 스냅숏에 온다", async () => {
+  const texts = async () => (await db.query<{ text: string }>(`select text from public.quiz_memos where user_id = $1 order by created_at`, [L])).rows.map((r) => r.text);
+  assert.deepEqual(await texts(), ["예전 메모"]);
+  await db.query(`update public.quiz_user_state set feedback_memo = '고친 메모' where user_id = $1 and quiz_id = $2`, [L, LEGACY_QUIZ]);
+  assert.deepEqual(await texts(), ["고친 메모"]);
+  await db.query(`insert into public.quiz_memos (user_id, quiz_id, text) values ($1, $2, '새 장')`, [L, LEGACY_QUIZ]);
+  await db.query(`delete from public.quiz_memos where user_id = $1 and text = '고친 메모'`, [L]);
+  await db.query(`update public.quiz_user_state set bookmarked = true, feedback_memo = feedback_memo where user_id = $1`, [L]);
+  assert.deepEqual(await texts(), ["새 장"]);
+  const memosOf = async (who: string) => {
+    await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [who]);
+    const row = (await db.query<{ s: { quiz_memos: { text: string }[]; quiz_states: unknown[]; lectures: unknown[] } }>(`select public.get_snapshot($1) as s`, [LEGACY_SUBJECT])).rows[0];
+    return row.s.quiz_memos.map((m) => m.text);
+  };
+  try {
+    assert.deepEqual(await memosOf(L), ["새 장"]);
+    assert.deepEqual(await memosOf(U), []);
+  } finally {
+    await memosOf(U);
+  }
+  await db.exec(`set role authenticated`);
+  try {
+    await assert.rejects(db.query(`select * from public.quiz_memos`), /permission denied/);
+  } finally {
+    await db.exec(`reset role`);
   }
 });

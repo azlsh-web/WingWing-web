@@ -339,6 +339,19 @@ describe("자기 기록", () => {
     expect((tables.user_notes[0] as { place: object }).place).not.toHaveProperty("w");
     await expect(records.createNote(PUB, { markdown: "b", place: { node: place.node, x: 0.1, y: 0.2 } }, viewer)).resolves.toMatchObject({ place: { node: place.node, x: 0.1, y: 0.2 } });
   });
+  test("연습장: 같은 id는 덮어쓰고 user_id는 토큰의 사람, 빈 글 · 남의 과목은 거절, 남의 것은 못 지운다", async () => {
+    tables.quizzes!.push({ id: PUB_QUIZ, subject_id: PUB });
+    const memo = "99999999-9999-4999-8999-999999999998", theirs = "99999999-9999-4999-8999-999999999997";
+    await expect(records.saveQuizMemo(memo, { quiz_id: PUB_QUIZ, text: "a", user_id: OTHER }, viewer)).resolves.toMatchObject({ id: memo, user_id: USER, text: "a" });
+    await expect(records.saveQuizMemo(memo, { quiz_id: PUB_QUIZ, text: "b" }, viewer)).resolves.toMatchObject({ text: "b" });
+    expect(tables.quiz_memos).toHaveLength(1);
+    await expect(records.saveQuizMemo(memo, { quiz_id: PUB_QUIZ, text: "  " }, viewer)).rejects.toMatchObject({ statusCode: 400 });
+    tables.quiz_memos!.push({ id: theirs, user_id: ADMIN, quiz_id: PUB_QUIZ, text: "남의 것" });
+    await records.deleteQuizMemo(theirs, viewer);
+    expect(tables.quiz_memos).toHaveLength(2);
+    await records.deleteQuizMemo(memo, viewer);
+    expect(tables.quiz_memos!.map((r) => r.id)).toEqual([theirs]);
+  });
   test("남의 포스트잇은 못 고친다", async () => {
     tables.user_notes = [{ id: "99999999-9999-4999-8999-999999999999", user_id: ADMIN, markdown: "a" }];
     await expect(records.updateNote("99999999-9999-4999-8999-999999999999", { markdown: "b" }, viewer)).rejects.toMatchObject({ statusCode: 404 });

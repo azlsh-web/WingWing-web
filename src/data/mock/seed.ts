@@ -13,6 +13,7 @@ import type {
   QuizAttempt,
   QuizChoice,
   QuizFormat,
+  QuizMemo,
   QuizUserState,
   Subject,
   TreeNodeRow,
@@ -318,7 +319,10 @@ plan.forEach(([qn, day, correct, opts], i) => {
 pick(quizzes[11]!, sid(6, 199), atOf(3), true, false, 'old-version');
 
 const quizStates: QuizUserState[] = [
-  { userId: MOCK_USER_ID, quizId: quizzes[7]!.id, bookmarked: true, feedbackMemo: '5(r-x)를 rw-로 착각함. 4+1=5!', updatedAt: '2026-11-08T20:00:00+09:00' },
+  { userId: MOCK_USER_ID, quizId: quizzes[7]!.id, bookmarked: true, updatedAt: '2026-11-08T20:00:00+09:00' },
+];
+const quizMemos: QuizMemo[] = [
+  { id: sid(8, 1), userId: MOCK_USER_ID, quizId: quizzes[7]!.id, text: '5(r-x)를 rw-로 착각함. 4+1=5!', createdAt: '2026-11-08T20:00:00+09:00', updatedAt: '2026-11-08T20:00:00+09:00' },
 ];
 
 const exams: Exam[] = [
@@ -349,6 +353,7 @@ export function createSeed() {
     quizzes,
     attempts,
     quizStates,
+    quizMemos,
     lectures,
   });
 }

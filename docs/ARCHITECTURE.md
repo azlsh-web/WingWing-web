@@ -110,6 +110,7 @@ docs/                  이 지도, AUTH.md, WORKFLOW.md, MAGIC_V3.md(검토 중)
 | 🪄 작업대 (11-15) | `magic_workbench` |
 | 포스트잇 문구 자리 `block_id·quote·occurrence`, 그림 `media_paths` (11-16) | `user_notes` |
 | ✏️ 내 화면 글 `user_text_edits`(11-30)와 🕘 내 버전 `user_text_edit_versions`(12-02, 트리거가 쌓음). 누구 과목이든 같다 | 본인 행만 |
+| 연습장: 풀 때마다 한 장 `quiz_memos`(12-03, 본인 행만). 옛 한 칸 `quiz_user_state.feedback_memo`는 남기되 새 화면은 안 씀 | `quiz_memos` |
 | 닉네임·접속·보기 설정 `prefs` (11-13~14) | `profiles` |
 | 미리 승인 명단, 🚩 신고 | `access_invites`, `quiz_reports` |
 | ▶ 이어서: 사람 · 과목 · 유형마다 한 줄, 고른 값 `pick` · 풀던 자리 `run`, 마지막 저장이 이김 (11-27, 본인 행만) | `quiz_resume` |

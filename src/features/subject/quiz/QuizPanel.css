@@ -104,6 +104,17 @@
 }
 .solve-nav .ui-button { min-height: 44px; }
 .solve-note { width: 100%; resize: vertical; min-height: 72px; font: inherit; font-size: var(--text-sm); color: var(--color-text); background: var(--postit-bg); border: 1px solid var(--postit-edge); border-radius: 4px 4px 14px 4px; padding: var(--space-3) var(--space-4); box-shadow: var(--shadow-note); }
+.solve-memo { display: grid; gap: var(--space-2); }
+.solve-past-toggle { justify-self: start; display: inline-flex; align-items: center; gap: var(--space-1); min-height: 32px; padding: 0 var(--space-2); border: 0; border-radius: var(--radius); background: none; color: var(--color-text-muted); font: inherit; font-size: var(--text-sm); cursor: pointer; }
+.solve-past-toggle:hover { background: var(--color-surface-2); }
+.solve-past-toggle svg { transition: transform .15s; }
+.solve-past-toggle[aria-expanded='true'] svg { transform: rotate(90deg); }
+.solve-past { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.solve-past .solve-note { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; box-sizing: border-box; min-height: 0; }
+.solve-past time { color: var(--color-text-muted); font-size: var(--text-xs); }
+.solve-past .solve-note button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--radius); background: none; color: var(--color-text-muted); cursor: pointer; }
+.solve-past .solve-note button:hover { background: var(--color-surface-2); color: var(--color-danger); }
+.solve-past p { grid-column: 1 / -1; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .solve-note::placeholder { color: var(--color-text-muted); }
 .solve-note:focus { outline: 2px solid var(--postit-edge); }
 .solve-end { display: grid; justify-items: center; align-content: center; gap: var(--space-6); min-height: 100%; padding: var(--space-6) 0; }

@@ -20,6 +20,7 @@ import type {
   LectureSession,
   Material,
   QuizAttempt,
+  QuizMemo,
   QuizUserState,
   Subject,
   TextEdit,
@@ -113,7 +114,7 @@ export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => U
   }
 
   // ── 열람 · 자기 기록 (승인된 사람 누구나)
-  const reader: Pick<DataPort, 'currentUserId' | 'listSubjects' | 'getSnapshot' | 'listSubjectCalendars' | 'getAssetUrl' | 'getMaterialFileUrl' | 'listMarks' | 'addMark' | 'deleteMarks' | 'listTextEdits' | 'saveTextEdit' | 'deleteTextEdit' | 'listTextEditVersions' | 'listNotes' | 'addNote' | 'updateNote' | 'deleteNote' | 'uploadNoteImage' | 'getNoteImageUrl' | 'addMyQuizzes' | 'setMyQuizShare' | 'retireMyQuiz' | 'reportQuiz' | 'addAttempt' | 'saveQuizUserState' | 'reportPresence' | 'listQuizResume' | 'saveQuizResume'> = {
+  const reader: Pick<DataPort, 'currentUserId' | 'listSubjects' | 'getSnapshot' | 'listSubjectCalendars' | 'getAssetUrl' | 'getMaterialFileUrl' | 'listMarks' | 'addMark' | 'deleteMarks' | 'listTextEdits' | 'saveTextEdit' | 'deleteTextEdit' | 'listTextEditVersions' | 'listNotes' | 'addNote' | 'updateNote' | 'deleteNote' | 'uploadNoteImage' | 'getNoteImageUrl' | 'addMyQuizzes' | 'setMyQuizShare' | 'retireMyQuiz' | 'reportQuiz' | 'addAttempt' | 'saveQuizUserState' | 'saveQuizMemo' | 'deleteQuizMemo' | 'reportPresence' | 'listQuizResume' | 'saveQuizResume'> = {
     reportPresence,
     currentUserId: userId,
     listSubjects: async () => fromRows<Subject>(await S.listSubjects()),
@@ -172,6 +173,8 @@ export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => U
     },
     addAttempt: async (input) => fromRow<QuizAttempt>(await S.addAttempt(toRow(input))),
     saveQuizUserState: async ({ quizId, ...rest }) => fromRow<QuizUserState>(await S.saveQuizState(quizId, toRow(rest))),
+    saveQuizMemo: async ({ id, quizId, text }) => fromRow<QuizMemo>(await S.saveQuizMemo(id, { quiz_id: quizId, text })),
+    deleteQuizMemo: async (id) => { await S.deleteQuizMemo(id); },
     // ▶ 이어서: 열람자도 (내 것만 — 서버가 user_id를 정한다)
     listQuizResume: (subjectId) => R.list(subjectId),
     saveQuizResume: (subjectId, format, patch) => R.save(subjectId, format, patch),

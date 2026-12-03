@@ -17,6 +17,7 @@ import type { TextEdit, TextEditTarget, TextEditVersion, MyQuizInput, PresenceWh
   Material,
   MaterialKind,
   QuizAttempt,
+  QuizMemo,
   QuizUserState,
   Subject,
   SubjectSnapshot,
@@ -147,7 +148,10 @@ export interface DataPort {
   resolveQuizReport(reportId: Id, action: 'retire' | 'dismiss'): Promise<void>;
   /** 선지를 고를 때마다 한 줄. solveId는 풀이를 시작할 때 화면이 만든 UUID(한 풀이 동안 같음) */
   addAttempt(input: Pick<QuizAttempt, 'quizId' | 'solveId' | 'selectedChoice' | 'isCorrect' | 'peeked' | 'contentHash'>): Promise<QuizAttempt>;
-  saveQuizUserState(input: { quizId: Id; bookmarked?: boolean; feedbackMemo?: string }): Promise<QuizUserState>;
+  saveQuizUserState(input: { quizId: Id; bookmarked?: boolean }): Promise<QuizUserState>;
+  /** 연습장 한 장 저장(같은 id면 덮어씀). 글은 비어 있지 않아야 한다 */
+  saveQuizMemo(input: Pick<QuizMemo, 'id' | 'quizId' | 'text'>): Promise<QuizMemo>;
+  deleteQuizMemo(id: Id): Promise<void>;
   /** ▶ 이어서: 이 과목의 내 것 (유형마다 하나, 많아야 셋). 두 기기에서 같이 풀면 마지막에 저장한 쪽이 이긴다 */
   listQuizResume(subjectId: Id): Promise<QuizResumeRow[]>;
   saveQuizResume(subjectId: Id, format: ResumeFormat, patch: QuizResumePatch): Promise<QuizResumeRow>;

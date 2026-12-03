@@ -320,7 +320,16 @@ export type QuizUserState = {
   userId: Id;
   quizId: Id;
   bookmarked: boolean;
-  feedbackMemo?: string; // 채점 후에만 보이는 오답 메모
+  updatedAt: IsoDateTime;
+};
+
+/** 연습장 한 장. 풀 때마다 새 장이 쌓인다 (id는 화면이 만든 UUID, 쓰는 동안 같음) */
+export type QuizMemo = {
+  id: Id;
+  userId: Id;
+  quizId: Id;
+  text: string;
+  createdAt: IsoDateTime;
   updatedAt: IsoDateTime;
 };
 
@@ -465,6 +474,7 @@ export type SubjectSnapshot = {
   quizzes: Quiz[]; // retired 포함
   attempts: QuizAttempt[]; // 현재 사용자 것만
   quizStates: QuizUserState[]; // 현재 사용자 것만
+  quizMemos?: QuizMemo[]; // 현재 사용자 것만 (12-03 전에 배포된 서버는 안 보낸다)
   lectures: LectureSession[];
   classEvents: ClassEvent[];
   /** 문제를 만든 사람들의 닉네임 (✍️ 표시) — 실명은 오지 않는다 */

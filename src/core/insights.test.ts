@@ -31,9 +31,17 @@ describe('문제 풀이 기록', () => {
     const quiz = initial.quizzes.find((q) => q.format === 'short')!;
     const attempt = await port.addAttempt({ quizId: quiz.id, solveId: crypto.randomUUID(), peeked: false, selectedChoice: null, isCorrect: false, contentHash: quiz.contentHash });
     await port.saveQuizUserState({ quizId: quiz.id, bookmarked: true });
-    await port.saveQuizUserState({ quizId: quiz.id, feedbackMemo: '명령어를 다시 확인하기' });
+    const memo = (text: string) => ({ id: crypto.randomUUID(), quizId: quiz.id, text });
+    const [first, second] = [memo('명령어를'), memo('두 번째 풀이')];
+    await port.saveQuizMemo(first);
+    await port.saveQuizMemo({ ...first, text: '명령어를 다시 확인하기' });
+    await port.saveQuizMemo(second);
     const restored = await createMockPort({ store }).getSnapshot(SEED_SUBJECT_ID);
-    expect(restored.quizStates.find((state) => state.quizId === quiz.id)).toMatchObject({ bookmarked: true, feedbackMemo: '명령어를 다시 확인하기' });
+    expect(restored.quizStates.find((state) => state.quizId === quiz.id)).toMatchObject({ bookmarked: true });
+    // 같은 장은 덮어쓰고 새 장은 쌓인다. 지우면 그 장만
+    expect(restored.quizMemos!.filter((m) => m.quizId === quiz.id).map((m) => m.text)).toEqual(['명령어를 다시 확인하기', '두 번째 풀이']);
+    await port.deleteQuizMemo(first.id);
+    expect((await port.getSnapshot(SEED_SUBJECT_ID)).quizMemos!.filter((m) => m.quizId === quiz.id).map((m) => m.text)).toEqual(['두 번째 풀이']);
     expect(latestResults(restored.attempts).get(quiz.id)).toBe(false);
     await port.retireQuiz(quiz.id);
     const retired = await createMockPort({ store }).getSnapshot(SEED_SUBJECT_ID);

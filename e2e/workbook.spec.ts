@@ -84,6 +84,40 @@ test('문제집에서 답을 고르고 관련 개념을 다녀온 뒤 기록을 
   await expect(saved.locator('.wb-rec > span')).toHaveCount(before + 1);
 });
 
+test('연습장: 풀기 전에도 있고, 다시 답하면 쓰던 메모가 접혀 쌓이고, 한 장씩 지운다', async ({ page }) => {
+  await openSubject(page);
+  await page.getByRole('button', { name: '문제집', exact: true }).click();
+  await pickAllIfAsked(page);
+  await conceptOff(page);
+  const first = workbook(page).locator('.wb-question').first();
+  const pad = first.getByRole('textbox', { name: '내 메모' });
+  const past = first.locator('.solve-past li');
+  const toggle = first.getByRole('button', { name: /예전 메모/ });
+  for (const [i, text] of ['첫 풀이', '둘째 풀이'].entries()) {
+    await pad.fill(text);
+    await first.getByRole('button', { name: 'O', exact: true }).click();
+    await expect(past).toHaveCount(i); // 답을 고르면 예전 것이 저절로 펼쳐진다
+    await first.getByRole('button', { name: '다시 답하기' }).click();
+    await expect(pad).toHaveValue('');
+    await expect(toggle).toHaveText(`예전 메모 ${i + 1}`);
+    await expect(past).toHaveCount(0); // 풀기 전엔 접혀 있다
+  }
+  await toggle.click();
+  await expect(past.locator('p')).toHaveText(['둘째 풀이', '첫 풀이']);
+  await past.first().getByRole('button', { name: '이 메모 지우기' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '지우기', exact: true }).click();
+  await expect(past.locator('p')).toHaveText(['첫 풀이']);
+
+  await page.reload();
+  const start = page.getByRole('button', { name: '학습 시작' }).first();
+  const open = page.getByRole('button', { name: '문제집', exact: true });
+  await expect(start.or(open)).toBeVisible();
+  if (await start.isVisible()) await start.click();
+  await open.click();
+  await expect(toggle).toHaveText('예전 메모 1');
+  await expect(pad).toHaveValue('');
+});
+
 test('필터를 좁히면 문제가 없는 단원 상자는 그리지 않고, 목차에서 고르면 다음 보이는 단원으로 간다', async ({ page }) => {
   await openSubject(page);
   const concept = page.locator('main[data-tour="read"]');
