@@ -44,6 +44,45 @@ async function drag(page: Page, text: Locator) {
   await page.mouse.up();
 }
 
+test('달아 둔 표시를 누르면 그 자리에서 색 · 종류를 바꾸고 지운다', async ({ page }) => {
+  await open(page);
+  const tool = pen(page).getByRole('button', { name: '형광펜', exact: true });
+  await tool.click();
+  const text = page.locator('.read-supp [data-mark-block]').first();
+  await drag(page, text);
+  const count = (name: string) => page.evaluate((n) => CSS.highlights.get(n)?.size ?? 0, name);
+  await expect.poll(() => count('pen-highlight-yellow')).toBe(1);
+  await tool.click(); // 도구를 내려놓는다
+  const tap = async () => {
+    const at = await page.evaluate(() => {
+      const range = [...CSS.highlights].filter(([n]) => n.startsWith('pen-')).flatMap(([, h]) => [...h])[0] as Range;
+      const r = range.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    });
+    await page.mouse.click(at.x, at.y);
+  };
+  const pop = page.getByRole('toolbar', { name: '펜 표시 바꾸기' });
+  await tap();
+  await pop.getByRole('button', { name: '파랑 펜' }).click();
+  await expect.poll(() => count('pen-highlight-blue')).toBe(1);
+  await pop.getByRole('button', { name: '밑줄' }).click();
+  await expect.poll(() => count('pen-underline-blue')).toBe(1);
+  expect(await count('pen-highlight-blue')).toBe(0);
+  await page.screenshot({ path: test.info().outputPath('pop.png') });
+  await page.keyboard.press('Escape');
+  await expect(pop).toHaveCount(0);
+  // 밑줄 도구를 든 채로도, 도구는 그대로
+  await pen(page).getByRole('button', { name: '밑줄', exact: true }).click();
+  await tap();
+  await page.keyboard.press('Escape');
+  await expect(pop).toHaveCount(0);
+  await expect(pen(page).getByRole('button', { name: '밑줄', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await tap();
+  await pop.getByRole('button', { name: '지우개' }).click();
+  await expect(pop).toHaveCount(0);
+  await expect.poll(() => savedMarks(page)).toEqual([]);
+});
+
 const savedMarks = (page: Page) => page.evaluate(async (portPath) => {
   const { createMockPort } = await import(portPath) as typeof import('../src/data/mock/mockPort');
   const port = createMockPort();

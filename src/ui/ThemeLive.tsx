@@ -32,7 +32,7 @@ const SPRITES: Partial<Record<ThemeId, string[]>> = {
 
 /** 놀이가 끼어들면 안 되는 곳: 버튼·입력·링크·대화상자·메뉴 (본문 글자 위는 된다 — 사용자 2026-11-26)
  *  [data-no-theme-play]: 그 칸의 누르기 · 끌기를 다른 것이 받는다 (컨닝 중 개념 칸 = 빛 펜, 2026-11-27) */
-const BLOCK = 'button, a, input, textarea, select, label, summary, [contenteditable], [role="button"], [role="dialog"], [role="menu"], dialog, .pen-bar, .ui-blank, [data-no-theme-play]';
+const BLOCK = 'button, a, input, textarea, select, label, summary, [contenteditable], [role="button"], [role="dialog"], [role="menu"], dialog, .pen-bar, .pen-pop, .ui-blank, [data-no-theme-play]';
 /** 누르면 무언가 되는 곳(손가락 모양 커서)도 비켜 간다 — 빈칸 가리개·그림 크게 보기 등 */
 const pointy = (el: Element | null) => {
   for (let e = el; e && e !== document.body; e = e.parentElement) if (getComputedStyle(e).cursor === 'pointer') return true;
@@ -123,7 +123,7 @@ export function ThemeLive() {
     const onLeave = () => { w.mouse.on = false; w.mouse.x = -9999; w.mouse.y = -9999; };
     // 누르기 = 누른 자리에서 거의 움직이지 않고 뗀 것 (끌어서 글자를 고르는 건 놀이가 아니다) — ThemeLiveTap
     let holdTimer = 0;
-    const seen = (): PlaySeen => ({ sel: window.getSelection()?.toString() ?? '', bar: !!document.querySelector('.pen-bar') });
+    const seen = (): PlaySeen => ({ sel: window.getSelection()?.toString() ?? '', bar: !!document.querySelector('.pen-pop') });
     /** aim: 꾹 누른 뒤 끌기(새총) 중 — 이때는 눌러 뗀 게 '누르기'가 아니라 '쏘기' */
     let down: { x: number; y: number; t: number; aim?: boolean; onText: boolean; before: PlaySeen } | null = null;
     const onDown = (e: PointerEvent) => {

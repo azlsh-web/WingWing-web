@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react';
+import { useCallback, useEffect, useEffectEvent, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { Eraser, Highlighter, PenLine, StickyNote, Underline } from 'lucide-react';
 import { useMarks } from '../../../data/DataProvider';
@@ -7,7 +7,8 @@ import { preloadEditor, useToast } from '../../../ui';
 import { startNoteDraft } from './noteStore';
 import { toPlace } from './noteLayout';
 import { measureUnits, zoomOf } from './noteUnits';
-import { isTap, type Press } from './noteTap';
+import { PenPop, type PenPopAt } from './PenPop';
+import { isTap, onUnderline, watchTaps, type Press } from './noteTap';
 import { useSubjectView } from './view';
 import { PEN_COLORS, PEN_COLOR_LABEL, PEN_STYLES, PEN_TEXT, highlightName, leftovers, markKey, markTarget, occurrenceAt, penCaret, penSpans, rangeFor, spanOf, textNodes, trimSpan } from './pen';
 import './PenTool.css';
@@ -41,6 +42,18 @@ function onControl(target: Element) {
   const control = target.closest(CONTROLS);
   const text = target.closest(PEN_TEXT);
   return !!control && !(text && control.contains(text));
+}
+
+/** 글 안의 이 점에 포스트잇 문구(점선 밑줄)가 있나 — 그 누르기는 포스트잇이 받는다 */
+function onNoteAnchor(x: number, y: number) {
+  return canPaint() && [...CSS.highlights].some(([name, ranges]) => name.startsWith('note-anchor-')
+    && [...ranges].some((r) => r instanceof Range && onUnderline(r.getClientRects(), x, y)));
+}
+
+/** 셀로판지 판 위인가 — 판 위의 누르기 · 끌기는 판이 받는다 */
+function onFilm(root: Element, x: number, y: number) {
+  const film = root.closest('.subject-grid')?.querySelector('.cello-panel')?.getBoundingClientRect();
+  return !!film && x >= film.left && x <= film.right && y >= film.top && y <= film.bottom;
 }
 
 /** 한 표시의 길이 상한을 넘는 드래그는 문자를 자르지 않고 나눠 저장한다. */
@@ -161,6 +174,9 @@ export function PenTool({ root, extra, noNote = false, snap, host, onPostit }: {
     };
   }, [host, palette, readOnly]);
 
+  const [pop, setPop] = useState<PenPopAt | null>(null);
+  const closePop = useCallback(() => setPop(null), []);
+
   const paintStroke = useEffectEvent(async (style: MarkStyle, spans: ReturnType<typeof penSpans>) => {
     const removed: Id[] = [];
     const inputs = spans.flatMap((span) => {
@@ -189,8 +205,89 @@ export function PenTool({ root, extra, noNote = false, snap, host, onPostit }: {
       const range = span && rangeFor(nodes, span.start, span.end);
       return range && Array.from(range.getClientRects()).some((r) =>
         r.left <= x && x <= r.right && r.top <= y && y <= r.bottom + (m.style === 'underline' ? 3 : 0));
-    }).map((m) => m.id);
+    });
   });
+
+  // 달아 둔 표시를 짧게 누르면 그 자리에 작은 펜툴이 뜬다(도구를 안 들었거나 밑줄 · 형광펜을 들었을 때).
+  // 포스트잇 · 지우개를 들었으면 그 도구가, 아직 안 푼 문제 선지면 답 고르기가 먼저다.
+  const marksOnTap = useEffectEvent((x: number, y: number, target: Element) => {
+    const el = root.current;
+    const block = target.closest<HTMLElement>('[data-mark-block]');
+    if (!el || readOnly || !block || active === 'note' || active === 'erase') return null;
+    if (!el.contains(block) && !extra?.contains(block)) return null;
+    const control = target.closest(CONTROLS);
+    const answered = control instanceof HTMLButtonElement && control.disabled;
+    if (control && !(control.contains(block) && (answered || isPaint(active)))) return null;
+    if (onFilm(el, x, y) || (!active && onNoteAnchor(x, y))) return null;
+    const hit = marksAt(block, x, y);
+    return hit.length ? { block, hit } : null;
+  });
+  const openPop = useEffectEvent((x: number, y: number, target: Element) => {
+    const found = marksOnTap(x, y, target);
+    // 겹쳐 있으면 나중에 칠한 것
+    const mark = found?.hit.at(-1);
+    if (!found || !mark) return;
+    const nodes = textNodes(found.block);
+    const span = spanOf(nodes.map((n) => n.data).join(''), mark);
+    const line = span && Array.from(rangeFor(nodes, span.start, span.end)?.getClientRects() ?? [])
+      .find((r) => r.top <= y && y <= r.bottom + 3 && r.left <= x && x <= r.right);
+    if (line) setPop({ key: markKey(mark), quote: mark.quote, occurrence: mark.occurrence, style: mark.style, color: mark.color, x, top: line.top, bottom: line.bottom });
+  });
+  useEffect(() => watchTaps(({ x, y, target }) => openPop(x, y, target)), []);
+
+  // 누를 수 있다는 손 모양 — 화면 한 장마다 한 번, 마우스만
+  useEffect(() => {
+    let frame = 0;
+    let last: PointerEvent | null = null;
+    let over: HTMLElement | null = null;
+    const set = (block: HTMLElement | null) => {
+      if (over === block) return;
+      over?.removeAttribute('data-pen-over');
+      block?.setAttribute('data-pen-over', '');
+      over = block;
+    };
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return;
+      last = e;
+      frame ||= requestAnimationFrame(() => {
+        frame = 0;
+        set(last && last.buttons === 0 && last.target instanceof Element ? marksOnTap(last.clientX, last.clientY, last.target)?.block ?? null : null);
+      });
+    };
+    document.addEventListener('pointermove', onMove, { passive: true });
+    return () => { cancelAnimationFrame(frame); set(null); document.removeEventListener('pointermove', onMove); };
+  }, []);
+
+  /** 지금 떠 있는 자리의 표시. 바꾸면 id가 새로 생기니 매번 자리로 찾는다 */
+  const popMark = () => pop && marks.findLast((m) => markKey(m) === pop.key && m.quote === pop.quote && m.occurrence === pop.occurrence && m.style === pop.style);
+  const changePop = async (style: MarkStyle, c: MarkColor) => {
+    const mark = popMark();
+    if (!pop || !mark || (mark.style === style && mark.color === c)) return;
+    const sel = `[data-mark-block="${CSS.escape(pop.key)}"]`;
+    const block = root.current?.querySelector(sel) ?? extra?.querySelector(sel);
+    const text = block ? textNodes(block).map((n) => n.data).join('') : '';
+    const span = spanOf(text, mark);
+    if (!span) { closePop(); return; }
+    const base = { subjectId, ...markTarget(pop.key), style };
+    const removed = [mark.id];
+    // 같은 종류가 겹쳐 있으면 겹친 곳만 덮고, 앞뒤는 예전 색으로 남긴다
+    const kept = marks.flatMap((m) => {
+      const old = m.id !== mark.id && markKey(m) === pop.key && m.style === style ? spanOf(text, m) : null;
+      if (!old || old.start >= span.end || span.start >= old.end) return [];
+      removed.push(m.id);
+      return leftovers(text, old, span).map((part) => ({ ...base, ...part, color: m.color }));
+    });
+    setPop({ ...pop, style, color: c });
+    try { await replace(removed, [...kept, { ...base, quote: mark.quote, occurrence: mark.occurrence, color: c }]); }
+    catch (error) { closePop(); toast(error instanceof Error ? error.message : '바꾸지 못했어요.', 'error'); }
+  };
+  const erasePop = async () => {
+    const mark = popMark();
+    closePop();
+    if (!mark) return;
+    try { await remove([mark.id]); }
+    catch (error) { toast(error instanceof Error ? error.message : '지우지 못했어요.', 'error'); }
+  };
 
   const erase = useEffectEvent(async (ids: Set<Id>) => {
     if (!ids.size) return;
@@ -221,21 +318,17 @@ export function PenTool({ root, extra, noNote = false, snap, host, onPostit }: {
       const box = target?.closest<HTMLElement>(BOX);
       return box && target && els.some((x) => x.contains(box)) && !onControl(target) ? box : null;
     };
-    const onFilm = (x: number, y: number) => {
-      const film = el.closest('.subject-grid')?.querySelector('.cello-panel')?.getBoundingClientRect();
-      return !!film && x >= film.left && x <= film.right && y >= film.top && y <= film.bottom;
-    };
     /** 포스트잇은 개념 칸 어디든(단원 상자 사이·옆 여백도) — 버튼·포스트잇 위와 스크롤바는 빼고 */
     const pane = el.closest<HTMLElement>('.col-2');
     const noteZone = (x: number, y: number, target: Element | null) => {
-      if (!pane || !target || !pane.contains(target) || target.closest(CONTROLS) || onFilm(x, y)) return null;
+      if (!pane || !target || !pane.contains(target) || target.closest(CONTROLS) || onFilm(el, x, y)) return null;
       const r = pane.getBoundingClientRect();
       return x < r.left + pane.clientLeft + pane.clientWidth && y < r.top + pane.clientTop + pane.clientHeight ? pane : null;
     };
     const boxAt = (x: number, y: number, target: Element | null) => {
       if (active === 'note') return noteZone(x, y, target);
       const box = boxOf(target);
-      return box && !onFilm(x, y) ? box : null;
+      return box && !onFilm(el, x, y) ? box : null;
     };
     const updateCursor = (box: HTMLElement | null, e?: PointerEvent, ready = false) => {
       if (hoverBox !== box) {
@@ -270,7 +363,7 @@ export function PenTool({ root, extra, noNote = false, snap, host, onPostit }: {
       finishGesture();
       box.setAttribute('data-no-theme-play', '');
       gesture = { id: e.pointerId, box, down, notePlace, from, moved: false, erased: new Set() };
-      if (active === 'erase' && block) marksAt(block, e.clientX, e.clientY).forEach((id) => gesture?.erased.add(id));
+      if (active === 'erase' && block) marksAt(block, e.clientX, e.clientY).forEach((m) => gesture?.erased.add(m.id));
     };
     const onPoint = (e: PointerEvent, ending = false) => {
       if (!e.isPrimary) return;
@@ -299,7 +392,7 @@ export function PenTool({ root, extra, noNote = false, snap, host, onPostit }: {
         return;
       }
       if (active === 'erase') {
-        if (block) marksAt(block, e.clientX, e.clientY).forEach((id) => erased.add(id));
+        if (block) marksAt(block, e.clientX, e.clientY).forEach((m) => erased.add(m.id));
         if (ending) void erase(erased);
         return;
       }
@@ -360,7 +453,10 @@ export function PenTool({ root, extra, noNote = false, snap, host, onPostit }: {
     };
   }, [active, root, extra]);
 
-  if (!host || readOnly) return null;
+  // 폰은 펜 말풍선을 접어 둔 채로도(host 없음) 표시를 눌러 바꿀 수 있다
+  const popNode = pop && !readOnly && <PenPop at={pop} canPaint={paintAllowed} onChange={(s, c) => void changePop(s, c)} onErase={() => void erasePop()} onClose={closePop} />;
+  if (readOnly) return null;
+  if (!host) return popNode;
   // 폰 펜 말풍선은 가로 한 줄
   const horizontal = host.classList.contains('phone-pen-pop');
   const moveFocus = (event: ReactKeyboardEvent<HTMLDivElement>) => {
@@ -380,6 +476,7 @@ export function PenTool({ root, extra, noNote = false, snap, host, onPostit }: {
     colorButton.current?.focus();
   };
   return <>
+    {popNode}
     {createPortal(
       <div ref={bar} className="pen-bar" onPointerEnter={preloadEditor} role="toolbar" aria-label="펜툴" aria-orientation={horizontal ? 'horizontal' : 'vertical'}
         data-pen-color={color} onKeyDown={moveFocus}>

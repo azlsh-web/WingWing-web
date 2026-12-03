@@ -836,6 +836,21 @@ test.describe('개념 펜툴', () => {
     await page.reload();
     await expect.poll(() => count(page, 'pen-underline-blue')).toBeGreaterThan(0);
     await expect.poll(() => count(page, 'pen-highlight-blue')).toBeGreaterThan(0);
+    // 도구 없이(폰은 펜 말풍선을 접은 채로) 표시를 누르면 그 자리에 작은 펜툴 — 겹치면 나중에 칠한 형광펜부터
+    const pop = page.getByRole('toolbar', { name: '펜 표시 바꾸기' });
+    const again = await textLine();
+    await tapAt(page, isMobile, (again.start + again.end) / 2, again.y);
+    await pop.getByRole('button', { name: '분홍 펜' }).click();
+    await expect.poll(() => count(page, 'pen-highlight-pink')).toBe(1);
+    const popBox = (await pop.boundingBox())!;
+    expect(popBox.x).toBeGreaterThanOrEqual(0);
+    expect(popBox.x + popBox.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+    expect(popBox.y + popBox.height <= again.y || popBox.y >= again.y).toBe(true);
+    await page.screenshot({ path: test.info().outputPath('pop.png') });
+    await pop.getByRole('button', { name: '지우개' }).click();
+    await expect(pop).toHaveCount(0);
+    await expect.poll(() => count(page, 'pen-highlight-pink')).toBe(0);
+    expect(await count(page, 'pen-underline-blue')).toBe(1);
     // 폰 펜 말풍선의 열림은 새로고침하면 접힌 채로 돌아온다
     await openPen(page);
     await toolbar.getByRole('button', { name: '지우개' }).click();
