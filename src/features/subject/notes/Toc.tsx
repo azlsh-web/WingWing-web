@@ -212,7 +212,7 @@ export function Toc({ tree, selectedId, openIds, viewingId, onSelect, workbookSc
         {!editing && !locked && onWorkbookScope && tree.length > 0 && (
           <div>
             <Button size="small" variant="ghost" aria-pressed={picking} onClick={() => setPicking(!picking)}>
-              {picking ? '범위 선택 취소' : '시험 범위 선택'}
+              {picking ? '범위 선택 취소' : '범위 선택'}
             </Button>
           </div>
         )}

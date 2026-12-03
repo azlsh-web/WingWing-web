@@ -18,20 +18,17 @@ const workbook = (page: Page) => page.getByRole('region', { name: '문제집', e
 /** 문제집을 켜면 개념과 양옆으로 열린다(2026-12-02) — 개념을 꺼 문제집만 본다 */
 const conceptOff = (page: Page) => page.getByRole('navigation', { name: '학습 도구' }).getByRole('button', { name: '개념', exact: true }).click();
 
-test('목차에서 시작과 끝을 고르고 범위를 적용하거나 해제할 수 있다', async ({ page }) => {
+test('목차에서 체크박스로 범위를 고르고 적용하거나 해제할 수 있다', async ({ page }) => {
   await openSubject(page);
   const menu = page.getByRole('button', { name: '목차', exact: true });
   const toc = page.getByRole('navigation', { name: '목차', exact: true });
   await menu.click();
-  await toc.getByRole('button', { name: '시험 범위 선택' }).click();
+  await toc.getByRole('button', { name: '범위 선택', exact: true }).click();
   const apply = toc.getByRole('button', { name: '이 범위로 문제 풀기' });
   await expect(apply).toBeDisabled();
 
   const unit = '2.2.3 원격 저장소: push와 pull';
-  const start = toc.getByRole('combobox', { name: '시작', exact: true });
-  const path = await start.getByRole('option', { name: new RegExp(unit) }).textContent();
-  await start.selectOption({ label: path! });
-  await toc.getByRole('combobox', { name: '끝', exact: true }).selectOption({ label: path! });
+  await toc.getByRole('checkbox', { name: unit, exact: true }).check();
   await expect(toc.getByRole('status')).toHaveText('1개 단원 선택');
   await apply.click();
 
@@ -41,7 +38,7 @@ test('목차에서 시작과 끝을 고르고 범위를 적용하거나 해제�
   await expect(list.getByRole('heading', { name: unit, exact: true })).toBeVisible();
 
   await menu.click();
-  await toc.getByRole('button', { name: '시험 범위 선택' }).click();
+  await toc.getByRole('button', { name: '범위 선택', exact: true }).click();
   await expect(toc.getByRole('status')).toHaveText('1개 단원 선택');
   const chapter = '2장 Git 기초';
   const chapterCheck = toc.getByRole('checkbox', { name: chapter, exact: true });
