@@ -1,6 +1,7 @@
 /** 목차에서 읽을 위치로 이동하거나 문제 풀이 범위를 고른다. */
-import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { ChevronRight, ListChecks, Pencil, Trash2 } from 'lucide-react';
+import { scopeChecks } from '../../../core';
 import { useData, useRefreshSubject } from '../../../data/DataProvider';
 import type { Id, MasteryStat, TreeNode } from '../../../types/schema';
 import { Button, Modal, NodeLabel, TreeCheck, useToast } from '../../../ui';
@@ -147,7 +148,17 @@ export function Toc({ tree, selectedId, openIds, viewingId, onSelect, workbookSc
     setClosed((prev) => new Set([...prev].filter((id) => !isAncestor(id))));
   }
 
-  const viewingPath = new Set(viewingId ? pathTo(tree, viewingId) : []);
+  const visibleTree = useMemo(() => {
+    if (editing || workbookScope === undefined) return tree;
+    const { checked, partial } = scopeChecks(tree, workbookScope);
+    const prune = (nodes: TreeNode[]): TreeNode[] => nodes.flatMap((node) => {
+      if (checked.has(node.id)) return [node];
+      if (partial.has(node.id)) return [{ ...node, children: prune(node.children) }];
+      return [];
+    });
+    return prune(tree);
+  }, [editing, tree, workbookScope]);
+  const viewingPath = new Set(viewingId ? pathTo(visibleTree, viewingId) : []);
   // 표시는 하나만: 2열에서 지금 읽는 단원이 있으면 그 줄, 없으면(문제집 탭 등) 고른 줄
   const marked = viewingId ?? selectedId;
 
@@ -163,7 +174,7 @@ export function Toc({ tree, selectedId, openIds, viewingId, onSelect, workbookSc
     const pad = 24;
     if (r.top < box.top + pad) sc.scrollTop -= box.top + pad - r.top;
     else if (r.bottom > box.bottom - foot - pad) sc.scrollTop += r.bottom - (box.bottom - foot - pad);
-  }, [viewingId, editing, picking, closed]);
+  }, [viewingId, editing, picking, closed, visibleTree]);
 
   const render = (node: TreeNode, depth: number, parentId: Id | null, siblings: TreeNode[]): ReactNode => {
     const hasKids = node.children.length > 0;
@@ -223,9 +234,9 @@ export function Toc({ tree, selectedId, openIds, viewingId, onSelect, workbookSc
         {editing && <p className="toc-hint muted">{canEdit ? '이름은 내 화면에만 바뀌고, 비우면 원래 이름으로. ⠿ 순서와 🗑 지우기는 모두에게 바뀌어요.' : '이름을 고치면 내 화면에만 바뀌어요. 비우면 원래 이름으로.'}</p>}
         {draftScope !== null && !locked && onWorkbookScope
           ? <TreeCheck tree={tree} value={draftScope} label="문제 풀이 범위" onChange={setDraftScope} />
-          : tree.length
-            ? <ul role="tree" className="toc-tree">{sortedKids(null, tree).map((n, _i, all) => render(n, 0, null, all))}</ul>
-            : <p className="toc-empty muted">아직 목차가 없어요.</p>}
+          : visibleTree.length
+            ? <ul role="tree" className="toc-tree">{sortedKids(null, visibleTree).map((n, _i, all) => render(n, 0, null, all))}</ul>
+            : <p className="toc-empty muted">{tree.length ? '선택한 범위가 없어요.' : '아직 목차가 없어요.'}</p>}
         {!picking && footer && <div className="toc-footer">{footer}</div>}
       </div>}
       <Modal open={!!deleting} title="목차에서 지울까요?" onClose={() => !busy && setDeleting(null)}

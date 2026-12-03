@@ -18,7 +18,7 @@ const workbook = (page: Page) => page.getByRole('region', { name: '문제집', e
 /** 문제집을 켜면 개념과 양옆으로 열린다(2026-12-02) — 개념을 꺼 문제집만 본다 */
 const conceptOff = (page: Page) => page.getByRole('navigation', { name: '학습 도구' }).getByRole('button', { name: '개념', exact: true }).click();
 
-test('목차에서 범위 수정 완료를 눌렀을 때만 문제집에 반영된다', async ({ page }) => {
+test('범위 수정 완료를 눌렀을 때만 목차와 문제집에 반영된다', async ({ page }) => {
   await page.setViewportSize({ width: page.viewportSize()!.width, height: 480 });
   await openSubject(page);
   await page.getByRole('button', { name: '문제집', exact: true }).click();
@@ -59,6 +59,9 @@ test('목차에서 범위 수정 완료를 눌렀을 때만 문제집에 반영�
   await checkbox.uncheck();
   await done.click();
   await expect(range).toBeVisible();
+  const tocUnit = toc.getByRole('button', { name: unit, exact: true });
+  await expect(tocUnit).toHaveCount(0);
+  await expect(toc.getByRole('button', { name: '2장 Git 기초', exact: true })).toBeVisible();
   await menu.click();
   await expect(heading).toHaveCount(0);
   expect(await list.locator('.wb-unit').count()).toBeGreaterThan(0);
@@ -68,6 +71,7 @@ test('목차에서 범위 수정 완료를 눌렀을 때만 문제집에 반영�
   await expect(checkbox).not.toBeChecked();
   await toc.getByRole('button', { name: '모두 해제' }).click();
   await done.click();
+  await expect(toc.getByText('선택한 범위가 없어요.')).toBeVisible();
   await menu.click();
   await expect(list.getByText('이 범위에 문제가 없어요.')).toBeVisible();
 
@@ -75,6 +79,7 @@ test('목차에서 범위 수정 완료를 눌렀을 때만 문제집에 반영�
   await range.click();
   await toc.getByRole('button', { name: '모두 선택' }).click();
   await done.click();
+  await expect(tocUnit).toBeVisible();
   await menu.click();
   await expect(heading).toBeVisible();
 });
