@@ -1,6 +1,6 @@
 /** 과목 화면: 탐색과 설정은 왼쪽 줄, 공부 도구는 현재 보기의 오른쪽 아래에 둔다. */
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { ArrowLeft, Headphones, Home, ListFilter, X } from 'lucide-react';
+import { ArrowLeft, Headphones, ListFilter, X } from 'lucide-react';
 import type { QuizFilter, SubjectScreenProps } from '../../app/contracts';
 import { ancestorsOf, buildTree, computeMastery, currentExam, editedIds, findNode, examScopeTree, unitsInScope, withExamQuizzes, withTextEdits } from '../../core';
 import { useAssetUrls, useData, useSubjectSnapshot, useTextEdits } from '../../data/DataProvider';
@@ -23,6 +23,7 @@ import { SubjectViewContext, loadShowNotes, loadShowSources, loadTextScale, load
 import { SettingsButton, SettingsPanel } from './notes/PetMenu';
 import { getBgm, setBgm, setSoundSet } from './sound/audio';
 import { Rail } from './Rail';
+import { SubjectHome } from './SubjectHome';
 import { Cello } from './cello/Cello';
 import { loadCelloColor, saveCelloColor, type CelloColor } from './cello/celloFilm';
 import './subject.css';
@@ -380,7 +381,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     aria-pressed={!!notes} title={notes ? '개념으로 돌아가기' : '문제집 열기'} onClick={toggleNotes}>
     <img src={notes ? '/icons/books-wrong.svg' : '/icons/books-concept.svg'} alt="" />
   </button>;
-  const homeButton = <button type="button" className="rail-btn" onClick={onHome} aria-label="홈으로" title="홈으로"><Home size={20} aria-hidden /></button>;
+  const home = <SubjectHome exams={snap.exams} onHome={onHome} />;
   // 폰에서 설정의 ×를 누르면 목차 판으로 돌아간다 (들어온 길 그대로)
   const settingsButton = <SettingsButton className="rail-btn rail-panel-btn" open={settingsOpen}
     onToggle={() => setPanel((open) => (open === 'settings' ? (phone ? 'toc' : null) : 'settings'))} />;
@@ -397,7 +398,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   // 왼쪽 줄: 🏠 · 펜툴 5개 · 📒개념|문제집 (문제집이면 필터) … 맨 아래 ☰ ⚙ (사용자 2026-12-01)
   // 펜툴 위아래 선은 펜툴 테두리가 긋는다 — 따로 선을 더 넣으면 두 줄이 된다
   // 폰 아래 막대: 늘 3칸 ☰ · 개념|문제집 · 펜 (2026-12-01)
-  const rail = <Rail tocOpen={tocShown} leading={phone ? undefined : homeButton}
+  const rail = <Rail tocOpen={tocShown} leading={phone ? undefined : home}
     onToc={() => setPanel(tocShown ? null : 'toc')}
     tools={phone ? undefined : <>
       {penShown && <div ref={setPenHost} />}
@@ -417,7 +418,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
         openIds={NO_IDS}
         viewingId={notesList ? workbookUnitId : activeUnit?.id ?? null}
         onSelect={jump}
-        lead={phone ? homeButton : undefined}
+        lead={phone ? home : undefined}
         trail={phone ? settingsButton : undefined}
         cover={phone && settingsOpen ? <div className="toc-cover">{settingsPanel}</div> : undefined}
         // 처리 중인 파일이 있을 때만 — 빈 칸이면 위 구분선만 남아 목차 아래에 가로선이 생긴다

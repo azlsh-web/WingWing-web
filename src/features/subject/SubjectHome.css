@@ -1,0 +1,32 @@
+.subject-home {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-half);
+}
+
+.subject-exam-countdown {
+  padding: var(--space-half) var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+  font-size: var(--text-xs);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+/* 디데이가 붙어도 모바일 목차 상단의 홈과 설정 버튼은 같은 줄에 둔다. */
+.toc-top:has(> .subject-home > .subject-exam-countdown) {
+  align-items: flex-start;
+}
+
+.toc-top:has(> .subject-home > .subject-exam-countdown) > .toc-all {
+  min-height: 40px;
+}
+
+.toc-top:has(> .subject-home > .subject-exam-countdown) > .toc-edit-btn {
+  margin-top: calc(var(--space-3) / 2);
+}
