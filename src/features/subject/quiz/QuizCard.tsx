@@ -25,7 +25,7 @@ function mark(answered: boolean, mine: boolean, right: boolean) {
 }
 /** OX·단답 두 칸: 기다릴 땐 O 옅은 초록·X 옅은 빨강, 정답 칸은 제 색으로 꽉 찬다 */
 const oxTone = (text: string) => (text.trim().toUpperCase() === 'X' ? 'ox-x' : 'ox-o');
-export function QuizCard({ quiz, snap, urls, rows, result, showAll, asked, onLook, answer, revealed, onAnswer, onReveal, choose, questionRef, header, showMemo = true }: {
+export function QuizCard({ quiz, snap, urls, rows, result, showAll, asked, onLook, answer, revealed, onAnswer, onReveal, choose, questionRef, header }: {
   quiz: Quiz;
   snap: SubjectSnapshot;
   urls: Map<string, string>;
@@ -41,7 +41,6 @@ export function QuizCard({ quiz, snap, urls, rows, result, showAll, asked, onLoo
   choose: (index: number | null, correct: boolean) => void | Promise<void>;
   questionRef?: RefObject<HTMLDivElement | null>;
   header?: ReactNode;
-  showMemo?: boolean;
 }) {
   const picked = new Set(rows.flatMap((row) => row.selectedChoice === null ? [] : [row.selectedChoice]));
   const answered = rows.length > 0 && quiz.format !== 'short';
@@ -69,7 +68,8 @@ export function QuizCard({ quiz, snap, urls, rows, result, showAll, asked, onLoo
     })}</ol>}
     {/* 전체 해설이 정답 선지 해설과 같으면 두 번 보이지 않게 */}
     {showAll && quiz.explanation && quiz.explanation.trim() !== (quiz.answerIndex == null ? undefined : quiz.choices[quiz.answerIndex]?.explanation?.trim()) && <div className="solve-overall"><span className={result ?? ''}>{result ? symbols[result] : ''}</span><div data-mark-block={quizMarkKey(quiz.id, 'e')}><Markdown markdown={quiz.explanation} resolveAsset={(k) => urls.get(k)} /></div><LookButton blockId={asked} onLook={onLook} /></div>}
-    {showMemo && <Memo key={`memo-${quiz.id}`} quiz={quiz} snap={snap} />}
+    {/* 연습장: 풀기 전에도 계산을 적을 수 있게 모든 문제에 늘 있다 */}
+    <Memo key={`memo-${quiz.id}`} quiz={quiz} snap={snap} />
   </article>;
 }
 

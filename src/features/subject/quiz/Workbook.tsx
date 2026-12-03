@@ -217,7 +217,7 @@ function WorkbookQuestion({ quiz, number, asked, history, author, mine, retireOp
   return (
     <div className="wb-question">
       <QuizCard quiz={quiz} snap={snap} urls={urls} asked={asked} rows={attempt ? [attempt] : []} result={attempt ? resultOf(attempt) : undefined}
-        showAll={!!attempt || revealed} showMemo={!!attempt || revealed} onLook={onLook} answer={answer} revealed={revealed} onAnswer={setAnswer} onReveal={() => setRevealed(true)} choose={choose}
+        showAll={!!attempt || revealed} onLook={onLook} answer={answer} revealed={revealed} onAnswer={setAnswer} onReveal={() => setRevealed(true)} choose={choose}
         header={<header className="wb-question-head">
           <span className="wb-question-label">
             <span>{number}. <span className="muted">{QUIZ_FORMAT_LABEL[quiz.format]}</span>{!mine && author && <span className="muted"> · {author}</span>}</span>

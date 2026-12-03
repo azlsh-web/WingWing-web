@@ -58,6 +58,9 @@ test('문제집에서 답을 고르고 관련 개념을 다녀온 뒤 기록을 
   const text = await first.locator('.solve-question').innerText();
   const history = first.locator('.wb-rec > span');
   const before = await history.count();
+  // 연습장은 답을 고르기 전에도 모든 문제에 있다
+  const cards = workbook(page).locator('.wb-question');
+  await expect(workbook(page).getByRole('textbox', { name: '내 메모' })).toHaveCount(await cards.count());
   await first.getByRole('button', { name: 'O', exact: true }).click();
   await expect(first.locator('.solve-choices .is-hit')).toHaveCount(1);
   await expect(history).toHaveCount(before + 1);
