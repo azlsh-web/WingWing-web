@@ -235,7 +235,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     ? unitsWithContent(unitsInScope(scopeTree), blocks, revisions, voice)
     : [], [scopeTree, blocks, revisions, voice]);
   const workbookUnits = useMemo(() => {
-    if (!workbookScope) return readUnits;
+    if (workbookScope === null) return readUnits;
+    if (!workbookScope.length) return [];
     const ids = new Set(unitsInScope(scopeTree, workbookScope).map(({ id }) => id));
     return readUnits.filter(({ node }) => ids.has(node.id));
   }, [readUnits, scopeTree, workbookScope]);
@@ -396,21 +397,9 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     // 고르지 않은 단계가 있으면(처음) 필터 패널을 바로 연다
     if (!pick.books.length || !pick.formats.length || !pick.results.length) setPanel('filter');
   };
-  const applyWorkbookScope = (ids: Id[] | null) => {
-    setWorkbookScope(ids);
-    setWorkbookScroll((previous) => ({ unitId: null, nonce: previous.nonce + 1 }));
-    if (!ids) return;
-    if (!notes) notesSpot.current = conceptPane()?.scrollTop ?? null;
-    const pick = notes ?? remembered();
-    setNotes({
-      books: pick.books.length ? pick.books : [...books.labels.keys()],
-      formats: pick.formats.length ? pick.formats : [...WORKBOOK_FORMATS],
-      results: pick.results.length ? pick.results : [...WORKBOOK_RESULTS],
-    });
-    setFillBooks(false);
-    leave();
-    setWorkbookReview(null);
-    closePanel('toc');
+  const changeWorkbookScope = (ids: Id[]) => {
+    const all = scopeTree.every(({ id }) => ids.includes(id));
+    setWorkbookScope(all ? null : ids);
   };
   // 개념 버튼: 문제집이 켜져 있을 때만 끄고 켠다. 끄면 문제집만, 켜면 양옆
   const toggleConcept = () => {
@@ -480,7 +469,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
         viewingId={notesList && !twoUp ? workbookUnitId : activeUnit?.id ?? null}
         onSelect={jump}
         workbookScope={workbookScope ?? undefined}
-        onWorkbookScope={applyWorkbookScope}
+        onWorkbookScope={changeWorkbookScope}
         lead={phone ? homeButton : undefined}
         trail={phone ? settingsButton : undefined}
         cover={phone && settingsOpen ? <div className="toc-cover">{settingsPanel}</div> : undefined}
@@ -538,7 +527,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
         {celloOn && <Cello pane={conceptEl} phone={phone} color={celloColor} onColor={pickCelloColor} onExit={endCello} />}
         {notes && <section ref={setWorkbookPane} className={`col col-2 col-scroll notes-pane ${!notesList ? 'away' : ''}`} inert={!notesList || undefined} aria-label="문제집">
           <Workbook snap={snap} units={workbookUnits} title={snap.subject.name} me={me} books={books} pick={notes} urls={urls}
-            scopeCount={workbookScope ? workbookUnits.length : undefined} onClearScope={() => applyWorkbookScope(null)}
+            rangeLimited={workbookScope !== null}
             active={notesList} scrollCmd={workbookScroll} onActiveUnit={setWorkbookUnitId} onLook={reviewWorkbookConcept}
             onOpenFilter={() => setPanel('filter')} />
         </section>}

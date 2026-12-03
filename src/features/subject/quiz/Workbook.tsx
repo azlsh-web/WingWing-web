@@ -56,7 +56,7 @@ function workbookGroups(units: Unit[], quizzes: Quiz[]) {
   return result;
 }
 
-export function Workbook({ snap, units, title, me, books, pick, urls, active, scrollCmd, onActiveUnit, onLook, onOpenFilter, scopeCount, onClearScope }: {
+export function Workbook({ snap, units, title, me, books, pick, urls, active, scrollCmd, onActiveUnit, onLook, onOpenFilter, rangeLimited = false }: {
   snap: SubjectSnapshot;
   units: Unit[];
   title: string;
@@ -69,8 +69,7 @@ export function Workbook({ snap, units, title, me, books, pick, urls, active, sc
   onActiveUnit: (id: Id) => void;
   onLook: (unitId: Id, blockId: Id) => void;
   onOpenFilter: () => void;
-  scopeCount?: number;
-  onClearScope?: () => void;
+  rangeLimited?: boolean;
 }) {
   const root = useRef<HTMLDivElement>(null);
   // 방금 답한 문제는 상태가 바뀌어도 그 자리에 둔다 — 필터를 바꾸면 비운다
@@ -103,16 +102,12 @@ export function Workbook({ snap, units, title, me, books, pick, urls, active, sc
       <header className="read-head">
         <h1>{title} 문제집</h1>
       </header>
-      {scopeCount !== undefined && <div className="wb-scope">
-        <span>{scopeCount}개 단원 문제집</span>
-        <Button size="small" variant="ghost" onClick={onClearScope}>범위 해제</Button>
-      </div>}
       {!view.shown.length && (unpicked && view.scoped
         ? <div className="wb-empty">
           <p className="muted">필터에서 문제집 · 유형 · 상태를 골라 주세요.</p>
           <Button size="small" onClick={onOpenFilter}><ListFilter size={15} aria-hidden /> 필터 열기</Button>
         </div>
-        : <p className="muted">{view.scoped ? '이 필터에 맞는 문제가 없어요.' : scopeCount !== undefined ? '이 범위에 문제가 없어요.' : '아직 문제가 없어요.'}</p>)}
+        : <p className="muted">{view.scoped ? '이 필터에 맞는 문제가 없어요.' : rangeLimited ? '이 범위에 문제가 없어요.' : '아직 문제가 없어요.'}</p>)}
       {/* 고른 게 없으면 빈 단원 상자만 늘어서니 목록을 그리지 않는다 */}
       {view.shown.length > 0 && <UnitFlow nodes={snap.nodes} units={shownUnits}>{({ node, blocks }) => (
         <section className="read-box wb-unit" data-unit={node.id}>
