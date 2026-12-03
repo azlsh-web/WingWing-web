@@ -1,10 +1,11 @@
-/** ☰ 목차 판: 누르면 개념이 그 자리로 간다(범위 고르기 아님 — 설계 지도 F2, 사용자 2026-11-27). 과목명 옆 ✏️로 목차 고치기(이름 바꾸기·순서 옮기기·지우기) */
+/** 목차에서 읽을 위치로 이동하거나 문제 풀이 범위를 고른다. */
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { ChevronRight, Pencil, Trash2 } from 'lucide-react';
 import { useData, useRefreshSubject } from '../../../data/DataProvider';
 import type { Id, MasteryStat, TreeNode } from '../../../types/schema';
 import { Button, Modal, NodeLabel, useToast } from '../../../ui';
 import { useSubjectView } from './view';
+import { TocRange } from './TocRange';
 
 /** 목차 고치기에서 노드 하나: 이름 칸 + 지우기 */
 /** 이름은 내 화면에만 바뀌고, 비우면 원래 이름으로 (onRename('')). onDelete는 과목 주인만 */
@@ -30,6 +31,8 @@ type Props = {
   /** 2열에서 지금 화면 위쪽에 걸린 개념 박스의 단원. 목차 왼쪽 막대로 보여 준다 */
   viewingId?: Id | null;
   onSelect: (id: Id | null) => void;
+  workbookScope?: Id[];
+  onWorkbookScope?: (ids: Id[]) => void;
   /** 맨 위 과목명. 누르면 개념 맨 위로 */
   title: string;
   subjectId: Id;
@@ -53,12 +56,13 @@ function pathTo(nodes: TreeNode[], id: Id): Id[] {
   return [];
 }
 
-export function Toc({ tree, selectedId, openIds, viewingId, onSelect, title, subjectId, footer, lead, trail, cover, locked = false }: Props) {
+export function Toc({ tree, selectedId, openIds, viewingId, onSelect, workbookScope, onWorkbookScope, title, subjectId, footer, lead, trail, cover, locked = false }: Props) {
   const port = useData();
   const refresh = useRefreshSubject();
   const toast = useToast();
   const { canEdit, mine } = useSubjectView();
   const [editing, setEditing] = useState(false);
+  const [picking, setPicking] = useState(false);
   const [deleting, setDeleting] = useState<TreeNode | null>(null);
   const [busy, setBusy] = useState(false);
   // 순서 옮기기: 끄는 동안(또는 저장이 끝날 때까지) 그 부모의 형제 순서를 화면에서 먼저 바꿔 보여 준다
@@ -149,7 +153,7 @@ export function Toc({ tree, selectedId, openIds, viewingId, onSelect, title, sub
 
   // 읽는 단원이 바뀌면 1열도 그 줄이 보이게 따라 내려간다 (아래 고정된 파일 진행 칸에 가리지 않게)
   useEffect(() => {
-    if (!viewingId || editing) return;
+    if (!viewingId || editing || picking) return;
     const nav = navRef.current;
     // 폰은 맨 위 줄을 고정하고 그 아래(.toc-body)만 스크롤한다 — PC는 판 전체가 스크롤한다
     const body = nav?.querySelector<HTMLElement>('.toc-body');
@@ -161,7 +165,7 @@ export function Toc({ tree, selectedId, openIds, viewingId, onSelect, title, sub
     const pad = 24;
     if (r.top < box.top + pad) sc.scrollTop -= box.top + pad - r.top;
     else if (r.bottom > box.bottom - foot - pad) sc.scrollTop += r.bottom - (box.bottom - foot - pad);
-  }, [viewingId, editing, closed]);
+  }, [viewingId, editing, picking, closed]);
 
   const render = (node: TreeNode, depth: number, parentId: Id | null, siblings: TreeNode[]): ReactNode => {
     const hasKids = node.children.length > 0;
@@ -197,18 +201,29 @@ export function Toc({ tree, selectedId, openIds, viewingId, onSelect, title, sub
     <nav ref={navRef} className={`toc ${dragging ? 'sorting' : ''} ${locked ? 'locked' : ''}`} aria-label="목차">
       <div className="toc-top">
         {lead}
-        <button className={`toc-all ${marked === null ? 'on' : ''}`} disabled={locked}
+        <button className={`toc-all ${marked === null ? 'on' : ''}`} disabled={locked || picking}
           onClick={() => onSelect(null)} title={locked ? '클로즈북 풀이 중에는 목차를 이동할 수 없어요' : '맨 위로'}>{title}</button>
-        {!cover && (canEdit || mine) && tree.length > 0 && (editing
+        {!cover && !picking && (canEdit || mine) && tree.length > 0 && (editing
           ? <Button size="small" variant="primary" onClick={() => setEditing(false)}>완료</Button>
           : <button className="toc-edit-btn" onClick={() => setEditing(true)} aria-label="목차 고치기" title={canEdit ? '목차 고치기: 이름 바꾸기·순서 옮기기·지우기' : '목차 이름 고치기'}><Pencil size={14} aria-hidden /></button>)}
         {trail}
       </div>
       {cover ?? <div className="toc-body">
+        {!editing && !locked && onWorkbookScope && tree.length > 0 && (
+          <div>
+            <Button size="small" variant="ghost" aria-pressed={picking} onClick={() => setPicking(!picking)}>
+              {picking ? '범위 선택 취소' : '시험 범위 선택'}
+            </Button>
+          </div>
+        )}
         {locked && <p className="toc-hint muted">클로즈북 풀이 중에는 목차 이동이 잠겨요.</p>}
         {editing && <p className="toc-hint muted">{canEdit ? '이름은 내 화면에만 바뀌고, 비우면 원래 이름으로. ⠿ 순서와 🗑 지우기는 모두에게 바뀌어요.' : '이름을 고치면 내 화면에만 바뀌어요. 비우면 원래 이름으로.'}</p>}
-        {tree.length ? <ul role="tree" className="toc-tree">{sortedKids(null, tree).map((n, _i, all) => render(n, 0, null, all))}</ul> : <p className="toc-empty muted">아직 목차가 없어요.</p>}
-        {footer && <div className="toc-footer">{footer}</div>}
+        {picking && !locked && onWorkbookScope
+          ? <TocRange tree={tree} initial={workbookScope ?? []} onApply={onWorkbookScope} />
+          : tree.length
+            ? <ul role="tree" className="toc-tree">{sortedKids(null, tree).map((n, _i, all) => render(n, 0, null, all))}</ul>
+            : <p className="toc-empty muted">아직 목차가 없어요.</p>}
+        {!picking && footer && <div className="toc-footer">{footer}</div>}
       </div>}
       <Modal open={!!deleting} title="목차에서 지울까요?" onClose={() => !busy && setDeleting(null)}
         actions={<>

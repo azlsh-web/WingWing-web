@@ -7,3 +7,17 @@
 .tc-row input { flex: none; }
 .tc-group { font-weight: 600; }
 .tc-unit { color: var(--color-text); }
+.tc-branch { display: flex; align-items: center; gap: var(--space-1); }
+.tc-caret {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--space-6);
+  min-height: var(--space-6);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-muted);
+}
+button.tc-caret { cursor: pointer; }
+.tc-caret[aria-expanded="true"] svg { transform: rotate(90deg); }

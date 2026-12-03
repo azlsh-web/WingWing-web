@@ -3,13 +3,14 @@
  * 위를 고르면 아래가 모두 함께 골라지고, 아래를 하나 빼면 위의 체크가 풀린다(반쯤 체크로 보인다).
  * 값은 '통째로 골라진 가장 위 노드' id 목록이라 그대로 scopeNodeIds·unitsInScope에 넣으면 된다.
  */
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { ChevronRight } from 'lucide-react';
 import { scopeChecks, toggleScope } from '../core';
 import type { Id, TreeNode } from '../types/schema';
 import { NodeLabel } from './NodeLabel';
 import './TreeCheck.css';
 
-export function TreeCheck({ tree, value, onChange, units = true, extra, label }: {
+export function TreeCheck({ tree, value, onChange, units = true, extra, label, collapsible = false }: {
   tree: TreeNode[];
   value: Id[];
   onChange: (ids: Id[]) => void;
@@ -18,21 +19,36 @@ export function TreeCheck({ tree, value, onChange, units = true, extra, label }:
   /** 줄 끝에 붙일 것 (예: 문제 수) */
   extra?: (n: TreeNode) => ReactNode;
   label?: string;
+  collapsible?: boolean;
 }) {
+  const [expanded, setExpanded] = useState<Set<Id>>(() => new Set());
   const { checked, partial } = scopeChecks(tree, value);
   const shown = (nodes: TreeNode[]) => units ? nodes : nodes.filter((n) => n.kind !== 'unit');
   const render = (nodes: TreeNode[]): ReactNode => shown(nodes).map((n) => {
     const kids = shown(n.children);
+    const open = !collapsible || expanded.has(n.id);
+    const row = (
+      <label className="tc-row">
+        <input type="checkbox" checked={checked.has(n.id)}
+          ref={(el) => { if (el) el.indeterminate = partial.has(n.id); }}
+          onChange={() => onChange(toggleScope(tree, value, n.id))} />
+        <span className={n.kind === 'unit' ? 'tc-unit' : 'tc-group'}><NodeLabel label={n.label} /></span>
+        {extra?.(n)}
+      </label>
+    );
     return (
       <li key={n.id}>
-        <label className="tc-row">
-          <input type="checkbox" checked={checked.has(n.id)}
-            ref={(el) => { if (el) el.indeterminate = partial.has(n.id); }}
-            onChange={() => onChange(toggleScope(tree, value, n.id))} />
-          <span className={n.kind === 'unit' ? 'tc-unit' : 'tc-group'}><NodeLabel label={n.label} /></span>
-          {extra?.(n)}
-        </label>
-        {kids.length > 0 && <ul>{render(kids)}</ul>}
+        {collapsible ? <div className="tc-branch">
+          {kids.length ? <button type="button" className="tc-caret" aria-expanded={open}
+            aria-label={`${n.label} ${open ? '접기' : '펼치기'}`} onClick={() => setExpanded((prev) => {
+              const next = new Set(prev);
+              if (next.has(n.id)) next.delete(n.id);
+              else next.add(n.id);
+              return next;
+            })}><ChevronRight size={14} aria-hidden /></button> : <span className="tc-caret" />}
+          {row}
+        </div> : row}
+        {open && kids.length > 0 && <ul>{render(kids)}</ul>}
       </li>
     );
   });

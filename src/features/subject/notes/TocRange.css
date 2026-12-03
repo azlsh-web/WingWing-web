@@ -1,0 +1,30 @@
+.toc-range-ends {
+  display: grid;
+  gap: var(--space-2);
+  margin-block: var(--space-2);
+}
+.toc-range-ends label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+.toc-range-ends select {
+  min-width: 0;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+.toc-footer.toc-range-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  background: var(--color-surface);
+  font-size: var(--text-sm);
+}
