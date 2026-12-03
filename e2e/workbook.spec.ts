@@ -18,7 +18,7 @@ const workbook = (page: Page) => page.getByRole('region', { name: '문제집', e
 /** 문제집을 켜면 개념과 양옆으로 열린다(2026-12-02) — 개념을 꺼 문제집만 본다 */
 const conceptOff = (page: Page) => page.getByRole('navigation', { name: '학습 도구' }).getByRole('button', { name: '개념', exact: true }).click();
 
-test('목차에서 전체 선택으로 시작하고 체크를 풀면 문제집에 바로 반영된다', async ({ page }) => {
+test('목차에서 범위 수정 완료를 눌렀을 때만 문제집에 반영된다', async ({ page }) => {
   await page.setViewportSize({ width: page.viewportSize()!.width, height: 480 });
   await openSubject(page);
   await page.getByRole('button', { name: '문제집', exact: true }).click();
@@ -31,24 +31,34 @@ test('목차에서 전체 선택으로 시작하고 체크를 풀면 문제집�
   await expect(heading).toBeVisible();
 
   await menu.click();
-  const range = toc.getByRole('button', { name: '범위 선택', exact: true });
+  const range = toc.getByRole('button', { name: '범위 수정', exact: true });
+  const done = toc.getByRole('button', { name: '범위 수정 완료', exact: true });
+  const startY = (await range.boundingBox())!.y;
   await range.click();
+  await expect(done).toBeVisible();
   const checkbox = toc.getByRole('checkbox', { name: unit, exact: true });
   await expect(toc.getByRole('checkbox').first()).toBeChecked();
   await expect(checkbox).toBeChecked();
   await expect(toc.getByRole('button', { name: '이 범위로 문제 풀기' })).toHaveCount(0);
-  const startY = (await range.boundingBox())!.y;
   const scrollTop = await toc.locator('.toc-body').evaluate((body) => {
     body.scrollTop = body.scrollHeight;
     return body.scrollTop;
   });
   expect(scrollTop).toBeGreaterThan(0);
-  expect((await range.boundingBox())!.y).toBe(startY);
+  expect((await done.boundingBox())!.y).toBe(startY);
   await checkbox.uncheck();
   const chapterCheck = toc.getByRole('checkbox', { name: '2장 Git 기초', exact: true });
   await expect(chapterCheck).toHaveJSProperty('indeterminate', true);
+  await expect(page.locator('.notes-pane [data-unit] .ed-h2').filter({ hasText: unit })).toHaveCount(1);
+  await menu.click();
+  await expect(heading).toBeVisible();
+
+  await menu.click();
   await range.click();
-  await expect(range).toHaveAttribute('aria-pressed', 'false');
+  await expect(checkbox).toBeChecked();
+  await checkbox.uncheck();
+  await done.click();
+  await expect(range).toBeVisible();
   await menu.click();
   await expect(heading).toHaveCount(0);
   expect(await list.locator('.wb-unit').count()).toBeGreaterThan(0);
@@ -57,12 +67,14 @@ test('목차에서 전체 선택으로 시작하고 체크를 풀면 문제집�
   await range.click();
   await expect(checkbox).not.toBeChecked();
   await toc.getByRole('button', { name: '모두 해제' }).click();
+  await done.click();
   await menu.click();
   await expect(list.getByText('이 범위에 문제가 없어요.')).toBeVisible();
 
   await menu.click();
   await range.click();
   await toc.getByRole('button', { name: '모두 선택' }).click();
+  await done.click();
   await menu.click();
   await expect(heading).toBeVisible();
 });

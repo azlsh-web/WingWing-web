@@ -61,7 +61,8 @@ export function Toc({ tree, selectedId, openIds, viewingId, onSelect, workbookSc
   const toast = useToast();
   const { canEdit, mine } = useSubjectView();
   const [editing, setEditing] = useState(false);
-  const [picking, setPicking] = useState(false);
+  const [draftScope, setDraftScope] = useState<Id[] | null>(null);
+  const picking = draftScope !== null;
   const [deleting, setDeleting] = useState<TreeNode | null>(null);
   const [busy, setBusy] = useState(false);
   // 순서 옮기기: 끄는 동안(또는 저장이 끝날 때까지) 그 부모의 형제 순서를 화면에서 먼저 바꿔 보여 준다
@@ -206,15 +207,22 @@ export function Toc({ tree, selectedId, openIds, viewingId, onSelect, workbookSc
         {trail}
       </div>
       {!cover && !editing && !locked && onWorkbookScope && tree.length > 0 && (
-        <Button className="toc-range-toggle" size="small" variant="primary" aria-pressed={picking} onClick={() => setPicking(!picking)}>
-          <ListChecks size={16} aria-hidden /> 범위 선택
+        <Button className="toc-range-toggle" size="small" variant="primary" onClick={() => {
+          if (draftScope === null) {
+            setDraftScope(workbookScope ?? tree.map(({ id }) => id));
+            return;
+          }
+          onWorkbookScope(draftScope);
+          setDraftScope(null);
+        }}>
+          <ListChecks size={16} aria-hidden /> {picking ? '범위 수정 완료' : '범위 수정'}
         </Button>
       )}
       {cover ?? <div className="toc-body">
         {locked && <p className="toc-hint muted">클로즈북 풀이 중에는 목차 이동이 잠겨요.</p>}
         {editing && <p className="toc-hint muted">{canEdit ? '이름은 내 화면에만 바뀌고, 비우면 원래 이름으로. ⠿ 순서와 🗑 지우기는 모두에게 바뀌어요.' : '이름을 고치면 내 화면에만 바뀌어요. 비우면 원래 이름으로.'}</p>}
-        {picking && !locked && onWorkbookScope
-          ? <TreeCheck tree={tree} value={workbookScope ?? tree.map(({ id }) => id)} label="문제 풀이 범위" onChange={onWorkbookScope} />
+        {draftScope !== null && !locked && onWorkbookScope
+          ? <TreeCheck tree={tree} value={draftScope} label="문제 풀이 범위" onChange={setDraftScope} />
           : tree.length
             ? <ul role="tree" className="toc-tree">{sortedKids(null, tree).map((n, _i, all) => render(n, 0, null, all))}</ul>
             : <p className="toc-empty muted">아직 목차가 없어요.</p>}
