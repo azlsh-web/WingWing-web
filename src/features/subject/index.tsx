@@ -82,6 +82,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const pickScale = (v: number) => { saveTextScale(v); setTextScale(v); };
   // 집중모드: 개념 · 문제집과 따로 — 켜면 내용 칸 전체를 덮고, 끄면 보던 화면 그대로 (사용자 2026-12-03)
   const [focus, setFocus] = useState(false);
+  const [focusUnitId, setFocusUnitId] = useState<Id | null>(null);
   const [focusCmd, setFocusCmd] = useState<{ id: Id | null; nonce: number }>({ id: null, nonce: 0 });
   const [cello, setCello] = useState(false);
   const [celloColor, setCelloColor] = useState(() => loadCelloColor(target.subjectId));
@@ -197,7 +198,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) setPanel(null); };
     const outside = (e: PointerEvent) => {
       // 안내 · 팝업(dialog, role=dialog) 안을 누른 것도 바깥이 아니다 — 사용법 안내를 넘기다 판이 닫히지 않게
-      if (e.target instanceof Element && !e.target.closest('.toc-open, .set-float, .wbf-pop, .rail-panel-btn, .rail-pen, dialog, [role="dialog"]')) setPanel(null);
+      if (e.target instanceof Element && !e.target.closest('.toc-open, .set-float, .wbf-pop, .rail-panel-btn, .rail-pen, .fm-toc-btn, dialog, [role="dialog"]')) setPanel(null);
     };
     window.addEventListener('keydown', esc);
     document.addEventListener('pointerdown', outside, true);
@@ -466,7 +467,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     trailing={phone ? <>{viewButtons}{focusButton}{penButton}</> : settingsButton} />;
 
   const toc = tocShown && (
-    <aside className="col col-1 col-scroll toc-open">
+    <aside className={`col col-1 col-scroll toc-open${focus ? ' over-focus' : ''}`}>
       <Toc
         title={snap.subject.name}
         subjectId={snap.subject.id}
@@ -474,7 +475,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
         mastery={mastery}
         selectedId={null}
         openIds={NO_IDS}
-        viewingId={notesList && !twoUp ? workbookUnitId : activeUnit?.id ?? null}
+        viewingId={focus && focusUnitId ? focusUnitId : notesList && !twoUp ? workbookUnitId : activeUnit?.id ?? null}
         onSelect={jump}
         lead={phone ? homeButton : undefined}
         trail={phone ? settingsButton : undefined}
@@ -537,8 +538,11 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
             onOpenFilter={() => setPanel('filter')} />
         </section>}
         {focus && <Suspense fallback={<FocusSkeleton />}>
-          <FocusMode snap={snap} tree={scopeTree} units={readUnits} urls={urls} activeUnitId={locationUnitId ?? activeUnit?.id ?? null} command={focusCmd} celloColor={celloColor} />
+          <FocusMode snap={snap} tree={scopeTree} units={readUnits} urls={urls} activeUnitId={locationUnitId ?? activeUnit?.id ?? null} command={focusCmd} celloColor={celloColor}
+            tocOpen={tocShown} onToc={() => setPanel(tocShown ? null : 'toc')} onPlace={setFocusUnitId} />
         </Suspense>}
+        {/* 집중모드 목차는 마인드맵 위를 덮는다. 바깥을 누르면 닫힌다 */}
+        {focus && tocShown && <div className="fm-toc-backdrop" aria-hidden />}
         {/* 폰 펜 말풍선: 펜 버튼 바로 위, 꼬리가 펜 버튼을 가리킨다 */}
         {penBubble && <div className="phone-pen-pop" ref={setPenHost} />}
         {/* 칸마다 자기 오른쪽 아래에 자기 도구: 개념 = 듣기 · 셀로판지, 문제집 = 필터 (사용자 2026-12-02) */}

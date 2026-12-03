@@ -43,10 +43,10 @@ function body(n: ChapterNode): FocusBody {
   return n.layout === 'flow-svg' ? { layout: 'flow-svg', flows: [], items } : { layout: 'hier-svg', items };
 }
 
-/** 표와 똑같은 글자만 다시 적은 그림은 뺀다 (이름표 하나는 봐준다) */
+/** 표와 똑같은 글자를 네모 · 선으로 다시 적기만 한 그림은 뺀다 (이름표 하나는 봐준다). 곡선 · 원이 있으면 뜻이 있는 그림이다 */
 function repeatsTable(n: ChapterNode): boolean {
   const grid = n.table ?? n.matrix;
-  if (!grid) return false;
+  if (!grid || n.diagram.shapes.some((s) => s.type !== 'text' && s.type !== 'rect' && s.type !== 'line')) return false;
   const has = new Set([...grid.columns, ...grid.rows.flatMap((r) => [r.label, ...r.cells])]);
   return n.diagram.shapes.filter((s) => s.type === 'text' && !has.has(s.text)).length <= 1;
 }
@@ -64,8 +64,9 @@ export function chapterNode(n: ChapterNode, matched: FocusNode[], omitted: boole
     title: plain(n.title),
     diagrams: [...(repeatsTable(n) ? [] : [{ kind: 'shapes' as const, ...n.diagram }]), ...figs.values()],
     traps: [...(n.trapTag ? [plain(n.trapTag.replace(/^⚠\s*/, ''))] : []), ...matched.flatMap((m) => m.traps ?? [])],
-    talk: plain(n.nodeTalk),
-    next: plain(n.bridgeToNext),
+    // 치탁 대사만 **핵심어**를 쓰는 한 줄 마크다운
+    talk: n.nodeTalk,
+    next: n.bridgeToNext,
     out: out.length === matched.length && out.length ? '시험 제외' : out.length ? `시험 제외: ${out.map((m) => m.title).join(' · ')}` : omitted ? '수업에서 생략' : undefined,
   };
 }

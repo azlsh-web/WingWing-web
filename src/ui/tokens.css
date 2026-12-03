@@ -20,6 +20,8 @@
   --color-select: #60a5fa;
   --color-select-soft: #172a45;
   --color-star: #facc15;
+  /* 집중모드 치탁 말풍선: 어느 테마에서나 다크 슬레이트 + 노란 번개 */
+  --chitak-bg: #1e293b; --chitak-text: #f1f5f9; --chitak-bolt: #facc15; --chitak-bolt-ink: #1e293b;
   --color-live: #f5f5f5;
   --color-live-soft: #292929;
   --color-live-pulse: rgb(245 245 245 / 0.3);

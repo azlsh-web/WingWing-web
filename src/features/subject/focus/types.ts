@@ -66,7 +66,7 @@ export type FocusNode = FocusCommon & FocusBody & {
   out?: string;
   /** 전용 데이터가 이 노드에 묶은 문제: 문제 id 또는 hash:<contentHash>. 다른 참조는 무시 */
   quizRefs?: readonly string[];
-  /** 펫쌤 한마디 (위) · 다음 개념으로 잇는 말 (아래) */
+  /** 치탁: 먼저 볼 곳 (위) · 다음 개념으로 잇는 말 (아래). **핵심어**는 가리기에 함께 가려진다 */
   talk?: string;
   next?: string;
 };

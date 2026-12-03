@@ -97,7 +97,7 @@ test('목차에서 고르면 그 가지가 펼쳐진다', async ({ page }) => {
   await rail(page, '목차').click();
   await page.getByRole('navigation', { name: '목차', exact: true }).getByRole('button', { name: '2.2.3 원격 저장소: push와 pull', exact: true }).click();
   await expect(page.getByRole('navigation', { name: '목차', exact: true })).toHaveCount(0);
-  await expect(focus.getByRole('button', { name: '2.2.3 원격 저장소: push와 pull', exact: true })).toBeInViewport();
+  await expect(focus.locator('.fm-label').getByRole('button', { name: '2.2.3 원격 저장소: push와 pull', exact: true })).toBeInViewport();
 });
 
 test('좁은 화면(900px)에서도 세로로 이어지고 드로어가 내용 칸을 다 쓴다', async ({ page }) => {
@@ -107,4 +107,41 @@ test('좁은 화면(900px)에서도 세로로 이어지고 드로어가 내용 �
   await focus.locator('.fm-quiz').first().click();
   const [drawer, box] = [await page.getByRole('dialog', { name: '문제 풀기' }).evaluate((el) => (el as HTMLElement).offsetWidth), await focus.evaluate((el) => (el as HTMLElement).offsetWidth)];
   expect(drawer).toBe(box);
+});
+
+test('위쪽 줄이 현재 장 · 단원을 따라가고, 눌러서 다른 장 · 단원으로 간다', async ({ page }) => {
+  const focus = await openFocus(page);
+  const bar = focus.getByRole('navigation', { name: '현재 위치' });
+  await expect(bar).toBeInViewport();
+  const chapter = bar.locator('[data-menu="chapter"]'), unit = bar.locator('[data-menu="unit"]');
+  await chapter.click();
+  await bar.getByRole('list', { name: '장 고르기' }).getByRole('button').last().click();
+  await expect(bar.getByRole('list')).toHaveCount(0);
+  await unit.click();
+  const last = bar.getByRole('list', { name: '단원 고르기' }).getByRole('button').last();
+  const label = (await last.textContent())!;
+  await last.click();
+  await expect(unit).toHaveText(label);
+  // 맨 위로 스크롤하면 표시도 따라 바뀐다
+  await focus.locator('.fm-canvas').evaluate((el) => { el.scrollTop = 0; });
+  await expect(unit).not.toHaveText(label);
+  await expect(bar).toBeInViewport();
+});
+
+test('목차 버튼은 마인드맵을 밀지 않고 위에 덮어 열리고, 바깥을 누르거나 단원을 고르면 닫힌다', async ({ page }, info) => {
+  const focus = await openFocus(page);
+  const toc = page.getByRole('navigation', { name: '목차', exact: true });
+  await expect(toc).toHaveCount(0);
+  const width = (await focus.locator('.fm-canvas').boundingBox())!.width;
+  const button = focus.getByRole('button', { name: '목차', exact: true });
+  await button.click();
+  await expect(toc).toBeVisible();
+  expect((await focus.locator('.fm-canvas').boundingBox())!.width).toBe(width);
+  if (info.project.name === 'PC') {
+    await page.mouse.click(1100, 500);
+    await expect(toc).toHaveCount(0);
+    await button.click();
+  }
+  await toc.getByRole('button', { name: '2.2.3 원격 저장소: push와 pull', exact: true }).click();
+  await expect(toc).toHaveCount(0);
 });
