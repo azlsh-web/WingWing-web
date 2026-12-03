@@ -332,6 +332,11 @@ describe("자기 기록", () => {
     expect((tables.user_notes[0] as { place: object }).place).not.toHaveProperty("extra");
     await expect(records.updateNote("99999999-9999-4999-8999-999999999999", { place: { ...place, x: 1e9 } }, viewer)).rejects.toMatchObject({ statusCode: 400 });
     await expect(records.updateNote("99999999-9999-4999-8999-999999999999", { place: { ...place, node: "x" } }, viewer)).rejects.toMatchObject({ statusCode: 400 });
+    // 손으로 늘린 종이 크기: 정수 px로, 터무니없는 값은 거절. 안 보내면 자동(칸이 없다)
+    await expect(records.updateNote("99999999-9999-4999-8999-999999999999", { place: { ...place, w: 420.4, h: 200 } }, viewer)).resolves.toMatchObject({ place: { w: 420, h: 200 } });
+    await expect(records.updateNote("99999999-9999-4999-8999-999999999999", { place: { ...place, w: 1e9 } }, viewer)).rejects.toMatchObject({ statusCode: 400 });
+    await records.updateNote("99999999-9999-4999-8999-999999999999", { place }, viewer);
+    expect((tables.user_notes[0] as { place: object }).place).not.toHaveProperty("w");
     await expect(records.createNote(PUB, { markdown: "b", place: { node: place.node, x: 0.1, y: 0.2 } }, viewer)).resolves.toMatchObject({ place: { node: place.node, x: 0.1, y: 0.2 } });
   });
   test("남의 포스트잇은 못 고친다", async () => {

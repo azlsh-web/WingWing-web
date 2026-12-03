@@ -188,6 +188,121 @@ test('포스트잇 표: 본문을 스크롤해도 + 버튼이 표를 따라온�
   await expect.poll(gap).toEqual(before);
 });
 
+/** 새 포스트잇을 붙이고 입력칸을 돌려준다 */
+async function newPostit(page: Page, isMobile: boolean) {
+  await open(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await postitTool(page);
+  const r = (await page.locator('.read-box').first().boundingBox())!;
+  if (isMobile) await page.touchscreen.tap(r.x + 24, r.y + 60); else await page.mouse.click(r.x + 24, r.y + 60);
+  const input = page.getByRole('textbox', { name: '포스트잇 내용' });
+  await expect(input).toBeFocused();
+  return input;
+}
+
+test('포스트잇 크기: 표에 맞춰 저절로 넓어지고, 표 버튼이 종이 밖으로 나가지 않고, 글자 색이 제 색으로 보인다', async ({ page, isMobile }, info) => {
+  const input = await newPostit(page, isMobile);
+  const card = page.locator('.note-card[data-ui="draft"]');
+  await input.pressSequentially('/표');
+  await input.press('Enter');
+  for (let i = 0; i < 3; i++) await input.press('ArrowRight'); // 5칸
+  await input.press('Enter');
+  const before = (await card.boundingBox())!.width;
+  for (const word of ['', '세포벽', '핵막', '리보솜', '미토콘드리아']) { await page.keyboard.type(word); await page.keyboard.press('Tab'); }
+  const paper = async () => (await card.boundingBox())!;
+  const body = card.locator('.nc-body');
+  const over = () => body.evaluate((el) => el.scrollWidth - el.clientWidth);
+  if (!isMobile) {
+    await expect.poll(async () => (await paper()).width).toBeGreaterThan(before);
+    await expect.poll(over).toBeLessThanOrEqual(0); // 표가 다 들어온다
+    await expect(page.getByRole('button', { name: '칸 더하기' })).toBeVisible();
+  }
+  // 표 버튼은 늘 종이 안
+  for (const name of ['칸 더하기', '줄 더하기', '이 칸 지우기']) {
+    const button = page.getByRole('button', { name });
+    if (!await button.count()) continue;
+    const b = (await button.boundingBox())!;
+    const c = await paper();
+    expect(b.x).toBeGreaterThanOrEqual(c.x - 0.5);
+    expect(b.x + b.width).toBeLessThanOrEqual(c.x + c.width + 0.5);
+    expect(b.y + b.height).toBeLessThanOrEqual(c.y + c.height + 0.5);
+  }
+  // 글자 색 판: 10개(기본 + 9색)가 모두 다른 색
+  await input.locator('th').nth(1).click();
+  await page.keyboard.press('End');
+  await page.keyboard.press('Shift+Home');
+  const bar = page.getByRole('toolbar', { name: '글 모양' });
+  await bar.getByRole('button', { name: /글자 색/ }).click();
+  const colors = await bar.getByRole('group', { name: '글자 색' }).getByRole('button').evaluateAll((els) => els.map((e) => getComputedStyle(e).color));
+  expect(new Set(colors).size).toBe(10);
+  await page.screenshot({ path: info.outputPath('포스트잇-표-색판.png') });
+  await bar.getByRole('button', { name: '빨강' }).click();
+  await expect(input.locator('th .ui-tc-red')).toHaveText(/벽$/); // 폰은 칸이 접혀 Shift+Home이 그 줄만 고른다
+  await input.press('Control+Enter');
+  await expect(page.locator('.note-card[data-note]')).toHaveCount(1);
+  await page.screenshot({ path: info.outputPath('포스트잇-표-저장.png') });
+});
+
+test('포스트잇 크기: 일반 창처럼 네 변 · 네 모서리로 늘리고, 새로고침해도 그대로, 두 번 누르면 자동으로', async ({ page, isMobile }, info) => {
+  test.setTimeout(90_000);
+  const input = await newPostit(page, isMobile);
+  await input.pressSequentially('크기 메모');
+  await input.press('Control+Enter');
+  const card = page.locator('.note-card[data-note]');
+  await expect(card).toHaveCount(1);
+  const box = async () => (await card.boundingBox())!;
+  const auto = await box();
+  const edge = async (name: string, dx: number, dy: number) => {
+    const b = (await card.locator(`.nc-edge.${name}`).boundingBox())!;
+    const at = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down();
+    await page.mouse.move(at.x + dx, at.y + dy, { steps: 6 });
+    await page.mouse.up();
+  };
+  const near = (a: number, b: number) => Math.abs(a - b) < 2;
+  // 먼저 줄인 뒤 늘린다 (폰은 기본 폭이 칸 폭에 가깝다)
+  await edge('se', -40, 80);
+  await expect.poll(async () => { const b = await box(); return near(b.width, auto.width - 40) && near(b.height, auto.height + 80) && near(b.x, auto.x) && near(b.y, auto.y); }).toBe(true);
+  // 왼쪽 위 모서리: 오른쪽 아래는 그대로
+  await edge('nw', 20, 30);
+  await expect.poll(async () => { const b = await box(); return near(b.x, auto.x + 20) && near(b.y, auto.y + 30) && near(b.width, auto.width - 60) && near(b.height, auto.height + 50); }).toBe(true);
+  for (const [name, dx, dy] of [['e', 15, 0], ['w', -15, 0], ['s', 0, 15], ['n', 0, -15], ['ne', 5, -5], ['sw', -5, 5]] as const) {
+    const from = await box();
+    await edge(name, dx, dy);
+    await expect.poll(async () => { const b = await box(); return near(b.width, from.width + Math.abs(dx)) && near(b.height, from.height + Math.abs(dy)); }, { message: name }).toBe(true);
+  }
+  await page.screenshot({ path: info.outputPath('포스트잇-늘린-크기.png') });
+  // 키보드
+  const keyed = await box();
+  await card.getByRole('button', { name: '포스트잇 크기 조절' }).focus();
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(async () => near((await box()).height, keyed.height + 12)).toBe(true);
+  const last = await box();
+  // 자리만 옮겨도 크기는 그대로
+  const strip = (await card.locator('.nc-strip').boundingBox())!;
+  const grab = { x: strip.x + strip.width * 0.7, y: strip.y + strip.height / 2 };
+  await page.mouse.move(grab.x, grab.y);
+  await page.mouse.down();
+  await page.mouse.move(grab.x, grab.y + 40, { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(async () => { const b = await box(); return near(b.y, last.y + 40) && near(b.width, last.width) && near(b.height, last.height); }).toBe(true);
+  // 새로고침해도 같은 크기
+  await page.reload();
+  await expect(card).toHaveCount(1);
+  await expect.poll(async () => { const b = await box(); return near(b.width, last.width) && near(b.height, last.height); }).toBe(true);
+  // 다시 자동
+  await expect(page.locator('.note-card .ed-prose')).toBeVisible();
+  await card.locator('.nc-edge.se').dblclick();
+  await expect.poll(async () => { const b = await box(); return near(b.width, auto.width) && near(b.height, auto.height); }).toBe(true);
+  // 키보드로도: 방향키로 늘리고 Enter로 자동
+  await card.getByRole('button', { name: '포스트잇 크기 조절' }).focus();
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(async () => near((await box()).height, auto.height + 12)).toBe(true);
+  await page.keyboard.press('Enter');
+  await expect.poll(async () => near((await box()).height, auto.height)).toBe(true);
+});
+
 test('✏️ 고치기: ? 를 누르면 쓰는 법, 바깥을 누르면 닫힌다', async ({ page }) => {
   await open(page);
   await startEdit(page);

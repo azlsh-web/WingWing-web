@@ -59,6 +59,31 @@ export function fitBox(x: number, y: number, w: number, h: number, b: Bounds, ro
 /** 펼친 종이 폭: 기본 폭, 좁은 화면은 양쪽 여유를 뺀 만큼 */
 export const cardWidth = (max: number, b: Bounds, room = ROOM) => Math.max(0, Math.min(max, b.right - b.left - 2 * room));
 
+/** 손으로 줄일 수 있는 가장 작은 종이 (윗띠 버튼과 글 두세 줄이 들어가게) */
+export const MIN_W = 200;
+export const MIN_H = 120;
+/** 잡은 가장자리: 위 n · 아래 s · 왼쪽 w · 오른쪽 e, 모서리는 둘 */
+export type Edge = 'n' | 's' | 'w' | 'e' | 'nw' | 'ne' | 'sw' | 'se';
+export type PaperBox = { x: number; y: number; w: number; h: number };
+
+/** 한 축: 앞(lo쪽) 또는 뒤(hi쪽) 끝을 d만큼 옮긴다. 반대쪽 끝은 그대로, 최소 크기와 칸 여유 안에서 */
+function stretch(start: number, size: number, d: number, side: 'lo' | 'hi' | null, min: number, lo: number, hi: number): [number, number] {
+  if (!side) return [start, size];
+  if (side === 'hi') return [start, Math.max(min, Math.min(size + d, hi - start))];
+  const end = start + size;
+  const from = Math.min(end - min, Math.max(start + d, lo));
+  return [from, end - from];
+}
+
+/** 일반 창처럼: 잡은 가장자리만 끈 만큼 옮긴 종이. 칸 가장자리에서 여유(room)를 지킨다 */
+export function resizeBox(box: PaperBox, edge: Edge, dx: number, dy: number, b: Bounds, room = ROOM): PaperBox {
+  const sideX = edge.includes('w') ? 'lo' : edge.includes('e') ? 'hi' : null;
+  const sideY = edge.includes('n') ? 'lo' : edge.includes('s') ? 'hi' : null;
+  const [x, w] = stretch(box.x, box.w, dx, sideX, Math.min(MIN_W, cardWidth(MIN_W, b, room)), b.left + room, b.right - room);
+  const [y, h] = stretch(box.y, box.h, dy, sideY, MIN_H, b.top + room, b.bottom - room);
+  return { x, y, w, h };
+}
+
 /** (x, y)를 기준으로 삼을 단원 상자: 그 높이에 걸친 상자, 없으면 위아래로 가장 가까운 상자 */
 export function nearestUnit<T extends { top: number; bottom: number }>(y: number, units: T[]): T | null {
   let best: T | null = null;

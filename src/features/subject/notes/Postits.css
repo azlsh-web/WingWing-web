@@ -26,3 +26,24 @@
 /* 노션식 입력칸: 예전 입력칸(3줄)만큼 높이를 두고, 안내 문구(두 줄)가 칸 안에 다 보이게. 편집기 CSS는 나중에(lazy) 붙어 같은 세기면 지므로 한 단계 세게 */
 .nc-editor .nc-input .ed-prose { min-height: 4.8em; line-height: 1.6; }
 .nc-editor .nc-input .ed-ph::before { position: static; display: block; height: 0; color: var(--note-ink-muted); }
+
+/* 크기 조절: 네 변 · 네 모서리 (보이지 않고 손 모양만 바뀐다 — 일반 창처럼). 대부분 종이 바깥에 둬 윗띠 · 본문 누르기를 막지 않는다 */
+.nc-edge { --out: 6px; --in: 3px; --corner: 12px; position: absolute; z-index: 2; padding: 0; border: 0; background: none; touch-action: none; user-select: none; }
+.nc-edge.n, .nc-edge.s { right: var(--corner); left: var(--corner); height: calc(var(--out) + var(--in)); cursor: ns-resize; }
+.nc-edge.w, .nc-edge.e { top: var(--corner); bottom: var(--corner); width: calc(var(--out) + var(--in)); cursor: ew-resize; }
+.nc-edge.n, .nc-edge.nw, .nc-edge.ne { top: calc(-1 * var(--out)); }
+.nc-edge.s, .nc-edge.sw, .nc-edge.se { bottom: calc(-1 * var(--out)); }
+.nc-edge.w, .nc-edge.nw, .nc-edge.sw { left: calc(-1 * var(--out)); }
+.nc-edge.e, .nc-edge.ne, .nc-edge.se { right: calc(-1 * var(--out)); }
+.nc-edge.nw, .nc-edge.ne, .nc-edge.sw { width: calc(var(--out) + var(--space-1)); height: calc(var(--out) + var(--space-1)); }
+.nc-edge.se { width: calc(var(--out) + var(--space-4)); height: calc(var(--out) + var(--space-4)); border-radius: var(--radius); }
+.nc-edge.nw, .nc-edge.se { cursor: nwse-resize; }
+.nc-edge.ne, .nc-edge.sw { cursor: nesw-resize; }
+@media (hover: none) { .nc-edge { --out: 12px; --in: 2px; } } /* 손가락으로 잡을 만큼 */
+.note-card.sized > .nc-body { max-height: none; }
+
+/* 표: 글이 들어가는 만큼 넓게(한 칸은 14em까지), 종이가 그보다 좁으면 종이 폭에 맞춰 접는다. 그래도 넘치면 종이 안에서 옆으로 민다 */
+.note-card .nc-body table { width: max-content; max-width: 100%; }
+.note-card .nc-input.ed-md .ed-prose table { max-width: calc(100% - 28px); }
+.note-card .nc-body :is(td, th) { max-width: 14em; }
+.note-card.measuring.measuring.measuring .nc-body table { max-width: none; }

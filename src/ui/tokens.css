@@ -102,6 +102,9 @@
   /* 포스트잇 종이: 테마와 상관없이 진짜 포스트잇 색 (펜과 같은 4가지) + 잉크 */
   --note-yellow: #fdf0a2; --note-green: #cdeec5; --note-blue: #cde2fb; --note-pink: #fbd2e2;
   --note-ink: #2b2a26; --note-ink-muted: #5f5b52; --note-paper-ink: #ffffff;
+  /* 종이 위 글자 색: 종이는 테마와 상관없이 밝으니 늘 짙은 색으로 */
+  --note-tc-gray: #6b6963; --note-tc-brown: #8a5a3c; --note-tc-orange: #b4530a; --note-tc-yellow: #8a6400; --note-tc-green: #2c6e49;
+  --note-tc-blue: #1c628f; --note-tc-purple: #7448a0; --note-tc-pink: #a82e78; --note-tc-red: #c02626;
   --note-strip: rgb(0 0 0 / 0.06); --note-fold: rgb(0 0 0 / 0.16);
   --note-shadow: 0 1px 2px rgb(0 0 0 / 0.25), 0 8px 20px rgb(0 0 0 / 0.28);
   --note-shadow-lift: 0 2px 4px rgb(0 0 0 / 0.25), 0 16px 32px rgb(0 0 0 / 0.32);

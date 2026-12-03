@@ -2,6 +2,7 @@
  * 포스트잇 한 장: 윗띠와 종이. 붙인 자리와 옮긴 거리는 NoteBoard가 정해 준다.
  * - 윗띠를 끌면 옮겨진다(손가락도). 윗띠: 색 4개 · — 접기(오른쪽 끝). 아래 줄: 🖼 그림 · 🗑 지우기("지울까요?" 창) — 접기와 지우기를 멀리 떼어 둔다.
  *   접기 버튼은 늘 보이고 PC의 색·그림·지우기 버튼은 포스트잇에 올리거나 초점을 둘 때 보인다.
+ * - 크기는 자동(폭은 표에 맞춰, 높이는 글에 맞춰). 일반 창처럼 네 변 · 네 모서리를 끌면 그 크기로 남고, 가장자리를 두 번 누르면 다시 자동.
  * - 글을 누르면 그 자리에서 고치고, 벗어나면 저장한다. 비운 채 벗어나면 원래 글로 돌아가고, 새 포스트잇은 사라진다.
  * - 그림: Ctrl+V(캡처)·이미지 끌어다 놓기·🖼. 쓰는 중이면 커서 자리에 [그림 N]으로 들어가고, 그 글자를 지우면 그림이 빠진다.
  * 포스트잇 = 내 개인 메모(user_notes): 나만 보이고 열람자도 쓸 수 있다. 예전에 콘텐츠 블록(postit)으로 붙인 것은 관리자에게만 보인다.
@@ -18,7 +19,7 @@ import { Button, Markdown, MarkdownEditor, Modal, useToast, type MarkdownEditorH
 import { PEN_COLORS, PEN_COLOR_LABEL } from './pen';
 import { swallowNextClick, TAP_MOVE, tapHandlers } from './noteTap';
 import { DRAFT_ID, bringNoteToFront, clearNoteEditing, endNoteDraft, setNoteEditing, revealOnMount, takeReveal, toggleNotes, forgetNoteUi, getNoteDraft, patchNoteDraft, rememberColor, setNoteUi, type NoteDraft } from './noteStore';
-import { revealDelta } from './noteLayout';
+import { revealDelta, type Edge, type PaperBox } from './noteLayout';
 import { zoomOf } from './noteUnits';
 import { allowScroll } from './scrollKeeper';
 import './Postits.css';
@@ -33,9 +34,14 @@ type Resolve = (key: string) => string | undefined;
 
 /** NoteBoard가 정해 주는 자리. onMove(끈 만큼)로 새 자리를 돌려준다 */
 export type CardPlace = {
-  left: number; top: number; width: number; z: number; onMove: (dx: number, dy: number) => void;
+  left: number; top: number; width: number; /** 손으로 늘린 높이 (없으면 글에 맞춘다) */ height?: number; z: number; onMove: (dx: number, dy: number) => void;
   /** 끈 거리를 여유 규칙 안으로 맞춘 거리 — 끄는 동안에도 칸 가장자리 16px 안쪽에서 멈춘다 */
   limitDrag: (dx: number, dy: number) => { x: number; y: number };
+  /** 가장자리를 끈 만큼 바뀐 종이 (최소 크기와 칸 여유 안) */
+  resize: (edge: Edge, box: PaperBox, dx: number, dy: number) => PaperBox;
+  onResize: (edge: Edge, box: PaperBox) => void;
+  /** 자동 크기로 되돌리기 (이미 자동이면 없다) */
+  onAutoSize?: () => void;
   /** 누른 점 표시의 가로 위치(종이 윗변 위, 종이 왼쪽에서 잰 거리). 종이가 위아래로 비켜나 있으면 없다 */
   point?: number;
   /** 아이콘 가운데(종이 기준) — 펼칠 때 여기서 커져 나오고 접을 때 여기로 줄어든다 */
@@ -242,6 +248,55 @@ function revealCard(card: HTMLElement) {
   pane.scrollTop += delta;
 }
 
+const EDGES: Edge[] = ['n', 's', 'w', 'e', 'nw', 'ne', 'sw', 'se'];
+const SIZE_STEPS: Record<string, [number, number]> = { ArrowRight: [12, 0], ArrowLeft: [-12, 0], ArrowDown: [0, 12], ArrowUp: [0, -12] };
+
+/** 종이 가장자리 8곳: 끌면 그쪽으로 늘어난다. 오른쪽 아래는 초점을 받아 방향키로도 바꾼다. 두 번 누르면(초점이 있으면 Enter) 자동 크기 */
+function ResizeEdges({ card, place, onPreview }: { card: () => HTMLElement | null; place: CardPlace; onPreview: (box: PaperBox | null) => void }) {
+  const from = useRef<{ edge: Edge; x: number; y: number; z: number; box: PaperBox } | null>(null);
+  const last = useRef<PaperBox | null>(null);
+  const boxNow = (): PaperBox => {
+    const el = card();
+    return { x: place.left, y: place.top, w: el?.offsetWidth ?? place.width, h: el?.offsetHeight ?? 0 };
+  };
+  const handlers = (edge: Edge) => ({
+    onPointerDown: (e: ReactPointerEvent<HTMLElement>) => {
+      if (!e.isPrimary || e.button !== 0) return;
+      e.preventDefault(); // 쓰던 칸을 벗어나 저장되지 않게
+      e.currentTarget.setPointerCapture(e.pointerId);
+      from.current = { edge, x: e.clientX, y: e.clientY, z: zoomOf(e.currentTarget), box: boxNow() };
+      last.current = null;
+    },
+    onPointerMove: (e: ReactPointerEvent<HTMLElement>) => {
+      const f = from.current;
+      if (!f) return;
+      if (!last.current && Math.hypot(e.clientX - f.x, e.clientY - f.y) < 3) return; // 두 번 누르기의 흔들림
+      last.current = place.resize(f.edge, f.box, (e.clientX - f.x) / f.z, (e.clientY - f.y) / f.z);
+      onPreview(last.current);
+    },
+    onPointerUp: () => {
+      const f = from.current;
+      from.current = null;
+      onPreview(null);
+      if (f && last.current) place.onResize(f.edge, last.current);
+    },
+    onPointerCancel: () => { from.current = null; onPreview(null); },
+    onDoubleClick: () => place.onAutoSize?.(),
+  });
+  return EDGES.map((edge) => (edge === 'se'
+    ? <button key={edge} type="button" className="nc-edge se" aria-label="포스트잇 크기 조절" title="끌어서 크기 바꾸기 · 두 번 누르면 자동 크기" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Enter"
+        {...handlers(edge)}
+        onKeyDown={(e) => {
+          const d = SIZE_STEPS[e.key];
+          if ((!d && e.key !== 'Enter') || e.altKey || e.ctrlKey || e.metaKey) return;
+          e.preventDefault();
+          if (!d) { place.onAutoSize?.(); return; }
+          const side: Edge = d[0] ? 'e' : 's';
+          place.onResize(side, place.resize(side, boxNow(), d[0], d[1]));
+        }} />
+    : <span key={edge} className={`nc-edge ${edge}`} aria-hidden {...handlers(edge)} />));
+}
+
 /**
  * 포스트잇 껍데기: 윗띠(끌어 옮기기 + 색·접기) + 종이(본문) + 아래 줄(그림·지우기). 누르면 맨 위로 올라온다.
  * 윗띠는 버튼을 잡고도 끌 수 있다. 끄는 동안에도 여유 규칙 안에서만 움직이고(limitDrag), 놓으면 그 왼쪽 위가 포스트잇의 자리가 된다.
@@ -254,6 +309,8 @@ function CardShell({ uiId, noteId, color, place, editing, over, dropHandlers, to
 }) {
   const root = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
+  const [sizing, setSizing] = useState<PaperBox | null>(null);
+  const fixedHeight = sizing?.h ?? place.height;
   const from = useRef<{ x: number; y: number } | null>(null);
   const moved = useRef({ x: 0, y: 0 });
   const scale = useRef(1);
@@ -303,15 +360,16 @@ function CardShell({ uiId, noteId, color, place, editing, over, dropHandlers, to
   }
 
   return (
-    <div ref={root} className={`note-card paper-${color} ${editing ? 'editing' : ''} ${drag ? 'dragging' : ''} ${over ? 'drop-over' : ''} ${saving ? 'saving' : ''} ${place.motion === 'in' ? 'opening' : place.motion === 'out' ? 'closing' : ''} ${place.yielding ? 'yielding' : ''}`}
-      style={{ left: place.left, top: place.top, width: place.width, zIndex: place.z, transform: drag ? `translate(${drag.x}px, ${drag.y}px)` : undefined, transformOrigin: place.origin }}
+    <div ref={root} className={`note-card paper-${color} ${editing ? 'editing' : ''} ${drag || sizing ? 'dragging' : ''} ${fixedHeight ? 'sized' : ''} ${over ? 'drop-over' : ''} ${saving ? 'saving' : ''} ${place.motion === 'in' ? 'opening' : place.motion === 'out' ? 'closing' : ''} ${place.yielding ? 'yielding' : ''}`}
+      style={{ left: sizing?.x ?? place.left, top: sizing?.y ?? place.top, width: sizing?.w ?? place.width, height: fixedHeight, zIndex: place.z, transform: drag ? `translate(${drag.x}px, ${drag.y}px)` : undefined, transformOrigin: place.origin }}
       role="group" aria-label="포스트잇" data-note={noteId} data-ui={uiId} onPointerDownCapture={() => bringNoteToFront(uiId)} onBlur={afterTyping} {...dropHandlers}>
-      {place.point !== undefined && !drag && <span className="note-point" style={{ left: place.point }} aria-hidden />}
+      {place.point !== undefined && !drag && !sizing && <span className="note-point" style={{ left: place.point }} aria-hidden />}
       <div className="nc-strip" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} title="끌어서 옮기기">
         {top}
       </div>
       {children}
       {foot}
+      {!saving && <ResizeEdges card={() => root.current} place={place} onPreview={setSizing} />}
     </div>
   );
 }

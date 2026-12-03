@@ -232,8 +232,8 @@ const MAX_NOTE_IMAGES = 10;
 const NOTE_COLORS = ["yellow", "green", "blue", "pink"] as const;
 
 /**
- * 놓은 자리 { node, x, y, block?, by? } — 단원·블록 ID와 비율만 받는다(다른 칸은 버린다).
- * 비율은 상자 밖 여백까지 넉넉히 -50~50 (화면에서 칸 안으로 다시 맞춘다).
+ * 놓은 자리 { node, x, y, block?, by?, w?, h? } — 단원·블록 ID와 비율만 받는다(다른 칸은 버린다).
+ * 비율은 상자 밖 여백까지 넉넉히 -50~50 (화면에서 칸 안으로 다시 맞춘다). w·h는 손으로 늘린 종이 크기(px).
  */
 function notePlace(value: unknown) {
   const input = objectBody(value);
@@ -241,11 +241,17 @@ function notePlace(value: unknown) {
     if (typeof v !== "number" || !Number.isFinite(v) || Math.abs(v) > 50) throw new HttpError(400, `'place.${name}'는 -50~50 사이 숫자여야 합니다.`);
     return Math.round(v * 1e6) / 1e6; // 화면(noteLayout ratio)과 같은 자리수
   };
+  const size = (v: unknown, name: string) => {
+    if (typeof v !== "number" || !Number.isFinite(v) || v < 50 || v > 5000) throw new HttpError(400, `'place.${name}'는 50~5000 사이 숫자여야 합니다.`);
+    return Math.round(v);
+  };
   return {
     node: uuid(input.node, "place.node"),
     x: ratio(input.x, "x"),
     y: ratio(input.y, "y"),
     ...(input.block != null && { block: uuid(input.block, "place.block"), by: ratio(input.by, "by") }),
+    ...(input.w != null && { w: size(input.w, "w") }),
+    ...(input.h != null && { h: size(input.h, "h") }),
   };
 }
 
