@@ -50,6 +50,21 @@ type Place = { left: number; top?: number; bottom?: number };
 type Rect = { left: number; right: number; top: number; bottom: number };
 const touch = () => typeof window !== 'undefined' && window.matchMedia('(hover: none)').matches;
 
+/** 스크롤 칸들에 잘리고 남는 보이는 자리 — 표 버튼이 포스트잇 종이나 개념 칸 밖으로 튀어나가지 않게 */
+function visibleIn(el: HTMLElement): Rect {
+  const out = { left: 0, right: window.innerWidth, top: 0, bottom: window.innerHeight };
+  for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+    const s = getComputedStyle(p);
+    if (s.overflowX === 'visible' && s.overflowY === 'visible') continue;
+    const r = p.getBoundingClientRect();
+    if (s.overflowX !== 'visible') { out.left = Math.max(out.left, r.left); out.right = Math.min(out.right, r.right); }
+    if (s.overflowY !== 'visible') { out.top = Math.max(out.top, r.top); out.bottom = Math.min(out.bottom, r.bottom); }
+  }
+  return out;
+}
+/** 표 버튼 두께 (MarkdownEditor.css .ed-tbl-add) */
+const ADD = 20;
+
 const FORMATS: { name: FormatName; label: string; keys: string; Icon: typeof Bold }[] = [
   { name: 'strong', label: '굵게', keys: 'Ctrl+B', Icon: Bold },
   { name: 'em', label: '기울임', keys: 'Ctrl+I', Icon: Italic },
@@ -71,7 +86,7 @@ export default function MarkdownEditor({ value, label, math = true, lineBreaks =
   const [select, setSelect] = useState<(SelectState & { place: Place }) | null>(null);
   const [palette, setPalette] = useState(false);
   // 커서가 든 표 (편집기 상자 기준 자리)
-  const [table, setTable] = useState<(TableState & { box: Rect }) | null>(null);
+  const [table, setTable] = useState<(TableState & { box: Rect; /** 스크롤 칸(포스트잇 종이 · 개념 칸)에서 보이는 자리 */ view: Rect; paper: boolean }) | null>(null);
 
   /** 화면 좌표 그대로. 아래 자리가 모자라면(폰 자판 포함) 위로, 화면 밖으로 나가지 않게 */
   function placeAt(r: { left: number; top: number; bottom: number }, height: number, width: number, preferBelow = true): Place | null {
@@ -126,7 +141,11 @@ export default function MarkdownEditor({ value, label, math = true, lineBreaks =
   });
   const tabled = useEffectEvent((t: TableState | null) => {
     if (!t) { setTable(null); return; }
-    setTable({ ...t, box: { left: t.left, right: t.right, top: t.top, bottom: t.bottom } });
+    const view = box.current ? visibleIn(box.current) : { left: 0, right: window.innerWidth, top: 0, bottom: window.innerHeight };
+    setTable({
+      ...t, view, paper: !!box.current?.closest('.note-card'),
+      box: { left: Math.max(t.left, view.left), right: t.right, top: Math.max(t.top, view.top), bottom: t.bottom },
+    });
   });
   const keyed = useEffectEvent((e: KeyboardEvent) => {
     if (slash && sizing && !e.isComposing) {
@@ -260,20 +279,21 @@ export default function MarkdownEditor({ value, label, math = true, lineBreaks =
     
           {table && (
             <>
-              <button type="button" className="ed-tbl-add ed-tbl-col" aria-label="칸 더하기" title="오른쪽에 칸 더하기" onMouseDown={keep}
-                style={{ left: table.box.right + 4, top: table.box.top, height: table.box.bottom - table.box.top }} onClick={() => api.current?.tableAdd('col')}>
+              {/* 끝이 스크롤에 가려 안 보이면 그 버튼은 쉰다 — 종이 밖에 떠 있지 않게 */}
+              {table.box.right + 4 + ADD <= table.view.right && <button type="button" className={`ed-tbl-add ed-tbl-col ${table.paper ? 'ed-on-paper' : ''}`} aria-label="칸 더하기" title="오른쪽에 칸 더하기" onMouseDown={keep}
+                style={{ left: table.box.right + 4, top: table.box.top, height: Math.max(ADD, Math.min(table.box.bottom, table.view.bottom) - table.box.top) }} onClick={() => api.current?.tableAdd('col')}>
                 <Plus size={14} aria-hidden />
-              </button>
-              <button type="button" className="ed-tbl-add ed-tbl-row" aria-label="줄 더하기" title="아래에 줄 더하기" onMouseDown={keep}
-                style={{ left: table.box.left, top: table.box.bottom + 4, width: table.box.right - table.box.left }} onClick={() => api.current?.tableAdd('row')}>
+              </button>}
+              {table.box.bottom + 4 + ADD <= table.view.bottom && <button type="button" className={`ed-tbl-add ed-tbl-row ${table.paper ? 'ed-on-paper' : ''}`} aria-label="줄 더하기" title="아래에 줄 더하기" onMouseDown={keep}
+                style={{ left: table.box.left, top: table.box.bottom + 4, width: Math.min(table.box.right, table.view.right) - table.box.left }} onClick={() => api.current?.tableAdd('row')}>
                 <Plus size={14} aria-hidden />
-              </button>
-              <span className="ed-tbl-del" style={{ left: table.box.left, top: table.box.bottom + 28 }}>
+              </button>}
+              {table.box.bottom + 28 + 24 <= table.view.bottom && <span className={`ed-tbl-del ${table.paper ? 'ed-on-paper' : ''}`} style={{ left: table.box.left, top: table.box.bottom + 28 }}>
                 <button type="button" aria-label="이 줄 지우기" title={table.inHeader ? '머리줄은 지울 수 없어요' : '이 줄 지우기'} disabled={table.inHeader || table.rows <= 2}
                   onMouseDown={keep} onClick={() => api.current?.tableDelete('row')}><TableRowsSplit size={14} aria-hidden /></button>
                 <button type="button" aria-label="이 칸 지우기" title="이 칸 지우기" disabled={table.cols <= 1}
                   onMouseDown={keep} onClick={() => api.current?.tableDelete('col')}><TableColumnsSplit size={14} aria-hidden /></button>
-              </span>
+              </span>}
             </>
           )}
         </div>,

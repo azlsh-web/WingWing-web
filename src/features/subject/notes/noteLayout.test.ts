@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { PIN, PIN_SIZE, ROOM, cardWidth, cascadeCards, fitBox, fromPlace, nearestUnit, revealDelta, spreadPins, toPlace, type UnitBox } from './noteLayout';
+import { PIN, PIN_SIZE, ROOM, MIN_H, MIN_W, cardWidth, cascadeCards, fitBox, fromPlace, nearestUnit, resizeBox, revealDelta, spreadPins, toPlace, type UnitBox } from './noteLayout';
 
 describe('포스트잇 아이콘 놓기', () => {
   test('같은 줄에서 겹치면 오른쪽으로 비켜 놓는다', () => {
@@ -46,6 +46,23 @@ describe('포스트잇 자리 하나 · 여유 16px', () => {
   });
   test('왼쪽·위 가장자리에서는 아이콘과 종이가 같은 자리에 멈춘다 (접어도 튀지 않는다)', () => {
     expect(fitBox(-100, -100, W, 150, b)).toEqual(fitBox(-100, -100, PIN_SIZE, PIN_SIZE, b));
+  });
+  test('크기 조절은 일반 창처럼 잡은 가장자리만 움직인다', () => {
+    const box = { x: 100, y: 200, w: 280, h: 150 };
+    expect(resizeBox(box, 'se', 50, 40, b)).toEqual({ x: 100, y: 200, w: 330, h: 190 });
+    expect(resizeBox(box, 'nw', -50, -40, b)).toEqual({ x: 50, y: 160, w: 330, h: 190 });
+    expect(resizeBox(box, 'e', 50, 40, b)).toEqual({ ...box, w: 330 });
+    expect(resizeBox(box, 'n', 50, -40, b)).toEqual({ ...box, y: 160, h: 190 });
+  });
+  test('크기 조절: 최소 크기에서 멈추고(반대쪽 끝은 그대로), 칸 가장자리 16px 안쪽까지만', () => {
+    const box = { x: 100, y: 200, w: 280, h: 150 };
+    expect(resizeBox(box, 'se', -999, -999, b)).toEqual({ x: 100, y: 200, w: MIN_W, h: MIN_H });
+    expect(resizeBox(box, 'nw', 999, 999, b)).toEqual({ x: 380 - MIN_W, y: 350 - MIN_H, w: MIN_W, h: MIN_H });
+    const wide = resizeBox(box, 'se', 9999, 9999, b);
+    expect([wide.x + wide.w, wide.y + wide.h]).toEqual([b.right - ROOM, b.bottom - ROOM]);
+    const left = resizeBox(box, 'nw', -9999, -9999, b);
+    expect([left.x, left.y]).toEqual([b.left + ROOM, b.top + ROOM]);
+    expect(left.x + left.w).toBe(380);
   });
   test('종이 폭: 좁은 화면은 양쪽 여유를 뺀 만큼', () => {
     expect(cardWidth(W, b)).toBe(W);

@@ -389,8 +389,9 @@ export type UserNote = {
  * 접힌 아이콘의 왼쪽 위 = 펼친 종이의 왼쪽 위.
  * node: 기준 단원 상자. x·y: 그 상자의 폭·높이에 대한 비율(상자 밖 여백이면 0보다 작거나 1보다 크다).
  * block·by: 가장 가까운 본문 블록과 그 블록 높이에 대한 비율 — 글줄이 접혀 상자 높이가 달라져도 세로를 문단에 맞춘다. 블록이 없어지면 y를 쓴다.
+ * w·h: 손으로 늘린 종이 크기(본문 px). 없으면 자동 — 폭은 표에 맞춰, 높이는 글에 맞춰. 좁은 화면(폰)에서는 칸 폭까지만 그린다.
  */
-export type NotePlace = { node: Id; x: number; y: number; block?: Id; by?: number };
+export type NotePlace = { node: Id; x: number; y: number; block?: Id; by?: number; w?: number; h?: number };
 
 /** 포스트잇이 붙은 본문 자리 (펜툴로 고른 문구) */
 export type NoteAnchor = { blockId: Id; quote: string; occurrence: number };

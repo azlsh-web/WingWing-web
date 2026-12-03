@@ -8,14 +8,28 @@ import type { ContentBlock, Id, MarkColor, NoteAnchor, NotePlace, SubjectSnapsho
 import { useToast } from '../../../ui';
 import { DraftCard, LegacyCard, MyNoteCard, type CardPlace } from './Postits';
 import { DRAFT_ID, bringNoteToFront, patchNoteDraft, placeNotes, toggleNotes, useNoteDraft, useNoteEditing, useNoteFront, useNoteHot, useNoteMotion, useNoteUi, type NotePosition, type NoteUi } from './noteStore';
-import { PIN_SIZE, ROOM, SIDE, cardWidth, cascadeCards, fitBox, fromPlace, spreadPins, toPlace, type Bounds, type Point, type UnitBox } from './noteLayout';
+import { PIN_SIZE, ROOM, SIDE, cardWidth, cascadeCards, fitBox, fromPlace, resizeBox, spreadPins, toPlace, type Bounds, type Point, type UnitBox } from './noteLayout';
 import { local, measureUnits, zoomOf } from './noteUnits';
 import { anchorRange, clampPin } from './noteTap';
 import { useSubjectView } from './view';
 import { NotePin } from './NotePin';
 
-/** 펼친 포스트잇 폭 (좁은 화면은 개념 칸에서 양쪽 여유를 뺀 만큼) */
+/** 펼친 포스트잇 기본 폭 (좁은 화면은 개념 칸에서 양쪽 여유를 뺀 만큼). 표가 더 넓으면 표에 맞춰 넓어진다 */
 const CARD_W = 280;
+
+/** 안의 표가 접히지 않고 다 보이는 종이 폭 (표가 없으면 0). 재는 동안만 표 폭 제한을 푼다 — 편집기 밖(종이)의 class라 편집기는 모른다 */
+function tableWidth(card: HTMLElement): number {
+  const tables = card.querySelectorAll<HTMLElement>('.nc-body table');
+  if (!tables.length) return 0;
+  card.classList.add('measuring');
+  let want = 0;
+  tables.forEach((t) => {
+    const inner = t.closest<HTMLElement>('.ed-prose, .ui-markdown');
+    if (inner) want = Math.max(want, t.offsetWidth + parseFloat(getComputedStyle(t).marginRight || '0') + card.offsetWidth - inner.clientWidth);
+  });
+  card.classList.remove('measuring');
+  return Math.ceil(want) + 1;
+}
 const HALF = PIN_SIZE / 2;
 
 /** 본문 층 좌표의 상자 [왼, 위, 오른, 아래] */
@@ -25,6 +39,8 @@ type Box = [left: number, top: number, right: number, bottom: number];
  * marks = 예전 문구 포스트잇이 붙은 줄들(단원 포스트잇은 제목 줄) — 이걸 덮은 포스트잇이 비켜 준다
  */
 type Spot = { pin: string; placed: boolean; marks: Box[]; /** 예전 버전이 이 기기에 적은 자리에서 왔다 → 서버 place로 옮길 것 */ local?: boolean };
+/** 손으로 늘린 종이 크기 (본문 px). 없는 쪽은 자동 */
+type Size = { w?: number; h?: number };
 /** points[pin] = P: 접힌 아이콘의 왼쪽 위 = 펼친 종이의 왼쪽 위 (noteLayout 머리말). units: 놓은 자리 ↔ P 바꾸기용 */
 type Layout = { bounds: Bounds; /** 화면 16px을 본문 px로 (ROOM / 글자 배율) */ room: number; units: UnitBox[]; spots: Record<string, Spot>; points: Record<string, Point>; draft?: Spot };
 /** place = 놓은 자리(서버, 또는 예전 관리자 포스트잇은 이 기기). position·pinOffset = 예전 버전이 이 기기에 적은 것 */
@@ -241,21 +257,32 @@ export function NoteBoard({ root, snap, urls }: { root: RefObject<HTMLElement | 
     };
   }, [root, itemsKey, draftKey, readOnly]);
 
-  // 펼친 포스트잇 높이 (겹치지 않게 쌓을 때 쓴다). 글을 고치거나 그림이 뜨면 다시 잰다
+  // 펼친 포스트잇 높이(겹치지 않게 쌓을 때)와 안의 표 폭(자동 폭). 글을 고치거나 그림이 뜨면 다시 잰다
   const [heights, setHeights] = useState<Record<string, number>>({});
+  const [tableWidths, setTableWidths] = useState<Record<string, number>>({});
   const openKey = items.filter(({ id }) => ui[id]?.open).map(({ id }) => id).join(',') + (draft ? `,${DRAFT_ID}` : '');
   useLayoutEffect(() => {
     const el = layer.current;
     if (!el) return;
     const read = () => {
       const next: Record<string, number> = {};
-      el.querySelectorAll<HTMLElement>('.note-card[data-ui]').forEach((c) => { next[c.dataset.ui!] = c.offsetHeight; });
+      const widths: Record<string, number> = {};
+      el.querySelectorAll<HTMLElement>('.note-card[data-ui]').forEach((c) => {
+        next[c.dataset.ui!] = c.offsetHeight;
+        const w = tableWidth(c);
+        if (w) widths[c.dataset.ui!] = w;
+      });
       setHeights((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
+      setTableWidths((prev) => (JSON.stringify(prev) === JSON.stringify(widths) ? prev : widths));
     };
     read();
     const ro = new ResizeObserver(read);
     el.querySelectorAll('.note-card').forEach((c) => ro.observe(c));
-    return () => ro.disconnect();
+    // 표 칸에 글을 쓰면 높이는 그대로인데 표 폭만 바뀔 수 있다
+    let frame = 0;
+    const mo = new MutationObserver(() => { cancelAnimationFrame(frame); frame = requestAnimationFrame(read); });
+    mo.observe(el, { subtree: true, childList: true, characterData: true });
+    return () => { cancelAnimationFrame(frame); ro.disconnect(); mo.disconnect(); };
   }, [openKey, layout]);
 
   const z = (id: string) => 1 + front.indexOf(id) + 1;
@@ -271,11 +298,18 @@ export function NoteBoard({ root, snap, urls }: { root: RefObject<HTMLElement | 
     return cascadeCards(list);
   })();
 
+  /** 손으로 늘린 크기 (없으면 자동). 자리만 옮길 때도 그대로 따라간다 */
+  const sizeOf = (id: string): Size => {
+    const p = id === DRAFT_ID ? draft?.place : items.find((it) => it.id === id)?.place;
+    return { ...(p?.w && { w: p.w }), ...(p?.h && { h: p.h }) };
+  };
+
   /** 끌어 놓은 왼쪽 위 → 놓은 자리 저장: 내 포스트잇은 서버(PC·폰 같은 자리), 예전 관리자 포스트잇은 이 기기 */
-  const saveAt = (ids: string[], p: Point) => {
-    const place = layout && toPlace(p, layout.units);
-    if (!place) return;
+  const saveAt = (ids: string[], p: Point, sizes?: Size) => {
+    const at = layout && toPlace(p, layout.units);
+    if (!at) return;
     for (const id of ids) {
+      const place = { ...at, ...(sizes ?? sizeOf(id)) };
       if (noteIds.has(id)) void update(id, { place }).then(() => placeNotes([id]), () => toast('포스트잇 자리를 저장하지 못했어요.', 'error'));
       else placeNotes([id], place);
     }
@@ -294,16 +328,17 @@ export function NoteBoard({ root, snap, urls }: { root: RefObject<HTMLElement | 
   });
 
   /** 펼친 종이: 왼쪽 위 = P(여유 안으로 맞춘 자리). 끌면 여유 안에서만 움직이고, 놓은 왼쪽 위가 새 P */
-  const placeFor = (id: string, spot: Spot, save: (at: Point) => void): CardPlace => {
+  const placeFor = (id: string, spot: Spot, save: (at: Point, sizes?: Size) => void): CardPlace => {
     const { points, bounds, room } = layout!;
     const p = points[spot.pin]!;
-    const width = cardWidth(CARD_W, bounds, room);
+    const size = sizeOf(id);
+    const width = cardWidth(size.w ?? Math.max(CARD_W, tableWidths[id] ?? 0), bounds, room);
     const height = heights[id] ?? 80;
     const shown = fitBox(p.x, stacked.get(id) ?? p.y, width, height, bounds, room);
     // 누른 점 표시: 종이 왼쪽 위가 P에서 비켜났어도(넘쳐서 안으로 민 경우) 누른 점은 그대로 보여 준다
     const dot = { x: p.x - shown.x, y: p.y - shown.y };
     return {
-      left: shown.x, top: shown.y, width, z: z(id), motion: motion[id],
+      left: shown.x, top: shown.y, width, height: size.h, z: z(id), motion: motion[id],
       point: Math.abs(dot.y) < 0.5 && dot.x >= 0 && dot.x <= width ? dot.x : undefined,
       origin: `${Math.max(0, Math.min(width, dot.x))}px ${Math.max(0, dot.y)}px`,
       limitDrag: (dx, dy) => {
@@ -311,6 +346,14 @@ export function NoteBoard({ root, snap, urls }: { root: RefObject<HTMLElement | 
         return { x: at.x - shown.x, y: at.y - shown.y };
       },
       onMove: (dx, dy) => save(fitBox(shown.x + dx, shown.y + dy, width, height, bounds, room)),
+      resize: (edge, box, dx, dy) => resizeBox(box, edge, dx, dy, bounds, room),
+      // 끈 축만 손 크기로 바뀐다 — 폰에서 높이만 늘렸는데 PC에서 늘려 둔 폭이 폰 폭으로 줄지 않게
+      onResize: (edge, box) => {
+        const x = /[we]/.test(edge);
+        const y = /[ns]/.test(edge);
+        save({ x: x ? box.x : p.x, y: y ? box.y : p.y }, { ...size, ...(x && { w: Math.round(box.w) }), ...(y && { h: Math.round(box.h) }) });
+      },
+      onAutoSize: size.w || size.h ? () => save(p, {}) : undefined,
     };
   };
 
@@ -327,12 +370,12 @@ export function NoteBoard({ root, snap, urls }: { root: RefObject<HTMLElement | 
     const spot = layout.spots[id];
     const off = ui[id];
     if (!spot || !off?.open) continue;
-    const place = placeFor(id, spot, (at) => saveAt([id], at));
+    const place = placeFor(id, spot, (at, sizes) => saveAt([id], at, sizes));
     const box: Box = [place.left, place.top, place.left + place.width, place.top + (heights[id] ?? 80)];
     cards.set(id, { spot, place: { ...place, yielding: selecting || (!active.includes(id) && overlaps(box)) } });
   }
   const draftPlace = layout?.draft && draft
-    ? { ...placeFor(DRAFT_ID, layout.draft, (at) => { const place = toPlace(at, layout.units); if (place) patchNoteDraft({ place }); }), z: 1000 }
+    ? { ...placeFor(DRAFT_ID, layout.draft, (at, sizes) => { const place = toPlace(at, layout.units); if (place) patchNoteDraft({ place: { ...place, ...(sizes ?? sizeOf(DRAFT_ID)) } }); }), z: 1000 }
     : null;
   // 아이콘마다 그 자리의 포스트잇들 (만든 순서)
   const byPin = new Map<string, string[]>();
