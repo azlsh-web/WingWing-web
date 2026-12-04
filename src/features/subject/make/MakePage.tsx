@@ -23,6 +23,9 @@ import { canvasBlob, forgetPdfs, renderPage } from './pdfpages';
 import { assignShorts, isPdf } from './process';
 import { QuizInbox } from './QuizInbox';
 import { LearningEditor } from './LearningEditor';
+import { OfflineMake, type OfflineResult } from './OfflineMake';
+import { applyOfflineDraft } from './offlineApply';
+import { chapterNumber } from './offlineGeneration';
 import { defaultLearningPlan, resultFiles } from './generation';
 import { connectSourceTexts, recoverPublished } from './recover';
 import { checkRead, type ReadCheck } from './readresult';
@@ -230,6 +233,12 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
     await save(next);
     setGot(null);
   });
+  const applyOffline = (result: OfflineResult) => void run('로컬 생성 결과 반영 중', async () => {
+    const next = await applyOfflineDraft(port, subject.id, wbp, result, setBusy);
+    await save(next);
+    await refresh(subject.id);
+    setNotice({ tone: 'ok', text: `${result.draft.title}을 과목에 반영했어요.` });
+  });
   const connect = () => void run('사이트 내용·자료 연결 중…', async () => {
     const pages = await Promise.all(mats.map(async (m) => [m.id, await port.getMaterialPages(m.id)] as const));
     await save(connectSourceTexts(wbp, snap, Object.fromEntries(pages)));
@@ -286,6 +295,10 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
         got={got && sent && <Preview got={got} task={sent.task} wb={wbp} mats={mats} />}
         next={nextAction}
         extra={intake.extra}
+        offline={<OfflineMake subject={subject.name} disabled={!!working || !!sent} existing={snap.nodes.flatMap((node) => {
+          const n = node.kind === 'chapter' ? chapterNumber(node.label) : undefined;
+          return n === undefined ? [] : [n];
+        })} onApply={applyOffline} />}
         learning={<><LearningEditor key={JSON.stringify(wb.learning?.chapters)} wb={wbp} disabled={!!working || !!sent} onConnect={connect} onAddChapter={addChapter} onSave={(learning) => void run('범위·학습 피드백 저장 중…', async () => { await save({ ...wbp, learning }); setNotice({ tone: 'ok', text: '저장했어요. 다음 ZIP에도 이 피드백을 적용해요.' }); })} />{!sent && task && <div className="mv-got"><p>이번 ZIP에 담을 것</p><ul>{sendList(task, mats, proc, snap.lectures).lines.map((l, i) => <li key={i}>{l.what} · {l.detail}</li>)}</ul></div>}{got?.kind === '만들기' && (got.check.rejected || makePreview(got.check, proc).some((r) => r.errors.length)) && <Button onClick={retry} disabled={!!working}>검사 오류를 담아 다시 맡기기</Button>}</>}
         onRestart={sent ? restart : undefined}
         footer={<QuizInbox subjectId={subject.id} />} />

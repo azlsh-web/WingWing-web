@@ -1,0 +1,23 @@
+.offline-make {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  background: var(--color-surface);
+}
+.offline-make summary { cursor: pointer; font-weight: 600; }
+.offline-make-body, .offline-make fieldset { display: grid; gap: var(--space-3); }
+.offline-make-body { margin-block-start: var(--space-3); }
+.offline-make p { margin: 0; }
+.offline-make fieldset {
+  min-inline-size: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+.offline-make label { display: block; overflow-wrap: anywhere; }
+.offline-make label select { max-inline-size: 100%; }
+.offline-make label input[type="number"] { inline-size: 7ch; }
+.offline-make-sources label { margin-block-start: var(--space-1); padding-inline-start: var(--space-3); }
+.offline-make-range, .offline-make-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.offline-make progress { inline-size: 100%; accent-color: var(--color-accent); }
+.offline-make pre { white-space: pre-wrap; overflow-wrap: anywhere; }

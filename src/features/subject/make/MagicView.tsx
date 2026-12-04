@@ -53,6 +53,7 @@ export function MagicView(p: {
   /** ① 칸 아래: 사람이 할 일 카드(PPT·녹음 등)·날짜 묻기 */
   extra?: ReactNode;
   learning?: ReactNode;
+  offline?: ReactNode;
   onRestart?: () => void;
   footer?: ReactNode;
 }) {
@@ -104,6 +105,7 @@ export function MagicView(p: {
       {!busy && p.notice && <p className={`mv-notice ${p.notice.tone}`} role={p.notice.tone === 'bad' ? 'alert' : 'status'}>{p.notice.text}</p>}
       {/* 사람이 할 일 카드(녹화 영상·PPT 등)·날짜 묻기 — 어느 단계에서든 보인다 */}
       {p.extra}
+      {p.offline}
       {p.learning}
 
       {view === 'add' && (

@@ -12,6 +12,7 @@ const pdfLib = () => import('pdf-lib');
 import openjpegWasm from 'pdfjs-dist/wasm/openjpeg.wasm?url';
 import jbig2Wasm from 'pdfjs-dist/wasm/jbig2.wasm?url';
 import qcmsWasm from 'pdfjs-dist/wasm/qcms_bg.wasm?url';
+import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 
 const WASM: Record<string, string> = { 'openjpeg.wasm': openjpegWasm, 'jbig2.wasm': jbig2Wasm, 'qcms_bg.wasm': qcmsWasm };
 /** pdf.js BinaryDataFactory 모양 (wasm만 준다. 없는 파일이면 pdf.js가 wasm 없이 해 보다 그림을 비운다) */
@@ -30,9 +31,16 @@ type Loaded = { doc: PDFDocumentProxy; from: number };
 const cache = new Map<string, Promise<Loaded>>();
 
 async function pdfjs() {
-  const [lib, worker] = await Promise.all([import('pdfjs-dist'), import('pdfjs-dist/build/pdf.worker.min.mjs?url')]);
-  lib.GlobalWorkerOptions.workerSrc = worker.default;
+  const lib = await import('pdfjs-dist');
+  lib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
   return lib;
+}
+
+export async function openPdf(data: Uint8Array) {
+  const lib = await pdfjs();
+  // BinaryDataFactory는 pdf.js가 읽지만 공개 타입에는 없다.
+  const params = { data, BinaryDataFactory: WasmFiles, wasmUrl: '/' } as Parameters<typeof lib.getDocument>[0];
+  return lib.getDocument(params);
 }
 
 /** 원본에서 PDF 쪽 page가 든 조각을 연다 (조각마다 한 번만 받는다) */
@@ -47,10 +55,7 @@ async function partOf(port: DataPort, m: Material, page: number): Promise<{ load
       const url = await port.getMaterialFileUrl(m, i);
       if (!url) throw new Error(`${m.name}: 원본 파일이 없어요 (글자만 저장됨)`);
       const data = new Uint8Array(await (await fetch(url)).arrayBuffer());
-      const lib = await pdfjs();
-      // BinaryDataFactory는 타입에 없는 옵션이라 넓혀서 넘긴다 (pdf.js api.js getDocument가 src.BinaryDataFactory를 읽는다)
-      const params = { data, BinaryDataFactory: WasmFiles, wasmUrl: '/' } as Parameters<typeof lib.getDocument>[0];
-      return { doc: await lib.getDocument(params).promise, from: parts[i]?.from ?? 1 };
+      return { doc: await (await openPdf(data)).promise, from: parts[i]?.from ?? 1 };
     })();
     cache.set(key, got);
     got.catch(() => cache.delete(key));
@@ -62,7 +67,11 @@ async function partOf(port: DataPort, m: Material, page: number): Promise<{ load
 /** PDF 쪽 하나를 쪽 폭 width로 그린다 */
 export async function renderPage(port: DataPort, m: Material, page: number, width = PAGE_WIDTH): Promise<HTMLCanvasElement> {
   const { loaded, index } = await partOf(port, m, page);
-  const p = await loaded.doc.getPage(index);
+  return renderPdfPage(loaded.doc, index, width);
+}
+
+export async function renderPdfPage(doc: PDFDocumentProxy, index: number, width = PAGE_WIDTH): Promise<HTMLCanvasElement> {
+  const p = await doc.getPage(index);
   const base = p.getViewport({ scale: 1 });
   const viewport = p.getViewport({ scale: width / base.width });
   const canvas = document.createElement('canvas');
