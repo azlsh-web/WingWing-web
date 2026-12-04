@@ -2,7 +2,7 @@
  * 2열 본문 — 단원마다 카드 하나. v2: 필기 항목(▸) → 그 아래 🐾 펫쌤 설명 → 출처 쪽, 🎧는 펫쌤 설명을 읽는다.
  * v1 옛 과목: 테두리 없는 브릿지 글 → 개념 Box(그림 먼저). 🎧는 브릿지와 숨긴 구어체를 읽는다.
  */
-import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, memo, useEffect, useRef, useState, type ReactNode } from 'react';
 import { History, Pencil, Play } from 'lucide-react';
 import { DEFAULT_VOICE, isPetVoice, type BlockRevision, type ContentBlock, type Id, type MasteryStat, type PetVoice, type SubjectSnapshot, type TreeNode } from '../../../types/schema';
 import { isItemized, pageLabel, type Piece } from '../../../core';
@@ -80,6 +80,9 @@ function scrollerOf(el: HTMLElement): HTMLElement | null {
 export function Reading({ snap, units, title, mastery, urls, activeUnitId, scrollCmd, onActiveUnit, listenHost, penHost, penExtra, penNoNote, listen: listenCtl, scopeKey, scopeId, highlightBlockIds }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const { showNotes, readOnly } = useSubjectView();
+  // 처음 펼칠 때 설명을 그린다. 한 번 연 뒤에는 접어도 편집 중인 상태를 보존한다.
+  const [notesMounted, setNotesMounted] = useState(showNotes);
+  if (showNotes && !notesMounted) setNotesMounted(true);
   // 🎧 듣기는 ⚙️에서 펫쌤을 켰을 때만. 듣는 중에 끄면 범위 열쇠가 바뀌어 바로 멈춘다. 컨닝 중(읽기 전용)엔 🎧 · ▶ 없음 (풀이 중엔 원래 없다)
   const listenAt = showNotes && !readOnly ? listenHost : null;
   const listen = useListen(root, units, listenAt, showNotes ? scopeKey : 'pet-off', listenCtl);
@@ -191,8 +194,8 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, scrol
         <h1>{title}</h1>
       </header>
       <UnitFlow nodes={snap.nodes} units={units} scopeId={scopeId}>{(unit) => (
-        <UnitView unit={unit} snap={snap} urls={urls} stat={mastery.get(unit.node.id)} onListen={showNotes ? listen.startFrom : null}
-          active={activeUnitId === unit.node.id} onActive={() => onActiveUnit(unit.node.id)} />
+        <UnitView unit={unit} snap={snap} urls={urls} stat={mastery.get(unit.node.id)} onListen={showNotes ? listen.startFrom : null} notesMounted={notesMounted}
+          active={activeUnitId === unit.node.id} onActiveUnit={onActiveUnit} />
       )}</UnitFlow>
       <PenTool root={root} extra={penExtra} noNote={penNoNote} snap={snap} host={penHost} onPostit={onActiveUnit} />
       <NoteAnchors root={root} subjectId={snap.subject.id} />
@@ -240,16 +243,17 @@ function BlockFrame({ node, rev, part, subjectId, urls, onActive, onListen, with
 }
 
 /** 단원 하나: 브릿지 → 개념 Box */
-function UnitView({ unit, snap, urls, stat, active, onActive, onListen }: {
+const UnitView = memo(function UnitView({ unit, snap, urls, stat, active, onActiveUnit, onListen, notesMounted }: {
   unit: Unit; snap: SubjectSnapshot; urls: Map<string, string>; stat?: MasteryStat; active: boolean;
-  onActive: () => void;
+  onActiveUnit: (id: Id) => void; notesMounted: boolean;
   /** 🎧 블록부터 듣기 */
   onListen?: ((blockId: Id) => void) | null;
 }) {
   const faceOf = useFaceOf();
   const { node, bridge, concept } = unit;
+  const onActive = () => onActiveUnit(node.id);
   const subjectId = snap.subject.id;
-  const bridgeEl = bridge && (
+  const bridgeEl = notesMounted && bridge && (
         <BlockFrame node={node} rev={bridge} part="bridge" subjectId={subjectId} urls={urls} onActive={onActive}
           onListen={onListen && bridge.markdown.trim() ? () => onListen(bridge.blockId) : undefined}>
           <div className="read-bridge" data-bridge={node.id} data-pen-box="">
@@ -265,7 +269,7 @@ function UnitView({ unit, snap, urls, stat, active, onActive, onListen }: {
       </BlockFrame>
   );
   const notesEl = isItemized(unit.blocks) && (
-    <ItemsBox unit={unit} snap={snap} urls={urls} stat={stat} onActive={onActive} onListen={onListen} />
+    <ItemsBox unit={unit} snap={snap} urls={urls} stat={stat} onActive={onActive} onListen={onListen} notesMounted={notesMounted} />
   );
   return (
     <section className={`read-unit ${active ? 'active' : ''}`}>
@@ -273,7 +277,7 @@ function UnitView({ unit, snap, urls, stat, active, onActive, onListen }: {
       {notesEl || conceptEl}
     </section>
   );
-}
+});
 
 /** 개념 Box: 그림이 맨 위, 그다음 요약. 어디서든 캡처를 Ctrl+V/끌어놓으면 그림이 더해진다 */
 function ConceptBox({ node, concept, snap, urls, onActive }: {
@@ -351,8 +355,8 @@ function Supplement({ node, piece, snap, urls, onActive, onListen }: {
 const mmdd = (date?: string) => (date ? `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))}` : '');
 
 /** v2 단원 카드: 제목 → 항목(▸)마다 [그림·본문·출처] → 그 항목의 펫쌤 설명 */
-function ItemsBox({ unit, snap, urls, onActive, onListen }: {
-  unit: Unit; snap: SubjectSnapshot; urls: Map<string, string>; stat?: MasteryStat; onActive: () => void; onListen?: ((blockId: Id) => void) | null;
+function ItemsBox({ unit, snap, urls, onActive, onListen, notesMounted }: {
+  unit: Unit; snap: SubjectSnapshot; urls: Map<string, string>; stat?: MasteryStat; onActive: () => void; onListen?: ((blockId: Id) => void) | null; notesMounted: boolean;
 }) {
   const { node, blocks } = unit;
   const subjectId = snap.subject.id;
@@ -373,10 +377,10 @@ function ItemsBox({ unit, snap, urls, onActive, onListen }: {
               <Sources rev={item.rev} snap={snap} />
             </div>
           </BlockFrame>
-          {item.supplements.map((p) => <Supplement key={p.block.id} node={node} piece={p} snap={snap} urls={urls} onActive={onActive} onListen={onListen} />)}
+          {notesMounted && item.supplements.map((p) => <Supplement key={p.block.id} node={node} piece={p} snap={snap} urls={urls} onActive={onActive} onListen={onListen} />)}
         </Fragment>
       ))}
-      {blocks.looseSupplements.map((p) => <Supplement key={p.block.id} node={node} piece={p} snap={snap} urls={urls} onActive={onActive} onListen={onListen} />)}
+      {notesMounted && blocks.looseSupplements.map((p) => <Supplement key={p.block.id} node={node} piece={p} snap={snap} urls={urls} onActive={onActive} onListen={onListen} />)}
       {add.busy && <p className="read-paste-hint" role="status">그림 올리는 중…</p>}
     </article>
   );

@@ -6,6 +6,10 @@
   padding-block: var(--space-1);
   border-block: 1px solid var(--color-border);
 }
+/* 포털이 채워지기 전에도 버튼 다섯 개가 들어갈 자리를 잡아 아래 도구가 밀리지 않게 한다. */
+.pen-slot:empty {
+  min-block-size: calc(10 * var(--space-5) + 4 * var(--space-half) + 2 * var(--space-1) + 2px);
+}
 .pen-pop [data-pen-color], .pen-pop[data-pen-color], .pen-bar [data-pen-color], .pen-bar[data-pen-color], .pen-cursor, .read[data-pen-color] {
   --pen-line: var(--pen-yellow-line);
   --pen-fill: var(--pen-yellow);
@@ -73,6 +77,8 @@
   :is(.read-box, [data-pen-box]) [data-mark-block]:not([data-pen-off]) { touch-action: none; }
 .pen-cursor {
   position: fixed;
+  top: 0;
+  left: 0;
   z-index: 2000;
   pointer-events: none;
   color: var(--pen-line);

@@ -93,7 +93,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   // 설정은 계정에 저장(onPrefs) — 어느 기기로 들어와도 같다. 계정 값이 없으면 이 브라우저에 기억한 값
   const [showNotes, setShowNotes] = useState(() => prefs?.showNotes ?? loadShowNotes());
   const [voice, setVoice] = useState<PetVoice>(() => (isPetVoice(prefs?.voice) ? prefs.voice : loadVoice()));
-  const pickNotes = (on: boolean) => { saveShowNotes(on); setShowNotes(on); onPrefs?.({ showNotes: on }); };
+  const pickNotes = useCallback((on: boolean) => { saveShowNotes(on); setShowNotes(on); onPrefs?.({ showNotes: on }); }, [onPrefs]);
   const pickVoice = (v: typeof voice) => { saveVoice(v); setVoice(v); onPrefs?.({ voice: v }); };
   // 출처 쪽(교재 12쪽): 기본은 꺼 둔다 — 본문을 깔끔하게, 필요한 사람만 ⚙️에서 켠다
   const [showSources, setShowSources] = useState(() => prefs?.showSources ?? loadShowSources());
@@ -314,10 +314,15 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     return () => window.clearTimeout(id);
   }, [snapReady]);
 
+  // 고치기·🪄는 이 과목 주인만 — 남이 공개한 과목은 관리자도 읽기만 (서버도 404)
+  const canEdit = editMode && (!userId || snap?.subject.ownerId === userId);
+  const celloOn = cello && !focus && !split && (!notes || conceptOn);
+  const blankUnits = celloOn ? scopeUnitIds : undefined;
+  const subjectView = useMemo(() => ({ canEdit, showNotes, setShowNotes: pickNotes, voice, showSources, blankUnits, readOnly: false, mine }),
+    [canEdit, showNotes, pickNotes, voice, showSources, blankUnits, mine]);
+
   if (isError) return <div className="subject-msg">과목을 불러오지 못했어요. <Button size="small" onClick={() => void refetch()}>다시 시도</Button></div>;
   if (!snap) return <SubjectSkeleton />;
-  // 고치기·🪄는 이 과목 주인만 — 남이 공개한 과목은 관리자도 읽기만 (서버도 404)
-  const canEdit = editMode && (!userId || snap.subject.ownerId === userId);
   const onMagic = canEdit ? onMagicProp : undefined;
   const onManage = canEdit && renderManage ? () => { setPanel(null); setManaging(true); } : undefined;
 
@@ -393,8 +398,6 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const conceptShown = !notes || twoUp || !!workbookReview;
   const lookId = workbookReview?.blockId ?? (twoUp ? lookBlockId : null);
   const shownBlockIds = lookId ? [lookId] : undefined;
-  const celloOn = cello && !focus && !split && (!notes || twoUp);
-  const blankUnits = celloOn ? scopeUnitIds : undefined;
 
   const reading = !split && !focus && (!notes || twoUp) && tree.length > 0;
   // 폰 ⚙ 설정은 목차 판 맨 위 줄(⌂ · ⚙)을 남긴 채 그 아래를 덮는다 — 그래서 설정 중에도 목차 판은 떠 있다
@@ -542,7 +545,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const rail = <Rail tocOpen={tocShown} leading={phone ? undefined : homeButton}
     onToc={() => setPanel(tocShown ? null : 'toc')}
     tools={phone ? undefined : <>
-      {penShown && <div ref={setPenHost} />}
+      {penShown && <div className="pen-slot" ref={setPenHost} />}
       {viewButtons}
       {focusButton}
     </>}
@@ -579,7 +582,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const readingProps = { snap, units: readUnits, title: snap.subject.name, mastery, urls, onActiveUnit } as const;
 
   return (
-    <SubjectViewContext.Provider value={{ canEdit, showNotes, setShowNotes: pickNotes, voice, showSources, blankUnits, readOnly: false, mine }}>
+    <SubjectViewContext.Provider value={subjectView}>
     {/* 수식을 끈 과목(셸 기호 $가 많은 과목)은 화면·편집기 모두 $를 글자 그대로 */}
     <MathContext.Provider value={snap.subject.mathEnabled !== false}>
     {/* 셀로판지 판 색: 핵심어 글자(--cello-ink) · 판(--cello-film) · 판 가장자리 (tokens.css) */}

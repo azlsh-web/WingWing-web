@@ -149,7 +149,13 @@ export function penSpans(box: Element, from: Caret, to: Caret) {
     probe.setEnd(to.node, to.offset);
   }
   if (probe.collapsed) return [];
-  return [...box.querySelectorAll<HTMLElement>(PEN_TEXT)].flatMap((block) => {
+  const blockOf = (node: Node) => (node instanceof Element ? node : node.parentElement)?.closest<HTMLElement>(PEN_TEXT);
+  const first = blockOf(probe.startContainer);
+  // 글 한 칸 안에서 칠할 때는 같은 단원의 다른 항목을 훑지 않는다.
+  const blocks = first && first !== box && first === blockOf(probe.endContainer) && box.contains(first) &&
+    !first.querySelector(PEN_TEXT) && !first.parentElement?.closest(PEN_TEXT)
+    ? [first] : [...box.querySelectorAll<HTMLElement>(PEN_TEXT)];
+  return blocks.flatMap((block) => {
     if (!probe.intersectsNode(block)) return [];
     const nodes = textNodes(block);
     const text = nodes.map((t) => t.data).join('');
