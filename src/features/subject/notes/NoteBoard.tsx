@@ -210,7 +210,7 @@ export function NoteBoard({ root, snap, urls }: { root: RefObject<HTMLElement | 
 
   useLayoutEffect(() => {
     const el = root.current;
-    if (!el || readOnly) return;
+    if (!el || readOnly || (itemsKey === '[]' && !draftKey)) return;
     const list = JSON.parse(itemsKey) as NoteLocation[];
     const at = draftKey ? (JSON.parse(draftKey) as NoteLocation) : null;
     let frame = 0;

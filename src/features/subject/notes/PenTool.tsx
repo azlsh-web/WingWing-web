@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useEffectEvent, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react';
+import { useCallback, useEffect, useEffectEvent, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { Eraser, Highlighter, PenLine, StickyNote, Underline } from 'lucide-react';
 import { useMarks } from '../../../data/DataProvider';
@@ -93,6 +93,16 @@ export function PenTool({ root, extra, noNote = false, snap, host, onPostit }: {
 }) {
   const subjectId = snap.subject.id;
   const { marks, replace, remove } = useMarks(subjectId);
+  const marksByBlock = useMemo(() => {
+    const byBlock = new Map<string, TextMark[]>();
+    for (const mark of marks) {
+      const key = markKey(mark);
+      const list = byBlock.get(key);
+      if (list) list.push(mark);
+      else byBlock.set(key, [mark]);
+    }
+    return byBlock;
+  }, [marks]);
   const toast = useToast();
   const { canEdit, readOnly } = useSubjectView();
   const paintAllowed = canPaint() && (canEdit === true || snap.subject.penEnabled === true);
@@ -120,33 +130,53 @@ export function PenTool({ root, extra, noNote = false, snap, host, onPostit }: {
   useEffect(() => {
     const els = [root.current, extra].filter((x): x is HTMLElement => !!x);
     if (!els.length || !canPaint()) return;
+    if (!marksByBlock.size) {
+      for (const s of PEN_STYLES) for (const c of PEN_COLORS) CSS.highlights.delete(highlightName(s, c));
+      return;
+    }
     let frame = 0;
     const paint = () => {
+      frame = 0;
       const groups = new Map<string, Range[]>();
-      for (const s of PEN_STYLES) for (const c of PEN_COLORS) groups.set(highlightName(s, c), []);
-      const cache = new Map<string, { nodes: Text[]; text: string }>();
-      for (const m of marks) {
-        const key = markKey(m);
-        let block = cache.get(key);
-        if (!block) {
-          const sel = `[data-mark-block="${CSS.escape(key)}"]`;
-          const element = els.reduce<Element | null>((found, el) => found ?? el.querySelector(sel), null);
-          const nodes = element ? textNodes(element) : [];
-          block = { nodes, text: nodes.map((t) => t.data).join('') };
-          cache.set(key, block);
+      for (const [key, list] of marksByBlock) {
+        const sel = `[data-mark-block="${CSS.escape(key)}"]`;
+        const block = els[0]?.querySelector(sel) ?? els[1]?.querySelector(sel);
+        if (!block) continue;
+        const nodes = textNodes(block);
+        const text = nodes.map((node) => node.data).join('');
+        for (const mark of list) {
+          const span = spanOf(text, mark);
+          const range = span && rangeFor(nodes, span.start, span.end);
+          if (!range) continue;
+          const name = highlightName(mark.style, mark.color);
+          const ranges = groups.get(name);
+          if (ranges) ranges.push(range);
+          else groups.set(name, [range]);
         }
-        const span = spanOf(block.text, m);
-        const range = span && rangeFor(block.nodes, span.start, span.end);
-        if (range) groups.get(highlightName(m.style, m.color))?.push(range);
       }
-      for (const [name, ranges] of groups) CSS.highlights.set(name, new Highlight(...ranges));
+      for (const style of PEN_STYLES) for (const color of PEN_COLORS) {
+        const name = highlightName(style, color);
+        const ranges = groups.get(name);
+        if (ranges) CSS.highlights.set(name, new Highlight(...ranges));
+        else CSS.highlights.delete(name);
+      }
     };
-    const schedule = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(paint); };
+    const schedule = () => { frame ||= requestAnimationFrame(paint); };
     schedule();
-    const observer = new MutationObserver(schedule);
+    // 포스트잇 편집기처럼 본문 밖에서 바뀐 DOM 때문에 모든 표시를 다시 찾지 않는다.
+    const isMarkedBlock = (el: Element | null) => !!el && marksByBlock.has(el.getAttribute('data-mark-block') ?? '');
+    const hasMarkedBlock = (node: Node) => node instanceof Element &&
+      (isMarkedBlock(node) || Array.from(node.querySelectorAll('[data-mark-block]')).some(isMarkedBlock));
+    const observer = new MutationObserver((changes) => {
+      if (changes.some(({ target, addedNodes, removedNodes }) => {
+        const el = target instanceof Element ? target : target.parentElement;
+        return isMarkedBlock(el?.closest('[data-mark-block]') ?? null) ||
+          Array.from(addedNodes).some(hasMarkedBlock) || Array.from(removedNodes).some(hasMarkedBlock);
+      })) schedule();
+    });
     els.forEach((el) => observer.observe(el, { subtree: true, childList: true, characterData: true }));
     return () => { observer.disconnect(); cancelAnimationFrame(frame); };
-  }, [root, extra, marks]);
+  }, [root, extra, marksByBlock]);
 
   useEffect(() => () => {
     if (canPaint()) for (const s of PEN_STYLES) for (const c of PEN_COLORS) CSS.highlights.delete(highlightName(s, c));
@@ -181,8 +211,8 @@ export function PenTool({ root, extra, noNote = false, snap, host, onPostit }: {
     const removed: Id[] = [];
     const inputs = spans.flatMap((span) => {
       const base = { subjectId, ...markTarget(span.key), style };
-      const kept = marks.flatMap((m) => {
-        if (markKey(m) !== span.key || m.style !== style) return [];
+      const kept = (marksByBlock.get(span.key) ?? []).flatMap((m) => {
+        if (m.style !== style) return [];
         const old = spanOf(span.text, m);
         if (!old || old.start >= span.end || span.start >= old.end) return [];
         removed.push(m.id);
@@ -195,12 +225,13 @@ export function PenTool({ root, extra, noNote = false, snap, host, onPostit }: {
     catch (error) { toast(error instanceof Error ? error.message : '표시하지 못했어요.', 'error'); }
   });
 
-  const marksAt = useEffectEvent((block: HTMLElement, x: number, y: number) => {
-    const list = marks.filter((m) => markKey(m) === block.dataset.markBlock);
-    if (!list.length) return [];
+  const marksAt = useEffectEvent((block: HTMLElement, x: number, y: number, erased?: Set<Id>) => {
+    const list = marksByBlock.get(block.dataset.markBlock ?? '');
+    if (!list?.length || list.every((mark) => erased?.has(mark.id))) return [];
     const nodes = textNodes(block);
     const text = nodes.map((node) => node.data).join('');
     return list.filter((m) => {
+      if (erased?.has(m.id)) return false;
       const span = spanOf(text, m);
       const range = span && rangeFor(nodes, span.start, span.end);
       return range && Array.from(range.getClientRects()).some((r) =>
@@ -213,7 +244,7 @@ export function PenTool({ root, extra, noNote = false, snap, host, onPostit }: {
   const marksOnTap = useEffectEvent((x: number, y: number, target: Element) => {
     const el = root.current;
     const block = target.closest<HTMLElement>('[data-mark-block]');
-    if (!el || readOnly || !block || active === 'note' || active === 'erase') return null;
+    if (!el || readOnly || !block || !marksByBlock.has(block.dataset.markBlock ?? '') || active === 'note' || active === 'erase') return null;
     if (!el.contains(block) && !extra?.contains(block)) return null;
     const control = target.closest(CONTROLS);
     const answered = control instanceof HTMLButtonElement && control.disabled;
@@ -309,6 +340,7 @@ export function PenTool({ root, extra, noNote = false, snap, host, onPostit }: {
     let hoverBox: HTMLElement | null = null;
     let gesture: Gesture | null = null;
     let noteFrame = 0;
+    let lastPreview: ReturnType<typeof penCaret> = null;
     const finishGesture = () => {
       gesture?.box.removeAttribute('data-no-theme-play');
       gesture = null;
@@ -336,14 +368,17 @@ export function PenTool({ root, extra, noNote = false, snap, host, onPostit }: {
         box?.setAttribute('data-pen-hover', '');
         hoverBox = box;
       }
-      pointer.hidden = !box;
+      if (pointer.hidden === !!box) pointer.hidden = !box;
       if (box && e) {
-        pointer.style.left = `${e.clientX}px`;
-        pointer.style.top = `${e.clientY}px`;
-        pointer.dataset.ready = String(ready);
+        pointer.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
+        if (pointer.dataset.ready !== String(ready)) pointer.dataset.ready = String(ready);
       }
     };
-    const clearPreview = () => { if (canPaint()) CSS.highlights.delete(PREVIEW); };
+    const clearPreview = () => {
+      if (!lastPreview) return;
+      lastPreview = null;
+      CSS.highlights.delete(PREVIEW);
+    };
     const onDown = (e: PointerEvent) => {
       if (!e.isPrimary || e.button !== 0 || !(e.target instanceof Element)) return;
       const box = boxAt(e.clientX, e.clientY, e.target);
@@ -355,24 +390,29 @@ export function PenTool({ root, extra, noNote = false, snap, host, onPostit }: {
       const down = pressAt(e);
       const base = active === 'note' ? el.getBoundingClientRect() : null;
       // 누른 점(화면 px)을 본문 px로 — 글자 크기 zoom이 걸린 본문 기준으로 잰 단원 자리와 같은 단위로 맞춘다
-      const z = zoomOf(el);
+      const z = base ? zoomOf(el) : 1;
       const notePlace = base ? toPlace({ x: (down.x - base.left) / z, y: (down.y - base.top) / z }, measureUnits(el, base, z)) ?? undefined : undefined;
       // 박스가 포커스를 받아 스크롤되거나 이미 열어 둔 입력창을 가리지 않게 한다.
       e.preventDefault();
       window.getSelection()?.removeAllRanges();
       finishGesture();
+      clearPreview();
       box.setAttribute('data-no-theme-play', '');
       gesture = { id: e.pointerId, box, down, notePlace, from, moved: false, erased: new Set() };
       if (active === 'erase' && block) marksAt(block, e.clientX, e.clientY).forEach((m) => gesture?.erased.add(m.id));
     };
     const onPoint = (e: PointerEvent, ending = false) => {
       if (!e.isPrimary) return;
+      const sameGesture = gesture?.id === e.pointerId ? gesture : null;
+      if (!sameGesture && (ending || e.pointerType === 'touch')) return;
       const target = document.elementFromPoint(e.clientX, e.clientY);
       const box = boxAt(e.clientX, e.clientY, target);
       const block = box ? target?.closest<HTMLElement>(PEN_TEXT) : null;
-      const sameGesture = gesture?.id === e.pointerId ? gesture : null;
+      // 끄는 동안에는 글자 경계를 한 번만 찾고 커서와 미리 보기에 함께 쓴다.
+      const to = isPaint(active) && block && (!sameGesture || box === sameGesture.box)
+        ? penCaret(block, e.clientX, e.clientY, !sameGesture) : null;
       if (e.pointerType !== 'touch') {
-        const ready = active === 'note' || (!!block && (active === 'erase' || !!penCaret(block, e.clientX, e.clientY, true)));
+        const ready = active === 'note' || active === 'erase' && !!block || !!to;
         updateCursor(box, e, ready);
       }
       if (!sameGesture) return;
@@ -392,19 +432,22 @@ export function PenTool({ root, extra, noNote = false, snap, host, onPostit }: {
         return;
       }
       if (active === 'erase') {
-        if (block) marksAt(block, e.clientX, e.clientY).forEach((m) => erased.add(m.id));
+        if (block) marksAt(block, e.clientX, e.clientY, erased).forEach((m) => erased.add(m.id));
         if (ending) void erase(erased);
         return;
       }
-      const to = block && penCaret(block, e.clientX, e.clientY);
-      const spans = sameGesture.moved && from && to ? penSpans(box, from, to) : [];
-      clearPreview();
-      if (ending) void paintStroke(active, spans);
-      else if (spans.length) {
+      if (!sameGesture.moved || !from || !to) { clearPreview(); return; }
+      if (!ending && lastPreview?.node === to.node && lastPreview.offset === to.offset) return;
+      const spans = penSpans(box, from, to);
+      if (ending) {
+        clearPreview();
+        void paintStroke(active, spans);
+      } else if (spans.length) {
         const preview = new Highlight(...spans.map((s) => s.range));
         preview.priority = 2;
         CSS.highlights.set(PREVIEW, preview);
-      }
+        lastPreview = to;
+      } else clearPreview();
     };
     // 펜을 든 동안 문제 선지를 눌러도 답이 골라지지 않게 — 펜 글을 품은 버튼(선지)의 클릭만 막는다
     const onClick = (e: MouseEvent) => {
@@ -416,10 +459,16 @@ export function PenTool({ root, extra, noNote = false, snap, host, onPostit }: {
     let moveFrame = 0;
     let lastMove: PointerEvent | null = null;
     const onMove = (e: PointerEvent) => {
+      if (!e.isPrimary || (e.pointerType === 'touch' && gesture?.id !== e.pointerId)) return;
       lastMove = e;
       moveFrame ||= requestAnimationFrame(() => { moveFrame = 0; if (lastMove) onPoint(lastMove); });
     };
-    const onUp = (e: PointerEvent) => { cancelAnimationFrame(moveFrame); moveFrame = 0; onPoint(e, true); };
+    const onUp = (e: PointerEvent) => {
+      if (!e.isPrimary) return;
+      cancelAnimationFrame(moveFrame);
+      moveFrame = 0;
+      onPoint(e, true);
+    };
     const resetPointer = () => { finishGesture(); clearPreview(); updateCursor(null); };
     const cancel = () => { resetPointer(); cancelAnimationFrame(noteFrame); cancelAnimationFrame(moveFrame); moveFrame = 0; };
     const onScroll = () => {
