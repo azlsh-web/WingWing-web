@@ -23,7 +23,7 @@ export default function LoginPage() {
           <h1 className="auth-title">WingWing 로그인</h1>
         </div>
         <p className="auth-notice"><b>아주대 구글 계정(@ajou.ac.kr)</b>으로 로그인해 주세요. 아주대 계정이 아니면 과목을 볼 수 없어요.</p>
-        <p className="muted">초대받은 계정은 바로 과목이 보이고, 아니면 로그인한 뒤 열람 신청을 하면 관리자가 승인해요.</p>
+        <p className="muted">로그인하면 과목을 볼 수 있어요. 나만의 과목을 만들려면 만들기 권한을 신청하거나 초대를 받으세요.</p>
         <SocialLoginButtons />
         {message && <p className="auth-error" role="alert">{message}</p>}
       </div>

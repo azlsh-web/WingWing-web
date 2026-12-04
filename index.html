@@ -13,7 +13,24 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="WingWing" />
     <link rel="apple-touch-icon" href="/app/apple-touch-icon.png" />
-    <title>WingWing</title>
+    <title>WingWing | 대학 수업 복습과 문제 풀이</title>
+    <meta name="description" content="WingWing에서 대학 수업의 개념과 문제를 함께 복습하세요. 틀린 문제에서 관련 개념으로 돌아가고, 풀이 기록으로 다음에 공부할 곳을 찾을 수 있어요." />
+    <link rel="canonical" href="https://wingwing-web.vercel.app/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="ko_KR" />
+    <meta property="og:site_name" content="WingWing" />
+    <meta property="og:title" content="WingWing | 대학 수업 복습과 문제 풀이" />
+    <meta property="og:description" content="수업 개념과 문제를 함께 복습하고, 오답에서 관련 개념으로 돌아가는 대학생 학습 서비스" />
+    <meta property="og:url" content="https://wingwing-web.vercel.app/" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "WingWing",
+        "url": "https://wingwing-web.vercel.app/",
+        "inLanguage": "ko"
+      }
+    </script>
     <script>
       // 테마를 화면 그리기 전에 붙인다 — 안 그러면 잠깐 다크로 번쩍인다 (src/ui/themes.ts와 같은 키)
       (function () {
@@ -29,7 +46,14 @@
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <main>
+        <h1>WingWing</h1>
+        <p>대학 수업의 개념을 읽고 문제를 풀어요. 틀린 문제에서 관련 개념으로 돌아가 다시 공부할 수 있어요.</p>
+        <p>아주대 Google 계정으로 로그인하면 내 풀이 기록을 이어서 볼 수 있어요.</p>
+        <noscript><p>로그인과 문제 풀이를 이용하려면 JavaScript를 켜 주세요.</p></noscript>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

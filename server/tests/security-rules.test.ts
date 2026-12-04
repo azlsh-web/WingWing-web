@@ -2,14 +2,16 @@
  * 보안 규칙 지킴이 (docs/SECURITY.md) — 코드 모양으로 잡을 수 있는 위반을 CI·npm run security:check에서 막는다.
  * 여기서 걸리면 규칙을 어긴 것이다. 정말 예외라면 이 파일의 ALLOW에 이유와 함께 적는다(Lead 확인).
  */
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { UPLOAD_RULES as SERVER_RULES } from "../src/utils/uploadPolicy";
 
 const ROOT = join(__dirname, "..", "..");
+const CLIENT_SRC = join(ROOT, "src");
+const CLIENT_POLICY = join(CLIENT_SRC, "core", "uploadPolicy.ts");
 /** 브라우저 표는 다른 패키지(ESM)라 import 대신 글자에서 객체 부분만 꺼내 읽는다 — 그래서 그 파일의 표는 숫자·글자만 둔다 */
 function clientRules(): unknown {
-  const text = readFileSync(join(ROOT, "src", "core", "uploadPolicy.ts"), "utf8");
+  const text = readFileSync(CLIENT_POLICY, "utf8");
   const body = /export const UPLOAD_RULES[^=]*=\s*(\{[\s\S]*?\r?\n\});/.exec(text)?.[1];
   if (!body) throw new Error("src/core/uploadPolicy.ts에서 UPLOAD_RULES를 찾지 못했습니다.");
   return new Function(`return (${body});`)();
@@ -23,7 +25,9 @@ function files(dir: string, ext: RegExp): string[] {
   }
   return out;
 }
-const code = [...files(join(ROOT, "server", "src"), /\.ts$/), ...files(join(ROOT, "server", "scripts"), /\.ts$/), ...files(join(ROOT, "src"), /\.tsx?$/)]
+const hasClient = existsSync(CLIENT_SRC);
+const clientCode = hasClient ? files(CLIENT_SRC, /\.tsx?$/) : [];
+const code = [...files(join(ROOT, "server", "src"), /\.ts$/), ...files(join(ROOT, "server", "scripts"), /\.ts$/), ...clientCode]
   .filter((p) => !/\.test\.tsx?$/.test(p));
 const migrations = files(join(ROOT, "supabase", "migrations"), /\.sql$/).sort();
 const ALLOW: Record<string, string> = {
@@ -64,7 +68,9 @@ describe("3. 비밀번호", () => {
 });
 
 describe("4. 파일 업로드", () => {
-  test("브라우저·서버 업로드 규칙 표가 같다", () => {
+  // 두 표의 비교는 클라이언트와 서버가 함께 있는 원본 저장소의 CI에서 실행한다.
+  const comparePolicies = hasClient ? test : test.skip;
+  comparePolicies("브라우저·서버 업로드 규칙 표가 같다", () => {
     expect(clientRules()).toEqual(SERVER_RULES);
   });
   test("업로드 URL을 만드는 서비스는 행 저장 전에 verifyUploaded를 부른다", () => {
@@ -78,7 +84,7 @@ describe("4. 파일 업로드", () => {
     expect(last).not.toMatch(/octet-stream|svg/);
     for (const mime of Object.values(SERVER_RULES).flatMap((r) => Object.keys(r.types))) expect(last).toContain(`'${mime}'`);
   });
-  test("브라우저에서 업로드할 때 형식을 octet-stream으로 뭉뚱그리지 않는다", () => {
+  test("업로드할 때 형식을 octet-stream으로 뭉뚱그리지 않는다", () => {
     expect(hits(code, /contentType:\s*[^,}]*octet-stream/)).toEqual([]);
   });
 });
