@@ -30,7 +30,9 @@
 .fm-zoom { display: inline-flex; margin-left: auto; }
 
 /* 마인드맵: 이름 아래로 가지가 이어진다 — 이름 칸을 옆에 두면 개념이 좁아진다 (사용자 2026-12-03) */
-.fm-canvas { min-width: 0; min-height: 0; padding-bottom: 75vh; overflow: auto; overscroll-behavior: contain; cursor: grab; }
+.fm-canvas { min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; cursor: grab; }
+/* 마지막 단원도 맨 위까지 올라오게 — 칸의 padding으로 주면 칸이 그만큼 커져 치탁 줄을 덮는다 */
+.fm-canvas::after { content: ''; display: block; height: 75vh; }
 .fm-canvas.panning { cursor: grabbing; user-select: none; }
 .fm-map { padding: var(--space-2) var(--space-5) var(--space-8); font-size: calc(var(--text-sm) * var(--text-scale, 1)); line-height: 1.55; }
 .fm-root { width: fit-content; margin: 0 0 var(--space-4); padding: var(--space-2) var(--space-4); border-radius: var(--radius-lg); background: var(--color-accent); color: var(--color-accent-contrast); font-size: var(--text-lg); scroll-margin: var(--space-8); }
@@ -199,9 +201,12 @@ button.fm-item-no, .fm-trap-no { align-self: start; padding: 0; border: 0; backg
 }
 @media (max-width: 760px) {
   .fm-chitak > img, .fm-dock > img { width: 36px; height: 36px; }
+  /* 대사는 폭 전체, 치탁은 버튼 줄로. 버튼이 맨 아래라 대사 길이가 달라도 제자리 */
   .fm-dock { grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2); padding: var(--space-2) var(--space-3); }
-  .fm-dock-talk { height: 10.5em; max-height: none; }
-  .fm-dock-nav { grid-column: 1 / -1; }
+  .fm-dock > img { grid-row: 2; }
+  .fm-dock-talk { grid-column: 1 / -1; min-height: 0; max-height: 32vh; font-size: calc(var(--text-md) * var(--text-scale, 1)); }
+  .fm-dock-talk > svg { display: none; }
+  .fm-dock-talk { grid-template-columns: minmax(0, 1fr); }
   .fm-dock-nav button { flex: 1; }
   .fm-branch > .fm-children, .fm-branch > .fm-cards { margin-left: var(--space-2); }
   .fm-branch > .fm-children::before, .fm-cards::before { left: calc(var(--space-1) * -1); }

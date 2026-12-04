@@ -74,3 +74,15 @@ test('가리기를 켜면 치탁 설명도 가려지고, 문제 드로어가 열
   await page.keyboard.press('ArrowRight');
   await expect(current).toHaveAttribute('data-step', '0');
 });
+
+test('작은 폰에서도 마인드맵 · 대사 · 버튼이 서로 겹치지 않는다', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  const { focus, dock } = await openFocus(page);
+  for (let i = 0; i < 8; i++) {
+    const [map, box, talk, nav] = await Promise.all([focus.locator('.fm-canvas'), dock, dock.locator('.fm-dock-talk'), dock.locator('.fm-dock-nav')].map((l) => l.boundingBox()));
+    expect(map!.y + map!.height).toBeLessThanOrEqual(box!.y + 1);
+    expect(talk!.y + talk!.height).toBeLessThanOrEqual(nav!.y + 1);
+    expect(map!.height).toBeGreaterThan(160);
+    await dock.getByRole('button', { name: '다음' }).click();
+  }
+});
