@@ -6,6 +6,9 @@
  */
 import type { FocusNode } from '../types';
 import { canonicalNodeId } from './adapter';
+import { CHAPTER_BATTLE_PACKS } from './data';
+import { NODE_MAP_VISUALS } from './data/nodeProps';
+import type { NodeMobSpec } from './types';
 
 export type EdgeKind = 'causal' | 'compare' | 'branch' | 'zoom';
 export type RegionTone = 'blue' | 'teal' | 'amber' | 'purple' | 'green' | 'rose' | 'slate';
@@ -33,12 +36,10 @@ export function defaultMotifForChapter(chapterNumber: number): BiomeMotif {
   return 'evolution-timeline';
 }
 
-export function chapterViewportGradient(chapterNumber: number): string {
-  if (chapterNumber === 8) return 'linear-gradient(135deg, #111322 0%, #1d1926 52%, #0f231e 100%)';
-  if (chapterNumber === 9) return 'linear-gradient(135deg, #061a24 0%, #0a262c 52%, #0c1c31 100%)';
-  if (chapterNumber === 12) return 'linear-gradient(135deg, #070b1e 0%, #101633 52%, #1c1228 100%)';
-  if (chapterNumber === 13) return 'linear-gradient(135deg, #071c28 0%, #102432 52%, #240f1c 100%)';
-  return 'linear-gradient(135deg, #071525 0%, #0b2234 52%, #0c2627 100%)';
+/** 전 챕터 통일된 차분한 딥 슬레이트 바탕(장별 과도한 색 충돌 제거) */
+export function chapterViewportGradient(chapterNumber?: number): string {
+  void chapterNumber;
+  return 'linear-gradient(160deg, #0d1424 0%, #111b2e 52%, #0c1322 100%)';
 }
 
 export interface MapRegion {
@@ -151,6 +152,32 @@ export interface FieldPickup {
   xp: number;
 }
 
+/** 길목(도로) 위에 배치되는 개별 개념 몹 */
+export interface WorldMob {
+  /** 고유 몹 ID (예: '7-early-evidence:0') */
+  id: string;
+  /** 소속 개념 노드 ID */
+  nodeId: string;
+  name: string;
+  focusLabel: string;
+  avatarEmoji: string;
+  avatarUrl?: string;
+  themeColor: string;
+  conceptKeys: string[];
+  /** 길목에서 말 걸었을 때 1줄 반말 대사 */
+  encounterLine: string;
+  /** 격파했을 때 1줄 반말 대사 */
+  defeatLine: string;
+  /** 길목 위 기준 좌표 */
+  homeX: number;
+  homeY: number;
+  /** 길목 방향 단위 벡터 (길 위를 따라 순찰) */
+  patrolDirX: number;
+  patrolDirY: number;
+  edgeId: string;
+  orderIndex: number;
+}
+
 export interface TopDownWorld {
   chapterNumber: number;
   chapterTitle: string;
@@ -162,6 +189,7 @@ export interface TopDownWorld {
   pads: MapPad[];
   edges: MapEdge[];
   boards: MapBoard[];
+  mobs: WorldMob[];
   guides: ChapterGuideNpc[];
   pickups: FieldPickup[];
   finalPortal: {
@@ -771,9 +799,12 @@ const CHAPTER_BLUEPRINTS: Record<number, ChapterBlueprint> = {
   },
 };
 
-/** 폴리라인 길이를 따라 ratio(0..1) 지점의 좌표 계산 */
-function pointAlongPolyline(points: [number, number][], ratio: number): [number, number] {
-  if (points.length === 1) return points[0]!;
+/** 폴리라인 길이를 따라 ratio(0..1) 지점의 좌표와 진행 방향 단위 벡터 계산 */
+function pointAndTangentAlongPolyline(
+  points: [number, number][],
+  ratio: number,
+): { x: number; y: number; dx: number; dy: number } {
+  if (points.length === 1) return { x: points[0]![0], y: points[0]![1], dx: 1, dy: 0 };
   let total = 0;
   const segs: { a: [number, number]; b: [number, number]; len: number }[] = [];
   for (let i = 0; i < points.length - 1; i++) {
@@ -783,16 +814,29 @@ function pointAlongPolyline(points: [number, number][], ratio: number): [number,
     segs.push({ a, b, len });
     total += len;
   }
-  if (total === 0) return points[0]!;
-  let target = total * ratio;
+  if (total === 0) return { x: points[0]![0], y: points[0]![1], dx: 1, dy: 0 };
+  let target = total * Math.max(0, Math.min(1, ratio));
   for (const s of segs) {
     if (target <= s.len || s === segs[segs.length - 1]) {
       const t = s.len === 0 ? 0 : Math.max(0, Math.min(1, target / s.len));
-      return [Math.round(s.a[0] + (s.b[0] - s.a[0]) * t), Math.round(s.a[1] + (s.b[1] - s.a[1]) * t)];
+      const inv = s.len === 0 ? 1 : 1 / s.len;
+      return {
+        x: Math.round(s.a[0] + (s.b[0] - s.a[0]) * t),
+        y: Math.round(s.a[1] + (s.b[1] - s.a[1]) * t),
+        dx: s.len === 0 ? 1 : (s.b[0] - s.a[0]) * inv,
+        dy: s.len === 0 ? 0 : (s.b[1] - s.a[1]) * inv,
+      };
     }
     target -= s.len;
   }
-  return points[points.length - 1]!;
+  const last = points[points.length - 1]!;
+  return { x: last[0], y: last[1], dx: 1, dy: 0 };
+}
+
+/** 폴리라인 길이를 따라 ratio(0..1) 지점의 좌표 계산 */
+function pointAlongPolyline(points: [number, number][], ratio: number): [number, number] {
+  const pt = pointAndTangentAlongPolyline(points, ratio);
+  return [pt.x, pt.y];
 }
 
 /** 노드에 연결된 모든 도로 방향을 피해 가장 넓은 빈 각도 쪽에 보스 포탈 배치 */
@@ -872,12 +916,91 @@ const REGION_ACCENT_BY_TONE: Record<RegionTone, string> = {
   slate: '#94a3b8',
 };
 
-/** 구역 시작 광장에 챕터 컨셉에 맞는 생물학 가이드 NPC를 배치 (가이드 → 게시판 상세공부 → 몹 리마인드·OX 흐름 안내) */
+/** 구역별 간결한 반말 브릿지 대사 (원래 집중모드 chapterIntro · 개념 사이 브릿지 역할) */
+const REGION_BRIDGE_LINES: Record<string, { greeting: string; pathHint: string }> = {
+  'ch7-p1': {
+    greeting: '7장은 유전되는 변이에서 자연선택, 대립유전자 빈도까지 이어져.',
+    pathHint: '먼저 고정된 세계관이 어떻게 흔들렸는지 첫 게시판부터 보고 길목 몹들을 꺾어 봐!',
+  },
+  'ch7-p2a': {
+    greeting: '큰 진화 사상은 끝났어! 이제 개체군 하나로 줌인할 차례야.',
+    pathHint: '변이의 종류와 원천을 짚고, 유전자 풀 빈도랑 하디–바인베르그 평형으로 들어가자.',
+  },
+  'ch7-p2b': {
+    greeting: '평형 기준선을 잡았지? 이제 그 평형을 깨는 다섯 요인을 볼 차례야.',
+    pathHint: '돌연변이·확산·부동·선택·비무작위 교배를 거쳐 변이 유지까지 밀고 가자!',
+  },
+  'ch8-p1': {
+    greeting: '8장은 유전자 교류가 끊겨 종이 갈라지고, 대진화와 계통수로 이어지는 흐름이야.',
+    pathHint: '종 개념 세 기준부터 시작해서 접합 전·후 격리와 이소·동소 종분화로 가자!',
+  },
+  'ch8-p2': {
+    greeting: '종분화 끝! 이제 긴 지질 시간 위로 시야를 넓혀 보자.',
+    pathHint: '화석과 반감기 연대를 지나 판 이동·수렴진화·대멸종·호미오 유전자로 이어져.',
+  },
+  'ch8-p3': {
+    greeting: '대진화 흐름을 잡았으면 이제 진화사의 지도를 그릴 차례야.',
+    pathHint: '계통수와 린네 이명법, 형태·행동 형질을 거쳐 분자계통 세 영역으로 마무리하자!',
+  },
+  'ch9-r1': {
+    greeting: '9장은 원시 분자에서 세포내공생 진핵을 거쳐 생물다양성 전체로 뻗어 나가.',
+    pathHint: '원시 지구 유기분자부터 세포 탄생, 산소 광합성, 진핵세포 기원 순서로 가보자!',
+  },
+  'ch9-r2': {
+    greeting: '세포가 탄생했지? 이제 원핵생물의 세 영역과 비세포 바이러스를 구분할 차례야.',
+    pathHint: '영양 2×2 표와 진정세균·고세균, 그리고 영역 밖 바이러스까지 차근차근 확인해!',
+  },
+  'ch9-r3': {
+    greeting: '여기는 식물·균류·동물로 뻗어 나가는 진핵 원생생물 허브야.',
+    pathHint: '원생생물 특수 소기관과 주요 무리, 그리고 세 왕국의 분기점을 짚고 가자!',
+  },
+  'ch9-r4': {
+    greeting: '녹조류에서 육상으로 올라온 식물 계통으로 들어왔어!',
+    pathHint: '선태에서 양치, 겉씨, 속씨식물까지 한 단계씩 형질이 더해지는 순서로 보자.',
+  },
+  'ch9-r5': {
+    greeting: '후편모 첫 번째 갈래, 세포외 소화로 흡수하는 균류 구역이야.',
+    pathHint: '키틴 균사와 공생(지의류·균근), 그리고 균류 다섯 문을 한 번에 정리하자!',
+  },
+  'ch9-r6': {
+    greeting: '후편모 두 번째 갈래, 동물 계통수야!',
+    pathHint: '몸 설계 여섯 기준에서 선구·후구로 갈라져 척추·양막·포유·영장류까지 가보자.',
+  },
+  'ch12-r1': {
+    greeting: '12장은 자극이 전기 신호와 화학 시냅스를 타고 중추와 반응으로 이어지는 한 길이야.',
+    pathHint: '신경회로와 수초, 활동전위, 도약전도, 화학시냅스 순서로 출발하자!',
+  },
+  'ch12-r2': {
+    greeting: '뉴런 한 개는 끝났어! 이제 온몸의 말초·중추신경계 지도로 넓혀 보자.',
+    pathHint: '체성·자율신경에서 척수 반사, 뇌 부위, 대뇌겉질, 해마와 뇌파까지 이어져.',
+  },
+  'ch12-r3': {
+    greeting: '여기는 바깥 자극을 전기 신호로 바꾸는 감각계 구역이야.',
+    pathHint: '다섯 수용기에서 청각과 시각, 고유·특수 감각으로 갈라지는 길을 따라가 봐!',
+  },
+  'ch12-r4': {
+    greeting: '여기는 시험 제외 참고 별관인 근육과 뼈 구역이야.',
+    pathHint: '시간이 남을 때 근절 활주랑 골격 개념을 가볍게 훑어보면 돼.',
+  },
+  'ch12-r5': {
+    greeting: '대뇌 신호를 읽었으니 이제 뇌-기계 접속(BCI) 응용 이슈로 넘어가자!',
+    pathHint: '신호 해독 원리와 침습·비침습 측정법을 짚고 12장 종합 결전으로 가면 돼.',
+  },
+  'ch13-r1': {
+    greeting: '13장은 산소 한 분자가 폐에서 혈액·심장을 돌아 조직까지 가는 순환 이야기야.',
+    pathHint: '호흡 적응과 음압환기, 부분압 확산, 헤모글로빈과 중탄산 이온 순서로 가보자!',
+  },
+  'ch13-r2': {
+    greeting: '기체를 실었지? 이제 혈액을 온몸으로 돌리는 순환계로 넘어갈 차례야.',
+    pathHint: '혈액 성분과 심장 판막·심전도, 혈관·혈압 조절을 거쳐 림프 회수로 마무리하자!',
+  },
+};
+
+/** 구역 입구에 챕터 컨셉에 맞는 생물학 가이드 NPC를 배치 (맨 처음·구역 전환 브릿지 역할) */
 function buildGuidesForWorld(
   chapterNumber: number,
   regions: MapRegion[],
   boards: MapBoard[],
-  edges: MapEdge[],
 ): ChapterGuideNpc[] {
   const out: ChapterGuideNpc[] = [];
   const usedRegions = new Set<string>();
@@ -890,12 +1013,7 @@ function buildGuidesForWorld(
     if (!firstBoard) continue;
     usedRegions.add(reg.id);
 
-    const regBoards = boards.filter((b) => b.regionId === reg.id);
-    const outLabels = edges
-      .filter((e) => regBoards.some((rb) => rb.nodeId === e.fromId))
-      .map((e) => e.label)
-      .slice(0, 3);
-
+    const bridge = REGION_BRIDGE_LINES[reg.id];
     const cleanFirst = firstBoard.node.title.replace(/\\/g, '');
 
     out.push({
@@ -904,18 +1022,256 @@ function buildGuidesForWorld(
       guideKind,
       name: meta.roleTitle,
       accentColor: REGION_ACCENT_BY_TONE[reg.tone] ?? meta.accent,
-      x: Math.round(firstBoard.x - 68),
-      y: Math.round(firstBoard.y + 42),
+      x: Math.round(firstBoard.x - 80),
+      y: Math.round(firstBoard.y + 52),
       regionTitle: reg.title,
-      greeting: `안녕! 나는 ${meta.introTag} ${meta.roleTitle}이야. 여기는 ‘${reg.title}’ 구역이고, 전체 흐름은 [${reg.subtitle}] 순서로 이어져.`,
-      pathHint: outLabels.length > 0
-        ? `앞의 길을 따라가면 ${outLabels.map((l) => `‘${l}’`).join(' → ')} 순으로 연결돼! 먼저 ‘${cleanFirst}’ 나무 게시판(Z)에서 스텝별로 상세 공부를 마친 뒤, 옆을 돌아다니는 몹에게 말을 걸어 핵심을 리마인드하고 OX 대결에 도전해 봐.`
-        : `먼저 ‘${cleanFirst}’ 나무 게시판(Z)에서 스텝별로 개념을 꼼꼼히 익힌 뒤, 광장을 돌아다니는 몹에게 말을 걸어 핵심을 리마인드하고 OX 대결에 도전해 봐!`,
+      greeting: bridge?.greeting ?? `여기는 ‘${reg.title}’ 구역이야.`,
+      pathHint: bridge?.pathHint ?? `‘${cleanFirst}’ 게시판부터 보고 길목 몹들과 붙어 봐!`,
       anchorNodeId: firstBoard.nodeId,
     });
   }
 
   return out;
+}
+
+/** 보행 가능 영역 검사(내부 공용) */
+function isPointWalkable(pads: readonly MapPad[], edges: readonly MapEdge[], x: number, y: number): boolean {
+  for (const pad of pads) {
+    if (Math.hypot(x - pad.x, y - pad.y) <= pad.r) return true;
+  }
+  for (const edge of edges) {
+    const samples = edge.roadSamples;
+    const halfW = edge.width / 2;
+    for (let i = 0; i < samples.length - 1; i++) {
+      const a = samples[i]!;
+      const b = samples[i + 1]!;
+      if (distToSegment(x, y, a[0], a[1], b[0], b[1]) <= halfW) return true;
+    }
+  }
+  return false;
+}
+
+/** 몹 스펙이 미등록인 노드의 기본 세부 몹 목록 생성 (노드의 세부 항목 items 개수에 맞춤) */
+function buildFallbackMobSpecs(board: MapBoard): NodeMobSpec[] {
+  const vis = NODE_MAP_VISUALS[board.nodeId];
+  const cleanTitle = stripMd(board.node.title);
+  const items = board.node.items ?? [];
+  const count = Math.max(1, Math.min(3, items.length));
+  const out: NodeMobSpec[] = [];
+  for (let i = 0; i < count; i++) {
+    const item = items[i];
+    const label = item ? stripMd(item.text) : cleanTitle;
+    out.push({
+      id: `${board.nodeId}:${i}`,
+      name: count === 1 ? `${cleanTitle} 문지기` : `${label} 문지기`,
+      focusLabel: label,
+      avatarEmoji: vis?.emoji ?? PICKUP_EMOJIS[(board.orderNum + i) % PICKUP_EMOJIS.length]!,
+      avatarUrl: i === 0 ? vis?.imageUrl : undefined,
+      themeColor: REGION_ACCENT_BY_TONE[board.tone] ?? '#60a5fa',
+      conceptKeys: [],
+      encounterLine: `잠깐! ‘${label}’ 제대로 아는지 OX로 확인하고 지나가!`,
+      defeatLine: `오, ‘${label}’ 확실히 알고 있네! 지나가도 좋아.`,
+    });
+  }
+  return out;
+}
+
+/**
+ * 개념별 복수 몹을 연결 길목(도로, edges) 위에 배치한다.
+ * - 나가는 길목(outgoing edges)에 우선 배치하고, 말단 노드는 들어오는 길목(incoming edges)의 노드 쪽 구간에 배치한다.
+ * - 모든 몹과 순찰 양 끝점이 100% 보행 가능 도로 위에 놓이고, 게시판·안내원·다른 몹과 겹치지 않도록 보장한다.
+ */
+function buildPathwayMobs(
+  chapterNumber: number,
+  boards: MapBoard[],
+  edges: MapEdge[],
+  pads: MapPad[],
+  guides: ChapterGuideNpc[],
+  finalPortal: { x: number; y: number },
+): WorldMob[] {
+  const pack = CHAPTER_BATTLE_PACKS[String(chapterNumber)];
+  const outgoingByNode = new Map<string, MapEdge[]>();
+  const incomingByNode = new Map<string, MapEdge[]>();
+  for (const e of edges) {
+    const out = outgoingByNode.get(e.fromId) ?? [];
+    out.push(e);
+    outgoingByNode.set(e.fromId, out);
+    const inc = incomingByNode.get(e.toId) ?? [];
+    inc.push(e);
+    incomingByNode.set(e.toId, inc);
+  }
+
+  const placed: WorldMob[] = [];
+  let orderCounter = 0;
+
+  const hasClearance = (cx: number, cy: number, minMobDist: number): boolean => {
+    if (!isPointWalkable(pads, edges, cx, cy)) return false;
+    if (Math.hypot(cx - finalPortal.x, cy - finalPortal.y) < 72) return false;
+    for (const b of boards) {
+      if (Math.hypot(cx - b.signX, cy - b.signY) < 64) return false;
+    }
+    for (const g of guides) {
+      if (Math.hypot(cx - g.x, cy - g.y) < 52) return false;
+    }
+    for (const m of placed) {
+      if (Math.hypot(cx - m.homeX, cy - m.homeY) < minMobDist) return false;
+    }
+    return true;
+  };
+
+  for (const b of boards) {
+    const meta = pack?.nodeBosses[b.nodeId];
+    const vis = NODE_MAP_VISUALS[b.nodeId];
+    const specs: NodeMobSpec[] = meta?.mobs?.length ? meta.mobs : buildFallbackMobSpecs(b);
+
+    const outEdges = outgoingByNode.get(b.nodeId) ?? [];
+    const inEdges = incomingByNode.get(b.nodeId) ?? [];
+    const isLeaf = outEdges.length === 0;
+
+    // 기본 경로(나가는 길목, 말단 노드는 들어오는 길목)와 보조 경로를 분리해
+    // 각 노드의 몹이 가급적 자기 길목에만 깔끔히 머무르도록 한다
+    const primaryCorridors: { edge: MapEdge; samples: [number, number][]; minR: number; maxR: number }[] = [];
+    const fallbackCorridors: { edge: MapEdge; samples: [number, number][]; minR: number; maxR: number }[] = [];
+    if (!isLeaf) {
+      for (const e of outEdges) {
+        const targetIsLeaf = e.toId !== FINAL_NODE_ID && (outgoingByNode.get(e.toId)?.length ?? 0) === 0;
+        primaryCorridors.push({
+          edge: e,
+          samples: e.roadSamples,
+          minR: 0.28,
+          maxR: targetIsLeaf ? 0.56 : 0.74,
+        });
+      }
+      for (const e of inEdges) {
+        if (!primaryCorridors.some((c) => c.edge.id === e.id)) {
+          fallbackCorridors.push({
+            edge: e,
+            samples: [...e.roadSamples].reverse(),
+            minR: 0.2,
+            maxR: 0.45,
+          });
+        }
+      }
+    } else {
+      for (const e of inEdges) {
+        primaryCorridors.push({
+          edge: e,
+          samples: [...e.roadSamples].reverse(),
+          minR: 0.22,
+          maxR: 0.46,
+        });
+      }
+    }
+
+    let firstForBoard: WorldMob | null = null;
+    const count = specs.length;
+
+    for (let k = 0; k < specs.length; k++) {
+      const spec = specs[k]!;
+      let chosen: { x: number; y: number; dx: number; dy: number; edgeId: string } | null = null;
+
+      // 몹들을 기본 길목들에 고르게 배분한다
+      const primaryCorridorIdx = primaryCorridors.length > 0 ? k % primaryCorridors.length : -1;
+      const peersOnSameCorridor =
+        primaryCorridorIdx >= 0
+          ? specs.filter((_, idx) => idx % primaryCorridors.length === primaryCorridorIdx).length
+          : 1;
+      const rankOnCorridor = primaryCorridorIdx >= 0 ? Math.floor(k / primaryCorridors.length) : 0;
+
+      const tryCorridor = (
+        cor: { edge: MapEdge; samples: [number, number][]; minR: number; maxR: number },
+        baseRatio: number,
+        minMobDist: number,
+      ) => {
+        const ratioShifts = [0, 0.05, -0.05, 0.1, -0.1, 0.16, -0.16, 0.22, -0.22];
+        const latSign = k % 2 === 0 ? -1 : 1;
+        const latOffsets = [latSign * 14, -latSign * 14, 0, latSign * 22, -latSign * 22];
+
+        for (const dr of ratioShifts) {
+          const r = Math.max(0.18, Math.min(0.82, baseRatio + dr));
+          const pt = pointAndTangentAlongPolyline(cor.samples, r);
+          const nx = -pt.dy;
+          const ny = pt.dx;
+          for (const lat of latOffsets) {
+            const cx = Math.round(pt.x + nx * lat);
+            const cy = Math.round(pt.y + ny * lat);
+            if (!hasClearance(cx, cy, minMobDist)) continue;
+            const p1x = cx + pt.dx * 10;
+            const p1y = cy + pt.dy * 10;
+            const p2x = cx - pt.dx * 10;
+            const p2y = cy - pt.dy * 10;
+            if (!isPointWalkable(pads, edges, p1x, p1y) || !isPointWalkable(pads, edges, p2x, p2y)) continue;
+            return { x: cx, y: cy, dx: pt.dx, dy: pt.dy, edgeId: cor.edge.id };
+          }
+        }
+        return null;
+      };
+
+      // 1차: 자기 나가는 길목(또는 말단 진입 길목) 안에서 먼저 자리를 찾는다
+      for (const minMobDist of [44, 34, 24]) {
+        if (chosen) break;
+        for (let ci = 0; ci < primaryCorridors.length; ci++) {
+          const cor = primaryCorridors[(Math.max(0, primaryCorridorIdx) + ci) % primaryCorridors.length]!;
+          const span = cor.maxR - cor.minR;
+          const frac = peersOnSameCorridor <= 1 ? 0.5 : (rankOnCorridor + 0.5) / peersOnSameCorridor;
+          const baseRatio = ci === 0 ? cor.minR + span * frac : cor.minR + span * ((k + 0.5) / Math.max(1, count));
+          chosen = tryCorridor(cor, baseRatio, minMobDist);
+          if (chosen) break;
+        }
+      }
+      // 2차: 자기 길목이 정말 꽉 찬 경우에만 보조 인접 길목 사용
+      if (!chosen) {
+        for (const minMobDist of [36, 26]) {
+          if (chosen) break;
+          for (const cor of fallbackCorridors) {
+            const span = cor.maxR - cor.minR;
+            chosen = tryCorridor(cor, cor.minR + span * ((k + 0.5) / Math.max(1, count)), minMobDist);
+            if (chosen) break;
+          }
+        }
+      }
+
+      // 최후 안전장치: 연결 길목이 전혀 없는 특수 케이스면 광장 출구 쪽 보행 가능 지점에 배치
+      if (!chosen) {
+        const ang = (k / Math.max(1, count)) * Math.PI * 2 + 0.4;
+        chosen = {
+          x: Math.round(b.x + Math.cos(ang) * 76),
+          y: Math.round(b.y + Math.sin(ang) * 76),
+          dx: Math.cos(ang + Math.PI / 2),
+          dy: Math.sin(ang + Math.PI / 2),
+          edgeId: `pad-${b.nodeId}`,
+        };
+      }
+
+      const mob: WorldMob = {
+        id: spec.id,
+        nodeId: b.nodeId,
+        name: spec.name,
+        focusLabel: spec.focusLabel,
+        avatarEmoji: spec.avatarEmoji || meta?.avatarEmoji || vis?.emoji || '👾',
+        avatarUrl: spec.avatarUrl ?? (k === 0 ? meta?.avatarUrl ?? vis?.imageUrl : undefined),
+        themeColor: spec.themeColor ?? meta?.themeColor ?? REGION_ACCENT_BY_TONE[b.tone] ?? '#60a5fa',
+        conceptKeys: spec.conceptKeys,
+        encounterLine: spec.encounterLine,
+        defeatLine: spec.defeatLine,
+        homeX: chosen.x,
+        homeY: chosen.y,
+        patrolDirX: chosen.dx,
+        patrolDirY: chosen.dy,
+        edgeId: chosen.edgeId,
+        orderIndex: orderCounter++,
+      };
+      placed.push(mob);
+      if (!firstForBoard) firstForBoard = mob;
+    }
+
+    if (firstForBoard) {
+      b.mobHomeX = firstForBoard.homeX;
+      b.mobHomeY = firstForBoard.homeY;
+    }
+  }
+
+  return placed;
 }
 
 /** 유기적으로 연결된 개념 광장 또는 굽은 게임 길 위에서만 보행 가능 (바다·절벽 이탈 방지) */
@@ -954,7 +1310,7 @@ function closestPointOnSegment(
 }
 
 /** 클릭 지점이 도로·광장 가장자리 근처(snapTolerance 이내)이면 가장 가까운 보행 가능 지점으로 보정 */
-function resolveWalkGoal(
+export function resolveWalkGoal(
   world: TopDownWorld,
   gx: number,
   gy: number,
@@ -1327,8 +1683,8 @@ function buildFallbackWorld(
       orderNum: i + 1,
       x,
       y,
-      signX: x - 58,
-      signY: y - 42,
+      signX: x,
+      signY: y - 8,
       mobHomeX: x + 62,
       mobHomeY: y + 14,
       portalX: x + 62,
@@ -1410,7 +1766,16 @@ function buildFallbackWorld(
     });
   }
 
-  const guides = buildGuidesForWorld(chapterNumber, regions, boards, edges);
+  const guides = buildGuidesForWorld(chapterNumber, regions, boards);
+  const finalPortal = {
+    id: FINAL_NODE_ID,
+    x: finalX,
+    y: finalY,
+    chapterNumber,
+    chapterTitle,
+    title: `${chapterNumber}장 종합 결전`,
+  };
+  const mobs = buildPathwayMobs(chapterNumber, boards, edges, pads, guides, finalPortal);
   const first = boards[0];
   return {
     chapterNumber,
@@ -1418,21 +1783,15 @@ function buildFallbackWorld(
     width,
     height,
     spawnX: first ? first.x - 4 : 220,
-    spawnY: first ? first.y + 42 : 260,
+    spawnY: first ? first.y + 48 : 260,
     regions,
     pads,
     edges,
     boards,
+    mobs,
     guides,
     pickups,
-    finalPortal: {
-      id: FINAL_NODE_ID,
-      x: finalX,
-      y: finalY,
-      chapterNumber,
-      chapterTitle,
-      title: `${chapterNumber}장 종합 결전`,
-    },
+    finalPortal,
   };
 }
 
@@ -1508,9 +1867,9 @@ export function buildTopDownWorld(
     const tone: RegionTone = region?.tone ?? 'blue';
     const [portalX, portalY] = computeOpenPortalPos(x, y, anglesByNode.get(cid) ?? [], 62);
 
-    // 나무 게시판은 광장 왼쪽 위 포켓, 돌아다니는 몹은 오른쪽 열린 광장에 여유롭게 떨어뜨려 겹침 방지
-    const signX = Math.round(x - 58);
-    const signY = Math.round(y - 42);
+    // 나무 게시판은 개념 광장 중심에 깔끔하게 세우고, 몹들은 연결된 길목(도로) 위에 배치한다
+    const signX = Math.round(x);
+    const signY = Math.round(y - 8);
     const mobHomeX = Math.round(x + 62);
     const mobHomeY = Math.round(y + 14);
 
@@ -1646,7 +2005,16 @@ export function buildTopDownWorld(
     });
   }
 
-  const guides = buildGuidesForWorld(chapterNumber, bp.regions, boards, edges);
+  const guides = buildGuidesForWorld(chapterNumber, bp.regions, boards);
+  const finalPortal = {
+    id: FINAL_NODE_ID,
+    x: bp.finalPortal.x,
+    y: bp.finalPortal.y,
+    chapterNumber,
+    chapterTitle,
+    title: bp.finalPortal.title,
+  };
+  const mobs = buildPathwayMobs(chapterNumber, boards, edges, pads, guides, finalPortal);
   const first = boards[0];
   return {
     chapterNumber,
@@ -1654,20 +2022,14 @@ export function buildTopDownWorld(
     width: bp.width,
     height: bp.height,
     spawnX: first ? first.x - 4 : 230,
-    spawnY: first ? first.y + 42 : 300,
+    spawnY: first ? first.y + 48 : 300,
     regions: bp.regions,
     pads,
     edges,
     boards,
+    mobs,
     guides,
     pickups,
-    finalPortal: {
-      id: FINAL_NODE_ID,
-      x: bp.finalPortal.x,
-      y: bp.finalPortal.y,
-      chapterNumber,
-      chapterTitle,
-      title: bp.finalPortal.title,
-    },
+    finalPortal,
   };
 }

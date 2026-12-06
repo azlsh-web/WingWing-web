@@ -113,7 +113,7 @@ export function InventoryModal({
                 <Lock size={16} aria-hidden />
                 <div>
                   <strong>{selected.conceptTitle}</strong>
-                  <p>맵에서 만나 이야기를 듣고 OX 대결에서 승리하면 전리품과 핵심 정리가 열립니다.</p>
+                  <p>길목 몹과 OX 대결에서 승리하면 전리품과 핵심 설명이 열린다.</p>
                 </div>
                 {selected.nodeId && onEnterConcept && (
                   <button
@@ -127,7 +127,7 @@ export function InventoryModal({
               </div>
             )
           ) : (
-            <p className="fb-art-detail-hint">아트를 누르면 해당 개념 전리품의 시험 범위 핵심 설명이 펼쳐집니다.</p>
+            <p className="fb-art-detail-hint">아트를 누르면 해당 개념 전리품의 핵심 설명이 펼쳐진다.</p>
           )}
         </section>
       </div>

@@ -433,7 +433,7 @@ export function ChapterOverviewModal({
                               <span className="mm-ov-node-title">
                                 <b>{b.orderNum}.</b> {cleanTitle}
                               </span>
-                              <span className="mm-ov-node-role">{b.macroRole}</span>
+                              <span className="mm-ov-node-role">{boss?.loot.summary ?? b.macroRole}</span>
                             </span>
                             <span className="mm-ov-node-state">
                               {cleared ? (
@@ -463,7 +463,7 @@ export function ChapterOverviewModal({
                   </div>
 
                   {pIdx < spec.phases.length - 1 && (
-                    <div className="mm-ov-phase-next" aria-hidden>↓ 다음 흐름으로 이어짐</div>
+                    <div className="mm-ov-phase-next" aria-hidden>↓ 다음 흐름으로 이어진다</div>
                   )}
                 </section>
               ))}

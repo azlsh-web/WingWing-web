@@ -1,11 +1,9 @@
 /**
- * 슈퍼마리오 63 감성의 생명과학 전 챕터(7·8·9·12·13장) 탑뷰 탐험 맵.
- * - 카메라는 기본적으로 뽈롱뽈롱 아메바를 부드럽게(데드존 + 월드 경계 클램프) 따라다니며 배경 잘림이 없다.
- * - 갈 수 있는 길·광장을 클릭하면 유기적 도로를 따라 아메바가 걸어가고, 방향키/WASD·조이스틱으로도 이동한다.
- * - 3단계 학습 흐름:
- *   1) 장별 생물학 가이드(다윈 핀치·암모나이트·원생생물·미니 뉴런·적혈구)에게 큰 그림과 길을 듣고,
- *   2) 나무 게시판 앞에서 Z/Space를 눌러 슈퍼마리오 63 게시판 모달 → 풀스크린 상세 공부(풍부한 스텝별 해설)를 익힌 뒤,
- *   3) 돌아다니는 개념 몹에게 다가가면 몹이 멈추고 머리 위 상호작용 키가 뜨며, 핵심 리마인드를 듣고 OX 대결에 도전한다.
+ * 생명과학 전 챕터(7·8·9·12·13장) 탑뷰 탐험 맵 + 비주얼 노벨 개념box + 길목 몹 OX 전투.
+ * - 나무 게시판(개념box): 상호작용 시 곧장 비주얼 노벨 형식 개념 씬으로 진입해 '~하다' 체 설명을 빠르게 넘긴다.
+ * - 길목 몹: 개념별 세부 주제에 맞춰 1~4마리+가 연결 도로(길목) 위에 배치되며, 매 전투마다 OX 풀을 순환 출제한다.
+ * - 장별 안내원: 맨 처음과 구역 전환에서 짧은 반말 브릿지 대사로 흐름을 이어 준다.
+ * - 가까운 곳 클릭은 길을 따라 걷고, 먼 곳(460px 초과) 클릭은 즉시 순간이동한다.
  */
 import {
   useCallback,
@@ -18,7 +16,6 @@ import {
   type WheelEvent as ReactWheelEvent,
 } from 'react';
 import {
-  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   Backpack,
@@ -34,7 +31,7 @@ import type { Quiz } from '../../../../types/schema';
 import { FocusText } from '../blank';
 import { stepCount } from '../build';
 import { FocusCard } from '../FocusCard';
-import { resolveChapterBossBattle, resolveNodeBattle } from './adapter';
+import { resolveChapterBossBattle, resolveMobBattle, resolveNodeBattle } from './adapter';
 import { AmoebaSprite } from './AmoebaSprite';
 import { BossBattleView } from './BossBattleView';
 import { ChapterOverviewModal } from './ChapterOverview';
@@ -47,25 +44,28 @@ import {
   defaultMotifForChapter,
   FINAL_NODE_ID,
   findWalkPath,
-  getNodeNeighbors,
   isWalkable,
+  resolveWalkGoal,
   type BiomeMotif,
   type ChapterGuideNpc,
   type MapBoard,
   type UnitInput,
+  type WorldMob,
 } from './mapLayout';
 import { EncounterBackdrop, WorldMapBackdrop } from './SceneBackdrop';
 import type { BattleProgress } from './storage';
-import { buildDetailedStepExplanation, buildMobReminder, buildSignSummary } from './studyHelpers';
+import { buildDetailedStepExplanation } from './studyHelpers';
 import type { BattleSessionConfig } from './types';
 import { ChapterGuideSprite, WoodenSignSprite } from './WorldProps';
 import './MapleFocusMap.css';
 
-const WALK_SPEED = 265;
+const WALK_SPEED = 275;
+/** 클릭 목적지까지의 이동 거리가 이 값을 넘으면 걷지 않고 즉시 순간이동 */
+const TELEPORT_DIST = 460;
 const JOY_MAX_R = 42;
-const FADE_OUT_MS = 210;
-const FADE_IN_MS = 240;
-const MOB_PAUSE_RADIUS = 96;
+const FADE_OUT_MS = 180;
+const FADE_IN_MS = 210;
+const MOB_PAUSE_RADIUS = 88;
 
 export interface ChapterSwitchItem {
   id: string;
@@ -83,7 +83,7 @@ interface MapleFocusMapProps {
   chapters?: ChapterSwitchItem[];
   onSwitchChapter?: (chapterId: string) => void;
   onStudyNode: (nodeId: string) => void;
-  onVictory: (battleKey: string, maxCombo: number, lootId: string) => void;
+  onVictory: (battleKey: string, maxCombo: number, lootId: string, extraClearedKey?: string) => void;
   onClose: () => void;
 }
 
@@ -94,7 +94,7 @@ type ActiveScene =
 
 type TalkTarget =
   | { kind: 'sign'; nodeId: string }
-  | { kind: 'mob'; nodeId: string }
+  | { kind: 'mob'; mobId: string; nodeId: string }
   | { kind: 'guide'; guideId: string }
   | { kind: 'final' };
 
@@ -105,19 +105,31 @@ interface MobPose {
   paused: boolean;
 }
 
-/** 몹 개별 phase에 따른 순찰 위치 계산 */
-function mobPosFromPhase(board: MapBoard, phase: number): { x: number; y: number; facing: 'left' | 'right' } {
-  const dx = Math.sin(phase) * 20;
-  const dy = Math.sin(phase * 2) * 12;
-  const vx = Math.cos(phase);
+/** 길목 방향(patrolDirX, patrolDirY)을 따라 보행 가능 도로 위를 살살 순찰하는 좌표 계산 */
+function mobPosFromPhase(mob: WorldMob, phase: number): { x: number; y: number; facing: 'left' | 'right' } {
+  const offset = Math.sin(phase) * 10;
+  const vel = Math.cos(phase);
+  const vx = mob.patrolDirX * vel;
   return {
-    x: Math.round(board.mobHomeX + dx),
-    y: Math.round(board.mobHomeY + dy),
-    facing: vx < 0 ? 'left' : 'right',
+    x: Math.round(mob.homeX + mob.patrolDirX * offset),
+    y: Math.round(mob.homeY + mob.patrolDirY * offset),
+    facing: vx < -0.05 ? 'left' : 'right',
   };
 }
 
-/** 가까이 다가간 상호작용 대상 감지 — 머리 위 상호작용 키(Z/Space) 표시에만 사용 (자동 팝업 X) */
+function measurePathLength(startX: number, startY: number, path: [number, number][]): number {
+  let len = 0;
+  let cx = startX;
+  let cy = startY;
+  for (const [nx, ny] of path) {
+    len += Math.hypot(nx - cx, ny - cy);
+    cx = nx;
+    cy = ny;
+  }
+  return len;
+}
+
+/** 가까이 다가간 상호작용 대상 감지 (머리 위 [Z] 힌트 표시용) */
 function findNearbyTarget(
   world: ReturnType<typeof buildTopDownWorld>,
   mobPositions: Map<string, MobPose>,
@@ -134,29 +146,31 @@ function findNearbyTarget(
     }
   };
 
-  tryPick(Math.hypot(world.finalPortal.x - px, world.finalPortal.y - py), 96, { kind: 'final' });
+  tryPick(Math.hypot(world.finalPortal.x - px, world.finalPortal.y - py), 92, { kind: 'final' });
   for (const g of world.guides) {
-    tryPick(Math.hypot(g.x - px, g.y - py), 74, { kind: 'guide', guideId: g.id });
+    tryPick(Math.hypot(g.x - px, g.y - py), 72, { kind: 'guide', guideId: g.id });
+  }
+  for (const m of world.mobs) {
+    const mp = mobPositions.get(m.id);
+    if (mp) tryPick(Math.hypot(mp.x - px, mp.y - py), 66, { kind: 'mob', mobId: m.id, nodeId: m.nodeId });
   }
   for (const b of world.boards) {
-    const mp = mobPositions.get(b.nodeId);
-    if (mp) tryPick(Math.hypot(mp.x - px, mp.y - py), 78, { kind: 'mob', nodeId: b.nodeId });
-    tryPick(Math.hypot(b.signX - px, b.signY - py), 76, { kind: 'sign', nodeId: b.nodeId });
+    tryPick(Math.hypot(b.signX - px, b.signY - py), 72, { kind: 'sign', nodeId: b.nodeId });
   }
   return best;
 }
 
-function buildInitialMobMap(boards: MapBoard[]): {
+function buildInitialMobMap(mobs: WorldMob[]): {
   phases: Map<string, number>;
   poses: Map<string, MobPose>;
 } {
   const phases = new Map<string, number>();
   const poses = new Map<string, MobPose>();
-  for (const b of boards) {
-    const phase = b.orderNum * 1.7;
-    phases.set(b.nodeId, phase);
-    const p = mobPosFromPhase(b, phase);
-    poses.set(b.nodeId, { ...p, paused: false });
+  for (const m of mobs) {
+    const phase = m.orderIndex * 1.45;
+    phases.set(m.id, phase);
+    const p = mobPosFromPhase(m, phase);
+    poses.set(m.id, { ...p, paused: false });
   }
   return { phases, poses };
 }
@@ -205,7 +219,7 @@ function MapleFocusMapInner({
           name: `${cleanTitle}의 증표`,
           emoji: vis?.emoji ?? '✨',
           rarity: 'common',
-          summary: cleanTitle,
+          summary: `${cleanTitle}의 핵심 개념을 정리한 증표이다.`,
         },
       };
     });
@@ -221,7 +235,6 @@ function MapleFocusMapInner({
     return list;
   }, [chapterNumber, chapterPack, world.boards]);
 
-  // 뷰포트 크기 & 경계 클램프·데드존 기반 카메라 (슈퍼마리오 63 감성 · 배경 잘림 0%)
   const viewportRef = useRef<HTMLElement>(null);
   const [viewSize, setViewSize] = useState({ w: 1200, h: 680 });
   const defaultZoom = Math.max(
@@ -262,7 +275,7 @@ function MapleFocusMapInner({
     return () => ro.disconnect();
   }, []);
 
-  // 아메바 위치 & 이동 + 클릭-투-워크 경로
+  // 아메바 위치 & 이동 + 클릭 이동/원거리 순간이동
   const playerRef = useRef({
     x: world.spawnX,
     y: world.spawnY,
@@ -271,7 +284,7 @@ function MapleFocusMapInner({
   });
   const walkPathRef = useRef<[number, number][]>([]);
   const pendingInteractRef = useRef<TalkTarget | null>(null);
-  const [walkMarker, setWalkMarker] = useState<{ x: number; y: number; nonce: number } | null>(null);
+  const [walkMarker, setWalkMarker] = useState<{ x: number; y: number; warp?: boolean; nonce: number } | null>(null);
   const keysRef = useRef({ left: false, right: false, up: false, down: false });
   const joyVecRef = useRef({ dx: 0, dy: 0 });
   const [joyKnob, setJoyKnob] = useState({ x: 0, y: 0, active: false });
@@ -284,8 +297,8 @@ function MapleFocusMapInner({
     walking: false,
   });
 
-  // 몹별 독립 순찰 상태 (플레이어가 가까이 가면 해당 몹은 멈춰 서서 플레이어를 바라봄 → 깜빡임 완전 방지)
-  const initialMobs = useMemo(() => buildInitialMobMap(world.boards), [world.boards]);
+  // 길목 몹별 독립 순찰 상태
+  const initialMobs = useMemo(() => buildInitialMobMap(world.mobs), [world.mobs]);
   const mobPhasesRef = useRef<Map<string, number>>(initialMobs.phases);
   const mobPosRef = useRef<Map<string, MobPose>>(initialMobs.poses);
   const [mobPositions, setMobPositions] = useState<Map<string, MobPose>>(() => initialMobs.poses);
@@ -296,7 +309,7 @@ function MapleFocusMapInner({
   const conceptNodeKey = scene.kind === 'concept' ? scene.board.nodeId : '';
   const conceptStepIdx = scene.kind === 'concept' ? scene.stepIdx : -1;
 
-  // 개념 공간에서 다음/이전 스텝 이동 시 해당 [data-step] 위치로 부드럽게 자동 스크롤
+  // 비주얼 노벨 개념 공간에서 스텝 이동 시 현재 [data-step]으로 자동 스크롤
   useEffect(() => {
     if (!conceptNodeKey || conceptStepIdx < 0) return;
     const frame = requestAnimationFrame(() => {
@@ -309,7 +322,7 @@ function MapleFocusMapInner({
       }
       const boxRect = box.getBoundingClientRect();
       const elRect = el.getBoundingClientRect();
-      const desiredTop = box.scrollTop + (elRect.top - boxRect.top) - Math.min(96, box.clientHeight * 0.22);
+      const desiredTop = box.scrollTop + (elRect.top - boxRect.top) - Math.min(84, box.clientHeight * 0.22);
       box.scrollTo({ top: Math.max(0, desiredTop), behavior: 'smooth' });
     });
     return () => cancelAnimationFrame(frame);
@@ -336,12 +349,11 @@ function MapleFocusMapInner({
     fadeTimerRef.current.push(t1);
   }, [clearFadeTimers]);
 
-  // 명시적으로 연 대화·게시판 모달 (근접만으로 자동 열리지 않음 → 깜빡임/마우스 오작동 0%)
-  const [openTalk, setOpenTalk] = useState<TalkTarget | null>(null);
+  // 맵 하단 비주얼 노벨 대화창 (길목 몹 / 장별 안내원 / 종합 보스)
+  const [openTalk, setOpenTalk] = useState<Exclude<TalkTarget, { kind: 'sign' }> | null>(null);
   const [showInventory, setShowInventory] = useState(false);
   const [showBigPicture, setShowBigPicture] = useState(false);
 
-  // 대화창·게시판 모달·도감·1페이지 정리가 열려 있으면 플레이어와 몹 모두 차분히 정지
   const movementPaused =
     scene.kind !== 'map' ||
     openTalk !== null ||
@@ -349,13 +361,11 @@ function MapleFocusMapInner({
     showBigPicture ||
     fadeState === 'out';
 
-  // 플레이어가 가까이 다가간 상호작용 대상 (머리 위 상호작용 키 표시용)
   const nearbyTarget =
     scene.kind === 'map' && !openTalk && !showInventory && !showBigPicture
       ? findNearbyTarget(world, mobPositions, renderPos.x, renderPos.y)
       : null;
 
-  // 줌 범위: 최소(화면 전체를 빈틈없이 채우는 cover 배율) ~ 최대(1.35)
   const minCoverScale = useMemo(
     () => Math.max(viewSize.w / world.width, viewSize.h / world.height),
     [viewSize.w, viewSize.h, world.width, world.height],
@@ -378,7 +388,91 @@ function MapleFocusMapInner({
     [clampCam, effectiveScale, viewSize.w, viewSize.h],
   );
 
-  // 지정한 월드 좌표로 유기적 도로를 따라 자동 이동 시작 (도착 후 상호작용 옵션)
+  const movePlayerTo = useCallback((wx: number, wy: number, showWarpRipple = false) => {
+    walkPathRef.current = [];
+    pendingInteractRef.current = null;
+    const prevX = playerRef.current.x;
+    playerRef.current.x = wx;
+    playerRef.current.y = wy;
+    if (Math.abs(wx - prevX) > 4) {
+      playerRef.current.facing = wx < prevX ? 'left' : 'right';
+    }
+    playerRef.current.walking = false;
+    setRenderPos({
+      x: wx,
+      y: wy,
+      facing: playerRef.current.facing,
+      walking: false,
+    });
+    setWalkMarker(showWarpRipple ? { x: wx, y: wy, warp: true, nonce: Date.now() } : null);
+    manualPanRef.current = false;
+    setIsManualPan(false);
+    applyCamera(viewSize.w / 2 - wx * effectiveScale, viewSize.h / 2 - wy * effectiveScale);
+  }, [applyCamera, effectiveScale, viewSize.w, viewSize.h]);
+
+  // 나무 게시판 상호작용 → 곧장 비주얼 노벨 형식 개념box 씬으로 입장
+  const enterConceptSpace = useCallback((board: MapBoard) => {
+    setOpenTalk(null);
+    movePlayerTo(board.x, board.y + 32);
+    const total = Math.max(1, stepCount(board.node));
+    transitionTo({ kind: 'concept', board, stepIdx: 0 }, () => {
+      if (total <= 1) onStudyNode(board.nodeId);
+    });
+  }, [movePlayerTo, onStudyNode, transitionTo]);
+
+  // 길목 개별 몹 OX 전투 입장
+  const enterMobBattle = useCallback((mob: WorldMob, board: MapBoard) => {
+    const cfg = resolveMobBattle(
+      mob,
+      board.node,
+      chapterNumber,
+      quizMap.get(board.rawNodeId) ?? quizMap.get(board.nodeId) ?? [],
+    );
+    if (!cfg) return;
+    setOpenTalk(null);
+    const idx = world.boards.findIndex((b) => b.nodeId === board.nodeId);
+    const nextNodeId = idx >= 0 ? world.boards[idx + 1]?.nodeId : undefined;
+    transitionTo({ kind: 'battle', config: cfg, motif: board.motif, nextNodeId });
+  }, [chapterNumber, quizMap, world.boards, transitionTo]);
+
+  // 개념 전체 OX 전투 입장 (개념 공간 상단 [OX 대결] 버튼)
+  const enterNodeBattle = useCallback((board: MapBoard) => {
+    const cfg = resolveNodeBattle(
+      board.node,
+      chapterNumber,
+      quizMap.get(board.rawNodeId) ?? quizMap.get(board.nodeId) ?? [],
+    );
+    if (!cfg) return;
+    setOpenTalk(null);
+    movePlayerTo(board.x, board.y + 32);
+    const idx = world.boards.findIndex((b) => b.nodeId === board.nodeId);
+    const nextNodeId = idx >= 0 ? world.boards[idx + 1]?.nodeId : undefined;
+    transitionTo({ kind: 'battle', config: cfg, motif: board.motif, nextNodeId });
+  }, [chapterNumber, quizMap, world.boards, movePlayerTo, transitionTo]);
+
+  const enterFinalBattle = useCallback(() => {
+    const fallback = world.boards.flatMap((b) => quizMap.get(b.rawNodeId) ?? quizMap.get(b.nodeId) ?? []);
+    const cfg = resolveChapterBossBattle(chapterNumber, chapterTitle, fallback);
+    if (!cfg) return;
+    setOpenTalk(null);
+    transitionTo({ kind: 'battle', config: cfg, motif: defaultMotifForChapter(chapterNumber) });
+  }, [chapterNumber, chapterTitle, world.boards, quizMap, transitionTo]);
+
+  const exitToMap = useCallback(() => {
+    transitionTo({ kind: 'map' });
+  }, [transitionTo]);
+
+  // 대상별 상호작용 즉시 실행 (게시판은 비주얼 노벨 개념 씬 직행, 몹/안내원/최종보스는 간결한 VN 대화창)
+  const triggerInteraction = useCallback((target: TalkTarget) => {
+    if (target.kind === 'sign') {
+      const board = world.boards.find((b) => b.nodeId === target.nodeId);
+      if (board) enterConceptSpace(board);
+      return;
+    }
+    setOpenTalk(target);
+  }, [world.boards, enterConceptSpace]);
+
+  // 가까운 목적지는 걷고, 먼 곳(TELEPORT_DIST 초과)은 즉시 순간이동!
   const startWalkTo = useCallback(
     (goalX: number, goalY: number, interactOnArrival: TalkTarget | null = null) => {
       const p = playerRef.current;
@@ -386,15 +480,25 @@ function MapleFocusMapInner({
         walkPathRef.current = [];
         pendingInteractRef.current = null;
         setWalkMarker(null);
-        setOpenTalk(interactOnArrival);
+        triggerInteraction(interactOnArrival);
         return;
       }
 
-      const path = findWalkPath(world, p.x, p.y, goalX, goalY);
-      if (path.length === 0) {
-        if (interactOnArrival) {
-          setOpenTalk(interactOnArrival);
-        }
+      const resolved = resolveWalkGoal(world, goalX, goalY);
+      if (!resolved) {
+        if (interactOnArrival) triggerInteraction(interactOnArrival);
+        return;
+      }
+      const [destX, destY] = resolved;
+      const directDist = Math.hypot(destX - p.x, destY - p.y);
+      const path = directDist <= TELEPORT_DIST ? findWalkPath(world, p.x, p.y, destX, destY) : [];
+      const pathLen = path.length > 0 ? measurePathLength(p.x, p.y, path) : directDist;
+
+      // 먼 곳을 클릭하면 하루 종일 걷지 않고 깔끔하게 순간이동한다
+      if (directDist > TELEPORT_DIST || pathLen > TELEPORT_DIST || path.length === 0) {
+        setOpenTalk(null);
+        movePlayerTo(destX, destY, true);
+        if (interactOnArrival) triggerInteraction(interactOnArrival);
         return;
       }
 
@@ -403,16 +507,16 @@ function MapleFocusMapInner({
       pendingInteractRef.current = interactOnArrival;
       manualPanRef.current = false;
       setIsManualPan(false);
-      const dest = path[path.length - 1]!;
-      setWalkMarker({ x: dest[0], y: dest[1], nonce: Date.now() });
+      const finalWp = path[path.length - 1]!;
+      setWalkMarker({ x: finalWp[0], y: finalWp[1], warp: false, nonce: Date.now() });
     },
-    [world],
+    [world, movePlayerTo, triggerInteraction],
   );
 
-  // 화면 드래그로 카메라 자유 이동 · 짧은 클릭은 갈 수 있는 길/광장으로 걸어가기!
+  // 드래그로 카메라 둘러보기 · 짧은 클릭은 걷기/원거리 순간이동
   const handleViewportDown = (e: ReactPointerEvent<HTMLElement>) => {
     if (scene.kind !== 'map' || openTalk !== null) return;
-    if ((e.target as HTMLElement).closest('button, select, input, .mm-talk-bar, .mm-sign-modal, .mm-mobile-pad')) return;
+    if ((e.target as HTMLElement).closest('button, select, input, .mm-vn-dialog, .mm-mobile-pad')) return;
     const cur = clampCam(camRef.current.x, camRef.current.y, effectiveScale, viewSize.w, viewSize.h);
     camRef.current = cur;
     panDragRef.current = {
@@ -449,7 +553,6 @@ function MapleFocusMapInner({
       setIsDragging(false);
       return;
     }
-    // 드래그하지 않고 맵의 보행 가능 지점을 클릭 → 아메바가 길을 따라 걸어감!
     if (scene.kind !== 'map' || openTalk !== null) return;
     const rect = viewportRef.current?.getBoundingClientRect();
     if (!rect) return;
@@ -480,56 +583,6 @@ function MapleFocusMapInner({
     applyCamera(viewSize.w / 2 - p.x * defaultZoom, viewSize.h / 2 - p.y * defaultZoom, defaultZoom);
   }, [applyCamera, defaultZoom, viewSize.w, viewSize.h]);
 
-  const movePlayerTo = useCallback((wx: number, wy: number) => {
-    walkPathRef.current = [];
-    pendingInteractRef.current = null;
-    setWalkMarker(null);
-    playerRef.current.x = wx;
-    playerRef.current.y = wy;
-    playerRef.current.walking = false;
-    setRenderPos((prev) => ({ ...prev, x: wx, y: wy, walking: false }));
-    manualPanRef.current = false;
-    setIsManualPan(false);
-    applyCamera(viewSize.w / 2 - wx * effectiveScale, viewSize.h / 2 - wy * effectiveScale);
-  }, [applyCamera, effectiveScale, viewSize.w, viewSize.h]);
-
-  // 개념 공간으로 페이드아웃→페이드인 입장
-  const enterConceptSpace = useCallback((board: MapBoard) => {
-    setOpenTalk(null);
-    movePlayerTo(board.x, board.y + 18);
-    const total = Math.max(1, stepCount(board.node));
-    transitionTo({ kind: 'concept', board, stepIdx: 0 }, () => {
-      if (total <= 1) onStudyNode(board.nodeId);
-    });
-  }, [movePlayerTo, onStudyNode, transitionTo]);
-
-  // OX 대결 씬으로 페이드아웃→페이드인 입장
-  const enterNodeBattle = useCallback((board: MapBoard) => {
-    const cfg = resolveNodeBattle(
-      board.node,
-      chapterNumber,
-      quizMap.get(board.rawNodeId) ?? quizMap.get(board.nodeId) ?? [],
-    );
-    if (!cfg) return;
-    setOpenTalk(null);
-    movePlayerTo(board.x, board.y + 18);
-    const idx = world.boards.findIndex((b) => b.nodeId === board.nodeId);
-    const nextNodeId = idx >= 0 ? world.boards[idx + 1]?.nodeId : undefined;
-    transitionTo({ kind: 'battle', config: cfg, motif: board.motif, nextNodeId });
-  }, [chapterNumber, quizMap, world.boards, movePlayerTo, transitionTo]);
-
-  const enterFinalBattle = useCallback(() => {
-    const fallback = world.boards.flatMap((b) => quizMap.get(b.rawNodeId) ?? quizMap.get(b.nodeId) ?? []);
-    const cfg = resolveChapterBossBattle(chapterNumber, chapterTitle, fallback);
-    if (!cfg) return;
-    setOpenTalk(null);
-    transitionTo({ kind: 'battle', config: cfg, motif: defaultMotifForChapter(chapterNumber) });
-  }, [chapterNumber, chapterTitle, world.boards, quizMap, transitionTo]);
-
-  const exitToMap = useCallback(() => {
-    transitionTo({ kind: 'map' });
-  }, [transitionTo]);
-
   const setConceptStep = useCallback((nextIdx: number) => {
     if (scene.kind !== 'concept') return;
     const total = Math.max(1, stepCount(scene.board.node));
@@ -541,11 +594,14 @@ function MapleFocusMapInner({
   }, [scene, onStudyNode]);
 
   const handleBattleVictoryWrapped = useCallback((battleKey: string, maxCombo: number, lootId: string) => {
+    const extraNodeKey = scene.kind === 'battle' ? scene.config.nodeBattleKey : undefined;
     if (battleKey.startsWith('node:')) {
       onStudyNode(battleKey.slice(5));
+    } else if (extraNodeKey?.startsWith('node:')) {
+      onStudyNode(extraNodeKey.slice(5));
     }
-    onVictory(battleKey, maxCombo, lootId);
-  }, [onStudyNode, onVictory]);
+    onVictory(battleKey, maxCombo, lootId, extraNodeKey);
+  }, [scene, onStudyNode, onVictory]);
 
   const enterConceptById = useCallback((nodeId: string) => {
     if (nodeId === FINAL_NODE_ID) {
@@ -560,11 +616,11 @@ function MapleFocusMapInner({
     const target = world.boards.find((b) => b.nodeId === nodeId);
     if (!target) return;
     setZoom(null);
-    movePlayerTo(target.x, target.y + 22);
-    setOpenTalk({ kind: 'sign', nodeId: target.nodeId });
+    setOpenTalk(null);
+    movePlayerTo(target.x, target.y + 38, true);
   }, [world.boards, movePlayerTo]);
 
-  // 키보드 조작 (길 따라 이동 · Z/Space/Enter로 상호작용 열기·실행 · Esc 닫기)
+  // 키보드 조작
   useEffect(() => {
     if (showInventory || showBigPicture) {
       const escModal = (e: KeyboardEvent) => {
@@ -583,10 +639,15 @@ function MapleFocusMapInner({
         if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
         if (e.key === 'Escape') { e.preventDefault(); exitToMap(); }
         else if (e.key === 'ArrowLeft') { e.preventDefault(); setConceptStep(scene.stepIdx - 1); }
-        else if (e.key === 'ArrowRight' || e.key === ' ') {
+        else if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter') {
           e.preventDefault();
           const total = Math.max(1, stepCount(scene.board.node));
-          if (scene.stepIdx < total - 1) setConceptStep(scene.stepIdx + 1);
+          if (scene.stepIdx < total - 1) {
+            setConceptStep(scene.stepIdx + 1);
+          } else {
+            onStudyNode(scene.board.nodeId);
+            exitToMap();
+          }
         }
       };
       window.addEventListener('keydown', onConceptKey);
@@ -598,7 +659,6 @@ function MapleFocusMapInner({
     const down = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
 
-      // 대화창·게시판 모달이 열려 있을 때의 키 조작 (움직이지 않고 차분히 읽기)
       if (openTalk) {
         if (e.key === 'Escape' || e.key === 'z' || e.key === 'Z') {
           e.preventDefault();
@@ -607,12 +667,10 @@ function MapleFocusMapInner({
         }
         if (e.key === ' ' || e.key === 'Enter') {
           e.preventDefault();
-          if (openTalk.kind === 'sign') {
-            const b = world.boards.find((it) => it.nodeId === openTalk.nodeId);
-            if (b) enterConceptSpace(b);
-          } else if (openTalk.kind === 'mob') {
-            const b = world.boards.find((it) => it.nodeId === openTalk.nodeId);
-            if (b) enterNodeBattle(b);
+          if (openTalk.kind === 'mob') {
+            const mob = world.mobs.find((m) => m.id === openTalk.mobId);
+            const board = world.boards.find((it) => it.nodeId === openTalk.nodeId);
+            if (mob && board) enterMobBattle(mob, board);
           } else if (openTalk.kind === 'final') {
             enterFinalBattle();
           } else if (openTalk.kind === 'guide') {
@@ -649,7 +707,7 @@ function MapleFocusMapInner({
         walkPathRef.current = [];
         pendingInteractRef.current = null;
         keysRef.current = { left: false, right: false, up: false, down: false };
-        setOpenTalk(nearbyTarget);
+        triggerInteraction(nearbyTarget);
       } else if (e.key === 'Escape') {
         e.preventDefault();
         onClose();
@@ -674,15 +732,17 @@ function MapleFocusMapInner({
     openTalk,
     nearbyTarget,
     world.boards,
-    enterConceptSpace,
-    enterNodeBattle,
+    world.mobs,
+    enterMobBattle,
     enterFinalBattle,
     exitToMap,
     setConceptStep,
+    onStudyNode,
+    triggerInteraction,
     onClose,
   ]);
 
-  // 모바일 360도 가상 조이스틱
+  // 모바일 가상 조이스틱
   const updateJoystick = (clientX: number, clientY: number) => {
     const rect = joyBaseRef.current?.getBoundingClientRect();
     if (!rect) return;
@@ -714,7 +774,7 @@ function MapleFocusMapInner({
     joyVecRef.current = { dx: 0, dy: 0 };
   };
 
-  // 60fps 길 따라 이동(키보드·조이스틱·클릭-투-워크) + 데드존 카메라 + 근접 시 멈추는 몹 순찰 루프
+  // 60fps 이동 + 데드존 카메라 + 길목 몹 순찰 루프
   useEffect(() => {
     if (movementPaused) {
       keysRef.current = { left: false, right: false, up: false, down: false };
@@ -759,7 +819,6 @@ function MapleFocusMapInner({
           setIsManualPan(false);
         }
       } else if (walkPathRef.current.length > 0) {
-        // 클릭-투-워크 자동 이동: 유기적 도로 웨이포인트를 따라 부드럽게 걸어감
         let remaining = WALK_SPEED * dt;
         let arrivedTarget: TalkTarget | null = null;
         while (remaining > 0 && walkPathRef.current.length > 0) {
@@ -788,7 +847,6 @@ function MapleFocusMapInner({
               p.x = nx;
               p.y = ny;
             } else {
-              // 혹시 경계에 걸리면 경로 중단
               walkPathRef.current = [];
               pendingInteractRef.current = null;
             }
@@ -802,13 +860,13 @@ function MapleFocusMapInner({
         }
         if (arrivedTarget) {
           setWalkMarker(null);
-          setOpenTalk(arrivedTarget);
+          triggerInteraction(arrivedTarget);
         }
       } else {
         p.walking = false;
       }
 
-      // 데드존 기반 부드러운 카메라 추적 (중앙 고정 X · 월드 경계에 닿으면 배경 잘림 없이 멈춤)
+      // 데드존 기반 카메라 추적
       if (!manualPanRef.current) {
         const cur = clampCam(camRef.current.x, camRef.current.y, effectiveScale, viewSize.w, viewSize.h);
         const sx = p.x * effectiveScale + cur.x;
@@ -845,28 +903,28 @@ function MapleFocusMapInner({
         return { x: p.x, y: p.y, facing: p.facing, walking: p.walking };
       });
 
-      // 돌아다니는 몹 순찰: 아메바가 가까이 오면 그 몹은 제자리에 멈추고 아메바 쪽을 바라봄
+      // 길목 몹 순찰: 아메바가 가까이 오면 제자리에 멈추고 아메바를 바라본다
       patrolAccum += dt;
-      if (patrolAccum >= 0.065) {
+      if (patrolAccum >= 0.07) {
         const stepDt = patrolAccum;
         patrolAccum = 0;
         const nextPoses = new Map<string, MobPose>();
-        for (const b of world.boards) {
-          const prevPhase = mobPhasesRef.current.get(b.nodeId) ?? b.orderNum * 1.7;
-          const curPose = mobPosRef.current.get(b.nodeId) ?? { ...mobPosFromPhase(b, prevPhase), paused: false };
+        for (const m of world.mobs) {
+          const prevPhase = mobPhasesRef.current.get(m.id) ?? m.orderIndex * 1.45;
+          const curPose = mobPosRef.current.get(m.id) ?? { ...mobPosFromPhase(m, prevPhase), paused: false };
           const distToPlayer = Math.hypot(curPose.x - p.x, curPose.y - p.y);
           if (distToPlayer < MOB_PAUSE_RADIUS) {
-            nextPoses.set(b.nodeId, {
+            nextPoses.set(m.id, {
               x: curPose.x,
               y: curPose.y,
               facing: p.x < curPose.x ? 'left' : 'right',
               paused: true,
             });
           } else {
-            const nextPhase = prevPhase + stepDt * 1.15;
-            mobPhasesRef.current.set(b.nodeId, nextPhase);
-            const moved = mobPosFromPhase(b, nextPhase);
-            nextPoses.set(b.nodeId, { ...moved, paused: false });
+            const nextPhase = prevPhase + stepDt * 1.1;
+            mobPhasesRef.current.set(m.id, nextPhase);
+            const moved = mobPosFromPhase(m, nextPhase);
+            nextPoses.set(m.id, { ...moved, paused: false });
           }
         }
         mobPosRef.current = nextPoses;
@@ -878,42 +936,35 @@ function MapleFocusMapInner({
 
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [movementPaused, world, clampCam, effectiveScale, viewSize.w, viewSize.h]);
+  }, [movementPaused, world, clampCam, effectiveScale, viewSize.w, viewSize.h, triggerInteraction]);
 
   const finalBossImg = CHAPTER_FINAL_IMAGE[String(chapterNumber)];
   const finalBossEmoji = CHAPTER_FINAL_EMOJI[String(chapterNumber)] ?? '👑';
   const collectedLootCount = inventoryItems.filter((it) => lootSet.has(it.loot.id)).length;
 
-  // 현재 명시적으로 연 대화·게시판 모달 정보 구성
+  // 현재 열린 VN 대화 대상 정보
+  const talkMob: WorldMob | null =
+    openTalk?.kind === 'mob'
+      ? world.mobs.find((m) => m.id === openTalk.mobId) ?? null
+      : null;
   const talkBoard: MapBoard | null =
-    openTalk && (openTalk.kind === 'sign' || openTalk.kind === 'mob')
+    openTalk?.kind === 'mob'
       ? world.boards.find((b) => b.nodeId === openTalk.nodeId) ?? null
       : null;
   const talkGuide: ChapterGuideNpc | null =
     openTalk?.kind === 'guide'
       ? world.guides.find((g) => g.id === openTalk.guideId) ?? null
       : null;
-  const talkMeta = talkBoard ? chapterPack?.nodeBosses[talkBoard.nodeId] : undefined;
-  const talkVis = talkBoard ? NODE_MAP_VISUALS[talkBoard.nodeId] : undefined;
-  const talkCleanTitle = talkBoard ? talkBoard.node.title.replace(/\\/g, '') : '';
-  const talkStudied = talkBoard ? studiedSet.has(talkBoard.nodeId) : false;
-  const talkCleared = talkBoard ? clearedSet.has(`node:${talkBoard.nodeId}`) : false;
+  const talkMobCleared = talkMob ? clearedSet.has(`mob:${talkMob.id}`) : false;
 
-  const signSummary = openTalk?.kind === 'sign' && talkBoard ? buildSignSummary(talkBoard) : null;
-  const mobReminder = openTalk?.kind === 'mob' && talkBoard ? buildMobReminder(talkBoard, talkMeta, talkCleared) : null;
-
-  // 현재 개념 공간 데이터 (풍부한 스텝별 해설 포함)
-  const conceptNeighbors = useMemo(
-    () => (scene.kind === 'concept' ? getNodeNeighbors(world, scene.board.nodeId) : null),
-    [world, scene],
-  );
+  // 현재 비주얼 노벨 개념 공간 데이터
   const activeConcept = scene.kind === 'concept'
     ? (() => {
         const board = scene.board;
         const node = board.node;
         const meta = chapterPack?.nodeBosses[board.nodeId];
         const totalSteps = Math.max(1, stepCount(node));
-        const detailed = buildDetailedStepExplanation(board, scene.stepIdx, totalSteps);
+        const detailed = buildDetailedStepExplanation(board, scene.stepIdx, totalSteps, meta);
         return {
           board,
           node,
@@ -923,24 +974,23 @@ function MapleFocusMapInner({
           cleanTitle: node.title.replace(/\\/g, ''),
           isStudied: studiedSet.has(board.nodeId),
           isCleared: clearedSet.has(`node:${board.nodeId}`),
-          speakerName: meta?.loot.name ?? node.title.replace(/\\/g, ''),
         };
       })()
     : null;
 
   const interactPromptLabel = nearbyTarget
     ? nearbyTarget.kind === 'sign'
-      ? '게시판 읽기'
+      ? '개념 보기'
       : nearbyTarget.kind === 'mob'
-        ? '리마인드 · OX'
+        ? 'OX 대결'
         : nearbyTarget.kind === 'guide'
           ? '안내 듣기'
-          : '최종 결전'
+          : '종합 결전'
     : '';
 
   return (
     <div className="mm-fullscreen" role="dialog" aria-modal="true" aria-label={`${chapterNumber}장 개념 탐험 맵`}>
-      {/* ═══ 씬 1: 슈퍼마리오 63 감성의 탑뷰 탐험 맵 ═══ */}
+      {/* ═══ 씬 1: 탑뷰 탐험 맵 ═══ */}
       {scene.kind === 'map' && (
         <>
           <header className="mm-hud">
@@ -960,7 +1010,7 @@ function MapleFocusMapInner({
                 <span className="mm-ch-badge">{chapterNumber}장 · {chapterTitle}</span>
               )}
 
-              <button type="button" className="mm-overview-btn" onClick={() => setShowBigPicture(true)}>
+              <button type="button" className="mm-hud-btn" onClick={() => setShowBigPicture(true)}>
                 <Compass size={14} aria-hidden /> 1페이지 정리
               </button>
             </div>
@@ -989,7 +1039,7 @@ function MapleFocusMapInner({
             onPointerUp={handleViewportUp}
             onPointerCancel={() => { panDragRef.current = null; setIsDragging(false); }}
             onWheel={handleViewportWheel}
-            aria-label="개념 탐험 맵 (길 클릭 또는 방향키로 이동, Z·Space로 상호작용, 드래그로 카메라 둘러보기)"
+            aria-label="개념 탐험 맵 (길 클릭 이동·원거리 순간이동, 방향키 이동, Z·Space 상호작용)"
           >
             <div
               className="mm-world"
@@ -999,20 +1049,19 @@ function MapleFocusMapInner({
                 transform: `translate(${camX}px, ${camY}px) scale(${effectiveScale})`,
               }}
             >
-              {/* 챕터별 자연 지형 + 개념 간 유기성대로 닦인 흙길·돌길·광장 */}
               <WorldMapBackdrop world={world} />
 
-              {/* 클릭-투-워크 목적지 물결 표시 */}
+              {/* 클릭 이동 / 순간이동 목적지 물결 */}
               {walkMarker && (
                 <span
                   key={walkMarker.nonce}
-                  className="mm-walk-ripple"
+                  className={`mm-walk-ripple${walkMarker.warp ? ' is-warp' : ''}`}
                   style={{ left: walkMarker.x, top: walkMarker.y }}
                   aria-hidden
                 />
               )}
 
-              {/* 구역 자연 지명 워터마크 */}
+              {/* 구역 지명 워터마크 */}
               {world.regions.map((reg) => (
                 <div
                   key={`rname-${reg.id}`}
@@ -1024,78 +1073,80 @@ function MapleFocusMapInner({
                 </div>
               ))}
 
-              {/* 각 개념 광장: 🪵 나무 게시판 + 👾 돌아다니는 개념 몹 */}
+              {/* 각 개념 광장: 🪵 나무 게시판 (개념box 직행) */}
               {world.boards.map((b) => {
-                const vis = NODE_MAP_VISUALS[b.nodeId];
-                const meta = chapterPack?.nodeBosses[b.nodeId];
                 const isStudied = studiedSet.has(b.nodeId);
                 const isCleared = clearedSet.has(`node:${b.nodeId}`);
                 const cleanTitle = b.node.title.replace(/\\/g, '');
-                const signFocused =
-                  (openTalk?.kind === 'sign' && openTalk.nodeId === b.nodeId) ||
-                  (nearbyTarget?.kind === 'sign' && nearbyTarget.nodeId === b.nodeId);
-                const mobFocused =
-                  (openTalk?.kind === 'mob' && openTalk.nodeId === b.nodeId) ||
-                  (nearbyTarget?.kind === 'mob' && nearbyTarget.nodeId === b.nodeId);
-                const mp = mobPositions.get(b.nodeId) ?? {
-                  x: b.mobHomeX,
-                  y: b.mobHomeY,
-                  facing: 'right' as const,
-                  paused: false,
-                };
-                const mobArt = meta?.avatarUrl ?? vis?.imageUrl;
+                const signFocused = nearbyTarget?.kind === 'sign' && nearbyTarget.nodeId === b.nodeId;
 
                 return (
-                  <div key={b.nodeId}>
-                    {/* 🪵 개념 나무 게시판 (제목 잘림 없음 · 클릭 시 걸어가서 모달 열기) */}
-                    <button
-                      type="button"
-                      className={`mm-sign-post${signFocused ? ' is-talking' : ''}${isStudied ? ' is-studied' : ''}${isCleared ? ' is-cleared' : ''}${b.node.out ? ' is-omitted' : ''}`}
-                      style={{ left: b.signX, top: b.signY }}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        if (panDragRef.current?.moved) return;
-                        startWalkTo(b.signX + 12, b.signY + 34, { kind: 'sign', nodeId: b.nodeId });
-                      }}
-                      aria-label={`${cleanTitle} 나무 게시판 읽기`}
-                    >
-                      <WoodenSignSprite studied={isStudied} cleared={isCleared} size={52} />
-                      <span className="mm-sign-title">
-                        {isCleared && <Check size={11} className="mm-entity-chk" aria-hidden />}
-                        <span>{cleanTitle}</span>
-                      </span>
-                    </button>
-
-                    {/* 👾 광장을 돌아다니는 개념 몹 (가까이 가면 제자리에 멈춤) */}
-                    <button
-                      type="button"
-                      className={`mm-roam-mob${mobFocused ? ' is-talking' : ''}${mp.paused ? ' is-paused' : ''}${isCleared ? ' is-cleared' : ''}${mp.facing === 'left' ? ' is-left' : ''}`}
-                      style={{
-                        left: mp.x,
-                        top: mp.y,
-                        '--entity-color': meta?.themeColor ?? '#60a5fa',
-                      } as CSSProperties}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        if (panDragRef.current?.moved) return;
-                        startWalkTo(b.x + 12, b.y + 18, { kind: 'mob', nodeId: b.nodeId });
-                      }}
-                      aria-label={`${meta?.name ?? cleanTitle} — 개념 리마인드 및 OX 대결`}
-                    >
-                      <span className="mm-mob-glow" aria-hidden />
-                      {mobArt ? (
-                        <img src={mobArt} alt="" className="mm-mob-art" />
-                      ) : (
-                        <span className="mm-mob-emoji" aria-hidden>
-                          {meta?.avatarEmoji ?? meta?.loot.emoji ?? vis?.emoji ?? '👾'}
-                        </span>
-                      )}
-                    </button>
-                  </div>
+                  <button
+                    key={b.nodeId}
+                    type="button"
+                    className={`mm-sign-post${signFocused ? ' is-talking' : ''}${isStudied ? ' is-studied' : ''}${isCleared ? ' is-cleared' : ''}${b.node.out ? ' is-omitted' : ''}`}
+                    style={{ left: b.signX, top: b.signY }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (panDragRef.current?.moved) return;
+                      startWalkTo(b.signX, b.signY + 34, { kind: 'sign', nodeId: b.nodeId });
+                    }}
+                    aria-label={`${cleanTitle} 개념 보기`}
+                  >
+                    <WoodenSignSprite studied={isStudied} cleared={isCleared} size={52} />
+                    <span className="mm-sign-title">
+                      {isCleared && <Check size={11} className="mm-entity-chk" aria-hidden />}
+                      <span>{cleanTitle}</span>
+                    </span>
+                  </button>
                 );
               })}
 
-              {/* 🧭 장별 컨셉에 맞는 생물학 가이드 NPC (다윈 핀치·암모나이트·원생생물·미니 뉴런·적혈구) */}
+              {/* 👾 길목(도로) 위에 개념별 세부 주제로 배치된 복수 몹들 */}
+              {world.mobs.map((m) => {
+                const isMobCleared = clearedSet.has(`mob:${m.id}`);
+                const mobFocused =
+                  (openTalk?.kind === 'mob' && openTalk.mobId === m.id) ||
+                  (nearbyTarget?.kind === 'mob' && nearbyTarget.mobId === m.id);
+                const mp = mobPositions.get(m.id) ?? {
+                  x: m.homeX,
+                  y: m.homeY,
+                  facing: 'right' as const,
+                  paused: false,
+                };
+
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    className={`mm-roam-mob${mobFocused ? ' is-talking' : ''}${mp.paused ? ' is-paused' : ''}${isMobCleared ? ' is-cleared' : ''}${mp.facing === 'left' ? ' is-left' : ''}`}
+                    style={{
+                      left: mp.x,
+                      top: mp.y,
+                      '--entity-color': m.themeColor,
+                    } as CSSProperties}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (panDragRef.current?.moved) return;
+                      startWalkTo(mp.x, mp.y + 18, { kind: 'mob', mobId: m.id, nodeId: m.nodeId });
+                    }}
+                    aria-label={`${m.name} (${m.focusLabel}) — OX 대결`}
+                  >
+                    <span className="mm-mob-glow" aria-hidden />
+                    {m.avatarUrl ? (
+                      <img src={m.avatarUrl} alt="" className="mm-mob-art" />
+                    ) : (
+                      <span className="mm-mob-emoji" aria-hidden>{m.avatarEmoji}</span>
+                    )}
+                    <span className="mm-mob-chip">
+                      {isMobCleared && <Check size={10} className="mm-entity-chk" aria-hidden />}
+                      <span>{m.focusLabel}</span>
+                    </span>
+                  </button>
+                );
+              })}
+
+              {/* 🧭 장별 생물학 안내원 (구역 시작·전환 브릿지 NPC) */}
               {world.guides.map((g) => {
                 const gFocused =
                   (openTalk?.kind === 'guide' && openTalk.guideId === g.id) ||
@@ -1109,7 +1160,7 @@ function MapleFocusMapInner({
                     onClick={(e) => {
                       e.stopPropagation();
                       if (panDragRef.current?.moved) return;
-                      startWalkTo(g.x + 30, g.y - 4, { kind: 'guide', guideId: g.id });
+                      startWalkTo(g.x + 26, g.y + 6, { kind: 'guide', guideId: g.id });
                     }}
                     aria-label={`${g.name}에게 안내 듣기`}
                   >
@@ -1117,7 +1168,7 @@ function MapleFocusMapInner({
                       kind={g.guideKind}
                       accentColor={g.accentColor}
                       talking={openTalk?.kind === 'guide' && openTalk.guideId === g.id}
-                      size={56}
+                      size={52}
                     />
                     <span className="mm-guide-tag">{g.name}</span>
                   </button>
@@ -1138,7 +1189,7 @@ function MapleFocusMapInner({
                   if (panDragRef.current?.moved) return;
                   startWalkTo(world.finalPortal.x, world.finalPortal.y + 52, { kind: 'final' });
                 }}
-                aria-label={`${world.finalPortal.title} — 말 걸기`}
+                aria-label={`${world.finalPortal.title} — 종합 결전`}
               >
                 <span className="mm-entity-glow is-final" aria-hidden />
                 {finalBossImg ? (
@@ -1152,7 +1203,7 @@ function MapleFocusMapInner({
                 </span>
               </button>
 
-              {/* 뽈롱뽈롱 아메바 플레이어 + 가까이 다가갔을 때 머리 위 상호작용 키 (Z / Space) */}
+              {/* 아메바 플레이어 + 근접 시 머리 위 [Z] 상호작용 */}
               <div
                 className="mm-player-amoeba"
                 style={{ left: renderPos.x, top: renderPos.y }}
@@ -1165,7 +1216,7 @@ function MapleFocusMapInner({
                       e.stopPropagation();
                       walkPathRef.current = [];
                       pendingInteractRef.current = null;
-                      setOpenTalk(nearbyTarget);
+                      triggerInteraction(nearbyTarget);
                     }}
                     aria-label={`${interactPromptLabel} (Z 또는 Space)`}
                   >
@@ -1173,7 +1224,7 @@ function MapleFocusMapInner({
                     <span>{interactPromptLabel}</span>
                   </button>
                 )}
-                <AmoebaSprite size={56} facing={renderPos.facing} moving={renderPos.walking} />
+                <AmoebaSprite size={54} facing={renderPos.facing} moving={renderPos.walking} />
               </div>
             </div>
 
@@ -1192,241 +1243,144 @@ function MapleFocusMapInner({
               </div>
             </div>
 
-            {/* ── 슈퍼마리오 63 나무 게시판 모달 (Z / Space로 읽기 · 일시정지) ── */}
-            {openTalk?.kind === 'sign' && talkBoard && signSummary && (
-              <div
-                className="mm-sign-modal-backdrop"
-                onPointerDown={(e) => e.stopPropagation()}
-                onClick={(e) => {
-                  if (e.target === e.currentTarget) setOpenTalk(null);
-                }}
-              >
-                <article
-                  className="mm-sign-modal"
-                  role="dialog"
-                  aria-modal="true"
-                  aria-label={`${signSummary.title} 나무 게시판`}
-                >
-                  <header className="mm-sign-modal-head">
-                    <div className="mm-sign-modal-icon" aria-hidden>
-                      <WoodenSignSprite studied={talkStudied} cleared={talkCleared} size={46} />
-                    </div>
-                    <div className="mm-sign-modal-titles">
-                      <span className="mm-sign-modal-region">{signSummary.regionTitle}</span>
-                      <h3>{signSummary.title}</h3>
-                    </div>
-                    <button
-                      type="button"
-                      className="mm-sign-modal-close"
-                      onClick={() => setOpenTalk(null)}
-                      aria-label="게시판 닫기"
-                    >
-                      <X size={18} aria-hidden />
-                    </button>
-                  </header>
-
-                  <div className="mm-sign-modal-body">
-                    <p className="mm-sign-modal-role">{signSummary.macroRole}</p>
-                    {signSummary.overview && signSummary.overview !== signSummary.macroRole && (
-                      <p className="mm-sign-modal-overview">{signSummary.overview}</p>
-                    )}
-
-                    {signSummary.topics.length > 0 && (
-                      <div className="mm-sign-modal-topics">
-                        <strong>이 게시판에서 익힐 핵심 단계</strong>
-                        <ol>
-                          {signSummary.topics.slice(0, 5).map((t, idx) => (
-                            <li key={idx}>{t}</li>
-                          ))}
-                        </ol>
-                      </div>
-                    )}
-
-                    {signSummary.trapHint && (
-                      <div className="mm-sign-modal-trap">
-                        <AlertTriangle size={15} aria-hidden />
-                        <span><b>시험 주의:</b> {signSummary.trapHint}</span>
-                      </div>
-                    )}
-                  </div>
-
-                  <footer className="mm-sign-modal-foot">
-                    <button type="button" className="mm-sign-close-btn" onClick={() => setOpenTalk(null)}>
-                      닫기 <kbd>Z</kbd>
-                    </button>
-                    <button type="button" className="fb-primary-btn" onClick={() => enterConceptSpace(talkBoard)}>
-                      <BookOpen size={15} aria-hidden /> 안으로 들어가서 상세 공부
-                    </button>
-                  </footer>
-                </article>
-              </div>
-            )}
-
-            {/* ── 플로팅 하단 RPG 대화창 (뷰포트 크기 변동·깜빡임 0%): 몹 리마인드 / 장별 가이드 / 최종 보스 ── */}
-            {openTalk?.kind === 'mob' && talkBoard && mobReminder && (
+            {/* ── 깔끔한 비주얼 노벨 하단 대화창 (길목 몹 / 장별 안내원 / 종합 보스) ── */}
+            {openTalk?.kind === 'mob' && talkMob && talkBoard && (
               <section
-                className="mm-talk-bar"
+                className="mm-vn-dialog"
                 onPointerDown={(e) => e.stopPropagation()}
                 aria-live="polite"
-                aria-label={`${talkMeta?.name ?? talkCleanTitle} 개념 리마인드`}
+                aria-label={`${talkMob.name} 대화`}
               >
-                <div className="mm-talk-portrait" aria-hidden>
-                  {talkMeta?.avatarUrl ?? talkVis?.imageUrl ? (
-                    <img src={talkMeta?.avatarUrl ?? talkVis?.imageUrl} alt="" />
-                  ) : (
-                    <span>{talkMeta?.avatarEmoji ?? talkMeta?.loot.emoji ?? talkVis?.emoji ?? '👾'}</span>
-                  )}
-                </div>
-                <div className="mm-talk-body">
-                  <div className="mm-talk-head">
-                    <strong>{talkMeta?.name ?? talkCleanTitle}</strong>
-                    <span className="mm-talk-concept">{talkCleanTitle} · 핵심 리마인드</span>
-                    {talkCleared && <span className="mm-talk-tag is-done">도감 획득 완료</span>}
+                <header className="mm-vn-head">
+                  <div className="mm-vn-avatar" aria-hidden>
+                    {talkMob.avatarUrl ? <img src={talkMob.avatarUrl} alt="" /> : <span>{talkMob.avatarEmoji}</span>}
                   </div>
-                  <p className="mm-talk-line">{mobReminder.headline}</p>
-                  <ul className="mm-remind-list">
-                    {mobReminder.reminders.map((r, idx) => (
-                      <li key={idx}>{r}</li>
-                    ))}
-                  </ul>
-                  {mobReminder.trapTip && (
-                    <p className="mm-remind-trap">
-                      <AlertTriangle size={13} aria-hidden /> <b>함정 주의:</b> {mobReminder.trapTip}
-                    </p>
-                  )}
-                  <p className="mm-remind-invite">{mobReminder.inviteLine}</p>
-                </div>
-                <div className="mm-talk-actions">
-                  <button type="button" className="fb-ghost-btn" onClick={() => enterConceptSpace(talkBoard)}>
-                    <BookOpen size={15} aria-hidden /> 상세 공부
-                  </button>
-                  <button type="button" className="fb-primary-btn" onClick={() => enterNodeBattle(talkBoard)}>
-                    <Swords size={15} aria-hidden /> OX 대결
-                  </button>
-                  <button type="button" className="mm-talk-dismiss" onClick={() => setOpenTalk(null)} aria-label="대화 닫기">
+                  <div className="mm-vn-speaker">
+                    <strong>{talkMob.name}</strong>
+                    <span className="mm-vn-pill">{talkMob.focusLabel}</span>
+                    {talkMobCleared && <span className="mm-vn-pill is-done">격파 완료</span>}
+                  </div>
+                  <button type="button" className="mm-vn-close" onClick={() => setOpenTalk(null)} aria-label="닫기">
                     <X size={16} aria-hidden />
                   </button>
-                </div>
+                </header>
+
+                <p className="mm-vn-text">{talkMob.encounterLine}</p>
+
+                <footer className="mm-vn-actions">
+                  <button type="button" className="fb-ghost-btn" onClick={() => enterConceptSpace(talkBoard)}>
+                    <BookOpen size={14} aria-hidden /> 개념 보기
+                  </button>
+                  <button type="button" className="fb-primary-btn" onClick={() => enterMobBattle(talkMob, talkBoard)}>
+                    <Swords size={15} aria-hidden /> OX 대결 <kbd className="mm-btn-kbd">Space</kbd>
+                  </button>
+                </footer>
               </section>
             )}
 
             {openTalk?.kind === 'guide' && talkGuide && (
               <section
-                className="mm-talk-bar"
+                className="mm-vn-dialog"
                 onPointerDown={(e) => e.stopPropagation()}
                 aria-live="polite"
-                aria-label={`${talkGuide.name} 안내`}
+                aria-label={`${talkGuide.name} 브릿지 안내`}
               >
-                <div className="mm-talk-portrait" aria-hidden>
-                  <ChapterGuideSprite
-                    kind={talkGuide.guideKind}
-                    accentColor={talkGuide.accentColor}
-                    talking
-                    size={58}
-                  />
-                </div>
-                <div className="mm-talk-body">
-                  <div className="mm-talk-head">
-                    <strong>{talkGuide.name}</strong>
-                    <span className="mm-talk-concept">{talkGuide.regionTitle}</span>
+                <header className="mm-vn-head">
+                  <div className="mm-vn-avatar" aria-hidden>
+                    <ChapterGuideSprite
+                      kind={talkGuide.guideKind}
+                      accentColor={talkGuide.accentColor}
+                      talking
+                      size={44}
+                    />
                   </div>
-                  <p className="mm-talk-line">{talkGuide.greeting}</p>
-                  <p className="mm-guide-hint">{talkGuide.pathHint}</p>
-                </div>
-                <div className="mm-talk-actions">
-                  <button type="button" className="fb-primary-btn" onClick={() => { setOpenTalk(null); setShowBigPicture(true); }}>
-                    <Compass size={15} aria-hidden /> 1페이지 정리
-                  </button>
-                  <button type="button" className="mm-talk-dismiss" onClick={() => setOpenTalk(null)} aria-label="대화 닫기">
+                  <div className="mm-vn-speaker">
+                    <strong>{talkGuide.name}</strong>
+                    <span className="mm-vn-pill">{talkGuide.regionTitle}</span>
+                  </div>
+                  <button type="button" className="mm-vn-close" onClick={() => setOpenTalk(null)} aria-label="닫기">
                     <X size={16} aria-hidden />
                   </button>
+                </header>
+
+                <div className="mm-vn-lines">
+                  <p className="mm-vn-text">{talkGuide.greeting}</p>
+                  <p className="mm-vn-sub">{talkGuide.pathHint}</p>
                 </div>
+
+                <footer className="mm-vn-actions">
+                  <button type="button" className="fb-ghost-btn" onClick={() => { setOpenTalk(null); setShowBigPicture(true); }}>
+                    <Compass size={14} aria-hidden /> 1페이지 정리
+                  </button>
+                  <button type="button" className="fb-primary-btn" onClick={() => setOpenTalk(null)}>
+                    알겠어 <kbd className="mm-btn-kbd">Space</kbd>
+                  </button>
+                </footer>
               </section>
             )}
 
             {openTalk?.kind === 'final' && (
               <section
-                className="mm-talk-bar is-final"
+                className="mm-vn-dialog is-final"
                 onPointerDown={(e) => e.stopPropagation()}
                 aria-live="polite"
                 aria-label={`${world.finalPortal.title} 대화`}
               >
-                <div className="mm-talk-portrait" aria-hidden>
-                  {finalBossImg ? <img src={finalBossImg} alt="" /> : <span>{finalBossEmoji}</span>}
-                </div>
-                <div className="mm-talk-body">
-                  <div className="mm-talk-head">
-                    <strong>{chapterPack?.chapterBoss.name ?? world.finalPortal.title}</strong>
-                    <span className="mm-talk-concept">{chapterNumber}장 종합 결전</span>
+                <header className="mm-vn-head">
+                  <div className="mm-vn-avatar" aria-hidden>
+                    {finalBossImg ? <img src={finalBossImg} alt="" /> : <span>{finalBossEmoji}</span>}
                   </div>
-                  <p className="mm-talk-line">
-                    {chapterPack?.chapterBoss.introLine ?? `${chapterNumber}장 전체 핵심 개념을 OX로 종합 점검해 보세요.`}
-                  </p>
-                </div>
-                <div className="mm-talk-actions">
-                  <button type="button" className="fb-primary-btn" onClick={enterFinalBattle}>
-                    <Crown size={15} aria-hidden /> 종합 결전 들어가기
-                  </button>
-                  <button type="button" className="mm-talk-dismiss" onClick={() => setOpenTalk(null)} aria-label="대화 닫기">
+                  <div className="mm-vn-speaker">
+                    <strong>{chapterPack?.chapterBoss.name ?? world.finalPortal.title}</strong>
+                    <span className="mm-vn-pill is-gold">{chapterNumber}장 종합 결전</span>
+                  </div>
+                  <button type="button" className="mm-vn-close" onClick={() => setOpenTalk(null)} aria-label="닫기">
                     <X size={16} aria-hidden />
                   </button>
-                </div>
+                </header>
+
+                <p className="mm-vn-text">
+                  {chapterPack?.chapterBoss.introLine ?? `${chapterNumber}장 전체 개념을 OX로 한 번에 겨뤄 보자!`}
+                </p>
+
+                <footer className="mm-vn-actions">
+                  <button type="button" className="fb-ghost-btn" onClick={() => setOpenTalk(null)}>
+                    나중에
+                  </button>
+                  <button type="button" className="fb-primary-btn" onClick={enterFinalBattle}>
+                    <Crown size={15} aria-hidden /> 종합 결전 <kbd className="mm-btn-kbd">Space</kbd>
+                  </button>
+                </footer>
               </section>
             )}
           </section>
         </>
       )}
 
-      {/* ═══ 씬 2: 개념 공간 (풀스크린 몰입 학습 + 풍부한 스텝별 해설 + 자동 스크롤) ═══ */}
+      {/* ═══ 씬 2: 비주얼 노벨 형식 개념box 학습 씬 (군더더기 ZERO · 최고 가독성) ═══ */}
       {activeConcept && (
-        <div className="mm-concept-scene" aria-label={`${activeConcept.cleanTitle} 개념 공간`}>
+        <div className="mm-concept-scene" aria-label={`${activeConcept.cleanTitle} 개념 보기`}>
           <EncounterBackdrop chapterNumber={chapterNumber} motif={activeConcept.board.motif} mood="study" />
 
           <div className="mm-concept-shell">
             <header className="mm-concept-head">
               <button type="button" className="fb-exit-btn" onClick={exitToMap}>
-                <ArrowLeft size={16} aria-hidden /> 맵으로 나가기
+                <ArrowLeft size={15} aria-hidden /> 맵으로
               </button>
 
               <div className="mm-concept-title-wrap">
-                <span className="mm-concept-region">{activeConcept.board.regionTitle}</span>
                 <h2>{activeConcept.cleanTitle}</h2>
+                <span className="mm-step-pill">{activeConcept.stepIdx + 1} / {activeConcept.totalSteps}</span>
               </div>
 
-              <button type="button" className="mm-overview-btn" onClick={() => setShowBigPicture(true)}>
-                <Compass size={14} aria-hidden /> 1페이지 정리
+              <button
+                type="button"
+                className="mm-concept-battle-btn"
+                onClick={() => enterNodeBattle(activeConcept.board)}
+              >
+                <Swords size={14} aria-hidden /> OX 대결
               </button>
             </header>
-
-            {conceptNeighbors && (conceptNeighbors.incoming.length > 0 || conceptNeighbors.outgoing.length > 0) && (
-              <nav className="mm-concept-flow-bar" aria-label="연결된 앞뒤 개념">
-                <span className="mm-concept-role">{activeConcept.board.macroRole}</span>
-                <div className="mm-concept-jumps">
-                  {conceptNeighbors.incoming.map((link) => (
-                    <button
-                      key={link.edgeId}
-                      type="button"
-                      className="mm-ctx-chip is-in"
-                      onClick={() => enterConceptById(link.targetId)}
-                    >
-                      <ArrowLeft size={12} aria-hidden />
-                      <span>{link.targetTitle}</span>
-                    </button>
-                  ))}
-                  {conceptNeighbors.outgoing.map((link) => (
-                    <button
-                      key={link.edgeId}
-                      type="button"
-                      className={`mm-ctx-chip${link.isFinal ? ' is-final' : ' is-out'}`}
-                      onClick={() => enterConceptById(link.targetId)}
-                    >
-                      <span>{link.targetTitle}</span>
-                      <ArrowRight size={12} aria-hidden />
-                    </button>
-                  ))}
-                </div>
-              </nav>
-            )}
 
             <div className="mm-concept-scroll" ref={conceptScrollRef}>
               <div className="mm-concept-card-frame">
@@ -1446,29 +1400,31 @@ function MapleFocusMapInner({
               </div>
             </div>
 
-            <footer className={`mm-concept-talk${activeConcept.detailed.isTrapStep ? ' is-trap' : ''}`} aria-live="polite">
-              <div className="mm-concept-talk-meta">
-                <span className="mm-step-pill">{activeConcept.stepIdx + 1} / {activeConcept.totalSteps}</span>
-                <strong>{activeConcept.detailed.stepBadge}</strong>
-                {activeConcept.isCleared ? (
-                  <span className="mm-talk-tag is-done">도감 획득 완료</span>
-                ) : activeConcept.isStudied ? (
-                  <span className="mm-talk-tag is-ready">상세 공부 완료</span>
-                ) : null}
+            <footer
+              className={`mm-vn-box${activeConcept.detailed.isTrapStep ? ' is-trap' : ''}`}
+              aria-live="polite"
+            >
+              <div className="mm-vn-box-top">
+                <strong className="mm-vn-step-label">{activeConcept.detailed.stepBadge}</strong>
+                <div className="mm-vn-dots" aria-hidden>
+                  {Array.from({ length: activeConcept.totalSteps }, (_, idx) => (
+                    <span
+                      key={idx}
+                      className={`mm-vn-dot${idx === activeConcept.stepIdx ? ' is-now' : idx < activeConcept.stepIdx ? ' is-past' : ''}`}
+                    />
+                  ))}
+                </div>
               </div>
 
-              <div className="mm-board-talk" key={`${activeConcept.board.nodeId}:${activeConcept.stepIdx}`}>
+              <div className="mm-vn-box-body" key={`${activeConcept.board.nodeId}:${activeConcept.stepIdx}`}>
                 <FocusText text={activeConcept.detailed.lead} />
-                {activeConcept.detailed.detail && (
-                  <p className="mm-board-detail">{activeConcept.detailed.detail}</p>
-                )}
               </div>
 
               {activeConcept.detailed.bridge && (
-                <p className="mm-board-bridge">다음 흐름: {activeConcept.detailed.bridge}</p>
+                <p className="mm-vn-bridge">↳ {activeConcept.detailed.bridge}</p>
               )}
 
-              <div className="mm-concept-nav">
+              <div className="mm-vn-nav">
                 <button
                   type="button"
                   className="fb-ghost-btn"
@@ -1477,39 +1433,34 @@ function MapleFocusMapInner({
                 >
                   <ArrowLeft size={14} aria-hidden /> 이전
                 </button>
-                <div className="mm-concept-nav-right">
-                  {activeConcept.stepIdx < activeConcept.totalSteps - 1 ? (
-                    <button
-                      type="button"
-                      className="fb-primary-btn"
-                      onClick={() => setConceptStep(activeConcept.stepIdx + 1)}
-                    >
-                      다음 단계 <ArrowRight size={14} aria-hidden />
-                    </button>
-                  ) : !activeConcept.isStudied ? (
-                    <button
-                      type="button"
-                      className="fb-ghost-btn"
-                      onClick={() => onStudyNode(activeConcept.board.nodeId)}
-                    >
-                      <Check size={14} aria-hidden /> 공부 완료
-                    </button>
-                  ) : null}
+
+                {activeConcept.stepIdx < activeConcept.totalSteps - 1 ? (
                   <button
                     type="button"
-                    className={activeConcept.stepIdx >= activeConcept.totalSteps - 1 || activeConcept.isStudied ? 'fb-primary-btn' : 'fb-ghost-btn'}
-                    onClick={() => enterNodeBattle(activeConcept.board)}
+                    className="fb-primary-btn"
+                    onClick={() => setConceptStep(activeConcept.stepIdx + 1)}
                   >
-                    <Swords size={15} aria-hidden /> OX 대결로 획득
+                    다음 <kbd className="mm-btn-kbd">Space</kbd> <ArrowRight size={14} aria-hidden />
                   </button>
-                </div>
+                ) : (
+                  <button
+                    type="button"
+                    className="fb-primary-btn"
+                    onClick={() => {
+                      onStudyNode(activeConcept.board.nodeId);
+                      exitToMap();
+                    }}
+                  >
+                    <Check size={14} aria-hidden /> 완료 · 맵으로 <kbd className="mm-btn-kbd">Space</kbd>
+                  </button>
+                )}
               </div>
             </footer>
           </div>
         </div>
       )}
 
-      {/* ═══ 씬 3: 풀스크린 테마 OX 전투 씬 ═══ */}
+      {/* ═══ 씬 3: 풀스크린 OX 전투 씬 ═══ */}
       {scene.kind === 'battle' && (
         <BossBattleView
           key={scene.config.battleKey}
@@ -1522,7 +1473,7 @@ function MapleFocusMapInner({
         />
       )}
 
-      {/* 풀스크린 1페이지 정리 */}
+      {/* 1페이지 정리 */}
       {showBigPicture && (
         <ChapterOverviewModal
           world={world}
@@ -1540,7 +1491,7 @@ function MapleFocusMapInner({
         />
       )}
 
-      {/* 아트 우선 전리품 도감 모달 */}
+      {/* 전리품 도감 모달 */}
       {showInventory && (
         <InventoryModal
           title={`${chapterNumber}장`}
@@ -1551,7 +1502,6 @@ function MapleFocusMapInner({
         />
       )}
 
-      {/* 부드러운 페이드아웃 → 페이드인 씬 전환 커튼 */}
       <div className={`mm-fade-curtain is-${fadeState}`} aria-hidden />
     </div>
   );

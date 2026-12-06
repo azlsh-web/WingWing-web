@@ -56,10 +56,16 @@ export function saveFieldPickup(pickupId: string): BattleProgress {
   return persist({ ...prev, collectedFieldIds: [...prev.collectedFieldIds, pickupId] });
 }
 
-export function saveBattleClear(battleKey: string, maxCombo: number, lootId?: string): BattleProgress {
+export function saveBattleClear(
+  battleKey: string,
+  maxCombo: number,
+  lootId?: string,
+  extraClearedKey?: string,
+): BattleProgress {
   const prev = loadBattleProgress();
   const clearedSet = new Set(prev.clearedKeys);
   clearedSet.add(battleKey);
+  if (extraClearedKey) clearedSet.add(extraClearedKey);
   const lootSet = new Set(prev.collectedLootIds);
   if (lootId) lootSet.add(lootId);
   return persist({

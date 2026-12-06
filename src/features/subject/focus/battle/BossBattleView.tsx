@@ -244,7 +244,7 @@ export function BossBattleView({
         <header className="fb-hud">
           <button type="button" className="fb-exit-btn" onClick={onClose}>
             <ArrowLeft size={16} aria-hidden />
-            <span>맵으로 나가기</span>
+            <span>맵으로</span>
           </button>
 
           <div className="fb-hud-center">
@@ -254,7 +254,7 @@ export function BossBattleView({
             <h2 className="fb-hud-title">{config.title}</h2>
           </div>
 
-          <span className="fb-remain-pill">{state.queue.length}문항 남음</span>
+          <span className="fb-remain-pill">남은 {state.queue.length}문제</span>
         </header>
 
         {/* 통합 게임 아레나: 보스 말풍선(문제 출제) + 보스 무대 + 타격 VFX + 크리티컬 양끝 OX 바닥 */}
@@ -301,7 +301,7 @@ export function BossBattleView({
                     {!state.feedback.fastAdvance && (
                       <div className="fb-bubble-actions">
                         <button type="button" className="fb-primary-btn" onClick={next}>
-                          다음 문항 <ArrowRight size={15} aria-hidden />
+                          다음 문제 <kbd className="fb-kbd">Space</kbd> <ArrowRight size={15} aria-hidden />
                         </button>
                       </div>
                     )}
@@ -512,10 +512,10 @@ export function BossBattleView({
 
                 <div className="fb-vn-controls">
                   <button type="button" className="fb-ghost-btn" onClick={restart}>
-                    <RotateCcw size={14} aria-hidden /> 다시 도전
+                    <RotateCcw size={14} aria-hidden /> 다른 문제로 다시 도전
                   </button>
                   <button type="button" className="fb-ghost-btn" onClick={onClose}>
-                    <ArrowLeft size={14} aria-hidden /> 맵으로 나가기
+                    <ArrowLeft size={14} aria-hidden /> 맵으로
                   </button>
                   {onNextNode && (
                     <button type="button" className="fb-primary-btn" onClick={onNextNode}>

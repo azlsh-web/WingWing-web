@@ -1,12 +1,13 @@
 /**
- * 고속 OX 인출 보스전 순수 상태 머신 + React 훅.
- * - 3지·5지선다 없이 순수 OX 빠른 인출에 집중.
- * - 정답(±2): 100 데미지 + 콤보 증가 + 빠른 자동 전환 가능(fastAdvance: true).
+ * 고속 OX 인출 전투 순수 상태 머신 + React 훅.
+ * - 매 전투 시작 및 재도전 시 후보 풀에서 최근 미출제 문항을 우선 순환·셔플 추출한다.
+ * - 정답(±2): 100 데미지 + 콤보 증가 + 빠른 자동 전환(fastAdvance: true).
  * - 애매한 정답(±1): 50 데미지 + 콤보 유지 + 뒤로 재삽입 + 빠른 전환.
- * - 가운데(0): 회피 + 콤보 유지 + 보스 힌트 대사(수동 넘김) + 뒤로 재삽입.
- * - 오답: 0 데미지 + 콤보 초기화 + 보스 도발 대사(수동 넘김) + 뒤로 재삽입.
+ * - 가운데(0): 방어 + 콤보 유지 + 보스 힌트 대사(수동 넘김) + 뒤로 재삽입.
+ * - 오답: 0 데미지 + 콤보 초기화 + 보스 반응 대사(수동 넘김) + 뒤로 재삽입.
  */
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { pickRotatedRound, recordAskedQuestionIds } from './questionPicker';
 import type { BattleQuestion, BattleSessionConfig, ConfidenceZone } from './types';
 
 export interface QueueItem {
@@ -24,7 +25,7 @@ export interface BattleFeedback {
   bossLine: string;
   explanation: string;
   question: BattleQuestion;
-  /** true면 짧은 타격 연출 후 자동으로 다음 OX로 바로 넘어감 (고속 인출 템포) */
+  /** true면 짧은 타격 연출 후 자동으로 다음 OX로 바로 넘어감 */
   fastAdvance: boolean;
   willRequeue: boolean;
 }
@@ -34,6 +35,7 @@ export type BattleStage = 'question' | 'feedback' | 'victory';
 export interface BattleState {
   stage: BattleStage;
   queue: QueueItem[];
+  roundQuestionIds: string[];
   bossHp: number;
   bossMaxHp: number;
   combo: number;
@@ -45,8 +47,21 @@ export interface BattleState {
 
 const OX_HP = 100;
 
-export function createInitialBattleState(config: BattleSessionConfig): BattleState {
-  const queue: QueueItem[] = config.questions.map((question) => ({
+export function createInitialBattleState(
+  config: BattleSessionConfig,
+): BattleState {
+  const defaultRoundSize = config.kind === 'chapter-boss' ? 10 : Math.min(config.questions.length, 6);
+  const roundSize = config.roundSize ?? defaultRoundSize;
+  const roundQuestions =
+    config.questions.length > 1
+      ? pickRotatedRound(config.questions, {
+          battleKey: config.battleKey,
+          roundSize,
+          record: false,
+        })
+      : [...config.questions];
+
+  const queue: QueueItem[] = roundQuestions.map((question) => ({
     question,
     remainingHp: OX_HP,
     maxHp: OX_HP,
@@ -56,6 +71,7 @@ export function createInitialBattleState(config: BattleSessionConfig): BattleSta
   return {
     stage: queue.length ? 'question' : 'victory',
     queue,
+    roundQuestionIds: roundQuestions.map((question) => question.id),
     bossHp: totalHp,
     bossMaxHp: Math.max(1, totalHp),
     combo: 0,
@@ -128,7 +144,7 @@ export function submitOxAnswer(state: BattleState, zone: ConfidenceZone): Battle
         kind,
         damage: rawDamage,
         comboAfter: nextCombo,
-        bossLine: isStrong ? q.bossTalk.panicOnHit : '적중! 양끝 크리티컬 구역에서 공격하면 한 번에 격파할 수 있어요.',
+        bossLine: isStrong ? q.bossTalk.panicOnHit : '적중! 양끝 크리티컬 구역에서 치면 한 방에 끝낼 수 있어.',
         explanation: q.explanation,
         question: q,
         fastAdvance: true,
@@ -167,6 +183,12 @@ export function advanceAfterFeedback(state: BattleState): BattleState {
 
 export function useBattleEngine(config: BattleSessionConfig) {
   const [state, setState] = useState<BattleState>(() => createInitialBattleState(config));
+  const { battleKey, questions } = config;
+  const { roundQuestionIds } = state;
+  useEffect(() => {
+    // 실제 화면에 열린 라운드만 기록한다.
+    if (questions.length > 1) recordAskedQuestionIds(battleKey, roundQuestionIds, questions.length);
+  }, [battleKey, roundQuestionIds, questions.length]);
   const answerOx = useCallback((zone: ConfidenceZone) => setState((s) => submitOxAnswer(s, zone)), []);
   const next = useCallback(() => setState((s) => advanceAfterFeedback(s)), []);
   const restart = useCallback(() => setState(createInitialBattleState(config)), [config]);

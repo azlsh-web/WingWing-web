@@ -124,8 +124,8 @@ export default function FocusMode({ snap, tree, units, urls, activeUnitId, comma
   const handleStudyNode = useCallback((nodeId: string) => {
     setBattleProgress(saveNodeStudied(nodeId));
   }, []);
-  const handleBattleVictory = useCallback((battleKey: string, maxCombo: number, lootId?: string) => {
-    setBattleProgress(saveBattleClear(battleKey, maxCombo, lootId));
+  const handleBattleVictory = useCallback((battleKey: string, maxCombo: number, lootId?: string, extraClearedKey?: string) => {
+    setBattleProgress(saveBattleClear(battleKey, maxCombo, lootId, extraClearedKey));
   }, []);
   const opener = useRef<HTMLElement | null>(null);
   const canvas = useRef<HTMLDivElement>(null);
