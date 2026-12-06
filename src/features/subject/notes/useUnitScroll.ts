@@ -10,14 +10,14 @@ function scrollerOf(el: HTMLElement): HTMLElement | null {
   return sc && getComputedStyle(sc).overflowY !== 'visible' ? sc : null;
 }
 
-export function useUnitScroll(root: RefObject<HTMLDivElement | null>, units: Unit[], onActiveUnit: (id: Id) => void, scrollCmd?: ScrollCommand | null, active = true) {
+export function useUnitScroll(root: RefObject<HTMLDivElement | null>, units: Unit[], onActiveUnit: (id: Id | null) => void, scrollCmd?: ScrollCommand | null, active = true) {
   // 화면 상단에 걸린 개념 Box를 "지금 보는 단원"으로 삼는다 (목차 표시 · 이어 읽기 · 문제 기본 범위)
   useEffect(() => {
     const el = root.current;
     if (!active || !el) return;
     const sc = scrollerOf(el);
     let frame = 0;
-    let lastId: Id | null = null;
+    let lastId: Id | null | undefined;
     const syncActive = () => {
       const boxRect = sc ? sc.getBoundingClientRect() : null;
       const viewTop = boxRect ? boxRect.top : 0;
@@ -29,7 +29,7 @@ export function useUnitScroll(root: RefObject<HTMLDivElement | null>, units: Uni
         return { id: n.dataset.unit ?? '', top: r.top, bottom: r.bottom };
       }).filter((b) => b.id && (b.bottom - b.top > 0 || b.top !== 0));
       const next = pickActiveUnit(boxes, viewTop, viewHeight, atTop);
-      if (next && next !== lastId) {
+      if (next !== lastId) {
         lastId = next;
         onActiveUnit(next);
       }

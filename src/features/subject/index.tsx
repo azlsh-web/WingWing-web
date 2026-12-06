@@ -145,7 +145,6 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const urls = useAssetUrls(target.subjectId);
   // 관리 화면 🪄에서 넣은 파일 처리가 아직 돌고 있으면 1열 아래에 진행 상황을 보여 준다
   const uploads = useUploads(target.subjectId).filter((j) => j.status === 'waiting' || j.status === 'reading' || j.status === 'saving');
-  // 문제집의 목차 이동은 개념의 스크롤 위치와 따로 기억한다.
   // 📒 필터: 계정(과목마다) → 이 브라우저 → 처음엔 셋 다 비어 있음 (사용자 2026-11-30)
   const remembered = (): WorkbookPick => toWorkbookPick(prefs?.workbook?.[target.subjectId]) ?? loadLocalPick(target.subjectId) ?? EMPTY_PICK;
   // 홈 바로가기로 오면 상태만 그 값으로, 비어 있는 문제집 · 유형은 전체로 채워 바로 보이게 한다
@@ -178,6 +177,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   }, []);
   useEffect(() => flushPick, [flushPick]);
   const [workbookScroll, setWorkbookScroll] = useState<ScrollCommand>(() => ({ unitId: target.nodeId ?? null, nonce: 0 }));
+  const jumpWorkbook = (unitId: Id | null) =>
+    setWorkbookScroll((previous) => ({ unitId, align: 'start', nonce: previous.nonce + 1 }));
   const [workbookUnitId, setWorkbookUnitId] = useState<Id | null>(null);
   const workbookPane = useRef<HTMLElement | null>(null);
   // 펜툴이 문제집 글에도 칠하려면 칸 자체가 필요하다 (ref는 바뀌어도 다시 그리지 않으니 state로도 둔다)
@@ -337,13 +338,13 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     if (focus) { closePanel('toc'); setFocusCmd((previous) => ({ id, nonce: previous.nonce + 1 })); return; }
     // 양옆이면 두 칸 다 그 단원으로 (사용자 2026-12-02)
     if (dual && side.kind === 'none') {
-      setWorkbookScroll((previous) => ({ unitId: id, align: 'start', nonce: previous.nonce + 1 }));
+      jumpWorkbook(id);
       jumpTo({ unitId: id });
       return;
     }
     if (viewingWorkbook) {
       if (side.kind === 'make') setSide(NONE);
-      setWorkbookScroll((previous) => ({ unitId: id, align: 'start', nonce: previous.nonce + 1 }));
+      jumpWorkbook(id);
       return;
     }
     if (workbookReview) setWorkbookReview({});
@@ -449,7 +450,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     notesSpot.current = conceptPane()?.scrollTop ?? null;
     leave();
     setWorkbookReview(null);
-    setWorkbookScroll((previous) => ({ unitId: null, nonce: previous.nonce + 1 }));
+    jumpWorkbook(activeUnit?.id ?? null);
     const pick = remembered();
     setNotes(pick); setFillBooks(false);
     // 고르지 않은 단계가 있으면(처음) 필터 패널을 바로 연다
@@ -466,6 +467,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
       return;
     }
     if (workbookReview) backToWorkbook();
+    if (workbookUnitId) jumpTo({ unitId: workbookUnitId });
     setConceptOn(true);
   };
   const toggleFocus = () => {
@@ -643,7 +645,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
           <div className="wbf-anchor">
             {filterOpen && notes && wbView && <div className="wbf-pop">
               <WorkbookFilter view={wbView} pick={notes} onPick={pickWorkbook} onMake={openMake}
-                onDone={() => { flushPick(); closePanel('filter'); setWorkbookScroll((previous) => ({ unitId: null, nonce: previous.nonce + 1 })); }} />
+                onDone={() => { flushPick(); closePanel('filter'); jumpWorkbook(twoUp ? activeUnit?.id ?? null : null); }} />
             </div>}
             {filterButton}
           </div>
