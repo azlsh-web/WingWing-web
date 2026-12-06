@@ -11,7 +11,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Pencil, Play, Plus } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { HomeScreenProps } from '../../app/contracts';
-import { clockNow, liveSession, subjectTerm, termKey, termLabel, termOfDate } from '../../core';
+import { clockNow, liveSession, subjectTerm, termKey, termLabel, termOfDate, type Term } from '../../core';
 import { useData, useSubjectCalendars, useSubjectSnapshot } from '../../data/DataProvider';
 import type { SubjectCalendar } from '../../types/schema';
 import { Button, Loading, Modal, Skel, SkelLines, useToast } from '../../ui';
@@ -19,8 +19,9 @@ import { tourSeen } from '../../ui/Tour';
 import { HOME_TOUR_KEY, HomeTour } from './HomeTour';
 import { SubjectCard } from './SubjectCard';
 import { SubjectForm } from './SubjectForm';
+import { TermForm } from './TermForm';
 import { hasTodo, scheduleText } from './labels';
-import { loadTermPick, saveTermPick, termList } from './term';
+import { loadAddedTerms, loadTermPick, saveAddedTerm, saveTermPick, termList } from './term';
 import './home.css';
 
 function useNow(ms: number) {
@@ -71,7 +72,9 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId }: HomeScre
   useEffect(() => { port.reportPresence({ view: '홈' }); }, [port]);
 
   // 학기: 처음엔 오늘이 속한 학기, 고른 학기는 이 브라우저에 기억
-  const terms = termList(subjectRows, now);
+  const [addingTerm, setAddingTerm] = useState(false);
+  const [addedTerms, setAddedTerms] = useState(loadAddedTerms);
+  const terms = termList(subjectRows, now, addedTerms);
   const [termPick, setTermPick] = useState<string | null>(loadTermPick);
   const picked = terms.findIndex((t) => termKey(t) === termPick);
   // 기억한 학기가 없거나 이제 넘길 수 없는 학기면 오늘 학기 (늘 들어 있다)
@@ -80,6 +83,12 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId }: HomeScre
   const older = terms[at + 1];
   const newer = at > 0 ? terms[at - 1] : undefined;
   const pickTerm = (key: string) => { setTermPick(key); saveTermPick(key); };
+  function addTerm(next: Term) {
+    saveAddedTerm(next);
+    setAddedTerms(loadAddedTerms());
+    pickTerm(termKey(next));
+    setAddingTerm(false);
+  }
 
   const inTerm = snapshots.filter((x) => termKey(subjectTerm(x.subject)) === termKey(term));
   // 고치는 건 내 과목뿐 — 남이 공개한 과목은 개발자 모드에서도 보기만 (서버도 404)
@@ -125,6 +134,7 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId }: HomeScre
         <button className="term-step" disabled={!older} onClick={() => older && pickTerm(termKey(older))} aria-label="앞 학기" title={older ? termLabel(older) : undefined}><ChevronLeft size={14} aria-hidden /></button>
         <span className="term-now" aria-live="polite">{termLabel(term)}</span>
         <button className="term-step" disabled={!newer} onClick={() => newer && pickTerm(termKey(newer))} aria-label="다음 학기" title={newer ? termLabel(newer) : undefined}><ChevronRight size={14} aria-hidden /></button>
+        <button className="term-step term-add" onClick={() => setAddingTerm(true)}><Plus size={14} aria-hidden />학기 추가</button>
       </nav>
 
       <main className="home-main">
@@ -194,6 +204,8 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId }: HomeScre
       </Modal>
 
       {touring && !pending && inTerm.length > 0 && <HomeTour onClose={() => setTouring(false)} canEdit={canEdit} />}
+
+      {addingTerm && <TermForm terms={terms} onAdd={addTerm} onClose={() => setAddingTerm(false)} />}
 
       {creating && (
         <SubjectForm defaultTerm={term} nextOrder={inTerm.length} onClose={() => setCreating(false)}

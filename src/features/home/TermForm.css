@@ -1,0 +1,3 @@
+.ui-modal:has(.term-form-fields) { max-width: min(24rem, 94vw); }
+.term-form-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.term-form-error { margin: var(--space-3) 0 0; color: var(--color-danger); font-size: var(--text-sm); }
