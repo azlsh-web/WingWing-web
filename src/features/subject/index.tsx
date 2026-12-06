@@ -539,7 +539,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
         </section>}
         {focus && <Suspense fallback={<FocusSkeleton />}>
           <FocusMode snap={snap} tree={scopeTree} units={readUnits} urls={urls} activeUnitId={locationUnitId ?? activeUnit?.id ?? null} command={focusCmd} celloColor={celloColor}
-            tocOpen={tocShown} onToc={() => setPanel(tocShown ? null : 'toc')} onPlace={setFocusUnitId} />
+            tocOpen={tocShown} onToc={() => setPanel(tocShown ? null : 'toc')} onPlace={setFocusUnitId} onExit={() => setFocus(false)} />
         </Suspense>}
         {/* 집중모드 목차는 마인드맵 위를 덮는다. 바깥을 누르면 닫힌다 */}
         {focus && tocShown && <div className="fm-toc-backdrop" aria-hidden />}

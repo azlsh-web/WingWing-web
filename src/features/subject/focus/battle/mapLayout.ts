@@ -9,6 +9,29 @@ import { canonicalNodeId } from './adapter';
 
 export type EdgeKind = 'causal' | 'compare' | 'branch' | 'zoom';
 export type RegionTone = 'blue' | 'teal' | 'amber' | 'purple' | 'green' | 'rose' | 'slate';
+export type BiomeMotif =
+  | 'evolution-timeline'
+  | 'gene-pool'
+  | 'speciation-split'
+  | 'geologic-strata'
+  | 'phylogeny-tree'
+  | 'origin-cells'
+  | 'kingdom-branch'
+  | 'animal-bodyplan'
+  | 'neuron-wave'
+  | 'brain-hub'
+  | 'sensory-fan'
+  | 'bci-link'
+  | 'respiratory-flow'
+  | 'circulation-loop';
+
+export function defaultMotifForChapter(chapterNumber: number): BiomeMotif {
+  if (chapterNumber === 8) return 'geologic-strata';
+  if (chapterNumber === 9) return 'origin-cells';
+  if (chapterNumber === 12) return 'neuron-wave';
+  if (chapterNumber === 13) return 'circulation-loop';
+  return 'evolution-timeline';
+}
 
 export interface MapRegion {
   id: string;
@@ -20,7 +43,7 @@ export interface MapRegion {
   w: number;
   h: number;
   /** 구역 배경에 깔리는 큰 그림 도식 모티프 */
-  motif: 'evolution-timeline' | 'gene-pool' | 'speciation-split' | 'geologic-strata' | 'phylogeny-tree' | 'origin-cells' | 'kingdom-branch' | 'animal-bodyplan' | 'neuron-wave' | 'brain-hub' | 'sensory-fan' | 'bci-link' | 'respiratory-flow' | 'circulation-loop';
+  motif: BiomeMotif;
 }
 
 export interface MapEdge {
@@ -64,6 +87,7 @@ export interface MapBoard {
   portalY: number;
   regionId: string;
   regionTitle: string;
+  motif: MapRegion['motif'];
   tone: RegionTone;
   /** 큰 그림에서 이 개념이 맡는 한 줄 역할 */
   macroRole: string;
@@ -704,16 +728,6 @@ const CHAPTER_BLUEPRINTS: Record<number, ChapterBlueprint> = {
   },
 };
 
-/** 점 (px, py)에서 선분 (x1,y1)-(x2,y2)까지의 최단 거리 */
-function distToSegment(px: number, py: number, x1: number, y1: number, x2: number, y2: number): number {
-  const dx = x2 - x1;
-  const dy = y2 - y1;
-  const lenSq = dx * dx + dy * dy;
-  if (lenSq === 0) return Math.hypot(px - x1, py - y1);
-  const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lenSq));
-  return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
-}
-
 /** 폴리라인 길이를 따라 ratio(0..1) 지점의 좌표 계산 */
 function pointAlongPolyline(points: [number, number][], ratio: number): [number, number] {
   if (points.length === 1) return points[0]!;
@@ -756,19 +770,10 @@ function computeOpenPortalPos(x: number, y: number, incidentAngles: number[], of
   return [Math.round(x + Math.cos(bestAngle) * offset), Math.round(y + Math.sin(bestAngle) * offset)];
 }
 
-/** 개념 섬 또는 바닥 통로 위면 보행 가능 */
+/** 오픈월드 필드 경계 안쪽이면 어디든 자유롭게 이동 가능 */
 export function isWalkable(world: TopDownWorld, x: number, y: number): boolean {
-  for (const pad of world.pads) {
-    if (Math.hypot(x - pad.x, y - pad.y) <= pad.r - 6) return true;
-  }
-  for (const edge of world.edges) {
-    for (let i = 0; i < edge.points.length - 1; i++) {
-      const a = edge.points[i]!;
-      const b = edge.points[i + 1]!;
-      if (distToSegment(x, y, a[0], a[1], b[0], b[1]) <= edge.width / 2 - 2) return true;
-    }
-  }
-  return false;
+  const margin = 60;
+  return x >= margin && x <= world.width - margin && y >= margin && y <= world.height - margin;
 }
 
 /** 특정 노드의 이전(들어오는) · 다음(나가는) · 대비 연결 관계 조회 — 큰 그림 맥락 바에 사용 */
@@ -901,6 +906,7 @@ function buildFallbackWorld(
       portalY: y - 34,
       regionId: regions[uIdx % Math.max(1, regions.length)]?.id ?? 'fb-reg-0',
       regionTitle: unitLabel,
+      motif: regions[uIdx % Math.max(1, regions.length)]?.motif ?? 'evolution-timeline',
       tone,
       macroRole: `${unitLabel} 핵심 개념`,
     });
@@ -1078,6 +1084,7 @@ export function buildTopDownWorld(
       portalY,
       regionId: region?.id ?? 'default',
       regionTitle: region?.title ?? unitLabel,
+      motif: region?.motif ?? 'evolution-timeline',
       tone,
       macroRole: slot?.macroRole ?? `${unitLabel} 핵심 개념`,
     });

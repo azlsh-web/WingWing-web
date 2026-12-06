@@ -21,7 +21,7 @@ import { QuizPanel } from './QuizPanel';
 import { canonicalNodeId, resolveChapterBossBattle, resolveNodeBattle } from './battle/adapter';
 import { BossBattleView } from './battle/BossBattleView';
 import { MapleFocusMap } from './battle/MapleFocusMap';
-import { loadBattleProgress, saveBattleClear, saveFieldPickup, saveNodeStudied } from './battle/storage';
+import { loadBattleProgress, saveBattleClear, saveNodeStudied } from './battle/storage';
 import type { BattleSessionConfig } from './battle/types';
 import type { FocusNode } from './types';
 import './focus.css';
@@ -44,7 +44,7 @@ function firstCollapsed(tree: TreeNode[], path: ReadonlySet<Id>, narrow: boolean
   return out;
 }
 
-export default function FocusMode({ snap, tree, units, urls, activeUnitId, command, celloColor, tocOpen, onToc, onPlace }: {
+export default function FocusMode({ snap, tree, units, urls, activeUnitId, command, celloColor, tocOpen, onToc, onPlace, onExit }: {
   snap: SubjectSnapshot;
   tree: TreeNode[];
   units: Unit[];
@@ -57,6 +57,8 @@ export default function FocusMode({ snap, tree, units, urls, activeUnitId, comma
   onToc: () => void;
   /** 보고 있는 단원 (목차가 그 줄을 켠다) */
   onPlace: (unitId: Id) => void;
+  /** 게임기 버튼으로 연 탑뷰 탐험 맵을 닫을 때 집중모드 자체도 종료 */
+  onExit?: () => void;
 }) {
   const built = useMemo(() => units.map((unit) => {
     const chapter = chapterOf(unit, snap.nodes, snap.subject.name, focusChapters);
@@ -110,12 +112,17 @@ export default function FocusMode({ snap, tree, units, urls, activeUnitId, comma
   const [battleProgress, setBattleProgress] = useState(() => loadBattleProgress());
   const [activeBattle, setActiveBattle] = useState<{ config: BattleSessionConfig; nextNodeId?: string } | null>(null);
   const clearedSet = useMemo(() => new Set(battleProgress.clearedKeys), [battleProgress.clearedKeys]);
-  const [mapleChapterId, setMapleChapterId] = useState<Id | null>(null);
+  // 게임기 버튼으로 진입 시 전용 챕터가 있으면 곧바로 탑뷰 탐험 맵을 띄운다
+  const [mapleChapterId, setMapleChapterId] = useState<Id | null>(() => {
+    if (talks.size === 0) return null;
+    if (activeUnitId) {
+      const hit = built.find((b) => b.unit.node.id === activeUnitId)?.chapter?.id;
+      if (hit && talks.has(hit)) return hit;
+    }
+    return [...talks.keys()][0] ?? null;
+  });
   const handleStudyNode = useCallback((nodeId: string) => {
     setBattleProgress(saveNodeStudied(nodeId));
-  }, []);
-  const handlePickupField = useCallback((pickupId: string) => {
-    setBattleProgress(saveFieldPickup(pickupId));
   }, []);
   const handleBattleVictory = useCallback((battleKey: string, maxCombo: number, lootId?: string) => {
     setBattleProgress(saveBattleClear(battleKey, maxCombo, lootId));
@@ -481,10 +488,13 @@ export default function FocusMode({ snap, tree, units, urls, activeUnitId, comma
               progress={battleProgress}
               chapters={allMapleChapters}
               onSwitchChapter={(id) => setMapleChapterId(id)}
+              onOpenTree={() => setMapleChapterId(null)}
               onStudyNode={handleStudyNode}
-              onPickupField={handlePickupField}
               onVictory={handleBattleVictory}
-              onClose={() => setMapleChapterId(null)}
+              onClose={() => {
+                setMapleChapterId(null);
+                onExit?.();
+              }}
             />
           );
         })()}

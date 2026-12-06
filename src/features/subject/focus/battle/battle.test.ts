@@ -9,7 +9,6 @@ import { canonicalNodeId, resolveNodeBattle } from './adapter';
 import { CHAPTER_BATTLE_PACKS } from './data';
 import { NODE_MAP_VISUALS } from './data/nodeProps';
 import { buildTopDownWorld, FINAL_NODE_ID, getNodeNeighbors, isWalkable, type UnitInput } from './mapLayout';
-import { buildLeaderboard, createPeerExplorers, stepPeerExplorers } from './social';
 import { advanceAfterFeedback, createInitialBattleState, submitOxAnswer } from './useBattleEngine';
 import type { BattleSessionConfig } from './types';
 
@@ -177,21 +176,12 @@ describe('전 챕터(7·8·9·12·13장) 유기적 비대칭 도식화 맵 생�
       }
       expect(visited.has(FINAL_NODE_ID), `final summit is disconnected in ch${num}`).toBe(true);
 
-      // 큰 그림 이웃 조회 및 동접/리더보드 생성
+      // 큰 그림 이웃 조회 및 구역 배경 모티프 매핑 확인
       const ctx = getNodeNeighbors(world, world.boards[0]!.nodeId);
       expect(ctx.connectedEdgeIds.size).toBeGreaterThan(0);
-      const peers = createPeerExplorers(world);
-      expect(peers.length).toBeGreaterThanOrEqual(4);
-      const moved = stepPeerExplorers(peers, world, 2);
-      expect(moved.length).toBe(peers.length);
-      const lb = buildLeaderboard(
-        world,
-        { studiedNodeIds: [world.boards[0]!.nodeId], clearedKeys: [], collectedLootIds: [], collectedFieldIds: [], bestComboByKey: {} },
-        moved,
-        '테스트 치탁',
-      );
-      expect(lb.myXp).toBe(30);
-      expect(lb.myRank).toBeGreaterThanOrEqual(1);
+      for (const b of world.boards) {
+        expect(b.motif.length).toBeGreaterThan(0);
+      }
     });
   }
 });
