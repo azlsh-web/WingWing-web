@@ -4,13 +4,14 @@
  * (Supabase가 Accept-Ranges 헤더를 브라우저에 보여 주지 않아 pdf.js 기본 방식은 파일 전체를 받는다 → 범위 요청을 우리가 한다)
  * 어느 과목이든 같은 규칙: 책 쪽 + pageOffset = PDF 쪽, 큰 원본은 fileParts 조각에서 그 쪽을 찾는다.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import { ExternalLink, X } from 'lucide-react';
 import type { Material } from '../../../types/schema';
 import { pageLabel } from '../../../core';
 import { useData } from '../../../data/DataProvider';
 import { Loading } from '../../../ui';
+import { pdfDecoderOptions } from '../pdfDecoders';
 
 /** 한 번에 그리는 최대 쪽 수 (출처가 넓게 잡혀도 창이 무거워지지 않게) */
 const MAX_PAGES = 8;
@@ -32,10 +33,10 @@ const docs = new Map<string, Promise<PDFDocumentProxy>>();
 async function openRanged(url: string): Promise<PDFDocumentProxy> {
   const m = await pdfjs();
   // blob:(mock)·data:는 이미 메모리에 있다
-  if (!/^https?:/i.test(url)) return m.getDocument({ url }).promise;
+  if (!/^https?:/i.test(url)) return m.getDocument({ url, ...pdfDecoderOptions }).promise;
   const head = await fetch(url, { method: 'HEAD' }).catch(() => null);
   const length = Number(head?.headers.get('content-length') ?? 0);
-  if (!head?.ok || !length) return m.getDocument({ url }).promise; // 길이를 모르면 예전처럼 통째로
+  if (!head?.ok || !length) return m.getDocument({ url, ...pdfDecoderOptions }).promise; // 길이를 모르면 예전처럼 통째로
 
   class Ranged extends m.PDFDataRangeTransport {
     requestDataRange(begin: number, end: number) {
@@ -47,7 +48,7 @@ async function openRanged(url: string): Promise<PDFDocumentProxy> {
         .catch((e: unknown) => console.error('[출처 쪽]', e));
     }
   }
-  return m.getDocument({ range: new Ranged(length, null), rangeChunkSize: CHUNK, disableAutoFetch: true, disableStream: true }).promise;
+  return m.getDocument({ range: new Ranged(length, null), rangeChunkSize: CHUNK, disableAutoFetch: true, disableStream: true, ...pdfDecoderOptions }).promise;
 }
 
 /** PDF 쪽 → (조각 순번, 조각 안 쪽) */
@@ -65,19 +66,44 @@ export function PageViewer({ target, onClose }: { target: PageTarget; onClose: (
   const through = Math.max(from, target.through ?? from);
   const shown = Array.from({ length: Math.min(MAX_PAGES, through - from + 1) }, (_, i) => from + i);
   const ref = useRef<HTMLDialogElement>(null);
+  const [original, setOriginal] = useState<{ url: string; from: number; material: Material }>();
+  const originalUrl = original?.material === material && original.from === from ? original.url : '';
+  const fileUrls = useRef(new Map<string, Promise<string>>());
+  const getFileUrl = useCallback((part = 0) => {
+    const urls = fileUrls.current;
+    const key = JSON.stringify([material.id, material.storagePath, part]);
+    const existing = urls.get(key);
+    if (existing) return existing;
+    const url = port.getMaterialFileUrl(material, part).then((value) => {
+      if (!value) throw new Error('원본 파일이 없어요');
+      return value;
+    }).catch((error: unknown) => {
+      urls.delete(key);
+      throw error;
+    });
+    urls.set(key, url);
+    return url;
+  }, [material, port]);
 
   useEffect(() => {
     const d = ref.current;
     if (d && !d.open) d.showModal();
   }, []);
 
-  // "원본 열기": 예전처럼 브라우저 PDF 화면으로 (조각 파일 전체를 받는다)
-  async function openOriginal() {
-    const pdfPage = from + (material.pageOffset ?? 0);
-    const { part, local } = locate(material, pdfPage);
-    const url = await port.getMaterialFileUrl(material, part);
-    if (url) window.open(`${url}#page=${local}`, '_blank', 'noopener');
-  }
+  useEffect(() => {
+    let alive = true;
+    const { part, local } = locate(material, from + (material.pageOffset ?? 0));
+    void getFileUrl(part).then((url) => {
+      const originalUrl = new URL(url);
+      // 서명은 유지하고 다운로드 지정만 빼야 PDF 뷰어가 해당 쪽을 열 수 있다.
+      if (originalUrl.protocol === 'https:' || originalUrl.protocol === 'http:') {
+        originalUrl.searchParams.delete('download');
+      }
+      originalUrl.hash = 'page=' + local;
+      if (alive) setOriginal({ url: originalUrl.href, from, material });
+    }).catch(() => { if (alive) setOriginal(undefined); });
+    return () => { alive = false; };
+  }, [material, from, getFileUrl]);
 
   const title = `${material.name.replace(/\.[a-z0-9]+$/i, '')} ${pageLabel(from, target.through)}`;
   return (
@@ -87,18 +113,17 @@ export function PageViewer({ target, onClose }: { target: PageTarget; onClose: (
         <strong>{title}</strong>
         {through - from + 1 > MAX_PAGES && <span className="muted">앞 {MAX_PAGES}쪽만</span>}
         <span className="pv-spacer" />
-        <button className="pv-btn" onClick={() => void openOriginal()} title="원본 파일을 새 창으로 열어요 (파일 전체를 받아요)"><ExternalLink size={15} aria-hidden /> 원본</button>
+        <button className="pv-btn" disabled={!originalUrl} onClick={() => window.open(originalUrl, '_blank', 'noopener')} title="원본 파일에서 해당 쪽 열기"><ExternalLink size={15} aria-hidden /> 원본</button>
         <button className="pv-btn" onClick={onClose} aria-label="닫기" title="닫기 (Esc)"><X size={16} aria-hidden /></button>
       </header>
       <div className="pv-pages">
-        {shown.map((page) => <PageCanvas key={page} material={material} page={page} />)}
+        {shown.map((page) => <PageCanvas key={page} material={material} page={page} getFileUrl={getFileUrl} />)}
       </div>
     </dialog>
   );
 }
 
-function PageCanvas({ material, page }: { material: Material; page: number }) {
-  const port = useData();
+function PageCanvas({ material, page, getFileUrl }: { material: Material; page: number; getFileUrl: (part?: number) => Promise<string> }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [state, setState] = useState<'loading' | 'done' | 'error'>('loading');
 
@@ -111,9 +136,7 @@ function PageCanvas({ material, page }: { material: Material; page: number }) {
       const key = `${material.id}:${part ?? 0}`;
       let doc = docs.get(key);
       if (!doc) {
-        const url = await port.getMaterialFileUrl(material, part);
-        if (!url) throw new Error('원본 파일이 없어요');
-        doc = openRanged(url);
+        doc = getFileUrl(part).then(openRanged);
         docs.set(key, doc);
         doc.catch(() => docs.delete(key));
       }
@@ -141,7 +164,7 @@ function PageCanvas({ material, page }: { material: Material; page: number }) {
       setState('error');
     });
     return () => { alive = false; task?.cancel(); };
-  }, [material, page, port]);
+  }, [material, page, getFileUrl]);
 
   return (
     <figure className={`pv-page ${state}`}>
