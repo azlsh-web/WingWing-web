@@ -123,11 +123,23 @@ describe('전 챕터(7·8·9·12·13장) 유기적 비대칭 도식화 맵 생�
       expect(world.edges.length).toBeGreaterThanOrEqual(expectedNodes);
       expect(world.pickups.length).toBeGreaterThanOrEqual(expectedNodes * 2);
 
-      // 스폰 지점과 모든 노드, 수집품 보행 가능 여부
+      // 스폰 지점·광장·게시판·몹 활동지·버섯 NPC·유기적 도로 중심 보행 가능 여부
       expect(isWalkable(world, world.spawnX, world.spawnY)).toBe(true);
       expect(isWalkable(world, 0, 0)).toBe(false);
+      expect(world.mushrooms.length).toBeGreaterThanOrEqual(2);
+      for (const m of world.mushrooms) {
+        expect(isWalkable(world, m.x, m.y), `mushroom ${m.id} must be walkable`).toBe(true);
+      }
+      for (const e of world.edges) {
+        expect(e.roadSamples.length).toBeGreaterThanOrEqual(10);
+        const mid = e.roadSamples[Math.floor(e.roadSamples.length / 2)]!;
+        expect(isWalkable(world, mid[0], mid[1]), `road midpoint on ${e.id} must be walkable`).toBe(true);
+      }
       for (const b of world.boards) {
         expect(isWalkable(world, b.x, b.y), `${b.nodeId} center must be walkable`).toBe(true);
+        expect(isWalkable(world, b.signX, b.signY), `${b.nodeId} sign must be walkable`).toBe(true);
+        expect(isWalkable(world, b.mobHomeX, b.mobHomeY), `${b.nodeId} mob home must be walkable`).toBe(true);
+        expect(Math.hypot(b.signX - b.mobHomeX, b.signY - b.mobHomeY)).toBeGreaterThanOrEqual(90);
         // 접두사 ID에서도 챕터 배틀 팩의 공식 OX와 몹이 정확히 매칭되는지 확인
         expect(b.nodeId).toBe(canonicalNodeId(b.rawNodeId));
         const cfg = resolveNodeBattle(b.node, num, []);

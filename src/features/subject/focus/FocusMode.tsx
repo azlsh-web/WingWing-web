@@ -488,7 +488,6 @@ export default function FocusMode({ snap, tree, units, urls, activeUnitId, comma
               progress={battleProgress}
               chapters={allMapleChapters}
               onSwitchChapter={(id) => setMapleChapterId(id)}
-              onOpenTree={() => setMapleChapterId(null)}
               onStudyNode={handleStudyNode}
               onVictory={handleBattleVictory}
               onClose={() => {

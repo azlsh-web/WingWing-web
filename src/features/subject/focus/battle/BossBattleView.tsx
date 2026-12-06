@@ -15,7 +15,7 @@ import './BossBattle.css';
 
 type CleanZone = -2 | 0 | 2;
 
-const GROUND_SPEED = 115;
+const GROUND_SPEED = 58;
 
 function posToCleanZone(posX: number): CleanZone {
   if (posX < 36) return -2;

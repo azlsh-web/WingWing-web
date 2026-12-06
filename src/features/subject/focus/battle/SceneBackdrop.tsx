@@ -81,39 +81,128 @@ const REGION_BIOME_TINT: Record<BiomeMotif, { fill: string; stroke: string; glow
   'circulation-loop': { fill: 'rgba(244, 63, 94, 0.12)', stroke: 'rgba(253, 164, 175, 0.20)', glow: 'rgba(244, 63, 94, 0.27)' },
 };
 
-/** 챕터 탑뷰 맵 전체에 깔리는 오픈월드 게임 지형 배경 SVG (격자·원형 발판·도식선 0%) */
+interface RoadTheme {
+  bank: string;
+  rim: string;
+  surface: string;
+  pebble: string;
+  foliageA: string;
+  foliageB: string;
+}
+
+const CHAPTER_ROAD_THEME: Record<number, RoadTheme> = {
+  7: {
+    bank: '#061a26',
+    rim: '#2d6a4f',
+    surface: '#c8a97e',
+    pebble: '#a6865c',
+    foliageA: '#1b4332',
+    foliageB: '#40916c',
+  },
+  8: {
+    bank: '#150f16',
+    rim: '#6b4c35',
+    surface: '#b9926b',
+    pebble: '#916c49',
+    foliageA: '#3f2e21',
+    foliageB: '#52796f',
+  },
+  9: {
+    bank: '#04141d',
+    rim: '#1f6f66',
+    surface: '#9db8ad',
+    pebble: '#78968b',
+    foliageA: '#134e4a',
+    foliageB: '#2dd4bf',
+  },
+  12: {
+    bank: '#070a1c',
+    rim: '#313d7a',
+    surface: '#93a6c8',
+    pebble: '#7185ac',
+    foliageA: '#1e1b4b',
+    foliageB: '#4f46e5',
+  },
+  13: {
+    bank: '#0c1522',
+    rim: '#5b3752',
+    surface: '#c7a49c',
+    pebble: '#a47e75',
+    foliageA: '#164e63',
+    foliageB: '#881337',
+  },
+};
+
+/** 자연스러운 유기적 광장(섬) 실루엣 SVG path (인위적인 원형 대신 물결치는 자연 지형) */
+function organicClearingPath(cx: number, cy: number, baseR: number, seed: number): string {
+  const pts: [number, number][] = [];
+  const count = 12;
+  for (let i = 0; i < count; i++) {
+    const ang = (i / count) * Math.PI * 2;
+    const wobble =
+      1 +
+      0.09 * Math.sin(ang * 3 + seed * 1.7) +
+      0.06 * Math.cos(ang * 5 - seed * 0.9);
+    const r = baseR * wobble;
+    pts.push([Math.round(cx + Math.cos(ang) * r), Math.round(cy + Math.sin(ang) * r)]);
+  }
+  const mid = (a: [number, number], b: [number, number]): [number, number] => [
+    Math.round((a[0] + b[0]) / 2),
+    Math.round((a[1] + b[1]) / 2),
+  ];
+  const firstMid = mid(pts[pts.length - 1]!, pts[0]!);
+  let d = `M ${firstMid[0]} ${firstMid[1]}`;
+  for (let i = 0; i < pts.length; i++) {
+    const curr = pts[i]!;
+    const next = pts[(i + 1) % pts.length]!;
+    const m = mid(curr, next);
+    d += ` Q ${curr[0]} ${curr[1]} ${m[0]} ${m[1]}`;
+  }
+  return `${d} Z`;
+}
+
+function samplesToSvgPath(samples: [number, number][]): string {
+  if (samples.length === 0) return '';
+  return samples.map(([x, y], i) => `${i === 0 ? 'M' : 'L'} ${x} ${y}`).join(' ');
+}
+
+/** 슈퍼마리오 63 감성의 유기적 게임 길·광장·자연 지형 배경 SVG (격자·도식선·원형 0%) */
 export function WorldMapBackdrop({ world }: { world: TopDownWorld }) {
   const pal = CHAPTER_WORLD_PALETTE[world.chapterNumber] ?? CHAPTER_WORLD_PALETTE[7]!;
+  const road = CHAPTER_ROAD_THEME[world.chapterNumber] ?? CHAPTER_ROAD_THEME[7]!;
   const w = world.width;
   const h = world.height;
 
-  // 챕터별 자연 지형 장식(바위·산호·꽃·포자·별빛)을 고정 시드로 흩뿌려 게임 필드 분위기 연출
-  const decoSeeds = Array.from({ length: 28 }, (_, i) => {
-    const rx = ((i * 293 + world.chapterNumber * 137) % 90 + 5) / 100;
-    const ry = ((i * 197 + world.chapterNumber * 89) % 88 + 6) / 100;
+  // 보행 가능한 길·광장과 정확히 일치하는 유기적 도로·광장 지형
+  const roadPaths = world.edges.map((e) => ({
+    id: e.id,
+    d: samplesToSvgPath(e.roadSamples),
+    width: e.width,
+    pebbles: [e.roadSamples[3], e.roadSamples[6], e.roadSamples[9]].filter(
+      (pt): pt is [number, number] => !!pt,
+    ),
+  }));
+
+  const clearingShapes = world.pads.map((p, idx) => ({
+    id: p.id,
+    outerD: organicClearingPath(p.x, p.y, p.r + 16, idx + world.chapterNumber),
+    rimD: organicClearingPath(p.x, p.y, p.r + 6, idx + world.chapterNumber),
+    innerD: organicClearingPath(p.x, p.y, p.r - 4, idx + world.chapterNumber),
+    cx: p.x,
+    cy: p.y,
+    isFinal: p.kind === 'final',
+  }));
+
+  // 길 바깥 자연 풍경(수풀·바위·산호·빛입자)
+  const scenery = Array.from({ length: 42 }, (_, i) => {
+    const rx = ((i * 293 + world.chapterNumber * 137) % 92 + 4) / 100;
+    const ry = ((i * 197 + world.chapterNumber * 89) % 90 + 5) / 100;
     return {
       x: Math.round(rx * w),
       y: Math.round(ry * h),
-      r: 3 + (i % 4) * 2.2,
+      r: 12 + (i % 4) * 7,
       kind: i % 3,
     };
-  });
-
-  // 인접한 개념들 사이를 인위적인 실선/점선/화살표 대신 땅에 은은히 스민 넓은 오솔길 빛으로만 연결
-  const organicTrailPaths = world.edges.map((e) => {
-    if (e.points.length === 3) {
-      const [p0, p1, p2] = e.points;
-      return `M ${p0![0]} ${p0![1]} Q ${p1![0]} ${p1![1]} ${p2![0]} ${p2![1]}`;
-    }
-    const [a, b] = e.points;
-    const mx = (a![0] + b![0]) / 2;
-    const my = (a![1] + b![1]) / 2;
-    const dx = b![0] - a![0];
-    const dy = b![1] - a![1];
-    // 직선 대신 자연스럽게 살짝 굽은 오솔길 곡선
-    const cx = mx - dy * 0.08;
-    const cy = my + dx * 0.08;
-    return `M ${a![0]} ${a![1]} Q ${cx} ${cy} ${b![0]} ${b![1]}`;
   });
 
   return (
@@ -132,10 +221,6 @@ export function WorldMapBackdrop({ world }: { world: TopDownWorld }) {
           <stop offset="100%" stopColor={pal.bgBot} />
         </linearGradient>
 
-        <filter id={`world-trail-blur-${world.chapterNumber}`} x="-10%" y="-10%" width="120%" height="120%">
-          <feGaussianBlur stdDeviation="16" />
-        </filter>
-
         {world.regions.map((reg) => {
           const tint = REGION_BIOME_TINT[reg.motif];
           return (
@@ -148,10 +233,10 @@ export function WorldMapBackdrop({ world }: { world: TopDownWorld }) {
         })}
       </defs>
 
-      {/* 기본 챕터 대지/해저/신경 공간 베이스 */}
+      {/* 1. 바다/숲/협곡/신경공간 외곽 대지 베이스 */}
       <rect x={0} y={0} width={w} height={h} fill={`url(#world-sky-${world.chapterNumber})`} />
 
-      {/* 각 개념 구역의 유기적 바이옴 지형 (경계선·원형 테두리 없이 자연스럽게 번짐) */}
+      {/* 2. 구역별 유기적 바이옴 분위기 빛 */}
       {world.regions.map((reg) => {
         const cx = reg.x + reg.w / 2;
         const cy = reg.y + reg.h / 2;
@@ -160,73 +245,68 @@ export function WorldMapBackdrop({ world }: { world: TopDownWorld }) {
             key={`biome-${reg.id}`}
             cx={cx}
             cy={cy}
-            rx={reg.w * 0.68}
-            ry={reg.h * 0.66}
+            rx={reg.w * 0.66}
+            ry={reg.h * 0.64}
             fill={`url(#biome-grad-${reg.id})`}
           />
         );
       })}
 
-      {/* 챕터 세계관별 거시 지형 물결/지층/해류 음영 */}
-      <g fill="none" stroke={pal.contour} strokeWidth={28} strokeLinecap="round" opacity={0.42}>
-        {world.chapterNumber === 7 && (
-          <>
-            <path d={`M-60 ${h * 0.28} Q ${w * 0.30} ${h * 0.14}, ${w * 0.62} ${h * 0.30} T ${w + 60} ${h * 0.22}`} />
-            <path d={`M-60 ${h * 0.72} Q ${w * 0.35} ${h * 0.58}, ${w * 0.68} ${h * 0.78} T ${w + 60} ${h * 0.68}`} />
-          </>
-        )}
-        {world.chapterNumber === 8 && (
-          <>
-            <path d={`M-60 ${h * 0.36} Q ${w * 0.45} ${h * 0.28}, ${w + 60} ${h * 0.38}`} />
-            <path d={`M-60 ${h * 0.68} Q ${w * 0.48} ${h * 0.76}, ${w + 60} ${h * 0.64}`} />
-          </>
-        )}
-        {world.chapterNumber === 9 && (
-          <>
-            <path d={`M-60 ${h * 0.32} C ${w * 0.32} ${h * 0.18}, ${w * 0.65} ${h * 0.44}, ${w + 60} ${h * 0.26}`} />
-            <path d={`M-60 ${h * 0.74} C ${w * 0.28} ${h * 0.86}, ${w * 0.68} ${h * 0.60}, ${w + 60} ${h * 0.78}`} />
-          </>
-        )}
-        {world.chapterNumber === 12 && (
-          <>
-            <path d={`M-60 ${h * 0.24} C ${w * 0.30} ${h * 0.08}, ${w * 0.58} ${h * 0.40}, ${w + 60} ${h * 0.20}`} />
-            <path d={`M-60 ${h * 0.66} C ${w * 0.32} ${h * 0.82}, ${w * 0.68} ${h * 0.50}, ${w + 60} ${h * 0.70}`} />
-          </>
-        )}
-        {world.chapterNumber === 13 && (
-          <>
-            <path d={`M-60 ${h * 0.26} C ${w * 0.28} ${h * 0.12}, ${w * 0.64} ${h * 0.38}, ${w + 60} ${h * 0.24}`} />
-            <path d={`M-60 ${h * 0.72} C ${w * 0.34} ${h * 0.86}, ${w * 0.66} ${h * 0.58}, ${w + 60} ${h * 0.74}`} />
-          </>
-        )}
-      </g>
-
-      {/* 실선·점선·화살표 없이 땅에 은은히 스민 자연 오솔길 빛 */}
-      <g
-        fill="none"
-        stroke="rgba(226, 232, 240, 0.08)"
-        strokeWidth={64}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        filter={`url(#world-trail-blur-${world.chapterNumber})`}
-      >
-        {organicTrailPaths.map((d, idx) => (
-          <path key={`trail-${idx}`} d={d} />
+      {/* 3. 외곽 자연 풍경 실루엣(수풀·바위·산호) */}
+      <g opacity={0.34}>
+        {scenery.map((s, idx) => (
+          <g key={`sc-${idx}`} transform={`translate(${s.x}, ${s.y})`}>
+            <circle cx={0} cy={0} r={s.r} fill={s.kind === 0 ? road.foliageA : road.foliageB} />
+            <circle cx={s.r * 0.48} cy={-s.r * 0.25} r={s.r * 0.68} fill={road.foliageB} opacity={0.75} />
+          </g>
         ))}
       </g>
 
-      {/* 필드 자연 소품(은은한 반딧불·기포·포자·바위 음영) */}
-      <g>
-        {decoSeeds.map((d, idx) => (
-          <circle
-            key={`deco-${idx}`}
-            cx={d.x}
-            cy={d.y}
-            r={d.r}
-            fill={d.kind === 0 ? pal.ambientA : d.kind === 1 ? pal.ambientB : pal.ambientC}
-            opacity={0.75}
+      {/* 4. 레이어 A: 길 & 광장 바깥 그림자·둑 */}
+      <g fill={road.bank} stroke={road.bank} strokeLinecap="round" strokeLinejoin="round">
+        {roadPaths.map((rp) => (
+          <path key={`bank-r-${rp.id}`} d={rp.d} fill="none" strokeWidth={rp.width + 26} />
+        ))}
+        {clearingShapes.map((cs) => (
+          <path key={`bank-c-${cs.id}`} d={cs.outerD} stroke="none" />
+        ))}
+      </g>
+
+      {/* 5. 레이어 B: 잔디·이끼·모래·산호 자연 가장자리 테두리 */}
+      <g fill={road.rim} stroke={road.rim} strokeLinecap="round" strokeLinejoin="round">
+        {roadPaths.map((rp) => (
+          <path key={`rim-r-${rp.id}`} d={rp.d} fill="none" strokeWidth={rp.width + 10} />
+        ))}
+        {clearingShapes.map((cs) => (
+          <path key={`rim-c-${cs.id}`} d={cs.rimD} stroke="none" />
+        ))}
+      </g>
+
+      {/* 6. 레이어 C: 실제로 걸어 다니는 따뜻한 흙길·돌길·광장 바닥 */}
+      <g fill={road.surface} stroke={road.surface} strokeLinecap="round" strokeLinejoin="round">
+        {roadPaths.map((rp) => (
+          <path key={`surf-r-${rp.id}`} d={rp.d} fill="none" strokeWidth={rp.width - 4} />
+        ))}
+        {clearingShapes.map((cs) => (
+          <path
+            key={`surf-c-${cs.id}`}
+            d={cs.innerD}
+            fill={cs.isFinal ? '#e4c580' : road.surface}
+            stroke="none"
           />
         ))}
+      </g>
+
+      {/* 7. 레이어 D: 길 위 소박한 디딤돌·잔돌 디테일 */}
+      <g fill={road.pebble} opacity={0.48}>
+        {roadPaths.map((rp) =>
+          rp.pebbles.map(([px, py], pi) => (
+            <g key={`peb-${rp.id}-${pi}`}>
+              <ellipse cx={px - 9} cy={py - 4} rx={8} ry={5} />
+              <ellipse cx={px + 10} cy={py + 6} rx={6.5} ry={4} />
+            </g>
+          )),
+        )}
       </g>
     </svg>
   );

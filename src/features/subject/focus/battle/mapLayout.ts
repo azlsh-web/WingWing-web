@@ -55,10 +55,12 @@ export interface MapEdge {
   label: string;
   /** 꺾임/곡선을 위한 경유 좌표 (없으면 직선) */
   via?: [number, number];
-  /** 보행 통로 폭 */
+  /** 보행 도로 폭 */
   width: number;
-  /** 시작→끝 폴리라인 점들 (렌더링·충돌·라벨 위치 공통 기준) */
+  /** 시작→끝 폴리라인 제어점 */
   points: [number, number][];
+  /** 유기적 굽은 도로 렌더링 및 실제 보행 충돌에 공통으로 쓰는 곡선 샘플 점들 */
+  roadSamples: [number, number][];
   /** 라벨 중앙 좌표 */
   labelX: number;
   labelY: number;
@@ -83,6 +85,12 @@ export interface MapBoard {
   orderNum: number;
   x: number;
   y: number;
+  /** 개념 나무 게시판 위치 (광장 한쪽에 정갈하게 배치) */
+  signX: number;
+  signY: number;
+  /** 돌아다니는 개념 몹의 활동 중심점 (게시판 반대쪽 열린 광장) */
+  mobHomeX: number;
+  mobHomeY: number;
   portalX: number;
   portalY: number;
   regionId: string;
@@ -91,6 +99,21 @@ export interface MapBoard {
   tone: RegionTone;
   /** 큰 그림에서 이 개념이 맡는 한 줄 역할 */
   macroRole: string;
+}
+
+/** 슈퍼마리오 63 스타일 길 안내 버섯 NPC */
+export interface MushroomNpc {
+  id: string;
+  regionId: string;
+  name: string;
+  capColor: string;
+  spotColor: string;
+  x: number;
+  y: number;
+  regionTitle: string;
+  greeting: string;
+  pathHint: string;
+  anchorNodeId: string;
 }
 
 export interface FieldPickup {
@@ -120,6 +143,7 @@ export interface TopDownWorld {
   pads: MapPad[];
   edges: MapEdge[];
   boards: MapBoard[];
+  mushrooms: MushroomNpc[];
   pickups: FieldPickup[];
   finalPortal: {
     id: string;
@@ -770,10 +794,116 @@ function computeOpenPortalPos(x: number, y: number, incidentAngles: number[], of
   return [Math.round(x + Math.cos(bestAngle) * offset), Math.round(y + Math.sin(bestAngle) * offset)];
 }
 
-/** 오픈월드 필드 경계 안쪽이면 어디든 자유롭게 이동 가능 */
+/** 점 (px, py)에서 선분 (x1,y1)-(x2,y2)까지의 최단 거리 */
+function distToSegment(px: number, py: number, x1: number, y1: number, x2: number, y2: number): number {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const lenSq = dx * dx + dy * dy;
+  if (lenSq === 0) return Math.hypot(px - x1, py - y1);
+  const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lenSq));
+  return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+}
+
+/** 2차 베지어 곡선을 따라 유기적으로 살짝 굽은 게임 도로 샘플 좌표를 생성 (렌더링·보행 충돌 공통 기준) */
+function sampleOrganicRoad(points: [number, number][], curveSign: number, steps = 12): [number, number][] {
+  if (points.length < 2) return points;
+  const a = points[0]!;
+  const b = points[points.length - 1]!;
+  let cx: number;
+  let cy: number;
+  if (points.length >= 3) {
+    cx = points[1]![0];
+    cy = points[1]![1];
+  } else {
+    const mx = (a[0] + b[0]) / 2;
+    const my = (a[1] + b[1]) / 2;
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const bend = 0.085 * curveSign;
+    cx = mx - dy * bend;
+    cy = my + dx * bend;
+  }
+  const out: [number, number][] = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const inv = 1 - t;
+    const x = inv * inv * a[0] + 2 * inv * t * cx + t * t * b[0];
+    const y = inv * inv * a[1] + 2 * inv * t * cy + t * t * b[1];
+    out.push([Math.round(x), Math.round(y)]);
+  }
+  return out;
+}
+
+/** 구역 톤별 버섯 NPC 모자 색 */
+const MUSHROOM_COLORS: Record<RegionTone, { cap: string; spot: string; label: string }> = {
+  blue: { cap: '#38bdf8', spot: '#f0f9ff', label: '하늘 버섯' },
+  teal: { cap: '#2dd4bf', spot: '#f0fdfa', label: '민트 버섯' },
+  amber: { cap: '#f59e0b', spot: '#fefce8', label: '호박 버섯' },
+  purple: { cap: '#a855f7', spot: '#faf5ff', label: '보라 버섯' },
+  green: { cap: '#4ade80', spot: '#f0fdf4', label: '이끼 버섯' },
+  rose: { cap: '#fb7185', spot: '#fff1f2', label: '산호 버섯' },
+  slate: { cap: '#94a3b8', spot: '#f8fafc', label: '바위 버섯' },
+};
+
+/** 구역 시작 광장에 슈퍼마리오 63 스타일 길 안내 버섯 NPC를 자동 배치 */
+function buildMushroomsForWorld(
+  regions: MapRegion[],
+  boards: MapBoard[],
+  edges: MapEdge[],
+): MushroomNpc[] {
+  const out: MushroomNpc[] = [];
+  const usedRegions = new Set<string>();
+
+  for (const reg of regions) {
+    if (usedRegions.has(reg.id)) continue;
+    const firstBoard = boards.find((b) => b.regionId === reg.id);
+    if (!firstBoard) continue;
+    usedRegions.add(reg.id);
+
+    const regBoards = boards.filter((b) => b.regionId === reg.id);
+    const outLabels = edges
+      .filter((e) => regBoards.some((rb) => rb.nodeId === e.fromId))
+      .map((e) => e.label)
+      .slice(0, 3);
+
+    const pal = MUSHROOM_COLORS[reg.tone];
+    const cleanFirst = firstBoard.node.title.replace(/\\/g, '');
+
+    out.push({
+      id: `mushroom-${reg.id}`,
+      regionId: reg.id,
+      name: `${pal.label} 안내원`,
+      capColor: pal.cap,
+      spotColor: pal.spot,
+      x: Math.round(firstBoard.x - 66),
+      y: Math.round(firstBoard.y + 44),
+      regionTitle: reg.title,
+      greeting: `안녕! 여기는 ‘${reg.title}’ 구역이야. ${reg.subtitle}.`,
+      pathHint: outLabels.length > 0
+        ? `앞으로 난 길을 따라가면 ${outLabels.map((l) => `‘${l}’`).join(' → ')} 흐름으로 이어져! 먼저 ‘${cleanFirst}’ 나무 게시판을 읽고 주변을 돌아다니는 몹을 OX로 처치해 봐.`
+        : `길을 따라가며 나무 게시판으로 개념을 알아보고, 주변을 돌아다니는 몹을 OX로 처치해 전리품을 모아 봐!`,
+      anchorNodeId: firstBoard.nodeId,
+    });
+  }
+
+  return out;
+}
+
+/** 유기적으로 연결된 개념 광장 또는 굽은 게임 길 위에서만 보행 가능 (바다·절벽 이탈 방지) */
 export function isWalkable(world: TopDownWorld, x: number, y: number): boolean {
-  const margin = 60;
-  return x >= margin && x <= world.width - margin && y >= margin && y <= world.height - margin;
+  for (const pad of world.pads) {
+    if (Math.hypot(x - pad.x, y - pad.y) <= pad.r) return true;
+  }
+  for (const edge of world.edges) {
+    const samples = edge.roadSamples;
+    const halfW = edge.width / 2;
+    for (let i = 0; i < samples.length - 1; i++) {
+      const a = samples[i]!;
+      const b = samples[i + 1]!;
+      if (distToSegment(x, y, a[0], a[1], b[0], b[1]) <= halfW) return true;
+    }
+  }
+  return false;
 }
 
 /** 특정 노드의 이전(들어오는) · 다음(나가는) · 대비 연결 관계 조회 — 큰 그림 맥락 바에 사용 */
@@ -893,7 +1023,7 @@ function buildFallbackWorld(
     const cid = canonicalNodeId(node.id);
     coords.set(cid, [x, y]);
     const tone = tones[uIdx % tones.length]!;
-    pads.push({ id: `pad-${cid}`, x, y, r: 90, kind: 'node', tone });
+    pads.push({ id: `pad-${cid}`, x, y, r: 112, kind: 'node', tone });
     boards.push({
       nodeId: cid,
       rawNodeId: node.id,
@@ -902,8 +1032,12 @@ function buildFallbackWorld(
       orderNum: i + 1,
       x,
       y,
-      portalX: x + 64,
-      portalY: y - 34,
+      signX: x - 52,
+      signY: y - 40,
+      mobHomeX: x + 52,
+      mobHomeY: y + 18,
+      portalX: x + 52,
+      portalY: y + 18,
       regionId: regions[uIdx % Math.max(1, regions.length)]?.id ?? 'fb-reg-0',
       regionTitle: unitLabel,
       motif: regions[uIdx % Math.max(1, regions.length)]?.motif ?? 'evolution-timeline',
@@ -916,15 +1050,17 @@ function buildFallbackWorld(
     const a = boards[i]!;
     const b = boards[i + 1]!;
     const pts: [number, number][] = [[a.x, a.y], [b.x, b.y]];
-    const [lx, ly] = pointAlongPolyline(pts, 0.5);
+    const roadSamples = sampleOrganicRoad(pts, i % 2 === 0 ? 1 : -1);
+    const [lx, ly] = pointAlongPolyline(roadSamples, 0.5);
     edges.push({
       id: `edge-${a.nodeId}-${b.nodeId}`,
       fromId: a.nodeId,
       toId: b.nodeId,
       kind: 'causal',
       label: a.node.next ? stripMd(a.node.next).slice(0, 18) : '다음 개념으로',
-      width: 50,
+      width: 78,
       points: pts,
+      roadSamples,
       labelX: lx,
       labelY: ly,
     });
@@ -960,23 +1096,26 @@ function buildFallbackWorld(
   const last = boards.at(-1);
   const finalX = last ? Math.min(width - 170, last.x + 280) : width - 220;
   const finalY = last ? last.y : height / 2;
-  pads.push({ id: 'pad-final', x: finalX, y: finalY, r: 112, kind: 'final', tone: 'amber' });
+  pads.push({ id: 'pad-final', x: finalX, y: finalY, r: 136, kind: 'final', tone: 'amber' });
   if (last) {
     const pts: [number, number][] = [[last.x, last.y], [finalX, finalY]];
-    const [lx, ly] = pointAlongPolyline(pts, 0.5);
+    const roadSamples = sampleOrganicRoad(pts, 1);
+    const [lx, ly] = pointAlongPolyline(roadSamples, 0.5);
     edges.push({
       id: `edge-${last.nodeId}-final`,
       fromId: last.nodeId,
       toId: FINAL_NODE_ID,
       kind: 'zoom',
       label: `${chapterNumber}장 총결산`,
-      width: 54,
+      width: 82,
       points: pts,
+      roadSamples,
       labelX: lx,
       labelY: ly,
     });
   }
 
+  const mushrooms = buildMushroomsForWorld(regions, boards, edges);
   const first = boards[0];
   return {
     chapterNumber,
@@ -984,11 +1123,12 @@ function buildFallbackWorld(
     width,
     height,
     spawnX: first ? first.x : 220,
-    spawnY: first ? first.y + 52 : 260,
+    spawnY: first ? first.y + 38 : 260,
     regions,
     pads,
     edges,
     boards,
+    mushrooms,
     pickups,
     finalPortal: {
       id: FINAL_NODE_ID,
@@ -1035,16 +1175,17 @@ export function buildTopDownWorld(
   };
 
   const edges: MapEdge[] = [];
-  for (const spec of bp.edges) {
+  bp.edges.forEach((spec, eIdx) => {
     const fromPt = coordOf.get(spec.from);
     const toPt = coordOf.get(spec.to);
-    if (!fromPt || !toPt) continue;
+    if (!fromPt || !toPt) return;
     const points: [number, number][] = spec.via ? [fromPt, spec.via, toPt] : [fromPt, toPt];
-    const p1 = points[1]!;
-    const pPrev = points[points.length - 2]!;
+    const roadSamples = sampleOrganicRoad(points, eIdx % 2 === 0 ? 1 : -1);
+    const p1 = roadSamples[1] ?? points[1]!;
+    const pPrev = roadSamples[roadSamples.length - 2] ?? points[points.length - 2]!;
     addAngle(spec.from, Math.atan2(p1[1] - fromPt[1], p1[0] - fromPt[0]));
     addAngle(spec.to, Math.atan2(pPrev[1] - toPt[1], pPrev[0] - toPt[0]));
-    const [labelX, labelY] = pointAlongPolyline(points, 0.5);
+    const [labelX, labelY] = pointAlongPolyline(roadSamples, 0.5);
     edges.push({
       id: `edge-${spec.from}-${spec.to}`,
       fromId: spec.from,
@@ -1052,12 +1193,13 @@ export function buildTopDownWorld(
       kind: spec.kind,
       label: spec.label,
       via: spec.via,
-      width: spec.kind === 'zoom' ? 58 : spec.kind === 'causal' ? 50 : 46,
+      width: spec.kind === 'zoom' ? 86 : spec.kind === 'causal' ? 80 : 76,
       points,
+      roadSamples,
       labelX,
       labelY,
     });
-  }
+  });
 
   const pads: MapPad[] = [];
   const boards: MapBoard[] = [];
@@ -1069,9 +1211,15 @@ export function buildTopDownWorld(
     const y = slot?.y ?? 260 + Math.floor(idx / 5) * 340;
     const region = slot ? regionById.get(slot.regionId) : bp.regions[0];
     const tone: RegionTone = region?.tone ?? 'blue';
-    const [portalX, portalY] = computeOpenPortalPos(x, y, anglesByNode.get(cid) ?? [], 66);
+    const [portalX, portalY] = computeOpenPortalPos(x, y, anglesByNode.get(cid) ?? [], 62);
 
-    pads.push({ id: `pad-${cid}`, x, y, r: 90, kind: 'node', tone });
+    // 나무 게시판은 광장 왼쪽 위 포켓, 돌아다니는 몹은 오른쪽 열린 광장에 떨어뜨려 겹침 방지
+    const signX = Math.round(x - 50);
+    const signY = Math.round(y - 38);
+    const mobHomeX = Math.round(x + 54);
+    const mobHomeY = Math.round(y + 12);
+
+    pads.push({ id: `pad-${cid}`, x, y, r: 112, kind: 'node', tone });
     boards.push({
       nodeId: cid,
       rawNodeId: node.id,
@@ -1080,6 +1228,10 @@ export function buildTopDownWorld(
       orderNum: idx + 1,
       x,
       y,
+      signX,
+      signY,
+      mobHomeX,
+      mobHomeY,
       portalX,
       portalY,
       regionId: region?.id ?? 'default',
@@ -1094,7 +1246,7 @@ export function buildTopDownWorld(
     id: 'pad-final',
     x: bp.finalPortal.x,
     y: bp.finalPortal.y,
-    r: 112,
+    r: 136,
     kind: 'final',
     tone: 'amber',
   });
@@ -1199,6 +1351,7 @@ export function buildTopDownWorld(
     });
   }
 
+  const mushrooms = buildMushroomsForWorld(bp.regions, boards, edges);
   const first = boards[0];
   return {
     chapterNumber,
@@ -1206,11 +1359,12 @@ export function buildTopDownWorld(
     width: bp.width,
     height: bp.height,
     spawnX: first ? first.x : 230,
-    spawnY: first ? first.y + 54 : 300,
+    spawnY: first ? first.y + 38 : 300,
     regions: bp.regions,
     pads,
     edges,
     boards,
+    mushrooms,
     pickups,
     finalPortal: {
       id: FINAL_NODE_ID,

@@ -2,7 +2,7 @@
  * 「1페이지 정리」 — 챕터 전체의 인과·대비·분기·줌인 큰 그림을 겹침 없는 반응형 도식과
  * 전리품(개념) 카드로 한눈에 보여 주고, 클릭 시 그 개념의 공간으로 바로 들어가거나 맵 위치로 이동한다.
  */
-import { ArrowRight, Check, Compass, MapPin, Sparkles, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Compass, MapPin, Sparkles } from 'lucide-react';
 import { CHAPTER_BATTLE_PACKS } from './data';
 import { NODE_MAP_VISUALS } from './data/nodeProps';
 import { defaultMotifForChapter, type MapRegion, type TopDownWorld } from './mapLayout';
@@ -339,40 +339,43 @@ export function ChapterOverviewModal({
   const totalCleared = world.boards.filter((b) => clearedSet.has(`node:${b.nodeId}`)).length;
 
   return (
-    <div className="mm-ov-backdrop" role="dialog" aria-modal="true" aria-label={`${world.chapterNumber}장 1페이지 정리`} onClick={onClose}>
-      <div className="mm-ov-shell" onClick={(e) => e.stopPropagation()}>
+    <div className="mm-ov-backdrop" role="dialog" aria-modal="true" aria-label={`${world.chapterNumber}장 1페이지 정리`}>
+      <div className="mm-ov-shell">
         <div className="mm-ov-hero">
           <EncounterBackdrop
             chapterNumber={world.chapterNumber}
             motif={defaultMotifForChapter(world.chapterNumber)}
             mood="study"
           />
-          <header className="mm-ov-head">
-            <div className="mm-ov-head-copy">
-              <span className="mm-ov-kicker">
-                <Compass size={13} aria-hidden /> 1페이지 정리 · 획득 {totalCleared}/{world.boards.length}
-              </span>
-              <h3>{world.chapterNumber}장 · {world.chapterTitle}</h3>
-              {spec && <p className="mm-ov-headline">{spec.headline}</p>}
-            </div>
-            <button type="button" className="fb-close" onClick={onClose} aria-label="1페이지 정리 닫기">
-              <X size={18} aria-hidden />
-            </button>
-          </header>
+          <div className="mm-ov-hero-inner">
+            <header className="mm-ov-head">
+              <button type="button" className="fb-exit-btn" onClick={onClose}>
+                <ArrowLeft size={16} aria-hidden /> 맵으로 나가기
+              </button>
+              <div className="mm-ov-head-copy">
+                <span className="mm-ov-kicker">
+                  <Compass size={14} aria-hidden /> 1페이지 정리 · 도감 획득 {totalCleared}/{world.boards.length}
+                </span>
+                <h3>{world.chapterNumber}장 · {world.chapterTitle}</h3>
+                {spec && <p className="mm-ov-headline">{spec.headline}</p>}
+              </div>
+            </header>
 
-          {spec && (
-            <div className="mm-ov-spine" aria-label="챕터 전체 흐름">
-              {spec.spine.map((step, idx) => (
-                <div key={step} className="mm-ov-spine-item">
-                  <span>{step}</span>
-                  {idx < spec.spine.length - 1 && <ArrowRight size={13} className="mm-ov-spine-arr" aria-hidden />}
-                </div>
-              ))}
-            </div>
-          )}
+            {spec && (
+              <div className="mm-ov-spine" aria-label="챕터 전체 흐름">
+                {spec.spine.map((step, idx) => (
+                  <div key={step} className="mm-ov-spine-item">
+                    <span>{step}</span>
+                    {idx < spec.spine.length - 1 && <ArrowRight size={14} className="mm-ov-spine-arr" aria-hidden />}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
 
         <div className="mm-ov-body">
+          <div className="mm-ov-content">
           {spec && (
             <div className="mm-ov-phases">
               {spec.phases.map((ph, pIdx) => (
@@ -466,6 +469,7 @@ export function ChapterOverviewModal({
               ))}
             </div>
           )}
+          </div>
         </div>
       </div>
     </div>
