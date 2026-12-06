@@ -66,7 +66,7 @@ export function Workbook({ snap, units, title, me, books, pick, urls, active, sc
   urls: Map<string, string>;
   active: boolean;
   scrollCmd: ScrollCommand;
-  onActiveUnit: (id: Id) => void;
+  onActiveUnit: (id: Id | null) => void;
   onLook: (unitId: Id, blockId: Id) => void;
   onOpenFilter: () => void;
 }) {
@@ -91,10 +91,12 @@ export function Workbook({ snap, units, title, me, books, pick, urls, active, sc
   // 목차에서 고른 자리가 안 그려졌으면 가까운 보이는 단원으로 옮긴다
   const jumpCmd = useMemo(() => {
     if (!scrollCmd.unitId || scrollCmd.blockId) return scrollCmd;
+    // 처음 필터를 고르는 동안에는 문제가 보일 때까지 열려던 단원을 기억한다.
+    if (!shownUnits.length) return null;
     const ids = new Set(shownUnits.map(({ node }) => node.id));
     return { ...scrollCmd, unitId: workbookJumpTarget(snap.nodes, units, ids, scrollCmd.unitId) };
   }, [scrollCmd, snap.nodes, units, shownUnits]);
-  useUnitScroll(root, units, onActiveUnit, jumpCmd, active);
+  useUnitScroll(root, shownUnits, onActiveUnit, jumpCmd, active);
 
   return (
     <div className="read wb" ref={root}>

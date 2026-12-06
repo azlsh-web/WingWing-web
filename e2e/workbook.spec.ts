@@ -18,6 +18,40 @@ const workbook = (page: Page) => page.getByRole('region', { name: '문제집', e
 /** 문제집을 켜면 개념과 양옆으로 열린다(2026-12-02) — 개념을 꺼 문제집만 본다 */
 const conceptOff = (page: Page) => page.getByRole('navigation', { name: '학습 도구' }).getByRole('button', { name: '개념', exact: true }).click();
 
+test('한쪽만 보다가 다른 쪽을 열면 읽던 단원에 맞춰 열린다', async ({ page }) => {
+  await openSubject(page);
+  const concept = page.locator('main[data-tour="read"]');
+  const list = workbook(page);
+  const openWorkbook = page.getByRole('button', { name: '문제집', exact: true });
+  const menu = page.getByRole('button', { name: '목차', exact: true });
+  const toc = page.getByRole('navigation', { name: '목차', exact: true });
+  const remote = { name: '2.2.3 원격 저장소: push와 pull', exact: true } as const;
+  const linux = { name: '1.1.1 리눅스와 오픈소스', exact: true } as const;
+
+  await menu.click();
+  await toc.getByRole('button', remote).click();
+  await expect(concept.getByRole('heading', remote)).toBeInViewport();
+  await openWorkbook.click();
+  await pickAllIfAsked(page);
+  await expect(list.getByRole('heading', remote)).toBeInViewport();
+  await expect(concept.getByRole('heading', remote)).toBeInViewport();
+
+  await conceptOff(page);
+  await menu.click();
+  await toc.getByRole('button', linux).click();
+  await expect(list.getByRole('heading', linux)).toBeInViewport();
+  await conceptOff(page);
+  await expect(concept.getByRole('heading', linux)).toBeInViewport();
+  await expect(list.getByRole('heading', linux)).toBeInViewport();
+
+  await openWorkbook.click();
+  await menu.click();
+  await toc.getByRole('button', remote).click();
+  await expect(concept.getByRole('heading', remote)).toBeInViewport();
+  await openWorkbook.click();
+  await expect(list.getByRole('heading', remote)).toBeInViewport();
+});
+
 test('문제집 목차에서 장이나 단원을 고르면 목차가 닫히고 문제집은 유지된다', async ({ page }) => {
   await openSubject(page);
   const concept = page.locator('main[data-tour="read"]');
