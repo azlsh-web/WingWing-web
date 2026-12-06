@@ -9,7 +9,7 @@ export function Chitak({ text, next }: { text: string; next?: { label: string; o
       <div className="fm-chitak-bubble">
         <Zap className="fm-chitak-bolt" size={16} aria-hidden />
         {/* 가리기를 켜면 말 속 핵심어도 가린다 — 답이 새지 않게 */}
-        <p><FocusText text={text} /></p>
+        <div className="fm-chitak-msg"><FocusText text={text} /></div>
         {next && <button type="button" className="fm-next" onClick={next.onClick}>{next.label} <ArrowRight size={15} aria-hidden /></button>}
       </div>
     </div>

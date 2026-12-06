@@ -1,6 +1,6 @@
 /** 개념 노드 하나: 브릿지 → 제목 · 문제 → 모양(layout) → 함정 → 비유 */
 import { memo, useState, type MouseEvent, type ReactNode } from 'react';
-import { ArrowDown, Lightbulb, PawPrint, TriangleAlert } from 'lucide-react';
+import { ArrowDown, Check, Lightbulb, PawPrint, Swords, TriangleAlert } from 'lucide-react';
 import { Markdown } from '../../../ui';
 import { Blank, FocusText } from './blank';
 import { TRAP_SEP, type Tally } from './build';
@@ -98,7 +98,7 @@ function Body({ node, resolve, step, onStep }: { node: FocusNode; resolve: Resol
   }
 }
 
-export const FocusCard = memo(function FocusCard({ node, urls, myTraps, current, count, o, peek, x, onOpen, step, onStep }: {
+export const FocusCard = memo(function FocusCard({ node, urls, myTraps, current, count, o, peek, x, onOpen, step, onStep, battle }: {
   node: FocusNode;
   urls: Map<string, string>;
   /** 내가 틀린 선지의 해설 (TRAP_SEP로 이은 글 — 같은 값이면 다시 그리지 않게) */
@@ -109,6 +109,8 @@ export const FocusCard = memo(function FocusCard({ node, urls, myTraps, current,
   /** 지금 스텝 (-1 = 다른 노드) */
   step: number;
   onStep: (id: string, i: number) => void;
+  /** 치탁 개념 소보스전 진입 정보 (선택) */
+  battle?: { cleared: boolean; onStart: () => void };
 } & Tally) {
   const resolve = (key: string) => urls.get(key);
   const pick = node.stepTalks ? (i: number) => onStep(node.id, i) : undefined;
@@ -121,6 +123,11 @@ export const FocusCard = memo(function FocusCard({ node, urls, myTraps, current,
       <header className="fm-card-head">
         <h3><Cue text={node.title} /></h3>
         {node.out && <span className="fm-out" role="img" title={node.out} aria-label={node.out}>⊘</span>}
+        {battle && (
+          <button type="button" className={`fm-battle-btn${battle.cleared ? ' is-cleared' : ''}`} onClick={battle.onStart} aria-label={battle.cleared ? 'OX 대결 완료 · 다시 도전' : 'OX 대결 도전'}>
+            {battle.cleared ? <><Check size={13} aria-hidden /> 완료</> : <><Swords size={13} aria-hidden /> OX 대결</>}
+          </button>
+        )}
         <QuizButton id={node.id} count={count} o={o} peek={peek} x={x} onOpen={onOpen} />
       </header>
       {node.summary && <div className="fm-summary"><FocusText text={node.summary} resolve={resolve} /></div>}

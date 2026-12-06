@@ -126,7 +126,7 @@
 .fm-chitak > img { border-radius: 50%; }
 .fm-chitak-bubble { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); min-width: 0; padding: var(--space-2) var(--space-3); border-left: 3px solid var(--chitak-bolt); border-radius: var(--space-1) var(--radius-lg) var(--radius-lg) var(--space-1); background: var(--chitak-bg); color: var(--chitak-text); }
 .fm-chitak-bolt { flex: none; color: var(--chitak-bolt); fill: currentColor; }
-.fm-chitak-bubble p { flex: 1 1 0; min-width: 0; margin: 0; word-break: keep-all; overflow-wrap: anywhere; }
+.fm-chitak-bubble .fm-chitak-msg, .fm-chitak-bubble p { flex: 1 1 0; min-width: 0; margin: 0; word-break: keep-all; overflow-wrap: anywhere; }
 .fm-chitak-bubble strong, .fm-chitak .fm-blank { color: var(--chitak-bolt); }
 .fm-next { display: inline-flex; flex: none; align-items: center; gap: var(--space-1); min-height: 36px; margin-left: auto; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-pill); background: var(--chitak-bolt); color: var(--chitak-bolt-ink); font: inherit; font-size: var(--text-sm); font-weight: 700; cursor: pointer; }
 .fm-next:hover { filter: brightness(1.08); }
@@ -149,7 +149,7 @@ button.fm-item-no, .fm-trap-no { align-self: start; padding: 0; border: 0; backg
 .fm-dock > img { align-self: center; border-radius: 50%; }
 .fm-dock-talk { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2); align-content: center; align-self: center; min-height: 5em; max-height: 34vh; max-width: 900px; overflow-y: auto; font-size: calc(var(--text-sm) * var(--text-scale, 1)); line-height: 1.6; }
 .fm-dock-talk > svg { margin-top: var(--space-1); }
-.fm-dock-talk p { margin: 0; word-break: keep-all; overflow-wrap: anywhere; }
+.fm-dock-talk .fm-dock-msg, .fm-dock-talk p { margin: 0; word-break: keep-all; overflow-wrap: anywhere; }
 .fm-dock-talk strong, .fm-dock .fm-blank { color: var(--chitak-bolt); }
 .fm-dock .fm-blank strong { color: inherit; }
 .fm-dock-talk .fm-dock-bridge { margin-top: var(--space-1); opacity: 0.8; }

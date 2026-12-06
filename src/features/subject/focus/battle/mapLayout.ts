@@ -1,0 +1,1217 @@
+/**
+ * 생명과학 전 챕터(7·8·9·12·13장) 유기적 비대칭 도식화 탑뷰 월드 레이아웃.
+ * - 기계적 대칭(일직선/방사형 바퀴)을 쓰지 않고, "전교 1등의 도식화 필기 노트"처럼
+ *   실제 개념 간 인과(→)·대비(↔)·분기(├)·줌인(↓) 관계를 2D 좌표와 바닥 관계 라벨로 설계한다.
+ * - 각 구역 프레임, 관계 화살표, 자동 빈각도 포탈 배치, 폴리라인 보행 판정, 이웃 관계 조회를 제공한다.
+ */
+import type { FocusNode } from '../types';
+import { canonicalNodeId } from './adapter';
+
+export type EdgeKind = 'causal' | 'compare' | 'branch' | 'zoom';
+export type RegionTone = 'blue' | 'teal' | 'amber' | 'purple' | 'green' | 'rose' | 'slate';
+
+export interface MapRegion {
+  id: string;
+  title: string;
+  subtitle: string;
+  tone: RegionTone;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** 구역 배경에 깔리는 큰 그림 도식 모티프 */
+  motif: 'evolution-timeline' | 'gene-pool' | 'speciation-split' | 'geologic-strata' | 'phylogeny-tree' | 'origin-cells' | 'kingdom-branch' | 'animal-bodyplan' | 'neuron-wave' | 'brain-hub' | 'sensory-fan' | 'bci-link' | 'respiratory-flow' | 'circulation-loop';
+}
+
+export interface MapEdge {
+  id: string;
+  fromId: string;
+  toId: string;
+  kind: EdgeKind;
+  /** 바닥 통로 위에 표시되는 "왜 이 개념으로 이어지는지" 관계 라벨 */
+  label: string;
+  /** 꺾임/곡선을 위한 경유 좌표 (없으면 직선) */
+  via?: [number, number];
+  /** 보행 통로 폭 */
+  width: number;
+  /** 시작→끝 폴리라인 점들 (렌더링·충돌·라벨 위치 공통 기준) */
+  points: [number, number][];
+  /** 라벨 중앙 좌표 */
+  labelX: number;
+  labelY: number;
+}
+
+export interface MapPad {
+  id: string;
+  x: number;
+  y: number;
+  r: number;
+  kind: 'node' | 'final';
+  tone: RegionTone;
+}
+
+export interface MapBoard {
+  /** 정규화된 챕터 개념 ID (예: '7-fixed-world') — 레이아웃·몹·도감·배틀 키 공통 기준 */
+  nodeId: string;
+  /** buildChapterUnit이 생성한 원본 FocusNode ID (예: 'unitUuid:7-fixed-world') — quizMap 조회용 */
+  rawNodeId: string;
+  node: FocusNode;
+  unitLabel: string;
+  orderNum: number;
+  x: number;
+  y: number;
+  portalX: number;
+  portalY: number;
+  regionId: string;
+  regionTitle: string;
+  tone: RegionTone;
+  /** 큰 그림에서 이 개념이 맡는 한 줄 역할 */
+  macroRole: string;
+}
+
+export interface FieldPickup {
+  id: string;
+  nodeId: string;
+  nodeTitle: string;
+  unitLabel: string;
+  x: number;
+  y: number;
+  emoji: string;
+  name: string;
+  /** 시험 범위 내 상세 설명 (원본 항목의 핵심 내용 그대로) */
+  hint: string;
+  /** 관련 시험 함정 1줄 (있을 때) */
+  trap?: string;
+  xp: number;
+}
+
+export interface TopDownWorld {
+  chapterNumber: number;
+  chapterTitle: string;
+  width: number;
+  height: number;
+  spawnX: number;
+  spawnY: number;
+  regions: MapRegion[];
+  pads: MapPad[];
+  edges: MapEdge[];
+  boards: MapBoard[];
+  pickups: FieldPickup[];
+  finalPortal: {
+    id: string;
+    x: number;
+    y: number;
+    chapterNumber: number;
+    chapterTitle: string;
+    title: string;
+  };
+}
+
+export interface UnitInput {
+  unitId: string;
+  unitLabel: string;
+  nodes: FocusNode[];
+}
+
+interface NodeSlot {
+  x: number;
+  y: number;
+  regionId: string;
+  macroRole: string;
+}
+
+interface EdgeSpec {
+  from: string;
+  to: string;
+  kind: EdgeKind;
+  label: string;
+  via?: [number, number];
+  /** 보행 가능한 주 통로가 아닌 보조 대비선이면 false (기본 true) */
+  walkable?: boolean;
+}
+
+interface ChapterBlueprint {
+  width: number;
+  height: number;
+  regions: MapRegion[];
+  nodes: Record<string, NodeSlot>;
+  edges: EdgeSpec[];
+  finalPortal: { x: number; y: number; title: string };
+}
+
+export const FINAL_NODE_ID = '__FINAL__';
+const PICKUP_EMOJIS = ['💎', '📜', '🧪', '🪶', '🧭', '🧬', '⚖️', '🌟', '🔬', '⚡'];
+
+function stripMd(text: string): string {
+  return text.replace(/\\([\\`*_~|<>[\]$=#])/g, '$1').replace(/[*=`]/g, '').trim();
+}
+
+/** 챕터별 유기적 비대칭 도식 블루프린트 (7·8·9·12·13장) */
+const CHAPTER_BLUEPRINTS: Record<number, ChapterBlueprint> = {
+  // ═══════════════════════════════════════════════════════════════
+  // 7장: 진화 사상과 소진화 (21개 노드)
+  // ═══════════════════════════════════════════════════════════════
+  7: {
+    width: 2540,
+    height: 1860,
+    regions: [
+      {
+        id: 'ch7-p1',
+        title: '진화 사상의 발전',
+        subtitle: '고정된 자연 → 관찰 단서 → 지질시간·비글호 → 자연선택 → 계통수 · 현대적 종합론 · 진화 증거',
+        tone: 'blue',
+        x: 70,
+        y: 55,
+        w: 2390,
+        h: 690,
+        motif: 'evolution-timeline',
+      },
+      {
+        id: 'ch7-p2a',
+        title: '개체군 변이와 하디–바인베르그 평형',
+        subtitle: '개체군 줌인 → 변이 ↔ 원천 → 유전자 풀·빈도(N vs 2N) → p²+2pq+q²=1 → 평형 5조건',
+        tone: 'teal',
+        x: 70,
+        y: 830,
+        w: 1290,
+        h: 950,
+        motif: 'gene-pool',
+      },
+      {
+        id: 'ch7-p2b',
+        title: '평형을 깨는 요인과 변이 유지',
+        subtitle: '돌연변이·확산 / 유전적 부동 / 자연선택 3양식 / 성선택·근친교배 → 변이 유지',
+        tone: 'purple',
+        x: 1390,
+        y: 830,
+        w: 1090,
+        h: 950,
+        motif: 'phylogeny-tree',
+      },
+    ],
+    nodes: {
+      '7-fixed-world': { x: 230, y: 260, regionId: 'ch7-p1', macroRole: '출발점: 변하지 않는 고정 위계와 과학 혁명의 균열' },
+      '7-early-evidence': { x: 580, y: 205, regionId: 'ch7-p1', macroRole: '대륙 분포·흔적기관·지층 화석으로 고정설 흔들기' },
+      '7-early-theories': { x: 940, y: 265, regionId: 'ch7-p1', macroRole: '라마르크 변화 가설 vs 허튼·라이엘의 긴 지질 시간' },
+      '7-beagle': { x: 1300, y: 205, regionId: 'ch7-p1', macroRole: '남미 화석·대륙 친연성·갈라파고스 섬별 고립 검증' },
+      '7-darwin-selection': { x: 1660, y: 265, regionId: 'ch7-p1', macroRole: '핵심 원리: 기존 유전변이 → 생존·번식 차이 → 개체군 진화' },
+      '7-tree-of-life': { x: 2120, y: 195, regionId: 'ch7-p1', macroRole: '선택 축적이 만드는 공통조상과 계통수 분기' },
+      '7-synthesis': { x: 1340, y: 585, regionId: 'ch7-p1', macroRole: '개체군 유전학 관문: 다윈 자연선택 + 멘델 유전학 통합' },
+      '7-evidence-observations': { x: 1830, y: 500, regionId: 'ch7-p1', macroRole: '관찰·화석·분포 증거: DDT 저항성·시조새·역사생물지리' },
+      '7-evidence-homology': { x: 2240, y: 605, regionId: 'ch7-p1', macroRole: '상동성 증거: 상동뼈·초기 배아·시토크롬 c 서열' },
+
+      '7-microevolution': { x: 255, y: 1015, regionId: 'ch7-p2a', macroRole: '개체군 줌인: 세대 간 대립유전자 빈도 변화 기준' },
+      '7-variation-form': { x: 605, y: 970, regionId: 'ch7-p2a', macroRole: '진화의 재료 ①: 정량적(연속) vs 정성적(불연속·다형성)' },
+      '7-variation-source': { x: 605, y: 1295, regionId: 'ch7-p2a', macroRole: '진화의 재료 ②: 돌연변이(생성) vs 교차·재조합(조합 변경)' },
+      '7-frequency': { x: 945, y: 1125, regionId: 'ch7-p2a', macroRole: '정량화 ①: 유전자 풀 · 개체 분모 N vs 사본 분모 2N' },
+      '7-hardy-weinberg-matrix': { x: 945, y: 1470, regionId: 'ch7-p2a', macroRole: '정량화 ②: 무작위 교배 기준 모형 p² + 2pq + q² = 1' },
+      '7-equilibrium': { x: 1255, y: 1585, regionId: 'ch7-p2a', macroRole: '평형 기준선: 5가지 가정과 관측≠예상 이탈 판정' },
+
+      '7-mechanisms': { x: 1555, y: 1230, regionId: 'ch7-p2b', macroRole: '소진화 허브: 평형 5조건이 깨질 때 작동하는 5요인' },
+      '7-origin-and-flow': { x: 1945, y: 950, regionId: 'ch7-p2b', macroRole: '분기 ① 생성·유입: 돌연변이 vs 유전자 확산' },
+      '7-drift': { x: 2235, y: 1135, regionId: 'ch7-p2b', macroRole: '분기 ② 우연 표본: 병목 효과 vs 창시자 효과' },
+      '7-selection-patterns': { x: 2010, y: 1365, regionId: 'ch7-p2b', macroRole: '분기 ③ 적응도: 방향성 · 안정화 · 분단성 선택' },
+      '7-mating': { x: 1645, y: 1610, regionId: 'ch7-p2b', macroRole: '분기 ④ 비무작위 짝: 성선택 · 근친교배(동형↑)' },
+      '7-maintained-variation': { x: 2025, y: 1685, regionId: 'ch7-p2b', macroRole: '마무리 기작: 2배체성·평형다형성·중립변이로 변이 유지' },
+    },
+    edges: [
+      { from: '7-fixed-world', to: '7-early-evidence', kind: 'causal', label: '관찰 단서로 균열' },
+      { from: '7-early-evidence', to: '7-early-theories', kind: 'causal', label: '라마르크 vs 지질시간' },
+      { from: '7-early-theories', to: '7-beagle', kind: 'causal', label: '긴 지질 시간 제공' },
+      { from: '7-beagle', to: '7-darwin-selection', kind: 'causal', label: '관찰 → 자연선택 추론' },
+      { from: '7-darwin-selection', to: '7-tree-of-life', kind: 'branch', label: '선택 축적 → 계통 분기' },
+      { from: '7-darwin-selection', to: '7-synthesis', kind: 'branch', label: '+ 멘델 유전학 합류' },
+      { from: '7-synthesis', to: '7-evidence-observations', kind: 'branch', label: '관찰·화석·분포 증거' },
+      { from: '7-synthesis', to: '7-evidence-homology', kind: 'branch', label: '뼈·배아·분자 상동성', via: [1790, 650] },
+      { from: '7-evidence-observations', to: '7-evidence-homology', kind: 'compare', label: '외부 증거 ↔ 내부 상동' },
+      { from: '7-synthesis', to: '7-microevolution', kind: 'zoom', label: '개체군 하나로 줌인 🔬', via: [770, 790] },
+      { from: '7-microevolution', to: '7-variation-form', kind: 'causal', label: '빈도 변화의 재료: 변이' },
+      { from: '7-variation-form', to: '7-variation-source', kind: 'compare', label: '표현형 형태 ↔ 유전 원천' },
+      { from: '7-variation-source', to: '7-frequency', kind: 'causal', label: '변이를 숫자로 (N vs 2N)' },
+      { from: '7-frequency', to: '7-hardy-weinberg-matrix', kind: 'causal', label: '배우자 조합 p²:2pq:q²' },
+      { from: '7-hardy-weinberg-matrix', to: '7-equilibrium', kind: 'causal', label: '평형 5조건 · 이탈 판정' },
+      { from: '7-equilibrium', to: '7-mechanisms', kind: 'causal', label: '평형 5조건 이탈 시' },
+      { from: '7-mechanisms', to: '7-origin-and-flow', kind: 'branch', label: '① 생성(돌연변이)·유입(확산)' },
+      { from: '7-mechanisms', to: '7-drift', kind: 'branch', label: '② 우연한 표본: 부동' },
+      { from: '7-mechanisms', to: '7-selection-patterns', kind: 'branch', label: '③ 적응도: 선택 3양식' },
+      { from: '7-mechanisms', to: '7-mating', kind: 'branch', label: '④ 비무작위: 성선택·근친' },
+      { from: '7-mating', to: '7-maintained-variation', kind: 'zoom', label: '드러난 열성 → 변이 유지' },
+      { from: '7-selection-patterns', to: '7-maintained-variation', kind: 'compare', label: '이형접합 이점 ↔ 선택' },
+      { from: '7-selection-patterns', to: FINAL_NODE_ID, kind: 'zoom', label: '7장 총결산' },
+      { from: '7-maintained-variation', to: FINAL_NODE_ID, kind: 'causal', label: '최종 관문' },
+    ],
+    finalPortal: { x: 2345, y: 1500, title: '다윈-하디 대군주' },
+  },
+
+  // ═══════════════════════════════════════════════════════════════
+  // 8장: 종분화와 대진화 (20개 노드)
+  // ═══════════════════════════════════════════════════════════════
+  8: {
+    width: 2540,
+    height: 1820,
+    regions: [
+      {
+        id: 'ch8-p1',
+        title: '8.1 종분화 · 하나의 유전자 풀이 둘로 갈라지는 과정',
+        subtitle: '종 개념 3기준 → 지역 아종 → 수정란 경계(접합 전 5관문 ↔ 접합 후 3실패) → 지리 무대(이소/동소·배수성)',
+        tone: 'teal',
+        x: 70,
+        y: 55,
+        w: 2400,
+        h: 615,
+        motif: 'speciation-split',
+      },
+      {
+        id: 'ch8-p2',
+        title: '8.2 고생물학과 대진화 · 지질 시간 위의 생물사',
+        subtitle: '화석 → 상대/절대 연대 → 판 이동 → 수렴진화 ↔ 말 분기 · 점진/단속 · 적응방산/대멸종 → Evo-Devo',
+        tone: 'amber',
+        x: 70,
+        y: 745,
+        w: 1510,
+        h: 1010,
+        motif: 'geologic-strata',
+      },
+      {
+        id: 'ch8-p3',
+        title: '8.3 생물의 분류와 계통 · 진화사의 지도',
+        subtitle: '진화사 재건 vs 분류학 → 린네 이명법·계급 / 형태·행동형질 → 분자계통학·세 영역 → 8장 결전',
+        tone: 'purple',
+        x: 1620,
+        y: 745,
+        w: 850,
+        h: 1010,
+        motif: 'phylogeny-tree',
+      },
+    ],
+    nodes: {
+      '8-species-concepts': { x: 235, y: 345, regionId: 'ch8-p1', macroRole: '출발점: 형태·생물학적(생식 격리)·계통발생적 세 종 기준' },
+      '8-subspecies': { x: 585, y: 345, regionId: 'ch8-p1', macroRole: '전환점: 교배가 남은 아종에서 생식적 격리(종분화)로' },
+      '8-isolation-overview': { x: 960, y: 345, regionId: 'ch8-p1', macroRole: '경계선: 수정란 형성 전(접합 전) vs 후(접합 후) RIM' },
+      '8-prezygotic': { x: 1355, y: 195, regionId: 'ch8-p1', macroRole: '격리 ①: 생태·시간·행동·기계·배우자 다섯 관문' },
+      '8-postzygotic': { x: 1355, y: 505, regionId: 'ch8-p1', macroRole: '격리 ②: 잡종 생존불능·불임(노새)·F₂ 붕괴' },
+      '8-geography': { x: 1795, y: 300, regionId: 'ch8-p1', macroRole: '공간 무대: 파나마 이소적(장벽 O) vs 사과파리 동소적(장벽 X)' },
+      '8-polyploidy': { x: 2225, y: 465, regionId: 'ch8-p1', macroRole: '즉각 동소 격리: 4배체(2벌)×2배체(1벌) → 3배체 불임' },
+
+      '8-fossils': { x: 255, y: 960, regionId: 'ch8-p2', macroRole: '과거의 창: 화석 보존 조건과 직접 관찰 vs 간접 추론' },
+      '8-geological-time': { x: 625, y: 870, regionId: 'ch8-p2', macroRole: '시간축 ①: 지층 순서 상대 연대와 4대 지질시대 흐름' },
+      '8-half-life': { x: 625, y: 1200, regionId: 'ch8-p2', macroRole: '시간축 ②: 방사성 동위원소 반감기 절대 연대 계산' },
+      '8-plate-tectonics': { x: 1020, y: 880, regionId: 'ch8-p2', macroRole: '지구 무대 변화: 판게아 분열 → 해류·기후·생물 분포 이동' },
+      '8-convergence': { x: 1405, y: 920, regionId: 'ch8-p2', macroRole: '판정 기준: 먼 계통의 독립 적응(수렴·상사) vs 공통 기원(상동)' },
+      '8-horse': { x: 1005, y: 1255, regionId: 'ch8-p2', macroRole: '대진화 형태: 단선이 아닌 말의 가지치기 분기 진화' },
+      '8-tempo': { x: 625, y: 1545, regionId: 'ch8-p2', macroRole: '대진화 속도: 점진주의 완만 변화 ↔ 단속평형 정체·급변' },
+      '8-diversity': { x: 1055, y: 1600, regionId: 'ch8-p2', macroRole: '대진화 변동: 5대 대멸종(감소) → 빈 적응대 → 적응방산(회복)' },
+      '8-evo-devo': { x: 1435, y: 1485, regionId: 'ch8-p2', macroRole: '형태 급변 열쇠: 호미오·Hox 전사인자 발현 위치·시기 변화' },
+
+      '8-systematics': { x: 1835, y: 970, regionId: 'ch8-p3', macroRole: '계통생물학 허브: 진화사 재건(계통수) ↔ 분류학(동정·명명·배열)' },
+      '8-linnaeus': { x: 2265, y: 925, regionId: 'ch8-p3', macroRole: '분류 체계: 이명법(속명+종소명)과 영역→종 포함 계급' },
+      '8-characters': { x: 1845, y: 1320, regionId: 'ch8-p3', macroRole: '계통 단서 ①: 형태형질(화석) ↔ 행동형질(나무개구리 울음)' },
+      '8-molecular-phylogeny': { x: 2255, y: 1330, regionId: 'ch8-p3', macroRole: '계통 단서 ②: PCR·rRNA 서열 정렬 → 세균·고세균·진핵 세 영역' },
+    },
+    edges: [
+      { from: '8-species-concepts', to: '8-subspecies', kind: 'causal', label: '지역 분화 → 아종·종분화' },
+      { from: '8-subspecies', to: '8-isolation-overview', kind: 'causal', label: '유전자 풀 끊는 RIM' },
+      { from: '8-isolation-overview', to: '8-prezygotic', kind: 'branch', label: '수정란 전 차단 (5관문)' },
+      { from: '8-isolation-overview', to: '8-postzygotic', kind: 'branch', label: '수정란 후 저하 (3실패)' },
+      { from: '8-prezygotic', to: '8-postzygotic', kind: 'compare', label: '접합 전 ↔ 접합 후' },
+      { from: '8-prezygotic', to: '8-geography', kind: 'causal', label: '격리의 지리적 무대' },
+      { from: '8-postzygotic', to: '8-geography', kind: 'causal', label: '재접촉 시 격리 확인' },
+      { from: '8-geography', to: '8-polyploidy', kind: 'zoom', label: '장벽 없는 즉각 격리' },
+      { from: '8-geography', to: '8-fossils', kind: 'zoom', label: '긴 지질 시간으로 줌아웃 ⏳', via: [1040, 695] },
+      { from: '8-fossils', to: '8-geological-time', kind: 'branch', label: '지층 순서: 상대 연대' },
+      { from: '8-fossils', to: '8-half-life', kind: 'branch', label: '반감기: 절대 연대' },
+      { from: '8-geological-time', to: '8-half-life', kind: 'compare', label: '선후 관계 ↔ 절대 연수' },
+      { from: '8-geological-time', to: '8-plate-tectonics', kind: 'causal', label: '시대별 대륙 이동' },
+      { from: '8-plate-tectonics', to: '8-convergence', kind: 'causal', label: '유사 환경 → 독립 적응' },
+      { from: '8-geological-time', to: '8-horse', kind: 'branch', label: '계통의 분기 양상' },
+      { from: '8-horse', to: '8-tempo', kind: 'compare', label: '변화 속도: 점진 ↔ 단속' },
+      { from: '8-tempo', to: '8-diversity', kind: 'causal', label: '대멸종 → 빈 지위 → 방산' },
+      { from: '8-horse', to: '8-diversity', kind: 'causal', label: '멸종과 분화의 큰 흐름' },
+      { from: '8-diversity', to: '8-evo-devo', kind: 'zoom', label: '체형 급변의 Hox 조절' },
+      { from: '8-convergence', to: '8-systematics', kind: 'zoom', label: '상동 단서로 계통 재건 🌳' },
+      { from: '8-evo-devo', to: '8-characters', kind: 'causal', label: '발생·형태·행동 형질' },
+      { from: '8-systematics', to: '8-linnaeus', kind: 'branch', label: '동정·명명·분류계급' },
+      { from: '8-systematics', to: '8-characters', kind: 'branch', label: '형태·행동 형질 비교' },
+      { from: '8-characters', to: '8-molecular-phylogeny', kind: 'causal', label: '서열 정렬 → 세 영역' },
+      { from: '8-molecular-phylogeny', to: FINAL_NODE_ID, kind: 'zoom', label: '8장 종합 결전' },
+    ],
+    finalPortal: { x: 2150, y: 1625, title: '판게아 계통수룡' },
+  },
+
+  // ═══════════════════════════════════════════════════════════════
+  // 9장: 생물다양성: 원핵생물과 진핵생물 (36개 노드 — 생명의 거대 계통수!)
+  // ═══════════════════════════════════════════════════════════════
+  9: {
+    width: 3420,
+    height: 2440,
+    regions: [
+      {
+        id: 'ch9-r1',
+        title: '9.1 생명의 기원 · 분자 → 세포 → O₂ → 공생 진핵',
+        subtitle: '원시 유기분자 → 막·리보자임 → H₂O 광합성(O₂) → 막 함입 + 세포내공생(미토콘드리아·엽록체)',
+        tone: 'amber',
+        x: 65,
+        y: 55,
+        w: 1320,
+        h: 415,
+        motif: 'origin-cells',
+      },
+      {
+        id: 'ch9-r2',
+        title: '9.2 원핵생물과 바이러스 · 세 영역과 비세포 경계',
+        subtitle: '원핵 구조·세 영역 → 영양 2×2 · 진정세균(독소/항생제) ↔ 고세균 ↔ 영역 밖 바이러스(항바이러스)',
+        tone: 'blue',
+        x: 1430,
+        y: 55,
+        w: 1670,
+        h: 620,
+        motif: 'phylogeny-tree',
+      },
+      {
+        id: 'ch9-r3',
+        title: '9.3 원생생물 · 식물·균류·동물로 뻗는 진핵 허브',
+        subtitle: '원생생물 특수 소기관 → 유굴·피하낭·이형편모 ↔ 원시색소체(녹조→식물) · 후편모(균류·동물)',
+        tone: 'teal',
+        x: 65,
+        y: 520,
+        w: 1000,
+        h: 615,
+        motif: 'kingdom-branch',
+      },
+      {
+        id: 'ch9-r4',
+        title: '9.4 식물 · 녹조류에서 육상으로(비관다발 → 관다발 → 종자 → 꽃)',
+        subtitle: '육상 형질 ↔ 세대교번 → 선태(배우체↑) → 양치(+관다발) → 겉씨(+종자) → 속씨(+꽃·열매·중복수정)',
+        tone: 'green',
+        x: 65,
+        y: 1195,
+        w: 970,
+        h: 1175,
+        motif: 'evolution-timeline',
+      },
+      {
+        id: 'ch9-r5',
+        title: '9.5 균류 · 후편모 ① 세포외 소화와 공생',
+        subtitle: '키틴 균사·흡수 → 지의류(광합성) vs 균근(뿌리) / 포자 구조 5문 분류',
+        tone: 'purple',
+        x: 1110,
+        y: 725,
+        w: 840,
+        h: 600,
+        motif: 'kingdom-branch',
+      },
+      {
+        id: 'ch9-r6',
+        title: '9.6 동물 · 후편모 ② 몸 설계 분기 → 선구 vs 후구 → 척추·양막·영장류',
+        subtitle: '몸 설계 6기준 → 해면(측생) · 자포/유즐(방사) · 선구(연체/환형↔탈피) · 후구(극피→척삭→유악→양서→양막→포유→영장)',
+        tone: 'rose',
+        x: 1095,
+        y: 1385,
+        w: 2260,
+        h: 985,
+        motif: 'animal-bodyplan',
+      },
+    ],
+    nodes: {
+      // 9.1
+      'ch9-a01': { x: 220, y: 245, regionId: 'ch9-r1', macroRole: '출발: 원시 지구 무기물 → 유기분자(밀러·유레이·열수구·운석)' },
+      'ch9-b01': { x: 540, y: 245, regionId: 'ch9-r1', macroRole: '세포 조립: 탈수축합 거대분자·인지질 소낭·ATP·리보자임' },
+      'ch9-b06': { x: 875, y: 245, regionId: 'ch9-r1', macroRole: '대기 전환: 원핵 H₂O 광합성 → O₂ 방출(스트로마톨라이트)' },
+      'ch9-c01': { x: 1215, y: 290, regionId: 'ch9-r1', macroRole: '진핵 탄생: 막 함입(핵막·소포체) + 세포내공생(미토·엽록체)' },
+
+      // 9.2
+      'ch9-d01': { x: 1645, y: 215, regionId: 'ch9-r2', macroRole: '원핵 설계: 핵양체·플라스미드·세 영역(펩티도글리칸 유무)' },
+      'ch9-d03': { x: 1645, y: 540, regionId: 'ch9-r2', macroRole: '영양 2×2: 탄소원(CO₂/유기) × 에너지원(빛/화학)' },
+      'ch9-e01': { x: 2050, y: 200, regionId: 'ch9-r2', macroRole: '진정세균 무리: 프로테오·녹색·남세균·그람양성·클라미디아' },
+      'ch9-f01': { x: 2050, y: 530, regionId: 'ch9-r2', macroRole: '고세균 영역: 워즈 rRNA 분리·가지 친 막 지질·3문' },
+      'ch9-e03': { x: 2455, y: 220, regionId: 'ch9-r2', macroRole: '세균 대 인간: 외독소(단백질) vs 내독소(LPS) · 항생제 내성' },
+      'ch9-g01': { x: 2480, y: 545, regionId: 'ch9-r2', macroRole: '비세포 바이러스: DNA/RNA 유전체 + 캡시드 + (일부) 지질 외피' },
+      'ch9-g04': { x: 2910, y: 500, regionId: 'ch9-r2', macroRole: '감염·치료: 항생제 X · 특정 단계 표적 항바이러스제' },
+
+      // 9.3
+      'ch9-h01': { x: 845, y: 690, regionId: 'ch9-r3', macroRole: '원생생물 기본: 수축포(물)·식포(소화)·위족(이동)·생태 생산' },
+      'ch9-i01': { x: 355, y: 745, regionId: 'ch9-r3', macroRole: '원생 3무리: 유굴(수면병)·피하낭(말라리아)·이형편모(갈조류)' },
+      'ch9-i04': { x: 695, y: 1005, regionId: 'ch9-r3', macroRole: '3대 왕국 분기점: 녹조류(→식물) · 후편모(→균류·동물)' },
+
+      // 9.4 식물
+      'ch9-j01': { x: 270, y: 1380, regionId: 'ch9-r4', macroRole: '육상화 ①: 큐티클·기공·목질소 · 관다발이 종자보다 먼저' },
+      'ch9-j04': { x: 700, y: 1380, regionId: 'ch9-r4', macroRole: '육상화 ②: 세대교번(감수분열=포자, 배우자=유사분열)' },
+      'ch9-k01': { x: 270, y: 1730, regionId: 'ch9-r4', macroRole: '1단계 선태: 비관다발·헛뿌리·배우체 우세' },
+      'ch9-l01': { x: 690, y: 1765, regionId: 'ch9-r4', macroRole: '2단계 양치: 관다발 O · 종자 X · 포자체 우세 전환' },
+      'ch9-m01': { x: 325, y: 2145, regionId: 'ch9-r4', macroRole: '3단계 겉씨: 꽃가루받이·밑씨→종자(외부 물 의존↓)' },
+      'ch9-n01': { x: 785, y: 2180, regionId: 'ch9-r4', macroRole: '4단계 속씨: 중복수정(배+배젖)·씨방→열매·수분 공진화' },
+
+      // 9.5 균류
+      'ch9-o01': { x: 1325, y: 1005, regionId: 'ch9-r5', macroRole: '균류 기본: 키틴 세포벽·균사체·세포외 소화 후 흡수' },
+      'ch9-o04': { x: 1745, y: 880, regionId: 'ch9-r5', macroRole: '균류 공생: 지의류(광합성 파트너) ↔ 균근(식물 뿌리)' },
+      'ch9-p01': { x: 1745, y: 1195, regionId: 'ch9-r5', macroRole: '균류 5문: 호상·접합·주균(수지상 균근)·자낭·담자균문' },
+
+      // 9.6 동물
+      'ch9-q01': { x: 1265, y: 1585, regionId: 'ch9-r6', macroRole: '동물 공통: 다세포·세포벽 X·섭취형 종속영양·감각/운동' },
+      'ch9-r01': { x: 1615, y: 1595, regionId: 'ch9-r6', macroRole: '동물 분기 허브: 조직·배엽·대칭·체강·원구 운명·체절' },
+      'ch9-s01': { x: 1265, y: 1945, regionId: 'ch9-r6', macroRole: '가지 ① 측생동물: 해면(소공→깃세포→대공 · 조직 X)' },
+      'ch9-t01': { x: 1615, y: 1965, regionId: 'ch9-r6', macroRole: '가지 ② 방사대칭: 자포(해파리·2배엽) ↔ 유즐(빗해파리)' },
+      'ch9-u01': { x: 1965, y: 1965, regionId: 'ch9-r6', macroRole: '가지 ③ 선구-촉수담륜자: 연체(외투막) ↔ 환형(반복 체절)' },
+      'ch9-v01': { x: 2290, y: 2205, regionId: 'ch9-r6', macroRole: '가지 ③ 선구-탈피동물: 선형(체절 X) ↔ 절지(키틴·체절 O)' },
+      'ch9-w01': { x: 2010, y: 1565, regionId: 'ch9-r6', macroRole: '가지 ④ 후구-무척추: 극피동물(좌우 유생→2차 방사 성체)' },
+      'ch9-x01': { x: 2360, y: 1535, regionId: 'ch9-r6', macroRole: '척삭 계통: 5특징 · 무척추(피낭·창고기) → 척추동물' },
+      'ch9-y01': { x: 2710, y: 1505, regionId: 'ch9-r6', macroRole: '유악어류: 경첩식 턱 · 연골·조기 vs 육기류(근육·뼈 지느러미)' },
+      'ch9-z01': { x: 2990, y: 1690, regionId: 'ch9-r6', macroRole: '육상 상륙: 양서류(습한 피부 기체교환 · 물 의존 번식)' },
+      'ch9-aa01': { x: 2630, y: 1890, regionId: 'ch9-r6', macroRole: '육상 독립: 양막란 · 측두공(단궁=포유, 쌍궁=조류·파충)' },
+      'ch9-ab01': { x: 2640, y: 2210, regionId: 'ch9-r6', macroRole: '포유류 3발생: 단공류(알)·유대류(육아낭)·태반류' },
+      'ch9-ac01': { x: 2985, y: 2210, regionId: 'ch9-r6', macroRole: '영장류·사람류: 진원류>유인원류 · 직립보행·현대인 기원' },
+    },
+    edges: [
+      { from: 'ch9-a01', to: 'ch9-b01', kind: 'causal', label: '농축·막·정보 조립' },
+      { from: 'ch9-b01', to: 'ch9-b06', kind: 'causal', label: 'H₂O 광합성 → O₂ 방출' },
+      { from: 'ch9-b06', to: 'ch9-c01', kind: 'causal', label: '막 함입 + 세포내공생' },
+      { from: 'ch9-b06', to: 'ch9-d01', kind: 'zoom', label: '원핵 다양성과 세 영역', via: [1280, 120] },
+      { from: 'ch9-d01', to: 'ch9-d03', kind: 'zoom', label: '영양 대사 2×2' },
+      { from: 'ch9-d01', to: 'ch9-e01', kind: 'branch', label: '펩티도글리칸 O: 진정세균' },
+      { from: 'ch9-d01', to: 'ch9-f01', kind: 'branch', label: 'rRNA 분기: 고세균' },
+      { from: 'ch9-e01', to: 'ch9-e03', kind: 'causal', label: '독소와 항생제 내성' },
+      { from: 'ch9-e03', to: 'ch9-g01', kind: 'compare', label: '세균 ↔ 영역 밖 바이러스' },
+      { from: 'ch9-g01', to: 'ch9-g04', kind: 'causal', label: '감염 단계 표적 치료' },
+      { from: 'ch9-c01', to: 'ch9-h01', kind: 'zoom', label: '진핵 다양성 폭발' },
+      { from: 'ch9-h01', to: 'ch9-i01', kind: 'branch', label: '유굴·피하낭·이형편모' },
+      { from: 'ch9-h01', to: 'ch9-i04', kind: 'branch', label: '식물·균류·동물 근연군' },
+      // 3대 왕국 분기
+      { from: 'ch9-i04', to: 'ch9-j01', kind: 'zoom', label: '녹조류 → 육상 식물 🌿', via: [430, 1170] },
+      { from: 'ch9-j01', to: 'ch9-j04', kind: 'compare', label: '육상 형질 ↔ 세대교번' },
+      { from: 'ch9-j01', to: 'ch9-k01', kind: 'causal', label: '비관다발 · 배우체 우세' },
+      { from: 'ch9-k01', to: 'ch9-l01', kind: 'causal', label: '+ 관다발 · 포자체 우세' },
+      { from: 'ch9-l01', to: 'ch9-m01', kind: 'causal', label: '+ 종자 · 물 의존↓' },
+      { from: 'ch9-m01', to: 'ch9-n01', kind: 'causal', label: '+ 꽃·열매·중복수정' },
+      { from: 'ch9-i04', to: 'ch9-o01', kind: 'zoom', label: '후편모 ①: 흡수 균류 🍄' },
+      { from: 'ch9-o01', to: 'ch9-o04', kind: 'branch', label: '지의류 vs 균근 공생' },
+      { from: 'ch9-o01', to: 'ch9-p01', kind: 'branch', label: '포자 기준 5문 분류' },
+      { from: 'ch9-i04', to: 'ch9-q01', kind: 'zoom', label: '후편모 ②: 깃편모충 → 동물 🐾', via: [1080, 1270] },
+      { from: 'ch9-q01', to: 'ch9-r01', kind: 'causal', label: '몸 설계 6기준 분기' },
+      { from: 'ch9-r01', to: 'ch9-s01', kind: 'branch', label: '조직 X: 측생(해면)' },
+      { from: 'ch9-r01', to: 'ch9-t01', kind: 'branch', label: '방사대칭: 자포·유즐' },
+      { from: 'ch9-r01', to: 'ch9-u01', kind: 'branch', label: '선구 ①: 촉수담륜자' },
+      { from: 'ch9-u01', to: 'ch9-v01', kind: 'compare', label: '촉수담륜 ↔ 탈피동물' },
+      { from: 'ch9-r01', to: 'ch9-w01', kind: 'branch', label: '후구 ①: 극피동물' },
+      { from: 'ch9-w01', to: 'ch9-x01', kind: 'causal', label: '+ 척삭 → 척추동물' },
+      { from: 'ch9-x01', to: 'ch9-y01', kind: 'causal', label: '+ 경첩식 턱 · 육기류' },
+      { from: 'ch9-y01', to: 'ch9-z01', kind: 'causal', label: '육상 상륙 · 양서류' },
+      { from: 'ch9-z01', to: 'ch9-aa01', kind: 'causal', label: '+ 양막란 · 물 독립' },
+      { from: 'ch9-aa01', to: 'ch9-ab01', kind: 'causal', label: '단궁류 → 포유류 3발생' },
+      { from: 'ch9-ab01', to: 'ch9-ac01', kind: 'causal', label: '영장류 → 직립 사람류' },
+      { from: 'ch9-ac01', to: FINAL_NODE_ID, kind: 'zoom', label: '9장 생물다양성 결전' },
+    ],
+    finalPortal: { x: 3240, y: 1935, title: '생물다양성 아크 군주' },
+  },
+
+  // ═══════════════════════════════════════════════════════════════
+  // 12장: 신경계, 감각계, 근육계 (21개 노드)
+  // ═══════════════════════════════════════════════════════════════
+  12: {
+    width: 2560,
+    height: 1920,
+    regions: [
+      {
+        id: 'ch12-r1',
+        title: '12.1 정보의 흐름과 뉴런 · 전기 신호에서 화학 시냅스까지',
+        subtitle: '신경회로 → 수초·시냅스 → 막전위·활동전위 → 도약전도 → Ca²⁺ 시냅스 전달 → 신경전달물질 5종',
+        tone: 'blue',
+        x: 70,
+        y: 55,
+        w: 2420,
+        h: 490,
+        motif: 'neuron-wave',
+      },
+      {
+        id: 'ch12-r2',
+        title: '12.2 말초·중추신경계 · 척수에서 대뇌겉질과 기억·뇌파까지',
+        subtitle: '체성/교감/부교감 → 척수 반사(안쪽 회백질) → 뇌간·시상·시상하부 → 대뇌겉질·언어 → 해마·EEG',
+        tone: 'purple',
+        x: 70,
+        y: 635,
+        w: 1550,
+        h: 625,
+        motif: 'brain-hub',
+      },
+      {
+        id: 'ch12-r5',
+        title: '응용이슈 4 · 뇌-기계 접속(BCI) [시험 범위] & 최종 관문',
+        subtitle: '운동·후두정엽 신호 해독 → 기기/근육 제어 ↔ ECoG·fMRI·EEG·MEG 선택 → 12장 결전',
+        tone: 'amber',
+        x: 1660,
+        y: 635,
+        w: 830,
+        h: 625,
+        motif: 'bci-link',
+      },
+      {
+        id: 'ch12-r4',
+        title: '12.4 근육과 뼈 · [시험 제외 참고 별관]',
+        subtitle: '체성 원심성 출력 효과기 — 근절 활주·교차다리 → 정수·외·내골격 (시험 제외)',
+        tone: 'slate',
+        x: 70,
+        y: 1325,
+        w: 690,
+        h: 530,
+        motif: 'neuron-wave',
+      },
+      {
+        id: 'ch12-r3',
+        title: '12.3 감각계 · 5대 감각수용기 분기 (청각 · 시각 · 고유/화학/특수)',
+        subtitle: '감각변환(5수용기) → 청각(고막→달팽이관) / 시각(초점→간상·원추→로돕신 과분극) / 고유·자기·전기',
+        tone: 'teal',
+        x: 800,
+        y: 1325,
+        w: 1690,
+        h: 530,
+        motif: 'sensory-fan',
+      },
+    ],
+    nodes: {
+      // 12.1
+      'ch12-a01': { x: 235, y: 280, regionId: 'ch12-r1', macroRole: '출발: 수용기 → 구심성 → 연합 → 원심성 → 효과기 회로' },
+      'ch12-a04': { x: 590, y: 225, regionId: 'ch12-r1', macroRole: '전선 절연과 연결: 희소돌기/슈반 수초 · 전기 vs 화학 시냅스' },
+      'ch12-b01': { x: 965, y: 295, regionId: 'ch12-r1', macroRole: '전기 발화: Na⁺/K⁺ 펌프(농도) vs 통로(탈·재·과분극) · 실무율' },
+      'ch12-b05': { x: 1345, y: 225, regionId: 'ch12-r1', macroRole: '장거리 전달: 불응기 단방향 · 수초 국소전류 + 결절 재생' },
+      'ch12-c01': { x: 1745, y: 295, regionId: 'ch12-r1', macroRole: '시냅스 변환: 전압개폐 Ca²⁺ → 소포 방출 → 리간드개폐 후세포' },
+      'ch12-c02': { x: 2175, y: 255, regionId: 'ch12-r1', macroRole: '화학적 어휘: ACh·글루탐산·GABA·도파민 · 코카인 vs 쿠라레' },
+
+      // 12.2
+      'ch12-d01': { x: 260, y: 840, regionId: 'ch12-r2', macroRole: '말초 출력 분기: 원심성 = 체성(골격근) + 자율(교감↔부교감)' },
+      'ch12-e01': { x: 645, y: 840, regionId: 'ch12-r2', macroRole: '척수 통합·보호: 안쪽 회백질·회수반사 · 뇌척수막·BBB' },
+      'ch12-e04': { x: 1035, y: 810, regionId: 'ch12-r2', macroRole: '안쪽 뇌 중추: 뇌간·소뇌·시상(중계)·시상하부(항상성)·변연계' },
+      'ch12-e09': { x: 1435, y: 840, regionId: 'ch12-r2', macroRole: '고위 대뇌겉질: 4엽 지도 · 뇌량 측화 · 베르니케(이해)/브로카(표현)' },
+      'ch12-f01': { x: 1235, y: 1135, regionId: 'ch12-r2', macroRole: '기억과 의식: 해마 새 장기기억 형성 · EEG 베타→알파→세타→델타' },
+
+      // 12.3 감각계
+      'ch12-g01': { x: 975, y: 1575, regionId: 'ch12-r3', macroRole: '감각 입력 허브: 감각변환 · 기계(소리)·광·화학·온도·통각 5수용기' },
+      'ch12-h01': { x: 1385, y: 1445, regionId: 'ch12-r3', macroRole: '감각 ① 청각: 고막→귓속뼈→타원창→코르티기관 (원창·유스타키오)' },
+      'ch12-j01': { x: 1375, y: 1745, regionId: 'ch12-r3', macroRole: '감각 ③ 기타: 고유(자세)·미각/후각·온도/통각·자기·전기' },
+      'ch12-i01': { x: 1755, y: 1580, regionId: 'ch12-r3', macroRole: '감각 ② 시각-초점: 가까이=섬모체근 수축 + 인대 장력 감소' },
+      'ch12-i03': { x: 2075, y: 1455, regionId: 'ch12-r3', macroRole: '감각 ② 시각-수용기: 간상(주변·어둠) ↔ 원추(중심와·색 3종)' },
+      'ch12-i04': { x: 2335, y: 1715, regionId: 'ch12-r3', macroRole: '감각 ② 시각-광변환: 빛 → trans-레티날 → 과분극 → 글루탐산↓' },
+
+      // 12.4 근육·뼈 (시험 제외)
+      'ch12-k01': { x: 255, y: 1495, regionId: 'ch12-r4', macroRole: '[시험 제외] 근절 활주·Ca²⁺ 트로포닌·ATP 교차다리' },
+      'ch12-m01': { x: 565, y: 1715, regionId: 'ch12-r4', macroRole: '[시험 제외] 정수·외·내골격 · 사람 206뼈 · 조혈' },
+
+      // 응용이슈 4 BCI
+      'ch12-n01': { x: 1865, y: 840, regionId: 'ch12-r5', macroRole: '응용 BCI: 뇌 운동·의도 신호 해독 → 기기·자기 근육 제어' },
+      'ch12-n02': { x: 1865, y: 1145, regionId: 'ch12-r5', macroRole: '신호 측정 선택: 침습 ECoG ↔ 비침습 EEG(전위)·MEG(자기장)·fMRI' },
+    },
+    edges: [
+      { from: 'ch12-a01', to: 'ch12-a04', kind: 'causal', label: '수초 절연 · 시냅스' },
+      { from: 'ch12-a04', to: 'ch12-b01', kind: 'causal', label: '휴지→역치→활동전위' },
+      { from: 'ch12-b01', to: 'ch12-b05', kind: 'causal', label: '결절 도약전도' },
+      { from: 'ch12-b05', to: 'ch12-c01', kind: 'causal', label: '전기→화학 시냅스 변환' },
+      { from: 'ch12-c01', to: 'ch12-c02', kind: 'causal', label: '전달물질 5종 · 수용체' },
+      { from: 'ch12-c02', to: 'ch12-d01', kind: 'zoom', label: '온몸 신경계로 줌아웃 🧠', via: [1220, 585] },
+      { from: 'ch12-d01', to: 'ch12-e01', kind: 'causal', label: '말초 → 척수 통합·반사' },
+      { from: 'ch12-e01', to: 'ch12-e04', kind: 'causal', label: '상행: 뇌간·시상·변연계' },
+      { from: 'ch12-e04', to: 'ch12-e09', kind: 'causal', label: '시상 중계 → 대뇌겉질' },
+      { from: 'ch12-e04', to: 'ch12-f01', kind: 'compare', label: '변연계 해마 ↔ 기억·EEG' },
+      { from: 'ch12-e09', to: 'ch12-f01', kind: 'zoom', label: '감각겉질 → 해마 장기기억' },
+      // 감각계 연결
+      { from: 'ch12-e04', to: 'ch12-g01', kind: 'zoom', label: '시상으로 들어오는 감각 입력 👁️👂', via: [840, 1180] },
+      { from: 'ch12-g01', to: 'ch12-h01', kind: 'branch', label: '기계수용기: 음파→청각' },
+      { from: 'ch12-g01', to: 'ch12-i01', kind: 'branch', label: '광수용기: 빛→초점 조절' },
+      { from: 'ch12-g01', to: 'ch12-j01', kind: 'branch', label: '고유·화학·자기·전기' },
+      { from: 'ch12-i01', to: 'ch12-i03', kind: 'causal', label: '망막 간상 ↔ 원추' },
+      { from: 'ch12-i03', to: 'ch12-i04', kind: 'causal', label: '로돕신 광변환·과분극' },
+      // 시험 제외 12.4
+      { from: 'ch12-d01', to: 'ch12-k01', kind: 'branch', label: '체성 출력 [시험 제외]' },
+      { from: 'ch12-k01', to: 'ch12-m01', kind: 'causal', label: '힘의 받침 [시험 제외]' },
+      // 응용이슈 4 BCI
+      { from: 'ch12-e09', to: 'ch12-n01', kind: 'zoom', label: '대뇌 신호 해독 → BCI 🤖' },
+      { from: 'ch12-n01', to: 'ch12-n02', kind: 'compare', label: '침습 ECoG ↔ 비침습' },
+      { from: 'ch12-n01', to: FINAL_NODE_ID, kind: 'zoom', label: '12장 총결산' },
+      { from: 'ch12-n02', to: FINAL_NODE_ID, kind: 'causal', label: '최종 관문' },
+    ],
+    finalPortal: { x: 2305, y: 985, title: '대뇌 시냅스 군주' },
+  },
+
+  // ═══════════════════════════════════════════════════════════════
+  // 13장: 호흡계와 순환계 (16개 노드)
+  // ═══════════════════════════════════════════════════════════════
+  13: {
+    width: 2480,
+    height: 1740,
+    regions: [
+      {
+        id: 'ch13-r1',
+        title: '13.1 기체교환과 호흡계 · 외부 O₂가 혈액에 실리기까지',
+        subtitle: '생리/세포호흡 → 동물별 호흡 적응 → 포유류 음압환기 ↔ 뇌간 피드백 → 부분압 확산 → O₂(헤모글로빈) ↔ CO₂(HCO₃⁻)',
+        tone: 'teal',
+        x: 70,
+        y: 55,
+        w: 2340,
+        h: 655,
+        motif: 'respiratory-flow',
+      },
+      {
+        id: 'ch13-r2',
+        title: '13.2 순환계 · 혈액·심장·혈관·혈압 조절·림프 회수',
+        subtitle: '단일/이중 고리 → 혈액 4성분·지혈 / 심장 판막·심음 ↔ 심전도 → 동맥·모세·정맥 → 폐색·혈압 조절·림프 복귀',
+        tone: 'rose',
+        x: 70,
+        y: 795,
+        w: 2340,
+        h: 885,
+        motif: 'circulation-loop',
+      },
+    ],
+    nodes: {
+      // 13.1 호흡계
+      'ch13-a01': { x: 240, y: 270, regionId: 'ch13-r1', macroRole: '출발: 생리적 호흡(교환) vs 세포호흡(미토콘드리아 ATP) · 확산 3조건' },
+      'ch13-b01': { x: 605, y: 220, regionId: 'ch13-r1', macroRole: '동물 적응: 체표 · 어류 역류 아가미 · 곤충 기관 · 조류 교차흐름 폐' },
+      'ch13-c01': { x: 985, y: 255, regionId: 'ch13-r1', macroRole: '포유류 폐: 기도→폐포(계면활성제) · 들숨(수축) vs 날숨(이완)' },
+      'ch13-c03': { x: 985, y: 580, regionId: 'ch13-r1', macroRole: '환기 조절: 폐활량(잔기량 제외) · CO₂↑→pH↓→뇌간 환기 피드백' },
+      'ch13-d01': { x: 1410, y: 280, regionId: 'ch13-r1', macroRole: '확산 원리: 폐·조직에서 O₂·CO₂ 각 기체 부분압 기울기 이동' },
+      'ch13-d02': { x: 1890, y: 205, regionId: 'ch13-r1', macroRole: '수송 ① O₂: 헤모글로빈 4헴 S자 곡선 · pH↓ 방출↑ · CO 경쟁' },
+      'ch13-d03': { x: 1890, y: 545, regionId: 'ch13-r1', macroRole: '수송 ② CO₂: 적혈구 탄산무수화효소 → 혈장 중탄산 이온(HCO₃⁻)' },
+
+      // 13.2 순환계
+      'ch13-e01': { x: 265, y: 1035, regionId: 'ch13-r2', macroRole: '순환계 설계: 개방 vs 폐쇄 · 단일(1회) vs 이중(2회) 심장 통과' },
+      'ch13-f01': { x: 645, y: 970, regionId: 'ch13-r2', macroRole: '순환액: 혈장(알부민·피브리노겐)·적혈구(EPO)·백혈구·혈소판' },
+      'ch13-f04': { x: 1035, y: 970, regionId: 'ch13-r2', macroRole: '지혈·응고: 콜라겐 → 혈소판 마개 + 트롬빈 → 피브린 그물' },
+      'ch13-g01': { x: 615, y: 1365, regionId: 'ch13-r2', macroRole: '심장 펌프: 폐동맥/폐정맥 경로 · 방실/반월판막 닫힘(심음) · 동맥압' },
+      'ch13-g03': { x: 980, y: 1545, regionId: 'ch13-r2', macroRole: '심장 전기: 굴심방→방실결절(지연)→푸르키네 · 심전도 P–QRS–T' },
+      'ch13-h01': { x: 1375, y: 1295, regionId: 'ch13-r2', macroRole: '혈관 3종: 동맥(탄성)·모세혈관(최대 총단면적/최저 속도)·정맥(판막)' },
+      'ch13-h04': { x: 1785, y: 990, regionId: 'ch13-r2', macroRole: '혈관 질환: 죽상판·혈전 → 관상동맥(심근경색) / 뇌동맥(뇌졸중)' },
+      'ch13-i01': { x: 1820, y: 1295, regionId: 'ch13-r2', macroRole: '압력·혈류 조절: 심박출량 · 압력반사 · 에피네프린 · 국소 NO 이완' },
+      'ch13-j01': { x: 1785, y: 1580, regionId: 'ch13-r2', macroRole: '림프계 마무리: 남은 간질액 회수(→정맥혈)·소장 지방·림프절 면역' },
+    },
+    edges: [
+      { from: 'ch13-a01', to: 'ch13-b01', kind: 'causal', label: '동물별 호흡 표면 적응' },
+      { from: 'ch13-b01', to: 'ch13-c01', kind: 'causal', label: '포유류 폐와 음압환기' },
+      { from: 'ch13-c01', to: 'ch13-c03', kind: 'compare', label: '환기 운동 ↔ CO₂·뇌간 피드백' },
+      { from: 'ch13-c01', to: 'ch13-d01', kind: 'causal', label: '폐포↔혈액 부분압 확산' },
+      { from: 'ch13-d01', to: 'ch13-d02', kind: 'branch', label: 'O₂ 수송: 헤모글로빈' },
+      { from: 'ch13-d01', to: 'ch13-d03', kind: 'branch', label: 'CO₂ 수송: 혈장 HCO₃⁻' },
+      { from: 'ch13-d02', to: 'ch13-d03', kind: 'compare', label: 'O₂ 방출 ↔ CO₂·H⁺ 증가' },
+      { from: 'ch13-d03', to: 'ch13-e01', kind: 'zoom', label: '기체 실은 혈액을 온몸으로 펌핑 ❤️', via: [1060, 755] },
+      { from: 'ch13-e01', to: 'ch13-f01', kind: 'branch', label: '순환액 조성 (4성분)' },
+      { from: 'ch13-f01', to: 'ch13-f04', kind: 'causal', label: '혈관 손상 → 지혈·응고' },
+      { from: 'ch13-e01', to: 'ch13-g01', kind: 'branch', label: '이중 순환 펌프: 심장' },
+      { from: 'ch13-g01', to: 'ch13-g03', kind: 'compare', label: '판막·심음 ↔ 전기 전도 ECG' },
+      { from: 'ch13-g01', to: 'ch13-h01', kind: 'causal', label: '심장 출구 → 교환 → 환류' },
+      { from: 'ch13-h01', to: 'ch13-h04', kind: 'branch', label: '동맥 폐색: 심근경색·뇌졸중' },
+      { from: 'ch13-h01', to: 'ch13-i01', kind: 'branch', label: '압력반사·호르몬·국소 NO' },
+      { from: 'ch13-h01', to: 'ch13-j01', kind: 'zoom', label: '남은 간질액 → 림프 → 정맥' },
+      { from: 'ch13-i01', to: FINAL_NODE_ID, kind: 'zoom', label: '13장 총결산' },
+      { from: 'ch13-j01', to: FINAL_NODE_ID, kind: 'causal', label: '정맥 복귀 · 최종 관문' },
+    ],
+    finalPortal: { x: 2225, y: 1295, title: '심폐 순환 대군주' },
+  },
+};
+
+/** 점 (px, py)에서 선분 (x1,y1)-(x2,y2)까지의 최단 거리 */
+function distToSegment(px: number, py: number, x1: number, y1: number, x2: number, y2: number): number {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const lenSq = dx * dx + dy * dy;
+  if (lenSq === 0) return Math.hypot(px - x1, py - y1);
+  const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lenSq));
+  return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+}
+
+/** 폴리라인 길이를 따라 ratio(0..1) 지점의 좌표 계산 */
+function pointAlongPolyline(points: [number, number][], ratio: number): [number, number] {
+  if (points.length === 1) return points[0]!;
+  let total = 0;
+  const segs: { a: [number, number]; b: [number, number]; len: number }[] = [];
+  for (let i = 0; i < points.length - 1; i++) {
+    const a = points[i]!;
+    const b = points[i + 1]!;
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    segs.push({ a, b, len });
+    total += len;
+  }
+  if (total === 0) return points[0]!;
+  let target = total * ratio;
+  for (const s of segs) {
+    if (target <= s.len || s === segs[segs.length - 1]) {
+      const t = s.len === 0 ? 0 : Math.max(0, Math.min(1, target / s.len));
+      return [Math.round(s.a[0] + (s.b[0] - s.a[0]) * t), Math.round(s.a[1] + (s.b[1] - s.a[1]) * t)];
+    }
+    target -= s.len;
+  }
+  return points[points.length - 1]!;
+}
+
+/** 노드에 연결된 모든 도로 방향을 피해 가장 넓은 빈 각도 쪽에 보스 포탈 배치 */
+function computeOpenPortalPos(x: number, y: number, incidentAngles: number[], offset = 66): [number, number] {
+  if (incidentAngles.length === 0) return [Math.round(x + offset), Math.round(y - 24)];
+  const sorted = [...incidentAngles].map((a) => ((a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)).sort((a, b) => a - b);
+  let bestGap = -1;
+  let bestAngle = -Math.PI / 4;
+  for (let i = 0; i < sorted.length; i++) {
+    const a = sorted[i]!;
+    const b = i + 1 < sorted.length ? sorted[i + 1]! : sorted[0]! + Math.PI * 2;
+    const gap = b - a;
+    if (gap > bestGap) {
+      bestGap = gap;
+      bestAngle = a + gap / 2;
+    }
+  }
+  return [Math.round(x + Math.cos(bestAngle) * offset), Math.round(y + Math.sin(bestAngle) * offset)];
+}
+
+/** 개념 섬 또는 바닥 통로 위면 보행 가능 */
+export function isWalkable(world: TopDownWorld, x: number, y: number): boolean {
+  for (const pad of world.pads) {
+    if (Math.hypot(x - pad.x, y - pad.y) <= pad.r - 6) return true;
+  }
+  for (const edge of world.edges) {
+    for (let i = 0; i < edge.points.length - 1; i++) {
+      const a = edge.points[i]!;
+      const b = edge.points[i + 1]!;
+      if (distToSegment(x, y, a[0], a[1], b[0], b[1]) <= edge.width / 2 - 2) return true;
+    }
+  }
+  return false;
+}
+
+/** 특정 노드의 이전(들어오는) · 다음(나가는) · 대비 연결 관계 조회 — 큰 그림 맥락 바에 사용 */
+export interface NodeNeighborLink {
+  edgeId: string;
+  direction: 'in' | 'out' | 'both';
+  kind: EdgeKind;
+  label: string;
+  targetId: string;
+  targetTitle: string;
+  targetOrderNum?: number;
+  isFinal?: boolean;
+}
+
+export function getNodeNeighbors(world: TopDownWorld, nodeId: string): {
+  incoming: NodeNeighborLink[];
+  outgoing: NodeNeighborLink[];
+  connectedNodeIds: Set<string>;
+  connectedEdgeIds: Set<string>;
+} {
+  const boardById = new Map(world.boards.map((b) => [b.nodeId, b]));
+  const incoming: NodeNeighborLink[] = [];
+  const outgoing: NodeNeighborLink[] = [];
+  const connectedNodeIds = new Set<string>([nodeId]);
+  const connectedEdgeIds = new Set<string>();
+
+  for (const e of world.edges) {
+    if (e.fromId === nodeId) {
+      connectedEdgeIds.add(e.id);
+      connectedNodeIds.add(e.toId);
+      if (e.toId === FINAL_NODE_ID) {
+        outgoing.push({
+          edgeId: e.id,
+          direction: 'out',
+          kind: e.kind,
+          label: e.label,
+          targetId: FINAL_NODE_ID,
+          targetTitle: world.finalPortal.title,
+          isFinal: true,
+        });
+      } else {
+        const b = boardById.get(e.toId);
+        if (b) {
+          outgoing.push({
+            edgeId: e.id,
+            direction: e.kind === 'compare' ? 'both' : 'out',
+            kind: e.kind,
+            label: e.label,
+            targetId: b.nodeId,
+            targetTitle: stripMd(b.node.title),
+            targetOrderNum: b.orderNum,
+          });
+        }
+      }
+    } else if (e.toId === nodeId) {
+      connectedEdgeIds.add(e.id);
+      connectedNodeIds.add(e.fromId);
+      const b = boardById.get(e.fromId);
+      if (b) {
+        const link: NodeNeighborLink = {
+          edgeId: e.id,
+          direction: e.kind === 'compare' ? 'both' : 'in',
+          kind: e.kind,
+          label: e.label,
+          targetId: b.nodeId,
+          targetTitle: stripMd(b.node.title),
+          targetOrderNum: b.orderNum,
+        };
+        if (e.kind === 'compare') outgoing.push(link);
+        else incoming.push(link);
+      }
+    }
+  }
+
+  return { incoming, outgoing, connectedNodeIds, connectedEdgeIds };
+}
+
+/** 미등록 챕터용 비대칭 2단 흐름 폴백 레이아웃 (기계적 대칭/일직선 회피) */
+function buildFallbackWorld(
+  chapterNumber: number,
+  chapterTitle: string,
+  units: UnitInput[],
+): TopDownWorld {
+  const flat = units.flatMap((u, uIdx) => u.nodes.map((node) => ({ node, unitLabel: u.unitLabel, uIdx })));
+  const cols = Math.max(3, Math.ceil(flat.length / 2));
+  const width = Math.max(1500, cols * 340 + 360);
+  const height = 1120;
+  const tones: RegionTone[] = ['blue', 'teal', 'purple', 'amber'];
+
+  const regions: MapRegion[] = units.slice(0, 4).map((u, idx) => {
+    const startX = 70 + idx * Math.floor((width - 140) / Math.max(1, Math.min(4, units.length)));
+    const w = Math.floor((width - 180) / Math.max(1, Math.min(4, units.length)));
+    return {
+      id: `fb-reg-${idx}`,
+      title: u.unitLabel,
+      subtitle: `${chapterNumber}장 핵심 흐름`,
+      tone: tones[idx % tones.length]!,
+      x: startX,
+      y: 70,
+      w,
+      h: height - 140,
+      motif: 'evolution-timeline',
+    };
+  });
+
+  const coords = new Map<string, [number, number]>();
+  const boards: MapBoard[] = [];
+  const pads: MapPad[] = [];
+  const edges: MapEdge[] = [];
+  const pickups: FieldPickup[] = [];
+
+  flat.forEach(({ node, unitLabel, uIdx }, i) => {
+    const row = Math.floor(i / cols);
+    const colInRow = row % 2 === 0 ? i % cols : cols - 1 - (i % cols);
+    const x = 230 + colInRow * 330 + (row % 2 === 1 ? 60 : 0);
+    const y = 260 + row * 420 + (i % 2 === 0 ? -36 : 36);
+    const cid = canonicalNodeId(node.id);
+    coords.set(cid, [x, y]);
+    const tone = tones[uIdx % tones.length]!;
+    pads.push({ id: `pad-${cid}`, x, y, r: 90, kind: 'node', tone });
+    boards.push({
+      nodeId: cid,
+      rawNodeId: node.id,
+      node,
+      unitLabel,
+      orderNum: i + 1,
+      x,
+      y,
+      portalX: x + 64,
+      portalY: y - 34,
+      regionId: regions[uIdx % Math.max(1, regions.length)]?.id ?? 'fb-reg-0',
+      regionTitle: unitLabel,
+      tone,
+      macroRole: `${unitLabel} 핵심 개념`,
+    });
+  });
+
+  for (let i = 0; i < boards.length - 1; i++) {
+    const a = boards[i]!;
+    const b = boards[i + 1]!;
+    const pts: [number, number][] = [[a.x, a.y], [b.x, b.y]];
+    const [lx, ly] = pointAlongPolyline(pts, 0.5);
+    edges.push({
+      id: `edge-${a.nodeId}-${b.nodeId}`,
+      fromId: a.nodeId,
+      toId: b.nodeId,
+      kind: 'causal',
+      label: a.node.next ? stripMd(a.node.next).slice(0, 18) : '다음 개념으로',
+      width: 50,
+      points: pts,
+      labelX: lx,
+      labelY: ly,
+    });
+  }
+
+  // 각 개념의 핵심 요소(①②③)를 모두 수집품으로 배치 (시험 범위 내 상세 설명 포함, 보행 가능한 위치 보장)
+  for (const b of boards) {
+    const items = b.node.items ?? [];
+    const nodeTitle = stripMd(b.node.title);
+    const trap = b.node.traps?.[0] ? stripMd(b.node.traps[0]) : undefined;
+    const count = Math.max(1, items.length);
+    items.forEach((it, k) => {
+      const ang = (k / count) * Math.PI * 2 + 0.55;
+      const px = Math.round(b.x + Math.cos(ang) * 58);
+      const py = Math.round(b.y + Math.sin(ang) * 58);
+      const detail = it.sub?.length ? it.sub.map(stripMd).join(' · ') : nodeTitle;
+      pickups.push({
+        id: `concept:${b.nodeId}:${k}`,
+        nodeId: b.nodeId,
+        nodeTitle,
+        unitLabel: b.unitLabel,
+        x: px,
+        y: py,
+        emoji: PICKUP_EMOJIS[(b.orderNum + k) % PICKUP_EMOJIS.length]!,
+        name: stripMd(it.text),
+        hint: detail,
+        trap,
+        xp: 40,
+      });
+    });
+  }
+
+  const last = boards.at(-1);
+  const finalX = last ? Math.min(width - 170, last.x + 280) : width - 220;
+  const finalY = last ? last.y : height / 2;
+  pads.push({ id: 'pad-final', x: finalX, y: finalY, r: 112, kind: 'final', tone: 'amber' });
+  if (last) {
+    const pts: [number, number][] = [[last.x, last.y], [finalX, finalY]];
+    const [lx, ly] = pointAlongPolyline(pts, 0.5);
+    edges.push({
+      id: `edge-${last.nodeId}-final`,
+      fromId: last.nodeId,
+      toId: FINAL_NODE_ID,
+      kind: 'zoom',
+      label: `${chapterNumber}장 총결산`,
+      width: 54,
+      points: pts,
+      labelX: lx,
+      labelY: ly,
+    });
+  }
+
+  const first = boards[0];
+  return {
+    chapterNumber,
+    chapterTitle,
+    width,
+    height,
+    spawnX: first ? first.x : 220,
+    spawnY: first ? first.y + 52 : 260,
+    regions,
+    pads,
+    edges,
+    boards,
+    pickups,
+    finalPortal: {
+      id: FINAL_NODE_ID,
+      x: finalX,
+      y: finalY,
+      chapterNumber,
+      chapterTitle,
+      title: `${chapterNumber}장 종합 결전`,
+    },
+  };
+}
+
+export function buildTopDownWorld(
+  chapterNumber: number,
+  chapterTitle: string,
+  units: UnitInput[],
+): TopDownWorld {
+  const bp = CHAPTER_BLUEPRINTS[chapterNumber];
+  if (!bp) return buildFallbackWorld(chapterNumber, chapterTitle, units);
+
+  const regionById = new Map(bp.regions.map((r) => [r.id, r]));
+  const resolveId = (rawId: string) => {
+    const cid = canonicalNodeId(rawId);
+    return bp.nodes[cid] ? cid : rawId;
+  };
+  const flatNodes = units.flatMap((u) =>
+    u.nodes.map((node) => ({ node, cid: resolveId(node.id), unitLabel: u.unitLabel })),
+  );
+
+  // 좌표 맵 (노드 + 최종 결전)
+  const coordOf = new Map<string, [number, number]>();
+  coordOf.set(FINAL_NODE_ID, [bp.finalPortal.x, bp.finalPortal.y]);
+  for (const { cid } of flatNodes) {
+    const slot = bp.nodes[cid];
+    if (slot) coordOf.set(cid, [slot.x, slot.y]);
+  }
+
+  // 노드별 연결 각도 수집 (포탈/몹이 길을 막지 않도록 빈 각도 계산용)
+  const anglesByNode = new Map<string, number[]>();
+  const addAngle = (id: string, angle: number) => {
+    const arr = anglesByNode.get(id) ?? [];
+    arr.push(angle);
+    anglesByNode.set(id, arr);
+  };
+
+  const edges: MapEdge[] = [];
+  for (const spec of bp.edges) {
+    const fromPt = coordOf.get(spec.from);
+    const toPt = coordOf.get(spec.to);
+    if (!fromPt || !toPt) continue;
+    const points: [number, number][] = spec.via ? [fromPt, spec.via, toPt] : [fromPt, toPt];
+    const p1 = points[1]!;
+    const pPrev = points[points.length - 2]!;
+    addAngle(spec.from, Math.atan2(p1[1] - fromPt[1], p1[0] - fromPt[0]));
+    addAngle(spec.to, Math.atan2(pPrev[1] - toPt[1], pPrev[0] - toPt[0]));
+    const [labelX, labelY] = pointAlongPolyline(points, 0.5);
+    edges.push({
+      id: `edge-${spec.from}-${spec.to}`,
+      fromId: spec.from,
+      toId: spec.to,
+      kind: spec.kind,
+      label: spec.label,
+      via: spec.via,
+      width: spec.kind === 'zoom' ? 58 : spec.kind === 'causal' ? 50 : 46,
+      points,
+      labelX,
+      labelY,
+    });
+  }
+
+  const pads: MapPad[] = [];
+  const boards: MapBoard[] = [];
+  const pickups: FieldPickup[] = [];
+
+  flatNodes.forEach(({ node, cid, unitLabel }, idx) => {
+    const slot = bp.nodes[cid];
+    const x = slot?.x ?? 260 + (idx % 5) * 320;
+    const y = slot?.y ?? 260 + Math.floor(idx / 5) * 340;
+    const region = slot ? regionById.get(slot.regionId) : bp.regions[0];
+    const tone: RegionTone = region?.tone ?? 'blue';
+    const [portalX, portalY] = computeOpenPortalPos(x, y, anglesByNode.get(cid) ?? [], 66);
+
+    pads.push({ id: `pad-${cid}`, x, y, r: 90, kind: 'node', tone });
+    boards.push({
+      nodeId: cid,
+      rawNodeId: node.id,
+      node,
+      unitLabel,
+      orderNum: idx + 1,
+      x,
+      y,
+      portalX,
+      portalY,
+      regionId: region?.id ?? 'default',
+      regionTitle: region?.title ?? unitLabel,
+      tone,
+      macroRole: slot?.macroRole ?? `${unitLabel} 핵심 개념`,
+    });
+  });
+
+  pads.push({
+    id: 'pad-final',
+    x: bp.finalPortal.x,
+    y: bp.finalPortal.y,
+    r: 112,
+    kind: 'final',
+    tone: 'amber',
+  });
+
+  // 해당 개념에 나오는 모든 핵심 요소(①②③)를 보행 가능한 구역(노드 주변 + 연결 길목)에 수집품으로 배치
+  // → 개념 하나하나를 맵을 돌아다니며 획득하고, 시험 범위 내 정확한 설명과 XP를 얻는 동기부여 구조
+  const incidentByNode = new Map<string, MapEdge[]>();
+  for (const e of edges) {
+    const a = incidentByNode.get(e.fromId) ?? [];
+    a.push(e);
+    incidentByNode.set(e.fromId, a);
+    const bList = incidentByNode.get(e.toId) ?? [];
+    bList.push(e);
+    incidentByNode.set(e.toId, bList);
+  }
+
+  const pickEmojiForItem = (text: string, fallbackIdx: number): string => {
+    if (/화석|지층|시조새|공룡|뼈|골격/.test(text)) return '🦴';
+    if (/유전|DNA|RNA|서열|분자|교차|돌연변이|배수|염색체|호미오|Hox/.test(text)) return '🧬';
+    if (/금어초|식물|꽃|종자|관다발|선태|양치|엽록/.test(text)) return '🌿';
+    if (/세균|원핵|고세균|바이러스|항생제|독소|페니실린/.test(text)) return '🦠';
+    if (/균류|균사|지의류|균근|포자/.test(text)) return '🍄';
+    if (/심장|혈액|혈관|적혈구|헤모글로빈|혈소판|피브린|림프|혈압/.test(text)) return '🩸';
+    if (/호흡|폐|아가미|기체|산소|CO₂|부분압|환기/.test(text)) return '🫧';
+    if (/뇌|신경|시냅스|활동전위|전달물질|해마|뇌파|BCI/.test(text)) return '⚡';
+    if (/시각|빛|눈|간상|원추|로돕신|청각|소리|감각|수용기/.test(text)) return '👁️';
+    if (/평형|조건|빈도|계산|반감기|연대|비교|분류|이명법/.test(text)) return '⚖️';
+    if (/항해|비글|섬|대륙|판구조|지리|분포/.test(text)) return '🧭';
+    if (/선택|적응|부동|병목|창시자|교배|격리|종분화/.test(text)) return '🪶';
+    return PICKUP_EMOJIS[fallbackIdx % PICKUP_EMOJIS.length]!;
+  };
+
+  const usedPickupPts: [number, number][] = [];
+  for (const b of boards) {
+    const items = b.node.items ?? [];
+    const nodeTitle = stripMd(b.node.title);
+    const trap = b.node.traps?.[0] ? stripMd(b.node.traps[0]) : undefined;
+    const inc = incidentByNode.get(b.nodeId) ?? [];
+    const portalAngle = Math.atan2(b.portalY - b.y, b.portalX - b.x);
+
+    items.forEach((it, k) => {
+      const label = stripMd(it.text);
+      const detail = it.sub?.length ? it.sub.map(stripMd).join(' · ') : nodeTitle;
+      let px = b.x;
+      let py = b.y;
+      let placed = false;
+
+      // 1순위: 인접 연결 통로 위(노드에서 102px 떨어진 지점)에 놓아 길목을 따라 걸으며 자연스럽게 수집
+      const edgeCandidate = inc[k];
+      if (edgeCandidate) {
+        const fromHere = edgeCandidate.fromId === b.nodeId;
+        const pts = fromHere ? edgeCandidate.points : [...edgeCandidate.points].reverse();
+        const [cx, cy] = pointAlongPolyline(pts, 0.30);
+        const farEnough =
+          Math.hypot(cx - b.x, cy - b.y) >= 72 &&
+          Math.hypot(cx - b.portalX, cy - b.portalY) >= 48 &&
+          !usedPickupPts.some(([ux, uy]) => Math.hypot(ux - cx, uy - cy) < 46);
+        if (farEnough) {
+          px = cx;
+          py = cy;
+          placed = true;
+        }
+      }
+
+      // 2순위: 포탈 반대편 보행 가능한 섬 가장자리(반지름 62px)에 균등 배치
+      if (!placed) {
+        for (let tryIdx = 0; tryIdx < 8; tryIdx++) {
+          const ang = portalAngle + Math.PI * 0.55 + (k * 0.95) + tryIdx * 0.52;
+          const cx = Math.round(b.x + Math.cos(ang) * 62);
+          const cy = Math.round(b.y + Math.sin(ang) * 62);
+          const collision =
+            Math.hypot(cx - b.portalX, cy - b.portalY) < 42 ||
+            usedPickupPts.some(([ux, uy]) => Math.hypot(ux - cx, uy - cy) < 36);
+          if (!collision) {
+            px = cx;
+            py = cy;
+            placed = true;
+            break;
+          }
+        }
+        if (!placed) {
+          const fallbackAng = portalAngle + Math.PI + (k - 1) * 0.7;
+          px = Math.round(b.x + Math.cos(fallbackAng) * 58);
+          py = Math.round(b.y + Math.sin(fallbackAng) * 58);
+        }
+      }
+
+      usedPickupPts.push([px, py]);
+      pickups.push({
+        id: `concept:${b.nodeId}:${k}`,
+        nodeId: b.nodeId,
+        nodeTitle,
+        unitLabel: b.unitLabel,
+        x: px,
+        y: py,
+        emoji: pickEmojiForItem(`${label} ${detail}`, b.orderNum + k),
+        name: label,
+        hint: detail,
+        trap,
+        xp: 40,
+      });
+    });
+  }
+
+  const first = boards[0];
+  return {
+    chapterNumber,
+    chapterTitle,
+    width: bp.width,
+    height: bp.height,
+    spawnX: first ? first.x : 230,
+    spawnY: first ? first.y + 54 : 300,
+    regions: bp.regions,
+    pads,
+    edges,
+    boards,
+    pickups,
+    finalPortal: {
+      id: FINAL_NODE_ID,
+      x: bp.finalPortal.x,
+      y: bp.finalPortal.y,
+      chapterNumber,
+      chapterTitle,
+      title: bp.finalPortal.title,
+    },
+  };
+}

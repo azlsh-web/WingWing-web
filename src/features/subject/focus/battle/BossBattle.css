@@ -1,0 +1,810 @@
+/* 폰·PC 공통 세로형 고속 OX 보스전 + 통합 도감 스타일 (테두리 없는 누끼 보스 · 치탁 피격 연출 제거) */
+
+.fb-backdrop, .fb-inv-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: grid;
+  place-items: center;
+  padding: var(--space-3);
+  background: var(--color-backdrop);
+  backdrop-filter: blur(6px);
+}
+
+.fb-phone-frame {
+  width: min(760px, 100%);
+  max-height: min(94vh, 840px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 20px;
+  background: #0b1120;
+  color: #f8fafc;
+  box-shadow: var(--shadow);
+  overflow-y: auto;
+}
+
+.fb-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fb-hud-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.fb-kind-icon {
+  display: inline-grid;
+  place-items: center;
+  color: #93c5fd;
+}
+.fb-kind-icon.is-final { color: #facc15; }
+
+.fb-hud-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+  color: #f8fafc;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fb-hud-right { display: flex; align-items: center; gap: 6px; }
+
+.fb-remain-pill {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgb(255 255 255 / 0.08);
+  color: #cbd5e1;
+  white-space: nowrap;
+}
+
+.fb-close {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 0;
+  background: rgb(255 255 255 / 0.07);
+  color: #cbd5e1;
+  cursor: pointer;
+}
+.fb-close:hover { background: rgb(255 255 255 / 0.15); color: #fff; }
+
+/* 위쪽 게임 팝업창 (원근감 아레나 + 카메라 줌/쉐이크) */
+.fb-game-window {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3.3;
+  min-height: 290px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #0f172a;
+}
+
+.fb-game-window.is-fever-border {
+  box-shadow: inset 0 0 0 2px rgb(250 204 21 / 0.7), 0 0 24px rgb(250 204 21 / 0.28);
+}
+
+.fb-camera {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fb-camera.cam-hit-zoom {
+  transform: scale(1.07) translateY(6px);
+}
+
+.fb-camera.cam-fever-zoom {
+  transform: scale(1.12) translateY(10px);
+  animation: fb-cam-shake 0.3s ease-out;
+}
+
+@keyframes fb-cam-shake {
+  0%, 100% { transform: translate(0, 0) scale(1.06); }
+  22% { transform: translate(-7px, 3px) scale(1.08); }
+  48% { transform: translate(7px, -3px) scale(1.08); }
+  74% { transform: translate(-3px, 2px) scale(1.06); }
+}
+
+.fb-arena-bg {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 50% 26%, rgb(59 130 246 / 0.22), transparent 54%),
+    linear-gradient(180deg, #0b132b 0%, #152242 58%, #1a263a 59%, #0f172a 100%);
+}
+
+/* 저 멀리 중앙 테두리 없는 누끼 보스 */
+.fb-boss-stage {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-top: 14px;
+}
+
+.fb-overhead-pop {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 6;
+  animation: fb-pop-up 0.55s ease-out forwards;
+  pointer-events: none;
+}
+
+@keyframes fb-pop-up {
+  0% { opacity: 0; transform: translate(-50%, 12px) scale(0.8); }
+  30% { opacity: 1; transform: translate(-50%, -2px) scale(1.12); }
+  100% { opacity: 1; transform: translate(-50%, -10px) scale(1); }
+}
+
+.fb-overhead-combo {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #facc15;
+  color: #0f172a;
+  font-size: 13px;
+  font-weight: 900;
+  box-shadow: 0 0 16px rgb(250 204 21 / 0.7);
+}
+
+.fb-overhead-dmg {
+  font-size: 24px;
+  font-weight: 900;
+  color: #fde047;
+  text-shadow: 0 2px 10px rgb(0 0 0 / 0.85), 0 0 14px rgb(249 115 22 / 0.8);
+}
+
+.fb-overhead-xp {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgb(74 222 128 / 0.24);
+  color: #86efac;
+  font-size: 12px;
+  font-weight: 900;
+  text-shadow: 0 1px 4px #000;
+}
+
+.fb-boss-head-hud {
+  width: min(220px, 68%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.fb-boss-overhead-name {
+  font-size: 12px;
+  font-weight: 800;
+  color: #e2e8f0;
+  text-shadow: 0 1px 4px #000;
+}
+
+.fb-overhead-hp {
+  width: 100%;
+  height: 9px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.52);
+  overflow: hidden;
+}
+
+.fb-overhead-hp-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #ef4444, #f97316, #facc15);
+  transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fb-boss-sprite {
+  position: relative;
+  width: 156px;
+  height: 156px;
+  display: grid;
+  place-items: center;
+  animation: fb-boss-idle 2.4s ease-in-out infinite;
+}
+
+/* 불필요한 네모/원 테두리 대신 은은한 방사형 아우라만 띄움 */
+.fb-boss-aura {
+  position: absolute;
+  inset: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--boss-accent, #60a5fa) 32%, transparent) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.fb-boss-sprite img {
+  position: relative;
+  width: 152px;
+  height: 152px;
+  object-fit: contain;
+  border: 0;
+  background: transparent;
+  filter: drop-shadow(0 12px 18px rgb(0 0 0 / 0.72));
+}
+
+.fb-boss-emoji {
+  position: relative;
+  font-size: 86px;
+  line-height: 1;
+  filter: drop-shadow(0 12px 20px rgb(0 0 0 / 0.72)) drop-shadow(0 0 24px color-mix(in srgb, var(--boss-accent, #60a5fa) 45%, transparent));
+}
+
+.fb-boss-sprite.is-hit {
+  animation: fb-boss-recoil 0.35s ease-out;
+}
+.fb-boss-sprite.is-hit img,
+.fb-boss-sprite.is-hit .fb-boss-emoji {
+  filter: drop-shadow(0 0 20px rgb(248 113 113 / 0.92)) brightness(1.38) saturate(1.4);
+}
+
+.fb-boss-sprite.is-taunt {
+  transform: scale(1.06) translateY(-3px);
+}
+
+.fb-boss-sprite.is-defeated {
+  opacity: 0.18;
+  transform: scale(0.74) translateY(14px);
+  transition: all 0.45s ease;
+}
+
+@keyframes fb-boss-idle {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes fb-boss-recoil {
+  0% { transform: translateX(0); }
+  25% { transform: translateX(-12px) rotate(-5deg); }
+  60% { transform: translateX(10px) rotate(4deg); }
+  100% { transform: translateX(0); }
+}
+
+.fb-bolt-fx {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #facc15;
+  filter: drop-shadow(0 0 14px #facc15);
+  pointer-events: none;
+}
+
+.fb-boss-pedestal {
+  width: 146px;
+  height: 16px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgb(0 0 0 / 0.55), transparent 72%);
+}
+
+/* 근경 연속 OX 바닥 영역 */
+.fb-floor-zone {
+  position: relative;
+  z-index: 3;
+  padding: 0 12px 12px;
+}
+
+.fb-ground-field {
+  position: relative;
+  padding-top: 34px;
+  user-select: none;
+  touch-action: none;
+  cursor: ew-resize;
+}
+
+.fb-ground-zones {
+  display: grid;
+  grid-template-columns: 22% 18% 20% 18% 22%;
+  height: 44px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: rgb(15 23 42 / 0.82);
+}
+
+.fb-gzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.1;
+  font-weight: 900;
+  color: rgb(226 232 240 / 0.55);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.fb-gzone span.is-bold { font-size: 17px; font-weight: 900; }
+.fb-gzone span.is-soft { font-size: 13px; font-weight: 700; opacity: 0.78; }
+
+.fb-kbd {
+  margin-left: 4px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgb(15 23 42 / 0.22);
+  font-family: var(--font-mono, monospace);
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.fb-gzone.g-x2 { background: rgb(239 68 68 / 0.16); }
+.fb-gzone.g-x1 { background: rgb(249 115 22 / 0.12); }
+.fb-gzone.g-mid { background: rgb(59 130 246 / 0.14); border-left: 1px dashed rgb(255 255 255 / 0.14); border-right: 1px dashed rgb(255 255 255 / 0.14); }
+.fb-gzone.g-o1 { background: rgb(250 204 21 / 0.12); }
+.fb-gzone.g-o2 { background: rgb(34 197 94 / 0.16); }
+
+.fb-gzone.g-x2.is-lit { background: rgb(239 68 68 / 0.45); color: #fff; }
+.fb-gzone.g-x1.is-lit { background: rgb(249 115 22 / 0.38); color: #fff; }
+.fb-gzone.g-mid.is-lit { background: rgb(59 130 246 / 0.42); color: #fff; }
+.fb-gzone.g-o1.is-lit { background: rgb(250 204 21 / 0.38); color: #0f172a; }
+.fb-gzone.g-o2.is-lit { background: rgb(34 197 94 / 0.45); color: #fff; }
+
+.fb-player-sprite {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  transition: transform 0.15s ease;
+  pointer-events: none;
+}
+
+.fb-player-sprite img {
+  display: block;
+  border: 0;
+  background: transparent;
+  filter: drop-shadow(0 6px 12px rgb(0 0 0 / 0.72));
+}
+
+.fb-player-sprite.is-left img { transform: scaleX(-1); }
+.fb-player-sprite.is-lunge { transform: translateX(-50%) translateY(-14px) scale(1.08); }
+.fb-player-sprite.is-dodge img { filter: drop-shadow(0 0 14px rgb(96 165 250 / 0.85)); }
+.fb-player-sprite.is-run img { animation: fb-run-bob 0.22s ease-in-out infinite; }
+
+@keyframes fb-run-bob {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -4px; }
+}
+
+.fb-dodge-bubble {
+  position: absolute;
+  top: -24px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 900;
+  white-space: nowrap;
+  background: #60a5fa;
+  color: #0f172a;
+}
+
+/* 전리품 드롭 오버레이 */
+.fb-loot-drop {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 16px;
+  background: rgb(11 17 32 / 0.76);
+  backdrop-filter: blur(4px);
+}
+
+.fb-loot-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: #facc15;
+  color: #0f172a;
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.fb-loot-card {
+  width: min(320px, 90%);
+  padding: 16px;
+  border-radius: 16px;
+  text-align: center;
+  background: #1e293b;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.45);
+}
+.fb-loot-card.rarity-legendary { background: linear-gradient(135deg, #1e293b, #312e81); }
+
+.fb-loot-emoji { font-size: 46px; margin-bottom: 6px; filter: drop-shadow(0 6px 12px rgb(0 0 0 / 0.5)); }
+.fb-loot-card strong { display: block; font-size: 16px; color: #fff; margin-bottom: 6px; }
+.fb-loot-card p { margin: 0; font-size: 12.5px; color: #cbd5e1; line-height: 1.5; }
+
+/* 분리된 하단 비주얼 노벨 대사창 */
+.fb-vn-panel {
+  padding: 14px;
+  border-radius: 16px;
+  background: #131c31;
+}
+
+.fb-vn-speaker-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.fb-vn-speaker {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 800;
+  background: rgb(250 204 21 / 0.16);
+  color: #facc15;
+}
+.fb-vn-speaker.is-taunt { background: rgb(239 68 68 / 0.22); color: #fca5a5; }
+.fb-vn-speaker.is-hint { background: rgb(96 165 250 / 0.22); color: #93c5fd; }
+.fb-vn-speaker.is-hit, .fb-vn-speaker.is-clear { background: rgb(74 222 128 / 0.22); color: #86efac; }
+
+.fb-vn-pos-tag, .fb-fast-tag { font-size: 11px; color: #94a3b8; font-weight: 700; }
+.fb-fast-tag { color: #facc15; }
+
+.fb-vn-text {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.55;
+  color: #f8fafc;
+}
+
+.fb-vn-explain {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.06);
+  font-size: 12px;
+  color: #cbd5e1;
+}
+.fb-vn-explain b { color: #facc15; margin-right: 5px; }
+
+.fb-vn-controls {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fb-dpad-mini { display: flex; gap: 6px; }
+.fb-step-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 0;
+  background: rgb(255 255 255 / 0.08);
+  color: #e2e8f0;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.fb-step-btn:hover { background: rgb(255 255 255 / 0.16); }
+
+.fb-fire-btn {
+  padding: 9px 16px;
+  border-radius: 10px;
+  border: 0;
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.fb-fire-btn.tone-x-strong { background: #f87171; color: #0f172a; }
+.fb-fire-btn.tone-x-mild { background: #fb923c; color: #0f172a; }
+.fb-fire-btn.tone-center { background: #60a5fa; color: #0f172a; }
+.fb-fire-btn.tone-o-mild { background: #facc15; color: #0f172a; }
+.fb-fire-btn.tone-o-strong { background: #4ade80; color: #0f172a; }
+
+.fb-vn-actions {
+  margin-top: 10px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.fb-primary-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 9px 16px;
+  border-radius: 10px;
+  border: 0;
+  background: #facc15;
+  color: #0f172a;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.fb-ghost-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 0;
+  background: rgb(255 255 255 / 0.08);
+  color: #e2e8f0;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.fb-ghost-btn:disabled { opacity: 0.4; cursor: default; }
+
+.fb-vn-review {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.05);
+  font-size: 12px;
+}
+.fb-vn-review b { color: #facc15; display: block; margin-bottom: 4px; }
+.fb-vn-review ul { margin: 0; padding-left: 16px; color: #cbd5e1; }
+.fb-vn-review li span { color: #fca5a5; font-weight: 700; }
+
+/* 통합 인벤토리 도감 모달 */
+.fb-inv-shell {
+  width: min(680px, 100%);
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 18px;
+  background: #0f172a;
+  color: #f8fafc;
+  box-shadow: var(--shadow);
+}
+
+.fb-inv-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fb-inv-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #facc15;
+  flex-wrap: wrap;
+}
+.fb-inv-title-wrap h3 { margin: 0; font-size: 16px; color: #fff; }
+.fb-inv-count {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgb(250 204 21 / 0.16);
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.fb-inv-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.fb-inv-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 0;
+  background: rgb(255 255 255 / 0.07);
+  color: #cbd5e1;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.fb-inv-tab.is-on { background: #facc15; color: #0f172a; }
+
+/* 아트 우선 전리품 · 개념 도감 갤러리 (불필요한 테두리 없이 아트 먼저 → 누르면 아래 설명) */
+.fb-art-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 10px;
+  overflow-y: auto;
+  padding: 4px 2px;
+  max-height: 46vh;
+}
+
+.fb-art-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 10px 6px 8px;
+  border-radius: 14px;
+  border: 0;
+  background: transparent;
+  color: #f8fafc;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+.fb-art-tile:hover { background: rgb(255 255 255 / 0.06); transform: translateY(-2px); }
+.fb-art-tile.is-selected { background: rgb(250 204 21 / 0.16); }
+
+.fb-art-visual {
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  font-size: 40px;
+  line-height: 1;
+  filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.6));
+}
+.fb-art-visual img {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  border: 0;
+  background: transparent;
+}
+.fb-art-tile.is-locked .fb-art-visual {
+  filter: brightness(0) invert(0.35) opacity(0.5);
+}
+.fb-art-name {
+  font-size: 11px;
+  font-weight: 800;
+  text-align: center;
+  line-height: 1.25;
+  color: #e2e8f0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.fb-art-tile.is-locked .fb-art-name { color: #64748b; }
+
+.fb-art-detail {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgb(30 41 59 / 0.72);
+  min-height: 82px;
+  display: flex;
+  align-items: center;
+}
+.fb-art-detail-hint { margin: 0; font-size: 12.5px; color: #94a3b8; width: 100%; text-align: center; }
+.fb-art-detail-in { display: flex; align-items: flex-start; gap: 12px; width: 100%; }
+.fb-art-detail-art {
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  font-size: 42px;
+  filter: drop-shadow(0 6px 12px rgb(0 0 0 / 0.55));
+}
+.fb-art-detail-art img { width: 56px; height: 56px; object-fit: contain; border: 0; background: transparent; }
+.fb-art-detail-body { flex: 1; min-width: 0; }
+.fb-art-detail-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
+.fb-art-detail-top strong { font-size: 14px; color: #fde047; }
+.fb-art-detail-sub { font-size: 11px; color: #93c5fd; font-weight: 700; }
+.fb-art-detail-body p { margin: 0; font-size: 12.5px; line-height: 1.5; color: #f1f5f9; }
+
+.fb-art-detail-locked {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  color: #cbd5e1;
+}
+.fb-art-detail-locked strong { display: block; font-size: 13px; color: #fff; margin-bottom: 2px; }
+.fb-art-detail-locked p { margin: 0; font-size: 12px; color: #94a3b8; line-height: 1.45; }
+
+.fb-rarity-tag { font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 999px; white-space: nowrap; }
+.fb-rarity-tag.rarity-common { background: rgb(148 163 184 / 0.2); color: #cbd5e1; }
+.fb-rarity-tag.rarity-rare { background: rgb(96 165 250 / 0.22); color: #93c5fd; }
+.fb-rarity-tag.rarity-epic { background: rgb(192 132 252 / 0.22); color: #e9d5ff; }
+.fb-rarity-tag.rarity-legendary { background: rgb(250 204 21 / 0.24); color: #facc15; }
+.fb-inv-trap { margin: 5px 0 0; font-size: 11.5px; color: #fca5a5; line-height: 1.4; }
+.fb-inv-jump {
+  flex-shrink: 0;
+  margin-left: auto;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 0;
+  background: rgb(250 204 21 / 0.18);
+  color: #fde047;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.fb-rank-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+}
+.fb-rank-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgb(30 41 59 / 0.72);
+}
+.fb-rank-row.is-me { background: rgb(250 204 21 / 0.18); }
+.fb-rank-pos { width: 22px; text-align: center; font-size: 14px; font-weight: 900; color: #fde047; }
+.fb-rank-av { font-size: 22px; }
+.fb-rank-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.fb-rank-info strong { font-size: 13px; color: #fff; }
+.fb-rank-info small { color: #fde047; font-weight: 800; }
+.fb-rank-info span { font-size: 11px; color: #94a3b8; }
+.fb-rank-xp { font-size: 13px; font-weight: 900; color: #86efac; }
+
+/* 기존 마인드맵 호환 소보스 버튼 */
+.fm-battle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgb(250 204 21 / 0.55);
+  background: var(--chitak-bg, #1e293b);
+  color: var(--chitak-bolt, #facc15);
+  font-size: var(--text-xs);
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.fm-battle-btn.is-cleared { border-color: var(--color-ok, #4ade80); color: var(--color-ok, #4ade80); }
+.fm-maple-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgb(250 204 21 / 0.65);
+  background: var(--chitak-bg, #1e293b);
+  color: var(--chitak-bolt, #facc15);
+  font-size: var(--text-xs);
+  font-weight: 800;
+  cursor: pointer;
+}
+.fm-maple-toggle:hover { filter: brightness(1.1); }
