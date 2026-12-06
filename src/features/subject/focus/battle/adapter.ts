@@ -91,18 +91,26 @@ export function resolveNodeBattle(
   };
 }
 
+function formatChapterTitle(chapterNumber: number, chapterTitle: string): string {
+  const clean = chapterTitle.trim();
+  const prefix = `${chapterNumber}장`;
+  if (clean.startsWith(prefix)) return clean;
+  return `${prefix} · ${clean}`;
+}
+
 export function resolveChapterBossBattle(
   chapterNumber: number,
   chapterTitle: string,
   fallbackQuizzes: readonly Quiz[],
 ): BattleSessionConfig | null {
+  const formattedTitle = formatChapterTitle(chapterNumber, chapterTitle);
   const pack = CHAPTER_BATTLE_PACKS[String(chapterNumber)];
   if (pack?.chapterBoss && pack.chapterBoss.questions.length > 0) {
     const boss = pack.chapterBoss;
     return {
       battleKey: `chapter:${chapterNumber}`,
       kind: 'chapter-boss',
-      title: `${chapterNumber}장 · ${chapterTitle}`,
+      title: formattedTitle,
       bossName: boss.name,
       bossSubtitle: boss.subtitle,
       avatarEmoji: boss.avatarEmoji,
@@ -124,7 +132,7 @@ export function resolveChapterBossBattle(
   return {
     battleKey: `chapter:${chapterNumber}`,
     kind: 'chapter-boss',
-    title: `${chapterNumber}장 · ${chapterTitle}`,
+    title: formattedTitle,
     bossName: `${chapterNumber}장 종합 결전`,
     bossSubtitle: `${chapterTitle} 전 범위 점검`,
     avatarEmoji: '👑',

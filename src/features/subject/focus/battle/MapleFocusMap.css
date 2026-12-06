@@ -134,6 +134,24 @@
   pointer-events: none;
 }
 
+/* 클릭-투-워크 목적지 물결 */
+.mm-walk-ripple {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2.5px solid #fef08a;
+  box-shadow: 0 0 12px rgb(250 204 21 / 0.7);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 3;
+  animation: mm-ripple-out 0.65s ease-out forwards;
+}
+@keyframes mm-ripple-out {
+  0% { opacity: 0.95; transform: translate(-50%, -50%) scale(0.45); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(2.2); }
+}
+
 /* 구역 자연 지명 워터마크 */
 .mm-biome-caption {
   position: absolute;
@@ -146,14 +164,14 @@
   white-space: nowrap;
 }
 
-/* ── 🪵 나무 게시판 (슈퍼마리오 63 감성) ── */
+/* ── 🪵 나무 게시판 (슈퍼마리오 63 감성 · 제목 잘림 없음) ── */
 .mm-sign-post {
   position: absolute;
   transform: translate(-50%, -50%);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
   padding: 2px;
   border: 0;
   background: transparent;
@@ -164,7 +182,7 @@
 }
 .mm-sign-post:hover,
 .mm-sign-post.is-talking {
-  transform: translate(-50%, -56%) scale(1.08);
+  transform: translate(-50%, -55%) scale(1.06);
   z-index: 9;
 }
 .mm-sign-post.is-omitted { opacity: 0.62; }
@@ -177,19 +195,20 @@
 .mm-sign-title {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 4px;
-  max-width: 158px;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: rgb(15 23 42 / 0.84);
-  font-size: 12px;
+  max-width: 148px;
+  padding: 3px 8px;
+  border-radius: 10px;
+  background: rgb(15 23 42 / 0.88);
+  font-size: 11px;
   font-weight: 800;
-  line-height: 1.25;
+  line-height: 1.3;
   color: #f8fafc;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  box-shadow: 0 3px 8px rgb(0 0 0 / 0.45);
+  text-align: center;
+  white-space: normal;
+  word-break: keep-all;
+  box-shadow: 0 3px 10px rgb(0 0 0 / 0.5);
 }
 .mm-sign-post.is-cleared .mm-sign-title { color: #fde047; }
 .mm-entity-chk { color: #4ade80; flex-shrink: 0; }
@@ -252,6 +271,16 @@
 .mm-roam-mob.is-left .mm-mob-emoji {
   animation: mm-mob-walk-left 0.72s ease-in-out infinite;
 }
+.mm-roam-mob.is-paused .mm-mob-art,
+.mm-roam-mob.is-paused .mm-mob-emoji {
+  animation: none;
+  transform: translateY(-2px);
+}
+.mm-roam-mob.is-paused.is-left .mm-mob-art,
+.mm-roam-mob.is-paused.is-left .mm-mob-emoji {
+  animation: none;
+  transform: scaleX(-1) translateY(-2px);
+}
 
 @keyframes mm-mob-walk {
   0%, 100% { transform: translateY(0) rotate(-3deg); }
@@ -262,48 +291,62 @@
   50% { transform: scaleX(-1) translateY(-6px) rotate(3deg); }
 }
 
-/* ── 🍄 길 안내 버섯 NPC (슈퍼마리오 63 토드 감성) ── */
-.mm-mushroom-npc {
+/* ── 🧭 장별 컨셉 생물학 가이드 NPC (핀치·암모나이트·원생생물·미니 뉴런·적혈구) ── */
+.mm-guide-npc {
   position: absolute;
   transform: translate(-50%, -50%);
-  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 2px;
   border: 0;
   background: transparent;
   cursor: pointer;
   z-index: 5;
   transition: transform 0.16s ease;
 }
-.mm-mushroom-npc:hover,
-.mm-mushroom-npc.is-talking {
-  transform: translate(-50%, -56%) scale(1.12);
+.mm-guide-npc:hover,
+.mm-guide-npc.is-talking {
+  transform: translate(-50%, -55%) scale(1.08);
   z-index: 10;
 }
+.mm-guide-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgb(15 23 42 / 0.86);
+  color: #fde047;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 3px 8px rgb(0 0 0 / 0.45);
+}
 
-.wp-mushroom-wrap {
+.wp-guide-wrap {
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
-.wp-mushroom-svg {
+.wp-guide-svg {
   display: block;
   overflow: visible;
   filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.5));
 }
-.wp-mushroom-body {
+.wp-guide-body {
   transform-origin: 32px 52px;
-  animation: wp-mush-idle 2.2s ease-in-out infinite;
+  animation: wp-guide-idle 2.4s ease-in-out infinite;
 }
-.wp-mushroom-wrap.is-talking .wp-mushroom-body {
-  animation: wp-mush-talk 0.45s ease-in-out infinite;
+.wp-guide-wrap.is-talking .wp-guide-body {
+  animation: wp-guide-talk 0.46s ease-in-out infinite;
 }
 
-@keyframes wp-mush-idle {
+@keyframes wp-guide-idle {
   0%, 100% { transform: translateY(0) scale(1, 1); }
-  50% { transform: translateY(-3px) scale(0.97, 1.04); }
+  50% { transform: translateY(-3px) scale(0.98, 1.03); }
 }
-@keyframes wp-mush-talk {
-  0%, 100% { transform: translateY(0) scale(1.06, 0.94); }
-  50% { transform: translateY(-7px) scale(0.95, 1.08); }
+@keyframes wp-guide-talk {
+  0%, 100% { transform: translateY(0) scale(1.05, 0.95); }
+  50% { transform: translateY(-6px) scale(0.96, 1.06); }
 }
 
 /* ── 👑 챕터 종합 결전 보스 ── */
@@ -376,7 +419,7 @@
   50% { transform: translateY(-6px); }
 }
 
-/* 뽈롱뽈롱 아메바 플레이어 */
+/* 뽈롱뽈롱 아메바 플레이어 + 가까이 다가갔을 때 머리 위 상호작용 키 */
 .mm-player-amoeba {
   position: absolute;
   transform: translate(-50%, -50%);
@@ -384,20 +427,253 @@
   z-index: 12;
 }
 
-/* ── 하단 RPG 대화창 (게시판 / 버섯 / 몹 / 보스) ── */
+.mm-head-interact {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1.5px solid rgb(250 204 21 / 0.85);
+  background: rgb(15 23 42 / 0.95);
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 900;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgb(0 0 0 / 0.6), 0 0 0 0 rgb(250 204 21 / 0.45);
+  animation: mm-interact-pop 0.16s ease, mm-interact-glow 1.5s ease-in-out 0.16s infinite;
+}
+.mm-head-interact kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 6px;
+  background: #facc15;
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 950;
+}
+.mm-head-interact.kind-sign { border-color: #fbbf24; }
+.mm-head-interact.kind-mob { border-color: #38bdf8; }
+.mm-head-interact.kind-mob kbd { background: #38bdf8; color: #082f49; }
+.mm-head-interact.kind-guide { border-color: #4ade80; }
+.mm-head-interact.kind-guide kbd { background: #4ade80; color: #052e16; }
+
+@keyframes mm-interact-pop {
+  from { opacity: 0; transform: translate(-50%, 6px) scale(0.88); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+@keyframes mm-interact-glow {
+  0%, 100% { box-shadow: 0 8px 20px rgb(0 0 0 / 0.6), 0 0 0 0 rgb(250 204 21 / 0.42); }
+  50% { box-shadow: 0 8px 22px rgb(0 0 0 / 0.6), 0 0 0 6px rgb(250 204 21 / 0); }
+}
+
+/* ── 🪵 슈퍼마리오 63 나무 게시판 모달 (Z / Space로 읽기 · 일시정지) ── */
+.mm-sign-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  background: rgb(2 6 23 / 0.64);
+  backdrop-filter: blur(5px);
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  animation: mm-fade-in 0.16s ease;
+}
+@keyframes mm-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.mm-sign-modal {
+  width: min(560px, 100%);
+  max-height: min(82vh, 620px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 20px;
+  border: 4px solid #92400e;
+  background: linear-gradient(180deg, #fefce8 0%, #fef3c7 100%);
+  color: #292524;
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.68), inset 0 0 0 2px rgb(254 240 138 / 0.65);
+  overflow: hidden;
+  user-select: text;
+  animation: mm-sign-pop 0.18s cubic-bezier(0.18, 0.9, 0.25, 1);
+}
+@keyframes mm-sign-pop {
+  from { opacity: 0; transform: translateY(10px) scale(0.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.mm-sign-modal-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  background: linear-gradient(180deg, #92400e 0%, #78350f 100%);
+  color: #fffbeb;
+}
+.mm-sign-modal-icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+}
+.mm-sign-modal-titles {
+  flex: 1;
+  min-width: 0;
+}
+.mm-sign-modal-region {
+  display: block;
+  font-size: 12px;
+  font-weight: 800;
+  color: #fde68a;
+  margin-bottom: 2px;
+}
+.mm-sign-modal-titles h3 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 950;
+  color: #ffffff;
+  line-height: 1.3;
+  word-break: keep-all;
+}
+.mm-sign-modal-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 0;
+  background: rgb(255 255 255 / 0.16);
+  color: #fffbeb;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.mm-sign-modal-close:hover { background: rgb(255 255 255 / 0.28); }
+
+.mm-sign-modal-body {
+  padding: 18px 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.mm-sign-modal-role {
+  margin: 0;
+  padding: 10px 13px;
+  border-radius: 12px;
+  background: rgb(180 83 9 / 0.12);
+  border-left: 4px solid #b45309;
+  font-size: 15px;
+  font-weight: 850;
+  line-height: 1.55;
+  color: #451a03;
+  word-break: keep-all;
+}
+.mm-sign-modal-overview {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.6;
+  color: #44403c;
+  word-break: keep-all;
+}
+.mm-sign-modal-topics {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mm-sign-modal-topics strong {
+  font-size: 12.5px;
+  font-weight: 900;
+  color: #92400e;
+}
+.mm-sign-modal-topics ol {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #1c1917;
+  line-height: 1.48;
+  word-break: keep-all;
+}
+.mm-sign-modal-trap {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgb(225 29 72 / 0.1);
+  color: #881337;
+  font-size: 13.5px;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+.mm-sign-modal-trap svg { flex-shrink: 0; margin-top: 2px; color: #e11d48; }
+
+.mm-sign-modal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 13px 18px;
+  background: rgb(146 64 14 / 0.12);
+  border-top: 1px solid rgb(146 64 14 / 0.22);
+  flex-wrap: wrap;
+}
+.mm-sign-close-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 14px;
+  border-radius: 11px;
+  border: 1.5px solid rgb(120 53 15 / 0.35);
+  background: rgb(255 255 255 / 0.72);
+  color: #451a03;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.mm-sign-close-btn:hover { background: #ffffff; }
+.mm-sign-close-btn kbd {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: rgb(120 53 15 / 0.15);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 900;
+}
+
+/* ── 플로팅 하단 RPG 대화창 (맵 뷰포트 크기 변화·깜빡임 0%!) ── */
 .mm-talk-bar {
-  position: relative;
-  z-index: 15;
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  max-width: 900px;
+  margin: 0 auto;
+  z-index: 22;
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 15px 22px;
-  border-top: 2px solid rgb(250 204 21 / 0.35);
+  padding: 16px 20px;
+  border-radius: 20px;
+  border: 2px solid rgb(250 204 21 / 0.42);
   background: rgb(9 15 30 / 0.96);
   backdrop-filter: blur(14px);
-  flex-shrink: 0;
-  box-shadow: 0 -10px 30px rgb(0 0 0 / 0.5);
-  animation: mm-slide-up 0.18s ease;
+  box-shadow: 0 18px 46px rgb(0 0 0 / 0.65);
+  animation: mm-slide-up 0.16s ease;
+  user-select: text;
 }
 @keyframes mm-slide-up {
   from { opacity: 0; transform: translateY(10px); }
@@ -405,8 +681,8 @@
 }
 
 .mm-talk-portrait {
-  width: 58px;
-  height: 58px;
+  width: 60px;
+  height: 60px;
   flex-shrink: 0;
   display: grid;
   place-items: center;
@@ -415,8 +691,8 @@
   filter: drop-shadow(0 6px 12px rgb(0 0 0 / 0.6));
 }
 .mm-talk-portrait img {
-  width: 58px;
-  height: 58px;
+  width: 60px;
+  height: 60px;
   object-fit: contain;
   border: 0;
   background: transparent;
@@ -427,7 +703,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
 }
 .mm-talk-head {
   display: flex;
@@ -448,10 +724,51 @@
 
 .mm-talk-line {
   margin: 0;
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 1.58;
+  font-size: 15.5px;
+  font-weight: 800;
+  line-height: 1.5;
   color: #ffffff;
+  word-break: keep-all;
+}
+.mm-guide-hint {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.55;
+  color: #cbd5e1;
+  word-break: keep-all;
+}
+.mm-remind-list {
+  margin: 2px 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.5;
+  color: #e2e8f0;
+  word-break: keep-all;
+}
+.mm-remind-trap {
+  margin: 2px 0 0;
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 9px;
+  background: rgb(244 63 94 / 0.16);
+  color: #fecdd3;
+  font-size: 13px;
+  line-height: 1.45;
+  word-break: keep-all;
+}
+.mm-remind-trap svg { flex-shrink: 0; margin-top: 2px; color: #fb7185; }
+.mm-remind-invite {
+  margin: 2px 0 0;
+  font-size: 13.5px;
+  font-weight: 750;
+  color: #fde047;
   word-break: keep-all;
 }
 
@@ -598,7 +915,11 @@
   backdrop-filter: blur(12px);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 9px;
+}
+.mm-concept-talk.is-trap {
+  border-left-color: #fb7185;
+  box-shadow: 0 14px 36px rgb(0 0 0 / 0.55), inset 0 0 0 1px rgb(251 113 133 / 0.3);
 }
 .mm-concept-talk-meta {
   display: flex;
@@ -606,7 +927,8 @@
   gap: 8px;
   flex-wrap: wrap;
 }
-.mm-concept-talk-meta strong { font-size: 14px; font-weight: 900; color: #fde047; }
+.mm-concept-talk-meta strong { font-size: 14.5px; font-weight: 900; color: #fde047; }
+.mm-concept-talk.is-trap .mm-concept-talk-meta strong { color: #fda4af; }
 .mm-step-pill {
   padding: 2px 9px;
   border-radius: 999px;
@@ -617,15 +939,25 @@
 }
 
 .mm-board-talk {
-  font-size: 17px;
-  font-weight: 700;
-  line-height: 1.65;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 16.5px;
+  font-weight: 750;
+  line-height: 1.6;
   color: #ffffff;
   word-break: keep-all;
   animation: mm-talk-pop 0.18s ease;
 }
 .mm-board-talk p { margin: 0; }
 .mm-board-talk strong { color: #fde047; }
+.mm-board-detail {
+  font-size: 14.5px;
+  font-weight: 550;
+  line-height: 1.66;
+  color: #dbeafe;
+  padding-top: 2px;
+}
 .mm-board-bridge { margin: 2px 0 0; font-size: 13.5px; font-weight: 800; color: #7dd3fc; }
 
 @keyframes mm-talk-pop {
@@ -968,10 +1300,15 @@
     font-size: 11.5px;
   }
   .mm-talk-bar {
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
     flex-direction: column;
     align-items: stretch;
     gap: 10px;
     padding: 12px 14px;
+    max-height: 62vh;
+    overflow-y: auto;
   }
   .mm-talk-actions { justify-content: flex-end; }
   .mm-mobile-pad {

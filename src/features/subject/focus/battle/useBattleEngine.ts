@@ -128,7 +128,7 @@ export function submitOxAnswer(state: BattleState, zone: ConfidenceZone): Battle
         kind,
         damage: rawDamage,
         comboAfter: nextCombo,
-        bossLine: isStrong ? q.bossTalk.panicOnHit : '맞았어요! 다음에는 확실한 쪽에서 한 번에 정리해 보세요.',
+        bossLine: isStrong ? q.bossTalk.panicOnHit : '적중! 양끝 크리티컬 구역에서 공격하면 한 번에 격파할 수 있어요.',
         explanation: q.explanation,
         question: q,
         fastAdvance: true,

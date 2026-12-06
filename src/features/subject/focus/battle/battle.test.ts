@@ -5,10 +5,19 @@ import { ch8 } from '../data/ch8';
 import { ch9 } from '../data/ch9';
 import { ch12 } from '../data/ch12';
 import { ch13 } from '../data/ch13';
-import { canonicalNodeId, resolveNodeBattle } from './adapter';
+import { canonicalNodeId, resolveChapterBossBattle, resolveNodeBattle } from './adapter';
 import { CHAPTER_BATTLE_PACKS } from './data';
 import { NODE_MAP_VISUALS } from './data/nodeProps';
-import { buildTopDownWorld, FINAL_NODE_ID, getNodeNeighbors, isWalkable, type UnitInput } from './mapLayout';
+import {
+  buildTopDownWorld,
+  FINAL_NODE_ID,
+  findWalkPath,
+  getNodeNeighbors,
+  guideKindForChapter,
+  isWalkable,
+  type UnitInput,
+} from './mapLayout';
+import { buildDetailedStepExplanation, buildMobReminder, buildSignSummary } from './studyHelpers';
 import { advanceAfterFeedback, createInitialBattleState, submitOxAnswer } from './useBattleEngine';
 import type { BattleSessionConfig } from './types';
 
@@ -123,13 +132,38 @@ describe('전 챕터(7·8·9·12·13장) 유기적 비대칭 도식화 맵 생�
       expect(world.edges.length).toBeGreaterThanOrEqual(expectedNodes);
       expect(world.pickups.length).toBeGreaterThanOrEqual(expectedNodes * 2);
 
-      // 스폰 지점·광장·게시판·몹 활동지·버섯 NPC·유기적 도로 중심 보행 가능 여부
+      // 스폰 지점·광장·게시판·몹 활동지·장별 가이드 NPC·유기적 도로 중심 보행 가능 여부
       expect(isWalkable(world, world.spawnX, world.spawnY)).toBe(true);
       expect(isWalkable(world, 0, 0)).toBe(false);
-      expect(world.mushrooms.length).toBeGreaterThanOrEqual(2);
-      for (const m of world.mushrooms) {
-        expect(isWalkable(world, m.x, m.y), `mushroom ${m.id} must be walkable`).toBe(true);
+      expect(world.guides.length).toBeGreaterThanOrEqual(2);
+      const expectedGuideKind = guideKindForChapter(num);
+      for (const g of world.guides) {
+        expect(g.guideKind).toBe(expectedGuideKind);
+        expect(isWalkable(world, g.x, g.y), `guide ${g.id} must be walkable`).toBe(true);
       }
+      // 클릭-투-워크 경로 탐색: 인접/원거리 개념 광장 간 유기적 도로 경로 생성 & 바다 밖 거부
+      const firstBoard = world.boards[0]!;
+      const thirdBoard = world.boards[2]!;
+      const longPath = findWalkPath(world, world.spawnX, world.spawnY, thirdBoard.x, thirdBoard.y);
+      expect(longPath.length).toBeGreaterThanOrEqual(1);
+      for (const [wx, wy] of longPath) {
+        expect(isWalkable(world, wx, wy), `walk path waypoint (${wx},${wy}) must be walkable`).toBe(true);
+      }
+      expect(findWalkPath(world, world.spawnX, world.spawnY, 0, 0)).toEqual([]);
+
+      // 3단계 학습 흐름 헬퍼 검증: 풍부한 스텝 해설 + 몹 핵심 리마인드(게시판 보고 와 배제) + 게시판 요약
+      const pack = CHAPTER_BATTLE_PACKS[String(num)];
+      const detailed = buildDetailedStepExplanation(firstBoard, 0, Math.max(1, (firstBoard.node.items?.length ?? 1)));
+      expect(detailed.detail.length).toBeGreaterThan(20);
+      const reminder = buildMobReminder(firstBoard, pack?.nodeBosses[firstBoard.nodeId], false);
+      expect(reminder.reminders.length).toBeGreaterThanOrEqual(1);
+      expect(`${reminder.headline} ${reminder.inviteLine}`).not.toMatch(/게시판.*보고/);
+      const signSum = buildSignSummary(firstBoard);
+      expect(signSum.title.length).toBeGreaterThan(0);
+
+      // 챕터 결전 제목에 '7장 · 7장' 중복이 생기지 않는지 검증
+      const finalCfg = resolveChapterBossBattle(num, `${num}장 ${data.title}`, []);
+      expect(finalCfg?.title).toBe(`${num}장 ${data.title}`);
       for (const e of world.edges) {
         expect(e.roadSamples.length).toBeGreaterThanOrEqual(10);
         const mid = e.roadSamples[Math.floor(e.roadSamples.length / 2)]!;
@@ -233,6 +267,13 @@ describe('useBattleEngine 순수 고속 OX 상태 머신', () => {
     s = submitOxAnswer(s, -2);
     expect(s.feedback?.kind).toBe('wrong-strong');
     expect(s.combo).toBe(0);
+    s = advanceAfterFeedback(s);
+
+    s = submitOxAnswer(s, 1);
+    expect(s.feedback?.kind).toBe('hit-half');
+    expect(s.feedback?.damage).toBe(50);
+    expect(s.feedback?.willRequeue).toBe(true);
+    expect(s.bossHp).toBe(50);
     s = advanceAfterFeedback(s);
 
     s = submitOxAnswer(s, 2);

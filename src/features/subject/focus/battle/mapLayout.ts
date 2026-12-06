@@ -109,13 +109,24 @@ export interface MapBoard {
   macroRole: string;
 }
 
-/** 슈퍼마리오 63 스타일 길 안내 버섯 NPC */
-export interface MushroomNpc {
+/** 챕터별 컨셉에 맞는 길 안내 가이드 NPC 종류 */
+export type GuideKind = 'finch' | 'ammonite' | 'microbe' | 'neuron' | 'rbc';
+
+export function guideKindForChapter(chapterNumber: number): GuideKind {
+  if (chapterNumber === 8) return 'ammonite';
+  if (chapterNumber === 9) return 'microbe';
+  if (chapterNumber === 12) return 'neuron';
+  if (chapterNumber === 13) return 'rbc';
+  return 'finch';
+}
+
+/** 챕터 컨셉에 맞춘 구역 입구·갈림길 가이드 NPC */
+export interface ChapterGuideNpc {
   id: string;
   regionId: string;
+  guideKind: GuideKind;
   name: string;
-  capColor: string;
-  spotColor: string;
+  accentColor: string;
   x: number;
   y: number;
   regionTitle: string;
@@ -151,7 +162,7 @@ export interface TopDownWorld {
   pads: MapPad[];
   edges: MapEdge[];
   boards: MapBoard[];
-  mushrooms: MushroomNpc[];
+  guides: ChapterGuideNpc[];
   pickups: FieldPickup[];
   finalPortal: {
     id: string;
@@ -842,25 +853,36 @@ function sampleOrganicRoad(points: [number, number][], curveSign: number, steps 
   return out;
 }
 
-/** 구역 톤별 버섯 NPC 모자 색 */
-const MUSHROOM_COLORS: Record<RegionTone, { cap: string; spot: string; label: string }> = {
-  blue: { cap: '#38bdf8', spot: '#f0f9ff', label: '하늘 버섯' },
-  teal: { cap: '#2dd4bf', spot: '#f0fdfa', label: '민트 버섯' },
-  amber: { cap: '#f59e0b', spot: '#fefce8', label: '호박 버섯' },
-  purple: { cap: '#a855f7', spot: '#faf5ff', label: '보라 버섯' },
-  green: { cap: '#4ade80', spot: '#f0fdf4', label: '이끼 버섯' },
-  rose: { cap: '#fb7185', spot: '#fff1f2', label: '산호 버섯' },
-  slate: { cap: '#94a3b8', spot: '#f8fafc', label: '바위 버섯' },
+/** 챕터별 생물학 컨셉 가이드 NPC 메타 정보 */
+const CHAPTER_GUIDE_META: Record<GuideKind, { roleTitle: string; accent: string; introTag: string }> = {
+  finch: { roleTitle: '다윈 핀치 안내원', accent: '#f59e0b', introTag: '갈라파고스 항해 길잡이' },
+  ammonite: { roleTitle: '암모나이트 탐험가', accent: '#eab308', introTag: '지질 시대·화석 길잡이' },
+  microbe: { roleTitle: '원생생물 안내원', accent: '#2dd4bf', introTag: '생명 계통수 길잡이' },
+  neuron: { roleTitle: '미니 뉴런 안내원', accent: '#60a5fa', introTag: '시냅스 신호 길잡이' },
+  rbc: { roleTitle: '적혈구 안내원', accent: '#fb7185', introTag: '기체·혈류 순환 길잡이' },
 };
 
-/** 구역 시작 광장에 슈퍼마리오 63 스타일 길 안내 버섯 NPC를 자동 배치 */
-function buildMushroomsForWorld(
+const REGION_ACCENT_BY_TONE: Record<RegionTone, string> = {
+  blue: '#38bdf8',
+  teal: '#2dd4bf',
+  amber: '#f59e0b',
+  purple: '#a855f7',
+  green: '#4ade80',
+  rose: '#fb7185',
+  slate: '#94a3b8',
+};
+
+/** 구역 시작 광장에 챕터 컨셉에 맞는 생물학 가이드 NPC를 배치 (가이드 → 게시판 상세공부 → 몹 리마인드·OX 흐름 안내) */
+function buildGuidesForWorld(
+  chapterNumber: number,
   regions: MapRegion[],
   boards: MapBoard[],
   edges: MapEdge[],
-): MushroomNpc[] {
-  const out: MushroomNpc[] = [];
+): ChapterGuideNpc[] {
+  const out: ChapterGuideNpc[] = [];
   const usedRegions = new Set<string>();
+  const guideKind = guideKindForChapter(chapterNumber);
+  const meta = CHAPTER_GUIDE_META[guideKind];
 
   for (const reg of regions) {
     if (usedRegions.has(reg.id)) continue;
@@ -874,22 +896,21 @@ function buildMushroomsForWorld(
       .map((e) => e.label)
       .slice(0, 3);
 
-    const pal = MUSHROOM_COLORS[reg.tone];
     const cleanFirst = firstBoard.node.title.replace(/\\/g, '');
 
     out.push({
-      id: `mushroom-${reg.id}`,
+      id: `guide-${reg.id}`,
       regionId: reg.id,
-      name: `${pal.label} 안내원`,
-      capColor: pal.cap,
-      spotColor: pal.spot,
-      x: Math.round(firstBoard.x - 66),
-      y: Math.round(firstBoard.y + 44),
+      guideKind,
+      name: meta.roleTitle,
+      accentColor: REGION_ACCENT_BY_TONE[reg.tone] ?? meta.accent,
+      x: Math.round(firstBoard.x - 68),
+      y: Math.round(firstBoard.y + 42),
       regionTitle: reg.title,
-      greeting: `안녕! 여기는 ‘${reg.title}’ 구역이야. ${reg.subtitle}.`,
+      greeting: `안녕! 나는 ${meta.introTag} ${meta.roleTitle}이야. 여기는 ‘${reg.title}’ 구역이고, 전체 흐름은 [${reg.subtitle}] 순서로 이어져.`,
       pathHint: outLabels.length > 0
-        ? `앞으로 난 길을 따라가면 ${outLabels.map((l) => `‘${l}’`).join(' → ')} 흐름으로 이어져! 먼저 ‘${cleanFirst}’ 나무 게시판을 읽고 주변을 돌아다니는 몹을 OX로 처치해 봐.`
-        : `길을 따라가며 나무 게시판으로 개념을 알아보고, 주변을 돌아다니는 몹을 OX로 처치해 전리품을 모아 봐!`,
+        ? `앞의 길을 따라가면 ${outLabels.map((l) => `‘${l}’`).join(' → ')} 순으로 연결돼! 먼저 ‘${cleanFirst}’ 나무 게시판(Z)에서 스텝별로 상세 공부를 마친 뒤, 옆을 돌아다니는 몹에게 말을 걸어 핵심을 리마인드하고 OX 대결에 도전해 봐.`
+        : `먼저 ‘${cleanFirst}’ 나무 게시판(Z)에서 스텝별로 개념을 꼼꼼히 익힌 뒤, 광장을 돌아다니는 몹에게 말을 걸어 핵심을 리마인드하고 OX 대결에 도전해 봐!`,
       anchorNodeId: firstBoard.nodeId,
     });
   }
@@ -912,6 +933,272 @@ export function isWalkable(world: TopDownWorld, x: number, y: number): boolean {
     }
   }
   return false;
+}
+
+/** 점 (px, py)에서 선분 (x1,y1)-(x2,y2) 위의 가장 가까운 점과 거리 반환 */
+function closestPointOnSegment(
+  px: number,
+  py: number,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+): { x: number; y: number; dist: number } {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const lenSq = dx * dx + dy * dy;
+  const t = lenSq === 0 ? 0 : Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lenSq));
+  const cx = x1 + t * dx;
+  const cy = y1 + t * dy;
+  return { x: cx, y: cy, dist: Math.hypot(px - cx, py - cy) };
+}
+
+/** 클릭 지점이 도로·광장 가장자리 근처(snapTolerance 이내)이면 가장 가까운 보행 가능 지점으로 보정 */
+function resolveWalkGoal(
+  world: TopDownWorld,
+  gx: number,
+  gy: number,
+  snapTolerance = 42,
+): [number, number] | null {
+  if (isWalkable(world, gx, gy)) return [Math.round(gx), Math.round(gy)];
+
+  let bestDist = Infinity;
+  let bestPt: [number, number] | null = null;
+
+  for (const pad of world.pads) {
+    const d = Math.hypot(gx - pad.x, gy - pad.y);
+    const over = d - pad.r;
+    if (over <= snapTolerance && over < bestDist && d > 0.001) {
+      bestDist = over;
+      const r = Math.max(0, pad.r - 6);
+      bestPt = [Math.round(pad.x + ((gx - pad.x) / d) * r), Math.round(pad.y + ((gy - pad.y) / d) * r)];
+    }
+  }
+  for (const edge of world.edges) {
+    const samples = edge.roadSamples;
+    const halfW = edge.width / 2;
+    for (let i = 0; i < samples.length - 1; i++) {
+      const a = samples[i]!;
+      const b = samples[i + 1]!;
+      const cp = closestPointOnSegment(gx, gy, a[0], a[1], b[0], b[1]);
+      const over = cp.dist - halfW;
+      if (over <= snapTolerance && over < bestDist) {
+        bestDist = over;
+        if (cp.dist <= 0.001) {
+          bestPt = [Math.round(cp.x), Math.round(cp.y)];
+        } else {
+          const inset = Math.max(0, halfW - 6);
+          bestPt = [
+            Math.round(cp.x + ((gx - cp.x) / cp.dist) * inset),
+            Math.round(cp.y + ((gy - cp.y) / cp.dist) * inset),
+          ];
+        }
+      }
+    }
+  }
+  return bestPt && isWalkable(world, bestPt[0], bestPt[1]) ? bestPt : null;
+}
+
+/** 두 지점 사이 직선 구간 전체가 보행 가능한지 샘플링 검사 */
+function isStraightLineWalkable(
+  world: TopDownWorld,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  stepPx = 14,
+): boolean {
+  const dist = Math.hypot(x2 - x1, y2 - y1);
+  if (dist <= stepPx) return isWalkable(world, x2, y2);
+  const steps = Math.ceil(dist / stepPx);
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps;
+    if (!isWalkable(world, x1 + (x2 - x1) * t, y1 + (y2 - y1) * t)) return false;
+  }
+  return true;
+}
+
+/**
+ * 맵 클릭-투-워크용 유기적 도로 최단 경로 탐색기.
+ * - 직선 이동이 가능하면 곧바로 목표 지점을 반환한다.
+ * - 굽은 길이나 여러 개념 광장을 건너야 하면 도로 샘플과 광장 중심으로 그래프를 만들어
+ *   Dijkstra 최단 경로를 찾은 뒤 불필요한 꺾임을 부드럽게 줄여 반환한다.
+ */
+export function findWalkPath(
+  world: TopDownWorld,
+  startX: number,
+  startY: number,
+  goalX: number,
+  goalY: number,
+): [number, number][] {
+  const resolvedGoal = resolveWalkGoal(world, goalX, goalY);
+  if (!resolvedGoal) return [];
+  const [gx, gy] = resolvedGoal;
+  if (Math.hypot(gx - startX, gy - startY) < 6) return [];
+
+  // 직선으로 바로 걸어갈 수 있으면 웨이포인트 없이 곧장 이동
+  if (isStraightLineWalkable(world, startX, startY, gx, gy)) {
+    return [[gx, gy]];
+  }
+
+  // 도로 샘플 + 광장 중심 그래프 구축 (좌표가 겹치는 끝점은 하나로 병합)
+  const pts: [number, number][] = [];
+  const adj: { to: number; w: number }[][] = [];
+  const keyToIdx = new Map<string, number>();
+
+  const addNode = (x: number, y: number): number => {
+    const rx = Math.round(x);
+    const ry = Math.round(y);
+    const key = `${rx},${ry}`;
+    const existing = keyToIdx.get(key);
+    if (existing !== undefined) return existing;
+    const idx = pts.length;
+    pts.push([rx, ry]);
+    adj.push([]);
+    keyToIdx.set(key, idx);
+    return idx;
+  };
+
+  const addLink = (a: number, b: number) => {
+    if (a === b) return;
+    const pa = pts[a]!;
+    const pb = pts[b]!;
+    const w = Math.hypot(pb[0] - pa[0], pb[1] - pa[1]);
+    adj[a]!.push({ to: b, w });
+    adj[b]!.push({ to: a, w });
+  };
+
+  const padIndices: number[] = [];
+  for (const pad of world.pads) {
+    padIndices.push(addNode(pad.x, pad.y));
+  }
+
+  for (const edge of world.edges) {
+    const samples = edge.roadSamples;
+    let prevIdx = -1;
+    for (let i = 0; i < samples.length; i++) {
+      const s = samples[i]!;
+      const curIdx = addNode(s[0], s[1]);
+      if (prevIdx >= 0) addLink(prevIdx, curIdx);
+      prevIdx = curIdx;
+    }
+    // 도로 양 끝점을 가까운 광장 중심과 확실히 연결
+    const firstS = samples[0];
+    const lastS = samples[samples.length - 1];
+    for (const endPt of [firstS, lastS]) {
+      if (!endPt) continue;
+      const eIdx = addNode(endPt[0], endPt[1]);
+      for (const pIdx of padIndices) {
+        const pp = pts[pIdx]!;
+        if (Math.hypot(pp[0] - endPt[0], pp[1] - endPt[1]) <= 150) {
+          addLink(eIdx, pIdx);
+        }
+      }
+    }
+  }
+
+  // 시작점과 목표점을 그래프의 보행 가능한 인접 웨이포인트에 연결
+  const baseCount = pts.length;
+  const startIdx = pts.length;
+  pts.push([startX, startY]);
+  adj.push([]);
+
+  const goalIdx = pts.length;
+  pts.push([gx, gy]);
+  adj.push([]);
+
+  const connectExternal = (extIdx: number, ex: number, ey: number) => {
+    const candidates: { idx: number; dist: number }[] = [];
+    for (let i = 0; i < baseCount; i++) {
+      const p = pts[i]!;
+      const dist = Math.hypot(p[0] - ex, p[1] - ey);
+      if (dist <= 260) candidates.push({ idx: i, dist });
+    }
+    candidates.sort((a, b) => a.dist - b.dist);
+    let linked = 0;
+    for (const c of candidates) {
+      const p = pts[c.idx]!;
+      if (isStraightLineWalkable(world, ex, ey, p[0], p[1], 18)) {
+        addLink(extIdx, c.idx);
+        linked += 1;
+        if (linked >= 4) break;
+      }
+    }
+    // 혹시 직선 연결 후보가 없으면 가장 가까운 웨이포인트에 연결
+    if (linked === 0 && candidates[0]) {
+      addLink(extIdx, candidates[0].idx);
+    } else if (linked === 0 && baseCount > 0) {
+      let nearest = 0;
+      let nearestDist = Infinity;
+      for (let i = 0; i < baseCount; i++) {
+        const d = Math.hypot(pts[i]![0] - ex, pts[i]![1] - ey);
+        if (d < nearestDist) {
+          nearestDist = d;
+          nearest = i;
+        }
+      }
+      addLink(extIdx, nearest);
+    }
+  };
+
+  connectExternal(startIdx, startX, startY);
+  connectExternal(goalIdx, gx, gy);
+
+  // Dijkstra 최단 경로 탐색
+  const n = pts.length;
+  const dist = new Float64Array(n).fill(Infinity);
+  const prev = new Int32Array(n).fill(-1);
+  const visited = new Uint8Array(n);
+  dist[startIdx] = 0;
+
+  for (let iter = 0; iter < n; iter++) {
+    let u = -1;
+    let best = Infinity;
+    for (let i = 0; i < n; i++) {
+      if (!visited[i] && dist[i]! < best) {
+        best = dist[i]!;
+        u = i;
+      }
+    }
+    if (u === -1 || u === goalIdx) break;
+    visited[u] = 1;
+    for (const edge of adj[u]!) {
+      const nd = best + edge.w;
+      if (nd < dist[edge.to]!) {
+        dist[edge.to] = nd;
+        prev[edge.to] = u;
+      }
+    }
+  }
+
+  if (prev[goalIdx] === -1) return [];
+
+  const rawPath: [number, number][] = [];
+  let cur = goalIdx;
+  while (cur !== -1) {
+    rawPath.push(pts[cur]!);
+    cur = prev[cur]!;
+  }
+  rawPath.reverse();
+
+  // 시작점 제거 후 직선 단축(string-pulling)으로 자연스러운 곡선 보행 경로 생성
+  const smoothed: [number, number][] = [];
+  let anchorIdx = 0;
+  while (anchorIdx < rawPath.length - 1) {
+    let nextIdx = anchorIdx + 1;
+    const anchor = rawPath[anchorIdx]!;
+    for (let probe = rawPath.length - 1; probe > anchorIdx + 1; probe--) {
+      const target = rawPath[probe]!;
+      if (isStraightLineWalkable(world, anchor[0], anchor[1], target[0], target[1], 16)) {
+        nextIdx = probe;
+        break;
+      }
+    }
+    smoothed.push(rawPath[nextIdx]!);
+    anchorIdx = nextIdx;
+  }
+
+  return smoothed;
 }
 
 /** 특정 노드의 이전(들어오는) · 다음(나가는) · 대비 연결 관계 조회 — 큰 그림 맥락 바에 사용 */
@@ -1031,7 +1318,7 @@ function buildFallbackWorld(
     const cid = canonicalNodeId(node.id);
     coords.set(cid, [x, y]);
     const tone = tones[uIdx % tones.length]!;
-    pads.push({ id: `pad-${cid}`, x, y, r: 112, kind: 'node', tone });
+    pads.push({ id: `pad-${cid}`, x, y, r: 118, kind: 'node', tone });
     boards.push({
       nodeId: cid,
       rawNodeId: node.id,
@@ -1040,12 +1327,12 @@ function buildFallbackWorld(
       orderNum: i + 1,
       x,
       y,
-      signX: x - 52,
-      signY: y - 40,
-      mobHomeX: x + 52,
-      mobHomeY: y + 18,
-      portalX: x + 52,
-      portalY: y + 18,
+      signX: x - 58,
+      signY: y - 42,
+      mobHomeX: x + 62,
+      mobHomeY: y + 14,
+      portalX: x + 62,
+      portalY: y + 14,
       regionId: regions[uIdx % Math.max(1, regions.length)]?.id ?? 'fb-reg-0',
       regionTitle: unitLabel,
       motif: regions[uIdx % Math.max(1, regions.length)]?.motif ?? 'evolution-timeline',
@@ -1123,20 +1410,20 @@ function buildFallbackWorld(
     });
   }
 
-  const mushrooms = buildMushroomsForWorld(regions, boards, edges);
+  const guides = buildGuidesForWorld(chapterNumber, regions, boards, edges);
   const first = boards[0];
   return {
     chapterNumber,
     chapterTitle,
     width,
     height,
-    spawnX: first ? first.x : 220,
-    spawnY: first ? first.y + 38 : 260,
+    spawnX: first ? first.x - 4 : 220,
+    spawnY: first ? first.y + 42 : 260,
     regions,
     pads,
     edges,
     boards,
-    mushrooms,
+    guides,
     pickups,
     finalPortal: {
       id: FINAL_NODE_ID,
@@ -1221,13 +1508,13 @@ export function buildTopDownWorld(
     const tone: RegionTone = region?.tone ?? 'blue';
     const [portalX, portalY] = computeOpenPortalPos(x, y, anglesByNode.get(cid) ?? [], 62);
 
-    // 나무 게시판은 광장 왼쪽 위 포켓, 돌아다니는 몹은 오른쪽 열린 광장에 떨어뜨려 겹침 방지
-    const signX = Math.round(x - 50);
-    const signY = Math.round(y - 38);
-    const mobHomeX = Math.round(x + 54);
-    const mobHomeY = Math.round(y + 12);
+    // 나무 게시판은 광장 왼쪽 위 포켓, 돌아다니는 몹은 오른쪽 열린 광장에 여유롭게 떨어뜨려 겹침 방지
+    const signX = Math.round(x - 58);
+    const signY = Math.round(y - 42);
+    const mobHomeX = Math.round(x + 62);
+    const mobHomeY = Math.round(y + 14);
 
-    pads.push({ id: `pad-${cid}`, x, y, r: 112, kind: 'node', tone });
+    pads.push({ id: `pad-${cid}`, x, y, r: 118, kind: 'node', tone });
     boards.push({
       nodeId: cid,
       rawNodeId: node.id,
@@ -1359,20 +1646,20 @@ export function buildTopDownWorld(
     });
   }
 
-  const mushrooms = buildMushroomsForWorld(bp.regions, boards, edges);
+  const guides = buildGuidesForWorld(chapterNumber, bp.regions, boards, edges);
   const first = boards[0];
   return {
     chapterNumber,
     chapterTitle,
     width: bp.width,
     height: bp.height,
-    spawnX: first ? first.x : 230,
-    spawnY: first ? first.y + 38 : 300,
+    spawnX: first ? first.x - 4 : 230,
+    spawnY: first ? first.y + 42 : 300,
     regions: bp.regions,
     pads,
     edges,
     boards,
-    mushrooms,
+    guides,
     pickups,
     finalPortal: {
       id: FINAL_NODE_ID,

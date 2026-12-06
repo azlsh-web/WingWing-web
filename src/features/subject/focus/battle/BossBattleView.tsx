@@ -1,8 +1,10 @@
 /**
- * 순수 고속 OX 대결 씬 (게임 타격감 + 상황 맞춤 바닥 룬 UI + 플레이어 머리 위 [Space] · 양옆 이동 화살표).
- * - 바닥을 클릭하면 바로 공격하지 않고 아메바가 그 자리로 부드럽게 이동한다.
- * - 아메바가 멈춰 서 있으면 머리 위에 [Space] 안내가 뜨고, 양옆에는 은은한 좌우 이동 화살표가 따라다닌다.
- * - 공격 적중 시 에너지 빔, 화이트 히트스톱 플래시, 대각선 베기, 충격파, 불꽃 파편, 2단 잔상 HP바, 카메라 진동, 타격 효과음이 함께 터진다.
+ * 순수 고속 OX 대결 씬:
+ * - 문제가 보스 말풍선(.fb-boss-bubble)으로 직접 떠서 보스가 문제를 내는 느낌을 살린다.
+ * - 상단 목차명(config.title)과 보스 이름을 중복 노출하지 않는다.
+ * - 바닥 양끝(X 끝 / O 끝)에 황금빛 크리티컬 구역(⚡ CRIT)이 시각적으로 드러나고,
+ *   양끝으로 이동하면 아메바가 황금빛으로 충전되며 머리 위 키가 [⚡ CRIT · Space]로 빛난다.
+ *   (양끝 정답 = -100 CRITICAL 1방 격파 + 콤보 / 안쪽 정답 = -50 일반 적중 / 가운데 = 방어·힌트)
  */
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Crown, Gift, RotateCcw, Shield, Swords, Zap } from 'lucide-react';
@@ -10,19 +12,22 @@ import { AmoebaSprite } from './AmoebaSprite';
 import { playHintSfx, playHitSfx, playVictorySfx, playWrongSfx } from './battleSfx';
 import type { BiomeMotif } from './mapLayout';
 import { EncounterBackdrop } from './SceneBackdrop';
-import type { BattleSessionConfig } from './types';
+import type { BattleSessionConfig, ConfidenceZone } from './types';
 import { useBattleEngine } from './useBattleEngine';
 import './BossBattle.css';
 
-type CleanZone = -2 | 0 | 2;
-
 const GROUND_SPEED = 58;
+const MIN_POS_X = 12;
+const MAX_POS_X = 88;
 const SPARK_ANGLES = [15, 58, 104, 146, 196, 238, 286, 332];
 
-function posToCleanZone(posX: number): CleanZone {
-  if (posX < 36) return -2;
-  if (posX > 64) return 2;
-  return 0;
+/** 바닥 연속 좌표를 5단계 판정(양끝 = ±2 크리티컬, 안쪽 = ±1 일반 적중, 가운데 = 0 힌트)으로 변환 */
+function posToZone(posX: number): ConfidenceZone {
+  if (posX <= 24) return -2;
+  if (posX < 39) return -1;
+  if (posX <= 61) return 0;
+  if (posX < 76) return 1;
+  return 2;
 }
 
 export function BossBattleView({
@@ -66,7 +71,8 @@ export function BossBattleView({
   const lastFeedbackSfxRef = useRef<number>(-1);
 
   const fever = state.combo >= 3;
-  const zone = posToCleanZone(posX);
+  const zone = posToZone(posX);
+  const isCritArmed = zone === -2 || zone === 2;
 
   useEffect(() => {
     if (state.stage === 'question') {
@@ -75,13 +81,15 @@ export function BossBattleView({
     }
   }, [state.stage, roundKey]);
 
-  // 타격감 효과음 (정답/피버/오답/힌트/승리)
+  // 타격감 효과음 (크리티컬/피버/일반 적중/오답/힌트/승리)
   useEffect(() => {
     if (state.stage === 'feedback' && state.feedback && lastFeedbackSfxRef.current !== state.totalAttempts) {
       lastFeedbackSfxRef.current = state.totalAttempts;
       const k = state.feedback.kind;
-      if (k === 'hit-full' || k === 'hit-fever' || k === 'hit-half') {
-        playHitSfx(state.feedback.comboAfter, k === 'hit-fever');
+      if (k === 'hit-full' || k === 'hit-fever') {
+        playHitSfx(Math.max(1, state.feedback.comboAfter), true);
+      } else if (k === 'hit-half') {
+        playHitSfx(0, false);
       } else if (k === 'dodge') {
         playHintSfx();
       } else {
@@ -92,7 +100,8 @@ export function BossBattleView({
 
   useEffect(() => {
     if (state.stage !== 'feedback' || !state.feedback?.fastAdvance) return;
-    const t = window.setTimeout(() => next(), 680);
+    const delay = state.feedback.kind === 'hit-half' ? 920 : 720;
+    const t = window.setTimeout(() => next(), delay);
     return () => window.clearTimeout(t);
   }, [state.stage, state.feedback, next]);
 
@@ -121,7 +130,7 @@ export function BossBattleView({
 
       if (keyDir !== 0) {
         targetXRef.current = null;
-        posRef.current = Math.max(14, Math.min(86, posRef.current + keyDir * GROUND_SPEED * dt));
+        posRef.current = Math.max(MIN_POS_X, Math.min(MAX_POS_X, posRef.current + keyDir * GROUND_SPEED * dt));
         setFacing(keyDir < 0 ? 'left' : 'right');
         setPosState({ roundKey, x: posRef.current });
         setMoving(true);
@@ -135,7 +144,7 @@ export function BossBattleView({
           setMoving(false);
         } else {
           const dir = diff > 0 ? 1 : -1;
-          posRef.current = Math.max(14, Math.min(86, posRef.current + dir * step));
+          posRef.current = Math.max(MIN_POS_X, Math.min(MAX_POS_X, posRef.current + dir * step));
           setFacing(dir < 0 ? 'left' : 'right');
           setPosState({ roundKey, x: posRef.current });
           setMoving(true);
@@ -160,10 +169,10 @@ export function BossBattleView({
       if (state.stage === 'question') {
         if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { e.preventDefault(); keysRef.current.left = true; }
         else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { e.preventDefault(); keysRef.current.right = true; }
-        else if (e.key === ' ' || e.key === 'Enter') {
+        else if (e.key === ' ' || e.key === 'Enter' || e.key === 'z' || e.key === 'Z') {
           e.preventDefault();
           targetXRef.current = null;
-          answerOx(posToCleanZone(posRef.current));
+          answerOx(posToZone(posRef.current));
         }
       }
     };
@@ -185,30 +194,50 @@ export function BossBattleView({
     if ((e.target as HTMLElement).closest('button')) return;
     const rect = groundRef.current?.getBoundingClientRect();
     if (!rect || rect.width <= 0) return;
-    const pct = Math.max(14, Math.min(86, ((e.clientX - rect.left) / rect.width) * 100));
+    const pct = Math.max(MIN_POS_X, Math.min(MAX_POS_X, ((e.clientX - rect.left) / rect.width) * 100));
     targetXRef.current = pct;
   };
 
   const reviewList = Object.values(state.reviewNotes);
   const fbKind = state.stage === 'feedback' ? state.feedback?.kind : null;
-  const isBossHit = fbKind === 'hit-full' || fbKind === 'hit-fever' || fbKind === 'hit-half';
+  const isCritHit = fbKind === 'hit-full' || fbKind === 'hit-fever';
+  const isBossHit = isCritHit || fbKind === 'hit-half';
   const isBossTaunt = fbKind === 'wrong-strong' || fbKind === 'wrong-mild';
   const isDodge = fbKind === 'dodge';
 
   const cameraClass =
     fbKind === 'hit-fever'
       ? ' cam-fever-zoom'
-      : isBossHit
+      : isCritHit
         ? ' cam-hit-zoom'
-        : isBossTaunt
-          ? ' cam-wrong-shake'
-          : '';
+        : fbKind === 'hit-half'
+          ? ' cam-light-hit'
+          : isBossTaunt
+            ? ' cam-wrong-shake'
+            : '';
 
-  const zoneTone = zone === -2 ? 'x' : zone === 2 ? 'o' : 'mid';
+  const zoneTone = zone < 0 ? 'x' : zone > 0 ? 'o' : 'mid';
   const strikeAngle = Math.atan2(-230, (50 - posX) * 6.4) * (180 / Math.PI) + 90;
 
+  // 목차명(config.title)과 보스 이름이 같으면 중복 표시하지 않는다
+  const showDistinctBossName =
+    config.bossName.trim().length > 0 && config.bossName.trim() !== config.title.trim();
+
+  const bubbleToneClass =
+    state.stage === 'victory'
+      ? ' is-victory'
+      : isCritHit
+        ? ' is-crit'
+        : isBossHit
+          ? ' is-hit'
+          : isDodge
+            ? ' is-dodge'
+            : isBossTaunt
+              ? ' is-wrong'
+              : '';
+
   return (
-    <div className="fb-backdrop" role="dialog" aria-modal="true" aria-label={`${config.bossName} OX 대결`}>
+    <div className="fb-backdrop" role="dialog" aria-modal="true" aria-label={`${config.title} OX 대결`}>
       <EncounterBackdrop chapterNumber={chapterNumber} motif={motif} mood="battle" />
 
       <div className="fb-scene-shell">
@@ -228,88 +257,156 @@ export function BossBattleView({
           <span className="fb-remain-pill">{state.queue.length}문항 남음</span>
         </header>
 
-        {/* 중앙 게임 아레나 */}
+        {/* 통합 게임 아레나: 보스 말풍선(문제 출제) + 보스 무대 + 타격 VFX + 크리티컬 양끝 OX 바닥 */}
         <section className={`fb-game-window${fever ? ' is-fever-border' : ''}`}>
           {/* 적중 순간 전체 임팩트 플래시 */}
           {state.stage === 'feedback' && isBossHit && (
-            <div className={`fb-impact-flash${fbKind === 'hit-fever' ? ' is-fever' : ''}`} key={`flash-${state.totalAttempts}`} aria-hidden />
+            <div
+              className={`fb-impact-flash${isCritHit ? ' is-crit' : ''}${fbKind === 'hit-fever' ? ' is-fever' : ''}`}
+              key={`flash-${state.totalAttempts}`}
+              aria-hidden
+            />
           )}
 
           <div className={`fb-camera${cameraClass}`} key={`cam-${isBossHit || isBossTaunt ? state.totalAttempts : 'idle'}`}>
-            {/* 보스 무대 + 타격 이펙트(충격파·대각선 베기·불꽃 파편·2단 잔상 HP바) */}
+            {/* 보스 말풍선 + 보스 무대 */}
             <div className="fb-boss-stage">
-              {state.stage === 'feedback' && state.feedback && isBossHit && (
-                <div className={`fb-overhead-pop${fbKind === 'hit-fever' ? ' is-fever' : ''}`} key={state.totalAttempts}>
-                  {state.feedback.comboAfter >= 2 && (
-                    <span className="fb-overhead-combo"><Zap size={15} aria-hidden /> {state.feedback.comboAfter} COMBO!</span>
-                  )}
-                  <span className="fb-overhead-dmg">-{state.feedback.damage}</span>
-                  <span className="fb-overhead-xp">+{fbKind === 'hit-fever' ? 50 : 25} XP</span>
-                </div>
-              )}
-
-              <div className="fb-boss-head-hud">
-                <span className="fb-boss-overhead-name">{config.bossName}</span>
-                <div className="fb-overhead-hp">
-                  <div className="fb-overhead-hp-trail" style={{ width: `${trailHpPct}%` }} />
-                  <div className="fb-overhead-hp-fill" style={{ width: `${hpPct}%` }} />
-                </div>
-              </div>
-
-              <div
-                className={`fb-boss-sprite${isBossHit ? ' is-hit' : ''}${fbKind === 'hit-fever' ? ' is-fever-hit' : ''}${isBossTaunt ? ' is-taunt' : ''}${state.stage === 'victory' ? ' is-defeated' : ''}`}
-                style={{ '--boss-accent': config.themeColor } as CSSProperties}
-              >
-                <div className="fb-boss-aura" aria-hidden />
-                {config.avatarUrl ? (
-                  <img src={config.avatarUrl} alt={config.bossName} />
-                ) : (
-                  <span className="fb-boss-emoji" aria-hidden>{config.avatarEmoji}</span>
+              {/* 💬 보스 말풍선: 보스가 직접 OX 문제를 내고 반응한다 (목차명·보스명 중복 표기 없음) */}
+              <div className={`fb-boss-bubble${bubbleToneClass}`} aria-live="polite">
+                {state.stage === 'question' && currentQ && (
+                  <>
+                    {state.combo >= 2 && (
+                      <div className="fb-bubble-meta">
+                        <span className="fb-fast-tag">⚡ {state.combo} COMBO</span>
+                      </div>
+                    )}
+                    <p className="fb-bubble-text">{currentQ.prompt}</p>
+                  </>
                 )}
 
-                {/* 적중 타격감 VFX: 충격파 링 + 크로스 슬래시 + 8방향 불꽃 파편 */}
-                {isBossHit && (
-                  <div className="fb-hit-vfx" key={`vfx-${state.totalAttempts}`} aria-hidden>
-                    <span className="fb-shockwave" />
-                    <span className="fb-shockwave is-outer" />
-                    <span className="fb-slash is-a" />
-                    <span className="fb-slash is-b" />
-                    {SPARK_ANGLES.map((deg) => (
-                      <span
-                        key={deg}
-                        className="fb-spark"
-                        style={{ '--spark-deg': `${deg}deg` } as CSSProperties}
-                      />
-                    ))}
+                {state.stage === 'feedback' && state.feedback && (
+                  <>
+                    <div className="fb-bubble-meta">
+                      <span className={`fb-bubble-badge${isCritHit ? ' is-crit' : isBossHit ? ' is-hit' : isDodge ? ' is-dodge' : ' is-wrong'}`}>
+                        {isCritHit ? '⚡ CRITICAL!' : isBossHit ? '적중!' : isDodge ? '힌트' : '오답 · 다시 출제됨'}
+                      </span>
+                      {state.feedback.fastAdvance && <span className="fb-fast-tag">자동 전환</span>}
+                    </div>
+                    <p className="fb-bubble-text">{state.feedback.bossLine}</p>
+                    {!isDodge && (
+                      <p className="fb-bubble-explain">
+                        <strong>정답 {state.feedback.question.answer ? 'O' : 'X'}</strong> · {state.feedback.question.explanation}
+                      </p>
+                    )}
+                    {!state.feedback.fastAdvance && (
+                      <div className="fb-bubble-actions">
+                        <button type="button" className="fb-primary-btn" onClick={next}>
+                          다음 문항 <ArrowRight size={15} aria-hidden />
+                        </button>
+                      </div>
+                    )}
+                  </>
+                )}
+
+                {state.stage === 'victory' && (
+                  <>
+                    <div className="fb-bubble-meta">
+                      <span className="fb-bubble-badge is-crit">승리 · 최고 {state.maxCombo} 콤보</span>
+                    </div>
+                    <p className="fb-bubble-text">{config.defeatLine}</p>
+                  </>
+                )}
+
+                <span className="fb-bubble-tail" aria-hidden />
+              </div>
+
+              {/* 보스 HP & 타격 데미지 팝업 */}
+              <div className="fb-boss-core">
+                {state.stage === 'feedback' && state.feedback && isBossHit && (
+                  <div
+                    className={`fb-overhead-pop${isCritHit ? ' is-crit' : ''}${fbKind === 'hit-fever' ? ' is-fever' : ''}`}
+                    key={state.totalAttempts}
+                  >
+                    {isCritHit && <span className="fb-overhead-crit"><Zap size={15} aria-hidden /> CRITICAL!</span>}
+                    {state.feedback.comboAfter >= 2 && (
+                      <span className="fb-overhead-combo">{state.feedback.comboAfter} COMBO</span>
+                    )}
+                    <span className="fb-overhead-dmg">-{state.feedback.damage}</span>
+                    <span className="fb-overhead-xp">+{fbKind === 'hit-fever' ? 50 : isCritHit ? 30 : 15} XP</span>
                   </div>
                 )}
+
+                <div className="fb-boss-head-hud">
+                  {showDistinctBossName && <span className="fb-boss-overhead-name">{config.bossName}</span>}
+                  <div className="fb-overhead-hp">
+                    <div className="fb-overhead-hp-trail" style={{ width: `${trailHpPct}%` }} />
+                    <div className="fb-overhead-hp-fill" style={{ width: `${hpPct}%` }} />
+                  </div>
+                </div>
+
+                <div
+                  className={`fb-boss-sprite${isBossHit ? ' is-hit' : ''}${isCritHit ? ' is-crit-hit' : ''}${fbKind === 'hit-fever' ? ' is-fever-hit' : ''}${isBossTaunt ? ' is-taunt' : ''}${state.stage === 'victory' ? ' is-defeated' : ''}`}
+                  style={{ '--boss-accent': config.themeColor } as CSSProperties}
+                >
+                  <div className="fb-boss-aura" aria-hidden />
+                  {config.avatarUrl ? (
+                    <img src={config.avatarUrl} alt={config.bossName} />
+                  ) : (
+                    <span className="fb-boss-emoji" aria-hidden>{config.avatarEmoji}</span>
+                  )}
+
+                  {/* 적중 타격감 VFX: 충격파 링 + 크로스 슬래시 + 8방향 불꽃 파편 */}
+                  {isBossHit && (
+                    <div className={`fb-hit-vfx${isCritHit ? ' is-crit' : ''}`} key={`vfx-${state.totalAttempts}`} aria-hidden>
+                      <span className="fb-shockwave" />
+                      <span className="fb-shockwave is-outer" />
+                      <span className="fb-slash is-a" />
+                      <span className="fb-slash is-b" />
+                      {SPARK_ANGLES.map((deg) => (
+                        <span
+                          key={deg}
+                          className="fb-spark"
+                          style={{ '--spark-deg': `${deg}deg` } as CSSProperties}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <div className="fb-boss-pedestal" aria-hidden />
               </div>
-              <div className="fb-boss-pedestal" aria-hidden />
             </div>
 
-            {/* 아메바 → 보스 에너지 타격 빔 */}
+            {/* 아메바 → 보스 에너지 타격 빔 (양끝 크리티컬 시 황금빛 강화 빔) */}
             {state.stage === 'feedback' && isBossHit && (
               <div
-                className={`fb-strike-beam${fbKind === 'hit-fever' ? ' is-fever' : ''}`}
+                className={`fb-strike-beam${isCritHit ? ' is-crit' : ''}${fbKind === 'hit-fever' ? ' is-fever' : ''}`}
                 key={`beam-${state.totalAttempts}`}
                 style={{ left: `${posX}%`, '--beam-rot': `${strikeAngle}deg` } as CSSProperties}
                 aria-hidden
               />
             )}
 
-            {/* 상황 맞춤 성소 바닥 (버튼 박스 대신 바닥에 새겨진 발광 룬 X · 🛡️ · O · 클릭 시 이동만!) */}
+            {/* 상황 맞춤 성소 바닥: 발광 룬 X · 🛡️ · O + 양끝 황금 CRITICAL 구역! */}
             {state.stage !== 'victory' && (
               <div className="fb-floor-zone">
                 <div
                   ref={groundRef}
-                  className={`fb-ground-field tone-${zoneTone}`}
+                  className={`fb-ground-field tone-${zoneTone}${isCritArmed ? ' is-crit-armed' : ''}`}
                   onPointerDown={handleGroundPointerDown}
                   role="region"
-                  aria-label="전투 바닥 (클릭하거나 방향키로 X·방어·O 위치로 이동 후 Space로 공격)"
+                  aria-label="전투 바닥 (클릭하거나 방향키로 X·방어·O 위치로 이동, 양끝은 크리티컬 구역, Space로 공격)"
                 >
-                  {/* 바닥에 은은히 새겨진 3개 룬 표식 (버튼 박스 X) */}
+                  {/* 양끝 크리티컬 구역 시각 오라 (UI적으로 한눈에 보임!) */}
+                  <div className={`fb-crit-edge is-left${zone === -2 ? ' is-armed' : ''}`} aria-hidden>
+                    <span className="fb-crit-badge"><Zap size={12} /> CRIT</span>
+                  </div>
+                  <div className={`fb-crit-edge is-right${zone === 2 ? ' is-armed' : ''}`} aria-hidden>
+                    <span className="fb-crit-badge"><Zap size={12} /> CRIT</span>
+                  </div>
+
+                  {/* 바닥에 새겨진 3개 발광 룬 표식 */}
                   <div className="fb-rune-floor" aria-hidden>
-                    <div className={`fb-rune is-x${zone === -2 ? ' is-lit' : ''}`}>
+                    <div className={`fb-rune is-x${zone < 0 ? ' is-lit' : ''}${zone === -2 ? ' is-crit' : ''}`}>
                       <span className="fb-rune-glow" />
                       <span className="fb-rune-glyph">X</span>
                     </div>
@@ -317,29 +414,40 @@ export function BossBattleView({
                       <span className="fb-rune-glow" />
                       <span className="fb-rune-glyph"><Shield size={22} /></span>
                     </div>
-                    <div className={`fb-rune is-o${zone === 2 ? ' is-lit' : ''}`}>
+                    <div className={`fb-rune is-o${zone > 0 ? ' is-lit' : ''}${zone === 2 ? ' is-crit' : ''}`}>
                       <span className="fb-rune-glow" />
                       <span className="fb-rune-glyph">O</span>
                     </div>
                   </div>
 
-                  {/* 아메바 + 멈춰 있을 때 머리 위 [Space] + 양옆 은은한 좌우 이동 화살표 */}
+                  {/* 아메바 + 멈춰 있을 때 머리 위 [Space / ⚡ CRIT · Space] + 양옆 은은한 좌우 이동 화살표 */}
                   <div
-                    className={`fb-player-anchor${isMoving ? ' is-moving' : ''}${isBossHit ? ' is-lunge' : ''}${isDodge ? ' is-dodge' : ''}`}
+                    className={`fb-player-anchor${isMoving ? ' is-moving' : ''}${isCritArmed && state.stage === 'question' ? ' is-crit-armed' : ''}${isBossHit ? ' is-lunge' : ''}${isDodge ? ' is-dodge' : ''}`}
                     style={{ left: `${posX}%` }}
                   >
                     {state.stage === 'question' && !isMoving && (
                       <button
                         type="button"
-                        className={`fb-head-space tone-${zoneTone}`}
+                        className={`fb-head-space tone-${zoneTone}${isCritArmed ? ' is-crit' : ''}`}
                         onClick={() => answerOx(zone)}
-                        aria-label={zone === -2 ? 'X로 공격 (Space)' : zone === 2 ? 'O로 공격 (Space)' : '힌트 보기 (Space)'}
+                        aria-label={
+                          zone === -2
+                            ? 'X 크리티컬 공격 (Space)'
+                            : zone === -1
+                              ? 'X 공격 (Space)'
+                              : zone === 2
+                                ? 'O 크리티컬 공격 (Space)'
+                                : zone === 1
+                                  ? 'O 공격 (Space)'
+                                  : '힌트 보기 (Space)'
+                        }
                       >
+                        {isCritArmed && <span className="fb-head-crit"><Zap size={12} aria-hidden /> CRIT</span>}
                         <kbd>Space</kbd>
                       </button>
                     )}
 
-                    {state.stage === 'question' && posX > 18 && (
+                    {state.stage === 'question' && posX > MIN_POS_X + 2 && (
                       <button
                         type="button"
                         className="fb-side-arrow is-left"
@@ -347,7 +455,7 @@ export function BossBattleView({
                         onPointerUp={() => { keysRef.current.left = false; }}
                         onPointerLeave={() => { keysRef.current.left = false; }}
                         onPointerCancel={() => { keysRef.current.left = false; }}
-                        onClick={(e) => { e.stopPropagation(); targetXRef.current = Math.max(18, posRef.current - 28); }}
+                        onClick={(e) => { e.stopPropagation(); targetXRef.current = Math.max(MIN_POS_X + 2, posRef.current - 32); }}
                         aria-label="왼쪽으로 이동"
                       >
                         <ChevronLeft size={18} aria-hidden />
@@ -355,11 +463,12 @@ export function BossBattleView({
                     )}
 
                     <div className="fb-player-sprite">
+                      {isCritArmed && state.stage === 'question' && <span className="fb-crit-ring" aria-hidden />}
                       {isDodge && <span className="fb-dodge-bubble"><Shield size={12} aria-hidden /></span>}
                       <AmoebaSprite size={58} facing={facing} moving={isMoving || isBossHit} />
                     </div>
 
-                    {state.stage === 'question' && posX < 82 && (
+                    {state.stage === 'question' && posX < MAX_POS_X - 2 && (
                       <button
                         type="button"
                         className="fb-side-arrow is-right"
@@ -367,7 +476,7 @@ export function BossBattleView({
                         onPointerUp={() => { keysRef.current.right = false; }}
                         onPointerLeave={() => { keysRef.current.right = false; }}
                         onPointerCancel={() => { keysRef.current.right = false; }}
-                        onClick={(e) => { e.stopPropagation(); targetXRef.current = Math.min(82, posRef.current + 28); }}
+                        onClick={(e) => { e.stopPropagation(); targetXRef.current = Math.min(MAX_POS_X - 2, posRef.current + 32); }}
                         aria-label="오른쪽으로 이동"
                       >
                         <ChevronRight size={18} aria-hidden />
@@ -378,86 +487,45 @@ export function BossBattleView({
               </div>
             )}
 
+            {/* 승리: 전리품 드롭 + 오답 요약 + 다음 동작 */}
             {state.stage === 'victory' && (
-              <div className="fb-loot-drop">
-                <div className="fb-loot-badge"><Gift size={15} aria-hidden /> 도감에 전리품 획득</div>
-                <div className={`fb-loot-card rarity-${config.loot.rarity}`}>
-                  <div className="fb-loot-emoji" aria-hidden>{config.loot.emoji}</div>
-                  <strong>{config.loot.name}</strong>
-                  <p>{config.loot.summary}</p>
+              <div className="fb-victory-dock">
+                <div className="fb-loot-drop">
+                  <div className="fb-loot-badge"><Gift size={15} aria-hidden /> 도감에 전리품 획득</div>
+                  <div className={`fb-loot-card rarity-${config.loot.rarity}`}>
+                    <div className="fb-loot-emoji" aria-hidden>{config.loot.emoji}</div>
+                    <strong>{config.loot.name}</strong>
+                    <p>{config.loot.summary}</p>
+                  </div>
+                </div>
+
+                {reviewList.length > 0 && (
+                  <div className="fb-vn-review">
+                    <strong>헷갈렸던 문항 요약 ({reviewList.length})</strong>
+                    <ul>
+                      {reviewList.slice(0, 2).map((item, idx) => (
+                        <li key={idx}>[{item.tags.join('·')}] {item.explanation}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                <div className="fb-vn-controls">
+                  <button type="button" className="fb-ghost-btn" onClick={restart}>
+                    <RotateCcw size={14} aria-hidden /> 다시 도전
+                  </button>
+                  <button type="button" className="fb-ghost-btn" onClick={onClose}>
+                    <ArrowLeft size={14} aria-hidden /> 맵으로 나가기
+                  </button>
+                  {onNextNode && (
+                    <button type="button" className="fb-primary-btn" onClick={onNextNode}>
+                      다음 개념 <ArrowRight size={15} aria-hidden />
+                    </button>
+                  )}
                 </div>
               </div>
             )}
           </div>
-        </section>
-
-        {/* 깔끔한 하단 대사창 (별도 좌우/공격 버튼 제거 → 대사 집중!) */}
-        <section className="fb-vn-panel" aria-live="polite">
-          {state.stage === 'question' && currentQ && (
-            <>
-              <div className="fb-vn-speaker-row">
-                <span className="fb-vn-speaker">{config.bossName}</span>
-                {state.combo >= 2 && <span className="fb-fast-tag">⚡ {state.combo} COMBO</span>}
-              </div>
-              <p className="fb-vn-text">{currentQ.prompt}</p>
-            </>
-          )}
-
-          {state.stage === 'feedback' && state.feedback && (
-            <>
-              <div className="fb-vn-speaker-row">
-                <span className={`fb-vn-speaker${isBossHit ? ' is-hit' : isDodge ? ' is-dodge' : ' is-wrong'}`}>
-                  {isBossHit ? '적중!' : isDodge ? '힌트' : '오답 · 다시 출제됨'}
-                </span>
-                {state.feedback.fastAdvance && <span className="fb-fast-tag">자동 전환</span>}
-              </div>
-              <p className="fb-vn-text">{state.feedback.bossLine}</p>
-              {!isDodge && (
-                <p className="fb-vn-explain">
-                  <strong>정답 {state.feedback.question.answer ? 'O' : 'X'}</strong> · {state.feedback.question.explanation}
-                </p>
-              )}
-              {!state.feedback.fastAdvance && (
-                <div className="fb-vn-controls is-end">
-                  <button type="button" className="fb-primary-btn" onClick={next}>
-                    다음 문항 <ArrowRight size={15} aria-hidden />
-                  </button>
-                </div>
-              )}
-            </>
-          )}
-
-          {state.stage === 'victory' && (
-            <>
-              <div className="fb-vn-speaker-row">
-                <span className="fb-vn-speaker is-win">승리 · 최고 {state.maxCombo} 콤보</span>
-              </div>
-              <p className="fb-vn-text">{config.defeatLine}</p>
-              {reviewList.length > 0 && (
-                <div className="fb-vn-review">
-                  <strong>헷갈렸던 문항 요약 ({reviewList.length})</strong>
-                  <ul>
-                    {reviewList.slice(0, 2).map((item, idx) => (
-                      <li key={idx}>[{item.tags.join('·')}] {item.explanation}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-              <div className="fb-vn-controls is-end">
-                <button type="button" className="fb-ghost-btn" onClick={restart}>
-                  <RotateCcw size={14} aria-hidden /> 다시 도전
-                </button>
-                <button type="button" className="fb-ghost-btn" onClick={onClose}>
-                  <ArrowLeft size={14} aria-hidden /> 맵으로 나가기
-                </button>
-                {onNextNode && (
-                  <button type="button" className="fb-primary-btn" onClick={onNextNode}>
-                    다음 개념 <ArrowRight size={15} aria-hidden />
-                  </button>
-                )}
-              </div>
-            </>
-          )}
         </section>
       </div>
     </div>
