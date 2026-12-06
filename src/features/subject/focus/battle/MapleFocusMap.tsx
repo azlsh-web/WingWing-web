@@ -41,6 +41,7 @@ import { CHAPTER_FINAL_EMOJI, CHAPTER_FINAL_IMAGE, NODE_MAP_VISUALS } from './da
 import { InventoryModal, type InventoryItem } from './InventoryModal';
 import {
   buildTopDownWorld,
+  chapterViewportGradient,
   defaultMotifForChapter,
   FINAL_NODE_ID,
   getNodeNeighbors,
@@ -194,15 +195,36 @@ function MapleFocusMapInner({
     return list;
   }, [chapterNumber, chapterPack, world.boards]);
 
-  // 뷰포트 크기 & 플레이어 추적 카메라 + 자유 드래그 팬 + 휠 줌
+  // 뷰포트 크기 & 경계 클램프·데드존 기반 카메라 (슈퍼마리오 63 감성 · 배경 잘림 0%)
   const viewportRef = useRef<HTMLElement>(null);
   const [viewSize, setViewSize] = useState({ w: 1200, h: 680 });
-  const defaultZoom = viewSize.w < 760 ? 0.72 : 0.92;
+  const defaultZoom = Math.max(
+    viewSize.w < 760 ? 0.72 : 0.92,
+    viewSize.w / world.width,
+    viewSize.h / world.height,
+  );
   const [zoom, setZoom] = useState<number | null>(null);
-  const [panOffset, setPanOffset] = useState({ x: 0, y: 0 });
-  const panOffsetRef = useRef({ x: 0, y: 0 });
+
+  const clampCam = useCallback(
+    (cx: number, cy: number, scale: number, vw: number, vh: number) => {
+      const scaledW = world.width * scale;
+      const scaledH = world.height * scale;
+      const x = scaledW <= vw ? (vw - scaledW) / 2 : Math.max(vw - scaledW, Math.min(0, cx));
+      const y = scaledH <= vh ? (vh - scaledH) / 2 : Math.max(vh - scaledH, Math.min(0, cy));
+      return { x, y };
+    },
+    [world.width, world.height],
+  );
+
+  const [camPos, setCamPos] = useState(() => ({
+    x: Math.min(0, Math.max(1200 - world.width * 0.92, 600 - world.spawnX * 0.92)),
+    y: Math.min(0, Math.max(680 - world.height * 0.92, 340 - world.spawnY * 0.92)),
+  }));
+  const camRef = useRef(camPos);
+  const manualPanRef = useRef(false);
+  const [isManualPan, setIsManualPan] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
-  const panDragRef = useRef<{ startX: number; startY: number; ox: number; oy: number; moved: boolean } | null>(null);
+  const panDragRef = useRef<{ startX: number; startY: number; cx: number; cy: number; moved: boolean } | null>(null);
 
   useEffect(() => {
     const el = viewportRef.current;
@@ -302,36 +324,42 @@ function MapleFocusMapInner({
   const proximityTalk = findProximityTalk(world, mobPositions, renderPos.x, renderPos.y);
   const activeTalk = explicitTalk ?? proximityTalk;
 
-  // 줌 범위: 최소(전체 맵 맞춤) ~ 최대(1.35) · 기본 = 플레이어를 따라다니는 게임 카메라!
-  const minFitScale = useMemo(() => {
-    const padW = Math.max(240, viewSize.w - 40);
-    const padH = Math.max(220, viewSize.h - 40);
-    return Math.max(0.26, Math.min(0.85, Math.min(padW / world.width, padH / world.height)));
-  }, [viewSize.w, viewSize.h, world.width, world.height]);
+  // 줌 범위: 최소(화면 전체를 빈틈없이 채우는 cover 배율) ~ 최대(1.35)
+  const minCoverScale = useMemo(
+    () => Math.max(viewSize.w / world.width, viewSize.h / world.height),
+    [viewSize.w, viewSize.h, world.width, world.height],
+  );
 
   const effectiveScale = zoom !== null
-    ? Math.max(minFitScale, Math.min(1.35, zoom))
+    ? Math.max(minCoverScale, Math.min(1.35, zoom))
     : defaultZoom;
 
-  // 플레이어 추적 카메라 + 자유 드래그 오프셋
-  const camX = viewSize.w / 2 - renderPos.x * effectiveScale + panOffset.x;
-  const camY = viewSize.h / 2 - renderPos.y * effectiveScale + panOffset.y;
-  const isPannedAway = Math.hypot(panOffset.x, panOffset.y) > 18 || (zoom !== null && Math.abs(zoom - defaultZoom) > 0.14);
+  // 항상 월드 경계 안쪽으로 클램프 → 배경화면이 절대 잘려 나오지 않는다!
+  const clampedCam = clampCam(camPos.x, camPos.y, effectiveScale, viewSize.w, viewSize.h);
+  const camX = clampedCam.x;
+  const camY = clampedCam.y;
+  const isPannedAway = isManualPan || (zoom !== null && Math.abs(zoom - defaultZoom) > 0.12);
 
-  const setPan = useCallback((next: { x: number; y: number }) => {
-    panOffsetRef.current = next;
-    setPanOffset(next);
-  }, []);
+  const applyCamera = useCallback(
+    (nx: number, ny: number, scale = effectiveScale) => {
+      const clamped = clampCam(nx, ny, scale, viewSize.w, viewSize.h);
+      camRef.current = clamped;
+      setCamPos(clamped);
+    },
+    [clampCam, effectiveScale, viewSize.w, viewSize.h],
+  );
 
-  // 화면 드래그로 카메라 자유 이동
+  // 화면 드래그로 카메라 자유 이동 (월드 경계 안에서만 이동해 빈 여백 노출 방지)
   const handleViewportDown = (e: ReactPointerEvent<HTMLElement>) => {
     if (scene.kind !== 'map') return;
     if ((e.target as HTMLElement).closest('button, select, input, .mm-talk-bar, .mm-mobile-pad')) return;
+    const cur = clampCam(camRef.current.x, camRef.current.y, effectiveScale, viewSize.w, viewSize.h);
+    camRef.current = cur;
     panDragRef.current = {
       startX: e.clientX,
       startY: e.clientY,
-      ox: panOffsetRef.current.x,
-      oy: panOffsetRef.current.y,
+      cx: cur.x,
+      cy: cur.y,
       moved: false,
     };
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -344,10 +372,12 @@ function MapleFocusMapInner({
     const dy = e.clientY - drag.startY;
     if (!drag.moved && Math.hypot(dx, dy) > 5) {
       drag.moved = true;
+      manualPanRef.current = true;
+      setIsManualPan(true);
       setIsDragging(true);
     }
     if (drag.moved) {
-      setPan({ x: drag.ox + dx, y: drag.oy + dy });
+      applyCamera(drag.cx + dx, drag.cy + dy);
     }
   };
 
@@ -363,21 +393,32 @@ function MapleFocusMapInner({
     if (scene.kind !== 'map') return;
     e.preventDefault();
     const factor = e.deltaY < 0 ? 1.12 : 0.89;
-    const base = zoom ?? defaultZoom;
-    setZoom(Math.max(minFitScale, Math.min(1.35, Number((base * factor).toFixed(3)))));
+    const prevScale = effectiveScale;
+    const nextScale = Math.max(minCoverScale, Math.min(1.35, Number((prevScale * factor).toFixed(3))));
+    if (nextScale === prevScale) return;
+    // 화면 중앙 기준으로 자연스럽게 줌하며 월드 경계 유지
+    const worldMidX = (viewSize.w / 2 - camRef.current.x) / prevScale;
+    const worldMidY = (viewSize.h / 2 - camRef.current.y) / prevScale;
+    setZoom(nextScale);
+    applyCamera(viewSize.w / 2 - worldMidX * nextScale, viewSize.h / 2 - worldMidY * nextScale, nextScale);
   };
 
   const recenterOnPlayer = useCallback(() => {
+    manualPanRef.current = false;
+    setIsManualPan(false);
     setZoom(null);
-    setPan({ x: 0, y: 0 });
-  }, [setPan]);
+    const p = playerRef.current;
+    applyCamera(viewSize.w / 2 - p.x * defaultZoom, viewSize.h / 2 - p.y * defaultZoom, defaultZoom);
+  }, [applyCamera, defaultZoom, viewSize.w, viewSize.h]);
 
   const movePlayerTo = useCallback((wx: number, wy: number) => {
     playerRef.current.x = wx;
     playerRef.current.y = wy;
     setRenderPos((prev) => ({ ...prev, x: wx, y: wy }));
-    setPan({ x: 0, y: 0 });
-  }, [setPan]);
+    manualPanRef.current = false;
+    setIsManualPan(false);
+    applyCamera(viewSize.w / 2 - wx * effectiveScale, viewSize.h / 2 - wy * effectiveScale);
+  }, [applyCamera, effectiveScale, viewSize.w, viewSize.h]);
 
   // 개념 공간으로 페이드아웃→페이드인 입장
   const enterConceptSpace = useCallback((board: MapBoard) => {
@@ -595,16 +636,34 @@ function MapleFocusMapInner({
         const nextY = p.y + dy * WALK_SPEED * dt;
         if (isWalkable(world, p.x, nextY)) p.y = nextY;
 
-        // 걷기 시작하면 드래그로 옮겨 둔 카메라를 아메바 쪽으로 부드럽게 되돌림
-        const po = panOffsetRef.current;
-        if (Math.abs(po.x) > 0.5 || Math.abs(po.y) > 0.5) {
-          const ease = Math.max(0, 1 - dt * 8);
-          const nextPan = {
-            x: Math.abs(po.x * ease) < 0.8 ? 0 : po.x * ease,
-            y: Math.abs(po.y * ease) < 0.8 ? 0 : po.y * ease,
-          };
-          panOffsetRef.current = nextPan;
-          setPanOffset(nextPan);
+        if (manualPanRef.current) {
+          manualPanRef.current = false;
+          setIsManualPan(false);
+        }
+      }
+
+      // 데드존 기반 부드러운 카메라 추적 (중앙 고정 X · 월드 경계에 닿으면 배경 잘림 없이 멈춤)
+      if (!manualPanRef.current) {
+        const cur = clampCam(camRef.current.x, camRef.current.y, effectiveScale, viewSize.w, viewSize.h);
+        const sx = p.x * effectiveScale + cur.x;
+        const sy = p.y * effectiveScale + cur.y;
+        const padX = Math.min(viewSize.w * 0.34, 340);
+        const padY = Math.min(viewSize.h * 0.32, 220);
+
+        let targetX = cur.x;
+        let targetY = cur.y;
+        if (sx < padX) targetX += padX - sx;
+        else if (sx > viewSize.w - padX) targetX -= sx - (viewSize.w - padX);
+        if (sy < padY) targetY += padY - sy;
+        else if (sy > viewSize.h - padY) targetY -= sy - (viewSize.h - padY);
+
+        const clampedTarget = clampCam(targetX, targetY, effectiveScale, viewSize.w, viewSize.h);
+        const lerp = Math.min(1, dt * 8);
+        const nx = cur.x + (clampedTarget.x - cur.x) * lerp;
+        const ny = cur.y + (clampedTarget.y - cur.y) * lerp;
+        if (Math.abs(nx - camRef.current.x) > 0.35 || Math.abs(ny - camRef.current.y) > 0.35) {
+          camRef.current = { x: nx, y: ny };
+          setCamPos({ x: nx, y: ny });
         }
       }
 
@@ -632,7 +691,7 @@ function MapleFocusMapInner({
 
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [movementPaused, world]);
+  }, [movementPaused, world, clampCam, effectiveScale, viewSize.w, viewSize.h]);
 
   const finalBossImg = CHAPTER_FINAL_IMAGE[String(chapterNumber)];
   const finalBossEmoji = CHAPTER_FINAL_EMOJI[String(chapterNumber)] ?? '👑';
@@ -722,6 +781,7 @@ function MapleFocusMapInner({
           <section
             ref={viewportRef}
             className={`mm-viewport${isDragging ? ' is-dragging' : ''}`}
+            style={{ background: chapterViewportGradient(chapterNumber) }}
             onPointerDown={handleViewportDown}
             onPointerMove={handleViewportMove}
             onPointerUp={handleViewportUp}

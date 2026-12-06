@@ -33,6 +33,14 @@ export function defaultMotifForChapter(chapterNumber: number): BiomeMotif {
   return 'evolution-timeline';
 }
 
+export function chapterViewportGradient(chapterNumber: number): string {
+  if (chapterNumber === 8) return 'linear-gradient(135deg, #111322 0%, #1d1926 52%, #0f231e 100%)';
+  if (chapterNumber === 9) return 'linear-gradient(135deg, #061a24 0%, #0a262c 52%, #0c1c31 100%)';
+  if (chapterNumber === 12) return 'linear-gradient(135deg, #070b1e 0%, #101633 52%, #1c1228 100%)';
+  if (chapterNumber === 13) return 'linear-gradient(135deg, #071c28 0%, #102432 52%, #240f1c 100%)';
+  return 'linear-gradient(135deg, #071525 0%, #0b2234 52%, #0c2627 100%)';
+}
+
 export interface MapRegion {
   id: string;
   title: string;
