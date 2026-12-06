@@ -1,0 +1,108 @@
+/**
+ * OX 전투 타격감용 경량 Web Audio 효과음 합성기 (외부 오디오 파일·의존성 0).
+ * - 정답 적중: 묵직한 타격 펀치 + 콤보가 쌓일수록 높아지는 맑은 타격음 (3콤보 이상 피버 화음)
+ * - 오답: 낮고 짧은 둔탁음
+ * - 힌트(방어): 부드러운 종소리
+ * - 승리: 상승 아르페지오 팡파르
+ */
+
+let sharedCtx: AudioContext | null = null;
+
+function getAudioCtx(): AudioContext | null {
+  if (typeof window === 'undefined') return null;
+  const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!Ctor) return null;
+  if (!sharedCtx) {
+    try {
+      sharedCtx = new Ctor();
+    } catch {
+      return null;
+    }
+  }
+  if (sharedCtx.state === 'suspended') {
+    void sharedCtx.resume().catch(() => {});
+  }
+  return sharedCtx;
+}
+
+function playTone(
+  ctx: AudioContext,
+  freqStart: number,
+  freqEnd: number,
+  duration: number,
+  type: OscillatorType,
+  gainPeak: number,
+  delay = 0,
+) {
+  const now = ctx.currentTime + delay;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freqStart, now);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(24, freqEnd), now + duration);
+
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.linearRampToValueAtTime(gainPeak, now + 0.012);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + duration + 0.02);
+}
+
+/** 정답 타격음: 묵직한 임팩트 펀치 + 콤보 상승 타격음 */
+export function playHitSfx(combo: number, fever: boolean) {
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  try {
+    // 1. 묵직한 저음 타격 펀치
+    playTone(ctx, 190, 44, 0.14, 'triangle', 0.28, 0);
+    // 2. 콤보에 따라 음정이 올라가는 맑은 타격 스파크
+    const base = 420 * Math.pow(1.075, Math.min(combo, 8));
+    playTone(ctx, base, base * 1.38, 0.16, 'sine', 0.16, 0.015);
+    if (fever) {
+      // 3콤보 이상 피버 화음 보강
+      playTone(ctx, base * 1.25, base * 1.5, 0.22, 'triangle', 0.13, 0.03);
+      playTone(ctx, base * 1.5, base * 2.0, 0.24, 'sine', 0.11, 0.05);
+    }
+  } catch {
+    // 오디오 정책으로 막혀도 조용히 무시
+  }
+}
+
+/** 오답 둔탁음 */
+export function playWrongSfx() {
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  try {
+    playTone(ctx, 165, 92, 0.2, 'sawtooth', 0.1, 0);
+  } catch {
+    // ignore
+  }
+}
+
+/** 중앙 힌트(방어)음 */
+export function playHintSfx() {
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  try {
+    playTone(ctx, 520, 660, 0.16, 'sine', 0.1, 0);
+  } catch {
+    // ignore
+  }
+}
+
+/** 승리 팡파르 */
+export function playVictorySfx() {
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  try {
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((n, idx) => {
+      playTone(ctx, n, n, 0.24, 'triangle', 0.14, idx * 0.075);
+    });
+  } catch {
+    // ignore
+  }
+}

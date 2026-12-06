@@ -25,7 +25,6 @@ import {
   Compass,
   Crown,
   LocateFixed,
-  Sparkles,
   Swords,
   X,
 } from 'lucide-react';
@@ -239,6 +238,28 @@ function MapleFocusMapInner({
 
   // 씬 전환 (페이드아웃 → 씬 교체 → 페이드인)
   const [scene, setScene] = useState<ActiveScene>({ kind: 'map' });
+  const conceptScrollRef = useRef<HTMLDivElement>(null);
+  const conceptNodeKey = scene.kind === 'concept' ? scene.board.nodeId : '';
+  const conceptStepIdx = scene.kind === 'concept' ? scene.stepIdx : -1;
+
+  // 개념 공간에서 다음/이전 스텝 이동 시 해당 [data-step] 위치로 부드럽게 자동 스크롤
+  useEffect(() => {
+    if (!conceptNodeKey || conceptStepIdx < 0) return;
+    const frame = requestAnimationFrame(() => {
+      const box = conceptScrollRef.current;
+      if (!box) return;
+      const el = box.querySelector<HTMLElement>(`[data-step="${conceptStepIdx}"]`);
+      if (!el) {
+        if (conceptStepIdx === 0) box.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      const boxRect = box.getBoundingClientRect();
+      const elRect = el.getBoundingClientRect();
+      const desiredTop = box.scrollTop + (elRect.top - boxRect.top) - Math.min(96, box.clientHeight * 0.22);
+      box.scrollTo({ top: Math.max(0, desiredTop), behavior: 'smooth' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [conceptNodeKey, conceptStepIdx]);
   const [fadeState, setFadeState] = useState<'idle' | 'out' | 'in'>('idle');
   const fadeTimerRef = useRef<number[]>([]);
 
@@ -642,7 +663,6 @@ function MapleFocusMapInner({
         const board = scene.board;
         const node = board.node;
         const meta = chapterPack?.nodeBosses[board.nodeId];
-        const vis = NODE_MAP_VISUALS[board.nodeId];
         return {
           board,
           node,
@@ -653,8 +673,6 @@ function MapleFocusMapInner({
           isStudied: studiedSet.has(board.nodeId),
           isCleared: clearedSet.has(`node:${board.nodeId}`),
           speakerName: meta?.loot.name ?? node.title.replace(/\\/g, ''),
-          speakerArt: meta?.avatarUrl ?? vis?.imageUrl,
-          speakerEmoji: meta?.loot.emoji ?? meta?.avatarEmoji ?? vis?.emoji ?? '✨',
         };
       })()
     : null;
@@ -1034,7 +1052,7 @@ function MapleFocusMapInner({
               </nav>
             )}
 
-            <div className="mm-concept-scroll">
+            <div className="mm-concept-scroll" ref={conceptScrollRef}>
               <div className="mm-concept-card-frame">
                 <FocusCard
                   node={activeConcept.node}
@@ -1052,27 +1070,24 @@ function MapleFocusMapInner({
               </div>
             </div>
 
-            <footer className="mm-concept-talk">
-              <div className="mm-concept-talk-top">
-                <div className="mm-concept-speaker-art" aria-hidden>
-                  {activeConcept.speakerArt ? <img src={activeConcept.speakerArt} alt="" /> : <span>{activeConcept.speakerEmoji}</span>}
-                </div>
-                <div className="mm-concept-talk-copy">
-                  <div className="mm-concept-talk-meta">
-                    <strong>{activeConcept.speakerName}</strong>
-                    <span>{activeConcept.stepIdx + 1} / {activeConcept.totalSteps}</span>
-                    {activeConcept.isCleared ? (
-                      <span className="mm-talk-tag is-done">도감 획득 완료</span>
-                    ) : activeConcept.isStudied ? (
-                      <span className="mm-talk-tag is-ready">알아보기 완료</span>
-                    ) : null}
-                  </div>
-                  <div className="mm-board-talk"><FocusText text={activeConcept.currentTalk} /></div>
-                  {activeConcept.stepIdx === activeConcept.totalSteps - 1 && activeConcept.node.next && (
-                    <p className="mm-board-bridge">다음 흐름: {activeConcept.node.next}</p>
-                  )}
-                </div>
+            <footer className="mm-concept-talk" aria-live="polite">
+              <div className="mm-concept-talk-meta">
+                <strong>{activeConcept.speakerName}</strong>
+                <span className="mm-step-pill">{activeConcept.stepIdx + 1} / {activeConcept.totalSteps}</span>
+                {activeConcept.isCleared ? (
+                  <span className="mm-talk-tag is-done">도감 획득 완료</span>
+                ) : activeConcept.isStudied ? (
+                  <span className="mm-talk-tag is-ready">알아보기 완료</span>
+                ) : null}
               </div>
+
+              <div className="mm-board-talk" key={`${activeConcept.board.nodeId}:${activeConcept.stepIdx}`}>
+                <FocusText text={activeConcept.currentTalk} />
+              </div>
+
+              {activeConcept.stepIdx === activeConcept.totalSteps - 1 && activeConcept.node.next && (
+                <p className="mm-board-bridge">다음 흐름: {activeConcept.node.next}</p>
+              )}
 
               <div className="mm-concept-nav">
                 <button
@@ -1106,7 +1121,7 @@ function MapleFocusMapInner({
                     className={activeConcept.stepIdx >= activeConcept.totalSteps - 1 || activeConcept.isStudied ? 'fb-primary-btn' : 'fb-ghost-btn'}
                     onClick={() => enterNodeBattle(activeConcept.board)}
                   >
-                    <Sparkles size={15} aria-hidden /> OX 대결로 획득
+                    <Swords size={15} aria-hidden /> OX 대결로 획득
                   </button>
                 </div>
               </div>
