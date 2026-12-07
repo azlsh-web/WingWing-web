@@ -5,20 +5,30 @@
  * - "체력 유지·재출제" 같은 설명 글자 없이, 체력바 예고(깎일 만큼 깜빡임)·타일 색·VFX로만 상황을 보여 준다.
  * - 체력바 한 칸 = 개념 하나. 크리티컬은 남은 칸을 한 번에, 그냥 정답은 1/3칸씩 깎는다.
  */
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
-import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, Gift, Lightbulb, RotateCcw, Shield, X, Zap } from 'lucide-react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
+import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, Gift, Lightbulb, RotateCcw, Shield, Zap } from 'lucide-react';
 import { AmoebaSprite } from './AmoebaSprite';
 import { playHintSfx, playHitSfx, playVictorySfx, playWrongSfx } from './battleSfx';
 import type { BiomeMotif } from './mapLayout';
 import { EncounterBackdrop } from './SceneBackdrop';
-import { LANE_ZONES, MAX_POS_X, MIN_POS_X, laneCenter, laneIndexAt, posToZone } from './oxLanes';
+import { LANE_ZONES, MAX_POS_X, MIN_POS_X, laneCenter, laneIndexAt, perspectiveX, posToZone, trapezoidPoints } from './oxLanes';
 import type { BattleSessionConfig, ConfidenceZone } from './types';
 import { SEGMENT_HP, getOxDamage, useBattleEngine } from './useBattleEngine';
 import './BossBattle.css';
 
 const GROUND_SPEED = 58;
 const SPARK_ANGLES = [0, 24, 48, 72, 96, 120, 144, 168, 192, 216, 240, 264, 288, 312, 336];
-const SHARD_COUNT = 6;
+const SHARD_COUNT = 8;
+const SPEED_LINES = 18;
+/** 바닥 맨 아래 타일 높이(px). 소실점까지의 거리와 상관없이 손가락으로 누르기 좋은 크기를 유지 */
+const TILE_PX = 92;
+const TILE_GAP_PX = 6;
+/** 바닥에 새긴 표식: O는 왼쪽 두 레인 사이, X는 오른쪽 두 레인 사이, 💡는 가운데 */
+const FLOOR_MARKS = [
+  { key: 'o', xBase: 20, side: 1 },
+  { key: 'mid', xBase: 50, side: 0 },
+  { key: 'x', xBase: 80, side: -1 },
+] as const;
 
 function zoneTone(zone: ConfidenceZone): 'o' | 'x' | 'mid' {
   return zone > 0 ? 'o' : zone < 0 ? 'x' : 'mid';
@@ -66,6 +76,10 @@ export function BossBattleView({
   }, [hpPct, trailHpPct]);
 
   const groundRef = useRef<HTMLDivElement>(null);
+  const pedestalRef = useRef<HTMLDivElement>(null);
+  const gradId = useId().replace(/:/g, '');
+  // 소실점 = 보스 발밑. 바닥 위쪽 끝에서 보스 받침까지의 거리를 재서 레인이 그쪽으로 모이게 한다.
+  const [floorGeo, setFloorGeo] = useState({ fieldH: 150, gap: 220 });
   const reportedVictoryRef = useRef(false);
   const lastFeedbackSfxRef = useRef<number>(-1);
 
@@ -77,6 +91,26 @@ export function BossBattleView({
     ? getOxDamage(currentItem, zone === -2 || zone === 2)
     : 0;
   const previewPct = (previewDamage / state.bossMaxHp) * 100;
+
+  useLayoutEffect(() => {
+    if (state.stage !== 'question') return;
+    const measure = () => {
+      const ground = groundRef.current?.getBoundingClientRect();
+      const ped = pedestalRef.current?.getBoundingClientRect();
+      if (!ground || !ped) return;
+      const gap = Math.max(60, Math.round(ground.top - (ped.top + ped.height / 2)));
+      const fieldH = Math.round(ground.height);
+      setFloorGeo((prev) => (prev.gap === gap && prev.fieldH === fieldH ? prev : { fieldH, gap }));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    if (groundRef.current) ro.observe(groundRef.current);
+    window.addEventListener('resize', measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [state.stage, roundKey]);
 
   useEffect(() => {
     if (state.stage === 'question') {
@@ -207,9 +241,9 @@ export function BossBattleView({
     if (state.stage !== 'question') return;
     const target = e.target as HTMLElement;
     if (target.closest('button')) return;
-    const laneEl = target.closest<HTMLElement>('[data-lane]');
-    if (laneEl?.dataset.lane) {
-      targetXRef.current = laneCenter(Number(laneEl.dataset.lane));
+    const lane = target.closest('[data-lane]')?.getAttribute('data-lane');
+    if (lane) {
+      targetXRef.current = laneCenter(Number(lane));
       return;
     }
     const rect = groundRef.current?.getBoundingClientRect();
@@ -276,6 +310,14 @@ export function BossBattleView({
   const chunkPct = feedback && feedback.damage > 0 ? (feedback.damage / state.bossMaxHp) * 100 : 0;
   const showMinorTicks = totalSegments <= 10;
 
+  // 원근 바닥 좌표 (SVG 0~100, 위 끝 = 보스 발밑)
+  const svgH = floorGeo.fieldH + floorGeo.gap;
+  const toY = (pxFromBottom: number) => ((svgH - pxFromBottom) / svgH) * 100;
+  const tileBottom = toY(TILE_GAP_PX);
+  const tileTop = toY(TILE_GAP_PX + Math.min(TILE_PX, floorGeo.fieldH * 0.7));
+  const markY = toY(TILE_GAP_PX + Math.min(TILE_PX, floorGeo.fieldH * 0.7) + 62);
+  const sideLit = state.stage === 'question' ? Math.sign(zone) : null;
+
   return (
     <div className="fb-backdrop" role="dialog" aria-modal="true" aria-label={`${config.title} OX 대결`}>
       <EncounterBackdrop chapterNumber={chapterNumber} motif={motif} mood="battle" />
@@ -309,6 +351,13 @@ export function BossBattleView({
                 aria-hidden
               />
               <div className={`fb-vignette is-${resultTone}`} key={`vig-${state.totalAttempts}`} aria-hidden />
+              {(isCritHit || segmentBroke) && (
+                <div className={`fb-speed-lines${fever ? ' is-fever' : ''}`} key={`speed-${state.totalAttempts}`} aria-hidden>
+                  {Array.from({ length: SPEED_LINES }, (_, i) => (
+                    <span key={i} style={{ '--line-deg': `${(360 / SPEED_LINES) * i + (i % 2) * 7}deg` } as CSSProperties} />
+                  ))}
+                </div>
+              )}
             </>
           )}
 
@@ -448,7 +497,7 @@ export function BossBattleView({
                     </div>
                   )}
                 </div>
-                <div className="fb-boss-pedestal" aria-hidden />
+                <div className="fb-boss-pedestal" ref={pedestalRef} aria-hidden />
                 {showDistinctBossName && <span className="fb-boss-name">{config.bossName}</span>}
               </div>
             </div>
@@ -474,34 +523,83 @@ export function BossBattleView({
                   aria-hidden={Boolean(feedback)}
                   aria-label="전투 바닥: 왼쪽부터 O 크리티컬, O, 힌트, X, X 크리티컬. 방향키나 클릭으로 이동하고 Space로 고른다"
                 >
-                  <div className="fb-lane-stage" aria-hidden>
-                    <div className="fb-lane-plane">
+                  {/* 보스 발밑으로 모이는 원근 5레인. 타일은 평소 어둡고, 아메바가 선 칸만 밝아진다. */}
+                  <div className="fb-lane-stage" style={{ height: svgH }} aria-hidden>
+                    <svg className="fb-lane-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+                      <defs>
+                        <linearGradient id={`${gradId}-floor`} x1="0" y1="1" x2="0" y2="0">
+                          <stop offset="0" stopColor="#0f172a" stopOpacity="0.9" />
+                          <stop offset="1" stopColor="#1e293b" stopOpacity="0" />
+                        </linearGradient>
+                        <linearGradient id={`${gradId}-crit`} x1="0" y1="1" x2="0" y2="0">
+                          <stop offset="0" stopColor="#fef08a" stopOpacity="1" />
+                          <stop offset="0.45" stopColor="#facc15" stopOpacity="0.55" />
+                          <stop offset="1" stopColor="#facc15" stopOpacity="0" />
+                        </linearGradient>
+                        <linearGradient id={`${gradId}-hit`} x1="0" y1="1" x2="0" y2="0">
+                          <stop offset="0" stopColor="#bbf7d0" stopOpacity="1" />
+                          <stop offset="0.5" stopColor="#4ade80" stopOpacity="0.45" />
+                          <stop offset="1" stopColor="#4ade80" stopOpacity="0" />
+                        </linearGradient>
+                      </defs>
+                      <polygon className="fb-lane-floor" points="0,100 100,100 50,0" fill={`url(#${gradId}-floor)`} />
+                      {[0, 1, 2, 3, 4, 5].map((k) => (
+                        <line
+                          key={k}
+                          className={`fb-lane-line${k === 0 || k === 5 ? ' is-edge' : ''}`}
+                          x1={k * 20}
+                          y1={100}
+                          x2={50}
+                          y2={0}
+                          vectorEffect="non-scaling-stroke"
+                        />
+                      ))}
                       {LANE_ZONES.map((laneZone, i) => {
                         const tone = zoneTone(laneZone);
                         const isCritLane = laneZone === 2 || laneZone === -2;
                         const isActive = i === activeLane;
                         const picked = feedback && isActive ? ` is-picked is-${resultTone ?? 'mid'}` : '';
+                        const pillarTone = feedback && isActive && (resultTone === 'crit' || resultTone === 'hit') ? resultTone : null;
                         return (
-                          <div
-                            key={laneZone}
+                          <g
+                            key={`${laneZone}-${feedback && isActive ? state.totalAttempts : 'idle'}`}
                             data-lane={i}
                             className={`fb-lane tone-${tone}${isCritLane ? ' is-crit' : ''}${isActive ? ' is-active' : ''}${picked}`}
                           >
-                            <div className="fb-lane-tile" key={feedback && isActive ? `t-${state.totalAttempts}` : 'idle'}>
-                              <span className="fb-lane-glyph">
-                                {laneZone === 2 && <Zap className="fb-lane-bolt" size={18} fill="currentColor" />}
-                                {laneZone === 0 ? <Lightbulb size={26} strokeWidth={2.4} /> : <span>{tone === 'o' ? 'O' : 'X'}</span>}
-                                {laneZone === -2 && <Zap className="fb-lane-bolt" size={18} fill="currentColor" />}
-                              </span>
-                              {feedback && isActive && <span className="fb-lane-burst" />}
-                            </div>
-                            {feedback && isActive && (resultTone === 'crit' || resultTone === 'hit') && (
-                              <span className={`fb-lane-pillar is-${resultTone}`} />
+                            {pillarTone && (
+                              <polygon
+                                className="fb-lane-pillar"
+                                points={trapezoidPoints(i, 4, tileBottom, 0.6)}
+                                fill={`url(#${gradId}-${pillarTone})`}
+                              />
                             )}
-                          </div>
+                            <polygon
+                              className="fb-lane-tile"
+                              points={trapezoidPoints(i, tileTop, tileBottom, 1.4)}
+                              vectorEffect="non-scaling-stroke"
+                            />
+                            {feedback && isActive && (
+                              <polygon
+                                className="fb-lane-burst"
+                                points={trapezoidPoints(i, tileTop, tileBottom, 1.4)}
+                                vectorEffect="non-scaling-stroke"
+                              />
+                            )}
+                          </g>
                         );
                       })}
-                    </div>
+                    </svg>
+
+                    {/* 바닥 표식은 3개만: O(왼쪽 두 레인) · 💡 · X(오른쪽 두 레인). 선 쪽만 밝아진다. */}
+                    {FLOOR_MARKS.map((mark) => (
+                      <span
+                        key={mark.key}
+                        className={`fb-floor-mark is-${mark.key}${sideLit === mark.side ? ' is-lit' : ''}`}
+                        style={{ left: `${perspectiveX(mark.xBase, markY)}%`, top: `${markY}%` }}
+                      >
+                        {mark.key === 'mid' ? <Lightbulb size={20} strokeWidth={2.4} /> : mark.key === 'o' ? 'O' : 'X'}
+                      </span>
+                    ))}
                   </div>
 
                   {/* 아메바 + 멈춰 있을 때 머리 위 [Space] + 양옆 좌우 이동 화살표 */}
@@ -587,25 +685,17 @@ export function BossBattleView({
                     aria-live="polite"
                     aria-label={isDodge ? '문제 힌트' : '문제 해설'}
                   >
-                    <div className="fb-explain-badges">
-                      {isCritHit ? (
-                        <span className="fb-bubble-badge is-crit">{fever ? '⚡ FEVER CRITICAL!' : '⚡ CRITICAL!'}</span>
-                      ) : (
-                        <span className={`fb-result-mark is-${resultTone ?? 'mid'}`} aria-label={isSoftHit ? '정답' : isDodge ? '힌트' : '오답'}>
-                          {isSoftHit && <Check size={22} strokeWidth={3.4} aria-hidden />}
-                          {isBossTaunt && <X size={22} strokeWidth={3.4} aria-hidden />}
-                          {isDodge && <Lightbulb size={20} strokeWidth={2.6} aria-hidden />}
-                        </span>
-                      )}
-                      {!isDodge && (
-                        <span className={`fb-answer-chip is-${feedback.question.answer ? 'o' : 'x'}`}>
-                          정답 {feedback.question.answer ? 'O' : 'X'}
-                        </span>
-                      )}
-                      {isCritHit && feedback.comboAfter >= 2 && (
-                        <span className="fb-fast-tag">⚡ {feedback.comboAfter} COMBO</span>
-                      )}
-                    </div>
+                    {/* 표시는 하나만: 큰 정답 글자(O/X), 색 = 내 결과(초록 맞힘 · 빨강 틀림 · 금색 크리티컬). 힌트는 전구. */}
+                    <span
+                      className={`fb-answer-glyph is-${resultTone ?? 'mid'}`}
+                      aria-label={
+                        isDodge
+                          ? '힌트'
+                          : `정답 ${feedback.question.answer ? 'O' : 'X'} · ${isBossTaunt ? '틀림' : '맞힘'}`
+                      }
+                    >
+                      {isDodge ? <Lightbulb size={30} strokeWidth={2.4} aria-hidden /> : feedback.question.answer ? 'O' : 'X'}
+                    </span>
 
                     <div className="fb-explain-main">
                       <p className="fb-explain-body">

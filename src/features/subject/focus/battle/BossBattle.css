@@ -175,7 +175,7 @@
   inset: 0;
   z-index: 12;
   pointer-events: none;
-  animation: fb-flash-fade 0.3s ease-out forwards;
+  animation: fb-flash-fade 0.45s ease-out forwards;
 }
 .fb-impact-flash.is-hit {
   background: radial-gradient(circle at 50% 46%, rgb(134 239 172 / 0.5), rgb(94 234 212 / 0.16) 55%, transparent 80%);
@@ -183,11 +183,11 @@
 .fb-impact-flash.is-hit.is-break,
 .fb-impact-flash.is-crit {
   background: radial-gradient(circle at 50% 46%, rgb(255 255 255 / 0.85), rgb(250 204 21 / 0.36) 55%, transparent 82%);
-  animation-duration: 0.34s;
+  animation-duration: 0.55s;
 }
 .fb-impact-flash.is-fever {
   background: radial-gradient(circle at 50% 46%, rgb(254 240 138 / 0.95), rgb(250 204 21 / 0.48) 58%, transparent 84%);
-  animation-duration: 0.4s;
+  animation-duration: 0.65s;
 }
 .fb-impact-flash.is-wrong {
   background: rgb(244 63 94 / 0.26);
@@ -198,6 +198,32 @@
   animation-duration: 0.5s;
 }
 
+/* 크리티컬: 보스를 향해 모이는 집중선 */
+.fb-speed-lines {
+  position: absolute;
+  inset: 0;
+  z-index: 11;
+  pointer-events: none;
+  overflow: hidden;
+}
+.fb-speed-lines span {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  width: 70%;
+  height: 3px;
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, transparent 30%, rgb(255 251 235 / 0.9));
+  transform: rotate(var(--line-deg)) translateX(40px);
+  animation: fb-speed-line 0.7s ease-out forwards;
+}
+.fb-speed-lines.is-fever span { height: 5px; background: linear-gradient(90deg, transparent 25%, #fde047); }
+@keyframes fb-speed-line {
+  0% { opacity: 0; transform: rotate(var(--line-deg)) translateX(140px) scaleX(0.4); }
+  20% { opacity: 1; transform: rotate(var(--line-deg)) translateX(60px) scaleX(1); }
+  100% { opacity: 0; transform: rotate(var(--line-deg)) translateX(20px) scaleX(1.1); }
+}
+
 /* 결과 색이 화면 가장자리에서 안쪽으로 번졌다 빠지는 비네트 */
 .fb-vignette {
   position: absolute;
@@ -205,7 +231,7 @@
   z-index: 11;
   pointer-events: none;
   border-radius: inherit;
-  animation: fb-vignette 0.75s ease-out forwards;
+  animation: fb-vignette 1.2s ease-out forwards;
 }
 .fb-vignette.is-crit { box-shadow: inset 0 0 90px 18px rgb(250 204 21 / 0.62); }
 .fb-vignette.is-hit { box-shadow: inset 0 0 70px 10px rgb(74 222 128 / 0.5); }
@@ -231,10 +257,10 @@
   gap: 10px;
   padding: 16px 20px 20px;
 }
-.fb-camera.cam-light-hit { animation: fb-cam-light 0.24s ease-out; }
-.fb-camera.cam-hit-zoom { animation: fb-cam-hit 0.36s cubic-bezier(0.2, 0.9, 0.25, 1); }
-.fb-camera.cam-fever-zoom { animation: fb-cam-fever 0.44s cubic-bezier(0.2, 0.9, 0.25, 1); }
-.fb-camera.cam-wrong-shake { animation: fb-cam-wrong 0.42s ease; }
+.fb-camera.cam-light-hit { animation: fb-cam-light 0.45s ease-out; }
+.fb-camera.cam-hit-zoom { animation: fb-cam-hit 0.75s cubic-bezier(0.2, 0.9, 0.25, 1); }
+.fb-camera.cam-fever-zoom { animation: fb-cam-fever 0.9s cubic-bezier(0.2, 0.9, 0.25, 1); }
+.fb-camera.cam-wrong-shake { animation: fb-cam-wrong 0.6s ease; }
 .fb-camera.cam-hint-pulse { animation: fb-cam-hint 0.4s ease-out; }
 
 @keyframes fb-cam-light {
@@ -245,7 +271,8 @@
 }
 @keyframes fb-cam-hit {
   0% { transform: scale(1) translate(0, 0); }
-  14% { transform: scale(1.065) translate(-9px, 5px); }
+  6%, 10% { transform: scale(1.07); }
+  18% { transform: scale(1.065) translate(-9px, 5px); }
   32% { transform: scale(1.045) translate(8px, -5px); }
   52% { transform: scale(1.025) translate(-5px, 3px); }
   74% { transform: scale(1.01) translate(3px, -2px); }
@@ -253,7 +280,8 @@
 }
 @keyframes fb-cam-fever {
   0% { transform: scale(1) translate(0, 0); }
-  12% { transform: scale(1.095) translate(-12px, 7px); }
+  5%, 10% { transform: scale(1.1); }
+  16% { transform: scale(1.095) translate(-12px, 7px); }
   28% { transform: scale(1.07) translate(11px, -8px); }
   48% { transform: scale(1.045) translate(-7px, 5px); }
   68% { transform: scale(1.02) translate(5px, -3px); }
@@ -275,6 +303,8 @@
 /* 보스 무대 + 보스 말풍선(문제 출제) */
 .fb-boss-stage {
   position: relative;
+  /* 보스 발밑까지 뻗는 바닥 레인 그림보다 위에 그린다 */
+  z-index: 2;
   flex: 1;
   min-height: 0;
   display: flex;
@@ -405,7 +435,7 @@
   pointer-events: none;
   white-space: nowrap;
   z-index: 9;
-  animation: fb-pop-up 1.15s cubic-bezier(0.18, 0.92, 0.25, 1) forwards;
+  animation: fb-pop-up 1.5s cubic-bezier(0.18, 0.92, 0.25, 1) forwards;
 }
 .fb-overhead-crit {
   display: inline-flex;
@@ -578,7 +608,7 @@
   border-radius: 2px;
   box-shadow: 0 0 12px rgb(255 255 255 / 0.9);
   transform-origin: left center;
-  animation: fb-chunk-fly 0.6s cubic-bezier(0.2, 0.7, 0.4, 1) forwards;
+  animation: fb-chunk-fly 1s cubic-bezier(0.2, 0.7, 0.4, 1) forwards;
 }
 .fb-hp-chunk.is-break {
   background: #fde047;
@@ -603,7 +633,7 @@
   background: #fef08a;
   box-shadow: 0 0 8px #facc15;
   clip-path: polygon(0 0, 100% 30%, 60% 100%);
-  animation: fb-shard 0.62s cubic-bezier(0.15, 0.8, 0.3, 1) forwards;
+  animation: fb-shard 0.9s cubic-bezier(0.15, 0.8, 0.3, 1) forwards;
 }
 @keyframes fb-shard {
   0% { opacity: 1; transform: translate(-50%, -50%) rotate(calc(var(--shard-i) * 60deg)) translateX(0); }
@@ -648,10 +678,10 @@
   filter: drop-shadow(0 14px 22px rgb(0 0 0 / 0.68));
 }
 /* 묵직한 히트스톱 화이트아웃 + 대각선 넉백 + 스쿼시&스트레치 */
-.fb-boss-sprite.is-hit { animation: fb-boss-hit 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
-.fb-boss-sprite.is-soft-hit { animation: fb-boss-soft-hit 0.3s ease-out; }
-.fb-boss-sprite.is-fever-hit { animation: fb-boss-fever-hit 0.46s cubic-bezier(0.16, 1, 0.3, 1); }
-.fb-boss-sprite.is-taunt { animation: fb-boss-taunt 0.36s ease; }
+.fb-boss-sprite.is-hit { animation: fb-boss-hit 0.8s cubic-bezier(0.16, 1, 0.3, 1); }
+.fb-boss-sprite.is-soft-hit { animation: fb-boss-soft-hit 0.5s ease-out; }
+.fb-boss-sprite.is-fever-hit { animation: fb-boss-fever-hit 0.95s cubic-bezier(0.16, 1, 0.3, 1); }
+.fb-boss-sprite.is-taunt { animation: fb-boss-taunt 0.6s ease; }
 .fb-boss-sprite.is-defeated { opacity: 0.2; transform: scale(0.74) rotate(-8deg); transition: all 0.45s ease; }
 
 @keyframes fb-boss-float {
@@ -665,14 +695,16 @@
 }
 @keyframes fb-boss-hit {
   0% { transform: translate(0, 0) scale(1); filter: brightness(1); }
-  16% { transform: translate(-16px, -10px) rotate(-10deg) scale(1.18, 0.82); filter: brightness(3.2) saturate(0.15); }
+  4%, 12% { transform: scale(1.06); filter: brightness(4) saturate(0); }
+  20% { transform: translate(-16px, -10px) rotate(-10deg) scale(1.18, 0.82); filter: brightness(3.2) saturate(0.15); }
   42% { transform: translate(12px, -4px) rotate(6deg) scale(0.9, 1.12); filter: brightness(1.6); }
   70% { transform: translate(-5px, 2px) rotate(-3deg) scale(1.03, 0.97); filter: brightness(1.1); }
   100% { transform: translate(0, 0) scale(1); filter: brightness(1); }
 }
 @keyframes fb-boss-fever-hit {
   0% { transform: translate(0, 0) scale(1); filter: brightness(1); }
-  14% { transform: translate(-22px, -16px) rotate(-15deg) scale(1.26, 0.76); filter: brightness(4) saturate(0.1); }
+  4%, 13% { transform: scale(1.1); filter: brightness(5) saturate(0); }
+  20% { transform: translate(-22px, -16px) rotate(-15deg) scale(1.26, 0.76); filter: brightness(4) saturate(0.1); }
   38% { transform: translate(18px, -8px) rotate(10deg) scale(0.86, 1.18); filter: brightness(2); }
   66% { transform: translate(-8px, 4px) rotate(-4deg) scale(1.05, 0.96); filter: brightness(1.2); }
   100% { transform: translate(0, 0) scale(1); filter: brightness(1); }
@@ -699,13 +731,13 @@
   border: 4px solid #fef08a;
   box-shadow: 0 0 18px #facc15;
   transform: translate(-50%, -50%) scale(0.2);
-  animation: fb-ring-burst 0.36s cubic-bezier(0.1, 0.9, 0.25, 1) forwards;
+  animation: fb-ring-burst 0.6s cubic-bezier(0.1, 0.9, 0.25, 1) 0.08s both;
 }
 .fb-shockwave.is-outer {
   border-width: 2px;
   border-color: #ffffff;
-  animation-duration: 0.44s;
-  animation-delay: 0.04s;
+  animation-duration: 0.75s;
+  animation-delay: 0.14s;
 }
 @keyframes fb-ring-burst {
   0% { opacity: 1; transform: translate(-50%, -50%) scale(0.25); }
@@ -722,8 +754,8 @@
   background: linear-gradient(90deg, transparent, #ffffff 35%, #fef08a 50%, #ffffff 65%, transparent);
   box-shadow: 0 0 18px #facc15;
 }
-.fb-slash.is-a { animation: fb-slash-a 0.3s ease-out forwards; }
-.fb-slash.is-b { animation: fb-slash-b 0.32s ease-out 0.04s forwards; }
+.fb-slash.is-a { animation: fb-slash-a 0.5s ease-out 0.06s both; }
+.fb-slash.is-b { animation: fb-slash-b 0.52s ease-out 0.14s both; }
 @keyframes fb-slash-a {
   0% { opacity: 0; transform: translate(-50%, -50%) rotate(-34deg) scaleX(0.1); }
   35% { opacity: 1; transform: translate(-50%, -50%) rotate(-34deg) scaleX(1.18); }
@@ -745,7 +777,7 @@
   background: linear-gradient(90deg, #ffffff, #facc15);
   box-shadow: 0 0 10px #facc15;
   transform-origin: left center;
-  animation: fb-spark-fly 0.46s cubic-bezier(0.1, 0.85, 0.25, 1) forwards;
+  animation: fb-spark-fly 0.75s cubic-bezier(0.1, 0.85, 0.25, 1) 0.08s both;
 }
 @keyframes fb-spark-fly {
   0% { opacity: 1; transform: rotate(var(--spark-deg)) translateX(8px) scaleX(1.2); }
@@ -775,7 +807,7 @@
   border: 4px solid #fb7185;
   background: radial-gradient(circle, transparent 55%, rgb(244 63 94 / 0.3));
   box-shadow: 0 0 28px rgb(244 63 94 / 0.7);
-  animation: fb-block 0.5s ease-out forwards;
+  animation: fb-block 0.75s ease-out forwards;
 }
 @keyframes fb-block {
   0% { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
@@ -796,7 +828,7 @@
   transform: translateX(-50%) rotate(var(--beam-rot, 0deg));
   pointer-events: none;
   z-index: 5;
-  animation: fb-beam-shoot 0.28s ease-out forwards;
+  animation: fb-beam-shoot 0.5s ease-out forwards;
 }
 .fb-strike-beam.is-crit {
   width: 20px;
@@ -832,7 +864,7 @@
   text-shadow: 0 2px 8px rgb(0 0 0 / 0.85);
 }
 
-/* ── 원근 5레인 바닥: O⚡ · O · 💡 · X · X⚡ (아래가 넓고 위로 좁아지는 피아노 타일 시점) ── */
+/* ── 원근 5레인 바닥: 보스 발밑을 소실점으로 모이는 피아노 타일 시점 (O⚡ · O · 💡 · X · X⚡) ── */
 .fb-floor-zone {
   position: relative;
   flex-shrink: 0;
@@ -841,7 +873,7 @@
 
 .fb-ground-field {
   position: relative;
-  height: 210px;
+  height: 150px;
   cursor: pointer;
   touch-action: none;
   user-select: none;
@@ -849,183 +881,139 @@
 /* 고른 타일 연출을 먼저 보여 준 뒤 해설 덮개 뒤로 사라진다 (답하는 순간 다시 그려지므로 transition 대신 animation) */
 .fb-ground-field.is-covered {
   pointer-events: none;
-  animation: fb-floor-hide 0.2s ease 0.4s forwards;
+  animation: fb-floor-hide 0.25s ease 0.75s forwards;
 }
 @keyframes fb-floor-hide {
   to { opacity: 0; }
 }
 
+/* 바닥 칸보다 위로(보스 발밑까지) 뻗는 레인 그림. 위로 갈수록 흐려져 보스를 가리지 않는다 */
 .fb-lane-stage {
-  position: absolute;
-  inset: 0;
-  perspective: 360px;
-  perspective-origin: 50% -60%;
-  pointer-events: none;
-}
-.fb-lane-plane {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  height: 380px;
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  transform-origin: 50% 100%;
-  transform: rotateX(58deg);
-  border-radius: 14px 14px 6px 6px;
-  background: linear-gradient(to top, rgb(15 23 42 / 0.78), rgb(30 41 59 / 0.35) 80%, transparent);
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08);
-  pointer-events: auto;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to top, #000 45%, transparent 96%);
+  mask-image: linear-gradient(to top, #000 45%, transparent 96%);
 }
-.fb-lane {
-  position: relative;
-  padding: 18px 9px 16px;
-  border-right: 2px solid rgb(255 255 255 / 0.32);
-  display: flex;
-  align-items: flex-end;
-}
-.fb-lane:last-child { border-right: 0; }
-.fb-lane-tile {
-  position: relative;
+.fb-lane-svg {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  height: 46%;
-  border-radius: 14px;
-  display: grid;
-  place-items: center;
-  background: linear-gradient(to top, rgb(2 6 23 / 0.95), rgb(30 27 75 / 0.88));
-  border: 2px solid rgb(148 163 184 / 0.32);
-  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.1), 0 6px 0 rgb(2 6 23 / 0.7);
-  transition: transform 0.16s ease, box-shadow 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+  height: 100%;
+  overflow: visible;
 }
-.fb-lane.tone-o .fb-lane-tile { border-color: rgb(16 185 129 / 0.5); }
-.fb-lane.tone-x .fb-lane-tile { border-color: rgb(244 63 94 / 0.5); }
-.fb-lane.tone-mid .fb-lane-tile { border-color: rgb(56 189 248 / 0.45); }
-.fb-lane.is-crit .fb-lane-tile {
-  border-color: rgb(250 204 21 / 0.75);
-  background: linear-gradient(to top, rgb(66 32 6 / 0.95), rgb(113 63 18 / 0.8));
-  box-shadow: inset 0 0 18px rgb(250 204 21 / 0.25), 0 6px 0 rgb(2 6 23 / 0.7);
+.fb-lane-line {
+  stroke: rgb(226 232 240 / 0.28);
+  stroke-width: 1.5;
 }
+.fb-lane-line.is-edge { stroke: rgb(226 232 240 / 0.14); }
 
-.fb-lane-glyph {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  font-size: 34px;
-  font-weight: 950;
-  line-height: 1;
-  opacity: 0.55;
-  transition: opacity 0.16s ease, transform 0.16s ease, text-shadow 0.16s ease;
+/* 타일: 평소엔 어둡고 조용하게. 색은 테두리에만 아주 옅게 */
+.fb-lane-tile {
+  fill: rgb(15 23 42 / 0.72);
+  stroke: rgb(148 163 184 / 0.22);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  pointer-events: auto;
+  cursor: pointer;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transition: fill 0.16s ease, stroke 0.16s ease, filter 0.16s ease;
 }
-.fb-lane.tone-o .fb-lane-glyph { color: #6ee7b7; }
-.fb-lane.tone-x .fb-lane-glyph { color: #fda4af; }
-.fb-lane.tone-mid .fb-lane-glyph { color: #bae6fd; }
-.fb-lane.is-crit .fb-lane-glyph { color: #fde047; }
-.fb-lane-bolt { flex-shrink: 0; }
+.fb-lane.is-crit .fb-lane-tile { stroke: rgb(250 204 21 / 0.28); }
 
-/* 아메바가 서 있는 레인: 타일이 떠오르며 빛난다 */
-.fb-lane.is-active .fb-lane-tile {
-  transform: translateY(-6px);
-}
-.fb-lane.is-active .fb-lane-glyph { opacity: 1; transform: scale(1.12); }
-.fb-lane.tone-o.is-active .fb-lane-tile {
-  background: linear-gradient(to top, rgb(6 78 59 / 0.95), rgb(16 185 129 / 0.55));
-  border-color: #6ee7b7;
-  box-shadow: 0 0 24px rgb(16 185 129 / 0.6), 0 10px 0 rgb(2 6 23 / 0.6);
-}
-.fb-lane.tone-x.is-active .fb-lane-tile {
-  background: linear-gradient(to top, rgb(136 19 55 / 0.95), rgb(244 63 94 / 0.55));
-  border-color: #fda4af;
-  box-shadow: 0 0 24px rgb(244 63 94 / 0.6), 0 10px 0 rgb(2 6 23 / 0.6);
-}
-.fb-lane.tone-mid.is-active .fb-lane-tile {
-  background: linear-gradient(to top, rgb(12 74 110 / 0.95), rgb(56 189 248 / 0.5));
-  border-color: #bae6fd;
-  box-shadow: 0 0 22px rgb(56 189 248 / 0.55), 0 10px 0 rgb(2 6 23 / 0.6);
-}
+/* 아메바가 선 칸만 밝아진다 */
+.fb-lane.tone-o.is-active .fb-lane-tile { fill: rgb(16 185 129 / 0.5); stroke: #6ee7b7; filter: drop-shadow(0 0 10px rgb(16 185 129 / 0.7)); }
+.fb-lane.tone-x.is-active .fb-lane-tile { fill: rgb(244 63 94 / 0.5); stroke: #fda4af; filter: drop-shadow(0 0 10px rgb(244 63 94 / 0.7)); }
+.fb-lane.tone-mid.is-active .fb-lane-tile { fill: rgb(56 189 248 / 0.4); stroke: #bae6fd; filter: drop-shadow(0 0 10px rgb(56 189 248 / 0.6)); }
 .fb-lane.is-crit.is-active .fb-lane-tile {
-  background: linear-gradient(to top, rgb(161 98 7 / 0.95), rgb(250 204 21 / 0.7));
-  border-color: #fef08a;
-  box-shadow: 0 0 34px rgb(250 204 21 / 0.8), 0 10px 0 rgb(2 6 23 / 0.6);
+  fill: rgb(250 204 21 / 0.62);
+  stroke: #fef08a;
+  filter: drop-shadow(0 0 14px rgb(250 204 21 / 0.9));
   animation: fb-lane-crit-glow 0.9s ease-in-out infinite;
 }
-.fb-lane.is-active .fb-lane-glyph { color: #ffffff; text-shadow: 0 0 14px currentColor; }
-.fb-lane.is-crit.is-active .fb-lane-glyph { color: #fffbeb; text-shadow: 0 0 16px #facc15; }
 @keyframes fb-lane-crit-glow {
-  0%, 100% { filter: brightness(1); }
-  50% { filter: brightness(1.25); }
+  0%, 100% { fill-opacity: 0.85; }
+  50% { fill-opacity: 1; }
 }
 
 /* 고른 순간: 타일이 꾹 눌렸다 튀어 오르고, 결과 색으로 번쩍 */
 .fb-lane.is-picked .fb-lane-tile {
-  animation: fb-tile-press 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.4) forwards;
+  animation: fb-tile-press 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.4) forwards;
 }
-.fb-lane.is-picked.is-crit .fb-lane-tile,
-.fb-lane.is-picked.is-hit .fb-lane-tile {
-  border-color: #ffffff;
-}
-.fb-lane.is-picked.is-hit .fb-lane-tile {
-  background: linear-gradient(to top, rgb(21 128 61), rgb(74 222 128));
-  box-shadow: 0 0 40px rgb(74 222 128 / 0.9);
-}
-.fb-lane.is-picked.is-crit .fb-lane-tile {
-  background: linear-gradient(to top, rgb(202 138 4), rgb(254 240 138));
-  box-shadow: 0 0 52px rgb(250 204 21 / 1);
-}
+.fb-lane.is-picked.is-hit .fb-lane-tile { fill: #4ade80; stroke: #ffffff; filter: drop-shadow(0 0 18px rgb(74 222 128 / 1)); }
+.fb-lane.is-picked.is-crit .fb-lane-tile { fill: #fde047; stroke: #ffffff; filter: drop-shadow(0 0 24px rgb(250 204 21 / 1)); }
+.fb-lane.is-picked.is-dodge .fb-lane-tile { fill: #38bdf8; stroke: #e0f2fe; filter: drop-shadow(0 0 16px rgb(56 189 248 / 1)); }
 .fb-lane.is-picked.is-wrong .fb-lane-tile {
-  background: linear-gradient(to top, rgb(76 5 25), rgb(190 18 60));
-  border-color: #fb7185;
-  box-shadow: 0 0 34px rgb(244 63 94 / 0.9);
-  animation: fb-tile-wrong 0.42s ease forwards;
-}
-.fb-lane.is-picked.is-dodge .fb-lane-tile {
-  box-shadow: 0 0 40px rgb(56 189 248 / 0.9);
+  fill: #be123c;
+  stroke: #fb7185;
+  filter: drop-shadow(0 0 18px rgb(244 63 94 / 1));
+  animation: fb-tile-wrong 0.7s ease forwards;
 }
 @keyframes fb-tile-press {
-  0% { transform: translateY(-6px) scale(1); }
-  30% { transform: translateY(4px) scale(0.92); filter: brightness(1.8); }
-  65% { transform: translateY(-10px) scale(1.06); }
-  100% { transform: translateY(-6px) scale(1); }
+  0% { transform: scale(1); }
+  18% { transform: translateY(5px) scale(0.9, 0.82); }
+  45% { transform: translateY(-8px) scale(1.06, 1.12); }
+  70% { transform: translateY(1px) scale(0.98); }
+  100% { transform: scale(1); }
 }
 @keyframes fb-tile-wrong {
-  0% { transform: translateY(-6px); }
-  20% { transform: translate(-7px, 3px) rotate(-3deg); }
-  40% { transform: translate(7px, 3px) rotate(3deg); }
-  60% { transform: translate(-4px, 2px) rotate(-1.5deg); }
-  100% { transform: translateY(2px); filter: saturate(0.6) brightness(0.8); }
+  0% { transform: none; }
+  14% { transform: translate(-6px, 3px) rotate(-2.5deg); }
+  30% { transform: translate(6px, 3px) rotate(2.5deg); }
+  46% { transform: translate(-4px, 2px) rotate(-1.5deg); }
+  62% { transform: translate(3px, 1px); }
+  100% { transform: translateY(3px); fill-opacity: 0.55; }
 }
-/* 타일에서 퍼지는 링 */
+/* 타일 모양 그대로 퍼지는 링 */
 .fb-lane-burst {
-  position: absolute;
-  inset: -4px;
-  border-radius: 16px;
-  border: 3px solid #ffffff;
-  pointer-events: none;
-  animation: fb-tile-burst 0.5s ease-out forwards;
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 3;
+  stroke-linejoin: round;
+  transform-box: fill-box;
+  transform-origin: 50% 60%;
+  animation: fb-tile-burst 0.8s ease-out forwards;
 }
-.fb-lane.is-picked.is-wrong .fb-lane-burst { border-color: #fb7185; }
-.fb-lane.is-picked.is-dodge .fb-lane-burst { border-color: #7dd3fc; }
+.fb-lane.is-picked.is-wrong .fb-lane-burst { stroke: #fb7185; }
+.fb-lane.is-picked.is-dodge .fb-lane-burst { stroke: #7dd3fc; }
+.fb-lane.is-picked.is-crit .fb-lane-burst { stroke: #fef08a; stroke-width: 4; }
 @keyframes fb-tile-burst {
   0% { opacity: 1; transform: scale(1); }
-  100% { opacity: 0; transform: scale(1.5); }
+  100% { opacity: 0; transform: scale(1.6); }
 }
-/* 맞히면 고른 레인을 따라 빛기둥이 위로 솟는다 */
+/* 맞히면 고른 레인을 따라 보스 쪽으로 빛기둥이 뻗는다 */
 .fb-lane-pillar {
-  position: absolute;
-  left: 8%;
-  right: 8%;
-  bottom: 12px;
-  height: 100%;
-  border-radius: 12px 12px 0 0;
-  pointer-events: none;
-  transform-origin: bottom center;
-  animation: fb-pillar 0.55s ease-out forwards;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: fb-pillar 1s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
 }
-.fb-lane-pillar.is-hit { background: linear-gradient(to top, rgb(74 222 128 / 0.85), transparent); }
-.fb-lane-pillar.is-crit { background: linear-gradient(to top, rgb(254 240 138 / 0.95), rgb(250 204 21 / 0.5) 50%, transparent); }
 @keyframes fb-pillar {
-  0% { opacity: 0; transform: scaleY(0.2); }
-  25% { opacity: 1; transform: scaleY(1.1); }
-  100% { opacity: 0; transform: scaleY(1.3); }
+  0% { opacity: 0; transform: scaleY(0.05); }
+  22% { opacity: 1; transform: scaleY(1); }
+  60% { opacity: 0.9; }
+  100% { opacity: 0; transform: scaleY(1); }
+}
+
+/* 바닥 표식 3개(O · 💡 · X): 평소엔 은은하게, 선 쪽만 밝게 */
+.fb-floor-mark {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-size: 26px;
+  font-weight: 950;
+  line-height: 1;
+  opacity: 0.3;
+  transition: opacity 0.18s ease, transform 0.18s ease, text-shadow 0.18s ease;
+}
+.fb-floor-mark.is-o { color: #6ee7b7; }
+.fb-floor-mark.is-x { color: #fda4af; }
+.fb-floor-mark.is-mid { color: #bae6fd; }
+.fb-floor-mark.is-lit {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1.18);
+  text-shadow: 0 0 14px currentColor;
 }
 
 /* 아메바 앵커 + 머리 위 [Space / 💡 힌트 Space / ⚡ Space] + 양옆 은은한 화살표 */
@@ -1047,7 +1035,7 @@
   transform: translateY(-24px) scale(1.18, 0.9);
 }
 .fb-player-anchor.is-knockback .fb-player-sprite {
-  animation: fb-knockback 0.45s ease-out forwards;
+  animation: fb-knockback 0.7s ease-out forwards;
 }
 @keyframes fb-knockback {
   0% { transform: none; filter: none; }
@@ -1186,74 +1174,45 @@
   z-index: 10;
   padding: 16px 20px;
   border-radius: 20px;
-  border: 1.5px solid rgb(148 163 184 / 0.3);
-  border-left-width: 4px;
+  border: 1px solid rgb(148 163 184 / 0.24);
   background: rgb(11 19 38 / 0.96);
   backdrop-filter: blur(16px);
-  box-shadow: 0 -10px 36px rgb(0 0 0 / 0.56), inset 0 1px 0 rgb(255 255 255 / 0.14);
+  box-shadow: 0 -10px 36px rgb(0 0 0 / 0.56), inset 0 1px 0 rgb(255 255 255 / 0.12);
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 10px;
+  align-items: center;
+  gap: 18px;
   user-select: text;
-  /* 고른 타일·VFX가 먼저 보이도록 한 박자 늦게 올라온다 */
-  animation: fb-explain-in 0.24s cubic-bezier(0.18, 0.9, 0.25, 1) 0.36s both;
-}
-.fb-explain-overlay.is-crit {
-  border-color: rgb(250 204 21 / 0.65);
-  border-left-color: #facc15;
-  box-shadow: 0 -10px 36px rgb(0 0 0 / 0.56), 0 0 26px rgb(250 204 21 / 0.2);
-}
-.fb-explain-overlay.is-hit {
-  border-color: rgb(74 222 128 / 0.55);
-  border-left-color: #4ade80;
-}
-.fb-explain-overlay.is-dodge {
-  border-color: rgb(56 189 248 / 0.55);
-  border-left-color: #38bdf8;
-}
-.fb-explain-overlay.is-wrong {
-  border-color: rgb(251 113 133 / 0.65);
-  border-left-color: #fb7185;
+  /* 고른 타일·타격 연출을 충분히 본 뒤 올라온다 */
+  animation: fb-explain-in 0.3s cubic-bezier(0.18, 0.9, 0.25, 1) 0.8s both;
 }
 @keyframes fb-explain-in {
-  from { opacity: 0; transform: translateY(24px); }
+  from { opacity: 0; transform: translateY(28px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
-.fb-explain-badges {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.fb-answer-chip {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-size: 12.5px;
-  font-weight: 900;
-}
-.fb-answer-chip.is-o {
-  background: rgb(16 185 129 / 0.24);
-  color: #6ee7b7;
-  border: 1px solid rgb(16 185 129 / 0.48);
-}
-.fb-answer-chip.is-x {
-  background: rgb(244 63 94 / 0.24);
-  color: #fda4af;
-  border: 1px solid rgb(244 63 94 / 0.48);
-}
-.fb-result-mark {
+/* 해설 판의 유일한 표시: 큰 정답 글자, 색 = 내 결과 */
+.fb-answer-glyph {
+  flex-shrink: 0;
+  width: 56px;
   display: grid;
   place-items: center;
+  font-size: 52px;
+  font-weight: 950;
+  line-height: 1;
+  animation: fb-glyph-stamp 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.5) 0.95s both;
 }
-.fb-result-mark.is-hit { color: #4ade80; }
-.fb-result-mark.is-wrong { color: #fb7185; }
-.fb-result-mark.is-dodge { color: #7dd3fc; }
+.fb-answer-glyph.is-hit { color: #4ade80; text-shadow: 0 0 18px rgb(74 222 128 / 0.6); }
+.fb-answer-glyph.is-crit { color: #fde047; text-shadow: 0 0 22px rgb(250 204 21 / 0.75); }
+.fb-answer-glyph.is-wrong { color: #fb7185; text-shadow: 0 0 18px rgb(244 63 94 / 0.6); }
+.fb-answer-glyph.is-dodge { color: #7dd3fc; filter: drop-shadow(0 0 12px rgb(56 189 248 / 0.6)); }
+@keyframes fb-glyph-stamp {
+  from { opacity: 0; transform: scale(2.2); }
+  to { opacity: 1; transform: scale(1); }
+}
 
 .fb-explain-main {
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
@@ -1329,14 +1288,6 @@
 .fb-loot-card strong { font-size: 15px; color: #fde047; }
 .fb-loot-card p { margin: 0; font-size: 12.5px; color: #e2e8f0; line-height: 1.45; }
 
-.fb-fast-tag {
-  padding: 2px 9px;
-  border-radius: 999px;
-  background: rgb(250 204 21 / 0.22);
-  color: #fde047;
-  font-size: 11.5px;
-  font-weight: 800;
-}
 
 .fb-vn-controls {
   display: flex;
@@ -1404,7 +1355,11 @@
   .fb-lane-tile,
   .fb-player-sprite,
   .fb-overhead-hp,
-  .fb-explain-overlay {
+  .fb-explain-overlay,
+  .fb-answer-glyph,
+  .fb-speed-lines span,
+  .fb-lane-pillar,
+  .fb-lane-burst {
     animation: none !important;
   }
   .fb-ground-field.is-covered { animation-duration: 0.01s; }
@@ -1426,13 +1381,12 @@
   .fb-boss-sprite { width: 124px; height: 124px; }
   .fb-boss-sprite img { width: 112px; height: 112px; }
   .fb-boss-emoji { font-size: 72px; }
-  .fb-ground-field { height: 170px; }
-  .fb-lane-plane { height: 300px; }
-  .fb-lane { padding-inline: 4px; }
-  .fb-lane-glyph { font-size: 26px; }
-  .fb-lane-bolt { width: 13px; height: 13px; }
+  .fb-ground-field { height: 140px; }
+  .fb-floor-mark { font-size: 22px; }
   .fb-explain-overlay { padding: 14px 16px; }
   .fb-explain-main { flex-direction: column; align-items: stretch; gap: 12px; }
+  .fb-explain-overlay { gap: 12px; align-items: flex-start; }
+  .fb-answer-glyph { width: 40px; font-size: 40px; }
   .fb-explain-body { font-size: 14.5px; line-height: 1.58; }
   .fb-explain-next { align-self: flex-end; }
 }
