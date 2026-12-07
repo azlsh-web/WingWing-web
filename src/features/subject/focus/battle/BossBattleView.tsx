@@ -54,8 +54,6 @@ export function BossBattleView({
   const nodeCheck = config.battleKey.startsWith('node:') ? REGION_CHECKS[config.battleKey.slice(5)] : undefined;
   const checks = config.kind === 'chapter-boss' ? lesson?.checks : nodeCheck && [nodeCheck];
   const isConnectionRound = state.stage === 'victory' && Boolean(checks?.length) && !connectionsComplete;
-  const feedback = state.feedback;
-  const feedbackStudy = feedback && getStudy?.(feedback.question.nodeId);
   const posRef = useRef(50);
   const targetXRef = useRef<number | null>(null);
   const keysRef = useRef({ left: false, right: false });
@@ -63,6 +61,7 @@ export function BossBattleView({
   const currentItem = state.queue[0];
   const currentQ = currentItem?.question;
   const feedback = state.stage === 'feedback' ? state.feedback : null;
+  const feedbackStudy = feedback && getStudy?.(feedback.question.nodeId);
   const roundKey = `${state.stage}:${currentQ?.id ?? ''}:${state.totalAttempts}`;
   const [posState, setPosState] = useState({ roundKey, x: 50 });
   // 해설 단계에서는 고른 레인 위에 아메바를 그대로 세워 둔다
