@@ -39,6 +39,11 @@
 .mv-link { border: 0; background: none; padding: 0; margin-left: var(--space-2); font: inherit; font-size: var(--text-sm); color: var(--color-text-muted); text-decoration: underline; cursor: pointer; }
 
 /* ① 자료 칸: 순서대로 한 줄씩, 넣은 파일은 칸 안에 */
+/* 과목 저장 공간 막대 (① 위) */
+.mv-storage { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-2); }
+.mv-storage-track { flex: 1; max-width: 240px; height: 6px; border-radius: var(--radius-pill); background: var(--color-border); overflow: hidden; }
+.mv-storage-fill { display: block; height: 100%; background: var(--color-accent); border-radius: inherit; }
+.mv-storage.near .mv-storage-fill { background: var(--color-danger); }
 .mv-bins { display: flex; flex-direction: column; gap: var(--space-2); }
 .mv-bin { border: 1.5px dashed var(--color-border-strong); border-radius: var(--radius-lg); background: var(--color-surface); }
 .mv-bin.has { border-style: solid; border-color: var(--color-border); }

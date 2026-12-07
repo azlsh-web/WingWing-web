@@ -91,6 +91,8 @@ export interface DataPort {
   createMaterial(input: { subjectId: Id; name: string; kind: MaterialKind; pageCount: number; pages?: Material['pages']; file?: Blob; parts?: { from: number; through: number; blob: Blob }[] }): Promise<Material>;
   /** 쪽별 글자 (from~to쪽, 없으면 전부) */
   getMaterialPages(id: Id, from?: number, to?: number): Promise<{ page: number; text: string }[]>;
+  /** 과목 저장 공간: 쓴 바이트 · 한도(MB, 기본 250 — 관리자가 늘린다). 주인·관리자만 */
+  getSubjectStorage(subjectId: Id): Promise<{ usedBytes: number; limitMb: number }>;
   deleteMaterial(id: Id): Promise<void>;
   /** 원본 파일 내려받기용 URL. 원본이 없으면 '' */
   /** 원본 내려받기 주소. part = fileParts의 순번(0부터), 조각이 없으면 무시 */

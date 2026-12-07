@@ -217,7 +217,7 @@ export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => U
       // 큰 원본은 쪽 범위 조각(.1 .2 …), 너무 크면 원본 없이 글자만 — supabase 포트와 같은 규칙
       const blobs = parts?.length ? parts.map((p) => p.blob) : file && file.size <= MAX_ORIGINAL ? [file] : [];
       const types = blobs.map((b) => checkUpload(b, 'material', input.name)); // 올리기 전에 (서버도 다시 본다)
-      const { id, uploads } = await A.materialUploadUrls(input.subjectId, parts?.length ?? 0);
+      const { id, uploads } = await A.materialUploadUrls(input.subjectId, parts?.length ?? 0, blobs.reduce((n, b) => n + b.size, 0)); // 크기를 알려 과목 한도를 먼저 본다
       const done: string[] = [];
       try {
         if (blobs.length) {
@@ -238,6 +238,7 @@ export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => U
       }
     },
     getMaterialPages: (id, from = 1, to) => A.materialPages(id, from, to),
+    getSubjectStorage: (subjectId) => A.subjectStorage(subjectId),
     deleteMaterial: (id) => A.deleteMaterial(id),
 
     async uploadAsset({ blob: original, subjectId, key, caption }) {

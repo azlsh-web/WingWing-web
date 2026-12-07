@@ -83,6 +83,8 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
   const subject = snap.subject;
   const mats = snap.materials;
   const intake = useIntake({ snap, onBusy: setSourceBusy, onDone: (text) => setNotice({ tone: 'ok', text }) });
+  // 과목 저장 공간 (한도 250MB 기본) — 자료가 늘거나 줄면 다시 잰다
+  const storage = useQuery({ queryKey: ['subject-storage', snap.subject.id, mats.length], queryFn: () => port.getSubjectStorage(snap.subject.id) }).data;
   // 자료가 늘면 짧은 이름(교재·노트1 …)을 붙인다 — 저장은 무언가를 할 때 함께
   const proc = useMemo(() => assignShorts(wb.processed, mats), [wb.processed, mats]);
   const wbp: Workbench = { ...wb, processed: proc };
@@ -278,7 +280,7 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
   return (
     <>
       <MagicView subjectName={subject.name} stage={stage} files={files} lectures={lectures} chapters={chapters} task={view} working={working} notice={notice}
-        onBack={onBack} onOpenStudy={Object.keys(wb.applied).length ? () => onOpenSubject() : undefined}
+        storage={storage} onBack={onBack} onOpenStudy={Object.keys(wb.applied).length ? () => onOpenSubject() : undefined}
         onSourceFiles={(bin, f) => void intake.take(bin, f)}
         onAddNext={addNextLabel ? { label: addNextLabel, onClick: () => void addNext() } : undefined}
         onRedownload={() => void redownload()} onResult={(f) => void takeResult(f)}

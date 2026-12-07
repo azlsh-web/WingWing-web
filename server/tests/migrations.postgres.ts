@@ -15,7 +15,7 @@ const STUBS = `
   create function auth.role() returns text language sql as $$ select 'service_role' $$;
   create schema storage;
   create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
-  create table storage.objects (id uuid default gen_random_uuid(), bucket_id text, name text, owner uuid);
+  create table storage.objects (id uuid default gen_random_uuid(), bucket_id text, name text, owner uuid, metadata jsonb);
   alter table storage.objects enable row level security;
   create function storage.foldername(name text) returns text[] language sql as $$ select string_to_array(name, '/') $$;
 `;
@@ -290,6 +290,27 @@ test("연습장: 예전 메모가 첫 장이 되고, 예전 화면의 저장도 
   await db.exec(`set role authenticated`);
   try {
     await assert.rejects(db.query(`select * from public.quiz_memos`), /permission denied/);
+  } finally {
+    await db.exec(`reset role`);
+  }
+});
+
+test("과목 용량: 한도 기본 250MB, 사용량은 그 과목 폴더 파일만 더하고, 브라우저 역할은 함수를 못 부른다", async () => {
+  const limit = (await db.query<{ storage_limit_mb: number }>(`select storage_limit_mb from public.subjects where id = $1`, [LEGACY_SUBJECT])).rows[0];
+  assert.equal(limit?.storage_limit_mb, 250);
+  await db.query(
+    `insert into storage.objects (bucket_id, name, metadata) values
+      ('assets', $1 || '/materials/a.1', '{"size": 300}'), ('assets', $1 || '/notes/u/b', '{"size": 20}'),
+      ('assets', $2 || '/x', '{"size": 999}'), ('other', $1 || '/y', '{"size": 5}')`,
+    [LEGACY_SUBJECT, id(905)],
+  );
+  const rows = (await db.query<{ subject_id: string; bytes: string }>(`select * from public.subject_storage_bytes($1::uuid[])`, [[LEGACY_SUBJECT, id(906)]])).rows;
+  const bytes = Object.fromEntries(rows.map((r) => [r.subject_id, Number(r.bytes)]));
+  assert.deepEqual(bytes, { [LEGACY_SUBJECT]: 320, [id(906)]: 0 });
+  await assert.rejects(db.query(`update public.subjects set storage_limit_mb = 10 where id = $1`, [LEGACY_SUBJECT]), /check/);
+  await db.exec(`set role authenticated`);
+  try {
+    await assert.rejects(db.query(`select * from public.subject_storage_bytes(array[$1]::uuid[])`, [LEGACY_SUBJECT]), /permission denied/);
   } finally {
     await db.exec(`reset role`);
   }

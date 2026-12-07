@@ -65,6 +65,7 @@ const adminRoutes: [string, string][] = [
   ["get", "/api/users/invites"],
   ["get", `/api/admin/users/${SUBJECT}/subjects/${SUBJECT}/snapshot`],
   ["get", `/api/admin/users/${SUBJECT}/subjects/${SUBJECT}/notes`],
+  ["put", `/api/admin/subjects/${SUBJECT}/storage-limit`],
   ["post", "/api/users/invites"],
   ["delete", "/api/users/invites/a%40b.c"],
   ["put", `/api/users/${profile.id}/type`],
@@ -91,6 +92,7 @@ const ownerRoutes: [string, string][] = [
   ["post", `/api/admin/apply-jobs/${SUBJECT}/undo`],
   ["post", `/api/admin/subjects/${SUBJECT}/assets/upload-url`],
   ["post", `/api/admin/subjects/${SUBJECT}/materials/upload-urls`],
+  ["get", `/api/admin/subjects/${SUBJECT}/storage`],
 ];
 const viewerRoutes: [string, string][] = [
   ["get", "/api/subjects"],

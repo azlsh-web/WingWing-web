@@ -336,6 +336,16 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
       });
     },
 
+    // 로컬 흉내: 그 과목 자료 원본 크기만 더한다 (그림·포스트잇 그림은 빼도 충분하다)
+    async getSubjectStorage(subjectId) {
+      let usedBytes = 0;
+      for (const m of (await db()).materials.filter((x) => x.subjectId === subjectId && x.storagePath)) {
+        const keys = m.fileParts?.length ? m.fileParts.map((_, i) => `${materialKey(m.id)}.${i + 1}`) : [materialKey(m.id)];
+        for (const k of keys) usedBytes += (await store.get<Blob>(k))?.size ?? 0;
+      }
+      return { usedBytes, limitMb: 250 };
+    },
+
     async getMaterialPages(id, from = 1, to = Infinity) {
       const m = must((await db()).materials.find((x) => x.id === id), '자료');
       return (m.pages ?? []).filter((p) => p.page >= from && p.page <= to);

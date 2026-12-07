@@ -42,6 +42,8 @@ const K: Record<'requests' | 'users' | 'reports' | 'all', QueryKey> = {
   all: ['all-subjects'],
 };
 
+const MB = 1024 * 1024;
+
 export default function AdminPage({ onViewAs }: { onViewAs?: (who: { id: string; name: string }) => void }) {
   const { user } = useAuth();
   const toast = useToast();
@@ -151,6 +153,14 @@ export default function AdminPage({ onViewAs }: { onViewAs?: (who: { id: string;
                     {s.publishLocked
                       ? <Button size="small" variant="ghost" disabled={!!busy} onClick={() => void act(`u${s.id}`, () => adminAPI.updateSubject(s.id, { publish_locked: false }), `${s.name}: 잠금을 풀었어요`, subjectKeys)}>잠금 풀기</Button>
                       : s.published && <Button size="small" variant="danger" disabled={!!busy} onClick={() => void act(`d${s.id}`, () => adminAPI.updateSubject(s.id, { published: false }), `${s.name}: 공개를 내렸어요`, subjectKeys)}>공개 내리기</Button>}
+                    {/* 저장 공간: 쓴 양 / 한도 — 한도는 과목마다 늘려 준다 (2026-12-08, 기본 250MB) */}
+                    <span className="admin-storage" title="이 과목 저장 공간 (자료 원본 · 그림 · 포스트잇 그림)">
+                      <small className={s.usedBytes >= s.storageLimitMb * 0.9 * MB ? 'near' : 'muted'}>{Math.round(s.usedBytes / MB)} /</small>
+                      <select className="admin-owner" aria-label={`${s.name} 용량 한도`} value={s.storageLimitMb} disabled={!!busy}
+                        onChange={(e) => { const to = Number(e.target.value); void act(`l${s.id}`, () => adminAPI.setStorageLimit(s.id, to), `${s.name}: 한도를 ${to}MB로 바꿨어요`, subjectKeys); }}>
+                        {[...new Set([250, 500, 1000, s.storageLimitMb])].sort((x, y) => x - y).map((n) => <option key={n} value={n}>{n}MB</option>)}
+                      </select>
+                    </span>
                     <select className="admin-owner" aria-label={`${s.name} 주인`} value={s.ownerId} disabled={!!busy || users.isPending}
                       onChange={(e) => {
                         const to = e.target.value;

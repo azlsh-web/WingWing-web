@@ -71,7 +71,7 @@ export const publicApi = {
 type Row = Record<string, unknown>;
 type Data<T> = { data: T };
 /** 🛠 관리 화면: 과목 하나와 주인 */
-export type OwnedSubject = { id: string; name: string; ownerId: string; published: boolean; publishLocked: boolean; createdAt: string; quizCount: number };
+export type OwnedSubject = { id: string; name: string; ownerId: string; published: boolean; publishLocked: boolean; createdAt: string; quizCount: number; usedBytes: number; storageLimitMb: number };
 const data = async <T>(p: Promise<Data<T>>) => (await p).data;
 
 /** 열람 신청 (실습의 submissionAPI) */
@@ -125,6 +125,8 @@ export const adminAPI = {
   updateSubject: (id: string, patch: Row) => data(api.patch<Data<Row>>(`/api/admin/subjects/${id}`, patch)),
   /** 🛠 개발자: 과목 주인 바꾸기 — 새 주인은 🪄 만들기 권한이 있는 사람만 */
   setSubjectOwner: (id: string, ownerId: string) => data(api.put<Data<Row>>(`/api/admin/subjects/${id}/owner`, { owner_id: ownerId })),
+  setStorageLimit: (id: string, limitMb: number) => data(api.put<Data<Row>>(`/api/admin/subjects/${id}/storage-limit`, { storage_limit_mb: limitMb })),
+  subjectStorage: (id: string) => data(api.get<Data<{ usedBytes: number; limitMb: number }>>(`/api/admin/subjects/${id}/storage`)),
   deleteSubject: (id: string) => api.delete<void>(`/api/admin/subjects/${id}`),
   reorderSubjects: (ids: string[]) => api.put<void>('/api/admin/subjects/order', { ids }),
   saveExam: (subjectId: string, row: Row) => data(api.post<Data<Row>>(`/api/admin/subjects/${subjectId}/exams`, row)),
@@ -151,7 +153,7 @@ export const adminAPI = {
   applyPlan: (subjectId: string, p: Row) => data(api.post<Data<Row>>(`/api/admin/subjects/${subjectId}/apply`, { p })),
   undoApplyJob: (jobId: string) => api.post<void>(`/api/admin/apply-jobs/${jobId}/undo`),
   listApplyJobs: (subjectId: string) => data(api.get<Data<Row[]>>(`/api/admin/subjects/${subjectId}/apply-jobs`)),
-  materialUploadUrls: (subjectId: string, parts: number) => data(api.post<Data<{ id: string; uploads: Upload[] }>>(`/api/admin/subjects/${subjectId}/materials/upload-urls`, { parts })),
+  materialUploadUrls: (subjectId: string, parts: number, bytes: number) => data(api.post<Data<{ id: string; uploads: Upload[] }>>(`/api/admin/subjects/${subjectId}/materials/upload-urls`, { parts, bytes })),
   createMaterial: (subjectId: string, row: Row) => data(api.post<Data<Row>>(`/api/admin/subjects/${subjectId}/materials`, row)),
   materialPages: (id: string, from: number, to?: number) => data(api.get<Data<{ page: number; text: string }[]>>(`/api/admin/materials/${id}/pages`, { query: { from, to } })),
   deleteMaterial: (id: string) => api.delete<void>(`/api/admin/materials/${id}`),

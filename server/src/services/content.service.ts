@@ -7,8 +7,10 @@ import { BUCKET, getSupabase, throwDatabaseError } from "../config/supabase";
 import type { AppUser } from "../types/auth.types";
 import type { Row } from "../types/database.types";
 import HttpError from "../utils/httpError";
+import { removeFolder } from "../utils/storageFolder";
+import { subjectStorage, subjectUsage } from "../utils/storageQuota";
 import { isAjou } from "../middleware/auth.middleware";
-import { columns, objectBody, oneOf, rawText, stringList, textField, uuid, uuidList } from "../utils/input";
+import { columns, intField, objectBody, oneOf, rawText, stringList, textField, uuid, uuidList } from "../utils/input";
 import { clearSubjectAccess, loadSubject, requireOwn, requireOwnRow, type SubjectAccess } from "./access.service";
 
 function first(rows: unknown, what: string): Row {
@@ -48,13 +50,35 @@ export async function createSubject(body: unknown, user: AppUser) {
 /** 🛠 개발자: 모든 과목과 주인 (비공개 포함) — 누가 어떤 과목을 갖고 있는지 보기. 내용은 주지 않는다 */
 export async function listAllSubjects() {
   const db = getSupabase();
-  const { data, error } = await db.from("subjects").select("id, name, owner_id, published, publish_locked, created_at").order("created_at");
+  const { data, error } = await db.from("subjects").select("id, name, owner_id, published, publish_locked, storage_limit_mb, created_at").order("created_at");
   if (error) throwDatabaseError(error);
   const quizzes = await db.from("quizzes").select("subject_id").eq("retired", false);
   if (quizzes.error) throwDatabaseError(quizzes.error);
   const count = new Map<string, number>();
   for (const q of (quizzes.data ?? []) as Row[]) count.set(String(q.subject_id), (count.get(String(q.subject_id)) ?? 0) + 1);
-  return ((data ?? []) as Row[]).map((s) => ({ id: s.id, name: s.name, ownerId: s.owner_id, published: s.published === true, publishLocked: s.publish_locked === true, createdAt: s.created_at, quizCount: count.get(String(s.id)) ?? 0 }));
+  const rows = (data ?? []) as Row[];
+  const used = await subjectUsage(rows.map((s) => String(s.id)));
+  return rows.map((s) => ({
+    id: s.id, name: s.name, ownerId: s.owner_id, published: s.published === true, publishLocked: s.publish_locked === true, createdAt: s.created_at,
+    quizCount: count.get(String(s.id)) ?? 0, usedBytes: used.get(String(s.id)) ?? 0, storageLimitMb: Number(s.storage_limit_mb ?? 250),
+  }));
+}
+/** 과목 저장 공간 — 주인(🪄 ① 위 막대)과 관리자만 */
+export async function getSubjectStorage(id: string, user: AppUser) {
+  const subjectId = uuid(id, "과목 ID");
+  const subject = user.userType === "admin" ? await loadSubject(subjectId) : await requireOwn(user, subjectId);
+  if (!subject) throw new HttpError(404, "Subject not found");
+  return subjectStorage(subject);
+}
+/** 🛠 관리자: 과목 용량 한도 바꾸기 (기본 250MB, 50~2000MB). 본문의 다른 칸은 받지 않는다 */
+export async function setStorageLimit(id: string, body: unknown) {
+  const subjectId = uuid(id, "과목 ID");
+  const input = objectBody(body);
+  if (Object.keys(input).some((k) => k !== "storage_limit_mb")) throw new HttpError(400, "용량 한도(storage_limit_mb)만 바꿀 수 있어요.");
+  const limit = intField(input.storage_limit_mb, "storage_limit_mb", 50, 2000);
+  const { data, error } = await getSupabase().from("subjects").update({ storage_limit_mb: limit }).eq("id", subjectId).select("id, storage_limit_mb");
+  if (error) throwDatabaseError(error);
+  return first(data, "Subject");
 }
 export async function updateSubject(id: string, body: unknown, user: AppUser) {
   const subjectId = uuid(id, "과목 ID");
@@ -110,13 +134,10 @@ async function moderateSubject(subject: SubjectAccess, body: unknown) {
 }
 export async function deleteSubject(id: string, user: AppUser) {
   const subject = await requireOwn(user, uuid(id, "과목 ID"));
-  const db = getSupabase();
-  const assets = await db.from("assets").select("storage_path").eq("subject_id", subject.id);
-  if (assets.error) throwDatabaseError(assets.error);
-  const { error } = await db.from("subjects").delete().eq("id", subject.id);
+  const { error } = await getSupabase().from("subjects").delete().eq("id", subject.id);
   clearSubjectAccess(subject.id);
   if (error) throwDatabaseError(error);
-  await removeFiles(((assets.data ?? []) as Row[]).map((a) => String(a.storage_path ?? "")));
+  await removeFolder(subject.id); // 그림·자료 원본·포스트잇 그림 모두 <과목id>/ 아래에 있다
 }
 export async function reorderSubjects(body: unknown, user: AppUser) {
   const ids = uuidList(objectBody(body).ids, "ids", 200);

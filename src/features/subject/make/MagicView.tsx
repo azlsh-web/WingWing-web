@@ -55,6 +55,8 @@ export function MagicView(p: {
   learning?: ReactNode;
   onRestart?: () => void;
   footer?: ReactNode;
+  /** 과목 저장 공간 (① 위 막대). 재는 중이면 없다 */
+  storage?: { usedBytes: number; limitMb: number };
 }) {
   // ①은 언제든 단계표로 다시 볼 수 있다 (자료를 더 넣을 때). 그 밖엔 사이트가 정한 단계
   const [peekAdd, setPeekAdd] = useState(false);
@@ -109,6 +111,7 @@ export function MagicView(p: {
       {view === 'add' && (
         <section className="mv-sec" aria-labelledby="mv-add-h">
           <h2 id="mv-add-h">수업 자료를 넣어 주세요</h2>
+          {p.storage && <StorageBar {...p.storage} />}
           <p className="muted">가진 것만 칸에 맞게 넣어요. 교재·강의노트로 모든 장을 먼저 만들고, 수업 전사본은 수업마다 그 위에 붙어요.</p>
           <div className="mv-bins">
             {BINS.map((b) => <BinBox key={b.bin} icon={b.icon} label={b.label} hint={b.hint} files={p.files[b.bin]} disabled={busy} onFiles={(f) => p.onSourceFiles(b.bin, f)} />)}
@@ -252,6 +255,19 @@ function Overview({ chapters, lectures }: { chapters: ChapterRow[]; lectures: Le
       {lectures.length > 0 && (
         <div className="mv-lectures"><span className="muted">수업</span>{lectures.map((l) => <span key={l.id} className="mv-lec">{dot(l.done, `${l.date} 수업 반영`)}{l.date}</span>)}</div>
       )}
+    </div>
+  );
+}
+
+/** 과목 저장 공간 막대 — 한도의 90%를 넘으면 경고색. 넘으면 서버가 올리기를 막는다 */
+function StorageBar({ usedBytes, limitMb }: { usedBytes: number; limitMb: number }) {
+  const usedMb = usedBytes / 1024 / 1024;
+  const ratio = Math.min(1, usedMb / limitMb);
+  return (
+    <div className={`mv-storage ${ratio >= 0.9 ? 'near' : ''}`} role="meter" aria-label="과목 저장 공간" aria-valuemin={0} aria-valuemax={limitMb} aria-valuenow={Math.round(usedMb)}
+      title="안 쓰는 자료를 지우면 줄어요. 더 필요하면 관리자에게 늘려 달라고 해 주세요.">
+      <span className="mv-storage-track"><span className="mv-storage-fill" style={{ width: `${ratio * 100}%` }} /></span>
+      <small className="muted">{usedMb < 10 ? usedMb.toFixed(1) : Math.round(usedMb)} / {limitMb}MB</small>
     </div>
   );
 }
