@@ -6,7 +6,7 @@ import { ancestorsOf, buildTree, computeMastery, currentExam, editedIds, findNod
 import { useAssetUrls, useData, useSubjectSnapshot, useTextEdits } from '../../data/DataProvider';
 import { isPetVoice, type Id, type PetVoice, type QuizFormat, type TreeNode } from '../../types/schema';
 import { Button, MathContext, TreeCheck } from '../../ui';
-import { FocusSkeleton, MagicSkeleton, SubjectSkeleton } from './SubjectSkeleton';
+import { FocusSkeleton, SubjectSkeleton } from './SubjectSkeleton';
 import { Workbook } from './quiz/Workbook';
 import { WorkbookFilter } from './quiz/WorkbookFilter';
 import { EMPTY_PICK, toWorkbookPick, WORKBOOK_FORMATS, WORKBOOK_RESULTS, workbookViewOf, type WorkbookPick, type WorkbookResult } from './quiz/workbookOrder';
@@ -88,7 +88,7 @@ function scopeName(tree: TreeNode[], ids: Id[], subjectName: string) {
 /** 개념 칸 (스크롤되는 2열) */
 const conceptPane = () => document.querySelector<HTMLElement>('.subject-grid > main.col-2');
 
-export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId, onMagic: onMagicProp, prefs, onPrefs, account }: SubjectScreenProps) {
+export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId, onMagic: onMagicProp, renderManage, prefs, onPrefs, account }: SubjectScreenProps) {
   // 🐾 펫쌤 켜기(⚙️) = 설명 보이기 + 🎧 듣기. 기본은 꺼 두고(필기만, 단권화) 켜면 고른 쌤(기본 딱쌤)
   // 설정은 계정에 저장(onPrefs) — 어느 기기로 들어와도 같다. 계정 값이 없으면 이 브라우저에 기억한 값
   const [showNotes, setShowNotes] = useState(() => prefs?.showNotes ?? loadShowNotes());
@@ -229,6 +229,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   // 열린 판은 Esc · 바깥(허공) 누르기로 닫는다. 판 안의 팝업(dialog)이 열려 있으면 그 팝업이 먼저.
   // 왼쪽 줄의 판 버튼은 스스로 여닫으니 빼 둔다 — 넣으면 바깥 누르기로 닫힌 뒤 클릭이 다시 연다
   const panelOpen = panel !== null;
+  // ⚙ '과목 관리' = 홈 ✎와 같은 주인 판 (앱 셸이 그린다)
+  const [managing, setManaging] = useState(false);
   useEffect(() => {
     if (!panelOpen) return;
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) setPanel(null); };
@@ -313,9 +315,10 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
 
   if (isError) return <div className="subject-msg">과목을 불러오지 못했어요. <Button size="small" onClick={() => void refetch()}>다시 시도</Button></div>;
   if (!snap) return <SubjectSkeleton />;
-  // 고치기·🪄는 이 과목 주인만 — 남이 공개한 과목은 개발자 모드여도 읽기만 (서버도 404)
+  // 고치기·🪄는 이 과목 주인만 — 남이 공개한 과목은 관리자도 읽기만 (서버도 404)
   const canEdit = editMode && (!userId || snap.subject.ownerId === userId);
   const onMagic = canEdit ? onMagicProp : undefined;
+  const onManage = canEdit && renderManage ? () => { setPanel(null); setManaging(true); } : undefined;
 
   // 이 과목에 설명이 있는 쌤 (⚙에서 "아직 없어요" 표시). 고른 쌤 설명이 없는 자리는 목소리 없는 설명으로 채운다
   const voicesHere = new Set(snap.blocks.map((b) => b.note?.voice).filter(isPetVoice));
@@ -421,7 +424,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   };
   const settingsPanel = (
     <SettingsPanel onTheme={(t) => onPrefs?.({ theme: t })} petOn={showNotes} onPetOn={pickNotes} voice={voice} voicesHere={voicesHere} onVoice={pickVoice} showSources={showSources} onSources={pickSources}
-      textScale={textScale} onTextScale={pickScale} onHelp={help} onClose={() => closePanel('settings')} account={account} />
+      textScale={textScale} onTextScale={pickScale} onHelp={help} onClose={() => closePanel('settings')} onManage={onManage} account={account} />
   );
 
   const sidePanel = (() => {
@@ -652,20 +655,11 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
       {/* ⚙ 설정: PC는 왼쪽 줄 옆. 폰 설정은 목차 판 맨 위 줄 아래(위 toc의 cover) */}
       {settingsOpen && !phone && <div className="set-float">{settingsPanel}</div>}
       <IrisCurtain phase={gameIris} origin={gameIrisOrigin} zIndex={140} />
+      {managing && renderManage?.(snap.subject.id, () => setManaging(false))}
     </div>
     </MathContext.Provider>
     </SubjectViewContext.Provider>
   );
-}
-
-// 🪄 패널은 관리 화면에서만 — 첫 화면 번들에서 뺀다
-const MagicPanel = lazy(() => import('./magic/MagicPanel').then((m) => ({ default: m.MagicPanel })));
-
-/** 관리 화면의 🪄 마술봉 — 과목 화면에 들어가지 않고 그 과목의 자료를 넣고 반영한다 */
-export function SubjectMagic({ subjectId, onClose, onGo }: { subjectId: Id; onClose: () => void; onGo: (nodeId: Id) => void }) {
-  const { data: snap } = useSubjectSnapshot(subjectId);
-  if (!snap) return <MagicSkeleton />;
-  return <div className="col-3"><Suspense fallback={<MagicSkeleton />}><MagicPanel snap={snap} onClose={onClose} onGo={onGo} /></Suspense></div>;
 }
 
 /** 🪄 마술봉 v2 — 과목 주인이 원본 → 가공(ChatGPT) → 생성(Gemini) → 반영까지 (앱 셸이 #/make?subject=로 연다) */

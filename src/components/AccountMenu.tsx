@@ -1,5 +1,6 @@
 /**
- * ⚙️ 설정 안의 계정 칸: [내 이름(누르면 닉네임 바꾸기) | 로그아웃] · (만들기 권한 없으면) 🪄 만들기 신청 · (관리자) [🛠 개발자 모드 OFF|ON, 켜면 아래에 개발자 화면 칸 버튼들].
+ * ⚙️ 설정 안의 계정 칸: [내 이름(누르면 닉네임 바꾸기) | 로그아웃] · (만들기 권한 없으면) 🪄 만들기 신청 · (관리자) [🛠 관리자 화면] 하나.
+ * 🛠 개발자 모드 스위치와 칸 버튼 다섯 개는 없앴다 — 관리자 일은 관리자 화면에만, 친구 화면은 👁로 (2026-12-08).
  * 화면 모서리에는 아무것도 띄우지 않는다 — 관리자도 친구들과 같은 화면을 보고, 관리 일은 ⚙️ 안에서만.
  * ⚙️ 설정 패널은 홈·학습 화면이 같은 것(SettingsPanel)을 쓰고, 이 계정 칸은 앱 셸이 넘긴다.
  */
@@ -9,14 +10,10 @@ import NicknameDialog from './NicknameDialog';
 import { useAuth } from '../contexts/AuthContext';
 import { accessRequestAPI } from '../services/api';
 import { navigate } from '../utils/hashRoute';
-import { OnOff } from '../ui';
-import { ADMIN_PARTS } from '../pages/adminParts';
 import './auth.css';
 
-/** 관리자 전환 — 앱 셸이 채운다 */
+/** 관리자 — 앱 셸이 채운다 */
 export type AdminControls = {
-  manage: boolean; // 🛠 개발자 모드(만들기·고치기 버튼이 보임). 끄면 친구와 같은 화면
-  onManage: (on: boolean) => void;
   viewAs?: { name: string } | null; // 👁 그 사람 화면 보는 중
   onLeaveViewAs?: () => void;
 };
@@ -31,23 +28,15 @@ function AdminItems({ admin }: { admin: AdminControls }) {
   if (admin.viewAs && admin.onLeaveViewAs) {
     return (
       <button type="button" role="menuitem" className="acct-btn" onClick={admin.onLeaveViewAs}>
-        <span><strong>👁 {admin.viewAs.name} 화면 보는 중</strong><small>눌러서 나가기 · 개발자 화면으로</small></span>
+        <span><strong>👁 {admin.viewAs.name} 화면 보는 중</strong><small>눌러서 나가기 · 관리자 화면으로</small></span>
       </button>
     );
   }
-  // [🛠 개발자 모드 · OFF|ON], 켜면 바로 아래에 개발자 화면 칸 버튼들(누르면 그 칸만 넓게). 대기 숫자는 꺼져 있어도 이름에 붙인다
+  // 기다리는 만들기 신청 수는 버튼 이름 옆에
   return (
-    <>
-      <div className="set-onoff">
-        <span><strong>🛠 개발자 모드{waiting > 0 && <span className="header-badge" aria-label={`만들기 신청 대기 ${waiting}건`}>{waiting}</span>}</strong><small>켜면 만들기 · 고치기 버튼이 보여요</small></span>
-        <OnOff label="개발자 모드" on={admin.manage} onChange={admin.onManage} />
-      </div>
-      {admin.manage && ADMIN_PARTS.map((p) => (
-        <button key={p.key} type="button" role="menuitem" className="acct-btn acct-part" onClick={() => navigate(`/admin?part=${p.key}`)}>
-          <strong>{p.label}{p.key === 'requests' && waiting > 0 && <span className="header-badge" aria-label={`대기 ${waiting}건`}>{waiting}</span>}</strong>
-        </button>
-      ))}
-    </>
+    <button type="button" role="menuitem" className="acct-btn" onClick={() => navigate('/admin')}>
+      <span><strong>🛠 관리자 화면{waiting > 0 && <span className="header-badge" aria-label={`만들기 신청 대기 ${waiting}건`}>{waiting}</span>}</strong><small>공개 과목 · 신고 · 사람</small></span>
+    </button>
   );
 }
 

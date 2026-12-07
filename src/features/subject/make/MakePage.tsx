@@ -21,7 +21,6 @@ import { checkMake, type MakeCheck } from './makeresult';
 import { buildMakeZip, makeGuideVersions } from './makezip';
 import { canvasBlob, forgetPdfs, renderPage } from './pdfpages';
 import { assignShorts, isPdf } from './process';
-import { QuizInbox } from './QuizInbox';
 import { LearningEditor } from './LearningEditor';
 import { defaultLearningPlan, resultFiles } from './generation';
 import { connectSourceTexts, recoverPublished } from './recover';
@@ -287,8 +286,7 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
         next={nextAction}
         extra={intake.extra}
         learning={<><LearningEditor key={JSON.stringify(wb.learning?.chapters)} wb={wbp} disabled={!!working || !!sent} onConnect={connect} onAddChapter={addChapter} onSave={(learning) => void run('범위·학습 피드백 저장 중…', async () => { await save({ ...wbp, learning }); setNotice({ tone: 'ok', text: '저장했어요. 다음 ZIP에도 이 피드백을 적용해요.' }); })} />{!sent && task && <div className="mv-got"><p>이번 ZIP에 담을 것</p><ul>{sendList(task, mats, proc, snap.lectures).lines.map((l, i) => <li key={i}>{l.what} · {l.detail}</li>)}</ul></div>}{got?.kind === '만들기' && (got.check.rejected || makePreview(got.check, proc).some((r) => r.errors.length)) && <Button onClick={retry} disabled={!!working}>검사 오류를 담아 다시 맡기기</Button>}</>}
-        onRestart={sent ? restart : undefined}
-        footer={<QuizInbox subjectId={subject.id} />} />
+        onRestart={sent ? restart : undefined} />
     </>
   );
 }

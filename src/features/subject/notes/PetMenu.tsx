@@ -38,7 +38,7 @@ function installTip(): string | null {
 }
 
 /** ⚙️ 설정 패널 (3열): 펫쌤 · 소리 · 출처 쪽 · 글씨 크기 · 계정(앱 셸이 넘김) · 사용법 */
-export function SettingsPanel({ onTheme, petOn, onPetOn, voice, voicesHere, onVoice, showSources, onSources, textScale, onTextScale, onHelp, account }: {
+export function SettingsPanel({ onTheme, petOn, onPetOn, voice, voicesHere, onVoice, showSources, onSources, textScale, onTextScale, onHelp, onManage, account }: {
   /** 테마를 고르면 계정에 저장 */
   onTheme?: (id: ThemeId) => void;
   /** 펫쌤 켜짐 = 설명 보이기 + 🎧 듣기 */
@@ -51,7 +51,9 @@ export function SettingsPanel({ onTheme, petOn, onPetOn, voice, voicesHere, onVo
   onHelp: () => void;
   /** 닫기는 ⚙️를 다시 누르거나 바깥을 누른다 — 패널 안에 ✕·제목 줄은 두지 않는다 (사용자 2026-11-26) */
   onClose?: () => void;
-  /** 계정 칸(닉네임 · 관리자 모드 · 로그아웃) — 앱 셸이 넘긴다 */
+  /** 내 과목이면 '과목 관리' — 홈 ✎와 같은 주인 판을 연다 (2026-12-08) */
+  onManage?: () => void;
+  /** 계정 칸(닉네임 · 로그아웃 · 관리자면 관리자 화면) — 앱 셸이 넘긴다 */
   account?: ReactNode;
 }) {
   const tip = installTip();
@@ -89,6 +91,7 @@ export function SettingsPanel({ onTheme, petOn, onPetOn, voice, voicesHere, onVo
               style={{ fontSize: `${Math.round(12 * s.value)}px` }} onClick={() => onTextScale(s.value)}>{s.label}</button>
           ))}
         </div>
+        {onManage && <><hr /><button className="set-help" onClick={onManage}><strong>✎ 과목 관리</strong><small>🪄 · 공개 · 펜툴 · 신고 · 달력</small></button></>}
         {account && <><hr /><p className="set-label">계정</p>{account}</>}
         <hr />
         <button className="set-help" onClick={onHelp}><span><strong>❔ 사용법 다시 보기</strong></span></button>

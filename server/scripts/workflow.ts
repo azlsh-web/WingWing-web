@@ -511,7 +511,7 @@ async function noRecording(subjectDir: string, before: string) {
   log(cfg.subject.name, { step: "no-recording", before, ok: true, marked });
 }
 
-/** 🪄 보관함 칸 = BaseData 폴더 (사이트 MagicPanel과 같은 5칸) */
+/** 🪄 보관함 칸 = BaseData 폴더 (사이트 🪄 ① 자료 칸과 같은 5칸) */
 const KIND_DIR: Record<string, string> = { textbook: "교재", slides: "강의노트", "past-exam": "기출", other: "기타" };
 const BASE_DIRS = ["교재", "강의노트", "기출", "수업전사본", "기타"];
 

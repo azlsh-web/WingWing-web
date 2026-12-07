@@ -3,32 +3,26 @@
  *   PC: 과목 카드를 가로 한 줄로 늘어놓고 좌우로 넘긴다. 아래쪽은 비워 둔다(나중에 놀이 자리)
  *   폰: 세로 목록
  *   과목을 누르면 지난번에 보던 단원부터 열린다(학습 화면이 기억). 빨간 점 = 지금 수업 중
- *   내가 만든 과목에만 작은 ✎ → 그 과목 관리 판(달력 · 🪄 · 정보 · 순서 · 지우기, SubjectCard)
+ *   내가 만든 과목에만 작은 ✎ → 그 과목 주인 판(달력 · 🪄 · 정보 · 공개 · 펜툴 · 🚩 · 순서 · 지우기, SubjectManage)
  *   ＋ 과목 추가는 만들기 권한이 있을 때만, 줄 맨 끝(PC 오른쪽 · 폰 아래)
  * 홈에는 ⌂ · ⚙ · 계정 칸이 없다 — 설정 · 로그아웃 · 개발자 화면은 과목 안 ⚙에서.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Pencil, Play, Plus } from 'lucide-react';
-import { useQueryClient } from '@tanstack/react-query';
 import type { HomeScreenProps } from '../../app/contracts';
-import { clockNow, liveSession, subjectTerm, termKey, termLabel, termOfDate, type Term } from '../../core';
-import { useData, useSubjectCalendars, useSubjectSnapshot } from '../../data/DataProvider';
+import { liveSession, subjectTerm, termKey, termLabel, termOfDate, type Term } from '../../core';
+import { useData, useSubjectCalendars } from '../../data/DataProvider';
 import type { SubjectCalendar } from '../../types/schema';
-import { Button, Loading, Modal, Skel, SkelLines, useToast } from '../../ui';
+import { Loading, Skel, SkelLines } from '../../ui';
 import { tourSeen } from '../../ui/Tour';
 import { HOME_TOUR_KEY, HomeTour } from './HomeTour';
-import { SubjectCard } from './SubjectCard';
+import { SubjectManage } from './SubjectManage';
+import { useNow } from './useNow';
 import { SubjectForm } from './SubjectForm';
 import { TermForm } from './TermForm';
 import { hasTodo, scheduleText } from './labels';
 import { loadAddedTerms, loadTermPick, saveAddedTerm, saveTermPick, termList } from './term';
 import './home.css';
-
-function useNow(ms: number) {
-  const [now, setNow] = useState(() => clockNow());
-  useEffect(() => { const t = window.setInterval(() => setNow(clockNow()), ms); return () => window.clearInterval(t); }, [ms]);
-  return now;
-}
 
 /** PC 가로 줄: 넘칠 때만 ‹ › 화살표, 세로 휠도 옆으로 넘긴다. 폰(세로 목록)에서는 넘칠 일이 없어 아무것도 안 한다 */
 function useSideScroll(deps: unknown[]) {
@@ -63,11 +57,7 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId }: HomeScre
   const [creating, setCreating] = useState(false);
   const [touring, setTouring] = useState(() => !tourSeen(HOME_TOUR_KEY));
   const [manageId, setManageId] = useState<string | null>(null);
-  const [deleting, setDeleting] = useState<SubjectCalendar | null>(null);
-  const [busy, setBusy] = useState(false);
   const port = useData();
-  const client = useQueryClient();
-  const toast = useToast();
   const now = useNow(30_000);
   useEffect(() => { port.reportPresence({ view: '홈' }); }, [port]);
 
@@ -91,38 +81,9 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId }: HomeScre
   }
 
   const inTerm = snapshots.filter((x) => termKey(subjectTerm(x.subject)) === termKey(term));
-  // 고치는 건 내 과목뿐 — 남이 공개한 과목은 개발자 모드에서도 보기만 (서버도 404)
+  // 고치는 건 내 과목뿐 — 남이 공개한 과목은 관리자도 보기만 (서버도 404)
   const mine = (x: SubjectCalendar) => canEdit && (!userId || x.subject.ownerId === userId);
-  const myInTerm = inTerm.filter(mine);
-  // 관리 판(달력 · 과목 정보 · 목차)은 과목 전체가 필요하다
-  const { data: manageSnap } = useSubjectSnapshot(manageId);
-  const myAt = manageId ? myInTerm.findIndex((x) => x.subject.id === manageId) : -1;
   const { ref: rowRef, can: rowCan, page: rowPage } = useSideScroll([inTerm.length, canEdit]);
-
-  // 순서는 내 과목끼리만 줄 세운다(서버가 남의 과목 순서를 받지 않는다)
-  async function move(dir: -1 | 1) {
-    const ids = myInTerm.map((x) => x.subject.id);
-    const j = myAt + dir;
-    if (myAt < 0 || j < 0 || j >= ids.length) return;
-    [ids[myAt], ids[j]] = [ids[j]!, ids[myAt]!];
-    try { await port.reorderSubjects(ids); await client.invalidateQueries(); }
-    catch { toast('순서를 저장하지 못했어요.', 'error'); }
-  }
-
-  async function removeSubject(snap: SubjectCalendar) {
-    setBusy(true);
-    try {
-      await port.deleteSubject(snap.subject.id);
-      setManageId(null);
-      await client.invalidateQueries();
-      toast(`${snap.subject.name} 과목을 지웠어요.`);
-      setDeleting(null);
-    } catch {
-      toast('과목을 지우지 못했어요. 다시 시도해 주세요.', 'error');
-    } finally {
-      setBusy(false);
-    }
-  }
 
   const addButton = (cls: string) => (
     <button className={cls} onClick={() => setCreating(true)}><Plus size={16} aria-hidden /><span>과목 추가</span></button>
@@ -176,7 +137,7 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId }: HomeScre
                       <span className="hs-play" aria-hidden><Play size={13} /></span>
                     </button>
                     {mine(x) && (
-                      <button className="hs-edit" onClick={() => setManageId(id)} aria-label={`${name} 고치기${todo ? ', 할 일 있음' : ''}`} title="달력 · 🪄 마술봉 · 과목 정보 · 순서 · 지우기">
+                      <button className="hs-edit" onClick={() => setManageId(id)} aria-label={`${name} 고치기${todo ? ', 할 일 있음' : ''}`} title="과목 관리 — 달력 · 🪄 · 정보 · 공개 · 펜툴 · 신고 · 순서 · 지우기">
                         <Pencil size={13} aria-hidden />{todo && <i className="hs-todo" aria-hidden />}
                       </button>
                     )}
@@ -190,18 +151,7 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId }: HomeScre
         )}
       </main>
 
-      {manageSnap && (
-        <SubjectCard key={manageSnap.subject.id} snap={manageSnap} now={now} onClose={() => setManageId(null)} onMagic={onMagic}
-          onMove={(dir) => void move(dir)} canPrev={myAt > 0} canNext={myAt >= 0 && myAt < myInTerm.length - 1} onDelete={() => setDeleting(manageSnap)} />
-      )}
-
-      <Modal open={!!deleting} title="과목을 지울까요?" onClose={() => !busy && setDeleting(null)}
-        actions={<>
-          <Button variant="ghost" disabled={busy} onClick={() => setDeleting(null)}>취소</Button>
-          <Button variant="danger" disabled={busy} onClick={() => deleting && void removeSubject(deleting)}>{busy ? '지우는 중…' : '영구히 지우기'}</Button>
-        </>}>
-        <p><strong>{deleting?.subject.name}</strong>의 목차·설명·포스트잇·문제·풀이 기록·자료·달력이 모두 지워져요. 되돌릴 수 없어요.</p>
-      </Modal>
+      {manageId && <SubjectManage subjectId={manageId} userId={userId} onClose={() => setManageId(null)} onMagic={onMagic} />}
 
       {touring && !pending && inTerm.length > 0 && <HomeTour onClose={() => setTouring(false)} canEdit={canEdit} />}
 
@@ -214,3 +164,5 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId }: HomeScre
     </div>
   );
 }
+
+export { SubjectManage } from './SubjectManage';
