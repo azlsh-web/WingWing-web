@@ -68,15 +68,16 @@
 }
 
 .fb-hud {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(84px, 1fr) auto minmax(84px, 1fr);
   align-items: center;
-  justify-content: space-between;
   gap: 10px;
   min-height: 40px;
   flex-shrink: 0;
 }
 
 .fb-exit-btn {
+  justify-self: start;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -101,24 +102,12 @@
 }
 
 .fb-hud-center {
+  justify-self: center;
   display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
+  max-width: 100%;
   min-width: 0;
-}
-.fb-kind-icon {
-  width: 28px;
-  height: 28px;
-  border-radius: 999px;
-  display: grid;
-  place-items: center;
-  background: rgb(96 165 250 / 0.22);
-  color: #93c5fd;
-  flex-shrink: 0;
-}
-.fb-kind-icon.is-final {
-  background: rgb(250 204 21 / 0.24);
-  color: #fde047;
 }
 .fb-hud-title {
   margin: 0;
@@ -128,18 +117,6 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.fb-remain-pill {
-  padding: 5px 11px;
-  border-radius: 999px;
-  background: rgb(15 23 42 / 0.7);
-  backdrop-filter: blur(8px);
-  font-size: 12px;
-  font-weight: 800;
-  color: #cbd5e1;
-  white-space: nowrap;
-  flex-shrink: 0;
 }
 
 .fb-close {
@@ -243,7 +220,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 14px;
+  gap: 20px;
 }
 
 /* 💬 보스 말풍선: 보스가 직접 OX 문제를 내는 통합 말풍선 */
@@ -393,6 +370,19 @@
   font-size: 12.5px;
   font-weight: 950;
 }
+.fb-overhead-guard {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgb(15 23 42 / 0.92);
+  border: 1.5px solid rgb(148 163 184 / 0.6);
+  color: #e2e8f0;
+  font-size: 13px;
+  font-weight: 850;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.55);
+}
 .fb-overhead-xp {
   font-size: 14px;
   font-weight: 900;
@@ -410,17 +400,83 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   z-index: 2;
 }
+.fb-hp-cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 800;
+  background: rgb(15 23 42 / 0.72);
+  border: 1px solid rgb(148 163 184 / 0.28);
+  color: #cbd5e1;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+.fb-hp-cue.is-crit {
+  background: rgb(250 204 21 / 0.18);
+  border-color: var(--chitak-bolt);
+  color: #fef08a;
+  box-shadow: 0 0 14px rgb(250 204 21 / 0.28);
+}
+.fb-hp-cue.is-guard {
+  background: rgb(148 163 184 / 0.16);
+  border-color: rgb(148 163 184 / 0.5);
+  color: #e2e8f0;
+}
+.fb-hp-cue.is-hint {
+  background: rgb(56 189 248 / 0.14);
+  border-color: rgb(56 189 248 / 0.42);
+  color: #bae6fd;
+}
+.fb-hp-cue.is-wrong {
+  background: rgb(244 63 94 / 0.18);
+  border-color: rgb(251 113 133 / 0.55);
+  color: #fda4af;
+}
+
 .fb-overhead-hp {
   position: relative;
-  width: 226px;
+  width: 244px;
   height: var(--space-3);
   border: 1px solid var(--chitak-bolt);
   border-radius: var(--space-half);
   background: var(--chitak-bg);
   overflow: hidden;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+.fb-overhead-hp.is-wide {
+  width: min(380px, 84vw);
+}
+.fb-overhead-hp.is-crit-preview {
+  box-shadow: 0 0 16px rgb(250 204 21 / 0.36);
+}
+.fb-overhead-hp.is-guarded {
+  border-color: rgb(148 163 184 / 0.65);
+}
+.fb-overhead-hp.is-hit-break {
+  box-shadow: 0 0 22px rgb(250 204 21 / 0.62);
+}
+.fb-overhead-hp.is-blocked {
+  border-color: #cbd5e1;
+  animation: fb-hp-guard-bounce 0.32s ease;
+}
+.fb-overhead-hp.is-wrong-block {
+  border-color: var(--color-danger);
+  animation: fb-hp-wrong-shake 0.28s ease;
+}
+@keyframes fb-hp-guard-bounce {
+  0%, 100% { transform: scale(1); }
+  35% { transform: scale(1.04, 0.94); }
+  70% { transform: scale(0.99, 1.02); }
+}
+@keyframes fb-hp-wrong-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  65% { transform: translateX(4px); }
 }
 .fb-overhead-hp-trail,
 .fb-overhead-hp-fill,
@@ -438,19 +494,28 @@
     color-mix(in srgb, var(--color-ok) 70%, var(--chitak-bg))
   );
 }
-.fb-overhead-hp-preview {
-  background: color-mix(in srgb, var(--chitak-text) 62%, transparent);
+.fb-overhead-hp.is-guarded .fb-overhead-hp-fill {
+  filter: saturate(0.68) brightness(0.92);
 }
-/* 눈금은 체력과 잔상 위에 고정되어 줄어든 양을 보여 준다. */
+.fb-overhead-hp-preview {
+  background: color-mix(in srgb, var(--chitak-text) 76%, transparent);
+  animation: fb-hp-preview-pulse 0.85s ease-in-out infinite;
+}
+@keyframes fb-hp-preview-pulse {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 0.95; }
+}
+/* 눈금은 체력과 잔상 위에 고정되어 전체 문제(개념) 수와 줄어든 칸을 보여 준다. */
 .fb-overhead-hp::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(to right, transparent calc(100% - 1px), var(--chitak-bg) 0)
+  background: linear-gradient(to right, transparent calc(100% - 1.5px), var(--chitak-bg) 0)
     left top / calc(100% / var(--fb-hp-segments)) 100% repeat-x;
 }
 @media (prefers-reduced-motion: reduce) {
   .fb-overhead-hp-trail { transition: none; }
+  .fb-overhead-hp-preview { animation: none; opacity: 0.72; }
 }
 
 .fb-boss-sprite {
@@ -488,6 +553,7 @@
 }
 /* 묵직한 히트스톱 화이트아웃 + 대각선 넉백 + 스쿼시&스트레치 */
 .fb-boss-sprite.is-hit { animation: fb-boss-hit 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+.fb-boss-sprite.is-soft-hit { animation: fb-boss-soft-hit 0.3s ease-out; }
 .fb-boss-sprite.is-fever-hit { animation: fb-boss-fever-hit 0.46s cubic-bezier(0.16, 1, 0.3, 1); }
 .fb-boss-sprite.is-taunt { animation: fb-boss-taunt 0.36s ease; }
 .fb-boss-sprite.is-defeated { opacity: 0.2; transform: scale(0.74) rotate(-8deg); transition: all 0.45s ease; }
@@ -495,6 +561,11 @@
 @keyframes fb-boss-float {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-7px); }
+}
+@keyframes fb-boss-soft-hit {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  30% { transform: translate(0, -4px) scale(1.04, 0.96); }
+  65% { transform: translate(0, 1px) scale(0.98, 1.02); }
 }
 @keyframes fb-boss-hit {
   0% { transform: translate(0, 0) scale(1); filter: brightness(1); }

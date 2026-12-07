@@ -134,10 +134,10 @@ export function pickRotatedRound(
   }
   const bucketKeys = shuffleArray([...buckets.keys()], rng);
 
-  // 목표 O 개수: 풀에 O/X가 둘 다 있고 targetSize >= 2이면 최소 1개씩 보장하되 매번 살짝 변동
+  // 목표 O 개수: 풀에 O/X가 둘 다 있고 3문항 이상이면 최소 1/3씩 보장 (2문항 이하는 정답 예측 방지를 위해 자유 추출)
   const hasTrueInPool = pool.some((q) => q.answer === true);
   const hasFalseInPool = pool.some((q) => q.answer === false);
-  const needBalance = hasTrueInPool && hasFalseInPool && targetSize >= 2;
+  const needBalance = hasTrueInPool && hasFalseInPool && targetSize >= 3;
   const minEach = needBalance ? Math.max(1, Math.floor(targetSize / 3)) : 0;
   const maxEach = needBalance ? targetSize - minEach : targetSize;
 
@@ -184,12 +184,20 @@ export function pickRotatedRound(
     }
   }
 
-  // 극성이 한쪽으로만 쏠렸다면(예: 100% O 또는 100% X) 마지막 1개를 반대 극성 후보로 교체
-  if (needBalance && (trueCount === 0 || falseCount === 0)) {
+  // 극성이 한쪽으로만 쏠렸다면(예: 100% O 또는 100% X) 마지막 1개를 같은 개념 버킷의 반대 극성 후보로 우선 교체
+  if (needBalance && (trueCount === 0 || falseCount === 0) && picked.length > 0) {
     const wanted = trueCount === 0;
-    const replacement = orderedCandidates.find((q) => !pickedIds.has(q.id) && q.answer === wanted);
-    if (replacement && picked.length > 0) {
-      const dropped = picked.pop()!;
+    const dropped = picked[picked.length - 1]!;
+    const droppedBucket = dropped.conceptKey ? `${dropped.nodeId}:${dropped.conceptKey}` : dropped.nodeId;
+    const replacement =
+      orderedCandidates.find(
+        (q) =>
+          !pickedIds.has(q.id) &&
+          q.answer === wanted &&
+          (q.conceptKey ? `${q.nodeId}:${q.conceptKey}` : q.nodeId) === droppedBucket,
+      ) ?? orderedCandidates.find((q) => !pickedIds.has(q.id) && q.answer === wanted);
+    if (replacement) {
+      picked.pop();
       pickedIds.delete(dropped.id);
       picked.push(replacement);
       pickedIds.add(replacement.id);

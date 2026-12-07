@@ -12,24 +12,7 @@
   user-select: none;
 }
 
-/* ── 씬 전환 페이드 커튼 ── */
-.mm-fade-curtain {
-  position: fixed;
-  inset: 0;
-  z-index: 120;
-  background: #060b14;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.18s ease;
-}
-.mm-fade-curtain.is-out {
-  opacity: 1;
-  pointer-events: all;
-}
-.mm-fade-curtain.is-in {
-  opacity: 0;
-  transition: opacity 0.21s ease;
-}
+/* 씬 전환은 공용 원형 아이리스 커튼(IrisCurtain.css) 사용 */
 
 /* ── 상단 HUD (균일 높이 · 깔끔한 좌우 정렬) ── */
 .mm-hud {

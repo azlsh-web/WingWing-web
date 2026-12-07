@@ -32,6 +32,8 @@ import type { Quiz } from '../../../../types/schema';
 import { FocusText } from '../blank';
 import { stepCount } from '../build';
 import { FocusCard } from '../FocusCard';
+import { IrisCurtain } from '../IrisCurtain';
+import { useIrisTransition } from '../useIrisTransition';
 import { resolveChapterBossBattle, resolveMobBattle, resolveNodeBattle } from './adapter';
 import { AmoebaSprite } from './AmoebaSprite';
 import { BossBattleView } from './BossBattleView';
@@ -54,7 +56,7 @@ import {
   type WorldMob,
 } from './mapLayout';
 import { EncounterBackdrop, WorldMapBackdrop } from './SceneBackdrop';
-import type { BattleProgress } from './storage';
+import { loadPlayerPosition, savePlayerPosition, type BattleProgress } from './storage';
 import { buildDetailedStepExplanation, getConceptStepMetas } from './studyHelpers';
 import type { BattleSessionConfig } from './types';
 import { ChapterGuideSprite, WoodenSignSprite } from './WorldProps';
@@ -64,8 +66,6 @@ const WALK_SPEED = 275;
 /** 클릭 목적지까지의 이동 거리가 이 값을 넘으면 걷지 않고 즉시 순간이동 */
 const TELEPORT_DIST = 460;
 const JOY_MAX_R = 42;
-const FADE_OUT_MS = 180;
-const FADE_IN_MS = 210;
 const MOB_PAUSE_RADIUS = 88;
 
 export interface ChapterSwitchItem {
@@ -256,33 +256,71 @@ function MapleFocusMapInner({
     [world.width, world.height],
   );
 
+  // 이 챕터에서 마지막으로 머물렀던 캐릭터 위치를 복원한다 (보행 불가능 좌표면 가장 가까운 길 또는 스폰으로 보정)
+  const initialPose = useMemo(() => {
+    const saved = loadPlayerPosition(chapterNumber);
+    if (saved) {
+      if (isWalkable(world, saved.x, saved.y)) return saved;
+      const snapped = resolveWalkGoal(world, saved.x, saved.y);
+      if (snapped && Math.hypot(snapped[0] - saved.x, snapped[1] - saved.y) <= 140) {
+        return { x: snapped[0], y: snapped[1], facing: saved.facing };
+      }
+    }
+    return { x: world.spawnX, y: world.spawnY, facing: 'right' as const };
+  }, [chapterNumber, world]);
+
   const [camPos, setCamPos] = useState(() => ({
-    x: Math.min(0, Math.max(1200 - world.width * 0.92, 600 - world.spawnX * 0.92)),
-    y: Math.min(0, Math.max(680 - world.height * 0.92, 340 - world.spawnY * 0.92)),
+    x: Math.min(0, Math.max(1200 - world.width * 0.92, 600 - initialPose.x * 0.92)),
+    y: Math.min(0, Math.max(680 - world.height * 0.92, 340 - initialPose.y * 0.92)),
   }));
   const camRef = useRef(camPos);
   const manualPanRef = useRef(false);
   const [isManualPan, setIsManualPan] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const panDragRef = useRef<{ startX: number; startY: number; cx: number; cy: number; moved: boolean } | null>(null);
+  const didCenterInitialRef = useRef(false);
+
+  // 아메바 위치 & 이동 + 클릭 이동/원거리 순간이동
+  const playerRef = useRef({
+    x: initialPose.x,
+    y: initialPose.y,
+    facing: initialPose.facing as 'left' | 'right',
+    walking: false,
+  });
+
+  const persistCurrentPos = useCallback(() => {
+    const p = playerRef.current;
+    savePlayerPosition(chapterNumber, { x: p.x, y: p.y, facing: p.facing });
+  }, [chapterNumber]);
+
+  useEffect(() => () => persistCurrentPos(), [persistCurrentPos]);
+
+  // 현재 활성 씬 (맵 / 개념 보기 / OX 전투)
+  const [scene, setScene] = useState<ActiveScene>({ kind: 'map' });
 
   useEffect(() => {
+    if (scene.kind !== 'map') return;
     const el = viewportRef.current;
     if (!el) return;
-    const update = () => setViewSize({ w: Math.max(320, el.clientWidth), h: Math.max(260, el.clientHeight) });
+    const update = () => {
+      const w = Math.max(320, el.clientWidth);
+      const h = Math.max(260, el.clientHeight);
+      setViewSize({ w, h });
+      // 실제 뷰포트 크기를 처음 측정한 직후 복원된 캐릭터 위치를 화면 중앙에 맞춘다
+      if (!didCenterInitialRef.current) {
+        didCenterInitialRef.current = true;
+        const initScale = Math.max(w < 760 ? 0.72 : 0.92, w / world.width, h / world.height);
+        const p = playerRef.current;
+        const centered = clampCam(w / 2 - p.x * initScale, h / 2 - p.y * initScale, initScale, w, h);
+        camRef.current = centered;
+        setCamPos(centered);
+      }
+    };
     update();
     const ro = new ResizeObserver(update);
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
-
-  // 아메바 위치 & 이동 + 클릭 이동/원거리 순간이동
-  const playerRef = useRef({
-    x: world.spawnX,
-    y: world.spawnY,
-    facing: 'right' as 'left' | 'right',
-    walking: false,
-  });
+  }, [scene.kind, clampCam, world.width, world.height]);
   const walkPathRef = useRef<[number, number][]>([]);
   const pendingInteractRef = useRef<TalkTarget | null>(null);
   const [walkMarker, setWalkMarker] = useState<{ x: number; y: number; warp?: boolean; nonce: number } | null>(null);
@@ -292,9 +330,9 @@ function MapleFocusMapInner({
   const joyBaseRef = useRef<HTMLDivElement>(null);
 
   const [renderPos, setRenderPos] = useState({
-    x: world.spawnX,
-    y: world.spawnY,
-    facing: 'right' as 'left' | 'right',
+    x: initialPose.x,
+    y: initialPose.y,
+    facing: initialPose.facing as 'left' | 'right',
     walking: false,
   });
 
@@ -304,8 +342,6 @@ function MapleFocusMapInner({
   const mobPosRef = useRef<Map<string, MobPose>>(initialMobs.poses);
   const [mobPositions, setMobPositions] = useState<Map<string, MobPose>>(() => initialMobs.poses);
 
-  // 씬 전환 (페이드아웃 → 씬 교체 → 페이드인)
-  const [scene, setScene] = useState<ActiveScene>({ kind: 'map' });
   const conceptScrollRef = useRef<HTMLDivElement>(null);
   const conceptNodeKey = scene.kind === 'concept' ? scene.board.nodeId : '';
   const conceptStepIdx = scene.kind === 'concept' ? scene.stepIdx : -1;
@@ -329,26 +365,18 @@ function MapleFocusMapInner({
     return () => cancelAnimationFrame(frame);
   }, [conceptNodeKey, conceptStepIdx]);
 
-  const [fadeState, setFadeState] = useState<'idle' | 'out' | 'in'>('idle');
-  const fadeTimerRef = useRef<number[]>([]);
-  const clearFadeTimers = useCallback(() => {
-    for (const id of fadeTimerRef.current) window.clearTimeout(id);
-    fadeTimerRef.current = [];
-  }, []);
-  useEffect(() => clearFadeTimers, [clearFadeTimers]);
+  // 씬 전환 (원형 아이리스 와이프: 동그랗게 어두워짐 → 씬 교체 → 동그랗게 열림)
+  const { phase: irisPhase, isClosedOrClosing, runTransition } = useIrisTransition();
 
   const transitionTo = useCallback((nextScene: ActiveScene, afterSwap?: () => void) => {
-    clearFadeTimers();
-    setFadeState('out');
-    const t1 = window.setTimeout(() => {
-      setScene(nextScene);
-      afterSwap?.();
-      setFadeState('in');
-      const t2 = window.setTimeout(() => setFadeState('idle'), FADE_IN_MS);
-      fadeTimerRef.current.push(t2);
-    }, FADE_OUT_MS);
-    fadeTimerRef.current.push(t1);
-  }, [clearFadeTimers]);
+    runTransition(
+      () => {
+        setScene(nextScene);
+        afterSwap?.();
+      },
+      { ignoreWhileBusy: true },
+    );
+  }, [runTransition]);
 
   // 맵 하단 비주얼 노벨 대화창 (길목 몹 / 장별 안내원 / 종합 보스)
   const [openTalk, setOpenTalk] = useState<Exclude<TalkTarget, { kind: 'sign' }> | null>(null);
@@ -360,7 +388,7 @@ function MapleFocusMapInner({
     openTalk !== null ||
     showInventory ||
     showBigPicture ||
-    fadeState === 'out';
+    isClosedOrClosing;
 
   const nearbyTarget =
     scene.kind === 'map' && !openTalk && !showInventory && !showBigPicture
@@ -409,7 +437,8 @@ function MapleFocusMapInner({
     manualPanRef.current = false;
     setIsManualPan(false);
     applyCamera(viewSize.w / 2 - wx * effectiveScale, viewSize.h / 2 - wy * effectiveScale);
-  }, [applyCamera, effectiveScale, viewSize.w, viewSize.h]);
+    persistCurrentPos();
+  }, [applyCamera, effectiveScale, viewSize.w, viewSize.h, persistCurrentPos]);
 
   // 나무 게시판 상호작용 → 곧장 비주얼 노벨 형식 개념box 씬으로 입장
   const enterConceptSpace = useCallback((board: MapBoard) => {
@@ -635,7 +664,7 @@ function MapleFocusMapInner({
 
     if (scene.kind === 'concept') {
       const onConceptKey = (e: KeyboardEvent) => {
-        if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || fadeState === 'out') return;
+        if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || isClosedOrClosing) return;
         if (e.key === 'Escape') { e.preventDefault(); exitToMap(); return; }
         if (e.target instanceof Element) {
           if (e.target.closest('.mm-concept-head button')) return;
@@ -661,7 +690,7 @@ function MapleFocusMapInner({
     if (scene.kind !== 'map') return undefined;
 
     const down = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || fadeState === 'out') return;
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || isClosedOrClosing) return;
 
       if (openTalk) {
         if (e.key === 'Escape') {
@@ -744,7 +773,7 @@ function MapleFocusMapInner({
     };
   }, [
     scene,
-    fadeState,
+    isClosedOrClosing,
     showInventory,
     showBigPicture,
     openTalk,
@@ -801,6 +830,8 @@ function MapleFocusMapInner({
     let raf = 0;
     let last = performance.now();
     let patrolAccum = 0;
+    let saveAccum = 0;
+    let wasWalking = false;
 
     const tick = (now: number) => {
       const dt = Math.min(0.04, (now - last) / 1000);
@@ -921,6 +952,20 @@ function MapleFocusMapInner({
         return { x: p.x, y: p.y, facing: p.facing, walking: p.walking };
       });
 
+      // 이동 중 주기적으로, 그리고 멈추는 즉시 마지막 위치를 저장한다
+      if (p.walking) {
+        wasWalking = true;
+        saveAccum += dt;
+        if (saveAccum >= 0.3) {
+          saveAccum = 0;
+          persistCurrentPos();
+        }
+      } else if (wasWalking) {
+        wasWalking = false;
+        saveAccum = 0;
+        persistCurrentPos();
+      }
+
       // 길목 몹 순찰: 아메바가 가까이 오면 제자리에 멈추고 아메바를 바라본다
       patrolAccum += dt;
       if (patrolAccum >= 0.07) {
@@ -954,7 +999,7 @@ function MapleFocusMapInner({
 
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [movementPaused, world, clampCam, effectiveScale, viewSize.w, viewSize.h, triggerInteraction]);
+  }, [movementPaused, world, clampCam, effectiveScale, viewSize.w, viewSize.h, triggerInteraction, persistCurrentPos]);
 
   const finalBossImg = CHAPTER_FINAL_IMAGE[String(chapterNumber)];
   const finalBossEmoji = CHAPTER_FINAL_EMOJI[String(chapterNumber)] ?? '👑';
@@ -1564,7 +1609,7 @@ function MapleFocusMapInner({
         />
       )}
 
-      <div className={`mm-fade-curtain is-${fadeState}`} aria-hidden />
+      <IrisCurtain phase={irisPhase} zIndex={120} />
     </div>
   );
 }

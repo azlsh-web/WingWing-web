@@ -49,13 +49,22 @@ export function quizToOxQuestion(quiz: Quiz, nodeId: string, fallbackTrap?: stri
   };
 }
 
+/** 문제 풀 안에 포함된 고유 개념(conceptKey 기준, 없으면 문항 단위) 개수를 센다 */
+export function countDistinctConcepts(questions: readonly BattleQuestion[]): number {
+  const keys = new Set<string>();
+  for (const q of questions) {
+    keys.add(q.conceptKey ? `${q.nodeId}:${q.conceptKey}` : q.id);
+  }
+  return keys.size;
+}
+
 /** buildChapterUnit이 붙이는 `${unitId}:` 접두사를 벗겨 챕터 원본 노드 ID를 꺼낸다 */
 export function canonicalNodeId(id: string): string {
   const idx = id.lastIndexOf(':');
   return idx >= 0 ? id.slice(idx + 1) : id;
 }
 
-/** 개념 전체 OX 대결 설정 조회 (게시판 내부 [OX 대결] 및 FocusMode 호환) */
+/** 개념 전체 OX 대결 설정 조회 (노드 안의 모든 세부 개념을 빠짐없이 복습하도록 문제 수 결정) */
 export function resolveNodeBattle(
   node: FocusNode,
   chapterNumber: number | undefined,
@@ -75,7 +84,10 @@ export function resolveNodeBattle(
 
   if (!questions.length) return null;
 
-  const roundSize = Math.min(questions.length, Math.max(4, Math.min(6, questions.length)));
+  // 노드의 모든 세부 개념(conceptKey)과 세부 몹 주제를 빠짐없이 복습할 수 있는 문제 수로 맞춘다
+  const distinctConcepts = countDistinctConcepts(questions);
+  const mobCount = customBoss?.mobs?.length ?? 0;
+  const roundSize = Math.min(questions.length, Math.max(Math.min(2, questions.length), distinctConcepts, mobCount));
 
   return {
     battleKey: `node:${cid}`,
@@ -121,6 +133,10 @@ export function resolveMobBattle(
   const hasBothPolarities = focused.some((q) => q.answer) && focused.some((q) => !q.answer);
   const pool = focused.length >= 4 && hasBothPolarities ? focused : base.questions;
 
+  // 담당 세부 개념이 모두 포함되도록 문제 수를 맞춘다 (단일 개념 몹은 최소 2칸으로 복습 + 재출제 여유 확보)
+  const distinctConcepts = countDistinctConcepts(pool);
+  const roundSize = Math.min(pool.length, Math.max(Math.min(2, pool.length), distinctConcepts));
+
   return {
     ...base,
     battleKey: `mob:${mob.id}`,
@@ -134,7 +150,7 @@ export function resolveMobBattle(
     introLine: mob.encounterLine,
     defeatLine: mob.defeatLine,
     questions: pool,
-    roundSize: Math.min(4, pool.length),
+    roundSize,
   };
 }
 
@@ -167,14 +183,14 @@ export function resolveChapterBossBattle(
       defeatLine: boss.defeatLine,
       loot: boss.loot,
       questions: boss.questions,
-      roundSize: Math.min(10, boss.questions.length),
+      // 챕터 종합 결전은 해당 장의 전 범위 개념을 모두 복습하도록 전체 문항을 출제한다
+      roundSize: boss.questions.length,
     };
   }
 
   const ox = fallbackQuizzes
     .map((q) => quizToOxQuestion(q, `chapter:${chapterNumber}`))
-    .filter((q): q is BattleQuestion => q !== null)
-    .slice(0, 16);
+    .filter((q): q is BattleQuestion => q !== null);
   if (!ox.length) return null;
 
   return {
@@ -195,6 +211,6 @@ export function resolveChapterBossBattle(
       summary: `${chapterNumber}장 ‘${chapterTitle}’의 핵심 개념을 모두 통과하여 얻은 증표이다.`,
     },
     questions: ox,
-    roundSize: Math.min(10, ox.length),
+    roundSize: ox.length,
   };
 }

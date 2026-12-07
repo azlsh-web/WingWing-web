@@ -1,0 +1,72 @@
+/* 원형 아이리스 와이프 씬 전환 커튼 (화면 비율과 무관하게 항상 정원으로 닫히고 열린다) */
+.iris-curtain {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.iris-curtain.is-closing,
+.iris-curtain.is-closed {
+  pointer-events: all;
+}
+
+.iris-curtain-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.iris-curtain-hole {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+
+.iris-curtain.is-closing .iris-curtain-hole {
+  animation: iris-wipe-close 0.3s cubic-bezier(0.52, 0.04, 0.78, 0.24) forwards;
+}
+
+.iris-curtain.is-closed .iris-curtain-hole {
+  transform: scale(0);
+  opacity: 0;
+}
+
+.iris-curtain.is-opening .iris-curtain-hole {
+  animation: iris-wipe-open 0.34s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes iris-wipe-close {
+  0% { transform: scale(1); opacity: 1; }
+  95% { transform: scale(0.015); opacity: 1; }
+  100% { transform: scale(0); opacity: 0; }
+}
+
+@keyframes iris-wipe-open {
+  0% { transform: scale(0); opacity: 0; }
+  5% { transform: scale(0.015); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .iris-curtain-hole {
+    animation: none !important;
+    transform: scale(0);
+    opacity: 0;
+  }
+  .iris-curtain.is-closing {
+    animation: iris-reduced-in 0.16s ease forwards;
+  }
+  .iris-curtain.is-opening {
+    animation: iris-reduced-out 0.18s ease forwards;
+  }
+}
+
+@keyframes iris-reduced-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes iris-reduced-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
