@@ -323,6 +323,31 @@ export function segmentHps(state: Pick<BattleState, 'queue' | 'totalSegments'>):
   return hps;
 }
 
+export type VictoryReviewTone = 'wrong' | 'hint' | 'mild';
+
+export interface VictoryReviewItem {
+  id: string;
+  explanation: string;
+  tone: VictoryReviewTone;
+  label: '오답' | '힌트' | '애매';
+}
+
+/** 결과 화면용 문항 요약 정리: 문항당 대표 상태 하나만 남기고 오답 → 힌트 → 애매 순으로 정렬한다 */
+export function buildVictoryReviewItems(reviewNotes: BattleState['reviewNotes']): VictoryReviewItem[] {
+  const priority: Record<VictoryReviewTone, number> = { wrong: 0, hint: 1, mild: 2 };
+  return Object.entries(reviewNotes)
+    .map(([id, note]): VictoryReviewItem => {
+      if (note.tags.includes('오답')) {
+        return { id, explanation: note.explanation, tone: 'wrong', label: '오답' };
+      }
+      if (note.tags.includes('모르겠음')) {
+        return { id, explanation: note.explanation, tone: 'hint', label: '힌트' };
+      }
+      return { id, explanation: note.explanation, tone: 'mild', label: '애매' };
+    })
+    .sort((a, b) => priority[a.tone] - priority[b.tone]);
+}
+
 export function advanceAfterFeedback(state: BattleState): BattleState {
   if (state.stage !== 'feedback') return state;
   if (state.queue.length > 0) {

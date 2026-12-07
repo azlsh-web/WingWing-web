@@ -38,7 +38,7 @@ import {
 } from './storage';
 import { buildDetailedStepExplanation, buildMobReminder, buildSignSummary, getConceptStepMetas } from './studyHelpers';
 import { LANE_ZONES, MAX_POS_X, MIN_POS_X, laneCenter, posToZone } from './oxLanes';
-import { SEGMENT_HP, SOFT_HIT_DAMAGE, advanceAfterFeedback, createInitialBattleState, segmentHps, submitOxAnswer } from './useBattleEngine';
+import { SEGMENT_HP, SOFT_HIT_DAMAGE, advanceAfterFeedback, buildVictoryReviewItems, createInitialBattleState, segmentHps, submitOxAnswer } from './useBattleEngine';
 import type { BattleQuestion, BattleSessionConfig } from './types';
 
 const ALL_CHAPTERS: { num: number; data: ChapterData; expectedNodes: number; expectedConcepts: number }[] = [
@@ -516,6 +516,22 @@ describe('questionPicker 순환·셔플 출제 & useBattleEngine 상태 머신',
     expect(posToZone(70)).toBe(-1);
     expect(posToZone(MAX_POS_X)).toBe(-2);
     expect(posToZone(laneCenter(1))).toBe(1);
+  });
+
+  it('결과 화면 리뷰 목록은 문항당 대표 상태 하나만 남기고 오답 → 힌트 → 애매 순으로 정렬한다', () => {
+    const items = buildVictoryReviewItems({
+      q1: { prompt: '문항1', explanation: '애매 해설이다.', tags: ['애매함'] },
+      q2: { prompt: '문항2', explanation: '힌트 후 오답 해설이다.', tags: ['모르겠음', '오답'] },
+      q3: { prompt: '문항3', explanation: '힌트 해설이다.', tags: ['모르겠음', '애매함'] },
+      q4: { prompt: '문항4', explanation: '오답 해설이다.', tags: ['오답'] },
+    });
+
+    expect(items).toEqual([
+      { id: 'q2', explanation: '힌트 후 오답 해설이다.', tone: 'wrong', label: '오답' },
+      { id: 'q4', explanation: '오답 해설이다.', tone: 'wrong', label: '오답' },
+      { id: 'q3', explanation: '힌트 해설이다.', tone: 'hint', label: '힌트' },
+      { id: 'q1', explanation: '애매 해설이다.', tone: 'mild', label: '애매' },
+    ]);
   });
 
   it('마지막 캐릭터 위치와 챕터를 챕터별로 저장·복원한다', () => {

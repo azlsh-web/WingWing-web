@@ -168,6 +168,11 @@
 .fb-game-window.is-fever-border {
   box-shadow: inset 0 0 54px rgb(250 204 21 / 0.28);
 }
+.fb-game-window.is-victory {
+  background:
+    radial-gradient(ellipse 68% 42% at 50% 0%, rgb(250 204 21 / 0.1), transparent 72%),
+    rgb(2 6 23 / 0.24);
+}
 
 /* 타격 순간 화이트/골드 임팩트 플래시 */
 .fb-impact-flash {
@@ -345,9 +350,6 @@
 .fb-boss-bubble.is-wrong {
   border-color: rgb(251 113 133 / 0.7);
 }
-.fb-boss-bubble.is-victory {
-  border-color: rgb(250 204 21 / 0.72);
-}
 
 /* 말풍선 아래 보스를 가리키는 꼬리 */
 .fb-bubble-tail {
@@ -362,8 +364,7 @@
   transform: translate(-50%, -9px) rotate(45deg);
   pointer-events: none;
 }
-.fb-boss-bubble.is-crit .fb-bubble-tail,
-.fb-boss-bubble.is-victory .fb-bubble-tail {
+.fb-boss-bubble.is-crit .fb-bubble-tail {
   border-right-color: rgb(250 204 21 / 0.72);
   border-bottom-color: rgb(250 204 21 / 0.72);
 }
@@ -384,27 +385,6 @@
   from { opacity: 0; transform: translateY(-6px) scale(0.97); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
-
-.fb-bubble-meta {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.fb-bubble-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 900;
-}
-.fb-bubble-badge.is-crit { background: #facc15; color: #0f172a; }
-.fb-bubble-badge.is-hit { background: rgb(74 222 128 / 0.24); color: #86efac; }
-.fb-bubble-badge.is-dodge { background: rgb(56 189 248 / 0.24); color: #7dd3fc; }
-.fb-bubble-badge.is-wrong { background: rgb(244 63 94 / 0.26); color: #fda4af; }
 
 .fb-bubble-text {
   margin: 0;
@@ -694,7 +674,6 @@
 .fb-boss-sprite.is-soft-hit { animation: fb-boss-soft-hit 0.5s ease-out; }
 .fb-boss-sprite.is-fever-hit { animation: fb-boss-fever-hit 0.95s cubic-bezier(0.16, 1, 0.3, 1); }
 .fb-boss-sprite.is-taunt { animation: fb-boss-taunt 0.6s ease; }
-.fb-boss-sprite.is-defeated { opacity: 0.2; transform: scale(0.74) rotate(-8deg); transition: all 0.45s ease; }
 
 @keyframes fb-boss-float {
   0%, 100% { transform: translateY(0); }
@@ -1205,69 +1184,266 @@
   flex-shrink: 0;
 }
 
-/* 승리 도크: 전리품 드롭 + 오답 요약 + 다음 버튼 */
-.fb-victory-dock {
-  flex-shrink: 0;
+/* ── 전투 결과 전용 씬: 겹침·잘림 없이 단일 폭(560px)으로 정돈 ── */
+.fb-victory-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  padding-bottom: 4px;
 }
 
-.fb-loot-drop {
+.fb-victory-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  padding: var(--space-6) var(--space-6) var(--space-4);
 }
-.fb-loot-badge {
+
+/* margin: auto 0 으로 짧을 땐 세로 중앙, 길어지면 위쪽 잘림 없이 자연스럽게 스크롤 */
+.fb-victory-inner {
+  width: min(560px, 100%);
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.fb-victory-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  animation: fb-victory-rise 0.3s cubic-bezier(0.18, 0.9, 0.25, 1) both;
+}
+
+.fb-victory-eyebrow {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 12px;
-  border-radius: 999px;
-  background: rgb(250 204 21 / 0.2);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  border: 1px solid rgb(250 204 21 / 0.3);
+  background: rgb(250 204 21 / 0.12);
   color: #fde047;
   font-size: 12.5px;
-  font-weight: 900;
+  font-weight: 800;
+  letter-spacing: 0.01em;
 }
+
+.fb-victory-dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: rgb(253 224 71 / 0.65);
+}
+
+.fb-victory-line {
+  margin: 0;
+  max-width: 480px;
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.45;
+  color: #ffffff;
+  word-break: keep-all;
+}
+
 .fb-loot-card {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  grid-template-areas:
+    'icon head'
+    'icon summary';
+  column-gap: var(--space-4);
+  row-gap: 6px;
+  align-items: start;
+  padding: 18px var(--space-5);
+  border-radius: 18px;
+  border: 1px solid rgb(148 163 184 / 0.24);
+  background: rgb(15 23 42 / 0.84);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.36);
+  animation: fb-victory-rise 0.34s cubic-bezier(0.18, 0.9, 0.25, 1) 0.06s both;
+}
+.fb-loot-card.rarity-rare { border-color: rgb(96 165 250 / 0.38); }
+.fb-loot-card.rarity-epic { border-color: rgb(192 132 252 / 0.42); }
+.fb-loot-card.rarity-legendary {
+  border-color: rgb(250 204 21 / 0.54);
+  box-shadow: 0 14px 36px rgb(0 0 0 / 0.42), 0 0 28px rgb(250 204 21 / 0.12);
+}
+
+.fb-loot-icon {
+  grid-area: icon;
+  width: 64px;
+  height: 64px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  font-size: 36px;
+  line-height: 1;
+  background: radial-gradient(circle at 50% 45%, rgb(250 204 21 / 0.16), rgb(30 41 59 / 0.9) 76%);
+  border: 1px solid rgb(250 204 21 / 0.22);
+}
+.fb-loot-icon span {
+  filter: drop-shadow(0 4px 10px rgb(0 0 0 / 0.45));
+}
+.fb-loot-card.rarity-rare .fb-loot-icon {
+  background: radial-gradient(circle at 50% 45%, rgb(96 165 250 / 0.22), rgb(30 41 59 / 0.9) 76%);
+  border-color: rgb(96 165 250 / 0.32);
+}
+.fb-loot-card.rarity-epic .fb-loot-icon {
+  background: radial-gradient(circle at 50% 45%, rgb(192 132 252 / 0.24), rgb(30 41 59 / 0.9) 76%);
+  border-color: rgb(192 132 252 / 0.34);
+}
+.fb-loot-card.rarity-legendary .fb-loot-icon {
+  background: radial-gradient(circle at 50% 45%, rgb(250 204 21 / 0.28), rgb(30 41 59 / 0.9) 76%);
+  border-color: rgb(250 204 21 / 0.45);
+}
+
+.fb-loot-head {
+  grid-area: head;
+  min-width: 0;
   display: flex;
   flex-direction: column;
+  gap: 3px;
+  text-align: left;
+}
+.fb-loot-kicker {
+  display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 14px 22px;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: #fde047;
+}
+.fb-loot-name {
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.35;
+  color: #ffffff;
+  word-break: keep-all;
+}
+.fb-loot-summary {
+  grid-area: summary;
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.62;
+  color: #cbd5e1;
+  word-break: keep-all;
+  text-align: left;
+}
+
+.fb-victory-review {
+  width: 100%;
+  padding: 14px 18px;
   border-radius: 16px;
-  border: 1px solid rgb(148 163 184 / 0.22);
-  background: rgb(15 23 42 / 0.86);
-  backdrop-filter: blur(8px);
+  border: 1px solid rgb(148 163 184 / 0.15);
+  background: rgb(15 23 42 / 0.56);
+  animation: fb-victory-rise 0.34s cubic-bezier(0.18, 0.9, 0.25, 1) 0.11s both;
+}
+
+.fb-victory-review-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 10px;
+}
+.fb-victory-review-head strong {
+  font-size: 13px;
+  font-weight: 800;
+  color: #e2e8f0;
+}
+.fb-victory-review-count {
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: rgb(148 163 184 / 0.16);
+  color: #94a3b8;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.fb-victory-review-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.fb-victory-review-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 0;
+}
+.fb-victory-review-item + .fb-victory-review-item {
+  border-top: 1px solid rgb(148 163 184 / 0.1);
+}
+.fb-victory-review-item:first-child { padding-top: 2px; }
+.fb-victory-review-item:last-child { padding-bottom: 2px; }
+
+.fb-review-tag {
+  flex-shrink: 0;
+  margin-top: 2px;
+  min-width: 36px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.35;
   text-align: center;
-  max-width: 380px;
-  box-shadow: 0 12px 30px rgb(0 0 0 / 0.42);
-  animation: fb-loot-pop 0.42s cubic-bezier(0.18, 0.9, 0.25, 1);
 }
-.fb-loot-card.rarity-rare { border-color: rgb(96 165 250 / 0.42); }
-.fb-loot-card.rarity-epic { border-color: rgb(192 132 252 / 0.45); }
-.fb-loot-card.rarity-legendary {
-  border-color: rgb(250 204 21 / 0.58);
-  box-shadow: 0 12px 32px rgb(0 0 0 / 0.45), 0 0 24px rgb(250 204 21 / 0.16);
-}
-@keyframes fb-loot-pop {
-  from { opacity: 0; transform: translateY(10px) scale(0.92); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
-.fb-loot-emoji { font-size: 40px; line-height: 1; }
-.fb-loot-card strong { font-size: 15px; color: #fde047; }
-.fb-loot-card p { margin: 0; font-size: 12.5px; color: #e2e8f0; line-height: 1.45; }
+.fb-review-tag.is-wrong { background: rgb(244 63 94 / 0.18); color: #fda4af; }
+.fb-review-tag.is-hint { background: rgb(56 189 248 / 0.16); color: #7dd3fc; }
+.fb-review-tag.is-mild { background: rgb(251 191 36 / 0.16); color: #fcd34d; }
 
+.fb-review-text {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  font-size: 13.5px;
+  line-height: 1.58;
+  color: #cbd5e1;
+  word-break: keep-all;
+  text-align: left;
+}
 
-.fb-vn-controls {
+.fb-victory-review-more {
+  margin-top: var(--space-2);
+  width: 100%;
+  height: 32px;
+  border-radius: 9px;
+  border: 1px solid rgb(148 163 184 / 0.16);
+  background: rgb(30 41 59 / 0.55);
+  color: #cbd5e1;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+.fb-victory-review-more:hover {
+  background: rgb(30 41 59 / 0.85);
+  color: #ffffff;
+}
+
+.fb-victory-actions {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 10px;
   flex-wrap: wrap;
+  padding: 14px var(--space-5) var(--space-5);
+  animation: fb-victory-rise 0.3s cubic-bezier(0.18, 0.9, 0.25, 1) 0.15s both;
+}
+
+@keyframes fb-victory-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .fb-primary-btn {
@@ -1332,21 +1508,15 @@
   .fb-speed-lines span,
   .fb-head-glyph,
   .fb-pick-stamp,
-  .fb-pick-ripple {
+  .fb-pick-ripple,
+  .fb-victory-hero,
+  .fb-loot-card,
+  .fb-victory-review,
+  .fb-victory-actions {
     animation: none !important;
   }
   .fb-ground-field.is-covered { animation-duration: 0.01s; }
 }
-
-.fb-vn-review {
-  width: min(560px, 100%);
-  padding: 10px 14px;
-  border-radius: 12px;
-  background: rgb(15 23 42 / 0.78);
-  font-size: 12.5px;
-}
-.fb-vn-review strong { color: #fde047; display: block; margin-bottom: 4px; }
-.fb-vn-review ul { margin: 0; padding-left: 16px; color: #cbd5e1; }
 
 @media (max-width: 680px) {
   .fb-boss-bubble { padding: 13px 16px; }
@@ -1361,6 +1531,26 @@
   .fb-answer-glyph { width: 40px; font-size: 40px; }
   .fb-explain-body { font-size: 14.5px; line-height: 1.58; }
   .fb-explain-next { align-self: flex-end; }
+  .fb-victory-scroll { padding: var(--space-4) var(--space-3) var(--space-3); }
+  .fb-victory-inner { gap: var(--space-4); }
+  .fb-victory-line { font-size: 18px; }
+  .fb-loot-card {
+    grid-template-columns: 48px minmax(0, 1fr);
+    grid-template-areas:
+      'icon head'
+      'summary summary';
+    column-gap: var(--space-3);
+    row-gap: 10px;
+    align-items: center;
+    padding: 14px var(--space-4);
+  }
+  .fb-loot-icon { width: 48px; height: 48px; border-radius: 13px; font-size: 28px; }
+  .fb-loot-name { font-size: 15px; }
+  .fb-loot-summary,
+  .fb-review-text { font-size: 13px; }
+  .fb-victory-review { padding: var(--space-3) 14px; }
+  .fb-victory-actions { padding: var(--space-3) var(--space-3) var(--space-4); gap: var(--space-2); }
+  .fb-victory-actions .fb-kbd { display: none; }
 }
 
 /* ── 아트 우선 전리품 도감 모달 ── */
