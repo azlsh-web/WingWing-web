@@ -15,6 +15,8 @@ export interface QueueItem {
   question: BattleQuestion;
   remainingHp: number;
   maxHp: number;
+  /** 체력바에서 이 개념이 차지하는 고정 칸 번호 (재출제돼도 같은 칸) */
+  slot: number;
 }
 
 export type FeedbackKind = 'hit-full' | 'hit-fever' | 'hit-half' | 'dodge' | 'wrong-strong' | 'wrong-mild';
@@ -33,8 +35,10 @@ export interface BattleFeedback {
   requeuedDifferent: boolean;
   /** 이번 답으로 체력바 한 칸이 완전히 깨졌는지 (칸 파괴 연출용) */
   segmentCleared: boolean;
-  /** 사용자가 고른 판정 구간 (고른 바닥 타일 연출용) */
+  /** 사용자가 고른 판정 구간 (고른 답 연출용) */
   zone: ConfidenceZone;
+  /** 이번 답이 깎은 체력바 칸 번호 */
+  slot: number;
 }
 
 export type BattleStage = 'question' | 'feedback' | 'victory';
@@ -124,10 +128,11 @@ export function createInitialBattleState(
         })
       : [...config.questions];
 
-  const queue: QueueItem[] = roundQuestions.map((question) => ({
+  const queue: QueueItem[] = roundQuestions.map((question, slot) => ({
     question,
     remainingHp: SEGMENT_HP,
     maxHp: SEGMENT_HP,
+    slot,
   }));
   const askedCounts: Record<string, number> = {};
   for (const q of roundQuestions) {
@@ -196,6 +201,7 @@ export function submitOxAnswer(
         requeuedDifferent: false,
         segmentCleared: false,
         zone,
+        slot: head.slot,
       },
     };
   }
@@ -210,7 +216,7 @@ export function submitOxAnswer(
       [nextQuestion.id]: (state.askedCounts[nextQuestion.id] ?? 0) + 1,
     };
     return {
-      nextQueue: [...rest, { question: nextQuestion, remainingHp, maxHp: head.maxHp }],
+      nextQueue: [...rest, { question: nextQuestion, remainingHp, maxHp: head.maxHp, slot: head.slot }],
       nextAsked,
       swapped: nextQuestion.id !== q.id,
     };
@@ -247,6 +253,7 @@ export function submitOxAnswer(
         requeuedDifferent: false,
         segmentCleared: true,
         zone,
+        slot: head.slot,
       },
     };
   }
@@ -278,6 +285,7 @@ export function submitOxAnswer(
         requeuedDifferent: requeued?.swapped ?? false,
         segmentCleared: cleared,
         zone,
+        slot: head.slot,
       },
     };
   }
@@ -303,8 +311,16 @@ export function submitOxAnswer(
       requeuedDifferent: swapped,
       segmentCleared: false,
       zone,
+      slot: head.slot,
     },
   };
+}
+
+/** 칸마다 남은 체력 (체력바는 칸별로 따로 깎인다). 통과한 칸은 0. */
+export function segmentHps(state: Pick<BattleState, 'queue' | 'totalSegments'>): number[] {
+  const hps = new Array<number>(state.totalSegments).fill(0);
+  for (const item of state.queue) hps[item.slot] = item.remainingHp;
+  return hps;
 }
 
 export function advanceAfterFeedback(state: BattleState): BattleState {
