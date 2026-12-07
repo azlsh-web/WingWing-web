@@ -1,9 +1,9 @@
 /**
  * 고속 OX 인출 전투 순수 상태 머신 + React 훅.
  * - 매 전투 시작 및 재도전 시 후보 풀에서 최근 미출제 문항을 우선 순환·셔플 추출한다.
- * - 정답(±2): 100 데미지 + 콤보 증가 + 해설 확인 후 수동 넘김(Space).
- * - 애매한 정답(±1): 50 데미지 + 콤보 유지 + 뒤로 재삽입 + 해설 확인 후 수동 넘김(Space).
- * - 가운데(0): 방어 + 콤보 유지 + 보스 힌트 대사(수동 넘김) + 뒤로 재삽입.
+ * - 정답(±2): 문항의 남은 체력만큼 피해 + 콤보 증가 + 해설 확인 후 수동 넘김(Space).
+ * - 애매한 정답(±1): 최대 50 피해 + 콤보 유지 + 체력이 남은 문항은 뒤로 재삽입.
+ * - 가운데(0): 보스 힌트를 확인하고 같은 문항으로 돌아감.
  * - 오답: 0 데미지 + 콤보 초기화 + 보스 반응 대사 · 해설(수동 넘김) + 뒤로 재삽입.
  */
 import { useCallback, useEffect, useState } from 'react';
@@ -92,6 +92,10 @@ function addReviewTag(
   return { ...notes, [q.id]: { prompt: q.prompt, explanation: q.explanation, tags } };
 }
 
+export function getOxDamage(item: QueueItem, isStrong: boolean): number {
+  return isStrong ? item.remainingHp : Math.min(OX_HP / 2, item.remainingHp);
+}
+
 export function submitOxAnswer(state: BattleState, zone: ConfidenceZone): BattleState {
   if (state.stage !== 'question' || !state.queue.length) return state;
   const [head, ...rest] = state.queue;
@@ -103,7 +107,6 @@ export function submitOxAnswer(state: BattleState, zone: ConfidenceZone): Battle
       ...state,
       stage: 'feedback',
       totalAttempts: state.totalAttempts + 1,
-      queue: [...rest, head],
       reviewNotes: addReviewTag(state.reviewNotes, q, '모르겠음'),
       feedback: {
         kind: 'dodge',
@@ -113,7 +116,7 @@ export function submitOxAnswer(state: BattleState, zone: ConfidenceZone): Battle
         explanation: q.explanation,
         question: q,
         fastAdvance: false,
-        willRequeue: true,
+        willRequeue: false,
       },
     };
   }
@@ -123,7 +126,7 @@ export function submitOxAnswer(state: BattleState, zone: ConfidenceZone): Battle
   const isStrong = Math.abs(zone) === 2;
 
   if (correct) {
-    const rawDamage = isStrong ? head.remainingHp : Math.min(50, head.remainingHp);
+    const rawDamage = getOxDamage(head, isStrong);
     const nextRemaining = Math.max(0, head.remainingHp - rawDamage);
     const willRequeue = nextRemaining > 0;
     const nextQueue = willRequeue ? [...rest, { ...head, remainingHp: nextRemaining }] : rest;
