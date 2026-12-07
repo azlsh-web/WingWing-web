@@ -50,6 +50,29 @@ type MockDb = {
   notes?: UserNote[]; // 나중에 생긴 칸이라 예전 저장본에는 없다
 };
 
+// ── 다시 반영 (DB apply_plan·mend_quizzes와 같은 규칙, 20261208100000_reapply_keep_ids)
+const blockHasRecords = (d: MockDb, id: Id) =>
+  (d.marks ?? []).some((m) => m.blockId === id) || (d.notes ?? []).some((n) => n.blockId === id) || (d.edits ?? []).some((e) => e.blockId === id) || (d.editVersions ?? []).some((e) => e.blockId === id);
+const nodeHasRecords = (d: MockDb, id: Id) =>
+  (d.notes ?? []).some((n) => n.nodeId === id) || (d.edits ?? []).some((e) => e.nodeId === id) || (d.editVersions ?? []).some((e) => e.nodeId === id);
+const blockKeeps = (d: MockDb, id: Id) => blockHasRecords(d, id) || d.blocks.some((s) => s.anchorBlockId === id && blockHasRecords(d, s.id));
+/** 옮겨진 항목을 묻는 문제는 새 단원으로, 사라진 단원·항목을 가리키는 살아 있는 문제는 숨긴다 → 숨긴 id */
+function mendQuizzes(d: MockDb, subjectId: Id, moved: Set<Id>): Id[] {
+  const blocks = new Map(d.blocks.map((b) => [b.id, b]));
+  const nodes = new Set(d.nodes.map((n) => n.id));
+  const cut: Id[] = [];
+  for (const q of d.quizzes.filter((x) => x.subjectId === subjectId && !x.retired)) {
+    const ids = q.blockIds ?? [];
+    const whole = ids.length > 0 && ids.every((id) => blocks.has(id));
+    if (whole && (ids.some((id) => moved.has(id)) || !nodes.has(q.nodeId))) {
+      q.nodeId = blocks.get(ids[0]!)!.nodeId;
+      q.coveredNodeIds = [...new Set(ids.map((id) => blocks.get(id)!.nodeId))];
+    }
+    if (!nodes.has(q.nodeId) || ids.some((id) => !blocks.has(id))) { q.retired = true; cut.push(q.id); }
+  }
+  return cut;
+}
+
 /** 저장소 추상화: 브라우저는 IndexedDB, 테스트는 메모리 */
 export type KeyValueStore = {
   get<T>(key: string): Promise<T | undefined>;
@@ -558,6 +581,10 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
           if (n.parentId && unitIds.has(n.parentId)) throw new Error('끝단(unit) 아래에는 노드를 붙일 수 없습니다.');
         }
         d.nodes.push(...plan.nodes.map((n) => ({ ...n, createdAt: n.createdAt ?? now() })));
+        for (const u of plan.nodeUpdates ?? []) {
+          const n = must(d.nodes.find((x) => x.id === u.id && x.subjectId === plan.job.subjectId), '노드');
+          Object.assign(n, { parentId: u.parentId, position: u.position, kind: u.kind, label: u.label, sources: u.sources ?? [] });
+        }
         for (const u of plan.summaryUpdates) {
           const node = d.nodes.find((n) => n.id === u.nodeId);
           if (node) node.oneLineSummary = u.oneLineSummary;
@@ -565,6 +592,30 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
         d.blocks.push(...plan.blocks);
         d.revisions.push(...plan.revisions);
         for (const p of plan.blockPointers) must(d.blocks.find((b) => b.id === p.blockId), '블록').currentRevisionId = p.currentRevisionId;
+        const moved = new Set<Id>();
+        for (const u of plan.blockUpdates ?? []) {
+          const b = must(d.blocks.find((x) => x.id === u.id), '블록');
+          Object.assign(b, { nodeId: u.nodeId, position: u.position });
+          if (u.itemKey) b.itemKey = u.itemKey; else delete b.itemKey;
+          if (u.note) b.note = u.note; else delete b.note;
+          moved.add(b.id);
+          for (const n of d.notes ?? []) if (n.blockId === b.id) n.nodeId = b.nodeId;
+        }
+        // 빠진 블록·단원: 기록이 달린 것은 남긴다
+        const rmNodes = new Set(plan.removeNodeIds ?? []);
+        const cand = d.blocks.filter((b) => (plan.removeBlockIds ?? []).includes(b.id) || rmNodes.has(b.nodeId)).map((b) => b.id);
+        const keptB = cand.filter((id) => blockKeeps(d, id));
+        keptB.push(...d.blocks.filter((b) => cand.includes(b.id) && keptB.includes(b.anchorBlockId ?? '') && !keptB.includes(b.id)).map((b) => b.id));
+        const goneB = new Set(cand.filter((id) => !keptB.includes(id)));
+        goneB.forEach((id) => d.blocks.filter((b) => b.anchorBlockId === id).forEach((b) => goneB.add(b.id)));
+        d.blocks = d.blocks.filter((b) => !goneB.has(b.id));
+        d.revisions = d.revisions.filter((r) => !goneB.has(r.blockId));
+        for (let again = true; again;) {
+          const before = d.nodes.length;
+          d.nodes = d.nodes.filter((n) => !(rmNodes.has(n.id) && !d.nodes.some((c) => c.parentId === n.id) && !d.blocks.some((b) => b.nodeId === n.id) && !nodeHasRecords(d, n.id)));
+          again = d.nodes.length !== before;
+        }
+        const keptN = d.nodes.filter((n) => rmNodes.has(n.id)).map((n) => n.id);
         d.quizzes.push(...plan.quizzes);
         // 빈 그림 자리는 파일 없이 행만 만든다
         for (const s of plan.slots ?? []) {
@@ -577,6 +628,8 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
         // 문제 덮어쓰기: 범위의 기존 문제를 은퇴시키고, 되돌릴 수 있게 적어 둔다
         const retired = (plan.retireQuizIds ?? []).filter((id) => d.quizzes.some((q) => q.id === id && !q.retired));
         for (const q of d.quizzes) if (retired.includes(q.id)) q.retired = true;
+        retired.push(...mendQuizzes(d, plan.job.subjectId, moved));
+        const merged = moved.size > 0 || (plan.removeBlockIds ?? []).length > 0 || rmNodes.size > 0 || (plan.nodeUpdates ?? []).length > 0;
         // 📋 한 번에: 이 답에 담긴 강의노트·수업 기록을 반영 완료로
         for (const m of d.materials) if (plan.appliedMaterialIds?.includes(m.id)) m.appliedAt = plan.job.appliedAt;
         for (const p of plan.materialProgress ?? []) {
@@ -585,7 +638,7 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
         }
         for (const l of d.lectures) if (plan.appliedLectureIds?.includes(l.id)) l.appliedAt = plan.job.appliedAt;
         if (plan.lectureAppliedId) must(d.lectures.find((l) => l.id === plan.lectureAppliedId), '수업 기록').appliedAt = plan.job.appliedAt;
-        const job: AIApplyJob = { ...plan.job, createdIds: { ...plan.job.createdIds, assets: assetIds, ...(retired.length ? { retiredQuizzes: retired } : {}) } };
+        const job: AIApplyJob = { ...plan.job, createdIds: { ...plan.job.createdIds, assets: assetIds, ...(retired.length ? { retiredQuizzes: retired } : {}), merged, kept: { blocks: keptB, nodes: keptN } } };
         d.jobs.push(job);
         return job;
       }),
@@ -596,6 +649,11 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
         const job = must(d.jobs.find((j) => j.id === jobId), '적용 기록');
         if (job.undoneAt) return;
         const c = job.createdIds;
+        if (c.merged) throw new Error('다시 반영한 기록은 되돌릴 수 없어요. 고친 결과로 다시 반영해 주세요.');
+        const sub = new Set(c.nodes);
+        for (let grew = true; grew;) { grew = false; for (const n of d.nodes) if (n.parentId && sub.has(n.parentId) && !sub.has(n.id)) { sub.add(n.id); grew = true; } }
+        if (d.blocks.some((b) => (c.blocks.includes(b.id) || sub.has(b.nodeId)) && blockHasRecords(d, b.id)) || [...sub].some((id) => nodeHasRecords(d, id)))
+          throw new Error('누군가의 펜·포스트잇·내 화면 글이 달려 있어 되돌릴 수 없어요. 고친 결과로 다시 반영해 주세요.');
         const nodes = new Set(c.nodes);
         const blocks = new Set(c.blocks);
         const revs = new Set(c.revisions);
@@ -611,6 +669,7 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
         removedAssets.push(...c.assets);
         d.assets = d.assets.filter((a) => !c.assets.includes(a.id));
         for (const q of d.quizzes) if (c.retiredQuizzes?.includes(q.id)) q.retired = false;
+        mendQuizzes(d, job.subjectId, new Set());
         const lectureIds = [...(job.payload.lectureSessionIds ?? []), ...(job.payload.lectureSessionId ? [job.payload.lectureSessionId] : [])];
         for (const l of d.lectures) if (lectureIds.includes(l.id)) delete l.appliedAt;
         for (const m of d.materials) if (job.payload.materialIds?.includes(m.id)) delete m.appliedAt;
@@ -621,6 +680,15 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
         job.undoneAt = now();
       });
       await Promise.all(removedAssets.map((id) => store.del(blobKey(id))));
+    },
+
+    async keptOnReapply(subjectId, blockIds, nodeIds) {
+      const d = await db();
+      const mine = new Set(d.nodes.filter((n) => n.subjectId === subjectId).map((n) => n.id));
+      return {
+        blocks: d.blocks.filter((b) => mine.has(b.nodeId) && blockIds.includes(b.id) && blockKeeps(d, b.id)).map((b) => b.id),
+        nodes: nodeIds.filter((id) => mine.has(id) && nodeHasRecords(d, id)),
+      };
     },
 
     async listApplyJobs(subjectId) {

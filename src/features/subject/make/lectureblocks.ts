@@ -1,10 +1,8 @@
 /**
- * 🪄 수업 블록 — 결과 파일 읽기와 반영 계획 (순수 함수, 브라우저·Node 둘 다).
+ * 🪄 수업 블록 — 결과 파일 읽기 (순수 함수, 브라우저·Node 둘 다). 반영 계획은 core/workflow/merge.ts buildLectureMerge.
  * 사이트(makeresult·apply3)와 CLI(server/scripts/workflow.ts lectures)가 같은 코드를 쓰게 따로 둔다 — core 묶음은 Vite 전용 import가 있어 Node에서 못 불러서.
  */
-import { positionBetween } from '../../../core/position';
-import type { AIApplyJob, ApplyPlan, BlockRevision, ContentBlock, Id, PetVoice } from '../../../types/schema';
-import { PROTOCOL } from '../../../types/schema';
+import type { PetVoice } from '../../../types/schema';
 import type { LectureNote } from './workbench';
 
 export const SAMS = ['딱쌤', '다정쌤', '야야쌤'] as const;
@@ -46,46 +44,3 @@ export function parseLecture(date: string, t: Record<string, string>, keysOf: Re
 
 /** 수업 블록 반영 요청 id 머리: 장마다, 수업 날짜마다 하나 */
 export const lecturePrefix = (chapter: string, date?: string) => `lec:${chapter}:${date ? `${date}:` : ''}`;
-
-/**
- * 수업 날짜 하나 · 장 하나의 수업 블록 → 반영 계획 (순수 함수).
- * 블록은 붙는 항목과 같은 단원, 그 단원 맨 뒤에 놓는다 — 화면은 항목 아래에 기본 설명 → 수업(날짜 순)으로 모은다.
- * 개념 박스에 없는 키(장을 다시 만들어 키가 바뀐 경우)는 붙이지 않는다.
- */
-export function buildLecturePlan(input: {
-  subjectId: Id; chapter: string; date: string; now: string;
-  /** 항목 키 → 지금 반영된 개념 블록 id */
-  keys: Record<string, Id>;
-  /** 과목의 지금 블록 (단원·순서를 찾는다) */
-  blocks: ContentBlock[];
-  notes: LectureNote[];
-  lectureIds: Id[];
-  newId?: () => Id;
-}): ApplyPlan & { skippedKeys: string[] } {
-  const newId = input.newId ?? (() => crypto.randomUUID());
-  const jobId = newId();
-  const requestId = `${lecturePrefix(input.chapter, input.date)}${input.now}`;
-  const byId = new Map(input.blocks.map((b) => [b.id, b]));
-  const last = new Map<Id, string>();
-  for (const b of input.blocks) if (!last.has(b.nodeId) || b.position > last.get(b.nodeId)!) last.set(b.nodeId, b.position);
-  const blocks: ContentBlock[] = [];
-  const revisions: BlockRevision[] = [];
-  const skippedKeys: string[] = [];
-  for (const n of input.notes) {
-    const anchor = byId.get(input.keys[n.key] ?? '');
-    if (!anchor) { if (!skippedKeys.includes(n.key)) skippedKeys.push(n.key); continue; }
-    const id = newId();
-    const revId = newId();
-    const position = positionBetween(last.get(anchor.nodeId) ?? null, null);
-    last.set(anchor.nodeId, position);
-    revisions.push({ id: revId, blockId: id, markdown: n.markdown, mediaKeys: [], source: 'lecture', applyJobId: jobId, createdAt: input.now });
-    blocks.push({ id, nodeId: anchor.nodeId, kind: 'supplement', position, currentRevisionId: revId, anchorBlockId: anchor.id, note: { style: 'lecture', lectureDate: input.date, voice: n.voice, ...(n.star ? { star: true as const } : {}) } });
-  }
-  const job: AIApplyJob = {
-    id: jobId, subjectId: input.subjectId, requestId, action: 'APPLY_TEXT',
-    payload: { protocol: PROTOCOL, requestId, action: 'APPLY_TEXT', mode: 'lecture', text: `${input.chapter} ${input.date} 수업 블록 🪄 반영` },
-    createdIds: { nodes: [], blocks: blocks.map((b) => b.id), revisions: revisions.map((r) => r.id), quizzes: [], assets: [] },
-    appliedAt: input.now,
-  };
-  return { job, nodes: [], summaryUpdates: [], blocks, revisions, blockPointers: [], quizzes: [], appliedLectureIds: input.lectureIds, skippedKeys };
-}

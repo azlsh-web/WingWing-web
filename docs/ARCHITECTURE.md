@@ -41,7 +41,7 @@ src/
   ui/                  공용 부품(TreeCheck 등), tokens.css
 server/                Express(TypeScript). 모든 DB 요청을 secret 키로
                        ▶ 이어서: GET /api/subjects/:id/resume · PUT …/resume/:format(limits.save) → resume.service → quiz_resume
-supabase/migrations/   DB 표·함수 32개, 마지막 20261127010000_quiz_resume
+supabase/migrations/   DB 표·함수, 마지막 20261208100000_reapply_keep_ids
 tools/workflow/        make_zip · take · 검사 · 평가 (Lead 컴퓨터용 과목 만들기)
 tools/scene-capture.mjs 장면 판 캡처
 prompts/               옛 사이트 🪄 왕복 프롬프트 (v1, 시험 뒤 걷어냄)
@@ -93,7 +93,8 @@ docs/                  이 지도, AUTH.md, WORKFLOW.md, MAGIC_V3.md(검토 중)
 → `snapshotFromRaw` → `SubjectSnapshot` → `core/content.unitBlocks` → `subject/notes/Reading`.
 
 **만들 때 — 사이트 🪄 마술봉 v2 (과목을 만든 사람)**
-① 원본 5칸(교재·강의노트·기출·전사본·기타, 파일마다 판정) → ② 가공 zip(ChatGPT Work, 차례·쪽 읽기 30쪽씩, pageCheck) → ③ 생성 zip(Gemini, 뼈대·세 쌤·강조·문제) → ④ 검사기 → `apply_plan`(내 과목에만, 한 트랜잭션, `ai_apply_jobs`로 되돌리기).
+① 원본 5칸(교재·강의노트·기출·전사본·기타, 파일마다 판정) → ② 가공 zip(ChatGPT Work, 차례·쪽 읽기 30쪽씩, pageCheck) → ③ 생성 zip(Gemini, 뼈대·세 쌤·강조·문제) → ④ 검사기 → `apply_plan`(내 과목에만, 한 트랜잭션, `ai_apply_jobs`에 기록).
+**다시 반영**(12-08): 이미 있는 장은 되돌리지 않고 겹친다(`core/workflow/merge.ts` buildMergePlan — 사이트·CLI·수업 블록이 같은 함수). 같은 항목 키(`content_blocks.item_key`) = 같은 블록, 항목이 모인 단원 = 같은 단원 → 펜·포스트잇·내 화면 글·문제·풀이가 이어진다. 빠진 블록·단원 중 누군가의 기록이 달린 것은 DB가 남기고, 반영 끝에 `mend_quizzes`가 옮겨진 항목의 문제를 새 단원으로 다시 잇고 끊긴 문제는 숨긴다(살아 있는 문제 중 끊긴 것 0). 다시 반영한 기록과 기록이 달린 반영은 되돌리지 않는다.
 중간 결과는 `magic_workbench`(과목마다 JSON 하나). AI엔 zip + 고정 한 줄을 Work 모드·유료 모델·추론 Medium 이상으로.
 같은 규칙을 Lead 컴퓨터에서는 `tools/workflow`의 `make_zip`으로 돌린다(절차는 [`WORKFLOW.md`](WORKFLOW.md)). 다음 구조는 [`MAGIC_V3.md`](MAGIC_V3.md)(검토 중).
 

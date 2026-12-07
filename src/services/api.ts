@@ -151,6 +151,7 @@ export const adminAPI = {
   listQuizReports: () => data(api.get<Data<Row[]>>('/api/admin/quiz-reports')),
   resolveQuizReport: (id: string, action: string) => api.post<void>(`/api/admin/quiz-reports/${id}/resolve`, { action }),
   applyPlan: (subjectId: string, p: Row) => data(api.post<Data<Row>>(`/api/admin/subjects/${subjectId}/apply`, { p })),
+  keptOnReapply: (subjectId: string, body: { blockIds: string[]; nodeIds: string[] }) => data(api.post<Data<{ blocks: string[]; nodes: string[] }>>(`/api/admin/subjects/${subjectId}/kept`, body)),
   undoApplyJob: (jobId: string) => api.post<void>(`/api/admin/apply-jobs/${jobId}/undo`),
   listApplyJobs: (subjectId: string) => data(api.get<Data<Row[]>>(`/api/admin/subjects/${subjectId}/apply-jobs`)),
   materialUploadUrls: (subjectId: string, parts: number, bytes: number) => data(api.post<Data<{ id: string; uploads: Upload[] }>>(`/api/admin/subjects/${subjectId}/materials/upload-urls`, { parts, bytes })),

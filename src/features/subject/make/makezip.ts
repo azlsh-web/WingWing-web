@@ -45,7 +45,7 @@ export function buildMakeZip(input: { subject: string; run: number; task: MakeTa
   const p = wb.processed;
   const files: Record<string, string> = {};
   files['작업.json'] = JSON.stringify({ 작업: '만들기', 과목: subject, 번호: run, 범위: task.chapters, 종류: task.parts }, null, 2) + '\n';
-  files['학습피드백.md'] = `# 계속 적용할 학습 피드백\n\n${task.feedback?.trim() || '수업 순서에 맞춰 처음 배우는 학생이 혼자 이해하고 따라갈 수 있게 설명한다.'}\n\n이번 작업 범위: ${task.chapters.join(' · ') || '선택한 수업 블록'}\n요청하지 않은 장·결과 파일은 만들거나 수정하지 않는다. 현재 원고의 목차 계층·항목 키·순서는 보존한다. 제목 문구는 올바른 학습 목표에 맞게 고칠 수 있다.\n교수님의 오입력·재시도·혼동은 학습 본문에서 모두 빼고 올바른 입력→입력의 의미→정상 출력→다음 단계로 잇는다.\n`;
+  files['학습피드백.md'] = `# 계속 적용할 학습 피드백\n\n${task.feedback?.trim() || '수업 순서에 맞춰 처음 배우는 학생이 혼자 이해하고 따라갈 수 있게 설명한다.'}\n\n이번 작업 범위: ${task.chapters.join(' · ') || '선택한 수업 블록'}\n요청하지 않은 장·결과 파일은 만들거나 수정하지 않는다. 현재 원고의 항목 키는 그대로 쓴다(같은 항목 = 같은 키 — 학생들의 필기·문제가 그 키에 붙어 있다). 목차 계층·순서는 꼭 필요할 때만 바꾸고, 새 항목에만 새 키를 쓴다. 제목 문구는 올바른 학습 목표에 맞게 고칠 수 있다.\n교수님의 오입력·재시도·혼동은 학습 본문에서 모두 빼고 올바른 입력→입력의 의미→정상 출력→다음 단계로 잇는다.\n`;
   const reviews = [...wb.runs].reverse().find((r) => r.review?.length && r.chapters.some((c) => task.chapters.includes(c)))?.review;
   if (reviews?.length) files['검사피드백.md'] = `# 이전 결과에서 고칠 오류\n\n${reviews.map((e) => `- ${e}`).join('\n')}\n`;
   if (task.chapters.length) { files['지시서/개념.md'] = GUIDES.개념; files['지시서/설명.md'] = GUIDES.설명; }
@@ -67,7 +67,7 @@ export function buildMakeZip(input: { subject: string; run: number; task: MakeTa
     for (const [name, text] of Object.entries(current)) if (text.trim()) files[`${c}/현재/${name}`] = text;
     for (const date of p.chapters[c]!.lectures) if (lectureTexts[date]?.trim()) files[`${c}/수업전사본_${date}.txt`] = lectureTexts[date]!;
     returns.push(...outputs.map((f) => `${c}/${f}`));
-    files[`${c}/README.md`] = `# ${c} — 이번에 할 일\n\n먼저 루트의 학습피드백.md와 이 폴더의 자료.md·수업전사본·현재/를 읽는다.\n\n${parts.map((part, i) => `${i + 1}. 지시서/${part}.md대로 ${PART_FILES[part].join(' · ')}를 ${current[PART_FILES[part][0]!] ? '수정' : '생성'}한다.`).join('\n')}\n\n- 장 첫 줄: \`# ${rootLabel} {${chapterSpan(p, c)}}\`\n- ${current['개념.md'] ? '현재/개념.md의 목차 계층·항목 키·순서를 유지하고 제목 문구는 올바른 학습 목표로 고칠 수 있다. 개념 수정이 요청되지 않았으면 이 원고로 설명·문제를 만든다.' : '자료의 수업 순서로 개념을 만들고 그 항목 키로 설명·문제를 잇는다.'}\n- 입력·출력·그 의미를 풀고 앞뒤 단계가 이어지게 쓴다. 지시서의 코드 실습 규칙을 확인한다.\n- 결과에는 **${outputs.join(' · ')}만** 넣는다. 현재/와 원본 자료를 결과에 복사하지 않는다.\n`;
+    files[`${c}/README.md`] = `# ${c} — 이번에 할 일\n\n먼저 루트의 학습피드백.md와 이 폴더의 자료.md·수업전사본·현재/를 읽는다.\n\n${parts.map((part, i) => `${i + 1}. 지시서/${part}.md대로 ${PART_FILES[part].join(' · ')}를 ${current[PART_FILES[part][0]!] ? '수정' : '생성'}한다.`).join('\n')}\n\n- 장 첫 줄: \`# ${rootLabel} {${chapterSpan(p, c)}}\`\n- ${current['개념.md'] ? '현재/개념.md의 항목 키를 그대로 쓴다(같은 항목 = 같은 키). 목차 계층·순서는 꼭 필요할 때만 바꾸고 새 항목에만 새 키를 쓴다. 제목 문구는 올바른 학습 목표로 고칠 수 있다. 개념 수정이 요청되지 않았으면 이 원고로 설명·문제를 만든다.' : '자료의 수업 순서로 개념을 만들고 그 항목 키로 설명·문제를 잇는다.'}\n- 입력·출력·그 의미를 풀고 앞뒤 단계가 이어지게 쓴다. 지시서의 코드 실습 규칙을 확인한다.\n- 결과에는 **${outputs.join(' · ')}만** 넣는다. 현재/와 원본 자료를 결과에 복사하지 않는다.\n`;
   }
   if (task.lectures.length) {
     for (const d of task.lectures) files[`수업/전사본_${d}.txt`] = lectureTexts[d] ?? '';

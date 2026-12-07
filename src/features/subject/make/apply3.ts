@@ -2,8 +2,8 @@
  * 🪄 v3 반영 (docs/MAGIC_V3.md, L5 1단계) — 검사를 통과한 결과만 넣는다.
  *   가공 결과: 쪽 글·찍힌 쪽은 작업대에, AI가 자른 그림은 받은 파일 그대로 그림으로 올린다(사이트가 다시 자르지 않는다).
  *   만들기 결과: 장은 지금 반영 경로(applyChapter) 그대로. 수업 블록은 장과 따로 — 수업 날짜·장마다 반영 하나.
- * 장을 다시 반영하면 DB가 개념을 지우면서 거기 붙은 수업 블록도 함께 지운다(anchor on delete cascade).
- * 그래서 수업 블록 글은 작업대(lectureNotes)에 보관하고, 장을 반영할 때마다 그 장의 수업 블록을 다시 붙인다(syncLectures).
+ * 장을 다시 반영해도 같은 항목은 같은 블록이라 수업 블록도 그대로 붙어 있다(2026-12-08 buildMergePlan).
+ * 수업 블록 글은 작업대(lectureNotes)에 보관하고, 장을 반영할 때마다 그 장의 수업 블록을 보관한 글에 맞춘다(syncLectures — 같은 블록은 id 유지).
  */
 import type { DataPort } from '../../../data/port';
 import type { Id, LectureSession, Material, SubjectSnapshot } from '../../../types/schema';
@@ -11,10 +11,10 @@ import { applyChapter, type ChapterCheck } from './apply';
 import type { MakeCheck } from './makeresult';
 import { mergeRead, type ReadCheck } from './readresult';
 import type { Workbench } from './workbench';
-import { buildRevisionPlan } from './revise';
-import { buildLecturePlan, lecturePrefix } from './lectureblocks';
+import { buildLectureMerge, lectureIdsOf } from '../../../core';
+import { lecturePrefix } from './lectureblocks';
 
-export { buildLecturePlan, lecturePrefix };
+export { lecturePrefix };
 
 type Step = (s: string) => void;
 
@@ -76,21 +76,14 @@ export async function applyMake(port: DataPort, subjectId: Id, wb: Workbench, ch
   for (const r of check.chapters) {
     if (r.missing.length || !r.parsed || !r.report || r.report.errors.length) { done.skipped.push(r.chapter); continue; }
     onStep(`${r.chapter} 반영하는 중…`);
-    if (next.applied[r.chapter]) {
-      const { renames, ...plan } = buildRevisionPlan({ snap: await port.getSnapshot(subjectId), wb: next, chapter: r.chapter, parsed: r.parsed, parts: r.parts ?? ['개념', '설명', '문제'], now: new Date().toISOString() });
-      await port.applyPlan(plan);
-      for (const rename of renames) await port.renameNode(rename.id, rename.label);
-      next = { ...next, results: { ...next.results, [r.chapter]: r.files } };
-      if (next.learning) { const pending = { ...next.learning.pending }; delete pending[r.chapter]; next = { ...next, learning: { ...next.learning, pending } }; }
-      done.chapters.push(r.chapter);
-      continue;
-    }
-    const c: ChapterCheck = { chapter: r.chapter, got: Object.keys(r.files), files: r.files, lectures: [], report: r.report, parsed: r.parsed, missing: [] };
-    const r2 = await reflectChapter(port, next, c, materials, sessions, onStep);
+    // 이미 있는 장도 같은 길 — applyChapter가 그 장 위에 겹친다(같은 키 = 같은 블록). 처음 만든 장만 장 이름을 개념 박스 이름으로
+    const again = !!next.applied[r.chapter];
+    const c: ChapterCheck = { chapter: r.chapter, got: Object.keys(r.files), files: r.files, lectures: again ? next.processed.chapters[r.chapter]?.lectures ?? [] : [], report: r.report, parsed: r.parsed, missing: [], ...(r.parts ? { parts: r.parts } : {}) };
+    const r2 = await reflectChapter(port, next, c, materials, sessions, onStep, subjectId);
     // 장 이름은 처음엔 파일 첫 쪽 제목 — 만든 개념 박스의 장 이름으로 바꾼다 ("1장 Linux 명령어와 Vim" → "Linux 명령어와 Vim")
     const label = r.parsed.chapters[0]?.label.replace(/^\d+장\s*/, '').trim();
     const ch = r2.wb.processed.chapters[r.chapter];
-    next = label && ch ? { ...r2.wb, processed: { ...r2.wb.processed, chapters: { ...r2.wb.processed.chapters, [r.chapter]: { ...ch, title: label } } } } : r2.wb;
+    next = label && ch && !again ? { ...r2.wb, processed: { ...r2.wb.processed, chapters: { ...r2.wb.processed.chapters, [r.chapter]: { ...ch, title: label } } } } : r2.wb;
     done.skipped.push(...r2.skipped);
     done.chapters.push(r.chapter);
     if (next.learning) { const pending = { ...next.learning.pending }; delete pending[r.chapter]; next = { ...next, learning: { ...next.learning, pending } }; }
@@ -101,37 +94,31 @@ export async function applyMake(port: DataPort, subjectId: Id, wb: Workbench, ch
   return { wb: next, done };
 }
 
-/** 장 하나 반영 = 그 장의 수업 블록 떼기 → 장 다시 반영(applyChapter) → 보관한 수업 블록 다시 붙이기 */
-export async function reflectChapter(port: DataPort, wb: Workbench, check: ChapterCheck, materials: Material[], sessions: LectureSession[], onStep: Step = () => {}): Promise<{ wb: Workbench; skipped: string[] }> {
-  const subjectId = materials[0]?.subjectId ?? '';
-  await undoLectureJobs(port, subjectId, check.chapter);
-  const next = await applyChapter(port, wb, check, materials, onStep);
+/** 장 하나 반영 = 장 반영·겹치기(applyChapter) → 그 장의 수업 블록을 보관한 글에 맞추기 */
+export async function reflectChapter(port: DataPort, wb: Workbench, check: ChapterCheck, materials: Material[], sessions: LectureSession[], onStep: Step = () => {}, subjectId = materials[0]?.subjectId ?? ''): Promise<{ wb: Workbench; skipped: string[] }> {
+  const next = await applyChapter(port, wb, check, materials, onStep, '', subjectId);
   return { wb: next, skipped: await syncLectures(port, subjectId, next, check.chapter, sessions, onStep) };
 }
 
-async function undoLectureJobs(port: DataPort, subjectId: Id, chapter: string) {
-  for (const j of await port.listApplyJobs(subjectId)) if (j.requestId.startsWith(lecturePrefix(chapter)) && !j.undoneAt) await port.undoApplyJob(j.id);
-}
-
-/** 장 하나의 수업 블록을 보관한 글로 모두 다시 붙인다 (앞 것은 떼고). 장이 아직 반영 안 됐으면 그대로 둔다. 돌려주는 것 = 붙이지 못한 블록 ("1장 a08 10/30") */
+/**
+ * 장 하나의 수업 블록을 보관한 글에 맞춘다 — 같은 항목·날짜·쌤은 같은 블록(글만 새 리비전), 새 것은 붙이고, 보관한 글에 없는 것은 뺀다
+ * (예전엔 앞 반영을 되돌리고 새로 붙여 수업 블록 위 펜이 지워졌다). 장이 아직 반영 안 됐으면 그대로 둔다.
+ * 돌려주는 것 = 붙이지 못한 블록 ("1장 a08 10/30")
+ */
 export async function syncLectures(port: DataPort, subjectId: Id, wb: Workbench, chapter: string, sessions: LectureSession[], onStep: Step = () => {}): Promise<string[]> {
   const keys = wb.applied[chapter]?.keys;
   if (!keys) return [];
   const dates = Object.keys(wb.lectureNotes ?? {}).filter((d) => wb.lectureNotes![d]!.some((b) => b.chapter === chapter)).sort();
-  await undoLectureJobs(port, subjectId, chapter);
-  const skipped: string[] = [];
-  for (const date of dates) {
-    onStep(`${chapter} ${mmdd(date)} 수업 붙이는 중…`);
-    const snap = await port.getSnapshot(subjectId);
-    const { skippedKeys, ...plan } = buildLecturePlan({
-      subjectId, chapter, date, now: new Date().toISOString(), keys, blocks: snap.blocks,
-      notes: wb.lectureNotes![date]!.filter((b) => b.chapter === chapter),
-      lectureIds: sessions.filter((s) => s.date === date).map((s) => s.id),
-    });
-    skipped.push(...skippedKeys.map((k) => `${chapter} ${k} ${mmdd(date)}`));
-    if (plan.blocks.length) await port.applyPlan(plan);
-  }
-  return skipped;
+  onStep(`${chapter} 수업 블록 맞추는 중…`);
+  const snap = await port.getSnapshot(subjectId);
+  const lines = dates.flatMap((date) => wb.lectureNotes![date]!.filter((b) => b.chapter === chapter).map((b) => ({ ...b, date })));
+  const { skippedKeys, ...plan } = buildLectureMerge({
+    subjectId, chapter, now: new Date().toISOString(), keys, blocks: snap.blocks, revisions: snap.revisions, lines,
+    lectureIds: lectureIdsOf(sessions, dates), requestPrefix: lecturePrefix(chapter),
+  });
+  if (plan.blocks.length || plan.revisions.length || plan.blockUpdates?.length || plan.removeBlockIds?.length) await port.applyPlan(plan);
+  // 키가 없는 블록: 날짜마다 "장 키 날짜"
+  return dates.flatMap((date) => [...new Set(wb.lectureNotes![date]!.filter((b) => b.chapter === chapter && skippedKeys.includes(b.key)).map((b) => b.key))].map((k) => `${chapter} ${k} ${mmdd(date)}`));
 }
 
 const mmdd = (date: string) => date.slice(5).replace('-', '/');

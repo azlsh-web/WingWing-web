@@ -1,16 +1,52 @@
 /**
  * ④ 반영 — 서버 CLI(npm run workflow -- apply)와 같은 순서, 같은 결과 상태(사이트에서 한 것과 같게, cli-equals-site-action):
- *   쓰인 그림 확인(없으면 가공 자리로 잘라 올림) → 같은 장의 앞 반영 되돌리기 → 장 번호 자리 찾기 → buildPlan → apply_plan 한 번(자료·수업 기록 반영 시각 포함)
+ *   쓰인 그림 확인(없으면 가공 자리로 잘라 올림) → 이미 있는 장이면 그 위에 겹치기(buildMergePlan — 같은 키 = 같은 블록 id, 앞 반영을 되돌리지 않는다)
+ *   처음이면 장 번호 자리 찾기 → buildPlan → apply_plan 한 번(자료·수업 기록 반영 시각 포함)
  * 검사 오류가 하나라도 있으면 반영하지 않는다.
  */
-import { buildPlan, type WfParsed, type WfReport } from '../../../core';
+import { buildMergePlan, buildPlan, cutQuizzes, rootOf, type MergePart, type WfParsed, type WfReport } from '../../../core';
 import type { DataPort } from '../../../data/port';
-import type { Id, Material, SubjectSnapshot } from '../../../types/schema';
+import type { AIApplyJob, Id, Material, SubjectSnapshot } from '../../../types/schema';
 import { canvasBlob, cropBox, renderPage } from './pdfpages';
 import { requestPrefix, type ProcFigure, type Processed, type Workbench } from './workbench';
 
-/** 검사를 통과한 장 하나 (반영할 것) — files = 결과 파일 이름 → 글 */
-export type ChapterCheck = { chapter: string; got: string[]; files: Record<string, string>; lectures: string[]; report: WfReport; parsed: WfParsed; missing: string[] };
+/** 검사를 통과한 장 하나 (반영할 것) — files = 결과 파일 이름 → 글, parts = 이번에 다시 만든 종류(없으면 전부) */
+export type ChapterCheck = { chapter: string; got: string[]; files: Record<string, string>; lectures: string[]; report: WfReport; parsed: WfParsed; missing: string[]; parts?: MergePart[] };
+
+/**
+ * 이 장이 이미 사이트에 있으면 그 장의 최상위 노드 — 작업대가 기억한 키의 블록, 없으면 이 장의 앞 반영(wf:<장>:)이 만든 최상위 노드.
+ * 없으면 처음 반영.
+ */
+export function chapterRoot(snap: SubjectSnapshot, wb: Workbench, chapter: string, jobs: AIApplyJob[]): Id | undefined {
+  const blocks = new Map(snap.blocks.map((b) => [b.id, b]));
+  for (const id of Object.values(wb.applied[chapter]?.keys ?? {})) {
+    const root = rootOf(snap.nodes, blocks.get(id)?.nodeId);
+    if (root) return root;
+  }
+  const tops = new Set(snap.nodes.filter((n) => !n.parentId).map((n) => n.id));
+  for (const j of jobs) if (j.requestId.startsWith(requestPrefix(chapter)) && !j.undoneAt) {
+    const top = j.createdIds.nodes.find((id) => tops.has(id));
+    if (top) return top;
+  }
+  return undefined;
+}
+
+/** 다시 반영 미리보기: "항목 N개 빠짐(기록 달린 M개는 남김) · 문제 K개 숨김". 처음 반영이거나 빠지는 게 없으면 '' */
+export async function reapplyImpact(port: DataPort, snap: SubjectSnapshot, wb: Workbench, check: Pick<ChapterCheck, 'chapter' | 'parsed' | 'parts'>, jobs: AIApplyJob[]): Promise<string> {
+  const rootId = chapterRoot(snap, wb, check.chapter, jobs);
+  if (!rootId) return '';
+  const materialIds = Object.fromEntries(Object.values(wb.processed.materials).map((m) => [m.short, m.materialId]));
+  const plan = buildMergePlan({ parsed: check.parsed, snap, rootId, keys: wb.applied[check.chapter]?.keys, parts: check.parts ?? ['개념', '설명', '문제'], ctx: { subjectId: snap.subject.id, materialIds, requestId: 'preview', now: new Date().toISOString() } });
+  const { removedItems, removedNodes, replacedQuizzes } = plan.impact;
+  const kept = removedItems.length || removedNodes.length ? await port.keptOnReapply(snap.subject.id, removedItems, removedNodes) : { blocks: [], nodes: [] };
+  const hidden = new Set([...replacedQuizzes, ...cutQuizzes(snap, removedItems, removedNodes, kept)]);
+  const keptItems = removedItems.filter((id) => kept.blocks.includes(id)).length;
+  const parts = [
+    removedItems.length ? `항목 ${removedItems.length}개 빠짐${keptItems ? `(기록 달린 ${keptItems}개는 남김)` : ''}` : '',
+    hidden.size ? `문제 ${hidden.size}개 숨김` : '',
+  ].filter(Boolean);
+  return parts.join(' · ');
+}
 
 const FIG_USE = /!\[([^\]]*)\]\(fig:([^)\s]+)\)/g;
 
@@ -66,27 +102,24 @@ function chapterSlot(snap: SubjectSnapshot, label: string) {
   return { afterPosition: before?.position ?? null, beforePosition: after?.position ?? null };
 }
 
-export async function applyChapter(port: DataPort, wb: Workbench, check: ChapterCheck, materials: Material[], onStep: (s: string) => void, note = ''): Promise<Workbench> {
+export async function applyChapter(port: DataPort, wb: Workbench, check: ChapterCheck, materials: Material[], onStep: (s: string) => void, note = '', subjectId = materials[0]?.subjectId ?? ''): Promise<Workbench> {
   if (check.report.errors.length) throw new Error(`검사 오류 ${check.report.errors.length}개 — 반영하지 않아요`);
   const { chapter } = check;
-  const ch = wb.processed.chapters[chapter]!;
-  let snap = await port.getSnapshot(materials[0]?.subjectId ?? '');
-  const subjectId = snap.subject.id;
+  const ch = wb.processed.chapters[chapter] ?? { key: chapter, title: chapter, ranges: {}, make: true, lectures: [] };
+  let snap = await port.getSnapshot(subjectId);
   const processed = await ensureFigures(port, snap, wb.processed, usedFigures(check.files), materials, onStep);
 
-  // 같은 장의 앞 반영은 되돌린다 (요청 id = wf:<장>:<시각>)
+  // 이미 있는 장이면 앞 반영을 되돌리지 않고 그 위에 겹친다 (되돌리면 블록에 달린 펜·포스트잇·내 화면 글이 지워진다)
   const prefix = requestPrefix(chapter);
-  for (const j of await port.listApplyJobs(subjectId)) {
-    if (j.requestId.startsWith(prefix) && !j.undoneAt) { onStep(`앞 반영을 되돌리는 중…`); await port.undoApplyJob(j.id); }
-  }
   snap = await port.getSnapshot(subjectId);
+  const rootId = chapterRoot(snap, wb, chapter, await port.listApplyJobs(subjectId));
 
   const materialIds = Object.fromEntries(Object.values(processed.materials).map((m) => [m.short, m.materialId]));
   const now = new Date().toISOString();
-  const plan = buildPlan(check.parsed, {
-    subjectId, materialIds, ...chapterSlot(snap, check.parsed.chapters[0]?.label ?? chapter),
-    requestId: prefix + now, now, note: `${snap.subject.name} ${chapter} 🪄 반영${note ? ` — ${note}` : ''}`,
-  });
+  const base = { subjectId, materialIds, requestId: prefix + now, now, note: `${snap.subject.name} ${chapter} 🪄 ${rootId ? '다시 ' : ''}반영${note ? ` — ${note}` : ''}` };
+  const plan = rootId
+    ? buildMergePlan({ parsed: check.parsed, snap, rootId, keys: wb.applied[chapter]?.keys, parts: check.parts ?? ['개념', '설명', '문제'], ctx: base })
+    : buildPlan(check.parsed, { ...base, ...chapterSlot(snap, check.parsed.chapters[0]?.label ?? chapter) });
   const usedMats = [...Object.keys(ch.ranges).map((s) => materialIds[s]!), ...(ch.noteId ? [ch.noteId] : []), ...(ch.extraIds ?? [])].filter(Boolean);
   onStep('반영하는 중…');
   const job = await port.applyPlan({

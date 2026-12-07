@@ -315,3 +315,102 @@ test("과목 용량: 한도 기본 250MB, 사용량은 그 과목 폴더 파일�
     await db.exec(`reset role`);
   }
 });
+
+// ── 장 다시 반영 (20261208100000_reapply_keep_ids): 사이트·CLI와 같은 계획 함수(buildMergePlan)로 같은 장을 세 번 반영한다
+import { buildMergePlan, buildPlan, readResult, type WfConfig } from "../../src/core/workflow";
+import { snapshotFromRaw } from "../../src/data/http/snapshot";
+import { toRow } from "../../src/data/http/rows";
+import type { ApplyPlan } from "../../src/types/schema";
+
+const WF: WfConfig = { materials: { 교재: { from: 1, through: 20 } }, figures: [], lectureDates: [] };
+const OX = (key: string, q: string) => `Q ox | ${key}\n${q}\n- [ ] O | 아니에요\n- [x] X | 맞아요\n`;
+function planRows(plan: ApplyPlan) {
+  return {
+    job: toRow(plan.job), nodes: plan.nodes.map(toRow), summary_updates: [], blocks: plan.blocks.map(toRow), revisions: plan.revisions.map(toRow),
+    block_pointers: plan.blockPointers.map(toRow), quizzes: plan.quizzes.map(toRow), retire_quiz_ids: plan.retireQuizIds ?? [],
+    node_updates: (plan.nodeUpdates ?? []).map(toRow),
+    block_updates: (plan.blockUpdates ?? []).map((u) => ({ ...toRow(u), item_key: u.itemKey ?? null, note: u.note ?? null })),
+    remove_block_ids: plan.removeBlockIds ?? [], remove_node_ids: plan.removeNodeIds ?? [],
+  };
+}
+
+test("장 다시 반영: 같은 키 = 같은 블록·단원, 펜·포스트잇·내 화면 글·문제·풀이가 이어지고, 기록 달린 빠진 항목은 남고, 끊긴 문제는 0", async () => {
+  const G = "55555555-5555-5555-5555-555555555555"; // 기록을 남기는 친구
+  await db.exec(`insert into auth.users (id, email, raw_user_meta_data) values ('${G}', 'g@a.a', '{"name":"친구G"}')`);
+  await db.exec(`select set_config('request.jwt.claim.sub', '${U}', false)`);
+  const sid = (await db.query<{ id: string }>(`insert into public.subjects (owner_id, name) values ('${U}', '다시 반영') returning id`)).rows[0].id;
+  const ctx = (n: number) => ({ subjectId: sid, materialIds: { 교재: id(990) }, requestId: `wf:1장:${n}`, now: `2026-12-08T00:00:0${n}Z` });
+  const apply = async (plan: ApplyPlan) => (await db.query<{ j: { created_ids: Record<string, unknown> } }>(`select public.apply_plan($1::jsonb) as j`, [JSON.stringify(planRows(plan))])).rows[0].j;
+  const snap = async () => snapshotFromRaw((await db.query<{ s: Parameters<typeof snapshotFromRaw>[0] }>(`select public.get_snapshot($1) as s`, [sid])).rows[0].s);
+  const count = async (sql: string, args: unknown[] = []) => Number((await db.query<{ n: number }>(sql, args)).rows[0].n);
+
+  // 1) 처음 반영
+  const v1 = `# 1장 세포 {교재 1-20}\n## 1.1 세포의 종류\n▸ a1 {교재 2}\n원핵세포는 핵막이 없다.\n▸ a2 {교재 3}\n진핵세포는 핵막이 있다.\n## 1.2 세포막\n▸ b1 {교재 5}\n인지질 이중층\n`;
+  const q1 = OX("a1", "원핵세포는 핵막이 있다.") + OX("a2", "진핵세포는 핵막이 없다.") + OX("b1", "세포막은 한 겹이다.");
+  const p1 = buildPlan(readResult({ skeleton: v1, quizzes: q1 }, WF).parsed, { ...ctx(1), afterPosition: null });
+  const job1 = await apply(p1);
+  const [a1, a2, b1] = [p1.keyToBlockId.a1!, p1.keyToBlockId.a2!, p1.keyToBlockId.b1!];
+  const root = p1.nodes[0]!.id;
+  const unit11 = p1.nodes.find((n) => n.label === "1.1 세포의 종류")!.id;
+  const unit12 = p1.nodes.find((n) => n.label === "1.2 세포막")!.id;
+  const quizA2 = p1.quizzes.find((q) => q.blockIds![0] === a2)!.id;
+  assert.equal(await count(`select count(*)::int n from public.content_blocks where id = $1 and item_key = 'a1'`, [a1]), 1);
+
+  // 친구 G의 기록: a2 펜, b1 포스트잇, a1 내 화면 글, a2 문제 풀이
+  await db.exec(`
+    insert into public.text_marks (id, user_id, subject_id, block_id, quote, occurrence, style, color) values ('${id(991)}', '${G}', '${sid}', '${a2}', '핵막', 0, 'highlight', 'yellow');
+    insert into public.user_notes (user_id, subject_id, node_id, block_id, markdown) values ('${G}', '${sid}', '${unit12}', '${b1}', '두 겹!');
+    insert into public.user_text_edits (user_id, subject_id, block_id, text) values ('${G}', '${sid}', '${a1}', '내가 고친 글');
+    insert into public.quiz_attempts (user_id, quiz_id, selected_choice, is_correct, content_hash) values ('${G}', '${quizA2}', 1, true, 'h');
+  `);
+
+  // 2) 다시 반영: a1 글 고침, a2를 1.2로 옮김, 1.1 이름 바꿈, 새 항목 c1
+  const v2 = `# 1장 세포 {교재 1-20}\n## 1.1 세포의 종류와 구조\n▸ a1 {교재 2}\n원핵세포에는 핵막이 없다.\n## 1.2 세포막\n▸ a2 {교재 3}\n진핵세포는 핵막이 있다.\n▸ b1 {교재 5}\n인지질 이중층\n▸ c1 {교재 6}\n막단백질\n`;
+  const q2 = q1 + OX("c1", "막단백질은 없다.");
+  const p2 = buildMergePlan({ parsed: readResult({ skeleton: v2, quizzes: q2 }, WF).parsed, snap: await snap(), rootId: root, parts: ["개념", "설명", "문제"], ctx: ctx(2) });
+  const job2 = await apply(p2);
+  assert.equal(job2.created_ids.merged, true);
+  const s2 = await snap();
+  assert.deepEqual(s2.nodes.filter((n) => n.subjectId === sid).map((n) => n.id).sort(), [root, unit11, unit12].sort(), "단원은 새로 생기지 않는다");
+  assert.equal(s2.nodes.find((n) => n.id === unit11)!.label, "1.1 세포의 종류와 구조");
+  assert.equal(s2.blocks.find((b) => b.id === a2)!.nodeId, unit12, "a2는 같은 id로 옮겨진다");
+  assert.equal(s2.revisions[a1]!.markdown, "원핵세포에는 핵막이 없다.");
+  assert.equal(await count(`select count(*)::int n from public.text_marks where block_id = $1`, [a2]), 1, "펜 그대로");
+  assert.equal(await count(`select count(*)::int n from public.user_notes where block_id = $1`, [b1]), 1, "포스트잇 그대로");
+  assert.equal(await count(`select count(*)::int n from public.user_text_edits where block_id = $1`, [a1]), 1, "내 화면 글 그대로");
+  const qa2 = s2.quizzes.find((q) => q.id === quizA2)!;
+  assert.equal(qa2.retired, false, "같은 문제는 그대로 (풀이도 그대로)");
+  assert.equal(qa2.nodeId, unit12, "옮겨진 항목을 묻는 문제는 새 단원으로 다시 잇는다");
+  assert.deepEqual(qa2.coveredNodeIds, [unit12]);
+  const c1 = p2.keyToBlockId.c1!;
+  // 친구가 c1에 낸 문제 (c1엔 기록 없음 → 다음 반영에서 c1이 빠지면 숨겨져야 한다)
+  await db.exec(`insert into public.quizzes (id, subject_id, node_id, format, source, question, choices, answer_index, content_hash, author_id, block_ids)
+    values ('${id(992)}', '${sid}', '${unit12}', 'ox', 'ai', '친구 문제', '[]', 0, 'hf', '${G}', array['${c1}']::uuid[])`);
+
+  // 3) 다시 반영: 1.1의 a1만 남김 → a2(펜)·b1(포스트잇)은 남고, c1(기록 없음)만 지워진다
+  const v3 = `# 1장 세포 {교재 1-20}\n## 1.1 세포의 종류와 구조\n▸ a1 {교재 2}\n원핵세포에는 핵막이 없다.\n`;
+  const p3 = buildMergePlan({ parsed: readResult({ skeleton: v3, quizzes: OX("a1", "원핵세포는 핵막이 있다.") }, WF).parsed, snap: await snap(), rootId: root, parts: ["개념", "설명", "문제"], ctx: ctx(3) });
+  assert.deepEqual([...p3.impact.removedItems].sort(), [a2, b1, c1].sort());
+  const kept = (await db.query<{ k: { blocks: string[]; nodes: string[] } }>(`select public.kept_on_reapply($1, $2::uuid[], $3::uuid[]) as k`, [sid, p3.removeBlockIds, p3.removeNodeIds])).rows[0].k;
+  assert.deepEqual([...kept.blocks].sort(), [a2, b1].sort(), "미리보기: 기록 달린 블록");
+  const job3 = await apply(p3);
+  assert.deepEqual([...(job3.created_ids.kept as { blocks: string[] }).blocks].sort(), [a2, b1].sort());
+  assert.deepEqual((job3.created_ids.kept as { nodes: string[] }).nodes, [unit12], "남긴 블록이 든 단원도 남는다");
+  assert.equal(await count(`select count(*)::int n from public.content_blocks where id = any($1::uuid[])`, [[a2, b1]]), 2);
+  assert.equal(await count(`select count(*)::int n from public.content_blocks where id = $1`, [c1]), 0, "기록 없는 빠진 항목은 지운다");
+  assert.equal(await count(`select count(*)::int n from public.quizzes where id = $1 and retired`, [id(992)]), 1, "지운 항목을 묻는 친구 문제는 숨긴다");
+  assert.equal(await count(`select count(*)::int n from public.quiz_attempts where quiz_id = $1`, [quizA2]), 1, "풀이 기록은 남는다");
+  assert.equal(await count(`select count(*)::int n from public.text_marks where subject_id = $1`, [sid]), 1);
+  assert.equal(await count(`select count(*)::int n from public.user_notes where subject_id = $1`, [sid]), 1);
+
+  // 지킴이: 살아 있는 문제 중 사라진 단원·항목을 가리키는 것 0
+  assert.equal(await count(`select count(*)::int n from public.quizzes q where not q.retired and (
+    not exists (select 1 from public.nodes n where n.id = q.node_id)
+    or exists (select 1 from unnest(q.block_ids) x where not exists (select 1 from public.content_blocks b where b.id = x)))`), 0, "끊긴 문제 0");
+
+  // 되돌리기: 다시 반영한 기록은 안 되고, 처음 반영도 기록이 달려 있으면 안 된다 (펜·포스트잇이 몰래 지워지지 않게)
+  const jobId = async (rid: string) => (await db.query<{ id: string }>(`select id from public.ai_apply_jobs where request_id = $1`, [rid])).rows[0].id;
+  await assert.rejects(db.query(`select public.undo_apply_job($1)`, [await jobId("wf:1장:3")]), /되돌릴 수 없어요/);
+  await assert.rejects(db.query(`select public.undo_apply_job($1)`, [await jobId("wf:1장:1")]), /되돌릴 수 없어요/);
+  assert.ok(job1 && job2);
+});
