@@ -346,7 +346,28 @@ describe('questionPicker 순환·셔플 출제 & useBattleEngine 상태 머신',
     expect(getRecentQuestionIds(battleKey)).toEqual([]);
   });
 
-  it('회피(0)·오답(-2)·정답(+1/+2) 모두 해설을 읽고 Space로 수동 넘김한 뒤 승리한다', () => {
+  it('힌트를 반복해서 봐도 같은 문제로 돌아가고 대기열·체력·콤보를 유지한다', () => {
+    const initial = createInitialBattleState({ ...sampleConfig, questions: pool, roundSize: 3 });
+    const [first, second] = initial.queue;
+    const hint = submitOxAnswer(initial, 0);
+
+    expect(hint.feedback?.question).toBe(first!.question);
+    expect(hint.feedback?.willRequeue).toBe(false);
+    const retry = advanceAfterFeedback(hint);
+    const secondRetry = advanceAfterFeedback(submitOxAnswer(retry, 0));
+
+    expect(secondRetry.stage).toBe('question');
+    expect(secondRetry.queue).toBe(initial.queue);
+    expect(secondRetry.bossHp).toBe(initial.bossHp);
+    expect(secondRetry.combo).toBe(initial.combo);
+    expect(secondRetry.reviewNotes[first!.question.id]?.tags).toEqual(['모르겠음']);
+
+    const hit = submitOxAnswer(secondRetry, first!.question.answer ? 2 : -2);
+    expect(hit.feedback?.question).toBe(first!.question);
+    expect(advanceAfterFeedback(hit).queue[0]).toBe(second);
+  });
+
+  it('힌트(0)·오답(-2)·정답(+1/+2) 피드백을 수동으로 닫은 뒤 승리한다', () => {
     let s = createInitialBattleState(sampleConfig);
     s = submitOxAnswer(s, 0);
     expect(s.feedback?.kind).toBe('dodge');

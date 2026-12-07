@@ -4,7 +4,7 @@
  * - 상단 목차명(config.title)과 보스 이름을 중복 노출하지 않는다.
  * - 바닥 양끝(X 끝 / O 끝)에 황금빛 크리티컬 구역(색상 + ⚡ 아이콘)이 시각적으로 드러나고,
  *   양끝으로 이동하면 아메바가 황금빛으로 충전되며 머리 위 키가 [⚡ Space]로 빛난다.
- *   (양끝 정답 = -100 CRITICAL 1방 격파 + 콤보 / 안쪽 정답 = -50 일반 적중 / 가운데 = 힌트)
+ *   정답일 때 깎일 범위는 체력바에서 미리 확인할 수 있다.
  */
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, Crown, Gift, Lightbulb, RotateCcw, Swords, Zap } from 'lucide-react';
@@ -13,7 +13,7 @@ import { playHintSfx, playHitSfx, playVictorySfx, playWrongSfx } from './battleS
 import type { BiomeMotif } from './mapLayout';
 import { EncounterBackdrop } from './SceneBackdrop';
 import type { BattleSessionConfig, ConfidenceZone } from './types';
-import { useBattleEngine } from './useBattleEngine';
+import { getOxDamage, useBattleEngine } from './useBattleEngine';
 import './BossBattle.css';
 
 const GROUND_SPEED = 58;
@@ -48,7 +48,8 @@ export function BossBattleView({
   const targetXRef = useRef<number | null>(null);
   const keysRef = useRef({ left: false, right: false });
 
-  const currentQ = state.queue[0]?.question;
+  const currentItem = state.queue[0];
+  const currentQ = currentItem?.question;
   const roundKey = `${state.stage}:${currentQ?.id ?? ''}:${state.totalAttempts}`;
   const [posState, setPosState] = useState({ roundKey, x: 50 });
   const posX = posState.roundKey === roundKey ? posState.x : 50;
@@ -57,8 +58,8 @@ export function BossBattleView({
   const isMoving = state.stage === 'question' && moving;
 
   // 2단 잔상 HP 바 (피격 직후 잠깐 멈췄다가 부드럽게 깎임)
-  const hpPct = Math.round((state.bossHp / state.bossMaxHp) * 100);
-  const [trailHpPct, setTrailHpPct] = useState(100);
+  const hpPct = (state.bossHp / state.bossMaxHp) * 100;
+  const [trailHpPct, setTrailHpPct] = useState(hpPct);
   useEffect(() => {
     const t = window.setTimeout(() => setTrailHpPct(hpPct), 210);
     return () => window.clearTimeout(t);
@@ -71,6 +72,10 @@ export function BossBattleView({
   const fever = state.combo >= 3;
   const zone = posToZone(posX);
   const isCritArmed = zone === -2 || zone === 2;
+  const previewDamage = state.stage === 'question' && currentItem && zone !== 0
+    ? getOxDamage(currentItem, isCritArmed)
+    : 0;
+  const previewPct = (previewDamage / state.bossMaxHp) * 100;
 
   useEffect(() => {
     if (state.stage === 'question') {
@@ -311,26 +316,39 @@ export function BossBattleView({
                 <span className="fb-bubble-tail" aria-hidden />
               </div>
 
-              {/* 보스 HP & 타격 데미지 팝업 */}
+              {/* 보스 체력바 및 타격 연출 */}
               <div className="fb-boss-core">
                 {state.stage === 'feedback' && state.feedback && isBossHit && (
                   <div
-                    className={`fb-overhead-pop${isCritHit ? ' is-crit' : ''}${fbKind === 'hit-fever' ? ' is-fever' : ''}`}
+                    className="fb-overhead-pop"
                     key={state.totalAttempts}
                   >
                     {isCritHit && <span className="fb-overhead-crit"><Zap size={15} aria-hidden /> CRITICAL!</span>}
                     {state.feedback.comboAfter >= 2 && (
                       <span className="fb-overhead-combo">{state.feedback.comboAfter} COMBO</span>
                     )}
-                    <span className="fb-overhead-dmg">-{state.feedback.damage}</span>
                     <span className="fb-overhead-xp">+{fbKind === 'hit-fever' ? 50 : isCritHit ? 30 : 15} XP</span>
                   </div>
                 )}
 
                 <div className="fb-boss-head-hud">
-                  <div className="fb-overhead-hp">
+                  <div
+                    className="fb-overhead-hp"
+                    role="meter"
+                    aria-label="보스 체력"
+                    aria-valuemin={0}
+                    aria-valuemax={state.bossMaxHp}
+                    aria-valuenow={state.bossHp}
+                    style={{ '--fb-hp-segments': Math.max(1, state.roundQuestionIds.length) } as CSSProperties}
+                  >
                     <div className="fb-overhead-hp-trail" style={{ width: `${trailHpPct}%` }} />
                     <div className="fb-overhead-hp-fill" style={{ width: `${hpPct}%` }} />
+                    {previewPct > 0 && (
+                      <div
+                        className="fb-overhead-hp-preview"
+                        style={{ left: `${hpPct - previewPct}%`, width: `${previewPct}%` }}
+                      />
+                    )}
                   </div>
                 </div>
 
@@ -390,10 +408,10 @@ export function BossBattleView({
                 >
                   {/* 양끝 크리티컬 구역: 글자 없이 황금빛 색과 번개 아이콘으로만 구분 */}
                   <div className={`fb-crit-edge is-left${zone === -2 ? ' is-armed' : ''}`} aria-hidden>
-                    <span className="fb-crit-badge"><Zap size={15} fill="currentColor" strokeWidth={2.2} /></span>
+                    <Zap className="fb-crit-icon" size={20} fill="currentColor" />
                   </div>
                   <div className={`fb-crit-edge is-right${zone === 2 ? ' is-armed' : ''}`} aria-hidden>
-                    <span className="fb-crit-badge"><Zap size={15} fill="currentColor" strokeWidth={2.2} /></span>
+                    <Zap className="fb-crit-icon" size={20} fill="currentColor" />
                   </div>
 
                   {/* 바닥에 새겨진 3개 발광 룬 표식 */}
@@ -405,9 +423,7 @@ export function BossBattleView({
                     <div className={`fb-rune is-mid${zone === 0 ? ' is-lit' : ''}`}>
                       <span className="fb-rune-glow" />
                       <span className="fb-rune-glyph fb-rune-hint">
-                        <span className="fb-hint-orb">
-                          <Lightbulb size={20} strokeWidth={2.3} />
-                        </span>
+                        <Lightbulb className="fb-hint-icon" size={24} strokeWidth={2.3} />
                         <span className="fb-rune-hint-label">힌트</span>
                       </span>
                     </div>
@@ -496,7 +512,7 @@ export function BossBattleView({
                   </div>
                 </div>
 
-                {/* 답을 고르면 OX 바닥을 덮는 해설 패널 — Space로 다음 문제로 이동 */}
+                {/* 힌트나 해설을 읽는 동안 OX 바닥을 덮는다. */}
                 {state.stage === 'feedback' && state.feedback && (
                   <div
                     className={`fb-explain-overlay${bubbleToneClass}`}
@@ -522,7 +538,7 @@ export function BossBattleView({
                           정답 {state.feedback.question.answer ? 'O' : 'X'}
                         </span>
                       )}
-                      {(fbKind === 'hit-half' || isDodge) && (
+                      {fbKind === 'hit-half' && state.feedback.willRequeue && (
                         <span className="fb-explain-subtag">다시 출제됨</span>
                       )}
                       {isCritHit && state.feedback.comboAfter >= 2 && (
@@ -535,7 +551,7 @@ export function BossBattleView({
                         {isDodge ? state.feedback.bossLine : state.feedback.question.explanation}
                       </p>
                       <button type="button" className="fb-primary-btn fb-explain-next" onClick={next}>
-                        {state.queue.length === 0 ? '결과 보기' : '다음 문제'} <kbd className="fb-kbd">Space</kbd> <ArrowRight size={15} aria-hidden />
+                        {isDodge ? '문제로 돌아가기' : state.queue.length === 0 ? '결과 보기' : '다음 문제'} <kbd className="fb-kbd">Space</kbd> <ArrowRight size={15} aria-hidden />
                       </button>
                     </div>
                   </div>
