@@ -18,10 +18,18 @@ import { FocusBar, type Place } from './FocusBar';
 import { FocusDock } from './FocusDock';
 import { FocusCard, QuizButton } from './FocusCard';
 import { QuizPanel } from './QuizPanel';
+import { IrisCurtain } from './IrisCurtain';
+import { useIrisTransition } from './useIrisTransition';
 import { canonicalNodeId, resolveChapterBossBattle, resolveNodeBattle } from './battle/adapter';
 import { BossBattleView } from './battle/BossBattleView';
 import { MapleFocusMap } from './battle/MapleFocusMap';
-import { loadBattleProgress, saveBattleClear, saveNodeStudied } from './battle/storage';
+import {
+  loadBattleProgress,
+  loadLastPlayedChapter,
+  saveBattleClear,
+  saveLastPlayedChapter,
+  saveNodeStudied,
+} from './battle/storage';
 import type { BattleSessionConfig } from './battle/types';
 import type { FocusNode } from './types';
 import './focus.css';
@@ -112,15 +120,27 @@ export default function FocusMode({ snap, tree, units, urls, activeUnitId, comma
   const [battleProgress, setBattleProgress] = useState(() => loadBattleProgress());
   const [activeBattle, setActiveBattle] = useState<BattleSessionConfig | null>(null);
   const clearedSet = useMemo(() => new Set(battleProgress.clearedKeys), [battleProgress.clearedKeys]);
-  // 게임기 버튼으로 진입 시 전용 챕터가 있으면 곧바로 탑뷰 탐험 맵을 띄운다
+  // 게임기 버튼으로 진입 시 전용 챕터가 있으면 곧바로 탑뷰 탐험 맵을 띄운다 (마지막으로 머물던 챕터 우선 복원)
   const [mapleChapterId, setMapleChapterId] = useState<Id | null>(() => {
     if (talks.size === 0) return null;
+    const savedChapter = loadLastPlayedChapter(activeUnitId);
+    if (savedChapter !== null) {
+      for (const [id, ch] of talks.entries()) {
+        if (ch.chapter === savedChapter) return id;
+      }
+    }
     if (activeUnitId) {
       const hit = built.find((b) => b.unit.node.id === activeUnitId)?.chapter?.id;
       if (hit && talks.has(hit)) return hit;
     }
     return [...talks.keys()][0] ?? null;
   });
+  const { phase: mapIris, runTransition: runMapIris } = useIrisTransition();
+  useEffect(() => {
+    if (!mapleChapterId) return;
+    const ch = talks.get(mapleChapterId);
+    if (ch) saveLastPlayedChapter(ch.chapter, activeUnitId);
+  }, [mapleChapterId, talks, activeUnitId]);
   const handleStudyNode = useCallback((nodeId: string) => {
     setBattleProgress(saveNodeStudied(nodeId));
   }, []);
@@ -436,7 +456,7 @@ export default function FocusMode({ snap, tree, units, urls, activeUnitId, comma
                 const currentChId = here?.place.id;
                 const fallbackChId = [...talks.keys()][0];
                 const target = currentChId && talks.has(currentChId) ? currentChId : fallbackChId;
-                if (target) { setDrawer(null); setMapleChapterId(target); }
+                if (target) runMapIris(() => { setDrawer(null); setMapleChapterId(target); }, { ignoreWhileBusy: true });
               }}
             >
               <Gamepad2 size={15} aria-hidden /> 탑뷰 탐험 맵
@@ -485,12 +505,12 @@ export default function FocusMode({ snap, tree, units, urls, activeUnitId, comma
               quizMap={quizMap}
               progress={battleProgress}
               chapters={allMapleChapters}
-              onSwitchChapter={(id) => setMapleChapterId(id)}
+              onSwitchChapter={(id) => runMapIris(() => setMapleChapterId(id), { ignoreWhileBusy: true })}
               onStudyNode={handleStudyNode}
               onVictory={handleBattleVictory}
               onClose={() => {
-                setMapleChapterId(null);
-                onExit?.();
+                if (onExit) onExit();
+                else runMapIris(() => setMapleChapterId(null), { ignoreWhileBusy: true });
               }}
             />
           );
@@ -503,6 +523,7 @@ export default function FocusMode({ snap, tree, units, urls, activeUnitId, comma
             onClose={() => setActiveBattle(null)}
           />
         )}
+        <IrisCurtain phase={mapIris} zIndex={130} />
       </section>
     </FocusHideContext.Provider>
   );

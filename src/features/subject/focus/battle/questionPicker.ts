@@ -37,7 +37,9 @@ function saveHistoryMap(map: Record<string, string[]>): void {
 export function getRecentQuestionIds(battleKey: string): string[] {
   const mem = memoryHistory.get(battleKey);
   if (mem) return mem;
-  return loadHistoryMap()[battleKey] ?? [];
+  const disk = loadHistoryMap()[battleKey] ?? [];
+  memoryHistory.set(battleKey, disk);
+  return disk;
 }
 
 export function recordAskedQuestionIds(battleKey: string, askedIds: readonly string[], poolSize: number): void {
@@ -95,6 +97,14 @@ function softenAnswerRuns(items: BattleQuestion[]): BattleQuestion[] {
   return arr;
 }
 
+function conceptKeyOf(question: BattleQuestion): string {
+  return question.conceptKey ? `concept:${question.nodeId}:${question.conceptKey}` : `question:${question.id}`;
+}
+
+export function countDistinctConcepts(questions: readonly BattleQuestion[]): number {
+  return new Set(questions.map(conceptKeyOf)).size;
+}
+
 export interface PickRoundOptions {
   battleKey?: string;
   roundSize?: number;
@@ -127,17 +137,17 @@ export function pickRotatedRound(
   // 세부 개념별로 버킷을 만들어 라운드로빈으로 다양한 개념을 우선 커버한다
   const buckets = new Map<string, BattleQuestion[]>();
   for (const q of orderedCandidates) {
-    const key = q.conceptKey ? `${q.nodeId}:${q.conceptKey}` : q.nodeId;
+    const key = conceptKeyOf(q);
     const list = buckets.get(key) ?? [];
     list.push(q);
     buckets.set(key, list);
   }
   const bucketKeys = shuffleArray([...buckets.keys()], rng);
 
-  // 목표 O 개수: 풀에 O/X가 둘 다 있고 targetSize >= 2이면 최소 1개씩 보장하되 매번 살짝 변동
+  // 목표 O 개수: 풀에 O/X가 둘 다 있고 3문항 이상이면 최소 1/3씩 보장 (2문항 이하는 정답 예측 방지를 위해 자유 추출)
   const hasTrueInPool = pool.some((q) => q.answer === true);
   const hasFalseInPool = pool.some((q) => q.answer === false);
-  const needBalance = hasTrueInPool && hasFalseInPool && targetSize >= 2;
+  const needBalance = hasTrueInPool && hasFalseInPool && targetSize >= 3;
   const minEach = needBalance ? Math.max(1, Math.floor(targetSize / 3)) : 0;
   const maxEach = needBalance ? targetSize - minEach : targetSize;
 
@@ -146,19 +156,21 @@ export function pickRotatedRound(
   let trueCount = 0;
   let falseCount = 0;
 
-  const canTakePolarity = (ans: boolean, strict: boolean): boolean => {
-    if (!needBalance || !strict) return true;
+  const canTakePolarity = (ans: boolean): boolean => {
+    if (!needBalance) return true;
     return ans ? trueCount < maxEach : falseCount < maxEach;
   };
 
-  // 1차: 개념 버킷을 돌며 미출제·극성 균형 우선 선택
+  // 개념마다 한 문항을 먼저 골라 O/X 균형 때문에 빠지는 개념이 없게 한다.
   let progressed = true;
   while (picked.length < targetSize && progressed) {
     progressed = false;
     for (const bk of bucketKeys) {
       if (picked.length >= targetSize) break;
       const list = buckets.get(bk)!;
-      const idx = list.findIndex((q) => !pickedIds.has(q.id) && canTakePolarity(q.answer, true));
+      const available = (q: BattleQuestion) => !pickedIds.has(q.id);
+      const preferred = list.findIndex((q) => available(q) && canTakePolarity(q.answer));
+      const idx = preferred >= 0 ? preferred : list.findIndex(available);
       if (idx !== -1) {
         const [chosen] = list.splice(idx, 1);
         if (chosen) {
@@ -172,27 +184,15 @@ export function pickRotatedRound(
     }
   }
 
-  // 2차: 부족한 칸이 있으면 극성 제약을 완화해 채운다
-  if (picked.length < targetSize) {
-    for (const q of orderedCandidates) {
-      if (picked.length >= targetSize) break;
-      if (pickedIds.has(q.id)) continue;
-      picked.push(q);
-      pickedIds.add(q.id);
-      if (q.answer) trueCount += 1;
-      else falseCount += 1;
-    }
-  }
-
-  // 극성이 한쪽으로만 쏠렸다면(예: 100% O 또는 100% X) 마지막 1개를 반대 극성 후보로 교체
+  // 한쪽으로 몰리면 이미 출제한 개념의 반대 정답으로만 교체한다.
   if (needBalance && (trueCount === 0 || falseCount === 0)) {
     const wanted = trueCount === 0;
-    const replacement = orderedCandidates.find((q) => !pickedIds.has(q.id) && q.answer === wanted);
-    if (replacement && picked.length > 0) {
-      const dropped = picked.pop()!;
-      pickedIds.delete(dropped.id);
-      picked.push(replacement);
-      pickedIds.add(replacement.id);
+    for (const candidate of orderedCandidates) {
+      if (candidate.answer !== wanted || pickedIds.has(candidate.id)) continue;
+      const index = picked.findIndex((q) => conceptKeyOf(q) === conceptKeyOf(candidate));
+      if (index < 0) continue;
+      picked[index] = candidate;
+      break;
     }
   }
 

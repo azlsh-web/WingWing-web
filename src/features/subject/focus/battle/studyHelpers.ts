@@ -17,6 +17,24 @@ function cleanText(text: string): string {
 
 const CIRCLED = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧'];
 
+export interface ConceptStepMeta {
+  label: string;
+  isTrap: boolean;
+}
+
+/** 개념 보기 하단 스테퍼의 접근성 이름표·함정 여부 계산 */
+export function getConceptStepMetas(board: MapBoard, totalSteps: number): ConceptStepMeta[] {
+  const items = board.node.items ?? [];
+  const hasTrap = (board.node.traps?.length ?? 0) > 0;
+  return Array.from({ length: totalSteps }, (_, idx) => {
+    if (idx >= items.length && hasTrap) {
+      return { label: '시험 함정', isTrap: true };
+    }
+    const raw = items[idx]?.text;
+    return { label: raw ? cleanText(raw) : `${idx + 1}단계`, isTrap: false };
+  });
+}
+
 export interface DetailedStepExplanation {
   stepBadge: string;
   isTrapStep: boolean;

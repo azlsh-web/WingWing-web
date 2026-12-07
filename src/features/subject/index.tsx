@@ -23,6 +23,8 @@ import { SubjectViewContext, loadShowNotes, loadShowSources, loadTextScale, load
 import { SettingsButton, SettingsPanel } from './notes/PetMenu';
 import { getBgm, setBgm, setSoundSet } from './sound/audio';
 import { FocusRailButton, Rail } from './Rail';
+import { IrisCurtain } from './focus/IrisCurtain';
+import { useIrisTransition } from './focus/useIrisTransition';
 import { Cello } from './cello/Cello';
 import { loadCelloColor, saveCelloColor, type CelloColor } from './cello/celloFilm';
 import './subject.css';
@@ -84,6 +86,10 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const [focus, setFocus] = useState(false);
   const [focusUnitId, setFocusUnitId] = useState<Id | null>(null);
   const [focusCmd, setFocusCmd] = useState<{ id: Id | null; nonce: number }>({ id: null, nonce: 0 });
+  const { phase: gameIris, runTransition: runGameIris } = useIrisTransition();
+  const exitFocus = useCallback(() => {
+    runGameIris(() => setFocus(false), { ignoreWhileBusy: true });
+  }, [runGameIris]);
   const [cello, setCello] = useState(false);
   const [celloColor, setCelloColor] = useState(() => loadCelloColor(target.subjectId));
   const endCello = () => setCello(false);
@@ -415,10 +421,18 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   };
   const toggleFocus = () => {
     setPanel(null);
-    if (focus) { setFocus(false); return; }
-    stopListen(); endCello(); leave();
-    if (workbookReview) backToWorkbook();
-    setFocus(true);
+    if (focus) {
+      exitFocus();
+      return;
+    }
+    runGameIris(
+      () => {
+        stopListen(); endCello(); leave();
+        if (workbookReview) backToWorkbook();
+        setFocus(true);
+      },
+      { prepare: () => import('./focus/FocusMode'), ignoreWhileBusy: true },
+    );
   };
   const focusButton = <FocusRailButton on={focus} disabled={tree.length === 0} onToggle={toggleFocus} />;
   // 필터: 문제집 칸 오른쪽 아래. 누르면 듣기처럼 그 자리 위로 카드가 열린다 (사용자 2026-12-02)
@@ -539,7 +553,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
         </section>}
         {focus && <Suspense fallback={<FocusSkeleton />}>
           <FocusMode snap={snap} tree={scopeTree} units={readUnits} urls={urls} activeUnitId={locationUnitId ?? activeUnit?.id ?? null} command={focusCmd} celloColor={celloColor}
-            tocOpen={tocShown} onToc={() => setPanel(tocShown ? null : 'toc')} onPlace={setFocusUnitId} onExit={() => setFocus(false)} />
+            tocOpen={tocShown} onToc={() => setPanel(tocShown ? null : 'toc')} onPlace={setFocusUnitId} onExit={exitFocus} />
         </Suspense>}
         {/* 집중모드 목차는 마인드맵 위를 덮는다. 바깥을 누르면 닫힌다 */}
         {focus && tocShown && <div className="fm-toc-backdrop" aria-hidden />}
@@ -569,6 +583,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
 
       {/* ⚙ 설정: PC는 왼쪽 줄 옆. 폰 설정은 목차 판 맨 위 줄 아래(위 toc의 cover) */}
       {settingsOpen && !phone && <div className="set-float">{settingsPanel}</div>}
+      <IrisCurtain phase={gameIris} zIndex={140} />
     </div>
     </MathContext.Provider>
     </SubjectViewContext.Provider>

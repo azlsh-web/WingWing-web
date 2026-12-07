@@ -18,8 +18,15 @@ import {
   isWalkable,
   type UnitInput,
 } from './mapLayout';
-import { getRecentQuestionIds, pickRotatedRound, resetQuestionHistory } from './questionPicker';
-import { buildDetailedStepExplanation, buildMobReminder, buildSignSummary } from './studyHelpers';
+import { countDistinctConcepts, pickRotatedRound, resetQuestionHistory } from './questionPicker';
+import {
+  clearPlayerPositions,
+  loadLastPlayedChapter,
+  loadPlayerPosition,
+  saveLastPlayedChapter,
+  savePlayerPosition,
+} from './storage';
+import { buildDetailedStepExplanation, buildMobReminder, buildSignSummary, getConceptStepMetas } from './studyHelpers';
 import { advanceAfterFeedback, createInitialBattleState, submitOxAnswer } from './useBattleEngine';
 import type { BattleQuestion, BattleSessionConfig } from './types';
 
@@ -232,12 +239,13 @@ describe('전 챕터(7·8·9·12·13장) 길목 복수 몹 배치 및 보행 가
       }
       expect(findWalkPath(world, world.spawnX, world.spawnY, 0, 0)).toEqual([]);
 
-      // 비주얼 노벨 스텝 해설(~하다 체) + 몹 인카운터 반말 + 게시판 요약
+      // 비주얼 노벨 스텝 해설(~하다 체) + 스테퍼 메타 + 몹 인카운터 반말 + 게시판 요약
       const pack = CHAPTER_BATTLE_PACKS[String(num)];
+      const firstSteps = Math.max(1, stepCount(firstBoard.node));
       const detailed = buildDetailedStepExplanation(
         firstBoard,
         0,
-        Math.max(1, stepCount(firstBoard.node)),
+        firstSteps,
         pack?.nodeBosses[firstBoard.nodeId],
       );
       expect(detailed.lead.length).toBeGreaterThan(10);
@@ -245,14 +253,22 @@ describe('전 챕터(7·8·9·12·13장) 길목 복수 몹 배치 및 보행 가
       expect(HADA_ENDING_PATTERN.test(detailed.lead.trim())).toBe(true);
       expect(detailed.detail).toBe('');
 
+      const stepMetas = getConceptStepMetas(firstBoard, firstSteps);
+      expect(stepMetas.length).toBe(firstSteps);
+      expect(stepMetas.every((m) => m.label.length > 0)).toBe(true);
+      if ((firstBoard.node.traps?.length ?? 0) > 0) {
+        expect(stepMetas.at(-1)).toEqual({ label: '시험 함정', isTrap: true });
+      }
+
       const reminder = buildMobReminder(firstBoard, pack?.nodeBosses[firstBoard.nodeId], false, world.mobs[0]);
       expect(POLITE_ENDING_PATTERN.test(reminder.headline)).toBe(false);
       expect(POLITE_ENDING_PATTERN.test(reminder.inviteLine)).toBe(false);
       expect(buildSignSummary(firstBoard, pack?.nodeBosses[firstBoard.nodeId]).title.length).toBeGreaterThan(0);
 
-      // 챕터 결전 제목 중복 방지
+      // 챕터 결전 제목 중복 방지 + 전 범위 개념 수 전체 출제 검증
       const finalCfg = resolveChapterBossBattle(num, `${num}장 ${data.title}`, []);
       expect(finalCfg?.title).toBe(`${num}장 ${data.title}`);
+      expect(finalCfg?.roundSize).toBe(pack!.chapterBoss.questions.length);
 
       for (const b of world.boards) {
         expect(isWalkable(world, b.x, b.y), `${b.nodeId} center must be walkable`).toBe(true);
@@ -261,6 +277,8 @@ describe('전 챕터(7·8·9·12·13장) 길목 복수 몹 배치 및 보행 가
         const cfg = resolveNodeBattle(b.node, num, []);
         expect(cfg, `resolveNodeBattle failed for prefixed ${b.rawNodeId}`).not.toBeNull();
         expect(cfg!.battleKey).toBe(`node:${b.nodeId}`);
+        // 노드 배틀 문제 수는 해당 노드의 모든 세부 개념(conceptKey)을 빠짐없이 복습할 수 있어야 한다
+        expect(cfg!.roundSize).toBeGreaterThanOrEqual(countDistinctConcepts(cfg!.questions));
       }
 
       // 무방향 그래프 연결성
@@ -320,6 +338,20 @@ describe('questionPicker 순환·셔플 출제 & useBattleEngine 상태 머신',
     expect(r2.some((q) => q.answer === true) && r2.some((q) => q.answer === false)).toBe(true);
   });
 
+  it('한쪽 정답이 많은 풀에서도 모든 개념을 한 문항 이상 출제한다', () => {
+    const questions = [
+      { ...pool[0]!, conceptKey: 'a', answer: true },
+      { ...pool[1]!, conceptKey: 'a', answer: false },
+      { ...pool[2]!, conceptKey: 'b', answer: true },
+      { ...pool[3]!, conceptKey: 'c', answer: true },
+      { ...pool[4]!, conceptKey: 'd', answer: true },
+    ];
+
+    const round = pickRotatedRound(questions, { roundSize: 4, rng: () => 0.99 });
+    expect(round.map((q) => q.conceptKey).sort()).toEqual(['a', 'b', 'c', 'd']);
+    expect(round.some((q) => !q.answer)).toBe(true);
+  });
+
   const sampleConfig: BattleSessionConfig = {
     battleKey: 'node:test',
     kind: 'sub-boss',
@@ -334,45 +366,110 @@ describe('questionPicker 순환·셔플 출제 & useBattleEngine 상태 머신',
     questions: [pool[0]!],
   };
 
-  it('렌더링 중 라운드가 다시 만들어져도 출제 기록을 앞당기지 않는다', () => {
-    const battleKey = 'test:unopened-round';
-    const config = { ...sampleConfig, battleKey, questions: pool, roundSize: 4 };
-    resetQuestionHistory(battleKey);
+  it('크리티컬(±2)로 맞힐 때만 보스 HP가 1칸씩 깎이고, 일반 정답(±1)·힌트(0)·오답은 HP 유지 후 같은 개념의 다른 질문으로 재출제된다', () => {
+    const multiConceptConfig: BattleSessionConfig = {
+      ...sampleConfig,
+      questions: pool,
+      roundSize: 2, // a01, a02 각 1칸씩 (총 2칸)
+    };
+    let s = createInitialBattleState(multiConceptConfig, { rng: () => 0.25 });
+    expect(s.totalSegments).toBe(2);
+    expect(s.queue.length).toBe(2);
+    expect(s.bossHp).toBe(200);
+    expect(s.bossMaxHp).toBe(200);
+    // 두 개념(a01, a02)이 모두 초기 라운드에 포함되어야 한다
+    expect(new Set(s.queue.map((it) => it.question.conceptKey))).toEqual(new Set(['a01', 'a02']));
 
-    const round = createInitialBattleState(config);
-    createInitialBattleState(config);
-
-    expect(round.roundQuestionIds).toEqual(round.queue.map(({ question }) => question.id));
-    expect(getRecentQuestionIds(battleKey)).toEqual([]);
-  });
-
-  it('회피(0)·오답(-2)·정답(+1/+2) 모두 해설을 읽고 Space로 수동 넘김한 뒤 승리한다', () => {
-    let s = createInitialBattleState(sampleConfig);
-    s = submitOxAnswer(s, 0);
+    // 1) 가운데 힌트(0): HP 유지 + 같은 개념의 다른 질문으로 뒤로 재출제
+    const firstQ = s.queue[0]!.question;
+    s = submitOxAnswer(s, 0, () => 0);
     expect(s.feedback?.kind).toBe('dodge');
-    expect(s.feedback?.fastAdvance).toBe(false);
-    s = advanceAfterFeedback(s);
-
-    s = submitOxAnswer(s, -2);
-    expect(s.feedback?.kind).toBe('wrong-strong');
-    expect(s.feedback?.fastAdvance).toBe(false);
-    expect(s.combo).toBe(0);
-    s = advanceAfterFeedback(s);
-
-    s = submitOxAnswer(s, 1);
-    expect(s.feedback?.kind).toBe('hit-half');
-    expect(s.feedback?.fastAdvance).toBe(false);
-    expect(s.feedback?.damage).toBe(50);
+    expect(s.feedback?.damage).toBe(0);
     expect(s.feedback?.willRequeue).toBe(true);
-    expect(POLITE_ENDING_PATTERN.test(s.feedback!.bossLine)).toBe(false);
-    expect(s.bossHp).toBe(50);
+    expect(s.feedback?.requeuedDifferent).toBe(true);
+    expect(s.bossHp).toBe(200);
+    expect(s.queue.length).toBe(2);
+    expect(s.queue[1]!.question.conceptKey).toBe(firstQ.conceptKey);
+    expect(s.queue[1]!.question.id).not.toBe(firstQ.id);
     s = advanceAfterFeedback(s);
 
-    s = submitOxAnswer(s, 2);
+    // 2) 오답: HP 유지 + 콤보 초기화 + 같은 개념의 다른 질문으로 뒤로 재출제
+    const secondQ = s.queue[0]!.question;
+    const wrongZone = secondQ.answer ? -2 : 2;
+    s = submitOxAnswer(s, wrongZone, () => 0);
+    expect(s.feedback?.kind).toBe('wrong-strong');
+    expect(s.feedback?.damage).toBe(0);
+    expect(s.feedback?.requeuedDifferent).toBe(true);
+    expect(s.combo).toBe(0);
+    expect(s.bossHp).toBe(200);
+    expect(s.queue.length).toBe(2);
+    expect(s.queue[1]!.question.conceptKey).toBe(secondQ.conceptKey);
+    expect(s.queue[1]!.question.id).not.toBe(secondQ.id);
+    s = advanceAfterFeedback(s);
+
+    // 3) 애매한 정답(±1): HP 깎이지 않음(0 데미지) + 같은 개념의 다른 질문으로 뒤로 재출제
+    const thirdQ = s.queue[0]!.question;
+    const softRightZone = thirdQ.answer ? 1 : -1;
+    s = submitOxAnswer(s, softRightZone, () => 0);
+    expect(s.feedback?.kind).toBe('hit-half');
+    expect(s.feedback?.damage).toBe(0);
+    expect(s.feedback?.willRequeue).toBe(true);
+    expect(s.feedback?.requeuedDifferent).toBe(true);
+    expect(POLITE_ENDING_PATTERN.test(s.feedback!.bossLine)).toBe(false);
+    expect(s.bossHp).toBe(200);
+    expect(s.queue.length).toBe(2);
+    expect(s.queue[1]!.question.conceptKey).toBe(thirdQ.conceptKey);
+    expect(s.queue[1]!.question.id).not.toBe(thirdQ.id);
+    s = advanceAfterFeedback(s);
+
+    // 4) 크리티컬 정답(±2) 2연속으로 2칸 모두 격파 → 승리
+    const critQ1 = s.queue[0]!.question;
+    s = submitOxAnswer(s, critQ1.answer ? 2 : -2, () => 0);
     expect(s.feedback?.kind).toBe('hit-full');
-    expect(s.feedback?.fastAdvance).toBe(false);
+    expect(s.feedback?.damage).toBe(100);
+    expect(s.feedback?.willRequeue).toBe(false);
+    expect(s.bossHp).toBe(100);
+    expect(s.queue.length).toBe(1);
+    expect(s.combo).toBe(1);
+    s = advanceAfterFeedback(s);
+
+    const critQ2 = s.queue[0]!.question;
+    s = submitOxAnswer(s, critQ2.answer ? 2 : -2, () => 0);
+    expect(s.feedback?.kind).toBe('hit-full');
+    expect(s.feedback?.damage).toBe(100);
     expect(s.bossHp).toBe(0);
+    expect(s.queue.length).toBe(0);
+    expect(s.combo).toBe(2);
     s = advanceAfterFeedback(s);
     expect(s.stage).toBe('victory');
+  });
+
+  it('마지막 캐릭터 위치와 챕터를 챕터별로 저장·복원한다', () => {
+    const store = new Map<string, string>();
+    const prevWindow = globalThis.window;
+    Object.defineProperty(globalThis, 'window', {
+      value: {
+        localStorage: {
+          getItem: (k: string) => store.get(k) ?? null,
+          setItem: (k: string, v: string) => { store.set(k, v); },
+          removeItem: (k: string) => { store.delete(k); },
+        },
+      },
+      configurable: true,
+    });
+    try {
+      clearPlayerPositions();
+      expect(loadPlayerPosition(7)).toBeNull();
+      savePlayerPosition(7, { x: 1234.6, y: 567.2, facing: 'left' });
+      savePlayerPosition(8, { x: 410, y: 320, facing: 'right' });
+      expect(loadPlayerPosition(7)).toEqual({ x: 1235, y: 567, facing: 'left' });
+      expect(loadPlayerPosition(8)).toEqual({ x: 410, y: 320, facing: 'right' });
+
+      saveLastPlayedChapter(9, 'unit-1');
+      expect(loadLastPlayedChapter('unit-1')).toBe(9);
+      expect(loadLastPlayedChapter('unit-2')).toBeNull();
+    } finally {
+      Object.defineProperty(globalThis, 'window', { value: prevWindow, configurable: true });
+    }
   });
 });
