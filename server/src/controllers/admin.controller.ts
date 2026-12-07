@@ -16,7 +16,10 @@ export const listAllSubjects = asyncHandler(async (_req, res) => {
 export const updateSubject = asyncHandler(async (req, res) => {
   res.json({ data: await content.updateSubject(req.params.id, req.body, req.auth!) });
 });
-export const deleteSubject = asyncHandler(async (req, res) => {
+export const setSubjectOwner = asyncHandler(async (req, res) => {
+  res.json({ data: await content.setSubjectOwner(req.params.id, req.body) });
+});
+export const deleteSubject =asyncHandler(async (req, res) => {
   await content.deleteSubject(req.params.id, req.auth!);
   res.status(204).send();
 });

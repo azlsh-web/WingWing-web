@@ -7,6 +7,7 @@ import { BUCKET, getSupabase, throwDatabaseError } from "../config/supabase";
 import type { AppUser } from "../types/auth.types";
 import type { Row } from "../types/database.types";
 import HttpError from "../utils/httpError";
+import { isAjou } from "../middleware/auth.middleware";
 import { columns, objectBody, oneOf, rawText, stringList, textField, uuid, uuidList } from "../utils/input";
 import { clearSubjectAccess, loadSubject, requireOwn, requireOwnRow, type SubjectAccess } from "./access.service";
 
@@ -65,6 +66,32 @@ export async function updateSubject(id: string, body: unknown, user: AppUser) {
   if (patch.published === true && subject.publish_locked) throw new HttpError(403, "관리자가 공개를 내린 과목이에요. 관리자에게 물어봐 주세요.");
   const { data, error } = await getSupabase().from("subjects").update(patch).eq("id", subject.id).select("*");
   clearSubjectAccess(subject.id); // 공개·잠금이 바뀌었을 수 있다 → 읽기 권한을 바로 다시 본다
+  if (error) throwDatabaseError(error);
+  return first(data, "Subject");
+}
+/**
+ * 🛠 관리자: 과목 주인 바꾸기 (2026-12-07). 주인은 과목마다 한 명 — 받은 사람이 🪄 반영·공개·펜·수업 기록을 맡는다.
+ * 새 주인은 지금 만들기 권한이 있는 활성 계정만(관리자, 또는 아주대 + access_grants) — 받고도 못 고치는 과목이 생기지 않게.
+ * 풀이·펜·포스트잇은 사람마다 따로라 그대로 남는다. 본문의 다른 칸은 받지 않는다.
+ */
+export async function setSubjectOwner(id: string, body: unknown) {
+  const subjectId = uuid(id, "과목 ID");
+  const input = objectBody(body);
+  if (Object.keys(input).some((k) => k !== "owner_id")) throw new HttpError(400, "주인(owner_id)만 바꿀 수 있어요.");
+  const ownerId = uuid(input.owner_id, "주인 ID");
+  if (!(await loadSubject(subjectId))) throw new HttpError(404, "Subject not found");
+  const db = getSupabase();
+  const found = await db.from("profiles").select("id, email, user_type, is_active").eq("id", ownerId).maybeSingle();
+  if (found.error) throwDatabaseError(found.error);
+  const profile = found.data as { email: string | null; user_type: string; is_active: boolean } | null;
+  if (!profile?.is_active) throw new HttpError(400, "주인으로 고를 수 없는 계정이에요.");
+  if (profile.user_type !== "admin") {
+    const grant = await db.from("access_grants").select("user_id").eq("user_id", ownerId).maybeSingle();
+    if (grant.error) throwDatabaseError(grant.error);
+    if (!isAjou(profile.email) || !grant.data) throw new HttpError(400, "🪄 만들기 권한이 있는 사람만 주인이 될 수 있어요.");
+  }
+  const { data, error } = await db.from("subjects").update({ owner_id: ownerId }).eq("id", subjectId).select("id, owner_id");
+  clearSubjectAccess(subjectId); // 읽기·고치기 권한이 바로 새 주인 기준이 되게
   if (error) throwDatabaseError(error);
   return first(data, "Subject");
 }

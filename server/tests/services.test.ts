@@ -156,6 +156,26 @@ describe("과목 접근 (access.service)", () => {
     await content.updateSubject(FRIEND, { publish_locked: false }, admin);
     await expect(content.updateSubject(FRIEND, { published: true }, viewer)).resolves.toMatchObject({ published: true });
   });
+  test("주인 바꾸기: 만들기 권한이 있는 활성 계정만, 바꾸면 새 주인이 고친다", async () => {
+    tables.profiles = [
+      { id: USER, email: "user@ajou.ac.kr", user_type: "user", is_active: true },
+      { id: OTHER, email: "other@gmail.com", user_type: "user", is_active: true },
+      { id: ADMIN, email: "admin@ajou.ac.kr", user_type: "admin", is_active: true },
+    ];
+    tables.access_grants = [{ user_id: OTHER }];
+    // 만들기 승인 전(USER에 grant 없음)·아주대 아님(OTHER)·없는 계정은 거절
+    await expect(content.setSubjectOwner(PRIV, { owner_id: USER })).rejects.toMatchObject({ statusCode: 400 });
+    await expect(content.setSubjectOwner(PRIV, { owner_id: OTHER })).rejects.toMatchObject({ statusCode: 400 });
+    await expect(content.setSubjectOwner(PRIV, { owner_id: SOLVE })).rejects.toMatchObject({ statusCode: 400 });
+    // 다른 칸을 끼워 넣지 못한다
+    await expect(content.setSubjectOwner(PRIV, { owner_id: ADMIN, published: true })).rejects.toMatchObject({ statusCode: 400 });
+    tables.access_grants.push({ user_id: USER });
+    await expect(content.setSubjectOwner(PRIV, { owner_id: USER })).resolves.toMatchObject({ owner_id: USER });
+    await expect(access.requireOwn(viewer, PRIV)).resolves.toMatchObject({ id: PRIV });
+    await expect(access.requireOwn(admin, PRIV)).rejects.toMatchObject({ statusCode: 404 });
+    // 돌려받기 — 관리자도 주인이 될 수 있다
+    await expect(content.setSubjectOwner(PRIV, { owner_id: ADMIN })).resolves.toMatchObject({ owner_id: ADMIN });
+  });
   test("블록은 목차를 거쳐 과목을 찾는다", async () => {
     await expect(access.subjectOf("content_blocks", "b1")).resolves.toBe(PUB);
   });

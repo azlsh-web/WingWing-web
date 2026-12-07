@@ -63,6 +63,8 @@ export default function AdminPage({ onViewAs, renderMagic }: { onViewAs?: (who: 
   const mySubjects = subjects.filter((s) => s.ownerId === user?.id);
   const friendSubjects = subjects.filter((s) => s.ownerId !== user?.id);
   const nameOf = (id: string) => (users.data ?? []).find((u: AppUser) => u.id === id)?.name ?? '';
+  // 과목 주인으로 고를 수 있는 사람 — 서버(setSubjectOwner)와 같은 규칙: 🪄 만들기 권한 + 활성 계정
+  const makers = (users.data ?? []).filter((u: AppUser) => u.canMake && u.isActive);
   const subjectKeys = [queryKeys.subjects, K.all];
 
   async function act(key: string, f: () => Promise<unknown>, done: string, refresh: QueryKey[]) {
@@ -174,6 +176,30 @@ export default function AdminPage({ onViewAs, renderMagic }: { onViewAs?: (who: 
                   : <Button size="small" variant="danger" disabled={!!busy} onClick={() => void act(`d${s.id}`, () => adminAPI.updateSubject(s.id, { published: false }), `${s.name}: 공개를 내렸어요`, subjectKeys)}>공개 내리기</Button>}
               </li>
             ))}
+          </ul>
+        </>}
+        {/* 과목마다 주인 한 명 (2026-12-07) — 주인이 🪄 반영·공개·펜·수업 기록을 맡는다. 고를 수 있는 사람은 🪄 만들기 권한이 있는 사람만 */}
+        {!!allSubjects.data?.length && <>
+          <h4 title="주인을 바꾸면 그 사람이 🪄 반영·공개·펜 설정을 맡아요. 🪄 만들기 권한이 있는 사람만 고를 수 있어요">과목 주인</h4>
+          <ul className="admin-list">
+            {allSubjects.data.map((s) => {
+              // 지금 주인이 만들기 권한을 잃었어도 칸에는 보이게 (고르는 목록에서 사라지지 않게)
+              const owners = makers.some((u) => u.id === s.ownerId) ? makers : [...makers, ...(users.data ?? []).filter((u: AppUser) => u.id === s.ownerId)];
+              return (
+                <li key={s.id} className="admin-item">
+                  <div className="admin-who"><strong>{s.name}</strong></div>
+                  <select className="admin-owner" aria-label={`${s.name} 주인`} value={s.ownerId} disabled={!!busy || users.isPending}
+                    onChange={(e) => {
+                      const to = e.target.value;
+                      const name = nameOf(to);
+                      if (!window.confirm(`'${s.name}' 주인을 ${name}(으)로 바꿀까요? 이제 ${name}만 🪄 반영·공개·펜 설정을 할 수 있어요.`)) return;
+                      void act(`o${s.id}`, () => adminAPI.setSubjectOwner(s.id, to), `${s.name}: 주인을 ${name}(으)로 바꿨어요`, subjectKeys);
+                    }}>
+                    {owners.map((u: AppUser) => <option key={u.id} value={u.id}>{u.name}{u.nickname ? ` · ${u.nickname}` : ''}</option>)}
+                  </select>
+                </li>
+              );
+            })}
           </ul>
         </>}
       </section>}

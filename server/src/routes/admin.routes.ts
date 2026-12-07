@@ -11,6 +11,7 @@ router.get("/subjects/all", requireAdmin, controller.listAllSubjects); // 🛠 �
 router.post("/subjects", controller.createSubject);
 router.put("/subjects/order", controller.reorderSubjects);
 router.patch("/subjects/:id", controller.updateSubject); // 과목 정보 · 공개(published)
+router.put("/subjects/:id/owner", requireAdmin, controller.setSubjectOwner); // 🛠 과목 주인 바꾸기 (관리자만)
 router.delete("/subjects/:id", controller.deleteSubject);
 
 router.post("/subjects/:id/exams", controller.saveChild("exams"));

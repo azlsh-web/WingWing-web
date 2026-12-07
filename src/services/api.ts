@@ -123,6 +123,8 @@ export const adminAPI = {
   /** 🛠 개발자: 모든 과목과 주인 (비공개 포함) */
   listAllSubjects: () => data(api.get<Data<OwnedSubject[]>>('/api/admin/subjects/all')),
   updateSubject: (id: string, patch: Row) => data(api.patch<Data<Row>>(`/api/admin/subjects/${id}`, patch)),
+  /** 🛠 개발자: 과목 주인 바꾸기 — 새 주인은 🪄 만들기 권한이 있는 사람만 */
+  setSubjectOwner: (id: string, ownerId: string) => data(api.put<Data<Row>>(`/api/admin/subjects/${id}/owner`, { owner_id: ownerId })),
   deleteSubject: (id: string) => api.delete<void>(`/api/admin/subjects/${id}`),
   reorderSubjects: (ids: string[]) => api.put<void>('/api/admin/subjects/order', { ids }),
   saveExam: (subjectId: string, row: Row) => data(api.post<Data<Row>>(`/api/admin/subjects/${subjectId}/exams`, row)),

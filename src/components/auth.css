@@ -24,6 +24,7 @@
 .admin-when { font-size: var(--text-xs); }
 .admin-switches { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--space-4); }
 .admin-switch { display: inline-flex; white-space: nowrap; align-items: center; gap: var(--space-2); font-size: var(--text-sm); cursor: pointer; }
+.admin-owner { max-width: 220px; padding: var(--space-1) var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); color: inherit; font: inherit; font-size: var(--text-sm); }
 .admin-page { max-width: 760px; margin: 0 auto; padding: var(--space-6) var(--space-4) var(--space-8); }
 .admin-page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-6); }
 .admin-page-head h1 { margin: 0; font-size: var(--text-xl); }
