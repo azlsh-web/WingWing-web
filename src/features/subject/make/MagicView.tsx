@@ -4,11 +4,14 @@
  *   ② 수업 자료 가공: 받은 zip을 ChatGPT에 → 돌려받은 zip 넣기 → [다음]이 가공을 저장하고 반영 zip을 받는다 (zip이 여럿이면 1/2…)
  *   ③ 사이트에 반영: 받은 zip을 ChatGPT에 → 돌려받은 zip 넣기 → [반영]
  * 자료는 한 번에 다 오지 않는다 — 새 자료가 생기면 ①부터 다시 돈다. 계산은 하지 않고 받은 모양대로만 그린다.
+ * 단계마다 할 일 한 줄 + 예시 그림(public/guide/make-<단계>.webp, 없으면 안 보임). 장마다 [다시 만들기]는 장 표에서 (12-08).
  */
 import { useRef, useState, type DragEvent, type ReactNode } from 'react';
-import { ArrowLeft, Upload } from 'lucide-react';
-import { Button } from '../../../ui';
+import { ArrowLeft, ArrowRight, Trash2, Upload } from 'lucide-react';
+import { Button, Modal } from '../../../ui';
+import type { MakePart } from './generation';
 import { BINS, type Bin } from './judge';
+import { RemakeForm } from './Remake';
 import { AI_URL, ONE_LINE, type AiName } from './todo';
 import './MagicView.css';
 
@@ -23,7 +26,10 @@ export type TaskView = {
   /** 이번에 보낸 것 */
   sending: { lines: { what: string; detail: string }[]; total: string };
 };
-export type ChapterRow = { key: string; title: string; concept: boolean; explain: boolean; quiz: boolean };
+/** made = 사이트에 반영한 장 ([다시 만들기]를 쓸 수 있다) */
+export type ChapterRow = { key: string; title: string; concept: boolean; explain: boolean; quiz: boolean; made: boolean };
+/** 방금 반영으로 바뀐 곳 — 누르면 그 장의 공부 화면 */
+export type ChangedRow = { key: string; title: string; onGo?: () => void };
 export type LectureRow = { id: string; date: string; done: boolean };
 /** 결과를 넣은 뒤 누르는 버튼 ([다음] 또는 [반영]) */
 export type NextAction = { label: string; can: boolean; onClick: () => void };
@@ -52,7 +58,15 @@ export function MagicView(p: {
   next?: NextAction;
   /** ① 칸 아래: 사람이 할 일 카드(PPT·녹음 등)·날짜 묻기 */
   extra?: ReactNode;
-  learning?: ReactNode;
+  /** ① [다음] 위: 이번 zip에 담을 것 (장이 많으면 장 고르기) */
+  plan?: ReactNode;
+  /** 방금 반영한 장 — 다음 일을 시작하면 사라진다 */
+  changed?: ChangedRow[];
+  /** ① 파일 줄의 지우기 (맡긴 일이 있으면 없다) */
+  onDeleteFile?: (file: SourceFile) => void;
+  /** 장마다 다시 만들기 — 과목에 하나인 피드백과 함께 */
+  feedback: string;
+  onRemake?: (chapter: string, parts: MakePart[], feedback: string) => void;
   onRestart?: () => void;
   footer?: ReactNode;
   /** 과목 저장 공간 (① 위 막대). 재는 중이면 없다 */
@@ -64,6 +78,7 @@ export function MagicView(p: {
   const busy = !!p.working;
   const [over, setOver] = useState(false);
   const takesResult = view === 'read' || view === 'make';
+  const [del, setDel] = useState<SourceFile | null>(null);
   // 결과 zip은 화면 아무 데나 놓아도 받는다 (②·③에서만)
   const onPageDrop = (e: DragEvent) => {
     e.preventDefault();
@@ -105,34 +120,36 @@ export function MagicView(p: {
       {busy && <Working text={p.working} />}
       {!busy && p.notice && <p className={`mv-notice ${p.notice.tone}`} role={p.notice.tone === 'bad' ? 'alert' : 'status'}>{p.notice.text}</p>}
       {/* 사람이 할 일 카드(녹화 영상·PPT 등)·날짜 묻기 — 어느 단계에서든 보인다 */}
+      {!busy && p.changed && p.changed.length > 0 && <ChangedList rows={p.changed} />}
       {p.extra}
-      {p.learning}
 
       {view === 'add' && (
         <section className="mv-sec" aria-labelledby="mv-add-h">
-          <h2 id="mv-add-h">수업 자료를 넣어 주세요</h2>
+          <Guide id="mv-add-h" pic="add" text="가진 자료를 칸에 넣고 [다음]을 눌러요" />
           {p.storage && <StorageBar {...p.storage} />}
-          <p className="muted">가진 것만 칸에 맞게 넣어요. 교재·강의노트로 모든 장을 먼저 만들고, 수업 전사본은 수업마다 그 위에 붙어요.</p>
           <div className="mv-bins">
-            {BINS.map((b) => <BinBox key={b.bin} icon={b.icon} label={b.label} hint={b.hint} files={p.files[b.bin]} disabled={busy} onFiles={(f) => p.onSourceFiles(b.bin, f)} />)}
+            {BINS.map((b) => <BinBox key={b.bin} icon={b.icon} label={b.label} hint={b.hint} files={p.files[b.bin]} disabled={busy} onFiles={(f) => p.onSourceFiles(b.bin, f)}
+              onDelete={b.bin !== 'lecture' && p.onDeleteFile ? setDel : undefined} />)}
           </div>
+          {!peekAdd && p.plan}
           <div className="mv-act">
             {peekAdd && p.stage !== 'add'
               ? <Button variant="primary" className="mv-big" disabled={busy} onClick={() => setPeekAdd(false)}>{p.stage === 'done' ? '돌아가기' : '하던 단계로'}</Button>
               : p.onAddNext
                 ? <Button variant="primary" className="mv-big" disabled={busy} onClick={p.onAddNext.onClick}>{p.onAddNext.label}</Button>
-                : <span className="muted">{p.stage === 'done' ? '넣은 자료는 모두 반영했어요. 새 자료가 생기면 여기에 넣어요.' : p.files.lecture.length ? '수업 전사본은 장이 생긴 뒤에 붙어요. 교재나 강의노트를 넣어 주세요.' : ''}</span>}
+                : p.stage !== 'done' && p.files.lecture.length > 0 && <span className="muted">수업 전사본은 장이 생긴 뒤에 붙어요. 교재나 강의노트를 넣어 주세요.</span>}
           </div>
+          {p.stage === 'add' && p.chapters.length > 0 && <Overview chapters={p.chapters} lectures={p.lectures} feedback={p.feedback} busy={busy} onRemake={p.onRemake} />}
         </section>
       )}
 
       {takesResult && p.task && (
         <section className="mv-sec" aria-labelledby="mv-task-h">
-          <h2 id="mv-task-h">{view === 'read' ? 'ChatGPT가 자료를 글·그림으로 옮겨요' : `${p.task.ai}가 개념·설명·문제를 만들어요`}</h2>
+          <Guide id="mv-task-h" pic={view === 'read' ? 'read' : 'make'} text={`zip을 ${p.task.ai}에 붙여 한 줄을 보내고, 돌려준 zip을 넣어요`} />
           <ol className="mv-do">
             <li>
               <span><b>{p.task.zipName}</b>을 내려받았어요 <button className="mv-link" disabled={busy} onClick={p.onRedownload}>다시 받기</button></span>
-              {p.onRestart && <Button variant="ghost" disabled={busy} onClick={p.onRestart}>이번 요청 취소하고 범위 다시 고르기</Button>}
+              {p.onRestart && <Button variant="ghost" disabled={busy} onClick={p.onRestart}>이번 요청 취소</Button>}
             </li>
             <li>
               <span><a className="mv-ai" href={AI_URL[p.task.ai]} target="_blank" rel="noreferrer">{p.task.ai} 열기 ↗</a> 새 채팅에 그 zip을 붙이고 이 한 줄을 보내요</span>
@@ -153,16 +170,19 @@ export function MagicView(p: {
 
       {view === 'done' && (
         <section className="mv-sec" aria-labelledby="mv-done-h">
-          <h2 id="mv-done-h">다 됐어요</h2>
-          <p className="muted">새 수업 자료나 전사본이 생기면 ① 수업 자료 넣기에 넣어요.</p>
+          <Guide id="mv-done-h" pic="done" text="다 됐어요 — 고칠 장은 [다시 만들기], 새 자료는 ①에" />
           <div className="mv-act">
             {p.onOpenStudy && <Button variant="primary" className="mv-big" onClick={p.onOpenStudy}>공부 화면 보기</Button>}
             <Button variant="ghost" onClick={() => setPeekAdd(true)}>수업 자료 넣기</Button>
           </div>
-          {(p.chapters.length > 0 || p.lectures.length > 0) && <Overview chapters={p.chapters} lectures={p.lectures} />}
+          {(p.chapters.length > 0 || p.lectures.length > 0) && <Overview chapters={p.chapters} lectures={p.lectures} feedback={p.feedback} busy={busy} onRemake={p.onRemake} />}
         </section>
       )}
       {p.footer}
+      <Modal open={!!del} title="자료 지우기" onClose={() => setDel(null)}
+        actions={<><Button variant="ghost" onClick={() => setDel(null)}>그만두기</Button><Button variant="danger" onClick={() => { if (del) p.onDeleteFile?.(del); setDel(null); }}>지우기</Button></>}>
+        <p><b>{del?.name}</b>을 지울까요? 이미 만든 개념·설명·문제는 그대로 남아요.</p>
+      </Modal>
     </div>
   );
 }
@@ -218,8 +238,8 @@ function ResultDrop({ ai, disabled, onFiles }: { ai: AiName; disabled: boolean; 
   );
 }
 
-/** 자료 칸: 누르거나 끌어다 놓아 넣고, 넣은 파일은 칸 안에 이름으로 (회색 점 = 아직 가공 전) */
-function BinBox({ icon, label, hint, files, disabled, onFiles }: { icon: string; label: string; hint: string; files: SourceFile[]; disabled: boolean; onFiles: (f: File[]) => void }) {
+/** 자료 칸: 누르거나 끌어다 놓아 넣고, 넣은 파일은 칸 안에 이름으로 (초록 점 = 반영됨, 회색 = 아직) + 지우기 */
+function BinBox({ icon, label, hint, files, disabled, onFiles, onDelete }: { icon: string; label: string; hint: string; files: SourceFile[]; disabled: boolean; onFiles: (f: File[]) => void; onDelete?: (f: SourceFile) => void }) {
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   return (
@@ -233,7 +253,13 @@ function BinBox({ icon, label, hint, files, disabled, onFiles }: { icon: string;
       </button>
       {files.length > 0 && (
         <ul className="mv-bin-files">
-          {files.map((f) => <li key={f.id}><i className={`mv-dot ${f.tone === 'ok' ? 'on' : ''}`} role="img" aria-label={f.tone === 'ok' ? '반영됨' : '아직'} />{f.name}</li>)}
+          {files.map((f) => (
+            <li key={f.id}>
+              <i className={`mv-dot ${f.tone === 'ok' ? 'on' : ''}`} role="img" aria-label={f.tone === 'ok' ? '반영됨' : '아직'} />
+              <span className="mv-file-name">{f.name}</span>
+              {onDelete && <button type="button" className="mv-del" disabled={disabled} onClick={() => onDelete(f)} aria-label={`${f.name} 지우기`}><Trash2 size={14} aria-hidden /></button>}
+            </li>
+          ))}
         </ul>
       )}
       <input ref={input} type="file" multiple hidden onChange={(e) => { onFiles([...(e.target.files ?? [])]); e.target.value = ''; }} />
@@ -241,20 +267,56 @@ function BinBox({ icon, label, hint, files, disabled, onFiles }: { icon: string;
   );
 }
 
-/** 이 과목에 무엇이 있나 — 초록 점 = 있음, 회색 = 아직 */
-function Overview({ chapters, lectures }: { chapters: ChapterRow[]; lectures: LectureRow[] }) {
+/** 이 과목에 무엇이 있나 — 초록 점 = 있음, 회색 = 아직. 반영한 장은 줄 끝 [다시 만들기]로 그 줄 아래에 판을 편다 */
+function Overview({ chapters, lectures, feedback, busy, onRemake }: { chapters: ChapterRow[]; lectures: LectureRow[]; feedback: string; busy: boolean; onRemake?: (chapter: string, parts: MakePart[], feedback: string) => void }) {
+  const [open, setOpen] = useState<string | null>(null);
   const dot = (on: boolean, what: string) => <i className={`mv-dot ${on ? 'on' : ''}`} role="img" aria-label={`${what} ${on ? '있음' : '아직'}`} />;
   return (
     <div className="mv-have">
       {chapters.length > 0 && (
         <table className="mv-table">
-          <thead><tr><th>장</th><th>개념</th><th>설명</th><th>문제</th></tr></thead>
-          <tbody>{chapters.map((c) => <tr key={c.key}><td><b>{c.key}</b> {c.title}</td><td>{dot(c.concept, '개념')}</td><td>{dot(c.explain, '설명')}</td><td>{dot(c.quiz, '문제')}</td></tr>)}</tbody>
+          <thead><tr><th>장</th><th>개념</th><th>설명</th><th>문제</th>{onRemake && <th><span className="sr-only">다시 만들기</span></th>}</tr></thead>
+          <tbody>{chapters.map((c) => [
+            <tr key={c.key}>
+              <td><b>{c.key}</b> {c.title}</td><td>{dot(c.concept, '개념')}</td><td>{dot(c.explain, '설명')}</td><td>{dot(c.quiz, '문제')}</td>
+              {onRemake && <td className="mv-remake">{c.made && <Button variant="ghost" size="small" disabled={busy} aria-expanded={open === c.key} onClick={() => setOpen(open === c.key ? null : c.key)}>다시 만들기</Button>}</td>}
+            </tr>,
+            open === c.key && onRemake && <tr key={`${c.key}-form`} className="mv-remake-row"><td colSpan={5}><RemakeForm chapter={c.key} feedback={feedback} disabled={busy} onSubmit={(parts, fb) => { setOpen(null); onRemake(c.key, parts, fb); }} /></td></tr>,
+          ])}</tbody>
         </table>
       )}
       {lectures.length > 0 && (
         <div className="mv-lectures"><span className="muted">수업</span>{lectures.map((l) => <span key={l.id} className="mv-lec">{dot(l.done, `${l.date} 수업 반영`)}{l.date}</span>)}</div>
       )}
+    </div>
+  );
+}
+
+/** 방금 바뀐 곳 — 장마다 한 줄, 누르면 그 장의 공부 화면 */
+function ChangedList({ rows }: { rows: ChangedRow[] }) {
+  return (
+    <section className="mv-changed" aria-labelledby="mv-changed-h">
+      <p id="mv-changed-h" className="mv-changed-h">방금 바뀐 곳</p>
+      <ul>
+        {rows.map((r) => (
+          <li key={r.key}>
+            <button type="button" className="mv-go" disabled={!r.onGo} onClick={r.onGo}>
+              <i className="mv-dot on" aria-hidden /><b>{r.key}</b><span className="mv-go-title">{r.title}</span><ArrowRight size={16} aria-label="바로 가기" />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** 단계마다 할 일 한 줄 + 예시 그림. 그림 파일이 아직 없으면 그림 자리는 안 보인다 */
+function Guide({ id, text, pic }: { id: string; text: string; pic: 'add' | 'read' | 'make' | 'done' }) {
+  const [shown, setShown] = useState(false);
+  return (
+    <div className="mv-guide">
+      <h2 id={id}>{text}</h2>
+      <img className="mv-guide-pic" src={`${import.meta.env.BASE_URL}guide/make-${pic}.webp`} alt="" hidden={!shown} onLoad={() => setShown(true)} onError={() => setShown(false)} />
     </div>
   );
 }

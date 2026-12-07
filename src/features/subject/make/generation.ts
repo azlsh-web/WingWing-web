@@ -9,8 +9,9 @@ export const PART_FILES: Record<MakePart, string[]> = {
 };
 
 export type LearningPlan = {
-  /** 없으면 아직 필요한 모든 장, 빈 배열이면 선택 없음 */
+  /** 옛 범위 편집기(11-22)가 고른 장 — 12-08부터 읽지 않는다(장 범위는 사이트가 정함). 데이터만 남긴다 */
   chapters?: string[];
+  /** 옛 편집기의 '수업 블록도 만들기' — 12-08부터 새 전사본은 늘 함께 만든다. 데이터만 남긴다 */
   includeLectures: boolean;
   /** 다음 생성에도 계속 반영할 과목별 학습 피드백 */
   feedback: string;
@@ -33,5 +34,6 @@ export function neededParts(wb: Workbench, chapter: string): MakePart[] {
   return MAKE_PARTS.filter((p) => PART_FILES[p].some((f) => !files[f]?.trim()) || wb.learning?.pending[chapter]?.includes(p));
 }
 
+/** 만들 장 = 사이트가 정한다 (make: false인 장만 뺀다) */
 export const selectedChapters = (wb: Workbench): string[] =>
-  Object.keys(wb.processed.chapters).filter((c) => wb.learning?.chapters === undefined ? wb.processed.chapters[c]?.make !== false : wb.learning.chapters.includes(c));
+  Object.keys(wb.processed.chapters).filter((c) => wb.processed.chapters[c]?.make !== false);

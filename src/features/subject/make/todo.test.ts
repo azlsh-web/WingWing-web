@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Material } from '../../../types/schema';
 import { assignShorts } from './process';
 import { nextTask, readBatches, type Task } from './todo';
-import { emptyProcessed, type ProcChapter, type Processed, type Workbench } from './workbench';
+import { dropMaterial, emptyProcessed, type ProcChapter, type Processed, type Workbench } from './workbench';
 
 let order = 0;
 const mat = (id: string, name: string, kind: Material['kind'], pageCount: number, extra: Partial<Material> = {}): Material => ({
@@ -89,6 +89,45 @@ describe('할 일 정하기 (v3)', () => {
     const mats = [mat('a', '01.pdf', 'slides', 1)];
     const p: Processed = { ...assignShorts(emptyProcessed(), mats), readPages: { a: [1] }, chapters: chapters('1장'), lecturesSeen: ['2026-10-30'] };
     expect(nextTask({ materials: mats, wb: wbOf(p, { '1장': made }), lectures: ['2026-10-30'] })).toBeNull();
+  });
+});
+
+describe('범위는 사이트가 정한다 (12-08 편집기 해체)', () => {
+  const mats = [mat('a', '01.pdf', 'slides', 1)];
+  const base = (): Processed => ({ ...assignShorts(emptyProcessed(), mats), readPages: { a: [1] }, chapters: chapters('1장', '2장', '3장', '4장', '5장'), lecturesSeen: [] });
+
+  it('옛 편집기 값(장 1개 · 수업 끔)이 남아 있어도 새 장 모두 + 새 전사본을 함께', () => {
+    const wb: Workbench = { ...wbOf(base(), { '1장': made }), learning: { chapters: ['2장'], includeLectures: false, feedback: '', pending: {} } };
+    expect(nextTask({ materials: mats, wb, lectures: ['2026-10-30'] })).toMatchObject({ kind: '만들기', chapters: ['2장', '3장', '4장', '5장'], lectures: ['2026-10-30'], made: ['1장'] });
+  });
+
+  it('고른 장만(only): 그 장만 만들고 전사본은 다음 zip으로', () => {
+    expect(nextTask({ materials: mats, wb: wbOf(base(), { '1장': made }), lectures: ['2026-10-30'], only: ['2장', '3장'] })).toMatchObject({ chapters: ['2장', '3장'], lectures: [], made: [] });
+  });
+
+  it('다시 만들기: 이미 만든 장도 대기(pending)에 둔 종류만', () => {
+    const wb: Workbench = { ...wbOf(base(), { '1장': made }), learning: { includeLectures: false, feedback: '쉽게', pending: { '1장': ['문제'] } } };
+    expect(nextTask({ materials: mats, wb, lectures: [], only: ['1장'] })).toMatchObject({ chapters: ['1장'], parts: { '1장': ['문제'] }, feedback: '쉽게' });
+  });
+});
+
+describe('자료 지우기', () => {
+  it('작업대에서 그 자료의 쪽 글 · 장 범위 · 안 올린 그림을 뺀다', () => {
+    const mats = [mat('a', '01.pdf', 'slides', 2), mat('b', '교재.pdf', 'textbook', 9)];
+    const p0 = assignShorts(emptyProcessed(), mats);
+    const sa = p0.materials.a!.short;
+    const sb = p0.materials.b!.short;
+    const p: Processed = { ...p0, readPages: { a: [1, 2], b: [1] }, pageText: { a: { '1': 'x' } }, readIds: ['a'],
+      chapters: { '1장': { ...ch('1장'), noteId: 'a', ranges: { [sa]: { from: 1, through: 2 }, [sb]: { from: 1, through: 9 } }, extraIds: ['a'] } },
+      figures: [{ key: 'f1', chapter: '1장', material: sa, pdfPage: 1, caption: '' }, { key: 'f2', chapter: '1장', material: sa, pdfPage: 2, caption: '', assetId: 'x' }] };
+    const out = dropMaterial(wbOf(p), 'a').processed;
+    expect(out.materials.a).toBeUndefined();
+    expect(out.readPages).toEqual({ b: [1] });
+    expect(out.pageText.a).toBeUndefined();
+    expect(out.readIds).toEqual([]);
+    expect(out.chapters['1장']).toMatchObject({ ranges: { [sb]: { from: 1, through: 9 } }, extraIds: [] });
+    expect(out.chapters['1장']!.noteId).toBeUndefined();
+    expect(out.figures.map((f) => f.key)).toEqual(['f2']);
   });
 });
 

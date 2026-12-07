@@ -168,3 +168,35 @@ export const requestPrefix = (chapter: string) => `wf:${chapter}:`;
 
 /** 다음 맡김 번호 */
 export const nextRun = (wb: Workbench) => Math.max(0, ...wb.runs.map((r) => r.n)) + 1;
+
+/**
+ * 자료 하나를 지웠을 때 작업대에서 그 자료를 뺀다 — 남겨 두면 다음 zip이 없는 자료의 쪽을 찾다 멈춘다.
+ * 이미 반영한 내용·올린 그림은 그대로 두고, 아직 안 올린 그 자료의 그림 자리만 뺀다.
+ */
+export function dropMaterial(wb: Workbench, materialId: Id): Workbench {
+  const p = wb.processed;
+  const short = p.materials[materialId]?.short;
+  const omit = <T,>(rec: Record<string, T> | undefined) => rec && Object.fromEntries(Object.entries(rec).filter(([k]) => k !== materialId));
+  const chapters = Object.fromEntries(Object.entries(p.chapters).map(([k, c]) => {
+    const { noteId, ...rest } = c;
+    const ranges = Object.fromEntries(Object.entries(c.ranges).filter(([s]) => s !== short));
+    const extraIds = c.extraIds?.filter((x) => x !== materialId);
+    return [k, { ...rest, ranges, ...(noteId && noteId !== materialId ? { noteId } : {}), ...(extraIds ? { extraIds } : {}) }];
+  }));
+  const readPages = omit(p.readPages);
+  const pageInfo = omit(p.pageInfo);
+  return {
+    ...wb,
+    processed: {
+      ...p,
+      materials: omit(p.materials)!,
+      pageText: omit(p.pageText)!,
+      chapters,
+      figures: p.figures.filter((f) => f.assetId || f.material !== short),
+      notChapters: p.notChapters.filter((x) => x !== materialId),
+      readIds: p.readIds.filter((x) => x !== materialId),
+      ...(readPages ? { readPages } : {}),
+      ...(pageInfo ? { pageInfo } : {}),
+    },
+  };
+}

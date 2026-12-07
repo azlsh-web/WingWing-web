@@ -44,6 +44,8 @@ export type TodoInput = {
   lectures: string[];
   /** 과목마다 고른 만들기 AI (처음 값 ChatGPT) */
   makeAi?: AiName;
+  /** 이번에 다룰 장만 — 장이 많을 때 화면에서 고르거나 장 하나를 다시 만들 때. 주면 그 장의 쪽만 가공하고 새 전사본은 다음 zip으로 */
+  only?: string[];
 };
 
 const pad = (n: number) => String(n).padStart(4, '0');
@@ -112,12 +114,12 @@ export function readBatches(p: Processed, materials: Material[], chapterKeys?: s
 }
 
 export function nextTask(input: TodoInput): Task | null {
-  const { materials, wb, lectures } = input;
+  const { materials, wb, lectures, only } = input;
   const p = wb.processed;
   if (!materials.length && !lectures.length && !Object.keys(p.chapters).length) return null;
 
   // 1. 가공 — 넣은 파일은 모두
-  const asks = nextReadAsks(p, materials, wb.learning?.chapters);
+  const asks = nextReadAsks(p, materials, only);
   if (asks.length) {
     const files = ['README.md', '작업.json', '지금장.md'];
     for (const a of asks) {
@@ -131,12 +133,12 @@ export function nextTask(input: TodoInput): Task | null {
 
   // 2. 만들기 — 개념 박스가 없는 장 + 새 전사본
   const chapters = selectedChapters(wb).sort(byChapter);
-  const fresh = chapters.filter((c) => neededParts(wb, c).length > 0);
+  const fresh = chapters.filter((c) => (!only || only.includes(c)) && neededParts(wb, c).length > 0);
   const parts = Object.fromEntries(fresh.map((c) => [c, neededParts(wb, c)]));
   const seen = new Set(p.lecturesSeen ?? []);
   const newLectures = [...new Set(lectures)].filter((d) => !seen.has(d) && !chapters.every((c) => p.lectureScopes?.[d]?.includes(c)) && chapters.some((c) => !p.chapters[c]!.lectures.length || p.chapters[c]!.lectures.includes(d))).sort();
   // 수업 블록은 붙일 개념이 있어야 한다 — 장이 하나도 없으면 전사본은 기다린다
-  const withLectures = wb.learning?.includeLectures === true && newLectures.length > 0 && chapters.length > 0;
+  const withLectures = !only && newLectures.length > 0 && chapters.length > 0;
   if (!fresh.length && !withLectures) return null;
   const made = withLectures ? chapters.filter((c) => hasConcepts(wb, c) && !fresh.includes(c)) : [];
 
