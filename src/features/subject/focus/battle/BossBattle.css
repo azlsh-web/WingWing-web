@@ -894,8 +894,8 @@
   right: 0;
   bottom: 0;
   pointer-events: none;
-  -webkit-mask-image: linear-gradient(to top, #000 45%, transparent 96%);
-  mask-image: linear-gradient(to top, #000 45%, transparent 96%);
+  -webkit-mask-image: linear-gradient(to top, #000 35%, transparent 96%);
+  mask-image: linear-gradient(to top, #000 35%, transparent 96%);
 }
 .fb-lane-svg {
   position: absolute;
@@ -904,118 +904,6 @@
   height: 100%;
   overflow: visible;
 }
-.fb-lane-line {
-  stroke: rgb(226 232 240 / 0.28);
-  stroke-width: 1.5;
-}
-.fb-lane-line.is-edge { stroke: rgb(226 232 240 / 0.14); }
-
-/* 타일: 평소엔 어둡고 조용하게. 색은 테두리에만 아주 옅게 */
-.fb-lane-tile {
-  fill: rgb(15 23 42 / 0.72);
-  stroke: rgb(148 163 184 / 0.22);
-  stroke-width: 2;
-  stroke-linejoin: round;
-  pointer-events: auto;
-  cursor: pointer;
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-  transition: fill 0.16s ease, stroke 0.16s ease, filter 0.16s ease;
-}
-.fb-lane.is-crit .fb-lane-tile { stroke: rgb(250 204 21 / 0.28); }
-
-/* 아메바가 선 칸만 밝아진다 */
-.fb-lane.tone-o.is-active .fb-lane-tile { fill: rgb(16 185 129 / 0.5); stroke: #6ee7b7; filter: drop-shadow(0 0 10px rgb(16 185 129 / 0.7)); }
-.fb-lane.tone-x.is-active .fb-lane-tile { fill: rgb(244 63 94 / 0.5); stroke: #fda4af; filter: drop-shadow(0 0 10px rgb(244 63 94 / 0.7)); }
-.fb-lane.tone-mid.is-active .fb-lane-tile { fill: rgb(56 189 248 / 0.4); stroke: #bae6fd; filter: drop-shadow(0 0 10px rgb(56 189 248 / 0.6)); }
-.fb-lane.is-crit.is-active .fb-lane-tile {
-  fill: rgb(250 204 21 / 0.62);
-  stroke: #fef08a;
-  filter: drop-shadow(0 0 14px rgb(250 204 21 / 0.9));
-  animation: fb-lane-crit-glow 0.9s ease-in-out infinite;
-}
-@keyframes fb-lane-crit-glow {
-  0%, 100% { fill-opacity: 0.85; }
-  50% { fill-opacity: 1; }
-}
-
-/* 고른 순간: 타일이 꾹 눌렸다 튀어 오르고, 결과 색으로 번쩍 */
-.fb-lane.is-picked .fb-lane-tile {
-  animation: fb-tile-press 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.4) forwards;
-}
-.fb-lane.is-picked.is-hit .fb-lane-tile { fill: #4ade80; stroke: #ffffff; filter: drop-shadow(0 0 18px rgb(74 222 128 / 1)); }
-.fb-lane.is-picked.is-crit .fb-lane-tile { fill: #fde047; stroke: #ffffff; filter: drop-shadow(0 0 24px rgb(250 204 21 / 1)); }
-.fb-lane.is-picked.is-dodge .fb-lane-tile { fill: #38bdf8; stroke: #e0f2fe; filter: drop-shadow(0 0 16px rgb(56 189 248 / 1)); }
-.fb-lane.is-picked.is-wrong .fb-lane-tile {
-  fill: #be123c;
-  stroke: #fb7185;
-  filter: drop-shadow(0 0 18px rgb(244 63 94 / 1));
-  animation: fb-tile-wrong 0.7s ease forwards;
-}
-@keyframes fb-tile-press {
-  0% { transform: scale(1); }
-  18% { transform: translateY(5px) scale(0.9, 0.82); }
-  45% { transform: translateY(-8px) scale(1.06, 1.12); }
-  70% { transform: translateY(1px) scale(0.98); }
-  100% { transform: scale(1); }
-}
-@keyframes fb-tile-wrong {
-  0% { transform: none; }
-  14% { transform: translate(-6px, 3px) rotate(-2.5deg); }
-  30% { transform: translate(6px, 3px) rotate(2.5deg); }
-  46% { transform: translate(-4px, 2px) rotate(-1.5deg); }
-  62% { transform: translate(3px, 1px); }
-  100% { transform: translateY(3px); fill-opacity: 0.55; }
-}
-/* 타일 모양 그대로 퍼지는 링 */
-.fb-lane-burst {
-  fill: none;
-  stroke: #ffffff;
-  stroke-width: 3;
-  stroke-linejoin: round;
-  transform-box: fill-box;
-  transform-origin: 50% 60%;
-  animation: fb-tile-burst 0.8s ease-out forwards;
-}
-.fb-lane.is-picked.is-wrong .fb-lane-burst { stroke: #fb7185; }
-.fb-lane.is-picked.is-dodge .fb-lane-burst { stroke: #7dd3fc; }
-.fb-lane.is-picked.is-crit .fb-lane-burst { stroke: #fef08a; stroke-width: 4; }
-@keyframes fb-tile-burst {
-  0% { opacity: 1; transform: scale(1); }
-  100% { opacity: 0; transform: scale(1.6); }
-}
-/* 맞히면 고른 레인을 따라 보스 쪽으로 빛기둥이 뻗는다 */
-.fb-lane-pillar {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-  animation: fb-pillar 1s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
-}
-@keyframes fb-pillar {
-  0% { opacity: 0; transform: scaleY(0.05); }
-  22% { opacity: 1; transform: scaleY(1); }
-  60% { opacity: 0.9; }
-  100% { opacity: 0; transform: scaleY(1); }
-}
-
-/* 바닥 표식 3개(O · 💡 · X): 평소엔 은은하게, 선 쪽만 밝게 */
-.fb-floor-mark {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  font-size: 26px;
-  font-weight: 950;
-  line-height: 1;
-  opacity: 0.3;
-  transition: opacity 0.18s ease, transform 0.18s ease, text-shadow 0.18s ease;
-}
-.fb-floor-mark.is-o { color: #6ee7b7; }
-.fb-floor-mark.is-x { color: #fda4af; }
-.fb-floor-mark.is-mid { color: #bae6fd; }
-.fb-floor-mark.is-lit {
-  opacity: 1;
-  transform: translate(-50%, -50%) scale(1.18);
-  text-shadow: 0 0 14px currentColor;
-}
-
 /* 아메바 앵커 + 머리 위 [Space / 💡 힌트 Space / ⚡ Space] + 양옆 은은한 화살표 */
 .fb-player-anchor {
   position: absolute;
@@ -1113,6 +1001,79 @@
   font-size: 12px;
   font-weight: 950;
   letter-spacing: 0.02em;
+}
+
+/* 머리 위 답 글자: 자리를 옮길 때마다 톡 튀어 바뀐다 */
+.fb-head-glyph {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  font-size: 22px;
+  font-weight: 950;
+  line-height: 1;
+  animation: fb-glyph-swap 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.6);
+}
+@keyframes fb-glyph-swap {
+  from { transform: scale(0.4); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+.fb-head-space.is-moving kbd { opacity: 0.45; }
+
+/* 고른 답이 머리 위에 결과 색으로 크게 찍힌다 */
+.fb-pick-stamp {
+  position: absolute;
+  bottom: calc(100% + 22px);
+  left: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 46px;
+  font-weight: 950;
+  line-height: 1;
+  pointer-events: none;
+  animation: fb-pick-stamp 1s cubic-bezier(0.2, 0.9, 0.3, 1.4) forwards;
+}
+.fb-pick-stamp.is-hit { color: #4ade80; text-shadow: 0 0 18px rgb(74 222 128 / 0.9); }
+.fb-pick-stamp.is-crit { color: #fde047; text-shadow: 0 0 22px rgb(250 204 21 / 1); }
+.fb-pick-stamp.is-wrong { color: #fb7185; text-shadow: 0 0 18px rgb(244 63 94 / 0.9); }
+.fb-pick-stamp.is-dodge { color: #7dd3fc; filter: drop-shadow(0 0 12px rgb(56 189 248 / 0.9)); }
+@keyframes fb-pick-stamp {
+  0% { opacity: 0; transform: translateX(-50%) scale(2.4); }
+  18% { opacity: 1; transform: translateX(-50%) scale(0.9); }
+  30% { transform: translateX(-50%) scale(1.05); }
+  75% { opacity: 1; transform: translateX(-50%) translateY(-6px) scale(1); }
+  100% { opacity: 0; transform: translateX(-50%) translateY(-16px) scale(1); }
+}
+.fb-pick-stamp.is-wrong { animation-name: fb-pick-stamp-wrong; }
+@keyframes fb-pick-stamp-wrong {
+  0% { opacity: 0; transform: translateX(-50%) scale(2.4); }
+  18% { opacity: 1; transform: translateX(-50%) scale(0.95); }
+  28% { transform: translateX(calc(-50% - 7px)); }
+  38% { transform: translateX(calc(-50% + 7px)); }
+  48% { transform: translateX(-50%); }
+  75% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(-50%) translateY(10px); }
+}
+
+/* 발밑에서 퍼지는 납작한 파동 (바닥에 누운 원) */
+.fb-pick-ripple {
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 90px;
+  height: 26px;
+  border-radius: 50%;
+  border: 3px solid #ffffff;
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: fb-pick-ripple 0.9s ease-out forwards;
+}
+.fb-pick-ripple.is-hit { border-color: #4ade80; box-shadow: 0 0 18px rgb(74 222 128 / 0.8); }
+.fb-pick-ripple.is-crit { border-color: #fde047; box-shadow: 0 0 26px rgb(250 204 21 / 1); border-width: 4px; }
+.fb-pick-ripple.is-wrong { border-color: #fb7185; box-shadow: 0 0 18px rgb(244 63 94 / 0.8); }
+.fb-pick-ripple.is-dodge { border-color: #7dd3fc; box-shadow: 0 0 16px rgb(56 189 248 / 0.8); }
+@keyframes fb-pick-ripple {
+  0% { opacity: 1; transform: translateX(-50%) scale(0.3); }
+  100% { opacity: 0; transform: translateX(-50%) scale(3); }
 }
 
 @keyframes fb-space-pop {
@@ -1352,14 +1313,14 @@
   .fb-head-space,
   .fb-crit-ring,
   .fb-camera,
-  .fb-lane-tile,
   .fb-player-sprite,
   .fb-overhead-hp,
   .fb-explain-overlay,
   .fb-answer-glyph,
   .fb-speed-lines span,
-  .fb-lane-pillar,
-  .fb-lane-burst {
+  .fb-head-glyph,
+  .fb-pick-stamp,
+  .fb-pick-ripple {
     animation: none !important;
   }
   .fb-ground-field.is-covered { animation-duration: 0.01s; }
@@ -1382,7 +1343,6 @@
   .fb-boss-sprite img { width: 112px; height: 112px; }
   .fb-boss-emoji { font-size: 72px; }
   .fb-ground-field { height: 140px; }
-  .fb-floor-mark { font-size: 22px; }
   .fb-explain-overlay { padding: 14px 16px; }
   .fb-explain-main { flex-direction: column; align-items: stretch; gap: 12px; }
   .fb-explain-overlay { gap: 12px; align-items: flex-start; }
