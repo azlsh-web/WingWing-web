@@ -16,6 +16,12 @@ export const listAllSubjects = asyncHandler(async (_req, res) => {
 export const updateSubject = asyncHandler(async (req, res) => {
   res.json({ data: await content.updateSubject(req.params.id, req.body, req.auth!) });
 });
+export const getSubjectStorage = asyncHandler(async (req, res) => {
+  res.json({ data: await content.getSubjectStorage(req.params.id, req.auth!) });
+});
+export const setStorageLimit = asyncHandler(async (req, res) => {
+  res.json({ data: await content.setStorageLimit(req.params.id, req.body) });
+});
 export const setSubjectOwner = asyncHandler(async (req, res) => {
   res.json({ data: await content.setSubjectOwner(req.params.id, req.body) });
 });

@@ -7,7 +7,8 @@ import type { AppUser } from "../types/auth.types";
 import type { Row } from "../types/database.types";
 import HttpError from "../utils/httpError";
 import { columns, intField, objectBody, textField, uuid } from "../utils/input";
-import { verifyUploaded } from "../utils/uploadPolicy";
+import { UPLOAD_RULES, verifyUploaded } from "../utils/uploadPolicy";
+import { requireRoom, settleRoom } from "../utils/storageQuota";
 import { forgetSignedUrl } from "../utils/signedUrls";
 import { requireOwn, requireOwnRow } from "./access.service";
 
@@ -31,7 +32,11 @@ async function removeFiles(paths: string[]) {
 // ── 자료
 export async function materialUploadUrls(subjectId: string, body: unknown, user: AppUser) {
   const subject = await requireOwn(user, uuid(subjectId, "과목 ID"));
-  const parts = intField(objectBody(body).parts, "parts", 0, 200);
+  const input = objectBody(body);
+  const parts = intField(input.parts, "parts", 0, 200);
+  // 올리려는 크기(브라우저가 안다). 안 보내면 0 — 올린 뒤 settleRoom이 실제 크기로 다시 본다
+  const bytes = input.bytes === undefined ? 0 : intField(input.bytes, "bytes", 0, UPLOAD_RULES.material.maxBytes * Math.max(parts, 1));
+  await requireRoom(subject, bytes);
   const id = crypto.randomUUID();
   const uploads = await Promise.all(materialPaths(materialBase(subject.id, id), parts).map((p) => uploadUrl(p, false)));
   return { id, uploads };
@@ -44,7 +49,11 @@ export async function createMaterial(subjectId: string, body: unknown, user: App
   const { has_file: hasFile, ...rest } = columns(input);
   const row = { ...rest, id, subject_id: subject.id, storage_path: hasFile === true ? materialBase(subject.id, id) : null };
   // 올라간 원본(또는 조각)이 PDF·txt·md이고 45MB 이하인지 — 아니면 지우고 400
-  if (row.storage_path) await verifyUploaded(materialPaths(row.storage_path, Array.isArray(rest.file_parts) ? rest.file_parts.length : 0), "material");
+  if (row.storage_path) {
+    const paths = materialPaths(row.storage_path, Array.isArray(rest.file_parts) ? rest.file_parts.length : 0);
+    await verifyUploaded(paths, "material");
+    await settleRoom(subject, paths); // 과목 한도를 넘었으면 방금 올린 원본을 지우고 413
+  }
   const { data, error } = await getSupabase().from("materials").insert(row).select(MATERIAL_COLUMNS);
   if (error) throwDatabaseError(error);
   return (data as unknown as Row[])[0]!;
@@ -86,6 +95,7 @@ export async function deleteMaterial(id: string, user: AppUser) {
 // ── 그림
 export async function assetUploadUrl(subjectId: string, user: AppUser) {
   const subject = await requireOwn(user, uuid(subjectId, "과목 ID"));
+  await requireRoom(subject);
   const id = crypto.randomUUID();
   return { id, ...(await uploadUrl(`${subject.id}/${id}`, false)) };
 }
@@ -101,6 +111,7 @@ export async function createAsset(subjectId: string, body: unknown, user: AppUse
     storage_path: `${subject.id}/${id}`,
   };
   await verifyUploaded([row.storage_path], "image");
+  await settleRoom(subject, [row.storage_path]);
   const { data, error } = await getSupabase().from("assets").insert(row).select("*");
   if (error) {
     await removeFiles([row.storage_path]); // 행을 못 넣었으면 파일도 치운다
@@ -113,12 +124,14 @@ export async function createAsset(subjectId: string, body: unknown, user: AppUse
 export async function assetFillUrl(assetId: string, user: AppUser) {
   const id = uuid(assetId, "그림 ID");
   const subjectId = await requireOwnRow(user, "assets", id);
+  await requireRoom(await requireOwn(user, subjectId));
   return uploadUrl(`${subjectId}/${id}`, true);
 }
 export async function assetFilled(assetId: string, user: AppUser) {
   const id = uuid(assetId, "그림 ID");
   const subjectId = await requireOwnRow(user, "assets", id);
   await verifyUploaded([`${subjectId}/${id}`], "image");
+  await settleRoom(await requireOwn(user, subjectId), [`${subjectId}/${id}`]);
   forgetSignedUrl(`${subjectId}/${id}`); // 같은 경로에 새 그림 — 옛 URL(브라우저 캐시)을 주지 않게
   const { data, error } = await getSupabase().from("assets").update({ storage_path: `${subjectId}/${id}` }).eq("id", id).select("*");
   if (error) throwDatabaseError(error);

@@ -9,7 +9,7 @@ import { getSupabase, throwDatabaseError } from "../config/supabase";
 import type { AppUser } from "../types/auth.types";
 import HttpError from "../utils/httpError";
 
-export type SubjectAccess = { id: string; owner_id: string; published: boolean; publish_locked?: boolean; pen_enabled?: boolean };
+export type SubjectAccess = { id: string; owner_id: string; published: boolean; publish_locked?: boolean; pen_enabled?: boolean; storage_limit_mb?: number };
 
 export async function loadSubject(subjectId: string): Promise<SubjectAccess | null> {
   const { data, error } = await getSupabase()

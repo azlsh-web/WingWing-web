@@ -97,3 +97,6 @@
 .admin-role.make { background: var(--color-ok); }
 .admin-role.off { background: transparent; box-shadow: inset 0 0 0 1px var(--color-border-strong); }
 
+/* 공개 과목: 저장 공간 쓴 양 / 한도 고르기 */
+.admin-storage { display: inline-flex; align-items: center; gap: var(--space-1); }
+.admin-storage .near { color: var(--color-danger); }

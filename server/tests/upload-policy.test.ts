@@ -4,6 +4,7 @@ jest.mock("../src/config/supabase", () => ({
 }));
 import { getSupabase } from "../src/config/supabase";
 import { sniffMatches, UPLOAD_RULES, verifyUploaded } from "../src/utils/uploadPolicy";
+import { requireRoom, settleRoom } from "../src/utils/storageQuota";
 
 const bytes = (...b: (number | string)[]) =>
   new Uint8Array(b.flatMap((x) => (typeof x === "string" ? [...x].map((c) => c.charCodeAt(0)) : [x])));
@@ -68,5 +69,32 @@ describe("올라간 파일 검사", () => {
   test("파일이 없으면(안 올리고 행만 저장) 400", async () => {
     fake(null, bytes());
     await expect(verifyUploaded(["s/n/a"], "image")).rejects.toMatchObject({ statusCode: 400 });
+  });
+});
+
+describe("과목 용량 한도", () => {
+  const MB = 1024 * 1024;
+  const removed: string[][] = [];
+  function fake(usedBytes: number) {
+    removed.length = 0;
+    const storage = { remove: jest.fn(async (paths: string[]) => { removed.push(paths); return { error: null }; }) };
+    (getSupabase as jest.Mock).mockReturnValue({
+      rpc: jest.fn(async () => ({ data: [{ subject_id: "s", bytes: String(usedBytes) }], error: null })),
+      storage: { from: () => storage },
+    });
+  }
+  test("올리기 전: 지금 + 올릴 크기가 한도 안이면 통과, 넘으면 413", async () => {
+    fake(200 * MB);
+    await expect(requireRoom({ id: "s", storage_limit_mb: 250 }, 40 * MB)).resolves.toBeUndefined();
+    await expect(requireRoom({ id: "s", storage_limit_mb: 250 }, 60 * MB)).rejects.toMatchObject({ statusCode: 413 });
+    await expect(requireRoom({ id: "s" }, 60 * MB)).rejects.toMatchObject({ statusCode: 413 }); // 한도 칸이 없으면 250
+  });
+  test("올린 뒤: 실제로 넘었으면 방금 올린 파일만 지우고 413", async () => {
+    fake(251 * MB);
+    await expect(settleRoom({ id: "s", storage_limit_mb: 250 }, ["s/materials/a.1", "s/materials/a.2"])).rejects.toMatchObject({ statusCode: 413 });
+    expect(removed).toEqual([["s/materials/a.1", "s/materials/a.2"]]);
+    fake(249 * MB);
+    await expect(settleRoom({ id: "s", storage_limit_mb: 250 }, ["s/x"])).resolves.toBeUndefined();
+    expect(removed).toEqual([]);
   });
 });
