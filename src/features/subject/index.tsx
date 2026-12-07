@@ -30,8 +30,26 @@ import { loadCelloColor, saveCelloColor, type CelloColor } from './cello/celloFi
 import './subject.css';
 import './phone.css';
 
-// 집중모드는 켤 때만 받는다 (전용 데이터까지 첫 화면에 넣지 않게)
-const FocusMode = lazy(() => import('./focus/FocusMode'));
+// 집중모드 청크를 단일 프로미스·모듈 캐시로 공유해 미리 불러오기(idle·호버)와 진입 전환 시 Suspense 지연 없이 곧바로 그린다
+type FocusModeModule = typeof import('./focus/FocusMode');
+let focusModeModule: FocusModeModule | null = null;
+let focusModeModulePromise: Promise<FocusModeModule> | null = null;
+const preloadFocusMode = (): Promise<FocusModeModule> => {
+  if (focusModeModule) return Promise.resolve(focusModeModule);
+  if (!focusModeModulePromise) {
+    focusModeModulePromise = import('./focus/FocusMode')
+      .then((mod) => {
+        focusModeModule = mod;
+        return mod;
+      })
+      .catch((err) => {
+        focusModeModulePromise = null;
+        throw err;
+      });
+  }
+  return focusModeModulePromise;
+};
+const LazyFocusMode = lazy(preloadFocusMode);
 
 /** 개념 옆 칸: 없음 / 내 문제 만들기(문제집 줄의 ＋). 문제는 문제집 카드에서 바로 푼다 */
 type Side = { kind: 'none' } | { kind: 'make'; format: QuizFormat | null; scopeIds: Id[] };
@@ -86,8 +104,20 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const [focus, setFocus] = useState(false);
   const [focusUnitId, setFocusUnitId] = useState<Id | null>(null);
   const [focusCmd, setFocusCmd] = useState<{ id: Id | null; nonce: number }>({ id: null, nonce: 0 });
-  const { phase: gameIris, runTransition: runGameIris } = useIrisTransition();
+  const { phase: gameIris, origin: gameIrisOrigin, runTransition: runGameIris } = useIrisTransition();
+  const focusReadyResolveRef = useRef<(() => void) | null>(null);
+  const handleFocusReady = useCallback(() => {
+    const resolve = focusReadyResolveRef.current;
+    focusReadyResolveRef.current = null;
+    resolve?.();
+  }, []);
+  useEffect(() => () => {
+    focusReadyResolveRef.current?.();
+    focusReadyResolveRef.current = null;
+  }, []);
   const exitFocus = useCallback(() => {
+    focusReadyResolveRef.current?.();
+    focusReadyResolveRef.current = null;
     runGameIris(() => setFocus(false), { ignoreWhileBusy: true });
   }, [runGameIris]);
   const [cello, setCello] = useState(false);
@@ -265,6 +295,22 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     if (snap) port.reportPresence({ subjectId: snap.subject.id, subjectName: snap.subject.name, nodeLabel: presenceUnit, view: presenceView });
   }, [port, snap, presenceUnit, presenceView]);
 
+  const snapReady = !!snap && tree.length > 0;
+  // 과목 본문이 뜬 뒤 유휴 시간에 집중모드 청크를 조용히 미리 받아 두어 아이리스 대기 시간을 최소화한다
+  useEffect(() => {
+    if (!snapReady) return;
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof win.requestIdleCallback === 'function') {
+      const id = win.requestIdleCallback(() => { void preloadFocusMode(); }, { timeout: 2200 });
+      return () => win.cancelIdleCallback?.(id);
+    }
+    const id = window.setTimeout(() => { void preloadFocusMode(); }, 1200);
+    return () => window.clearTimeout(id);
+  }, [snapReady]);
+
   if (isError) return <div className="subject-msg">과목을 불러오지 못했어요. <Button size="small" onClick={() => void refetch()}>다시 시도</Button></div>;
   if (!snap) return <SubjectSkeleton />;
   // 고치기·🪄는 이 과목 주인만 — 남이 공개한 과목은 개발자 모드여도 읽기만 (서버도 404)
@@ -425,16 +471,33 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
       exitFocus();
       return;
     }
+    let readyPromise: Promise<void> | undefined;
     runGameIris(
       () => {
+        focusReadyResolveRef.current?.();
+        readyPromise = new Promise<void>((resolve) => {
+          focusReadyResolveRef.current = resolve;
+        });
         stopListen(); endCello(); leave();
         if (workbookReview) backToWorkbook();
         setFocus(true);
       },
-      { prepare: () => import('./focus/FocusMode'), ignoreWhileBusy: true },
+      {
+        prepare: preloadFocusMode,
+        waitForReady: () => readyPromise ?? Promise.resolve(),
+        ignoreWhileBusy: true,
+      },
     );
   };
-  const focusButton = <FocusRailButton on={focus} disabled={tree.length === 0} onToggle={toggleFocus} />;
+  const focusButton = (
+    <span
+      style={{ display: 'contents' }}
+      onPointerEnter={() => { void preloadFocusMode(); }}
+      onFocus={() => { void preloadFocusMode(); }}
+    >
+      <FocusRailButton on={focus} disabled={tree.length === 0} onToggle={toggleFocus} />
+    </span>
+  );
   // 필터: 문제집 칸 오른쪽 아래. 누르면 듣기처럼 그 자리 위로 카드가 열린다 (사용자 2026-12-02)
   const filterButton = notes && wbView && <button type="button" className={`listen-main rail-panel-btn rail-filter ${filterOpen ? 'on' : ''}`} onClick={() => togglePanel('filter')}
     aria-expanded={filterOpen} aria-label={`필터 · ${wbView.left.results}문제`} title={filterOpen ? '필터 닫기' : '필터: 문제집 → 유형 → 상태'}>
@@ -551,10 +614,15 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
             active={notesList && !focus} scrollCmd={workbookScroll} onActiveUnit={setWorkbookUnitId} onLook={reviewWorkbookConcept}
             onOpenFilter={() => setPanel('filter')} />
         </section>}
-        {focus && <Suspense fallback={<FocusSkeleton />}>
-          <FocusMode snap={snap} tree={scopeTree} units={readUnits} urls={urls} activeUnitId={locationUnitId ?? activeUnit?.id ?? null} command={focusCmd} celloColor={celloColor}
-            tocOpen={tocShown} onToc={() => setPanel(tocShown ? null : 'toc')} onPlace={setFocusUnitId} onExit={exitFocus} />
-        </Suspense>}
+        {focus && (() => {
+          const ResolvedFocusMode = focusModeModule?.default ?? LazyFocusMode;
+          return (
+            <Suspense fallback={<FocusSkeleton />}>
+              <ResolvedFocusMode snap={snap} tree={scopeTree} units={readUnits} urls={urls} activeUnitId={locationUnitId ?? activeUnit?.id ?? null} command={focusCmd} celloColor={celloColor}
+                tocOpen={tocShown} onToc={() => setPanel(tocShown ? null : 'toc')} onPlace={setFocusUnitId} onExit={exitFocus} onReady={handleFocusReady} />
+            </Suspense>
+          );
+        })()}
         {/* 집중모드 목차는 마인드맵 위를 덮는다. 바깥을 누르면 닫힌다 */}
         {focus && tocShown && <div className="fm-toc-backdrop" aria-hidden />}
         {/* 폰 펜 말풍선: 펜 버튼 바로 위, 꼬리가 펜 버튼을 가리킨다 */}
@@ -583,7 +651,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
 
       {/* ⚙ 설정: PC는 왼쪽 줄 옆. 폰 설정은 목차 판 맨 위 줄 아래(위 toc의 cover) */}
       {settingsOpen && !phone && <div className="set-float">{settingsPanel}</div>}
-      <IrisCurtain phase={gameIris} zIndex={140} />
+      <IrisCurtain phase={gameIris} origin={gameIrisOrigin} zIndex={140} />
     </div>
     </MathContext.Provider>
     </SubjectViewContext.Provider>

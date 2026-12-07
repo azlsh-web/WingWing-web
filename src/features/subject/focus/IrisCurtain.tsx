@@ -77,6 +77,12 @@ export function IrisCurtain({
           vectorEffect="non-scaling-stroke"
           style={{ transformOrigin: originCss }}
         />
+        {phase === 'closed' && (
+          <g className="iris-curtain-wait" transform={`translate(${cx}, ${cy})`}>
+            <circle className="iris-curtain-wait-ring" cx="0" cy="0" r="14" fill="none" stroke="rgba(125, 211, 252, 0.55)" strokeWidth="2" />
+            <circle className="iris-curtain-wait-dot" cx="0" cy="0" r="4" fill="#bae6fd" />
+          </g>
+        )}
       </svg>
     </div>
   );

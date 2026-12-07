@@ -52,7 +52,7 @@ function firstCollapsed(tree: TreeNode[], path: ReadonlySet<Id>, narrow: boolean
   return out;
 }
 
-export default function FocusMode({ snap, tree, units, urls, activeUnitId, command, celloColor, tocOpen, onToc, onPlace, onExit }: {
+export default function FocusMode({ snap, tree, units, urls, activeUnitId, command, celloColor, tocOpen, onToc, onPlace, onExit, onReady }: {
   snap: SubjectSnapshot;
   tree: TreeNode[];
   units: Unit[];
@@ -67,6 +67,8 @@ export default function FocusMode({ snap, tree, units, urls, activeUnitId, comma
   onPlace: (unitId: Id) => void;
   /** 게임기 버튼으로 연 탑뷰 탐험 맵을 닫을 때 집중모드 자체도 종료 */
   onExit?: () => void;
+  /** 집중모드(또는 탑뷰 탐험 맵) 첫 렌더·이미지 준비 완료 신호 (진입 아이리스 동기화용) */
+  onReady?: () => void;
 }) {
   const built = useMemo(() => units.map((unit) => {
     const chapter = chapterOf(unit, snap.nodes, snap.subject.name, focusChapters);
@@ -136,6 +138,44 @@ export default function FocusMode({ snap, tree, units, urls, activeUnitId, comma
     return [...talks.keys()][0] ?? null;
   });
   const { phase: mapIris, origin: mapIrisOrigin, runTransition: runMapIris } = useIrisTransition();
+  const mapReadyResolveRef = useRef<(() => void) | null>(null);
+  const mapleChapterIdRef = useRef<Id | null>(mapleChapterId);
+  useEffect(() => {
+    mapleChapterIdRef.current = mapleChapterId;
+  }, [mapleChapterId]);
+  useEffect(() => () => {
+    mapReadyResolveRef.current?.();
+    mapReadyResolveRef.current = null;
+  }, []);
+  const handleMapReady = useCallback(() => {
+    const resolve = mapReadyResolveRef.current;
+    mapReadyResolveRef.current = null;
+    resolve?.();
+    onReady?.();
+  }, [onReady]);
+  const openMapleChapter = useCallback((chapterId: Id) => {
+    if (!talks.has(chapterId) || chapterId === mapleChapterIdRef.current) return;
+    let readyPromise: Promise<void> | undefined;
+    runMapIris(
+      () => {
+        mapReadyResolveRef.current?.();
+        readyPromise = new Promise<void>((resolve) => {
+          mapReadyResolveRef.current = resolve;
+        });
+        setDrawer(null);
+        setMapleChapterId(chapterId);
+      },
+      {
+        ignoreWhileBusy: true,
+        waitForReady: () => readyPromise ?? Promise.resolve(),
+      },
+    );
+  }, [runMapIris, talks]);
+  // 전용 탐험 맵이 없는 과목은 마인드맵 마운트 직후 진입 아이리스 준비 완료 신호를 보낸다
+  useEffect(() => {
+    if (mapleChapterId) return;
+    onReady?.();
+  }, [mapleChapterId, onReady]);
   useEffect(() => {
     if (!mapleChapterId) return;
     const ch = talks.get(mapleChapterId);
@@ -456,7 +496,7 @@ export default function FocusMode({ snap, tree, units, urls, activeUnitId, comma
                 const currentChId = here?.place.id;
                 const fallbackChId = [...talks.keys()][0];
                 const target = currentChId && talks.has(currentChId) ? currentChId : fallbackChId;
-                if (target) runMapIris(() => { setDrawer(null); setMapleChapterId(target); }, { ignoreWhileBusy: true });
+                if (target) openMapleChapter(target);
               }}
             >
               <Gamepad2 size={15} aria-hidden /> 탑뷰 탐험 맵
@@ -505,9 +545,10 @@ export default function FocusMode({ snap, tree, units, urls, activeUnitId, comma
               quizMap={quizMap}
               progress={battleProgress}
               chapters={allMapleChapters}
-              onSwitchChapter={(id) => runMapIris(() => setMapleChapterId(id), { ignoreWhileBusy: true })}
+              onSwitchChapter={openMapleChapter}
               onStudyNode={handleStudyNode}
               onVictory={handleBattleVictory}
+              onReady={handleMapReady}
               onClose={() => {
                 if (onExit) onExit();
                 else runMapIris(() => setMapleChapterId(null), { ignoreWhileBusy: true });

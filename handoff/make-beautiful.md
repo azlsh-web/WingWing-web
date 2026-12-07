@@ -28,13 +28,20 @@
    - 개념 보기 하단 박스에 상단 진행률 선과 완료 상태 뱃지, 완료 CTA 강조를 더했다.
    - OX 전투 바닥 중앙에 아메바가 서 있을 때 바닥 `힌트` 글자와 겹치던 문제를 완화하고, 아레나 테두리·전리품 카드 등장 애니메이션·모션 축소 대응을 다듬었다.
 
+7. **아이리스 전환 로딩 준비 동기화 및 FocusMode 선로딩** (`useIrisTransition.ts`, `IrisCurtain.*`, `FocusMode.tsx`, `MapleFocusMap.tsx`, `src/features/subject/index.tsx`)
+   - `useIrisTransition`에 `waitForReady` 준비 게이트(`IRIS_READY_TIMEOUT_MS = 8000` 안전 상한)와 포그라운드 2프레임 `requestAnimationFrame` 페인트 보장을 추가해, 로딩·마운트·이미지 디코딩이 끝나기 전에는 아이리스가 절대 열리지 않도록 했다.
+   - `SubjectScreen`(`index.tsx`)에서 집중모드 청크를 단일 프로미스·모듈 캐시(`preloadFocusMode`)로 공유하고 과목 로드 후 유휴 시간(`requestIdleCallback`)·버튼 호버/포커스 시 미리 받아 두며, 이미 로드된 모듈은 `<Suspense>` 지연·스켈레톤 깜빡임 없이 즉시 마운트한다.
+   - `MapleFocusMap` 초기 뷰포트 측정·카메라 중앙 정렬을 `useLayoutEffect`로 앞당기고, `waitForImagesIn`으로 스프라이트 디코딩 완료를 확인한 뒤 `onReady`를 통지하도록 연결했다(초기 진입 · 챕터 전환 · 맵↔개념↔전투 내부 전환 모두 적용, 중복 클릭 및 동일 챕터 재선택 가드 포함).
+   - 암전(`closed`) 상태가 네트워크 지연으로 0.45초 이상 이어질 때만 중앙에 잔잔한 빛 호흡 링(`.iris-curtain-wait`)이 나타나도록 추가했다(일반 빠른 전환엔 노출되지 않음).
+
 ## 완료 기준 — 통과/미통과, 확인 방법
-- `npm test` 통과 — 51개 테스트 파일, 291개 테스트 전체 통과 (`battle.test.ts`에 확장된 길 길이·스폰 위치·아이리스 타이밍 검증 추가).
-- `npx eslint src/features/subject/focus` 통과 — 수정 범위 내 린트 오류/경고 0건 (`npm run lint` 전체 실행 시 소유 범위 외 `server/scripts/workflow.ts:440`의 기존 `no-irregular-whitespace` 1건만 존재).
+- `npm test` 통과 — 51개 테스트 파일, 291개 테스트 전체 통과 (`battle.test.ts`에 확장된 길 길이·스폰 위치·아이리스 타이밍·준비 대기 상한 검증 추가, `skeleton.test.ts` 통과).
+- `npx eslint src/features/subject/focus src/features/subject/index.tsx` 통과 — 수정 범위 내 린트 오류/경고 0건 (`npm run lint` 전체 실행 시 소유 범위 외 `server/scripts/workflow.ts:440`의 기존 `no-irregular-whitespace` 1건만 존재).
 - `npm run build` (`tsc -b && vite build`) 통과 — TypeScript strict 검사 및 프로덕션 번들 빌드 성공.
-- 개발 서버(`npx vite --mode bio`) + Orca 내장 브라우저(1440×900)에서 생명과학 7장 집중 모드 직접 확인:
+- 개발 서버(`npx vite --mode bio`) + Orca 내장 브라우저에서 생명과학 7장·9장 집중 모드 직접 확인:
   - 원형 아이리스 닫힘 중간 프레임 정원·달빛 링 확인 및 프레임별 스케일 변화 측정 (`0.99 → 0.00` 매끄러운 축소 확인).
-  - 초기 맵, 개념 완료 직후 복귀 VFX 피크 프레임(`^ ^` 아메바·빛 링·파티클·`개념 완료!` 배너), 다단계 진행 맵(완료 깃발·체크 도장·격파 몹 `✓` 배지·활성 경로·비활성 차분화), 개념 보기, OX 전투 화면 모두 스크린샷으로 시각 검증 완료, 콘솔 오류 0건.
+  - 진입 시 `MutationObserver` 실측 결과: `is-closed`에서 FocusMode 동기 마운트(`FocusSkeleton` 0회, `imgsLoaded: 0/8`) → 이미지 8/8 로드·디코딩 및 2프레임 페인트 완료 후 `is-opening` 진입 확인. 챕터 전환(7장 → 9장) 및 맵↔개념 전환도 모두 `is-opening` 첫 프레임에 대상 화면 즉시 표시 확인, 콘솔 오류 0건.
+  - 초기 맵, 개념 완료 직후 복귀 VFX 피크 프레임(`^ ^` 아메바·빛 링·파티클·`개념 완료!` 배너), 다단계 진행 맵(완료 깃발·체크 도장·격파 몹 `✓` 배지·활성 경로·비활성 차분화), 개념 보기, OX 전투 화면 모두 스크린샷으로 시각 검증 완료.
 - 보안 영향 없음 (클라이언트 UI·애니메이션·레이아웃 변경만 포함, API·업로드·인증·의존성 변경 없음).
 
 ## 남은 일

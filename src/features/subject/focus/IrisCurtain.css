@@ -40,6 +40,34 @@
   opacity: 0;
 }
 
+/* 네트워크·렌더 준비가 0.45초를 넘길 때만 암전 중심에 잔잔한 빛 호흡 표시(짧은 전환엔 보이지 않음) */
+.iris-curtain-wait {
+  opacity: 0;
+  animation: iris-wait-fade 0.3s ease 0.45s forwards;
+}
+.iris-curtain-wait-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: iris-wait-ring 1.25s ease-in-out 0.45s infinite;
+}
+.iris-curtain-wait-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: iris-wait-dot 1.25s ease-in-out 0.45s infinite;
+}
+@keyframes iris-wait-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes iris-wait-ring {
+  0%, 100% { transform: scale(0.85); opacity: 0.35; }
+  50% { transform: scale(1.22); opacity: 0.85; }
+}
+@keyframes iris-wait-dot {
+  0%, 100% { transform: scale(0.9); opacity: 0.7; }
+  50% { transform: scale(1.15); opacity: 1; }
+}
+
 /* 열림: 중심의 작은 원에서 시작해 화면 바깥까지 부드럽게 활짝 펼쳐진다 */
 .iris-curtain.is-opening .iris-curtain-hole {
   animation: iris-wipe-open 0.5s cubic-bezier(0.24, 0.08, 0.2, 1) forwards;
@@ -78,8 +106,14 @@
 @media (prefers-reduced-motion: reduce) {
   .iris-curtain-hole,
   .iris-curtain-ring,
-  .iris-curtain-aura {
+  .iris-curtain-aura,
+  .iris-curtain-wait-ring,
+  .iris-curtain-wait-dot {
     animation: none !important;
+  }
+  .iris-curtain-hole,
+  .iris-curtain-ring,
+  .iris-curtain-aura {
     transform: scale(0);
     opacity: 0;
   }

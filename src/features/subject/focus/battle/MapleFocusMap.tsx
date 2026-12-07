@@ -8,6 +8,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -120,6 +121,46 @@ interface MapleFocusMapProps {
   onStudyNode: (nodeId: string) => void;
   onVictory: (battleKey: string, maxCombo: number, lootId: string, extraClearedKey?: string) => void;
   onClose: () => void;
+  /** 맵 레이아웃·카메라·주요 이미지가 첫 페인트 준비를 마쳤을 때 아이리스 열림과 동기화 */
+  onReady?: () => void;
+}
+
+/** 컨테이너 안의 주요 이미지가 디코딩을 마칠 때까지 상한 시간 내에서 대기한다 */
+function waitForImagesIn(root: HTMLElement | null, maxWaitMs = 1100): Promise<void> {
+  if (!root || typeof window === 'undefined') return Promise.resolve();
+  const imgs = Array.from(root.querySelectorAll('img')).filter((img) => {
+    if (img.loading === 'lazy') return false;
+    if (!img.getAttribute('src')) return false;
+    // 이미 실패한 이미지(naturalWidth === 0 && complete)는 다시 로드되지 않으므로 건너뛴다
+    if (img.complete && img.naturalWidth === 0) return false;
+    return true;
+  });
+  if (imgs.length === 0) return Promise.resolve();
+
+  const waitOne = (img: HTMLImageElement) => {
+    const decodeImg = () =>
+      typeof img.decode === 'function' ? img.decode().catch(() => undefined) : Promise.resolve();
+
+    if (img.complete && img.naturalWidth > 0) {
+      return decodeImg();
+    }
+    return new Promise<void>((resolve) => {
+      const done = () => {
+        img.removeEventListener('load', done);
+        img.removeEventListener('error', done);
+        void decodeImg().then(() => resolve());
+      };
+      img.addEventListener('load', done, { once: true });
+      img.addEventListener('error', done, { once: true });
+    });
+  };
+
+  return Promise.race([
+    Promise.all(imgs.map(waitOne)).then(() => undefined),
+    new Promise<void>((resolve) => {
+      window.setTimeout(resolve, maxWaitMs);
+    }),
+  ]);
 }
 
 type ActiveScene =
@@ -227,6 +268,7 @@ function MapleFocusMapInner({
   onStudyNode,
   onVictory,
   onClose,
+  onReady,
 }: MapleFocusMapProps) {
   const world = useMemo(
     () => buildTopDownWorld(chapterNumber, chapterTitle, units),
@@ -270,6 +312,7 @@ function MapleFocusMapInner({
     return list;
   }, [chapterNumber, chapterPack, world.boards]);
 
+  const rootRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLElement>(null);
   const [viewSize, setViewSize] = useState({ w: 1200, h: 680 });
   const defaultZoom = Math.max(
@@ -332,14 +375,16 @@ function MapleFocusMapInner({
   // 현재 활성 씬 (맵 / 개념 보기 / OX 전투)
   const [scene, setScene] = useState<ActiveScene>({ kind: 'map' });
 
-  useEffect(() => {
+  // 첫 페인트 전에 뷰포트 크기와 초기 카메라 위치를 동기 측정해 아이리스가 열릴 때 위치 튐이 없게 한다
+  useLayoutEffect(() => {
     if (scene.kind !== 'map') return;
     const el = viewportRef.current;
     if (!el) return;
     const update = () => {
+      if (el.clientWidth === 0 || el.clientHeight === 0) return;
       const w = Math.max(320, el.clientWidth);
       const h = Math.max(260, el.clientHeight);
-      setViewSize({ w, h });
+      setViewSize((prev) => (prev.w === w && prev.h === h ? prev : { w, h }));
       // 실제 뷰포트 크기를 처음 측정한 직후 복원된 캐릭터 위치를 화면 중앙에 맞춘다
       if (!didCenterInitialRef.current) {
         didCenterInitialRef.current = true;
@@ -355,6 +400,21 @@ function MapleFocusMapInner({
     ro.observe(el);
     return () => ro.disconnect();
   }, [scene.kind, clampCam, world.width, world.height]);
+
+  // 맵 초기 마운트·이미지 디코딩이 끝난 뒤 외부 아이리스(집중모드 진입·챕터 전환)가 열리도록 신호를 보낸다
+  const reportedReadyRef = useRef(false);
+  useEffect(() => {
+    if (reportedReadyRef.current || scene.kind !== 'map') return;
+    let cancelled = false;
+    void waitForImagesIn(viewportRef.current, 1100).then(() => {
+      if (cancelled || reportedReadyRef.current) return;
+      reportedReadyRef.current = true;
+      onReady?.();
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [scene.kind, onReady]);
   const walkPathRef = useRef<[number, number][]>([]);
   const pendingInteractRef = useRef<TalkTarget | null>(null);
   const [walkMarker, setWalkMarker] = useState<{ x: number; y: number; warp?: boolean; nonce: number } | null>(null);
@@ -501,19 +561,54 @@ function MapleFocusMapInner({
     };
   }, [clampCam, effectiveScale, viewSize.w, viewSize.h]);
 
+  const pendingSceneReadyRef = useRef<(() => void) | null>(null);
+  useEffect(() => () => {
+    pendingSceneReadyRef.current?.();
+    pendingSceneReadyRef.current = null;
+  }, []);
+
+  // 내부 씬 전환(맵 ↔ 개념 ↔ 전투) 직후 새 씬 DOM과 이미지가 준비된 뒤 아이리스가 열리게 한다
+  useEffect(() => {
+    const resolve = pendingSceneReadyRef.current;
+    if (!resolve) return;
+    let cancelled = false;
+    const targetRoot =
+      scene.kind === 'map'
+        ? viewportRef.current
+        : scene.kind === 'concept'
+          ? conceptScrollRef.current
+          : rootRef.current;
+    void waitForImagesIn(targetRoot, 900).then(() => {
+      if (cancelled) return;
+      if (pendingSceneReadyRef.current === resolve) {
+        pendingSceneReadyRef.current = null;
+      }
+      resolve();
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [scene]);
+
   const transitionTo = useCallback((
     nextScene: ActiveScene,
     afterSwap?: () => void,
     options?: { origin?: IrisOrigin; onOpenStart?: () => void },
   ) => {
+    let readyPromise: Promise<void> | undefined;
     runTransition(
       () => {
+        pendingSceneReadyRef.current?.();
+        readyPromise = new Promise<void>((resolve) => {
+          pendingSceneReadyRef.current = resolve;
+        });
         setScene(nextScene);
         afterSwap?.();
       },
       {
         ignoreWhileBusy: true,
         origin: options?.origin,
+        waitForReady: () => readyPromise ?? Promise.resolve(),
         onOpenStart: options?.onOpenStart,
       },
     );
@@ -1280,7 +1375,7 @@ function MapleFocusMapInner({
     : '';
 
   return (
-    <div className="mm-fullscreen" role="dialog" aria-modal="true" aria-label={`${chapterNumber}장 개념 탐험 맵`}>
+    <div ref={rootRef} className="mm-fullscreen" role="dialog" aria-modal="true" aria-label={`${chapterNumber}장 개념 탐험 맵`}>
       {/* ═══ 씬 1: 탑뷰 탐험 맵 ═══ */}
       {scene.kind === 'map' && (
         <>

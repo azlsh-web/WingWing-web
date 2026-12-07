@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { chapterNode, type ChapterData } from '../chapter';
 import { stepCount } from '../build';
-import { IRIS_CLOSE_MS, IRIS_HOLD_MS, IRIS_OPEN_MS } from '../useIrisTransition';
+import { IRIS_CLOSE_MS, IRIS_HOLD_MS, IRIS_OPEN_MS, IRIS_READY_TIMEOUT_MS } from '../useIrisTransition';
 import { ch7 } from '../data/ch7';
 import { ch8 } from '../data/ch8';
 import { ch9 } from '../data/ch9';
@@ -494,9 +494,10 @@ describe('questionPicker 순환·셔플 출제 & useBattleEngine 상태 머신',
     }
   });
 
-  it('원형 아이리스 전환 타이밍이 체감 가능한 충분한 호흡을 유지한다', () => {
+  it('원형 아이리스 전환 타이밍이 체감 가능한 충분한 호흡과 준비 대기 상한을 유지한다', () => {
     expect(IRIS_CLOSE_MS).toBeGreaterThanOrEqual(400);
     expect(IRIS_HOLD_MS).toBeGreaterThanOrEqual(100);
     expect(IRIS_OPEN_MS).toBeGreaterThanOrEqual(450);
+    expect(IRIS_READY_TIMEOUT_MS).toBeGreaterThanOrEqual(4000);
   });
 });
