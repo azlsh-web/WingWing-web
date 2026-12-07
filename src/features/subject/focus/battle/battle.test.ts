@@ -11,6 +11,15 @@ import { canonicalNodeId, countDistinctConcepts, resolveChapterBossBattle, resol
 import { CHAPTER_BATTLE_PACKS } from './data';
 import { NODE_MAP_VISUALS } from './data/nodeProps';
 import {
+  clampMapZoom,
+  computeMapZoomBounds,
+  MAP_ZOOM_DESKTOP,
+  MAP_ZOOM_MOBILE,
+  relativeZoomPercent,
+  wheelDeltaToZoomFactor,
+  zoomCameraAroundPoint,
+} from './mapCamera';
+import {
   buildTopDownWorld,
   FINAL_NODE_ID,
   findWalkPath,
@@ -499,5 +508,82 @@ describe('questionPicker 순환·셔플 출제 & useBattleEngine 상태 머신',
     expect(IRIS_HOLD_MS).toBeGreaterThanOrEqual(100);
     expect(IRIS_OPEN_MS).toBeGreaterThanOrEqual(450);
     expect(IRIS_READY_TIMEOUT_MS).toBeGreaterThanOrEqual(4000);
+  });
+
+  it('맵 카메라 시점 줌 범위가 모든 챕터·화면 크기에서 가독성 최소치와 여백 방지 덮개 배율을 모두 보장한다', () => {
+    for (const { num, data } of ALL_CHAPTERS) {
+      const world = buildTopDownWorld(num, data.title, chapterToUnitInputs(data));
+
+      const desktop = computeMapZoomBounds(1280, 666, world.width, world.height);
+      expect(desktop.min).toBeGreaterThanOrEqual(MAP_ZOOM_DESKTOP.min);
+      expect(desktop.min).toBeGreaterThanOrEqual(Math.max(1280 / world.width, 666 / world.height));
+      expect(desktop.default).toBe(MAP_ZOOM_DESKTOP.default);
+      expect(desktop.max).toBe(MAP_ZOOM_DESKTOP.max);
+      expect(desktop.min).toBeLessThan(desktop.default);
+      expect(desktop.default).toBeLessThan(desktop.max);
+
+      const mobile = computeMapZoomBounds(390, 740, world.width, world.height);
+      expect(mobile.min).toBeGreaterThanOrEqual(MAP_ZOOM_MOBILE.min);
+      expect(mobile.min).toBeGreaterThanOrEqual(Math.max(390 / world.width, 740 / world.height));
+      expect(mobile.default).toBe(MAP_ZOOM_MOBILE.default);
+      expect(mobile.max).toBe(MAP_ZOOM_MOBILE.max);
+    }
+
+    // 초대형 화면에서도 맵 바깥 빈 배경이 드러나지 않도록 최소 덮개 배율이 하한을 끌어올린다
+    const ultraWide = computeMapZoomBounds(2800, 1400, 4166, 2714);
+    expect(ultraWide.min).toBeGreaterThanOrEqual(2800 / 4166);
+    expect(ultraWide.min).toBeLessThanOrEqual(ultraWide.default);
+    expect(ultraWide.default).toBeLessThanOrEqual(ultraWide.max);
+
+    const bounds = computeMapZoomBounds(1280, 666, 4267, 2902);
+    expect(clampMapZoom(0.1, bounds)).toBe(bounds.min);
+    expect(clampMapZoom(5.0, bounds)).toBe(bounds.max);
+    expect(clampMapZoom(Number.NaN, bounds)).toBe(bounds.default);
+    expect(relativeZoomPercent(bounds.default, bounds)).toBe(100);
+    expect(relativeZoomPercent(bounds.min, bounds)).toBe(60);
+    expect(relativeZoomPercent(bounds.max, bounds)).toBe(152);
+  });
+
+  it('맵 카메라 줌 계산이 기준점(플레이어/커서)을 고정하고 트랙패드 핀치와 마우스 휠을 구분해 부드럽게 변환한다', () => {
+    const prevScale = 0.92;
+    const nextScale = 1.25;
+    const camX = -900;
+    const camY = -600;
+    const anchorX = 640;
+    const anchorY = 333;
+    const worldBeforeX = (anchorX - camX) / prevScale;
+    const worldBeforeY = (anchorY - camY) / prevScale;
+
+    const nextCam = zoomCameraAroundPoint({
+      camX,
+      camY,
+      prevScale,
+      nextScale,
+      anchorX,
+      anchorY,
+      viewWidth: 1280,
+      viewHeight: 666,
+      worldWidth: 4267,
+      worldHeight: 2902,
+    });
+
+    // 확대 후에도 기준 화면 좌표 아래의 월드 지점이 동일하게 유지된다
+    const worldAfterX = (anchorX - nextCam.x) / nextScale;
+    const worldAfterY = (anchorY - nextCam.y) / nextScale;
+    expect(worldAfterX).toBeCloseTo(worldBeforeX, 3);
+    expect(worldAfterY).toBeCloseTo(worldBeforeY, 3);
+
+    // 트랙패드 미세 핀치는 과도하게 튀지 않고, 마우스 휠 1칸은 안정적인 폭으로 확대·축소된다
+    const pinchStep = wheelDeltaToZoomFactor(-4, 0, true);
+    expect(pinchStep).toBeGreaterThan(1.01);
+    expect(pinchStep).toBeLessThan(1.05);
+
+    const wheelIn = wheelDeltaToZoomFactor(-100, 0, false);
+    const wheelOut = wheelDeltaToZoomFactor(100, 0, false);
+    expect(wheelIn).toBeGreaterThan(1.08);
+    expect(wheelIn).toBeLessThan(1.18);
+    expect(wheelOut).toBeGreaterThan(0.84);
+    expect(wheelOut).toBeLessThan(0.93);
+    expect(wheelDeltaToZoomFactor(0, 0, false)).toBe(1);
   });
 });

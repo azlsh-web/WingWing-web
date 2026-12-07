@@ -14,7 +14,6 @@ import {
   useState,
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
-  type WheelEvent as ReactWheelEvent,
 } from 'react';
 import {
   ArrowLeft,
@@ -25,6 +24,8 @@ import {
   Compass,
   Crown,
   LocateFixed,
+  Minus,
+  Plus,
   Sparkles,
   Swords,
   Target,
@@ -45,6 +46,15 @@ import { ChapterOverviewModal } from './ChapterOverview';
 import { CHAPTER_BATTLE_PACKS } from './data';
 import { CHAPTER_FINAL_EMOJI, CHAPTER_FINAL_IMAGE, NODE_MAP_VISUALS } from './data/nodeProps';
 import { InventoryModal, type InventoryItem } from './InventoryModal';
+import {
+  clampMapCamera,
+  clampMapZoom,
+  computeMapZoomBounds,
+  MAP_ZOOM_STEP_FACTOR,
+  relativeZoomPercent,
+  wheelDeltaToZoomFactor,
+  zoomCameraAroundPoint,
+} from './mapCamera';
 import {
   buildTopDownWorld,
   chapterViewportGradient,
@@ -315,23 +325,28 @@ function MapleFocusMapInner({
   const rootRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLElement>(null);
   const [viewSize, setViewSize] = useState({ w: 1200, h: 680 });
-  const defaultZoom = Math.max(
-    viewSize.w < 760 ? 0.72 : 0.92,
-    viewSize.w / world.width,
-    viewSize.h / world.height,
+  const zoomBounds = useMemo(
+    () => computeMapZoomBounds(viewSize.w, viewSize.h, world.width, world.height),
+    [viewSize.w, viewSize.h, world.width, world.height],
   );
+  const defaultZoom = zoomBounds.default;
   const [zoom, setZoom] = useState<number | null>(null);
+  const effectiveScale = zoom !== null ? clampMapZoom(zoom, zoomBounds) : defaultZoom;
+  const scaleRef = useRef(effectiveScale);
+  const zoomBoundsRef = useRef(zoomBounds);
+  const viewSizeRef = useRef(viewSize);
 
   const clampCam = useCallback(
-    (cx: number, cy: number, scale: number, vw: number, vh: number) => {
-      const scaledW = world.width * scale;
-      const scaledH = world.height * scale;
-      const x = scaledW <= vw ? (vw - scaledW) / 2 : Math.max(vw - scaledW, Math.min(0, cx));
-      const y = scaledH <= vh ? (vh - scaledH) / 2 : Math.max(vh - scaledH, Math.min(0, cy));
-      return { x, y };
-    },
+    (cx: number, cy: number, scale: number, vw: number, vh: number) =>
+      clampMapCamera(cx, cy, scale, vw, vh, world.width, world.height),
     [world.width, world.height],
   );
+
+  useLayoutEffect(() => {
+    scaleRef.current = effectiveScale;
+    zoomBoundsRef.current = zoomBounds;
+    viewSizeRef.current = viewSize;
+  }, [effectiveScale, zoomBounds, viewSize]);
 
   // 이 챕터에서 마지막으로 머물렀던 캐릭터 위치를 복원한다 (보행 불가능 좌표면 가장 가까운 길 또는 스폰으로 보정)
   const initialPose = useMemo(() => {
@@ -355,6 +370,17 @@ function MapleFocusMapInner({
   const [isManualPan, setIsManualPan] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const panDragRef = useRef<{ startX: number; startY: number; cx: number; cy: number; moved: boolean } | null>(null);
+  const activePointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const pinchRef = useRef<{
+    startDist: number;
+    startMidX: number;
+    startMidY: number;
+    startScale: number;
+    startCamX: number;
+    startCamY: number;
+    didPan: boolean;
+  } | null>(null);
+  const suppressClickAfterPinchRef = useRef(false);
   const didCenterInitialRef = useRef(false);
 
   // 아메바 위치 & 이동 + 클릭 이동/원거리 순간이동
@@ -388,7 +414,11 @@ function MapleFocusMapInner({
       // 실제 뷰포트 크기를 처음 측정한 직후 복원된 캐릭터 위치를 화면 중앙에 맞춘다
       if (!didCenterInitialRef.current) {
         didCenterInitialRef.current = true;
-        const initScale = Math.max(w < 760 ? 0.72 : 0.92, w / world.width, h / world.height);
+        const initBounds = computeMapZoomBounds(w, h, world.width, world.height);
+        const initScale = initBounds.default;
+        scaleRef.current = initScale;
+        zoomBoundsRef.current = initBounds;
+        viewSizeRef.current = { w, h };
         const p = playerRef.current;
         const centered = clampCam(w / 2 - p.x * initScale, h / 2 - p.y * initScale, initScale, w, h);
         camRef.current = centered;
@@ -538,28 +568,21 @@ function MapleFocusMapInner({
     clearedSetRef.current = clearedSet;
   }, [clearedSet]);
 
-  const minCoverScale = useMemo(
-    () => Math.max(viewSize.w / world.width, viewSize.h / world.height),
-    [viewSize.w, viewSize.h, world.width, world.height],
-  );
-  const effectiveScale = zoom !== null
-    ? Math.max(minCoverScale, Math.min(1.35, zoom))
-    : defaultZoom;
-
   const getPlayerIrisOrigin = useCallback((): IrisOrigin => {
-    const cur = clampCam(camRef.current.x, camRef.current.y, effectiveScale, viewSize.w, viewSize.h);
+    const scale = scaleRef.current;
+    const cur = clampCam(camRef.current.x, camRef.current.y, scale, viewSize.w, viewSize.h);
     const p = playerRef.current;
     // 뷰포트 상단 HUD(54px)를 고려한 화면 기준 아메바 중심 좌표
     const hudOffset = 54;
-    const screenX = p.x * effectiveScale + cur.x;
-    const screenY = p.y * effectiveScale + cur.y + hudOffset;
+    const screenX = p.x * scale + cur.x;
+    const screenY = p.y * scale + cur.y + hudOffset;
     const vw = typeof window !== 'undefined' ? Math.max(320, window.innerWidth) : viewSize.w;
     const vh = typeof window !== 'undefined' ? Math.max(240, window.innerHeight) : viewSize.h + hudOffset;
     return {
       x: Math.max(0.18, Math.min(0.82, screenX / vw)),
       y: Math.max(0.18, Math.min(0.82, screenY / vh)),
     };
-  }, [clampCam, effectiveScale, viewSize.w, viewSize.h]);
+  }, [clampCam, viewSize.w, viewSize.h]);
 
   const pendingSceneReadyRef = useRef<(() => void) | null>(null);
   useEffect(() => () => {
@@ -634,18 +657,96 @@ function MapleFocusMapInner({
   const clampedCam = clampCam(camPos.x, camPos.y, effectiveScale, viewSize.w, viewSize.h);
   const camX = clampedCam.x;
   const camY = clampedCam.y;
-  const isPannedAway = isManualPan || (zoom !== null && Math.abs(zoom - defaultZoom) > 0.12);
+  const isPannedAway = isManualPan || Math.abs(effectiveScale - defaultZoom) > 0.12;
+  const zoomPercent = relativeZoomPercent(effectiveScale, zoomBounds);
+  const canZoomOut = effectiveScale > zoomBounds.min + 0.002;
+  const canZoomIn = effectiveScale < zoomBounds.max - 0.002;
 
   const applyCamera = useCallback(
-    (nx: number, ny: number, scale = effectiveScale) => {
-      const clamped = clampCam(nx, ny, scale, viewSize.w, viewSize.h);
+    (nx: number, ny: number, scale = scaleRef.current) => {
+      const clamped = clampCam(nx, ny, scale, viewSizeRef.current.w, viewSizeRef.current.h);
       camRef.current = clamped;
       setCamPos(clamped);
     },
-    [clampCam, effectiveScale, viewSize.w, viewSize.h],
+    [clampCam],
   );
 
-  const movePlayerTo = useCallback((wx: number, wy: number, showWarpRipple = false) => {
+  // 브라우저 확대가 아닌 맵 월드 카메라 시점(거리)만 안전 범위 내에서 부드럽게 조절한다
+  const applyZoomTo = useCallback(
+    (
+      rawNextScale: number,
+      anchor?: {
+        x: number;
+        y: number;
+        targetX?: number;
+        targetY?: number;
+        fromStart?: { camX: number; camY: number; scale: number };
+      },
+    ) => {
+      const bounds = zoomBoundsRef.current;
+      const vs = viewSizeRef.current;
+      const prevScale = anchor?.fromStart?.scale ?? scaleRef.current;
+      const nextScale = clampMapZoom(rawNextScale, bounds);
+      const baseCam = anchor?.fromStart
+        ? { x: anchor.fromStart.camX, y: anchor.fromStart.camY }
+        : clampMapCamera(camRef.current.x, camRef.current.y, prevScale, vs.w, vs.h, world.width, world.height);
+
+      let anchorX = anchor?.x ?? vs.w / 2;
+      let anchorY = anchor?.y ?? vs.h / 2;
+      let targetAnchorX = anchor?.targetX ?? anchorX;
+      let targetAnchorY = anchor?.targetY ?? anchorY;
+
+      // 따라가기 모드에서는 캐릭터 위치를 중심으로 시점을 당기거나 넓혀 화면 튐을 없앤다
+      if (!manualPanRef.current && !anchor?.fromStart) {
+        const p = playerRef.current;
+        const padX = Math.min(vs.w * 0.34, 340);
+        const padY = Math.min(vs.h * 0.32, 220);
+        anchorX = p.x * prevScale + baseCam.x;
+        anchorY = p.y * prevScale + baseCam.y;
+        targetAnchorX = Math.max(padX, Math.min(vs.w - padX, anchorX));
+        targetAnchorY = Math.max(padY, Math.min(vs.h - padY, anchorY));
+      }
+
+      if (nextScale === prevScale && targetAnchorX === anchorX && targetAnchorY === anchorY) {
+        return;
+      }
+
+      const nextCam = zoomCameraAroundPoint({
+        camX: baseCam.x,
+        camY: baseCam.y,
+        prevScale,
+        nextScale,
+        anchorX,
+        anchorY,
+        targetAnchorX,
+        targetAnchorY,
+        viewWidth: vs.w,
+        viewHeight: vs.h,
+        worldWidth: world.width,
+        worldHeight: world.height,
+      });
+
+      scaleRef.current = nextScale;
+      camRef.current = nextCam;
+      setZoom(Math.abs(nextScale - bounds.default) < 0.002 ? null : nextScale);
+      setCamPos(nextCam);
+    },
+    [world.width, world.height],
+  );
+
+  const stepZoom = useCallback(
+    (direction: 1 | -1) => {
+      const factor = direction > 0 ? MAP_ZOOM_STEP_FACTOR : 1 / MAP_ZOOM_STEP_FACTOR;
+      applyZoomTo(scaleRef.current * factor);
+    },
+    [applyZoomTo],
+  );
+
+  const resetZoomOnly = useCallback(() => {
+    applyZoomTo(zoomBoundsRef.current.default);
+  }, [applyZoomTo]);
+
+  const movePlayerTo = useCallback((wx: number, wy: number, showWarpRipple = false, targetScale?: number) => {
     walkPathRef.current = [];
     pendingInteractRef.current = null;
     const prevX = playerRef.current.x;
@@ -664,9 +765,13 @@ function MapleFocusMapInner({
     setWalkMarker(showWarpRipple ? { x: wx, y: wy, warp: true, nonce: Date.now() } : null);
     manualPanRef.current = false;
     setIsManualPan(false);
-    applyCamera(viewSize.w / 2 - wx * effectiveScale, viewSize.h / 2 - wy * effectiveScale);
+    const nextScale = targetScale !== undefined ? clampMapZoom(targetScale, zoomBoundsRef.current) : scaleRef.current;
+    if (targetScale !== undefined) {
+      scaleRef.current = nextScale;
+    }
+    applyCamera(viewSizeRef.current.w / 2 - wx * nextScale, viewSizeRef.current.h / 2 - wy * nextScale, nextScale);
     persistCurrentPos();
-  }, [applyCamera, effectiveScale, viewSize.w, viewSize.h, persistCurrentPos]);
+  }, [applyCamera, persistCurrentPos]);
 
   // 나무 게시판 상호작용 → 곧장 비주얼 노벨 형식 개념box 씬으로 입장
   const enterConceptSpace = useCallback((board: MapBoard) => {
@@ -810,11 +915,44 @@ function MapleFocusMapInner({
     [world, movePlayerTo, triggerInteraction],
   );
 
-  // 드래그로 카메라 둘러보기 · 짧은 클릭은 걷기/원거리 순간이동
+  // 드래그 둘러보기 · 두 손가락 터치 핀치 시점 확대/축소 · 짧은 클릭 걷기/원거리 순간이동
   const handleViewportDown = (e: ReactPointerEvent<HTMLElement>) => {
-    if (scene.kind !== 'map' || openTalk !== null) return;
-    if ((e.target as HTMLElement).closest('button, select, input, .mm-vn-dialog, .mm-mobile-pad')) return;
-    const cur = clampCam(camRef.current.x, camRef.current.y, effectiveScale, viewSize.w, viewSize.h);
+    if (scene.kind !== 'map') return;
+    if ((e.target as HTMLElement).closest('button, select, input, .mm-vn-dialog, .mm-mobile-pad, .mm-zoom-controls')) return;
+
+    activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // 합성 포인터 등 캡처 불가 환경은 무시
+    }
+
+    if (activePointersRef.current.size === 2) {
+      panDragRef.current = null;
+      setIsDragging(false);
+      suppressClickAfterPinchRef.current = true;
+      const rect = viewportRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const [p1, p2] = [...activePointersRef.current.values()];
+      if (!p1 || !p2) return;
+      const startScale = scaleRef.current;
+      const curCam = clampCam(camRef.current.x, camRef.current.y, startScale, viewSizeRef.current.w, viewSizeRef.current.h);
+      camRef.current = curCam;
+      pinchRef.current = {
+        startDist: Math.max(12, Math.hypot(p2.x - p1.x, p2.y - p1.y)),
+        startMidX: (p1.x + p2.x) / 2 - rect.left,
+        startMidY: (p1.y + p2.y) / 2 - rect.top,
+        startScale,
+        startCamX: curCam.x,
+        startCamY: curCam.y,
+        didPan: false,
+      };
+      return;
+    }
+
+    if (activePointersRef.current.size > 2 || openTalk !== null) return;
+
+    const cur = clampCam(camRef.current.x, camRef.current.y, scaleRef.current, viewSizeRef.current.w, viewSizeRef.current.h);
     camRef.current = cur;
     panDragRef.current = {
       startX: e.clientX,
@@ -823,10 +961,37 @@ function MapleFocusMapInner({
       cy: cur.y,
       moved: false,
     };
-    e.currentTarget.setPointerCapture(e.pointerId);
   };
 
   const handleViewportMove = (e: ReactPointerEvent<HTMLElement>) => {
+    if (activePointersRef.current.has(e.pointerId)) {
+      activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+
+    const pinch = pinchRef.current;
+    if (pinch && activePointersRef.current.size >= 2) {
+      const rect = viewportRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const [p1, p2] = [...activePointersRef.current.values()];
+      if (!p1 || !p2) return;
+      const curDist = Math.max(12, Math.hypot(p2.x - p1.x, p2.y - p1.y));
+      const curMidX = (p1.x + p2.x) / 2 - rect.left;
+      const curMidY = (p1.y + p2.y) / 2 - rect.top;
+      if (!pinch.didPan && Math.hypot(curMidX - pinch.startMidX, curMidY - pinch.startMidY) > 12) {
+        pinch.didPan = true;
+        manualPanRef.current = true;
+        setIsManualPan(true);
+      }
+      applyZoomTo(pinch.startScale * (curDist / pinch.startDist), {
+        x: pinch.startMidX,
+        y: pinch.startMidY,
+        targetX: curMidX,
+        targetY: curMidY,
+        fromStart: { camX: pinch.startCamX, camY: pinch.startCamY, scale: pinch.startScale },
+      });
+      return;
+    }
+
     const drag = panDragRef.current;
     if (!drag) return;
     const dx = e.clientX - drag.startX;
@@ -843,6 +1008,27 @@ function MapleFocusMapInner({
   };
 
   const handleViewportUp = (e: ReactPointerEvent<HTMLElement>) => {
+    activePointersRef.current.delete(e.pointerId);
+    if (pinchRef.current) {
+      if (activePointersRef.current.size < 2) {
+        pinchRef.current = null;
+      }
+      if (activePointersRef.current.size === 0) {
+        suppressClickAfterPinchRef.current = false;
+      }
+      panDragRef.current = null;
+      setIsDragging(false);
+      return;
+    }
+    if (suppressClickAfterPinchRef.current) {
+      panDragRef.current = null;
+      setIsDragging(false);
+      if (activePointersRef.current.size === 0) {
+        suppressClickAfterPinchRef.current = false;
+      }
+      return;
+    }
+
     const drag = panDragRef.current;
     panDragRef.current = null;
     if (!drag) return;
@@ -853,32 +1039,118 @@ function MapleFocusMapInner({
     if (scene.kind !== 'map' || openTalk !== null) return;
     const rect = viewportRef.current?.getBoundingClientRect();
     if (!rect) return;
-    const cur = clampCam(camRef.current.x, camRef.current.y, effectiveScale, viewSize.w, viewSize.h);
-    const wx = (e.clientX - rect.left - cur.x) / effectiveScale;
-    const wy = (e.clientY - rect.top - cur.y) / effectiveScale;
+    const curScale = scaleRef.current;
+    const cur = clampCam(camRef.current.x, camRef.current.y, curScale, viewSizeRef.current.w, viewSizeRef.current.h);
+    const wx = (e.clientX - rect.left - cur.x) / curScale;
+    const wy = (e.clientY - rect.top - cur.y) / curScale;
     startWalkTo(wx, wy, null);
   };
 
-  const handleViewportWheel = (e: ReactWheelEvent<HTMLElement>) => {
-    if (scene.kind !== 'map' || openTalk !== null) return;
-    e.preventDefault();
-    const factor = e.deltaY < 0 ? 1.12 : 0.89;
-    const prevScale = effectiveScale;
-    const nextScale = Math.max(minCoverScale, Math.min(1.35, Number((prevScale * factor).toFixed(3))));
-    if (nextScale === prevScale) return;
-    const worldMidX = (viewSize.w / 2 - camRef.current.x) / prevScale;
-    const worldMidY = (viewSize.h / 2 - camRef.current.y) / prevScale;
-    setZoom(nextScale);
-    applyCamera(viewSize.w / 2 - worldMidX * nextScale, viewSize.h / 2 - worldMidY * nextScale, nextScale);
+  const handleViewportCancel = (e: ReactPointerEvent<HTMLElement>) => {
+    activePointersRef.current.delete(e.pointerId);
+    if (activePointersRef.current.size < 2) {
+      pinchRef.current = null;
+    }
+    if (activePointersRef.current.size === 0) {
+      suppressClickAfterPinchRef.current = false;
+    }
+    panDragRef.current = null;
+    setIsDragging(false);
   };
+
+  // 네이티브 non-passive 휠·트랙패드 핀치·Safari 제스처 리스너:
+  // React onWheel은 passive라 브라우저 페이지 확대(HUD·대사까지 커짐)를 막지 못하므로 직접 가로챈다
+  useEffect(() => {
+    if (scene.kind !== 'map' || showBigPicture || showInventory) return;
+    const rootEl = rootRef.current;
+    if (!rootEl) return;
+
+    const onWheel = (e: WheelEvent) => {
+      const isPinchOrCtrl = e.ctrlKey || e.metaKey;
+      const target = e.target instanceof Element ? e.target : null;
+      const inViewport = Boolean(target && viewportRef.current?.contains(target));
+      const inOverlayUi = Boolean(target?.closest('.mm-vn-dialog, .mm-mobile-pad, .mm-zoom-controls'));
+
+      if (isPinchOrCtrl) {
+        e.preventDefault();
+      }
+      if (!inViewport || inOverlayUi) return;
+      if (!isPinchOrCtrl) {
+        e.preventDefault();
+      }
+
+      const factor = wheelDeltaToZoomFactor(e.deltaY, e.deltaMode, isPinchOrCtrl);
+      if (factor === 1) return;
+
+      const rect = viewportRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      applyZoomTo(scaleRef.current * factor, {
+        x: e.clientX - rect.left,
+        y: e.clientY - rect.top,
+      });
+    };
+
+    interface SafariGestureEvent extends Event {
+      scale: number;
+      clientX?: number;
+      clientY?: number;
+    }
+    let gestureStart: { scale: number; camX: number; camY: number; ax: number; ay: number } | null = null;
+
+    const onGestureStart = (ev: Event) => {
+      ev.preventDefault();
+      const ge = ev as SafariGestureEvent;
+      const rect = viewportRef.current?.getBoundingClientRect();
+      const curScale = scaleRef.current;
+      const vs = viewSizeRef.current;
+      const curCam = clampMapCamera(camRef.current.x, camRef.current.y, curScale, vs.w, vs.h, world.width, world.height);
+      const ax = manualPanRef.current
+        ? (rect && typeof ge.clientX === 'number' ? ge.clientX - rect.left : vs.w / 2)
+        : playerRef.current.x * curScale + curCam.x;
+      const ay = manualPanRef.current
+        ? (rect && typeof ge.clientY === 'number' ? ge.clientY - rect.top : vs.h / 2)
+        : playerRef.current.y * curScale + curCam.y;
+      gestureStart = { scale: curScale, camX: curCam.x, camY: curCam.y, ax, ay };
+    };
+
+    const onGestureChange = (ev: Event) => {
+      ev.preventDefault();
+      if (!gestureStart) return;
+      const ge = ev as SafariGestureEvent;
+      if (!Number.isFinite(ge.scale) || ge.scale <= 0) return;
+      applyZoomTo(gestureStart.scale * ge.scale, {
+        x: gestureStart.ax,
+        y: gestureStart.ay,
+        fromStart: { camX: gestureStart.camX, camY: gestureStart.camY, scale: gestureStart.scale },
+      });
+    };
+
+    const onGestureEnd = (ev: Event) => {
+      ev.preventDefault();
+      gestureStart = null;
+    };
+
+    rootEl.addEventListener('wheel', onWheel, { passive: false });
+    rootEl.addEventListener('gesturestart', onGestureStart, { passive: false });
+    rootEl.addEventListener('gesturechange', onGestureChange, { passive: false });
+    rootEl.addEventListener('gestureend', onGestureEnd, { passive: false });
+    return () => {
+      rootEl.removeEventListener('wheel', onWheel);
+      rootEl.removeEventListener('gesturestart', onGestureStart);
+      rootEl.removeEventListener('gesturechange', onGestureChange);
+      rootEl.removeEventListener('gestureend', onGestureEnd);
+    };
+  }, [scene.kind, showBigPicture, showInventory, applyZoomTo, world.width, world.height]);
 
   const recenterOnPlayer = useCallback(() => {
     manualPanRef.current = false;
     setIsManualPan(false);
+    const def = zoomBoundsRef.current.default;
+    scaleRef.current = def;
     setZoom(null);
     const p = playerRef.current;
-    applyCamera(viewSize.w / 2 - p.x * defaultZoom, viewSize.h / 2 - p.y * defaultZoom, defaultZoom);
-  }, [applyCamera, defaultZoom, viewSize.w, viewSize.h]);
+    applyCamera(viewSizeRef.current.w / 2 - p.x * def, viewSizeRef.current.h / 2 - p.y * def, def);
+  }, [applyCamera]);
 
   const setConceptStep = useCallback((nextIdx: number) => {
     if (scene.kind !== 'concept') return;
@@ -928,17 +1200,18 @@ function MapleFocusMapInner({
   }, [world.boards, enterConceptSpace, enterFinalBattle]);
 
   const locateNodeById = useCallback((nodeId: string) => {
+    const def = zoomBoundsRef.current.default;
     if (nodeId === FINAL_NODE_ID) {
       setZoom(null);
       setOpenTalk(null);
-      movePlayerTo(world.finalPortal.x, world.finalPortal.y + 68, true);
+      movePlayerTo(world.finalPortal.x, world.finalPortal.y + 68, true, def);
       return;
     }
     const target = world.boards.find((b) => b.nodeId === nodeId);
     if (!target) return;
     setZoom(null);
     setOpenTalk(null);
-    movePlayerTo(target.x + 8, target.y + 62, true);
+    movePlayerTo(target.x + 8, target.y + 62, true, def);
   }, [world.boards, world.finalPortal.x, world.finalPortal.y, movePlayerTo]);
 
   // 키보드 조작 (전 씬 상호작용·진행 키를 Space로 통일)
@@ -989,7 +1262,22 @@ function MapleFocusMapInner({
     if (scene.kind !== 'map') return undefined;
 
     const down = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || isClosedOrClosing) return;
+      if (e.defaultPrevented || e.altKey || isClosedOrClosing) return;
+
+      // Ctrl/Cmd + +/-/0 도 브라우저 화면 확대 대신 맵 시점(카메라)만 조절한다
+      if (e.ctrlKey || e.metaKey) {
+        if (e.key === '+' || e.key === '=' || e.code === 'NumpadAdd') {
+          e.preventDefault();
+          stepZoom(1);
+        } else if (e.key === '-' || e.key === '_' || e.code === 'NumpadSubtract') {
+          e.preventDefault();
+          stepZoom(-1);
+        } else if (e.key === '0' || e.code === 'Numpad0') {
+          e.preventDefault();
+          resetZoomOnly();
+        }
+        return;
+      }
 
       if (openTalk) {
         if (e.key === 'Escape') {
@@ -1019,10 +1307,16 @@ function MapleFocusMapInner({
 
       if (e.target instanceof Element) {
         if (e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
-        if (e.target.closest('.mm-hud button') && (isSpaceKey(e) || e.key === 'Enter')) return;
+        if (e.target.closest('.mm-hud button, .mm-zoom-controls button') && (isSpaceKey(e) || e.key === 'Enter')) return;
       }
 
-      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+      if (e.key === '+' || e.key === '=' || e.code === 'NumpadAdd') {
+        e.preventDefault();
+        stepZoom(1);
+      } else if (e.key === '-' || e.key === '_' || e.code === 'NumpadSubtract') {
+        e.preventDefault();
+        stepZoom(-1);
+      } else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
         e.preventDefault();
         keysRef.current.left = true;
         walkPathRef.current = [];
@@ -1085,6 +1379,8 @@ function MapleFocusMapInner({
     setConceptStep,
     onStudyNode,
     triggerInteraction,
+    stepZoom,
+    resetZoomOnly,
     onClose,
   ]);
 
@@ -1214,22 +1510,25 @@ function MapleFocusMapInner({
         p.walking = false;
       }
 
-      // 데드존 기반 카메라 추적
+      // 데드존 기반 카메라 추적 (scaleRef·viewSizeRef를 직접 읽어 줌 중 rAF 재시작·튐 방지)
       if (!manualPanRef.current) {
-        const cur = clampCam(camRef.current.x, camRef.current.y, effectiveScale, viewSize.w, viewSize.h);
-        const sx = p.x * effectiveScale + cur.x;
-        const sy = p.y * effectiveScale + cur.y;
-        const padX = Math.min(viewSize.w * 0.34, 340);
-        const padY = Math.min(viewSize.h * 0.32, 220);
+        const curScale = scaleRef.current;
+        const vw = viewSizeRef.current.w;
+        const vh = viewSizeRef.current.h;
+        const cur = clampCam(camRef.current.x, camRef.current.y, curScale, vw, vh);
+        const sx = p.x * curScale + cur.x;
+        const sy = p.y * curScale + cur.y;
+        const padX = Math.min(vw * 0.34, 340);
+        const padY = Math.min(vh * 0.32, 220);
 
         let targetX = cur.x;
         let targetY = cur.y;
         if (sx < padX) targetX += padX - sx;
-        else if (sx > viewSize.w - padX) targetX -= sx - (viewSize.w - padX);
+        else if (sx > vw - padX) targetX -= sx - (vw - padX);
         if (sy < padY) targetY += padY - sy;
-        else if (sy > viewSize.h - padY) targetY -= sy - (viewSize.h - padY);
+        else if (sy > vh - padY) targetY -= sy - (vh - padY);
 
-        const clampedTarget = clampCam(targetX, targetY, effectiveScale, viewSize.w, viewSize.h);
+        const clampedTarget = clampCam(targetX, targetY, curScale, vw, vh);
         const lerp = Math.min(1, dt * 6.8);
         const nx = cur.x + (clampedTarget.x - cur.x) * lerp;
         const ny = cur.y + (clampedTarget.y - cur.y) * lerp;
@@ -1320,7 +1619,7 @@ function MapleFocusMapInner({
 
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [movementPaused, world, clampCam, effectiveScale, viewSize.w, viewSize.h, triggerInteraction, persistCurrentPos]);
+  }, [movementPaused, world, clampCam, triggerInteraction, persistCurrentPos]);
 
   const finalBossImg = CHAPTER_FINAL_IMAGE[String(chapterNumber)];
   const finalBossEmoji = CHAPTER_FINAL_EMOJI[String(chapterNumber)] ?? '👑';
@@ -1454,16 +1753,25 @@ function MapleFocusMapInner({
             onPointerDown={handleViewportDown}
             onPointerMove={handleViewportMove}
             onPointerUp={handleViewportUp}
-            onPointerCancel={() => { panDragRef.current = null; setIsDragging(false); }}
-            onWheel={handleViewportWheel}
-            aria-label="개념 탐험 맵 (길 클릭 이동·원거리 순간이동, 방향키 이동, Space 상호작용)"
+            onPointerCancel={handleViewportCancel}
+            aria-label="개념 탐험 맵 (길 클릭 이동·원거리 순간이동, 방향키 이동, 휠·핀치 시점 조절, Space 상호작용)"
           >
+            {/* 이동(translate)은 합성 레이어로 싸게, 배율(scale)은 안쪽에서 실제 크기로 다시 그린다.
+                한 레이어에 will-change+scale을 같이 두면 Chrome이 처음 배율로 거대한 월드 전체를 래스터해 축소 시 타일이 빈다. */}
+            <div
+              className="mm-world-pan"
+              style={{
+                width: Math.ceil(world.width * effectiveScale),
+                height: Math.ceil(world.height * effectiveScale),
+                transform: `translate3d(${camX}px, ${camY}px, 0)`,
+              }}
+            >
             <div
               className="mm-world"
               style={{
                 width: world.width,
                 height: world.height,
-                transform: `translate(${camX}px, ${camY}px) scale(${effectiveScale})`,
+                transform: `scale(${effectiveScale})`,
               }}
             >
               <WorldMapBackdrop
@@ -1757,6 +2065,7 @@ function MapleFocusMapInner({
                   celebrating={returnVfx ? (returnVfx.kind === 'study' ? 'study' : 'battle') : null}
                 />
               </div>
+              </div>
             </div>
 
             {/* 모바일 가상 아날로그 조이스틱 */}
@@ -1773,6 +2082,46 @@ function MapleFocusMapInner({
                 <div className="mm-joystick-knob" style={{ transform: `translate(${joyKnob.x}px, ${joyKnob.y}px)` }} />
               </div>
             </div>
+
+            {/* 시점(카메라) 축소·복원·확대 조작 (월드 바깥 UI라 대사·HUD와 함께 크기 고정) */}
+            {!openTalk && (
+              <div
+                className="mm-zoom-controls"
+                role="group"
+                aria-label="맵 시점 확대 · 축소"
+                onPointerDown={(e) => e.stopPropagation()}
+              >
+                <button
+                  type="button"
+                  className="mm-zoom-btn"
+                  disabled={!canZoomOut}
+                  aria-label="시점 축소"
+                  title="시점 축소 (-)"
+                  onClick={(e) => { if (e.detail > 0) e.currentTarget.blur(); stepZoom(-1); }}
+                >
+                  <Minus size={14} aria-hidden />
+                </button>
+                <button
+                  type="button"
+                  className={`mm-zoom-pct${zoomPercent !== 100 ? ' is-adjusted' : ''}`}
+                  aria-label={`현재 시점 ${zoomPercent}%, 누르면 기본 시점으로 복원`}
+                  title="기본 시점(100%)으로 되돌리기"
+                  onClick={(e) => { if (e.detail > 0) e.currentTarget.blur(); resetZoomOnly(); }}
+                >
+                  {zoomPercent}%
+                </button>
+                <button
+                  type="button"
+                  className="mm-zoom-btn"
+                  disabled={!canZoomIn}
+                  aria-label="시점 확대"
+                  title="시점 확대 (+)"
+                  onClick={(e) => { if (e.detail > 0) e.currentTarget.blur(); stepZoom(1); }}
+                >
+                  <Plus size={14} aria-hidden />
+                </button>
+              </div>
+            )}
 
             {/* ── 깔끔한 비주얼 노벨 하단 대화창 (길목 몹 / 장별 안내원 / 종합 보스) ── */}
             {openTalk?.kind === 'mob' && talkMob && talkBoard && (
