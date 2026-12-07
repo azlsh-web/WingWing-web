@@ -63,4 +63,46 @@ describe('펜 표시 바꾸기', () => {
     await expect(markOps(c, key, port).replace(['old'], [{ ...base, color: 'pink' }])).rejects.toThrow('안 됨');
     expect(list(c)).toMatchObject([{ id: 'old', color: 'yellow' }]);
   });
+
+  it('저장 중에 펜 목록을 서버에서 다시 받아도(창으로 돌아옴) 방금 칠한 표시를 서버에서 지우지 않는다', async () => {
+    const c = new QueryClient();
+    c.setQueryData(key, []);
+    const { port, release } = fakePort();
+    const done = markOps(c, key, port).replace([], [base]);
+    await new Promise((r) => setTimeout(r, 0));
+    c.setQueryData(key, [saved('real-1', base)]); // 다시 받은 목록: 저장은 됐고 임시 표시는 빠짐
+    await release();
+    await done;
+    expect(port.deleteMarks).not.toHaveBeenCalled();
+    expect(list(c)).toMatchObject([{ id: 'real-1' }]);
+  });
+
+  it('다시 받은 목록에 아직 없으면 저장된 표시를 목록에 더한다', async () => {
+    const c = new QueryClient();
+    c.setQueryData(key, []);
+    const { port, release } = fakePort();
+    const done = markOps(c, key, port).replace([], [base]);
+    await new Promise((r) => setTimeout(r, 0));
+    c.setQueryData(key, []); // 저장 전에 받은 목록
+    await release();
+    await done;
+    expect(port.deleteMarks).not.toHaveBeenCalled();
+    expect(list(c)).toMatchObject([{ id: 'real-1' }]);
+  });
+
+  it('저장 중인 표시를 지우개로 지우면 저장이 끝난 뒤 서버에서도 지운다', async () => {
+    const c = new QueryClient();
+    c.setQueryData(key, []);
+    const { port, release } = fakePort();
+    const ops = markOps(c, key, port);
+    const done = ops.replace([], [base]);
+    const tempId = list(c)[0]!.id;
+    await ops.remove([tempId]);
+    await new Promise((r) => setTimeout(r, 0));
+    await release();
+    await done;
+    await new Promise((r) => setTimeout(r, 0));
+    expect(list(c)).toHaveLength(0);
+    expect(port.deleteMarks).toHaveBeenCalledWith(['real-1']);
+  });
 });
