@@ -1,10 +1,11 @@
 /**
  * 고속 OX 인출 전투 순수 상태 머신 + React 훅.
  * - 매 전투 시작 및 재도전 시 모든 개념이 복습되도록 개념 단위로 문항을 추출한다.
- * - 크리티컬 정답(±2): 보스 체력 1칸(-100) 감소 + 해당 개념 통과 + 콤보 증가.
- * - 애매한 정답(±1): 보스 체력 유지(0 피해) + 콤보 유지 + 같은 개념의 다른 질문으로 뒤로 재출제.
+ * - 체력바 한 칸 = 개념 하나. 한 칸은 SEGMENT_HP(3)만큼의 체력을 가진다.
+ * - 크리티컬 정답(±2): 그 칸에 남은 체력을 한 번에 전부 깎고 통과 + 콤보 증가.
+ * - 그냥 정답(±1): 1/3칸 깎음. 3번 쌓이면 통과, 덜 쌓였으면 같은 개념의 다른 질문으로 뒤로 재출제.
  * - 가운데(0): 보스 힌트를 확인하고 같은 문항으로 돌아감.
- * - 오답: 0 피해 + 콤보 초기화 + 같은 개념의 다른 질문으로 뒤로 재출제.
+ * - 오답: 피해 없음(쌓인 진행은 유지) + 콤보 초기화 + 같은 개념의 다른 질문으로 뒤로 재출제.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { pickRotatedRound, recordAskedQuestionIds } from './questionPicker';
@@ -30,6 +31,10 @@ export interface BattleFeedback {
   willRequeue: boolean;
   /** 재출제 시 같은 개념의 다른 문항으로 바뀌어 들어갔는지 여부 */
   requeuedDifferent: boolean;
+  /** 이번 답으로 체력바 한 칸이 완전히 깨졌는지 (칸 파괴 연출용) */
+  segmentCleared: boolean;
+  /** 사용자가 고른 판정 구간 (고른 바닥 타일 연출용) */
+  zone: ConfidenceZone;
 }
 
 export type BattleStage = 'question' | 'feedback' | 'victory';
@@ -53,7 +58,13 @@ export interface BattleState {
   feedback: BattleFeedback | null;
 }
 
-const OX_HP = 100;
+/** 체력바 한 칸의 체력. 그냥 정답은 1씩 깎여 3번에 한 칸이 깨진다. */
+export const SEGMENT_HP = 3;
+export const SOFT_HIT_DAMAGE = 1;
+
+function sumQueueHp(queue: readonly QueueItem[]): number {
+  return queue.reduce((acc, item) => acc + item.remainingHp, 0);
+}
 
 function countDistinctConcepts(questions: readonly BattleQuestion[]): number {
   const keys = new Set<string>();
@@ -115,15 +126,15 @@ export function createInitialBattleState(
 
   const queue: QueueItem[] = roundQuestions.map((question) => ({
     question,
-    remainingHp: OX_HP,
-    maxHp: OX_HP,
+    remainingHp: SEGMENT_HP,
+    maxHp: SEGMENT_HP,
   }));
   const askedCounts: Record<string, number> = {};
   for (const q of roundQuestions) {
     askedCounts[q.id] = (askedCounts[q.id] ?? 0) + 1;
   }
   const totalSegments = queue.length;
-  const totalHp = totalSegments * OX_HP;
+  const totalHp = totalSegments * SEGMENT_HP;
 
   return {
     stage: queue.length ? 'question' : 'victory',
@@ -133,7 +144,7 @@ export function createInitialBattleState(
     pool: config.questions,
     askedCounts,
     bossHp: totalHp,
-    bossMaxHp: Math.max(OX_HP, totalHp),
+    bossMaxHp: Math.max(SEGMENT_HP, totalHp),
     combo: 0,
     maxCombo: 0,
     totalAttempts: 0,
@@ -152,9 +163,9 @@ function addReviewTag(
   return { ...notes, [q.id]: { prompt: q.prompt, explanation: q.explanation, tags } };
 }
 
-/** 보스 체력은 양끝 크리티컬(±2)로 맞힐 때만 정확히 1칸 깎인다 */
+/** 크리티컬은 그 칸에 남은 체력 전부, 그냥 정답은 1/3칸을 깎는다 */
 export function getOxDamage(item: QueueItem, isStrong: boolean): number {
-  return isStrong ? item.remainingHp : 0;
+  return isStrong ? item.remainingHp : Math.min(SOFT_HIT_DAMAGE, item.remainingHp);
 }
 
 export function submitOxAnswer(
@@ -183,18 +194,23 @@ export function submitOxAnswer(
         fastAdvance: false,
         willRequeue: false,
         requeuedDifferent: false,
+        segmentCleared: false,
+        zone,
       },
     };
   }
 
-  const requeueSameConcept = (): { nextQueue: QueueItem[]; nextAsked: Record<string, number>; swapped: boolean } => {
+  // 재출제할 때도 그 칸에 쌓인 진행(남은 체력)은 그대로 들고 간다
+  const requeueSameConcept = (
+    remainingHp: number,
+  ): { nextQueue: QueueItem[]; nextAsked: Record<string, number>; swapped: boolean } => {
     const nextQuestion = pickFollowUpQuestion(q, state.pool, rest, state.askedCounts, rng);
     const nextAsked: Record<string, number> = {
       ...state.askedCounts,
       [nextQuestion.id]: (state.askedCounts[nextQuestion.id] ?? 0) + 1,
     };
     return {
-      nextQueue: [...rest, { question: nextQuestion, remainingHp: OX_HP, maxHp: OX_HP }],
+      nextQueue: [...rest, { question: nextQuestion, remainingHp, maxHp: head.maxHp }],
       nextAsked,
       swapped: nextQuestion.id !== q.id,
     };
@@ -213,7 +229,7 @@ export function submitOxAnswer(
     return {
       ...state,
       stage: 'feedback',
-      bossHp: nextQueue.length * OX_HP,
+      bossHp: sumQueueHp(nextQueue),
       combo: nextCombo,
       maxCombo: Math.max(state.maxCombo, nextCombo),
       totalAttempts: state.totalAttempts + 1,
@@ -229,35 +245,44 @@ export function submitOxAnswer(
         fastAdvance: false,
         willRequeue: false,
         requeuedDifferent: false,
+        segmentCleared: true,
+        zone,
       },
     };
   }
 
   if (correct) {
-    // 크리티컬이 아닌 일반 정답: 보스 체력은 깎이지 않고 같은 개념을 다른 질문으로 다시 물어본다
-    const { nextQueue, nextAsked, swapped } = requeueSameConcept();
+    // 그냥 정답: 1/3칸만 깎는다. 다 깎이면 통과, 남으면 같은 개념의 다른 질문으로 다시 물어본다
+    const damage = getOxDamage(head, false);
+    const remainingHp = head.remainingHp - damage;
+    const cleared = remainingHp <= 0;
+    const requeued = cleared ? null : requeueSameConcept(remainingHp);
+    const nextQueue = requeued ? requeued.nextQueue : rest;
     return {
       ...state,
       stage: 'feedback',
+      bossHp: sumQueueHp(nextQueue),
       totalAttempts: state.totalAttempts + 1,
       queue: nextQueue,
-      askedCounts: nextAsked,
+      askedCounts: requeued ? requeued.nextAsked : state.askedCounts,
       reviewNotes: addReviewTag(state.reviewNotes, q, '애매함'),
       feedback: {
         kind: 'hit-half',
-        damage: 0,
+        damage,
         comboAfter: state.combo,
-        bossLine: '맞았어! 하지만 양끝 크리티컬 구역에서 쳐야 체력이 깎여.',
+        bossLine: q.bossTalk.panicOnHit,
         explanation: q.explanation,
         question: q,
         fastAdvance: false,
-        willRequeue: true,
-        requeuedDifferent: swapped,
+        willRequeue: !cleared,
+        requeuedDifferent: requeued?.swapped ?? false,
+        segmentCleared: cleared,
+        zone,
       },
     };
   }
 
-  const { nextQueue, nextAsked, swapped } = requeueSameConcept();
+  const { nextQueue, nextAsked, swapped } = requeueSameConcept(head.remainingHp);
   return {
     ...state,
     stage: 'feedback',
@@ -276,6 +301,8 @@ export function submitOxAnswer(
       fastAdvance: false,
       willRequeue: true,
       requeuedDifferent: swapped,
+      segmentCleared: false,
+      zone,
     },
   };
 }

@@ -37,7 +37,8 @@ import {
   savePlayerPosition,
 } from './storage';
 import { buildDetailedStepExplanation, buildMobReminder, buildSignSummary, getConceptStepMetas } from './studyHelpers';
-import { advanceAfterFeedback, createInitialBattleState, submitOxAnswer } from './useBattleEngine';
+import { LANE_ZONES, MAX_POS_X, MIN_POS_X, laneCenter, posToZone } from './oxLanes';
+import { SEGMENT_HP, SOFT_HIT_DAMAGE, advanceAfterFeedback, createInitialBattleState, submitOxAnswer } from './useBattleEngine';
 import type { BattleQuestion, BattleSessionConfig } from './types';
 
 const ALL_CHAPTERS: { num: number; data: ChapterData; expectedNodes: number; expectedConcepts: number }[] = [
@@ -411,67 +412,89 @@ describe('questionPicker 순환·셔플 출제 & useBattleEngine 상태 머신',
     expect(advanceAfterFeedback(hit).queue[0]).toBe(second);
   });
 
-  it('크리티컬(±2)로 맞힐 때만 보스 체력이 1칸씩 깎이고, 일반 정답(±1)·오답은 체력 유지 후 같은 개념의 다른 질문으로 재출제된다', () => {
+  it('크리티컬은 남은 칸을 한 번에, 그냥 정답은 1/3칸씩 깎고, 오답은 진행을 유지한 채 같은 개념의 다른 질문으로 재출제한다', () => {
     const multiConceptConfig: BattleSessionConfig = {
       ...sampleConfig,
       questions: pool,
       roundSize: 2, // a01, a02 각 1칸씩 (총 2칸)
     };
+    const full = SEGMENT_HP * 2;
     let s = createInitialBattleState(multiConceptConfig, { rng: () => 0.25 });
     expect(s.totalSegments).toBe(2);
-    expect(s.queue.length).toBe(2);
-    expect(s.bossHp).toBe(200);
-    expect(s.bossMaxHp).toBe(200);
+    expect(s.bossHp).toBe(full);
+    expect(s.bossMaxHp).toBe(full);
     expect(new Set(s.queue.map((it) => it.question.conceptKey))).toEqual(new Set(['a01', 'a02']));
 
-    // 1) 오답: 체력 유지 + 콤보 초기화 + 같은 개념의 다른 질문으로 뒤로 재출제
-    const firstQ = s.queue[0]!.question;
-    s = submitOxAnswer(s, firstQ.answer ? -2 : 2, () => 0);
+    // 1) 그냥 정답(±1): 1/3칸 깎고 같은 개념의 다른 질문으로 뒤로 재출제
+    const q1 = s.queue[0]!.question;
+    s = submitOxAnswer(s, q1.answer ? 1 : -1, () => 0);
+    expect(s.feedback?.kind).toBe('hit-half');
+    expect(s.feedback?.damage).toBe(SOFT_HIT_DAMAGE);
+    expect(s.feedback?.segmentCleared).toBe(false);
+    expect(s.feedback?.willRequeue).toBe(true);
+    expect(s.feedback?.requeuedDifferent).toBe(true);
+    expect(s.feedback?.zone).toBe(q1.answer ? 1 : -1);
+    expect(s.bossHp).toBe(full - 1);
+    expect(s.queue.length).toBe(2);
+    expect(s.queue[1]!.question.conceptKey).toBe(q1.conceptKey);
+    expect(s.queue[1]!.question.id).not.toBe(q1.id);
+    expect(s.queue[1]!.remainingHp).toBe(SEGMENT_HP - 1);
+    s = advanceAfterFeedback(s);
+
+    // 2) 다른 칸에서 오답: 피해 없음 + 콤보 초기화 + 재출제
+    const q2 = s.queue[0]!.question;
+    s = submitOxAnswer(s, q2.answer ? -2 : 2, () => 0);
     expect(s.feedback?.kind).toBe('wrong-strong');
     expect(s.feedback?.damage).toBe(0);
-    expect(s.feedback?.willRequeue).toBe(true);
-    expect(s.feedback?.requeuedDifferent).toBe(true);
     expect(s.combo).toBe(0);
-    expect(s.bossHp).toBe(200);
-    expect(s.queue.length).toBe(2);
-    expect(s.queue[1]!.question.conceptKey).toBe(firstQ.conceptKey);
-    expect(s.queue[1]!.question.id).not.toBe(firstQ.id);
+    expect(s.bossHp).toBe(full - 1);
     s = advanceAfterFeedback(s);
 
-    // 2) 일반 정답(±1): 체력 깎이지 않음(0 피해) + 같은 개념의 다른 질문으로 뒤로 재출제
-    const secondQ = s.queue[0]!.question;
-    s = submitOxAnswer(s, secondQ.answer ? 1 : -1, () => 0);
-    expect(s.feedback?.kind).toBe('hit-half');
-    expect(s.feedback?.damage).toBe(0);
-    expect(s.feedback?.willRequeue).toBe(true);
-    expect(s.feedback?.requeuedDifferent).toBe(true);
-    expect(POLITE_ENDING_PATTERN.test(s.feedback!.bossLine)).toBe(false);
-    expect(s.bossHp).toBe(200);
-    expect(s.queue.length).toBe(2);
-    expect(s.queue[1]!.question.conceptKey).toBe(secondQ.conceptKey);
-    expect(s.queue[1]!.question.id).not.toBe(secondQ.id);
+    // 3) 1/3 깎인 칸으로 돌아와 오답: 쌓인 진행은 유지된다
+    expect(s.queue[0]!.remainingHp).toBe(SEGMENT_HP - 1);
+    const q3 = s.queue[0]!.question;
+    s = submitOxAnswer(s, q3.answer ? -1 : 1, () => 0);
+    expect(s.feedback?.kind).toBe('wrong-mild');
+    expect(s.queue[1]!.remainingHp).toBe(SEGMENT_HP - 1);
+    expect(s.bossHp).toBe(full - 1);
     s = advanceAfterFeedback(s);
 
-    // 3) 크리티컬 정답(±2) 2연속으로 2칸 모두 격파 → 승리
-    const critQ1 = s.queue[0]!.question;
-    s = submitOxAnswer(s, critQ1.answer ? 2 : -2, () => 0);
-    expect(s.feedback?.kind).toBe('hit-full');
-    expect(s.feedback?.damage).toBe(100);
-    expect(s.feedback?.willRequeue).toBe(false);
-    expect(s.bossHp).toBe(100);
+    // 4) 다른 칸(q2 개념)을 그냥 정답 3번으로 통과 — 앞에 다른 칸이 오면 오답으로 뒤로 보낸다
+    const bringToFront = (key: string | undefined) => {
+      while (s.queue[0]!.question.conceptKey !== key) {
+        const q = s.queue[0]!.question;
+        s = advanceAfterFeedback(submitOxAnswer(s, q.answer ? -1 : 1, () => 0));
+      }
+    };
+    for (let i = 0; i < SEGMENT_HP; i++) {
+      bringToFront(q2.conceptKey);
+      const q = s.queue[0]!.question;
+      s = submitOxAnswer(s, q.answer ? 1 : -1, () => 0);
+      expect(s.feedback?.segmentCleared).toBe(i === SEGMENT_HP - 1);
+      s = advanceAfterFeedback(s);
+    }
     expect(s.queue.length).toBe(1);
-    expect(s.combo).toBe(1);
-    s = advanceAfterFeedback(s);
+    expect(s.bossHp).toBe(SEGMENT_HP - 1);
 
-    const critQ2 = s.queue[0]!.question;
-    s = submitOxAnswer(s, critQ2.answer ? 2 : -2, () => 0);
+    // 5) 1/3 깎인 칸을 크리티컬로 맞히면 남은 2/3을 한 번에 깎고 통과 → 승리
+    const last = s.queue[0]!.question;
+    s = submitOxAnswer(s, last.answer ? 2 : -2, () => 0);
     expect(s.feedback?.kind).toBe('hit-full');
-    expect(s.feedback?.damage).toBe(100);
+    expect(s.feedback?.damage).toBe(SEGMENT_HP - 1);
+    expect(s.feedback?.segmentCleared).toBe(true);
     expect(s.bossHp).toBe(0);
-    expect(s.queue.length).toBe(0);
-    expect(s.combo).toBe(2);
     s = advanceAfterFeedback(s);
     expect(s.stage).toBe('victory');
+  });
+
+  it('바닥 5레인은 왼쪽부터 O⚡·O·힌트·X·X⚡이다', () => {
+    expect(LANE_ZONES).toEqual([2, 1, 0, -1, -2]);
+    expect(posToZone(MIN_POS_X)).toBe(2);
+    expect(posToZone(30)).toBe(1);
+    expect(posToZone(50)).toBe(0);
+    expect(posToZone(70)).toBe(-1);
+    expect(posToZone(MAX_POS_X)).toBe(-2);
+    expect(posToZone(laneCenter(1))).toBe(1);
   });
 
   it('마지막 캐릭터 위치와 챕터를 챕터별로 저장·복원한다', () => {
