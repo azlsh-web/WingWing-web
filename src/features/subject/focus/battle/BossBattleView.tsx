@@ -9,6 +9,10 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties
 import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, Gift, Lightbulb, RotateCcw, Shield, Trophy, Zap } from 'lucide-react';
 import { AmoebaSprite } from './AmoebaSprite';
 import { playHintSfx, playHitSfx, playVictorySfx, playWrongSfx } from './battleSfx';
+import { CHAPTER_LESSONS } from './data/chapterLearning';
+import { REGION_CHECKS } from './data/regionChecks';
+import { ConnectionRound, StudyRelations } from './LearningJournal';
+import type { NodeStudy } from './learning';
 import type { BiomeMotif } from './mapLayout';
 import { EncounterBackdrop } from './SceneBackdrop';
 import { LANE_ZONES, MAX_POS_X, MIN_POS_X, laneCenter, laneIndexAt, posToZone } from './oxLanes';
@@ -29,18 +33,29 @@ function zoneTone(zone: ConfidenceZone): 'o' | 'x' | 'mid' {
 
 export function BossBattleView({
   config,
-  chapterNumber = 7,
+  chapterNumber: requestedChapter,
   motif,
   onVictory,
   onClose,
+  getStudy,
 }: {
   config: BattleSessionConfig;
   chapterNumber?: number;
   motif?: BiomeMotif;
   onVictory: (battleKey: string, maxCombo: number, lootId: string) => void;
   onClose: () => void;
+  getStudy?: (nodeId: string) => NodeStudy | undefined;
 }) {
   const { state, answerOx, next, restart } = useBattleEngine(config);
+  const [connectionsComplete, setConnectionsComplete] = useState(false);
+  const chapterFromKey = Number(config.battleKey.match(/^(?:chapter:|node:(?:ch)?)(\d+)/)?.[1]);
+  const chapterNumber = requestedChapter ?? (chapterFromKey || 7);
+  const lesson = CHAPTER_LESSONS[chapterNumber];
+  const nodeCheck = config.battleKey.startsWith('node:') ? REGION_CHECKS[config.battleKey.slice(5)] : undefined;
+  const checks = config.kind === 'chapter-boss' ? lesson?.checks : nodeCheck && [nodeCheck];
+  const isConnectionRound = state.stage === 'victory' && Boolean(checks?.length) && !connectionsComplete;
+  const feedback = state.feedback;
+  const feedbackStudy = feedback && getStudy?.(feedback.question.nodeId);
   const posRef = useRef(50);
   const targetXRef = useRef<number | null>(null);
   const keysRef = useRef({ left: false, right: false });
@@ -135,13 +150,13 @@ export function BossBattleView({
   }, [state.stage, state.feedback, state.totalAttempts]);
 
   useEffect(() => {
-    if (state.stage === 'victory' && !reportedVictoryRef.current) {
+    if (state.stage === 'victory' && !isConnectionRound && !reportedVictoryRef.current) {
       reportedVictoryRef.current = true;
       playVictorySfx();
       onVictory(config.battleKey, state.maxCombo, config.loot.id);
     }
     if (state.stage === 'question') reportedVictoryRef.current = false;
-  }, [state.stage, state.maxCombo, config.battleKey, config.loot.id, onVictory]);
+  }, [state.stage, state.maxCombo, isConnectionRound, config.battleKey, config.loot.id, onVictory]);
 
   // 60fps 아메바 이동 루프 (키보드·양옆 화살표·레인 클릭 목표 지점 부드럽게 이동)
   useEffect(() => {
@@ -193,6 +208,7 @@ export function BossBattleView({
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === 'Escape') { e.preventDefault(); onClose(); return; }
       if (e.target instanceof Element && e.target.closest('.fb-exit-btn')) return;
+      if (isConnectionRound) return;
       if (state.stage === 'victory') {
         if (e.target instanceof Element && e.target.closest('button')) return;
         if (isSpaceKey(e) || e.key === 'Enter') {
@@ -203,6 +219,7 @@ export function BossBattleView({
         return;
       }
       if (state.stage === 'feedback') {
+        if (e.target instanceof Element && e.target.closest('.learn-hint summary')) return;
         if (isSpaceKey(e) || e.key === 'Enter') {
           e.preventDefault();
           if (e.repeat) return;
@@ -231,7 +248,7 @@ export function BossBattleView({
       window.removeEventListener('keydown', down);
       window.removeEventListener('keyup', up);
     };
-  }, [state.stage, answerOx, next, onClose]);
+  }, [state.stage, isConnectionRound, answerOx, next, onClose]);
 
   // 바닥 클릭 = 거기로 이동만 한다 (바로 공격 X)
   const handleGroundPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -251,6 +268,7 @@ export function BossBattleView({
 
   const handleRestart = () => {
     setShowAllReview(false);
+    setConnectionsComplete(false);
     restart();
   };
 
@@ -318,7 +336,7 @@ export function BossBattleView({
 
       <div className="fb-scene-shell">
         <header className="fb-hud">
-          {state.stage === 'victory' ? (
+          {state.stage === 'victory' && !isConnectionRound ? (
             <span className="fb-hud-spacer" aria-hidden />
           ) : (
             <button type="button" className="fb-exit-btn" onClick={onClose}>
@@ -335,8 +353,14 @@ export function BossBattleView({
         </header>
 
         {/* 통합 게임 아레나: 전투 중엔 보스·원근 바닥, 승리 시엔 깔끔한 결과 전용 씬 */}
-        <section className={`fb-game-window${fever ? ' is-fever-border' : ''}${state.stage === 'victory' ? ' is-victory' : ''}`}>
-          {state.stage === 'victory' ? (
+        <section className={`fb-game-window${fever ? ' is-fever-border' : ''}${state.stage === 'victory' ? ' is-victory' : ''}${isConnectionRound ? ' is-connection-round' : ''}`}>
+          {isConnectionRound && checks ? (
+            <div className="fb-victory-stage">
+              <div className="fb-victory-scroll">
+                <ConnectionRound checks={checks} getStudy={getStudy} onComplete={() => setConnectionsComplete(true)} />
+              </div>
+            </div>
+          ) : state.stage === 'victory' ? (
             <div className="fb-victory-stage">
               <div className="fb-victory-scroll">
                 <div className="fb-victory-inner">
@@ -712,6 +736,17 @@ export function BossBattleView({
                           {isDodge ? '문제로 돌아가기' : state.queue.length === 0 ? '결과 보기' : '다음 문제'} <kbd className="fb-kbd">Space</kbd> <ArrowRight size={15} aria-hidden />
                         </button>
                       </div>
+                      {(feedbackStudy || (isDodge && lesson && config.kind === 'chapter-boss')) && (
+                        <details className="learn-hint">
+                          <summary>{isDodge ? '관련 개념의 원리 보기' : '이 개념이 어디에 이어질까?'}</summary>
+                          {feedbackStudy ? (
+                            <>
+                              <p><strong>{feedbackStudy.title}</strong> · {feedbackStudy.why}</p>
+                              <StudyRelations relations={feedbackStudy.relations} />
+                            </>
+                          ) : <p>{lesson?.question} 각 선택지가 어느 구역의 원리를 쓰는지 먼저 떠올려 보자.</p>}
+                        </details>
+                      )}
                     </div>
                   )}
                 </div>

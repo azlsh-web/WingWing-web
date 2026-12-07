@@ -1,4 +1,5 @@
 /** 탑뷰 탐험 맵 학습 완료 게시판 · 보스 격파 · 보스 전리품 · 필드 보물 · 마지막 캐릭터 위치 로컬 저장소 */
+import { localDate } from '../../../../core';
 
 const STORAGE_KEY = 'wingwing:focus-maple:progress:v2';
 const MAP_POS_STORAGE_KEY = 'wingwing:focus-maple:pos:v1';
@@ -9,6 +10,7 @@ export interface BattleProgress {
   collectedLootIds: string[];
   collectedFieldIds: string[];
   bestComboByKey: Record<string, number>;
+  lastLootReview?: Record<string, string>;
 }
 
 export interface PlayerMapPosition {
@@ -46,6 +48,9 @@ export function loadBattleProgress(): BattleProgress {
       collectedLootIds: Array.isArray(parsed.collectedLootIds) ? parsed.collectedLootIds.filter((x): x is string => typeof x === 'string') : [],
       collectedFieldIds: Array.isArray(parsed.collectedFieldIds) ? parsed.collectedFieldIds.filter((x): x is string => typeof x === 'string') : [],
       bestComboByKey: parsed.bestComboByKey && typeof parsed.bestComboByKey === 'object' ? parsed.bestComboByKey : {},
+      lastLootReview: parsed.lastLootReview && typeof parsed.lastLootReview === 'object' && !Array.isArray(parsed.lastLootReview)
+        ? Object.fromEntries(Object.entries(parsed.lastLootReview).filter(([, day]) => /^\d{4}-\d{2}-\d{2}$/.test(day)))
+        : {},
     };
   } catch {
     return EMPTY;
@@ -73,6 +78,12 @@ export function saveFieldPickup(pickupId: string): BattleProgress {
   return persist({ ...prev, collectedFieldIds: [...prev.collectedFieldIds, pickupId] });
 }
 
+export function saveLootReview(lootId: string, day = localDate(new Date())): BattleProgress {
+  const prev = loadBattleProgress();
+  if (!prev.collectedLootIds.includes(lootId)) return prev;
+  return persist({ ...prev, lastLootReview: { ...prev.lastLootReview, [lootId]: day } });
+}
+
 export function saveBattleClear(
   battleKey: string,
   maxCombo: number,
@@ -84,11 +95,13 @@ export function saveBattleClear(
   clearedSet.add(battleKey);
   if (extraClearedKey) clearedSet.add(extraClearedKey);
   const lootSet = new Set(prev.collectedLootIds);
+  const newlyCollected = lootId !== undefined && !lootSet.has(lootId);
   if (lootId) lootSet.add(lootId);
   return persist({
     ...prev,
     clearedKeys: [...clearedSet],
     collectedLootIds: [...lootSet],
+    lastLootReview: newlyCollected ? { ...prev.lastLootReview, [lootId]: localDate(new Date()) } : prev.lastLootReview,
     bestComboByKey: {
       ...prev.bestComboByKey,
       [battleKey]: Math.max(prev.bestComboByKey[battleKey] ?? 0, maxCombo),

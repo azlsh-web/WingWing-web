@@ -1137,6 +1137,11 @@
   /* 고른 타일·타격 연출을 충분히 본 뒤 올라온다 */
   animation: fb-explain-in 0.3s cubic-bezier(0.18, 0.9, 0.25, 1) 0.8s both;
 }
+.fb-explain-overlay:has(.learn-hint[open]) {
+  max-height: max(100%, 42dvh);
+  overflow-y: auto;
+  justify-content: flex-start;
+}
 @keyframes fb-explain-in {
   from { opacity: 0; transform: translateY(28px); }
   to { opacity: 1; transform: translateY(0); }
@@ -1568,6 +1573,7 @@
 .fb-inv-shell {
   width: min(680px, 100%);
   max-height: 86vh;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -1578,11 +1584,20 @@
   box-shadow: 0 24px 64px rgb(0 0 0 / 0.65);
 }
 
+.fb-inv-shell > * {
+  flex-shrink: 0;
+}
+
 .fb-inv-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  padding-block: var(--space-1);
+  background: inherit;
 }
 
 .fb-inv-title-wrap {
@@ -1608,6 +1623,12 @@
   overflow-y: auto;
   padding: 4px 2px;
   max-height: 48vh;
+}
+
+@media (max-width: 640px) {
+  .fb-inv-shell .fb-art-grid { max-height: 36dvh; }
+  .fb-inv-shell .fb-art-detail-in { flex-wrap: wrap; }
+  .fb-inv-shell .fb-art-detail-body { flex-basis: 70%; }
 }
 
 .fb-art-tile {
