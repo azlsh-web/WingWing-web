@@ -40,7 +40,7 @@ export function FocusDock({ stepKey, title, talk, bridge, onPrev, onNext, paused
         <Zap className="fm-chitak-bolt" size={16} aria-hidden />
         <div>
           {/* 설명에 답이 들어 있어 가리기를 켜면 통째로 가린다 */}
-          <p>{talk ? <FocusText text={talk} whole="always" /> : title}</p>
+          <div className="fm-dock-msg">{talk ? <FocusText text={talk} whole="always" /> : title}</div>
           {bridge && <p className="fm-dock-bridge">{bridge}</p>}
         </div>
       </div>

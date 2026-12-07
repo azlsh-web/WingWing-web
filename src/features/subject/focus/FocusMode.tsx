@@ -3,7 +3,7 @@
  * 개념 · 문제집 화면과 따로 움직인다(index.tsx는 켜고 끄기만).
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { ChevronRight, Maximize, Minus, Plus } from 'lucide-react';
+import { ChevronRight, Crown, Gamepad2, Maximize, Minus, Plus } from 'lucide-react';
 import { ancestorsOf, lastResult } from '../../../core';
 import type { Id, Quiz, SolveResult, SubjectSnapshot, TreeNode } from '../../../types/schema';
 import { NodeLabel } from '../../../ui';
@@ -18,6 +18,19 @@ import { FocusBar, type Place } from './FocusBar';
 import { FocusDock } from './FocusDock';
 import { FocusCard, QuizButton } from './FocusCard';
 import { QuizPanel } from './QuizPanel';
+import { IrisCurtain } from './IrisCurtain';
+import { useIrisTransition } from './useIrisTransition';
+import { canonicalNodeId, resolveChapterBossBattle, resolveNodeBattle } from './battle/adapter';
+import { BossBattleView } from './battle/BossBattleView';
+import { MapleFocusMap } from './battle/MapleFocusMap';
+import {
+  loadBattleProgress,
+  loadLastPlayedChapter,
+  saveBattleClear,
+  saveLastPlayedChapter,
+  saveNodeStudied,
+} from './battle/storage';
+import type { BattleSessionConfig } from './battle/types';
 import type { FocusNode } from './types';
 import './focus.css';
 
@@ -39,7 +52,7 @@ function firstCollapsed(tree: TreeNode[], path: ReadonlySet<Id>, narrow: boolean
   return out;
 }
 
-export default function FocusMode({ snap, tree, units, urls, activeUnitId, command, celloColor, tocOpen, onToc, onPlace }: {
+export default function FocusMode({ snap, tree, units, urls, activeUnitId, command, celloColor, tocOpen, onToc, onPlace, onExit }: {
   snap: SubjectSnapshot;
   tree: TreeNode[];
   units: Unit[];
@@ -52,12 +65,32 @@ export default function FocusMode({ snap, tree, units, urls, activeUnitId, comma
   onToc: () => void;
   /** 보고 있는 단원 (목차가 그 줄을 켠다) */
   onPlace: (unitId: Id) => void;
+  /** 게임기 버튼으로 연 탑뷰 탐험 맵을 닫을 때 집중모드 자체도 종료 */
+  onExit?: () => void;
 }) {
   const built = useMemo(() => units.map((unit) => {
     const chapter = chapterOf(unit, snap.nodes, snap.subject.name, focusChapters);
     return { unit, chapter, nodes: chapter ? buildChapterUnit(unit, chapter) : buildUnit(unit, snap.subject.name, focusData) };
   }).filter((u) => u.nodes.length), [units, snap.nodes, snap.subject.name]);
   const talks = useMemo(() => new Map(built.flatMap(({ chapter, nodes }) => (chapter && nodes.some((n) => n.stepTalks) ? [[chapter.id, chapter.set.chapter] as const] : []))), [built]);
+  const chapterNumByNode = useMemo(() => {
+    const out = new Map<string, number>();
+    for (const { chapter, nodes } of built) {
+      if (!chapter) continue;
+      for (const n of nodes) out.set(n.id, chapter.set.chapter.chapter);
+    }
+    return out;
+  }, [built]);
+  const chapterNodesByChapterId = useMemo(() => {
+    const out = new Map<Id, FocusNode[]>();
+    for (const { chapter, nodes } of built) {
+      if (!chapter) continue;
+      const list = out.get(chapter.id) ?? [];
+      list.push(...nodes);
+      out.set(chapter.id, list);
+    }
+    return out;
+  }, [built]);
   const byUnit = useMemo(() => new Map(built.map((b) => [b.unit.node.id, b.nodes])), [built]);
   const quizMap = useMemo(() => assignQuizzes(built, snap.quizzes), [built, snap.quizzes]);
   const results = useMemo(() => {
@@ -84,6 +117,36 @@ export default function FocusMode({ snap, tree, units, urls, activeUnitId, comma
   const [zoom, setZoom] = useState(1);
   // wrong = 오답만 풀기를 누른 순간의 틀린 문제. 풀다가 맞혀도 목록에서 사라지지 않게 얼려 둔다
   const [drawer, setDrawer] = useState<{ key: string; wrong: ReadonlySet<Id> | null } | null>(null);
+  const [battleProgress, setBattleProgress] = useState(() => loadBattleProgress());
+  const [activeBattle, setActiveBattle] = useState<BattleSessionConfig | null>(null);
+  const clearedSet = useMemo(() => new Set(battleProgress.clearedKeys), [battleProgress.clearedKeys]);
+  // 게임기 버튼으로 진입 시 전용 챕터가 있으면 곧바로 탑뷰 탐험 맵을 띄운다 (마지막으로 머물던 챕터 우선 복원)
+  const [mapleChapterId, setMapleChapterId] = useState<Id | null>(() => {
+    if (talks.size === 0) return null;
+    const savedChapter = loadLastPlayedChapter(activeUnitId);
+    if (savedChapter !== null) {
+      for (const [id, ch] of talks.entries()) {
+        if (ch.chapter === savedChapter) return id;
+      }
+    }
+    if (activeUnitId) {
+      const hit = built.find((b) => b.unit.node.id === activeUnitId)?.chapter?.id;
+      if (hit && talks.has(hit)) return hit;
+    }
+    return [...talks.keys()][0] ?? null;
+  });
+  const { phase: mapIris, runTransition: runMapIris } = useIrisTransition();
+  useEffect(() => {
+    if (!mapleChapterId) return;
+    const ch = talks.get(mapleChapterId);
+    if (ch) saveLastPlayedChapter(ch.chapter, activeUnitId);
+  }, [mapleChapterId, talks, activeUnitId]);
+  const handleStudyNode = useCallback((nodeId: string) => {
+    setBattleProgress(saveNodeStudied(nodeId));
+  }, []);
+  const handleBattleVictory = useCallback((battleKey: string, maxCombo: number, lootId?: string, extraClearedKey?: string) => {
+    setBattleProgress(saveBattleClear(battleKey, maxCombo, lootId, extraClearedKey));
+  }, []);
   const opener = useRef<HTMLElement | null>(null);
   const canvas = useRef<HTMLDivElement>(null);
   const map = useRef<HTMLDivElement>(null);
@@ -258,7 +321,39 @@ export default function FocusMode({ snap, tree, units, urls, activeUnitId, comma
     return { count: quizzes.length, ...tally(quizzes, results) };
   };
   const trapsOf = (key: string) => [...new Set((quizMap.get(key) ?? []).flatMap((q) => (results.get(q.id) === 'x' ? trapOf(q, snap.attempts) ?? [] : [])))].slice(0, 2).join(TRAP_SEP);
-  const card = (n: FocusNode) => <FocusCard key={n.id} node={n} urls={urls} myTraps={trapsOf(n.id)} current={drawerKey === n.id} {...marksOf(n.id)} onOpen={openQuiz} step={guided && now?.id === n.id ? stepI : -1} onStep={goStep} />;
+  const openNodeBattle = useCallback((n: FocusNode) => {
+    const chNum = chapterNumByNode.get(n.id);
+    const config = resolveNodeBattle(n, chNum, quizMap.get(n.id) ?? []);
+    if (!config) return;
+    setDrawer(null);
+    setActiveBattle(config);
+  }, [chapterNumByNode, quizMap]);
+  const openChapterBattle = useCallback((chapterBranchId: Id, chNum: number, chTitle: string) => {
+    const chNodes = chapterNodesByChapterId.get(chapterBranchId) ?? [];
+    const fallbackQuizzes = chNodes.flatMap((n) => quizMap.get(n.id) ?? []);
+    const config = resolveChapterBossBattle(chNum, chTitle, fallbackQuizzes);
+    if (!config) return;
+    setDrawer(null);
+    setActiveBattle(config);
+  }, [chapterNodesByChapterId, quizMap]);
+  const card = (n: FocusNode) => {
+    const chNum = chapterNumByNode.get(n.id);
+    const hasBattle = resolveNodeBattle(n, chNum, quizMap.get(n.id) ?? []) !== null;
+    return (
+      <FocusCard
+        key={n.id}
+        node={n}
+        urls={urls}
+        myTraps={trapsOf(n.id)}
+        current={drawerKey === n.id}
+        {...marksOf(n.id)}
+        onOpen={openQuiz}
+        step={guided && now?.id === n.id ? stepI : -1}
+        onStep={goStep}
+        battle={hasBattle ? { cleared: clearedSet.has(`node:${canonicalNodeId(n.id)}`) || clearedSet.has(`node:${n.id}`), onStart: () => openNodeBattle(n) } : undefined}
+      />
+    );
+  };
 
   // 위쪽 줄의 현재 위치: 스크롤 상자 맨 위를 지난 마지막 장 · 단원 이름
   const [place, setPlace] = useState<Id | null>(activeUnitId);
@@ -318,6 +413,29 @@ export default function FocusMode({ snap, tree, units, urls, activeUnitId, comma
           {talk && <li className="fm-talk"><Chitak text={talk.chapterIntro} /></li>}
           {n.children.filter(hasContent).map((c) => branch(c, depth + 1))}
           {talk && <li className="fm-talk"><Chitak text={talk.chapterOutro} next={chapterEnd && chapterEnd !== lastId ? { label: '다음 장으로', onClick: () => { const to = order[order.findIndex((o) => o.id === chapterEnd) + 1]; if (to) goStep(to.id, 0); } } : undefined} /></li>}
+          {talk && (() => {
+            const chNodes = chapterNodesByChapterId.get(n.id) ?? [];
+            const clearedCount = chNodes.filter((nd) => clearedSet.has(`node:${canonicalNodeId(nd.id)}`) || clearedSet.has(`node:${nd.id}`)).length;
+            const finalCleared = clearedSet.has(`chapter:${talk.chapter}`);
+            return (
+              <li className="fm-talk">
+                <div className="fm-chapter-boss-bar">
+                  <div className="fm-chapter-boss-info">
+                    <Crown size={18} aria-hidden />
+                    <span>
+                      <b>{talk.chapter}장 종합 결전</b> · 완료 {clearedCount} / {chNodes.length}
+                      {finalCleared ? ' · ✔ 정복!' : ''}
+                    </span>
+                  </div>
+                  <div className="fm-chapter-boss-actions">
+                    <button type="button" className="fm-chapter-boss-btn" onClick={() => openChapterBattle(n.id, talk.chapter, talk.title)}>
+                      <Crown size={15} aria-hidden /> {finalCleared ? '다시 도전' : '도전하기'}
+                    </button>
+                  </div>
+                </div>
+              </li>
+            );
+          })()}
         </ul>)}
       </li>
     );
@@ -330,6 +448,20 @@ export default function FocusMode({ snap, tree, units, urls, activeUnitId, comma
         <div className="fm-top">
         <FocusBar chapters={[...chapters.values()].map((c) => c.place)} units={here?.units ?? []} chapter={here?.place} unit={placeUnit} tocOpen={tocOpen} onToc={onToc} onGo={(id) => { reveal(id, id); startAt(id); }} />
         <div className="fm-tools" role="group" aria-label="집중모드 도구">
+          {talks.size > 0 && (
+            <button
+              type="button"
+              className="fm-maple-toggle"
+              onClick={() => {
+                const currentChId = here?.place.id;
+                const fallbackChId = [...talks.keys()][0];
+                const target = currentChId && talks.has(currentChId) ? currentChId : fallbackChId;
+                if (target) runMapIris(() => { setDrawer(null); setMapleChapterId(target); }, { ignoreWhileBusy: true });
+              }}
+            >
+              <Gamepad2 size={15} aria-hidden /> 탑뷰 탐험 맵
+            </button>
+          )}
           <button type="button" className="fm-tool" disabled={!wrongIds.length} onClick={openWrong}>오답만 풀기</button>
           <button type="button" className={`fm-tool${hide ? ' on' : ''}`} aria-pressed={hide} onClick={() => { setRound(round + 1); setHide(!hide); }}>
             <img src={hide ? '/icons/blank-on.svg' : '/icons/blank-off.svg'} alt="" /> 가리기
@@ -348,11 +480,50 @@ export default function FocusMode({ snap, tree, units, urls, activeUnitId, comma
           </div>
         </div>
         {guided && now && <FocusDock stepKey={`${now.id}:${stepI}:${hide ? round : 0}`} title={now.node.title} talk={now.node.stepTalks?.[stepI]} bridge={stepI === now.steps - 1 ? now.node.next : undefined}
-          onPrev={onPrev} onNext={onNext} paused={!!drawer || tocOpen} />}
+          onPrev={onPrev} onNext={onNext} paused={!!drawer || tocOpen || !!activeBattle || !!mapleChapterId} />}
         {stop && <QuizPanel stopKey={stop.key} title={stop.title} quizzes={stop.quizzes} snap={snap} urls={urls}
           onPrev={at > 0 ? () => goStop(shownStops[at - 1]!) : undefined}
           onNext={at < shownStops.length - 1 ? () => goStop(shownStops[at + 1]!) : undefined}
           onClose={closeDrawer} onLook={look} />}
+        {mapleChapterId && (() => {
+          const chData = talks.get(mapleChapterId);
+          if (!chData) return null;
+          const mapleUnits = built
+            .filter((b) => b.chapter?.id === mapleChapterId)
+            .map((b) => ({ unitId: b.unit.node.id, unitLabel: b.unit.node.label, nodes: b.nodes }));
+          const allMapleChapters = [...talks.entries()].map(([id, c]) => ({
+            id,
+            chapterNumber: c.chapter,
+            title: c.title,
+          }));
+          return (
+            <MapleFocusMap
+              chapterNumber={chData.chapter}
+              chapterTitle={chData.title}
+              units={mapleUnits}
+              urls={urls}
+              quizMap={quizMap}
+              progress={battleProgress}
+              chapters={allMapleChapters}
+              onSwitchChapter={(id) => runMapIris(() => setMapleChapterId(id), { ignoreWhileBusy: true })}
+              onStudyNode={handleStudyNode}
+              onVictory={handleBattleVictory}
+              onClose={() => {
+                if (onExit) onExit();
+                else runMapIris(() => setMapleChapterId(null), { ignoreWhileBusy: true });
+              }}
+            />
+          );
+        })()}
+        {activeBattle && (
+          <BossBattleView
+            key={activeBattle.battleKey}
+            config={activeBattle}
+            onVictory={handleBattleVictory}
+            onClose={() => setActiveBattle(null)}
+          />
+        )}
+        <IrisCurtain phase={mapIris} zIndex={130} />
       </section>
     </FocusHideContext.Provider>
   );
