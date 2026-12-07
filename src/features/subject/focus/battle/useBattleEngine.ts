@@ -144,7 +144,7 @@ export function submitOxAnswer(state: BattleState, zone: ConfidenceZone): Battle
         kind,
         damage: rawDamage,
         comboAfter: nextCombo,
-        bossLine: isStrong ? q.bossTalk.panicOnHit : '적중! 양끝 크리티컬 구역에서 치면 한 방에 끝낼 수 있어.',
+        bossLine: q.bossTalk.panicOnHit,
         explanation: q.explanation,
         question: q,
         // 정답도 해설을 충분히 읽은 뒤 Space로 넘기도록 자동 전환을 끈다

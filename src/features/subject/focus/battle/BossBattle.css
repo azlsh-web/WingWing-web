@@ -325,6 +325,9 @@
   flex-wrap: wrap;
 }
 .fb-bubble-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   padding: 3px 10px;
   border-radius: 999px;
   font-size: 12px;
@@ -632,7 +635,7 @@
   text-shadow: 0 2px 8px rgb(0 0 0 / 0.85);
 }
 
-/* ── 상황 맞춤 성소 바닥: 발광 룬 X · 🛡️ · O + 양끝 황금 CRITICAL 구역 + 해설 덮개 ── */
+/* ── 상황 맞춤 성소 바닥: 발광 룬 X · 💡힌트 · O + 양끝 황금 ⚡ 구역 + 해설 덮개 ── */
 .fb-floor-zone {
   position: relative;
   flex-shrink: 0;
@@ -663,7 +666,7 @@
     0 0 26px rgb(250 204 21 / 0.28);
 }
 
-/* 양끝 크리티컬 구역 시각 오라 */
+/* 양끝 크리티컬 구역 시각 오라 (글자 없이 황금빛 색과 번개 아이콘으로만 표시) */
 .fb-crit-edge {
   position: absolute;
   top: 0;
@@ -679,49 +682,46 @@
   left: 0;
   justify-content: flex-start;
   border-radius: 999px 0 0 999px;
-  border-left: 3px solid rgb(250 204 21 / 0.55);
-  background: linear-gradient(90deg, rgb(250 204 21 / 0.22), rgb(250 204 21 / 0.04) 72%, transparent);
+  border-left: 3px solid rgb(250 204 21 / 0.65);
+  background: linear-gradient(90deg, rgb(250 204 21 / 0.28), rgb(250 204 21 / 0.08) 70%, transparent);
 }
 .fb-crit-edge.is-right {
   right: 0;
   justify-content: flex-end;
   border-radius: 0 999px 999px 0;
-  border-right: 3px solid rgb(250 204 21 / 0.55);
-  background: linear-gradient(270deg, rgb(250 204 21 / 0.22), rgb(250 204 21 / 0.04) 72%, transparent);
+  border-right: 3px solid rgb(250 204 21 / 0.65);
+  background: linear-gradient(270deg, rgb(250 204 21 / 0.28), rgb(250 204 21 / 0.08) 70%, transparent);
 }
 .fb-crit-edge.is-armed.is-left {
   border-left-color: #fef08a;
-  background: linear-gradient(90deg, rgb(250 204 21 / 0.48), rgb(250 204 21 / 0.14) 76%, transparent);
-  box-shadow: inset 12px 0 26px rgb(250 204 21 / 0.42);
+  background: linear-gradient(90deg, rgb(250 204 21 / 0.56) 0%, rgb(250 204 21 / 0.24) 52%, transparent 98%);
 }
 .fb-crit-edge.is-armed.is-right {
   border-right-color: #fef08a;
-  background: linear-gradient(270deg, rgb(250 204 21 / 0.48), rgb(250 204 21 / 0.14) 76%, transparent);
-  box-shadow: inset -12px 0 26px rgb(250 204 21 / 0.42);
+  background: linear-gradient(270deg, rgb(250 204 21 / 0.56) 0%, rgb(250 204 21 / 0.24) 52%, transparent 98%);
 }
 
 .fb-crit-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  padding: 3px 8px;
+  width: 30px;
+  height: 30px;
+  padding: 0;
   border-radius: 999px;
-  background: rgb(250 204 21 / 0.18);
-  border: 1px solid rgb(250 204 21 / 0.48);
+  display: grid;
+  place-items: center;
+  background: rgb(250 204 21 / 0.2);
+  border: 1.5px solid rgb(250 204 21 / 0.62);
   color: #fde047;
-  font-size: 11px;
-  font-weight: 950;
-  letter-spacing: 0.04em;
-  opacity: 0.78;
-  transition: transform 0.18s ease, background 0.18s ease, color 0.18s ease, opacity 0.18s ease, box-shadow 0.18s ease;
+  box-shadow: 0 0 12px rgb(250 204 21 / 0.24);
+  opacity: 0.9;
+  transition: transform 0.18s ease, background 0.18s ease, color 0.18s ease, opacity 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
 }
 .fb-crit-edge.is-armed .fb-crit-badge {
   opacity: 1;
   background: linear-gradient(135deg, #fef08a, #facc15);
   border-color: #ffffff;
   color: #0f172a;
-  transform: scale(1.1);
-  box-shadow: 0 0 18px rgb(250 204 21 / 0.85);
+  transform: scale(1.16);
+  box-shadow: 0 0 20px rgb(250 204 21 / 0.9);
 }
 
 .fb-rune-floor {
@@ -749,7 +749,7 @@
   transition: opacity 0.2s ease, transform 0.2s ease;
 }
 .fb-rune.is-x .fb-rune-glow { background: #f43f5e; }
-.fb-rune.is-mid .fb-rune-glow { background: #94a3b8; }
+.fb-rune.is-mid .fb-rune-glow { background: #38bdf8; opacity: 0.24; }
 .fb-rune.is-o .fb-rune-glow { background: #10b981; }
 
 .fb-rune.is-lit .fb-rune-glow {
@@ -769,22 +769,55 @@
   font-weight: 950;
   letter-spacing: 0.04em;
   opacity: 0.44;
-  transition: opacity 0.18s ease, transform 0.18s ease, text-shadow 0.18s ease;
+  transition: opacity 0.18s ease, transform 0.18s ease, text-shadow 0.18s ease, filter 0.18s ease;
 }
 .fb-rune.is-x .fb-rune-glyph { color: #fda4af; }
-.fb-rune.is-mid .fb-rune-glyph { color: #cbd5e1; }
+.fb-rune.is-mid .fb-rune-glyph { color: #bae6fd; opacity: 0.84; }
 .fb-rune.is-o .fb-rune-glyph { color: #6ee7b7; }
+
+.fb-rune-hint {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  line-height: 1;
+}
+.fb-hint-orb {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: rgb(56 189 248 / 0.16);
+  border: 1.5px solid rgb(125 211 252 / 0.52);
+  color: #7dd3fc;
+  box-shadow: 0 0 14px rgb(56 189 248 / 0.24);
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+.fb-rune-hint-label {
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: #bae6fd;
+}
 
 .fb-rune.is-lit .fb-rune-glyph {
   opacity: 1;
   transform: scale(1.12);
 }
 .fb-rune.is-x.is-lit .fb-rune-glyph { color: #ffffff; text-shadow: 0 0 18px #f43f5e; }
-.fb-rune.is-mid.is-lit .fb-rune-glyph { color: #ffffff; filter: drop-shadow(0 0 12px #cbd5e1); }
+.fb-rune.is-mid.is-lit .fb-rune-glyph { color: #ffffff; filter: drop-shadow(0 0 14px #38bdf8); }
+.fb-rune.is-mid.is-lit .fb-hint-orb {
+  background: rgb(56 189 248 / 0.34);
+  border-color: #e0f2fe;
+  color: #ffffff;
+  box-shadow: 0 0 18px rgb(56 189 248 / 0.62);
+}
 .fb-rune.is-o.is-lit .fb-rune-glyph { color: #ffffff; text-shadow: 0 0 18px #10b981; }
 .fb-rune.is-crit .fb-rune-glyph { color: #fef08a; text-shadow: 0 0 22px #facc15; }
 
-/* 아메바 앵커 + 머리 위 [Space / ⚡ CRIT · Space] + 양옆 은은한 화살표 */
+/* 아메바 앵커 + 머리 위 [Space / 💡 힌트 Space / ⚡ Space] + 양옆 은은한 화살표 */
 .fb-player-anchor {
   position: absolute;
   bottom: 14px;
@@ -821,7 +854,7 @@
   50% { transform: scale(1.1); opacity: 1; }
 }
 
-/* 멈춰 있을 때 플레이어 머리 위에 뜨는 [Space] / [⚡ CRIT · Space] */
+/* 멈춰 있을 때 플레이어 머리 위에 뜨는 [Space] / [💡 힌트 Space] / [⚡ Space] */
 .fb-head-space {
   position: absolute;
   bottom: calc(100% + 8px);
@@ -847,20 +880,30 @@
   letter-spacing: 0.03em;
 }
 .fb-head-space.tone-x { background: #f43f5e; color: #ffffff; }
-.fb-head-space.tone-mid { background: #334155; color: #f8fafc; }
+.fb-head-space.tone-mid {
+  background: linear-gradient(135deg, #7dd3fc 0%, #38bdf8 100%);
+  color: #082f49;
+  box-shadow: 0 6px 20px rgb(56 189 248 / 0.45), 0 0 0 1.5px rgb(224 242 254 / 0.65);
+}
+.fb-head-space.tone-mid kbd {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgb(8 47 73 / 0.16);
+  font-size: 11px;
+}
 .fb-head-space.tone-o { background: #10b981; color: #052e16; }
 .fb-head-space.is-crit {
   background: linear-gradient(135deg, #fef08a 0%, #facc15 52%, #f59e0b 100%);
   color: #0f172a;
   box-shadow: 0 8px 24px rgb(250 204 21 / 0.62), 0 0 0 2px rgb(255 255 255 / 0.8);
 }
-.fb-head-crit {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  font-size: 11.5px;
+.fb-head-icon {
+  flex-shrink: 0;
+}
+.fb-head-label {
+  font-size: 12px;
   font-weight: 950;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
 }
 
 @keyframes fb-space-pop {
@@ -905,8 +948,9 @@
   width: 24px;
   height: 24px;
   border-radius: 999px;
-  background: rgb(148 163 184 / 0.85);
-  color: #0f172a;
+  background: #38bdf8;
+  color: #082f49;
+  box-shadow: 0 0 12px rgb(56 189 248 / 0.65);
   display: grid;
   place-items: center;
 }
@@ -1127,7 +1171,9 @@
   .fb-boss-sprite img { width: 112px; height: 112px; }
   .fb-boss-emoji { font-size: 72px; }
   .fb-crit-edge { width: 26%; padding: 0 8px; }
-  .fb-crit-badge { font-size: 10px; padding: 2px 6px; }
+  .fb-crit-badge { width: 24px; height: 24px; }
+  .fb-crit-badge svg { width: 13px; height: 13px; }
+  .fb-hint-orb { width: 32px; height: 32px; }
   .fb-explain-overlay { padding: 14px 16px; }
   .fb-explain-main { flex-direction: column; align-items: stretch; gap: 12px; }
   .fb-explain-body { font-size: 14.5px; line-height: 1.58; }

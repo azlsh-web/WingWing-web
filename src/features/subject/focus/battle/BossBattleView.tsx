@@ -2,12 +2,12 @@
  * 순수 고속 OX 대결 씬:
  * - 문제가 보스 말풍선(.fb-boss-bubble)으로 직접 떠서 보스가 문제를 내는 느낌을 살린다.
  * - 상단 목차명(config.title)과 보스 이름을 중복 노출하지 않는다.
- * - 바닥 양끝(X 끝 / O 끝)에 황금빛 크리티컬 구역(⚡ CRIT)이 시각적으로 드러나고,
- *   양끝으로 이동하면 아메바가 황금빛으로 충전되며 머리 위 키가 [⚡ CRIT · Space]로 빛난다.
- *   (양끝 정답 = -100 CRITICAL 1방 격파 + 콤보 / 안쪽 정답 = -50 일반 적중 / 가운데 = 방어·힌트)
+ * - 바닥 양끝(X 끝 / O 끝)에 황금빛 크리티컬 구역(색상 + ⚡ 아이콘)이 시각적으로 드러나고,
+ *   양끝으로 이동하면 아메바가 황금빛으로 충전되며 머리 위 키가 [⚡ Space]로 빛난다.
+ *   (양끝 정답 = -100 CRITICAL 1방 격파 + 콤보 / 안쪽 정답 = -50 일반 적중 / 가운데 = 힌트)
  */
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
-import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, Crown, Gift, RotateCcw, Shield, Swords, Zap } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, Crown, Gift, Lightbulb, RotateCcw, Swords, Zap } from 'lucide-react';
 import { AmoebaSprite } from './AmoebaSprite';
 import { playHintSfx, playHitSfx, playVictorySfx, playWrongSfx } from './battleSfx';
 import type { BiomeMotif } from './mapLayout';
@@ -296,9 +296,7 @@ export function BossBattleView({
                 )}
 
                 {state.stage === 'feedback' && state.feedback && (
-                  <p className="fb-bubble-text">
-                    {isDodge ? state.feedback.question.prompt : state.feedback.bossLine}
-                  </p>
+                  <p className="fb-bubble-text">{state.feedback.question.prompt}</p>
                 )}
 
                 {state.stage === 'victory' && (
@@ -379,7 +377,7 @@ export function BossBattleView({
               />
             )}
 
-            {/* 상황 맞춤 성소 바닥: 발광 룬 X · 🛡️ · O + 양끝 황금 CRITICAL 구역 + 답 선택 시 해설 덮개 */}
+            {/* 상황 맞춤 성소 바닥: 발광 룬 X · 💡힌트 · O + 양끝 황금 ⚡ 구역 + 답 선택 시 해설 덮개 */}
             {state.stage !== 'victory' && (
               <div className="fb-floor-zone">
                 <div
@@ -388,14 +386,14 @@ export function BossBattleView({
                   onPointerDown={handleGroundPointerDown}
                   role="region"
                   aria-hidden={state.stage === 'feedback'}
-                  aria-label="전투 바닥 (클릭하거나 방향키로 X·방어·O 위치로 이동, 양끝은 크리티컬 구역, Space로 공격)"
+                  aria-label="전투 바닥 (클릭하거나 방향키로 X·힌트·O 위치로 이동, 양끝은 크리티컬 구역, Space로 공격 또는 힌트 보기)"
                 >
-                  {/* 양끝 크리티컬 구역 시각 오라 (UI적으로 한눈에 보임!) */}
+                  {/* 양끝 크리티컬 구역: 글자 없이 황금빛 색과 번개 아이콘으로만 구분 */}
                   <div className={`fb-crit-edge is-left${zone === -2 ? ' is-armed' : ''}`} aria-hidden>
-                    <span className="fb-crit-badge"><Zap size={12} /> CRIT</span>
+                    <span className="fb-crit-badge"><Zap size={15} fill="currentColor" strokeWidth={2.2} /></span>
                   </div>
                   <div className={`fb-crit-edge is-right${zone === 2 ? ' is-armed' : ''}`} aria-hidden>
-                    <span className="fb-crit-badge"><Zap size={12} /> CRIT</span>
+                    <span className="fb-crit-badge"><Zap size={15} fill="currentColor" strokeWidth={2.2} /></span>
                   </div>
 
                   {/* 바닥에 새겨진 3개 발광 룬 표식 */}
@@ -406,7 +404,12 @@ export function BossBattleView({
                     </div>
                     <div className={`fb-rune is-mid${zone === 0 ? ' is-lit' : ''}`}>
                       <span className="fb-rune-glow" />
-                      <span className="fb-rune-glyph"><Shield size={22} /></span>
+                      <span className="fb-rune-glyph fb-rune-hint">
+                        <span className="fb-hint-orb">
+                          <Lightbulb size={20} strokeWidth={2.3} />
+                        </span>
+                        <span className="fb-rune-hint-label">힌트</span>
+                      </span>
                     </div>
                     <div className={`fb-rune is-o${zone > 0 ? ' is-lit' : ''}${zone === 2 ? ' is-crit' : ''}`}>
                       <span className="fb-rune-glow" />
@@ -414,7 +417,7 @@ export function BossBattleView({
                     </div>
                   </div>
 
-                  {/* 아메바 + 멈춰 있을 때 머리 위 [Space / ⚡ CRIT · Space] + 양옆 은은한 좌우 이동 화살표 */}
+                  {/* 아메바 + 멈춰 있을 때 머리 위 [Space / 💡 힌트 Space / ⚡ Space] + 양옆 은은한 좌우 이동 화살표 */}
                   <div
                     className={`fb-player-anchor${isMoving ? ' is-moving' : ''}${isCritArmed && state.stage === 'question' ? ' is-crit-armed' : ''}${isBossHit ? ' is-lunge' : ''}${isDodge ? ' is-dodge' : ''}`}
                     style={{ left: `${posX}%` }}
@@ -436,7 +439,13 @@ export function BossBattleView({
                                   : '힌트 보기 (Space)'
                         }
                       >
-                        {isCritArmed && <span className="fb-head-crit"><Zap size={12} aria-hidden /> CRIT</span>}
+                        {isCritArmed && <Zap size={14} className="fb-head-icon" fill="currentColor" aria-hidden />}
+                        {zone === 0 && (
+                          <>
+                            <Lightbulb size={13} className="fb-head-icon" aria-hidden />
+                            <span className="fb-head-label">힌트</span>
+                          </>
+                        )}
                         <kbd>Space</kbd>
                       </button>
                     )}
@@ -462,7 +471,7 @@ export function BossBattleView({
 
                     <div className="fb-player-sprite">
                       {isCritArmed && state.stage === 'question' && <span className="fb-crit-ring" aria-hidden />}
-                      {isDodge && <span className="fb-dodge-bubble"><Shield size={12} aria-hidden /></span>}
+                      {isDodge && <span className="fb-dodge-bubble"><Lightbulb size={13} aria-hidden /></span>}
                       <AmoebaSprite size={58} facing={facing} moving={isMoving || isBossHit} />
                     </div>
 
@@ -505,7 +514,7 @@ export function BossBattleView({
                             : isBossHit
                               ? '적중!'
                               : isDodge
-                                ? '방어 · 힌트'
+                                ? (<><Lightbulb size={12} aria-hidden /> 힌트</>)
                                 : '오답 · 다시 출제됨'}
                       </span>
                       {!isDodge && (
@@ -513,10 +522,7 @@ export function BossBattleView({
                           정답 {state.feedback.question.answer ? 'O' : 'X'}
                         </span>
                       )}
-                      {fbKind === 'hit-half' && (
-                        <span className="fb-explain-subtag">다시 출제됨 · 양끝 CRIT 1방</span>
-                      )}
-                      {isDodge && (
+                      {(fbKind === 'hit-half' || isDodge) && (
                         <span className="fb-explain-subtag">다시 출제됨</span>
                       )}
                       {isCritHit && state.feedback.comboAfter >= 2 && (
