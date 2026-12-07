@@ -90,7 +90,7 @@ interface MapleFocusMapProps {
 type ActiveScene =
   | { kind: 'map' }
   | { kind: 'concept'; board: MapBoard; stepIdx: number }
-  | { kind: 'battle'; config: BattleSessionConfig; motif: BiomeMotif; nextNodeId?: string };
+  | { kind: 'battle'; config: BattleSessionConfig; motif: BiomeMotif };
 
 type TalkTarget =
   | { kind: 'sign'; nodeId: string }
@@ -129,7 +129,7 @@ function measurePathLength(startX: number, startY: number, path: [number, number
   return len;
 }
 
-/** 가까이 다가간 상호작용 대상 감지 (머리 위 [Z] 힌트 표시용) */
+/** 가까이 다가간 상호작용 대상 감지 (머리 위 [Space] 힌트 표시용) */
 function findNearbyTarget(
   world: ReturnType<typeof buildTopDownWorld>,
   mobPositions: Map<string, MobPose>,
@@ -430,10 +430,8 @@ function MapleFocusMapInner({
     );
     if (!cfg) return;
     setOpenTalk(null);
-    const idx = world.boards.findIndex((b) => b.nodeId === board.nodeId);
-    const nextNodeId = idx >= 0 ? world.boards[idx + 1]?.nodeId : undefined;
-    transitionTo({ kind: 'battle', config: cfg, motif: board.motif, nextNodeId });
-  }, [chapterNumber, quizMap, world.boards, transitionTo]);
+    transitionTo({ kind: 'battle', config: cfg, motif: board.motif });
+  }, [chapterNumber, quizMap, transitionTo]);
 
   // 개념 전체 OX 전투 입장 (개념 공간 상단 [OX 대결] 버튼)
   const enterNodeBattle = useCallback((board: MapBoard) => {
@@ -445,10 +443,8 @@ function MapleFocusMapInner({
     if (!cfg) return;
     setOpenTalk(null);
     movePlayerTo(board.x, board.y + 32);
-    const idx = world.boards.findIndex((b) => b.nodeId === board.nodeId);
-    const nextNodeId = idx >= 0 ? world.boards[idx + 1]?.nodeId : undefined;
-    transitionTo({ kind: 'battle', config: cfg, motif: board.motif, nextNodeId });
-  }, [chapterNumber, quizMap, world.boards, movePlayerTo, transitionTo]);
+    transitionTo({ kind: 'battle', config: cfg, motif: board.motif });
+  }, [chapterNumber, quizMap, movePlayerTo, transitionTo]);
 
   const enterFinalBattle = useCallback(() => {
     const fallback = world.boards.flatMap((b) => quizMap.get(b.rawNodeId) ?? quizMap.get(b.nodeId) ?? []);
@@ -620,8 +616,10 @@ function MapleFocusMapInner({
     movePlayerTo(target.x, target.y + 38, true);
   }, [world.boards, movePlayerTo]);
 
-  // 키보드 조작
+  // 키보드 조작 (전 씬 상호작용·진행 키를 Space로 통일)
   useEffect(() => {
+    const isSpaceKey = (e: KeyboardEvent) => e.key === ' ' || e.code === 'Space';
+
     if (showInventory || showBigPicture) {
       const escModal = (e: KeyboardEvent) => {
         if (e.key === 'Escape') {
@@ -636,11 +634,13 @@ function MapleFocusMapInner({
 
     if (scene.kind === 'concept') {
       const onConceptKey = (e: KeyboardEvent) => {
-        if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
-        if (e.key === 'Escape') { e.preventDefault(); exitToMap(); }
-        else if (e.key === 'ArrowLeft') { e.preventDefault(); setConceptStep(scene.stepIdx - 1); }
-        else if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter') {
+        if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || fadeState === 'out') return;
+        if (e.key === 'Escape') { e.preventDefault(); exitToMap(); return; }
+        if (e.target instanceof Element && e.target.closest('.mm-concept-head button')) return;
+        if (e.key === 'ArrowLeft') { e.preventDefault(); setConceptStep(scene.stepIdx - 1); }
+        else if (e.key === 'ArrowRight' || isSpaceKey(e) || e.key === 'Enter') {
           e.preventDefault();
+          if ((isSpaceKey(e) || e.key === 'Enter') && e.repeat) return;
           const total = Math.max(1, stepCount(scene.board.node));
           if (scene.stepIdx < total - 1) {
             setConceptStep(scene.stepIdx + 1);
@@ -657,16 +657,20 @@ function MapleFocusMapInner({
     if (scene.kind !== 'map') return undefined;
 
     const down = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || fadeState === 'out') return;
 
       if (openTalk) {
-        if (e.key === 'Escape' || e.key === 'z' || e.key === 'Z') {
+        if (e.key === 'Escape') {
           e.preventDefault();
           setOpenTalk(null);
           return;
         }
-        if (e.key === ' ' || e.key === 'Enter') {
+        if (isSpaceKey(e) || e.key === 'Enter') {
+          if (e.target instanceof Element && e.target.closest('.mm-vn-dialog button') && !e.target.closest('.fb-primary-btn')) {
+            return;
+          }
           e.preventDefault();
+          if (e.repeat) return;
           if (openTalk.kind === 'mob') {
             const mob = world.mobs.find((m) => m.id === openTalk.mobId);
             const board = world.boards.find((it) => it.nodeId === openTalk.nodeId);
@@ -679,6 +683,11 @@ function MapleFocusMapInner({
           return;
         }
         return;
+      }
+
+      if (e.target instanceof Element) {
+        if (e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
+        if (e.target.closest('.mm-hud button') && (isSpaceKey(e) || e.key === 'Enter')) return;
       }
 
       if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
@@ -701,9 +710,13 @@ function MapleFocusMapInner({
         keysRef.current.down = true;
         walkPathRef.current = [];
         pendingInteractRef.current = null;
-      } else if (e.key === 'z' || e.key === 'Z' || e.key === ' ' || e.key === 'Enter') {
-        if (!nearbyTarget) return;
+      } else if (isSpaceKey(e) || e.key === 'Enter') {
+        if (!nearbyTarget) {
+          if (isSpaceKey(e)) e.preventDefault();
+          return;
+        }
         e.preventDefault();
+        if (e.repeat) return;
         walkPathRef.current = [];
         pendingInteractRef.current = null;
         keysRef.current = { left: false, right: false, up: false, down: false };
@@ -727,6 +740,7 @@ function MapleFocusMapInner({
     };
   }, [
     scene,
+    fadeState,
     showInventory,
     showBigPicture,
     openTalk,
@@ -1010,18 +1024,30 @@ function MapleFocusMapInner({
                 <span className="mm-ch-badge">{chapterNumber}장 · {chapterTitle}</span>
               )}
 
-              <button type="button" className="mm-hud-btn" onClick={() => setShowBigPicture(true)}>
+              <button
+                type="button"
+                className="mm-hud-btn"
+                onClick={(e) => { if (e.detail > 0) e.currentTarget.blur(); setShowBigPicture(true); }}
+              >
                 <Compass size={14} aria-hidden /> 1페이지 정리
               </button>
             </div>
 
             <div className="mm-hud-right">
               {isPannedAway && (
-                <button type="button" className="mm-hud-btn" onClick={recenterOnPlayer}>
+                <button
+                  type="button"
+                  className="mm-hud-btn"
+                  onClick={(e) => { if (e.detail > 0) e.currentTarget.blur(); recenterOnPlayer(); }}
+                >
                   <LocateFixed size={14} aria-hidden /> 내 위치
                 </button>
               )}
-              <button type="button" className="mm-inv-btn" onClick={() => setShowInventory(true)}>
+              <button
+                type="button"
+                className="mm-inv-btn"
+                onClick={(e) => { if (e.detail > 0) e.currentTarget.blur(); setShowInventory(true); }}
+              >
                 <Backpack size={14} aria-hidden /> 도감 {collectedLootCount}/{inventoryItems.length}
               </button>
               <button type="button" className="fb-close" onClick={onClose} aria-label="탐험 나가기">
@@ -1039,7 +1065,7 @@ function MapleFocusMapInner({
             onPointerUp={handleViewportUp}
             onPointerCancel={() => { panDragRef.current = null; setIsDragging(false); }}
             onWheel={handleViewportWheel}
-            aria-label="개념 탐험 맵 (길 클릭 이동·원거리 순간이동, 방향키 이동, Z·Space 상호작용)"
+            aria-label="개념 탐험 맵 (길 클릭 이동·원거리 순간이동, 방향키 이동, Space 상호작용)"
           >
             <div
               className="mm-world"
@@ -1088,6 +1114,7 @@ function MapleFocusMapInner({
                     style={{ left: b.signX, top: b.signY }}
                     onClick={(e) => {
                       e.stopPropagation();
+                      if (e.detail > 0) e.currentTarget.blur();
                       if (panDragRef.current?.moved) return;
                       startWalkTo(b.signX, b.signY + 34, { kind: 'sign', nodeId: b.nodeId });
                     }}
@@ -1127,6 +1154,7 @@ function MapleFocusMapInner({
                     } as CSSProperties}
                     onClick={(e) => {
                       e.stopPropagation();
+                      if (e.detail > 0) e.currentTarget.blur();
                       if (panDragRef.current?.moved) return;
                       startWalkTo(mp.x, mp.y + 18, { kind: 'mob', mobId: m.id, nodeId: m.nodeId });
                     }}
@@ -1159,6 +1187,7 @@ function MapleFocusMapInner({
                     style={{ left: g.x, top: g.y }}
                     onClick={(e) => {
                       e.stopPropagation();
+                      if (e.detail > 0) e.currentTarget.blur();
                       if (panDragRef.current?.moved) return;
                       startWalkTo(g.x + 26, g.y + 6, { kind: 'guide', guideId: g.id });
                     }}
@@ -1186,6 +1215,7 @@ function MapleFocusMapInner({
                 } as CSSProperties}
                 onClick={(e) => {
                   e.stopPropagation();
+                  if (e.detail > 0) e.currentTarget.blur();
                   if (panDragRef.current?.moved) return;
                   startWalkTo(world.finalPortal.x, world.finalPortal.y + 52, { kind: 'final' });
                 }}
@@ -1203,7 +1233,7 @@ function MapleFocusMapInner({
                 </span>
               </button>
 
-              {/* 아메바 플레이어 + 근접 시 머리 위 [Z] 상호작용 */}
+              {/* 아메바 플레이어 + 근접 시 머리 위 [Space] 상호작용 */}
               <div
                 className="mm-player-amoeba"
                 style={{ left: renderPos.x, top: renderPos.y }}
@@ -1214,13 +1244,14 @@ function MapleFocusMapInner({
                     className={`mm-head-interact kind-${nearbyTarget.kind}`}
                     onClick={(e) => {
                       e.stopPropagation();
+                      if (e.detail > 0) e.currentTarget.blur();
                       walkPathRef.current = [];
                       pendingInteractRef.current = null;
                       triggerInteraction(nearbyTarget);
                     }}
-                    aria-label={`${interactPromptLabel} (Z 또는 Space)`}
+                    aria-label={`${interactPromptLabel} (Space)`}
                   >
-                    <kbd>Z</kbd>
+                    <kbd>Space</kbd>
                     <span>{interactPromptLabel}</span>
                   </button>
                 )}
@@ -1298,9 +1329,6 @@ function MapleFocusMapInner({
                     <strong>{talkGuide.name}</strong>
                     <span className="mm-vn-pill">{talkGuide.regionTitle}</span>
                   </div>
-                  <button type="button" className="mm-vn-close" onClick={() => setOpenTalk(null)} aria-label="닫기">
-                    <X size={16} aria-hidden />
-                  </button>
                 </header>
 
                 <div className="mm-vn-lines">
@@ -1309,9 +1337,6 @@ function MapleFocusMapInner({
                 </div>
 
                 <footer className="mm-vn-actions">
-                  <button type="button" className="fb-ghost-btn" onClick={() => { setOpenTalk(null); setShowBigPicture(true); }}>
-                    <Compass size={14} aria-hidden /> 1페이지 정리
-                  </button>
                   <button type="button" className="fb-primary-btn" onClick={() => setOpenTalk(null)}>
                     알겠어 <kbd className="mm-btn-kbd">Space</kbd>
                   </button>
@@ -1344,9 +1369,6 @@ function MapleFocusMapInner({
                 </p>
 
                 <footer className="mm-vn-actions">
-                  <button type="button" className="fb-ghost-btn" onClick={() => setOpenTalk(null)}>
-                    나중에
-                  </button>
                   <button type="button" className="fb-primary-btn" onClick={enterFinalBattle}>
                     <Crown size={15} aria-hidden /> 종합 결전 <kbd className="mm-btn-kbd">Space</kbd>
                   </button>
@@ -1364,9 +1386,13 @@ function MapleFocusMapInner({
 
           <div className="mm-concept-shell">
             <header className="mm-concept-head">
-              <button type="button" className="fb-exit-btn" onClick={exitToMap}>
-                <ArrowLeft size={15} aria-hidden /> 맵으로
-              </button>
+              {activeConcept.stepIdx < activeConcept.totalSteps - 1 ? (
+                <button type="button" className="fb-exit-btn" onClick={exitToMap}>
+                  <ArrowLeft size={15} aria-hidden /> 맵으로
+                </button>
+              ) : (
+                <span className="mm-head-spacer" aria-hidden />
+              )}
 
               <div className="mm-concept-title-wrap">
                 <h2>{activeConcept.cleanTitle}</h2>
@@ -1469,7 +1495,6 @@ function MapleFocusMapInner({
           motif={scene.motif}
           onVictory={handleBattleVictoryWrapped}
           onClose={exitToMap}
-          onNextNode={scene.nextNodeId ? () => enterConceptById(scene.nextNodeId!) : undefined}
         />
       )}
 

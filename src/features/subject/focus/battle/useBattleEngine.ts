@@ -1,10 +1,10 @@
 /**
  * 고속 OX 인출 전투 순수 상태 머신 + React 훅.
  * - 매 전투 시작 및 재도전 시 후보 풀에서 최근 미출제 문항을 우선 순환·셔플 추출한다.
- * - 정답(±2): 100 데미지 + 콤보 증가 + 빠른 자동 전환(fastAdvance: true).
- * - 애매한 정답(±1): 50 데미지 + 콤보 유지 + 뒤로 재삽입 + 빠른 전환.
+ * - 정답(±2): 100 데미지 + 콤보 증가 + 해설 확인 후 수동 넘김(Space).
+ * - 애매한 정답(±1): 50 데미지 + 콤보 유지 + 뒤로 재삽입 + 해설 확인 후 수동 넘김(Space).
  * - 가운데(0): 방어 + 콤보 유지 + 보스 힌트 대사(수동 넘김) + 뒤로 재삽입.
- * - 오답: 0 데미지 + 콤보 초기화 + 보스 반응 대사(수동 넘김) + 뒤로 재삽입.
+ * - 오답: 0 데미지 + 콤보 초기화 + 보스 반응 대사 · 해설(수동 넘김) + 뒤로 재삽입.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { pickRotatedRound, recordAskedQuestionIds } from './questionPicker';
@@ -147,7 +147,8 @@ export function submitOxAnswer(state: BattleState, zone: ConfidenceZone): Battle
         bossLine: isStrong ? q.bossTalk.panicOnHit : '적중! 양끝 크리티컬 구역에서 치면 한 방에 끝낼 수 있어.',
         explanation: q.explanation,
         question: q,
-        fastAdvance: true,
+        // 정답도 해설을 충분히 읽은 뒤 Space로 넘기도록 자동 전환을 끈다
+        fastAdvance: false,
         willRequeue,
       },
     };

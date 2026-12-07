@@ -110,7 +110,7 @@ export default function FocusMode({ snap, tree, units, urls, activeUnitId, comma
   // wrong = 오답만 풀기를 누른 순간의 틀린 문제. 풀다가 맞혀도 목록에서 사라지지 않게 얼려 둔다
   const [drawer, setDrawer] = useState<{ key: string; wrong: ReadonlySet<Id> | null } | null>(null);
   const [battleProgress, setBattleProgress] = useState(() => loadBattleProgress());
-  const [activeBattle, setActiveBattle] = useState<{ config: BattleSessionConfig; nextNodeId?: string } | null>(null);
+  const [activeBattle, setActiveBattle] = useState<BattleSessionConfig | null>(null);
   const clearedSet = useMemo(() => new Set(battleProgress.clearedKeys), [battleProgress.clearedKeys]);
   // 게임기 버튼으로 진입 시 전용 챕터가 있으면 곧바로 탑뷰 탐험 맵을 띄운다
   const [mapleChapterId, setMapleChapterId] = useState<Id | null>(() => {
@@ -305,18 +305,16 @@ export default function FocusMode({ snap, tree, units, urls, activeUnitId, comma
     const chNum = chapterNumByNode.get(n.id);
     const config = resolveNodeBattle(n, chNum, quizMap.get(n.id) ?? []);
     if (!config) return;
-    const idx = order.findIndex((o) => o.id === n.id);
-    const nextNodeId = idx >= 0 ? order[idx + 1]?.id : undefined;
     setDrawer(null);
-    setActiveBattle({ config, nextNodeId });
-  }, [chapterNumByNode, quizMap, order]);
+    setActiveBattle(config);
+  }, [chapterNumByNode, quizMap]);
   const openChapterBattle = useCallback((chapterBranchId: Id, chNum: number, chTitle: string) => {
     const chNodes = chapterNodesByChapterId.get(chapterBranchId) ?? [];
     const fallbackQuizzes = chNodes.flatMap((n) => quizMap.get(n.id) ?? []);
     const config = resolveChapterBossBattle(chNum, chTitle, fallbackQuizzes);
     if (!config) return;
     setDrawer(null);
-    setActiveBattle({ config });
+    setActiveBattle(config);
   }, [chapterNodesByChapterId, quizMap]);
   const card = (n: FocusNode) => {
     const chNum = chapterNumByNode.get(n.id);
@@ -499,15 +497,10 @@ export default function FocusMode({ snap, tree, units, urls, activeUnitId, comma
         })()}
         {activeBattle && (
           <BossBattleView
-            key={activeBattle.config.battleKey}
-            config={activeBattle.config}
+            key={activeBattle.battleKey}
+            config={activeBattle}
             onVictory={handleBattleVictory}
             onClose={() => setActiveBattle(null)}
-            onNextNode={activeBattle.nextNodeId ? () => {
-              const target = activeBattle.nextNodeId!;
-              setActiveBattle(null);
-              goStep(target, 0);
-            } : undefined}
           />
         )}
       </section>

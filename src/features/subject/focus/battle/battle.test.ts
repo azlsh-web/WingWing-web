@@ -346,7 +346,7 @@ describe('questionPicker 순환·셔플 출제 & useBattleEngine 상태 머신',
     expect(getRecentQuestionIds(battleKey)).toEqual([]);
   });
 
-  it('회피(0)·오답(-2)은 수동 넘김, 정답(+2)은 고속 자동 전환 후 승리한다', () => {
+  it('회피(0)·오답(-2)·정답(+1/+2) 모두 해설을 읽고 Space로 수동 넘김한 뒤 승리한다', () => {
     let s = createInitialBattleState(sampleConfig);
     s = submitOxAnswer(s, 0);
     expect(s.feedback?.kind).toBe('dodge');
@@ -355,11 +355,13 @@ describe('questionPicker 순환·셔플 출제 & useBattleEngine 상태 머신',
 
     s = submitOxAnswer(s, -2);
     expect(s.feedback?.kind).toBe('wrong-strong');
+    expect(s.feedback?.fastAdvance).toBe(false);
     expect(s.combo).toBe(0);
     s = advanceAfterFeedback(s);
 
     s = submitOxAnswer(s, 1);
     expect(s.feedback?.kind).toBe('hit-half');
+    expect(s.feedback?.fastAdvance).toBe(false);
     expect(s.feedback?.damage).toBe(50);
     expect(s.feedback?.willRequeue).toBe(true);
     expect(POLITE_ENDING_PATTERN.test(s.feedback!.bossLine)).toBe(false);
@@ -368,7 +370,7 @@ describe('questionPicker 순환·셔플 출제 & useBattleEngine 상태 머신',
 
     s = submitOxAnswer(s, 2);
     expect(s.feedback?.kind).toBe('hit-full');
-    expect(s.feedback?.fastAdvance).toBe(true);
+    expect(s.feedback?.fastAdvance).toBe(false);
     expect(s.bossHp).toBe(0);
     s = advanceAfterFeedback(s);
     expect(s.stage).toBe('victory');
