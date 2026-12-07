@@ -4,7 +4,10 @@
  */
 import { ArrowLeft, ArrowRight, Check, Compass, MapPin, Sparkles } from 'lucide-react';
 import { CHAPTER_BATTLE_PACKS } from './data';
+import { CHAPTER_LESSONS } from './data/chapterLearning';
 import { NODE_MAP_VISUALS } from './data/nodeProps';
+import { ChapterLearningJournal, ConnectionRound } from './LearningJournal';
+import { getNodeStudy } from './learning';
 import { defaultMotifForChapter, type MapRegion, type TopDownWorld } from './mapLayout';
 import { EncounterBackdrop } from './SceneBackdrop';
 
@@ -322,6 +325,9 @@ export function ChapterOverviewModal({
   world,
   studiedSet,
   clearedSet,
+  collectedIds,
+  followChapter,
+  initialRegion,
   onEnterConcept,
   onLocateNode,
   onClose,
@@ -329,6 +335,9 @@ export function ChapterOverviewModal({
   world: TopDownWorld;
   studiedSet: ReadonlySet<string>;
   clearedSet: ReadonlySet<string>;
+  collectedIds?: ReadonlySet<string>;
+  followChapter?: (chapterNumber: number) => void;
+  initialRegion?: string;
   onEnterConcept: (nodeId: string) => void;
   onLocateNode: (nodeId: string) => void;
   onClose: () => void;
@@ -336,7 +345,10 @@ export function ChapterOverviewModal({
   const spec = BIG_PICTURE_SPECS[world.chapterNumber];
   const boardById = new Map(world.boards.map((b) => [b.nodeId, b]));
   const pack = CHAPTER_BATTLE_PACKS[String(world.chapterNumber)];
+  const lesson = CHAPTER_LESSONS[world.chapterNumber];
   const totalCleared = world.boards.filter((b) => clearedSet.has(`node:${b.nodeId}`)).length;
+  const collectedCount = collectedIds ? world.boards.filter((b) => collectedIds.has(pack?.nodeBosses[b.nodeId]?.loot.id ?? `loot-${b.nodeId}`)).length : totalCleared;
+  const openConcept = (nodeId: string) => { onClose(); onEnterConcept(nodeId); };
 
   return (
     <div className="mm-ov-backdrop" role="dialog" aria-modal="true" aria-label={`${world.chapterNumber}장 1페이지 정리`}>
@@ -354,7 +366,7 @@ export function ChapterOverviewModal({
               </button>
               <div className="mm-ov-head-copy">
                 <span className="mm-ov-kicker">
-                  <Compass size={14} aria-hidden /> 1페이지 정리 · 도감 획득 {totalCleared}/{world.boards.length}
+                  <Compass size={14} aria-hidden /> 1페이지 정리 · 도감 획득 {collectedCount}/{world.boards.length}
                 </span>
                 <h3>{world.chapterNumber}장 · {world.chapterTitle}</h3>
                 {spec && <p className="mm-ov-headline">{spec.headline}</p>}
@@ -362,7 +374,7 @@ export function ChapterOverviewModal({
             </header>
 
             {spec && (
-              <div className="mm-ov-spine" aria-label="챕터 전체 흐름">
+              <div className="mm-ov-spine" role="region" aria-label="챕터 전체 흐름" tabIndex={0}>
                 {spec.spine.map((step, idx) => (
                   <div key={step} className="mm-ov-spine-item">
                     <span>{step}</span>
@@ -376,6 +388,20 @@ export function ChapterOverviewModal({
 
         <div className="mm-ov-body">
           <div className="mm-ov-content">
+          {lesson && <>
+            <ChapterLearningJournal world={world} initialRegion={initialRegion} onOpen={openConcept} />
+            <details className="learn-overview-check">
+              <summary>장의 흐름을 기억으로 확인하기</summary>
+              <ConnectionRound checks={lesson.checks} getStudy={(nodeId) => getNodeStudy(world, nodeId)} />
+            </details>
+            <section className="learn-panel learn-chapter-handoff" aria-label="다른 장과의 연결">
+              <h4>{lesson.handoff.label}</h4>
+              <p>{lesson.handoff.explanation}</p>
+              {followChapter && <button type="button" className="learn-text-button" onClick={() => followChapter(lesson.handoff.chapter)}>
+                {lesson.handoff.chapter}장 탐험 맵으로 <ArrowRight size={15} aria-hidden />
+              </button>}
+            </section>
+          </>}
           {spec && (
             <div className="mm-ov-phases">
               {spec.phases.map((ph, pIdx) => (
