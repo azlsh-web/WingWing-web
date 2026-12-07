@@ -19,7 +19,7 @@ import {
   type UnitInput,
 } from './mapLayout';
 import { getRecentQuestionIds, pickRotatedRound, resetQuestionHistory } from './questionPicker';
-import { buildDetailedStepExplanation, buildMobReminder, buildSignSummary } from './studyHelpers';
+import { buildDetailedStepExplanation, buildMobReminder, buildSignSummary, getConceptStepMetas } from './studyHelpers';
 import { advanceAfterFeedback, createInitialBattleState, submitOxAnswer } from './useBattleEngine';
 import type { BattleQuestion, BattleSessionConfig } from './types';
 
@@ -232,18 +232,26 @@ describe('전 챕터(7·8·9·12·13장) 길목 복수 몹 배치 및 보행 가
       }
       expect(findWalkPath(world, world.spawnX, world.spawnY, 0, 0)).toEqual([]);
 
-      // 비주얼 노벨 스텝 해설(~하다 체) + 몹 인카운터 반말 + 게시판 요약
+      // 비주얼 노벨 스텝 해설(~하다 체) + 스테퍼 메타 + 몹 인카운터 반말 + 게시판 요약
       const pack = CHAPTER_BATTLE_PACKS[String(num)];
+      const firstSteps = Math.max(1, stepCount(firstBoard.node));
       const detailed = buildDetailedStepExplanation(
         firstBoard,
         0,
-        Math.max(1, stepCount(firstBoard.node)),
+        firstSteps,
         pack?.nodeBosses[firstBoard.nodeId],
       );
       expect(detailed.lead.length).toBeGreaterThan(10);
       expect(POLITE_ENDING_PATTERN.test(detailed.lead)).toBe(false);
       expect(HADA_ENDING_PATTERN.test(detailed.lead.trim())).toBe(true);
       expect(detailed.detail).toBe('');
+
+      const stepMetas = getConceptStepMetas(firstBoard, firstSteps);
+      expect(stepMetas.length).toBe(firstSteps);
+      expect(stepMetas.every((m) => m.label.length > 0)).toBe(true);
+      if ((firstBoard.node.traps?.length ?? 0) > 0) {
+        expect(stepMetas.at(-1)).toEqual({ label: '시험 함정', isTrap: true });
+      }
 
       const reminder = buildMobReminder(firstBoard, pack?.nodeBosses[firstBoard.nodeId], false, world.mobs[0]);
       expect(POLITE_ENDING_PATTERN.test(reminder.headline)).toBe(false);

@@ -25,6 +25,7 @@ import {
   Crown,
   LocateFixed,
   Swords,
+  TriangleAlert,
   X,
 } from 'lucide-react';
 import type { Quiz } from '../../../../types/schema';
@@ -54,7 +55,7 @@ import {
 } from './mapLayout';
 import { EncounterBackdrop, WorldMapBackdrop } from './SceneBackdrop';
 import type { BattleProgress } from './storage';
-import { buildDetailedStepExplanation } from './studyHelpers';
+import { buildDetailedStepExplanation, getConceptStepMetas } from './studyHelpers';
 import type { BattleSessionConfig } from './types';
 import { ChapterGuideSprite, WoodenSignSprite } from './WorldProps';
 import './MapleFocusMap.css';
@@ -636,7 +637,10 @@ function MapleFocusMapInner({
       const onConceptKey = (e: KeyboardEvent) => {
         if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || fadeState === 'out') return;
         if (e.key === 'Escape') { e.preventDefault(); exitToMap(); return; }
-        if (e.target instanceof Element && e.target.closest('.mm-concept-head button')) return;
+        if (e.target instanceof Element) {
+          if (e.target.closest('.mm-concept-head button')) return;
+          if ((isSpaceKey(e) || e.key === 'Enter') && e.target.closest('.mm-vn-dot-btn, .fb-ghost-btn, .fm-item-no, .fm-trap-no')) return;
+        }
         if (e.key === 'ArrowLeft') { e.preventDefault(); setConceptStep(scene.stepIdx - 1); }
         else if (e.key === 'ArrowRight' || isSpaceKey(e) || e.key === 'Enter') {
           e.preventDefault();
@@ -979,11 +983,13 @@ function MapleFocusMapInner({
         const meta = chapterPack?.nodeBosses[board.nodeId];
         const totalSteps = Math.max(1, stepCount(node));
         const detailed = buildDetailedStepExplanation(board, scene.stepIdx, totalSteps, meta);
+        const stepItems = getConceptStepMetas(board, totalSteps);
         return {
           board,
           node,
           stepIdx: scene.stepIdx,
           totalSteps,
+          stepItems,
           detailed,
           cleanTitle: node.title.replace(/\\/g, ''),
           isStudied: studiedSet.has(board.nodeId),
@@ -1396,7 +1402,6 @@ function MapleFocusMapInner({
 
               <div className="mm-concept-title-wrap">
                 <h2>{activeConcept.cleanTitle}</h2>
-                <span className="mm-step-pill">{activeConcept.stepIdx + 1} / {activeConcept.totalSteps}</span>
               </div>
 
               <button
@@ -1430,17 +1435,11 @@ function MapleFocusMapInner({
               className={`mm-vn-box${activeConcept.detailed.isTrapStep ? ' is-trap' : ''}`}
               aria-live="polite"
             >
-              <div className="mm-vn-box-top">
-                <strong className="mm-vn-step-label">{activeConcept.detailed.stepBadge}</strong>
-                <div className="mm-vn-dots" aria-hidden>
-                  {Array.from({ length: activeConcept.totalSteps }, (_, idx) => (
-                    <span
-                      key={idx}
-                      className={`mm-vn-dot${idx === activeConcept.stepIdx ? ' is-now' : idx < activeConcept.stepIdx ? ' is-past' : ''}`}
-                    />
-                  ))}
-                </div>
-              </div>
+              {activeConcept.detailed.isTrapStep && (
+                <span className="mm-vn-trap-kicker">
+                  <TriangleAlert size={13} aria-hidden /> 시험 함정
+                </span>
+              )}
 
               <div className="mm-vn-box-body" key={`${activeConcept.board.nodeId}:${activeConcept.stepIdx}`}>
                 <FocusText text={activeConcept.detailed.lead} />
@@ -1455,16 +1454,54 @@ function MapleFocusMapInner({
                   type="button"
                   className="fb-ghost-btn"
                   disabled={activeConcept.stepIdx <= 0}
-                  onClick={() => setConceptStep(activeConcept.stepIdx - 1)}
+                  onClick={(e) => {
+                    if (e.detail > 0) e.currentTarget.blur();
+                    setConceptStep(activeConcept.stepIdx - 1);
+                  }}
                 >
                   <ArrowLeft size={14} aria-hidden /> 이전
                 </button>
+
+                {activeConcept.totalSteps > 1 && (
+                  activeConcept.totalSteps <= 8 ? (
+                    <nav className="mm-vn-stepper" aria-label="개념 진행 단계">
+                      {activeConcept.stepItems.map((item, idx) => {
+                        const isNow = idx === activeConcept.stepIdx;
+                        const isPast = idx < activeConcept.stepIdx;
+                        const stepLabel = item.isTrap ? `${idx + 1}단계 · 시험 함정` : `${idx + 1}단계 · ${item.label}`;
+                        return (
+                          <button
+                            key={idx}
+                            type="button"
+                            className={`mm-vn-dot-btn${isNow ? ' is-now' : isPast ? ' is-past' : ''}${item.isTrap ? ' is-trap' : ''}`}
+                            aria-label={stepLabel}
+                            aria-current={isNow ? 'step' : undefined}
+                            title={stepLabel}
+                            onClick={(e) => {
+                              if (e.detail > 0) e.currentTarget.blur();
+                              setConceptStep(idx);
+                            }}
+                          >
+                            <span className="mm-vn-dot" aria-hidden />
+                          </button>
+                        );
+                      })}
+                    </nav>
+                  ) : (
+                    <span className="mm-vn-count" aria-label={`${activeConcept.totalSteps}단계 중 ${activeConcept.stepIdx + 1}단계`}>
+                      {activeConcept.stepIdx + 1} / {activeConcept.totalSteps}
+                    </span>
+                  )
+                )}
 
                 {activeConcept.stepIdx < activeConcept.totalSteps - 1 ? (
                   <button
                     type="button"
                     className="fb-primary-btn"
-                    onClick={() => setConceptStep(activeConcept.stepIdx + 1)}
+                    onClick={(e) => {
+                      if (e.detail > 0) e.currentTarget.blur();
+                      setConceptStep(activeConcept.stepIdx + 1);
+                    }}
                   >
                     다음 <kbd className="mm-btn-kbd">Space</kbd> <ArrowRight size={14} aria-hidden />
                   </button>
