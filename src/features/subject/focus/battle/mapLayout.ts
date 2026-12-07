@@ -39,7 +39,7 @@ export function defaultMotifForChapter(chapterNumber: number): BiomeMotif {
 /** 전 챕터 통일된 차분한 딥 슬레이트 바탕(장별 과도한 색 충돌 제거) */
 export function chapterViewportGradient(chapterNumber?: number): string {
   void chapterNumber;
-  return 'linear-gradient(160deg, #0d1424 0%, #111b2e 52%, #0c1322 100%)';
+  return 'linear-gradient(160deg, #080d19 0%, #0d1526 52%, #080e1a 100%)';
 }
 
 export interface MapRegion {
@@ -236,6 +236,39 @@ interface ChapterBlueprint {
 
 export const FINAL_NODE_ID = '__FINAL__';
 const PICKUP_EMOJIS = ['💎', '📜', '🧪', '🪶', '🧭', '🧬', '⚖️', '🌟', '🔬', '⚡'];
+
+/** 노드 간 이동 길목과 탐험 호흡을 넉넉하게 넓히는 월드 확장 배율 */
+const WORLD_SCALE_X = 1.68;
+const WORLD_SCALE_Y = 1.56;
+const NODE_PAD_RADIUS = 108;
+const FINAL_PAD_RADIUS = 136;
+
+function scaleBlueprint(bp: ChapterBlueprint): ChapterBlueprint {
+  const sx = (v: number) => Math.round(v * WORLD_SCALE_X);
+  const sy = (v: number) => Math.round(v * WORLD_SCALE_Y);
+  const nodes: Record<string, NodeSlot> = {};
+  for (const [id, slot] of Object.entries(bp.nodes)) {
+    nodes[id] = { ...slot, x: sx(slot.x), y: sy(slot.y) };
+  }
+  return {
+    width: sx(bp.width),
+    height: sy(bp.height),
+    regions: bp.regions.map((r) => ({
+      ...r,
+      x: sx(r.x),
+      y: sy(r.y),
+      w: sx(r.w),
+      h: sy(r.h),
+    })),
+    nodes,
+    edges: bp.edges.map((e) => (e.via ? { ...e, via: [sx(e.via[0]), sy(e.via[1])] } : e)),
+    finalPortal: {
+      ...bp.finalPortal,
+      x: sx(bp.finalPortal.x),
+      y: sy(bp.finalPortal.y),
+    },
+  };
+}
 
 function stripMd(text: string): string {
   return text.replace(/\\([\\`*_~|<>[\]$=#])/g, '$1').replace(/[*=`]/g, '').trim();
@@ -868,10 +901,12 @@ function distToSegment(px: number, py: number, x1: number, y1: number, x2: numbe
 }
 
 /** 2차 베지어 곡선을 따라 유기적으로 살짝 굽은 게임 도로 샘플 좌표를 생성 (렌더링·보행 충돌 공통 기준) */
-function sampleOrganicRoad(points: [number, number][], curveSign: number, steps = 12): [number, number][] {
+function sampleOrganicRoad(points: [number, number][], curveSign: number, steps?: number): [number, number][] {
   if (points.length < 2) return points;
   const a = points[0]!;
   const b = points[points.length - 1]!;
+  const chordLen = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const sampleCount = steps ?? (chordLen > 950 ? 28 : 18);
   let cx: number;
   let cy: number;
   if (points.length >= 3) {
@@ -882,13 +917,13 @@ function sampleOrganicRoad(points: [number, number][], curveSign: number, steps 
     const my = (a[1] + b[1]) / 2;
     const dx = b[0] - a[0];
     const dy = b[1] - a[1];
-    const bend = 0.085 * curveSign;
+    const bend = 0.105 * curveSign;
     cx = mx - dy * bend;
     cy = my + dx * bend;
   }
   const out: [number, number][] = [];
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
+  for (let i = 0; i <= sampleCount; i++) {
+    const t = i / sampleCount;
     const inv = 1 - t;
     const x = inv * inv * a[0] + 2 * inv * t * cx + t * t * b[0];
     const y = inv * inv * a[1] + 2 * inv * t * cy + t * t * b[1];
@@ -1022,8 +1057,8 @@ function buildGuidesForWorld(
       guideKind,
       name: meta.roleTitle,
       accentColor: REGION_ACCENT_BY_TONE[reg.tone] ?? meta.accent,
-      x: Math.round(firstBoard.x - 80),
-      y: Math.round(firstBoard.y + 52),
+      x: Math.round(firstBoard.x - 86),
+      y: Math.round(firstBoard.y + 44),
       regionTitle: reg.title,
       greeting: bridge?.greeting ?? `여기는 ‘${reg.title}’ 구역이야.`,
       pathHint: bridge?.pathHint ?? `‘${cleanFirst}’ 게시판부터 보고 길목 몹들과 붙어 봐!`,
@@ -1106,12 +1141,13 @@ function buildPathwayMobs(
 
   const hasClearance = (cx: number, cy: number, minMobDist: number): boolean => {
     if (!isPointWalkable(pads, edges, cx, cy)) return false;
-    if (Math.hypot(cx - finalPortal.x, cy - finalPortal.y) < 72) return false;
+    if (Math.hypot(cx - finalPortal.x, cy - finalPortal.y) < 118) return false;
     for (const b of boards) {
-      if (Math.hypot(cx - b.signX, cy - b.signY) < 64) return false;
+      if (Math.hypot(cx - b.signX, cy - b.signY) < 96) return false;
+      if (Math.hypot(cx - b.x, cy - b.y) < 92) return false;
     }
     for (const g of guides) {
-      if (Math.hypot(cx - g.x, cy - g.y) < 52) return false;
+      if (Math.hypot(cx - g.x, cy - g.y) < 64) return false;
     }
     for (const m of placed) {
       if (Math.hypot(cx - m.homeX, cy - m.homeY) < minMobDist) return false;
@@ -1183,12 +1219,12 @@ function buildPathwayMobs(
         baseRatio: number,
         minMobDist: number,
       ) => {
-        const ratioShifts = [0, 0.05, -0.05, 0.1, -0.1, 0.16, -0.16, 0.22, -0.22];
+        const ratioShifts = [0, 0.04, -0.04, 0.09, -0.09, 0.15, -0.15, 0.21, -0.21];
         const latSign = k % 2 === 0 ? -1 : 1;
-        const latOffsets = [latSign * 14, -latSign * 14, 0, latSign * 22, -latSign * 22];
+        const latOffsets = [latSign * 11, -latSign * 11, 0, latSign * 18, -latSign * 18];
 
         for (const dr of ratioShifts) {
-          const r = Math.max(0.18, Math.min(0.82, baseRatio + dr));
+          const r = Math.max(0.2, Math.min(0.8, baseRatio + dr));
           const pt = pointAndTangentAlongPolyline(cor.samples, r);
           const nx = -pt.dy;
           const ny = pt.dx;
@@ -1207,8 +1243,8 @@ function buildPathwayMobs(
         return null;
       };
 
-      // 1차: 자기 나가는 길목(또는 말단 진입 길목) 안에서 먼저 자리를 찾는다
-      for (const minMobDist of [44, 34, 24]) {
+      // 1차: 넓어진 나가는 길목(또는 말단 진입 길목) 안에서 넉넉한 간격으로 배치한다
+      for (const minMobDist of [92, 68, 48, 32]) {
         if (chosen) break;
         for (let ci = 0; ci < primaryCorridors.length; ci++) {
           const cor = primaryCorridors[(Math.max(0, primaryCorridorIdx) + ci) % primaryCorridors.length]!;
@@ -1221,7 +1257,7 @@ function buildPathwayMobs(
       }
       // 2차: 자기 길목이 정말 꽉 찬 경우에만 보조 인접 길목 사용
       if (!chosen) {
-        for (const minMobDist of [36, 26]) {
+        for (const minMobDist of [64, 42, 28]) {
           if (chosen) break;
           for (const cor of fallbackCorridors) {
             const span = cor.maxR - cor.minR;
@@ -1640,22 +1676,22 @@ function buildFallbackWorld(
 ): TopDownWorld {
   const flat = units.flatMap((u, uIdx) => u.nodes.map((node) => ({ node, unitLabel: u.unitLabel, uIdx })));
   const cols = Math.max(3, Math.ceil(flat.length / 2));
-  const width = Math.max(1500, cols * 340 + 360);
-  const height = 1120;
+  const width = Math.max(2200, cols * 540 + 480);
+  const height = 1520;
   const tones: RegionTone[] = ['blue', 'teal', 'purple', 'amber'];
 
   const regions: MapRegion[] = units.slice(0, 4).map((u, idx) => {
-    const startX = 70 + idx * Math.floor((width - 140) / Math.max(1, Math.min(4, units.length)));
-    const w = Math.floor((width - 180) / Math.max(1, Math.min(4, units.length)));
+    const startX = 90 + idx * Math.floor((width - 180) / Math.max(1, Math.min(4, units.length)));
+    const w = Math.floor((width - 220) / Math.max(1, Math.min(4, units.length)));
     return {
       id: `fb-reg-${idx}`,
       title: u.unitLabel,
       subtitle: `${chapterNumber}장 핵심 흐름`,
       tone: tones[idx % tones.length]!,
       x: startX,
-      y: 70,
+      y: 90,
       w,
-      h: height - 140,
+      h: height - 180,
       motif: 'evolution-timeline',
     };
   });
@@ -1669,12 +1705,12 @@ function buildFallbackWorld(
   flat.forEach(({ node, unitLabel, uIdx }, i) => {
     const row = Math.floor(i / cols);
     const colInRow = row % 2 === 0 ? i % cols : cols - 1 - (i % cols);
-    const x = 230 + colInRow * 330 + (row % 2 === 1 ? 60 : 0);
-    const y = 260 + row * 420 + (i % 2 === 0 ? -36 : 36);
+    const x = 320 + colInRow * 540 + (row % 2 === 1 ? 80 : 0);
+    const y = 360 + row * 600 + (i % 2 === 0 ? -48 : 48);
     const cid = canonicalNodeId(node.id);
     coords.set(cid, [x, y]);
     const tone = tones[uIdx % tones.length]!;
-    pads.push({ id: `pad-${cid}`, x, y, r: 118, kind: 'node', tone });
+    pads.push({ id: `pad-${cid}`, x, y, r: NODE_PAD_RADIUS, kind: 'node', tone });
     boards.push({
       nodeId: cid,
       rawNodeId: node.id,
@@ -1684,7 +1720,7 @@ function buildFallbackWorld(
       x,
       y,
       signX: x,
-      signY: y - 8,
+      signY: y - 26,
       mobHomeX: x + 62,
       mobHomeY: y + 14,
       portalX: x + 62,
@@ -1745,9 +1781,9 @@ function buildFallbackWorld(
   }
 
   const last = boards.at(-1);
-  const finalX = last ? Math.min(width - 170, last.x + 280) : width - 220;
+  const finalX = last ? Math.min(width - 190, last.x + 420) : width - 240;
   const finalY = last ? last.y : height / 2;
-  pads.push({ id: 'pad-final', x: finalX, y: finalY, r: 136, kind: 'final', tone: 'amber' });
+  pads.push({ id: 'pad-final', x: finalX, y: finalY, r: FINAL_PAD_RADIUS, kind: 'final', tone: 'amber' });
   if (last) {
     const pts: [number, number][] = [[last.x, last.y], [finalX, finalY]];
     const roadSamples = sampleOrganicRoad(pts, 1);
@@ -1782,8 +1818,8 @@ function buildFallbackWorld(
     chapterTitle,
     width,
     height,
-    spawnX: first ? first.x - 4 : 220,
-    spawnY: first ? first.y + 48 : 260,
+    spawnX: first ? first.x + 8 : 320,
+    spawnY: first ? first.y + 62 : 360,
     regions,
     pads,
     edges,
@@ -1800,8 +1836,9 @@ export function buildTopDownWorld(
   chapterTitle: string,
   units: UnitInput[],
 ): TopDownWorld {
-  const bp = CHAPTER_BLUEPRINTS[chapterNumber];
-  if (!bp) return buildFallbackWorld(chapterNumber, chapterTitle, units);
+  const rawBp = CHAPTER_BLUEPRINTS[chapterNumber];
+  if (!rawBp) return buildFallbackWorld(chapterNumber, chapterTitle, units);
+  const bp = scaleBlueprint(rawBp);
 
   const regionById = new Map(bp.regions.map((r) => [r.id, r]));
   const resolveId = (rawId: string) => {
@@ -1847,7 +1884,7 @@ export function buildTopDownWorld(
       kind: spec.kind,
       label: spec.label,
       via: spec.via,
-      width: spec.kind === 'zoom' ? 86 : spec.kind === 'causal' ? 80 : 76,
+      width: spec.kind === 'zoom' ? 84 : spec.kind === 'causal' ? 78 : 74,
       points,
       roadSamples,
       labelX,
@@ -1867,13 +1904,13 @@ export function buildTopDownWorld(
     const tone: RegionTone = region?.tone ?? 'blue';
     const [portalX, portalY] = computeOpenPortalPos(x, y, anglesByNode.get(cid) ?? [], 62);
 
-    // 나무 게시판은 개념 광장 중심에 깔끔하게 세우고, 몹들은 연결된 길목(도로) 위에 배치한다
+    // 나무 게시판은 개념 광장 상단 중앙에 정갈하게 세워 아래쪽 보행 공간과 아메바가 제목을 가리지 않게 한다
     const signX = Math.round(x);
-    const signY = Math.round(y - 8);
+    const signY = Math.round(y - 26);
     const mobHomeX = Math.round(x + 62);
     const mobHomeY = Math.round(y + 14);
 
-    pads.push({ id: `pad-${cid}`, x, y, r: 118, kind: 'node', tone });
+    pads.push({ id: `pad-${cid}`, x, y, r: NODE_PAD_RADIUS, kind: 'node', tone });
     boards.push({
       nodeId: cid,
       rawNodeId: node.id,
@@ -1900,7 +1937,7 @@ export function buildTopDownWorld(
     id: 'pad-final',
     x: bp.finalPortal.x,
     y: bp.finalPortal.y,
-    r: 136,
+    r: FINAL_PAD_RADIUS,
     kind: 'final',
     tone: 'amber',
   });
@@ -2021,8 +2058,8 @@ export function buildTopDownWorld(
     chapterTitle,
     width: bp.width,
     height: bp.height,
-    spawnX: first ? first.x - 4 : 230,
-    spawnY: first ? first.y + 48 : 300,
+    spawnX: first ? first.x + 8 : 380,
+    spawnY: first ? first.y + 62 : 460,
     regions: bp.regions,
     pads,
     edges,

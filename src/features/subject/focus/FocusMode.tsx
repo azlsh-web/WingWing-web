@@ -135,7 +135,7 @@ export default function FocusMode({ snap, tree, units, urls, activeUnitId, comma
     }
     return [...talks.keys()][0] ?? null;
   });
-  const { phase: mapIris, runTransition: runMapIris } = useIrisTransition();
+  const { phase: mapIris, origin: mapIrisOrigin, runTransition: runMapIris } = useIrisTransition();
   useEffect(() => {
     if (!mapleChapterId) return;
     const ch = talks.get(mapleChapterId);
@@ -523,7 +523,7 @@ export default function FocusMode({ snap, tree, units, urls, activeUnitId, comma
             onClose={() => setActiveBattle(null)}
           />
         )}
-        <IrisCurtain phase={mapIris} zIndex={130} />
+        <IrisCurtain phase={mapIris} origin={mapIrisOrigin} zIndex={130} />
       </section>
     </FocusHideContext.Provider>
   );

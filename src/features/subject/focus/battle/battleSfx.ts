@@ -106,3 +106,26 @@ export function playVictorySfx() {
     // ignore
   }
 }
+
+/** 개념 학습·전투 완료 후 맵 복귀 시 은은한 성취 차임 */
+export function playReturnChimeSfx(kind: 'study' | 'battle' | 'final') {
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  try {
+    if (kind === 'study') {
+      playTone(ctx, 587.33, 622.25, 0.18, 'sine', 0.07, 0);
+      playTone(ctx, 880, 932.33, 0.26, 'sine', 0.075, 0.085);
+    } else if (kind === 'battle') {
+      playTone(ctx, 523.25, 523.25, 0.16, 'triangle', 0.07, 0);
+      playTone(ctx, 659.25, 659.25, 0.18, 'triangle', 0.075, 0.07);
+      playTone(ctx, 783.99, 880, 0.28, 'sine', 0.08, 0.14);
+    } else {
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((n, idx) => {
+        playTone(ctx, n, n, 0.28, 'sine', 0.085, idx * 0.07);
+      });
+    }
+  } catch {
+    // ignore
+  }
+}

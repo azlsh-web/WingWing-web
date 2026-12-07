@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { chapterNode, type ChapterData } from '../chapter';
 import { stepCount } from '../build';
+import { IRIS_CLOSE_MS, IRIS_HOLD_MS, IRIS_OPEN_MS } from '../useIrisTransition';
 import { ch7 } from '../data/ch7';
 import { ch8 } from '../data/ch8';
 import { ch9 } from '../data/ch9';
@@ -205,6 +206,22 @@ describe('전 챕터(7·8·9·12·13장) 길목 복수 몹 배치 및 보행 가
       expect(isWalkable(world, world.spawnX, world.spawnY)).toBe(true);
       expect(isWalkable(world, 0, 0)).toBe(false);
       expect(world.guides.length).toBeGreaterThanOrEqual(2);
+
+      // 확장된 탐험 길목 호흡 검증: 노드 간 평균 경로 길이가 넉넉하고 스폰은 첫 게시판 아래에 놓인다
+      const firstBoard0 = world.boards[0]!;
+      expect(firstBoard0.signY).toBeLessThan(firstBoard0.y);
+      expect(world.spawnY).toBeGreaterThan(firstBoard0.y + 40);
+      const avgEdgeLen =
+        world.edges.reduce((sum, e) => {
+          let len = 0;
+          for (let i = 0; i < e.roadSamples.length - 1; i++) {
+            const a = e.roadSamples[i]!;
+            const b = e.roadSamples[i + 1]!;
+            len += Math.hypot(b[0] - a[0], b[1] - a[1]);
+          }
+          return sum + len;
+        }, 0) / world.edges.length;
+      expect(avgEdgeLen, `ch${num} average edge length should give breathing room`).toBeGreaterThan(500);
 
       const expectedGuideKind = guideKindForChapter(num);
       for (const g of world.guides) {
@@ -475,5 +492,11 @@ describe('questionPicker 순환·셔플 출제 & useBattleEngine 상태 머신',
     } finally {
       Object.defineProperty(globalThis, 'window', { value: prevWindow, configurable: true });
     }
+  });
+
+  it('원형 아이리스 전환 타이밍이 체감 가능한 충분한 호흡을 유지한다', () => {
+    expect(IRIS_CLOSE_MS).toBeGreaterThanOrEqual(400);
+    expect(IRIS_HOLD_MS).toBeGreaterThanOrEqual(100);
+    expect(IRIS_OPEN_MS).toBeGreaterThanOrEqual(450);
   });
 });
