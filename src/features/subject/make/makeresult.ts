@@ -8,7 +8,6 @@ import type { PetVoice } from '../../../types/schema';
 import { SAMS, parseLecture, type LectureResult } from './lectureblocks';
 import type { LectureNote, Processed } from './workbench';
 import { MAKE_PARTS, PART_FILES, resultFiles, type MakePart } from './generation';
-import { sameRevisionStructure } from './revise';
 
 const VOICE: Record<(typeof SAMS)[number], PetVoice> = { 딱쌤: 'ttak', 다정쌤: 'dajeong', 야야쌤: 'yaya' };
 
@@ -57,7 +56,7 @@ export function checkMake(input: { run: number; chapters: string[]; lectures: st
     const { parsed, report } = readResult({ skeleton: files['개념.md']!, pets: Object.fromEntries(SAMS.map((s) => [VOICE[s], files[`설명_${s}.md`]!])), quizzes: files['문제.md']! }, configOf(p, c));
     // 종류를 나눠 만드는 중에는 아직 요청하지 않은 설명·문제의 빈칸으로 막지 않는다.
     report.errors = report.errors.filter((e) => e.file === '뼈대.md' || (e.file.startsWith('펫쌤') && parts.includes('설명')) || (e.file === '문제.md' && parts.includes('문제')));
-    if (baseline['개념.md']?.trim() && !sameRevisionStructure(baseline['개념.md'], parsed)) report.errors.push({ file: '개념.md', line: 0, message: '기존 항목 키·순서·목차 계층이 바뀌었어요. 본문과 제목 문구만 고쳐 주세요.' });
+    // 항목 키·목차가 바뀌어도 받는다 — 반영(buildMergePlan)이 같은 키는 같은 블록으로 잇고, 빠진 항목은 미리보기에서 알린다
     let inCode = false;
     for (const [index, line] of files['개념.md']!.split('\n').entries()) {
       if (/^\s*(```|~~~)/.test(line)) { inCode = !inCode; continue; }

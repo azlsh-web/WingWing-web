@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildPlan, readResult } from '../../../core';
 import { createMockPort, memoryStore } from '../../../data/mock/mockPort';
 import { applyMake } from './apply3';
+import { applyChapter, reapplyImpact } from './apply';
 import { defaultLearningPlan } from './generation';
 import { checkMake } from './makeresult';
 import { buildMakeZip } from './makezip';
@@ -119,4 +120,27 @@ it('번호 없는 새 프로젝트 장을 기존 목차 뒤에 추가한다', as
   const roots = (await port.getSnapshot(subject.id)).nodes.filter((n) => !n.parentId).sort((a, b) => a.position.localeCompare(b.position));
   expect(roots.map((n) => n.label)).toEqual(['9장 유전', '프로젝트 안내']);
   expect(roots[0]!.position).not.toBe(roots[1]!.position);
+});
+
+it('다시 반영 미리보기: 빠지는 항목 중 펜 달린 것은 남긴다고 알리고, 반영하면 그 블록·펜이 남는다', async () => {
+  const port = createMockPort({ seed: false, store: memoryStore() });
+  const subject = await port.createSubject({ name: '미리보기 확인', schedule: [] });
+  const two = '# 9장 유전\n## 학습\n▸ a01\n**핵심** — 기본 개념이다.\n▸ a02\n없어질 항목이다.\n▸ a03\n이것도 없어진다.\n';
+  const p1 = buildPlan(readResult({ skeleton: two, quizzes }, cfg).parsed, { subjectId: subject.id, materialIds: {}, afterPosition: null, now: '2026-12-08T00:00:00Z', requestId: 'wf:9장:1' });
+  await port.applyPlan(p1);
+  await port.addMark({ subjectId: subject.id, blockId: p1.keyToBlockId.a02!, quote: '없어질', occurrence: 0, style: 'highlight', color: 'yellow' });
+  const snap = await port.getSnapshot(subject.id);
+  const wb = recoverPublished({ processed: emptyProcessed(), results: {}, applied: {}, runs: [] }, snap);
+  const keys = wb.applied['9장']!.keys!;
+  const kOf = (id: string) => Object.entries(keys).find(([, v]) => v === id)![0];
+  // AI가 a01만 남긴 개념 박스를 돌려줬다 (키는 복구한 이름)
+  const parsed = readResult({ skeleton: `# 9장 유전\n## 학습\n▸ ${kOf(p1.keyToBlockId.a01!)}\n**핵심** — 기본 개념이다.\n` }, cfg).parsed;
+  const jobs = await port.listApplyJobs(subject.id);
+  expect(await reapplyImpact(port, snap, wb, { chapter: '9장', parsed, parts: ['개념'] }, jobs)).toBe('항목 2개 빠짐(기록 달린 1개는 남김)');
+  expect(await reapplyImpact(port, snap, wb, { chapter: '9장', parsed: readResult({ skeleton: wb.results['9장']!['개념.md']! }, cfg).parsed, parts: ['개념'] }, jobs)).toBe('');
+  await applyChapter(port, wb, { chapter: '9장', got: [], files: {}, lectures: [], report: { errors: [], warnings: [], stats: {} as never }, parsed, missing: [], parts: ['개념'] }, [], () => {}, '', subject.id);
+  const end = await port.getSnapshot(subject.id);
+  expect(end.blocks.some((b) => b.id === p1.keyToBlockId.a02)).toBe(true); // 펜 달린 항목은 남는다
+  expect(end.blocks.some((b) => b.id === p1.keyToBlockId.a03)).toBe(false); // 기록 없는 항목만 지운다
+  expect((await port.listMarks(subject.id))).toHaveLength(1);
 });

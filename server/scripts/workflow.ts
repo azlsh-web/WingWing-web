@@ -5,21 +5,21 @@ import { PDFDocument } from "pdf-lib";
 import { BUCKET, getSupabase, throwDatabaseError } from "../src/config/supabase";
 import { runAs } from "../src/services/content.service";
 import type { AppUser } from "../src/types/auth.types";
-import { EMPHASIS_FILE, PET_FILES, allItems, buildPlan, noteOutline, readResult, type WfConfig, type WfHeading, type WfParsed, type WfReport } from "../../src/core/workflow";
-import { positionBetween } from "../../src/core/position";
+import { EMPHASIS_FILE, PET_FILES, allItems, buildLectureMerge, buildMergePlan, buildPlan, chapterNodes, noteOutline, readResult, type WfConfig, type WfHeading, type WfParsed, type WfReport } from "../../src/core/workflow";
 import { fromRow, fromRows, toRow } from "../../src/data/http/rows";
+import { snapshotFromRaw } from "../../src/data/http/snapshot";
 import { sessionsBetween, termRange } from "../../src/core/term";
-import type { ClassEvent, ContentBlock, Subject } from "../../src/types/schema";
-import { buildLecturePlan, lecturePrefix, parseLecture } from "../../src/features/subject/make/lectureblocks";
+import type { ApplyPlan, ClassEvent, ContentBlock, Subject, SubjectSnapshot } from "../../src/types/schema";
+import { lecturePrefix, parseLecture } from "../../src/features/subject/make/lectureblocks";
 
 /**
  * 과목 만들기 워크플로 (docs/WORKFLOW.md) — 결과 검사와 반영.
  *   npm run workflow -- check <과목 폴더> <장>        결과 파일 셋 검사 (DB 안 씀)
- *   npm run workflow -- apply <과목 폴더> <장> [--note "고친 점"]   검사 통과 시 관리자 과목에 반영 (같은 장의 앞 반영은 되돌림)
+ *   npm run workflow -- apply <과목 폴더> <장> [--note "고친 점"] [--yes]   검사 통과 시 관리자 과목에 반영. 이미 있는 장은 그 위에 겹친다(같은 키 = 같은 블록 — 펜·포스트잇·문제가 그대로). 빠지는 항목이 있으면 --yes
  *   npm run workflow -- register <과목 폴더> <장>      내용은 그대로 두고 자료·수업 기록만 사이트와 같게 등록하고 반영됨으로 찍기
  *   npm run workflow -- pets <과목 폴더> <장> [--yes]       이미 반영한 장의 펫쌤 설명(브릿지·설명)만 세 쌤(펫쌤_<쌤>.md)으로 바꾸기 — 강조·필기·문제·풀이 기록은 그대로
  *   npm run workflow -- emphasis <과목 폴더> <장> [--yes]   이미 반영한 장의 수업 강조만 강조.md로 바꾸기 — 펫쌤 설명·필기·문제는 그대로
- *   npm run workflow -- lectures <과목 폴더> <장> [--yes]   🪄 수업 블록(Work/<장>/수업/<날짜>/수업_<쌤>.md, 쌤마다 · ⭐)을 사이트 🪄 반영과 같게 붙이기 — 장을 다시 apply하면 함께 지워지니 다시 실행
+ *   npm run workflow -- lectures <과목 폴더> <장> [--yes]   🪄 수업 블록(Work/<장>/수업/<날짜>/수업_<쌤>.md, 쌤마다 · ⭐)을 사이트 🪄 반영과 같게 맞추기 (같은 블록은 id 유지)
  *   npm run workflow -- pull <과목 이름>                  Supabase에 올라간 원본(교재·강의노트·기출·기타 파일, 날짜별 전사본)을 과목/<이름>/BaseData 5칸으로 내려받기 — 이미 있는 파일은 두고
  *   npm run workflow -- no-recording <과목 폴더> <YYYY-MM-DD>  그 날짜 전 수업 중 전사본 없는 날을 달력 "녹음 없음"과 같게 표시
  * 원칙: 사이트(🪄·🎙·달력)에서 같은 일을 한 것과 똑같은 행을 남긴다 — 교재·강의노트는 materials, 녹음은 날짜별 lecture_sessions,
@@ -242,7 +242,52 @@ async function chapterSlot(subjectId: string, label: string) {
   return { afterPosition: before?.position ?? null, beforePosition: after?.position ?? null };
 }
 
-async function apply(subjectDir: string, chapter: string, note: string) {
+/** 그 사람으로 본 과목 스냅숏 (사이트가 받는 것과 같다) */
+async function snapshot(user: AppUser, subjectId: string): Promise<SubjectSnapshot> {
+  return snapshotFromRaw((await runAs(user, "get_snapshot", { p_subject_id: subjectId })) as Parameters<typeof snapshotFromRaw>[0]);
+}
+
+/** 이미 반영한 장의 최상위 노드: 이 장의 앞 반영(wf:<장>:<시각>, 되돌리지 않은 것)이 만든 최상위 노드 */
+async function chapterRootId(subjectId: string, chapter: string, snap: SubjectSnapshot): Promise<string | undefined> {
+  const jobs = await getSupabase().from("ai_apply_jobs").select("created_ids, request_id").eq("subject_id", subjectId).is("undone_at", null).like("request_id", `wf:${chapter}:%`).order("applied_at", { ascending: false });
+  if (jobs.error) throwDatabaseError(jobs.error);
+  const tops = new Set(snap.nodes.filter((n) => !n.parentId).map((n) => n.id));
+  for (const j of (jobs.data ?? []) as { created_ids: { nodes?: string[] } }[]) {
+    const top = (j.created_ids.nodes ?? []).find((id) => tops.has(id));
+    if (top) return top;
+  }
+  return undefined;
+}
+
+/** ApplyPlan → apply_plan 인자 (httpPort.applyPlan과 같은 모양) */
+function planRow(plan: ApplyPlan, more: Record<string, unknown> = {}) {
+  return {
+    job: toRow(plan.job), nodes: plan.nodes.map(toRow), summary_updates: [], blocks: plan.blocks.map(toRow), revisions: plan.revisions.map(toRow),
+    block_pointers: plan.blockPointers.map(toRow), quizzes: plan.quizzes.map(toRow), figure_keys: [], retire_quiz_ids: plan.retireQuizIds ?? [],
+    node_updates: (plan.nodeUpdates ?? []).map(toRow),
+    block_updates: (plan.blockUpdates ?? []).map((u) => ({ ...toRow(u), item_key: u.itemKey ?? null, note: u.note ?? null })),
+    remove_block_ids: plan.removeBlockIds ?? [], remove_node_ids: plan.removeNodeIds ?? [],
+    applied_material_ids: [], applied_lecture_ids: plan.appliedLectureIds ?? [], ...more,
+  };
+}
+
+/** 겹치기 전에 무엇이 빠지는지 보여 준다. 빠지는 게 있으면 --yes 없이는 멈춘다 → 진행하면 true */
+async function confirmMerge(subjectId: string, snap: SubjectSnapshot, plan: ReturnType<typeof buildMergePlan>, yes: boolean): Promise<boolean> {
+  const { removedItems, removedNodes, replacedQuizzes } = plan.impact;
+  const removedOther = (plan.removeBlockIds ?? []).length - removedItems.length;
+  console.log(`겹치기: 단원 새로 ${plan.nodes.length} · 고침 ${plan.nodeUpdates?.length ?? 0} / 블록 새로 ${plan.blocks.length} · 글 바뀜 ${plan.blockPointers.length} · 옮김 ${plan.blockUpdates?.length ?? 0} / 문제 새로 ${plan.quizzes.length} · 갈아 끼워 숨김 ${replacedQuizzes.length}`);
+  if (!removedItems.length && !removedNodes.length && removedOther <= 0) return true;
+  const { data, error } = await getSupabase().rpc("kept_on_reapply", { p_subject_id: subjectId, p_block_ids: plan.removeBlockIds ?? [], p_node_ids: removedNodes });
+  if (error) throwDatabaseError(error);
+  const kept = data as { blocks: string[]; nodes: string[] };
+  const keptItems = removedItems.filter((id) => kept.blocks.includes(id)).length;
+  const cut = snap.quizzes.filter((q) => !q.retired && q.blockIds?.some((id) => (plan.removeBlockIds ?? []).includes(id) && !kept.blocks.includes(id))).length;
+  console.log(`빠짐: 항목 ${removedItems.length}개(기록 달린 ${keptItems}개는 남김) · 설명·수업 블록 ${removedOther}개 · 단원 ${removedNodes.length}개(기록 달린 ${kept.nodes.length}개는 남김) · 그 때문에 숨길 문제 ${cut}개`);
+  if (!yes) { console.log("진행하려면 --yes를 붙여 다시 실행하세요."); return false; }
+  return true;
+}
+
+async function apply(subjectDir: string, chapter: string, note: string, yes = false) {
   const t0 = Date.now();
   const { dir, cfg, ch, parsed, report, figureFiles, bytes } = load(subjectDir, chapter);
   print(report);
@@ -260,31 +305,20 @@ async function apply(subjectDir: string, chapter: string, note: string) {
   if (noteId && ch.notes?.short) materialIds[ch.notes.short] = noteId; // 노트를 출처로 단 항목 (사이트 🪄와 같게)
   const lectureIds = await ensureLectures(subjectId, dir, ch.lectures);
 
-  // 같은 장의 앞 반영은 되돌린다 (요청 id = wf:<장>:<시각>)
+  // 이미 있는 장이면 앞 반영을 되돌리지 않고 그 위에 겹친다 (되돌리면 블록에 달린 펜·포스트잇·내 화면 글이 지워지고 문제가 끊긴다)
   const prefix = `wf:${chapter}:`;
-  const jobs = await getSupabase().from("ai_apply_jobs").select("id, request_id").eq("subject_id", subjectId).is("undone_at", null).like("request_id", `${prefix}%`);
-  if (jobs.error) throwDatabaseError(jobs.error);
-  for (const j of (jobs.data ?? []) as { id: string; request_id: string }[]) {
-    await runAs(user, "undo_apply_job", { p_job_id: j.id });
-    console.log(`앞 반영 ${j.request_id}를 되돌렸어요`);
-  }
-
   const now = new Date().toISOString();
-  const slot = await chapterSlot(subjectId, parsed.chapters[0]!.label);
-  const plan = buildPlan(parsed, { subjectId, materialIds, ...slot, requestId: prefix + now, now, note: `${cfg.subject.name} ${chapter} 워크플로 반영${note ? ` — ${note}` : ""}` });
-  const p = {
-    job: toRow(plan.job),
-    nodes: plan.nodes.map(toRow),
-    summary_updates: [],
-    blocks: plan.blocks.map(toRow),
-    revisions: plan.revisions.map(toRow),
-    block_pointers: [],
-    quizzes: plan.quizzes.map(toRow),
-    figure_keys: [],
-    // 사이트 🪄 반영처럼: 쓴 자료·수업 기록에 반영 시각 (되돌리면 다시 대기)
-    applied_material_ids: [...new Set([...Object.values(materialIds), ...(noteId ? [noteId] : [])])],
-    applied_lecture_ids: lectureIds,
-  };
+  const snap = await snapshot(user, subjectId);
+  const rootId = await chapterRootId(subjectId, chapter, snap);
+  const ctx = { subjectId, materialIds, requestId: prefix + now, now, note: `${cfg.subject.name} ${chapter} 워크플로 ${rootId ? "다시 " : ""}반영${note ? ` — ${note}` : ""}` };
+  let plan: ApplyPlan;
+  if (rootId) {
+    const merged = buildMergePlan({ parsed, snap, rootId, parts: ["개념", "설명", "문제"], ctx });
+    if (!(await confirmMerge(subjectId, snap, merged, yes))) return;
+    plan = merged;
+  } else plan = buildPlan(parsed, { ...ctx, ...(await chapterSlot(subjectId, parsed.chapters[0]!.label)) });
+  // 사이트 🪄 반영처럼: 쓴 자료·수업 기록에 반영 시각 (되돌리면 다시 대기)
+  const p = planRow(plan, { applied_material_ids: [...new Set([...Object.values(materialIds), ...(noteId ? [noteId] : [])])], applied_lecture_ids: lectureIds });
   await runAs(user, "apply_plan", { p });
   const ms = Date.now() - t0;
   console.log(`반영했어요: 노드 ${plan.nodes.length} · 블록 ${plan.blocks.length} · 문제 ${plan.quizzes.length} (${(ms / 1000).toFixed(1)}초)`);
@@ -316,10 +350,8 @@ async function register(subjectDir: string, chapter: string) {
  * 이미 반영한 장의 펫쌤 설명 또는 수업 강조만 바꾼다 (2026-11-14: 세 쌤, 강조는 따로). 필기 항목·문제·풀이 기록은 그대로.
  *   part = pets     → 브릿지·풀어 설명 (펫쌤_딱쌤·다정쌤·야야쌤.md, 목소리 달림). 강조는 건드리지 않는다
  *   part = emphasis → 수업 강조 (강조.md, 목소리 없음). 펫쌤 설명은 건드리지 않는다
- * 항목 키 → 지금 DB의 항목 블록은 단원 이름 + 단원 안 순서로 맞춘다(반영 명령이 뼈대 순서대로 넣었으므로).
- * 1) 같은 장의 앞 같은 반영(wf:<장>:<part>: · pets면 옛 wf:<장>:hype:도)은 되돌린다
- * 2) 그 단원들에 남은 같은 종류 블록은 지운다 — 처음 apply가 넣은 것. 그 위의 형광펜도 같이 사라진다. --yes 없으면 개수만 보여 준다
- * 3) 새로 넣는다. 요청 id wf:<장>:<part>:<시각>
+ * 2026-12-08: 지우고 새로 넣지 않고 장 위에 겹친다(buildMergePlan, 설명만) — 같은 항목·종류·쌤은 같은 블록이라 그 위 펜이 남는다.
+ * --yes 없으면 개수만 보여 준다. 요청 id wf:<장>:<part>:<시각>
  */
 async function replaceNotes(subjectDir: string, chapter: string, yes: boolean, part: "pets" | "emphasis") {
   const { cfg, parsed, report } = load(subjectDir, chapter);
@@ -334,101 +366,27 @@ async function replaceNotes(subjectDir: string, chapter: string, yes: boolean, p
   if (!supp.length) throw new Error(`${[...myFiles].join("·")}가 비었어요`);
   const user = await admin();
   const subjectId = await ensureSubject(user, cfg);
-  const db = getSupabase();
-  const { unitIds, fetchRows, keyToBlock, keyToUnit } = await keyBlocks(subjectId, parsed);
-  type Row = Awaited<ReturnType<typeof fetchRows>>[number];
-  let rows = await fetchRows();
-
-  const isEmphasis = (b: Row) => b.kind === "supplement" && b.note?.style === "emphasis";
-  const isMine = (b: Row) => (part === "emphasis" ? isEmphasis(b) : b.kind === "bridge" || (b.kind === "supplement" && !isEmphasis(b)));
-  if (!yes) {
-    console.log(`지금 이 장 단원들의 ${label} 블록 ${rows.filter(isMine).length}개를 지우고 새로 ${supp.length}개를 넣어요. 그 글 위의 형광펜도 사라져요.`);
-    console.log("진행하려면 --yes를 붙여 다시 실행하세요.");
-    return;
-  }
-
-  // 1) 앞 같은 반영 되돌리기
-  for (const prefix of part === "pets" ? [`wf:${chapter}:pets:`, `wf:${chapter}:hype:`] : [`wf:${chapter}:emphasis:`]) {
-    const jobs = await db.from("ai_apply_jobs").select("id, request_id").eq("subject_id", subjectId).is("undone_at", null).like("request_id", `${prefix}%`);
-    if (jobs.error) throwDatabaseError(jobs.error);
-    for (const j of (jobs.data ?? []) as { id: string; request_id: string }[]) {
-      await runAs(user, "undo_apply_job", { p_job_id: j.id });
-      console.log(`앞 ${label} 반영 ${j.request_id}를 되돌렸어요`);
-    }
-  }
-  // 2) 남은 옛 블록 지우기 (리비전은 함께 지워진다)
-  rows = await fetchRows();
-  const old = rows.filter(isMine).map((b) => b.id);
-  if (old.length) {
-    const del = await db.from("content_blocks").delete().in("id", old);
-    if (del.error) throwDatabaseError(del.error);
-    console.log(`옛 ${label} 블록 ${old.length}개를 지웠어요`);
-  }
-  rows = await fetchRows();
-
-  // 3) 새로 넣기
+  const snap = await snapshot(user, subjectId);
+  const rootId = await chapterRootId(subjectId, chapter, snap);
+  if (!rootId) throw new Error(`사이트에 ${chapter}가 없어요 — 먼저 apply`);
+  const isEmphasis = (b: ContentBlock) => b.kind === "supplement" && b.note?.style === "emphasis";
+  const scope = (b: ContentBlock) => b.note?.style !== "lecture" && (part === "emphasis" ? isEmphasis(b) : !isEmphasis(b));
   const now = new Date().toISOString();
-  const jobId = crypto.randomUUID();
-  const first = new Map<string, string | null>();
-  const last = new Map<string, string | null>();
-  for (const id of unitIds) {
-    const mine = rows.filter((b) => b.node_id === id).map((b) => b.position).sort();
-    first.set(id, mine[0] ?? null);
-    last.set(id, mine[mine.length - 1] ?? null);
-  }
-  const newBlocks: Record<string, unknown>[] = [];
-  const revisions: Record<string, unknown>[] = [];
-  for (const x of supp) {
-    const nodeId = keyToUnit.get(x.anchor)!;
-    const blockId = crypto.randomUUID();
-    const revId = crypto.randomUUID();
-    const note = { style: x.style === "emphasis" ? "emphasis" : "explain", ...(x.voice ? { voice: x.voice } : {}), ...(x.lectureDate ? { lectureDate: x.lectureDate } : {}) };
-    let position: string;
-    if (x.style === "bridge") { position = positionBetween(null, first.get(nodeId) ?? null); first.set(nodeId, position); }
-    else { position = positionBetween(last.get(nodeId) ?? null, null); last.set(nodeId, position); }
-    newBlocks.push({ id: blockId, node_id: nodeId, kind: x.style === "bridge" ? "bridge" : "supplement", position, current_revision_id: revId, ...(x.style === "bridge" ? {} : { anchor_block_id: keyToBlock.get(x.anchor) }), note });
-    revisions.push({ id: revId, block_id: blockId, markdown: x.markdown, media_keys: [], source: x.lectureDate ? "lecture" : "skeleton", apply_job_id: jobId, created_at: now });
-  }
-  const requestId = `wf:${chapter}:${part}:${now}`;
-  const p = {
-    job: { id: jobId, subject_id: subjectId, request_id: requestId, action: "APPLY_TEXT", payload: { protocol: "wingwing/1", requestId, action: "APPLY_TEXT", mode: "auto", text: `${cfg.subject.name} ${chapter} ${part === "pets" ? "펫쌤 세 쌤(딱쌤·다정쌤·야야쌤) 설명" : "수업 강조"}` }, created_ids: { nodes: [], blocks: newBlocks.map((b) => b.id), revisions: revisions.map((r) => r.id), quizzes: [], assets: [] }, applied_at: now },
-    nodes: [], summary_updates: [], blocks: newBlocks, revisions, block_pointers: [], quizzes: [], figure_keys: [],
-  };
-  await runAs(user, "apply_plan", { p });
-  console.log(`${label} ${newBlocks.length}개를 넣었어요 (필기·문제·풀이 기록은 그대로)`);
-  log(cfg.subject.name, { step: part, chapter, ok: true, jobId, blocks: newBlocks.length, removed: old.length });
-}
-
-/** 항목 키 → 지금 DB의 항목 블록: 단원 이름 + 단원 안 순서로 맞춘다(반영 명령이 뼈대 순서대로 넣었으므로) */
-
-async function keyBlocks(subjectId: string, parsed: WfParsed) {
-  const db = getSupabase();
-  const nodes = await db.from("nodes").select("id, label, kind").eq("subject_id", subjectId).eq("kind", "unit");
-  if (nodes.error) throwDatabaseError(nodes.error);
-  const unitByLabel = new Map(((nodes.data ?? []) as { id: string; label: string }[]).map((n) => [n.label, n.id]));
-  const units: WfHeading[] = [];
-  const walk = (h: WfHeading) => { if (h.items.length) units.push(h); h.children.forEach(walk); };
-  parsed.chapters.forEach(walk);
-  const unitIds = units.map((u) => { const id = unitByLabel.get(u.label); if (!id) throw new Error(`사이트에 단원 "${u.label}"이 없어요 — 먼저 apply`); return id; });
-  type Row = { id: string; node_id: string; kind: string; position: string; note: { style?: string } | null };
-  const fetchRows = async () => {
-    const r = await db.from("content_blocks").select("id, node_id, kind, position, note").in("node_id", unitIds);
-    if (r.error) throwDatabaseError(r.error);
-    return (r.data ?? []) as Row[];
-  };
-  const rows = await fetchRows();
-  const keyToBlock = new Map<string, string>();
-  const keyToUnit = new Map<string, string>();
-  units.forEach((u, i) => {
-    const items = rows.filter((b) => b.node_id === unitIds[i] && b.kind === "concept").sort((a, b) => (a.position < b.position ? -1 : 1));
-    if (items.length !== u.items.length) throw new Error(`"${u.label}" 항목 수가 달라요 (사이트 ${items.length} · 뼈대 ${u.items.length}) — 순서로 맞출 수 없어요`);
-    u.items.forEach((it, j) => { keyToBlock.set(it.key, items[j]!.id); keyToUnit.set(it.key, unitIds[i]!); });
+  const plan = buildMergePlan({
+    parsed: { ...parsed, supplements: supp }, snap, rootId, parts: ["설명"], supplementScope: scope,
+    ctx: { subjectId, materialIds: {}, requestId: `wf:${chapter}:${part}:${now}`, now, note: `${cfg.subject.name} ${chapter} ${part === "pets" ? "펫쌤 세 쌤(딱쌤·다정쌤·야야쌤) 설명" : "수업 강조"}` },
   });
-  return { unitIds, fetchRows, keyToBlock, keyToUnit };
+  console.log(`${label}: 새로 ${plan.blocks.length} · 글 바뀜 ${plan.blockPointers.length} · 뺌 ${(plan.removeBlockIds ?? []).length} (같은 블록은 그대로 — 그 위 펜이 남아요)`);
+  if (!yes) { console.log("진행하려면 --yes를 붙여 다시 실행하세요."); return; }
+  await runAs(user, "apply_plan", { p: planRow(plan) });
+  console.log(`${label}을 맞췄어요 (필기·문제·풀이 기록은 그대로)`);
+  log(cfg.subject.name, { step: part, chapter, ok: true, jobId: plan.job.id, blocks: plan.blocks.length, changed: plan.blockPointers.length, removed: (plan.removeBlockIds ?? []).length });
 }
+
 /**
- * 🪄 수업 블록 붙이기 — 사이트 반영(apply3 syncLectures)과 같은 함수·같은 요청 id(lec:<장>:<날짜>:)로.
- * 1) 결과 파일을 사이트 검사(parseLecture)로 읽고 오류면 멈춘다 2) 같은 장의 앞 수업 블록 반영을 되돌린다 3) 날짜마다 apply_plan 하나
+ * 🪄 수업 블록 맞추기 — 사이트 반영(apply3 syncLectures)과 같은 함수(buildLectureMerge)·같은 요청 id 머리(lec:<장>:)로.
+ * 1) 결과 파일을 사이트 검사(parseLecture)로 읽고 오류면 멈춘다 2) 그 장의 수업 블록을 모든 날짜의 글에 맞춘다(같은 항목·날짜·쌤 = 같은 블록) — apply_plan 하나
+ * 항목 키 → 블록은 블록에 적힌 항목 키(item_key)로 찾는다. 없으면(키를 적기 전 반영) 단원 이름 + 단원 안 순서로.
  */
 async function lectures(subjectDir: string, chapter: string, yes: boolean) {
   const { dir, cfg, parsed, report } = load(subjectDir, chapter);
@@ -437,7 +395,7 @@ async function lectures(subjectDir: string, chapter: string, yes: boolean) {
   const dates = existsSync(base) ? readdirSync(base).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort() : [];
   if (!dates.length) throw new Error(`${base}에 수업 날짜 폴더가 없어요`);
   const texts: Record<string, string> = {};
-  for (const d of dates) for (const f of readdirSync(join(base, d))) texts[`수업/${d}/${f}`] = readFileSync(join(base, d, f), "utf8").replace(/^﻿/, "");
+  for (const d of dates) for (const f of readdirSync(join(base, d))) texts[`수업/${d}/${f}`] = readFileSync(join(base, d, f), "utf8").replace(/^\uFEFF/, "");
   const keysOf = { [chapter]: new Set(allItems(parsed.chapters).map((x) => x.item.key)) };
   const results = dates.map((d) => parseLecture(d, texts, keysOf));
   const errors = results.flatMap((r) => r.errors);
@@ -445,37 +403,45 @@ async function lectures(subjectDir: string, chapter: string, yes: boolean) {
   if (errors.length) { for (const e of errors) console.log(`  ✗ ${e}`); process.exitCode = 1; return; }
   const strays = results.flatMap((r) => r.blocks.filter((b) => b.chapter !== chapter));
   if (strays.length) throw new Error(`다른 장의 블록 ${strays.length}개가 섞였어요 — 장마다 따로 실행해요`);
-  if (!yes) { console.log("진행하려면 --yes를 붙여 다시 실행하세요. (같은 장의 앞 수업 블록 반영은 되돌려요)"); return; }
 
   const user = await admin();
   const subjectId = await ensureSubject(user, cfg);
-  const db = getSupabase();
-  const { fetchRows, keyToBlock } = await keyBlocks(subjectId, parsed);
-  const jobs = await db.from("ai_apply_jobs").select("id, request_id").eq("subject_id", subjectId).is("undone_at", null).like("request_id", `${lecturePrefix(chapter)}%`);
-  if (jobs.error) throwDatabaseError(jobs.error);
-  for (const j of (jobs.data ?? []) as { id: string; request_id: string }[]) {
-    await runAs(user, "undo_apply_job", { p_job_id: j.id });
-    console.log(`앞 수업 블록 반영 ${j.request_id}를 되돌렸어요`);
+  const snap = await snapshot(user, subjectId);
+  const rootId = await chapterRootId(subjectId, chapter, snap);
+  if (!rootId) throw new Error(`사이트에 ${chapter}가 없어요 — 먼저 apply`);
+  const keys = chapterKeysByOrder(snap, rootId, parsed);
+  const found = await getSupabase().from("lecture_sessions").select("id").eq("subject_id", subjectId).in("date", dates);
+  if (found.error) throwDatabaseError(found.error);
+  const { skippedKeys, ...plan } = buildLectureMerge({
+    subjectId, chapter, now: new Date().toISOString(), keys, blocks: snap.blocks, revisions: snap.revisions,
+    lines: results.flatMap((r) => r.blocks.map((b) => ({ ...b, date: r.date }))),
+    lectureIds: ((found.data ?? []) as { id: string }[]).map((x) => x.id), requestPrefix: lecturePrefix(chapter),
+  });
+  if (skippedKeys.length) console.log(`  붙일 항목이 없어 건너뜀: ${skippedKeys.join(", ")}`);
+  console.log(`수업 블록: 새로 ${plan.blocks.length} · 글 바뀜 ${plan.blockPointers.length} · 뺌 ${(plan.removeBlockIds ?? []).length} (같은 블록은 그대로)`);
+  if (!yes) { console.log("진행하려면 --yes를 붙여 다시 실행하세요."); return; }
+  await runAs(user, "apply_plan", { p: planRow(plan) });
+  log(cfg.subject.name, { step: "lectures", chapter, ok: true, dates, blocks: plan.blocks.length, changed: plan.blockPointers.length, removed: (plan.removeBlockIds ?? []).length });
+}
+
+/** 항목 키 → 지금 장의 항목 블록: 블록에 적힌 키(item_key), 없으면 단원 이름 + 단원 안 순서(반영 명령이 뼈대 순서대로 넣었으므로) */
+function chapterKeysByOrder(snap: SubjectSnapshot, rootId: string, parsed: WfParsed): Record<string, string> {
+  const nodes = chapterNodes(snap.nodes, rootId);
+  const inChapter = new Set(nodes.map((n) => n.id));
+  const concepts = snap.blocks.filter((b) => inChapter.has(b.nodeId) && b.kind === "concept").sort((a, b) => (a.position < b.position ? -1 : 1));
+  const keys: Record<string, string> = {};
+  for (const b of concepts) if (b.itemKey) keys[b.itemKey] = b.id;
+  const units: WfHeading[] = [];
+  const walk = (h: WfHeading) => { if (h.items.length) units.push(h); h.children.forEach(walk); };
+  parsed.chapters.forEach(walk);
+  for (const u of units) {
+    if (u.items.every((it) => keys[it.key])) continue;
+    const unit = nodes.find((n) => n.kind === "unit" && n.label === u.label);
+    const items = unit ? concepts.filter((b) => b.nodeId === unit.id) : [];
+    if (items.length !== u.items.length) throw new Error(`"${u.label}" 항목을 찾지 못했어요 (사이트 ${items.length} · 뼈대 ${u.items.length}) — 먼저 apply로 키를 적어 주세요`);
+    u.items.forEach((it, j) => { keys[it.key] ??= items[j]!.id; });
   }
-  let total = 0;
-  for (const r of results) {
-    const rows = await fetchRows();
-    const blocks = rows.map((b) => ({ id: b.id, nodeId: b.node_id, kind: b.kind, position: b.position })) as ContentBlock[];
-    const found = await db.from("lecture_sessions").select("id").eq("subject_id", subjectId).eq("date", r.date);
-    if (found.error) throwDatabaseError(found.error);
-    const lectureIds = ((found.data ?? []) as { id: string }[]).map((x) => x.id);
-    const { skippedKeys, ...plan } = buildLecturePlan({ subjectId, chapter, date: r.date, now: new Date().toISOString(), keys: Object.fromEntries(keyToBlock), blocks, notes: r.blocks, lectureIds });
-    if (skippedKeys.length) console.log(`  ${r.date} 붙일 항목이 없어 건너뜀: ${skippedKeys.join(", ")}`);
-    if (!plan.blocks.length) continue;
-    const p = {
-      job: toRow(plan.job), nodes: [], summary_updates: [], blocks: plan.blocks.map(toRow), revisions: plan.revisions.map(toRow),
-      block_pointers: [], quizzes: [], figure_keys: [], applied_material_ids: [], applied_lecture_ids: plan.appliedLectureIds ?? [],
-    };
-    await runAs(user, "apply_plan", { p });
-    total += plan.blocks.length;
-    console.log(`  ${r.date} 수업 블록 ${plan.blocks.length}개를 붙였어요`);
-  }
-  log(cfg.subject.name, { step: "lectures", chapter, ok: true, dates, blocks: total });
+  return keys;
 }
 
 /** 달력 → 그날 "녹음 없음"과 같게: 학기 첫날부터 before 전날까지 휴강 아닌 수업일 중 전사본 없는 날에 recording = none */
@@ -575,12 +541,14 @@ async function main() {
   const [cmd, subjectDir, chapter, ...rest] = process.argv.slice(2);
   if (cmd === "pull" && subjectDir) return pull(subjectDir);
   if (cmd === "no-recording" && subjectDir && chapter) return noRecording(subjectDir, chapter);
-  const note = rest[0] === "--note" ? rest.slice(1).join(" ") : "";
+  const yes = rest.includes("--yes");
+  const words = rest.filter((w) => w !== "--yes");
+  const note = words[0] === "--note" ? words.slice(1).join(" ") : "";
   if (!cmd || !subjectDir || !chapter || !["check", "apply", "register", "pets", "emphasis", "lectures"].includes(cmd))
     throw new Error("사용법: npm run workflow -- check|apply|register|pets|emphasis|lectures <과목 폴더> <장> [--note \"고친 점\"] [--yes] · pull <과목 이름>");
-  if (cmd === "pets" || cmd === "emphasis") return replaceNotes(subjectDir, chapter, rest.includes("--yes"), cmd);
-  if (cmd === "lectures") return lectures(subjectDir, chapter, rest.includes("--yes"));
-  if (cmd === "apply") return apply(subjectDir, chapter, note);
+  if (cmd === "pets" || cmd === "emphasis") return replaceNotes(subjectDir, chapter, yes, cmd);
+  if (cmd === "lectures") return lectures(subjectDir, chapter, yes);
+  if (cmd === "apply") return apply(subjectDir, chapter, note, yes);
   if (cmd === "register") return register(subjectDir, chapter);
   const t0 = Date.now();
   const { cfg, report, bytes } = load(subjectDir, chapter);
