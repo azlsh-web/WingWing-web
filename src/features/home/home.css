@@ -77,6 +77,15 @@
 .mg-panel.with-day { grid-template-columns: 280px minmax(300px, 1fr); }
 .mg-line { margin: 0 0 var(--space-3); font-size: var(--text-sm); color: var(--color-text-muted); }
 .mg-dday { color: var(--color-danger); }
+/* 공개 · 펜툴 스위치 — 주인 일이라 판 맨 위 (2026-12-08) */
+.mg-switches { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: 0 0 var(--space-3); }
+.mg-sw { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); }
+/* 🚩 신고 · 공유 신청 — 판 너비를 넓히지 않고 그 아래에 (width 0 + min-width 100%) */
+.mg-inbox { width: 0; min-width: 100%; margin-top: var(--space-5); padding-top: var(--space-4); border-top: 1px solid var(--color-border); }
+.mg-inbox h3 { margin: 0 0 var(--space-2); font-size: var(--text-sm); }
+.mg-inbox ul { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-3); }
+.mg-inbox p { margin: 0; font-size: var(--text-sm); overflow-wrap: anywhere; }
+.mg-inbox-act { display: flex; gap: var(--space-2); margin-top: var(--space-1); }
 @media (max-width: 760px) {
   .ui-modal:has(.mg-panel) { width: 100%; }
   .mg-panel, .mg-panel.with-day { grid-template-columns: minmax(0, 1fr); }

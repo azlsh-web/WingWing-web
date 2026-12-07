@@ -20,9 +20,9 @@ export type SubjectTarget = {
 
 export type HomeScreenProps = {
   onOpen: (target: SubjectTarget) => void;
-  /** 🪄 마술봉은 관리 화면에 있다 — 그 과목의 🪄를 연 관리 화면으로 간다 (새 과목을 만든 뒤 · 빈 과목) */
+  /** 🪄 만들기 화면으로 (새 과목을 만든 뒤 · 주인 판의 🪄) */
   onMagic: (subjectId: Id) => void;
-  /** 개발자 모드 = 과목 추가·고치기·달력 날짜 편집 — 내 과목(userId가 주인)에만. 열람자(또는 👀 친구 화면)는 보기만 */
+  /** 만들기 권한 = 과목 추가 · ✎ 주인 판 — 내 과목(userId가 주인)에만. 열람자(또는 👁 친구 화면)는 보기만 */
   canEdit?: boolean;
   /** 로그인한 사람. 과목 주인(subject.ownerId)과 같아야 고친다. 없으면(로그인 없는 개발용) 모두 내 과목 */
   userId?: Id;
@@ -36,12 +36,14 @@ export type ViewPrefs = { voice?: PetVoice; showNotes?: boolean; showSources?: b
 export type SubjectScreenProps = {
   target: SubjectTarget;
   onHome: () => void;
-  /** 개발자 모드 = ✏️ 고치기 — 이 과목 주인일 때만. 열람자는 읽기·풀이·펜·내 포스트잇만 (서버도 403) */
+  /** 만들기 권한 — 이 과목 주인일 때만 주인 일(🪄 · 과목 관리). 열람자는 읽기·풀이·펜·내 포스트잇만 (서버도 403) */
   canEdit?: boolean;
   /** 로그인한 사람. 없으면(로그인 없는 개발용) 주인으로 본다 */
   userId?: Id;
-  /** 빈 과목에서 관리 화면의 🪄로 간다 (관리자만) */
+  /** 빈 과목에서 🪄 만들기 화면으로 간다 (주인만) */
   onMagic?: (subjectId: Id) => void;
+  /** ⚙ '과목 관리' — 홈 ✎와 같은 주인 판을 그린다(앱 셸이 넘김, feature끼리 import하지 않으려고). 주인일 때만 쓴다 */
+  renderManage?: (subjectId: Id, onClose: () => void) => ReactNode;
   /** 계정에 저장된 보기 설정. 없으면(mock·로그인 전) 이 브라우저에 기억한 값 */
   prefs?: ViewPrefs;
   /** 설정을 바꾸면 계정에 저장 (바꾼 키만) */

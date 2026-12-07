@@ -1,18 +1,21 @@
 /**
- * ✎ 과목 관리 판 — 홈 카드의 ✎(내 과목만)를 누르면 뜨는 팝업, 바깥을 누르면 닫힌다 (사용자 2026-11-27).
+ * ✎ 과목 주인 판 — 홈 카드의 ✎ · 과목 안 ⚙ '과목 관리'(내 과목만)로 뜨는 팝업, 바깥을 누르면 닫힌다 (사용자 2026-11-27 · 12-08).
  *   머리줄: 과목 이름 · 🪄 마술봉 · 과목 정보 고치기 · 순서 ‹ › · 🗑 지우기 · 할 일이 있을 때만 🎙
- *   그 아래: 수업 시간 · 가장 가까운 시험 D-day, 한 달 달력(수업일 · 할 일 · 휴강 · 시험)
+ *   그 아래: 공개 · 펜툴 스위치(예전엔 관리자 화면에만 있어 친구 주인은 못 켰다), 수업 시간 · D-day, 한 달 달력
+ *   맨 아래: 들어온 🚩 신고 · 공유 신청이 있을 때만 (QuizInbox)
  *   날짜를 누르면 판 오른쪽(폰은 달력 아래)에 그 날 하루(DayPanel)
  * 예전 홈 2열 과목 카드 · 관리 모드를 이 판 하나로 옮겼다. 할 일은 글 목록이 아니라 달력 칸 색으로만.
  * 🎙는 녹음 앱을 켜는 걸 잊지 않게 하는 버튼: 수업 15분 전부터 깜빡 → "녹음 시작했어요" → 끝나면 "전사본 넣기 N".
  */
 import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, Pencil, Trash2 } from 'lucide-react';
 import type { HomeScreenProps } from '../../app/contracts';
 import { dday, isoDate, liveSession, nextExam, pendingTranscripts, sessionTodo, sessionsBetween, termRange } from '../../core';
 import { useData, useRefreshSubject } from '../../data/DataProvider';
 import type { IsoDate, SubjectSnapshot } from '../../types/schema';
-import { Modal, useToast } from '../../ui';
+import { Modal, OnOff, useToast } from '../../ui';
+import { QuizInbox } from './QuizInbox';
 import { DayPanel } from './DayPanel';
 import { SubjectForm } from './SubjectForm';
 import { DAYS, scheduleText } from './labels';
@@ -65,6 +68,32 @@ function MonthCalendar({ snap, now, selected, onDay, canEdit }: { snap: SubjectS
           );
         })}
       </div>
+    </div>
+  );
+}
+
+/** 공개 · 펜툴 — 주인이 켠다. 관리자가 공개를 내린 과목(잠김)은 다시 켜지 못한다(서버도 403) */
+function OwnerSwitches({ snap }: { snap: SubjectSnapshot }) {
+  const port = useData();
+  const client = useQueryClient();
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const s = snap.subject;
+  async function save(patch: { published?: boolean; penEnabled?: boolean }, done: string) {
+    if (busy) return;
+    setBusy(true);
+    try { await port.updateSubject(s.id, patch); await client.invalidateQueries(); toast(done); }
+    catch (e) { toast((e as { userMessage?: string }).userMessage ?? '바꾸지 못했어요. 다시 시도해 주세요.', 'error'); }
+    finally { setBusy(false); }
+  }
+  const publish = (on: boolean) => {
+    if (on && s.publishLocked) { toast('관리자가 공개를 내린 과목이에요. 관리자에게 물어봐 주세요.', 'error'); return; }
+    void save({ published: on }, on ? `${s.name}: 공개했어요` : `${s.name}: 나만 보게 바꿨어요`);
+  };
+  return (
+    <div className="mg-switches">
+      <span className="mg-sw" title={s.publishLocked ? '관리자가 공개를 내렸어요' : '켜면 아주대 친구들이 보고 풀 수 있어요'}>공개<OnOff label="과목 공개" on={s.published === true} onChange={publish} /></span>
+      <span className="mg-sw" title="켜면 친구도 펜툴을 써요. 장을 다시 반영하면 그 장 펜 표시가 사라져요">펜툴<OnOff label="친구 펜툴" on={s.penEnabled === true} onChange={(on) => void save({ penEnabled: on }, on ? `${s.name}: 친구도 펜을 써요` : `${s.name}: 펜을 막았어요`)} /></span>
     </div>
   );
 }
@@ -131,6 +160,7 @@ export function SubjectCard({ snap, now, onClose, onMagic, onMove, canPrev, canN
       <Modal open title={name} onClose={onClose} aside={actions}>
         <div className={`mg-panel ${day ? 'with-day' : ''}`}>
           <div className="mg-main">
+            <OwnerSwitches snap={snap} />
             <p className="mg-line">
               {scheduleText(snap.subject.schedule) || '수업 시간 없음'}
               {exam && <> · <b className="mg-dday">{exam.name} {dd === null ? '날짜 미정' : dd === 0 ? 'D-DAY' : `D-${dd}`}</b></>}
@@ -139,6 +169,7 @@ export function SubjectCard({ snap, now, onClose, onMagic, onMove, canPrev, canN
           </div>
           {day && <DayPanel key={day} snap={snap} date={day} now={now} onClose={() => setDay(null)} />}
         </div>
+        <QuizInbox subjectId={subjectId} />
       </Modal>
       {editing && <SubjectForm snap={snap} onClose={() => setEditing(false)} />}
     </>

@@ -22,16 +22,6 @@ export function SubjectSkeleton() {
   );
 }
 
-/** 🪄 칸(관리 화면)을 여는 동안 */
-export function MagicSkeleton() {
-  return (
-    <Loading what="과목" className="col-3 ui-skel-stack">
-      <Skel h={22} w="36%" />
-      <SkelLines n={3} />
-    </Loading>
-  );
-}
-
 /** 집중모드를 처음 켤 때 — 가지와 개념 노드 모양. 집중모드 CSS가 오기 전이라 과목 틀만 빌린다 */
 export function FocusSkeleton() {
   return (

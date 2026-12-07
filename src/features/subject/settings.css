@@ -16,7 +16,7 @@
 /* 🎧 듣기 표시: 읽는 문장 = 초록 형광펜(본문 노란 ==형광펜==과 구분), 그 문장이 설명하는 개념 box 항목 = 파랑 밑줄 */
 ::highlight(tts-now) { background-color: var(--pen-green); text-decoration: none; }
 .tts-li { background: none; box-shadow: none; border-radius: 0; text-decoration: underline 3px var(--color-accent); text-underline-offset: 4px; text-decoration-skip-ink: none; }
-/* [설명 · OFF | ON] 줄 — 켜고 끄기는 모두 공용 OnOff (펫쌤·소리·출처 쪽·개발자 모드) */
+/* [설명 · OFF | ON] 줄 — 켜고 끄기는 모두 공용 OnOff (펫쌤·소리·출처 쪽) */
 .set-onoff { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); padding: var(--space-2); }
 .set-onoff > span:first-child { display: grid; gap: 1px; }
 .set-onoff small { color: var(--color-text-muted); font-size: 0.8em; }
