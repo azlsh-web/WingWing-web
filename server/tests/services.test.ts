@@ -72,6 +72,9 @@ function fakeClient() {
       update: (p: Row) => ((action = "update"), (payload = p), q),
       delete: () => ((action = "delete"), q),
       eq: (c: string, v: unknown) => (filters.push((r) => r[c] === v), q),
+      neq: (c: string, v: unknown) => (filters.push((r) => r[c] !== v), q),
+      // not(c, "is", null)만
+      not: (c: string, _op: "is", v: unknown) => (filters.push((r) => (r[c] ?? null) !== v), q),
       in: (c: string, v: unknown[]) => (filters.push((r) => v.includes(r[c])), q),
       is: (c: string, v: unknown) => (filters.push((r) => (r[c] ?? null) === v), q),
       // "a.eq.x,b.eq.true" 꼴만
@@ -80,7 +83,7 @@ function fakeClient() {
       limit: () => q,
       maybeSingle: async () => ({ data: run()[0] ?? null, error: null }),
       single: async () => ({ data: run()[0] ?? null, error: null }),
-      then: (resolve: (v: { data: Row[]; error: null }) => void) => resolve({ data: run(), error: null }),
+      then: (resolve: (v: { data: Row[]; error: null; count: number }) => void) => { const data = run(); resolve({ data, error: null, count: data.length }); },
     };
     return q;
   };
@@ -100,8 +103,8 @@ beforeEach(() => {
     subjects: [
       { id: PUB, owner_id: ADMIN, published: true, pen_enabled: true },
       { id: PRIV, owner_id: ADMIN, published: false },
-      { id: ALIEN, owner_id: OTHER, published: true },
-      { id: FRIEND, owner_id: USER, published: false },
+      { id: ALIEN, owner_id: OTHER, published: true, publish_locked: false },
+      { id: FRIEND, owner_id: USER, published: false, publish_locked: false },
     ],
     nodes: [{ id: "n1", subject_id: PUB }],
     // node = select("kind, node:nodes(subject_id)")로 이어 붙인 것 (가짜 DB는 이어 붙이기를 몰라 미리 넣어 둔다)
@@ -137,39 +140,93 @@ describe("과목 접근 (access.service)", () => {
     await expect(access.requireOwn(reader, FRIEND)).rejects.toMatchObject({ statusCode: 404 });
     expect(access.canRead(reader, { id: FRIEND, owner_id: USER, published: false })).toBe(true);
   });
-  test("목록: 내 과목(비공개 포함) 먼저 + 남이 공개한 과목. 친구의 비공개 과목은 관리자에게도 안 보인다", async () => {
+  test("목록: 내 과목(비공개 포함) 먼저 + 내가 담은 남의 공개 과목만. 친구의 비공개 과목은 관리자에게도 안 보인다", async () => {
+    // 담기 전: 공개 과목도 홈에 안 뜬다 (2026-12-08)
+    expect((await subjects.listSubjects(viewer)).map((r) => r.id)).toEqual([FRIEND]);
+    await subjects.addToShelf(ALIEN, viewer);
+    expect(tables.subject_shelf).toEqual([expect.objectContaining({ user_id: USER, subject_id: ALIEN })]);
+    await subjects.addToShelf(FRIEND, viewer); // 내 과목은 담지 않는다(늘 홈에 있다)
+    expect(tables.subject_shelf).toHaveLength(1);
     const ids = (await subjects.listSubjects(viewer)).map((r) => r.id);
-    expect(ids[0]).toBe(FRIEND);
-    expect(new Set(ids)).toEqual(new Set([FRIEND, PUB, ALIEN]));
+    expect(ids).toEqual([FRIEND, ALIEN]);
+    // 담아 둔 과목이 내려지면 빠진다
+    tables.subjects!.find((r) => r.id === ALIEN)!.published = false;
+    expect((await subjects.listSubjects(viewer)).map((r) => r.id)).toEqual([FRIEND]);
+    // 비공개 · 남의 비공개 과목은 담지 못한다(읽을 수 없어 404)
+    await expect(subjects.addToShelf(PRIV, viewer)).rejects.toMatchObject({ statusCode: 404 });
+    await subjects.removeFromShelf(ALIEN, viewer);
+    expect(tables.subject_shelf).toHaveLength(0);
     const adminIds = (await subjects.listSubjects(admin)).map((r) => r.id);
     expect(adminIds).not.toContain(FRIEND);
-    expect(adminIds.slice(0, 2).sort()).toEqual([PUB, PRIV].sort());
+    expect(adminIds.sort()).toEqual([PUB, PRIV].sort());
   });
-  test("공개: 주인이 켜고, 관리자는 남의 과목을 내리기(잠금)·잠금 풀기만", async () => {
-    await expect(content.updateSubject(FRIEND, { published: true }, viewer)).resolves.toMatchObject({ published: true });
+  test("🔍 공개 과목 목록: 남의 공개 과목 + 담았는지 + 만든 사람 닉네임", async () => {
+    tables.profiles = [{ id: ADMIN, nickname: "관리" }, { id: OTHER, nickname: null }];
+    tables.subject_shelf = [{ user_id: USER, subject_id: PUB }];
+    const list = await subjects.listPublicSubjects(viewer);
+    expect(list.map((r) => [r.id, r.added, r.owner_name]).sort()).toEqual([[ALIEN, false, "익명"], [PUB, true, "관리"]].sort());
+    expect(list.map((r) => r.id)).not.toContain(FRIEND); // 내 과목은 담을 것이 아니다
+  });
+  test("공개: 주인은 직접 못 켜고, 관리자는 남의 과목을 내리기(잠금)·잠금 풀기만", async () => {
+    tables.subjects!.find((r) => r.id === FRIEND)!.published = true; // 승인돼 공개된 친구 과목
     await expect(content.updateSubject(FRIEND, { name: "바꿈" }, admin)).rejects.toMatchObject({ statusCode: 403 });
     await expect(content.updateSubject(FRIEND, { published: false }, admin)).resolves.toMatchObject({ published: false, publish_locked: true });
     await expect(content.updateSubject(FRIEND, { published: true }, viewer)).rejects.toMatchObject({ statusCode: 403 });
-    // 주인은 잠금 칸을 직접 못 바꾼다(서버 칸)
-    await content.updateSubject(FRIEND, { publish_locked: false, name: "생명" }, viewer);
+    // 주인은 잠금 · 신청 칸을 직접 못 바꾼다(서버 칸)
+    await content.updateSubject(FRIEND, { publish_locked: false, publish_requested_at: "2026-01-01", name: "생명" }, viewer);
     expect(tables.subjects!.find((r) => r.id === FRIEND)).toMatchObject({ publish_locked: true, name: "생명" });
+    expect(tables.subjects!.find((r) => r.id === FRIEND)!.publish_requested_at ?? null).toBeNull();
+    // 잠긴 과목은 공개 신청도 못 한다
+    await expect(content.requestPublish(FRIEND, viewer)).rejects.toMatchObject({ statusCode: 403 });
     await content.updateSubject(FRIEND, { publish_locked: false }, admin);
-    await expect(content.updateSubject(FRIEND, { published: true }, viewer)).resolves.toMatchObject({ published: true });
+    // 잠금을 풀어도 주인이 직접 켜지는 못한다 — 신청 → 승인
+    await expect(content.updateSubject(FRIEND, { published: true }, viewer)).rejects.toMatchObject({ statusCode: 403 });
   });
-  test("주인 바꾸기: 만들기 권한이 있는 활성 계정만, 바꾸면 새 주인이 고친다", async () => {
+  test("공개 신청 → 관리자 승인 · 거절, 주인은 취소 · 내리기", async () => {
+    tables.profiles = [{ id: USER, name: "친구", nickname: "친" }];
+    const asked = await content.requestPublish(FRIEND, viewer);
+    expect(asked).toMatchObject({ published: false });
+    expect(asked.publish_requested_at).toEqual(expect.any(String));
+    // 남의 과목은 신청 못 한다
+    await expect(content.requestPublish(PRIV, viewer)).rejects.toMatchObject({ statusCode: 404 });
+    await expect(content.listPublishRequests()).resolves.toEqual([expect.objectContaining({ id: FRIEND, ownerName: "친구", ownerNickname: "친" })]);
+    // 거절 = 신청만 비움 → 다시 신청할 수 있다
+    await expect(content.reviewPublish(FRIEND, "reject")).resolves.toMatchObject({ published: false, publish_requested_at: null });
+    await expect(content.reviewPublish(FRIEND, "approve")).rejects.toMatchObject({ statusCode: 409 }); // 기다리는 신청이 아님
+    await content.requestPublish(FRIEND, viewer);
+    await content.cancelPublishRequest(FRIEND, viewer);
+    await expect(content.listPublishRequests()).resolves.toEqual([]);
+    await content.requestPublish(FRIEND, viewer);
+    await expect(content.reviewPublish(FRIEND, "approve")).resolves.toMatchObject({ published: true, publish_requested_at: null });
+    // 주인은 내릴 수 있다 — 다시 공개하려면 다시 신청
+    await expect(content.updateSubject(FRIEND, { published: false }, viewer)).resolves.toMatchObject({ published: false });
+    await expect(content.reviewPublish(ALIEN, "approve")).rejects.toMatchObject({ statusCode: 409 });
+    await expect(content.reviewPublish("x", "approve")).rejects.toMatchObject({ statusCode: 400 });
+  });
+  test("관리자 본인 과목은 신청 = 바로 공개, 새 과목은 본문에 published가 있어도 비공개", async () => {
+    await expect(content.requestPublish(PRIV, admin)).resolves.toMatchObject({ published: true, publish_requested_at: null });
+    const made = await content.createSubject({ name: "새 과목", published: true }, viewer);
+    expect(made).toMatchObject({ owner_id: USER, published: false });
+  });
+  test("과목 수: 한 사람 3개까지, 관리자는 제한 없음", async () => {
+    await content.createSubject({ name: "둘" }, viewer);
+    await content.createSubject({ name: "셋" }, viewer); // FRIEND + 2 = 3
+    await expect(content.createSubject({ name: "넷" }, viewer)).rejects.toMatchObject({ statusCode: 409 });
+    for (const name of ["가", "나", "다"]) await content.createSubject({ name }, admin);
+    expect(tables.subjects!.filter((r) => r.owner_id === ADMIN).length).toBe(5);
+  });
+  test("주인 바꾸기: 아주대 · 관리자 활성 계정만(만들기 신청 없이), 바꾸면 새 주인이 고친다", async () => {
     tables.profiles = [
       { id: USER, email: "user@ajou.ac.kr", user_type: "user", is_active: true },
       { id: OTHER, email: "other@gmail.com", user_type: "user", is_active: true },
       { id: ADMIN, email: "admin@ajou.ac.kr", user_type: "admin", is_active: true },
     ];
-    tables.access_grants = [{ user_id: OTHER }];
-    // 만들기 승인 전(USER에 grant 없음)·아주대 아님(OTHER)·없는 계정은 거절
-    await expect(content.setSubjectOwner(PRIV, { owner_id: USER })).rejects.toMatchObject({ statusCode: 400 });
+    tables.access_grants = [{ user_id: OTHER }]; // 옛 만들기 권한 표는 보지 않는다
+    // 아주대 아님(OTHER)·없는 계정은 거절
     await expect(content.setSubjectOwner(PRIV, { owner_id: OTHER })).rejects.toMatchObject({ statusCode: 400 });
     await expect(content.setSubjectOwner(PRIV, { owner_id: SOLVE })).rejects.toMatchObject({ statusCode: 400 });
     // 다른 칸을 끼워 넣지 못한다
     await expect(content.setSubjectOwner(PRIV, { owner_id: ADMIN, published: true })).rejects.toMatchObject({ statusCode: 400 });
-    tables.access_grants.push({ user_id: USER });
     await expect(content.setSubjectOwner(PRIV, { owner_id: USER })).resolves.toMatchObject({ owner_id: USER });
     await expect(access.requireOwn(viewer, PRIV)).resolves.toMatchObject({ id: PRIV });
     await expect(access.requireOwn(admin, PRIV)).rejects.toMatchObject({ statusCode: 404 });

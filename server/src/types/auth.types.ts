@@ -1,6 +1,6 @@
 import type { ProfileRow } from "./database.types";
 
-/** canView = 관리자이거나 아주대 계정. canMake = 관리자이거나 만들기 신청이 승인됨(access_grants) — 만들기는 열람 위에만 */
+/** canView = 관리자이거나 아주대 계정. canMake = 볼 수 있는 사람 누구나(2026-12-08, 만들기 신청·승인 없앰) — 만들기는 열람 위에만 */
 export function profileResponse(row: ProfileRow, canView = false, canMake = false) {
   const admin = row.user_type === "admin";
   return {

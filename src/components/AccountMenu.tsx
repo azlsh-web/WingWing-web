@@ -1,5 +1,6 @@
 /**
- * ⚙️ 설정 안의 계정 칸: [내 이름(누르면 닉네임 바꾸기) | 로그아웃] · (만들기 권한 없으면) 🪄 만들기 신청 · (관리자) [🛠 관리자 화면] 하나.
+ * ⚙️ 설정 안의 계정 칸: [내 이름(누르면 닉네임 바꾸기) | 로그아웃] · (관리자) [🛠 관리자 화면] 하나.
+ * 🪄 만들기 신청은 없앴다 — 아주대 계정이면 누구나 만든다(2026-12-08). 관리자 버튼 옆 숫자 = 기다리는 공개 신청.
  * 🛠 개발자 모드 스위치와 칸 버튼 다섯 개는 없앴다 — 관리자 일은 관리자 화면에만, 친구 화면은 👁로 (2026-12-08).
  * 화면 모서리에는 아무것도 띄우지 않는다 — 관리자도 친구들과 같은 화면을 보고, 관리 일은 ⚙️ 안에서만.
  * ⚙️ 설정 패널은 홈·학습 화면이 같은 것(SettingsPanel)을 쓰고, 이 계정 칸은 앱 셸이 넘긴다.
@@ -8,7 +9,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import NicknameDialog from './NicknameDialog';
 import { useAuth } from '../contexts/AuthContext';
-import { accessRequestAPI } from '../services/api';
+import { adminAPI } from '../services/api';
 import { navigate } from '../utils/hashRoute';
 import './auth.css';
 
@@ -19,9 +20,10 @@ export type AdminControls = {
 };
 
 function AdminItems({ admin }: { admin: AdminControls }) {
+  // 관리자 화면 '공개 신청' 칸과 같은 키 — 한 번만 불러온다
   const pending = useQuery({
-    queryKey: ['access-requests', 'pending'],
-    queryFn: () => accessRequestAPI.listAccessRequests('pending'),
+    queryKey: ['publish-requests'],
+    queryFn: () => adminAPI.listPublishRequests(),
     refetchInterval: 60_000,
   });
   const waiting = pending.data?.length ?? 0;
@@ -32,10 +34,10 @@ function AdminItems({ admin }: { admin: AdminControls }) {
       </button>
     );
   }
-  // 기다리는 만들기 신청 수는 버튼 이름 옆에
+  // 기다리는 공개 신청 수는 버튼 이름 옆에
   return (
     <button type="button" role="menuitem" className="acct-btn" onClick={() => navigate('/admin')}>
-      <span><strong>🛠 관리자 화면{waiting > 0 && <span className="header-badge" aria-label={`만들기 신청 대기 ${waiting}건`}>{waiting}</span>}</strong><small>공개 과목 · 신고 · 사람</small></span>
+      <span><strong>🛠 관리자 화면{waiting > 0 && <span className="header-badge" aria-label={`공개 신청 대기 ${waiting}건`}>{waiting}</span>}</strong><small>공개 신청 · 공개 과목 · 신고 · 사람</small></span>
     </button>
   );
 }
@@ -55,12 +57,6 @@ export function AccountItems({ admin }: { admin?: AdminControls }) {
           <strong>로그아웃</strong>
         </button>
       </div>
-      {/* 열람은 아주대 계정이면 바로, 🪄 만들기는 신청 → 관리자 승인 (2026-11-23) */}
-      {!user.canMake && (
-        <button type="button" role="menuitem" className="acct-btn" onClick={() => navigate('/make-request')}>
-          <span><strong>🪄 만들기 신청</strong><small>내 과목을 만들고 자료로 채우기 — 관리자가 승인하면 열려요</small></span>
-        </button>
-      )}
       {admin && isAdmin() && <AdminItems admin={admin} />}
       {nicking && <NicknameDialog open required={false} onClose={() => setNicking(false)} />}
     </div>

@@ -64,7 +64,7 @@ export function oneOf<T extends string>(value: unknown, field: string, options: 
 }
 
 /** 서버가 정하는 칸 — 요청 본문에 와도 버린다 */
-const SERVER_COLUMNS = ["id", "owner_id", "subject_id", "user_id", "created_at", "created_by", "storage_path", "publish_locked", "storage_limit_mb"];
+const SERVER_COLUMNS = ["id", "owner_id", "subject_id", "user_id", "created_at", "created_by", "storage_path", "publish_locked", "publish_requested_at", "storage_limit_mb"];
 const COLUMN = /^[a-z_][a-z0-9_]{0,62}$/;
 /**
  * 콘텐츠 칸(과목 정보·시험·달력·수업 기록)은 Lead가 구조를 바꾸는 중이라 칸을 하나하나 묶지 않는다.

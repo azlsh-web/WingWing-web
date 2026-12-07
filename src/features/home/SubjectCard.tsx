@@ -1,7 +1,7 @@
 /**
  * ✎ 과목 주인 판 — 홈 카드의 ✎ · 과목 안 ⚙ '과목 관리'(내 과목만)로 뜨는 팝업, 바깥을 누르면 닫힌다 (사용자 2026-11-27 · 12-08).
  *   머리줄: 과목 이름 · 🪄 마술봉 · 과목 정보 고치기 · 순서 ‹ › · 🗑 지우기 · 할 일이 있을 때만 🎙
- *   그 아래: 공개 · 펜툴 스위치(예전엔 관리자 화면에만 있어 친구 주인은 못 켰다), 수업 시간 · D-day, 한 달 달력
+ *   그 아래: 공개 신청 · 펜툴 스위치(공개는 신청 → 관리자 승인, 2026-12-08), 수업 시간 · D-day, 한 달 달력
  *   맨 아래: 들어온 🚩 신고 · 공유 신청이 있을 때만 (QuizInbox)
  *   날짜를 누르면 판 오른쪽(폰은 달력 아래)에 그 날 하루(DayPanel)
  * 예전 홈 2열 과목 카드 · 관리 모드를 이 판 하나로 옮겼다. 할 일은 글 목록이 아니라 달력 칸 색으로만.
@@ -72,28 +72,42 @@ function MonthCalendar({ snap, now, selected, onDay, canEdit }: { snap: SubjectS
   );
 }
 
-/** 공개 · 펜툴 — 주인이 켠다. 관리자가 공개를 내린 과목(잠김)은 다시 켜지 못한다(서버도 403) */
+/** 공개 상태 — 글자 대신 '공개 신청' 앞 점 색으로 (회색 나만 · 주황 신청 중 · 초록 공개 · 빨강 관리자가 내림) */
+const PUBLISH_DOT = {
+  off: { cls: '', tip: '켜면 공개 신청 — 관리자가 승인하면 아주대 친구들이 🔍 공개 과목 담기로 담아 볼 수 있어요' },
+  wait: { cls: 'wait', tip: '공개 신청 중 — 관리자가 승인하면 공개돼요. 끄면 신청을 취소해요' },
+  on: { cls: 'on', tip: '공개됨 — 끄면 다시 나만 봐요(다시 공개하려면 다시 신청)' },
+  locked: { cls: 'locked', tip: '관리자가 공개를 내렸어요 — 다시 신청할 수 없어요. 관리자에게 물어봐 주세요' },
+} as const;
+
+/** 공개 신청 · 펜툴 — 공개는 주인이 신청하고 관리자가 승인한다(2026-12-08). 관리자가 내린 과목(잠김)은 신청 못 한다(서버도 403) */
 function OwnerSwitches({ snap }: { snap: SubjectSnapshot }) {
   const port = useData();
   const client = useQueryClient();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const s = snap.subject;
-  async function save(patch: { published?: boolean; penEnabled?: boolean }, done: string) {
+  const state = s.publishLocked ? 'locked' : s.published ? 'on' : s.publishRequestedAt ? 'wait' : 'off';
+  async function run(f: () => Promise<string>) {
     if (busy) return;
     setBusy(true);
-    try { await port.updateSubject(s.id, patch); await client.invalidateQueries(); toast(done); }
+    try { const done = await f(); await client.invalidateQueries(); toast(done); }
     catch (e) { toast((e as { userMessage?: string }).userMessage ?? '바꾸지 못했어요. 다시 시도해 주세요.', 'error'); }
     finally { setBusy(false); }
   }
   const publish = (on: boolean) => {
-    if (on && s.publishLocked) { toast('관리자가 공개를 내린 과목이에요. 관리자에게 물어봐 주세요.', 'error'); return; }
-    void save({ published: on }, on ? `${s.name}: 공개했어요` : `${s.name}: 나만 보게 바꿨어요`);
+    if (state === 'locked') { toast(PUBLISH_DOT.locked.tip, 'error'); return; }
+    if (on) void run(async () => ((await port.requestPublish(s.id, true)).published ? `${s.name}: 공개했어요` : `${s.name}: 공개 신청했어요`));
+    else if (state === 'on') void run(async () => { await port.updateSubject(s.id, { published: false }); return `${s.name}: 나만 보게 바꿨어요`; });
+    else void run(async () => { await port.requestPublish(s.id, false); return `${s.name}: 공개 신청을 취소했어요`; });
   };
+  const dot = PUBLISH_DOT[state];
   return (
     <div className="mg-switches">
-      <span className="mg-sw" title={s.publishLocked ? '관리자가 공개를 내렸어요' : '켜면 아주대 친구들이 보고 풀 수 있어요'}>공개<OnOff label="과목 공개" on={s.published === true} onChange={publish} /></span>
-      <span className="mg-sw" title="켜면 친구도 펜툴을 써요. 장을 다시 반영하면 그 장 펜 표시가 사라져요">펜툴<OnOff label="친구 펜툴" on={s.penEnabled === true} onChange={(on) => void save({ penEnabled: on }, on ? `${s.name}: 친구도 펜을 써요` : `${s.name}: 펜을 막았어요`)} /></span>
+      <span className="mg-sw" title={dot.tip}>
+        <i className={`mg-dot ${dot.cls}`} aria-hidden />공개 신청<OnOff label="공개 신청" on={state === 'on' || state === 'wait'} onChange={publish} />
+      </span>
+      <span className="mg-sw" title="켜면 친구도 펜툴을 써요. 장을 다시 반영해도 펜 표시는 이어져요">펜툴<OnOff label="친구 펜툴" on={s.penEnabled === true} onChange={(on) => void run(async () => { await port.updateSubject(s.id, { penEnabled: on }); return on ? `${s.name}: 친구도 펜을 써요` : `${s.name}: 펜을 막았어요`; })} /></span>
     </div>
   );
 }

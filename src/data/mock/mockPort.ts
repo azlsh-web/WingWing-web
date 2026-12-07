@@ -48,6 +48,7 @@ type MockDb = {
   edits?: TextEdit[]; // ✏️ 내 화면 글 (나중에 생긴 칸)
   editVersions?: (TextEditVersion & { subjectId: Id })[]; // 🕘 내 버전 (나중에 생긴 칸)
   notes?: UserNote[]; // 나중에 생긴 칸이라 예전 저장본에는 없다
+  shelf?: Id[]; // 🔍 담은 남의 공개 과목 (나중에 생긴 칸)
 };
 
 // ── 다시 반영 (DB apply_plan·mend_quizzes와 같은 규칙, 20261208100000_reapply_keep_ids)
@@ -181,9 +182,38 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
     },
 
     async listSubjects() {
-      // 1열 순서(sortOrder)가 먼저, 없으면 만든 순서
-      return [...(await db()).subjects].sort((a, b) => (a.sortOrder ?? 1e9) - (b.sortOrder ?? 1e9) || a.createdAt.localeCompare(b.createdAt));
+      // 서버와 같게: 내 과목(1열 순서 → 만든 순서) 다음에 담은 남의 공개 과목
+      const d = await db();
+      const shelf = new Set(d.shelf ?? []);
+      const order = (a: Subject, b: Subject) => (a.sortOrder ?? 1e9) - (b.sortOrder ?? 1e9) || a.createdAt.localeCompare(b.createdAt);
+      return [
+        ...d.subjects.filter((s) => s.ownerId === MOCK_USER_ID).sort(order),
+        ...d.subjects.filter((s) => s.ownerId !== MOCK_USER_ID && s.published && shelf.has(s.id)).sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+      ];
     },
+
+    async listPublicSubjects() {
+      const d = await db();
+      const shelf = new Set(d.shelf ?? []);
+      return d.subjects.filter((s) => s.ownerId !== MOCK_USER_ID && s.published)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .map((s) => ({ id: s.id, name: s.name, ownerId: s.ownerId, createdAt: s.createdAt, code: s.code, section: s.section, professor: s.professor, termYear: s.termYear, termSeason: s.termSeason, ownerName: s.ownerName ?? '익명', added: shelf.has(s.id) }));
+    },
+
+    setShelf: (subjectId, on) =>
+      write((d) => {
+        const rest = (d.shelf ?? []).filter((id) => id !== subjectId);
+        d.shelf = on ? [...rest, subjectId] : rest;
+      }),
+
+    // mock엔 관리자가 없다 — 신청 칸만 바꾼다 (승인은 서버에서만)
+    requestPublish: (id, on) =>
+      write((d) => {
+        const s = must(d.subjects.find((x) => x.id === id), '과목');
+        if (on && s.publishLocked) throw new Error('관리자가 공개를 내린 과목이에요.');
+        if (!s.published) s.publishRequestedAt = on ? now() : undefined;
+        return s;
+      }),
 
     createSubject: (input) =>
       write((d) => {
@@ -197,6 +227,9 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
     updateSubject: (id, patch) =>
       write((d) => {
         const s = must(d.subjects.find((x) => x.id === id), '과목');
+        // 서버와 같게: 공개는 신청 → 승인, 주인은 내리기만 (내리면 신청도 비운다)
+        if (patch.published === true) throw new Error('공개는 공개 신청 → 관리자 승인으로 돼요.');
+        if (patch.published === false) s.publishRequestedAt = undefined;
         Object.assign(s, patch);
         return s;
       }),

@@ -2,10 +2,10 @@
  * 앱 셸: 로그인 관문 → 홈과 과목 화면을 오간다. 소유: Lead (로그인 부분: D1, 8주차 client의 App 구성).
  * - /auth/callback → AuthCallbackHandler (AuthProvider 밖, 실습과 같음)
  * - #/login → 구글(아주대) 로그인 (#/register도 여기로)
- * - #/admin → AdminRoute(관리자) → 관리자 화면 (공개 과목 · 신고 · 사람). 🪄는 과목 주인 판에서만 (2026-12-08)
+ * - #/admin → AdminRoute(관리자) → 관리자 화면 (공개 신청 · 공개 과목 · 신고 · 사람). 🪄는 과목 주인 판에서만 (2026-12-08)
  * - #/?subject=<과목>&node=<노드> → 과목 화면을 그 노드로 (🪄 반영 뒤 바로 가기)
  * - #/make?subject=<과목> → 🪄 마술봉 v2 (과목 주인만 — 서버가 주인을 확인한다)
- * - 나머지 → ProtectedRoute(로그인) → 열람 권한이 있으면 과목, 없으면 열람 신청
+ * - 나머지 → ProtectedRoute(로그인) → 아주대 계정(또는 관리자)이면 홈 · 과목, 아니면 다시 로그인 안내
  * mock 모드(VITE_DATA_SOURCE=mock, 보드 ?db=memory)는 로그인 없이 바로 과목 화면.
  */
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -114,7 +114,8 @@ function AuthRoutes() {
       </AdminRoute>
     );
   }
-  // 🪄 만들기는 승인된 사람만(2026-11-23). 열람만 되는 친구는 ⚙️ → 🪄 만들기 신청
+  // 🪄 만들기는 아주대 계정이면 누구나(2026-12-08, 만들기 신청 · 승인 없앰). 아니면 다시 로그인 안내.
+  // 옛 #/make-request 주소는 안내 화면이 홈으로 돌려보낸다
   if (path === '/make') return <ProtectedRoute>{user?.canMake ? <MakeRoute /> : <AccessRequestPage />}</ProtectedRoute>;
   if (path === '/make-request') return <ProtectedRoute><AccessRequestPage /></ProtectedRoute>;
   return (
@@ -123,7 +124,7 @@ function AuthRoutes() {
         <>
           {user.userType === 'admin' && viewAs
             ? <AsUser who={viewAs}><Screens key={viewAs.id} canEdit={false} account admin={admin} /></AsUser>
-            // canMake = 관리자이거나 만들기 권한. 그래도 고치는 건 내 과목뿐
+            // canMake = 아주대 계정 누구나(2026-12-08). 그래도 고치는 건 내 과목뿐
             : <Screens canEdit={user.canMake} userId={user.id} prefs={prefs} onPrefs={savePrefs} account admin={admin} />}
           {!user.nickname && <NicknameDialog open required onClose={() => {}} />}
           <WhatsNew />

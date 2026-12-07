@@ -40,7 +40,7 @@ export function termOfDate(d: Date): Term {
 }
 
 /** 과목의 학기. 예전 과목(학기 없음)은 만든 날짜로 */
-export const subjectTerm = (s: Subject): Term =>
+export const subjectTerm = (s: Pick<Subject, 'termYear' | 'termSeason' | 'createdAt'>): Term =>
   s.termYear && s.termSeason ? { year: s.termYear, season: s.termSeason } : termOfDate(new Date(s.createdAt));
 
 /** 그 달의 첫 평일 */

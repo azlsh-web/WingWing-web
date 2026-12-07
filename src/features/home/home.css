@@ -64,6 +64,23 @@
   .hs-add { min-height: 48px; flex-direction: row; justify-content: flex-start; gap: var(--space-2); padding: var(--space-2); border-radius: var(--radius); }
 }
 
+/* ── ＋ 과목 추가 팝업 (AddSubject): 새 과목 만들기 + 🔍 공개 과목 담기 ── */
+.ui-modal:has(.as-panel) { width: fit-content; max-width: 94vw; }
+.as-panel { display: grid; gap: var(--space-3); width: min(440px, 86vw); }
+.as-new { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: 0; border-radius: var(--radius); background: var(--color-accent-soft); color: var(--color-text); font: inherit; cursor: pointer; }
+.as-new:hover, .as-new:focus-visible { background: var(--color-surface-2); }
+.as-search { width: 100%; padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); color: var(--color-text); font: inherit; }
+.as-list { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-1); max-height: 50vh; overflow-y: auto; }
+.as-item { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2); border-radius: var(--radius); }
+.as-item:hover { background: var(--color-surface-2); }
+.as-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.as-text strong, .as-text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.as-text small { font-size: var(--text-xs); }
+/* 담기 버튼: ＋ = 담기, ✓ 초록 = 담음 (누르면 빼기) */
+.as-toggle { flex: none; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: var(--color-surface-2); color: var(--color-text-muted); cursor: pointer; }
+.as-toggle:hover, .as-toggle:focus-visible { color: var(--color-text); }
+.as-toggle.on { background: var(--color-ok-soft); color: var(--color-ok); }
+
 /* ── ✎ 과목 관리 판 (SubjectCard) ─────────────────────────────── */
 /* 판 너비는 안에 든 것만큼: 날짜를 누르면 오른쪽에 그 날 하루가 붙는다 */
 .ui-modal:has(.mg-panel) { width: fit-content; max-width: min(780px, 94vw); }
@@ -80,6 +97,11 @@
 /* 공개 · 펜툴 스위치 — 주인 일이라 판 맨 위 (2026-12-08) */
 .mg-switches { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: 0 0 var(--space-3); }
 .mg-sw { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); }
+/* 공개 상태 점: 회색 나만 · 주황 신청 중 · 초록 공개 · 빨강 관리자가 내림 (글자 대신) */
+.mg-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--color-border-strong); }
+.mg-dot.wait { background: var(--color-warn); }
+.mg-dot.on { background: var(--color-ok); }
+.mg-dot.locked { background: var(--color-danger); }
 /* 🚩 신고 · 공유 신청 — 판 너비를 넓히지 않고 그 아래에 (width 0 + min-width 100%) */
 .mg-inbox { width: 0; min-width: 100%; margin-top: var(--space-5); padding-top: var(--space-4); border-top: 1px solid var(--color-border); }
 .mg-inbox h3 { margin: 0 0 var(--space-2); font-size: var(--text-sm); }

@@ -7,6 +7,9 @@ import { limits } from "../middleware/security.middleware";
 const router = Router();
 router.use(isAuthenticated, requireApproved);
 router.get("/", controller.list);
+router.get("/public", controller.publicList); // 🔍 공개 과목 담기 판 (지금 공개된 남의 과목 + 담았는지)
+router.put("/:id/shelf", limits.save, controller.addShelf); // 담기 · 빼기 — 내 홈에만
+router.delete("/:id/shelf", limits.save, controller.removeShelf);
 router.get("/calendars", controller.calendars); // 홈 카드 · 달력 (과목 전체는 /:id/snapshot)
 router.get("/:id/snapshot", controller.snapshot);
 router.post("/:id/signed-url", controller.signedUrl);

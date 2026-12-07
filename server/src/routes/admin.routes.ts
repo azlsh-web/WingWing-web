@@ -2,7 +2,7 @@ import { Router } from "express";
 import { isAuthenticated, requireAdmin, requireMaker } from "../middleware/auth.middleware";
 import * as controller from "../controllers/admin.controller";
 import { limits } from "../middleware/security.middleware";
-// 과목 주인의 쓰기 — 기능별 엔드포인트. 주인 = 관리자 또는 만들기 승인된 친구(🪄 v2 2026-11-15, 승인 대상을 만들기로 2026-11-23).
+// 과목 주인의 쓰기 — 기능별 엔드포인트. 주인 = 아주대 계정 누구나(2026-12-08, 만들기 신청 · 승인 없앰) 또는 관리자.
 // 서비스가 "내 과목인가"(requireOwn)를 다시 확인한다. 주소는 예전 그대로 /api/admin (화면 통로를 바꾸지 않게)
 const router = Router();
 router.use(isAuthenticated, requireMaker);
@@ -10,7 +10,13 @@ router.use(isAuthenticated, requireMaker);
 router.get("/subjects/all", requireAdmin, controller.listAllSubjects); // 🛠 누가 어떤 과목을 갖고 있나 (비공개 포함)
 router.post("/subjects", controller.createSubject);
 router.put("/subjects/order", controller.reorderSubjects);
-router.patch("/subjects/:id", controller.updateSubject); // 과목 정보 · 공개(published)
+router.patch("/subjects/:id", controller.updateSubject); // 과목 정보 · 내 과목 공개 내리기(공개 켜기는 신청)
+// 공개 신청 → 관리자 승인 (2026-12-08). 신청·취소는 주인(서비스가 확인), 목록·승인·거절은 관리자
+router.post("/subjects/:id/publish-request", limits.request, controller.requestPublish);
+router.delete("/subjects/:id/publish-request", controller.cancelPublishRequest);
+router.get("/publish-requests", requireAdmin, controller.listPublishRequests);
+router.post("/subjects/:id/publish/approve", requireAdmin, controller.approvePublish);
+router.post("/subjects/:id/publish/reject", requireAdmin, controller.rejectPublish);
 router.put("/subjects/:id/owner", requireAdmin, controller.setSubjectOwner); // 🛠 과목 주인 바꾸기 (관리자만)
 router.delete("/subjects/:id", controller.deleteSubject);
 router.get("/subjects/:id/storage", controller.getSubjectStorage); // 저장 공간 (주인·관리자, 서비스가 확인)

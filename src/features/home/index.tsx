@@ -4,7 +4,8 @@
  *   폰: 세로 목록
  *   과목을 누르면 지난번에 보던 단원부터 열린다(학습 화면이 기억). 빨간 점 = 지금 수업 중
  *   내가 만든 과목에만 작은 ✎ → 그 과목 주인 판(달력 · 🪄 · 정보 · 공개 · 펜툴 · 🚩 · 순서 · 지우기, SubjectManage)
- *   ＋ 과목 추가는 만들기 권한이 있을 때만, 줄 맨 끝(PC 오른쪽 · 폰 아래)
+ *   ＋ 과목 추가(줄 맨 끝, PC 오른쪽 · 폰 아래) → 새 과목 만들기 · 🔍 공개 과목 담기 (AddSubject).
+ *   아주대 계정이면 누구나 만든다(2026-12-08). 공개 과목은 담아야 홈에 뜬다 — 홈 = 내 과목 + 담은 과목
  * 홈에는 ⌂ · ⚙ · 계정 칸이 없다 — 설정 · 로그아웃 · 개발자 화면은 과목 안 ⚙에서.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -17,6 +18,7 @@ import { Loading, Skel, SkelLines } from '../../ui';
 import { tourSeen } from '../../ui/Tour';
 import { HOME_TOUR_KEY, HomeTour } from './HomeTour';
 import { SubjectManage } from './SubjectManage';
+import { AddSubject } from './AddSubject';
 import { useNow } from './useNow';
 import { SubjectForm } from './SubjectForm';
 import { TermForm } from './TermForm';
@@ -55,6 +57,7 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId }: HomeScre
   const subjectRows = snapshots.map((x) => x.subject);
   const ownerName = new Map(subjectRows.map((x) => [x.id, x.ownerName]));
   const [creating, setCreating] = useState(false);
+  const [adding, setAdding] = useState(false);
   const [touring, setTouring] = useState(() => !tourSeen(HOME_TOUR_KEY));
   const [manageId, setManageId] = useState<string | null>(null);
   const port = useData();
@@ -86,7 +89,7 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId }: HomeScre
   const { ref: rowRef, can: rowCan, page: rowPage } = useSideScroll([inTerm.length, canEdit]);
 
   const addButton = (cls: string) => (
-    <button className={cls} onClick={() => setCreating(true)}><Plus size={16} aria-hidden /><span>과목 추가</span></button>
+    <button className={cls} onClick={() => setAdding(true)}><Plus size={16} aria-hidden /><span>과목 추가</span></button>
   );
 
   return (
@@ -156,6 +159,8 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId }: HomeScre
       {touring && !pending && inTerm.length > 0 && <HomeTour onClose={() => setTouring(false)} canEdit={canEdit} />}
 
       {addingTerm && <TermForm terms={terms} onAdd={addTerm} onClose={() => setAddingTerm(false)} />}
+
+      {adding && <AddSubject onClose={() => setAdding(false)} onCreate={() => { setAdding(false); setCreating(true); }} />}
 
       {creating && (
         <SubjectForm defaultTerm={term} nextOrder={inTerm.length} onClose={() => setCreating(false)}
