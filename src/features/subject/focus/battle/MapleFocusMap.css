@@ -1939,6 +1939,12 @@
   .mm-concept-card-frame { padding: 12px 14px; }
   .mm-vn-box { padding: 13px 15px; }
   .mm-ov-hero { padding: 14px 16px 16px; }
+  .mm-ov-spine {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: var(--space-1);
+  }
+  .mm-ov-spine-item { flex: none; white-space: nowrap; }
   .mm-ov-head h3 { font-size: 19px; }
   .mm-ov-body { padding: 14px 14px 28px; }
   .mm-ov-phase { padding: 16px; }

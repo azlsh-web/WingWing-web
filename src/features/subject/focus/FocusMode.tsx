@@ -28,6 +28,7 @@ import {
   loadLastPlayedChapter,
   saveBattleClear,
   saveLastPlayedChapter,
+  saveLootReview,
   saveNodeStudied,
 } from './battle/storage';
 import type { BattleSessionConfig } from './battle/types';
@@ -183,6 +184,9 @@ export default function FocusMode({ snap, tree, units, urls, activeUnitId, comma
   }, [mapleChapterId, talks, activeUnitId]);
   const handleStudyNode = useCallback((nodeId: string) => {
     setBattleProgress(saveNodeStudied(nodeId));
+  }, []);
+  const handleLootReview = useCallback((lootId: string) => {
+    setBattleProgress(saveLootReview(lootId));
   }, []);
   const handleBattleVictory = useCallback((battleKey: string, maxCombo: number, lootId?: string, extraClearedKey?: string) => {
     setBattleProgress(saveBattleClear(battleKey, maxCombo, lootId, extraClearedKey));
@@ -547,6 +551,7 @@ export default function FocusMode({ snap, tree, units, urls, activeUnitId, comma
               chapters={allMapleChapters}
               onSwitchChapter={openMapleChapter}
               onStudyNode={handleStudyNode}
+              onLootReview={handleLootReview}
               onVictory={handleBattleVictory}
               onReady={handleMapReady}
               onClose={() => {

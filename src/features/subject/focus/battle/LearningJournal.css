@@ -1,0 +1,310 @@
+.learn-panel {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  text-align: left;
+  word-break: keep-all;
+  min-width: 0;
+}
+
+.learn-panel h3,
+.learn-panel h4,
+.learn-panel p,
+.learn-diagram h4,
+.learn-diagram p,
+.learn-recall p,
+.learn-hint p {
+  margin: 0;
+}
+
+.learn-panel p,
+.learn-diagram p,
+.learn-recall p,
+.learn-hint p {
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.learn-panel h3,
+.learn-journal h4 {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.learn-panel h3 svg,
+.learn-journal h4 svg {
+  flex: none;
+  align-self: center;
+  color: var(--color-warn);
+}
+
+.learn-node {
+  margin: 0 0 var(--space-3);
+}
+
+.learn-node details,
+.learn-recall,
+.learn-hint {
+  min-width: 0;
+  border-radius: var(--radius);
+  border: 1px solid var(--color-border);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface-2);
+  color: var(--color-text);
+}
+
+.learn-node summary,
+.learn-recall summary,
+.learn-hint summary,
+.learn-overview-check summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.learn-node details[open] summary,
+.learn-recall[open] summary,
+.learn-hint[open] summary,
+.learn-overview-check[open] summary {
+  margin-bottom: var(--space-3);
+}
+
+.learn-journal {
+  margin-bottom: var(--space-4);
+  background: linear-gradient(150deg, var(--color-select-soft), var(--color-surface) 58%);
+}
+
+.learn-journal-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  align-items: center;
+  gap: var(--space-5);
+}
+
+.learn-journal-hero h4 {
+  text-wrap: balance;
+  margin-bottom: var(--space-2);
+  font-size: clamp(1rem, 2.5vw, 1.45rem);
+}
+
+.learn-journal-hero img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  border-radius: var(--radius);
+}
+
+.learn-region-tabs,
+.learn-check-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.learn-region-tabs button,
+.learn-diagram-stages button,
+.learn-relations button,
+.learn-options button,
+.learn-text-button {
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius);
+  padding: var(--space-2) var(--space-3);
+  min-height: 2.75rem;
+  cursor: pointer;
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+.learn-region-tabs button[aria-pressed='true'],
+.learn-diagram-stages button[aria-pressed='true'],
+.learn-options button[aria-pressed='true'] {
+  color: var(--color-text);
+  background: var(--color-select-soft);
+  border-color: var(--color-select);
+}
+
+.learn-region-tabs button:hover,
+.learn-diagram-stages button:hover,
+.learn-relations button:hover,
+.learn-options button:hover,
+.learn-text-button:hover {
+  border-color: var(--color-select);
+}
+
+.learn-diagram {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  text-align: left;
+}
+
+.learn-diagram-stages,
+.learn-relations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.learn-diagram-stages li {
+  position: relative;
+  display: flex;
+  flex: 1 1 7rem;
+}
+
+.learn-diagram-stages li + li::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: calc(-1 * var(--space-2));
+  width: var(--space-2);
+  border-top: 1px solid var(--color-border-strong);
+}
+
+.learn-diagram-stages button {
+  width: 100%;
+  font-weight: 700;
+}
+
+.learn-diagram-explanation {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-left: var(--space-half) solid var(--color-select);
+  background: var(--color-surface-2);
+  border-radius: var(--radius);
+}
+
+.learn-relations li {
+  display: flex;
+  flex: 1 1 11rem;
+  min-width: 0;
+}
+
+.learn-relations button,
+.learn-relation-static {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  text-align: left;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.learn-relation-static {
+  padding: var(--space-2);
+}
+
+.learn-relations svg,
+.learn-text-button svg {
+  color: var(--color-select);
+  flex: none;
+}
+
+.learn-relation-kind {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: 0.8em;
+}
+
+.learn-text-button {
+  display: inline-flex;
+  justify-self: start;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.learn-check header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.learn-check header span {
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.learn-options {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.learn-options button {
+  text-align: left;
+}
+
+.learn-check-feedback p {
+  padding: var(--space-2) var(--space-3);
+  border-left: var(--space-half) solid var(--color-warn);
+  background: var(--color-surface-2);
+}
+
+.learn-check-actions:empty,
+.learn-check-feedback:empty {
+  display: none;
+}
+
+.learn-overview-check {
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  margin-bottom: var(--space-4);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.learn-chapter-handoff {
+  margin-bottom: var(--space-4);
+}
+
+.learn-recall,
+.learn-hint {
+  text-align: left;
+  word-break: keep-all;
+}
+
+.learn-hint .learn-relations {
+  margin-top: var(--space-2);
+}
+
+.learn-recall-body {
+  display: grid;
+  gap: var(--space-2);
+}
+
+@media (max-width: 640px) {
+  .learn-journal-hero {
+    grid-template-columns: 1fr;
+    gap: var(--space-3);
+  }
+
+  .learn-journal-hero img {
+    max-height: 14rem;
+  }
+
+  .learn-diagram-stages li {
+    flex-basis: 100%;
+  }
+
+  .learn-diagram-stages li + li::before {
+    top: calc(-1 * var(--space-2));
+    left: 50%;
+    height: var(--space-2);
+    width: 0;
+    border-top: 0;
+    border-left: 1px solid var(--color-border-strong);
+  }
+}

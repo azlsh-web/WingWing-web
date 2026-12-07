@@ -9,7 +9,10 @@ import { ch12 } from '../data/ch12';
 import { ch13 } from '../data/ch13';
 import { canonicalNodeId, countDistinctConcepts, resolveChapterBossBattle, resolveMobBattle, resolveNodeBattle } from './adapter';
 import { CHAPTER_BATTLE_PACKS } from './data';
+import { CHAPTER_LESSONS } from './data/chapterLearning';
 import { NODE_MAP_VISUALS } from './data/nodeProps';
+import { REGION_CHECKS } from './data/regionChecks';
+import { getLearningTarget, getNodeStudy } from './learning';
 import {
   clampMapZoom,
   computeMapZoomBounds,
@@ -68,6 +71,58 @@ function chapterToUnitInputs(data: ChapterData): UnitInput[] {
     })),
   );
 }
+
+describe('탐험 맵의 순차 학습과 개념 연결', () => {
+  it.each(ALL_CHAPTERS)('$num장의 게시판·구역·전리품·힌트가 실제 개념에 연결된다', ({ num, data, expectedNodes }) => {
+    const world = buildTopDownWorld(num, data.title, chapterToUnitInputs(data));
+    const lesson = CHAPTER_LESSONS[num]!;
+    const pack = CHAPTER_BATTLE_PACKS[String(num)]!;
+    expect(world.boards).toHaveLength(expectedNodes);
+    expect(getNodeStudy(world, lesson.caseNodeId)?.why).toBeTruthy();
+    expect(Object.keys(lesson.regions).sort()).toEqual(world.regions.map((region) => region.id).sort());
+
+    for (const board of world.boards) {
+      const study = getNodeStudy(world, board.nodeId);
+      expect(study?.why, board.nodeId).toBeTruthy();
+      expect(study?.region, board.regionId).toBe(lesson.regions[board.regionId]);
+      expect(pack.nodeBosses[board.nodeId]?.loot.id).toBeTruthy();
+    }
+
+    for (const [regionId, region] of Object.entries(lesson.regions)) {
+      const anchor = region.stages.at(-1)!;
+      const check = REGION_CHECKS[anchor.nodeId];
+      expect(region.stages.length).toBeGreaterThan(1);
+      for (const stage of region.stages) {
+        expect(world.boards.find((board) => board.nodeId === stage.nodeId)?.regionId, stage.nodeId).toBe(regionId);
+      }
+      expect(check?.nodeIds).toContain(anchor.nodeId);
+      expect(check?.hint).toBeTruthy();
+      for (const id of check?.nodeIds ?? []) expect(getNodeStudy(world, id)?.why, id).toBeTruthy();
+    }
+
+    for (const check of lesson.checks) {
+      expect(check.options[check.answer]).toBeTruthy();
+      expect(check.nodeIds.length).toBeGreaterThan(1);
+      for (const id of check.nodeIds) expect(getNodeStudy(world, id)?.why, id).toBeTruthy();
+    }
+  });
+
+  it('읽기와 이해 확인을 마쳐야 다음 게시판을 추천하고, 길목 격파는 독립적으로 기록한다', () => {
+    const world = buildTopDownWorld(7, ch7.title, chapterToUnitInputs(ch7));
+    const [first, second] = world.boards.filter((board) => !board.node.out);
+    const studied = new Set<string>();
+    const cleared = new Set([`mob:${first!.nodeId}:0`]);
+    const main = () => getLearningTarget(world, studied, cleared, () => true);
+    expect(main()).toEqual({ nodeId: first!.nodeId, mode: 'read' });
+    studied.add(first!.nodeId);
+    expect(main()).toEqual({ nodeId: first!.nodeId, mode: 'practice' });
+    cleared.add(`node:${first!.nodeId}`);
+    expect(main()).toEqual({ nodeId: second!.nodeId, mode: 'read' });
+    const ids = world.boards.filter((board) => !board.node.out).map((board) => board.nodeId);
+    expect(getLearningTarget(world, new Set(ids), new Set(ids.map((id) => `node:${id}`)), () => true))
+      .toEqual({ nodeId: FINAL_NODE_ID, mode: 'boss' });
+  });
+});
 
 describe('전 챕터(7·8·9·12·13장) 다문항 OX 풀 · 길목 복수 몹 · 말투 통일 무결성', () => {
   for (const { num, data, expectedNodes, expectedConcepts } of ALL_CHAPTERS) {

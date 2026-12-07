@@ -6,7 +6,7 @@ const { blue, purple, yellow, green, red, background } = focusPalette;
 export const ch9 = buildChapter(ch9Sources, {
   chapter: 9,
   title: '생물다양성: 원핵생물과 진핵생물',
-  chapterIntro: '자, 딴생각 오프! 9장은 **분자 → 세포 → 세균 → 식물 → 균류 → 동물**. 무리마다 **결정적 특징 하나**씩. 지금부터 빠바박 간다!',
+  chapterIntro: '생명의 재료가 어떻게 세포를 이뤘을까? 세포 생물은 **세균·고세균·진핵생물**의 세 영역으로 나뉘고, 진핵생물 안에서 식물·균류·동물이 여러 가지로 갈라져. 어떤 특징을 공유하고 어디서 달라졌는지 지도를 따라가자!',
   chapterOutro: '오케이, 컷! 무리 이름 나오면 **특징 하나**가 바로 튀어나와야 돼. 다음 장으로 바로 넘어가자!',
   sections: [
     ['9.1 생명의 기원', [

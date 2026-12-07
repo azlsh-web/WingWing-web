@@ -982,7 +982,7 @@ const REGION_BRIDGE_LINES: Record<string, { greeting: string; pathHint: string }
     pathHint: '원시 지구 유기분자부터 세포 탄생, 산소 광합성, 진핵세포 기원 순서로 가보자!',
   },
   'ch9-r2': {
-    greeting: '세포가 탄생했지? 이제 원핵생물의 세 영역과 비세포 바이러스를 구분할 차례야.',
+    greeting: '세포가 탄생했지? 이제 세균·고세균·진핵생물의 세 영역과 비세포 바이러스를 구분할 차례야.',
     pathHint: '영양 2×2 표와 진정세균·고세균, 그리고 영역 밖 바이러스까지 차근차근 확인해!',
   },
   'ch9-r3': {

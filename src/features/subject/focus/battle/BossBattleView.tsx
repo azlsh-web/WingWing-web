@@ -9,6 +9,10 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties
 import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, Gift, Lightbulb, RotateCcw, Shield, Zap } from 'lucide-react';
 import { AmoebaSprite } from './AmoebaSprite';
 import { playHintSfx, playHitSfx, playVictorySfx, playWrongSfx } from './battleSfx';
+import { CHAPTER_LESSONS } from './data/chapterLearning';
+import { REGION_CHECKS } from './data/regionChecks';
+import { ConnectionRound, StudyRelations } from './LearningJournal';
+import type { NodeStudy } from './learning';
 import type { BiomeMotif } from './mapLayout';
 import { EncounterBackdrop } from './SceneBackdrop';
 import { LANE_ZONES, MAX_POS_X, MIN_POS_X, laneCenter, laneIndexAt, posToZone } from './oxLanes';
@@ -27,18 +31,27 @@ function zoneTone(zone: ConfidenceZone): 'o' | 'x' | 'mid' {
 
 export function BossBattleView({
   config,
-  chapterNumber = 7,
+  chapterNumber: requestedChapter,
   motif,
   onVictory,
   onClose,
+  getStudy,
 }: {
   config: BattleSessionConfig;
   chapterNumber?: number;
   motif?: BiomeMotif;
   onVictory: (battleKey: string, maxCombo: number, lootId: string) => void;
   onClose: () => void;
+  getStudy?: (nodeId: string) => NodeStudy | undefined;
 }) {
   const { state, answerOx, next, restart } = useBattleEngine(config);
+  const [connectionsComplete, setConnectionsComplete] = useState(false);
+  const chapterFromKey = Number(config.battleKey.match(/^(?:chapter:|node:(?:ch)?)(\d+)/)?.[1]);
+  const chapterNumber = requestedChapter ?? (chapterFromKey || 7);
+  const lesson = CHAPTER_LESSONS[chapterNumber];
+  const nodeCheck = config.battleKey.startsWith('node:') ? REGION_CHECKS[config.battleKey.slice(5)] : undefined;
+  const checks = config.kind === 'chapter-boss' ? lesson?.checks : nodeCheck && [nodeCheck];
+  const isConnectionRound = state.stage === 'victory' && Boolean(checks?.length) && !connectionsComplete;
   const posRef = useRef(50);
   const targetXRef = useRef<number | null>(null);
   const keysRef = useRef({ left: false, right: false });
@@ -46,6 +59,7 @@ export function BossBattleView({
   const currentItem = state.queue[0];
   const currentQ = currentItem?.question;
   const feedback = state.stage === 'feedback' ? state.feedback : null;
+  const feedbackStudy = feedback && getStudy?.(feedback.question.nodeId);
   const roundKey = `${state.stage}:${currentQ?.id ?? ''}:${state.totalAttempts}`;
   const [posState, setPosState] = useState({ roundKey, x: 50 });
   // 해설 단계에서는 고른 레인 위에 아메바를 그대로 세워 둔다
@@ -132,13 +146,13 @@ export function BossBattleView({
   }, [state.stage, state.feedback, state.totalAttempts]);
 
   useEffect(() => {
-    if (state.stage === 'victory' && !reportedVictoryRef.current) {
+    if (state.stage === 'victory' && !isConnectionRound && !reportedVictoryRef.current) {
       reportedVictoryRef.current = true;
       playVictorySfx();
       onVictory(config.battleKey, state.maxCombo, config.loot.id);
     }
     if (state.stage === 'question') reportedVictoryRef.current = false;
-  }, [state.stage, state.maxCombo, config.battleKey, config.loot.id, onVictory]);
+  }, [state.stage, state.maxCombo, isConnectionRound, config.battleKey, config.loot.id, onVictory]);
 
   // 60fps 아메바 이동 루프 (키보드·양옆 화살표·레인 클릭 목표 지점 부드럽게 이동)
   useEffect(() => {
@@ -190,6 +204,7 @@ export function BossBattleView({
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === 'Escape') { e.preventDefault(); onClose(); return; }
       if (e.target instanceof Element && e.target.closest('.fb-exit-btn')) return;
+      if (isConnectionRound) return;
       if (state.stage === 'victory') {
         if (e.target instanceof Element && e.target.closest('button')) return;
         if (isSpaceKey(e) || e.key === 'Enter') {
@@ -200,6 +215,7 @@ export function BossBattleView({
         return;
       }
       if (state.stage === 'feedback') {
+        if (e.target instanceof Element && e.target.closest('.learn-hint summary')) return;
         if (isSpaceKey(e) || e.key === 'Enter') {
           e.preventDefault();
           if (e.repeat) return;
@@ -228,7 +244,7 @@ export function BossBattleView({
       window.removeEventListener('keydown', down);
       window.removeEventListener('keyup', up);
     };
-  }, [state.stage, answerOx, next, onClose]);
+  }, [state.stage, isConnectionRound, answerOx, next, onClose]);
 
   // 바닥 클릭 = 거기로 이동만 한다 (바로 공격 X)
   const handleGroundPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -310,7 +326,7 @@ export function BossBattleView({
 
       <div className="fb-scene-shell">
         <header className="fb-hud">
-          {state.stage === 'victory' ? (
+          {state.stage === 'victory' && !isConnectionRound ? (
             <span className="fb-hud-spacer" aria-hidden />
           ) : (
             <button type="button" className="fb-exit-btn" onClick={onClose}>
@@ -327,7 +343,7 @@ export function BossBattleView({
         </header>
 
         {/* 통합 게임 아레나: 보스 말풍선(문제 출제) + 보스 무대 + 타격 VFX + 원근 5레인 OX 바닥 */}
-        <section className={`fb-game-window${fever ? ' is-fever-border' : ''}`}>
+        <section className={`fb-game-window${fever ? ' is-fever-border' : ''}${isConnectionRound ? ' is-connection-round' : ''}`}>
           {/* 고른 순간 화면 전체에 번지는 결과 색 플래시 + 가장자리 비네트 */}
           {resultTone && (
             <>
@@ -634,9 +650,22 @@ export function BossBattleView({
                     </span>
 
                     <div className="fb-explain-main">
-                      <p className="fb-explain-body">
-                        {isDodge ? feedback.bossLine : feedback.question.explanation}
-                      </p>
+                      <div className="fb-explain-copy">
+                        <p className="fb-explain-body">
+                          {isDodge ? feedback.bossLine : feedback.question.explanation}
+                        </p>
+                        {(feedbackStudy || (isDodge && lesson && config.kind === 'chapter-boss')) && (
+                          <details className="learn-hint">
+                            <summary>{isDodge ? '관련 개념의 원리 보기' : '이 개념이 어디에 이어질까?'}</summary>
+                            {feedbackStudy ? (
+                              <>
+                                <p><strong>{feedbackStudy.title}</strong> · {feedbackStudy.why}</p>
+                                <StudyRelations relations={feedbackStudy.relations} />
+                              </>
+                            ) : <p>{lesson?.question} 각 선택지가 어느 구역의 원리를 쓰는지 먼저 떠올려 보자.</p>}
+                          </details>
+                        )}
+                      </div>
                       <button type="button" className="fb-primary-btn fb-explain-next" onClick={next}>
                         {isDodge ? '문제로 돌아가기' : state.queue.length === 0 ? '결과 보기' : '다음 문제'} <kbd className="fb-kbd">Space</kbd> <ArrowRight size={15} aria-hidden />
                       </button>
@@ -647,7 +676,13 @@ export function BossBattleView({
             )}
 
             {/* 승리: 전리품 드롭 + 오답 요약 + 다음 동작 */}
-            {state.stage === 'victory' && (
+            {isConnectionRound && checks && (
+              <div className="fb-victory-dock">
+                <ConnectionRound checks={checks} getStudy={getStudy} onComplete={() => setConnectionsComplete(true)} />
+              </div>
+            )}
+
+            {state.stage === 'victory' && !isConnectionRound && (
               <div className="fb-victory-dock">
                 <div className="fb-loot-drop">
                   <div className="fb-loot-badge"><Gift size={15} aria-hidden /> 도감에 전리품 획득</div>
@@ -670,7 +705,7 @@ export function BossBattleView({
                 )}
 
                 <div className="fb-vn-controls">
-                  <button type="button" className="fb-ghost-btn" onClick={restart}>
+                  <button type="button" className="fb-ghost-btn" onClick={() => { setConnectionsComplete(false); restart(); }}>
                     <RotateCcw size={14} aria-hidden /> 다른 문제로 다시 도전
                   </button>
                   <button type="button" className="fb-primary-btn" onClick={onClose}>
