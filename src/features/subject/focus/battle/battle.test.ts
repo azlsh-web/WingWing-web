@@ -38,7 +38,7 @@ import {
 } from './storage';
 import { buildDetailedStepExplanation, buildMobReminder, buildSignSummary, getConceptStepMetas } from './studyHelpers';
 import { LANE_ZONES, MAX_POS_X, MIN_POS_X, laneCenter, posToZone } from './oxLanes';
-import { SEGMENT_HP, SOFT_HIT_DAMAGE, advanceAfterFeedback, createInitialBattleState, submitOxAnswer } from './useBattleEngine';
+import { SEGMENT_HP, SOFT_HIT_DAMAGE, advanceAfterFeedback, createInitialBattleState, segmentHps, submitOxAnswer } from './useBattleEngine';
 import type { BattleQuestion, BattleSessionConfig } from './types';
 
 const ALL_CHAPTERS: { num: number; data: ChapterData; expectedNodes: number; expectedConcepts: number }[] = [
@@ -485,6 +485,27 @@ describe('questionPicker 순환·셔플 출제 & useBattleEngine 상태 머신',
     expect(s.bossHp).toBe(0);
     s = advanceAfterFeedback(s);
     expect(s.stage).toBe('victory');
+  });
+
+  it('체력바는 칸(개념)마다 따로 깎이고, 다시 출제돼도 같은 칸을 쓴다', () => {
+    let s = createInitialBattleState({ ...sampleConfig, questions: pool, roundSize: 2 }, { rng: () => 0.25 });
+    expect(segmentHps(s)).toEqual([SEGMENT_HP, SEGMENT_HP]);
+
+    // 0번 칸을 그냥 정답 → 0번 칸만 1 깎이고 뒤로 재출제돼도 칸 번호 유지
+    const first = s.queue[0]!;
+    s = submitOxAnswer(s, first.question.answer ? 1 : -1, () => 0);
+    expect(s.feedback?.slot).toBe(first.slot);
+    expect(segmentHps(s)[first.slot]).toBe(SEGMENT_HP - 1);
+    expect(segmentHps(s)[1 - first.slot]).toBe(SEGMENT_HP);
+    expect(s.queue[1]!.slot).toBe(first.slot);
+    s = advanceAfterFeedback(s);
+
+    // 다른 칸을 크리티컬 → 그 칸만 0, 1/3 깎인 칸은 그대로
+    const second = s.queue[0]!;
+    s = submitOxAnswer(s, second.question.answer ? 2 : -2, () => 0);
+    expect(s.feedback?.slot).toBe(second.slot);
+    expect(segmentHps(s)[second.slot]).toBe(0);
+    expect(segmentHps(s)[first.slot]).toBe(SEGMENT_HP - 1);
   });
 
   it('바닥 5레인은 왼쪽부터 O⚡·O·힌트·X·X⚡이다', () => {

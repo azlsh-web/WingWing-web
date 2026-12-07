@@ -518,11 +518,12 @@
   position: relative;
   width: 100%;
   height: 14px;
-  border: 1.5px solid rgb(15 23 42 / 0.9);
+  display: flex;
+  gap: 2px;
+  padding: 1.5px;
   border-radius: var(--space-half);
-  background: var(--chitak-bg);
+  background: rgb(15 23 42 / 0.95);
   box-shadow: 0 0 0 1px rgb(255 255 255 / 0.16), 0 4px 12px rgb(0 0 0 / 0.5);
-  overflow: hidden;
   transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
 }
 .fb-overhead-hp.is-crit-preview {
@@ -558,27 +559,48 @@
   50% { transform: translateX(5px); }
   75% { transform: translateX(-3px); }
 }
-.fb-overhead-hp-trail,
-.fb-overhead-hp-fill,
-.fb-overhead-hp-preview,
-.fb-overhead-hp-minor,
-.fb-overhead-hp-ticks {
+/* 칸 하나 = 개념 하나. 각 칸은 자기 체력만 깎인다 */
+.fb-hp-seg {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  border-radius: 2px;
+  background: var(--chitak-bg);
+}
+.fb-hp-seg-trail,
+.fb-hp-seg-fill,
+.fb-hp-seg-preview {
   position: absolute;
   inset: 0 auto 0 0;
+  border-radius: 2px;
 }
-.fb-overhead-hp-trail {
+.fb-hp-seg-trail {
   background: #fff7ed;
   transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.fb-overhead-hp-fill {
+.fb-hp-seg-fill {
   background: linear-gradient(#fb7185, #e11d48 55%, #9f1239);
   transition: width 0.08s linear;
 }
-.fb-overhead-hp-preview {
+/* 옅은 선 = 1/3칸 (그냥 정답 1번) */
+.fb-overhead-hp.has-minor .fb-hp-seg::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 45% 0;
+  pointer-events: none;
+  background: linear-gradient(to right, transparent calc(100% - 1px), rgb(15 23 42 / 0.5) 0)
+    left top / calc(100% / 3) 100% repeat-x;
+}
+/* 지금 문제가 걸린 칸: 흰 테두리로 어느 칸이 깎일지 보여 준다 */
+.fb-hp-seg.is-current {
+  box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.85), 0 0 8px rgb(255 255 255 / 0.4);
+  z-index: 1;
+}
+.fb-hp-seg-preview {
   background: rgb(255 255 255 / 0.85);
   animation: fb-hp-preview-pulse 0.7s ease-in-out infinite;
 }
-.fb-overhead-hp-preview.is-crit {
+.fb-hp-seg-preview.is-crit {
   background: #fde047;
   box-shadow: 0 0 10px #facc15;
 }
@@ -586,23 +608,13 @@
   0%, 100% { opacity: 0.35; }
   50% { opacity: 1; }
 }
-/* 옅은 선 = 1/3칸 (그냥 정답 1번), 굵은 선 = 개념 한 칸 — 롤 체력바처럼 */
-.fb-overhead-hp-minor {
-  right: 0;
-  background: linear-gradient(to right, transparent calc(100% - 1px), rgb(15 23 42 / 0.45) 0)
-    left top / calc(100% / var(--fb-hp-minor)) 55% repeat-x;
-}
-.fb-overhead-hp-ticks {
-  right: 0;
-  background: linear-gradient(to right, transparent calc(100% - 2px), rgb(15 23 42 / 0.95) 0)
-    left top / calc(100% / var(--fb-hp-segments)) 100% repeat-x;
-}
 
 /* 깎인 조각: 체력바에서 튕겨 나가 떨어진다 */
 .fb-hp-chunk {
   position: absolute;
   top: 0;
-  height: 14px;
+  bottom: 0;
+  z-index: 2;
   pointer-events: none;
   background: #fff;
   border-radius: 2px;
@@ -640,8 +652,8 @@
   100% { opacity: 0; transform: translate(-50%, -50%) rotate(calc(var(--shard-i) * 60deg + 120deg)) translateX(46px) translateY(18px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .fb-overhead-hp-trail { transition: none; }
-  .fb-overhead-hp-preview { animation: none; opacity: 0.72; }
+  .fb-hp-seg-trail { transition: none; }
+  .fb-hp-seg-preview { animation: none; opacity: 0.72; }
 }
 
 .fb-boss-sprite {
