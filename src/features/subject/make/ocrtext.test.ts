@@ -38,21 +38,39 @@ describe('글자 인식 쪽 글 (ocrtext)', () => {
     const pg = pageFromOcr(7, lines, 2000, 2400);
     expect(pg.low).toEqual([[0, 5, "Na'"], [0, 13, '시냄스'], [1, 0, '니코틴(0100806)도'], [1, 20, 'Hefol=Be']]);
     expect(pg.noise).toEqual([2]);
-    const items = pageFixes('교재', 'm', pg);
-    expect(items.map((x) => x.id)).toEqual(['교재-7-1', '교재-7-2', '교재-7-3', '교재-7-4', '교재-7-5']);
-    expect(items[1]).toMatchObject({ kind: 'word', text: '시냄스', before: "전위는 Na' 이온과 ", after: '' });
-    expect(items[4]).toMatchObject({ kind: 'line', text: 'Ee i iid' });
+    // 줄 0·1은 의심 낱말이 둘씩, 줄 2는 잡음 → 붙어 있는 세 줄이 한 칸
+    expect(pageFixes('교재', 'm', pg)).toMatchObject([{ id: '교재-7-1', kind: 'line', text: "막전위는 Na' 이온과 시냄스\n니코틴(0100806)도 아세틸콜린 Hefol=Be 먹거나 같은\nEe i iid" }]);
   });
 
-  it('받은 교정을 넣는다: 낱말은 그 자리만, 잡음 줄은 빈 값이면 지우고, 남은 칸의 줄 번호를 맞춘다', () => {
-    const pg = { page: 7, text: "가 Na' 나\n그림 잡음 xx\n시냄스 다\n라 Cat 마", ocr: 'full' as const, low: [[0, 2, "Na'"], [2, 0, '시냄스'], [3, 2, 'Cat']] as [number, number, string][], noise: [1] };
-    const { page, applied } = applyFixes('교재', pg, { '교재-7-1': 'Na⁺', '교재-7-2': '시냅스', '교재-7-4': '', '교재-9-1': '엉뚱한 쪽' });
-    expect(applied).toBe(3);
-    expect(page.text).toBe('가 Na⁺ 나\n시냅스 다\n라 Cat 마');
-    expect(page.low).toEqual([[2, 2, 'Cat']]);
+  /** 교정 칸 묶기를 보는 쪽: 낱말 하나 줄 · 보통 줄 · 의심 둘 줄 + 잡음 줄 · 보통 줄 · 기호만 의심인 줄 */
+  const page7 = () => ({
+    page: 7, ocr: 'full' as const,
+    text: "가 시냄스 나\n평범한 줄\nNa' 와 Cl'\nEe i iid\n보통 줄\n| 기호",
+    low: [[0, 2, '시냄스'], [2, 0, "Na'"], [2, 7, "Cl'"], [5, 0, '|']] as [number, number, string][],
+    noise: [3],
+  });
+
+  it('교정 칸: 낱말 하나 줄은 낱말 칸, 의심 둘 이상 줄·잡음 줄은 붙은 것끼리 줄 칸, 기호만 있는 낱말은 묻지 않는다', () => {
+    const items = pageFixes('교재', 'm', page7());
+    expect(items.map((x) => [x.id, x.kind, x.text])).toEqual([['교재-7-1', 'word', '시냄스'], ['교재-7-2', 'line', "Na' 와 Cl'\nEe i iid"]]);
+    expect(items[0]).toMatchObject({ before: '가 ', after: ' 나' });
+  });
+
+  it('받은 교정을 넣는다: 낱말은 그 자리만, 줄 칸은 고친 줄로 바꾸고 남은 칸의 줄 번호를 맞춘다', () => {
+    const { page, applied } = applyFixes('교재', page7(), { '교재-7-1': '시냅스', '교재-7-2': 'Na⁺ 와 Cl⁻', '교재-9-1': '엉뚱한 쪽' });
+    expect(applied).toBe(2);
+    expect(page.text).toBe('가 시냅스 나\n평범한 줄\nNa⁺ 와 Cl⁻\n보통 줄\n| 기호');
+    expect(page.low).toEqual([[4, 0, '|']]);
     expect(page.noise).toBeUndefined();
-    // 남은 칸은 다음 목록에 그대로 (번호는 새로 매긴다)
-    expect(pageFixes('교재', 'm', page).map((x) => [x.id, x.text])).toEqual([['교재-7-1', 'Cat']]);
+    expect(pageFixes('교재', 'm', page)).toEqual([]);
+  });
+
+  it('줄 칸을 빈 값으로 받으면 그 줄들을 지우고, 안 고친 칸은 다음 목록에 남는다', () => {
+    const { page, applied } = applyFixes('교재', page7(), { '교재-7-2': '' });
+    expect(applied).toBe(1);
+    expect(page.text).toBe('가 시냄스 나\n평범한 줄\n보통 줄\n| 기호');
+    expect(page.low).toEqual([[0, 2, '시냄스'], [3, 0, '|']]);
+    expect(pageFixes('교재', 'm', page).map((x) => [x.id, x.text])).toEqual([['교재-7-1', '시냄스']]);
   });
 
   it('쪽 글이 그새 바뀌어 자리가 안 맞는 칸은 고치지 않는다', () => {

@@ -53,7 +53,8 @@ export function fixGuide(c: string, items: FixItem[], p: Processed, pagePdf: Pdf
   const sections = [...byPage].map(([k, xs]) => {
     const pm = p.materials[xs[0]!.materialId];
     const n = pdfN.get(k);
-    const rows = xs.map((x) => (x.kind === 'line' ? `- \`${x.id}\` 줄 ⟦${x.text}⟧` : `- \`${x.id}\` …${x.before}⟦${x.text}⟧${x.after}…`));
+    // 줄 칸은 여러 줄일 수 있다 — 한 줄에 ⏎로 이어 보인다 (목록 한 칸 = 한 줄)
+    const rows = xs.map((x) => (x.kind === 'line' ? `- \`${x.id}\` 줄${x.text.includes('\n') ? ` ${x.text.split('\n').length}개` : ''} ⟦${x.text.split('\n').join(' ⏎ ')}⟧` : `- \`${x.id}\` …${x.before}⟦${x.text}⟧${x.after}…`));
     return `## ${pm?.short ?? ''} ${xs[0]!.pdfPage - (pm?.pageOffset ?? 0)}${n ? ` (${PAGE_PDF_LABEL} ${n}쪽)` : ''}\n\n${rows.join('\n')}\n`;
   });
   return `# ${c} 교정 목록 — 글자 인식이 확신하지 못한 곳 ${items.length}곳
@@ -62,7 +63,7 @@ export function fixGuide(c: string, items: FixItem[], p: Processed, pagePdf: Pdf
 
 - 결과: \`${c}/교정.json\` 하나 — \`{"번호": "고친 글", …}\`. 인식이 맞았으면 그 번호는 적지 않는다. 고칠 곳이 없으면 \`{}\`.
 - 낱말(⟦ ⟧ 안): 고친 낱말만 적는다. 앞뒤 글은 자리 찾기용이라 바꾸지 않는다. 위첨자·기호는 그대로 쓴다(Na⁺ · Ca²⁺ · Cl⁻ · µm).
-- 줄(그림 속 잡음): 그림 안 글자·쪽 장식이면 \`""\`(지움), 본문 글이면 고친 줄 전체.
+- 줄(의심 낱말이 여럿인 줄·그림 속 잡음, ⏎ = 줄 바꿈): 그 쪽의 그 자리를 보고 바른 글로 줄 전체를 다시 적는다(여러 줄이면 \`\\n\`으로 나눈다). 그림 안 글자·쪽 장식이면 \`""\`(지움). 맞는 글이면 번호를 적지 않는다.
 - 만들기(개념·설명·문제)를 할 때도 ⟦ ⟧ 곳은 ${PAGE_PDF_LABEL}로 확인한 글로 쓴다.
 - 다 못 하면 고친 데까지만 적는다 — 남은 번호는 다음에 다시 묻는다.
 
