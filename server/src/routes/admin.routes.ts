@@ -46,6 +46,7 @@ router.get("/users/:userId/subjects/:subjectId/edits", requireAdmin, controller.
 router.get("/subjects/:id/workbench", controller.getWorkbench); // 🪄 만들기 작업대
 router.put("/subjects/:id/workbench", controller.saveWorkbench);
 router.post("/subjects/:id/apply", controller.applyPlan);
+router.post("/subjects/:id/kept", controller.keptOnReapply); // 다시 반영 미리보기: 기록이 달려 남을 블록·단원
 router.get("/subjects/:id/apply-jobs", controller.listApplyJobs);
 router.post("/apply-jobs/:id/undo", controller.undoApplyJob);
 

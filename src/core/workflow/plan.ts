@@ -1,6 +1,6 @@
 /**
  * 검사를 통과한 결과 → ApplyPlan (apply_plan DB 함수가 한 트랜잭션으로 넣는다).
- * 장 하나 = 반영 하나. 다시 만들 때는 앞 반영을 되돌리고 새로 넣는다(docs/WORKFLOW.md).
+ * 장 하나 = 반영 하나. 처음 반영할 때만 쓴다 — 이미 있는 장은 merge.ts(buildMergePlan)로 id를 지키며 겹친다.
  */
 import type { AIApplyJob, ApplyPlan, BlockRevision, ContentBlock, Id, IsoDateTime, Quiz, TreeNodeRow } from '../../types/schema';
 import { PROTOCOL } from '../../types/schema';
@@ -58,7 +58,7 @@ export function buildPlan(r: WfParsed, ctx: WfPlanContext): WfPlan {
       keyToBlockId[item.key] = blockId;
       keyToUnitId[item.key] = id;
       const revId = addRevision(blockId, item.markdown, 'skeleton', item.sources);
-      blocks.push({ id: blockId, nodeId: id, kind: 'concept', position: itemPos[i]!, currentRevisionId: revId, ...(item.group ? { note: { group: item.group } } : {}) });
+      blocks.push({ id: blockId, nodeId: id, kind: 'concept', position: itemPos[i]!, currentRevisionId: revId, itemKey: item.key, ...(item.group ? { note: { group: item.group } } : {}) });
     });
     const childPos = positionsBetween(null, null, h.children.length);
     h.children.forEach((c, i) => addNode(c, id, childPos[i]!));
@@ -133,6 +133,7 @@ export function buildPlan(r: WfParsed, ctx: WfPlanContext): WfPlan {
       revisions: revisions.map((v) => v.id),
       quizzes: quizzes.map((q) => q.id),
       assets: [],
+      keys: keyToBlockId,
     },
     appliedAt: ctx.now,
   };

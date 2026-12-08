@@ -286,9 +286,14 @@ export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => U
         applied_material_ids: plan.appliedMaterialIds ?? [],
         applied_lecture_ids: plan.appliedLectureIds ?? [],
         material_progress: plan.materialProgress ?? [],
+        node_updates: (plan.nodeUpdates ?? []).map(toRow),
+        block_updates: (plan.blockUpdates ?? []).map((u) => ({ ...toRow(u), item_key: u.itemKey ?? null, note: u.note ?? null })),
+        remove_block_ids: plan.removeBlockIds ?? [],
+        remove_node_ids: plan.removeNodeIds ?? [],
       };
       return fromRow<AIApplyJob>(await A.applyPlan(plan.job.subjectId, p));
     },
+    keptOnReapply: (subjectId, blockIds, nodeIds) => A.keptOnReapply(subjectId, { blockIds, nodeIds }),
     undoApplyJob: (jobId) => A.undoApplyJob(jobId), // 그림 파일은 서버가 지운다
     getWorkbench: (subjectId) => A.getWorkbench(subjectId),
     saveWorkbench: (subjectId, data, base) => A.saveWorkbench(subjectId, { data, base }),

@@ -14,6 +14,7 @@ import { Button, Loading, Skel, SkelLines, TreeCheck } from '../../../ui';
 import { downloadBlob, makeZip, readZipEntries } from '../magic/zip';
 import { useUploads } from '../magic/uploads';
 import { applyMake, applyRead } from './apply3';
+import { reapplyImpact } from './apply';
 import { useIntake } from './intake';
 import type { Bin } from './judge';
 import { MagicView, type ChangedRow, type ChapterRow, type LectureRow, type NextAction, type SourceFile, type Stage, type TaskView } from './MagicView';
@@ -53,7 +54,7 @@ export function MakePage({ subjectId, onBack, onOpenSubject }: { subjectId: Id; 
 /** 넣은 결과 zip을 검사한 것 — [반영]을 누를 때까지 화면에만 둔다 */
 type Got =
   | { kind: '가공'; check: ReadCheck; images: Record<string, Blob> }
-  | { kind: '만들기'; check: MakeCheck };
+  | { kind: '만들기'; check: MakeCheck; impact?: Record<string, string> }; // impact = 이미 있는 장에 겹칠 때 빠지는 것 (장 → 한 줄)
 
 const BIN_OF: Record<Material['kind'], Bin> = { textbook: 'textbook', slides: 'slides', 'past-exam': 'past-exam', other: 'other' };
 /** 만들 새 장이 이보다 많으면 이번 zip에 담을 장을 묻는다 (한 번에 너무 많으면 AI 결과가 흐려진다) */
@@ -194,6 +195,15 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
       const madeConcepts = Object.fromEntries(t.made.map((c) => [c, wb.results[c]?.['개념.md'] ?? wb.results[c]?.['뼈대.md'] ?? '']));
       const check = checkMake({ run: sent.n, chapters: t.chapters, lectures: t.lectures, processed: proc, madeConcepts, texts, parts: t.parts, existing: wb.results, subject: subject.name });
       setGot({ kind: '만들기', check });
+      // 이미 있는 장: 반영 전에 빠지는 항목·숨길 문제를 알린다 (기록 달린 항목은 DB가 남긴다)
+      const impact: Record<string, string> = {};
+      const jobs = await port.listApplyJobs(subject.id);
+      for (const r of check.chapters) {
+        if (!r.parsed || r.missing.length || r.report?.errors.length) continue;
+        try { impact[r.chapter] = await reapplyImpact(port, snap, wbp, { chapter: r.chapter, parsed: r.parsed, ...(r.parts ? { parts: r.parts } : {}) }, jobs); }
+        catch (e) { impact[r.chapter] = `반영할 수 없어요: ${(e as Error).message}`; }
+      }
+      if (Object.values(impact).some(Boolean)) setGot({ kind: '만들기', check, impact });
       const review = check.rejected ? [check.rejected] : makePreview(check, proc).flatMap((r) => r.errors.map((e) => `${r.what}: ${e}`));
       await save({ ...wb, runs: wb.runs.map((r) => r.n === sent.n ? { ...r, review, result: review.length ? `검사 오류 ${review.length}개` : '검사 통과 · 반영 전' } : r) });
     }
@@ -361,6 +371,7 @@ function Preview({ got, task, wb, mats }: { got: Got; task: Task; wb: Workbench;
           </li>
         ))}
       </ul>
+      {Object.entries(got.impact ?? {}).filter(([, t]) => t).map(([c, t]) => <p key={c} className="mv-impact">{c} 다시 반영: {t}</p>)}
       {bad > 0 && <p className="muted">빨간 것은 빼고 반영하고, 다음에 다시 맡겨요.</p>}
     </div>
   );

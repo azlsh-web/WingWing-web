@@ -167,6 +167,8 @@ export interface DataPort {
   // AI 반영 (구분자 텍스트 → ApplyPlan)
   /** 한 번에(트랜잭션) 넣는다. figures는 호출 전에 uploadAsset으로 올려 둔다 */
   applyPlan(plan: ApplyPlan): Promise<AIApplyJob>;
+  /** 다시 반영 미리보기: 빼려는 블록·단원 중 누군가의 기록(펜·포스트잇·내 화면 글)이 달려 DB가 남길 것 */
+  keptOnReapply(subjectId: Id, blockIds: Id[], nodeIds: Id[]): Promise<{ blocks: Id[]; nodes: Id[] }>;
   undoApplyJob(jobId: Id): Promise<void>;
   listApplyJobs(subjectId: Id): Promise<AIApplyJob[]>; // 최신이 먼저
 

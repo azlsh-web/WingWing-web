@@ -276,6 +276,20 @@ export async function applyPlan(subjectId: string, body: unknown, user: AppUser)
   if (job.subject_id !== subject.id) throw new HttpError(400, "다른 과목의 반영 계획입니다.");
   return runAs(user, "apply_plan", { p });
 }
+/**
+ * 다시 반영 미리보기: 빼려는 블록·단원 중 누군가의 펜·포스트잇·내 화면 글이 달려 남을 것 (id만 — 누구 것인지·글은 주지 않는다).
+ * 내 과목만. DB 함수 kept_on_reapply는 service_role만 부를 수 있다.
+ */
+export async function keptOnReapply(subjectId: string, body: unknown, user: AppUser) {
+  const subject = await requireOwn(user, uuid(subjectId, "과목 ID"));
+  const b = objectBody(body);
+  const blockIds = uuidList(b.blockIds ?? [], "blockIds", 5000);
+  const nodeIds = uuidList(b.nodeIds ?? [], "nodeIds", 2000);
+  if (!blockIds.length && !nodeIds.length) return { blocks: [], nodes: [] };
+  const { data, error } = await getSupabase().rpc("kept_on_reapply", { p_subject_id: subject.id, p_block_ids: blockIds, p_node_ids: nodeIds });
+  if (error) throwDatabaseError(error);
+  return data as { blocks: string[]; nodes: string[] };
+}
 export async function undoApplyJob(jobId: string, user: AppUser) {
   const id = uuid(jobId, "반영 ID");
   await requireOwnRow(user, "ai_apply_jobs", id);

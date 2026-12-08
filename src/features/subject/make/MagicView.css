@@ -108,6 +108,8 @@
 .mv-got-h { font-weight: 700; font-size: var(--text-md); }
 .mv-got li { align-items: baseline; }
 .mv-got li .mv-dot { margin-right: var(--space-2); }
+/* 다시 반영 미리보기: 빠지는 항목·숨길 문제 */
+.mv-impact { margin: var(--space-1) 0 0; color: var(--color-danger); font-size: var(--text-sm); }
 .mv-errs { flex-basis: 100%; margin: var(--space-1) 0 0; padding-left: var(--space-4); color: var(--color-danger); font-size: var(--text-xs); }
 .mv-reject { color: var(--color-danger); font-weight: 600; }
 

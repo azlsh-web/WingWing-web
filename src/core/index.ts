@@ -26,8 +26,8 @@ export { withExamQuizzes } from './examQuizzes';
 // 내가 만드는 문제: 뼈대 글·문제.md → 저장할 문제 (core/workflow/mine)
 export { itemKey, myQuizzesFromText, skeletonText } from './workflow/mine';
 // 🪄 v2 만들기: 결과 파일 검사 → 반영 계획 (서버 CLI npm run workflow와 같은 검사기)
-export { readResult, noteOutline, buildPlan, allItems } from './workflow';
-export type { WfConfig, WfReport, WfParsed, WfProblem, WfPlan } from './workflow';
+export { readResult, noteOutline, buildPlan, allItems, buildMergePlan, buildLectureMerge, cutQuizzes, rootOf, chapterNodes, lectureIdsOf } from './workflow';
+export type { WfConfig, WfReport, WfParsed, WfProblem, WfPlan, MergePart, MergePlan, LectureLine } from './workflow';
 export type { QuizSet } from './insights';
 // 업로드 규칙: 올리기 전 형식·크기 검사 (서버 server/src/utils/uploadPolicy.ts와 같은 표, docs/SECURITY.md)
 export { UPLOAD_RULES, acceptOf, checkUpload } from './uploadPolicy';

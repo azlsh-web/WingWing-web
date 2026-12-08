@@ -81,6 +81,9 @@ export const retireQuiz = asyncHandler(async (req, res) => {
 export const applyPlan = asyncHandler(async (req, res) => {
   res.json({ data: await content.applyPlan(req.params.id, req.body, req.auth!) });
 });
+export const keptOnReapply = asyncHandler(async (req, res) => {
+  res.json({ data: await content.keptOnReapply(req.params.id, req.body, req.auth!) });
+});
 export const undoApplyJob = asyncHandler(async (req, res) => {
   await content.undoApplyJob(req.params.id, req.auth!);
   res.status(204).send();

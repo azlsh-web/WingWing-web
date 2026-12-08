@@ -193,6 +193,8 @@ export type ContentBlock = {
   anchorBlockId?: Id;
   /** supplement: 설명 종류·수업 날짜·목소리, concept: 소주제 (DB는 같은 note jsonb 칸) */
   note?: SupplementNote | ConceptNote;
+  /** concept: 결과 파일의 항목 키(▸ a08). 장을 다시 반영할 때 같은 키 = 같은 블록(id 유지 → 펜·포스트잇·내 화면 글·문제가 그대로) */
+  itemKey?: string;
 };
 
 /**
@@ -453,7 +455,15 @@ export type AIApplyJob = {
   action: 'APPLY_TEXT';
   payload: TextPayload;
   /** retiredQuizzes: 덮어쓰기로 은퇴시킨 기존 문제 — 되돌리면 다시 살린다 */
-  createdIds: { nodes: Id[]; blocks: Id[]; revisions: Id[]; quizzes: Id[]; assets: Id[]; retiredQuizzes?: Id[] };
+  createdIds: {
+    nodes: Id[]; blocks: Id[]; revisions: Id[]; quizzes: Id[]; assets: Id[]; retiredQuizzes?: Id[];
+    /** 다시 반영(있던 단원·블록을 옮기거나 뺌)이면 true — 되돌리기를 받지 않는다(DB) */
+    merged?: boolean;
+    /** 빼려 했지만 누군가의 펜·포스트잇·내 화면 글이 달려 남긴 블록·단원 (DB가 적는다) */
+    kept?: { blocks: Id[]; nodes: Id[] };
+    /** 이 반영 뒤 항목 키 → 블록 id */
+    keys?: Record<string, Id>;
+  };
   appliedAt: IsoDateTime;
   undoneAt?: IsoDateTime;
 };
@@ -502,4 +512,11 @@ export type ApplyPlan = {
   appliedMaterialIds?: Id[];
   appliedLectureIds?: Id[];
   materialProgress?: { id: Id; from: number; through: number; done: boolean }[];
+  /** 다시 반영: 있던 단원의 부모·순서·이름·종류를 바꾼다 (id 유지. 끝단↔다른 종류는 바꾸지 않는다) */
+  nodeUpdates?: { id: Id; parentId: Id | null; position: string; kind: TreeNodeRow['kind']; label: string; sources?: SourceRef[] }[];
+  /** 다시 반영: 있던 블록을 다른 단원·순서로 옮기거나 키·소주제를 바꾼다 (id 유지 → 달린 기록이 따라온다) */
+  blockUpdates?: { id: Id; nodeId: Id; position: string; itemKey?: string; note?: ContentBlock['note'] }[];
+  /** 다시 반영에서 빠진 블록·단원. DB는 누군가의 기록이 달린 것은 지우지 않고 남긴다 */
+  removeBlockIds?: Id[];
+  removeNodeIds?: Id[];
 };
