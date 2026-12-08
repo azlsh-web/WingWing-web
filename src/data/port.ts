@@ -19,6 +19,7 @@ import type { TextEdit, TextEditTarget, TextEditVersion, MyQuizInput, PresenceWh
   QuizAttempt,
   QuizMemo,
   QuizUserState,
+  MaterialPage,
   Subject,
   SubjectSnapshot,
   TextMark,
@@ -100,7 +101,9 @@ export interface DataPort {
   /** file = 원본 한 덩어리, parts = 큰 원본을 쪽 범위로 나눈 조각들 (둘 중 하나) */
   createMaterial(input: { subjectId: Id; name: string; kind: MaterialKind; pageCount: number; pages?: Material['pages']; file?: Blob; parts?: { from: number; through: number; blob: Blob }[] }): Promise<Material>;
   /** 쪽별 글자 (from~to쪽, 없으면 전부) */
-  getMaterialPages(id: Id, from?: number, to?: number): Promise<{ page: number; text: string }[]>;
+  getMaterialPages(id: Id, from?: number, to?: number): Promise<MaterialPage[]>;
+  /** 글자 0자 PDF: 글자 인식으로 읽은 쪽 글·받은 교정을 넣는다 (같은 쪽 번호는 새 것으로). 주인만 */
+  saveMaterialPages(id: Id, pages: MaterialPage[]): Promise<void>;
   /** 과목 저장 공간: 쓴 바이트 · 한도(MB, 기본 250 — 관리자가 늘린다). 주인·관리자만 */
   getSubjectStorage(subjectId: Id): Promise<{ usedBytes: number; limitMb: number }>;
   deleteMaterial(id: Id): Promise<void>;

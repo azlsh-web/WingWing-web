@@ -53,7 +53,7 @@ describe('범위·피드백·결과가 이어지는 생성', () => {
     expect(buildMakeZip({ subject: '생명과학', run: 2, task, wb: restored, materials: [], lectureTexts: {} })['검사피드백.md']).toContain('5지');
   });
   it('선택한 장의 교재 쪽만 가공한다', () => {
-    const wb = wbOf(); wb.processed.materials.book = { materialId: 'book', short: '교재', pageOffset: 8 }; wb.processed.chapters['9장']!.ranges = { 교재: { from: 176, through: 190 } };
+    const wb = wbOf(); wb.processed.materials.book = { materialId: 'book', short: '교재', pageOffset: 8 }; wb.processed.chapters['9장']!.ranges = { 교재: { from: 176, through: 190 } }; wb.processed.aiRead = ['book'];
     const t = nextTask({ wb, materials: [{ id: 'book', subjectId: 's', name: '교재.pdf', kind: 'textbook', pageCount: 522, pageChars: Array(522).fill(0), createdAt: '' }], lectures: [], only: ['9장'] });
     expect(t).toMatchObject({ kind: '가공', asks: [{ materialId: 'book', pdfPages: Array.from({ length: 15 }, (_, i) => 184 + i) }] });
   });

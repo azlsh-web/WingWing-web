@@ -244,6 +244,10 @@ export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => U
       }
     },
     getMaterialPages: (id, from = 1, to) => A.materialPages(id, from, to),
+    async saveMaterialPages(id, pages) {
+      // 서버는 한 번에 100쪽까지
+      for (let i = 0; i < pages.length; i += 100) await A.saveMaterialPages(id, pages.slice(i, i + 100));
+    },
     getSubjectStorage: (subjectId) => A.subjectStorage(subjectId),
     deleteMaterial: (id) => A.deleteMaterial(id),
 

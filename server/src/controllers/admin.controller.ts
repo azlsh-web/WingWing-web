@@ -126,6 +126,9 @@ export const createMaterial = asyncHandler(async (req, res) => {
 export const materialPages = asyncHandler(async (req, res) => {
   res.json({ data: await files.materialPages(req.params.id, req.query, req.auth!) });
 });
+export const saveMaterialPages = asyncHandler(async (req, res) => {
+  res.json({ data: await files.saveMaterialPages(req.params.id, req.body, req.auth!) });
+});
 export const updateMaterial = asyncHandler(async (req, res) => {
   await files.updateMaterial(req.params.id, req.body, req.auth!);
   res.status(204).send();

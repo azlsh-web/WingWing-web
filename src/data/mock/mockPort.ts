@@ -407,6 +407,14 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
       return (m.pages ?? []).filter((p) => p.page >= from && p.page <= to);
     },
 
+    saveMaterialPages: (id, pages) =>
+      write((d) => {
+        const m = must(d.materials.find((x) => x.id === id), '자료');
+        const byPage = new Map((m.pages ?? []).map((p) => [p.page, p]));
+        for (const p of pages) byPage.set(p.page, p);
+        m.pages = [...byPage.values()].sort((a, b) => a.page - b.page);
+      }),
+
     async deleteMaterial(id) {
       const m = (await db()).materials.find((x) => x.id === id);
       await write((d) => void (d.materials = d.materials.filter((x) => x.id !== id)));

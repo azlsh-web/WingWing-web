@@ -77,7 +77,8 @@ export function tidyResult<T>(texts: Record<string, string>, images: Record<stri
       if (sam) name = inLecture ? `수업_${sam[1]}.md` : `설명_${sam[1]}.md`;
       else if (/^뼈대\.(md|markdown|txt)$/.test(base)) name = '개념.md';
       else if (/^(개념|문제)\.(markdown|txt)$/.test(base)) name = base.replace(/\.(markdown|txt)$/, '.md');
-      const known = /^(개념\.md|문제\.md|설명_.+\.md|그림\.json)$/.test(name) || (inLecture && /^수업_.+\.md$/.test(name));
+      if (/^(교정|corrections?|fixes)\.json$/i.test(base)) name = '교정.json';
+      const known = /^(개념\.md|문제\.md|설명_.+\.md|그림\.json|교정\.json)$/.test(name) || (inLecture && /^수업_.+\.md$/.test(name));
       if (!known) continue;
       const to = `${inLecture ? parts.slice(0, -1).map((x) => `${x}/`).join('') : dir}${name}`;
       if (to !== cur) rename(cur, to, base !== name ? `파일 이름 ${base} → ${name}` : `${name}을 ${chapters[0]} 폴더로`);
@@ -98,6 +99,11 @@ export function tidyResult<T>(texts: Record<string, string>, images: Record<stri
   for (const k of Object.keys(t)) {
     if (!/(^|\/)(쪽|그림)\.json$/.test(k)) continue;
     const r = tidyJson(t[k]!);
+    if (r.fixes.length) { t[k] = r.text; r.fixes.forEach(fix); }
+  }
+  for (const k of Object.keys(t)) {
+    if (!/(^|\/)교정\.json$/.test(k)) continue;
+    const r = tidyFixJson(t[k]!);
     if (r.fixes.length) { t[k] = r.text; r.fixes.forEach(fix); }
   }
 
@@ -175,6 +181,39 @@ export function tidyJson(text: string): { text: string; fixes: string[] } {
     return out;
   });
   return { text: fixes.length ? JSON.stringify(rows, null, 1) : text, fixes: [...new Set(fixes)] };
+}
+
+/**
+ * 교정.json 하나를 고친다: ``` 감싸기 · 끝 쉼표 · 목록 모양 [{"번호", "고친 글"}] · 한 겹 더 감싼 {"교정": {…}} → {"번호": "고친 글"}.
+ * 값이 글이 아닌 칸은 그대로 둔다(검사가 그 칸만 뺀다).
+ */
+export function tidyFixJson(text: string): { text: string; fixes: string[] } {
+  const fixes: string[] = [];
+  let s = text.replace(/^\uFEFF/, '').trim();
+  const fence = /^```[a-z]*\s*\n([\s\S]*?)\n```$/i.exec(s);
+  if (fence) { s = fence[1]!; fixes.push('JSON을 ``` 로 감쌈'); }
+  let data: unknown;
+  try { data = JSON.parse(s); }
+  catch {
+    try { data = JSON.parse(s.replace(/,\s*([\]}])/g, '$1')); fixes.push('JSON 끝 쉼표'); }
+    catch { return { text, fixes: [] }; }
+  }
+  if (Array.isArray(data)) {
+    const out: Record<string, unknown> = {};
+    for (const row of data) {
+      if (!row || typeof row !== 'object') continue;
+      const r = row as Record<string, unknown>;
+      const id = r['번호'] ?? r['id'] ?? r['key'];
+      const v = r['고친 글'] ?? r['고친글'] ?? r['값'] ?? r['value'] ?? r['fix'] ?? r['text'];
+      if (typeof id === 'string') out[id] = v;
+    }
+    data = out;
+    fixes.push('교정 목록 모양([{번호, 고친 글}])을 {번호: 고친 글}로');
+  } else if (data && typeof data === 'object') {
+    const vals = Object.values(data);
+    if (vals.length === 1 && vals[0] && typeof vals[0] === 'object' && !Array.isArray(vals[0])) { data = vals[0]; fixes.push('교정 JSON을 한 겹 감쌈'); }
+  }
+  return { text: fixes.length ? JSON.stringify(data, null, 1) : text, fixes };
 }
 
 /** 자리: "80,420,930,760" · {x0,y0,x1,y1} · {left,top,right,bottom} · 0~1 비율 → [왼, 위, 오른, 아래] 0~1000 */

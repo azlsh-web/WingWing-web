@@ -8,6 +8,8 @@ let order = 0;
 const mat = (id: string, name: string, kind: Material['kind'], pageCount: number, extra: Partial<Material> = {}): Material => ({
   id, subjectId: 's', name, kind, pageCount, pageChars: Array.from({ length: pageCount }, () => 0), createdAt: `2026-11-15T00:00:${String(order++).padStart(2, '0')}Z`, ...extra,
 });
+/** 0자 PDF는 사이트가 글자 인식으로 읽는다 — AI 가공 묶음을 보는 테스트는 AI에게 맡긴 자료(aiRead)로 둔다 */
+const toAi = (p: Processed, mats: Material[]): Processed => ({ ...p, aiRead: mats.map((m) => m.id) });
 const wbOf = (processed: Processed, results: Workbench['results'] = {}): Workbench => ({ processed, results, runs: [], applied: {} });
 const ch = (key: string): ProcChapter => ({ key, title: key, ranges: {}, make: true, lectures: [] });
 const chapters = (...keys: string[]) => Object.fromEntries(keys.map((k) => [k, ch(k)]));
@@ -44,7 +46,7 @@ describe('할 일 정하기 (v3)', () => {
 
   it('작은 파일 여러 개는 zip 하나에 (100쪽까지), 안 들어가는 파일은 쪼개지 않고 다음 zip', () => {
     const mats = [mat('o', '00_강의개요.pdf', 'slides', 7), mat('a', '01_linux.pdf', 'slides', 26), mat('b', '02_bash.pdf', 'slides', 62), mat('c', '03_git.pdf', 'slides', 24), mat('q', '퀴즈1.jpg', 'past-exam', 1)];
-    const p = assignShorts(emptyProcessed(), mats);
+    const p = toAi(assignShorts(emptyProcessed(), mats), mats);
     expect(read(nextTask({ materials: mats, wb: wbOf(p), lectures: [] }))).toEqual([
       { materialId: 'o', pdfPages: range(1, 7) }, { materialId: 'a', pdfPages: range(1, 26) }, { materialId: 'b', pdfPages: range(1, 62) },
     ]);
@@ -52,9 +54,16 @@ describe('할 일 정하기 (v3)', () => {
     expect(read(nextTask({ materials: mats, wb: wbOf(p2), lectures: [] }))).toEqual([{ materialId: 'c', pdfPages: range(1, 24) }, { materialId: 'q' }]);
   });
 
+  it('글자 0자 PDF(스캔 노트·교재)는 AI 가공 zip에 넣지 않는다 — 사이트가 글자 인식으로 읽는다', () => {
+    const mats = [mat('n', '스캔노트.pdf', 'slides', 30), mat('b', '교재.pdf', 'textbook', 300)];
+    const p = assignShorts(emptyProcessed(), mats);
+    expect(nextTask({ materials: mats, wb: wbOf(p), lectures: [] })?.kind).not.toBe('가공');
+    expect(readBatches(p, mats)).toBe(0);
+  });
+
   it('조각 없는 큰 파일(100쪽 넘음)만 나눈다', () => {
     const mats = [mat('big', '스캔노트.pdf', 'slides', 250)];
-    const p = assignShorts(emptyProcessed(), mats);
+    const p = toAi(assignShorts(emptyProcessed(), mats), mats);
     expect(read(nextTask({ materials: mats, wb: wbOf(p), lectures: [] }))).toEqual([{ materialId: 'big', pdfPages: range(1, 100) }]);
   });
 
@@ -76,7 +85,7 @@ describe('할 일 정하기 (v3)', () => {
 
   it('새 파일 + 새 전사본: 가공 먼저, 그다음 만들기 zip 하나에 새 장과 수업 블록', () => {
     const mats = [mat('a', '01.pdf', 'slides', 3), mat('b', '02.pdf', 'slides', 4)];
-    let p: Processed = { ...assignShorts(emptyProcessed(), mats), readPages: { a: [1, 2, 3] }, chapters: chapters('1장'), lecturesSeen: ['2026-10-30'] };
+    let p: Processed = { ...toAi(assignShorts(emptyProcessed(), mats), mats), readPages: { a: [1, 2, 3] }, chapters: chapters('1장'), lecturesSeen: ['2026-10-30'] };
     const wb = (x: Processed) => ({ ...wbOf(x, { '1장': made }), learning: { includeLectures: true, feedback: '', pending: {} } });
     expect(nextTask({ materials: mats, wb: wb(p), lectures: ['2026-10-30', '2026-11-06'] })).toMatchObject({ kind: '가공', asks: [{ materialId: 'b', pdfPages: [1, 2, 3, 4] }] });
     p = { ...p, readPages: { a: [1, 2, 3], b: [1, 2, 3, 4] }, chapters: chapters('1장', '2장') };
@@ -135,7 +144,7 @@ describe('자료 지우기', () => {
 describe('가공 zip 수 (화면의 1/2)', () => {
   it('오픈소스SW입문 1회차 모양: 7+26+62쪽 한 zip, git 24쪽 다음 zip → 2개, 하나 끝내면 1개', () => {
     const mats = [mat('o0', '00_강의개요.pdf', 'slides', 7), mat('o1', '01_linux.pdf', 'slides', 26), mat('o2', '02_bash.pdf', 'slides', 62), mat('o3', '03_git.pdf', 'slides', 24)];
-    const p = assignShorts(emptyProcessed(), mats);
+    const p = toAi(assignShorts(emptyProcessed(), mats), mats);
     expect(readBatches(p, mats)).toBe(2);
     expect(readBatches({ ...p, readPages: { o0: range(1, 7), o1: range(1, 26), o2: range(1, 62) } }, mats)).toBe(1);
     expect(readBatches({ ...p, readPages: { o0: range(1, 7), o1: range(1, 26), o2: range(1, 62), o3: range(1, 24) } }, mats)).toBe(0);

@@ -3,17 +3,24 @@
  * 글자가 있는 자료(글자 PDF·md·txt)는 ChatGPT 가공 zip 없이 사이트가 읽는다: 올릴 때 뽑아 둔 쪽 글을 그대로 쓰고,
  * AI 가공이 적던 것(찍힌 쪽·장 번호)을 쪽 글에서 찾아 같은 장 나누기(groupChapters)에 넣는다.
  * 그림은 만들기 결과의 그림.json(쪽 PDF의 쪽·자리)으로 사이트가 자른다 — 여기서는 하지 않는다.
- * 스캔 PDF·사진, 그리고 쪽 글에서 장 번호를 못 찾은 글자 교재는 지금처럼 AI 가공(aiRead)으로 보낸다.
+ * 글자 0자 PDF(스캔 교재·스캔 노트·사진 PDF)는 브라우저 글자 인식(ocr.ts)으로 같은 길을 간다 (DECISIONS 2026-12-08 글자 인식):
+ * 교재는 쪽 머리·꼬리 띠만 먼저 읽어 장·쪽 번호를 정하고, 만들 장의 쪽만 전체를 읽는다. 다른 0자 PDF는 처음부터 전체.
+ * 사진, 쪽 글에서 장 번호를 못 찾은 교재(글자·인식 모두), 예전에 AI가 가공하던 스캔본은 지금처럼 AI 가공(aiRead)으로 보낸다.
  */
-import type { Id, Material } from '../../../types/schema';
+import type { Id, Material, MaterialPage } from '../../../types/schema';
 import { isImage, isPdf, isScanned } from './process';
 import { groupChapters, type PageInfo } from './readresult';
 import type { Processed } from './workbench';
 
-export type MaterialPages = { page: number; text: string }[];
+export type MaterialPages = MaterialPage[];
 
-/** AI 가공으로 보낼 자료: 사진 · 스캔 PDF · 사이트가 장을 못 찾은 글자 교재 */
-export const needsAi = (p: Processed, m: Material) => isImage(m) || isScanned(m) || !!p.aiRead?.includes(m.id);
+/** 예전에 AI가 쪽을 가공하던 스캔본 — 글자 인식 전에 시작한 과목은 하던 대로 (중간에 길을 바꾸면 장 쪽이 둘로 갈린다) */
+const aiStarted = (p: Processed, m: Material) => isScanned(m) && !p.siteRead?.includes(m.id) && ((p.readPages?.[m.id]?.length ?? 0) > 0 || !!p.wantPages?.[m.id]?.length);
+/** AI 가공으로 보낼 자료: 사진 · 사이트가 장을 못 찾은 교재 · 예전에 AI가 가공하던 스캔본 */
+export const needsAi = (p: Processed, m: Material) => isImage(m) || !!p.aiRead?.includes(m.id) || aiStarted(p, m);
+/** 브라우저 글자 인식으로 읽는 자료 (글자 0자 PDF). 교재는 쪽 띠 먼저, 나머지는 전체 */
+export const isOcr = (p: Processed, m: Material) => isScanned(m) && !needsAi(p, m);
+export const ocrMode = (m: Material): 'strip' | 'full' => (m.kind === 'textbook' ? 'strip' : 'full');
 
 /** 이미 다 읽은 자료 (예전에 AI가 가공했어도 같다) */
 const fullyRead = (p: Processed, m: Material) =>
@@ -31,6 +38,17 @@ const edgeLines = (text: string) => {
 const edgeNumbers = (text: string) => edgeLines(text).flatMap((l) => l.split(/[\s|·•—–-]+/).map(num).filter((n) => Number.isFinite(n)));
 /** 머리·꼬리 줄의 장 번호: "7장" · "제7장" · "Chapter 7" · "CHAPTER 7" (절 번호 7.3은 장이 아니다) */
 const CH = /(?:^|\s)(?:제\s*)?(\d{1,2})\s*장(?=\s|$|[.:·])|\bchapter\s+(\d{1,2})\b/i;
+/**
+ * 글자 인식으로 전체를 읽은 쪽만: 쪽 머리에 장 번호가 없을 때 본문의 절·그림 번호(줄 앞 "12.1 …", "그림 12.3")로 장을 본다.
+ * 장 첫 쪽(표지·학습 개요)은 쪽 머리가 없고 큰 'CHAPTER 12'는 인식이 깨진다(28쪽 측정) — 두 번 넘게 보이는 번호 하나.
+ */
+const SECTION = /^\[?(\d{1,2})\.\d{1,2}(?:\.\d{1,2})?\]?\s+\S|(?:그림|표|Figure|Fig\.|Table)\s*(\d{1,2})\.\d/gim;
+function bodyChapter(text: string): string | null {
+  const count = new Map<string, number>();
+  for (const m of text.matchAll(SECTION)) { const c = String(Number(m[1] ?? m[2])); count.set(c, (count.get(c) ?? 0) + 1); }
+  const best = [...count].sort((a, b) => b[1] - a[1])[0];
+  return best && best[1] >= 2 ? best[0] : null;
+}
 function edgeChapter(text: string): { ch: string; title: string } | null {
   for (const l of edgeLines(text)) {
     const m = CH.exec(l);
@@ -56,12 +74,24 @@ export function textbookInfo(pages: MaterialPages): Record<string, PageInfo> | n
   let found = false;
   for (const pg of pages) {
     const printed = offset !== undefined && edgeNumbers(pg.text).includes(pg.page - offset) ? String(pg.page - offset) : '';
-    const c = edgeChapter(pg.text);
+    // 본문 번호는 새 장을 시작할 때만 (같은 장이면 이미 그 장이다)
+    const body = !edgeChapter(pg.text) && pg.ocr === 'full' ? bodyChapter(pg.text) : null;
+    const c = edgeChapter(pg.text) ?? (body && Number(body) > last ? { ch: body, title: '' } : null);
     const ok = c && Number(c.ch) >= last;
     if (ok) { last = Number(c.ch); found = true; }
     info[String(pg.page)] = { printed, ch: ok ? c.ch : '', title: ok ? c.title : '' };
   }
   return found ? info : null;
+}
+
+/**
+ * 글자 인식 교재: 만들 장 앞 몇 쪽을 전체로 읽은 뒤 장·쪽을 다시 정한다 — 장 첫 쪽(표지)은 쪽 머리가 없어 띠로는 앞 장에 붙는다.
+ * pages = 그 자료의 쪽 전부(띠·전체 섞임). 인식으로 읽는 자료라 사이트가 정한 값이 그대로 맞다(AI가 적은 값이 없다).
+ */
+export function refineOcr(p: Processed, materials: Material[], m: Material, pages: MaterialPages): Processed {
+  if (m.kind !== 'textbook' || !isPdf(m)) return p;
+  const info = textbookInfo(pages);
+  return info ? groupChapters({ ...p, pageInfo: { ...(p.pageInfo ?? {}), [m.id]: info } }, materials) : p;
 }
 
 /**

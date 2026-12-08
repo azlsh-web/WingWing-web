@@ -132,7 +132,7 @@ export type Material = {
   kind: MaterialKind;
   pageCount: number;
   /** 쪽별 글자. 무거워서 스냅숏에는 없고 DataPort.getMaterialPages로 읽는다 */
-  pages?: { page: number; text: string }[];
+  pages?: MaterialPage[];
   pageChars?: number[]; // 쪽마다 글자 수 (스캔본 판정·쪽 범위 나누기)
   storagePath?: string; // 원본 파일. 없으면 글자만 있다
   /** 큰 원본(45MB 넘음)은 쪽 범위 조각으로 나눠 `${storagePath}.1`, `.2` …에 둔다 */
@@ -145,6 +145,13 @@ export type Material = {
   appliedAt?: IsoDateTime; // 끝까지 반영된 시각. 없으면 다음 📋 복사에 (이어서) 들어간다
   createdAt: IsoDateTime;
 };
+
+/**
+ * 쪽 하나의 글. 글자 PDF·md·txt는 올릴 때 뽑은 글(page·text만). 글자 0자 PDF는 🪄에서 브라우저 글자 인식으로 채운다(DECISIONS 2026-12-08):
+ * ocr 'strip' = 쪽 머리·꼬리 띠만 읽음(장·쪽 번호 찾기), 'full' = 쪽 전체.
+ * low = 확신이 낮은 낱말 [줄, 줄 안 글자 자리, 낱말], noise = 그림 속 잡음 줄 번호 — 만들기 zip의 교정 목록이 되고, 받은 교정을 넣으면 빠진다.
+ */
+export type MaterialPage = { page: number; text: string; ocr?: 'strip' | 'full'; low?: [number, number, string][]; noise?: number[] };
 
 export type Asset = {
   id: Id;

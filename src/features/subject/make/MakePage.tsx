@@ -9,7 +9,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useData, useRefreshSubject, useSubjectSnapshot } from '../../../data/DataProvider';
-import type { Id, Material, SubjectSnapshot, TreeNode } from '../../../types/schema';
+import type { Id, Material, MaterialPage, SubjectSnapshot, TreeNode } from '../../../types/schema';
 import { Button, Loading, Skel, SkelLines, TreeCheck } from '../../../ui';
 import { downloadBlob, makeZip, readZipEntries } from '../magic/zip';
 import { useUploads } from '../magic/uploads';
@@ -21,7 +21,9 @@ import { MagicView, type ChangedRow, type ChapterRow, type LectureRow, type Next
 import { checkMake, type MakeCheck } from './makeresult';
 import { buildMakeZip, makeGuideVersions } from './makezip';
 import { canvasBlob, forgetPdfs, pagesPdf, renderPage } from './pdfpages';
-import { sitePending, siteRead } from './siteread';
+import { isOcr, ocrMode, refineOcr, sitePending, siteRead } from './siteread';
+import { applyOcrFixes, ocrPages, stopOcr } from './ocr';
+import { pageFixes, type FixItem } from './ocrtext';
 import { ScanRange } from './ScanRange';
 import { tidyResult } from './lenient';
 import { assignShorts, isPdf } from './process';
@@ -30,7 +32,7 @@ import { recoverPublished } from './recover';
 import { checkRead, type ReadCheck } from './readresult';
 import { buildReadZip, READ_GUIDE } from './readzip';
 import { makePreview, mmdd, readPreview, sendList } from './summary';
-import { hasConcepts, isScanBook, nextTask, readBatches, unreadPages, type ScanBook, type Task } from './todo';
+import { hasConcepts, isScanBook, nextTask, pagePdfOf, readBatches, unreadPages, type ScanBook, type Task } from './todo';
 import { byChapter, dropMaterial, nextRun, readWorkbench, type Sent, type Workbench } from './workbench';
 import './make.css';
 
@@ -129,13 +131,21 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
     if (!pendingKey || busy || sourceBusy || uploads.length || tried.current.has(pendingKey)) return;
     tried.current.add(pendingKey);
     void run('사이트가 자료 읽는 중…', async () => {
-      const pages: Record<Id, { page: number; text: string }[]> = {};
+      const pages: Record<Id, MaterialPage[]> = {};
+      // 글자 인식을 못 한 자료(원본 파일 없음·깨진 PDF)는 예전처럼 AI 가공으로 — 하나 때문에 나머지를 못 읽지 않게
+      const ocrFailed: Id[] = [];
       for (const [i, m] of pending.entries()) {
         setBusy(`사이트가 자료 읽는 중 ${i + 1}/${pending.length} — ${m.name}`);
-        pages[m.id] = await port.getMaterialPages(m.id);
+        if (!isOcr(proc, m)) { pages[m.id] = await port.getMaterialPages(m.id); continue; }
+        // 글자 0자 PDF: 브라우저 글자 인식 (교재는 쪽 머리·꼬리 띠만, 나머지는 전체). 읽은 쪽은 바로 저장돼 끊겨도 이어서
+        try { pages[m.id] = await ocrPages(port, m, Array.from({ length: m.pageCount }, (_, k) => k + 1), ocrMode(m), (k, n) => setBusy(`글자 읽는 중 ${k}/${n} — ${m.name}`)); }
+        catch { ocrFailed.push(m.id); }
       }
+      await stopOcr();
       // 읽는 것은 pending만, 장 나누기는 모든 자료로 다시
-      const r = siteRead(proc, mats, pages);
+      const base = ocrFailed.length ? { ...proc, aiRead: [...new Set([...(proc.aiRead ?? []), ...ocrFailed])] } : proc;
+      const r = siteRead(base, mats, pages);
+      r.toAi.push(...ocrFailed);
       await save({ ...wbp, processed: r.processed });
       for (const m of pending) {
         const off = r.processed.materials[m.id]?.pageOffset;
@@ -146,6 +156,32 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingKey, busy, sourceBusy, uploads.length]);
+
+  /**
+   * 글자 0자 PDF 만들기 준비 (DECISIONS 2026-12-08): 만들 장의 쪽을 전체로 읽는다. 교재는 장 앞 3쪽도 읽어 본문의 절 번호로 장 첫 쪽(표지)을 찾고
+   * 장·쪽을 다시 정한다 — 그러면 쪽 PDF도 다시 정해진다. 이미 읽은 쪽은 건너뛰어 다시 받기·이어서 하기가 빠르다.
+   */
+  async function readForMake(t: Extract<Task, { kind: '만들기' }>, w: Workbench) {
+    let p = w.processed;
+    const read: Material[] = [];
+    for (const c of t.chapters) for (const [short, r] of Object.entries(p.chapters[c]?.ranges ?? {})) {
+      const pm = Object.values(p.materials).find((x) => x.short === short);
+      const m = pm && mats.find((x) => x.id === pm.materialId);
+      if (!m || !isPdf(m) || !isOcr(p, m)) continue;
+      const o = pm.pageOffset ?? 0;
+      const from = Math.max(1, r.from + o - (m.kind === 'textbook' ? 3 : 0));
+      const through = Math.min(m.pageCount, r.through + o);
+      await ocrPages(port, m, Array.from({ length: through - from + 1 }, (_, k) => from + k), 'full', (k, n) => setBusy(`글자 읽는 중 ${k}/${n} — ${m.name} ${c}`));
+      if (!read.includes(m)) read.push(m);
+    }
+    if (!read.length) return { t, w };
+    await stopOcr();
+    for (const m of read) p = refineOcr(p, mats, m, await port.getMaterialPages(m.id));
+    const pagePdf = pagePdfOf(p, mats, t.chapters);
+    const { pagePdf: _old, ...rest } = t;
+    void _old;
+    return { t: { ...rest, ...(pagePdf.length ? { pagePdf } : {}) }, w: { ...w, processed: p } };
+  }
 
   // ── zip 만들어 내려받기. sent가 있으면 다시 받기(같은 일·같은 번호), 없으면 새로 맡긴다
   async function sendZip(t: Task, w: Workbench, sent?: Sent, batch?: Sent['batch']) {
@@ -171,17 +207,27 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
         files.push({ name: c.path, blob: url ? await (await fetch(url)).blob() : new Blob([(await port.getMaterialPages(m.id)).map((x) => x.text).join('\n\n')]) });
       }
     } else {
+      // 글자 0자 PDF: 만들 장 쪽을 전체로 읽고(장 첫 쪽을 찾으려 앞 3쪽도) 장·쪽을 다시 정한다
+      ({ t, w } = await readForMake(t, w));
       setBusy(`${label} 만드는 중…`);
       const pageText = { ...w.processed.pageText };
-      for (const c of t.chapters) for (const short of Object.keys(w.processed.chapters[c]!.ranges)) {
+      const fixes: Record<string, FixItem[]> = {};
+      for (const c of t.chapters) for (const [short, r] of Object.entries(w.processed.chapters[c]!.ranges)) {
         const pm = Object.values(w.processed.materials).find((m) => m.short === short);
         if (!pm) throw new Error(`${c}의 자료 ${short}를 찾지 못했어요.`);
         const pages = await port.getMaterialPages(pm.materialId);
-        pageText[pm.materialId] = { ...Object.fromEntries(pages.map((pg) => [String(pg.page), pg.text])), ...pageText[pm.materialId] };
+        // 쪽 띠만 읽은 쪽은 내용이 아니다. 전체를 읽은 쪽은 받은 교정이 들어간 쪽 글이 맞다(작업대에 옮겨 둔 옛 글보다 앞)
+        const full = Object.fromEntries(pages.filter((pg) => pg.ocr === 'full').map((pg) => [String(pg.page), pg.text]));
+        pageText[pm.materialId] = { ...Object.fromEntries(pages.filter((pg) => !pg.ocr).map((pg) => [String(pg.page), pg.text])), ...pageText[pm.materialId], ...full };
+        const o = pm.pageOffset ?? 0;
+        const items = pages.filter((pg) => pg.ocr === 'full' && pg.page - o >= r.from && pg.page - o <= r.through).flatMap((pg) => pageFixes(short, pm.materialId, pg));
+        if (items.length) fixes[c] = [...(fixes[c] ?? []), ...items];
       }
       w = { ...w, processed: { ...w.processed, pageText } };
+      const fixCount = Object.values(fixes).reduce((k, xs) => k + xs.length, 0);
+      t = { ...t, ...(fixCount ? { fixes: fixCount } : {}) };
       const lectureTexts = Object.fromEntries(snap.lectures.map((l) => [l.date, l.transcriptText]));
-      const texts = buildMakeZip({ subject: subject.name, run: n, task: t, wb: w, materials: mats, lectureTexts });
+      const texts = buildMakeZip({ subject: subject.name, run: n, task: t, wb: w, materials: mats, lectureTexts, fixes });
       for (const [name, text] of Object.entries(texts)) files.push({ name, blob: new Blob([text]) });
       if (t.pagePdf?.length) pdf = await pagesPdf(port, mats, t.pagePdf, (s) => setBusy(`${label} 만드는 중 — ${s}`));
     }
@@ -285,7 +331,17 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
     if (got?.kind !== '만들기' || !wb.sent) return;
     const n = wb.sent.n;
     const r = await applyMake(port, subject.id, wbp, got.check, mats, snap.lectures, setBusy);
-    const next: Workbench = { ...r.wb, runs: r.wb.runs.map((x) => (x.n === n ? { ...x, result: `반영 ${[...r.done.chapters, ...r.done.lectures.map(mmdd)].join('·')}${r.done.skipped.length ? ` · 뺌 ${r.done.skipped.join('·')}` : ''}` } : x)) };
+    // 글자 인식 교정: 장 반영과 따로 — 장이 빠져도 받은 교정은 쪽 글에 넣는다
+    let fixed = 0;
+    if (got.check.fixes) {
+      setBusy('교정을 쪽 글에 넣는 중…');
+      const f = await applyOcrFixes(port, r.wb.processed, got.check.fixes);
+      fixed = f.applied;
+      r.wb = { ...r.wb, processed: f.processed };
+    }
+    const sentFixes = wb.sent.task.kind === '만들기' ? wb.sent.task.fixes : undefined;
+    const fixNote = sentFixes ? ` · 교정 ${fixed}/${sentFixes}` : '';
+    const next: Workbench = { ...r.wb, runs: r.wb.runs.map((x) => (x.n === n ? { ...x, result: `반영 ${[...r.done.chapters, ...r.done.lectures.map(mmdd)].join('·')}${r.done.skipped.length ? ` · 뺌 ${r.done.skipped.join('·')}` : ''}${fixNote}` } : x)) };
     delete next.sent;
     await save(next);
     setGot(null);
@@ -359,7 +415,7 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
     </>
   ) : undefined;
   // 스캔 교재: 고른 쪽을 다 가공했거나 아직 안 골랐으면 다음 장 쪽을 묻는다 (고른 쪽 가공이 남았으면 [다음]이 그 zip)
-  const scanBooks: ScanBook[] = sent ? [] : mats.filter((m) => isScanBook(m) && !(task?.kind === '가공' && task.asks.some((a) => a.materialId === m.id)))
+  const scanBooks: ScanBook[] = sent ? [] : mats.filter((m) => isScanBook(proc, m) && !(task?.kind === '가공' && task.asks.some((a) => a.materialId === m.id)))
     .map((m) => ({ m, chosen: proc.wantPages?.[m.id] ?? [], ...(proc.materials[m.id]?.pageOffset !== undefined ? { offset: proc.materials[m.id]!.pageOffset } : {}) }));
   const scan = scanBooks.length ? <ScanRange books={scanBooks} disabled={!!working} onAdd={(m, r) => void run('쪽 고르는 중', async () => {
     await save({ ...wbp, processed: { ...proc, wantPages: { ...proc.wantPages, [m.id]: [...(proc.wantPages?.[m.id] ?? []), r] } } });
@@ -429,8 +485,20 @@ function Preview({ got, task, wb, mats }: { got: Got; task: Task; wb: Workbench;
       </ul>
       {Object.entries(got.impact ?? {}).filter(([, t]) => t).map(([c, t]) => <p key={c} className="mv-impact">{c} 다시 반영: {t}</p>)}
       {bad > 0 && <p className="muted">빨간 것은 빼고 반영하고, 다음에 다시 맡겨요.</p>}
+      <OcrFixes got={Object.keys(got.check.fixes ?? {}).length} sent={task.kind === '만들기' ? task.fixes : undefined} errors={got.check.fixErrors} />
       <Fixes fixes={got.fixes} />
     </div>
+  );
+}
+
+/** 글자 인식 교정: 보낸 목록 칸 중 AI가 고쳐 보낸 수. 안 왔거나 틀린 칸은 장 반영을 막지 않는다 */
+function OcrFixes({ got, sent, errors = [] }: { got: number; sent: number | undefined; errors?: string[] }) {
+  if (!sent && !got && !errors.length) return null;
+  return (
+    <>
+      <p className="muted mv-fixes">교정 {got}{sent ? `/${sent}` : ''}곳</p>
+      {errors.length > 0 && <ul className="mv-errs">{errors.slice(0, 6).map((e) => <li key={e}>{e}</li>)}{errors.length > 6 && <li>… {errors.length - 6}개 더</li>}</ul>}
+    </>
   );
 }
 

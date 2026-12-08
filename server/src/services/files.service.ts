@@ -6,7 +6,7 @@ import { BUCKET, getSupabase, throwDatabaseError } from "../config/supabase";
 import type { AppUser } from "../types/auth.types";
 import type { Row } from "../types/database.types";
 import HttpError from "../utils/httpError";
-import { columns, intField, objectBody, textField, uuid } from "../utils/input";
+import { columns, intField, objectBody, oneOf, rawText, textField, uuid } from "../utils/input";
 import { UPLOAD_RULES, verifyUploaded } from "../utils/uploadPolicy";
 import { requireRoom, settleRoom } from "../utils/storageQuota";
 import { forgetSignedUrl } from "../utils/signedUrls";
@@ -67,6 +67,48 @@ export async function materialPages(id: string, query: Record<string, unknown>, 
   if (error) throwDatabaseError(error);
   const pages = ((data as { pages?: { page: number; text: string }[] } | null)?.pages ?? []);
   return pages.filter((p) => p.page >= from && p.page <= to);
+}
+/** 한 번에 넣는 쪽 수·쪽 글 크기 상한 (글자 인식은 10쪽씩 보낸다 — 넉넉히) */
+const PAGES_PER_SAVE = 100;
+const PAGE_TEXT_MAX = 30_000;
+type SavedPage = { page: number; text: string; ocr?: "strip" | "full"; low?: [number, number, string][]; noise?: number[] };
+function readSavedPage(value: unknown, pageCount: number): SavedPage {
+  const p = objectBody(value);
+  const page: SavedPage = { page: intField(p.page, "page", 1, pageCount), text: rawText(p.text, "text", PAGE_TEXT_MAX), ocr: oneOf(p.ocr, "ocr", ["strip", "full"] as const) };
+  if (p.low !== undefined) {
+    if (!Array.isArray(p.low) || p.low.length > 5000) throw new HttpError(400, "'low' 값이 올바르지 않습니다.");
+    page.low = p.low.map((x) => {
+      if (!Array.isArray(x) || x.length !== 3) throw new HttpError(400, "'low' 값이 올바르지 않습니다.");
+      return [intField(x[0], "low", 0, 5000), intField(x[1], "low", 0, PAGE_TEXT_MAX), rawText(x[2], "low", 300)];
+    });
+  }
+  if (p.noise !== undefined) {
+    if (!Array.isArray(p.noise) || p.noise.length > 2000) throw new HttpError(400, "'noise' 값이 올바르지 않습니다.");
+    page.noise = p.noise.map((x) => intField(x, "noise", 0, 5000));
+  }
+  return page;
+}
+/**
+ * 🪄 글자 0자 PDF: 브라우저 글자 인식으로 읽은 쪽 글을 넣는다 (DECISIONS 2026-12-08). 같은 쪽 번호는 새 것으로 바꾸고 나머지 쪽은 그대로.
+ * 받은 교정을 넣을 때도 같은 길 — 쪽 글자 수(page_chars)는 올릴 때 뽑은 값(스캔본 판정) 그대로 둔다.
+ */
+export async function saveMaterialPages(id: string, body: unknown, user: AppUser) {
+  const materialId = uuid(id, "자료 ID");
+  await requireOwnRow(user, "materials", materialId);
+  const input = objectBody(body);
+  if (!Array.isArray(input.pages) || !input.pages.length || input.pages.length > PAGES_PER_SAVE) throw new HttpError(400, `'pages'는 쪽 1~${PAGES_PER_SAVE}개여야 합니다.`);
+  const db = getSupabase();
+  const { data, error } = await db.from("materials").select("pages, page_count").eq("id", materialId).maybeSingle();
+  if (error) throwDatabaseError(error);
+  const row = data as { pages?: SavedPage[] | null; page_count?: number | null } | null;
+  if (!row) throw new HttpError(404, "자료를 찾지 못했습니다.");
+  const incoming = input.pages.map((p) => readSavedPage(p, Math.max(1, row.page_count ?? 1)));
+  const byPage = new Map((row.pages ?? []).map((p) => [p.page, p]));
+  for (const p of incoming) byPage.set(p.page, p);
+  const pages = [...byPage.values()].sort((a, b) => a.page - b.page);
+  const saved = await db.from("materials").update({ pages }).eq("id", materialId);
+  if (saved.error) throwDatabaseError(saved.error);
+  return { pages: incoming.length };
 }
 /** 🪄 가공에서 알게 된 쪽 보정(pageOffset)·주차만 고친다 — 원본·쪽 글은 그대로 */
 export async function updateMaterial(id: string, body: unknown, user: AppUser) {

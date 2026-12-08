@@ -323,6 +323,28 @@ def check_figures_json(ch, path, pages):
     return names
 
 
+def check_fixes(ch, path, ids):
+    """교정.json: 교정목록.md의 번호 → 고친 글. 목록에 없는 번호·글이 아닌 값은 오류 (2026-12-08 글자 인식)"""
+    where = f'{ch}/교정.json'
+    if read(path) is None:
+        err(where, f'파일이 없어요 — 교정목록.md의 {len(ids)}곳을 쪽 PDF를 보고 고쳐 {{"번호": "고친 글"}}로 (맞는 곳은 빼고, 고칠 곳이 없으면 {{}})')
+        return
+    data = load_json(path, where)
+    if data is None:
+        return
+    if not isinstance(data, dict):
+        err(where, '{"번호": "고친 글", …} 모양이어야 해요')
+        return
+    known = set(ids)
+    for k, v in data.items():
+        if k not in known:
+            err(where, f'{k}는 교정목록.md에 없는 번호예요')
+        elif not isinstance(v, str):
+            err(where, f'{k}의 값은 글("…")이어야 해요 — 지울 줄은 "" ')
+        elif len(v) > 300:
+            err(where, f'{k}: 고친 글이 너무 길어요 — 그 낱말·줄만 고쳐요')
+
+
 LEC_HEAD = re.compile(r'^▸\s+(\S+)\s+(\S+)\s+수업(\s+⭐)?\s*$')
 
 
@@ -349,6 +371,8 @@ def check_make(root, cfg):
             if read(fig_json) is None and '개념' in parts:
                 err(f'{ch}/그림.json', '파일이 없어요 — 쪽 PDF에서 고른 그림이 없으면 [] 로')
             figs |= check_figures_json(ch, fig_json, c['쪽pdf'])
+        if c.get('교정'):
+            check_fixes(ch, os.path.join(base, '교정.json'), c['교정'])
         ranges = {k: v for k, v in c['자료'].items()}
         keys, units, item_unit, excluded = parse_concepts(concept, f'{ch}/개념.md', ranges, figs)
         keys_of[ch] = set(keys)
