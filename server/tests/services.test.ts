@@ -48,6 +48,7 @@ function fakeClient() {
     const filters: ((r: Row) => boolean)[] = [];
     let action: "select" | "insert" | "update" | "delete" | "upsert" = "select";
     let payload: Row | Row[] = {};
+    let slice: [number, number] | null = null; // range(from, to) — 진짜 Supabase처럼 한 번에 1000줄까지만
     const run = () => {
       const match = (r: Row) => filters.every((f) => f(r));
       if (action === "insert" || action === "upsert") {
@@ -63,7 +64,8 @@ function fakeClient() {
         rows = () => tables[table]!;
         return gone;
       }
-      return rows().filter(match);
+      const found = rows().filter(match);
+      return slice ? found.slice(slice[0], slice[1] + 1) : found.slice(0, 1000);
     };
     const q = {
       select: () => q,
@@ -81,6 +83,7 @@ function fakeClient() {
       or: (expr: string) => (filters.push((r) => expr.split(",").some((part) => { const [c, , v] = part.split("."); return String(r[c!]) === v; })), q),
       order: () => q,
       limit: () => q,
+      range: (from: number, to: number) => ((slice = [from, Math.min(to, from + 999)]), q),
       maybeSingle: async () => ({ data: run()[0] ?? null, error: null }),
       single: async () => ({ data: run()[0] ?? null, error: null }),
       then: (resolve: (v: { data: Row[]; error: null; count: number }) => void) => { const data = run(); resolve({ data, error: null, count: data.length }); },
@@ -307,6 +310,13 @@ describe("자기 기록", () => {
   test("본문의 user_id는 버리고 검증한 사용자로 저장", async () => {
     const mark = await records.addMark(PUB, { block_id: "88888888-8888-4888-8888-888888888888", quote: "세포", occurrence: 0, style: "highlight", color: "yellow", user_id: OTHER }, viewer);
     expect(mark).toMatchObject({ user_id: USER, subject_id: PUB });
+  });
+  test("펜 목록은 1000개를 넘어도 다 온다 (한 번에 1000줄 제한 — 넘친 표시가 새로고침하면 사라졌다)", async () => {
+    tables.text_marks = Array.from({ length: 2500 }, (_, i) => ({ id: `m${String(i).padStart(4, "0")}`, user_id: USER, subject_id: PUB }));
+    tables.text_marks.push({ id: "other", user_id: OTHER, subject_id: PUB });
+    const list = await records.listMarks(PUB, viewer);
+    expect(list).toHaveLength(2500);
+    expect(new Set(list.map((m) => m.id)).size).toBe(2500);
   });
   test("펜: 펫쌤 설명·문제 글에도 쓰고(그 과목 것만), 친구는 관리자가 펜을 켠 과목에서만", async () => {
     const mark = { quote: "세포", occurrence: 0, style: "highlight", color: "yellow" };

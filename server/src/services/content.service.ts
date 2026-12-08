@@ -6,6 +6,7 @@
 import { BUCKET, getSupabase, throwDatabaseError } from "../config/supabase";
 import type { AppUser } from "../types/auth.types";
 import type { Row } from "../types/database.types";
+import { allRows } from "../utils/allRows";
 import HttpError from "../utils/httpError";
 import { removeFolder } from "../utils/storageFolder";
 import { subjectStorage, subjectUsage } from "../utils/storageQuota";
@@ -62,10 +63,9 @@ export async function listAllSubjects() {
   const db = getSupabase();
   const { data, error } = await db.from("subjects").select("id, name, owner_id, published, publish_locked, publish_requested_at, storage_limit_mb, created_at").order("created_at");
   if (error) throwDatabaseError(error);
-  const quizzes = await db.from("quizzes").select("subject_id").eq("retired", false);
-  if (quizzes.error) throwDatabaseError(quizzes.error);
+  const quizzes = await allRows((from, to) => db.from("quizzes").select("subject_id").eq("retired", false).order("id").range(from, to));
   const count = new Map<string, number>();
-  for (const q of (quizzes.data ?? []) as Row[]) count.set(String(q.subject_id), (count.get(String(q.subject_id)) ?? 0) + 1);
+  for (const q of quizzes) count.set(String(q.subject_id), (count.get(String(q.subject_id)) ?? 0) + 1);
   const rows = (data ?? []) as Row[];
   const used = await subjectUsage(rows.map((s) => String(s.id)));
   return rows.map((s) => ({

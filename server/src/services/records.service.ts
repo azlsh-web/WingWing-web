@@ -7,6 +7,7 @@ import type { AppUser } from "../types/auth.types";
 import type { Row } from "../types/database.types";
 import HttpError from "../utils/httpError";
 import { verifyUploaded } from "../utils/uploadPolicy";
+import { allRows } from "../utils/allRows";
 import { intField, objectBody, oneOf, rawText, uuid, uuidList } from "../utils/input";
 import { requireRead, type SubjectAccess } from "./access.service";
 
@@ -27,9 +28,7 @@ async function quizSubject(quizId: string): Promise<string> {
 // ── 펜 표시
 export async function listMarks(subjectId: string, user: AppUser) {
   const subject = await requireRead(user, uuid(subjectId, "과목 ID"));
-  const { data, error } = await getSupabase().from("text_marks").select("*").eq("user_id", user.id).eq("subject_id", subject.id);
-  if (error) throwDatabaseError(error);
-  return (data ?? []) as Row[];
+  return allRows((from, to) => getSupabase().from("text_marks").select("*").eq("user_id", user.id).eq("subject_id", subject.id).order("id").range(from, to));
 }
 /** 펜을 칠해도 되는가 — 화면(PenTool)과 같은 규칙. 개념 글(블록)이든 문제 글이든 그 과목 것이어야 하고,
  *  친구는 관리자가 펜을 켠 과목에서만(장을 다시 반영하면 블록이 새로 생긴다).
@@ -101,9 +100,7 @@ export async function deleteMarks(body: unknown, user: AppUser) {
 // ── 내 화면 글: 누구 과목이든 글(블록 글·목차 이름)을 내 화면에서만 고친다. 저장할 때마다 DB 트리거가 내 버전을 쌓는다. 공식 글(리비전)은 건드리지 않는다
 export async function listTextEdits(subjectId: string, user: AppUser) {
   const subject = await requireRead(user, uuid(subjectId, "과목 ID"));
-  const { data, error } = await getSupabase().from("user_text_edits").select("*").eq("user_id", user.id).eq("subject_id", subject.id);
-  if (error) throwDatabaseError(error);
-  return (data ?? []) as Row[];
+  return allRows((from, to) => getSupabase().from("user_text_edits").select("*").eq("user_id", user.id).eq("subject_id", subject.id).order("id").range(from, to));
 }
 /** 고칠 자리: 블록 하나(글) 또는 노드 하나(목차 이름). 그 과목 것이어야 한다 */
 async function editTarget(subjectId: string, input: Record<string, unknown>) {
@@ -243,9 +240,7 @@ export async function deleteQuizMemo(id: string, user: AppUser) {
 // ── 내 포스트잇 (user_notes)
 export async function listNotes(subjectId: string, user: AppUser) {
   const subject = await requireRead(user, uuid(subjectId, "과목 ID"));
-  const { data, error } = await getSupabase().from("user_notes").select("*").eq("user_id", user.id).eq("subject_id", subject.id).order("created_at");
-  if (error) throwDatabaseError(error);
-  return (data ?? []) as Row[];
+  return allRows((from, to) => getSupabase().from("user_notes").select("*").eq("user_id", user.id).eq("subject_id", subject.id).order("created_at").order("id").range(from, to));
 }
 /** 내 포스트잇 그림 폴더 — 과목 그림(assets)과 따로, 사람마다 */
 export const noteFolder = (subjectId: string, userId: string) => `${subjectId}/notes/${userId}/`;
