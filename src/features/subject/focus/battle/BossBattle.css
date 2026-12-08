@@ -1140,7 +1140,7 @@
 .fb-explain-overlay:has(.learn-hint[open]) {
   max-height: max(100%, 42dvh);
   overflow-y: auto;
-  justify-content: flex-start;
+  align-items: flex-start;
 }
 @keyframes fb-explain-in {
   from { opacity: 0; transform: translateY(28px); }
@@ -1167,6 +1167,13 @@
   to { opacity: 1; transform: scale(1); }
 }
 
+/* 해설 글과 학습 힌트는 한 칸 — 힌트를 펼쳐도 다음 버튼 자리는 그대로 */
+.fb-explain-copy {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: var(--space-2);
+}
 .fb-explain-main {
   flex: 1;
   min-width: 0;
