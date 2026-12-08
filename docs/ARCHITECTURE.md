@@ -9,9 +9,8 @@
 ```
 src/
   app/                 셸·라우팅(App.tsx), 화면 props 계약(contracts.ts)            — Lead
-                       FRIENDS_MAKE = 친구에게 내 과목 만들기를 여는 스위치 하나(지금 false)
   components/ pages/ contexts/ services/ config/ utils/ types/auth.ts
-                       로그인·열람 신청·개발자 화면(#/admin). 8주차 실습 client 구조 그대로
+                       로그인·관리자 화면(#/admin: 공개 신청 · 공개 과목 · 신고 · 사람). 8주차 실습 client 구조 그대로
   core/                순수 계산. UI는 core/index.ts에서만 가져온다
     tree · position · hash · mastery · insights · term · clock
     content.ts         v2 묶기: 단원 블록 → 항목 + 펫쌤 설명 + 포스트잇
@@ -25,7 +24,8 @@ src/
     mock/              mock: 브라우저 IndexedDB, 로그인 없음. 장면 판 캡처용
   features/
     home/              학기 ‹ ›(맨 위 작은 흐린 글자) · 과목 카드(PC 가로 한 줄, 폰 세로 목록)
-                       SubjectCard = 내 과목 ✎ → 관리 판 팝업(🪄 · 정보 · 순서 · 🗑 + 달력 · DayPanel)
+                       SubjectCard = 내 과목 ✎ → 관리 판 팝업(🪄 · 정보 · 공개 신청 · 펜툴 · 순서 · 🗑 + 달력 · DayPanel)
+                       AddSubject = ＋ 과목 추가 → 새 과목 만들기 · 🔍 공개 과목 담기
     subject/           과목 화면 조립(index.tsx), Rail(PC 왼쪽 줄 ⌂ · ☰ · 펜툴 · ⚙ / 폰 아래 막대 ☰ · 책 버튼), 그림(images.tsx), subject.css · phone.css
       notes/           Toc(☰ 목차 판) · Reading(개념 박스 · 펫쌤 설명) · NoteBoard · Postits · noteTap(포스트잇 누르기 판정)
                        PenTool(펜툴 도구줄 · 끌어 칠하기, 계산은 pen.ts) · Listen(🎧 개념 칸 오른쪽 아래) · Edit(✏️ 고치기)
@@ -41,7 +41,7 @@ src/
   ui/                  공용 부품(TreeCheck 등), tokens.css
 server/                Express(TypeScript). 모든 DB 요청을 secret 키로
                        ▶ 이어서: GET /api/subjects/:id/resume · PUT …/resume/:format(limits.save) → resume.service → quiz_resume
-supabase/migrations/   DB 표·함수, 마지막 20261208100000_reapply_keep_ids
+supabase/migrations/   DB 표·함수, 마지막 20261208110000_open_make_shelf
 tools/workflow/        make_zip · take · 검사 · 평가 (Lead 컴퓨터용 과목 만들기)
 tools/scene-capture.mjs 장면 판 캡처
 prompts/               옛 사이트 🪄 왕복 프롬프트 (v1, 시험 뒤 걷어냄)
@@ -56,12 +56,13 @@ docs/                  이 지도, AUTH.md, WORKFLOW.md, MAGIC_V3.md(검토 중)
 ## 2. 화면 흐름
 
 ```
-로그인·가입 → 열람 신청(승인 전이면 멈춤, 미리 승인 명단이면 건너뜀) → 홈 → 과목(지난번 보던 단원부터)
-홈 내 과목 ✎ → 관리 판 → 🪄 #/make?subject= → [공부 화면 보기]
-과목 안 ⚙ → 계정 칸(닉네임 · 로그아웃) · 📋 개발자 화면 #/admin(🛠 개발자) → 👁 이 사람으로 보기
+아주대 구글 로그인(아니면 다시 로그인 안내에서 멈춤) → 홈(내 과목 + 담은 공개 과목) → 과목(지난번 보던 단원부터)
+홈 ＋ → 새 과목 만들기(한 사람 3개) · 🔍 공개 과목 담기/빼기
+홈 내 과목 ✎ → 관리 판 → 🪄 #/make?subject= → [공부 화면 보기] · 공개 신청 → 관리자 승인
+과목 안 ⚙ → 계정 칸(닉네임 · 로그아웃) · 🛠 관리자 화면 #/admin(관리자만) → 👁 이 사람으로 보기
 ```
 
-**홈** — 맨 위 학기 ‹ › + 그 학기 과목만. 빨간 점 = 수업 중. ⌂ · ⚙ · 계정 칸은 없다(과목 안 ⚙에서). 할 일은 ✎ 위 주황 점 + 달력 칸 색. ＋ 과목 추가는 만들기 권한이 있을 때 줄 맨 끝.
+**홈** — 맨 위 학기 ‹ › + 그 학기 과목만(내 과목 + 🔍로 담은 공개 과목, 공개 과목이 저절로 뜨지 않는다). 빨간 점 = 수업 중. ⌂ · ⚙ · 계정 칸은 없다(과목 안 ⚙에서). 할 일은 ✎ 위 주황 점 + 달력 칸 색. ＋ 과목 추가는 줄 맨 끝.
 
 **과목** — 맨 윗줄 없이 개념이 늘 전부 펼친 채 넓게. 주소는 바뀌지 않고, 무엇을 띄우느냐로 바뀐다.
 - 버튼 줄(`Rail`): PC = 왼쪽 세로 줄 ⌂ · ☰ · 펜툴(기본 개념 화면일 때) … 맨 아래 ⚙. ☰ 목차 · 📒 범위 판 · ⚙는 줄 바로 옆에 뜨고 개념은 화면 가운데 그대로(☰는 열린 동안 ×). 폰 = 아래 막대 ☰ · 책 버튼 두 칸, ⌂ · ⚙는 ☰ 판 맨 위 줄.
@@ -76,15 +77,15 @@ docs/                  이 지도, AUTH.md, WORKFLOW.md, MAGIC_V3.md(검토 중)
 - 포스트잇: 본문 위에 겹친 층(`notes/NoteBoard.tsx`). 펜툴 [포스트잇] → 박스 안 누른 점에 새 종이(박스 기준 자리). 접으면 그 자리 아이콘 ↔ 펼치면 종이(끌어 옮기기). 저장 = 바깥 누르기 · − · Ctrl+Enter. 누르기는 `noteTap` 한 길. 펼침 · 자리는 `noteStore.ts`가 브라우저에 기억.
 - 펫쌤은 ⚙ 스위치 하나(기본 끔). 켜야 설명과 🎧.
 
-## 3. 역할 (2026-11-16)
+## 3. 역할 (2026-12-08)
 
 | 역할 | 할 수 있는 것 |
 |---|---|
-| 🛠 개발자 (`profiles.user_type = admin`) | 열람 승인·미리 승인 명단·사용자·👁 이 사람으로 보기·남의 공개 과목 내리기(`publish_locked`). 남의 과목 내용은 못 고침 |
-| 과목을 만든 사람 (`subjects.owner_id`) | 🪄 만들기·목차 순서와 지우기·그림 붙이기·공개·친구 펜 허용(`pen_enabled`)·내 과목 문제 신고 처리 |
-| 학생 | 읽기·풀이·펜(허용된 과목)·포스트잇·내 문제·🚩 신고 |
+| 학생 (아주대 계정 누구나) | 공부 · 풀이 · 펜(허용된 과목) · 포스트잇 · 내 문제 · 🚩 신고. 과목 만들기(한 사람 3개) · 🪄 — 만든 과목은 처음엔 나만 본다. 🔍 공개 과목 담기(`subject_shelf`, 사람마다) |
+| 과목 주인 (`subjects.owner_id`) | 내 과목 전부: 🪄 · 정보 · **공개 신청**(`publish_requested_at`) · 친구 펜 허용(`pen_enabled`) · 🚩 신고 처리 · 순서 · 지우기. 공개된 내 과목은 내릴 수 있고, 다시 공개하려면 다시 신청 |
+| 🛠 관리자 (`profiles.user_type = admin`) | 공개 신청 승인 · 거절, 공개 과목 내리기(`publish_locked`, 주인이 다시 신청 못 함) · 잠금 풀기 · 주인 바꾸기 · 용량 한도, 사람 관리 · 👁 이 사람으로 보기. 남의 과목 내용은 못 고침. 본인 과목은 신청 = 바로 공개 |
 
-미들웨어 `isAuthenticated → requireApproved → (과목 주인 is_subject_owner | requireAdmin)`. 화면에서 "관리자"라는 말은 쓰지 않는다.
+미들웨어 `isAuthenticated → requireApproved(아주대·관리자) → requireMaker(= 같은 사람) / requireAdmin`, "내 과목인가"는 서비스의 `requireOwn`. DB의 `is_approved()`도 같은 규칙(관리자 또는 활성 아주대 계정). 만들기 신청(`access_requests`) · 만들기 권한(`access_grants`) 표는 남겨 두고 읽지 않는다. 미리 승인 명단(`access_invites`)은 첫 닉네임에만 쓴다.
 
 ## 4. 데이터 흐름
 
@@ -113,7 +114,8 @@ docs/                  이 지도, AUTH.md, WORKFLOW.md, MAGIC_V3.md(검토 중)
 | ✏️ 내 화면 글 `user_text_edits`(11-30)와 🕘 내 버전 `user_text_edit_versions`(12-02, 트리거가 쌓음). 누구 과목이든 같다 | 본인 행만 |
 | 연습장: 풀 때마다 한 장 `quiz_memos`(12-03, 본인 행만). 옛 한 칸 `quiz_user_state.feedback_memo`는 남기되 새 화면은 안 씀 | `quiz_memos` |
 | 닉네임·접속·보기 설정 `prefs` (11-13~14) | `profiles` |
-| 미리 승인 명단, 🚩 신고 | `access_invites`, `quiz_reports` |
+| 미리 승인 명단(첫 닉네임), 🚩 신고 | `access_invites`, `quiz_reports` |
+| 공개 신청 시각 `publish_requested_at`(12-08, 서버 칸) · 🔍 담은 공개 과목(사람 · 과목마다 한 줄, 본인 행만) | `subjects`, `subject_shelf` |
 | ▶ 이어서: 사람 · 과목 · 유형마다 한 줄, 고른 값 `pick` · 풀던 자리 `run`, 마지막 저장이 이김 (11-27, 본인 행만) | `quiz_resume` |
 | v1 옛 블록 `speech`는 읽기만 | |
 

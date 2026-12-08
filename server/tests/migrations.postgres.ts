@@ -154,7 +154,7 @@ test("풀이 기록: 예전 줄은 solve_id = 자기 id·peeked false, 새 줄�
   assert.deepEqual(snap.attempts.filter((a) => a.solve_id === solve).map((a) => [a.solve_id, a.peeked, a.is_correct]), [[solve, true, false], [solve, true, true]]);
 });
 
-test("🪄 v2: 열람 승인된 친구는 자기 과목에 apply_plan을 하고, 승인 없거나 남의 과목이면 막힌다", async () => {
+test("🪄 누구나 만들기: 아주대 계정이면 승인 없이 자기 과목에 apply_plan을 하고, 아주대가 아니거나 남의 과목이면 막힌다", async () => {
   const FR = "44444444-4444-4444-4444-444444444444";
   await db.exec(`insert into auth.users (id, email, raw_user_meta_data) values ('${FR}', 'fr@a.a', '{"name":"반영친구"}')`);
   const sid = (await db.query<{ id: string }>(`insert into public.subjects (owner_id, name) values ('${FR}', '친구 과목') returning id`)).rows[0].id;
@@ -162,9 +162,11 @@ test("🪄 v2: 열람 승인된 친구는 자기 과목에 apply_plan을 하고,
   const as = (who: string) => db.exec(`select set_config('request.jwt.claim.sub', '${who}', false)`);
   try {
     await as(FR);
-    // 승인 전: 자기 과목이어도 못 쓴다
-    await assert.rejects(db.query(`select public.apply_plan($1::jsonb)`, [plan(sid, id(701), id(702))]));
+    // 아주대가 아니면 옛 만들기 권한(access_grants)이 있어도 자기 과목에 못 쓴다
     await db.exec(`insert into public.access_grants (user_id, granted_by) values ('${FR}', '${U}')`);
+    await assert.rejects(db.query(`select public.apply_plan($1::jsonb)`, [plan(sid, id(701), id(702))]));
+    // 아주대 계정이면 신청 · 승인 없이 된다 (2026-12-08)
+    await db.exec(`delete from public.access_grants where user_id = '${FR}'; update public.profiles set email = 'fr@ajou.ac.kr' where id = '${FR}'`);
     await db.query(`select public.apply_plan($1::jsonb)`, [plan(sid, id(703), id(704))]);
     const n = (await db.query<{ c: number }>(`select count(*)::int as c from public.nodes where subject_id = $1`, [sid])).rows[0].c;
     assert.equal(n, 1);
@@ -314,6 +316,22 @@ test("과목 용량: 한도 기본 250MB, 사용량은 그 과목 폴더 파일�
   } finally {
     await db.exec(`reset role`);
   }
+});
+
+test("🔍 담기(subject_shelf): 사람 · 과목마다 한 줄, 과목을 지우면 같이 지워지고, 브라우저 역할은 표에 못 닿는다 · 공개 신청 칸", async () => {
+  const sid = (await db.query<{ id: string }>(`insert into public.subjects (owner_id, name, published) values ('${U}', '담기', true) returning id`)).rows[0].id;
+  await db.query(`insert into public.subject_shelf (user_id, subject_id) values ($1, $2)`, [L, sid]);
+  await assert.rejects(db.query(`insert into public.subject_shelf (user_id, subject_id) values ($1, $2)`, [L, sid]));
+  const req = (await db.query<{ publish_requested_at: string | null }>(`select publish_requested_at from public.subjects where id = $1`, [sid])).rows[0];
+  assert.equal(req?.publish_requested_at, null);
+  await db.exec(`set role authenticated`);
+  try {
+    await assert.rejects(db.query(`select * from public.subject_shelf`), /permission denied/);
+  } finally {
+    await db.exec(`reset role`);
+  }
+  await db.query(`delete from public.subjects where id = $1`, [sid]);
+  assert.equal((await db.query(`select 1 from public.subject_shelf where subject_id = $1`, [sid])).rows.length, 0);
 });
 
 // ── 장 다시 반영 (20261208100000_reapply_keep_ids): 사이트·CLI와 같은 계획 함수(buildMergePlan)로 같은 장을 세 번 반영한다

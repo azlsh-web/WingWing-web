@@ -16,6 +16,22 @@ export const listAllSubjects = asyncHandler(async (_req, res) => {
 export const updateSubject = asyncHandler(async (req, res) => {
   res.json({ data: await content.updateSubject(req.params.id, req.body, req.auth!) });
 });
+// 공개 신청 (주인) → 승인 · 거절 (관리자) — 2026-12-08
+export const requestPublish = asyncHandler(async (req, res) => {
+  res.json({ data: await content.requestPublish(req.params.id, req.auth!) });
+});
+export const cancelPublishRequest = asyncHandler(async (req, res) => {
+  res.json({ data: await content.cancelPublishRequest(req.params.id, req.auth!) });
+});
+export const listPublishRequests = asyncHandler(async (_req, res) => {
+  res.json({ data: await content.listPublishRequests() });
+});
+export const approvePublish = asyncHandler(async (req, res) => {
+  res.json({ data: await content.reviewPublish(req.params.id, "approve") });
+});
+export const rejectPublish = asyncHandler(async (req, res) => {
+  res.json({ data: await content.reviewPublish(req.params.id, "reject") });
+});
 export const getSubjectStorage = asyncHandler(async (req, res) => {
   res.json({ data: await content.getSubjectStorage(req.params.id, req.auth!) });
 });

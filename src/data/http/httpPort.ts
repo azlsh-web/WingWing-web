@@ -28,7 +28,7 @@ import type {
   TextMark,
 } from '../../types/schema';
 import { ApiError, adminAPI, subjectAPI } from '../../services/api';
-import type { DataPort } from '../port';
+import type { DataPort, PublicSubject } from '../port';
 import { MAX_ORIGINAL, calendarFromRaw, snapshotFromRaw } from './snapshot';
 import { fromRow, fromRows, toRow } from './rows';
 import { checkUpload } from '../../core/uploadPolicy';
@@ -114,11 +114,14 @@ export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => U
   }
 
   // ── 열람 · 자기 기록 (승인된 사람 누구나)
-  const reader: Pick<DataPort, 'currentUserId' | 'listSubjects' | 'getSnapshot' | 'listSubjectCalendars' | 'getAssetUrl' | 'getMaterialFileUrl' | 'listMarks' | 'addMark' | 'deleteMarks' | 'listTextEdits' | 'saveTextEdit' | 'deleteTextEdit' | 'listTextEditVersions' | 'listNotes' | 'addNote' | 'updateNote' | 'deleteNote' | 'uploadNoteImage' | 'getNoteImageUrl' | 'addMyQuizzes' | 'setMyQuizShare' | 'retireMyQuiz' | 'reportQuiz' | 'addAttempt' | 'saveQuizUserState' | 'saveQuizMemo' | 'deleteQuizMemo' | 'reportPresence' | 'listQuizResume' | 'saveQuizResume'> = {
+  const reader: Pick<DataPort, 'currentUserId' | 'listSubjects' | 'getSnapshot' | 'listSubjectCalendars' | 'getAssetUrl' | 'getMaterialFileUrl' | 'listMarks' | 'addMark' | 'deleteMarks' | 'listTextEdits' | 'saveTextEdit' | 'deleteTextEdit' | 'listTextEditVersions' | 'listNotes' | 'addNote' | 'updateNote' | 'deleteNote' | 'uploadNoteImage' | 'getNoteImageUrl' | 'addMyQuizzes' | 'setMyQuizShare' | 'retireMyQuiz' | 'reportQuiz' | 'addAttempt' | 'saveQuizUserState' | 'saveQuizMemo' | 'deleteQuizMemo' | 'reportPresence' | 'listQuizResume' | 'saveQuizResume' | 'listPublicSubjects' | 'setShelf'> = {
     reportPresence,
     currentUserId: userId,
     listSubjects: async () => fromRows<Subject>(await S.listSubjects()),
     getSnapshot: async (subjectId) => snapshotFromRaw(await S.getSnapshot(subjectId)),
+    // 🔍 공개 과목 담기 — 내 홈에만 (2026-12-08)
+    listPublicSubjects: async () => fromRows<PublicSubject>(await S.listPublic()),
+    setShelf: async (subjectId, on) => { await (on ? S.addShelf(subjectId) : S.removeShelf(subjectId)); },
     async listSubjectCalendars() {
       try {
         return (await S.calendars()).map(calendarFromRaw);
@@ -187,6 +190,9 @@ export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => U
     },
     async updateSubject(id, patch) {
       return fromRow<Subject>(await A.updateSubject(id, withNulls(patch)));
+    },
+    async requestPublish(id, on) {
+      return fromRow<Subject>(await (on ? A.requestPublish(id) : A.cancelPublishRequest(id)));
     },
     deleteSubject: (id) => A.deleteSubject(id),
     reorderSubjects: (ids) => A.reorderSubjects(ids),

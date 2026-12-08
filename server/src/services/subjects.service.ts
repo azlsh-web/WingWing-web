@@ -7,7 +7,6 @@ import { objectBody, stringList, textField, uuid } from "../utils/input";
 import { signedOne, signPaths } from "../utils/signedUrls";
 import { requireRead } from "./access.service";
 import { noteFolder } from "./records.service";
-import { orEq } from "../utils/filters";
 
 /** 주인이 아닌 사람에게는 비우는 칸: 수업 기록(전사본)은 주인 것 */
 const OWNER_ONLY_KEYS = ["lectures"];
@@ -22,16 +21,28 @@ export async function withAuthors(snapshot: Row): Promise<Row> {
   return snapshot;
 }
 
-/** 내 과목 전부(공개 여부와 상관없이) + 남이 공개한 과목. 관리자는 여기에 자기가 내린(잠근) 친구 과목도 — 잠금을 풀 수 있게. 내용은 공개된 것만 읽는다(canRead) */
-export async function listSubjects(user: AppUser) {
-  let query = getSupabase().from("subjects").select("*");
-  query = user.canView
-    ? query.or(orEq([["owner_id", user.id], ["published", true], ...(user.userType === "admin" ? [["publish_locked", true] as [string, boolean]] : [])]))
-    : query.eq("owner_id", user.id);
-  const { data, error } = await query.order("sort_order", { ascending: true, nullsFirst: false }).order("created_at");
+/** 내가 담은 과목 id (🔍 공개 과목 담기, 2026-12-08) */
+async function shelfIds(userId: string): Promise<string[]> {
+  const { data, error } = await getSupabase().from("subject_shelf").select("subject_id").eq("user_id", userId);
   if (error) throwDatabaseError(error);
-  // 내 과목을 앞에 (sort_order는 주인마다 따로 매긴다)
-  const rows = (data ?? []) as Row[];
+  return ((data ?? []) as { subject_id: string }[]).map((r) => r.subject_id);
+}
+
+/** 홈 목록: 내 과목 전부(공개 여부와 상관없이) + 내가 담은 남의 과목 중 지금 공개된 것 (2026-12-08 — 공개 과목은 담아야 뜬다).
+ * 담아 둔 과목이 내려지면 빠지고, 다시 공개되면 돌아온다. 관리자가 내린 과목 관리는 관리자 화면(listAllSubjects) */
+export async function listSubjects(user: AppUser) {
+  const db = getSupabase();
+  const shelved = user.canView ? await shelfIds(user.id) : [];
+  const none = Promise.resolve({ data: [] as Row[], error: null });
+  const [own, added] = await Promise.all([
+    db.from("subjects").select("*").eq("owner_id", user.id).order("sort_order", { ascending: true, nullsFirst: false }).order("created_at"),
+    shelved.length
+      ? db.from("subjects").select("*").in("id", shelved).eq("published", true).neq("owner_id", user.id).order("created_at")
+      : none,
+  ]);
+  for (const r of [own, added]) if (r.error) throwDatabaseError(r.error);
+  const rows = [...((own.data ?? []) as Row[]), ...((added.data ?? []) as Row[])];
+  // 내 과목을 앞에 (sort_order는 주인마다 따로 매긴다), 담은 과목은 그 뒤
   // 남의 과목에는 "만든 사람: 닉네임" (실명·이메일은 보내지 않는다)
   const others = [...new Set(rows.filter((r) => r.owner_id !== user.id).map((r) => String(r.owner_id)))];
   if (others.length) {
@@ -40,7 +51,41 @@ export async function listSubjects(user: AppUser) {
     const nick = new Map(((ps.data ?? []) as { id: string; nickname: string | null }[]).map((p) => [p.id, p.nickname ?? "익명"]));
     for (const r of rows) if (r.owner_id !== user.id) r.owner_name = nick.get(String(r.owner_id)) ?? "익명";
   }
-  return [...rows.filter((r) => r.owner_id === user.id), ...rows.filter((r) => r.owner_id !== user.id)];
+  return rows;
+}
+
+/** 🔍 공개 과목 담기 판: 지금 공개된 남의 과목 전부(최근 만든 것부터 300개) + 내가 담았는지 + 만든 사람 닉네임. 찾기는 화면이 한다(많지 않다) */
+export async function listPublicSubjects(user: AppUser) {
+  const db = getSupabase();
+  const [subjects, shelved] = await Promise.all([
+    db.from("subjects").select("id, name, code, section, professor, owner_id, term_year, term_season, created_at")
+      .eq("published", true).neq("owner_id", user.id).order("created_at", { ascending: false }).limit(300),
+    shelfIds(user.id),
+  ]);
+  if (subjects.error) throwDatabaseError(subjects.error);
+  const rows = (subjects.data ?? []) as Row[];
+  const ownerIds = [...new Set(rows.map((r) => String(r.owner_id)))];
+  const nick = new Map<string, string>();
+  if (ownerIds.length) {
+    const ps = await db.from("profiles").select("id, nickname").in("id", ownerIds);
+    if (ps.error) throwDatabaseError(ps.error);
+    for (const p of (ps.data ?? []) as { id: string; nickname: string | null }[]) nick.set(p.id, p.nickname ?? "익명");
+  }
+  const mine = new Set(shelved);
+  return rows.map((r) => ({ ...r, owner_name: nick.get(String(r.owner_id)) ?? "익명", added: mine.has(String(r.id)) }));
+}
+
+/** 담기: 읽을 수 있는(공개된) 남의 과목만. 이미 담았으면 그대로 */
+export async function addToShelf(subjectId: string, user: AppUser) {
+  const subject = await requireRead(user, uuid(subjectId, "과목 ID"));
+  if (subject.owner_id === user.id) return; // 내 과목은 늘 홈에 있다
+  const { error } = await getSupabase().from("subject_shelf").upsert({ user_id: user.id, subject_id: subject.id }, { onConflict: "user_id,subject_id", ignoreDuplicates: true });
+  if (error) throwDatabaseError(error);
+}
+/** 빼기: 내 행만 지운다 (과목이 내려졌어도 뺄 수 있게 읽기 권한은 보지 않는다) */
+export async function removeFromShelf(subjectId: string, user: AppUser) {
+  const { error } = await getSupabase().from("subject_shelf").delete().eq("user_id", user.id).eq("subject_id", uuid(subjectId, "과목 ID"));
+  if (error) throwDatabaseError(error);
 }
 
 /**

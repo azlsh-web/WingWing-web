@@ -73,8 +73,7 @@ export function SubjectForm({ snap, onClose, onCreated, defaultTerm, nextOrder }
   const [code, setCode] = useState(s?.code ?? '');
   const [section, setSection] = useState(s?.section ?? '');
   const [professor, setProfessor] = useState(s?.professor ?? '');
-  // 내 과목의 공개·친구 펜 — 만든 사람이 정한다 (개발자가 공개를 내리면 잠겨서 못 켠다)
-  const [published, setPublished] = useState(s?.published === true);
+  // 친구 펜 · 수식 — 주인이 정한다. 공개는 주인 판의 '공개 신청'(→ 관리자 승인, 2026-12-08)
   const [penEnabled, setPenEnabled] = useState(s?.penEnabled === true);
   const [mathEnabled, setMathEnabled] = useState(s?.mathEnabled !== false);
   const [scopeOpen, setScopeOpen] = useState<string | null>(null);
@@ -120,8 +119,7 @@ export function SubjectForm({ snap, onClose, onCreated, defaultTerm, nextOrder }
       if (s && snap) {
         await port.updateSubject(s.id, {
           name: trimmed, schedule, ...fields,
-          // 바뀐 것만 보낸다 — 잠긴 과목에 공개를 다시 보내면 서버가 거절한다
-          ...(published !== (s.published === true) ? { published } : {}),
+          // 바뀐 것만 보낸다
           ...(penEnabled !== (s.penEnabled === true) ? { penEnabled } : {}),
           ...(mathEnabled !== (s.mathEnabled !== false) ? { mathEnabled } : {}),
         });
@@ -137,8 +135,9 @@ export function SubjectForm({ snap, onClose, onCreated, defaultTerm, nextOrder }
         onCreated?.(created.id);
       }
       onClose();
-    } catch {
-      setError('저장하지 못했어요. 입력은 그대로 두었으니 다시 시도해 주세요.');
+    } catch (e) {
+      // 과목 수 한도(한 사람 3개) 같은 서버 안내는 그대로 보여 준다
+      setError((e as { userMessage?: string }).userMessage ?? '저장하지 못했어요. 입력은 그대로 두었으니 다시 시도해 주세요.');
     } finally {
       setSaving(false);
     }
@@ -171,11 +170,7 @@ export function SubjectForm({ snap, onClose, onCreated, defaultTerm, nextOrder }
           </div>
 
           {s && (
-            <section className="hf-sec" aria-label="공개">
-              <label className="hf-check">
-                <input type="checkbox" checked={published} disabled={s.publishLocked === true && !published} onChange={(e) => setPublished(e.target.checked)} />
-                <span>공개 — 열람 승인된 모두가 이 과목을 봐요{s.publishLocked ? ' (개발자가 공개를 내려 잠겼어요)' : ''}</span>
-              </label>
+            <section className="hf-sec" aria-label="친구 펜 · 수식">
               <label className="hf-check">
                 <input type="checkbox" checked={penEnabled} onChange={(e) => setPenEnabled(e.target.checked)} />
                 <span>친구 펜 허용 — 내용이 굳었을 때 켜요(장을 다시 반영하면 그 장의 펜 표시가 사라져요)</span>

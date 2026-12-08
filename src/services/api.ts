@@ -71,7 +71,9 @@ export const publicApi = {
 type Row = Record<string, unknown>;
 type Data<T> = { data: T };
 /** 🛠 관리 화면: 과목 하나와 주인 */
-export type OwnedSubject = { id: string; name: string; ownerId: string; published: boolean; publishLocked: boolean; createdAt: string; quizCount: number; usedBytes: number; storageLimitMb: number };
+export type OwnedSubject = { id: string; name: string; ownerId: string; published: boolean; publishLocked: boolean; publishRequestedAt: string | null; createdAt: string; quizCount: number; usedBytes: number; storageLimitMb: number };
+/** 기다리는 공개 신청 (관리자 화면) */
+export type PublishRequest = { id: string; name: string; code: string | null; professor: string | null; ownerId: string; ownerName: string | null; ownerNickname: string | null; requestedAt: string };
 const data = async <T>(p: Promise<Data<T>>) => (await p).data;
 
 /** 열람 신청 (실습의 submissionAPI) */
@@ -112,6 +114,10 @@ export const subjectAPI = {
   setMyQuizShare: (quizId: string, share: string) => api.put<void>(`/api/my-quizzes/${quizId}/share`, { share }),
   retireMyQuiz: (quizId: string) => api.post<void>(`/api/my-quizzes/${quizId}/retire`),
   reportQuiz: (quizId: string, message: string) => api.post<void>(`/api/my-quizzes/${quizId}/report`, { message }),
+  // 🔍 공개 과목 담기 (2026-12-08)
+  listPublic: () => data(api.get<Data<Row[]>>('/api/subjects/public')),
+  addShelf: (id: string) => api.put<void>(`/api/subjects/${id}/shelf`),
+  removeShelf: (id: string) => api.delete<void>(`/api/subjects/${id}/shelf`),
 };
 
 /** 서버가 준 서명 업로드 자리 */
@@ -123,8 +129,15 @@ export const adminAPI = {
   /** 🛠 개발자: 모든 과목과 주인 (비공개 포함) */
   listAllSubjects: () => data(api.get<Data<OwnedSubject[]>>('/api/admin/subjects/all')),
   updateSubject: (id: string, patch: Row) => data(api.patch<Data<Row>>(`/api/admin/subjects/${id}`, patch)),
-  /** 🛠 개발자: 과목 주인 바꾸기 — 새 주인은 🪄 만들기 권한이 있는 사람만 */
+  /** 🛠 관리자: 과목 주인 바꾸기 — 새 주인은 아주대 계정 · 관리자 */
   setSubjectOwner: (id: string, ownerId: string) => data(api.put<Data<Row>>(`/api/admin/subjects/${id}/owner`, { owner_id: ownerId })),
+  /** 공개 신청 · 취소 (주인) */
+  requestPublish: (id: string) => data(api.post<Data<Row>>(`/api/admin/subjects/${id}/publish-request`)),
+  cancelPublishRequest: (id: string) => data(api.delete<Data<Row>>(`/api/admin/subjects/${id}/publish-request`)),
+  /** 🛠 관리자: 기다리는 공개 신청 · 승인 · 거절 */
+  listPublishRequests: () => data(api.get<Data<PublishRequest[]>>('/api/admin/publish-requests')),
+  approvePublish: (id: string) => data(api.post<Data<Row>>(`/api/admin/subjects/${id}/publish/approve`)),
+  rejectPublish: (id: string) => data(api.post<Data<Row>>(`/api/admin/subjects/${id}/publish/reject`)),
   setStorageLimit: (id: string, limitMb: number) => data(api.put<Data<Row>>(`/api/admin/subjects/${id}/storage-limit`, { storage_limit_mb: limitMb })),
   subjectStorage: (id: string) => data(api.get<Data<{ usedBytes: number; limitMb: number }>>(`/api/admin/subjects/${id}/storage`)),
   deleteSubject: (id: string) => api.delete<void>(`/api/admin/subjects/${id}`),

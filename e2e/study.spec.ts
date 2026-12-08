@@ -104,8 +104,11 @@ test('홈은 학기 글자와 과목만: ‹ ›로 한 학기씩 넘기고, 고
   await expect(page.getByRole('button', { name: '설정' })).toHaveCount(0);
   const term = page.getByRole('navigation', { name: '학기' });
   const now = (await term.textContent()) ?? '';
-  // 지난 학년도 과목을 하나 만든다 (＋ 과목 추가 → 만들면 🪄 마술봉으로 간다)
+  // 지난 학년도 과목을 하나 만든다 (＋ 과목 추가 → 새 과목 만들기 → 만들면 🪄 마술봉으로 간다)
   await page.getByRole('button', { name: '과목 추가' }).first().click();
+  const add = page.getByRole('dialog', { name: '과목 추가' });
+  await expect(add.getByLabel('공개 과목 찾기')).toBeVisible(); // 🔍 공개 과목 담기도 같은 팝업
+  await add.getByRole('button', { name: '새 과목 만들기' }).click();
   await page.getByLabel('과목명').fill('일반화학');
   await page.locator('select[aria-label="학년도"]').selectOption({ index: 0 });
   await page.getByRole('button', { name: '과목 만들기' }).click();

@@ -1,5 +1,5 @@
 /**
- * 과목 주인의 콘텐츠 쓰기 — 과목·시험·달력·목차·블록·문제·수업 기록·🪄 반영. 주인은 관리자 또는 만들기 승인된 친구(🪄 v2).
+ * 과목 주인의 콘텐츠 쓰기 — 과목·시험·달력·목차·블록·문제·수업 기록·🪄 반영 · 공개 신청. 아주대 계정이면 누구나 자기 과목의 주인(2026-12-08).
  * 순서는 늘 같다: requireApproved(라우트) → "내 과목인가"(access.service) → DB. 주인·과목 칸은 서버가 채운다.
  * 여러 행을 한 번에 바꾸는 일은 원래 DB 함수를 "그 관리자로"(run_as_user) 부른다 — 함수 안의 auth.uid()·주인 확인이 그대로 걸린다.
  */
@@ -34,10 +34,19 @@ async function removeFiles(paths: string[]) {
 }
 
 // ── 과목
+/** 한 사람이 가질 수 있는 과목 수 (관리자는 없음) — 무료 저장 공간이 전체 1GB라 과목당 250MB로는 몇 과목이면 찬다 (2026-12-08) */
+export const MAX_SUBJECTS_PER_USER = 3;
 export async function createSubject(body: unknown, user: AppUser) {
   const { exams, ...rest } = columns(body);
   const db = getSupabase();
-  const { data, error } = await db.from("subjects").insert({ ...rest, owner_id: user.id }).select("*");
+  if (user.userType !== "admin") {
+    const owned = await db.from("subjects").select("id", { count: "exact", head: true }).eq("owner_id", user.id);
+    if (owned.error) throwDatabaseError(owned.error);
+    if ((owned.count ?? 0) >= MAX_SUBJECTS_PER_USER)
+      throw new HttpError(409, `과목은 한 사람이 ${MAX_SUBJECTS_PER_USER}개까지 만들 수 있어요. 안 쓰는 과목을 지우거나 관리자에게 물어봐 주세요.`);
+  }
+  // 새 과목은 처음엔 나만 본다 — 공개는 신청 → 승인 (본문의 published는 받지 않는다)
+  const { data, error } = await db.from("subjects").insert({ ...rest, published: false, owner_id: user.id }).select("*");
   if (error) throwDatabaseError(error);
   const subject = first(data, "Subject");
   const examRows = exams === undefined ? [] : Array.isArray(exams) ? exams : [];
@@ -50,7 +59,7 @@ export async function createSubject(body: unknown, user: AppUser) {
 /** 🛠 개발자: 모든 과목과 주인 (비공개 포함) — 누가 어떤 과목을 갖고 있는지 보기. 내용은 주지 않는다 */
 export async function listAllSubjects() {
   const db = getSupabase();
-  const { data, error } = await db.from("subjects").select("id, name, owner_id, published, publish_locked, storage_limit_mb, created_at").order("created_at");
+  const { data, error } = await db.from("subjects").select("id, name, owner_id, published, publish_locked, publish_requested_at, storage_limit_mb, created_at").order("created_at");
   if (error) throwDatabaseError(error);
   const quizzes = await db.from("quizzes").select("subject_id").eq("retired", false);
   if (quizzes.error) throwDatabaseError(quizzes.error);
@@ -60,6 +69,7 @@ export async function listAllSubjects() {
   const used = await subjectUsage(rows.map((s) => String(s.id)));
   return rows.map((s) => ({
     id: s.id, name: s.name, ownerId: s.owner_id, published: s.published === true, publishLocked: s.publish_locked === true, createdAt: s.created_at,
+    publishRequestedAt: s.published === true ? null : (s.publish_requested_at ?? null),
     quizCount: count.get(String(s.id)) ?? 0, usedBytes: used.get(String(s.id)) ?? 0, storageLimitMb: Number(s.storage_limit_mb ?? 250),
   }));
 }
@@ -87,7 +97,9 @@ export async function updateSubject(id: string, body: unknown, user: AppUser) {
   if (found && found.owner_id !== user.id && user.userType === "admin") return moderateSubject(found, body);
   const subject = await requireOwn(user, subjectId);
   const patch = columns(body);
-  if (patch.published === true && subject.publish_locked) throw new HttpError(403, "관리자가 공개를 내린 과목이에요. 관리자에게 물어봐 주세요.");
+  // 공개는 신청 → 관리자 승인 (requestPublish). 주인은 내리기만 — 내리면 신청도 비운다
+  if (patch.published === true) throw new HttpError(403, "공개는 공개 신청 → 관리자 승인으로 돼요.");
+  if (patch.published === false) patch.publish_requested_at = null;
   const { data, error } = await getSupabase().from("subjects").update(patch).eq("id", subject.id).select("*");
   clearSubjectAccess(subject.id); // 공개·잠금이 바뀌었을 수 있다 → 읽기 권한을 바로 다시 본다
   if (error) throwDatabaseError(error);
@@ -95,7 +107,7 @@ export async function updateSubject(id: string, body: unknown, user: AppUser) {
 }
 /**
  * 🛠 관리자: 과목 주인 바꾸기 (2026-12-07). 주인은 과목마다 한 명 — 받은 사람이 🪄 반영·공개·펜·수업 기록을 맡는다.
- * 새 주인은 지금 만들기 권한이 있는 활성 계정만(관리자, 또는 아주대 + access_grants) — 받고도 못 고치는 과목이 생기지 않게.
+ * 새 주인은 만들기 권한이 있는 활성 계정만(관리자, 또는 아주대 — 2026-12-08부터 누구나) — 받고도 못 고치는 과목이 생기지 않게.
  * 풀이·펜·포스트잇은 사람마다 따로라 그대로 남는다. 본문의 다른 칸은 받지 않는다.
  */
 export async function setSubjectOwner(id: string, body: unknown) {
@@ -109,22 +121,18 @@ export async function setSubjectOwner(id: string, body: unknown) {
   if (found.error) throwDatabaseError(found.error);
   const profile = found.data as { email: string | null; user_type: string; is_active: boolean } | null;
   if (!profile?.is_active) throw new HttpError(400, "주인으로 고를 수 없는 계정이에요.");
-  if (profile.user_type !== "admin") {
-    const grant = await db.from("access_grants").select("user_id").eq("user_id", ownerId).maybeSingle();
-    if (grant.error) throwDatabaseError(grant.error);
-    if (!isAjou(profile.email) || !grant.data) throw new HttpError(400, "🪄 만들기 권한이 있는 사람만 주인이 될 수 있어요.");
-  }
+  if (profile.user_type !== "admin" && !isAjou(profile.email)) throw new HttpError(400, "아주대 계정만 주인이 될 수 있어요.");
   const { data, error } = await db.from("subjects").update({ owner_id: ownerId }).eq("id", subjectId).select("id, owner_id");
   clearSubjectAccess(subjectId); // 읽기·고치기 권한이 바로 새 주인 기준이 되게
   if (error) throwDatabaseError(error);
   return first(data, "Subject");
 }
-/** 관리자 → 남의 과목: {published: false} = 내리고 잠금, {publish_locked: false} = 잠금만 풀기(공개는 주인이 다시 켠다) */
+/** 관리자 → 남의 과목: {published: false} = 내리고 잠금(신청도 비움), {publish_locked: false} = 잠금만 풀기(공개는 주인이 다시 신청) */
 async function moderateSubject(subject: SubjectAccess, body: unknown) {
   const input = objectBody(body);
   const keys = Object.keys(input);
   let patch: Row;
-  if (keys.length === 1 && input.published === false) patch = { published: false, publish_locked: true };
+  if (keys.length === 1 && input.published === false) patch = { published: false, publish_locked: true, publish_requested_at: null };
   else if (keys.length === 1 && input.publish_locked === false) patch = { publish_locked: false };
   else throw new HttpError(403, "남의 과목은 공개 내리기·잠금 풀기만 할 수 있어요.");
   const { data, error } = await getSupabase().from("subjects").update(patch).eq("id", subject.id).select("*");
@@ -132,6 +140,60 @@ async function moderateSubject(subject: SubjectAccess, body: unknown) {
   if (error) throwDatabaseError(error);
   return first(data, "Subject");
 }
+// ── 공개 신청 → 관리자 승인 (2026-12-08). 신청 중 = publish_requested_at 있음 + published false
+/** 주인: 공개 신청. 관리자가 내린(잠긴) 과목은 못 한다. 관리자 본인 과목은 신청 = 바로 공개 */
+export async function requestPublish(id: string, user: AppUser) {
+  const subject = await requireOwn(user, uuid(id, "과목 ID"));
+  if (subject.publish_locked) throw new HttpError(403, "관리자가 공개를 내린 과목이에요. 관리자에게 물어봐 주세요.");
+  if (subject.published) return subject;
+  const patch = user.userType === "admin" ? { published: true, publish_requested_at: null } : { publish_requested_at: new Date().toISOString() };
+  const { data, error } = await getSupabase().from("subjects").update(patch).eq("id", subject.id).select("*");
+  clearSubjectAccess(subject.id);
+  if (error) throwDatabaseError(error);
+  return first(data, "Subject");
+}
+/** 주인: 신청 취소 (공개된 과목을 내리는 건 updateSubject {published: false}) */
+export async function cancelPublishRequest(id: string, user: AppUser) {
+  const subject = await requireOwn(user, uuid(id, "과목 ID"));
+  const { data, error } = await getSupabase().from("subjects").update({ publish_requested_at: null }).eq("id", subject.id).select("*");
+  if (error) throwDatabaseError(error);
+  return first(data, "Subject");
+}
+/** 🛠 관리자: 기다리는 공개 신청 — 오래된 것부터. 주인은 닉네임 · 이름(관리자 화면이라 이름까지) */
+export async function listPublishRequests() {
+  const db = getSupabase();
+  const { data, error } = await db.from("subjects").select("id, name, code, professor, owner_id, publish_requested_at")
+    .not("publish_requested_at", "is", null).eq("published", false).eq("publish_locked", false)
+    .order("publish_requested_at", { ascending: true }).limit(200);
+  if (error) throwDatabaseError(error);
+  const rows = (data ?? []) as Row[];
+  const ownerIds = [...new Set(rows.map((r) => String(r.owner_id)))];
+  const owners = new Map<string, { name: string | null; nickname: string | null }>();
+  if (ownerIds.length) {
+    const ps = await db.from("profiles").select("id, name, nickname").in("id", ownerIds);
+    if (ps.error) throwDatabaseError(ps.error);
+    for (const p of (ps.data ?? []) as { id: string; name: string | null; nickname: string | null }[]) owners.set(p.id, p);
+  }
+  return rows.map((r) => {
+    const o = owners.get(String(r.owner_id));
+    return { id: r.id, name: r.name, code: r.code ?? null, professor: r.professor ?? null, ownerId: r.owner_id, ownerName: o?.name ?? null, ownerNickname: o?.nickname ?? null, requestedAt: r.publish_requested_at };
+  });
+}
+/** 🛠 관리자: 승인(공개) · 거절(신청만 비움 — 주인은 다시 신청할 수 있다). 기다리는 신청이 아니면 409 */
+export async function reviewPublish(id: string, decision: "approve" | "reject") {
+  const subjectId = uuid(id, "과목 ID");
+  const patch = decision === "approve" ? { published: true, publish_requested_at: null } : { publish_requested_at: null };
+  const { data, error } = await getSupabase().from("subjects").update(patch).eq("id", subjectId)
+    .not("publish_requested_at", "is", null).eq("published", false).eq("publish_locked", false).select("*");
+  clearSubjectAccess(subjectId);
+  if (error) throwDatabaseError(error);
+  if (!(data as Row[] | null)?.length) {
+    if (!(await loadSubject(subjectId))) throw new HttpError(404, "Subject not found");
+    throw new HttpError(409, "기다리는 공개 신청이 아니에요.");
+  }
+  return first(data, "Subject");
+}
+
 export async function deleteSubject(id: string, user: AppUser) {
   const subject = await requireOwn(user, uuid(id, "과목 ID"));
   const { error } = await getSupabase().from("subjects").delete().eq("id", subject.id);

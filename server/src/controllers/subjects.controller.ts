@@ -7,6 +7,18 @@ import * as mine from "../services/my-quizzes.service";
 export const list = asyncHandler(async (req, res) => {
   res.json({ data: await subjects.listSubjects(req.auth!) });
 });
+// 🔍 공개 과목 담기 (2026-12-08)
+export const publicList = asyncHandler(async (req, res) => {
+  res.json({ data: await subjects.listPublicSubjects(req.auth!) });
+});
+export const addShelf = asyncHandler(async (req, res) => {
+  await subjects.addToShelf(req.params.id, req.auth!);
+  res.status(204).send();
+});
+export const removeShelf = asyncHandler(async (req, res) => {
+  await subjects.removeFromShelf(req.params.id, req.auth!);
+  res.status(204).send();
+});
 export const calendars = asyncHandler(async (req, res) => {
   res.json({ data: await subjects.listCalendars(req.auth!) });
 });

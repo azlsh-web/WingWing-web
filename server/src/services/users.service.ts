@@ -13,11 +13,8 @@ export async function getAllUsers() {
     .eq("is_active", true)
     .order("created_at", { ascending: false });
   if (error) throwDatabaseError(error);
-  const grants = await db.from("access_grants").select("user_id");
-  if (grants.error) throwDatabaseError(grants.error);
-  const makers = new Set((grants.data ?? []).map((g) => g.user_id as string));
-  // 관리 화면: 마지막 접속 시각·보던 곳도 함께
-  return ((data ?? []) as ProfileRow[]).map((row) => ({ ...profileResponse(row, isAjou(row.email), makers.has(row.id)), lastSeenAt: row.last_seen_at ?? null, lastWhere: row.last_where ?? null }));
+  // 관리 화면: 마지막 접속 시각·보던 곳도 함께. 만들기는 볼 수 있는 사람 누구나 (2026-12-08)
+  return ((data ?? []) as ProfileRow[]).map((row) => ({ ...profileResponse(row, isAjou(row.email), isAjou(row.email)), lastSeenAt: row.last_seen_at ?? null, lastWhere: row.last_where ?? null }));
 }
 /** 문제집 id 모양: author:<작성자 uuid 또는 wingwing>:<회차> (src/features/subject/quiz/books.ts) */
 const BOOK_ID = /^author:(wingwing|[0-9a-f-]{36}):[1-9]\d{0,3}$/i;
@@ -119,7 +116,7 @@ export async function listInvites() {
   if (error) throwDatabaseError(error);
   return ((data ?? []) as { email: string; note: string; created_at: string }[]).map((r) => ({ email: r.email, note: r.note, createdAt: r.created_at }));
 }
-/** 이메일 여러 개를 명단에 넣는다. 이미 가입한 사람은 바로 만들기 권한을 만든다 */
+/** 이메일 여러 개를 명단에 넣는다 (명단 이름 = 처음 들어올 때 닉네임). 만들기 권한은 2026-12-08부터 누구나라 따로 만들지 않는다 */
 export async function addInvites(body: unknown, adminId: string) {
   const raw = objectBody(body).emails;
   if (!Array.isArray(raw) || !raw.length || raw.length > 200) throw new HttpError(400, "이메일을 1~200개 넣어 주세요.");
@@ -132,15 +129,9 @@ export async function addInvites(body: unknown, adminId: string) {
   const db = getSupabase();
   const up = await db.from("access_invites").upsert(emails.map((email) => ({ email, invited_by: adminId, ...(noteOf.has(email) ? { note: noteOf.get(email) } : {}) })), { onConflict: "email" });
   if (up.error) throwDatabaseError(up.error);
-  const joined = await db.from("profiles").select("id").in("email", emails);
-  if (joined.error) throwDatabaseError(joined.error);
-  for (const row of (joined.data ?? []) as { id: string }[]) {
-    const g = await db.from("access_grants").upsert({ user_id: row.id, granted_by: adminId }, { onConflict: "user_id", ignoreDuplicates: true });
-    if (g.error) throwDatabaseError(g.error);
-  }
   return listInvites();
 }
-/** 명단에서만 뺀다. 이미 생긴 만들기 권한은 그대로 둔다 */
+/** 명단에서만 뺀다 */
 export async function removeInvite(email: string) {
   const { error } = await getSupabase().from("access_invites").delete().eq("email", String(email).trim().toLowerCase());
   if (error) throwDatabaseError(error);

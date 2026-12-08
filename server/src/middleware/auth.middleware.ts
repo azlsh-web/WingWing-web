@@ -80,28 +80,9 @@ async function loadAuth(token: string): Promise<AppUser> {
   if (!profile.is_active) throw new HttpError(403, "비활성화된 계정입니다.");
   // 열람: 아주대 계정이면 로그인만으로 (구글 로그인으로 이미 증명됨, 2026-11-23). 관리자는 늘
   const canView = profile.user_type === "admin" || isAjou(profile.email);
-  // 만들기(🪄·과목 쓰기): 승인된 만들기 신청이 만든 access_grants 행. 표 이름은 열람 시절 그대로
-  let canMake = false;
-  if (canView && profile.user_type !== "admin") {
-    const grant = await db
-      .from("access_grants")
-      .select("user_id")
-      .eq("user_id", profile.id)
-      .maybeSingle();
-    if (grant.error) throwDatabaseError(grant.error);
-    canMake = Boolean(grant.data);
-    // 미리 승인 명단(access_invites)에 있는 이메일이면 첫 로그인 때 만들기 권한을 만든다 (신청·승인 건너뛰기)
-    if (!canMake) {
-      const invite = await db.from("access_invites").select("invited_by").eq("email", String(profile.email).toLowerCase()).maybeSingle();
-      // 명단 표가 아직 없으면(마이그레이션 전) 명단 없음으로 본다 — 로그인이 500으로 막히지 않게
-      if (invite.error && invite.error.code !== "PGRST205") throwDatabaseError(invite.error);
-      if (invite.data) {
-        const made = await db.from("access_grants").upsert({ user_id: profile.id, granted_by: (invite.data as { invited_by: string | null }).invited_by }, { onConflict: "user_id", ignoreDuplicates: true });
-        if (made.error) throwDatabaseError(made.error);
-        canMake = true;
-      }
-    }
-  }
+  // 만들기(🪄 · 내 과목): 볼 수 있는 사람이면 누구나 (2026-12-08 역할 셋 — 만들기 신청 · 승인 없앰).
+  // 만든 과목은 처음엔 주인만 보고, 공개는 신청 → 관리자 승인. 옛 access_grants 표는 남기고 읽지 않는다
+  const canMake = canView;
   return profileResponse(profile, canView, canMake);
 }
 /** 아주대 계정(또는 관리자)만 — 과목 열람·자기 기록(풀이·펜·포스트잇·내 문제) */
@@ -110,10 +91,10 @@ export const requireApproved: RequestHandler = (req, _res, next) => {
     return next(new HttpError(403, "아주대 계정(@ajou.ac.kr)으로 로그인해야 볼 수 있어요."));
   next();
 };
-/** 만들기 권한(승인된 만들기 신청·미리 승인 명단, 또는 관리자)만 — 과목 만들기·🪄 반영·자료 올리기 */
+/** 만들기 권한(아주대 계정 또는 관리자 — 2026-12-08부터 누구나)만 — 과목 만들기·🪄 반영·자료 올리기 */
 export const requireMaker: RequestHandler = (req, _res, next) => {
   if (!req.auth?.canMake)
-    return next(new HttpError(403, "🪄 만들기는 관리자 승인 후 쓸 수 있어요. ⚙️에서 만들기 신청을 해 주세요."));
+    return next(new HttpError(403, "아주대 계정(@ajou.ac.kr)으로 로그인해야 과목을 만들 수 있어요."));
   next();
 };
 export const requireAdmin: RequestHandler = (req, _res, next) => {

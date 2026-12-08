@@ -31,6 +31,11 @@ export type NewSubjectInput = Pick<Subject, 'name' | 'schedule'> & Partial<Pick<
   };
 
 export type SubjectPatch = Partial<Pick<Subject, SubjectFields>>;
+/** 🔍 공개 과목 담기 판의 한 줄: 지금 공개된 남의 과목 + 만든 사람 닉네임 + 내가 담았는지 (2026-12-08) */
+export type PublicSubject = Pick<Subject, 'id' | 'name' | 'ownerId' | 'createdAt'> & Partial<Pick<Subject, 'code' | 'section' | 'professor' | 'termYear' | 'termSeason'>> & {
+  ownerName: string;
+  added: boolean;
+};
 /** 포스트잇 고치기: 안 준 칸은 그대로 */
 export type NotePatch = { markdown?: string; mediaPaths?: string[]; color?: MarkColor; place?: NotePlace };
 
@@ -57,6 +62,11 @@ export interface DataPort {
   deleteSubject(id: Id): Promise<void>;
   saveExam(exam: Omit<Exam, 'id'> & { id?: Id }): Promise<Exam>;
   deleteExam(id: Id): Promise<void>;
+  /** 🔍 공개 과목 담기: 담을 수 있는 과목(남의 공개 과목) · 담기 · 빼기. 홈(listSubjects)은 내 과목 + 담은 과목 */
+  listPublicSubjects(): Promise<PublicSubject[]>;
+  setShelf(subjectId: Id, on: boolean): Promise<void>;
+  /** 공개 신청(on) · 신청 취소(off). 공개된 과목을 내리는 건 updateSubject({ published: false }). 관리자 본인 과목은 신청 = 바로 공개 */
+  requestPublish(subjectId: Id, on: boolean): Promise<Subject>;
   /** 1열·2열 순서: 이 순서대로 sortOrder를 0, 1, 2…로 */
   reorderSubjects(ids: Id[]): Promise<void>;
   // 달력: 휴강·보강·시간 변경

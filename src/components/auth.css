@@ -90,8 +90,9 @@
 .admin-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--color-border-strong); }
 .admin-dot.on { background: var(--color-ok); }
 .admin-dot.locked { background: var(--color-danger); }
+.admin-dot.wait { background: var(--color-warn); }
 .admin-who strong .admin-dot { margin-right: 6px; vertical-align: 1px; }
-/* 사용자 역할 점: 진한 색 = 관리자, 초록 = 🪄 만들기, 회색 = 열람, 테두리만 = 아주대 아님 */
+/* 사용자 역할 점: 진한 색 = 관리자, 초록 = 학생(아주대 — 공부 · 만들기), 테두리만 = 아주대 아님 */
 .admin-role { display: inline-block; width: 8px; height: 8px; margin-right: var(--space-1); border-radius: 50%; vertical-align: 1px; background: var(--color-border-strong); }
 .admin-role.admin { background: var(--color-accent); }
 .admin-role.make { background: var(--color-ok); }
