@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Material } from '../../../types/schema';
-import { needsAi, siteRead, sitePending, textbookInfo } from './siteread';
+import type { Material, MaterialPage } from '../../../types/schema';
+import { isOcr, needsAi, ocrMode, refineOcr, siteRead, sitePending, textbookInfo } from './siteread';
 import { emptyProcessed } from './workbench';
 import { assignShorts } from './process';
 import { nextTask, scanBooksWaiting } from './todo';
@@ -60,15 +60,51 @@ describe('사이트 가공 (글자 자료는 AI 가공 없이)', () => {
     expect(nextTask({ materials: [m], wb: { processed, results: {}, runs: [], applied: {} }, lectures: [] })?.kind).toBe('가공');
   });
 
-  it('스캔 교재는 교재 전체를 가공하지 않고 고른 장 쪽만', () => {
+  it('글자 0자 교재: 쪽 띠로 장·쪽을 정하고, 장을 못 찾으면 AI가 고른 장 쪽만 가공', () => {
     const m: Material = { id: 'scan', subjectId: 's', name: '교재.pdf', kind: 'textbook', pageCount: 522, pageChars: Array(522).fill(0), createdAt: '2026-12-08T00:00:00Z' };
     const p = assignShorts(emptyProcessed(), [m]);
-    expect(needsAi(p, m)).toBe(true);
-    expect(scanBooksWaiting(p, [m])).toHaveLength(1);
-    expect(nextTask({ materials: [m], wb: { processed: p, results: {}, runs: [], applied: {} }, lectures: [] })).toBeNull();
-    const want = { ...p, wantPages: { scan: [{ from: 268, through: 295 }] } };
+    // 처음엔 사이트가 글자 인식으로 읽는다
+    expect(needsAi(p, m)).toBe(false);
+    expect(isOcr(p, m)).toBe(true);
+    expect(ocrMode(m)).toBe('strip');
+    expect(sitePending(p, [m]).map((x) => x.id)).toEqual(['scan']);
+    // 띠에서 장 번호를 못 찾으면 AI 가공 — 교재 전체가 아니라 고른 장 쪽만
+    const blank = Array.from({ length: 522 }, (_, i) => ({ page: i + 1, text: '', ocr: 'strip' as const }));
+    const { processed } = siteRead(p, [m], { scan: blank });
+    expect(needsAi(processed, m)).toBe(true);
+    expect(scanBooksWaiting(processed, [m])).toHaveLength(1);
+    expect(nextTask({ materials: [m], wb: { processed, results: {}, runs: [], applied: {} }, lectures: [] })).toBeNull();
+    const want = { ...processed, wantPages: { scan: [{ from: 268, through: 295 }] } };
     const t = nextTask({ materials: [m], wb: { processed: want, results: {}, runs: [], applied: {} }, lectures: [] });
     expect(t?.kind === '가공' && t.asks[0]!.pdfPages).toEqual(Array.from({ length: 28 }, (_, i) => 268 + i));
     expect(scanBooksWaiting(want, [m])).toHaveLength(0);
+  });
+
+  it('예전에 AI로 가공하던 스캔 교재는 하던 대로 AI', () => {
+    const m: Material = { id: 'scan', subjectId: 's', name: '교재.pdf', kind: 'textbook', pageCount: 30, pageChars: Array(30).fill(0), createdAt: '2026-12-08T00:00:00Z' };
+    const p = { ...assignShorts(emptyProcessed(), [m]), readPages: { scan: [1, 2, 3] } };
+    expect(needsAi(p, m)).toBe(true);
+    expect(isOcr(p, m)).toBe(false);
+  });
+
+  it('글자 인식 교재: 띠(머리 "12장 … 263" · 꼬리 쪽 번호)로 장을 찾고, 장 첫 쪽은 전체를 읽어 본문 절 번호로 붙인다', () => {
+    // 생명과학 12장 첫 쪽들(측정 28쪽): 표지 쪽은 머리가 없고 꼬리에 쪽 번호만, 오른쪽 쪽 머리에 "12장 …"
+    const strips = [
+      '11장 생식 257', '258 단원 5', '11장 생식 259', '260', '', '262 단원 5 동물의 구조와 기능', '12장 신경계, 감각계, 근육계 263', '264 단원 5 동물의 구조와 기능', '12장 신경계, 감각계, 근육계 265',
+    ].map((text, i) => ({ page: i + 1, text, ocr: 'strip' as const }));
+    const m: Material = { id: 'bio', subjectId: 's', name: '교재.pdf', kind: 'textbook', pageCount: 9, pageChars: Array(9).fill(0), createdAt: '2026-12-08T00:00:00Z' };
+    const p0 = assignShorts(emptyProcessed(), [m]);
+    const { processed } = siteRead(p0, [m], { bio: strips });
+    expect(processed.materials.bio?.pageOffset).toBe(-256);
+    expect(processed.chapters['12장']).toMatchObject({ title: '신경계, 감각계, 근육계', ranges: { 교재: { from: 263, through: 265 } } });
+    expect(processed.chapters['11장']!.ranges['교재']).toEqual({ from: 257, through: 262 });
+    // 만들 장 앞 3쪽을 전체로 읽으면: 표지(학습 개요의 12.1 …)부터 12장
+    const full: MaterialPage[] = [...strips];
+    full[3] = { page: 4, text: 'CHAP TT ER\n12.1 징보의 흐름과 뉴런\n12.1.2 뉴런에 의한 신호 전도\n12.2.2 중추신경계와 기능\n260', ocr: 'full' };
+    full[4] = { page: 5, text: '왜 중요한가\n곤충을 잡아먹고 사는 박쥐가', ocr: 'full' };
+    full[5] = { page: 6, text: '262 단원 5 동물의 구조와 기능\n[12.1] 정보의 흐름과 뉴런\n그림 12.2 뉴런의 구조', ocr: 'full' };
+    const r = refineOcr(processed, [m], m, full);
+    expect(r.chapters['12장']!.ranges['교재']).toEqual({ from: 260, through: 265 });
+    expect(r.chapters['11장']!.ranges['교재']).toEqual({ from: 257, through: 259 });
   });
 });

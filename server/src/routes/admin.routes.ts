@@ -59,6 +59,7 @@ router.post("/apply-jobs/:id/undo", controller.undoApplyJob);
 router.post("/subjects/:id/materials/upload-urls", limits.upload, controller.materialUploadUrls);
 router.post("/subjects/:id/materials", controller.createMaterial);
 router.get("/materials/:id/pages", controller.materialPages);
+router.put("/materials/:id/pages", limits.save, controller.saveMaterialPages); // 글자 인식 쪽 글·받은 교정
 router.patch("/materials/:id", controller.updateMaterial);
 router.delete("/materials/:id", controller.deleteMaterial);
 router.post("/subjects/:id/assets/upload-url", limits.upload, controller.assetUploadUrl);

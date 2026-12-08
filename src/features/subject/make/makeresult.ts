@@ -17,7 +17,24 @@ const VOICE: Record<(typeof SAMS)[number], PetVoice> = { 딱쌤: 'ttak', 다정�
 export type ChapterResult = { chapter: string; missing: string[]; parsed?: WfParsed; report?: WfReport; files: Record<string, string>; parts?: MakePart[]; figures?: ProcFigure[] };
 export type LectureBlock = LectureNote;
 export type { LectureResult };
-export type MakeCheck = { rejected?: string; chapters: ChapterResult[]; lectures: LectureResult[]; scope?: string[] };
+/** fixes = 받은 교정(번호 → 고친 글, 모든 장 합침 — 글자 0자 PDF), fixErrors = 교정.json에서 뺀 칸. 교정이 없거나 틀려도 장은 받는다 */
+export type MakeCheck = { rejected?: string; chapters: ChapterResult[]; lectures: LectureResult[]; scope?: string[]; fixes?: Record<string, string>; fixErrors?: string[] };
+
+/** 장 결과의 교정.json → 번호 → 고친 글. 번호 모양(교재-268-3)이 아니거나 글이 아닌 칸은 뺀다 */
+export function readFixJson(c: string, text: string | undefined): { fixes: Record<string, string>; errors: string[] } {
+  const fixes: Record<string, string> = {};
+  if (text === undefined) return { fixes, errors: [] };
+  let data: unknown;
+  try { data = JSON.parse(text); } catch { return { fixes, errors: [`${c}/교정.json: JSON을 읽을 수 없어요`] }; }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return { fixes, errors: [`${c}/교정.json: {"번호": "고친 글"} 모양이 아니에요`] };
+  const errors: string[] = [];
+  for (const [k, v] of Object.entries(data)) {
+    if (!/^.+-\d+-\d+$/.test(k)) errors.push(`${c}/교정.json: ${k}는 교정 번호가 아니에요`);
+    else if (typeof v !== 'string' || v.length > 300) errors.push(`${c}/교정.json: ${k}의 값이 글이 아니에요`);
+    else fixes[k] = v;
+  }
+  return { fixes, errors };
+}
 
 /**
  * 장 결과의 그림.json (쪽 PDF에서 AI가 고른 그림) → 사이트가 자를 그림 목록. 틀린 줄은 오류로, 나머지는 받는다.
@@ -115,5 +132,8 @@ export function checkMake(input: { run: number; chapters: string[]; lectures: st
   for (const [c, text] of Object.entries(input.madeConcepts)) keysOf[c] = new Set([...text.matchAll(/^▸\s+(\S+)/gm)].map((m) => m[1]!));
 
   const lectures: LectureResult[] = input.lectures.map((date) => parseLecture(date, t, keysOf));
-  return { chapters, lectures, scope: [...new Set([...input.chapters, ...Object.keys(input.madeConcepts)])] };
+  const fixes: Record<string, string> = {};
+  const fixErrors: string[] = [];
+  for (const c of input.chapters) { const r = readFixJson(c, t[`${c}/교정.json`]); Object.assign(fixes, r.fixes); fixErrors.push(...r.errors); }
+  return { chapters, lectures, scope: [...new Set([...input.chapters, ...Object.keys(input.madeConcepts)])], ...(Object.keys(fixes).length ? { fixes } : {}), ...(fixErrors.length ? { fixErrors } : {}) };
 }

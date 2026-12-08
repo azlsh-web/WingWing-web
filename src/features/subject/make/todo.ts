@@ -36,6 +36,8 @@ export type Task =
       parts?: Record<string, MakePart[]>;
       feedback?: string;
       files: string[];
+      /** 교정 목록 칸 수 (글자 0자 PDF의 교정목록.md — 받은 것 미리보기의 '교정 N/M곳') */
+      fixes?: number;
       /** 쪽 PDF (zip과 같이 올리는 파일): n째 쪽 = pagePdf[n-1]. 사이트가 읽은 글자 PDF 쪽만 — AI가 보고 그림을 고르면 사이트가 자른다 */
       pagePdf?: PdfPageRef[];
     };
@@ -80,13 +82,16 @@ export const unreadPages = (p: Processed, m: Material): number[] => {
   const done = new Set(p.readPages?.[m.id] ?? []);
   return Array.from({ length: m.pageCount }, (_, i) => i + 1).filter((pg) => !done.has(pg));
 };
-/** 스캔 교재: 교재 전체를 미리 가공하지 않고, 이번에 만들 장의 쪽 범위(wantPages)만 가공한다 (2026-12-08 사용자) */
-export const isScanBook = (m: Material) => m.kind === 'textbook' && isScanned(m);
-const wanted = (p: Processed, m: Material, pg: number) => !isScanBook(m) || (p.wantPages?.[m.id] ?? []).some((r) => pg >= r.from && pg <= r.through);
+/**
+ * AI가 가공하는 스캔 교재: 교재 전체를 미리 가공하지 않고, 이번에 만들 장의 쪽 범위(wantPages)만 가공한다 (2026-12-08 사용자).
+ * 글자 인식으로 읽는 스캔 교재(siteread isOcr)는 해당 없음 — 글자 인식이 장을 못 찾았거나 예전에 AI로 시작한 것만.
+ */
+export const isScanBook = (p: Processed, m: Material) => m.kind === 'textbook' && isScanned(m) && needsAi(p, m);
+const wanted = (p: Processed, m: Material, pg: number) => !isScanBook(p, m) || (p.wantPages?.[m.id] ?? []).some((r) => pg >= r.from && pg <= r.through);
 /** AI 가공을 기다리는 것 — 글자 자료는 사이트가 읽으므로(siteread.ts) 사진·스캔·장을 못 찾은 글자 교재만 */
 const needsReading = (p: Processed, m: Material) => needsAi(p, m) && (isPdf(m) ? unreadPages(p, m).length > 0 : !p.readIds.includes(m.id));
 /** 스캔 교재 중 가공할 장 쪽 범위가 하나도 안 남은 것 — 화면이 "이번에 만들 장의 쪽"을 묻는다 */
-export const scanBooksWaiting = (p: Processed, materials: Material[]) => materials.filter((m) => isScanBook(m) && !unreadPages(p, m).some((pg) => wanted(p, m, pg)));
+export const scanBooksWaiting = (p: Processed, materials: Material[]) => materials.filter((m) => isScanBook(p, m) && !unreadPages(p, m).some((pg) => wanted(p, m, pg)));
 
 /** 한 번에 가공할 쪽 수 한도 — 장 하나면 충분하고, 많으면 AI 결과가 흐려진다 */
 export const SCAN_MAX_PAGES = 80;

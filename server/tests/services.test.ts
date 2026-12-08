@@ -469,6 +469,21 @@ describe("관리자 쓰기", () => {
     // 행을 넣기 전에 올라간 원본을 자료 규칙으로 검사한다
     expect(verifyUploaded).toHaveBeenCalledWith([`${PUB}/materials/${up.id}`], "material");
   });
+  test("글자 인식 쪽 글: 같은 쪽은 바꾸고 나머지는 그대로, 남의 자료·틀린 값은 막는다", async () => {
+    const MAT = "99999999-9999-4999-8999-999999999999";
+    const ALIEN_MAT = "98989898-9898-4898-8898-989898989898";
+    tables.materials = [
+      { id: MAT, subject_id: PUB, page_count: 3, pages: [{ page: 1, text: "" }, { page: 2, text: "" }] },
+      { id: ALIEN_MAT, subject_id: ALIEN, page_count: 3, pages: [] },
+    ];
+    await files.saveMaterialPages(MAT, { pages: [{ page: 2, text: "12장 263", ocr: "strip" }, { page: 3, text: "본문", ocr: "full", low: [[0, 0, "본문"]], noise: [1] }] }, admin);
+    expect(tables.materials[0]!.pages).toEqual([{ page: 1, text: "" }, { page: 2, text: "12장 263", ocr: "strip" }, { page: 3, text: "본문", ocr: "full", low: [[0, 0, "본문"]], noise: [1] }]);
+    await expect(files.saveMaterialPages(ALIEN_MAT, { pages: [{ page: 1, text: "x", ocr: "full" }] }, admin)).rejects.toMatchObject({ statusCode: 404 });
+    await expect(files.saveMaterialPages(MAT, { pages: [{ page: 4, text: "x", ocr: "full" }] }, admin)).rejects.toMatchObject({ statusCode: 400 });
+    await expect(files.saveMaterialPages(MAT, { pages: [{ page: 1, text: "x", ocr: "html" }] }, admin)).rejects.toMatchObject({ statusCode: 400 });
+    await expect(files.saveMaterialPages(MAT, { pages: [{ page: 1, text: "x", ocr: "full", low: [[0, 0]] }] }, admin)).rejects.toMatchObject({ statusCode: 400 });
+    await expect(files.saveMaterialPages(MAT, { pages: [] }, admin)).rejects.toMatchObject({ statusCode: 400 });
+  });
   test("남의 과목 폴더 파일은 못 지운다", async () => {
     await expect(files.removeSubjectFiles(PUB, { paths: [`${ALIEN}/x`] }, admin)).rejects.toMatchObject({ statusCode: 403 });
   });

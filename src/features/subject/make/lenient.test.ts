@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Material } from '../../../types/schema';
-import { fillSources, tidyBox, tidyJson, tidyResult } from './lenient';
-import { readFigureJson } from './makeresult';
+import { fillSources, tidyBox, tidyFixJson, tidyJson, tidyResult } from './lenient';
+import { readFigureJson, readFixJson } from './makeresult';
 import { SCAN_MAX_PAGES, toPdfRange, type PdfPageRef } from './todo';
 
 const JOB = '{"과목":"생명과학","번호":3,"작업":"만들기"}';
@@ -89,5 +89,22 @@ describe('스캔 교재 장 쪽 넣기', () => {
     expect(typeof toPdfRange({ m, chosen: [] }, 30, 20)).toBe('string');
     expect(typeof toPdfRange({ m, chosen: [] }, 500, 530)).toBe('string');
     expect(typeof toPdfRange({ m, chosen: [] }, 1, SCAN_MAX_PAGES + 1)).toBe('string');
+  });
+});
+
+describe('교정.json (글자 0자 PDF) — 받기·검사', () => {
+  it('``` 감싸기 · 끝 쉼표 · 목록 모양 · 한 겹 감싼 것을 {번호: 고친 글}로', () => {
+    expect(JSON.parse(tidyFixJson('```json\n{"교재-268-1": "Na⁺",}\n```').text)).toEqual({ '교재-268-1': 'Na⁺' });
+    expect(JSON.parse(tidyFixJson('[{"번호": "교재-268-1", "고친 글": "시냅스"}, {"id": "교재-268-2", "value": ""}]').text)).toEqual({ '교재-268-1': '시냅스', '교재-268-2': '' });
+    expect(JSON.parse(tidyFixJson('{"교정": {"교재-268-1": "Ca²⁺"}}').text)).toEqual({ '교재-268-1': 'Ca²⁺' });
+    expect(tidyFixJson('{"교재-268-1": "x"}').fixes).toEqual([]);
+  });
+
+  it('번호 모양이 아니거나 글이 아닌 칸만 빼고 나머지는 받는다', () => {
+    const r = readFixJson('12장', '{"교재-268-1": "Na⁺", "엉뚱": "x", "교재-268-2": 3, "노트-1-270-4": ""}');
+    expect(r.fixes).toEqual({ '교재-268-1': 'Na⁺', '노트-1-270-4': '' });
+    expect(r.errors).toHaveLength(2);
+    expect(readFixJson('12장', undefined)).toEqual({ fixes: {}, errors: [] });
+    expect(readFixJson('12장', '[1]').errors).toHaveLength(1);
   });
 });

@@ -12,6 +12,7 @@ import { guideVersion } from './readzip';
 import { SAMS, type PdfPageRef, type Task } from './todo';
 import type { Processed, Workbench } from './workbench';
 import { MAKE_PARTS, PART_FILES, resultFiles } from './generation';
+import type { FixItem } from './ocrtext';
 
 const GUIDES = { 개념: guideConcept, 설명: guideExplain, 문제: guideQuiz, 수업: guideLecture } as const;
 export const makeGuideVersions = () => Object.entries(GUIDES).map(([k, t]) => `${k} 판 ${guideVersion(t)}`).join(', ');
@@ -41,7 +42,34 @@ export function chapterText(p: Processed, c: string): string {
   return parts.join('\n');
 }
 
-export function buildMakeZip(input: { subject: string; run: number; task: MakeTask; wb: Workbench; materials: Material[]; lectureTexts: Record<string, string> }): Record<string, string> {
+/**
+ * 교정목록.md (글자 0자 PDF — DECISIONS 2026-12-08): 글자 인식이 확신하지 못한 낱말·그림 속 잡음 줄만. AI는 같은 왕복에서 쪽 PDF를 보고
+ * 고친 값만 교정.json으로 돌려준다 — 쪽 글 전체를 다시 쓰게 하면 처음부터 AI에게 다 시키는 것과 같다(사용자).
+ */
+export function fixGuide(c: string, items: FixItem[], p: Processed, pagePdf: PdfPageRef[]): string {
+  const pdfN = new Map(pagePdf.map((x, i) => [`${x.materialId}:${x.pdfPage}`, i + 1]));
+  const byPage = new Map<string, FixItem[]>();
+  for (const x of items) { const k = `${x.materialId}:${x.pdfPage}`; byPage.set(k, [...(byPage.get(k) ?? []), x]); }
+  const sections = [...byPage].map(([k, xs]) => {
+    const pm = p.materials[xs[0]!.materialId];
+    const n = pdfN.get(k);
+    const rows = xs.map((x) => (x.kind === 'line' ? `- \`${x.id}\` 줄 ⟦${x.text}⟧` : `- \`${x.id}\` …${x.before}⟦${x.text}⟧${x.after}…`));
+    return `## ${pm?.short ?? ''} ${xs[0]!.pdfPage - (pm?.pageOffset ?? 0)}${n ? ` (${PAGE_PDF_LABEL} ${n}쪽)` : ''}\n\n${rows.join('\n')}\n`;
+  });
+  return `# ${c} 교정 목록 — 글자 인식이 확신하지 못한 곳 ${items.length}곳
+
+이 장 \`자료.md\`는 사이트가 스캔 쪽을 글자 인식으로 읽은 글이다. **아래 곳만** ${PAGE_PDF_LABEL}의 그 쪽을 보고 바르게 고친다. 쪽 글 전체를 다시 쓰지 않는다.
+
+- 결과: \`${c}/교정.json\` 하나 — \`{"번호": "고친 글", …}\`. 인식이 맞았으면 그 번호는 적지 않는다. 고칠 곳이 없으면 \`{}\`.
+- 낱말(⟦ ⟧ 안): 고친 낱말만 적는다. 앞뒤 글은 자리 찾기용이라 바꾸지 않는다. 위첨자·기호는 그대로 쓴다(Na⁺ · Ca²⁺ · Cl⁻ · µm).
+- 줄(그림 속 잡음): 그림 안 글자·쪽 장식이면 \`""\`(지움), 본문 글이면 고친 줄 전체.
+- 만들기(개념·설명·문제)를 할 때도 ⟦ ⟧ 곳은 ${PAGE_PDF_LABEL}로 확인한 글로 쓴다.
+- 다 못 하면 고친 데까지만 적는다 — 남은 번호는 다음에 다시 묻는다.
+
+${sections.join('\n')}`;
+}
+
+export function buildMakeZip(input: { subject: string; run: number; task: MakeTask; wb: Workbench; materials: Material[]; lectureTexts: Record<string, string>; fixes?: Record<string, FixItem[]> }): Record<string, string> {
   const { subject, run, task, wb, lectureTexts } = input;
   const p = wb.processed;
   const files: Record<string, string> = {};
@@ -67,10 +95,12 @@ export function buildMakeZip(input: { subject: string; run: number; task: MakeTa
     if (figs.length || pdfPages.length) files[`${c}/그림목록.md`] = figureGuide(c, figs, pdfPages, p);
     if (pdfPages.length && parts.includes('개념')) returns.push(`${c}/그림.json`);
     if (p.exercises[c]) files[`${c}/기출.md`] = `# ${c} 기출·연습문제 (출제 경향 참고 — 베끼지 않는다)\n\n${p.exercises[c]}\n`;
+    const fixes = input.fixes?.[c] ?? [];
+    if (fixes.length) { files[`${c}/교정목록.md`] = fixGuide(c, fixes, p, task.pagePdf ?? []); returns.push(`${c}/교정.json`); }
     for (const [name, text] of Object.entries(current)) if (text.trim()) files[`${c}/현재/${name}`] = text;
     for (const date of p.chapters[c]!.lectures) if (lectureTexts[date]?.trim()) files[`${c}/수업전사본_${date}.txt`] = lectureTexts[date]!;
     returns.push(...outputs.map((f) => `${c}/${f}`));
-    files[`${c}/README.md`] = `# ${c} — 이번에 할 일\n\n먼저 루트의 학습피드백.md와 이 폴더의 자료.md·수업전사본·현재/를 읽는다.\n\n${parts.map((part, i) => `${i + 1}. 지시서/${part}.md대로 ${PART_FILES[part].join(' · ')}를 ${current[PART_FILES[part][0]!] ? '수정' : '생성'}한다.`).join('\n')}\n\n- 장 첫 줄: \`# ${rootLabel} {${chapterSpan(p, c)}}\`\n- ${current['개념.md'] ? '현재/개념.md의 항목 키를 그대로 쓴다(같은 항목 = 같은 키). 목차 계층·순서는 꼭 필요할 때만 바꾸고 새 항목에만 새 키를 쓴다. 제목 문구는 올바른 학습 목표로 고칠 수 있다. 개념 수정이 요청되지 않았으면 이 원고로 설명·문제를 만든다.' : '자료의 수업 순서로 개념을 만들고 그 항목 키로 설명·문제를 잇는다.'}\n- 입력·출력·그 의미를 풀고 앞뒤 단계가 이어지게 쓴다. 지시서의 코드 실습 규칙을 확인한다.\n- 결과에는 **${outputs.join(' · ')}만** 넣는다. 현재/와 원본 자료를 결과에 복사하지 않는다.\n`;
+    files[`${c}/README.md`] = `# ${c} — 이번에 할 일\n\n먼저 루트의 학습피드백.md와 이 폴더의 자료.md·수업전사본·현재/를 읽는다.\n\n${parts.map((part, i) => `${i + 1}. 지시서/${part}.md대로 ${PART_FILES[part].join(' · ')}를 ${current[PART_FILES[part][0]!] ? '수정' : '생성'}한다.`).join('\n')}${fixes.length ? `\n${parts.length + 1}. 교정목록.md대로 글자 인식이 확신하지 못한 ${fixes.length}곳을 ${PAGE_PDF_LABEL}로 확인해 교정.json에 고친 값만 쓴다.` : ''}\n\n- 장 첫 줄: \`# ${rootLabel} {${chapterSpan(p, c)}}\`\n- ${current['개념.md'] ? '현재/개념.md의 항목 키를 그대로 쓴다(같은 항목 = 같은 키). 목차 계층·순서는 꼭 필요할 때만 바꾸고 새 항목에만 새 키를 쓴다. 제목 문구는 올바른 학습 목표로 고칠 수 있다. 개념 수정이 요청되지 않았으면 이 원고로 설명·문제를 만든다.' : '자료의 수업 순서로 개념을 만들고 그 항목 키로 설명·문제를 잇는다.'}\n- 입력·출력·그 의미를 풀고 앞뒤 단계가 이어지게 쓴다. 지시서의 코드 실습 규칙을 확인한다.\n- 결과에는 **${[...outputs, ...(fixes.length ? ['교정.json'] : [])].join(' · ')}만** 넣는다. 현재/와 원본 자료를 결과에 복사하지 않는다.\n`;
   }
   if (task.lectures.length) {
     for (const d of task.lectures) files[`수업/전사본_${d}.txt`] = lectureTexts[d] ?? '';
@@ -87,7 +117,7 @@ ${task.made.length ? `- 이미 만든 장에 ⭐가 새로 붙으면 그 문제�
   }
 
   files['점검.py'] = checker;
-  files['점검.json'] = JSON.stringify(makeCheckConfig(task, p), null, 1) + '\n';
+  files['점검.json'] = JSON.stringify(makeCheckConfig(task, p, input.fixes), null, 1) + '\n';
   const table = Object.keys(files).filter((f) => f !== '작업.json').sort().map((f) => `| \`${f}\` | ${describe(f)} |`);
   if (task.pagePdf?.length) table.push(`| ${PAGE_PDF_LABEL} (zip과 **따로** 올라옴) | 장 자료의 쪽 그림 ${task.pagePdf.length}쪽 — 각 장 \`그림목록.md\`의 표대로 본다 |`);
   files['README.md'] = `# 이 zip을 받은 AI에게 — 이 파일이 지시의 전부입니다
@@ -156,7 +186,7 @@ ${rows}
 }
 
 /** 점검.py가 읽는 이번 일의 설정: 장마다 종류·자료 범위·이미 있는 그림 키·쪽 PDF 쪽, 수업 날짜 */
-export function makeCheckConfig(task: MakeTask, p: Processed) {
+export function makeCheckConfig(task: MakeTask, p: Processed, fixes?: Record<string, FixItem[]>) {
   return {
     작업: '만들기',
     장: Object.fromEntries(task.chapters.map((c) => [c, {
@@ -164,6 +194,7 @@ export function makeCheckConfig(task: MakeTask, p: Processed) {
       자료: Object.fromEntries(Object.entries(p.chapters[c]?.ranges ?? {}).map(([s, r]) => [s, [r.from, r.through]])),
       그림: p.figures.filter((f) => f.chapter === c).map((f) => f.key),
       쪽pdf: (task.pagePdf ?? []).flatMap((x, i) => (x.chapter === c ? [i + 1] : [])),
+      ...(fixes?.[c]?.length ? { 교정: fixes[c]!.map((x) => x.id) } : {}),
     }])),
     수업: task.lectures,
     이미만든장: task.made,
@@ -180,6 +211,7 @@ function describe(f: string): string {
   if (f.endsWith('/자료.md')) return '그 장 자료를 쪽마다 옮긴 글';
   if (f.endsWith('/그림목록.md')) return '그 장 그림 키와 그림에 보이는 것';
   if (f.endsWith('/기출.md')) return '기출·연습문제';
+  if (f.endsWith('/교정목록.md')) return '글자 인식이 확신하지 못한 곳 — 쪽 PDF로 고쳐 교정.json에';
   if (f.startsWith('수업/전사본_')) return '수업 녹음을 글로 바꾼 것';
   if (f.endsWith('/개념.md')) return '이미 만든 장의 개념 박스 (고치지 않는다)';
   return '';

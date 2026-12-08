@@ -6,6 +6,7 @@
 import { apiUrl } from '../config/environment';
 import { supabase } from '../config/supabase';
 import type { AccessRequest } from '../types/auth';
+import type { MaterialPage } from '../types/schema';
 
 const API_BASE_URL = apiUrl.endsWith('/') ? apiUrl.slice(0, -1) : apiUrl;
 const TIMEOUT_MS = 30_000; // 실습은 10초. 🪄 반영·Render 무료 서버 깨우기가 더 걸린다
@@ -169,7 +170,8 @@ export const adminAPI = {
   listApplyJobs: (subjectId: string) => data(api.get<Data<Row[]>>(`/api/admin/subjects/${subjectId}/apply-jobs`)),
   materialUploadUrls: (subjectId: string, parts: number, bytes: number) => data(api.post<Data<{ id: string; uploads: Upload[] }>>(`/api/admin/subjects/${subjectId}/materials/upload-urls`, { parts, bytes })),
   createMaterial: (subjectId: string, row: Row) => data(api.post<Data<Row>>(`/api/admin/subjects/${subjectId}/materials`, row)),
-  materialPages: (id: string, from: number, to?: number) => data(api.get<Data<{ page: number; text: string }[]>>(`/api/admin/materials/${id}/pages`, { query: { from, to } })),
+  materialPages: (id: string, from: number, to?: number) => data(api.get<Data<MaterialPage[]>>(`/api/admin/materials/${id}/pages`, { query: { from, to } })),
+  saveMaterialPages: (id: string, pages: MaterialPage[]) => api.put<void>(`/api/admin/materials/${id}/pages`, { pages }),
   deleteMaterial: (id: string) => api.delete<void>(`/api/admin/materials/${id}`),
   updateMaterial: (id: string, row: Row) => api.patch<void>(`/api/admin/materials/${id}`, row),
   getWorkbench: (subjectId: string) => data(api.get<Data<{ data: Row; updatedAt: string | null }>>(`/api/admin/subjects/${subjectId}/workbench`)),
