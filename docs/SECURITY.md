@@ -73,6 +73,7 @@ SVG·HTML·실행 파일·압축 파일은 받지 않는다. SVG를 막는 이�
 - 실패하면: `npm audit`로 무엇인지 본다 → `npm audit fix`로 고치거나 해당 패키지를 올린다 → 화면과 테스트를 확인한다. 메이저 업그레이드는 Lead가 결정한다.
 - 하위 패키지가 옛 버전을 고집하면 `package.json`의 `overrides`로 맞춘다(예: `katex`).
 - 새 패키지는 Lead 승인을 받아야 추가한다(`AGENTS.md`). 공개된 지 얼마 안 된 버전은 가능하면 2주쯤 지난 뒤에 쓴다(공급망 공격 대비).
+- `tesseract.js` 7.0.0(2026-12-08, 글자 0자 PDF 인식): 엔진·작업자·모델을 외부 CDN에서 받지 않고 우리 사이트 `/ocr/`에서만 받는다(`public/ocr` 모델 · `vite.config.ts`가 node_modules의 엔진을 복사). 버전을 올리면 모델·엔진도 같이 맞추고 `security:check`.
 
 ## 새 기능 체크리스트
 
