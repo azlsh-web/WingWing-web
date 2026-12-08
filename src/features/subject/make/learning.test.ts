@@ -21,7 +21,7 @@ describe('범위·피드백·결과가 이어지는 생성', () => {
   it('7·8장이 있어도 9장만 생성하고 다른 장·새 수업을 끼워 넣지 않는다', () => {
     const wb = wbOf();
     const task = nextTask({ wb, materials: [], lectures: ['2026-11-22'], only: ['9장'] });
-    expect(task).toMatchObject({ kind: '만들기', chapters: ['9장'], lectures: [], made: [], ai: 'Gemini' });
+    expect(task).toMatchObject({ kind: '만들기', chapters: ['9장'], lectures: [], made: [], ai: 'ChatGPT' });
     if (task?.kind !== '만들기') throw new Error('생성 작업이 필요해요.');
     const zip = buildMakeZip({ subject: '생명과학', run: 1, task, wb, materials: [], lectureTexts: {} });
     expect(Object.keys(zip).some((f) => /^(7장|8장|수업)\//.test(f))).toBe(false);
@@ -54,7 +54,7 @@ describe('범위·피드백·결과가 이어지는 생성', () => {
   });
   it('선택한 장의 교재 쪽만 가공한다', () => {
     const wb = wbOf(); wb.processed.materials.book = { materialId: 'book', short: '교재', pageOffset: 8 }; wb.processed.chapters['9장']!.ranges = { 교재: { from: 176, through: 190 } };
-    const t = nextTask({ wb, materials: [{ id: 'book', subjectId: 's', name: '교재.pdf', kind: 'textbook', pageCount: 522, createdAt: '' }], lectures: [], only: ['9장'] });
+    const t = nextTask({ wb, materials: [{ id: 'book', subjectId: 's', name: '교재.pdf', kind: 'textbook', pageCount: 522, pageChars: Array(522).fill(0), createdAt: '' }], lectures: [], only: ['9장'] });
     expect(t).toMatchObject({ kind: '가공', asks: [{ materialId: 'book', pdfPages: Array.from({ length: 15 }, (_, i) => 184 + i) }] });
   });
   it('기본 뼈대부터 나누어 고칠 때 아직 요청하지 않은 설명·문제 때문에 막지 않는다', () => {

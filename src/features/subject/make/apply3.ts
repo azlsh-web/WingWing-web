@@ -1,7 +1,7 @@
 /**
  * 🪄 v3 반영 (docs/MAGIC_V3.md, L5 1단계) — 검사를 통과한 결과만 넣는다.
- *   가공 결과: 쪽 글·찍힌 쪽은 작업대에, AI가 자른 그림은 받은 파일 그대로 그림으로 올린다(사이트가 다시 자르지 않는다).
- *   만들기 결과: 장은 지금 반영 경로(applyChapter) 그대로. 수업 블록은 장과 따로 — 수업 날짜·장마다 반영 하나.
+ *   가공 결과: 쪽 글·찍힌 쪽은 작업대에. 그림은 AI가 자른 파일이 있으면 그것, 없으면 사이트가 쪽을 그려 자리로 자른다(2026-12-08).
+ *   만들기 결과: 장은 지금 반영 경로(applyChapter) 그대로 — 쪽 PDF에서 AI가 고른 그림(그림.json)은 그때 사이트가 자른다. 수업 블록은 장과 따로.
  * 장을 다시 반영해도 같은 항목은 같은 블록이라 수업 블록도 그대로 붙어 있다(2026-12-08 buildMergePlan).
  * 수업 블록 글은 작업대(lectureNotes)에 보관하고, 장을 반영할 때마다 그 장의 수업 블록을 보관한 글에 맞춘다(syncLectures — 같은 블록은 id 유지).
  */
@@ -10,6 +10,7 @@ import type { Id, LectureSession, Material, SubjectSnapshot } from '../../../typ
 import { applyChapter, type ChapterCheck } from './apply';
 import type { MakeCheck } from './makeresult';
 import { mergeRead, type ReadCheck } from './readresult';
+import { canvasBlob, cropBox, renderPage } from './pdfpages';
 import type { Workbench } from './workbench';
 import { buildLectureMerge, lectureIdsOf } from '../../../core';
 import { lecturePrefix } from './lectureblocks';
@@ -31,8 +32,14 @@ export async function applyRead(port: DataPort, snap: SubjectSnapshot, wb: Workb
   const figures = [...processed.figures];
   for (const g of got.figures) {
     const key = renamed[`${g.materialId}:${g.pdfPage}:${g.name}`]!;
-    const blob = byName(g.file);
-    if (!blob) throw new Error(`그림 ${g.name}의 파일을 zip에서 찾지 못했어요`);
+    // AI가 자른 그림이 있으면 그것, 없으면 사이트가 쪽을 그려 자리 숫자로 자른다 (2026-12-08 사용자 Q2 b)
+    let blob = g.file ? byName(g.file) : undefined;
+    if (!blob) {
+      const m = materials.find((x) => x.id === g.materialId);
+      if (!m) throw new Error(`그림 ${g.name}: 자료를 찾지 못했어요`);
+      onStep(`그림 ${key} 자르는 중…`);
+      blob = await canvasBlob(cropBox(await renderPage(port, m, g.pdfPage), g.box));
+    }
     onStep(`그림 ${key} 올리는 중…`);
     // 같은 쪽을 다시 가공해 같은 이름이 나오면 그 그림 자리에 새 파일을 넣는다
     const had = snap.assets.find((a) => a.key === key);
@@ -78,6 +85,11 @@ export async function applyMake(port: DataPort, subjectId: Id, wb: Workbench, ch
     onStep(`${r.chapter} 반영하는 중…`);
     // 이미 있는 장도 같은 길 — applyChapter가 그 장 위에 겹친다(같은 키 = 같은 블록). 처음 만든 장만 장 이름을 개념 박스 이름으로
     const again = !!next.applied[r.chapter];
+    // 쪽 PDF에서 AI가 고른 그림: 가공 데이터에 더해 두면 장 반영(ensureFigures)이 쓰인 것만 그 쪽·자리로 잘라 올린다
+    if (r.figures?.length) {
+      const keys = new Set(r.figures.map((f) => f.key));
+      next = { ...next, processed: { ...next.processed, figures: [...next.processed.figures.filter((f) => !keys.has(f.key)), ...r.figures] } };
+    }
     const c: ChapterCheck = { chapter: r.chapter, got: Object.keys(r.files), files: r.files, lectures: again ? next.processed.chapters[r.chapter]?.lectures ?? [] : [], report: r.report, parsed: r.parsed, missing: [], ...(r.parts ? { parts: r.parts } : {}) };
     const r2 = await reflectChapter(port, next, c, materials, sessions, onStep, subjectId);
     // 장 이름은 처음엔 파일 첫 쪽 제목 — 만든 개념 박스의 장 이름으로 바꾼다 ("1장 Linux 명령어와 Vim" → "Linux 명령어와 Vim")

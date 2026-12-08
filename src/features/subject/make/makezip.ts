@@ -7,8 +7,9 @@ import guideConcept from '../../../../tools/workflow/지시서/개념.md?raw';
 import guideExplain from '../../../../tools/workflow/지시서/설명.md?raw';
 import guideQuiz from '../../../../tools/workflow/지시서/문제.md?raw';
 import guideLecture from '../../../../tools/workflow/지시서/수업.md?raw';
+import checker from '../../../../tools/workflow/점검.py?raw';
 import { guideVersion } from './readzip';
-import { SAMS, type Task } from './todo';
+import { SAMS, type PdfPageRef, type Task } from './todo';
 import type { Processed, Workbench } from './workbench';
 import { MAKE_PARTS, PART_FILES, resultFiles } from './generation';
 
@@ -61,8 +62,10 @@ export function buildMakeZip(input: { subject: string; run: number; task: MakeTa
     const current = resultFiles(wb.results[c]);
     const rootLabel = /^#\s+([^\n{]+)/.exec(current['개념.md'] ?? '')?.[1]?.trim() ?? (p.chapters[c]!.title === c ? c : `${c} ${p.chapters[c]!.title}`);
     const figs = p.figures.filter((f) => f.chapter === c);
+    const pdfPages = (task.pagePdf ?? []).map((x, i) => ({ ...x, n: i + 1 })).filter((x) => x.chapter === c);
     files[`${c}/자료.md`] = `# ${subject} ${c} — 가공한 글\n\n${chapterText(p, c)}`;
-    if (figs.length) files[`${c}/그림목록.md`] = `# ${c} 쓸 수 있는 그림\n\n그림을 볼 수 없어도 된다 — 아래 글이 그림에 보이는 것이다. 목록에 없는 키는 쓰지 않는다.\n\n${figs.map((f) => `- \`fig:${f.key}\` — ${f.caption}${f.content ? `: ${f.content}` : ''}`).join('\n')}\n`;
+    if (figs.length || pdfPages.length) files[`${c}/그림목록.md`] = figureGuide(c, figs, pdfPages, p);
+    if (pdfPages.length && parts.includes('개념')) returns.push(`${c}/그림.json`);
     if (p.exercises[c]) files[`${c}/기출.md`] = `# ${c} 기출·연습문제 (출제 경향 참고 — 베끼지 않는다)\n\n${p.exercises[c]}\n`;
     for (const [name, text] of Object.entries(current)) if (text.trim()) files[`${c}/현재/${name}`] = text;
     for (const date of p.chapters[c]!.lectures) if (lectureTexts[date]?.trim()) files[`${c}/수업전사본_${date}.txt`] = lectureTexts[date]!;
@@ -83,7 +86,10 @@ ${task.made.length ? `- 이미 만든 장에 ⭐가 새로 붙으면 그 문제�
     if (task.made.length) returns.push('수업/<장>/문제_추가.md (⭐가 새로 붙은 장만)');
   }
 
+  files['점검.py'] = checker;
+  files['점검.json'] = JSON.stringify(makeCheckConfig(task, p), null, 1) + '\n';
   const table = Object.keys(files).filter((f) => f !== '작업.json').sort().map((f) => `| \`${f}\` | ${describe(f)} |`);
+  if (task.pagePdf?.length) table.push(`| ${PAGE_PDF_LABEL} (zip과 **따로** 올라옴) | 장 자료의 쪽 그림 ${task.pagePdf.length}쪽 — 각 장 \`그림목록.md\`의 표대로 본다 |`);
   files['README.md'] = `# 이 zip을 받은 AI에게 — 이 파일이 지시의 전부입니다
 
 사람은 아무 말도 하지 않습니다. 묻지 말고 이 파일대로 끝까지 하고, 결과를 \`결과.zip\` 하나로 돌려주세요.
@@ -107,17 +113,68 @@ ${table.join('\n')}
 ## 돌려줄 zip — \`결과.zip\` 하나, 이 이름·구조 그대로
 ${returns.map((r) => `- \`${r}\``).join('\n')}
 
-## 끝내기 전 점검 (사이트가 똑같이 검사합니다 — 틀린 장만 다시 맡깁니다)
+## 끝내기 전 점검 — \`점검.py\` (사이트가 똑같이 검사합니다 — 틀린 장만 다시 맡깁니다)
+결과 파일을 다 쓴 뒤 \`python 점검.py <결과 폴더>\`를 돌려 **오류 0**이 될 때까지 고치고 나서 zip으로 묶습니다. 코드를 돌릴 수 없으면 아래 목록을 직접 확인합니다.
 - 개념 박스의 모든 항목에 세 쌤 설명이 하나씩, 단원마다 브릿지가 하나씩 있다.
 - 항목마다 OX·3지·5지가 있다. 머리줄의 키는 모두 개념 박스에 있다.
 - 쌤끼리 같은 문장을 되풀이하지 않았다.
-- 그림 키는 \`그림목록.md\`에 있는 것만 썼다.${task.lectures.length ? '\n- 수업 블록 머리줄의 장·키가 개념 박스에 있고, 세 쌤 파일의 머리줄이 같다.' : ''}
+- 그림 키는 \`그림목록.md\`에 있는 것${task.pagePdf?.length ? ' + 내가 쓴 `그림.json`의 이름' : ''}만 썼다.${task.lectures.length ? '\n- 수업 블록 머리줄의 장·키가 개념 박스에 있고, 세 쌤 파일의 머리줄이 같다.' : ''}
 - 다 못 끝내면 **끝낸 장까지만** 위 구조로 돌려줍니다(반쯤 쓴 장은 넣지 않습니다). 남은 장은 사이트가 다음에 다시 보냅니다.
 `;
   return files;
 }
 
+/** 쪽 PDF를 README에서 부르는 이름 (내려받는 파일 이름은 화면이 정한다: <과목>_반영_<번호>_쪽.pdf) */
+export const PAGE_PDF_LABEL = '쪽 PDF';
+const chapterNumOf = (c: string) => /^(\d+)/.exec(c)?.[1] ?? c.replace(/\s/g, '');
+
+/** 그림목록.md: 쪽 PDF에서 고를 쪽 표(사이트가 읽은 글자 PDF) + 이미 있는 그림(스캔 가공에서 받은 것) */
+function figureGuide(c: string, figs: Processed['figures'], pdfPages: (PdfPageRef & { n: number })[], p: Processed): string {
+  const out = [`# ${c} 쓸 수 있는 그림\n`];
+  if (pdfPages.length) {
+    const k = chapterNumOf(c);
+    const rows = pdfPages.map((x) => `| ${x.n} | ## ${x.short} ${x.pdfPage - (p.materials[x.materialId]?.pageOffset ?? 0)} |`).join('\n');
+    out.push(`## 쪽 PDF에서 그림 고르기 — ${PAGE_PDF_LABEL} ${pdfPages[0]!.n}~${pdfPages.at(-1)!.n}쪽
+
+이 장 \`자료.md\`는 사이트가 PDF에서 뽑은 글이라 **그림·표·화면 캡처가 빠져 있다.** zip과 함께 올라온 ${PAGE_PDF_LABEL}의 쪽을 직접 보고, 개념 이해에 필요한 그림을 고른다.
+
+| ${PAGE_PDF_LABEL} 쪽 | 자료.md 머리 |
+|---|---|
+${rows}
+
+- 고른 그림마다 \`${c}/그림.json\`에 한 줄: \`{"이름": "c${k}-03", "쪽": ${pdfPages[0]!.n}, "자리": [120, 300, 880, 720], "내용": "그림에 보이는 것을 자세히"}\`
+  - \`쪽\` = ${PAGE_PDF_LABEL}의 쪽 번호(위 표 왼쪽 칸). \`자리\` = 그 쪽 안 위치 0~1000 [왼, 위, 오른, 아래] (왼쪽 위 0,0 · 오른쪽 아래 1000,1000). 쪽 전체면 \`자리\`를 뺀다.
+  - \`이름\`: 그림 번호가 있으면 \`c${k}-<번호 두 자리>\`(그림 ${k}.3 → c${k}-03), 없으면 \`c${k}-p<쪽>a\`. 같은 이름을 두 번 쓰지 않는다.
+  - \`내용\`은 그림을 못 보는 사람이 다시 그릴 수 있을 만큼(축·이름표·화살표·화면 글자까지).
+  - **그림 파일은 만들지 않는다** — 사이트가 그 쪽·자리로 잘라 넣는다.
+- 결과 글에는 \`![짧은 제목](fig:이름)\`으로 넣는다.
+- ${PAGE_PDF_LABEL}가 안 보이면 그림 없이 만들고 \`그림.json\`은 \`[]\`로 둔다(그림 때문에 멈추거나 장을 빼지 않는다).
+`);
+  }
+  if (figs.length) out.push(`${pdfPages.length ? '## 이미 있는 그림\n\n' : ''}그림을 볼 수 없어도 된다 — 아래 글이 그림에 보이는 것이다. 목록에 없는 키는 쓰지 않는다.\n\n${figs.map((f) => `- \`fig:${f.key}\` — ${f.caption}${f.content ? `: ${f.content}` : ''}`).join('\n')}\n`);
+  return out.join('\n');
+}
+
+/** 점검.py가 읽는 이번 일의 설정: 장마다 종류·자료 범위·이미 있는 그림 키·쪽 PDF 쪽, 수업 날짜 */
+export function makeCheckConfig(task: MakeTask, p: Processed) {
+  return {
+    작업: '만들기',
+    장: Object.fromEntries(task.chapters.map((c) => [c, {
+      종류: task.parts?.[c] ?? [...MAKE_PARTS],
+      자료: Object.fromEntries(Object.entries(p.chapters[c]?.ranges ?? {}).map(([s, r]) => [s, [r.from, r.through]])),
+      그림: p.figures.filter((f) => f.chapter === c).map((f) => f.key),
+      쪽pdf: (task.pagePdf ?? []).flatMap((x, i) => (x.chapter === c ? [i + 1] : [])),
+    }])),
+    수업: task.lectures,
+    이미만든장: task.made,
+  };
+}
+
 function describe(f: string): string {
+  if (f === '점검.py') return '결과 점검 스크립트 — 돌려주기 전에 돌린다';
+  if (f === '점검.json') return '점검.py가 읽는 이번 일의 설정 (고치지 않는다)';
+  if (f === '학습피드백.md') return '이 과목에 계속 적용할 학습 피드백';
+  if (f === '검사피드백.md') return '이전 결과에서 고칠 오류';
   if (f.startsWith('지시서/')) return `지시서 (${f.slice(4, -3)} 판 ${guideVersion(GUIDES[f.slice(4, -3) as keyof typeof GUIDES])})`;
   if (f.endsWith('/README.md')) return '그 폴더의 할 일';
   if (f.endsWith('/자료.md')) return '그 장 자료를 쪽마다 옮긴 글';

@@ -4,6 +4,7 @@
  */
 import type { Id, Material } from '../../../types/schema';
 import guideRead from '../../../../tools/workflow/지시서/가공.md?raw';
+import checker from '../../../../tools/workflow/점검.py?raw';
 import { materialDir, pagePath, type ReadAsk } from './todo';
 import { byChapter, type Processed } from './workbench';
 
@@ -58,13 +59,22 @@ ${subject} 자료 ${pages.length + copies.length}개(쪽·파일)를 글 문서�
 |---|---|---|
 | \`작업.json\` | 이 일의 이름표 | 결과 zip에 **그대로** 넣습니다 |
 | \`지금장.md\` | 지금까지 알게 된 장 | |
-${lines.join('\n')}
+| \`점검.py\` · \`점검.json\` | 결과 점검 | 돌려주기 전에 \`python 점검.py <결과 폴더>\` → 오류 0까지 |
+${lines.join('\n')}${pages.length ? `\n| 쪽 PDF (zip과 **따로** 올라옴) | 위 쪽 그림과 같은 쪽 | 쪽 그림을 열 수 없으면 이것을 본다. n째 쪽 = 위 쪽 그림의 n째 |` : ''}
 
 ## 만드는 법
 ${guideRead.split('\n').slice(2).join('\n').trim()}
 `;
+  // 점검.py가 볼 것: 받은 쪽·파일마다 돌려줄 글 파일 이름
+  const check = {
+    작업: '가공',
+    쪽: [
+      ...pages.map((pg) => ({ 글: `쪽/${pg.path.replace(/\.jpg$/, '.md')}`, 파일: pg.path.split('/').slice(0, -1).join('/'), 쪽: pg.pdfPage })),
+      ...copies.map((c) => ({ 글: `쪽/${c.path}.md`, 파일: c.path.split('/').slice(0, -1).join('/'), 쪽: 1 })),
+    ],
+  };
   return {
-    texts: { 'README.md': readme, '작업.json': JSON.stringify(job, null, 2) + '\n', '지금장.md': `# 지금까지 알게 된 장\n\n${known}` },
+    texts: { 'README.md': readme, '작업.json': JSON.stringify(job, null, 2) + '\n', '지금장.md': `# 지금까지 알게 된 장\n\n${known}`, '점검.py': checker, '점검.json': JSON.stringify(check, null, 1) + '\n' },
     pages,
     copies,
   };
