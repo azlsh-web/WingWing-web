@@ -323,11 +323,7 @@ def check_figures_json(ch, path, pages):
     return names
 
 
-LEC_HEAD = re.compile(r'^▸\s+(\S+)\s+(\S+)\s+수업(\s+⭐)?\s*$')
-
-
 def check_make(root, cfg):
-    keys_of = {}
     for ch, c in cfg['장'].items():
         base = os.path.join(root, ch)
         parts = c['종류']
@@ -351,39 +347,12 @@ def check_make(root, cfg):
             figs |= check_figures_json(ch, fig_json, c['쪽pdf'])
         ranges = {k: v for k, v in c['자료'].items()}
         keys, units, item_unit, excluded = parse_concepts(concept, f'{ch}/개념.md', ranges, figs)
-        keys_of[ch] = set(keys)
         sams = {s: read(os.path.join(base, f'설명_{s}.md')) for s in SAMS}
         if '설명' in parts or any(v is not None for v in sams.values()):
             check_explain(ch, {k: v for k, v in sams.items() if v is not None}, keys, units, item_unit, figs)
         quiz = read(os.path.join(base, '문제.md'))
         if quiz is not None:
             check_quiz(ch, quiz, keys, excluded, figs)
-    for ch in cfg.get('이미만든장', []):
-        text = read(os.path.join(HERE, '수업', ch, '개념.md')) or ''
-        keys_of[ch] = set(re.findall(r'^▸\s+(\S+)', text, re.M))
-    for date in cfg.get('수업', []):
-        heads = {}
-        for s in SAMS:
-            where = f'수업/{date}/수업_{s}.md'
-            text = read(os.path.join(root, '수업', date, f'수업_{s}.md'))
-            if text is None:
-                err(where, '파일이 없어요')
-                continue
-            heads[s] = []
-            for i, line in enumerate(text.split('\n'), 1):
-                if not line.startswith('▸'):
-                    continue
-                m = LEC_HEAD.match(line.strip())
-                if not m:
-                    err(f'{where}:{i}', '머리줄 모양이 "▸ <장> <키> 수업" (⭐는 끝에)이 아니에요')
-                    continue
-                if m.group(1) not in keys_of:
-                    err(f'{where}:{i}', f'{m.group(1)}은 개념 박스가 없는 장이에요')
-                elif m.group(2) not in keys_of[m.group(1)]:
-                    err(f'{where}:{i}', f'{m.group(1)}에 없는 항목 {m.group(2)}')
-                heads[s].append(f'{m.group(1)} {m.group(2)}{" ⭐" if m.group(3) else ""}')
-        if len(heads) == 3 and len({'|'.join(v) for v in heads.values()}) > 1:
-            err(f'수업/{date}', '세 쌤 파일의 머리줄(장·키·⭐)이 서로 달라요')
 
 
 # ───────── 가공 ─────────

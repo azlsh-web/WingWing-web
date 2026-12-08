@@ -1,12 +1,12 @@
 /**
  * 🪄 v3 만들기 결과 검사 (docs/MAGIC_V3.md 4절 ②) — 순수 함수.
  * 장은 지금 검사기(src/core/workflow readResult)를 그대로 쓴다: 개념.md = 뼈대, 설명_<쌤>.md = 쌤 파일, 문제.md.
- * 수업 블록은 여기서: 머리줄 모양, 장·키가 개념 박스에 있나, 세 쌤 머리줄이 같은가. 장 하나·수업 하나가 틀려도 나머지는 받는다.
+ * 장 하나가 틀려도 나머지는 받는다. 새 전사본은 따로 블록이 없다 — 그 장의 세 쌤 설명에 녹아 온다(2026-12-09).
  */
-import { allItems, readResult, type WfParsed, type WfProblem, type WfReport } from '../../../core';
+import { readResult, type WfParsed, type WfProblem, type WfReport } from '../../../core';
 import type { PetVoice } from '../../../types/schema';
-import { SAMS, parseLecture, type LectureResult } from './lectureblocks';
-import type { LectureNote, ProcFigure, Processed } from './workbench';
+import { SAMS } from './lectureblocks';
+import type { ProcFigure, Processed } from './workbench';
 import { MAKE_PARTS, PART_FILES, resultFiles, type MakePart } from './generation';
 import { figKey, tidyBox } from './lenient';
 import type { PdfPageRef } from './todo';
@@ -15,9 +15,8 @@ const VOICE: Record<(typeof SAMS)[number], PetVoice> = { 딱쌤: 'ttak', 다정�
 
 /** figures = 이 장 그림.json에서 받은 새 그림 (반영할 때 사이트가 잘라 올린다) */
 export type ChapterResult = { chapter: string; missing: string[]; parsed?: WfParsed; report?: WfReport; files: Record<string, string>; parts?: MakePart[]; figures?: ProcFigure[] };
-export type LectureBlock = LectureNote;
-export type { LectureResult };
-export type MakeCheck = { rejected?: string; chapters: ChapterResult[]; lectures: LectureResult[]; scope?: string[] };
+/** lectures = 이번 결과에 녹아 온 새 전사본 날짜 (장을 반영하면 그 장에서 읽은 것으로 친다) */
+export type MakeCheck = { rejected?: string; chapters: ChapterResult[]; lectures: string[] };
 
 /**
  * 장 결과의 그림.json (쪽 PDF에서 AI가 고른 그림) → 사이트가 자를 그림 목록. 틀린 줄은 오류로, 나머지는 받는다.
@@ -63,7 +62,7 @@ function configOf(p: Processed, c: string) {
   return { materials: ch.ranges, figures: p.figures.filter((f) => f.chapter === c).map((f) => f.key), lectureDates: [], slidePages };
 }
 
-export function checkMake(input: { run: number; chapters: string[]; lectures: string[]; processed: Processed; madeConcepts: Record<string, string>; texts: Record<string, string>; parts?: Record<string, MakePart[]>; existing?: Record<string, Record<string, string>>; subject?: string; pagePdf?: PdfPageRef[] }): MakeCheck {
+export function checkMake(input: { run: number; chapters: string[]; lectures: string[]; processed: Processed; texts: Record<string, string>; parts?: Record<string, MakePart[]>; existing?: Record<string, Record<string, string>>; subject?: string; pagePdf?: PdfPageRef[] }): MakeCheck {
   const { run, processed: p } = input;
   const top = Object.keys(input.texts).find((n) => /(^|\/)작업\.json$/.test(n));
   const prefix = top ? top.slice(0, -'작업.json'.length) : '';
@@ -109,11 +108,5 @@ export function checkMake(input: { run: number; chapters: string[]; lectures: st
     return { chapter: c, missing, parsed, report, files, parts, ...(fig.figures.length ? { figures: fig.figures } : {}) };
   });
 
-  // 개념 박스의 키: 이번에 통과한 장 + 이미 만든 장
-  const keysOf: Record<string, Set<string>> = {};
-  for (const r of chapters) if (r.parsed && !r.report!.errors.length) keysOf[r.chapter] = new Set(allItems(r.parsed.chapters).map((x) => x.item.key));
-  for (const [c, text] of Object.entries(input.madeConcepts)) keysOf[c] = new Set([...text.matchAll(/^▸\s+(\S+)/gm)].map((m) => m[1]!));
-
-  const lectures: LectureResult[] = input.lectures.map((date) => parseLecture(date, t, keysOf));
-  return { chapters, lectures, scope: [...new Set([...input.chapters, ...Object.keys(input.madeConcepts)])] };
+  return { chapters, lectures: input.lectures };
 }

@@ -1,19 +1,18 @@
 /**
  * 🪄 v3 만들기 zip의 글 파일. 그림목록은 함께 포장한 원본 그림과 자료 쪽을 연결한다.
- * 장마다 개념 박스 → 세 쌤 보충 설명 → 문제, 새 전사본은 수업 블록. 무엇을 보낼지는 할 일(todo.ts)이 정했다.
+ * 장마다 개념 박스 → 세 쌤 보충 설명 → 문제. 새 전사본은 따로 블록을 만들지 않고 그 장 설명에 녹인다. 무엇을 보낼지는 할 일(todo.ts)이 정했다.
  */
 import type { Material } from '../../../types/schema';
 import guideConcept from '../../../../tools/workflow/지시서/개념.md?raw';
 import guideExplain from '../../../../tools/workflow/지시서/설명.md?raw';
 import guideQuiz from '../../../../tools/workflow/지시서/문제.md?raw';
-import guideLecture from '../../../../tools/workflow/지시서/수업.md?raw';
 import checker from '../../../../tools/workflow/점검.py?raw';
 import { guideVersion } from './readzip';
-import { SAMS, type PdfPageRef, type Task } from './todo';
+import { lectureCovers, type PdfPageRef, type Task } from './todo';
 import type { Processed, Workbench } from './workbench';
 import { MAKE_PARTS, PART_FILES, resultFiles } from './generation';
 
-const GUIDES = { 개념: guideConcept, 설명: guideExplain, 문제: guideQuiz, 수업: guideLecture } as const;
+const GUIDES = { 개념: guideConcept, 설명: guideExplain, 문제: guideQuiz } as const;
 export const makeGuideVersions = () => Object.entries(GUIDES).map(([k, t]) => `${k} 판 ${guideVersion(t)}`).join(', ');
 
 type MakeTask = Extract<Task, { kind: '만들기' }>;
@@ -51,17 +50,13 @@ export function buildMakeZip(input: { subject: string; run: number; task: MakeTa
   if (reviews?.length) files['검사피드백.md'] = `# 이전 결과에서 고칠 오류\n\n${reviews.map((e) => `- ${e}`).join('\n')}\n`;
   if (task.chapters.length) { files['지시서/개념.md'] = GUIDES.개념; files['지시서/설명.md'] = GUIDES.설명; }
   files['지시서/문제.md'] = GUIDES.문제;
-  if (task.lectures.length) files['지시서/수업.md'] = GUIDES.수업;
-  // 쌤 말투 소개는 설명.md에 있다 — 수업 블록만 하는 일에도 넣는다
-  if (task.lectures.length && !task.chapters.length) files['지시서/설명.md'] = GUIDES.설명;
 
   const returns: string[] = ['작업.json'];
-  for (const c of new Set([...task.chapters, ...task.made])) {
-    const dir = task.chapters.includes(c) ? c : `수업/${c}`;
+  for (const c of task.chapters) {
+    const dir = c;
     const figs = p.figures.filter((f) => f.chapter === c);
     files[`${dir}/자료.md`] = `# ${subject} ${c} — 가공한 글\n\n${chapterText(p, c)}`;
-    // 쪽 PDF는 이번에 만드는 장에만 붙는다
-    const pdfPages = task.chapters.includes(c) ? (task.pagePdf ?? []).map((x, i) => ({ ...x, n: i + 1 })).filter((x) => x.chapter === c) : [];
+    const pdfPages = (task.pagePdf ?? []).map((x, i) => ({ ...x, n: i + 1 })).filter((x) => x.chapter === c);
     if (figs.length || pdfPages.length) files[`${dir}/그림목록.md`] = figureGuide(c, figs, pdfPages, p, input.figurePaths);
   }
   for (const c of task.chapters) {
@@ -73,25 +68,12 @@ export function buildMakeZip(input: { subject: string; run: number; task: MakeTa
     if (pdfPages.length && parts.includes('개념')) returns.push(`${c}/그림.json`);
     if (p.exercises[c]) files[`${c}/기출.md`] = `# ${c} 기출·연습문제 (출제 경향 참고 — 베끼지 않는다)\n\n${p.exercises[c]}\n`;
     for (const [name, text] of Object.entries(current)) if (text.trim()) files[`${c}/현재/${name}`] = text;
-    for (const date of p.chapters[c]!.lectures) if (lectureTexts[date]?.trim()) files[`${c}/수업전사본_${date}.txt`] = lectureTexts[date]!;
+    // 그 장을 다룬 수업 전사본 전부 — 설명은 전사본을 뼈대로 쓴다
+    const dates = [...new Set([...p.chapters[c]!.lectures, ...task.lectures.filter((d) => lectureCovers(p, c, d))])].sort();
+    for (const date of dates) if (lectureTexts[date]?.trim()) files[`${c}/수업전사본_${date}.txt`] = lectureTexts[date]!;
     returns.push(...outputs.map((f) => `${c}/${f}`));
     files[`${c}/README.md`] = `# ${c} — 이번에 할 일\n\n먼저 루트의 학습피드백.md와 이 폴더의 자료.md·수업전사본·현재/를 읽는다. 그림목록.md가 있으면 거기 적힌 첨부 파일을 열어 확인한다.\n\n${parts.map((part, i) => `${i + 1}. 지시서/${part}.md대로 ${PART_FILES[part].join(' · ')}를 ${current[PART_FILES[part][0]!] ? '수정' : '생성'}한다.`).join('\n')}\n\n- 장 첫 줄: \`# ${rootLabel} {${chapterSpan(p, c)}}\`\n- ${current['개념.md'] ? '현재/개념.md의 항목 키를 그대로 쓴다(같은 항목 = 같은 키). 목차 계층·순서는 꼭 필요할 때만 바꾸고 새 항목에만 새 키를 쓴다. 제목 문구는 올바른 학습 목표로 고칠 수 있다. 개념 수정이 요청되지 않았으면 이 원고로 설명·문제를 만든다.' : '자료의 수업 순서로 개념을 만들고 그 항목 키로 설명·문제를 잇는다.'}\n- 입력·출력·그 의미를 풀고 앞뒤 단계가 이어지게 쓴다. 지시서의 코드 실습 규칙을 확인한다.\n- 결과에는 **${outputs.join(' · ')}만** 넣는다. 현재/와 원본 자료를 결과에 복사하지 않는다.\n`;
   }
-  if (task.lectures.length) {
-    for (const d of task.lectures) files[`수업/전사본_${d}.txt`] = lectureTexts[d] ?? '';
-    for (const c of task.made) files[`수업/${c}/개념.md`] = wb.results[c]?.['개념.md'] ?? wb.results[c]?.['뼈대.md'] ?? '';
-    const where = [...task.chapters.map((c) => `\`${c}/개념.md\`(이번에 만든 것)`), ...task.made.map((c) => `\`수업/${c}/개념.md\``)];
-    files['수업/README.md'] = `# 새 수업 ${task.lectures.length}개 — 수업 블록
-
-장 폴더 일을 모두 끝낸 뒤에 한다. \`지시서/수업.md\`대로, 수업마다 교수님이 다룬 항목을 찾아 세 쌤의 수업 블록을 쓴다.
-- 전사본: ${task.lectures.map((d) => `\`전사본_${d}.txt\``).join(' · ')}
-- 같은 장의 자료.md와 그림목록.md에서 전사본의 용어와 그림 이름표를 확인한다.
-- 항목을 찾을 개념 박스: ${where.join(' · ')}
-${task.made.length ? `- 이미 만든 장에 ⭐가 새로 붙으면 그 문제를 \`수업/<장>/문제_추가.md\`에 쓴다.\n` : ''}`;
-    for (const d of task.lectures) returns.push(...SAMS.map((s) => `수업/${d}/수업_${s}.md`));
-    if (task.made.length) returns.push('수업/<장>/문제_추가.md (⭐가 새로 붙은 장만)');
-  }
-
   files['점검.py'] = checker;
   files['점검.json'] = JSON.stringify(makeCheckConfig(task, p), null, 1) + '\n';
   const table = Object.keys(files).filter((f) => f !== '작업.json').sort().map((f) => `| \`${f}\` | ${describe(f)} |`);
@@ -102,13 +84,13 @@ ${task.made.length ? `- 이미 만든 장에 ⭐가 새로 붙으면 그 문제�
 코드는 파일 만들기·개수 세기·점검에만 씁니다. **글은 전부 직접 씁니다**(프로그램·템플릿으로 문장을 만들지 않습니다).
 
 ## 할 일
-${subject} — ${[task.chapters.length ? `${task.chapters.join('·')} 만들기(개념 박스·세 쌤 보충 설명·문제)` : '', task.lectures.length ? `새 수업 ${task.lectures.length}개의 수업 블록` : ''].filter(Boolean).join(' + ')} — 맡김 ${run}번
+${subject} — ${task.chapters.join('·')} 만들기(${task.lectures.length ? `새 수업 ${task.lectures.length}개를 설명에 녹이기 · ` : ''}장마다 README의 종류만) — 맡김 ${run}번
 
 먼저 \`학습피드백.md\`를 읽고 반영한다. 각 장 README의 요청 종류만 만든다. \`현재/\` 원고는 참고 자료이며 요청하지 않은 파일은 돌려주지 않는다. 다른 장의 기존 결과는 이번 작업에 포함되지 않는다.
 \`검사피드백.md\`가 있으면 이전 결과의 오류를 빠짐없이 고친다.
 
 ## 순서
-${task.chapters.map((c, i) => `${i + 1}. \`${c}/README.md\`대로 ${c}`).join('\n')}${task.lectures.length ? `\n${task.chapters.length + 1}. \`수업/README.md\`대로 수업 블록 (장을 다 만든 뒤)` : ''}
+${task.chapters.map((c, i) => `${i + 1}. \`${c}/README.md\`대로 ${c}`).join('\n')}
 
 ## 받은 파일
 | 파일 | 무엇 |
@@ -124,7 +106,7 @@ ${returns.map((r) => `- \`${r}\``).join('\n')}
 - 개념 박스의 모든 항목에 세 쌤 설명이 하나씩, 단원마다 브릿지가 하나씩 있다.
 - 항목마다 OX·3지·5지가 있다. 머리줄의 키는 모두 개념 박스에 있다.
 - 쌤끼리 같은 문장을 되풀이하지 않았다.
-- 그림 키는 \`그림목록.md\`에 있는 것${task.pagePdf?.length ? ' + 내가 쓴 `그림.json`의 이름' : ''}만 썼다.${task.lectures.length ? '\n- 수업 블록 머리줄의 장·키가 개념 박스에 있고, 세 쌤 파일의 머리줄이 같다.' : ''}
+- 그림 키는 \`그림목록.md\`에 있는 것${task.pagePdf?.length ? ' + 내가 쓴 `그림.json`의 이름' : ''}만 썼다.
 - 다 못 끝내면 **끝낸 장까지만** 위 구조로 돌려줍니다(반쯤 쓴 장은 넣지 않습니다). 남은 장은 사이트가 다음에 다시 보냅니다.
 `;
   return files;
@@ -169,7 +151,7 @@ ${rows}
   return out.join('\n');
 }
 
-/** 점검.py가 읽는 이번 일의 설정: 장마다 종류·자료 범위·이미 있는 그림 키·쪽 PDF 쪽, 수업 날짜 */
+/** 점검.py가 읽는 이번 일의 설정: 장마다 종류·자료 범위·이미 있는 그림 키·쪽 PDF 쪽 */
 export function makeCheckConfig(task: MakeTask, p: Processed) {
   return {
     작업: '만들기',
@@ -179,8 +161,6 @@ export function makeCheckConfig(task: MakeTask, p: Processed) {
       그림: p.figures.filter((f) => f.chapter === c).map((f) => f.key),
       쪽pdf: (task.pagePdf ?? []).flatMap((x, i) => (x.chapter === c ? [i + 1] : [])),
     }])),
-    수업: task.lectures,
-    이미만든장: task.made,
   };
 }
 
@@ -194,7 +174,6 @@ function describe(f: string): string {
   if (f.endsWith('/자료.md')) return '그 장 자료를 쪽마다 옮긴 글';
   if (f.endsWith('/그림목록.md')) return '원본 그림의 경로·자료 쪽과 관찰할 점';
   if (f.endsWith('/기출.md')) return '기출·연습문제';
-  if (f.startsWith('수업/전사본_')) return '수업 녹음을 글로 바꾼 것';
-  if (f.endsWith('/개념.md')) return '이미 만든 장의 개념 박스 (고치지 않는다)';
+  if (f.includes('/수업전사본_')) return '그 장을 다룬 수업 녹음을 글로 바꾼 것 — 설명의 뼈대';
   return '';
 }
