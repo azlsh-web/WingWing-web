@@ -323,6 +323,49 @@ def check_figures_json(ch, path, pages):
     return names
 
 
+SVG_BAD = re.compile(r'<\s*(script|foreignObject|image|iframe|a)\b|\bon\w+\s*=|href\s*=|url\(\s*["\']?(?:https?:|data:|//)', re.I)
+
+
+def check_drawings(ch, base):
+    """AI가 새로 그린 도식: <장>/도식/<이름>.svg + <장>/도식.json [{"이름","내용"}]. 사이트가 PNG로 바꿔 fig:<이름>으로 쓴다"""
+    where = f'{ch}/도식.json'
+    path = os.path.join(base, '도식.json')
+    folder = os.path.join(base, '도식')
+    svgs = {f[:-4] for f in os.listdir(folder) if f.endswith('.svg')} if os.path.isdir(folder) else set()
+    if read(path) is None:
+        if svgs:
+            err(where, f'도식/ 안에 SVG가 {len(svgs)}개 있는데 도식.json이 없어요')
+        return set()
+    data = load_json(path, where)
+    if not isinstance(data, list):
+        if data is not None:
+            err(where, '목록([ … ])이어야 해요')
+        return set()
+    names = set()
+    for n, row in enumerate(data, 1):
+        at = f'{where} {n}째'
+        name = str(row.get('이름', '')).strip() if isinstance(row, dict) else ''
+        if not re.match(r'^d\d+-[\w-]+$', name):
+            err(at, f'이름 "{name}"은 d<장 번호>-<영문·숫자> 모양이어야 해요 (예: d9-coelom)')
+            continue
+        if name in names:
+            err(at, f'이름 {name}이 겹쳐요')
+        names.add(name)
+        if not str(row.get('내용', '')).strip():
+            err(at, '내용(그림에 그린 것)이 비었어요')
+        svg = read(os.path.join(folder, f'{name}.svg'))
+        if svg is None:
+            err(at, f'도식/{name}.svg 파일이 없어요')
+            continue
+        if not re.search(r'<svg\b[^>]*viewBox=', svg):
+            err(f'{ch}/도식/{name}.svg', '<svg viewBox="…">로 시작해야 해요')
+        if SVG_BAD.search(svg):
+            err(f'{ch}/도식/{name}.svg', 'script·image·링크·외부 주소·on… 속성은 쓰지 않아요 (도형과 글자만)')
+    for extra in sorted(svgs - names):
+        err(f'{ch}/도식/{extra}.svg', '도식.json에 없는 파일이에요')
+    return names
+
+
 def check_make(root, cfg):
     for ch, c in cfg['장'].items():
         base = os.path.join(root, ch)
@@ -340,6 +383,7 @@ def check_make(root, cfg):
         if concept is None:
             continue
         figs = set(c.get('그림', []))
+        figs |= check_drawings(ch, base)
         fig_json = os.path.join(base, '그림.json')
         if c.get('쪽pdf'):
             if read(fig_json) is None and '개념' in parts:
