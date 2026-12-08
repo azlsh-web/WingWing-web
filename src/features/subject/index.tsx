@@ -1,6 +1,6 @@
 /** 과목 화면: 탐색과 설정은 왼쪽 줄, 공부 도구는 현재 보기의 오른쪽 아래에 둔다. */
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { ArrowLeft, Headphones, Home, ListFilter, X } from 'lucide-react';
+import { ArrowLeft, Headphones, ListFilter, X } from 'lucide-react';
 import type { QuizFilter, SubjectScreenProps } from '../../app/contracts';
 import { ancestorsOf, buildTree, computeMastery, currentExam, editedIds, findNode, examScopeTree, unitsInScope, withExamQuizzes, withTextEdits } from '../../core';
 import { useAssetUrls, useData, useSubjectSnapshot, useTextEdits } from '../../data/DataProvider';
@@ -25,6 +25,7 @@ import { getBgm, setBgm, setSoundSet } from './sound/audio';
 import { FocusRailButton, Rail } from './Rail';
 import { IrisCurtain } from './focus/IrisCurtain';
 import { useIrisTransition } from './focus/useIrisTransition';
+import { SubjectHome } from './SubjectHome';
 import { Cello } from './cello/Cello';
 import { loadCelloColor, saveCelloColor, type CelloColor } from './cello/celloFilm';
 import './subject.css';
@@ -150,6 +151,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   // 홈 바로가기로 오면 상태만 그 값으로, 비어 있는 문제집 · 유형은 전체로 채워 바로 보이게 한다
   // (문제집 id는 과목을 불러온 뒤에 알 수 있어 그릴 때 채운다 — 필터에서 한 번 고르면 그만둔다)
   const [fillBooks, setFillBooks] = useState(() => !!(target.view === 'notes' || target.quiz || target.challenge));
+  const [workbookScope, setWorkbookScope] = useState<Id[] | null>(null);
   const [notesRaw, setNotes] = useState<WorkbookPick | null>(() => {
     if (!(target.view === 'notes' || target.quiz || target.challenge)) return null;
     const base = remembered();
@@ -279,6 +281,12 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const readUnits = useMemo(() => blocks && revisions
     ? unitsWithContent(unitsInScope(scopeTree), blocks, revisions, voice)
     : [], [scopeTree, blocks, revisions, voice]);
+  const workbookUnits = useMemo(() => {
+    if (workbookScope === null) return readUnits;
+    if (!workbookScope.length) return [];
+    const ids = new Set(unitsInScope(scopeTree, workbookScope).map(({ id }) => id));
+    return readUnits.filter(({ node }) => ids.has(node.id));
+  }, [readUnits, scopeTree, workbookScope]);
   const mastery = useMemo(() => (snap ? computeMastery(scopeTree, snap.quizzes, snap.attempts) : new Map()), [snap, scopeTree]);
   const books = useMemo(() => buildQuizBooks(rawSnap?.quizzes ?? [], rawSnap?.authors), [rawSnap?.quizzes, rawSnap?.authors]);
   const notes = notesRaw && fillBooks && !notesRaw.books.length && books.labels.size ? { ...notesRaw, books: [...books.labels.keys()] } : notesRaw;
@@ -410,7 +418,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
 
   const help = () => { closePanel('settings'); setFocus(false); endCello(); exitNotes(); leave(); setTouring(true); };
   // 📒 필터 결과 — 왼쪽 줄 숫자 · 필터 패널이 같이 쓴다 (목록은 방금 답한 문제를 더 남겨 따로 센다)
-  const wbView = notes ? workbookViewOf(snap, readUnits, books, notes) : null;
+  const wbView = notes ? workbookViewOf(snap, workbookUnits, books, notes) : null;
   const pickWorkbook = (next: WorkbookPick) => {
     setNotes(next); setFillBooks(false);
     saveLocalPick(snap.subject.id, next);
@@ -458,6 +466,10 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     setNotes(pick); setFillBooks(false);
     // 고르지 않은 단계가 있으면(처음) 필터 패널을 바로 연다
     if (!pick.books.length || !pick.formats.length || !pick.results.length) setPanel('filter');
+  };
+  const changeWorkbookScope = (ids: Id[]) => {
+    const all = scopeTree.every(({ id }) => ids.includes(id));
+    setWorkbookScope(all ? null : ids);
   };
   // 개념 버튼: 문제집이 켜져 있을 때만 끄고 켠다. 끄면 문제집만, 켜면 양옆
   const toggleConcept = () => {
@@ -525,7 +537,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
       <img src="/icons/view-workbook.png" alt="" />
     </button>
   </>;
-  const homeButton = <button type="button" className="rail-btn" onClick={onHome} aria-label="홈으로" title="홈으로"><Home size={20} aria-hidden /></button>;
+  const home = <SubjectHome exams={snap.exams} onHome={onHome} />;
   // 폰에서 설정의 ×를 누르면 목차 판으로 돌아간다 (들어온 길 그대로)
   const settingsButton = <SettingsButton className="rail-btn rail-panel-btn" open={settingsOpen}
     onToggle={() => setPanel((open) => (open === 'settings' ? (phone ? 'toc' : null) : 'settings'))} />;
@@ -542,7 +554,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   // 왼쪽 줄: 🏠 · 펜툴 5개 · 개념 · 문제집 … 맨 아래 ☰ ⚙. 필터는 문제집 칸 오른쪽 아래 (사용자 2026-12-02)
   // 펜툴 위아래 선은 펜툴 테두리가 긋는다 — 따로 선을 더 넣으면 두 줄이 된다
   // 폰 아래 막대: 5칸 ☰ · 개념 · 문제집 · 집중모드 · 펜
-  const rail = <Rail tocOpen={tocShown} leading={phone ? undefined : homeButton}
+  const rail = <Rail tocOpen={tocShown} leading={phone ? undefined : home}
     onToc={() => setPanel(tocShown ? null : 'toc')}
     tools={phone ? undefined : <>
       {penShown && <div className="pen-slot" ref={setPenHost} />}
@@ -562,7 +574,9 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
         openIds={NO_IDS}
         viewingId={focus && focusUnitId ? focusUnitId : notesList && !twoUp ? workbookUnitId : activeUnit?.id ?? null}
         onSelect={jump}
-        lead={phone ? homeButton : undefined}
+        workbookScope={workbookScope ?? undefined}
+        onWorkbookScope={changeWorkbookScope}
+        lead={phone ? home : undefined}
         trail={phone ? settingsButton : undefined}
         cover={phone && settingsOpen ? <div className="toc-cover">{settingsPanel}</div> : undefined}
         // 처리 중인 파일이 있을 때만 — 빈 칸이면 위 구분선만 남아 목차 아래에 가로선이 생긴다
@@ -618,7 +632,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
         </main>
         {celloOn && <Cello pane={conceptEl} phone={phone} color={celloColor} onColor={pickCelloColor} onExit={endCello} />}
         {notes && <section ref={setWorkbookPane} className={`col col-2 col-scroll notes-pane ${!notesList || focus ? 'away' : ''}`} inert={!notesList || focus || undefined} aria-label="문제집">
-          <Workbook snap={snap} units={readUnits} title={snap.subject.name} me={me} books={books} pick={notes} urls={urls}
+          <Workbook snap={snap} units={workbookUnits} title={snap.subject.name} me={me} books={books} pick={notes} urls={urls}
+            rangeLimited={workbookScope !== null}
             active={notesList && !focus} scrollCmd={workbookScroll} onActiveUnit={setWorkbookUnitId} onLook={reviewWorkbookConcept}
             onOpenFilter={() => setPanel('filter')} />
         </section>}

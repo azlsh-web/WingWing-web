@@ -30,11 +30,12 @@
 .toc-backdrop { border: 0; padding: 0; }
 
 /* 목차 */
-.toc { display: flex; flex-direction: column; min-height: 100%; padding: var(--space-3) var(--space-2); gap: var(--space-1); }
+.toc { display: flex; flex-direction: column; height: 100%; min-height: 0; padding: var(--space-3) var(--space-2); gap: var(--space-1); }
 .toc-all { text-align: left; border: 0; background: none; padding: 6px var(--space-2); border-radius: var(--radius); cursor: pointer; font-size: var(--text-md); font-weight: 800; color: var(--color-text); }
 .toc-all.on { background: var(--color-select-soft); color: var(--color-select); }
-.toc-top { display: flex; align-items: center; gap: var(--space-1); }
-.toc-body { display: flex; flex: 1; flex-direction: column; gap: var(--space-1); }
+.toc-top { display: flex; flex: none; align-items: center; gap: var(--space-1); }
+.toc-body { display: flex; flex: 1; flex-direction: column; gap: var(--space-1); min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.toc .toc-range-toggle { display: inline-flex; flex: none; align-self: stretch; align-items: center; justify-content: center; gap: var(--space-2); margin-block: var(--space-1); }
 .toc-top .toc-all { flex: 1; min-width: 0; }
 .toc-edit-btn, .toc-del { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border: 0; border-radius: var(--radius); background: none; cursor: pointer; color: var(--color-text-muted); }
 .toc-edit-btn:hover { background: var(--color-surface); color: var(--color-text); }

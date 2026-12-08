@@ -52,6 +52,72 @@ test('한쪽만 보다가 다른 쪽을 열면 읽던 단원에 맞춰 열린다
   await expect(list.getByRole('heading', remote)).toBeInViewport();
 });
 
+test('범위 수정 완료를 눌렀을 때만 목차와 문제집에 반영된다', async ({ page }) => {
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 480 });
+  await openSubject(page);
+  await page.getByRole('button', { name: '문제집', exact: true }).click();
+  await pickAllIfAsked(page);
+  const menu = page.getByRole('button', { name: '목차', exact: true });
+  const toc = page.getByRole('navigation', { name: '목차', exact: true });
+  const unit = '2.2.3 원격 저장소: push와 pull';
+  const list = workbook(page);
+  const heading = list.getByRole('heading', { name: unit, exact: true });
+  await expect(heading).toBeVisible();
+
+  await menu.click();
+  const range = toc.getByRole('button', { name: '범위 수정', exact: true });
+  const done = toc.getByRole('button', { name: '범위 수정 완료', exact: true });
+  const startY = (await range.boundingBox())!.y;
+  await range.click();
+  await expect(done).toBeVisible();
+  const checkbox = toc.getByRole('checkbox', { name: unit, exact: true });
+  await expect(toc.getByRole('checkbox').first()).toBeChecked();
+  await expect(checkbox).toBeChecked();
+  await expect(toc.getByRole('button', { name: '이 범위로 문제 풀기' })).toHaveCount(0);
+  const scrollTop = await toc.locator('.toc-body').evaluate((body) => {
+    body.scrollTop = body.scrollHeight;
+    return body.scrollTop;
+  });
+  expect(scrollTop).toBeGreaterThan(0);
+  expect((await done.boundingBox())!.y).toBe(startY);
+  await checkbox.uncheck();
+  const chapterCheck = toc.getByRole('checkbox', { name: '2장 Git 기초', exact: true });
+  await expect(chapterCheck).toHaveJSProperty('indeterminate', true);
+  await expect(page.locator('.notes-pane [data-unit] .ed-h2').filter({ hasText: unit })).toHaveCount(1);
+  await menu.click();
+  await expect(heading).toBeVisible();
+
+  await menu.click();
+  await range.click();
+  await expect(checkbox).toBeChecked();
+  await checkbox.uncheck();
+  await done.click();
+  await expect(range).toBeVisible();
+  const tocUnit = toc.getByRole('button', { name: unit, exact: true });
+  await expect(tocUnit).toHaveCount(0);
+  await expect(toc.getByRole('button', { name: '2장 Git 기초', exact: true })).toBeVisible();
+  await menu.click();
+  await expect(heading).toHaveCount(0);
+  expect(await list.locator('.wb-unit').count()).toBeGreaterThan(0);
+
+  await menu.click();
+  await range.click();
+  await expect(checkbox).not.toBeChecked();
+  await toc.getByRole('button', { name: '모두 해제' }).click();
+  await done.click();
+  await expect(toc.getByText('선택한 범위가 없어요.')).toBeVisible();
+  await menu.click();
+  await expect(list.getByText('이 범위에 문제가 없어요.')).toBeVisible();
+
+  await menu.click();
+  await range.click();
+  await toc.getByRole('button', { name: '모두 선택' }).click();
+  await done.click();
+  await expect(tocUnit).toBeVisible();
+  await menu.click();
+  await expect(heading).toBeVisible();
+});
+
 test('문제집 목차에서 장이나 단원을 고르면 목차가 닫히고 문제집은 유지된다', async ({ page }) => {
   await openSubject(page);
   const concept = page.locator('main[data-tour="read"]');
