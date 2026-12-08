@@ -18,6 +18,18 @@ const made = { ...files, '문제.md': quizzes };
 const wbOf = (): Workbench => ({ processed: { ...emptyProcessed(), chapters: Object.fromEntries(['7장', '8장', '9장'].map((c) => [c, { key: c, title: c, ranges: {}, make: true, lectures: [] }])) }, results: { '7장': made, '8장': made }, applied: {}, runs: [], learning: { ...defaultLearningPlan(), chapters: ['9장'], feedback: '정상 입력과 정상 출력의 의미만 설명한다.' } });
 
 describe('범위·피드백·결과가 이어지는 생성', () => {
+  it('선택한 장의 그림 파일, 원래 책 쪽과 캡션만 있는 자료를 구분한다', () => {
+    const wb = wbOf();
+    wb.processed.materials.book = { materialId: 'book', short: '교재', pageOffset: 8 };
+    const figure = { key: 'bird', chapter: '9장', material: '교재', pdfPage: 148, caption: '대륙별 분포' };
+    wb.processed.figures = [figure, { ...figure, key: 'missing' }, { ...figure, key: 'excluded', chapter: '8장' }];
+    const task = nextTask({ wb, materials: [], lectures: [], only: ['9장'] });
+    if (task?.kind !== '만들기') throw new Error('생성 작업이 필요해요.');
+    const zip = buildMakeZip({ subject: '생명과학', run: 1, task, wb, materials: [], lectureTexts: {}, figurePaths: new Map([['bird', '9장/그림/1.jpg']]) });
+    expect(zip['9장/그림목록.md']).toContain('교재 140쪽 · 9장/그림/1.jpg');
+    expect(zip['9장/그림목록.md']).toContain('설명문만 제공 — 대륙별 분포');
+    expect(zip['8장/그림목록.md']).toBeUndefined();
+  });
   it('7·8장이 있어도 9장만 생성하고 다른 장·새 수업을 끼워 넣지 않는다', () => {
     const wb = wbOf();
     const task = nextTask({ wb, materials: [], lectures: ['2026-11-22'], only: ['9장'] });

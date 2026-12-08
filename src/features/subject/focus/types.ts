@@ -2,6 +2,7 @@
  * 집중모드 노드의 모양. 자동 변환(build.ts)과 전용 데이터 파일(data/*.ts · *.tsx)이 같은 모양을 쓴다.
  * 글은 모두 한 줄 마크다운 — 셀로판지를 켜면 **굵게** · ==형광== 이 가려지고, 표의 값 · 흐름 단계는 통째로 가려진다.
  */
+import type { Item } from '../../../core';
 import type { ReactNode } from 'react';
 import type { Id } from '../../../types/schema';
 
@@ -62,6 +63,8 @@ export type FocusNode = FocusCommon & FocusBody & {
   id: string;
   /** 이 노드가 나타내는 개념 블록들 — 문제 N과 O · △ · X를 여기서 센다 */
   blockIds: Id[];
+  /** 게시판에서 선택한 목소리의 수업 풀이와 원본 쪽을 항목 순서대로 읽는다. */
+  readings?: Item[];
   /** 시험 제외 · 수업에서 생략 (⊘ 설명) */
   out?: string;
   /** 전용 데이터가 이 노드에 묶은 문제: 문제 id 또는 hash:<contentHash>. 다른 참조는 무시 */

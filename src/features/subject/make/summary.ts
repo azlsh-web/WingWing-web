@@ -30,7 +30,7 @@ export function sendList(task: Task, materials: Material[], p: Processed, lectur
   }
   const lines: Line[] = task.chapters.map((c) => {
     const figs = p.figures.filter((f) => f.chapter === c).length;
-    return { what: `${c} ${p.chapters[c]?.title ?? ''} — ${(task.parts?.[c] ?? ['개념', '설명', '문제']).join('·')}`, detail: `${chapterSpan(p, c)}${figs ? ` · 그림 ${figs}개(내용 글로)` : ''}` };
+    return { what: `${c} ${p.chapters[c]?.title ?? ''} — ${(task.parts?.[c] ?? ['개념', '설명', '문제']).join('·')}`, detail: `${chapterSpan(p, c)}${figs ? ` · 그림 ${figs}개 · 그림목록과 확보된 원본` : ''}` };
   });
   for (const d of task.lectures) {
     const t = lectures.find((l) => l.date === d)?.transcriptText ?? '';

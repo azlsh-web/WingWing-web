@@ -21,6 +21,7 @@ import { MagicView, type ChangedRow, type ChapterRow, type LectureRow, type Next
 import { checkMake, type MakeCheck } from './makeresult';
 import { buildMakeZip, makeGuideVersions } from './makezip';
 import { canvasBlob, forgetPdfs, renderPage } from './pdfpages';
+import { makeFigureFiles } from './makeFigureFiles';
 import { assignShorts, isPdf } from './process';
 import { defaultLearningPlan, resultFiles, type MakePart } from './generation';
 import { recoverPublished } from './recover';
@@ -139,15 +140,22 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
     } else {
       setBusy(`${label} 만드는 중…`);
       const pageText = { ...w.processed.pageText };
-      for (const c of t.chapters) for (const short of Object.keys(w.processed.chapters[c]!.ranges)) {
+      const chapters = new Set([...t.chapters, ...t.made]);
+      const shorts = new Set([...chapters].flatMap((c) => Object.keys(p.chapters[c]!.ranges)));
+      for (const short of shorts) {
         const pm = Object.values(w.processed.materials).find((m) => m.short === short);
-        if (!pm) throw new Error(`${c}의 자료 ${short}를 찾지 못했어요.`);
+        if (!pm) throw new Error(`자료 ${short}를 찾지 못했어요.`);
         const pages = await port.getMaterialPages(pm.materialId);
         pageText[pm.materialId] = { ...Object.fromEntries(pages.map((pg) => [String(pg.page), pg.text])), ...pageText[pm.materialId] };
       }
       w = { ...w, processed: { ...w.processed, pageText } };
       const lectureTexts = Object.fromEntries(snap.lectures.map((l) => [l.date, l.transcriptText]));
-      const texts = buildMakeZip({ subject: subject.name, run: n, task: t, wb: w, materials: mats, lectureTexts });
+      const figures = p.figures.filter((f) => chapters.has(f.chapter));
+      const attachments = await makeFigureFiles(port, snap, p, figures, t.chapters, (i) =>
+        setBusy(`${label} 만드는 중 — 학습 그림 ${i + 1}/${figures.length}`));
+      files.push(...attachments.files);
+      const figurePaths = attachments.paths;
+      const texts = buildMakeZip({ subject: subject.name, run: n, task: t, wb: w, materials: mats, lectureTexts, figurePaths });
       for (const [name, text] of Object.entries(texts)) files.push({ name, blob: new Blob([text]) });
     }
     setBusy(`${label} 묶는 중…`);

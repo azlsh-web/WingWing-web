@@ -70,7 +70,7 @@ describe('할 일 정하기 (v3)', () => {
     const p: Processed = { ...assignShorts(emptyProcessed(), mats), readPages: { a: [1, 2, 3] }, chapters: chapters('1장', '2장'), lecturesSeen: ['2026-10-30'] };
     const t = nextTask({ materials: mats, wb: { ...wbOf(p, { '1장': made, '2장': made }), learning: { includeLectures: true, feedback: '', pending: {} } }, lectures: ['2026-10-30', '2026-11-06'] });
     expect(t).toMatchObject({ kind: '만들기', chapters: [], lectures: ['2026-11-06'], made: ['1장', '2장'] });
-    expect(t!.files).toEqual(['README.md', '작업.json', '지시서/문제.md', '지시서/수업.md', '수업/README.md', '수업/전사본_2026-11-06.txt', '수업/1장/개념.md', '수업/2장/개념.md']);
+    expect(t!.files).toEqual(['README.md', '작업.json', '지시서/문제.md', '지시서/수업.md', '수업/README.md', '수업/전사본_2026-11-06.txt', '수업/1장/개념.md', '수업/1장/자료.md', '수업/2장/개념.md', '수업/2장/자료.md']);
   });
 
   it('새 파일 + 새 전사본: 가공 먼저, 그다음 만들기 zip 하나에 새 장과 수업 블록', () => {

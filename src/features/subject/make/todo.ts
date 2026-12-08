@@ -153,7 +153,10 @@ export function nextTask(input: TodoInput): Task | null {
   }
   if (withLectures) {
     files.push('수업/README.md', ...newLectures.map((d) => `수업/전사본_${d}.txt`));
-    for (const c of made) files.push(`수업/${c}/개념.md`);
+    for (const c of made) {
+      files.push(`수업/${c}/개념.md`, `수업/${c}/자료.md`);
+      if (p.figures.some((f) => f.chapter === c)) files.push(`수업/${c}/그림목록.md`);
+    }
   }
   return { kind: '만들기', ai: input.makeAi ?? 'Gemini', chapters: fresh, lectures: withLectures ? newLectures : [], made, parts, feedback: wb.learning?.feedback ?? '', files };
 }
