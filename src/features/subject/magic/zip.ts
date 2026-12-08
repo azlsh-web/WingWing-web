@@ -13,6 +13,16 @@ export async function readZip(file: Blob): Promise<{ name: string; blob: Blob }[
   return (await readZipEntries(file)).filter((e) => imageType(e.name)).map((e) => ({ name: e.name, blob: new Blob([e.blob], { type: imageType(e.name) }) }));
 }
 
+/**
+ * zip 안 파일 이름: UTF-8 표시가 있으면 UTF-8, 없으면 UTF-8로 읽어 보고 깨지면 한글 윈도 인코딩(CP949)으로.
+ * 한글 윈도의 '압축(zip) 폴더'로 다시 묶은 결과 zip은 이름이 CP949라 그대로 읽으면 7장/개념.md를 못 찾는다(2026-12-08 너그러운 수신)
+ */
+function zipName(bytes: Uint8Array, utf8: boolean): string {
+  if (utf8) return new TextDecoder().decode(bytes);
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+  catch { return new TextDecoder('euc-kr').decode(bytes); }
+}
+
 /** zip 안 파일 전부 (폴더·맥 찌꺼기 제외) */
 export async function readZipEntries(file: Blob): Promise<{ name: string; blob: Blob }[]> {
   const buf = new Uint8Array(await file.arrayBuffer());
@@ -33,7 +43,7 @@ export async function readZipEntries(file: Blob): Promise<{ name: string; blob: 
     const extraLen = dv.getUint16(p + 30, true);
     const commentLen = dv.getUint16(p + 32, true);
     const local = dv.getUint32(p + 42, true);
-    const name = new TextDecoder().decode(buf.subarray(p + 46, p + 46 + nameLen));
+    const name = zipName(buf.subarray(p + 46, p + 46 + nameLen), (dv.getUint16(p + 8, true) & 0x800) !== 0);
     p += 46 + nameLen + extraLen + commentLen;
     if (name.endsWith('/') || name.includes('__MACOSX')) continue;
     const start = local + 30 + dv.getUint16(local + 26, true) + dv.getUint16(local + 28, true);

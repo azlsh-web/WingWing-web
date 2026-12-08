@@ -20,14 +20,17 @@ import type { Bin } from './judge';
 import { MagicView, type ChangedRow, type ChapterRow, type LectureRow, type NextAction, type SourceFile, type Stage, type TaskView } from './MagicView';
 import { checkMake, type MakeCheck } from './makeresult';
 import { buildMakeZip, makeGuideVersions } from './makezip';
-import { canvasBlob, forgetPdfs, renderPage } from './pdfpages';
+import { canvasBlob, forgetPdfs, pagesPdf, renderPage } from './pdfpages';
+import { sitePending, siteRead } from './siteread';
+import { ScanRange } from './ScanRange';
+import { tidyResult } from './lenient';
 import { assignShorts, isPdf } from './process';
 import { defaultLearningPlan, resultFiles, type MakePart } from './generation';
 import { recoverPublished } from './recover';
 import { checkRead, type ReadCheck } from './readresult';
 import { buildReadZip, READ_GUIDE } from './readzip';
 import { makePreview, mmdd, readPreview, sendList } from './summary';
-import { hasConcepts, nextTask, readBatches, unreadPages, type Task } from './todo';
+import { hasConcepts, isScanBook, nextTask, readBatches, unreadPages, type ScanBook, type Task } from './todo';
 import { byChapter, dropMaterial, nextRun, readWorkbench, type Sent, type Workbench } from './workbench';
 import './make.css';
 
@@ -52,9 +55,10 @@ export function MakePage({ subjectId, onBack, onOpenSubject }: { subjectId: Id; 
 }
 
 /** 넣은 결과 zip을 검사한 것 — [반영]을 누를 때까지 화면에만 둔다 */
+/** fixes = 사이트가 고쳐서 받은 형식 실수 (너그러운 수신) */
 type Got =
-  | { kind: '가공'; check: ReadCheck; images: Record<string, Blob> }
-  | { kind: '만들기'; check: MakeCheck; impact?: Record<string, string> }; // impact = 이미 있는 장에 겹칠 때 빠지는 것 (장 → 한 줄)
+  | { kind: '가공'; check: ReadCheck; images: Record<string, Blob>; fixes: string[] }
+  | { kind: '만들기'; check: MakeCheck; impact?: Record<string, string>; fixes: string[] }; // impact = 이미 있는 장에 겹칠 때 빠지는 것 (장 → 한 줄)
 
 const BIN_OF: Record<Material['kind'], Bin> = { textbook: 'textbook', slides: 'slides', 'past-exam': 'past-exam', other: 'other' };
 /** 만들 새 장이 이보다 많으면 이번 zip에 담을 장을 묻는다 (한 번에 너무 많으면 AI 결과가 흐려진다) */
@@ -96,7 +100,9 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
   const wbp: Workbench = { ...wb, processed: proc };
   const lectureDates = snap.lectures.filter((l) => l.transcriptText.trim()).map((l) => l.date).sort();
   // 맡겨 둔 일이 있으면 그 일, 없으면 지금 할 일. 새 장이 많으면 고른 장만 (기본 앞 몇 장)
-  const full: Task | null = wb.sent ? null : nextTask({ materials: mats, wb: wbp, lectures: lectureDates });
+  // 글자 자료(글자 PDF·md·txt)는 사이트가 먼저 읽는다 — 다 읽기 전엔 할 일을 정하지 않는다
+  const pending = wb.sent ? [] : sitePending(proc, mats);
+  const full: Task | null = wb.sent || pending.length ? null : nextTask({ materials: mats, wb: wbp, lectures: lectureDates });
   const many = full?.kind === '만들기' && full.chapters.length > MANY_CHAPTERS ? full.chapters : null;
   const only = many ? (pick ?? many.slice(0, MANY_CHAPTERS)).filter((c) => many.includes(c)) : undefined;
   const task: Task | null = wb.sent?.task ?? (only ? nextTask({ materials: mats, wb: wbp, lectures: lectureDates, only }) : full);
@@ -116,11 +122,38 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
     finally { setBusy(''); }
   }
 
+  // ── 사이트 가공: 글자 자료를 넣으면 쪽 글로 찍힌 쪽·장을 정한다 (AI 왕복 없이). 장을 못 찾은 글자 교재는 AI 가공으로
+  const tried = useRef(new Set<string>());
+  const pendingKey = pending.map((m) => m.id).join(',');
+  useEffect(() => {
+    if (!pendingKey || busy || sourceBusy || uploads.length || tried.current.has(pendingKey)) return;
+    tried.current.add(pendingKey);
+    void run('사이트가 자료 읽는 중…', async () => {
+      const pages: Record<Id, { page: number; text: string }[]> = {};
+      for (const [i, m] of pending.entries()) {
+        setBusy(`사이트가 자료 읽는 중 ${i + 1}/${pending.length} — ${m.name}`);
+        pages[m.id] = await port.getMaterialPages(m.id);
+      }
+      // 읽는 것은 pending만, 장 나누기는 모든 자료로 다시
+      const r = siteRead(proc, mats, pages);
+      await save({ ...wbp, processed: r.processed });
+      for (const m of pending) {
+        const off = r.processed.materials[m.id]?.pageOffset;
+        if (off !== undefined && off !== m.pageOffset) await port.updateMaterial(m.id, { pageOffset: off });
+      }
+      const ok = pending.filter((m) => !r.toAi.includes(m.id)).map((m) => m.name);
+      setNotice({ tone: 'ok', text: `✓ 사이트가 읽었어요: ${ok.join(', ') || '없음'}${r.toAi.length ? ` — 장 번호를 못 찾은 ${r.toAi.length}개는 AI 가공으로 보내요` : ''}` });
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingKey, busy, sourceBusy, uploads.length]);
+
   // ── zip 만들어 내려받기. sent가 있으면 다시 받기(같은 일·같은 번호), 없으면 새로 맡긴다
   async function sendZip(t: Task, w: Workbench, sent?: Sent, batch?: Sent['batch']) {
     const n = sent?.n ?? nextRun(w);
     const p = w.processed;
     const files: { name: string; blob: Blob }[] = [];
+    // zip과 같이 올리는 쪽 PDF (스캔 가공의 쪽 · 글자 자료 만들기의 장 쪽) — AI가 zip 안 쪽 그림을 못 열어도 보게
+    let pdf: Blob | undefined;
     const label = t.kind === '가공' ? `가공 zip${batch && batch.of > 1 ? ` ${batch.k}/${batch.of}` : ''}` : '반영 zip';
     if (t.kind === '가공') {
       const plan = buildReadZip({ subject: subject.name, run: n, asks: t.asks, materials: mats, processed: p });
@@ -130,6 +163,7 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
         const m = mats.find((x) => x.id === pg.materialId)!;
         files.push({ name: pg.path, blob: await canvasBlob(await renderPage(port, m, pg.pdfPage), 'image/jpeg') });
       }
+      if (plan.pages.length) pdf = await pagesPdf(port, mats, plan.pages, (s) => setBusy(`${label} 만드는 중 — ${s}`));
       for (const c of plan.copies) {
         const m = mats.find((x) => x.id === c.materialId)!;
         const url = await port.getMaterialFileUrl(m);
@@ -149,6 +183,7 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
       const lectureTexts = Object.fromEntries(snap.lectures.map((l) => [l.date, l.transcriptText]));
       const texts = buildMakeZip({ subject: subject.name, run: n, task: t, wb: w, materials: mats, lectureTexts });
       for (const [name, text] of Object.entries(texts)) files.push({ name, blob: new Blob([text]) });
+      if (t.pagePdf?.length) pdf = await pagesPdf(port, mats, t.pagePdf, (s) => setBusy(`${label} 만드는 중 — ${s}`));
     }
     setBusy(`${label} 묶는 중…`);
     t = { ...t, files: files.map((f) => f.name) };
@@ -162,8 +197,12 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
     await save(next);
     setGot(null);
     downloadBlob(zip, zipName(n, t.kind));
+    // 두 파일을 한꺼번에 받으면 브라우저가 둘째를 막을 때가 있어 잠깐 띄운다
+    if (pdf) { const b = pdf; setTimeout(() => downloadBlob(b, pdfName(n, t.kind)), 600); }
   }
   const zipName = (n: number, kind: Task['kind']) => `${subject.name}_${kind === '가공' ? '가공' : '반영'}_${n}.zip`;
+  const pdfName = (n: number, kind: Task['kind']) => `${subject.name}_${kind === '가공' ? '가공' : '반영'}_${n}_쪽.pdf`;
+  const hasPdf = (t: Task) => (t.kind === '가공' ? t.asks.some((a) => a.pdfPages?.length) : !!t.pagePdf?.length);
 
   // ① [다음]: 지금 할 일의 zip을 받는다 (가공이면 몇 개인지 세어 1/N)
   const addNext = () => run('zip 만드는 중…', async () => {
@@ -178,23 +217,32 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
   const takeResult = (files: File[]) => run('결과 읽는 중…', async () => {
     const sent = wb.sent;
     if (!sent) throw new Error('먼저 ①에서 [다음]으로 zip을 받아 AI에 보내요');
-    const texts: Record<string, string> = {};
-    const images: Record<string, Blob> = {};
-    const put = async (name: string, blob: Blob) => {
-      if (/\.(md|json|txt)$/i.test(name)) texts[name] = await blob.text();
-      else if (/\.(png|jpe?g|webp)$/i.test(name)) images[name] = blob;
+    const rawTexts: Record<string, string> = {};
+    const rawImages: Record<string, Blob> = {};
+    let nested = false;
+    const put = async (name: string, blob: Blob, depth = 0): Promise<void> => {
+      if (/\.(md|markdown|json|txt)$/i.test(name)) rawTexts[name] = await blob.text();
+      else if (/\.(png|jpe?g|webp)$/i.test(name)) rawImages[name] = blob;
+      // zip 안의 zip(결과.zip을 한 번 더 묶음)도 연다 — 한 겹까지만
+      else if (/\.zip$/i.test(name) && depth === 0) { nested = true; for (const e of await readZipEntries(blob)) await put(e.name, e.blob, 1); }
     };
     for (const f of files) {
-      if (/\.zip$/i.test(f.name)) for (const e of await readZipEntries(f)) await put(e.name, e.blob);
-      else await put(f.name, f);
+      if (/\.zip$/i.test(f.name)) for (const e of await readZipEntries(f)) await put(e.name, e.blob, 0);
+      else await put(f.name, f, 1);
     }
+    // 너그러운 수신: 흔한 형식 실수를 고쳐서 받고, 고친 것은 미리보기에 보인다
+    const task0 = sent.task;
+    const job = JSON.stringify(task0.kind === '가공' ? { 작업: '가공', 과목: subject.name, 번호: sent.n } : { 작업: '만들기', 과목: subject.name, 번호: sent.n, 범위: task0.chapters });
+    const tidy = tidyResult(rawTexts, rawImages, { kind: task0.kind, job, ...(task0.kind === '만들기' ? { chapters: task0.chapters } : {}) });
+    const { texts, images } = tidy;
+    const fixes = nested ? ['zip 안의 zip을 열어 읽음', ...tidy.fixes] : tidy.fixes;
     if (sent.task.kind === '가공') {
-      setGot({ kind: '가공', images, check: checkRead({ run: sent.n, asks: sent.task.asks, materials: mats, processed: proc, texts, images: Object.keys(images) }) });
+      setGot({ kind: '가공', images, fixes, check: checkRead({ run: sent.n, asks: sent.task.asks, materials: mats, processed: proc, texts, images: Object.keys(images) }) });
     } else {
       const t = sent.task;
       const madeConcepts = Object.fromEntries(t.made.map((c) => [c, wb.results[c]?.['개념.md'] ?? wb.results[c]?.['뼈대.md'] ?? '']));
-      const check = checkMake({ run: sent.n, chapters: t.chapters, lectures: t.lectures, processed: proc, madeConcepts, texts, parts: t.parts, existing: wb.results, subject: subject.name });
-      setGot({ kind: '만들기', check });
+      const check = checkMake({ run: sent.n, chapters: t.chapters, lectures: t.lectures, processed: proc, madeConcepts, texts, parts: t.parts, existing: wb.results, subject: subject.name, ...(t.pagePdf ? { pagePdf: t.pagePdf } : {}) });
+      setGot({ kind: '만들기', check, fixes });
       // 이미 있는 장: 반영 전에 빠지는 항목·숨길 문제를 알린다 (기록 달린 항목은 DB가 남긴다)
       const impact: Record<string, string> = {};
       const jobs = await port.listApplyJobs(subject.id);
@@ -203,7 +251,7 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
         try { impact[r.chapter] = await reapplyImpact(port, snap, wbp, { chapter: r.chapter, parsed: r.parsed, ...(r.parts ? { parts: r.parts } : {}) }, jobs); }
         catch (e) { impact[r.chapter] = `반영할 수 없어요: ${(e as Error).message}`; }
       }
-      if (Object.values(impact).some(Boolean)) setGot({ kind: '만들기', check, impact });
+      if (Object.values(impact).some(Boolean)) setGot({ kind: '만들기', check, impact, fixes });
       const review = check.rejected ? [check.rejected] : makePreview(check, proc).flatMap((r) => r.errors.map((e) => `${r.what}: ${e}`));
       await save({ ...wb, runs: wb.runs.map((r) => r.n === sent.n ? { ...r, review, result: review.length ? `검사 오류 ${review.length}개` : '검사 통과 · 반영 전' } : r) });
     }
@@ -293,7 +341,7 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
   const sent = wb.sent;
   // '다 됐어요'는 반영한 장이 있고 할 일이 없을 때만 — 전사본만 넣었으면 장이 없어 기다리는 중이라 ①에 둔다
   const stage: Stage = hold ? hold.stage : sent ? (sent.kind === '가공' ? 'read' : 'make') : !full && Object.keys(wb.applied).length ? 'done' : 'add';
-  const view: TaskView | null = hold ? hold.view : sent ? { ai: sent.task.ai, zipName: zipName(sent.n, sent.kind), ...(sent.batch ? { batch: sent.batch } : {}), sending: sendList(sent.task, mats, proc, snap.lectures) } : null;
+  const view: TaskView | null = hold ? hold.view : sent ? { ai: sent.task.ai, zipName: zipName(sent.n, sent.kind), ...(hasPdf(sent.task) ? { pdfName: pdfName(sent.n, sent.kind) } : {}), ...(sent.batch ? { batch: sent.batch } : {}), sending: sendList(sent.task, mats, proc, snap.lectures) } : null;
   const okGot = !!got && !got.check.rejected;
   const nextAction: NextAction | undefined = stage === 'read'
     ? { label: sent?.batch && sent.batch.k < sent.batch.of ? `다음 — 가공 zip ${sent.batch.k + 1}/${sent.batch.of} 받기` : '다음 — 반영 zip 받기', can: okGot && got?.kind === '가공' && got.check.pages.length > 0, onClick: readNext }
@@ -310,6 +358,12 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
       {task && <div className="mv-send" aria-label="이번 zip에 담을 것"><p className="mv-send-h">이번 zip</p><ul>{sendList(task, mats, proc, snap.lectures).lines.map((l, i) => <li key={i}><span>{l.what}</span><span className="muted">{l.detail}</span></li>)}</ul></div>}
     </>
   ) : undefined;
+  // 스캔 교재: 고른 쪽을 다 가공했거나 아직 안 골랐으면 다음 장 쪽을 묻는다 (고른 쪽 가공이 남았으면 [다음]이 그 zip)
+  const scanBooks: ScanBook[] = sent ? [] : mats.filter((m) => isScanBook(m) && !(task?.kind === '가공' && task.asks.some((a) => a.materialId === m.id)))
+    .map((m) => ({ m, chosen: proc.wantPages?.[m.id] ?? [], ...(proc.materials[m.id]?.pageOffset !== undefined ? { offset: proc.materials[m.id]!.pageOffset } : {}) }));
+  const scan = scanBooks.length ? <ScanRange books={scanBooks} disabled={!!working} onAdd={(m, r) => void run('쪽 고르는 중', async () => {
+    await save({ ...wbp, processed: { ...proc, wantPages: { ...proc.wantPages, [m.id]: [...(proc.wantPages?.[m.id] ?? []), r] } } });
+  })} /> : undefined;
   const retryButton = got?.kind === '만들기' && (got.check.rejected || makePreview(got.check, proc).some((r) => r.errors.length)) && <div className="mv-act"><Button onClick={retry} disabled={!!working}>검사 오류를 담아 다시 맡기기</Button></div>;
 
   return (
@@ -323,6 +377,7 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
         next={nextAction}
         extra={intake.extra}
         plan={plan}
+        scan={scan}
         changed={changedRows}
         onDeleteFile={sent ? undefined : deleteFile}
         feedback={wb.learning?.feedback ?? ''}
@@ -353,6 +408,7 @@ function Preview({ got, task, wb, mats }: { got: Got; task: Task; wb: Workbench;
         {r.notChapters.length > 0 && <p className="muted">장이 아닌 것: {r.notChapters.join(', ')}</p>}
         {r.problems.length > 0 && <ul className="mv-errs">{r.problems.slice(0, 12).map((x) => <li key={x}>{x}</li>)}{r.problems.length > 12 && <li>… {r.problems.length - 12}개 더</li>}</ul>}
         {r.problems.length > 0 && <p className="muted">빠진 쪽은 빼고 넣고, 다음 zip으로 다시 보내요.</p>}
+        <Fixes fixes={got.fixes} />
       </div>
     );
   }
@@ -373,6 +429,13 @@ function Preview({ got, task, wb, mats }: { got: Got; task: Task; wb: Workbench;
       </ul>
       {Object.entries(got.impact ?? {}).filter(([, t]) => t).map(([c, t]) => <p key={c} className="mv-impact">{c} 다시 반영: {t}</p>)}
       {bad > 0 && <p className="muted">빨간 것은 빼고 반영하고, 다음에 다시 맡겨요.</p>}
+      <Fixes fixes={got.fixes} />
     </div>
   );
+}
+
+/** 사이트가 고쳐서 받은 형식 실수 — 몰래 바꾸지 않고 무엇을 고쳤는지 보인다 */
+function Fixes({ fixes }: { fixes: string[] }) {
+  if (!fixes.length) return null;
+  return <p className="muted mv-fixes">고쳐서 받음 {fixes.length}: {fixes.join(' · ')}</p>;
 }

@@ -5,7 +5,7 @@
  */
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import type { DataPort } from '../../../data/port';
-import type { Material } from '../../../types/schema';
+import type { Id, Material } from '../../../types/schema';
 import { pdfDecoderOptions } from '../pdfDecoders';
 // pdf-lib은 쓸 때만 받는다 (첫 화면 번들에서 뺀다)
 const pdfLib = () => import('pdf-lib');
@@ -92,6 +92,35 @@ export async function slicePages(port: DataPort, m: Material, pages: number[]): 
     if (!url) throw new Error(`${m.name}: 원본 파일이 없어요`);
     const src = await PDFDocument.load(await (await fetch(url)).arrayBuffer(), { ignoreEncryption: true });
     for (const page of await out.copyPages(src, want.map((p) => p - part.from))) out.addPage(page);
+  }
+  const bytes = await out.save();
+  return new Blob([bytes.slice().buffer], { type: 'application/pdf' });
+}
+
+/**
+ * 쪽 PDF: 여러 자료의 쪽을 주어진 순서대로 한 PDF로 (zip과 같이 올려 AI가 쪽을 직접 본다 — 12/1 가공에서 zip 안 쪽 그림은 못 보고 따로 올린 PDF는 봤다).
+ * n째 쪽 = refs[n-1]. 원본 조각은 한 번씩만 받는다.
+ */
+export async function pagesPdf(port: DataPort, materials: Material[], refs: { materialId: Id; pdfPage: number }[], onStep: (s: string) => void = () => {}): Promise<Blob> {
+  const { PDFDocument } = await pdfLib();
+  const out = await PDFDocument.create();
+  const loaded = new Map<string, Promise<Awaited<ReturnType<typeof PDFDocument.load>>>>();
+  for (const [k, r] of refs.entries()) {
+    const m = materials.find((x) => x.id === r.materialId);
+    if (!m) throw new Error('쪽 PDF: 자료를 찾지 못했어요');
+    const parts = m.fileParts?.length ? m.fileParts : [{ from: 1, through: m.pageCount }];
+    const i = parts.findIndex((x) => r.pdfPage >= x.from && r.pdfPage <= x.through);
+    if (i < 0) throw new Error(`${m.name} ${r.pdfPage}쪽이 원본에 없어요`);
+    const key = `${m.id}:${i}`;
+    if (!loaded.has(key)) loaded.set(key, (async () => {
+      const url = await port.getMaterialFileUrl(m, i);
+      if (!url) throw new Error(`${m.name}: 원본 파일이 없어요`);
+      return PDFDocument.load(await (await fetch(url)).arrayBuffer(), { ignoreEncryption: true });
+    })());
+    onStep(`쪽 PDF ${k + 1}/${refs.length}`);
+    const src = await loaded.get(key)!;
+    const [page] = await out.copyPages(src, [r.pdfPage - parts[i]!.from]);
+    out.addPage(page!);
   }
   const bytes = await out.save();
   return new Blob([bytes.slice().buffer], { type: 'application/pdf' });
