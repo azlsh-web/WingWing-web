@@ -1,0 +1,13 @@
+/* 스캔 교재 장 쪽 고르기 — 첫 쪽·끝 쪽 미리보기 + 쪽 넣기 */
+.sr { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-card); font-size: var(--text-sm); }
+.sr-h { font-weight: 600; overflow-wrap: anywhere; }
+.sr-h .muted { font-weight: 400; margin-left: var(--space-1); }
+.sr-body { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: flex-start; }
+.sr-thumbs { display: flex; gap: var(--space-2); }
+.sr-thumb { margin: 0; display: flex; flex-direction: column; align-items: center; gap: var(--space-1); width: 138px; }
+.sr-thumb img { width: 100%; border-radius: var(--radius); border: 1px solid var(--color-border); background: var(--color-paper); }
+.sr-thumb figcaption { font-size: var(--text-xs); color: var(--color-text-muted); }
+.sr-form { flex: 1 1 220px; display: flex; flex-direction: column; gap: var(--space-2); }
+.sr-row { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.sr-num { width: 5.5em; }
+.sr-bad { color: var(--color-danger); }

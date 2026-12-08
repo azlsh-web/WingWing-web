@@ -77,6 +77,12 @@ export type Processed = {
   readPages?: Record<Id, number[]>;
   /** v3 가공에서 쪽마다 AI가 보이는 대로 적은 찍힌 쪽·장 (자료 id → PDF 쪽 → 값). 장·쪽 보정은 이것으로 늘 다시 계산 */
   pageInfo?: Record<Id, Record<string, { printed: string; ch: string; title: string }>>;
+  /** 사이트가 직접 읽은 자료(글자 PDF·md·txt — AI 가공 없이, 2026-12-08 왕복 줄이기) */
+  siteRead?: Id[];
+  /** 글자는 있지만 사이트가 장을 못 찾아 AI 가공으로 보낼 자료 */
+  aiRead?: Id[];
+  /** 스캔 교재에서 이번에 만들 장의 PDF 쪽 범위 — 교재 전체를 미리 가공하지 않고 이 쪽만 가공한다 (자료 id → 범위들) */
+  wantPages?: Record<Id, PageRange[]>;
 };
 
 /**
@@ -143,6 +149,9 @@ export function readWorkbench(data: Record<string, unknown>): Workbench {
       ...(p.tocDone === true ? { tocDone: true } : {}),
       ...(Object.keys(obj(p.readPages)).length ? { readPages: obj(p.readPages) as Record<Id, number[]> } : {}),
       ...(Object.keys(obj(p.pageInfo)).length ? { pageInfo: obj(p.pageInfo) as NonNullable<Processed['pageInfo']> } : {}),
+      ...(Array.isArray(p.siteRead) ? { siteRead: p.siteRead as Id[] } : {}),
+      ...(Array.isArray(p.aiRead) ? { aiRead: p.aiRead as Id[] } : {}),
+      ...(Object.keys(obj(p.wantPages)).length ? { wantPages: obj(p.wantPages) as Record<Id, PageRange[]> } : {}),
     },
     results: obj(data.results) as Workbench['results'],
     runs: Array.isArray(data.runs) ? (data.runs as Run[]) : [],
@@ -185,6 +194,7 @@ export function dropMaterial(wb: Workbench, materialId: Id): Workbench {
   }));
   const readPages = omit(p.readPages);
   const pageInfo = omit(p.pageInfo);
+  const wantPages = omit(p.wantPages);
   return {
     ...wb,
     processed: {
@@ -197,6 +207,9 @@ export function dropMaterial(wb: Workbench, materialId: Id): Workbench {
       readIds: p.readIds.filter((x) => x !== materialId),
       ...(readPages ? { readPages } : {}),
       ...(pageInfo ? { pageInfo } : {}),
+      ...(wantPages ? { wantPages } : {}),
+      ...(p.siteRead ? { siteRead: p.siteRead.filter((x) => x !== materialId) } : {}),
+      ...(p.aiRead ? { aiRead: p.aiRead.filter((x) => x !== materialId) } : {}),
     },
   };
 }

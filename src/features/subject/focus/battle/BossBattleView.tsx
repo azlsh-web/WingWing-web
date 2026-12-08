@@ -728,24 +728,26 @@ export function BossBattleView({
                       </span>
 
                       <div className="fb-explain-main">
-                        <p className="fb-explain-body">
-                          {isDodge ? feedback.bossLine : feedback.question.explanation}
-                        </p>
+                        <div className="fb-explain-copy">
+                          <p className="fb-explain-body">
+                            {isDodge ? feedback.bossLine : feedback.question.explanation}
+                          </p>
+                          {(feedbackStudy || (isDodge && lesson && config.kind === 'chapter-boss')) && (
+                            <details className="learn-hint">
+                              <summary>{isDodge ? '관련 개념의 원리 보기' : '이 개념이 어디에 이어질까?'}</summary>
+                              {feedbackStudy ? (
+                                <>
+                                  <p><strong>{feedbackStudy.title}</strong> · {feedbackStudy.why}</p>
+                                  <StudyRelations relations={feedbackStudy.relations} />
+                                </>
+                              ) : <p>{lesson?.question} 각 선택지가 어느 구역의 원리를 쓰는지 먼저 떠올려 보자.</p>}
+                            </details>
+                          )}
+                        </div>
                         <button type="button" className="fb-primary-btn fb-explain-next" onClick={next}>
                           {isDodge ? '문제로 돌아가기' : state.queue.length === 0 ? '결과 보기' : '다음 문제'} <kbd className="fb-kbd">Space</kbd> <ArrowRight size={15} aria-hidden />
                         </button>
                       </div>
-                      {(feedbackStudy || (isDodge && lesson && config.kind === 'chapter-boss')) && (
-                        <details className="learn-hint">
-                          <summary>{isDodge ? '관련 개념의 원리 보기' : '이 개념이 어디에 이어질까?'}</summary>
-                          {feedbackStudy ? (
-                            <>
-                              <p><strong>{feedbackStudy.title}</strong> · {feedbackStudy.why}</p>
-                              <StudyRelations relations={feedbackStudy.relations} />
-                            </>
-                          ) : <p>{lesson?.question} 각 선택지가 어느 구역의 원리를 쓰는지 먼저 떠올려 보자.</p>}
-                        </details>
-                      )}
                     </div>
                   )}
                 </div>

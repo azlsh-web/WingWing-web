@@ -7,6 +7,7 @@
 import { getSupabase, throwDatabaseError } from "../config/supabase";
 import type { AppUser } from "../types/auth.types";
 import type { Row } from "../types/database.types";
+import { allRows } from "../utils/allRows";
 import HttpError from "../utils/httpError";
 import { objectBody, uuid } from "../utils/input";
 import { requireOwn } from "./access.service";
@@ -48,7 +49,6 @@ export async function snapshotAs(userId: string, subjectId: string, admin: AppUs
 export async function recordsAs(kind: "marks" | "notes" | "edits", userId: string, subjectId: string, admin: AppUser) {
   const subject = await requireOwn(admin, uuid(subjectId, "과목 ID"));
   const who = await target(userId);
-  const { data, error } = await getSupabase().from(kind === "marks" ? "text_marks" : kind === "edits" ? "user_text_edits" : "user_notes").select("*").eq("user_id", who).eq("subject_id", subject.id);
-  if (error) throwDatabaseError(error);
-  return (data ?? []) as Row[];
+  const table = kind === "marks" ? "text_marks" : kind === "edits" ? "user_text_edits" : "user_notes";
+  return allRows((from, to) => getSupabase().from(table).select("*").eq("user_id", who).eq("subject_id", subject.id).order("id").range(from, to));
 }

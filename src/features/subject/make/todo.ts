@@ -5,14 +5,15 @@
  * 순수 함수: 무엇을 보낼지(파일 목록)까지만 정한다. 쪽 그리기·글 읽기·zip 묶기는 화면이 한다.
  */
 import type { Id, Material } from '../../../types/schema';
-import { isPdf } from './process';
-import { byChapter, type Processed, type Workbench } from './workbench';
+import { isPdf, isScanned } from './process';
+import { needsAi } from './siteread';
+import { byChapter, type PageRange, type Processed, type Workbench } from './workbench';
 import { neededParts, selectedChapters, type MakePart } from './generation';
 
 export type AiName = 'ChatGPT' | 'Gemini';
 export const AI_URL: Record<AiName, string> = { ChatGPT: 'https://chatgpt.com/', Gemini: 'https://gemini.google.com/' };
 /** zip과 함께 보내는 고정 한 줄 (DECISIONS 2026-11-16) */
-export const ONE_LINE = 'zip 안의 README.md가 지시의 전부야. 묻지 말고 끝까지 하고, 결과를 zip 하나로 돌려줘.';
+export const ONE_LINE = 'zip 안의 README.md가 지시의 전부야. 같이 올린 PDF가 있으면 그건 자료 쪽 그림이야. 묻지 말고 끝까지 하고, 결과를 zip 하나로 돌려줘.';
 export { SAMS } from './lectureblocks';
 
 /** 가공 zip 하나에 넣을 쪽 수 (저장 조각이 이보다 크면 조각 하나를 통째로) — 오픈소스 검증 때 실제로 재서 정한다 */
@@ -35,7 +36,24 @@ export type Task =
       parts?: Record<string, MakePart[]>;
       feedback?: string;
       files: string[];
+      /** 쪽 PDF (zip과 같이 올리는 파일): n째 쪽 = pagePdf[n-1]. 사이트가 읽은 글자 PDF 쪽만 — AI가 보고 그림을 고르면 사이트가 자른다 */
+      pagePdf?: PdfPageRef[];
     };
+
+/** 쪽 PDF 한 쪽 = 어느 장 · 어느 자료(짧은 이름)의 PDF 몇 쪽 */
+export type PdfPageRef = { chapter: string; materialId: Id; short: string; pdfPage: number };
+
+/** 만들 장들의 쪽 PDF: 사이트가 읽은 글자 PDF의 장 범위 쪽 (스캔은 가공에서 그림을 이미 받았다) */
+export function pagePdfOf(p: Processed, materials: Material[], chapters: string[]): PdfPageRef[] {
+  const out: PdfPageRef[] = [];
+  for (const c of chapters) for (const [short, r] of Object.entries(p.chapters[c]?.ranges ?? {})) {
+    const pm = Object.values(p.materials).find((x) => x.short === short);
+    const m = pm && materials.find((x) => x.id === pm.materialId);
+    if (!m || !isPdf(m) || !p.siteRead?.includes(m.id)) continue;
+    for (let b = r.from; b <= r.through; b++) out.push({ chapter: c, materialId: m.id, short, pdfPage: b + (pm.pageOffset ?? 0) });
+  }
+  return out;
+}
 
 export type TodoInput = {
   materials: Material[];
@@ -62,7 +80,28 @@ export const unreadPages = (p: Processed, m: Material): number[] => {
   const done = new Set(p.readPages?.[m.id] ?? []);
   return Array.from({ length: m.pageCount }, (_, i) => i + 1).filter((pg) => !done.has(pg));
 };
-const needsReading = (p: Processed, m: Material) => (isPdf(m) ? unreadPages(p, m).length > 0 : !p.readIds.includes(m.id));
+/** 스캔 교재: 교재 전체를 미리 가공하지 않고, 이번에 만들 장의 쪽 범위(wantPages)만 가공한다 (2026-12-08 사용자) */
+export const isScanBook = (m: Material) => m.kind === 'textbook' && isScanned(m);
+const wanted = (p: Processed, m: Material, pg: number) => !isScanBook(m) || (p.wantPages?.[m.id] ?? []).some((r) => pg >= r.from && pg <= r.through);
+/** AI 가공을 기다리는 것 — 글자 자료는 사이트가 읽으므로(siteread.ts) 사진·스캔·장을 못 찾은 글자 교재만 */
+const needsReading = (p: Processed, m: Material) => needsAi(p, m) && (isPdf(m) ? unreadPages(p, m).length > 0 : !p.readIds.includes(m.id));
+/** 스캔 교재 중 가공할 장 쪽 범위가 하나도 안 남은 것 — 화면이 "이번에 만들 장의 쪽"을 묻는다 */
+export const scanBooksWaiting = (p: Processed, materials: Material[]) => materials.filter((m) => isScanBook(m) && !unreadPages(p, m).some((pg) => wanted(p, m, pg)));
+
+/** 한 번에 가공할 쪽 수 한도 — 장 하나면 충분하고, 많으면 AI 결과가 흐려진다 */
+export const SCAN_MAX_PAGES = 80;
+
+export type ScanBook = { m: Material; offset?: number; chosen: PageRange[] };
+
+/** 넣은 쪽(교재 쪽 또는 PDF 쪽) → PDF 쪽 범위. 틀리면 이유 */
+export function toPdfRange(b: ScanBook, from: number, through: number): PageRange | string {
+  const o = b.offset ?? 0;
+  const r = { from: from + o, through: through + o };
+  if (!Number.isInteger(from) || !Number.isInteger(through) || from > through) return '앞 쪽이 뒤 쪽보다 크지 않게 넣어요';
+  if (r.from < 1 || r.through > b.m.pageCount) return `${b.offset !== undefined ? '교재' : 'PDF'} ${1 - o}~${b.m.pageCount - o}쪽 안에서 골라요`;
+  if (r.through - r.from + 1 > SCAN_MAX_PAGES) return `한 번에 ${SCAN_MAX_PAGES}쪽까지 — 장 하나만 골라요`;
+  return r;
+}
 
 /** 다음 가공 묶음: 파일 넣은 순서대로 BATCH_PAGES까지(작은 파일은 쪼개지 않음). 저장 조각이 있는 큰 파일은 그 조각 하나만 따로 */
 export function nextReadAsks(p: Processed, materials: Material[], chapterKeys?: string[]): ReadAsk[] {
@@ -81,7 +120,8 @@ export function nextReadAsks(p: Processed, materials: Material[], chapterKeys?: 
       continue;
     }
     const offset = p.materials[m.id]?.pageOffset ?? 0;
-    const left = unreadPages(p, m).filter((pg) => !ranges || extra || ranges.some((r) => pg - offset >= r.from && pg - offset <= r.through));
+    // 장을 정해 주면(only) 그 장 쪽, 아니면 스캔 교재는 고른 쪽(wantPages)만
+    const left = unreadPages(p, m).filter((pg) => (ranges && !extra ? ranges.some((r) => pg - offset >= r.from && pg - offset <= r.through) : extra || wanted(p, m, pg)));
     if (!left.length) continue;
     const part = m.fileParts?.find((x) => left[0]! >= x.from && left[0]! <= x.through);
     if (part) {
@@ -158,5 +198,7 @@ export function nextTask(input: TodoInput): Task | null {
       if (p.figures.some((f) => f.chapter === c)) files.push(`수업/${c}/그림목록.md`);
     }
   }
-  return { kind: '만들기', ai: input.makeAi ?? 'Gemini', chapters: fresh, lectures: withLectures ? newLectures : [], made, parts, feedback: wb.learning?.feedback ?? '', files };
+  const pagePdf = pagePdfOf(p, materials, fresh);
+  for (const c of fresh) if (pagePdf.some((x) => x.chapter === c)) files.push(`${c}/그림목록.md`);
+  return { kind: '만들기', ai: input.makeAi ?? 'ChatGPT', chapters: fresh, lectures: withLectures ? newLectures : [], made, parts, feedback: wb.learning?.feedback ?? '', files: [...new Set(files)], ...(pagePdf.length ? { pagePdf } : {}) };
 }

@@ -13,6 +13,7 @@ import { byChapter, chapterNum, type ProcChapter, type ProcFigure, type Processe
 export type PageInfo = { printed: string; ch: string; title: string };
 
 export type GotPage = { materialId: Id; pdfPage: number; text: string; info: PageInfo };
+/** file = 결과 zip 안 그림 파일 (없으면 '' — 사이트가 box로 자른다) */
 export type GotFigure = { name: string; materialId: Id; pdfPage: number; box: [number, number, number, number]; alt: string; content: string; file: string };
 
 export type ReadCheck = {
@@ -81,8 +82,9 @@ export function checkRead(input: {
     const used: GotFigure[] = [];
     for (const [, alt, name] of text.matchAll(FIG)) {
       const f = figOf.get(name!);
-      const file = images.get(name!);
-      if (!f || !file) return void out.problems.push(`${where}: 그림 ${name} — ${!f ? '그림.json에 없어요' : '그림 파일이 없어요'}`);
+      // 그림 파일은 없어도 받는다 — 사이트가 자리 숫자로 쪽에서 잘라 쓴다(2026-12-08). 있으면 AI가 자른 것을 쓴다
+      const file = images.get(name!) ?? '';
+      if (!f) return void out.problems.push(`${where}: 그림 ${name} — 그림.json에 없어요`);
       const box = Array.isArray(f['자리']) ? f['자리'].map(Number) : [];
       if (box.length !== 4 || box.some((x) => !Number.isFinite(x) || x < 0 || x > 1000) || box[0]! >= box[2]! || box[1]! >= box[3]!) return void out.problems.push(`${where}: 그림 ${name}의 자리가 0~1000 [왼, 위, 오른, 아래]가 아니에요`);
       used.push({ name: name!, materialId: m.id, pdfPage, box: box as GotFigure['box'], alt: alt!, content: str(f['내용']), file });
@@ -207,7 +209,8 @@ export function groupChapters(p: Processed, materials: Material[]): Processed {
     let key = had ?? (lead && Number(lead) > 0 && !used.has(`${Number(lead)}장`) ? `${Number(lead)}장` : '');
     for (let n = 1; !key; n++) if (!used.has(`${n}장`)) key = `${n}장`;
     const first = p.pageText[m.id]?.[String(Math.min(...pages))] ?? '';
-    const title = /^#\s+(.+)$/m.exec(first)?.[1]?.trim() || m.name.replace(/\.[^.]+$/, '');
+    // 제목: AI가 옮긴 첫 쪽의 '# 제목' → 사이트 가공이 찾은 첫 줄(siteread) → 파일 이름
+    const title = /^#\s+(.+)$/m.exec(first)?.[1]?.trim() || info[m.id]?.[String(Math.min(...pages))]?.title || m.name.replace(/\.[^.]+$/, '');
     put(key, title, pm.short, Math.min(...pages), Math.max(...pages), m.id);
   }
   const sorted = Object.fromEntries(Object.keys(chapters).sort(byChapter).map((k) => [k, chapters[k]!]));

@@ -21,6 +21,8 @@ export type TaskView = {
   ai: AiName;
   /** 내려받은 zip 이름 — 다운로드 폴더에서 찾게 */
   zipName: string;
+  /** zip과 같이 올리는 쪽 PDF 이름 (있을 때만 — AI가 쪽 그림을 보고 그림을 고르거나 옮긴다) */
+  pdfName?: string;
   /** 가공 zip이 여럿이면 몇 번째/모두 */
   batch?: { k: number; of: number };
   /** 이번에 보낸 것 */
@@ -60,6 +62,8 @@ export function MagicView(p: {
   extra?: ReactNode;
   /** ① [다음] 위: 이번 zip에 담을 것 (장이 많으면 장 고르기) */
   plan?: ReactNode;
+  /** 스캔 교재: 이번에 만들 장의 쪽 고르기 — ①과 '다 됐어요'에 (다음 장을 고를 때) */
+  scan?: ReactNode;
   /** 방금 반영한 장 — 다음 일을 시작하면 사라진다 */
   changed?: ChangedRow[];
   /** ① 파일 줄의 지우기 (맡긴 일이 있으면 없다) */
@@ -131,6 +135,7 @@ export function MagicView(p: {
             {BINS.map((b) => <BinBox key={b.bin} icon={b.icon} label={b.label} hint={b.hint} files={p.files[b.bin]} disabled={busy} onFiles={(f) => p.onSourceFiles(b.bin, f)}
               onDelete={b.bin !== 'lecture' && p.onDeleteFile ? setDel : undefined} />)}
           </div>
+          {p.stage !== 'done' && p.scan}
           {!peekAdd && p.plan}
           <div className="mv-act">
             {peekAdd && p.stage !== 'add'
@@ -145,14 +150,14 @@ export function MagicView(p: {
 
       {takesResult && p.task && (
         <section className="mv-sec" aria-labelledby="mv-task-h">
-          <Guide id="mv-task-h" pic={view === 'read' ? 'read' : 'make'} text={`zip을 ${p.task.ai}에 붙여 한 줄을 보내고, 돌려준 zip을 넣어요`} />
+          <Guide id="mv-task-h" pic={view === 'read' ? 'read' : 'make'} text={`${p.task.pdfName ? 'zip과 PDF를' : 'zip을'} ${p.task.ai}에 붙여 한 줄을 보내고, 돌려준 zip을 넣어요`} />
           <ol className="mv-do">
             <li>
-              <span><b>{p.task.zipName}</b>을 내려받았어요 <button className="mv-link" disabled={busy} onClick={p.onRedownload}>다시 받기</button></span>
+              <span><b>{p.task.zipName}</b>{p.task.pdfName && <> + <b>{p.task.pdfName}</b></>}을 내려받았어요 <button className="mv-link" disabled={busy} onClick={p.onRedownload}>다시 받기</button></span>
               {p.onRestart && <Button variant="ghost" disabled={busy} onClick={p.onRestart}>이번 요청 취소</Button>}
             </li>
             <li>
-              <span><a className="mv-ai" href={AI_URL[p.task.ai]} target="_blank" rel="noreferrer">{p.task.ai} 열기 ↗</a> 새 채팅에 그 zip을 붙이고 이 한 줄을 보내요</span>
+              <span><a className="mv-ai" href={AI_URL[p.task.ai]} target="_blank" rel="noreferrer">{p.task.ai} 열기 ↗</a> 새 채팅에 {p.task.pdfName ? 'zip과 PDF를 같이' : '그 zip을'} 붙이고 이 한 줄을 보내요</span>
               <CopyLine ai={p.task.ai} generating={view !== 'read'} />
             </li>
             <li>
@@ -175,6 +180,7 @@ export function MagicView(p: {
             {p.onOpenStudy && <Button variant="primary" className="mv-big" onClick={p.onOpenStudy}>공부 화면 보기</Button>}
             <Button variant="ghost" onClick={() => setPeekAdd(true)}>수업 자료 넣기</Button>
           </div>
+          {p.scan}
           {(p.chapters.length > 0 || p.lectures.length > 0) && <Overview chapters={p.chapters} lectures={p.lectures} feedback={p.feedback} busy={busy} onRemake={p.onRemake} />}
         </section>
       )}
@@ -210,7 +216,7 @@ function CopyLine({ ai, generating }: { ai: AiName; generating: boolean }) {
     <div className="mv-line">
       <q>{ONE_LINE}</q>
       <Button size="small" onClick={copy}>{copied ? '복사했어요' : '한 줄 복사'}</Button>
-      <small className="muted">{ai === 'ChatGPT' ? 'Work' : '작업'} 모드 · {generating
+      <small className="muted">새 채팅 · {ai === 'ChatGPT' ? 'Work' : '작업'} 모드 · {generating
         ? '그림을 읽을 수 있는 추론 모델 · 높은 추론으로 설명 작성 및 원본 대조'
         : '그림을 읽을 수 있는 모델 · 중간 이상 추론으로 쪽과 도표 확인'}</small>
     </div>
