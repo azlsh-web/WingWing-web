@@ -1,6 +1,10 @@
 .explanation-update { display: flex; justify-content: flex-end; padding: var(--space-2) var(--space-4); }
 .explanation-update dialog { max-width: min(34rem, 91vw); padding: var(--space-5); color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); }
 .explanation-update dialog::backdrop { background: var(--color-backdrop); }
+.explanation-update dialog[open] { display: flex; flex-direction: column; gap: var(--space-3); max-height: 90dvh; box-sizing: border-box; overflow: hidden; }
+.explanation-changes { overflow-y: auto; min-height: 0; }
+.explanation-changes > :first-child { margin-top: 0; }
+.explanation-changes ul { padding-inline-start: var(--space-5); }
 .explanation-update h2 { margin: 0; font-size: 1.15rem; }
 .explanation-update li { margin-block: var(--space-2); line-height: 1.6; }
 .explanation-update footer { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: flex-end; }
