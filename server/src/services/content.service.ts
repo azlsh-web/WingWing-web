@@ -34,8 +34,9 @@ async function removeFiles(paths: string[]) {
 }
 
 // ── 과목
-/** 한 사람이 가질 수 있는 과목 수 (관리자는 없음) — 무료 저장 공간이 전체 1GB라 과목당 250MB로는 몇 과목이면 찬다 (2026-12-08) */
-export const MAX_SUBJECTS_PER_USER = 3;
+/** 한 사람이 가질 수 있는 과목 수 (관리자는 없음) — 무료 저장 공간이 전체 1GB라 과목당 250MB로는 몇 과목이면 찬다.
+ *  한 사람 1과목, 더 만드는 건 나중에 유료 구독으로 (사용자 2026-12-08) */
+export const MAX_SUBJECTS_PER_USER = 1;
 export async function createSubject(body: unknown, user: AppUser) {
   const { exams, ...rest } = columns(body);
   const db = getSupabase();
@@ -43,7 +44,7 @@ export async function createSubject(body: unknown, user: AppUser) {
     const owned = await db.from("subjects").select("id", { count: "exact", head: true }).eq("owner_id", user.id);
     if (owned.error) throwDatabaseError(owned.error);
     if ((owned.count ?? 0) >= MAX_SUBJECTS_PER_USER)
-      throw new HttpError(409, `과목은 한 사람이 ${MAX_SUBJECTS_PER_USER}개까지 만들 수 있어요. 안 쓰는 과목을 지우거나 관리자에게 물어봐 주세요.`);
+      throw new HttpError(409, "과목은 한 사람에 하나까지 만들 수 있어요.");
   }
   // 새 과목은 처음엔 나만 본다 — 공개는 신청 → 승인 (본문의 published는 받지 않는다)
   const { data, error } = await db.from("subjects").insert({ ...rest, published: false, owner_id: user.id }).select("*");
