@@ -205,13 +205,13 @@ describe("과목 접근 (access.service)", () => {
   });
   test("관리자 본인 과목은 신청 = 바로 공개, 새 과목은 본문에 published가 있어도 비공개", async () => {
     await expect(content.requestPublish(PRIV, admin)).resolves.toMatchObject({ published: true, publish_requested_at: null });
+    tables.subjects = tables.subjects!.filter((r) => r.id !== FRIEND); // 한 사람 1과목이라 빈손으로 시작
     const made = await content.createSubject({ name: "새 과목", published: true }, viewer);
     expect(made).toMatchObject({ owner_id: USER, published: false });
   });
-  test("과목 수: 한 사람 3개까지, 관리자는 제한 없음", async () => {
-    await content.createSubject({ name: "둘" }, viewer);
-    await content.createSubject({ name: "셋" }, viewer); // FRIEND + 2 = 3
-    await expect(content.createSubject({ name: "넷" }, viewer)).rejects.toMatchObject({ statusCode: 409 });
+  test("과목 수: 한 사람 1개까지, 관리자는 제한 없음", async () => {
+    // viewer는 이미 FRIEND 1과목 — 하나 더는 막힌다
+    await expect(content.createSubject({ name: "둘" }, viewer)).rejects.toMatchObject({ statusCode: 409, message: "과목은 한 사람에 하나까지 만들 수 있어요." });
     for (const name of ["가", "나", "다"]) await content.createSubject({ name }, admin);
     expect(tables.subjects!.filter((r) => r.owner_id === ADMIN).length).toBe(5);
   });

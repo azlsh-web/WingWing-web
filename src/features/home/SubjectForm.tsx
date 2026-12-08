@@ -136,7 +136,7 @@ export function SubjectForm({ snap, onClose, onCreated, defaultTerm, nextOrder }
       }
       onClose();
     } catch (e) {
-      // 과목 수 한도(한 사람 3개) 같은 서버 안내는 그대로 보여 준다
+      // 과목 수 한도(한 사람 1개) 같은 서버 안내는 그대로 보여 준다
       setError((e as { userMessage?: string }).userMessage ?? '저장하지 못했어요. 입력은 그대로 두었으니 다시 시도해 주세요.');
     } finally {
       setSaving(false);
