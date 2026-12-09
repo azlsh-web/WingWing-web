@@ -116,3 +116,17 @@ describe('게임 글 반영 계획', () => {
     expect(few.problems[0]!.message).toContain('OX');
   });
 });
+
+describe('생명과학 NEW mock에 게임 글', () => {
+  it('Work/<장>/게임.md가 있는 장마다 장 머리 · 단원 · 몹 블록이 같은 반영 함수로 들어간다', async () => {
+    const { bioNewSubject, BIO_NEW_CHAPTERS } = await import('../../data/mock/bioFixture');
+    const s = bioNewSubject('s');
+    const games = s.blocks.filter((b) => b.kind === 'game');
+    const tops = new Set(s.nodes.filter((n) => !n.parentId).map((n) => n.id));
+    expect(games.filter((b) => tops.has(b.nodeId))).toHaveLength(BIO_NEW_CHAPTERS.length);
+    const revisions = Object.fromEntries(s.revisions.map((r) => [r.blockId, r]));
+    const items = games.filter((b) => b.anchorBlockId).map((b) => readGameItem(revisions[b.id]!.markdown));
+    expect(items.length).toBeGreaterThan(250);
+    expect(items.every((it) => it && it.ox.length >= 4)).toBe(true);
+  });
+});
