@@ -1,0 +1,567 @@
+{
+ "시트": [
+  {
+   "파일": "시트01",
+   "가로": 4,
+   "세로": 4,
+   "키": [
+    "game7-boss",
+    "game7-guide",
+    "game7-u-a01",
+    "game7-a01",
+    "game7-a02",
+    "game7-a03",
+    "game7-a04",
+    "game7-a05",
+    "game7-a06",
+    "game7-a07",
+    "game7-a08",
+    "game7-u-b01",
+    "game7-b01",
+    "game7-b02",
+    "game7-b03",
+    "game7-b04"
+   ]
+  },
+  {
+   "파일": "시트02",
+   "가로": 4,
+   "세로": 4,
+   "키": [
+    "game7-b05",
+    "game7-b06",
+    "game7-b07",
+    "game7-b08",
+    "game7-b09",
+    "game7-b10",
+    "game7-u-c01",
+    "game7-c01",
+    "game7-c02",
+    "game7-c03",
+    "game7-c04",
+    "game7-c05",
+    "game7-c06",
+    "game7-c07",
+    "game7-c08",
+    "game7-u-d01"
+   ]
+  },
+  {
+   "파일": "시트03",
+   "가로": 4,
+   "세로": 4,
+   "키": [
+    "game7-d01",
+    "game7-d02",
+    "game7-u-e01",
+    "game7-e01",
+    "game7-e02",
+    "game7-u-f01",
+    "game7-f01",
+    "game7-f02",
+    "game7-f03",
+    "game7-u-g01",
+    "game7-g01",
+    "game7-g02",
+    "game7-g03",
+    "game7-g04",
+    "game7-g05",
+    "game7-g06"
+   ]
+  },
+  {
+   "파일": "시트04",
+   "가로": 4,
+   "세로": 4,
+   "키": [
+    "game7-g07",
+    "game7-g08",
+    "game8-boss",
+    "game8-guide",
+    "game8-u-a01",
+    "game8-a01",
+    "game8-a02",
+    "game8-a03",
+    "game8-a04",
+    "game8-u-b01",
+    "game8-b01",
+    "game8-b02",
+    "game8-b03",
+    "game8-b04",
+    "game8-b05",
+    "game8-b06"
+   ]
+  },
+  {
+   "파일": "시트05",
+   "가로": 4,
+   "세로": 4,
+   "키": [
+    "game8-b07",
+    "game8-b08",
+    "game8-b09",
+    "game8-u-c01",
+    "game8-c01",
+    "game8-c02",
+    "game8-c03",
+    "game8-c04",
+    "game8-u-d01",
+    "game8-d01",
+    "game8-d02",
+    "game8-d03",
+    "game8-d04",
+    "game8-d05",
+    "game8-d06",
+    "game8-u-e01"
+   ]
+  },
+  {
+   "파일": "시트06",
+   "가로": 4,
+   "세로": 4,
+   "키": [
+    "game8-e01",
+    "game8-e02",
+    "game8-e03",
+    "game8-e04",
+    "game8-e05",
+    "game8-e06",
+    "game8-e07",
+    "game8-u-f01",
+    "game8-f01",
+    "game8-f02",
+    "game8-f03",
+    "game8-f04",
+    "game8-f05",
+    "game8-f06",
+    "game8-f07",
+    "game8-f08"
+   ]
+  },
+  {
+   "파일": "시트07",
+   "가로": 4,
+   "세로": 4,
+   "키": [
+    "game9-boss",
+    "game9-guide",
+    "game9-u-a01",
+    "game9-a01",
+    "game9-a02",
+    "game9-a03",
+    "game9-a04",
+    "game9-u-a05",
+    "game9-a05",
+    "game9-a06",
+    "game9-a07",
+    "game9-a08",
+    "game9-u-a09",
+    "game9-a09",
+    "game9-a10",
+    "game9-a11"
+   ]
+  },
+  {
+   "파일": "시트08",
+   "가로": 4,
+   "세로": 4,
+   "키": [
+    "game9-u-b01",
+    "game9-b01",
+    "game9-b02",
+    "game9-b03",
+    "game9-u-b04",
+    "game9-b04",
+    "game9-b05",
+    "game9-b06",
+    "game9-u-b07",
+    "game9-b07",
+    "game9-u-b08",
+    "game9-b08",
+    "game9-b09",
+    "game9-b10",
+    "game9-b11",
+    "game9-u-c01"
+   ]
+  },
+  {
+   "파일": "시트09",
+   "가로": 4,
+   "세로": 4,
+   "키": [
+    "game9-c01",
+    "game9-c02",
+    "game9-u-c03",
+    "game9-c03",
+    "game9-c04",
+    "game9-c05",
+    "game9-c06",
+    "game9-c07",
+    "game9-c08",
+    "game9-c09",
+    "game9-u-d01",
+    "game9-d01",
+    "game9-d02",
+    "game9-d03",
+    "game9-d04",
+    "game9-u-d05"
+   ]
+  },
+  {
+   "파일": "시트10",
+   "가로": 4,
+   "세로": 4,
+   "키": [
+    "game9-d05",
+    "game9-u-d06",
+    "game9-d06",
+    "game9-u-d07",
+    "game9-d07",
+    "game9-d08",
+    "game9-u-d09",
+    "game9-d09",
+    "game9-d10",
+    "game9-d11",
+    "game9-u-e01",
+    "game9-e01",
+    "game9-e02",
+    "game9-e03",
+    "game9-e04",
+    "game9-u-e05"
+   ]
+  },
+  {
+   "파일": "시트11",
+   "가로": 4,
+   "세로": 4,
+   "키": [
+    "game9-e05",
+    "game9-e06",
+    "game9-e07",
+    "game9-u-f01",
+    "game9-f01",
+    "game9-f02",
+    "game9-f03",
+    "game9-f04",
+    "game9-f05",
+    "game9-f06",
+    "game9-u-f07",
+    "game9-f07",
+    "game9-u-f08",
+    "game9-f08",
+    "game9-u-f09",
+    "game9-f09"
+   ]
+  },
+  {
+   "파일": "시트12",
+   "가로": 4,
+   "세로": 4,
+   "키": [
+    "game9-f10",
+    "game9-f11",
+    "game9-f12",
+    "game9-u-f13",
+    "game9-f13",
+    "game9-f14",
+    "game9-u-f15",
+    "game9-f15",
+    "game9-u-f16",
+    "game9-f16",
+    "game9-f17",
+    "game9-f18",
+    "game9-u-f19",
+    "game9-f19",
+    "game9-u-f20",
+    "game9-f20"
+   ]
+  },
+  {
+   "파일": "시트13",
+   "가로": 4,
+   "세로": 4,
+   "키": [
+    "game9-u-f21",
+    "game9-f21",
+    "game9-f22",
+    "game9-f23",
+    "game9-u-f24",
+    "game9-f24",
+    "game9-u-f25",
+    "game9-f25",
+    "game9-f26",
+    "game12-boss",
+    "game12-guide",
+    "game12-u-a01",
+    "game12-a01",
+    "game12-a02",
+    "game12-a03",
+    "game12-a04"
+   ]
+  },
+  {
+   "파일": "시트14",
+   "가로": 4,
+   "세로": 4,
+   "키": [
+    "game12-a05",
+    "game12-a06",
+    "game12-a07",
+    "game12-u-b01",
+    "game12-b01",
+    "game12-b02",
+    "game12-b03",
+    "game12-b04",
+    "game12-b05",
+    "game12-b06",
+    "game12-b07",
+    "game12-b08",
+    "game12-u-c01",
+    "game12-c01",
+    "game12-c02",
+    "game12-c03"
+   ]
+  },
+  {
+   "파일": "시트15",
+   "가로": 4,
+   "세로": 4,
+   "키": [
+    "game12-c04",
+    "game12-c05",
+    "game12-u-d01",
+    "game12-d01",
+    "game12-d02",
+    "game12-d03",
+    "game12-u-e01",
+    "game12-e01",
+    "game12-e02",
+    "game12-e03",
+    "game12-e04",
+    "game12-e05",
+    "game12-e06",
+    "game12-e07",
+    "game12-e08",
+    "game12-e09"
+   ]
+  },
+  {
+   "파일": "시트16",
+   "가로": 4,
+   "세로": 4,
+   "키": [
+    "game12-e10",
+    "game12-e11",
+    "game12-e12",
+    "game12-u-f01",
+    "game12-f01",
+    "game12-f02",
+    "game12-f03",
+    "game12-u-g01",
+    "game12-g01",
+    "game12-g02",
+    "game12-u-h01",
+    "game12-h01",
+    "game12-h02",
+    "game12-h03",
+    "game12-u-i01",
+    "game12-i01"
+   ]
+  },
+  {
+   "파일": "시트17",
+   "가로": 4,
+   "세로": 4,
+   "키": [
+    "game12-i02",
+    "game12-i03",
+    "game12-i04",
+    "game12-i05",
+    "game12-u-j01",
+    "game12-j01",
+    "game12-j02",
+    "game12-u-k01",
+    "game12-k01",
+    "game12-k02",
+    "game12-k03",
+    "game12-u-l01",
+    "game12-l01",
+    "game12-l02",
+    "game12-u-m01",
+    "game12-m01"
+   ]
+  },
+  {
+   "파일": "시트18",
+   "가로": 4,
+   "세로": 4,
+   "키": [
+    "game12-m02",
+    "game12-m03",
+    "game13-boss",
+    "game13-guide",
+    "game13-u-a01",
+    "game13-a01",
+    "game13-u-a02",
+    "game13-a02",
+    "game13-u-a03",
+    "game13-a03",
+    "game13-a04",
+    "game13-u-b01",
+    "game13-b01",
+    "game13-b02",
+    "game13-b03",
+    "game13-u-c01"
+   ]
+  },
+  {
+   "파일": "시트19",
+   "가로": 4,
+   "세로": 4,
+   "키": [
+    "game13-c01",
+    "game13-c02",
+    "game13-c03",
+    "game13-c04",
+    "game13-c05",
+    "game13-u-d01",
+    "game13-d01",
+    "game13-d02",
+    "game13-d03",
+    "game13-d04",
+    "game13-u-e01",
+    "game13-e01",
+    "game13-e02",
+    "game13-e03",
+    "game13-u-f01",
+    "game13-f01"
+   ]
+  },
+  {
+   "파일": "시트20",
+   "가로": 4,
+   "세로": 4,
+   "키": [
+    "game13-f02",
+    "game13-f03",
+    "game13-f04",
+    "game13-f05",
+    "game13-u-g01",
+    "game13-g01",
+    "game13-g02",
+    "game13-g03",
+    "game13-g04",
+    "game13-u-h01",
+    "game13-h01",
+    "game13-h02",
+    "game13-h03",
+    "game13-h04",
+    "game13-u-i01",
+    "game13-i01"
+   ]
+  },
+  {
+   "파일": "시트21",
+   "가로": 4,
+   "세로": 4,
+   "키": [
+    "game13-i02",
+    "game13-i03",
+    "game13-i04",
+    "game13-u-j01",
+    "game13-j01",
+    "game13-j02",
+    "game14-boss",
+    "game14-guide",
+    "game14-u-a01",
+    "game14-a01",
+    "game14-u-a02",
+    "game14-a02",
+    "game14-a03",
+    "game14-u-b01",
+    "game14-b01",
+    "game14-b02"
+   ]
+  },
+  {
+   "파일": "시트22",
+   "가로": 4,
+   "세로": 4,
+   "키": [
+    "game14-b03",
+    "game14-u-b04",
+    "game14-b04",
+    "game14-b05",
+    "game14-u-c01",
+    "game14-c01",
+    "game14-c02",
+    "game14-u-c03",
+    "game14-c03",
+    "game14-c04",
+    "game14-c05",
+    "game14-c06",
+    "game14-c07",
+    "game14-c08",
+    "game14-c09",
+    "game14-c10"
+   ]
+  },
+  {
+   "파일": "시트23",
+   "가로": 4,
+   "세로": 4,
+   "키": [
+    "game14-c11",
+    "game14-u-c12",
+    "game14-c12",
+    "game14-u-c13",
+    "game14-c13",
+    "game14-u-d01",
+    "game14-d01",
+    "game14-u-d02",
+    "game14-d02",
+    "game14-u-d03",
+    "game14-d03",
+    "game14-u-d04",
+    "game14-d04",
+    "game14-u-e01",
+    "game14-e01",
+    "game14-u-e02"
+   ]
+  },
+  {
+   "파일": "시트24",
+   "가로": 1,
+   "세로": 1,
+   "키": [
+    "game14-e02"
+   ]
+  }
+ ],
+ "배경": [
+  {
+   "파일": "배경7",
+   "키": "game7-bg"
+  },
+  {
+   "파일": "배경8",
+   "키": "game8-bg"
+  },
+  {
+   "파일": "배경9",
+   "키": "game9-bg"
+  },
+  {
+   "파일": "배경12",
+   "키": "game12-bg"
+  },
+  {
+   "파일": "배경13",
+   "키": "game13-bg"
+  },
+  {
+   "파일": "배경14",
+   "키": "game14-bg"
+  }
+ ]
+}
