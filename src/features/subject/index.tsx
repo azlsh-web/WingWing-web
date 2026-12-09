@@ -12,8 +12,6 @@ import { WorkbookFilter } from './quiz/WorkbookFilter';
 import { EMPTY_PICK, toWorkbookPick, WORKBOOK_FORMATS, WORKBOOK_RESULTS, workbookViewOf, type WorkbookPick, type WorkbookResult } from './quiz/workbookOrder';
 import { MyQuizMaker } from './quiz/MyQuizMaker';
 import { buildQuizBooks } from './quiz/books';
-import { ExplanationUpdate } from './notes/ExplanationUpdate';
-import { useExplanationUpdate } from './notes/useExplanationUpdate';
 import { unitsWithContent } from './notes/content';
 import { Reading, type ScrollCommand } from './notes/Reading';
 import { allowScroll } from './notes/scrollKeeper';
@@ -94,15 +92,14 @@ const conceptPane = () => document.querySelector<HTMLElement>('.subject-grid > m
 export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId, onMagic: onMagicProp, renderManage, prefs, onPrefs, account }: SubjectScreenProps) {
   // 🐾 펫쌤 켜기(⚙️) = 설명 보이기 + 🎧 듣기. 처음에는 고른 쌤(기본 딱쌤)의 설명과 필기를 함께 본다
   // 설정은 계정에 저장(onPrefs) — 어느 기기로 들어와도 같다. 계정 값이 없으면 이 브라우저에 기억한 값
-  const { revised, update } = useExplanationUpdate(target.subjectId, prefs, !!account, userId);
   const [noteChoice, setShowNotes] = useState(() => prefs?.showNotes ?? loadShowNotes());
   const [voice, setVoice] = useState<PetVoice>(() => (isPetVoice(prefs?.voice) ? prefs.voice : loadVoice()));
   const pickNotes = useCallback((on: boolean) => { saveShowNotes(on); setShowNotes(on); onPrefs?.({ showNotes: on }); }, [onPrefs]);
   const pickVoice = (v: typeof voice) => { saveVoice(v); setVoice(v); onPrefs?.({ voice: v }); };
-  // 사용자가 직접 고른 값이 있으면 과목 업데이트 뒤에도 유지한다.
+  // 고른 적이 없으면 펫쌤·출처 모두 펼친다. 새 설명은 배포하면 바로 모두에게 보인다(따로 받는 단계 없음, 사용자 2026-12-09)
   const [sourceChoice, setShowSources] = useState(() => prefs?.showSources ?? loadShowSources());
-  const showNotes = noteChoice ?? revised;
-  const showSources = sourceChoice ?? revised;
+  const showNotes = noteChoice ?? true;
+  const showSources = sourceChoice ?? true;
   // 글씨 크기: 기기마다 (폰은 크게, 노트북은 보통처럼)
   const [textScale, setTextScale] = useState(loadTextScale);
   const pickScale = (v: number) => { saveTextScale(v); setTextScale(v); };
@@ -331,8 +328,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const canEdit = editMode && (!userId || snap?.subject.ownerId === userId);
   const celloOn = cello && !focus && !split && (!notes || conceptOn);
   const blankUnits = celloOn ? scopeUnitIds : undefined;
-  const subjectView = useMemo(() => ({ revised, canEdit, showNotes, setShowNotes: pickNotes, voice, showSources, blankUnits, readOnly: false, mine }),
-    [revised, canEdit, showNotes, pickNotes, voice, showSources, blankUnits, mine]);
+  const subjectView = useMemo(() => ({ revised: true, canEdit, showNotes, setShowNotes: pickNotes, voice, showSources, blankUnits, readOnly: false, mine }),
+    [canEdit, showNotes, pickNotes, voice, showSources, blankUnits, mine]);
 
   if (isError) return <div className="subject-msg">과목을 불러오지 못했어요. <Button size="small" onClick={() => void refetch()}>다시 시도</Button></div>;
   if (!snap) return <SubjectSkeleton />;
@@ -614,8 +611,6 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
       <div className={`subject-grid mode-${mode}${twoUp ? ' dual' : ''}`}>
         {/* 개념은 늘 그대로 둔다 — 📒 목록을 보는 동안엔 그 밑에 감춰 두어(스크롤 자리 그대로) 나가면 읽던 곳 */}
         <main ref={setConceptEl} data-tour="read" className={`col col-2 col-scroll ${conceptShown && !focus ? '' : 'under-notes'}`} inert={!conceptShown || focus || undefined}>
-          {!revised && (!account || userId) && <ExplanationUpdate snapshot={snap}
-            apply={() => update.mutate()} saving={update.isPending} failed={update.isError} />}
           {workbookReview && <div className="wb-back-bar">
             <Button size="small" variant="ghost" onClick={backToWorkbook}>
               <ArrowLeft size={15} aria-hidden /> 문제집으로
