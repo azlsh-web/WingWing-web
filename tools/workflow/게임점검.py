@@ -1,4 +1,4 @@
-"""🎮 게임.md 점검 (지시서/게임.md 판 1) — 형식 · 빠짐 · 겹침 · 장끼리 두께.
+"""🎮 게임.md 점검 (지시서/게임.md 판 2) — 형식 · 빠짐 · 겹침 · 자료에 없는 숫자 · 대사 첫마디 반복 · 장끼리 두께.
 
     python 게임점검.py <결과 폴더> [<자료 폴더>]
 
@@ -25,6 +25,30 @@ HEAD = re.compile(r"^(#{2,6})\s+(.+?)\s*$")
 
 def norm(s: str) -> str:
     return re.sub(r"[\s*=`.,!?·'\"‘’“”()~-]+", "", s)
+
+
+def grams(s: str) -> set[str]:
+    t = norm(s)
+    return {t[i:i + 2] for i in range(len(t) - 1)}
+
+
+def similar(a: str, b: str) -> float:
+    """글자 두 개씩 묶음의 겹침 (0~1). 말만 조금 바꾼 문장은 0.6을 넘는다"""
+    A, B = grams(a), grams(b)
+    return len(A & B) / max(1, len(A | B))
+
+
+NUM = re.compile(r"\d[\d,]*(?:\.\d+)?")
+
+
+def numbers(s: str) -> set[str]:
+    return {n.replace(",", "") for n in NUM.findall(s.replace("{,}", ","))}
+
+
+def opener(s: str) -> str:
+    """대사 첫마디: 첫 띄어쓰기 · 느낌표 · 물음표까지"""
+    m = re.match(r"^[^\s!?…]+[!?…]*", s.strip())
+    return m[0] if m else ""
 
 
 def has_emoji(word: str) -> bool:
@@ -154,7 +178,8 @@ def check_picture(where: str, value: str, errs: list[str]) -> None:
         errs.append(f"{where} 그림: 20~160자로 (지금 {len(value)}자)")
 
 
-def check_chapter(ch: str, doc: dict, skel: list[tuple[str, list[str]]], old_ox: dict[str, list[str]]) -> tuple[list[str], dict]:
+def check_chapter(ch: str, doc: dict, skel: list[tuple[str, list[str]]], old_ox: dict[str, list[str]], source: str = "") -> tuple[list[str], dict]:
+    """source = 뼈대 · 펫쌤 · 문제 글을 이은 것 — 숫자는 여기에 있는 것만 (X 문장의 일부러 틀린 값은 뺀다)"""
     errs = list(doc["errors"])
     names: dict[str, str] = {}
     seen_talk: dict[str, str] = {}
@@ -254,9 +279,35 @@ def check_chapter(ch: str, doc: dict, skel: list[tuple[str, list[str]]], old_ox:
                 n = norm(q["text"])
                 if n in old:
                     errs.append(f"{w} {q['line']}줄: 문제.md({old[n]})에 이미 있는 OX")
+                else:
+                    near = max(((similar(q["text"], t), k) for k, ts in old_ox.items() for t in ts), default=(0.0, ""))
+                    if near[0] >= 0.6:
+                        errs.append(f"{w} {q['line']}줄: 문제.md({near[1]}) OX와 거의 같아요 — 다른 면을 묻기")
                 if n in seen_ox:
                     errs.append(f"{w} {q['line']}줄: {seen_ox[n]}와 같은 OX")
                 seen_ox[n] = w
+    # 자료에 없는 숫자: O 문장 · 풀이 · 왜 · 정리 · 사례 (X 문장은 일부러 틀린 값을 쓸 수 있어 뺀다)
+    if source:
+        have = numbers(source)
+        def scan(where: str, text: str) -> None:
+            miss = sorted(numbers(text) - have)
+            if miss:
+                errs.append(f"{where}: 자료(뼈대 · 펫쌤 · 문제)에 없는 숫자 {', '.join(miss[:4])}")
+        scan("장 머리 사례", " ".join(h.get("사례") or []))
+        for u in doc["units"]:
+            scan(f"{u['title'][:20]} 정리", " ".join(u["fields"].get("정리") or []))
+            for it in u["items"]:
+                scan(f"▸ {it['key']} 왜", it["fields"].get("왜", ""))
+                for q in it["ox"]:
+                    scan(f"▸ {it['key']} {q['line']}줄", (q["text"] if q["answer"] == "O" else "") + " " + q["why"])
+    # 대사 첫마디 반복: 같은 칸(오답 등)의 3분의 1 넘게 같은 말로 시작하면 틀로 찍은 것
+    speakers = [doc["head"]] + [u["fields"] for u in doc["units"]] + [it["fields"] for u in doc["units"] for it in u["items"]]
+    for t in TALK:
+        firsts = [opener(sp[t]) for sp in speakers if sp.get(t)]
+        if len(firsts) >= 9:
+            word, n = max(((w, firsts.count(w)) for w in set(firsts) if w), key=lambda x: x[1], default=("", 0))
+            if n * 3 > len(firsts):
+                errs.append(f"{t} 대사 {len(firsts)}개 중 {n}개가 '{word}'로 시작해요 — 첫마디를 개념마다 다르게")
     return errs, stats
 
 
@@ -283,7 +334,8 @@ def main() -> None:
         qz = source / c / "문제.md"
         skel = skeleton_units(sk.read_text(encoding="utf-8"))
         doc = parse((result / c / "게임.md").read_text(encoding="utf-8"))
-        errs, st = check_chapter(c, doc, skel, existing_ox(qz.read_text(encoding="utf-8")) if qz.exists() else {})
+        text = "\n".join((source / c / f).read_text(encoding="utf-8") for f in ("뼈대.md", "펫쌤_딱쌤.md", "문제.md") if (source / c / f).exists())
+        errs, st = check_chapter(c, doc, skel, existing_ox(qz.read_text(encoding="utf-8")) if qz.exists() else {}, text)
         items = sum(len(k) for _, k in skel)
         why = sum(st["why"]) / len(st["why"]) if st["why"] else 0
         rows.append((c, why))
