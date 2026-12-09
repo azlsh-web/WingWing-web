@@ -16,6 +16,7 @@ import { lecturePrefix, parseLecture } from "../../src/features/subject/make/lec
  * 과목 만들기 워크플로 (docs/WORKFLOW.md) — 결과 검사와 반영.
  *   npm run workflow -- check <과목 폴더> <장>        결과 파일 셋 검사 (DB 안 씀)
  *   npm run workflow -- apply <과목 폴더> <장> [--note "고친 점"] [--yes]   검사 통과 시 관리자 과목에 반영. 이미 있는 장은 그 위에 겹친다(같은 키 = 같은 블록 — 펜·포스트잇·문제가 그대로). 빠지는 항목이 있으면 --yes
+ *     과목.json에 "followFrom": "<이 과목>"을 적은 과목은, 그 과목에 없는 장이면 같은 결과를 같이 반영한다(따라 받기)
  *   npm run workflow -- register <과목 폴더> <장>      내용은 그대로 두고 자료·수업 기록만 사이트와 같게 등록하고 반영됨으로 찍기
  *   npm run workflow -- pets <과목 폴더> <장> [--yes]       이미 반영한 장의 펫쌤 설명(브릿지·설명)만 세 쌤(펫쌤_<쌤>.md)으로 바꾸기 — 강조·필기·문제·풀이 기록은 그대로
  *   npm run workflow -- emphasis <과목 폴더> <장> [--yes]   이미 반영한 장의 수업 강조만 강조.md로 바꾸기 — 펫쌤 설명·필기·문제는 그대로
@@ -40,6 +41,8 @@ type SubjectCfg = {
   subject: { name: string; termYear?: number; termSeason?: string; schedule?: { dayOfWeek: number; startTime: string; endTime: string }[] };
   materials: Record<string, { file: string; name: string; kind: string; pageOffset?: number }>;
   chapters: Record<string, ChapterCfg>;
+  /** 따라 받기: 이 과목 이름의 과목에 장을 반영할 때, 이 과목에 없는 장(chapters·Work/<장>에 없음)이면 같이 반영 */
+  followFrom?: string;
 };
 
 const ROOT = resolve(__dirname, "../..");
@@ -95,7 +98,8 @@ async function admin(): Promise<AppUser> {
   return data[0] as unknown as AppUser;
 }
 
-async function ensureSubject(user: AppUser, cfg: SubjectCfg) {
+/** mustExist = 따라 받는 과목: 없으면 만들지 않고 알리고 건너뛴다(빈 문자열) */
+async function ensureSubject(user: AppUser, cfg: SubjectCfg, mustExist = false) {
   const db = getSupabase();
   const found = await db.from("subjects").select("id").eq("owner_id", user.id).eq("name", cfg.subject.name);
   if (found.error) throwDatabaseError(found.error);
@@ -107,6 +111,10 @@ async function ensureSubject(user: AppUser, cfg: SubjectCfg) {
     const up = await db.from("subjects").update(info).eq("id", id); // 사이트의 과목 정보 고치기와 같게
     if (up.error) throwDatabaseError(up.error);
     return id;
+  }
+  if (mustExist) {
+    console.log(`따라 받는 과목 "${cfg.subject.name}"이 서버에 없어서 건너뛰어요`);
+    return "";
   }
   const made = await db.from("subjects").insert({ owner_id: user.id, name: cfg.subject.name, ...info }).select("id");
   if (made.error) throwDatabaseError(made.error);
@@ -288,8 +296,8 @@ async function confirmMerge(subjectId: string, snap: SubjectSnapshot, plan: Retu
 }
 
 async function apply(subjectDir: string, chapter: string, note: string, yes = false) {
-  const t0 = Date.now();
-  const { dir, cfg, ch, parsed, report, figureFiles, bytes } = load(subjectDir, chapter);
+  const loaded = load(subjectDir, chapter);
+  const { cfg, report } = loaded;
   print(report);
   if (report.errors.length) {
     log(cfg.subject.name, { step: "apply", chapter, ok: false, errors: report.errors.length, stats: report.stats, note });
@@ -297,7 +305,51 @@ async function apply(subjectDir: string, chapter: string, note: string, yes = fa
     return;
   }
   const user = await admin();
-  const subjectId = await ensureSubject(user, cfg);
+  await applyInto(user, loaded, cfg.subject, chapter, note, yes);
+  // 따라 받는 과목(과목.json followFrom = 이 과목)에 이 장이 없으면 같은 결과를 같이 반영한다 (DECISIONS 2026-12-09)
+  for (const f of followers(cfg.subject.name, chapter)) {
+    console.log(`\n"${f.name}"에는 ${chapter}가 없어서 같이 반영해요`);
+    await applyInto(user, loaded, f, chapter, `${cfg.subject.name}에서 따라 반영${note ? ` — ${note}` : ""}`, yes, true);
+  }
+}
+
+/** 이 과목을 따라 받는 과목: 과목/<이름>/Work/과목.json에 "followFrom": "<이 과목 이름>"이 있고, 그 장을 스스로 만들지 않은(과목.json chapters에도 Work/<장> 폴더에도 없는) 과목 */
+function followers(name: string, chapter: string): SubjectCfg["subject"][] {
+  const base = join(ROOT, "과목");
+  const out: SubjectCfg["subject"][] = [];
+  for (const d of readdirSync(base)) {
+    const p = join(base, d, "Work", "과목.json");
+    if (!existsSync(p)) continue;
+    const c = JSON.parse(readFileSync(p, "utf8")) as SubjectCfg;
+    if (c.followFrom !== name || c.subject.name === name) continue;
+    if (c.chapters[chapter] || existsSync(join(base, d, "Work", chapter))) continue;
+    out.push(c.subject);
+  }
+  return out;
+}
+
+/** 읽은 결과를 과목 하나에 반영 — 자료·그림·수업 기록 등록 + 새로 또는 겹치기 (사이트 🪄와 같은 행) */
+async function applyInto(user: AppUser, loaded: ReturnType<typeof load>, subject: SubjectCfg["subject"], chapter: string, note: string, yes: boolean, follower = false) {
+  const t0 = Date.now();
+  const { dir, cfg, ch, parsed, report, figureFiles, bytes } = loaded;
+  const subjectId = await ensureSubject(user, { ...cfg, subject }, follower);
+  if (!subjectId) return;
+
+  // 이미 있는 장이면 앞 반영을 되돌리지 않고 그 위에 겹친다 (되돌리면 블록에 달린 펜·포스트잇·내 화면 글이 지워지고 문제가 끊긴다)
+  const prefix = `wf:${chapter}:`;
+  const now = new Date().toISOString();
+  const snap = await snapshot(user, subjectId);
+  const rootId = await chapterRootId(subjectId, chapter, snap);
+  if (follower && !rootId) {
+    // 따라 받는 과목에 같은 번호 장이 이 도구 밖(사이트 🪄 등)에서 이미 생겼으면 덮지 않는다
+    const num = (s: string) => /^(\d+)/.exec(s)?.[1];
+    const own = snap.nodes.find((n) => !n.parentId && num(n.label) === num(chapter));
+    if (own) {
+      console.log(`"${subject.name}"에 이미 "${own.label}"이 있어서 건너뛰어요`);
+      log(subject.name, { step: "apply", chapter, ok: false, note: `${note} — 이미 있는 장이라 건너뜀` });
+      return;
+    }
+  }
   const materialIds: Record<string, string> = {};
   for (const short of Object.keys(ch.materials)) materialIds[short] = await ensureMaterial(subjectId, dir, short, cfg.materials[short]!);
   await ensureFigures(subjectId, parsed, figureFiles);
@@ -305,12 +357,7 @@ async function apply(subjectDir: string, chapter: string, note: string, yes = fa
   if (noteId && ch.notes?.short) materialIds[ch.notes.short] = noteId; // 노트를 출처로 단 항목 (사이트 🪄와 같게)
   const lectureIds = await ensureLectures(subjectId, dir, ch.lectures);
 
-  // 이미 있는 장이면 앞 반영을 되돌리지 않고 그 위에 겹친다 (되돌리면 블록에 달린 펜·포스트잇·내 화면 글이 지워지고 문제가 끊긴다)
-  const prefix = `wf:${chapter}:`;
-  const now = new Date().toISOString();
-  const snap = await snapshot(user, subjectId);
-  const rootId = await chapterRootId(subjectId, chapter, snap);
-  const ctx = { subjectId, materialIds, requestId: prefix + now, now, note: `${cfg.subject.name} ${chapter} 워크플로 ${rootId ? "다시 " : ""}반영${note ? ` — ${note}` : ""}` };
+  const ctx = { subjectId, materialIds, requestId: prefix + now, now, note: `${subject.name} ${chapter} 워크플로 ${rootId ? "다시 " : ""}반영${note ? ` — ${note}` : ""}` };
   let plan: ApplyPlan;
   if (rootId) {
     const merged = buildMergePlan({ parsed, snap, rootId, parts: ["개념", "설명", "문제"], ctx });
@@ -322,7 +369,7 @@ async function apply(subjectDir: string, chapter: string, note: string, yes = fa
   await runAs(user, "apply_plan", { p });
   const ms = Date.now() - t0;
   console.log(`반영했어요: 노드 ${plan.nodes.length} · 블록 ${plan.blocks.length} · 문제 ${plan.quizzes.length} (${(ms / 1000).toFixed(1)}초)`);
-  log(cfg.subject.name, { step: "apply", chapter, ok: true, jobId: plan.job.id, ms, bytes, stats: report.stats, warnings: report.warnings.length, note });
+  log(subject.name, { step: "apply", chapter, ok: true, jobId: plan.job.id, ms, bytes, stats: report.stats, warnings: report.warnings.length, note });
 }
 
 /** 이미 반영한 장: 내용(블록·문제·친구 기록)은 그대로 두고 자료·수업 기록만 사이트와 같게 등록 + 반영됨 */
