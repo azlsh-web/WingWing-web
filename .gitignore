@@ -25,6 +25,8 @@ supabase/.branches/
 /과목/*/Work/맡김/**/*.png
 /과목/*/Work/맡김/**/*.jpg
 /과목/*/Work/맡김/**/*.jpeg
+# 🎮 게임 그림 자른 WebP(용량) — 받은그림 PNG에서 tools/workflow/게임그림자르기.mjs로 다시 만든다
+/과목/*/Work/맡김/**/*.webp
 # 장 폴더의 그림(교재 자른 그림·도식 PNG) — 반영하면 Supabase가 보관한다
 /과목/*/Work/*/그림/
 
