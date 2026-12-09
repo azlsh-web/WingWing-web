@@ -16,6 +16,10 @@ export function BoardReading({ board, materials = [], assets = [], urls }: {
       <h2>{node.title}</h2>
       {node.out && <p>{node.out}</p>}
     </header>
+    {node.game?.why && <section className="board-note board-game-why">
+      <h3>왜 배울까?</h3>
+      <p>{node.game.why}</p>
+    </section>}
     {node.readings.map(({ block, rev, supplements }) => <section key={block.id} className="board-item">
       <ReadingPiece rev={rev} {...pieceProps} concept />
       {supplements.map((s) => <aside className="board-note" key={s.block.id}>
@@ -23,5 +27,9 @@ export function BoardReading({ board, materials = [], assets = [], urls }: {
         <ReadingPiece rev={s.rev} {...pieceProps} />
       </aside>)}
     </section>)}
+    {!!board.unitSummary?.length && <section className="board-item board-unit-summary">
+      <h3>1쪽 정리</h3>
+      <ul>{board.unitSummary.map((point, index) => <li key={index}>{point}</li>)}</ul>
+    </section>}
   </article>;
 }

@@ -17,3 +17,9 @@
 .board-note { border-inline-start: 3px solid var(--color-select); padding-inline-start: var(--space-4); margin-top: var(--space-4); }
 .board-note h3 { color: var(--color-text-muted); font-size: var(--text-sm); }
 .board-finish { display: flex; justify-content: center; padding: var(--space-5); }
+
+.board-game-why { background: var(--color-surface-2); padding: var(--space-3) var(--space-4); border-radius: var(--radius); }
+.board-reading .board-game-why h3 { color: var(--color-text); }
+.board-game-why p { margin: 0; }
+.board-unit-summary ul { margin: 0; padding-inline-start: var(--space-5); }
+.board-unit-summary li + li { margin-top: var(--space-2); }

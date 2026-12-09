@@ -358,12 +358,12 @@ export function advanceAfterFeedback(state: BattleState): BattleState {
 
 export function useBattleEngine(config: BattleSessionConfig) {
   const [state, setState] = useState<BattleState>(() => createInitialBattleState(config));
-  const { battleKey, questions } = config;
+  const { battleKey, questions, usesGameText } = config;
   const { roundQuestionIds } = state;
   useEffect(() => {
     // 실제 화면에 열린 라운드만 기록한다.
-    if (questions.length > 1) recordAskedQuestionIds(battleKey, roundQuestionIds, questions.length);
-  }, [battleKey, roundQuestionIds, questions.length]);
+    if (questions.length > 1) recordAskedQuestionIds(battleKey, roundQuestionIds, questions.length, !usesGameText);
+  }, [battleKey, roundQuestionIds, questions.length, usesGameText]);
   const answerOx = useCallback((zone: ConfidenceZone) => setState((s) => submitOxAnswer(s, zone)), []);
   const next = useCallback(() => setState((s) => advanceAfterFeedback(s)), []);
   const restart = useCallback(() => setState(createInitialBattleState(config)), [config]);

@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Id, PetVoice, SubjectSnapshot } from '../../../types/schema';
 import { Loading } from '../../../ui';
-import { gameChapters } from './game';
+import { GAME_SOURCE, gameChapters } from './game';
 import { useGameSource } from './useGameSource';
 import { IrisCurtain } from './IrisCurtain';
 import { useIrisTransition } from './useIrisTransition';
@@ -23,7 +23,8 @@ export default function FocusMode({ snap, voice, chapterHint, onExit, onReady }:
   onReady?: () => void;
 }) {
   const { source, urls } = useGameSource(snap);
-  const chapters = useMemo(() => (source ? gameChapters(source, voice) : []), [source, voice]);
+  const { nodes, blocks, revisions, quizzes } = source ?? {};
+  const chapters = useMemo(() => nodes && blocks && revisions && quizzes ? gameChapters({ nodes, blocks, revisions, quizzes }, voice) : [], [nodes, blocks, revisions, quizzes, voice]);
   const [chapterId, setChapterId] = useState<Id | null>(null);
   const current = chapters.find((c) => c.id === chapterId)
     ?? chapters.find((c) => c.number === loadLastPlayedChapter())
@@ -77,10 +78,12 @@ export default function FocusMode({ snap, voice, chapterHint, onExit, onReady }:
         chapterNumber={current.number}
         chapterTitle={current.title}
         units={current.units}
+        chapterGame={current.game}
         urls={urls}
         materials={source.materials}
         assets={source.assets}
         quizMap={current.quizzes}
+        recordStudy={Boolean(current.game) && source.subject.name.trim() === GAME_SOURCE}
         progress={progress}
         chapters={switchList}
         onSwitchChapter={switchChapter}

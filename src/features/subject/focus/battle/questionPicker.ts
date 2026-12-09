@@ -40,13 +40,14 @@ export function getRecentQuestionIds(battleKey: string): string[] {
   return loadHistoryMap()[battleKey] ?? [];
 }
 
-export function recordAskedQuestionIds(battleKey: string, askedIds: readonly string[], poolSize: number): void {
+export function recordAskedQuestionIds(battleKey: string, askedIds: readonly string[], poolSize: number, persist = true): void {
   const prev = getRecentQuestionIds(battleKey);
   const merged = [...prev.filter((id) => !askedIds.includes(id)), ...askedIds];
   // 풀 전체를 한 바퀴 거의 다 돌았으면 오래된 기록을 비워 자연스럽게 다음 순환을 시작한다
   const keepLimit = Math.max(0, poolSize - 1);
   const trimmed = keepLimit === 0 ? [] : merged.slice(-keepLimit);
   memoryHistory.set(battleKey, trimmed);
+  if (!persist) return;
   const disk = loadHistoryMap();
   disk[battleKey] = trimmed;
   saveHistoryMap(disk);
@@ -125,9 +126,10 @@ export function pickRotatedRound(
   const orderedCandidates = [...unseen, ...seen];
 
   // 세부 개념별로 버킷을 만들어 라운드로빈으로 다양한 개념을 우선 커버한다
+  const bucketOf = (q: BattleQuestion) => q.conceptKey ? `${q.nodeId}:${q.conceptKey}` : q.nodeId;
   const buckets = new Map<string, BattleQuestion[]>();
   for (const q of orderedCandidates) {
-    const key = q.conceptKey ? `${q.nodeId}:${q.conceptKey}` : q.nodeId;
+    const key = bucketOf(q);
     const list = buckets.get(key) ?? [];
     list.push(q);
     buckets.set(key, list);
@@ -146,10 +148,7 @@ export function pickRotatedRound(
   let trueCount = 0;
   let falseCount = 0;
 
-  const canTakePolarity = (ans: boolean, strict: boolean): boolean => {
-    if (!needBalance || !strict) return true;
-    return ans ? trueCount < maxEach : falseCount < maxEach;
-  };
+  const canTakePolarity = (ans: boolean) => ans ? trueCount < maxEach : falseCount < maxEach;
 
   // 1차: 개념 버킷을 돌며 미출제·극성 균형 우선 선택
   let progressed = true;
@@ -158,7 +157,9 @@ export function pickRotatedRound(
     for (const bk of bucketKeys) {
       if (picked.length >= targetSize) break;
       const list = buckets.get(bk)!;
-      const idx = list.findIndex((q) => !pickedIds.has(q.id) && canTakePolarity(q.answer, true));
+      const balanced = list.findIndex((q) => !pickedIds.has(q.id) && canTakePolarity(q.answer));
+      // 정답 비율보다 각 개념을 한 번씩 묻는 게 우선이다.
+      const idx = balanced >= 0 ? balanced : list.findIndex((q) => !pickedIds.has(q.id));
       if (idx !== -1) {
         const [chosen] = list.splice(idx, 1);
         if (chosen) {
@@ -172,39 +173,20 @@ export function pickRotatedRound(
     }
   }
 
-  // 2차: 부족한 칸이 있으면 극성 제약을 완화해 채운다
-  if (picked.length < targetSize) {
-    for (const q of orderedCandidates) {
-      if (picked.length >= targetSize) break;
-      if (pickedIds.has(q.id)) continue;
-      picked.push(q);
-      pickedIds.add(q.id);
-      if (q.answer) trueCount += 1;
-      else falseCount += 1;
-    }
-  }
-
-  // 극성이 한쪽으로만 쏠렸다면(예: 100% O 또는 100% X) 마지막 1개를 같은 개념 버킷의 반대 극성 후보로 우선 교체
+  // 전부 같은 정답이면 같은 개념에서 반대 정답을 하나 고른다.
   if (needBalance && (trueCount === 0 || falseCount === 0) && picked.length > 0) {
     const wanted = trueCount === 0;
-    const dropped = picked[picked.length - 1]!;
-    const droppedBucket = dropped.conceptKey ? `${dropped.nodeId}:${dropped.conceptKey}` : dropped.nodeId;
-    const replacement =
-      orderedCandidates.find(
-        (q) =>
-          !pickedIds.has(q.id) &&
-          q.answer === wanted &&
-          (q.conceptKey ? `${q.nodeId}:${q.conceptKey}` : q.nodeId) === droppedBucket,
-      ) ?? orderedCandidates.find((q) => !pickedIds.has(q.id) && q.answer === wanted);
-    if (replacement) {
-      picked.pop();
-      pickedIds.delete(dropped.id);
-      picked.push(replacement);
-      pickedIds.add(replacement.id);
-    }
+    const selectedBuckets = new Set(picked.map(bucketOf));
+    const opposite = orderedCandidates.filter((q) => q.answer === wanted);
+    const sameConcept = opposite.find((q) => selectedBuckets.has(bucketOf(q)));
+    if (sameConcept) picked[picked.findIndex((q) => bucketOf(q) === bucketOf(sameConcept))] = sameConcept;
+    else if (opposite[0]) picked[picked.length - 1] = opposite[0];
   }
 
-  const finalOrder = softenAnswerRuns(shuffleArray(picked, rng));
+  const order = shuffleArray(picked, rng);
+  const freshStart = order.findIndex((q) => !recentSet.has(q.id));
+  if (freshStart > 0) [order[0], order[freshStart]] = [order[freshStart]!, order[0]!];
+  const finalOrder = softenAnswerRuns(order);
 
   if (options.record !== false && options.battleKey) {
     recordAskedQuestionIds(

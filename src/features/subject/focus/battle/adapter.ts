@@ -1,34 +1,71 @@
-/** 과목 OX 문제 → 전투 설정: 길목 몹(개념 하나) · 장 보스(장 전체) */
+/** 게시판에 묶인 문제집 OX와 게임 OX → 몹 · 소보스 · 장 보스 전투 */
+import { gameFigureKey, type GameChapterText, type GameCharacter } from '../../../../core/workflow/game';
 import type { Quiz } from '../../../../types/schema';
-import type { MapBoard, WorldMob } from './mapLayout';
-import { plainText } from './mapLayout';
-import type { BattleQuestion, BattleSessionConfig } from './types';
+import { plainText, type MapBoard, type WorldMob, type WorldUnitBoss } from './mapLayout';
+import type { BattleQuestion, BattleSessionConfig, BossTalk } from './types';
+
+function battleTalk(game?: GameCharacter): BossTalk {
+  return {
+    tauntOnWrong: game?.talk.wrong || '틀렸어! 핵심 기준을 다시 짚어 봐.',
+    hintOnCenter: game?.talk.hint || '주어랑 범위가 맞는지 차분히 따져 봐.',
+    panicOnHit: game?.talk.hit || '정확해! 제대로 알고 있네.',
+  };
+}
 
 /** OX 문제 하나 → 전투 문항. 선지 0 = O. 해설은 정답 선지의 풀이 */
 export function quizToOxQuestion(quiz: Quiz, nodeId: string): BattleQuestion | null {
-  if (quiz.format !== 'ox' || quiz.answerIndex === null || !quiz.question.trim()) return null;
+  if (quiz.retired || quiz.format !== 'ox' || (quiz.answerIndex !== 0 && quiz.answerIndex !== 1)) return null;
+  const prompt = plainText(quiz.question);
+  if (!prompt) return null;
   const right = quiz.choices[quiz.answerIndex]?.explanation?.trim();
   return {
     id: quiz.id,
     nodeId,
     attackType: 'normal',
-    prompt: plainText(quiz.question),
+    prompt,
     answer: quiz.answerIndex === 0,
     explanation: plainText(right || quiz.explanation || '개념 글을 다시 읽어 보자.'),
-    bossTalk: {
-      tauntOnWrong: '틀렸어! 핵심 기준을 다시 짚어 봐.',
-      hintOnCenter: '주어랑 범위가 맞는지 차분히 따져 봐.',
-      panicOnHit: '정확해! 제대로 알고 있네.',
-    },
+    bossTalk: battleTalk(),
   };
 }
 
-const toQuestions = (quizzes: readonly Quiz[], nodeOf: (q: Quiz) => string) =>
-  quizzes.map((q) => quizToOxQuestion(q, nodeOf(q))).filter((q): q is BattleQuestion => q !== null);
+function boardQuestions(board: MapBoard, quizzes: readonly Quiz[], boss?: GameCharacter, recordStudy = false): BattleQuestion[] {
+  const { nodeId, node } = board;
+  const bossTalk = battleTalk(boss);
+  const conceptKey = boss ? nodeId : undefined;
+  const questions = quizzes.flatMap((quiz) => {
+    const question = quizToOxQuestion(quiz, nodeId);
+    if (!question) return [];
+    const { id, subjectId, contentHash } = quiz;
+    const studyQuiz = recordStudy ? { id, subjectId, contentHash } : undefined;
+    return [{ ...question, bossTalk, conceptKey, studyQuiz }];
+  });
+  const gameQuestions = (node.game?.ox ?? []).map((ox, index): BattleQuestion => ({
+    id: `game:${nodeId}:${index}`,
+    nodeId,
+    conceptKey: nodeId,
+    attackType: 'normal',
+    prompt: plainText(ox.text),
+    answer: ox.answer,
+    explanation: plainText(ox.why),
+    bossTalk,
+  }));
+  return [...questions, ...gameQuestions];
+}
 
-/** 길목 몹: 그 개념의 OX 전부. 이기면 몹과 개념(node:<id>)을 함께 깬다 */
-export function resolveMobBattle(mob: WorldMob, board: MapBoard, quizzes: readonly Quiz[]): BattleSessionConfig | null {
-  const questions = toQuestions(quizzes, () => board.nodeId);
+type QuizMap = ReadonlyMap<string, readonly Quiz[]>;
+
+function bossQuestions(boards: readonly MapBoard[], quizMap: QuizMap, boss?: GameCharacter, recordStudy = false): BattleQuestion[] {
+  const seen = new Set<string>();
+  return boards.flatMap((board) => boardQuestions(board, quizMap.get(board.nodeId) ?? [], boss, recordStudy))
+    .filter((q) => !seen.has(q.id) && seen.add(q.id));
+}
+
+const conceptCount = (questions: readonly BattleQuestion[]) => new Set(questions.map((q) => q.nodeId)).size;
+
+export function resolveMobBattle(mob: WorldMob, board: MapBoard, quizzes: readonly Quiz[], recordStudy = false): BattleSessionConfig | null {
+  const game = board.node.game;
+  const questions = boardQuestions(board, quizzes, game, recordStudy);
   if (!questions.length) return null;
   return {
     battleKey: `mob:${mob.id}`,
@@ -36,32 +73,63 @@ export function resolveMobBattle(mob: WorldMob, board: MapBoard, quizzes: readon
     kind: 'sub-boss',
     title: mob.focusLabel,
     bossName: mob.name,
-    bossSubtitle: board.unitLabel,
+    bossSubtitle: game?.subtitle ?? board.unitLabel,
     avatarEmoji: mob.avatarEmoji,
+    figureKey: mob.figureKey,
     themeColor: mob.themeColor,
     introLine: mob.encounterLine,
     defeatLine: mob.defeatLine,
+    usesGameText: Boolean(game),
+    loot: game?.loot,
     questions,
-    roundSize: questions.length,
+    roundSize: game ? Math.min(3, questions.length) : questions.length,
   };
 }
 
-/** 장 보스: 장 전체 OX (시험 제외 개념은 뺀다). 문항마다 게시판 id를 달아 개념이 골고루 나오게 한다 */
-export function resolveChapterBossBattle(chapterNumber: number, chapterTitle: string, boards: readonly MapBoard[], quizMap: ReadonlyMap<string, readonly Quiz[]>): BattleSessionConfig | null {
-  const seen = new Set<string>();
-  const questions = boards.filter((b) => !b.node.out).flatMap((b) => toQuestions((quizMap.get(b.nodeId) ?? []).filter((q) => !seen.has(q.id) && seen.add(q.id)), () => b.nodeId));
+/** 소보스와 장 보스는 온 범위에서 개념마다 한 문제씩 뽑는다 */
+export function resolveUnitBossBattle(boss: WorldUnitBoss, boards: readonly MapBoard[], quizMap: QuizMap, recordStudy = false): BattleSessionConfig | null {
+  const { game } = boss;
+  const questions = bossQuestions(boards.filter((board) => board.unitId === boss.unitId), quizMap, game, recordStudy);
+  if (!questions.length) return null;
+  return {
+    battleKey: `unit:${boss.unitId}`,
+    kind: 'sub-boss',
+    title: boss.unitLabel,
+    bossName: game.name,
+    bossSubtitle: game.subtitle ?? boss.unitLabel,
+    avatarEmoji: game.emoji,
+    figureKey: boss.figureKey,
+    themeColor: boss.themeColor,
+    introLine: game.talk.intro,
+    defeatLine: game.talk.defeat,
+    usesGameText: true,
+    loot: game.loot,
+    unitSummary: game.summary,
+    questions,
+    roundSize: conceptCount(questions),
+  };
+}
+
+export function resolveChapterBossBattle(chapterNumber: number, chapterTitle: string, boards: readonly MapBoard[], quizMap: QuizMap, game?: GameChapterText, recordStudy = false): BattleSessionConfig | null {
+  const scope = game ? boards : boards.filter((b) => !b.node.out);
+  const usesGameText = Boolean(game) || scope.some((board) => board.node.game?.ox.length);
+  const questions = bossQuestions(scope, quizMap, game, recordStudy);
   if (!questions.length) return null;
   return {
     battleKey: `chapter:${chapterNumber}`,
     kind: 'chapter-boss',
     title: `${chapterNumber}장 · ${chapterTitle}`,
-    bossName: `${chapterNumber}장 종합 결전`,
-    bossSubtitle: `${chapterTitle} 전 범위 점검`,
-    avatarEmoji: '👑',
-    themeColor: '#facc15',
-    introLine: `${chapterNumber}장 전체 개념을 OX로 한 번에 겨뤄 보자!`,
-    defeatLine: `${chapterNumber}장 ‘${chapterTitle}’ 핵심을 전부 꿰뚫었네!`,
+    bossName: game?.name ?? `${chapterNumber}장 종합 결전`,
+    bossSubtitle: game?.subtitle ?? `${chapterTitle} 전 범위 점검`,
+    avatarEmoji: game?.emoji ?? '👑',
+    figureKey: game ? gameFigureKey(chapterNumber, 'boss') : undefined,
+    themeColor: 'var(--color-star)',
+    introLine: game?.talk.intro ?? `${chapterNumber}장 전체 개념을 OX로 한 번에 겨뤄 보자!`,
+    defeatLine: game?.talk.defeat ?? `${chapterNumber}장 ‘${chapterTitle}’ 핵심을 전부 꿰뚫었네!`,
+    usesGameText,
+    loot: game?.loot,
+    nextChapter: game?.next,
     questions,
-    roundSize: questions.length,
+    roundSize: game ? conceptCount(questions) : questions.length,
   };
 }

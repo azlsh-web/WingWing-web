@@ -1,7 +1,7 @@
-/** 다음에 할 일: 안 읽은 게시판 → 아직 못 깬 몹 → 장 보스 (시험 제외 개념은 건너뛴다) */
+/** 다음에 할 일: 게시판 → 길목 몹 → 단원 소보스 → 장 보스 */
 import { FINAL_NODE_ID, type TopDownWorld } from './mapLayout';
 
-export type LearningTarget = { nodeId: string; mode: 'read' | 'practice' | 'boss' };
+export type LearningTarget = { nodeId: string; mode: 'read' | 'practice' | 'unit-boss' | 'boss' };
 
 export function getLearningTarget(
   world: TopDownWorld,
@@ -9,10 +9,14 @@ export function getLearningTarget(
   cleared: ReadonlySet<string>,
   canPractice: (nodeId: string) => boolean,
 ): LearningTarget | null {
+  const unitEnds = new Map(world.unitBosses.map((boss) => [boss.anchorNodeId, boss]));
   for (const board of world.boards) {
-    if (board.node.out) continue;
-    if (!studied.has(board.nodeId)) return { nodeId: board.nodeId, mode: 'read' };
-    if (canPractice(board.nodeId) && !cleared.has(`node:${board.nodeId}`)) return { nodeId: board.nodeId, mode: 'practice' };
+    if (!board.node.out) {
+      if (!studied.has(board.nodeId)) return { nodeId: board.nodeId, mode: 'read' };
+      if (canPractice(board.nodeId) && !cleared.has(`node:${board.nodeId}`)) return { nodeId: board.nodeId, mode: 'practice' };
+    }
+    const boss = unitEnds.get(board.nodeId);
+    if (boss && !cleared.has(`unit:${boss.unitId}`)) return { nodeId: board.nodeId, mode: 'unit-boss' };
   }
   return cleared.has(`chapter:${world.chapterNumber}`) ? null : { nodeId: FINAL_NODE_ID, mode: 'boss' };
 }

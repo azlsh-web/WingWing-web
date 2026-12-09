@@ -143,6 +143,55 @@
   cursor: grabbing;
 }
 
+.mm-chapter-landscape {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+.mm-chapter-guide-button { border: 0; }
+@media (max-width: 640px) {
+  .mm-chapter-guide-button span { display: none; }
+}
+
+.mm-unit-boss {
+  position: absolute;
+  z-index: 7;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  padding: var(--space-1);
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  cursor: pointer;
+}
+.mm-unit-boss:is(:hover, :focus-visible, .is-active) {
+  z-index: 11;
+  background: color-mix(in srgb, var(--chitak-bolt) 20%, transparent);
+}
+.mm-unit-boss .mm-mob-chip {
+  opacity: 1;
+  border-color: var(--chitak-bolt);
+  color: var(--chitak-text);
+}
+.mm-guide-portrait,
+.mm-unit-boss-avatar {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  font-size: 36px;
+  line-height: 1;
+}
+img.mm-mob-emoji { width: 48px; height: 48px; object-fit: contain; }
+img.mm-entity-emoji.is-final { width: 92px; height: 92px; object-fit: contain; }
+
 /* 카메라 이동만 합성 레이어로 둔다 (배율은 안쪽 .mm-world가 맡아 현재 배율로 다시 래스터) */
 .mm-world-pan {
   position: absolute;

@@ -1,4 +1,6 @@
 /** 탑뷰 탐험 맵 · 길목 몹 OX 전투 공통 타입 */
+import type { GameLoot } from '../../../../core/workflow/game';
+import type { Quiz } from '../../../../types/schema';
 
 export interface BossTalk {
   /** 오답 시 보스/몹의 짧은 반말 반응 대사 */
@@ -20,6 +22,8 @@ export interface BattleQuestion {
   /** 정답 선지의 풀이 */
   explanation: string;
   bossTalk: BossTalk;
+  /** 문제집에서 가져온 OX만 학습 기록에 쓴다 */
+  studyQuiz?: Pick<Quiz, 'id' | 'subjectId' | 'contentHash'>;
 }
 
 /** OX 확신도 5구간: -2(확실 X), -1(애매 X), 0(가운데·힌트/방어), +1(애매 O), +2(확실 O) */
@@ -34,9 +38,14 @@ export interface BattleSessionConfig {
   bossName: string;
   bossSubtitle: string;
   avatarEmoji: string;
+  figureKey?: string;
   themeColor: string;
   introLine: string;
   defeatLine: string;
+  usesGameText?: boolean;
+  loot?: GameLoot;
+  unitSummary?: string[];
+  nextChapter?: string;
   /** 후보 문제 전체 풀 — 매 라운드/재도전마다 이 풀에서 셔플·순환 추출 */
   questions: BattleQuestion[];
   /** 한 라운드에 출제할 문항 수 (미지정 시 풀 크기에 맞춰 자동 결정) */

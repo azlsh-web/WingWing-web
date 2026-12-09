@@ -27,13 +27,16 @@ import {
   X,
 } from 'lucide-react';
 import { BoardReading } from './BoardReading';
+import { gameFigureKey, type GameChapterText } from '../../../../core/workflow/game';
 import type { Asset, Material, Quiz } from '../../../../types/schema';
 import { IrisCurtain } from '../IrisCurtain';
 import { useIrisTransition, type IrisOrigin } from '../useIrisTransition';
-import { resolveChapterBossBattle, resolveMobBattle } from './adapter';
+import { resolveChapterBossBattle, resolveMobBattle, resolveUnitBossBattle } from './adapter';
 import { AmoebaSprite } from './AmoebaSprite';
 import { playReturnChimeSfx } from './battleSfx';
 import { BossBattleView } from './BossBattleView';
+import { ChapterIntro } from './ChapterIntro';
+import { GameAvatar } from './GameAvatar';
 import { getLearningTarget } from './learning';
 import {
   clampMapCamera,
@@ -57,6 +60,7 @@ import {
   type MapBoard,
   type UnitInput,
   type WorldMob,
+  type WorldUnitBoss,
 } from './mapLayout';
 import { EncounterBackdrop, WorldMapBackdrop } from './SceneBackdrop';
 import { loadPlayerPosition, savePlayerPosition, type BattleProgress } from './storage';
@@ -73,6 +77,8 @@ const BOARD_NEAR_RADIUS = 250;
 const MOB_NEAR_RADIUS = 235;
 const GUIDE_NEAR_RADIUS = 225;
 const FINAL_NEAR_RADIUS = 290;
+const LEARNING_LABEL = { read: '다음 개념', practice: '이해 확인', 'unit-boss': '소보스 대결', boss: '종합 결전' };
+const INTERACT_LABEL = { sign: '개념 보기', mob: 'OX 대결', guide: '안내 듣기', unit: '소보스 대결', final: '종합 결전' };
 
 interface ReturnVfxSpec {
   kind: 'study' | 'battle' | 'final';
@@ -111,11 +117,13 @@ interface MapleFocusMapProps {
   chapterNumber: number;
   chapterTitle: string;
   units: UnitInput[];
+  chapterGame?: GameChapterText;
   urls: Map<string, string>;
   materials?: Material[];
   assets?: Asset[];
   /** 게시판(개념 블록 id) → 그 개념의 OX */
   quizMap: Map<string, Quiz[]>;
+  recordStudy?: boolean;
   progress: BattleProgress;
   chapters?: ChapterSwitchItem[];
   onSwitchChapter?: (chapterId: string) => void;
@@ -174,7 +182,10 @@ type TalkTarget =
   | { kind: 'sign'; nodeId: string }
   | { kind: 'mob'; mobId: string; nodeId: string }
   | { kind: 'guide'; guideId: string }
+  | { kind: 'unit'; unitId: string }
   | { kind: 'final' };
+
+type OpenTalk = Exclude<TalkTarget, { kind: 'sign' }> | { kind: 'chapter' };
 
 interface MobPose {
   x: number;
@@ -225,6 +236,9 @@ function findNearbyTarget(
   };
 
   tryPick(Math.hypot(world.finalPortal.x - px, world.finalPortal.y - py), 104, { kind: 'final' });
+  for (const boss of world.unitBosses) {
+    tryPick(Math.hypot(boss.x - px, boss.y - py), 72, { kind: 'unit', unitId: boss.unitId });
+  }
   for (const g of world.guides) {
     tryPick(Math.hypot(g.x - px, g.y - py), 74, { kind: 'guide', guideId: g.id });
   }
@@ -262,10 +276,12 @@ function MapleFocusMapInner({
   chapterNumber,
   chapterTitle,
   units,
+  chapterGame,
   urls,
   materials,
   assets,
   quizMap,
+  recordStudy,
   progress,
   chapters,
   onSwitchChapter,
@@ -274,12 +290,17 @@ function MapleFocusMapInner({
   onClose,
   onReady,
 }: MapleFocusMapProps) {
-  // 몹은 OX가 있는 개념에만 선다 (quizMap에는 OX만 들어 있다)
+  // 문제집 OX가 있는 게시판에 더해 게임 OX만 있는 게시판에도 몹을 둔다.
   const battleIds = useMemo(() => new Set([...quizMap].filter(([, list]) => list.length).map(([id]) => id)), [quizMap]);
   const world = useMemo(
-    () => buildTopDownWorld(chapterNumber, chapterTitle, units, battleIds),
-    [chapterNumber, chapterTitle, units, battleIds],
+    () => buildTopDownWorld(chapterNumber, chapterTitle, units, battleIds, chapterGame),
+    [chapterNumber, chapterTitle, units, battleIds, chapterGame],
   );
+
+  const figureUrl = (key?: string) => key ? urls.get(key) : undefined;
+  const guidePortrait = chapterGame?.guidePicture ? figureUrl(gameFigureKey(chapterNumber, 'guide')) : undefined;
+  const finalPortrait = chapterGame ? figureUrl(gameFigureKey(chapterNumber, 'boss')) : undefined;
+  const landscapeUrl = chapterGame?.background ? figureUrl(gameFigureKey(chapterNumber, 'bg')) : undefined;
 
   const studiedSet = useMemo(() => new Set(progress.studiedNodeIds), [progress.studiedNodeIds]);
   const clearedSet = useMemo(() => new Set(progress.clearedKeys), [progress.clearedKeys]);
@@ -287,8 +308,8 @@ function MapleFocusMapInner({
   /** 게시판의 이해 확인 = 그 게시판 몹과의 OX 대결 */
   const getNodeBattle = useCallback((board: MapBoard) => {
     const mob = mobOf.get(board.nodeId);
-    return mob ? resolveMobBattle(mob, board, quizMap.get(board.nodeId) ?? []) : null;
-  }, [mobOf, quizMap]);
+    return mob ? resolveMobBattle(mob, board, quizMap.get(board.nodeId) ?? [], recordStudy) : null;
+  }, [mobOf, quizMap, recordStudy]);
 
   const rootRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLElement>(null);
@@ -451,15 +472,14 @@ function MapleFocusMapInner({
   // 시각 위계 계산: 현재 집중 목표(다음 수행 노드) · 활성 진행 길 · 완료된 길 · 깨어 있을 몹
   const finalCleared = clearedSet.has(`chapter:${chapterNumber}`);
   const hierarchy = useMemo(() => {
-    const practiceIds = new Set(world.boards.filter((board) => getNodeBattle(board)).map((board) => board.nodeId));
     const isNodeDone = (id: string) =>
       id === FINAL_NODE_ID
         ? finalCleared
-        : studiedSet.has(id) && (!practiceIds.has(id) || clearedSet.has(`node:${id}`));
+        : studiedSet.has(id) && (!mobOf.has(id) || clearedSet.has(`node:${id}`));
 
     const requiredBoards = world.boards.filter((board) => !board.node.out);
     const doneBoardCount = requiredBoards.filter((board) => isNodeDone(board.nodeId)).length;
-    const objective = getLearningTarget(world, studiedSet, clearedSet, (id) => practiceIds.has(id));
+    const objective = getLearningTarget(world, studiedSet, clearedSet, (id) => mobOf.has(id));
     const primaryObjectiveId = objective?.nodeId ?? null;
 
     const completedEdgeIds = new Set<string>();
@@ -504,7 +524,7 @@ function MapleFocusMapInner({
       activeEdgeIds,
       activeFrontierMobIds,
     };
-  }, [world, studiedSet, clearedSet, finalCleared, getNodeBattle]);
+  }, [world, studiedSet, clearedSet, finalCleared, mobOf]);
 
   const activeFrontierMobsRef = useRef<ReadonlySet<string>>(hierarchy.activeFrontierMobIds);
   const clearedSetRef = useRef<ReadonlySet<string>>(clearedSet);
@@ -584,8 +604,8 @@ function MapleFocusMapInner({
     );
   }, [runTransition]);
 
-  // 맵 하단 비주얼 노벨 대화창 (길목 몹 / 장별 안내원 / 종합 보스)
-  const [openTalk, setOpenTalk] = useState<Exclude<TalkTarget, { kind: 'sign' }> | null>(null);
+  const [openTalk, setOpenTalk] = useState<OpenTalk | null>(() => chapterGame && !loadPlayerPosition(chapterNumber) ? { kind: 'chapter' } : null);
+  const chapterIntroOpen = openTalk?.kind === 'chapter';
 
   const movementPaused =
     scene.kind !== 'map' ||
@@ -729,7 +749,7 @@ function MapleFocusMapInner({
 
   // 길목 개별 몹 OX 전투 입장
   const enterMobBattle = useCallback((mob: WorldMob, board: MapBoard) => {
-    const cfg = resolveMobBattle(mob, board, quizMap.get(board.nodeId) ?? []);
+    const cfg = resolveMobBattle(mob, board, quizMap.get(board.nodeId) ?? [], recordStudy);
     if (!cfg) return;
     sessionVictoryRef.current = null;
     setOpenTalk(null);
@@ -738,7 +758,7 @@ function MapleFocusMapInner({
       undefined,
       { origin: getPlayerIrisOrigin() },
     );
-  }, [quizMap, transitionTo, getPlayerIrisOrigin]);
+  }, [quizMap, recordStudy, transitionTo, getPlayerIrisOrigin]);
 
   // 게시판 몹과의 OX 전투 입장 (개념 공간 [OX 대결] · 읽기 완료 뒤 이해 확인)
   const enterNodeBattle = useCallback((board: MapBoard) => {
@@ -751,8 +771,16 @@ function MapleFocusMapInner({
     return true;
   }, [getNodeBattle, movePlayerTo, transitionTo]);
 
+  const enterUnitBattle = useCallback((boss: WorldUnitBoss) => {
+    const config = resolveUnitBossBattle(boss, world.boards, quizMap, recordStudy);
+    if (!config) return;
+    sessionVictoryRef.current = null;
+    setOpenTalk(null);
+    transitionTo({ kind: 'battle', config, motif: boss.motif }, undefined, { origin: getPlayerIrisOrigin() });
+  }, [world.boards, quizMap, recordStudy, transitionTo, getPlayerIrisOrigin]);
+
   const enterFinalBattle = useCallback(() => {
-    const cfg = resolveChapterBossBattle(chapterNumber, chapterTitle, world.boards, quizMap);
+    const cfg = resolveChapterBossBattle(chapterNumber, chapterTitle, world.boards, quizMap, chapterGame, recordStudy);
     if (!cfg) return;
     sessionVictoryRef.current = null;
     setOpenTalk(null);
@@ -761,7 +789,7 @@ function MapleFocusMapInner({
       undefined,
       { origin: getPlayerIrisOrigin() },
     );
-  }, [chapterNumber, chapterTitle, world.boards, quizMap, transitionTo, getPlayerIrisOrigin]);
+  }, [chapterNumber, chapterTitle, world.boards, quizMap, chapterGame, recordStudy, transitionTo, getPlayerIrisOrigin]);
 
   const exitToMap = useCallback((celebration?: ReturnVfxSpec) => {
     clearReturnVfxTimers();
@@ -848,7 +876,7 @@ function MapleFocusMapInner({
 
   // 드래그 둘러보기 · 두 손가락 터치 핀치 시점 확대/축소 · 짧은 클릭 걷기/원거리 순간이동
   const handleViewportDown = (e: ReactPointerEvent<HTMLElement>) => {
-    if (scene.kind !== 'map') return;
+    if (scene.kind !== 'map' || chapterIntroOpen) return;
     if ((e.target as HTMLElement).closest('button, select, input, .mm-vn-dialog, .mm-mobile-pad, .mm-zoom-controls')) return;
 
     activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -1000,7 +1028,7 @@ function MapleFocusMapInner({
       const isPinchOrCtrl = e.ctrlKey || e.metaKey;
       const target = e.target instanceof Element ? e.target : null;
       const inViewport = Boolean(target && viewportRef.current?.contains(target));
-      const inOverlayUi = Boolean(target?.closest('.mm-vn-dialog, .mm-mobile-pad, .mm-zoom-controls'));
+      const inOverlayUi = Boolean(target?.closest('.mm-vn-dialog, .mm-chapter-intro, .mm-mobile-pad, .mm-zoom-controls'));
 
       if (isPinchOrCtrl) {
         e.preventDefault();
@@ -1099,6 +1127,8 @@ function MapleFocusMapInner({
         targetMobId: battleKey.slice(4),
         targetNodeId: nodeId,
       };
+    } else if (battleKey.startsWith('unit:')) {
+      sessionVictoryRef.current = { kind: 'battle', label: '소보스 격파!' };
     } else if (battleKey.startsWith('chapter:')) {
       sessionVictoryRef.current = {
         kind: 'final',
@@ -1121,6 +1151,11 @@ function MapleFocusMapInner({
   const openLearningTarget = () => {
     const { objective } = hierarchy;
     if (!objective) return;
+    if (objective.mode === 'unit-boss') {
+      const boss = world.unitBosses.find((entry) => entry.anchorNodeId === objective.nodeId);
+      if (boss) startWalkTo(boss.x, boss.y + 10, { kind: 'unit', unitId: boss.unitId });
+      return;
+    }
     if (objective.mode === 'practice') {
       const board = world.boards.find((entry) => entry.nodeId === objective.nodeId);
       if (board) enterNodeBattle(board);
@@ -1169,8 +1204,9 @@ function MapleFocusMapInner({
           setOpenTalk(null);
           return;
         }
+        if (openTalk.kind === 'chapter') return;
         if (isSpaceKey(e) || e.key === 'Enter') {
-        if (e.target instanceof Element && e.target.closest('.mm-vn-dialog button, .mm-vn-dialog summary')) {
+          if (e.target instanceof Element && e.target.closest('.mm-vn-dialog button, .mm-vn-dialog summary')) {
             return;
           }
           e.preventDefault();
@@ -1179,6 +1215,9 @@ function MapleFocusMapInner({
             const mob = world.mobs.find((m) => m.id === openTalk.mobId);
             const board = world.boards.find((it) => it.nodeId === openTalk.nodeId);
             if (mob && board) enterMobBattle(mob, board);
+          } else if (openTalk.kind === 'unit') {
+            const boss = world.unitBosses.find((b) => b.unitId === openTalk.unitId);
+            if (boss) enterUnitBattle(boss);
           } else if (openTalk.kind === 'final') {
             enterFinalBattle();
           } else if (openTalk.kind === 'guide') {
@@ -1255,7 +1294,9 @@ function MapleFocusMapInner({
     nearbyTarget,
     world.boards,
     world.mobs,
+    world.unitBosses,
     enterMobBattle,
+    enterUnitBattle,
     enterFinalBattle,
     exitToMap,
     triggerInteraction,
@@ -1501,7 +1542,7 @@ function MapleFocusMapInner({
     return () => cancelAnimationFrame(raf);
   }, [movementPaused, world, clampCam, triggerInteraction, persistCurrentPos]);
 
-  const finalBossEmoji = '👑';
+  const finalBossEmoji = chapterGame?.emoji ?? '👑';
 
   // 현재 열린 VN 대화 대상 정보
   const talkMob: WorldMob | null =
@@ -1516,6 +1557,10 @@ function MapleFocusMapInner({
     openTalk?.kind === 'guide'
       ? world.guides.find((g) => g.id === openTalk.guideId) ?? null
       : null;
+  const talkUnit = openTalk?.kind === 'unit' ? world.unitBosses.find((b) => b.unitId === openTalk.unitId) : undefined;
+  const finalTalk = openTalk?.kind === 'final';
+  const talkBoss = finalTalk ? chapterGame : talkUnit?.game;
+  const talkBossName = talkUnit?.game.name ?? world.finalPortal.title;
   const talkMobCleared = talkMob ? clearedSet.has(`mob:${talkMob.id}`) : false;
 
   // 지금 읽는 게시판
@@ -1525,20 +1570,12 @@ function MapleFocusMapInner({
         cleanTitle: scene.board.node.title,
         isStudied: studiedSet.has(scene.board.nodeId),
         isCleared: clearedSet.has(`node:${scene.board.nodeId}`),
-        canPractice: Boolean(getNodeBattle(scene.board)),
+        canPractice: mobOf.has(scene.board.nodeId),
       }
     : null;
 
   const boardHeading = `${chapterNumber}장 · 개념 게시판`;
-  const interactPromptLabel = nearbyTarget
-    ? nearbyTarget.kind === 'sign'
-      ? '개념 보기'
-      : nearbyTarget.kind === 'mob'
-        ? 'OX 대결'
-        : nearbyTarget.kind === 'guide'
-          ? '안내 듣기'
-          : '종합 결전'
-    : '';
+  const interactPromptLabel = nearbyTarget ? INTERACT_LABEL[nearbyTarget.kind] : '';
 
   return (
     <div ref={rootRef} className="mm-fullscreen" role="dialog" aria-modal="true" aria-label={`${chapterNumber}장 개념 탐험 맵`}>
@@ -1546,7 +1583,7 @@ function MapleFocusMapInner({
       {scene.kind === 'map' && (
         <>
           <header className="mm-hud">
-            <div className="mm-hud-left">
+            <div className="mm-hud-left" inert={chapterIntroOpen}>
               {chapters && chapters.length > 1 && onSwitchChapter ? (
                 <select
                   className="mm-ch-select"
@@ -1573,7 +1610,7 @@ function MapleFocusMapInner({
                 title={hierarchy.primaryObjectiveId ? '다음 학습으로 이동' : '이 장의 학습을 완료했어요'}
               >
                 {hierarchy.primaryObjectiveId ? <Target size={13} aria-hidden /> : <Check size={13} aria-hidden />}
-                <span>{hierarchy.objective?.mode === 'read' ? '다음 개념' : hierarchy.objective?.mode === 'practice' ? '이해 확인' : hierarchy.objective?.mode === 'boss' ? '종합 결전' : '완료'} {hierarchy.doneBoardCount}/{hierarchy.boardCount}</span>
+                <span>{hierarchy.objective ? LEARNING_LABEL[hierarchy.objective.mode] : '완료'} {hierarchy.doneBoardCount}/{hierarchy.boardCount}</span>
                 <span className="mm-progress-track" aria-hidden>
                   <span
                     className="mm-progress-fill"
@@ -1584,6 +1621,15 @@ function MapleFocusMapInner({
             </div>
 
             <div className="mm-hud-right">
+              {chapterGame && <button
+                type="button"
+                className="mm-hud-btn mm-chapter-guide-button"
+                aria-label="장 안내"
+                aria-expanded={chapterIntroOpen}
+                onClick={() => setOpenTalk(chapterIntroOpen ? null : { kind: 'chapter' })}
+              >
+                <BookOpen size={14} aria-hidden /><span>장 안내</span>
+              </button>}
               {isPannedAway && (
                 <button
                   type="button"
@@ -1609,10 +1655,12 @@ function MapleFocusMapInner({
             onPointerCancel={handleViewportCancel}
             aria-label="개념 탐험 맵 (길 클릭 이동·원거리 순간이동, 방향키 이동, 휠·핀치 시점 조절, Space 상호작용)"
           >
+            {landscapeUrl && <img key={landscapeUrl} className="mm-chapter-landscape" src={landscapeUrl} alt="" decoding="async" onError={(event) => { event.currentTarget.hidden = true; }} />}
             {/* 이동(translate)은 합성 레이어로 싸게, 배율(scale)은 안쪽에서 실제 크기로 다시 그린다.
                 한 레이어에 will-change+scale을 같이 두면 Chrome이 처음 배율로 거대한 월드 전체를 래스터해 축소 시 타일이 빈다. */}
             <div
               className="mm-world-pan"
+              inert={chapterIntroOpen}
               style={{
                 width: Math.ceil(world.width * effectiveScale),
                 height: Math.ceil(world.height * effectiveScale),
@@ -1635,6 +1683,7 @@ function MapleFocusMapInner({
                 activeEdgeIds={hierarchy.activeEdgeIds}
                 completedEdgeIds={hierarchy.completedEdgeIds}
                 playerPos={renderPos}
+                hasLandscape={Boolean(landscapeUrl)}
               />
 
               {/* 클릭 이동 / 순간이동 목적지 물결 */}
@@ -1666,7 +1715,7 @@ function MapleFocusMapInner({
                 const isDone = isStudied || isCleared;
                 const cleanTitle = b.node.title;
                 const signFocused = nearbyTarget?.kind === 'sign' && nearbyTarget.nodeId === b.nodeId;
-                const isObjective = hierarchy.primaryObjectiveId === b.nodeId;
+                const isObjective = hierarchy.primaryObjectiveId === b.nodeId && hierarchy.objective?.mode !== 'unit-boss';
                 const isNear = Math.hypot(b.x - renderPos.x, b.y - renderPos.y) <= BOARD_NEAR_RADIUS;
                 const isDormant = !isObjective && !isNear && !signFocused && !isDone;
                 const isJustCompleted = returnVfx?.targetNodeId === b.nodeId;
@@ -1752,7 +1801,7 @@ function MapleFocusMapInner({
                   >
                     <span className="mm-mob-glow" aria-hidden />
                     {isJustCompleted && <span className="mm-complete-ripple is-gold" aria-hidden />}
-                    <span className="mm-mob-emoji" aria-hidden>{m.avatarEmoji}</span>
+                    <GameAvatar url={figureUrl(m.figureKey)} fallback={m.avatarEmoji} className="mm-mob-emoji" lazy={!isNear} />
                     {isMobCleared && (
                       <span className="mm-mob-done-badge" aria-hidden>
                         <Check size={10} strokeWidth={3.2} />
@@ -1760,7 +1809,7 @@ function MapleFocusMapInner({
                     )}
                     <span className="mm-mob-chip">
                       {isMobCleared && <Check size={10} className="mm-entity-chk" aria-hidden />}
-                      <span>{m.focusLabel}</span>
+                    <span>{m.figureKey ? m.name : m.focusLabel}</span>
                     </span>
                   </button>
                 );
@@ -1786,16 +1835,35 @@ function MapleFocusMapInner({
                     }}
                     aria-label={`${g.name}에게 안내 듣기`}
                   >
-                    <ChapterGuideSprite
-                      kind={g.guideKind}
-                      accentColor={g.accentColor}
-                      talking={openTalk?.kind === 'guide' && openTalk.guideId === g.id}
-                      active={gFocused || isNear}
-                      size={48}
-                    />
+                    {g.avatarEmoji ? (
+                      <GameAvatar url={guidePortrait} fallback={g.avatarEmoji} className="mm-guide-portrait" lazy={!isNear} />
+                    ) : (
+                      <ChapterGuideSprite kind={g.guideKind} accentColor={g.accentColor} talking={openTalk?.kind === 'guide' && openTalk.guideId === g.id} active={gFocused || isNear} size={48} />
+                    )}
                     <span className="mm-guide-tag">{g.name}</span>
                   </button>
                 );
+              })}
+
+              {world.unitBosses.map((boss) => {
+                const focused = (openTalk?.kind === 'unit' && openTalk.unitId === boss.unitId) || (nearbyTarget?.kind === 'unit' && nearbyTarget.unitId === boss.unitId);
+                const objective = hierarchy.objective?.mode === 'unit-boss' && hierarchy.primaryObjectiveId === boss.anchorNodeId;
+                const cleared = clearedSet.has(`unit:${boss.unitId}`);
+                return <button
+                  key={boss.unitId}
+                  type="button"
+                  className={`mm-unit-boss${focused || objective ? ' is-active' : ''}`}
+                  style={{ left: boss.x, top: boss.y }}
+                  aria-label={`${boss.game.name} — 소보스 대결${cleared ? ' (격파 완료)' : ''}`}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    if (event.detail > 0) event.currentTarget.blur();
+                    if (!panDragRef.current?.moved) startWalkTo(boss.x, boss.y + 10, { kind: 'unit', unitId: boss.unitId });
+                  }}
+                >
+                  <GameAvatar url={figureUrl(boss.figureKey)} fallback={boss.game.emoji} className="mm-unit-boss-avatar" lazy={!focused && !objective} />
+                  <span className="mm-mob-chip">{cleared ? <Check size={11} aria-hidden /> : <Swords size={11} aria-hidden />}{boss.game.name}</span>
+                </button>;
               })}
 
               {/* 👑 챕터 종합 결전 보스 */}
@@ -1812,7 +1880,7 @@ function MapleFocusMapInner({
                     style={{
                       left: world.finalPortal.x,
                       top: world.finalPortal.y,
-                      '--entity-color': '#facc15',
+                      '--entity-color': 'var(--color-star)',
                     } as CSSProperties}
                     onClick={(e) => {
                       e.stopPropagation();
@@ -1829,7 +1897,7 @@ function MapleFocusMapInner({
                     )}
                     <span className="mm-entity-glow is-final" aria-hidden />
                     {finalJustCompleted && <span className="mm-complete-ripple is-gold" aria-hidden />}
-                    <span className="mm-entity-emoji is-final" aria-hidden>{finalBossEmoji}</span>
+                    <GameAvatar url={finalPortrait} fallback={finalBossEmoji} className="mm-entity-emoji is-final" lazy={!finalNear} />
                     {finalCleared && (
                       <span className="mm-done-stamp is-cleared is-final-stamp" aria-hidden>
                         <Check size={13} strokeWidth={3.2} />
@@ -1963,6 +2031,7 @@ function MapleFocusMapInner({
             )}
 
             {/* ── 깔끔한 비주얼 노벨 하단 대화창 (길목 몹 / 장별 안내원 / 종합 보스) ── */}
+            {chapterIntroOpen && chapterGame && <ChapterIntro game={chapterGame} guide={world.guides[0]} portraitUrl={guidePortrait} onClose={() => setOpenTalk(null)} />}
             {openTalk?.kind === 'mob' && talkMob && talkBoard && (
               <section
                 className="mm-vn-dialog"
@@ -1972,7 +2041,7 @@ function MapleFocusMapInner({
               >
                 <header className="mm-vn-head">
                   <div className="mm-vn-avatar" aria-hidden>
-                    <span>{talkMob.avatarEmoji}</span>
+                    <GameAvatar url={figureUrl(talkMob.figureKey)} fallback={talkMob.avatarEmoji} />
                   </div>
                   <div className="mm-vn-speaker">
                     <strong>{talkMob.name}</strong>
@@ -2006,12 +2075,11 @@ function MapleFocusMapInner({
               >
                 <header className="mm-vn-head">
                   <div className="mm-vn-avatar" aria-hidden>
-                    <ChapterGuideSprite
-                      kind={talkGuide.guideKind}
-                      accentColor={talkGuide.accentColor}
-                      talking
-                      size={44}
-                    />
+                    {talkGuide.avatarEmoji ? (
+                      <GameAvatar url={guidePortrait} fallback={talkGuide.avatarEmoji} />
+                    ) : (
+                      <ChapterGuideSprite kind={talkGuide.guideKind} accentColor={talkGuide.accentColor} talking size={44} />
+                    )}
                   </div>
                   <div className="mm-vn-speaker">
                     <strong>{talkGuide.name}</strong>
@@ -2032,20 +2100,20 @@ function MapleFocusMapInner({
               </section>
             )}
 
-            {openTalk?.kind === 'final' && (
+            {(finalTalk || talkUnit) && (
               <section
                 className="mm-vn-dialog is-final"
                 onPointerDown={(e) => e.stopPropagation()}
                 aria-live="polite"
-                aria-label={`${world.finalPortal.title} 대화`}
+                aria-label={`${talkBossName} 대화`}
               >
                 <header className="mm-vn-head">
                   <div className="mm-vn-avatar" aria-hidden>
-                    <span>{finalBossEmoji}</span>
+                    <GameAvatar url={talkUnit ? figureUrl(talkUnit.figureKey) : finalPortrait} fallback={talkBoss?.emoji ?? finalBossEmoji} />
                   </div>
                   <div className="mm-vn-speaker">
-                    <strong>{world.finalPortal.title}</strong>
-                    <span className="mm-vn-pill is-gold">{chapterNumber}장 종합 결전</span>
+                    <strong>{talkBossName}</strong>
+                    <span className="mm-vn-pill is-gold">{talkBoss?.subtitle ?? talkUnit?.unitLabel ?? `${chapterNumber}장 종합 결전`}</span>
                   </div>
                   <button type="button" className="mm-vn-close" onClick={() => setOpenTalk(null)} aria-label="닫기">
                     <X size={16} aria-hidden />
@@ -2053,12 +2121,13 @@ function MapleFocusMapInner({
                 </header>
 
                 <p className="mm-vn-text">
-                  {`${chapterNumber}장 전체 개념을 OX로 한 번에 겨뤄 보자!`}
+                  {talkBoss?.talk.intro ?? `${chapterNumber}장 전체 개념을 OX로 한 번에 겨뤄 보자!`}
                 </p>
 
                 <footer className="mm-vn-actions">
-                  <button type="button" className="fb-primary-btn" onClick={enterFinalBattle}>
-                    <Crown size={15} aria-hidden /> 종합 결전 <kbd className="mm-btn-kbd">Space</kbd>
+                  <button type="button" className="fb-primary-btn" onClick={() => talkUnit ? enterUnitBattle(talkUnit) : enterFinalBattle()}>
+                    {talkUnit ? <Swords size={15} aria-hidden /> : <Crown size={15} aria-hidden />}
+                    {talkUnit ? '소보스 대결' : '종합 결전'} <kbd className="mm-btn-kbd">Space</kbd>
                   </button>
                 </footer>
               </section>
@@ -2070,7 +2139,7 @@ function MapleFocusMapInner({
       {/* ═══ 씬 2: 게시판 읽기 ═══ */}
       {activeConcept && (
         <div className="mm-concept-scene" aria-label={`${activeConcept.cleanTitle} 개념 보기`}>
-          <EncounterBackdrop chapterNumber={chapterNumber} motif={activeConcept.board.motif} mood="study" />
+          <EncounterBackdrop chapterNumber={chapterNumber} motif={activeConcept.board.motif} mood="study" imageUrl={landscapeUrl} />
 
           <div className="mm-concept-shell">
             <header className="mm-concept-head">
@@ -2116,6 +2185,8 @@ function MapleFocusMapInner({
           config={scene.config}
           chapterNumber={chapterNumber}
           motif={scene.motif}
+          portraitUrl={figureUrl(scene.config.figureKey)}
+          landscapeUrl={landscapeUrl}
           onVictory={handleBattleVictoryWrapped}
           onClose={exitFromBattle}
         />

@@ -3,6 +3,7 @@
  * 손으로 정한 좌표 없이 개념 순서대로 뱀 모양(→ ↓ ← ↓ →)으로 놓는다. 어느 장이든 같은 규칙이라
  * 과목을 다시 만들어도 맵이 저절로 따라온다 (2026-12-09 손 데이터를 지우고 생명과학 NEW 글로 다시 만듦).
  */
+import { gameFigureKey, type GameChapterText, type GameUnitText } from '../../../../core/workflow/game';
 import type { FocusNode } from '../types';
 
 export type EdgeKind = 'causal' | 'zoom';
@@ -74,7 +75,9 @@ export interface MapBoard {
   /** 개념 블록 id — 레이아웃 · 몹 · 진행 기록(node:<id>) · 문제 묶음 공통 기준 */
   nodeId: string;
   node: FocusNode;
+  unitId: string;
   unitLabel: string;
+  unitSummary?: string[];
   orderNum: number;
   x: number;
   y: number;
@@ -98,12 +101,13 @@ export function guideKindForChapter(chapterNumber: number): GuideKind {
   return 'finch';
 }
 
-/** 구역(단원) 입구의 안내 캐릭터. 말은 그 단원의 펫쌤 브릿지 */
+/** 구역 입구의 안내 캐릭터 */
 export interface ChapterGuideNpc {
   id: string;
   regionId: string;
   guideKind: GuideKind;
   name: string;
+  avatarEmoji?: string;
   accentColor: string;
   x: number;
   y: number;
@@ -121,6 +125,7 @@ export interface WorldMob {
   name: string;
   focusLabel: string;
   avatarEmoji: string;
+  figureKey?: string;
   themeColor: string;
   encounterLine: string;
   defeatLine: string;
@@ -131,6 +136,18 @@ export interface WorldMob {
   patrolDirY: number;
   edgeId: string;
   orderIndex: number;
+}
+
+export interface WorldUnitBoss {
+  unitId: string;
+  unitLabel: string;
+  anchorNodeId: string;
+  x: number;
+  y: number;
+  motif: BiomeMotif;
+  themeColor: string;
+  figureKey?: string;
+  game: GameUnitText;
 }
 
 export interface TopDownWorld {
@@ -145,6 +162,7 @@ export interface TopDownWorld {
   edges: MapEdge[];
   boards: MapBoard[];
   mobs: WorldMob[];
+  unitBosses: WorldUnitBoss[];
   guides: ChapterGuideNpc[];
   finalPortal: {
     id: string;
@@ -161,6 +179,7 @@ export interface UnitInput {
   unitLabel: string;
   /** 펫쌤 단원 브릿지 (마크다운) — 구역 입구 안내 캐릭터가 말한다 */
   bridge?: string;
+  game?: GameUnitText;
   nodes: FocusNode[];
 }
 
@@ -191,6 +210,15 @@ const GUIDE_NAMES: Record<GuideKind, string> = {
   microbe: '원생생물 안내원',
   neuron: '뉴런 안내원',
   rbc: '혈구 안내원',
+};
+
+const GAME_GUIDES: Partial<Record<number, { name: string; avatarEmoji: string }>> = {
+  7: { name: '바다이구아나 안내원', avatarEmoji: '🦎' },
+  8: { name: '딱새 안내원', avatarEmoji: '🐦' },
+  9: { name: '올빼미 안내원', avatarEmoji: '🦉' },
+  12: { name: '올빼미 안내원', avatarEmoji: '🦉' },
+  13: { name: '적혈구 모자 안내원', avatarEmoji: '🩸' },
+  14: { name: '백혈구 안내원', avatarEmoji: '🛡️' },
 };
 
 const MOB_EMOJIS = ['👾', '🦠', '🧪', '🧬', '🪶', '🔬', '⚡', '🌿', '🦴', '🫧'];
@@ -314,6 +342,7 @@ export function buildTopDownWorld(
   chapterTitle: string,
   units: UnitInput[],
   battleNodeIds: ReadonlySet<string> = new Set(),
+  game?: GameChapterText,
 ): TopDownWorld {
   const flat = units.flatMap((unit, unitIdx) => unit.nodes.map((node) => ({ node, unit, unitIdx })));
   const count = flat.length;
@@ -336,7 +365,9 @@ export function buildTopDownWorld(
     boards.push({
       nodeId: node.id,
       node,
+      unitId: unit.unitId,
       unitLabel: unit.unitLabel,
+      unitSummary: unit.nodes.at(-1)?.id === node.id ? unit.game?.summary : undefined,
       orderNum: i + 1,
       x,
       y,
@@ -382,31 +413,51 @@ export function buildTopDownWorld(
     });
   }
 
-  // 안내 캐릭터: 단원마다 첫 게시판 왼쪽 아래 (광장 안)
+  const battleBoards = boards.filter((b) => battleNodeIds.has(b.nodeId) || b.node.game?.ox.length);
+  const battleUnits = new Set(battleBoards.map((b) => b.unitId));
+  const unitBosses: WorldUnitBoss[] = [];
   const guideKind = guideKindForChapter(chapterNumber);
+  const guide = game?.guidePicture ? GAME_GUIDES[chapterNumber] ?? { name: '탐험 안내원', avatarEmoji: '🧭' } : undefined;
   const guides: ChapterGuideNpc[] = [];
   for (const region of regions) {
-    const first = boards.find((b) => b.regionId === region.id);
-    if (!first) continue;
+    const mine = boards.filter((b) => b.regionId === region.id);
+    const first = mine[0];
+    const last = mine.at(-1);
     const unit = units[Number(region.id.slice(4))];
+    if (!first || !last || !unit) continue;
     const firstTitle = plainText(first.node.title);
     guides.push({
       id: `guide-${region.id}`,
       regionId: region.id,
       guideKind,
-      name: GUIDE_NAMES[guideKind],
+      name: guide?.name ?? GUIDE_NAMES[guideKind],
+      avatarEmoji: guide?.avatarEmoji,
       accentColor: REGION_ACCENT_BY_TONE[region.tone],
       x: first.x - 86,
       y: first.y + 44,
       regionTitle: region.title,
-      greeting: unit?.bridge ? plainText(unit.bridge) : `여기는 ‘${region.title}’ 구역이야.`,
-      pathHint: `‘${firstTitle}’ 게시판부터 읽어 봐.`,
+      greeting: unit.game?.guideQuestion || (unit.bridge ? plainText(unit.bridge) : `여기는 ‘${region.title}’ 구역이야.`),
+      pathHint: unit.game?.link || `‘${firstTitle}’ 게시판부터 읽어 봐.`,
       anchorNodeId: first.nodeId,
     });
+    if (unit.game && battleUnits.has(unit.unitId)) {
+      const firstKey = first.node.readings[0]?.block.itemKey;
+      unitBosses.push({
+        unitId: unit.unitId,
+        unitLabel: unit.unitLabel,
+        anchorNodeId: last.nodeId,
+        x: last.x + 74,
+        y: last.y + 40,
+        motif,
+        themeColor: REGION_ACCENT_BY_TONE[region.tone],
+        figureKey: firstKey ? gameFigureKey(chapterNumber, { unit: firstKey }) : undefined,
+        game: unit.game,
+      });
+    }
   }
 
-  const finalPortal = { id: FINAL_NODE_ID, x: final.x, y: final.y, chapterNumber, chapterTitle, title: `${chapterNumber}장 종합 결전` };
-  const mobs = placeMobs(boards.filter((b) => battleNodeIds.has(b.nodeId)), boards, edges, pads, guides, finalPortal);
+  const finalPortal = { id: FINAL_NODE_ID, x: final.x, y: final.y, chapterNumber, chapterTitle, title: game?.name ?? `${chapterNumber}장 종합 결전` };
+  const mobs = placeMobs(chapterNumber, battleBoards, boards, edges, pads, guides, finalPortal);
   const first = boards[0];
   return {
     chapterNumber,
@@ -420,6 +471,7 @@ export function buildTopDownWorld(
     edges,
     boards,
     mobs,
+    unitBosses,
     guides,
     finalPortal,
   };
@@ -427,6 +479,7 @@ export function buildTopDownWorld(
 
 /** 몹 하나씩: 게시판에서 나가는 길 가운데쯤. 게시판 · 안내원 · 보스 · 다른 몹과 겹치지 않고 길 위에 서게 한다 */
 function placeMobs(
+  chapterNumber: number,
   owners: MapBoard[],
   boards: MapBoard[],
   edges: MapEdge[],
@@ -461,15 +514,18 @@ function placeMobs(
     }
     spot ??= { x: b.x + 62, y: b.y + 14, dx: 1, dy: 0, edgeId: `pad-${b.nodeId}` };
     const title = plainText(b.node.title);
+    const game = b.node.game;
+    const itemKey = b.node.readings[0]?.block.itemKey;
     placed.push({
       id: `${b.nodeId}:mob`,
       nodeId: b.nodeId,
-      name: `${title} 문지기`,
+      name: game?.name ?? `${title} 문지기`,
       focusLabel: title,
-      avatarEmoji: mobEmoji(title, b.orderNum),
+      avatarEmoji: game?.emoji ?? mobEmoji(title, b.orderNum),
+      figureKey: game && itemKey ? gameFigureKey(chapterNumber, { item: itemKey }) : undefined,
       themeColor: REGION_ACCENT_BY_TONE[b.tone],
-      encounterLine: `잠깐! ‘${title}’ OX로 확인하고 지나가!`,
-      defeatLine: `‘${title}’ 확실히 알고 있네! 지나가도 좋아.`,
+      encounterLine: game?.talk.intro ?? `잠깐! ‘${title}’ OX로 확인하고 지나가!`,
+      defeatLine: game?.talk.defeat ?? `‘${title}’ 확실히 알고 있네! 지나가도 좋아.`,
       homeX: spot.x,
       homeY: spot.y,
       patrolDirX: spot.dx,

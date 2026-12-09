@@ -3,6 +3,7 @@
  * 맵은 글에서 저절로 만든다(battle/mapLayout.ts). 생명과학은 옛 과목에서 눌러도 생명과학 NEW 글로 논다 (사용자 2026-12-09).
  */
 import { buildTree, quizBlockIds, unitsInScope } from '../../../core';
+import { gameTexts, readGameChapter, readGameItem, readGameUnit, type GameChapterText } from '../../../core/workflow/game';
 import type { Id, PetVoice, Quiz, SubjectSnapshot } from '../../../types/schema';
 import { unitsWithContent } from '../notes/content';
 import type { UnitInput } from './battle/mapLayout';
@@ -20,6 +21,7 @@ export type GameChapter = {
   number: number;
   /** "7장"을 뺀 장 이름 */
   title: string;
+  game?: GameChapterText;
   units: UnitInput[];
   /** 게시판(개념 블록 id) → 그 개념을 묻는 OX. 전투는 O · X 판정이라 3지 · 5지는 아직 뺀다 */
   quizzes: Map<string, Quiz[]>;
@@ -28,34 +30,42 @@ export type GameChapter = {
 const dropped = (label: string) => /\(수업에서 뺌\)\s*$/.test(label);
 
 /** 과목 글 → 장 목록. "7장 …"처럼 번호로 시작하는 맨 위 줄만 장으로 본다. 수업에서 뺀 단원 · 개념 없는 단원은 뺀다 */
-export function gameChapters(snap: SubjectSnapshot, voice: PetVoice): GameChapter[] {
+export function gameChapters(snap: Pick<SubjectSnapshot, 'nodes' | 'blocks' | 'revisions' | 'quizzes'>, voice: PetVoice): GameChapter[] {
+  const { byNode, byConcept } = gameTexts(snap);
   const chapters: GameChapter[] = [];
   const boardOf = new Map<Id, GameChapter>();
   for (const top of buildTree(snap.nodes)) {
     const no = /^(\d+)장(\s|$)/.exec(top.label.trim())?.[1];
     if (!no) continue;
-    const units = unitsWithContent(unitsInScope([top]).filter((u) => !dropped(u.label)), snap.blocks, snap.revisions, voice)
+    const game = readGameChapter(byNode.get(top.id) ?? '') ?? undefined;
+    const units = unitsWithContent(unitsInScope([top]).filter((u) => !dropped(u.label) || byNode.has(u.id)), snap.blocks, snap.revisions, voice)
       .map((u): UnitInput => ({
         unitId: u.node.id,
         unitLabel: u.node.label,
         bridge: u.blocks.bridge?.rev.markdown,
-        nodes: u.blocks.items.map((item) => conceptNode(item, u.node.label)),
+        game: readGameUnit(byNode.get(u.node.id) ?? '') ?? undefined,
+        nodes: u.blocks.items.map((item) => ({
+          ...conceptNode(item, u.node.label),
+          game: readGameItem(byConcept.get(item.block.id) ?? '') ?? undefined,
+        })),
       }))
       .filter((u) => u.nodes.length);
     if (!units.length) continue;
-    const chapter: GameChapter = { id: top.id, number: Number(no), title: top.label.trim().replace(/^\d+장\s*/, ''), units, quizzes: new Map() };
+    const chapter: GameChapter = { id: top.id, number: Number(no), title: top.label.trim().replace(/^\d+장\s*/, ''), game, units, quizzes: new Map() };
     for (const u of units) for (const n of u.nodes) boardOf.set(n.id, chapter);
     chapters.push(chapter);
   }
-  // 문제 → 묻는 첫 항목의 게시판 (한 번만 훑는다 — 문제가 천 개가 넘는다)
+  // 게임 장에서는 문제가 묻는 항목마다, 옛 장에서는 첫 항목에 잇는다.
   const concepts = snap.blocks.filter((b) => b.kind === 'concept');
   for (const q of snap.quizzes) {
-    if (q.retired || q.format !== 'ox' || q.answerIndex === null) continue;
-    const id = quizBlockIds(q, concepts).find((b) => boardOf.has(b));
-    if (!id) continue;
-    const map = boardOf.get(id)!.quizzes;
-    const list = map.get(id);
-    if (list) list.push(q); else map.set(id, [q]);
+    if (q.retired || q.format !== 'ox' || (q.answerIndex !== 0 && q.answerIndex !== 1) || !q.question.trim()) continue;
+    const ids = [...new Set(quizBlockIds(q, concepts).filter((id) => boardOf.has(id)))];
+    ids.forEach((id, index) => {
+      const chapter = boardOf.get(id)!;
+      if (index > 0 && !chapter.game) return;
+      const list = chapter.quizzes.get(id);
+      if (list) list.push(q); else chapter.quizzes.set(id, [q]);
+    });
   }
   return chapters.sort((a, b) => a.number - b.number);
 }

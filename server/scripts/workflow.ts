@@ -3,8 +3,15 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statS
 import { basename, join, resolve } from "node:path";
 import { PDFDocument } from "pdf-lib";
 import { BUCKET, getSupabase, throwDatabaseError } from "../src/config/supabase";
+import { requireOwn } from "../src/services/access.service";
 import { runAs } from "../src/services/content.service";
-import type { AppUser } from "../src/types/auth.types";
+import { createAsset } from "../src/services/files.service";
+import { profileResponse, type AppUser } from "../src/types/auth.types";
+import type { ProfileRow } from "../src/types/database.types";
+import HttpError from "../src/utils/httpError";
+import { textField } from "../src/utils/input";
+import { requireRoom } from "../src/utils/storageQuota";
+import { sniffMatches, UPLOAD_RULES } from "../src/utils/uploadPolicy";
 import { EMPHASIS_FILE, GAME_FILE, PET_FILES, allItems, buildGamePlan, buildLectureMerge, buildMergePlan, buildPlan, chapterNodes, noteOutline, readResult, type WfConfig, type WfHeading, type WfParsed, type WfReport } from "../../src/core/workflow";
 import { fromRow, fromRows, toRow } from "../../src/data/http/rows";
 import { snapshotFromRaw } from "../../src/data/http/snapshot";
@@ -21,6 +28,7 @@ import { lecturePrefix, parseLecture } from "../../src/features/subject/make/lec
  *   npm run workflow -- pets <과목 폴더> <장> [--yes]       이미 반영한 장의 펫쌤 설명(브릿지·설명)만 세 쌤(펫쌤_<쌤>.md)으로 바꾸기 — 강조·필기·문제·풀이 기록은 그대로
  *   npm run workflow -- emphasis <과목 폴더> <장> [--yes]   이미 반영한 장의 수업 강조만 강조.md로 바꾸기 — 펫쌤 설명·필기·문제는 그대로
  *   npm run workflow -- game <과목 폴더> <장> [--yes]      🎮 게임 글(Work/<장>/게임.md, tools/workflow/게임점검.py 통과)을 이미 반영한 장에 맞추기 — 같은 자리 게임 블록은 id 유지, 필기·문제·기록은 그대로
+ *   npm run workflow -- game-figures <과목 이름> <잘린그림 폴더> [--yes]   🎮 WebP 검사 · 이미 있는 키를 빼고 과목 그림 등록
  *   npm run workflow -- lectures <과목 폴더> <장> [--yes]   🪄 수업 블록(Work/<장>/수업/<날짜>/수업_<쌤>.md, 쌤마다 · ⭐)을 사이트 🪄 반영과 같게 맞추기 (같은 블록은 id 유지)
  *   npm run workflow -- pull <과목 이름>                  Supabase에 올라간 원본(교재·강의노트·기출·기타 파일, 날짜별 전사본)을 과목/<이름>/BaseData 5칸으로 내려받기 — 이미 있는 파일은 두고
  *   npm run workflow -- no-recording <과목 폴더> <YYYY-MM-DD>  그 날짜 전 수업 중 전사본 없는 날을 달력 "녹음 없음"과 같게 표시
@@ -96,7 +104,7 @@ async function admin(): Promise<AppUser> {
   const { data, error } = await getSupabase().from("profiles").select("*").eq("user_type", "admin").eq("is_active", true);
   if (error) throwDatabaseError(error);
   if (!data || data.length !== 1) throw new Error("관리자 계정이 정확히 하나여야 해요");
-  return data[0] as unknown as AppUser;
+  return profileResponse(data[0] as ProfileRow);
 }
 
 /** mustExist = 따라 받는 과목: 없으면 만들지 않고 알리고 건너뛴다(빈 문자열) */
@@ -610,6 +618,71 @@ async function game(subjectDir: string, chapter: string, yes: boolean) {
   log(cfg.subject.name, { step: "game", chapter, ok: true, jobId: plan.job.id, ...s });
 }
 
+async function gameFigures(subjectName: string, folder: string, yes: boolean) {
+  const name = textField(subjectName, "과목 이름", true, 200);
+  const dir = resolve(ROOT, folder);
+  const contentType = "image/webp";
+  const rule = UPLOAD_RULES.image;
+  if (!rule.types[contentType]?.includes(".webp")) throw new Error("업로드 규칙에 WebP가 없어요");
+  const figures = readdirSync(dir, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && /\.webp$/i.test(entry.name))
+    .map(({ name: fileName }) => {
+      if (!/^game\d+-[a-z0-9]+(?:-[a-z0-9]+)*\.webp$/.test(fileName)) throw new Error(`게임 그림 키를 확인해 주세요: ${fileName}`);
+      const file = join(dir, fileName);
+      const size = statSync(file).size;
+      if (size > rule.maxBytes) throw new Error(`그림 용량이 한도를 넘어요: ${fileName}`);
+      if (!sniffMatches(contentType, readFileSync(file).subarray(0, 16))) throw new Error(`WebP 파일이 아니에요: ${fileName}`);
+      return { key: textField(basename(fileName, ".webp"), "그림 키", true, 200), file, size };
+    });
+  if (!figures.length) throw new Error("폴더에 게임 WebP 그림이 없어요");
+  const bytes = figures.reduce((sum, figure) => sum + figure.size, 0);
+  console.log(`${name} 게임 그림 ${figures.length}장 검사 통과 (${(bytes / 1048576).toFixed(1)}MiB)`);
+  if (!yes) { console.log("실제로 등록하려면 --yes를 붙여 다시 실행하세요."); return; }
+
+  const owner = await admin();
+  const db = getSupabase();
+  const found = await db.from("subjects").select("id").eq("owner_id", owner.id).eq("name", name).limit(2);
+  if (found.error) throwDatabaseError(found.error);
+  if (found.data?.length !== 1) throw new Error(`관리자 소유의 "${name}" 과목이 정확히 하나여야 해요`);
+  const subject = await requireOwn(owner, String(found.data[0]!.id));
+
+  const existing = new Set<string>();
+  for (let index = 0; index < figures.length; index += 100) {
+    const keys = figures.slice(index, index + 100).map((figure) => figure.key);
+    const have = await db.from("assets").select("key").eq("subject_id", subject.id).in("key", keys);
+    if (have.error) throwDatabaseError(have.error);
+    for (const asset of have.data ?? []) existing.add(String(asset.key));
+  }
+  const pending = figures.filter((figure) => !existing.has(figure.key));
+  if (pending.length) await requireRoom(subject, pending.reduce((sum, figure) => sum + figure.size, 0));
+
+  const storage = db.storage.from(BUCKET);
+  let uploaded = 0;
+  for (const { key, file } of pending) {
+    const id = crypto.randomUUID();
+    const path = `${subject.id}/${id}`;
+    const bytes = readFileSync(file);
+    try {
+      const result = await storage.upload(path, bytes, { contentType, upsert: false });
+      if (result.error) throw new Error("Storage에 파일을 올리지 못했어요");
+      // 사이트의 그림 등록과 같이 verifyUploaded로 검사한 뒤 행을 넣는다.
+      await createAsset(subject.id, { id, key }, owner);
+    } catch (error) {
+      if (error instanceof HttpError && error.statusCode === 409) continue;
+      // 등록 응답이 끊겼을 수 있으므로 행의 부재를 확인한 뒤에만 파일을 치운다.
+      const row = await db.from("assets").select("id").eq("id", id).maybeSingle();
+      if (!row.error && !row.data) {
+        const removed = await storage.remove([path]);
+        if (removed.error) console.error(`${key}: 실패한 업로드의 파일을 치우지 못했어요`);
+      }
+      throw new Error(`${key}: ${error instanceof Error ? error.message : "그림 등록 실패"}`);
+    }
+    uploaded++;
+    console.log(`  그림 ${key} 등록`);
+  }
+  console.log(`${name}: 그림 ${uploaded}장 등록 · 기존 키 ${figures.length - uploaded}장 건너뜀`);
+}
+
 async function main() {
   const [cmd, subjectDir, chapter, ...rest] = process.argv.slice(2);
   if (cmd === "pull" && subjectDir) return pull(subjectDir);
@@ -617,8 +690,12 @@ async function main() {
   const yes = rest.includes("--yes");
   const words = rest.filter((w) => w !== "--yes");
   const note = words[0] === "--note" ? words.slice(1).join(" ") : "";
+  if (cmd === "game-figures") {
+    if (!subjectDir || !chapter || words.length) throw new Error("사용법: npm run workflow -- game-figures <과목 이름> <잘린그림 폴더> [--yes]");
+    return gameFigures(subjectDir, chapter, yes);
+  }
   if (!cmd || !subjectDir || !chapter || !["check", "apply", "register", "pets", "emphasis", "lectures", "game"].includes(cmd))
-    throw new Error("사용법: npm run workflow -- check|apply|register|pets|emphasis|lectures|game <과목 폴더> <장> [--note \"고친 점\"] [--yes] · pull <과목 이름>");
+    throw new Error("사용법: npm run workflow -- check|apply|register|pets|emphasis|lectures|game <과목 폴더> <장> [--note \"고친 점\"] [--yes] · game-figures <과목 이름> <잘린그림 폴더> [--yes] · pull <과목 이름>");
   if (cmd === "pets" || cmd === "emphasis") return replaceNotes(subjectDir, chapter, yes, cmd);
   if (cmd === "lectures") return lectures(subjectDir, chapter, yes);
   if (cmd === "game") return game(subjectDir, chapter, yes);

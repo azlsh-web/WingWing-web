@@ -1,9 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { bioNewSubject, BIO_NEW_CHAPTERS } from '../../../../data/mock/bioFixture';
 import type { SubjectSnapshot } from '../../../../types/schema';
 import { gameChapters } from '../game';
 import { IRIS_CLOSE_MS, IRIS_HOLD_MS, IRIS_OPEN_MS, IRIS_READY_TIMEOUT_MS } from '../useIrisTransition';
-import { quizToOxQuestion, resolveChapterBossBattle, resolveMobBattle } from './adapter';
+import { quizToOxQuestion, resolveChapterBossBattle, resolveMobBattle, resolveUnitBossBattle } from './adapter';
 import { getLearningTarget } from './learning';
 import {
   clampMapZoom,
@@ -15,7 +15,7 @@ import {
   zoomCameraAroundPoint,
 } from './mapCamera';
 import { buildTopDownWorld, FINAL_NODE_ID, findWalkPath, isWalkable, plainText } from './mapLayout';
-import { getRecentQuestionIds, pickRotatedRound, resetQuestionHistory } from './questionPicker';
+import { getRecentQuestionIds, pickRotatedRound, recordAskedQuestionIds, resetQuestionHistory } from './questionPicker';
 import { loadLastPlayedChapter, loadPlayerPosition, saveLastPlayedChapter, savePlayerPosition } from './storage';
 import { LANE_ZONES, MAX_POS_X, MIN_POS_X, laneCenter, posToZone } from './oxLanes';
 import { SEGMENT_HP, SOFT_HIT_DAMAGE, advanceAfterFeedback, buildVictoryReviewItems, createInitialBattleState, segmentHps, submitOxAnswer } from './useBattleEngine';
@@ -33,7 +33,7 @@ const snap = {
 const CHAPTERS = gameChapters(snap, 'ttak');
 const WORLDS = CHAPTERS.map((chapter) => ({
   chapter,
-  world: buildTopDownWorld(chapter.number, chapter.title, chapter.units, new Set(chapter.quizzes.keys())),
+  world: buildTopDownWorld(chapter.number, chapter.title, chapter.units, new Set(chapter.quizzes.keys()), chapter.game),
 }));
 
 describe('생명과학 NEW 글 → 탐험 맵 자동 생성', () => {
@@ -52,22 +52,31 @@ describe('생명과학 NEW 글 → 탐험 맵 자동 생성', () => {
     }
   });
 
-  it.each(WORLDS.map((w) => [w.chapter.number, w] as const))('%i장: 안내원은 그 단원의 펫쌤 브릿지를 말한다', (_, { chapter, world }) => {
+  it.each(WORLDS.map((w) => [w.chapter.number, w] as const))('%i장: 안내원은 단원 질문을 건네고 단원 끝에 1쪽 정리와 소보스가 있다', (_, { chapter, world }) => {
     for (const guide of world.guides) {
       const unit = chapter.units[Number(guide.regionId.slice(4))]!;
-      expect(unit.bridge, unit.unitLabel).toBeTruthy();
-      expect(guide.greeting).toBe(plainText(unit.bridge!));
+      expect(unit.game, unit.unitLabel).toBeTruthy();
+      expect(guide.greeting).toBe(unit.game?.guideQuestion);
+      expect(guide.pathHint).toBe(unit.game?.link);
+      const end = world.boards.find((b) => b.nodeId === unit.nodes.at(-1)?.id);
+      expect(end?.unitSummary).toEqual(unit.game?.summary);
+      const boss = world.unitBosses.find((b) => b.unitId === unit.unitId);
+      expect(boss?.game.name).toBe(unit.game?.name);
+      expect(boss?.anchorNodeId).toBe(end?.nodeId);
     }
   });
 
   it.each(WORLDS.map((w) => [w.chapter.number, w] as const))('%i장: OX가 있는 개념마다 몹 하나, 몹은 그 개념의 OX만 낸다', (_, { chapter, world }) => {
-    expect(world.mobs.map((m) => m.nodeId).sort()).toEqual([...chapter.quizzes.keys()].sort());
+    const expected = world.boards.filter((b) => chapter.quizzes.has(b.nodeId) || b.node.game?.ox.length);
+    expect(world.mobs.map((m) => m.nodeId).sort()).toEqual(expected.map((b) => b.nodeId).sort());
     for (const mob of world.mobs) {
       const board = world.boards.find((b) => b.nodeId === mob.nodeId)!;
-      const quizzes = chapter.quizzes.get(board.nodeId)!;
+      const quizzes = chapter.quizzes.get(board.nodeId) ?? [];
       expect(quizzes.every((q) => q.format === 'ox' && q.blockIds?.includes(board.nodeId))).toBe(true);
-      const cfg = resolveMobBattle(mob, board, quizzes)!;
-      expect(cfg.questions).toHaveLength(quizzes.length);
+      const cfg = resolveMobBattle(mob, board, quizzes, true)!;
+      expect(cfg.questions).toHaveLength(quizzes.length + (board.node.game?.ox.length ?? 0));
+      expect(cfg.questions.every((q) => q.nodeId === board.nodeId)).toBe(true);
+      expect(cfg.questions.filter((q) => q.studyQuiz).map((q) => q.studyQuiz?.id)).toEqual(quizzes.map((q) => q.id));
       expect(cfg.nodeBattleKey).toBe(`node:${board.nodeId}`);
     }
   });
@@ -80,17 +89,72 @@ describe('생명과학 NEW 글 → 탐험 맵 자동 생성', () => {
       expect(m.edgeId.startsWith('edge-'), m.id).toBe(true);
     }
     for (const g of world.guides) expect(isWalkable(world, g.x, g.y), g.id).toBe(true);
+    for (const boss of world.unitBosses) expect(isWalkable(world, boss.x, boss.y + 10), boss.unitId).toBe(true);
     expect(isWalkable(world, world.finalPortal.x, world.finalPortal.y + 68)).toBe(true);
     const path = findWalkPath(world, world.spawnX, world.spawnY, world.finalPortal.x, world.finalPortal.y + 68);
     expect(path.at(-1)).toEqual([world.finalPortal.x, world.finalPortal.y + 68]);
   });
 
-  it.each(WORLDS.map((w) => [w.chapter.number, w] as const))('%i장: 장 보스는 시험 제외가 아닌 개념의 OX를 한 번씩 모두 낸다', (_, { chapter, world }) => {
-    const cfg = resolveChapterBossBattle(chapter.number, chapter.title, world.boards, chapter.quizzes)!;
-    const expected = new Set(world.boards.filter((b) => !b.node.out).flatMap((b) => (chapter.quizzes.get(b.nodeId) ?? []).map((q) => q.id)));
+  it.each(WORLDS.map((w) => [w.chapter.number, w] as const))('%i장: 장 보스는 온 장의 문제를 모아 개념별로 한 문제씩 낸다', (_, { chapter, world }) => {
+    const cfg = resolveChapterBossBattle(chapter.number, chapter.title, world.boards, chapter.quizzes, chapter.game, true)!;
     expect(cfg.battleKey).toBe(`chapter:${chapter.number}`);
-    expect(cfg.questions.map((q) => q.id).sort()).toEqual([...expected].sort());
-    expect(expected.size).toBeGreaterThan(0);
+    expect(cfg.loot).toEqual(chapter.game?.loot);
+    expect(cfg.nextChapter).toEqual(chapter.game?.next);
+    expect(cfg.questions.filter((q) => q.studyQuiz).map((q) => q.id).sort()).toEqual([...new Set([...chapter.quizzes.values()].flat().map((q) => q.id))].sort());
+    expect(cfg.questions.filter((q) => !q.studyQuiz)).toHaveLength(world.boards.reduce((sum, b) => sum + (b.node.game?.ox.length ?? 0), 0));
+    const asked = createInitialBattleState(cfg, { rng: () => 0.25 }).queue.map((item) => item.question.nodeId);
+    expect(asked.sort()).toEqual([...new Set(cfg.questions.map((q) => q.nodeId))].sort());
+  });
+
+  it('7장 첫 몹은 문제집 1개와 게임 4개를 섞고 재도전 첫 문제가 달라진다', () => {
+    const { chapter, world } = WORLDS[0]!;
+    const board = world.boards.find((b) => b.node.readings[0]?.block.itemKey === 'a01')!;
+    const mob = world.mobs.find((m) => m.nodeId === board.nodeId)!;
+    const config = resolveMobBattle(mob, board, chapter.quizzes.get(board.nodeId) ?? [], true)!;
+    expect(config.bossName).toBe('계단서열 석상');
+    expect(config.figureKey).toBe('game7-a01');
+    expect(config.questions).toHaveLength(5);
+    expect(config.questions.filter((q) => q.studyQuiz)).toHaveLength(1);
+    expect(config.questions[0]?.bossTalk.hintOnCenter).toBe(board.node.game?.talk.hint);
+    expect(config.questions[0]?.bossTalk.tauntOnWrong).toBe(board.node.game?.talk.wrong);
+    expect(config.questions[0]?.bossTalk.panicOnHit).toBe(board.node.game?.talk.hit);
+    expect(config.introLine).toBe(board.node.game?.talk.intro);
+    expect(config.defeatLine).toBe(board.node.game?.talk.defeat);
+
+    resetQuestionHistory(config.battleKey);
+    const first = createInitialBattleState(config, { rng: () => 0.4 });
+    recordAskedQuestionIds(config.battleKey, first.roundQuestionIds, config.questions.length, false);
+    const replay = createInitialBattleState(config, { rng: () => 0.4 });
+    expect(first.roundQuestionIds).toHaveLength(3);
+    expect(replay.roundQuestionIds[0]).not.toBe(first.roundQuestionIds[0]);
+    expect(replay.roundQuestionIds.some((id) => !first.roundQuestionIds.includes(id))).toBe(true);
+    resetQuestionHistory(config.battleKey);
+  });
+
+  it('소보스는 자기 단원 개념의 OX만 쓰고 전리품을 준다', () => {
+    const { chapter, world } = WORLDS[0]!;
+    const boss = world.unitBosses[0]!;
+    const config = resolveUnitBossBattle(boss, world.boards, chapter.quizzes, true)!;
+    const ids = world.boards.filter((board) => board.unitId === boss.unitId).map((board) => board.nodeId);
+    expect(boss.figureKey).toBe('game7-u-a01');
+    expect(config.loot?.name).toBe('지층의 열쇠');
+    expect(config.unitSummary).toEqual(boss.game.summary);
+    expect([...new Set(config.questions.map((q) => q.nodeId))]).toEqual(ids);
+    expect(config.questions.some((q) => q.studyQuiz)).toBe(true);
+    expect(config.questions.some((q) => !q.studyQuiz)).toBe(true);
+    expect(config.roundSize).toBe(ids.length);
+  });
+
+  it('게임 글이 없으면 펫쌤 브릿지와 문제집 OX 전투가 그대로 동작한다', () => {
+    const [chapter] = gameChapters({ ...snap, blocks: snap.blocks.filter((b) => b.kind !== 'game') }, 'ttak');
+    const world = buildTopDownWorld(chapter!.number, chapter!.title, chapter!.units, new Set(chapter!.quizzes.keys()));
+    expect(world.unitBosses).toHaveLength(0);
+    expect(world.guides[0]?.greeting).toBe(plainText(chapter!.units[0]!.bridge!));
+    const board = world.boards[0]!;
+    const mob = world.mobs.find((m) => m.nodeId === board.nodeId)!;
+    const config = resolveMobBattle(mob, board, chapter!.quizzes.get(board.nodeId) ?? [])!;
+    expect(config.questions.every((q) => !q.studyQuiz && !q.id.startsWith('game:'))).toBe(true);
+    expect(config.roundSize).toBe(config.questions.length);
   });
 
   it('OX 문제는 선지 0 = O, 해설은 정답 선지의 풀이', () => {
@@ -101,9 +165,9 @@ describe('생명과학 NEW 글 → 탐험 맵 자동 생성', () => {
     expect(quizToOxQuestion(bio.quizzes.find((x) => x.format !== 'ox')!, 'n')).toBeNull();
   });
 
-  it('읽기와 이해 확인을 마쳐야 다음 게시판을 추천하고, 다 하면 장 보스', () => {
-    const { world, chapter } = WORLDS[0]!;
-    const practice = (id: string) => chapter.quizzes.has(id);
+  it('단원 게시판과 몹을 마치면 소보스를 추천하고, 다 깨면 장 보스를 추천한다', () => {
+    const { world } = WORLDS[0]!;
+    const practice = (id: string) => world.mobs.some((mob) => mob.nodeId === id);
     const [first, second] = world.boards.filter((board) => !board.node.out);
     const studied = new Set<string>();
     const cleared = new Set<string>();
@@ -114,7 +178,12 @@ describe('생명과학 NEW 글 → 탐험 맵 자동 생성', () => {
     cleared.add(`node:${first!.nodeId}`);
     expect(main()).toEqual({ nodeId: second!.nodeId, mode: 'read' });
     const ids = world.boards.filter((board) => !board.node.out).map((board) => board.nodeId);
-    expect(getLearningTarget(world, new Set(ids), new Set(ids.map((id) => `node:${id}`)), practice)).toEqual({ nodeId: FINAL_NODE_ID, mode: 'boss' });
+    const allStudied = new Set(ids);
+    const allCleared = new Set(ids.map((id) => `node:${id}`));
+    const firstBoss = world.unitBosses[0]!;
+    expect(getLearningTarget(world, allStudied, allCleared, practice)).toEqual({ nodeId: firstBoss.anchorNodeId, mode: 'unit-boss' });
+    for (const boss of world.unitBosses) allCleared.add(`unit:${boss.unitId}`);
+    expect(getLearningTarget(world, allStudied, allCleared, practice)).toEqual({ nodeId: FINAL_NODE_ID, mode: 'boss' });
   });
 });
 
@@ -146,6 +215,20 @@ describe('questionPicker 순환·셔플 출제 & useBattleEngine 상태 머신',
     // 각 라운드가 O와 X를 모두 포함해 정답 예측을 막는다
     expect(r1.some((q) => q.answer === true) && r1.some((q) => q.answer === false)).toBe(true);
     expect(r2.some((q) => q.answer === true) && r2.some((q) => q.answer === false)).toBe(true);
+  });
+
+  it('게임 OX 출제 이력은 전투를 여는 동안만 기억한다', () => {
+    const key = 'test:game-history';
+    const setItem = vi.fn();
+    vi.stubGlobal('window', { localStorage: { getItem: () => null, setItem } });
+    try {
+      recordAskedQuestionIds(key, ['game:node:0'], 5, false);
+      expect(getRecentQuestionIds(key)).toEqual(['game:node:0']);
+      expect(setItem).not.toHaveBeenCalled();
+    } finally {
+      resetQuestionHistory(key);
+      vi.unstubAllGlobals();
+    }
   });
 
   const sampleConfig: BattleSessionConfig = {

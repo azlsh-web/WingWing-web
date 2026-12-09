@@ -87,6 +87,7 @@ export interface WorldMapBackdropProps {
   activeEdgeIds?: ReadonlySet<string>;
   completedEdgeIds?: ReadonlySet<string>;
   playerPos?: { x: number; y: number };
+  hasLandscape?: boolean;
 }
 
 /** 전 챕터 통일된 유기적 게임 길·광장·배경 SVG (시각 위계 및 플레이어 랜턴 조명 포함) */
@@ -98,6 +99,7 @@ export function WorldMapBackdrop({
   activeEdgeIds,
   completedEdgeIds,
   playerPos,
+  hasLandscape,
 }: WorldMapBackdropProps) {
   const accent = CHAPTER_ACCENT[world.chapterNumber] ?? CHAPTER_ACCENT[7]!;
   const w = world.width;
@@ -203,7 +205,7 @@ export function WorldMapBackdrop({
       </defs>
 
       {/* 1. 차분한 딥 슬레이트 대지 */}
-      <rect x={0} y={0} width={w} height={h} fill={`url(#world-sky-${world.chapterNumber})`} />
+      <rect x={0} y={0} width={w} height={h} fill={`url(#world-sky-${world.chapterNumber})`} opacity={hasLandscape ? 0.28 : 1} />
 
       {/* 2. 구역별 극도로 절제된 분위기 빛 */}
       {world.regions.map((reg) => (
@@ -433,10 +435,12 @@ export function WorldMapBackdrop({
 export function EncounterBackdrop({
   chapterNumber,
   mood = 'study',
+  imageUrl,
 }: {
   chapterNumber: number;
   motif?: BiomeMotif;
   mood?: 'study' | 'battle';
+  imageUrl?: string;
 }) {
   const accent = CHAPTER_ACCENT[chapterNumber] ?? CHAPTER_ACCENT[7]!;
   const uid = `enc-${chapterNumber}-${mood}`;
@@ -475,6 +479,7 @@ export function EncounterBackdrop({
           <circle cx="1040" cy="140" r="1.5" />
         </g>
       </svg>
+      {imageUrl && <img key={imageUrl} className="scene-backdrop-image" src={imageUrl} alt="" decoding="async" onError={(event) => { event.currentTarget.hidden = true; }} />}
     </div>
   );
 }

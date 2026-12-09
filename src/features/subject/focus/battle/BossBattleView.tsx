@@ -9,11 +9,13 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties
 import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, Lightbulb, RotateCcw, Shield, Trophy, Zap } from 'lucide-react';
 import { AmoebaSprite } from './AmoebaSprite';
 import { playHintSfx, playHitSfx, playVictorySfx, playWrongSfx } from './battleSfx';
+import { GameAvatar } from './GameAvatar';
 import type { BiomeMotif } from './mapLayout';
 import { EncounterBackdrop } from './SceneBackdrop';
 import { LANE_ZONES, MAX_POS_X, MIN_POS_X, laneCenter, laneIndexAt, posToZone } from './oxLanes';
 import type { BattleSessionConfig, ConfidenceZone } from './types';
 import { SEGMENT_HP, buildVictoryReviewItems, getOxDamage, segmentHps, useBattleEngine } from './useBattleEngine';
+import { useBattleAttempts } from './useBattleAttempts';
 import './BossBattle.css';
 
 const GROUND_SPEED = 58;
@@ -31,12 +33,16 @@ export function BossBattleView({
   config,
   chapterNumber: requestedChapter,
   motif,
+  portraitUrl,
+  landscapeUrl,
   onVictory,
   onClose,
 }: {
   config: BattleSessionConfig;
   chapterNumber?: number;
   motif?: BiomeMotif;
+  portraitUrl?: string;
+  landscapeUrl?: string;
   onVictory: (battleKey: string, maxCombo: number) => void;
   onClose: () => void;
 }) {
@@ -50,6 +56,7 @@ export function BossBattleView({
   const currentItem = state.queue[0];
   const currentQ = currentItem?.question;
   const feedback = state.stage === 'feedback' ? state.feedback : null;
+  const resetAttempts = useBattleAttempts(feedback);
   const roundKey = `${state.stage}:${currentQ?.id ?? ''}:${state.totalAttempts}`;
   const [posState, setPosState] = useState({ roundKey, x: 50 });
   // 해설 단계에서는 고른 레인 위에 아메바를 그대로 세워 둔다
@@ -254,6 +261,7 @@ export function BossBattleView({
 
   const handleRestart = () => {
     setShowAllReview(false);
+    resetAttempts();
     restart();
   };
 
@@ -317,7 +325,7 @@ export function BossBattleView({
 
   return (
     <div className="fb-backdrop" role="dialog" aria-modal="true" aria-label={`${config.title} OX 대결`}>
-      <EncounterBackdrop chapterNumber={chapterNumber} motif={motif} mood="battle" />
+      <EncounterBackdrop chapterNumber={chapterNumber} motif={motif} mood="battle" imageUrl={landscapeUrl} />
 
       <div className="fb-scene-shell">
         <header className="fb-hud">
@@ -356,6 +364,25 @@ export function BossBattleView({
                     </div>
                     <h3 className="fb-victory-line">{config.defeatLine}</h3>
                   </div>
+
+                  {config.loot && <section className="fb-game-reward" aria-label="전리품">
+                    <span className="fb-reward-icon" aria-hidden>{config.loot.emoji}</span>
+                    <div>
+                      <p className="fb-reward-rarity">{config.loot.rarity} 전리품</p>
+                      <h4>{config.loot.name}</h4>
+                      <p>{config.loot.summary}</p>
+                    </div>
+                  </section>}
+
+                  {!!config.unitSummary?.length && <section className="fb-game-wrapup">
+                    <h4>1쪽 정리</h4>
+                    <ul>{config.unitSummary.map((point, index) => <li key={index}>{point}</li>)}</ul>
+                  </section>}
+
+                  {config.nextChapter && <section className="fb-game-wrapup">
+                    <h4>다음 장으로</h4>
+                    <p>{config.nextChapter}</p>
+                  </section>}
 
                   {reviewItems.length > 0 && (
                     <div className="fb-victory-review">
@@ -423,6 +450,7 @@ export function BossBattleView({
                 {/* 보스 말풍선 + 보스 무대 */}
                 <div className="fb-boss-stage">
                   <div className={`fb-boss-bubble${bubbleToneClass}`} aria-live="polite">
+                    {config.usesGameText && state.totalAttempts === 0 && <p className="fb-boss-greeting">{config.introLine}</p>}
                     {state.stage === 'question' && currentQ && (
                       <p className="fb-bubble-text">{currentQ.prompt}</p>
                     )}
@@ -510,7 +538,7 @@ export function BossBattleView({
                       style={{ '--boss-accent': config.themeColor } as CSSProperties}
                     >
                       <div className="fb-boss-aura" aria-hidden />
-                      <span className="fb-boss-emoji" aria-hidden>{config.avatarEmoji}</span>
+                      <GameAvatar url={portraitUrl} fallback={config.avatarEmoji} className="fb-boss-emoji" />
 
                       {/* 적중 VFX: 크리티컬·칸 파괴 = 충격파 링 + 크로스 슬래시 + 15방향 불꽃, 그냥 정답 = 민트 링 + 짧은 불꽃 */}
                       {isBossHit && (
@@ -691,6 +719,7 @@ export function BossBattleView({
 
                       <div className="fb-explain-main">
                         <div className="fb-explain-copy">
+                          {!isDodge && config.usesGameText && <p className="fb-explain-talk">{feedback.bossLine}</p>}
                           <p className="fb-explain-body">
                             {isDodge ? feedback.bossLine : feedback.question.explanation}
                           </p>

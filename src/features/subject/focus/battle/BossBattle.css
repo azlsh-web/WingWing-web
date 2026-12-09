@@ -13,6 +13,38 @@
   height: 100%;
   display: block;
 }
+.scene-backdrop-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.25;
+}
+
+.fb-boss-greeting {
+  margin: 0;
+  color: var(--chitak-text);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.fb-game-reward,
+.fb-game-wrapup {
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--chitak-bg);
+  color: var(--chitak-text);
+}
+.fb-game-reward { display: flex; align-items: flex-start; gap: var(--space-3); }
+.fb-game-reward h4,
+.fb-game-wrapup h4 { margin: 0; font-size: var(--text-lg); }
+.fb-game-reward p,
+.fb-game-wrapup p { margin: var(--space-1) 0 0; font-size: var(--text-sm); }
+.fb-game-wrapup ul { margin: var(--space-2) 0 0; padding-inline-start: var(--space-5); font-size: var(--text-sm); }
+.fb-game-wrapup li + li { margin-top: var(--space-2); }
+.fb-reward-icon { font-size: var(--text-xl); }
+.fb-game-reward .fb-reward-rarity { margin: 0; color: var(--chitak-bolt); font-size: var(--text-xs); }
 
 /* ── 뽈롱뽈롱 움직이는 아메바 스프라이트 ── */
 .amoeba-wrap {
@@ -1161,6 +1193,7 @@
   min-width: 0;
   gap: var(--space-2);
 }
+.fb-explain-talk { margin: 0; color: var(--chitak-bolt); font-size: var(--text-sm); font-weight: 700; }
 .fb-explain-main {
   flex: 1;
   min-width: 0;
