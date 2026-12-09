@@ -25,6 +25,7 @@ import { getBgm, setBgm, setSoundSet } from './sound/audio';
 import { FocusRailButton, Rail } from './Rail';
 import { IrisCurtain } from './focus/IrisCurtain';
 import { useIrisTransition } from './focus/useIrisTransition';
+import { hasGame } from './focus/game';
 import { SubjectHome } from './SubjectHome';
 import { Cello } from './cello/Cello';
 import { loadCelloColor, saveCelloColor, type CelloColor } from './cello/celloFilm';
@@ -103,10 +104,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   // 글씨 크기: 기기마다 (폰은 크게, 노트북은 보통처럼)
   const [textScale, setTextScale] = useState(loadTextScale);
   const pickScale = (v: number) => { saveTextScale(v); setTextScale(v); };
-  // 집중모드: 개념 · 문제집과 따로 — 켜면 내용 칸 전체를 덮고, 끄면 보던 화면 그대로 (사용자 2026-12-03)
+  // 🎮 탐험 맵: 개념 · 문제집과 따로 — 켜면 화면 전체를 덮고, 끄면 보던 화면 그대로 (사용자 2026-12-03)
   const [focus, setFocus] = useState(false);
-  const [focusUnitId, setFocusUnitId] = useState<Id | null>(null);
-  const [focusCmd, setFocusCmd] = useState<{ id: Id | null; nonce: number }>({ id: null, nonce: 0 });
   const { phase: gameIris, origin: gameIrisOrigin, runTransition: runGameIris } = useIrisTransition();
   const focusReadyResolveRef = useRef<(() => void) | null>(null);
   const handleFocusReady = useCallback(() => {
@@ -303,15 +302,16 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const viewingWorkbook = !!notes && !workbookReview;
   const locationUnitId = viewingWorkbook ? workbookUnitId : activeUnitId;
   const presenceUnit = snap?.nodes.find((n) => n.id === locationUnitId)?.label;
-  const presenceView = focus ? '집중모드' : viewingWorkbook ? '문제집' : '개념';
+  const presenceView = focus ? '탐험 맵' : viewingWorkbook ? '문제집' : '개념';
   useEffect(() => {
     if (snap) port.reportPresence({ subjectId: snap.subject.id, subjectName: snap.subject.name, nodeLabel: presenceUnit, view: presenceView });
   }, [port, snap, presenceUnit, presenceView]);
 
   const snapReady = !!snap && tree.length > 0;
-  // 과목 본문이 뜬 뒤 유휴 시간에 집중모드 청크를 조용히 미리 받아 두어 아이리스 대기 시간을 최소화한다
+  // 과목 본문이 뜬 뒤 유휴 시간에 탐험 맵 청크를 조용히 미리 받아 두어 아이리스 대기 시간을 최소화한다
+  const gameHere = !!snap && hasGame(snap.subject.name);
   useEffect(() => {
-    if (!snapReady) return;
+    if (!snapReady || !gameHere) return;
     const win = window as Window & {
       requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
       cancelIdleCallback?: (id: number) => void;
@@ -322,13 +322,13 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     }
     const id = window.setTimeout(() => { void preloadFocusMode(); }, 1200);
     return () => window.clearTimeout(id);
-  }, [snapReady]);
+  }, [snapReady, gameHere]);
 
   // 고치기·🪄는 이 과목 주인만 — 남이 공개한 과목은 관리자도 읽기만 (서버도 404)
   const canEdit = editMode && (!userId || snap?.subject.ownerId === userId);
   const celloOn = cello && !focus && !split && (!notes || conceptOn);
   const blankUnits = celloOn ? scopeUnitIds : undefined;
-  const subjectView = useMemo(() => ({ revised: true, canEdit, showNotes, setShowNotes: pickNotes, voice, showSources, blankUnits, readOnly: false, mine }),
+  const subjectView = useMemo(() => ({ canEdit, showNotes, setShowNotes: pickNotes, voice, showSources, blankUnits, readOnly: false, mine }),
     [canEdit, showNotes, pickNotes, voice, showSources, blankUnits, mine]);
 
   if (isError) return <div className="subject-msg">과목을 불러오지 못했어요. <Button size="small" onClick={() => void refetch()}>다시 시도</Button></div>;
@@ -340,6 +340,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const voicesHere = new Set(snap.blocks.map((b) => b.note?.voice).filter(isPetVoice));
   const activeUnit = readUnits.find(({ node }) => node.id === activeUnitId)?.node ?? readUnits[0]?.node;
   const viewChapterId = activeUnit ? ancestorsOf(snap.nodes, activeUnit.id)[0]?.id ?? activeUnit.id : null;
+  // 🎮를 처음 누르면 지금 읽던 장의 맵부터 ("7장 …")
+  const viewChapterNumber = Number(/^(\d+)장/.exec(snap.nodes.find((n) => n.id === viewChapterId)?.label.trim() ?? '')?.[1]) || null;
   const nodeIds = new Set<Id>();
   const addScopeNodes = (nodes: TreeNode[]) => nodes.forEach((node) => { nodeIds.add(node.id); addScopeNodes(node.children); });
   addScopeNodes(scopeTree);
@@ -350,7 +352,6 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   // 목차: 문제집을 보는 중이면 문제집 안에서, 아니면 개념에서 그 자리로 옮긴다.
   function jump(id: Id | null) {
     if (phone || viewingWorkbook) closePanel('toc');
-    if (focus) { closePanel('toc'); setFocusCmd((previous) => ({ id, nonce: previous.nonce + 1 })); return; }
     // 양옆이면 두 칸 다 그 단원으로 (사용자 2026-12-02)
     if (dual && side.kind === 'none') {
       jumpWorkbook(id);
@@ -511,7 +512,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
       },
     );
   };
-  const focusButton = (
+  const focusButton = gameHere && (
     <span
       style={{ display: 'contents' }}
       onPointerEnter={() => { void preloadFocusMode(); }}
@@ -566,7 +567,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     trailing={phone ? <>{viewButtons}{focusButton}{penButton}</> : settingsButton} />;
 
   const toc = tocShown && (
-    <aside className={`col col-1 col-scroll toc-open${focus ? ' over-focus' : ''}`}>
+    <aside className="col col-1 col-scroll toc-open">
       <Toc
         title={snap.subject.name}
         subjectId={snap.subject.id}
@@ -574,7 +575,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
         mastery={mastery}
         selectedId={null}
         openIds={NO_IDS}
-        viewingId={focus && focusUnitId ? focusUnitId : notesList && !twoUp ? workbookUnitId : activeUnit?.id ?? null}
+        viewingId={notesList && !twoUp ? workbookUnitId : activeUnit?.id ?? null}
         onSelect={jump}
         workbookScope={workbookScope ?? undefined}
         onWorkbookScope={changeWorkbookScope}
@@ -643,13 +644,10 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
           const ResolvedFocusMode = focusModeModule?.default ?? LazyFocusMode;
           return (
             <Suspense fallback={<FocusSkeleton />}>
-              <ResolvedFocusMode snap={snap} tree={scopeTree} units={readUnits} urls={urls} activeUnitId={locationUnitId ?? activeUnit?.id ?? null} command={focusCmd} celloColor={celloColor}
-                tocOpen={tocShown} onToc={() => setPanel(tocShown ? null : 'toc')} onPlace={setFocusUnitId} onExit={exitFocus} onReady={handleFocusReady} />
+              <ResolvedFocusMode snap={snap} voice={voice} chapterHint={viewChapterNumber} onExit={exitFocus} onReady={handleFocusReady} />
             </Suspense>
           );
         })()}
-        {/* 집중모드 목차는 마인드맵 위를 덮는다. 바깥을 누르면 닫힌다 */}
-        {focus && tocShown && <div className="fm-toc-backdrop" aria-hidden />}
         {/* 폰 펜 말풍선: 펜 버튼 바로 위, 꼬리가 펜 버튼을 가리킨다 */}
         {penBubble && <div className="phone-pen-pop" ref={setPenHost} />}
         {/* 칸마다 자기 오른쪽 아래에 자기 도구: 개념 = 듣기 · 셀로판지, 문제집 = 필터 (사용자 2026-12-02) */}

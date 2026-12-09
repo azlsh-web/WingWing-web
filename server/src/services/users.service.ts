@@ -46,13 +46,7 @@ export function prefsField(value: unknown): UserPrefs {
   const input = objectBody(value);
   const out: UserPrefs = {};
   for (const [k, v] of Object.entries(input)) {
-    if (k === "explanationEditions") {
-      const editions = Object.entries(objectBody(v));
-      if (editions.length !== 1) throw new HttpError(400, "한 번에 한 과목의 업데이트를 선택해 주세요.");
-      const [subjectId, version] = editions[0]!;
-      if (version !== 1) throw new HttpError(400, "알 수 없는 설명 판입니다.");
-      out.explanationEditions = { [uuid(subjectId, "과목 ID")]: version };
-    } else if (k === "voice") {
+    if (k === "voice") {
       if (v !== "ttak" && v !== "dajeong" && v !== "yaya") throw new HttpError(400, "voice는 ttak·dajeong·yaya 중 하나여야 합니다.");
       out.voice = v;
     } else if (k === "showNotes" || k === "showSources") {
@@ -82,16 +76,12 @@ export async function updateProfile(id: string, body: unknown) {
   }
   if (input.prefs !== undefined) {
     const patch = prefsField(input.prefs);
-    // 두 기기가 서로 다른 과목을 선택하거나 동시에 다른 설정을 저장해도 앞선 선택을 보존한다.
+    // 두 기기가 동시에 다른 설정을 저장해도 앞선 저장을 보존한다.
     for (let attempt = 0; attempt < 4; attempt++) {
       const cur = await getSupabase().from("profiles").select("prefs, updated_at").eq("id", id).single();
       if (cur.error) throwDatabaseError(cur.error);
       const row = cur.data as Pick<ProfileRow, "prefs" | "updated_at">;
       update.prefs = { ...row.prefs, ...patch };
-      if (patch.explanationEditions) {
-        update.prefs.explanationEditions = { ...row.prefs?.explanationEditions, ...patch.explanationEditions };
-        if (Object.keys(update.prefs.explanationEditions).length > 200) throw new HttpError(400, "과목은 200개까지 선택할 수 있어요.");
-      }
       const saved = await getSupabase().from("profiles").update(update).eq("id", id).eq("updated_at", row.updated_at).select("*").maybeSingle();
       if (saved.error) throwDatabaseError(saved.error);
       if (saved.data) return profileResponse(saved.data as ProfileRow);

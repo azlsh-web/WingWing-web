@@ -12,18 +12,8 @@
 }
 .board-reading h2 { font-size: clamp(1.35rem, 3vw, 1.85rem); line-height: 1.35; margin: var(--space-1) 0 var(--space-3); }
 .board-reading h3 { font-size: 1rem; margin: 0 0 var(--space-2); }
-.board-reading .board-location, .board-diagram figcaption { color: var(--color-text-muted); font-size: var(--text-sm); margin: 0; }
-.board-reading .board-lead { margin: 0; }
-/* 세 새의 모습을 한 줄에서 비교하므로 좁은 화면에서도 사진에는 본문 폭을 다 쓴다. */
-.board-reading[data-node="7-early-evidence"] .board-item:first-of-type .ui-fig { width: 100% !important; }
-.board-diagram { padding: var(--space-4); margin: var(--space-5) 0; background: var(--color-surface-2); border-radius: var(--radius); text-align: center; }
-.board-diagram .fm-diagram { width: min(100%, 25rem); margin: 0 auto var(--space-2); }
-.board-diagram .fm-shapes { display: block; width: 100%; height: auto; }
-.board-item, .board-related { border-top: 1px solid var(--color-border); margin-top: var(--space-6); padding-top: var(--space-4); }
-.board-note, .board-check { border-inline-start: 3px solid var(--color-select); padding-inline-start: var(--space-4); margin-top: var(--space-4); }
-.board-note h3, .board-related h3 { color: var(--color-text-muted); font-size: var(--text-sm); }
-.board-check { border-color: var(--color-warn); }
-.board-related p { margin: var(--space-1) 0; }
-.board-related button { background: none; border: 0; padding: var(--space-1); color: var(--color-select); text-decoration: underline; font: inherit; cursor: pointer; }
+.board-reading .board-location { color: var(--color-text-muted); font-size: var(--text-sm); margin: 0; }
+.board-item { border-top: 1px solid var(--color-border); margin-top: var(--space-6); padding-top: var(--space-4); }
+.board-note { border-inline-start: 3px solid var(--color-select); padding-inline-start: var(--space-4); margin-top: var(--space-4); }
+.board-note h3 { color: var(--color-text-muted); font-size: var(--text-sm); }
 .board-finish { display: flex; justify-content: center; padding: var(--space-5); }
-.board-reading .fm-table-wrap { overflow-x: auto; }

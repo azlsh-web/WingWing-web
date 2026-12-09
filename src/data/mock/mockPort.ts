@@ -122,11 +122,13 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
     const first = fresh();
     // 로컬에서 생명과학 집중모드를 보는 길: npx vite --mode bio. 배포 빌드에서는 이 줄이 통째로 빠진다
     if (import.meta.env.MODE === 'bio' && first.subjects[0]) {
-      const { bioSubject } = await import('./bioFixture');
+      const { bioSubject, bioNewSubject } = await import('./bioFixture');
       const subject = { ...first.subjects[0], id: '00000000-0000-4000-8000-100000000002', name: '생명과학' };
-      const bio = bioSubject(subject.id);
-      first.subjects.unshift(subject);
-      first.nodes.push(...bio.nodes); first.blocks.push(...bio.blocks); first.revisions.push(...bio.revisions); first.quizzes.push(...bio.quizzes);
+      const fresh = { ...first.subjects[0], id: '00000000-0000-4000-8000-100000000003', name: '생명과학 NEW' };
+      for (const [s, bio] of [[fresh, bioNewSubject(fresh.id)], [subject, bioSubject(subject.id)]] as const) {
+        first.subjects.unshift(s);
+        first.nodes.push(...bio.nodes); first.blocks.push(...bio.blocks); first.revisions.push(...bio.revisions); first.quizzes.push(...bio.quizzes);
+      }
     }
     return first;
   }));

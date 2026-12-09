@@ -22,10 +22,10 @@ export function SubjectSkeleton() {
   );
 }
 
-/** 집중모드를 처음 켤 때 — 가지와 개념 노드 모양. 집중모드 CSS가 오기 전이라 과목 틀만 빌린다 */
+/** 🎮 탐험 맵을 처음 켤 때(코드를 받는 동안) — 맵 CSS가 오기 전이라 과목 틀만 빌린다. 보통은 아이리스에 가려 있다 */
 export function FocusSkeleton() {
   return (
-    <Loading what="집중모드" className="col col-2 ui-skel-stack">
+    <Loading what="탐험 맵" className="col col-2 ui-skel-stack">
       <Skel h={34} w="22%" />
       {[4, 5, 3].map((n, i) => <SkelLines key={i} n={n} h={18} />)}
     </Loading>

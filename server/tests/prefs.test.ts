@@ -5,12 +5,10 @@ import type { ProfileRow, UserPrefs } from "../src/types/database.types";
 
 describe("보기 설정(prefs)", () => {
   const row: ProfileRow = { id: "student", email: "student@example.com", name: "학생", nickname: "학생", avatar: "", provider: "google", user_type: "user", is_active: true, created_at: "", updated_at: "1" };
-  it("다른 관리자의 화면도 과목마다 선택을 기다린다", () => {
-    expect(profileResponse({ ...row, user_type: "admin" }).prefs.explanationPreview).toBe(false);
+  it("저장된 설정을 그대로 돌려준다 (옛 설명 미리보기 표시는 없다)", () => {
+    expect(profileResponse({ ...row, prefs: { theme: "paper" } }).prefs).toEqual({ theme: "paper" });
   });
-  it("다른 기기에서 먼저 저장하면 새 설정을 다시 읽어 두 과목 선택을 보존한다", async () => {
-    const a = "11111111-2222-3333-4444-555555555555";
-    const b = "22222222-2222-3333-4444-555555555555";
+  it("다른 기기에서 먼저 저장하면 새 설정을 다시 읽어 두 저장을 보존한다", async () => {
     const current = { ...row, prefs: { theme: "paper" } as UserPrefs };
     const select = () => ({ eq: () => ({ single: async () => ({ data: { ...current } }) }) });
     const update = (patch: { prefs: UserPrefs }) => {
@@ -22,7 +20,7 @@ describe("보기 설정(prefs)", () => {
           expect(where.id).toBe(row.id);
           if (where.updated_at === "1") {
             current.updated_at = "2";
-            current.prefs = { ...current.prefs, explanationEditions: { [b]: 1 } };
+            current.prefs = { ...current.prefs, voice: "yaya" };
             return { data: null };
           }
           expect(where.updated_at).toBe("2");
@@ -33,18 +31,12 @@ describe("보기 설정(prefs)", () => {
     };
     const mock = jest.spyOn(database, "getSupabase").mockReturnValue({ from: () => ({ select, update }) } as unknown as ReturnType<typeof database.getSupabase>);
     try {
-      const saved = await updateProfile(row.id, { prefs: { explanationEditions: { [a]: 1 } } });
-      expect(saved.prefs).toMatchObject({ theme: "paper", explanationEditions: { [a]: 1, [b]: 1 }, explanationPreview: false });
+      const saved = await updateProfile(row.id, { prefs: { showNotes: true } });
+      expect(saved.prefs).toEqual({ theme: "paper", voice: "yaya", showNotes: true });
     } finally { mock.mockRestore(); }
   });
-  it("설명 업데이트는 한번에 본인이 고른 한 과목의 지원 버전만 저장한다", () => {
-    const id = "11111111-2222-3333-4444-555555555555";
-    const other = "22222222-2222-3333-4444-555555555555";
-    const choice = { explanationEditions: { [id]: 1 } };
-    expect(prefsField(choice)).toEqual(choice);
-    for (const editions of [{}, { [id]: 0 }, { [id]: 2 }, { bad: 1 }, { [id]: 1, [other]: 1 }]) {
-      expect(() => prefsField({ explanationEditions: editions })).toThrow();
-    }
+  it("없앤 설명 판 선택(explanationEditions)은 더 받지 않는다", () => {
+    expect(() => prefsField({ explanationEditions: { "11111111-2222-3333-4444-555555555555": 1 } })).toThrow();
     expect(() => prefsField({ explanationPreview: true })).toThrow();
   });
   it("아는 키·값만 통과한다", () => {

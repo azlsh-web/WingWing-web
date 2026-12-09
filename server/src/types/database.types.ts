@@ -21,7 +21,7 @@ export const THEMES = ["dark", "light", "paper", "spring", "summer", "autumn", "
 export const WORKBOOK_FORMATS = ["ox", "mc3", "mc5"] as const;
 export const WORKBOOK_RESULTS = ["unsolved", "o", "peek", "wrong", "bookmarked"] as const;
 export type WorkbookPickPref = { books: string[]; formats: (typeof WORKBOOK_FORMATS)[number][]; results: (typeof WORKBOOK_RESULTS)[number][] };
-export type UserPrefs = { explanationEditions?: Record<string, number>; voice?: "ttak" | "dajeong" | "yaya"; showNotes?: boolean; showSources?: boolean; theme?: (typeof THEMES)[number]; workbook?: Record<string, WorkbookPickPref> };
+export type UserPrefs = { voice?: "ttak" | "dajeong" | "yaya"; showNotes?: boolean; showSources?: boolean; theme?: (typeof THEMES)[number]; workbook?: Record<string, WorkbookPickPref> };
 export type AccessRequestRow = {
   id: number;
   requester_id: string;

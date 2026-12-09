@@ -1,11 +1,13 @@
-/** 검사 · 로컬 확인용: 과목/생명과학/Work의 뼈대 · 문제 원고를 사이트 데이터 모양으로. `npx vite --mode bio`와 테스트에서만 읽는다 */
+/** 검사 · 로컬 확인용: 과목 폴더의 Work 원고를 사이트 데이터 모양으로. `npx vite --mode bio`와 테스트에서만 읽는다 */
 import { buildTree, quizHash } from '../../core';
-import { parseQuizzes, parseSkeleton, type WfHeading } from '../../core/workflow';
-import type { BlockRevision, ContentBlock, Quiz, TreeNodeRow } from '../../types/schema';
+import { PET_FILES, buildPlan, parseQuizzes, parseSkeleton, readResult, type WfHeading } from '../../core/workflow';
+import { PET_VOICES, type BlockRevision, type ContentBlock, type Quiz, type TreeNodeRow } from '../../types/schema';
 
 const skeletons = import.meta.glob<string>('/과목/생명과학/Work/*장/뼈대.md', { query: '?raw', import: 'default', eager: true });
 const drafts = import.meta.glob<string>('/과목/생명과학/Work/*장/문제*.md', { query: '?raw', import: 'default', eager: true });
+const newFiles = import.meta.glob<string>('/과목/생명과학 NEW/Work/*장/*.md', { query: '?raw', import: 'default', eager: true });
 
+/** 옛 생명과학: 뼈대 · 문제 초안만 (펫쌤 설명 없음) */
 export function bioFixture(chapter: number, subjectId = 's') {
   const nodes: TreeNodeRow[] = [], blocks: ContentBlock[] = [], quizzes: Quiz[] = [];
   const revisions: Record<string, BlockRevision> = {};
@@ -33,7 +35,7 @@ export function bioFixture(chapter: number, subjectId = 's') {
   return { nodes, tree: buildTree(nodes), blocks, revisions, quizzes };
 }
 
-/** 전용 데이터가 있는 다섯 장을 담은 과목. id는 목 데이터 형식(UUID)이 아니어도 된다 */
+/** 전용 데이터가 있던 다섯 장을 담은 옛 과목. id는 목 데이터 형식(UUID)이 아니어도 된다 */
 export function bioSubject(subjectId: string) {
   const all = [7, 8, 9, 12, 13].map((c) => bioFixture(c, subjectId));
   return {
@@ -42,4 +44,31 @@ export function bioSubject(subjectId: string) {
     revisions: all.flatMap((b) => Object.values(b.revisions)),
     quizzes: all.flatMap((b) => b.quizzes),
   };
+}
+
+export const BIO_NEW_CHAPTERS = [7, 8, 9, 12, 13, 14] as const;
+
+/**
+ * 생명과학 NEW: 사이트 반영과 같은 길(readResult → buildPlan)로 만든다 — 항목 키(▸)와 쌤마다 브릿지 · 설명이 실제와 같다.
+ * 자료 쪽 출처는 목 데이터에 자료가 없어 뺀다
+ */
+export function bioNewSubject(subjectId: string) {
+  let n = 0;
+  const newId = () => `bnew-${++n}`;
+  const out = { nodes: [] as TreeNodeRow[], blocks: [] as ContentBlock[], revisions: [] as BlockRevision[], quizzes: [] as Quiz[] };
+  let after: string | null = null;
+  for (const ch of BIO_NEW_CHAPTERS) {
+    const dir = `/과목/생명과학 NEW/Work/${ch}장/`;
+    const skeleton = newFiles[`${dir}뼈대.md`];
+    if (!skeleton) continue;
+    const pets = Object.fromEntries(PET_VOICES.map((v) => [v, newFiles[dir + PET_FILES[v]] ?? '']));
+    const { parsed } = readResult({ skeleton, pets, quizzes: newFiles[`${dir}문제.md`] ?? '' }, { materials: {}, figures: [], lectureDates: [] });
+    const plan = buildPlan(parsed, { subjectId, materialIds: {}, afterPosition: after, requestId: `bio-new-${ch}`, now: '2026-12-09T00:00:00.000Z', newId });
+    out.nodes.push(...plan.nodes.map((node) => ({ ...node, sources: undefined })));
+    out.blocks.push(...plan.blocks);
+    out.revisions.push(...plan.revisions.map((rev) => ({ ...rev, sources: undefined })));
+    out.quizzes.push(...plan.quizzes);
+    after = plan.nodes.find((x) => x.parentId === null)?.position ?? after;
+  }
+  return out;
 }

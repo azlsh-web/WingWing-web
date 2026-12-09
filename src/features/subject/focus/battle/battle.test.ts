@@ -1,18 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { chapterNode, type ChapterData } from '../chapter';
-import { stepCount } from '../build';
+import { bioNewSubject, BIO_NEW_CHAPTERS } from '../../../../data/mock/bioFixture';
+import type { SubjectSnapshot } from '../../../../types/schema';
+import { gameChapters } from '../game';
 import { IRIS_CLOSE_MS, IRIS_HOLD_MS, IRIS_OPEN_MS, IRIS_READY_TIMEOUT_MS } from '../useIrisTransition';
-import { ch7 } from '../data/ch7';
-import { ch8 } from '../data/ch8';
-import { ch9 } from '../data/ch9';
-import { ch12 } from '../data/ch12';
-import { ch13 } from '../data/ch13';
-import { canonicalNodeId, countDistinctConcepts, resolveChapterBossBattle, resolveMobBattle, resolveNodeBattle } from './adapter';
-import { CHAPTER_BATTLE_PACKS } from './data';
-import { CHAPTER_LESSONS } from './data/chapterLearning';
-import { NODE_MAP_VISUALS } from './data/nodeProps';
-import { REGION_CHECKS } from './data/regionChecks';
-import { getLearningTarget, getNodeStudy } from './learning';
+import { quizToOxQuestion, resolveChapterBossBattle, resolveMobBattle } from './adapter';
+import { getLearningTarget } from './learning';
 import {
   clampMapZoom,
   computeMapZoomBounds,
@@ -22,372 +14,108 @@ import {
   wheelDeltaToZoomFactor,
   zoomCameraAroundPoint,
 } from './mapCamera';
-import {
-  buildTopDownWorld,
-  FINAL_NODE_ID,
-  findWalkPath,
-  getNodeNeighbors,
-  guideKindForChapter,
-  isWalkable,
-  type UnitInput,
-} from './mapLayout';
+import { buildTopDownWorld, FINAL_NODE_ID, findWalkPath, isWalkable, plainText } from './mapLayout';
 import { getRecentQuestionIds, pickRotatedRound, resetQuestionHistory } from './questionPicker';
-import {
-  clearPlayerPositions,
-  loadLastPlayedChapter,
-  loadPlayerPosition,
-  saveLastPlayedChapter,
-  savePlayerPosition,
-} from './storage';
-import { buildDetailedStepExplanation, buildMobReminder, buildSignSummary, getConceptStepMetas } from './studyHelpers';
+import { loadLastPlayedChapter, loadPlayerPosition, saveLastPlayedChapter, savePlayerPosition } from './storage';
 import { LANE_ZONES, MAX_POS_X, MIN_POS_X, laneCenter, posToZone } from './oxLanes';
 import { SEGMENT_HP, SOFT_HIT_DAMAGE, advanceAfterFeedback, buildVictoryReviewItems, createInitialBattleState, segmentHps, submitOxAnswer } from './useBattleEngine';
 import type { BattleQuestion, BattleSessionConfig } from './types';
 
-const ALL_CHAPTERS: { num: number; data: ChapterData; expectedNodes: number; expectedConcepts: number }[] = [
-  { num: 7, data: ch7, expectedNodes: 21, expectedConcepts: 55 },
-  { num: 8, data: ch8, expectedNodes: 20, expectedConcepts: 42 },
-  { num: 9, data: ch9, expectedNodes: 36, expectedConcepts: 106 },
-  { num: 12, data: ch12, expectedNodes: 21, expectedConcepts: 64 },
-  { num: 13, data: ch13, expectedNodes: 16, expectedConcepts: 31 },
-];
+/** 생명과학 NEW 원고(과목/생명과학 NEW/Work)를 사이트 반영과 같은 길로 만든 과목 */
+const bio = bioNewSubject('bio-new');
+const snap = {
+  subject: { id: 'bio-new', name: '생명과학 NEW' },
+  nodes: bio.nodes,
+  blocks: bio.blocks,
+  revisions: Object.fromEntries(bio.revisions.map((r) => [r.blockId, r])),
+  quizzes: bio.quizzes,
+} as unknown as SubjectSnapshot;
+const CHAPTERS = gameChapters(snap, 'ttak');
+const WORLDS = CHAPTERS.map((chapter) => ({
+  chapter,
+  world: buildTopDownWorld(chapter.number, chapter.title, chapter.units, new Set(chapter.quizzes.keys())),
+}));
 
-const BANNED_COPY_PATTERN =
-  /크크|으악|크아악|꿀꿀|삐약|부글부글|빠바박|낚였|최상위 보스|소보스|강공격|약공격|\\mathrm|\\sim|\\text|\$/;
+describe('생명과학 NEW 글 → 탐험 맵 자동 생성', () => {
+  it('7 · 8 · 9 · 12 · 13 · 14장이 모두 맵이 된다', () => {
+    expect(CHAPTERS.map((c) => c.number)).toEqual([...BIO_NEW_CHAPTERS]);
+  });
 
-/** 존댓말 종결어미 탐지 (대사는 반말, 개념 설명은 ~하다 체 통일 검증용) */
-const POLITE_ENDING_PATTERN =
-  /(해요|세요|예요|이에요|아요|어요|죠|습니다|합니다|입니다|습니까|까요|네요|래요|볼게요|가요|봐요|돼요|있어요|없어요|했어요|됐어요|봤어요|줘요|나요)[.!?…'"”’)\s]*$/;
-
-/** 개념 설명(~하다 체) 종결 검증: 평서형 '~다'로 마무리되어야 함 */
-const HADA_ENDING_PATTERN = /다[.!?'"”’)\s]*$/;
-
-function chapterToUnitInputs(data: ChapterData): UnitInput[] {
-  return data.sections.flatMap((s) =>
-    s.units.map((u) => ({
-      unitId: u.id,
-      unitLabel: u.title,
-      nodes: u.nodes.map((n) => ({ ...chapterNode(n, [], !!u.omittedInClass), id: `${u.id}:${n.id}` })),
-    })),
-  );
-}
-
-describe('탐험 맵의 순차 학습과 개념 연결', () => {
-  it.each(ALL_CHAPTERS)('$num장의 게시판·구역·전리품·힌트가 실제 개념에 연결된다', ({ num, data, expectedNodes }) => {
-    const world = buildTopDownWorld(num, data.title, chapterToUnitInputs(data));
-    const lesson = CHAPTER_LESSONS[num]!;
-    const pack = CHAPTER_BATTLE_PACKS[String(num)]!;
-    expect(world.boards).toHaveLength(expectedNodes);
-    expect(getNodeStudy(world, lesson.caseNodeId)?.why).toBeTruthy();
-    expect(Object.keys(lesson.regions).sort()).toEqual(world.regions.map((region) => region.id).sort());
-
+  it.each(WORLDS.map((w) => [w.chapter.number, w] as const))('%i장: 수업에서 뺀 단원 말고는 모든 개념이 게시판 하나씩, 단원마다 구역 · 안내원 하나', (_, { chapter, world }) => {
+    const concepts = bio.blocks.filter((b) => b.kind === 'concept' && chapter.units.some((u) => u.unitId === b.nodeId));
+    expect(world.boards.map((b) => b.nodeId).sort()).toEqual(concepts.map((b) => b.id).sort());
+    expect(world.regions).toHaveLength(chapter.units.length);
+    expect(world.guides).toHaveLength(chapter.units.length);
     for (const board of world.boards) {
-      const study = getNodeStudy(world, board.nodeId);
-      expect(study?.why, board.nodeId).toBeTruthy();
-      expect(study?.region, board.regionId).toBe(lesson.regions[board.regionId]);
-      expect(pack.nodeBosses[board.nodeId]?.loot.id).toBeTruthy();
-    }
-
-    for (const [regionId, region] of Object.entries(lesson.regions)) {
-      const anchor = region.stages.at(-1)!;
-      const check = REGION_CHECKS[anchor.nodeId];
-      expect(region.stages.length).toBeGreaterThan(1);
-      for (const stage of region.stages) {
-        expect(world.boards.find((board) => board.nodeId === stage.nodeId)?.regionId, stage.nodeId).toBe(regionId);
-      }
-      expect(check?.nodeIds).toContain(anchor.nodeId);
-      expect(check?.hint).toBeTruthy();
-      for (const id of check?.nodeIds ?? []) expect(getNodeStudy(world, id)?.why, id).toBeTruthy();
-    }
-
-    for (const check of lesson.checks) {
-      expect(check.options[check.answer]).toBeTruthy();
-      expect(check.nodeIds.length).toBeGreaterThan(1);
-      for (const id of check.nodeIds) expect(getNodeStudy(world, id)?.why, id).toBeTruthy();
+      expect(board.node.title.trim(), board.nodeId).not.toBe('');
+      expect(board.node.readings[0]?.block.id).toBe(board.nodeId);
     }
   });
 
-  it('읽기와 이해 확인을 마쳐야 다음 게시판을 추천하고, 길목 격파는 독립적으로 기록한다', () => {
-    const world = buildTopDownWorld(7, ch7.title, chapterToUnitInputs(ch7));
+  it.each(WORLDS.map((w) => [w.chapter.number, w] as const))('%i장: 안내원은 그 단원의 펫쌤 브릿지를 말한다', (_, { chapter, world }) => {
+    for (const guide of world.guides) {
+      const unit = chapter.units[Number(guide.regionId.slice(4))]!;
+      expect(unit.bridge, unit.unitLabel).toBeTruthy();
+      expect(guide.greeting).toBe(plainText(unit.bridge!));
+    }
+  });
+
+  it.each(WORLDS.map((w) => [w.chapter.number, w] as const))('%i장: OX가 있는 개념마다 몹 하나, 몹은 그 개념의 OX만 낸다', (_, { chapter, world }) => {
+    expect(world.mobs.map((m) => m.nodeId).sort()).toEqual([...chapter.quizzes.keys()].sort());
+    for (const mob of world.mobs) {
+      const board = world.boards.find((b) => b.nodeId === mob.nodeId)!;
+      const quizzes = chapter.quizzes.get(board.nodeId)!;
+      expect(quizzes.every((q) => q.format === 'ox' && q.blockIds?.includes(board.nodeId))).toBe(true);
+      const cfg = resolveMobBattle(mob, board, quizzes)!;
+      expect(cfg.questions).toHaveLength(quizzes.length);
+      expect(cfg.nodeBattleKey).toBe(`node:${board.nodeId}`);
+    }
+  });
+
+  it.each(WORLDS.map((w) => [w.chapter.number, w] as const))('%i장: 게시판 · 몹 · 안내원 · 보스가 모두 길 위에 있고, 출발점에서 보스까지 걸어갈 수 있다', (_, { world }) => {
+    expect(isWalkable(world, world.spawnX, world.spawnY)).toBe(true);
+    for (const b of world.boards) expect(isWalkable(world, b.x + 8, b.y + 62), b.nodeId).toBe(true);
+    for (const m of world.mobs) {
+      expect(isWalkable(world, m.homeX, m.homeY), m.id).toBe(true);
+      expect(m.edgeId.startsWith('edge-'), m.id).toBe(true);
+    }
+    for (const g of world.guides) expect(isWalkable(world, g.x, g.y), g.id).toBe(true);
+    expect(isWalkable(world, world.finalPortal.x, world.finalPortal.y + 68)).toBe(true);
+    const path = findWalkPath(world, world.spawnX, world.spawnY, world.finalPortal.x, world.finalPortal.y + 68);
+    expect(path.at(-1)).toEqual([world.finalPortal.x, world.finalPortal.y + 68]);
+  });
+
+  it.each(WORLDS.map((w) => [w.chapter.number, w] as const))('%i장: 장 보스는 시험 제외가 아닌 개념의 OX를 한 번씩 모두 낸다', (_, { chapter, world }) => {
+    const cfg = resolveChapterBossBattle(chapter.number, chapter.title, world.boards, chapter.quizzes)!;
+    const expected = new Set(world.boards.filter((b) => !b.node.out).flatMap((b) => (chapter.quizzes.get(b.nodeId) ?? []).map((q) => q.id)));
+    expect(cfg.battleKey).toBe(`chapter:${chapter.number}`);
+    expect(cfg.questions.map((q) => q.id).sort()).toEqual([...expected].sort());
+    expect(expected.size).toBeGreaterThan(0);
+  });
+
+  it('OX 문제는 선지 0 = O, 해설은 정답 선지의 풀이', () => {
+    const q = bio.quizzes.find((x) => x.format === 'ox')!;
+    const battle = quizToOxQuestion(q, 'n')!;
+    expect(battle.answer).toBe(q.answerIndex === 0);
+    expect(battle.explanation).toBe(plainText(q.choices[q.answerIndex!]!.explanation));
+    expect(quizToOxQuestion(bio.quizzes.find((x) => x.format !== 'ox')!, 'n')).toBeNull();
+  });
+
+  it('읽기와 이해 확인을 마쳐야 다음 게시판을 추천하고, 다 하면 장 보스', () => {
+    const { world, chapter } = WORLDS[0]!;
+    const practice = (id: string) => chapter.quizzes.has(id);
     const [first, second] = world.boards.filter((board) => !board.node.out);
     const studied = new Set<string>();
-    const cleared = new Set([`mob:${first!.nodeId}:0`]);
-    const main = () => getLearningTarget(world, studied, cleared, () => true);
+    const cleared = new Set<string>();
+    const main = () => getLearningTarget(world, studied, cleared, practice);
     expect(main()).toEqual({ nodeId: first!.nodeId, mode: 'read' });
     studied.add(first!.nodeId);
-    expect(main()).toEqual({ nodeId: first!.nodeId, mode: 'practice' });
+    expect(main()).toEqual({ nodeId: first!.nodeId, mode: practice(first!.nodeId) ? 'practice' : 'read' });
     cleared.add(`node:${first!.nodeId}`);
     expect(main()).toEqual({ nodeId: second!.nodeId, mode: 'read' });
     const ids = world.boards.filter((board) => !board.node.out).map((board) => board.nodeId);
-    expect(getLearningTarget(world, new Set(ids), new Set(ids.map((id) => `node:${id}`)), () => true))
-      .toEqual({ nodeId: FINAL_NODE_ID, mode: 'boss' });
+    expect(getLearningTarget(world, new Set(ids), new Set(ids.map((id) => `node:${id}`)), practice)).toEqual({ nodeId: FINAL_NODE_ID, mode: 'boss' });
   });
-});
-
-describe('전 챕터(7·8·9·12·13장) 다문항 OX 풀 · 길목 복수 몹 · 말투 통일 무결성', () => {
-  for (const { num, data, expectedNodes, expectedConcepts } of ALL_CHAPTERS) {
-    it(`${num}장(${data.title})의 모든 ${expectedNodes}개 노드와 ${expectedConcepts}개 세부 개념이 다문항(O/X 각 2+)·길목 몹·말투 규칙을 충족한다`, () => {
-      const pack = CHAPTER_BATTLE_PACKS[String(num)];
-      expect(pack, `CHAPTER_BATTLE_PACKS[${num}] missing`).toBeDefined();
-      const nodes = data.sections.flatMap((s) =>
-        s.units.flatMap((u) => u.nodes.map((n) => ({ raw: n, built: chapterNode(n, [], !!u.omittedInClass) }))),
-      );
-      expect(nodes.length).toBe(expectedNodes);
-
-      const seenLootIds = new Set<string>();
-      const seenQuestionIds = new Set<string>();
-      const seenMobIds = new Set<string>();
-      const coveredConceptKeys = new Set<string>();
-      let totalExpectedKeys = 0;
-      let totalMobs = 0;
-
-      for (const { raw: node, built } of nodes) {
-        const nodeId = node.id;
-        const boss = pack!.nodeBosses[nodeId];
-        const qs = pack!.nodeQuestions[nodeId];
-        expect(boss, `missing boss for ${nodeId}`).toBeDefined();
-        expect(boss!.name.length).toBeGreaterThan(0);
-        expect(boss!.loot.name.length).toBeGreaterThan(0);
-        expect(boss!.loot.summary.length).toBeGreaterThan(8);
-
-        // 대사는 반말(존댓말 금지), 전리품 설명은 요약체 금지 + ~하다 체
-        expect(POLITE_ENDING_PATTERN.test(boss!.introLine), `polite introLine in ${nodeId}: ${boss!.introLine}`).toBe(false);
-        expect(POLITE_ENDING_PATTERN.test(boss!.defeatLine), `polite defeatLine in ${nodeId}: ${boss!.defeatLine}`).toBe(false);
-        expect(POLITE_ENDING_PATTERN.test(boss!.loot.summary), `polite loot.summary in ${nodeId}: ${boss!.loot.summary}`).toBe(false);
-        expect(HADA_ENDING_PATTERN.test(boss!.loot.summary.trim()), `loot.summary must end in ~다 in ${nodeId}: ${boss!.loot.summary}`).toBe(true);
-        expect(boss!.loot.summary.includes(' = '), `telegraphic summary '=' in ${nodeId}: ${boss!.loot.summary}`).toBe(false);
-
-        expect(BANNED_COPY_PATTERN.test(`${boss!.name} ${boss!.subtitle} ${boss!.introLine} ${boss!.defeatLine} ${boss!.loot.summary}`)).toBe(false);
-        expect(seenLootIds.has(boss!.loot.id), `duplicate loot id ${boss!.loot.id}`).toBe(false);
-        seenLootIds.add(boss!.loot.id);
-
-        // 단계별 개념 설명(stepNotes): 개념 스텝 수와 일치하며 모두 ~하다 체
-        const expectedSteps = stepCount(built);
-        expect(boss!.stepNotes?.length, `stepNotes length mismatch for ${nodeId}`).toBe(expectedSteps);
-        for (const [sIdx, note] of (boss!.stepNotes ?? []).entries()) {
-          expect(note.trim().length, `empty stepNote ${nodeId}[${sIdx}]`).toBeGreaterThan(8);
-          expect(POLITE_ENDING_PATTERN.test(note), `polite stepNote ${nodeId}[${sIdx}]: ${note}`).toBe(false);
-          expect(HADA_ENDING_PATTERN.test(note.trim()), `stepNote must end in ~다 ${nodeId}[${sIdx}]: ${note}`).toBe(true);
-          expect(BANNED_COPY_PATTERN.test(note), `banned copy in stepNote ${nodeId}[${sIdx}]`).toBe(false);
-        }
-
-        // 개념별 길목 몹 정의: 고유 ID + 반말 대사 + 세부 개념 커버
-        expect(boss!.mobs?.length, `missing mobs for ${nodeId}`).toBeGreaterThanOrEqual(1);
-        totalMobs += boss!.mobs!.length;
-        for (const m of boss!.mobs!) {
-          expect(seenMobIds.has(m.id), `duplicate mob id ${m.id}`).toBe(false);
-          seenMobIds.add(m.id);
-          expect(m.name.trim().length).toBeGreaterThan(0);
-          expect(m.focusLabel.trim().length).toBeGreaterThan(0);
-          expect(POLITE_ENDING_PATTERN.test(m.encounterLine), `polite encounterLine in ${m.id}: ${m.encounterLine}`).toBe(false);
-          expect(POLITE_ENDING_PATTERN.test(m.defeatLine), `polite mob defeatLine in ${m.id}: ${m.defeatLine}`).toBe(false);
-          expect(BANNED_COPY_PATTERN.test(`${m.name} ${m.focusLabel} ${m.encounterLine} ${m.defeatLine}`)).toBe(false);
-        }
-
-        expect(NODE_MAP_VISUALS[nodeId], `missing map visual for ${nodeId}`).toBeDefined();
-
-        // 모든 세부 개념(conceptKey)마다 최소 4문항 (O 최소 2개 + X 최소 2개)
-        expect(qs?.length, `missing OX for ${nodeId}`).toBeGreaterThanOrEqual(4);
-        const byConcept = new Map<string, BattleQuestion[]>();
-        for (const q of qs!) {
-          if (q.conceptKey) {
-            const arr = byConcept.get(q.conceptKey) ?? [];
-            arr.push(q);
-            byConcept.set(q.conceptKey, arr);
-          }
-        }
-        for (const ck of node.conceptKeys) {
-          totalExpectedKeys += 1;
-          const cqs = byConcept.get(ck) ?? [];
-          expect(cqs.length, `need >= 4 OX for ${nodeId}:${ck} (got ${cqs.length})`).toBeGreaterThanOrEqual(4);
-          const tCount = cqs.filter((q) => q.answer === true).length;
-          const fCount = cqs.filter((q) => q.answer === false).length;
-          expect(tCount, `need >= 2 TRUE OX for ${nodeId}:${ck} (got ${tCount})`).toBeGreaterThanOrEqual(2);
-          expect(fCount, `need >= 2 FALSE OX for ${nodeId}:${ck} (got ${fCount})`).toBeGreaterThanOrEqual(2);
-          coveredConceptKeys.add(`${nodeId}:${ck}`);
-        }
-
-        for (const q of qs!) {
-          expect(q.attackType).toBe('normal');
-          expect(q.prompt.trim().length).toBeGreaterThan(5);
-          expect(q.explanation.trim().length).toBeGreaterThan(5);
-          expect(POLITE_ENDING_PATTERN.test(q.explanation), `polite explanation in ${q.id}: ${q.explanation}`).toBe(false);
-          expect(HADA_ENDING_PATTERN.test(q.explanation.trim()), `explanation must end in ~다 in ${q.id}: ${q.explanation}`).toBe(true);
-          expect(q.bossTalk.tauntOnWrong.trim().length).toBeGreaterThan(2);
-          expect(q.bossTalk.hintOnCenter.trim().length).toBeGreaterThan(2);
-          expect(q.bossTalk.panicOnHit.trim().length).toBeGreaterThan(1);
-          expect(POLITE_ENDING_PATTERN.test(q.bossTalk.tauntOnWrong), `polite taunt in ${q.id}: ${q.bossTalk.tauntOnWrong}`).toBe(false);
-          expect(POLITE_ENDING_PATTERN.test(q.bossTalk.hintOnCenter), `polite hint in ${q.id}: ${q.bossTalk.hintOnCenter}`).toBe(false);
-          expect(POLITE_ENDING_PATTERN.test(q.bossTalk.panicOnHit), `polite panic in ${q.id}: ${q.bossTalk.panicOnHit}`).toBe(false);
-          const allText = `${q.prompt} ${q.explanation} ${q.bossTalk.tauntOnWrong} ${q.bossTalk.hintOnCenter} ${q.bossTalk.panicOnHit}`;
-          expect(BANNED_COPY_PATTERN.test(allText), `banned copy/LaTeX in ${q.id}`).toBe(false);
-          expect(seenQuestionIds.has(q.id), `duplicate question id ${q.id}`).toBe(false);
-          seenQuestionIds.add(q.id);
-        }
-      }
-
-      // 챕터 전체 몹 수는 개념 수보다 훨씬 많아야 함 (개념당 1마리 강제 배제)
-      expect(totalMobs).toBeGreaterThan(expectedNodes);
-      expect(totalExpectedKeys).toBe(expectedConcepts);
-      expect(coveredConceptKeys.size).toBe(expectedConcepts);
-
-      // 챕터 종합 결전 검증 (20문항 이상 회전 풀 + 말투 규칙)
-      const cb = pack!.chapterBoss;
-      expect(cb.questions.length).toBeGreaterThanOrEqual(20);
-      expect(cb.loot.rarity).toBe('legendary');
-      expect(POLITE_ENDING_PATTERN.test(cb.introLine), `polite chapterBoss introLine ch${num}`).toBe(false);
-      expect(POLITE_ENDING_PATTERN.test(cb.defeatLine), `polite chapterBoss defeatLine ch${num}`).toBe(false);
-      expect(POLITE_ENDING_PATTERN.test(cb.loot.summary), `polite chapterBoss loot.summary ch${num}`).toBe(false);
-      expect(HADA_ENDING_PATTERN.test(cb.loot.summary.trim()), `chapterBoss loot.summary ~다 ch${num}`).toBe(true);
-      expect(BANNED_COPY_PATTERN.test(`${cb.name} ${cb.subtitle} ${cb.introLine} ${cb.defeatLine} ${cb.loot.summary}`)).toBe(false);
-      expect(seenLootIds.has(cb.loot.id)).toBe(false);
-      for (const q of cb.questions) {
-        expect(q.attackType).toBe('normal');
-        expect(POLITE_ENDING_PATTERN.test(q.explanation), `polite explanation in ${q.id}`).toBe(false);
-        expect(HADA_ENDING_PATTERN.test(q.explanation.trim()), `explanation ~다 in ${q.id}`).toBe(true);
-        expect(POLITE_ENDING_PATTERN.test(q.bossTalk.tauntOnWrong), `polite taunt in ${q.id}`).toBe(false);
-        expect(POLITE_ENDING_PATTERN.test(q.bossTalk.hintOnCenter), `polite hint in ${q.id}`).toBe(false);
-        expect(POLITE_ENDING_PATTERN.test(q.bossTalk.panicOnHit), `polite panic in ${q.id}`).toBe(false);
-        const allText = `${q.prompt} ${q.explanation} ${q.bossTalk.tauntOnWrong} ${q.bossTalk.hintOnCenter} ${q.bossTalk.panicOnHit}`;
-        expect(BANNED_COPY_PATTERN.test(allText), `banned copy/LaTeX in ${q.id}`).toBe(false);
-        expect(seenQuestionIds.has(q.id), `duplicate chapter boss qid ${q.id}`).toBe(false);
-        seenQuestionIds.add(q.id);
-      }
-    });
-  }
-});
-
-describe('전 챕터(7·8·9·12·13장) 길목 복수 몹 배치 및 보행 가능성', () => {
-  for (const { num, data, expectedNodes } of ALL_CHAPTERS) {
-    it(`${num}장 맵의 모든 길목 몹·게시판·안내원·도로가 보행 가능 영역 안에 놓인다`, () => {
-      const units = chapterToUnitInputs(data);
-      const world = buildTopDownWorld(num, data.title, units);
-
-      expect(world.boards.length).toBe(expectedNodes);
-      expect(world.mobs.length).toBeGreaterThan(expectedNodes);
-      expect(world.regions.length).toBeGreaterThanOrEqual(2);
-      expect(world.edges.length).toBeGreaterThanOrEqual(expectedNodes);
-
-      expect(isWalkable(world, world.spawnX, world.spawnY)).toBe(true);
-      expect(isWalkable(world, 0, 0)).toBe(false);
-      expect(world.guides.length).toBeGreaterThanOrEqual(2);
-
-      // 확장된 탐험 길목 호흡 검증: 노드 간 평균 경로 길이가 넉넉하고 스폰은 첫 게시판 아래에 놓인다
-      const firstBoard0 = world.boards[0]!;
-      expect(firstBoard0.signY).toBeLessThan(firstBoard0.y);
-      expect(world.spawnY).toBeGreaterThan(firstBoard0.y + 40);
-      const avgEdgeLen =
-        world.edges.reduce((sum, e) => {
-          let len = 0;
-          for (let i = 0; i < e.roadSamples.length - 1; i++) {
-            const a = e.roadSamples[i]!;
-            const b = e.roadSamples[i + 1]!;
-            len += Math.hypot(b[0] - a[0], b[1] - a[1]);
-          }
-          return sum + len;
-        }, 0) / world.edges.length;
-      expect(avgEdgeLen, `ch${num} average edge length should give breathing room`).toBeGreaterThan(500);
-
-      const expectedGuideKind = guideKindForChapter(num);
-      for (const g of world.guides) {
-        expect(g.guideKind).toBe(expectedGuideKind);
-        expect(isWalkable(world, g.x, g.y), `guide ${g.id} must be walkable`).toBe(true);
-        expect(POLITE_ENDING_PATTERN.test(g.greeting), `guide greeting must be 반말: ${g.greeting}`).toBe(false);
-        expect(POLITE_ENDING_PATTERN.test(g.pathHint), `guide pathHint must be 반말: ${g.pathHint}`).toBe(false);
-      }
-
-      // 모든 길목 몹이 보행 가능 도로 위에 놓이고, 게시판과 겹치지 않으며, 개별 OX 배틀로 매핑된다
-      const boardById = new Map(world.boards.map((b) => [b.nodeId, b]));
-      for (const m of world.mobs) {
-        expect(isWalkable(world, m.homeX, m.homeY), `mob ${m.id} must be walkable`).toBe(true);
-        expect(m.edgeId.length).toBeGreaterThan(0);
-        const owner = boardById.get(m.nodeId);
-        expect(owner, `mob ${m.id} owner board missing`).toBeDefined();
-        expect(Math.hypot(m.homeX - owner!.signX, m.homeY - owner!.signY)).toBeGreaterThanOrEqual(50);
-
-        const mobCfg = resolveMobBattle(m, owner!.node, num, []);
-        expect(mobCfg, `resolveMobBattle failed for ${m.id}`).not.toBeNull();
-        expect(mobCfg!.battleKey).toBe(`mob:${m.id}`);
-        expect(mobCfg!.nodeBattleKey).toBe(`node:${owner!.nodeId}`);
-      }
-
-      // 클릭-투-워크 경로 탐색
-      const firstBoard = world.boards[0]!;
-      const thirdBoard = world.boards[2]!;
-      const longPath = findWalkPath(world, world.spawnX, world.spawnY, thirdBoard.x, thirdBoard.y);
-      expect(longPath.length).toBeGreaterThanOrEqual(1);
-      for (const [wx, wy] of longPath) {
-        expect(isWalkable(world, wx, wy), `walk path waypoint (${wx},${wy}) must be walkable`).toBe(true);
-      }
-      expect(findWalkPath(world, world.spawnX, world.spawnY, 0, 0)).toEqual([]);
-
-      // 비주얼 노벨 스텝 해설(~하다 체) + 스테퍼 메타 + 몹 인카운터 반말 + 게시판 요약
-      const pack = CHAPTER_BATTLE_PACKS[String(num)];
-      const firstSteps = Math.max(1, stepCount(firstBoard.node));
-      const detailed = buildDetailedStepExplanation(
-        firstBoard,
-        0,
-        firstSteps,
-        pack?.nodeBosses[firstBoard.nodeId],
-      );
-      expect(detailed.lead.length).toBeGreaterThan(10);
-      expect(POLITE_ENDING_PATTERN.test(detailed.lead)).toBe(false);
-      expect(HADA_ENDING_PATTERN.test(detailed.lead.trim())).toBe(true);
-      expect(detailed.detail).toBe('');
-
-      const stepMetas = getConceptStepMetas(firstBoard, firstSteps);
-      expect(stepMetas.length).toBe(firstSteps);
-      expect(stepMetas.every((m) => m.label.length > 0)).toBe(true);
-      if ((firstBoard.node.traps?.length ?? 0) > 0) {
-        expect(stepMetas.at(-1)).toEqual({ label: '시험 함정', isTrap: true });
-      }
-
-      const reminder = buildMobReminder(firstBoard, pack?.nodeBosses[firstBoard.nodeId], false, world.mobs[0]);
-      expect(POLITE_ENDING_PATTERN.test(reminder.headline)).toBe(false);
-      expect(POLITE_ENDING_PATTERN.test(reminder.inviteLine)).toBe(false);
-      expect(buildSignSummary(firstBoard, pack?.nodeBosses[firstBoard.nodeId]).title.length).toBeGreaterThan(0);
-
-      // 챕터 결전 제목 중복 방지 + 전 범위 개념 전체 출제 검증
-      const finalCfg = resolveChapterBossBattle(num, `${num}장 ${data.title}`, []);
-      expect(finalCfg?.title).toBe(`${num}장 ${data.title}`);
-      expect(finalCfg?.roundSize).toBe(pack!.chapterBoss.questions.length);
-
-      for (const b of world.boards) {
-        expect(isWalkable(world, b.x, b.y), `${b.nodeId} center must be walkable`).toBe(true);
-        expect(isWalkable(world, b.signX, b.signY), `${b.nodeId} sign must be walkable`).toBe(true);
-        expect(b.nodeId).toBe(canonicalNodeId(b.rawNodeId));
-        const cfg = resolveNodeBattle(b.node, num, []);
-        expect(cfg, `resolveNodeBattle failed for prefixed ${b.rawNodeId}`).not.toBeNull();
-        expect(cfg!.battleKey).toBe(`node:${b.nodeId}`);
-        // 노드 배틀 문제 수는 해당 노드의 모든 세부 개념(conceptKey)을 빠짐없이 복습할 수 있어야 한다
-        expect(cfg!.roundSize).toBeGreaterThanOrEqual(countDistinctConcepts(cfg!.questions));
-      }
-
-      // 무방향 그래프 연결성
-      const adj = new Map<string, string[]>();
-      for (const e of world.edges) {
-        adj.set(e.fromId, [...(adj.get(e.fromId) ?? []), e.toId]);
-        adj.set(e.toId, [...(adj.get(e.toId) ?? []), e.fromId]);
-      }
-      const visited = new Set<string>();
-      const queue = [world.boards[0]!.nodeId];
-      visited.add(queue[0]!);
-      while (queue.length > 0) {
-        const cur = queue.shift()!;
-        for (const nxt of adj.get(cur) ?? []) {
-          if (!visited.has(nxt)) {
-            visited.add(nxt);
-            queue.push(nxt);
-          }
-        }
-      }
-      for (const b of world.boards) {
-        expect(visited.has(b.nodeId), `${b.nodeId} is disconnected in ch${num}`).toBe(true);
-      }
-      expect(visited.has(FINAL_NODE_ID), `final summit is disconnected in ch${num}`).toBe(true);
-      expect(getNodeNeighbors(world, firstBoard.nodeId).connectedEdgeIds.size).toBeGreaterThan(0);
-    });
-  }
 });
 
 describe('questionPicker 순환·셔플 출제 & useBattleEngine 상태 머신', () => {
@@ -430,7 +158,6 @@ describe('questionPicker 순환·셔플 출제 & useBattleEngine 상태 머신',
     themeColor: '#60a5fa',
     introLine: '시작해 보자!',
     defeatLine: '제대로 알고 있네!',
-    loot: { id: 'loot-test', name: '테스트 전리품', emoji: '🏅', rarity: 'common', summary: '핵심 개념을 정리한 증표이다.' },
     questions: [pool[0]!],
   };
 
@@ -603,16 +330,16 @@ describe('questionPicker 순환·셔플 출제 & useBattleEngine 상태 머신',
       configurable: true,
     });
     try {
-      clearPlayerPositions();
       expect(loadPlayerPosition(7)).toBeNull();
       savePlayerPosition(7, { x: 1234.6, y: 567.2, facing: 'left' });
       savePlayerPosition(8, { x: 410, y: 320, facing: 'right' });
       expect(loadPlayerPosition(7)).toEqual({ x: 1235, y: 567, facing: 'left' });
       expect(loadPlayerPosition(8)).toEqual({ x: 410, y: 320, facing: 'right' });
 
-      saveLastPlayedChapter(9, 'unit-1');
-      expect(loadLastPlayedChapter('unit-1')).toBe(9);
-      expect(loadLastPlayedChapter('unit-2')).toBeNull();
+      expect(loadLastPlayedChapter()).toBeNull();
+      saveLastPlayedChapter(9);
+      expect(loadLastPlayedChapter()).toBe(9);
+      expect(loadPlayerPosition(7)).toEqual({ x: 1235, y: 567, facing: 'left' });
     } finally {
       Object.defineProperty(globalThis, 'window', { value: prevWindow, configurable: true });
     }
@@ -626,8 +353,7 @@ describe('questionPicker 순환·셔플 출제 & useBattleEngine 상태 머신',
   });
 
   it('맵 카메라 시점 줌 범위가 모든 챕터·화면 크기에서 가독성 최소치와 여백 방지 덮개 배율을 모두 보장한다', () => {
-    for (const { num, data } of ALL_CHAPTERS) {
-      const world = buildTopDownWorld(num, data.title, chapterToUnitInputs(data));
+    for (const { world } of WORLDS) {
 
       const desktop = computeMapZoomBounds(1280, 666, world.width, world.height);
       expect(desktop.min).toBeGreaterThanOrEqual(MAP_ZOOM_DESKTOP.min);

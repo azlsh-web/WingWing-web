@@ -19,7 +19,7 @@ function TocIcon() {
 /** 집중모드 켜고 끄기 — 탑뷰 개념 탐험 · 학습 모드 */
 export function FocusRailButton({ on, disabled, onToggle }: { on: boolean; disabled?: boolean; onToggle: () => void }) {
   return (
-    <button type="button" className={`rail-btn rail-focus${on ? ' on' : ''}`} aria-label="집중모드" aria-pressed={on} title={on ? '집중모드 끄기' : '집중모드'} disabled={disabled} onClick={onToggle}>
+    <button type="button" className={`rail-btn rail-focus${on ? ' on' : ''}`} aria-label="탐험 맵" aria-pressed={on} title={on ? '탐험 맵 닫기' : '탐험 맵'} disabled={disabled} onClick={onToggle}>
       <Gamepad2 size={22} aria-hidden />
     </button>
   );

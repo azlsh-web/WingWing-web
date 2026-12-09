@@ -243,7 +243,7 @@ const UnitView = memo(function UnitView({ unit, snap, urls, stat, active, onActi
 }) {
   const faceOf = useFaceOf();
   const { node, bridge, concept } = unit;
-  const { showSources, revised } = useSubjectView();
+  const { showSources } = useSubjectView();
   const onActive = () => onActiveUnit(node.id);
   const subjectId = snap.subject.id;
   const bridgeEl = notesMounted && bridge && (
@@ -251,7 +251,7 @@ const UnitView = memo(function UnitView({ unit, snap, urls, stat, active, onActi
           onListen={onListen && bridge.markdown.trim() ? () => onListen(bridge.blockId) : undefined}>
           <div className="read-bridge" data-bridge={node.id} data-pen-box="">
             <PetFace voice={faceOf(unit.blocks.bridge?.block)} size={32} />
-            {bridge.markdown.trim() ? <div><ReadingPiece bridge rev={bridge} assets={snap.assets} materials={snap.materials} urls={urls} showSources={revised && showSources} /></div> : <p className="muted ed-empty">설명이 비어 있어요. 오른쪽 ✏️로 적을 수 있어요.</p>}
+            {bridge.markdown.trim() ? <div><ReadingPiece bridge rev={bridge} assets={snap.assets} materials={snap.materials} urls={urls} showSources={showSources} /></div> : <p className="muted ed-empty">설명이 비어 있어요. 오른쪽 ✏️로 적을 수 있어요.</p>}
           </div>
         </BlockFrame>
   );
@@ -278,7 +278,7 @@ function ConceptBox({ node, concept, snap, urls, onActive }: {
   onActive: () => void;
 }) {
   const subjectId = snap.subject.id;
-  const { showSources, revised } = useSubjectView();
+  const { showSources } = useSubjectView();
   const add = useAddImageToBlock(subjectId, concept);
   return (
     <article className={`read-box ${add.over ? 'drop-over' : ''}`} data-unit={node.id} tabIndex={-1} onClick={onActive} {...add.handlers}>
@@ -287,8 +287,8 @@ function ConceptBox({ node, concept, snap, urls, onActive }: {
       </header>
       {concept ? (
         <>
-          <ReadingPiece rev={concept} assets={snap.assets} materials={snap.materials} urls={urls} concept showSources={revised && showSources} />
-          {revised && snap.subject.name.trim() === '생명과학' && <WorkedExample rev={concept} materials={snap.materials} />}
+          <ReadingPiece rev={concept} assets={snap.assets} materials={snap.materials} urls={urls} concept showSources={showSources} />
+          {snap.subject.name.trim() === '생명과학' && <WorkedExample rev={concept} materials={snap.materials} />}
           {add.busy && <p className="read-paste-hint" role="status">그림 올리는 중…</p>}
         </>
       ) : <p className="muted">아직 내용이 없어요.</p>}
@@ -301,7 +301,7 @@ function Supplement({ node, piece, snap, urls, onActive, onListen }: {
   node: TreeNode; piece: Piece; snap: SubjectSnapshot; urls: Map<string, string>; onActive: () => void; onListen?: ((blockId: Id) => void) | null;
 }) {
   const { rev, block } = piece;
-  const { showSources, revised } = useSubjectView();
+  const { showSources } = useSubjectView();
   const faceOf = useFaceOf();
   const emph = block.note?.style === 'emphasis';
   const lecture = block.note?.style === 'lecture' ? block.note : null;
@@ -312,13 +312,13 @@ function Supplement({ node, piece, snap, urls, onActive, onListen }: {
         // 🪄 v3 수업 블록: 바로 위 기본 설명과 같은 쌤이라 얼굴은 다시 그리지 않고, 날짜와 ⭐(시험·중요라고 하신 것)만
         <div className={`read-supp lecture ${lecture.star ? 'star' : ''}`}>
           <p className="read-lec-head">{mmdd(lecture.lectureDate)} 수업{lecture.star && <span role="img" aria-label="시험·중요"> ⭐</span>}</p>
-          <div><ReadingPiece rev={rev} assets={snap.assets} materials={snap.materials} urls={urls} showSources={revised && showSources} /></div>
+          <div><ReadingPiece rev={rev} assets={snap.assets} materials={snap.materials} urls={urls} showSources={showSources} /></div>
         </div>
       ) : (
       <div className={`read-supp ${emph ? 'emph' : ''}`}>
         <PetFace voice={faceOf(block)} size={32} />
         {emph && <span className="read-supp-tag" aria-label="수업 강조">⭐</span>}
-        <div>{revised && <p className="read-lec-head">{supplementLabel(block)}</p>}<ReadingPiece rev={rev} assets={snap.assets} materials={snap.materials} urls={urls} showSources={revised && showSources} /></div>
+        <div><p className="read-lec-head">{supplementLabel(block)}</p><ReadingPiece rev={rev} assets={snap.assets} materials={snap.materials} urls={urls} showSources={showSources} /></div>
       </div>
       )}
     </BlockFrame>
@@ -333,7 +333,7 @@ function ItemsBox({ unit, snap, urls, onActive, onListen, notesMounted }: {
   unit: Unit; snap: SubjectSnapshot; urls: Map<string, string>; stat?: MasteryStat; onActive: () => void; onListen?: ((blockId: Id) => void) | null; notesMounted: boolean;
 }) {
   const { node, blocks } = unit;
-  const { showSources, revised } = useSubjectView();
+  const { showSources } = useSubjectView();
   const subjectId = snap.subject.id;
   const add = useAddImageToBlock(subjectId, unit.concept);
   return (
@@ -348,7 +348,7 @@ function ItemsBox({ unit, snap, urls, onActive, onListen, notesMounted }: {
           <BlockFrame node={node} rev={item.rev} part="item" subjectId={subjectId} urls={urls} onActive={onActive} withTitle={i === 0}>
             <div className="read-item">
               <ReadingPiece rev={item.rev} assets={snap.assets} materials={snap.materials} urls={urls} concept showSources={showSources} />
-              {revised && snap.subject.name.trim() === '생명과학' && <WorkedExample rev={item.rev} materials={snap.materials} />}
+              {snap.subject.name.trim() === '생명과학' && <WorkedExample rev={item.rev} materials={snap.materials} />}
             </div>
           </BlockFrame>
           {notesMounted && item.supplements.map((p) => <Supplement key={p.block.id} node={node} piece={p} snap={snap} urls={urls} onActive={onActive} onListen={onListen} />)}

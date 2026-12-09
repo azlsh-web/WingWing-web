@@ -14,7 +14,7 @@ import { DEFAULT_VOICE, isPetVoice, type Id, type PetVoice, type TextEditTarget 
 
 export type MineEdits = { edited: ReadonlySet<Id>; save: (target: TextEditTarget, text: string) => Promise<void>; revert: (target: TextEditTarget) => Promise<void>; officialText: (id: Id) => string };
 
-export type SubjectView = { revised?: boolean; canEdit: boolean; showNotes: boolean; setShowNotes?: (on: boolean) => void; voice?: PetVoice; showSources?: boolean; blankUnits?: ReadonlySet<Id>; readOnly?: boolean; mine?: MineEdits };
+export type SubjectView = { canEdit: boolean; showNotes: boolean; setShowNotes?: (on: boolean) => void; voice?: PetVoice; showSources?: boolean; blankUnits?: ReadonlySet<Id>; readOnly?: boolean; mine?: MineEdits };
 export const SubjectViewContext = createContext<SubjectView>({ canEdit: true, showNotes: false });
 export const useSubjectView = () => useContext(SubjectViewContext);
 
