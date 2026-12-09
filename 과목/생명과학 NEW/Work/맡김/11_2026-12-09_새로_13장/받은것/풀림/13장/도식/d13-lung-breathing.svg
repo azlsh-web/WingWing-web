@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 410">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="400" y="38" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">육상 척추동물의 폐 호흡 방식 비교</text>
+
+  <rect x="25" y="70" width="235" height="305" rx="12" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2.5"/>
+  <text x="142" y="108" text-anchor="middle" font-size="20" font-weight="bold" fill="#1d4ed8">파충류 · 포유류</text>
+  <text x="142" y="145" text-anchor="middle" font-size="19" font-weight="bold" fill="#111827">음압호흡</text>
+  <text x="142" y="185" text-anchor="middle" font-size="18" fill="#111827">근육 수축으로 폐 확장</text>
+  <text x="142" y="220" text-anchor="middle" font-size="18" fill="#111827">폐 압력 &lt; 대기압</text>
+  <text x="142" y="255" text-anchor="middle" font-size="18" fill="#111827">공기가 안으로 빨려 듦</text>
+  <text x="142" y="300" text-anchor="middle" font-size="18" fill="#1d4ed8">음압병실과 같은 원리</text>
+  <text x="142" y="338" text-anchor="middle" font-size="18" fill="#111827">양방향 공기 흐름</text>
+
+  <rect x="282" y="70" width="235" height="305" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="2.5"/>
+  <text x="400" y="108" text-anchor="middle" font-size="20" font-weight="bold" fill="#15803d">양서류</text>
+  <text x="400" y="145" text-anchor="middle" font-size="19" font-weight="bold" fill="#111827">양압호흡</text>
+  <text x="400" y="185" text-anchor="middle" font-size="18" fill="#111827">입안 공기를 압축해</text>
+  <text x="400" y="220" text-anchor="middle" font-size="18" fill="#111827">폐 쪽으로 밀어 넣음</text>
+  <text x="400" y="265" text-anchor="middle" font-size="18" fill="#15803d">촉촉한 피부호흡 병행</text>
+  <text x="400" y="310" text-anchor="middle" font-size="18" fill="#111827">개구리 등이 대표적</text>
+
+  <rect x="540" y="70" width="235" height="305" rx="12" fill="#fff7ed" stroke="#b45309" stroke-width="2.5"/>
+  <text x="657" y="108" text-anchor="middle" font-size="20" font-weight="bold" fill="#b45309">조류</text>
+  <text x="657" y="145" text-anchor="middle" font-size="19" font-weight="bold" fill="#111827">일방통행 공기흐름</text>
+  <text x="657" y="185" text-anchor="middle" font-size="18" fill="#111827">폐 1쌍 + 공기소낭 9쌍</text>
+  <text x="657" y="220" text-anchor="middle" font-size="18" fill="#111827">공기가 한 방향으로만</text>
+  <text x="657" y="255" text-anchor="middle" font-size="18" fill="#111827">폐를 통과해 효율 높음</text>
+  <text x="657" y="300" text-anchor="middle" font-size="18" fill="#b45309">비교생리학: 교차흐름</text>
+  <text x="657" y="338" text-anchor="middle" font-size="18" fill="#111827">(교재: 역류교환 표기)</text>
+
+</svg>

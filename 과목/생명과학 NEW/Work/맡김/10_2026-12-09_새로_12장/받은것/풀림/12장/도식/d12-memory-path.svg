@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 395">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <text x="400" y="42" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">기억의 저장 경로와 학습의 원리</text>
+  <rect x="30" y="75" width="155" height="70" rx="12" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2.5"/>
+  <text x="107" y="117" text-anchor="middle" font-size="18" font-weight="bold" fill="#1d4ed8">체성감각겉질</text>
+  <line x1="185" y1="110" x2="215" y2="110" stroke="#1d4ed8" stroke-width="3"/>
+  <polygon points="225,110 213,103 213,117" fill="#1d4ed8"/>
+  <rect x="225" y="75" width="155" height="70" rx="12" fill="#faf5ff" stroke="#7e22ce" stroke-width="2.5"/>
+  <text x="302" y="117" text-anchor="middle" font-size="18" font-weight="bold" fill="#7e22ce">편도체·변연계</text>
+  <line x1="380" y1="110" x2="410" y2="110" stroke="#7e22ce" stroke-width="3"/>
+  <polygon points="420,110 408,103 408,117" fill="#7e22ce"/>
+  <rect x="420" y="75" width="155" height="70" rx="12" fill="#fff7ed" stroke="#b45309" stroke-width="2.5"/>
+  <text x="497" y="117" text-anchor="middle" font-size="18" font-weight="bold" fill="#b45309">해마 (굳히기)</text>
+  <line x1="575" y1="110" x2="605" y2="110" stroke="#b45309" stroke-width="3"/>
+  <polygon points="615,110 603,103 603,117" fill="#b45309"/>
+  <rect x="615" y="75" width="155" height="70" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="2.5"/>
+  <text x="692" y="117" text-anchor="middle" font-size="18" font-weight="bold" fill="#15803d">전두엽 저장</text>
+  <rect x="30" y="175" width="355" height="195" rx="12" fill="#fff7ed" stroke="#b45309" stroke-width="2.5"/>
+  <text x="207" y="212" text-anchor="middle" font-size="20" font-weight="bold" fill="#b45309">단기기억 vs 장기기억</text>
+  <text x="207" y="252" text-anchor="middle" font-size="18" fill="#111827">단기기억: 수초 ~ 최대 1시간 유지</text>
+  <text x="207" y="290" text-anchor="middle" font-size="18" fill="#111827">장기기억: 수일 ~ 평생 저장</text>
+  <text x="207" y="332" text-anchor="middle" font-size="18" font-weight="bold" fill="#dc2626">해마 손상 → 새 장기기억 형성 불가</text>
+  <rect x="415" y="175" width="355" height="195" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="2.5"/>
+  <text x="592" y="212" text-anchor="middle" font-size="20" font-weight="bold" fill="#15803d">학습 (Learning)</text>
+  <text x="592" y="252" text-anchor="middle" font-size="18" fill="#111827">저장된 기억·경험을 바탕으로</text>
+  <text x="592" y="290" text-anchor="middle" font-size="18" font-weight="bold" fill="#15803d">같은 자극에 대한 반응이 변화</text>
+  <text x="592" y="332" text-anchor="middle" font-size="18" fill="#374151">예: 강아지 '손' 훈련, 복도 주의</text>
+</svg>

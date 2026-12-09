@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 430">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="400" y="38" text-anchor="middle" font-size="23" font-weight="bold" fill="#111827">정보체계의 기원: RNA 우선 vs 단백질 우선</text>
+<rect x="50" y="62" width="700" height="82" rx="12" fill="#f8fafc" stroke="#111827" stroke-width="2.5"/>
+<text x="400.0" y="94" text-anchor="middle" font-size="19" font-weight="bold" fill="#111827">현대 생물: DNA -> RNA -> 단백질</text>
+<text x="400.0" y="126" text-anchor="middle" font-size="18" fill="#111827">핵산 복제·전사는 단백질 효소에 의존, 효소 서열은 핵산에 의존</text>
+<rect x="30" y="175" width="355" height="220" rx="12" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2.5"/>
+<text x="207.5" y="207" text-anchor="middle" font-size="19" font-weight="bold" fill="#1d4ed8">RNA 우선 가설</text>
+<text x="207.5" y="239" text-anchor="middle" font-size="18" fill="#111827">최초 유전자와 효소가 RNA</text>
+<text x="207.5" y="267" text-anchor="middle" font-size="18" fill="#111827">리보자임이 정보 저장과</text>
+<text x="207.5" y="295" text-anchor="middle" font-size="18" fill="#111827">생화학 반응 촉매를 겸임</text>
+<text x="207.5" y="323" text-anchor="middle" font-size="18" fill="#111827">자가촉매 RNA가 첫 단계</text>
+<text x="207.5" y="351" text-anchor="middle" font-size="18" fill="#111827">이후 DNA·단백질로 분업</text>
+<rect x="415" y="175" width="355" height="220" rx="12" fill="#fff7ed" stroke="#b45309" stroke-width="2.5"/>
+<text x="592.5" y="207" text-anchor="middle" font-size="19" font-weight="bold" fill="#b45309">단백질 우선 가설</text>
+<text x="592.5" y="239" text-anchor="middle" font-size="18" fill="#111827">단백질이 최초 정보 분자</text>
+<text x="592.5" y="267" text-anchor="middle" font-size="18" fill="#111827">원시세포 내 효소복합체 형성</text>
+<text x="592.5" y="295" text-anchor="middle" font-size="18" fill="#111827">작은 분자에서 효소가</text>
+<text x="592.5" y="323" text-anchor="middle" font-size="18" fill="#111827">DNA와 RNA를 조립</text>
+<text x="592.5" y="351" text-anchor="middle" font-size="18" fill="#111827">이후 복제·전사 과정 발생</text>
+</svg>

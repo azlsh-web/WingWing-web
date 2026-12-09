@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 380">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="400" y="38" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">기관지 섬모·점액 청소와 흡연의 영향</text>
+
+  <rect x="30" y="70" width="350" height="280" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="2.5"/>
+  <text x="205" y="108" text-anchor="middle" font-size="20" font-weight="bold" fill="#15803d">정상 기도 (청소 작동)</text>
+  <text x="205" y="150" text-anchor="middle" font-size="18" fill="#111827">점액이 먼지·꽃가루·세균 포획</text>
+  <line x1="205" y1="165" x2="205" y2="190" stroke="#15803d" stroke-width="3"/><polygon points="205,200 198,188 212,188" fill="#15803d"/>
+  <text x="205" y="228" text-anchor="middle" font-size="18" fill="#111827">섬모 박동으로 목구멍 위로 이동</text>
+  <line x1="205" y1="243" x2="205" y2="268" stroke="#15803d" stroke-width="3"/><polygon points="205,278 198,266 212,266" fill="#15803d"/>
+  <text x="205" y="308" text-anchor="middle" font-size="18" font-weight="bold" fill="#15803d">가래 배출 · 대식세포 순찰</text>
+
+  <rect x="420" y="70" width="350" height="280" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="2.5"/>
+  <text x="595" y="108" text-anchor="middle" font-size="20" font-weight="bold" fill="#dc2626">흡연 시 기도 (섬모 마비)</text>
+  <text x="595" y="150" text-anchor="middle" font-size="18" fill="#111827">담배 연기가 기도 섬모를 마비</text>
+  <line x1="595" y1="165" x2="595" y2="190" stroke="#dc2626" stroke-width="3"/><polygon points="595,200 588,188 602,188" fill="#dc2626"/>
+  <text x="595" y="228" text-anchor="middle" font-size="18" fill="#111827">먼지와 박테리아가 폐에 남음</text>
+  <line x1="595" y1="243" x2="595" y2="268" stroke="#dc2626" stroke-width="3"/><polygon points="595,278 588,266 602,266" fill="#dc2626"/>
+  <text x="595" y="308" text-anchor="middle" font-size="18" font-weight="bold" fill="#dc2626">폐 감염(폐렴) · 흡연자 기침</text>
+
+</svg>

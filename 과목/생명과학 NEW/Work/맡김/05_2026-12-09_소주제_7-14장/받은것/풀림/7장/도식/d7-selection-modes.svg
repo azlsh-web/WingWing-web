@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 420" width="860" height="420">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="430" y="38" text-anchor="middle" font-family="sans-serif" font-size="24" font-weight="bold" fill="#0f172a">자연선택의 세 가지 양식</text>
+  <text x="430" y="66" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#475569">점선: 선택 전 원래 분포 / 실선: 자연선택 후 변화된 분포</text>
+
+  <!-- Card 1: Directional -->
+  <rect x="20" y="92" width="260" height="302" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="150" y="124" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="bold" fill="#1d4ed8">방향성 선택</text>
+  <line x1="40" y1="252" x2="260" y2="252" stroke="#64748b" stroke-width="2"/>
+  <path d="M 55,252 Q 115,132 175,252" fill="none" stroke="#94a3b8" stroke-width="2.5" stroke-dasharray="5,4"/>
+  <path d="M 115,252 Q 175,132 235,252" fill="none" stroke="#2563eb" stroke-width="3.5"/>
+  <line x1="115" y1="162" x2="162" y2="162" stroke="#1d4ed8" stroke-width="2.5"/>
+  <polygon points="172,162 160,156 160,168" fill="#1d4ed8"/>
+  <text x="150" y="290" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#1e293b">한쪽 극단 표현형 유리</text>
+  <text x="150" y="320" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="bold" fill="#1d4ed8">평균값이 극단으로 이동</text>
+  <text x="150" y="352" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#475569">예: 항생제·살충제 내성</text>
+
+  <!-- Card 2: Stabilizing -->
+  <rect x="300" y="92" width="260" height="302" rx="12" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+  <text x="430" y="124" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="bold" fill="#15803d">안정화 선택</text>
+  <line x1="320" y1="252" x2="540" y2="252" stroke="#64748b" stroke-width="2"/>
+  <path d="M 335,252 Q 430,152 525,252" fill="none" stroke="#94a3b8" stroke-width="2.5" stroke-dasharray="5,4"/>
+  <path d="M 380,252 Q 430,120 480,252" fill="none" stroke="#16a34a" stroke-width="3.5"/>
+  <text x="430" y="290" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#1e293b">중간 표현형 적응도 최고</text>
+  <text x="430" y="320" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="bold" fill="#15803d">양극단 제거 · 분산 감소</text>
+  <text x="430" y="352" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#475569">예: 신생아 출생 체중</text>
+
+  <!-- Card 3: Disruptive -->
+  <rect x="580" y="92" width="260" height="302" rx="12" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
+  <text x="710" y="124" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="bold" fill="#c2410c">분단성 선택</text>
+  <line x1="600" y1="252" x2="820" y2="252" stroke="#64748b" stroke-width="2"/>
+  <path d="M 615,252 Q 710,145 805,252" fill="none" stroke="#94a3b8" stroke-width="2.5" stroke-dasharray="5,4"/>
+  <path d="M 608,252 Q 650,140 692,235 Q 710,248 728,235 Q 770,140 812,252" fill="none" stroke="#ea580c" stroke-width="3.5"/>
+  <text x="710" y="290" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#1e293b">양쪽 극단 모두 중간보다 유리</text>
+  <text x="710" y="320" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="bold" fill="#c2410c">양극단 증가 · 다형성 촉진</text>
+  <text x="710" y="352" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#475569">예: 극단적 부리 크기 핀치</text>
+
+</svg>

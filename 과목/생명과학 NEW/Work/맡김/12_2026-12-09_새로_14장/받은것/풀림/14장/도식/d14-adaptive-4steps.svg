@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 330">
+<rect width="100%" height="100%" fill="#ffffff"/>
+
+<text x="400" y="42" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">적응면역의 공통 4단계</text>
+<rect x="20" y="90" width="168" height="190" rx="12" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2"/>
+<text x="104" y="130" text-anchor="middle" font-size="19" font-weight="bold" fill="#1d4ed8">1. 항원 인식</text>
+<text x="104" y="175" text-anchor="middle" font-size="18" fill="#111827">B·T 림프구가</text>
+<text x="104" y="205" text-anchor="middle" font-size="18" fill="#111827">외래 항원을</text>
+<text x="104" y="235" text-anchor="middle" font-size="18" fill="#111827">특이적 인식</text>
+<line x1="192" y1="185" x2="204" y2="185" stroke="#111827" stroke-width="3"/>
+<polygon points="214,185 202,178 202,192" fill="#111827"/>
+<rect x="218" y="90" width="168" height="190" rx="12" fill="#f3e8ff" stroke="#7e22ce" stroke-width="2"/>
+<text x="302" y="130" text-anchor="middle" font-size="19" font-weight="bold" fill="#7e22ce">2. 활성화</text>
+<text x="302" y="175" text-anchor="middle" font-size="18" fill="#111827">세포분열을</text>
+<text x="302" y="205" text-anchor="middle" font-size="18" fill="#111827">거듭해 동일</text>
+<text x="302" y="235" text-anchor="middle" font-size="18" fill="#111827">클론 대량 증식</text>
+<line x1="390" y1="185" x2="402" y2="185" stroke="#111827" stroke-width="3"/>
+<polygon points="412,185 400,178 400,192" fill="#111827"/>
+<rect x="416" y="90" width="168" height="190" rx="12" fill="#fff7ed" stroke="#b45309" stroke-width="2"/>
+<text x="500" y="130" text-anchor="middle" font-size="19" font-weight="bold" fill="#b45309">3. 항원 제거</text>
+<text x="500" y="175" text-anchor="middle" font-size="18" fill="#111827">항체 분비 또는</text>
+<text x="500" y="205" text-anchor="middle" font-size="18" fill="#111827">감염세포 파괴</text>
+<text x="500" y="235" text-anchor="middle" font-size="18" fill="#111827">로 침입자 제거</text>
+<line x1="588" y1="185" x2="600" y2="185" stroke="#111827" stroke-width="3"/>
+<polygon points="610,185 598,178 598,192" fill="#111827"/>
+<rect x="614" y="90" width="168" height="190" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="2"/>
+<text x="698" y="130" text-anchor="middle" font-size="19" font-weight="bold" fill="#15803d">4. 면역기억</text>
+<text x="698" y="175" text-anchor="middle" font-size="18" fill="#111827">일부 기억세포</text>
+<text x="698" y="205" text-anchor="middle" font-size="18" fill="#111827">분화 → 재노출</text>
+<text x="698" y="235" text-anchor="middle" font-size="18" fill="#111827">시 신속 대응</text>
+
+</svg>

@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 390" width="760" height="390">
+  <rect width="760" height="390" fill="#fafbfc" rx="12"/>
+  <text x="380" y="34" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#1e293b">자율신경계의 길항 작용: 교감신경계 vs 부교감신경계</text>
+
+  <!-- Left panel: Sympathetic -->
+  <rect x="28" y="56" width="335" height="306" rx="10" fill="#fff7ed" stroke="#fb923c" stroke-width="1.8"/>
+  <rect x="28" y="56" width="335" height="48" rx="10" fill="#ea580c"/>
+  <text x="195" y="80" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="700" fill="#ffffff">교감신경계 (Sympathetic)</text>
+  <text x="195" y="96" text-anchor="middle" font-family="sans-serif" font-size="11.5" fill="#ffedd5">스트레스 · 위험 · 격한 활동 시 우세</text>
+
+  <text x="52" y="134" font-family="sans-serif" font-size="13" font-weight="700" fill="#9a3412">심장</text>
+  <text x="132" y="134" font-family="sans-serif" font-size="12.5" fill="#431407">박동 횟수·수축력 증가</text>
+  <line x1="48" y1="148" x2="342" y2="148" stroke="#fed7aa"/>
+
+  <text x="52" y="174" font-family="sans-serif" font-size="13" font-weight="700" fill="#9a3412">혈관·혈압</text>
+  <text x="132" y="174" font-family="sans-serif" font-size="12.5" fill="#431407">혈관 수축 → 혈압 상승</text>
+  <line x1="48" y1="188" x2="342" y2="188" stroke="#fed7aa"/>
+
+  <text x="52" y="214" font-family="sans-serif" font-size="13" font-weight="700" fill="#9a3412">기관지</text>
+  <text x="132" y="214" font-family="sans-serif" font-size="12.5" fill="#431407">기관지 확장 (산소 공급↑)</text>
+  <line x1="48" y1="228" x2="342" y2="228" stroke="#fed7aa"/>
+
+  <text x="52" y="254" font-family="sans-serif" font-size="13" font-weight="700" fill="#9a3412">동공·땀샘</text>
+  <text x="132" y="254" font-family="sans-serif" font-size="12.5" fill="#431407">동공 확장 · 땀 분비 촉진</text>
+  <line x1="48" y1="268" x2="342" y2="268" stroke="#fed7aa"/>
+
+  <text x="52" y="294" font-family="sans-serif" font-size="13" font-weight="700" fill="#9a3412">소화기관</text>
+  <text x="132" y="294" font-family="sans-serif" font-size="12.5" fill="#431407">소화 활동 억제</text>
+
+  <rect x="48" y="316" width="295" height="30" rx="6" fill="#ffedd5"/>
+  <text x="195" y="336" text-anchor="middle" font-family="sans-serif" font-size="11.5" font-weight="600" fill="#9a3412">비상 대처·에너지 동원 모드</text>
+
+  <!-- Right panel: Parasympathetic -->
+  <rect x="397" y="56" width="335" height="306" rx="10" fill="#ecfeff" stroke="#22d3ee" stroke-width="1.8"/>
+  <rect x="397" y="56" width="335" height="48" rx="10" fill="#0891b2"/>
+  <text x="564" y="80" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="700" fill="#ffffff">부교감신경계 (Parasympathetic)</text>
+  <text x="564" y="96" text-anchor="middle" font-family="sans-serif" font-size="11.5" fill="#cffafe">평온 · 휴식 · 안정 상태에서 우세</text>
+
+  <text x="421" y="134" font-family="sans-serif" font-size="13" font-weight="700" fill="#155e75">심장</text>
+  <text x="501" y="134" font-family="sans-serif" font-size="12.5" fill="#083344">박동 횟수 감소</text>
+  <line x1="417" y1="148" x2="711" y2="148" stroke="#a5f3fc"/>
+
+  <text x="421" y="174" font-family="sans-serif" font-size="13" font-weight="700" fill="#155e75">혈관·혈압</text>
+  <text x="501" y="174" font-family="sans-serif" font-size="12.5" fill="#083344">혈압 상승 효과 감소</text>
+  <line x1="417" y1="188" x2="711" y2="188" stroke="#a5f3fc"/>
+
+  <text x="421" y="214" font-family="sans-serif" font-size="13" font-weight="700" fill="#155e75">기관지</text>
+  <text x="501" y="214" font-family="sans-serif" font-size="12.5" fill="#083344">안정 호흡 유지 (확장 완화)</text>
+  <line x1="417" y1="228" x2="711" y2="228" stroke="#a5f3fc"/>
+
+  <text x="421" y="254" font-family="sans-serif" font-size="13" font-weight="700" fill="#155e75">동공·땀샘</text>
+  <text x="501" y="254" font-family="sans-serif" font-size="12.5" fill="#083344">동공 축소 · 긴장 반응 완화</text>
+  <line x1="417" y1="268" x2="711" y2="268" stroke="#a5f3fc"/>
+
+  <text x="421" y="294" font-family="sans-serif" font-size="13" font-weight="700" fill="#155e75">소화기관</text>
+  <text x="501" y="294" font-family="sans-serif" font-size="12.5" fill="#083344">소화 활동 촉진</text>
+
+  <rect x="417" y="316" width="295" height="30" rx="6" fill="#cffafe"/>
+  <text x="564" y="336" text-anchor="middle" font-family="sans-serif" font-size="11.5" font-weight="600" fill="#155e75">휴식·회복·에너지 저장 모드</text>
+</svg>

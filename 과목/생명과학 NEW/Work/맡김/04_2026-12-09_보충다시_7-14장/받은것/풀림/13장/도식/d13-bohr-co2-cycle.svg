@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 410" width="800" height="410">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="400" y="36" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="22" font-weight="700" fill="#111827">폐포 vs 몸조직에서의 O2·CO2 교환과 pH 효과</text>
+
+  <!-- Left: Lungs -->
+  <rect x="30" y="62" width="355" height="318" rx="14" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="207" y="98" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="20" font-weight="700" fill="#1d4ed8">폐포 모세혈관 (pH 약 7.4)</text>
+
+  <rect x="52" y="118" width="311" height="74" rx="10" fill="#ffffff" stroke="#93c5fd" stroke-width="1.5"/>
+  <text x="207" y="148" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#1e3a8a">O2 부분압 높음 · pH 안정</text>
+  <text x="207" y="176" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#111827">Hb + 4 O2 결합 (친화력 높음)</text>
+
+  <rect x="52" y="210" width="311" height="86" rx="10" fill="#ffffff" stroke="#93c5fd" stroke-width="1.5"/>
+  <text x="207" y="242" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#dc2626">CO2 역반응 및 배출</text>
+  <text x="207" y="274" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#111827">HCO3- + H+ → H2O + CO2↑</text>
+
+  <text x="207" y="346" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#1d4ed8">산소 채우고 CO2는 날숨 배출</text>
+
+  <!-- Right: Tissues -->
+  <rect x="415" y="62" width="355" height="318" rx="14" fill="#fff7ed" stroke="#b45309" stroke-width="2"/>
+  <text x="592" y="98" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="20" font-weight="700" fill="#b45309">몸조직 모세혈관 (pH 약 7.2)</text>
+
+  <rect x="437" y="118" width="311" height="74" rx="10" fill="#ffffff" stroke="#fcd34d" stroke-width="1.5"/>
+  <text x="592" y="148" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#92400e">세포호흡 CO2↑ → pH 저하</text>
+  <text x="592" y="176" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#111827">Hb 구조 변화 → O2 방출!</text>
+
+  <rect x="437" y="210" width="311" height="86" rx="10" fill="#ffffff" stroke="#fcd34d" stroke-width="1.5"/>
+  <text x="592" y="242" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#15803d">탄산무수화효소 전환</text>
+  <text x="592" y="274" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#111827">CO2 + H2O → H+ + HCO3-</text>
+
+  <text x="592" y="346" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#b45309">대부분 중탄산 이온으로 수송</text>
+
+</svg>

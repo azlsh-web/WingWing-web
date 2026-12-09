@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 460">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="400" y="38" text-anchor="middle" font-size="23" font-weight="bold" fill="#111827">유악어류에서 현대 양서류로의 진화</text>
+<rect x="24" y="66" width="236" height="175" rx="12" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2.5"/>
+<text x="142.0" y="98" text-anchor="middle" font-size="19" font-weight="bold" fill="#1d4ed8">연골어류</text>
+<text x="142.0" y="130" text-anchor="middle" font-size="18" fill="#111827">뼈보다 가벼운 연골 골격</text>
+<text x="142.0" y="158" text-anchor="middle" font-size="18" fill="#111827">대부분 포식자</text>
+<text x="142.0" y="186" text-anchor="middle" font-size="18" fill="#111827">예: 상어, 가오리, 홍어</text>
+<rect x="282" y="66" width="236" height="175" rx="12" fill="#faf5ff" stroke="#7e22ce" stroke-width="2.5"/>
+<text x="400.0" y="98" text-anchor="middle" font-size="19" font-weight="bold" fill="#7e22ce">조기류</text>
+<text x="400.0" y="130" text-anchor="middle" font-size="18" fill="#111827">가늘고 유연한 뼈 줄기가</text>
+<text x="400.0" y="158" text-anchor="middle" font-size="18" fill="#111827">지느러미를 지지</text>
+<text x="400.0" y="186" text-anchor="middle" font-size="18" fill="#111827">일반적인 경골어류 다수</text>
+<rect x="540" y="66" width="236" height="175" rx="12" fill="#fff7ed" stroke="#b45309" stroke-width="2.5"/>
+<text x="658.0" y="98" text-anchor="middle" font-size="19" font-weight="bold" fill="#b45309">육기류</text>
+<text x="658.0" y="130" text-anchor="middle" font-size="18" fill="#111827">근육과 내부 뼈 골격이</text>
+<text x="658.0" y="158" text-anchor="middle" font-size="18" fill="#111827">지느러미를 지지</text>
+<text x="658.0" y="186" text-anchor="middle" font-size="18" fill="#111827">현존 8종(엽기류·폐어류)</text>
+<line x1="658" y1="245" x2="658" y2="280" stroke="#15803d" stroke-width="3"/>
+<polygon points="658,290 652,278 664,278" fill="#15803d"/>
+<rect x="60" y="295" width="680" height="138" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="2.5"/>
+<text x="400.0" y="327" text-anchor="middle" font-size="19" font-weight="bold" fill="#15803d">초기 사지류와 현대 양서류 (물과 육지 양쪽 서식)</text>
+<text x="400.0" y="359" text-anchor="middle" font-size="18" fill="#111827">비늘 없는 얇은 피부 -> 얇은 물층으로 기체교환 (습기 필수)</text>
+<text x="400.0" y="387" text-anchor="middle" font-size="18" fill="#111827">개구리·두꺼비: 성체 꼬리 없음  |  도롱뇽: 가늘고 긴 꼬리 보유</text>
+</svg>

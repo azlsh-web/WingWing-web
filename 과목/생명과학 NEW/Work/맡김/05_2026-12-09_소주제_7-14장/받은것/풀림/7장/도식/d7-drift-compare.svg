@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 480" width="860" height="480">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="430" y="38" text-anchor="middle" font-family="sans-serif" font-size="24" font-weight="bold" fill="#0f172a">유전적 부동: 병목현상 vs 창시자 효과</text>
+  <text x="430" y="66" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#475569">우연한 표본 축소로 대립유전자 빈도가 무작위로 변하고 다양성이 감소</text>
+
+  <!-- Row 1: Bottleneck -->
+  <rect x="20" y="88" width="820" height="176" rx="12" fill="#fff1f2" stroke="#e11d48" stroke-width="2"/>
+  <text x="40" y="118" font-family="sans-serif" font-size="20" font-weight="bold" fill="#be123c">1. 개체군 병목현상 (예: 아프리카 치타)</text>
+
+  <!-- Circle 1a -->
+  <circle cx="130" cy="176" r="40" fill="#ffffff" stroke="#64748b" stroke-width="2"/>
+  <circle cx="114" cy="164" r="7" fill="#ef4444"/>
+  <circle cx="132" cy="160" r="7" fill="#3b82f6"/>
+  <circle cx="148" cy="170" r="7" fill="#eab308"/>
+  <circle cx="116" cy="186" r="7" fill="#22c55e"/>
+  <circle cx="136" cy="188" r="7" fill="#ef4444"/>
+  <circle cx="146" cy="192" r="7" fill="#3b82f6"/>
+  <text x="130" y="242" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#1e293b">원래 개체군(다양)</text>
+
+  <line x1="184" y1="176" x2="262" y2="176" stroke="#e11d48" stroke-width="2.5"/>
+  <polygon points="272,176 260,170 260,182" fill="#e11d48"/>
+  <text x="228" y="162" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#be123c">재해·질병</text>
+
+  <!-- Circle 1b -->
+  <circle cx="330" cy="176" r="28" fill="#ffffff" stroke="#e11d48" stroke-width="2"/>
+  <circle cx="322" cy="172" r="7" fill="#3b82f6"/>
+  <circle cx="338" cy="182" r="7" fill="#3b82f6"/>
+  <circle cx="336" cy="166" r="7" fill="#eab308"/>
+  <text x="330" y="242" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#be123c">소수만 생존</text>
+
+  <line x1="372" y1="176" x2="458" y2="176" stroke="#e11d48" stroke-width="2.5"/>
+  <polygon points="468,176 456,170 456,182" fill="#e11d48"/>
+  <text x="420" y="162" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#334155">개체 수 회복</text>
+
+  <!-- Circle 1c -->
+  <circle cx="530" cy="176" r="40" fill="#ffffff" stroke="#e11d48" stroke-width="2"/>
+  <circle cx="514" cy="166" r="7" fill="#3b82f6"/>
+  <circle cx="534" cy="160" r="7" fill="#3b82f6"/>
+  <circle cx="548" cy="174" r="7" fill="#3b82f6"/>
+  <circle cx="518" cy="188" r="7" fill="#3b82f6"/>
+  <circle cx="536" cy="190" r="7" fill="#eab308"/>
+  <text x="530" y="242" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="bold" fill="#be123c">유전적 다양성 급감</text>
+
+  <rect x="616" y="138" width="206" height="96" rx="8" fill="#ffffff" stroke="#fda4af" stroke-width="1.5"/>
+  <text x="630" y="168" font-family="sans-serif" font-size="18" fill="#1e293b">일부 대립유전자 소실</text>
+  <text x="630" y="196" font-family="sans-serif" font-size="18" fill="#1e293b">개체 수 회복 후에도</text>
+  <text x="630" y="222" font-family="sans-serif" font-size="18" fill="#be123c">질병·환경 변화 취약</text>
+
+  <!-- Row 2: Founder effect -->
+  <rect x="20" y="282" width="820" height="176" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="40" y="312" font-family="sans-serif" font-size="20" font-weight="bold" fill="#1d4ed8">2. 창시자 효과 (소수 개체의 새 지역 이주)</text>
+
+  <!-- Circle 2a -->
+  <circle cx="130" cy="370" r="40" fill="#ffffff" stroke="#64748b" stroke-width="2"/>
+  <circle cx="114" cy="358" r="7" fill="#ef4444"/>
+  <circle cx="132" cy="354" r="7" fill="#3b82f6"/>
+  <circle cx="148" cy="364" r="7" fill="#eab308"/>
+  <circle cx="116" cy="380" r="7" fill="#22c55e"/>
+  <circle cx="136" cy="382" r="7" fill="#ef4444"/>
+  <circle cx="146" cy="386" r="7" fill="#3b82f6"/>
+  <text x="130" y="436" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#1e293b">본토 개체군 유지</text>
+
+  <line x1="184" y1="370" x2="262" y2="370" stroke="#2563eb" stroke-width="2.5"/>
+  <polygon points="272,370 260,364 260,376" fill="#2563eb"/>
+  <text x="228" y="356" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#1d4ed8">소수 이주</text>
+
+  <!-- Circle 2b -->
+  <circle cx="330" cy="370" r="28" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+  <circle cx="322" cy="366" r="7" fill="#ef4444"/>
+  <circle cx="338" cy="376" r="7" fill="#ef4444"/>
+  <circle cx="336" cy="360" r="7" fill="#22c55e"/>
+  <text x="330" y="436" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#1d4ed8">작은 표본 정착</text>
+
+  <line x1="372" y1="370" x2="458" y2="370" stroke="#2563eb" stroke-width="2.5"/>
+  <polygon points="468,370 456,364 456,376" fill="#2563eb"/>
+  <text x="420" y="356" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#334155">새 집단 형성</text>
+
+  <!-- Circle 2c -->
+  <circle cx="530" cy="370" r="40" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+  <circle cx="514" cy="360" r="7" fill="#ef4444"/>
+  <circle cx="534" cy="354" r="7" fill="#ef4444"/>
+  <circle cx="548" cy="368" r="7" fill="#ef4444"/>
+  <circle cx="518" cy="382" r="7" fill="#22c55e"/>
+  <circle cx="536" cy="384" r="7" fill="#ef4444"/>
+  <text x="530" y="436" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="bold" fill="#1d4ed8">본토와 다른 빈도</text>
+
+  <rect x="616" y="332" width="206" height="96" rx="8" fill="#ffffff" stroke="#93c5fd" stroke-width="1.5"/>
+  <text x="630" y="362" font-family="sans-serif" font-size="18" fill="#1e293b">본토는 그대로 유지</text>
+  <text x="630" y="390" font-family="sans-serif" font-size="18" fill="#1e293b">이주 집단만 편향된</text>
+  <text x="630" y="416" font-family="sans-serif" font-size="18" fill="#1d4ed8">대립유전자 빈도 형성</text>
+
+</svg>

@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 440">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <text x="400" y="38" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">3배엽 구조와 체강의 유무 비교 (몸 단면)</text>
+
+  <!-- Left: Coelomate -->
+  <rect x="30" y="65" width="355" height="345" rx="12" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2.5"/>
+  <text x="207" y="98" text-anchor="middle" font-size="20" font-weight="bold" fill="#1d4ed8">체강이 있는 동물 (진체강)</text>
+
+  <!-- Outer ectoderm -->
+  <circle cx="207" cy="225" r="100" fill="#eef2ff" stroke="#1d4ed8" stroke-width="10"/>
+  <!-- Mesoderm outer ring -->
+  <circle cx="207" cy="225" r="88" fill="#ffffff" stroke="#b45309" stroke-width="10"/>
+  <!-- Coelom space label -->
+  <text x="207" y="168" text-anchor="middle" font-size="18" font-weight="bold" fill="#7e22ce">체강 (빈 공간)</text>
+  <!-- Mesoderm inner + Endoderm gut -->
+  <circle cx="207" cy="225" r="38" fill="#fff7ed" stroke="#b45309" stroke-width="7"/>
+  <circle cx="207" cy="225" r="24" fill="#ffffff" stroke="#15803d" stroke-width="6"/>
+  <text x="207" y="231" text-anchor="middle" font-size="18" font-weight="bold" fill="#15803d">장관</text>
+
+  <text x="207" y="355" text-anchor="middle" font-size="18" fill="#111827">외배엽(파랑) · 중배엽(주황) · 내배엽(초록)</text>
+  <text x="207" y="385" text-anchor="middle" font-size="18" fill="#1d4ed8">내장이 체벽과 분리되어 독립 움직임</text>
+
+  <!-- Right: Acoelomate -->
+  <rect x="415" y="65" width="355" height="345" rx="12" fill="#fff7ed" stroke="#b45309" stroke-width="2.5"/>
+  <text x="592" y="98" text-anchor="middle" font-size="20" font-weight="bold" fill="#b45309">무체강동물 (예: 편형동물 플라나리아)</text>
+
+  <circle cx="592" cy="225" r="100" fill="#fed7aa" stroke="#1d4ed8" stroke-width="10"/>
+  <text x="592" y="168" text-anchor="middle" font-size="18" font-weight="bold" fill="#b45309">중배엽으로 꽉 참</text>
+  <circle cx="592" cy="225" r="26" fill="#ffffff" stroke="#15803d" stroke-width="6"/>
+  <text x="592" y="231" text-anchor="middle" font-size="18" font-weight="bold" fill="#15803d">장관</text>
+
+  <text x="592" y="355" text-anchor="middle" font-size="18" fill="#111827">장관은 있지만 둘레에 빈 공간 없음</text>
+  <text x="592" y="385" text-anchor="middle" font-size="18" fill="#dc2626">체벽과 내부 기관이 바로 맞닿음</text>
+</svg>

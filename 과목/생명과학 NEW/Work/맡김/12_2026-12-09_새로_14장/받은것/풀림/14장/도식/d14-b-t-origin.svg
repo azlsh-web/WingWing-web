@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400">
+<rect width="100%" height="100%" fill="#ffffff"/>
+
+<text x="400" y="40" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">B 세포와 T 세포의 생성·성숙 경로</text>
+<rect x="275" y="70" width="250" height="70" rx="12" fill="#f3f4f6" stroke="#111827" stroke-width="2"/>
+<text x="400" y="102" text-anchor="middle" font-size="19" font-weight="bold" fill="#111827">골수의 줄기세포</text>
+<text x="400" y="128" text-anchor="middle" font-size="18" fill="#111827">(B·T 세포 모두 여기서 생성)</text>
+
+<line x1="330" y1="140" x2="200" y2="180" stroke="#1d4ed8" stroke-width="3"/>
+<polygon points="196,182 210,183 205,171" fill="#1d4ed8"/>
+<line x1="470" y1="140" x2="600" y2="180" stroke="#7e22ce" stroke-width="3"/>
+<polygon points="604,182 595,171 590,183" fill="#7e22ce"/>
+
+<rect x="45" y="185" width="320" height="185" rx="14" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2.5"/>
+<text x="205" y="222" text-anchor="middle" font-size="20" font-weight="bold" fill="#1d4ed8">B 세포 (Bone marrow)</text>
+<text x="205" y="258" text-anchor="middle" font-size="18" fill="#111827">골수에서 분화·성숙 완료</text>
+<text x="205" y="290" text-anchor="middle" font-size="18" fill="#111827">혈액 → 림프기관 이동</text>
+<text x="205" y="330" text-anchor="middle" font-size="18" font-weight="bold" fill="#1d4ed8">형질세포 분화 → 항체 분비</text>
+<text x="205" y="356" text-anchor="middle" font-size="18" fill="#111827">(항체매개·체액성 면역)</text>
+
+<rect x="435" y="185" width="320" height="185" rx="14" fill="#f3e8ff" stroke="#7e22ce" stroke-width="2.5"/>
+<text x="595" y="222" text-anchor="middle" font-size="20" font-weight="bold" fill="#7e22ce">T 세포 (Thymus)</text>
+<text x="595" y="258" text-anchor="middle" font-size="18" fill="#111827">분화 중 가슴샘(흉선) 이동·성숙</text>
+<text x="595" y="290" text-anchor="middle" font-size="18" fill="#111827">림프절·비장·피부 정착</text>
+<text x="595" y="330" text-anchor="middle" font-size="18" font-weight="bold" fill="#7e22ce">도움 T / 세포독성 T 분화</text>
+<text x="595" y="356" text-anchor="middle" font-size="18" fill="#111827">(면역 조율 · 세포매개면역)</text>
+
+</svg>

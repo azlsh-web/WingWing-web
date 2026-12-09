@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" font-family="Noto Sans CJK KR, Apple SD Gothic Neo, sans-serif">
+  <rect width="800" height="500" fill="#ffffff"/>
+
+  <!-- Title -->
+  <text x="400" y="42" text-anchor="middle" font-size="24" font-weight="bold" fill="#1e293b">개체군 변이의 유형과 유전적 원천</text>
+  <text x="400" y="70" text-anchor="middle" font-size="18" fill="#475569">표현형 변이 구분과 유전적 변이가 만들어지는 두 경로</text>
+
+  <!-- Left: Phenotypic variation -->
+  <rect x="30" y="96" width="355" height="372" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <rect x="50" y="114" width="315" height="48" rx="8" fill="#2563eb"/>
+  <text x="207" y="145" text-anchor="middle" font-size="20" font-weight="bold" fill="#ffffff">표현형 변이의 두 유형</text>
+
+  <rect x="50" y="182" width="315" height="122" rx="10" fill="#ffffff" stroke="#93c5fd" stroke-width="2"/>
+  <text x="207" y="214" text-anchor="middle" font-size="19" font-weight="bold" fill="#1d4ed8">정량적 변이 (연속형)</text>
+  <text x="207" y="246" text-anchor="middle" font-size="18" fill="#334155">종 모양 분포 곡선 (키·체중)</text>
+  <text x="207" y="274" text-anchor="middle" font-size="18" fill="#475569">넓고 낮음=변이 큼 / 좁고 높음=작음</text>
+
+  <rect x="50" y="324" width="315" height="122" rx="10" fill="#ffffff" stroke="#93c5fd" stroke-width="2"/>
+  <text x="207" y="356" text-anchor="middle" font-size="19" font-weight="bold" fill="#1d4ed8">정성적 변이 (다형성)</text>
+  <text x="207" y="388" text-anchor="middle" font-size="18" fill="#334155">뚜렷이 갈리는 불연속 형질</text>
+  <text x="207" y="416" text-anchor="middle" font-size="18" fill="#475569">예: ABO 혈액형, 달팽이 껍데기</text>
+
+  <!-- Right: Genetic variation sources -->
+  <rect x="415" y="96" width="355" height="372" rx="12" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+  <rect x="435" y="114" width="315" height="48" rx="8" fill="#16a34a"/>
+  <text x="592" y="145" text-anchor="middle" font-size="20" font-weight="bold" fill="#ffffff">유전적 변이의 두 원천</text>
+
+  <rect x="435" y="182" width="315" height="122" rx="10" fill="#ffffff" stroke="#86efac" stroke-width="2"/>
+  <text x="592" y="214" text-anchor="middle" font-size="19" font-weight="bold" fill="#15803d">1. DNA 돌연변이</text>
+  <text x="592" y="246" text-anchor="middle" font-size="18" fill="#334155">염기서열 변화로 완전히 새로운</text>
+  <text x="592" y="274" text-anchor="middle" font-size="18" fill="#15803d">대립유전자를 만드는 궁극적 원천</text>
+
+  <rect x="435" y="324" width="315" height="122" rx="10" fill="#ffffff" stroke="#86efac" stroke-width="2"/>
+  <text x="592" y="356" text-anchor="middle" font-size="19" font-weight="bold" fill="#15803d">2. 유전적 재조합</text>
+  <text x="592" y="388" text-anchor="middle" font-size="18" fill="#334155">기존 대립유전자를 새로 조합</text>
+  <text x="592" y="416" text-anchor="middle" font-size="18" fill="#475569">교차 · 독립배열 · 무작위 수정</text>
+</svg>

@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 440" width="860" height="440">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="430" y="38" text-anchor="middle" font-family="sans-serif" font-size="24" font-weight="bold" fill="#0f172a">진화 사상의 발전 흐름</text>
+  <text x="430" y="66" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#475569">종의 고정성에서 자연선택과 현대적 종합론까지</text>
+
+  <!-- Row 1 -->
+  <rect x="24" y="96" width="246" height="126" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="2"/>
+  <text x="147" y="126" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="bold" fill="#334155">1. 고대·중세</text>
+  <text x="40" y="158" font-family="sans-serif" font-size="18" fill="#1e293b">아리스토텔레스·자연신학</text>
+  <text x="40" y="186" font-family="sans-serif" font-size="18" fill="#475569">종은 고정되어 변치 않음</text>
+  <text x="40" y="210" font-family="sans-serif" font-size="18" fill="#64748b">(사다리 분류표·창조설)</text>
+
+  <line x1="274" y1="159" x2="300" y2="159" stroke="#475569" stroke-width="2.5"/>
+  <polygon points="310,159 298,153 298,165" fill="#475569"/>
+
+  <rect x="314" y="96" width="246" height="126" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+  <text x="437" y="126" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="bold" fill="#92400e">2. 18세기 변화 인지</text>
+  <text x="330" y="158" font-family="sans-serif" font-size="18" fill="#1e293b">뷔퐁: 흔적기관 주목</text>
+  <text x="330" y="186" font-family="sans-serif" font-size="18" fill="#1e293b">퀴비에: 화석·격변설</text>
+  <text x="330" y="210" font-family="sans-serif" font-size="18" fill="#92400e">라마르크: 용불용설</text>
+
+  <line x1="564" y1="159" x2="590" y2="159" stroke="#475569" stroke-width="2.5"/>
+  <polygon points="600,159 588,153 588,165" fill="#475569"/>
+
+  <rect x="604" y="96" width="232" height="126" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+  <text x="720" y="126" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="bold" fill="#065f46">3. 지질학의 시간</text>
+  <text x="620" y="158" font-family="sans-serif" font-size="18" fill="#1e293b">허튼: 점진주의</text>
+  <text x="620" y="186" font-family="sans-serif" font-size="18" fill="#1e293b">라이엘: 동일과정설</text>
+  <text x="620" y="210" font-family="sans-serif" font-size="18" fill="#047857">수백만 년+ 시간 배경</text>
+
+  <!-- Down arrow -->
+  <line x1="720" y1="226" x2="720" y2="262" stroke="#475569" stroke-width="2.5"/>
+  <polygon points="720,272 714,260 726,260" fill="#475569"/>
+
+  <!-- Row 2 (right to left flow or left to right? Let's do clean 2 boxes bottom) -->
+  <rect x="24" y="276" width="388" height="134" rx="10" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
+  <text x="218" y="308" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="bold" fill="#5b21b6">5. 현대적 종합론 (1930~1940년대)</text>
+  <text x="42" y="340" font-family="sans-serif" font-size="18" fill="#1e293b">다윈 자연선택 + 멘델 유전학 + 집단유전학</text>
+  <text x="42" y="368" font-family="sans-serif" font-size="18" fill="#1e293b">돌연변이로 새 변이 공급 설명</text>
+  <text x="42" y="396" font-family="sans-serif" font-size="18" fill="#5b21b6">소진화의 누적 -&gt; 대진화 연결</text>
+
+  <line x1="452" y1="343" x2="424" y2="343" stroke="#475569" stroke-width="2.5"/>
+  <polygon points="414,343 426,337 426,349" fill="#475569"/>
+
+  <rect x="456" y="276" width="380" height="134" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="646" y="308" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="bold" fill="#1d4ed8">4. 다윈과 월리스 (1858~1859)</text>
+  <text x="474" y="340" font-family="sans-serif" font-size="18" fill="#1e293b">비글호 관찰 + 인위선택 + 맬서스 인구론</text>
+  <text x="474" y="368" font-family="sans-serif" font-size="18" fill="#1e293b">자연선택에 의한 진화(종의 기원)</text>
+  <text x="474" y="396" font-family="sans-serif" font-size="18" fill="#1d4ed8">공통조상에서 분기한 생명의 계통수</text>
+
+</svg>

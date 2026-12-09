@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 415">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <text x="400" y="42" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">일반 모세혈관 vs 혈액뇌장벽(BBB)</text>
+  <rect x="30" y="75" width="355" height="315" rx="12" fill="#fff7ed" stroke="#b45309" stroke-width="2.5"/>
+  <text x="207" y="115" text-anchor="middle" font-size="21" font-weight="bold" fill="#b45309">일반 모세혈관</text>
+  <rect x="65" y="145" width="95" height="45" rx="6" fill="#ffffff" stroke="#b45309" stroke-width="2.5"/>
+  <rect x="185" y="145" width="95" height="45" rx="6" fill="#ffffff" stroke="#b45309" stroke-width="2.5"/>
+  <rect x="305" y="145" width="50" height="45" rx="6" fill="#ffffff" stroke="#b45309" stroke-width="2.5"/>
+  <text x="207" y="235" text-anchor="middle" font-size="18" fill="#111827">세포 사이에 틈이 존재</text>
+  <text x="207" y="275" text-anchor="middle" font-size="18" fill="#111827">작은 분자·이온이 비교적 자유 이동</text>
+  <text x="207" y="325" text-anchor="middle" font-size="18" font-weight="bold" fill="#b45309">혈액 ↔ 주변 조직 교환 활발</text>
+  <rect x="415" y="75" width="355" height="315" rx="12" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2.5"/>
+  <text x="592" y="115" text-anchor="middle" font-size="21" font-weight="bold" fill="#1d4ed8">뇌 모세혈관 (혈액뇌장벽)</text>
+  <rect x="450" y="145" width="95" height="45" rx="4" fill="#ffffff" stroke="#1d4ed8" stroke-width="2.5"/>
+  <rect x="545" y="145" width="95" height="45" rx="4" fill="#ffffff" stroke="#1d4ed8" stroke-width="2.5"/>
+  <rect x="640" y="145" width="95" height="45" rx="4" fill="#ffffff" stroke="#1d4ed8" stroke-width="2.5"/>
+  <text x="592" y="235" text-anchor="middle" font-size="18" font-weight="bold" fill="#1d4ed8">내피세포가 밀착연접으로 단단히 결합</text>
+  <text x="592" y="275" text-anchor="middle" font-size="18" fill="#111827">독소·바이러스·세균·큰 약물 차단</text>
+  <text x="592" y="325" text-anchor="middle" font-size="18" font-weight="bold" fill="#dc2626">뇌 보호 / 뇌 약물 개발 시 통과 과제</text>
+</svg>

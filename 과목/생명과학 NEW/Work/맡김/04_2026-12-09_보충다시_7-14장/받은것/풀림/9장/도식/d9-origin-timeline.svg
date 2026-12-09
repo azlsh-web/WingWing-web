@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 480" width="800" height="480">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="400" y="38" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="24" font-weight="bold" fill="#0f172a">생명 탄생 4단계와 정보체계 기원 가설</text>
+
+  <!-- 4 steps row -->
+  <rect x="20" y="72" width="170" height="168" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <rect x="20" y="72" width="170" height="36" rx="10" fill="#2563eb"/>
+  <text x="105" y="97" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#ffffff">1. 유기분자</text>
+  <text x="105" y="136" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#0f172a">비생물학적 합성</text>
+  <text x="105" y="166" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">밀러-유레이</text>
+  <text x="105" y="196" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">열수구·운석</text>
+
+    <line x1="192" y1="156" x2="204" y2="156" stroke="#475569" stroke-width="3"/>
+  <polygon points="214,156 202,149 202,163" fill="#475569"/>
+
+  <rect x="216" y="72" width="170" height="168" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+  <rect x="216" y="72" width="170" height="36" rx="10" fill="#16a34a"/>
+  <text x="301" y="97" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#ffffff">2. 거대분자</text>
+  <text x="301" y="136" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#0f172a">탈수축합 중합</text>
+  <text x="301" y="166" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">진흙 표면 촉매</text>
+  <text x="301" y="196" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">단백질·RNA</text>
+
+    <line x1="388" y1="156" x2="400" y2="156" stroke="#475569" stroke-width="3"/>
+  <polygon points="410,156 398,149 398,163" fill="#475569"/>
+
+  <rect x="412" y="72" width="170" height="168" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="2"/>
+  <rect x="412" y="72" width="170" height="36" rx="10" fill="#d97706"/>
+  <text x="497" y="97" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#ffffff">3. 원시세포</text>
+  <text x="497" y="136" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#0f172a">인지질 2중층</text>
+  <text x="497" y="166" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">소낭 자가조립</text>
+  <text x="497" y="196" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">산화환원·ATP</text>
+
+    <line x1="584" y1="156" x2="596" y2="156" stroke="#475569" stroke-width="3"/>
+  <polygon points="606,156 594,149 594,163" fill="#475569"/>
+
+  <rect x="608" y="72" width="172" height="168" rx="10" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <rect x="608" y="72" width="172" height="36" rx="10" fill="#db2777"/>
+  <text x="694" y="97" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#ffffff">4. 정보·분열</text>
+  <text x="694" y="136" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#0f172a">유전 정보체계</text>
+  <text x="694" y="166" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">자가복제·분열</text>
+  <text x="694" y="196" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">최초 원핵세포</text>
+
+  <!-- Bottom comparison: RNA-first vs Protein-first -->
+  <rect x="24" y="274" width="366" height="182" rx="12" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2.5"/>
+  <rect x="24" y="274" width="366" height="40" rx="12" fill="#7c3aed"/>
+  <text x="207" y="301" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="19" font-weight="bold" fill="#ffffff">RNA 우선 가설 (RNA 세계)</text>
+  <text x="44" y="346" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#0f172a">• 최초 유전자·효소가 모두 RNA</text>
+  <text x="44" y="380" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#5b21b6">• 리보자임: 정보 저장 + 촉매 겸임</text>
+  <text x="44" y="414" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">• 이후 안정한 DNA·단백질로 분업</text>
+
+  <rect x="410" y="274" width="366" height="182" rx="12" fill="#fff7ed" stroke="#ea580c" stroke-width="2.5"/>
+  <rect x="410" y="274" width="366" height="40" rx="12" fill="#ea580c"/>
+  <text x="593" y="301" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="19" font-weight="bold" fill="#ffffff">단백질 우선 가설</text>
+  <text x="430" y="346" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#0f172a">• 단백질 효소복합체가 먼저 출현</text>
+  <text x="430" y="380" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#9a3412">• 작은 분자에서 DNA·RNA 합성</text>
+  <text x="430" y="414" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">• 이후 복제와 전사 체계가 시작</text>
+
+</svg>

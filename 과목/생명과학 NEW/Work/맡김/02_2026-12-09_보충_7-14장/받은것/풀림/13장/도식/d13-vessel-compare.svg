@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" width="800" height="420">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <text x="400" y="38" text-anchor="middle" font-family="sans-serif" font-size="24" font-weight="700" fill="#111827">동맥 · 모세혈관 · 정맥의 구조와 기능 비교</text>
+
+  <!-- Artery -->
+  <rect x="24" y="68" width="238" height="320" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+  <rect x="24" y="68" width="238" height="48" rx="10" fill="#dc2626"/>
+  <text x="143" y="100" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="700" fill="#ffffff">동맥</text>
+  <text x="143" y="152" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#dc2626">압력 저수지</text>
+  <text x="143" y="196" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#111827">두꺼운 평활근·엘라스틴</text>
+  <text x="143" y="236" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#111827">혈압 가장 높음</text>
+  <text x="143" y="276" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#111827">혈류 속도 빠름</text>
+  <text x="143" y="330" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#475569">이완기에도 탄성으로</text>
+  <text x="143" y="358" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#475569">혈류를 계속 밀어줌</text>
+
+  <!-- Capillary -->
+  <rect x="281" y="68" width="238" height="320" rx="10" fill="#f0fdf4" stroke="#15803d" stroke-width="2"/>
+  <rect x="281" y="68" width="238" height="48" rx="10" fill="#15803d"/>
+  <text x="400" y="100" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="700" fill="#ffffff">모세혈관</text>
+  <text x="400" y="152" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#15803d">물질교환 장소</text>
+  <text x="400" y="196" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#111827">얇은 한 층 내피세포</text>
+  <text x="400" y="236" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#15803d">총단면적 가장 넓음</text>
+  <text x="400" y="276" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#15803d">평균 유속 가장 느림</text>
+  <text x="400" y="330" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#475569">확산·대량이동으로</text>
+  <text x="400" y="358" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#475569">기체·영양분 교환</text>
+
+  <!-- Vein -->
+  <rect x="538" y="68" width="238" height="320" rx="10" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2"/>
+  <rect x="538" y="68" width="238" height="48" rx="10" fill="#1d4ed8"/>
+  <text x="657" y="100" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="700" fill="#ffffff">정맥</text>
+  <text x="657" y="152" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#1d4ed8">혈액 저장고</text>
+  <text x="657" y="196" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#111827">벽이 얇고 확장 쉬움</text>
+  <text x="657" y="236" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#111827">혈압 가장 낮음</text>
+  <text x="657" y="276" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#1d4ed8">일방 판막 존재</text>
+  <text x="657" y="330" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#475569">골격근 수축 + 판막으로</text>
+  <text x="657" y="358" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#475569">심장으로 귀환</text>
+</svg>

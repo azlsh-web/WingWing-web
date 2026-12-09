@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 465" width="800" height="465" font-family="Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="0" y="0" width="800" height="465" fill="#ffffff"/>
+  <text x="400" y="42" text-anchor="middle" font-size="24" font-weight="700" fill="#0f172a">알레르기 반응의 1차 감작과 2차 재노출</text>
+
+  <rect x="50" y="70" width="700" height="64" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="400" y="109" text-anchor="middle" font-size="18" fill="#1e293b">1. 1차 노출: 알레르겐 침입 → B세포가 IgE 항체 생성</text>
+
+  <line x1="400" y1="134" x2="400" y2="154" stroke="#64748b" stroke-width="2.5"/>
+  <polygon points="392,152 408,152 400,164" fill="#64748b"/>
+
+  <rect x="50" y="166" width="700" height="64" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>
+  <text x="400" y="205" text-anchor="middle" font-size="18" fill="#1e293b">2. 감작: IgE가 비만세포 · 호염구 표면에 결합</text>
+
+  <line x1="400" y1="230" x2="400" y2="250" stroke="#64748b" stroke-width="2.5"/>
+  <polygon points="392,248 408,248 400,260" fill="#64748b"/>
+
+  <rect x="50" y="262" width="700" height="64" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
+  <text x="400" y="301" text-anchor="middle" font-size="18" fill="#1e293b">3. 2차 재노출: 알레르겐 결합 → 히스타민 대량 방출</text>
+
+  <line x1="400" y1="326" x2="400" y2="346" stroke="#64748b" stroke-width="2.5"/>
+  <polygon points="392,344 408,344 400,356" fill="#64748b"/>
+
+  <rect x="50" y="358" width="700" height="80" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+  <text x="400" y="390" text-anchor="middle" font-size="18" fill="#1e293b">4. 혈관 확장 · 기도 수축 · 혈압 급강하 (과민성 쇼크)</text>
+  <text x="400" y="422" text-anchor="middle" font-size="18" font-weight="700" fill="#b91c1c">대응: 항히스타민제 / 응급 시 에피네프린 주사</text>
+</svg>

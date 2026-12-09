@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <text x="400" y="42" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">라마르크의 초기 진화 이론과 평가</text>
+  <rect x="40" y="85" width="320" height="125" rx="12" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2.5"/>
+  <text x="200" y="125" text-anchor="middle" font-size="20" font-weight="bold" fill="#1d4ed8">1. 용불용설</text>
+  <text x="200" y="160" text-anchor="middle" font-size="18" fill="#111827">자주 쓰는 기관은 발달</text>
+  <text x="200" y="190" text-anchor="middle" font-size="18" fill="#111827">안 쓰는 기관은 퇴화</text>
+  <line x1="370" y1="148" x2="420" y2="148" stroke="#7e22ce" stroke-width="3"/><polygon points="430,148 418,141 418,155" fill="#7e22ce"/>
+  <rect x="440" y="85" width="320" height="125" rx="12" fill="#fff7ed" stroke="#b45309" stroke-width="2.5"/>
+  <text x="600" y="125" text-anchor="middle" font-size="20" font-weight="bold" fill="#b45309">2. 획득형질의 유전</text>
+  <text x="600" y="160" text-anchor="middle" font-size="18" fill="#111827">생애 중 얻은 변화가</text>
+  <text x="600" y="190" text-anchor="middle" font-size="18" fill="#111827">자손에게 그대로 전달</text>
+  <rect x="40" y="255" width="350" height="125" rx="12" fill="#fff7ed" stroke="#dc2626" stroke-width="2.5"/>
+  <text x="215" y="295" text-anchor="middle" font-size="19" font-weight="bold" fill="#dc2626">현대 진화생물학의 반론</text>
+  <text x="215" y="330" text-anchor="middle" font-size="18" fill="#111827">쥐 꼬리를 계속 잘라도</text>
+  <text x="215" y="360" text-anchor="middle" font-size="18" fill="#111827">자손 쥐는 꼬리가 정상 발현</text>
+  <rect x="410" y="255" width="350" height="125" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="2.5"/>
+  <text x="585" y="295" text-anchor="middle" font-size="19" font-weight="bold" fill="#15803d">과학사적 의의</text>
+  <text x="585" y="330" text-anchor="middle" font-size="18" fill="#111827">종이 변하며 특성이 세대로</text>
+  <text x="585" y="360" text-anchor="middle" font-size="18" fill="#111827">넘겨짐을 인지 → 다윈 초석</text>
+</svg>

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 440" width="800" height="440" font-family="Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="0" y="0" width="800" height="440" fill="#ffffff"/>
+  <text x="400" y="42" text-anchor="middle" font-size="24" font-weight="700" fill="#0f172a">제1형 MHC와 제2형 MHC 비교</text>
+
+  <rect x="28" y="72" width="358" height="338" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <rect x="28" y="72" width="358" height="50" rx="8" fill="#2563eb"/>
+  <text x="207" y="104" text-anchor="middle" font-size="19" font-weight="700" fill="#ffffff">제1형 MHC (Class I)</text>
+  <text x="207" y="160" text-anchor="middle" font-size="18" fill="#1e293b">발현: 거의 모든 유핵세포</text>
+  <text x="207" y="200" text-anchor="middle" font-size="18" fill="#1e293b">제시 항원: 세포 내부 항원</text>
+  <text x="207" y="234" text-anchor="middle" font-size="18" fill="#475569">(바이러스 감염 · 암세포)</text>
+  <text x="207" y="286" text-anchor="middle" font-size="18" font-weight="700" fill="#1d4ed8">인식: CD8+ 세포독성 T세포</text>
+  <text x="207" y="332" text-anchor="middle" font-size="18" fill="#1e293b">퍼포린 · 프로테아제 분비</text>
+  <text x="207" y="368" text-anchor="middle" font-size="18" fill="#334155">감염세포 직접 파괴 (세포매개)</text>
+
+  <rect x="414" y="72" width="358" height="338" rx="12" fill="#fffbeb" stroke="#d97706" stroke-width="2"/>
+  <rect x="414" y="72" width="358" height="50" rx="8" fill="#d97706"/>
+  <text x="593" y="104" text-anchor="middle" font-size="19" font-weight="700" fill="#ffffff">제2형 MHC (Class II)</text>
+  <text x="593" y="160" text-anchor="middle" font-size="18" fill="#1e293b">발현: 항원제시세포(APC)</text>
+  <text x="593" y="194" text-anchor="middle" font-size="18" fill="#475569">(수지상세포·대식세포·B세포)</text>
+  <text x="593" y="236" text-anchor="middle" font-size="18" fill="#1e293b">제시 항원: 포식한 외부 항원</text>
+  <text x="593" y="286" text-anchor="middle" font-size="18" font-weight="700" fill="#b45309">인식: CD4+ 도움 T세포</text>
+  <text x="593" y="332" text-anchor="middle" font-size="18" fill="#1e293b">인터루킨 · 사이토카인 분비</text>
+  <text x="593" y="368" text-anchor="middle" font-size="18" fill="#334155">B세포 · T세포 활성화 촉진</text>
+</svg>

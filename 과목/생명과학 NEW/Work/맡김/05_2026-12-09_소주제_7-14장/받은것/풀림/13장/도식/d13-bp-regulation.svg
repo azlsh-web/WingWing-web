@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 410" width="800" height="410">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="400" y="36" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="22" font-weight="700" fill="#111827">혈압 유지의 3요소와 3단계 조절 체계</text>
+
+  <!-- Top: 3 determinants -->
+  <rect x="30" y="60" width="740" height="86" rx="12" fill="#f8fafc" stroke="#64748b" stroke-width="2"/>
+  <text x="400" y="92" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="19" font-weight="700" fill="#111827">혈압을 결정하는 3가지 주요 요소</text>
+  <text x="400" y="126" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#1d4ed8">① 심박출량 (심박수 × 1회 박출량)   ② 세동맥 수축 정도   ③ 총 혈액량</text>
+
+  <!-- Bottom: 3 regulation cards -->
+  <rect x="30" y="172" width="234" height="206" rx="12" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="147" y="206" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="19" font-weight="700" fill="#1d4ed8">1. 신경 조절</text>
+  <text x="147" y="246" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#111827">대동맥·목동맥의</text>
+  <text x="147" y="274" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#111827">압력·화학수용체</text>
+  <text x="147" y="310" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#1e3a8a">→ 뇌간 통합</text>
+  <text x="147" y="342" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#475569">자율신경 심박 조절</text>
+
+  <rect x="283" y="172" width="234" height="206" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+  <text x="400" y="206" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="19" font-weight="700" fill="#dc2626">2. 호르몬 조절</text>
+  <text x="400" y="246" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#111827">부신속질에서</text>
+  <text x="400" y="274" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#991b1b">에피네프린 분비</text>
+  <text x="400" y="310" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#111827">심박수·수축력↑</text>
+  <text x="400" y="342" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#475569">근육·폐 세동맥 확장</text>
+
+  <rect x="536" y="172" width="234" height="206" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="2"/>
+  <text x="653" y="206" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="19" font-weight="700" fill="#15803d">3. 국소 조절</text>
+  <text x="653" y="246" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#111827">활발한 근육 부위</text>
+  <text x="653" y="274" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#14532d">내피세포 NO 방출</text>
+  <text x="653" y="310" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#111827">해당 세동맥 확장</text>
+  <text x="653" y="342" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#475569">방출 후 신속 분해</text>
+
+</svg>

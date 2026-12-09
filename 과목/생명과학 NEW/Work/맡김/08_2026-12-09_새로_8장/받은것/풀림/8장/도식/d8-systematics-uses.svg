@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400">
+<rect width="100%" height="100%" fill="#ffffff"/>
+
+<text x="400" y="38" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">계통생물학이 생명과학 전반에 쓰이는 네 영역</text>
+
+<rect x="35" y="75" width="350" height="135" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="2.5"/>
+<text x="210" y="112" text-anchor="middle" font-size="20" font-weight="bold" fill="#dc2626">1. 해충·질병 매개자 관리</text>
+<text x="210" y="148" text-anchor="middle" font-size="18" fill="#111827">말라리아 모기 6종 중 사람 전파</text>
+<text x="210" y="178" text-anchor="middle" font-size="18" fill="#111827">3종만 표적 식별·농업해충 조절</text>
+
+<rect x="415" y="75" width="350" height="135" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="2.5"/>
+<text x="590" y="112" text-anchor="middle" font-size="20" font-weight="bold" fill="#15803d">2. 보전·육종·유전공학</text>
+<text x="590" y="148" text-anchor="middle" font-size="18" fill="#111827">멸종위기종 식별·야생생물 관리</text>
+<text x="590" y="178" text-anchor="middle" font-size="18" fill="#111827">선택교배·유전공학 대상 선정</text>
+
+<rect x="35" y="235" width="350" height="135" rx="12" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2.5"/>
+<text x="210" y="272" text-anchor="middle" font-size="20" font-weight="bold" fill="#1d4ed8">3. 정확한 실험 대상 선정</text>
+<text x="210" y="308" text-anchor="middle" font-size="18" fill="#111827">두 종이 섞이면 반응이 달라져</text>
+<text x="210" y="338" text-anchor="middle" font-size="18" fill="#111827">실험 결과 해석 불가 → 단일 종 확인</text>
+
+<rect x="415" y="235" width="350" height="135" rx="12" fill="#faf5ff" stroke="#7e22ce" stroke-width="2.5"/>
+<text x="590" y="272" text-anchor="middle" font-size="20" font-weight="bold" fill="#7e22ce">4. 진화 비교방법의 토대</text>
+<text x="590" y="308" text-anchor="middle" font-size="18" fill="#111827">정확한 계통수로 상동 유사성과</text>
+<text x="590" y="338" text-anchor="middle" font-size="18" fill="#111827">수렴진화(상어·펭귄·돌고래) 구분</text>
+
+</svg>

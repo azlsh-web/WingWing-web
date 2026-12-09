@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 380" width="800" height="380">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <text x="400" y="38" text-anchor="middle" font-family="sans-serif" font-size="24" font-weight="700" fill="#111827">포유동물 호흡계에서 공기의 이동 경로</text>
+
+  <!-- Row 1 -->
+  <rect x="28" y="76" width="142" height="78" rx="10" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="99" y="110" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#1d4ed8">코 · 입</text>
+  <text x="99" y="138" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#111827">여과·가습</text>
+
+  <line x1="170" y1="115" x2="210" y2="115" stroke="#1d4ed8" stroke-width="3"/>
+  <polygon points="220,115 206,108 206,122" fill="#1d4ed8"/>
+
+  <rect x="222" y="76" width="156" height="78" rx="10" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="300" y="110" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#1d4ed8">인두 → 후두</text>
+  <text x="300" y="138" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#111827">식도·기도 분기</text>
+
+  <line x1="378" y1="115" x2="418" y2="115" stroke="#1d4ed8" stroke-width="3"/>
+  <polygon points="428,115 414,108 414,122" fill="#1d4ed8"/>
+
+  <rect x="430" y="76" width="342" height="78" rx="10" fill="#fff7ed" stroke="#b45309" stroke-width="2"/>
+  <text x="601" y="110" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#b45309">기관 → 기관지</text>
+  <text x="601" y="138" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#111827">점액·섬모 청소 (흡연 시 마비)</text>
+
+  <!-- Down arrow -->
+  <line x1="601" y1="154" x2="601" y2="196" stroke="#b45309" stroke-width="3"/>
+  <polygon points="601,206 594,192 608,192" fill="#b45309"/>
+
+  <!-- Row 2 -->
+  <rect x="430" y="208" width="342" height="78" rx="10" fill="#f5f3ff" stroke="#7e22ce" stroke-width="2"/>
+  <text x="601" y="242" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#7e22ce">세기관지 (지름 1 mm 이하)</text>
+  <text x="601" y="270" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#111827">민무늬근으로 공기량 조절</text>
+
+  <line x1="430" y1="247" x2="386" y2="247" stroke="#15803d" stroke-width="3"/>
+  <polygon points="376,247 390,240 390,254" fill="#15803d"/>
+
+  <rect x="28" y="208" width="346" height="78" rx="10" fill="#f0fdf4" stroke="#15803d" stroke-width="2.5"/>
+  <text x="201" y="242" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#15803d">폐포 (한쪽 약 1억 5천만 개)</text>
+  <text x="201" y="270" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#111827">얇은 한 층 상피 · 모세혈관 확산</text>
+
+  <!-- Bottom note -->
+  <text x="400" y="344" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="600" fill="#111827">기체교환은 기도 통로가 아니라 얇고 넓은 폐포에서 단순확산으로 일어남</text>
+</svg>

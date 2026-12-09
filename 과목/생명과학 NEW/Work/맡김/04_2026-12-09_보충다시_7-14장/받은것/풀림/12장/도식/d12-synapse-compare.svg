@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" width="800" height="420">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="400" y="38" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="22" font-weight="700" fill="#111827">전기적 시냅스 vs 화학적 시냅스</text>
+
+  <!-- Left box: Electrical -->
+  <rect x="30" y="65" width="355" height="325" rx="14" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="207" y="102" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="20" font-weight="700" fill="#1d4ed8">전기적 시냅스</text>
+
+  <!-- Diagram inside left -->
+  <rect x="65" y="122" width="120" height="64" rx="10" fill="#ffffff" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="125" y="160" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#1e3a8a">시냅스전</text>
+  <rect x="230" y="122" width="120" height="64" rx="10" fill="#ffffff" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="290" y="160" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#1e3a8a">시냅스후</text>
+  <!-- Gap junction bars -->
+  <rect x="185" y="138" width="45" height="10" fill="#1d4ed8"/>
+  <rect x="185" y="160" width="45" height="10" fill="#1d4ed8"/>
+  <text x="207" y="212" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#1d4ed8">간극연접 (직접 맞닿음)</text>
+
+  <text x="55" y="255" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#111827">• 이온이 세포 사이를 바로 이동</text>
+  <text x="55" y="290" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#111827">• 전달 속도가 매우 빠름</text>
+  <text x="55" y="325" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#111827">• 구리선을 직접 이은 1:1 연결</text>
+  <text x="55" y="360" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#475569">• 복잡한 신호 통합은 어려움</text>
+
+  <!-- Right box: Chemical -->
+  <rect x="415" y="65" width="355" height="325" rx="14" fill="#fff7ed" stroke="#b45309" stroke-width="2"/>
+  <text x="592" y="102" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="20" font-weight="700" fill="#b45309">화학적 시냅스</text>
+
+  <!-- Diagram inside right -->
+  <rect x="442" y="122" width="115" height="64" rx="10" fill="#ffffff" stroke="#b45309" stroke-width="2"/>
+  <text x="499" y="160" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#92400e">시냅스전</text>
+  <rect x="628" y="122" width="115" height="64" rx="10" fill="#ffffff" stroke="#b45309" stroke-width="2"/>
+  <text x="685" y="160" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#92400e">시냅스후</text>
+  <!-- Neurotransmitter dots in cleft -->
+  <circle cx="580" cy="142" r="5" fill="#dc2626"/>
+  <circle cx="595" cy="156" r="5" fill="#dc2626"/>
+  <circle cx="582" cy="170" r="5" fill="#dc2626"/>
+  <circle cx="606" cy="144" r="5" fill="#dc2626"/>
+  <text x="592" y="212" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#b45309">시냅스틈 (약 25 nm)</text>
+
+  <text x="440" y="255" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#111827">• 신경전달물질 확산 → 수용체 결합</text>
+  <text x="440" y="290" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#111827">• 전기적 시냅스보다 속도는 느림</text>
+  <text x="440" y="325" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#111827">• 흥분성·억제성 입력을 합산</text>
+  <text x="440" y="360" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#92400e">• 다수 신호의 정교한 통합 가능</text>
+
+</svg>

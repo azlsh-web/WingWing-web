@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" width="800" height="420" font-family="Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="0" y="0" width="800" height="420" fill="#ffffff"/>
+  <text x="400" y="40" text-anchor="middle" font-size="24" font-weight="700" fill="#0f172a">좌우대칭동물의 두 갈래: 선구동물 vs 후구동물</text>
+
+  <rect x="28" y="72" width="358" height="318" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <rect x="28" y="72" width="358" height="48" rx="8" fill="#2563eb"/>
+  <text x="207" y="103" text-anchor="middle" font-size="19" font-weight="700" fill="#ffffff">선구동물 (Protostomes)</text>
+  <text x="207" y="158" text-anchor="middle" font-size="18" font-weight="700" fill="#1d4ed8">배아 원구(최초 구멍) → 입</text>
+  <text x="207" y="206" text-anchor="middle" font-size="18" font-weight="700" fill="#1e293b">1. 촉수담륜자동물</text>
+  <text x="207" y="240" text-anchor="middle" font-size="18" fill="#334155">편형 · 연체 · 환형동물</text>
+  <text x="207" y="294" text-anchor="middle" font-size="18" font-weight="700" fill="#1e293b">2. 탈피동물</text>
+  <text x="207" y="328" text-anchor="middle" font-size="18" fill="#334155">선형 · 절지동물 (주기적 탈피)</text>
+
+  <rect x="414" y="72" width="358" height="318" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+  <rect x="414" y="72" width="358" height="48" rx="8" fill="#059669"/>
+  <text x="593" y="103" text-anchor="middle" font-size="19" font-weight="700" fill="#ffffff">후구동물 (Deuterostomes)</text>
+  <text x="593" y="158" text-anchor="middle" font-size="18" font-weight="700" fill="#047857">원구 → 항문 / 2차 구멍 → 입</text>
+  <text x="593" y="206" text-anchor="middle" font-size="18" font-weight="700" fill="#1e293b">1. 극피동물</text>
+  <text x="593" y="240" text-anchor="middle" font-size="18" fill="#334155">불가사리 · 성게 (2차 방사대칭)</text>
+  <text x="593" y="294" text-anchor="middle" font-size="18" font-weight="700" fill="#1e293b">2. 척삭동물</text>
+  <text x="593" y="328" text-anchor="middle" font-size="18" fill="#334155">피낭류 · 창고기 · 척추동물</text>
+</svg>

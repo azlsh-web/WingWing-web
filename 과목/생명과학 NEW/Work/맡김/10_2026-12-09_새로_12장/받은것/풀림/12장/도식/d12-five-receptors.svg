@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 430">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <text x="400" y="42" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">동물에게 공통적인 5가지 기본 감각수용기</text>
+  <rect x="25" y="70" width="750" height="58" rx="12" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2.5"/>
+  <text x="145" y="106" text-anchor="middle" font-size="19" font-weight="bold" fill="#1d4ed8">1. 기계수용기</text>
+  <text x="505" y="106" text-anchor="middle" font-size="18" fill="#111827">압력·위치·가속 등 물리적 에너지 (예: 귀 청각수용기)</text>
+  <rect x="25" y="140" width="750" height="58" rx="12" fill="#faf5ff" stroke="#7e22ce" stroke-width="2.5"/>
+  <text x="145" y="176" text-anchor="middle" font-size="19" font-weight="bold" fill="#7e22ce">2. 광수용기</text>
+  <text x="505" y="176" text-anchor="middle" font-size="18" fill="#111827">빛에너지 감지 (예: 눈 망막의 간상·원추세포)</text>
+  <rect x="25" y="210" width="750" height="58" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="2.5"/>
+  <text x="145" y="246" text-anchor="middle" font-size="19" font-weight="bold" fill="#15803d">3. 화학수용기</text>
+  <text x="505" y="246" text-anchor="middle" font-size="18" fill="#111827">특수 분자·산성 등 화학적 상태 (예: 혀의 미뢰)</text>
+  <rect x="25" y="280" width="750" height="58" rx="12" fill="#fff7ed" stroke="#b45309" stroke-width="2.5"/>
+  <text x="145" y="316" text-anchor="middle" font-size="19" font-weight="bold" fill="#b45309">4. 온도수용기</text>
+  <text x="505" y="316" text-anchor="middle" font-size="18" fill="#111827">열에너지 흐름·온도 변화 (예: 피부 온도수용기)</text>
+  <rect x="25" y="350" width="750" height="58" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="2.5"/>
+  <text x="145" y="386" text-anchor="middle" font-size="19" font-weight="bold" fill="#dc2626">5. 통각수용기</text>
+  <text x="505" y="386" text-anchor="middle" font-size="18" fill="#111827">조직 손상·유해 물질 → 통증 (예: 피부·내부 기관)</text>
+</svg>

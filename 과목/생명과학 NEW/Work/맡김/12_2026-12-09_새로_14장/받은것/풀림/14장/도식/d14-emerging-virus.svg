@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 410">
+<rect width="100%" height="100%" fill="#ffffff"/>
+
+<text x="400" y="40" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">신종 바이러스 출현 원인과 박쥐의 특징</text>
+<rect x="30" y="75" width="365" height="300" rx="14" fill="#fff7ed" stroke="#b45309" stroke-width="2.5"/>
+<text x="212" y="114" text-anchor="middle" font-size="20" font-weight="bold" fill="#b45309">신종 바이러스 출현 4대 요인</text>
+<line x1="50" y1="132" x2="375" y2="132" stroke="#b45309" stroke-width="1.5"/>
+<text x="212" y="172" text-anchor="middle" font-size="18" fill="#111827">1. RNA 돌연변이 (교정기능 없음)</text>
+<text x="212" y="218" text-anchor="middle" font-size="18" fill="#111827">2. 열대우림 개발·야생동물 접촉</text>
+<text x="212" y="264" text-anchor="middle" font-size="18" fill="#111827">3. 여행·무역의 세계화 확산</text>
+<text x="212" y="310" text-anchor="middle" font-size="18" fill="#111827">4. 지구온난화 (모기 서식지 확대)</text>
+<text x="212" y="352" text-anchor="middle" font-size="18" font-weight="bold" fill="#b45309">→ 다른 동물 종으로 숙주 전환</text>
+
+<rect x="415" y="75" width="355" height="300" rx="14" fill="#f3e8ff" stroke="#7e22ce" stroke-width="2.5"/>
+<text x="592" y="114" text-anchor="middle" font-size="20" font-weight="bold" fill="#7e22ce">왜 박쥐에서 많이 유래할까?</text>
+<line x1="435" y1="132" x2="750" y2="132" stroke="#7e22ce" stroke-width="1.5"/>
+<text x="592" y="172" text-anchor="middle" font-size="18" fill="#111827">날 수 있는 유일한 포유류</text>
+<text x="592" y="218" text-anchor="middle" font-size="18" fill="#111827">비행으로 체온 상승·면역 활발</text>
+<text x="592" y="264" text-anchor="middle" font-size="18" fill="#111827">바이러스에 치명상을 입지 않음</text>
+<text x="592" y="310" text-anchor="middle" font-size="18" fill="#111827">단체생활 · 거대한 개체수·이동</text>
+<text x="592" y="352" text-anchor="middle" font-size="18" font-weight="bold" fill="#7e22ce">(근본 원인은 인간의 생태계 파괴)</text>
+
+</svg>

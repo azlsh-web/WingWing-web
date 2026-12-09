@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <text x="400" y="38" text-anchor="middle" font-family="sans-serif" font-size="24" font-weight="700" fill="#111827">뇌의 주요 부위와 핵심 기능 정리</text>
+
+  <!-- Row 1 -->
+  <rect x="28" y="64" width="362" height="122" rx="10" fill="#fff7ed" stroke="#b45309" stroke-width="2"/>
+  <text x="209" y="96" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="700" fill="#b45309">뇌간 (중뇌·뇌교·연수)</text>
+  <text x="209" y="130" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#111827">심박·호흡·혈압 자동 조절</text>
+  <text x="209" y="160" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#111827">망상체: 감각 여과·각성·수면</text>
+
+  <rect x="410" y="64" width="362" height="122" rx="10" fill="#f0fdf4" stroke="#15803d" stroke-width="2"/>
+  <text x="591" y="96" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="700" fill="#15803d">소뇌</text>
+  <text x="591" y="130" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#111827">몸의 균형·움직임 조절</text>
+  <text x="591" y="160" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#111827">운동 기술 학습·기억</text>
+
+  <!-- Row 2 -->
+  <rect x="28" y="206" width="362" height="122" rx="10" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="209" y="238" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="700" fill="#1d4ed8">시상 · 기저핵</text>
+  <text x="209" y="272" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#111827">시상: 감각 정보 대뇌 중계</text>
+  <text x="209" y="302" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#111827">기저핵: 수의운동 미세 조절</text>
+
+  <rect x="410" y="206" width="362" height="122" rx="10" fill="#f5f3ff" stroke="#7e22ce" stroke-width="2"/>
+  <text x="591" y="238" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="700" fill="#7e22ce">시상하부</text>
+  <text x="591" y="272" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#111827">체온·삼투 항상성 중추</text>
+  <text x="591" y="302" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#111827">호르몬 분비·일주기 리듬</text>
+
+  <!-- Row 3 -->
+  <rect x="28" y="348" width="744" height="124" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+  <text x="400" y="382" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="700" fill="#dc2626">대뇌변연계 (감정적 뇌)</text>
+  <text x="400" y="416" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#111827">편도체(정서 정보) · 해마(장기기억 굳히기) · 후각엽(냄새→감정)</text>
+  <text x="400" y="446" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#111827">두려움·분노·기쁨 등 감정과 정서 조절</text>
+</svg>

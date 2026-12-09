@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400">
+<rect width="100%" height="100%" fill="#ffffff"/>
+
+<text x="400" y="40" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">침입에 대비한 세 종류의 방어선</text>
+<rect x="25" y="75" width="225" height="290" rx="14" fill="#f0fdf4" stroke="#15803d" stroke-width="2.5"/>
+<text x="137" y="112" text-anchor="middle" font-size="20" font-weight="bold" fill="#15803d">제1방어선</text>
+<text x="137" y="142" text-anchor="middle" font-size="18" fill="#111827">외부 물리·화학 장벽</text>
+<line x1="45" y1="162" x2="230" y2="162" stroke="#15803d" stroke-width="1.5"/>
+<text x="137" y="196" text-anchor="middle" font-size="18" fill="#111827">피부·상피조직</text>
+<text x="137" y="232" text-anchor="middle" font-size="18" fill="#111827">점액·섬모(기침)</text>
+<text x="137" y="268" text-anchor="middle" font-size="18" fill="#111827">강한 위산 환경</text>
+<text x="137" y="304" text-anchor="middle" font-size="18" fill="#111827">라이소자임 효소</text>
+<text x="137" y="346" text-anchor="middle" font-size="18" font-weight="bold" fill="#15803d">비특이적 · 차단</text>
+<line x1="254" y1="220" x2="276" y2="220" stroke="#111827" stroke-width="3"/>
+<polygon points="286,220 274,213 274,227" fill="#111827"/>
+<rect x="288" y="75" width="225" height="290" rx="14" fill="#fff7ed" stroke="#b45309" stroke-width="2.5"/>
+<text x="400" y="112" text-anchor="middle" font-size="20" font-weight="bold" fill="#b45309">제2방어선</text>
+<text x="400" y="142" text-anchor="middle" font-size="18" fill="#111827">선천면역(초기 방어)</text>
+<line x1="308" y1="162" x2="493" y2="162" stroke="#b45309" stroke-width="1.5"/>
+<text x="400" y="196" text-anchor="middle" font-size="18" fill="#111827">디펜신·보체계</text>
+<text x="400" y="232" text-anchor="middle" font-size="18" fill="#111827">염증·식세포 작용</text>
+<text x="400" y="268" text-anchor="middle" font-size="18" fill="#111827">인터페론·NK 세포</text>
+<text x="400" y="304" text-anchor="middle" font-size="18" fill="#111827">즉각적 · 기억 없음</text>
+<text x="400" y="346" text-anchor="middle" font-size="18" font-weight="bold" fill="#b45309">비특이적 · 즉시</text>
+<line x1="517" y1="220" x2="539" y2="220" stroke="#111827" stroke-width="3"/>
+<polygon points="549,220 537,213 537,227" fill="#111827"/>
+<rect x="551" y="75" width="225" height="290" rx="14" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2.5"/>
+<text x="663" y="112" text-anchor="middle" font-size="20" font-weight="bold" fill="#1d4ed8">제3방어선</text>
+<text x="663" y="142" text-anchor="middle" font-size="18" fill="#111827">적응면역(후천면역)</text>
+<line x1="571" y1="162" x2="756" y2="162" stroke="#1d4ed8" stroke-width="1.5"/>
+<text x="663" y="196" text-anchor="middle" font-size="18" fill="#111827">B 세포(항체 분비)</text>
+<text x="663" y="232" text-anchor="middle" font-size="18" fill="#111827">T 세포(감염세포 파괴)</text>
+<text x="663" y="268" text-anchor="middle" font-size="18" fill="#111827">준비에 며칠 소요</text>
+<text x="663" y="304" text-anchor="middle" font-size="18" fill="#111827">기억세포로 재대응</text>
+<text x="663" y="346" text-anchor="middle" font-size="18" font-weight="bold" fill="#1d4ed8">특이적 · 기억 형성</text>
+
+</svg>

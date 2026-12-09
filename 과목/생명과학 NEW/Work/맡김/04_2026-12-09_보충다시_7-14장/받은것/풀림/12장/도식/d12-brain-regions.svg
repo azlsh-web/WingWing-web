@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 470" width="800" height="470">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="400" y="36" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="22" font-weight="700" fill="#111827">뇌의 주요 구역과 기능 계층</text>
+
+  <!-- Layer 1: Cortex -->
+  <rect x="40" y="58" width="720" height="74" rx="12" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="132" y="102" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="19" font-weight="700" fill="#1d4ed8">대뇌겉질</text>
+  <line x1="215" y1="70" x2="215" y2="120" stroke="#93c5fd" stroke-width="1.5"/>
+  <text x="232" y="90" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#111827">전두엽(운동) · 두정엽(감각) · 측두엽(청각) · 후두엽(시각)</text>
+  <text x="232" y="118" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#475569">언어(베르니케·브로카) · 뇌량으로 좌우 연결 · 기능 측화</text>
+
+  <!-- Layer 2: Limbic -->
+  <rect x="40" y="148" width="720" height="74" rx="12" fill="#faf5ff" stroke="#7e22ce" stroke-width="2"/>
+  <text x="132" y="192" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="19" font-weight="700" fill="#7e22ce">대뇌변연계</text>
+  <line x1="215" y1="160" x2="215" y2="210" stroke="#d8b4fe" stroke-width="1.5"/>
+  <text x="232" y="180" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#111827">감정적 뇌 (공포 · 기쁨 · 분노 · 성적 충동)</text>
+  <text x="232" y="208" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#475569">편도체(정서) · 해마(새 장기기억) · 후각엽(냄새와 감정)</text>
+
+  <!-- Layer 3: Gray matter centers -->
+  <rect x="40" y="238" width="720" height="96" rx="12" fill="#fff7ed" stroke="#b45309" stroke-width="2"/>
+  <text x="155" y="292" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="19" font-weight="700" fill="#b45309">회색질 중추</text>
+  <line x1="255" y1="250" x2="255" y2="322" stroke="#fcd34d" stroke-width="1.5"/>
+  <text x="275" y="268" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#111827">• 시상: 감각 정보를 대뇌겉질로 중계 · 각성 조절</text>
+  <text x="275" y="294" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#111827">• 시상하부: 체온 · 삼투 항상성 · 호르몬 · 일주기 리듬</text>
+  <text x="275" y="320" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#111827">• 기저핵: 수의운동 미세 조절 (이상 시 파킨슨병 증상)</text>
+
+  <!-- Layer 4: Brainstem & Cerebellum -->
+  <rect x="40" y="350" width="350" height="96" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+  <text x="215" y="382" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="19" font-weight="700" fill="#dc2626">뇌간 · 망상체</text>
+  <text x="215" y="408" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#111827">중뇌 · 뇌교 · 연수 (심박 · 호흡 · 혈압)</text>
+  <text x="215" y="434" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#475569">망상체: 감각 여과 · 수면과 각성</text>
+
+  <rect x="410" y="350" width="350" height="96" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="2"/>
+  <text x="585" y="382" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="19" font-weight="700" fill="#15803d">소뇌</text>
+  <text x="585" y="408" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#111827">근육 · 관절 · 평형 · 시각 통합</text>
+  <text x="585" y="434" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#475569">균형 유지 · 타이핑 등 운동 학습</text>
+
+</svg>

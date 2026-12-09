@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400">
+<rect width="100%" height="100%" fill="#ffffff"/>
+
+<text x="400" y="38" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">상동성(공통조상)과 수렴진화(유사 환경 적응)의 차이</text>
+
+<rect x="30" y="70" width="355" height="300" rx="14" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2.5"/>
+<text x="207" y="106" text-anchor="middle" font-size="20" font-weight="bold" fill="#1d4ed8">상동성 (공통조상 기원)</text>
+<text x="207" y="146" text-anchor="middle" font-size="18" fill="#111827">하나의 공통조상에서 물려받은</text>
+<text x="207" y="174" text-anchor="middle" font-size="18" fill="#111827">기본 골격·구조를 공유</text>
+<rect x="55" y="200" width="305" height="84" rx="10" fill="#ffffff" stroke="#1d4ed8" stroke-width="2"/>
+<text x="207" y="232" text-anchor="middle" font-size="18" font-weight="bold" fill="#1d4ed8">예: 척추동물 앞다리 뼈</text>
+<text x="207" y="262" text-anchor="middle" font-size="18" fill="#111827">사람 팔 · 고래 지느러미 · 날개뼈</text>
+<text x="207" y="328" text-anchor="middle" font-size="18" font-weight="bold" fill="#15803d">기능은 달라도 기원이 같음</text>
+
+<rect x="415" y="70" width="355" height="300" rx="14" fill="#fff7ed" stroke="#b45309" stroke-width="2.5"/>
+<text x="592" y="106" text-anchor="middle" font-size="20" font-weight="bold" fill="#b45309">수렴진화 (독립 적응)</text>
+<text x="592" y="146" text-anchor="middle" font-size="18" fill="#111827">계통이 먼 생물이 비슷한 환경에</text>
+<text x="592" y="174" text-anchor="middle" font-size="18" fill="#111827">적응해 겉모습이 닮아감</text>
+<rect x="440" y="200" width="305" height="84" rx="10" fill="#ffffff" stroke="#b45309" stroke-width="2"/>
+<text x="592" y="232" text-anchor="middle" font-size="18" font-weight="bold" fill="#b45309">예: 바다 유선형 체형</text>
+<text x="592" y="262" text-anchor="middle" font-size="18" fill="#111827">상어(어류) · 펭귄(조류) · 돌고래</text>
+<text x="592" y="328" text-anchor="middle" font-size="18" font-weight="bold" fill="#dc2626">겉모습은 비슷하나 기원이 다름</text>
+
+</svg>

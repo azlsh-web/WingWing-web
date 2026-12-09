@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 470" width="800" height="470" font-family="Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="0" y="0" width="800" height="470" fill="#ffffff"/>
+  <text x="400" y="38" text-anchor="middle" font-size="24" font-weight="700" fill="#0f172a">생식적 격리 기구(RIM): 접합 전 vs 접합 후</text>
+
+  <!-- 왼쪽: 접합 전 격리 -->
+  <rect x="20" y="64" width="350" height="384" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <rect x="20" y="64" width="350" height="46" rx="8" fill="#2563eb"/>
+  <text x="195" y="94" text-anchor="middle" font-size="19" font-weight="700" fill="#ffffff">접합 전 격리 (수정 차단)</text>
+
+  <text x="195" y="144" text-anchor="middle" font-size="18" font-weight="700" fill="#1e293b">1. 생태적 격리</text>
+  <text x="195" y="168" text-anchor="middle" font-size="18" fill="#475569">서식지 다름 (사자 · 호랑이)</text>
+
+  <text x="195" y="206" text-anchor="middle" font-size="18" font-weight="700" fill="#1e293b">2. 시간적 격리</text>
+  <text x="195" y="230" text-anchor="middle" font-size="18" fill="#475569">교배 시기 다름 (2월 · 4월 소나무)</text>
+
+  <text x="195" y="268" text-anchor="middle" font-size="18" font-weight="700" fill="#1e293b">3. 행동적 격리</text>
+  <text x="195" y="292" text-anchor="middle" font-size="18" fill="#475569">구애 신호 다름 (반딧불이 섬광)</text>
+
+  <text x="195" y="330" text-anchor="middle" font-size="18" font-weight="700" fill="#1e293b">4. 기계적 격리</text>
+  <text x="195" y="354" text-anchor="middle" font-size="18" fill="#475569">구조 불일치 (물꽈리아재비 꽃)</text>
+
+  <text x="195" y="392" text-anchor="middle" font-size="18" font-weight="700" fill="#1e293b">5. 배우자 격리</text>
+  <text x="195" y="416" text-anchor="middle" font-size="18" fill="#475569">정자·난자 불화합 (성게)</text>
+
+  <!-- 가운데 화살표 -->
+  <line x1="376" y1="256" x2="412" y2="256" stroke="#64748b" stroke-width="3"/>
+  <polygon points="410,247 410,265 424,256" fill="#64748b"/>
+
+  <!-- 오른쪽: 접합 후 격리 -->
+  <rect x="430" y="64" width="350" height="384" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+  <rect x="430" y="64" width="350" height="46" rx="8" fill="#dc2626"/>
+  <text x="605" y="94" text-anchor="middle" font-size="19" font-weight="700" fill="#ffffff">접합 후 격리 (수정란 이후)</text>
+
+  <rect x="454" y="132" width="302" height="84" rx="10" fill="#ffffff" stroke="#fca5a5" stroke-width="1.5"/>
+  <text x="605" y="164" text-anchor="middle" font-size="18" font-weight="700" fill="#991b1b">1. 잡종 생존 불능</text>
+  <text x="605" y="196" text-anchor="middle" font-size="18" fill="#334155">F1 배아·유아기 사망 (양×염소)</text>
+
+  <rect x="454" y="236" width="302" height="84" rx="10" fill="#ffffff" stroke="#fca5a5" stroke-width="1.5"/>
+  <text x="605" y="268" text-anchor="middle" font-size="18" font-weight="700" fill="#991b1b">2. 잡종 불임</text>
+  <text x="605" y="300" text-anchor="middle" font-size="18" fill="#334155">F1 생존·생식 불가 (노새 2n=63)</text>
+
+  <rect x="454" y="340" width="302" height="84" rx="10" fill="#ffffff" stroke="#fca5a5" stroke-width="1.5"/>
+  <text x="605" y="372" text-anchor="middle" font-size="18" font-weight="700" fill="#991b1b">3. 잡종 붕괴</text>
+  <text x="605" y="404" text-anchor="middle" font-size="18" fill="#334155">F2 이후 생존·생식력 급감</text>
+</svg>

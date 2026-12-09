@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="400" y="38" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">폐의 공기 부피: 1회 호흡량 · 폐활량 · 잔기량</text>
+
+  <text x="40" y="105" font-size="19" font-weight="bold" fill="#1d4ed8">1회 호흡량 (휴식)</text>
+  <rect x="240" y="80" width="90" height="38" rx="6" fill="#1d4ed8"/>
+  <text x="348" y="106" font-size="18" fill="#111827">약 500 mL (평소 들숨·날숨)</text>
+
+  <text x="40" y="175" font-size="19" font-weight="bold" fill="#15803d">폐활량 (여성 최대)</text>
+  <rect x="240" y="150" width="290" height="38" rx="6" fill="#15803d"/>
+  <text x="548" y="176" font-size="18" fill="#111827">약 3,400 mL</text>
+
+  <text x="40" y="235" font-size="19" font-weight="bold" fill="#15803d">폐활량 (남성 최대)</text>
+  <rect x="240" y="210" width="400" height="38" rx="6" fill="#15803d"/>
+  <text x="658" y="236" font-size="18" fill="#111827">약 4,800 mL</text>
+
+  <text x="40" y="305" font-size="19" font-weight="bold" fill="#b45309">잔기량 (남은 공기)</text>
+  <rect x="240" y="280" width="130" height="38" rx="6" fill="#b45309"/>
+  <text x="388" y="306" font-size="18" fill="#111827">여 약 1,000 / 남 약 1,200 mL</text>
+
+  <rect x="40" y="338" width="720" height="44" rx="8" fill="#fff7ed" stroke="#b45309" stroke-width="2"/>
+  <text x="400" y="366" text-anchor="middle" font-size="18" fill="#111827">잔기량 때문에 폐는 완전히 비지 않으며 기체교환이 항상 이어짐</text>
+
+</svg>

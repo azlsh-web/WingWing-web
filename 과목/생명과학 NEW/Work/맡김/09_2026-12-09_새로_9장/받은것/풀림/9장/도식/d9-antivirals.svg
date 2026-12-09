@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="400" y="38" text-anchor="middle" font-size="23" font-weight="bold" fill="#111827">항바이러스제의 작용 단계 비교</text>
+<rect x="30" y="72" width="220" height="130" rx="12" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2.5"/>
+<text x="140.0" y="104" text-anchor="middle" font-size="19" font-weight="bold" fill="#1d4ed8">1. 침입·탈외피</text>
+<text x="140.0" y="136" text-anchor="middle" font-size="18" fill="#111827">숙주세포 안으로 진입</text>
+<text x="140.0" y="164" text-anchor="middle" font-size="18" fill="#111827">껍질 벗기(uncoating)</text>
+<line x1="254" y1="137" x2="276" y2="137" stroke="#111827" stroke-width="3"/>
+<polygon points="286,137 274,131 274,143" fill="#111827"/>
+<rect x="290" y="72" width="220" height="130" rx="12" fill="#faf5ff" stroke="#7e22ce" stroke-width="2.5"/>
+<text x="400.0" y="104" text-anchor="middle" font-size="19" font-weight="bold" fill="#7e22ce">2. 유전체 복제</text>
+<text x="400.0" y="136" text-anchor="middle" font-size="18" fill="#111827">숙주 대사기구 이용</text>
+<text x="400.0" y="164" text-anchor="middle" font-size="18" fill="#111827">바이러스 핵산 복제</text>
+<line x1="514" y1="137" x2="536" y2="137" stroke="#111827" stroke-width="3"/>
+<polygon points="546,137 534,131 534,143" fill="#111827"/>
+<rect x="550" y="72" width="220" height="130" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="2.5"/>
+<text x="660.0" y="104" text-anchor="middle" font-size="19" font-weight="bold" fill="#15803d">3. 조립·방출</text>
+<text x="660.0" y="136" text-anchor="middle" font-size="18" fill="#111827">새 입자 조립 후</text>
+<text x="660.0" y="164" text-anchor="middle" font-size="18" fill="#111827">숙주세포 밖으로 방출</text>
+<line x1="140" y1="265" x2="140" y2="216" stroke="#dc2626" stroke-width="3"/>
+<polygon points="140,206 134,218 146,218" fill="#dc2626"/>
+<line x1="400" y1="265" x2="400" y2="216" stroke="#dc2626" stroke-width="3"/>
+<polygon points="400,206 394,218 406,218" fill="#dc2626"/>
+<line x1="660" y1="265" x2="660" y2="216" stroke="#dc2626" stroke-width="3"/>
+<polygon points="660,206 654,218 666,218" fill="#dc2626"/>
+<rect x="30" y="270" width="220" height="120" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="2.5"/>
+<text x="140.0" y="302" text-anchor="middle" font-size="19" font-weight="bold" fill="#dc2626">아만타딘</text>
+<text x="140.0" y="334" text-anchor="middle" font-size="18" fill="#111827">A형 인플루엔자 M2 방해</text>
+<text x="140.0" y="362" text-anchor="middle" font-size="18" fill="#111827">탈외피 단계 차단</text>
+<rect x="290" y="270" width="220" height="120" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="2.5"/>
+<text x="400.0" y="302" text-anchor="middle" font-size="19" font-weight="bold" fill="#dc2626">아시클로버</text>
+<text x="400.0" y="334" text-anchor="middle" font-size="18" fill="#111827">핵산 유도체 약물</text>
+<text x="400.0" y="362" text-anchor="middle" font-size="18" fill="#111827">헤르페스 복제 차단</text>
+<rect x="550" y="270" width="220" height="120" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="2.5"/>
+<text x="660.0" y="302" text-anchor="middle" font-size="19" font-weight="bold" fill="#dc2626">자나미비르</text>
+<text x="660.0" y="334" text-anchor="middle" font-size="18" fill="#111827">인플루엔자 입자의</text>
+<text x="660.0" y="362" text-anchor="middle" font-size="18" fill="#111827">세포 방출 단계 차단</text>
+</svg>

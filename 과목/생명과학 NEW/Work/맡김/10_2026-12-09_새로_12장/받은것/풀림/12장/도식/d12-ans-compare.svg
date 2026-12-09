@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 430">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <text x="400" y="42" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">자율신경계의 대립 작용: 교감신경계 vs 부교감신경계</text>
+  <rect x="30" y="75" width="355" height="330" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="2.5"/>
+  <text x="207" y="115" text-anchor="middle" font-size="21" font-weight="bold" fill="#dc2626">교감신경계 (긴장·위험)</text>
+  <text x="207" y="158" text-anchor="middle" font-size="18" fill="#111827">심장박동 횟수·강도 증가</text>
+  <text x="207" y="198" text-anchor="middle" font-size="18" fill="#111827">혈관 수축 → 혈압 상승</text>
+  <text x="207" y="238" text-anchor="middle" font-size="18" fill="#111827">기관지 확장 · 땀 분비 유도</text>
+  <text x="207" y="278" text-anchor="middle" font-size="18" fill="#111827">동공 확장 (각성 상태)</text>
+  <text x="207" y="322" text-anchor="middle" font-size="18" font-weight="bold" fill="#dc2626">소화 활동 억제</text>
+  <text x="207" y="368" text-anchor="middle" font-size="18" fill="#374151">예: 등산 중 곰을 만났을 때</text>
+  <rect x="415" y="75" width="355" height="330" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="2.5"/>
+  <text x="592" y="115" text-anchor="middle" font-size="21" font-weight="bold" fill="#15803d">부교감신경계 (안정·휴식)</text>
+  <text x="592" y="158" text-anchor="middle" font-size="18" fill="#111827">심장박동 안정·감소</text>
+  <text x="592" y="198" text-anchor="middle" font-size="18" fill="#111827">혈압 안정·감소</text>
+  <text x="592" y="238" text-anchor="middle" font-size="18" fill="#111827">호흡·땀 분비 진정</text>
+  <text x="592" y="278" text-anchor="middle" font-size="18" fill="#111827">동공 정상·휴식 상태</text>
+  <text x="592" y="322" text-anchor="middle" font-size="18" font-weight="bold" fill="#15803d">소화 활동 촉진</text>
+  <text x="592" y="368" text-anchor="middle" font-size="18" fill="#374151">예: 그늘에 앉아 쉴 때</text>
+</svg>

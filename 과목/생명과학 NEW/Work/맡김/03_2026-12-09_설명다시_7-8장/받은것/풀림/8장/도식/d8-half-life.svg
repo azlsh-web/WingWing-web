@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 390" width="800" height="390" font-family="Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="0" y="0" width="800" height="390" fill="#ffffff"/>
+  <text x="400" y="40" text-anchor="middle" font-size="24" font-weight="700" fill="#0f172a">방사성 동위원소(C-14) 반감기와 연대 계산</text>
+
+  <!-- 4단계 가로 박스 -->
+  <rect x="24" y="84" width="164" height="144" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="106" y="120" text-anchor="middle" font-size="18" font-weight="700" fill="#1d4ed8">반감기 0회</text>
+  <text x="106" y="158" text-anchor="middle" font-size="20" font-weight="700" fill="#0f172a">100% (1)</text>
+  <text x="106" y="196" text-anchor="middle" font-size="18" fill="#475569">0년 (사망 시점)</text>
+
+  <line x1="188" y1="156" x2="210" y2="156" stroke="#64748b" stroke-width="2.5"/>
+  <polygon points="208,148 208,164 218,156" fill="#64748b"/>
+
+  <rect x="220" y="84" width="164" height="144" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+  <text x="302" y="120" text-anchor="middle" font-size="18" font-weight="700" fill="#15803d">반감기 1회</text>
+  <text x="302" y="158" text-anchor="middle" font-size="20" font-weight="700" fill="#0f172a">50% (1/2)</text>
+  <text x="302" y="196" text-anchor="middle" font-size="18" fill="#475569">약 5,730년</text>
+
+  <line x1="384" y1="156" x2="406" y2="156" stroke="#64748b" stroke-width="2.5"/>
+  <polygon points="404,148 404,164 414,156" fill="#64748b"/>
+
+  <rect x="416" y="84" width="164" height="144" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="2"/>
+  <text x="498" y="120" text-anchor="middle" font-size="18" font-weight="700" fill="#b45309">반감기 2회</text>
+  <text x="498" y="158" text-anchor="middle" font-size="20" font-weight="700" fill="#0f172a">25% (1/4)</text>
+  <text x="498" y="196" text-anchor="middle" font-size="18" fill="#475569">약 11,460년</text>
+
+  <line x1="580" y1="156" x2="602" y2="156" stroke="#64748b" stroke-width="2.5"/>
+  <polygon points="600,148 600,164 610,156" fill="#64748b"/>
+
+  <rect x="612" y="84" width="164" height="144" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+  <text x="694" y="120" text-anchor="middle" font-size="18" font-weight="700" fill="#b91c1c">반감기 3회</text>
+  <text x="694" y="158" text-anchor="middle" font-size="20" font-weight="700" fill="#0f172a">12.5% (1/8)</text>
+  <text x="694" y="196" text-anchor="middle" font-size="18" fill="#475569">약 17,190년</text>
+
+  <rect x="40" y="260" width="720" height="96" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+  <text x="400" y="296" text-anchor="middle" font-size="18" font-weight="700" fill="#1e293b">C-14 → N-14 붕괴: 7만 년 미만 유기물 화석 측정에 적합</text>
+  <text x="400" y="332" text-anchor="middle" font-size="18" fill="#334155">오래된 암석: K-40 (12.5억 년) · U-235 (7억 년) · U-238 (45억 년)</text>
+</svg>

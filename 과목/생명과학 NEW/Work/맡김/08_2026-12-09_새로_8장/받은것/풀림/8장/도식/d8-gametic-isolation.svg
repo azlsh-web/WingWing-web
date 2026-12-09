@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400">
+<rect width="100%" height="100%" fill="#ffffff"/>
+
+<text x="400" y="38" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">배우자 격리: 체외수정과 체내수정에서의 차단</text>
+
+<rect x="30" y="70" width="355" height="300" rx="14" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2.5"/>
+<text x="207" y="106" text-anchor="middle" font-size="20" font-weight="bold" fill="#1d4ed8">체외수정 (보라성게·붉은성게)</text>
+<rect x="55" y="126" width="305" height="64" rx="10" fill="#f0fdf4" stroke="#15803d" stroke-width="2"/>
+<text x="207" y="154" text-anchor="middle" font-size="18" font-weight="bold" fill="#15803d">같은 종 정자 + 난자</text>
+<text x="207" y="178" text-anchor="middle" font-size="18" fill="#111827">표면 단백질 인식 → 수정 성공</text>
+
+<rect x="55" y="210" width="305" height="64" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+<text x="207" y="238" text-anchor="middle" font-size="18" font-weight="bold" fill="#dc2626">다른 종 정자 + 난자</text>
+<text x="207" y="262" text-anchor="middle" font-size="18" fill="#111827">수용체 불일치 → 거부·수정 차단</text>
+
+<text x="207" y="316" text-anchor="middle" font-size="18" fill="#111827">바다에 함께 방출해도</text>
+<text x="207" y="344" text-anchor="middle" font-size="18" font-weight="bold" fill="#1d4ed8">같은 종끼리만 결합</text>
+
+<rect x="415" y="70" width="355" height="300" rx="14" fill="#fff7ed" stroke="#b45309" stroke-width="2.5"/>
+<text x="592" y="106" text-anchor="middle" font-size="20" font-weight="bold" fill="#b45309">체내수정 (초파리·식물 등)</text>
+<rect x="440" y="126" width="305" height="72" rx="10" fill="#ffffff" stroke="#b45309" stroke-width="2"/>
+<text x="592" y="156" text-anchor="middle" font-size="18" font-weight="bold" fill="#b45309">교배는 일어남</text>
+<text x="592" y="182" text-anchor="middle" font-size="18" fill="#111827">다른 종 정자가 생식관 유입</text>
+
+<line x1="592" y1="198" x2="592" y2="222" stroke="#dc2626" stroke-width="3"/>
+<polygon points="592,232 585,220 599,220" fill="#dc2626"/>
+
+<rect x="440" y="236" width="305" height="106" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+<text x="592" y="268" text-anchor="middle" font-size="18" font-weight="bold" fill="#dc2626">생리적 불화합성</text>
+<text x="592" y="296" text-anchor="middle" font-size="18" fill="#111827">정자 생존·이동 차단</text>
+<text x="592" y="324" text-anchor="middle" font-size="18" fill="#111827">난자 도달 실패 → 수정 X</text>
+
+</svg>

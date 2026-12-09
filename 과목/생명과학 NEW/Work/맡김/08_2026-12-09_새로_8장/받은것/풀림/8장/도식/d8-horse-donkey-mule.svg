@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420">
+<rect width="100%" height="100%" fill="#ffffff"/>
+
+<text x="400" y="38" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">말과 당나귀의 교배로 노새가 불임이 되는 원리</text>
+<rect x="40" y="70" width="210" height="105" rx="12" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2.5"/>
+<text x="145" y="105" text-anchor="middle" font-size="20" font-weight="bold" fill="#1d4ed8">암말</text>
+<text x="145" y="135" text-anchor="middle" font-size="18" fill="#111827">체세포 2n = 64</text>
+<text x="145" y="162" text-anchor="middle" font-size="18" fill="#1d4ed8">난자 n = 32</text>
+
+<text x="275" y="130" text-anchor="middle" font-size="26" font-weight="bold" fill="#111827">×</text>
+
+<rect x="300" y="70" width="210" height="105" rx="12" fill="#fff7ed" stroke="#b45309" stroke-width="2.5"/>
+<text x="405" y="105" text-anchor="middle" font-size="20" font-weight="bold" fill="#b45309">수컷 당나귀</text>
+<text x="405" y="135" text-anchor="middle" font-size="18" fill="#111827">체세포 2n = 62</text>
+<text x="405" y="162" text-anchor="middle" font-size="18" fill="#b45309">정자 n = 31</text>
+
+<line x1="518" y1="122" x2="548" y2="122" stroke="#111827" stroke-width="3"/>
+<polygon points="558,122 546,115 546,129" fill="#111827"/>
+
+<rect x="565" y="70" width="205" height="105" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="2.5"/>
+<text x="667" y="105" text-anchor="middle" font-size="20" font-weight="bold" fill="#dc2626">노새 (잡종 F1)</text>
+<text x="667" y="135" text-anchor="middle" font-size="18" fill="#111827">2n = 63 (홀수)</text>
+<text x="667" y="162" text-anchor="middle" font-size="18" fill="#dc2626">건강하나 불임</text>
+
+<line x1="667" y1="175" x2="667" y2="215" stroke="#dc2626" stroke-width="3"/>
+<polygon points="667,225 660,213 674,213" fill="#dc2626"/>
+
+<rect x="70" y="230" width="660" height="150" rx="14" fill="#f0fdf4" stroke="#15803d" stroke-width="2.5"/>
+<text x="400" y="268" text-anchor="middle" font-size="20" font-weight="bold" fill="#15803d">왜 다음 세대를 낳지 못할까?</text>
+<text x="400" y="304" text-anchor="middle" font-size="18" fill="#111827">염색체 수(63개)와 구조가 달라 감수분열 시 상동 쌍 형성 곤란</text>
+<text x="400" y="336" text-anchor="middle" font-size="18" fill="#111827">정상 생식세포를 못 만듦 → 유전자 교류 차단</text>
+<text x="400" y="366" text-anchor="middle" font-size="18" font-weight="bold" fill="#dc2626">생물학적 종 개념상 말과 당나귀는 서로 다른 종</text>
+
+</svg>

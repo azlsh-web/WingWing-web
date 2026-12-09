@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 440">
+<rect width="100%" height="100%" fill="#ffffff"/>
+
+<text x="400" y="38" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">세 가지 종 개념의 기준·장점·한계 비교</text>
+
+<rect x="25" y="65" width="240" height="340" rx="12" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2.5"/>
+<text x="145" y="102" text-anchor="middle" font-size="20" font-weight="bold" fill="#1d4ed8">형태학적 종 개념</text>
+<text x="145" y="142" text-anchor="middle" font-size="18" font-weight="bold" fill="#111827">[기준]</text>
+<text x="145" y="170" text-anchor="middle" font-size="18" fill="#111827">관찰·측정 가능한</text>
+<text x="145" y="196" text-anchor="middle" font-size="18" fill="#111827">해부학적 형태 형질</text>
+<text x="145" y="236" text-anchor="middle" font-size="18" font-weight="bold" fill="#15803d">[장점]</text>
+<text x="145" y="264" text-anchor="middle" font-size="18" fill="#111827">화석·현장 도감에 실용</text>
+<text x="145" y="304" text-anchor="middle" font-size="18" font-weight="bold" fill="#dc2626">[한계]</text>
+<text x="145" y="332" text-anchor="middle" font-size="18" fill="#111827">종 내 변이·유사 근연종</text>
+<text x="145" y="358" text-anchor="middle" font-size="18" fill="#111827">구별 및 진화 설명 어려움</text>
+
+<rect x="280" y="65" width="240" height="340" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="2.5"/>
+<text x="400" y="102" text-anchor="middle" font-size="20" font-weight="bold" fill="#15803d">생물학적 종 개념</text>
+<text x="400" y="142" text-anchor="middle" font-size="18" font-weight="bold" fill="#111827">[기준]</text>
+<text x="400" y="170" text-anchor="middle" font-size="18" fill="#111827">자연 교배 + 생식력</text>
+<text x="400" y="196" text-anchor="middle" font-size="18" fill="#111827">다른 집단과 생식 격리</text>
+<text x="400" y="236" text-anchor="middle" font-size="18" font-weight="bold" fill="#15803d">[장점]</text>
+<text x="400" y="264" text-anchor="middle" font-size="18" fill="#111827">유전자 흐름·진화 반영</text>
+<text x="400" y="304" text-anchor="middle" font-size="18" font-weight="bold" fill="#dc2626">[한계]</text>
+<text x="400" y="332" text-anchor="middle" font-size="18" fill="#111827">무성생식(세균·히드라)</text>
+<text x="400" y="358" text-anchor="middle" font-size="18" fill="#111827">멸종 화석 적용 불가</text>
+
+<rect x="535" y="65" width="240" height="340" rx="12" fill="#faf5ff" stroke="#7e22ce" stroke-width="2.5"/>
+<text x="655" y="102" text-anchor="middle" font-size="20" font-weight="bold" fill="#7e22ce">계통발생적 종 개념</text>
+<text x="655" y="142" text-anchor="middle" font-size="18" font-weight="bold" fill="#111827">[기준]</text>
+<text x="655" y="170" text-anchor="middle" font-size="18" fill="#111827">형태 + 유전자 서열</text>
+<text x="655" y="196" text-anchor="middle" font-size="18" fill="#111827">계통수의 가장 작은 가지</text>
+<text x="655" y="236" text-anchor="middle" font-size="18" font-weight="bold" fill="#15803d">[장점]</text>
+<text x="655" y="264" text-anchor="middle" font-size="18" fill="#111827">공통 진화사·무성생식</text>
+<text x="655" y="290" text-anchor="middle" font-size="18" fill="#111827">모두 계통으로 파악</text>
+<text x="655" y="330" text-anchor="middle" font-size="18" font-weight="bold" fill="#dc2626">[특징]</text>
+<text x="655" y="358" text-anchor="middle" font-size="18" fill="#111827">진화 계통수 재구성 필요</text>
+
+</svg>

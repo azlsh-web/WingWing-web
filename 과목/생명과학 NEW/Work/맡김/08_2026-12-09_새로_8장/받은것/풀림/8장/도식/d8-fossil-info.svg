@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400">
+<rect width="100%" height="100%" fill="#ffffff"/>
+
+<text x="400" y="38" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">화석 기록이 알려 주는 직접 정보와 간접 정보</text>
+
+<rect x="30" y="70" width="355" height="225" rx="12" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2.5"/>
+<text x="207" y="106" text-anchor="middle" font-size="20" font-weight="bold" fill="#1d4ed8">직접 정보 (형태·계열)</text>
+<text x="55" y="144" font-size="18" fill="#111827">• 과거 동식물의 크기와 형태</text>
+<text x="55" y="178" font-size="18" fill="#111827">• 특수 기능에 맞춘 구조 적응</text>
+<text x="55" y="212" font-size="18" fill="#111827">• 진화 계열의 흥망 연대기</text>
+<text x="55" y="246" font-size="18" fill="#111827">• 과거 생물의 지리적 분포</text>
+
+<rect x="415" y="70" width="355" height="225" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="2.5"/>
+<text x="592" y="106" text-anchor="middle" font-size="20" font-weight="bold" fill="#15803d">간접 정보 (행동·생리·생태)</text>
+<text x="440" y="144" font-size="18" fill="#111827">• 공룡 발자국·둥지·알: 무리 행동</text>
+<text x="440" y="178" font-size="18" fill="#111827">• 초기 포유류 코뼈: 뛰어난 후각</text>
+<text x="440" y="212" font-size="18" fill="#111827">• 이빨·똥 화석: 먹이와 식성</text>
+<text x="440" y="246" font-size="18" fill="#111827">• 화분 화석: 과거 식생과 기후</text>
+
+<rect x="30" y="315" width="740" height="62" rx="10" fill="#fff7ed" stroke="#b45309" stroke-width="2"/>
+<text x="400" y="352" text-anchor="middle" font-size="18" font-weight="bold" fill="#b45309">한계: 단단한 구조와 퇴적 환경에 치우친 불완전한 기록(보존 편향)</text>
+
+</svg>

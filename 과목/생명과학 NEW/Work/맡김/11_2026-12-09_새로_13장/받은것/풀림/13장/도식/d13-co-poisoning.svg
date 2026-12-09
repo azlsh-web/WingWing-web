@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 390">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="400" y="38" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">정상 산소 운반 vs 일산화탄소(CO) 중독</text>
+
+  <rect x="30" y="68" width="350" height="295" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="2.5"/>
+  <text x="205" y="105" text-anchor="middle" font-size="20" font-weight="bold" fill="#15803d">정상 상태</text>
+  <rect x="95" y="130" width="220" height="60" rx="10" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="205" y="167" text-anchor="middle" font-size="19" font-weight="bold" fill="#1d4ed8">Hb + O2 4분자 결합</text>
+  <line x1="205" y1="190" x2="205" y2="222" stroke="#15803d" stroke-width="3"/><polygon points="205,232 198,220 212,220" fill="#15803d"/>
+  <text x="205" y="260" text-anchor="middle" font-size="18" fill="#111827">가역적 결합 (폐 결합·조직 방출)</text>
+  <text x="205" y="295" text-anchor="middle" font-size="18" fill="#111827">뇌와 조직에 충분한 O2 공급</text>
+  <text x="205" y="335" text-anchor="middle" font-size="18" font-weight="bold" fill="#15803d">정상 세포호흡 유지</text>
+
+  <rect x="420" y="68" width="350" height="295" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="2.5"/>
+  <text x="595" y="105" text-anchor="middle" font-size="20" font-weight="bold" fill="#dc2626">일산화탄소(CO) 흡입</text>
+  <rect x="475" y="130" width="240" height="60" rx="10" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/>
+  <text x="595" y="167" text-anchor="middle" font-size="19" font-weight="bold" fill="#dc2626">Hb에 CO 강력 결합</text>
+  <line x1="595" y1="190" x2="595" y2="222" stroke="#dc2626" stroke-width="3"/><polygon points="595,232 588,220 602,220" fill="#dc2626"/>
+  <text x="595" y="260" text-anchor="middle" font-size="18" fill="#111827">O2 자리를 뺏어 결합력 저해</text>
+  <text x="595" y="295" text-anchor="middle" font-size="18" fill="#111827">뇌는 CO2로 호흡 조절 → 무인지</text>
+  <text x="595" y="335" text-anchor="middle" font-size="18" font-weight="bold" fill="#dc2626">저산소증 · 의식불명 · 뇌손상</text>
+
+</svg>

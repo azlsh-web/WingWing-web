@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400">
+<rect width="100%" height="100%" fill="#ffffff"/>
+
+<text x="400" y="38" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">점진주의설과 단속평형설의 화석 기록 해석 비교</text>
+
+<rect x="30" y="70" width="355" height="235" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="2.5"/>
+<text x="207" y="106" text-anchor="middle" font-size="20" font-weight="bold" fill="#15803d">점진주의설</text>
+<text x="55" y="144" font-size="18" fill="#111827">• 오랜 시간 작은 변화가 연속 누적</text>
+<text x="55" y="178" font-size="18" fill="#111827">• 지층마다 중간(전위) 화석 예상</text>
+<text x="55" y="212" font-size="18" fill="#111827">• 한계: 실제 지층에서 중간 화석이</text>
+<text x="72" y="240" font-size="18" fill="#111827">비어 있는 경우가 많음</text>
+<text x="55" y="278" font-size="18" font-weight="bold" fill="#15803d">→ 완만하고 꾸준한 변화 곡선</text>
+
+<rect x="415" y="70" width="355" height="235" rx="12" fill="#faf5ff" stroke="#7e22ce" stroke-width="2.5"/>
+<text x="592" y="106" text-anchor="middle" font-size="20" font-weight="bold" fill="#7e22ce">단속평형설 (엘드리지·굴드)</text>
+<text x="440" y="144" font-size="18" fill="#111827">• 긴 형태 정체(평형) + 짧은 급변</text>
+<text x="440" y="178" font-size="18" fill="#111827">• 종분화 시기에 변화가 집중됨</text>
+<text x="440" y="212" font-size="18" fill="#111827">• 장점: 전위단계 화석이 드문</text>
+<text x="457" y="240" font-size="18" fill="#111827">지층 패턴을 설명함</text>
+<text x="440" y="278" font-size="18" font-weight="bold" fill="#7e22ce">→ 계단식 변화 패턴</text>
+
+<rect x="30" y="322" width="740" height="56" rx="10" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2"/>
+<text x="400" y="357" text-anchor="middle" font-size="18" font-weight="bold" fill="#1d4ed8">결론: 자연계에서는 계통에 따라 두 양상이 모두 관찰됨</text>
+
+</svg>

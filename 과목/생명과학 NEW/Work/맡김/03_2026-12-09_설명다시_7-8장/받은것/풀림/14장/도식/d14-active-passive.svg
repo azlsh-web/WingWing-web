@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 440" width="800" height="440" font-family="Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="0" y="0" width="800" height="440" fill="#ffffff"/>
+  <text x="400" y="42" text-anchor="middle" font-size="24" font-weight="700" fill="#0f172a">능동면역과 수동면역 비교</text>
+
+  <rect x="28" y="72" width="358" height="338" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+  <rect x="28" y="72" width="358" height="50" rx="8" fill="#059669"/>
+  <text x="207" y="104" text-anchor="middle" font-size="19" font-weight="700" fill="#ffffff">능동면역 (직접 생성)</text>
+  <text x="207" y="160" text-anchor="middle" font-size="18" fill="#1e293b">방식: 몸이 직접 항체 생성</text>
+  <text x="207" y="200" text-anchor="middle" font-size="18" fill="#334155">자연: 실제 병원체 감염</text>
+  <text x="207" y="236" text-anchor="middle" font-size="18" fill="#334155">인공: 백신(약독화·사멸) 접종</text>
+  <text x="207" y="288" text-anchor="middle" font-size="18" font-weight="700" fill="#047857">기억세포 형성 (장기 면역)</text>
+  <text x="207" y="334" text-anchor="middle" font-size="18" fill="#1e293b">재감염 시 2차 면역반응</text>
+  <text x="207" y="370" text-anchor="middle" font-size="18" fill="#334155">빠르고 대량의 항체 분비</text>
+
+  <rect x="414" y="72" width="358" height="338" rx="12" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>
+  <rect x="414" y="72" width="358" height="50" rx="8" fill="#7c3aed"/>
+  <text x="593" y="104" text-anchor="middle" font-size="19" font-weight="700" fill="#ffffff">수동면역 (항체 전달)</text>
+  <text x="593" y="160" text-anchor="middle" font-size="18" fill="#1e293b">방식: 완성된 항체를 받음</text>
+  <text x="593" y="200" text-anchor="middle" font-size="18" fill="#334155">자연: 태반 · 모유로 전달</text>
+  <text x="593" y="236" text-anchor="middle" font-size="18" fill="#334155">인공: 항체(혈청) 주사</text>
+  <text x="593" y="288" text-anchor="middle" font-size="18" font-weight="700" fill="#6d28d9">기억세포 형성 안 됨</text>
+  <text x="593" y="334" text-anchor="middle" font-size="18" fill="#1e293b">즉각적인 방어 가능</text>
+  <text x="593" y="370" text-anchor="middle" font-size="18" fill="#334155">약 1달 내 분해 · 일시적</text>
+</svg>

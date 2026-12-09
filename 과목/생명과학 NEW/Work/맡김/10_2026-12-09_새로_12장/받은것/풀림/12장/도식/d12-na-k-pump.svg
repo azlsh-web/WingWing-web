@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 435">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <text x="400" y="42" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">Na+/K+ 능동수송펌프와 막전위 형성</text>
+  <rect x="40" y="75" width="720" height="95" rx="12" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2.5"/>
+  <text x="165" y="115" text-anchor="middle" font-size="20" font-weight="bold" fill="#1d4ed8">세포 바깥쪽 (양전하 +)</text>
+  <text x="560" y="115" text-anchor="middle" font-size="18" fill="#1d4ed8">Na+ 농도 높음</text>
+  <text x="560" y="148" text-anchor="middle" font-size="18" font-weight="bold" fill="#dc2626">Na+ 3개 방출</text>
+  <rect x="40" y="195" width="720" height="70" rx="12" fill="#fff7ed" stroke="#b45309" stroke-width="2.5"/>
+  <text x="400" y="238" text-anchor="middle" font-size="20" font-weight="bold" fill="#b45309">세포막 · Na+/K+ 능동수송펌프 (ATP 소모)</text>
+  <line x1="250" y1="290" x2="250" y2="180" stroke="#dc2626" stroke-width="3"/>
+  <polygon points="250,170 243,182 257,182" fill="#dc2626"/>
+  <line x1="550" y1="170" x2="550" y2="280" stroke="#15803d" stroke-width="3"/>
+  <polygon points="550,290 543,278 557,278" fill="#15803d"/>
+  <rect x="40" y="290" width="720" height="120" rx="12" fill="#faf5ff" stroke="#7e22ce" stroke-width="2.5"/>
+  <text x="165" y="332" text-anchor="middle" font-size="20" font-weight="bold" fill="#7e22ce">세포 안쪽 (음전하 -)</text>
+  <text x="560" y="332" text-anchor="middle" font-size="18" font-weight="bold" fill="#15803d">K+ 농도 높음 (K+ 2개 유입)</text>
+  <text x="400" y="378" text-anchor="middle" font-size="18" fill="#111827">음이온(단백질·아미노산·핵산)과 K+ 누출로 휴지전위 약 -70 mV 유지</text>
+</svg>

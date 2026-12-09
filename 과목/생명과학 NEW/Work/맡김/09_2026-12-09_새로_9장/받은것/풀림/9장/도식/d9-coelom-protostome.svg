@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="400" y="38" text-anchor="middle" font-size="23" font-weight="bold" fill="#111827">체강과 발생 양식 (선구동물 vs 후구동물)</text>
+<rect x="28" y="64" width="358" height="175" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="2.5"/>
+<text x="207.0" y="96" text-anchor="middle" font-size="19" font-weight="bold" fill="#dc2626">무체강동물 (예: 편형동물)</text>
+<text x="207.0" y="128" text-anchor="middle" font-size="18" fill="#111827">체벽과 장 사이가 조직으로 빽빽</text>
+<text x="207.0" y="156" text-anchor="middle" font-size="18" fill="#111827">체강(빈 공간)이 없음</text>
+<text x="207.0" y="184" text-anchor="middle" font-size="18" fill="#111827">장 자체는 있으나 둘레 공간 부재</text>
+<rect x="414" y="64" width="358" height="175" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="2.5"/>
+<text x="593.0" y="96" text-anchor="middle" font-size="19" font-weight="bold" fill="#15803d">체강 보유 동물</text>
+<text x="593.0" y="128" text-anchor="middle" font-size="18" fill="#111827">체벽과 내부 기관 사이 빈 공간</text>
+<text x="593.0" y="156" text-anchor="middle" font-size="18" fill="#111827">외부 충격 완충·수술 시 장기 분리</text>
+<text x="593.0" y="184" text-anchor="middle" font-size="18" fill="#111827">내장이 몸 움직임과 별도로 작동</text>
+<rect x="28" y="268" width="358" height="150" rx="12" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2.5"/>
+<text x="207.0" y="300" text-anchor="middle" font-size="19" font-weight="bold" fill="#1d4ed8">선구동물 (Protostome)</text>
+<text x="207.0" y="332" text-anchor="middle" font-size="18" fill="#111827">첫 구멍(원구) -> 입으로 발달</text>
+<text x="207.0" y="360" text-anchor="middle" font-size="18" fill="#111827">두 번째 구멍 -> 항문으로 발달</text>
+<text x="207.0" y="388" text-anchor="middle" font-size="18" fill="#111827">촉수담륜자동물 · 탈피동물</text>
+<rect x="414" y="268" width="358" height="150" rx="12" fill="#faf5ff" stroke="#7e22ce" stroke-width="2.5"/>
+<text x="593.0" y="300" text-anchor="middle" font-size="19" font-weight="bold" fill="#7e22ce">후구동물 (Deuterostome)</text>
+<text x="593.0" y="332" text-anchor="middle" font-size="18" fill="#111827">첫 구멍(원구) -> 항문으로 발달</text>
+<text x="593.0" y="360" text-anchor="middle" font-size="18" fill="#111827">두 번째 구멍 -> 입으로 발달</text>
+<text x="593.0" y="388" text-anchor="middle" font-size="18" fill="#111827">극피동물 · 반삭동물 · 척삭동물</text>
+</svg>

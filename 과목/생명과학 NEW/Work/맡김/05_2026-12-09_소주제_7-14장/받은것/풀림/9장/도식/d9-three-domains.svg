@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 480" width="800" height="480">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="400" y="38" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="24" font-weight="bold" fill="#0f172a">생물 3영역(진정세균·고세균·진핵)과 바이러스 비교</text>
+
+  <!-- 4 columns -->
+  <rect x="20" y="68" width="180" height="388" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <rect x="20" y="68" width="180" height="42" rx="12" fill="#2563eb"/>
+  <text x="110" y="96" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="19" font-weight="bold" fill="#ffffff">진정세균</text>
+  <text x="110" y="144" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#1e40af">원핵세포</text>
+  <text x="110" y="182" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">핵막 없음</text>
+  <text x="110" y="218" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">환형 DNA</text>
+  <text x="110" y="256" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#1d4ed8">펩티도글리칸</text>
+  <text x="110" y="284" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">세포벽 보유</text>
+  <text x="110" y="330" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">남세균·대장균</text>
+  <text x="110" y="362" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">외독소·내독소</text>
+  <text x="110" y="408" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#059669">항생제 효과 O</text>
+
+  <rect x="212" y="68" width="180" height="388" rx="12" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
+  <rect x="212" y="68" width="180" height="42" rx="12" fill="#ea580c"/>
+  <text x="302" y="96" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="19" font-weight="bold" fill="#ffffff">고세균</text>
+  <text x="302" y="144" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#9a3412">원핵세포</text>
+  <text x="302" y="182" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">핵막 없음</text>
+  <text x="302" y="218" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">극한환경 적응</text>
+  <text x="302" y="256" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#c2410c">펩티도글리칸 X</text>
+  <text x="302" y="284" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">가지결합 막지질</text>
+  <text x="302" y="330" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">메탄·호염·호열</text>
+  <text x="302" y="362" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">유리·크렌·코르</text>
+  <text x="302" y="408" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#059669">병원성 미발견</text>
+
+  <rect x="404" y="68" width="180" height="388" rx="12" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+  <rect x="404" y="68" width="180" height="42" rx="12" fill="#16a34a"/>
+  <text x="494" y="96" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="19" font-weight="bold" fill="#ffffff">진핵생물</text>
+  <text x="494" y="144" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#166534">진핵세포</text>
+  <text x="494" y="182" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">핵막·막소기관</text>
+  <text x="494" y="218" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">세포골격 보유</text>
+  <text x="494" y="256" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#15803d">식물: 셀룰로스</text>
+  <text x="494" y="284" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">균류: 키틴</text>
+  <text x="494" y="330" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">동물: 세포벽 X</text>
+  <text x="494" y="362" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">원생·식·균·동</text>
+  <text x="494" y="408" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#15803d">유사·감수분열</text>
+
+  <rect x="596" y="68" width="184" height="388" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+  <rect x="596" y="68" width="184" height="42" rx="12" fill="#dc2626"/>
+  <text x="688" y="96" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="19" font-weight="bold" fill="#ffffff">바이러스</text>
+  <text x="688" y="144" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#991b1b">비세포성 입자</text>
+  <text x="688" y="182" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">캡시드 + 핵산</text>
+  <text x="688" y="218" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">(DNA 또는 RNA)</text>
+  <text x="688" y="256" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#b91c1c">자체 대사 없음</text>
+  <text x="688" y="284" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">숙주 내만 증식</text>
+  <text x="688" y="330" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">항바이러스제</text>
+  <text x="688" y="362" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">아만타딘 등</text>
+  <text x="688" y="408" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#dc2626">항생제 효과 X</text>
+
+</svg>

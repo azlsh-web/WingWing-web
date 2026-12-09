@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 430">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <text x="400" y="40" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">퀴비에의 화석 관찰과 격변설</text>
+  <rect x="60" y="80" width="380" height="80" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="250" y="128" text-anchor="middle" font-size="19" fill="#111827">위쪽 지층 (최근): 생물 C 화석</text>
+  <line x1="60" y1="168" x2="440" y2="168" stroke="#dc2626" stroke-width="4" stroke-dasharray="10,6"/>
+  <rect x="60" y="176" width="380" height="80" fill="#f0fdf4" stroke="#15803d" stroke-width="2"/>
+  <text x="250" y="224" text-anchor="middle" font-size="19" fill="#111827">중간 지층 (과거): 생물 B 화석</text>
+  <line x1="60" y1="264" x2="440" y2="264" stroke="#dc2626" stroke-width="4" stroke-dasharray="10,6"/>
+  <rect x="60" y="272" width="380" height="80" fill="#fff7ed" stroke="#b45309" stroke-width="2"/>
+  <text x="250" y="320" text-anchor="middle" font-size="19" fill="#111827">아래 지층 (오래됨): 생물 A 화석</text>
+  <rect x="480" y="110" width="280" height="210" rx="12" fill="#fff7ed" stroke="#dc2626" stroke-width="2.5"/>
+  <text x="620" y="152" text-anchor="middle" font-size="20" font-weight="bold" fill="#dc2626">지층 경계 = 격변</text>
+  <text x="620" y="194" text-anchor="middle" font-size="18" fill="#111827">홍수·지진 등 천재지변</text>
+  <text x="620" y="230" text-anchor="middle" font-size="18" fill="#111827">당시 많은 종이 멸종함</text>
+  <text x="620" y="278" text-anchor="middle" font-size="18" font-weight="bold" fill="#7e22ce">층마다 다른 화석 해석</text>
+  <text x="250" y="392" text-anchor="middle" font-size="18" fill="#111827">붉은 점선: 퀴비에가 천재지변(멸종)으로 해석한 지층 경계</text>
+</svg>

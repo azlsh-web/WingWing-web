@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 440" width="800" height="440">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="400" y="36" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="22" font-weight="700" fill="#111827">의식 수준에 따른 뇌전도(EEG) 뇌파 변화</text>
+
+  <!-- Row 1: Beta -->
+  <rect x="30" y="60" width="235" height="76" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
+  <text x="147" y="92" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="19" font-weight="700" fill="#dc2626">베타파 (Beta)</text>
+  <text x="147" y="120" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#475569">완전히 깨어 활동</text>
+  <rect x="280" y="60" width="490" height="76" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+  <path d="M 300 98 L 312 82 L 322 110 L 333 88 L 344 106 L 354 78 L 366 112 L 378 86 L 390 108 L 401 80 L 413 114 L 424 89 L 435 104 L 447 82 L 459 112 L 470 86 L 482 108 L 494 80 L 506 110 L 518 88 L 530 105 L 542 82 L 554 114 L 566 86 L 578 108 L 590 84 L 602 112 L 614 88 L 626 106 L 638 80 L 650 110 L 662 88 L 674 108 L 686 82 L 698 112 L 710 86 L 722 106 L 734 84 L 746 104"
+        fill="none" stroke="#dc2626" stroke-width="2.5"/>
+
+  <!-- Row 2: Alpha -->
+  <rect x="30" y="150" width="235" height="76" rx="10" fill="#fff7ed" stroke="#b45309" stroke-width="1.5"/>
+  <text x="147" y="182" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="19" font-weight="700" fill="#b45309">알파파 (Alpha)</text>
+  <text x="147" y="210" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#475569">눈 감고 편안히 휴식</text>
+  <rect x="280" y="150" width="490" height="76" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+  <path d="M 300 188 Q 318 162 336 188 T 372 188 T 408 188 T 444 188 T 480 188 T 516 188 T 552 188 T 588 188 T 624 188 T 660 188 T 696 188 T 732 188"
+        fill="none" stroke="#b45309" stroke-width="3"/>
+
+  <!-- Row 3: Theta -->
+  <rect x="30" y="240" width="235" height="76" rx="10" fill="#eef2ff" stroke="#1d4ed8" stroke-width="1.5"/>
+  <text x="147" y="272" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="19" font-weight="700" fill="#1d4ed8">세타파 (Theta)</text>
+  <text x="147" y="300" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#475569">졸음 · 가벼운 수면</text>
+  <rect x="280" y="240" width="490" height="76" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+  <path d="M 300 278 Q 332 248 364 278 Q 396 308 428 278 Q 456 254 488 278 Q 524 306 558 278 Q 590 250 622 278 Q 658 308 692 278 Q 720 256 746 278"
+        fill="none" stroke="#1d4ed8" stroke-width="3.2"/>
+
+  <!-- Row 4: Delta -->
+  <rect x="30" y="330" width="235" height="76" rx="10" fill="#faf5ff" stroke="#7e22ce" stroke-width="1.5"/>
+  <text x="147" y="362" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="19" font-weight="700" fill="#7e22ce">델타파 (Delta)</text>
+  <text x="147" y="390" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#475569">깊은 수면 상태</text>
+  <rect x="280" y="330" width="490" height="76" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+  <path d="M 300 368 Q 355 334 410 368 T 520 368 T 630 368 T 740 368"
+        fill="none" stroke="#7e22ce" stroke-width="3.8"/>
+
+  <text x="400" y="430" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#334155">각성에서 깊은 수면으로 갈수록 파형이 점점 느려지고 진폭이 커짐</text>
+
+</svg>

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 460" width="800" height="460" font-family="Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="0" y="0" width="800" height="460" fill="#ffffff"/>
+  <text x="400" y="40" text-anchor="middle" font-size="24" font-weight="700" fill="#0f172a">원시지구에서 생명 탄생의 4단계</text>
+
+  <rect x="50" y="68" width="700" height="66" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+  <text x="400" y="108" text-anchor="middle" font-size="18" fill="#1e293b">1. 무기물 → 작은 유기분자 합성 (환원 대기·밀러-유레이·열수구·운석)</text>
+
+  <line x1="400" y1="134" x2="400" y2="154" stroke="#64748b" stroke-width="2.5"/>
+  <polygon points="392,152 408,152 400,164" fill="#64748b"/>
+
+  <rect x="50" y="166" width="700" height="66" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
+  <text x="400" y="206" text-anchor="middle" font-size="18" fill="#1e293b">2. 탈수축합 · 진흙 촉진 → 단백질 · RNA 등 거대분자 조립</text>
+
+  <line x1="400" y1="232" x2="400" y2="252" stroke="#64748b" stroke-width="2.5"/>
+  <polygon points="392,250 408,250 400,262" fill="#64748b"/>
+
+  <rect x="50" y="264" width="700" height="66" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="400" y="304" text-anchor="middle" font-size="18" fill="#1e293b">3. 인지질 2중층 자가조립 → 경계막을 지닌 원시세포(소낭) 형성</text>
+
+  <line x1="400" y1="330" x2="400" y2="350" stroke="#64748b" stroke-width="2.5"/>
+  <polygon points="392,348 408,348 400,360" fill="#64748b"/>
+
+  <rect x="50" y="362" width="700" height="68" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+  <text x="400" y="403" text-anchor="middle" font-size="18" font-weight="700" fill="#065f46">4. 에너지 대사(ATP) · 정보체계(RNA/리보자임) → 원핵세포 분열</text>
+</svg>

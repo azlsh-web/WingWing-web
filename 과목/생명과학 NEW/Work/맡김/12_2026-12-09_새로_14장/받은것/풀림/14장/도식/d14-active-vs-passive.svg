@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 440">
+<rect width="100%" height="100%" fill="#ffffff"/>
+
+<text x="400" y="40" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">능동면역 vs 수동면역 비교</text>
+<rect x="30" y="70" width="160" height="55" rx="8" fill="#f3f4f6" stroke="#111827" stroke-width="1.5"/>
+<text x="110" y="105" text-anchor="middle" font-size="19" font-weight="bold" fill="#111827">비교 항목</text>
+<rect x="200" y="70" width="280" height="55" rx="8" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2"/>
+<text x="340" y="105" text-anchor="middle" font-size="19" font-weight="bold" fill="#1d4ed8">능동면역</text>
+<rect x="490" y="70" width="280" height="55" rx="8" fill="#fff7ed" stroke="#b45309" stroke-width="2"/>
+<text x="630" y="105" text-anchor="middle" font-size="19" font-weight="bold" fill="#b45309">수동면역</text>
+
+<rect x="30" y="135" width="160" height="65" rx="8" fill="#ffffff" stroke="#9ca3af" stroke-width="1.5"/>
+<text x="110" y="174" text-anchor="middle" font-size="18" font-weight="bold" fill="#111827">항체 출처</text>
+<rect x="200" y="135" width="280" height="65" rx="8" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.5"/>
+<text x="340" y="174" text-anchor="middle" font-size="18" fill="#111827">자신의 몸이 직접 생산</text>
+<rect x="490" y="135" width="280" height="65" rx="8" fill="#ffffff" stroke="#b45309" stroke-width="1.5"/>
+<text x="630" y="174" text-anchor="middle" font-size="18" fill="#111827">남이 만든 항체 전달</text>
+
+<rect x="30" y="210" width="160" height="65" rx="8" fill="#ffffff" stroke="#9ca3af" stroke-width="1.5"/>
+<text x="110" y="249" text-anchor="middle" font-size="18" font-weight="bold" fill="#111827">작용 속도</text>
+<rect x="200" y="210" width="280" height="65" rx="8" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.5"/>
+<text x="340" y="249" text-anchor="middle" font-size="18" fill="#111827">형성에 시간 소요</text>
+<rect x="490" y="210" width="280" height="65" rx="8" fill="#ffffff" stroke="#b45309" stroke-width="1.5"/>
+<text x="630" y="249" text-anchor="middle" font-size="18" fill="#111827">즉각적 방어 가능</text>
+
+<rect x="30" y="285" width="160" height="65" rx="8" fill="#ffffff" stroke="#9ca3af" stroke-width="1.5"/>
+<text x="110" y="324" text-anchor="middle" font-size="18" font-weight="bold" fill="#111827">기억·지속</text>
+<rect x="200" y="285" width="280" height="65" rx="8" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.5"/>
+<text x="340" y="324" text-anchor="middle" font-size="18" fill="#111827">기억세포 형성 · 장기 지속</text>
+<rect x="490" y="285" width="280" height="65" rx="8" fill="#ffffff" stroke="#b45309" stroke-width="1.5"/>
+<text x="630" y="324" text-anchor="middle" font-size="18" fill="#111827">기억 없음 · 약 한 달 분해</text>
+
+<rect x="30" y="360" width="160" height="65" rx="8" fill="#ffffff" stroke="#9ca3af" stroke-width="1.5"/>
+<text x="110" y="399" text-anchor="middle" font-size="18" font-weight="bold" fill="#111827">대표 예시</text>
+<rect x="200" y="360" width="280" height="65" rx="8" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.5"/>
+<text x="340" y="399" text-anchor="middle" font-size="18" fill="#111827">자연 감염 · 백신 예방접종</text>
+<rect x="490" y="360" width="280" height="65" rx="8" fill="#ffffff" stroke="#b45309" stroke-width="1.5"/>
+<text x="630" y="399" text-anchor="middle" font-size="18" fill="#111827">태반 IgG · 모유 IgA · 뱀독</text>
+
+</svg>

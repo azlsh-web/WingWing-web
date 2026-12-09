@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 410" width="800" height="410">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="400" y="36" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="22" font-weight="700" fill="#111827">모양체근과 인대에 의한 수정체 원근 조절</text>
+
+  <!-- Left: Near -->
+  <rect x="30" y="60" width="355" height="325" rx="14" fill="#fff7ed" stroke="#b45309" stroke-width="2"/>
+  <text x="207" y="96" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="20" font-weight="700" fill="#b45309">가까운 곳을 볼 때</text>
+
+  <!-- Thick lens drawing -->
+  <rect x="172" y="114" width="70" height="20" rx="6" fill="#dc2626"/>
+  <rect x="172" y="238" width="70" height="20" rx="6" fill="#dc2626"/>
+  <!-- Loose ligaments (wavy) -->
+  <path d="M 192 134 Q 186 144 192 154" fill="none" stroke="#64748b" stroke-width="2.5"/>
+  <path d="M 222 134 Q 228 144 222 154" fill="none" stroke="#64748b" stroke-width="2.5"/>
+  <path d="M 192 218 Q 186 228 192 238" fill="none" stroke="#64748b" stroke-width="2.5"/>
+  <path d="M 222 218 Q 228 228 222 238" fill="none" stroke="#64748b" stroke-width="2.5"/>
+  <!-- Thick round lens -->
+  <ellipse cx="207" cy="186" rx="44" ry="34" fill="#bfdbfe" stroke="#1d4ed8" stroke-width="2.5"/>
+  <text x="315" y="130" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#dc2626">모양체근</text>
+  <text x="315" y="192" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#1d4ed8">수정체</text>
+
+  <text x="207" y="295" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#92400e">1. 모양체근 수축</text>
+  <text x="207" y="328" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#111827">2. 인대가 느슨해짐</text>
+  <text x="207" y="361" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#1d4ed8">3. 수정체가 두껍고 둥글어짐</text>
+
+  <!-- Right: Far -->
+  <rect x="415" y="60" width="355" height="325" rx="14" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="592" y="96" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="20" font-weight="700" fill="#1d4ed8">먼 곳을 볼 때</text>
+
+  <!-- Thin lens drawing -->
+  <rect x="557" y="114" width="70" height="16" rx="6" fill="#64748b"/>
+  <rect x="557" y="242" width="70" height="16" rx="6" fill="#64748b"/>
+  <!-- Tight ligaments (straight) -->
+  <line x1="577" y1="130" x2="577" y2="148" stroke="#334155" stroke-width="2.5"/>
+  <line x1="607" y1="130" x2="607" y2="148" stroke="#334155" stroke-width="2.5"/>
+  <line x1="577" y1="224" x2="577" y2="242" stroke="#334155" stroke-width="2.5"/>
+  <line x1="607" y1="224" x2="607" y2="242" stroke="#334155" stroke-width="2.5"/>
+  <!-- Thin flat lens -->
+  <ellipse cx="592" cy="186" rx="20" ry="42" fill="#bfdbfe" stroke="#1d4ed8" stroke-width="2.5"/>
+  <text x="698" y="128" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#475569">모양체근</text>
+  <text x="698" y="192" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#1d4ed8">수정체</text>
+
+  <text x="592" y="295" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#1e3a8a">1. 모양체근 이완</text>
+  <text x="592" y="328" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#111827">2. 인대가 수정체를 당김</text>
+  <text x="592" y="361" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#1d4ed8">3. 수정체가 얇고 편평해짐</text>
+
+</svg>

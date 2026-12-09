@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 390">
+<rect width="100%" height="100%" fill="#ffffff"/>
+
+<text x="400" y="40" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">HIV의 도움 T 세포 감염과 복제 과정</text>
+<rect x="20" y="80" width="170" height="180" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+<text x="105" y="116" text-anchor="middle" font-size="19" font-weight="bold" fill="#dc2626">1. 침투</text>
+<text x="105" y="156" text-anchor="middle" font-size="18" fill="#111827">외피 gp120이</text>
+<text x="105" y="186" text-anchor="middle" font-size="18" fill="#111827">도움 T 세포의</text>
+<text x="105" y="216" text-anchor="middle" font-size="18" fill="#111827">CD4에 결합</text>
+<line x1="194" y1="170" x2="206" y2="170" stroke="#111827" stroke-width="3"/>
+<polygon points="216,170 204,163 204,177" fill="#111827"/>
+<rect x="220" y="80" width="170" height="180" rx="12" fill="#fff7ed" stroke="#b45309" stroke-width="2"/>
+<text x="305" y="116" text-anchor="middle" font-size="19" font-weight="bold" fill="#b45309">2. 역전사</text>
+<text x="305" y="156" text-anchor="middle" font-size="18" fill="#111827">역전사효소가</text>
+<text x="305" y="186" text-anchor="middle" font-size="18" fill="#111827">바이러스 RNA로</text>
+<text x="305" y="216" text-anchor="middle" font-size="18" fill="#111827">DNA 사본 합성</text>
+<line x1="394" y1="170" x2="406" y2="170" stroke="#111827" stroke-width="3"/>
+<polygon points="416,170 404,163 404,177" fill="#111827"/>
+<rect x="420" y="80" width="170" height="180" rx="12" fill="#f3e8ff" stroke="#7e22ce" stroke-width="2"/>
+<text x="505" y="116" text-anchor="middle" font-size="19" font-weight="bold" fill="#7e22ce">3. 삽입·잠복</text>
+<text x="505" y="156" text-anchor="middle" font-size="18" fill="#111827">인테그레이즈가</text>
+<text x="505" y="186" text-anchor="middle" font-size="18" fill="#111827">숙주 DNA에 삽입</text>
+<text x="505" y="216" text-anchor="middle" font-size="18" fill="#111827">수년간 잠복</text>
+<line x1="594" y1="170" x2="606" y2="170" stroke="#111827" stroke-width="3"/>
+<polygon points="616,170 604,163 604,177" fill="#111827"/>
+<rect x="620" y="80" width="160" height="180" rx="12" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2"/>
+<text x="700" y="116" text-anchor="middle" font-size="19" font-weight="bold" fill="#1d4ed8">4. 복제·붕괴</text>
+<text x="700" y="156" text-anchor="middle" font-size="18" fill="#111827">새 입자 조립</text>
+<text x="700" y="186" text-anchor="middle" font-size="18" fill="#111827">도움 T 대량 사멸</text>
+<text x="700" y="216" text-anchor="middle" font-size="18" fill="#111827">→ 기회감염(AIDS)</text>
+
+<rect x="120" y="295" width="560" height="65" rx="10" fill="#f0fdf4" stroke="#15803d" stroke-width="2"/>
+<text x="400" y="334" text-anchor="middle" font-size="18" font-weight="bold" fill="#15803d">치료: 역전사효소저해제(RTI)로 2단계 차단 (잠복 DNA는 잔존)</text>
+
+</svg>

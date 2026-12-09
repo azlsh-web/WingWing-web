@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 580" font-family="Noto Sans CJK KR, Apple SD Gothic Neo, sans-serif">
+  <rect width="800" height="580" fill="#ffffff"/>
+
+  <!-- Title -->
+  <text x="400" y="42" text-anchor="middle" font-size="24" font-weight="bold" fill="#1e293b">다윈 이전 진화 사상의 전개</text>
+  <text x="400" y="70" text-anchor="middle" font-size="18" fill="#475569">종 불변의 세계관에서 자연선택 이론으로 이어진 발판</text>
+
+  <!-- Step 1 -->
+  <rect x="44" y="92" width="712" height="72" rx="10" fill="#f8fafc" stroke="#64748b" stroke-width="2"/>
+  <text x="70" y="122" font-size="19" font-weight="bold" fill="#334155">1. 아리스토텔레스·자연신학</text>
+  <text x="70" y="150" font-size="18" fill="#475569">자연의 사다리(고정된 위계) + 창조설: 종은 변하지 않고 멸종도 없음</text>
+
+  <line x1="400" y1="164" x2="400" y2="184" stroke="#64748b" stroke-width="3"/>
+  <polygon points="400,192 392,180 408,180" fill="#64748b"/>
+
+  <!-- Step 2 -->
+  <rect x="44" y="194" width="712" height="72" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="2"/>
+  <text x="70" y="224" font-size="19" font-weight="bold" fill="#1d4ed8">2. 생물지리학·뷔퐁·퀴비에 (15~18세기)</text>
+  <text x="70" y="252" font-size="18" fill="#334155">대륙별 다른 종, 흔적기관 발견, 퀴비에의 격변설(화석 기반 멸종 인정)</text>
+
+  <line x1="400" y1="266" x2="400" y2="286" stroke="#3b82f6" stroke-width="3"/>
+  <polygon points="400,294 392,282 408,282" fill="#3b82f6"/>
+
+  <!-- Step 3 -->
+  <rect x="44" y="296" width="712" height="72" rx="10" fill="#fefce8" stroke="#ca8a04" stroke-width="2"/>
+  <text x="70" y="326" font-size="19" font-weight="bold" fill="#a16207">3. 라마르크의 용불용설 (1809)</text>
+  <text x="70" y="354" font-size="18" fill="#334155">획득형질 유전은 부정됐지만, 종의 변화와 세대 전달을 처음 체계화</text>
+
+  <line x1="400" y1="368" x2="400" y2="388" stroke="#ca8a04" stroke-width="3"/>
+  <polygon points="400,396 392,384 408,384" fill="#ca8a04"/>
+
+  <!-- Step 4 -->
+  <rect x="44" y="398" width="712" height="72" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+  <text x="70" y="428" font-size="19" font-weight="bold" fill="#15803d">4. 허튼(점진주의)·라이엘(동일과정설)</text>
+  <text x="70" y="456" font-size="18" fill="#334155">현재 지질 과정이 과거에도 지속 → 진화에 필요한 수백만 년 시간 확보</text>
+
+  <line x1="400" y1="470" x2="400" y2="490" stroke="#16a34a" stroke-width="3"/>
+  <polygon points="400,498 392,486 408,486" fill="#16a34a"/>
+
+  <!-- Step 5 -->
+  <rect x="44" y="500" width="712" height="60" rx="10" fill="#faf5ff" stroke="#9333ea" stroke-width="2"/>
+  <text x="400" y="538" text-anchor="middle" font-size="20" font-weight="bold" fill="#7e22ce">5. 다윈·월리스: 자연선택에 의한 진화론 정립 (1858~1859)</text>
+</svg>

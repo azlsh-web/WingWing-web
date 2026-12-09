@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 460">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#111827"/>
+    </marker>
+  </defs>
+
+  <text x="400" y="38" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">하디-바인베르그 평형 계산 흐름과 5가지 조건</text>
+
+  <!-- Step 1 -->
+  <rect x="30" y="68" width="220" height="120" rx="12" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2.5"/>
+  <text x="140" y="98" text-anchor="middle" font-size="20" font-weight="bold" fill="#1d4ed8">1. 대립유전자 빈도</text>
+  <text x="140" y="130" text-anchor="middle" font-size="18" fill="#111827">2배체 N개체 → 사본 2N개</text>
+  <text x="140" y="160" text-anchor="middle" font-size="18" fill="#111827">p + q = 1</text>
+
+  <line x1="250" y1="128" x2="286" y2="128" stroke="#111827" stroke-width="2.5" marker-end="url(#arr)"/>
+
+  <!-- Step 2 -->
+  <rect x="290" y="68" width="220" height="120" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="2.5"/>
+  <text x="400" y="98" text-anchor="middle" font-size="20" font-weight="bold" fill="#15803d">2. 평형 유전자형 예측</text>
+  <text x="400" y="130" text-anchor="middle" font-size="18" fill="#111827">AA : Aa : aa</text>
+  <text x="400" y="160" text-anchor="middle" font-size="18" fill="#111827">p² : 2pq : q²</text>
+
+  <line x1="510" y1="128" x2="546" y2="128" stroke="#111827" stroke-width="2.5" marker-end="url(#arr)"/>
+
+  <!-- Step 3 -->
+  <rect x="550" y="68" width="220" height="120" rx="12" fill="#fff7ed" stroke="#b45309" stroke-width="2.5"/>
+  <text x="660" y="98" text-anchor="middle" font-size="20" font-weight="bold" fill="#b45309">3. 관측값과 비교</text>
+  <text x="660" y="130" text-anchor="middle" font-size="18" fill="#111827">세대 간 p, q 변화 → 소진화</text>
+  <text x="660" y="160" text-anchor="middle" font-size="18" fill="#111827">유전자형만 다름 → 교배 점검</text>
+
+  <!-- 5 Conditions Box -->
+  <rect x="30" y="220" width="740" height="210" rx="14" fill="#f9fafb" stroke="#7e22ce" stroke-width="2.5"/>
+  <text x="400" y="255" text-anchor="middle" font-size="22" font-weight="bold" fill="#7e22ce">유전적 평형이 유지되려면 반드시 지켜야 할 5가지 조건</text>
+
+  <rect x="55" y="275" width="215" height="60" rx="8" fill="#ffffff" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="162" y="311" text-anchor="middle" font-size="18" font-weight="bold" fill="#1d4ed8">① 돌연변이 없음</text>
+
+  <rect x="292" y="275" width="215" height="60" rx="8" fill="#ffffff" stroke="#15803d" stroke-width="2"/>
+  <text x="400" y="311" text-anchor="middle" font-size="18" font-weight="bold" fill="#15803d">② 유전자 확산(이주) 없음</text>
+
+  <rect x="530" y="275" width="215" height="60" rx="8" fill="#ffffff" stroke="#b45309" stroke-width="2"/>
+  <text x="637" y="311" text-anchor="middle" font-size="18" font-weight="bold" fill="#b45309">③ 매우 큰 개체군(부동 X)</text>
+
+  <rect x="145" y="352" width="235" height="60" rx="8" fill="#ffffff" stroke="#dc2626" stroke-width="2"/>
+  <text x="262" y="388" text-anchor="middle" font-size="18" font-weight="bold" fill="#dc2626">④ 자연선택 없음(동등 적응도)</text>
+
+  <rect x="420" y="352" width="235" height="60" rx="8" fill="#ffffff" stroke="#7e22ce" stroke-width="2"/>
+  <text x="537" y="388" text-anchor="middle" font-size="18" font-weight="bold" fill="#7e22ce">⑤ 무작위 교배</text>
+</svg>

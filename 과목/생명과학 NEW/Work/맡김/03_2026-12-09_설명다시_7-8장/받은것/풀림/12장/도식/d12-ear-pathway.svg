@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" width="800" height="420">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <text x="400" y="38" text-anchor="middle" font-family="sans-serif" font-size="24" font-weight="700" fill="#111827">인간의 귀에서 음파 전달 경로</text>
+
+  <!-- Row 1: Outer & Middle ear -->
+  <rect x="28" y="76" width="168" height="86" rx="10" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="112" y="110" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#1d4ed8">바깥귀</text>
+  <text x="112" y="140" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#111827">귓바퀴 → 고막</text>
+
+  <line x1="196" y1="119" x2="236" y2="119" stroke="#1d4ed8" stroke-width="3"/>
+  <polygon points="246,119 232,112 232,126" fill="#1d4ed8"/>
+
+  <rect x="248" y="76" width="286" height="86" rx="10" fill="#fff7ed" stroke="#b45309" stroke-width="2"/>
+  <text x="391" y="110" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#b45309">가운데귀 (약 20배 증폭)</text>
+  <text x="391" y="140" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#111827">망치뼈 → 모루뼈 → 등자뼈</text>
+
+  <line x1="534" y1="119" x2="574" y2="119" stroke="#b45309" stroke-width="3"/>
+  <polygon points="584,119 570,112 570,126" fill="#b45309"/>
+
+  <rect x="586" y="76" width="186" height="86" rx="10" fill="#f5f3ff" stroke="#7e22ce" stroke-width="2"/>
+  <text x="679" y="110" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#7e22ce">속귀 입구</text>
+  <text x="679" y="140" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#111827">타원창 진동</text>
+
+  <!-- Down arrow -->
+  <line x1="679" y1="162" x2="679" y2="206" stroke="#7e22ce" stroke-width="3"/>
+  <polygon points="679,216 672,202 686,202" fill="#7e22ce"/>
+
+  <!-- Row 2: Inner ear -->
+  <rect x="400" y="218" width="372" height="86" rx="10" fill="#f0fdf4" stroke="#15803d" stroke-width="2"/>
+  <text x="586" y="252" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#15803d">달팽이관 액체 → 기저막 진동</text>
+  <text x="586" y="282" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#111827">코르티기관 유모세포 섬모 휨</text>
+
+  <line x1="400" y1="261" x2="356" y2="261" stroke="#15803d" stroke-width="3"/>
+  <polygon points="346,261 360,254 360,268" fill="#15803d"/>
+
+  <rect x="28" y="218" width="316" height="86" rx="10" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="186" y="252" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#1d4ed8">청각신경 활동전위 발생</text>
+  <text x="186" y="282" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#111827">→ 시상 → 측두엽 청각중추</text>
+
+  <!-- Bottom note -->
+  <rect x="28" y="334" width="744" height="60" rx="10" fill="#fff7ed" stroke="#b45309" stroke-width="1.5"/>
+  <text x="400" y="370" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#b45309">기저막 주파수 분리: 타원창 근처(좁음) = 고음 / 끝쪽(넓음) = 저음</text>
+</svg>

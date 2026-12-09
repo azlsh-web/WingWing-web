@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 440">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="400" y="38" text-anchor="middle" font-size="23" font-weight="bold" fill="#111827">포유동물의 세 계통: 단공류 · 유대류 · 태반류</text>
+<rect x="24" y="62" width="752" height="66" rx="12" fill="#f8fafc" stroke="#111827" stroke-width="2.5"/>
+<text x="400.0" y="101.7" text-anchor="middle" font-size="19" font-weight="bold" fill="#111827">공통 4대 적응: 높은 대사율·체온 · 이빨·턱 분화 · 어버이 보살핌 · 복잡한 뇌</text>
+<rect x="24" y="152" width="236" height="255" rx="12" fill="#fff7ed" stroke="#b45309" stroke-width="2.5"/>
+<text x="142.0" y="184" text-anchor="middle" font-size="19" font-weight="bold" fill="#b45309">단공류 (원수류)</text>
+<text x="142.0" y="216" text-anchor="middle" font-size="18" fill="#111827">질긴 껍질의 알로 번식</text>
+<text x="142.0" y="244" text-anchor="middle" font-size="18" fill="#111827">부화 후 어미 젖을 먹음</text>
+<text x="142.0" y="272" text-anchor="middle" font-size="18" fill="#111827">호주에만 3종 서식</text>
+<text x="142.0" y="300" text-anchor="middle" font-size="18" fill="#111827">예: 오리너구리,</text>
+<text x="142.0" y="328" text-anchor="middle" font-size="18" fill="#111827">바늘두더지(가시개미핥기)</text>
+<rect x="282" y="152" width="236" height="255" rx="12" fill="#faf5ff" stroke="#7e22ce" stroke-width="2.5"/>
+<text x="400.0" y="184" text-anchor="middle" font-size="19" font-weight="bold" fill="#7e22ce">유대류</text>
+<text x="400.0" y="216" text-anchor="middle" font-size="18" fill="#111827">임신 기간이 매우 짧음</text>
+<text x="400.0" y="244" text-anchor="middle" font-size="18" fill="#111827">태반 영양 공급이 짧음</text>
+<text x="400.0" y="272" text-anchor="middle" font-size="18" fill="#111827">새끼가 육아낭(배주머니)</text>
+<text x="400.0" y="300" text-anchor="middle" font-size="18" fill="#111827">안에서 젖을 물고 발생</text>
+<text x="400.0" y="328" text-anchor="middle" font-size="18" fill="#111827">예: 캥거루, 왈라비</text>
+<rect x="540" y="152" width="236" height="255" rx="12" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2.5"/>
+<text x="658.0" y="184" text-anchor="middle" font-size="19" font-weight="bold" fill="#1d4ed8">태반류 (진수류)</text>
+<text x="658.0" y="216" text-anchor="middle" font-size="18" fill="#111827">현존 우점 포유류(4,000종)</text>
+<text x="658.0" y="244" text-anchor="middle" font-size="18" fill="#111827">발생 완성까지 자궁에 머뭄</text>
+<text x="658.0" y="272" text-anchor="middle" font-size="18" fill="#111827">태반 통해 오래 영양 공급</text>
+<text x="658.0" y="300" text-anchor="middle" font-size="18" fill="#111827">예: 사람, 카피바라,</text>
+<text x="658.0" y="328" text-anchor="middle" font-size="18" fill="#111827">박쥐, 바다코끼리, 코뿔소</text>
+</svg>

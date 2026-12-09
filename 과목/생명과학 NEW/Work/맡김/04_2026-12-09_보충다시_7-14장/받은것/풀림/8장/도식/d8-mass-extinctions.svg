@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 450" width="820" height="450">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="410" y="38" text-anchor="middle" font-family="sans-serif" font-size="24" font-weight="bold" fill="#0f172a">멸종과 적응방산: 생물다양성의 반복 변화</text>
+  <text x="410" y="66" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#475569">대멸종으로 빈 생태적 지위가 열리면 생존 계통이 폭발적으로 분화</text>
+
+  <!-- Top comparison boxes: Background vs Mass -->
+  <rect x="30" y="90" width="365" height="128" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="2"/>
+  <text x="212" y="120" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="bold" fill="#334155">배경멸종 (상시)</text>
+  <text x="48" y="152" font-family="sans-serif" font-size="18" fill="#334155">- 환경 변화에 적응 실패 시 점진 소멸</text>
+  <text x="48" y="180" font-family="sans-serif" font-size="18" fill="#334155">- 지구 역사상 99.9% 이상 종 멸종</text>
+  <text x="48" y="206" font-family="sans-serif" font-size="18" fill="#64748b">- 평상시 지속적인 종 교체 과정</text>
+
+  <rect x="425" y="90" width="365" height="128" rx="10" fill="#fff1f2" stroke="#e11d48" stroke-width="2"/>
+  <text x="607" y="120" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="bold" fill="#be123c">대멸종 (5회 + 현재 논의)</text>
+  <text x="443" y="152" font-family="sans-serif" font-size="18" fill="#334155">- 페름기 말: 최대 규모 (85%+ 소멸)</text>
+  <text x="443" y="180" font-family="sans-serif" font-size="18" fill="#334155">- 백악기 말: 소행성 (공룡 등 50%+)</text>
+  <text x="443" y="206" font-family="sans-serif" font-size="18" fill="#be123c">- 현재: 인간 활동 따른 6차 논의</text>
+
+  <!-- Cycle flow at bottom -->
+  <rect x="30" y="254" width="220" height="164" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+  <text x="140" y="286" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="bold" fill="#92400e">1. 대멸종 / 신서식지</text>
+  <text x="46" y="320" font-family="sans-serif" font-size="18" fill="#334155">기존 우점군 소멸</text>
+  <text x="46" y="348" font-family="sans-serif" font-size="18" fill="#334155">(공룡 멸종) 또는</text>
+  <text x="46" y="376" font-family="sans-serif" font-size="18" fill="#334155">섬 이주(갈라파고스)</text>
+
+  <line x1="254" y1="336" x2="290" y2="336" stroke="#475569" stroke-width="2.5"/>
+  <polygon points="300,336 288,330 288,342" fill="#475569"/>
+
+  <rect x="304" y="254" width="212" height="164" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+  <text x="410" y="286" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="bold" fill="#065f46">2. 빈 적응대 개방</text>
+  <text x="320" y="322" font-family="sans-serif" font-size="18" fill="#334155">경쟁자·포식자 없는</text>
+  <text x="320" y="352" font-family="sans-serif" font-size="18" fill="#334155">생태적 지위 확보</text>
+  <text x="320" y="382" font-family="sans-serif" font-size="18" fill="#047857">(새로운 진화 기회)</text>
+
+  <line x1="520" y1="336" x2="556" y2="336" stroke="#475569" stroke-width="2.5"/>
+  <polygon points="566,336 554,330 554,342" fill="#475569"/>
+
+  <rect x="570" y="254" width="220" height="164" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="680" y="286" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="bold" fill="#1d4ed8">3. 적응방산</text>
+  <text x="586" y="320" font-family="sans-serif" font-size="18" fill="#334155">급격한 종분화 진행</text>
+  <text x="586" y="348" font-family="sans-serif" font-size="18" fill="#334155">- 포유류 폭발적 방사</text>
+  <text x="586" y="376" font-family="sans-serif" font-size="18" fill="#334155">- 핀치 14종 부리 분화</text>
+
+</svg>

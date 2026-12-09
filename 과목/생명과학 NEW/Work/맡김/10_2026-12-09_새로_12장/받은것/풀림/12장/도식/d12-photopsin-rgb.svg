@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <text x="400" y="42" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">인간 원추세포의 세 종류 포톱신과 최대 흡수 파장</text>
+  <rect x="35" y="80" width="225" height="230" rx="12" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2.5"/>
+  <text x="147" y="125" text-anchor="middle" font-size="21" font-weight="bold" fill="#1d4ed8">청색 포톱신</text>
+  <text x="147" y="175" text-anchor="middle" font-size="26" font-weight="bold" fill="#1d4ed8">445 nm</text>
+  <text x="147" y="225" text-anchor="middle" font-size="18" fill="#111827">짧은 파장 (푸른빛)</text>
+  <text x="147" y="265" text-anchor="middle" font-size="18" fill="#111827">최대 흡수</text>
+  <rect x="287" y="80" width="225" height="230" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="2.5"/>
+  <text x="400" y="125" text-anchor="middle" font-size="21" font-weight="bold" fill="#15803d">녹색 포톱신</text>
+  <text x="400" y="175" text-anchor="middle" font-size="26" font-weight="bold" fill="#15803d">535 nm</text>
+  <text x="400" y="225" text-anchor="middle" font-size="18" fill="#111827">중간 파장 (초록빛)</text>
+  <text x="400" y="265" text-anchor="middle" font-size="18" fill="#111827">최대 흡수</text>
+  <rect x="540" y="80" width="225" height="230" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="2.5"/>
+  <text x="652" y="125" text-anchor="middle" font-size="21" font-weight="bold" fill="#dc2626">적색 포톱신</text>
+  <text x="652" y="175" text-anchor="middle" font-size="26" font-weight="bold" fill="#dc2626">570 nm</text>
+  <text x="652" y="225" text-anchor="middle" font-size="18" fill="#111827">긴 파장 (붉은빛)</text>
+  <text x="652" y="265" text-anchor="middle" font-size="18" fill="#111827">최대 흡수</text>
+  <rect x="35" y="335" width="730" height="62" rx="12" fill="#faf5ff" stroke="#7e22ce" stroke-width="2.5"/>
+  <text x="400" y="373" text-anchor="middle" font-size="19" font-weight="bold" fill="#7e22ce">세 종류 원추세포의 상대적 활성 조합으로 다양한 색깔을 구별</text>
+</svg>

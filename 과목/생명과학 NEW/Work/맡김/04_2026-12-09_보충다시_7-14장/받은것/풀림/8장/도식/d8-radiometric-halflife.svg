@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 460" width="820" height="460">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="410" y="38" text-anchor="middle" font-family="sans-serif" font-size="24" font-weight="bold" fill="#0f172a">방사성 연대측정과 반감기 붕괴 곡선</text>
+  <text x="410" y="66" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#475569">반감기 k회 경과 시 남은 모동위원소 비율 = (1/2)^k</text>
+
+  <!-- Axes -->
+  <line x1="90" y1="310" x2="490" y2="310" stroke="#334155" stroke-width="2.5"/>
+  <line x1="90" y1="100" x2="90" y2="310" stroke="#334155" stroke-width="2.5"/>
+  <text x="290" y="365" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#334155">경과한 반감기 횟수 (k)</text>
+  <text x="40" y="110" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#334155">100%</text>
+  <text x="46" y="210" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#334155">50%</text>
+  <text x="46" y="260" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#334155">25%</text>
+
+  <!-- Grid dashed lines -->
+  <line x1="90" y1="205" x2="470" y2="205" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4,4"/>
+  <line x1="90" y1="257" x2="470" y2="257" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4,4"/>
+  <line x1="90" y1="284" x2="470" y2="284" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4,4"/>
+
+  <!-- Decay curve -->
+  <path d="M 90,105 Q 145,175 190,205 Q 240,238 290,257 Q 340,275 390,284 L 460,296" fill="none" stroke="#2563eb" stroke-width="3.5"/>
+
+  <!-- Points -->
+  <circle cx="90" cy="105" r="6" fill="#1d4ed8"/>
+  <circle cx="190" cy="205" r="6" fill="#1d4ed8"/>
+  <circle cx="290" cy="257" r="6" fill="#1d4ed8"/>
+  <circle cx="390" cy="284" r="6" fill="#dc2626"/>
+
+  <text x="90" y="336" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#334155">0</text>
+  <text x="190" y="336" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#334155">1회</text>
+  <text x="290" y="336" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#334155">2회</text>
+  <text x="390" y="336" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="bold" fill="#dc2626">3회</text>
+
+  <text x="195" y="190" font-family="sans-serif" font-size="18" fill="#1d4ed8">1/2</text>
+  <text x="295" y="244" font-family="sans-serif" font-size="18" fill="#1d4ed8">1/4</text>
+  <text x="392" y="268" font-family="sans-serif" font-size="18" font-weight="bold" fill="#dc2626">1/8 (12.5%)</text>
+
+  <!-- Right info box: C-14 example & isotopes -->
+  <rect x="520" y="96" width="276" height="145" rx="10" fill="#fef2f2" stroke="#ef4444" stroke-width="2"/>
+  <text x="658" y="126" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="bold" fill="#b91c1c">C-14 계산 예</text>
+  <text x="536" y="156" font-family="sans-serif" font-size="18" fill="#1e293b">반감기: 약 5,730년</text>
+  <text x="536" y="184" font-family="sans-serif" font-size="18" fill="#1e293b">비율 1/8 = (1/2)^3 (3회)</text>
+  <text x="536" y="216" font-family="sans-serif" font-size="18" font-weight="bold" fill="#dc2626">5,730 x 3 = 약 17,000년</text>
+
+  <rect x="520" y="256" width="276" height="176" rx="10" fill="#f8fafc" stroke="#64748b" stroke-width="2"/>
+  <text x="658" y="286" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="bold" fill="#0f172a">연대별 동위원소 선택</text>
+  <text x="536" y="318" font-family="sans-serif" font-size="18" fill="#1e293b">C-14 (5,730년): 7만 년 미만</text>
+  <text x="536" y="350" font-family="sans-serif" font-size="18" fill="#1e293b">K-40 (12.5억 년): 고대 암석</text>
+  <text x="536" y="382" font-family="sans-serif" font-size="18" fill="#1e293b">U-235 (7억 년): 중·고생대</text>
+  <text x="536" y="414" font-family="sans-serif" font-size="18" fill="#1e293b">U-238 (45억 년): 지구 연대</text>
+
+  <rect x="40" y="390" width="450" height="44" rx="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="265" y="418" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#1e40af">사망 후 C-14 공급 중단 -&gt; N-14로 일정 속도 붕괴</text>
+
+</svg>

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 480" width="800" height="480">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="400" y="38" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="24" font-weight="bold" fill="#0f172a">좌우대칭 동물의 분화: 선구동물 vs 후구동물</text>
+
+  <!-- Left: Protostome -->
+  <rect x="24" y="68" width="468" height="388" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2.5"/>
+  <rect x="24" y="68" width="468" height="42" rx="12" fill="#2563eb"/>
+  <text x="258" y="96" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="19" font-weight="bold" fill="#ffffff">선구동물 (원구 → 입)</text>
+
+  <rect x="44" y="128" width="428" height="148" rx="10" fill="#ffffff" stroke="#93c5fd" stroke-width="2"/>
+  <text x="258" y="158" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#1d4ed8">촉수담륜자동물 (담륜자 유생)</text>
+  <text x="62" y="192" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#0f172a">• 연체동물: 외투막·패각·근육 발·치설</text>
+  <text x="62" y="222" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">  (복족강·이매패강·두족강)</text>
+  <text x="62" y="256" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#0f172a">• 환형동물: 체절화·자웅동체 (지렁이)</text>
+
+  <rect x="44" y="292" width="428" height="146" rx="10" fill="#ffffff" stroke="#93c5fd" stroke-width="2"/>
+  <text x="258" y="322" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#1d4ed8">탈피동물 (주기적 탈피로 성장)</text>
+  <text x="62" y="356" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#0f172a">• 선형동물: 비체절·각피 (예쁜꼬마선충)</text>
+  <text x="62" y="390" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#0f172a">• 절지동물: 키틴 외골격·관절 부속지</text>
+  <text x="62" y="420" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">  (곤충·갑각류·거미 — 동물 절반+)</text>
+
+  <!-- Right: Deuterostome -->
+  <rect x="510" y="68" width="266" height="388" rx="12" fill="#f0fdf4" stroke="#16a34a" stroke-width="2.5"/>
+  <rect x="510" y="68" width="266" height="42" rx="12" fill="#16a34a"/>
+  <text x="643" y="96" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="19" font-weight="bold" fill="#ffffff">후구동물 (원구→항문)</text>
+
+  <rect x="528" y="128" width="230" height="148" rx="10" fill="#ffffff" stroke="#86efac" stroke-width="2"/>
+  <text x="643" y="158" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#15803d">극피동물</text>
+  <text x="643" y="190" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#0f172a">2차 방사대칭 성체</text>
+  <text x="643" y="220" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">수관계 · 관족</text>
+  <text x="643" y="250" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">(불가사리·성게)</text>
+
+  <rect x="528" y="292" width="230" height="146" rx="10" fill="#ffffff" stroke="#86efac" stroke-width="2"/>
+  <text x="643" y="322" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#15803d">척삭동물</text>
+  <text x="643" y="354" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#0f172a">척삭 · 등쪽 신경삭</text>
+  <text x="643" y="384" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">인두열 · 항문 뒤 꼬리</text>
+  <text x="643" y="414" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">(미삭·두삭·척추)</text>
+
+</svg>

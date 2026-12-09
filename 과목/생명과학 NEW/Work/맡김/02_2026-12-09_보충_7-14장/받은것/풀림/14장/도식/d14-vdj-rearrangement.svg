@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" width="800" height="420" font-family="Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="0" y="0" width="800" height="420" fill="#ffffff"/>
+  <text x="400" y="42" text-anchor="middle" font-size="24" font-weight="700" fill="#0f172a">DNA 유전자 재배열과 항체 다양성</text>
+
+  <rect x="50" y="72" width="700" height="72" rx="10" fill="#f8fafc" stroke="#475569" stroke-width="2"/>
+  <text x="400" y="115" text-anchor="middle" font-size="18" fill="#1e293b">1. 생식세포 DNA: V 구역(약 40개) + J 구역(5개) + C 구역</text>
+
+  <line x1="400" y1="144" x2="400" y2="168" stroke="#64748b" stroke-width="2.5"/>
+  <polygon points="392,166 408,166 400,178" fill="#64748b"/>
+
+  <rect x="50" y="180" width="700" height="72" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="400" y="223" text-anchor="middle" font-size="18" fill="#1e293b">2. B세포 분화 중 무작위 연결: V 1개 + J 1개 + C 구역</text>
+
+  <line x1="400" y1="252" x2="400" y2="276" stroke="#64748b" stroke-width="2.5"/>
+  <polygon points="392,274 408,274 400,286" fill="#64748b"/>
+
+  <rect x="50" y="288" width="700" height="96" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+  <text x="400" y="325" text-anchor="middle" font-size="18" fill="#1e293b">3. 가벼운 사슬 × 무거운 사슬 조합 + 접합부 변이</text>
+  <text x="400" y="361" text-anchor="middle" font-size="18" font-weight="700" fill="#047857">→ 약 1억 종 이상의 서로 다른 항체(BCR) 생성</text>
+</svg>

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 460" width="800" height="460" font-family="Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="0" y="0" width="800" height="460" fill="#ffffff"/>
+  <text x="400" y="42" text-anchor="middle" font-size="24" font-weight="700" fill="#0f172a">국소 염증 반응의 진행 단계</text>
+
+  <rect x="60" y="72" width="680" height="64" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+  <text x="400" y="111" text-anchor="middle" font-size="18" fill="#1e293b">1. 피부 손상 · 세균 침입 → 조직 대식세포 인식</text>
+
+  <line x1="400" y1="136" x2="400" y2="156" stroke="#64748b" stroke-width="2.5"/>
+  <polygon points="392,154 408,154 400,166" fill="#64748b"/>
+
+  <rect x="60" y="168" width="680" height="66" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
+  <text x="400" y="208" text-anchor="middle" font-size="18" fill="#1e293b">2. 대식세포(사이토카인·케모카인) · 비만세포(히스타민) 분비</text>
+
+  <line x1="400" y1="234" x2="400" y2="254" stroke="#64748b" stroke-width="2.5"/>
+  <polygon points="392,252 408,252 400,264" fill="#64748b"/>
+
+  <rect x="60" y="266" width="680" height="66" rx="10" fill="#fefce8" stroke="#ca8a04" stroke-width="2"/>
+  <text x="400" y="306" text-anchor="middle" font-size="18" fill="#1e293b">3. 혈관 확장 · 투과성 증가 → 충혈 · 부어오름 · 열 · 통증</text>
+
+  <line x1="400" y1="332" x2="400" y2="352" stroke="#64748b" stroke-width="2.5"/>
+  <polygon points="392,350 408,350 400,362" fill="#64748b"/>
+
+  <rect x="60" y="364" width="680" height="66" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+  <text x="400" y="404" text-anchor="middle" font-size="18" font-weight="700" fill="#065f46">4. 호중구 대거 유입 · 식세포 작용 → 세균 제거 (고름 형성)</text>
+</svg>

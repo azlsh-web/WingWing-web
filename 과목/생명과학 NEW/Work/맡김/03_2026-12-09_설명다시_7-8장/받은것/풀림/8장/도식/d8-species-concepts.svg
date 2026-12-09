@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 440" width="800" height="440" font-family="Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="0" y="0" width="800" height="440" fill="#ffffff"/>
+  <text x="400" y="40" text-anchor="middle" font-size="24" font-weight="700" fill="#0f172a">세 가지 종 개념 비교</text>
+
+  <rect x="24" y="72" width="238" height="338" rx="12" fill="#f8fafc" stroke="#64748b" stroke-width="2"/>
+  <rect x="24" y="72" width="238" height="48" rx="8" fill="#475569"/>
+  <text x="143" y="103" text-anchor="middle" font-size="19" font-weight="700" fill="#ffffff">형태학적 종 개념</text>
+  <text x="143" y="158" text-anchor="middle" font-size="18" font-weight="700" fill="#1e293b">기준: 해부학적 외형</text>
+  <text x="143" y="206" text-anchor="middle" font-size="18" fill="#334155">야외 · 화석 적용 가능</text>
+  <text x="143" y="254" text-anchor="middle" font-size="18" fill="#475569">한계: 종 내 변이 큼</text>
+  <text x="143" y="294" text-anchor="middle" font-size="18" fill="#475569">닮은 근연종 구별 난항</text>
+  <text x="143" y="352" text-anchor="middle" font-size="18" fill="#64748b">예: 극락조 · 달팽이</text>
+
+  <rect x="281" y="72" width="238" height="338" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <rect x="281" y="72" width="238" height="48" rx="8" fill="#2563eb"/>
+  <text x="400" y="103" text-anchor="middle" font-size="19" font-weight="700" fill="#ffffff">생물학적 종 개념</text>
+  <text x="400" y="158" text-anchor="middle" font-size="18" font-weight="700" fill="#1d4ed8">기준: 자연 교배·생식력</text>
+  <text x="400" y="206" text-anchor="middle" font-size="18" fill="#1e293b">생식적 격리로 구분</text>
+  <text x="400" y="254" text-anchor="middle" font-size="18" fill="#475569">한계: 무성생식 세균 X</text>
+  <text x="400" y="294" text-anchor="middle" font-size="18" fill="#475569">멸종 화석 적용 불가</text>
+  <text x="400" y="352" text-anchor="middle" font-size="18" fill="#1e3a8a">예: 말 × 당나귀 = 노새</text>
+
+  <rect x="538" y="72" width="238" height="338" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+  <rect x="538" y="72" width="238" height="48" rx="8" fill="#059669"/>
+  <text x="657" y="103" text-anchor="middle" font-size="19" font-weight="700" fill="#ffffff">계통발생적 종 개념</text>
+  <text x="657" y="158" text-anchor="middle" font-size="18" font-weight="700" fill="#047857">기준: 계통수 최소 가지</text>
+  <text x="657" y="206" text-anchor="middle" font-size="18" fill="#1e293b">형태 + 유전자 서열</text>
+  <text x="657" y="254" text-anchor="middle" font-size="18" fill="#334155">장점: 무성생식 적용 O</text>
+  <text x="657" y="294" text-anchor="middle" font-size="18" fill="#334155">멸종 화석에도 확장 O</text>
+  <text x="657" y="352" text-anchor="middle" font-size="18" fill="#065f46">공통 진화 역사 반영</text>
+</svg>

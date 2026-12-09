@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 410">
+<rect width="100%" height="100%" fill="#ffffff"/>
+
+<text x="400" y="38" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">접합 후 격리 세 가지 유형 비교</text>
+
+<rect x="25" y="70" width="235" height="310" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="2.5"/>
+<text x="142" y="108" text-anchor="middle" font-size="20" font-weight="bold" fill="#dc2626">잡종 생존 불능</text>
+<text x="142" y="146" text-anchor="middle" font-size="18" font-weight="bold" fill="#111827">막히는 시점</text>
+<text x="142" y="174" text-anchor="middle" font-size="18" fill="#dc2626">배 발생·유아기</text>
+<text x="142" y="216" text-anchor="middle" font-size="18" font-weight="bold" fill="#111827">원인</text>
+<text x="142" y="244" text-anchor="middle" font-size="18" fill="#111827">두 종의 발생 조절</text>
+<text x="142" y="270" text-anchor="middle" font-size="18" fill="#111827">유전자 불일치</text>
+<text x="142" y="314" text-anchor="middle" font-size="18" font-weight="bold" fill="#111827">대표 예</text>
+<text x="142" y="344" text-anchor="middle" font-size="18" fill="#111827">양 × 염소 배아 사망</text>
+
+<rect x="282" y="70" width="235" height="310" rx="12" fill="#faf5ff" stroke="#7e22ce" stroke-width="2.5"/>
+<text x="400" y="108" text-anchor="middle" font-size="20" font-weight="bold" fill="#7e22ce">잡종 불임</text>
+<text x="400" y="146" text-anchor="middle" font-size="18" font-weight="bold" fill="#111827">막히는 시점</text>
+<text x="400" y="174" text-anchor="middle" font-size="18" fill="#7e22ce">F1 성체의 번식</text>
+<text x="400" y="216" text-anchor="middle" font-size="18" font-weight="bold" fill="#111827">원인</text>
+<text x="400" y="244" text-anchor="middle" font-size="18" fill="#111827">염색체 수·구조 차로</text>
+<text x="400" y="270" text-anchor="middle" font-size="18" fill="#111827">감수분열 실패</text>
+<text x="400" y="314" text-anchor="middle" font-size="18" font-weight="bold" fill="#111827">대표 예</text>
+<text x="400" y="344" text-anchor="middle" font-size="18" fill="#111827">노새·제브로이드</text>
+
+<rect x="540" y="70" width="235" height="310" rx="12" fill="#fff7ed" stroke="#b45309" stroke-width="2.5"/>
+<text x="657" y="108" text-anchor="middle" font-size="20" font-weight="bold" fill="#b45309">잡종 붕괴</text>
+<text x="657" y="146" text-anchor="middle" font-size="18" font-weight="bold" fill="#111827">막히는 시점</text>
+<text x="657" y="174" text-anchor="middle" font-size="18" fill="#b45309">F2·역교배 자손</text>
+<text x="657" y="216" text-anchor="middle" font-size="18" font-weight="bold" fill="#111827">원인</text>
+<text x="657" y="244" text-anchor="middle" font-size="18" fill="#111827">염색체 변이 누적 및</text>
+<text x="657" y="270" text-anchor="middle" font-size="18" fill="#111827">해로운 유전자 조합</text>
+<text x="657" y="314" text-anchor="middle" font-size="18" font-weight="bold" fill="#111827">대표 예</text>
+<text x="657" y="344" text-anchor="middle" font-size="18" fill="#111827">초파리 F2 열세</text>
+
+</svg>

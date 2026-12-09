@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 410">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <text x="400" y="42" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">그 밖의 특수 감각수용기</text>
+  <rect x="30" y="72" width="355" height="145" rx="12" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2.5"/>
+  <text x="207" y="108" text-anchor="middle" font-size="19" font-weight="bold" fill="#1d4ed8">고유수용기 (기계수용기)</text>
+  <text x="207" y="146" text-anchor="middle" font-size="18" fill="#111827">근육·힘줄·관절 위치와 균형 감지</text>
+  <text x="207" y="182" text-anchor="middle" font-size="18" fill="#374151">예: 눈 감고 코 만지기, 등 긁기</text>
+  <rect x="415" y="72" width="355" height="145" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="2.5"/>
+  <text x="592" y="108" text-anchor="middle" font-size="19" font-weight="bold" fill="#15803d">미각수용기 vs 후각수용기</text>
+  <text x="592" y="146" text-anchor="middle" font-size="18" fill="#111827">미각: 직접 접촉한 음식 물질 감지</text>
+  <text x="592" y="182" text-anchor="middle" font-size="18" fill="#111827">후각: 멀리 떨어진 분자 감지·소통</text>
+  <rect x="30" y="240" width="355" height="145" rx="12" fill="#faf5ff" stroke="#7e22ce" stroke-width="2.5"/>
+  <text x="207" y="276" text-anchor="middle" font-size="19" font-weight="bold" fill="#7e22ce">자기수용기 (지구자기장)</text>
+  <text x="207" y="314" text-anchor="middle" font-size="18" fill="#111827">장거리 이동 시 방향 정보 감지</text>
+  <text x="207" y="350" text-anchor="middle" font-size="18" fill="#374151">예: 철새·비둘기·고래·바다거북·나비</text>
+  <rect x="415" y="240" width="355" height="145" rx="12" fill="#fff7ed" stroke="#b45309" stroke-width="2.5"/>
+  <text x="592" y="276" text-anchor="middle" font-size="19" font-weight="bold" fill="#b45309">전기수용기 (전기장)</text>
+  <text x="592" y="314" text-anchor="middle" font-size="18" fill="#111827">혼탁한 물속 먹이 탐지·의사소통</text>
+  <text x="592" y="350" text-anchor="middle" font-size="18" fill="#374151">예: 상어·전기뱀장어·오리너구리</text>
+</svg>

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 360">
+<rect width="100%" height="100%" fill="#ffffff"/>
+
+<text x="400" y="40" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">단일클론항체와 임신진단 키트 원리</text>
+<rect x="30" y="85" width="215" height="225" rx="14" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2"/>
+<text x="137" y="122" text-anchor="middle" font-size="19" font-weight="bold" fill="#1d4ed8">1. 시료 주입</text>
+<text x="137" y="165" text-anchor="middle" font-size="18" fill="#111827">임신 시 소변에</text>
+<text x="137" y="198" text-anchor="middle" font-size="18" fill="#111827">hCG 호르몬(항원)</text>
+<text x="137" y="231" text-anchor="middle" font-size="18" fill="#111827">분비되어 키트에 흡수</text>
+<line x1="250" y1="197" x2="278" y2="197" stroke="#111827" stroke-width="3"/>
+<polygon points="288,197 276,190 276,204" fill="#111827"/>
+<rect x="292" y="85" width="220" height="225" rx="14" fill="#f3e8ff" stroke="#7e22ce" stroke-width="2"/>
+<text x="402" y="122" text-anchor="middle" font-size="19" font-weight="bold" fill="#7e22ce">2. 단일클론항체 결합</text>
+<text x="402" y="165" text-anchor="middle" font-size="18" fill="#111827">특정 에피톱 하나만</text>
+<text x="402" y="198" text-anchor="middle" font-size="18" fill="#111827">정확히 인식하는 항체가</text>
+<text x="402" y="231" text-anchor="middle" font-size="18" fill="#111827">hCG와 특이적 결합</text>
+<line x1="517" y1="197" x2="545" y2="197" stroke="#111827" stroke-width="3"/>
+<polygon points="555,197 543,190 543,204" fill="#111827"/>
+<rect x="560" y="85" width="210" height="225" rx="14" fill="#f0fdf4" stroke="#15803d" stroke-width="2"/>
+<text x="665" y="122" text-anchor="middle" font-size="19" font-weight="bold" fill="#15803d">3. 결과 판정</text>
+<text x="665" y="165" text-anchor="middle" font-size="18" fill="#111827">hCG 있음 → 결합선 표시</text>
+<text x="665" y="200" text-anchor="middle" font-size="18" fill="#111827">hCG 없음 → 선 안 생김</text>
+<text x="665" y="245" text-anchor="middle" font-size="18" font-weight="bold" fill="#15803d">코로나19·전립선암</text>
+<text x="665" y="275" text-anchor="middle" font-size="18" fill="#111827">진단에도 동일 원리</text>
+
+</svg>

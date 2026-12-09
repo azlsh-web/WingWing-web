@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 420" width="840" height="420">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="420" y="38" text-anchor="middle" font-family="sans-serif" font-size="24" font-weight="bold" fill="#0f172a">다윈의 자연선택 추론 구조</text>
+  <text x="420" y="66" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#475569">관찰 사실에서 생존경쟁과 개체군 진화까지 이어지는 논리</text>
+
+  <!-- Left observation boxes -->
+  <rect x="24" y="96" width="330" height="114" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="189" y="126" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="bold" fill="#1d4ed8">관찰 1: 과잉 번식과 자원 제한</text>
+  <text x="40" y="156" font-family="sans-serif" font-size="18" fill="#1e293b">- 자손은 많지만 개체군 크기 유한</text>
+  <text x="40" y="186" font-family="sans-serif" font-size="18" fill="#1e293b">- 식량·서식지 자원은 제한됨</text>
+
+  <rect x="24" y="232" width="330" height="114" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+  <text x="189" y="262" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="bold" fill="#15803d">관찰 2: 유전되는 변이</text>
+  <text x="40" y="292" font-family="sans-serif" font-size="18" fill="#1e293b">- 개체군 내 형질 변이가 이미 존재</text>
+  <text x="40" y="322" font-family="sans-serif" font-size="18" fill="#1e293b">- 많은 변이가 다음 세대로 유전됨</text>
+
+  <!-- Arrows -->
+  <line x1="358" y1="153" x2="404" y2="153" stroke="#475569" stroke-width="2.5"/>
+  <polygon points="414,153 402,147 402,159" fill="#475569"/>
+  <line x1="358" y1="289" x2="404" y2="289" stroke="#475569" stroke-width="2.5"/>
+  <polygon points="414,289 402,283 402,295" fill="#475569"/>
+
+  <!-- Middle inferences -->
+  <rect x="418" y="108" width="186" height="90" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+  <text x="511" y="144" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="bold" fill="#92400e">추론 1</text>
+  <text x="511" y="176" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#1e293b">제한된 자원 경쟁</text>
+
+  <rect x="418" y="244" width="186" height="90" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+  <text x="511" y="280" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="bold" fill="#92400e">추론 2</text>
+  <text x="511" y="312" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#1e293b">유리 형질 더 번식</text>
+
+  <!-- Arrows to final -->
+  <line x1="608" y1="153" x2="646" y2="210" stroke="#475569" stroke-width="2.5"/>
+  <line x1="608" y1="289" x2="646" y2="232" stroke="#475569" stroke-width="2.5"/>
+
+  <!-- Final box -->
+  <rect x="648" y="128" width="170" height="186" rx="12" fill="#fff1f2" stroke="#e11d48" stroke-width="2"/>
+  <text x="733" y="164" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="bold" fill="#be123c">자연선택 결과</text>
+  <text x="733" y="200" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#1e293b">적응형질 보편화</text>
+  <text x="733" y="232" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#1e293b">세대 누적 변화</text>
+  <text x="733" y="264" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="bold" fill="#be123c">진화적 분기</text>
+  <text x="733" y="294" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#64748b">(개체군 단위)</text>
+
+  <rect x="24" y="362" width="794" height="40" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="421" y="388" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#334155">핵심: 환경이 새 변이를 만드는 것이 아니라 기존 유전변이 중 유리한 형질이 선택됨</text>
+
+</svg>

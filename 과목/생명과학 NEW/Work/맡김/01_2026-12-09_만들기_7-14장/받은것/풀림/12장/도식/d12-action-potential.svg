@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" width="760" height="400">
+  <rect width="760" height="400" fill="#fafbfc" rx="12"/>
+  <text x="380" y="34" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#1e293b">활동전위 단계와 전압개폐성 이온 통로의 변화</text>
+
+  <!-- Axes -->
+  <line x1="90" y1="65" x2="90" y2="325" stroke="#475569" stroke-width="2"/>
+  <line x1="90" y1="325" x2="700" y2="325" stroke="#475569" stroke-width="2"/>
+  <text x="36" y="195" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="600" fill="#334155" transform="rotate(-90 36 195)">막전위 (mV)</text>
+  <text x="395" y="355" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="600" fill="#334155">시간 (ms)</text>
+
+  <!-- Y-axis ticks and reference lines -->
+  <line x1="90" y1="95" x2="690" y2="95" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="4 4"/>
+  <text x="80" y="100" text-anchor="end" font-family="sans-serif" font-size="12" fill="#475569">+30</text>
+
+  <line x1="90" y1="150" x2="690" y2="150" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4 4"/>
+  <text x="80" y="155" text-anchor="end" font-family="sans-serif" font-size="12" fill="#475569">0</text>
+
+  <line x1="90" y1="245" x2="690" y2="245" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <text x="80" y="250" text-anchor="end" font-family="sans-serif" font-size="12" font-weight="700" fill="#b45309">-55</text>
+  <text x="688" y="239" text-anchor="end" font-family="sans-serif" font-size="11" font-weight="600" fill="#b45309">역치전위</text>
+
+  <line x1="90" y1="275" x2="690" y2="275" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3 3"/>
+  <text x="80" y="280" text-anchor="end" font-family="sans-serif" font-size="12" fill="#475569">-70</text>
+  <text x="688" y="270" text-anchor="end" font-family="sans-serif" font-size="11" fill="#64748b">휴지전위</text>
+
+  <text x="80" y="305" text-anchor="end" font-family="sans-serif" font-size="12" fill="#475569">-80</text>
+
+  <!-- Action potential curve -->
+  <path d="M 95 275 L 185 275 Q 220 275 245 245 Q 275 185 315 95 Q 330 85 345 95 Q 395 190 435 280 Q 465 308 505 292 Q 545 275 680 275" fill="none" stroke="#2563eb" stroke-width="3.5" stroke-linecap="round"/>
+
+  <!-- Stage markers -->
+  <circle cx="140" cy="275" r="5" fill="#64748b"/>
+  <circle cx="245" cy="245" r="5" fill="#d97706"/>
+  <circle cx="285" cy="160" r="5" fill="#dc2626"/>
+  <circle cx="330" cy="89" r="5" fill="#7c3aed"/>
+  <circle cx="395" cy="195" r="5" fill="#059669"/>
+  <circle cx="475" cy="300" r="5" fill="#0284c7"/>
+
+  <!-- Callout boxes -->
+  <rect x="102" y="190" width="115" height="50" rx="6" fill="#f1f5f9" stroke="#cbd5e1"/>
+  <text x="159" y="210" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#334155">1. 휴지 상태</text>
+  <text x="159" y="228" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#475569">Na⁺·K⁺ 통로 닫힘</text>
+
+  <rect x="125" y="102" width="138" height="54" rx="6" fill="#fef2f2" stroke="#fca5a5"/>
+  <text x="194" y="122" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#b91c1c">2. 탈분극 (상승)</text>
+  <text x="194" y="140" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#7f1d1d">역치 도달 → Na⁺ 통로 열림</text>
+  <text x="194" y="152" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#991b1b">Na⁺ 급격 유입</text>
+
+  <rect x="360" y="65" width="155" height="50" rx="6" fill="#f5f3ff" stroke="#c4b5fd"/>
+  <text x="437" y="85" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#6d28d9">3. 정점 (+30 mV)</text>
+  <text x="437" y="103" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#4c1d95">Na⁺ 통로 닫힘(불활성화)</text>
+
+  <rect x="440" y="145" width="165" height="54" rx="6" fill="#ecfdf5" stroke="#6ee7b7"/>
+  <text x="522" y="165" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#047857">4. 재분극 (하강)</text>
+  <text x="522" y="182" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#065f46">K⁺ 통로 열림 → K⁺ 유출</text>
+
+  <rect x="505" y="295" width="175" height="44" rx="6" fill="#e0f2fe" stroke="#7dd3fc"/>
+  <text x="592" y="313" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#0369a1">5. 과분극 후 휴지 복귀</text>
+  <text x="592" y="329" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#075985">K⁺ 통로 늦게 닫힘 → 잠시 -80 mV</text>
+
+  <!-- Footer note -->
+  <text x="380" y="384" text-anchor="middle" font-family="sans-serif" font-size="11.5" fill="#475569">실무율의 원리: 역치(-55 mV) 이상이면 자극 세기와 무관하게 같은 크기의 활동전위 발생</text>
+</svg>

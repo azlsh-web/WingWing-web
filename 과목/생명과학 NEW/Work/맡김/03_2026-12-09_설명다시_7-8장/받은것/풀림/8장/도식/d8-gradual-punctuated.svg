@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 410" width="800" height="410" font-family="Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="0" y="0" width="800" height="410" fill="#ffffff"/>
+  <text x="400" y="40" text-anchor="middle" font-size="24" font-weight="700" fill="#0f172a">대진화의 속도 모형: 점진주의설 vs 단속평형설</text>
+
+  <rect x="28" y="72" width="358" height="308" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <rect x="28" y="72" width="358" height="48" rx="8" fill="#2563eb"/>
+  <text x="207" y="103" text-anchor="middle" font-size="19" font-weight="700" fill="#ffffff">점진주의설 (Gradualism)</text>
+  <text x="207" y="162" text-anchor="middle" font-size="18" font-weight="700" fill="#1d4ed8">연속적 · 느린 변화의 축적</text>
+  <text x="207" y="210" text-anchor="middle" font-size="18" fill="#1e293b">오랜 시간에 걸쳐 미세한 변이 누적</text>
+  <text x="207" y="256" text-anchor="middle" font-size="18" fill="#334155">완만한 경사로 두 계통이 서서히 분화</text>
+  <text x="207" y="318" text-anchor="middle" font-size="18" fill="#475569">화석에 연속적 중간 형태 예상</text>
+
+  <rect x="414" y="72" width="358" height="308" rx="12" fill="#fffbeb" stroke="#d97706" stroke-width="2"/>
+  <rect x="414" y="72" width="358" height="48" rx="8" fill="#d97706"/>
+  <text x="593" y="103" text-anchor="middle" font-size="19" font-weight="700" fill="#ffffff">단속평형설 (엘드리지 · 굴드)</text>
+  <text x="593" y="162" text-anchor="middle" font-size="18" font-weight="700" fill="#b45309">긴 정체기 + 짧은 급격한 변화</text>
+  <text x="593" y="210" text-anchor="middle" font-size="18" fill="#1e293b">오랜 기간 형태적 평형(정체) 유지</text>
+  <text x="593" y="256" text-anchor="middle" font-size="18" fill="#334155">짧은 종분화 시기에 형태 급변</text>
+  <text x="593" y="318" text-anchor="middle" font-size="18" fill="#475569">자연계에서는 두 양상이 모두 관찰됨</text>
+</svg>

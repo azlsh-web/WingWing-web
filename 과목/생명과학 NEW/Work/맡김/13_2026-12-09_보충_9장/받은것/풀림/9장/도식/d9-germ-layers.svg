@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 440">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="400" y="38" text-anchor="middle" font-size="23" font-weight="bold" fill="#111827">진정후생동물의 3배엽 구조 (빨대 비유)</text>
+<circle cx="240" cy="240" r="155" fill="#eef2ff" stroke="#1d4ed8" stroke-width="3.5"/>
+<circle cx="240" cy="240" r="105" fill="#fff7ed" stroke="#b45309" stroke-width="3.5"/>
+<circle cx="240" cy="240" r="55" fill="#f0fdf4" stroke="#15803d" stroke-width="3.5"/>
+<circle cx="240" cy="240" r="24" fill="#ffffff" stroke="#111827" stroke-width="2"/>
+<text x="240" y="246" text-anchor="middle" font-size="16" fill="#111827">강</text>
+<line x1="365" y1="150" x2="435" y2="118" stroke="#1d4ed8" stroke-width="2.5"/>
+<rect x="440" y="72" width="330" height="96" rx="12" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2.5"/>
+<text x="605.0" y="104" text-anchor="middle" font-size="19" font-weight="bold" fill="#1d4ed8">외배엽 (바깥층)</text>
+<text x="605.0" y="136" text-anchor="middle" font-size="18" fill="#111827">피부(외부 표면)와 신경계 형성</text>
+<line x1="340" y1="240" x2="435" y2="240" stroke="#b45309" stroke-width="2.5"/>
+<rect x="440" y="192" width="330" height="96" rx="12" fill="#fff7ed" stroke="#b45309" stroke-width="2.5"/>
+<text x="605.0" y="224" text-anchor="middle" font-size="19" font-weight="bold" fill="#b45309">중배엽 (중간층)</text>
+<text x="605.0" y="256" text-anchor="middle" font-size="18" fill="#111827">체벽 근육·뼈·외피와 장 사이 구조</text>
+<line x1="292" y1="275" x2="435" y2="355" stroke="#15803d" stroke-width="2.5"/>
+<rect x="440" y="312" width="330" height="96" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="2.5"/>
+<text x="605.0" y="344" text-anchor="middle" font-size="19" font-weight="bold" fill="#15803d">내배엽 (안쪽층)</text>
+<text x="605.0" y="376" text-anchor="middle" font-size="18" fill="#111827">소화관(장관)·호흡기관 내층 형성</text>
+</svg>

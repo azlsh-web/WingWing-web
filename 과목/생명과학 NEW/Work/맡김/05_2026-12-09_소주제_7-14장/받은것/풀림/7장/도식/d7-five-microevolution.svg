@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 460" width="860" height="460">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="430" y="38" text-anchor="middle" font-family="sans-serif" font-size="24" font-weight="bold" fill="#0f172a">소진화를 일으키는 다섯 요소 비교</text>
+  <text x="430" y="66" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#475569">각 요소가 대립유전자 빈도(p, q)와 유전적 변이에 미치는 효과</text>
+
+  <!-- Header -->
+  <rect x="24" y="88" width="160" height="44" rx="6" fill="#1e293b"/>
+  <text x="104" y="116" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="bold" fill="#ffffff">요소</text>
+  <rect x="190" y="88" width="240" height="44" rx="6" fill="#1e293b"/>
+  <text x="310" y="116" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="bold" fill="#ffffff">작용 원리</text>
+  <rect x="436" y="88" width="174" height="44" rx="6" fill="#1e293b"/>
+  <text x="523" y="116" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="bold" fill="#ffffff">p, q 직접 변화</text>
+  <rect x="616" y="88" width="220" height="44" rx="6" fill="#1e293b"/>
+  <text x="726" y="116" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="bold" fill="#ffffff">유전적 변이 효과</text>
+
+  <!-- Row 1 -->
+  <rect x="24" y="140" width="812" height="54" rx="6" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5"/>
+  <text x="104" y="173" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="bold" fill="#1d4ed8">돌연변이</text>
+  <text x="204" y="173" font-family="sans-serif" font-size="18" fill="#1e293b">DNA 서열의 자발 변화</text>
+  <text x="523" y="173" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#1e293b">매우 작게 변화</text>
+  <text x="726" y="173" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#1d4ed8">새 대립유전자 생성</text>
+
+  <!-- Row 2 -->
+  <rect x="24" y="202" width="812" height="54" rx="6" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5"/>
+  <text x="104" y="235" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="bold" fill="#15803d">유전자 확산</text>
+  <text x="204" y="235" font-family="sans-serif" font-size="18" fill="#1e293b">개체·배우자 이주와 번식</text>
+  <text x="523" y="235" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#1e293b">변화함</text>
+  <text x="726" y="235" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#15803d">새 변이 유입·집단 차 감소</text>
+
+  <!-- Row 3 -->
+  <rect x="24" y="264" width="812" height="54" rx="6" fill="#fff1f2" stroke="#fda4af" stroke-width="1.5"/>
+  <text x="104" y="297" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="bold" fill="#be123c">유전적 부동</text>
+  <text x="204" y="297" font-family="sans-serif" font-size="18" fill="#1e293b">우연한 무작위 표본 변화</text>
+  <text x="523" y="297" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#1e293b">무작위 변화</text>
+  <text x="726" y="297" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#be123c">작은 집단 변이 감소·소실</text>
+
+  <!-- Row 4 -->
+  <rect x="24" y="326" width="812" height="54" rx="6" fill="#fef3c7" stroke="#fcd34d" stroke-width="1.5"/>
+  <text x="104" y="359" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="bold" fill="#92400e">자연선택</text>
+  <text x="204" y="359" font-family="sans-serif" font-size="18" fill="#1e293b">생존·번식 성공도 차이</text>
+  <text x="523" y="359" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#1e293b">적응 방향 변화</text>
+  <text x="726" y="359" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#92400e">유리 형질 증가·적응 진화</text>
+
+  <!-- Row 5 -->
+  <rect x="24" y="388" width="812" height="54" rx="6" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1.5"/>
+  <text x="104" y="421" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="bold" fill="#5b21b6">선택적 교배</text>
+  <text x="204" y="421" font-family="sans-serif" font-size="18" fill="#1e293b">비무작위 짝 선택·근친</text>
+  <text x="523" y="421" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="bold" fill="#5b21b6">직접 불변</text>
+  <text x="726" y="421" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#5b21b6">유전자형 빈도만 변화</text>
+
+</svg>

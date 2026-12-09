@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 430">
+<rect width="100%" height="100%" fill="#ffffff"/>
+
+<text x="400" y="40" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">제1방어선: 해부학적·화학적 장벽</text>
+<rect x="30" y="70" width="355" height="155" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="2"/>
+<text x="207" y="108" text-anchor="middle" font-size="20" font-weight="bold" fill="#15803d">1. 피부와 상피조직</text>
+<text x="207" y="148" text-anchor="middle" font-size="18" fill="#111827">몸 겉면과 내부 기관·관을</text>
+<text x="207" y="180" text-anchor="middle" font-size="18" fill="#111827">둘러싸 침입을 물리적 차단</text>
+
+<rect x="415" y="70" width="355" height="155" rx="12" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2"/>
+<text x="592" y="108" text-anchor="middle" font-size="20" font-weight="bold" fill="#1d4ed8">2. 호흡관 점액과 섬모세포</text>
+<text x="592" y="148" text-anchor="middle" font-size="18" fill="#111827">점액에 세균·독소를 가두고</text>
+<text x="592" y="180" text-anchor="middle" font-size="18" fill="#111827">섬모가 밀어 기침·삼킴 배출</text>
+
+<rect x="30" y="250" width="355" height="155" rx="12" fill="#fff7ed" stroke="#b45309" stroke-width="2"/>
+<text x="207" y="288" text-anchor="middle" font-size="20" font-weight="bold" fill="#b45309">3. 위의 강한 산성 환경</text>
+<text x="207" y="328" text-anchor="middle" font-size="18" fill="#111827">음식과 호흡계 점액에서</text>
+<text x="207" y="360" text-anchor="middle" font-size="18" fill="#111827">넘어온 세균·바이러스 파괴</text>
+
+<rect x="415" y="250" width="355" height="155" rx="12" fill="#f3e8ff" stroke="#7e22ce" stroke-width="2"/>
+<text x="592" y="288" text-anchor="middle" font-size="20" font-weight="bold" fill="#7e22ce">4. 라이소자임(리소자임) 효소</text>
+<text x="592" y="328" text-anchor="middle" font-size="18" fill="#111827">특정 부위 점액에 분비되어</text>
+<text x="592" y="360" text-anchor="middle" font-size="18" fill="#111827">세균 세포벽을 분해·용해</text>
+
+</svg>

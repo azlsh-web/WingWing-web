@@ -1,0 +1,163 @@
+{
+  "subject": {
+    "name": "생명과학 NEW",
+    "termYear": 2026,
+    "termSeason": "fall",
+    "schedule": [
+      {
+        "dayOfWeek": 1,
+        "startTime": "13:30",
+        "endTime": "14:45"
+      },
+      {
+        "dayOfWeek": 4,
+        "startTime": "13:30",
+        "endTime": "14:45"
+      }
+    ]
+  },
+  "materials": {
+    "교재": {
+      "file": "../생명과학/BaseData/교재/교재.pdf",
+      "name": "교재.pdf",
+      "kind": "textbook",
+      "pageOffset": 8
+    }
+  },
+  "chapters": {
+    "7장": {
+      "materials": {
+        "교재": {
+          "from": 138,
+          "through": 155
+        }
+      },
+      "lectures": {
+        "2026-10-29": "../생명과학/BaseData/수업전사본/생명1029목.txt"
+      },
+      "notes": {
+        "file": "../생명과학/BaseData/강의노트/7장.md",
+        "skip": [
+          "교재 연습문제",
+          "연습문제"
+        ],
+        "short": "노트7"
+      },
+      "figures": {
+        "dir": "Work/7장/그림",
+        "prefix": ""
+      }
+    },
+    "8장": {
+      "materials": {
+        "교재": {
+          "from": 156,
+          "through": 175
+        }
+      },
+      "lectures": {
+        "2026-11-05": "../생명과학/BaseData/수업전사본/생명1105목.txt",
+        "2026-11-12": "../생명과학/BaseData/수업전사본/생명1112목.txt"
+      },
+      "notes": {
+        "file": "../생명과학/BaseData/강의노트/8장.md",
+        "skip": [
+          "교재 연습문제",
+          "연습문제"
+        ],
+        "short": "노트8"
+      },
+      "figures": {
+        "dir": "Work/8장/그림",
+        "prefix": ""
+      }
+    },
+    "9장": {
+      "materials": {
+        "교재": {
+          "from": 176,
+          "through": 207
+        }
+      },
+      "lectures": {
+        "2026-11-16": "../생명과학/BaseData/수업전사본/생명1116월.txt"
+      },
+      "notes": {
+        "file": "../생명과학/BaseData/강의노트/9장.md",
+        "skip": [
+          "교재 연습문제",
+          "연습문제"
+        ],
+        "short": "노트9"
+      },
+      "figures": {
+        "dir": "Work/9장/그림",
+        "prefix": ""
+      }
+    },
+    "12장": {
+      "materials": {
+        "교재": {
+          "from": 260,
+          "through": 287
+        }
+      },
+      "lectures": {
+        "2026-11-26": "../생명과학/BaseData/수업전사본/생명1126목.txt",
+        "2026-11-30": "../생명과학/BaseData/수업전사본/생명1130월.txt"
+      },
+      "notes": {
+        "file": "../생명과학/BaseData/강의노트/12장.md",
+        "skip": [
+          "교재 연습문제",
+          "연습문제"
+        ],
+        "short": "노트12"
+      },
+      "figures": {
+        "dir": "Work/12장/그림",
+        "prefix": ""
+      }
+    },
+    "13장": {
+      "materials": {
+        "교재": {
+          "from": 288,
+          "through": 309
+        }
+      },
+      "lectures": {
+        "2026-11-19": "../생명과학/BaseData/수업전사본/생명1119목.txt",
+        "2026-11-23": "../생명과학/BaseData/수업전사본/생명1123월.txt"
+      },
+      "notes": {
+        "file": "../생명과학/BaseData/강의노트/13장.md",
+        "skip": [
+          "교재 연습문제",
+          "연습문제"
+        ],
+        "short": "노트13"
+      },
+      "figures": {
+        "dir": "Work/13장/그림",
+        "prefix": ""
+      }
+    },
+    "14장": {
+      "materials": {
+        "교재": {
+          "from": 310,
+          "through": 329
+        }
+      },
+      "lectures": {
+        "2026-12-03": "../생명과학/BaseData/수업전사본/생명1203목.txt",
+        "2026-12-07": "../생명과학/BaseData/수업전사본/생명1207월.txt"
+      },
+      "figures": {
+        "dir": "Work/14장/그림",
+        "prefix": ""
+      }
+    }
+  }
+}

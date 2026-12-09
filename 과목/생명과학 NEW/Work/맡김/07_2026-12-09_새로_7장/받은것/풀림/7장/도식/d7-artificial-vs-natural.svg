@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <text x="400" y="42" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">인위선택에서 자연선택으로의 착안</text>
+  <rect x="45" y="85" width="315" height="255" rx="12" fill="#fff7ed" stroke="#b45309" stroke-width="2.5"/>
+  <text x="202" y="128" text-anchor="middle" font-size="21" font-weight="bold" fill="#b45309">인위선택</text>
+  <text x="202" y="175" text-anchor="middle" font-size="18" fill="#111827">선택 주체: 사람 (농부·사육자)</text>
+  <text x="202" y="215" text-anchor="middle" font-size="18" fill="#111827">기준: 사람이 원하는 유용 형질</text>
+  <text x="202" y="255" text-anchor="middle" font-size="18" fill="#111827">예: 우유 많이 내는 소, 한라봉</text>
+  <text x="202" y="305" text-anchor="middle" font-size="18" font-weight="bold" fill="#b45309">선택적 교배로 형질 증대</text>
+  <line x1="370" y1="212" x2="420" y2="212" stroke="#7e22ce" stroke-width="3"/><polygon points="430,212 418,205 418,219" fill="#7e22ce"/>
+  <rect x="440" y="85" width="315" height="255" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="2.5"/>
+  <text x="597" y="128" text-anchor="middle" font-size="21" font-weight="bold" fill="#15803d">자연선택</text>
+  <text x="597" y="175" text-anchor="middle" font-size="18" fill="#111827">선택 주체: 자연 환경</text>
+  <text x="597" y="215" text-anchor="middle" font-size="18" fill="#111827">기준: 생존과 번식에 유리함</text>
+  <text x="597" y="255" text-anchor="middle" font-size="18" fill="#111827">예: 환경에 잘 적응한 형질</text>
+  <text x="597" y="305" text-anchor="middle" font-size="18" font-weight="bold" fill="#15803d">세대 거치며 적응형질 보편화</text>
+</svg>

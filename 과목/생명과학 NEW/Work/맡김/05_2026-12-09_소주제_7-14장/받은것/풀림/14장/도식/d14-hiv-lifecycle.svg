@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 480" width="800" height="480">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="400" y="38" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="24" font-weight="bold" fill="#0f172a">HIV의 도움 T세포 침투·잠복과 RTI 억제 지점</text>
+
+  <!-- 4 horizontal steps -->
+  <rect x="20" y="76" width="170" height="186" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+  <rect x="20" y="76" width="170" height="36" rx="10" fill="#dc2626"/>
+  <text x="105" y="101" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#ffffff">1. 결합·침투</text>
+  <text x="105" y="140" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#991b1b">gp120 → CD4</text>
+  <text x="105" y="172" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">도움 T세포 및</text>
+  <text x="105" y="198" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">대식세포에</text>
+  <text x="105" y="224" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">RNA 침투</text>
+
+    <line x1="192" y1="169" x2="204" y2="169" stroke="#475569" stroke-width="3"/>
+  <polygon points="214,169 202,162 202,176" fill="#475569"/>
+
+  <rect x="216" y="76" width="170" height="186" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="2"/>
+  <rect x="216" y="76" width="170" height="36" rx="10" fill="#d97706"/>
+  <text x="301" y="101" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#ffffff">2. 역전사</text>
+  <text x="301" y="140" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#92400e">역전사효소</text>
+  <text x="301" y="172" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">바이러스 RNA</text>
+  <text x="301" y="198" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">→ DNA 합성</text>
+  <text x="301" y="228" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#dc2626">높은 돌연변이</text>
+
+    <line x1="388" y1="169" x2="400" y2="169" stroke="#475569" stroke-width="3"/>
+  <polygon points="410,169 398,162 398,176" fill="#475569"/>
+
+  <rect x="412" y="76" width="170" height="186" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>
+  <rect x="412" y="76" width="170" height="36" rx="10" fill="#7c3aed"/>
+  <text x="497" y="101" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#ffffff">3. 삽입·잠복</text>
+  <text x="497" y="140" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#5b21b6">인테그레이즈</text>
+  <text x="497" y="172" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">숙주 DNA에</text>
+  <text x="497" y="198" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">바이러스 DNA</text>
+  <text x="497" y="224" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">삽입 후 잠복</text>
+
+    <line x1="584" y1="169" x2="596" y2="169" stroke="#475569" stroke-width="3"/>
+  <polygon points="606,169 594,162 594,176" fill="#475569"/>
+
+  <rect x="608" y="76" width="172" height="186" rx="10" fill="#fdf2f8" stroke="#be123c" stroke-width="2"/>
+  <rect x="608" y="76" width="172" height="36" rx="10" fill="#be123c"/>
+  <text x="694" y="101" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#ffffff">4. 증식·붕괴</text>
+  <text x="694" y="140" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#9f1239">면역계 붕괴</text>
+  <text x="694" y="172" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">도움 T세포</text>
+  <text x="694" y="198" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">아폽토시스</text>
+  <text x="694" y="224" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">기회감염·암</text>
+
+  <!-- Bottom: RTI & Limit -->
+  <rect x="24" y="294" width="752" height="162" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2.5"/>
+  <text x="400" y="328" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="19" font-weight="bold" fill="#065f46">치료 전략과 한계</text>
+  <text x="48" y="366" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#0f172a">• 역전사효소저해제(RTI) 혼합약물: 2단계 역전사를 차단해 증식 억제·수명 연장</text>
+  <text x="48" y="400" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#0f172a">• 한계 1: 역전사 돌연변이율이 매우 높아 외피단백질이 계속 변함 → 백신 어려움</text>
+  <text x="48" y="434" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#0f172a">• 한계 2: 이미 숙주 DNA에 끼어든 잠복 DNA는 약물로도 완전히 제거 불가</text>
+
+</svg>

@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 440" width="800" height="440">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="400" y="36" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="22" font-weight="700" fill="#111827">동맥 · 모세혈관 · 정맥의 구조와 혈류 비교</text>
+
+  <!-- Headers -->
+  <rect x="24" y="60" width="132" height="48" rx="8" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="90" y="91" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#111827">구분</text>
+
+  <rect x="166" y="60" width="198" height="48" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+  <text x="265" y="91" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="19" font-weight="700" fill="#dc2626">동맥</text>
+
+  <rect x="374" y="60" width="202" height="48" rx="8" fill="#f0fdf4" stroke="#15803d" stroke-width="2"/>
+  <text x="475" y="91" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="19" font-weight="700" fill="#15803d">모세혈관</text>
+
+  <rect x="586" y="60" width="190" height="48" rx="8" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="681" y="91" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="19" font-weight="700" fill="#1d4ed8">정맥</text>
+
+  <!-- Row 1: 벽 구조 -->
+  <rect x="24" y="118" width="132" height="58" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="90" y="154" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#334155">벽 구조</text>
+  <rect x="166" y="118" width="198" height="58" rx="8" fill="#ffffff" stroke="#fecaca" stroke-width="1.5"/>
+  <text x="265" y="154" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#111827">두꺼운 평활근·탄성</text>
+  <rect x="374" y="118" width="202" height="58" rx="8" fill="#ffffff" stroke="#bbf7d0" stroke-width="1.5"/>
+  <text x="475" y="154" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#111827">내피세포 한 겹</text>
+  <rect x="586" y="118" width="190" height="58" rx="8" fill="#ffffff" stroke="#bfdbfe" stroke-width="1.5"/>
+  <text x="681" y="154" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#111827">얇음 · 판막 존재</text>
+
+  <!-- Row 2: 혈압 -->
+  <rect x="24" y="186" width="132" height="54" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="90" y="220" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#334155">혈압</text>
+  <rect x="166" y="186" width="198" height="54" rx="8" fill="#ffffff" stroke="#fecaca" stroke-width="1.5"/>
+  <text x="265" y="220" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#dc2626">가장 높음</text>
+  <rect x="374" y="186" width="202" height="54" rx="8" fill="#ffffff" stroke="#bbf7d0" stroke-width="1.5"/>
+  <text x="475" y="220" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#111827">중간 (급격히 하강)</text>
+  <rect x="586" y="186" width="190" height="54" rx="8" fill="#ffffff" stroke="#bfdbfe" stroke-width="1.5"/>
+  <text x="681" y="220" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#1d4ed8">가장 낮음</text>
+
+  <!-- Row 3: 총단면적 -->
+  <rect x="24" y="250" width="132" height="54" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="90" y="284" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#334155">총단면적</text>
+  <rect x="166" y="250" width="198" height="54" rx="8" fill="#ffffff" stroke="#fecaca" stroke-width="1.5"/>
+  <text x="265" y="284" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#111827">좁음</text>
+  <rect x="374" y="250" width="202" height="54" rx="8" fill="#ffffff" stroke="#bbf7d0" stroke-width="1.5"/>
+  <text x="475" y="284" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#15803d">가장 넓음</text>
+  <rect x="586" y="250" width="190" height="54" rx="8" fill="#ffffff" stroke="#bfdbfe" stroke-width="1.5"/>
+  <text x="681" y="284" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#111827">다시 좁아짐</text>
+
+  <!-- Row 4: 유속/역할 -->
+  <rect x="24" y="314" width="132" height="58" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="90" y="350" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#334155">유속 · 역할</text>
+  <rect x="166" y="314" width="198" height="58" rx="8" fill="#ffffff" stroke="#fecaca" stroke-width="1.5"/>
+  <text x="265" y="350" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#111827">빠름 · 압력 저수지</text>
+  <rect x="374" y="314" width="202" height="58" rx="8" fill="#ffffff" stroke="#bbf7d0" stroke-width="1.5"/>
+  <text x="475" y="350" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#15803d">가장 느림 · 물질교환</text>
+  <rect x="586" y="314" width="190" height="58" rx="8" fill="#ffffff" stroke="#bfdbfe" stroke-width="1.5"/>
+  <text x="681" y="350" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#111827">중간 · 혈액 저장고</text>
+
+  <text x="400" y="412" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#334155">총단면적과 평균 혈류 속도는 반비례 → 모세혈관에서 교환 시간 확보</text>
+
+</svg>

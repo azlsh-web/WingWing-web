@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 560" font-family="Noto Sans CJK KR, Apple SD Gothic Neo, sans-serif">
+  <rect width="800" height="560" fill="#ffffff"/>
+
+  <!-- Title -->
+  <text x="400" y="42" text-anchor="middle" font-size="24" font-weight="bold" fill="#1e293b">유전적 부동: 병목현상 vs 창시자 효과</text>
+  <text x="400" y="70" text-anchor="middle" font-size="18" fill="#475569">우연에 의해 작은 표본만 남아 대립유전자 빈도가 급변하고 변이가 감소</text>
+
+  <!-- Left Panel: Bottleneck -->
+  <rect x="30" y="96" width="355" height="432" rx="12" fill="#fff7ed" stroke="#f97316" stroke-width="2"/>
+  <rect x="50" y="114" width="315" height="48" rx="8" fill="#f97316"/>
+  <text x="207" y="145" text-anchor="middle" font-size="20" font-weight="bold" fill="#ffffff">병목현상 (Bottleneck)</text>
+
+  <!-- Step 1 -->
+  <rect x="54" y="182" width="307" height="72" rx="8" fill="#ffffff" stroke="#fdba74" stroke-width="2"/>
+  <text x="207" y="212" text-anchor="middle" font-size="18" font-weight="bold" fill="#9a3412">원래 큰 개체군</text>
+  <text x="207" y="238" text-anchor="middle" font-size="18" fill="#334155">다양한 대립유전자 공존</text>
+
+  <!-- Arrow -->
+  <line x1="207" y1="254" x2="207" y2="282" stroke="#ea580c" stroke-width="3"/>
+  <polygon points="207,292 199,278 215,278" fill="#ea580c"/>
+
+  <!-- Step 2 -->
+  <rect x="54" y="294" width="307" height="86" rx="8" fill="#ffedd5" stroke="#ea580c" stroke-width="2"/>
+  <text x="207" y="324" text-anchor="middle" font-size="18" font-weight="bold" fill="#c2410c">재해·질병·남획 발생</text>
+  <text x="207" y="352" text-anchor="middle" font-size="18" fill="#334155">개체 수 급감 후</text>
+  <text x="207" y="372" text-anchor="middle" font-size="18" fill="#334155">소수만 우연히 생존</text>
+
+  <!-- Arrow -->
+  <line x1="207" y1="380" x2="207" y2="408" stroke="#ea580c" stroke-width="3"/>
+  <polygon points="207,418 199,404 215,404" fill="#ea580c"/>
+
+  <!-- Step 3 -->
+  <rect x="54" y="420" width="307" height="88" rx="8" fill="#ffffff" stroke="#fdba74" stroke-width="2"/>
+  <text x="207" y="450" text-anchor="middle" font-size="18" font-weight="bold" fill="#9a3412">회복된 개체군</text>
+  <text x="207" y="476" text-anchor="middle" font-size="18" fill="#334155">유전적 다양성 크게 감소</text>
+  <text x="207" y="498" text-anchor="middle" font-size="18" fill="#64748b">예: 아프리카 치타</text>
+
+  <!-- Right Panel: Founder Effect -->
+  <rect x="415" y="96" width="355" height="432" rx="12" fill="#f0f9ff" stroke="#0284c7" stroke-width="2"/>
+  <rect x="435" y="114" width="315" height="48" rx="8" fill="#0284c7"/>
+  <text x="592" y="145" text-anchor="middle" font-size="20" font-weight="bold" fill="#ffffff">창시자 효과 (Founder)</text>
+
+  <!-- Step 1 -->
+  <rect x="439" y="182" width="307" height="72" rx="8" fill="#ffffff" stroke="#7dd3fc" stroke-width="2"/>
+  <text x="592" y="212" text-anchor="middle" font-size="18" font-weight="bold" fill="#0369a1">원래 본토 개체군</text>
+  <text x="592" y="238" text-anchor="middle" font-size="18" fill="#334155">원본 대립유전자 빈도 유지</text>
+
+  <!-- Arrow -->
+  <line x1="592" y1="254" x2="592" y2="282" stroke="#0284c7" stroke-width="3"/>
+  <polygon points="592,292 584,278 600,278" fill="#0284c7"/>
+
+  <!-- Step 2 -->
+  <rect x="439" y="294" width="307" height="86" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+  <text x="592" y="324" text-anchor="middle" font-size="18" font-weight="bold" fill="#0369a1">소수 개체 분리·이주</text>
+  <text x="592" y="352" text-anchor="middle" font-size="18" fill="#334155">섬 등 새 서식지에</text>
+  <text x="592" y="372" text-anchor="middle" font-size="18" fill="#334155">우연히 소수만 정착</text>
+
+  <!-- Arrow -->
+  <line x1="592" y1="380" x2="592" y2="408" stroke="#0284c7" stroke-width="3"/>
+  <polygon points="592,418 584,404 600,404" fill="#0284c7"/>
+
+  <!-- Step 3 -->
+  <rect x="439" y="420" width="307" height="88" rx="8" fill="#ffffff" stroke="#7dd3fc" stroke-width="2"/>
+  <text x="592" y="450" text-anchor="middle" font-size="18" font-weight="bold" fill="#0369a1">새 정착 개체군</text>
+  <text x="592" y="476" text-anchor="middle" font-size="18" fill="#334155">본토와 다른 빈도로 고착</text>
+  <text x="592" y="498" text-anchor="middle" font-size="18" fill="#64748b">예: 고립 섬·이주 집단</text>
+</svg>

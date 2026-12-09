@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 360" width="800" height="360" font-family="Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="0" y="0" width="800" height="360" fill="#ffffff"/>
+  <text x="400" y="42" text-anchor="middle" font-size="24" font-weight="700" fill="#0f172a">균근(Mycorrhiza) 상리공생의 물질 교환</text>
+
+  <rect x="30" y="96" width="220" height="190" rx="14" fill="#ecfdf5" stroke="#059669" stroke-width="2.5"/>
+  <text x="140" y="156" text-anchor="middle" font-size="20" font-weight="700" fill="#065f46">육상 식물 뿌리</text>
+  <text x="140" y="198" text-anchor="middle" font-size="18" fill="#1e293b">광합성 수행</text>
+  <text x="140" y="234" text-anchor="middle" font-size="18" fill="#334155">유기물 생산</text>
+
+  <rect x="550" y="96" width="220" height="190" rx="14" fill="#fffbeb" stroke="#d97706" stroke-width="2.5"/>
+  <text x="660" y="156" text-anchor="middle" font-size="20" font-weight="700" fill="#92400e">균류 (균사체)</text>
+  <text x="660" y="198" text-anchor="middle" font-size="18" fill="#1e293b">넓은 토양 표면적</text>
+  <text x="660" y="234" text-anchor="middle" font-size="18" fill="#334155">무기물 흡수·전환</text>
+
+  <!-- 위 화살표: 식물 -> 균류 -->
+  <text x="400" y="132" text-anchor="middle" font-size="18" font-weight="700" fill="#047857">탄수화물 · 아미노산 공급</text>
+  <line x1="262" y1="150" x2="526" y2="150" stroke="#059669" stroke-width="3"/>
+  <polygon points="522,141 522,159 540,150" fill="#059669"/>
+
+  <!-- 아래 화살표: 균류 -> 식물 -->
+  <line x1="538" y1="232" x2="274" y2="232" stroke="#d97706" stroke-width="3"/>
+  <polygon points="278,223 278,241 260,232" fill="#d97706"/>
+  <text x="400" y="264" text-anchor="middle" font-size="18" font-weight="700" fill="#b45309">무기이온(인·질소) · 수분 공급</text>
+
+  <text x="400" y="328" text-anchor="middle" font-size="18" fill="#475569">서로 부족한 자원을 주고받는 윈-윈 상리공생 관계</text>
+</svg>

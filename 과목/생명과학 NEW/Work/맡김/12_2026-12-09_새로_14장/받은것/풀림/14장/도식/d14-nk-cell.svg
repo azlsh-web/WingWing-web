@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 370">
+<rect width="100%" height="100%" fill="#ffffff"/>
+
+<text x="400" y="40" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">자연살생세포(NK 세포)의 표적세포 파괴</text>
+<rect x="30" y="85" width="215" height="235" rx="14" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2.5"/>
+<text x="137" y="125" text-anchor="middle" font-size="19" font-weight="bold" fill="#1d4ed8">NK 세포 (림프구)</text>
+<text x="137" y="168" text-anchor="middle" font-size="18" fill="#111827">혈액 순환하며 감시</text>
+<text x="137" y="205" text-anchor="middle" font-size="18" fill="#111827">식세포 작용 없음</text>
+<text x="137" y="242" text-anchor="middle" font-size="18" fill="#111827">바이러스 감염세포와</text>
+<text x="137" y="274" text-anchor="middle" font-size="18" fill="#111827">암세포를 직접 표적</text>
+<line x1="250" y1="202" x2="278" y2="202" stroke="#111827" stroke-width="3"/>
+<polygon points="288,202 276,195 276,209" fill="#111827"/>
+<rect x="292" y="85" width="225" height="105" rx="12" fill="#fff7ed" stroke="#b45309" stroke-width="2"/>
+<text x="404" y="122" text-anchor="middle" font-size="19" font-weight="bold" fill="#b45309">퍼포린 분비</text>
+<text x="404" y="158" text-anchor="middle" font-size="18" fill="#111827">표적세포 막에 구멍 뚫음</text>
+
+<rect x="292" y="215" width="225" height="105" rx="12" fill="#f3e8ff" stroke="#7e22ce" stroke-width="2"/>
+<text x="404" y="252" text-anchor="middle" font-size="19" font-weight="bold" fill="#7e22ce">프로테아제 주입</text>
+<text x="404" y="288" text-anchor="middle" font-size="18" fill="#111827">구멍 통해 내부 단백질 분해</text>
+
+<line x1="522" y1="137" x2="550" y2="137" stroke="#b45309" stroke-width="3"/>
+<polygon points="560,137 548,130 548,144" fill="#b45309"/>
+<line x1="522" y1="267" x2="550" y2="267" stroke="#7e22ce" stroke-width="3"/>
+<polygon points="560,267 548,260 548,274" fill="#7e22ce"/>
+
+<rect x="565" y="85" width="205" height="105" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+<text x="667" y="122" text-anchor="middle" font-size="19" font-weight="bold" fill="#dc2626">삼투압 용해</text>
+<text x="667" y="158" text-anchor="middle" font-size="18" fill="#111827">이온 유출 → 부풀어 터짐</text>
+
+<rect x="565" y="215" width="205" height="105" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+<text x="667" y="252" text-anchor="middle" font-size="19" font-weight="bold" fill="#dc2626">세포자살 유도</text>
+<text x="667" y="288" text-anchor="middle" font-size="18" fill="#111827">아포토시스(세포예정사)</text>
+
+</svg>

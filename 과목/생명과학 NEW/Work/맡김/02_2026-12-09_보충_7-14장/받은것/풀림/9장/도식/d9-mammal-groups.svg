@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" width="800" height="420" font-family="Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="0" y="0" width="800" height="420" fill="#ffffff"/>
+  <text x="400" y="40" text-anchor="middle" font-size="24" font-weight="700" fill="#0f172a">포유동물의 세 계통 비교</text>
+
+  <rect x="24" y="72" width="238" height="318" rx="12" fill="#fffbeb" stroke="#d97706" stroke-width="2"/>
+  <rect x="24" y="72" width="238" height="48" rx="8" fill="#d97706"/>
+  <text x="143" y="103" text-anchor="middle" font-size="19" font-weight="700" fill="#ffffff">단공류 (원수류)</text>
+  <text x="143" y="162" text-anchor="middle" font-size="18" font-weight="700" fill="#92400e">알을 낳고 젖을 먹임</text>
+  <text x="143" y="212" text-anchor="middle" font-size="18" fill="#1e293b">질긴 껍질의 알 산란</text>
+  <text x="143" y="264" text-anchor="middle" font-size="18" fill="#334155">오리너구리</text>
+  <text x="143" y="302" text-anchor="middle" font-size="18" fill="#334155">바늘두더지 (호주)</text>
+
+  <rect x="281" y="72" width="238" height="318" rx="12" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>
+  <rect x="281" y="72" width="238" height="48" rx="8" fill="#7c3aed"/>
+  <text x="400" y="103" text-anchor="middle" font-size="19" font-weight="700" fill="#ffffff">유대류</text>
+  <text x="400" y="162" text-anchor="middle" font-size="18" font-weight="700" fill="#5b21b6">육아낭에서 발생 완료</text>
+  <text x="400" y="212" text-anchor="middle" font-size="18" fill="#1e293b">짧은 임신 · 미성숙 출산</text>
+  <text x="400" y="264" text-anchor="middle" font-size="18" fill="#334155">캥거루 · 코알라</text>
+  <text x="400" y="302" text-anchor="middle" font-size="18" fill="#334155">배주머니에서 젖 섭취</text>
+
+  <rect x="538" y="72" width="238" height="318" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+  <rect x="538" y="72" width="238" height="48" rx="8" fill="#059669"/>
+  <text x="657" y="103" text-anchor="middle" font-size="19" font-weight="700" fill="#ffffff">태반류 (진수류)</text>
+  <text x="657" y="162" text-anchor="middle" font-size="18" font-weight="700" fill="#065f46">자궁 내 태반 영양공급</text>
+  <text x="657" y="212" text-anchor="middle" font-size="18" fill="#1e293b">발생 완성 후 출산</text>
+  <text x="657" y="264" text-anchor="middle" font-size="18" fill="#334155">사람 · 박쥐 · 카피바라</text>
+  <text x="657" y="302" text-anchor="middle" font-size="18" fill="#334155">우점 계통 (약 4,000종)</text>
+</svg>

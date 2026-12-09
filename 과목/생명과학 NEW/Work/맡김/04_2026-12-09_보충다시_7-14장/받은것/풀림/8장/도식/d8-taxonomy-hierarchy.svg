@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 480" width="820" height="480">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="410" y="38" text-anchor="middle" font-family="sans-serif" font-size="24" font-weight="bold" fill="#0f172a">린네의 이명법과 8단계 분류계급</text>
+  <text x="410" y="66" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#475569">포괄 범위가 넓은 상위 계급에서 좁은 하위 계급으로 체계화</text>
+
+  <!-- Left: 8-tier hierarchy -->
+  <rect x="30" y="88" width="420" height="368" rx="12" fill="#f8fafc" stroke="#334155" stroke-width="2"/>
+  <text x="240" y="118" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="bold" fill="#0f172a">분류계급 (독일바퀴 예)</text>
+
+  <rect x="48" y="132" width="384" height="34" rx="6" fill="#dbeafe"/>
+  <text x="64" y="155" font-family="sans-serif" font-size="18" font-weight="bold" fill="#1e3a8a">영역 (Domain)</text>
+  <text x="250" y="155" font-family="sans-serif" font-size="18" fill="#1e293b">진핵생물영역</text>
+
+  <rect x="64" y="172" width="352" height="34" rx="6" fill="#e0e7ff"/>
+  <text x="80" y="195" font-family="sans-serif" font-size="18" font-weight="bold" fill="#312e81">계 (Kingdom)</text>
+  <text x="250" y="195" font-family="sans-serif" font-size="18" fill="#1e293b">동물계</text>
+
+  <rect x="80" y="212" width="320" height="34" rx="6" fill="#ede9fe"/>
+  <text x="96" y="235" font-family="sans-serif" font-size="18" font-weight="bold" fill="#4c1d95">문 (Phylum)</text>
+  <text x="250" y="235" font-family="sans-serif" font-size="18" fill="#1e293b">절지동물문</text>
+
+  <rect x="96" y="252" width="288" height="34" rx="6" fill="#f3e8ff"/>
+  <text x="112" y="275" font-family="sans-serif" font-size="18" font-weight="bold" fill="#581c87">강 (Class)</text>
+  <text x="250" y="275" font-family="sans-serif" font-size="18" fill="#1e293b">곤충강</text>
+
+  <rect x="112" y="292" width="256" height="34" rx="6" fill="#fce7f3"/>
+  <text x="128" y="315" font-family="sans-serif" font-size="18" font-weight="bold" fill="#831843">목 (Order)</text>
+  <text x="250" y="315" font-family="sans-serif" font-size="18" fill="#1e293b">바퀴목</text>
+
+  <rect x="128" y="332" width="224" height="34" rx="6" fill="#ffe4e6"/>
+  <text x="142" y="355" font-family="sans-serif" font-size="18" font-weight="bold" fill="#881337">과 (Family)</text>
+  <text x="262" y="355" font-family="sans-serif" font-size="18" fill="#1e293b">바퀴과</text>
+
+  <rect x="144" y="372" width="192" height="34" rx="6" fill="#fef3c7"/>
+  <text x="160" y="395" font-family="sans-serif" font-size="18" font-weight="bold" fill="#92400e">속 (Genus)</text>
+  <text x="262" y="395" font-family="sans-serif" font-size="18" fill="#1e293b">바퀴속</text>
+
+  <rect x="160" y="412" width="160" height="34" rx="6" fill="#dcfce7"/>
+  <text x="176" y="435" font-family="sans-serif" font-size="18" font-weight="bold" fill="#14532d">종</text>
+  <text x="220" y="435" font-family="sans-serif" font-size="18" fill="#1e293b">독일바퀴</text>
+
+  <!-- Right: Binomial nomenclature -->
+  <rect x="474" y="88" width="316" height="220" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="632" y="120" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="bold" fill="#1d4ed8">린네의 이명법 표기 규칙</text>
+  <rect x="494" y="140" width="276" height="52" rx="8" fill="#ffffff" stroke="#93c5fd" stroke-width="1.5"/>
+  <text x="632" y="173" text-anchor="middle" font-family="serif" font-size="24" font-style="italic" font-weight="bold" fill="#0f172a">Homo sapiens</text>
+  <text x="500" y="222" font-family="sans-serif" font-size="18" fill="#1e293b">- 속명(Homo): 첫 글자 대문자</text>
+  <text x="500" y="252" font-family="sans-serif" font-size="18" fill="#1e293b">- 종소명(sapiens): 항상 소문자</text>
+  <text x="500" y="282" font-family="sans-serif" font-size="18" fill="#1e293b">- 전체 학명은 이탤릭체 표기</text>
+
+  <rect x="474" y="324" width="316" height="132" rx="12" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+  <text x="632" y="356" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="bold" fill="#166534">유연관계 읽기</text>
+  <text x="492" y="388" font-family="sans-serif" font-size="18" fill="#1e293b">같은 속(Pinus): 최근 공통조상</text>
+  <text x="492" y="416" font-family="sans-serif" font-size="18" fill="#1e293b">같은 문·계: 더 먼 공통조상</text>
+  <text x="492" y="442" font-family="sans-serif" font-size="18" fill="#15803d">계급이 낮을수록 유연관계 가까움</text>
+
+</svg>

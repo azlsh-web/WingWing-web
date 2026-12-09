@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 440" width="840" height="440">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="420" y="38" text-anchor="middle" font-family="sans-serif" font-size="24" font-weight="bold" fill="#0f172a">동소적 종분화의 두 경로: 숙주 전환 vs 배수성</text>
+  <text x="420" y="66" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#475569">지리적 장벽 없이 같은 지역 안에서 생식적 격리가 생기는 기작</text>
+
+  <!-- Left: Host shift -->
+  <rect x="24" y="92" width="380" height="320" rx="12" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
+  <text x="214" y="126" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="bold" fill="#c2410c">동물: 숙주 전환 (사과과실파리)</text>
+
+  <rect x="48" y="146" width="332" height="50" rx="8" fill="#ffffff" stroke="#fdba74" stroke-width="1.5"/>
+  <text x="214" y="177" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#1e293b">원래 숙주: 북미 토종 산사나무</text>
+
+  <line x1="214" y1="200" x2="214" y2="220" stroke="#ea580c" stroke-width="2.5"/>
+  <polygon points="214,228 208,217 220,217" fill="#ea580c"/>
+
+  <rect x="48" y="232" width="332" height="66" rx="8" fill="#ffffff" stroke="#fdba74" stroke-width="1.5"/>
+  <text x="214" y="260" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#1e293b">일부가 도입된 사과로 숙주 전환</text>
+  <text x="214" y="286" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#9a3412">선호 열매 교배 + 성숙 시기 차이</text>
+
+  <line x1="214" y1="302" x2="214" y2="322" stroke="#ea580c" stroke-width="2.5"/>
+  <polygon points="214,330 208,319 220,319" fill="#ea580c"/>
+
+  <rect x="48" y="334" width="332" height="56" rx="8" fill="#ffedd5" stroke="#ea580c" stroke-width="1.5"/>
+  <text x="214" y="368" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="bold" fill="#9a3412">두 집단 간 유전자 흐름 급감</text>
+
+  <!-- Right: Polyploidy -->
+  <rect x="436" y="92" width="380" height="320" rx="12" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+  <text x="626" y="126" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="bold" fill="#15803d">식물: 배수성 (2n -&gt; 4n)</text>
+
+  <rect x="460" y="146" width="332" height="50" rx="8" fill="#ffffff" stroke="#86efac" stroke-width="1.5"/>
+  <text x="626" y="177" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#1e293b">2n 식물에서 염색체 배가 -&gt; 4n 출현</text>
+
+  <line x1="626" y1="200" x2="626" y2="220" stroke="#16a34a" stroke-width="2.5"/>
+  <polygon points="626,228 620,217 632,217" fill="#16a34a"/>
+
+  <rect x="460" y="232" width="332" height="66" rx="8" fill="#ffffff" stroke="#86efac" stroke-width="1.5"/>
+  <text x="626" y="260" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#1e293b">2n(n 배우자) x 4n(2n 배우자)</text>
+  <text x="626" y="286" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#dc2626">-&gt; 3n 자손: 홀수 벌로 감수분열 불가</text>
+
+  <line x1="626" y1="302" x2="626" y2="322" stroke="#16a34a" stroke-width="2.5"/>
+  <polygon points="626,330 620,319 632,319" fill="#16a34a"/>
+
+  <rect x="460" y="334" width="332" height="56" rx="8" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="626" y="368" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="bold" fill="#166534">즉각적 생식 격리 (옥수수 4n · 딸기 8n)</text>
+
+</svg>

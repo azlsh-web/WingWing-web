@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 470" width="800" height="470">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="400" y="38" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="24" font-weight="bold" fill="#0f172a">알레르기 감작·재노출과 과민성 쇼크 대처</text>
+
+  <!-- Step 1: Sensitization -->
+  <rect x="24" y="72" width="356" height="196" rx="12" fill="#fffbeb" stroke="#d97706" stroke-width="2.5"/>
+  <rect x="24" y="72" width="356" height="40" rx="12" fill="#d97706"/>
+  <text x="202" y="99" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="19" font-weight="bold" fill="#ffffff">1단계: 초기 노출 (감작)</text>
+  <text x="202" y="144" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#0f172a">알레르기항원 침입</text>
+  <text x="202" y="176" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#0f172a">B세포가 IgE 항체 과량 생산</text>
+  <text x="202" y="208" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#92400e">비만세포 · 호염구 표면에 IgE 부착</text>
+  <text x="202" y="240" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#475569">(기억 B·T세포 형성)</text>
+
+    <line x1="384" y1="170" x2="408" y2="170" stroke="#dc2626" stroke-width="3"/>
+  <polygon points="418,170 406,163 406,177" fill="#dc2626"/>
+
+  <!-- Step 2: Re-exposure -->
+  <rect x="420" y="72" width="356" height="196" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="2.5"/>
+  <rect x="420" y="72" width="356" height="40" rx="12" fill="#dc2626"/>
+  <text x="598" y="99" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="19" font-weight="bold" fill="#ffffff">2단계: 재노출 (과민반응)</text>
+  <text x="598" y="144" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#0f172a">같은 항원이 표면 IgE와 결합</text>
+  <text x="598" y="176" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#b91c1c">히스타민 대량 방출</text>
+  <text x="598" y="208" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#0f172a">점액 과다 · 기도 평활근 수축</text>
+  <text x="598" y="240" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#475569">혈관 확장 · 심한 염증 (천식 등)</text>
+
+  <!-- Bottom: Treatment comparison -->
+  <rect x="24" y="296" width="356" height="148" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2.5"/>
+  <text x="202" y="330" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="19" font-weight="bold" fill="#1d4ed8">일반 알레르기 완화</text>
+  <text x="202" y="366" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#0f172a">항히스타민제</text>
+  <text x="202" y="398" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">히스타민 수용체 작용 차단</text>
+  <text x="202" y="426" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">콧물·가려움·부종 완화</text>
+
+  <rect x="420" y="296" width="356" height="148" rx="12" fill="#fdf2f8" stroke="#be123c" stroke-width="2.5"/>
+  <text x="598" y="330" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="19" font-weight="bold" fill="#be123c">과민성 쇼크 (응급)</text>
+  <text x="598" y="366" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#0f172a">에피네프린 즉시 주사</text>
+  <text x="598" y="398" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">넓어진 혈관 수축 → 혈압 회복</text>
+  <text x="598" y="426" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">수축된 폐 기도 확장</text>
+
+</svg>

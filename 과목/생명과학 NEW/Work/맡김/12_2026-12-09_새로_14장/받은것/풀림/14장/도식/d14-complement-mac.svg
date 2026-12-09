@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 410">
+<rect width="100%" height="100%" fill="#ffffff"/>
+
+<text x="400" y="40" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">보체계 활성화와 막공격복합체(MAC)</text>
+<rect x="30" y="80" width="210" height="125" rx="12" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2"/>
+<text x="135" y="118" text-anchor="middle" font-size="19" font-weight="bold" fill="#1d4ed8">불활성 보체단백질</text>
+<text x="135" y="152" text-anchor="middle" font-size="18" fill="#111827">30여 종 수용성 단백질</text>
+<text x="135" y="182" text-anchor="middle" font-size="18" fill="#111827">혈액·체액 순환</text>
+<line x1="245" y1="142" x2="275" y2="142" stroke="#111827" stroke-width="3"/>
+<polygon points="285,142 273,135 273,149" fill="#111827"/>
+<rect x="290" y="80" width="210" height="125" rx="12" fill="#fff7ed" stroke="#b45309" stroke-width="2"/>
+<text x="395" y="118" text-anchor="middle" font-size="19" font-weight="bold" fill="#b45309">병원체 표면 연쇄반응</text>
+<text x="395" y="152" text-anchor="middle" font-size="18" fill="#111827">침입 미생물 인식</text>
+<text x="395" y="182" text-anchor="middle" font-size="18" fill="#111827">보체단백질 연쇄 활성화</text>
+<line x1="505" y1="142" x2="535" y2="142" stroke="#111827" stroke-width="3"/>
+<polygon points="545,142 533,135 533,149" fill="#111827"/>
+<rect x="550" y="80" width="220" height="125" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+<text x="660" y="118" text-anchor="middle" font-size="19" font-weight="bold" fill="#dc2626">막공격복합체 형성</text>
+<text x="660" y="152" text-anchor="middle" font-size="18" fill="#111827">세균 막에 구멍 뚫음</text>
+<text x="660" y="182" text-anchor="middle" font-size="18" fill="#111827">이온 유출 → 삼투 용해</text>
+
+<line x1="395" y1="210" x2="395" y2="245" stroke="#15803d" stroke-width="3"/>
+<polygon points="395,255 388,243 402,243" fill="#15803d"/>
+<rect x="170" y="260" width="460" height="115" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="2"/>
+<text x="400" y="298" text-anchor="middle" font-size="19" font-weight="bold" fill="#15803d">또 다른 작용: 식세포 포식 촉진</text>
+<text x="400" y="334" text-anchor="middle" font-size="18" fill="#111827">보체 조각이 세균 표면을 둘러싸면</text>
+<text x="400" y="362" text-anchor="middle" font-size="18" fill="#111827">식세포 수용체가 인식해 더 쉽게 잡아먹음</text>
+
+</svg>

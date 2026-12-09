@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 440" width="800" height="440" font-family="Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="0" y="0" width="800" height="440" fill="#ffffff"/>
+  <text x="400" y="40" text-anchor="middle" font-size="24" font-weight="700" fill="#0f172a">이소적 종분화와 동소적 종분화 비교</text>
+
+  <rect x="28" y="72" width="358" height="338" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <rect x="28" y="72" width="358" height="48" rx="8" fill="#2563eb"/>
+  <text x="207" y="103" text-anchor="middle" font-size="19" font-weight="700" fill="#ffffff">이소적 종분화 (다른 거주지)</text>
+  <text x="207" y="160" text-anchor="middle" font-size="18" font-weight="700" fill="#1d4ed8">물리적·지리적 장벽 존재</text>
+  <text x="207" y="204" text-anchor="middle" font-size="18" fill="#1e293b">산맥 · 빙하 · 지협 융기</text>
+  <text x="207" y="246" text-anchor="middle" font-size="18" fill="#334155">유전자 확산 차단 → 독립 진화</text>
+  <text x="207" y="294" text-anchor="middle" font-size="18" fill="#1e293b">2차 접촉 시에도 교배 안 함</text>
+  <text x="207" y="352" text-anchor="middle" font-size="18" font-weight="700" fill="#1e3a8a">예: 파나마 지협 양쪽 놀래기</text>
+
+  <rect x="414" y="72" width="358" height="338" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+  <rect x="414" y="72" width="358" height="48" rx="8" fill="#059669"/>
+  <text x="593" y="103" text-anchor="middle" font-size="19" font-weight="700" fill="#ffffff">동소적 종분화 (같은 거주지)</text>
+  <text x="593" y="160" text-anchor="middle" font-size="18" font-weight="700" fill="#047857">지리적 장벽 없음 (연속 분포)</text>
+  <text x="593" y="204" text-anchor="middle" font-size="18" fill="#1e293b">같은 공간 내 하위 집단 분화</text>
+  <text x="593" y="246" text-anchor="middle" font-size="18" fill="#334155">동물: 숙주 전환 · 성선택</text>
+  <text x="593" y="294" text-anchor="middle" font-size="18" fill="#334155">식물: 배수성 (2n → 4n)</text>
+  <text x="593" y="352" text-anchor="middle" font-size="18" font-weight="700" fill="#065f46">예: 사과과실파리 · 현화식물</text>
+</svg>

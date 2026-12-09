@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 480" width="880" height="480">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="440" y="38" text-anchor="middle" font-family="sans-serif" font-size="24" font-weight="bold" fill="#0f172a">하디-바인베르그 평형 계산 흐름과 5가지 조건</text>
+  <text x="440" y="66" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#475569">소진화가 없는 이상적 개체군을 기준점으로 삼아 유전적 변화를 판정</text>
+
+  <!-- Step 1 -->
+  <rect x="20" y="92" width="256" height="156" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="148" y="124" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="bold" fill="#1d4ed8">1. 대립유전자 빈도</text>
+  <text x="36" y="156" font-family="sans-serif" font-size="18" fill="#1e293b">2배체 N개체 = 사본 2N개</text>
+  <text x="36" y="186" font-family="sans-serif" font-size="18" fill="#1e293b">p = (2N_AA + N_Aa) / 2N</text>
+  <text x="36" y="216" font-family="sans-serif" font-size="18" font-weight="bold" fill="#1e40af">p + q = 1</text>
+
+  <line x1="280" y1="170" x2="306" y2="170" stroke="#475569" stroke-width="2.5"/>
+  <polygon points="316,170 304,164 304,176" fill="#475569"/>
+
+  <!-- Step 2 -->
+  <rect x="320" y="92" width="248" height="156" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+  <text x="444" y="124" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="bold" fill="#15803d">2. 평형 유전자형 예측</text>
+  <text x="336" y="156" font-family="sans-serif" font-size="18" fill="#1e293b">(p + q)^2 = 1</text>
+  <text x="336" y="186" font-family="sans-serif" font-size="18" font-weight="bold" fill="#166534">p^2 : 2pq : q^2</text>
+  <text x="336" y="216" font-family="sans-serif" font-size="18" fill="#334155">AA : Aa : aa 예상 비율</text>
+
+  <line x1="572" y1="170" x2="598" y2="170" stroke="#475569" stroke-width="2.5"/>
+  <polygon points="608,170 596,164 596,176" fill="#475569"/>
+
+  <!-- Step 3 -->
+  <rect x="612" y="92" width="248" height="156" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
+  <text x="736" y="124" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="bold" fill="#c2410c">3. 관측값 비교 판정</text>
+  <text x="628" y="156" font-family="sans-serif" font-size="18" fill="#1e293b">세대 간 p, q 변화</text>
+  <text x="628" y="180" font-family="sans-serif" font-size="18" font-weight="bold" fill="#c2410c">-&gt; 소진화 발생</text>
+  <text x="628" y="210" font-family="sans-serif" font-size="18" fill="#1e293b">유전자형만 다름</text>
+  <text x="628" y="234" font-family="sans-serif" font-size="18" fill="#9a3412">-&gt; 비무작위 교배 점검</text>
+
+  <!-- 5 Conditions Panel -->
+  <rect x="20" y="272" width="840" height="186" rx="12" fill="#f8fafc" stroke="#334155" stroke-width="2"/>
+  <text x="440" y="304" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="bold" fill="#0f172a">유전적 평형 유지의 5가지 조건</text>
+
+  <rect x="38" y="324" width="256" height="50" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="166" y="355" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#1e293b">1. 돌연변이 없음</text>
+
+  <rect x="312" y="324" width="256" height="50" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="440" y="355" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#1e293b">2. 이주(유전자 확산) 없음</text>
+
+  <rect x="586" y="324" width="256" height="50" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="714" y="355" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#1e293b">3. 매우 큰 개체군(부동 무시)</text>
+
+  <rect x="120" y="390" width="300" height="50" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="270" y="421" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#1e293b">4. 자연선택 없음(동등 적응도)</text>
+
+  <rect x="460" y="390" width="300" height="50" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="610" y="421" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#1e293b">5. 무작위 교배</text>
+
+</svg>

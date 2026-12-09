@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 440" width="840" height="440">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="420" y="38" text-anchor="middle" font-family="sans-serif" font-size="24" font-weight="bold" fill="#0f172a">진화를 뒷받침하는 다섯 가지 증거</text>
+  <text x="420" y="66" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#475569">서로 다른 학문 분야가 모두 공통조상과 자연선택을 가리킴</text>
+
+  <rect x="24" y="92" width="252" height="146" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="150" y="124" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="bold" fill="#1d4ed8">1. 자연선택 적응</text>
+  <text x="40" y="156" font-family="sans-serif" font-size="18" fill="#1e293b">DDT 모기 저항성 급증</text>
+  <text x="40" y="184" font-family="sans-serif" font-size="18" fill="#1e293b">(5% -&gt; 50% -&gt; 75%)</text>
+  <text x="40" y="214" font-family="sans-serif" font-size="18" fill="#475569">펭귄의 헤엄치는 날개</text>
+
+  <rect x="294" y="92" width="252" height="146" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+  <text x="420" y="124" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="bold" fill="#92400e">2. 화석기록</text>
+  <text x="310" y="156" font-family="sans-serif" font-size="18" fill="#1e293b">시조새 (1.4억 년 전)</text>
+  <text x="310" y="184" font-family="sans-serif" font-size="18" fill="#1e293b">공룡 이빨·꼬리뼈 +</text>
+  <text x="310" y="214" font-family="sans-serif" font-size="18" fill="#1e293b">새의 깃털·속 빈 뼈</text>
+
+  <rect x="564" y="92" width="252" height="146" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+  <text x="690" y="124" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="bold" fill="#065f46">3. 역사생물지리학</text>
+  <text x="580" y="156" font-family="sans-serif" font-size="18" fill="#1e293b">섬 생물이 가까운</text>
+  <text x="580" y="184" font-family="sans-serif" font-size="18" fill="#1e293b">육지 조상종과 닮음</text>
+  <text x="580" y="214" font-family="sans-serif" font-size="18" fill="#475569">(갈라파고스 제도)</text>
+
+  <rect x="24" y="260" width="386" height="150" rx="10" fill="#fff1f2" stroke="#e11d48" stroke-width="2"/>
+  <text x="217" y="292" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="bold" fill="#be123c">4. 비교형태학 &amp; 비교발생학</text>
+  <text x="42" y="326" font-family="sans-serif" font-size="18" fill="#1e293b">- 상동형질: 돼지·돌고래·박쥐 앞다리 뼈</text>
+  <text x="42" y="356" font-family="sans-serif" font-size="18" fill="#1e293b">  (상완골 1 -&gt; 척골·요골 2 -&gt; 손가락뼈)</text>
+  <text x="42" y="388" font-family="sans-serif" font-size="18" fill="#1e293b">- 척추동물 초기 배아: 아가미·꼬리 유사</text>
+
+  <rect x="430" y="260" width="386" height="150" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>
+  <text x="623" y="292" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="bold" fill="#5b21b6">5. 비교분자생물학 (시토크롬 c)</text>
+  <text x="448" y="326" font-family="sans-serif" font-size="18" fill="#1e293b">- 모든 생물이 공통 유전암호 사용</text>
+  <text x="448" y="356" font-family="sans-serif" font-size="18" fill="#1e293b">- 사람과 아미노산 차이: 침팬지 0, 개 13,</text>
+  <text x="448" y="388" font-family="sans-serif" font-size="18" fill="#5b21b6">  닭 18, 거북 31, 효모 56 (가까울수록 적음)</text>
+
+</svg>

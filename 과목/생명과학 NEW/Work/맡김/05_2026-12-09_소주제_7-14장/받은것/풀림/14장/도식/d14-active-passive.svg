@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="400" y="38" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="24" font-weight="bold" fill="#0f172a">면역기억(1차 vs 2차)과 능동·수동면역 비교</text>
+
+  <!-- Top: 1st vs 2nd response curve -->
+  <rect x="24" y="58" width="752" height="224" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+  <!-- Axes -->
+  <line x1="92" y1="242" x2="734" y2="242" stroke="#334155" stroke-width="2.5"/>
+  <line x1="92" y1="242" x2="92" y2="86" stroke="#334155" stroke-width="2.5"/>
+  <text x="58" y="168" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">항체량</text>
+  <text x="720" y="268" text-anchor="end" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">시간 (주)</text>
+
+  <!-- 1st exposure peak -->
+  <path d="M 110,240 C 160,240 190,174 235,174 C 280,174 315,232 380,236" fill="none" stroke="#2563eb" stroke-width="4"/>
+  <!-- 2nd exposure peak -->
+  <path d="M 420,236 C 452,232 478,114 522,114 C 572,114 615,160 710,174" fill="none" stroke="#dc2626" stroke-width="4.5"/>
+
+  <text x="235" y="154" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#1d4ed8">1차 반응 (3~14일)</text>
+  <text x="235" y="268" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#1d4ed8">첫 노출</text>
+  <text x="556" y="90" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#dc2626">2차 반응 (신속·대량)</text>
+  <text x="430" y="268" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#dc2626">재노출</text>
+  <text x="640" y="218" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#475569">기억 B·T세포 작동</text>
+
+  <!-- Bottom Left: Active -->
+  <rect x="24" y="302" width="366" height="176" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2.5"/>
+  <rect x="24" y="302" width="366" height="40" rx="12" fill="#059669"/>
+  <text x="207" y="329" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="19" font-weight="bold" fill="#ffffff">능동면역 (Active)</text>
+  <text x="44" y="374" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#0f172a">• 내 몸이 직접 항체·기억세포 생성</text>
+  <text x="44" y="406" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#0f172a">• 예: 감염 후 회복, 예방접종(백신)</text>
+  <text x="44" y="438" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#047857">• 기억세포 형성 → 장기 방어</text>
+
+  <!-- Bottom Right: Passive -->
+  <rect x="410" y="302" width="366" height="176" rx="12" fill="#fff7ed" stroke="#ea580c" stroke-width="2.5"/>
+  <rect x="410" y="302" width="366" height="40" rx="12" fill="#ea580c"/>
+  <text x="593" y="329" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="19" font-weight="bold" fill="#ffffff">수동면역 (Passive)</text>
+  <text x="430" y="374" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#0f172a">• 다른 개체의 완제품 항체 전달</text>
+  <text x="430" y="406" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#0f172a">• 예: 태반·모유 항체, 뱀독 항체 주사</text>
+  <text x="430" y="438" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#c2410c">• 기억 없음 → 약 한 달 뒤 분해</text>
+
+</svg>

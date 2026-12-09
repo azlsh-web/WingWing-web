@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 390">
+<rect width="100%" height="100%" fill="#ffffff"/>
+
+<text x="400" y="40" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">제2형 MHC vs 제1형 MHC 경로 비교</text>
+<rect x="30" y="75" width="350" height="285" rx="14" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2.5"/>
+<text x="205" y="112" text-anchor="middle" font-size="20" font-weight="bold" fill="#1d4ed8">제2형 MHC 경로</text>
+<text x="205" y="152" text-anchor="middle" font-size="18" fill="#111827">제시 세포: 수지상세포 · B 세포</text>
+<text x="205" y="190" text-anchor="middle" font-size="18" fill="#111827">인식 세포: CD4+ T 세포</text>
+<text x="205" y="228" text-anchor="middle" font-size="18" fill="#111827">분화 결과: 도움 T 세포</text>
+<text x="205" y="266" text-anchor="middle" font-size="18" fill="#111827">핵심 역할: B 세포 활성화 조율</text>
+<text x="205" y="320" text-anchor="middle" font-size="19" font-weight="bold" fill="#1d4ed8">→ 항체매개면역 (체액성)</text>
+
+<rect x="420" y="75" width="350" height="285" rx="14" fill="#f3e8ff" stroke="#7e22ce" stroke-width="2.5"/>
+<text x="595" y="112" text-anchor="middle" font-size="20" font-weight="bold" fill="#7e22ce">제1형 MHC 경로</text>
+<text x="595" y="152" text-anchor="middle" font-size="18" fill="#111827">제시 세포: 감염 체세포 · 암세포</text>
+<text x="595" y="190" text-anchor="middle" font-size="18" fill="#111827">인식 세포: CD8+ T 세포</text>
+<text x="595" y="228" text-anchor="middle" font-size="18" fill="#111827">분화 결과: 세포독성 T 세포</text>
+<text x="595" y="266" text-anchor="middle" font-size="18" fill="#111827">핵심 역할: 퍼포린·효소로 파괴</text>
+<text x="595" y="320" text-anchor="middle" font-size="19" font-weight="bold" fill="#7e22ce">→ 세포매개면역 (직접 사멸)</text>
+
+</svg>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 390">
+<rect width="100%" height="100%" fill="#ffffff"/>
+
+<text x="400" y="40" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">면역관용의 형성과 생쥐 실험 근거</text>
+<rect x="30" y="75" width="740" height="80" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="2"/>
+<text x="400" y="109" text-anchor="middle" font-size="19" font-weight="bold" fill="#15803d">면역관용: 자기 분자·장내 공생세균·음식물 항원은 공격하지 않음</text>
+<text x="400" y="139" text-anchor="middle" font-size="18" fill="#111827">골수·가슴샘 초기 분화 시 자기반응성 B·T 세포를 세포자살로 제거하거나 무반응화</text>
+
+<rect x="30" y="180" width="355" height="180" rx="14" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2"/>
+<text x="207" y="218" text-anchor="middle" font-size="19" font-weight="bold" fill="#1d4ed8">실험 A: 갓 태어난 생쥐</text>
+<text x="207" y="256" text-anchor="middle" font-size="18" fill="#111827">발생 초기에 외래물질 주사</text>
+<text x="207" y="290" text-anchor="middle" font-size="18" fill="#111827">→ 자기 물질로 인식(면역관용)</text>
+<text x="207" y="330" text-anchor="middle" font-size="18" font-weight="bold" fill="#1d4ed8">성장 후 재주사해도 항체 안 만듦</text>
+
+<rect x="415" y="180" width="355" height="180" rx="14" fill="#fff7ed" stroke="#b45309" stroke-width="2"/>
+<text x="592" y="218" text-anchor="middle" font-size="19" font-weight="bold" fill="#b45309">실험 B: 결여 돌연변이 생쥐</text>
+<text x="592" y="256" text-anchor="middle" font-size="18" fill="#111827">배발생 때 특정 자기 단백질 없음</text>
+<text x="592" y="290" text-anchor="middle" font-size="18" fill="#111827">→ 다 자란 뒤 그 단백질 주사</text>
+<text x="592" y="330" text-anchor="middle" font-size="18" font-weight="bold" fill="#b45309">외래물질로 여겨 항체 생산</text>
+
+</svg>

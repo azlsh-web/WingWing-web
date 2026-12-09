@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 395">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <text x="400" y="42" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">동물의 세 가지 골격계 유형</text>
+  <rect x="25" y="78" width="235" height="290" rx="12" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2.5"/>
+  <text x="142" y="118" text-anchor="middle" font-size="21" font-weight="bold" fill="#1d4ed8">정수골격</text>
+  <text x="142" y="152" text-anchor="middle" font-size="18" fill="#1d4ed8">hydro = 물</text>
+  <text x="142" y="200" text-anchor="middle" font-size="18" fill="#111827">압축되지 않는 물·체액</text>
+  <text x="142" y="235" text-anchor="middle" font-size="18" fill="#111827">구획이 몸을 지탱</text>
+  <text x="142" y="290" text-anchor="middle" font-size="17" fill="#374151">자포·편형·선충·환형동물</text>
+  <rect x="282" y="78" width="235" height="290" rx="12" fill="#fff7ed" stroke="#b45309" stroke-width="2.5"/>
+  <text x="400" y="118" text-anchor="middle" font-size="21" font-weight="bold" fill="#b45309">외골격</text>
+  <text x="400" y="152" text-anchor="middle" font-size="18" fill="#b45309">exo = 바깥</text>
+  <text x="400" y="200" text-anchor="middle" font-size="18" fill="#111827">딱딱한 외부 덮개가</text>
+  <text x="400" y="235" text-anchor="middle" font-size="18" fill="#111827">몸을 지지·보호</text>
+  <text x="400" y="290" text-anchor="middle" font-size="17" fill="#374151">조개껍데기·절지동물 등</text>
+  <rect x="540" y="78" width="235" height="290" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="2.5"/>
+  <text x="657" y="118" text-anchor="middle" font-size="21" font-weight="bold" fill="#15803d">내골격</text>
+  <text x="657" y="152" text-anchor="middle" font-size="18" fill="#15803d">endon = 안</text>
+  <text x="657" y="200" text-anchor="middle" font-size="18" fill="#111827">뼈 같은 내부 구조가</text>
+  <text x="657" y="235" text-anchor="middle" font-size="18" fill="#111827">지탱과 운동 수행</text>
+  <text x="657" y="290" text-anchor="middle" font-size="17" fill="#374151">척추동물 (성인 206개 뼈)</text>
+</svg>

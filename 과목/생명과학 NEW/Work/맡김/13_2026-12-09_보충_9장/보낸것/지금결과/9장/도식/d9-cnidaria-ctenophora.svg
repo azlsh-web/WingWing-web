@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="400" y="38" text-anchor="middle" font-size="23" font-weight="bold" fill="#111827">방사대칭 진정후생동물: 자포동물 vs 유즐동물</text>
+<rect x="50" y="62" width="700" height="68" rx="12" fill="#f8fafc" stroke="#111827" stroke-width="2.5"/>
+<text x="400.0" y="102.7" text-anchor="middle" font-size="19" font-weight="bold" fill="#111827">공통점: 방사대칭 · 2배엽성 · 기관계와 체강 없음</text>
+<rect x="28" y="155" width="358" height="235" rx="12" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2.5"/>
+<text x="207.0" y="187" text-anchor="middle" font-size="19" font-weight="bold" fill="#1d4ed8">자포동물 (Cnidaria)</text>
+<text x="207.0" y="219" text-anchor="middle" font-size="18" fill="#111827">자세포 속 찌르는 자포(독 방출)</text>
+<text x="207.0" y="247" text-anchor="middle" font-size="18" fill="#111827">주머니 모양 위수강으로 소화</text>
+<text x="207.0" y="275" text-anchor="middle" font-size="18" fill="#111827">단순 신경망 (뇌·중앙통제 없음)</text>
+<text x="207.0" y="303" text-anchor="middle" font-size="18" fill="#111827">히드로충·해파리·입방해파리·산호</text>
+<text x="207.0" y="331" text-anchor="middle" font-size="18" fill="#111827">산호 대부분은 탄산칼슘 골격</text>
+<rect x="414" y="155" width="358" height="235" rx="12" fill="#faf5ff" stroke="#7e22ce" stroke-width="2.5"/>
+<text x="593.0" y="187" text-anchor="middle" font-size="19" font-weight="bold" fill="#7e22ce">유즐동물 (Ctenophora)</text>
+<text x="593.0" y="219" text-anchor="middle" font-size="18" fill="#111827">약 100종의 빗해파리 포함</text>
+<text x="593.0" y="247" text-anchor="middle" font-size="18" fill="#111827">방사대칭형 체형과 중교 보유</text>
+<text x="593.0" y="275" text-anchor="middle" font-size="18" fill="#111827">섭식용 촉수로 미세 플랑크톤 섭취</text>
+<text x="593.0" y="303" text-anchor="middle" font-size="18" fill="#111827">자포동물과 유사한 2배엽 구조</text>
+</svg>

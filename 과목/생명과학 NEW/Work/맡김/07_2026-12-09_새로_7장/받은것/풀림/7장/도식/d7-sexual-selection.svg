@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 390">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <text x="400" y="42" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">성선택과 성적 이형성의 형성</text>
+  <rect x="45" y="90" width="325" height="115" rx="12" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2.5"/>
+  <text x="207" y="132" text-anchor="middle" font-size="20" font-weight="bold" fill="#1d4ed8">짝 선택 (이성 간 선택)</text>
+  <text x="207" y="172" text-anchor="middle" font-size="18" fill="#111827">예: 암컷이 화려한 꼬리 수컷 선호</text>
+  <rect x="430" y="90" width="325" height="115" rx="12" fill="#fff7ed" stroke="#b45309" stroke-width="2.5"/>
+  <text x="592" y="132" text-anchor="middle" font-size="20" font-weight="bold" fill="#b45309">짝 경쟁 (동성 간 경쟁)</text>
+  <text x="592" y="172" text-anchor="middle" font-size="18" fill="#111827">예: 뿔·큰 몸집으로 짝 차지 경쟁</text>
+  <line x1="207" y1="210" x2="207" y2="245" stroke="#1d4ed8" stroke-width="3"/><polygon points="207,255 200,243 214,243" fill="#1d4ed8"/>
+  <line x1="592" y1="210" x2="592" y2="245" stroke="#b45309" stroke-width="3"/><polygon points="592,255 585,243 599,243" fill="#b45309"/>
+  <rect x="95" y="262" width="610" height="98" rx="14" fill="#f0fdf4" stroke="#7e22ce" stroke-width="3"/>
+  <text x="400" y="302" text-anchor="middle" font-size="21" font-weight="bold" fill="#7e22ce">성적 이형성 (Sexual Dimorphism)</text>
+  <text x="400" y="338" text-anchor="middle" font-size="18" fill="#111827">수컷과 암컷의 크기·깃털·장식 등 생김새 차이 (예: 공작, 사자)</text>
+</svg>

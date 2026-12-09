@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" width="800" height="420">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="400" y="36" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="22" font-weight="700" fill="#111827">호흡 공기 부피와 뇌간의 호흡 조절</text>
+
+  <!-- Left: Lung volumes -->
+  <rect x="30" y="62" width="355" height="328" rx="14" fill="#f8fafc" stroke="#64748b" stroke-width="2"/>
+  <text x="207" y="96" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="19" font-weight="700" fill="#111827">폐의 공기 부피 구분</text>
+
+  <rect x="55" y="116" width="305" height="162" rx="10" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="207" y="148" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="19" font-weight="700" fill="#1d4ed8">폐활량 (최대 흡기~최대 호기)</text>
+
+  <rect x="85" y="168" width="245" height="72" rx="8" fill="#ffffff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="207" y="198" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#1e3a8a">1회 호흡량</text>
+  <text x="207" y="224" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#475569">평상시 오가는 공기량</text>
+
+  <rect x="55" y="292" width="305" height="76" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+  <text x="207" y="324" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="19" font-weight="700" fill="#dc2626">잔기량 (항상 남음)</text>
+  <text x="207" y="352" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#991b1b">폐를 완전히 비울 수 없음</text>
+
+  <!-- Right: Neural control -->
+  <rect x="415" y="62" width="355" height="328" rx="14" fill="#f0fdf4" stroke="#15803d" stroke-width="2"/>
+  <text x="592" y="96" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="19" font-weight="700" fill="#15803d">화학적 감지와 뇌간 조절</text>
+
+  <rect x="440" y="116" width="305" height="60" rx="10" fill="#ffffff" stroke="#86efac" stroke-width="1.5"/>
+  <text x="592" y="142" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#dc2626">혈중 CO2 증가 → pH 저하</text>
+  <text x="592" y="166" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#475569">뇌척수액 pH도 함께 낮아짐</text>
+
+    <line x1="592" y1="176" x2="592" y2="196" stroke="#15803d" stroke-width="2.5"/>
+  <polygon points="592,206 586,195 598,195" fill="#15803d"/>
+
+  <rect x="440" y="206" width="305" height="62" rx="10" fill="#ffffff" stroke="#86efac" stroke-width="1.5"/>
+  <text x="592" y="232" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#15803d">화학수용체 감지 → 뇌간</text>
+  <text x="592" y="256" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#475569">목동맥·대동맥소체 · 연수</text>
+
+    <line x1="592" y1="268" x2="592" y2="288" stroke="#15803d" stroke-width="2.5"/>
+  <polygon points="592,298 586,287 598,287" fill="#15803d"/>
+
+  <rect x="440" y="298" width="305" height="70" rx="10" fill="#dcfce7" stroke="#15803d" stroke-width="1.5"/>
+  <text x="592" y="328" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#14532d">횡격막 · 늑간근 자극</text>
+  <text x="592" y="354" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#14532d">환기량과 호흡 깊이 증가</text>
+
+</svg>

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 440">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="400" y="38" text-anchor="middle" font-size="23" font-weight="bold" fill="#111827">육상식물의 적응 구조와 관다발 수송</text>
+<rect x="28" y="66" width="358" height="150" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="2.5"/>
+<text x="207.0" y="98" text-anchor="middle" font-size="19" font-weight="bold" fill="#15803d">건조 방지·기체 교환</text>
+<text x="207.0" y="130" text-anchor="middle" font-size="18" fill="#111827">큐티클: 표면 수분 손실 차단</text>
+<text x="207.0" y="158" text-anchor="middle" font-size="18" fill="#111827">기공: CO2 흡수 및 수분 조절</text>
+<text x="207.0" y="186" text-anchor="middle" font-size="18" fill="#111827">스포로폴레닌 포자·보호된 배</text>
+<rect x="414" y="66" width="358" height="150" rx="12" fill="#fff7ed" stroke="#b45309" stroke-width="2.5"/>
+<text x="593.0" y="98" text-anchor="middle" font-size="19" font-weight="bold" fill="#b45309">육상식물 2대 분기 (4.7억 년 전)</text>
+<text x="593.0" y="130" text-anchor="middle" font-size="18" fill="#111827">선태식물: 관다발·목질소 없음</text>
+<text x="593.0" y="158" text-anchor="middle" font-size="18" fill="#111827">관다발식물: 수송도관·목질소</text>
+<text x="593.0" y="186" text-anchor="middle" font-size="18" fill="#111827">(양치·겉씨·속씨식물)</text>
+<rect x="28" y="252" width="358" height="155" rx="12" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2.5"/>
+<text x="207.0" y="284" text-anchor="middle" font-size="19" font-weight="bold" fill="#1d4ed8">물관부 (목부, Xylem)</text>
+<text x="207.0" y="316" text-anchor="middle" font-size="18" fill="#111827">목질화된 튜브상 도관 조직</text>
+<text x="207.0" y="344" text-anchor="middle" font-size="18" fill="#111827">뿌리 -> 줄기 -> 잎 방향</text>
+<text x="207.0" y="372" text-anchor="middle" font-size="18" fill="#111827">물과 용해된 무기이온 공급</text>
+<rect x="414" y="252" width="358" height="155" rx="12" fill="#faf5ff" stroke="#7e22ce" stroke-width="2.5"/>
+<text x="593.0" y="284" text-anchor="middle" font-size="19" font-weight="bold" fill="#7e22ce">체관부 (사부, Phloem)</text>
+<text x="593.0" y="316" text-anchor="middle" font-size="18" fill="#111827">광합성으로 만든 당을 운반</text>
+<text x="593.0" y="344" text-anchor="middle" font-size="18" fill="#111827">잎 -> 식물체 각 부위로 이동</text>
+<text x="593.0" y="372" text-anchor="middle" font-size="18" fill="#111827">큰 식물체의 영양 수송 담당</text>
+</svg>

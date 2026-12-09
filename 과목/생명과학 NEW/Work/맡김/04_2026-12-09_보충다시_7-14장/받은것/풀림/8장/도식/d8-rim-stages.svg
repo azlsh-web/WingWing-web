@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 520" width="880" height="520">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="440" y="38" text-anchor="middle" font-family="sans-serif" font-size="24" font-weight="bold" fill="#0f172a">생식적 격리 기구: 접합 전 vs 접합 후</text>
+  <text x="440" y="66" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#475569">수정란(접합자) 형성을 기준으로 두 단계에서 유전자 흐름 차단</text>
+
+  <!-- Left panel: Pre-zygotic -->
+  <rect x="20" y="88" width="380" height="408" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <rect x="20" y="88" width="380" height="44" rx="12" fill="#2563eb"/>
+  <text x="210" y="117" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="bold" fill="#ffffff">접합 전 격리 (수정 차단)</text>
+
+  <rect x="36" y="148" width="348" height="58" rx="8" fill="#ffffff" stroke="#93c5fd" stroke-width="1.5"/>
+  <text x="50" y="172" font-family="sans-serif" font-size="18" font-weight="bold" fill="#1d4ed8">1. 생태적 격리</text>
+  <text x="50" y="196" font-family="sans-serif" font-size="18" fill="#334155">서식지 차이 (사자 초원 · 호랑이 숲)</text>
+
+  <rect x="36" y="216" width="348" height="58" rx="8" fill="#ffffff" stroke="#93c5fd" stroke-width="1.5"/>
+  <text x="50" y="240" font-family="sans-serif" font-size="18" font-weight="bold" fill="#1d4ed8">2. 시간적 격리</text>
+  <text x="50" y="264" font-family="sans-serif" font-size="18" fill="#334155">번식 시기 차이 (소나무 2월 · 4월)</text>
+
+  <rect x="36" y="284" width="348" height="58" rx="8" fill="#ffffff" stroke="#93c5fd" stroke-width="1.5"/>
+  <text x="50" y="308" font-family="sans-serif" font-size="18" font-weight="bold" fill="#1d4ed8">3. 행동적 격리</text>
+  <text x="50" y="332" font-family="sans-serif" font-size="18" fill="#334155">구애 신호 불일치 (반딧불이 섬광)</text>
+
+  <rect x="36" y="352" width="348" height="58" rx="8" fill="#ffffff" stroke="#93c5fd" stroke-width="1.5"/>
+  <text x="50" y="376" font-family="sans-serif" font-size="18" font-weight="bold" fill="#1d4ed8">4. 기계적 격리</text>
+  <text x="50" y="400" font-family="sans-serif" font-size="18" fill="#334155">구조 불일치 (물꽈리아재비 꽃)</text>
+
+  <rect x="36" y="420" width="348" height="58" rx="8" fill="#ffffff" stroke="#93c5fd" stroke-width="1.5"/>
+  <text x="50" y="444" font-family="sans-serif" font-size="18" font-weight="bold" fill="#1d4ed8">5. 배우자 격리</text>
+  <text x="50" y="468" font-family="sans-serif" font-size="18" fill="#334155">수용체 불일치 (성게 표면 단백질)</text>
+
+  <!-- Center divider: Fertilization -->
+  <line x1="440" y1="92" x2="440" y2="235" stroke="#94a3b8" stroke-width="2" stroke-dasharray="6,5"/>
+  <rect x="404" y="242" width="72" height="56" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+  <text x="440" y="276" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="bold" fill="#92400e">수정란</text>
+  <line x1="440" y1="304" x2="440" y2="492" stroke="#94a3b8" stroke-width="2" stroke-dasharray="6,5"/>
+
+  <!-- Right panel: Post-zygotic -->
+  <rect x="480" y="88" width="380" height="408" rx="12" fill="#fff1f2" stroke="#e11d48" stroke-width="2"/>
+  <rect x="480" y="88" width="380" height="44" rx="12" fill="#e11d48"/>
+  <text x="670" y="117" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="bold" fill="#ffffff">접합 후 격리 (잡종 적응도 저하)</text>
+
+  <rect x="498" y="156" width="344" height="84" rx="8" fill="#ffffff" stroke="#fda4af" stroke-width="1.5"/>
+  <text x="514" y="184" font-family="sans-serif" font-size="18" font-weight="bold" fill="#be123c">1. 잡종 생존 불능</text>
+  <text x="514" y="210" font-family="sans-serif" font-size="18" fill="#334155">F1 배아 발생 중단 · 출산 전 사망</text>
+  <text x="514" y="232" font-family="sans-serif" font-size="18" fill="#64748b">예: 양 x 염소 잡종 배아</text>
+
+  <line x1="670" y1="244" x2="670" y2="262" stroke="#e11d48" stroke-width="2"/>
+  <polygon points="670,270 664,259 676,259" fill="#e11d48"/>
+
+  <rect x="498" y="274" width="344" height="84" rx="8" fill="#ffffff" stroke="#fda4af" stroke-width="1.5"/>
+  <text x="514" y="302" font-family="sans-serif" font-size="18" font-weight="bold" fill="#be123c">2. 잡종 불임성</text>
+  <text x="514" y="328" font-family="sans-serif" font-size="18" fill="#334155">F1 성체 생존, 감수분열 불가</text>
+  <text x="514" y="350" font-family="sans-serif" font-size="18" fill="#64748b">예: 노새 (2n=63), 제브로이드</text>
+
+  <line x1="670" y1="362" x2="670" y2="380" stroke="#e11d48" stroke-width="2"/>
+  <polygon points="670,388 664,377 676,377" fill="#e11d48"/>
+
+  <rect x="498" y="392" width="344" height="84" rx="8" fill="#ffffff" stroke="#fda4af" stroke-width="1.5"/>
+  <text x="514" y="420" font-family="sans-serif" font-size="18" font-weight="bold" fill="#be123c">3. 잡종 붕괴</text>
+  <text x="514" y="446" font-family="sans-serif" font-size="18" fill="#334155">F1은 생식 가능, F2 생존·번식 급감</text>
+  <text x="514" y="468" font-family="sans-serif" font-size="18" fill="#64748b">예: 초파리 종간 교배 F2</text>
+
+</svg>

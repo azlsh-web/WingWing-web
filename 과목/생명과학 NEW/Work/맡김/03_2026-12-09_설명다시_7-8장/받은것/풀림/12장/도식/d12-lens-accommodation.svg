@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" width="800" height="420">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <text x="400" y="38" text-anchor="middle" font-family="sans-serif" font-size="24" font-weight="700" fill="#111827">수정체의 원근 조절 비교</text>
+
+  <!-- Left: Near -->
+  <rect x="28" y="64" width="362" height="330" rx="10" fill="#fff7ed" stroke="#b45309" stroke-width="2"/>
+  <rect x="28" y="64" width="362" height="52" rx="10" fill="#b45309"/>
+  <text x="209" y="98" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="700" fill="#ffffff">가까운 곳을 볼 때</text>
+
+  <!-- Thick lens illustration -->
+  <ellipse cx="209" cy="186" rx="46" ry="54" fill="#fed7aa" stroke="#b45309" stroke-width="2.5"/>
+  <text x="209" y="192" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#b45309">두꺼움</text>
+
+  <text x="209" y="274" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#111827">1. 모양체근 수축</text>
+  <text x="209" y="310" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#111827">2. 인대 느슨해짐</text>
+  <text x="209" y="346" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#b45309">3. 수정체 두껍고 둥글어짐</text>
+
+  <!-- Right: Far -->
+  <rect x="410" y="64" width="362" height="330" rx="10" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2"/>
+  <rect x="410" y="64" width="362" height="52" rx="10" fill="#1d4ed8"/>
+  <text x="591" y="98" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="700" fill="#ffffff">먼 곳을 볼 때</text>
+
+  <!-- Thin lens illustration -->
+  <ellipse cx="591" cy="186" rx="26" ry="54" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2.5"/>
+  <text x="591" y="192" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#1d4ed8">얇음</text>
+
+  <text x="591" y="274" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#111827">1. 모양체근 이완</text>
+  <text x="591" y="310" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#111827">2. 인대가 수정체를 당김</text>
+  <text x="591" y="346" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#1d4ed8">3. 수정체 얇고 편평해짐</text>
+</svg>

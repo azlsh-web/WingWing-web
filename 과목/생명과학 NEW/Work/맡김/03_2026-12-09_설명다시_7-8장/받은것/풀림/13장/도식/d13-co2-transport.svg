@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" width="800" height="420">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <text x="400" y="38" text-anchor="middle" font-family="sans-serif" font-size="24" font-weight="700" fill="#111827">몸조직에서 폐포까지의 CO2 수송 경로</text>
+
+  <!-- Left: Body tissue -->
+  <rect x="28" y="72" width="224" height="240" rx="10" fill="#fff7ed" stroke="#b45309" stroke-width="2"/>
+  <text x="140" y="106" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="700" fill="#b45309">1. 몸조직 모세혈관</text>
+  <text x="140" y="146" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#111827">CO2 혈액으로 확산</text>
+  <text x="140" y="182" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#b45309">탄산무수화효소</text>
+  <text x="140" y="218" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#111827">CO2 + H2O → H2CO3</text>
+  <text x="140" y="254" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#111827">→ H+ + HCO3-</text>
+  <text x="140" y="290" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#dc2626">pH↓ → Hb O2 방출</text>
+
+  <line x1="252" y1="192" x2="292" y2="192" stroke="#1d4ed8" stroke-width="3"/>
+  <polygon points="302,192 288,185 288,199" fill="#1d4ed8"/>
+
+  <!-- Center: Blood transport -->
+  <rect x="304" y="110" width="192" height="164" rx="10" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="400" y="148" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="700" fill="#1d4ed8">2. 정맥혈 수송</text>
+  <text x="400" y="188" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#111827">대부분 HCO3-</text>
+  <text x="400" y="220" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#111827">(중탄산 이온 형태)</text>
+  <text x="400" y="252" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#475569">일부 혈장·Hb 결합</text>
+
+  <line x1="496" y1="192" x2="536" y2="192" stroke="#15803d" stroke-width="3"/>
+  <polygon points="546,192 532,185 532,199" fill="#15803d"/>
+
+  <!-- Right: Alveoli -->
+  <rect x="548" y="72" width="224" height="240" rx="10" fill="#f0fdf4" stroke="#15803d" stroke-width="2"/>
+  <text x="660" y="106" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="700" fill="#15803d">3. 폐포 모세혈관</text>
+  <text x="660" y="146" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#111827">역반응 진행</text>
+  <text x="660" y="182" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#111827">HCO3- + H+ → H2CO3</text>
+  <text x="660" y="218" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#111827">→ CO2 + H2O</text>
+  <text x="660" y="254" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#15803d">폐포 공기로 확산</text>
+  <text x="660" y="290" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#111827">날숨으로 배출</text>
+
+  <!-- Bottom formula -->
+  <rect x="60" y="340" width="680" height="54" rx="10" fill="#f5f3ff" stroke="#7e22ce" stroke-width="1.5"/>
+  <text x="400" y="374" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#7e22ce">CO2 + H2O  &lt;=&gt;  H2CO3  &lt;=&gt;  H+ + HCO3- (적혈구 탄산무수화효소)</text>
+</svg>

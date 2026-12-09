@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 480" width="800" height="480">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="400" y="38" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="24" font-weight="bold" fill="#0f172a">척추동물의 육상 적응과 포유류 3계통</text>
+
+  <!-- Top evolution chain -->
+  <rect x="20" y="68" width="166" height="148" rx="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+  <text x="103" y="100" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#0369a1">유악어류</text>
+  <text x="103" y="132" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">턱 등장</text>
+  <text x="103" y="160" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">연골·조기·육기</text>
+  <text x="103" y="190" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#0369a1">수중 생활</text>
+
+    <line x1="188" y1="142" x2="202" y2="142" stroke="#475569" stroke-width="3"/>
+  <polygon points="212,142 200,135 200,149" fill="#475569"/>
+
+  <rect x="214" y="68" width="174" height="148" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+  <text x="301" y="100" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#047857">양서류</text>
+  <text x="301" y="132" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">네 다리·촉촉 피부</text>
+  <text x="301" y="160" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">양막 없는 알</text>
+  <text x="301" y="190" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#dc2626">수중 번식 의존</text>
+
+    <line x1="390" y1="142" x2="404" y2="142" stroke="#475569" stroke-width="3"/>
+  <polygon points="414,142 402,135 402,149" fill="#475569"/>
+
+  <rect x="416" y="68" width="176" height="148" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="2"/>
+  <text x="504" y="100" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#b45309">양막류</text>
+  <text x="504" y="132" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">건조 피부·양막란</text>
+  <text x="504" y="160" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">파충류·조류</text>
+  <text x="504" y="190" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#b45309">최초 육상 번식</text>
+
+    <line x1="594" y1="142" x2="608" y2="142" stroke="#475569" stroke-width="3"/>
+  <polygon points="618,142 606,135 606,149" fill="#475569"/>
+
+  <rect x="620" y="68" width="160" height="148" rx="10" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="700" y="100" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#be123c">포유류</text>
+  <text x="700" y="132" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">단궁류 후손</text>
+  <text x="700" y="160" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">털·젖샘·고대사</text>
+  <text x="700" y="190" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#be123c">복잡한 뇌</text>
+
+  <!-- Bottom: 3 Mammal Lineages -->
+  <rect x="24" y="246" width="752" height="210" rx="12" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+  <text x="400" y="278" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="19" font-weight="bold" fill="#0f172a">포유동물 3계통 비교</text>
+
+  <rect x="44" y="298" width="224" height="138" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
+  <text x="156" y="330" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#c2410c">단공류 (원수류)</text>
+  <text x="156" y="364" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">질긴 껍질 알 산란</text>
+  <text x="156" y="394" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">부화 후 젖 먹임</text>
+  <text x="156" y="422" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#9a3412">오리너구리·가시두더지</text>
+
+  <rect x="288" y="298" width="224" height="138" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>
+  <text x="400" y="330" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#6d28d9">유대류</text>
+  <text x="400" y="364" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">짧은 임신 후 출산</text>
+  <text x="400" y="394" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">육아낭에서 젖·발생</text>
+  <text x="400" y="422" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#5b21b6">캥거루 · 코알라</text>
+
+  <rect x="532" y="298" width="224" height="138" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="644" y="330" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#1d4ed8">태반류 (진수류)</text>
+  <text x="644" y="364" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">자궁 태반으로 영양</text>
+  <text x="644" y="394" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">발생 완성 후 출산</text>
+  <text x="644" y="422" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#1e40af">사람 · 박쥐 (약 4,000종)</text>
+
+</svg>

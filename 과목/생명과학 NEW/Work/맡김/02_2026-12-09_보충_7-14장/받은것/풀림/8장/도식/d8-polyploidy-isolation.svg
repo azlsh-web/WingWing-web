@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" width="800" height="420" font-family="Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="0" y="0" width="800" height="420" fill="#ffffff"/>
+  <text x="400" y="40" text-anchor="middle" font-size="24" font-weight="700" fill="#0f172a">식물의 배수성에 의한 동소적 종분화</text>
+
+  <rect x="50" y="72" width="320" height="80" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="210" y="106" text-anchor="middle" font-size="18" font-weight="700" fill="#1d4ed8">원래 부모 종 (2n)</text>
+  <text x="210" y="136" text-anchor="middle" font-size="18" fill="#1e293b">정상 배우자 형성 (n)</text>
+
+  <rect x="430" y="72" width="320" height="80" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+  <text x="590" y="106" text-anchor="middle" font-size="18" font-weight="700" fill="#047857">새로 생긴 배수체 (4n)</text>
+  <text x="590" y="136" text-anchor="middle" font-size="18" fill="#1e293b">배우자 형성 (2n)</text>
+
+  <line x1="250" y1="152" x2="360" y2="196" stroke="#64748b" stroke-width="2.5"/>
+  <line x1="550" y1="152" x2="440" y2="196" stroke="#64748b" stroke-width="2.5"/>
+  <polygon points="392,190 408,190 400,204" fill="#64748b"/>
+
+  <rect x="110" y="206" width="580" height="74" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+  <text x="400" y="238" text-anchor="middle" font-size="18" font-weight="700" fill="#991b1b">교배 자손: 3배체 (3n) — 홀수 벌 수</text>
+  <text x="400" y="266" text-anchor="middle" font-size="18" fill="#334155">정상 감수분열 곤란 → 생식력 저하 · 불임</text>
+
+  <line x1="400" y1="280" x2="400" y2="306" stroke="#64748b" stroke-width="2.5"/>
+  <polygon points="392,304 408,304 400,316" fill="#64748b"/>
+
+  <rect x="110" y="318" width="580" height="74" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>
+  <text x="400" y="350" text-anchor="middle" font-size="18" font-weight="700" fill="#5b21b6">결과: 지리적 장벽 없이 즉시 생식적 격리 완성</text>
+  <text x="400" y="378" text-anchor="middle" font-size="18" fill="#1e293b">4n끼리만 번식 · 현화식물의 약 절반 (옥수수 4n, 딸기 8n)</text>
+</svg>

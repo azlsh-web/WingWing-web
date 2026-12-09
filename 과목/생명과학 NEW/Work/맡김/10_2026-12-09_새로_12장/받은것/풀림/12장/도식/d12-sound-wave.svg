@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 440">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <text x="400" y="42" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">소리의 물리적 성질: 진폭(크기)과 진동수(높낮이)</text>
+  <rect x="30" y="75" width="355" height="275" rx="12" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2.5"/>
+  <text x="207" y="112" text-anchor="middle" font-size="20" font-weight="bold" fill="#1d4ed8">진폭 = 소리의 크기</text>
+  <path d="M 65 185 Q 100 130 135 185 T 205 185 T 275 185 T 345 185" fill="none" stroke="#1d4ed8" stroke-width="3"/>
+  <text x="207" y="250" text-anchor="middle" font-size="18" fill="#111827">파동의 높낮이(진폭)가 클수록 큰 소리</text>
+  <path d="M 65 305 Q 100 288 135 305 T 205 305 T 275 305 T 345 305" fill="none" stroke="#374151" stroke-width="2.5"/>
+  <text x="207" y="336" text-anchor="middle" font-size="18" fill="#374151">진폭이 작으면 작은 소리</text>
+  <rect x="415" y="75" width="355" height="275" rx="12" fill="#fff7ed" stroke="#b45309" stroke-width="2.5"/>
+  <text x="592" y="112" text-anchor="middle" font-size="20" font-weight="bold" fill="#b45309">진동수 = 소리의 높낮이</text>
+  <path d="M 450 185 Q 465 145 480 185 T 510 185 T 540 185 T 570 185 T 600 185 T 630 185 T 660 185 T 690 185 T 720 185" fill="none" stroke="#b45309" stroke-width="2.5"/>
+  <text x="592" y="250" text-anchor="middle" font-size="18" fill="#111827">진동수(사이클/초)가 높을수록 고음</text>
+  <path d="M 450 305 Q 495 270 540 305 T 630 305 T 720 305" fill="none" stroke="#374151" stroke-width="2.5"/>
+  <text x="592" y="336" text-anchor="middle" font-size="18" fill="#374151">진동수가 낮으면 저음</text>
+  <rect x="30" y="368" width="740" height="52" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="2.5"/>
+  <text x="400" y="401" text-anchor="middle" font-size="19" font-weight="bold" fill="#15803d">인간의 가청 범위: 보통 20 ~ 20,000 사이클/초 (Hz)</text>
+</svg>

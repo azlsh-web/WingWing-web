@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 390">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="400" y="38" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">스트레스 시 에피네프린의 혈류 배분</text>
+
+  <rect x="200" y="65" width="400" height="72" rx="12" fill="#faf5ff" stroke="#7e22ce" stroke-width="2.5"/>
+  <text x="400" y="96" text-anchor="middle" font-size="20" font-weight="bold" fill="#7e22ce">부신속질 → 에피네프린 · 노르에피네프린</text>
+  <text x="400" y="124" text-anchor="middle" font-size="18" fill="#111827">교감신경 강화 · 심장박동 강도와 횟수 증가</text>
+
+  <line x1="220" y1="137" x2="220" y2="175" stroke="#15803d" stroke-width="3"/><polygon points="220,185 213,173 227,173" fill="#15803d"/>
+  <line x1="580" y1="137" x2="580" y2="175" stroke="#dc2626" stroke-width="3"/><polygon points="580,185 573,173 587,173" fill="#dc2626"/>
+
+  <rect x="35" y="185" width="350" height="175" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="2.5"/>
+  <text x="210" y="222" text-anchor="middle" font-size="20" font-weight="bold" fill="#15803d">소동맥 확장 (혈류 증가)</text>
+  <text x="210" y="264" text-anchor="middle" font-size="19" fill="#111827">심장 · 골격근 · 폐</text>
+  <text x="210" y="305" text-anchor="middle" font-size="18" fill="#15803d">긴급 활동에 산소 집중 공급</text>
+  <text x="210" y="338" text-anchor="middle" font-size="18" fill="#111827">(예: 알레르기 응급 에피펜)</text>
+
+  <rect x="415" y="185" width="350" height="175" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="2.5"/>
+  <text x="590" y="222" text-anchor="middle" font-size="20" font-weight="bold" fill="#dc2626">소동맥 수축 (혈압 상승)</text>
+  <text x="590" y="264" text-anchor="middle" font-size="19" fill="#111827">피부 · 장 · 신장</text>
+  <text x="590" y="305" text-anchor="middle" font-size="18" fill="#dc2626">당장 덜 급한 부위 혈류 감소</text>
+  <text x="590" y="338" text-anchor="middle" font-size="18" fill="#111827">혈압 유지·상승에 기여</text>
+
+</svg>

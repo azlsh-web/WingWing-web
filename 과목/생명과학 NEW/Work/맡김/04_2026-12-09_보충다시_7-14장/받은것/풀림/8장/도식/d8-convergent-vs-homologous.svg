@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 420" width="840" height="420">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="420" y="38" text-anchor="middle" font-family="sans-serif" font-size="24" font-weight="bold" fill="#0f172a">수렴진화(상사형질) vs 공통조상(상동형질)</text>
+  <text x="420" y="66" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#475569">겉모습이 비슷하다고 해서 항상 가까운 친척은 아니다</text>
+
+  <!-- Left: Convergent -->
+  <rect x="24" y="92" width="384" height="300" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="216" y="126" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="bold" fill="#1d4ed8">수렴진화 (상사형질)</text>
+  <text x="216" y="156" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#334155">먼 조상 -&gt; 비슷한 환경 선택압</text>
+
+  <rect x="44" y="176" width="104" height="44" rx="6" fill="#ffffff" stroke="#93c5fd" stroke-width="1.5"/>
+  <text x="96" y="204" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#1e293b">상어(어류)</text>
+  <rect x="164" y="176" width="104" height="44" rx="6" fill="#ffffff" stroke="#93c5fd" stroke-width="1.5"/>
+  <text x="216" y="204" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#1e293b">펭귄(조류)</text>
+  <rect x="284" y="176" width="104" height="44" rx="6" fill="#ffffff" stroke="#93c5fd" stroke-width="1.5"/>
+  <text x="336" y="204" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#1e293b">돌고래</text>
+
+  <line x1="96" y1="224" x2="195" y2="262" stroke="#2563eb" stroke-width="2"/>
+  <line x1="216" y1="224" x2="216" y2="262" stroke="#2563eb" stroke-width="2"/>
+  <line x1="336" y1="224" x2="237" y2="262" stroke="#2563eb" stroke-width="2"/>
+
+  <rect x="48" y="268" width="336" height="104" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="216" y="298" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="bold" fill="#1e40af">유선형 몸 + 지느러미 독립 진화</text>
+  <text x="216" y="328" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#1e293b">상어 꼬리: 수직 (좌우 운동)</text>
+  <text x="216" y="356" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#1e293b">돌고래 꼬리: 수평 (상하 운동)</text>
+
+  <!-- Right: Homologous -->
+  <rect x="432" y="92" width="384" height="300" rx="12" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+  <text x="624" y="126" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="bold" fill="#15803d">공통조상 유래 (상동형질)</text>
+  <text x="624" y="156" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#334155">같은 조상 -&gt; 다양한 기능으로 분화</text>
+
+  <rect x="524" y="176" width="200" height="44" rx="6" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="624" y="204" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="bold" fill="#166534">사지동물 공통조상</text>
+
+  <line x1="600" y1="224" x2="510" y2="262" stroke="#16a34a" stroke-width="2"/>
+  <line x1="624" y1="224" x2="624" y2="262" stroke="#16a34a" stroke-width="2"/>
+  <line x1="648" y1="224" x2="738" y2="262" stroke="#16a34a" stroke-width="2"/>
+
+  <rect x="452" y="268" width="104" height="50" rx="6" fill="#ffffff" stroke="#86efac" stroke-width="1.5"/>
+  <text x="504" y="299" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#1e293b">사람 팔</text>
+  <rect x="572" y="268" width="104" height="50" rx="6" fill="#ffffff" stroke="#86efac" stroke-width="1.5"/>
+  <text x="624" y="299" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#1e293b">돌고래 앞발</text>
+  <rect x="692" y="268" width="104" height="50" rx="6" fill="#ffffff" stroke="#86efac" stroke-width="1.5"/>
+  <text x="744" y="299" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#1e293b">새 날개</text>
+
+  <rect x="456" y="330" width="336" height="44" rx="8" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="624" y="358" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#166534">기본 골격 배열이 동일한 상동기관</text>
+
+</svg>

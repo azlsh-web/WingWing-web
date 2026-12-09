@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="400" y="38" text-anchor="middle" font-size="23" font-weight="bold" fill="#111827">속씨식물(현화식물)의 핵심 적응 4가지</text>
+<rect x="28" y="66" width="358" height="165" rx="12" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2.5"/>
+<text x="207.0" y="98" text-anchor="middle" font-size="19" font-weight="bold" fill="#1d4ed8">1. 효율적인 관다발</text>
+<text x="207.0" y="130" text-anchor="middle" font-size="18" fill="#111827">헛물관 외에 물관요소 보유</text>
+<text x="207.0" y="158" text-anchor="middle" font-size="18" fill="#111827">뿌리에서 물을 더 빠르게 수송</text>
+<text x="207.0" y="186" text-anchor="middle" font-size="18" fill="#111827">변화된 체관부세포로 당 운반</text>
+<rect x="414" y="66" width="358" height="165" rx="12" fill="#faf5ff" stroke="#7e22ce" stroke-width="2.5"/>
+<text x="593.0" y="98" text-anchor="middle" font-size="19" font-weight="bold" fill="#7e22ce">2. 중복수정과 배젖</text>
+<text x="593.0" y="130" text-anchor="middle" font-size="18" fill="#111827">2단계 중복수정 과정 수행</text>
+<text x="593.0" y="158" text-anchor="middle" font-size="18" fill="#111827">배 + 영양조직인 배젖 형성</text>
+<text x="593.0" y="186" text-anchor="middle" font-size="18" fill="#111827">발생 중인 배에 영양 공급</text>
+<rect x="28" y="255" width="358" height="165" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="2.5"/>
+<text x="207.0" y="287" text-anchor="middle" font-size="19" font-weight="bold" fill="#15803d">3. 씨방과 열매(과실)</text>
+<text x="207.0" y="319" text-anchor="middle" font-size="18" fill="#111827">밑씨가 씨방 안에서 보호됨</text>
+<text x="207.0" y="347" text-anchor="middle" font-size="18" fill="#111827">씨방이 열매로 발달해 종자 보호</text>
+<text x="207.0" y="375" text-anchor="middle" font-size="18" fill="#111827">동물이 먹고 이동하며 종자 산포</text>
+<rect x="414" y="255" width="358" height="165" rx="12" fill="#fff7ed" stroke="#b45309" stroke-width="2.5"/>
+<text x="593.0" y="287" text-anchor="middle" font-size="19" font-weight="bold" fill="#b45309">4. 꽃과 동물 공진화</text>
+<text x="593.0" y="319" text-anchor="middle" font-size="18" fill="#111827">바람 대신 곤충·새·박쥐 매개</text>
+<text x="593.0" y="347" text-anchor="middle" font-size="18" fill="#111827">빨강·노랑 꽃 -> 시각 좋은 새</text>
+<text x="593.0" y="375" text-anchor="middle" font-size="18" fill="#111827">자외선 꿀샘 안내 -> 꿀벌 유인</text>
+</svg>

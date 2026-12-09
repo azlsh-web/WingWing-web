@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 430">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="400" y="38" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">들숨(흡기)과 날숨(호기)의 원리 비교</text>
+
+  <rect x="30" y="68" width="355" height="330" rx="12" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2.5"/>
+  <text x="207" y="105" text-anchor="middle" font-size="21" font-weight="bold" fill="#1d4ed8">들숨 (흡기 · 능동)</text>
+  <text x="207" y="148" text-anchor="middle" font-size="18" fill="#111827">횡격막 수축 (아래로 하강)</text>
+  <text x="207" y="178" text-anchor="middle" font-size="18" fill="#111827">외늑간근 수축 (갈비뼈 상승)</text>
+  <line x1="207" y1="192" x2="207" y2="218" stroke="#1d4ed8" stroke-width="3"/><polygon points="207,228 200,216 214,216" fill="#1d4ed8"/>
+  <text x="207" y="255" text-anchor="middle" font-size="18" fill="#111827">흉강 부피 증가 · 폐 확장</text>
+  <line x1="207" y1="268" x2="207" y2="294" stroke="#1d4ed8" stroke-width="3"/><polygon points="207,304 200,292 214,292" fill="#1d4ed8"/>
+  <text x="207" y="330" text-anchor="middle" font-size="18" fill="#111827">폐 내부 압력 &lt; 대기압 (음압)</text>
+  <text x="207" y="368" text-anchor="middle" font-size="19" font-weight="bold" fill="#1d4ed8">외부 공기 → 폐로 유입</text>
+
+  <rect x="415" y="68" width="355" height="330" rx="12" fill="#fff7ed" stroke="#b45309" stroke-width="2.5"/>
+  <text x="592" y="105" text-anchor="middle" font-size="21" font-weight="bold" fill="#b45309">날숨 (호기 · 휴식 시 수동)</text>
+  <text x="592" y="148" text-anchor="middle" font-size="18" fill="#111827">횡격막 이완 (위로 상승)</text>
+  <text x="592" y="178" text-anchor="middle" font-size="18" fill="#111827">외늑간근 이완 (갈비뼈 하강)</text>
+  <line x1="592" y1="192" x2="592" y2="218" stroke="#b45309" stroke-width="3"/><polygon points="592,228 585,216 599,216" fill="#b45309"/>
+  <text x="592" y="255" text-anchor="middle" font-size="18" fill="#111827">흉강 부피 감소 · 탄력 반동</text>
+  <line x1="592" y1="268" x2="592" y2="294" stroke="#b45309" stroke-width="3"/><polygon points="592,304 585,292 599,292" fill="#b45309"/>
+  <text x="592" y="330" text-anchor="middle" font-size="18" fill="#111827">폐 내부 압력 &gt; 대기압</text>
+  <text x="592" y="368" text-anchor="middle" font-size="19" font-weight="bold" fill="#b45309">폐 공기 → 밖으로 배출</text>
+
+</svg>

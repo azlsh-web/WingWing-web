@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="400" y="38" text-anchor="middle" font-size="23" font-weight="bold" fill="#111827">환형동물 vs 선형동물 비교</text>
+<rect x="28" y="70" width="358" height="315" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="2.5"/>
+<text x="207.0" y="102" text-anchor="middle" font-size="19" font-weight="bold" fill="#15803d">환형동물 (촉수담륜자동물)</text>
+<text x="207.0" y="134" text-anchor="middle" font-size="18" fill="#111827">체벽과 일부 기관계가 연속 분할</text>
+<text x="207.0" y="162" text-anchor="middle" font-size="18" fill="#111827">뚜렷한 체절화 구조</text>
+<text x="207.0" y="190" text-anchor="middle" font-size="18" fill="#111827">담륜자 유생 단계 거침</text>
+<text x="207.0" y="218" text-anchor="middle" font-size="18" fill="#111827">담수·육상 종 대부분 자웅동체</text>
+<text x="207.0" y="246" text-anchor="middle" font-size="18" fill="#111827">교미 시 정자를 서로 교환</text>
+<text x="207.0" y="274" text-anchor="middle" font-size="18" fill="#111827">예: 지렁이, 거머리</text>
+<rect x="414" y="70" width="358" height="315" rx="12" fill="#fff7ed" stroke="#b45309" stroke-width="2.5"/>
+<text x="593.0" y="102" text-anchor="middle" font-size="19" font-weight="bold" fill="#b45309">선형동물 (탈피동물)</text>
+<text x="593.0" y="134" text-anchor="middle" font-size="18" fill="#111827">체절화되지 않은 원통형 몸</text>
+<text x="593.0" y="162" text-anchor="middle" font-size="18" fill="#111827">양 끝으로 갈수록 가늘어짐</text>
+<text x="593.0" y="190" text-anchor="middle" font-size="18" fill="#111827">유연하고 내수성인 각피(탈피)</text>
+<text x="593.0" y="218" text-anchor="middle" font-size="18" fill="#111827">예쁜꼬마선충 (C. elegans):</text>
+<text x="593.0" y="246" text-anchor="middle" font-size="18" fill="#111827">투명·세포 1,000개 미만</text>
+<text x="593.0" y="274" text-anchor="middle" font-size="18" fill="#111827">생물학 핵심 연구 모델동물</text>
+</svg>

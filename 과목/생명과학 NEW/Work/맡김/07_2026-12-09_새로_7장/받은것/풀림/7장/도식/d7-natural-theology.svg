@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <text x="400" y="42" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">자연신학의 형성과 핵심 관점</text>
+  <rect x="40" y="80" width="310" height="110" rx="12" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2.5"/>
+  <text x="195" y="122" text-anchor="middle" font-size="20" font-weight="bold" fill="#1d4ed8">아리스토텔레스 자연 분류</text>
+  <text x="195" y="160" text-anchor="middle" font-size="18" fill="#111827">단순에서 복잡까지 고정된 서열</text>
+  <text x="400" y="143" text-anchor="middle" font-size="28" font-weight="bold" fill="#b45309">+</text>
+  <rect x="450" y="80" width="310" height="110" rx="12" fill="#fff7ed" stroke="#b45309" stroke-width="2.5"/>
+  <text x="605" y="122" text-anchor="middle" font-size="20" font-weight="bold" fill="#b45309">성서의 창조설</text>
+  <text x="605" y="160" text-anchor="middle" font-size="18" fill="#111827">모든 생물은 신이 창조함</text>
+  <line x1="400" y1="196" x2="400" y2="238" stroke="#7e22ce" stroke-width="3"/><polygon points="400,248 393,236 407,236" fill="#7e22ce"/>
+  <rect x="90" y="255" width="620" height="130" rx="14" fill="#eef2ff" stroke="#7e22ce" stroke-width="3"/>
+  <text x="400" y="298" text-anchor="middle" font-size="22" font-weight="bold" fill="#7e22ce">14세기 유럽의 자연신학</text>
+  <text x="400" y="334" text-anchor="middle" font-size="18" fill="#111827">모든 종은 신이 특별히 창조한 모습 그대로 유지됨</text>
+  <text x="400" y="366" text-anchor="middle" font-size="18" font-weight="bold" fill="#dc2626">변화 없음 · 멸종 없음 · 새 종 출현 없음</text>
+</svg>

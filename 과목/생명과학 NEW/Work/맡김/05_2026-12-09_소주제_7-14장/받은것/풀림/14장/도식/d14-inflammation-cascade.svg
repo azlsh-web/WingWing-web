@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" width="800" height="520">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="400" y="38" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="24" font-weight="bold" fill="#0f172a">염증반응 연쇄 과정과 보체계(MAC)</text>
+  <text x="400" y="64" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#475569">제2방어선(선천면역)의 즉각적·비특이적 세균 방어</text>
+
+  <!-- Step 1 -->
+  <rect x="24" y="86" width="224" height="170" rx="12" fill="#fff7ed" stroke="#ea580c" stroke-width="2.5"/>
+  <rect x="24" y="86" width="224" height="38" rx="12" fill="#ea580c"/>
+  <text x="136" y="112" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#ffffff">1. 상처 침입과 경보</text>
+  <text x="136" y="150" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#9a3412">대식세포 · 비만세포</text>
+  <text x="136" y="182" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">대식세포: 사이토카인</text>
+  <text x="136" y="208" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">케모카인 분비</text>
+  <text x="136" y="236" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">비만세포: 히스타민</text>
+
+    <line x1="252" y1="171" x2="276" y2="171" stroke="#ea580c" stroke-width="3"/>
+  <polygon points="286,171 274,164 274,178" fill="#ea580c"/>
+
+  <!-- Step 2 -->
+  <rect x="288" y="86" width="224" height="170" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="2.5"/>
+  <rect x="288" y="86" width="224" height="38" rx="12" fill="#dc2626"/>
+  <text x="400" y="112" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#ffffff">2. 혈관 확장과 투과</text>
+  <text x="400" y="150" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#991b1b">염증 4대 징후</text>
+  <text x="400" y="182" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">혈관 확장 · 투과 증가</text>
+  <text x="400" y="208" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">혈관 내피 점착성 증가</text>
+  <text x="400" y="236" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#b91c1c">열 · 통증 · 충혈 · 부종</text>
+
+    <line x1="516" y1="171" x2="540" y2="171" stroke="#dc2626" stroke-width="3"/>
+  <polygon points="550,171 538,164 538,178" fill="#dc2626"/>
+
+  <!-- Step 3 -->
+  <rect x="552" y="86" width="224" height="170" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2.5"/>
+  <rect x="552" y="86" width="224" height="38" rx="12" fill="#2563eb"/>
+  <text x="664" y="112" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#ffffff">3. 호중구 유입·포식</text>
+  <text x="664" y="150" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#1e40af">식세포 세균 제거</text>
+  <text x="664" y="182" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">케모카인 신호로 이동</text>
+  <text x="664" y="208" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">혈관벽 빠져나와 포식</text>
+  <text x="664" y="236" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#1d4ed8">고름 = 죽은 호중구</text>
+
+  <!-- Bottom panel: Complement system & Defensin -->
+  <rect x="24" y="286" width="752" height="206" rx="14" fill="#f0fdf4" stroke="#16a34a" stroke-width="2.5"/>
+  <rect x="24" y="286" width="752" height="40" rx="14" fill="#16a34a"/>
+  <text x="400" y="313" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="19" font-weight="bold" fill="#ffffff">함께 작동하는 비특이적 세균 방어: 디펜신 &amp; 보체계(Complement)</text>
+
+  <rect x="44" y="344" width="280" height="128" rx="10" fill="#ffffff" stroke="#86efac" stroke-width="2"/>
+  <text x="184" y="376" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#166534">디펜신 (항미생물 펩타이드)</text>
+  <text x="184" y="408" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">상피세포가 분비</text>
+  <text x="184" y="438" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">병원체 원형질막 파괴</text>
+
+  <rect x="344" y="344" width="412" height="128" rx="10" fill="#ffffff" stroke="#86efac" stroke-width="2"/>
+  <text x="550" y="376" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#166534">보체계 (30여 종 수용성 단백질)</text>
+  <text x="550" y="408" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">막공격복합체(MAC)로 세균막 천공·용해</text>
+  <text x="550" y="438" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">보체 조각이 세균 둘러싸 포식 촉진</text>
+
+</svg>

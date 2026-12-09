@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 470" width="800" height="470">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="400" y="38" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="24" font-weight="bold" fill="#0f172a">진핵세포의 기원: 세포내공생설 vs 막 함입</text>
+  <text x="400" y="64" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#475569">소기관마다 만들어진 경로가 다르다는 점이 핵심</text>
+
+  <!-- Left: Endosymbiosis -->
+  <rect x="24" y="88" width="446" height="354" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2.5"/>
+  <rect x="24" y="88" width="446" height="42" rx="12" fill="#059669"/>
+  <text x="247" y="116" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="19" font-weight="bold" fill="#ffffff">세포내공생설 (마굴리스)</text>
+
+  <text x="44" y="162" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#065f46">1단계: 호기성 원핵생물 포획</text>
+  <text x="44" y="190" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">→ 소화되지 않고 공생 → 미토콘드리아</text>
+
+  <text x="44" y="234" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#065f46">2단계: 광합성 남세균 유사체 포획</text>
+  <text x="44" y="262" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">→ 엽록체(색소체) → 조류·식물 계열</text>
+
+  <rect x="44" y="290" width="406" height="132" rx="10" fill="#ffffff" stroke="#6ee7b7" stroke-width="2"/>
+  <text x="247" y="320" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#047857">핵심 증거</text>
+  <text x="60" y="352" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#0f172a">• 원핵과 닮은 환형 DNA 보유</text>
+  <text x="60" y="382" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#0f172a">• 원핵형 rRNA와 리보솜 보유</text>
+  <text x="60" y="410" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#0f172a">• 현존 남세균 공생 사례 관찰</text>
+
+  <!-- Right: Membrane infolding -->
+  <rect x="490" y="88" width="286" height="354" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2.5"/>
+  <rect x="490" y="88" width="286" height="42" rx="12" fill="#2563eb"/>
+  <text x="633" y="116" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="19" font-weight="bold" fill="#ffffff">원형질막 함입</text>
+
+  <text x="633" y="168" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#1e40af">세포내공생이 아님!</text>
+  <text x="633" y="206" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">바깥 원형질막이</text>
+  <text x="633" y="234" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">안으로 접혀 들어와 형성</text>
+
+  <rect x="512" y="266" width="242" height="156" rx="10" fill="#ffffff" stroke="#93c5fd" stroke-width="2"/>
+  <text x="633" y="300" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#1d4ed8">해당 소기관</text>
+  <text x="633" y="336" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#0f172a">• 핵막 (DNA 분리)</text>
+  <text x="633" y="368" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#0f172a">• 소포체 (ER)</text>
+  <text x="633" y="400" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#0f172a">• 골지복합체</text>
+
+</svg>

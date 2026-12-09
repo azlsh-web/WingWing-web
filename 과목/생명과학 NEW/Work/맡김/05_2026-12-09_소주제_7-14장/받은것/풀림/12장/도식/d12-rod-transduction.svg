@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 390" width="800" height="390">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="400" y="36" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="22" font-weight="700" fill="#111827">간상세포의 역방향 광감각 변환 (어둠 vs 빛)</text>
+
+  <!-- Left: Dark -->
+  <rect x="30" y="62" width="355" height="295" rx="14" fill="#f1f5f9" stroke="#334155" stroke-width="2"/>
+  <text x="207" y="98" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="20" font-weight="700" fill="#111827">어두울 때 (자극 없음)</text>
+
+  <rect x="65" y="118" width="285" height="48" rx="10" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
+  <text x="207" y="149" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#111827">로돕신: cis-레티날 (불활성)</text>
+    <line x1="207" y1="166" x2="207" y2="188" stroke="#475569" stroke-width="2.5"/>
+  <polygon points="207,198 201,187 213,187" fill="#475569"/>
+  <rect x="65" y="198" width="285" height="48" rx="10" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
+  <text x="207" y="229" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#111827">간상세포가 비교적 탈분극 상태</text>
+    <line x1="207" y1="246" x2="207" y2="268" stroke="#475569" stroke-width="2.5"/>
+  <polygon points="207,278 201,267 213,267" fill="#475569"/>
+  <rect x="65" y="278" width="285" height="54" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+  <text x="207" y="312" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#dc2626">글루탐산을 계속 방출</text>
+
+  <!-- Right: Light -->
+  <rect x="415" y="62" width="355" height="295" rx="14" fill="#fff7ed" stroke="#b45309" stroke-width="2"/>
+  <text x="592" y="98" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="20" font-weight="700" fill="#b45309">빛을 받을 때 (광자극)</text>
+
+  <rect x="450" y="118" width="285" height="48" rx="10" fill="#ffffff" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="592" y="149" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#111827">빛 흡수 → trans-레티날 변형</text>
+    <line x1="592" y1="166" x2="592" y2="188" stroke="#b45309" stroke-width="2.5"/>
+  <polygon points="592,198 586,187 598,187" fill="#b45309"/>
+  <rect x="450" y="198" width="285" height="48" rx="10" fill="#ffffff" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="592" y="229" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#1d4ed8">간상세포가 과분극됨</text>
+    <line x1="592" y1="246" x2="592" y2="268" stroke="#b45309" stroke-width="2.5"/>
+  <polygon points="592,278 586,267 598,267" fill="#b45309"/>
+  <rect x="450" y="278" width="285" height="54" rx="10" fill="#f0fdf4" stroke="#15803d" stroke-width="2"/>
+  <text x="592" y="312" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#15803d">글루탐산 방출이 감소!</text>
+
+</svg>

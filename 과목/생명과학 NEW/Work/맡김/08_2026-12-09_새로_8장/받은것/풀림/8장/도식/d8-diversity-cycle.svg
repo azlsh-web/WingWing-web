@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400">
+<rect width="100%" height="100%" fill="#ffffff"/>
+
+<text x="400" y="38" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">대멸종·적응방산·생태적 상호작용의 다양성 순환</text>
+
+<rect x="30" y="80" width="205" height="95" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="2.5"/>
+<text x="132" y="116" text-anchor="middle" font-size="20" font-weight="bold" fill="#dc2626">1. 대멸종</text>
+<text x="132" y="148" text-anchor="middle" font-size="18" fill="#111827">우점군 소멸·감소</text>
+
+<line x1="240" y1="127" x2="280" y2="127" stroke="#111827" stroke-width="3"/>
+<polygon points="290,127 278,120 278,134" fill="#111827"/>
+
+<rect x="295" y="80" width="210" height="95" rx="12" fill="#fff7ed" stroke="#b45309" stroke-width="2.5"/>
+<text x="400" y="116" text-anchor="middle" font-size="20" font-weight="bold" fill="#b45309">2. 적응대 개방</text>
+<text x="400" y="148" text-anchor="middle" font-size="18" fill="#111827">빈 생태적 지위 형성</text>
+
+<line x1="510" y1="127" x2="550" y2="127" stroke="#111827" stroke-width="3"/>
+<polygon points="560,127 548,120 548,134" fill="#111827"/>
+
+<rect x="565" y="80" width="205" height="95" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="2.5"/>
+<text x="667" y="116" text-anchor="middle" font-size="20" font-weight="bold" fill="#15803d">3. 적응방산</text>
+<text x="667" y="148" text-anchor="middle" font-size="18" fill="#111827">생존 계통 급격 분화</text>
+
+<rect x="30" y="215" width="355" height="150" rx="12" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2.5"/>
+<text x="207" y="252" text-anchor="middle" font-size="20" font-weight="bold" fill="#1d4ed8">우점군의 세대 교체</text>
+<text x="207" y="290" text-anchor="middle" font-size="18" fill="#111827">백악기 초 속씨식물 번성</text>
+<text x="207" y="320" text-anchor="middle" font-size="18" fill="#111827">→ 양치류·구과류 감소 촉진</text>
+<text x="207" y="348" text-anchor="middle" font-size="18" fill="#1d4ed8">(한 계열의 성공과 다른 계열 희생)</text>
+
+<rect x="415" y="215" width="355" height="150" rx="12" fill="#faf5ff" stroke="#7e22ce" stroke-width="2.5"/>
+<text x="592" y="252" text-anchor="middle" font-size="20" font-weight="bold" fill="#7e22ce">생태학적 상호작용의 진화</text>
+<text x="592" y="290" text-anchor="middle" font-size="18" fill="#111827">속씨식물: 곤충에 먹이·은신처 제공</text>
+<text x="592" y="320" text-anchor="middle" font-size="18" fill="#111827">곤충: 수분매개자로 방산 자극</text>
+<text x="592" y="348" text-anchor="middle" font-size="18" fill="#7e22ce">→ 백악기 식물·곤충 동반 다양화</text>
+
+</svg>

@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <text x="400" y="38" text-anchor="middle" font-family="sans-serif" font-size="24" font-weight="700" fill="#111827">활동전위 단계와 전압개폐성 이온 통로의 변화</text>
+
+  <!-- Axes -->
+  <line x1="110" y1="88" x2="110" y2="395" stroke="#111827" stroke-width="2.5"/>
+  <line x1="110" y1="395" x2="755" y2="395" stroke="#111827" stroke-width="2.5"/>
+  <polygon points="110,78 104,92 116,92" fill="#111827"/>
+  <polygon points="765,395 751,389 751,401" fill="#111827"/>
+  <text x="110" y="70" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#111827">막전위 (mV)</text>
+  <text x="430" y="435" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#111827">시간 (ms)</text>
+
+  <!-- Reference lines -->
+  <line x1="110" y1="114" x2="740" y2="114" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="5 5"/>
+  <text x="100" y="120" text-anchor="end" font-family="sans-serif" font-size="18" fill="#111827">+30</text>
+
+  <line x1="110" y1="178" x2="740" y2="178" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="5 5"/>
+  <text x="100" y="184" text-anchor="end" font-family="sans-serif" font-size="18" fill="#111827">0</text>
+
+  <line x1="110" y1="290" x2="740" y2="290" stroke="#b45309" stroke-width="2" stroke-dasharray="7 5"/>
+  <text x="100" y="296" text-anchor="end" font-family="sans-serif" font-size="18" font-weight="700" fill="#b45309">-55</text>
+  <text x="735" y="282" text-anchor="end" font-family="sans-serif" font-size="18" font-weight="700" fill="#b45309">역치전위</text>
+
+  <line x1="110" y1="330" x2="740" y2="330" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <text x="100" y="336" text-anchor="end" font-family="sans-serif" font-size="18" fill="#111827">-70</text>
+  <text x="735" y="354" text-anchor="end" font-family="sans-serif" font-size="18" fill="#475569">휴지전위</text>
+
+  <!-- Action potential curve -->
+  <path d="M 118 330 L 205 330 Q 245 330 272 290 Q 305 215 342 114 Q 358 102 374 114 Q 422 220 462 335 Q 492 375 538 352 Q 580 330 730 330" fill="none" stroke="#1d4ed8" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- Stage dots -->
+  <circle cx="160" cy="330" r="6" fill="#475569"/>
+  <circle cx="272" cy="290" r="6" fill="#b45309"/>
+  <circle cx="314" cy="188" r="6" fill="#dc2626"/>
+  <circle cx="358" cy="107" r="6" fill="#7e22ce"/>
+  <circle cx="425" cy="230" r="6" fill="#15803d"/>
+  <circle cx="500" cy="364" r="6" fill="#1d4ed8"/>
+
+  <!-- Callout boxes -->
+  <rect x="122" y="132" width="182" height="64" rx="8" fill="#fff7ed" stroke="#dc2626" stroke-width="2"/>
+  <text x="213" y="158" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#dc2626">1. 탈분극</text>
+  <text x="213" y="184" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#111827">Na+ 통로 열림</text>
+
+  <rect x="425" y="72" width="230" height="64" rx="8" fill="#eef2ff" stroke="#7e22ce" stroke-width="2"/>
+  <text x="540" y="98" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#7e22ce">2. 정점 (+30 mV)</text>
+  <text x="540" y="124" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#111827">Na+ 통로 불활성화</text>
+
+  <rect x="462" y="162" width="230" height="64" rx="8" fill="#f0fdf4" stroke="#15803d" stroke-width="2"/>
+  <text x="577" y="188" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#15803d">3. 재분극</text>
+  <text x="577" y="214" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#111827">K+ 통로 열림·유출</text>
+
+  <rect x="220" y="346" width="248" height="38" rx="8" fill="#eef2ff" stroke="#1d4ed8" stroke-width="1.5"/>
+  <text x="344" y="371" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#1d4ed8">4. 과분극(K+ 늦게 닫힘)</text>
+
+  <!-- Footer -->
+  <text x="400" y="476" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="600" fill="#111827">실무율: 역치(-55 mV) 도달 시 자극 세기와 무관하게 같은 크기 발생</text>
+</svg>

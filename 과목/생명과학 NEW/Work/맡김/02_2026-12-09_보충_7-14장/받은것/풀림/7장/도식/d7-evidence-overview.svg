@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 540" font-family="Noto Sans CJK KR, Apple SD Gothic Neo, sans-serif">
+  <rect width="800" height="540" fill="#ffffff"/>
+
+  <!-- Title -->
+  <text x="400" y="42" text-anchor="middle" font-size="24" font-weight="bold" fill="#1e293b">진화를 뒷받침하는 6대 증거</text>
+  <text x="400" y="70" text-anchor="middle" font-size="18" fill="#475569">서로 다른 분야의 관찰이 모두 공통조상과 진화를 가리킴</text>
+
+  <!-- Row 1: 3 cards -->
+  <rect x="30" y="96" width="234" height="190" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="147" y="132" text-anchor="middle" font-size="19" font-weight="bold" fill="#1d4ed8">1. 자연선택 적응</text>
+  <text x="147" y="168" text-anchor="middle" font-size="18" fill="#334155">펭귄 날개의 지느러미화</text>
+  <text x="147" y="200" text-anchor="middle" font-size="18" fill="#334155">인도 모기 DDT 저항성</text>
+  <text x="147" y="232" text-anchor="middle" font-size="18" fill="#475569">(5% → 50% → 75%)</text>
+  <text x="147" y="266" text-anchor="middle" font-size="18" fill="#1d4ed8">실시간 적응 변화 확인</text>
+
+  <rect x="283" y="96" width="234" height="190" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
+  <text x="400" y="132" text-anchor="middle" font-size="19" font-weight="bold" fill="#c2410c">2. 화석 기록</text>
+  <text x="400" y="168" text-anchor="middle" font-size="18" fill="#334155">1억 4천만 년 전 시조새</text>
+  <text x="400" y="200" text-anchor="middle" font-size="18" fill="#334155">공룡 이빨·긴 꼬리뼈 +</text>
+  <text x="400" y="232" text-anchor="middle" font-size="18" fill="#334155">새의 깃털·속 빈 뼈</text>
+  <text x="400" y="266" text-anchor="middle" font-size="18" fill="#c2410c">중간 단계 전이형 입증</text>
+
+  <rect x="536" y="96" width="234" height="190" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+  <text x="653" y="132" text-anchor="middle" font-size="19" font-weight="bold" fill="#15803d">3. 역사생물지리학</text>
+  <text x="653" y="168" text-anchor="middle" font-size="18" fill="#334155">섬 고유종이 멀리 있는</text>
+  <text x="653" y="200" text-anchor="middle" font-size="18" fill="#334155">비슷한 기후 대륙보다</text>
+  <text x="653" y="232" text-anchor="middle" font-size="18" fill="#334155">가까운 육지 종과 유사</text>
+  <text x="653" y="266" text-anchor="middle" font-size="18" fill="#15803d">이주 후 분기 증거</text>
+
+  <!-- Row 2: 3 cards -->
+  <rect x="30" y="312" width="234" height="196" rx="10" fill="#fefce8" stroke="#ca8a04" stroke-width="2"/>
+  <text x="147" y="348" text-anchor="middle" font-size="19" font-weight="bold" fill="#a16207">4. 비교형태학</text>
+  <text x="147" y="384" text-anchor="middle" font-size="18" fill="#334155">돼지 앞다리·돌고래</text>
+  <text x="147" y="414" text-anchor="middle" font-size="18" fill="#334155">앞지느러미·박쥐 날개</text>
+  <text x="147" y="446" text-anchor="middle" font-size="18" fill="#475569">같은 뼈 배치(상동형질)</text>
+  <text x="147" y="482" text-anchor="middle" font-size="18" fill="#a16207">공통조상 구조 변형</text>
+
+  <rect x="283" y="312" width="234" height="196" rx="10" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="400" y="348" text-anchor="middle" font-size="19" font-weight="bold" fill="#be185d">5. 비교발생학</text>
+  <text x="400" y="384" text-anchor="middle" font-size="18" fill="#334155">척추동물 초기 배아의</text>
+  <text x="400" y="414" text-anchor="middle" font-size="18" fill="#334155">아가미 주머니·꼬리·</text>
+  <text x="400" y="446" text-anchor="middle" font-size="18" fill="#334155">대동맥궁·2심방 심장</text>
+  <text x="400" y="482" text-anchor="middle" font-size="18" fill="#be185d">발생 초기 공통 흔적</text>
+
+  <rect x="536" y="312" width="234" height="196" rx="10" fill="#faf5ff" stroke="#9333ea" stroke-width="2"/>
+  <text x="653" y="348" text-anchor="middle" font-size="19" font-weight="bold" fill="#7e22ce">6. 비교분자생물학</text>
+  <text x="653" y="384" text-anchor="middle" font-size="18" fill="#334155">시토크롬 c 서열 차이</text>
+  <text x="653" y="414" text-anchor="middle" font-size="18" fill="#334155">침팬지 0 · 원숭이 1</text>
+  <text x="653" y="446" text-anchor="middle" font-size="18" fill="#334155">개 13 · 닭 18 · 효모 56</text>
+  <text x="653" y="482" text-anchor="middle" font-size="18" fill="#7e22ce">근연도 정량적 확인</text>
+</svg>

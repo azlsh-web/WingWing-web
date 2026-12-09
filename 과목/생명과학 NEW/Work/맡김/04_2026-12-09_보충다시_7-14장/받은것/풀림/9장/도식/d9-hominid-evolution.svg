@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 470" width="800" height="470">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="400" y="38" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="24" font-weight="bold" fill="#0f172a">사람류(Hominid) 화석 계통과 현대인 기원 가설</text>
+  <text x="400" y="64" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#475569">약 600만 년 전 동아프리카 직립보행에서 출발 → 손의 자유와 뇌 확대</text>
+
+  <!-- Timeline 4 cards -->
+  <rect x="20" y="88" width="170" height="162" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="2"/>
+  <text x="105" y="118" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#92400e">오스트랄로피테쿠스</text>
+  <text x="105" y="148" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">350~300만 년 전</text>
+  <text x="105" y="178" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">화석 '루시'</text>
+  <text x="105" y="208" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#b45309">완전 직립보행</text>
+
+    <line x1="192" y1="169" x2="204" y2="169" stroke="#475569" stroke-width="3"/>
+  <polygon points="214,169 202,162 202,176" fill="#475569"/>
+
+  <rect x="216" y="88" width="170" height="162" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+  <text x="301" y="118" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#166534">호모 하빌리스</text>
+  <text x="301" y="148" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">초기 호모속</text>
+  <text x="301" y="178" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">최초 돌 연장</text>
+  <text x="301" y="208" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">사용 추정</text>
+
+    <line x1="388" y1="169" x2="400" y2="169" stroke="#475569" stroke-width="3"/>
+  <polygon points="410,169 398,162 398,176" fill="#475569"/>
+
+  <rect x="412" y="88" width="170" height="162" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="497" y="118" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#1d4ed8">호모 에렉투스</text>
+  <text x="497" y="148" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">약 180만 년 전</text>
+  <text x="497" y="178" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">아프리카 밖 확산</text>
+  <text x="497" y="208" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">큰 키 · 큰 뇌</text>
+
+    <line x1="584" y1="169" x2="596" y2="169" stroke="#475569" stroke-width="3"/>
+  <polygon points="606,169 594,162 594,176" fill="#475569"/>
+
+  <rect x="608" y="88" width="172" height="162" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>
+  <text x="694" y="118" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#6d28d9">네안데르탈인</text>
+  <text x="694" y="148" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">15만~2.8만 년 전</text>
+  <text x="694" y="178" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">큰 뇌·이마능선</text>
+  <text x="694" y="208" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#334155">현생인류 근연</text>
+
+  <!-- Bottom: 2 Hypotheses -->
+  <rect x="24" y="280" width="366" height="164" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2.5"/>
+  <rect x="24" y="280" width="366" height="38" rx="12" fill="#059669"/>
+  <text x="207" y="306" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#ffffff">아프리카 출현설</text>
+  <text x="44" y="350" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#0f172a">• 최근 아프리카 조상에서 기원</text>
+  <text x="44" y="384" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#0f172a">• 이후 전 세계로 이주·확산해</text>
+  <text x="44" y="416" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#0f172a">  현대인(Homo sapiens) 형성</text>
+
+  <rect x="410" y="280" width="366" height="164" rx="12" fill="#fff7ed" stroke="#ea580c" stroke-width="2.5"/>
+  <rect x="410" y="280" width="366" height="38" rx="12" fill="#ea580c"/>
+  <text x="593" y="306" text-anchor="middle" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" font-weight="bold" fill="#ffffff">다지역설</text>
+  <text x="430" y="350" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#0f172a">• 먼저 퍼진 고대인 집단들이</text>
+  <text x="430" y="384" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#0f172a">  여러 지역에서 동시에 진화</text>
+  <text x="430" y="416" font-family='Noto Sans CJK KR, Malgun Gothic, sans-serif' font-size="18" fill="#0f172a">• 유전자 확산으로 단일 종 유지</text>
+
+</svg>

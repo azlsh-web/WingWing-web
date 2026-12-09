@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 360">
+<rect width="100%" height="100%" fill="#ffffff"/>
+
+<text x="400" y="38" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">린네의 이명법(Binomial nomenclature) 표기 규칙</text>
+
+<rect x="130" y="75" width="240" height="80" rx="12" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2.5"/>
+<text x="250" y="124" text-anchor="middle" font-size="26" font-style="italic" font-weight="bold" fill="#1d4ed8">Pinus</text>
+
+<rect x="410" y="75" width="260" height="80" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="2.5"/>
+<text x="540" y="124" text-anchor="middle" font-size="26" font-style="italic" font-weight="bold" fill="#15803d">densiflora</text>
+
+<line x1="250" y1="155" x2="250" y2="188" stroke="#1d4ed8" stroke-width="3"/>
+<polygon points="250,198 243,186 257,186" fill="#1d4ed8"/>
+<line x1="540" y1="155" x2="540" y2="188" stroke="#15803d" stroke-width="3"/>
+<polygon points="540,198 533,186 547,186" fill="#15803d"/>
+
+<rect x="55" y="202" width="330" height="86" rx="10" fill="#ffffff" stroke="#1d4ed8" stroke-width="2"/>
+<text x="220" y="234" text-anchor="middle" font-size="18" font-weight="bold" fill="#1d4ed8">속명 (Genus)</text>
+<text x="220" y="266" text-anchor="middle" font-size="18" fill="#111827">첫 글자만 대문자 · 유사 종 묶음</text>
+
+<rect x="415" y="202" width="330" height="86" rx="10" fill="#ffffff" stroke="#15803d" stroke-width="2"/>
+<text x="580" y="234" text-anchor="middle" font-size="18" font-weight="bold" fill="#15803d">종소명 (specific epithet)</text>
+<text x="580" y="266" text-anchor="middle" font-size="18" fill="#111827">항상 소문자 · 속 안의 특정 종</text>
+
+<rect x="55" y="302" width="690" height="44" rx="8" fill="#fff7ed" stroke="#b45309" stroke-width="2"/>
+<text x="400" y="330" text-anchor="middle" font-size="18" font-weight="bold" fill="#b45309">전체 이탤릭체 · 예: Homo sapiens(사람), Pinus koraiensis(잣나무)</text>
+
+</svg>

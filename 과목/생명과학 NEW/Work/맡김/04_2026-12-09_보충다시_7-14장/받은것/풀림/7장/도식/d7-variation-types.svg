@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 400" width="840" height="400">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="420" y="38" text-anchor="middle" font-family="sans-serif" font-size="24" font-weight="bold" fill="#0f172a">표현형 변이: 정량적 변이 vs 정성적 변이</text>
+  <text x="420" y="66" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#475569">형질이 연속적으로 변하는지, 불연속 범주로 나뉘는지로 구분</text>
+
+  <!-- Left: Quantitative -->
+  <rect x="24" y="92" width="384" height="282" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="216" y="126" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="bold" fill="#1d4ed8">정량적 변이 (연속)</text>
+  <line x1="60" y1="242" x2="372" y2="242" stroke="#64748b" stroke-width="2"/>
+  <path d="M 80,242 Q 216,134 352,242" fill="#dbeafe" stroke="#2563eb" stroke-width="3"/>
+  <text x="216" y="274" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#1e293b">측정값이 연속적 -&gt; 종 모양 곡선</text>
+  <text x="216" y="304" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#1e293b">넓고 낮을수록 변이 큼 / 좁을수록 작음</text>
+  <text x="216" y="336" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="bold" fill="#1d4ed8">예: 사람의 키, 몸길이, 몸무게</text>
+
+  <!-- Right: Qualitative -->
+  <rect x="432" y="92" width="384" height="282" rx="12" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
+  <text x="624" y="126" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="bold" fill="#c2410c">정성적 변이 (불연속 · 다형성)</text>
+  <line x1="468" y1="242" x2="780" y2="242" stroke="#64748b" stroke-width="2"/>
+  <rect x="492" y="176" width="52" height="66" rx="4" fill="#fdba74" stroke="#ea580c" stroke-width="2"/>
+  <rect x="564" y="150" width="52" height="92" rx="4" fill="#fb923c" stroke="#ea580c" stroke-width="2"/>
+  <rect x="636" y="192" width="52" height="50" rx="4" fill="#fed7aa" stroke="#ea580c" stroke-width="2"/>
+  <rect x="708" y="164" width="52" height="78" rx="4" fill="#f97316" stroke="#c2410c" stroke-width="2"/>
+  <text x="624" y="274" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#1e293b">뚜렷한 불연속 범주로 구분</text>
+  <text x="624" y="304" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#1e293b">여러 형태 공존 시 다형성</text>
+  <text x="624" y="336" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="bold" fill="#c2410c">예: ABO 혈액형, 유럽정원달팽이</text>
+
+</svg>

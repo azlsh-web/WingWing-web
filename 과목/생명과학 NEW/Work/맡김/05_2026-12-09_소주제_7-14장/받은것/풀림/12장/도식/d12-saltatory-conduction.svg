@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" width="800" height="420">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="400" y="38" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="22" font-weight="700" fill="#111827">무수초 축삭 vs 유수초 축삭의 도약전도</text>
+
+  <!-- Top: Unmyelinated -->
+  <rect x="30" y="62" width="740" height="145" rx="12" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="55" y="94" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="19" font-weight="700" fill="#334155">1. 미엘린수초가 없는 축삭 (연속 전도 · 느림)</text>
+  <rect x="60" y="118" width="680" height="34" rx="14" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/>
+  <text x="150" y="142" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#dc2626">Na+</text>
+  <text x="275" y="142" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#dc2626">Na+</text>
+  <text x="400" y="142" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#dc2626">Na+</text>
+  <text x="525" y="142" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#dc2626">Na+</text>
+  <text x="650" y="142" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#dc2626">Na+</text>
+  <text x="400" y="186" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#475569">축삭막 전 구간에서 활동전위를 한 칸씩 새로 생성</text>
+
+  <!-- Bottom: Myelinated -->
+  <rect x="30" y="225" width="740" height="175" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="2"/>
+  <text x="55" y="258" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="19" font-weight="700" fill="#15803d">2. 미엘린수초가 있는 축삭 (도약전도 · 매우 빠름)</text>
+
+  <!-- Axon core -->
+  <rect x="60" y="305" width="680" height="24" rx="10" fill="#fef08a" stroke="#ca8a04" stroke-width="1.5"/>
+  <!-- Myelin sheaths -->
+  <rect x="115" y="295" width="140" height="44" rx="16" fill="#bbf7d0" stroke="#15803d" stroke-width="2"/>
+  <text x="185" y="324" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#14532d">미엘린수초</text>
+  <rect x="330" y="295" width="140" height="44" rx="16" fill="#bbf7d0" stroke="#15803d" stroke-width="2"/>
+  <text x="400" y="324" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#14532d">미엘린수초</text>
+  <rect x="545" y="295" width="140" height="44" rx="16" fill="#bbf7d0" stroke="#15803d" stroke-width="2"/>
+  <text x="615" y="324" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#14532d">미엘린수초</text>
+
+  <!-- Jump arcs -->
+  <path d="M 88 298 Q 185 256 286 294" fill="none" stroke="#1d4ed8" stroke-width="3"/>
+  <polygon points="292,298 280,295 286,285" fill="#1d4ed8"/>
+  <path d="M 296 298 Q 400 256 502 294" fill="none" stroke="#1d4ed8" stroke-width="3"/>
+  <polygon points="508,298 496,295 502,285" fill="#1d4ed8"/>
+  <path d="M 512 298 Q 615 256 710 294" fill="none" stroke="#1d4ed8" stroke-width="3"/>
+  <polygon points="716,298 704,295 710,285" fill="#1d4ed8"/>
+
+  <!-- Node labels -->
+  <text x="292" y="366" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#dc2626">랑비에 결절</text>
+  <text x="508" y="366" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#dc2626">랑비에 결절</text>
+  <text x="400" y="392" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#14532d">절연 구간은 국소 전류가 건너뛰고 결절의 Na+ 통로에서만 재생</text>
+
+</svg>

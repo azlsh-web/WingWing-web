@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 440">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="400" y="38" text-anchor="middle" font-size="23" font-weight="bold" fill="#111827">양막류의 측두공 분화와 조류의 비행 적응</text>
+<rect x="24" y="66" width="236" height="155" rx="12" fill="#f8fafc" stroke="#111827" stroke-width="2.5"/>
+<text x="142.0" y="98" text-anchor="middle" font-size="19" font-weight="bold" fill="#111827">무궁류</text>
+<text x="142.0" y="130" text-anchor="middle" font-size="18" fill="#111827">측두공 없음</text>
+<text x="142.0" y="158" text-anchor="middle" font-size="18" fill="#111827">초기 양막류 계통</text>
+<rect x="282" y="66" width="236" height="155" rx="12" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2.5"/>
+<text x="400.0" y="98" text-anchor="middle" font-size="19" font-weight="bold" fill="#1d4ed8">단궁류</text>
+<text x="400.0" y="130" text-anchor="middle" font-size="18" fill="#111827">머리 측면에 측두공 1개</text>
+<text x="400.0" y="158" text-anchor="middle" font-size="18" fill="#111827">포유동물의 조상 계통</text>
+<rect x="540" y="66" width="236" height="155" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="2.5"/>
+<text x="658.0" y="98" text-anchor="middle" font-size="19" font-weight="bold" fill="#15803d">쌍궁류</text>
+<text x="658.0" y="130" text-anchor="middle" font-size="18" fill="#111827">머리 측면에 측두공 2개</text>
+<text x="658.0" y="158" text-anchor="middle" font-size="18" fill="#111827">투아타라·뱀·악어·조류</text>
+<line x1="658" y1="224" x2="658" y2="252" stroke="#15803d" stroke-width="3"/>
+<polygon points="658,262 652,250 664,250" fill="#15803d"/>
+<rect x="40" y="266" width="720" height="148" rx="12" fill="#fff7ed" stroke="#b45309" stroke-width="2.5"/>
+<text x="400.0" y="298" text-anchor="middle" font-size="19" font-weight="bold" fill="#b45309">조류(새)의 비행 적응 — 쥐라기 육식성 두 발 공룡의 자손</text>
+<text x="400.0" y="330" text-anchor="middle" font-size="18" fill="#111827">가볍고 단단한 속이 빈 뼈  |  무거운 이빨 대신 각질화된 부리</text>
+<text x="400.0" y="358" text-anchor="middle" font-size="18" fill="#111827">피부 비늘에서 유래한 깃털  |  효율적 호흡계와 4개 방 심장</text>
+</svg>

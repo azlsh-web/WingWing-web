@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 420" width="840" height="420">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="420" y="38" text-anchor="middle" font-family="sans-serif" font-size="24" font-weight="bold" fill="#0f172a">종을 정의하는 세 가지 개념 비교</text>
+  <text x="420" y="66" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#475569">각 개념의 기준, 장점과 적용 한계</text>
+
+  <!-- Card 1 -->
+  <rect x="24" y="92" width="252" height="296" rx="12" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+  <text x="150" y="126" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="bold" fill="#92400e">형태학적 종 개념</text>
+  <line x1="40" y1="142" x2="260" y2="142" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="40" y="174" font-family="sans-serif" font-size="18" font-weight="bold" fill="#1e293b">기준: 외형·해부 특징</text>
+  <text x="40" y="210" font-family="sans-serif" font-size="18" fill="#334155">장점: 야외 표본과</text>
+  <text x="40" y="236" font-family="sans-serif" font-size="18" fill="#334155">화석 식별에 실용적</text>
+  <text x="40" y="276" font-family="sans-serif" font-size="18" font-weight="bold" fill="#b45309">한계:</text>
+  <text x="40" y="304" font-family="sans-serif" font-size="18" fill="#334155">종내 변이 큰 달팽이</text>
+  <text x="40" y="330" font-family="sans-serif" font-size="18" fill="#334155">외형 유사 근연종 혼동</text>
+  <text x="40" y="356" font-family="sans-serif" font-size="18" fill="#334155">진화 관계 설명 못함</text>
+
+  <!-- Card 2 -->
+  <rect x="294" y="92" width="252" height="296" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="420" y="126" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="bold" fill="#1d4ed8">생물학적 종 개념</text>
+  <line x1="310" y1="142" x2="530" y2="142" stroke="#60a5fa" stroke-width="1.5"/>
+  <text x="310" y="174" font-family="sans-serif" font-size="18" font-weight="bold" fill="#1e293b">기준: 교배·생식 격리</text>
+  <text x="310" y="210" font-family="sans-serif" font-size="18" fill="#334155">장점: 유전자 풀 공유</text>
+  <text x="310" y="236" font-family="sans-serif" font-size="18" fill="#334155">여부로 명확 (노새 불임)</text>
+  <text x="310" y="276" font-family="sans-serif" font-size="18" font-weight="bold" fill="#1d4ed8">한계:</text>
+  <text x="310" y="304" font-family="sans-serif" font-size="18" fill="#334155">세균 등 무성생식 생물</text>
+  <text x="310" y="330" font-family="sans-serif" font-size="18" fill="#334155">교배 확인 불가한 화석</text>
+  <text x="310" y="356" font-family="sans-serif" font-size="18" fill="#334155">적용 어려움</text>
+
+  <!-- Card 3 -->
+  <rect x="564" y="92" width="252" height="296" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+  <text x="690" y="126" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="bold" fill="#065f46">계통발생적 종 개념</text>
+  <line x1="580" y1="142" x2="800" y2="142" stroke="#34d399" stroke-width="1.5"/>
+  <text x="580" y="174" font-family="sans-serif" font-size="18" font-weight="bold" fill="#1e293b">기준: 계통수 최소 가지</text>
+  <text x="580" y="210" font-family="sans-serif" font-size="18" fill="#334155">장점: 형태·DNA 서열</text>
+  <text x="580" y="236" font-family="sans-serif" font-size="18" fill="#334155">모두 활용해 계통 재건</text>
+  <text x="580" y="276" font-family="sans-serif" font-size="18" font-weight="bold" fill="#047857">확장성:</text>
+  <text x="580" y="304" font-family="sans-serif" font-size="18" fill="#334155">무성생식 생물과</text>
+  <text x="580" y="330" font-family="sans-serif" font-size="18" fill="#334155">멸종 화석 생물에도</text>
+  <text x="580" y="356" font-family="sans-serif" font-size="18" fill="#334155">폭넓게 적용 가능</text>
+
+</svg>

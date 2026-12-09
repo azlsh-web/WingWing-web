@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="400" y="36" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="22" font-weight="700" fill="#111827">활동전위 단계와 전압개폐성 이온 통로의 변화</text>
+
+  <!-- Axes -->
+  <line x1="95" y1="75" x2="95" y2="380" stroke="#334155" stroke-width="2.5"/>
+  <polygon points="95,68 89,80 101,80" fill="#334155"/>
+  <line x1="95" y1="380" x2="755" y2="380" stroke="#334155" stroke-width="2.5"/>
+  <polygon points="762,380 750,374 750,386" fill="#334155"/>
+
+  <text x="48" y="62" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#334155">막전위</text>
+  <text x="720" y="408" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#334155">시간(ms)</text>
+
+  <!-- Reference dashed lines -->
+  <line x1="95" y1="115" x2="740" y2="115" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="6,6"/>
+  <line x1="95" y1="265" x2="740" y2="265" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="6,6"/>
+  <line x1="95" y1="310" x2="740" y2="310" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="6,6"/>
+  <line x1="95" y1="348" x2="740" y2="348" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="6,6"/>
+
+  <!-- Y-axis ticks -->
+  <text x="84" y="121" text-anchor="end" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#dc2626">+30</text>
+  <text x="84" y="271" text-anchor="end" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#b45309">-55</text>
+  <text x="84" y="316" text-anchor="end" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#334155">-70</text>
+  <text x="84" y="354" text-anchor="end" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#1d4ed8">-80</text>
+
+  <!-- Curve -->
+  <path d="M 105 310 L 210 310 C 235 310 250 285 268 265 C 292 225 322 115 352 115 C 382 115 415 245 450 322 C 470 356 500 356 535 335 C 575 312 615 310 735 310"
+        fill="none" stroke="#1d4ed8" stroke-width="4.5" stroke-linecap="round"/>
+
+  <!-- Key points -->
+  <circle cx="268" cy="265" r="6" fill="#b45309"/>
+  <circle cx="352" cy="115" r="6" fill="#dc2626"/>
+  <circle cx="485" cy="350" r="6" fill="#7e22ce"/>
+
+  <!-- Labels -->
+  <rect x="112" y="195" width="138" height="58" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="181" y="220" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#334155">1. 휴지 상태</text>
+  <text x="181" y="244" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#475569">통로 모두 닫힘</text>
+
+  <text x="200" y="288" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#b45309">역치 (-55 mV)</text>
+
+  <rect x="115" y="88" width="176" height="60" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
+  <text x="203" y="114" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#dc2626">2. 탈분극</text>
+  <text x="203" y="138" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#991b1b">Na+ 통로 열림·유입</text>
+
+  <rect x="435" y="102" width="295" height="84" rx="10" fill="#eef2ff" stroke="#1d4ed8" stroke-width="1.5"/>
+  <text x="582" y="128" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#1d4ed8">3. 재분극 (정점 이후)</text>
+  <text x="582" y="153" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#1e3a8a">Na+ 통로 불활성화(닫힘)</text>
+  <text x="582" y="177" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#1e3a8a">K+ 통로 열림 · K+ 유출</text>
+
+  <rect x="525" y="228" width="220" height="60" rx="10" fill="#faf5ff" stroke="#7e22ce" stroke-width="1.5"/>
+  <text x="635" y="254" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#7e22ce">4. 과분극 후 복귀</text>
+  <text x="635" y="278" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#581c87">K+ 통로 늦게 닫힘</text>
+
+  <!-- Bottom summary -->
+  <rect x="40" y="428" width="720" height="52" rx="10" fill="#fff7ed" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="400" y="460" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#92400e">실무율: 역치 도달 시에만 발생하며 자극이 더 세져도 활동전위 크기는 일정</text>
+
+</svg>

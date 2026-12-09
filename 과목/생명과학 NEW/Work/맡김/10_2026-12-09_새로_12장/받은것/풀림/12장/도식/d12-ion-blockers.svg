@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 415">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <text x="400" y="42" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">전압개폐성 Na+ 통로 차단 물질의 작용</text>
+  <rect x="25" y="75" width="235" height="310" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="2.5"/>
+  <text x="142" y="115" text-anchor="middle" font-size="20" font-weight="bold" fill="#15803d">정상 신경전도</text>
+  <text x="142" y="165" text-anchor="middle" font-size="18" fill="#111827">역치 도달</text>
+  <line x1="142" y1="178" x2="142" y2="202" stroke="#15803d" stroke-width="3"/>
+  <polygon points="142,212 135,200 149,200" fill="#15803d"/>
+  <text x="142" y="236" text-anchor="middle" font-size="18" font-weight="bold" fill="#15803d">Na+ 통로 열림</text>
+  <line x1="142" y1="248" x2="142" y2="272" stroke="#15803d" stroke-width="3"/>
+  <polygon points="142,282 135,270 149,270" fill="#15803d"/>
+  <text x="142" y="308" text-anchor="middle" font-size="18" fill="#111827">활동전위 정상 전도</text>
+  <text x="142" y="348" text-anchor="middle" font-size="18" fill="#111827">감각·운동 신호 전달</text>
+  <rect x="282" y="75" width="235" height="310" rx="12" fill="#fff7ed" stroke="#b45309" stroke-width="2.5"/>
+  <text x="400" y="115" text-anchor="middle" font-size="20" font-weight="bold" fill="#b45309">국소마취제</text>
+  <text x="400" y="150" text-anchor="middle" font-size="18" fill="#b45309">프로카인 · 리도카인</text>
+  <text x="400" y="200" text-anchor="middle" font-size="18" fill="#111827">국소 부위 Na+ 통로</text>
+  <text x="400" y="232" text-anchor="middle" font-size="18" font-weight="bold" fill="#b45309">일시적 차단</text>
+  <line x1="400" y1="246" x2="400" y2="272" stroke="#b45309" stroke-width="3"/>
+  <polygon points="400,282 393,270 407,270" fill="#b45309"/>
+  <text x="400" y="310" text-anchor="middle" font-size="18" fill="#111827">통증 신호 전달 억제</text>
+  <text x="400" y="348" text-anchor="middle" font-size="18" fill="#111827">국부 마취 효과</text>
+  <rect x="540" y="75" width="235" height="310" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="2.5"/>
+  <text x="657" y="115" text-anchor="middle" font-size="20" font-weight="bold" fill="#dc2626">테트로도톡신</text>
+  <text x="657" y="150" text-anchor="middle" font-size="18" fill="#dc2626">복어 독</text>
+  <text x="657" y="200" text-anchor="middle" font-size="18" fill="#111827">전신 뉴런 Na+ 통로</text>
+  <text x="657" y="232" text-anchor="middle" font-size="18" font-weight="bold" fill="#dc2626">강력하게 차단</text>
+  <line x1="657" y1="246" x2="657" y2="272" stroke="#dc2626" stroke-width="3"/>
+  <polygon points="657,282 650,270 664,270" fill="#dc2626"/>
+  <text x="657" y="310" text-anchor="middle" font-size="18" fill="#111827">횡격막 등 근육 마비</text>
+  <text x="657" y="348" text-anchor="middle" font-size="18" font-weight="bold" fill="#dc2626">호흡 정지 · 사망 위험</text>
+</svg>

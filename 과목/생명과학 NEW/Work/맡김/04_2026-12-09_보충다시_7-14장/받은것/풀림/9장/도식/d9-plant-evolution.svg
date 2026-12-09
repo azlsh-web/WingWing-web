@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <defs>
+    <marker id="a9" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#111827"/>
+    </marker>
+  </defs>
+
+  <text x="400" y="38" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">육상식물의 진화 4단계와 핵심 형질 획득</text>
+
+  <!-- Box 1 -->
+  <rect x="25" y="80" width="168" height="295" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="2.5"/>
+  <text x="109" y="114" text-anchor="middle" font-size="20" font-weight="bold" fill="#15803d">1. 선태식물</text>
+  <text x="109" y="142" text-anchor="middle" font-size="18" fill="#111827">(이끼류)</text>
+  <text x="109" y="185" text-anchor="middle" font-size="18" fill="#111827">큐티클 · 기공</text>
+  <text x="109" y="218" text-anchor="middle" font-size="18" fill="#dc2626">관다발 X</text>
+  <text x="109" y="250" text-anchor="middle" font-size="18" fill="#111827">헛뿌리 · 습지</text>
+  <text x="109" y="295" text-anchor="middle" font-size="18" font-weight="bold" fill="#1d4ed8">배우체(n) 우세</text>
+
+  <line x1="193" y1="225" x2="215" y2="225" stroke="#111827" stroke-width="2.5" marker-end="url(#a9)"/>
+
+  <!-- Box 2 -->
+  <rect x="220" y="80" width="168" height="295" rx="12" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2.5"/>
+  <text x="304" y="114" text-anchor="middle" font-size="20" font-weight="bold" fill="#1d4ed8">2. 무종자 관다발</text>
+  <text x="304" y="142" text-anchor="middle" font-size="18" fill="#111827">(고사리·석송)</text>
+  <text x="304" y="185" text-anchor="middle" font-size="18" font-weight="bold" fill="#15803d">+ 관다발(물·체관)</text>
+  <text x="304" y="218" text-anchor="middle" font-size="18" fill="#111827">+ 진짜 뿌리·목질소</text>
+  <text x="304" y="250" text-anchor="middle" font-size="18" fill="#dc2626">종자 X (포자)</text>
+  <text x="304" y="295" text-anchor="middle" font-size="18" font-weight="bold" fill="#7e22ce">포자체(2n) 우세</text>
+
+  <line x1="388" y1="225" x2="410" y2="225" stroke="#111827" stroke-width="2.5" marker-end="url(#a9)"/>
+
+  <!-- Box 3 -->
+  <rect x="415" y="80" width="168" height="295" rx="12" fill="#fff7ed" stroke="#b45309" stroke-width="2.5"/>
+  <text x="499" y="114" text-anchor="middle" font-size="20" font-weight="bold" fill="#b45309">3. 겉씨식물</text>
+  <text x="499" y="142" text-anchor="middle" font-size="18" fill="#111827">(소나무·은행)</text>
+  <text x="499" y="185" text-anchor="middle" font-size="18" font-weight="bold" fill="#b45309">+ 꽃가루 · 종자</text>
+  <text x="499" y="218" text-anchor="middle" font-size="18" fill="#111827">물 없이 수분</text>
+  <text x="499" y="250" text-anchor="middle" font-size="18" fill="#dc2626">씨방·꽃 X</text>
+  <text x="499" y="295" text-anchor="middle" font-size="18" font-weight="bold" fill="#7e22ce">포자체(2n) 우세</text>
+
+  <line x1="583" y1="225" x2="605" y2="225" stroke="#111827" stroke-width="2.5" marker-end="url(#a9)"/>
+
+  <!-- Box 4 -->
+  <rect x="610" y="80" width="168" height="295" rx="12" fill="#fdf4ff" stroke="#7e22ce" stroke-width="2.5"/>
+  <text x="694" y="114" text-anchor="middle" font-size="20" font-weight="bold" fill="#7e22ce">4. 속씨식물</text>
+  <text x="694" y="142" text-anchor="middle" font-size="18" fill="#111827">(현화식물)</text>
+  <text x="694" y="185" text-anchor="middle" font-size="18" font-weight="bold" fill="#7e22ce">+ 꽃 · 씨방 · 열매</text>
+  <text x="694" y="218" text-anchor="middle" font-size="18" fill="#111827">+ 중복수정(배젖)</text>
+  <text x="694" y="250" text-anchor="middle" font-size="18" fill="#15803d">동물과 공진화</text>
+  <text x="694" y="295" text-anchor="middle" font-size="18" font-weight="bold" fill="#7e22ce">포자체(2n) 우세</text>
+</svg>

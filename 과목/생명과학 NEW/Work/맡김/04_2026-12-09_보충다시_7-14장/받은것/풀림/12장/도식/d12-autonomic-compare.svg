@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 490" width="800" height="490">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="400" y="38" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="22" font-weight="700" fill="#111827">자율신경계의 길항 작용 비교</text>
+
+  <!-- Table headers -->
+  <rect x="30" y="60" width="160" height="52" rx="8" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="110" y="93" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="19" font-weight="700" fill="#111827">구분</text>
+
+  <rect x="200" y="60" width="280" height="52" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+  <text x="340" y="93" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="19" font-weight="700" fill="#dc2626">교감신경계 (비상·활동)</text>
+
+  <rect x="490" y="60" width="280" height="52" rx="8" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="630" y="93" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="19" font-weight="700" fill="#1d4ed8">부교감신경계 (안정·휴식)</text>
+
+  <!-- Row 1: 상황 -->
+  <rect x="30" y="122" width="160" height="56" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="110" y="157" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#334155">우세 상황</text>
+  <rect x="200" y="122" width="280" height="56" rx="8" fill="#ffffff" stroke="#fecaca" stroke-width="1.5"/>
+  <text x="340" y="157" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#111827">위험 · 스트레스 · 격한 활동</text>
+  <rect x="490" y="122" width="280" height="56" rx="8" fill="#ffffff" stroke="#bfdbfe" stroke-width="1.5"/>
+  <text x="630" y="157" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#111827">조용하고 안정된 휴식 상태</text>
+
+  <!-- Row 2: 심장박동 -->
+  <rect x="30" y="186" width="160" height="56" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="110" y="221" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#334155">심장박동</text>
+  <rect x="200" y="186" width="280" height="56" rx="8" fill="#ffffff" stroke="#fecaca" stroke-width="1.5"/>
+  <text x="340" y="221" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#dc2626">횟수 · 수축 강도 증가</text>
+  <rect x="490" y="186" width="280" height="56" rx="8" fill="#ffffff" stroke="#bfdbfe" stroke-width="1.5"/>
+  <text x="630" y="221" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#1d4ed8">횟수 · 수축 강도 감소</text>
+
+  <!-- Row 3: 기관지 -->
+  <rect x="30" y="250" width="160" height="56" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="110" y="285" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#334155">폐 기관지</text>
+  <rect x="200" y="250" width="280" height="56" rx="8" fill="#ffffff" stroke="#fecaca" stroke-width="1.5"/>
+  <text x="340" y="285" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#dc2626">확장 (산소 흡입 증가)</text>
+  <rect x="490" y="250" width="280" height="56" rx="8" fill="#ffffff" stroke="#bfdbfe" stroke-width="1.5"/>
+  <text x="630" y="285" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#1d4ed8">수축</text>
+
+  <!-- Row 4: 동공 -->
+  <rect x="30" y="314" width="160" height="56" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="110" y="349" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#334155">동공</text>
+  <rect x="200" y="314" width="280" height="56" rx="8" fill="#ffffff" stroke="#fecaca" stroke-width="1.5"/>
+  <text x="340" y="349" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#dc2626">확장</text>
+  <rect x="490" y="314" width="280" height="56" rx="8" fill="#ffffff" stroke="#bfdbfe" stroke-width="1.5"/>
+  <text x="630" y="349" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#1d4ed8">축소</text>
+
+  <!-- Row 5: 소화 활동 -->
+  <rect x="30" y="378" width="160" height="56" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="110" y="413" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#334155">소화 활동</text>
+  <rect x="200" y="378" width="280" height="56" rx="8" fill="#ffffff" stroke="#fecaca" stroke-width="1.5"/>
+  <text x="340" y="413" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#dc2626">억제 (비상시 덜 급함)</text>
+  <rect x="490" y="378" width="280" height="56" rx="8" fill="#ffffff" stroke="#bfdbfe" stroke-width="1.5"/>
+  <text x="630" y="413" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" font-weight="700" fill="#1d4ed8">촉진 (에너지 저장)</text>
+
+  <!-- Footer note -->
+  <text x="400" y="468" text-anchor="middle" font-family="'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="18" fill="#475569">교감신경계는 혈관 수축(혈압 상승)과 땀 분비도 함께 촉진</text>
+
+</svg>

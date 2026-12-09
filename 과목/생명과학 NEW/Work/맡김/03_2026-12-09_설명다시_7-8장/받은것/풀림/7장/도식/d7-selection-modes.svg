@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" font-family="Noto Sans CJK KR, Apple SD Gothic Neo, sans-serif">
+  <rect width="800" height="520" fill="#ffffff"/>
+
+  <!-- Title -->
+  <text x="400" y="42" text-anchor="middle" font-size="24" font-weight="bold" fill="#1e293b">자연선택의 3가지 유형</text>
+  <text x="400" y="70" text-anchor="middle" font-size="18" fill="#475569">어느 표현형이 유리한지에 따라 개체군 분포가 달라짐</text>
+
+  <!-- Card 1: Directional -->
+  <rect x="26" y="96" width="236" height="392" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <rect x="44" y="114" width="200" height="46" rx="8" fill="#2563eb"/>
+  <text x="144" y="144" text-anchor="middle" font-size="19" font-weight="bold" fill="#ffffff">방향성 선택</text>
+
+  <!-- Curve box 1 -->
+  <rect x="44" y="176" width="200" height="128" rx="8" fill="#ffffff" stroke="#bfdbfe" stroke-width="2"/>
+  <line x1="60" y1="286" x2="228" y2="286" stroke="#94a3b8" stroke-width="2"/>
+  <!-- Original curve (dashed) -->
+  <path d="M 64 284 Q 124 196 184 284" fill="none" stroke="#94a3b8" stroke-width="3" stroke-dasharray="6,4"/>
+  <!-- Shifted curve -->
+  <path d="M 104 284 Q 164 196 224 284" fill="none" stroke="#2563eb" stroke-width="4"/>
+  <!-- Shift arrow -->
+  <line x1="126" y1="210" x2="158" y2="210" stroke="#2563eb" stroke-width="3"/>
+  <polygon points="168,210 154,203 154,217" fill="#2563eb"/>
+
+  <text x="144" y="334" text-anchor="middle" font-size="18" font-weight="bold" fill="#1d4ed8">한쪽 극단 유리</text>
+  <text x="144" y="366" text-anchor="middle" font-size="18" fill="#334155">평균 표현형이</text>
+  <text x="144" y="392" text-anchor="middle" font-size="18" fill="#334155">한 방향으로 이동</text>
+  <text x="144" y="432" text-anchor="middle" font-size="18" fill="#475569">예: 항생제 내성,</text>
+  <text x="144" y="458" text-anchor="middle" font-size="18" fill="#475569">살충제 저항성</text>
+
+  <!-- Card 2: Stabilizing -->
+  <rect x="282" y="96" width="236" height="392" rx="12" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+  <rect x="300" y="114" width="200" height="46" rx="8" fill="#16a34a"/>
+  <text x="400" y="144" text-anchor="middle" font-size="19" font-weight="bold" fill="#ffffff">안정화 선택</text>
+
+  <!-- Curve box 2 -->
+  <rect x="300" y="176" width="200" height="128" rx="8" fill="#ffffff" stroke="#bbf7d0" stroke-width="2"/>
+  <line x1="316" y1="286" x2="484" y2="286" stroke="#94a3b8" stroke-width="2"/>
+  <!-- Original curve (dashed, wide) -->
+  <path d="M 320 284 Q 400 208 480 284" fill="none" stroke="#94a3b8" stroke-width="3" stroke-dasharray="6,4"/>
+  <!-- Narrower taller curve -->
+  <path d="M 352 284 Q 400 184 448 284" fill="none" stroke="#16a34a" stroke-width="4"/>
+
+  <text x="400" y="334" text-anchor="middle" font-size="18" font-weight="bold" fill="#15803d">중간 표현형 유리</text>
+  <text x="400" y="366" text-anchor="middle" font-size="18" fill="#334155">양 극단이 제거돼</text>
+  <text x="400" y="392" text-anchor="middle" font-size="18" fill="#334155">변이 폭이 좁아짐</text>
+  <text x="400" y="432" text-anchor="middle" font-size="18" fill="#475569">예: 사람 신생아의</text>
+  <text x="400" y="458" text-anchor="middle" font-size="18" fill="#475569">적정 출생 체중</text>
+
+  <!-- Card 3: Disruptive -->
+  <rect x="538" y="96" width="236" height="392" rx="12" fill="#faf5ff" stroke="#9333ea" stroke-width="2"/>
+  <rect x="556" y="114" width="200" height="46" rx="8" fill="#9333ea"/>
+  <text x="656" y="144" text-anchor="middle" font-size="19" font-weight="bold" fill="#ffffff">분단성 선택</text>
+
+  <!-- Curve box 3 -->
+  <rect x="556" y="176" width="200" height="128" rx="8" fill="#ffffff" stroke="#e9d5ff" stroke-width="2"/>
+  <line x1="572" y1="286" x2="740" y2="286" stroke="#94a3b8" stroke-width="2"/>
+  <!-- Original curve (dashed) -->
+  <path d="M 576 284 Q 656 202 736 284" fill="none" stroke="#94a3b8" stroke-width="3" stroke-dasharray="6,4"/>
+  <!-- Bimodal curve -->
+  <path d="M 576 284 Q 612 192 656 266 Q 700 192 736 284" fill="none" stroke="#9333ea" stroke-width="4"/>
+
+  <text x="656" y="334" text-anchor="middle" font-size="18" font-weight="bold" fill="#7e22ce">양쪽 극단 유리</text>
+  <text x="656" y="366" text-anchor="middle" font-size="18" fill="#334155">중간형이 불리해져</text>
+  <text x="656" y="392" text-anchor="middle" font-size="18" fill="#334155">두 집단으로 갈림</text>
+  <text x="656" y="432" text-anchor="middle" font-size="18" fill="#475569">예: 다형성 유지,</text>
+  <text x="656" y="458" text-anchor="middle" font-size="18" fill="#475569">서식지별 부리 분화</text>
+</svg>

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 470" width="800" height="470" font-family="Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="0" y="0" width="800" height="470" fill="#ffffff"/>
+  <text x="400" y="40" text-anchor="middle" font-size="24" font-weight="700" fill="#0f172a">3배엽과 체강 유무 단면 비교</text>
+
+  <!-- 왼쪽: 진체강동물 -->
+  <rect x="24" y="64" width="364" height="316" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+  <text x="206" y="96" text-anchor="middle" font-size="19" font-weight="700" fill="#1e293b">체강이 있는 동물 (예: 환형·척추)</text>
+  <circle cx="150" cy="222" r="92" fill="#bfdbfe" stroke="#2563eb" stroke-width="3"/>
+  <circle cx="150" cy="222" r="72" fill="#fed7aa" stroke="#ea580c" stroke-width="2.5"/>
+  <circle cx="150" cy="222" r="50" fill="#ede9fe" stroke="#7c3aed" stroke-width="2.5"/>
+  <circle cx="150" cy="222" r="24" fill="#bbf7d0" stroke="#16a34a" stroke-width="2.5"/>
+  <line x1="196" y1="205" x2="262" y2="178" stroke="#6d28d9" stroke-width="2"/>
+  <text x="268" y="184" text-anchor="start" font-size="18" font-weight="700" fill="#6d28d9">체강</text>
+  <text x="268" y="208" text-anchor="start" font-size="18" fill="#6d28d9">(빈 공간)</text>
+  <line x1="168" y1="234" x2="262" y2="270" stroke="#15803d" stroke-width="2"/>
+  <text x="268" y="276" text-anchor="start" font-size="18" font-weight="700" fill="#15803d">장관</text>
+  <text x="206" y="356" text-anchor="middle" font-size="18" fill="#334155">내장이 체벽과 분리되어 완충·이동</text>
+
+  <!-- 오른쪽: 무체강동물 -->
+  <rect x="412" y="64" width="364" height="316" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+  <text x="594" y="96" text-anchor="middle" font-size="19" font-weight="700" fill="#1e293b">무체강동물 (예: 편형동물)</text>
+  <circle cx="534" cy="222" r="92" fill="#bfdbfe" stroke="#2563eb" stroke-width="3"/>
+  <circle cx="534" cy="222" r="72" fill="#fed7aa" stroke="#ea580c" stroke-width="2.5"/>
+  <circle cx="534" cy="222" r="24" fill="#bbf7d0" stroke="#16a34a" stroke-width="2.5"/>
+  <line x1="588" y1="198" x2="646" y2="178" stroke="#c2410c" stroke-width="2"/>
+  <text x="652" y="184" text-anchor="start" font-size="18" font-weight="700" fill="#c2410c">중배엽</text>
+  <text x="652" y="208" text-anchor="start" font-size="18" fill="#c2410c">(꽉 참)</text>
+  <line x1="552" y1="234" x2="646" y2="270" stroke="#15803d" stroke-width="2"/>
+  <text x="652" y="276" text-anchor="start" font-size="18" font-weight="700" fill="#15803d">장관</text>
+  <text x="594" y="356" text-anchor="middle" font-size="18" fill="#334155">빈 공간 없이 중배엽으로 채워짐</text>
+
+  <!-- 범례 -->
+  <rect x="40" y="398" width="720" height="50" rx="8" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="400" y="430" text-anchor="middle" font-size="18" fill="#1e293b">색상 구분: 외배엽(파랑) · 중배엽(주황) · 체강(보라) · 내배엽 장관(초록)</text>
+</svg>

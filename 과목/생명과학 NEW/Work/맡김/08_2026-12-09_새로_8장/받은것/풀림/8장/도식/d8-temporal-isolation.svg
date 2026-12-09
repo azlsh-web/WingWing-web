@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 380">
+<rect width="100%" height="100%" fill="#ffffff"/>
+
+<text x="400" y="38" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">시간적 격리의 두 가지 척도: 하루 단위와 계절 단위</text>
+
+<rect x="35" y="70" width="730" height="125" rx="12" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2.5"/>
+<text x="60" y="102" font-size="20" font-weight="bold" fill="#1d4ed8">1) 하루 단위 — 초파리 두 종</text>
+<rect x="65" y="118" width="290" height="60" rx="8" fill="#ffffff" stroke="#15803d" stroke-width="2"/>
+<text x="210" y="144" text-anchor="middle" font-size="18" font-weight="bold" fill="#15803d">D. persimilis : 아침 교배</text>
+<text x="210" y="168" text-anchor="middle" font-size="18" fill="#111827">오전 시간대에만 짝짓기</text>
+<rect x="435" y="118" width="305" height="60" rx="8" fill="#ffffff" stroke="#7e22ce" stroke-width="2"/>
+<text x="587" y="144" text-anchor="middle" font-size="18" font-weight="bold" fill="#7e22ce">D. pseudoobscura : 오후 교배</text>
+<text x="587" y="168" text-anchor="middle" font-size="18" fill="#111827">오후 시간대에만 짝짓기</text>
+
+<rect x="35" y="220" width="730" height="125" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="2.5"/>
+<text x="60" y="252" font-size="20" font-weight="bold" fill="#15803d">2) 1년(계절) 단위 — 캘리포니아 소나무 두 종</text>
+<rect x="65" y="268" width="290" height="60" rx="8" fill="#ffffff" stroke="#b45309" stroke-width="2"/>
+<text x="210" y="294" text-anchor="middle" font-size="18" font-weight="bold" fill="#b45309">Pinus radiata : 2월 수분</text>
+<text x="210" y="318" text-anchor="middle" font-size="18" fill="#111827">2월에 꽃가루 방출</text>
+<rect x="435" y="268" width="305" height="60" rx="8" fill="#ffffff" stroke="#dc2626" stroke-width="2"/>
+<text x="587" y="294" text-anchor="middle" font-size="18" font-weight="bold" fill="#dc2626">Pinus muricata : 4월 수분</text>
+<text x="587" y="318" text-anchor="middle" font-size="18" fill="#111827">4월에 꽃가루 방출</text>
+
+</svg>

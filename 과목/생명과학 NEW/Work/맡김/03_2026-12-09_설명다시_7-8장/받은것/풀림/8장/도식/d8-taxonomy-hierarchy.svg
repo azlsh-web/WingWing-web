@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 390" width="800" height="390" font-family="Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="0" y="0" width="800" height="390" fill="#ffffff"/>
+  <text x="400" y="40" text-anchor="middle" font-size="24" font-weight="700" fill="#0f172a">린네의 분류계급 8단계 (넓은 범위 → 좁은 범위)</text>
+
+  <!-- 1행: 영역 -> 계 -> 문 -> 강 -->
+  <rect x="28" y="76" width="160" height="72" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="108" y="108" text-anchor="middle" font-size="19" font-weight="700" fill="#1d4ed8">영역</text>
+  <text x="108" y="134" text-anchor="middle" font-size="18" fill="#475569">Domain</text>
+
+  <line x1="188" y1="112" x2="212" y2="112" stroke="#64748b" stroke-width="2.5"/>
+  <polygon points="210,104 210,120 220,112" fill="#64748b"/>
+
+  <rect x="222" y="76" width="160" height="72" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="302" y="108" text-anchor="middle" font-size="19" font-weight="700" fill="#1d4ed8">계</text>
+  <text x="302" y="134" text-anchor="middle" font-size="18" fill="#475569">Kingdom</text>
+
+  <line x1="382" y1="112" x2="406" y2="112" stroke="#64748b" stroke-width="2.5"/>
+  <polygon points="404,104 404,120 414,112" fill="#64748b"/>
+
+  <rect x="416" y="76" width="160" height="72" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="496" y="108" text-anchor="middle" font-size="19" font-weight="700" fill="#1d4ed8">문</text>
+  <text x="496" y="134" text-anchor="middle" font-size="18" fill="#475569">Phylum</text>
+
+  <line x1="576" y1="112" x2="600" y2="112" stroke="#64748b" stroke-width="2.5"/>
+  <polygon points="598,104 598,120 608,112" fill="#64748b"/>
+
+  <rect x="610" y="76" width="160" height="72" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="690" y="108" text-anchor="middle" font-size="19" font-weight="700" fill="#1d4ed8">강</text>
+  <text x="690" y="134" text-anchor="middle" font-size="18" fill="#475569">Class</text>
+
+  <!-- 2행: 목 -> 과 -> 속 -> 종 -->
+  <rect x="28" y="180" width="160" height="72" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+  <text x="108" y="212" text-anchor="middle" font-size="19" font-weight="700" fill="#047857">목</text>
+  <text x="108" y="238" text-anchor="middle" font-size="18" fill="#475569">Order</text>
+
+  <line x1="188" y1="216" x2="212" y2="216" stroke="#64748b" stroke-width="2.5"/>
+  <polygon points="210,208 210,224 220,216" fill="#64748b"/>
+
+  <rect x="222" y="180" width="160" height="72" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+  <text x="302" y="212" text-anchor="middle" font-size="19" font-weight="700" fill="#047857">과</text>
+  <text x="302" y="238" text-anchor="middle" font-size="18" fill="#475569">Family</text>
+
+  <line x1="382" y1="216" x2="406" y2="216" stroke="#64748b" stroke-width="2.5"/>
+  <polygon points="404,208 404,224 414,216" fill="#64748b"/>
+
+  <rect x="416" y="180" width="160" height="72" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+  <text x="496" y="212" text-anchor="middle" font-size="19" font-weight="700" fill="#047857">속</text>
+  <text x="496" y="238" text-anchor="middle" font-size="18" fill="#475569">Genus</text>
+
+  <line x1="576" y1="216" x2="600" y2="216" stroke="#64748b" stroke-width="2.5"/>
+  <polygon points="598,208 598,224 608,216" fill="#64748b"/>
+
+  <rect x="610" y="180" width="160" height="72" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+  <text x="690" y="212" text-anchor="middle" font-size="19" font-weight="700" fill="#b45309">종</text>
+  <text x="690" y="238" text-anchor="middle" font-size="18" fill="#475569">Species</text>
+
+  <rect x="40" y="282" width="720" height="80" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+  <text x="400" y="314" text-anchor="middle" font-size="18" font-weight="700" fill="#1e293b">이명법 규칙: 속명(첫 글자 대문자) + 종소명(소문자), 이탤릭체</text>
+  <text x="400" y="346" text-anchor="middle" font-size="18" fill="#334155">예: Homo sapiens (사람) · Pinus densiflora (소나무)</text>
+</svg>

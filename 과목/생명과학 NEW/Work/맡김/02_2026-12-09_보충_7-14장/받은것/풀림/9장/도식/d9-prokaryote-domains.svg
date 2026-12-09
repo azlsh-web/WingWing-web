@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 440" width="800" height="440" font-family="Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect x="0" y="0" width="800" height="440" fill="#ffffff"/>
+  <text x="400" y="40" text-anchor="middle" font-size="24" font-weight="700" fill="#0f172a">진정세균 · 고세균 · 바이러스 비교</text>
+
+  <rect x="24" y="70" width="238" height="340" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <rect x="24" y="70" width="238" height="48" rx="8" fill="#2563eb"/>
+  <text x="143" y="101" text-anchor="middle" font-size="19" font-weight="700" fill="#ffffff">진정세균 (Bacteria)</text>
+  <text x="143" y="156" text-anchor="middle" font-size="18" font-weight="700" fill="#1e3a8a">원핵세포 (핵막 없음)</text>
+  <text x="143" y="200" text-anchor="middle" font-size="18" fill="#1e293b">펩티도글리칸 세포벽</text>
+  <text x="143" y="238" text-anchor="middle" font-size="18" fill="#1e293b">핵양체 · 플라스미드</text>
+  <text x="143" y="276" text-anchor="middle" font-size="18" fill="#1e293b">외독소 · 내독소 유발</text>
+  <text x="143" y="344" text-anchor="middle" font-size="18" fill="#1d4ed8">항생제 치료 가능</text>
+
+  <rect x="281" y="70" width="238" height="340" rx="12" fill="#fffbeb" stroke="#d97706" stroke-width="2"/>
+  <rect x="281" y="70" width="238" height="48" rx="8" fill="#d97706"/>
+  <text x="400" y="101" text-anchor="middle" font-size="19" font-weight="700" fill="#ffffff">고세균 (Archaea)</text>
+  <text x="400" y="156" text-anchor="middle" font-size="18" font-weight="700" fill="#92400e">원핵세포 (독립 영역)</text>
+  <text x="400" y="200" text-anchor="middle" font-size="18" fill="#1e293b">펩티도글리칸 없음</text>
+  <text x="400" y="238" text-anchor="middle" font-size="18" fill="#1e293b">가지 결합 지질막</text>
+  <text x="400" y="276" text-anchor="middle" font-size="18" fill="#1e293b">온천·열수구·염호 서식</text>
+  <text x="400" y="344" text-anchor="middle" font-size="18" fill="#b45309">병원성 종 미발견</text>
+
+  <rect x="538" y="70" width="238" height="340" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+  <rect x="538" y="70" width="238" height="48" rx="8" fill="#dc2626"/>
+  <text x="657" y="101" text-anchor="middle" font-size="19" font-weight="700" fill="#ffffff">바이러스 (Virus)</text>
+  <text x="657" y="156" text-anchor="middle" font-size="18" font-weight="700" fill="#991b1b">비세포성 감염입자</text>
+  <text x="657" y="200" text-anchor="middle" font-size="18" fill="#1e293b">캡시드 + DNA/RNA</text>
+  <text x="657" y="238" text-anchor="middle" font-size="18" fill="#1e293b">자체 대사계 없음</text>
+  <text x="657" y="276" text-anchor="middle" font-size="18" fill="#1e293b">숙주 세포 내만 증식</text>
+  <text x="657" y="344" text-anchor="middle" font-size="18" fill="#b91c1c">항생제 효과 없음</text>
+</svg>

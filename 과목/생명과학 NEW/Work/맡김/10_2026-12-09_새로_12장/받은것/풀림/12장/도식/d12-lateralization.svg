@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <text x="400" y="42" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">대뇌 반구의 측화와 언어 영역 (뇌량 연결)</text>
+  <rect x="30" y="75" width="320" height="320" rx="12" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2.5"/>
+  <text x="190" y="115" text-anchor="middle" font-size="21" font-weight="bold" fill="#1d4ed8">좌측 대뇌 반구</text>
+  <text x="190" y="155" text-anchor="middle" font-size="18" fill="#1d4ed8">몸의 오른쪽 감각·운동 담당</text>
+  <text x="190" y="200" text-anchor="middle" font-size="18" fill="#111827">언어 말하기·쓰기 · 추론 · 계산</text>
+  <rect x="55" y="225" width="270" height="62" rx="8" fill="#ffffff" stroke="#7e22ce" stroke-width="2.5"/>
+  <text x="190" y="252" text-anchor="middle" font-size="18" font-weight="bold" fill="#7e22ce">브로카 영역 (언어 표현)</text>
+  <text x="190" y="278" text-anchor="middle" font-size="16" fill="#111827">손상: 이해 가능, 말하기 어려움</text>
+  <rect x="55" y="305" width="270" height="62" rx="8" fill="#ffffff" stroke="#b45309" stroke-width="2.5"/>
+  <text x="190" y="332" text-anchor="middle" font-size="18" font-weight="bold" fill="#b45309">베르니케 영역 (언어 이해)</text>
+  <text x="190" y="358" text-anchor="middle" font-size="16" fill="#111827">손상: 유창하나 뜻 이해·전달 불가</text>
+  <rect x="365" y="195" width="70" height="75" rx="8" fill="#f0fdf4" stroke="#15803d" stroke-width="2.5"/>
+  <text x="400" y="240" text-anchor="middle" font-size="19" font-weight="bold" fill="#15803d">뇌량</text>
+  <rect x="450" y="75" width="320" height="320" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="2.5"/>
+  <text x="610" y="115" text-anchor="middle" font-size="21" font-weight="bold" fill="#15803d">우측 대뇌 반구</text>
+  <text x="610" y="155" text-anchor="middle" font-size="18" fill="#15803d">몸의 왼쪽 감각·운동 담당</text>
+  <text x="610" y="210" text-anchor="middle" font-size="18" fill="#111827">비언어적 구체화 · 직감적 사고</text>
+  <text x="610" y="255" text-anchor="middle" font-size="18" fill="#111827">음악적·예술적 능력</text>
+  <text x="610" y="300" text-anchor="middle" font-size="18" fill="#111827">퍼즐 맞추기 등 공간 인지능력</text>
+  <text x="610" y="345" text-anchor="middle" font-size="18" fill="#111827">시공간 배치 기반 수학 계산</text>
+</svg>

@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" width="760" height="400">
+  <rect width="760" height="400" fill="#fafbfc" rx="12"/>
+  <text x="380" y="34" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#1e293b">포유동물의 이중순환: 폐순환과 체순환 경로</text>
+
+  <!-- Lungs box (top) -->
+  <rect x="285" y="54" width="190" height="48" rx="10" fill="#ecfdf5" stroke="#10b981" stroke-width="2"/>
+  <text x="380" y="75" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="700" fill="#065f46">폐의 모세혈관</text>
+  <text x="380" y="92" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#047857">CO₂ 방출 · O₂ 흡수</text>
+
+  <!-- Heart 4 chambers (center) -->
+  <rect x="245" y="145" width="132" height="58" rx="6" fill="#dbeafe" stroke="#2563eb" stroke-width="1.8"/>
+  <text x="311" y="170" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="700" fill="#1e40af">우심방</text>
+  <text x="311" y="188" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#1e3a8a">정맥혈 유입</text>
+
+  <rect x="245" y="211" width="132" height="58" rx="6" fill="#bfdbfe" stroke="#1d4ed8" stroke-width="1.8"/>
+  <text x="311" y="236" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="700" fill="#1e3a8a">우심실</text>
+  <text x="311" y="254" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#1e40af">폐로 펌프질</text>
+
+  <rect x="383" y="145" width="132" height="58" rx="6" fill="#fee2e2" stroke="#dc2626" stroke-width="1.8"/>
+  <text x="449" y="170" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="700" fill="#991b1b">좌심방</text>
+  <text x="449" y="188" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#7f1d1d">동맥혈 유입</text>
+
+  <rect x="383" y="211" width="132" height="58" rx="6" fill="#fecaca" stroke="#b91c1c" stroke-width="1.8"/>
+  <text x="449" y="236" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="700" fill="#7f1d1d">좌심실</text>
+  <text x="449" y="254" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#991b1b">온몸으로 펌프질</text>
+
+  <!-- Body capillaries box (bottom) -->
+  <rect x="270" y="316" width="220" height="50" rx="10" fill="#fef3c7" stroke="#f59e0b" stroke-width="2"/>
+  <text x="380" y="338" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="700" fill="#92400e">온몸의 모세혈관</text>
+  <text x="380" y="355" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#b45309">O₂·영양소 공급 · CO₂·노폐물 회수</text>
+
+  <!-- Pulmonary circuit arrows -->
+  <!-- 우심실 -> 폐동맥 -> 폐 -->
+  <path d="M 245 240 L 130 240 L 130 78 L 280 78" fill="none" stroke="#2563eb" stroke-width="3"/>
+  <polygon points="285,78 275,72 275,84" fill="#2563eb"/>
+  <text x="122" y="148" text-anchor="end" font-family="sans-serif" font-size="12.5" font-weight="700" fill="#1d4ed8">폐동맥</text>
+  <text x="122" y="164" text-anchor="end" font-family="sans-serif" font-size="10.5" fill="#1e40af">(O₂ 적은 정맥혈)</text>
+
+  <!-- 폐 -> 폐정맥 -> 좌심방 -->
+  <path d="M 475 78 L 630 78 L 630 174 L 520 174" fill="none" stroke="#dc2626" stroke-width="3"/>
+  <polygon points="515,174 525,168 525,180" fill="#dc2626"/>
+  <text x="638" y="124" text-anchor="start" font-family="sans-serif" font-size="12.5" font-weight="700" fill="#b91c1c">폐정맥</text>
+  <text x="638" y="140" text-anchor="start" font-family="sans-serif" font-size="10.5" fill="#991b1b">(O₂ 풍부 동맥혈)</text>
+
+  <!-- Systemic circuit arrows -->
+  <!-- 좌심실 -> 대동맥 -> 온몸 -->
+  <path d="M 515 240 L 630 240 L 630 341 L 495 341" fill="none" stroke="#dc2626" stroke-width="3"/>
+  <polygon points="490,341 500,335 500,347" fill="#dc2626"/>
+  <text x="638" y="288" text-anchor="start" font-family="sans-serif" font-size="12.5" font-weight="700" fill="#b91c1c">대동맥·동맥</text>
+  <text x="638" y="304" text-anchor="start" font-family="sans-serif" font-size="10.5" fill="#991b1b">(체순환 출발)</text>
+
+  <!-- 온몸 -> 대정맥 -> 우심방 -->
+  <path d="M 270 341 L 130 341 L 130 174 L 240 174" fill="none" stroke="#2563eb" stroke-width="3"/>
+  <polygon points="245,174 235,168 235,180" fill="#2563eb"/>
+  <text x="122" y="288" text-anchor="end" font-family="sans-serif" font-size="12.5" font-weight="700" fill="#1d4ed8">정맥·대정맥</text>
+  <text x="122" y="304" text-anchor="end" font-family="sans-serif" font-size="10.5" fill="#1e40af">(심장으로 귀환)</text>
+
+  <!-- Valve labels -->
+  <text x="311" y="209" text-anchor="middle" font-family="sans-serif" font-size="10" font-weight="700" fill="#334155">▼ 방실판막</text>
+  <text x="449" y="209" text-anchor="middle" font-family="sans-serif" font-size="10" font-weight="700" fill="#334155">▼ 방실판막</text>
+  <text x="380" y="390" text-anchor="middle" font-family="sans-serif" font-size="11.5" fill="#475569">동맥 = 심장에서 나가는 혈관 / 정맥 = 심장으로 돌아오는 혈관 (반월판막이 심실→동맥 역류 방지)</text>
+</svg>
