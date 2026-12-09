@@ -675,7 +675,7 @@ async function gameFigures(subjectName: string, folder: string, yes: boolean) {
         const removed = await storage.remove([path]);
         if (removed.error) console.error(`${key}: 실패한 업로드의 파일을 치우지 못했어요`);
       }
-      throw new Error(`${key}: ${error instanceof Error ? error.message : "그림 등록 실패"}`);
+      throw new Error(`${key}: ${error instanceof Error ? error.message : "그림 등록 실패"}`, { cause: error });
     }
     uploaded++;
     console.log(`  그림 ${key} 등록`);
