@@ -6,6 +6,7 @@
     python -I tools/workflow/make_zip.py 생명과학 9장           새 장: 펫쌤 세 쌤 + 문제
     python -I tools/workflow/make_zip.py 생명과학 7장 8장 --펫쌤  펫쌤 세 쌤만 다시
     python -I tools/workflow/make_zip.py 생명과학 7장 8장 --강조  수업 강조만 (전사본에서, 펫쌤과 따로)
+    python -I tools/workflow/make_zip.py "생명과학 NEW" --게임    🎮 게임 글(몹·대사·왜·정리·새 OX) — 장을 빼면 뼈대·문제가 있는 장 전부
     (맡기는 곳은 Gemini로 정해져 있다. 뒤에 --메모 "메모"를 붙이면 기록.md에 남는다)
 
 맡길 때마다 새 폴더를 만든다 — 시행마다 무엇을 보냈고 무엇을 받았는지 따로 남긴다:
@@ -403,6 +404,108 @@ def auto(subject: str, memo: str) -> None:
     print(f"{zip_path}\n  ({zip_path.stat().st_size // 1024}KB) — 이 zip만 {GEN_AI}에 올리고({GEN_URL}, 프롬프트 없이), 돌려받은 받은것.zip을 이 폴더에 넣은 뒤 take.py\n  (자료 생성은 {GEN_AI}로만 — 다른 AI에 올리지 않아요)")
 
 
+# ───────── 🎮 게임 글: 다 만든 장들의 게임.md를 zip 하나로 (지시서/게임.md) ─────────
+# 전투 문제는 문제.md를 그대로 쓰고, 몹마다 새 OX 4개는 게임 전용으로 더 받는다 (DECISIONS 2026-12-09).
+# 장이 길어 한 답에 다 못 쓰므로 "답 한 번 = 장 하나, 사람이 '계속'"으로 돌린다 — 뒤 장이 얇아지지 않게 일 많은 장부터.
+
+GAME_TOP = """# 이 zip을 받은 AI(Gemini)에게 — 🎮 탐험 게임 글 만들기, 이 파일이 지시의 전부입니다
+
+사람은 이 zip만 올리고 아무 말도 하지 않습니다. 묻거나 요약하지 말고 이 파일대로 바로 시작하세요.
+코드는 파일 쓰기·개수 세기·점검에만 씁니다. **글은 전부 직접 씁니다**(프로그램·틀로 문장을 만들지 않습니다).
+
+## 무슨 일인가
+대학 {subject} 수업의 학습 사이트에는 장마다 🎮 탐험 맵이 있습니다. 장 = 맵(장 보스) · 단원 = 지역(안내원 · 단원 소보스) · 항목(▸ 키) = 길목 몹.
+몹을 만나면 그 개념의 OX로 싸웁니다. 학생이 같은 장을 여러 번 돌아도 지겹지 않게, **몹마다 새 OX 4개**와 캐릭터·대사·'왜'·단원 정리를 씁니다.
+`지시서/게임.md`가 형식과 기준입니다. 처음부터 끝까지 읽고 그대로 따릅니다. 지시서의 예시 글은 모양만 보여 주는 것이니 **7장에도 그대로 옮기지 않고 새로 씁니다.**
+
+## 장 ({n_items}개 항목 · {n_units}개 단원)
+| 순서 | 장 | 단원 | 항목(몹) | 새 OX(최소) |
+|---|---|---|---|---|
+{table}
+
+## 하는 순서 — 답 한 번에 장 하나
+1. `지시서/게임.md`를 읽는다.
+2. 위 표의 **순서대로** 한 장씩: `<장>/README.md` → `<장>/뼈대.md`(무엇을 다루나) → `<장>/펫쌤_딱쌤.md`(수업 예시·비유가 담긴 설명) → `<장>/문제.md`(이미 있는 문제 — 같은 OX를 다시 쓰지 않으려고)를 읽고 `<장>/게임.md`를 쓴다. 길면 단원 몇 개씩 나눠 파일에 이어 쓴다.
+3. `python 게임점검.py <결과 폴더>`를 돌려 **그 장의 오류 0**을 만든다(아직 안 쓴 장의 "게임.md 없음"은 괜찮다).
+4. 그 장까지 끝난 모든 장을 담은 `결과.zip`의 다운로드 링크를 주고, 점검 요약 줄과 "다음: <장>"만 말한 뒤 멈춘다.
+5. 사람이 "계속"이라고 하면 다음 장. 마지막 장까지 끝나면 `게임점검.py`의 마지막 줄이 `오류 0`이어야 한다(장끼리 두께 비교 포함).
+
+## 돌려줄 zip — `결과.zip`
+- 구조: `<장>/게임.md` (예: `{first}/게임.md`). 받은 자료(뼈대·문제·펫쌤·지시서·점검)는 넣지 않는다.
+- 채팅에 게임.md 본문을 쓰지 않는다.
+"""
+
+GAME_CHAPTER = """# {subject} {chapter} — 게임.md
+
+- 단원 {n_units}개 · 항목(몹) {n_items}개. 뼈대.md의 단원 제목과 항목 키를 순서 그대로 쓴다.
+- 새 OX는 몹마다 4개 이상 → 이 장은 최소 {n_ox}개.
+{skip}
+| 단원 | 항목 키 |
+|---|---|
+{rows}
+"""
+
+
+def game(subject: str, chapters: list[str], memo: str) -> None:
+    sys.dont_write_bytecode = True  # 점검기를 빌려 쓸 뿐 — __pycache__를 남기지 않는다
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from importlib import import_module
+
+    skeleton_units = import_module("게임점검").skeleton_units
+    base = ROOT / "과목" / subject
+    work = base / "Work"
+    if not chapters:
+        chapters = [p.parent.name for p in work.glob("*/뼈대.md") if (p.parent / "문제.md").exists()]
+    info = []
+    files: dict[str, bytes] = {
+        "지시서/게임.md": (GUIDE / "게임.md").read_bytes(),
+        "게임점검.py": (ROOT / "tools" / "workflow" / "게임점검.py").read_bytes(),
+    }
+    for c in chapters:
+        text = (work / c / "뼈대.md").read_text(encoding="utf-8")
+        units = skeleton_units(text)
+        dropped = [ln.lstrip("#").strip() for ln in text.splitlines() if re.match(r"^#{2,6} .*\(수업에서 뺌\)\s*$", ln)]
+        n_items = sum(len(k) for _, k in units)
+        info.append((c, len(units), n_items))
+        for f in ("뼈대.md", "문제.md", "펫쌤_딱쌤.md"):
+            if (work / c / f).exists():
+                files[f"{c}/{f}"] = (work / c / f).read_bytes()
+        files[f"{c}/README.md"] = GAME_CHAPTER.format(
+            subject=subject, chapter=c, n_units=len(units), n_items=n_items, n_ox=n_items * 4,
+            skip=f"- 뺄 단원(수업에서 뺌 — 게임에 안 나온다): {' / '.join(dropped)}\n" if dropped else "",
+            rows="\n".join(f"| {t} | {' '.join(k)} |" for t, k in units),
+        ).encode("utf-8")
+    # 일 많은 장부터 — 뒤로 갈수록 얇아지는 버릇 때문에 (pet-explain 교훈)
+    info.sort(key=lambda x: -x[2])
+    files["README.md"] = GAME_TOP.format(
+        subject=subject, n_items=sum(i[2] for i in info), n_units=sum(i[1] for i in info), first=info[0][0],
+        table="\n".join(f"| {n} | {c} | {u} | {i} | {i * 4} |" for n, (c, u, i) in enumerate(info, 1)),
+    ).encode("utf-8")
+
+    span = sorted(chapters, key=lambda x: int(re.match(r"\d+", x)[0]))
+    folder = next_folder(base, "게임", [span[0], span[-1]] if len(span) > 1 else span)
+    sent = folder / "보낸것"
+    sent.mkdir(parents=True)
+    (folder / "받은것").mkdir()
+    zip_path = folder / f"{subject}_게임.zip"
+    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
+        order = lambda kv: (kv[0] != "README.md", kv[0].split("/")[0], not kv[0].endswith("/README.md"), kv[0])
+        for name, data in sorted(files.items(), key=order):
+            z.writestr(name, data)
+            (sent / name).parent.mkdir(parents=True, exist_ok=True)
+            (sent / name).write_bytes(data)
+    ver = re.search(r"판\s*(\d+)", (GUIDE / "게임.md").read_text(encoding="utf-8").split("\n")[1])
+    (folder / "기록.md").write_text(
+        f"# {folder.name}\n\n- 만든 때: {datetime.now():%Y-%m-%d %H:%M}\n- 종류: 🎮 게임 글 (지시서 게임 판 {ver[1] if ver else '?'})\n"
+        + "".join(f"- {c}: 단원 {u} · 몹 {i} · 새 OX 최소 {i * 4}\n" for c, u, i in info)
+        + f"- 맡긴 곳: {GEN_AI}{' · ' + memo if memo else ''}\n- 결과: (게임점검 · 반영 뒤 적기)\n",
+        encoding="utf-8",
+    )
+    for c, u, i in info:
+        print(f"{c}: 단원 {u} · 몹 {i}")
+    print(f"{zip_path}\n  ({zip_path.stat().st_size // 1024}KB) — {GEN_AI}({GEN_URL})에 '컴퓨터'를 켜고 이 zip만 올린다. 장마다 결과.zip이 오면 '계속'")
+
+
 def main() -> None:
     argv = sys.argv[1:]
     memo = ""
@@ -411,7 +514,9 @@ def main() -> None:
         memo = " ".join(argv[i + 1:])
         argv = argv[:i]
     args = [a for a in argv if not a.startswith("--")]
-    kind = "뼈대" if "--뼈대" in argv else "강조" if "--강조" in argv else "펫쌤" if "--펫쌤" in argv else "펫쌤_문제"
+    if "--게임" in argv:
+        return game(args[0], args[1:], memo)
+    kind ="뼈대" if "--뼈대" in argv else "강조" if "--강조" in argv else "펫쌤" if "--펫쌤" in argv else "펫쌤_문제"
     subject, chapters = args[0], args[1:]
     if not chapters:
         return auto(subject, memo)
