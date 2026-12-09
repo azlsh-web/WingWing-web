@@ -183,6 +183,25 @@ test("🪄 누구나 만들기: 아주대 계정이면 승인 없이 자기 과�
   }
 });
 
+test("🎮 게임 글: game 블록은 장 노드(맨 위)에도 붙고, 다른 종류는 여전히 끝단(unit)에만", async () => {
+  const sid = (await db.query<{ id: string }>(`insert into public.subjects (owner_id, name) values ('${U}', '게임 글') returning id`)).rows[0].id;
+  const [ch, sec, unit] = [701, 702, 703].map(id);
+  await db.exec(`insert into public.nodes (id, subject_id, parent_id, position, kind, label) values
+    ('${ch}', '${sid}', null, 'a', 'chapter', '7장'), ('${sec}', '${sid}', '${ch}', 'a', 'section', '7.1'), ('${unit}', '${sid}', '${sec}', 'a', 'unit', '7.1.1')`);
+  let n = 710;
+  const put = (node: string, kind: string) => {
+    const [b, r] = [id(n++), id(n++)];
+    return db.exec(`begin;
+      insert into public.content_blocks (id, node_id, kind, position, current_revision_id) values ('${b}', '${node}', '${kind}', 'a', '${r}');
+      insert into public.block_revisions (id, block_id, markdown, source) values ('${r}', '${b}', '보스: 👑 대왕', 'skeleton');
+      commit;`).catch(async (e: Error) => { await db.exec("rollback"); throw e; });
+  };
+  await put(ch, "game");
+  await put(unit, "game");
+  await assert.rejects(put(ch, "concept"));
+  await assert.rejects(put(sec, "game")); // 장 머리만 — 중간 노드에는 안 붙는다
+});
+
 test("포스트잇: 글이나 그림 중 하나는 있어야 저장된다 (그림만 붙인 포스트잇)", async () => {
   const sid = (await db.query<{ id: string }>(`insert into public.subjects (owner_id, name) values ('${U}', '포스트잇 그림') returning id`)).rows[0].id;
   const insert = (markdown: string, media: string[]) =>

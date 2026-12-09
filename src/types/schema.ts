@@ -171,8 +171,9 @@ export type Asset = {
  * bridge     = 단원 브릿지(펫쌤 "들어가며"). 단원 맨 앞, 🎧가 먼저 읽는다
  * postit     = 내 생각
  * speech     = v1 옛 과목용(숨긴 구어체). 새로 만들지 않고 읽기만 한다
+ * game       = 🎮 게임 글(core/workflow/game.ts). 장 노드 · 단원 노드 · 개념 블록(anchorBlockId)마다 하나. 학습 화면은 보지 않는다
  */
-export type BlockKind = 'concept' | 'supplement' | 'postit' | 'bridge' | 'speech';
+export type BlockKind = 'concept' | 'supplement' | 'postit' | 'bridge' | 'speech' | 'game';
 
 /** 펫쌤 설명의 종류: explain = 풀어 설명, emphasis = 수업에서 강조한 것 */
 /**
@@ -194,7 +195,7 @@ export type ConceptNote = { group: string; style?: undefined; lectureDate?: unde
 
 export type ContentBlock = {
   id: Id;
-  nodeId: Id; // 반드시 kind='unit'인 노드
+  nodeId: Id; // kind='unit'인 노드 (game 장 머리만 장 노드)
   kind: BlockKind;
   position: string; // 같은 unit 안의 순서
   currentRevisionId: Id;

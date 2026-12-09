@@ -5,7 +5,7 @@ import { PDFDocument } from "pdf-lib";
 import { BUCKET, getSupabase, throwDatabaseError } from "../src/config/supabase";
 import { runAs } from "../src/services/content.service";
 import type { AppUser } from "../src/types/auth.types";
-import { EMPHASIS_FILE, PET_FILES, allItems, buildLectureMerge, buildMergePlan, buildPlan, chapterNodes, noteOutline, readResult, type WfConfig, type WfHeading, type WfParsed, type WfReport } from "../../src/core/workflow";
+import { EMPHASIS_FILE, GAME_FILE, PET_FILES, allItems, buildGamePlan, buildLectureMerge, buildMergePlan, buildPlan, chapterNodes, noteOutline, readResult, type WfConfig, type WfHeading, type WfParsed, type WfReport } from "../../src/core/workflow";
 import { fromRow, fromRows, toRow } from "../../src/data/http/rows";
 import { snapshotFromRaw } from "../../src/data/http/snapshot";
 import { sessionsBetween, termRange } from "../../src/core/term";
@@ -20,6 +20,7 @@ import { lecturePrefix, parseLecture } from "../../src/features/subject/make/lec
  *   npm run workflow -- register <과목 폴더> <장>      내용은 그대로 두고 자료·수업 기록만 사이트와 같게 등록하고 반영됨으로 찍기
  *   npm run workflow -- pets <과목 폴더> <장> [--yes]       이미 반영한 장의 펫쌤 설명(브릿지·설명)만 세 쌤(펫쌤_<쌤>.md)으로 바꾸기 — 강조·필기·문제·풀이 기록은 그대로
  *   npm run workflow -- emphasis <과목 폴더> <장> [--yes]   이미 반영한 장의 수업 강조만 강조.md로 바꾸기 — 펫쌤 설명·필기·문제는 그대로
+ *   npm run workflow -- game <과목 폴더> <장> [--yes]      🎮 게임 글(Work/<장>/게임.md, tools/workflow/게임점검.py 통과)을 이미 반영한 장에 맞추기 — 같은 자리 게임 블록은 id 유지, 필기·문제·기록은 그대로
  *   npm run workflow -- lectures <과목 폴더> <장> [--yes]   🪄 수업 블록(Work/<장>/수업/<날짜>/수업_<쌤>.md, 쌤마다 · ⭐)을 사이트 🪄 반영과 같게 맞추기 (같은 블록은 id 유지)
  *   npm run workflow -- pull <과목 이름>                  Supabase에 올라간 원본(교재·강의노트·기출·기타 파일, 날짜별 전사본)을 과목/<이름>/BaseData 5칸으로 내려받기 — 이미 있는 파일은 두고
  *   npm run workflow -- no-recording <과목 폴더> <YYYY-MM-DD>  그 날짜 전 수업 중 전사본 없는 날을 달력 "녹음 없음"과 같게 표시
@@ -584,6 +585,31 @@ async function pull(name: string) {
   console.log(`${name}: ${saved}개 받음 · 이미 있어서 둔 것 ${kept}개${textOnly ? ` · 원본 파일 없이 글자만 있는 자료 ${textOnly}개` : ""} → ${base}`);
 }
 
+/** 🎮 게임 글 맞추기 — 장 머리 · 단원 · 항목마다 game 블록 하나 (core/workflow/game.ts). 사이트 🪄로 게임을 만들 때도 같은 함수를 쓴다 */
+async function game(subjectDir: string, chapter: string, yes: boolean) {
+  const dir = subjectPath(subjectDir);
+  const cfg = JSON.parse(readFileSync(join(dir, "Work", "과목.json"), "utf8")) as SubjectCfg;
+  const file = join(dir, "Work", chapter, GAME_FILE);
+  if (!existsSync(file)) throw new Error(`${file}이 없어요`);
+  const text = readFileSync(file, "utf8");
+  const user = await admin();
+  const subjectId = await ensureSubject(user, cfg, true);
+  if (!subjectId) return;
+  const snap = await snapshot(user, subjectId);
+  const rootId = await chapterRootId(subjectId, chapter, snap);
+  if (!rootId) throw new Error(`사이트에 ${chapter}가 없어요 — 먼저 apply`);
+  const now = new Date().toISOString();
+  const { plan, problems } = buildGamePlan({ text, snap, rootId, ctx: { subjectId, requestId: `game:${chapter}:${now}`, now, note: `${cfg.subject.name} ${chapter} 🎮 게임 글` } });
+  for (const p of problems) console.log(`  ✗ ${GAME_FILE}:${p.line} ${p.message}`);
+  if (!plan) { console.log(`반영하지 않아요 (오류 ${problems.length}개)`); process.exitCode = 1; return; }
+  const s = plan.stats;
+  console.log(`🎮 ${chapter}: 단원 ${s.units} · 몹 ${s.items} · 게임 OX ${s.ox} / 블록 새로 ${s.created} · 글 바뀜 ${s.changed} · 그대로 ${s.same} · 뺌 ${s.removed}`);
+  if (!yes) { console.log("진행하려면 --yes를 붙여 다시 실행하세요."); return; }
+  if (plan.blocks.length || plan.blockPointers.length || plan.removeBlockIds?.length) await runAs(user, "apply_plan", { p: planRow(plan) });
+  console.log("게임 글을 맞췄어요 (필기·문제·풀이 기록은 그대로)");
+  log(cfg.subject.name, { step: "game", chapter, ok: true, jobId: plan.job.id, ...s });
+}
+
 async function main() {
   const [cmd, subjectDir, chapter, ...rest] = process.argv.slice(2);
   if (cmd === "pull" && subjectDir) return pull(subjectDir);
@@ -591,10 +617,11 @@ async function main() {
   const yes = rest.includes("--yes");
   const words = rest.filter((w) => w !== "--yes");
   const note = words[0] === "--note" ? words.slice(1).join(" ") : "";
-  if (!cmd || !subjectDir || !chapter || !["check", "apply", "register", "pets", "emphasis", "lectures"].includes(cmd))
-    throw new Error("사용법: npm run workflow -- check|apply|register|pets|emphasis|lectures <과목 폴더> <장> [--note \"고친 점\"] [--yes] · pull <과목 이름>");
+  if (!cmd || !subjectDir || !chapter || !["check", "apply", "register", "pets", "emphasis", "lectures", "game"].includes(cmd))
+    throw new Error("사용법: npm run workflow -- check|apply|register|pets|emphasis|lectures|game <과목 폴더> <장> [--note \"고친 점\"] [--yes] · pull <과목 이름>");
   if (cmd === "pets" || cmd === "emphasis") return replaceNotes(subjectDir, chapter, yes, cmd);
   if (cmd === "lectures") return lectures(subjectDir, chapter, yes);
+  if (cmd === "game") return game(subjectDir, chapter, yes);
   if (cmd === "apply") return apply(subjectDir, chapter, note, yes);
   if (cmd === "register") return register(subjectDir, chapter);
   const t0 = Date.now();

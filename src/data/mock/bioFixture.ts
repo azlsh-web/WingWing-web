@@ -1,6 +1,6 @@
 /** 검사 · 로컬 확인용: 과목 폴더의 Work 원고를 사이트 데이터 모양으로. `npx vite --mode bio`와 테스트에서만 읽는다 */
 import { buildTree, quizHash } from '../../core';
-import { PET_FILES, buildPlan, parseQuizzes, parseSkeleton, readResult, type WfHeading } from '../../core/workflow';
+import { GAME_FILE, PET_FILES, buildGamePlan, buildPlan, parseQuizzes, parseSkeleton, readResult, type WfHeading } from '../../core/workflow';
 import { PET_VOICES, type BlockRevision, type ContentBlock, type Quiz, type TreeNodeRow } from '../../types/schema';
 
 const skeletons = import.meta.glob<string>('/과목/생명과학/Work/*장/뼈대.md', { query: '?raw', import: 'default', eager: true });
@@ -68,7 +68,15 @@ export function bioNewSubject(subjectId: string) {
     out.blocks.push(...plan.blocks);
     out.revisions.push(...plan.revisions.map((rev) => ({ ...rev, sources: undefined })));
     out.quizzes.push(...plan.quizzes);
+    const rootId = plan.nodes.find((x) => x.parentId === null)?.id;
     after = plan.nodes.find((x) => x.parentId === null)?.position ?? after;
+    // 🎮 게임 글이 있으면 사이트 반영과 같은 함수로 얹는다 (자리를 못 찾으면 게임 글 없이)
+    const game = newFiles[dir + GAME_FILE];
+    if (game && rootId) {
+      const revisions = Object.fromEntries(plan.revisions.map((r) => [r.blockId, r]));
+      const g = buildGamePlan({ text: game, snap: { nodes: plan.nodes, blocks: plan.blocks, revisions }, rootId, ctx: { subjectId, requestId: `bio-new-game-${ch}`, now: '2026-12-09T00:00:00.000Z', newId } });
+      if (g.plan) { out.blocks.push(...g.plan.blocks); out.revisions.push(...g.plan.revisions); }
+    }
   }
   return out;
 }

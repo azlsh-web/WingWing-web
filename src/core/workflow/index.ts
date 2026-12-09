@@ -4,6 +4,7 @@ export * from './check';
 export * from './plan';
 export * from './merge';
 export * from './mine';
+export * from './game';
 
 import { checkResult, type WfConfig, type WfParsed, type WfReport } from './check';
 import { EMPHASIS_FILE, PET_FILES, parseQuizzes, parseSkeleton, parseSupplements } from './format';
