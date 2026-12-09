@@ -18,10 +18,22 @@ const made = { ...files, '문제.md': quizzes };
 const wbOf = (): Workbench => ({ processed: { ...emptyProcessed(), chapters: Object.fromEntries(['7장', '8장', '9장'].map((c) => [c, { key: c, title: c, ranges: {}, make: true, lectures: [] }])) }, results: { '7장': made, '8장': made }, applied: {}, runs: [], learning: { ...defaultLearningPlan(), chapters: ['9장'], feedback: '정상 입력과 정상 출력의 의미만 설명한다.' } });
 
 describe('범위·피드백·결과가 이어지는 생성', () => {
+  it('선택한 장의 그림 파일, 원래 책 쪽과 캡션만 있는 자료를 구분한다', () => {
+    const wb = wbOf();
+    wb.processed.materials.book = { materialId: 'book', short: '교재', pageOffset: 8 };
+    const figure = { key: 'bird', chapter: '9장', material: '교재', pdfPage: 148, caption: '대륙별 분포' };
+    wb.processed.figures = [figure, { ...figure, key: 'missing' }, { ...figure, key: 'excluded', chapter: '8장' }];
+    const task = nextTask({ wb, materials: [], lectures: [], only: ['9장'] });
+    if (task?.kind !== '만들기') throw new Error('생성 작업이 필요해요.');
+    const zip = buildMakeZip({ subject: '생명과학', run: 1, task, wb, materials: [], lectureTexts: {}, figurePaths: new Map([['bird', '9장/그림/1.jpg']]) });
+    expect(zip['9장/그림목록.md']).toContain('교재 140쪽 · 9장/그림/1.jpg');
+    expect(zip['9장/그림목록.md']).toContain('설명문만 제공 — 대륙별 분포');
+    expect(zip['8장/그림목록.md']).toBeUndefined();
+  });
   it('7·8장이 있어도 9장만 생성하고 다른 장·새 수업을 끼워 넣지 않는다', () => {
     const wb = wbOf();
     const task = nextTask({ wb, materials: [], lectures: ['2026-11-22'], only: ['9장'] });
-    expect(task).toMatchObject({ kind: '만들기', chapters: ['9장'], lectures: [], made: [], ai: 'ChatGPT' });
+    expect(task).toMatchObject({ kind: '만들기', chapters: ['9장'], lectures: [], ai: 'ChatGPT' });
     if (task?.kind !== '만들기') throw new Error('생성 작업이 필요해요.');
     const zip = buildMakeZip({ subject: '생명과학', run: 1, task, wb, materials: [], lectureTexts: {} });
     expect(Object.keys(zip).some((f) => /^(7장|8장|수업)\//.test(f))).toBe(false);
@@ -34,7 +46,7 @@ describe('범위·피드백·결과가 이어지는 생성', () => {
   });
   it('선택하지 않은 장·종류의 결과를 거부하고 작업 번호와 과목도 확인한다', () => {
     const wb = wbOf();
-    const input = { run: 1, subject: '생명과학', chapters: ['9장'], lectures: [], processed: wb.processed, madeConcepts: {}, parts: { '9장': ['문제' as const] }, existing: { '9장': made } };
+    const input = { run: 1, subject: '생명과학', chapters: ['9장'], lectures: [], processed: wb.processed, parts: { '9장': ['문제' as const] }, existing: { '9장': made } };
     const job = JSON.stringify({ 작업: '만들기', 번호: 1, 과목: '생명과학' });
     expect(checkMake({ ...input, texts: { '작업.json': job, '7장/개념.md': skeleton } }).rejected).toContain('범위 밖');
     expect(checkMake({ ...input, texts: { '작업.json': job, '9장/개념.md': skeleton } }).rejected).toContain('범위 밖');
@@ -59,12 +71,12 @@ describe('범위·피드백·결과가 이어지는 생성', () => {
   });
   it('기본 뼈대부터 나누어 고칠 때 아직 요청하지 않은 설명·문제 때문에 막지 않는다', () => {
     const wb = wbOf();
-    const result = checkMake({ run: 1, chapters: ['9장'], lectures: [], processed: wb.processed, madeConcepts: {}, parts: { '9장': ['개념'] }, texts: { '작업.json': JSON.stringify({ 작업: '만들기', 번호: 1 }), '9장/개념.md': skeleton } });
+    const result = checkMake({ run: 1, chapters: ['9장'], lectures: [], processed: wb.processed, parts: { '9장': ['개념'] }, texts: { '작업.json': JSON.stringify({ 작업: '만들기', 번호: 1 }), '9장/개념.md': skeleton } });
     expect(result.chapters[0]?.missing).toEqual([]);
     expect(result.chapters[0]?.report?.errors).toEqual([]);
   });
   it('목록 속 시험 제외에도 근거를 요구하고 코드 예시는 검사에서 제외한다', () => {
-    const check = (body: string) => checkMake({ run: 1, chapters: ['9장'], lectures: [], processed: wbOf().processed, madeConcepts: {}, parts: { '9장': ['개념'] }, texts: { '작업.json': JSON.stringify({ 작업: '만들기', 번호: 1 }), '9장/개념.md': skeleton + body } });
+    const check = (body: string) => checkMake({ run: 1, chapters: ['9장'], lectures: [], processed: wbOf().processed, parts: { '9장': ['개념'] }, texts: { '작업.json': JSON.stringify({ 작업: '만들기', 번호: 1 }), '9장/개념.md': skeleton + body } });
     expect(check('- **[시험 제외]** 배열').chapters[0]?.report?.errors.some((e) => e.message.includes('근거'))).toBe(true);
     expect(check('```text\n- **[시험 제외]** 표시 예시\n```').chapters[0]?.report?.errors).toEqual([]);
   });
@@ -86,7 +98,7 @@ it('기존 사이트 내용을 복구하고, 개선 반영 후에도 항목·메
   expect(Object.keys(wb.applied['9장']!.keys!).length).toBe(1);
   const existing = wb.results['9장']!;
   const texts = { '작업.json': JSON.stringify({ 작업: '만들기', 번호: 2 }), ...Object.fromEntries(['딱쌤', '다정쌤', '야야쌤'].map((s) => [`9장/설명_${s}.md`, `${existing[`설명_${s}.md`]}\n${s}만의 새 보충.`])) };
-  const check = checkMake({ run: 2, chapters: ['9장'], lectures: [], processed: wb.processed, madeConcepts: {}, parts: { '9장': ['설명'] }, existing: wb.results, texts });
+  const check = checkMake({ run: 2, chapters: ['9장'], lectures: [], processed: wb.processed, parts: { '9장': ['설명'] }, existing: wb.results, texts });
   expect(check.chapters[0]?.report?.errors).toEqual([]);
   const after = await applyMake(port, subject.id, wb, check, [], []);
   const end = await port.getSnapshot(subject.id);
@@ -96,7 +108,7 @@ it('기존 사이트 내용을 복구하고, 개선 반영 후에도 항목·메
   expect((await port.listNotes(subject.id)).some((n) => n.id === note.id)).toBe(true);
   expect(after.wb.learning!.pending).toEqual({});
   const changedQuizzes = after.wb.results['9장']!['문제.md']!.replace(/기준은/g, '새 기준은');
-  const quizCheck = checkMake({ run: 3, chapters: ['9장'], lectures: [], processed: after.wb.processed, madeConcepts: {}, parts: { '9장': ['문제'] }, existing: after.wb.results, texts: { '작업.json': JSON.stringify({ 작업: '만들기', 번호: 3 }), '9장/문제.md': changedQuizzes } });
+  const quizCheck = checkMake({ run: 3, chapters: ['9장'], lectures: [], processed: after.wb.processed, parts: { '9장': ['문제'] }, existing: after.wb.results, texts: { '작업.json': JSON.stringify({ 작업: '만들기', 번호: 3 }), '9장/문제.md': changedQuizzes } });
   expect(quizCheck.chapters[0]?.report?.errors).toEqual([]);
   await applyMake(port, subject.id, after.wb, quizCheck, [], []);
   const final = await port.getSnapshot(subject.id);
@@ -114,7 +126,7 @@ it('번호 없는 새 프로젝트 장을 기존 목차 뒤에 추가한다', as
   await port.applyPlan(initial);
   const wb: Workbench = { processed: { ...emptyProcessed(), chapters: { 프로젝트: { key: '프로젝트', title: '프로젝트 안내', make: true, ranges: {}, lectures: [] } } }, applied: {}, results: {}, runs: [] };
   const texts = { '작업.json': JSON.stringify({ 작업: '만들기', 번호: 1 }), ...Object.fromEntries(Object.entries(made).map(([name, text]) => [`프로젝트/${name}`, name === '개념.md' ? text.replace('9장 유전', '프로젝트 안내') : text])) };
-  const check = checkMake({ run: 1, chapters: ['프로젝트'], lectures: [], processed: wb.processed, madeConcepts: {}, texts });
+  const check = checkMake({ run: 1, chapters: ['프로젝트'], lectures: [], processed: wb.processed, texts });
   expect(check.chapters[0]?.report?.errors).toEqual([]);
   await applyMake(port, subject.id, wb, check, [material], []);
   const roots = (await port.getSnapshot(subject.id)).nodes.filter((n) => !n.parentId).sort((a, b) => a.position.localeCompare(b.position));

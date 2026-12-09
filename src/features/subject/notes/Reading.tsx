@@ -5,12 +5,12 @@
 import { Fragment, memo, useEffect, useRef, useState, type ReactNode } from 'react';
 import { History, Pencil, Play } from 'lucide-react';
 import { DEFAULT_VOICE, isPetVoice, type BlockRevision, type ContentBlock, type Id, type MasteryStat, type PetVoice, type SubjectSnapshot, type TreeNode } from '../../../types/schema';
-import { isItemized, pageLabel, type Piece } from '../../../core';
-import { BlankContext, Markdown } from '../../../ui';
+import { isItemized, type Piece } from '../../../core';
+import { BlankContext } from '../../../ui';
 
-import { unitExclusion, type Unit } from './content';
+import { supplementLabel, unitExclusion, type Unit } from './content';
 import { UnitEdit, UnitHistory, UnitTitle } from './Edit';
-import { MediaList, useAddImageToBlock } from '../images';
+import { useAddImageToBlock } from '../images';
 import { PenTool } from './PenTool';
 import { NoteAnchors } from './NoteAnchors';
 import { NoteBoard } from './NoteBoard';
@@ -21,22 +21,14 @@ import { computeScrollTop, pickActiveUnit } from './readingScroll';
 import { UnitFlow } from './UnitFlow';
 import { useSubjectView } from './view';
 import { PetFace } from './Pet';
-import { LearningContent } from './LearningContent';
+import { WorkedExample } from './WorkedExample';
+import { ReadingPiece } from './ReadingPiece';
 
 /** 설명 옆 얼굴: 그 설명을 쓴 쌤. 목소리 없는 설명(🪄 AI·수업 강조)은 고른 쌤 얼굴로 */
 function useFaceOf(): (b?: ContentBlock) => PetVoice {
   const picked = useSubjectView().voice ?? DEFAULT_VOICE;
   return (b) => (isPetVoice(b?.note?.voice) ? b.note.voice : picked);
 }
-import { PageViewer, type PageTarget } from './PageViewer';
-
-/** mediaKeys로 위에 먼저 보여 준 그림은 본문에서 한 번 더 그리지 않는다 */
-function stripShown(markdown: string, keys: string[]) {
-  if (!keys.length) return markdown;
-  return markdown.replace(/!\[[^\]]*\]\(fig:([A-Za-z0-9_-]+)\)/g, (m, key: string) => (keys.includes(key) ? '' : m));
-}
-
-
 export type ScrollCommand = {
   /** 단원·장·절로 이동할 때의 대상 노드 id (null이면 맨 위로) */
   unitId?: Id | null;
@@ -251,6 +243,7 @@ const UnitView = memo(function UnitView({ unit, snap, urls, stat, active, onActi
 }) {
   const faceOf = useFaceOf();
   const { node, bridge, concept } = unit;
+  const { showSources, revised } = useSubjectView();
   const onActive = () => onActiveUnit(node.id);
   const subjectId = snap.subject.id;
   const bridgeEl = notesMounted && bridge && (
@@ -258,7 +251,7 @@ const UnitView = memo(function UnitView({ unit, snap, urls, stat, active, onActi
           onListen={onListen && bridge.markdown.trim() ? () => onListen(bridge.blockId) : undefined}>
           <div className="read-bridge" data-bridge={node.id} data-pen-box="">
             <PetFace voice={faceOf(unit.blocks.bridge?.block)} size={32} />
-            {bridge.markdown.trim() ? <div data-mark-block={bridge.blockId}><Markdown markdown={stripShown(bridge.markdown, bridge.mediaKeys)} resolveAsset={(k) => urls.get(k)} /></div> : <p className="muted ed-empty">설명이 비어 있어요. 오른쪽 ✏️로 적을 수 있어요.</p>}
+            {bridge.markdown.trim() ? <div><ReadingPiece bridge rev={bridge} assets={snap.assets} materials={snap.materials} urls={urls} showSources={revised && showSources} /></div> : <p className="muted ed-empty">설명이 비어 있어요. 오른쪽 ✏️로 적을 수 있어요.</p>}
           </div>
         </BlockFrame>
   );
@@ -285,6 +278,7 @@ function ConceptBox({ node, concept, snap, urls, onActive }: {
   onActive: () => void;
 }) {
   const subjectId = snap.subject.id;
+  const { showSources, revised } = useSubjectView();
   const add = useAddImageToBlock(subjectId, concept);
   return (
     <article className={`read-box ${add.over ? 'drop-over' : ''}`} data-unit={node.id} tabIndex={-1} onClick={onActive} {...add.handlers}>
@@ -293,33 +287,12 @@ function ConceptBox({ node, concept, snap, urls, onActive }: {
       </header>
       {concept ? (
         <>
-          <MediaList keys={concept.mediaKeys} assets={snap.assets} urls={urls} />
-          <div data-mark-block={concept.blockId}><LearningContent markdown={stripShown(concept.markdown, concept.mediaKeys)} resolveAsset={(k) => urls.get(k)} /></div>
+          <ReadingPiece rev={concept} assets={snap.assets} materials={snap.materials} urls={urls} concept showSources={revised && showSources} />
+          {revised && snap.subject.name.trim() === '생명과학' && <WorkedExample rev={concept} materials={snap.materials} />}
           {add.busy && <p className="read-paste-hint" role="status">그림 올리는 중…</p>}
         </>
       ) : <p className="muted">아직 내용이 없어요.</p>}
     </article>
-  );
-}
-
-/** 출처 쪽: 항목 끝에 작게 붙는다(⚙️에서 켤 때만). 누르면 그 쪽만 사이트 안 창에 그린다(PageViewer) */
-function Sources({ rev, snap }: { rev: BlockRevision; snap: SubjectSnapshot }) {
-  const { showSources } = useSubjectView();
-  const [open, setOpen] = useState<PageTarget | null>(null);
-  if (!showSources || !rev.sources?.length) return null;
-  return (
-    <p className="read-src">
-      {rev.sources.map((s, i) => {
-        const m = snap.materials.find((x) => x.id === s.materialId);
-        return (
-          <button key={i} onClick={(e) => { e.stopPropagation(); if (m) setOpen({ material: m, from: s.from, through: s.through }); }} disabled={!m?.storagePath}
-            title={m?.storagePath ? '이 쪽 보기' : '원본 파일이 없어요'}>
-            {m ? m.name.replace(/\.[a-z0-9]+$/i, '') : '자료'} {pageLabel(s.from, s.through)}
-          </button>
-        );
-      })}
-      {open && <PageViewer target={open} onClose={() => setOpen(null)} />}
-    </p>
   );
 }
 
@@ -328,6 +301,7 @@ function Supplement({ node, piece, snap, urls, onActive, onListen }: {
   node: TreeNode; piece: Piece; snap: SubjectSnapshot; urls: Map<string, string>; onActive: () => void; onListen?: ((blockId: Id) => void) | null;
 }) {
   const { rev, block } = piece;
+  const { showSources, revised } = useSubjectView();
   const faceOf = useFaceOf();
   const emph = block.note?.style === 'emphasis';
   const lecture = block.note?.style === 'lecture' ? block.note : null;
@@ -338,13 +312,13 @@ function Supplement({ node, piece, snap, urls, onActive, onListen }: {
         // 🪄 v3 수업 블록: 바로 위 기본 설명과 같은 쌤이라 얼굴은 다시 그리지 않고, 날짜와 ⭐(시험·중요라고 하신 것)만
         <div className={`read-supp lecture ${lecture.star ? 'star' : ''}`}>
           <p className="read-lec-head">{mmdd(lecture.lectureDate)} 수업{lecture.star && <span role="img" aria-label="시험·중요"> ⭐</span>}</p>
-          <div data-mark-block={block.id}><Markdown markdown={rev.markdown} resolveAsset={(k) => urls.get(k)} /></div>
+          <div><ReadingPiece rev={rev} assets={snap.assets} materials={snap.materials} urls={urls} showSources={revised && showSources} /></div>
         </div>
       ) : (
       <div className={`read-supp ${emph ? 'emph' : ''}`}>
         <PetFace voice={faceOf(block)} size={32} />
         {emph && <span className="read-supp-tag" aria-label="수업 강조">⭐</span>}
-        <div data-mark-block={block.id}><Markdown markdown={rev.markdown} resolveAsset={(k) => urls.get(k)} /></div>
+        <div>{revised && <p className="read-lec-head">{supplementLabel(block)}</p>}<ReadingPiece rev={rev} assets={snap.assets} materials={snap.materials} urls={urls} showSources={revised && showSources} /></div>
       </div>
       )}
     </BlockFrame>
@@ -359,6 +333,7 @@ function ItemsBox({ unit, snap, urls, onActive, onListen, notesMounted }: {
   unit: Unit; snap: SubjectSnapshot; urls: Map<string, string>; stat?: MasteryStat; onActive: () => void; onListen?: ((blockId: Id) => void) | null; notesMounted: boolean;
 }) {
   const { node, blocks } = unit;
+  const { showSources, revised } = useSubjectView();
   const subjectId = snap.subject.id;
   const add = useAddImageToBlock(subjectId, unit.concept);
   return (
@@ -372,9 +347,8 @@ function ItemsBox({ unit, snap, urls, onActive, onListen, notesMounted }: {
           {item.block.note?.group && <p className="read-topic">{item.block.note.group}</p>}
           <BlockFrame node={node} rev={item.rev} part="item" subjectId={subjectId} urls={urls} onActive={onActive} withTitle={i === 0}>
             <div className="read-item">
-              <MediaList keys={item.rev.mediaKeys} assets={snap.assets} urls={urls} />
-              <div data-mark-block={item.block.id}><LearningContent markdown={stripShown(item.rev.markdown, item.rev.mediaKeys)} resolveAsset={(k) => urls.get(k)} /></div>
-              <Sources rev={item.rev} snap={snap} />
+              <ReadingPiece rev={item.rev} assets={snap.assets} materials={snap.materials} urls={urls} concept showSources={showSources} />
+              {revised && snap.subject.name.trim() === '생명과학' && <WorkedExample rev={item.rev} materials={snap.materials} />}
             </div>
           </BlockFrame>
           {notesMounted && item.supplements.map((p) => <Supplement key={p.block.id} node={node} piece={p} snap={snap} urls={urls} onActive={onActive} onListen={onListen} />)}

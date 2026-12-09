@@ -8,7 +8,7 @@ import type { Id, Material } from '../../../types/schema';
 import { isPdf, isScanned } from './process';
 import { needsAi } from './siteread';
 import { byChapter, type PageRange, type Processed, type Workbench } from './workbench';
-import { neededParts, selectedChapters, type MakePart } from './generation';
+import { MAKE_PARTS, neededParts, selectedChapters, type MakePart } from './generation';
 
 export type AiName = 'ChatGPT' | 'Gemini';
 export const AI_URL: Record<AiName, string> = { ChatGPT: 'https://chatgpt.com/', Gemini: 'https://gemini.google.com/' };
@@ -29,10 +29,8 @@ export type Task =
       ai: AiName;
       /** 개념 박스부터 새로 만들 장 */
       chapters: string[];
-      /** 결과를 아직 받지 않은 전사본 날짜 */
+      /** 이번에 읽힐 새 전사본 날짜 — 그 수업이 다룬 장의 세 쌤 설명을 다시 만든다 */
       lectures: string[];
-      /** 수업 블록을 붙일 후보 중 이미 만든 장 */
-      made: string[];
       parts?: Record<string, MakePart[]>;
       feedback?: string;
       files: string[];
@@ -75,6 +73,9 @@ const DIR: Record<Material['kind'], string> = { textbook: '교재', slides: '노
 export const materialDir = (p: Processed, m: Material) => `${DIR[m.kind]}/${p.materials[m.id]?.short ?? m.id}`;
 
 /** 개념 박스가 있는 장 (v2 결과 이름 뼈대.md도 같은 것) */
+/** 전사본이 그 장을 다뤘나 — 가공에서 장에 수업 날짜를 못 붙였으면 모든 수업이 후보 */
+export const lectureCovers = (p: Processed, c: string, d: string) => !p.chapters[c]?.lectures.length || p.chapters[c]!.lectures.includes(d);
+
 export const hasConcepts = (wb: Workbench, c: string) => !!(wb.results[c]?.['개념.md'] ?? wb.results[c]?.['뼈대.md']);
 
 /** PDF 중 아직 가공 안 된 쪽 */
@@ -176,31 +177,29 @@ export function nextTask(input: TodoInput): Task | null {
     return { kind: '가공', ai: 'ChatGPT', asks, files };
   }
 
-  // 2. 만들기 — 개념 박스가 없는 장 + 새 전사본
+  // 2. 만들기 — 개념 박스가 없는 장 + 새 전사본이 다룬 장
   const chapters = selectedChapters(wb).sort(byChapter);
   const fresh = chapters.filter((c) => (!only || only.includes(c)) && neededParts(wb, c).length > 0);
-  const parts = Object.fromEntries(fresh.map((c) => [c, neededParts(wb, c)]));
   const seen = new Set(p.lecturesSeen ?? []);
-  const newLectures = [...new Set(lectures)].filter((d) => !seen.has(d) && !chapters.every((c) => p.lectureScopes?.[d]?.includes(c)) && chapters.some((c) => !p.chapters[c]!.lectures.length || p.chapters[c]!.lectures.includes(d))).sort();
-  // 수업 블록은 붙일 개념이 있어야 한다 — 장이 하나도 없으면 전사본은 기다린다
-  const withLectures = !only && newLectures.length > 0 && chapters.length > 0;
-  if (!fresh.length && !withLectures) return null;
-  const made = withLectures ? chapters.filter((c) => hasConcepts(wb, c) && !fresh.includes(c)) : [];
+  // 장마다 아직 설명에 녹이지 않은 전사본 (장을 고른 다시 만들기에서는 다음 zip으로 미룬다)
+  const unread = (c: string) => (only ? [] : [...new Set(lectures)].filter((d) => !seen.has(d) && lectureCovers(p, c, d) && !p.lectureScopes?.[d]?.includes(c)));
+  // 새 전사본은 따로 "수업 블록"을 만들지 않는다 — 그 수업이 다룬, 이미 만든 장의 세 쌤 설명을 전사본을 뼈대로 다시 쓴다 (2026-12-09)
+  const redo = chapters.filter((c) => !fresh.includes(c) && hasConcepts(wb, c) && unread(c).length > 0);
+  const todo = [...fresh, ...redo].sort(byChapter);
+  if (!todo.length) return null;
+  const parts = Object.fromEntries(todo.map((c): [string, MakePart[]] => {
+    const need = neededParts(wb, c);
+    return [c, MAKE_PARTS.filter((x) => need.includes(x) || (x === '설명' && unread(c).length > 0))];
+  }));
+  const newLectures = [...new Set(todo.flatMap(unread))].sort();
 
-  const files = ['README.md', '작업.json'];
-  if (fresh.length) files.push('지시서/개념.md', '지시서/설명.md');
-  files.push('지시서/문제.md');
-  if (withLectures) files.push('지시서/수업.md');
-  for (const c of fresh) {
+  const files = ['README.md', '작업.json', '지시서/개념.md', '지시서/설명.md', '지시서/문제.md'];
+  for (const c of todo) {
     files.push(`${c}/README.md`, `${c}/자료.md`);
     if (p.figures.some((f) => f.chapter === c)) files.push(`${c}/그림목록.md`);
     if (p.exercises[c]) files.push(`${c}/기출.md`);
   }
-  if (withLectures) {
-    files.push('수업/README.md', ...newLectures.map((d) => `수업/전사본_${d}.txt`));
-    for (const c of made) files.push(`수업/${c}/개념.md`);
-  }
   const pagePdf = pagePdfOf(p, materials, fresh);
   for (const c of fresh) if (pagePdf.some((x) => x.chapter === c)) files.push(`${c}/그림목록.md`);
-  return { kind: '만들기', ai: input.makeAi ?? 'ChatGPT', chapters: fresh, lectures: withLectures ? newLectures : [], made, parts, feedback: wb.learning?.feedback ?? '', files: [...new Set(files)], ...(pagePdf.length ? { pagePdf } : {}) };
+  return { kind: '만들기', ai: input.makeAi ?? 'ChatGPT', chapters: todo, lectures: newLectures, parts, feedback: wb.learning?.feedback ?? '', files: [...new Set(files)], ...(pagePdf.length ? { pagePdf } : {}) };
 }

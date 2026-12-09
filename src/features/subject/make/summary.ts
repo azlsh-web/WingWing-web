@@ -30,13 +30,12 @@ export function sendList(task: Task, materials: Material[], p: Processed, lectur
   }
   const lines: Line[] = task.chapters.map((c) => {
     const figs = p.figures.filter((f) => f.chapter === c).length;
-    return { what: `${c} ${p.chapters[c]?.title ?? ''} — ${(task.parts?.[c] ?? ['개념', '설명', '문제']).join('·')}`, detail: `${chapterSpan(p, c)}${figs ? ` · 그림 ${figs}개(내용 글로)` : ''}` };
+    return { what: `${c} ${p.chapters[c]?.title ?? ''} — ${(task.parts?.[c] ?? ['개념', '설명', '문제']).join('·')}`, detail: `${chapterSpan(p, c)}${figs ? ` · 그림 ${figs}개 · 그림목록과 확보된 원본` : ''}` };
   });
   for (const d of task.lectures) {
     const t = lectures.find((l) => l.date === d)?.transcriptText ?? '';
-    lines.push({ what: `${mmdd(d)} 수업 전사본 — 수업 블록`, detail: `${t.length.toLocaleString()}자` });
+    lines.push({ what: `${mmdd(d)} 수업 전사본 — 다룬 장의 설명에 녹이기`, detail: `${t.length.toLocaleString()}자` });
   }
-  if (task.made.length) lines.push({ what: '이미 만든 장의 개념 박스 — 수업 블록 붙일 자리', detail: task.made.join('·') });
   return { lines, total: `파일 ${task.files.length}개 · 지시서 ${makeGuideVersions()}` };
 }
 
@@ -73,11 +72,5 @@ export function makePreview(check: MakeCheck, p: Processed): MakeRow[] {
     const s = r.report?.stats;
     return { what: `${r.chapter} ${p.chapters[r.chapter]?.title ?? ''}`, ok: !errors.length, detail: s ? `단원 ${s.units} · 개념 ${s.items} · 설명 쌤마다 ${Math.round(s.supplements / SAMS.length)} · 문제 ${s.quizzes}` : '', errors, warnings: r.report?.warnings.length ?? 0 };
   });
-  for (const l of check.lectures) {
-    const per = Math.round(l.blocks.length / SAMS.length);
-    const stars = Math.round(l.blocks.filter((b) => b.star).length / SAMS.length);
-    const where = [...new Set(l.blocks.map((b) => b.chapter))].sort(byChapter).join('·');
-    rows.push({ what: `${mmdd(l.date)} 수업`, ok: !l.errors.length, detail: `개념 ${per}곳${stars ? ` · ⭐ ${stars}` : ''}${where ? ` · ${where}` : ''}`, errors: l.errors, warnings: 0 });
-  }
   return rows;
 }

@@ -59,7 +59,7 @@ function Items({ items, resolve, step, onStep }: { items?: FocusItem[]; resolve:
   );
 }
 
-function Table({ corner, head, rows, caption, kind, resolve }: { corner?: string; head: string[]; rows: FocusRow[]; caption?: string; kind: 'matrix' | 'compare'; resolve: Resolve }) {
+export function FocusTable({ corner, head, rows, caption, kind, resolve }: { corner?: string; head: string[]; rows: FocusRow[]; caption?: string; kind: 'matrix' | 'compare'; resolve: Resolve }) {
   const labeled = rows.some((r) => r.label);
   return (
     <div className="fm-table-wrap">
@@ -79,8 +79,8 @@ function Table({ corner, head, rows, caption, kind, resolve }: { corner?: string
 
 function Body({ node, resolve, step, onStep }: { node: FocusNode; resolve: Resolve } & StepProps) {
   switch (node.layout) {
-    case 'matrix': return <><Table kind="matrix" corner={node.corner} head={node.cols} rows={node.rows} caption={node.caption} resolve={resolve} /><Items items={node.items} resolve={resolve} step={step} onStep={onStep} /></>;
-    case 'compare': return <><Table kind="compare" corner={node.corner} head={node.targets} rows={node.rows} caption={node.caption} resolve={resolve} /><Items items={node.items} resolve={resolve} step={step} onStep={onStep} /></>;
+    case 'matrix': return <><FocusTable kind="matrix" corner={node.corner} head={node.cols} rows={node.rows} caption={node.caption} resolve={resolve} /><Items items={node.items} resolve={resolve} step={step} onStep={onStep} /></>;
+    case 'compare': return <><FocusTable kind="compare" corner={node.corner} head={node.targets} rows={node.rows} caption={node.caption} resolve={resolve} /><Items items={node.items} resolve={resolve} step={step} onStep={onStep} /></>;
     case 'flow-svg': return <>
       {node.flows.map((steps, f) => (
         <ol key={f} className="fm-flow">

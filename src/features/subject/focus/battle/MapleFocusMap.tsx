@@ -32,7 +32,9 @@ import {
   TriangleAlert,
   X,
 } from 'lucide-react';
-import type { Quiz } from '../../../../types/schema';
+import { useSubjectView } from '../../notes/view';
+import { BoardReading } from './BoardReading';
+import type { Asset, Material, Quiz } from '../../../../types/schema';
 import { FocusText } from '../blank';
 import { stepCount } from '../build';
 import { FocusCard } from '../FocusCard';
@@ -127,6 +129,8 @@ interface MapleFocusMapProps {
   chapterTitle: string;
   units: UnitInput[];
   urls: Map<string, string>;
+  materials?: Material[];
+  assets?: Asset[];
   quizMap: Map<string, Quiz[]>;
   progress: BattleProgress;
   chapters?: ChapterSwitchItem[];
@@ -275,6 +279,8 @@ function MapleFocusMapInner({
   chapterTitle,
   units,
   urls,
+  materials,
+  assets,
   quizMap,
   progress,
   chapters,
@@ -285,6 +291,7 @@ function MapleFocusMapInner({
   onClose,
   onReady,
 }: MapleFocusMapProps) {
+  const { revised } = useSubjectView();
   const world = useMemo(
     () => buildTopDownWorld(chapterNumber, chapterTitle, units),
     [chapterNumber, chapterTitle, units],
@@ -485,7 +492,7 @@ function MapleFocusMapInner({
 
   // 비주얼 노벨 개념 공간에서 스텝 이동 시 현재 [data-step]으로 자동 스크롤
   useEffect(() => {
-    if (!conceptNodeKey || conceptStepIdx < 0) return;
+    if (revised || !conceptNodeKey || conceptStepIdx < 0) return;
     const frame = requestAnimationFrame(() => {
       const box = conceptScrollRef.current;
       if (!box) return;
@@ -501,7 +508,7 @@ function MapleFocusMapInner({
       box.scrollTo({ top: Math.max(0, desiredTop), behavior: 'smooth' });
     });
     return () => cancelAnimationFrame(frame);
-  }, [conceptNodeKey, conceptStepIdx]);
+  }, [revised, conceptNodeKey, conceptStepIdx]);
 
   // 씬 전환 (원형 아이리스 와이프: 플레이어 위치에서 동그랗게 닫힘 → 씬 교체 → 동그랗게 열림)
   const { phase: irisPhase, origin: irisOrigin, isClosedOrClosing, runTransition } = useIrisTransition();
@@ -1255,7 +1262,9 @@ function MapleFocusMapInner({
     if (scene.kind === 'concept') {
       const onConceptKey = (e: KeyboardEvent) => {
         if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || isClosedOrClosing) return;
+        if (document.querySelector('dialog[open]')) return;
         if (e.key === 'Escape') { e.preventDefault(); exitToMap(); return; }
+        if (revised) return;
         if (e.target instanceof Element) {
           if (e.target.closest('.mm-concept-head button, .learn-node button, .learn-node summary')) return;
           if ((isSpaceKey(e) || e.key === 'Enter') && e.target.closest('.mm-vn-dot-btn, .fb-ghost-btn, .fm-item-no, .fm-trap-no')) return;
@@ -1324,7 +1333,7 @@ function MapleFocusMapInner({
 
       if (e.target instanceof Element) {
         if (e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
-        if (e.target.closest('.mm-hud button, .mm-zoom-controls button') && (isSpaceKey(e) || e.key === 'Enter')) return;
+        if (e.target.closest('button') && (isSpaceKey(e) || e.key === 'Enter')) return;
       }
 
       if (e.key === '+' || e.key === '=' || e.code === 'NumpadAdd') {
@@ -1394,6 +1403,7 @@ function MapleFocusMapInner({
     enterFinalBattle,
     exitToMap,
     setConceptStep,
+    revised,
     finishStudy,
     triggerInteraction,
     stepZoom,
@@ -1683,6 +1693,7 @@ function MapleFocusMapInner({
       })()
     : null;
 
+  const boardHeading = `${chapterNumber}장 · 개념 게시판`;
   const interactPromptLabel = nearbyTarget
     ? nearbyTarget.kind === 'sign'
       ? '개념 보기'
@@ -2264,7 +2275,7 @@ function MapleFocusMapInner({
               </button>
 
               <div className="mm-concept-title-wrap">
-                <h2>{activeConcept.cleanTitle}</h2>
+                <h2>{revised ? boardHeading : activeConcept.cleanTitle}</h2>
                 {(activeConcept.isCleared || activeConcept.isStudied) && (
                   <span className={`mm-concept-done-pill${activeConcept.isCleared ? ' is-cleared' : ''}`}>
                     <Check size={11} strokeWidth={3} aria-hidden />
@@ -2283,6 +2294,17 @@ function MapleFocusMapInner({
               </button>
             </header>
 
+            {revised ? (
+            <div key={activeConcept.board.node.id} className="mm-concept-scroll" ref={conceptScrollRef} tabIndex={0} role="region" aria-label="개념 본문" autoFocus>
+              <BoardReading board={activeConcept.board} study={activeConcept.study} chapterNumber={chapterNumber}
+                urls={urls} materials={materials} assets={assets} stepNotes={chapterPack?.nodeBosses[activeConcept.board.nodeId]?.stepNotes} onOpen={enterConceptById} />
+              <footer className="board-finish">
+                <button type="button" className="fb-primary-btn" onClick={() => finishStudy(activeConcept.board)}>
+                  <Check size={16} aria-hidden /> {activeConcept.canPractice && !activeConcept.isCleared ? '읽기 완료 · 이해 확인' : '읽기 완료 · 맵으로'}
+                </button>
+              </footer>
+            </div>
+            ) : <>
             <div className="mm-concept-scroll" ref={conceptScrollRef}>
               <div className="mm-concept-card-frame">
                 {activeConcept.study && <NodeLearningPanel key={activeConcept.board.nodeId} study={activeConcept.study} nodeId={activeConcept.board.nodeId} chapterNumber={chapterNumber} onOpen={enterConceptById} />}
@@ -2392,6 +2414,7 @@ function MapleFocusMapInner({
                 )}
               </div>
             </footer>
+            </>}
           </div>
         </div>
       )}

@@ -1,7 +1,8 @@
 /**
  * 🪄 v3 반영 (docs/MAGIC_V3.md, L5 1단계) — 검사를 통과한 결과만 넣는다.
  *   가공 결과: 쪽 글·찍힌 쪽은 작업대에. 그림은 AI가 자른 파일이 있으면 그것, 없으면 사이트가 쪽을 그려 자리로 자른다(2026-12-08).
- *   만들기 결과: 장은 지금 반영 경로(applyChapter) 그대로 — 쪽 PDF에서 AI가 고른 그림(그림.json)은 그때 사이트가 자른다. 수업 블록은 장과 따로.
+ *   만들기 결과: 장은 지금 반영 경로(applyChapter) 그대로 — 쪽 PDF에서 AI가 고른 그림(그림.json)은 그때 사이트가 자른다.
+ *   새 전사본은 따로 블록을 만들지 않고 그 장 세 쌤 설명에 녹아 온다(2026-12-09) — 설명을 다시 받은 장은 예전 수업 블록을 거둔다.
  * 장을 다시 반영해도 같은 항목은 같은 블록이라 수업 블록도 그대로 붙어 있다(2026-12-08 buildMergePlan).
  * 수업 블록 글은 작업대(lectureNotes)에 보관하고, 장을 반영할 때마다 그 장의 수업 블록을 보관한 글에 맞춘다(syncLectures — 같은 블록은 id 유지).
  */
@@ -12,6 +13,8 @@ import type { MakeCheck } from './makeresult';
 import { mergeRead, type ReadCheck } from './readresult';
 import { canvasBlob, cropBox, renderPage } from './pdfpages';
 import type { Workbench } from './workbench';
+import { lectureCovers } from './todo';
+import { selectedChapters } from './generation';
 import { buildLectureMerge, lectureIdsOf } from '../../../core';
 import { lecturePrefix } from './lectureblocks';
 
@@ -55,34 +58,22 @@ export async function applyRead(port: DataPort, snap: SubjectSnapshot, wb: Workb
 
 // ───────── 만들기 결과 ─────────
 
-/** skipped = 틀려서 건너뛴 장·수업, 붙일 항목이 없어 못 붙인 수업 블록 */
+/** skipped = 틀려서 건너뛴 장, 예전 수업 블록 중 붙일 항목이 없어 못 붙인 것 · lectures = 반영한 장에서 읽은 것으로 친 전사본 */
 export type MakeApplied = { chapters: string[]; lectures: string[]; skipped: string[] };
 
 /**
- * 만들기 결과 반영: 오류 없는 장만 반영하고, 오류 없는 수업의 블록을 보관한 뒤 장마다 다시 붙인다.
- * 틀린 장·수업은 건너뛰고(skipped) 다음 할 일로 남는다.
+ * 만들기 결과 반영: 오류 없는 장만 반영한다. 틀린 장은 건너뛰고(skipped) 다음 할 일로 남는다.
+ * 새 전사본은 반영한 장만큼 읽은 것으로 친다 — 틀린 장은 다음 zip에서 그 전사본과 함께 다시 간다.
  */
 export async function applyMake(port: DataPort, subjectId: Id, wb: Workbench, check: MakeCheck, materials: Material[], sessions: LectureSession[], onStep: Step = () => {}): Promise<{ wb: Workbench; done: MakeApplied }> {
   if (check.rejected) throw new Error(check.rejected);
   const done: MakeApplied = { chapters: [], lectures: [], skipped: [] };
   let next = wb;
-  // 수업 블록을 먼저 보관해 둔다 — 장 반영이 끝날 때 그 장의 블록이 함께 붙는다
-  const notes = { ...(next.lectureNotes ?? {}) };
-  const seen = new Set(next.processed.lecturesSeen ?? []);
-  const lectureScopes = { ...next.processed.lectureScopes };
-  for (const l of check.lectures) {
-    if (l.errors.length) { done.skipped.push(`${l.date} 수업`); continue; }
-    const scope = check.scope ?? [...new Set(l.blocks.map((b) => b.chapter))];
-    notes[l.date] = [...(notes[l.date] ?? []).filter((b) => !scope.includes(b.chapter)), ...l.blocks];
-    lectureScopes[l.date] = [...new Set([...(lectureScopes[l.date] ?? []), ...scope])];
-    if (Object.keys(next.processed.chapters).filter((c) => next.processed.chapters[c]!.make !== false).every((c) => lectureScopes[l.date]!.includes(c))) seen.add(l.date);
-    done.lectures.push(l.date);
-  }
-  next = { ...next, lectureNotes: notes, processed: { ...next.processed, lecturesSeen: [...seen].sort(), lectureScopes } };
-
   for (const r of check.chapters) {
     if (r.missing.length || !r.parsed || !r.report || r.report.errors.length) { done.skipped.push(r.chapter); continue; }
     onStep(`${r.chapter} 반영하는 중…`);
+    // 설명을 다시 받은 장: 교수님 말은 설명에 녹아 있다 — 따로 붙던 수업 블록은 보관 글에서 빼서 반영 때 거둔다(syncLectures)
+    if (!r.parts || r.parts.includes('설명')) next = { ...next, lectureNotes: dropChapterNotes(next.lectureNotes, r.chapter) };
     // 이미 있는 장도 같은 길 — applyChapter가 그 장 위에 겹친다(같은 키 = 같은 블록). 처음 만든 장만 장 이름을 개념 박스 이름으로
     const again = !!next.applied[r.chapter];
     // 쪽 PDF에서 AI가 고른 그림: 가공 데이터에 더해 두면 장 반영(ensureFigures)이 쓰인 것만 그 쪽·자리로 잘라 올린다
@@ -100,9 +91,18 @@ export async function applyMake(port: DataPort, subjectId: Id, wb: Workbench, ch
     done.chapters.push(r.chapter);
     if (next.learning) { const pending = { ...next.learning.pending }; delete pending[r.chapter]; next = { ...next, learning: { ...next.learning, pending } }; }
   }
-  // 이번에 새로 만들지 않은 장(이미 있던 장)에 붙는 수업 블록
-  const touched = new Set(done.lectures.flatMap((d) => notes[d]!.map((b) => b.chapter)));
-  for (const c of touched) if (!done.chapters.includes(c)) done.skipped.push(...(await syncLectures(port, subjectId, next, c, sessions, onStep)));
+  // 새 전사본: 반영한 장에서 읽은 것으로 — 그 수업이 다룬 장을 모두 반영하면 끝
+  const seen = new Set(next.processed.lecturesSeen ?? []);
+  const lectureScopes = { ...next.processed.lectureScopes };
+  const all = selectedChapters(next);
+  for (const d of check.lectures) {
+    const got = done.chapters.filter((c) => lectureCovers(next.processed, c, d));
+    if (!got.length) continue;
+    lectureScopes[d] = [...new Set([...(lectureScopes[d] ?? []), ...got])];
+    if (all.filter((c) => lectureCovers(next.processed, c, d)).every((c) => lectureScopes[d]!.includes(c))) seen.add(d);
+    done.lectures.push(d);
+  }
+  next = { ...next, processed: { ...next.processed, lecturesSeen: [...seen].sort(), lectureScopes } };
   return { wb: next, done };
 }
 
@@ -134,3 +134,9 @@ export async function syncLectures(port: DataPort, subjectId: Id, wb: Workbench,
 }
 
 const mmdd = (date: string) => date.slice(5).replace('-', '/');
+
+/** 보관한 수업 블록에서 장 하나를 뺀다 (빈 날짜는 지운다) */
+function dropChapterNotes(notes: Workbench['lectureNotes'], chapter: string): Workbench['lectureNotes'] {
+  if (!notes) return notes;
+  return Object.fromEntries(Object.entries(notes).map(([d, list]) => [d, list.filter((b) => b.chapter !== chapter)] as const).filter(([, list]) => list.length));
+}

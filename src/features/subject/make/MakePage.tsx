@@ -21,6 +21,7 @@ import { MagicView, type ChangedRow, type ChapterRow, type LectureRow, type Next
 import { checkMake, type MakeCheck } from './makeresult';
 import { buildMakeZip, makeGuideVersions } from './makezip';
 import { canvasBlob, forgetPdfs, pagesPdf, renderPage } from './pdfpages';
+import { makeFigureFiles } from './makeFigureFiles';
 import { isOcr, ocrMode, refineOcr, sitePending, siteRead } from './siteread';
 import { applyOcrFixes, ocrPages, stopOcr } from './ocr';
 import { pageFixes, type FixItem } from './ocrtext';
@@ -227,7 +228,13 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
       const fixCount = Object.values(fixes).reduce((k, xs) => k + xs.length, 0);
       t = { ...t, ...(fixCount ? { fixes: fixCount } : {}) };
       const lectureTexts = Object.fromEntries(snap.lectures.map((l) => [l.date, l.transcriptText]));
-      const texts = buildMakeZip({ subject: subject.name, run: n, task: t, wb: w, materials: mats, lectureTexts, fixes });
+      // 학습 그림 원본도 zip에 함께 (그림목록.md가 경로를 적는다) — 글자 인식으로 장·쪽이 다시 정해졌으니 w.processed 기준
+      const chapters = new Set(t.chapters);
+      const figures = w.processed.figures.filter((f) => chapters.has(f.chapter));
+      const attachments = await makeFigureFiles(port, snap, w.processed, figures, t.chapters, (i) =>
+        setBusy(`${label} 만드는 중 — 학습 그림 ${i + 1}/${figures.length}`));
+      files.push(...attachments.files);
+      const texts = buildMakeZip({ subject: subject.name, run: n, task: t, wb: w, materials: mats, lectureTexts, fixes, figurePaths: attachments.paths });
       for (const [name, text] of Object.entries(texts)) files.push({ name, blob: new Blob([text]) });
       if (t.pagePdf?.length) pdf = await pagesPdf(port, mats, t.pagePdf, (s) => setBusy(`${label} 만드는 중 — ${s}`));
     }
@@ -286,8 +293,7 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
       setGot({ kind: '가공', images, fixes, check: checkRead({ run: sent.n, asks: sent.task.asks, materials: mats, processed: proc, texts, images: Object.keys(images) }) });
     } else {
       const t = sent.task;
-      const madeConcepts = Object.fromEntries(t.made.map((c) => [c, wb.results[c]?.['개념.md'] ?? wb.results[c]?.['뼈대.md'] ?? '']));
-      const check = checkMake({ run: sent.n, chapters: t.chapters, lectures: t.lectures, processed: proc, madeConcepts, texts, parts: t.parts, existing: wb.results, subject: subject.name, ...(t.pagePdf ? { pagePdf: t.pagePdf } : {}) });
+      const check = checkMake({ run: sent.n, chapters: t.chapters, lectures: t.lectures, processed: proc, texts, parts: t.parts, existing: wb.results, subject: subject.name, ...(t.pagePdf ? { pagePdf: t.pagePdf } : {}) });
       setGot({ kind: '만들기', check, fixes });
       // 이미 있는 장: 반영 전에 빠지는 항목·숨길 문제를 알린다 (기록 달린 항목은 DB가 남긴다)
       const impact: Record<string, string> = {};
@@ -347,9 +353,7 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
     setGot(null);
     setPick(null);
     await refresh(subject.id);
-    // 바뀐 곳 = 새로 만든 장 + 수업 블록이 붙은 장
-    const touched = r.done.lectures.flatMap((d) => (next.lectureNotes?.[d] ?? []).map((b) => b.chapter));
-    setChanged([...new Set([...r.done.chapters, ...touched])].sort(byChapter));
+    setChanged([...r.done.chapters].sort(byChapter));
     if (r.done.skipped.length) setNotice({ tone: 'bad', text: `뺀 것(${r.done.skipped.join(', ')})은 ① [다음]으로 다시 보내요` });
   });
   const restart = () => void run('요청 정리 중…', async () => {

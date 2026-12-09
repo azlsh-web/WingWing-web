@@ -345,11 +345,50 @@ def check_fixes(ch, path, ids):
             err(where, f'{k}: 고친 글이 너무 길어요 — 그 낱말·줄만 고쳐요')
 
 
-LEC_HEAD = re.compile(r'^▸\s+(\S+)\s+(\S+)\s+수업(\s+⭐)?\s*$')
+SVG_BAD = re.compile(r'<\s*(script|foreignObject|image|iframe|a)\b|\bon\w+\s*=|href\s*=|url\(\s*["\']?(?:https?:|data:|//)', re.I)
+
+
+def check_drawings(ch, base):
+    """AI가 새로 그린 도식: <장>/도식/<이름>.svg + <장>/도식.json [{"이름","내용"}]. 사이트가 PNG로 바꿔 fig:<이름>으로 쓴다"""
+    where = f'{ch}/도식.json'
+    path = os.path.join(base, '도식.json')
+    folder = os.path.join(base, '도식')
+    svgs = {f[:-4] for f in os.listdir(folder) if f.endswith('.svg')} if os.path.isdir(folder) else set()
+    if read(path) is None:
+        if svgs:
+            err(where, f'도식/ 안에 SVG가 {len(svgs)}개 있는데 도식.json이 없어요')
+        return set()
+    data = load_json(path, where)
+    if not isinstance(data, list):
+        if data is not None:
+            err(where, '목록([ … ])이어야 해요')
+        return set()
+    names = set()
+    for n, row in enumerate(data, 1):
+        at = f'{where} {n}째'
+        name = str(row.get('이름', '')).strip() if isinstance(row, dict) else ''
+        if not re.match(r'^d\d+-[\w-]+$', name):
+            err(at, f'이름 "{name}"은 d<장 번호>-<영문·숫자> 모양이어야 해요 (예: d9-coelom)')
+            continue
+        if name in names:
+            err(at, f'이름 {name}이 겹쳐요')
+        names.add(name)
+        if not str(row.get('내용', '')).strip():
+            err(at, '내용(그림에 그린 것)이 비었어요')
+        svg = read(os.path.join(folder, f'{name}.svg'))
+        if svg is None:
+            err(at, f'도식/{name}.svg 파일이 없어요')
+            continue
+        if not re.search(r'<svg\b[^>]*viewBox=', svg):
+            err(f'{ch}/도식/{name}.svg', '<svg viewBox="…">로 시작해야 해요')
+        if SVG_BAD.search(svg):
+            err(f'{ch}/도식/{name}.svg', 'script·image·링크·외부 주소·on… 속성은 쓰지 않아요 (도형과 글자만)')
+    for extra in sorted(svgs - names):
+        err(f'{ch}/도식/{extra}.svg', '도식.json에 없는 파일이에요')
+    return names
 
 
 def check_make(root, cfg):
-    keys_of = {}
     for ch, c in cfg['장'].items():
         base = os.path.join(root, ch)
         parts = c['종류']
@@ -358,7 +397,7 @@ def check_make(root, cfg):
                 if read(os.path.join(base, f)) is None:
                     err(f'{ch}/{f}', '파일이 없어요 (이 이름·이 폴더 그대로)')
         for f in os.listdir(base) if os.path.isdir(base) else []:
-            if f.endswith('.md') and f not in sum((PART_FILES[p] for p in parts), []) and f != 'README.md':
+            if f.endswith('.md') and f not in sum((PART_FILES[p] for p in parts), []) and f not in ('README.md', '기준_뺀것.md'):  # 기준_뺀것.md = 기준점검.py가 읽는 뺀 이유
                 err(f'{ch}/{f}', '돌려줄 파일이 아니에요 (요청한 종류만)')
         concept = read(os.path.join(base, '개념.md'))
         if concept is None:
@@ -366,6 +405,7 @@ def check_make(root, cfg):
         if concept is None:
             continue
         figs = set(c.get('그림', []))
+        figs |= check_drawings(ch, base)
         fig_json = os.path.join(base, '그림.json')
         if c.get('쪽pdf'):
             if read(fig_json) is None and '개념' in parts:
@@ -375,39 +415,12 @@ def check_make(root, cfg):
             check_fixes(ch, os.path.join(base, '교정.json'), c['교정'])
         ranges = {k: v for k, v in c['자료'].items()}
         keys, units, item_unit, excluded = parse_concepts(concept, f'{ch}/개념.md', ranges, figs)
-        keys_of[ch] = set(keys)
         sams = {s: read(os.path.join(base, f'설명_{s}.md')) for s in SAMS}
         if '설명' in parts or any(v is not None for v in sams.values()):
             check_explain(ch, {k: v for k, v in sams.items() if v is not None}, keys, units, item_unit, figs)
         quiz = read(os.path.join(base, '문제.md'))
         if quiz is not None:
             check_quiz(ch, quiz, keys, excluded, figs)
-    for ch in cfg.get('이미만든장', []):
-        text = read(os.path.join(HERE, '수업', ch, '개념.md')) or ''
-        keys_of[ch] = set(re.findall(r'^▸\s+(\S+)', text, re.M))
-    for date in cfg.get('수업', []):
-        heads = {}
-        for s in SAMS:
-            where = f'수업/{date}/수업_{s}.md'
-            text = read(os.path.join(root, '수업', date, f'수업_{s}.md'))
-            if text is None:
-                err(where, '파일이 없어요')
-                continue
-            heads[s] = []
-            for i, line in enumerate(text.split('\n'), 1):
-                if not line.startswith('▸'):
-                    continue
-                m = LEC_HEAD.match(line.strip())
-                if not m:
-                    err(f'{where}:{i}', '머리줄 모양이 "▸ <장> <키> 수업" (⭐는 끝에)이 아니에요')
-                    continue
-                if m.group(1) not in keys_of:
-                    err(f'{where}:{i}', f'{m.group(1)}은 개념 박스가 없는 장이에요')
-                elif m.group(2) not in keys_of[m.group(1)]:
-                    err(f'{where}:{i}', f'{m.group(1)}에 없는 항목 {m.group(2)}')
-                heads[s].append(f'{m.group(1)} {m.group(2)}{" ⭐" if m.group(3) else ""}')
-        if len(heads) == 3 and len({'|'.join(v) for v in heads.values()}) > 1:
-            err(f'수업/{date}', '세 쌤 파일의 머리줄(장·키·⭐)이 서로 달라요')
 
 
 # ───────── 가공 ─────────

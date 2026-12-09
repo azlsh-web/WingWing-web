@@ -47,7 +47,7 @@ export type ProcFigure = {
   /** 쪽 안 위치 0~1000 [왼, 위, 오른, 아래]. 없으면 쪽 전체 */
   box?: [number, number, number, number];
   caption: string;
-  /** v3: 그림에 보이는 것을 글로 (만드는 AI는 그림 대신 이것을 읽는다) */
+  /** 그림에서 비교할 대상과 보이는 내용을 설명한 글 */
   content?: string;
   /** 올린 그림 (assets.id). 없으면 아직 안 올림 */
   assetId?: Id;
