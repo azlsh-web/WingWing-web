@@ -158,7 +158,7 @@ export function MagicView(p: {
             </li>
             <li>
               <span><a className="mv-ai" href={AI_URL[p.task.ai]} target="_blank" rel="noreferrer">{p.task.ai} 열기 ↗</a> 새 채팅에 {p.task.pdfName ? 'zip과 PDF를 같이' : '그 zip을'} 붙이고 이 한 줄을 보내요</span>
-              <CopyLine ai={p.task.ai} />
+              <CopyLine ai={p.task.ai} generating={view !== 'read'} />
             </li>
             <li>
               <span>{p.task.ai}가 돌려준 zip을 넣어요</span>
@@ -209,14 +209,16 @@ function Working({ text }: { text: string }) {
   );
 }
 
-function CopyLine({ ai }: { ai: AiName }) {
+function CopyLine({ ai, generating }: { ai: AiName; generating: boolean }) {
   const [copied, setCopied] = useState(false);
   const copy = () => void navigator.clipboard.writeText(ONE_LINE).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); });
   return (
     <div className="mv-line">
       <q>{ONE_LINE}</q>
       <Button size="small" onClick={copy}>{copied ? '복사했어요' : '한 줄 복사'}</Button>
-      <small className="muted">{ai}는 새 채팅에서 — 앞 대화가 섞이지 않게</small>
+      <small className="muted">새 채팅 · {ai === 'ChatGPT' ? 'Work' : '작업'} 모드 · {generating
+        ? '그림을 읽을 수 있는 추론 모델 · 높은 추론으로 설명 작성 및 원본 대조'
+        : '그림을 읽을 수 있는 모델 · 중간 이상 추론으로 쪽과 도표 확인'}</small>
     </div>
   );
 }

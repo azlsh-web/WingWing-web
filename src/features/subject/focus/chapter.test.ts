@@ -28,6 +28,7 @@ describe.each([7, 8, 9, 12, 13])('생명과학 %i장', (ch) => {
     expect(all.filter((n) => n.stepTalks)).toHaveLength(source.length);
     expect(all.filter((n) => !n.stepTalks).map((n) => n.title)).toEqual([]);
     const ids = all.flatMap((n) => n.blockIds);
+    for (const node of all) expect(node.readings?.map((entry) => entry.block.id)).toEqual(node.blockIds);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toHaveLength(blocks.length);
     expect(new Set(all.map((n) => n.id)).size).toBe(all.length);
@@ -51,6 +52,15 @@ it('다른 과목은 같은 "9장"이어도 자동 변환', () => {
   const { all } = build(9, '물리학');
   expect(all.some((n) => n.stepTalks)).toBe(false);
   expect(all.length).toBe(106);
+});
+it('게시판으로 묶어도 수업 날짜, 원문과 교재 쪽을 같은 항목에 보존한다', () => {
+  const f = bioFixture(7);
+  const first = f.blocks[0]!;
+  const note = { ...first, id: 'lecture', kind: 'supplement' as const, anchorBlockId: first.id, currentRevisionId: 'lecture-rev', note: { style: 'lecture' as const, lectureDate: '2026-10-29' } };
+  const rev = { ...f.revisions[first.id]!, id: note.currentRevisionId, blockId: note.id, markdown: '수업에서 비교한 두 조건', sources: [{ materialId: 'book', from: 140 }] };
+  const unit = unitsWithContent(f.tree.flatMap((t) => unitsUnder(t)), [...f.blocks, note], { ...f.revisions, lecture: rev })[0]!;
+  const nodes = buildChapterUnit(unit, chapterOf(unit, f.nodes, '생명과학', focusChapters)!);
+  expect(nodes.flatMap((n) => n.readings ?? []).find((item) => item.block.id === first.id)?.supplements).toEqual([{ block: note, rev }]);
 });
 it('제목이 바뀐 개념은 전용 노드 뒤에 자동 변환으로 남는다', () => {
   const f = bioFixture(13);

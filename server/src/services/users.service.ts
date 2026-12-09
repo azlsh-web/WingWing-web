@@ -46,7 +46,13 @@ export function prefsField(value: unknown): UserPrefs {
   const input = objectBody(value);
   const out: UserPrefs = {};
   for (const [k, v] of Object.entries(input)) {
-    if (k === "voice") {
+    if (k === "explanationEditions") {
+      const editions = Object.entries(objectBody(v));
+      if (editions.length !== 1) throw new HttpError(400, "한 번에 한 과목의 업데이트를 선택해 주세요.");
+      const [subjectId, version] = editions[0]!;
+      if (version !== 1) throw new HttpError(400, "알 수 없는 설명 판입니다.");
+      out.explanationEditions = { [uuid(subjectId, "과목 ID")]: version };
+    } else if (k === "voice") {
       if (v !== "ttak" && v !== "dajeong" && v !== "yaya") throw new HttpError(400, "voice는 ttak·dajeong·yaya 중 하나여야 합니다.");
       out.voice = v;
     } else if (k === "showNotes" || k === "showSources") {
@@ -75,10 +81,22 @@ export async function updateProfile(id: string, body: unknown) {
     update.nickname = nick;
   }
   if (input.prefs !== undefined) {
-    // 바꾼 키만 보내도 되게 지금 설정에 합친다
-    const cur = await getSupabase().from("profiles").select("prefs").eq("id", id).single();
-    if (cur.error) throwDatabaseError(cur.error);
-    update.prefs = { ...((cur.data as { prefs?: UserPrefs | null }).prefs ?? {}), ...prefsField(input.prefs) };
+    const patch = prefsField(input.prefs);
+    // 두 기기가 서로 다른 과목을 선택하거나 동시에 다른 설정을 저장해도 앞선 선택을 보존한다.
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const cur = await getSupabase().from("profiles").select("prefs, updated_at").eq("id", id).single();
+      if (cur.error) throwDatabaseError(cur.error);
+      const row = cur.data as Pick<ProfileRow, "prefs" | "updated_at">;
+      update.prefs = { ...row.prefs, ...patch };
+      if (patch.explanationEditions) {
+        update.prefs.explanationEditions = { ...row.prefs?.explanationEditions, ...patch.explanationEditions };
+        if (Object.keys(update.prefs.explanationEditions).length > 200) throw new HttpError(400, "과목은 200개까지 선택할 수 있어요.");
+      }
+      const saved = await getSupabase().from("profiles").update(update).eq("id", id).eq("updated_at", row.updated_at).select("*").maybeSingle();
+      if (saved.error) throwDatabaseError(saved.error);
+      if (saved.data) return profileResponse(saved.data as ProfileRow);
+    }
+    throw new HttpError(409, "다른 기기에서 설정을 바꾸고 있어요. 다시 시도해 주세요.");
   }
   if (!Object.keys(update).length)
     throw new HttpError(400, "수정할 이름·닉네임·아바타·설정을 입력하세요.");

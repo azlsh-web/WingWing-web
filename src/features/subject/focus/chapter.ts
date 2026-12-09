@@ -63,6 +63,7 @@ export function chapterNode(n: ChapterNode, matched: FocusNode[], omitted: boole
     ...body(n),
     id: n.id,
     blockIds: matched.flatMap((m) => m.blockIds),
+    readings: matched.flatMap((m) => m.readings ?? []),
     quizRefs: n.quizIds,
     title: plain(n.title),
     diagrams: [...(repeatsTable(n) ? [] : [{ kind: 'shapes' as const, ...n.diagram }]), ...figs.values()],

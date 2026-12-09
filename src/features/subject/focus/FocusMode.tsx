@@ -546,6 +546,8 @@ export default function FocusMode({ snap, tree, units, urls, activeUnitId, comma
               chapterTitle={chData.title}
               units={mapleUnits}
               urls={urls}
+              materials={snap.materials}
+              assets={snap.assets}
               quizMap={quizMap}
               progress={battleProgress}
               chapters={allMapleChapters}
