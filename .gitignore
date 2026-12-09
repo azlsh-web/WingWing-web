@@ -25,6 +25,8 @@ supabase/.branches/
 /과목/*/Work/맡김/**/*.png
 /과목/*/Work/맡김/**/*.jpg
 /과목/*/Work/맡김/**/*.jpeg
+# 장 폴더의 그림(교재 자른 그림·도식 PNG) — 반영하면 Supabase가 보관한다
+/과목/*/Work/*/그림/
 
 # Playwright 결과
 test-results/
