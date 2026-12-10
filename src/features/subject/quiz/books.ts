@@ -4,7 +4,8 @@
  */
 import type { Id, Quiz, SubjectSnapshot } from '../../../types/schema';
 
-export const WEB_ASSIGNMENT_BOOK = 'past-exam:web-assignment';
+// 실제 작성자 UUID와 겹치지 않는 값으로 기존 필터 저장 형식을 유지한다.
+export const WEB_ASSIGNMENT_BOOK = 'author:00000000-0000-0000-0000-000000000001:1';
 const WEB_ASSIGNMENT_LABEL = /^웹과제(?: \d+장 \d+번)?$/;
 
 type BookId = `author:${string}:${number}` | typeof WEB_ASSIGNMENT_BOOK;
