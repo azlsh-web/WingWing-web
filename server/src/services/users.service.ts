@@ -16,9 +16,8 @@ export async function getAllUsers() {
   // 관리 화면: 마지막 접속 시각·보던 곳도 함께. 만들기는 볼 수 있는 사람 누구나 (2026-12-08)
   return ((data ?? []) as ProfileRow[]).map((row) => ({ ...profileResponse(row, isAjou(row.email), isAjou(row.email)), lastSeenAt: row.last_seen_at ?? null, lastWhere: row.last_where ?? null }));
 }
-/** 문제집 id는 src/features/subject/quiz/books.ts와 같은 값만 저장한다. */
+/** 문제집 id 모양: author:<작성자 uuid 또는 wingwing>:<회차> (src/features/subject/quiz/books.ts) */
 const BOOK_ID = /^author:(wingwing|[0-9a-f-]{36}):[1-9]\d{0,3}$/i;
-const WEB_ASSIGNMENT_BOOK = "past-exam:web-assignment";
 /** 📒 필터 기억: 과목 uuid → 고른 값. 과목 수 · 목록 길이를 묶어 칸이 한없이 커지지 않게 */
 function workbookPrefs(value: unknown): Record<string, WorkbookPickPref> {
   const input = objectBody(value);
@@ -33,7 +32,7 @@ function workbookPrefs(value: unknown): Record<string, WorkbookPickPref> {
     };
     out[uuid(subjectId, "과목 ID")] = {
       books: list(pick.books, "books", 100).map((b) => {
-        if (typeof b !== "string" || (b !== WEB_ASSIGNMENT_BOOK && !BOOK_ID.test(b))) throw new HttpError(400, "workbook.books 값이 올바르지 않습니다.");
+        if (typeof b !== "string" || !BOOK_ID.test(b)) throw new HttpError(400, "workbook.books 값이 올바르지 않습니다.");
         return b;
       }),
       formats: list(pick.formats, "formats", WORKBOOK_FORMATS.length).map((f) => oneOf(f, "workbook.formats", WORKBOOK_FORMATS)),

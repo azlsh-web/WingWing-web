@@ -3,7 +3,7 @@ import { ancestorsOf, noteFilters } from '../../../core';
 import type { Id, Quiz, QuizAttempt, QuizFormat, SubjectSnapshot, TreeNode, TreeNodeRow } from '../../../types/schema';
 import type { Unit } from '../notes/content';
 import { RAIL_FORMATS, type RailFormat } from '../railFormat';
-import { byCreation, type Book, type QuizBooks } from './books';
+import { byCreation, WEB_ASSIGNMENT_BOOK, type Book, type QuizBooks } from './books';
 
 /** 필터에서 고르는 유형 — 사람이 만들 수 있는 OX · 3지 · 5지만 (단답은 만든 적이 없다, 사용자 2026-12-01) */
 export const WORKBOOK_FORMATS = RAIL_FORMATS;
@@ -60,7 +60,8 @@ export function toWorkbookPick(raw: unknown): WorkbookPick | null {
   const v = raw as Record<string, unknown>;
   const list = <T extends string>(x: unknown, ok?: readonly T[]): T[] =>
     Array.isArray(x) ? x.filter((s): s is T => typeof s === 'string' && (!ok || ok.includes(s as T))) : [];
-  return { books: list<string>(v.books), formats: list<RailFormat>(v.formats, WORKBOOK_FORMATS), results: list<WorkbookResult>(v.results, WORKBOOK_RESULTS) };
+  const books = [...new Set(list<string>(v.books).map((id) => id === 'past-exam:web-assignment' ? WEB_ASSIGNMENT_BOOK : id))];
+  return { books, formats: list<RailFormat>(v.formats, WORKBOOK_FORMATS), results: list<WorkbookResult>(v.results, WORKBOOK_RESULTS) };
 }
 
 /** 범위 안 문제(workbookOrder)를 문제집 → 유형 → 상태 순서로 거르고, 단계마다 몇 문제인지 센다. retained = 방금 답해서 상태가 바뀌어도 그대로 둘 문제 */
