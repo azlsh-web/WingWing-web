@@ -37,4 +37,15 @@ describe('문제집 = 작성자 + 몇 번째 문제집(book)', () => {
     expect([grouped, threeChoices, latest].map(label)).toEqual(['익명 I', '익명 I', '익명 I']);
     expect(label(second)).toBe('WingWing II');
   });
+
+  it('웹과제 기출을 장이나 작성자에 관계없이 한 문제집에 모은다', () => {
+    const first = quiz('first', 1, undefined, ['concept'], { source: 'past-exam', pastExamLabel: '웹과제 7장 01번' });
+    const second = quiz('second', 2, 'a', ['concept'], { source: 'past-exam', pastExamLabel: '웹과제 13장 12번' });
+    const exam = quiz('exam', 3, undefined, ['concept'], { source: 'past-exam', pastExamLabel: '2026 중간 3번' });
+    const books = buildQuizBooks([first, second, exam], [{ id: 'a', nickname: '다온' }]);
+
+    expect(books.byQuiz.get(first.id)).toBe(books.byQuiz.get(second.id));
+    expect(books.labels.get(books.byQuiz.get(first.id)!)?.label).toBe('웹과제');
+    expect(books.labels.get(books.byQuiz.get(exam.id)!)?.label).toBe('WingWing I');
+  });
 });

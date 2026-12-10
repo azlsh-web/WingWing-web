@@ -218,13 +218,14 @@ function WorkbookQuestion({ quiz, number, asked, history, author, mine, retireOp
     }
   }
 
+  const formatLabel = quiz.format === 'mc5' && quiz.choices.length === 4 ? '4지선다' : QUIZ_FORMAT_LABEL[quiz.format];
   return (
     <div className="wb-question">
       <QuizCard quiz={quiz} snap={snap} urls={urls} asked={asked} rows={attempt ? [attempt] : []} result={attempt ? resultOf(attempt) : undefined}
         showAll={!!attempt || revealed} round={round} onLook={onLook} answer={answer} revealed={revealed} onAnswer={setAnswer} onReveal={() => setRevealed(true)} choose={choose}
         header={<header className="wb-question-head">
           <span className="wb-question-label">
-            <span>{number}. <span className="muted">{QUIZ_FORMAT_LABEL[quiz.format]}</span>{!mine && author && <span className="muted"> · {author}</span>}</span>
+            <span>{number}. <span className="muted">{formatLabel}</span>{!mine && author && <span className="muted"> · {author}</span>}</span>
             {mine && <span className="wb-mine-badge" title={shared ? '모두에게 공개 중이에요' : '나에게만 보여요'}>내 문제</span>}
           </span>
           {history.length > 0 && <span className="wb-rec" aria-label={'풀이 기록 ' + history.map((r) => SYMBOLS[r]).join(' ')}>
