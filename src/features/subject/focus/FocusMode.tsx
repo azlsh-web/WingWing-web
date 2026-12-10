@@ -12,7 +12,7 @@ import { IrisCurtain } from './IrisCurtain';
 import { useIrisTransition } from './useIrisTransition';
 import { MapleFocusMap } from './battle/MapleFocusMap';
 import { chapterLoot } from './battle/loot';
-import { loadBattleProgress, loadLastPlayedChapter, saveBattleClear, saveGuideCompleted, saveLastPlayedChapter, saveNodeStudied } from './battle/storage';
+import { loadBattleProgress, loadLastPlayedChapter, resetAdventureProgress, saveBattleClear, saveGuideCompleted, saveLastPlayedChapter, saveNodeStudied } from './battle/storage';
 
 export default function FocusMode({ snap, reading, voice, chapterHint, onExit, onReady }: {
   snap: SubjectSnapshot;
@@ -39,6 +39,15 @@ export default function FocusMode({ snap, reading, voice, chapterHint, onExit, o
     ?? chapters.find((c) => c.number === chapterHint)
     ?? chapters[0];
   const [progress, setProgress] = useState(() => loadBattleProgress());
+  const [mapVersion, setMapVersion] = useState(0);
+  const firstChapterId = chapters[0]?.id;
+  const resetProgress = useCallback(() => {
+    if (!resetAdventureProgress()) return false;
+    setProgress(loadBattleProgress());
+    setChapterId(firstChapterId ?? null);
+    setMapVersion((version) => version + 1);
+    return true;
+  }, [firstChapterId]);
 
   // 읽을 장이 없으면(글이 없는 과목) 기다리지 않고 바로 연다
   useEffect(() => {
@@ -85,6 +94,7 @@ export default function FocusMode({ snap, reading, voice, chapterHint, onExit, o
   return (
     <>
       <MapleFocusMap
+        key={mapVersion}
         chapterNumber={current.number}
         chapterTitle={current.title}
         units={current.units}
@@ -101,6 +111,7 @@ export default function FocusMode({ snap, reading, voice, chapterHint, onExit, o
         onStudyNode={studied}
         onGuideCompleted={guideCompleted}
         onVictory={victory}
+        onResetProgress={resetProgress}
         onReady={handleReady}
         onClose={onExit}
       />

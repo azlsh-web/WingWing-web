@@ -142,6 +142,7 @@ interface MapleFocusMapProps {
   onGuideCompleted: (unitId: string) => void;
   /** 이긴 전투. 몹이면 extraClearedKey = 맡은 개념(node:<id>) */
   onVictory: (battleKey: string, maxCombo: number, extraClearedKey?: string) => void;
+  onResetProgress: () => boolean;
   onClose: () => void;
   /** 맵 레이아웃·카메라·주요 이미지가 첫 페인트 준비를 마쳤을 때 아이리스 열림과 동기화 */
   onReady?: () => void;
@@ -352,6 +353,7 @@ function MapleFocusMapInner({
   onStudyNode,
   onGuideCompleted,
   onVictory,
+  onResetProgress,
   onClose,
   onReady,
 }: MapleFocusMapProps) {
@@ -441,12 +443,21 @@ function MapleFocusMapInner({
     walking: false,
   });
 
+  // 초기화로 닫히는 맵은 떠나기 직전의 위치를 다시 저장하면 안 된다.
+  const skipPositionSave = useRef(false);
   const persistCurrentPos = useCallback(() => {
+    if (skipPositionSave.current) return;
     const p = playerRef.current;
     savePlayerPosition(chapterNumber, { x: p.x, y: p.y, facing: p.facing });
   }, [chapterNumber]);
 
   useEffect(() => () => persistCurrentPos(), [persistCurrentPos]);
+  const resetProgress = () => {
+    skipPositionSave.current = true;
+    const didReset = onResetProgress();
+    if (!didReset) skipPositionSave.current = false;
+    return didReset;
+  };
 
   // 현재 활성 씬 (맵 / 개념 보기 / OX 전투)
   const [scene, setScene] = useState<ActiveScene>({ kind: 'map' });
@@ -2299,7 +2310,8 @@ function MapleFocusMapInner({
         />
       )}
 
-      {lootOpen && <LootCollection chapters={lootChapters} current={chapterNumber} cleared={clearedSet} urls={urls} onClose={() => setLootOpen(false)} />}
+      {lootOpen && <LootCollection chapters={lootChapters} current={chapterNumber} cleared={clearedSet} urls={urls}
+        onClose={() => setLootOpen(false)} onReset={resetProgress} />}
 
       <IrisCurtain phase={irisPhase} origin={irisOrigin} zIndex={120} />
     </div>

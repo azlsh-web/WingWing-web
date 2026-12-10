@@ -1,23 +1,35 @@
 import { useState } from 'react';
 import { LockKeyhole, X } from 'lucide-react';
-import { Modal } from '../../../../ui';
+import { Button, Modal } from '../../../../ui';
 import type { ChapterLoot } from './loot';
 import './LootCollection.css';
 
-export function LootCollection({ chapters, current, cleared, urls, onClose }: {
+export function LootCollection({ chapters, current, cleared, urls, onClose, onReset }: {
   chapters: readonly ChapterLoot[];
   current: number;
   cleared: ReadonlySet<string>;
   urls: ReadonlyMap<string, string>;
   onClose: () => void;
+  onReset: () => boolean;
 }) {
   const [number, setNumber] = useState(current);
   const [selected, setSelected] = useState<string | null>(null);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [resetFailed, setResetFailed] = useState(false);
   const chapter = chapters.find((entry) => entry.number === number) ?? chapters[0];
   if (!chapter) return null;
   const item = chapter.items.find((entry) => entry.key === selected);
   const earned = chapter.items.filter((entry) => cleared.has(entry.key)).length;
-  return <Modal open title="전리품 도감" onClose={onClose} aside={
+  if (confirmReset) return <Modal open title="탐험 기록 초기화" onClose={onClose} actions={<>
+    <Button onClick={() => { setConfirmReset(false); setResetFailed(false); }}>취소</Button>
+    <Button variant="danger" onClick={() => { if (!onReset()) setResetFailed(true); }}>초기화하고 다시 시작</Button>
+  </>}>
+    <p>이 브라우저의 탐험 진행, 전리품, 마지막 위치와 탐험 출제 이력을 지울까요?</p>
+    {resetFailed && <p role="alert">탐험 기록을 지울 수 없어요. 브라우저 저장소를 확인해 주세요.</p>}
+  </Modal>;
+  return <Modal open title="전리품 도감" onClose={onClose} actions={
+    <Button variant="ghost" size="small" onClick={() => setConfirmReset(true)}>탐험 기록 초기화</Button>
+  } aside={
     <button type="button" className="mm-loot-close" aria-label="도감 닫기" onClick={onClose}><X size={18} aria-hidden /></button>
   }>
     <div className="mm-loot">

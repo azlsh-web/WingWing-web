@@ -3,6 +3,7 @@
  * 개념 지도가 바뀌면 이전 위치를 새 배치의 장 입구로 옮긴다.
  */
 import { chapterRoutes } from './chapterRoutes';
+import { resetQuestionHistory } from './questionPicker';
 
 const STORAGE_KEY = 'wingwing:focus-maple:progress:v3';
 const MAP_POS_STORAGE_KEY = 'wingwing:focus-maple:pos:v4';
@@ -44,6 +45,19 @@ export function loadBattleProgress(): BattleProgress {
     };
   } catch {
     return EMPTY;
+  }
+}
+
+export function resetAdventureProgress(): boolean {
+  try {
+    const storage = window.localStorage;
+    for (const key of [STORAGE_KEY, MAP_POS_STORAGE_KEY, ...PREVIOUS_POS_STORAGE_KEYS, 'wingwing:focus-maple:progress:v2', 'wingwing:focus-maple:pos:v1']) {
+      storage.removeItem(key);
+    }
+    resetQuestionHistory();
+    return true;
+  } catch {
+    return false;
   }
 }
 
