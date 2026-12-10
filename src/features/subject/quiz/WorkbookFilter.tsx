@@ -7,6 +7,7 @@ import { useState, type ReactNode } from 'react';
 import { CircleDashed, Library, Plus } from 'lucide-react';
 import type { RailFormat } from '../railFormat';
 import { Button } from '../../../ui';
+import { WEB_ASSIGNMENT_BOOK } from './books';
 import { FormatIcon } from './FormatIcon';
 import { toggleWorkbookFilter, WORKBOOK_FORMATS, WORKBOOK_RESULTS, type WorkbookPick, type WorkbookResult, type WorkbookView } from './workbookOrder';
 import './WorkbookFilter.css';
@@ -53,21 +54,25 @@ export function WorkbookFilter({ view, pick, onPick, onMake, onDone }: {
   onMake: () => void;
   onDone: () => void;
 }) {
-  const firstEmpty: Step | null = !pick.books.length ? 0 : !pick.formats.length ? 1 : !pick.results.length ? 2 : null;
-  // 처음(비어 있는 단계가 있으면) 그 단계를 펼치고, 다 골라 둔 뒤에 다시 열면 모두 접어 둔다
-  const [open, setOpen] = useState<Step | null>(firstEmpty);
   const bookIds = view.books.map((b) => b.id);
   const bookLabels = Object.fromEntries(view.books.map((b) => [b.id, b.label])) as Record<string, string>;
   const shownBooks = view.books.filter((b) => pick.books.includes(b.id));
+  const webAssignmentsOnly = shownBooks.length === 1 && shownBooks[0]?.id === WEB_ASSIGNMENT_BOOK;
+  const formats = webAssignmentsOnly ? WORKBOOK_FORMATS.filter((f) => view.formatCount[f] > 0) : WORKBOOK_FORMATS;
+  const selectedFormats = formats.filter((f) => pick.formats.includes(f));
+  const firstEmpty: Step | null = !pick.books.length ? 0 : !selectedFormats.length ? 1 : !pick.results.length ? 2 : null;
+  // 처음(비어 있는 단계가 있으면) 그 단계를 펼치고, 다 골라 둔 뒤에 다시 열면 모두 접어 둔다
+  const [open, setOpen] = useState<Step | null>(firstEmpty);
   const total = view.left.results;
+  const formatLabels = view.hasFourChoices ? { ...FORMAT_LABEL, mc5: '4·5지' } : FORMAT_LABEL;
 
   const summary: Record<Step, string> = {
     0: shownBooks.length === view.books.length && shownBooks.length > 1 ? '모두' : shownBooks.map((b) => b.label).join(' · '),
-    1: pick.formats.length === WORKBOOK_FORMATS.length ? '모두' : WORKBOOK_FORMATS.filter((f) => pick.formats.includes(f)).map((f) => FORMAT_LABEL[f]).join(' · '),
+    1: formats.length > 0 && selectedFormats.length === formats.length ? '모두' : selectedFormats.map((f) => formatLabels[f]).join(' · '),
     2: pick.results.length === WORKBOOK_RESULTS.length ? '모두' : WORKBOOK_RESULTS.filter((r) => pick.results.includes(r)).map((r) => RESULT_LABEL[r]).join(' '),
   };
   const left: Record<Step, number> = { 0: view.left.books, 1: view.left.formats, 2: view.left.results };
-  const filled: Record<Step, boolean> = { 0: pick.books.length > 0, 1: pick.formats.length > 0, 2: pick.results.length > 0 };
+  const filled: Record<Step, boolean> = { 0: pick.books.length > 0, 1: selectedFormats.length > 0, 2: pick.results.length > 0 };
   const steps: { step: Step; name: string; icon: ReactNode; body: ReactNode }[] = [
     {
       step: 0, name: '문제집', icon: <Library size={18} aria-hidden />,
@@ -77,7 +82,7 @@ export function WorkbookFilter({ view, pick, onPick, onMake, onDone }: {
     },
     {
       step: 1, name: '유형', icon: <FormatIcon format={null} size={18} />,
-      body: <Chips group="문제 유형" options={WORKBOOK_FORMATS} selected={pick.formats} labels={FORMAT_LABEL} counts={view.formatCount}
+      body: <Chips group="문제 유형" options={formats} selected={selectedFormats} labels={formatLabels} counts={view.formatCount}
         onChange={(formats) => onPick({ ...pick, formats })} />,
     },
     {

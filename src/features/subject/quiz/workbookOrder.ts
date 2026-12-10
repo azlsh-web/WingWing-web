@@ -41,6 +41,7 @@ export type WorkbookView = {
   /** 버튼 숫자는 앞 단계까지 거른 기준: 문제집은 범위 전체, 유형은 고른 문제집 안, 상태는 고른 문제집·유형 안 */
   bookCount: Record<string, number>;
   formatCount: Record<RailFormat, number>;
+  hasFourChoices: boolean;
   resultCount: Record<WorkbookResult, number>;
   /** 단계마다 남은 문제 수: 문제집까지 · 유형까지 · 상태까지(= 풀 문제) */
   left: { books: number; formats: number; results: number };
@@ -88,6 +89,7 @@ export function workbookView(scoped: Quiz[], attempts: QuizAttempt[], starred: R
     books: list,
     bookCount: count(bookIds, scoped, (q, id) => bookOf(q) === id),
     formatCount: count(WORKBOOK_FORMATS, afterBooks, (q, f) => q.format === f),
+    hasFourChoices: afterBooks.some((q) => q.format === 'mc5' && q.choices.length === 4),
     resultCount: count(WORKBOOK_RESULTS, afterFormats, inResult),
     left: { books: afterBooks.length, formats: afterFormats.length, results: afterFormats.filter(isResult).length },
   };
