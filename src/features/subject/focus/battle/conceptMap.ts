@@ -12,7 +12,7 @@ const ROW_GAP = 420;
 const MARGIN = 300;
 const BRANCH_COLORS = ['--color-select', '--tc-green', '--tc-purple', '--tc-orange', '--tc-pink', '--tc-yellow', '--tc-red'];
 
-const firstKey = (unit: UnitInput) => unit.nodes[0]?.readings[0]?.block.itemKey;
+const firstKey = (unit: UnitInput) => unit.firstItemKey ?? unit.nodes[0]?.readings[0]?.block.itemKey;
 
 function placeUnit(unit: UnitInput) {
   const nodes = unit.nodes;
@@ -87,9 +87,11 @@ export function buildConceptMap(chapter: number, units: UnitInput[], bossId: str
         const fork = `${branchId}-fork-${index}`;
         const forkX = side * (CHAPTER_LANE + 210 + (index % 2) * 64);
         const forkY = rowY - 64;
-        points.set(fork, [forkX, forkY]);
-        junctions.add(fork);
-        wire(branchId, fork);
+        if (row.length > 1 && group.rows.length > 1) {
+          points.set(fork, [forkX, forkY]);
+          junctions.add(fork);
+          wire(branchId, fork);
+        }
         let padX = CHAPTER_LANE + 480;
         for (const cell of row) {
           const first = cell.unit.nodes[0]!;
@@ -103,7 +105,8 @@ export function buildConceptMap(chapter: number, units: UnitInput[], bossId: str
             if (group && !anchor) subtopics.set(group, node.id);
           });
           const [entryX] = points.get(first.id)!;
-          wire(fork, first.id, [[entryX, forkY]]);
+          if (junctions.has(fork)) wire(fork, first.id, [[entryX, forkY]]);
+          else wire(branchId, first.id, [[forkX, forkY], [entryX, forkY]]);
           padX += cell.w + ROW_GAP;
         }
         rowY += group.heights[index]!;

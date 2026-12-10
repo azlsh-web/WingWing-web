@@ -2,6 +2,7 @@
 import { gameFigureKey, type GameChapterText, type GameCharacter } from '../../../../core/workflow/game';
 import type { Quiz } from '../../../../types/schema';
 import { plainText, type MapBoard, type WorldMob, type WorldUnitBoss } from './mapLayout';
+import { conceptLoot } from './loot';
 import type { BattleQuestion, BattleSessionConfig, BossTalk } from './types';
 
 function battleTalk(game?: GameCharacter): BossTalk {
@@ -80,7 +81,7 @@ export function resolveMobBattle(mob: WorldMob, board: MapBoard, quizzes: readon
     introLine: mob.encounterLine,
     defeatLine: mob.defeatLine,
     usesGameText: Boolean(game),
-    loot: game?.loot,
+    loot: conceptLoot(board.node),
     questions,
     roundSize: game ? Math.min(3, questions.length) : questions.length,
   };

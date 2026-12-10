@@ -27,6 +27,7 @@ import { FocusRailButton, Rail } from './Rail';
 import { IrisCurtain } from './focus/IrisCurtain';
 import { useIrisTransition } from './focus/useIrisTransition';
 import { hasGame } from './focus/game';
+import { withBiologyExamContent } from './biologyExam';
 import { SubjectHome } from './SubjectHome';
 import { Cello } from './cello/Cello';
 import { loadCelloColor, saveCelloColor, type CelloColor } from './cello/celloFilm';
@@ -131,7 +132,14 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const { data: officialSnap, isError, refetch } = useSubjectSnapshot(target.subjectId);
   // ✏️는 누구 과목이든 내 화면 글만 고친다 — 그 글을 공식 위에 덮어 본다 (2026-12-02, 주인도 같다)
   const { edits, save: saveEdit, revert: revertEdit } = useTextEdits(target.subjectId);
-  const rawSnap = useMemo(() => officialSnap && withTextEdits(officialSnap, edits), [officialSnap, edits]);
+  const { nodes: officialNodes, blocks: officialBlocks, revisions: officialRevisions, quizzes: officialQuizzes } = officialSnap ?? {};
+  const biologyCourse = Boolean(officialSnap && hasGame(officialSnap.subject.name));
+  const biologyContent = useMemo(() => biologyCourse && officialNodes && officialBlocks && officialRevisions && officialQuizzes
+    ? withBiologyExamContent({ nodes: officialNodes, blocks: officialBlocks, revisions: officialRevisions, quizzes: officialQuizzes })
+    : undefined, [biologyCourse, officialNodes, officialBlocks, officialRevisions, officialQuizzes]);
+  const rawSnap = useMemo(() => officialSnap && withTextEdits(
+    biologyContent ? { ...officialSnap, ...biologyContent } : officialSnap, edits,
+  ), [officialSnap, biologyContent, edits]);
   const mine = useMemo(() => ({
     edited: editedIds(edits), save: saveEdit, revert: revertEdit,
     officialText: (id: string) => officialSnap?.revisions[id]?.markdown ?? officialSnap?.nodes.find((n) => n.id === id)?.label ?? '',
@@ -654,7 +662,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
           const ResolvedFocusMode = focusModeModule?.default ?? LazyFocusMode;
           return (
             <Suspense fallback={<FocusSkeleton />}>
-              <ResolvedFocusMode snap={snap} voice={voice} chapterHint={viewChapterNumber} onExit={exitFocus} onReady={handleFocusReady} />
+              <ResolvedFocusMode snap={officialSnap ?? snap} reading={rawSnap} voice={voice} chapterHint={viewChapterNumber} onExit={exitFocus} onReady={handleFocusReady} />
             </Suspense>
           );
         })()}

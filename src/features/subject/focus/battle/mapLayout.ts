@@ -106,6 +106,7 @@ export function guideKindForChapter(chapterNumber: number): GuideKind {
 export interface ChapterGuideNpc {
   id: string;
   regionId: string;
+  unitId: string;
   guideKind: GuideKind;
   name: string;
   avatarEmoji?: string;
@@ -179,6 +180,8 @@ export interface TopDownWorld {
 export interface UnitInput {
   unitId: string;
   unitLabel: string;
+  /** 단원을 식별하는 원고의 첫 키. 시험에서 첫 항목이 빠져도 그림과 갈림길을 이 key로 찾는다. */
+  firstItemKey?: string;
   /** 펫쌤 단원 브릿지 (마크다운) — 구역 입구 안내 캐릭터가 말한다 */
   bridge?: string;
   game?: GameUnitText;
@@ -442,6 +445,7 @@ export function buildTopDownWorld(
     guides.push({
       id: `guide-${region.id}`,
       regionId: region.id,
+      unitId: unit.unitId,
       guideKind,
       name: guide?.name ?? GUIDE_NAMES[guideKind],
       avatarEmoji: guide?.avatarEmoji,
@@ -454,7 +458,7 @@ export function buildTopDownWorld(
       anchorNodeId: first.nodeId,
     });
     if (unit.game && battleUnits.has(unit.unitId)) {
-      const firstKey = first.node.readings[0]?.block.itemKey;
+      const firstKey = unit.firstItemKey ?? first.node.readings[0]?.block.itemKey;
       unitBosses.push({
         unitId: unit.unitId,
         unitLabel: unit.unitLabel,
@@ -463,7 +467,7 @@ export function buildTopDownWorld(
         y: last.y + 40,
         motif,
         themeColor: REGION_ACCENT_BY_TONE[region.tone],
-        figureKey: firstKey ? gameFigureKey(chapterNumber, { unit: firstKey }) : undefined,
+        figureKey: firstKey && unit.game.picture ? gameFigureKey(chapterNumber, { unit: firstKey }) : undefined,
         game: unit.game,
       });
     }

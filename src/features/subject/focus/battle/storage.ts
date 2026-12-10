@@ -3,14 +3,16 @@
  * 개념 지도가 바뀌면 이전 위치를 새 배치의 장 입구로 옮긴다.
  */
 import { chapterRoutes } from './chapterRoutes';
+import { resetQuestionHistory } from './questionPicker';
 
 const STORAGE_KEY = 'wingwing:focus-maple:progress:v3';
-const MAP_POS_STORAGE_KEY = 'wingwing:focus-maple:pos:v3';
-const PREVIOUS_POS_STORAGE_KEY = 'wingwing:focus-maple:pos:v2';
+const MAP_POS_STORAGE_KEY = 'wingwing:focus-maple:pos:v4';
+const PREVIOUS_POS_STORAGE_KEYS = ['wingwing:focus-maple:pos:v3', 'wingwing:focus-maple:pos:v2'];
 
 export interface BattleProgress {
+  guidedUnitIds: string[];
   studiedNodeIds: string[];
-  /** node:<개념 id> · mob:<몹 id> · chapter:<장 번호> */
+  /** node:<개념 id> · mob:<몹 id> · unit:<단원 id> · chapter:<장 번호> */
   clearedKeys: string[];
   bestComboByKey: Record<string, number>;
 }
@@ -26,7 +28,7 @@ interface StoredMapState {
   lastChapterNumber?: number;
 }
 
-const EMPTY: BattleProgress = { studiedNodeIds: [], clearedKeys: [], bestComboByKey: {} };
+const EMPTY: BattleProgress = { guidedUnitIds: [], studiedNodeIds: [], clearedKeys: [], bestComboByKey: {} };
 const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
 
 export function loadBattleProgress(): BattleProgress {
@@ -36,12 +38,26 @@ export function loadBattleProgress(): BattleProgress {
     const parsed = JSON.parse(raw) as Partial<BattleProgress>;
     const combo = parsed.bestComboByKey && typeof parsed.bestComboByKey === 'object' && !Array.isArray(parsed.bestComboByKey) ? parsed.bestComboByKey : {};
     return {
+      guidedUnitIds: strings(parsed.guidedUnitIds),
       studiedNodeIds: strings(parsed.studiedNodeIds),
       clearedKeys: strings(parsed.clearedKeys),
       bestComboByKey: Object.fromEntries(Object.entries(combo).filter(([, n]) => typeof n === 'number' && Number.isFinite(n))),
     };
   } catch {
     return EMPTY;
+  }
+}
+
+export function resetAdventureProgress(): boolean {
+  try {
+    const storage = window.localStorage;
+    for (const key of [STORAGE_KEY, MAP_POS_STORAGE_KEY, ...PREVIOUS_POS_STORAGE_KEYS, 'wingwing:focus-maple:progress:v2', 'wingwing:focus-maple:pos:v1']) {
+      storage.removeItem(key);
+    }
+    resetQuestionHistory();
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -58,6 +74,12 @@ export function saveNodeStudied(nodeId: string): BattleProgress {
   const prev = loadBattleProgress();
   if (prev.studiedNodeIds.includes(nodeId)) return prev;
   return persist({ ...prev, studiedNodeIds: [...prev.studiedNodeIds, nodeId] });
+}
+
+export function saveGuideCompleted(unitId: string): BattleProgress {
+  const prev = loadBattleProgress();
+  if (prev.guidedUnitIds.includes(unitId)) return prev;
+  return persist({ ...prev, guidedUnitIds: [...prev.guidedUnitIds, unitId] });
 }
 
 /** 이긴 전투를 남긴다. 몹이면 맡은 개념 키(node:<id>)도 함께 */
@@ -77,7 +99,7 @@ function loadMapState(): StoredMapState {
   try {
     const storage = window.localStorage;
     const current = storage.getItem(MAP_POS_STORAGE_KEY);
-    const raw = current ?? storage.getItem(PREVIOUS_POS_STORAGE_KEY);
+    const raw = current ?? PREVIOUS_POS_STORAGE_KEYS.map((key) => storage.getItem(key)).find(Boolean);
     if (!raw) return { positionsByChapter: {} };
     const parsed = JSON.parse(raw) as Partial<StoredMapState>;
     const positionsByChapter: Record<string, PlayerMapPosition> = {};

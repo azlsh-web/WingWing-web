@@ -14,7 +14,7 @@ import type { BiomeMotif } from './mapLayout';
 import { EncounterBackdrop } from './SceneBackdrop';
 import { LANE_ZONES, MAX_POS_X, MIN_POS_X, laneCenter, laneIndexAt, posToZone } from './oxLanes';
 import type { BattleSessionConfig, ConfidenceZone } from './types';
-import { SEGMENT_HP, buildVictoryReviewItems, getOxDamage, segmentHps, useBattleEngine } from './useBattleEngine';
+import { SEGMENT_HP, buildVictoryReviewItems, getOxDamage, healthBarSegments, useBattleEngine } from './useBattleEngine';
 import { useBattleAttempts } from './useBattleAttempts';
 import './BossBattle.css';
 
@@ -70,17 +70,14 @@ export function BossBattleView({
 
   // 2단 잔상 HP 바 (피격 직후 잠깐 멈췄다가 부드럽게 깎임; 재도전 시엔 즉시 복구)
   const totalSegments = Math.max(1, state.totalSegments);
-  // 칸(개념)마다 남은 체력. 깎이는 건 그 문제의 칸뿐이다.
-  const segHps = segmentHps(state);
-  const segKey = segHps.join(',');
-  const [trailHps, setTrailHps] = useState<number[]>(segHps);
+  const segHps = healthBarSegments(state.bossHp, totalSegments);
+  const [trailHp, setTrailHp] = useState(state.bossHp);
+  const trailHps = healthBarSegments(trailHp, totalSegments);
   useEffect(() => {
-    const target = segKey.split(',').map(Number);
-    // 다시 도전처럼 체력이 늘면 바로, 깎이면 잠깐 멈췄다가 잔상을 따라 내린다
-    const grew = target.some((hp, i) => hp > (trailHps[i] ?? 0)) || target.length !== trailHps.length;
-    const t = window.setTimeout(() => setTrailHps(target), grew ? 0 : 260);
+    if (trailHp === state.bossHp) return;
+    const t = window.setTimeout(() => setTrailHp(state.bossHp), trailHp < state.bossHp ? 0 : 260);
     return () => window.clearTimeout(t);
-  }, [segKey, trailHps]);
+  }, [state.bossHp, trailHp]);
 
   const groundRef = useRef<HTMLDivElement>(null);
   const pedestalRef = useRef<HTMLDivElement>(null);
@@ -97,6 +94,8 @@ export function BossBattleView({
   const previewDamage = state.stage === 'question' && currentItem && zone !== 0
     ? getOxDamage(currentItem, zone === -2 || zone === 2)
     : 0;
+  const previewHps = healthBarSegments(state.bossHp - previewDamage, totalSegments);
+  const beforeHitHps = healthBarSegments(state.bossHp + (feedback?.damage ?? 0), totalSegments);
 
   useLayoutEffect(() => {
     if (state.stage !== 'question') return;
@@ -314,10 +313,8 @@ export function BossBattleView({
             ? ' is-wrong-block'
             : '';
 
-  // 이번 답으로 깎인 조각: 줄어든 체력 끝자리에서 떨어져 나가는 연출
   const showMinorTicks = totalSegments <= 10;
-  // 지금 문제가 걸린 칸 (문제 단계 = 지금 칸, 해설 단계 = 방금 깎은 칸)
-  const activeSlot = feedback ? feedback.slot : currentItem?.slot ?? -1;
+  const activeSlot = Math.ceil(state.bossHp / SEGMENT_HP) - 1;
   const segPct = (hp: number) => `${(Math.max(0, hp) / SEGMENT_HP) * 100}%`;
 
   // 원근 바닥 좌표 (SVG 0~100, 위 끝 = 보스 발밑)
@@ -497,23 +494,24 @@ export function BossBattleView({
                         >
                           {segHps.map((hp, i) => {
                             const isActive = i === activeSlot;
-                            const brokeHere = feedback && isActive && feedback.damage > 0;
+                            const chipped = (beforeHitHps[i] ?? hp) - hp;
+                            const preview = hp - (previewHps[i] ?? hp);
                             return (
                               <div key={i} className={`fb-hp-seg${isActive && state.stage === 'question' ? ' is-current' : ''}${hp <= 0 ? ' is-empty' : ''}`}>
                                 <div className="fb-hp-seg-trail" style={{ width: segPct(trailHps[i] ?? 0) }} />
                                 <div className="fb-hp-seg-fill" style={{ width: segPct(hp) }} />
-                                {isActive && previewDamage > 0 && (
+                                {preview > 0 && (
                                   <div
                                     className={`fb-hp-seg-preview${isCritArmed ? ' is-crit' : ''}`}
-                                    style={{ left: segPct(hp - previewDamage), width: segPct(previewDamage) }}
+                                    style={{ left: segPct(hp - preview), width: segPct(preview) }}
                                   />
                                 )}
                                 {/* 깎인 조각이 그 칸에서 떨어져 나간다 (칸이 깨지면 파편까지) */}
-                                {brokeHere && (
+                                {chipped > 0 && (
                                   <div
                                     className={`fb-hp-chunk${isCritHit || segmentBroke ? ' is-break' : ''}`}
                                     key={`chunk-${state.totalAttempts}`}
-                                    style={{ left: segPct(hp), width: segPct(feedback.damage) }}
+                                    style={{ left: segPct(hp), width: segPct(chipped) }}
                                     aria-hidden
                                   >
                                     {(isCritHit || segmentBroke) &&

@@ -5,9 +5,11 @@
 import { buildTree, quizBlockIds, unitsInScope } from '../../../core';
 import { gameTexts, readGameChapter, readGameItem, readGameUnit, type GameChapterText } from '../../../core/workflow/game';
 import type { Id, PetVoice, Quiz, SubjectSnapshot } from '../../../types/schema';
+import { withBiologyExamContent } from '../biologyExam';
 import { unitsWithContent } from '../notes/content';
 import type { UnitInput } from './battle/mapLayout';
 import { conceptNode } from './build';
+import { chapterTextInExam, itemTextInExam, unitTextInExam } from './examGameText';
 
 /** 게임 글을 가진 과목 */
 export const GAME_SOURCE = '생명과학 NEW';
@@ -27,37 +29,52 @@ export type GameChapter = {
   quizzes: Map<string, Quiz[]>;
 };
 
-const dropped = (label: string) => /\(수업에서 뺌\)\s*$/.test(label);
-
-/** 과목 글 → 장 목록. "7장 …"처럼 번호로 시작하는 맨 위 줄만 장으로 본다. 수업에서 뺀 단원 · 개념 없는 단원은 뺀다 */
-export function gameChapters(snap: Pick<SubjectSnapshot, 'nodes' | 'blocks' | 'revisions' | 'quizzes'>, voice: PetVoice): GameChapter[] {
+/** 과목 글에서 시험 범위에 속하는 장의 게시판과 출제 문항을 만든다. */
+export function gameChapters(
+  snap: Pick<SubjectSnapshot, 'nodes' | 'blocks' | 'revisions' | 'quizzes'>,
+  voice: PetVoice,
+  scopeIds?: readonly Id[],
+  reading?: Pick<SubjectSnapshot, 'nodes' | 'revisions'>,
+): GameChapter[] {
   const { byNode, byConcept } = gameTexts(snap);
+  const exam = withBiologyExamContent(snap, scopeIds);
+  const allowedBlocks = new Set(exam.blocks.map((block) => block.id));
+  const readingLabels = new Map(reading?.nodes.map((node) => [node.id, node.label]));
   const chapters: GameChapter[] = [];
   const boardOf = new Map<Id, GameChapter>();
-  for (const top of buildTree(snap.nodes)) {
+  for (const top of buildTree(exam.nodes)) {
     const no = /^(\d+)장(\s|$)/.exec(top.label.trim())?.[1];
     if (!no) continue;
-    const game = readGameChapter(byNode.get(top.id) ?? '') ?? undefined;
-    const units = unitsWithContent(unitsInScope([top]).filter((u) => !dropped(u.label) || byNode.has(u.id)), snap.blocks, snap.revisions, voice)
-      .map((u): UnitInput => ({
-        unitId: u.node.id,
-        unitLabel: u.node.label,
-        bridge: u.blocks.bridge?.rev.markdown,
-        game: readGameUnit(byNode.get(u.node.id) ?? '') ?? undefined,
-        nodes: u.blocks.items.map((item) => ({
-          ...conceptNode(item, u.node.label),
-          game: readGameItem(byConcept.get(item.block.id) ?? '') ?? undefined,
-        })),
-      }))
+    const number = Number(no);
+    const chapterText = readGameChapter(byNode.get(top.id) ?? '');
+    const game = chapterText ? chapterTextInExam(number, chapterText) : undefined;
+    const units = unitsWithContent(unitsInScope([top]), snap.blocks, reading?.revisions ?? exam.revisions, voice)
+      .map((u): UnitInput => {
+        const firstItemKey = u.blocks.items[0]?.block.itemKey;
+        const unitText = readGameUnit(byNode.get(u.node.id) ?? '');
+        const unitLabel = readingLabels.get(u.node.id) ?? u.node.label;
+        return {
+          unitId: u.node.id,
+          unitLabel,
+          firstItemKey,
+          bridge: u.blocks.bridge?.rev.markdown,
+          game: unitText ? unitTextInExam(number, firstItemKey, unitText) : undefined,
+          nodes: u.blocks.items.filter((item) => allowedBlocks.has(item.block.id)).map((item) => {
+            const itemText = readGameItem(byConcept.get(item.block.id) ?? '');
+            return { ...conceptNode(item, unitLabel), game: itemText ? itemTextInExam(number, item.block.itemKey, itemText) : undefined };
+          }),
+        };
+      })
       .filter((u) => u.nodes.length);
     if (!units.length) continue;
-    const chapter: GameChapter = { id: top.id, number: Number(no), title: top.label.trim().replace(/^\d+장\s*/, ''), game, units, quizzes: new Map() };
+    const title = (readingLabels.get(top.id) ?? top.label).trim().replace(/^\d+장\s*/, '');
+    const chapter: GameChapter = { id: top.id, number, title, game, units, quizzes: new Map() };
     for (const u of units) for (const n of u.nodes) boardOf.set(n.id, chapter);
     chapters.push(chapter);
   }
   // 게임 장에서는 문제가 묻는 항목마다, 옛 장에서는 첫 항목에 잇는다.
   const concepts = snap.blocks.filter((b) => b.kind === 'concept');
-  for (const q of snap.quizzes) {
+  for (const q of exam.quizzes) {
     if (q.retired || q.format !== 'ox' || (q.answerIndex !== 0 && q.answerIndex !== 1) || !q.question.trim()) continue;
     const ids = [...new Set(quizBlockIds(q, concepts).filter((id) => boardOf.has(id)))];
     ids.forEach((id, index) => {

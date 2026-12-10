@@ -316,11 +316,16 @@ export function submitOxAnswer(
   };
 }
 
-/** 칸마다 남은 체력 (체력바는 칸별로 따로 깎인다). 통과한 칸은 0. */
+/** 개념별 남은 체력. 통과한 개념의 칸은 0이다. */
 export function segmentHps(state: Pick<BattleState, 'queue' | 'totalSegments'>): number[] {
   const hps = new Array<number>(state.totalSegments).fill(0);
   for (const item of state.queue) hps[item.slot] = item.remainingHp;
   return hps;
+}
+
+/** 보스 체력바는 합계를 왼쪽부터 채워 오른쪽 끝부터 줄어든다. */
+export function healthBarSegments(hp: number, count: number): number[] {
+  return Array.from({ length: count }, (_, index) => Math.max(0, Math.min(SEGMENT_HP, hp - index * SEGMENT_HP)));
 }
 
 export type VictoryReviewTone = 'wrong' | 'hint' | 'mild';
