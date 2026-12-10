@@ -63,8 +63,8 @@ export async function listPublicSubjects(user: AppUser) {
     shelfIds(user.id),
   ]);
   if (subjects.error) throwDatabaseError(subjects.error);
-  const rows = (subjects.data ?? []) as Row[];
-  const ownerIds = [...new Set(rows.map((r) => String(r.owner_id)))];
+  const rows = (subjects.data ?? []) as (Row & { id: string; owner_id: string })[];
+  const ownerIds = [...new Set(rows.map((r) => r.owner_id))];
   const nick = new Map<string, string>();
   if (ownerIds.length) {
     const ps = await db.from("profiles").select("id, nickname").in("id", ownerIds);
@@ -72,7 +72,7 @@ export async function listPublicSubjects(user: AppUser) {
     for (const p of (ps.data ?? []) as { id: string; nickname: string | null }[]) nick.set(p.id, p.nickname ?? "익명");
   }
   const mine = new Set(shelved);
-  return rows.map((r) => ({ ...r, owner_name: nick.get(String(r.owner_id)) ?? "익명", added: mine.has(String(r.id)) }));
+  return rows.map((r) => ({ ...r, owner_name: nick.get(r.owner_id) ?? "익명", added: mine.has(r.id) }));
 }
 
 /** 담기: 읽을 수 있는(공개된) 남의 과목만. 이미 담았으면 그대로 */

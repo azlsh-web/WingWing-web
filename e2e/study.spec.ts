@@ -148,8 +148,9 @@ test('목차 버튼으로 열고 닫거나 왼쪽 도구를 골라도 PC 개념�
   const reading = page.locator('main.col-2 .read');
   const toolBar = rail(page);
   const toggle = toolBar.getByRole('button', { name: '목차' });
-  // PC: 🏠 펜툴(5) 개념 · 문제집 · 집중모드 … ☰ ⚙ = 11 / 폰: 늘 5칸 ☰ · 개념 · 문제집 · 집중모드 · 펜 (필터는 오른쪽 아래 떠 있는 자리)
-  await expect(toolBar.getByRole('button')).toHaveCount(isMobile ? 5 : 11);
+  // 샘플 과목에는 게임이 없다. 탐험 맵이 있는 과목은 탐험 맵 검사에서 확인한다.
+  await expect(toolBar.getByRole('button', { name: '탐험 맵' })).toHaveCount(0);
+  await expect(toolBar.getByRole('button')).toHaveCount(isMobile ? 4 : 10);
   await expect(toolBar.locator('button[data-tour="notes"]')).toHaveCount(1);
   await expect(viewToggle(page).locator('img')).toHaveAttribute('src', '/icons/view-workbook.png');
   await expect(viewToggle(page)).toHaveAttribute('aria-pressed', 'false');
@@ -253,7 +254,7 @@ test('설정: PC는 오른쪽 아래 단추가 같은 자리에 남고, 폰은 �
   const corner = page.locator('.float-corner');
   await expect(corner.getByRole('group', { name: '문제 유형' })).toHaveCount(0);
   await expect(corner.locator('.rail-filter')).toHaveCount(1);
-  if (isMobile) await expect(rail(page).getByRole('button')).toHaveCount(5);
+  if (isMobile) await expect(rail(page).getByRole('button')).toHaveCount(4);
 });
 
 test('OX 안 푼 문제를 문제집에서 바로 풀면 새로고침 뒤에도 안 푼 문제가 0으로 남는다', async ({ page }) => {
@@ -313,6 +314,7 @@ test.describe('🎧 듣기', () => {
 });
 
 test('펫쌤이 꺼져 있으면 듣기를 누를 수 없다', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('wingwing:show-notes', '0'));
   await openSubject(page);
   await expect(page.getByRole('button', { name: '듣기', exact: true })).toBeDisabled();
 });
@@ -1173,7 +1175,8 @@ test.describe('개념 펜툴', () => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await pen(page).getByRole('button', { name: '포스트잇', exact: true }).click();
       const edges = () => noteEdges(page);
-      const box = (await page.locator('.read-box').first().boundingBox())!;
+      const firstUnit = page.locator('.read-box').first();
+      const box = (await firstUnit.boundingBox())!;
       const at = { x: Math.round(box.x + box.width * 0.3), y: Math.round(box.y + 40) };
       await tapAt(page, isMobile, at.x, at.y);
       const input = page.locator('.note-card[data-ui="draft"]').getByRole('textbox');
@@ -1182,7 +1185,9 @@ test.describe('개념 펜툴', () => {
       // 왼쪽 위 = 누른 점. 종이가 오른쪽 끝을 넘치면(폰 · 큰 글자) 넘치는 만큼만 왼쪽으로
       const room = await edges();
       expect(Math.abs(draft.x - Math.min(at.x, room.right - ROOM - draft.width))).toBeLessThan(1.5);
-      expect(Math.abs(draft.y - at.y)).toBeLessThan(1.5);
+      // 종이를 다 보여 주려고 개념 칸이 스크롤되어도 본문과의 위치는 같다.
+      const after = (await firstUnit.boundingBox())!;
+      expect(Math.abs((draft.y - after.y) - (at.y - box.y))).toBeLessThan(1.5);
       await input.fill(`배율 ${scale}`);
       await input.press('Control+Enter');
       const card = page.locator('.note-card[data-note]');
@@ -1274,7 +1279,14 @@ test.describe('개념 펜툴', () => {
 
     // 2) 오른쪽 아래 구석을 누르면: 종이는 오른쪽 여유 안으로 밀리고, 화면 아래로 잘리지 않게 개념 칸을 내려 보여 준다
     v = await view();
-    const second = await write(v.right - 24, v.bottom - (isMobile ? 140 : 90), '구석 메모'); // 오른쪽 아래 떠 있는 버튼 바로 위
+    const cornerX = v.right - 24;
+    const cornerY = isMobile ? await page.locator('.subject-grid').evaluate((grid, { x, bottom }) => {
+      const tools = Array.from(grid.querySelectorAll('.float-corner > *'), (el) => el.getBoundingClientRect());
+      const lowestOpenPoint = tools.filter((rect) => rect.width && rect.height && rect.left < x && x < rect.right)
+        .reduce((y, rect) => Math.min(y, rect.top), bottom);
+      return lowestOpenPoint - 12;
+    }, { x: cornerX, bottom: v.bottom }) : v.bottom - 90;
+    const second = await write(cornerX, cornerY, '구석 메모');
     // 오른쪽도 왼쪽과 똑같이 딱 16px (안 보이는 스크롤바 자리만큼 더 띄우지 않는다)
     const r2 = await roomy(second);
     expect(v.right - (r2.x + r2.width)).toBeCloseTo(ROOM, 0);

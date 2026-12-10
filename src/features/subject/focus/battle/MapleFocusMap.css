@@ -158,6 +158,39 @@
   .mm-chapter-guide-button span { display: none; }
 }
 
+.mm-branch-marker {
+  position: absolute;
+  z-index: 6;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--chitak-bg);
+  color: var(--chitak-text);
+  box-shadow: var(--shadow-card);
+  white-space: nowrap;
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  cursor: pointer;
+}
+.mm-branch-marker svg { flex-shrink: 0; }
+.mm-branch-marker:hover, .mm-branch-marker:focus-visible { filter: brightness(1.25); }
+.mm-related-road { stroke: var(--color-select); stroke-width: 3; stroke-dasharray: 7 12; opacity: 0.68; }
+.mm-relation-label {
+  fill: var(--chitak-text);
+  stroke: var(--chitak-bg);
+  stroke-width: var(--space-2);
+  paint-order: stroke;
+  stroke-linejoin: round;
+  text-anchor: middle;
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
 .mm-unit-boss {
   position: absolute;
   z-index: 7;

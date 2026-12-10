@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "rootDir": "..",
+    "noEmit": true
+  },
+  "include": ["tests/*.postgres.ts"],
+  "exclude": ["node_modules", "dist", "coverage"]
+}

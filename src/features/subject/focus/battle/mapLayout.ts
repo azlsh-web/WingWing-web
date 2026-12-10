@@ -1,10 +1,10 @@
 /**
  * 탐험 맵 자동 배치 — 장 하나 = 맵 하나. 단원 = 구역, 개념(▸ 항목) = 게시판, 개념 OX = 길목 몹, 장 OX 전체 = 장 보스.
- * 손으로 정한 좌표 없이 개념 순서대로 뱀 모양(→ ↓ ← ↓ →)으로 놓는다. 어느 장이든 같은 규칙이라
- * 과목을 다시 만들어도 맵이 저절로 따라온다 (2026-12-09 손 데이터를 지우고 생명과학 NEW 글로 다시 만듦).
+ * 게임 글이 있는 장은 주제별 갈림길과 개념 사이의 관계를, 옛 장은 목차 순서대로 이어지는 길을 쓴다.
  */
 import { gameFigureKey, type GameChapterText, type GameUnitText } from '../../../../core/workflow/game';
 import type { FocusNode } from '../types';
+import { buildConceptMap, type MapBranch } from './conceptMap';
 
 export type EdgeKind = 'causal' | 'zoom';
 export type RegionTone = 'blue' | 'teal' | 'amber' | 'purple' | 'green' | 'rose' | 'slate';
@@ -54,6 +54,7 @@ export interface MapEdge {
   fromId: string;
   toId: string;
   kind: EdgeKind;
+  relation?: string;
   /** 보행 도로 폭 */
   width: number;
   /** 시작→끝 폴리라인 제어점 */
@@ -67,7 +68,7 @@ export interface MapPad {
   x: number;
   y: number;
   r: number;
-  kind: 'node' | 'final';
+  kind: 'node' | 'final' | 'hub';
   tone: RegionTone;
 }
 
@@ -164,6 +165,7 @@ export interface TopDownWorld {
   mobs: WorldMob[];
   unitBosses: WorldUnitBoss[];
   guides: ChapterGuideNpc[];
+  branches: MapBranch[];
   finalPortal: {
     id: string;
     x: number;
@@ -292,6 +294,10 @@ function distToSegment(px: number, py: number, x1: number, y1: number, x2: numbe
 /** 2차 베지어로 살짝 굽은 길 샘플 (렌더링 · 보행 판정 공통) */
 function sampleOrganicRoad(points: [number, number][], curveSign: number): [number, number][] {
   if (points.length < 2) return points;
+  if (points.length > 2) return points.slice(0, -1).flatMap((p, i) => {
+    const samples = sampleOrganicRoad([p, points[i + 1]!], curveSign);
+    return i === 0 ? samples : samples.slice(1);
+  });
   const a = points[0]!;
   const b = points[points.length - 1]!;
   const steps = Math.hypot(b[0] - a[0], b[1] - a[1]) > 950 ? 28 : 18;
@@ -335,7 +341,7 @@ function slotOf(i: number, cols: number): { x: number; y: number; row: number } 
 
 /**
  * 장 하나의 맵. battleNodeIds = OX 문제가 있는 개념 — 그 게시판에서 나가는 길에 몹을 하나 세운다.
- * 마지막 게시판 다음 칸이 장 보스(종합 결전) 광장.
+ * 게임 원고가 있는 장의 보스는 입구 광장과 별도 길로 연결한다.
  */
 export function buildTopDownWorld(
   chapterNumber: number,
@@ -345,12 +351,13 @@ export function buildTopDownWorld(
   game?: GameChapterText,
 ): TopDownWorld {
   const flat = units.flatMap((unit, unitIdx) => unit.nodes.map((node) => ({ node, unit, unitIdx })));
+  const network = game ? buildConceptMap(chapterNumber, units, FINAL_NODE_ID) : null;
   const count = flat.length;
   // 가로 · 세로가 비슷한 직사각형이 되게 (보스 칸까지 count + 1칸)
   const cols = Math.max(4, Math.min(8, Math.ceil(Math.sqrt((count + 1) * 1.6))));
   const rows = Math.floor(count / cols) + 1;
-  const width = MARGIN_X * 2 + (cols - 1) * STEP_X;
-  const height = MARGIN_Y * 2 + (rows - 1) * STEP_Y;
+  const width = network?.width ?? MARGIN_X * 2 + (cols - 1) * STEP_X;
+  const height = network?.height ?? MARGIN_Y * 2 + (rows - 1) * STEP_Y;
   const motif = defaultMotifForChapter(chapterNumber);
 
   const regions: MapRegion[] = [];
@@ -358,7 +365,8 @@ export function buildTopDownWorld(
   const pads: MapPad[] = [];
 
   flat.forEach(({ node, unit, unitIdx }, i) => {
-    const { x, y } = slotOf(i, cols);
+    const site = network?.points.get(node.id);
+    const { x, y } = site ? { x: site[0], y: site[1] } : slotOf(i, cols);
     const tone = TONES[unitIdx % TONES.length]!;
     const regionId = `reg-${unitIdx}`;
     pads.push({ id: `pad-${node.id}`, x, y, r: NODE_PAD_RADIUS, kind: 'node', tone });
@@ -391,27 +399,32 @@ export function buildTopDownWorld(
     regions.push({ id: `reg-${unitIdx}`, title: unit.unitLabel, tone: TONES[unitIdx % TONES.length]!, x, y, w: Math.max(...xs) + 170 - x, h: Math.max(...ys) + 190 - y, motif });
   });
 
-  const final = slotOf(count, cols);
+  const final = network ? { x: network.final[0], y: network.final[1] } : slotOf(count, cols);
   pads.push({ id: 'pad-final', x: final.x, y: final.y, r: FINAL_PAD_RADIUS, kind: 'final', tone: 'amber' });
+  for (const id of network?.junctions ?? []) {
+    const [x, y] = network!.points.get(id)!;
+    const visible = !id.includes('-fork-');
+    pads.push({ id: `pad-${id}`, x, y, r: visible ? 114 : 57, kind: 'hub', tone: 'slate' });
+  }
 
-  // 길: 개념 순서대로 하나씩, 마지막 개념 → 보스
-  const edges: MapEdge[] = [];
   const stops = [...boards.map((b) => ({ id: b.nodeId, x: b.x, y: b.y })), { id: FINAL_NODE_ID, x: final.x, y: final.y }];
-  for (let i = 0; i < stops.length - 1; i++) {
-    const a = stops[i]!;
-    const b = stops[i + 1]!;
-    const points: [number, number][] = [[a.x, a.y], [b.x, b.y]];
-    const toFinal = b.id === FINAL_NODE_ID;
-    edges.push({
-      id: `edge-${a.id}-${b.id}`,
-      fromId: a.id,
-      toId: b.id,
+  const routes = network?.edges ?? stops.slice(0, -1).map((stop, i) => {
+    const next = stops[i + 1]!;
+    return { fromId: stop.id, toId: next.id, relation: undefined, points: [[stop.x, stop.y], [next.x, next.y]] as [number, number][] };
+  });
+  const edges = routes.map(({ fromId, toId, relation, points }, i): MapEdge => {
+    const toFinal = toId === FINAL_NODE_ID;
+    return {
+      id: `edge-${fromId}-${toId}`,
+      fromId,
+      toId,
+      relation,
       kind: toFinal ? 'zoom' : 'causal',
-      width: toFinal ? 84 : 78,
+      width: toFinal ? 84 : relation ? 58 : 78,
       points,
       roadSamples: sampleOrganicRoad(points, i % 2 === 0 ? 1 : -1),
-    });
-  }
+    };
+  });
 
   const battleBoards = boards.filter((b) => battleNodeIds.has(b.nodeId) || b.node.game?.ox.length);
   const battleUnits = new Set(battleBoards.map((b) => b.unitId));
@@ -464,8 +477,8 @@ export function buildTopDownWorld(
     chapterTitle,
     width,
     height,
-    spawnX: first ? first.x + 8 : final.x,
-    spawnY: first ? first.y + 62 : final.y + 62,
+    spawnX: network?.spawn[0] ?? (first ? first.x + 8 : final.x),
+    spawnY: (network?.spawn[1] ?? first?.y ?? final.y) + 62,
     regions,
     pads,
     edges,
@@ -473,6 +486,7 @@ export function buildTopDownWorld(
     mobs,
     unitBosses,
     guides,
+    branches: network?.branches ?? [],
     finalPortal,
   };
 }
@@ -497,16 +511,18 @@ function placeMobs(
     return true;
   };
   for (const b of owners) {
-    const out = edges.find((e) => e.fromId === b.nodeId);
-    const into = edges.find((e) => e.toId === b.nodeId);
-    const roads = [out && { edge: out, samples: out.roadSamples }, into && { edge: into, samples: [...into.roadSamples].reverse() }].filter((r) => !!r);
+    const roads = edges.filter((e) => e.fromId === b.nodeId || e.toId === b.nodeId)
+      .sort((a, z) => Number(Boolean(a.relation)) - Number(Boolean(z.relation)) || Number(z.fromId === b.nodeId) - Number(a.fromId === b.nodeId));
     let spot: { x: number; y: number; dx: number; dy: number; edgeId: string } | null = null;
     for (const road of roads) {
+      const samples = road.fromId === b.nodeId ? road.roadSamples : [...road.roadSamples].reverse();
+      const distance = samples.slice(1).reduce((sum, [x, y], i) => sum + Math.hypot(x - samples[i]![0], y - samples[i]![1]), 0);
+      const reach = Math.min(1, 400 / distance);
       for (const ratio of [0.5, 0.45, 0.55, 0.4, 0.6, 0.35, 0.65]) {
-        const pt = pointAndTangentAlongPolyline(road.samples, ratio);
+        const pt = pointAndTangentAlongPolyline(samples, ratio * reach);
         // 순찰 양 끝도 길 위여야 한다
         if (clear(pt.x, pt.y) && isPointWalkable(pads, edges, pt.x + pt.dx * 10, pt.y + pt.dy * 10) && isPointWalkable(pads, edges, pt.x - pt.dx * 10, pt.y - pt.dy * 10)) {
-          spot = { ...pt, edgeId: road.edge.id };
+          spot = { ...pt, edgeId: road.id };
           break;
         }
       }

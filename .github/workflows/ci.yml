@@ -42,7 +42,12 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: server/package-lock.json
+          cache-dependency-path: |
+            package-lock.json
+            server/package-lock.json
+      # SQL 통합 테스트에서 웹의 실제 콘텐츠 반영 계획과 스냅숏 변환을 읽는다.
+      - run: npm ci
+        working-directory: .
       - run: npm ci
       - run: npm run typecheck
       # jest(요청 흐름) + SQL(모든 마이그레이션을 PGlite에 올려 확인). 실제 Supabase에는 연결하지 않는다

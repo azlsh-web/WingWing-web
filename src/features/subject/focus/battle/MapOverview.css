@@ -1,0 +1,69 @@
+.mm-overview {
+  position: absolute;
+  z-index: 26;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(57rem, calc(100% - var(--space-6)));
+  max-height: calc(100% - var(--space-6));
+  box-sizing: border-box;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding: clamp(var(--space-3), 4vw, var(--space-6));
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow);
+  cursor: auto;
+}
+.mm-overview header { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); }
+.mm-overview h2 { margin: 0; font-size: var(--text-lg); }
+.mm-overview header button { color: var(--color-text); background: var(--color-surface-2); }
+.mm-overview-content { display: grid; grid-template-columns: minmax(0, 1fr) minmax(10rem, 0.63fr); gap: var(--space-4); }
+.mm-overview-diagram { align-self: start; display: grid; place-items: center; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius); background: var(--color-bg); }
+.mm-overview-diagram svg { display: block; width: 100%; height: clamp(12rem, 50dvh, 28rem); }
+.mm-overview-diagram polyline { fill: none; stroke-linejoin: round; }
+.mm-overview-route { stroke: var(--color-border-strong); stroke-width: 1.4; }
+.mm-overview-relation { stroke: var(--color-select); stroke-width: 1.3; stroke-dasharray: 3 3; }
+.mm-overview-plaza { fill: var(--color-text); }
+.mm-overview-boss { fill: var(--color-star); }
+.mm-overview-legend { display: flex; justify-content: center; flex-wrap: wrap; gap: var(--space-2) var(--space-3); color: var(--color-text-muted); font-size: var(--text-xs); }
+.mm-overview-legend span { display: inline-flex; align-items: center; gap: var(--space-1); }
+.mm-overview-plaza-dot, .mm-overview-boss-dot { width: var(--space-2); height: var(--space-2); border-radius: var(--radius-pill); }
+.mm-overview-plaza-dot { background-color: var(--color-text); }
+.mm-overview-boss-dot { background-color: var(--color-star); }
+.mm-overview-link-key { width: var(--space-4); border-top: 2px dashed var(--color-select); }
+.mm-overview-branches { display: flex; flex-direction: column; gap: var(--space-2); }
+.mm-overview-branches button, .mm-overview-details button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+.mm-overview-branches button:hover, .mm-overview-details button:hover { background: var(--color-accent-soft); }
+.mm-overview-key { width: var(--space-2); height: var(--space-2); border-radius: var(--radius-pill); }
+.mm-overview-branches .mm-overview-return { display: flex; justify-content: space-between; color: var(--color-text-muted); background: transparent; }
+.mm-overview-details { min-width: 0; }
+.mm-overview-details h3 { font-size: var(--text-md); margin: var(--space-3) 0 var(--space-2); }
+.mm-overview-details h4 { font-size: var(--text-xs); color: var(--color-text-muted); margin: 0 0 var(--space-2); }
+.mm-overview-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2); }
+.mm-overview-actions button { display: inline-flex; padding: var(--space-2); }
+.mm-overview-units { max-height: min(45dvh, 25rem); overflow: auto; padding: var(--space-1); }
+.mm-overview-units > section + section { margin-top: var(--space-3); }
+.mm-overview-units ul { list-style: none; display: grid; gap: var(--space-1); margin: 0; padding: 0; }
+.mm-overview-units button { width: 100%; grid-template-columns: minmax(0, 1fr) auto; padding: var(--space-2) var(--space-3); }
+@media (max-width: 620px) {
+  .mm-overview-content { grid-template-columns: 1fr; gap: var(--space-3); }
+  .mm-overview-diagram svg { height: min(31dvh, 15rem); }
+  .mm-overview-units { max-height: none; overflow: visible; }
+}

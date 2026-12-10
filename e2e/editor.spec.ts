@@ -82,6 +82,7 @@ test('✏️ 고치기: 목록 · 굵게 · 형광펜이 치는 순간 모양, /
   // 표 + : 오른쪽 끝은 칸, 아래 끝은 줄
   await page.getByRole('button', { name: '칸 더하기' }).click();
   await expect(area.locator('table tr').first().locator('th')).toHaveCount(4);
+  await area.locator('table').evaluate((table) => table.scrollIntoView({ block: 'center' }));
   await page.getByRole('button', { name: '줄 더하기' }).click();
   await expect(area.locator('table tr')).toHaveCount(4);
   // 지우기는 커서가 든 칸(열) — 새로 더한 마지막 칸을 지운다

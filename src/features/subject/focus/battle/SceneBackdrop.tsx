@@ -122,6 +122,8 @@ export function WorldMapBackdrop({
         id: e.id,
         fromId: e.fromId,
         toId: e.toId,
+        relation: e.relation,
+        middle: e.roadSamples[Math.floor(e.roadSamples.length / 2)],
         d: samplesToSvgPath(e.roadSamples),
         width: e.width,
         pebbles,
@@ -154,10 +156,15 @@ export function WorldMapBackdrop({
       };
     });
 
-    return { roadPaths, clearingShapes, scenery };
+    const relationships = roadPaths.flatMap((road) => road.relation && road.middle ? [{ ...road, label: road.relation, point: road.middle }] : []);
+    return { roadPaths, clearingShapes, scenery, relationships };
   }, [world, w, h]);
 
   const finalCleared = clearedSet?.has(`chapter:${world.chapterNumber}`) ?? false;
+  const nearbyRelationships = playerPos ? geometry.relationships.flatMap((road) => {
+    const distance = Math.hypot(road.point[0] - playerPos.x, road.point[1] - playerPos.y);
+    return distance < 280 ? [{ road, distance }] : [];
+  }).sort((a, b) => a.distance - b.distance).slice(0, 3) : [];
 
   return (
     <svg
@@ -348,6 +355,12 @@ export function WorldMapBackdrop({
         })}
       </g>
 
+      <g fill="none" strokeLinecap="round">
+        {geometry.relationships.map((road) => (
+          <path key={`related-${road.id}`} className="mm-related-road" d={road.d} />
+        ))}
+      </g>
+
       {/* 7. 개념 광장 바닥면 (유도 궤적이 광장 경계에서 자연스럽게 멈추도록 위에 얹는다) */}
       <g strokeLinecap="round" strokeLinejoin="round">
         {geometry.clearingShapes.map((cs) => {
@@ -370,6 +383,10 @@ export function WorldMapBackdrop({
           return <path key={`surf-c-${cs.id}`} d={cs.innerD} fill={fill} stroke="none" />;
         })}
       </g>
+
+      {nearbyRelationships.map(({ road }) => (
+        <text key={`relation-label-${road.id}`} className="mm-relation-label" x={road.point[0]} y={road.point[1] - 13}>{road.label}</text>
+      ))}
 
       {/* 9. 광장 바닥 상태 표식: 완료 링 / 현재 집중 광장 조명 링 */}
       {geometry.clearingShapes.map((cs) => {

@@ -4,6 +4,7 @@ import type { SubjectSnapshot } from '../../../../types/schema';
 import { gameChapters } from '../game';
 import { IRIS_CLOSE_MS, IRIS_HOLD_MS, IRIS_OPEN_MS, IRIS_READY_TIMEOUT_MS } from '../useIrisTransition';
 import { quizToOxQuestion, resolveChapterBossBattle, resolveMobBattle, resolveUnitBossBattle } from './adapter';
+import { chapterRoutes } from './chapterRoutes';
 import { getLearningTarget } from './learning';
 import {
   clampMapZoom,
@@ -50,6 +51,43 @@ describe('생명과학 NEW 글 → 탐험 맵 자동 생성', () => {
       expect(board.node.title.trim(), board.nodeId).not.toBe('');
       expect(board.node.readings[0]?.block.id).toBe(board.nodeId);
     }
+  });
+
+  it.each(WORLDS.map((w) => [w.chapter.number, w] as const))('%i장: 장 광장에서 모든 갈림길과 개념까지 이어지고, 구역을 가로지르는 개념 관계가 있다', (number, { chapter, world }) => {
+    const config = chapterRoutes[number]!;
+    expect(world.branches.map((branch) => branch.title)).toEqual(config.branches.map((branch) => branch.title));
+    expect(world.branches.flatMap((branch) => branch.unitIds).sort()).toEqual(chapter.units.map((unit) => unit.unitId).sort());
+    const plaza = world.pads.find((pad) => pad.kind === 'hub' && Math.hypot(pad.x - world.spawnX, pad.y - world.spawnY) < pad.r)!;
+    const root = plaza.id.replace(/^pad-/, '');
+    const visited = new Set([root]);
+    const pending = [root];
+    for (const id of pending) {
+      for (const { fromId, toId } of world.edges) {
+        const next = fromId === id ? toId : toId === id ? fromId : undefined;
+        if (next && !visited.has(next)) {
+          visited.add(next);
+          pending.push(next);
+        }
+      }
+    }
+    for (const branch of world.branches) {
+      expect(world.edges.some((edge) => edge.fromId === root && edge.toId === branch.id), branch.title).toBe(true);
+      expect(isWalkable(world, branch.x, branch.y + 46), branch.title).toBe(true);
+      expect(findWalkPath(world, world.spawnX, world.spawnY, branch.x, branch.y + 46).at(-1)).toEqual([branch.x, branch.y + 46]);
+    }
+    for (const board of world.boards) expect(visited.has(board.nodeId), board.node.title).toBe(true);
+    expect(visited.has(FINAL_NODE_ID)).toBe(true);
+    const byItemKey = new Map(world.boards.map((board) => [board.node.readings[0]?.block.itemKey, board]));
+    for (const [from, to, relation] of config.links) {
+      const fromId = byItemKey.get(from)?.nodeId;
+      const toId = byItemKey.get(to)?.nodeId;
+      const edge = world.edges.find((entry) => (entry.fromId === fromId && entry.toId === toId) || (entry.fromId === toId && entry.toId === fromId));
+      expect(edge?.relation, `${from} ↔ ${to}`).toBe(relation);
+    }
+    const linkedNodes = new Set(world.edges.filter((edge) => edge.relation).flatMap((edge) => [edge.fromId, edge.toId]));
+    for (const board of world.boards) expect(linkedNodes.has(board.nodeId), board.node.title).toBe(true);
+    const groupByNode = new Map(world.boards.map((board) => [board.nodeId, world.branches.find((branch) => branch.unitIds.includes(board.unitId))?.id]));
+    expect(world.edges.some((edge) => edge.relation && groupByNode.get(edge.fromId) !== groupByNode.get(edge.toId))).toBe(true);
   });
 
   it.each(WORLDS.map((w) => [w.chapter.number, w] as const))('%i장: 안내원은 단원 질문을 건네고 단원 끝에 1쪽 정리와 소보스가 있다', (_, { chapter, world }) => {
@@ -423,6 +461,15 @@ describe('questionPicker 순환·셔플 출제 & useBattleEngine 상태 머신',
       saveLastPlayedChapter(9);
       expect(loadLastPlayedChapter()).toBe(9);
       expect(loadPlayerPosition(7)).toEqual({ x: 1235, y: 567, facing: 'left' });
+
+      store.clear();
+      store.set('wingwing:focus-maple:pos:v2', JSON.stringify({
+        positionsByChapter: { 7: { x: 50, y: 100, facing: 'left' }, 6: { x: 100, y: 50, facing: 'right' } },
+        lastChapterNumber: 7,
+      }));
+      expect(loadLastPlayedChapter()).toBe(7);
+      expect(loadPlayerPosition(7)).toBeNull();
+      expect(loadPlayerPosition(6)).toEqual({ x: 100, y: 50, facing: 'right' });
     } finally {
       Object.defineProperty(globalThis, 'window', { value: prevWindow, configurable: true });
     }

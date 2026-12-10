@@ -11,6 +11,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import {
@@ -19,6 +20,8 @@ import {
   Check,
   Crown,
   LocateFixed,
+  Map as MapIcon,
+  MapPin,
   Minus,
   Plus,
   Sparkles,
@@ -27,6 +30,7 @@ import {
   X,
 } from 'lucide-react';
 import { BoardReading } from './BoardReading';
+import type { MapBranch } from './conceptMap';
 import { gameFigureKey, type GameChapterText } from '../../../../core/workflow/game';
 import type { Asset, Material, Quiz } from '../../../../types/schema';
 import { IrisCurtain } from '../IrisCurtain';
@@ -37,6 +41,7 @@ import { playReturnChimeSfx } from './battleSfx';
 import { BossBattleView } from './BossBattleView';
 import { ChapterIntro } from './ChapterIntro';
 import { GameAvatar } from './GameAvatar';
+import { MapOverview } from './MapOverview';
 import { getLearningTarget } from './learning';
 import {
   clampMapCamera,
@@ -268,6 +273,21 @@ function buildInitialMobMap(mobs: WorldMob[]): {
 }
 
 /** 챕터 전환 시 탐험 위치·카메라·씬 상태가 깔끔히 초기화되도록 key로 분리 */
+function BranchMarker({ branch, scale, onWalk }: {
+  branch: Pick<MapBranch, 'title' | 'color' | 'x' | 'y'>;
+  scale: number;
+  onWalk: (event: ReactMouseEvent<HTMLButtonElement>, x: number, y: number) => void;
+}) {
+  return <button
+    type="button"
+    className="mm-branch-marker"
+    style={{ left: branch.x, top: branch.y, scale: Math.max(1, 0.82 / scale) }}
+    onClick={(event) => onWalk(event, branch.x, branch.y)}
+  >
+    <MapPin size={16} style={{ color: branch.color }} aria-hidden />{branch.title}
+  </button>;
+}
+
 export function MapleFocusMap(props: MapleFocusMapProps) {
   return <MapleFocusMapInner key={props.chapterNumber} {...props} />;
 }
@@ -502,7 +522,7 @@ function MapleFocusMapInner({
 
     // 아직 아무 노드도 끝내지 않은 초반(또는 진입선이 없는 경우)엔 첫 목표에서 뻗어 나가는 첫 길목만 은은히 비춘다
     if (primaryObjectiveId && activeEdgeIds.size === 0) {
-      const firstOut = world.edges.find((e) => e.fromId === primaryObjectiveId);
+      const firstOut = world.edges.find((e) => e.fromId === primaryObjectiveId || e.toId === primaryObjectiveId);
       if (firstOut) activeEdgeIds.add(firstOut.id);
     }
 
@@ -606,14 +626,21 @@ function MapleFocusMapInner({
 
   const [openTalk, setOpenTalk] = useState<OpenTalk | null>(() => chapterGame && !loadPlayerPosition(chapterNumber) ? { kind: 'chapter' } : null);
   const chapterIntroOpen = openTalk?.kind === 'chapter';
+  const [overviewOpen, setOverviewOpen] = useState(false);
+  const overviewButton = useRef<HTMLButtonElement>(null);
+  const closeOverview = useCallback(() => {
+    setOverviewOpen(false);
+    overviewButton.current?.focus({ preventScroll: true });
+  }, []);
 
   const movementPaused =
     scene.kind !== 'map' ||
     openTalk !== null ||
+    overviewOpen ||
     isClosedOrClosing;
 
   const nearbyTarget =
-    scene.kind === 'map' && !openTalk
+    scene.kind === 'map' && !openTalk && !overviewOpen
       ? findNearbyTarget(world, mobPositions, renderPos.x, renderPos.y)
       : null;
 
@@ -731,6 +758,7 @@ function MapleFocusMapInner({
     const nextScale = targetScale !== undefined ? clampMapZoom(targetScale, zoomBoundsRef.current) : scaleRef.current;
     if (targetScale !== undefined) {
       scaleRef.current = nextScale;
+      setZoom(nextScale === zoomBoundsRef.current.default ? null : nextScale);
     }
     applyCamera(viewSizeRef.current.w / 2 - wx * nextScale, viewSizeRef.current.h / 2 - wy * nextScale, nextScale);
     persistCurrentPos();
@@ -874,9 +902,16 @@ function MapleFocusMapInner({
     [world, movePlayerTo, triggerInteraction],
   );
 
+  const walkToBranch = (event: ReactMouseEvent<HTMLButtonElement>, x: number, y: number) => {
+    event.stopPropagation();
+    if (event.detail > 0) event.currentTarget.blur();
+    if (panDragRef.current?.moved) return;
+    startWalkTo(x, y + 46, null);
+  };
+
   // 드래그 둘러보기 · 두 손가락 터치 핀치 시점 확대/축소 · 짧은 클릭 걷기/원거리 순간이동
   const handleViewportDown = (e: ReactPointerEvent<HTMLElement>) => {
-    if (scene.kind !== 'map' || chapterIntroOpen) return;
+    if (scene.kind !== 'map' || chapterIntroOpen || overviewOpen) return;
     if ((e.target as HTMLElement).closest('button, select, input, .mm-vn-dialog, .mm-mobile-pad, .mm-zoom-controls')) return;
 
     activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -995,7 +1030,7 @@ function MapleFocusMapInner({
       setIsDragging(false);
       return;
     }
-    if (scene.kind !== 'map' || openTalk !== null) return;
+    if (scene.kind !== 'map' || openTalk !== null || overviewOpen) return;
     const rect = viewportRef.current?.getBoundingClientRect();
     if (!rect) return;
     const curScale = scaleRef.current;
@@ -1028,7 +1063,7 @@ function MapleFocusMapInner({
       const isPinchOrCtrl = e.ctrlKey || e.metaKey;
       const target = e.target instanceof Element ? e.target : null;
       const inViewport = Boolean(target && viewportRef.current?.contains(target));
-      const inOverlayUi = Boolean(target?.closest('.mm-vn-dialog, .mm-chapter-intro, .mm-mobile-pad, .mm-zoom-controls'));
+      const inOverlayUi = Boolean(target?.closest('.mm-vn-dialog, .mm-chapter-intro, .mm-overview, .mm-mobile-pad, .mm-zoom-controls'));
 
       if (isPinchOrCtrl) {
         e.preventDefault();
@@ -1183,6 +1218,11 @@ function MapleFocusMapInner({
     const down = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.altKey || isClosedOrClosing) return;
 
+      if (overviewOpen) {
+        if (e.key === 'Escape') { e.preventDefault(); closeOverview(); }
+        return;
+      }
+
       // Ctrl/Cmd + +/-/0 도 브라우저 화면 확대 대신 맵 시점(카메라)만 조절한다
       if (e.ctrlKey || e.metaKey) {
         if (e.key === '+' || e.key === '=' || e.code === 'NumpadAdd') {
@@ -1291,6 +1331,8 @@ function MapleFocusMapInner({
     scene,
     isClosedOrClosing,
     openTalk,
+    overviewOpen,
+    closeOverview,
     nearbyTarget,
     world.boards,
     world.mobs,
@@ -1573,6 +1615,13 @@ function MapleFocusMapInner({
         canPractice: mobOf.has(scene.board.nodeId),
       }
     : null;
+  const relatedBoards = activeConcept ? world.edges.flatMap((edge) => {
+    if (!edge.relation) return [];
+    const id = activeConcept.board.nodeId;
+    const next = edge.fromId === id ? edge.toId : edge.toId === id ? edge.fromId : null;
+    const board = world.boards.find((candidate) => candidate.nodeId === next);
+    return board ? [{ board, label: edge.relation }] : [];
+  }) : [];
 
   const boardHeading = `${chapterNumber}장 · 개념 게시판`;
   const interactPromptLabel = nearbyTarget ? INTERACT_LABEL[nearbyTarget.kind] : '';
@@ -1583,7 +1632,7 @@ function MapleFocusMapInner({
       {scene.kind === 'map' && (
         <>
           <header className="mm-hud">
-            <div className="mm-hud-left" inert={chapterIntroOpen}>
+            <div className="mm-hud-left" inert={chapterIntroOpen || overviewOpen}>
               {chapters && chapters.length > 1 && onSwitchChapter ? (
                 <select
                   className="mm-ch-select"
@@ -1621,12 +1670,22 @@ function MapleFocusMapInner({
             </div>
 
             <div className="mm-hud-right">
+              {world.branches.length > 0 && <button
+                ref={overviewButton}
+                type="button"
+                className="mm-hud-btn mm-chapter-guide-button"
+                aria-label="전체 지도"
+                aria-expanded={overviewOpen}
+                onClick={() => { setOpenTalk(null); setOverviewOpen((value) => !value); }}
+              >
+                <MapIcon size={15} aria-hidden /><span>전체 지도</span>
+              </button>}
               {chapterGame && <button
                 type="button"
                 className="mm-hud-btn mm-chapter-guide-button"
                 aria-label="장 안내"
                 aria-expanded={chapterIntroOpen}
-                onClick={() => setOpenTalk(chapterIntroOpen ? null : { kind: 'chapter' })}
+                onClick={() => { setOverviewOpen(false); setOpenTalk(chapterIntroOpen ? null : { kind: 'chapter' }); }}
               >
                 <BookOpen size={14} aria-hidden /><span>장 안내</span>
               </button>}
@@ -1660,7 +1719,7 @@ function MapleFocusMapInner({
                 한 레이어에 will-change+scale을 같이 두면 Chrome이 처음 배율로 거대한 월드 전체를 래스터해 축소 시 타일이 빈다. */}
             <div
               className="mm-world-pan"
-              inert={chapterIntroOpen}
+              inert={chapterIntroOpen || overviewOpen}
               style={{
                 width: Math.ceil(world.width * effectiveScale),
                 height: Math.ceil(world.height * effectiveScale),
@@ -1685,6 +1744,11 @@ function MapleFocusMapInner({
                 playerPos={renderPos}
                 hasLandscape={Boolean(landscapeUrl)}
               />
+
+              {world.branches.length > 0 && <>
+                <BranchMarker branch={{ title: '장 광장', x: world.spawnX, y: world.spawnY - 46, color: 'var(--chitak-text)' }} scale={effectiveScale} onWalk={walkToBranch} />
+                {world.branches.map((branch) => <BranchMarker key={branch.id} branch={branch} scale={effectiveScale} onWalk={walkToBranch} />)}
+              </>}
 
               {/* 클릭 이동 / 순간이동 목적지 물결 */}
               {walkMarker && (
@@ -1991,7 +2055,7 @@ function MapleFocusMapInner({
             </div>
 
             {/* 시점(카메라) 축소·복원·확대 조작 (월드 바깥 UI라 대사·HUD와 함께 크기 고정) */}
-            {!openTalk && (
+            {!openTalk && !overviewOpen && (
               <div
                 className="mm-zoom-controls"
                 role="group"
@@ -2031,7 +2095,32 @@ function MapleFocusMapInner({
             )}
 
             {/* ── 깔끔한 비주얼 노벨 하단 대화창 (길목 몹 / 장별 안내원 / 종합 보스) ── */}
-            {chapterIntroOpen && chapterGame && <ChapterIntro game={chapterGame} guide={world.guides[0]} portraitUrl={guidePortrait} onClose={() => setOpenTalk(null)} />}
+            {overviewOpen && <MapOverview
+              world={world}
+              onClose={closeOverview}
+              onTravel={(branch) => {
+                closeOverview();
+                movePlayerTo(branch.x, branch.y + 46, true, zoomBoundsRef.current.min);
+              }}
+              onOpenBoard={(board) => {
+                setOverviewOpen(false);
+                enterConceptSpace(board);
+              }}
+              onReturnToPlaza={() => {
+                closeOverview();
+                movePlayerTo(world.spawnX, world.spawnY, true, defaultZoom);
+              }}
+            />}
+            {chapterIntroOpen && chapterGame && <ChapterIntro
+              game={chapterGame}
+              guide={world.guides[0]}
+              portraitUrl={guidePortrait}
+              onClose={() => setOpenTalk(null)}
+              onStart={() => {
+                setOpenTalk(null);
+                if (world.branches.length) setOverviewOpen(true);
+              }}
+            />}
             {openTalk?.kind === 'mob' && talkMob && talkBoard && (
               <section
                 className="mm-vn-dialog"
@@ -2167,7 +2256,7 @@ function MapleFocusMapInner({
             </header>
 
             <div key={activeConcept.board.nodeId} className="mm-concept-scroll" ref={conceptScrollRef} tabIndex={0} role="region" aria-label="개념 본문" autoFocus>
-              <BoardReading board={activeConcept.board} urls={urls} materials={materials} assets={assets} />
+              <BoardReading board={activeConcept.board} urls={urls} materials={materials} assets={assets} related={relatedBoards} onOpenRelated={enterConceptSpace} />
               <footer className="board-finish">
                 <button type="button" className="fb-primary-btn" onClick={() => finishStudy(activeConcept.board)}>
                   <Check size={16} aria-hidden /> {activeConcept.canPractice && !activeConcept.isCleared ? '읽기 완료 · 이해 확인' : '읽기 완료 · 맵으로'}

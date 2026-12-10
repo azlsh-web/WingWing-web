@@ -1,9 +1,12 @@
 /**
  * 탐험 맵 진행 기록 — 이 브라우저에만: 읽은 게시판 · 깬 몹/개념/장 · 최고 콤보 · 장마다 마지막 위치.
- * 2026-12-09 맵을 생명과학 NEW 글로 다시 만들면서 키 버전을 올렸다 (옛 게시판 id · 좌표는 새 맵과 맞지 않는다).
+ * 개념 지도가 바뀌면 이전 위치를 새 배치의 장 입구로 옮긴다.
  */
+import { chapterRoutes } from './chapterRoutes';
+
 const STORAGE_KEY = 'wingwing:focus-maple:progress:v3';
-const MAP_POS_STORAGE_KEY = 'wingwing:focus-maple:pos:v2';
+const MAP_POS_STORAGE_KEY = 'wingwing:focus-maple:pos:v3';
+const PREVIOUS_POS_STORAGE_KEY = 'wingwing:focus-maple:pos:v2';
 
 export interface BattleProgress {
   studiedNodeIds: string[];
@@ -72,12 +75,15 @@ export function saveBattleClear(battleKey: string, maxCombo: number, extraCleare
 
 function loadMapState(): StoredMapState {
   try {
-    const raw = window.localStorage.getItem(MAP_POS_STORAGE_KEY);
+    const storage = window.localStorage;
+    const current = storage.getItem(MAP_POS_STORAGE_KEY);
+    const raw = current ?? storage.getItem(PREVIOUS_POS_STORAGE_KEY);
     if (!raw) return { positionsByChapter: {} };
     const parsed = JSON.parse(raw) as Partial<StoredMapState>;
     const positionsByChapter: Record<string, PlayerMapPosition> = {};
     if (parsed.positionsByChapter && typeof parsed.positionsByChapter === 'object') {
       for (const [k, v] of Object.entries(parsed.positionsByChapter)) {
+        if (!current && chapterRoutes[Number(k)]) continue;
         if (v && typeof v === 'object' && Number.isFinite(v.x) && Number.isFinite(v.y)) {
           positionsByChapter[k] = { x: v.x, y: v.y, facing: v.facing === 'left' ? 'left' : 'right' };
         }

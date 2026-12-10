@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "tsx watch server.ts",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.sql.json",
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/server.js",
     "test": "jest --runInBand && npm run test:sql",
@@ -34,13 +34,19 @@
     "@types/cors": "^2.8.19",
     "@types/emscripten": "^1.41.6",
     "@types/express": "^5.0.6",
-    "@types/jest": "^29.5.14",
+    "@types/jest": "^30.0.0",
     "@types/node": "^22.20.5",
     "@types/supertest": "^6.0.3",
-    "jest": "^29.7.0",
+    "jest": "^30.5.2",
     "supertest": "^7.3.2",
     "ts-jest": "^29.4.15",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3"
+  },
+  "overrides": {
+    "glob": "^14.0.6",
+    "test-exclude": {
+      "minimatch": "^11.0.10"
+    }
   }
 }

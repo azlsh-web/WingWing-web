@@ -27,7 +27,7 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
       env: { VITE_DATA_SOURCE: 'mock' },
     },
-    // 집중모드 스텝 검사(focus-steps): 생명과학이 든 목 데이터
+    // 탐험 맵 검사: 생명과학 NEW의 개념과 게임 글을 쓰는 모의 데이터
     {
       command: `npm run dev -- --mode bio --host 127.0.0.1 --port ${PORT + 1} --strictPort`,
       url: `http://127.0.0.1:${PORT + 1}`,
