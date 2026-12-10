@@ -3,6 +3,7 @@
  * 옛 마인드맵 집중모드는 2026-12-09에 없앴다: 🎮 = 탐험 맵.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { currentExam } from '../../../core';
 import type { Id, PetVoice, SubjectSnapshot } from '../../../types/schema';
 import { Loading } from '../../../ui';
 import { GAME_SOURCE, gameChapters } from './game';
@@ -10,10 +11,12 @@ import { useGameSource } from './useGameSource';
 import { IrisCurtain } from './IrisCurtain';
 import { useIrisTransition } from './useIrisTransition';
 import { MapleFocusMap } from './battle/MapleFocusMap';
-import { loadBattleProgress, loadLastPlayedChapter, saveBattleClear, saveLastPlayedChapter, saveNodeStudied } from './battle/storage';
+import { chapterLoot } from './battle/loot';
+import { loadBattleProgress, loadLastPlayedChapter, saveBattleClear, saveGuideCompleted, saveLastPlayedChapter, saveNodeStudied } from './battle/storage';
 
-export default function FocusMode({ snap, voice, chapterHint, onExit, onReady }: {
+export default function FocusMode({ snap, reading, voice, chapterHint, onExit, onReady }: {
   snap: SubjectSnapshot;
+  reading?: Pick<SubjectSnapshot, 'nodes' | 'revisions'>;
   /** 게시판에서 읽을 펫쌤 설명의 쌤 */
   voice: PetVoice;
   /** 처음 열 장 번호 (지금 읽던 단원의 장). 마지막으로 놀던 장이 있으면 그쪽이 먼저 */
@@ -23,8 +26,13 @@ export default function FocusMode({ snap, voice, chapterHint, onExit, onReady }:
   onReady?: () => void;
 }) {
   const { source, urls } = useGameSource(snap);
-  const { nodes, blocks, revisions, quizzes } = source ?? {};
-  const chapters = useMemo(() => nodes && blocks && revisions && quizzes ? gameChapters({ nodes, blocks, revisions, quizzes }, voice) : [], [nodes, blocks, revisions, quizzes, voice]);
+  const { nodes, blocks, revisions, quizzes, exams } = source ?? {};
+  const scope = exams ? currentExam(exams)?.scopeNodeIds : undefined;
+  const { nodes: readingNodes, revisions: readingRevisions } = (source?.subject.id === snap.subject.id ? reading : undefined) ?? {};
+  const chapters = useMemo(() => nodes && blocks && revisions && quizzes
+    ? gameChapters({ nodes, blocks, revisions, quizzes }, voice, scope, readingNodes && readingRevisions
+      ? { nodes: readingNodes, revisions: readingRevisions } : undefined)
+    : [], [nodes, blocks, revisions, quizzes, voice, scope, readingNodes, readingRevisions]);
   const [chapterId, setChapterId] = useState<Id | null>(null);
   const current = chapters.find((c) => c.id === chapterId)
     ?? chapters.find((c) => c.number === loadLastPlayedChapter())
@@ -60,6 +68,8 @@ export default function FocusMode({ snap, voice, chapterHint, onExit, onReady }:
   }, [current?.id, runTransition]);
 
   const switchList = useMemo(() => chapters.map((c) => ({ id: c.id, chapterNumber: c.number, title: c.title })), [chapters]);
+  const lootChapters = useMemo(() => chapters.map(chapterLoot).filter((chapter) => chapter.items.length), [chapters]);
+  const guideCompleted = useCallback((unitId: string) => setProgress(saveGuideCompleted(unitId)), []);
   const studied = useCallback((nodeId: string) => setProgress(saveNodeStudied(nodeId)), []);
   const victory = useCallback((battleKey: string, maxCombo: number, extraClearedKey?: string) => {
     setProgress(saveBattleClear(battleKey, maxCombo, extraClearedKey));
@@ -85,9 +95,11 @@ export default function FocusMode({ snap, voice, chapterHint, onExit, onReady }:
         quizMap={current.quizzes}
         recordStudy={Boolean(current.game) && source.subject.name.trim() === GAME_SOURCE}
         progress={progress}
+        lootChapters={lootChapters}
         chapters={switchList}
         onSwitchChapter={switchChapter}
         onStudyNode={studied}
+        onGuideCompleted={guideCompleted}
         onVictory={victory}
         onReady={handleReady}
         onClose={onExit}

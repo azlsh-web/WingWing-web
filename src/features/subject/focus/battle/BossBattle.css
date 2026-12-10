@@ -571,7 +571,7 @@
   50% { transform: translateX(5px); }
   75% { transform: translateX(-3px); }
 }
-/* 칸 하나 = 개념 하나. 각 칸은 자기 체력만 깎인다 */
+/* 합친 체력은 오른쪽 끝부터 깎인다. */
 .fb-hp-seg {
   position: relative;
   flex: 1;

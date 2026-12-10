@@ -5,12 +5,11 @@ import { GameAvatar } from './GameAvatar';
 import type { ChapterGuideNpc } from './mapLayout';
 import './ChapterIntro.css';
 
-export function ChapterIntro({ game, guide, portraitUrl, onClose, onStart = onClose }: {
+export function ChapterIntro({ game, guide, portraitUrl, onClose }: {
   game: GameChapterText;
   guide?: ChapterGuideNpc;
   portraitUrl?: string;
   onClose: () => void;
-  onStart?: () => void;
 }) {
   const titleId = useId();
   const panel = useRef<HTMLElement>(null);
@@ -42,6 +41,6 @@ export function ChapterIntro({ game, guide, portraitUrl, onClose, onStart = onCl
         {game.caseSteps.length > 0 && <ul>{game.caseSteps.map((step, index) => <li key={index}>{step}</li>)}</ul>}
       </section>}
     </div>
-    <footer><button type="button" className="fb-primary-btn" onClick={onStart}>탐험 시작 <ArrowRight size={16} aria-hidden /></button></footer>
+    <footer><button type="button" className="fb-primary-btn" onClick={onClose}>탐험 시작 <ArrowRight size={16} aria-hidden /></button></footer>
   </section>;
 }

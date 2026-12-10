@@ -1,10 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
 
+test.use({ reducedMotion: 'reduce' });
+test.describe.configure({ timeout: 55_000 });
+
 const BIO = `http://127.0.0.1:${Number(process.env.PW_PORT ?? 5173) + 1}/`;
 const firstBranch = '자연관에서 자연선택으로';
 const map = (page: Page, chapter = 7) => page.getByRole('dialog', { name: `${chapter}장 개념 탐험 맵`, exact: true });
 const overview = (page: Page) => page.getByRole('dialog', { name: '장 전체 지도' });
 const reading = (page: Page) => page.getByRole('region', { name: '개념 본문' });
+const quest = (page: Page) => map(page).getByRole('region', { name: '지금 할 일' });
 
 async function openSubject(page: Page) {
   await page.addInitScript(() => {
@@ -14,8 +18,14 @@ async function openSubject(page: Page) {
   await page.addLocatorHandler(page.getByRole('dialog', { name: '사용법 안내' }), async (tour) => {
     await tour.getByRole('button', { name: /건너뛰기|시작하기/ }).first().click();
   });
-  await page.goto(BIO);
+  await page.goto(BIO, { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: /생명과학 NEW 학습 시작/ }).click();
+  await expect(page.locator('main[data-tour="read"]')).toBeVisible({ timeout: 20_000 });
+  const news = page.getByRole('dialog', { name: '사용법 안내' });
+  if (await news.waitFor({ timeout: 3500 }).then(() => true, () => false)) {
+    await page.locator('.read h1').first().hover();
+    await expect(news).toHaveCount(0);
+  }
 }
 
 async function openMap(page: Page) {
@@ -27,6 +37,7 @@ async function openMap(page: Page) {
 async function startExploring(page: Page) {
   await openMap(page);
   await map(page).getByRole('button', { name: '탐험 시작' }).click();
+  await map(page).getByRole('button', { name: '전체 지도', exact: true }).click();
   await expect(overview(page)).toBeVisible();
 }
 
@@ -38,11 +49,13 @@ async function openFirstBoard(page: Page) {
   await expect(map(page).locator('.iris-curtain')).toHaveCount(0);
 }
 
-test('장 안내에서 전체 지도와 7장의 네 갈림길을 바로 연다', async ({ page }) => {
+test('장 안내를 끝내면 지금 할 일이 보이고 전체 지도에 7장의 네 갈림길이 열린다', async ({ page }) => {
   await openMap(page);
   await expect(map(page).getByRole('heading', { name: /^지구 위의 수많은 생물/ })).toBeVisible();
   await expect(map(page).getByRole('heading', { name: '탐험 흐름' })).toBeVisible();
   await map(page).getByRole('button', { name: '탐험 시작' }).click();
+  await expect(quest(page)).toContainText('안내원 만나기');
+  await map(page).getByRole('button', { name: '전체 지도', exact: true }).click();
   const guide = overview(page);
   await expect(guide.getByRole('heading', { name: '7장 · 전체 지도' })).toBeVisible();
   await expect(guide.getByRole('img')).toBeVisible();
@@ -63,8 +76,10 @@ test('갈림길은 단원마다 개념을 보여 주고, 다른 구역의 관련
   await overview(page).getByRole('button', { name: /^유전적 평형의 다섯 가지 조건/ }).click();
   await expect(reading(page).getByRole('heading', { name: /^유전적 평형의 다섯 가지 조건/ })).toBeVisible();
   await expect(reading(page).getByRole('heading', { name: '왜 배울까?' })).toBeVisible();
+  await expect(map(page).locator('.iris-curtain')).toHaveCount(0);
   await reading(page).getByRole('button', { name: /소진화와 유전자형 빈도.*가정이 깨질 때/ }).click();
   await expect(reading(page).getByRole('heading', { name: /^소진화와 유전자형 빈도/ })).toBeVisible();
+  await expect(map(page).locator('.iris-curtain')).toHaveCount(0);
   await reading(page).getByRole('button', { name: /유전적 평형의 다섯 가지 조건.*가정이 깨질 때/ }).click();
   await expect(reading(page).getByRole('heading', { name: /^유전적 평형의 다섯 가지 조건/ })).toBeVisible();
   await page.getByRole('button', { name: '맵으로', exact: true }).click();
@@ -100,7 +115,7 @@ test('전체 지도를 키보드로 열고 닫으면 조작이 맵으로 돌아�
 });
 
 test('제공된 여섯 장에서 각자 다른 갈림길을 탐험한다', async ({ page }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(85_000);
   await startExploring(page);
   await overview(page).getByRole('button', { name: '전체 지도 닫기' }).click();
   const chapters = [
@@ -118,7 +133,9 @@ test('제공된 여섯 장에서 각자 다른 갈림길을 탐험한다', async
     const id = await select.getByRole('option', { name: new RegExp(`^${number}장`) }).getAttribute('value');
     await select.selectOption(id!);
     await map(page, number).getByRole('button', { name: '탐험 시작' }).click();
+    await map(page, number).getByRole('button', { name: '전체 지도', exact: true }).click();
     await expect(overview(page).getByRole('button', { name: branch, exact: true })).toBeVisible();
+    if (number === 12) await expect(overview(page).getByRole('button', { name: /운동과 골격/ })).toHaveCount(0);
     await overview(page).getByRole('button', { name: '전체 지도 닫기' }).click();
     current = number;
   }
@@ -153,18 +170,92 @@ test('게시판에서 연결된 개념을 읽고 나가도 탐험을 다시 열 
   await expect(map(page).getByRole('button', { name: '전체 지도', exact: true })).toBeVisible();
 });
 
-test('개념 몹에게 OX 힌트를 받고 해설까지 확인한다', async ({ page }) => {
-  await openFirstBoard(page);
-  await map(page).getByRole('button', { name: 'OX 대결', exact: true }).click();
+test('시험에서 빠진 장과 하위 단원은 과목 목차와 필기에 표시되지 않는다', async ({ page }) => {
+  await openSubject(page);
+  await page.getByRole('navigation', { name: '학습 도구' }).getByRole('button', { name: '목차', exact: true }).click();
+  const contents = page.getByRole('tree').first();
+  await expect(contents.getByRole('button', { name: /^12장 신경계와 감각계/ })).toBeVisible();
+  await expect(contents.getByRole('button', { name: /^(1[01]장|7\.2\.4|12\.4)/ })).toHaveCount(0);
+  const notes = page.locator('main[data-tour="read"]');
+  await expect(notes.getByText('내부 아가미와 역류교환', { exact: true })).toHaveCount(0);
+  await expect(notes.getByText('곤충의 기관계', { exact: true })).toHaveCount(0);
+});
+
+async function followQuest(page: Page, action: string) {
+  const controls = quest(page);
+  const walk = controls.getByRole('button', { name: '목표로 이동' });
+  if (await walk.isVisible()) await walk.click();
+  await controls.getByRole('button', { name: action, exact: true }).click();
+}
+
+test('안내원과 게시판을 끝낼 때마다 맵에서 다음 목표를 찾아가고, 격파하면 도감에 모인다', async ({ page }) => {
+  test.setTimeout(105_000);
+  await openMap(page);
+  await map(page).getByRole('button', { name: '탐험 시작' }).click();
+  await expect(quest(page)).toContainText('안내원 만나기');
+  await followQuest(page, '안내 듣기');
+  await map(page).getByRole('button', { name: /안내 완료 · 맵으로/ }).click();
+  await expect(quest(page)).toContainText('개념 게시판 읽기');
+  await expect(quest(page)).toContainText('아리스토텔레스');
+  await expect(reading(page)).toHaveCount(0);
+  await followQuest(page, '게시판 열기');
+  await reading(page).getByRole('button', { name: '읽기 완료 · 맵으로' }).click();
   const battle = page.getByRole('dialog', { name: /아리스토텔레스.*OX 대결/ });
+  await expect(quest(page)).toContainText('개념 몹 OX 대결');
+  await expect(quest(page)).toContainText('계단서열 석상');
+  await expect(battle).toHaveCount(0);
+  await followQuest(page, '대결 준비');
+  await map(page).getByRole('button', { name: /^OX 대결/ }).click();
   await expect(battle.getByText('계단서열 석상', { exact: true }).first()).toBeVisible();
   await battle.getByRole('button', { name: '힌트 보기 (Space)' }).click();
   const hint = battle.getByRole('region', { name: '문제 힌트' });
   await expect(hint.locator('.fb-explain-body')).not.toHaveText('');
   await hint.getByRole('button', { name: /문제로 돌아가기/ }).click();
-  await battle.getByRole('button', { name: '왼쪽 레인으로 이동' }).click();
-  await battle.getByRole('button', { name: 'O로 고르기 (Space)' }).click();
-  const feedback = battle.getByRole('region', { name: '문제 해설' });
-  await expect(feedback.getByLabel(/정답 [OX]/)).toBeVisible();
-  await expect(feedback.locator('.fb-explain-body')).not.toHaveText('');
+
+  const answers = await page.evaluate(async () => {
+    const { bioNewSubject } = await import('/src/data/mock/bioFixture.ts');
+    const { gameChapters } = await import('/src/features/subject/focus/game.ts');
+    const { buildTopDownWorld } = await import('/src/features/subject/focus/battle/mapLayout.ts');
+    const { resolveMobBattle } = await import('/src/features/subject/focus/battle/adapter.ts');
+    const source = bioNewSubject('bio-quest-test');
+    const revisions = Object.fromEntries(source.revisions.map((r) => [r.blockId, r]));
+    const [chapter] = gameChapters({ ...source, revisions }, 'ttak');
+    const world = buildTopDownWorld(chapter.number, chapter.title, chapter.units, new Set(chapter.quizzes.keys()), chapter.game);
+    const first = world.boards[0];
+    const target = world.mobs.find((mob) => mob.nodeId === first.nodeId);
+    const config = resolveMobBattle(target, first, chapter.quizzes.get(first.nodeId) ?? []);
+    return Object.fromEntries(config.questions.map((q) => [q.prompt, q.answer]));
+  }) as Record<string, boolean>;
+
+  const health = battle.getByRole('meter', { name: /보스 체력/ }).locator('.fb-hp-seg');
+  await expect(health).toHaveCount(3);
+  for (let hit = 0; hit < 3; hit++) {
+    const question = battle.locator('.fb-boss-bubble .fb-bubble-text');
+    await expect(question).toBeVisible();
+    const answer = answers[await question.innerText()];
+    expect(typeof answer).toBe('boolean');
+    const arrow = battle.getByRole('button', { name: answer ? '왼쪽 레인으로 이동' : '오른쪽 레인으로 이동' });
+    await arrow.click();
+    await expect(battle.getByRole('button', { name: `${answer ? 'O' : 'X'}로 고르기 (Space)` })).toBeVisible();
+    await arrow.click();
+    const critical = battle.getByRole('button', { name: `${answer ? 'O' : 'X'} 크리티컬로 고르기 (Space)` });
+    await critical.press('Enter');
+    const feedback = battle.getByRole('region', { name: '문제 해설' });
+    await expect(feedback.getByLabel(/정답 [OX].*맞힘/)).toBeVisible();
+    await expect(feedback.locator('.fb-explain-body')).not.toHaveText('');
+    await expect(health.nth(2 - hit)).toHaveClass(/is-empty/);
+    if (hit < 2) await expect(health.first()).not.toHaveClass(/is-empty/);
+    await feedback.getByRole('button', { name: hit < 2 ? /다음 문제/ : /결과 보기/ }).click();
+  }
+  await expect(battle.getByRole('heading', { name: '계단서열 석상의 표식' })).toBeVisible();
+  await battle.getByRole('button', { name: /완료 · 맵으로/ }).click();
+  await expect(quest(page)).toContainText('자연신학');
+  await map(page).getByRole('button', { name: '전리품 도감', exact: true }).click();
+  const collection = page.getByRole('dialog', { name: '전리품 도감', exact: true });
+  await expect(collection.getByText(/^1\/\d+ 획득$/)).toBeVisible();
+  await collection.getByRole('button', { name: /계단서열 석상의 표식/ }).click();
+  await expect(collection.getByRole('heading', { name: '계단서열 석상의 표식' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(collection).toBeHidden();
+  await expect(quest(page)).toContainText('개념 게시판 읽기');
 });
