@@ -7,6 +7,7 @@ import { useAssetUrls, useData, useSubjectSnapshot, useTextEdits } from '../../d
 import { isPetVoice, type Id, type PetVoice, type QuizFormat, type TreeNode } from '../../types/schema';
 import { Button, MathContext, TreeCheck } from '../../ui';
 import { FocusSkeleton, SubjectSkeleton } from './SubjectSkeleton';
+import { useBodyFlag, useTypingFlag } from './screenFlags';
 import { Workbook } from './quiz/Workbook';
 import { WorkbookFilter } from './quiz/WorkbookFilter';
 import { EMPTY_PICK, toWorkbookPick, WORKBOOK_FORMATS, WORKBOOK_RESULTS, workbookViewOf, type WorkbookPick, type WorkbookResult } from './quiz/workbookOrder';
@@ -331,6 +332,12 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const subjectView = useMemo(() => ({ canEdit, showNotes, setShowNotes: pickNotes, voice, showSources, blankUnits, readOnly: false, mine }),
     [canEdit, showNotes, pickNotes, voice, showSources, blankUnits, mine]);
 
+  // 화면 상태를 CSS가 :has()로 찾지 않게 속성으로 단다 (screenFlags.ts, INP). 폰 테마 배경은 목차 · 설정 · 옆 판이 열리면 감춘다
+  const [subjectEl, setSubjectEl] = useState<HTMLDivElement | null>(null);
+  useTypingFlag(subjectEl);
+  useBodyFlag('subject');
+  useBodyFlag('subject-cover', !!snap && (tocOpen || settingsOpen || side.kind !== 'none'));
+
   if (isError) return <div className="subject-msg">과목을 불러오지 못했어요. <Button size="small" onClick={() => void refetch()}>다시 시도</Button></div>;
   if (!snap) return <SubjectSkeleton />;
   const onMagic = canEdit ? onMagicProp : undefined;
@@ -603,7 +610,10 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     {/* 수식을 끈 과목(셸 기호 $가 많은 과목)은 화면·편집기 모두 $를 글자 그대로 */}
     <MathContext.Provider value={snap.subject.mathEnabled !== false}>
     {/* 셀로판지 판 색: 핵심어 글자(--cello-ink) · 판(--cello-film) · 판 가장자리 (tokens.css) */}
-    <div className="subject"
+    <div className="subject" ref={setSubjectEl}
+      data-toc={tocShown ? '' : undefined} data-sheet={side.kind !== 'none' ? '' : undefined}
+      data-settings={settingsOpen && !phone ? '' : undefined} data-cover={phone && settingsOpen ? '' : undefined}
+      data-corner={toolsShown && (reading || ((notesList || twoUp) && !!filterButton)) ? '' : undefined}
       style={{ '--text-scale': textScale, ...(celloOn && { '--cello-ink': `var(--cello-${celloColor})`, '--cello-film': `var(--cello-${celloColor}-film)`, '--cello-edge': `var(--cello-${celloColor}-edge)` }) } as CSSProperties}>
       {rail}
       {touring && !notes && !focus && tree.length > 0 && <SubjectTour onClose={() => setTouring(false)} />}

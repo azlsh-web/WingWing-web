@@ -47,7 +47,8 @@
   </head>
   <body>
     <div id="root">
-      <main>
+      <!-- flow-root: 제목 위 여백이 body 밖으로 새면 앱이 뜰 때 화면 전체가 19px 올라간다 (CLS) -->
+      <main style="display: flow-root">
         <h1>WingWing</h1>
         <p>대학 수업의 개념을 읽고 문제를 풀어요. 틀린 문제에서 관련 개념으로 돌아가 다시 공부할 수 있어요.</p>
         <p>아주대 Google 계정으로 로그인하면 내 풀이 기록을 이어서 볼 수 있어요.</p>

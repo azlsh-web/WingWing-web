@@ -10,7 +10,7 @@
   /* 폰은 화면 전체에 테마 배경이 보인다 (사용자 2026-11-26) — 막대 · 판은 테마 투명도(--pane-mix, 테마는 0%)를 따른다 */
   .subject { --phone-bar-bg: color-mix(in srgb, var(--color-surface) var(--pane-mix, 100%), transparent); }
   /* 폰 키보드가 올라와 글을 쓰는 동안은 막대를 숨겨 내용 칸을 넓힌다 (체크 · 라디오는 글쓰기가 아니라 빼고) */
-  .subject:has(:is(textarea, [contenteditable='true'], input:not([type='checkbox'], [type='radio'], [type='range'], [type='button'], [type='submit'])):focus) > .subject-rail { display: none; }
+  .subject[data-typing] > .subject-rail { display: none; }
 
   /* 내용 칸: 칸 하나에 본문 · 덮개 · 3열 · 목차 영역을 겹쳐 둔다. 각 판은 자기 안의 겹침(포스트잇 · 컨닝 덮개 등)을 바깥으로 흘리지 않는다(isolation) */
   .subject-grid, .subject-grid.mode-quiz-open { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
@@ -39,10 +39,10 @@
   .subject-grid > .col-3.sheet-idle { display: none; }
   .subject-grid > .col-3.sheet, .subject-grid > .col-3.sheet.pick { grid-area: 1 / 1; position: static; left: auto; width: auto; max-width: none; max-height: none; overflow-y: auto; overscroll-behavior: contain; border: 0; border-radius: 0; box-shadow: none; padding: var(--space-4) var(--space-3); background: var(--phone-bar-bg); }
   /* 목차·문제 고르기 판 밑 본문·풀이는 감춘다 — 글자가 겹쳐 읽기 어렵지 않게 */
-  .subject:has(.col-1.toc-open, .col-3.sheet) .subject-grid > :is(.col-2, .col-3.solve-full) { visibility: hidden; }
+  .subject:is([data-toc], [data-sheet]) .subject-grid > :is(.col-2, .col-3.solve-full) { visibility: hidden; }
 
   /* 앞 풍경도 화면 전체 — 판 · 설정이 열려 있을 때만 그 판을 가리지 않게 숨긴다 */
-  body:has(.subject :is(.col-1.toc-open, .col-3.sheet, .set-float)) .theme-live { visibility: hidden; }
+  body[data-subject-cover] .theme-live { visibility: hidden; }
 }
 
 /* 폰 풀이: 기본은 문제만(클로즈북 가림 · 끝 화면), 오픈북·컨닝·채점 뒤에는 카드 뒤집기 UI로 문제 ↔ 개념을 전체 화면으로 전환한다 */
@@ -132,11 +132,11 @@
     content: '';
   }
   .float-corner { transition: translate 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
-  .subject:has(.phone-pen-pop:not(:empty)):not(:has(> .set-float)) .float-corner { translate: 0 calc(-1 * var(--pen-pop-lift)); }
+  /* 상태는 :has() 대신 속성으로 읽는다(screenFlags.ts) — 과목 화면 전체를 자주 다시 계산하지 않게. 말풍선은 떠 있는 버튼보다 앞 형제 */
+  .subject:not([data-settings], [data-typing]) .phone-pen-pop:not(:empty) ~ .float-corner { translate: 0 calc(-1 * var(--pen-pop-lift)); }
   /* 키보드가 떠 막대가 숨는 동안(포스트잇 쓰기 등) 말풍선도 숨고, 떠 있는 버튼은 제자리 */
-  .subject:has(:is(textarea, [contenteditable='true'], input:not([type='checkbox'], [type='radio'], [type='range'], [type='button'], [type='submit'])):focus) .phone-pen-pop { display: none; }
-  .subject:has(:is(textarea, [contenteditable='true'], input:not([type='checkbox'], [type='radio'], [type='range'], [type='button'], [type='submit'])):focus) .float-corner { translate: none; }
-}
+  .subject[data-typing] .phone-pen-pop { display: none; }
+  }
 @media (max-width: 760px) and (prefers-reduced-motion: reduce) {
   .float-corner { transition: none; }
 }
@@ -149,5 +149,5 @@
   .toc:has(> .toc-cover) { height: 100%; min-height: 0; padding-bottom: 0; }
   .toc-cover { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--space-2) var(--space-1) calc(var(--space-4) + env(safe-area-inset-bottom, 0px)); }
   /* 설정은 아래 막대까지 덮는다 (사용자 2026-12-01) — 키보드 때처럼 막대를 숨기면 내용 칸이 화면 맨 아래까지 내려온다. 닫기는 맨 위 줄 × · Esc */
-  .subject:has(.toc-cover) > .subject-rail { display: none; }
+  .subject[data-cover] > .subject-rail { display: none; }
 }

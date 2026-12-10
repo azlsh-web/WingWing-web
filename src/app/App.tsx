@@ -20,15 +20,19 @@ import { navigate, parseHash, useHashRoute } from '../utils/hashRoute';
 import { DataProvider, dataSource, useData } from '../data/DataProvider';
 import { viewAsPort } from '../data/http/viewAs';
 import { HomeScreen, SubjectManage } from '../features/home';
-import { SubjectScreen } from '../features/subject';
+import { SubjectSkeleton } from '../features/subject/SubjectSkeleton';
 import AccessRequestPage from '../pages/AccessRequestPage';
 // 개발자 화면 · 🪄 만들기는 여는 사람만 받는다 — 공부하는 친구의 첫 화면 번들에서 뺀다 (2026-12-01, 첫 로딩이 느렸다)
 const AdminPage = lazy(() => import('../pages/AdminPage'));
 const MakePage = lazy(() => import('../features/subject/make/MakePage').then((m) => ({ default: m.MakePage })));
+// 과목 화면도 홈 첨 화면 번들에서 뺀다 — 마크다운·수식(KaTeX)까지 있어 홈이 받는 JS의 절반이었다 (2026-12-10, LCP).
+// 글 그리기 본체도 같이 받아, 화면이 뜨면 단원마다 기다리지 않고 바로 그린다. 홈이 뜨고 한가할 때 미리 받아 둔다(Screens)
+const loadSubject = () => Promise.all([import('../features/subject'), preloadMarkdown()]).then(([m]) => ({ default: m.SubjectScreen }));
+const SubjectScreen = lazy(loadSubject);
 import LoginPage from '../pages/LoginPage';
 
 import { authAPIService } from '../services/authApi';
-import { isThemeId, Loading, setTheme, useToast } from '../ui';
+import { isThemeId, Loading, preloadMarkdown, setTheme, useToast } from '../ui';
 
 const Lazy = ({ children }: { children: ReactNode }) => <Suspense fallback={<Loading what="화면" />}>{children}</Suspense>;
 import type { Id } from '../types/schema';
@@ -171,6 +175,16 @@ function Screens({ canEdit, userId, prefs, onPrefs, account = false, admin }: { 
   // 🏠 버튼도 뒤로가기와 같게 — 기록이 쌓이지 않게
   const goHome = () => (subjectState(history.state) ? history.back() : setRoute({ screen: 'home' }));
   const onMagic = canEdit ? openMagic : () => {};
+  // 홈이 뜨고 한가해지면 과목 화면 코드를 미리 받는다 — 누른 뒤에 받기 시작하면 폰에서 1초 넘게 빈 화면이다
+  useEffect(() => {
+    const warm = () => { void loadSubject().catch(() => {}); };
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(warm, { timeout: 3000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(warm, 1500);
+    return () => window.clearTimeout(id);
+  }, []);
 
   if (route.screen === 'home') {
     return (
@@ -183,6 +197,7 @@ function Screens({ canEdit, userId, prefs, onPrefs, account = false, admin }: { 
     );
   }
   return (
+    <Suspense fallback={<SubjectSkeleton />}>
     <SubjectScreen
       key={route.visit} // 홈에서 다른 단축 버튼으로 들어오면 그 목표로 새로 연다
       target={route.target}
@@ -196,5 +211,6 @@ function Screens({ canEdit, userId, prefs, onPrefs, account = false, admin }: { 
       onPrefs={onPrefs}
       account={account ? <AccountItems admin={admin} /> : undefined}
     />
+    </Suspense>
   );
 }

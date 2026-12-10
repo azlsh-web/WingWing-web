@@ -27,7 +27,7 @@
 .rail-focus:disabled { opacity: 0.35; cursor: default; }
 .rail-img { display: block; width: 26px; height: 26px; }
 
-body:has(.subject) .theme-live { clip-path: none; }
+body[data-subject] .theme-live { clip-path: none; }
 
 @media (min-width: 761px) {
   /* ☰ 목차 · ⚙ 설정은 맨 아래 */

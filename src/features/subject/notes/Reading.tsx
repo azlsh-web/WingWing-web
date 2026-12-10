@@ -2,7 +2,7 @@
  * 2열 본문 — 단원마다 카드 하나. v2: 필기 항목(▸) → 그 아래 🐾 펫쌤 설명 → 출처 쪽, 🎧는 펫쌤 설명을 읽는다.
  * v1 옛 과목: 테두리 없는 브릿지 글 → 개념 Box(그림 먼저). 🎧는 브릿지와 숨긴 구어체를 읽는다.
  */
-import { Fragment, memo, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { History, Pencil, Play } from 'lucide-react';
 import { DEFAULT_VOICE, isPetVoice, type BlockRevision, type ContentBlock, type Id, type MasteryStat, type PetVoice, type SubjectSnapshot, type TreeNode } from '../../../types/schema';
 import { isItemized, type Piece } from '../../../core';
@@ -78,6 +78,11 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, scrol
   // 🎧 듣기는 ⚙️에서 펫쌤을 켰을 때만. 듣는 중에 끄면 범위 열쇠가 바뀌어 바로 멈춘다. 컨닝 중(읽기 전용)엔 🎧 · ▶ 없음 (풀이 중엔 원래 없다)
   const listenAt = showNotes && !readOnly ? listenHost : null;
   const listen = useListen(root, units, listenAt, showNotes ? scopeKey : 'pet-off', listenCtl);
+  // 단원 80여 개에 늘 같은 함수를 넘긴다 — startFrom은 그릴 때마다 새로 생겨, 그대로 넘기면 UnitView memo가 깨져 화면이 바뀔 때마다 모든 단원을 다시 그린다 (INP)
+  const startFromRef = useRef(listen.startFrom);
+  useLayoutEffect(() => { startFromRef.current = listen.startFrom; });
+  const listenFrom = useCallback((blockId: Id) => startFromRef.current?.(blockId), []);
+  const canListen = showNotes && !!listen.startFrom;
 
   // 화면 상단에 걸린 개념 Box를 "지금 보는 단원"으로 삼는다 (목차 표시 · 이어 읽기 · 문제 기본 범위)
   useEffect(() => {
@@ -186,7 +191,7 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, scrol
         <h1>{title}</h1>
       </header>
       <UnitFlow nodes={snap.nodes} units={units} scopeId={scopeId}>{(unit) => (
-        <UnitView unit={unit} snap={snap} urls={urls} stat={mastery.get(unit.node.id)} onListen={showNotes ? listen.startFrom : null} notesMounted={notesMounted}
+        <UnitView unit={unit} snap={snap} urls={urls} stat={mastery.get(unit.node.id)} onListen={canListen ? listenFrom : null} notesMounted={notesMounted}
           active={activeUnitId === unit.node.id} onActiveUnit={onActiveUnit} />
       )}</UnitFlow>
       <PenTool root={root} extra={penExtra} noNote={penNoNote} snap={snap} host={penHost} onPostit={onActiveUnit} />

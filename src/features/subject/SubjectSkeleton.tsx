@@ -3,8 +3,14 @@
  * 실제 화면의 틀(.subject · .subject-rail · .col-2 · .read)을 그대로 빌려 열린 뒤에도 자리가 튀지 않는다.
  */
 import { Loading, Skel, SkelLines } from '../../ui';
+import { useBodyFlag } from './screenFlags';
+// 앱 셸이 과목 화면 코드를 받는 동안에도 이 뼈대를 그린다 — 틀 CSS는 먼저 있어야 자리가 튀지 않는다 (App.tsx)
+import './subject.css';
+import './phone.css';
+import './Rail.css';
 
 export function SubjectSkeleton() {
+  useBodyFlag('subject');
   return (
     <Loading what="과목" className="subject subject-skel">
       <div className="subject-rail" aria-hidden>

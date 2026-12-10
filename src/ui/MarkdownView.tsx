@@ -1,0 +1,86 @@
+/**
+ * 마크다운 · 수식 그리기 본체. react-markdown · micromark · KaTeX가 200KB(gzip 70KB)를 넘어,
+ * 홈 첫 화면 번들에서 빼고 글을 그릴 때 받는다 (2026-12-10, LCP). 바깥 이름은 index.tsx의 Markdown 하나.
+ * HTML은 렌더링하지 않는다. ![설명](fig:key), ==형광펜==, $수식$ 지원.
+ */
+import type { ReactNode } from 'react';
+import ReactMarkdown, { defaultUrlTransform } from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import remarkMath from 'remark-math';
+import rehypeKatex from 'rehype-katex';
+import 'katex/dist/katex.min.css';
+import { Figure } from './Figure';
+import { remarkTextColor } from './textColor';
+import { stripCites } from './markdownText';
+import { Terminal } from './Terminal';
+import type { HastNode } from './ansi';
+
+export type MarkdownViewProps = { markdown: string; resolveAsset?: (key: string) => string | undefined; blank: boolean; math: boolean; lineBreaks: boolean };
+
+type MdNode = { type: string; value?: string; children?: MdNode[]; data?: { hName?: string } };
+
+function splitMarks(node: MdNode) {
+  if (!node.children) return;
+  const out: MdNode[] = [];
+  for (const child of node.children) {
+    if (child.type === 'text' && child.value?.includes('==')) {
+      child.value.split(/==(.+?)==/g).forEach((part, i) => {
+        if (!part) return;
+        out.push(i % 2 === 1 ? { type: 'mark', data: { hName: 'mark' }, children: [{ type: 'text', value: part }] } : { type: 'text', value: part });
+      });
+    } else {
+      splitMarks(child);
+      out.push(child);
+    }
+  }
+  node.children = out;
+}
+const remarkMark = () => (tree: MdNode) => splitMarks(tree);
+/** 포스트잇: 문단 안 줄바꿈 한 번도 줄바꿈으로 (입력한 그대로 보이게 — 편집기의 lineBreaks와 같은 규칙) */
+function splitBreaks(node: MdNode) {
+  if (!node.children) return;
+  const out: MdNode[] = [];
+  for (const child of node.children) {
+    if (child.type === 'text' && child.value?.includes('\n')) child.value.split('\n').forEach((part, i) => { if (i) out.push({ type: 'break' }); if (part) out.push({ type: 'text', value: part }); });
+    else { splitBreaks(child); out.push(child); }
+  }
+  node.children = out;
+}
+const remarkBreaks = () => (tree: MdNode) => splitBreaks(tree);
+
+const textOf = (n: HastNode): string => n.value ?? (n.children ?? []).map(textOf).join('');
+
+/** 빈칸 핵심어: 글자는 그대로 두고(펜 위치가 어긋나지 않게) 판 색 글자로만 칠한다. 누르기는 없다 —
+ *  판 아래로 들면 숨기는 건 학습 화면의 판이 한다(data-under). 2026-11-27 셀로판지 판으로 바뀌며 눌러서 확인하기는 없앴다 */
+function BlankMark({ children, as: Tag = 'mark' }: { children?: ReactNode; as?: 'mark' | 'strong' }) {
+  return <Tag className="ui-blank">{children}</Tag>;
+}
+
+export function MarkdownView({ markdown, resolveAsset, blank, math, lineBreaks }: MarkdownViewProps) {
+  return (
+    <div className="ui-markdown">
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm, ...(math ? [remarkMath] : []), remarkTextColor, remarkMark, ...(lineBreaks ? [remarkBreaks] : [])]}
+        rehypePlugins={math ? [[rehypeKatex, { throwOnError: false, strict: false }]] : []}
+        urlTransform={(url) => (url.startsWith('fig:') ? url : defaultUrlTransform(url))}
+        components={{
+          ...(blank ? { mark: ({ children }) => <BlankMark>{children}</BlankMark>, strong: ({ children }) => <BlankMark as="strong">{children}</BlankMark> } : {}),
+          pre: ({ node, children }) => {
+            const code = (node as HastNode | undefined)?.children?.find((c) => c.tagName === 'code');
+            const cls = code?.properties?.className;
+            if (code && Array.isArray(cls) && cls.includes('language-console')) return <Terminal text={textOf(code)} />;
+            return <pre>{children}</pre>;
+          },
+          img:({ src, alt }) => {
+            const key = typeof src === 'string' && src.startsWith('fig:') ? src.slice(4) : null;
+            const resolved = key ? resolveAsset?.(key) : src;
+            if (!resolved) return <span className="ui-missing-figure">[그림 없음: {alt || key}]</span>;
+            return <Figure src={resolved} alt={alt ?? ''} />;
+          },
+        }}
+      >
+        {stripCites(markdown)}
+      </ReactMarkdown>
+    </div>
+  );
+}
