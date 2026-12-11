@@ -9,8 +9,13 @@ type Data<T> = { success?: boolean; data: T };
 export const authAPIService = {
   getProviders: async () => publicApi.get<Data<AuthProviders>>('/api/auth/providers'),
   logout: async () => {
-    // [이론: 로그아웃·철회] local = 현재 세션. 이미 발급된 액세스 토큰은 만료 전까지 유효할 수 있다
-    const { error } = await requireSupabase().auth.signOut({ scope: 'local' });
+    const auth = requireSupabase().auth;
+    // [이론: 로그아웃·철회] local = 현재 세션. 이미 발급된 액세스 토큰은 만료 전까지 유효할 수 있다 —
+    // 그래서 세션을 지우기 전에 서버에 먼저 알려, 서버가 이 토큰을 만료 전이라도 거부하게 한다 (POST /api/auth/logout).
+    // 서버가 잠들어 있거나 끊겨도 로그아웃은 된다: 3초만 기다리고 실패는 넘긴다
+    const token = (await auth.getSession()).data.session?.access_token;
+    if (token) await api.post<void>('/api/auth/logout', undefined, { token, timeoutMs: 3000 }).catch(() => undefined);
+    const { error } = await auth.signOut({ scope: 'local' });
     if (error) throw error;
   },
   getCurrentUser: async () => api.get<Data<{ user: AppUser }>>('/api/auth/me'),

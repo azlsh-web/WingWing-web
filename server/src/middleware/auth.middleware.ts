@@ -1,7 +1,7 @@
 import type { RequestHandler } from "express";
 import { getSupabase, throwDatabaseError } from "../config/supabase";
 import { profileResponse, type AppUser } from "../types/auth.types";
-import { cachedAuth } from "./auth-cache";
+import { cachedAuth, isRevoked } from "./auth-cache";
 import type { ProfileRow } from "../types/database.types";
 import HttpError from "../utils/httpError";
 import asyncHandler from "../utils/asyncHandler";
@@ -25,6 +25,8 @@ export const isAuthenticated = asyncHandler(async (req, res, next) => {
   const match = req.get("authorization")?.match(/^Bearer\s+(\S+)$/i);
   if (!match) throw new HttpError(401, "로그인이 필요합니다.");
   const token = match[1]!;
+  // 로그아웃한 토큰은 Supabase에 묻지도 않고 거부한다 (만료 전이라도 — auth-cache.ts의 거부 목록)
+  if (isRevoked(token)) throw new HttpError(401, "로그아웃한 로그인이에요. 다시 로그인해 주세요.");
   const started = performance.now();
   // 같은 토큰의 확인 결과는 만료까지 기억한다 (auth-cache.ts). 처음 한 번만 Supabase에 묻는다
   // 실패 잠금은 "Supabase에 물어야 할 때"만 건다 — 이미 확인된 학생은 같은 IP의 다른 실패 때문에 막히지 않게

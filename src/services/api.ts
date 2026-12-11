@@ -23,7 +23,14 @@ export class ApiError extends Error {
 }
 
 type Body = Record<string, unknown> | unknown[] | undefined;
-type Options = { auth?: boolean; query?: Record<string, string | number | undefined> };
+type Options = {
+  auth?: boolean;
+  query?: Record<string, string | number | undefined>;
+  /** 저장된 세션 대신 이 토큰으로 (로그아웃: 세션을 지우기 직전에 읽어 둔 토큰) */
+  token?: string;
+  /** 기다릴 시간(ms). 기본 TIMEOUT_MS */
+  timeoutMs?: number;
+};
 
 /** 테스트에서 fetch를 바꿔 끼운다 */
 let fetcher: typeof fetch = (...args) => fetch(...args);
@@ -31,9 +38,10 @@ export function setFetcher(f: typeof fetch) {
   fetcher = f;
 }
 
-async function request<T>(method: string, path: string, body?: Body, { auth = true, query }: Options = {}): Promise<T> {
+async function request<T>(method: string, path: string, body?: Body, { auth = true, query, token, timeoutMs = TIMEOUT_MS }: Options = {}): Promise<T> {
   const headers: Record<string, string> = {};
-  if (auth) {
+  if (token) headers.Authorization = `Bearer ${token}`;
+  else if (auth) {
     // [이론: HTTP의 무상태성] 이전 로그인 결과가 새 요청에 자동 연결되지 않는다.
     // getSession()은 저장된 세션을 읽고 필요하면 갱신한다. 매 요청 Bearer로 토큰을 제시하고 서버가 검증한다.
     const { data } = supabase ? await supabase.auth.getSession() : { data: { session: null } };
@@ -47,7 +55,7 @@ async function request<T>(method: string, path: string, body?: Body, { auth = tr
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     });
   } catch {
     throw new ApiError(0, '네트워크 오류가 발생했습니다. 서버에 연결하지 못했습니다.');
