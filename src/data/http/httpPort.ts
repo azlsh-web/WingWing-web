@@ -113,6 +113,20 @@ export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => U
     }
   }
 
+  /**
+   * 만들기 요청(풀이 한 줄 · 포스트잇)은 화면이 줄의 id를 정해 보낸다 → 응답을 못 받아(끊김 · 30초 넘김) 다시 보내도 서버에는 한 줄.
+   * 그래서 못 받았을 때 같은 id로 한 번만 더 보낸다. 서버가 답한 오류(4xx · 5xx)는 다시 보내지 않는다.
+   */
+  const sendOnce = async <T,>(send: (id: string) => Promise<T>): Promise<T> => {
+    const id = crypto.randomUUID();
+    try {
+      return await send(id);
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 0) return send(id);
+      throw e;
+    }
+  };
+
   // ── 열람 · 자기 기록 (승인된 사람 누구나)
   const reader: Pick<DataPort, 'currentUserId' | 'listSubjects' | 'getSnapshot' | 'listSubjectCalendars' | 'getAssetUrl' | 'getMaterialFileUrl' | 'listMarks' | 'addMark' | 'deleteMarks' | 'listTextEdits' | 'saveTextEdit' | 'deleteTextEdit' | 'listTextEditVersions' | 'listNotes' | 'addNote' | 'updateNote' | 'deleteNote' | 'uploadNoteImage' | 'getNoteImageUrl' | 'addMyQuizzes' | 'setMyQuizShare' | 'retireMyQuiz' | 'reportQuiz' | 'addAttempt' | 'saveQuizUserState' | 'saveQuizMemo' | 'deleteQuizMemo' | 'reportPresence' | 'listQuizResume' | 'saveQuizResume' | 'listPublicSubjects' | 'setShelf'> = {
     reportPresence,
@@ -152,7 +166,7 @@ export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => U
     deleteTextEdit: (subjectId, target) => S.deleteTextEdit(subjectId, toRow(target)),
     listTextEditVersions: async (subjectId, target) => fromRows<TextEditVersion>(await S.listTextEditVersions(subjectId, target)),
     listNotes: async (subjectId) => fromRows<UserNote>(await S.listNotes(subjectId)),
-    addNote: async ({ subjectId, nodeId, markdown, anchor, mediaPaths, color, place }) => fromRow<UserNote>(await S.createNote(subjectId, { node_id: nodeId, markdown, ...(mediaPaths?.length && { media_paths: mediaPaths }), ...(color && { color }), ...(place && { place }), ...(anchor && { block_id: anchor.blockId, quote: anchor.quote, occurrence: anchor.occurrence }) })),
+    addNote: async ({ subjectId, nodeId, markdown, anchor, mediaPaths, color, place }) => fromRow<UserNote>(await sendOnce((id) => S.createNote(subjectId, { id, node_id: nodeId, markdown, ...(mediaPaths?.length && { media_paths: mediaPaths }), ...(color && { color }), ...(place && { place }), ...(anchor && { block_id: anchor.blockId, quote: anchor.quote, occurrence: anchor.occurrence }) }))),
     updateNote: async (id, { markdown, mediaPaths, color, place }) => fromRow<UserNote>(await S.updateNote(id, { ...(markdown !== undefined && { markdown }), ...(mediaPaths && { media_paths: mediaPaths }), ...(color && { color }), ...(place && { place }) })),
     // 포스트잇 그림: 서버가 정한 내 폴더 경로로 바로 올린다 (과목 그림 assets와 따로)
     async uploadNoteImage(subjectId, original) {
@@ -174,7 +188,7 @@ export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => U
     deleteMarks: async (ids) => {
       if (ids.length) await S.deleteMarks(ids);
     },
-    addAttempt: async (input) => fromRow<QuizAttempt>(await S.addAttempt(toRow(input))),
+    addAttempt: async (input) => fromRow<QuizAttempt>(await sendOnce((id) => S.addAttempt({ id, ...toRow(input) }))),
     saveQuizUserState: async ({ quizId, ...rest }) => fromRow<QuizUserState>(await S.saveQuizState(quizId, toRow(rest))),
     saveQuizMemo: async ({ id, quizId, text }) => fromRow<QuizMemo>(await S.saveQuizMemo(id, { quiz_id: quizId, text })),
     deleteQuizMemo: async (id) => { await S.deleteQuizMemo(id); },

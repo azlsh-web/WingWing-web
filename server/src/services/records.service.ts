@@ -25,6 +25,23 @@ async function quizSubject(quizId: string): Promise<string> {
   return subjectId;
 }
 
+/**
+ * 한 번만 넣기 (6주차 "타임아웃 · 중복 전송에도 중복 생성을 막는다").
+ * 문제: 응답이 늦어(무료 서버가 깨는 30초) 화면이 같은 요청을 다시 보내면 풀이 · 포스트잇이 두 줄 생겼다.
+ * 방법: 화면이 줄의 id(UUID)를 정해 보낸다. 같은 id가 이미 있으면(기본 키에 걸림) 새로 넣지 않고 있던 줄을 돌려준다.
+ * 남의 줄이거나 다른 자리의 줄이면 같은 요청이 아니다 → 409 (내용은 주지 않는다).
+ */
+async function insertOnce(table: string, row: Row, same: (found: Row) => boolean): Promise<Row> {
+  const db = getSupabase();
+  const { data, error } = await db.from(table).insert(row).select("*").single();
+  if (!error) return data as Row;
+  if (error.code !== "23505" || typeof row.id !== "string") throwDatabaseError(error);
+  const found = await db.from(table).select("*").eq("id", row.id).maybeSingle();
+  if (found.error) throwDatabaseError(found.error);
+  if (!found.data || !same(found.data as Row)) throw new HttpError(409, "이미 쓰인 ID입니다.");
+  return found.data as Row;
+}
+
 // ── 펜 표시
 export async function listMarks(subjectId: string, user: AppUser) {
   const subject = await requireRead(user, uuid(subjectId, "과목 ID"));
@@ -176,6 +193,8 @@ export async function addAttempt(body: unknown, user: AppUser) {
   if (typeof input.is_correct !== "boolean") throw new HttpError(400, "'is_correct' 값이 올바르지 않습니다.");
   if (input.peeked !== undefined && typeof input.peeked !== "boolean") throw new HttpError(400, "'peeked' 값이 올바르지 않습니다.");
   const row = {
+    // 화면이 정한 id (없으면 DB가 정한다 — 옛 화면). 같은 id로 두 번 오면 한 줄만 남는다
+    ...(input.id !== undefined && { id: uuid(input.id, "풀이 줄 ID") }),
     quiz_id: quizId,
     solve_id: solveId,
     selected_choice: selected,
@@ -184,9 +203,7 @@ export async function addAttempt(body: unknown, user: AppUser) {
     content_hash: rawText(input.content_hash, "content_hash", 200),
     user_id: user.id,
   };
-  const { data, error } = await getSupabase().from("quiz_attempts").insert(row).select("*").single();
-  if (error) throwDatabaseError(error);
-  return data as Row;
+  return insertOnce("quiz_attempts", row, (found) => found.user_id === user.id && found.quiz_id === quizId && found.solve_id === solveId);
 }
 
 // ── 북마크·메모 (안 보낸 칸은 이전 값을 지킨다)
@@ -300,6 +317,8 @@ export async function createNote(subjectId: string, body: unknown, user: AppUser
   const subject = await requireRead(user, uuid(subjectId, "과목 ID"));
   const input = objectBody(body);
   const row = {
+    // 화면이 정한 id (없으면 DB가 정한다). 같은 id로 두 번 오면 종이가 한 장만 생긴다
+    ...(input.id !== undefined && { id: uuid(input.id, "포스트잇 ID") }),
     node_id: input.node_id == null ? null : uuid(input.node_id, "목차 ID"),
     block_id: input.block_id == null ? null : uuid(input.block_id, "블록 ID"),
     // 펜툴로 고른 문구에 붙인 포스트잇: 본문 점선 밑줄 자리 (블록과 함께만 의미가 있다)
@@ -313,9 +332,7 @@ export async function createNote(subjectId: string, body: unknown, user: AppUser
     user_id: user.id,
   };
   if (row.media_paths) await verifyUploaded(row.media_paths, "image");
-  const { data, error } = await getSupabase().from("user_notes").insert(row).select("*").single();
-  if (error) throwDatabaseError(error);
-  return data as Row;
+  return insertOnce("user_notes", row, (found) => found.user_id === user.id && found.subject_id === subject.id);
 }
 /** 글·그림 고치기 (안 보낸 칸은 그대로). 빠진 그림은 Storage에서도 지운다 */
 export async function updateNote(id: string, body: unknown, user: AppUser) {

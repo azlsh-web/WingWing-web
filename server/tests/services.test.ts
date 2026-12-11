@@ -42,6 +42,7 @@ let tables: Record<string, Row[]>;
 let rpcCalls: { fn: string; args: Row }[];
 let rpcResult: unknown;
 let removed: string[] = [];
+const DUPLICATE = { code: "23505", message: "duplicate key value violates unique constraint" };
 function fakeClient() {
   const from = (table: string) => {
     let rows = () => (tables[table] ??= []);
@@ -53,6 +54,8 @@ function fakeClient() {
       const match = (r: Row) => filters.every((f) => f(r));
       if (action === "insert" || action === "upsert") {
         const list = (Array.isArray(payload) ? payload : [payload]).map((r) => ({ id: r.id ?? `id-${rows().length + 1}`, ...r }));
+        // 진짜 DB처럼: 같은 id(기본 키)를 또 넣으면 23505
+        if (action === "insert" && list.some((r) => rows().some((old) => old.id === r.id))) throw DUPLICATE;
         rows().push(...list);
         return list;
       }
@@ -66,6 +69,9 @@ function fakeClient() {
       }
       const found = rows().filter(match);
       return slice ? found.slice(slice[0], slice[1] + 1) : found.slice(0, 1000);
+    };
+    const safe = (): { data: Row[]; error: typeof DUPLICATE | null } => {
+      try { return { data: run(), error: null }; } catch (e) { if (e === DUPLICATE) return { data: [], error: DUPLICATE }; throw e; }
     };
     const q = {
       select: () => q,
@@ -84,9 +90,9 @@ function fakeClient() {
       order: () => q,
       limit: () => q,
       range: (from: number, to: number) => ((slice = [from, Math.min(to, from + 999)]), q),
-      maybeSingle: async () => ({ data: run()[0] ?? null, error: null }),
-      single: async () => ({ data: run()[0] ?? null, error: null }),
-      then: (resolve: (v: { data: Row[]; error: null; count: number }) => void) => { const data = run(); resolve({ data, error: null, count: data.length }); },
+      maybeSingle: async () => { const r = safe(); return r.error ? { data: null, error: r.error } : { data: r.data[0] ?? null, error: null }; },
+      single: async () => { const r = safe(); return r.error ? { data: null, error: r.error } : { data: r.data[0] ?? null, error: null }; },
+      then: (resolve: (v: { data: Row[] | null; error: typeof DUPLICATE | null; count: number }) => void) => { const r = safe(); resolve({ data: r.error ? null : r.data, error: r.error, count: r.data.length }); },
     };
     return q;
   };
@@ -370,6 +376,35 @@ describe("자기 기록", () => {
     const again = await records.addAttempt({ ...base, solve_id: SOLVE, selected_choice: 0, is_correct: true, peeked: true }, viewer);
     expect(again).toMatchObject({ solve_id: SOLVE, peeked: true, is_correct: true });
     expect(tables.quiz_attempts!.filter((r) => r.solve_id === SOLVE)).toHaveLength(2);
+  });
+  test("풀이: 같은 id로 두 번 보내도 한 줄 (응답을 못 받아 다시 보낸 요청)", async () => {
+    tables.quizzes!.push({ id: PUB_QUIZ, subject_id: PUB });
+    const ATTEMPT = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+    const body = { id: ATTEMPT, quiz_id: PUB_QUIZ, solve_id: SOLVE, selected_choice: 1, is_correct: false, content_hash: "h" };
+    const first = await records.addAttempt(body, viewer);
+    const again = await records.addAttempt(body, viewer);
+    expect(again).toEqual(first);
+    expect(tables.quiz_attempts).toHaveLength(1);
+    // id가 다르면 다른 선택 — 고를 때마다 한 줄은 그대로
+    await records.addAttempt({ ...body, id: "ffffffff-ffff-4fff-8fff-ffffffffffff", selected_choice: 0, is_correct: true }, viewer);
+    expect(tables.quiz_attempts).toHaveLength(2);
+    // 남이 그 id를 다시 쓰면: 내용을 주지 않고 409, 줄도 안 늘어난다
+    await expect(records.addAttempt({ ...body, solve_id: "12121212-1212-4121-8121-121212121212" }, admin)).rejects.toMatchObject({ statusCode: 409 });
+    expect(tables.quiz_attempts).toHaveLength(2);
+    await expect(records.addAttempt({ ...body, id: "not-a-uuid" }, viewer)).rejects.toMatchObject({ statusCode: 400 });
+  });
+  test("포스트잇: 같은 id로 두 번 보내도 한 장, 남의 id는 409", async () => {
+    const NOTE = "abababab-abab-4bab-8bab-abababababab";
+    const first = await records.createNote(PUB, { id: NOTE, markdown: "메모" }, viewer);
+    const again = await records.createNote(PUB, { id: NOTE, markdown: "메모" }, viewer);
+    expect(again).toEqual(first);
+    expect(tables.user_notes).toHaveLength(1);
+    expect(first).toMatchObject({ id: NOTE, user_id: USER, subject_id: PUB });
+    await expect(records.createNote(PUB, { id: NOTE, markdown: "남의 것" }, admin)).rejects.toMatchObject({ statusCode: 409 });
+    expect(tables.user_notes).toHaveLength(1);
+    // id 없이 보내는 옛 화면도 그대로 된다
+    await records.createNote(PUB, { markdown: "id 없음" }, viewer);
+    expect(tables.user_notes).toHaveLength(2);
   });
   test("풀이: 남의 풀이·다른 문제의 solve_id에는 줄을 못 붙인다", async () => {
     tables.quizzes!.push({ id: PUB_QUIZ, subject_id: PUB }, { id: PUB_QUIZ2, subject_id: PUB });
