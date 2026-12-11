@@ -1,0 +1,192 @@
+# API 표와 응답 · 오류 약속
+
+> 수업 6주차 "REST API 설계"(주소 = 자원, 메서드 = 행위, 상태 코드, 응답 틀 한 곳)에 맞춘 문서다.
+> `server/src/routes/*.ts` 6개와 `server/src/app.ts`를 직접 읽고 썼다(2026-12-11). 주소가 늘면 이 표도 고친다 — 대조 절차는 `.claude/skills/ww-route-check/SKILL.md`.
+> 표 관계는 [`ERD.md`](ERD.md), 로그인 흐름은 [`AUTH.md`](AUTH.md).
+
+서버 주소: 운영 `https://wingwing-api.onrender.com`(`render.yaml`), 로컬 `http://localhost:3000`. `/health`만 빼고 모두 `/api` 아래다.
+주소는 모두 101개다(로그인 없이 2 · 로그인 뒤 79 · 관리자만 20 — `node .claude/skills/ww-route-check/scripts/check-routes.mjs`, 2026-12-11 main). 아래 표는 같은 자원의 주소를 한 줄로 묶었다.
+
+## 1. 권한 낱말
+
+| 표의 낱말 | 뜻 | 검사하는 곳 |
+|---|---|---|
+| 없음 | 로그인 없이 된다 | — |
+| 로그인 | 토큰이 맞고 활성 계정 | `isAuthenticated` (`server/src/middleware/auth.middleware.ts`) |
+| 열람 | 로그인 + 아주대 계정(`@ajou.ac.kr`) 또는 관리자 | `requireApproved` |
+| 만들기 | 열람과 같은 사람(2026-12-08부터 신청 · 승인 없음) | `requireMaker` |
+| 주인 | 만들기 + 그 과목의 `owner_id`가 나 — 아니면 **404** | 서비스의 `requireOwn` (`server/src/services/access.service.ts`) |
+| 읽을 수 있는 과목 | 내 과목이거나 공개된 과목 — 아니면 **404** | 서비스의 `requireRead` |
+| 관리자 | `profiles.user_type = 'admin'` | `requireAdmin` |
+
+## 2. 주소 표
+
+성공 코드: 표에 따로 없으면 **200**. 만들면 **201**, 돌려줄 내용이 없으면 **204**.
+
+### 2-1. 상태 · 로그인 (`/health`, `/api/auth`)
+
+| 메서드 | 경로 | 하는 일 | 권한 | 성공 |
+|---|---|---|---|---|
+| GET | `/health` | 서버가 살아 있는지 (`{ status: "ok" }`). Render 상태 확인과 10분마다 깨우기가 부른다 | 없음 | 200 |
+| GET | `/api/auth/providers` | 로그인 공급자가 켜져 있는지 | 없음 | 200 |
+| GET | `/api/auth/me` | 토큰의 주인(나)과 역할 · 권한 | 로그인 | 200 |
+
+### 2-2. 사용자 (`/api/users`)
+
+| 메서드 | 경로 | 하는 일 | 권한 | 성공 |
+|---|---|---|---|---|
+| GET | `/api/users/profile` | 내 프로필 | 로그인 | 200 |
+| PUT | `/api/users/profile` | 닉네임 · 보기 설정 고치기 | 로그인 | 200 |
+| DELETE | `/api/users/account` | 내 계정 비활성화(지우지 않는다) | 로그인 | 200 |
+| POST | `/api/users/presence` | 접속 상태 알리기(내 것만) | 로그인 | 204 |
+| GET | `/api/users/all` | 사용자 목록 | 관리자 | 200 |
+| PUT | `/api/users/:userId/type` | 역할 바꾸기(학생 ↔ 관리자) | 관리자 | 200 |
+| GET · POST | `/api/users/invites` | 미리 등록한 명단 보기 · 더하기(지금은 첫 닉네임에만 쓴다) | 관리자 | 200 |
+| DELETE | `/api/users/invites/:email` | 명단에서 빼기 | 관리자 | 200 |
+
+### 2-3. 과목 보기와 내 기록 (`/api/subjects` 등)
+
+| 메서드 | 경로 | 하는 일 | 권한 | 성공 |
+|---|---|---|---|---|
+| GET | `/api/subjects` | 내 과목 + 내가 담은 공개 과목 | 열람 | 200 |
+| GET | `/api/subjects/public` | 🔍 지금 공개된 남의 과목 + 담았는지 | 열람 | 200 |
+| PUT · DELETE | `/api/subjects/:id/shelf` | 과목 담기 · 빼기(내 홈에만) | 열람 | 204 |
+| GET | `/api/subjects/calendars` | 홈 카드 · 달력에 쓸 것만 | 열람 | 200 |
+| GET | `/api/subjects/:id/snapshot` | 과목 하나 전체(목차 · 글 · 문제 · 내 풀이) | 열람 + 읽을 수 있는 과목 | 200 |
+| POST | `/api/subjects/:id/signed-url` · `/signed-urls` | 그림 · 파일을 받을 잠깐 쓰는 주소(여러 장 한 번에) | 열람 + 읽을 수 있는 과목 | 200 |
+| GET · POST | `/api/subjects/:id/marks` | 내 펜(형광펜 · 밑줄) 보기 · 긋기 | 열람 | 200 · 201 |
+| DELETE | `/api/marks` | 내 펜 지우기 | 열람 | 204 |
+| GET · PUT · DELETE | `/api/subjects/:id/text-edits` | ✏️ 내 화면 글 보기 · 저장 · 원래대로 | 열람 | 200 · 200 · 204 |
+| GET | `/api/subjects/:id/text-edits/versions` | 🕘 내 버전 목록 | 열람 | 200 |
+| GET · POST | `/api/subjects/:id/notes` | 내 포스트잇 보기 · 붙이기 | 열람 | 200 · 201 |
+| POST | `/api/subjects/:id/notes/upload-url` | 포스트잇 그림을 올릴 주소 | 열람 | 200 |
+| PATCH · DELETE | `/api/notes/:id` | 내 포스트잇 고치기 · 지우기 | 열람 | 200 · 204 |
+| POST | `/api/attempts` | 풀이 한 줄 쌓기(선지를 고를 때마다) | 열람 | 201 |
+| PUT | `/api/quiz-states/:quizId` | 별표 | 열람 | 200 |
+| PUT · DELETE | `/api/quiz-memos/:id` | 연습장 한 장 저장 · 지우기 | 열람 | 200 · 204 |
+| GET | `/api/subjects/:id/resume` | ▶ 이어서(유형마다 고른 값 · 풀던 자리) | 열람 | 200 |
+| PUT | `/api/subjects/:id/resume/:format` | ▶ 이어서 저장 | 열람 | 200 |
+| POST | `/api/subjects/:id/my-quizzes` | 내가 만든 문제 저장(나만 보임) | 열람 | 201 |
+| PUT | `/api/my-quizzes/:quizId/share` | 내 문제 공유 신청 · 취소 | 열람(만든 사람) | 204 |
+| POST | `/api/my-quizzes/:quizId/retire` | 내 문제 빼기(지우지 않고 숨김) | 열람(만든 사람) | 204 |
+| POST | `/api/my-quizzes/:quizId/report` | 🚩 문제 신고 | 열람 | 204 |
+
+### 2-4. 과목 만들기 · 고치기 (`/api/admin`)
+
+주소는 `/api/admin`이지만 **관리자 전용이 아니다.** 과목 주인이 쓰는 통로다(주소를 바꾸면 화면 통로가 다 바뀌어 예전 이름을 그대로 뒀다 — `server/src/routes/admin.routes.ts:5-6`). 관리자만 되는 줄은 권한 칸에 "관리자"라고 적었다.
+
+| 메서드 | 경로 | 하는 일 | 권한 | 성공 |
+|---|---|---|---|---|
+| POST | `/api/admin/subjects` | 과목 만들기(한 사람 1개, 넘으면 409) | 만들기 | 201 |
+| PATCH | `/api/admin/subjects/:id` | 과목 정보 고치기 · 내 과목 공개 내리기(공개 켜기는 403 — 신청으로) | 주인 | 200 |
+| PUT | `/api/admin/subjects/order` | 홈의 과목 순서 | 만들기 | 204 |
+| DELETE | `/api/admin/subjects/:id` | 과목 지우기 | 주인 | 204 |
+| POST | `/api/admin/subjects/:id/publish-request` | 공개 신청 | 주인 | 200 |
+| DELETE | `/api/admin/subjects/:id/publish-request` | 공개 신청 취소 | 주인 | 200 |
+| GET | `/api/admin/publish-requests` | 기다리는 공개 신청 목록 | 관리자 | 200 |
+| POST | `/api/admin/subjects/:id/publish/approve` · `/publish/reject` | 공개 승인 · 거절(기다리는 신청이 아니면 409) | 관리자 | 200 |
+| GET | `/api/admin/subjects/all` | 🛠 누가 어떤 과목을 갖고 있나(비공개 포함) | 관리자 | 200 |
+| PUT | `/api/admin/subjects/:id/owner` | 🛠 과목 주인 바꾸기 | 관리자 | 200 |
+| GET | `/api/admin/subjects/:id/storage` | 과목 저장 공간 사용량 | 주인 · 관리자 | 200 |
+| PUT | `/api/admin/subjects/:id/storage-limit` | 🛠 과목 용량 한도(50~2000MB) | 관리자 | 200 |
+| POST | `/api/admin/subjects/:id/exams` · `/class-events` · `/lectures` | 시험 · 달력 일정 · 수업 기록 저장(새로 만들면 201, 고치면 200) | 주인 | 201 · 200 |
+| DELETE | `/api/admin/exams/:id` · `/class-events/:id` · `/lectures/:id` | 위 셋 지우기 | 주인 | 204 |
+| PUT | `/api/admin/subjects/:id/nodes/order` | 목차 순서(같은 부모 아래 형제 전부) | 주인 | 204 |
+| PATCH · DELETE | `/api/admin/nodes/:id` | 목차 이름 고치기 · 지우기 | 주인 | 204 |
+| POST | `/api/admin/nodes/:id/postits` | 공식 포스트잇 블록 만들기 | 주인 | 201 |
+| GET · POST | `/api/admin/blocks/:id/revisions` | 블록 버전 목록 · 새 버전 저장 | 주인 | 200 · 201 |
+| DELETE | `/api/admin/blocks/:id` | 블록 지우기 | 주인 | 204 |
+| POST | `/api/admin/quizzes/:id/retire` | 문제 숨기기(기록이 달려 지우지 않는다) | 주인 | 204 |
+| GET | `/api/admin/quiz-requests` | 내 과목에 온 문제 공유 신청 | 주인 | 200 |
+| POST | `/api/admin/quizzes/:id/review` | 공유 신청 받기 · 돌려보내기 | 주인 | 204 |
+| GET | `/api/admin/quiz-reports` | 🚩 신고된 문제 | 주인 | 200 |
+| POST | `/api/admin/quiz-reports/:id/resolve` | 신고 처리 | 주인 | 204 |
+| GET | `/api/admin/users/:userId/subjects/:subjectId/snapshot` · `/marks` · `/notes` · `/edits` | 👁 이 사람으로 보기(읽기만) | 관리자 | 200 |
+| GET · PUT | `/api/admin/subjects/:id/workbench` | 🪄 작업대 읽기 · 저장(마지막으로 읽은 뒤 바뀌었으면 409) | 주인 | 200 |
+| POST | `/api/admin/subjects/:id/apply` | 🪄 반영(DB 함수 하나 = 트랜잭션 하나) | 주인 | 200 |
+| POST | `/api/admin/subjects/:id/kept` | 다시 반영하면 남을 블록 · 단원 미리보기 | 주인 | 200 |
+| GET | `/api/admin/subjects/:id/apply-jobs` | 반영 기록 | 주인 | 200 |
+| POST | `/api/admin/apply-jobs/:id/undo` | 반영 되돌리기 | 주인 | 204 |
+| POST | `/api/admin/subjects/:id/materials/upload-urls` | 원본 자료를 올릴 주소(조각 수만큼) | 주인 | 200 |
+| POST | `/api/admin/subjects/:id/materials` | 올린 자료 등록(먼저 파일을 검사한다) | 주인 | 201 |
+| GET · PUT | `/api/admin/materials/:id/pages` | 자료의 쪽 글 읽기 · 저장(글자 인식 결과) | 주인 | 200 |
+| PATCH · DELETE | `/api/admin/materials/:id` | 자료 정보 고치기 · 지우기 | 주인 | 204 |
+| POST | `/api/admin/subjects/:id/assets/upload-url` | 그림을 올릴 주소 | 주인 | 200 |
+| POST | `/api/admin/subjects/:id/assets` | 올린 그림 등록 | 주인 | 201 |
+| POST | `/api/admin/assets/:id/fill-url` · `/filled` | 자리만 있던 그림에 파일 채우기(주소 받기 → 채웠다고 알리기) | 주인 | 200 |
+| POST | `/api/admin/subjects/:id/files/remove` | 과목 폴더의 파일 지우기 | 주인 | 204 |
+
+### 2-5. 옛 흐름 — 주소는 남아 있고 화면은 쓰지 않는다 (`/api/access-requests`)
+
+2026-12-08에 만들기 신청 · 승인을 없앴다. 표와 주소는 지우지 않았다([`ERD.md`](ERD.md) 6절, [`OPERATIONS.md`](OPERATIONS.md) 방치 자산).
+
+| 메서드 | 경로 | 하는 일 | 권한 | 성공 |
+|---|---|---|---|---|
+| POST | `/api/access-requests` | 신청 | 로그인 | 201 |
+| GET | `/api/access-requests/mine` | 내 신청 | 로그인 | 200 |
+| GET | `/api/access-requests` · `/:id` | 목록 · 하나 | 관리자 | 200 |
+| POST | `/api/access-requests/:id/approve` | 승인(한 트랜잭션, 두 번 보내도 결과는 하나) | 관리자 | 200 |
+| PUT | `/api/access-requests/:id` | 거절 | 관리자 | 200 |
+| DELETE | `/api/access-requests/:id` | 지우기 | 관리자 | 204 |
+
+## 3. 응답 · 오류 틀 약속
+
+### 성공
+
+| 어디 | 모양 | 왜 다른가 |
+|---|---|---|
+| 과목 · 기록 · 만들기(`/api/subjects`, `/api/admin`, `/api/attempts` …) | `{ "data": … }` | — |
+| 로그인 · 사용자(`/api/auth/me`, `/api/users/*`) | `{ "success": true, "data": { "user": … } }` | 수업 8주차 실습 서버의 모양을 그대로 따랐다([`AUTH.md`](AUTH.md)) |
+| 내용 없음 | 204, 본문 없음 | — |
+
+성공 틀이 둘인 것은 지금 그대로 둔다. 하나로 합치려면 화면의 `src/services/authApi.ts`와 테스트를 함께 바꿔야 한다(지금은 하지 않는다).
+
+### 오류 — 틀 하나
+
+```json
+{ "success": false, "message": "사람이 읽는 문구", "error": { "message": "같은 문구" } }
+```
+
+만드는 곳은 `server/src/middleware/error.middleware.ts` 한 군데다. 서비스 · 미들웨어는 `HttpError(코드, 문구)`를 던지기만 한다.
+
+| 코드 | 언제 | 예 |
+|---|---|---|
+| 400 | 입력이 틀림(형식 · 길이 · 모르는 칸 · 깨진 JSON) | `server/src/utils/input.ts` |
+| 401 | 토큰이 없거나 만료 · 위조 | "로그인이 필요합니다." |
+| 403 | 로그인은 했지만 그 일을 할 수 없음(아주대 아님 · 관리자 아님 · 비활성 · 공개를 직접 켜려 함) | "관리자 권한이 필요합니다." |
+| 404 | 없음 — **남의 과목 · 못 읽는 과목도 404**(있다는 것을 알려 주지 않는다) | "Subject not found" |
+| 409 | 지금 상태와 맞지 않음(과목 2개째, 기다리는 신청이 아님, 작업대가 그사이 바뀜, 마지막 관리자 강등) | "과목은 한 사람에 하나까지 만들 수 있어요." |
+| 413 | 본문이 너무 큼(`/api/admin/`은 25MB, 나머지 5MB) 또는 과목 용량 한도 넘음 | |
+| 429 | 너무 자주 부름. `Retry-After` 헤더에 기다릴 초 | 토큰당 600번/분, IP당 1,500번/분, 올리기 120번/10분, 신청 5번/10분, 저장 60번/분 |
+| 500 | 예상 못 한 오류 — 내부 글은 숨기고 "서버 오류가 발생했습니다."만 보낸다(원문은 서버 로그) | |
+| 503 | Supabase · 인증 서버에 닿지 못함(로그인 오류와 구별) | "인증 서버에 연결할 수 없습니다." |
+
+### 병합을 기다리는 변경 (L-course-server, 브랜치 `claude/l-course-server-101bdf`)
+
+이 문서는 **그 브랜치가 병합된 뒤의 모습**(틀 하나)으로 적었다. 2026-12-11 main에서는 아래 셋이 아직 다르다 — 병합되면 이 절을 지운다.
+
+| 무엇 | 지금 main | 병합 뒤 |
+|---|---|---|
+| 없는 주소(404) | `{ "error": { "message": "Resource not found" } }` (`notFound.middleware.ts`가 직접 응답) | 위 오류 틀 |
+| 요청 제한(429) | `{ "message": "…" }` (`security.middleware.ts`가 직접 응답) | 위 오류 틀 |
+| `POST /api/auth/logout` | 없음 | 그 토큰 하나를 만료까지 거부, 204 (권한: 로그인) |
+
+같은 브랜치에 요청 한 줄 로그(메서드 · 경로 · 상태 · 걸린 시간 · 사용자 id만), 풀이 · 포스트잇의 중복 전송 막기(화면이 정한 id), 공개 검토 기록 표가 있다.
+
+## 4. 동작 주소를 명사로 바꾸지 않은 이유
+
+수업은 "주소는 명사, 행위는 메서드"를 가르쳤다. WingWing의 주소는 대부분 그렇다(`subjects`, `notes`, `marks`, `shelf`, `resume`). 하지만 **동작이 든 주소**가 있다: `approve` · `reject` · `publish-request` · `retire` · `review` · `resolve` · `report` · `apply` · `undo` · `kept` · `filled` · `files/remove`.
+
+- **이유를 적은 결정 기록은 없었다**(`DECISIONS.md`에 없음). 아래는 코드에서 확인되는 사실이다.
+- 이 주소들이 하는 일은 "칸 하나 고치기"가 아니다. `apply`는 목차 · 블록 · 버전 · 문제를 DB 함수 하나로 한꺼번에 넣고(`apply_plan`), `undo`는 그 반영을 통째로 되돌리고, 옛 `approve`는 권한 만들기 + 신청 상태 바꾸기를 한 트랜잭션으로 한다. `PATCH`로 칸을 고치는 모양으로 바꾸면 "무엇이 함께 바뀌는지"가 주소에서 사라진다.
+- `PATCH /api/admin/subjects/:id`로 `published: true`를 보내면 403이다(`content.service.ts`). 공개는 "칸 고치기"가 아니라 신청 → 승인이라는 절차라서, 칸 고치기 통로를 일부러 막고 절차 주소를 따로 뒀다.
+- 옛 `approve`는 수업 실습의 제보 승인 구조를 본뜬 것이다(`server/src/routes/access-requests.routes.ts`의 머리 주석 "실습의 submissions.routes와 같은 구조").
+- 바꾸는 값(이 문서의 판단): 제출한 화면과 서버가 이 주소로 맞물려 있어, 이름만 바꾸는 일은 화면 통로(`src/services/api.ts` · `src/data/http/httpPort.ts`)와 테스트를 모두 건드린다.
+- 굳이 고친다면 후보는 `POST …/files/remove` → `DELETE …/files` 하나다(대조표 `06-07.md`). `POST`로 둔 이유 기록은 없다.
+
+## 5. 새 주소를 더할 때
+
+1. 라우트에 권한 미들웨어를 붙이고, "내 것인가"는 서비스에서 `requireOwn` · `requireRead`로 다시 본다.
+2. `server/tests/api.test.ts`의 주소 목록(`adminRoutes` · `ownerRoutes` · `viewerRoutes`)에 더한다 — 401 · 403 검사가 저절로 돈다.
+3. 이 문서의 표에 한 줄 더한다.
+4. 순서와 검사 명령은 `.claude/skills/ww-route-check/SKILL.md`, 보안 점검은 [`SECURITY.md`](SECURITY.md)의 새 기능 체크리스트.

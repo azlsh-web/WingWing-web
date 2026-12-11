@@ -1,80 +1,120 @@
-# 로그인 · 권한 · Express API (D1)
+# 로그인 · 권한
 
-8주차 실습 저장소([server](https://github.com/ajou-hyunseok-oh/pwd-week8-server) · [client](https://github.com/ajou-hyunseok-oh/pwd-week8-client) · [week7](https://github.com/ajou-hyunseok-oh/pwd-week7))와 같은 구조로 만들었다 (사용자 결정 2026-11-12).
-서버 자세한 내용(폴더·API·명령·배포): **`server/README.md`**
+> 수업 8주차 "인증과 운영"에 맞춘 문서다. 2026-12-11에 지금 흐름으로 다시 썼다(옛 "열람 신청 · 이메일 로그인" 기준을 걷어 냄).
+> 항목마다의 근거 줄은 대조표 [`course-audit/08.md`](course-audit/08.md), 주소 표는 [`API.md`](API.md), 서버 폴더 · 명령은 [`server/README.md`](../server/README.md).
 
 ## 한눈에
 
+- **로그인은 구글만.** 이메일 · 비밀번호 로그인은 2026-11-23에 없앴다 — 운영 계정 중 비밀번호 계정이 0개였고, 비밀번호가 없으면 무차별 대입도 비밀번호 저장도 없다(`DECISIONS.md` 11-23). 되살리면 `server/tests/security-rules.test.ts`가 실패한다.
+- **역할은 셋**(2026-12-08): 학생 · 과목 주인 · 관리자. 만들기 신청 · 승인은 없앴고, **공개만** 주인 신청 → 관리자 승인이다.
+- **브라우저는 DB에 직접 닿지 않는다.** 브라우저의 Supabase SDK는 로그인과 파일 올리기 · 받기(서버가 준 잠깐 쓰는 주소)만 한다. 나머지는 모두 Express API다.
+- **Express는 secret 키로 DB에 간다.** 그래서 권한은 미들웨어와 서비스가 책임지고, DB의 RLS는 두 번째 겹이다.
+
 ```
-브라우저 (Vercel, 127.0.0.1:5173)            Express API (Render, server/, :3000)                        Supabase
-──────────────────────────────              ─────────────────────────────────────                        ────────
-config/supabase  publishable 키로 로그인만    middleware/auth.middleware                                    Auth
-contexts/AuthContext  ─Bearer 토큰─▶          isAuthenticated  getUser(토큰) → profiles → 열람 권한 → req.auth
-components/AuthCallbackHandler                requireApproved  req.auth.canView
-  /auth/callback → exchangeCodeForSession     requireAdmin     req.auth.userType === 'admin'
-services/api · authApi                        services/*  과목 권한(access.service) · user_id = req.auth.id  ─secret 키─▶ DB · Storage
+브라우저 (Vercel)                      Express API (Render, server/)                     Supabase
+─────────────────                      ─────────────────────────────                     ────────
+src/config/supabase.ts                 middleware/auth.middleware.ts                     Auth (구글)
+  publishable 키 — 로그인만              isAuthenticated  토큰 → getUser → profiles → req.auth
+src/contexts/AuthContext.tsx  ─Bearer─▶  requireApproved  아주대 계정 또는 관리자
+src/components/AuthCallbackHandler.tsx   requireMaker     (지금은 requireApproved와 같은 사람)
+  /auth/callback → 코드를 세션으로         requireAdmin     profiles.user_type = 'admin'
+src/services/api.ts · authApi.ts       services/access.service.ts                        DB · Storage
+                                         requireRead · requireOwn (이 과목이 내 것인가)  ─secret 키─▶
 ```
 
-- **브라우저는 DB에 직접 접근하지 않는다.** publishable 키는 로그인(Auth SDK)에만. 업무 데이터는 모두 Express API로.
-- **Express는 모든 DB 요청을 secret 키로.** 권한은 미들웨어와 서비스가 전부 책임진다.
-  - 과목 읽기 = 주인이거나 published + 열람 권한(canView). 과목 고치기 = 관리자이고 주인. 남의 과목·못 읽는 과목은 404.
-  - 자기 기록은 `user_id = req.auth.id`로만. 본문의 `user_id`·`owner_id`·`subject_id`·`storage_path`는 버리고 서버가 채운다.
-- **가입 → 열람 신청 → 관리자 승인 → 열람**: 실습의 제보(submissions → restaurants) 구조를 그대로 본떴다. `access_requests`(신청) 승인 = `access_grants`(열람 권한) 생성 + 신청 상태 변경을 한 트랜잭션으로(`approve_wingwing_access_request`). 행 잠금, 이미 승인이면 기존 결과를 그대로 돌려줌.
-- **권한(grant)**: 계정 표(profiles·access_requests·access_grants)는 실습 schema.sql처럼 anon·authenticated `revoke all`, service_role만. 콘텐츠 표 잠금은 `supabase/migrations/20261112060000_browser_lockdown.sql` — 2026-11-13 올림(공개 키로 표를 직접 읽으면 401).
+## 역할
 
-## 데이터
+| 역할 | 누구 | 할 수 있는 일 | 정하는 곳 |
+|---|---|---|---|
+| 학생 | 아주대 구글 계정(`@ajou.ac.kr`) 누구나 | 공개 과목 담기 · 읽기, 내 기록(풀이 · 펜 · 포스트잇 · 내 화면 글), 내 과목 만들기(한 사람 1개) | `canView` = 관리자이거나 아주대 계정 (`auth.middleware.ts`) |
+| 과목 주인 | 그 과목의 `subjects.owner_id` | 내 과목의 🪄 반영 · 정보 · 자료 · 문제 숨기기 · 🚩 신고 처리 · 공개 신청 · 지우기 | 서비스의 `requireOwn` (`server/src/services/access.service.ts`) |
+| 관리자 | `profiles.user_type = 'admin'` | 공개 승인 · 거절, 공개 내리기 · 잠금, 주인 바꾸기, 용량 한도, 사람 목록 · 역할 | `requireAdmin` |
 
-| 파일 | 상태 | 내용 |
+- 관리자도 **남의 과목 내용은 못 고친다**(공개 내리기 · 잠금 풀기만). 남의 과목을 고치려 하면 404다.
+- 계정 나누기: 개인 Gmail = 관리자, 아주대 계정 = 학생(`DECISIONS.md` 12-08). 서버는 관리자면 아주대가 아니어도 볼 수 있게 한다.
+- 가입할 때 역할은 늘 `user`다. 요청에 "나는 관리자"라고 적어도 서버는 DB에서 읽은 역할만 본다. 관리자 지정은 `PUT /api/users/:userId/type`(관리자만) 또는 `cd server && npm run change-user-type -- <이메일> admin`. 마지막 관리자는 내릴 수 없다(DB 함수 `set_wingwing_user_type`).
+
+## 로그인 흐름
+
+0. **앱이 열림** — 브라우저 → 서버 `GET /health`(잠든 무료 서버 깨우기).
+1. **로그인 화면** — 브라우저 → 서버 `GET /api/auth/providers`(토큰 없이). 구글이 켜져 있으면 "구글로 계속하기" 버튼이 보인다.
+2. **버튼** — 브라우저 SDK `signInWithOAuth({ provider: 'google', redirectTo: <사이트>/auth/callback })` → 구글 로그인 화면으로 이동(PKCE).
+3. **구글에서 로그인** — 구글 → Supabase Auth(`https://<프로젝트>.supabase.co/auth/v1/callback`). 처음 온 사람이면 `auth.users`에 계정이 생기고 DB 트리거가 `profiles` 줄을 만든다.
+4. **복귀** — Supabase Auth → `<사이트>/auth/callback?code=…`. Vercel이 이 주소에도 앱을 열어 준다(`vercel.json`).
+5. **코드 → 세션** — 브라우저 SDK `exchangeCodeForSession(code)` → 액세스 토큰(1시간, `supabase/config.toml`의 `jwt_expiry`) + 리프레시 토큰. 새 세션을 받았을 때만 `/#/`로 간다(`src/utils/oauthCallback.ts`).
+6. **"나 누구야?"** — 브라우저 → 서버 `GET /api/auth/me` + `Authorization: Bearer <토큰>`.
+7. **서버가 확인** (`server/src/middleware/auth.middleware.ts`)
+   - 토큰이 없으면 401. 같은 토큰을 이미 확인했으면 기억한 결과를 쓴다(최대 1시간 · 토큰 만료까지, `auth-cache.ts`).
+   - 아니면 Supabase Auth에 `getUser(토큰)`으로 묻는다. 틀리면 401, 인증 서버에 못 닿으면 503. 틀린 토큰이 한 IP에서 30번 오면 15분 막는다.
+   - 확인된 사용자 id로 `profiles`를 읽는다(본문의 id는 믿지 않는다). 없으면 403, 비활성이면 403.
+   - `canView` · `canMake`를 계산해 `req.auth`에 붙인다.
+8. **응답** — `{ success, data: { user } }`. 아주대 계정이면 홈, 아니면 "아주대 계정으로 들어와 주세요" 안내(`src/pages/AccessRequestPage.tsx`).
+9. **그 뒤 모든 요청** — 브라우저가 세션에서 토큰을 꺼내 붙인다(만료가 가까우면 SDK가 새 토큰을 받는다). 서버는 `isAuthenticated → requireApproved → (requireMaker · requireAdmin)` → 서비스의 `requireRead` · `requireOwn` 순으로 본다. 내 기록은 늘 `user_id = req.auth.id`로만 읽고 쓴다.
+10. **로그아웃** — ⚙ 계정 칸 → 브라우저 SDK `signOut({ scope: 'local' })` → 화면 캐시 비움 → `#/login`.
+    - 지금 main: 서버에는 알리지 않는다. 그래서 서버가 기억해 둔 토큰은 만료(최대 1시간)까지 통한다.
+    - L-course-server 브랜치(병합 전): `POST /api/auth/logout`이 그 토큰 하나를 만료까지 거부한다. 병합되면 이 줄을 고친다.
+
+## 공개 신청 → 승인
+
+수업 실습의 "제보 → 관리자 승인" 자리에 WingWing은 **과목 공개**를 둔다.
+
+| 단계 | 누가 | 주소 | 서버가 하는 일 |
+|---|---|---|---|
+| 만들기 | 학생 | `POST /api/admin/subjects` | 새 과목은 늘 비공개. 본문에 `published`가 있어도 버린다 |
+| 신청 | 주인 | `POST /api/admin/subjects/:id/publish-request` | 주인인지 확인하고 신청 시각(`publish_requested_at`)을 적는다. 10분에 5번까지 |
+| 취소 | 주인 | `DELETE …/publish-request` | 신청 시각을 비운다 |
+| 목록 | 관리자 | `GET /api/admin/publish-requests` | 기다리는 신청 |
+| 승인 · 거절 | 관리자 | `POST …/publish/approve` · `/publish/reject` | 기다리는 신청일 때만 바꾼다(아니면 409) |
+| 내리기 | 주인 · 관리자 | `PATCH /api/admin/subjects/:id` | 주인은 내 과목을 내린다. 관리자가 내리면 잠겨서 주인이 다시 신청할 수 없다 |
+
+- 주인이 `PATCH`로 직접 공개를 켜면 403이다 — 공개는 신청 → 승인으로만.
+- 관리자 본인 과목은 신청하면 바로 공개된다(`server/tests/services.test.ts` "관리자 본인 과목은 신청 = 바로 공개").
+- 지금 main은 **누가 언제 승인 · 거절했는지 남기지 않는다.** L-course-server 브랜치(병합 전)에 검토 기록 표가 있다.
+- 공개된 과목은 남의 홈에 저절로 뜨지 않는다. 🔍에서 담아야 보인다(`subject_shelf`).
+
+## 세 겹
+
+| 겹 | 하는 일 | 근거 |
 |---|---|---|
-| `server/supabase/schema.sql` | 원본 | 실습 schema.sql 구조: profiles(email·name·avatar·provider·user_type·is_active·created_at·updated_at), access_requests, access_grants, 가입 트리거(`wingwing_handle_new_user`, 역할은 늘 user), `set_wingwing_user_type`(마지막 관리자 강등 금지), `deactivate_wingwing_account`, `approve_wingwing_access_request`, `subjects.published`, 권한 |
-| `supabase/migrations/20261112040000_lab_accounts.sql` | **올림** | 위 schema.sql 내용 + `is_admin()`·`is_approved()`를 새 칸으로 |
-| `supabase/migrations/20261112000000_auth_profiles.sql` | 올림(이전 D1) | 처음 profiles·user_notes·published. 그때의 role·status·display_name 칸은 지우지 않고 남겼다(쓰지 않음) |
-| `supabase/migrations/20261112020000_server_run_as.sql` | 올림 | `run_as_user(user, fn, args)`: secret 키 요청에서 auth.uid()를 확인된 사용자로 두고 원래 함수(get_snapshot·apply_plan·undo_apply_job·delete_node·save_revision·create_postit) 호출 |
-| `supabase/migrations/20261112050000_admin_writes.sql` | 올림 | 콘텐츠 쓰기는 관리자만 |
-| `supabase/migrations/20261112060000_browser_lockdown.sql` | 올림 (11-13) | 모든 public 표·함수에서 anon·authenticated 권한 회수, Storage 정책 삭제 |
-| `supabase/migrations/20261113000000_content_v2.sql` | 올림 (11-13) | 콘텐츠 v2 칸 (docs/ARCHITECTURE.md §3) |
+| 화면 | 숨기기만 한다(안내). 버튼을 숨겨도 직접 요청은 갈 수 있다 | `src/components/ProtectedRoute.tsx`, `AdminRoute.tsx` |
+| 서버 | 진짜 검사. 미들웨어(누구 · 역할) + 서비스(이 과목이 내 것인가) | `server/src/middleware/auth.middleware.ts`, `server/src/services/access.service.ts` |
+| DB | 브라우저 역할(anon · authenticated)의 표 · 함수 권한을 통째로 회수 + RLS 정책 + 함수 안에서 다시 확인 | `supabase/migrations/20261112060000_browser_lockdown.sql`, `server/tests/schema.postgres.ts` |
 
-## 브라우저 (실습 client 구성)
+서버는 secret 키라 RLS를 건너뛴다. 그래서 **서버 검사가 주 방어선**이고, 테스트(`server/tests/api.test.ts` · `services.test.ts`)가 주소마다 401 · 403 · 404를 본다.
 
-| 실습 client | WingWing | 비고 |
+## 수업에서 가르친 것과 다르게 고른 것
+
+| 수업 | WingWing | 이유 |
 |---|---|---|
-| `config/environment.js` · `config/supabase.js` | `src/config/environment.ts` · `src/config/supabase.ts` | 같음 (TS) |
-| `contexts/AuthContext.jsx` | `src/contexts/AuthContext.tsx` | 같음: 세션 → `/api/auth/me`로 사용자 확정, 사람이 바뀌면 캐시 비움 |
-| `components/ProtectedRoute` · `AdminRoute` · `AuthCallbackHandler` · `SocialLoginButtons` · `Header` | `src/components/…tsx` | 같은 역할 |
-| `pages/LoginPage` · `RegisterPage` · `AdminPage` | `src/pages/…tsx` + **`AccessRequestPage`** | 관리 화면 = 열람 신청 · 과목 공개 · 사용자 역할 |
-| `pages/SubmitPage`·`SubmissionsPage`(제보) | `AccessRequestPage`(신청) · `AdminPage`의 열람 신청 칸(관리) | |
-| `services/api.jsx` · `authApi.js` | `src/services/api.ts` · `authApi.ts` | axios 대신 fetch. `accessRequestAPI`·`subjectAPI`·`adminAPI` |
-| `utils/oauthCallback.js` (+ 테스트) | `src/utils/oauthCallback.ts` (+ vitest) | 성공 시 `/#/` |
-| `HashRouter` (react-router-dom) | `src/utils/hashRoute.ts` | 같은 주소(`#/login` `#/register` `#/admin`), 의존성 없이 |
-| `vercel.json` rewrites `/(.*)` | 같음 | |
+| 이메일 · 비밀번호 + 소셜 로그인 | 구글만 | 위 "한눈에" |
+| HttpOnly 세션 쿠키(10주차) | Supabase SDK 세션 + Bearer 토큰(8주차 실습 흐름) | 쿠키를 자동으로 보내지 않아 CSRF가 구조상 없다. 대신 XSS 때 토큰이 읽힐 수 있어 "HTML을 렌더링하지 않는다"는 규칙으로 막는다([`SECURITY.md`](SECURITY.md)). 쿠키로 바꾸려면 OAuth 복귀 · 갱신 · 로그아웃 · 쿠키 출처를 한 번에 바꿔야 한다([`COURSE_ALIGNMENT.md`](COURSE_ALIGNMENT.md)) |
+| 남의 것에 403 | 남의 과목에 404 | 있다는 것을 알려 주지 않는다 |
+| 관리자가 본 데이터를 고친다 | 과목 내용은 주인만 고친다(관리자도 못 고침) | 과목은 만든 사람이 책임진다(`DECISIONS.md` 12-08 역할 셋) |
+| 제보 → 승인 결과가 새 줄 | 공개 승인은 과목의 칸을 바꾼다 | — |
 
-데이터 포트(`src/data/http/httpPort.ts`)가 `subjectAPI`·`adminAPI`를 써서 기존 화면(`useData()`)을 그대로 돌린다. `VITE_DATA_SOURCE=mock`(기본)이면 로그인 없이 IndexedDB.
+## 수업 실습과 같은 구조로 둔 것
 
-## 실습과 다른 점
+8주차 실습 저장소([server](https://github.com/ajou-hyunseok-oh/pwd-week8-server) · [client](https://github.com/ajou-hyunseok-oh/pwd-week8-client))의 배치를 따랐다(사용자 결정 2026-11-12).
 
-| 항목 | 실습 | WingWing |
-|---|---|---|
-| 저장소 | 서버·클라이언트 둘 | **하나** (서버는 `server/`, Render Root Directory = server) |
-| 승인 흐름 | 제보 → 맛집 | 열람 신청 → 열람 권한 (같은 트랜잭션 구조) |
-| 권한 단계 | isAuthenticated → requireAdmin | isAuthenticated → **requireApproved** → requireAdmin |
-| 네이버 | 연결 | 이번엔 뺌. 공급자 상태에 `naver.enabled:false`, 버튼은 켜지면 저절로 보임 |
-| 라우터·HTTP | react-router-dom · axios | 작은 해시 라우터 · fetch (의존성 추가 없이) |
-| UI | emotion · react-toastify | 기존 `src/ui` (토큰 CSS · Toast) |
-| DB 함수 | 새로 만든 함수만 | 기존 콘텐츠 함수는 `run_as_user`로 "요청한 사람으로" |
-| 콘텐츠 칸 검사 | 칸마다 | 열 이름 형식만, 값은 DB 제약 (Lead 콘텐츠 구조 변경 중) |
-| 파일 | 없음 | 서버가 서명 URL·서명 업로드 URL |
-| 본문 크기·요청 시간 | 100kb · 10초 | 25mb · 30초 (🪄 반영·Render 깨우기) |
-| 로컬 주소 | 서버 3000 · 앱 127.0.0.1:5173 | 같음 (`npm run dev -- --host 127.0.0.1`) |
+| 실습 client | WingWing |
+|---|---|
+| `config/environment.js` · `config/supabase.js` | `src/config/environment.ts` · `src/config/supabase.ts` |
+| `contexts/AuthContext.jsx` | `src/contexts/AuthContext.tsx` — 세션 → `/api/auth/me`로 사용자 확정, 사람이 바뀌면 캐시 비움 |
+| `components/ProtectedRoute` · `AdminRoute` · `AuthCallbackHandler` · `SocialLoginButtons` | `src/components/`의 같은 이름(`.tsx`) |
+| `pages/LoginPage` · `AdminPage` | `src/pages/LoginPage.tsx` · `AdminPage.tsx` (+ 아주대가 아닌 계정 안내 `AccessRequestPage.tsx`) |
+| `services/api.jsx` · `authApi.js` | `src/services/api.ts` · `authApi.ts` (axios 대신 fetch) |
+| `utils/oauthCallback.js` (+ 테스트) | `src/utils/oauthCallback.ts` (+ vitest) |
+| `HashRouter` (react-router-dom) | `src/utils/hashRoute.ts` (의존성 없이) |
 
-## 사용자가 할 일 (비밀값은 직접 입력)
+옛 열람 신청 표(`access_requests` · `access_grants`)와 주소(`/api/access-requests`)는 실습의 제보 구조를 본뜬 것이다. 2026-12-08부터 화면은 쓰지 않고, 지우지 않고 남겨 뒀다([`ERD.md`](ERD.md) 6절).
 
-1. **Google OAuth**: 웹 클라이언트, 승인된 리디렉션 URI `https://uusizoqdyauqsupmcjkx.supabase.co/auth/v1/callback`, JavaScript 원본 `http://127.0.0.1:5173`·`https://wingwing-web.vercel.app`
-2. **Supabase Auth**: Google 켜고 ID·시크릿. Email 켬. URL Configuration → Site URL `https://wingwing-web.vercel.app`, Redirect URLs `https://wingwing-web.vercel.app/auth/callback`, `http://127.0.0.1:5173/auth/callback`
-3. **server/.env**: `SUPABASE_SECRET_KEY` (선택: `SUPABASE_PUBLISHABLE_KEY` — `npm run test:live`용)
-4. 첫 관리자: 그 계정으로 한 번 로그인 → `cd server && npm run change-user-type -- <이메일> admin` (실행 전 Lead 확인)
-5. **Render**: Blueprint(`render.yaml`) 또는 Web Service(Root Directory `server`), `SUPABASE_SECRET_KEY` 입력
-6. **Vercel**: `VITE_DATA_SOURCE=api`, `VITE_API_BASE_URL=<Render 주소>` → 재배포
-7. 라이브 확인 뒤 (Lead 신호): browser_lockdown 올리기, Anonymous sign-ins 끄기
+## 설정 — 사용자가 직접 넣는 것 (비밀값은 채팅 · 저장소에 넣지 않는다)
+
+1. **Google OAuth**: 웹 클라이언트, 승인된 리디렉션 URI `https://uusizoqdyauqsupmcjkx.supabase.co/auth/v1/callback`, JavaScript 원본 `http://127.0.0.1:5173` · `https://wingwing-web.vercel.app`
+2. **Supabase Auth**: Google 켬(ID · 시크릿), **Email 끔**. URL Configuration → Site URL `https://wingwing-web.vercel.app`, Redirect URLs `https://wingwing-web.vercel.app/auth/callback` · `http://127.0.0.1:5173/auth/callback` (대시보드 등록값은 저장소로 확인할 수 없다 — 사용자 확인)
+3. **`server/.env`**: `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `CLIENT_URL` (`server/.env.example`)
+4. **Render**: `render.yaml`대로. `SUPABASE_SECRET_KEY`는 Render 화면에서 직접 넣는다
+5. **Vercel**: `VITE_DATA_SOURCE=api`, `VITE_API_BASE_URL=<Render 주소>`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`
 
 ## 로컬에서
 
@@ -82,5 +122,7 @@ services/api · authApi                        services/*  과목 권한(access.
 cd server && npm install && cp .env.example .env    # 키는 직접
 npm run dev                                         # :3000
 # 루트 .env.local: VITE_DATA_SOURCE=api, VITE_API_BASE_URL=http://localhost:3000, VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY
-npm run dev -- --host 127.0.0.1                     # http://127.0.0.1:5173
+npm run dev -- --host 127.0.0.1                     # http://127.0.0.1:5173 (localhost와 섞지 않는다)
 ```
+
+`VITE_DATA_SOURCE=mock`(기본)이면 로그인 없이 브라우저 안 저장소(IndexedDB)로 돈다 — e2e 테스트가 이 방식이다.
