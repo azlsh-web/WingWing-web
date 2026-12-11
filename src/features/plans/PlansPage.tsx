@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowLeft, Check } from 'lucide-react';
 import { track } from '../../analytics';
 import { useBilling, useData } from '../../data/DataProvider';
@@ -18,6 +18,8 @@ export function PlansPage({ onBack }: { onBack: () => void }) {
   const toast = useToast();
   const [buying, setBuying] = useState<PaidPlanId | null>(null);
   const data = billing.data;
+  // 요금제 화면을 연 횟수 (결제 시작 · 완료와 견줘 어디서 그만두는지 본다)
+  useEffect(() => { track('plans_viewed'); }, []);
   const clientKey = tossClientKey();
   // 서버에 테스트 결제 키가 있고, 화면에도 테스트 클라이언트 키가 있어야 결제창을 열 수 있다 (mock은 가짜 결제)
   const canPay = !!data?.pay.ready && (data.pay.mock === true || clientKey !== null);

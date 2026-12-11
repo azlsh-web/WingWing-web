@@ -1,3 +1,4 @@
+import { track } from '../../../analytics';
 import { useData, usePatchSnapshot } from '../../../data/DataProvider';
 import type { Id, Quiz, QuizAttempt } from '../../../types/schema';
 import { useToast } from '../../../ui';
@@ -18,6 +19,8 @@ export function useSaveQuizAttempt() {
       const row = await port.addAttempt(input);
       onChange(temp.id, row);
       patchSnap.addAttempt(quiz.subjectId, row);
+      // 저장에 성공한 풀이만 센다. 문제 유형 · 맞았는지 · 답을 미리 봤는지만 — 어떤 문제인지 · 고른 답은 보내지 않는다
+      track('quiz_solved', { format: quiz.format, correct: isCorrect, peeked, mode: 'workbook' });
     } catch {
       onChange(temp.id, null);
       toast('저장하지 못했어요. 선지를 다시 골라 주세요.', 'error');

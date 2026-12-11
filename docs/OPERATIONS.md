@@ -31,6 +31,23 @@
 | 8 | **서버 재시작 뒤에도 데이터가 남는지** | Render에서 서버를 다시 시작(또는 다시 배포)한 뒤 4 · 5의 기록을 다시 본다 — 그대로여야 한다(데이터는 서버가 아니라 DB에 있다) |
 | 9 | GitHub Actions 최신 `main` 실행 | 초록 |
 
+### 키를 넣은 뒤 한 번씩 — AI에게 물어보기 · 테스트 결제
+
+둘 다 키가 없으면 화면에 "준비 중"으로만 보인다(기능이 꺼져 있을 뿐 오류가 아니다). 키를 넣은 뒤 **사람이 직접** 한 번씩 본다 — 자동 테스트는 바깥 서비스의 응답을 흉내 낸 것이라 진짜 호출은 확인하지 못했다.
+
+| # | 무엇을 | 기대 |
+|---|---|---|
+| A1 | Render 환경 변수에 `GEMINI_API_KEY`를 넣고 서버 다시 시작 (키는 [AI Studio](https://aistudio.google.com/apikey)에서) | `GET /api/billing`의 `ai.ready`가 `true` |
+| A2 | 문제집에서 문제 하나를 풀고 → "AI에게 물어보기" → "왜 이 답이 틀렸나요?" | 답이 조금씩 흘러나오고 "오늘 N번 남음"이 하나 준다. 답 아래 🔍가 그 개념으로 간다 |
+| A3 | 답이 안 오면 | Render 로그의 `[AI]` 줄을 본다(키 · 모델 이름 · 한도). 모델을 바꾸려면 `GEMINI_MODEL` |
+| P1 | [토스페이먼츠 개발자센터](https://developers.tosspayments.com/my/api-keys)에서 **API 개별 연동 키**의 테스트 키 두 개를 받는다: 클라이언트 키(`test_ck_…`) → Vercel `VITE_TOSS_CLIENT_KEY`(넣고 다시 배포), 시크릿 키(`test_sk_…`) → Render `TOSS_SECRET_KEY` | 요금제 화면의 버튼이 "결제 준비 중"에서 "30일 이용권 사기"로 바뀐다 |
+| P2 | 설정(⚙) → 요금제 → 프로 "30일 이용권 사기" → 결제창에서 테스트 결제 | `/pay/success`로 돌아와 "프로 이용권이 켜졌어요"와 끝나는 날. **테스트 키라 실제로 돈이 나가지 않는다** |
+| P3 | 성공 화면을 새로 고침 · 요금제 화면 다시 열기 | 이용권은 한 번만 켜져 있다(끝나는 날이 그대로) |
+| P4 | 결제창을 닫아 본다 | "결제가 끝나지 않았어요" 또는 요금제 화면 그대로. 이용권은 안 켜진다 |
+| P5 | (선택) [웹훅 등록](https://developers.tosspayments.com/my/webhooks): 주소 `https://wingwing-api.onrender.com/api/billing/webhook`, 이벤트 `PAYMENT_STATUS_CHANGED`. 보안 키를 Render `TOSS_WEBHOOK_SECRET`에 | 개발자센터에서 결제를 취소하면 이용권이 끝난다 |
+
+P2에서 결제창이 안 뜨면 브라우저 콘솔의 CSP 경고(`js.tosspayments.com` · `*.tosspayments.com`)와 `vercel.json`의 CSP를 본다. 웹훅 서명이 안 맞아 401이 나면 `TOSS_WEBHOOK_SECRET`을 비우면 된다(재조회만으로도 지어낸 웹훅은 걸러진다).
+
 7번은 운영 데이터를 바꾸는 시험이다. 시험용 과목으로만 하고, 끝나면 원래대로 돌린다.
 자동으로 보는 것(401 · 403 · 404, 요청 제한 등)은 [`ACCEPTANCE.md`](ACCEPTANCE.md)에 있다.
 
@@ -73,6 +90,11 @@
 | `SUPABASE_SECRET_KEY` (서버 → DB) | Render 환경 변수, 로컬 `server/.env` (`.env*`는 git에서 제외) | **만료 없음** — 그래서 주기를 정해 바꾼다 | **학기마다 한 번 + 노출되면 바로** (주기는 제안 — 사용자 확인) |
 | publishable 키 (브라우저 → 로그인) | Vercel 환경 변수 `VITE_SUPABASE_PUBLISHABLE_KEY` | 공개돼도 되는 키. 브라우저 역할은 표 · 함수 권한이 없다 | secret 키를 바꿀 때 함께 확인 |
 | 구글 OAuth 클라이언트 시크릿 | Supabase Auth 설정 | 만료 없음 | 노출되면 구글 콘솔에서 새로 발급 |
+| `GEMINI_API_KEY` (서버 → AI) | Render 환경 변수, 로컬 `server/.env`. 없으면 "AI에게 물어보기"가 준비 중 | 만료 없음 | 노출되면 AI Studio에서 지우고 새로 발급. 학기마다 한 번 |
+| `GEMINI_MODEL` (비밀 아님) | `render.yaml`에 값이 적혀 있다 | — | 모델을 바꿀 때 |
+| `TOSS_SECRET_KEY` (서버 → 결제 승인) | Render 환경 변수, 로컬 `server/.env`. **`test_sk_` 키만** — 다른 키면 서버가 결제를 거절한다 | 만료 없음 | 노출되면 개발자센터에서 다시 발급 |
+| `TOSS_WEBHOOK_SECRET` (웹훅 서명 검사, 선택) | Render 환경 변수 | 만료 없음 | 웹훅을 다시 등록하면 함께 |
+| `VITE_TOSS_CLIENT_KEY` (화면 → 결제창) | Vercel 환경 변수, 로컬 `.env.local`. **비밀이 아니다**(화면 코드에 그대로 보인다). `test_ck_` 키만 쓴다 | — | 시크릿 키를 바꿀 때 함께 |
 | 사용자 액세스 토큰 | 브라우저(Supabase SDK) | 1시간(`supabase/config.toml`의 `jwt_expiry`) | 저절로 |
 | 파일 주소(서명 URL) | 응답 안 | 올린 파일 확인용 60초, 그림 받기 24시간(`server/src/utils/signedUrls.ts`) | 저절로 |
 
@@ -88,9 +110,11 @@
 | Render | 서버 배포 | 서버 코드, 환경 변수(**secret 키**), 요청 로그 | GitHub 저장소 연결 | 서비스를 내리면 환경 변수의 secret 키도 함께 폐기 |
 | GitHub | 코드 · 검사 | 코드, 과목 결과물(`과목/<이름>/Work`의 글). **강의 원본은 올리지 않는다**(`.gitignore`의 `BaseData` · `samples`) | 저장소 권한, Actions | 제출한 저장소 2개는 남긴다 |
 | 구글 로그인 | 계정 확인 | 구글 → 우리: 이메일 · 이름 · 프로필 그림 | OAuth 클라이언트(ID · 시크릿) | 안 쓰면 구글 콘솔에서 클라이언트 삭제 |
+| Google Gemini API | "AI에게 물어보기" — 서버가 부른다([`AI_FEATURE.md`](AI_FEATURE.md)) | 물을 때마다: 그 문제(지문 · 선지 · 정답 · 해설) · 이어진 수업 글 일부 · 학생이 쓴 질문. **계정 정보(이메일 · 이름 · id)는 보내지 않는다.** 무료 등급은 보낸 글이 Google의 제품 개선에 쓰일 수 있다 | `GEMINI_API_KEY`(서버) | AI Studio에서 키 삭제 |
+| 토스페이먼츠 | 테스트 결제([`MONETIZATION.md`](MONETIZATION.md)) | 주문 번호 · 상품 이름 · 금액 · 사람마다 다른 구매자 번호(무작위 값). 결제창에 넣는 값은 토스가 직접 받는다 | 테스트 클라이언트 키(화면) · 테스트 시크릿 키(서버) | 개발자센터에서 키 다시 발급 · 웹훅 삭제 |
 | ChatGPT · Gemini | 과목 만들기(사람이 zip을 올리고 결과를 받는다) | **주인이 올리는 zip**: 교재 · 노트 · 전사본 쪽 글과 그림, 지시문. 학생 기록 · 계정 정보는 들어가지 않는다 | 없음(각자 자기 AI 계정) | 각자 그 대화 · 올린 파일을 지운다 |
 
-서버가 AI를 직접 부르는 길은 지금 없다(키도 없다). 생기면 이 표에 줄을 더하고 [`SECURITY.md`](SECURITY.md)의 새 기능 체크리스트를 따른다.
+바깥 서비스를 더 붙이면 이 표에 줄을 더하고 [`SECURITY.md`](SECURITY.md)의 새 기능 체크리스트를 따른다.
 대시보드 계정 넷(Supabase · Vercel · Render · GitHub)의 2단계 인증과 DB 백업 여부는 저장소로 알 수 없다 **(사용자 확인)**.
 
 ## 방치 자산 — 안 쓰는데 남아 있는 것

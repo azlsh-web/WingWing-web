@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Search, Sparkles } from 'lucide-react';
+import { track } from '../../../analytics';
 import { useBilling, useData, usePatchAiUse } from '../../../data/DataProvider';
 import type { AskDone } from '../../../data/port';
 import type { Id, Quiz } from '../../../types/schema';
@@ -60,11 +61,14 @@ export function AskAi({ quiz, onLook }: { quiz: Quiz; onLook?: (blockId: Id) => 
       if (control.signal.aborted) return;
       setDone(result); setPhase('done'); setQuestion('');
       patchUse(result);
+      // 답을 받은 물음만 센다. 질문 · 답의 글은 보내지 않는다 — 수업 글을 근거로 했는지만
+      track('ai_asked', { ok: true, grounded: result.grounded, format: quiz.format });
     } catch (e) {
       if (control.signal.aborted) return;
       // 서버의 안내는 이미 쉬운 말이다(제공사 원문은 서버가 숨긴다). 도중에 끊긴 답은 지우지 않고 안내만 덧붙인다
       setError(e instanceof Error && e.message ? e.message : FAILED);
       setPhase('failed');
+      track('ai_asked', { ok: false, format: quiz.format });
       void billing.refetch();
     }
   }
