@@ -81,7 +81,7 @@ export async function confirmOrder(user: AppUser, body: unknown) {
   const input = objectBody(body);
   const paymentKey = key(input.paymentKey, PAYMENT_KEY, "결제 키");
   const orderId = key(input.orderId, ORDER_ID, "주문 번호");
-  intField(input.amount, "amount", 1, 100_000_000);
+  const amount = intField(input.amount, "amount", 1, 100_000_000);
   requireReady();
   const order = await findOrder(orderId);
   // 남의 주문은 없는 것처럼
@@ -89,6 +89,8 @@ export async function confirmOrder(user: AppUser, body: unknown) {
   // 이미 켜진 주문(새로 고침 · 두 번 누름)은 토스를 다시 부르지 않고 지금 요금제만 알려 준다
   if (order.status === "paid") return { ...(await currentPlan(user.id)), already: true };
   if (order.status !== "ready") throw new HttpError(409, "취소된 주문이에요.");
+  // 결제창에서 돌아온 주소의 금액은 브라우저가 고칠 수 있다. 주문을 만들 때 서버가 적어 둔 금액과 다르면 승인을 청하지 않는다
+  if (amount !== order.amount) throw new HttpError(400, "결제 금액이 주문과 달라요. 결제를 승인하지 않았어요.");
 
   let payment: TossPayment;
   try {
