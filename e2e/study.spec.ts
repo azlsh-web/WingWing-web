@@ -1256,6 +1256,16 @@ test.describe('개념 펜툴', () => {
       await expect(card).toHaveCount(1);
       return card;
     };
+    /**
+     * 그 점에 버튼(단원 도구 줄 ✏️ 등)이 있으면 포스트잇이 안 붙는 게 맞다 — 빈 자리가 나올 때까지 조금씩 위로 올린다.
+     * 고정 좌표만 쓰면 글꼴 · 줄 높이가 바뀔 때 버튼이 그 자리에 와서 깨진다 (2026-12-11 Pretendard로 바꾸며 실제로 깨졌다)
+     */
+    const freeY = (x: number, y: number) => page.evaluate(({ x, y }) => {
+      const busy = (at: number) => !!document.elementFromPoint(x, at)?.closest('button, a, input, textarea, .unit-rail, .note-layer > *, .float-corner > *');
+      let at = y;
+      for (let i = 0; i < 20 && busy(at); i++) at -= 12;
+      return at;
+    }, { x, y });
     /** 좌우 여유 16px 이상 */
     const roomy = async (target: Locator) => {
       const v = await view();
@@ -1285,7 +1295,7 @@ test.describe('개념 펜툴', () => {
       const lowestOpenPoint = tools.filter((rect) => rect.width && rect.height && rect.left < x && x < rect.right)
         .reduce((y, rect) => Math.min(y, rect.top), bottom);
       return lowestOpenPoint - 12;
-    }, { x: cornerX, bottom: v.bottom }) : v.bottom - 90;
+    }, { x: cornerX, bottom: v.bottom }) : await freeY(cornerX, v.bottom - 90);
     const second = await write(cornerX, cornerY, '구석 메모');
     // 오른쪽도 왼쪽과 똑같이 딱 16px (안 보이는 스크롤바 자리만큼 더 띄우지 않는다)
     const r2 = await roomy(second);
@@ -1349,7 +1359,8 @@ test.describe('개념 펜툴', () => {
     // 5) 아무것도 안 쓰고 버튼을 끄면 빈 포스트잇은 남지 않는다
     v = await view();
     await tool.click();
-    await tapAt(page, isMobile, v.left + (v.right - v.left) / 2, v.top + 200);
+    const midX = v.left + (v.right - v.left) / 2;
+    await tapAt(page, isMobile, midX, await freeY(midX, v.top + 200));
     await expect(input).toBeFocused();
     // 폰은 쓰는 동안(키보드) 막대와 펜 말풍선이 숨는다 (2026-12-01) — 키보드를 내린 뒤 버튼을 끈다
     if (isMobile) {
