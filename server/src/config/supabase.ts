@@ -48,6 +48,10 @@ export function throwDatabaseError(error: {
     throw new HttpError(404, "열람 신청을 찾을 수 없습니다.");
   if (error.message.includes("REQUEST_NOT_PENDING"))
     throw new HttpError(409, "대기 중인 신청만 승인할 수 있습니다.");
+  if (error.message.includes("SUBJECT_NOT_FOUND"))
+    throw new HttpError(404, "Subject not found");
+  if (error.message.includes("PUBLISH_NOT_PENDING"))
+    throw new HttpError(409, "기다리는 공개 신청이 아니에요.");
   if (error.message.includes("INACTIVE_USER"))
     throw new HttpError(409, "비활성 계정의 권한을 변경할 수 없습니다.");
   if (error.message.includes("NOT_SUBJECT_OWNER") || error.code === "42501")

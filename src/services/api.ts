@@ -80,7 +80,11 @@ export const publicApi = {
 type Row = Record<string, unknown>;
 type Data<T> = { data: T };
 /** 🛠 관리 화면: 과목 하나와 주인 */
-export type OwnedSubject = { id: string; name: string; ownerId: string; published: boolean; publishLocked: boolean; publishRequestedAt: string | null; createdAt: string; quizCount: number; usedBytes: number; storageLimitMb: number };
+export type OwnedSubject = {
+  id: string; name: string; ownerId: string; published: boolean; publishLocked: boolean; publishRequestedAt: string | null; createdAt: string; quizCount: number; usedBytes: number; storageLimitMb: number;
+  /** 마지막 공개 검토 — 누가(관리자 id) · 언제 · 무엇을 (승인 · 거절 · 내림 · 잠금 풀기). 검토한 적 없으면 null (2026-12-11) */
+  lastReview?: { decision: 'approved' | 'rejected' | 'taken_down' | 'unlocked'; reviewerId: string | null; at: string } | null;
+};
 /** 기다리는 공개 신청 (관리자 화면) */
 export type PublishRequest = { id: string; name: string; code: string | null; professor: string | null; ownerId: string; ownerName: string | null; ownerNickname: string | null; requestedAt: string };
 const data = async <T>(p: Promise<Data<T>>) => (await p).data;

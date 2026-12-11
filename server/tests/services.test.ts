@@ -10,6 +10,7 @@ import * as access from "../src/services/access.service";
 import * as accessRequests from "../src/services/access-requests.service";
 import * as content from "../src/services/content.service";
 import * as files from "../src/services/files.service";
+import * as mine from "../src/services/my-quizzes.service";
 import * as records from "../src/services/records.service";
 import * as subjects from "../src/services/subjects.service";
 import * as workbench from "../src/services/workbench.service";
@@ -43,12 +44,44 @@ let rpcCalls: { fn: string; args: Row }[];
 let rpcResult: unknown;
 let removed: string[] = [];
 const DUPLICATE = { code: "23505", message: "duplicate key value violates unique constraint" };
+/** 2026-12-11 DB 함수의 흉내 (진짜 SQL은 tests/migrations.postgres.ts가 PGlite에서 본다) — 여기서는 서비스가 무엇을 넘기고 오류를 어떻게 옮기는지 */
+const DB_FUNCTIONS: Record<string, (args: Row) => unknown> = {
+  review_publish: ({ p_subject_id, p_reviewer_id, p_decision }) => {
+    if (!(tables.profiles ?? []).some((p) => p.id === p_reviewer_id && p.user_type === "admin")) throw { code: "42501", message: "REVIEWER_NOT_ADMIN" };
+    const s = (tables.subjects ?? []).find((r) => r.id === p_subject_id);
+    if (!s) throw { code: "P0001", message: "SUBJECT_NOT_FOUND" };
+    if ((p_decision === "approved" || p_decision === "rejected") && (s.publish_requested_at == null || s.published === true || s.publish_locked === true)) throw { code: "P0001", message: "PUBLISH_NOT_PENDING" };
+    (tables.subject_publish_reviews ??= []).push({ subject_id: s.id, reviewer_id: p_reviewer_id, decision: p_decision, requested_at: s.publish_requested_at ?? null, created_at: `t${(tables.subject_publish_reviews ?? []).length}` });
+    if (p_decision === "approved") s.published = true;
+    if (p_decision === "taken_down") { s.published = false; s.publish_locked = true; }
+    if (p_decision === "unlocked") s.publish_locked = false; else s.publish_requested_at = null;
+    return s;
+  },
+  create_subject_with_exams: ({ p_subject, p_exams }) => {
+    const subject = { id: `id-${(tables.subjects ?? []).length + 1}`, ...(p_subject as Row) };
+    (tables.subjects ??= []).push(subject);
+    for (const e of p_exams as Row[]) {
+      if (e.exam_type === "없는 종류") throw { code: "23514", message: "violates check constraint" };
+      (tables.exams ??= []).push({ ...e, subject_id: subject.id });
+    }
+    return subject;
+  },
+  add_my_quizzes: ({ p_quizzes, p_links }) => {
+    (tables.quizzes ??= []).push(...(p_quizzes as Row[]));
+    for (const l of p_links as Row[]) {
+      if ((tables.quiz_nodes ?? []).some((old) => old.quiz_id === l.quiz_id && old.node_id === l.node_id)) throw DUPLICATE;
+      (tables.quiz_nodes ??= []).push(l);
+    }
+    return (p_quizzes as Row[]).length;
+  },
+};
 function fakeClient() {
   const from = (table: string) => {
     let rows = () => (tables[table] ??= []);
     const filters: ((r: Row) => boolean)[] = [];
     let action: "select" | "insert" | "update" | "delete" | "upsert" = "select";
     let payload: Row | Row[] = {};
+    const sorts: [string, boolean][] = [];
     let slice: [number, number] | null = null; // range(from, to) — 진짜 Supabase처럼 한 번에 1000줄까지만
     const run = () => {
       const match = (r: Row) => filters.every((f) => f(r));
@@ -68,6 +101,8 @@ function fakeClient() {
         return gone;
       }
       const found = rows().filter(match);
+      // order(): 둘 다 값이 있을 때만 견준다 (칸이 없는 대역 행은 넣은 순서 그대로)
+      for (const [c, asc] of [...sorts].reverse()) found.sort((x, y) => (x[c] == null || y[c] == null || x[c] === y[c] ? 0 : (x[c]! < y[c]! ? -1 : 1) * (asc ? 1 : -1)));
       return slice ? found.slice(slice[0], slice[1] + 1) : found.slice(0, 1000);
     };
     const safe = (): { data: Row[]; error: typeof DUPLICATE | null } => {
@@ -87,7 +122,7 @@ function fakeClient() {
       is: (c: string, v: unknown) => (filters.push((r) => (r[c] ?? null) === v), q),
       // "a.eq.x,b.eq.true" 꼴만
       or: (expr: string) => (filters.push((r) => expr.split(",").some((part) => { const [c, , v] = part.split("."); return String(r[c!]) === v; })), q),
-      order: () => q,
+      order: (c: string, o?: { ascending?: boolean }) => (sorts.push([c, o?.ascending !== false]), q),
       limit: () => q,
       range: (from: number, to: number) => ((slice = [from, Math.min(to, from + 999)]), q),
       maybeSingle: async () => { const r = safe(); return r.error ? { data: null, error: r.error } : { data: r.data[0] ?? null, error: null }; },
@@ -98,7 +133,14 @@ function fakeClient() {
   };
   return {
     from,
-    rpc: async (fn: string, args: Row) => (rpcCalls.push({ fn, args }), { data: rpcResult, error: null }),
+    rpc: async (fn: string, args: Row) => {
+      rpcCalls.push({ fn, args });
+      const fake = DB_FUNCTIONS[fn];
+      if (!fake) return { data: rpcResult, error: null };
+      // 진짜 함수처럼: 중간에 실패하면 앞에 넣은 것도 없던 일 (트랜잭션)
+      const before = structuredClone(tables);
+      try { return { data: fake(args), error: null }; } catch (e) { tables = before; return { data: null, error: e as { code?: string; message: string } }; }
+    },
     storage: { from: () => ({
       createSignedUploadUrl: async (path: string) => ({ data: { path, token: `t:${path}` }, error: null }),
       createSignedUrl: async (path: string) => ({ data: { signedUrl: `signed:${path}` }, error: null }),
@@ -123,6 +165,7 @@ beforeEach(() => {
       { id: "77777777-7777-4777-8777-777777777777", node_id: "n1", kind: "supplement", node: { subject_id: PUB } },
     ],
     quizzes: [{ id: QUIZ, subject_id: PRIV }],
+    profiles: [{ id: ADMIN, user_type: "admin", is_active: true }],
   };
   rpcCalls = [];
   rpcResult = null;
@@ -192,7 +235,7 @@ describe("과목 접근 (access.service)", () => {
     await expect(content.updateSubject(FRIEND, { published: true }, viewer)).rejects.toMatchObject({ statusCode: 403 });
   });
   test("공개 신청 → 관리자 승인 · 거절, 주인은 취소 · 내리기", async () => {
-    tables.profiles = [{ id: USER, name: "친구", nickname: "친" }];
+    tables.profiles!.push({ id: USER, name: "친구", nickname: "친" });
     const asked = await content.requestPublish(FRIEND, viewer);
     expect(asked).toMatchObject({ published: false });
     expect(asked.publish_requested_at).toEqual(expect.any(String));
@@ -200,17 +243,17 @@ describe("과목 접근 (access.service)", () => {
     await expect(content.requestPublish(PRIV, viewer)).rejects.toMatchObject({ statusCode: 404 });
     await expect(content.listPublishRequests()).resolves.toEqual([expect.objectContaining({ id: FRIEND, ownerName: "친구", ownerNickname: "친" })]);
     // 거절 = 신청만 비움 → 다시 신청할 수 있다
-    await expect(content.reviewPublish(FRIEND, "reject")).resolves.toMatchObject({ published: false, publish_requested_at: null });
-    await expect(content.reviewPublish(FRIEND, "approve")).rejects.toMatchObject({ statusCode: 409 }); // 기다리는 신청이 아님
+    await expect(content.reviewPublish(FRIEND, "reject", admin)).resolves.toMatchObject({ published: false, publish_requested_at: null });
+    await expect(content.reviewPublish(FRIEND, "approve", admin)).rejects.toMatchObject({ statusCode: 409 }); // 기다리는 신청이 아님
     await content.requestPublish(FRIEND, viewer);
     await content.cancelPublishRequest(FRIEND, viewer);
     await expect(content.listPublishRequests()).resolves.toEqual([]);
     await content.requestPublish(FRIEND, viewer);
-    await expect(content.reviewPublish(FRIEND, "approve")).resolves.toMatchObject({ published: true, publish_requested_at: null });
+    await expect(content.reviewPublish(FRIEND, "approve", admin)).resolves.toMatchObject({ published: true, publish_requested_at: null });
     // 주인은 내릴 수 있다 — 다시 공개하려면 다시 신청
     await expect(content.updateSubject(FRIEND, { published: false }, viewer)).resolves.toMatchObject({ published: false });
-    await expect(content.reviewPublish(ALIEN, "approve")).rejects.toMatchObject({ statusCode: 409 });
-    await expect(content.reviewPublish("x", "approve")).rejects.toMatchObject({ statusCode: 400 });
+    await expect(content.reviewPublish(ALIEN, "approve", admin)).rejects.toMatchObject({ statusCode: 409 });
+    await expect(content.reviewPublish("x", "approve", admin)).rejects.toMatchObject({ statusCode: 400 });
   });
   test("관리자 본인 과목은 신청 = 바로 공개, 새 과목은 본문에 published가 있어도 비공개", async () => {
     await expect(content.requestPublish(PRIV, admin)).resolves.toMatchObject({ published: true, publish_requested_at: null });
@@ -485,6 +528,75 @@ describe("관리자 쓰기", () => {
     const subject = await content.createSubject({ name: "오픈소스", owner_id: OTHER, exams: [{ name: "중간", subject_id: ALIEN }] }, admin);
     expect(subject).toMatchObject({ owner_id: ADMIN, name: "오픈소스" });
     expect(tables.exams?.[0]).toMatchObject({ name: "중간", subject_id: subject.id });
+  });
+  test("새 과목 + 시험은 DB 함수 하나로 넘긴다 — 시험에서 실패하면 과목도 남지 않는다", async () => {
+    const before = tables.subjects!.length;
+    await expect(content.createSubject({ name: "반쪽", exams: [{ name: "중간" }, { name: "기말", exam_type: "없는 종류" }] }, admin)).rejects.toMatchObject({ statusCode: 400 });
+    expect(tables.subjects).toHaveLength(before);
+    expect(tables.exams ?? []).toHaveLength(0);
+    const made = await content.createSubject({ name: "온전", exams: [{ name: "중간", owner_id: OTHER }] }, admin);
+    expect(rpcCalls.at(-1)).toMatchObject({ fn: "create_subject_with_exams", args: { p_subject: { name: "온전", owner_id: ADMIN, published: false }, p_exams: [{ name: "중간" }] } });
+    expect((rpcCalls.at(-1)!.args.p_exams as Row[])[0]).not.toHaveProperty("owner_id"); // 서버가 정하는 칸은 시험에서도 버린다
+    expect(tables.exams).toEqual([{ name: "중간", subject_id: made.id }]);
+  });
+  test("빈 이름은 받지 않는다: 과목 · 시험 (만들 때 · 고칠 때) — DB에 가기 전에 문구로 알려 준다", async () => {
+    const calls = () => rpcCalls.filter((c) => c.fn === "create_subject_with_exams").length;
+    for (const name of ["", "   ", undefined, 3]) await expect(content.createSubject({ name }, admin)).rejects.toMatchObject({ statusCode: 400, message: "과목 이름을 적어 주세요." });
+    await expect(content.createSubject({ name: "과목", exams: [{ name: "중간" }, { name: " " }] }, admin)).rejects.toMatchObject({ statusCode: 400, message: "시험 이름을 적어 주세요." });
+    expect(calls()).toBe(0);
+    await expect(content.updateSubject(PUB, { name: "  " }, admin)).rejects.toMatchObject({ statusCode: 400 });
+    await expect(content.updateSubject(PUB, { professor: "오" }, admin)).resolves.toMatchObject({ professor: "오" }); // 이름을 안 보내면 그대로
+    await expect(content.saveChild("exams", PUB, { name: "" }, admin)).rejects.toMatchObject({ statusCode: 400, message: "시험 이름을 적어 주세요." });
+    await expect(content.saveChild("exams", PUB, { date: "2026-12-21" }, admin)).rejects.toMatchObject({ statusCode: 400 });
+    const exam = (await content.saveChild("exams", PUB, { name: "기말" }, admin)).row;
+    await expect(content.saveChild("exams", PUB, { id: exam.id, name: "\t" }, admin)).rejects.toMatchObject({ statusCode: 400 });
+    // 달력 · 수업 기록은 이름 칸이 없다 — 그대로 된다
+    await expect(content.saveChild("class-events", PUB, { date: "2026-12-14" }, admin)).resolves.toMatchObject({ created: true });
+  });
+  test("공개 검토 기록: 승인 · 거절 · 내리기 · 잠금 풀기마다 검토자(토큰 주인)와 결정이 한 줄씩 남고, 관리 목록에 마지막 검토가 보인다", async () => {
+    const log = () => (tables.subject_publish_reviews ?? []).filter((r) => r.subject_id === FRIEND).map((r) => [r.decision, r.reviewer_id]);
+    await content.requestPublish(FRIEND, viewer);
+    await content.reviewPublish(FRIEND, "reject", admin);
+    await content.requestPublish(FRIEND, viewer);
+    await content.reviewPublish(FRIEND, "approve", admin);
+    expect(rpcCalls.at(-1)).toEqual({ fn: "review_publish", args: { p_subject_id: FRIEND, p_reviewer_id: ADMIN, p_decision: "approved" } });
+    await content.updateSubject(FRIEND, { published: false }, admin); // 관리자가 내림
+    await content.updateSubject(FRIEND, { publish_locked: false }, admin); // 잠금 풀기
+    expect(log()).toEqual([["rejected", ADMIN], ["approved", ADMIN], ["taken_down", ADMIN], ["unlocked", ADMIN]]);
+    // 기다리는 신청이 아니면 409이고 기록도 안 늘어난다, 없는 과목은 404
+    await expect(content.reviewPublish(FRIEND, "approve", admin)).rejects.toMatchObject({ statusCode: 409 });
+    await expect(content.reviewPublish(QUIZ, "approve", admin)).rejects.toMatchObject({ statusCode: 404 });
+    expect(log()).toHaveLength(4);
+    // 관리자가 아닌 사람이 검토자로 넘어오면(라우트가 뚫려도) DB 함수가 막는다 — 두 번째 겹
+    await content.requestPublish(FRIEND, viewer);
+    await expect(content.reviewPublish(FRIEND, "approve", viewer)).rejects.toMatchObject({ statusCode: 403 });
+    expect(tables.subjects!.find((r) => r.id === FRIEND)).toMatchObject({ published: false });
+    // 주인이 스스로 내리는 것 · 신청 · 취소는 검토가 아니다 → 기록 없음
+    await content.cancelPublishRequest(FRIEND, viewer);
+    expect(log()).toHaveLength(4);
+    const listed = await content.listAllSubjects();
+    expect(listed.find((r) => r.id === FRIEND)!.lastReview).toMatchObject({ decision: "unlocked", reviewerId: ADMIN });
+    expect(listed.find((r) => r.id === PUB)!.lastReview).toBeNull();
+  });
+  test("내 문제 + 단원 연결은 DB 함수 하나로 넘긴다 — 연결에서 실패하면 문제도 남지 않는다", async () => {
+    const UNIT = "10101010-1010-4010-8010-101010101010";
+    const ITEM = "20202020-2020-4020-8020-202020202020";
+    tables.nodes!.push({ id: UNIT, subject_id: PUB, kind: "unit" });
+    tables.content_blocks!.push({ id: ITEM, node_id: UNIT, kind: "concept" });
+    const quiz = { format: "ox", question: "막은 두 겹이다", choices: [{ text: "O", explanation: "" }, { text: "X", explanation: "" }], answer_index: 0, content_hash: "h", block_ids: [ITEM] };
+    const before = tables.quizzes!.length;
+    const { ids } = await mine.addMyQuizzes(PUB, { quizzes: [quiz, quiz] }, viewer);
+    const call = rpcCalls.at(-1)!;
+    expect(call.fn).toBe("add_my_quizzes");
+    expect((call.args.p_quizzes as Row[]).map((q) => [q.id, q.author_id, q.subject_id, q.share])).toEqual(ids.map((id) => [id, USER, PUB, "shared"]));
+    expect(call.args.p_links).toEqual(ids.map((id) => ({ quiz_id: id, node_id: UNIT, ord: 0 })));
+    expect(tables.quizzes).toHaveLength(before + 2);
+    // 연결이 걸리면(DB가 거절) 문제도 없던 일 — 예전엔 서버가 손으로 지웠다
+    const spy = jest.spyOn(crypto, "randomUUID").mockReturnValue(ids[0] as ReturnType<typeof crypto.randomUUID>);
+    await expect(mine.addMyQuizzes(PUB, { quizzes: [quiz] }, viewer)).rejects.toMatchObject({ statusCode: 409 });
+    spy.mockRestore();
+    expect(tables.quizzes).toHaveLength(before + 2);
+    expect(tables.quiz_nodes).toHaveLength(2);
   });
   test("칸 이름이 아닌 키는 400", async () => {
     await expect(content.updateSubject(PUB, { "name; drop": "x" }, admin)).rejects.toMatchObject({ statusCode: 400 });

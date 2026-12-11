@@ -31,6 +31,8 @@ before(async () => {
     // 풀이 기록 마이그레이션 직전에 예전 모양(solve_id 없음)의 기록을 넣어 채우기를 확인한다
     if (f === SOLVE_MIGRATION) await seedLegacyAttempt();
     if (f === VERSIONS_MIGRATION) await seedOldEdits();
+    // 빈 이름 제약 직전에 빈 이름 행을 넣어, 기존 행 때문에 migration이 실패하지 않는지 본다
+    if (f === NONBLANK_MIGRATION) await seedBlankNames();
     // 연습장 마이그레이션 직전에 예전 한 칸 메모를 넣어 옮기기를 확인한다
     if (f === "20261203090000_quiz_memos.sql") await db.exec(`insert into public.quiz_user_state (user_id, quiz_id, feedback_memo) values ('${L}', '${LEGACY_QUIZ}', '예전 메모')`);
     await db.exec(readFileSync(path.join(dir, f), "utf8")).catch((e: Error) => {
@@ -55,6 +57,19 @@ async function seedLegacyAttempt() {
       values ('${LEGACY_QUIZ}', '${LEGACY_SUBJECT}', '${LEGACY_UNIT}', 'ox', 'ai', '예전 문제', '[]', 0, 'h');
     insert into public.quiz_attempts (id, user_id, quiz_id, selected_choice, is_correct, content_hash)
       values ('${LEGACY_ATTEMPT}', '${L}', '${LEGACY_QUIZ}', 1, false, 'h');
+  `);
+}
+
+const NONBLANK_MIGRATION = "20261211110000_nonblank_names.sql";
+const [BLANK_SUBJECT, BLANK_NODE, BLANK_EXAM, NAMED_NODE] = [911, 912, 913, 914].map(id);
+/** 제약이 없던 때 들어간 빈 이름들 ('' · 공백만 · 탭) + 멀쩡한 이름 하나 */
+async function seedBlankNames() {
+  await db.exec(`
+    insert into public.subjects (id, owner_id, name) values ('${BLANK_SUBJECT}', '${L}', '');
+    insert into public.nodes (id, subject_id, parent_id, position, kind, label) values
+      ('${BLANK_NODE}', '${BLANK_SUBJECT}', null, 'a0', 'unit', '   '),
+      ('${NAMED_NODE}', '${BLANK_SUBJECT}', null, 'a1', 'unit', '1.1 세포');
+    insert into public.exams (id, subject_id, name) values ('${BLANK_EXAM}', '${BLANK_SUBJECT}', E'\\t');
   `);
 }
 
@@ -450,4 +465,134 @@ test("장 다시 반영: 같은 키 = 같은 블록·단원, 펜·포스트잇·
   await assert.rejects(db.query(`select public.undo_apply_job($1)`, [await jobId("wf:1장:3")]), /되돌릴 수 없어요/);
   await assert.rejects(db.query(`select public.undo_apply_job($1)`, [await jobId("wf:1장:1")]), /되돌릴 수 없어요/);
   assert.ok(job1 && job2);
+});
+
+// ── 2026-12-11 수업 대조: 검토 기록 · 빈 이름 · 한 번에 저장
+const n = async (sql: string, args: unknown[] = []) => Number((await db.query<{ n: number }>(sql, args)).rows[0].n);
+const can = async (role: string, what: "table" | "function", name: string, priv: string) =>
+  (await db.query<{ ok: boolean }>(`select has_${what}_privilege($1, $2, $3) as ok`, [role, name, priv])).rows[0].ok;
+
+test("빈 이름: 이미 든 빈 이름은 보이는 이름으로 바뀌고(지우지 않는다), 새로는 못 넣는다 — subjects · nodes · exams", async () => {
+  const text = async (sql: string) => (await db.query<{ v: string }>(sql)).rows[0].v;
+  assert.equal(await text(`select name v from public.subjects where id = '${BLANK_SUBJECT}'`), "이름 없는 과목");
+  assert.equal(await text(`select label v from public.nodes where id = '${BLANK_NODE}'`), "(이름 없음)");
+  assert.equal(await text(`select name v from public.exams where id = '${BLANK_EXAM}'`), "시험");
+  assert.equal(await text(`select label v from public.nodes where id = '${NAMED_NODE}'`), "1.1 세포", "멀쩡한 이름은 그대로");
+  await assert.rejects(db.query(`insert into public.subjects (owner_id, name) values ('${U}', '   ')`), /subjects_name_not_blank/);
+  await assert.rejects(db.query(`update public.nodes set label = '' where id = '${NAMED_NODE}'`), /nodes_label_not_blank/);
+  await assert.rejects(db.query(`insert into public.exams (subject_id, name) values ('${BLANK_SUBJECT}', E'\\n ')`), /exams_name_not_blank/);
+  // 앞뒤 공백이 있어도 글자가 있으면 된다 (다듬기는 서버가 한다)
+  await db.exec(`update public.nodes set label = ' 1.1 세포 ' where id = '${NAMED_NODE}'`);
+  // not valid로 건 뒤 validate까지 끝났다 = 기존 행도 모두 확인됨
+  assert.equal(await n(`select count(*)::int n from pg_constraint where conname in ('subjects_name_not_blank', 'nodes_label_not_blank', 'exams_name_not_blank') and convalidated`), 3);
+});
+
+test("공개 검토 기록: 승인 · 거절 · 내리기 · 잠금 풀기마다 누가 · 언제 한 줄, 과목 상태와 기록은 함께 바뀐다", async () => {
+  const O = "a5a5a5a5-5555-5555-5555-555555555555"; // 과목 주인 (관리자 아님)
+  await db.exec(`insert into auth.users (id, email, raw_user_meta_data) values ('${O}', 'o@ajou.ac.kr', '{"name":"주인"}')`);
+  const sid = (await db.query<{ id: string }>(`insert into public.subjects (owner_id, name, publish_requested_at) values ('${O}', '검토 과목', now() - interval '1 day') returning id`)).rows[0].id;
+  const review = async (who: string, decision: string, subject = sid) =>
+    (await db.query<{ s: { published: boolean; publish_locked: boolean; publish_requested_at: string | null } }>(`select public.review_publish($1, $2, $3) as s`, [subject, who, decision])).rows[0].s;
+  const logs = async () => (await db.query<{ decision: string; reviewer_id: string; requested_at: string | null }>(
+    `select decision, reviewer_id, requested_at from public.subject_publish_reviews where subject_id = $1 order by created_at`, [sid])).rows;
+
+  // 관리자가 아닌 사람(주인 본인 포함)은 못 한다 — 상태도 기록도 그대로
+  await assert.rejects(review(O, "approved"), /REVIEWER_NOT_ADMIN/);
+  assert.equal((await logs()).length, 0);
+  assert.equal(await n(`select count(*)::int n from public.subjects where id = $1 and not published and publish_requested_at is not null`, [sid]), 1);
+
+  // 거절: 신청만 비우고, 누가 어떤 신청을 거절했는지 남는다
+  assert.deepEqual(await review(U, "rejected").then((s) => [s.published, s.publish_requested_at]), [false, null]);
+  const first = await logs();
+  assert.deepEqual(first.map((r) => [r.decision, r.reviewer_id]), [["rejected", U]]);
+  assert.ok(first[0].requested_at, "거절한 신청이 들어온 시각");
+  // 기다리는 신청이 아니면(이미 처리 · 취소) 409감 — 기록도 안 남는다
+  await assert.rejects(review(U, "approved"), /PUBLISH_NOT_PENDING/);
+  assert.equal((await logs()).length, 1);
+
+  // 다시 신청 → 승인 → 관리자가 내림(잠금) → 잠금 풀기
+  await db.exec(`update public.subjects set publish_requested_at = now() where id = '${sid}'`);
+  assert.equal((await review(U, "approved")).published, true);
+  const down = await review(U, "taken_down");
+  assert.deepEqual([down.published, down.publish_locked], [false, true]);
+  await assert.rejects(review(U, "approved"), /PUBLISH_NOT_PENDING/); // 잠긴 과목은 승인할 신청이 없다
+  assert.equal((await review(U, "unlocked")).publish_locked, false);
+  assert.deepEqual((await logs()).map((r) => r.decision), ["rejected", "approved", "taken_down", "unlocked"]);
+
+  await assert.rejects(review(U, "approved", id(999999)), /SUBJECT_NOT_FOUND/);
+  await assert.rejects(review(U, "whatever"));
+  // 브라우저 역할은 표 · 함수에 못 닿고, 서버도 쌓기 · 읽기만 (고치기 · 지우기 없음)
+  for (const role of ["anon", "authenticated"]) {
+    assert.equal(await can(role, "table", "public.subject_publish_reviews", "select"), false);
+    assert.equal(await can(role, "function", "public.review_publish(uuid, uuid, text)", "execute"), false);
+  }
+  assert.equal(await can("service_role", "table", "public.subject_publish_reviews", "insert"), true);
+  assert.equal(await can("service_role", "table", "public.subject_publish_reviews", "update"), false);
+  assert.equal(await can("service_role", "table", "public.subject_publish_reviews", "delete"), false);
+  // 과목을 지우면 그 과목의 기록도 함께
+  await db.exec(`delete from public.subjects where id = '${sid}'`);
+  assert.equal(await n(`select count(*)::int n from public.subject_publish_reviews where subject_id = $1`, [sid]), 0);
+});
+
+test("새 과목 + 시험은 한 번에: 시험에서 실패하면 과목도 남지 않는다 (create_subject_with_exams)", async () => {
+  const O = "a6a6a6a6-6666-6666-6666-666666666666";
+  await db.exec(`insert into auth.users (id, email, raw_user_meta_data) values ('${O}', 'p@ajou.ac.kr', '{"name":"새 주인"}')`);
+  const create = (subject: object, exams: object[]) =>
+    db.query<{ s: Record<string, unknown> }>(`select public.create_subject_with_exams($1::jsonb, $2::jsonb) as s`, [JSON.stringify(subject), JSON.stringify(exams)]);
+  const owned = () => n(`select count(*)::int n from public.subjects where owner_id = $1`, [O]);
+  const subject = { owner_id: O, name: "한 번에 과목", published: false, schedule: [{ dayOfWeek: "mon", startTime: "09:00", endTime: "10:15" }] };
+
+  // 둘째 시험 이름이 비었다 → 첫 시험도, 과목도 없던 일
+  await assert.rejects(create(subject, [{ name: "중간" }, { name: "  " }]), /exams_name_not_blank/);
+  assert.equal(await owned(), 0, "반쪽(시험 없는 과목)이 남지 않는다");
+  assert.equal(await n(`select count(*)::int n from public.exams where name = '중간' and subject_id not in (select id from public.subjects)`), 0);
+  // 표에 없는 칸은 넣기 전에 걸린다
+  await assert.rejects(create({ ...subject, no_such_column: 1 }, []), /없는 칸/);
+  await assert.rejects(create({ ...subject, name: "" }, []), /subjects_name_not_blank/);
+  assert.equal(await owned(), 0);
+
+  // 성공: 안 보낸 칸은 표의 기본값, 시험의 과목은 방금 만든 과목으로 덮어쓴다
+  const made = (await create(subject, [{ name: "중간", exam_type: "open-book", subject_id: LEGACY_SUBJECT }, { name: "기말", scope_node_ids: [] }])).rows[0].s;
+  assert.equal(made.name, "한 번에 과목");
+  assert.equal(made.visibility, "private");
+  assert.equal(made.publish_locked, false);
+  assert.ok(made.created_at);
+  assert.deepEqual(made.schedule, subject.schedule);
+  assert.equal(await n(`select count(*)::int n from public.exams where subject_id = $1`, [made.id]), 2);
+  assert.equal(await n(`select count(*)::int n from public.exams where subject_id = $1 and name = '중간' and exam_type = 'open-book'`, [made.id]), 1);
+  assert.equal(await n(`select count(*)::int n from public.exams where subject_id = $1 and name = '기말' and exam_type = 'undecided'`, [made.id]), 1);
+
+  // 정해 둔 표에만 넣는다, 브라우저 역할은 못 부른다
+  await assert.rejects(db.query(`select public.insert_json_row('profiles', '{"id":"${O}"}'::jsonb)`), /넣을 수 없는 표/);
+  for (const fn of ["public.insert_json_row(text, jsonb)", "public.create_subject_with_exams(jsonb, jsonb)", "public.add_my_quizzes(jsonb, jsonb)"]) {
+    assert.equal(await can("authenticated", "function", fn, "execute"), false);
+    assert.equal(await can("anon", "function", fn, "execute"), false);
+    assert.equal(await can("service_role", "function", fn, "execute"), true);
+  }
+});
+
+test("내 문제 + 단원 연결은 한 번에: 연결에서 실패하면 문제도 남지 않는다 (add_my_quizzes)", async () => {
+  const sid = (await db.query<{ id: string }>(`insert into public.subjects (owner_id, name) values ('${U}', '내 문제 한 번에') returning id`)).rows[0].id;
+  const [unit, q1, q2] = [1201, 1202, 1203].map(id);
+  await db.exec(`insert into public.nodes (id, subject_id, parent_id, position, kind, label) values ('${unit}', '${sid}', null, 'a0', 'unit', '1.1')`);
+  const quiz = (qid: string) => ({
+    id: qid, subject_id: sid, node_id: unit, format: "ox", source: "ai", question: "막은 두 겹이다", answer_index: 0, explanation: null, content_hash: "h",
+    choices: [{ text: "O", explanation: "" }, { text: "X", explanation: "" }], block_ids: [], retired: false, author_id: U, share: "shared",
+  });
+  const add = (quizzes: object[], links: object[]) =>
+    db.query<{ n: number }>(`select public.add_my_quizzes($1::jsonb, $2::jsonb) as n`, [JSON.stringify(quizzes), JSON.stringify(links)]);
+  const saved = () => n(`select count(*)::int n from public.quizzes where id = any($1::uuid[])`, [[q1, q2]]);
+
+  // 연결이 겹친다(같은 문제 · 단원 두 줄 = 기본 키) → 앞서 넣은 문제 두 개도 없던 일
+  await assert.rejects(add([quiz(q1), quiz(q2)], [{ quiz_id: q1, node_id: unit, ord: 0 }, { quiz_id: q1, node_id: unit, ord: 1 }]));
+  assert.equal(await saved(), 0, "단원에 안 달린 문제가 남지 않는다");
+  // 없는 문제를 가리키는 연결도 마찬가지
+  await assert.rejects(add([quiz(q1)], [{ quiz_id: id(1299), node_id: unit, ord: 0 }]));
+  assert.equal(await saved(), 0);
+
+  assert.equal((await add([quiz(q1), quiz(q2)], [{ quiz_id: q1, node_id: unit, ord: 0 }, { quiz_id: q2, node_id: unit, ord: 0 }])).rows[0].n, 2);
+  assert.equal(await saved(), 2);
+  assert.equal(await n(`select count(*)::int n from public.quiz_nodes where quiz_id = any($1::uuid[])`, [[q1, q2]]), 2);
+  const row = (await db.query<{ choices: unknown[]; share: string; author_id: string }>(`select choices, share, author_id from public.quizzes where id = $1`, [q1])).rows[0];
+  assert.deepEqual([row.choices.length, row.share, row.author_id], [2, "shared", U]);
 });

@@ -65,14 +65,11 @@ export async function addMyQuizzes(subjectId: string, body: unknown, user: AppUs
   if (blocks.error) throwDatabaseError(blocks.error);
   const items = new Map(((blocks.data ?? []) as { id: string; node_id: string; kind: string }[]).filter((b) => b.kind === "concept").map((b) => [b.id, b.node_id]));
   const made = list.map((q) => quizRow(q, subject.id, user, units, items));
-  const ins = await db.from("quizzes").insert(made.map((m) => m.row)).select("id");
-  if (ins.error) throwDatabaseError(ins.error);
   const links = made.flatMap((m) => m.covered.map((node_id, ord) => ({ quiz_id: m.row.id, node_id, ord })));
-  const qn = await db.from("quiz_nodes").insert(links);
-  if (qn.error) {
-    await db.from("quizzes").delete().in("id", made.map((m) => m.row.id)); // 반쯤 들어간 것을 치운다
-    throwDatabaseError(qn.error);
-  }
+  // 문제와 문제 · 단원 연결을 DB 함수 하나(= 트랜잭션 하나)로 넣는다 (20261211120000_atomic_saves.sql).
+  // 따로 넣고 실패하면 손으로 지우던 때는, 그 지우기까지 실패하면 단원에 안 달린 문제가 남았다
+  const saved = await db.rpc("add_my_quizzes", { p_quizzes: made.map((m) => m.row), p_links: links });
+  if (saved.error) throwDatabaseError(saved.error);
   return { ids: made.map((m) => m.row.id) };
 }
 
