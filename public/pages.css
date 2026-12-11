@@ -1,6 +1,8 @@
 /* 공개 페이지(소개 · 쓰는 법 · 개인정보 처리방침) 전용 스타일.
    앱 번들 밖의 정적 HTML이라 src/ui/tokens.css를 불러올 수 없다 — 같은 색 · 간격 값을 여기 옮겨 적어 스스로 완결되게 한다.
    스크립트가 없으니 테마는 기기 설정(prefers-color-scheme)을 따른다. 기본은 앱과 같은 다크. */
+/* 글꼴은 앱과 같은 파일 (public/fonts/pretendard) */
+@import url('/fonts/pretendard/pretendard.css');
 :root {
   --color-bg: #101010;
   --color-surface: #191919;
