@@ -2,6 +2,7 @@
  * 보안 규칙 지킴이 (docs/SECURITY.md) — 코드 모양으로 잡을 수 있는 위반을 CI·npm run security:check에서 막는다.
  * 여기서 걸리면 규칙을 어긴 것이다. 정말 예외라면 이 파일의 ALLOW에 이유와 함께 적는다(Lead 확인).
  */
+import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { UPLOAD_RULES as SERVER_RULES } from "../src/utils/uploadPolicy";
@@ -104,5 +105,59 @@ describe("2. 무차별 대입·요청 제한", () => {
     const saves = routes.split("\n").filter((l) => /\.put\("[^"]*\/resume\//.test(l));
     expect(saves.length).toBeGreaterThan(0);
     for (const line of saves) expect(line).toMatch(/limits\.save/);
+  });
+});
+
+/**
+ * 화면 CSP (vercel.json) — 로그인 토큰이 브라우저 저장소에 있어서, 끼어든 스크립트가 실행되면 토큰을 읽어 갈 수 있다.
+ * 그래서 "우리 파일과 해시가 맞는 인라인 스크립트만 실행"을 배포 헤더로 강제한다.
+ * vite 개발 서버에는 이 헤더가 없어 어긋나도 개발 중에는 안 보인다 → 여기서 잡는다.
+ */
+const VERCEL = join(ROOT, "vercel.json");
+const INDEX_HTML = join(ROOT, "index.html");
+type HeaderRule = { source: string; headers: { key: string; value: string }[] };
+function cspHeader(key: string): string {
+  const rules = (JSON.parse(readFileSync(VERCEL, "utf8")) as { headers?: HeaderRule[] }).headers ?? [];
+  return rules.find((r) => r.source === "/(.*)")?.headers.find((h) => h.key.toLowerCase() === key)?.value ?? "";
+}
+const directive = (policy: string, name: string) =>
+  policy.split(";").map((d) => d.trim()).find((d) => d.split(/\s+/)[0] === name)?.split(/\s+/).slice(1) ?? [];
+/** 실행되는 인라인 스크립트의 해시 — 줄바꿈은 LF로 맞춘다(브라우저도 HTML을 읽을 때 그렇게 한다, 저장소·Vercel도 LF) */
+function inlineScriptHashes(): string[] {
+  const html = readFileSync(INDEX_HTML, "utf8").replace(/\r\n?/g, "\n");
+  return [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)]
+    .filter(([, attrs]) => !/\bsrc\s*=/.test(attrs) && !/type\s*=\s*["']application\/(ld\+)?json["']/.test(attrs))
+    .map(([, , body]) => `'sha256-${createHash("sha256").update(body, "utf8").digest("base64")}'`);
+}
+
+(existsSync(VERCEL) && existsSync(INDEX_HTML) ? describe : describe.skip)("화면 CSP (vercel.json)", () => {
+  const enforced = cspHeader("content-security-policy");
+  const reportOnly = cspHeader("content-security-policy-report-only");
+
+  test("스크립트 실행을 막는 정책이 강제로 걸려 있다 — 아무 인라인·eval을 허용하지 않는다", () => {
+    const script = directive(enforced, "script-src");
+    expect(script).toContain("'self'");
+    for (const loose of ["'unsafe-inline'", "'unsafe-eval'", "*", "https:", "http:", "data:", "blob:"]) expect(script).not.toContain(loose);
+    expect(directive(enforced, "object-src")).toEqual(["'none'"]);
+    expect(directive(enforced, "base-uri")).toEqual(["'self'"]);
+    expect(directive(enforced, "frame-ancestors")).toEqual(["'none'"]);
+  });
+
+  test("index.html의 인라인 스크립트 해시가 script-src에 있다 — 없으면 배포한 화면에서 그 스크립트가 실행되지 않는다", () => {
+    const hashes = inlineScriptHashes();
+    for (const [name, policy] of [["Content-Security-Policy", enforced], ["Content-Security-Policy-Report-Only", reportOnly]] as const) {
+      const allowed = directive(policy, "script-src");
+      const missing = hashes.filter((h) => !allowed.includes(h));
+      // 여기서 걸리면: index.html의 인라인 스크립트를 고쳤거나 새로 넣은 것이다. 아래 해시를 vercel.json의 script-src에 넣는다(안 쓰는 옛 해시는 뺀다).
+      expect({ header: name, "vercel.json script-src에 넣을 해시": missing }).toEqual({ header: name, "vercel.json script-src에 넣을 해시": [] });
+      const stale = allowed.filter((s) => s.startsWith("'sha256-") && !hashes.includes(s));
+      expect({ header: name, "이제 안 쓰는 해시": stale }).toEqual({ header: name, "이제 안 쓰는 해시": [] });
+    }
+  });
+
+  test("'보고만' 정책은 강제 정책보다 느슨하지 않다 — 확인이 끝나면 이 값을 그대로 강제로 올릴 수 있게", () => {
+    expect(directive(reportOnly, "default-src")).toEqual(["'self'"]);
+    expect(directive(reportOnly, "script-src")).toEqual(directive(enforced, "script-src"));
+    for (const name of ["worker-src", "object-src", "base-uri", "frame-ancestors"]) expect(directive(reportOnly, name)).toEqual(directive(enforced, name));
   });
 });

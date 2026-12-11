@@ -67,10 +67,12 @@ schema_paths = []
 
 [db.seed]
 # If enabled, seeds the database after migrations during a db reset.
-enabled = true
+# WingWing은 시드 파일을 두지 않는다 (2026-12-11): 과목 · 문제는 사이트의 🪄와 tools/workflow로 넣고,
+# 진짜 사용자 기록이 든 DB라 "지우고 샘플로 채우기"를 하지 않는다. 없는 seed.sql을 가리키던 줄을 껐다.
+enabled = false
 # Specifies an ordered list of seed files to load during db reset.
 # Supports glob patterns relative to supabase directory: "./seeds/*.sql"
-sql_paths = ["./seed.sql"]
+sql_paths = []
 
 [db.network_restrictions]
 # Enable management of network restrictions.

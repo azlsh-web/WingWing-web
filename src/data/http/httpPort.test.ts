@@ -63,7 +63,30 @@ describe('HTTP 데이터 포트', () => {
     const { port, calls } = setup('user');
     const a = await port.addAttempt({ quizId: 'q', solveId: 's', peeked: false, selectedChoice: 2, isCorrect: true, contentHash: 'h' });
     expect(a).toMatchObject({ id: 'a', quizId: 'q', isCorrect: true });
-    expect(calls[0]?.body).toEqual({ quiz_id: 'q', solve_id: 's', peeked: false, selected_choice: 2, is_correct: true, content_hash: 'h' });
+    expect(calls[0]?.body).toEqual({ id: expect.stringMatching(/^[0-9a-f-]{36}$/), quiz_id: 'q', solve_id: 's', peeked: false, selected_choice: 2, is_correct: true, content_hash: 'h' });
+  });
+  it('풀이 · 포스트잇: 응답을 못 받으면 같은 id로 한 번만 다시 보낸다 (서버에는 한 줄), 서버가 답한 오류는 다시 안 보낸다', async () => {
+    let fail = 1;
+    const calls = fakeFetch((c) => {
+      if (fail-- > 0) throw new TypeError('network');
+      if (c.url.endsWith('/api/attempts')) return { status: 201, body: { data: { id: (c.body as { id: string }).id, quiz_id: 'q', is_correct: true } } };
+      if (c.url.endsWith('/notes')) return { status: 201, body: { data: { id: (c.body as { id: string }).id, markdown: 'm' } } };
+      return { status: 409, body: { success: false, message: '이미 쓰인 ID입니다.' } };
+    });
+    const port = createHttpPort({ userId: async () => 'me', upload: async () => undefined });
+    const a = await port.addAttempt({ quizId: 'q', solveId: 's', peeked: false, selectedChoice: 2, isCorrect: true, contentHash: 'h' });
+    expect(calls).toHaveLength(2);
+    expect((calls[0]!.body as { id: string }).id).toBe((calls[1]!.body as { id: string }).id);
+    expect(a.id).toBe((calls[1]!.body as { id: string }).id);
+    fail = 1;
+    const n = await port.addNote({ subjectId: SUBJECT, nodeId: 'n', markdown: 'm' });
+    expect(calls).toHaveLength(4);
+    expect((calls[2]!.body as { id: string }).id).toBe(n.id);
+    expect((calls[3]!.body as { id: string }).id).toBe(n.id);
+    // 두 번 다 못 받으면 그 오류를 그대로 (세 번째는 없다)
+    fail = 2;
+    await expect(port.addAttempt({ quizId: 'q', solveId: 's', peeked: false, selectedChoice: 2, isCorrect: true, contentHash: 'h' })).rejects.toMatchObject({ status: 0 });
+    expect(calls).toHaveLength(6);
   });
   it('그림 주소는 서버가 서명하고, 동시에 부른 그림은 요청 하나로, 같은 그림은 다시 묻지 않는다', async () => {
     const { port, calls } = setup('user');

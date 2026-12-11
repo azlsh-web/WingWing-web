@@ -1,18 +1,31 @@
 # Render 무료 서버(wingwing-api)가 잠들지 않게 10분마다 /health를 누른다 (15분 쉬면 잠들고, 깨는 데 30초 넘게 걸림).
 # GitHub 예약 실행은 몇 분씩 늦거나 빠질 수 있다 — 그때는 앱이 열리면서 깨운다(src/main.tsx).
 # Render 무료는 한 달 750시간: 서비스 하나를 24시간 켜 둬도 남는다(31일 = 744시간). 무료 서비스를 더 만들면 모자란다.
+#
+# 하루 한 번은 DB까지 닿는 /health/db를 누른다 (2026-12-11). Supabase 무료 프로젝트는 1주 동안 요청이 없으면 멈추는데
+# /health는 서버만 깨우고 DB에는 닿지 않는다 — 방학처럼 아무도 안 들어오는 주에도 DB가 멈추지 않게.
+# 이 단계가 실패하면(빨간 표시) DB가 멈췄거나 서버의 Supabase 키가 틀린 것이다 → Supabase 대시보드에서 Restore.
 name: Keep warm
 
 on:
   schedule:
     - cron: "*/10 * * * *"
+    - cron: "23 18 * * *" # 매일 03:23(한국 시간) — DB까지
   workflow_dispatch:
 
 permissions: {}
 
 jobs:
   ping:
+    if: github.event.schedule != '23 18 * * *'
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
       - run: curl -fsS --retry 3 --retry-delay 10 --max-time 90 -o /dev/null -w "%{http_code} %{time_total}s\n" https://wingwing-api.onrender.com/health
+  db:
+    # 예약(하루 한 번)과 손으로 돌릴 때
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '23 18 * * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: curl -fsS --retry 3 --retry-delay 20 --max-time 120 -o /dev/null -w "%{http_code} %{time_total}s\n" https://wingwing-api.onrender.com/health/db

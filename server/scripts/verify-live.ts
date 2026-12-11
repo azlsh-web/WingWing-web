@@ -6,7 +6,7 @@ import { createClient } from "@supabase/supabase-js";
 import createApp from "../src/app";
 import { getSupabase, throwDatabaseError } from "../src/config/supabase";
 
-// 실제 Supabase로 끝까지 확인한다: 가입 → 401/403 → 열람 신청 → 승인(두 번) → 열람 성공 → 관리자 쓰기.
+// 실제 Supabase로 끝까지 확인한다: 가입 → 401/403 → 관리자 과목 만들기 · 공개 → 아주대가 아닌 계정은 막힘 → 로그아웃한 토큰 거부.
 // 이 실행에서 만든 계정·과목만 만들고 지운다(관리자 계정 둘·과목 하나). 기존 데이터는 건드리지 않는다.
 // 주의: 검사용 계정을 비밀번호로 로그인시키므로 Supabase Email 로그인이 켜져 있어야 돈다. 운영은 구글만 쓰므로 꺼 두었다(docs/SECURITY.md) —
 //      이 검사가 꼭 필요할 때만 잠깐 켜고 끝나면 다시 끈다.
@@ -60,10 +60,13 @@ async function main() {
     assert.equal((me?.user as { canView: boolean }).canView, false);
     await api("GET", "/api/subjects", 403, user.token);
 
-    // 관리자: 과목 만들기 → 공개 (run_as_user 없이 되는 쓰기 + 공개 칸)
+    // 관리자: 과목 만들기 → 공개
     const subject = await api("POST", "/api/admin/subjects", 201, admin.token, { name: `${run} 검사 과목`, schedule: [] });
     subjectId = String(subject?.id);
-    await api("PATCH", `/api/admin/subjects/${subjectId}`, 200, admin.token, { published: true });
+    // 공개는 PATCH로 직접 켜지 못한다 (2026-12-08: 공개 신청 → 관리자 승인). 관리자 본인 과목은 신청 = 바로 공개
+    await api("PATCH", `/api/admin/subjects/${subjectId}`, 403, admin.token, { published: true });
+    const opened = await api("POST", `/api/admin/subjects/${subjectId}/publish-request`, 200, admin.token);
+    assert.equal(opened?.published, true);
     await api("PATCH", `/api/admin/subjects/${subjectId}`, 403, user.token, { published: false });
 
     // 아주대가 아닌 계정: 열람·만들기 신청·주인 쓰기 모두 막힌다 (2026-11-23: 열람은 아주대 계정이면 승인 없이, 신청은 🪄 만들기 권한용)
@@ -73,6 +76,9 @@ async function main() {
     await api("GET", `/api/subjects/${subjectId}/snapshot`, 403, user.token);
     await api("GET", `/api/subjects/${subjectId}/snapshot`, 200, admin.token);
     await api("DELETE", `/api/admin/subjects/${subjectId}`, 403, user.token);
+    // 로그아웃한 토큰은 만료 전이라도 바로 거부 (2026-12-11)
+    await api("POST", "/api/auth/logout", 204, admin.token);
+    await api("GET", "/api/auth/me", 401, admin.token);
     console.log(JSON.stringify({ ok: true, report }, null, 2));
   } finally {
     if (subjectId) await db.from("subjects").delete().eq("id", subjectId);

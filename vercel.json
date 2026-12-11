@@ -1,6 +1,31 @@
 {
   "headers": [
     {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "script-src 'self' 'sha256-/4OoulLENp3WIxw7V8QFj8aPKWsvwB9l0igFPcIJ1ig=' 'wasm-unsafe-eval' https://www.googletagmanager.com https://js.tosspayments.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+        },
+        {
+          "key": "Content-Security-Policy-Report-Only",
+          "value": "default-src 'self'; script-src 'self' 'sha256-/4OoulLENp3WIxw7V8QFj8aPKWsvwB9l0igFPcIJ1ig=' 'wasm-unsafe-eval' https://www.googletagmanager.com https://js.tosspayments.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://uusizoqdyauqsupmcjkx.supabase.co https://www.googletagmanager.com https://*.google-analytics.com; media-src 'self' data: blob: https://uusizoqdyauqsupmcjkx.supabase.co; font-src 'self' data:; connect-src 'self' blob: data: https://uusizoqdyauqsupmcjkx.supabase.co https://wingwing-api.onrender.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.tosspayments.com; worker-src 'self' blob:; frame-src https://*.tosspayments.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
+      ]
+    },
+    {
       "source": "/assets/(.*)",
       "headers": [
         {

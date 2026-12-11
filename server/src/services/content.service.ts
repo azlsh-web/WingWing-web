@@ -38,8 +38,15 @@ async function removeFiles(paths: string[]) {
 /** 한 사람이 가질 수 있는 과목 수 (관리자는 없음) — 무료 저장 공간이 전체 1GB라 과목당 250MB로는 몇 과목이면 찬다.
  *  한 사람 1과목, 더 만드는 건 나중에 유료 구독으로 (사용자 2026-12-08) */
 export const MAX_SUBJECTS_PER_USER = 1;
+/** 이름 칸: 공백 아닌 글자가 있어야 한다 — DB의 CHECK(…_not_blank)와 같은 규칙을 먼저 봐서 무엇이 틀렸는지 알려 준다 */
+function requireName(value: unknown, what: string) {
+  if (typeof value !== "string" || !value.trim()) throw new HttpError(400, `${what}을 적어 주세요.`);
+}
 export async function createSubject(body: unknown, user: AppUser) {
   const { exams, ...rest } = columns(body);
+  requireName(rest.name, "과목 이름");
+  const examRows = Array.isArray(exams) ? exams.map((e) => columns(e)) : [];
+  for (const e of examRows) requireName(e.name, "시험 이름");
   const db = getSupabase();
   if (user.userType !== "admin") {
     const owned = await db.from("subjects").select("id", { count: "exact", head: true }).eq("owner_id", user.id);
@@ -48,15 +55,12 @@ export async function createSubject(body: unknown, user: AppUser) {
       throw new HttpError(409, "과목은 한 사람에 하나까지 만들 수 있어요.");
   }
   // 새 과목은 처음엔 나만 본다 — 공개는 신청 → 승인 (본문의 published는 받지 않는다)
-  const { data, error } = await db.from("subjects").insert({ ...rest, published: false, owner_id: user.id }).select("*");
+  // 과목과 시험은 DB 함수 하나(= 트랜잭션 하나)로 넣는다: 시험에서 실패하면 과목도 남지 않는다.
+  // 따로 넣던 때는 시험 없는 과목만 남았고, 한 사람 1과목 제한 때문에 다시 만들지도 못했다 (20261211120000_atomic_saves.sql)
+  const { data, error } = await db.rpc("create_subject_with_exams", { p_subject: { ...rest, published: false, owner_id: user.id }, p_exams: examRows });
   if (error) throwDatabaseError(error);
-  const subject = first(data, "Subject");
-  const examRows = exams === undefined ? [] : Array.isArray(exams) ? exams : [];
-  if (examRows.length) {
-    const result = await db.from("exams").insert(examRows.map((e) => ({ ...columns(e), subject_id: subject.id })));
-    if (result.error) throwDatabaseError(result.error);
-  }
-  return subject;
+  if (!data) throw new HttpError(404, "Subject not found");
+  return data as Row;
 }
 /** 🛠 개발자: 모든 과목과 주인 (비공개 포함) — 누가 어떤 과목을 갖고 있는지 보기. 내용은 주지 않는다 */
 export async function listAllSubjects() {
@@ -68,11 +72,20 @@ export async function listAllSubjects() {
   for (const q of quizzes) count.set(String(q.subject_id), (count.get(String(q.subject_id)) ?? 0) + 1);
   const rows = (data ?? []) as Row[];
   const used = await subjectUsage(rows.map((s) => String(s.id)));
-  return rows.map((s) => ({
-    id: s.id, name: s.name, ownerId: s.owner_id, published: s.published === true, publishLocked: s.publish_locked === true, createdAt: s.created_at,
-    publishRequestedAt: s.published === true ? null : (s.publish_requested_at ?? null),
-    quizCount: count.get(String(s.id)) ?? 0, usedBytes: used.get(String(s.id)) ?? 0, storageLimitMb: Number(s.storage_limit_mb ?? 250),
-  }));
+  // 과목마다 마지막 검토 (누가 · 언제 · 무엇을) — 최신부터 읽어 처음 만난 줄만 남긴다
+  const reviews = await db.from("subject_publish_reviews").select("subject_id, decision, reviewer_id, created_at").order("created_at", { ascending: false }).limit(1000);
+  if (reviews.error) throwDatabaseError(reviews.error);
+  const last = new Map<string, Row>();
+  for (const r of (reviews.data ?? []) as Row[]) if (!last.has(String(r.subject_id))) last.set(String(r.subject_id), r);
+  return rows.map((s) => {
+    const review = last.get(String(s.id));
+    return {
+      id: s.id, name: s.name, ownerId: s.owner_id, published: s.published === true, publishLocked: s.publish_locked === true, createdAt: s.created_at,
+      publishRequestedAt: s.published === true ? null : (s.publish_requested_at ?? null),
+      quizCount: count.get(String(s.id)) ?? 0, usedBytes: used.get(String(s.id)) ?? 0, storageLimitMb: Number(s.storage_limit_mb ?? 250),
+      lastReview: review ? { decision: review.decision, reviewerId: review.reviewer_id ?? null, at: review.created_at } : null,
+    };
+  });
 }
 /** 과목 저장 공간 — 주인(🪄 ① 위 막대)과 관리자만 */
 export async function getSubjectStorage(id: string, user: AppUser) {
@@ -95,9 +108,10 @@ export async function updateSubject(id: string, body: unknown, user: AppUser) {
   const subjectId = uuid(id, "과목 ID");
   const found = await loadSubject(subjectId);
   // 관리자는 남의 과목(친구 과목)의 공개만 내리거나(잠금) 잠금을 푼다 — 내용·정보는 못 고친다
-  if (found && found.owner_id !== user.id && user.userType === "admin") return moderateSubject(found, body);
+  if (found && found.owner_id !== user.id && user.userType === "admin") return moderateSubject(found, body, user);
   const subject = await requireOwn(user, subjectId);
   const patch = columns(body);
+  if (patch.name !== undefined) requireName(patch.name, "과목 이름");
   // 공개는 신청 → 관리자 승인 (requestPublish). 주인은 내리기만 — 내리면 신청도 비운다
   if (patch.published === true) throw new HttpError(403, "공개는 공개 신청 → 관리자 승인으로 돼요.");
   if (patch.published === false) patch.publish_requested_at = null;
@@ -128,18 +142,25 @@ export async function setSubjectOwner(id: string, body: unknown) {
   if (error) throwDatabaseError(error);
   return first(data, "Subject");
 }
+/**
+ * 검토 한 번 = 과목 상태 바꾸기 + 검토 기록 한 줄(누가 · 언제 · 무엇을)을 DB 함수 하나로 (20261211100000_publish_review_log.sql).
+ * 예전엔 칸만 비워서 누가 승인 · 거절 · 내렸는지 남지 않았다. 검토자는 서버가 확인한 사람(req.auth.id) — 본문에서 받지 않는다.
+ */
+type ReviewDecision = "approved" | "rejected" | "taken_down" | "unlocked";
+async function recordReview(subjectId: string, reviewer: AppUser, decision: ReviewDecision): Promise<Row> {
+  const { data, error } = await getSupabase().rpc("review_publish", { p_subject_id: subjectId, p_reviewer_id: reviewer.id, p_decision: decision });
+  clearSubjectAccess(subjectId); // 공개·잠금이 바뀌었을 수 있다 → 읽기 권한을 바로 다시 본다
+  if (error) throwDatabaseError(error);
+  if (!data) throw new HttpError(404, "Subject not found");
+  return data as Row;
+}
 /** 관리자 → 남의 과목: {published: false} = 내리고 잠금(신청도 비움), {publish_locked: false} = 잠금만 풀기(공개는 주인이 다시 신청) */
-async function moderateSubject(subject: SubjectAccess, body: unknown) {
+async function moderateSubject(subject: SubjectAccess, body: unknown, reviewer: AppUser) {
   const input = objectBody(body);
   const keys = Object.keys(input);
-  let patch: Row;
-  if (keys.length === 1 && input.published === false) patch = { published: false, publish_locked: true, publish_requested_at: null };
-  else if (keys.length === 1 && input.publish_locked === false) patch = { publish_locked: false };
-  else throw new HttpError(403, "남의 과목은 공개 내리기·잠금 풀기만 할 수 있어요.");
-  const { data, error } = await getSupabase().from("subjects").update(patch).eq("id", subject.id).select("*");
-  clearSubjectAccess(subject.id); // 공개·잠금이 바뀌었을 수 있다 → 읽기 권한을 바로 다시 본다
-  if (error) throwDatabaseError(error);
-  return first(data, "Subject");
+  if (keys.length === 1 && input.published === false) return recordReview(subject.id, reviewer, "taken_down");
+  if (keys.length === 1 && input.publish_locked === false) return recordReview(subject.id, reviewer, "unlocked");
+  throw new HttpError(403, "남의 과목은 공개 내리기·잠금 풀기만 할 수 있어요.");
 }
 // ── 공개 신청 → 관리자 승인 (2026-12-08). 신청 중 = publish_requested_at 있음 + published false
 /** 주인: 공개 신청. 관리자가 내린(잠긴) 과목은 못 한다. 관리자 본인 과목은 신청 = 바로 공개 */
@@ -180,19 +201,9 @@ export async function listPublishRequests() {
     return { id: r.id, name: r.name, code: r.code ?? null, professor: r.professor ?? null, ownerId: r.owner_id, ownerName: o?.name ?? null, ownerNickname: o?.nickname ?? null, requestedAt: r.publish_requested_at };
   });
 }
-/** 🛠 관리자: 승인(공개) · 거절(신청만 비움 — 주인은 다시 신청할 수 있다). 기다리는 신청이 아니면 409 */
-export async function reviewPublish(id: string, decision: "approve" | "reject") {
-  const subjectId = uuid(id, "과목 ID");
-  const patch = decision === "approve" ? { published: true, publish_requested_at: null } : { publish_requested_at: null };
-  const { data, error } = await getSupabase().from("subjects").update(patch).eq("id", subjectId)
-    .not("publish_requested_at", "is", null).eq("published", false).eq("publish_locked", false).select("*");
-  clearSubjectAccess(subjectId);
-  if (error) throwDatabaseError(error);
-  if (!(data as Row[] | null)?.length) {
-    if (!(await loadSubject(subjectId))) throw new HttpError(404, "Subject not found");
-    throw new HttpError(409, "기다리는 공개 신청이 아니에요.");
-  }
-  return first(data, "Subject");
+/** 🛠 관리자: 승인(공개) · 거절(신청만 비움 — 주인은 다시 신청할 수 있다). 기다리는 신청이 아니면 409. 누가 · 언제 했는지 기록이 남는다 */
+export async function reviewPublish(id: string, decision: "approve" | "reject", reviewer: AppUser) {
+  return recordReview(uuid(id, "과목 ID"), reviewer, decision === "approve" ? "approved" : "rejected");
 }
 
 export async function deleteSubject(id: string, user: AppUser) {
@@ -221,6 +232,8 @@ export async function saveChild(kind: ChildKind, subjectId: string, body: unknow
   const subject = await requireOwn(user, uuid(subjectId, "과목 ID"));
   const input = objectBody(body);
   const row = columns(input);
+  // 시험 이름: 새로 만들 때는 꼭, 고칠 때는 보냈으면 — 빈 글자는 받지 않는다
+  if (kind === "exams" && (input.id === undefined || row.name !== undefined)) requireName(row.name, "시험 이름");
   const db = getSupabase();
   if (input.id !== undefined) {
     const id = uuid(input.id, "ID");

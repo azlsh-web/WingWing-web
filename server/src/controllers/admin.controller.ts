@@ -27,10 +27,10 @@ export const listPublishRequests = asyncHandler(async (_req, res) => {
   res.json({ data: await content.listPublishRequests() });
 });
 export const approvePublish = asyncHandler(async (req, res) => {
-  res.json({ data: await content.reviewPublish(req.params.id, "approve") });
+  res.json({ data: await content.reviewPublish(req.params.id, "approve", req.auth!) });
 });
 export const rejectPublish = asyncHandler(async (req, res) => {
-  res.json({ data: await content.reviewPublish(req.params.id, "reject") });
+  res.json({ data: await content.reviewPublish(req.params.id, "reject", req.auth!) });
 });
 export const getSubjectStorage = asyncHandler(async (req, res) => {
   res.json({ data: await content.getSubjectStorage(req.params.id, req.auth!) });
