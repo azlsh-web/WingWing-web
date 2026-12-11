@@ -4,6 +4,7 @@
 
 - 배포: https://wingwing-web.vercel.app (화면, Vercel) · API는 Render
 - 기준 문서: [`PROJECT_SPEC.md`](PROJECT_SPEC.md) · 구조 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · 로그인·권한 [`docs/AUTH.md`](docs/AUTH.md) · 사용자 행동 명세와 완료 기준 [`docs/ACCEPTANCE.md`](docs/ACCEPTANCE.md)
+- 한 장 소개 [`docs/ONE_PAGER.md`](docs/ONE_PAGER.md) · API 표 [`docs/API.md`](docs/API.md) · 표 관계 [`docs/ERD.md`](docs/ERD.md) · 운영 [`docs/OPERATIONS.md`](docs/OPERATIONS.md) · 수업 반영 점검표 [`docs/COURSE_CHECKLIST.md`](docs/COURSE_CHECKLIST.md)
 
 ## 구조
 
@@ -56,4 +57,4 @@ cd server && npm run typecheck && npm test   # 서버: 요청 흐름 + 모든 �
 
 - API는 기본 보안 헤더(nosniff, frame 금지, CSP, 운영에서 HSTS)를 붙이고, 사용자당 분당 600회를 넘기면 429로 막습니다(`server/src/middleware/security.middleware.ts`).
 - 브라우저의 DB 직접 접근은 막혀 있고(RLS·권한 회수), 서버가 토큰을 검증한 사용자 ID로만 자기 기록을 읽고 씁니다.
-- 승인된 사람만 과목을 열람합니다(열람 신청 → 승인). 자세한 흐름은 [`docs/AUTH.md`](docs/AUTH.md).
+- 로그인은 구글(아주대 계정)만 받습니다. 아주대 계정이면 공개 과목을 보고 자기 과목을 만들 수 있고, 과목을 모두에게 공개하려면 주인이 신청하고 관리자가 승인합니다. 자세한 흐름은 [`docs/AUTH.md`](docs/AUTH.md), 주소 표는 [`docs/API.md`](docs/API.md).

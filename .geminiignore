@@ -1,0 +1,15 @@
+# Gemini CLI가 읽지 않을 파일 (.gitignore와 같은 문법)
+# 이유: 지침(AGENTS.md)의 "비밀값을 읽지 않는다"는 부탁일 뿐이라, 도구 설정으로 실제로 막는다 (수업 10주차 리뷰 "권고와 강제의 분리").
+# Claude Code 쪽 차단은 .claude/settings.json의 permissions.deny — 사용자가 직접 승인해 넣는다.
+
+# 비밀값
+.env
+.env.*
+!.env.example
+*.local
+*.pem
+*.key
+
+# Supabase CLI가 남기는 연결 정보 · 배포 도구 설정
+supabase/.temp/
+.vercel
