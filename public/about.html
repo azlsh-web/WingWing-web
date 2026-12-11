@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WingWing 소개 | 대학 수업 개념 복습과 문제 풀이를 한 화면에서</title>
+    <meta name="description" content="WingWing은 아주대 학생이 수업 자료로 만든 과목을 단원별로 읽고, 문제를 풀고, 틀린 문제에서 관련 개념으로 돌아가 복습하는 학습 웹 서비스예요. 무엇을 하는지, 누가 쓰는지, 어떻게 시작하는지 알려 드려요." />
+    <link rel="canonical" href="https://wingwing-web.vercel.app/about.html" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101010" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+    <meta property="og:type" content="article" />
+    <meta property="og:locale" content="ko_KR" />
+    <meta property="og:site_name" content="WingWing" />
+    <meta property="og:title" content="WingWing 소개 | 대학 수업 개념 복습과 문제 풀이" />
+    <meta property="og:description" content="수업 자료로 만든 과목을 읽고, 풀고, 틀린 문제에서 개념으로 돌아가는 아주대 학생용 학습 서비스" />
+    <meta property="og:url" content="https://wingwing-web.vercel.app/about.html" />
+    <meta property="og:image" content="https://wingwing-web.vercel.app/app/icon-512.png" />
+    <link rel="stylesheet" href="/pages.css" />
+    <!-- 아래 질문 · 답은 본문에 보이는 글과 같은 내용이다. 본문을 고치면 여기도 같이 고친다 -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "@id": "https://wingwing-web.vercel.app/about.html",
+        "inLanguage": "ko",
+        "isPartOf": { "@type": "WebSite", "name": "WingWing", "url": "https://wingwing-web.vercel.app/" },
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "WingWing은 무엇을 하는 서비스인가요?",
+            "acceptedAnswer": { "@type": "Answer", "text": "WingWing은 대학 수업의 개념 정리와 문제 풀이를 한 화면에서 하는 학습 웹 서비스예요. 수업 자료로 만든 과목을 단원별로 읽고, 그 단원의 문제를 풀고, 틀린 문제에서 관련 개념으로 바로 돌아가 다시 공부할 수 있어요." }
+          },
+          {
+            "@type": "Question",
+            "name": "누가 쓰나요?",
+            "acceptedAnswer": { "@type": "Answer", "text": "아주대학교 학생이 써요. 아주대 구글 계정(@ajou.ac.kr)으로만 로그인할 수 있고, 다른 계정으로는 과목을 볼 수 없어요." }
+          },
+          {
+            "@type": "Question",
+            "name": "어떻게 시작하나요?",
+            "acceptedAnswer": { "@type": "Answer", "text": "설치 없이 브라우저에서 wingwing-web.vercel.app을 열고 아주대 구글 계정으로 로그인하면 돼요. 홈에서 과목 추가를 눌러 공개된 과목을 담거나, 내 수업 자료로 새 과목을 만들어요." }
+          },
+          {
+            "@type": "Question",
+            "name": "어떤 기능이 있나요?",
+            "acceptedAnswer": { "@type": "Answer", "text": "개념 읽기, 문제집(OX · 3지선다 · 5지선다), 틀린 문제에서 개념으로 돌아가기, 형광펜 · 밑줄 · 포스트잇, 핵심어를 가리는 셀로판지 빈칸, 개념 듣기, 내 문제 만들기, 내 과목 만들기가 있어요." }
+          },
+          {
+            "@type": "Question",
+            "name": "과목 내용은 누가 만드나요?",
+            "acceptedAnswer": { "@type": "Answer", "text": "과목을 만든 학생이 자기 수업 자료(교재 · 강의노트 · 기출 · 수업 전사본)를 올려서 만들어요. 사이트가 자료를 묶은 zip을 만들어 주면 본인이 ChatGPT나 Gemini에 올려 결과를 받고, 사이트가 그 결과를 검사한 뒤 주인이 반영을 눌러야 과목에 들어가요." }
+          },
+          {
+            "@type": "Question",
+            "name": "로그인하지 않고 과목 내용을 볼 수 있나요?",
+            "acceptedAnswer": { "@type": "Answer", "text": "아니요. 과목 내용은 수업 자료로 만든 것이라 저작권 때문에 공개하지 않아요. 로그인 없이 볼 수 있는 것은 이 소개, 쓰는 법, 개인정보 처리방침 페이지예요." }
+          },
+          {
+            "@type": "Question",
+            "name": "폰에서도 쓸 수 있나요?",
+            "acceptedAnswer": { "@type": "Answer", "text": "네. 폰 브라우저에서 그대로 쓸 수 있고, 홈 화면에 추가하면 주소창 없이 앱처럼 열려요." }
+          },
+          {
+            "@type": "Question",
+            "name": "누가 만들었나요?",
+            "acceptedAnswer": { "@type": "Answer", "text": "아주대학교 '실전 웹서비스 개발' 수업의 기말 프로젝트로 학생이 만들었어요. 화면은 React와 TypeScript, 서버는 Express, 데이터베이스와 로그인은 Supabase를 써요." }
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">본문으로 건너뛰기</a>
+    <header class="top">
+      <div class="wrap">
+        <a class="brand" href="/"><img src="/favicon.svg" alt="" width="24" height="24" />WingWing</a>
+        <nav aria-label="공개 페이지">
+          <a href="/about.html" aria-current="page">소개</a>
+          <a href="/guide.html">쓰는 법</a>
+          <a href="/privacy.html">개인정보 처리방침</a>
+        </nav>
+        <a class="go" href="/#/login">로그인</a>
+      </div>
+    </header>
+
+    <main id="main">
+      <div class="wrap">
+        <h1>WingWing 소개</h1>
+        <p class="lead">대학 수업의 개념을 읽고, 문제를 풀고, 틀린 문제에서 관련 개념으로 돌아가는 학습 웹 서비스예요.</p>
+
+        <section class="box" aria-label="한눈에 보기">
+          <ul>
+            <li><strong>무엇</strong> — 수업 자료로 만든 과목을 단원별로 읽고 문제를 푸는 복습 도구</li>
+            <li><strong>누가</strong> — 아주대학교 학생 (아주대 구글 계정 @ajou.ac.kr 로그인)</li>
+            <li><strong>어디서</strong> — 설치 없이 브라우저에서, PC와 폰 모두</li>
+            <li><strong>주소</strong> — <a href="https://wingwing-web.vercel.app/">https://wingwing-web.vercel.app</a></li>
+          </ul>
+        </section>
+
+        <h2>WingWing은 무엇을 하는 서비스인가요?</h2>
+        <p>WingWing은 대학 수업의 개념 정리와 문제 풀이를 한 화면에서 하는 학습 웹 서비스예요. 수업 자료로 만든 과목을 단원별로 읽고, 그 단원의 문제를 풀고, 틀린 문제에서 관련 개념으로 바로 돌아가 다시 공부할 수 있어요.</p>
+        <p>시험 공부를 할 때 교재, 강의노트, 기출, 필기가 따로 흩어져 있으면 "이 문제가 어느 개념이었지?"를 찾는 데 시간이 들어요. WingWing은 개념과 문제를 같은 목차 순서로 묶어 두어서, 읽다가 풀고 풀다가 다시 읽는 일을 한곳에서 해요.</p>
+
+        <h2>누가 쓰나요?</h2>
+        <p>아주대학교 학생이 써요. 아주대 구글 계정(@ajou.ac.kr)으로만 로그인할 수 있고, 다른 계정으로는 과목을 볼 수 없어요.</p>
+        <p>이메일과 비밀번호로 가입하는 방식은 없어요. 사이트가 비밀번호를 받지도 저장하지도 않아요.</p>
+
+        <h2>어떻게 시작하나요?</h2>
+        <p>설치 없이 브라우저에서 wingwing-web.vercel.app을 열고 아주대 구글 계정으로 로그인하면 돼요. 홈에서 과목 추가를 눌러 공개된 과목을 담거나, 내 수업 자료로 새 과목을 만들어요.</p>
+        <ol>
+          <li><a href="/#/login">로그인 화면</a>에서 <strong>구글로 계속하기</strong>를 누르고 아주대 계정을 골라요.</li>
+          <li>친구들에게 보일 닉네임이 정해져요. 과목 안 ⚙ 설정에서 언제든 바꿀 수 있어요.</li>
+          <li>홈에서 <strong>＋ 과목 추가</strong>를 눌러 공개 과목을 담거나 새 과목을 만들어요.</li>
+          <li>과목을 열면 지난번에 보던 단원부터 이어서 보여요.</li>
+        </ol>
+        <p>화면별 자세한 방법은 <a href="/guide.html">쓰는 법</a>에 있어요.</p>
+
+        <h2>어떤 기능이 있나요?</h2>
+        <p>개념 읽기, 문제집(OX · 3지선다 · 5지선다), 틀린 문제에서 개념으로 돌아가기, 형광펜 · 밑줄 · 포스트잇, 핵심어를 가리는 셀로판지 빈칸, 개념 듣기, 내 문제 만들기, 내 과목 만들기가 있어요.</p>
+        <ul>
+          <li><strong>개념 읽기</strong> — 장 · 절 · 단원 목차를 따라 개념이 펼쳐져 있어요. 설정에서 '펫쌤'을 켜면 항목마다 풀어 쓴 설명이 함께 보여요.</li>
+          <li><strong>문제집</strong> — OX, 3지선다, 5지선다 문제를 개념과 같은 목차 순서로 풀어요. 안 푼 문제, 틀린 문제, 별표한 문제만 골라 볼 수 있어요.</li>
+          <li><strong>틀린 문제 → 개념</strong> — 문제에서 그 문제가 묻는 개념 자리로 바로 가서 읽고, 다시 문제집으로 돌아와요.</li>
+          <li><strong>펜과 포스트잇</strong> — 개념 글에 형광펜과 밑줄을 긋고, 원하는 자리에 포스트잇을 붙여 내 생각과 질문을 적어요.</li>
+          <li><strong>셀로판지 빈칸</strong> — 색 판을 올리면 판 아래의 핵심어만 가려져서, 외웠는지 스스로 확인해요.</li>
+          <li><strong>개념 듣기</strong> — 펫쌤을 켜 두면 보던 단원부터 소리 내어 읽어 줘요.</li>
+          <li><strong>내 문제 만들기</strong> — 직접 문제를 만들어 같은 과목을 보는 친구들과 함께 풀어요.</li>
+          <li><strong>내 과목 만들기</strong> — 내 수업 자료를 올려 나만의 과목을 만들어요.</li>
+        </ul>
+
+        <h2>과목 내용은 누가 만드나요?</h2>
+        <p>과목을 만든 학생이 자기 수업 자료(교재 · 강의노트 · 기출 · 수업 전사본)를 올려서 만들어요. 사이트가 자료를 묶은 zip을 만들어 주면 본인이 ChatGPT나 Gemini에 올려 결과를 받고, 사이트가 그 결과를 검사한 뒤 주인이 반영을 눌러야 과목에 들어가요.</p>
+        <p>새로 만든 과목은 처음에는 만든 사람만 볼 수 있어요. 다른 학생에게 보이게 하려면 공개를 신청하고 관리자의 승인을 받아야 해요. AI가 쓴 글이 사람의 확인 없이 바로 공개되지는 않아요.</p>
+
+        <h2>로그인하지 않고 과목 내용을 볼 수 있나요?</h2>
+        <p>아니요. 과목 내용은 수업 자료로 만든 것이라 저작권 때문에 공개하지 않아요. 로그인 없이 볼 수 있는 것은 이 소개, 쓰는 법, 개인정보 처리방침 페이지예요.</p>
+
+        <h2>폰에서도 쓸 수 있나요?</h2>
+        <p>네. 폰 브라우저에서 그대로 쓸 수 있고, 홈 화면에 추가하면 주소창 없이 앱처럼 열려요.</p>
+        <p>폰에서 풀던 문제와 그어 둔 펜, 붙여 둔 포스트잇은 계정에 저장되어서 PC에서 열어도 그대로 보여요.</p>
+
+        <h2>누가 만들었나요?</h2>
+        <p>아주대학교 '실전 웹서비스 개발' 수업의 기말 프로젝트로 학생이 만들었어요. 화면은 React와 TypeScript, 서버는 Express, 데이터베이스와 로그인은 Supabase를 써요.</p>
+        <p>소스 코드는 <a href="https://github.com/azlsh-web/WingWing-web" rel="noopener">GitHub 저장소</a>에서 볼 수 있어요. 내 정보가 어떻게 다뤄지는지는 <a href="/privacy.html">개인정보 처리방침</a>에 적어 두었어요.</p>
+
+        <p class="cta"><a class="go" href="/#/login">아주대 계정으로 시작하기</a></p>
+      </div>
+    </main>
+
+    <footer class="foot">
+      <div class="wrap">
+        <span>WingWing</span>
+        <a href="/about.html">소개</a>
+        <a href="/guide.html">쓰는 법</a>
+        <a href="/privacy.html">개인정보 처리방침</a>
+      </div>
+    </footer>
+  </body>
+</html>
