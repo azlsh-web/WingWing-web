@@ -596,3 +596,34 @@ test("내 문제 + 단원 연결은 한 번에: 연결에서 실패하면 문제
   const row = (await db.query<{ choices: unknown[]; share: string; author_id: string }>(`select choices, share, author_id from public.quizzes where id = $1`, [q1])).rows[0];
   assert.deepEqual([row.choices.length, row.share, row.author_id], [2, "shared", U]);
 });
+
+test("이용권(subscriptions): 유료 요금제만 · 끝이 시작보다 뒤 · 주문 하나에 한 줄, 브라우저 역할은 표에 못 닿고 정책도 본인 줄만", async () => {
+  const B = "55555555-5555-5555-5555-555555555555";
+  await db.exec(`insert into auth.users (id, email, raw_user_meta_data) values ('${B}', 'b@ajou.ac.kr', '{"name":"구독"}') on conflict do nothing`);
+  await db.query(`insert into public.subscriptions (user_id, plan, ends_at, order_id) values ($1, 'pro', now() + interval '30 days', 'ww_order_1')`, [B]);
+  // 무료는 줄이 없다 — 'free'나 모르는 이름은 넣을 수 없다
+  await assert.rejects(db.query(`insert into public.subscriptions (user_id, plan, ends_at) values ($1, 'free', now() + interval '30 days')`, [B]), /check/);
+  await assert.rejects(db.query(`insert into public.subscriptions (user_id, plan, ends_at) values ($1, 'vip', now() + interval '30 days')`, [B]), /check/);
+  // 끝이 시작보다 앞일 수 없다
+  await assert.rejects(db.query(`insert into public.subscriptions (user_id, plan, starts_at, ends_at) values ($1, 'plus', now(), now() - interval '1 day')`, [B]), /check/);
+  // 같은 주문으로 이용권이 두 번 켜지지 않는다
+  await assert.rejects(db.query(`insert into public.subscriptions (user_id, plan, ends_at, order_id) values ($1, 'pro', now() + interval '30 days', 'ww_order_1')`, [B]), /unique|duplicate/);
+  // 끝난 이용권도 지우지 않고 남는다 (읽을 때 시각으로 가른다)
+  await db.query(`insert into public.subscriptions (user_id, plan, starts_at, ends_at) values ($1, 'plus', now() - interval '60 days', now() - interval '30 days')`, [B]);
+  const alive = await db.query<{ plan: string }>(`select plan from public.subscriptions where user_id = $1 and starts_at <= now() and ends_at > now()`, [B]);
+  assert.deepEqual(alive.rows.map((r) => r.plan), ["pro"]);
+  const rls = await db.query<{ relrowsecurity: boolean }>(`select relrowsecurity from pg_class where oid = 'public.subscriptions'::regclass`);
+  assert.equal(rls.rows[0]?.relrowsecurity, true);
+  // 쓰기 정책이 없다 — 브라우저가 스스로 이용권을 만들 길이 정책에도 없다
+  const policies = await db.query<{ cmd: string }>(`select cmd from pg_policies where schemaname = 'public' and tablename = 'subscriptions'`);
+  assert.deepEqual(policies.rows.map((r) => r.cmd), ["SELECT"]);
+  for (const role of ["anon", "authenticated"]) {
+    await db.exec(`set role ${role}`);
+    try {
+      await assert.rejects(db.query(`select * from public.subscriptions`), /permission denied/);
+      await assert.rejects(db.query(`insert into public.subscriptions (user_id, plan, ends_at) values ($1, 'pro', now() + interval '30 days')`, [B]), /permission denied/);
+    } finally {
+      await db.exec(`reset role`);
+    }
+  }
+});

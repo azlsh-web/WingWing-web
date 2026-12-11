@@ -8,6 +8,7 @@ import { verifyUploaded } from "../src/utils/uploadPolicy";
 import { getSupabase } from "../src/config/supabase";
 import * as access from "../src/services/access.service";
 import * as accessRequests from "../src/services/access-requests.service";
+import * as billing from "../src/services/billing.service";
 import * as content from "../src/services/content.service";
 import * as files from "../src/services/files.service";
 import * as mine from "../src/services/my-quizzes.service";
@@ -36,6 +37,12 @@ const admin = user(ADMIN, "admin", true);
 const viewer = user(USER, "user", true);
 const stranger = user(USER, "user", false);
 const reader = user(USER, "user", true, false); // 아주대 열람자, 만들기 승인 전
+
+const DAY = 86_400_000;
+/** 이용권 한 줄: 지금 기준 며칠 전에 시작해 며칠 뒤에 끝나는가 */
+const pass = (userId: string, plan: "plus" | "pro", fromDays: number, toDays: number, orderId?: string): Record<string, unknown> => ({
+  user_id: userId, plan, starts_at: new Date(Date.now() + fromDays * DAY).toISOString(), ends_at: new Date(Date.now() + toDays * DAY).toISOString(), order_id: orderId ?? null,
+});
 
 /** 아주 작은 메모리 Supabase 대역 — eq·in 거르기와 insert·update·delete·rpc만 */
 type Row = Record<string, unknown>;
@@ -261,11 +268,29 @@ describe("과목 접근 (access.service)", () => {
     const made = await content.createSubject({ name: "새 과목", published: true }, viewer);
     expect(made).toMatchObject({ owner_id: USER, published: false });
   });
-  test("과목 수: 한 사람 1개까지, 관리자는 제한 없음", async () => {
-    // viewer는 이미 FRIEND 1과목 — 하나 더는 막힌다
-    await expect(content.createSubject({ name: "둘" }, viewer)).rejects.toMatchObject({ statusCode: 409, message: "과목은 한 사람에 하나까지 만들 수 있어요." });
+  test("과목 수: 요금제를 따른다 — 무료 1 · 플러스 2 · 프로 8, 관리자는 제한 없음", async () => {
+    // viewer는 이미 FRIEND 1과목 — 무료는 하나 더가 막힌다
+    await expect(content.createSubject({ name: "둘" }, viewer)).rejects.toMatchObject({ statusCode: 409, message: "무료 요금제는 과목을 1개까지 만들 수 있어요. 더 만들려면 요금제를 올려 주세요." });
+    // 플러스 이용권이 살아 있으면 2개까지
+    tables.subscriptions = [pass(USER, "plus", -1, 29)];
+    await expect(content.createSubject({ name: "둘" }, viewer)).resolves.toMatchObject({ owner_id: USER });
+    await expect(content.createSubject({ name: "셋" }, viewer)).rejects.toMatchObject({ statusCode: 409 });
+    // 프로는 8개까지
+    tables.subscriptions = [pass(USER, "pro", -1, 29)];
+    for (const name of ["셋", "넷", "다섯", "여섯", "일곱", "여덟"]) await content.createSubject({ name }, viewer);
+    await expect(content.createSubject({ name: "아홉" }, viewer)).rejects.toMatchObject({ statusCode: 409, message: expect.stringContaining("8개까지") });
+    // 남의 이용권은 내 한도를 바꾸지 않는다
+    tables.subscriptions = [pass(OTHER, "pro", -1, 29)];
+    await expect(content.createSubject({ name: "아홉" }, viewer)).rejects.toMatchObject({ statusCode: 409 });
     for (const name of ["가", "나", "다"]) await content.createSubject({ name }, admin);
     expect(tables.subjects!.filter((r) => r.owner_id === ADMIN).length).toBe(5);
+  });
+  test("이용권이 끝나면 저절로 무료 — 한도를 넘은 과목은 그대로 남고 새로 만들기만 막힌다", async () => {
+    tables.subscriptions = [pass(USER, "pro", -40, -10)]; // 열흘 전에 끝남
+    await expect(billing.currentPlan(USER)).resolves.toEqual({ plan: "free", endsAt: null });
+    tables.subjects!.push({ id: "extra-1", owner_id: USER, published: false }, { id: "extra-2", owner_id: USER, published: false }); // 프로 때 만든 과목들
+    await expect(content.createSubject({ name: "더" }, viewer)).rejects.toMatchObject({ statusCode: 409 });
+    expect(tables.subjects!.filter((r) => r.owner_id === USER).length).toBe(3); // 지우지 않았다
   });
   test("주인 바꾸기: 아주대 · 관리자 활성 계정만(만들기 신청 없이), 바꾸면 새 주인이 고친다", async () => {
     tables.profiles = [
@@ -633,5 +658,58 @@ describe("관리자 쓰기", () => {
   });
   test("남의 과목 폴더 파일은 못 지운다", async () => {
     await expect(files.removeSubjectFiles(PUB, { paths: [`${ALIEN}/x`] }, admin)).rejects.toMatchObject({ statusCode: 403 });
+  });
+});
+
+describe("요금제 (billing.service · config/plans)", () => {
+  test("요금제 표: 무료 0원 · 플러스 4,900원 · 프로 5,900원, 혜택은 위로 갈수록 커진다", async () => {
+    const { plans, passDays, current } = await billing.getBilling(viewer);
+    expect(plans.map((p) => [p.id, p.price, p.aiPerDay, p.storageMb, p.subjects])).toEqual([
+      ["free", 0, 5, 250, 1],
+      ["plus", 4900, 30, 500, 2],
+      ["pro", 5900, 500, 2000, 8],
+    ]);
+    expect(passDays).toBe(30);
+    expect(current).toEqual({ plan: "free", endsAt: null }); // 이용권 줄이 없으면 무료
+  });
+  test("내 요금제: 살아 있는 이용권 중 높은 쪽, 끝은 같은 요금제를 이어 산 것까지", () => {
+    const now = Date.parse("2026-12-11T00:00:00Z");
+    const row = (plan: string, from: string, to: string) => ({ plan, starts_at: `${from}T00:00:00Z`, ends_at: `${to}T00:00:00Z` });
+    expect(billing.pickPlan([], now)).toEqual({ plan: "free", endsAt: null });
+    expect(billing.pickPlan([row("plus", "2026-12-01", "2026-12-31")], now)).toEqual({ plan: "plus", endsAt: "2026-12-31T00:00:00.000Z" });
+    // 플러스와 프로가 겹치면 프로
+    expect(billing.pickPlan([row("plus", "2026-12-01", "2026-12-31"), row("pro", "2026-12-05", "2027-01-04")], now).plan).toBe("pro");
+    // 끝난 것 · 아직 시작 안 한 것은 지금 요금제가 아니다
+    expect(billing.pickPlan([row("pro", "2026-11-01", "2026-12-01")], now).plan).toBe("free");
+    expect(billing.pickPlan([row("pro", "2026-12-20", "2027-01-19")], now).plan).toBe("free");
+    // 끝나는 그 순간부터 무료 (끝 시각은 포함하지 않는다)
+    expect(billing.pickPlan([row("pro", "2026-11-11", "2026-12-11")], now).plan).toBe("free");
+    // 같은 요금제를 미리 이어 사면 끝이 뒤로 늘어난다
+    expect(billing.pickPlan([row("pro", "2026-12-01", "2026-12-31"), row("pro", "2026-12-31", "2027-01-30")], now)).toEqual({ plan: "pro", endsAt: "2027-01-30T00:00:00.000Z" });
+    // 모르는 요금제 이름은 무시한다
+    expect(billing.pickPlan([row("vip", "2026-12-01", "2026-12-31")], now).plan).toBe("free");
+  });
+  test("과목 용량: 주인의 요금제 용량과 관리자가 늘려 준 값 중 큰 쪽", async () => {
+    rpcResult = [{ subject_id: FRIEND, bytes: "0" }];
+    await expect(content.getSubjectStorage(FRIEND, viewer)).resolves.toMatchObject({ limitMb: 250 });
+    tables.subscriptions = [pass(USER, "plus", -1, 29)];
+    await expect(content.getSubjectStorage(FRIEND, viewer)).resolves.toMatchObject({ limitMb: 500 });
+    tables.subscriptions = [pass(USER, "pro", -1, 29)];
+    await expect(content.getSubjectStorage(FRIEND, viewer)).resolves.toMatchObject({ limitMb: 2000 });
+    // 관리자가 이 과목에 800MB를 줬다 — 플러스(500)보다 크면 그 값, 프로(2000)보다 작으면 프로
+    tables.subjects!.find((r) => r.id === FRIEND)!.storage_limit_mb = 800;
+    await expect(content.getSubjectStorage(FRIEND, viewer)).resolves.toMatchObject({ limitMb: 2000 });
+    tables.subscriptions = [pass(USER, "plus", -1, 29)];
+    await expect(content.getSubjectStorage(FRIEND, viewer)).resolves.toMatchObject({ limitMb: 800 });
+    // 이용권이 끝나면 다시 과목에 정해 둔 값
+    tables.subscriptions = [pass(USER, "pro", -40, -10)];
+    await expect(content.getSubjectStorage(FRIEND, viewer)).resolves.toMatchObject({ limitMb: 800 });
+  });
+  test("이용권 표가 아직 없으면(migration 전) 무료로 본다 — 과목 만들기가 500으로 막히지 않는다", async () => {
+    const real = getSupabase();
+    jest.mocked(getSupabase).mockReturnValue({ ...real, from: (table: string) => table === "subscriptions"
+      ? { select: () => ({ eq: () => ({ order: () => ({ limit: async () => ({ data: null, error: { code: "PGRST205", message: "no table" } }) }) }) }) }
+      : real.from(table) } as unknown as ReturnType<typeof getSupabase>);
+    await expect(billing.currentPlan(USER)).resolves.toEqual({ plan: "free", endsAt: null });
   });
 });
