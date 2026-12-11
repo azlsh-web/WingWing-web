@@ -55,6 +55,8 @@ describe("보기 설정(prefs)", () => {
     const subject = "11111111-2222-3333-4444-555555555555";
     const pick = { books: ["author:wingwing:1", "author:aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee:2"], formats: ["ox"], results: ["unsolved", "o"] };
     expect(prefsField({ workbook: { [subject]: pick } })).toEqual({ workbook: { [subject]: pick } });
+    const webAssignment = { ...pick, books: ["author:00000000-0000-0000-0000-000000000001:1"] };
+    expect(prefsField({ workbook: { [subject]: webAssignment } })).toEqual({ workbook: { [subject]: webAssignment } });
     expect(prefsField({ workbook: { [subject]: { books: [], formats: [], results: [] } } })).toEqual({ workbook: { [subject]: { books: [], formats: [], results: [] } } });
     expect(() => prefsField({ workbook: { "not-a-uuid": pick } })).toThrow();
     expect(() => prefsField({ workbook: { [subject]: { ...pick, formats: ["essay"] } } })).toThrow();
