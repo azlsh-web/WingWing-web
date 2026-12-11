@@ -10,6 +10,9 @@ import notFound from "./middleware/notFound.middleware";
 import errorHandler from "./middleware/error.middleware";
 import { byIp, rateLimit, securityHeaders } from "./middleware/security.middleware";
 import requestLog from "./middleware/requestLog.middleware";
+import { getSupabase } from "./config/supabase";
+import HttpError from "./utils/httpError";
+import asyncHandler from "./utils/asyncHandler";
 
 export default function createApp(): Express {
   const app = express();
@@ -50,6 +53,23 @@ export default function createApp(): Express {
   app.get("/health", (_req, res) => {
     res.json({ status: "ok" });
   });
+  // DB까지 닿는 확인 (7주차 "비활성 일시 정지"). Supabase 무료 프로젝트는 1주 동안 요청이 없으면 멈추는데,
+  // /health는 서버만 깨우고 DB에는 닿지 않았다 → 방학처럼 아무도 안 쓰는 주에 DB가 멈춘다.
+  // .github/workflows/keep-warm.yml이 하루 한 번 누른다. /health는 그대로 둔다(Render가 서버 상태를 볼 때 DB 장애로 서버를 다시 켜지 않게).
+  // 로그인 없이 열려 있으므로 1분에 한 번만 DB에 묻고 그사이는 기억한 답을 준다. 오류 원문은 싣지 않는다.
+  let dbHealth = { at: 0, ok: false };
+  app.get(
+    "/health/db",
+    asyncHandler(async (_req, res) => {
+      const now = Date.now();
+      if (now - dbHealth.at >= 60_000) {
+        const { error } = await getSupabase().from("subjects").select("id").limit(1);
+        dbHealth = { at: now, ok: !error };
+      }
+      if (!dbHealth.ok) throw new HttpError(503, "DB에 닿지 못했습니다.");
+      res.json({ status: "ok", db: "ok" });
+    }),
+  );
   // 한 사용자가 1분에 600번을 넘기면 429 (화면의 자동 저장·접속 표시를 넉넉히 허용하는 값)
   app.use("/api", rateLimit({ max: 600, windowMs: 60_000 }));
   // IP마다도 센다: 가짜 토큰을 바꿔 가며 보내면 위 제한을 피할 수 있어서. 강의실 와이파이는 IP를 같이 쓰므로 더 넉넉하게

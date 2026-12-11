@@ -61,6 +61,25 @@ describe("올라간 파일 검사", () => {
     await expect(verifyUploaded(["s/m/1"], "material")).rejects.toMatchObject({ statusCode: 400 });
     expect(removed).toEqual([["s/m/1"]]);
   });
+  // 경계값 (9주차 "테스트 케이스 — 경계값"): 한도 딱 그 값은 되고, 1바이트만 넘어도 안 된다. > 를 >= 로 잘못 쓰면 여기서 걸린다
+  test.each([
+    ["image", "image/png", bytes(0x89, "PNG", 0x0d, 0x0a, 0x1a, 0x0a)],
+    ["material", "application/pdf", bytes("%PDF-1.7")],
+  ] as const)("경계값: %s는 최대 크기 딱 그 값이면 통과, 1바이트 넘으면 지우고 400", async (kind, contentType, head) => {
+    const max = UPLOAD_RULES[kind].maxBytes;
+    fake({ contentType, size: max }, head);
+    await expect(verifyUploaded(["s/x"], kind)).resolves.toBeUndefined();
+    expect(removed).toEqual([]);
+    fake({ contentType, size: max - 1 }, head);
+    await expect(verifyUploaded(["s/x"], kind)).resolves.toBeUndefined();
+    fake({ contentType, size: max + 1 }, head);
+    await expect(verifyUploaded(["s/x"], kind)).rejects.toMatchObject({ statusCode: 400 });
+    expect(removed).toEqual([["s/x"]]);
+  });
+  test("한도 숫자: 자료 45MB · 그림 10MB (docs/SECURITY.md 표와 같다)", () => {
+    expect(UPLOAD_RULES.material.maxBytes).toBe(45 * 1024 * 1024);
+    expect(UPLOAD_RULES.image.maxBytes).toBe(10 * 1024 * 1024);
+  });
   test("png라고 했지만 내용이 실행 파일이면 지우고 400", async () => {
     fake({ contentType: "image/png", size: 10 }, bytes("MZ", 0x90, 0));
     await expect(verifyUploaded(["s/n/a"], "image")).rejects.toMatchObject({ statusCode: 400 });
@@ -88,6 +107,19 @@ describe("과목 용량 한도", () => {
     await expect(requireRoom({ id: "s", storage_limit_mb: 250 }, 40 * MB)).resolves.toBeUndefined();
     await expect(requireRoom({ id: "s", storage_limit_mb: 250 }, 60 * MB)).rejects.toMatchObject({ statusCode: 413 });
     await expect(requireRoom({ id: "s" }, 60 * MB)).rejects.toMatchObject({ statusCode: 413 }); // 한도 칸이 없으면 250
+  });
+  test("경계값: 과목 한도 딱 그 값까지는 되고, 1바이트 넘으면 413 (올리기 전 · 올린 뒤 모두)", async () => {
+    const limit = { id: "s", storage_limit_mb: 250 };
+    fake(200 * MB);
+    await expect(requireRoom(limit, 50 * MB)).resolves.toBeUndefined(); // 200 + 50 = 250 딱
+    await expect(requireRoom(limit, 50 * MB + 1)).rejects.toMatchObject({ statusCode: 413 });
+    fake(250 * MB);
+    await expect(requireRoom(limit, 0)).resolves.toBeUndefined();
+    await expect(settleRoom(limit, ["s/x"])).resolves.toBeUndefined(); // 딱 찬 것은 지우지 않는다
+    expect(removed).toEqual([]);
+    fake(250 * MB + 1);
+    await expect(settleRoom(limit, ["s/x"])).rejects.toMatchObject({ statusCode: 413 });
+    expect(removed).toEqual([["s/x"]]);
   });
   test("올린 뒤: 실제로 넘었으면 방금 올린 파일만 지우고 413", async () => {
     fake(251 * MB);
