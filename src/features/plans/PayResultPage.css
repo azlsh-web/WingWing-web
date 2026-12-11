@@ -1,0 +1,8 @@
+/* 결제 성공 · 실패 화면 — 가운데 카드 하나 */
+.pay { display: grid; place-items: center; min-height: 100dvh; padding: var(--space-4); box-sizing: border-box; }
+.pay-card { display: grid; gap: var(--space-3); width: min(480px, 100%); padding: var(--space-5); border-radius: var(--radius); background: var(--color-surface); box-sizing: border-box; }
+.pay-card h1 { margin: 0; font-size: var(--text-xl); }
+.pay-card p { margin: 0; line-height: 1.55; }
+.pay-perks { display: grid; gap: var(--space-1); margin: 0; padding-left: 1.1em; font-size: var(--text-sm); line-height: 1.5; }
+.pay-test { color: var(--color-text-muted); font-size: var(--text-sm); }
+.pay-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }

@@ -1,0 +1,12 @@
+/** 요금제 화면 · 결제 결과 화면이 같이 쓰는 글 (숫자는 서버가 준 요금제 표에서만 온다) */
+import type { PlanInfo } from '../../data/port';
+
+export const won = (n: number) => `${n.toLocaleString('ko-KR')}원`;
+/** 2000MB → 2GB (요금제 표는 MB로 온다) */
+export const size = (mb: number) => (mb >= 1000 ? `${mb / 1000}GB` : `${mb}MB`);
+export const dayText = (iso: string) => new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' }).format(new Date(iso));
+
+/** 요금제마다 달라지는 세 가지 — 모두 실제로 비용이 드는 곳이다(AI 호출 · 과목 수 · 저장 공간) */
+export function perks(p: PlanInfo): string[] {
+  return [`AI에게 물어보기 하루 ${p.aiPerDay}번`, `과목 ${p.subjects}개까지 만들기`, `과목마다 자료 ${size(p.storageMb)}`];
+}

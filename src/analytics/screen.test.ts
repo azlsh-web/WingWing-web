@@ -11,6 +11,10 @@ describe('screenOf — 주소를 화면 종류로', () => {
     expect(screenOf(at('#/login?error=x'), null)).toBe('login');
     expect(screenOf(at('#/register'), null)).toBe('login');
     expect(screenOf(at('#/admin'), null)).toBe('admin');
+    expect(screenOf(at('#/plans'), null)).toBe('plans');
+    // 결제창에서 돌아온 화면도 요금제로 센다 (결제 키는 주소에서 이미 지워져 있다)
+    expect(screenOf(at('', '/pay/success'), null)).toBe('plans');
+    expect(screenOf(at('', '/pay/fail'), null)).toBe('plans');
     expect(screenOf(at('#/make?subject=3f2b6c1e-0000-4000-8000-000000000000'), null)).toBe('make');
     expect(screenOf(at('#/make-request'), null)).toBe('make');
   });

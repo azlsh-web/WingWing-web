@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { track } from '../../../../analytics';
 import { useData, usePatchSnapshot } from '../../../../data/DataProvider';
 import { useToast } from '../../../../ui';
 import type { BattleFeedback } from './useBattleEngine';
@@ -38,6 +39,8 @@ export function useBattleAttempts(feedback: BattleFeedback | null) {
     solve.saving = solve.saving.then(async () => {
       const row = await port.addAttempt(input);
       addAttempt(quiz.subjectId, row);
+      // 문제집 풀이와 같은 이름으로 센다 (어디서 풀었는지만 다르다)
+      track('quiz_solved', { format: 'ox', correct: input.isCorrect, peeked: input.peeked, mode: 'battle' });
     }).catch(() => toast('이 답을 학습 기록에 저장하지 못했어요.', 'error'));
   }, [feedback, port, addAttempt, toast]);
 

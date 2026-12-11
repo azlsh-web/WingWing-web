@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { initAnalytics } from './analytics';
+import { takePayReturn } from './features/plans/payReturn';
 import App from './app/App';
 import { setClock } from './core';
 import { BusyNotice } from './data/busy';
@@ -16,6 +17,8 @@ const params = new URLSearchParams(location.search);
 const now = params.get('now');
 if (now) setClock(now);
 watchScrollbars();
+// 결제창에서 돌아온 주소면 결제 키 등을 꺼내 두고 주소에서 지운다 — 통계를 켜기 전에 (주소가 통계 · 방문 기록에 남지 않게)
+takePayReturn();
 initAnalytics(); // 방문 통계 — VITE_GA_ID가 있을 때만 켜진다 (src/analytics)
 // Render 무료 서버는 15분 쉬면 잠들어 첫 요청이 30초 넘게 걸린다. 로그인을 기다리지 않고 지금 깨운다 (응답은 안 읽는다)
 if (import.meta.env.VITE_DATA_SOURCE === 'api') void fetch(`${apiUrl}/health`, { mode: 'no-cors', cache: 'no-store' }).catch(() => {});

@@ -14,6 +14,8 @@ WingWing의 보안 원칙 5가지와 각 원칙을 지키는 장치다. `AGENTS.
 
 - 브라우저는 DB를 직접 부르지 않는다. 표 쓰기와 읽기는 모두 Express를 거친다(`20261112060000_browser_lockdown.sql`).
 - 사용자 기록 표는 **본인 행만** 읽고 쓴다. 서버가 토큰의 사람으로 `user_id`를 채우고 본문의 사람 값은 믿지 않는다. 표에는 RLS 정책을 두 번째 겹으로 둔다 — 예: `quiz_resume`(▶ 이어서, 사람 · 과목 · 유형마다 한 줄, `20261127010000_quiz_resume.sql`)는 `user_id = auth.uid()`이고 읽을 수 있는 과목에만 쓴다. `user_text_edit_versions`(🕘 내 버전)는 트리거만 쓴다. 권한은 서버(service_role)에만.
+- **바깥으로 나가는 호출은 서버만 한다** (2026-12-11): AI(Gemini) · 결제 승인(토스페이먼츠)의 비밀 키는 서버 환경 변수에만 있다. 브라우저는 `문제 id + 질문`, `요금제 이름`만 보내고, AI에 무엇을 보낼지 · 얼마를 받을지는 서버가 DB에서 정한다. 바깥 서비스의 오류 원문은 화면에 보내지 않는다([`AI_FEATURE.md`](AI_FEATURE.md) · [`MONETIZATION.md`](MONETIZATION.md)).
+- **로그인 없이 열린 주소는 셋뿐이다**: `/health`, `/api/auth/providers`, 결제 웹훅 `/api/billing/webhook`. 웹훅은 본문을 믿지 않고 결제사에 다시 조회한 결과로만 움직인다(지킴이: `ww-route-check`의 `PUBLIC` 목록).
 - 파일은 크기 때문에 브라우저가 Storage에 직접 올린다. 그래서 업로드 검사는 **브라우저 · 서버(행 저장 때) · 버킷 설정** 세 겹이다.
 
 ## 1. SQL 인젝션 방지
@@ -35,6 +37,7 @@ WingWing의 보안 원칙 5가지와 각 원칙을 지키는 장치다. `AGENTS.
 | 민감한 경로는 더 좁게: 업로드 URL 발급 10분 120번, 열람 신청 10분 5번 | `security.middleware.ts`의 `limits.upload`·`limits.request` |
 | 화면이 알아서 하는 작은 자동 저장(▶ 이어서 `PUT /api/subjects/:id/resume/:format`)은 1분 60번. 사람이 몇 번만 하는 일이 아니라서 `limits.request`(10분 5번)는 맞지 않는다. 화면이 1초씩 묶어 보낸다 | `limits.save` |
 | 틀린 토큰 실패 잠금: IP마다 15분에 30번 실패하면 15분 동안 429 | `auth.middleware.ts`의 `badTokenLock` (`failureLock`) |
+| 돈이 드는 호출은 따로 좁게: AI에게 물어보기 1분 10번 + 요금제의 하루 횟수(DB에서 한 문장으로 세고 실패하면 돌려준다) + 한 사람이 답을 받는 중이면 새 질문 거절. 결제 주문 10분 10번. 웹훅은 IP마다 1분 120번 | `limits.ask` · `limits.pay` · `limits.webhook`, DB 함수 `take_ai_use` |
 | Render 프록시 뒤에서 진짜 IP를 쓴다 | `app.set("trust proxy", 1)` |
 | 본문 크기: `/api/admin` 25MB, 나머지 5MB. 속도 제한을 통과한 요청만 본문을 읽는다 | `app.ts` |
 
@@ -84,6 +87,17 @@ SVG·HTML·실행 파일·압축 파일은 받지 않는다. SVG를 막는 이�
 - [ ] 사람이 몇 번만 하는 일, 비용이 큰 일이면 `limits.request`·`limits.upload`, 화면의 자동 저장이면 `limits.save`를 붙였다
 - [ ] 사용자 기록이면 `user_id`는 토큰에서 채우고, 본인 행만 읽고 쓴다
 - [ ] 오류 응답에 DB 원문을 싣지 않았다(`throwDatabaseError` 사용)
+
+**바깥 서비스를 부르는 기능 (AI · 결제 등)**
+- [ ] 비밀 키는 서버 환경 변수에만 있다. 화면용 키(`VITE_…`)는 공개돼도 되는 것만. 예시 파일(`.env.example`)에는 이름만
+- [ ] 키가 없으면 기능이 "준비 중"으로 꺼진다(서버가 죽거나 500을 내지 않는다)
+- [ ] 키를 주소(`?key=`)에 넣지 않았다. 바깥 서비스의 오류 원문 · 키 · 사용자가 쓴 글을 로그와 응답에 싣지 않았다
+- [ ] 바깥에 보내는 글에 사람을 알 수 있는 값(이메일 · 이름 · id)이 없다. 보내는 것은 그 사람이 읽을 수 있는 것뿐이다(`requireRead` 뒤)
+- [ ] 시간 제한 · 입력 길이 · 출력 길이 · 사람마다 횟수 제한이 있다
+- [ ] AI에 넣는 자료 속의 지시문을 따르지 않게 했고, AI의 답으로 DB를 바꾸거나 HTML · 링크를 그리지 않는다
+- [ ] 돈과 관련된 값(금액 · 요금제)은 본문에서 받지 않고 서버가 정한다. 돌아온 값은 저장해 둔 값과 대조한다
+- [ ] 바깥에서 불러 주는 주소(웹훅)는 본문을 믿지 않고 원래 서비스에 다시 조회한다
+- [ ] 처리방침(`public/privacy.html`) · [`OPERATIONS.md`](OPERATIONS.md)의 바깥 서비스 표에 줄을 더했다
 
 **새 폼(입력 화면)**
 - [ ] 같은 검사를 서버에도 했다(브라우저 `maxLength`·`required`는 편의일 뿐)

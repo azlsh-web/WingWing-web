@@ -53,8 +53,52 @@ export type QuizResumeRow = { format: ResumeFormat; pick?: QuizPickState; run?: 
 /** 저장: 준 칸만 바꾼다. run: null = 다 풀어서 이어 갈 것이 없다 */
 export type QuizResumePatch = { pick?: QuizPickState; run?: QuizRunState | null };
 
+/**
+ * 요금제 (무료 · 플러스 · 프로). 숫자는 서버(server/src/config/plans.ts) 한 곳에만 있고 화면은 받은 값으로 그린다.
+ * mock은 서버가 없어 같은 값을 따로 들고 있다(data/mock/billing.ts — 테스트가 두 표를 견준다).
+ */
+export type PlanId = 'free' | 'plus' | 'pro';
+export type PlanInfo = { id: PlanId; name: string; /** 30일 이용권 값(원) */ price: number; /** AI에게 물어보기 하루 횟수 */ aiPerDay: number; /** 과목 하나의 용량(MB) */ storageMb: number; /** 만들 수 있는 과목 수 */ subjects: number };
+export type Billing = {
+  plans: PlanInfo[];
+  /** 이용권 하나의 길이(일) */
+  passDays: number;
+  /** 지금 내 요금제와 끝나는 때(무료는 null) */
+  current: { plan: PlanId; endsAt: string | null };
+  /** AI에게 물어보기: 서버에 키가 있는가(없으면 "준비 중") · 오늘 쓴 횟수 · 하루 한도 */
+  ai: { ready: boolean; usedToday: number; limit: number };
+  /** 테스트 결제: 서버에 테스트 결제 키가 있는가(없으면 "준비 중"). mock = 서버 없이 흐름만 보는 가짜 결제 */
+  pay: { ready: boolean; mock?: boolean };
+};
+/** 살 수 있는 요금제 (무료는 사지 않는다) */
+export type PaidPlanId = Exclude<PlanId, 'free'>;
+/**
+ * 결제 주문 — 금액은 서버가 정한다(화면은 요금제 이름만 보낸다). 이 값으로 결제창을 연다.
+ * mock: true면 결제창이 없다 — 화면이 바로 성공 화면으로 간다(서버 없이 흐름을 볼 때).
+ */
+export type PayOrder = { orderId: string; orderName: string; amount: number; customerKey: string; mock?: boolean };
+/** 결제창에서 돌아온 값 (성공 주소에 붙어 온다) */
+export type PayReturn = { paymentKey: string; orderId: string; amount: number };
+/** 승인 결과: 지금 내 요금제와 끝나는 때. already = 이미 켜져 있던 주문(새로 고침) */
+export type PayResult = { plan: PlanId; endsAt: string | null; already: boolean };
+/** AI 답이 끝났을 때: 오늘 남은 횟수 · 하루 한도 · 수업 자료를 근거로 했는가 · 근거로 쓴 개념 블록 */
+export type AskDone = { remaining: number; limit: number; grounded: boolean; sourceBlockIds: Id[] };
+
 export interface DataPort {
   currentUserId(): Promise<Id>;
+
+  // 요금제 · AI에게 물어보기
+  getBilling(): Promise<Billing>;
+  /**
+   * 답을 확인한 문제 하나에 대해 묻는다(질문 300자까지). 답은 조각으로 흘러오고 onText가 조각마다 불린다.
+   * 문제 · 내가 고른 답 · 근거 글은 서버가 DB에서 찾는다 — 화면은 문제 id와 질문만 보낸다. 답은 저장하지 않는다.
+   * 실패하면 던진다(횟수는 깎이지 않는다). signal로 도중에 그만둘 수 있다.
+   */
+  askQuiz(quizId: Id, question: string, onText: (text: string) => void, signal?: AbortSignal): Promise<AskDone>;
+  /** 30일 이용권 주문을 만든다. 테스트 결제만 — 실제 돈은 움직이지 않는다 */
+  startPayment(plan: PaidPlanId): Promise<PayOrder>;
+  /** 결제창에서 돌아온 값을 서버에 넘겨 승인한다. 서버가 주문의 금액과 견준다. 같은 값을 두 번 보내도 이용권은 한 번만 켜진다 */
+  confirmPayment(input: PayReturn): Promise<PayResult>;
 
   // 과목·시험
   listSubjects(): Promise<Subject[]>;

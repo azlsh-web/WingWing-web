@@ -5,7 +5,7 @@
  */
 
 /** 통계에 남는 화면 종류. 과목이 무엇인지는 남기지 않는다 */
-export type Screen = 'home' | 'subject' | 'login' | 'make' | 'admin';
+export type Screen = 'home' | 'subject' | 'login' | 'make' | 'admin' | 'plans';
 
 const BY_PATH: Record<string, Screen> = {
   '/login': 'login',
@@ -13,6 +13,7 @@ const BY_PATH: Record<string, Screen> = {
   '/make': 'make',
   '/make-request': 'make',
   '/admin': 'admin',
+  '/plans': 'plans',
 };
 
 const TITLE: Record<Screen, string> = {
@@ -21,6 +22,7 @@ const TITLE: Record<Screen, string> = {
   login: '로그인',
   make: '과목 만들기',
   admin: '관리자',
+  plans: '요금제',
 };
 
 /** 과목 화면은 주소가 아니라 브라우저 기록(history.state)에 적혀 있다 (app/App.tsx의 Screens) */
@@ -32,6 +34,8 @@ const isSubjectState = (s: unknown): boolean => typeof s === 'object' && s !== n
  */
 export function screenOf(loc: { pathname: string; hash: string }, state: unknown): Screen | null {
   if (loc.pathname.startsWith('/auth/')) return null;
+  // 결제창에서 돌아온 화면(/pay/success · /pay/fail)도 요금제 화면으로 센다. 결제 키는 앱이 뜨자마자 주소에서 지운다(features/plans/payReturn)
+  if (loc.pathname.startsWith('/pay/')) return 'plans';
   const [path = '/', query = ''] = loc.hash.replace(/^#/, '').split('?');
   const known = BY_PATH[path];
   if (known) return known;

@@ -27,6 +27,7 @@ import type { UserNote,
 import type { DataPort, QuizResumeRow } from '../port';
 import { MOCK_USER_ID, createSeed } from './seed';
 import { positionsBetween } from '../../core/position';
+import { BILLING_KEY, MAX_QUESTION, billingOf, doneOf, drip, fakeAnswer, mockConfirm, mockOrder, settle, type MockBillingState } from './billing';
 
 type MockDb = {
   version: 1;
@@ -102,7 +103,7 @@ function upgrade(d: MockDb): MockDb {
 const blobKey = (assetId: Id) => `wingwing:asset:${assetId}`;
 const materialKey = (materialId: Id) => `wingwing:material:${materialId}`;
 
-export type MockPortOptions = { store?: KeyValueStore; seed?: boolean; uuid?: () => Id; now?: () => string };
+export type MockPortOptions = { store?: KeyValueStore; seed?: boolean; uuid?: () => Id; now?: () => string; /** 가짜 AI 답의 조각 사이 쉬는 시간(ms). 테스트는 0 */ answerDelayMs?: number };
 
 export function createMockPort(options: MockPortOptions = {}): DataPort & { reset(): Promise<void> } {
   const store = options.store ?? indexedDbStore;
@@ -765,6 +766,44 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
       const updatedAt = now();
       await store.set(`workbench:${subjectId}`, { data, updatedAt });
       return { updatedAt };
+    },
+    // 요금제 · AI에게 물어보기 (가짜 — data/mock/billing.ts). 로그인이 없으니 이 브라우저에만
+    async getBilling() {
+      return billingOf(settle(await store.get<MockBillingState>(BILLING_KEY), now()));
+    },
+    async askQuiz(quizId, question, onText, signal) {
+      const d = await db();
+      const quiz = must(d.quizzes.find((q) => q.id === quizId && !q.retired), '문제');
+      const text = question.trim();
+      if (!text) throw new Error('질문을 적어 주세요.');
+      if (text.length > MAX_QUESTION) throw new Error(`질문은 ${MAX_QUESTION}자까지 적을 수 있어요.`);
+      // 서버와 같게: 답을 확인한 문제만 (요청에 정답이 실려 가므로)
+      if (!d.attempts.some((a) => a.quizId === quizId && a.userId === MOCK_USER_ID)) throw new Error('답을 확인한 뒤에 물어볼 수 있어요.');
+      const state = settle(await store.get<MockBillingState>(BILLING_KEY), now());
+      const limit = billingOf(state).ai.limit;
+      if (state.used >= limit) throw new Error(`오늘 물어볼 수 있는 횟수(${limit}번)를 다 썼어요. 내일 다시 물어보거나 요금제를 올려 주세요.`);
+      // 실패 화면을 볼 수 있게: 질문에 "실패"가 들어 있으면 답을 못 받은 것처럼 (횟수는 깎지 않는다)
+      if (text.includes('실패')) throw new Error('지금은 답을 받지 못했어요. 잠시 뒤 다시 물어봐 주세요.');
+      const ids = [...new Set([...(quiz.blockIds ?? []), ...quiz.choices.map((c) => c.reviewBlockId).filter((id): id is Id => !!id)])];
+      // 서버와 같게: 문제에 이어진 글이 없으면(옛 문제) 그 문제가 나온 단원의 개념 글을 근거로
+      const linked = d.blocks.filter((b) => ids.includes(b.id));
+      const sources = (linked.length ? linked : d.blocks.filter((b) => b.nodeId === quiz.nodeId && b.kind === 'concept')).slice(0, 8);
+      const texts = sources.map((b) => d.revisions.find((r) => r.id === b.currentRevisionId)?.markdown ?? '');
+      await drip(fakeAnswer(quiz, texts), onText, options.answerDelayMs ?? 35, signal);
+      const next = { ...state, used: state.used + 1 };
+      await store.set(BILLING_KEY, next);
+      return doneOf(next, sources.map((b) => b.id));
+    },
+    // 가짜 결제: 결제창 없이 주문 → 승인만 흉내 낸다 (화면이 mock 주문이면 바로 성공 화면으로 간다)
+    async startPayment(plan) {
+      const made = mockOrder(settle(await store.get<MockBillingState>(BILLING_KEY), now()), plan, `ww_mock_${uuid().replaceAll('-', '')}`);
+      await store.set(BILLING_KEY, made.state);
+      return made.order;
+    },
+    async confirmPayment(input) {
+      const done = mockConfirm(settle(await store.get<MockBillingState>(BILLING_KEY), now()), input, now());
+      await store.set(BILLING_KEY, done.state);
+      return { plan: done.state.plan, endsAt: done.state.endsAt, already: done.already };
     },
     updateMaterial: (id, patch) =>
       write((d) => {

@@ -1,11 +1,11 @@
 # API 표와 응답 · 오류 약속
 
 > 수업 6주차 "REST API 설계"(주소 = 자원, 메서드 = 행위, 상태 코드, 응답 틀 한 곳)에 맞춘 문서다.
-> `server/src/routes/*.ts` 6개와 `server/src/app.ts`를 직접 읽고 썼다(2026-12-11). 주소가 늘면 이 표도 고친다 — 대조 절차는 `.claude/skills/ww-route-check/SKILL.md`.
+> `server/src/routes/*.ts`와 `server/src/app.ts`를 직접 읽고 썼다(2026-12-11). 주소가 늘면 이 표도 고친다 — 대조 절차는 `.claude/skills/ww-route-check/SKILL.md`.
 > 표 관계는 [`ERD.md`](ERD.md), 로그인 흐름은 [`AUTH.md`](AUTH.md).
 
 서버 주소: 운영 `https://wingwing-api.onrender.com`(`render.yaml`), 로컬 `http://localhost:3000`. `/health` · `/health/db`만 빼고 모두 `/api` 아래다.
-주소는 모두 101개다(로그인 없이 2 · 로그인 뒤 79 · 관리자만 20 — `node .claude/skills/ww-route-check/scripts/check-routes.mjs`, 2026-12-11 main). 아래 표는 같은 자원의 주소를 한 줄로 묶었다.
+주소는 모두 107개다(로그인 없이 3 · 로그인 뒤 84 · 관리자만 20 — `node .claude/skills/ww-route-check/scripts/check-routes.mjs`, 2026-12-11 요금제 · 결제 · AI에게 물어보기를 더한 뒤). 아래 표는 같은 자원의 주소를 한 줄로 묶었다.
 
 ## 1. 권한 낱말
 
@@ -72,6 +72,20 @@
 | PUT | `/api/my-quizzes/:quizId/share` | 내 문제 공유 신청 · 취소 | 열람(만든 사람) | 204 |
 | POST | `/api/my-quizzes/:quizId/retire` | 내 문제 빼기(지우지 않고 숨김) | 열람(만든 사람) | 204 |
 | POST | `/api/my-quizzes/:quizId/report` | 🚩 문제 신고 | 열람 | 204 |
+
+### 2-3-1. 요금제 · 테스트 결제 · AI에게 물어보기 (`/api/billing`, `/api/quizzes`)
+
+설계와 이유는 [`MONETIZATION.md`](MONETIZATION.md) · [`AI_FEATURE.md`](AI_FEATURE.md).
+
+| 메서드 | 경로 | 하는 일 | 권한 | 성공 |
+|---|---|---|---|---|
+| GET | `/api/billing` | 요금제 표(값 · 한도) + 내 요금제와 끝나는 날 + 오늘 쓴 AI 횟수 + AI · 결제가 준비됐는지 | 열람 | 200 |
+| POST | `/api/billing/orders` | 주문 만들기. 본문은 `{ plan }`뿐 — **금액은 서버가 요금제 표에서 정해 저장한다** | 열람 | 201 |
+| POST | `/api/billing/confirm` | 결제창에서 돌아온 `{ paymentKey, orderId, amount }`를 주문과 대조한 뒤 결제사에 승인 요청 → 이용권 30일. 두 번 보내도 결과는 하나 | 열람(내 주문 — 아니면 404) | 200 |
+| POST | `/api/billing/webhook` | 결제사가 부르는 주소. 본문을 믿지 않고 `paymentKey`로 결제사에 다시 조회한 결과로만 이용권을 켜고 끈다. 모르는 내용도 200(다시 보내지 않게) | **없음**(결제사는 로그인하지 않는다 — 대신 재조회 · 서명 검사 · IP당 1분 120번) | 200 |
+| POST | `/api/quizzes/:quizId/ask` | 답을 확인한 문제에 대해 AI에게 묻기. 본문은 `{ question }`(300자). 응답은 JSON이 아니라 **`text/event-stream`**: `event: delta`(글 조각) … `event: done`(남은 횟수 · 근거 블록) 또는 `event: error` | 열람 + 읽을 수 있는 과목 + 내 풀이 기록이 있는 문제 | 200 |
+
+이 묶음에서 쓰는 코드: 금액이 주문과 다름 **400**, 답을 확인하기 전 · 앞 답을 받는 중 **409**, 하루 횟수를 다 씀 **429**, 키가 없거나 테스트 키가 아님 **503**("준비 중"), 결제사 · AI가 답하지 않음 **502 · 504**, AI가 답할 수 없는 질문 **422**.
 
 ### 2-4. 과목 만들기 · 고치기 (`/api/admin`)
 
@@ -157,11 +171,13 @@
 | 401 | 토큰이 없거나 만료 · 위조 | "로그인이 필요합니다." |
 | 403 | 로그인은 했지만 그 일을 할 수 없음(아주대 아님 · 관리자 아님 · 비활성 · 공개를 직접 켜려 함) | "관리자 권한이 필요합니다." |
 | 404 | 없음 — **남의 과목 · 못 읽는 과목도 404**(있다는 것을 알려 주지 않는다) | "Subject not found" |
-| 409 | 지금 상태와 맞지 않음(과목 2개째, 기다리는 신청이 아님, 작업대가 그사이 바뀜, 마지막 관리자 강등) | "과목은 한 사람에 하나까지 만들 수 있어요." |
+| 409 | 지금 상태와 맞지 않음(요금제의 과목 수를 넘김, 기다리는 신청이 아님, 작업대가 그사이 바뀜, 마지막 관리자 강등, 답을 확인하기 전에 AI에게 물음) | "답을 확인한 뒤에 물어볼 수 있어요." |
 | 413 | 본문이 너무 큼(`/api/admin/`은 25MB, 나머지 5MB) 또는 과목 용량 한도 넘음 | |
-| 429 | 너무 자주 부름. `Retry-After` 헤더에 기다릴 초 | 토큰당 600번/분, IP당 1,500번/분, 올리기 120번/10분, 신청 5번/10분, 저장 60번/분 |
+| 429 | 너무 자주 부름. `Retry-After` 헤더에 기다릴 초 | 토큰당 600번/분, IP당 1,500번/분, 올리기 120번/10분, 신청 5번/10분, 저장 60번/분, AI에게 물어보기 10번/분(+ 요금제의 하루 횟수), 주문 10번/10분, 웹훅 IP당 120번/분 |
 | 500 | 예상 못 한 오류 — 내부 글은 숨기고 "서버 오류가 발생했습니다."만 보낸다(원문은 서버 로그) | |
-| 503 | Supabase · 인증 서버에 닿지 못함(로그인 오류와 구별) | "인증 서버에 연결할 수 없습니다." |
+| 422 | AI가 답할 수 없는 질문(안전 필터) | "이 질문에는 답할 수 없어요. 문제에 대한 질문으로 바꿔 주세요." |
+| 502 · 504 | 바깥 서비스(결제사 · AI)가 틀린 답을 주거나 시간 안에 답하지 않음. 원문은 숨긴다 | "AI가 답하는 데 너무 오래 걸려요. 잠시 뒤 다시 물어봐 주세요." |
+| 503 | Supabase · 인증 서버에 닿지 못함(로그인 오류와 구별). AI · 결제 키가 없어 기능이 준비 중일 때도 | "인증 서버에 연결할 수 없습니다." |
 
 ### 2026-12-11에 맞춘 것 (L-course-server)
 
@@ -181,6 +197,6 @@
 ## 5. 새 주소를 더할 때
 
 1. 라우트에 권한 미들웨어를 붙이고, "내 것인가"는 서비스에서 `requireOwn` · `requireRead`로 다시 본다.
-2. `server/tests/api.test.ts`의 주소 목록(`adminRoutes` · `ownerRoutes` · `viewerRoutes`)에 더한다 — 401 · 403 검사가 저절로 돈다.
+2. `server/tests/api.test.ts`의 주소 목록(`adminRoutes` · `ownerRoutes` · `viewerRoutes`)에 더한다 — 401 · 403 검사가 저절로 돈다. 응답이 JSON이 아닌 주소(`…/ask`)는 자기 테스트 파일에서 401 · 403을 본다(`server/tests/ask.test.ts`). 로그인 없이 여는 주소는 `check-routes.mjs`의 `PUBLIC`에 이유와 함께 적는다.
 3. 이 문서의 표에 한 줄 더한다.
 4. 순서와 검사 명령은 `.claude/skills/ww-route-check/SKILL.md`, 보안 점검은 [`SECURITY.md`](SECURITY.md)의 새 기능 체크리스트.

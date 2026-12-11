@@ -1,11 +1,11 @@
 # 표 관계(ERD)와 정규화 점검
 
 > 수업 7주차 "데이터베이스 설계와 PostgreSQL · Supabase"의 ERD · 관계(1:1 · 1:N · N:M) · 키 · 정규화 항목에 맞춘 문서다.
-> `supabase/migrations/`의 SQL 46개를 직접 읽고 썼다(2026-12-11, 마지막 파일 `20261211120000_atomic_saves.sql`). 화면 쪽 타입의 기준은 `src/types/schema.ts`.
+> `supabase/migrations/`의 SQL 49개를 직접 읽고 썼다(2026-12-11, 마지막 파일 `20261211150000_payment_orders.sql`). 화면 쪽 타입의 기준은 `src/types/schema.ts`.
 > **이유**는 migration 주석과 `DECISIONS.md`에서 확인되는 것만 적었다. 확인이 안 되면 **이유 기록 없음**이라고 적었다(맨 아래에 모음).
 > **2026-12-11 추가(L-course-server)**: 공개 검토 기록 표 `subject_publish_reviews`(검토마다 한 줄 — 과목 칸이 아니라 표인 이유: 과목 줄은 열람자 모두에게 가서 검토자 id가 새고, 칸은 마지막 한 번만 남는다), 빈 이름 막는 CHECK 3개(`subjects.name` · `nodes.label` · `exams.name`), 함께 저장되는 것을 한 번에 넣는 DB 함수(`create_subject_with_exams` · `add_my_quizzes` · `review_publish`). 2절 그림에는 아직 `subject_publish_reviews`(→ `subjects.id` cascade, → `auth.users.id` set null)를 그려 넣지 않았다.
 
-## 1. 한눈에 — 표 29개를 네 묶음으로
+## 1. 한눈에 — 표 32개를 다섯 묶음으로
 
 | 묶음 | 표 | 한 줄 뜻 |
 |---|---|---|
@@ -13,6 +13,7 @@
 | **AI 반영** | `ai_apply_jobs` `magic_workbench` `prompt_requests` | 🪄 반영 기록 · 작업대 · 옛 요청 |
 | **내 기록** (사람마다) | `quiz_attempts` `quiz_user_state` `quiz_memos` `quiz_resume` `text_marks` `user_notes` `user_text_edits` `user_text_edit_versions` `subject_shelf` `quiz_reports` | 풀이 · 별표 · 연습장 · 이어서 · 펜 · 포스트잇 · 내 화면 글 · 담은 과목 · 신고 |
 | **계정** | `profiles` `access_requests` `access_grants` `access_invites` `subject_publish_reviews` | 프로필 · 역할, 옛 신청 · 권한 · 명단, 공개 검토 기록 |
+| **요금제 · 결제** (2026-12-11, 2-3절) | `subscriptions` `ai_usage` `payment_orders` | 이용권 · 하루 AI 횟수 · 결제 주문 |
 
 가장 큰 설계 원칙은 **"콘텐츠와 사용자 기록을 섞지 않는다"**(`src/types/schema.ts` 원칙 3)이다. 그래서 과목 글(`content_blocks`)과 내 펜 · 포스트잇 · 풀이는 표가 다르다. 이유: 과목을 다시 만들어도 내 기록이 남아야 하고, 기록은 본인만 봐야 한다.
 
@@ -144,6 +145,51 @@ erDiagram
 
 (`user_text_edit_versions`는 `user_text_edits`와 같은 외래 키를 갖는다. `text_marks` · `user_notes` · `user_text_edits`는 `subject_id → subjects`도 갖는다 — 3절 3NF.)
 
+### 2-3. 요금제 · 결제 (2026-12-11)
+
+migration 3개: `20261211130000_subscriptions.sql` · `20261211140000_ai_usage.sql` · `20261211150000_payment_orders.sql`. 설계 이유는 [`MONETIZATION.md`](MONETIZATION.md) · [`AI_FEATURE.md`](AI_FEATURE.md).
+
+```mermaid
+erDiagram
+  auth_users ||--o{ payment_orders : "user_id (주문마다 한 줄)"
+  auth_users ||--o{ subscriptions : "user_id (이용권마다 한 줄)"
+  payment_orders ||..o| subscriptions : "order_id (이 주문으로 켠 이용권, 외래 키 없음)"
+  auth_users ||--o{ ai_usage : "user_id (하루에 한 줄)"
+
+  payment_orders {
+    text order_id PK
+    uuid user_id FK
+    text plan
+    integer amount
+    text status
+    text payment_key UK
+    timestamptz paid_at
+  }
+  subscriptions {
+    uuid id PK
+    uuid user_id FK
+    text plan
+    timestamptz starts_at
+    timestamptz ends_at
+    text order_id UK
+  }
+  ai_usage {
+    uuid user_id PK
+    date day PK
+    integer count
+  }
+```
+
+| 정한 것 | 이유 |
+|---|---|
+| **"지금 내 요금제"를 저장하지 않는다.** 이용권 줄(`subscriptions`)에서 "지금 살아 있는 것 중 가장 높은 것"을 읽어 계산한다 | 원칙 "통계 · 상태는 저장하지 않고 계산한다"(`AGENTS.md`). `profiles`에 요금제 칸을 두면 이용권이 끝난 순간 그 칸을 내려 줄 작업이 따로 필요하고, 빠뜨리면 끝난 이용권이 계속 켜져 있다 |
+| 요금제의 값 · 한도는 표가 아니라 서버 상수(`server/src/config/plans.ts`) | 세 줄짜리 고정 값이고 코드(한도 검사)와 같이 바뀐다. 표로 두면 DB와 코드가 어긋날 수 있다 |
+| `payment_orders.amount` — 요금제에서 알 수 있는 값을 주문에 또 적는다(3NF로 보면 겹침) | **주문한 순간의 금액**이라서다. 나중에 요금제 값을 바꿔도 이미 만든 주문과 결제창에서 돌아온 금액을 대조할 수 있어야 한다 |
+| `subscriptions.order_id` unique · `payment_orders.payment_key` unique | 같은 주문 · 같은 결제로 이용권이 두 번 켜지지 않게 DB가 마지막으로 막는다(서버는 주문 줄을 잠그고 먼저 본다 — DB 함수 `grant_pass`) |
+| `subscriptions.order_id`에 외래 키가 없다(그림의 점선) | 이용권 표를 먼저 만들었고(요금제 단계), 주문 표는 그 뒤 migration에서 생겼다. 값은 DB 함수 `grant_pass`만 넣는다. **걸지 않을 이유가 따로 있는 것은 아니다** — 주문을 지우지 않으니 걸어도 된다(후속으로 할 수 있는 일) |
+| `ai_usage`는 (사람, 날짜)가 기본 키 — 물음마다 한 줄이 아니라 하루에 한 줄 | 필요한 것은 "오늘 몇 번"뿐이다. 질문 · 답의 글은 저장하지 않는다. 날짜는 한국 시간 기준(`take_ai_use`) |
+| 셋 다 브라우저 역할은 권한이 없고 서버(service_role)만 쓴다. 본인 줄 읽기 정책을 두 번째 겹으로 둔다 | 다른 사용자 기록 표와 같은 규칙([`SECURITY.md`](SECURITY.md)) |
+
 ## 3. 수업 개념별 실제 예
 
 | 개념 | WingWing의 예 | 정의한 곳 |
@@ -163,7 +209,7 @@ erDiagram
 | 지연 검사 외래 키 | 블록 ↔ 지금 버전은 서로를 가리켜서, 같은 트랜잭션 끝에 확인(`deferrable initially deferred`) | `init.sql:113-117` |
 | 트리거 | 단원(unit) 아래에는 목차를 못 붙임 · 내용은 단원에만, 내 화면 글을 고치면 버전이 쌓임 | `init.sql:258,271`, `20261202090000_text_edit_versions.sql` |
 | 트랜잭션 | 🪄 반영 `apply_plan`, 되돌리기, 만들기 승인 | `init.sql`, `20261208100000_reapply_keep_ids.sql`, `lab_accounts.sql` |
-| RLS | 표 29개 모두 켬. 브라우저 역할(anon · authenticated)은 표 · 함수 권한을 통째로 회수 — 정책은 두 번째 겹 | `20261112060000_browser_lockdown.sql` |
+| RLS | 표 32개 모두 켬. 브라우저 역할(anon · authenticated)은 표 · 함수 권한을 통째로 회수 — 정책은 두 번째 겹 | `20261112060000_browser_lockdown.sql` |
 
 ## 4. 정규화 점검 — 지킨 곳과 일부러 어긴 곳
 

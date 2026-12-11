@@ -12,6 +12,7 @@ import { removeFolder } from "../utils/storageFolder";
 import { subjectStorage, subjectUsage } from "../utils/storageQuota";
 import { isAjou } from "../middleware/auth.middleware";
 import { columns, intField, objectBody, oneOf, rawText, stringList, textField, uuid, uuidList } from "../utils/input";
+import { planOf } from "./billing.service";
 import { clearSubjectAccess, loadSubject, requireOwn, requireOwnRow, type SubjectAccess } from "./access.service";
 
 function first(rows: unknown, what: string): Row {
@@ -35,9 +36,8 @@ async function removeFiles(paths: string[]) {
 }
 
 // ── 과목
-/** 한 사람이 가질 수 있는 과목 수 (관리자는 없음) — 무료 저장 공간이 전체 1GB라 과목당 250MB로는 몇 과목이면 찬다.
- *  한 사람 1과목, 더 만드는 건 나중에 유료 구독으로 (사용자 2026-12-08) */
-export const MAX_SUBJECTS_PER_USER = 1;
+/** 한 사람이 가질 수 있는 과목 수는 요금제를 따른다 (관리자는 없음) — 무료 1 · 플러스 2 · 프로 8 (config/plans.ts).
+ *  "한 사람 1과목, 더 만드는 건 나중에 유료 구독으로"(사용자 2026-12-08)의 그 구독이다. 무료 저장 공간이 전체 1GB라 과목 수 = 비용이다 */
 /** 이름 칸: 공백 아닌 글자가 있어야 한다 — DB의 CHECK(…_not_blank)와 같은 규칙을 먼저 봐서 무엇이 틀렸는지 알려 준다 */
 function requireName(value: unknown, what: string) {
   if (typeof value !== "string" || !value.trim()) throw new HttpError(400, `${what}을 적어 주세요.`);
@@ -51,8 +51,10 @@ export async function createSubject(body: unknown, user: AppUser) {
   if (user.userType !== "admin") {
     const owned = await db.from("subjects").select("id", { count: "exact", head: true }).eq("owner_id", user.id);
     if (owned.error) throwDatabaseError(owned.error);
-    if ((owned.count ?? 0) >= MAX_SUBJECTS_PER_USER)
-      throw new HttpError(409, "과목은 한 사람에 하나까지 만들 수 있어요.");
+    // 이용권이 끝나 이미 한도보다 많이 갖고 있어도 지우지 않는다 — 새로 만드는 것만 막는다
+    const plan = await planOf(user.id);
+    if ((owned.count ?? 0) >= plan.subjects)
+      throw new HttpError(409, `${plan.name} 요금제는 과목을 ${plan.subjects}개까지 만들 수 있어요. 더 만들려면 요금제를 올려 주세요.`);
   }
   // 새 과목은 처음엔 나만 본다 — 공개는 신청 → 승인 (본문의 published는 받지 않는다)
   // 과목과 시험은 DB 함수 하나(= 트랜잭션 하나)로 넣는다: 시험에서 실패하면 과목도 남지 않는다.

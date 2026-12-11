@@ -14,6 +14,7 @@ import { SoundSettings } from '../sound/SoundSettings';
 import { OnOff, ThemePicker, type ThemeId } from '../../../ui';
 import { SOUND_ENABLED } from '../sound/prefs';
 import '../settings.css';
+import { navigate } from '../../../utils/hashRoute';
 
 /** ⚙️ 설정 버튼 — 누르면 설정 판이 뜬다 (PC는 왼쪽 줄 맨 아래, 폰은 ☰ 목차 판 맨 위 줄 오른쪽) */
 export function SettingsButton({ open, onToggle, className = 'magic-btn' }: { open: boolean; onToggle: () => void; className?: string }) {
@@ -93,6 +94,8 @@ export function SettingsPanel({ onTheme, petOn, onPetOn, voice, voicesHere, onVo
         </div>
         {onManage && <><hr /><button className="set-help" onClick={onManage}><strong>✎ 과목 관리</strong><small>🪄 · 공개 · 펜툴 · 신고 · 달력</small></button></>}
         {account && <><hr /><p className="set-label">계정</p>{account}</>}
+        <hr />
+        <button className="set-help" onClick={() => navigate('/plans')}><strong>요금제</strong><small>AI에게 물어보기 횟수 · 과목 수 · 자료 용량</small></button>
         <hr />
         <button className="set-help" onClick={onHelp}><span><strong>❔ 사용법 다시 보기</strong></span></button>
         {tip && <p className="set-label">{tip}</p>}

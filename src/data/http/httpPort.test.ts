@@ -123,3 +123,75 @@ describe('HTTP 데이터 포트', () => {
     expect(asset).toMatchObject({ subjectId: SUBJECT, key: 'fig1', storagePath: `${SUBJECT}/g1` });
   });
 });
+
+describe('요금제 · AI에게 물어보기', () => {
+  const QUIZ = '00000000-0000-4000-8000-0000000000bb';
+  /** 서버가 흘려 보내는 것처럼 조각을 나눠 보낸다 (이벤트 경계가 조각 중간에 걸려도 읽어야 한다) */
+  function streamFetch(status: number, chunks: string[], json?: unknown) {
+    const calls: { url: string; init?: RequestInit }[] = [];
+    setFetcher(vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+      calls.push({ url: String(url), init });
+      if (json !== undefined) return new Response(JSON.stringify(json), { status });
+      const enc = new TextEncoder();
+      const body = new ReadableStream<Uint8Array>({ start(c) { chunks.forEach((x) => c.enqueue(enc.encode(x))); c.close(); } });
+      return new Response(body, { status, headers: { 'Content-Type': 'text/event-stream' } });
+    }) as unknown as typeof fetch);
+    return calls;
+  }
+  const port = () => createHttpPort({ userId: async () => 'me', upload: async () => undefined });
+
+  it('요금제는 서버가 준 표 그대로 (화면에 숫자를 따로 두지 않는다)', async () => {
+    const billing = { plans: [{ id: 'free', name: '무료', price: 0, aiPerDay: 5, storageMb: 250, subjects: 1 }], passDays: 30, current: { plan: 'free', endsAt: null }, ai: { ready: true, usedToday: 2, limit: 5 }, pay: { ready: false } };
+    const calls = fakeFetch(() => ({ status: 200, body: { data: billing } }));
+    expect(await port().getBilling()).toEqual(billing);
+    expect(calls[0]).toMatchObject({ method: 'GET', url: `${BASE}/api/billing` });
+  });
+
+  it('결제: 주문은 요금제 이름만 보내고(금액은 서버가 정한다), 승인은 결제창에서 돌아온 값 그대로', async () => {
+    const calls = fakeFetch((c) => (c.url.endsWith('/orders')
+      ? { status: 201, body: { data: { orderId: 'ww_0123456789', orderName: 'WingWing 프로 30일 이용권', amount: 5900, customerKey: 'k'.repeat(43) } } }
+      : { status: 200, body: { data: { plan: 'pro', endsAt: '2027-01-10T00:00:00.000Z', already: false } } }));
+    const order = await port().startPayment('pro');
+    expect(order.amount).toBe(5900);
+    expect(calls[0]).toMatchObject({ method: 'POST', url: `${BASE}/api/billing/orders`, body: { plan: 'pro' } });
+    const back = { paymentKey: 'pk_1', orderId: order.orderId, amount: order.amount };
+    expect(await port().confirmPayment(back)).toEqual({ plan: 'pro', endsAt: '2027-01-10T00:00:00.000Z', already: false });
+    expect(calls[1]).toMatchObject({ method: 'POST', url: `${BASE}/api/billing/confirm`, body: back });
+  });
+
+  it('물어보기: 문제 id와 질문만 보내고, 흘러온 조각을 차례로 넘긴 뒤 남은 횟수를 돌려준다', async () => {
+    const calls = streamFetch(200, [
+      'event: delta\ndata: {"text":"정답은 "}\n\nevent: del',
+      'ta\ndata: {"text":"2번"}\n\n',
+      `event: done\ndata: {"remaining":3,"limit":5,"grounded":true,"sourceBlockIds":["b1"]}\n\n`,
+    ]);
+    const pieces: string[] = [];
+    const done = await port().askQuiz(QUIZ, '왜 2번인가요?', (t) => pieces.push(t));
+    expect(pieces).toEqual(['정답은 ', '2번']);
+    expect(done).toEqual({ remaining: 3, limit: 5, grounded: true, sourceBlockIds: ['b1'] });
+    expect(calls[0]?.url).toBe(`${BASE}/api/quizzes/${QUIZ}/ask`);
+    expect(calls[0]?.init?.method).toBe('POST');
+    // 정답 · 해설 · 근거 글은 서버가 DB에서 찾는다 — 화면이 보낸 것을 믿지 않게 질문만 간다
+    expect(JSON.parse(String(calls[0]?.init?.body))).toEqual({ question: '왜 2번인가요?' });
+  });
+
+  it('시작 전에 거절되면(횟수 초과 등) 서버의 안내를 그대로 던진다', async () => {
+    streamFetch(429, [], { success: false, message: '오늘 물어볼 수 있는 횟수(5번)를 다 썼어요.' });
+    const err = await port().askQuiz(QUIZ, '질문', () => undefined).catch((e: unknown) => e);
+    expect(err).toMatchObject({ status: 429, userMessage: '오늘 물어볼 수 있는 횟수(5번)를 다 썼어요.' });
+  });
+
+  it('흐르던 중의 오류(error 이벤트) · 끝 이벤트 없이 닫힌 연결은 실패다', async () => {
+    streamFetch(200, ['event: delta\ndata: {"text":"앞부분"}\n\n', 'event: error\ndata: {"message":"지금은 답을 받지 못했어요. 잠시 뒤 다시 물어봐 주세요."}\n\n']);
+    const pieces: string[] = [];
+    await expect(port().askQuiz(QUIZ, '질문', (t) => pieces.push(t))).rejects.toMatchObject({ userMessage: '지금은 답을 받지 못했어요. 잠시 뒤 다시 물어봐 주세요.' });
+    expect(pieces).toEqual(['앞부분']);
+    streamFetch(200, ['event: delta\ndata: {"text":"앞부분"}\n\n']);
+    await expect(port().askQuiz(QUIZ, '질문', () => undefined)).rejects.toBeInstanceOf(ApiError);
+  });
+
+  it('서버에 연결하지 못해도 같은 안내', async () => {
+    setFetcher(vi.fn(async () => { throw new TypeError('fetch failed'); }) as unknown as typeof fetch);
+    await expect(port().askQuiz(QUIZ, '질문', () => undefined)).rejects.toMatchObject({ status: 0, userMessage: '지금은 답을 받지 못했어요. 잠시 뒤 다시 물어봐 주세요.' });
+  });
+});

@@ -596,3 +596,125 @@ test("내 문제 + 단원 연결은 한 번에: 연결에서 실패하면 문제
   const row = (await db.query<{ choices: unknown[]; share: string; author_id: string }>(`select choices, share, author_id from public.quizzes where id = $1`, [q1])).rows[0];
   assert.deepEqual([row.choices.length, row.share, row.author_id], [2, "shared", U]);
 });
+
+test("이용권(subscriptions): 유료 요금제만 · 끝이 시작보다 뒤 · 주문 하나에 한 줄, 브라우저 역할은 표에 못 닿고 정책도 본인 줄만", async () => {
+  const B = "55555555-5555-5555-5555-555555555555";
+  await db.exec(`insert into auth.users (id, email, raw_user_meta_data) values ('${B}', 'b@ajou.ac.kr', '{"name":"구독"}') on conflict do nothing`);
+  await db.query(`insert into public.subscriptions (user_id, plan, ends_at, order_id) values ($1, 'pro', now() + interval '30 days', 'ww_order_1')`, [B]);
+  // 무료는 줄이 없다 — 'free'나 모르는 이름은 넣을 수 없다
+  await assert.rejects(db.query(`insert into public.subscriptions (user_id, plan, ends_at) values ($1, 'free', now() + interval '30 days')`, [B]), /check/);
+  await assert.rejects(db.query(`insert into public.subscriptions (user_id, plan, ends_at) values ($1, 'vip', now() + interval '30 days')`, [B]), /check/);
+  // 끝이 시작보다 앞일 수 없다
+  await assert.rejects(db.query(`insert into public.subscriptions (user_id, plan, starts_at, ends_at) values ($1, 'plus', now(), now() - interval '1 day')`, [B]), /check/);
+  // 같은 주문으로 이용권이 두 번 켜지지 않는다
+  await assert.rejects(db.query(`insert into public.subscriptions (user_id, plan, ends_at, order_id) values ($1, 'pro', now() + interval '30 days', 'ww_order_1')`, [B]), /unique|duplicate/);
+  // 끝난 이용권도 지우지 않고 남는다 (읽을 때 시각으로 가른다)
+  await db.query(`insert into public.subscriptions (user_id, plan, starts_at, ends_at) values ($1, 'plus', now() - interval '60 days', now() - interval '30 days')`, [B]);
+  const alive = await db.query<{ plan: string }>(`select plan from public.subscriptions where user_id = $1 and starts_at <= now() and ends_at > now()`, [B]);
+  assert.deepEqual(alive.rows.map((r) => r.plan), ["pro"]);
+  const rls = await db.query<{ relrowsecurity: boolean }>(`select relrowsecurity from pg_class where oid = 'public.subscriptions'::regclass`);
+  assert.equal(rls.rows[0]?.relrowsecurity, true);
+  // 쓰기 정책이 없다 — 브라우저가 스스로 이용권을 만들 길이 정책에도 없다
+  const policies = await db.query<{ cmd: string }>(`select cmd from pg_policies where schemaname = 'public' and tablename = 'subscriptions'`);
+  assert.deepEqual(policies.rows.map((r) => r.cmd), ["SELECT"]);
+  for (const role of ["anon", "authenticated"]) {
+    await db.exec(`set role ${role}`);
+    try {
+      await assert.rejects(db.query(`select * from public.subscriptions`), /permission denied/);
+      await assert.rejects(db.query(`insert into public.subscriptions (user_id, plan, ends_at) values ($1, 'pro', now() + interval '30 days')`, [B]), /permission denied/);
+    } finally {
+      await db.exec(`reset role`);
+    }
+  }
+});
+
+test("AI 하루 횟수(ai_usage): 한도까지만 세고, 동시에 와도 넘지 않고, 실패하면 돌려주고, 브라우저 역할은 못 닿는다", async () => {
+  const A = "66666666-6666-6666-6666-666666666666";
+  await db.exec(`insert into auth.users (id, email, raw_user_meta_data) values ('${A}', 'ai@ajou.ac.kr', '{"name":"질문"}') on conflict do nothing`);
+  const take = async (limit: number) => (await db.query<{ use_day: string; used: number; ok: boolean }>(`select * from public.take_ai_use($1, $2)`, [A, limit])).rows[0]!;
+  // 한도 5: 다섯 번은 되고 여섯 번째는 안 된다 (센 값도 그대로 5)
+  for (let i = 1; i <= 5; i += 1) assert.deepEqual([(await take(5)).ok, i], [true, i]);
+  const full = await take(5);
+  assert.deepEqual([full.ok, full.used], [false, 5]);
+  // 요금제가 올라 한도가 30이 되면 그날 이어서 센다
+  assert.deepEqual([(await take(30)).used, (await take(30)).ok], [6, true]);
+  // 동시에 10번: 한도 10까지 남은 3번만 통과한다 (7 → 10)
+  const burst = await Promise.all(Array.from({ length: 10 }, () => take(10)));
+  assert.equal(burst.filter((r) => r.ok).length, 3);
+  assert.equal((await db.query<{ count: number }>(`select count from public.ai_usage where user_id = $1`, [A])).rows[0]?.count, 10);
+  // 실패하면 한 번 돌려준다 — 그 날짜의 줄에서. 0 아래로는 안 내려간다
+  const day = (await db.query<{ day: string }>(`select day::text from public.ai_usage where user_id = $1`, [A])).rows[0]!.day;
+  await db.query(`select public.return_ai_use($1, $2::date)`, [A, day]);
+  assert.equal((await take(10)).used, 10);
+  for (let i = 0; i < 15; i += 1) await db.query(`select public.return_ai_use($1, $2::date)`, [A, day]);
+  assert.equal((await db.query<{ count: number }>(`select count from public.ai_usage where user_id = $1`, [A])).rows[0]?.count, 0);
+  // 한도가 0 이하면 한 번도 못 쓴다
+  assert.equal((await take(0)).ok, false);
+  // 하루의 경계는 한국 시간
+  const kst = (await db.query<{ d: string }>(`select ((now() at time zone 'Asia/Seoul')::date)::text as d`)).rows[0]!.d;
+  assert.equal(day, kst);
+  for (const role of ["anon", "authenticated"]) {
+    await db.exec(`set role ${role}`);
+    try {
+      await assert.rejects(db.query(`select * from public.ai_usage`), /permission denied/);
+      await assert.rejects(db.query(`select * from public.take_ai_use($1, 999)`, [A]), /permission denied/);
+      await assert.rejects(db.query(`select public.return_ai_use($1, current_date)`, [A]), /permission denied/);
+    } finally {
+      await db.exec(`reset role`);
+    }
+  }
+});
+
+test("결제 주문(payment_orders): 같은 주문으로 두 번 승인해도 이용권은 한 줄, 이어 사면 끝에서 이어지고, 취소되면 끝나고, 브라우저 역할은 못 닿는다", async () => {
+  const A = "77777777-7777-7777-7777-777777777777";
+  await db.exec(`insert into auth.users (id, email, raw_user_meta_data) values ('${A}', 'pay@ajou.ac.kr', '{"name":"결제"}') on conflict do nothing`);
+  const order = (id: string, plan: string, amount: number) => db.query(`insert into public.payment_orders (order_id, user_id, plan, amount) values ($1, $2, $3, $4)`, [id, A, plan, amount]);
+  const grant = async (id: string, key: string) => (await db.query<{ granted: boolean; pass_plan: string; pass_ends_at: string }>(`select * from public.grant_pass($1, $2, 30)`, [id, key])).rows[0]!;
+  const passes = async () => (await db.query<{ order_id: string; days: number; starts_in: number }>(
+    `select order_id, round(extract(epoch from ends_at - starts_at) / 86400)::int as days, round(extract(epoch from starts_at - now()) / 86400)::int as starts_in from public.subscriptions where user_id = $1 order by starts_at`, [A])).rows;
+
+  await order("ww_order_000001", "pro", 5900);
+  // 주문 번호 모양 · 요금제 · 금액은 표가 한 번 더 막는다
+  await assert.rejects(order("짧", "pro", 5900), /check/);
+  await assert.rejects(order("ww_order_bad_plan", "free", 5900), /check/);
+  await assert.rejects(order("ww_order_zero", "pro", 0), /check/);
+
+  // 동시에 다섯 번 승인해도 켜지는 것은 한 번 (주문 줄을 잠근다)
+  const burst = await Promise.all(Array.from({ length: 5 }, () => grant("ww_order_000001", "pk_1")));
+  assert.equal(burst.filter((r) => r.granted).length, 1);
+  assert.ok(burst.every((r) => r.pass_plan === "pro"));
+  assert.deepEqual(await passes(), [{ order_id: "ww_order_000001", days: 30, starts_in: 0 }]);
+  assert.equal((await db.query<{ status: string; payment_key: string }>(`select status, payment_key from public.payment_orders where order_id = 'ww_order_000001'`)).rows[0]?.status, "paid");
+
+  // 같은 요금제를 이어 사면 지금 것이 끝나는 날부터 30일 (남은 날을 버리지 않는다)
+  await order("ww_order_000002", "pro", 5900);
+  assert.equal((await grant("ww_order_000002", "pk_2")).granted, true);
+  assert.deepEqual(await passes(), [{ order_id: "ww_order_000001", days: 30, starts_in: 0 }, { order_id: "ww_order_000002", days: 30, starts_in: 30 }]);
+
+  // 한 결제 키는 한 주문에만 · 없는 주문 · 날 수 범위
+  await order("ww_order_000003", "plus", 4900);
+  await assert.rejects(grant("ww_order_000003", "pk_1"), /unique|duplicate/);
+  await assert.rejects(grant("ww_order_none", "pk_9"), /order not found/);
+  await assert.rejects(db.query(`select * from public.grant_pass('ww_order_000003', 'pk_3', 0)`), /days out of range/);
+
+  // 취소: 그 주문의 이용권만 지금 끝난다(줄은 남는다). 두 번 불러도 한 번만
+  assert.equal((await db.query<{ r: boolean }>(`select public.revoke_pass('ww_order_000001') as r`)).rows[0]?.r, true);
+  assert.equal((await db.query<{ r: boolean }>(`select public.revoke_pass('ww_order_000001') as r`)).rows[0]?.r, false);
+  const alive = (await db.query<{ order_id: string }>(`select order_id from public.subscriptions where user_id = $1 and ends_at > now() + interval '1 minute'`, [A])).rows;
+  assert.deepEqual(alive, [{ order_id: "ww_order_000002" }]);
+  assert.equal((await db.query<{ n: number }>(`select count(*)::int as n from public.subscriptions where user_id = $1`, [A])).rows[0]?.n, 2);
+  // 취소된 주문은 다시 켜지지 않는다
+  await assert.rejects(grant("ww_order_000001", "pk_1"), /not payable/);
+
+  for (const role of ["anon", "authenticated"]) {
+    await db.exec(`set role ${role}`);
+    try {
+      await assert.rejects(db.query(`select * from public.payment_orders`), /permission denied/);
+      await assert.rejects(db.query(`insert into public.payment_orders (order_id, user_id, plan, amount) values ('ww_order_hack', $1, 'pro', 1)`, [A]), /permission denied/);
+      await assert.rejects(db.query(`select * from public.grant_pass('ww_order_000003', 'pk_x', 30)`), /permission denied/);
+      await assert.rejects(db.query(`select public.revoke_pass('ww_order_000002')`), /permission denied/);
+    } finally {
+      await db.exec(`reset role`);
+    }
+  }
+});

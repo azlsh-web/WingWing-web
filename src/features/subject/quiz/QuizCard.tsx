@@ -7,6 +7,7 @@ import { Button, Markdown, Modal, useToast } from '../../../ui';
 import { MediaList } from '../images';
 import { submitOnShortcut } from '../submitShortcut';
 import { ReportIcon } from './SolveIcons';
+import { AskAi } from './AskAi';
 import { quizMarkKey } from '../notes/pen';
 import './QuizPanel.css';
 
@@ -71,6 +72,8 @@ export function QuizCard({ quiz, snap, urls, rows, result, showAll, asked, onLoo
     })}</ol>}
     {/* 전체 해설이 정답 선지 해설과 같으면 두 번 보이지 않게 */}
     {showAll && quiz.explanation && quiz.explanation.trim() !== (quiz.answerIndex == null ? undefined : quiz.choices[quiz.answerIndex]?.explanation?.trim()) && <div className="solve-overall"><span className={result ?? ''}>{result ? symbols[result] : ''}</span><div data-mark-block={quizMarkKey(quiz.id, 'e')}><Markdown markdown={quiz.explanation} resolveAsset={(k) => urls.get(k)} /></div><LookButton blockId={asked} onLook={onLook} /></div>}
+    {/* 답을 확인한 뒤에만: 해설을 읽고도 남는 궁금증을 그 자리에서 묻는다 (서버도 풀이 기록이 있어야 받는다) */}
+    {rows.length > 0 && <AskAi key={`ask-${quiz.id}-${round}`} quiz={quiz} onLook={onLook} />}
     {/* 풀기 전에도 계산을 적을 수 있게 모든 문제에 늘 있다. 다시 답하면(round) 새 종이 */}
     <Memo key={`memo-${quiz.id}-${round}`} quiz={quiz} snap={snap} solved={showAll} />
   </article>;
