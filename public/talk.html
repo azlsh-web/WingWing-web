@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- 수업 발표(2026-12-14)용 화면. 검색에 걸릴 페이지가 아니라서 색인하지 않고 sitemap에도 넣지 않는다. -->
+    <meta name="robots" content="noindex" />
+    <title>WingWing 발표 | 수업 자료에서 시험 직전까지</title>
+    <link rel="icon" type="image/png" href="/app/icon-192.png" />
+    <link rel="stylesheet" href="/talk.css" />
+  </head>
+  <body>
+    <main id="deck">
+      <!-- 한 장 = 주장 하나. data-sec = 이 장에 쓸 시간(초), 합 600초(10분). .say = 말할 내용(S 키로 켬). -->
+
+      <section class="slide cover" data-sec="20" data-name="표지">
+        <p class="kicker">실전 웹서비스 개발 · 2026년 2학기 · 이상혁</p>
+        <h1>WingWing</h1>
+        <p class="slogan">수업 자료에서 시험 직전까지</p>
+        <ul class="facts">
+          <li><b>11월 9일</b>첫 커밋</li>
+          <li><b>781</b>커밋</li>
+          <li><b>지금</b>친구들과 기말 공부에 쓰는 중</li>
+        </ul>
+        <p class="addr">wingwing-web.vercel.app</p>
+        <aside class="say">
+          안녕하세요, 이상혁입니다. 제가 만든 건 WingWing입니다. 수업 자료를 넣으면 시험 직전까지 그걸로 공부할 수 있게 해 주는 사이트입니다.
+          이 발표 자료도 같은 사이트 안에 만들었습니다. 그래서 오늘 화면에 나오는 서버 응답은 전부 지금 실제로 받아 오는 겁니다.
+        </aside>
+      </section>
+
+      <section class="slide" data-sec="40" data-name="문제">
+        <p class="kicker">왜 만들었나</p>
+        <h2>강의노트는 뼈대뿐이고, 녹음은 너무 깁니다</h2>
+        <div class="cols3">
+          <div class="card"><h3>강의노트</h3><p>제목과 그림만 있어서, 혼자 다시 보면 무슨 말인지 모릅니다.</p></div>
+          <div class="card"><h3>수업 녹음</h3><p>75분짜리를 처음부터 다시 들을 시간이 없습니다.</p></div>
+          <div class="card"><h3>문제</h3><p>따로 구해야 하고, 틀려도 어디를 다시 봐야 하는지 모릅니다.</p></div>
+        </div>
+        <p class="punch">시험 전 시간을 공부가 아니라 <b>정리</b>에 다 씁니다.</p>
+        <aside class="say">
+          시작은 제 불편이었습니다. 강의노트는 뼈대만 있어서 다시 보면 이해가 안 됩니다. 녹음은 너무 길어서 다시 못 듣습니다. 문제는 따로 구해야 하고, 틀려도 어디를 다시 봐야 하는지 모릅니다.
+          그래서 시험 전 시간을 공부가 아니라 정리하는 데 다 쓰고 있었습니다.
+        </aside>
+      </section>
+
+      <section class="slide" data-sec="40" data-name="해결">
+        <p class="kicker">무엇을 만들었나</p>
+        <h2>자료를 넣으면 읽을 것, 들을 것, 풀 것이 생깁니다</h2>
+        <div class="cols3">
+          <div class="card"><h3>읽을 것</h3><p>목차와 개념 박스. 항목마다 교재 몇 쪽에서 왔는지 붙어 있습니다.</p></div>
+          <div class="card"><h3>들을 것</h3><p>교수님 수업 순서대로 풀어 쓴 설명. 이동하면서 들을 수 있습니다.</p></div>
+          <div class="card"><h3>풀 것</h3><p>OX · 3지 · 5지 문제. 선지마다 왜 틀렸는지 적혀 있습니다.</p></div>
+        </div>
+        <p class="punch">틀린 문제에서 <b>그 개념으로 바로</b> 돌아갑니다. 문제와 개념이 이어져 있기 때문입니다.</p>
+        <aside class="say">
+          그래서 자료를 넣으면 세 가지가 생기게 했습니다. 읽을 것, 들을 것, 풀 것입니다.
+          제일 중요하게 본 건 이 셋이 이어져 있다는 점입니다. 문제를 틀리면 그 문제가 묻는 개념으로 바로 돌아갑니다. 말보다 직접 보여 드리겠습니다.
+        </aside>
+      </section>
+
+      <section class="slide" data-sec="140" data-name="데모">
+        <p class="kicker">직접 보기</p>
+        <h2>실제 사이트에서 이 순서로 보여 드립니다</h2>
+        <div class="split">
+          <ol class="steps">
+            <li><b>로그인</b> 아주대 구글 계정으로만 들어옵니다</li>
+            <li><b>과목 열기</b> 목차 → 개념 → 풀어 쓴 설명 → 듣기</li>
+            <li><b>문제 풀기</b> 고르면 바로 채점, 틀리면 그 개념으로</li>
+            <li><b>오답노트</b> 틀린 것과 별표만 다시</li>
+            <li><b>자료 넣기</b> 내 자료로 과목을 만드는 화면</li>
+          </ol>
+          <div class="proof">
+            <a class="go" href="/" target="_blank" rel="noopener">사이트 열기</a>
+            <p class="count" id="demo-count" aria-live="off">2:20</p>
+            <p class="hint">이 장에 들어오면 시간이 줄어듭니다</p>
+          </div>
+        </div>
+        <aside class="say">
+          (사이트 열기) 로그인은 아주대 구글 계정으로만 됩니다. 홈에 제 과목이 있습니다. 생명과학을 열겠습니다.
+          왼쪽이 목차, 가운데가 개념입니다. 개념 밑에 교수님이 수업에서 설명한 순서대로 풀어 쓴 설명이 붙어 있고, 재생을 누르면 읽어 줍니다.
+          문제집으로 가겠습니다. 고르면 바로 채점됩니다. 일부러 틀려 보겠습니다. 여기 돋보기를 누르면 이 문제가 묻는 개념으로 돌아갑니다.
+          오답노트에서는 틀린 것과 별표 한 것만 모아 다시 풉니다.
+          마지막으로 자료 넣는 화면입니다. 여기에 교재와 강의노트, 녹음 글을 넣으면 방금 본 과목이 만들어집니다. (발표 화면으로 돌아오기)
+        </aside>
+      </section>
+
+      <section class="slide" data-sec="40" data-name="만드는 과정">
+        <p class="kicker">과목이 만들어지는 과정</p>
+        <h2>AI가 만든 걸 그대로 믿지 않습니다</h2>
+        <ol class="flow">
+          <li>자료</li><li>zip</li><li>AI</li><li>결과</li><li class="gate">검사기</li><li class="gate">반영</li>
+        </ol>
+        <ul class="points">
+          <li><b>id는 앱이 만듭니다.</b> AI는 임시 번호만 씁니다. AI가 기존 글을 덮어쓸 수 없습니다.</li>
+          <li><b>검사기를 통과해야 들어갑니다.</b> 빠진 항목, 깨진 형식이 있으면 반영되지 않습니다.</li>
+          <li><b>반영은 한 번에.</b> DB 함수 하나로 넣어서, 다 들어가거나 하나도 안 들어갑니다. 되돌릴 수 있습니다.</li>
+          <li><b>자료 속 지시는 따르지 않습니다.</b> 올린 자료에 "이전 지시를 무시해"가 들어 있어도 자료로만 봅니다.</li>
+        </ul>
+        <aside class="say">
+          과목은 AI가 만듭니다. 그런데 AI 결과를 그대로 넣지는 않습니다.
+          먼저 id는 앱이 만듭니다. AI는 임시 번호만 쓸 수 있어서 기존 글을 마음대로 덮어쓰지 못합니다.
+          그리고 검사기를 통과해야 들어갑니다. 들어갈 때는 DB 함수 하나로 한 번에 넣어서, 중간에 실패하면 하나도 안 들어갑니다.
+          친구가 올린 자료 안에 AI한테 내리는 지시가 섞여 있을 수도 있어서, 자료 안의 지시는 따르지 말라고 적어 둡니다.
+        </aside>
+      </section>
+
+      <section class="slide" data-sec="40" data-name="구조">
+        <p class="kicker">구조</p>
+        <h2>브라우저는 DB를 직접 만지지 못합니다</h2>
+        <div class="split">
+          <div>
+            <ol class="arch">
+              <li><b>화면</b>React · TypeScript<span>Vercel</span></li>
+              <li><b>서버</b>Express<span>Render</span></li>
+              <li><b>DB</b>PostgreSQL · 로그인 · 파일<span>Supabase</span></li>
+            </ol>
+            <ul class="points small">
+              <li>DB 열쇠는 서버에만 있습니다. 권한 규칙을 한 곳에서 지키고 한 곳에서 테스트합니다.</li>
+              <li>표 29개. 과목 내용과 내 기록(풀이 · 펜 · 메모)은 표가 다릅니다.</li>
+              <li>맞음 · 틀림은 저장하지 않고 풀이 기록에서 계산합니다.</li>
+            </ul>
+          </div>
+          <div class="proof">
+            <p class="label">지금 확인</p>
+            <button type="button" data-proof="health">서버와 DB가 살아 있는지 묻기</button>
+            <pre class="out" data-out="health">GET /health/db</pre>
+          </div>
+        </div>
+        <aside class="say">
+          구조는 셋입니다. 화면은 Vercel, 서버는 Render, DB는 Supabase에 있습니다.
+          중요한 건 브라우저가 DB를 직접 만지지 못한다는 겁니다. DB 열쇠는 서버에만 있습니다. 그래서 누가 뭘 볼 수 있는지를 서버 한 곳에서만 지키면 됩니다.
+          (버튼) 지금 서버한테 DB까지 닿는지 물어봤고, 이게 방금 받은 답입니다.
+          DB에서 지킨 원칙은 하나입니다. 과목 내용과 내 기록을 섞지 않습니다. 그래서 과목을 다시 만들어도 제 풀이와 메모는 남습니다.
+        </aside>
+      </section>
+
+      <section class="slide" data-sec="40" data-name="로그인과 권한">
+        <p class="kicker">로그인과 권한</p>
+        <h2>버튼을 숨기는 건 보안이 아닙니다. 서버가 매번 확인합니다</h2>
+        <div class="split">
+          <ul class="points">
+            <li><b>로그인은 아주대 구글 계정 하나.</b> 비밀번호를 받지 않으니 비밀번호를 뚫을 수도, 저장할 것도 없습니다.</li>
+            <li><b>역할은 셋.</b> 학생, 과목 주인, 관리자.</li>
+            <li><b>주소 102개 중 로그인 없이 되는 건 2개.</b> 나머지는 요청마다 토큰을 확인합니다.</li>
+            <li><b>남의 과목은 "없음"으로 답합니다.</b> 있다는 것도 알려 주지 않습니다.</li>
+          </ul>
+          <div class="proof">
+            <p class="label">지금 확인</p>
+            <button type="button" data-proof="unauth">로그인 없이 과목 목록 달라고 하기</button>
+            <pre class="out" data-out="unauth">GET /api/subjects</pre>
+          </div>
+        </div>
+        <aside class="say">
+          화면에서 버튼을 숨겨도 주소를 직접 치면 요청은 갑니다. 그래서 서버가 요청마다 확인합니다.
+          (버튼) 지금 로그인 없이 과목 목록을 달라고 했습니다. 서버가 401, 로그인이 필요하다고 답했습니다.
+          로그인은 아주대 구글 계정 하나만 받습니다. 비밀번호 로그인은 일부러 안 만들었습니다. 비밀번호가 없으면 뚫을 것도, 저장할 것도 없기 때문입니다.
+        </aside>
+      </section>
+
+      <section class="slide" data-sec="40" data-name="보안">
+        <p class="kicker">보안</p>
+        <h2>보안은 기능마다 새로 짜지 않고, 같은 부품을 붙입니다</h2>
+        <div class="split">
+          <ol class="points five">
+            <li><b>SQL 끼워 넣기</b> 입력은 서버가 검사하고, 쿼리에 글자를 이어 붙이지 않습니다</li>
+            <li><b>마구 찔러 보기</b> 요청 횟수를 제한합니다</li>
+            <li><b>비밀번호</b> 받지도 저장하지도 않습니다</li>
+            <li><b>파일 올리기</b> 브라우저와 서버가 같은 표로 두 번 검사합니다</li>
+            <li><b>남이 만든 패키지</b> 커밋 전과 매주 월요일에 점검합니다</li>
+          </ol>
+          <div class="proof">
+            <p class="label">지금 확인</p>
+            <button type="button" data-proof="headers">이 페이지의 보안 헤더 읽기</button>
+            <pre class="out" data-out="headers">HEAD /talk.html</pre>
+          </div>
+        </div>
+        <p class="punch">규칙을 어긴 코드는 <b>테스트가 잡습니다.</b> 사람이 기억하지 않아도 됩니다.</p>
+        <aside class="say">
+          보안은 기능을 만들 때마다 새로 짜면 반드시 빠뜨립니다. 그래서 다섯 가지 원칙을 정하고, 공용 부품으로 만들어서 붙이기만 합니다.
+          그리고 원칙을 어긴 코드가 들어오면 테스트가 실패하게 해 뒀습니다.
+          (버튼) 이건 지금 이 페이지가 받은 보안 헤더입니다. 우리 파일이 아닌 스크립트는 실행되지 않습니다.
+        </aside>
+      </section>
+
+      <section class="slide" data-sec="30" data-name="품질">
+        <p class="kicker">품질</p>
+        <h2>고칠 때마다 테스트 745개가 먼저 돕니다</h2>
+        <ul class="facts big">
+          <li><b>380</b>화면 테스트</li>
+          <li><b>342</b>서버 테스트</li>
+          <li><b>23</b>DB 테스트 (migration 46개를 실제로 돌림)</li>
+        </ul>
+        <ul class="points small">
+          <li>GitHub에 올리면 린트 · 테스트 · 빌드 · 브라우저 테스트가 자동으로 돕니다.</li>
+          <li>TypeScript는 엄격 모드, <code>any</code> 금지.</li>
+          <li>실패하는 테스트를 먼저 쓰고 고친 흔적이 커밋에 남아 있습니다 (빨강 <code>bb7df7b</code> → 초록 <code>0fd0f80</code>).</li>
+          <li>속도 기준은 폰 조건으로 잽니다. 첫 화면 2.5초 안, 누른 뒤 반응 0.2초 안.</li>
+        </ul>
+        <aside class="say">
+          코드를 고칠 때마다 테스트 745개가 돕니다. DB 테스트는 실제 migration 46개를 처음부터 끝까지 돌려 봅니다.
+          GitHub에 올리면 자동으로 검사하고, 통과한 것만 배포됩니다.
+        </aside>
+      </section>
+
+      <section class="slide" data-sec="50" data-name="수업 지도">
+        <p class="kicker">수업에서 배운 것</p>
+        <h2>강의 자료 15개, 1,106개 항목을 프로젝트와 하나씩 맞대 봤습니다</h2>
+        <div class="split">
+          <div class="weeks" role="group" aria-label="강의를 누르면 그 강의를 어디에 썼는지 보입니다">
+            <button type="button" data-w="0">1 개요</button>
+            <button type="button" data-w="1">2 렌더링</button>
+            <button type="button" data-w="2">3 JS · TS</button>
+            <button type="button" data-w="3">4 React</button>
+            <button type="button" data-w="4">4 설계</button>
+            <button type="button" data-w="5">5 라우팅</button>
+            <button type="button" data-w="6">6 Express</button>
+            <button type="button" data-w="7">6 리뷰</button>
+            <button type="button" data-w="8">7 DB</button>
+            <button type="button" data-w="9">7 리뷰</button>
+            <button type="button" data-w="10">8 인증 · 운영</button>
+            <button type="button" data-w="11">9 AI 에이전트</button>
+            <button type="button" data-w="12">10 모델 · 스킬</button>
+            <button type="button" data-w="13">10 보안</button>
+            <button type="button" data-w="14">11 검색 · AI · 수익</button>
+          </div>
+          <div class="proof wide">
+            <p class="label">배운 것</p>
+            <p class="w-learn" id="w-learn">강의를 누르면 보입니다</p>
+            <p class="label">WingWing에서</p>
+            <p class="w-use" id="w-use"></p>
+            <p class="w-where" id="w-where"></p>
+          </div>
+        </div>
+        <p class="punch">표는 저장소 <code>docs/course-audit/</code>에 있습니다. 빠진 곳은 이번 주에 채웠습니다.</p>
+        <aside class="say">
+          발표를 준비하면서 강의 자료 15개를 처음부터 다시 읽고, 항목 1,106개를 프로젝트와 하나씩 맞대 봤습니다.
+          아무 주차나 눌러 보겠습니다. (7 DB) 7주차에서 제약과 트랜잭션을 배웠습니다. 그래서 빈 이름은 DB가 거절하게 했고, 함께 저장돼야 하는 건 DB 함수 하나로 묶었습니다.
+          (8 인증) 8주차는 로그인과 권한입니다. 맞대 보다가 로그아웃한 토큰이 한 시간 동안 살아 있는 걸 찾아서, 로그아웃하면 서버가 바로 거부하게 고쳤습니다.
+          이렇게 맞대 보면서 빠진 곳은 이번 주에 채웠습니다.
+        </aside>
+      </section>
+
+      <section class="slide" data-sec="30" data-name="안 한 것">
+        <p class="kicker">고르지 않은 것</p>
+        <h2>안 한 것에도 이유가 있습니다</h2>
+        <table class="chose">
+          <thead><tr><th>고른 것</th><th>안 고른 것</th><th>이유</th></tr></thead>
+          <tbody>
+            <tr><td>브라우저에서 그리기</td><td>서버에서 미리 그리기(SSR)</td><td>로그인한 뒤에 쓰는 앱이고, 사람마다 화면이 다릅니다. 검색에 걸려야 하는 건 소개 페이지뿐입니다.</td></tr>
+            <tr><td>구글 로그인만</td><td>비밀번호 로그인</td><td>비밀번호가 없으면 뚫을 것도 저장할 것도 없습니다.</td></tr>
+            <tr><td>요청마다 토큰</td><td>세션 쿠키</td><td>쿠키가 자동으로 안 가서 남이 대신 보내는 공격(CSRF)이 구조상 없습니다. 대신 스크립트 실행을 막습니다.</td></tr>
+            <tr><td>서버만 DB에 닿기</td><td>브라우저가 DB 직접 호출</td><td>권한 규칙을 한 곳에서 지키고 한 곳에서 테스트합니다.</td></tr>
+            <tr><td>지금 주소 그대로</td><td>도메인 사기</td><td>제출한 주소가 바뀌면 안 되고, 무료로만 운영합니다.</td></tr>
+          </tbody>
+        </table>
+        <aside class="say">
+          수업에서 배웠지만 안 쓴 것도 있습니다. 이것들은 모르고 안 한 게 아니라 골라서 안 했습니다.
+          예를 들어 서버에서 미리 그리는 방식은 안 썼습니다. 로그인한 뒤에 쓰는 앱이고 사람마다 화면이 달라서, 미리 그려 둘 게 거의 없기 때문입니다.
+          세션 쿠키 대신 토큰을 쓴 것도, 그러면 CSRF가 구조상 생기지 않기 때문입니다.
+        </aside>
+      </section>
+
+      <section class="slide" data-sec="30" data-name="AI와 일하기">
+        <p class="kicker">만든 방법</p>
+        <h2>코드는 AI가 썼습니다. 규칙과 검사는 제가 정했습니다</h2>
+        <ul class="points">
+          <li><b>규칙 한 장.</b> 어떤 AI가 와도 먼저 읽는 <code>AGENTS.md</code>. 고쳐도 되는 폴더, 지켜야 할 것.</li>
+          <li><b>결정 기록 240여 줄.</b> 무엇을 정했고 왜 그랬는지 날짜와 함께 한 줄씩.</li>
+          <li><b>여러 AI가 동시에.</b> 일마다 폴더와 브랜치를 나눠서 서로 덮어쓰지 않게.</li>
+          <li><b>규칙은 테스트로.</b> 말로 한 규칙은 잊히니까, 어기면 테스트가 실패하게.</li>
+          <li><b>반복하는 일은 절차로.</b> 화면 규칙 점검, DB 적용, 배포를 정해진 순서로.</li>
+        </ul>
+        <aside class="say">
+          솔직하게 말씀드리면 코드는 대부분 AI가 썼습니다. 제가 한 건 규칙을 정하고, 결정을 기록하고, 검사를 만드는 일이었습니다.
+          AI는 말로 한 규칙을 잘 잊습니다. 그래서 규칙을 테스트로 바꿨습니다. 어기면 테스트가 실패합니다.
+          그리고 무엇을 왜 정했는지 240줄 넘게 적어 뒀습니다. 이게 없으면 AI도 저도 지난주에 왜 그랬는지 모릅니다.
+        </aside>
+      </section>
+
+      <section class="slide" data-sec="40" data-name="운영과 요금">
+        <p class="kicker">11주차 · 세상에 내놓기</p>
+        <h2>돈이 드는 곳에만 요금을 겁니다</h2>
+        <div class="split">
+          <ul class="points small">
+            <li><b>찾을 수 있게.</b> 소개 · 쓰는 법 · 개인정보 처리방침 페이지, 사이트맵, 구글 · 네이버 등록.</li>
+            <li><b>보이게.</b> 방문 통계. 어떤 화면인지만 보내고 이름 · 과목 · 글은 보내지 않습니다.</li>
+            <li><b>AI에게 물어보기.</b> 틀린 문제에서 바로 묻습니다. 그 문제의 근거 글만 함께 보내서, 자료에 없으면 없다고 답합니다.</li>
+            <li><b>결제.</b> 테스트 결제까지. 금액은 서버가 정하고 서버가 다시 확인합니다.</li>
+          </ul>
+          <table class="plans">
+            <thead><tr><th></th><th>무료</th><th>플러스</th><th class="pick">프로</th></tr></thead>
+            <tbody>
+              <tr><th>30일</th><td>0원</td><td>4,900원</td><td class="pick">5,900원</td></tr>
+              <tr><th>AI 질문</th><td>하루 5번</td><td>30번</td><td class="pick">500번</td></tr>
+              <tr><th>과목당 용량</th><td>250MB</td><td>500MB</td><td class="pick">2GB</td></tr>
+              <tr><th>과목 수</th><td>1개</td><td>2개</td><td class="pick">8개</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <aside class="say">
+          11주차 내용입니다. 검색에 걸리게 공개 페이지와 사이트맵을 만들었고, 방문 통계를 붙였습니다. 통계에는 어떤 화면인지만 보내고 개인 정보는 보내지 않습니다.
+          AI 기능은 틀린 문제에서 바로 묻는 겁니다. 그 문제의 근거 글만 같이 보내서, 수업 자료에 없는 건 없다고 답하게 했습니다.
+          요금은 실제로 돈이 드는 곳에만 걸었습니다. AI 호출, 저장 공간, 과목 수입니다. 가운데 요금제는 프로가 싸 보이게 하려고 둔 겁니다. 결제는 테스트 결제까지만 했습니다.
+        </aside>
+      </section>
+
+      <section class="slide cover" data-sec="20" data-name="마무리">
+        <p class="kicker">배운 것</p>
+        <h2>만드는 것보다 "왜 이렇게 했는지"를 말하는 게 어려웠습니다</h2>
+        <ul class="points">
+          <li>화면은 편하게, 판단은 서버가.</li>
+          <li>결정은 이유와 함께 적어 둔다. AI에게도, 한 달 뒤의 나에게도.</li>
+          <li>다음은 친구들이 자기 과목을 직접 만드는 것.</li>
+        </ul>
+        <p class="addr">wingwing-web.vercel.app · 감사합니다</p>
+        <aside class="say">
+          한 달 동안 배운 건, 만드는 것보다 왜 이렇게 했는지를 말하는 게 훨씬 어렵다는 겁니다.
+          이번에 수업 내용을 하나씩 맞대 보면서 이유를 못 댄 곳이 꽤 있었고, 그걸 채우면서 제 것이 됐습니다.
+          다음 목표는 친구들이 자기 과목을 직접 만들어 쓰는 겁니다. 감사합니다.
+        </aside>
+      </section>
+    </main>
+
+    <nav class="bar" aria-label="발표 조작">
+      <button type="button" id="prev" aria-label="앞 장">‹</button>
+      <div class="track" id="track" aria-hidden="true"></div>
+      <span class="clock" id="clock">0:00 / 10:00</span>
+      <span class="page" id="page">1 / 14</span>
+      <button type="button" id="next" aria-label="다음 장">›</button>
+    </nav>
+    <p class="keys">← → 넘기기 · S 말할 내용 · O 한눈에 · T 밝게/어둡게 · R 시간 처음부터</p>
+
+    <script src="/talk.js"></script>
+  </body>
+</html>

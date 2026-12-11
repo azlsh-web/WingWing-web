@@ -1,0 +1,159 @@
+/* 발표 화면(talk.html) 전용. 앱 번들 밖의 정적 페이지라 tokens.css를 못 불러와 같은 값을 옮겨 적는다(pages.css와 같은 이유).
+   교실 빔프로젝터는 밝은 바탕이 잘 보여서 기본은 밝게, T 키로 어둡게 바꾼다. */
+:root {
+  --bg: #ffffff;
+  --surface: #f4f4f2;
+  --text: #171717;
+  --muted: #5c5c5c;
+  --line: #dedede;
+  --accent: #2563eb;
+  --ok: #15803d;
+  --bad: #b91c1c;
+  --late: #b45309;
+  --font: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+  --mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  --bg: #101010;
+  --surface: #1b1b1b;
+  --text: #ededed;
+  --muted: #a3a3a3;
+  --line: #333333;
+  --accent: #60a5fa;
+  --ok: #4ade80;
+  --bad: #f87171;
+  --late: #fbbf24;
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--text); font-family: var(--font); line-height: 1.5; word-break: keep-all; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+code { font-family: var(--mono); font-size: 0.9em; background: var(--surface); padding: 0.1em 0.35em; border-radius: 4px; }
+
+/* 한 장 = 화면 하나. 스크립트가 꺼져 있으면 아래로 죽 이어져 그대로 읽힌다 */
+.slide { min-height: 100vh; padding: 6vh 7vw 14vh; display: flex; flex-direction: column; justify-content: center; gap: 2.4vh; }
+.js .slide { display: none; }
+.js .slide.on { display: flex; }
+
+.kicker { margin: 0; color: var(--muted); font-size: clamp(14px, 1.5vw, 22px); }
+h1 { margin: 0; font-size: clamp(56px, 10vw, 150px); line-height: 1.05; letter-spacing: -0.02em; }
+h2 { margin: 0; font-size: clamp(28px, 4vw, 60px); line-height: 1.25; letter-spacing: -0.01em; max-width: 22em; }
+h3 { margin: 0 0 0.3em; font-size: clamp(18px, 1.9vw, 28px); }
+p { margin: 0; }
+.slogan { font-size: clamp(24px, 3.4vw, 50px); color: var(--muted); }
+.addr { color: var(--muted); font-family: var(--mono); font-size: clamp(14px, 1.5vw, 22px); }
+.punch { font-size: clamp(18px, 2.1vw, 32px); }
+.punch b { color: var(--accent); }
+
+.cols3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.6vw; }
+.card { background: var(--surface); border-radius: 14px; padding: 2.2vh 1.6vw; font-size: clamp(15px, 1.6vw, 24px); }
+.card p { color: var(--muted); }
+
+.facts { list-style: none; margin: 0; padding: 0; display: flex; gap: 3vw; flex-wrap: wrap; color: var(--muted); font-size: clamp(14px, 1.5vw, 22px); }
+.facts b { display: block; color: var(--text); font-size: clamp(22px, 2.8vw, 44px); }
+.facts.big b { font-size: clamp(44px, 7vw, 110px); line-height: 1.1; }
+
+.split { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 3vw; align-items: start; }
+
+.points { margin: 0; padding: 0; list-style: none; display: grid; gap: 1.4vh; font-size: clamp(16px, 1.75vw, 27px); color: var(--muted); }
+.points b { color: var(--text); margin-right: 0.3em; }
+.points.small { font-size: clamp(14px, 1.45vw, 22px); }
+.points.five { counter-reset: n; }
+.points.five li { counter-increment: n; padding-left: 1.6em; position: relative; }
+.points.five li::before { content: counter(n); position: absolute; left: 0; color: var(--accent); font-weight: 700; }
+
+.steps { margin: 0; padding: 0; list-style: none; counter-reset: s; display: grid; gap: 1.6vh; font-size: clamp(16px, 1.8vw, 28px); color: var(--muted); }
+.steps li { counter-increment: s; padding-left: 2em; position: relative; }
+.steps li::before { content: counter(s); position: absolute; left: 0; top: 0.05em; width: 1.4em; height: 1.4em; border-radius: 50%; background: var(--surface); color: var(--text); font-weight: 700; font-size: 0.85em; display: grid; place-items: center; }
+.steps b { color: var(--text); margin-right: 0.4em; }
+
+.flow { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 0.6vw; font-size: clamp(15px, 1.7vw, 26px); }
+.flow li { background: var(--surface); border-radius: 10px; padding: 0.5em 0.9em; }
+.flow li + li::before { content: '→'; color: var(--muted); margin-right: 0.9em; margin-left: -0.5em; }
+.flow .gate { background: var(--accent); color: var(--bg); font-weight: 700; }
+.flow .gate::before { color: var(--bg) !important; }
+
+.arch { margin: 0 0 2.4vh; padding: 0; list-style: none; display: flex; align-items: stretch; gap: 0.6vw; font-size: clamp(13px, 1.3vw, 20px); color: var(--muted); }
+.arch li { flex: 1; background: var(--surface); border-radius: 12px; padding: 1.4vh 1vw; position: relative; }
+.arch li + li { margin-left: 1.6vw; }
+.arch li + li::before { content: '→'; position: absolute; left: -1.7vw; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 1.4em; }
+.arch b { display: block; color: var(--text); font-size: 1.4em; }
+.arch span { display: block; font-family: var(--mono); font-size: 0.85em; margin-top: 0.3em; }
+
+/* 지금 확인 칸: 버튼을 누르면 진짜 서버가 답한 것을 그대로 보여 준다 */
+.proof { background: var(--surface); border-radius: 14px; padding: 2.2vh 1.6vw; display: grid; gap: 1.2vh; align-content: start; }
+.proof .label { color: var(--muted); font-size: clamp(12px, 1.1vw, 17px); }
+.proof button, .go { background: var(--text); color: var(--bg); border-radius: 10px; padding: 0.7em 1em; font-size: clamp(15px, 1.5vw, 23px); font-weight: 700; text-align: center; text-decoration: none; display: block; }
+.proof button:hover, .go:hover { opacity: 0.88; }
+.out { margin: 0; font-family: var(--mono); font-size: clamp(12px, 1.15vw, 18px); line-height: 1.6; white-space: pre-wrap; word-break: break-all; min-height: 6.5em; color: var(--muted); }
+.out.ok { color: var(--ok); }
+.out.bad { color: var(--bad); }
+.out.wait { opacity: 0.6; }
+.count { font-family: var(--mono); font-size: clamp(40px, 6vw, 96px); text-align: center; line-height: 1.1; }
+.count.late { color: var(--late); }
+.hint { color: var(--muted); font-size: clamp(12px, 1.1vw, 17px); text-align: center; }
+
+.weeks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.7vw; }
+.weeks button { background: var(--surface); border-radius: 10px; padding: 0.7em 0.5em; font-size: clamp(13px, 1.35vw, 21px); text-align: left; }
+.weeks button:hover { background: var(--line); }
+.weeks button[aria-pressed='true'] { background: var(--accent); color: var(--bg); font-weight: 700; }
+.proof.wide { min-height: 30vh; }
+.w-learn { font-size: clamp(15px, 1.5vw, 23px); color: var(--muted); }
+.w-use { font-size: clamp(16px, 1.7vw, 26px); }
+.w-where { font-family: var(--mono); font-size: clamp(12px, 1.05vw, 16px); color: var(--muted); word-break: break-all; }
+
+table { border-collapse: collapse; width: 100%; font-size: clamp(13px, 1.35vw, 21px); }
+th, td { text-align: left; padding: 0.55em 0.7em; border-bottom: 1px solid var(--line); vertical-align: top; }
+thead th { color: var(--muted); font-weight: 400; }
+.chose td:first-child { font-weight: 700; white-space: nowrap; }
+.chose td:nth-child(2) { color: var(--muted); text-decoration: line-through; white-space: nowrap; }
+.chose td:last-child { color: var(--muted); }
+.plans th[scope], .plans tbody th { color: var(--muted); font-weight: 400; white-space: nowrap; }
+.plans .pick { background: var(--surface); font-weight: 700; }
+.plans thead .pick { color: var(--accent); }
+
+/* 말할 내용: 평소엔 숨기고 S로 켠다. 연습할 때는 ?script 로 전부 펼쳐 본다 */
+.say { display: none; margin-top: 1vh; padding: 1.6vh 1.4vw; border-left: 4px solid var(--accent); background: var(--surface); color: var(--text); font-size: clamp(14px, 1.35vw, 20px); line-height: 1.7; }
+.show-say .say { display: block; }
+
+.bar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 1vw; padding: 1.2vh 2vw; background: var(--bg); }
+.bar button { width: 2.2em; height: 2.2em; border-radius: 50%; font-size: clamp(16px, 1.6vw, 24px); color: var(--muted); }
+.bar button:hover { background: var(--surface); color: var(--text); }
+.track { flex: 1; display: flex; gap: 3px; height: 8px; }
+.track i { display: block; height: 100%; border-radius: 4px; background: var(--line); position: relative; overflow: hidden; }
+.track i.done { background: var(--muted); }
+.track i.now { background: var(--line); }
+.track i.now::after { content: ''; position: absolute; inset: 0; width: var(--fill, 0%); background: var(--accent); }
+.track i.now.late::after { background: var(--late); }
+.clock, .page { font-family: var(--mono); font-size: clamp(12px, 1.1vw, 17px); color: var(--muted); white-space: nowrap; }
+.clock.late { color: var(--late); }
+.keys { position: fixed; right: 2vw; bottom: 5.5vh; margin: 0; color: var(--muted); font-size: 12px; opacity: 0; transition: opacity 0.2s; pointer-events: none; }
+body:hover .keys { opacity: 0.7; }
+
+/* 한눈에 보기(O): 모든 장을 작게 깔고 누르면 그 장으로 */
+.grid #deck { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; padding: 24px 24px 90px; }
+.grid .slide { display: flex; min-height: 0; aspect-ratio: 16 / 9; padding: 16px; gap: 6px; background: var(--surface); border-radius: 12px; cursor: pointer; overflow: hidden; justify-content: flex-start; }
+.grid .slide.on { outline: 3px solid var(--accent); }
+.grid .slide > :not(.kicker):not(h1):not(h2) { display: none; }
+.grid .slide h1, .grid .slide h2 { font-size: 18px; }
+.grid .slide .kicker { font-size: 12px; }
+
+/* 연습 · 인쇄용(?script): 모든 장과 말할 내용을 아래로 펼친다 */
+.script .slide { display: flex; min-height: 0; padding: 28px 6vw; border-bottom: 1px solid var(--line); }
+.script .say { display: block; }
+.script .bar, .script .keys { display: none; }
+.script .slide::before { content: attr(data-name) ' · ' attr(data-sec) '초'; color: var(--accent); font-family: var(--mono); font-size: 13px; }
+
+@media (max-width: 800px) {
+  .split, .cols3 { grid-template-columns: minmax(0, 1fr); }
+  .slide { padding: 5vh 6vw 16vh; justify-content: flex-start; }
+  .arch { flex-direction: column; }
+  .arch li + li { margin-left: 0; margin-top: 1.4em; }
+  .arch li + li::before { content: '↓'; left: 50%; top: -1.3em; transform: none; }
+  .chose td:first-child, .chose td:nth-child(2) { white-space: normal; }
+}
+@media print { .bar, .keys { display: none; } }
