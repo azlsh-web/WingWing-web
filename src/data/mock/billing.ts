@@ -53,7 +53,7 @@ export function fakeAnswer(quiz: Quiz, sources: string[]): string {
   if (right) lines.push(`정답은 **${quiz.answerIndex! + 1}번**(${right.text})이에요.${right.explanation ? ` ${right.explanation}` : ''}`, '');
   if (quiz.explanation?.trim()) lines.push(quiz.explanation.trim(), '');
   const first = sources[0]?.trim().split('\n').find((l) => l.trim());
-  if (first) lines.push(`수업 자료에는 이렇게 적혀 있어요: ${first.replace(/^[#\-*\s]+/, '').slice(0, 160)}`);
+  if (first) lines.push(`수업 자료에는 이렇게 적혀 있어요: ${first.replace(/^[#\-*\s]+/, '').replace(/\*\*|==/g, '').slice(0, 160)}`);
   return lines.join('\n').trim();
 }
 

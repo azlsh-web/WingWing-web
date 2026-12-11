@@ -608,6 +608,8 @@
   .subject-grid.dual > .col-2 { padding: var(--space-6) var(--space-6) var(--space-8); }
   .subject-grid.dual > main.col-2 { padding-inline: var(--note-side); }
   .subject-grid.dual > main .read { max-width: none; }
+  /* 반반 칸은 좁아서 듣기 · 셀로판지를 옆으로 두면 글 끝을 가린다 — 세로로 쌓아 옆 여백(48px) 안에 넣는다 */
+  .subject-grid.dual > .float-corner.for-concept { right: 0; flex-direction: column; flex-wrap: nowrap; }
 }
 @media (max-width: 760px) {
   /* 폰은 위아래: 위 개념, 아래 문제집. 칸 폭은 그대로라 포스트잇도 제자리 */
