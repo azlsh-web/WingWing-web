@@ -33,12 +33,19 @@
 
 /* 미리 승인 명단 */
 
-/* 로그인 첫 화면: 펫쌤 셋 · 슬로건 · 버튼 · 안내 한 줄 */
-.auth-login { justify-items: center; text-align: center; }
-.auth-login > * { width: 100%; }
-.auth-pets { display: flex; justify-content: center; gap: var(--space-3); }
-.auth-login .auth-brand { justify-content: center; gap: var(--space-2); color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 700; }
-.auth-foot { font-size: var(--text-sm); line-height: 1.6; }
+/* 로그인 첫 화면 (2026-12-11): 카드 없이 가운데 한 덩어리 — 로고 · 슬로건 · 펫쌤 셋 · 버튼 · 링크 */
+.auth-login { width: 100%; max-width: 400px; display: grid; justify-items: center; gap: var(--space-3); text-align: center; }
+.auth-login p { margin: 0; }
+.auth-login .auth-brand { gap: var(--space-2); margin-bottom: var(--space-2); color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 700; }
+.auth-login .auth-title { font-size: clamp(24px, 7vw, 30px); line-height: 1.25; letter-spacing: -0.02em; word-break: keep-all; }
+.auth-lead { word-break: keep-all; }
+/* 펫쌤 셋은 버튼과 떨어뜨려 둔다 (사용자: 버튼에 너무 붙어 있다) */
+.auth-pets { display: flex; justify-content: center; gap: var(--space-4); margin-top: var(--space-5); margin-bottom: var(--space-3); }
+.auth-pets img { display: block; }
+.auth-enter { position: relative; width: 100%; max-width: 340px; display: grid; gap: var(--space-3); }
+.auth-login .auth-wide { min-height: 48px; border-radius: var(--radius-pill); }
+.auth-gmark { flex: none; }
+.auth-foot { margin-top: var(--space-2); font-size: var(--text-sm); line-height: 1.6; }
 .auth-foot a { color: inherit; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
 
 /* 로그인: 아주대 계정 안내 */
