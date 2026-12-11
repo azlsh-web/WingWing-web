@@ -48,6 +48,20 @@
 .auth-foot { margin-top: var(--space-2); font-size: var(--text-sm); line-height: 1.6; }
 .auth-foot a { color: inherit; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
 
+/* 로그인 전 둘러보기 (2026-12-11): 홈 학기 줄 아래 안내 한 줄 + 로그인 문, 실제 과목으로 갈 때 뜨는 팝업 */
+.guest-notice { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin: var(--space-4) 0 0; padding: var(--space-2) var(--space-4); border-radius: var(--radius); background: var(--color-accent-soft); color: var(--color-text); font-size: var(--text-sm); line-height: 1.5; }
+/* PC: 아래 카드(.ht)와 왼쪽 · 오른쪽 끝을 맞춘다 (과목 줄 ‹ › 화살표 자리만큼 들여 있다) */
+@media (min-width: 761px) { .guest-notice { box-sizing: border-box; max-width: 1080px; margin-inline: calc(32px + var(--space-2) + var(--space-1)); } }
+.guest-notice span { flex: 1 1 220px; min-width: 0; word-break: keep-all; }
+.guest-login { flex: none; display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--space-8); padding: 0 var(--space-3); border: 0; border-radius: var(--radius-pill); background: var(--color-accent); color: var(--color-accent-contrast); font: inherit; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.guest-login:hover { background: var(--color-accent-hover); }
+/* 글 한 줄 + 버튼 하나라 좁게 (공용 판 너비 720px에서는 버튼이 길게 늘어난다) */
+.ui-modal:has(.guest-ask) { max-width: min(26rem, 94vw); }
+.guest-ask { display: grid; gap: var(--space-4); }
+.guest-ask p { margin: 0; line-height: 1.6; word-break: keep-all; }
+/* 로그인 화면의 '로그인 없이 둘러보기' — 구글 버튼보다 조용하게 */
+.auth-look { justify-self: center; }
+
 /* 로그인: 아주대 계정 안내 */
 .auth-notice { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--color-accent-soft); color: var(--color-text); line-height: 1.5; }
 

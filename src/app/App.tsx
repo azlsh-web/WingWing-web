@@ -6,12 +6,14 @@
  * - #/?subject=<과목>&node=<노드> → 과목 화면을 그 노드로 (🪄 반영 뒤 바로 가기)
  * - #/make?subject=<과목> → 🪄 마술봉 v2 (과목 주인만 — 서버가 주인을 확인한다)
  * - #/plans → 요금제 화면 · /pay/success · /pay/fail → 결제창에서 돌아온 화면 (토스가 돌려보내는 주소라 해시가 아니라 경로다 — /auth/callback과 같다)
- * - 나머지 → ProtectedRoute(로그인) → 아주대 계정(또는 관리자)이면 홈 · 과목, 아니면 다시 로그인 안내
+ * - 나머지 → 로그인했으면 아주대 계정(또는 관리자)일 때 홈 · 과목, 아니면 다시 로그인 안내.
+ *   로그인 안 했으면 로그인 화면으로 보내지 않고 샘플 과목이 든 홈(GuestRoutes) — 실제 과목으로 가려 할 때만 로그인을 받는다 (2026-12-11)
  * mock 모드(VITE_DATA_SOURCE=mock, 보드 ?db=memory)는 로그인 없이 바로 과목 화면.
  */
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import AdminRoute from '../components/AdminRoute';
 import AuthCallbackHandler from '../components/AuthCallbackHandler';
+import { GuestAccount, GuestNotice, LoginAsk } from '../components/GuestLogin';
 import { AccountItems, type AdminControls } from '../components/AccountMenu';
 import NicknameDialog from '../components/NicknameDialog';
 import WhatsNew from '../components/WhatsNew';
@@ -21,6 +23,8 @@ import { storedObject } from '../core';
 import { navigate, PageTitle, parseHash, useHashRoute } from '../utils/hashRoute';
 import { DataProvider, dataSource, useData, useSubjectSnapshot } from '../data/DataProvider';
 import { viewAsPort } from '../data/http/viewAs';
+import { createMockPort, memoryStore } from '../data/mock/mockPort';
+import { SEED_SUBJECT_ID } from '../data/mock/seed';
 import { HomeScreen, SubjectManage } from '../features/home';
 import { SubjectSkeleton } from '../features/subject/SubjectSkeleton';
 import AccessRequestPage from '../pages/AccessRequestPage';
@@ -44,12 +48,19 @@ import { isThemeId, Loading, preloadMarkdown, setTheme, useToast } from '../ui';
 const Lazy = ({ children }: { children: ReactNode }) => <Suspense fallback={<Loading what="화면" />}>{children}</Suspense>;
 import type { Id } from '../types/schema';
 import type { SubjectTarget, ViewPrefs } from './contracts';
+import { entryFor } from './entry';
 
 type Route = { screen: 'home' } | { screen: 'subject'; target: SubjectTarget; visit: number };
 
 /** 과목 화면이 남긴 브라우저 기록이면 그 목표 */
 const subjectState = (s: unknown): SubjectTarget | null =>
   typeof s === 'object' && s !== null && (s as { ww?: unknown }).ww === 'subject' ? (s as { target: SubjectTarget }).target : null;
+
+/** 둘러보기(sampleOnly)에는 샘플 과목밖에 없다 — 주소나 브라우저 기록에 실제 과목이 남아 있어도 열지 않는다(빈 화면이 된다) */
+const canOpen = (t: SubjectTarget | null, sampleOnly: boolean): t is SubjectTarget => !!t && (!sampleOnly || t.subjectId === SEED_SUBJECT_ID);
+
+/** 로그인 전 둘러보기에서 누르면 로그인 팝업을 띄우는 주소 (내 계정이 있어야 하는 화면) */
+const NEEDS_LOGIN = new Set(['/plans', '/make', '/make-request']);
 
 const noLogin = () => dataSource() === 'mock' || new URLSearchParams(location.search).get('db') === 'memory';
 
@@ -122,9 +133,33 @@ function NoLoginRoutes() {
   return <><Screens canEdit={canEdit} /><WhatsNew /></>;
 }
 
+/**
+ * 로그인 전 둘러보기: 샘플 과목 하나로 홈 · 과목 화면을 그대로 쓴다. 데이터는 이 탭 메모리에만 있고 서버에는 아무것도 묻지 않는다
+ * (실제 과목 · 남의 기록은 서버가 로그인 없이는 주지 않는다 — 여기서 풀린 권한은 없다).
+ * 로그인은 실제 과목 · 내 계정으로 가려 할 때만: ＋ 과목 추가, 안내 줄 · ⚙의 로그인, 실제 과목 주소(#/?subject=…) · 요금제 · 🪄 주소
+ */
+function GuestRoutes({ path }: { path: string }) {
+  const [port] = useState(() => createMockPort({ store: memoryStore() }));
+  // 누가 보내 준 실제 과목 주소로 들어왔으면 바로 로그인을 받는다 (샘플 홈은 뒤에 보인다)
+  const [asking, setAsking] = useState(() => {
+    const id = parseHash(location.hash.replace(/^#/, '')).params.get('subject');
+    return !!id && id !== SEED_SUBJECT_ID;
+  });
+  const ask = () => setAsking(true);
+  // 내 계정이 있어야 하는 주소(⚙ 요금제 · 🪄 만들기)로 가려 하면: 보던 화면은 그대로 두고 로그인을 받는다. 닫으면 주소를 홈으로 되돌린다
+  const elsewhere = NEEDS_LOGIN.has(path);
+  const close = () => { setAsking(false); if (elsewhere) navigate('/', { replace: true }); };
+  return (
+    <DataProvider port={port}>
+      <Screens canEdit={false} guest={{ ask }} />
+      <LoginAsk open={asking || elsewhere} onClose={close} account={elsewhere} />
+    </DataProvider>
+  );
+}
+
 function AuthRoutes() {
   const { path, params } = useHashRoute();
-  const { user } = useAuth();
+  const { user, loading, authError } = useAuth();
   const [viewAs, setViewAs] = useState<ViewAs>(() => (loadViewAs()));
   const pickViewAs = (v: ViewAs) => { saveViewAs(v); setViewAs(v); navigate('/'); };
   // 보기 설정: 계정 값 위에 이번에 바꾼 것을 얹는다(다시 불러오지 않아도 화면을 오갈 때 그대로)
@@ -160,6 +195,9 @@ function AuthRoutes() {
   // 결제창에서 돌아온 화면 · 요금제: 로그인한 아주대 계정만 (승인 요청에 로그인 증표가 실린다)
   const pay = payReturnKind();
   if (pay) return <ProtectedRoute>{user?.canView ? <PayRoute kind={pay} /> : denied}</ProtectedRoute>;
+  // 로그인 안 한 사람: 로그인 화면으로 보내지 않고 샘플 홈. 로그인 확인이 실패한 사람은 로그인 화면에서 이유를 본다(ProtectedRoute).
+  // 요금제 · 🪄 주소도 여기서 받는다 — 보던 화면 위에 로그인 팝업만 띄운다
+  if (entryFor({ loading, signedIn: Boolean(user), authError }) === 'guest') return <GuestRoutes path={path} />;
   if (path === '/plans') return <ProtectedRoute>{user?.canView ? <PlansRoute /> : denied}</ProtectedRoute>;
   if (path === '/make') return <ProtectedRoute>{user?.canMake ? <MakeRoute /> : denied}</ProtectedRoute>;
   if (path === '/make-request') return <ProtectedRoute>{denied}</ProtectedRoute>;
@@ -181,15 +219,18 @@ function AuthRoutes() {
 
 /** canEdit = 만들기 권한(canMake). 그래도 고치는 건 내 과목(userId가 주인)뿐 — 화면이 과목마다 다시 본다 */
 /** account = 로그인한 경우만 ⚙️에 계정 칸(닉네임·로그아웃). mock·memory는 로그인이 없어 뺀다 */
-function Screens({ canEdit, userId, prefs, onPrefs, account = false, admin }: { canEdit: boolean; userId?: string; prefs?: ViewPrefs; onPrefs?: (patch: ViewPrefs) => void; account?: boolean; admin?: AdminControls }) {
+/** guest = 로그인 전 둘러보기: 샘플 과목만 열고, ＋ 과목 추가 · 안내 줄 · ⚙ 계정 칸이 로그인을 받는다(ask) */
+function Screens({ canEdit, userId, prefs, onPrefs, account = false, admin, guest }: { canEdit: boolean; userId?: string; prefs?: ViewPrefs; onPrefs?: (patch: ViewPrefs) => void; account?: boolean; admin?: AdminControls; guest?: { ask: () => void } }) {
+  const sampleOnly = !!guest;
   // #/?subject=…&node=… 로 들어오면(관리 화면 🪄에서 바뀐 단원 누름) 그 과목·단원부터
   const [route, setRoute] = useState<Route>(() => {
     const p = parseHash(location.hash.replace(/^#/, '')).params;
     const subjectId = p.get('subject');
-    if (subjectId) return { screen: 'subject', target: { subjectId, nodeId: p.get('node') }, visit: Date.now() };
+    const linked = subjectId ? { subjectId, nodeId: p.get('node') } : null;
+    if (canOpen(linked, sampleOnly)) return { screen: 'subject', target: linked, visit: Date.now() };
     // 관리 화면에 갔다가 뒤로 돌아오면, 보던 과목 그대로
     const s = subjectState(history.state);
-    return s ? { screen: 'subject', target: s, visit: Date.now() } : { screen: 'home' };
+    return canOpen(s, sampleOnly) ? { screen: 'subject', target: s, visit: Date.now() } : { screen: 'home' };
   });
   // 주소는 다시 #/로 — 새로 고칠 때 또 그 단원으로 끌려가지 않게. 그 위에 과목 기록을 얹어 뒤로가기 = 홈
   useEffect(() => {
@@ -201,11 +242,11 @@ function Screens({ canEdit, userId, prefs, onPrefs, account = false, admin }: { 
   useEffect(() => {
     const onPop = () => {
       const s = subjectState(history.state);
-      setRoute(s ? { screen: 'subject', target: s, visit: Date.now() } : { screen: 'home' });
+      setRoute(canOpen(s, sampleOnly) ? { screen: 'subject', target: s, visit: Date.now() } : { screen: 'home' });
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
-  }, []);
+  }, [sampleOnly]);
   // 과목을 열 때마다 기록을 하나 남긴다 — 안 남기면 뒤로가기가 앱 밖(그 전 주소, 예: 관리 화면)으로 나간다
   const open = (target: SubjectTarget) => {
     history.pushState({ ww: 'subject', target }, '');
@@ -234,6 +275,8 @@ function Screens({ canEdit, userId, prefs, onPrefs, account = false, admin }: { 
           canEdit={canEdit}
           userId={userId}
           onMagic={onMagic}
+          onAskLogin={guest?.ask}
+          notice={guest ? <GuestNotice onLogin={guest.ask} /> : undefined}
         />
       </>
     );
@@ -254,7 +297,7 @@ function Screens({ canEdit, userId, prefs, onPrefs, account = false, admin }: { 
       renderManage={canEdit ? (subjectId, onClose) => <SubjectManage subjectId={subjectId} userId={userId} onClose={onClose} onMagic={openMagic} /> : undefined}
       prefs={prefs}
       onPrefs={onPrefs}
-      account={account ? <AccountItems admin={admin} /> : undefined}
+      account={guest ? <GuestAccount onLogin={guest.ask} /> : account ? <AccountItems admin={admin} /> : undefined}
     />
     </Suspense>
     </>

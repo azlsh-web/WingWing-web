@@ -21,7 +21,7 @@ src/
     port.ts            DataPort — 과목 데이터가 UI에 닿는 유일한 길                     — Lead
     DataProvider.tsx   useData() 훅. VITE_DATA_SOURCE = api | mock
     http/              api: Express로 (httpPort), 행 변환, 스냅숏 변환, viewAs(👁 이 사람으로 보기)
-    mock/              mock: 브라우저 IndexedDB, 로그인 없음. 장면 판 캡처용
+    mock/              mock: 브라우저 IndexedDB, 로그인 없음. 장면 판 캡처용 · 로그인 전 둘러보기의 샘플 과목(메모리)
   features/
     home/              학기 ‹ ›(맨 위 작은 흐린 글자) · 과목 카드(PC 가로 한 줄, 폰 세로 목록)
                        SubjectCard = 내 과목 ✎ → 관리 판 팝업(🪄 · 정보 · 공개 신청 · 펜툴 · 순서 · 🗑 + 달력 · DayPanel)
@@ -56,7 +56,7 @@ docs/                  이 지도, AUTH.md, WORKFLOW.md, MAGIC_V3.md(검토 중)
 ## 2. 화면 흐름
 
 ```
-아주대 구글 로그인(아니면 다시 로그인 안내에서 멈춤) → 홈(내 과목 + 담은 공개 과목) → 과목(지난번 보던 단원부터)
+(로그인 전: 샘플 과목이 든 홈을 둘러본다. ＋ 과목 추가처럼 실제 과목으로 가려 할 때 로그인 팝업 — [`AUTH.md`](AUTH.md)) → 아주대 구글 로그인(아니면 다시 로그인 안내에서 멈춤) → 홈(내 과목 + 담은 공개 과목) → 과목(지난번 보던 단원부터)
 홈 ＋ → 새 과목 만들기(한 사람 1개) · 🔍 공개 과목 담기/빼기
 홈 내 과목 ✎ → 관리 판 → 🪄 #/make?subject= → [공부 화면 보기] · 공개 신청 → 관리자 승인
 과목 안 ⚙ → 계정 칸(닉네임 · 로그아웃) · 🛠 관리자 화면 #/admin(관리자만) → 👁 이 사람으로 보기
