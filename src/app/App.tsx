@@ -16,12 +16,14 @@ import NicknameDialog from '../components/NicknameDialog';
 import WhatsNew from '../components/WhatsNew';
 import ProtectedRoute from '../components/ProtectedRoute';
 import { AuthProvider, useAuth } from '../contexts/AuthContext';
-import { navigate, parseHash, useHashRoute } from '../utils/hashRoute';
-import { DataProvider, dataSource, useData } from '../data/DataProvider';
+import { storedObject } from '../core';
+import { navigate, PageTitle, parseHash, useHashRoute } from '../utils/hashRoute';
+import { DataProvider, dataSource, useData, useSubjectSnapshot } from '../data/DataProvider';
 import { viewAsPort } from '../data/http/viewAs';
 import { HomeScreen, SubjectManage } from '../features/home';
 import { SubjectSkeleton } from '../features/subject/SubjectSkeleton';
 import AccessRequestPage from '../pages/AccessRequestPage';
+import { ADMIN_PARTS } from '../pages/adminParts';
 // 개발자 화면 · 🪄 만들기는 여는 사람만 받는다 — 공부하는 친구의 첫 화면 번들에서 뺀다 (2026-12-01, 첫 로딩이 느렸다)
 const AdminPage = lazy(() => import('../pages/AdminPage'));
 const MakePage = lazy(() => import('../features/subject/make/MakePage').then((m) => ({ default: m.MakePage })));
@@ -49,12 +51,19 @@ const noLogin = () => dataSource() === 'mock' || new URLSearchParams(location.se
 /** 🪄는 만들기 화면 하나 (옛 관리 화면 🪄는 2026-12-08에 지움) */
 const openMagic = (subjectId: Id) => navigate(`/make?subject=${encodeURIComponent(subjectId)}`);
 
+/** 과목 이름을 탭 제목으로. 과목 화면 · 🪄와 같은 캐시(같은 키)를 읽어 한 번만 받는다 — 화면 코드를 기다리는 동안 데이터를 먼저 받기 시작하는 덤도 있다 */
+function SubjectTitle({ subjectId, prefix = '', fallback }: { subjectId: Id; prefix?: string; fallback?: string }) {
+  const name = useSubjectSnapshot(subjectId).data?.subject.name;
+  return <PageTitle name={name ? `${prefix}${name}` : fallback} />;
+}
+
 /** #/make?subject=… — 돌아가기는 뒤로(없으면 홈), 공부 화면 보기는 그 과목 */
 function MakeRoute() {
   const { params } = useHashRoute();
   const subjectId = params.get('subject');
-  if (!subjectId) return <p className="muted">과목을 골라 주세요.</p>;
-  return <Lazy><MakePage subjectId={subjectId} onBack={() => (history.length > 1 ? history.back() : navigate('/'))} onOpenSubject={(nodeId) => navigate(`/?subject=${encodeURIComponent(subjectId)}${nodeId ? `&node=${encodeURIComponent(nodeId)}` : ''}`)} /></Lazy>;
+  if (!subjectId) return <><PageTitle name="🪄 만들기" /><p className="muted">과목을 골라 주세요.</p></>;
+  // 제목은 Suspense 밖에 둔다 — 안에 두면 화면 코드를 받는 동안 제목도 같이 멈춘다
+  return <><SubjectTitle subjectId={subjectId} prefix="🪄 " fallback="🪄 만들기" /><Lazy><MakePage subjectId={subjectId} onBack={() => (history.length > 1 ? history.back() : navigate('/'))} onOpenSubject={(nodeId) => navigate(`/?subject=${encodeURIComponent(subjectId)}${nodeId ? `&node=${encodeURIComponent(nodeId)}` : ''}`)} /></Lazy></>;
 }
 
 export default function App() {
@@ -70,7 +79,14 @@ export default function App() {
 /** 👁 이 사람으로 보기 (관리자만): 이 탭에서만 기억 */
 type ViewAs = { id: string; name: string } | null;
 const WHO_KEY = 'wingwing:view-as-user';
-const loadViewAs = (): ViewAs => { try { const v = sessionStorage.getItem(WHO_KEY); return v ? (JSON.parse(v) as ViewAs) : null; } catch { return null; } };
+// id는 서버로 가는 요청에 실린다 — 객체가 아니거나 id가 UUID 모양이 아니면 버린다 (예전엔 확인 없이 as로 믿었다)
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const loadViewAs = (): ViewAs => {
+  try {
+    const v = storedObject(sessionStorage.getItem(WHO_KEY));
+    return v && typeof v.id === 'string' && UUID.test(v.id) && typeof v.name === 'string' ? { id: v.id, name: v.name } : null;
+  } catch { return null; }
+};
 const saveViewAs = (v: ViewAs) => { try { if (v) sessionStorage.setItem(WHO_KEY, JSON.stringify(v)); else sessionStorage.removeItem(WHO_KEY); } catch { /* 막혀도 화면은 바뀐다 */ } };
 
 /** 그 사람의 화면: 관리자 통로를 감싸 그 사람 기록을 읽기만 한다. 캐시가 섞이지 않게 따로 둔다 */
@@ -89,7 +105,7 @@ function NoLoginRoutes() {
 }
 
 function AuthRoutes() {
-  const { path } = useHashRoute();
+  const { path, params } = useHashRoute();
   const { user } = useAuth();
   const [viewAs, setViewAs] = useState<ViewAs>(() => (loadViewAs()));
   const pickViewAs = (v: ViewAs) => { saveViewAs(v); setViewAs(v); navigate('/'); };
@@ -109,19 +125,22 @@ function AuthRoutes() {
     viewAs,
     onLeaveViewAs: () => { saveViewAs(null); setViewAs(null); navigate('/admin'); },
   } : undefined;
-  if (path === '/login') return <LoginPage />;
-  if (path === '/register') return <LoginPage />; // 옛 가입 주소 — 가입도 구글 로그인으로
+  // 화면마다 <PageTitle>로 탭 제목을 바꾼다 (홈 · 과목은 Screens 안에서)
+  const denied = <><PageTitle name="아주대 계정 안내" /><AccessRequestPage /></>;
+  if (path === '/login' || path === '/register') return <><PageTitle name="로그인" /><LoginPage /></>; // #/register = 옛 가입 주소 — 가입도 구글 로그인으로
   if (path === '/admin') {
+    const part = ADMIN_PARTS.find((x) => x.key === params.get('part'))?.label;
     return (
       <AdminRoute>
+        <PageTitle name={part ? `${part} · 관리자 화면` : '관리자 화면'} />
         <Lazy><AdminPage onViewAs={(who) => pickViewAs(who)} /></Lazy>
       </AdminRoute>
     );
   }
   // 🪄 만들기는 아주대 계정이면 누구나(2026-12-08, 만들기 신청 · 승인 없앰). 아니면 다시 로그인 안내.
   // 옛 #/make-request 주소는 안내 화면이 홈으로 돌려보낸다
-  if (path === '/make') return <ProtectedRoute>{user?.canMake ? <MakeRoute /> : <AccessRequestPage />}</ProtectedRoute>;
-  if (path === '/make-request') return <ProtectedRoute><AccessRequestPage /></ProtectedRoute>;
+  if (path === '/make') return <ProtectedRoute>{user?.canMake ? <MakeRoute /> : denied}</ProtectedRoute>;
+  if (path === '/make-request') return <ProtectedRoute>{denied}</ProtectedRoute>;
   return (
     <ProtectedRoute>
       {user?.canView ? (
@@ -133,9 +152,7 @@ function AuthRoutes() {
           {!user.nickname && <NicknameDialog open required onClose={() => {}} />}
           <WhatsNew />
         </>
-      ) : (
-        <AccessRequestPage />
-      )}
+      ) : denied}
     </ProtectedRoute>
   );
 }
@@ -188,15 +205,21 @@ function Screens({ canEdit, userId, prefs, onPrefs, account = false, admin }: { 
 
   if (route.screen === 'home') {
     return (
-      <HomeScreen
-        onOpen={open}
-        canEdit={canEdit}
-        userId={userId}
-        onMagic={onMagic}
-      />
+      <>
+        <PageTitle />
+        <HomeScreen
+          onOpen={open}
+          canEdit={canEdit}
+          userId={userId}
+          onMagic={onMagic}
+        />
+      </>
     );
   }
   return (
+    <>
+    {/* Suspense 밖: 과목 화면 코드를 받는 동안에도 제목이 바뀌고 과목 데이터를 먼저 받기 시작한다 */}
+    <SubjectTitle subjectId={route.target.subjectId} />
     <Suspense fallback={<SubjectSkeleton />}>
     <SubjectScreen
       key={route.visit} // 홈에서 다른 단축 버튼으로 들어오면 그 목표로 새로 연다
@@ -212,5 +235,6 @@ function Screens({ canEdit, userId, prefs, onPrefs, account = false, admin }: { 
       account={account ? <AccountItems admin={admin} /> : undefined}
     />
     </Suspense>
+    </>
   );
 }

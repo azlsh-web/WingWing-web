@@ -4,6 +4,7 @@
  * - 최근 출제한 문항 ID를 키별로 기억해 미출제 문항을 우선 소진한 뒤 새 사이클을 시작한다.
  * - O와 X가 풀에 모두 존재하면 한쪽으로 쏠리지 않도록 균형을 맞추되, 순서는 매번 무작위로 섞는다.
  */
+import { storedObject } from '../../../../core';
 import type { BattleQuestion } from './types';
 
 const HISTORY_STORAGE_KEY = 'wingwing:focus-maple:q-history:v1';
@@ -13,9 +14,8 @@ const memoryHistory = new Map<string, string[]>();
 
 function loadHistoryMap(): Record<string, string[]> {
   try {
-    const raw = window.localStorage.getItem(HISTORY_STORAGE_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    const parsed = storedObject(window.localStorage.getItem(HISTORY_STORAGE_KEY));
+    if (!parsed) return {};
     const out: Record<string, string[]> = {};
     for (const [k, v] of Object.entries(parsed)) {
       if (Array.isArray(v)) out[k] = v.filter((x): x is string => typeof x === 'string');

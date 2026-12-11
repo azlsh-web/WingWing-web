@@ -9,10 +9,11 @@
  * 홈에는 ⌂ · ⚙ · 계정 칸이 없다 — 설정 · 로그아웃 · 개발자 화면은 과목 안 ⚙에서.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, Pencil, Play, Plus } from 'lucide-react';
 import type { HomeScreenProps } from '../../app/contracts';
 import { liveSession, subjectTerm, termKey, termLabel, termOfDate, type Term } from '../../core';
-import { useData, useSubjectCalendars } from '../../data/DataProvider';
+import { queryKeys, useData, useSubjectCalendars } from '../../data/DataProvider';
 import type { SubjectCalendar } from '../../types/schema';
 import { Loading, Skel, SkelLines } from '../../ui';
 import { tourSeen } from '../../ui/Tour';
@@ -48,6 +49,27 @@ function useSideScroll(deps: unknown[]) {
   }, deps); // eslint-disable-line react-hooks/exhaustive-deps -- 과목 수가 바뀔 때 다시 잰다
   const page = (dir: -1 | 1) => ref.current?.scrollBy({ left: dir * ref.current.clientWidth * 0.8, behavior: 'smooth' });
   return { ref, can, page };
+}
+
+/**
+ * 다음 화면 데이터 미리 받기: 과목 카드에 마우스가 잠깐 머물거나 키보드로 닿으면 그 과목 전체(약 480kB)를 먼저 받아 둔다.
+ * 화면 코드는 홈이 한가할 때 미리 받는데(App) 데이터는 누른 뒤에야 받기 시작해, 누르고 나서 뼈대 화면을 보는 시간이 그만큼 길었다.
+ * - 과목 화면과 같은 캐시 키라 열 때 다시 받지 않는다(5분 안). 이미 받아 둔 과목이면 아무 요청도 안 한다
+ * - 스쳐 지나가는 카드마다 받지 않게 0.12초 머물 때만, 터치는 뺀다(손가락으로 목록을 넘기다 닿는 것 — 폰 데이터를 아낀다)
+ */
+function usePrefetchSubject() {
+  const port = useData();
+  const client = useQueryClient();
+  const timer = useRef(0);
+  const cancel = () => window.clearTimeout(timer.current);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const warm = (subjectId: string) => {
+    cancel();
+    timer.current = window.setTimeout(() => {
+      void client.prefetchQuery({ queryKey: queryKeys.snapshot(subjectId), queryFn: () => port.getSnapshot(subjectId) });
+    }, 120);
+  };
+  return { warm, cancel };
 }
 
 export function HomeScreen({ onOpen, onMagic, canEdit = true, userId }: HomeScreenProps) {
@@ -87,6 +109,7 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId }: HomeScre
   // 고치는 건 내 과목뿐 — 남이 공개한 과목은 관리자도 보기만 (서버도 404)
   const mine = (x: SubjectCalendar) => canEdit && (!userId || x.subject.ownerId === userId);
   const { ref: rowRef, can: rowCan, page: rowPage } = useSideScroll([inTerm.length, canEdit]);
+  const prefetch = usePrefetchSubject();
 
   const addButton = (cls: string) => (
     <button className={cls} onClick={() => setAdding(true)}><Plus size={16} aria-hidden /><span>과목 추가</span></button>
@@ -131,6 +154,7 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId }: HomeScre
                 return (
                   <li key={id} className="hs-item">
                     <button className="hs-open" onClick={() => onOpen({ subjectId: id })} title={owner}
+                      onPointerEnter={(e) => { if (e.pointerType === 'mouse') prefetch.warm(id); }} onPointerLeave={prefetch.cancel} onFocus={() => prefetch.warm(id)} onBlur={prefetch.cancel}
                       aria-label={`${name} 학습 시작${live ? ', 지금 수업 중' : ''}${when ? ` (${when})` : ''}`}>
                       <span className="hs-band" aria-hidden />
                       <span className="hs-body">

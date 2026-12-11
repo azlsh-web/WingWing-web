@@ -1,5 +1,6 @@
 /** 소리 설정 (이 기기만). 글씨 크기처럼 localStorage에 두고, 여러 화면이 같은 값을 보게 작은 저장소로 나눠 준다. */
 import { useSyncExternalStore } from 'react';
+import { isRecord, storedObject } from '../../../core';
 import { SOUNDS, type Slot } from './catalog';
 
 /** 소리를 통째로 끄는 스위치 — false면 설정 칸과 소리가 함께 사라진다 */
@@ -16,12 +17,12 @@ const level = (v: unknown, d: number) => (typeof v === 'number' && v >= 0 && v <
 
 function load(): SoundPrefs {
   try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return DEFAULTS;
-    const v = JSON.parse(raw) as Partial<SoundPrefs>;
+    // 객체인지부터 확인하고 칸마다 따진다 (as로 믿지 않는다)
+    const v = storedObject(localStorage.getItem(KEY));
+    if (!v) return DEFAULTS;
     const swap: SoundPrefs['swap'] = {};
     // 없어진 후보 key는 버린다 (목록이 바뀌어도 소리가 끊기지 않게)
-    if (v.swap && typeof v.swap === 'object') for (const [slot, key] of Object.entries(v.swap)) if (typeof key === 'string' && KEYS.has(key)) swap[slot as Slot] = key;
+    if (isRecord(v.swap)) for (const [slot, key] of Object.entries(v.swap)) if (typeof key === 'string' && KEYS.has(key)) swap[slot as Slot] = key;
     return { on: v.on === true, sfx: level(v.sfx, DEFAULTS.sfx), bgm: level(v.bgm, DEFAULTS.bgm), swap };
   } catch { return DEFAULTS; }
 }

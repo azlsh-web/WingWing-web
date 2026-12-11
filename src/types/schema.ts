@@ -12,7 +12,7 @@
  * 5. 본문은 마크다운만. HTML은 렌더링하지 않는다. 그림은 ![설명](fig:<key>), 형광펜은 ==텍스트==.
  * 6. 지우지 않고 은퇴시킨다. 기록이 달린 문제는 retired=true.
  *
- * 런타임 검증(zod)은 src/core/validate.ts에 두고, 이 파일의 타입과 같은 모양임을 타입 테스트로 보장한다.
+ * 실행 중 확인: AI 결과 파일은 src/core/workflow의 검사기, 브라우저 저장소에서 읽은 값은 src/core/stored.ts, 서버 입력은 server/src/utils/input.ts.
  */
 
 export const SCHEMA_VERSION = 2;

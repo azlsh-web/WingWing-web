@@ -101,7 +101,7 @@ export function MagicView(p: {
   ];
 
   return (
-    <div className={`mv-page ${over ? 'over' : ''}`} onDragOver={(e) => { e.preventDefault(); if (takesResult) setOver(true); }} onDragLeave={(e) => { if (e.currentTarget === e.target) setOver(false); }} onDrop={onPageDrop}>
+    <main className={`mv-page ${over ? 'over' : ''}`} onDragOver={(e) => { e.preventDefault(); if (takesResult) setOver(true); }} onDragLeave={(e) => { if (e.currentTarget === e.target) setOver(false); }} onDrop={onPageDrop}>
       <header className="mv-head">
         <Button variant="ghost" size="small" onClick={p.onBack} aria-label="돌아가기"><ArrowLeft size={16} aria-hidden /></Button>
         <h1>🪄 {p.subjectName}</h1>
@@ -189,7 +189,7 @@ export function MagicView(p: {
         actions={<><Button variant="ghost" onClick={() => setDel(null)}>그만두기</Button><Button variant="danger" onClick={() => { if (del) p.onDeleteFile?.(del); setDel(null); }}>지우기</Button></>}>
         <p><b>{del?.name}</b>을 지울까요? 이미 만든 개념·설명·문제는 그대로 남아요.</p>
       </Modal>
-    </div>
+    </main>
   );
 }
 

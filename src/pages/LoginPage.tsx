@@ -16,7 +16,8 @@ export default function LoginPage() {
 
   const message = callbackError || authError;
   return (
-    <div className="auth-page">
+    // 본문 랜드마크: 스크린리더·키보드로 본문에 바로 가게 (홈·과목 화면과 같게)
+    <main className="auth-page">
       <div className="auth-card">
         <div className="auth-brand">
           <img className="auth-logo" src="/favicon.svg" alt="" width={32} height={32} />
@@ -27,6 +28,6 @@ export default function LoginPage() {
         <SocialLoginButtons />
         {message && <p className="auth-error" role="alert">{message}</p>}
       </div>
-    </div>
+    </main>
   );
 }
