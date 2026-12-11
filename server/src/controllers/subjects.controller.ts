@@ -2,6 +2,7 @@ import asyncHandler from "../utils/asyncHandler";
 import * as subjects from "../services/subjects.service";
 import * as records from "../services/records.service";
 import * as mine from "../services/my-quizzes.service";
+import * as home from "../services/home.service";
 
 // 열람
 export const list = asyncHandler(async (req, res) => {
@@ -21,6 +22,10 @@ export const removeShelf = asyncHandler(async (req, res) => {
 });
 export const calendars = asyncHandler(async (req, res) => {
   res.json({ data: await subjects.listCalendars(req.auth!) });
+});
+// 홈 요약: 내 풀이 줄 + 지금 쓰는 문제 (셈은 화면이 한다)
+export const homeStats = asyncHandler(async (req, res) => {
+  res.json({ data: await home.homeStats(req.auth!, req.query) });
 });
 export const snapshot = asyncHandler(async (req, res) => {
   res.json({ data: await subjects.getSnapshot(req.params.id, req.auth!) });

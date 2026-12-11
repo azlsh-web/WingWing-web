@@ -29,7 +29,7 @@ import type {
 } from '../../types/schema';
 import { ApiError, adminAPI, billingAPI, subjectAPI } from '../../services/api';
 import type { DataPort, PublicSubject } from '../port';
-import { MAX_ORIGINAL, calendarFromRaw, snapshotFromRaw } from './snapshot';
+import { MAX_ORIGINAL, calendarFromRaw, homeStatsFromRaw, snapshotFromRaw } from './snapshot';
 import { fromRow, fromRows, toRow } from './rows';
 import { checkUpload } from '../../core/uploadPolicy';
 import { shrinkImage } from './shrinkImage';
@@ -128,7 +128,7 @@ export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => U
   };
 
   // ── 열람 · 자기 기록 (승인된 사람 누구나)
-  const reader: Pick<DataPort, 'currentUserId' | 'listSubjects' | 'getSnapshot' | 'listSubjectCalendars' | 'getAssetUrl' | 'getMaterialFileUrl' | 'listMarks' | 'addMark' | 'deleteMarks' | 'listTextEdits' | 'saveTextEdit' | 'deleteTextEdit' | 'listTextEditVersions' | 'listNotes' | 'addNote' | 'updateNote' | 'deleteNote' | 'uploadNoteImage' | 'getNoteImageUrl' | 'addMyQuizzes' | 'setMyQuizShare' | 'retireMyQuiz' | 'reportQuiz' | 'addAttempt' | 'saveQuizUserState' | 'saveQuizMemo' | 'deleteQuizMemo' | 'reportPresence' | 'listQuizResume' | 'saveQuizResume' | 'listPublicSubjects' | 'setShelf' | 'getBilling' | 'askQuiz' | 'startPayment' | 'confirmPayment'> = {
+  const reader: Pick<DataPort, 'currentUserId' | 'listSubjects' | 'getSnapshot' | 'listSubjectCalendars' | 'getHomeStats' | 'getAssetUrl' | 'getMaterialFileUrl' | 'listMarks' | 'addMark' | 'deleteMarks' | 'listTextEdits' | 'saveTextEdit' | 'deleteTextEdit' | 'listTextEditVersions' | 'listNotes' | 'addNote' | 'updateNote' | 'deleteNote' | 'uploadNoteImage' | 'getNoteImageUrl' | 'addMyQuizzes' | 'setMyQuizShare' | 'retireMyQuiz' | 'reportQuiz' | 'addAttempt' | 'saveQuizUserState' | 'saveQuizMemo' | 'deleteQuizMemo' | 'reportPresence' | 'listQuizResume' | 'saveQuizResume' | 'listPublicSubjects' | 'setShelf' | 'getBilling' | 'askQuiz' | 'startPayment' | 'confirmPayment'> = {
     reportPresence,
     currentUserId: userId,
     listSubjects: async () => fromRows<Subject>(await S.listSubjects()),
@@ -136,6 +136,9 @@ export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => U
     // 🔍 공개 과목 담기 — 내 홈에만 (2026-12-08)
     listPublicSubjects: async () => fromRows<PublicSubject>(await S.listPublic()),
     setShelf: async (subjectId, on) => { await (on ? S.addShelf(subjectId) : S.removeShelf(subjectId)); },
+    // 서버가 아직 새 주소를 모르면(배포 사이 몇 분) 그대로 실패한다 — 홈은 숫자 칸만 비우고 과목은 그대로 보여 준다
+    // 단원 id는 UUID만 보낸다 (옛 값 · 깨진 값이 섞이면 서버가 요청 전체를 400으로 돌려보낸다)
+    getHomeStats: async (unitIds) => homeStatsFromRaw(await S.homeStats(unitIds.filter((id) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id))), await userId()),
     async listSubjectCalendars() {
       try {
         return (await S.calendars()).map(calendarFromRaw);

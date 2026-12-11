@@ -9,6 +9,7 @@ import type { TextEdit, TextEditTarget, TextEditVersion, MyQuizInput, PresenceWh
   BlockRevision,
   ClassEvent,
   SubjectCalendar,
+  HomeStats,
   ContentBlock,
   ContentDraft,
   Exam,
@@ -122,6 +123,11 @@ export interface DataPort {
   getSnapshot(subjectId: Id): Promise<SubjectSnapshot>;
   /** 홈 카드 · 달력: 보이는 과목마다 과목 · 시험 · 수업 일정 · 수업 기록(내 과목만). 요청 한 번 */
   listSubjectCalendars(): Promise<SubjectCalendar[]>;
+  /**
+   * 홈 요약: 보이는 과목마다 지금 쓰는 문제(id · 해시)와 내 풀이 줄, 그리고 unitIds(지난번 보던 단원)의 이름. 요청 한 번.
+   * 본인 기록만 온다. 셈은 화면이 src/core로 한다(푼 수 · 틀린 수 · 날짜별 풀이)
+   */
+  getHomeStats(unitIds: Id[]): Promise<HomeStats>;
 
   // 목차 직접 편집 (AI는 추가만 하고, 이름 변경·삭제는 사용자가 한다)
   renameNode(id: Id, label: string): Promise<void>;

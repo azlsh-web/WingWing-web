@@ -6,18 +6,23 @@
  *   내가 만든 과목에만 작은 ✎ → 그 과목 주인 판(달력 · 🪄 · 정보 · 공개 · 펜툴 · 🚩 · 순서 · 지우기, SubjectManage)
  *   ＋ 과목 추가(줄 맨 끝, PC 오른쪽 · 폰 아래) → 새 과목 만들기 · 🔍 공개 과목 담기 (AddSubject).
  *   아주대 계정이면 누구나 만든다(2026-12-08). 공개 과목은 담아야 홈에 뜬다 — 홈 = 내 과목 + 담은 과목
+ *   맨 위(2026-12-11): 이어서 공부하기 카드 + 최근 7일 푼 문제(HomeToday), 과목 카드마다 진행 막대 · 다가오는 시험 D-day.
+ *     숫자는 홈 요약(useHomeStats — 내 풀이 줄만, 과목 전체는 받지 않는다)에서 src/core로 센다
  * 홈에는 ⌂ · ⚙ · 계정 칸이 없다 — 설정 · 로그아웃 · 개발자 화면은 과목 안 ⚙에서.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, Pencil, Play, Plus } from 'lucide-react';
-import type { HomeScreenProps } from '../../app/contracts';
-import { liveSession, subjectTerm, termKey, termLabel, termOfDate, type Term } from '../../core';
+import type { HomeScreenProps, SubjectTarget } from '../../app/contracts';
+import { dday, liveSession, nextExam, subjectTerm, termKey, termLabel, termOfDate, type QuizTally, type Term } from '../../core';
 import { queryKeys, useData, useSubjectCalendars } from '../../data/DataProvider';
 import type { SubjectCalendar } from '../../types/schema';
 import { Loading, Skel, SkelLines } from '../../ui';
 import { tourSeen } from '../../ui/Tour';
 import { HOME_TOUR_KEY, HomeTour } from './HomeTour';
+import { HomeToday } from './HomeToday';
+import { saveLastSubject } from './today';
+import { useHomeNumbers } from './useHomeNumbers';
 import { SubjectManage } from './SubjectManage';
 import { AddSubject } from './AddSubject';
 import { useNow } from './useNow';
@@ -72,6 +77,21 @@ function usePrefetchSubject() {
   return { warm, cancel };
 }
 
+/**
+ * 과목 카드 진행 막대: 전체 문제 중 맞은 만큼 O 색 · 틀린 만큼 X 색, 나머지(안 푼 것)는 빈 줄. 글자 %는 쓰지 않는다.
+ * 문제가 없는 과목은 그리지 않는다
+ */
+function ProgressBar({ tally }: { tally: QuizTally | undefined }) {
+  if (!tally?.total) return null;
+  const { total, right, wrong } = tally;
+  return (
+    <span className="hs-bar" role="img" aria-label={`문제 ${total}개 중 ${right + wrong}개 풀었고 ${wrong}개 틀렸어요`}>
+      <i className="o" style={{ width: `${(right / total) * 100}%` }} />
+      <i className="x" style={{ width: `${(wrong / total) * 100}%` }} />
+    </span>
+  );
+}
+
 export function HomeScreen({ onOpen, onMagic, canEdit = true, userId }: HomeScreenProps) {
   // 카드 · 달력에 필요한 것만 한 번에. 과목 전체는 ✎ 관리 판을 열 때(아래) · 과목을 열 때만 받는다
   const { data: snapshots = [], isPending: pending } = useSubjectCalendars();
@@ -111,6 +131,13 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId }: HomeScre
   const { ref: rowRef, can: rowCan, page: rowPage } = useSideScroll([inTerm.length, canEdit]);
   const prefetch = usePrefetchSubject();
 
+  // 얼마나 했는지 · 어디서 이어 갈지 (useHomeNumbers) — 숫자는 보고 있는 학기의 과목만, 맨 위 카드는 보고 있는 학기가 먼저
+  const termIds = inTerm.map((x) => x.subject.id);
+  const numbers = useHomeNumbers(termIds, [...termIds, ...snapshots.map((x) => x.subject.id).filter((id) => !termIds.includes(id))], now);
+  const { summary, resume } = numbers;
+  const resumeSubject = snapshots.find((x) => x.subject.id === resume?.subjectId)?.subject;
+  const open = (target: SubjectTarget) => { saveLastSubject(target.subjectId); onOpen(target); };
+
   const addButton = (cls: string) => (
     <button className={cls} onClick={() => setAdding(true)}><Plus size={16} aria-hidden /><span>과목 추가</span></button>
   );
@@ -125,6 +152,8 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId }: HomeScre
       </nav>
 
       <main className="home-main">
+        <HomeToday pending={pending && !snapshots.length} subject={resumeSubject} unit={numbers.resumeUnit} unitPending={!!resume?.unitId && numbers.pending}
+          tally={numbers.resumeTally} summary={summary} statsPending={numbers.pending} pet={numbers.pet} onOpen={open} />
         {pending && !snapshots.length && (
           // 과목 카드 모양 네 장 — 띠 + 이름 · 시간 줄 (실제 카드 .hs-item 크기 그대로)
           <Loading what="과목" className="hs-wrap hs-skel">
@@ -151,16 +180,21 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId }: HomeScre
                 const when = scheduleText(schedule);
                 const owner = userId && x.subject.ownerId !== userId ? `만든 사람 · ${ownerName.get(id) ?? '익명'}` : undefined;
                 const todo = mine(x) && hasTodo(x, now);
+                // 다가오는 시험까지 남은 날 (날짜가 정해진 시험만)
+                const exam = nextExam(x.exams, now);
+                const dd = exam ? dday(exam, now) : null;
                 return (
                   <li key={id} className="hs-item">
-                    <button className="hs-open" onClick={() => onOpen({ subjectId: id })} title={owner}
+                    <button className="hs-open" onClick={() => open({ subjectId: id })} title={owner}
                       onPointerEnter={(e) => { if (e.pointerType === 'mouse') prefetch.warm(id); }} onPointerLeave={prefetch.cancel} onFocus={() => prefetch.warm(id)} onBlur={prefetch.cancel}
-                      aria-label={`${name} 학습 시작${live ? ', 지금 수업 중' : ''}${when ? ` (${when})` : ''}`}>
+                      aria-label={`${name} 학습 시작${live ? ', 지금 수업 중' : ''}${when ? ` (${when})` : ''}${exam && dd !== null ? `, ${exam.name} 시험 ${dd === 0 ? '오늘' : `${dd}일 전`}` : ''}`}>
                       <span className="hs-band" aria-hidden />
                       <span className="hs-body">
                         <span className="hs-name">{live && <i className="hs-live" aria-hidden />}<span>{name}</span></span>
                         {when && <small className="hs-sched">{when}</small>}
+                        {numbers.pending ? <Skel h={6} w="100%" className="hs-bar-skel" /> : <ProgressBar tally={summary?.tallies.get(id)} />}
                       </span>
+                      {exam && dd !== null && <b className="hs-dday" aria-hidden>{dd === 0 ? 'D-DAY' : `D-${dd}`}</b>}
                       <span className="hs-play" aria-hidden><Play size={13} /></span>
                     </button>
                     {mine(x) && (

@@ -11,7 +11,7 @@
 .term-step:disabled { visibility: hidden; }
 .term-add { display: inline-flex; align-items: center; gap: var(--space-1); width: auto; min-height: var(--space-8); padding-inline: var(--space-2); font: inherit; white-space: nowrap; }
 
-.home-main { margin-top: var(--space-6); min-width: 0; }
+.home-main { margin-top: var(--space-5); min-width: 0; display: grid; gap: var(--space-5); align-content: start; }
 .home-empty { margin: 18vh auto 0; display: grid; justify-items: center; gap: var(--space-3); color: var(--color-text-muted); text-align: center; }
 .home-empty p { margin: 0; }
 .home-add { display: inline-flex; align-items: center; gap: var(--space-1); padding: var(--space-2) var(--space-4); border: 0; border-radius: var(--radius); background: var(--color-accent); color: var(--color-accent-contrast); font: inherit; font-weight: 700; cursor: pointer; }
@@ -37,6 +37,14 @@
 .hs-live { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--color-danger); animation: hs-pulse 1.6s infinite; }
 @keyframes hs-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-danger) 45%, transparent); } 70% { box-shadow: 0 0 0 7px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
 @media (prefers-reduced-motion: reduce) { .hs-live { animation: none; } .hs-open { transition: none; } }
+/* 진행 막대(2026-12-11): 전체 문제 중 맞은 만큼 O 색 · 틀린 만큼 X 색, 안 푼 만큼은 빈 줄. 글자 %는 쓰지 않는다 */
+.hs-bar { display: flex; height: 6px; margin-top: var(--space-2); border-radius: var(--radius-pill); background: color-mix(in srgb, var(--color-text) 14%, transparent); overflow: hidden; }
+.hs-bar i { display: block; flex: none; height: 100%; }
+.hs-bar .o { background: var(--color-ok); }
+.hs-bar .x { background: var(--color-danger); }
+.hs-bar-skel.ui-skel { margin-top: var(--space-2); }
+/* 다가오는 시험까지 남은 날: 카드 띠 왼쪽 위. 옅은 빨강 바탕(시험 색 = 달력과 같다) + 본문 색 글자 */
+.hs-dday { position: absolute; top: var(--space-2); left: var(--space-3); padding: 1px var(--space-2); border-radius: var(--radius-pill); background: var(--color-danger-soft); color: var(--color-text); font-size: var(--text-xs); font-weight: 700; font-variant-numeric: tabular-nums; pointer-events: none; }
 /* ✎ 내 과목만. 할 일(녹음 시작 확인 · 넣을 전사본)이 있으면 주황 점 */
 .hs-edit { position: absolute; top: var(--space-2); right: var(--space-2); display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--radius); background: none; color: var(--color-text-muted); cursor: pointer; }
 .hs-edit:hover, .hs-edit:focus-visible { background: var(--color-surface); color: var(--color-text); }
@@ -59,6 +67,7 @@
   .hs-band { display: none; }
   .hs-body { flex: 1; min-width: 0; min-height: 0; padding: 0; }
   .hs-play { position: static; opacity: 0.6; flex: none; }
+  .hs-dday { position: static; flex: none; }
   .hs-edit { position: relative; top: auto; right: auto; flex: none; width: 40px; height: 40px; }
   .hs-add-item { width: auto; }
   .hs-add { min-height: 48px; flex-direction: row; justify-content: flex-start; gap: var(--space-2); padding: var(--space-2); border-radius: var(--radius); }

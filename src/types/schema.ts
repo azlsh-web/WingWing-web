@@ -505,6 +505,15 @@ export type SubjectSnapshot = {
 // lectures의 전사본 · 수업 메모는 비어 있다(넣었으면 "…"). 저장할 때는 스냅숏의 것을 쓴다
 export type SubjectCalendar = Pick<SubjectSnapshot, 'subject' | 'exams' | 'lectures' | 'classEvents'>;
 
+/**
+ * 홈 요약 (GET /api/subjects/home-stats, 2026-12-11): 과목마다 지금 쓰는 문제의 id · 해시와 내 풀이 줄.
+ * 과목 전체를 받지 않고 홈에서 푼 수 · 틀린 수 · 날짜별 풀이를 세려고. 저장하는 값이 아니다. 셈은 src/core/homeStats
+ */
+export type HomeSubjectStats = { subjectId: Id; quizzes: Pick<Quiz, 'id' | 'contentHash'>[]; attempts: QuizAttempt[] };
+/** 이어서 공부하기에 쓸 이름: 지난번 보던 단원과 그 윗단원 */
+export type HomeUnit = { id: Id; subjectId: Id; label: string; parentLabel?: string };
+export type HomeStats = { subjects: HomeSubjectStats[]; units: HomeUnit[] };
+
 /** 붙여넣은 페이로드를 DB에 넣을 행으로 바꾼 결과. 순수 함수(planApply)가 만들고 DataPort.applyPlan이 한 번에 넣는다. */
 export type ApplyPlan = {
   job: AIApplyJob;

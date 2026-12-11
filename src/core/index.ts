@@ -13,6 +13,9 @@ export { noteFilters, NOTE_FILTERS } from './workbook';
 export type { NoteFilter } from './workbook';
 export { quizBuckets, inQuizSet, unappliedLectures, currentExam, ringOf, activityByDay, activeQuizzes, localDate } from './insights';
 export type { QuizBuckets, Ring, DayActivity } from './insights';
+// 홈 요약: 과목의 푼 · 틀린 문제 수, 연속으로 공부한 날 (풀이 기록에서 계산, 저장 없음)
+export { quizTally, studyStreak } from './homeStats';
+export type { QuizTally } from './homeStats';
 export { clockNow, setClock } from './clock';
 export { parseText, planFromText, labelNumber } from './roundtrip/textFormat';
 export type { TextIssue, TextPlanResult, TextSummary, TextMode, TextPlanOptions } from './roundtrip/textFormat';

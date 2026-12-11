@@ -70,6 +70,8 @@ export const queryKeys = {
   subjects: ['subjects'] as const,
   /** subjects 아래에 둔다 — 과목 목록을 다시 읽는 곳(useRefreshSubject 등)에서 함께 다시 읽힌다 */
   calendars: ['subjects', 'calendars'] as const,
+  /** 홈 요약(내 풀이 줄). 단원 id가 바뀌면 다시 받는다 */
+  homeStats: (unitIds: Id[]) => ['home-stats', ...unitIds] as const,
   snapshot: (subjectId: Id) => ['snapshot', subjectId] as const,
   jobs: (subjectId: Id) => ['jobs', subjectId] as const,
   marks: (subjectId: Id) => ['marks', subjectId] as const,
@@ -182,6 +184,15 @@ export function useSubjectSnapshot(subjectId: Id | null) {
 export function useSubjectCalendars() {
   const port = useData();
   return useQuery({ queryKey: queryKeys.calendars, queryFn: () => port.listSubjectCalendars() });
+}
+
+/**
+ * 홈 요약: 과목마다 지금 쓰는 문제와 내 풀이 줄 + 지난번 보던 단원 이름. 과목 화면에서 풀고 돌아오면 다시 받는다(staleTime 0) —
+ * 방금 푼 문제가 홈 숫자에 바로 보여야 한다. 실패해도 홈은 그대로 뜬다(숫자 칸만 빈다) — 다시 시도하지 않는다
+ */
+export function useHomeStats(unitIds: Id[]) {
+  const port = useData();
+  return useQuery({ queryKey: queryKeys.homeStats(unitIds), queryFn: () => port.getHomeStats(unitIds), staleTime: 0, retry: false });
 }
 
 /** 개발자 화면: 모든 과목의 스냅샷. 아직 못 읽은 과목은 빠진다 */

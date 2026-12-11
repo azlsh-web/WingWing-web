@@ -1,5 +1,5 @@
 /** 서버가 넘기는 스냅숏(get_snapshot RPC 결과 그대로, snake_case) → SubjectSnapshot */
-import type { BlockRevision, QuizAttempt, Subject, SubjectCalendar, SubjectSnapshot } from '../../types/schema';
+import type { BlockRevision, HomeStats, QuizAttempt, Subject, SubjectCalendar, SubjectSnapshot } from '../../types/schema';
 import { fromRow, fromRows } from './rows';
 
 type Row = Record<string, unknown>;
@@ -39,5 +39,17 @@ export function calendarFromRaw(raw: Record<string, Row[] | Row>): SubjectCalend
     exams: fromRows(list('exams')),
     lectures: fromRows(list('lectures')),
     classEvents: fromRows(list('class_events')),
+  };
+}
+
+/** GET /api/subjects/home-stats → HomeStats. 풀이 줄은 계산에 드는 칸만 와서 나머지(누구 것 · 고른 번호)는 여기서 채운다 */
+export function homeStatsFromRaw(raw: { subjects: { subject_id: string; quizzes: Row[]; attempts: Row[] }[]; units: Row[] }, userId: string): HomeStats {
+  return {
+    subjects: (raw.subjects ?? []).map((s) => ({
+      subjectId: s.subject_id,
+      quizzes: fromRows(s.quizzes),
+      attempts: fromRows<QuizAttempt>(s.attempts).map((a) => ({ ...a, userId, selectedChoice: null, solveId: a.solveId ?? a.id, peeked: a.peeked ?? false })),
+    })),
+    units: fromRows(raw.units),
   };
 }

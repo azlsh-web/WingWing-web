@@ -11,6 +11,7 @@ router.get("/public", controller.publicList); // 🔍 공개 과목 담기 판 (
 router.put("/:id/shelf", limits.save, controller.addShelf); // 담기 · 빼기 — 내 홈에만
 router.delete("/:id/shelf", limits.save, controller.removeShelf);
 router.get("/calendars", controller.calendars); // 홈 카드 · 달력 (과목 전체는 /:id/snapshot)
+router.get("/home-stats", controller.homeStats); // 홈 요약: 내 풀이 줄 · 지금 쓰는 문제 · 지난 단원 이름 (본인 기록만)
 router.get("/:id/snapshot", controller.snapshot);
 router.post("/:id/signed-url", controller.signedUrl);
 router.post("/:id/signed-urls", controller.signedUrls); // 그림 여러 장 한 번에

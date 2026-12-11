@@ -289,6 +289,28 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
       }));
     },
 
+    // 홈 요약: 서버(home.service)와 같은 모양 — 지금 쓰는 문제의 id · 해시 + 내 풀이 줄 + 단원 이름
+    async getHomeStats(unitIds) {
+      const d = await db();
+      const subjects = await port.listSubjects();
+      const shown = new Set(subjects.map((s) => s.id));
+      const subjectOf = new Map(d.quizzes.map((q) => [q.id, q.subjectId]));
+      const nodeById = new Map(d.nodes.map((n) => [n.id, n]));
+      return structuredClone({
+        subjects: subjects.map((s) => ({
+          subjectId: s.id,
+          quizzes: d.quizzes.filter((q) => q.subjectId === s.id && !q.retired).map((q) => ({ id: q.id, contentHash: q.contentHash })),
+          attempts: d.attempts.filter((a) => subjectOf.get(a.quizId) === s.id && a.userId === MOCK_USER_ID),
+        })),
+        units: unitIds.flatMap((id) => {
+          const n = nodeById.get(id);
+          if (!n || !shown.has(n.subjectId)) return [];
+          const parent = n.parentId ? nodeById.get(n.parentId) : undefined;
+          return [{ id: n.id, subjectId: n.subjectId, label: n.label, ...(parent ? { parentLabel: parent.label } : {}) }];
+        }),
+      });
+    },
+
     async getSnapshot(subjectId) {
       const d = await db();
       const subject = must(d.subjects.find((s) => s.id === subjectId), '과목');
