@@ -22,13 +22,40 @@
     <meta property="og:title" content="WingWing | 대학 수업 복습과 문제 풀이" />
     <meta property="og:description" content="수업 개념과 문제를 함께 복습하고, 오답에서 관련 개념으로 돌아가는 대학생 학습 서비스" />
     <meta property="og:url" content="https://wingwing-web.vercel.app/" />
+    <meta property="og:image" content="https://wingwing-web.vercel.app/app/icon-512.png" />
+    <!-- 검색 등록 소유 확인: Search Console · 네이버 서치어드바이저에서 받은 메타 태그 두 줄을 바로 아래에 붙인다.
+         값은 운영자 계정에서만 나온다 — 지어낸 값을 넣지 않는다.
+         모양: <meta name="google-site-verification" content="…" /> · <meta name="naver-site-verification" content="…" /> -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "WebSite",
-        "name": "WingWing",
-        "url": "https://wingwing-web.vercel.app/",
-        "inLanguage": "ko"
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://wingwing-web.vercel.app/#site",
+            "name": "WingWing",
+            "url": "https://wingwing-web.vercel.app/",
+            "inLanguage": "ko",
+            "description": "대학 수업의 개념을 읽고 문제를 풀고, 틀린 문제에서 관련 개념으로 돌아가 복습하는 학습 웹 서비스"
+          },
+          {
+            "@type": "WebApplication",
+            "@id": "https://wingwing-web.vercel.app/#app",
+            "name": "WingWing",
+            "url": "https://wingwing-web.vercel.app/",
+            "applicationCategory": "EducationalApplication",
+            "operatingSystem": "Web",
+            "browserRequirements": "JavaScript가 켜진 브라우저",
+            "inLanguage": "ko",
+            "description": "수업 자료로 만든 과목을 단원별로 읽고, OX · 3지선다 · 5지선다 문제를 풀고, 틀린 문제에서 관련 개념으로 돌아가 복습해요. 아주대 구글 계정으로 로그인해요.",
+            "audience": { "@type": "EducationalAudience", "educationalRole": "student" },
+            "isPartOf": { "@id": "https://wingwing-web.vercel.app/#site" },
+            "subjectOf": [
+              { "@type": "WebPage", "name": "WingWing 소개", "url": "https://wingwing-web.vercel.app/about.html" },
+              { "@type": "WebPage", "name": "WingWing 쓰는 법", "url": "https://wingwing-web.vercel.app/guide.html" }
+            ]
+          }
+        ]
       }
     </script>
     <script>
@@ -52,6 +79,8 @@
         <h1>WingWing</h1>
         <p>대학 수업의 개념을 읽고 문제를 풀어요. 틀린 문제에서 관련 개념으로 돌아가 다시 공부할 수 있어요.</p>
         <p>아주대 Google 계정으로 로그인하면 내 풀이 기록을 이어서 볼 수 있어요.</p>
+        <!-- 검색 로봇이 공개 페이지를 따라갈 수 있게 첫 HTML에 링크를 둔다 (해시 주소 #/…는 로봇이 따로 읽지 못한다) -->
+        <p><a href="/about.html">소개</a> · <a href="/guide.html">쓰는 법</a> · <a href="/privacy.html">개인정보 처리방침</a></p>
         <noscript><p>로그인과 문제 풀이를 이용하려면 JavaScript를 켜 주세요.</p></noscript>
       </main>
     </div>

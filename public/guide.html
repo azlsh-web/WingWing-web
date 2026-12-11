@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WingWing 쓰는 법 | 로그인부터 개념 읽기 · 문제 풀이 · 과목 만들기까지</title>
+    <meta name="description" content="WingWing을 처음 쓰는 아주대 학생을 위한 안내예요. 로그인, 과목 담기, 개념 읽기, 펜과 포스트잇, 문제집, 셀로판지 빈칸, 내 과목 만들기를 순서대로 설명해요." />
+    <link rel="canonical" href="https://wingwing-web.vercel.app/guide.html" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101010" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+    <meta property="og:type" content="article" />
+    <meta property="og:locale" content="ko_KR" />
+    <meta property="og:site_name" content="WingWing" />
+    <meta property="og:title" content="WingWing 쓰는 법" />
+    <meta property="og:description" content="로그인부터 개념 읽기, 문제 풀이, 내 과목 만들기까지 순서대로" />
+    <meta property="og:url" content="https://wingwing-web.vercel.app/guide.html" />
+    <meta property="og:image" content="https://wingwing-web.vercel.app/app/icon-512.png" />
+    <link rel="stylesheet" href="/pages.css" />
+    <!-- 아래 질문 · 답은 본문 "자주 묻는 질문"에 보이는 글과 같은 내용이다. 본문을 고치면 여기도 같이 고친다 -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "@id": "https://wingwing-web.vercel.app/guide.html",
+        "inLanguage": "ko",
+        "isPartOf": { "@type": "WebSite", "name": "WingWing", "url": "https://wingwing-web.vercel.app/" },
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "로그인했는데 과목이 안 보여요.",
+            "acceptedAnswer": { "@type": "Answer", "text": "아주대 구글 계정(@ajou.ac.kr)으로 로그인했는지 확인해 주세요. 개인 Gmail 같은 다른 계정으로는 과목을 볼 수 없어요. 로그아웃한 뒤 아주대 계정으로 다시 로그인하면 돼요." }
+          },
+          {
+            "@type": "Question",
+            "name": "처음 열 때 한참 걸려요.",
+            "acceptedAnswer": { "@type": "Answer", "text": "WingWing 서버는 무료 서버라서 한동안 아무도 쓰지 않으면 쉬어요. 쉬던 서버가 다시 깨어나는 동안 첫 화면이 30초쯤 걸릴 수 있어요. 한 번 깨어나면 그 뒤로는 빨라요." }
+          },
+          {
+            "@type": "Question",
+            "name": "밑줄 · 형광펜이 안 그어져요.",
+            "acceptedAnswer": { "@type": "Answer", "text": "남이 만든 과목에서는 과목 주인이 펜을 허용했을 때만 밑줄과 형광펜을 그을 수 있어요. 또 펜툴은 개념을 읽는 화면에서만 보이고, 문제집이나 설정을 열어 둔 동안에는 숨어요." }
+          },
+          {
+            "@type": "Question",
+            "name": "듣기 버튼이 안 눌려요.",
+            "acceptedAnswer": { "@type": "Answer", "text": "듣기는 펫쌤을 켰을 때만 쓸 수 있어요. 과목 안 설정에서 펫쌤 스위치를 켜 주세요." }
+          },
+          {
+            "@type": "Question",
+            "name": "틀리거나 이상한 문제를 봤어요.",
+            "acceptedAnswer": { "@type": "Answer", "text": "문제 오른쪽 위의 깃발 버튼으로 신고해 주세요. 과목 주인과 관리자가 확인해요." }
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">본문으로 건너뛰기</a>
+    <header class="top">
+      <div class="wrap">
+        <a class="brand" href="/"><img src="/favicon.svg" alt="" width="24" height="24" />WingWing</a>
+        <nav aria-label="공개 페이지">
+          <a href="/about.html">소개</a>
+          <a href="/guide.html" aria-current="page">쓰는 법</a>
+          <a href="/privacy.html">개인정보 처리방침</a>
+        </nav>
+        <a class="go" href="/#/login">로그인</a>
+      </div>
+    </header>
+
+    <main id="main">
+      <div class="wrap">
+        <h1>WingWing 쓰는 법</h1>
+        <p class="lead">로그인부터 개념 읽기, 문제 풀이, 내 과목 만들기까지 순서대로 설명해요.</p>
+
+        <nav class="box" aria-label="이 페이지 차례">
+          <ol>
+            <li><a href="#login">로그인하기</a></li>
+            <li><a href="#home">홈에서 과목 고르기</a></li>
+            <li><a href="#read">개념 읽기</a></li>
+            <li><a href="#pen">펜과 포스트잇</a></li>
+            <li><a href="#quiz">문제집 풀기</a></li>
+            <li><a href="#cello">셀로판지 빈칸으로 외우기</a></li>
+            <li><a href="#make">내 과목 만들기</a></li>
+            <li><a href="#phone">폰에서 앱처럼 쓰기</a></li>
+            <li><a href="#faq">자주 묻는 질문</a></li>
+          </ol>
+        </nav>
+
+        <h2 id="login">1. 로그인하기</h2>
+        <ol>
+          <li><a href="/#/login">로그인 화면</a>을 열어요.</li>
+          <li><strong>구글로 계속하기</strong>를 누르고 아주대 구글 계정(@ajou.ac.kr)을 골라요.</li>
+          <li>로그인이 끝나면 홈으로 돌아와요.</li>
+        </ol>
+        <p>비밀번호를 따로 만들지 않아요. 닉네임은 처음에 저절로 정해지고, 과목 안 ⚙ 설정에서 바꿀 수 있어요. 로그아웃도 같은 곳에 있어요.</p>
+
+        <h2 id="home">2. 홈에서 과목 고르기</h2>
+        <p>홈에는 이번 학기의 내 과목이 카드로 보여요. 맨 위의 ‹ ›로 학기를 바꿔요.</p>
+        <ul>
+          <li><strong>＋ 과목 추가 → 공개 과목 담기</strong> — 다른 학생이 만들어 공개한 과목을 찾아 내 홈에 담아요. 담은 과목은 언제든 뺄 수 있어요.</li>
+          <li><strong>＋ 과목 추가 → 새 과목 만들기</strong> — 내 수업 자료로 과목을 만들어요. 한 사람이 한 과목을 만들 수 있어요.</li>
+          <li>과목 카드를 누르면 지난번에 보던 단원부터 열려요.</li>
+        </ul>
+
+        <h2 id="read">3. 개념 읽기</h2>
+        <p>과목을 열면 개념이 목차 순서대로 펼쳐져 있어요. 버튼은 PC에서는 왼쪽 세로 줄, 폰에서는 아래 막대에 모여 있어요.</p>
+        <ul>
+          <li><strong>☰ 목차</strong> — 장 · 절 · 단원을 누르면 그 자리로 가요.</li>
+          <li><strong>⚙ 설정 → 펫쌤</strong> — 켜면 항목마다 풀어 쓴 설명이 함께 보여요. 말투가 다른 세 선생님(딱쌤 · 다정쌤 · 야야쌤) 중에서 골라요.</li>
+          <li><strong>🎧 듣기</strong> — 펫쌤을 켠 상태에서 누르면 보던 단원부터 읽어 줘요.</li>
+          <li><strong>✏️ 고치기</strong> — 개념 글을 내 화면에서만 고쳐요. 고칠 때마다 내 버전으로 쌓이고, 🕘에서 예전 글이나 원래 글로 되돌려요.</li>
+          <li><strong>테마</strong> — 설정 맨 위에서 화면 색을 골라요.</li>
+        </ul>
+
+        <h2 id="pen">4. 펜과 포스트잇</h2>
+        <p>개념을 읽는 화면에 펜툴(펜 색 · 밑줄 · 형광펜 · 포스트잇 · 지우개)이 있어요.</p>
+        <ul>
+          <li><strong>밑줄 · 형광펜</strong> — 도구를 고르고 글자를 끌어서 칠해요. 지우개로 지워요.</li>
+          <li><strong>포스트잇</strong> — 포스트잇을 고르고 개념 칸에서 붙일 자리를 눌러요. 글과 그림을 넣을 수 있고, 접어 두면 그 자리에 작은 표시로 남아요.</li>
+        </ul>
+        <p>내가 그은 펜과 포스트잇은 나와 관리자만 볼 수 있어요. 계정에 저장되어 다른 기기에서도 그대로 보여요.</p>
+
+        <h2 id="quiz">5. 문제집 풀기</h2>
+        <p>책 버튼을 누르면 문제집이 열려요. 문제는 개념과 같은 목차 순서로 놓여 있고, 목록의 카드에서 바로 풀어요.</p>
+        <ul>
+          <li><strong>유형</strong> — OX, 3지선다, 5지선다 중에서 골라요.</li>
+          <li><strong>상태</strong> — 안 푼 문제, 별표(★)한 문제, 틀린 문제만 골라 볼 수 있어요.</li>
+          <li><strong>🔍 개념으로</strong> — 문제가 묻는 개념 자리로 가서 읽고, 다시 문제집으로 돌아와요.</li>
+          <li><strong>＋ 내 문제 만들기</strong> — 직접 만든 문제는 닉네임과 함께 같은 과목을 보는 친구들에게도 보여요.</li>
+          <li><strong>🚩 신고</strong> — 틀리거나 이상한 문제를 알려요.</li>
+        </ul>
+        <p>풀이 기록은 고를 때마다 계정에 쌓여서, 다음에 무엇을 다시 봐야 하는지 알 수 있어요.</p>
+
+        <h2 id="cello">6. 셀로판지 빈칸으로 외우기</h2>
+        <p>셀로판지 버튼을 누르면 읽던 자리에 색 판이 떠요. 판 아래에 든 핵심어만 보이지 않아요.</p>
+        <ul>
+          <li>판을 꾹 눌러 위아래로 옮기면서 가려진 낱말을 떠올려 봐요.</li>
+          <li>판 색은 판 위에서 바꿔요.</li>
+          <li>× 버튼이나 Esc로 나가요.</li>
+        </ul>
+
+        <h2 id="make">7. 내 과목 만들기</h2>
+        <p>내 수업 자료로 과목을 만드는 곳이 🪄 마술봉이에요. 홈의 내 과목 카드에서 ✎를 누르면 나오는 관리 판에 있어요.</p>
+        <ol>
+          <li><strong>자료 올리기</strong> — 교재, 강의노트, 기출, 수업 전사본을 칸에 맞춰 올려요.</li>
+          <li><strong>zip 받아 AI에 맡기기</strong> — 사이트가 자료와 지시문을 묶은 zip을 만들어 줘요. 이 zip을 본인의 ChatGPT나 Gemini에 올려요.</li>
+          <li><strong>결과 넣기</strong> — AI가 돌려준 zip을 사이트에 넣으면 형식과 내용을 검사해요.</li>
+          <li><strong>반영</strong> — 검사를 통과한 결과를 확인하고 반영을 누르면 과목에 들어가요.</li>
+        </ol>
+        <p>새 과목은 처음에는 나만 볼 수 있어요. 다른 학생도 담을 수 있게 하려면 관리 판에서 <strong>공개 신청</strong>을 하고 관리자의 승인을 받아요. 올린 자료는 과목마다 정해진 용량 안에서 보관돼요.</p>
+        <p class="muted">올리는 자료의 저작권은 올리는 사람이 확인해 주세요. 공개 신청을 하면 관리자가 내용을 보고 승인해요.</p>
+
+        <h2 id="phone">8. 폰에서 앱처럼 쓰기</h2>
+        <ul>
+          <li><strong>아이폰</strong> — 사파리의 공유 버튼 → 홈 화면에 추가</li>
+          <li><strong>안드로이드</strong> — 크롬의 ⋮ → 홈 화면에 추가</li>
+        </ul>
+        <p>홈 화면의 아이콘으로 열면 주소창 없이 화면이 넓게 보여요.</p>
+
+        <h2 id="faq">자주 묻는 질문</h2>
+
+        <h3>로그인했는데 과목이 안 보여요.</h3>
+        <p>아주대 구글 계정(@ajou.ac.kr)으로 로그인했는지 확인해 주세요. 개인 Gmail 같은 다른 계정으로는 과목을 볼 수 없어요. 로그아웃한 뒤 아주대 계정으로 다시 로그인하면 돼요.</p>
+
+        <h3>처음 열 때 한참 걸려요.</h3>
+        <p>WingWing 서버는 무료 서버라서 한동안 아무도 쓰지 않으면 쉬어요. 쉬던 서버가 다시 깨어나는 동안 첫 화면이 30초쯤 걸릴 수 있어요. 한 번 깨어나면 그 뒤로는 빨라요.</p>
+
+        <h3>밑줄 · 형광펜이 안 그어져요.</h3>
+        <p>남이 만든 과목에서는 과목 주인이 펜을 허용했을 때만 밑줄과 형광펜을 그을 수 있어요. 또 펜툴은 개념을 읽는 화면에서만 보이고, 문제집이나 설정을 열어 둔 동안에는 숨어요.</p>
+
+        <h3>듣기 버튼이 안 눌려요.</h3>
+        <p>듣기는 펫쌤을 켰을 때만 쓸 수 있어요. 과목 안 설정에서 펫쌤 스위치를 켜 주세요.</p>
+
+        <h3>틀리거나 이상한 문제를 봤어요.</h3>
+        <p>문제 오른쪽 위의 깃발 버튼으로 신고해 주세요. 과목 주인과 관리자가 확인해요.</p>
+
+        <p class="cta"><a class="go" href="/#/login">아주대 계정으로 시작하기</a></p>
+      </div>
+    </main>
+
+    <footer class="foot">
+      <div class="wrap">
+        <span>WingWing</span>
+        <a href="/about.html">소개</a>
+        <a href="/guide.html">쓰는 법</a>
+        <a href="/privacy.html">개인정보 처리방침</a>
+      </div>
+    </footer>
+  </body>
+</html>
