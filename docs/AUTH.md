@@ -36,8 +36,8 @@ src/services/api.ts · authApi.ts       services/access.service.ts              
 
 ## 로그인 흐름
 
-0. **앱이 열림** — 브라우저 → 서버 `GET /health`(잠든 무료 서버 깨우기).
-1. **로그인 화면** — 브라우저 → 서버 `GET /api/auth/providers`(토큰 없이). 구글이 켜져 있으면 "구글로 계속하기" 버튼이 보인다.
+0. **앱이 열림** — 브라우저 → 서버 `GET /health`(잠든 무료 서버 깨우기). 로그인 안 한 사람은 로그인 화면이 아니라 **샘플 과목 둘러보기**를 본다(아래 "로그인 전 둘러보기").
+1. **로그인 화면 · 로그인 팝업** — 브라우저 → 서버 `GET /api/auth/providers`(토큰 없이). 구글이 켜져 있으면 "아주대 구글 계정으로 계속하기" 버튼이 보인다.
 2. **버튼** — 브라우저 SDK `signInWithOAuth({ provider: 'google', redirectTo: <사이트>/auth/callback })` → 구글 로그인 화면으로 이동(PKCE).
 3. **구글에서 로그인** — 구글 → Supabase Auth(`https://<프로젝트>.supabase.co/auth/v1/callback`). 처음 온 사람이면 `auth.users`에 계정이 생기고 DB 트리거가 `profiles` 줄을 만든다.
 4. **복귀** — Supabase Auth → `<사이트>/auth/callback?code=…`. Vercel이 이 주소에도 앱을 열어 준다(`vercel.json`).
@@ -53,6 +53,16 @@ src/services/api.ts · authApi.ts       services/access.service.ts              
 10. **로그아웃** — ⚙ 계정 칸 → 브라우저 SDK `signOut({ scope: 'local' })` → 화면 캐시 비움 → `#/login`.
     - 서버에도 알린다: `POST /api/auth/logout`이 그 토큰 하나를 만료(최대 1시간)까지 거부 목록에 올린다(`server/src/middleware/auth-cache.ts`).
     - 한계: 거부 목록은 서버 메모리에 있어 서버가 다시 켜지면 비고, 서버가 잠든 때는 로그아웃 요청이 3초 안에 닿지 못할 수 있다(그때는 토큰 만료가 막는다).
+
+## 로그인 전 둘러보기 (2026-12-11)
+
+로그인 안 한 사람이 사이트를 열면 로그인 화면으로 보내지 않고, **샘플 과목 하나가 든 홈**을 보여 준다(`src/app/App.tsx`의 `GuestRoutes`, 무엇을 보여 줄지는 `src/app/entry.ts`).
+
+- **보이는 것은 샘플뿐이다.** 샘플은 앱에 들어 있는 예시 글(`src/data/mock/seed.ts`, 실제 강의 자료가 아니다)이고, 이 탭 메모리에서만 돈다. 서버에는 과목을 묻지 않는다. 푼 것 · 그은 것은 저장되지 않고 새로 고치면 처음으로 돌아간다.
+- **서버 · DB 권한은 그대로다.** 실제 과목과 남의 기록은 여전히 `isAuthenticated → requireApproved`를 지나야 받는다. 로그인 없이 닿는 주소는 전과 같다(`/health`, `GET /api/auth/providers`).
+- **로그인은 실제 과목 · 내 계정으로 가려 할 때 받는다**: 홈의 ＋ 과목 추가, 안내 줄과 과목 안 ⚙의 로그인, 누가 보내 준 실제 과목 주소(`#/?subject=…`), ⚙ 요금제 · 🪄 주소. 팝업이 이유 한 줄("과목은 학교 수업 자료로 만든 거라…")과 구글 버튼을 보여 주고, 바깥을 누르면 닫힌다(`src/components/GuestLogin.tsx`).
+- 세션은 있는데 `/api/auth/me` 확인이 실패한 사람(서버가 잠듦 · 계정 문제)은 샘플이 아니라 로그인 화면에서 이유를 본다. 샘플을 보여 주면 내 과목이 사라진 줄 안다.
+- `#/login` 화면은 그대로 있고(로그아웃 뒤 · 공개 페이지의 로그인 링크), "로그인 없이 둘러보기"로 샘플 홈에 간다. 관리자 주소(`#/admin`)와 결제창에서 돌아온 주소는 전처럼 로그인 화면으로 보낸다.
 
 ## 공개 신청 → 승인
 
@@ -76,7 +86,7 @@ src/services/api.ts · authApi.ts       services/access.service.ts              
 
 | 겹 | 하는 일 | 근거 |
 |---|---|---|
-| 화면 | 숨기기만 한다(안내). 버튼을 숨겨도 직접 요청은 갈 수 있다 | `src/components/ProtectedRoute.tsx`, `AdminRoute.tsx` |
+| 화면 | 숨기기만 한다(안내). 버튼을 숨겨도 직접 요청은 갈 수 있다. 로그인 전에는 샘플만 보여 준다 | `src/components/ProtectedRoute.tsx`, `AdminRoute.tsx`, `src/app/entry.ts` |
 | 서버 | 진짜 검사. 미들웨어(누구 · 역할) + 서비스(이 과목이 내 것인가) | `server/src/middleware/auth.middleware.ts`, `server/src/services/access.service.ts` |
 | DB | 브라우저 역할(anon · authenticated)의 표 · 함수 권한을 통째로 회수 + RLS 정책 + 함수 안에서 다시 확인 | `supabase/migrations/20261112060000_browser_lockdown.sql`, `server/tests/schema.postgres.ts` |
 

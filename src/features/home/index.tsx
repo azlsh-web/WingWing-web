@@ -92,7 +92,7 @@ function ProgressBar({ tally }: { tally: QuizTally | undefined }) {
   );
 }
 
-export function HomeScreen({ onOpen, onMagic, canEdit = true, userId }: HomeScreenProps) {
+export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, onAskLogin, notice }: HomeScreenProps) {
   // 카드 · 달력에 필요한 것만 한 번에. 과목 전체는 ✎ 관리 판을 열 때(아래) · 과목을 열 때만 받는다
   const { data: snapshots = [], isPending: pending } = useSubjectCalendars();
   // 남의 과목의 만든 사람 닉네임 (과목 행에 실려 온다 — 목록을 따로 받지 않는다)
@@ -100,7 +100,8 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId }: HomeScre
   const ownerName = new Map(subjectRows.map((x) => [x.id, x.ownerName]));
   const [creating, setCreating] = useState(false);
   const [adding, setAdding] = useState(false);
-  const [touring, setTouring] = useState(() => !tourSeen(HOME_TOUR_KEY));
+  // 로그인 전 둘러보기에는 사용법 안내를 띄우지 않는다 — 처음 온 사람의 첫 화면을 가리지 않게. 로그인한 뒤 처음 한 번 뜬다
+  const [touring, setTouring] = useState(() => !onAskLogin && !tourSeen(HOME_TOUR_KEY));
   const [manageId, setManageId] = useState<string | null>(null);
   const port = useData();
   const now = useNow(30_000);
@@ -128,7 +129,7 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId }: HomeScre
   const inTerm = snapshots.filter((x) => termKey(subjectTerm(x.subject)) === termKey(term));
   // 고치는 건 내 과목뿐 — 남이 공개한 과목은 관리자도 보기만 (서버도 404)
   const mine = (x: SubjectCalendar) => canEdit && (!userId || x.subject.ownerId === userId);
-  const { ref: rowRef, can: rowCan, page: rowPage } = useSideScroll([inTerm.length, canEdit]);
+  const { ref: rowRef, can: rowCan, page: rowPage } = useSideScroll([inTerm.length, canEdit, !!onAskLogin]);
   const prefetch = usePrefetchSubject();
 
   // 얼마나 했는지 · 어디서 이어 갈지 (useHomeNumbers) — 숫자는 보고 있는 학기의 과목만, 맨 위 카드는 보고 있는 학기가 먼저
@@ -139,8 +140,10 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId }: HomeScre
   const open = (target: SubjectTarget) => { saveLastSubject(target.subjectId); onOpen(target); };
 
   const addButton = (cls: string) => (
-    <button className={cls} onClick={() => setAdding(true)}><Plus size={16} aria-hidden /><span>과목 추가</span></button>
+    <button className={cls} onClick={() => (onAskLogin ? onAskLogin() : setAdding(true))}><Plus size={16} aria-hidden /><span>과목 추가</span></button>
   );
+  // 로그인 전 둘러보기에도 ＋ 과목 추가는 보인다 — 누르면 로그인을 받는다 (실제 과목으로 가는 문)
+  const canAdd = canEdit || !!onAskLogin;
 
   return (
     <div className="home">
@@ -150,6 +153,7 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId }: HomeScre
         <button className="term-step" disabled={!newer} onClick={() => newer && pickTerm(termKey(newer))} aria-label="다음 학기" title={newer ? termLabel(newer) : undefined}><ChevronRight size={14} aria-hidden /></button>
         <button className="term-step term-add" onClick={() => setAddingTerm(true)}><Plus size={14} aria-hidden />학기 추가</button>
       </nav>
+      {notice}
 
       <main className="home-main">
         <HomeToday pending={pending && !snapshots.length} subject={resumeSubject} unit={numbers.resumeUnit} unitPending={!!resume?.unitId && numbers.pending}
@@ -167,7 +171,7 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId }: HomeScre
         {!pending && !inTerm.length && (
           <div className="home-empty">
             <p>{termLabel(term)} 과목이 없어요</p>
-            {canEdit && addButton('home-add')}
+            {canAdd && addButton('home-add')}
           </div>
         )}
         {inTerm.length > 0 && (
@@ -205,7 +209,7 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId }: HomeScre
                   </li>
                 );
               })}
-              {canEdit && <li className="hs-item hs-add-item">{addButton('hs-add')}</li>}
+              {canAdd && <li className="hs-item hs-add-item">{addButton('hs-add')}</li>}
             </ul>
             <button className="hs-arrow" disabled={!rowCan.right} onClick={() => rowPage(1)} aria-label="다음 과목 보기"><ChevronRight size={20} aria-hidden /></button>
           </div>

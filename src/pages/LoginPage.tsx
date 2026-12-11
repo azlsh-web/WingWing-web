@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import SocialLoginButtons from '../components/SocialLoginButtons';
 import { useAuth } from '../contexts/AuthContext';
+import { Button } from '../ui';
 import { navigate, useHashRoute } from '../utils/hashRoute';
 import '../components/auth.css';
 
@@ -35,6 +36,8 @@ export default function LoginPage() {
         <div className="auth-enter">
           <SocialLoginButtons />
           {message && <p className="auth-error" role="alert">{message}</p>}
+          {/* 로그인이 유일한 길로 보이지 않게: 샘플 과목이 든 홈으로 (App의 GuestRoutes). 로그인 확인이 실패한 사람은 홈이 다시 여기로 보내므로 숨긴다 */}
+          {!authError && <Button variant="ghost" className="auth-look" onClick={() => navigate('/')}>로그인 없이 둘러보기</Button>}
         </div>
         <p className="auth-foot muted"><a href="/about.html">WingWing이 뭔가요?</a><span aria-hidden> · </span><a href="/privacy.html">개인정보 처리방침</a></p>
       </div>
