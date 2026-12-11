@@ -5,7 +5,7 @@ import { queryKeys, useData } from '../data/DataProvider';
 import { adminAPI } from '../services/api';
 import { authAPIService } from '../services/authApi';
 import type { AppUser } from '../types/auth';
-import { Button, Loading, SkelRows, useToast } from '../ui';
+import { Button, Loading, Modal, SkelRows, useToast } from '../ui';
 import { navigate, useHashRoute } from '../utils/hashRoute';
 import { ADMIN_PARTS, type AdminPart } from './adminParts';
 import '../components/auth.css';
@@ -48,6 +48,8 @@ export default function AdminPage({ onViewAs }: { onViewAs?: (who: { id: string;
   const toast = useToast();
   const client = useQueryClient();
   const [busy, setBusy] = useState<string>('');
+  /** 역할을 바꾸려고 고른 사람 — 확인 창(바깥을 누르면 닫힘)을 띄운다 */
+  const [roleFor, setRoleFor] = useState<AppUser | null>(null);
   const part = useHashRoute().params.get('part');
   const shows = (k: AdminPart) => !part || part === k;
 
@@ -78,7 +80,7 @@ export default function AdminPage({ onViewAs }: { onViewAs?: (who: { id: string;
   }
 
   return (
-    <div className="admin-page">
+    <main className="admin-page">
       <div className="admin-page-head">
         <h1>{ADMIN_PARTS.find((x) => x.key === part)?.label ?? '관리자 화면'}</h1>
         <Button onClick={() => navigate('/')}>← 과목으로</Button>
@@ -211,12 +213,32 @@ export default function AdminPage({ onViewAs }: { onViewAs?: (who: { id: string;
                   {u.id !== user?.id && u.canView && onViewAs && (
                     <Button size="small" variant="ghost" onClick={() => onViewAs({ id: u.id, name: u.name })} title="이 사람이 보는 화면(풀이·펜·포스트잇)을 읽기 전용으로 보기">👁 이 사람으로 보기</Button>
                   )}
+                  {/* 역할 바꾸기: 예전엔 서버 명령으로만 했다. 나 자신(실수로 내 권한을 잃지 않게) · 비활성 · 이메일 없는 계정은 뺀다 — 서버도 비활성 · 마지막 관리자는 막는다 */}
+                  {u.id !== user?.id && u.isActive && u.email && (
+                    <Button size="small" variant="ghost" disabled={!!busy} onClick={() => setRoleFor(u)}>{u.userType === 'admin' ? '관리자 해제' : '관리자로 지정'}</Button>
+                  )}
                 </li>
               );
             })}
           </ul>
         )}
       </section>}
-    </div>
+
+      <Modal open={!!roleFor} title={roleFor?.userType === 'admin' ? '관리자 해제' : '관리자로 지정'} onClose={() => setRoleFor(null)}
+        actions={<>
+          <Button variant="ghost" onClick={() => setRoleFor(null)}>그만두기</Button>
+          <Button variant={roleFor?.userType === 'admin' ? 'danger' : 'primary'} disabled={!!busy} onClick={() => {
+            if (!roleFor) return;
+            const { id, name, userType } = roleFor;
+            const to = userType === 'admin' ? 'user' : 'admin';
+            setRoleFor(null);
+            void act(`t${id}`, () => authAPIService.changeUserType(id, to), to === 'admin' ? `${name}: 관리자로 지정했어요` : `${name}: 관리자에서 해제했어요`, [K.users]);
+          }}>{roleFor?.userType === 'admin' ? '해제하기' : '지정하기'}</Button>
+        </>}>
+        {roleFor?.userType === 'admin'
+          ? <p><b>{roleFor.name}</b> <span className="muted">({roleFor.email})</span>을 관리자에서 해제할까요? 다시 학생이 돼요. 이 사람의 과목과 기록은 그대로예요.</p>
+          : <p><b>{roleFor?.name}</b> <span className="muted">({roleFor?.email})</span>을 관리자로 지정할까요? 관리자는 공개 신청 승인 · 거절, 공개 과목 내리기, 과목 주인 바꾸기, 👁 이 사람으로 보기, 다른 사람의 역할 바꾸기를 할 수 있어요.</p>}
+      </Modal>
+    </main>
   );
 }

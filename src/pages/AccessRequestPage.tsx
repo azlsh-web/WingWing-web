@@ -16,7 +16,7 @@ export default function AccessRequestPage() {
   useEffect(() => { if (ajou) navigate('/', { replace: true }); }, [ajou]);
   if (ajou) return null;
   return (
-    <div className="auth-page">
+    <main className="auth-page">
       <div className="auth-card">
         <h1 className="auth-title">아주대 계정으로 들어와 주세요</h1>
         <p>
@@ -27,6 +27,6 @@ export default function AccessRequestPage() {
           <Button onClick={() => void logout().then(() => navigate('/login'))}>로그아웃</Button>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

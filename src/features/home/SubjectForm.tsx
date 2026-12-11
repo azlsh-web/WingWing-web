@@ -1,42 +1,22 @@
-import { useState, type FormEvent } from 'react';
+import { useReducer, useState, type FormEvent } from 'react';
 import { Plus, X } from 'lucide-react';
 import { useData, useRefreshSubject, useSubjects } from '../../data/DataProvider';
 import { useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '../../data/DataProvider';
 import type { ClassSlot, Exam, ExamType, Id, SubjectSnapshot, TermSeason, TreeNode } from '../../types/schema';
+import { PRESET_NAMES, addMinutes, examsReducer, newExam, newSlot, rowKey, slotsReducer, sortExams, type ExamDraft, type SlotDraft } from './formRows';
 import { SEASONS, SEASON_LABEL, buildTree, examUnits, subjectTerm, termOfDate, type Term } from '../../core';
 import { Button, Modal, TimeSelect, TreeCheck, useToast } from '../../ui';
 
 import { DAYS, EXAM_TYPE_LABEL } from './labels';
 
-/** 시험은 중간·기말 두 개만. 지웠다가 [+]로 다시 넣는다 */
-const PRESET_NAMES = ['중간', '기말'];
-
-/** 새 시험 줄: 아직 없는 쪽(중간 → 기말) */
-function newExam(rows: { name: string }[]) {
-  const name = PRESET_NAMES.find((n) => !rows.some((r) => r.name === n)) ?? '중간';
-  return { key: key(), name, custom: false, date: '', end: '', tbd: false, location: '', examType: 'undecided' as ExamType, scopeNodeIds: [] as Id[] };
-}
-
-/** 중간 → 기말 → 그 밖(예전에 직접 넣은 이름) 순서 */
-const sortExams = <T extends { name: string }>(rows: T[]) => [...rows].sort((a, b) => (PRESET_NAMES.indexOf(a.name) + 3) % 3 - (PRESET_NAMES.indexOf(b.name) + 3) % 3);
-
-// 입력 줄마다 고유 key. 숫자 카운터는 개발 중 코드가 다시 불러와지면 0부터 다시 세서 줄끼리 key가 겹쳤다
-const key = () => crypto.randomUUID();
-
-/** date = 'YYYY-MM-DDTHH:mm'(시작, 로컬), end = 'HH:mm'(끝), tbd = 시간 미정 */
-type ExamDraft = { key: string; id?: Id; name: string; custom: boolean; date: string; end: string; tbd: boolean; location: string; examType: ExamType; scopeNodeIds: Id[] };
-/** 수업 한 줄 = 같은 시간에 하는 요일들. 저장할 때는 요일마다 ClassSlot 하나로 푼다 */
-type SlotDraft = { key: string; days: ClassSlot['dayOfWeek'][]; startTime: string; endTime: string };
 const WEEK: ClassSlot['dayOfWeek'][] = [1, 2, 3, 4, 5, 6, 0]; // 월요일부터
-const addMinutes = (v: string, add: number) => { const [h = 0, m = 0] = v.split(':').map(Number); const t = Math.min(h * 60 + m + add, 23 * 60 + 45); return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
-const minutesOf = (v: string) => { const [h = 0, m = 0] = v.split(':').map(Number); return h * 60 + m; };
 
 function groupSlots(schedule: ClassSlot[]): SlotDraft[] {
   const groups = new Map<string, SlotDraft>();
   for (const slot of schedule) {
     const k = `${slot.startTime}-${slot.endTime}`;
-    const g = groups.get(k) ?? { key: key(), days: [], startTime: slot.startTime, endTime: slot.endTime };
+    const g = groups.get(k) ?? newSlot(slot.startTime, slot.endTime);
     if (!g.days.includes(slot.dayOfWeek)) g.days.push(slot.dayOfWeek);
     groups.set(k, g);
   }
@@ -80,15 +60,14 @@ export function SubjectForm({ snap, onClose, onCreated, defaultTerm, nextOrder }
   const seasonal = termSeason === 'summer' || termSeason === 'winter';
   const tree = snap ? buildTree(snap.nodes) : [];
   // 새 과목은 시험 2개(중간·기말)와 빈 수업 2줄을 먼저 띄운다. 요일을 안 고른 수업 줄은 저장하지 않는다
-  const [exams, setExams] = useState<ExamDraft[]>(() => !snap ? [newExam([]), newExam([{ name: '중간' }])] :
-    sortExams((snap?.exams ?? []).map((e) => ({ key: key(), id: e.id, name: e.name, custom: !PRESET_NAMES.includes(e.name), date: toLocalInput(e.date), end: toLocalInput(e.endDate).slice(11, 16), tbd: !!e.timeTbd, location: e.location ?? '', examType: e.examType, scopeNodeIds: e.scopeNodeIds }))),
+  // 시험 줄 · 수업 줄은 "행동 → 바뀌는 줄" 규칙이 많아 reducer로 (formRows.ts) — 칸마다 흩어져 있던 규칙을 한 곳에서 테스트한다
+  const [exams, examDo] = useReducer(examsReducer, undefined, (): ExamDraft[] => !snap ? [newExam([]), newExam([{ name: '중간' }])] :
+    sortExams((snap?.exams ?? []).map((e) => ({ key: rowKey(), id: e.id, name: e.name, custom: !PRESET_NAMES.includes(e.name), date: toLocalInput(e.date), end: toLocalInput(e.endDate).slice(11, 16), tbd: !!e.timeTbd, location: e.location ?? '', examType: e.examType, scopeNodeIds: e.scopeNodeIds }))),
   );
-  const [slots, setSlots] = useState<SlotDraft[]>(() => s ? groupSlots(s.schedule) : [{ key: key(), days: [], startTime: '09:00', endTime: '10:15' }, { key: key(), days: [], startTime: '10:30', endTime: '11:45' }]);
+  const [slots, slotDo] = useReducer(slotsReducer, undefined, (): SlotDraft[] => s ? groupSlots(s.schedule) : [newSlot('09:00', '10:15'), newSlot('10:30', '11:45')]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const close = () => { if (!saving) onClose(); };
-  const patchExam = (k: string, patch: Partial<ExamDraft>) => setExams((rows) => rows.map((r) => (r.key === k ? { ...r, ...patch } : r)));
-  const patchSlot = (k: string, patch: Partial<SlotDraft>) => setSlots((rows) => rows.map((r) => (r.key === k ? { ...r, ...patch } : r)));
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -183,50 +162,50 @@ export function SubjectForm({ snap, onClose, onCreated, defaultTerm, nextOrder }
           )}
 
           <section className="hf-sec">
-            <div className="hf-head"><h3>수업</h3><Button size="small" variant="ghost" onClick={() => setSlots([...slots, { key: key(), days: [], startTime: '09:00', endTime: '10:15' }])} className="hf-add" aria-label="수업 추가" title="수업 추가"><Plus size={16} aria-hidden /></Button></div>
+            <div className="hf-head"><h3>수업</h3><Button size="small" variant="ghost" onClick={() => slotDo({ type: 'add' })} className="hf-add" aria-label="수업 추가" title="수업 추가"><Plus size={16} aria-hidden /></Button></div>
             <p className="hf-help">같은 시간이면 요일을 여러 개 눌러요. 휴강·보강·시간 변경은 홈 달력에서 그 날짜를 눌러 바꿔요.</p>
             {slots.map((slot, i) => (
               <div className="hf-row" key={slot.key}>
                 <span className="hf-days" role="group" aria-label={`수업 ${i + 1} 요일`}>
                   {WEEK.map((d) => (
                     <button key={d} type="button" aria-pressed={slot.days.includes(d)}
-                      onClick={() => patchSlot(slot.key, { days: slot.days.includes(d) ? slot.days.filter((x) => x !== d) : [...slot.days, d] })}>{DAYS[d]}</button>
+                      onClick={() => slotDo({ type: 'day', key: slot.key, day: d })}>{DAYS[d]}</button>
                   ))}
                 </span>
                 <TimeSelect label={`수업 ${i + 1} 시작`} value={slot.startTime}
-                  onChange={(v) => patchSlot(slot.key, { startTime: v, endTime: addMinutes(v, Math.max(15, minutesOf(slot.endTime) - minutesOf(slot.startTime))) })} />
+                  onChange={(v) => slotDo({ type: 'start', key: slot.key, time: v })} />
                 <span aria-hidden>→</span>
-                <TimeSelect label={`수업 ${i + 1} 끝`} value={slot.endTime} after={slot.startTime} onChange={(v) => patchSlot(slot.key, { endTime: v })} />
-                <Button variant="ghost" size="small" className="hf-row-del" aria-label={`수업 ${i + 1} 지우기`} onClick={() => setSlots(slots.filter((r) => r.key !== slot.key))}><X size={15} aria-hidden /></Button>
+                <TimeSelect label={`수업 ${i + 1} 끝`} value={slot.endTime} after={slot.startTime} onChange={(v) => slotDo({ type: 'end', key: slot.key, time: v })} />
+                <Button variant="ghost" size="small" className="hf-row-del" aria-label={`수업 ${i + 1} 지우기`} onClick={() => slotDo({ type: 'remove', key: slot.key })}><X size={15} aria-hidden /></Button>
               </div>
             ))}
           </section>
 
           <section className="hf-sec">
-            <div className="hf-head"><h3>시험</h3>{PRESET_NAMES.some((n) => !exams.some((e) => e.name === n)) && <Button size="small" variant="ghost" onClick={() => setExams(sortExams([...exams, newExam(exams)]))} className="hf-add" aria-label="시험 추가" title="시험 추가"><Plus size={16} aria-hidden /></Button>}</div>
+            <div className="hf-head"><h3>시험</h3>{PRESET_NAMES.some((n) => !exams.some((e) => e.name === n)) && <Button size="small" variant="ghost" onClick={() => examDo({ type: 'add' })} className="hf-add" aria-label="시험 추가" title="시험 추가"><Plus size={16} aria-hidden /></Button>}</div>
             <p className="hf-help">오픈북이면 개념을 보며 풀고, 클로즈북·미정이면 5지선다를 풀 때 개념을 가려요. 범위를 비워 두면 그 시험 전에 들어온 단원이에요.</p>
             {exams.map((exam, i) => (
               <div key={exam.key} className="hf-exam-wrap">
               <div className="hf-row hf-exam">
                 <strong className="hf-exam-label">{exam.name}</strong>
-                <select aria-label={`시험 ${i + 1} 방식`} value={exam.examType} onChange={(e) => patchExam(exam.key, { examType: e.target.value as ExamType })}>{Object.entries(EXAM_TYPE_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+                <select aria-label={`시험 ${i + 1} 방식`} value={exam.examType} onChange={(e) => examDo({ type: 'patch', key: exam.key, patch: { examType: e.target.value as ExamType } })}>{Object.entries(EXAM_TYPE_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
                 {/* 날짜는 달력, 시간은 15분 간격 시작→끝. 시간을 모르면 [시간 미정], 날짜를 비우면 일시 미정 */}
-                <input aria-label={`시험 ${i + 1} 날짜`} type="date" value={exam.date.slice(0, 10)} onChange={(e) => patchExam(exam.key, { date: e.target.value ? `${e.target.value}T${exam.date.slice(11, 16) || '09:00'}` : '' })} />
+                <input aria-label={`시험 ${i + 1} 날짜`} type="date" value={exam.date.slice(0, 10)} onChange={(e) => examDo({ type: 'day', key: exam.key, day: e.target.value })} />
                 {!exam.tbd && (
                   <>
                     <TimeSelect label={`시험 ${i + 1} 시작`} value={exam.date.slice(11, 16) || '09:00'} disabled={!exam.date}
-                      onChange={(v) => patchExam(exam.key, { date: `${exam.date.slice(0, 10)}T${v}`, end: exam.end && exam.end <= v ? '' : exam.end })} />
+                      onChange={(v) => examDo({ type: 'start', key: exam.key, time: v })} />
                     <span aria-hidden>→</span>
                     <TimeSelect label={`시험 ${i + 1} 끝`} value={exam.end || addMinutes(exam.date.slice(11, 16) || '09:00', 60)} after={exam.date.slice(11, 16) || '09:00'} disabled={!exam.date}
-                      onChange={(v) => patchExam(exam.key, { end: v })} />
+                      onChange={(v) => examDo({ type: 'patch', key: exam.key, patch: { end: v } })} />
                   </>
                 )}
-                <label className="hf-tbd"><input type="checkbox" checked={exam.tbd} onChange={(e) => patchExam(exam.key, { tbd: e.target.checked })} />시간 미정</label>
+                <label className="hf-tbd"><input type="checkbox" checked={exam.tbd} onChange={(e) => examDo({ type: 'patch', key: exam.key, patch: { tbd: e.target.checked } })} />시간 미정</label>
                 {tree.length > 0 && <button type="button" className="hf-scope-btn" aria-expanded={scopeOpen === exam.key} onClick={() => setScopeOpen(scopeOpen === exam.key ? null : exam.key)}>범위 {exam.scopeNodeIds.length ? `${exam.scopeNodeIds.length}개 고름` : '자동'} ▾</button>}
-                <Button variant="ghost" size="small" className="hf-row-del" aria-label={`시험 ${i + 1} 지우기`} onClick={() => setExams(exams.filter((r) => r.key !== exam.key))}><X size={15} aria-hidden /></Button>
+                <Button variant="ghost" size="small" className="hf-row-del" aria-label={`시험 ${i + 1} 지우기`} onClick={() => examDo({ type: 'remove', key: exam.key })}><X size={15} aria-hidden /></Button>
               </div>
               {scopeOpen === exam.key && snap && (
-                <ScopePicker tree={tree} picked={exam.scopeNodeIds} onChange={(ids) => patchExam(exam.key, { scopeNodeIds: ids })}
+                <ScopePicker tree={tree} picked={exam.scopeNodeIds} onChange={(ids) => examDo({ type: 'patch', key: exam.key, patch: { scopeNodeIds: ids } })}
                   autoCount={examUnits(snap.nodes, snap.exams, { id: exam.id ?? '', subjectId: snap.subject.id, name: exam.name, examType: exam.examType, scopeNodeIds: [], date: exam.date ? new Date(exam.date).toISOString() : undefined }).length} />
               )}
               </div>

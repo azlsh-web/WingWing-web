@@ -2,6 +2,7 @@
  * 탐험 맵 진행 기록 — 이 브라우저에만: 읽은 게시판 · 깬 몹/개념/장 · 최고 콤보 · 장마다 마지막 위치.
  * 개념 지도가 바뀌면 이전 위치를 새 배치의 장 입구로 옮긴다.
  */
+import { isRecord, storedObject } from '../../../../core';
 import { chapterRoutes } from './chapterRoutes';
 import { resetQuestionHistory } from './questionPicker';
 
@@ -33,15 +34,15 @@ const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string =>
 
 export function loadBattleProgress(): BattleProgress {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return EMPTY;
-    const parsed = JSON.parse(raw) as Partial<BattleProgress>;
-    const combo = parsed.bestComboByKey && typeof parsed.bestComboByKey === 'object' && !Array.isArray(parsed.bestComboByKey) ? parsed.bestComboByKey : {};
+    // 객체인지부터 확인하고, 칸은 하나씩 따져 살릴 것만 살린다 (as로 믿지 않는다)
+    const parsed = storedObject(window.localStorage.getItem(STORAGE_KEY));
+    if (!parsed) return EMPTY;
+    const combo = isRecord(parsed.bestComboByKey) ? parsed.bestComboByKey : {};
     return {
       guidedUnitIds: strings(parsed.guidedUnitIds),
       studiedNodeIds: strings(parsed.studiedNodeIds),
       clearedKeys: strings(parsed.clearedKeys),
-      bestComboByKey: Object.fromEntries(Object.entries(combo).filter(([, n]) => typeof n === 'number' && Number.isFinite(n))),
+      bestComboByKey: Object.fromEntries(Object.entries(combo).filter((e): e is [string, number] => typeof e[1] === 'number' && Number.isFinite(e[1]))),
     };
   } catch {
     return EMPTY;
@@ -100,13 +101,13 @@ function loadMapState(): StoredMapState {
     const storage = window.localStorage;
     const current = storage.getItem(MAP_POS_STORAGE_KEY);
     const raw = current ?? PREVIOUS_POS_STORAGE_KEYS.map((key) => storage.getItem(key)).find(Boolean);
-    if (!raw) return { positionsByChapter: {} };
-    const parsed = JSON.parse(raw) as Partial<StoredMapState>;
+    const parsed = storedObject(raw);
+    if (!parsed) return { positionsByChapter: {} };
     const positionsByChapter: Record<string, PlayerMapPosition> = {};
-    if (parsed.positionsByChapter && typeof parsed.positionsByChapter === 'object') {
+    if (isRecord(parsed.positionsByChapter)) {
       for (const [k, v] of Object.entries(parsed.positionsByChapter)) {
         if (!current && chapterRoutes[Number(k)]) continue;
-        if (v && typeof v === 'object' && Number.isFinite(v.x) && Number.isFinite(v.y)) {
+        if (isRecord(v) && typeof v.x === 'number' && Number.isFinite(v.x) && typeof v.y === 'number' && Number.isFinite(v.y)) {
           positionsByChapter[k] = { x: v.x, y: v.y, facing: v.facing === 'left' ? 'left' : 'right' };
         }
       }

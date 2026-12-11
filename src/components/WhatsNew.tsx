@@ -5,6 +5,7 @@
  */
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { storedJson } from '../core';
 import { Button, Modal } from '../ui';
 import { Tour, tourSeen, type TourStep } from '../ui/Tour';
 
@@ -34,11 +35,15 @@ const NEWS: (TourStep & { date: string })[] = [
 ];
 
 const newsId = (n: { date: string; title: string }) => `${n.date}|${n.title}`;
-const LEGACY_UNTIL = '11/14'; // 옛 판(2026-11-14b)까지의 소식 = 이 날짜까지 (MM/DD는 글자 비교로 순서가 맞다)
+const LEGACY_UNTIL = '11/14'; //옛 판(2026-11-14b)까지의 소식 = 이 날짜까지 (MM/DD는 글자 비교로 순서가 맞다)
 function loadSeen(): Set<string> {
   try {
     const raw = localStorage.getItem(SEEN_KEY);
-    if (raw) return new Set(JSON.parse(raw) as string[]);
+    if (raw) {
+      // 배열이 아니면(옛 값 · 깨진 값) 안 본 것으로, 배열이면 글자만 — as string[]로 믿지 않는다
+      const list = storedJson(raw);
+      return new Set(Array.isArray(list) ? list.filter((x): x is string => typeof x === 'string') : []);
+    }
     if (localStorage.getItem(LEGACY_KEY) === '1') return new Set(NEWS.filter((n) => n.date <= LEGACY_UNTIL).map(newsId));
   } catch { /* 막혀 있으면 처음 온 것처럼 */ }
   return new Set();
@@ -107,7 +112,8 @@ export default function WhatsNew() {
       {mode === 'tour' && <Tour steps={showing} seenKey={SEEN_KEY + ':tour'} onClose={close} />}
       <Modal open={mode === 'list'} title="✨ 새 기능" onClose={close} actions={<Button variant="primary" onClick={close}>확인</Button>}>
         <ul className="news-list">
-          {showing.map((n, i) => <li key={i}><strong>{n.title}</strong> <span className="muted">{n.date}</span><p>{n.body}</p></li>)}
+          {/* 안 본 소식만 걸러 보여 주는 목록 — 순번이 아니라 소식 id로 (본 소식이 빠지면 순번이 당겨진다) */}
+          {showing.map((n) => <li key={newsId(n)}><strong>{n.title}</strong> <span className="muted">{n.date}</span><p>{n.body}</p></li>)}
         </ul>
       </Modal>
     </>

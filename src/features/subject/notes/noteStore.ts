@@ -5,6 +5,7 @@
  * - 앞뒤 순서: 마지막에 만진 포스트잇이 맨 위.
  */
 import { useSyncExternalStore } from 'react';
+import { isRecord, storedObject } from '../../../core';
 import type { Id, MarkColor, NoteAnchor, NotePlace } from '../../../types/schema';
 import { PEN_COLORS } from './pen';
 
@@ -34,8 +35,27 @@ export type NoteUi = {
   pinOffset?: { x: number; y: number };
 };
 const UI_KEY = 'wingwing:postit-ui';
+// 저장된 값은 칸마다 따져 맞는 칸만 쓴다 (객체인가 → 칸이 있는가 → 타입이 맞는가). 이상한 칸은 그 칸만 버린다 —
+// 한 장 때문에 다른 포스트잇의 펼침 · 자리까지 잃지 않게. 예전엔 확인 없이 믿어서(as), 값이 null이면 과목 화면이 통째로 죽었다.
+// zod로도 적어 봤지만 이 한 곳 때문에 과목 화면 JS가 gzip 6kB(8%) 늘어 손으로 따진다 (2026-12-11)
+const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
+const text = (v: unknown) => (typeof v === 'string' ? v : undefined);
+const xy = (v: unknown) => { const x = isRecord(v) ? num(v.x) : undefined, y = isRecord(v) ? num(v.y) : undefined; return x !== undefined && y !== undefined ? { x, y } : undefined; };
+/** undefined인 칸은 빼고 */
+const filled = <T extends object>(o: T): T => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
+function readNoteUi(v: unknown): NoteUi {
+  if (!isRecord(v)) return {};
+  const at = xy(v.place), node = isRecord(v.place) ? text(v.place.node) : undefined;
+  const place = isRecord(v.place) && at && node !== undefined ? filled({ node, ...at, block: text(v.place.block), by: num(v.place.by), w: num(v.place.w), h: num(v.place.h) }) : undefined;
+  const spot = xy(v.position);
+  const position = isRecord(v.position) && spot ? filled({ ...spot, unit: v.position.unit === 'px' ? 'px' as const : undefined }) : undefined;
+  return filled({ open: typeof v.open === 'boolean' ? v.open : undefined, place, position, dx: num(v.dx), dy: num(v.dy), pinOffset: xy(v.pinOffset) });
+}
 const loadUi = (): Record<string, NoteUi> => {
-  try { return JSON.parse(localStorage.getItem(UI_KEY) ?? '{}') as Record<string, NoteUi>; } catch { return {}; }
+  try {
+    const all = storedObject(localStorage.getItem(UI_KEY));
+    return all ? Object.fromEntries(Object.entries(all).map(([id, v]) => [id, readNoteUi(v)])) : {};
+  } catch { return {}; }
 };
 const ui = store<Record<string, NoteUi>>(loadUi());
 const saveUi = (next: Record<string, NoteUi>) => {

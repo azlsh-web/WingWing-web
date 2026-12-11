@@ -32,5 +32,7 @@ export type { QuizSet } from './insights';
 // 업로드 규칙: 올리기 전 형식·크기 검사 (서버 server/src/utils/uploadPolicy.ts와 같은 표, docs/SECURITY.md)
 export { UPLOAD_RULES, acceptOf, checkUpload } from './uploadPolicy';
 export type { UploadKind } from './uploadPolicy';
+// 브라우저 저장소에서 읽은 값 확인 (as 단언 대신 — 옛 값 · 깨진 값이면 기본값)
+export { isRecord, storedJson, storedObject } from './stored';
 // ✏️ 내 화면 글 덮기 (남의 과목 글을 나만 고쳐 본다)
 export { editedIds, withTextEdits } from './textEdits';
