@@ -12,6 +12,7 @@ jest.mock("../src/services/my-quizzes.service");
 jest.mock("../src/services/presence.service");
 jest.mock("../src/services/resume.service");
 jest.mock("../src/services/billing.service");
+jest.mock("../src/services/payment.service");
 import request from "supertest";
 import createApp from "../src/app";
 import { getSupabase } from "../src/config/supabase";
@@ -124,6 +125,8 @@ const viewerRoutes: [string, string][] = [
   ["delete", `/api/subjects/${SUBJECT}/shelf`],
   // 요금제 표 + 내 요금제 (2026-12-11)
   ["get", "/api/billing"],
+  ["post", "/api/billing/orders"],
+  ["post", "/api/billing/confirm"],
 ];
 
 test.each([...adminRoutes, ...ownerRoutes, ...viewerRoutes])("비로그인 %s %s 요청은 401", async (method, url) => {

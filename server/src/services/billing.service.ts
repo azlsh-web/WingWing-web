@@ -7,6 +7,7 @@ import { PASS_DAYS, PLAN_ORDER, PLANS, type Plan, type PlanId } from "../config/
 import { getSupabase, throwDatabaseError } from "../config/supabase";
 import type { AppUser } from "../types/auth.types";
 import { aiConfig } from "../utils/gemini";
+import { payState } from "../utils/toss";
 
 type PassRow = { plan: string; starts_at: string; ends_at: string };
 
@@ -53,6 +54,8 @@ export async function getBilling(user: AppUser) {
     current,
     // ready = 서버에 AI 키가 있는가. 없으면 화면은 "준비 중"으로 보여 준다 (키 값은 나가지 않는다)
     ai: { ready: aiConfig() !== null, usedToday: used, limit },
+    // ready = 서버에 테스트 결제 키가 있는가. 없거나 라이브 키면 화면은 "준비 중"
+    pay: { ready: payState() === "ready" },
   };
 }
 

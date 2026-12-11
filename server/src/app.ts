@@ -81,7 +81,13 @@ export default function createApp(): Express {
   // 본문 크기: 🪄 반영 계획(apply_plan)·교재 쪽 글자(materials.pages)가 오는 /api/admin만 25mb, 나머지는 5mb(내 문제 300개 한 번에 저장이 들어갈 만큼)
   // (모든 경로를 25mb로 열어 두면 큰 요청 몇 번으로 무료 인스턴스 메모리가 찬다)
   const bigJson = express.json({ limit: "25mb" });
-  const smallJson = express.json({ limit: "5mb" });
+  // 결제 웹훅은 서명을 "받은 글자 그대로"에 대해 검사한다 — 그 주소만 원문을 따로 들고 간다
+  const smallJson = express.json({
+    limit: "5mb",
+    verify: (req, _res, buf) => {
+      if (req.url === "/api/billing/webhook") (req as { rawBody?: string }).rawBody = buf.toString("utf8");
+    },
+  });
   app.use((req, res, next) => (req.path.startsWith("/api/admin/") ? bigJson : smallJson)(req, res, next));
   app.use("/api/auth", createAuthRouter());
   app.use("/api/users", usersRouter);

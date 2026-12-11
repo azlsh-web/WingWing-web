@@ -664,3 +664,57 @@ test("AI 하루 횟수(ai_usage): 한도까지만 세고, 동시에 와도 넘�
     }
   }
 });
+
+test("결제 주문(payment_orders): 같은 주문으로 두 번 승인해도 이용권은 한 줄, 이어 사면 끝에서 이어지고, 취소되면 끝나고, 브라우저 역할은 못 닿는다", async () => {
+  const A = "77777777-7777-7777-7777-777777777777";
+  await db.exec(`insert into auth.users (id, email, raw_user_meta_data) values ('${A}', 'pay@ajou.ac.kr', '{"name":"결제"}') on conflict do nothing`);
+  const order = (id: string, plan: string, amount: number) => db.query(`insert into public.payment_orders (order_id, user_id, plan, amount) values ($1, $2, $3, $4)`, [id, A, plan, amount]);
+  const grant = async (id: string, key: string) => (await db.query<{ granted: boolean; pass_plan: string; pass_ends_at: string }>(`select * from public.grant_pass($1, $2, 30)`, [id, key])).rows[0]!;
+  const passes = async () => (await db.query<{ order_id: string; days: number; starts_in: number }>(
+    `select order_id, round(extract(epoch from ends_at - starts_at) / 86400)::int as days, round(extract(epoch from starts_at - now()) / 86400)::int as starts_in from public.subscriptions where user_id = $1 order by starts_at`, [A])).rows;
+
+  await order("ww_order_000001", "pro", 5900);
+  // 주문 번호 모양 · 요금제 · 금액은 표가 한 번 더 막는다
+  await assert.rejects(order("짧", "pro", 5900), /check/);
+  await assert.rejects(order("ww_order_bad_plan", "free", 5900), /check/);
+  await assert.rejects(order("ww_order_zero", "pro", 0), /check/);
+
+  // 동시에 다섯 번 승인해도 켜지는 것은 한 번 (주문 줄을 잠근다)
+  const burst = await Promise.all(Array.from({ length: 5 }, () => grant("ww_order_000001", "pk_1")));
+  assert.equal(burst.filter((r) => r.granted).length, 1);
+  assert.ok(burst.every((r) => r.pass_plan === "pro"));
+  assert.deepEqual(await passes(), [{ order_id: "ww_order_000001", days: 30, starts_in: 0 }]);
+  assert.equal((await db.query<{ status: string; payment_key: string }>(`select status, payment_key from public.payment_orders where order_id = 'ww_order_000001'`)).rows[0]?.status, "paid");
+
+  // 같은 요금제를 이어 사면 지금 것이 끝나는 날부터 30일 (남은 날을 버리지 않는다)
+  await order("ww_order_000002", "pro", 5900);
+  assert.equal((await grant("ww_order_000002", "pk_2")).granted, true);
+  assert.deepEqual(await passes(), [{ order_id: "ww_order_000001", days: 30, starts_in: 0 }, { order_id: "ww_order_000002", days: 30, starts_in: 30 }]);
+
+  // 한 결제 키는 한 주문에만 · 없는 주문 · 날 수 범위
+  await order("ww_order_000003", "plus", 4900);
+  await assert.rejects(grant("ww_order_000003", "pk_1"), /unique|duplicate/);
+  await assert.rejects(grant("ww_order_none", "pk_9"), /order not found/);
+  await assert.rejects(db.query(`select * from public.grant_pass('ww_order_000003', 'pk_3', 0)`), /days out of range/);
+
+  // 취소: 그 주문의 이용권만 지금 끝난다(줄은 남는다). 두 번 불러도 한 번만
+  assert.equal((await db.query<{ r: boolean }>(`select public.revoke_pass('ww_order_000001') as r`)).rows[0]?.r, true);
+  assert.equal((await db.query<{ r: boolean }>(`select public.revoke_pass('ww_order_000001') as r`)).rows[0]?.r, false);
+  const alive = (await db.query<{ order_id: string }>(`select order_id from public.subscriptions where user_id = $1 and ends_at > now() + interval '1 minute'`, [A])).rows;
+  assert.deepEqual(alive, [{ order_id: "ww_order_000002" }]);
+  assert.equal((await db.query<{ n: number }>(`select count(*)::int as n from public.subscriptions where user_id = $1`, [A])).rows[0]?.n, 2);
+  // 취소된 주문은 다시 켜지지 않는다
+  await assert.rejects(grant("ww_order_000001", "pk_1"), /not payable/);
+
+  for (const role of ["anon", "authenticated"]) {
+    await db.exec(`set role ${role}`);
+    try {
+      await assert.rejects(db.query(`select * from public.payment_orders`), /permission denied/);
+      await assert.rejects(db.query(`insert into public.payment_orders (order_id, user_id, plan, amount) values ('ww_order_hack', $1, 'pro', 1)`, [A]), /permission denied/);
+      await assert.rejects(db.query(`select * from public.grant_pass('ww_order_000003', 'pk_x', 30)`), /permission denied/);
+      await assert.rejects(db.query(`select public.revoke_pass('ww_order_000002')`), /permission denied/);
+    } finally {
+      await db.exec(`reset role`);
+    }
+  }
+});

@@ -12,7 +12,8 @@ const strict = process.argv.includes("--strict");
 const read = (p) => readFileSync(join(root, p), "utf8");
 
 // 로그인 없이 열려 있어도 되는 주소. 늘리려면 이유를 docs/API.md에 적는다
-const PUBLIC = new Set(["GET /health", "GET /api/auth/providers"]);
+// 결제 웹훅은 토스페이먼츠가 부른다(로그인 없음) — 내용을 믿지 않고 토스에 다시 묻는다 (server/src/services/payment.service.ts)
+const PUBLIC = new Set(["GET /health", "GET /api/auth/providers", "POST /api/billing/webhook"]);
 const METHOD = /\.(get|post|put|patch|delete)\(\s*"([^"]+)"/g;
 
 // ── 1. app.ts: 어느 라우터가 어느 주소 아래 붙는가
