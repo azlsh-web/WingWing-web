@@ -286,3 +286,22 @@ test("관리자 권한을 거두면 바로 반영된다", async () => {
   asUser(true, "user");
   expect((await request(app).get("/api/users/all").set("Authorization", "Bearer was-admin")).status).toBe(403);
 });
+
+// ── 로그아웃한 토큰 (10주차 #67·#78, 8주차 #38): 복사해 둔 토큰이 로그아웃 뒤에도 최대 1시간 통과하던 문제
+test("로그아웃한 토큰은 만료 전이라도 같은 토큰으로 다시 요청하면 401", async () => {
+  asUser(true);
+  jest.mocked(subjects.listSubjects).mockResolvedValue([]);
+  const auth = "Bearer logged-out-token";
+  expect((await request(app).get("/api/subjects").set("Authorization", auth)).status).toBe(200);
+  expect((await request(app).post("/api/auth/logout").set("Authorization", auth)).status).toBe(204);
+  const again = await request(app).get("/api/subjects").set("Authorization", auth);
+  expect(again.status).toBe(401);
+  expect(again.body).toMatchObject({ success: false });
+  // Supabase가 "아직 유효"라고 답할 토큰이어도 거부한다 — 기억만 지우면 다시 물어 다시 통과한다
+  expect(client.auth.getUser).toHaveBeenCalledTimes(1);
+  // 같은 사람의 다른 기기(다른 토큰)는 그대로 쓴다
+  expect((await request(app).get("/api/subjects").set("Authorization", "Bearer other-device-token")).status).toBe(200);
+});
+test("로그아웃은 로그인한 사람만 (토큰 없이 부르면 401)", async () => {
+  expect((await request(app).post("/api/auth/logout")).status).toBe(401);
+});
