@@ -11,7 +11,7 @@
 | 서버 | Render 무료 한 대(`render.yaml`, 싱가포르) — `https://wingwing-api.onrender.com` | `main`에 올리면 다시 배포(자동 재배포 설정은 사용자 확인) | `GET /health` → `{"status":"ok"}` |
 | DB · 로그인 · 파일 | Supabase 프로젝트 **하나** | `supabase/migrations/`를 `db push`로 적용(`.claude/skills/ww-migrate`) | `supabase migration list` |
 | 검사 | GitHub Actions(`.github/workflows/ci.yml` · `security.yml`) | PR · `main` | 최신 실행이 초록인지 |
-| 깨우기 | GitHub Actions(`keep-warm.yml`) | 10분마다 `/health` | 무료 서버는 15분 쉬면 잠든다 |
+| 깨우기 | GitHub Actions(`keep-warm.yml`) | 10분마다 `/health`, 하루 한 번 `/health/db` | 무료 서버는 15분 쉬면 잠들고, Supabase 무료 DB는 1주 요청이 없으면 멈춘다 |
 
 **주의 — 개발과 운영이 같은 DB를 쓴다.** Supabase 프로젝트가 하나라서, 로컬에서 `VITE_DATA_SOURCE=api`로 띄우거나 `server/`의 스크립트(`npm run workflow` · `change-user-type` · `test:live`)를 돌리면 **운영 데이터가 바뀐다.** 평소 개발은 `VITE_DATA_SOURCE=mock`(브라우저 안 가짜 데이터)과 테스트용 가짜 DB(PGlite)로 해서 운영에 닿지 않는다. 운영 DB에 닿는 명령을 돌리기 전에는 무엇이 바뀌는지 먼저 말한다.
 
@@ -128,7 +128,6 @@ P2에서 결제창이 안 뜨면 브라우저 콘솔의 CSP 경고(`js.tosspayme
 | 옛 주소 `/api/access-requests` + 환경 변수 `AUTO_APPROVE_EMAILS` | 화면이 부르지 않는다 | 수업 실습 구조를 보여 주는 코드 | 시험 뒤 표와 함께 |
 | 옛 칸 `profiles.role` · `status` · `display_name`, `quiz_user_state.feedback_memo`, `subjects.visibility` | 안 읽는다 | 위와 같다 | 위와 같다 |
 | 옛 코드 `src/core/roundtrip/`, `prompts/` | 지금 흐름이 쓰지 않는다 | "시험 뒤에 걷어내고 그전엔 건드리지 않는다"(`DECISIONS.md` 11-15) | 시험 뒤 |
-| `supabase/config.toml`의 `sql_paths = ["./seed.sql"]` | 가리키는 파일이 없다 | Supabase 기본 설정 그대로 | 설정 정리할 때 |
 | 지운 과목이 남긴 Storage 파일 | 12-08에 약 290MB를 확인했다(`DECISIONS.md` 12-08). 다 정리됐는지는 사용자 확인 | 과목을 지워도 파일이 안 지워지던 버그 | 과목 용량 화면에서 확인 |
 | 워커 브랜치 · worktree | 병합된 `claude/*` · `codex/*` 브랜치 | 작업 기록 | 병합 확인 뒤 정리(병합 안 된 브랜치는 지우지 않는다) |
 

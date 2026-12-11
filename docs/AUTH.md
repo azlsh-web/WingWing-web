@@ -51,8 +51,8 @@ src/services/api.ts · authApi.ts       services/access.service.ts              
 8. **응답** — `{ success, data: { user } }`. 아주대 계정이면 홈, 아니면 "아주대 계정으로 들어와 주세요" 안내(`src/pages/AccessRequestPage.tsx`).
 9. **그 뒤 모든 요청** — 브라우저가 세션에서 토큰을 꺼내 붙인다(만료가 가까우면 SDK가 새 토큰을 받는다). 서버는 `isAuthenticated → requireApproved → (requireMaker · requireAdmin)` → 서비스의 `requireRead` · `requireOwn` 순으로 본다. 내 기록은 늘 `user_id = req.auth.id`로만 읽고 쓴다.
 10. **로그아웃** — ⚙ 계정 칸 → 브라우저 SDK `signOut({ scope: 'local' })` → 화면 캐시 비움 → `#/login`.
-    - 지금 main: 서버에는 알리지 않는다. 그래서 서버가 기억해 둔 토큰은 만료(최대 1시간)까지 통한다.
-    - L-course-server 브랜치(병합 전): `POST /api/auth/logout`이 그 토큰 하나를 만료까지 거부한다. 병합되면 이 줄을 고친다.
+    - 서버에도 알린다: `POST /api/auth/logout`이 그 토큰 하나를 만료(최대 1시간)까지 거부 목록에 올린다(`server/src/middleware/auth-cache.ts`).
+    - 한계: 거부 목록은 서버 메모리에 있어 서버가 다시 켜지면 비고, 서버가 잠든 때는 로그아웃 요청이 3초 안에 닿지 못할 수 있다(그때는 토큰 만료가 막는다).
 
 ## 공개 신청 → 승인
 
@@ -69,7 +69,7 @@ src/services/api.ts · authApi.ts       services/access.service.ts              
 
 - 주인이 `PATCH`로 직접 공개를 켜면 403이다 — 공개는 신청 → 승인으로만.
 - 관리자 본인 과목은 신청하면 바로 공개된다(`server/tests/services.test.ts` "관리자 본인 과목은 신청 = 바로 공개").
-- 지금 main은 **누가 언제 승인 · 거절했는지 남기지 않는다.** L-course-server 브랜치(병합 전)에 검토 기록 표가 있다.
+- **누가 언제 승인 · 거절했는지 남긴다**: 검토 기록 표 `subject_publish_reviews`(`supabase/migrations/20261211100000_publish_review_log.sql`), DB 함수 `review_publish`가 상태 변경과 기록을 한 번에 한다.
 - 공개된 과목은 남의 홈에 저절로 뜨지 않는다. 🔍에서 담아야 보인다(`subject_shelf`).
 
 ## 세 겹

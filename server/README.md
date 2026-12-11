@@ -39,7 +39,7 @@ server/
   server.ts                 진입점 (dotenv, PORT 3000)
   src/app.ts                보안 헤더 · CORS(CLIENT_URL) · 요청 제한 · JSON(크기 제한) · 경로 연결 · notFound · errorHandler
   src/config/supabase.ts    getSupabase(secret 키) · throwDatabaseError(오류 → 400/403/404/409/503)
-  src/middleware/           auth(isAuthenticated·requireApproved·requireMaker·requireAdmin) · auth-cache · security(헤더·요청 제한) · error · notFound
+  src/middleware/           auth(isAuthenticated·requireApproved·requireMaker·requireAdmin) · auth-cache(로그인 기억 · 로그아웃 토큰 거부) · security(헤더·요청 제한) · requestLog(요청 한 줄 로그) · error · notFound
   src/routes/               auth · users · access-requests(옛 흐름) · subjects · records · admin(과목 주인의 쓰기)
   src/controllers/          users · access-requests · subjects · resume · admin
   src/services/             access(과목 권한) · subjects · records · resume · my-quizzes · content · files · workbench · presence · users · auth-providers · access-requests
@@ -74,7 +74,8 @@ npm run test:live               # 실제 Supabase로 끝까지 (SUPABASE_PUBLISH
 | 묶음 | 권한 | 내용 |
 | --- | --- | --- |
 | `GET /health` | 없음 | `{ status: "ok" }` — Render 상태 확인, 10분마다 깨우기 |
-| `/api/auth` | 없음 · 로그인 | 공급자 상태(`/providers`), 나(`/me`) |
+| `GET /health/db` | 없음 | DB까지 닿는지 — 하루 한 번(DB가 멈추지 않게) |
+| `/api/auth` | 없음 · 로그인 | 공급자 상태(`/providers`), 나(`/me`), 로그아웃(`POST /logout` — 그 토큰을 만료까지 거부) |
 | `/api/users` | 로그인 · 관리자 | 내 프로필 · 계정 비활성화 · 접속 상태, 관리자는 사용자 목록 · 역할 변경 · 명단 |
 | `/api/subjects` | 아주대 계정 또는 관리자 | 내 과목 + 담은 공개 과목, 🔍 공개 과목 · 담기, 스냅숏, 파일 받기, 그 과목의 내 기록(펜 · 포스트잇 · 내 화면 글 · 이어서 · 내 문제) |
 | `/api/attempts` · `/api/quiz-states` · `/api/quiz-memos` · `/api/marks` · `/api/notes` · `/api/my-quizzes` | 아주대 계정 또는 관리자 | 내 기록 (`user_id = req.auth.id`) |
