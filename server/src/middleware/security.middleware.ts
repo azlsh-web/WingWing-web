@@ -59,8 +59,8 @@ export function rateLimit({ max, windowMs, now = Date.now, key: keyOf = tokenOrI
     res.setHeader("RateLimit-Limit", String(max));
     res.setHeader("RateLimit-Remaining", String(Math.max(0, max - slot.count)));
     if (slot.count > max) {
-      res.setHeader("Retry-After", String(Math.ceil((slot.resetAt - t) / 1000)));
-      res.status(429).json({ message: "요청이 너무 많습니다. 잠시 뒤에 다시 시도해 주세요." });
+      // 직접 응답하지 않고 공용 오류 처리기로 넘긴다 — 429도 다른 오류와 같은 틀({ success, message, error })로. Retry-After는 처리기가 붙인다
+      next(Object.assign(new HttpError(429, "요청이 너무 많습니다. 잠시 뒤에 다시 시도해 주세요."), { retryAfter: Math.ceil((slot.resetAt - t) / 1000) }));
       return;
     }
     // 오래된 칸이 쌓이지 않게 가끔 치운다

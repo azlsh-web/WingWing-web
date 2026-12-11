@@ -244,7 +244,8 @@ test("CORS는 허용한 클라이언트(127.0.0.1:5173)의 Authorization 사전 
 });
 test("없는 경로·서버가 다루지 않는 일은 404", async () => {
   expect((await request(app).post("/api/auth/login")).status).toBe(404);
-  expect((await request(app).get("/api/nothing")).body).toEqual({ error: { message: "Resource not found" } });
+  // 404도 다른 오류와 같은 틀 (공용 오류 처리기를 거친다)
+  expect((await request(app).get("/api/nothing")).body).toEqual({ success: false, message: "Resource not found", error: { message: "Resource not found" } });
 });
 test("오류 응답 모양은 실습과 같다", async () => {
   const result = await request(app).get("/api/subjects");

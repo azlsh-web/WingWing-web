@@ -9,6 +9,7 @@ import adminRouter from "./routes/admin.routes";
 import notFound from "./middleware/notFound.middleware";
 import errorHandler from "./middleware/error.middleware";
 import { byIp, rateLimit, securityHeaders } from "./middleware/security.middleware";
+import requestLog from "./middleware/requestLog.middleware";
 
 export default function createApp(): Express {
   const app = express();
@@ -16,6 +17,8 @@ export default function createApp(): Express {
   app.set("trust proxy", 1);
   app.disable("x-powered-by");
   app.use(securityHeaders());
+  // 요청마다 한 줄 (메서드 · 경로 · 상태 · 시간 · 사용자 id만). 테스트에서는 출력이 테스트 결과를 덮지 않게 끈다
+  if (process.env.NODE_ENV !== "test") app.use(requestLog());
   const origins = (process.env.CLIENT_URL ?? "http://127.0.0.1:5173")
     .split(",")
     .map((value) => value.trim())
