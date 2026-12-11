@@ -13,6 +13,9 @@
 .ask-asked { justify-self: end; max-width: 85%; margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--color-surface); font-size: var(--text-sm); overflow-wrap: anywhere; white-space: pre-wrap; }
 .ask-failed { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .ask-failed p { margin: 0; font-size: var(--text-sm); }
+/* 버튼에 테두리를 두지 않는다 — 보조 버튼은 옅은 바탕 */
+.ask .ui-button:not(.primary) { border-color: transparent; background: var(--color-surface); }
+.ask .ui-button:not(.primary):hover:not(:disabled) { background: var(--color-accent-soft); }
 .ask-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .ask-look { display: grid; place-items: center; flex: none; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--radius); background: none; color: var(--color-text); cursor: pointer; }
 .ask-look:hover, .ask-look:focus-visible { background: var(--color-surface); color: var(--color-accent); }

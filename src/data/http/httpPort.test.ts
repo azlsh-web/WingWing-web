@@ -141,10 +141,22 @@ describe('요금제 · AI에게 물어보기', () => {
   const port = () => createHttpPort({ userId: async () => 'me', upload: async () => undefined });
 
   it('요금제는 서버가 준 표 그대로 (화면에 숫자를 따로 두지 않는다)', async () => {
-    const billing = { plans: [{ id: 'free', name: '무료', price: 0, aiPerDay: 5, storageMb: 250, subjects: 1 }], passDays: 30, current: { plan: 'free', endsAt: null }, ai: { ready: true, usedToday: 2, limit: 5 } };
+    const billing = { plans: [{ id: 'free', name: '무료', price: 0, aiPerDay: 5, storageMb: 250, subjects: 1 }], passDays: 30, current: { plan: 'free', endsAt: null }, ai: { ready: true, usedToday: 2, limit: 5 }, pay: { ready: false } };
     const calls = fakeFetch(() => ({ status: 200, body: { data: billing } }));
     expect(await port().getBilling()).toEqual(billing);
     expect(calls[0]).toMatchObject({ method: 'GET', url: `${BASE}/api/billing` });
+  });
+
+  it('결제: 주문은 요금제 이름만 보내고(금액은 서버가 정한다), 승인은 결제창에서 돌아온 값 그대로', async () => {
+    const calls = fakeFetch((c) => (c.url.endsWith('/orders')
+      ? { status: 201, body: { data: { orderId: 'ww_0123456789', orderName: 'WingWing 프로 30일 이용권', amount: 5900, customerKey: 'k'.repeat(43) } } }
+      : { status: 200, body: { data: { plan: 'pro', endsAt: '2027-01-10T00:00:00.000Z', already: false } } }));
+    const order = await port().startPayment('pro');
+    expect(order.amount).toBe(5900);
+    expect(calls[0]).toMatchObject({ method: 'POST', url: `${BASE}/api/billing/orders`, body: { plan: 'pro' } });
+    const back = { paymentKey: 'pk_1', orderId: order.orderId, amount: order.amount };
+    expect(await port().confirmPayment(back)).toEqual({ plan: 'pro', endsAt: '2027-01-10T00:00:00.000Z', already: false });
+    expect(calls[1]).toMatchObject({ method: 'POST', url: `${BASE}/api/billing/confirm`, body: back });
   });
 
   it('물어보기: 문제 id와 질문만 보내고, 흘러온 조각을 차례로 넘긴 뒤 남은 횟수를 돌려준다', async () => {

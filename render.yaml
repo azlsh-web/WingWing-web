@@ -25,3 +25,8 @@ services:
         sync: false
       - key: GEMINI_MODEL
         value: gemini-3.5-flash-lite
+      # 테스트 결제 (docs/MONETIZATION.md) — test_sk_ 키만. Render 화면에서 직접 넣는다. 없으면 결제만 "준비 중"
+      - key: TOSS_SECRET_KEY
+        sync: false
+      - key: TOSS_WEBHOOK_SECRET
+        sync: false

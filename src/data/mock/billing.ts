@@ -4,7 +4,7 @@
  * 진짜 AI를 부르지 않는다 — 문제의 해설과 근거 글에서 가짜 답을 지어 조각으로 흘린다.
  */
 import type { Id, Quiz } from '../../types/schema';
-import type { AskDone, Billing, PlanId, PlanInfo } from '../port';
+import type { AskDone, Billing, PaidPlanId, PlanId, PlanInfo } from '../port';
 
 export const MOCK_PLANS: PlanInfo[] = [
   { id: 'free', name: '무료', price: 0, aiPerDay: 5, storageMb: 250, subjects: 1 },
@@ -16,7 +16,7 @@ export const MOCK_PASS_DAYS = 30;
 export const MAX_QUESTION = 300;
 
 /** 이 브라우저에만 남는 가짜 상태: 내 이용권과 오늘 쓴 횟수 */
-export type MockBillingState = { plan: PlanId; endsAt: string | null; day: string; used: number };
+export type MockBillingState = { plan: PlanId; endsAt: string | null; day: string; used: number; /** 만들어 둔 가짜 주문 (주문 번호 → 요금제 · 금액 · 승인됐나) */ orders?: Record<string, { plan: PaidPlanId; amount: number; paid: boolean }> };
 export const BILLING_KEY = 'wingwing:mock:billing';
 
 const planOf = (id: PlanId) => MOCK_PLANS.find((p) => p.id === id) ?? MOCK_PLANS[0]!;
@@ -32,6 +32,7 @@ export function settle(state: MockBillingState | undefined, nowIso: string): Moc
     endsAt: alive ? state.endsAt : null,
     day,
     used: state && state.day === day ? state.used : 0,
+    ...(state?.orders && { orders: state.orders }),
   };
 }
 
@@ -41,6 +42,7 @@ export function billingOf(state: MockBillingState): Billing {
     passDays: MOCK_PASS_DAYS,
     current: { plan: state.plan, endsAt: state.endsAt },
     ai: { ready: true, usedToday: state.used, limit: planOf(state.plan).aiPerDay },
+    pay: { ready: true, mock: true },
   };
 }
 
@@ -67,4 +69,28 @@ export async function drip(text: string, onText: (text: string) => void, delayMs
 export function doneOf(state: MockBillingState, sourceBlockIds: Id[]): AskDone {
   const limit = planOf(state.plan).aiPerDay;
   return { remaining: Math.max(0, limit - state.used), limit, grounded: sourceBlockIds.length > 0, sourceBlockIds };
+}
+
+/** 가짜 주문: 금액은 요금제 표에서 (서버와 같은 규칙 — 화면이 금액을 정하지 않는다) */
+export function mockOrder(state: MockBillingState, plan: PaidPlanId, orderId: string): { state: MockBillingState; order: { orderId: string; orderName: string; amount: number; customerKey: string; mock: true } } {
+  const p = planOf(plan);
+  if (p.id === 'free') throw new Error('살 수 없는 요금제예요.');
+  return {
+    state: { ...state, orders: { ...state.orders, [orderId]: { plan, amount: p.price, paid: false } } },
+    order: { orderId, orderName: `WingWing ${p.name} ${MOCK_PASS_DAYS}일 이용권`, amount: p.price, customerKey: 'mock-customer-key-0000000000', mock: true },
+  };
+}
+
+/** 가짜 승인: 서버와 같은 규칙 — 금액이 주문과 다르면 거절, 같은 주문은 한 번만 켠다, 같은 요금제를 이어 사면 끝에서 이어진다 */
+export function mockConfirm(state: MockBillingState, input: { orderId: string; amount: number }, nowIso: string): { state: MockBillingState; already: boolean } {
+  const order = state.orders?.[input.orderId];
+  if (!order) throw new Error('주문을 찾지 못했어요.');
+  if (order.paid) return { state, already: true };
+  if (input.amount !== order.amount) throw new Error('결제 금액이 주문과 달라요. 결제를 승인하지 않았어요.');
+  const orders = { ...state.orders, [input.orderId]: { ...order, paid: true } };
+  // 더 높은 이용권을 쓰는 중에 낮은 것을 사면 지금 것이 그대로 이긴다 (서버: 겹치면 높은 쪽) — 가짜 상태는 이용권을 하나만 들고 있어 낮은 쪽은 적지 않는다
+  const rank = (id: PlanId) => MOCK_PLANS.findIndex((p) => p.id === id);
+  if (rank(order.plan) < rank(state.plan)) return { state: { ...state, orders }, already: false };
+  const from = state.plan === order.plan && state.endsAt ? Math.max(Date.parse(state.endsAt), Date.parse(nowIso)) : Date.parse(nowIso);
+  return { state: { ...state, plan: order.plan, endsAt: new Date(from + MOCK_PASS_DAYS * 86_400_000).toISOString(), orders }, already: false };
 }

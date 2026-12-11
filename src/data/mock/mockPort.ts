@@ -27,7 +27,7 @@ import type { UserNote,
 import type { DataPort, QuizResumeRow } from '../port';
 import { MOCK_USER_ID, createSeed } from './seed';
 import { positionsBetween } from '../../core/position';
-import { BILLING_KEY, MAX_QUESTION, billingOf, doneOf, drip, fakeAnswer, settle, type MockBillingState } from './billing';
+import { BILLING_KEY, MAX_QUESTION, billingOf, doneOf, drip, fakeAnswer, mockConfirm, mockOrder, settle, type MockBillingState } from './billing';
 
 type MockDb = {
   version: 1;
@@ -793,6 +793,17 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
       const next = { ...state, used: state.used + 1 };
       await store.set(BILLING_KEY, next);
       return doneOf(next, sources.map((b) => b.id));
+    },
+    // 가짜 결제: 결제창 없이 주문 → 승인만 흉내 낸다 (화면이 mock 주문이면 바로 성공 화면으로 간다)
+    async startPayment(plan) {
+      const made = mockOrder(settle(await store.get<MockBillingState>(BILLING_KEY), now()), plan, `ww_mock_${uuid().replaceAll('-', '')}`);
+      await store.set(BILLING_KEY, made.state);
+      return made.order;
+    },
+    async confirmPayment(input) {
+      const done = mockConfirm(settle(await store.get<MockBillingState>(BILLING_KEY), now()), input, now());
+      await store.set(BILLING_KEY, done.state);
+      return { plan: done.state.plan, endsAt: done.state.endsAt, already: done.already };
     },
     updateMaterial: (id, patch) =>
       write((d) => {

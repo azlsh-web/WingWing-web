@@ -5,6 +5,7 @@
  * - #/admin → AdminRoute(관리자) → 관리자 화면 (공개 신청 · 공개 과목 · 신고 · 사람). 🪄는 과목 주인 판에서만 (2026-12-08)
  * - #/?subject=<과목>&node=<노드> → 과목 화면을 그 노드로 (🪄 반영 뒤 바로 가기)
  * - #/make?subject=<과목> → 🪄 마술봉 v2 (과목 주인만 — 서버가 주인을 확인한다)
+ * - #/plans → 요금제 화면 · /pay/success · /pay/fail → 결제창에서 돌아온 화면 (토스가 돌려보내는 주소라 해시가 아니라 경로다 — /auth/callback과 같다)
  * - 나머지 → ProtectedRoute(로그인) → 아주대 계정(또는 관리자)이면 홈 · 과목, 아니면 다시 로그인 안내
  * mock 모드(VITE_DATA_SOURCE=mock, 보드 ?db=memory)는 로그인 없이 바로 과목 화면.
  */
@@ -27,6 +28,10 @@ import { ADMIN_PARTS } from '../pages/adminParts';
 // 개발자 화면 · 🪄 만들기는 여는 사람만 받는다 — 공부하는 친구의 첫 화면 번들에서 뺀다 (2026-12-01, 첫 로딩이 느렸다)
 const AdminPage = lazy(() => import('../pages/AdminPage'));
 const MakePage = lazy(() => import('../features/subject/make/MakePage').then((m) => ({ default: m.MakePage })));
+// 요금제 · 결제 결과 화면도 여는 사람만 받는다
+const PlansPage = lazy(() => import('../features/plans').then((m) => ({ default: m.PlansPage })));
+const PaySuccessPage = lazy(() => import('../features/plans').then((m) => ({ default: m.PaySuccessPage })));
+const PayFailPage = lazy(() => import('../features/plans').then((m) => ({ default: m.PayFailPage })));
 // 과목 화면도 홈 첨 화면 번들에서 뺀다 — 마크다운·수식(KaTeX)까지 있어 홈이 받는 JS의 절반이었다 (2026-12-10, LCP).
 // 글 그리기 본체도 같이 받아, 화면이 뜨면 단원마다 기다리지 않고 바로 그린다. 홈이 뜨고 한가할 때 미리 받아 둔다(Screens)
 const loadSubject = () => Promise.all([import('../features/subject'), preloadMarkdown()]).then(([m]) => ({ default: m.SubjectScreen }));
@@ -66,6 +71,16 @@ function MakeRoute() {
   return <><SubjectTitle subjectId={subjectId} prefix="🪄 " fallback="🪄 만들기" /><Lazy><MakePage subjectId={subjectId} onBack={() => (history.length > 1 ? history.back() : navigate('/'))} onOpenSubject={(nodeId) => navigate(`/?subject=${encodeURIComponent(subjectId)}${nodeId ? `&node=${encodeURIComponent(nodeId)}` : ''}`)} /></Lazy></>;
 }
 
+/** #/plans — 돌아가기는 뒤로(없으면 홈) */
+function PlansRoute() {
+  return <><PageTitle name="요금제" /><Lazy><PlansPage onBack={() => (history.length > 1 ? history.back() : navigate('/'))} /></Lazy></>;
+}
+/** 결제창에서 돌아온 주소인가. 값(결제 키 등)은 main.tsx가 이미 꺼내 두고 주소에서 지웠다 (features/plans/payReturn) */
+const payReturnKind = (): 'success' | 'fail' | null => (window.location.pathname === '/pay/success' ? 'success' : window.location.pathname === '/pay/fail' ? 'fail' : null);
+function PayRoute({ kind }: { kind: 'success' | 'fail' }) {
+  return <><PageTitle name={kind === 'success' ? '결제 확인' : '결제가 끝나지 않았어요'} /><Lazy>{kind === 'success' ? <PaySuccessPage /> : <PayFailPage />}</Lazy></>;
+}
+
 export default function App() {
   if (noLogin()) return <NoLoginRoutes />;
   if (window.location.pathname === '/auth/callback') return <AuthCallbackHandler />;
@@ -100,6 +115,9 @@ function AsUser({ who, children }: { who: { id: string }; children: ReactNode })
 function NoLoginRoutes() {
   const { path } = useHashRoute();
   const canEdit = !new URLSearchParams(location.search).has('viewer');
+  const pay = payReturnKind();
+  if (pay) return <PayRoute kind={pay} />;
+  if (path === '/plans') return <PlansRoute />;
   if (path === '/make' && canEdit) return <MakeRoute />;
   return <><Screens canEdit={canEdit} /><WhatsNew /></>;
 }
@@ -139,6 +157,10 @@ function AuthRoutes() {
   }
   // 🪄 만들기는 아주대 계정이면 누구나(2026-12-08, 만들기 신청 · 승인 없앰). 아니면 다시 로그인 안내.
   // 옛 #/make-request 주소는 안내 화면이 홈으로 돌려보낸다
+  // 결제창에서 돌아온 화면 · 요금제: 로그인한 아주대 계정만 (승인 요청에 로그인 증표가 실린다)
+  const pay = payReturnKind();
+  if (pay) return <ProtectedRoute>{user?.canView ? <PayRoute kind={pay} /> : denied}</ProtectedRoute>;
+  if (path === '/plans') return <ProtectedRoute>{user?.canView ? <PlansRoute /> : denied}</ProtectedRoute>;
   if (path === '/make') return <ProtectedRoute>{user?.canMake ? <MakeRoute /> : denied}</ProtectedRoute>;
   if (path === '/make-request') return <ProtectedRoute>{denied}</ProtectedRoute>;
   return (

@@ -7,7 +7,7 @@ import { apiUrl } from '../config/environment';
 import { supabase } from '../config/supabase';
 import type { AccessRequest } from '../types/auth';
 import type { MaterialPage } from '../types/schema';
-import type { AskDone, Billing } from '../data/port';
+import type { AskDone, Billing, PaidPlanId, PayOrder, PayResult, PayReturn } from '../data/port';
 
 const API_BASE_URL = apiUrl.endsWith('/') ? apiUrl.slice(0, -1) : apiUrl;
 const TIMEOUT_MS = 30_000; // 실습은 10초. 🪄 반영·Render 무료 서버 깨우기가 더 걸린다
@@ -201,6 +201,10 @@ export const subjectAPI = {
 /** 요금제 · AI에게 물어보기 */
 export const billingAPI = {
   get: () => data(api.get<Data<Billing>>('/api/billing')),
+  /** 주문 만들기 — 요금제 이름만 보낸다(금액은 서버가 정한다) */
+  order: (plan: PaidPlanId) => data(api.post<Data<PayOrder>>('/api/billing/orders', { plan })),
+  /** 승인 — 결제창에서 돌아온 값 그대로. 토스 승인까지 기다린다 */
+  confirm: (input: PayReturn) => data(api.post<Data<PayResult>>('/api/billing/confirm', input)),
   /** 답 조각(delta) → 끝(done). 흐르던 중의 오류(error 이벤트)와 끝 이벤트 없이 닫힌 연결은 던진다 */
   ask: async (quizId: string, question: string, onText: (text: string) => void, signal?: AbortSignal): Promise<AskDone> => {
     let done: AskDone | null = null;

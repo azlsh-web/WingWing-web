@@ -67,3 +67,43 @@ describe('mock AI에게 물어보기 (가짜 답)', () => {
     await expect(port.askQuiz(quiz.id, '한 번 더', () => undefined)).rejects.toThrow('다 썼어요');
   });
 });
+
+describe('mock 결제 (결제창 없이 주문 → 승인만 흉내)', () => {
+  const NOW = '2026-12-11T03:00:00.000Z';
+  const setup = () => createMockPort({ store: memoryStore(), now: () => NOW });
+  const DAY = 86_400_000;
+
+  it('주문의 금액은 요금제 표에서 나오고, 승인하면 30일 이용권이 켜진다', async () => {
+    const port = setup();
+    const order = await port.startPayment('pro');
+    expect(order).toMatchObject({ amount: 5900, orderName: 'WingWing 프로 30일 이용권', mock: true });
+    expect((await port.getBilling()).current).toEqual({ plan: 'free', endsAt: null });
+    const done = await port.confirmPayment({ paymentKey: 'mock', orderId: order.orderId, amount: order.amount });
+    expect(done).toEqual({ plan: 'pro', endsAt: new Date(Date.parse(NOW) + 30 * DAY).toISOString(), already: false });
+    const billing = await port.getBilling();
+    expect(billing.current.plan).toBe('pro');
+    expect(billing.ai.limit).toBe(500);
+  });
+
+  it('금액이 주문과 다르면 거절 · 없는 주문도 거절 (서버와 같은 규칙)', async () => {
+    const port = setup();
+    const order = await port.startPayment('pro');
+    await expect(port.confirmPayment({ paymentKey: 'mock', orderId: order.orderId, amount: 100 })).rejects.toThrow('결제 금액이 주문과 달라요');
+    await expect(port.confirmPayment({ paymentKey: 'mock', orderId: 'ww_mock_none', amount: 5900 })).rejects.toThrow('주문을 찾지 못했어요');
+    expect((await port.getBilling()).current.plan).toBe('free');
+  });
+
+  it('같은 주문을 두 번 승인해도 한 번만 · 같은 요금제를 이어 사면 끝에서 30일 더 · 낮은 요금제를 사도 높은 쪽이 이긴다', async () => {
+    const port = setup();
+    const first = await port.startPayment('pro');
+    const input = { paymentKey: 'mock', orderId: first.orderId, amount: first.amount };
+    await port.confirmPayment(input);
+    const again = await port.confirmPayment(input);
+    expect(again.already).toBe(true);
+    expect(Date.parse(again.endsAt!)).toBe(Date.parse(NOW) + 30 * DAY);
+    const second = await port.startPayment('pro');
+    expect(Date.parse((await port.confirmPayment({ paymentKey: 'mock', orderId: second.orderId, amount: second.amount })).endsAt!)).toBe(Date.parse(NOW) + 60 * DAY);
+    const lower = await port.startPayment('plus');
+    expect((await port.confirmPayment({ paymentKey: 'mock', orderId: lower.orderId, amount: lower.amount })).plan).toBe('pro');
+  });
+});

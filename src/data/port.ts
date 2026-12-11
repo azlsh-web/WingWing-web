@@ -67,7 +67,20 @@ export type Billing = {
   current: { plan: PlanId; endsAt: string | null };
   /** AI에게 물어보기: 서버에 키가 있는가(없으면 "준비 중") · 오늘 쓴 횟수 · 하루 한도 */
   ai: { ready: boolean; usedToday: number; limit: number };
+  /** 테스트 결제: 서버에 테스트 결제 키가 있는가(없으면 "준비 중"). mock = 서버 없이 흐름만 보는 가짜 결제 */
+  pay: { ready: boolean; mock?: boolean };
 };
+/** 살 수 있는 요금제 (무료는 사지 않는다) */
+export type PaidPlanId = Exclude<PlanId, 'free'>;
+/**
+ * 결제 주문 — 금액은 서버가 정한다(화면은 요금제 이름만 보낸다). 이 값으로 결제창을 연다.
+ * mock: true면 결제창이 없다 — 화면이 바로 성공 화면으로 간다(서버 없이 흐름을 볼 때).
+ */
+export type PayOrder = { orderId: string; orderName: string; amount: number; customerKey: string; mock?: boolean };
+/** 결제창에서 돌아온 값 (성공 주소에 붙어 온다) */
+export type PayReturn = { paymentKey: string; orderId: string; amount: number };
+/** 승인 결과: 지금 내 요금제와 끝나는 때. already = 이미 켜져 있던 주문(새로 고침) */
+export type PayResult = { plan: PlanId; endsAt: string | null; already: boolean };
 /** AI 답이 끝났을 때: 오늘 남은 횟수 · 하루 한도 · 수업 자료를 근거로 했는가 · 근거로 쓴 개념 블록 */
 export type AskDone = { remaining: number; limit: number; grounded: boolean; sourceBlockIds: Id[] };
 
@@ -82,6 +95,10 @@ export interface DataPort {
    * 실패하면 던진다(횟수는 깎이지 않는다). signal로 도중에 그만둘 수 있다.
    */
   askQuiz(quizId: Id, question: string, onText: (text: string) => void, signal?: AbortSignal): Promise<AskDone>;
+  /** 30일 이용권 주문을 만든다. 테스트 결제만 — 실제 돈은 움직이지 않는다 */
+  startPayment(plan: PaidPlanId): Promise<PayOrder>;
+  /** 결제창에서 돌아온 값을 서버에 넘겨 승인한다. 서버가 주문의 금액과 견준다. 같은 값을 두 번 보내도 이용권은 한 번만 켜진다 */
+  confirmPayment(input: PayReturn): Promise<PayResult>;
 
   // 과목·시험
   listSubjects(): Promise<Subject[]>;
