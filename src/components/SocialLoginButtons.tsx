@@ -29,7 +29,7 @@ export default function SocialLoginButtons() {
       await authAPIService.socialLogin(provider);
     } catch (e) {
       setRedirecting('');
-      setError(e instanceof Error ? e.message : '소셜 로그인을 시작하지 못했습니다.');
+      setError(e instanceof Error ? e.message : '로그인을 시작하지 못했어요.');
     }
   }
 

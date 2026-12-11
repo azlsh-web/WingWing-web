@@ -33,6 +33,14 @@
 
 /* 미리 승인 명단 */
 
+/* 로그인 첫 화면: 펫쌤 셋 · 슬로건 · 버튼 · 안내 한 줄 */
+.auth-login { justify-items: center; text-align: center; }
+.auth-login > * { width: 100%; }
+.auth-pets { display: flex; justify-content: center; gap: var(--space-3); }
+.auth-login .auth-brand { justify-content: center; gap: var(--space-2); color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 700; }
+.auth-foot { font-size: var(--text-sm); line-height: 1.6; }
+.auth-foot a { color: inherit; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+
 /* 로그인: 아주대 계정 안내 */
 .auth-notice { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--color-accent-soft); color: var(--color-text); line-height: 1.5; }
 
