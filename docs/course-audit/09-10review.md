@@ -4,11 +4,12 @@
 - 읽은 강의 글: `09.txt`(838줄, 처음부터 끝까지) · `10_review.txt`(175줄, 처음부터 끝까지)
 - 상태: ✅ 적용 · 🟡 일부 · ⬜ 없음 · ➖ 코드로 보일 게 없는 개념(역사·배경·도구 소개) · ❓ 확인 못 함
 - 근거는 모두 이 저장소 파일을 직접 열어 확인했다. `git log` 숫자는 2026-12-11에 센 값이다(커밋 762개, 병합 137개).
+- 재점검: 2026-12-11, 빈칸을 고친 작업 4묶음(서버 · 화면 · 문서 · 공개 페이지)을 병합한 뒤의 코드(`9e5e0fa`)로 ✅ · ➖가 아닌 줄만 다시 열어 봤다. 다시 본 줄은 끝에 `(재점검 12-11)`이 붙어 있다. 아래 개수는 재점검 뒤의 값이다(앞의 값: 9주차 ✅20 · 🟡8 · ⬜1 · ❓1, 10주차 리뷰 ✅8 · 🟡15 · ⬜2 · ➖5).
 
 | 강의 | 항목 수 | ✅ | 🟡 | ⬜ | ➖ | ❓ |
 |---|---|---|---|---|---|---|
-| 9주차 | 52 | 20 | 8 | 1 | 22 | 1 |
-| 10주차 리뷰 | 30 | 8 | 15 | 2 | 5 | 0 |
+| 9주차 | 52 | 25 | 3 | 1 | 22 | 1 |
+| 10주차 리뷰 | 30 | 17 | 7 | 0 | 6 | 0 |
 
 ## 9주차 인공지능의 발전과 에이전트를 활용한 웹 개발
 
@@ -45,7 +46,7 @@
 | 22 | 실행 결과에 근거한 코드 수정 | "이상해요" 대신 "이 입력을 넣었더니 이 값이 나왔고, 기대는 이 값"이라고 실제 결과를 근거로 고쳐 달라고 하는 것 | ✅ | 받은 결과를 숫자로 잰 뒤 지시서를 고친다 `docs/WORKFLOW.md:80-83`, 겪은 일 → 원인 → 고친 것 표 `docs/WORKFLOW.md:128-161`, 실패한 e2e를 그대로 보고 `handoff/D7-resume.md:34` | — |
 | 23 | 도구 호출 (모델의 요청 → 실행 환경이 실행 → 결과 전달) | 모델은 "이 도구를 이 값으로 실행해 줘"라고 요청만 하고, 실행 환경이 허용된 것만 실제로 돌려 결과를 돌려준다 | ✅ | 에이전트가 쓰는 명령을 지침에 고정 `AGENTS.md:60-68`. 스킬이 터미널·브라우저 도구를 부름 `.claude/skills/ww-migrate/SKILL.md:23-31`. AI가 zip 안 검사 스크립트를 직접 돌림 `tools/workflow/점검.py:3-9` | — |
 | 24 | 에이전트 루프 · 완료 판단 | 도구 결과를 보고 "기대값과 다르면 고쳐서 다시, 같으면 끝났다고 보고"를 스스로 반복하는 것 | ✅ | "오류 0이 될 때까지 고친 다음 zip으로" `tools/workflow/점검.py:9`. 끝낼 때 완료 기준을 직접 확인 `AGENTS.md:82-87` | — |
-| 25 | MCP (호스트 · 클라이언트 · 서버) | AI 앱이 파일·검사 같은 바깥 도구와 연결할 때 쓰는 공통 약속. 앱(호스트)이 서버마다 연결(클라이언트)을 하나씩 둔다 | 🟡 | 쓰는 쪽으로만: 스킬이 Claude 앱의 브라우저·artifact 도구를 쓴다 `.claude/skills/ww-board/SKILL.md:14,27`. 저장소에 MCP 설정 파일(`.mcp.json`)은 없고, WingWing을 MCP 서버로 만드는 건 계획뿐 `BACKLOG.md:4` | 발표용으로는 "지금 쓰는 MCP 도구 목록"을 문서 한 줄로 적으면 충분(小). 자체 MCP 서버는 시험 뒤(大) |
+| 25 | MCP (호스트 · 클라이언트 · 서버) | AI 앱이 파일·검사 같은 바깥 도구와 연결할 때 쓰는 공통 약속. 앱(호스트)이 서버마다 연결(클라이언트)을 하나씩 둔다 | ✅ | 쓰는 쪽으로 적용했고 문서에 적혔다: 지금 쓰는 MCP 도구(Claude 앱이 붙여 주는 브라우저 미리보기 · 터미널 · artifact)와 그것을 부르는 스킬 `AGENTS.md:76`, 스킬 본문 `.claude/skills/ww-board/SKILL.md:15,28`, `.claude/skills/ww-migrate/SKILL.md:24`. 저장소에 `.mcp.json`은 없고, WingWing을 MCP 서버로 만드는 것은 계획뿐 `BACKLOG.md:4` | — (자체 MCP 서버는 시험 뒤, 大) (재점검 12-11) |
 
 ### 03 에이전트에 맥락과 작업 기준을 주는 방법
 
@@ -53,14 +54,14 @@
 |---|---|---|---|---|---|
 | 26 | 컨텍스트 윈도 | 모델이 한 번에 읽을 수 있는 글의 한도. 지침·대화·코드·도구 결과가 모두 이 안에 들어가야 한다 | ➖ | 개념 | — |
 | 27 | 컨텍스트 롯 (긴 문맥의 성능 저하) | 한도 안이어도 글이 길어지면 앞에서 말한 조건을 놓치거나 헷갈리기 쉬워지는 현상 | ➖ | 개념. 대응 습관: 결과 파일을 통째로 읽지 않는다 `.claude/skills/ww-make/SKILL.md:27`, 지침은 101줄로 짧게 `AGENTS.md` | — |
-| 28 | /compact | 길어진 대화를 요약으로 줄여 자리를 만드는 명령(Codex CLI · Claude Code). 줄인 뒤 핵심 조건을 다시 확인 | ❓ | 대화창에서 치는 명령이라 저장소에 흔적이 남지 않는다. 대신 "세션을 나눈다"는 방식은 보임(세션마다 worktree `docs/ORCA_SETUP.md:55`) | 확인만: 사용자가 실제로 써 봤는지 |
+| 28 | /compact | 길어진 대화를 요약으로 줄여 자리를 만드는 명령(Codex CLI · Claude Code). 줄인 뒤 핵심 조건을 다시 확인 | ❓ | 대화창에서 치는 명령이라 저장소에 흔적이 남지 않는다 — 다시 봐도 같다. 대신 "세션을 나눈다"는 방식은 보임(세션마다 worktree `docs/ORCA_SETUP.md:55`) | 확인만: 사용자가 실제로 써 봤는지 (재점검 12-11) |
 | 29 | 컨텍스트 엔지니어링 (자료 선별 · 실행 뒤 갱신) | 모델에게 지금 판단에 필요한 자료만 골라 주고, 일이 진행되면 바뀐 코드·새 결과로 바꿔 주는 설계 | ✅ | 시작할 때 읽는 순서 `AGENTS.md:21-27`, 브리프의 "이미 있는 것" `handoff/C-game-screen-brief.md:12-16`, 숫자 → 표본 3개만 읽기 `docs/WORKFLOW.md:80-83`, AI zip도 README → 지금까지.md → 장 README 순 `docs/WORKFLOW.md:67` | — |
 | 30 | 저장소 지침 (AGENTS.md · CLAUDE.md) | 매번 말해야 하는 규칙을 파일로 적어 두면 에이전트가 일할 때마다 읽고 따른다 | ✅ | `AGENTS.md:1-101`, `CLAUDE.md:1-8`, `GEMINI.md:1-7`, 하위 폴더용 `과목/생명과학/AGENTS.md:1-11` | — |
 | 31 | 에이전트 스킬 (SKILL.md · 선택적 읽기) | 특정 일의 순서와 자료를 묶어 둔 것. 이름·설명만 보고 맞을 때만 본문을 읽는다 | ✅ | 스킬 5개 `.claude/skills/ww-{board,check,make,migrate,ship}/SKILL.md` (머리 `:1-4`에 name · description) | — |
 | 32 | 명세 주도 개발 (명세 합의 → 구현 계획 → 구현·검증) | 기능이 무엇을 받고 어떻게 움직이고 무엇을 거절하는지 먼저 글로 합의하고, 그 글을 기준으로 만들고 확인하는 방식 | ✅ | `PROJECT_SPEC.md:18-57`, 🪄 설계서 `docs/MAGIC_V3.md`, 행동 명세 `docs/ACCEPTANCE.md:3-5`, 결정 기록 `DECISIONS.md`(227줄), 데이터 기준 `src/types/schema.ts` | — |
 | 33 | 스킬과 명세의 연결 | 스킬은 "어떤 순서로 하나", 명세는 "이번에 무엇이 되어야 하나". 둘을 같이 준다 | ✅ | 스킬이 절차를, 문서가 목표를: `.claude/skills/ww-make/SKILL.md:10`(먼저 `docs/WORKFLOW.md` 0번을 읽게 함), 브리프(목표) + `AGENTS.md`(절차) `handoff/C-game-screen-brief.md:4` | — |
 | 34 | GitHub Spec Kit (2025-09) | 명세 기반 개발을 돕는 도구 모음 | ➖ | 도구 소개. WingWing은 쓰지 않고 직접 쓴 문서로 함 | — |
-| 35 | 완료 기준 (입력·상황 → 기대 동작 → 확인 근거, 거부·실패 포함, 화면과 저장 상태 각각) | "됐다"를 눈으로 확인할 수 있게 적은 표. 잘 되는 경우뿐 아니라 거절·실패도 넣고, 화면과 실제 저장을 따로 확인한다 | 🟡 | 표는 있다 `docs/ACCEPTANCE.md:9-18`(공부), `:22-28`(401·403 거부), `:41-46`(429). 브리프마다 완료 기준 `handoff/C-game-screen-brief.md:24-28`. **그런데 표가 옛 화면 기준**: `:13`의 "⚔️ → 범위 → 유형…"은 11-30에 지운 화면(`docs/ARCHITECTURE.md:73`), `:12-15`가 가리키는 테스트 이름이 지금 `e2e/study.spec.ts`에 없다, `:25` "승인 전 403"은 11-23에 바뀐 규칙(`DECISIONS.md:58`) | `docs/ACCEPTANCE.md`를 지금 화면·테스트 이름으로 다시 맞춘다(小, 돈 안 듦) |
+| 35 | 완료 기준 (입력·상황 → 기대 동작 → 확인 근거, 거부·실패 포함, 화면과 저장 상태 각각) | "됐다"를 눈으로 확인할 수 있게 적은 표. 잘 되는 경우뿐 아니라 거절·실패도 넣고, 화면과 실제 저장을 따로 확인한다 | ✅ | `docs/ACCEPTANCE.md`를 12-11에 지금 화면 · 테스트 이름으로 다시 썼다(`:5`). 공부 `:18-31`, 로그인 · 권한(401 · 403 · 404 거부) `:35-49`, 과목 만들기(400 · 413 실패) `:53-62`, 보안 · 운영(429 · 500) `:66-73`, 자동으로 못 보는 것 `:75-80`. 화면(e2e)과 저장(서버 · SQL)을 따로 확인한다 `:7-14`. **근거 칸의 테스트 이름 41개를 그 파일에서 하나씩 찾아봤고 41개 모두 있었다**(예: `e2e/study.spec.ts:88,260`, `server/tests/api.test.ts:126,131`, `server/tests/services.test.ts:183`) | — (재점검 12-11) |
 
 ### 04 에이전트가 구현하고 검증하는 환경
 
@@ -69,12 +70,12 @@
 | 36 | 작업 분해 — 작업 단위 | 큰 기능을 "받는 것 · 내놓는 것 · 확인 방법"이 분명한 작은 일로 나누는 것 | ✅ | 세션 브리프마다 소유 경로 · 읽을 것 · 완료 기준 `docs/archive/WORKPLAN.md:90-165`, 세션 표 `docs/ORCA_SETUP.md:61-73`, 지금 브리프 `handoff/C-game-screen-brief.md:18-28` | — |
 | 37 | 작업 분해 — 의존 관계 | 뒤 작업이 쓸 데이터 모양·동작을 먼저 정해 두고, 앞 작업의 결과를 다음 작업에 잇는 것 | ✅ | Lead가 먼저 계약을 고정 `docs/archive/WORKPLAN.md:41`, 화면 props 계약 `src/app/contracts.ts:1-4`, DB 먼저 → 코드 배포 순서 `.claude/skills/ww-ship/SKILL.md:25`, `handoff/D7-resume.md:37-40` | — |
 | 38 | 자동화 테스트 (기대값 비교) | 정해 둔 입력으로 코드를 자동으로 돌려, 나온 값이 기대한 값과 같은지 매번 똑같이 검사하는 것 | ✅ | 화면 vitest 테스트 파일 53개(`src/**/*.test.ts(x)`), 서버 jest 9개 + SQL 2개(`server/tests/`), 명령 `package.json:10`, `server/package.json:15-17` | — |
-| 39 | 경계값 (바로 전 · 해당 값 · 바로 다음) | 동작이 바뀌는 기준 숫자의 바로 아래, 딱 그 값, 바로 위를 모두 검사해 `>`와 `>=` 같은 실수를 잡는 것 | 🟡 | 요청 제한은 정확히 경계: 3번 통과 · 4번째 429 `server/tests/security.test.ts:34-39`. 용량 한도는 40MB 통과 · 60MB 거절로 경계(250MB 딱 · 바로 위)를 직접 찍지는 않음 `server/tests/upload-policy.test.ts:86-90` | 용량 · 파일 크기 한도 테스트에 "딱 한도 · 1바이트 초과" 두 줄 추가(小) |
-| 40 | 종단 간 검증 (입력 → 요청 → 서버 → 저장 → 화면) | 사용자가 누르는 것부터 서버 처리, 저장, 마지막 화면까지 이어진 길 전체를 한 번에 확인하는 검사 | 🟡 | Playwright로 PC·폰 실제 화면 조작 `playwright.config.ts:19-22`, 테스트 56개를 PC · 폰으로 한 번씩 `e2e/*.spec.ts`, 새로고침 뒤 기록 유지 `e2e/study.spec.ts:260`. **다만 mock 데이터라 서버·DB는 지나가지 않는다** `playwright.config.ts:6-9,28`. 서버 쪽은 따로: 요청 흐름 `server/tests/api.test.ts`, 모든 마이그레이션 왕복 `docs/ARCHITECTURE.md:122`, 실제 배포는 손으로 `docs/OPERATIONS.md:12-18`, `server/package.json:20`(test:live) | 진짜 서버를 띄워 "로그인 → 풀이 저장 → 새로고침" 한 줄을 도는 e2e 1개(中, 시험 계정 필요 · 돈 안 듦). 발표에서는 "화면 e2e + 서버 테스트 + 배포 뒤 점검표 3겹"이라고 설명 |
-| 41 | 종단 간 검증을 완료 기준과 대조 (성공 · 거부 · 실패) | e2e로 확인한 것을 완료 기준 표의 각 줄에 짝지어 "이 줄은 이 검사가 증명한다"를 남기는 것 | 🟡 | 표에 "근거" 칸이 있다 `docs/ACCEPTANCE.md:9-18`. 하지만 가리키는 e2e 이름이 지금 파일에 없어 짝이 끊겼다(#35와 같은 원인) | #35와 함께 고치면 끝(小) |
+| 39 | 경계값 (바로 전 · 해당 값 · 바로 다음) | 동작이 바뀌는 기준 숫자의 바로 아래, 딱 그 값, 바로 위를 모두 검사해 `>`와 `>=` 같은 실수를 잡는 것 | ✅ | 세 곳 모두 "딱 그 값 · 바로 다음"을 찍는다. 요청 제한: 한도 안 통과 · 넘으면 429 `server/tests/security.test.ts:35`. 파일 크기: 최대 크기 딱 그 값은 통과 · 1바이트 넘으면 지우고 400 `server/tests/upload-policy.test.ts:64-78`. 과목 용량: 200 + 50 = 250MB 딱은 통과 · 1바이트 넘으면 413(올리기 전 · 올린 뒤 모두) `server/tests/upload-policy.test.ts:111-122`. 12-11에 이 파일을 돌려 통과 | — (재점검 12-11) |
+| 40 | 종단 간 검증 (입력 → 요청 → 서버 → 저장 → 화면) | 사용자가 누르는 것부터 서버 처리, 저장, 마지막 화면까지 이어진 길 전체를 한 번에 확인하는 검사 | 🟡 | 그대로다. Playwright는 PC · 폰으로 실제 화면을 조작하지만 mock 데이터라 **서버 · DB를 지나지 않는다** `playwright.config.ts:6-9,28,35`. 서버 쪽은 따로(jest + PGlite SQL), 진짜 서버 · DB까지 이어진 흐름은 사람이 배포 뒤 점검표로 본다 `docs/ACCEPTANCE.md:14,75-80`, `docs/OPERATIONS.md:18-35` | 모자란 것: 진짜 서버 · DB를 지나는 자동 e2e가 0개. 넣으려면 시험 계정과 운영과 떨어진 DB가 필요하다(中, 10주차 45번과 묶임 — 지금은 DB가 하나라 e2e가 운영 데이터를 바꾸게 된다). 발표에서는 "화면 e2e + 서버 테스트 + 배포 뒤 점검표 3겹"으로 설명 (재점검 12-11) |
+| 41 | 종단 간 검증을 완료 기준과 대조 (성공 · 거부 · 실패) | e2e로 확인한 것을 완료 기준 표의 각 줄에 짝지어 "이 줄은 이 검사가 증명한다"를 남기는 것 | ✅ | 표의 "근거" 칸이 테스트 **이름**으로 짝지어졌고(`docs/ACCEPTANCE.md:5,18-73`), 그 이름 41개가 지금 테스트 파일에 모두 있다(#35). 성공 · 거부(401 · 403 · 404) · 실패(400 · 413 · 429 · 500) 줄이 다 들어 있다. e2e가 증명하는 것은 화면 줄이고, 거부 · 실패 줄은 서버 테스트가 증명한다(#40) | — (재점검 12-11) |
 | 42 | 에이전트 하네스 · 하네스 엔지니어링 | 에이전트가 앱을 켜고, 테스트를 돌리고, 화면·로그를 보고, 실패하면 멈출 수 있게 깔아 주는 작업 환경 | ✅ | 개발 서버를 에이전트가 켬 `.claude/launch.json:1-35`, 로그인 없는 mock 모드 `docs/ARCHITECTURE.md:24`, 화면 캡처 `tools/scene-capture.mjs` + `.claude/skills/ww-board/SKILL.md:13-24`, 속도 측정 `tools/vitals.mjs:1-8`, 규칙 지킴이 테스트 `server/tests/security-rules.test.ts:1-3`, `src/ui/skeleton.test.ts:1-4`, 세션 수 제한 `docs/ORCA_SETUP.md:94`, 서버 5개 한도 `CLAUDE.md:7` | — |
 | 43 | 장기 작업의 재개 (진행 기록 · 인수인계) | 한 일 · 확인한 것 · 남은 일을 대화 밖 파일에 적어 두고, 다시 시작할 때 지금 상태와 견줘 남은 곳부터 잇는 것 | ✅ | `HANDOFF.md:1-9`, `HANDOFF_LOG.md:3-10`, 세션마다 `handoff/<ID>.md`(31개, 양식 `AGENTS.md:88-95`), 과목 만들기 실행 기록 `tools/workflow/기록/*.jsonl`(178줄), 맡긴 일마다 `기록.md`(`과목/생명과학/Work/맡김/05_…/기록.md:1-11`), `BACKLOG.md` | — |
-| 44 | 에이전트 평가 (Evals: 과제 · 출발 환경 · 채점 기준 고정, 여러 번 시도) | 같은 과제 · 같은 시작 상태 · 같은 채점 기준으로 에이전트를 여러 번 돌려 성적을 재는 것. 실패 원인 기록도 모은다 | 🟡 | 콘텐츠를 만드는 AI는 잰다: 채점 지표 고정 `tools/workflow/평가.py:8-15`, 판(지시서 버전)끼리 비교 `과목/생명과학/Work/맡김/평가표.md:6-11`, "2번 연속 통과 = 검증됨" `DECISIONS.md:13`, 내용 기준 점검 `tools/workflow/기준점검.py:3-9`. **코드를 짜는 에이전트(Claude · Codex)의 평가 묶음은 없고**, 같은 과제를 5번씩 돌리는 반복도 없다 | 작은 과제 3개(예: 버그 하나씩 심은 브랜치)를 정해 `npm test`를 채점기로 2~3번씩 돌린 표 하나(中, 구독 사용량만 듦). 안 해도 "콘텐츠 평가는 했다"로 설명 가능 |
+| 44 | 에이전트 평가 (Evals: 과제 · 출발 환경 · 채점 기준 고정, 여러 번 시도) | 같은 과제 · 같은 시작 상태 · 같은 채점 기준으로 에이전트를 여러 번 돌려 성적을 재는 것. 실패 원인 기록도 모은다 | 🟡 | 콘텐츠를 만드는 AI는 잰다: 도구 셋 · 지표 7개 · 남은 비교와 그 한계를 한 문서로 정리 `docs/MODEL_EVAL.md:16-74`, "2번 연속 통과 = 검증됨" `DECISIONS.md:13`. **코드를 짜는 에이전트(Claude · Codex)의 평가 묶음은 여전히 없고**, 같은 조건으로 여러 번 돌린 기록도 없다 — 문서가 스스로 "한 번씩만 했다" · "같은 조건 되풀이 없다"고 적는다 `docs/MODEL_EVAL.md:60,83` | 모자란 것: 코딩 에이전트용 고정 과제와 반복 시도 표(과제 3개 × 2~3회, 中, 구독 사용량). 문서만 써서는 채울 수 없다 — 실제로 돌려야 하는 일이라 억지로 넣지 않는다. 안 해도 "콘텐츠 평가는 했다"로 설명 가능 (재점검 12-11) |
 | 45 | 에이전트 오케스트레이션 (역할 · 산출물 · 전달, 순서/병렬) | 여러 에이전트에게 역할을 나눠 주고, 누가 무엇을 만들어 누구에게 넘기는지, 무엇을 동시에 해도 되는지 정하는 것 | ✅ | 역할표 L · G · C · D `AGENTS.md:10-15`, 도구 매핑 `docs/ORCA_SETUP.md:9-13`, 세션 = worktree 하나 `docs/ORCA_SETUP.md:55-59`, 기획(Lead) → 구현(C · D) → 검토(Lead) `docs/ORCA_SETUP.md:86-90`. 커밋 머리표: L 518 · C 48 · D 36 · G 1(`git log`) | — |
 | 46 | 병렬 변경의 통합 — 공통 계약 | 따로 만든 것을 합칠 때 어긋나지 않게, 주고받는 데이터의 모양 · 뜻 · 단위를 미리 한 곳에 정해 두는 것 | ✅ | 화면 계약 `src/app/contracts.ts:13-19,36-53`, 데이터 통로 `docs/ARCHITECTURE.md:21`, 데이터 기준 `AGENTS.md:26`, 공용 파일은 Lead만 `AGENTS.md:31-32`, 브라우저 · 서버 업로드 표가 같은지 테스트 `server/tests/security-rules.test.ts:7-18` | — |
 | 47 | 병렬 변경의 통합 — 통합 검증 | 조각마다 통과해도 합친 뒤 깨질 수 있으니, 합친 상태에서 처음부터 끝까지 다시 확인하는 것 | ✅ | 병합 뒤 검사 한 번 `.claude/skills/ww-ship/SKILL.md:27-33`, main push마다 CI `.github/workflows/ci.yml:5-8`, 섞임 사고에서 얻은 규칙 `docs/WORKFLOW.md:142`, `DECISIONS.md:5` | — |
@@ -83,80 +84,82 @@
 
 | # | 수업 항목 | 쉬운 말로 한 줄 뜻 | 상태 | WingWing 근거(경로:줄) / 어떻게 쓰였나 | 빈칸이면 할 일 |
 |---|---|---|---|---|---|
-| 48 | 변경 리뷰 (코드 차이를 요구사항과 대조, 허용 · 거부 사례 함께) | 바뀐 코드를 요구사항과 견줘 받을지 정하는 일. 되는 경우만 보지 말고 "안 돼야 하는 경우"도 본다 | 🟡 | 절차는 있다: Lead가 diff와 handoff를 읽고 확인 `docs/ORCA_SETUP.md:86-90`. 거부 사례 테스트 `server/tests/api.test.ts:126-148`. GitHub PR 병합은 `#12~#17`만 보이고(`git log --merges`), 대부분은 Lead가 직접 main에 병합 · push `.claude/skills/ww-ship/SKILL.md:27-33` — 리뷰 흔적(댓글 · 승인)이 저장소에 남지 않는다 | 남은 기간 큰 변경 1~2개만이라도 PR로 올려 리뷰 댓글을 남긴다(小, 돈 안 듦). 또는 handoff의 "완료 기준 통과" 칸을 리뷰 기록으로 설명 |
+| 48 | 변경 리뷰 (코드 차이를 요구사항과 대조, 허용 · 거부 사례 함께) | 바뀐 코드를 요구사항과 견줘 받을지 정하는 일. 되는 경우만 보지 말고 "안 돼야 하는 경우"도 본다 | 🟡 | 그대로다. 절차는 있다: Lead가 diff와 handoff를 읽고 확인 `docs/ORCA_SETUP.md:86-90`, 거부 사례 테스트 `server/tests/api.test.ts:126-148`. GitHub PR 병합은 `#1~#17` 15개뿐이고(`git log --merges` 141개 중), 12-11의 고친 작업 4묶음도 Lead가 직접 병합했다(`714f5c6` · `b87a59d` · `19983ba` · `860fa65`) — 리뷰 댓글 · 승인 흔적이 저장소에 남지 않는다 | 모자란 것: PR + 리뷰 댓글 흔적. 남은 큰 변경 1~2개를 PR로 올려 댓글을 남긴다(小, 돈 안 듦). 이미 병합한 것에 리뷰를 지어 붙일 수는 없다 (재점검 12-11) |
 | 49 | 지속적 통합 (CI) | 코드를 올릴 때마다 같은 환경에서 빌드 · 테스트를 자동으로 돌려, 작은 변경을 자주 안전하게 합치는 것 | ✅ | `.github/workflows/ci.yml:19-31`(화면 린트 · 테스트 · 빌드), `:33-55`(서버 타입 · 테스트 · 빌드), `:57-74`(e2e, 실패하면 보고서 올림), 보안 점검 `.github/workflows/security.yml:5-11`. 참고: 대부분 main에 바로 올려서 검사가 "합친 뒤"에 돈다 | — |
-| 50 | 에이전트 기반 워크플로 (저장소 이벤트에 에이전트 연결, 2026-10 GitHub 사례) | 이슈가 올라오거나 CI가 실패하면 GitHub Actions 안에서 에이전트가 조사해 결과 · 수정안을 제안하게 하는 것 | ⬜ | `.github/workflows/`의 3개 파일(ci · security · keep-warm)에 에이전트 단계가 없다 | PR이 열리면 에이전트가 리뷰 댓글을 다는 워크플로 하나(中). **API 키 또는 구독 토큰을 GitHub 비밀값에 넣어야 함 → 돈 · 외부 계정 필요.** 안 하면 "수업에서 배웠고 적용 안 함"으로 정리 |
+| 50 | 에이전트 기반 워크플로 (저장소 이벤트에 에이전트 연결, 2026-10 GitHub 사례) | 이슈가 올라오거나 CI가 실패하면 GitHub Actions 안에서 에이전트가 조사해 결과 · 수정안을 제안하게 하는 것 | ⬜ | 그대로다. `.github/workflows/`는 `ci.yml` · `security.yml` · `keep-warm.yml` 3개이고 에이전트 단계가 없다(claude · codex · agent · anthropic · openai 검색 0건) | 모자란 것: 저장소 이벤트에 붙은 에이전트 워크플로(中). **API 키 또는 구독 토큰을 GitHub 비밀값에 넣어야 해서 돈 · 외부 계정이 필요** — 그래서 억지로 넣지 않는다. 안 하면 "수업에서 배웠고 적용 안 함"으로 정리 (재점검 12-11) |
 | 51 | 에이전틱 엔지니어링 (계획 · 구현 · 검증 · 운영 관찰, 위임과 수용은 개발자가) | 개발의 각 단계에 에이전트를 붙이되, 무엇을 맡기고 결과를 받을지는 사람이 정하는 방식 | ✅ | 계획: 4줄 브리프 `handoff/C-game-screen-brief.md:6-10` · 구현: 세션 브랜치 `AGENTS.md:36` · 검증: `AGENTS.md:82-87` · 운영 관찰: `docs/OPERATIONS.md:12-28`, `tools/vitals.mjs:1-8`, `.github/workflows/keep-warm.yml:6-9` · 수용: 반영은 사용자 확인 뒤 `.claude/skills/ww-make/SKILL.md:37` | — |
-| 52 | 에이전트 위임의 다음 과제 (상태 기록 · 검증 근거 · 승인 지점 · 되돌릴 버전) | 일을 길게 맡길수록 "어디까지 했나, 무엇으로 확인했나, 어디서 사람이 승인하나, 잘못되면 어떻게 되돌리나"를 정해 둬야 한다 | 🟡 | 승인 지점: DB 지우기는 허락 필요 `.claude/skills/ww-migrate/SKILL.md:15`, 병합은 Lead만 `.claude/skills/ww-ship/SKILL.md:9`, 반영은 `--yes` `docs/WORKFLOW.md:97`. 상태 · 근거: #43. **빠진 것: 배포를 되돌리는 방법이 문서에 없다**(`docs/OPERATIONS.md`에 되돌리기 항목 없음), 시험 환경은 Vercel PR 미리보기뿐 `docs/OPERATIONS.md:8` | `docs/OPERATIONS.md`에 "되돌리기: Vercel 이전 배포로 · git revert · DB는 되돌리지 않고 앞으로 고침" 한 단락(小) |
+| 52 | 에이전트 위임의 다음 과제 (상태 기록 · 검증 근거 · 승인 지점 · 되돌릴 버전) | 일을 길게 맡길수록 "어디까지 했나, 무엇으로 확인했나, 어디서 사람이 승인하나, 잘못되면 어떻게 되돌리나"를 정해 둬야 한다 | ✅ | 되돌리기가 문서에 생겼다 `docs/OPERATIONS.md:37-50`: 코드는 `git revert`(병합 커밋은 `-m 1`) · 화면만 급하면 Vercel 앞 배포 · DB는 되돌리는 SQL을 새 migration으로 · 🪄 반영은 되돌리기 주소 · 올릴 땐 DB 먼저, 되돌릴 땐 코드 먼저. 스킬이 가리킨다 `.claude/skills/ww-ship/SKILL.md:37`, `.claude/skills/ww-migrate/SKILL.md:38`. 승인 지점: DB 지우기는 허락 `.claude/skills/ww-migrate/SKILL.md:16`, 병합은 Lead만 `.claude/skills/ww-ship/SKILL.md:10`. 상태 · 근거: #43 | — (Vercel "앞 배포 다시 올리기"는 대시보드 기능이라 문서에 "사용자 확인"으로 적혀 있다 `docs/OPERATIONS.md:44`. 실제로 되돌려 본 기록은 없다) (재점검 12-11) |
 
 ## 10주차 리뷰 AI 모델 평가 · 지침과 스킬
 
 | # | 수업 항목 | 쉬운 말로 한 줄 뜻 | 상태 | WingWing 근거(경로:줄) / 어떻게 쓰였나 | 빈칸이면 할 일 |
 |---|---|---|---|---|---|
-| 1 | 다차원 평가 (품질 · 비용 · 속도의 균형) | 모델은 "제일 똑똑한 것" 하나로 고르지 않고, 내 일에 맞는 품질 · 값 · 빠르기를 같이 본다 | 🟡 | 품질은 숫자로 쟀다 `과목/생명과학/Work/맡김/평가표.md:6-11`. 값은 "유료 요금제 모델"로만 정함 `DECISIONS.md:32`. 속도 · 값을 나란히 견준 기록은 없다 | #4와 함께 |
+| 1 | 다차원 평가 (품질 · 비용 · 속도의 균형) | 모델은 "제일 똑똑한 것" 하나로 고르지 않고, 내 일에 맞는 품질 · 값 · 빠르기를 같이 본다 | 🟡 | 품질은 숫자로 쟀다(지표 7개 `docs/MODEL_EVAL.md:28-38`, 비교 표 `:46-51`). 값은 "유료 요금제 모델"로만 정함 `DECISIONS.md:32`. **값 · 속도는 재지 않았다고 문서가 그대로 적는다** `docs/MODEL_EVAL.md:13,76-81`. 다음부터 남길 기록 틀만 있다 `:86-110` | 모자란 것: 품질 · 값 · 속도를 나란히 놓은 실제 기록 한 줄. #4와 함께 (재점검 12-11) |
 | 2 | 과제 적합성 (종합 순위보다 내 과제에서의 실제 해결력) | 순위표보다 "내가 시킬 바로 그 일"을 시켜 보고 고른다 | ✅ | 같은 일(세 쌤 설명 만들기)을 Codex와 Gemini에 시켜 비교: Codex는 문장 겹침 93% · 90%로 안 씀, Gemini는 12% · 10%로 씀 `과목/생명과학/Work/맡김/평가표.md:8-11` → 맡길 AI를 고정 `DECISIONS.md:15` | — |
 | 3 | 점수의 신뢰성 — 기출 암기 · 오염 방지 (컷오프 뒤 새 문제 · 비공개 과제) | 모델이 시험 문제를 이미 외웠으면 점수가 부풀려진다. 그래서 새로 낸 문제나 공개 안 된 과제로 다시 본다 | ➖ | 개념. (WingWing의 평가는 자기 수업 자료로 해서 자연히 비공개 과제다) | — |
-| 4 | 비용과 응답 속도 (초당 출력 토큰 · 첫 응답 지연 · 백만 토큰당 단가) | 답이 얼마나 빨리 시작되고, 얼마나 빨리 써지고, 얼마가 드는지 숫자로 견준다 | ⬜ | 실행 기록의 `ms`는 검사 · 반영 시간이지 AI 응답 시간이 아니다(`tools/workflow/기록/생명과학.jsonl` 첫 줄). 모델별 값 · 속도 기록 없음 | 다음에 zip을 맡길 때 "걸린 분 · 쓴 모델 · 요금제"를 `기록.md`에 한 줄 더 적기(小, 돈 안 듦). 또는 `DECISIONS.md`에 "모델을 이렇게 고른 이유(품질 · 값 · 속도)" 한 줄 |
-| 5 | 평가 조건 공정성 (블라인드 비교 · 같은 추론 설정 · 같은 도구) | 모델을 견줄 때는 누가 쓴 답인지 가리고, 생각 시간 · 도구 · 재시도 횟수를 똑같이 맞춰야 공정하다 | 🟡 | 조건 맞추기는 의식함: "AI가 섞이면 판끼리 견줄 수 없음" `DECISIONS.md:15`, 같은 한 줄 지시 `DECISIONS.md:26`, 추론 Medium 이상 고정 `DECISIONS.md:32`. 다만 Codex(판1) 대 Gemini(판2)는 지시서 판이 달랐고, 블라인드는 아니었다 `과목/생명과학/Work/맡김/평가표.md:8-11` | 발표에서 한계로 말하면 충분. 다시 한다면 같은 판 · 같은 zip으로 두 모델을 돌려 표에 2줄 추가(小~中, 구독 사용량) |
+| 4 | 비용과 응답 속도 (초당 출력 토큰 · 첫 응답 지연 · 백만 토큰당 단가) | 답이 얼마나 빨리 시작되고, 얼마나 빨리 써지고, 얼마가 드는지 숫자로 견준다 | 🟡 | 기록 틀은 생겼다: `기록.md`에 모델 · 요금제 · 올린 때 → 받은 때 · 왕복 횟수를 적기로 `docs/MODEL_EVAL.md:86-110`, `DECISIONS.md:245`, 스킬이 가리킴 `.claude/skills/ww-make/SKILL.md:37`. **실제로 잰 값은 0건**이다: `과목/` 아래 `기록.md`에 그 칸이 채워진 파일이 없고(검색 0건), `tools/workflow/make_zip.py:399,552`가 만드는 기록 틀에도 새 칸이 아직 없어 사람이 손으로 적어야 한다 | 모자란 것: 실측 1건. 다음에 zip을 맡길 때 네 칸을 적으면 된다(小, 돈 안 듦). 지난 일의 시간 · 값은 남아 있지 않아 지어낼 수 없다. `make_zip.py`가 빈 칸을 미리 찍어 주면 빠뜨리지 않는다(小) (재점검 12-11) |
+| 5 | 평가 조건 공정성 (블라인드 비교 · 같은 추론 설정 · 같은 도구) | 모델을 견줄 때는 누가 쓴 답인지 가리고, 생각 시간 · 도구 · 재시도 횟수를 똑같이 맞춰야 공정하다 | 🟡 | 한계를 문서에 그대로 적었다: 지시서 판이 달랐고(04 판1 · 05 판2) · 일하는 방식이 달랐고 · 한 번씩만 했고 · 같은 판으로 다시 맡긴 기록이 없다 `docs/MODEL_EVAL.md:12,56-63`. 앞으로의 규칙: "한 번에 하나만 바꾼다" `docs/MODEL_EVAL.md:88`, `DECISIONS.md:245`. AI · 모드 · 추론 수준 고정 `DECISIONS.md:15,26,32`. 블라인드 비교는 한 적이 없다(기록 없음) | 모자란 것: 같은 판 · 같은 zip으로 모델만 바꾼 비교 2줄(小~中, 구독 사용량). 발표에서는 한계로 말하면 충분 (재점검 12-11) |
 | 6 | 점수의 신뢰성 — 발표 주체 · 홍보용 점수 확인 | 모델 회사가 직접 낸 점수는 유리한 조건일 수 있으니 누가 잰 것인지 본다 | ➖ | 개념 | — |
 | 7 | 주요 벤치마크 사이트 3곳 (LMArena · Artificial Analysis · LiveBench 2.0) | 사람들의 블라인드 투표(LMArena), API 속도 · 값 실측(Artificial Analysis), 새 문제로 외움 방지(LiveBench)를 보는 사이트들 | ➖ | 도구 소개. 저장소에 이 사이트들을 참고했다는 기록은 없다(검색 0건) | 원하면 #4의 한 줄에 "참고한 순위표 · 날짜"를 같이 적는다(小) |
 | 8 | 정적 시험 포화 (MMLU 등) → 독립 실전 지표로 | 옛 시험은 모델들이 거의 만점이라 차이가 안 보여서, 실제 사용에 가까운 지표를 더 본다 | ➖ | 배경 | — |
 | 9 | 주요 모델별 평가 비교 (3사 최고 모델 점수 · 값 · 강점) | Anthropic · OpenAI · Google 모델의 순위표 점수와 값, 각자 잘하는 일을 나란히 본 슬라이드 | ➖ | 자료 소개 | — |
 | 10 | 상황별 모델 선택 — 제공사별 강점으로 역할 구분 | 여러 파일을 고치는 일, 터미널 · 디버깅, 화면 · 스크린샷처럼 일의 성격에 따라 잘하는 AI에 맡긴다 | ✅ | 역할을 나눴다: Claude = 계약 · 코어 · 백엔드, Codex = 화면, Gemini = 프롬프트 · 골든 데이터 `AGENTS.md:10-15`, `docs/ORCA_SETUP.md:9-13`. 콘텐츠는 가공 = ChatGPT · 생성 = Gemini `docs/WORKFLOW.md:4`. (수업의 추천 짝과 똑같지는 않다 — 수업은 화면을 Gemini 쪽 강점으로 봄) | — |
-| 11 | 단계별 모델 분리 (어려운 일은 최상위, 단순한 일은 실속형) | 구조 설계 · 원인 모를 버그는 비싼 모델로, 단순 기능 · 테스트 · PR 정리는 싸고 빠른 모델로 | 🟡 | 콘텐츠 쪽은 일에 따라 추론 수준을 다르게 안내 `src/features/subject/make/MagicView.tsx:220-221`. 코딩은 거의 한 모델: 커밋 꼬리표 Opus 5.5 559개 · Sonnet 5.5 26개(`git log`). 언제 싼 모델을 쓰는지 규칙은 없다 | `AGENTS.md`나 `DECISIONS.md`에 "단순 수정 · 문서 = 실속형, 설계 · 원인 불명 버그 = 최상위" 한 줄(小). 사용량도 아낌 |
+| 11 | 단계별 모델 분리 (어려운 일은 최상위, 단순한 일은 실속형) | 구조 설계 · 원인 모를 버그는 비싼 모델로, 단순 기능 · 테스트 · PR 정리는 싸고 빠른 모델로 | 🟡 | 그대로다. 콘텐츠 쪽은 일에 따라 추론 수준을 다르게 안내 `src/features/subject/make/MagicView.tsx:220-221`. 코딩에서 언제 싼 모델을 쓰는지 규칙은 `AGENTS.md` · `CLAUDE.md` · `DECISIONS.md` · `docs/MODEL_EVAL.md` 어디에도 없다(실속 · Sonnet · Haiku 검색 0건) | 모자란 것: "단순 수정 · 문서 = 실속형, 설계 · 원인 불명 버그 = 최상위" 한 줄(小). 어떤 모델을 언제 쓸지는 사용자가 정할 일이다 (재점검 12-11) |
 | 12 | 저장소 지침 구조 — 계층 병합 (전역 → 현재 폴더) | 지침 파일은 내 컴퓨터 전체 → 프로젝트 → 하위 폴더 순으로 겹쳐 읽히고, 가까운 파일이 더 구체적으로 정한다 | ✅ | 전역 `~/.claude/CLAUDE.md`(저장소 밖, 사용자 작업 규칙) → 프로젝트 `CLAUDE.md:1` → `AGENTS.md` → 하위 `과목/생명과학/AGENTS.md:1-11`(생명과학 문제 만들 때만) | — |
 | 13 | AGENTS.md 중심 + 도구별 전용 파일 병행 | 공통 규칙은 AGENTS.md 하나에 두고, Claude · Gemini 파일은 그걸 불러오기만 해서 중복을 없앤다 | ✅ | `CLAUDE.md:1`(`@AGENTS.md`), `GEMINI.md:1`(`@./AGENTS.md`), `AGENTS.md:4`, 도구별 덧붙임만 `CLAUDE.md:3-8`, `GEMINI.md:3-7` | — |
-| 14 | 조건부 규칙 (`.claude/rules`의 paths · `.agents/rules`의 트리거) | 특정 폴더 · 파일을 만질 때만 읽히는 규칙을 따로 둬서 평소 문맥을 가볍게 한다 | 🟡 | `.claude/rules` · `.agents/rules`는 없다. 비슷한 것: 하위 폴더 지침 `과목/생명과학/AGENTS.md`, "API · 업로드를 건드리면 SECURITY.md를 읽어라" `AGENTS.md:27`(사람 말로 된 조건), 스킬(부를 때만 읽힘) | `AGENTS.md:70-80`의 보안 절을 `.claude/rules/security.md`(paths: `server/**`, `supabase/**`)로 옮기면 평소 지침이 더 짧아진다(小). Codex는 이 파일을 안 읽으니 `AGENTS.md`에 포인터 한 줄은 남긴다 |
+| 14 | 조건부 규칙 (`.claude/rules`의 paths · `.agents/rules`의 트리거) | 특정 폴더 · 파일을 만질 때만 읽히는 규칙을 따로 둬서 평소 문맥을 가볍게 한다 | ➖ | 만들지 않기로 정하고 이유를 적었다: "보안 5원칙은 화면에도 걸려 특정 경로 규칙이 아니고 AGENTS.md가 짧다" `DECISIONS.md:243`(`AGENTS.md`는 110줄). 같은 목적(평소 문맥을 가볍게)은 다른 방법으로 한다: 하위 폴더 지침 `과목/생명과학/AGENTS.md`, "~를 건드리면 이 문서를 읽어라" 포인터 `AGENTS.md:27-28`, 부를 때만 읽히는 스킬 6개 | — 고치지 않음(다른 방법을 골랐고 이유가 문서에 있다) (재점검 12-11) |
 | 15 | 플랫폼별 지침 파일 (Codex `AGENTS.md` 32KiB · Claude `CLAUDE.md`/`MEMORY.md` · Gemini `GEMINI.md`/`@file` · Antigravity) | 도구마다 읽는 파일 이름과 크기 한도가 다르다 | ✅ | Codex `AGENTS.md`(7.4KB, 한도 안), Claude `CLAUDE.md` + 메모리(저장소 밖 `~/.claude/projects/…/memory/MEMORY.md`), Gemini `GEMINI.md:1`(@ 불러오기). `CLAUDE.local.md` · `AGENTS.override.md` · Antigravity는 안 씀(필요 없음) | — |
 | 16 | 지침 모범 사례 — 간결한 지도 (150~200줄 안) | 지침 파일은 모든 일에 꼭 필요한 것만 담은 짧은 지도여야 한다. 길면 오히려 안 지켜진다 | ✅ | `AGENTS.md` 101줄, `CLAUDE.md` 8줄, `GEMINI.md` 7줄 | — |
-| 17 | 지침 모범 사례 — 빌드 · 테스트 명령과 "코드만 봐서는 알 수 없는 제약"만 | 명령어와, 코드를 읽어도 알 수 없는 약속(예: 이 폴더는 누가 주인)만 적는다 | 🟡 | 명령 `AGENTS.md:60-68`, 추론 불가 제약 `AGENTS.md:29-38`(소유 경로 · 공용 문서 · 병합 금지). **낡은 줄**: `AGENTS.md:35`의 `[L0 임시 구현]`은 지금 `src`에 하나도 없다(검색 0건), `AGENTS.md:3` 소개에 Express가 빠져 있다 | 낡은 두 줄 고치기(小) |
+| 17 | 지침 모범 사례 — 빌드 · 테스트 명령과 "코드만 봐서는 알 수 없는 제약"만 | 명령어와, 코드를 읽어도 알 수 없는 약속(예: 이 폴더는 누가 주인)만 적는다 | ✅ | 낡은 두 줄이 고쳐졌다: 소개에 Express 서버가 들어감 `AGENTS.md:3`, `[L0 임시 구현]` 줄이 없어짐(`AGENTS.md` · `src` 검색 0건). 명령에 e2e · 서버 테스트 · security:check가 더해짐 `AGENTS.md:60-71`, 추론 불가 제약 `AGENTS.md:30-38` | — (재점검 12-11) |
 | 18 | 지침 모범 사례 — 세부 문서는 복사하지 않고 경로로 연결 | 긴 설명은 지침에 붙여 넣지 말고 "자세한 건 이 파일"이라고 가리킨다 | ✅ | `AGENTS.md:24`(ARCHITECTURE), `:26`(schema.ts), `:27` · `:70` · `:80`(SECURITY.md), `:34`(contracts.ts) | — |
-| 19 | 지침 모범 사례 — 권고와 강제의 분리 (절대 금지는 훅 · 권한 설정 · 샌드박스로) | 글로 쓴 지침은 "부탁"일 뿐이다. 비밀 파일 읽기 · 위험한 명령 같은 절대 금지는 도구 설정으로 실제로 막아야 한다 | 🟡 | 일부는 기계가 막는다: 보안 규칙 지킴이 테스트 `server/tests/security-rules.test.ts:48-102`, 스켈레톤 지킴이 `src/ui/skeleton.test.ts:1-4`, CI `.github/workflows/security.yml`, `.env` git 제외 `.gitignore:3-5,17`. **없는 것**: 저장소에 `.claude/settings.json`이 없어 `.env` 읽기 차단 권한 규칙 · PreToolUse 훅이 없다(전역 설정의 훅은 Orca 상태 알림용). `.geminiignore`도 없다 | `.claude/settings.json`에 `permissions.deny`로 `Read(.env*)` · `Edit(.env*)`(`.env.example`은 허용)를 넣고 커밋, `.geminiignore`에 `.env*`(小, 돈 안 듦). 설정 파일이라 Lead가 사용자 동의 받고 |
+| 19 | 지침 모범 사례 — 권고와 강제의 분리 (절대 금지는 훅 · 권한 설정 · 샌드박스로) | 글로 쓴 지침은 "부탁"일 뿐이다. 비밀 파일 읽기 · 위험한 명령 같은 절대 금지는 도구 설정으로 실제로 막아야 한다 | 🟡 | 기계가 막는 것이 하나 늘었다: Gemini용 무시 파일 `.geminiignore:5-15`(`.env` · `.env.*` 차단, `.env.example` 허용), 지침에 "글로 한 부탁이라 도구 설정으로도 막는다" `AGENTS.md:77`. 원래 있던 것: 보안 지킴이 테스트 `server/tests/security-rules.test.ts:49-163`, CI `.github/workflows/security.yml`, `.env` git 제외. **아직 없는 것**: `.claude/settings.json`(`.claude/`에는 `launch.json`과 `skills/`뿐) — Claude Code의 `.env*` 읽기 · 쓰기 차단(`permissions.deny`)과 훅이 없다 | 모자란 것: `.claude/settings.json`의 `permissions.deny` — **사용자 승인 대기**(`.geminiignore:3`에 "사용자가 직접 승인해 넣는다"). 승인만 나면 小 (재점검 12-11) |
 | 20 | 스킬 표준 — 패키지 디렉터리 (폴더 + SKILL.md) | 스킬 하나는 폴더 하나이고, 그 안의 SKILL.md가 설명서다 | ✅ | `.claude/skills/ww-board/SKILL.md` 등 5개 폴더 | — |
-| 21 | 스킬 표준 — 공통 경로 `.agents/skills/` 또는 도구별 경로 | 여러 도구가 같이 쓰려면 공통 폴더에, 한 도구만 쓰면 그 도구 폴더에 둔다 | 🟡 | `.claude/skills/`만 있다. Codex · Gemini 세션은 이 스킬을 못 찾는다(`.agents` · `.gemini` 폴더 없음) | 화면 세션(Codex)도 써야 하는 `ww-check`만이라도 `.agents/skills/`로 옮기거나 복사(小). 병합 · DB는 Lead 전용이라 그대로 둬도 됨 |
-| 22 | 스킬 표준 — `scripts/` · `references/` · `assets/` 분리 | 스킬 폴더 안에 실행 코드, 참고 문서, 양식을 따로 담아 필요할 때만 꺼내 쓴다 | ⬜ | 5개 스킬 모두 SKILL.md 한 파일뿐(`find .claude/skills -type f` = 5개). 스크립트는 `tools/`에, 참고 문서는 `docs/`에 따로 있다 | `ww-check`의 점검표(`:20-34`)를 `references/rules.md`로, grep 두 줄을 `scripts/check.sh`로 옮기면 수업 예시와 같은 모양(小~中) |
-| 23 | 스킬 표준 — 점진적 공개 3단계 (이름 · 설명 → 본문 → 자원) | 처음엔 이름 · 설명만, 맞으면 본문, 실행할 때 필요한 파일만 더 읽어서 문맥을 아낀다 | 🟡 | 1 · 2단계 ✅(머리 `:1-4`, 본문 34~51줄). 3단계는 스킬 안 자원 대신 바깥 파일을 가리킴 `.claude/skills/ww-make/SKILL.md:10`(`docs/WORKFLOW.md`), `ww-board/SKILL.md:19-21`(`tools/scene-capture.mjs`) | #22를 하면 같이 채워진다 |
-| 24 | 스킬 표준 — 머리말 형식 (name · description · compatibility) | 스킬 맨 위에 이름, 언제 쓰는지, 필요한 환경을 정해진 모양으로 적는다 | 🟡 | name · description ✅ 5개 모두 `:1-4`. `compatibility`(필요 환경)는 하나도 없다 — 실제로는 Windows 경로 · Python · Supabase CLI · Chrome이 필요 | 스킬마다 `compatibility:` 한 줄(예: "Windows · Node 24 · Python 3 · supabase CLI")(小) |
-| 25 | 좋은 스킬 — 트리거 description에 "할 일 + 쓰지 말아야 할 상황" | 설명에 언제 쓰는지뿐 아니라 언제 쓰면 안 되는지도 적어야 엉뚱한 때 불리지 않는다 | 🟡 | 할 일 · 부르는 말은 5개 모두 ✅. 제외 상황은 `ww-ship`만("Lead 세션만" `:3`). 나머지는 본문에만 있다(`ww-board/SKILL.md:11` "매 작업마다 하지 않는다", `ww-make/SKILL.md:41`) | 4개 description 끝에 "~일 때는 쓰지 않는다" 한 문장씩(小) |
-| 26 | 좋은 스킬 — "PROACTIVELY" 강요 문구 · 도구 전용 변수 의존을 피함 | "무조건 써라" 같은 문구나 특정 도구에서만 통하는 변수 대신, 어디서나 되는 상대 경로 · 일반 명령으로 쓴다 | 🟡 | 강요 문구 · `${CLAUDE_SKILL_DIR}` 같은 변수는 없다 ✅. 대신 Claude 앱 전용 도구 이름(`preview_start` · `run_in_terminal` · `Artifact read`)과 절대 경로 `C:/Dev/Web/WingWing-web`에 기댄다 `ww-migrate/SKILL.md:21-23`, `ww-ship/SKILL.md:10,28`, `ww-board/SKILL.md:14,17,27` | 절대 경로를 "공용 폴더(저장소 루트)"로, 전용 도구는 "개발 서버 켜기(Claude는 preview_start)"처럼 일반 말 + 괄호로(小). 이 컴퓨터에서만 쓰면 급하지 않음 |
-| 27 | 좋은 스킬 — 반복 검사는 스크립트로, 판단은 모델이 | 정해진 계산 · 형식 검사는 코드가 하고, 모델은 판단만 한다 | 🟡 | `ww-make` ✅: check · 평가.py · take.py `ww-make/SKILL.md:28-34`. `ww-board` ✅: 캡처 스크립트 `:21`. `ww-ship` · `ww-migrate` ✅: test · build · security:check · migration list. **`ww-check`는 13개 규칙 중 lint와 grep 2개만 기계**이고 나머지는 모델이 눈으로 `ww-check/SKILL.md:20-34,39` | 생 색값(`#hex`) · `div onClick` · `border-radius: 50%` 같은 줄은 지킴이 테스트(스켈레톤 지킴이처럼)로 만든다(中) |
-| 28 | 좋은 스킬 — 평가 기반 보완 (스킬 없이 먼저 해 보고, 실패한 곳만 규칙으로) | 처음부터 규칙을 잔뜩 쓰지 말고, 스킬 없이 시켜서 틀린 부분만 최소로 적고 다시 확인한다 | 🟡 | 규칙이 실제 실패에서 나왔다: "사용자가 엉뚱한 터미널에서 돌린 적이 있다" `ww-migrate/SKILL.md:8`, "사용자가 여러 번 지적한 것들" `ww-check/SKILL.md:8`, "`git add -A` 금지(섞인 적 있음)" `ww-ship/SKILL.md:15`. 스킬을 넣은 뒤 나아졌는지 다시 잰 기록은 없다 | 발표에서 "실패 → 규칙" 사례 2~3개로 설명. 다시 재기는 생략 가능 |
-| 29 | 실제 예시 — 푸드맵 서버의 AGENTS.md (지도 · 검증 명령 · 인증/DB 불변 규칙 · 도구 차단) | 수업 실습 서버에 실제로 적용한 지침: 폴더 지도와 검사 명령, 깨면 안 되는 인증 · DB 규칙, 그리고 `.env` 차단 설정 | 🟡 | 지도 · 명령 ✅ `AGENTS.md:21-27,60-68`, `docs/ARCHITECTURE.md:7-49`. 불변 규칙 ✅ 미들웨어 순서 `docs/ARCHITECTURE.md:88`, 보안 5원칙 `AGENTS.md:70-80`. `@AGENTS.md` 연결 ✅. **도구 차단 설정 ⬜**(#19와 같음) | #19 하나로 채워진다 |
-| 30 | 실제 예시 — 푸드맵 서버의 스킬 (라우트 권한 점검: 역할 표 references + 검사 스크립트 scripts) | 라우트 · 인증을 고칠 때만 불리는 스킬. 401/403 표는 참고 문서로, 가드 순서 검사는 스크립트로 뺀 예시 | 🟡 | 같은 검사는 테스트로 있다: 모든 보호 라우트 401 · 403 `server/tests/api.test.ts:126-148`, 제한 장치가 붙었는지 `server/tests/security-rules.test.ts:92-102`, 역할 표 `docs/ARCHITECTURE.md:82-88`. **스킬로 묶여 있지는 않다**(서버 라우트를 고칠 때 부르는 스킬 없음) | `ww-route-check` 스킬 하나: "server/src/routes · middleware를 고칠 때, 문서만 고칠 땐 쓰지 않음" + `cd server && npm test` + `npm run security:check` + 역할 표 포인터(小). 수업 예시와 1:1로 대응돼 발표에 좋음 |
+| 21 | 스킬 표준 — 공통 경로 `.agents/skills/` 또는 도구별 경로 | 여러 도구가 같이 쓰려면 공통 폴더에, 한 도구만 쓰면 그 도구 폴더에 둔다 | ✅ | 공통 경로에 입구를 뒀다: `.agents/skills/ww-check/SKILL.md:1-13`, `.agents/skills/ww-route-check/SKILL.md:1-13`(머리말 + "본문 · 스크립트는 `.claude/skills/` 한 벌을 따른다"). 이유 `DECISIONS.md:243`, 안내 `AGENTS.md:75`. 병합 · DB · 지도 · 과목 만들기 스킬 4개는 Lead 전용이라 `.claude/skills/`에만 둔다 | — (Codex · Gemini가 이 입구로 실제 스킬을 부르는지는 돌려 보지 않았다 — 확인 못 함) (재점검 12-11) |
+| 22 | 스킬 표준 — `scripts/` · `references/` · `assets/` 분리 | 스킬 폴더 안에 실행 코드, 참고 문서, 양식을 따로 담아 필요할 때만 꺼내 쓴다 | ✅ | 스킬 6개 중 2개가 표준 모양이다: `.claude/skills/ww-check/references/rules.md`(규칙 13개 표) + `scripts/check-ui.mjs`(118줄), `.claude/skills/ww-route-check/references/roles.md`(역할 · 응답 코드 표) + `scripts/check-routes.mjs`(126줄). 12-11에 두 스크립트를 돌려 둘 다 "통과"로 끝났다. 나머지 4개(board · make · migrate · ship)는 SKILL.md 한 파일이고 스크립트는 `tools/`를 가리킨다. `assets/`를 쓰는 스킬은 없다(양식 파일이 필요한 스킬이 없음) | — (재점검 12-11) |
+| 23 | 스킬 표준 — 점진적 공개 3단계 (이름 · 설명 → 본문 → 자원) | 처음엔 이름 · 설명만, 맞으면 본문, 실행할 때 필요한 파일만 더 읽어서 문맥을 아낀다 | ✅ | 3단계가 갖춰졌다(2개 스킬): ① 이름 · 설명 `.claude/skills/ww-check/SKILL.md:2-4` ② 본문 35줄 ③ 실행할 때만 꺼내는 자원 — 스크립트 `:14-15`, 점검표 `:27`(`references/rules.md`). `ww-route-check`도 같다 `SKILL.md:16-17,31`. 나머지 4개의 3단계는 스킬 밖 파일(`docs/WORKFLOW.md`, `tools/scene-capture.mjs`)이다 | — (재점검 12-11) |
+| 24 | 스킬 표준 — 머리말 형식 (name · description · compatibility) | 스킬 맨 위에 이름, 언제 쓰는지, 필요한 환경을 정해진 모양으로 적는다 | ✅ | 6개 모두 name · description · compatibility가 있다 `.claude/skills/ww-{board,check,make,migrate,route-check,ship}/SKILL.md:2-4`. 예: `ww-migrate/SKILL.md:4` "Node.js 24 · Supabase CLI(npx supabase) · git. 원격 DB에 닿으므로 네트워크와 supabase 로그인이 필요하다" | — (재점검 12-11) |
+| 25 | 좋은 스킬 — 트리거 description에 "할 일 + 쓰지 말아야 할 상황" | 설명에 언제 쓰는지뿐 아니라 언제 쓰면 안 되는지도 적어야 엉뚱한 때 불리지 않는다 | ✅ | 6개 모두 description 끝에 "~일 때는 쓰지 않는다"가 있다(각 `SKILL.md:3`): `ww-board`(보통 작업 끝 · 새 artifact 만들기), `ww-check`(서버 · DB · 문서만 고쳤을 때), `ww-make`(🪄 화면 코드 수정 · 오타 하나 · 에이전트가 직접 채우려 할 때), `ww-migrate`(아직 적용 안 할 때 · 로컬 SQL 테스트만 · 워커 세션), `ww-route-check`(서비스 계산만 · 화면 · 문서만), `ww-ship`(워커 세션 · 병합을 말하지 않았을 때) | — (재점검 12-11) |
+| 26 | 좋은 스킬 — "PROACTIVELY" 강요 문구 · 도구 전용 변수 의존을 피함 | "무조건 써라" 같은 문구나 특정 도구에서만 통하는 변수 대신, 어디서나 되는 상대 경로 · 일반 명령으로 쓴다 | ✅ | 강요 문구 · `${CLAUDE_SKILL_DIR}` 같은 변수 없음. 절대 경로 `C:/Dev/Web/WingWing-web`는 스킬에서 사라지고 "공용 폴더(`git worktree list`의 첫 줄)"로 바뀜 `.claude/skills/ww-ship/SKILL.md:11,29`, `ww-migrate/SKILL.md:20`. Claude 앱 전용 도구는 일반 말 + 괄호로: "개발 서버를 켠다 … Claude 앱에서는 `preview_start`, 다른 도구에서는 `npm run dev`" `ww-board/SKILL.md:15,34`, `ww-check/SKILL.md:31`, `ww-migrate/SKILL.md:24,32`, `ww-ship/SKILL.md:41,50`. 남은 것: Chrome 실행 파일의 Windows 기본 위치가 예시로 적혀 있다 `ww-board/SKILL.md:16` | — (재점검 12-11) |
+| 27 | 좋은 스킬 — 반복 검사는 스크립트로, 판단은 모델이 | 정해진 계산 · 형식 검사는 코드가 하고, 모델은 판단만 한다 | ✅ | `ww-check`에 스크립트가 생겼다 `.claude/skills/ww-check/scripts/check-ui.mjs`: `div`/`span`의 `onClick`(규칙 5) · CSS 생 색값(6) · `any`(12) · feature의 Supabase 직접 import(8) · "불러오는 중" 글자(13)를 찾아 있으면 종료 코드 1, 동그라미(4)는 "살펴볼 곳"으로만 `ww-check/SKILL.md:11-21`, `references/rules.md:5-19`. 판단이 필요한 8개(상태 글자 · O·X 글자 · 중복 정보 · 버튼 테두리 · 체크 목록 · 지어낸 말 · 저장 버튼 · 할 일 글 목록)만 모델이 본다 `ww-check/SKILL.md:25-27`. 나머지 5개 스킬은 원래 스크립트를 쓴다. 12-11에 돌려 봄: "기계가 찾는 규칙은 통과" | — (스킬 스크립트라 CI에서 저절로 돌지는 않는다. 예전 코드의 생 색값 326곳은 그대로 두고 새 줄만 막는다 `references/rules.md:23`) (재점검 12-11) |
+| 28 | 좋은 스킬 — 평가 기반 보완 (스킬 없이 먼저 해 보고, 실패한 곳만 규칙으로) | 처음부터 규칙을 잔뜩 쓰지 말고, 스킬 없이 시켜서 틀린 부분만 최소로 적고 다시 확인한다 | 🟡 | 규칙이 실제 실패에서 나온 것은 그대로 보인다: `.claude/skills/ww-migrate/SKILL.md:9`(엉뚱한 터미널에서 돌린 적), `ww-check/SKILL.md:9`(사용자가 여러 번 지적한 것들), `ww-ship/SKILL.md:16`(`git add -A` 금지 — 섞인 적 있음). 12-11에 예전 코드의 어긴 곳 수를 세어 둔 기준선은 생겼다 `ww-check/references/rules.md:21-25`. 스킬을 넣기 전 · 후를 견준 기록은 없다 | 모자란 것: "스킬 없이 → 스킬 넣고" 다시 잰 기록. 발표에서는 "실패 → 규칙" 사례 2~3개로 설명하면 충분하다. 지나간 "전" 상태는 다시 잴 수 없어 억지로 만들지 않는다 (재점검 12-11) |
+| 29 | 실제 예시 — 푸드맵 서버의 AGENTS.md (지도 · 검증 명령 · 인증/DB 불변 규칙 · 도구 차단) | 수업 실습 서버에 실제로 적용한 지침: 폴더 지도와 검사 명령, 깨면 안 되는 인증 · DB 규칙, 그리고 `.env` 차단 설정 | 🟡 | 지도 · 명령 ✅ `AGENTS.md:21-28,60-71`. 불변 규칙 ✅ 보안 5원칙 `AGENTS.md:79-89`, 미들웨어 순서 `.claude/skills/ww-route-check/references/roles.md:13`. `@AGENTS.md` 연결 ✅ `CLAUDE.md:1`, `GEMINI.md:1`. 도구 차단: Gemini 쪽 ✅ `.geminiignore:5-8`, **Claude 쪽 `.claude/settings.json` ⬜**(#19와 같음) | 모자란 것: #19 하나 — 사용자 승인 대기 (재점검 12-11) |
+| 30 | 실제 예시 — 푸드맵 서버의 스킬 (라우트 권한 점검: 역할 표 references + 검사 스크립트 scripts) | 라우트 · 인증을 고칠 때만 불리는 스킬. 401/403 표는 참고 문서로, 가드 순서 검사는 스크립트로 뺀 예시 | ✅ | 수업 예시와 같은 모양의 스킬이 생겼다 `.claude/skills/ww-route-check/`: 부르는 때(라우트 · 권한 미들웨어를 고쳤을 때)와 쓰지 않는 때(서비스 계산만 · 화면 · 문서만) `SKILL.md:3`, 역할 표와 401 · 403 · 404 고르는 기준 `references/roles.md:5-41`, 주소마다 로그인 검사 · `docs/API.md` 표 · 401/403 테스트 목록을 대조하는 스크립트 `scripts/check-routes.mjs:1-6`, 끝에 `cd server && npm test` + `npm run security:check` `SKILL.md:41-44`. 공통 경로 입구 `.agents/skills/ww-route-check/SKILL.md`. 12-11에 스크립트를 돌려 "통과" | — (CORS는 스크립트가 아니라 테스트가 본다 `server/tests/api.test.ts:233`) (재점검 12-11) |
 
 ## 지침·스킬 조건별 점검
 
 ### 지침 파일 (수업이 말한 조건 → WingWing)
 
+재점검 12-11: 아래 두 표는 지금 파일로 다시 채웠다.
+
 | 조건 (10주차 리뷰) | AGENTS.md | CLAUDE.md | GEMINI.md | 비고 |
 |---|---|---|---|---|
-| 150~200줄 안의 짧은 지도 | ✅ 101줄 | ✅ 8줄 | ✅ 7줄 | |
-| 빌드 · 테스트 명령이 있다 | ✅ `:60-68` | (불러옴) | (불러옴) | 서버 명령은 `docs/ARCHITECTURE.md:126-129`에 |
-| 코드로 추론 못 하는 제약만 | 🟡 `:29-38` ✅, `:35` 낡음 | ✅ `:5-8` | ✅ `:5-7` | `[L0 임시 구현]`은 이제 없음 |
-| 세부는 경로 포인터로 | ✅ `:24-27,70,80` | ✅ `:1` | ✅ `:1` | |
+| 150~200줄 안의 짧은 지도 | ✅ 110줄 | ✅ 8줄 | ✅ 7줄 | |
+| 빌드 · 테스트 명령이 있다 | ✅ `:60-71` | (불러옴) | (불러옴) | e2e · 서버 테스트 · security:check도 `AGENTS.md:68-70`에 들어감 |
+| 코드로 추론 못 하는 제약만 | ✅ `:30-38` | ✅ `:5-8` | ✅ `:5-7` | `[L0 임시 구현]` 줄은 없어짐 |
+| 세부는 경로 포인터로 | ✅ `:24-28,79,89` | ✅ `:1` | ✅ `:1` | |
 | AGENTS.md 하나를 기준으로 중복 없이 | 기준 | ✅ `@AGENTS.md` | ✅ `@./AGENTS.md` | |
 | 계층(전역 → 프로젝트 → 하위 폴더) | ✅ `과목/생명과학/AGENTS.md` | ✅ 전역 `~/.claude/CLAUDE.md` | — | |
-| 조건부 규칙(`.claude/rules` paths) | — | ⬜ 없음 | — | 하위 AGENTS.md · 스킬로 일부 대신 |
-| 검사 · 보고 규칙이 있다 (9주차 예시) | ✅ `:82-101` | ✅ `:7` | ✅ `:6` | "돌려 보지 않은 프롬프트는 완료가 아니다" |
-| 절대 금지는 도구로 강제 (권한 · 훅 · 무시 파일) | 🟡 지킴이 테스트 · CI만 | ⬜ `.claude/settings.json` 없음 | ⬜ `.geminiignore` 없음 | 가장 눈에 띄는 빈칸 |
-| 크기 한도(Codex 32KiB) | ✅ 7.4KB | — | — | |
+| 조건부 규칙(`.claude/rules` paths) | — | ➖ 만들지 않기로 함 | — | 이유 `DECISIONS.md:243`. 하위 AGENTS.md · 포인터 · 스킬로 대신 |
+| 검사 · 보고 규칙이 있다 (9주차 예시) | ✅ `:91-110` | ✅ `:7` | ✅ `:6` | "돌려 보지 않은 프롬프트는 완료가 아니다" |
+| 절대 금지는 도구로 강제 (권한 · 훅 · 무시 파일) | 🟡 지킴이 테스트 · CI + 안내 `:77` | ⬜ `.claude/settings.json` 없음 — 사용자 승인 대기 | ✅ `.geminiignore:5-15` | 남은 빈칸은 Claude 쪽 하나 |
+| 크기 한도(Codex 32KiB) | ✅ 8.4KB | — | — | |
 
-### 스킬 5개 (조건별)
+### 스킬 6개 (조건별)
 
-| 조건 | ww-board | ww-check | ww-make | ww-migrate | ww-ship |
-|---|---|---|---|---|---|
-| 폴더 + SKILL.md | ✅ | ✅ | ✅ | ✅ | ✅ |
-| name · description 머리말 | ✅ `:1-4` | ✅ `:1-4` | ✅ `:1-4` | ✅ `:1-4` | ✅ `:1-4` |
-| description에 할 일 · 부르는 말 | ✅ | ✅ | ✅ | ✅ | ✅ |
-| description에 "쓰지 말 상황" | ⬜ (본문 `:11`에만) | ⬜ | ⬜ (본문 `:41`에만) | ⬜ | ✅ "Lead만" |
-| compatibility | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| 본문이 짧다 | ✅ 34줄 | ✅ 45줄 | ✅ 46줄 | ✅ 36줄 | ✅ 51줄 |
-| scripts/ · references/ · assets/ | ⬜ (`tools/`에) | ⬜ | ⬜ (`tools/workflow`에) | ⬜ | ⬜ |
-| 반복 검사는 스크립트 | ✅ 캡처 스크립트 | 🟡 lint + grep 2개 | ✅ check · 평가.py | ✅ test:sql · migration list | ✅ test · build · security:check |
-| 강요 문구 없음 | ✅ | ✅ | ✅ | ✅ | ✅ |
-| 도구 전용 · 절대 경로 의존 없음 | 🟡 preview_start · Artifact · Chrome 경로 | 🟡 preview_start · resize_window | ✅ 거의 없음 | 🟡 run_in_terminal · `C:/Dev/…` | 🟡 preview_start · `C:/Dev/…` |
-| 실패에서 나온 규칙(평가 기반) | 🟡 | ✅ `:8` | ✅ `:8,10`(교훈) | ✅ `:8` | ✅ `:15` |
-| 공통 경로 `.agents/skills` | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 조건 | ww-board | ww-check | ww-make | ww-migrate | ww-route-check | ww-ship |
+|---|---|---|---|---|---|---|
+| 폴더 + SKILL.md | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| name · description 머리말 | ✅ `:2-3` | ✅ `:2-3` | ✅ `:2-3` | ✅ `:2-3` | ✅ `:2-3` | ✅ `:2-3` |
+| description에 할 일 · 부르는 말 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| description에 "쓰지 말 상황" | ✅ `:3` | ✅ `:3` | ✅ `:3` | ✅ `:3` | ✅ `:3` | ✅ `:3` |
+| compatibility | ✅ `:4` | ✅ `:4` | ✅ `:4` | ✅ `:4` | ✅ `:4` | ✅ `:4` |
+| 본문이 짧다 | ✅ 35줄 | ✅ 35줄 | ✅ 49줄 | ✅ 39줄 | ✅ 50줄 | ✅ 54줄 |
+| scripts/ · references/ · assets/ | ⬜ (`tools/scene-capture.mjs`에) | ✅ `references/rules.md` · `scripts/check-ui.mjs` | ⬜ (`tools/workflow`에) | ⬜ (명령 몇 줄뿐) | ✅ `references/roles.md` · `scripts/check-routes.mjs` | ⬜ (명령 몇 줄뿐) |
+| 반복 검사는 스크립트 | ✅ 캡처 스크립트 | ✅ `check-ui.mjs` + lint | ✅ check · 평가.py | ✅ test:sql · migration list | ✅ `check-routes.mjs` + 서버 테스트 | ✅ test · build · security:check |
+| 강요 문구 없음 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| 도구 전용 · 절대 경로 의존 없음 | ✅ 일반 말 + "Claude 앱에서는 …" `:15,34` (Chrome 경로 예시 `:16`, 지도에 올리기는 Claude 앱 필요 `:4`) | ✅ `:31` | ✅ | ✅ `:20,24,32` | ✅ | ✅ `:11,29,41,50` |
+| 실패에서 나온 규칙(평가 기반) | 🟡 | ✅ `:9` | ✅ `:9,11` | ✅ `:9` | 🟡 (수업 예시를 본뜸, 필요한 이유는 `:11`) | ✅ `:16` |
+| 공통 경로 `.agents/skills` | ⬜ Lead 전용 | ✅ 입구 | ⬜ Lead 전용 | ⬜ Lead 전용 | ✅ 입구 | ⬜ Lead 전용 |
 
 ### 모델 평가를 해 본 흔적
 
@@ -164,11 +167,11 @@
 |---|---|---|
 | 내 과제로 직접 시켜 비교 | Codex 대 Gemini, 세 쌤 설명: 겹침 93% 대 12% `과목/생명과학/Work/맡김/평가표.md:8-11` | 해 봄 |
 | 채점 기준을 고정 | 지표 7개 `tools/workflow/평가.py:8-15`, 형식 검사 `tools/workflow/점검.py:3-9`, 내용 기준 `tools/workflow/기준점검.py:3-9` | 해 봄 |
-| 여러 번 시도 | "2번 연속 통과" `DECISIONS.md:13`, 회차 표 `과목/오픈소스SW입문/Work/맡김/평가표.md:14-17` | 일부(과제마다 5회 같은 반복은 없음) |
-| 같은 조건 | AI · 모드 · 추론 수준 고정 `DECISIONS.md:15,26,32` | 일부(비교한 두 모델의 지시서 판이 달랐음) |
+| 여러 번 시도 | "2번 연속 통과" `DECISIONS.md:13`, 회차 표 `과목/오픈소스SW입문/Work/맡김/평가표.md`. 모델 비교는 "한 번씩만 했다" `docs/MODEL_EVAL.md:60` | 일부(과제마다 5회 같은 반복은 없음) (재점검 12-11) |
+| 같은 조건 | AI · 모드 · 추론 수준 고정 `DECISIONS.md:15,26,32`. 비교가 공정하지 않았던 점 넷을 문서에 적음 `docs/MODEL_EVAL.md:56-63`, 앞으로는 "한 번에 하나만 바꾼다" `DECISIONS.md:245` | 일부(비교한 두 모델의 지시서 판이 달랐음 — 한계로 기록) (재점검 12-11) |
 | 골든 데이터 | `fixtures/payloads/biology-exam-trends.json`, 규칙 `GEMINI.md:5-6` | 있음(1개) |
-| 비용 · 속도 실측 | 없음 | 없음 |
-| 순위표(벤치마크) 참고 | 기록 없음 | 없음 |
+| 비용 · 속도 실측 | 잰 값 없음 `docs/MODEL_EVAL.md:76-81`. 다음부터 남길 기록 틀만 `docs/MODEL_EVAL.md:86-110` | 없음(틀만 생김) (재점검 12-11) |
+| 순위표(벤치마크) 참고 | 기록 없음(LMArena · Artificial Analysis · LiveBench 검색: 이 대조표 말고 0건) | 없음 (재점검 12-11) |
 | 성능 숫자를 조건 고정해 여러 번 재기(모델이 아닌 화면 속도) | `tools/vitals.mjs:1-8`, `DECISIONS.md:227` | 같은 사고방식을 화면에 적용 |
 
 ## 프로젝트·평가 관련 원문
@@ -188,47 +191,36 @@
 | 검증 명령 한 줄(typecheck · test · build) | `AGENTS.md:60-68`, `docs/ARCHITECTURE.md:126-129` | ✅ |
 | 깨면 안 되는 규칙(토큰 검증 · 가드 순서 401/403 · RLS · secret 키) | `docs/ARCHITECTURE.md:88`, `AGENTS.md:70-80`, `docs/SECURITY.md:15-17` | ✅ |
 | CLAUDE.md(@AGENTS.md) · GEMINI.md로 중복 없이 참조 | `CLAUDE.md:1`, `GEMINI.md:1` | ✅ |
-| `.env*` 읽기 · 쓰기를 `settings.json` · `.geminiignore`로 차단(`.env.example`은 허용) | 없음(`.gitignore`로 올라가지 않게만) | ⬜ |
-| 스킬: 라우트 · 인증을 고칠 때만 불림, 문서만 고칠 땐 제외 | 서버 라우트용 스킬 없음. 다른 스킬 5개는 있음 | 🟡 |
-| 스킬: 역할 표를 `references/`에 분리 | 역할 표는 `docs/ARCHITECTURE.md:82-88`(스킬 밖) | 🟡 |
-| 스킬: 가드 순서 · CORS 검사 스크립트 `scripts/` | 테스트로 있음 `server/tests/api.test.ts:126-148`, `security-rules.test.ts:92-102` | 🟡 |
+| `.env*` 읽기 · 쓰기를 `settings.json` · `.geminiignore`로 차단(`.env.example`은 허용) | `.geminiignore:5-8` 있음. `.claude/settings.json`은 없음 — 사용자 승인 대기 | 🟡 (재점검 12-11) |
+| 스킬: 라우트 · 인증을 고칠 때만 불림, 문서만 고칠 땐 제외 | `.claude/skills/ww-route-check/SKILL.md:3` | ✅ (재점검 12-11) |
+| 스킬: 역할 표를 `references/`에 분리 | `.claude/skills/ww-route-check/references/roles.md:5-41` | ✅ (재점검 12-11) |
+| 스킬: 가드 순서 · CORS 검사 스크립트 `scripts/` | `.claude/skills/ww-route-check/scripts/check-routes.mjs`(로그인 검사 붙었는지 · API 표 · 테스트 목록). CORS는 테스트로 `server/tests/api.test.ts:233` | ✅ (재점검 12-11) |
 | 스킬 끝에 typecheck · test · build | `ww-ship/SKILL.md:17-19,32` | ✅ |
-| 표준 머리말(name · description · compatibility) | compatibility 없음 | 🟡 |
-| 9주차: 완료 기준 표(입력 · 기대 동작 · 확인 근거, 거부 · 실패 포함) | `docs/ACCEPTANCE.md`(낡음) | 🟡 |
-| 9주차: 경계값 테스트(바로 전 · 딱 · 바로 다음) | 요청 제한만 정확 | 🟡 |
+| 표준 머리말(name · description · compatibility) | 6개 스킬 모두 `SKILL.md:2-4` | ✅ (재점검 12-11) |
+| 9주차: 완료 기준 표(입력 · 기대 동작 · 확인 근거, 거부 · 실패 포함) | `docs/ACCEPTANCE.md:16-73`(12-11에 다시 씀, 테스트 이름 41개 모두 있음) | ✅ (재점검 12-11) |
+| 9주차: 경계값 테스트(바로 전 · 딱 · 바로 다음) | 요청 제한 + 파일 크기 + 과목 용량 `server/tests/upload-policy.test.ts:64-78,111-122` | ✅ (재점검 12-11) |
 | 9주차: 인수인계 기록(목표 · 완료 · 확인 · 남음 · 재개) | `HANDOFF.md`, `handoff/*.md`, `AGENTS.md:88-95` | ✅ |
 | 9주차: CI(PR마다 같은 검사, 결과 연결) | `.github/workflows/ci.yml` | ✅ |
 
-요약: 지침 · 인수인계 · CI · 오케스트레이션은 수업 예시보다 깊게 갖췄다. 수업 예시에 있고 WingWing에 없는 것은 **도구 차단 설정**과 **스킬의 표준 모양(제외 상황 · compatibility · scripts/references)** 두 덩어리다.
+요약(재점검 12-11): 지침 · 인수인계 · CI · 오케스트레이션은 수업 예시보다 깊게 갖췄다. 12-11 작업으로 **스킬의 표준 모양(제외 상황 · compatibility · scripts/references · 라우트 점검 스킬)** 은 채워졌다. 수업 예시에 있고 WingWing에 아직 없는 것은 **Claude 쪽 도구 차단 설정(`.claude/settings.json`) 하나**이고, 사용자 승인을 기다린다.
 
 ## 빈칸 모음(⬜·🟡)
 
-크기: 小 = 30분 안 · 中 = 반나절 · 大 = 하루 넘게.
+재점검 12-11 뒤에 **아직 남은 줄만** 적는다. 크기: 小 = 30분 안 · 中 = 반나절 · 大 = 하루 넘게.
 
-| 어디 | 항목 | 왜 빈칸인가 | 고칠 방법 | 크기 | 돈 · 외부 계정 |
+| 어디 | 항목 | 지금 | 무엇이 모자란가 | 크기 | 돈 · 외부 계정 |
 |---|---|---|---|---|---|
-| 10-19 · 10-29 | ⬜🟡 권고와 강제의 분리(도구 차단) | 저장소에 `.claude/settings.json` · `.geminiignore`가 없다 | `permissions.deny`에 `.env*` 읽기 · 쓰기, `.geminiignore`에 `.env*` | 小 | 없음 |
-| 10-22 · 10-23 | ⬜ 스킬의 scripts/references/assets | 스킬이 SKILL.md 한 파일뿐 | `ww-check` 점검표 → `references/`, grep → `scripts/` | 小~中 | 없음 |
-| 10-25 | 🟡 description의 제외 상황 | 4개 스킬에 "쓰지 말 상황"이 없다 | 한 문장씩 추가 | 小 | 없음 |
-| 10-24 | 🟡 compatibility | 5개 모두 없음 | 한 줄씩 추가 | 小 | 없음 |
-| 10-21 | 🟡 공통 경로 `.agents/skills` | `.claude/skills`만 있어 Codex · Gemini가 못 씀 | `ww-check`를 공통 경로로 | 小 | 없음 |
-| 10-26 | 🟡 도구 전용 · 절대 경로 의존 | Claude 앱 도구 이름 · `C:/Dev/…` | 일반 말 + 괄호로 | 小 | 없음 |
-| 10-27 | 🟡 반복 검사 스크립트(ww-check) | 13규칙 중 11개가 눈 검사 | 색값 · onClick · 동그라미 지킴이 테스트 | 中 | 없음 |
-| 10-28 | 🟡 평가 기반 보완 | 스킬 전후를 다시 잰 기록 없음 | 발표에서 "실패 → 규칙" 사례로 설명 | 小 | 없음 |
-| 10-30 | 🟡 라우트 권한 점검 스킬 | 검사는 테스트로 있고 스킬은 없음 | `ww-route-check` 스킬 하나 | 小 | 없음 |
-| 10-14 | 🟡 조건부 규칙 | `.claude/rules` 없음 | 보안 절을 paths 규칙으로 | 小 | 없음 |
-| 10-17 | 🟡 낡은 지침 줄 | `AGENTS.md:35` `[L0 임시 구현]`, `:3` Express 빠짐 | 두 줄 고치기 | 小 | 없음 |
-| 10-4 · 10-1 | ⬜🟡 비용 · 속도 평가 | 모델별 값 · 시간 기록이 없다 | `기록.md`에 걸린 시간 · 모델 · 요금제 한 줄, 선택 이유 한 줄 | 小 | 없음 |
-| 10-5 | 🟡 평가 조건 공정성 | 비교한 두 모델의 지시서 판이 다름, 블라인드 아님 | 한계로 밝히거나 같은 판으로 2줄 더 | 小~中 | 구독 사용량 |
-| 10-11 | 🟡 단계별 모델 분리 | 코딩은 거의 한 모델, 규칙 없음 | "단순 = 실속형" 한 줄 | 小 | 없음(오히려 아낌) |
-| 9-35 · 9-41 | 🟡 완료 기준 표가 낡음 | `docs/ACCEPTANCE.md`가 11-30 전에 지운 화면 · 테스트 이름을 가리킴 | 지금 화면 · e2e 이름으로 다시 | 小 | 없음 |
-| 9-39 | 🟡 경계값 | 용량 한도는 딱 그 값을 안 찍음 | 테스트 두 줄 | 小 | 없음 |
-| 9-40 | 🟡 종단 간 검증 | e2e가 mock이라 서버 · DB를 안 지남 | 실제 서버 e2e 1개 또는 "3겹 검증"으로 설명 | 中 | 시험 계정(무료) |
-| 9-44 | 🟡 에이전트 평가 | 코딩 에이전트 평가 묶음 · 반복 시도 없음 | 과제 3개 × 2~3회 표, 또는 콘텐츠 평가로 설명 | 中 | 구독 사용량 |
-| 9-48 | 🟡 변경 리뷰 | 대부분 Lead가 직접 병합, 리뷰 흔적 없음 | 큰 변경 1~2개를 PR + 댓글로 | 小 | 없음 |
+| 10-19 · 10-29 | 🟡 권고와 강제의 분리(도구 차단) | `.geminiignore`는 생김 | `.claude/settings.json`의 `permissions.deny`(`.env*`) — **사용자 승인 대기** | 小 | 없음 |
+| 10-4 · 10-1 | 🟡 비용 · 속도 평가 | 기록 틀만 있음(`docs/MODEL_EVAL.md:86-110`) | 실제로 잰 값 0건. 다음 zip을 맡길 때 모델 · 요금제 · 걸린 시간 · 왕복 수를 적는다 | 小 | 없음 |
+| 10-5 | 🟡 평가 조건 공정성 | 한계를 문서에 적음 | 같은 판 · 같은 zip으로 모델만 바꾼 비교 | 小~中 | 구독 사용량 |
+| 10-11 | 🟡 단계별 모델 분리 | 규칙 없음 | "단순 = 실속형, 설계 · 원인 불명 = 최상위" 한 줄(사용자가 정함) | 小 | 없음(오히려 아낌) |
+| 10-28 | 🟡 평가 기반 보완 | "실패 → 규칙" 사례는 있음 | 스킬 전후를 다시 잰 기록(지나간 "전"은 다시 못 잰다) | 설명으로 대신 | 없음 |
+| 9-40 | 🟡 종단 간 검증 | e2e가 mock이라 서버 · DB를 안 지남 | 진짜 서버 e2e 1개(운영과 떨어진 DB가 먼저) 또는 "3겹 검증"으로 설명 | 中 | 시험 계정 · 개발용 DB |
+| 9-44 | 🟡 에이전트 평가 | 콘텐츠 AI만 잼 | 코딩 에이전트 과제 3개 × 2~3회 표 | 中 | 구독 사용량 |
+| 9-48 | 🟡 변경 리뷰 | Lead가 직접 병합, 리뷰 흔적 없음 | 남은 큰 변경 1~2개를 PR + 댓글로 | 小 | 없음 |
 | 9-50 | ⬜ 에이전트 기반 워크플로 | GitHub Actions에 에이전트 단계 없음 | PR 리뷰 에이전트 워크플로 | 中 | **API 키 또는 구독 토큰 필요** |
-| 9-52 | 🟡 위임의 승인 · 되돌리기 | 배포 되돌리기 절차가 문서에 없음 | `docs/OPERATIONS.md`에 한 단락 | 小 | 없음 |
-| 9-25 | 🟡 MCP | 쓰기만 하고 설정 · 자체 서버 없음 | 쓰는 MCP 도구를 문서 한 줄로, 자체 서버는 시험 뒤 | 小 / 大 | 없음 |
-| 9-28 | ❓ /compact | 대화창 명령이라 저장소로 확인 불가 | 사용자에게 써 봤는지 묻기 | — | — |
+| 9-28 | ❓ /compact | 저장소로 확인 불가 | 사용자가 써 봤는지 | — | — |
 
-가장 값싸게 많이 채우는 묶음: **(1) 도구 차단 설정 + (2) 스킬 5개 머리말 손보기(제외 상황 · compatibility) + (3) `docs/ACCEPTANCE.md` 새로 맞추기 + (4) `AGENTS.md` 낡은 두 줄.** 넷 다 小이고 돈이 들지 않는다.
+12-11 재점검에서 빠진 줄: ✅로 바뀐 것 14개(9-25 · 9-35 · 9-39 · 9-41 · 9-52 · 10-17 · 10-21 · 10-22 · 10-23 · 10-24 · 10-25 · 10-26 · 10-27 · 10-30), ➖로 바뀐 것 1개(10-14 조건부 규칙 — 만들지 않기로 하고 이유를 적음).
+
+남은 것 중 값싼 것: **(1) `.claude/settings.json` 승인 (2) 10-11 한 줄 (3) 다음 zip 때 10-4 네 칸.** 나머지는 실제로 해 봐야 채워지는 것(9-44 · 10-5 · 9-48)이거나 돈 · 계정이 드는 것(9-50 · 9-40)이라 문서만으로 채우지 않는다.
