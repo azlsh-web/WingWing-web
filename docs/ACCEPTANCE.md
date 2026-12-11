@@ -8,7 +8,7 @@
 |---|---|---|
 | 자동(화면) | 브라우저 없이 도는 화면 쪽 테스트(vitest) | `npm test` |
 | 자동(e2e) | 실제 브라우저로 눌러 보는 테스트(Playwright, PC · 폰, mock 데이터) | `npm run e2e` |
-| 자동(서버) | 서버 테스트(jest) + SQL 테스트(PGlite에 migration 43개를 실제로 돌림) | `cd server && npm test` |
+| 자동(서버) | 서버 테스트(jest) + SQL 테스트(PGlite에 migration 46개를 실제로 돌림) | `cd server && npm test` |
 | 수동 | 사람이 운영 화면에서 확인 — [`OPERATIONS.md`](OPERATIONS.md)의 "배포 뒤 점검표" | — |
 
 e2e는 mock 데이터로 돈다. 그래서 **진짜 서버 · DB까지 이어진 흐름**(로그인, 공개 승인, 재시작 뒤 데이터)은 수동 점검표가 맡는다.
