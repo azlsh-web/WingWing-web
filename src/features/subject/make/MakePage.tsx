@@ -92,6 +92,10 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
     window.addEventListener('beforeunload', stop);
     return () => window.removeEventListener('beforeunload', stop);
   }, [working]);
+  // 앱 안의 나가기(뒤로 · 공부하러 가기)는 브라우저가 묻지 않는다 — 일하는 중이면 여기서 한 번 묻는다. 나가면 올리던 파일 · 만들던 zip이 멈춘다
+  const leave = (go: () => void) => () => {
+    if (!working || window.confirm('아직 일하는 중이에요. 지금 나가면 하던 일이 멈춰요. 나갈까요?')) go();
+  };
 
   const subject = snap.subject;
   const mats = snap.materials;
@@ -429,7 +433,7 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
   return (
     <>
       <MagicView subjectName={subject.name} stage={stage} files={files} lectures={lectures} chapters={chapters} task={view} working={working} notice={notice}
-        storage={storage} onBack={onBack} onOpenStudy={Object.keys(wb.applied).length ? () => onOpenSubject() : undefined}
+        storage={storage} onBack={leave(onBack)} onOpenStudy={Object.keys(wb.applied).length ? leave(() => onOpenSubject()) : undefined}
         onSourceFiles={(bin, f) => void intake.take(bin, f)}
         onAddNext={addNextLabel ? { label: addNextLabel, onClick: () => void addNext() } : undefined}
         onRedownload={() => void redownload()} onResult={(f) => void takeResult(f)}

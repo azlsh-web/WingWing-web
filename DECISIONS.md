@@ -253,3 +253,6 @@
 - 2026-12-11 · **본문 그림은 fig:이름만 그린다**(L-course-audit): 바깥 주소 그림(`![](https://…)`)은 화면이 불러오지 않고 받는 검사기가 오류로 알린다 · AI가 만든 글이나 AI 답에 바깥 그림 주소가 섞이면 그 글을 연 사람의 브라우저가 바깥 서버로 요청을 보내게 된다(수업 10주차 "AI 결과가 바깥으로 보내지 않게") · `src/ui/MarkdownView.tsx` · `src/core/workflow/check.ts`
 - 2026-12-11 · **AI 도구의 비밀 파일 차단**(L-course-audit): `.claude/settings.json`의 deny에 `.env` · 키 파일 · `supabase/.temp`를 넣었다(사용자 승인) · "읽지 마"라고 글로 적는 것보다 도구 설정이 확실하다(수업 10주차). `.env.example`은 읽혀야 해서 이름을 하나씩 적었다
 - 2026-12-11 · **서버 깨우기 요청은 보통 요청으로**(L-course-audit): `no-cors`로 보내면 서버의 `Cross-Origin-Resource-Policy: same-site` 때문에 브라우저가 응답을 버리고 콘솔에 오류 한 줄을 남겼다 · `src/main.tsx`
+- 2026-12-11 · **AI에게 물어보기 규칙 3을 고침**(L-course-audit): 운영에서 "선택적 교배와 성 선택의 차이는?"(해설에 나온 개념 비교)을 "이 문제에 대한 질문에만 답할 수 있어요"로 거절했다 · 문제 · 수업자료에 나오는 개념을 묻는 것은 관련된 질문으로 보고 답하게, 수업과 상관없는 것만 거절하게 고쳤다. 말투는 사이트와 같은 "~해요" · `server/src/services/ask.service.ts`
+- 2026-12-11 · **🪄가 일하는 중에 앱 안에서 나가면 한 번 묻는다**(L-course-audit): 탭 닫기 · 새로 고침은 브라우저가 물었지만 앱 안의 뒤로 · 공부하러 가기는 묻지 않아 올리던 파일이 말없이 멈췄다(수업 2주차 "화면을 떠나기 전에 묻기") · `src/features/subject/make/MakePage.tsx`
+- 2026-12-11 · **zod를 뺐다**(L-course-audit): 저장소 값 검사를 손으로 따지기로 정한 뒤(`src/core/stored.ts`) import가 0곳인데 `package.json`에 남아 있었다 · 안 쓰는 의존성은 점검 대상만 늘린다
