@@ -36,6 +36,8 @@ export type WfReport = {
 
 const CHOICES: Record<WfQuiz['format'], number> = { ox: 2, mc3: 3, mc5: 5 };
 const FIG = /\]\(fig:([^)\s]+)\)/g;
+/** fig:가 아닌 그림 주소 (https:// · data: 등). 화면도 그리지 않지만, 받는 단계에서 알려 고치게 한다 */
+const OUTSIDE_FIG = /!\[[^\]]*\]\((?!fig:)([^)\s]+)[^)]*\)/g;
 
 export function checkResult(r: WfParsed, cfg: WfConfig): WfReport {
   const errors: WfProblem[] = [...r.problems];
@@ -53,6 +55,7 @@ export function checkResult(r: WfParsed, cfg: WfConfig): WfReport {
   };
   const checkFigures = (file: string, line: number, md: string) => {
     for (const m of md.matchAll(FIG)) if (!cfg.figures.includes(m[1]!)) err(file, line, `없는 그림 fig:${m[1]}`);
+    for (const m of md.matchAll(OUTSIDE_FIG)) err(file, line, `바깥 그림 주소는 쓸 수 없어요 (fig:이름만): ${m[1]!.slice(0, 60)}`);
   };
 
   // 뼈대

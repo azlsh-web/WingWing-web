@@ -80,7 +80,7 @@ P2에서 결제창이 안 뜨면 브라우저 콘솔의 CSP 경고(`js.tosspayme
 ## 로그
 
 - 서버는 `console.error`로 예상 못 한 오류와 Supabase · Storage 오류를 남긴다(Render 로그에서 본다).
-- 지금 main에는 요청마다의 기록이 없다. L-course-server 브랜치(병합 전)에 요청 한 줄 로그(메서드 · 경로 · 상태 · 걸린 시간 · 사용자 id)가 있다.
+- 요청마다 한 줄 로그가 남는다(메서드 · 경로 · 상태 · 걸린 시간 · 사용자 id — `server/src/middleware/requestLog.middleware.ts`). 본문 · 토큰 · 쿼리 문자열은 찍지 않는다.
 - 로그에 비밀 키 · 토큰 · 요청 본문을 쓰지 않는다(`server/tests/security-rules.test.ts`가 지킨다).
 
 ## 비밀값

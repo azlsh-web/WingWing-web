@@ -79,6 +79,12 @@ describe('워크플로 결과 형식', () => {
     expect(msgs).toContain('없는 항목 zz');
   });
 
+  it('바깥 주소 그림은 오류로 알린다 (그림은 fig:이름만)', () => {
+    // AI가 만든 글에 ![](https://바깥)이 섞이면, 그 글을 연 사람의 브라우저가 바깥 서버에 요청을 보내게 된다
+    const { report } = readResult({ skeleton: skeleton.replace('![', '![추적](https://evil.example/p.png?d=1)\n\n!['), supplements, quizzes }, cfg);
+    expect(report.errors.map((e) => e.message).join('\n')).toContain('바깥 그림 주소는 쓸 수 없어요');
+  });
+
   it('세 쌤: 고르면 그 쌤, 강조는 강조.md 하나로 모두에게, 옛 목소리는 안 보인다', () => {
     const pet = (name: string) => `▸ a1 브릿지
 ${name} 들어가며

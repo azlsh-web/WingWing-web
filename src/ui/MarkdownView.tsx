@@ -73,8 +73,9 @@ export function MarkdownView({ markdown, resolveAsset, blank, math, lineBreaks }
           },
           img:({ src, alt }) => {
             const key = typeof src === 'string' && src.startsWith('fig:') ? src.slice(4) : null;
-            const resolved = key ? resolveAsset?.(key) : src;
-            if (!resolved) return <span className="ui-missing-figure">[그림 없음: {alt || key}]</span>;
+            // 그림은 fig:키(우리 저장소)만 그린다. 바깥 주소 그림은 불러오지 않는다 — AI가 만든 글에 섞인 ![](https://바깥)이 열어 본 사람의 브라우저에서 바깥 서버로 요청을 보내게 되는 길을 막는다
+            const resolved = key ? resolveAsset?.(key) : undefined;
+            if (!resolved) return <span className="ui-missing-figure">[그림 없음: {alt || key || '바깥 주소'}]</span>;
             return <Figure src={resolved} alt={alt ?? ''} />;
           },
         }}

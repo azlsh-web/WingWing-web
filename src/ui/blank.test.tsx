@@ -15,3 +15,12 @@ describe('빈칸(셀로판지 판) 핵심어', () => {
     expect(off).not.toContain('ui-blank');
   });
 });
+
+describe('그림 주소', () => {
+  it('fig:키만 그리고, 바깥 주소 그림은 불러오지 않는다', () => {
+    const html = renderToStaticMarkup(<Markdown markdown={'![안](fig:a)\n\n![밖](https://evil.example/p.png?d=1)'} resolveAsset={(key) => `/asset/${key}`} />);
+    expect(html).toContain('/asset/a');
+    expect(html).not.toContain('evil.example');
+    expect(html).toContain('그림 없음');
+  });
+});
