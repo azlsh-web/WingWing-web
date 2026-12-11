@@ -30,7 +30,7 @@ const whereText = (w: Where) => (w ? [w.subjectName, w.nodeLabel, w.view].filter
 /** 역할은 글자 칩 대신 이름 앞 색 점 (마우스를 올리면 이름) */
 const roleOf = (u: AppUser) =>
   u.userType === 'admin' ? { cls: 'admin', label: '관리자' }
-    : u.canView ? { cls: 'make', label: '학생 — 공부 · 과목 만들기' }
+    : u.canView ? { cls: 'make', label: '학생: 공부 · 과목 만들기' }
       : { cls: 'off', label: '아주대 아님' };
 
 // 버튼마다 바뀌는 목록만 다시 불러온다 — 예전엔 무엇을 하든 6개를 모두 다시 불렀다
@@ -121,10 +121,10 @@ export default function AdminPage({ onViewAs }: { onViewAs?: (who: { id: string;
             {quizReports.data.map((r) => (
               <li key={r.id} className="admin-item admin-quiz">
                 <div className="admin-who">
-                  <span className="auth-error">🚩 “{r.message}” — {r.reporter?.nickname ?? r.reporter?.name ?? '?'}</span>
+                  <span className="auth-error">🚩 “{r.message}” · {r.reporter?.nickname ?? r.reporter?.name ?? '?'}</span>
                   <span className="muted">{r.quiz.subjectName} · {r.quiz.format.toUpperCase()} · {r.author ? `✍️ ${r.author.nickname ?? r.author.name}` : 'WingWing'}</span>
                   <strong>{r.quiz.question}</strong>
-                  <ol className="admin-choices">{r.quiz.choices.map((c, i) => <li key={i} className={i === r.quiz.answerIndex ? 'ok' : ''}>{c.text} <span className="muted">— {c.explanation}</span></li>)}</ol>
+                  <ol className="admin-choices">{r.quiz.choices.map((c, i) => <li key={i} className={i === r.quiz.answerIndex ? 'ok' : ''}>{c.text} <span className="muted">· {c.explanation}</span></li>)}</ol>
                 </div>
                 <div className="auth-row">
                   {/* 이미 내린 문제면 내리기 버튼 대신 닫기만 */}
@@ -179,7 +179,7 @@ export default function AdminPage({ onViewAs }: { onViewAs?: (who: { id: string;
       </section>}
 
       {shows('users') && <section className="admin-section" aria-labelledby="admin-users">
-        <h3 id="admin-users" title="이름 앞 점: 진한 색 = 관리자, 초록 = 학생(아주대 — 공부 · 과목 만들기), 테두리만 = 아주대 아님">사용자</h3>
+        <h3 id="admin-users" title="이름 앞 점: 진한 색 = 관리자, 초록 = 학생(아주대: 공부 · 과목 만들기), 테두리만 = 아주대 아님">사용자</h3>
         {users.isPending ? (
           <Loading what="사용자 목록"><SkelRows /></Loading>
         ) : users.error ? (

@@ -86,7 +86,7 @@ export function DayPanel({ snap, date, now, onClose }: { snap: SubjectSnapshot; 
             {!x.cancelled && (
               <div className="day-todo">
                 {todo === 'start-recording' && <><span>녹음 앱을 켜고 눌러 주세요</span><Button size="small" variant="primary" onClick={() => void run(() => saveLecture({ recording: 'started' }), '녹음 중으로 표시했어요.')}>🎙 녹음 시작했어요</Button></>}
-                {todo === 'recording' && <span>● 녹음 중 — 끝나면 전사본을 넣어 주세요</span>}
+                {todo === 'recording' && <span>● 녹음 중 · 끝나면 전사본을 넣어 주세요</span>}
                 {todo === 'transcript' && (
                   <>
                     <span>할 일: 전사본 넣기</span>

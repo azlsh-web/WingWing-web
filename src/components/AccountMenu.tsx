@@ -50,7 +50,7 @@ export function AccountItems({ admin }: { admin?: AdminControls }) {
     <div className="acct-items">
       {/* 이름을 누르면 닉네임 바꾸기, 바로 오른쪽은 로그아웃 */}
       <div className="acct-row">
-        <button type="button" role="menuitem" className="acct-btn acct-who" onClick={() => setNicking(true)} title="닉네임 바꾸기 — 내가 만든 문제에 붙는 이름">
+        <button type="button" role="menuitem" className="acct-btn acct-who" onClick={() => setNicking(true)} title="닉네임 바꾸기: 내가 만든 문제에 붙는 이름">
           <strong>{user.nickname || user.name || '내 계정'}</strong><small>{user.email}</small>
         </button>
         <button type="button" role="menuitem" className="acct-btn acct-out" onClick={() => void logout().then(() => navigate('/login'))}>

@@ -152,11 +152,11 @@ export function SubjectForm({ snap, onClose, onCreated, defaultTerm, nextOrder }
             <section className="hf-sec" aria-label="친구 펜 · 수식">
               <label className="hf-check">
                 <input type="checkbox" checked={penEnabled} onChange={(e) => setPenEnabled(e.target.checked)} />
-                <span>친구 펜 허용 — 내용이 굳었을 때 켜요(장을 다시 반영하면 그 장의 펜 표시가 사라져요)</span>
+                <span>친구 펜 허용: 내용이 굳었을 때 켜요(장을 다시 반영하면 그 장의 펜 표시가 사라져요)</span>
               </label>
               <label className="hf-check">
                 <input type="checkbox" checked={mathEnabled} onChange={(e) => setMathEnabled(e.target.checked)} />
-                <span>수식 — $F_1$처럼 $ 사이를 수식으로 그려요. 셸 명령($HOME 등)이 많은 과목은 꺼요</span>
+                <span>수식: $F_1$처럼 $ 사이를 수식으로 그려요. 셸 명령($HOME 등)이 많은 과목은 꺼요</span>
               </label>
             </section>
           )}

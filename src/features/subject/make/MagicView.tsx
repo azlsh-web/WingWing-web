@@ -175,7 +175,7 @@ export function MagicView(p: {
 
       {view === 'done' && (
         <section className="mv-sec" aria-labelledby="mv-done-h">
-          <Guide id="mv-done-h" pic="done" text="다 됐어요 — 고칠 장은 [다시 만들기], 새 자료는 ①에" />
+          <Guide id="mv-done-h" pic="done" text="다 됐어요. 고칠 장은 [다시 만들기], 새 자료는 ①에" />
           <div className="mv-act">
             {p.onOpenStudy && <Button variant="primary" className="mv-big" onClick={p.onOpenStudy}>공부 화면 보기</Button>}
             <Button variant="ghost" onClick={() => setPeekAdd(true)}>수업 자료 넣기</Button>

@@ -1906,7 +1906,7 @@ function MapleFocusMapInner({
                       if (panDragRef.current?.moved) return;
                       startWalkTo(mp.x, mp.y + 22, { kind: 'mob', mobId: m.id, nodeId: m.nodeId });
                     }}
-                    aria-label={`${m.name} (${m.focusLabel}) — OX 대결${isMobCleared ? ' (격파 완료)' : ''}`}
+                    aria-label={`${m.name} (${m.focusLabel}), OX 대결${isMobCleared ? ' (격파 완료)' : ''}`}
                   >
                     <span className="mm-mob-glow" aria-hidden />
                     {isJustCompleted && <span className="mm-complete-ripple is-gold" aria-hidden />}
@@ -1963,7 +1963,7 @@ function MapleFocusMapInner({
                   type="button"
                   className={`mm-unit-boss${focused || objective ? ' is-active' : ''}`}
                   style={{ left: boss.x, top: boss.y }}
-                  aria-label={`${boss.game.name} — 소보스 대결${cleared ? ' (격파 완료)' : ''}`}
+                  aria-label={`${boss.game.name}, 소보스 대결${cleared ? ' (격파 완료)' : ''}`}
                   onClick={(event) => {
                     event.stopPropagation();
                     if (event.detail > 0) event.currentTarget.blur();
@@ -1997,7 +1997,7 @@ function MapleFocusMapInner({
                       if (panDragRef.current?.moved) return;
                       startWalkTo(world.finalPortal.x, world.finalPortal.y + 68, { kind: 'final' });
                     }}
-                    aria-label={`${world.finalPortal.title} — 종합 결전${finalCleared ? ' (정복 완료)' : ''}`}
+                    aria-label={`${world.finalPortal.title}, 종합 결전${finalCleared ? ' (정복 완료)' : ''}`}
                   >
                     {finalObjective && (
                       <span className="mm-objective-pill is-gold" aria-hidden>

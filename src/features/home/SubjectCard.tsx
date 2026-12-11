@@ -74,10 +74,10 @@ function MonthCalendar({ snap, now, selected, onDay, canEdit }: { snap: SubjectS
 
 /** 공개 상태 — 글자 대신 '공개 신청' 앞 점 색으로 (회색 나만 · 주황 신청 중 · 초록 공개 · 빨강 관리자가 내림) */
 const PUBLISH_DOT = {
-  off: { cls: '', tip: '켜면 공개 신청 — 관리자가 승인하면 아주대 친구들이 🔍 공개 과목 담기로 담아 볼 수 있어요' },
-  wait: { cls: 'wait', tip: '공개 신청 중 — 관리자가 승인하면 공개돼요. 끄면 신청을 취소해요' },
-  on: { cls: 'on', tip: '공개됨 — 끄면 다시 나만 봐요(다시 공개하려면 다시 신청)' },
-  locked: { cls: 'locked', tip: '관리자가 공개를 내렸어요 — 다시 신청할 수 없어요. 관리자에게 물어봐 주세요' },
+  off: { cls: '', tip: '켜면 공개 신청. 관리자가 승인하면 아주대 친구들이 🔍 공개 과목 담기로 담아 볼 수 있어요' },
+  wait: { cls: 'wait', tip: '공개 신청 중. 관리자가 승인하면 공개돼요. 끄면 신청을 취소해요' },
+  on: { cls: 'on', tip: '공개됨. 끄면 다시 나만 봐요(다시 공개하려면 다시 신청)' },
+  locked: { cls: 'locked', tip: '관리자가 공개를 내렸어요. 다시 신청할 수 없어요. 관리자에게 물어봐 주세요' },
 } as const;
 
 /** 공개 신청 · 펜툴 — 공개는 주인이 신청하고 관리자가 승인한다(2026-12-08). 관리자가 내린 과목(잠김)은 신청 못 한다(서버도 403) */
@@ -156,7 +156,7 @@ export function SubjectCard({ snap, now, onClose, onMagic, onMove, canPrev, canN
 
   const actions = (
     <div className="mg-head">
-      <button className="mg-edit" onClick={() => onMagic(subjectId)} aria-label="🪄 마술봉" title="🪄 마술봉 — 자료를 넣고 AI로 채우기"><span aria-hidden>🪄</span></button>
+      <button className="mg-edit" onClick={() => onMagic(subjectId)} aria-label="🪄 마술봉" title="🪄 마술봉: 자료를 넣고 AI로 채우기"><span aria-hidden>🪄</span></button>
       <button className="mg-edit" onClick={() => setEditing(true)} aria-label="과목 정보 고치기" title="과목 정보 고치기"><Pencil size={15} aria-hidden /></button>
       <span className="mg-order">
         <button className="mg-edit" disabled={!canPrev} onClick={() => onMove(-1)} aria-label="순서 앞으로" title="순서 앞으로"><ChevronLeft size={16} aria-hidden /></button>

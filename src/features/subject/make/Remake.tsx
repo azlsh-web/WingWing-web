@@ -21,7 +21,7 @@ export function RemakeForm({ chapter, feedback, disabled, onSubmit }: { chapter:
         {MAKE_PARTS.map((p) => <button key={p} type="button" className="rm-part" aria-pressed={parts.includes(p)} onClick={() => toggle(p)}>{PART_NAME[p]}</button>)}
       </div>
       <textarea className="rm-text" rows={3} value={text} aria-label="고칠 점 (다음 만들기에도 계속 적용)" disabled={disabled}
-        placeholder="고칠 점 — 예: 명령어마다 옵션의 뜻과 출력 줄의 의미를 풀어 줘"
+        placeholder="고칠 점 · 예: 명령어마다 옵션의 뜻과 출력 줄의 의미를 풀어 줘"
         onChange={(e) => setText(e.target.value)} onKeyDown={(e) => submitOnShortcut(e, () => { if (can) onSubmit(parts, text); })} />
       <div className="rm-act"><Button variant="primary" disabled={!can} onClick={() => onSubmit(parts, text)}>{chapter} 다시 만들기</Button></div>
     </div>

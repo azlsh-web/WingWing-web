@@ -50,7 +50,7 @@ export function NotePin({ at, ids, names, colors, onOpen, limitDrag, onMove }: {
       data-note={ids.join(',')} aria-expanded={false}
       aria-label={'포스트잇 ' + ids.length + '장 펴기' + (names[0] ? ' · ' + names[0] : '')}
       aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"
-      title={(names.join(' · ') || '포스트잇') + ' — 끌거나 방향키로 옮기기'}
+      title={(names.join(' · ') || '포스트잇') + ' · 끌거나 방향키로 옮기기'}
       onPointerDown={(e) => {
         if (!e.isPrimary || e.button !== 0) return;
         gesture.current = { ...pressAt(e), id: e.pointerId, moved: false };

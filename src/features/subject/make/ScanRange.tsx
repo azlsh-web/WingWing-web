@@ -29,7 +29,7 @@ function OneBook({ book, disabled, onAdd }: { book: ScanBook; disabled: boolean;
   const unit = book.offset !== undefined ? '교재 쪽' : 'PDF 쪽';
   return (
     <div className="sr" aria-label={`${book.m.name} 이번에 만들 장의 쪽`}>
-      <p className="sr-h">📖 {book.m.name} <span className="muted">스캔본 — 이번에 만들 장의 쪽만 가공해요</span></p>
+      <p className="sr-h">📖 {book.m.name} <span className="muted">스캔본 · 이번에 만들 장의 쪽만 가공해요</span></p>
       <div className="sr-body">
         <div className="sr-thumbs">
           <Thumb m={book.m} page={typeof got === 'string' ? null : got.from} />
@@ -44,7 +44,7 @@ function OneBook({ book, disabled, onAdd }: { book: ScanBook; disabled: boolean;
           </label>
           {typeof got === 'string'
             ? <p className="sr-bad">{got}</p>
-            : <p className="muted">{book.offset !== undefined ? `PDF ${got.from}~${got.through}쪽 · ` : ''}{got.through - got.from + 1}쪽 — 왼쪽 첫 쪽·끝 쪽이 그 장의 처음과 끝인지 봐요</p>}
+            : <p className="muted">{book.offset !== undefined ? `PDF ${got.from}~${got.through}쪽 · ` : ''}{got.through - got.from + 1}쪽 · 왼쪽 첫 쪽·끝 쪽이 그 장의 처음과 끝인지 봐요</p>}
           {book.chosen.length > 0 && <p className="muted">가공한 쪽: {book.chosen.map((r) => `${r.from - o}~${r.through - o}`).join(', ')}</p>}
           <div><Button variant="primary" disabled={disabled || typeof got === 'string'} onClick={() => typeof got !== 'string' && onAdd(got)}>이 쪽 가공하기</Button></div>
         </div>

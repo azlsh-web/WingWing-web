@@ -75,7 +75,7 @@ export function useIntake({ snap, onBusy, onDone }: { snap: SubjectSnapshot; onB
     <div className="mk-sources">
       {failed.length > 0 && (
         <ul className="mk-uploads" role="alert">
-          {failed.map((u) => <li key={u.id}>{u.name} — 넣지 못했어요: {u.error} <button className="mk-x" onClick={() => dismissUpload(u.id)} aria-label="닫기">✕</button></li>)}
+          {failed.map((u) => <li key={u.id}>{u.name} · 넣지 못했어요: {u.error} <button className="mk-x" onClick={() => dismissUpload(u.id)} aria-label="닫기">✕</button></li>)}
         </ul>
       )}
       {undated.map((w) => <DateAsk key={w.key} file={w.file} year={year} onDone={async (date) => { if (date) await saveLecture(w.file, date); setUndated((u) => u.filter((x) => x.key !== w.key)); }} />)}

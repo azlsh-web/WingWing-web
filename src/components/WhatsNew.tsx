@@ -105,12 +105,12 @@ export default function WhatsNew() {
     <>
       {slot && fresh && createPortal(
         <button type="button" className="news-row" onClick={open} aria-label={`새 기능 알아보기 (안 본 소식 ${unseen.length}개)`}>
-          <span><strong>✨ 새 기능 알아보기</strong><small>안 본 소식 {unseen.length}개</small></span><span className="news-dot" aria-hidden />
+          <span><strong>새 기능 알아보기</strong><small>안 본 소식 {unseen.length}개</small></span><span className="news-dot" aria-hidden />
         </button>,
         slot,
       )}
       {mode === 'tour' && <Tour steps={showing} seenKey={SEEN_KEY + ':tour'} onClose={close} />}
-      <Modal open={mode === 'list'} title="✨ 새 기능" onClose={close} actions={<Button variant="primary" onClick={close}>확인</Button>}>
+      <Modal open={mode === 'list'} title="새 기능" onClose={close} actions={<Button variant="primary" onClick={close}>확인</Button>}>
         <ul className="news-list">
           {/* 안 본 소식만 걸러 보여 주는 목록 — 순번이 아니라 소식 id로 (본 소식이 빠지면 순번이 당겨진다) */}
           {showing.map((n) => <li key={newsId(n)}><strong>{n.title}</strong> <span className="muted">{n.date}</span><p>{n.body}</p></li>)}

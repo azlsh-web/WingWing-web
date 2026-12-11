@@ -61,7 +61,7 @@ export function AddSubject({ onClose, onCreate }: { onClose: () => void; onCreat
                 <li key={x.id} className="as-item">
                   <span className="as-text"><strong>{x.name}</strong><small className="muted">{meta}</small></span>
                   <button className={`as-toggle ${x.added ? 'on' : ''}`} disabled={busy === x.id} onClick={() => void toggle(x)}
-                    aria-pressed={x.added} aria-label={x.added ? `${x.name} 홈에서 빼기` : `${x.name} 홈에 담기`} title={x.added ? '담음 — 누르면 홈에서 빼요' : '홈에 담기'}>
+                    aria-pressed={x.added} aria-label={x.added ? `${x.name} 홈에서 빼기` : `${x.name} 홈에 담기`} title={x.added ? '담음 · 누르면 홈에서 빼요' : '홈에 담기'}>
                     {x.added ? <Check size={16} aria-hidden /> : <Plus size={16} aria-hidden />}
                   </button>
                 </li>

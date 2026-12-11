@@ -164,7 +164,7 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId }: HomeScre
                       <span className="hs-play" aria-hidden><Play size={13} /></span>
                     </button>
                     {mine(x) && (
-                      <button className="hs-edit" onClick={() => setManageId(id)} aria-label={`${name} 고치기${todo ? ', 할 일 있음' : ''}`} title="과목 관리 — 달력 · 🪄 · 정보 · 공개 · 펜툴 · 신고 · 순서 · 지우기">
+                      <button className="hs-edit" onClick={() => setManageId(id)} aria-label={`${name} 고치기${todo ? ', 할 일 있음' : ''}`} title="과목 관리: 달력 · 🪄 · 정보 · 공개 · 펜툴 · 신고 · 순서 · 지우기">
                         <Pencil size={13} aria-hidden />{todo && <i className="hs-todo" aria-hidden />}
                       </button>
                     )}

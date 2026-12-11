@@ -34,7 +34,7 @@ export function QuizInbox({ subjectId }: { subjectId: Id }) {
         {mineReports.map((r) => (
           <li key={`r${r.id}`}>
             <p><strong>🚩 {r.reporter?.nickname ?? '익명'}</strong> {r.message}</p>
-            <p className="muted">[{QUIZ_FORMAT_LABEL[r.quiz.format]}] {r.quiz.question} — 정답 {answer(r.quiz.choices, r.quiz.answerIndex)}</p>
+            <p className="muted">[{QUIZ_FORMAT_LABEL[r.quiz.format]}] {r.quiz.question} · 정답 {answer(r.quiz.choices, r.quiz.answerIndex)}</p>
             <div className="mg-inbox-act">
               <Button size="small" variant="danger" disabled={!!busy} onClick={() => void act(`rr${r.id}`, () => port.resolveQuizReport(r.id, 'retire'))}>문제 내리기</Button>
               <Button size="small" variant="ghost" disabled={!!busy} onClick={() => void act(`rd${r.id}`, () => port.resolveQuizReport(r.id, 'dismiss'))}>그대로 두기</Button>
@@ -44,7 +44,7 @@ export function QuizInbox({ subjectId }: { subjectId: Id }) {
         {mineRequests.map((q) => (
           <li key={`q${q.id}`}>
             <p><strong>✍️ {q.author?.name ?? '익명'}</strong>이 모두와 나누고 싶어 해요</p>
-            <p className="muted">[{QUIZ_FORMAT_LABEL[q.format]}] {q.question} — 정답 {answer(q.choices, q.answerIndex)}</p>
+            <p className="muted">[{QUIZ_FORMAT_LABEL[q.format]}] {q.question} · 정답 {answer(q.choices, q.answerIndex)}</p>
             <div className="mg-inbox-act">
               <Button size="small" variant="primary" disabled={!!busy} onClick={() => void act(`qa${q.id}`, () => port.reviewQuiz(q.id, true))}>나누기</Button>
               <Button size="small" variant="ghost" disabled={!!busy} onClick={() => void act(`qr${q.id}`, () => port.reviewQuiz(q.id, false))}>안 나누기</Button>

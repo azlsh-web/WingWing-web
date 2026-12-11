@@ -84,7 +84,7 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
   // ② [다음]이 가공을 저장하고 다음 zip을 만드는 동안엔 맡긴 일이 잠깐 비어도 ② 화면을 그대로 둔다
   const [hold, setHold] = useState<{ stage: Stage; view: TaskView | null } | null>(null);
   const uploads = useUploads(snap.subject.id).filter((u) => u.status !== 'done' && u.status !== 'error');
-  const working = busy || sourceBusy || (uploads.length ? `파일 넣는 중 — ${uploads[0]!.name} ${uploads[0]!.status === 'reading' ? `글자 읽기 ${uploads[0]!.page ?? 0}/${uploads[0]!.total ?? '?'}` : uploads[0]!.status === 'splitting' ? '큰 원본 나누기' : uploads[0]!.status === 'saving' ? '저장' : '기다리는 중'}${uploads.length > 1 ? ` (남은 파일 ${uploads.length - 1})` : ''}` : '');
+  const working = busy || sourceBusy || (uploads.length ? `파일 넣는 중 · ${uploads[0]!.name} ${uploads[0]!.status === 'reading' ? `글자 읽기 ${uploads[0]!.page ?? 0}/${uploads[0]!.total ?? '?'}` : uploads[0]!.status === 'splitting' ? '큰 원본 나누기' : uploads[0]!.status === 'saving' ? '저장' : '기다리는 중'}${uploads.length > 1 ? ` (남은 파일 ${uploads.length - 1})` : ''}` : '');
   // 하는 동안 탭을 닫거나 새로 고치면 멈춘다 — 브라우저가 한 번 묻게 한다
   useEffect(() => {
     if (!working) return;
@@ -140,10 +140,10 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
       // 글자 인식을 못 한 자료(원본 파일 없음·깨진 PDF)는 예전처럼 AI 가공으로 — 하나 때문에 나머지를 못 읽지 않게
       const ocrFailed: Id[] = [];
       for (const [i, m] of pending.entries()) {
-        setBusy(`사이트가 자료 읽는 중 ${i + 1}/${pending.length} — ${m.name}`);
+        setBusy(`사이트가 자료 읽는 중 ${i + 1}/${pending.length} · ${m.name}`);
         if (!isOcr(proc, m)) { pages[m.id] = await port.getMaterialPages(m.id); continue; }
         // 글자 0자 PDF: 브라우저 글자 인식 (교재는 쪽 머리·꼬리 띠만, 나머지는 전체). 읽은 쪽은 바로 저장돼 끊겨도 이어서
-        try { pages[m.id] = await ocrPages(port, m, Array.from({ length: m.pageCount }, (_, k) => k + 1), ocrMode(m), (k, n) => setBusy(`글자 읽는 중 ${k}/${n} — ${m.name}`)); }
+        try { pages[m.id] = await ocrPages(port, m, Array.from({ length: m.pageCount }, (_, k) => k + 1), ocrMode(m), (k, n) => setBusy(`글자 읽는 중 ${k}/${n} · ${m.name}`)); }
         catch { ocrFailed.push(m.id); }
       }
       await stopOcr();
@@ -157,7 +157,7 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
         if (off !== undefined && off !== m.pageOffset) await port.updateMaterial(m.id, { pageOffset: off });
       }
       const ok = pending.filter((m) => !r.toAi.includes(m.id)).map((m) => m.name);
-      setNotice({ tone: 'ok', text: `✓ 사이트가 읽었어요: ${ok.join(', ') || '없음'}${r.toAi.length ? ` — 장 번호를 못 찾은 ${r.toAi.length}개는 AI 가공으로 보내요` : ''}` });
+      setNotice({ tone: 'ok', text: `✓ 사이트가 읽었어요: ${ok.join(', ') || '없음'}${r.toAi.length ? `. 장 번호를 못 찾은 ${r.toAi.length}개는 AI 가공으로 보내요` : ''}` });
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingKey, busy, sourceBusy, uploads.length]);
@@ -176,7 +176,7 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
       const o = pm.pageOffset ?? 0;
       const from = Math.max(1, r.from + o - (m.kind === 'textbook' ? 3 : 0));
       const through = Math.min(m.pageCount, r.through + o);
-      await ocrPages(port, m, Array.from({ length: through - from + 1 }, (_, k) => from + k), 'full', (k, n) => setBusy(`글자 읽는 중 ${k}/${n} — ${m.name} ${c}`));
+      await ocrPages(port, m, Array.from({ length: through - from + 1 }, (_, k) => from + k), 'full', (k, n) => setBusy(`글자 읽는 중 ${k}/${n} · ${m.name} ${c}`));
       if (!read.includes(m)) read.push(m);
     }
     if (!read.length) return { t, w };
@@ -200,11 +200,11 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
       const plan = buildReadZip({ subject: subject.name, run: n, asks: t.asks, materials: mats, processed: p });
       for (const [name, text] of Object.entries(plan.texts)) files.push({ name, blob: new Blob([text]) });
       for (const [i, pg] of plan.pages.entries()) {
-        setBusy(`${label} 만드는 중 — 쪽 그림 ${i + 1}/${plan.pages.length}`);
+        setBusy(`${label} 만드는 중 · 쪽 그림 ${i + 1}/${plan.pages.length}`);
         const m = mats.find((x) => x.id === pg.materialId)!;
         files.push({ name: pg.path, blob: await canvasBlob(await renderPage(port, m, pg.pdfPage), 'image/jpeg') });
       }
-      if (plan.pages.length) pdf = await pagesPdf(port, mats, plan.pages, (s) => setBusy(`${label} 만드는 중 — ${s}`));
+      if (plan.pages.length) pdf = await pagesPdf(port, mats, plan.pages, (s) => setBusy(`${label} 만드는 중 · ${s}`));
       for (const c of plan.copies) {
         const m = mats.find((x) => x.id === c.materialId)!;
         const url = await port.getMaterialFileUrl(m);
@@ -236,11 +236,11 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
       const chapters = new Set(t.chapters);
       const figures = w.processed.figures.filter((f) => chapters.has(f.chapter));
       const attachments = await makeFigureFiles(port, snap, w.processed, figures, t.chapters, (i) =>
-        setBusy(`${label} 만드는 중 — 학습 그림 ${i + 1}/${figures.length}`));
+        setBusy(`${label} 만드는 중 · 학습 그림 ${i + 1}/${figures.length}`));
       files.push(...attachments.files);
       const texts = buildMakeZip({ subject: subject.name, run: n, task: t, wb: w, materials: mats, lectureTexts, fixes, figurePaths: attachments.paths });
       for (const [name, text] of Object.entries(texts)) files.push({ name, blob: new Blob([text]) });
-      if (t.pagePdf?.length) pdf = await pagesPdf(port, mats, t.pagePdf, (s) => setBusy(`${label} 만드는 중 — ${s}`));
+      if (t.pagePdf?.length) pdf = await pagesPdf(port, mats, t.pagePdf, (s) => setBusy(`${label} 만드는 중 · ${s}`));
     }
     setBusy(`${label} 묶는 중…`);
     t = { ...t, files: files.map((f) => f.name) };
@@ -333,7 +333,7 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
       const k = (prev?.k ?? 1) + 1;
       await sendZip(nt, next, undefined, nt.kind === '가공' ? { k, of: k - 1 + readBatches(next.processed, mats) } : undefined);
     } else setGot(null);
-    setNotice({ tone: 'ok', text: `✓ 쪽 ${got.check.pages.length}개 · 그림 ${got.check.figures.length}개를 넣었어요${left ? ' — 빠진 쪽은 다음 zip으로 다시 보내요' : ''}` });
+    setNotice({ tone: 'ok', text: `✓ 쪽 ${got.check.pages.length}개 · 그림 ${got.check.figures.length}개를 넣었어요${left ? '. 빠진 쪽은 다음 zip으로 다시 보내요' : ''}` });
   }).finally(() => setHold(null)); };
 
   // ── ③ [반영]
@@ -408,9 +408,9 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
   const view: TaskView | null = hold ? hold.view : sent ? { ai: sent.task.ai, zipName: zipName(sent.n, sent.kind), ...(hasPdf(sent.task) ? { pdfName: pdfName(sent.n, sent.kind) } : {}), ...(sent.batch ? { batch: sent.batch } : {}), sending: sendList(sent.task, mats, proc, snap.lectures) } : null;
   const okGot = !!got && !got.check.rejected;
   const nextAction: NextAction | undefined = stage === 'read'
-    ? { label: sent?.batch && sent.batch.k < sent.batch.of ? `다음 — 가공 zip ${sent.batch.k + 1}/${sent.batch.of} 받기` : '다음 — 반영 zip 받기', can: okGot && got?.kind === '가공' && got.check.pages.length > 0, onClick: readNext }
+    ? { label: sent?.batch && sent.batch.k < sent.batch.of ? `다음: 가공 zip ${sent.batch.k + 1}/${sent.batch.of} 받기` : '다음: 반영 zip 받기', can: okGot && got?.kind === '가공' && got.check.pages.length > 0, onClick: readNext }
     : stage === 'make' ? { label: '반영', can: okGot && got?.kind === '만들기' && makePreview(got.check, proc).some((r) => r.ok), onClick: () => void apply() } : undefined;
-  const addNextLabel = sent ? undefined : task ? (task.kind === '가공' ? '다음 — 가공 zip 받기' : '다음 — 반영 zip 받기') : undefined;
+  const addNextLabel = sent ? undefined : task ? (task.kind === '가공' ? '다음: 가공 zip 받기' : '다음: 반영 zip 받기') : undefined;
   const changedRows: ChangedRow[] | undefined = changed?.map((c) => {
     const nodeId = chapterNode(snap, wb, c);
     return { key: c, title: proc.chapters[c]?.title ?? '', ...(nodeId ? { onGo: () => onOpenSubject(nodeId) } : {}) };
@@ -418,7 +418,7 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
   const pickTree: TreeNode[] = (many ?? []).map((c, i) => ({ id: c, subjectId: '', parentId: null, kind: 'chapter', label: `${c} ${proc.chapters[c]?.title ?? ''}`, position: String(i), children: [] }));
   const plan = !sent && (task || many) ? (
     <>
-      {many && <div className="mv-pick"><p>장이 많아요 — 이번 zip에 담을 장을 골라요</p><TreeCheck tree={pickTree} value={only ?? []} onChange={setPick} label="이번에 만들 장" /></div>}
+      {many && <div className="mv-pick"><p>장이 많아요. 이번 zip에 담을 장을 골라요</p><TreeCheck tree={pickTree} value={only ?? []} onChange={setPick} label="이번에 만들 장" /></div>}
       {task && <div className="mv-send" aria-label="이번 zip에 담을 것"><p className="mv-send-h">이번 zip</p><ul>{sendList(task, mats, proc, snap.lectures).lines.map((l, i) => <li key={i}><span>{l.what}</span><span className="muted">{l.detail}</span></li>)}</ul></div>}
     </>
   ) : undefined;

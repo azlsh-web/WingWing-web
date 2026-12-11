@@ -50,7 +50,7 @@ export function PlansPage({ onBack }: { onBack: () => void }) {
       <button type="button" className="plans-back" aria-label="돌아가기" onClick={onBack}><ArrowLeft size={20} aria-hidden /></button>
       <h1>요금제</h1>
     </header>
-    <p className="plans-test"><strong>테스트 결제 — 실제로 돈이 나가지 않아요.</strong> 수업 과제로 결제 흐름을 붙여 본 것이라, 결제창에서 결제해도 카드에서 빠져나가지 않아요.</p>
+    <p className="plans-test"><strong>테스트 결제: 실제로 돈이 나가지 않아요.</strong> 수업 과제로 결제 흐름을 붙여 본 것이라, 결제창에서 결제해도 카드에서 빠져나가지 않아요.</p>
     {billing.isPending ? <Loading what="요금제" className="plans-cards">{[0, 1, 2].map((i) => <div key={i} className="plan"><Skel w="40%" h={20} /><Skel w="60%" h={28} /><SkelLines n={3} /></div>)}</Loading>
       : !data ? <div className="plans-failed"><p>요금제를 불러오지 못했어요.</p><Button onClick={() => void billing.refetch()}>다시 불러오기</Button></div>
       : <>

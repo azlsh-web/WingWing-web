@@ -9,7 +9,7 @@ import type { DataPort } from '../port';
 import { fromRows } from './rows';
 import { snapshotFromRaw } from './snapshot';
 
-export const VIEW_ONLY_MESSAGE = '보기 전용이에요 — 다른 사람의 화면을 보는 중이라 바꿀 수 없어요.';
+export const VIEW_ONLY_MESSAGE = '보기 전용이에요. 다른 사람의 화면을 보는 중이라 바꿀 수 없어요.';
 
 /** 고칠 수 없는 읽기 함수만 그대로 둔다 */
 const READS = new Set<keyof DataPort>(['listPublicSubjects', 'getAssetUrl', 'getNoteImageUrl', 'getMaterialFileUrl', 'getMaterialPages', 'listApplyJobs', 'keptOnReapply', 'listQuizRequests', 'listQuizReports', 'getBilling']);
