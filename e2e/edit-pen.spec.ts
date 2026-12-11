@@ -26,6 +26,20 @@ const pen = (page: Page) => page.getByRole('toolbar', { name: '펜툴' });
 /** 글 안 첫 글자 몇 개를 끌어 칠한다 */
 async function drag(page: Page, text: Locator) {
   await text.scrollIntoViewIfNeeded();
+  // 스크롤하면 아직 안 그린 단원의 높이가 실제 높이로 바뀌며 글이 한 번 더 움직인다 — 멈춘 뒤에 잰다.
+  // 바로 재면 움직이기 전 자리를 끌어서 아무것도 안 칠해진다 (2026-12-11 글꼴을 바꾸며 높이 차가 커져 드러났다)
+  await text.evaluate((el) => new Promise<void>((done) => {
+    let last = NaN;
+    let still = 0;
+    const tick = () => {
+      const top = el.getBoundingClientRect().top;
+      still = top === last ? still + 1 : 0;
+      last = top;
+      if (still >= 10) done(); else requestAnimationFrame(tick);
+    };
+    tick();
+  }));
+  await text.scrollIntoViewIfNeeded();
   const line = await text.evaluate((el) => {
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     let node: Text | null = null;
