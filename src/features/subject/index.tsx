@@ -627,7 +627,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
       {touring && !notes && !focus && tree.length > 0 && <SubjectTour onClose={() => setTouring(false)} />}
 
       {/* dual = 개념 · 문제집 양옆(폰 위아래). */}
-      <div className={`subject-grid mode-${mode}${twoUp ? ' dual' : ''}`}>
+      <div className={`subject-grid mode-${mode}${twoUp ? ' dual' : ''}${tocShown ? ' toc-on' : ''}`}>
         {/* 개념은 늘 그대로 둔다 — 📒 목록을 보는 동안엔 그 밑에 감춰 두어(스크롤 자리 그대로) 나가면 읽던 곳 */}
         <main ref={setConceptEl} data-tour="read" className={`col col-2 col-scroll ${conceptShown && !focus ? '' : 'under-notes'}`} inert={!conceptShown || focus || undefined}>
           {workbookReview && <div className="wb-back-bar">

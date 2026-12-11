@@ -63,7 +63,8 @@
 .toc-footer { margin-top: auto; padding: var(--space-3) var(--space-1) var(--space-1); border-top: 1px solid var(--color-border); position: sticky; bottom: 0; background: inherit; }
 
 /* 읽기 흐름 */
-.read { max-width: min(var(--col2-max), calc(100% - 96px)); margin: 0 auto; display: grid; gap: var(--space-4); padding-bottom: 55vh; /* 마지막 단원도 위로 올려 읽을 수 있게 */ }
+/* 칸은 minmax(0, 1fr): 넓은 표가 글 칸을 밀어 넓히지 않고 표 안에서 옆으로 넘기게 */
+.read { max-width: min(var(--col2-max), calc(100% - 96px)); margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); padding-bottom: 55vh; /* 마지막 단원도 위로 올려 읽을 수 있게 */ }
 .read-head { display: flex; align-items: center; gap: var(--space-3); }
 .read-head h1 { margin: 0 auto 0 0; font-size: var(--text-xl); }
 /* 소주제(노트의 > 줄): 카드 안, 아래 항목들을 묶는 문장 — 노션 인용처럼 왼쪽 막대 */
@@ -74,7 +75,7 @@
 .read-group.d0 { font-size: var(--text-lg); }
 .read-group.d1 { font-size: var(--text-md); }
 .read-group.d2, .read-group.d3 { font-size: var(--text-md); font-weight: 600; color: var(--color-text-muted); }
-.read-unit { position: relative; display: grid; gap: var(--space-3); }
+.read-unit { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
 .read-bridge { padding: 0 var(--space-1); font-size: var(--text-lg); line-height: 1.8; color: var(--color-text); border-left: 3px solid transparent; transition: border-color 0.2s, background 0.2s; }
 .read-box { border: var(--concept-border); border-radius: var(--radius-lg); background: var(--concept-bg); padding: var(--space-4) var(--space-5); box-shadow: var(--shadow-card); scroll-margin-top: var(--space-4); font-size: var(--text-md); transition: border-color 0.15s; }
 /* 화면 밖 단원은 그리지 않는다 — 과목 하나가 단원 80여 개 · 노드 2만 개라, 다 그리면 누를 때마다 0.3~1초 멈춘다 (INP).
@@ -610,6 +611,19 @@
   .subject-grid.dual > main .read { max-width: none; }
   /* 반반 칸은 좁아서 듣기 · 셀로판지를 옆으로 두면 글 끝을 가린다 — 세로로 쌓아 옆 여백(48px) 안에 넣는다 */
   .subject-grid.dual > .float-corner.for-concept { right: 0; flex-direction: column; flex-wrap: nowrap; }
+  /* 목차가 열렸을 때 글과 겹치지 않게 (목차 판은 바탕색이 없어 겹치면 두 글이 함께 보인다)
+     반반 칸: 개념 글이 칸 왼쪽 끝부터라 목차를 첫 칸으로 세우고 두 칸을 옆으로 민다 */
+  .subject-grid.dual.toc-on { grid-template-columns: min(var(--study-drawer-width), 28%) repeat(2, minmax(0, 1fr)); }
+  .subject-grid.dual.toc-on > .col-1.toc-open { position: static; width: auto; grid-area: 1 / 1; }
+  .subject-grid.dual.toc-on > main.col-2 { grid-area: 1 / 2; }
+  .subject-grid.dual.toc-on > .notes-pane { grid-area: 1 / 3; }
+  .subject-grid.dual.toc-on > .float-corner.for-concept { grid-area: 1 / 2 / 2 / 3; }
+  .subject-grid.dual.toc-on > .float-corner.for-workbook { grid-area: 1 / 3 / 2 / 4; }
+}
+/* 한 칸 읽기: 창이 좁으면(1191px 아래) 가운데 글의 왼쪽 여백이 목차 폭보다 좁아진다 — 그때만 글을 목차 옆으로 민다 */
+@media (min-width: 761px) and (max-width: 1191px) {
+  .subject-grid.mode-read.toc-on:not(.dual) > main.col-2 { padding-left: calc(var(--study-drawer-width) + var(--space-3)); padding-right: var(--space-4); }
+  .subject-grid.mode-read.toc-on:not(.dual) > main .read { margin-left: 0; }
 }
 @media (max-width: 760px) {
   /* 폰은 위아래: 위 개념, 아래 문제집. 칸 폭은 그대로라 포스트잇도 제자리 */
