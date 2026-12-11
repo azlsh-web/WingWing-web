@@ -6,6 +6,7 @@
 import { PASS_DAYS, PLAN_ORDER, PLANS, type Plan, type PlanId } from "../config/plans";
 import { getSupabase, throwDatabaseError } from "../config/supabase";
 import type { AppUser } from "../types/auth.types";
+import { aiConfig } from "../utils/gemini";
 
 type PassRow = { plan: string; starts_at: string; ends_at: string };
 
@@ -41,11 +42,25 @@ export async function planOf(userId: string): Promise<Plan> {
   return PLANS[(await currentPlan(userId)).plan];
 }
 
-/** 요금제 화면이 받는 것: 요금제 표 + 지금 내 요금제. 숫자는 config/plans.ts에서만 나온다 */
+/** 요금제 화면 · 물어보기 칸이 받는 것: 요금제 표 + 지금 내 요금제 + 오늘 AI를 몇 번 썼나. 숫자는 config/plans.ts에서만 나온다 */
 export async function getBilling(user: AppUser) {
+  const [current, used] = await Promise.all([currentPlan(user.id), usedToday(user.id)]);
+  // 관리자도 하루 상한은 둔다(프로와 같은 값) — 비용 상한은 누구에게나 있다
+  const limit = user.userType === "admin" ? PLANS.pro.aiPerDay : PLANS[current.plan].aiPerDay;
   return {
     plans: PLAN_ORDER.map((id) => PLANS[id]),
     passDays: PASS_DAYS,
-    current: await currentPlan(user.id),
+    current,
+    // ready = 서버에 AI 키가 있는가. 없으면 화면은 "준비 중"으로 보여 준다 (키 값은 나가지 않는다)
+    ai: { ready: aiConfig() !== null, usedToday: used, limit },
   };
+}
+
+/** 오늘(한국 시간) 쓴 횟수 — 화면의 "남은 횟수". 세는 쪽(take_ai_use)과 같은 날짜 경계 */
+export async function usedToday(userId: string, now = Date.now()): Promise<number> {
+  const day = new Date(now + 9 * 3_600_000).toISOString().slice(0, 10);
+  const { data, error } = await getSupabase().from("ai_usage").select("count").eq("user_id", userId).eq("day", day).maybeSingle();
+  // 표가 아직 없으면(migration 전) 0번 — 요금제 화면이 막히지 않게
+  if (error && error.code !== "PGRST205") throwDatabaseError(error);
+  return Number((data as { count?: number } | null)?.count ?? 0);
 }

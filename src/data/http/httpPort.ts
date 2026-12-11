@@ -27,7 +27,7 @@ import type {
   TextEditVersion,
   TextMark,
 } from '../../types/schema';
-import { ApiError, adminAPI, subjectAPI } from '../../services/api';
+import { ApiError, adminAPI, billingAPI, subjectAPI } from '../../services/api';
 import type { DataPort, PublicSubject } from '../port';
 import { MAX_ORIGINAL, calendarFromRaw, snapshotFromRaw } from './snapshot';
 import { fromRow, fromRows, toRow } from './rows';
@@ -43,8 +43,8 @@ export const READ_ONLY_MESSAGE = '열람 계정은 내용을 고칠 수 없어�
 /** contentType은 checkUpload가 정한 값 — Storage 버킷이 이 형식만 받는다 */
 export type Uploader = (path: string, token: string, blob: Blob, contentType: string) => Promise<void>;
 
-export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => UserType | null; upload: Uploader; subjects?: typeof subjectAPI; admin?: typeof adminAPI; resume?: typeof resumeAPI }): DataPort {
-  const { userId, role, upload, subjects: S = subjectAPI, admin: A = adminAPI, resume: R = resumeAPI } = opts;
+export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => UserType | null; upload: Uploader; subjects?: typeof subjectAPI; admin?: typeof adminAPI; resume?: typeof resumeAPI; billing?: typeof billingAPI }): DataPort {
+  const { userId, role, upload, subjects: S = subjectAPI, admin: A = adminAPI, resume: R = resumeAPI, billing: B = billingAPI } = opts;
   const urlCache = new Map<string, { url: string; at: number }>();
 
   async function signed(subjectId: Id, path: string, download?: string): Promise<string> {
@@ -128,7 +128,7 @@ export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => U
   };
 
   // ── 열람 · 자기 기록 (승인된 사람 누구나)
-  const reader: Pick<DataPort, 'currentUserId' | 'listSubjects' | 'getSnapshot' | 'listSubjectCalendars' | 'getAssetUrl' | 'getMaterialFileUrl' | 'listMarks' | 'addMark' | 'deleteMarks' | 'listTextEdits' | 'saveTextEdit' | 'deleteTextEdit' | 'listTextEditVersions' | 'listNotes' | 'addNote' | 'updateNote' | 'deleteNote' | 'uploadNoteImage' | 'getNoteImageUrl' | 'addMyQuizzes' | 'setMyQuizShare' | 'retireMyQuiz' | 'reportQuiz' | 'addAttempt' | 'saveQuizUserState' | 'saveQuizMemo' | 'deleteQuizMemo' | 'reportPresence' | 'listQuizResume' | 'saveQuizResume' | 'listPublicSubjects' | 'setShelf'> = {
+  const reader: Pick<DataPort, 'currentUserId' | 'listSubjects' | 'getSnapshot' | 'listSubjectCalendars' | 'getAssetUrl' | 'getMaterialFileUrl' | 'listMarks' | 'addMark' | 'deleteMarks' | 'listTextEdits' | 'saveTextEdit' | 'deleteTextEdit' | 'listTextEditVersions' | 'listNotes' | 'addNote' | 'updateNote' | 'deleteNote' | 'uploadNoteImage' | 'getNoteImageUrl' | 'addMyQuizzes' | 'setMyQuizShare' | 'retireMyQuiz' | 'reportQuiz' | 'addAttempt' | 'saveQuizUserState' | 'saveQuizMemo' | 'deleteQuizMemo' | 'reportPresence' | 'listQuizResume' | 'saveQuizResume' | 'listPublicSubjects' | 'setShelf' | 'getBilling' | 'askQuiz'> = {
     reportPresence,
     currentUserId: userId,
     listSubjects: async () => fromRows<Subject>(await S.listSubjects()),
@@ -195,6 +195,8 @@ export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => U
     // ▶ 이어서: 열람자도 (내 것만 — 서버가 user_id를 정한다)
     listQuizResume: (subjectId) => R.list(subjectId),
     saveQuizResume: (subjectId, format, patch) => R.save(subjectId, format, patch),
+    getBilling: () => B.get(),
+    askQuiz: (quizId, question, onText, signal) => B.ask(quizId, question, onText, signal),
   };
 
   // ── 관리자 쓰기: 기능별 엔드포인트. 같은 동작을 mock 포트도 한다

@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useState, type ReactNode } from
 import { requireSupabase } from '../config/supabase';
 import type { Id, MarkColor, NoteAnchor, NotePlace, QuizAttempt, QuizMemo, QuizUserState, SubjectSnapshot, TextEdit, TextEditTarget, UserNote } from '../types/schema';
 import { createHttpPort } from './http/httpPort';
-import type { DataPort, NotePatch } from './port';
+import type { AskDone, Billing, DataPort, NotePatch } from './port';
 import { trackBusy } from './busy';
 import { markOps } from './markOps';
 import { createMockPort } from './mock/mockPort';
@@ -75,6 +75,7 @@ export const queryKeys = {
   marks: (subjectId: Id) => ['marks', subjectId] as const,
   notes: (subjectId: Id) => ['notes', subjectId] as const,
   edits: (subjectId: Id) => ['edits', subjectId] as const,
+  billing: ['billing'] as const,
 };
 
 /** 내 포스트잇(개인 메모). 스냅샷과 따로 — 사용자 기록이라 과목 콘텐츠와 섞지 않는다 */
@@ -150,6 +151,17 @@ export function useTextEdits(subjectId: Id) {
 }
 const NO_EDITS: TextEdit[] = [];
 const same = (t: TextEditTarget) => (e: TextEdit) => (t.blockId ? e.blockId === t.blockId : e.nodeId === t.nodeId);
+
+/** 요금제 표 · 내 요금제 · 오늘 AI를 몇 번 썼나. 숫자는 서버가 준 것만 쓴다 */
+export function useBilling(enabled = true) {
+  const port = useData();
+  return useQuery({ queryKey: queryKeys.billing, queryFn: () => port.getBilling(), staleTime: 60_000, enabled });
+}
+/** 답을 받은 뒤: 서버가 알려 준 남은 횟수로 캐시를 고친다 (요금제를 통째로 다시 받지 않는다) */
+export function usePatchAiUse() {
+  const client = useQueryClient();
+  return (done: AskDone) => client.setQueryData<Billing>(queryKeys.billing, (b) => (b ? { ...b, ai: { ...b.ai, limit: done.limit, usedToday: Math.max(0, done.limit - done.remaining) } } : b));
+}
 
 export function useSubjects() {
   const port = useData();

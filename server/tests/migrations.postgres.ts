@@ -627,3 +627,40 @@ test("이용권(subscriptions): 유료 요금제만 · 끝이 시작보다 뒤 �
     }
   }
 });
+
+test("AI 하루 횟수(ai_usage): 한도까지만 세고, 동시에 와도 넘지 않고, 실패하면 돌려주고, 브라우저 역할은 못 닿는다", async () => {
+  const A = "66666666-6666-6666-6666-666666666666";
+  await db.exec(`insert into auth.users (id, email, raw_user_meta_data) values ('${A}', 'ai@ajou.ac.kr', '{"name":"질문"}') on conflict do nothing`);
+  const take = async (limit: number) => (await db.query<{ use_day: string; used: number; ok: boolean }>(`select * from public.take_ai_use($1, $2)`, [A, limit])).rows[0]!;
+  // 한도 5: 다섯 번은 되고 여섯 번째는 안 된다 (센 값도 그대로 5)
+  for (let i = 1; i <= 5; i += 1) assert.deepEqual([(await take(5)).ok, i], [true, i]);
+  const full = await take(5);
+  assert.deepEqual([full.ok, full.used], [false, 5]);
+  // 요금제가 올라 한도가 30이 되면 그날 이어서 센다
+  assert.deepEqual([(await take(30)).used, (await take(30)).ok], [6, true]);
+  // 동시에 10번: 한도 10까지 남은 3번만 통과한다 (7 → 10)
+  const burst = await Promise.all(Array.from({ length: 10 }, () => take(10)));
+  assert.equal(burst.filter((r) => r.ok).length, 3);
+  assert.equal((await db.query<{ count: number }>(`select count from public.ai_usage where user_id = $1`, [A])).rows[0]?.count, 10);
+  // 실패하면 한 번 돌려준다 — 그 날짜의 줄에서. 0 아래로는 안 내려간다
+  const day = (await db.query<{ day: string }>(`select day::text from public.ai_usage where user_id = $1`, [A])).rows[0]!.day;
+  await db.query(`select public.return_ai_use($1, $2::date)`, [A, day]);
+  assert.equal((await take(10)).used, 10);
+  for (let i = 0; i < 15; i += 1) await db.query(`select public.return_ai_use($1, $2::date)`, [A, day]);
+  assert.equal((await db.query<{ count: number }>(`select count from public.ai_usage where user_id = $1`, [A])).rows[0]?.count, 0);
+  // 한도가 0 이하면 한 번도 못 쓴다
+  assert.equal((await take(0)).ok, false);
+  // 하루의 경계는 한국 시간
+  const kst = (await db.query<{ d: string }>(`select ((now() at time zone 'Asia/Seoul')::date)::text as d`)).rows[0]!.d;
+  assert.equal(day, kst);
+  for (const role of ["anon", "authenticated"]) {
+    await db.exec(`set role ${role}`);
+    try {
+      await assert.rejects(db.query(`select * from public.ai_usage`), /permission denied/);
+      await assert.rejects(db.query(`select * from public.take_ai_use($1, 999)`, [A]), /permission denied/);
+      await assert.rejects(db.query(`select public.return_ai_use($1, current_date)`, [A]), /permission denied/);
+    } finally {
+      await db.exec(`reset role`);
+    }
+  }
+});

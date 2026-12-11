@@ -20,3 +20,8 @@ services:
         sync: false
       - key: CLIENT_URL
         value: https://wingwing-web.vercel.app
+      # AI에게 물어보기 (docs/AI_FEATURE.md) — 키는 Render 화면에서 직접 넣는다. 없으면 기능만 "준비 중"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite

@@ -74,11 +74,14 @@ export function rateLimit({ max, windowMs, now = Date.now, key: keyOf = tokenOrI
  * - upload: 업로드 URL 발급 (그림 붙여넣기를 여러 번 해도 넉넉하게, 자동 반복은 막게)
  * - request: 만들기 신청처럼 사람이 몇 번만 하는 일
  * - save: 화면이 알아서 저장하는 작은 기록(▶ 이어서). 문제를 넘길 때마다 오지만 화면이 1초씩 묶어 보낸다 — 자동 반복만 막게
+ * - ask: AI에게 물어보기. 부를 때마다 토큰 요금이 드는 일이라 따로 좁힌다. 하루 횟수(요금제)는 DB에 세고, 이건 1분 안의 연속 호출만 막는다.
+ *        request(10분 5번)를 쓰지 않는 이유: 한 문제에 두세 번 이어 묻고 다음 문제로 가는 것이 보통이라 10분 5번이면 정상 사용이 막힌다
  */
 export const limits = {
   upload: rateLimit({ max: 120, windowMs: 10 * 60_000 }),
   request: rateLimit({ max: 5, windowMs: 10 * 60_000 }),
   save: rateLimit({ max: 60, windowMs: 60_000 }),
+  ask: rateLimit({ max: 10, windowMs: 60_000 }),
 };
 
 /**

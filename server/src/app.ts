@@ -7,6 +7,7 @@ import subjectsRouter from "./routes/subjects.routes";
 import { attemptsRouter, marksRouter, myQuizzesRouter, notesRouter, quizMemosRouter, quizStatesRouter } from "./routes/records.routes";
 import adminRouter from "./routes/admin.routes";
 import billingRouter from "./routes/billing.routes";
+import askRouter from "./routes/ask.routes";
 import notFound from "./middleware/notFound.middleware";
 import errorHandler from "./middleware/error.middleware";
 import { byIp, rateLimit, securityHeaders } from "./middleware/security.middleware";
@@ -94,6 +95,7 @@ export default function createApp(): Express {
   app.use("/api/my-quizzes", myQuizzesRouter);
   app.use("/api/admin", adminRouter);
   app.use("/api/billing", billingRouter);
+  app.use("/api/quizzes", askRouter);
   app.use(notFound);
   app.use(errorHandler);
   return app;

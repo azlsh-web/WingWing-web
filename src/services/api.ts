@@ -7,6 +7,7 @@ import { apiUrl } from '../config/environment';
 import { supabase } from '../config/supabase';
 import type { AccessRequest } from '../types/auth';
 import type { MaterialPage } from '../types/schema';
+import type { AskDone, Billing } from '../data/port';
 
 const API_BASE_URL = apiUrl.endsWith('/') ? apiUrl.slice(0, -1) : apiUrl;
 const TIMEOUT_MS = 30_000; // 실습은 10초. 🪄 반영·Render 무료 서버 깨우기가 더 걸린다
@@ -64,6 +65,70 @@ async function request<T>(method: string, path: string, body?: Body, { auth = tr
   const json = (await res.json().catch(() => null)) as { message?: string; error?: { message?: string } } | null;
   if (!res.ok) throw new ApiError(res.status, json?.message || json?.error?.message || `요청 실패 (${res.status})`);
   return json as T;
+}
+
+/** 서버가 흘려 보내는 답(SSE)을 읽는다. 첫 응답은 이만큼(잠든 무료 서버가 깨는 시간 + AI의 첫 조각), 그 뒤로는 조각 사이가 이만큼 끊기면 그만 기다린다 */
+const STREAM_FIRST_MS = 60_000;
+const STREAM_IDLE_MS = 30_000;
+
+/**
+ * POST로 보내고 text/event-stream 응답을 이벤트마다 읽는다 (AI에게 물어보기).
+ * EventSource를 쓰지 않는 이유: EventSource는 GET만 되고 Authorization 헤더를 못 붙인다 — 토큰을 주소에 넣어야 해서 로그에 남는다.
+ * 시작 전에 실패하면(4xx · 5xx) 다른 요청과 같은 ApiError. 흐르던 중 끊기면 status 0.
+ */
+export async function postStream(path: string, body: Record<string, unknown>, onEvent: (event: string, data: unknown) => void, signal?: AbortSignal): Promise<void> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json', Accept: 'text/event-stream' };
+  const { data } = supabase ? await supabase.auth.getSession() : { data: { session: null } };
+  if (data.session) headers.Authorization = `Bearer ${data.session.access_token}`;
+  const control = new AbortController();
+  const stop = () => control.abort();
+  signal?.addEventListener('abort', stop);
+  let idle = setTimeout(stop, STREAM_FIRST_MS);
+  const alive = () => { clearTimeout(idle); idle = setTimeout(stop, STREAM_IDLE_MS); };
+  const lost = () => new ApiError(0, '네트워크 오류가 발생했습니다. 서버에 연결하지 못했습니다.');
+  try {
+    let res: Response;
+    try {
+      res = await fetcher(`${API_BASE_URL}${path}`, { method: 'POST', headers, body: JSON.stringify(body), signal: control.signal });
+    } catch {
+      throw lost();
+    }
+    if (!res.ok || !res.body) {
+      const json = (await res.json().catch(() => null)) as { message?: string; error?: { message?: string } } | null;
+      throw new ApiError(res.status, json?.message || json?.error?.message || `요청 실패 (${res.status})`);
+    }
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    // 이벤트 하나 = "event: 이름\ndata: JSON" + 빈 줄
+    const flush = (block: string) => {
+      let event = 'message';
+      let payload = '';
+      for (const line of block.split('\n')) {
+        if (line.startsWith('event:')) event = line.slice(6).trim();
+        else if (line.startsWith('data:')) payload += line.slice(5).trim();
+      }
+      if (!payload) return;
+      try { onEvent(event, JSON.parse(payload)); } catch { /* 모양이 틀린 조각은 버린다 */ }
+    };
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        alive();
+        buffer += decoder.decode(value, { stream: true });
+        const blocks = buffer.split('\n\n');
+        buffer = blocks.pop() ?? '';
+        blocks.forEach(flush);
+      }
+    } catch {
+      throw lost();
+    }
+    if (buffer.trim()) flush(buffer);
+  } finally {
+    clearTimeout(idle);
+    signal?.removeEventListener('abort', stop);
+  }
 }
 
 const api = {
@@ -131,6 +196,29 @@ export const subjectAPI = {
   listPublic: () => data(api.get<Data<Row[]>>('/api/subjects/public')),
   addShelf: (id: string) => api.put<void>(`/api/subjects/${id}/shelf`),
   removeShelf: (id: string) => api.delete<void>(`/api/subjects/${id}/shelf`),
+};
+
+/** 요금제 · AI에게 물어보기 */
+export const billingAPI = {
+  get: () => data(api.get<Data<Billing>>('/api/billing')),
+  /** 답 조각(delta) → 끝(done). 흐르던 중의 오류(error 이벤트)와 끝 이벤트 없이 닫힌 연결은 던진다 */
+  ask: async (quizId: string, question: string, onText: (text: string) => void, signal?: AbortSignal): Promise<AskDone> => {
+    let done: AskDone | null = null;
+    let failed: string | null = null;
+    const lost = '지금은 답을 받지 못했어요. 잠시 뒤 다시 물어봐 주세요.';
+    await postStream(`/api/quizzes/${quizId}/ask`, { question }, (event, value) => {
+      const v = (value ?? {}) as Record<string, unknown>;
+      if (event === 'delta' && typeof v.text === 'string') onText(v.text);
+      else if (event === 'done') done = { remaining: Number(v.remaining) || 0, limit: Number(v.limit) || 0, grounded: v.grounded === true, sourceBlockIds: Array.isArray(v.sourceBlockIds) ? v.sourceBlockIds.filter((id): id is string => typeof id === 'string') : [] };
+      else if (event === 'error') failed = typeof v.message === 'string' ? v.message : lost;
+    }, signal).catch((e: unknown) => {
+      // 연결이 안 되거나 끊긴 것(status 0)도 물어보기 칸에서는 같은 안내로
+      throw e instanceof ApiError && e.status === 0 ? new ApiError(0, lost) : e;
+    });
+    if (failed) throw new ApiError(502, failed);
+    if (!done) throw new ApiError(0, lost);
+    return done;
+  },
 };
 
 /** 서버가 준 서명 업로드 자리 */
