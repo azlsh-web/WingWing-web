@@ -4,7 +4,7 @@
 > `server/src/routes/*.ts`와 `server/src/app.ts`를 직접 읽고 썼다(2026-12-11). 주소가 늘면 이 표도 고친다 — 대조 절차는 `.claude/skills/ww-route-check/SKILL.md`.
 > 표 관계는 [`ERD.md`](ERD.md), 로그인 흐름은 [`AUTH.md`](AUTH.md).
 
-서버 주소: 운영 `https://wingwing-api.onrender.com`(`render.yaml`), 로컬 `http://localhost:3000`. `/health`만 빼고 모두 `/api` 아래다.
+서버 주소: 운영 `https://wingwing-api.onrender.com`(`render.yaml`), 로컬 `http://localhost:3000`. `/health` · `/health/db`만 빼고 모두 `/api` 아래다.
 주소는 모두 107개다(로그인 없이 3 · 로그인 뒤 84 · 관리자만 20 — `node .claude/skills/ww-route-check/scripts/check-routes.mjs`, 2026-12-11 요금제 · 결제 · AI에게 물어보기를 더한 뒤). 아래 표는 같은 자원의 주소를 한 줄로 묶었다.
 
 ## 1. 권한 낱말
@@ -28,9 +28,10 @@
 | 메서드 | 경로 | 하는 일 | 권한 | 성공 |
 |---|---|---|---|---|
 | GET | `/health` | 서버가 살아 있는지 (`{ status: "ok" }`). Render 상태 확인과 10분마다 깨우기가 부른다 | 없음 | 200 |
+| GET | `/health/db` | DB까지 닿는지(하루 한 번 예약 작업이 불러 DB가 잠들지 않게). 1분 안에 다시 오면 DB에 묻지 않는다 | 없음 | 200 |
 | GET | `/api/auth/providers` | 로그인 공급자가 켜져 있는지 | 없음 | 200 |
 | GET | `/api/auth/me` | 토큰의 주인(나)과 역할 · 권한 | 로그인 | 200 |
-| POST | `/api/auth/logout` | 그 토큰 하나를 만료까지 거부 | 로그인 | 204 |
+| POST | `/api/auth/logout` | 이 토큰 하나를 만료 시각까지 거부한다(로그아웃 뒤 훔친 토큰이 통하지 않게) | 로그인 | 204 |
 
 ### 2-2. 사용자 (`/api/users`)
 
@@ -178,17 +179,9 @@
 | 502 · 504 | 바깥 서비스(결제사 · AI)가 틀린 답을 주거나 시간 안에 답하지 않음. 원문은 숨긴다 | "AI가 답하는 데 너무 오래 걸려요. 잠시 뒤 다시 물어봐 주세요." |
 | 503 | Supabase · 인증 서버에 닿지 못함(로그인 오류와 구별). AI · 결제 키가 없어 기능이 준비 중일 때도 | "인증 서버에 연결할 수 없습니다." |
 
-### 병합을 기다리는 변경 (L-course-server, 브랜치 `claude/l-course-server-101bdf`)
+### 2026-12-11에 맞춘 것 (L-course-server)
 
-이 문서는 **그 브랜치가 병합된 뒤의 모습**(틀 하나)으로 적었다. 2026-12-11 main에서는 아래 셋이 아직 다르다 — 병합되면 이 절을 지운다.
-
-| 무엇 | 지금 main | 병합 뒤 |
-|---|---|---|
-| 없는 주소(404) | `{ "error": { "message": "Resource not found" } }` (`notFound.middleware.ts`가 직접 응답) | 위 오류 틀 |
-| 요청 제한(429) | `{ "message": "…" }` (`security.middleware.ts`가 직접 응답) | 위 오류 틀 |
-| `POST /api/auth/logout` | 없음 | 그 토큰 하나를 만료까지 거부, 204 (권한: 로그인) |
-
-같은 브랜치에 요청 한 줄 로그(메서드 · 경로 · 상태 · 걸린 시간 · 사용자 id만), 풀이 · 포스트잇의 중복 전송 막기(화면이 정한 id), 공개 검토 기록 표가 있다.
+없는 주소(404) · 요청 제한(429)도 위 오류 틀 하나로 답한다(전에는 미들웨어가 저마다 다른 모양으로 답했다). 같은 날 요청 한 줄 로그(메서드 · 경로 · 상태 · 걸린 시간 · 사용자 id만), 풀이 · 포스트잇의 중복 전송 막기(화면이 정한 id), 공개 검토 기록 표가 들어갔다.
 
 ## 4. 동작 주소를 명사로 바꾸지 않은 이유
 

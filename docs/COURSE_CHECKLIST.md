@@ -24,7 +24,7 @@
 | 5 React Framework | 70 | 60 | 2 | 3 | `src/app/`(해시 라우터), `src/app/contracts.ts` | 파일 기반 라우팅 · SSR을 쓰지 않은 이유는 "일부러 고른 길" |
 | 6 Express 웹 서버 | 106 | 79 | 11 | 1 | `server/src/{routes,controllers,services,middleware}`, [`API.md`](API.md) | **API 표와 응답 · 오류 틀 약속을 새로 씀.** 요청 로그 · 오류 틀 통일 · 중복 전송은 서버 세션(L-course-server) |
 | 7-0 6주차 실습 리뷰 | 41 | 36 | 0 | 1 | `server/tests/api.test.ts` | 서버 세션 |
-| 7 DB 설계 · PostgreSQL · Supabase | 91 | 62 | 13 | 4 | `supabase/migrations/`(43개), [`ERD.md`](ERD.md) | **ERD · 정규화 점검을 새로 씀.** 빈 글자 CHECK · 트랜잭션은 서버 세션 |
+| 7 DB 설계 · PostgreSQL · Supabase | 91 | 62 | 13 | 4 | `supabase/migrations/`(49개), [`ERD.md`](ERD.md) | **ERD · 정규화 점검을 새로 씀.** 빈 글자 CHECK · 트랜잭션은 서버 세션 |
 | 8-0 7주차 실습 리뷰 | 58 | 45 | 4 | 4 | `server/tests/{migrations,schema}.postgres.ts` | 서버 세션 |
 | 8 인증과 운영 | 112 | 90 | 8 | 1 | [`AUTH.md`](AUTH.md), [`OPERATIONS.md`](OPERATIONS.md), `render.yaml` | **인증 문서를 지금 흐름으로 다시 씀, 배포 뒤 점검표 · 되돌리기 절차를 더함.** 로그아웃한 토큰 거부는 서버 세션 |
 | 9 AI의 발전과 에이전트 개발 | 52 | 20 | 8 | 1 | `AGENTS.md`, `.claude/skills/`, [`ACCEPTANCE.md`](ACCEPTANCE.md), `.github/workflows/ci.yml` | **완료 기준을 지금 화면 · 테스트 이름으로 다시 맞춤, 되돌리기 절차, MCP 쓰임 한 줄** |
