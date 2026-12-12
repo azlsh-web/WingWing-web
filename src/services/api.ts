@@ -254,6 +254,16 @@ export const ttsAPI = {
   speak: (text: string, voice: string, speaker: string | undefined, signal?: AbortSignal) => postAudio('/api/tts', speaker ? { text, voice, speaker } : { text, voice }, signal),
 };
 
+/** 자유 그룹 (2026-12-12 역할 층) — 볼 수 있는 사람 누구나 */
+export const groupAPI = {
+  list: () => data(api.get<Data<Row[]>>('/api/groups')),
+  create: (name: string) => data(api.post<Data<Row>>('/api/groups', { name })),
+  remove: (id: string) => api.delete<void>(`/api/groups/${id}`),
+  addMember: (id: string, email: string) => data(api.post<Data<Row>>(`/api/groups/${id}/members`, { email })),
+  removeMember: (id: string, userId: string) => api.delete<void>(`/api/groups/${id}/members/${userId}`),
+  removeSubject: (id: string, subjectId: string) => api.delete<void>(`/api/groups/${id}/subjects/${subjectId}`),
+};
+
 /** 서버가 준 서명 업로드 자리 */
 export type Upload = { path: string; token: string };
 
@@ -267,6 +277,11 @@ export const adminAPI = {
   setSubjectOwner: (id: string, ownerId: string) => data(api.put<Data<Row>>(`/api/admin/subjects/${id}/owner`, { owner_id: ownerId })),
   /** 공개 신청 · 취소 (주인) */
   requestPublish: (id: string) => data(api.post<Data<Row>>(`/api/admin/subjects/${id}/publish-request`)),
+  /** 함께 만드는 사람 · 그룹에 넣기 (2026-12-12 역할 층) */
+  listMembers: (id: string) => data(api.get<Data<Row[]>>(`/api/admin/subjects/${id}/members`)),
+  addMember: (id: string, email: string) => data(api.post<Data<Row>>(`/api/admin/subjects/${id}/members`, { email })),
+  removeMember: (id: string, userId: string) => api.delete<void>(`/api/admin/subjects/${id}/members/${userId}`),
+  setGroup: (id: string, groupId: string | null) => data(api.put<Data<Row>>(`/api/admin/subjects/${id}/group`, { group_id: groupId })),
   cancelPublishRequest: (id: string) => data(api.delete<Data<Row>>(`/api/admin/subjects/${id}/publish-request`)),
   /** 🛠 관리자: 기다리는 공개 신청 · 승인 · 거절 */
   listPublishRequests: () => data(api.get<Data<PublishRequest[]>>('/api/admin/publish-requests')),

@@ -72,6 +72,7 @@ export function SubjectManage({ subjectId, userId, onClose, onMagic, onDeleted }
   return (
     <>
       <SubjectCard key={snap.subject.id} snap={snap} now={now} onClose={onClose} onMagic={onMagic}
+        owner={!userId || snap.subject.ownerId === userId} userId={userId}
         onMove={(dir) => void move(dir)} canPrev={at > 0} canNext={at >= 0 && at < mine.length - 1} onDelete={() => setDeleting(true)} />
       <Modal open={deleting} title="과목을 지울까요?" onClose={() => !busy && setDeleting(false)}
         actions={<>
