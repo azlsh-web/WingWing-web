@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 410">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <text x="400" y="38" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">표식-놓아주기-재포획법 흐름과 계산</text>
+
+  <rect x="30" y="70" width="220" height="145" rx="10" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="140" y="105" text-anchor="middle" font-size="20" font-weight="bold" fill="#1d4ed8">1단계: 표식 (M)</text>
+  <text x="140" y="142" text-anchor="middle" font-size="18" fill="#111827">일부 포획 후 표식</text>
+  <text x="140" y="176" text-anchor="middle" font-size="18" fill="#4b5563">예: 나비 120마리</text>
+
+  <line x1="250" y1="142" x2="278" y2="142" stroke="#111827" stroke-width="3"/>
+  <polygon points="288,142 275,134 275,150" fill="#111827"/>
+
+  <rect x="290" y="70" width="220" height="145" rx="10" fill="#f0fdf4" stroke="#15803d" stroke-width="2"/>
+  <text x="400" y="105" text-anchor="middle" font-size="20" font-weight="bold" fill="#15803d">2단계: 놓아주기</text>
+  <text x="400" y="142" text-anchor="middle" font-size="18" fill="#111827">무작위로 섞이게 함</text>
+  <text x="400" y="176" text-anchor="middle" font-size="18" fill="#4b5563">이주·사망 없음 가정</text>
+
+  <line x1="510" y1="142" x2="538" y2="142" stroke="#111827" stroke-width="3"/>
+  <polygon points="548,142 535,134 535,150" fill="#111827"/>
+
+  <rect x="550" y="70" width="220" height="145" rx="10" fill="#fff7ed" stroke="#b45309" stroke-width="2"/>
+  <text x="660" y="105" text-anchor="middle" font-size="20" font-weight="bold" fill="#b45309">3단계: 재포획 (C, R)</text>
+  <text x="660" y="142" text-anchor="middle" font-size="18" fill="#111827">2차 포획 중 표식 셈</text>
+  <text x="660" y="176" text-anchor="middle" font-size="18" fill="#4b5563">예: 150 중 30마리</text>
+
+  <rect x="60" y="245" width="680" height="130" rx="12" fill="#faf5ff" stroke="#7e22ce" stroke-width="2"/>
+  <text x="400" y="285" text-anchor="middle" font-size="22" font-weight="bold" fill="#7e22ce">전체 크기 N = M × (C / R)</text>
+  <text x="400" y="322" text-anchor="middle" font-size="18" fill="#111827">재포획 표식 비율 = 30 / 150 = 1/5 (전체의 1/5이 1차 표식)</text>
+  <text x="400" y="354" text-anchor="middle" font-size="18" font-weight="bold" fill="#111827">추정치 N = 120 × (150 / 30) = 600마리</text>
+</svg>

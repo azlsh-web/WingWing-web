@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <text x="400" y="38" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">생물다양성 감소 5대 원인: HIPPO</text>
+
+  <rect x="140" y="62" width="520" height="68" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+  <text x="400" y="92" text-anchor="middle" font-size="20" font-weight="bold" fill="#dc2626">P: 과잉인구 (over-Population)</text>
+  <text x="400" y="120" text-anchor="middle" font-size="18" fill="#111827">아래 4가지 원인을 모두 키우는 배경 원인</text>
+
+  <line x1="215" y1="130" x2="215" y2="162" stroke="#dc2626" stroke-width="2"/>
+  <polygon points="215,172 207,158 223,158" fill="#dc2626"/>
+  <line x1="585" y1="130" x2="585" y2="162" stroke="#dc2626" stroke-width="2"/>
+  <polygon points="585,172 577,158 593,158" fill="#dc2626"/>
+
+  <rect x="40" y="176" width="350" height="115" rx="10" fill="#fff7ed" stroke="#b45309" stroke-width="2"/>
+  <text x="215" y="208" text-anchor="middle" font-size="20" font-weight="bold" fill="#b45309">H: 서식지 파괴 (Habitat)</text>
+  <text x="215" y="242" text-anchor="middle" font-size="18" fill="#111827">단편화 · 가장자리 효과</text>
+  <text x="215" y="272" text-anchor="middle" font-size="18" fill="#4b5563">열대림 벌채 · 아열대 사막화</text>
+
+  <rect x="410" y="176" width="350" height="115" rx="10" fill="#f0fdf4" stroke="#15803d" stroke-width="2"/>
+  <text x="585" y="208" text-anchor="middle" font-size="20" font-weight="bold" fill="#15803d">I: 침입/도입종 (Invasive)</text>
+  <text x="585" y="242" text-anchor="middle" font-size="18" fill="#111827">천적 없는 외래종이 자생종 제거</text>
+  <text x="585" y="272" text-anchor="middle" font-size="18" fill="#4b5563">예: 흰점찌르레기, 칡</text>
+
+  <rect x="40" y="310" width="350" height="115" rx="10" fill="#faf5ff" stroke="#7e22ce" stroke-width="2"/>
+  <text x="215" y="342" text-anchor="middle" font-size="20" font-weight="bold" fill="#7e22ce">P: 오염 (Pollution)</text>
+  <text x="215" y="376" text-anchor="middle" font-size="18" fill="#111827">산성비 · 온난화 · 기름 · 화학물질</text>
+  <text x="215" y="406" text-anchor="middle" font-size="18" fill="#4b5563">빛·소음 오염(해양 거북 교란)</text>
+
+  <rect x="410" y="310" width="350" height="115" rx="10" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="585" y="342" text-anchor="middle" font-size="20" font-weight="bold" fill="#1d4ed8">O: 남획 (Overharvesting)</text>
+  <text x="585" y="376" text-anchor="middle" font-size="18" fill="#111827">과도한 포획으로 절멸 유발</text>
+  <text x="585" y="406" text-anchor="middle" font-size="18" fill="#4b5563">예: 그랜드뱅크스 대구 어장 폐쇄</text>
+</svg>
