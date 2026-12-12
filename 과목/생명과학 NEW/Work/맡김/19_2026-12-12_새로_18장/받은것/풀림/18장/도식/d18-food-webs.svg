@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="400" y="38" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">초식 먹이그물과 유기물잔해 먹이그물 비교</text>
+
+  <rect x="30" y="65" width="355" height="325" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="2.5"/>
+  <text x="207" y="102" text-anchor="middle" font-size="20" font-weight="bold" fill="#15803d">초식 먹이그물</text>
+  <rect x="65" y="125" width="285" height="46" rx="8" fill="#ffffff" stroke="#15803d" stroke-width="1.8"/>
+  <text x="207" y="155" text-anchor="middle" font-size="18" fill="#111827">1차 생산자 (식물·조류)</text>
+    <line x1="207" y1="171" x2="207" y2="194" stroke="#15803d" stroke-width="3"/>
+  <polygon points="207,204 200,192 214,192" fill="#15803d"/>
+  <rect x="65" y="204" width="285" height="46" rx="8" fill="#ffffff" stroke="#15803d" stroke-width="1.8"/>
+  <text x="207" y="234" text-anchor="middle" font-size="18" fill="#111827">1차 소비자 (초식자)</text>
+    <line x1="207" y1="250" x2="207" y2="273" stroke="#15803d" stroke-width="3"/>
+  <polygon points="207,283 200,271 214,271" fill="#15803d"/>
+  <rect x="65" y="283" width="285" height="46" rx="8" fill="#ffffff" stroke="#15803d" stroke-width="1.8"/>
+  <text x="207" y="313" text-anchor="middle" font-size="18" fill="#111827">2차·3차 소비자 (육식자)</text>
+  <text x="207" y="366" text-anchor="middle" font-size="18" fill="#15803d">초식자~3차 육식자 전체 포함</text>
+
+  <rect x="415" y="65" width="355" height="325" rx="12" fill="#fff7ed" stroke="#b45309" stroke-width="2.5"/>
+  <text x="592" y="102" text-anchor="middle" font-size="20" font-weight="bold" fill="#b45309">유기물잔해 먹이그물</text>
+  <rect x="450" y="125" width="285" height="46" rx="8" fill="#ffffff" stroke="#b45309" stroke-width="1.8"/>
+  <text x="592" y="155" text-anchor="middle" font-size="18" fill="#111827">각 단계 사체·잔해·노폐물</text>
+    <line x1="592" y1="171" x2="592" y2="194" stroke="#b45309" stroke-width="3"/>
+  <polygon points="592,204 585,192 599,192" fill="#b45309"/>
+  <rect x="450" y="204" width="285" height="46" rx="8" fill="#ffffff" stroke="#b45309" stroke-width="1.8"/>
+  <text x="592" y="234" text-anchor="middle" font-size="18" fill="#111827">잔해 섭식자·분해자</text>
+    <line x1="592" y1="250" x2="592" y2="273" stroke="#b45309" stroke-width="3"/>
+  <polygon points="592,283 585,271 599,271" fill="#b45309"/>
+  <rect x="450" y="283" width="285" height="46" rx="8" fill="#ffffff" stroke="#b45309" stroke-width="1.8"/>
+  <text x="592" y="313" text-anchor="middle" font-size="18" fill="#111827">무기영양소로 토양 환원</text>
+  <text x="592" y="366" text-anchor="middle" font-size="18" fill="#b45309">두 먹이그물이 동시에 작동</text>
+
+</svg>

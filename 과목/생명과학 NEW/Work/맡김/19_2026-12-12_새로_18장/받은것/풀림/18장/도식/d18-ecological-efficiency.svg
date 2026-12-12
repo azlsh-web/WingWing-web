@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 430">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="400" y="38" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">생태 효율 (5~20%, 평균 10%)을 결정하는 3단계</text>
+
+  <rect x="30" y="78" width="225" height="230" rx="10" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2.2"/>
+  <text x="142" y="116" text-anchor="middle" font-size="20" font-weight="bold" fill="#1d4ed8">1. 획득 효율</text>
+  <text x="142" y="156" text-anchor="middle" font-size="18" fill="#111827">가용한 먹이 중</text>
+  <text x="142" y="186" text-anchor="middle" font-size="18" fill="#111827">실제로 잡은</text>
+  <text x="142" y="216" text-anchor="middle" font-size="18" fill="#111827">먹이 에너지 비율</text>
+  <text x="142" y="274" text-anchor="middle" font-size="18" fill="#1d4ed8">먹이 획득 단계</text>
+
+    <line x1="255" y1="193" x2="277" y2="193" stroke="#111827" stroke-width="3"/>
+  <polygon points="287,193 275,186 275,200" fill="#111827"/>
+
+  <rect x="287" y="78" width="226" height="230" rx="10" fill="#f0fdf4" stroke="#15803d" stroke-width="2.2"/>
+  <text x="400" y="116" text-anchor="middle" font-size="20" font-weight="bold" fill="#15803d">2. 흡수 효율</text>
+  <text x="400" y="156" text-anchor="middle" font-size="18" fill="#111827">먹은 먹이 중</text>
+  <text x="400" y="186" text-anchor="middle" font-size="18" fill="#111827">몸에 흡수(동화)된</text>
+  <text x="400" y="216" text-anchor="middle" font-size="18" fill="#111827">에너지 비율</text>
+  <text x="400" y="264" text-anchor="middle" font-size="18" fill="#15803d">초식자 15~80%</text>
+  <text x="400" y="290" text-anchor="middle" font-size="18" fill="#15803d">(섬유소 소화 난이)</text>
+
+    <line x1="513" y1="193" x2="535" y2="193" stroke="#111827" stroke-width="3"/>
+  <polygon points="545,193 533,186 533,200" fill="#111827"/>
+
+  <rect x="545" y="78" width="225" height="230" rx="10" fill="#fff7ed" stroke="#b45309" stroke-width="2.2"/>
+  <text x="657" y="116" text-anchor="middle" font-size="20" font-weight="bold" fill="#b45309">3. 생산 효율</text>
+  <text x="657" y="156" text-anchor="middle" font-size="18" fill="#111827">동화된 에너지 중</text>
+  <text x="657" y="186" text-anchor="middle" font-size="18" fill="#111827">새 조직(생장·생식)</text>
+  <text x="657" y="216" text-anchor="middle" font-size="18" fill="#111827">전환 비율</text>
+  <text x="657" y="264" text-anchor="middle" font-size="18" fill="#b45309">내온동물 10% 이하</text>
+  <text x="657" y="290" text-anchor="middle" font-size="18" fill="#b45309">(체온 유지 소비)</text>
+
+  <rect x="80" y="340" width="640" height="58" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+  <text x="400" y="376" text-anchor="middle" font-size="19" font-weight="bold" fill="#dc2626">생태 효율 = 획득 효율 x 흡수 효율 x 생산 효율 (보통 5~20%)</text>
+
+</svg>

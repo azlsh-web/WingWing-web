@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="400" y="38" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">지구온난화의 생태적 영향: 분포 이동과 생물계절</text>
+
+  <rect x="35" y="72" width="350" height="240" rx="12" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2.2"/>
+  <text x="210" y="110" text-anchor="middle" font-size="20" font-weight="bold" fill="#1d4ed8">1. 종 분포의 이동</text>
+  <text x="210" y="152" text-anchor="middle" font-size="18" fill="#111827">더 높은 위도(북상)로 이동</text>
+  <text x="210" y="186" text-anchor="middle" font-size="18" fill="#111827">더 높은 고도(산 위)로 이동</text>
+  <text x="210" y="230" text-anchor="middle" font-size="18" fill="#dc2626">극지방 종: 분포 범위 축소</text>
+  <text x="210" y="264" text-anchor="middle" font-size="18" fill="#15803d">온대·열대 종: 분포 범위 확장</text>
+
+  <rect x="415" y="72" width="350" height="240" rx="12" fill="#fff7ed" stroke="#b45309" stroke-width="2.2"/>
+  <text x="590" y="110" text-anchor="middle" font-size="20" font-weight="bold" fill="#b45309">2. 생물계절 앞당김</text>
+  <text x="590" y="152" text-anchor="middle" font-size="18" fill="#111827">봄꽃 개화 시기 빨라짐</text>
+  <text x="590" y="186" text-anchor="middle" font-size="18" fill="#111827">동물 번식 시기 앞당겨짐</text>
+  <text x="590" y="230" text-anchor="middle" font-size="18" fill="#111827">춘계 활동 주기 조기화</text>
+  <text x="590" y="264" text-anchor="middle" font-size="18" fill="#b45309">생태계 상호작용 어긋남 위험</text>
+
+  <rect x="55" y="338" width="690" height="54" rx="10" fill="#f8fafc" stroke="#111827" stroke-width="1.8"/>
+  <text x="400" y="372" text-anchor="middle" font-size="18" font-weight="bold" fill="#111827">파마산과 요희 100년 연구: 지리적 분포와 춘계 활동 주기 변화 확인</text>
+
+</svg>

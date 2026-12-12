@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="400" y="38" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">벌새의 일시적 휴면 (Torpor)과 에너지 절약</text>
+
+  <rect x="40" y="76" width="335" height="215" rx="12" fill="#fff7ed" stroke="#b45309" stroke-width="2.2"/>
+  <text x="207" y="116" text-anchor="middle" font-size="20" font-weight="bold" fill="#b45309">낮: 활발한 활동 상태</text>
+  <text x="207" y="158" text-anchor="middle" font-size="18" fill="#111827">높은 체온 유지</text>
+  <text x="207" y="194" text-anchor="middle" font-size="18" fill="#111827">빠른 대사·먹이 섭취</text>
+  <text x="207" y="236" text-anchor="middle" font-size="18" fill="#b45309">에너지 소비 매우 큼</text>
+
+    <line x1="375" y1="183" x2="415" y2="183" stroke="#1d4ed8" stroke-width="3"/>
+  <polygon points="425,183 413,176 413,190" fill="#1d4ed8"/>
+
+  <rect x="425" y="76" width="335" height="215" rx="12" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2.2"/>
+  <text x="592" y="116" text-anchor="middle" font-size="20" font-weight="bold" fill="#1d4ed8">밤: 일시적 휴면 상태</text>
+  <text x="592" y="158" text-anchor="middle" font-size="19" font-weight="bold" fill="#1d4ed8">체온을 약 20도까지 낮춤</text>
+  <text x="592" y="194" text-anchor="middle" font-size="18" fill="#111827">생리 활동 극도로 둔화</text>
+  <text x="592" y="236" text-anchor="middle" font-size="18" fill="#15803d">체온-환경 온도차 축소</text>
+
+  <rect x="75" y="322" width="650" height="54" rx="10" fill="#f0fdf4" stroke="#15803d" stroke-width="2"/>
+  <text x="400" y="356" text-anchor="middle" font-size="19" font-weight="bold" fill="#15803d">몸과 환경의 온도 차이를 줄여 적은 에너지로 밤을 버팀</text>
+
+</svg>

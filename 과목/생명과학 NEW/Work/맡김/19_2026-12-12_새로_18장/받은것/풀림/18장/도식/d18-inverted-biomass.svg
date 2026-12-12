@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="400" y="38" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">역전된 생물량 피라미드가 유지되는 이유: 높은 회전율</text>
+
+  <rect x="40" y="74" width="320" height="290" rx="12" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="200" y="110" text-anchor="middle" font-size="20" font-weight="bold" fill="#1d4ed8">영국 해협 생물량 (g/m2)</text>
+
+  <rect x="85" y="145" width="230" height="72" rx="8" fill="#fff7ed" stroke="#b45309" stroke-width="2.2"/>
+  <text x="200" y="178" text-anchor="middle" font-size="19" font-weight="bold" fill="#b45309">초식자 (동물플랑크톤)</text>
+  <text x="200" y="205" text-anchor="middle" font-size="18" fill="#111827">현존 생물량 21</text>
+
+  <rect x="130" y="232" width="140" height="72" rx="8" fill="#f0fdf4" stroke="#15803d" stroke-width="2.2"/>
+  <text x="200" y="264" text-anchor="middle" font-size="19" font-weight="bold" fill="#15803d">생산자</text>
+  <text x="200" y="291" text-anchor="middle" font-size="18" fill="#111827">현존량 4</text>
+
+  <text x="200" y="342" text-anchor="middle" font-size="18" fill="#1d4ed8">한 시점 스냅샷은 역피라미드</text>
+
+  <rect x="395" y="74" width="365" height="290" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="2"/>
+  <text x="577" y="110" text-anchor="middle" font-size="20" font-weight="bold" fill="#15803d">높은 회전율 (Turnover Rate)</text>
+
+  <rect x="425" y="140" width="305" height="60" rx="8" fill="#ffffff" stroke="#15803d" stroke-width="1.8"/>
+  <text x="577" y="177" text-anchor="middle" font-size="18" fill="#111827">생산되자마자 초식자에게 먹힘</text>
+
+    <line x1="577" y1="200" x2="577" y2="222" stroke="#15803d" stroke-width="3"/>
+  <polygon points="577,232 570,220 584,220" fill="#15803d"/>
+
+  <rect x="425" y="232" width="305" height="60" rx="8" fill="#ffffff" stroke="#15803d" stroke-width="1.8"/>
+  <text x="577" y="269" text-anchor="middle" font-size="18" fill="#111827">매우 빠른 분열·성장으로 보충</text>
+
+  <text x="577" y="335" text-anchor="middle" font-size="18" font-weight="bold" fill="#15803d">작은 현존량(4)이 큰 생산량 유지</text>
+
+</svg>

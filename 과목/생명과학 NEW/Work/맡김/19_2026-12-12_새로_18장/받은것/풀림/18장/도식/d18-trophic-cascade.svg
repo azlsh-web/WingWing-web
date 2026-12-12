@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 430">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="400" y="38" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">호수 생태계의 영양단계 연쇄조절 (Trophic Cascade)</text>
+
+  <rect x="170" y="68" width="460" height="54" rx="10" fill="#f5f3ff" stroke="#7e22ce" stroke-width="2.5"/>
+  <text x="400" y="102" text-anchor="middle" font-size="20" font-weight="bold" fill="#7e22ce">최상위 육식자 (큰 물고기) 증가 ↑</text>
+
+    <line x1="400" y1="122" x2="400" y2="148" stroke="#dc2626" stroke-width="3"/>
+  <polygon points="400,158 393,146 407,146" fill="#dc2626"/>
+  <text x="530" y="146" text-anchor="middle" font-size="18" fill="#dc2626">포식 증가</text>
+
+  <rect x="140" y="158" width="520" height="54" rx="10" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2.2"/>
+  <text x="400" y="192" text-anchor="middle" font-size="19" font-weight="bold" fill="#1d4ed8">동물플랑크톤 섭식자 (작은 물고기) 감소 ↓</text>
+
+    <line x1="400" y1="212" x2="400" y2="238" stroke="#15803d" stroke-width="3"/>
+  <polygon points="400,248 393,236 407,236" fill="#15803d"/>
+  <text x="530" y="236" text-anchor="middle" font-size="18" fill="#15803d">포식 압력 감소</text>
+
+  <rect x="170" y="248" width="460" height="54" rx="10" fill="#fff7ed" stroke="#b45309" stroke-width="2.2"/>
+  <text x="400" y="282" text-anchor="middle" font-size="19" font-weight="bold" fill="#b45309">동물플랑크톤 증가 ↑</text>
+
+    <line x1="400" y1="302" x2="400" y2="328" stroke="#dc2626" stroke-width="3"/>
+  <polygon points="400,338 393,326 407,326" fill="#dc2626"/>
+  <text x="530" y="326" text-anchor="middle" font-size="18" fill="#dc2626">섭식 증가</text>
+
+  <rect x="115" y="338" width="570" height="58" rx="10" fill="#f0fdf4" stroke="#15803d" stroke-width="2.5"/>
+  <text x="400" y="374" text-anchor="middle" font-size="20" font-weight="bold" fill="#15803d">식물플랑크톤 감소 ↓ → 1차 생산성 간접 조절</text>
+
+</svg>
