@@ -62,7 +62,7 @@ function fakeDb() {
 }
 
 const PCM = Buffer.alloc(4800, 7); // 0.1초 분량의 소리 (머리 없는 L16)
-const geminiAudio = (mimeType = "audio/L16;codec=pcm;rate=24000", data = PCM) =>
+const geminiAudio = (mimeType = "audio/L16;codec=pcm;rate=24000", data: Buffer = PCM) =>
   new Response(JSON.stringify({ candidates: [{ content: { parts: [{ inlineData: { mimeType, data: data.toString("base64") } }] } }] }), { status: 200, headers: { "Content-Type": "application/json" } });
 
 let fetchMock: jest.SpiedFunction<typeof fetch>;
