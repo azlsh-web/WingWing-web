@@ -71,13 +71,13 @@ test('글자를 끌어 고르면 펜툴이 뜨고, 달아 둔 표시를 누르�
   await open(page);
   const text = page.locator('.read-supp [data-mark-block]').first();
   await drag(page, text);
-  // [복사] | [지우개] | [색] [형광펜] [밑줄] — 포스트잇은 펜툴에 없다(개념 오른쪽 아래 버튼)
+  // [복사] | [지우개] | [네 색] | [형광펜] [밑줄] — 포스트잇은 펜툴에 없다(개념 오른쪽 아래 버튼)
   expect(await pen(page).getByRole('button').evaluateAll((buttons) => buttons.map((b) => b.getAttribute('aria-label'))))
-    .toEqual(['복사', '지우개', '펜 색 고르기 · 노랑', '형광펜', '밑줄']);
+    .toEqual(['복사', '지우개', '노랑 펜', '초록 펜', '파랑 펜', '분홍 펜', '형광펜', '밑줄']);
   await expect(pen(page).getByRole('button', { name: '지우개' })).toBeDisabled();
   // 색을 고르면 그 색으로 칠한다
-  await pen(page).getByRole('button', { name: /펜 색 고르기/ }).click();
   await pen(page).getByRole('button', { name: '초록 펜' }).click();
+  await expect(pen(page).getByRole('button', { name: '초록 펜' })).toHaveAttribute('aria-pressed', 'true');
   await pen(page).getByRole('button', { name: '형광펜', exact: true }).click();
   const count = (name: string) => page.evaluate((n) => CSS.highlights.get(n)?.size ?? 0, name);
   await expect.poll(() => count('pen-highlight-green')).toBe(1);

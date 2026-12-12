@@ -1,4 +1,4 @@
-/* 글자를 고르면 그 위(폰은 아래)에 뜨는 펜툴: [복사] | [지우개] | [색] [형광펜] [밑줄] */
+/* 글자를 고르면 그 위(폰은 아래)에 뜨는 펜툴: [복사] | [지우개] | [네 색] | [형광펜] [밑줄] */
 .pen-bar {
   position: fixed;
   z-index: 1500;
@@ -49,8 +49,9 @@
   background: var(--pen-line);
   box-shadow: 0 0 0 1px var(--color-border-strong);
 }
-/* 색 버튼을 누르면 그 바로 뒤에 네 색이 펼쳐진다 */
+/* 네 색은 늘 펼쳐 둔다 — 폰 너비에 들어가게 색 칸만 좁게 */
 .pen-palette { display: flex; gap: var(--space-half); }
+.pen-bar .pen-palette button { width: var(--space-8); }
 .pen-palette [aria-pressed='true'] .pen-swatch {
   outline: 2px solid var(--color-text);
   outline-offset: var(--space-half);

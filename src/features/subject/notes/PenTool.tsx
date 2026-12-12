@@ -5,7 +5,7 @@
  * 표시는 TextMark(사용자 기록)로 저장하고, 화면에는 CSS Custom Highlight로 칠한다 — 본문 DOM · 콘텐츠는 그대로.
  * 칠하기가 막힌 과목(penEnabled 꺼짐 · 주인 아님)은 [복사]와, 예전에 칠한 표시가 있으면 [지우개]만.
  */
-import { useCallback, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react';
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { Copy, Eraser, Highlighter, Underline } from 'lucide-react';
 import { useMarks } from '../../../data/DataProvider';
@@ -372,8 +372,6 @@ function SelectBar({ picked, color, canPaint, erasable, barRef, onCopy, onErase,
   barRef: RefObject<HTMLDivElement | null>;
   onCopy: () => void; onErase: () => void; onPaint: (style: MarkStyle) => void; onColor: (c: MarkColor) => void;
 }) {
-  const [palette, setPalette] = useState(false);
-  const paletteId = useId();
   const { x, top, bottom, below } = picked;
   useLayoutEffect(() => {
     const el = barRef.current;
@@ -384,7 +382,7 @@ function SelectBar({ picked, color, canPaint, erasable, barRef, onCopy, onErase,
     const above = top - height - GAP;
     const under = bottom + GAP;
     el.style.top = `${below ? (under + height <= view.clientHeight - GAP ? under : Math.max(GAP, above)) : (above >= GAP ? above : under)}px`;
-  }, [x, top, bottom, below, palette, canPaint, barRef]);
+  }, [x, top, bottom, below, canPaint, barRef]);
   const paintable = canPaint && picked.spans.length > 0;
   // 방향키로 도구 사이를 옮긴다
   const moveFocus = (event: ReactKeyboardEvent<HTMLDivElement>) => {
@@ -406,16 +404,14 @@ function SelectBar({ picked, color, canPaint, erasable, barRef, onCopy, onErase,
       </>}
       {paintable && <>
         <span className="pen-sep" aria-hidden />
-        <button type="button" className="pen-color-button" aria-label={`펜 색 고르기 · ${PEN_COLOR_LABEL[color]}`} title="펜 색 고르기"
-          aria-expanded={palette} aria-controls={palette ? paletteId : undefined} onClick={() => setPalette(!palette)}>
-          <span className="pen-swatch" aria-hidden />
-        </button>
-        {palette && <span id={paletteId} className="pen-palette" role="group" aria-label="펜 색">
+        {/* 색은 접지 않고 네 개를 늘 펼쳐 둔다 — 한 번 눌러 바로 고르게 */}
+        <span className="pen-palette" role="group" aria-label="펜 색">
           {PEN_COLORS.map((c) => <button key={c} type="button" data-pen-color={c} aria-pressed={color === c}
-            title={PEN_COLOR_LABEL[c]} aria-label={`${PEN_COLOR_LABEL[c]} 펜`} onClick={() => { onColor(c); setPalette(false); }}>
+            title={PEN_COLOR_LABEL[c]} aria-label={`${PEN_COLOR_LABEL[c]} 펜`} onClick={() => onColor(c)}>
             <span className="pen-swatch" aria-hidden />
           </button>)}
-        </span>}
+        </span>
+        <span className="pen-sep" aria-hidden />
         {STYLES.map(({ id, label, icon: Icon }) => <button key={id} type="button" data-pen-style={id} aria-label={label} title={label}
           onClick={() => onPaint(id)}><Icon size={18} aria-hidden /></button>)}
       </>}
