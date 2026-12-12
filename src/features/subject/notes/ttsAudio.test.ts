@@ -1,26 +1,24 @@
-import { describe, expect, test, vi } from 'vitest';
-import type { DataPort } from '../../../data/port';
-import { speechUrl } from './ttsAudio';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-const portWith = (speakNote: DataPort['speakNote']) => ({ speakNote } as unknown as DataPort);
+const speakWithModel = vi.fn<(text: string, voice: string) => Promise<Blob>>();
+vi.mock('./tts/modelVoice', () => ({ speakWithModel: (text: string, voice: string) => speakWithModel(text, voice) }));
+const { speechUrl } = await import('./ttsAudio');
 
-describe('🎧 서버 목소리 기억', () => {
-  test('같은 쌤 · 목소리 · 글은 서버에 한 번만 묻는다', async () => {
-    const speak = vi.fn(async () => new Blob([new Uint8Array([1, 2, 3])], { type: 'audio/wav' }));
-    const port = portWith(speak);
-    const [a, b] = await Promise.all([speechUrl(port, '같은 글 1', 'ttak', null), speechUrl(port, '같은 글 1', 'ttak', null)]);
+describe('🎧 쌤 목소리 기억', () => {
+  beforeEach(() => speakWithModel.mockReset());
+  test('같은 목소리 · 글은 모델을 한 번만 돌린다', async () => {
+    speakWithModel.mockResolvedValue(new Blob([new Uint8Array([1, 2, 3])], { type: 'audio/wav' }));
+    const [a, b] = await Promise.all([speechUrl('같은 글 1', 'F3'), speechUrl('같은 글 1', 'F3')]);
     expect(a).toBe(b);
-    expect(speak).toHaveBeenCalledTimes(1);
-    await speechUrl(port, '같은 글 1', 'yaya', null);
-    await speechUrl(port, '같은 글 1', 'ttak', 'Charon');
-    expect(speak).toHaveBeenCalledTimes(3);
-    expect(speak).toHaveBeenLastCalledWith('같은 글 1', 'ttak', 'Charon');
+    expect(speakWithModel).toHaveBeenCalledTimes(1);
+    await speechUrl('같은 글 1', 'M1');
+    expect(speakWithModel).toHaveBeenCalledTimes(2);
+    expect(speakWithModel).toHaveBeenLastCalledWith('같은 글 1', 'M1');
   });
-  test('실패한 것은 기억하지 않는다 — 다음에 다시 묻는다', async () => {
-    const speak = vi.fn().mockRejectedValueOnce(new Error('503')).mockResolvedValue(new Blob([new Uint8Array([1])]));
-    const port = portWith(speak);
-    await expect(speechUrl(port, '실패 글', 'ttak', null)).rejects.toThrow();
-    await expect(speechUrl(port, '실패 글', 'ttak', null)).resolves.toMatch(/^blob:/);
-    expect(speak).toHaveBeenCalledTimes(2);
+  test('못 만든 것(모델 받는 중 포함)은 기억하지 않는다 — 다음에 다시 만든다', async () => {
+    speakWithModel.mockRejectedValueOnce(new Error('준비 안 됨')).mockResolvedValue(new Blob([new Uint8Array([1])]));
+    await expect(speechUrl('실패 글', 'F3')).rejects.toThrow();
+    await expect(speechUrl('실패 글', 'F3')).resolves.toMatch(/^blob:/);
+    expect(speakWithModel).toHaveBeenCalledTimes(2);
   });
 });

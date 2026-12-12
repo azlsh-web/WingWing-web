@@ -1,22 +1,22 @@
 /**
- * 🎧 서버 목소리 받기 — 같은 문장을 다시 들을 때(⏮ · 속도 바꾸기 · 다음 문장 미리 받기) 서버에 다시 묻지 않게 이 화면이 잠시 기억한다.
+ * 🎧 쌤 목소리 만들기 — 같은 문장을 다시 들을 때(⏮ · 속도 바꾸기 · 다음 문장 미리 만들기) 모델을 다시 돌리지 않게 이 화면이 잠시 기억한다.
  * 기억은 소리 파일 주소(blob:)로 두고, 오래된 것부터 버리며 주소를 풀어 메모리를 돌려준다.
  */
-import type { DataPort } from '../../../data/port';
-import type { PetVoice } from '../../../types/schema';
+import { speakWithModel } from './tts/modelVoice';
 
 const MAX = 60;
 const cache = new Map<string, Promise<string>>();
 
-export function speechUrl(port: DataPort, text: string, voice: PetVoice, speaker: string | null): Promise<string> {
-  const key = `${voice}|${speaker ?? ''}|${text}`;
+/** 그 목소리(F1~M5)로 읽은 소리 주소. 모델이 준비되지 않았으면 거절 — 부르는 쪽이 브라우저 목소리로 읽는다 */
+export function speechUrl(text: string, speaker: string): Promise<string> {
+  const key = `${speaker}|${text}`;
   const hit = cache.get(key);
   if (hit) {
     cache.delete(key);
     cache.set(key, hit);
     return hit;
   }
-  const job = port.speakNote(text, voice, speaker ?? undefined).then((blob) => URL.createObjectURL(blob));
+  const job = speakWithModel(text, speaker).then((blob) => URL.createObjectURL(blob));
   cache.set(key, job);
   // 실패한 것은 기억하지 않는다 — 다음에 다시 물어본다
   job.catch(() => { if (cache.get(key) === job) cache.delete(key); });
@@ -29,7 +29,7 @@ export function speechUrl(port: DataPort, text: string, voice: PetVoice, speaker
 }
 
 /**
- * 폰 브라우저(특히 아이폰)는 사용자가 누른 순간이 아니면 소리를 못 틀게 한다. 서버 소리는 받은 뒤(누른 뒤 조금 지나) 트므로,
+ * 폰 브라우저(특히 아이폰)는 사용자가 누른 순간이 아니면 소리를 못 틀게 한다. 쌤 목소리는 만든 뒤(누른 뒤 조금 지나) 트므로,
  * 🎧를 누른 그 순간 같은 <audio>로 아주 짧은 무음을 한 번 틀어 "이 요소는 틀어도 된다"를 받아 둔다.
  */
 let silent: string | null = null;

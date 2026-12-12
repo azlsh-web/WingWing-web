@@ -4,3 +4,7 @@
 .set-panel .tts-voices button small { color: var(--color-text-muted); font-size: 0.75em; font-weight: 400; }
 .set-panel .tts-voices button.on { background: var(--color-accent-soft); color: var(--color-accent); }
 .set-panel .tts-voices button.on small { color: var(--color-accent); }
+/* 모델을 받는 동안 고른 칸이 숨 쉬듯 — 글자로 "받는 중"을 쓰지 않는다 */
+.tts-voices[aria-busy="true"] button.on { animation: tts-breathe 1.4s ease-in-out infinite; }
+@keyframes tts-breathe { 50% { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .tts-voices[aria-busy="true"] button.on { animation: none; } }

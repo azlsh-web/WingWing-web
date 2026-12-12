@@ -77,8 +77,6 @@ export function rateLimit({ max, windowMs, now = Date.now, key: keyOf = tokenOrI
  * - ask: AI에게 물어보기. 부를 때마다 토큰 요금이 드는 일이라 따로 좁힌다. 하루 횟수(요금제)는 DB에 세고, 이건 1분 안의 연속 호출만 막는다.
  *        request(10분 5번)를 쓰지 않는 이유: 한 문제에 두세 번 이어 묻고 다음 문제로 가는 것이 보통이라 10분 5번이면 정상 사용이 막힌다
  * - pay: 결제 주문 만들기. 사람이 요금제를 고르고 버튼을 누르는 일 — 한 번에 주문 줄이 하나씩 생기므로 자동 반복을 막는다
- * - tts: 🎧 쌤 목소리 한 문장. 듣는 동안 문장마다(다음 문장 미리 받기 포함) 오므로 2배속에서도 넉넉하게, 자동 반복은 막게.
- *        이미 만든 문장은 Storage에서 주지만, 새 글을 계속 보내면 매번 요금이 들어 상한을 둔다
  * - webhook: 로그인 없이 열린 결제 웹훅. 부를 때마다 결제사에 조회 요청이 한 번 나가므로 IP마다 센다
  */
 export const limits = {
@@ -87,7 +85,6 @@ export const limits = {
   save: rateLimit({ max: 60, windowMs: 60_000 }),
   ask: rateLimit({ max: 10, windowMs: 60_000 }),
   pay: rateLimit({ max: 10, windowMs: 10 * 60_000 }),
-  tts: rateLimit({ max: 90, windowMs: 60_000 }),
   webhook: rateLimit({ max: 120, windowMs: 60_000, key: byIp }),
 };
 
