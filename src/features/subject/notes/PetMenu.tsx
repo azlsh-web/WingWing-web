@@ -1,5 +1,5 @@
 /**
- * ⚙️ 설정 패널(버튼은 ShellRail.tsx의 SettingsButton): ⓪ 테마 2행 4열·배경 움직임(2026-11-26) ① 펫쌤(켜면 어느 쌤) ② 소리 ③ 출처 쪽 ④ 글씨 크기 ⑤ 계정 ⑥ 사용법 (사용자 2026-11-25).
+ * ⚙️ 설정 패널(버튼은 ShellRail.tsx의 SettingsButton): ⓪ 테마 2행 4열·배경 움직임(2026-11-26) ① 펫쌤(켜면 어느 쌤 · 🎧 목소리, 2026-12-12) ② 소리 ③ 출처 쪽 ④ 글씨 크기 ⑤ 계정 ⑥ 사용법 (사용자 2026-11-25).
  * [OFF | ON] 줄은 켜면 바로 아래에 상세 설정이 펼쳐진다.
  * 펫쌤을 켜면 본문에 펫쌤 설명이 보이고 🎧 듣기 버튼이 생긴다 — 끄면 둘 다 사라진다(필기만).
  * 머리줄의 펫쌤 얼굴 버튼은 없앴다: 켜고 끄는 곳이 둘이면 헷갈려서 설정 한 곳에서만.
@@ -10,6 +10,7 @@ import { TEXT_SCALES } from './view';
 import { PET_VOICES, type PetVoice } from '../../../types/schema';
 import { PetFace } from './Pet';
 import { PETS } from './pets';
+import { TtsVoicePick } from './TtsVoicePick';
 import { SoundSettings } from '../sound/SoundSettings';
 import { OnOff, ThemePicker, type ThemeId } from '../../../ui';
 import { SOUND_ENABLED } from '../sound/prefs';
@@ -67,6 +68,7 @@ export function SettingsPanel({ onTheme, petOn, onPetOn, voice, voicesHere, onVo
             </button>
           );
         })}
+        {petOn && <TtsVoicePick voice={voice} />}
         <hr />
         {/* 소리는 다시 기획하는 동안 숨긴다 (구분선도 같이) */}
         {SOUND_ENABLED && <><SoundSettings /><hr /></>}

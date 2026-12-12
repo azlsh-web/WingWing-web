@@ -1,0 +1,6 @@
+/* ⚙️ 🎧 목소리 고르기 — 글씨 크기 줄과 같은 칸 모양, 테두리 대신 바탕색으로 고른 것을 보인다 */
+.tts-voices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 0 var(--space-1) var(--space-1); }
+.set-panel .tts-voices button { display: grid; place-items: center; gap: 1px; min-height: 44px; padding: 2px; border: 0; border-radius: var(--radius); background: var(--color-surface-2); font-weight: 600; line-height: 1.2; text-align: center; word-break: keep-all; }
+.set-panel .tts-voices button small { color: var(--color-text-muted); font-size: 0.75em; font-weight: 400; }
+.set-panel .tts-voices button.on { background: var(--color-accent-soft); color: var(--color-accent); }
+.set-panel .tts-voices button.on small { color: var(--color-accent); }

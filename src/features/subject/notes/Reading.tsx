@@ -21,6 +21,7 @@ import { allowScroll, keepScroll } from './scrollKeeper';
 import { computeScrollTop, pickActiveUnit } from './readingScroll';
 import { UnitFlow } from './UnitFlow';
 import { useSubjectView } from './view';
+import { useData } from '../../../data/DataProvider';
 import { PetFace } from './Pet';
 import { WorkedExample } from './WorkedExample';
 import { ReadingPiece } from './ReadingPiece';
@@ -81,7 +82,8 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, scrol
   if (showNotes && !notesMounted) setNotesMounted(true);
   // 🎧 듣기는 ⚙️에서 펫쌤을 켰을 때만. 듣는 중에 끄면 범위 열쇠가 바뀌어 바로 멈춘다. 컨닝 중(읽기 전용)엔 🎧 · ▶ 없음 (풀이 중엔 원래 없다)
   const listenAt = showNotes && !readOnly ? listenHost : null;
-  const listen = useListen(root, units, listenAt, showNotes ? scopeKey : 'pet-off', listenCtl);
+  const port = useData();
+  const listen = useListen(root, units, listenAt, showNotes ? scopeKey : 'pet-off', listenCtl, port);
   // 단원 80여 개에 늘 같은 함수를 넘긴다 — startFrom은 그릴 때마다 새로 생겨, 그대로 넘기면 UnitView memo가 깨져 화면이 바뀔 때마다 모든 단원을 다시 그린다 (INP)
   const startFromRef = useRef(listen.startFrom);
   useLayoutEffect(() => { startFromRef.current = listen.startFrom; });
