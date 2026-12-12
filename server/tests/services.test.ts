@@ -666,8 +666,8 @@ describe("요금제 (billing.service · config/plans)", () => {
     const { plans, passDays, current } = await billing.getBilling(viewer);
     expect(plans.map((p) => [p.id, p.price, p.aiPerDay, p.storageMb, p.subjects])).toEqual([
       ["free", 0, 5, 250, 1],
-      ["plus", 4900, 30, 500, 2],
-      ["pro", 5900, 500, 2000, 8],
+      ["plus", 11900, 30, 500, 2],
+      ["pro", 12900, 500, 2000, 8],
     ]);
     expect(passDays).toBe(30);
     expect(current).toEqual({ plan: "free", endsAt: null }); // 이용권 줄이 없으면 무료
