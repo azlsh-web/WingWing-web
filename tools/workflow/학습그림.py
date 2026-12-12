@@ -7,6 +7,7 @@ Gemini는 고르지 않고 목록대로 그리기만 한다 — 고르게 하면
   python -I tools/workflow/학습그림.py <Work 폴더> <키워드목록.md> <출력 폴더>
 
 출력: <출력 폴더>/학습그림.zip(README.md · 그림목록.md · 그림목록.json · 그림점검.py · <장>/뼈대.md) · 붙여넣을말.txt
+      + 장마다/학습그림_<장>.zip (장마다 다른 Gemini 채팅에 줄 때, 그림 이름은 전체 zip과 같다)
 받을 결과.zip: 그림/<장>/i<장>-<개념키>-<n>.png  →  python -I tools/workflow/그림점검.py <푼 폴더> <그림목록.json>
 """
 import json
@@ -97,6 +98,21 @@ def main():
         sys.exit("목록과 뼈대가 안 맞음:\n" + "\n".join(problems))
 
     out.mkdir(parents=True, exist_ok=True)
+    keys, rows = build(work, data, out / "학습그림.zip")
+    (out / "그림목록.json").write_text(json.dumps(keys, ensure_ascii=False, indent=1), encoding="utf-8")
+    (out / "붙여넣을말.txt").write_text(PASTE + "\n", encoding="utf-8")
+    # 장마다 다른 Gemini 채팅에 맡길 때(사용자 12-12): 장마다 zip 하나, 받을 결과도 장마다
+    each = out / "장마다"
+    each.mkdir(exist_ok=True)
+    for ch in data:
+        build(work, {ch: data[ch]}, each / f"학습그림_{ch}장.zip")
+    (each / "붙여넣을말.txt").write_text(PASTE + "\n", encoding="utf-8")
+    print("\n".join(rows))
+    print(f"개념 {sum(len(c) for c in data.values())} · 그림 {len(keys)} → {out} (장마다 zip: {each})")
+
+
+def build(work: Path, data, zpath: Path):
+    """data의 장들로 zip 하나. 그림 이름은 장 안에서 매기므로 전체 zip과 장마다 zip의 이름이 같다."""
     md, keys, rows = ["# 그림 목록 — 줄마다 그림 한 장, `이름 | 키워드 | 그림: 보여야 할 모습`", ""], {}, []
     for ch, concepts in data.items():
         md.append(f"## {ch}장")
@@ -110,7 +126,6 @@ def main():
                 n_ch += 1
         md.append("")
         rows.append(f"| {ch}장 | {len(concepts)} | {n_ch} |")
-    zpath = out / "학습그림.zip"
     with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:
         names = " · ".join(f"{c}장" for c in data)
         z.writestr("README.md", README.format(chapters=names, total=len(keys), table="\n".join(rows)))
@@ -119,10 +134,7 @@ def main():
         z.write(HERE / "그림점검.py", "그림점검.py")
         for ch in data:
             z.write(work / f"{ch}장" / "뼈대.md", f"{ch}장/뼈대.md")
-    (out / "그림목록.json").write_text(json.dumps(keys, ensure_ascii=False, indent=1), encoding="utf-8")
-    (out / "붙여넣을말.txt").write_text(PASTE + "\n", encoding="utf-8")
-    print("\n".join(rows))
-    print(f"개념 {sum(len(c) for c in data.values())} · 그림 {len(keys)} · zip {zpath.stat().st_size / 1e6:.2f}MB → {zpath}")
+    return keys, rows
 
 
 if __name__ == "__main__":
