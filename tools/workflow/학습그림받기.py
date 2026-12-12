@@ -2,7 +2,7 @@
 
   python -I tools/workflow/학습그림받기.py <출력 폴더>/<장>      (예: …/22_2026-12-12_학습그림_장마다/7장)
 
-- 받은것/*.zip을 오래된 것부터 풀어 같은 이름이면 나중 것이 이긴다(중간에 묶어 받은 zip + 끝에 받은 zip을 같이 넣어도 된다).
+- 받은것/의 zip과 낱장 그림을 오래된 것부터 풀어 같은 이름이면 나중 것이 이긴다(중간에 묶어 받은 zip + 끝에 받은 zip + 다시 그린 낱장을 같이 넣어도 된다).
 - 이름이 그림목록.json에 있는 그림만 받은것/풀림/그림/<장>/로 옮긴다. 이름이 다른 그림(Gemini_Generated_Image… 등)은 세어서 알린다.
 - 그림점검.py 결과는 받은것/점검.txt, 눈으로 볼 판은 받은것/확인판.html(목록 순서 · 빠진 그림은 빈 칸).
 """
@@ -32,7 +32,6 @@ def main():
     dest.mkdir(parents=True, exist_ok=True)
 
     placed, unknown, other = {}, [], []
-    # 낱장 그림을 먼저, zip은 오래된 것부터 — 나중 것이 덮는다
     loose = [p for p in got.iterdir() if p.is_file() and p.suffix.lower() in EXT]
     zips = sorted(got.glob("*.zip"), key=lambda p: p.stat().st_mtime)
     if not loose and not zips:
@@ -49,15 +48,17 @@ def main():
         else:
             unknown.append(f"{src}:{stem}{ext}")
 
-    for p in loose:
-        put(p.stem, p.suffix.lower(), p.read_bytes(), p.name)
-    for z in zips:
-        with zipfile.ZipFile(z) as zf:
+    # 낱장과 zip을 받은 시각(파일 수정 시각) 순서로 함께 푼다 — 나중에 받은 낱장 그림이 예전 zip에 덮이지 않게 (2026-12-12, 7 · 13장 받기 세션)
+    for p in sorted(loose + zips, key=lambda p: p.stat().st_mtime):
+        if p.suffix.lower() != ".zip":
+            put(p.stem, p.suffix.lower(), p.read_bytes(), p.name)
+            continue
+        with zipfile.ZipFile(p) as zf:
             for info in zf.infolist():
                 name = Path(info.filename)
                 if info.is_dir() or name.suffix.lower() not in EXT:
                     continue
-                put(name.stem, name.suffix.lower(), zf.read(info), z.name)
+                put(name.stem, name.suffix.lower(), zf.read(info), p.name)
 
     check = subprocess.run(
         [sys.executable, "-I", str(HERE / "그림점검.py"), str(got / "풀림"), str(d / "그림목록.json")],

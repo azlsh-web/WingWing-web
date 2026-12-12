@@ -249,9 +249,11 @@ export function buildMergePlan(input: {
   }
 
   // ── 7. 문제: 같은 문제(해시)는 그대로, 바뀐 문제는 새로 넣고 옛 것은 숨긴다(지우지 않음)
+  // 갈아 끼우는 대상은 문제.md에서 온 문제(source 'ai')뿐 — 웹과제·기출(past-exam)은 장 블록을 가리켜도 문제.md에 없으니
+  // 건드리지 않는다 (2026-12-12: 13장 학습 그림을 다시 반영하다 웹과제 13장 12문제가 숨겨짐, 15장도 같은 일)
   if (parts.includes('문제')) {
     const ids = new Set(oldConcepts.map((b) => b.id));
-    const previous = snap.quizzes.filter((q) => !q.retired && !q.authorId && q.blockIds?.some((id) => ids.has(id)));
+    const previous = snap.quizzes.filter((q) => !q.retired && !q.authorId && q.source === 'ai' && q.blockIds?.some((id) => ids.has(id)));
     const keep = previous.filter((q) => !q.blockIds?.some((id) => removing.has(id)) && fresh.quizzes.some((f) => f.contentHash === q.contentHash));
     const keptHashes = new Set(keep.map((q) => q.contentHash));
     plan.retireQuizIds = previous.filter((q) => !keep.includes(q)).map((q) => q.id);

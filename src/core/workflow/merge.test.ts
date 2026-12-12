@@ -92,6 +92,20 @@ describe('장 다시 반영 = 겹치기 (buildMergePlan)', () => {
     expect(cutQuizzes(snap2, plan2.removeBlockIds!, plan2.removeNodeIds!, { blocks: [p1.keyToBlockId.a2!], nodes: [] })).toEqual([]);
   });
 
+  it('웹과제·기출(past-exam) 문제는 문제.md에 없어도 숨기지 않는다 — 문제.md에서 온 문제만 갈아 끼운다', () => {
+    const p1 = first();
+    const webhw = { ...p1.quizzes[0]!, id: 'webhw-13-01', source: 'past-exam' as const, pastExamLabel: '웹과제 1장 01번', question: '웹과제 문제', contentHash: 'webhw', blockIds: [p1.keyToBlockId.a1!] };
+    const snap = { ...snapOf(p1), quizzes: [...p1.quizzes, webhw] };
+    // 글만 바뀌고(그림 줄 추가) 문제.md는 같다
+    const plan = buildMergePlan({ parsed: parse(skeleton('원핵세포는 핵막이 없다.\n![그림](fig:i1-a1-1)')), snap, rootId: p1.nodes[0]!.id, parts: ['개념', '설명', '문제'], ctx });
+    expect(plan.retireQuizIds).toEqual([]);
+    expect(plan.quizzes).toEqual([]);
+    // 문제.md 문제가 바뀌면 그 문제만 갈아 끼운다 (웹과제는 그대로)
+    const changed = quizzes.replace('원핵세포는 핵막이 있다.', '원핵세포에는 핵막이 있다.');
+    const plan2 = buildMergePlan({ parsed: parse(skeleton(), changed), snap, rootId: p1.nodes[0]!.id, parts: ['개념', '설명', '문제'], ctx });
+    expect(plan2.retireQuizIds).toEqual([p1.quizzes[0]!.id]);
+  });
+
   it('키를 적기 전에 반영한 장(블록에 itemKey 없음)도 같은 글이면 같은 블록으로 잇는다', () => {
     const p1 = first();
     const snap = snapOf(p1);

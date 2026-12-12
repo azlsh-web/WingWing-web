@@ -319,6 +319,13 @@ async function confirmMerge(subjectId: string, snap: SubjectSnapshot, plan: Retu
   const { removedItems, removedNodes, replacedQuizzes } = plan.impact;
   const removedOther = (plan.removeBlockIds ?? []).length - removedItems.length;
   console.log(`겹치기: 단원 새로 ${plan.nodes.length} · 고침 ${plan.nodeUpdates?.length ?? 0} / 블록 새로 ${plan.blocks.length} · 글 바뀜 ${plan.blockPointers.length} · 옮김 ${plan.blockUpdates?.length ?? 0} / 문제 새로 ${plan.quizzes.length} · 갈아 끼워 숨김 ${replacedQuizzes.length}`);
+  // 숨길 문제가 있으면 먼저 멈춘다 — 글만 고친 반영에서 문제가 조용히 숨겨지지 않게 (2026-12-12, 웹과제 13장 12문제)
+  if (replacedQuizzes.length && !yes) {
+    const label = new Map(snap.quizzes.map((q) => [q.id, q.pastExamLabel ?? q.question.slice(0, 30)]));
+    console.log(`숨길 문제 ${replacedQuizzes.length}개: ${replacedQuizzes.slice(0, 5).map((id) => label.get(id)).join(" · ")}${replacedQuizzes.length > 5 ? " …" : ""}`);
+    console.log("진행하려면 --yes를 붙여 다시 실행하세요.");
+    return false;
+  }
   if (!removedItems.length && !removedNodes.length && removedOther <= 0) return true;
   const { data, error } = await getSupabase().rpc("kept_on_reapply", { p_subject_id: subjectId, p_block_ids: plan.removeBlockIds ?? [], p_node_ids: removedNodes });
   if (error) throwDatabaseError(error);
