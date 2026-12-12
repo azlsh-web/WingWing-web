@@ -92,6 +92,10 @@ test('글자를 끌어 고르면 펜툴이 뜨고, 달아 둔 표시를 누르�
   };
   const pop = page.getByRole('toolbar', { name: '펜 표시 바꾸기' });
   await tap();
+  // 지우개가 맨 왼쪽, 그 뒤로 구분선 · 네 색 · 구분선 · 종류
+  expect(await pop.getByRole('button').evaluateAll((buttons) => buttons.map((b) => b.getAttribute('aria-label'))))
+    .toEqual(['지우개', '노랑 펜', '초록 펜', '파랑 펜', '분홍 펜', '형광펜', '밑줄']);
+  await expect(pop.locator('.pen-sep')).toHaveCount(2);
   await pop.getByRole('button', { name: '파랑 펜' }).click();
   await expect.poll(() => count('pen-highlight-blue')).toBe(1);
   await pop.getByRole('button', { name: '밑줄' }).click();
