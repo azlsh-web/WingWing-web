@@ -4,3 +4,12 @@
 .set-panel .tts-voices button small { color: var(--color-text-muted); font-size: 0.75em; font-weight: 400; }
 .set-panel .tts-voices button.on { background: var(--color-accent-soft); color: var(--color-accent); }
 .set-panel .tts-voices button.on small { color: var(--color-accent); }
+/* 받기 · 지우기 — 바탕색 버튼, 받는 동안은 그 자리에 진행 막대 */
+.set-panel .tts-model-btn { min-height: 32px; padding: 0 var(--space-3); border: 0; border-radius: var(--radius); background: var(--color-surface-2); font-weight: 600; }
+.set-panel .tts-model-btn.on { background: var(--color-accent-soft); color: var(--color-accent); }
+.tts-progress { display: block; width: 72px; height: 6px; border-radius: var(--radius); background: var(--color-surface-2); overflow: hidden; }
+.tts-progress > span { display: block; height: 100%; background: var(--color-accent); transition: width 0.3s; }
+/* 🎧가 모델이 없어 ⚙️로 안내했을 때 — 이 줄 바탕을 두 번 밝혔다 끈다 (글자 대신 눈길로) */
+.set-panel .set-onoff.tts-nudge { border-radius: var(--radius); animation: tts-nudge 0.9s ease-in-out 2; }
+@keyframes tts-nudge { 50% { background: var(--color-accent-soft); } }
+@media (prefers-reduced-motion: reduce) { .set-panel .set-onoff.tts-nudge { animation-duration: 0.01s; background: var(--color-accent-soft); } }

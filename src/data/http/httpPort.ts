@@ -27,7 +27,7 @@ import type {
   TextEditVersion,
   TextMark,
 } from '../../types/schema';
-import { ApiError, adminAPI, billingAPI, groupAPI, subjectAPI, ttsAPI } from '../../services/api';
+import { ApiError, adminAPI, billingAPI, groupAPI, subjectAPI } from '../../services/api';
 import type { DataPort, PublicSubject, StudyGroup, SubjectMember } from '../port';
 import { MAX_ORIGINAL, calendarFromRaw, homeStatsFromRaw, snapshotFromRaw } from './snapshot';
 import { fromRow, fromRows, toRow } from './rows';
@@ -138,7 +138,7 @@ export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => U
   };
 
   // ── 열람 · 자기 기록 (승인된 사람 누구나)
-  const reader: Pick<DataPort, 'currentUserId' | 'listSubjects' | 'getSnapshot' | 'listSubjectCalendars' | 'getHomeStats' | 'getAssetUrl' | 'getMaterialFileUrl' | 'listMarks' | 'addMark' | 'deleteMarks' | 'listTextEdits' | 'saveTextEdit' | 'deleteTextEdit' | 'listTextEditVersions' | 'listNotes' | 'addNote' | 'updateNote' | 'deleteNote' | 'uploadNoteImage' | 'getNoteImageUrl' | 'addMyQuizzes' | 'setMyQuizShare' | 'retireMyQuiz' | 'reportQuiz' | 'addAttempt' | 'saveQuizUserState' | 'saveQuizMemo' | 'deleteQuizMemo' | 'reportPresence' | 'listQuizResume' | 'saveQuizResume' | 'listPublicSubjects' | 'setShelf' | 'listGroups' | 'createGroup' | 'deleteGroup' | 'addGroupMember' | 'removeGroupMember' | 'removeGroupSubject' | 'getBilling' | 'askQuiz' | 'speakNote' | 'startPayment' | 'confirmPayment'> = {
+  const reader: Pick<DataPort, 'currentUserId' | 'listSubjects' | 'getSnapshot' | 'listSubjectCalendars' | 'getHomeStats' | 'getAssetUrl' | 'getMaterialFileUrl' | 'listMarks' | 'addMark' | 'deleteMarks' | 'listTextEdits' | 'saveTextEdit' | 'deleteTextEdit' | 'listTextEditVersions' | 'listNotes' | 'addNote' | 'updateNote' | 'deleteNote' | 'uploadNoteImage' | 'getNoteImageUrl' | 'addMyQuizzes' | 'setMyQuizShare' | 'retireMyQuiz' | 'reportQuiz' | 'addAttempt' | 'saveQuizUserState' | 'saveQuizMemo' | 'deleteQuizMemo' | 'reportPresence' | 'listQuizResume' | 'saveQuizResume' | 'listPublicSubjects' | 'setShelf' | 'listGroups' | 'createGroup' | 'deleteGroup' | 'addGroupMember' | 'removeGroupMember' | 'removeGroupSubject' | 'getBilling' | 'askQuiz' | 'startPayment' | 'confirmPayment'> = {
     reportPresence,
     currentUserId: userId,
     listSubjects: async () => fromRows<Subject>(await S.listSubjects()),
@@ -217,7 +217,6 @@ export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => U
     saveQuizResume: (subjectId, format, patch) => R.save(subjectId, format, patch),
     getBilling: () => B.get(),
     askQuiz: (quizId, question, onText, signal) => B.ask(quizId, question, onText, signal),
-    speakNote: (text, voice, speaker, signal) => ttsAPI.speak(text, voice, speaker, signal),
     startPayment: (plan) => B.order(plan),
     confirmPayment: (input) => B.confirm(input),
   };
