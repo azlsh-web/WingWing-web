@@ -22,3 +22,10 @@ describe('🎧 쌤 목소리 기억', () => {
     expect(speakWithModel).toHaveBeenCalledTimes(2);
   });
 });
+
+test('⚙️ 받기가 받는 목소리 파일 = 고를 수 있는 목소리 + 쌤 기본 목소리 (빠지면 그 목소리만 기기 목소리로 나온다)', async () => {
+  const { SPEAKERS, TEACHER_SPEAKER } = await import('./ttsVoices');
+  const { VOICE_STYLES } = await import('./tts/protocol');
+  expect(SPEAKERS.map((s) => s.id)).toEqual([...VOICE_STYLES]);
+  for (const id of Object.values(TEACHER_SPEAKER)) expect(VOICE_STYLES).toContain(id);
+});
