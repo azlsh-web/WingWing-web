@@ -37,8 +37,8 @@ function ocrEngine(): Plugin {
 export default defineConfig({
   plugins: [react(), ocrEngine()],
   // 마크다운 그리기 본체는 나중에 받는다(ui/MarkdownView.tsx). 개발 서버가 처음 열 때 이 패키지를 새로 찾으면
-  // 페이지를 한 번 새로 고쳐 e2e가 흔들린다 — 처음부터 준비해 둔다 (배포판과는 상관없다)
-  optimizeDeps: { include: ['react-markdown', 'remark-gfm', 'remark-math', 'rehype-katex'] },
+  // 페이지를 한 번 새로 고쳐 e2e가 흔들린다 — 처음부터 준비해 둔다 (배포판과는 상관없다). 🎧 목소리 worker의 onnxruntime-web도 같은 까닭
+  optimizeDeps: { include: ['react-markdown', 'remark-gfm', 'remark-math', 'rehype-katex', 'onnxruntime-web/wasm'] },
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts'],
