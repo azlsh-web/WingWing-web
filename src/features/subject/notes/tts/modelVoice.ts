@@ -4,7 +4,7 @@
  * - 🎧는 받지 않는다: 받아 둔 모델이 있으면 꺼내 쓰고(useModel), 없으면 speak가 거절돼 듣기가 기기 목소리로 읽는다.
  * - worker를 못 만드는 곳(아주 옛 브라우저 · 테스트)에서는 늘 거절.
  */
-import { DEFAULT_MODEL_BASE, MODEL_CACHE, type FromWorker, type ToWorker } from './protocol';
+import { DEFAULT_MODEL_BASE, MODEL_CACHE, MODEL_FILES, type FromWorker, type ToWorker } from './protocol';
 
 /** idle = 아직 안 깨움, missing = 받아 둔 모델 없음, loading = 받는 중이거나 꺼내는 중, ready = 쓸 수 있음, failed = 받기 · 꺼내기 실패 */
 export type ModelState = 'idle' | 'missing' | 'loading' | 'ready' | 'failed';
@@ -13,7 +13,26 @@ export type ModelView = { state: ModelState; downloading: boolean; done: number;
 let worker: Worker | null = null;
 let view: ModelView = { state: 'idle', downloading: false, done: 0, total: 0 };
 let nextId = 1;
-const waiting = new Map<number, { ok: (b: Blob) => void; no: (e: Error) => void }>();
+/**
+ * 만들 문장 줄. worker에는 한 번에 하나만 보내고 나머지는 여기 둔다 (사용자 2026-12-12 "문장 사이마다 끊겨"):
+ * 듣기가 몇 문장 앞까지 미리 맡겨 두고, 바로 읽을 문장은 앞으로 당기고(first · bumpQueued), 건너뛰면 밀린 것을 버린다(dropQueued).
+ * worker 안에 줄을 두면 이미 보낸 것을 빼거나 순서를 바꿀 수 없어서 화면 쪽에 둔다.
+ */
+type Job = { id: number; text: string; voice: string; tag: string; ok: (b: Blob) => void; no: (e: Error) => void };
+const queue: Job[] = [];
+let busy: Job | null = null;
+function pump() {
+  if (busy || !worker || view.state !== 'ready') return;
+  const job = queue.shift();
+  if (!job) return;
+  busy = job;
+  send({ type: 'speak', id: job.id, text: job.text, voice: job.voice });
+}
+function failAll(message: string) {
+  const all = [...(busy ? [busy] : []), ...queue.splice(0)];
+  busy = null;
+  for (const j of all) j.no(new Error(message));
+}
 const listeners = new Set<(v: ModelView) => void>();
 
 /** 받아 둔 모델이 있는지 마지막으로 안 값 (null = 아직 모름). 🎧가 누른 순간 바로 판단하려고 기억한다 */
@@ -22,9 +41,13 @@ let saved: boolean | null = null;
 let guided = false;
 let guidePending = false;
 
+/** 이번에 받은 것 중 이 브라우저에 두지 못한 파일이 있다 — 쓰기는 하지만 "받아 둠"으로 치지 않는다 */
+let unsaved = false;
+export const modelUnsaved = () => unsaved;
+
 function set(patch: Partial<ModelView>) {
   view = { ...view, ...patch };
-  if (view.state === 'ready') saved = true;
+  if (view.state === 'ready') saved = !unsaved;
   if (view.state === 'missing') saved = false;
   listeners.forEach((f) => f(view));
 }
@@ -56,16 +79,21 @@ function spawn(): boolean {
   worker.onmessage = (e: MessageEvent<FromWorker>) => {
     const m = e.data;
     if (m.type === 'progress') set({ done: m.done, total: m.total });
-    else if (m.type === 'ready') set({ state: 'ready', downloading: false });
+    else if (m.type === 'ready') { set({ state: 'ready', downloading: false }); pump(); }
     else if (m.type === 'missing') set({ state: 'missing', downloading: false });
     else if (m.type === 'failed') set({ state: 'failed', downloading: false });
-    else if (m.type === 'done') { waiting.get(m.id)?.ok(new Blob([m.wav], { type: 'audio/wav' })); waiting.delete(m.id); }
-    else if (m.type === 'error') { waiting.get(m.id)?.no(new Error('목소리를 만들지 못했어요.')); waiting.delete(m.id); }
+    else if (m.type === 'unsaved') { unsaved = true; set({}); }
+    else if ((m.type === 'done' || m.type === 'error') && busy?.id === m.id) {
+      const job = busy;
+      busy = null;
+      if (m.type === 'done') job.ok(new Blob([m.wav], { type: 'audio/wav' }));
+      else job.no(new Error('목소리를 만들지 못했어요.'));
+      pump();
+    }
   };
   worker.onerror = () => {
     set({ state: 'failed', downloading: false });
-    for (const w of waiting.values()) w.no(new Error('목소리 worker가 멈췄어요.'));
-    waiting.clear();
+    failAll('목소리 worker가 멈췄어요.');
     worker?.terminate();
     worker = null;
   };
@@ -86,7 +114,8 @@ export function openSavedModel() {
 
 /** ⚙️ 받기: 모델을 받아 이 브라우저에 둔다. 저장 공간을 브라우저가 함부로 비우지 않게 부탁한다 */
 export function downloadModel() {
-  if (view.state === 'ready' || (view.state === 'loading' && view.downloading)) return;
+  if ((view.state === 'ready' && !unsaved) || (view.state === 'loading' && view.downloading)) return;
+  unsaved = false; // 다시 받기 — 이번에는 빠진 파일만 받아 둔다(worker가 이미 꺼낸 모델은 그대로 쓴다)
   navigator.storage?.persist?.().catch(() => undefined);
   load(true);
 }
@@ -95,19 +124,20 @@ export function downloadModel() {
 export async function deleteModel() {
   worker?.terminate();
   worker = null;
-  for (const w of waiting.values()) w.no(new Error('모델을 지웠어요.'));
-  waiting.clear();
+  failAll('모델을 지웠어요.');
   if (typeof caches !== 'undefined') await caches.delete(MODEL_CACHE).catch(() => false);
   set({ state: 'missing', downloading: false, done: 0, total: 0 });
 }
 
 /** 받아 둔 모델이 있는지 (⚙️를 열 때 받기 · 지우기 중 무엇을 보일지). 꺼내지는 않는다 */
 export async function hasSavedModel(): Promise<boolean> {
-  if (view.state === 'ready') return true;
+  if (view.state === 'ready' && !unsaved) return true;
   if (typeof caches === 'undefined') return false;
   try {
     const cache = await caches.open(MODEL_CACHE);
-    saved = (await cache.keys()).some((r) => r.url.endsWith('vector_estimator.onnx'));
+    const urls = (await cache.keys()).map((r) => r.url);
+    // 모델 파일이 하나라도 빠지면 받아 둔 것이 아니다 (🎧가 꺼내다 실패하지 않게)
+    saved = MODEL_FILES.every((f) => urls.some((u) => u.endsWith(`/onnx/${f}`)));
   } catch {
     saved = false;
   }
@@ -132,12 +162,29 @@ export function takeGuide(): boolean {
   return g;
 }
 
-/** 한 문장을 그 목소리(F1~F5 · M1~M5)로. 모델이 아직 준비되지 않았으면 바로 거절 — 기다리게 하지 않는다 */
-export function speakWithModel(text: string, voice: string): Promise<Blob> {
+/**
+ * 한 문장을 그 목소리(F1~F5 · M1~M5)로. 모델이 아직 준비되지 않았으면 바로 거절 — 기다리게 하지 않는다.
+ * tag = 부르는 쪽의 이름표(ttsAudio의 기억 열쇠), first = 줄 맨 앞에(지금 읽을 문장 · 미리듣기).
+ */
+export function speakWithModel(text: string, voice: string, { tag = '', first = false }: { tag?: string; first?: boolean } = {}): Promise<Blob> {
   if (view.state !== 'ready' || !worker) return Promise.reject(new Error('모델이 아직 준비되지 않았어요.'));
-  const id = nextId++;
   return new Promise<Blob>((ok, no) => {
-    waiting.set(id, { ok, no });
-    send({ type: 'speak', id, text, voice });
+    const job = { id: nextId++, text, voice, tag, ok, no };
+    if (first) queue.unshift(job);
+    else queue.push(job);
+    pump();
   });
+}
+
+/** 줄에서 기다리는 그 문장을 맨 앞으로 (이미 만드는 중이거나 없으면 그대로) */
+export function bumpQueued(tag: string) {
+  const i = queue.findIndex((j) => j.tag === tag);
+  if (i > 0) queue.unshift(...queue.splice(i, 1));
+}
+
+/** 아직 만들기 시작하지 않은 문장을 모두 버린다(건너뛰기 · 그만 듣기). 버린 것의 이름표를 돌려준다 — 지금 만드는 하나는 그대로 */
+export function dropQueued(): string[] {
+  const dropped = queue.splice(0);
+  for (const j of dropped) j.no(new Error('건너뛰었어요.'));
+  return dropped.map((j) => j.tag);
 }

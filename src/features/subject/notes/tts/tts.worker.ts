@@ -18,6 +18,18 @@ let base = '';
 let download = false;
 class Missing extends Error {}
 let model: Promise<{ s: Sessions; cfgs: Cfgs; indexer: number[] }> | null = null;
+let loaded = false;
+
+/** 이미 꺼낸 모델로 쓰는 중에 ⚙️ 받기를 다시 눌렀을 때(지난번에 저장하지 못함): 빠진 파일만 받아 이 브라우저에 둔다 */
+async function saveMissing() {
+  const paths = [...MODEL_FILES.map((f) => `onnx/${f}`), ...VOICE_STYLES.map((id) => `voice_styles/${id}.json`)];
+  let done = 0;
+  for (const path of paths) {
+    try { await (await cached(path)).body?.cancel(); } catch { /* 못 받은 것은 unsaved로 이미 알렸다 */ }
+    post({ type: 'progress', done: ++done, total: paths.length });
+  }
+  post({ type: 'ready' });
+}
 const styles = new Map<string, Promise<Style>>();
 
 /**
@@ -32,7 +44,9 @@ async function cached(path: string, always = false): Promise<Response> {
   if (!download && !always) throw new Missing(path);
   const res = await fetch(url);
   if (!res.ok) throw new Error(`모델 파일 ${path} ${res.status}`);
-  if (cache) await cache.put(url, res.clone()).catch(() => undefined); // 저장 공간이 모자라면 이번만 쓴다
+  // 저장 공간이 모자라면 이번만 쓴다 — 조용히 넘기지 않고 알린다(⚙️가 "받았다"고 속이지 않게)
+  if (!cache) post({ type: 'unsaved', path, reason: 'no-cache' });
+  else await cache.put(url, res.clone()).catch((e: unknown) => post({ type: 'unsaved', path, reason: e instanceof Error ? `${e.name}: ${e.message}` : String(e) }));
   return res;
 }
 
@@ -54,7 +68,7 @@ function load() {
     if (download) for (const id of VOICE_STYLES) await step(style(id).catch(() => undefined));
     return { s: { dp, textEnc, vectorEst, vocoder }, cfgs, indexer };
   })();
-  model.then(() => post({ type: 'ready' }), (e: unknown) => { model = null; post({ type: e instanceof Missing ? 'missing' : 'failed' }); });
+  model.then(() => { loaded = true; post({ type: 'ready' }); }, (e: unknown) => { model = null; post({ type: e instanceof Missing ? 'missing' : 'failed' }); });
   return model;
 }
 
@@ -76,12 +90,14 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
   if (m.type === 'load') {
     base = m.base.replace(/\/$/, '');
     download = m.download;
-    load().catch(() => undefined);
+    if (download && loaded) void saveMissing();
+    else load().catch(() => undefined);
     return;
   }
   queue = queue.then(async () => {
     try {
-      const { s, cfgs, indexer } = await load();
+      // 이미 꺼낸 모델은 그대로 — load()를 부르면 문장마다 ready를 또 보낸다
+      const { s, cfgs, indexer } = await (model ?? load());
       const wav = await synthesize(ort, s, cfgs, indexer, await style(m.voice), m.text, STEPS);
       post({ type: 'done', id: m.id, wav: toWav(wav, cfgs.ae.sample_rate) });
     } catch {

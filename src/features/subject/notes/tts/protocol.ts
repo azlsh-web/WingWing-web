@@ -26,5 +26,7 @@ export type FromWorker =
   /** 받아 둔 모델이 없다 (download = false로 불렀을 때) */
   | { type: 'missing' }
   | { type: 'failed' }
+  /** 받은 파일을 이 브라우저에 두지 못했다(저장 공간 등) — 이번에는 쓰지만 다음에 열면 없다. ⚙️는 지우기 대신 받기를 다시 보인다 */
+  | { type: 'unsaved'; path: string; reason: string }
   | { type: 'done'; id: number; wav: ArrayBuffer }
   | { type: 'error'; id: number };
