@@ -29,6 +29,9 @@ import { lecturePrefix, parseLecture } from "../../src/features/subject/make/lec
  *   npm run workflow -- emphasis <과목 폴더> <장> [--yes]   이미 반영한 장의 수업 강조만 강조.md로 바꾸기 — 펫쌤 설명·필기·문제는 그대로
  *   npm run workflow -- game <과목 폴더> <장> [--yes]      🎮 게임 글(Work/<장>/게임.md, tools/workflow/게임점검.py 통과)을 이미 반영한 장에 맞추기 — 같은 자리 게임 블록은 id 유지, 필기·문제·기록은 그대로
  *   npm run workflow -- game-figures <과목 이름> <잘린그림 폴더> [--yes]   🎮 WebP 검사 · 이미 있는 키를 빼고 과목 그림 등록
+ *   npm run workflow -- learning-figures <과목 이름> <WebP 폴더> [--yes]   🖼️ 학습 그림(i17-a01-1, tools/workflow/학습그림넣기.py)을 같은 길로 등록 → 그다음 apply
+ *   apply … --no-follow   따라 받는 과목에는 반영하지 않기
+ *   check · apply는 server/.env가 있으면 과목에 이미 올라간 그림 키를 읽어, 장 폴더 그림/에 파일이 없어도 통과시킨다
  *   npm run workflow -- lectures <과목 폴더> <장> [--yes]   🪄 수업 블록(Work/<장>/수업/<날짜>/수업_<쌤>.md, 쌤마다 · ⭐)을 사이트 🪄 반영과 같게 맞추기 (같은 블록은 id 유지)
  *   npm run workflow -- pull <과목 이름>                  Supabase에 올라간 원본(교재·강의노트·기출·기타 파일, 날짜별 전사본)을 과목/<이름>/BaseData 5칸으로 내려받기 — 이미 있는 파일은 두고
  *   npm run workflow -- no-recording <과목 폴더> <YYYY-MM-DD>  그 날짜 전 수업 중 전사본 없는 날을 달력 "녹음 없음"과 같게 표시
@@ -62,7 +65,30 @@ function subjectPath(subjectDir: string) {
 }
 const MAX_PART = 45 * 1024 * 1024; // 원본 조각 한 개 상한 (src/data/http/snapshot MAX_ORIGINAL과 같다)
 
-function load(subjectDir: string, chapter: string) {
+/**
+ * 이 과목에 이미 올라가 있는 그림 키 — 장 폴더(그림/, git 제외)에 파일이 없어도 검사를 통과시킨다.
+ * 다른 worktree나 사이트에서 올린 그림(c17-01 등)과 learning-figures로 먼저 올린 학습 그림. 읽기만 한다. server/.env가 없으면 빈 목록.
+ */
+async function registeredFigures(subjectDir: string): Promise<string[]> {
+  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SECRET_KEY) return [];
+  const cfg = JSON.parse(readFileSync(join(subjectPath(subjectDir), "Work", "과목.json"), "utf8")) as SubjectCfg;
+  const db = getSupabase();
+  const owner = await admin();
+  const found = await db.from("subjects").select("id").eq("owner_id", owner.id).eq("name", cfg.subject.name).limit(2);
+  if (found.error) throwDatabaseError(found.error);
+  if (found.data?.length !== 1) return [];
+  const keys: string[] = [];
+  // 한 번에 1000줄까지만 오니 끝까지 나눠 읽는다 (tools/shrink-figures.mjs와 같은 이유)
+  for (let from = 0; ; from += 1000) {
+    const page = await db.from("assets").select("key").eq("subject_id", String(found.data[0]!.id)).order("id").range(from, from + 999);
+    if (page.error) throwDatabaseError(page.error);
+    keys.push(...(page.data ?? []).map((a) => String((a as { key: string }).key)));
+    if ((page.data?.length ?? 0) < 1000) break;
+  }
+  return keys;
+}
+
+function load(subjectDir: string, chapter: string, registered: string[] = []) {
   const dir = subjectPath(subjectDir);
   const cfg = JSON.parse(readFileSync(join(dir, "Work", "과목.json"), "utf8")) as SubjectCfg;
   const ch = cfg.chapters[chapter];
@@ -80,7 +106,7 @@ function load(subjectDir: string, chapter: string) {
       figureFiles.set(ch.figures!.prefix + f.replace(/^\d+\./, "").replace(/\.\w+$/, ""), join(figDir, f));
   const outline = ch.notes ? noteOutline(readFileSync(join(dir, ch.notes.file), "utf8"), ch.notes.skip) : undefined;
   const materials = ch.notes?.short ? { ...ch.materials, [ch.notes.short]: { from: 1, through: 1 } } : ch.materials;
-  const wf: WfConfig = { materials, figures: [...figureFiles.keys()], lectureDates: Object.keys(ch.lectures), outline };
+  const wf: WfConfig = { materials, figures: [...new Set([...figureFiles.keys(), ...registered])], lectureDates: Object.keys(ch.lectures), outline };
   const { parsed, report } = readResult(files, wf);
   const bytes = [files.skeleton, files.supplements, files.emphasis, files.quizzes, ...Object.values(pets)].reduce((n, t) => n + Buffer.byteLength(t), 0);
   return { dir, cfg, ch, parsed, report, figureFiles, bytes };
@@ -304,8 +330,8 @@ async function confirmMerge(subjectId: string, snap: SubjectSnapshot, plan: Retu
   return true;
 }
 
-async function apply(subjectDir: string, chapter: string, note: string, yes = false) {
-  const loaded = load(subjectDir, chapter);
+async function apply(subjectDir: string, chapter: string, note: string, yes = false, follow = true) {
+  const loaded = load(subjectDir, chapter, await registeredFigures(subjectDir));
   const { cfg, report } = loaded;
   print(report);
   if (report.errors.length) {
@@ -316,7 +342,7 @@ async function apply(subjectDir: string, chapter: string, note: string, yes = fa
   const user = await admin();
   await applyInto(user, loaded, cfg.subject, chapter, note, yes);
   // 따라 받는 과목(과목.json followFrom = 이 과목)에 이 장이 없으면 같은 결과를 같이 반영한다 (DECISIONS 2026-12-09)
-  for (const f of followers(cfg.subject.name, chapter)) {
+  for (const f of follow ? followers(cfg.subject.name, chapter) : []) {
     console.log(`\n"${f.name}"에는 ${chapter}가 없어서 같이 반영해요`);
     await applyInto(user, loaded, f, chapter, `${cfg.subject.name}에서 따라 반영${note ? ` — ${note}` : ""}`, yes, true);
   }
@@ -618,7 +644,14 @@ async function game(subjectDir: string, chapter: string, yes: boolean) {
   log(cfg.subject.name, { step: "game", chapter, ok: true, jobId: plan.job.id, ...s });
 }
 
-async function gameFigures(subjectName: string, folder: string, yes: boolean) {
+/** WebP 그림 키 — 🎮 게임 그림(game7-…)과 🖼️ 학습 그림(i17-a01-1, tools/workflow/학습그림넣기.py) */
+const FIGURE_KEYS = {
+  game: { label: "게임 그림", pattern: /^game\d+-[a-z0-9]+(?:-[a-z0-9]+)*\.webp$/ },
+  learning: { label: "학습 그림", pattern: /^i\d+-[a-z0-9]+(?:-[a-z0-9]+)*\.webp$/ },
+} as const;
+
+async function gameFigures(subjectName: string, folder: string, yes: boolean, kind: keyof typeof FIGURE_KEYS = "game") {
+  const { label, pattern } = FIGURE_KEYS[kind];
   const name = textField(subjectName, "과목 이름", true, 200);
   const dir = resolve(ROOT, folder);
   const contentType = "image/webp";
@@ -627,16 +660,16 @@ async function gameFigures(subjectName: string, folder: string, yes: boolean) {
   const figures = readdirSync(dir, { withFileTypes: true })
     .filter((entry) => entry.isFile() && /\.webp$/i.test(entry.name))
     .map(({ name: fileName }) => {
-      if (!/^game\d+-[a-z0-9]+(?:-[a-z0-9]+)*\.webp$/.test(fileName)) throw new Error(`게임 그림 키를 확인해 주세요: ${fileName}`);
+      if (!pattern.test(fileName)) throw new Error(`${label} 키를 확인해 주세요: ${fileName}`);
       const file = join(dir, fileName);
       const size = statSync(file).size;
       if (size > rule.maxBytes) throw new Error(`그림 용량이 한도를 넘어요: ${fileName}`);
       if (!sniffMatches(contentType, readFileSync(file).subarray(0, 16))) throw new Error(`WebP 파일이 아니에요: ${fileName}`);
       return { key: textField(basename(fileName, ".webp"), "그림 키", true, 200), file, size };
     });
-  if (!figures.length) throw new Error("폴더에 게임 WebP 그림이 없어요");
+  if (!figures.length) throw new Error(`폴더에 ${label} WebP가 없어요`);
   const bytes = figures.reduce((sum, figure) => sum + figure.size, 0);
-  console.log(`${name} 게임 그림 ${figures.length}장 검사 통과 (${(bytes / 1048576).toFixed(1)}MiB)`);
+  console.log(`${name} ${label} ${figures.length}장 검사 통과 (${(bytes / 1048576).toFixed(1)}MiB)`);
   if (!yes) { console.log("실제로 등록하려면 --yes를 붙여 다시 실행하세요."); return; }
 
   const owner = await admin();
@@ -689,20 +722,23 @@ async function main() {
   if (cmd === "no-recording" && subjectDir && chapter) return noRecording(subjectDir, chapter);
   const yes = rest.includes("--yes");
   const words = rest.filter((w) => w !== "--yes");
-  const note = words[0] === "--note" ? words.slice(1).join(" ") : "";
-  if (cmd === "game-figures") {
-    if (!subjectDir || !chapter || words.length) throw new Error("사용법: npm run workflow -- game-figures <과목 이름> <잘린그림 폴더> [--yes]");
-    return gameFigures(subjectDir, chapter, yes);
+  if (cmd === "game-figures" || cmd === "learning-figures") {
+    if (!subjectDir || !chapter || words.length) throw new Error(`사용법: npm run workflow -- ${cmd} <과목 이름> <WebP 폴더> [--yes]`);
+    return gameFigures(subjectDir, chapter, yes, cmd === "game-figures" ? "game" : "learning");
   }
+  // --no-follow: 따라 받는 과목(followFrom)에는 반영하지 않는다 — 학습 그림은 생명과학 NEW에만 (2026-12-12, 저장소 1GB)
+  const follow = !words.includes("--no-follow");
+  const noteWords = words.filter((w) => w !== "--no-follow");
+  const note = noteWords[0] === "--note" ? noteWords.slice(1).join(" ") : "";
   if (!cmd || !subjectDir || !chapter || !["check", "apply", "register", "pets", "emphasis", "lectures", "game"].includes(cmd))
-    throw new Error("사용법: npm run workflow -- check|apply|register|pets|emphasis|lectures|game <과목 폴더> <장> [--note \"고친 점\"] [--yes] · game-figures <과목 이름> <잘린그림 폴더> [--yes] · pull <과목 이름>");
+    throw new Error("사용법: npm run workflow -- check|apply|register|pets|emphasis|lectures|game <과목 폴더> <장> [--note \"고친 점\"] [--yes] [--no-follow] · game-figures|learning-figures <과목 이름> <WebP 폴더> [--yes] · pull <과목 이름>");
   if (cmd === "pets" || cmd === "emphasis") return replaceNotes(subjectDir, chapter, yes, cmd);
   if (cmd === "lectures") return lectures(subjectDir, chapter, yes);
   if (cmd === "game") return game(subjectDir, chapter, yes);
-  if (cmd === "apply") return apply(subjectDir, chapter, note, yes);
+  if (cmd === "apply") return apply(subjectDir, chapter, note, yes, follow);
   if (cmd === "register") return register(subjectDir, chapter);
   const t0 = Date.now();
-  const { cfg, report, bytes } = load(subjectDir, chapter);
+  const { cfg, report, bytes } = load(subjectDir, chapter, await registeredFigures(subjectDir));
   print(report);
   log(cfg.subject.name, { step: "check", chapter, ok: !report.errors.length, ms: Date.now() - t0, bytes, errors: report.errors.length, warnings: report.warnings.length, stats: report.stats, note });
   if (report.errors.length) process.exitCode = 1;
