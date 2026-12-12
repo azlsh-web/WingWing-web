@@ -1,13 +1,13 @@
-"""🖼️ 학습 그림 zip: 장마다 뼈대.md의 개념(▸)과 키워드를 Gemini 그림 생성에 맡길 zip으로 묶는다.
+"""🖼️ 학습 그림 zip: 시험 범위 모든 장의 개념을 Gemini에게 zip 하나로 보내고, 그림을 zip 하나로 받는다.
 
-키워드 = 굵은 글씨(표 제목 빼고) + '한글(영어)'로 적힌 용어. 개념 하나가 칸 하나(키워드가 많으면 4개씩 나눠 여러 칸),
-3×3 시트 한 장에 9칸. 창(Gemini 채팅) 하나에 시트 SHEETS_PER_WINDOW장까지 — 넘으면 창을 나눈다.
-'(수업에서 뺌)'이 붙은 제목·소주제 아래 개념은 시험 범위가 아니라서 뺀다.
+어떤 말에 그림이 필요한지는 Gemini가 개념 글을 읽고 고른다. 굵은 글씨를 기계로 뽑으면 제목·문장이 섞이고,
+사용자가 원하는 것은 '읽어서는 모습이 안 떠오르는 말'(두삭동물이 모래 속에 묻혀 사는 모습 · 턱 없는 무악류의 입 등)이기 때문이다.
+교재 그림(fig:c…)이 이미 보여 주는 것은 빼라고 사용자가 정해서, 교재 그림 파일을 함께 넣어 Gemini가 직접 보고 판단하게 한다.
 
-  python -I tools/workflow/학습그림.py "과목/생명과학 NEW/Work" <출력 폴더> [장 …]
+  python -I tools/workflow/학습그림.py <Work 폴더(뼈대.md · 그림/ 있는 곳)> <출력 폴더> [장 …]
 
-출력: <창>/<창>.zip(지시서.md · 시트목록.md) · 붙여넣을말.md · 목록.json(시트 칸 → 그림 키 i<장>-<개념>-<n>)
-받은 시트는 칸을 잘라 목록.json의 키대로 넣는다(게임그림자르기.mjs와 같은 방식).
+출력: <출력 폴더>/학습그림.zip(README.md · 그림점검.py · 개념키.json · <장>/뼈대.md · <장>/교재그림/c*.jpg) · 붙여넣을말.txt
+받은 결과.zip: 목록.md + 그림/<장>/i<장>-<개념키>-<n>.png
 """
 import json
 import re
@@ -15,54 +15,15 @@ import sys
 import zipfile
 from pathlib import Path
 
-COLS = ROWS = 3
-PER_SHEET = COLS * ROWS
-LABELS_PER_CELL = 4
-SHEETS_PER_WINDOW = 6
-
-BOLD = re.compile(r"\*\*(.+?)\*\*")
-ENG = re.compile(r"\(([A-Za-z][A-Za-z0-9 ,.'’/-]*)\)")
-FIG = re.compile(r"!\[[^\]]*\]\([^)]*\)")
 CUT = "(수업에서 뺌)"
+FIG_C = re.compile(r"!\[([^\]]*)\]\(fig:(c[^)\s]+)\)")
+HERE = Path(__file__).resolve().parent
 
 
-def label_of(term: str) -> str:
-    """'구심성 뉴런(afferent neuron, 감각뉴런)' → '구심성 뉴런'"""
-    return re.split(r"\s*[(（]", term)[0].replace("*", "").strip(" :·")
-
-
-def eng_terms(line: str):
-    """'…와 대륙이동(continental drift)' → 대륙이동 (괄호 바로 앞 낱말 하나)"""
-    found = []
-    for m in ENG.finditer(line):
-        words = line[: m.start()].rstrip().split()
-        if not words:
-            continue
-        term = words[-1].strip("*,·:;\"'“”‘’[]")
-        # '현대적 종합론' · '다발성 경화증'처럼 -적 · -성으로 꾸미는 낱말은 붙인다
-        if len(words) >= 2 and re.fullmatch(r"[가-힣]+(적|성)", words[-2].strip("*")):
-            term = f"{words[-2].strip('*')} {term}"
-        if re.fullmatch(r"[가-힣][가-힣 ·-]*", term) and len(term) >= 2:
-            found.append(term)
-    return found
-
-
-def is_term(t: str) -> bool:
-    """굵은 글씨 중 용어가 아닌 강조 문구('pH가 약 7.2로 낮아지면서' · '98.5%' · '코·입 → 인두')를 거른다."""
-    if not t or any(s in t for s in "$%→=~") or " nm" in t or re.search(r"\d", t) and not re.search(r"[A-Za-z가-힣]{2}", t):
-        return False
-    if len(t.split()) >= 4 or len(t) > 16:
-        return False
-    if re.search(r"(면서|하며|이며|으며|지며|느리며|고|혀|져|어|아|면|로|게|다|요|니|인가)$", t) and not re.search(r"(효소|소고|도고)$", t):
-        return False
-    return t not in {"대부분", "주요 기능"}
-
-
-def read_chapter(path: Path):
-    """개념 목록: (키, 제목, 키워드[], 본문 줄[]). 수업에서 뺀 곳은 건너뛴다."""
+def read_concepts(path: Path):
+    """시험 범위 개념 [(키, 제목, [교재 그림 키])]. 수업에서 뺀 제목·소주제 아래와 [시험 제외] 개념은 뺀다."""
     items, cur = [], None
-    cut_level = None  # 뺀 제목의 # 개수
-    cut_quote = False  # 뺀 소주제(>) 아래
+    cut_level, cut_quote = None, False
     for raw in path.read_text(encoding="utf-8").splitlines():
         line = raw.rstrip()
         h = re.match(r"^(#{1,6})\s", line)
@@ -81,85 +42,74 @@ def read_chapter(path: Path):
         if m:
             cur = None
             if cut_level is None and not cut_quote:
-                cur = {"키": m.group(1), "제목": None, "줄": []}
+                cur = {"키": m.group(1), "제목": None, "교재그림": [], "글": []}
                 items.append(cur)
             continue
-        if cur is None or not line.strip() or FIG.fullmatch(line.strip()):
+        if cur is None or not line.strip():
             continue
+        cur["교재그림"] += [k for _, k in FIG_C.findall(line)]
         if cur["제목"] is None:
-            b = BOLD.search(line)
-            cur["제목"] = label_of(b.group(1)) if b else line.strip()
-        cur["줄"].append(FIG.sub("", line).strip())
-
-    seen = set()
-    out = []
-    for it in items:
-        text = "\n".join(it["줄"])
-        if "[시험 제외" in text:
-            continue
-        bold = [b for b in BOLD.findall("\n".join(it["줄"][1:])) if not b.startswith("표 ")]
-        terms = [label_of(b) for b in bold]
-        for l in it["줄"]:
-            terms += eng_terms(BOLD.sub(lambda x: x.group(1), l))
-        labels = []
-        for t in terms:
-            # '유전자형 빈도' 다음의 '빈도', 제목 '유전자 확산' 안의 '확산'처럼 이미 있는 말의 일부는 뺀다
-            if not is_term(t) or t == it["제목"] or any(t in s for s in seen | set(labels)):
-                continue
-            if t in it["제목"] and len(t) <= 2:
-                continue
-            labels.append(t)
-        seen.update(labels)
-        out.append((it["키"], it["제목"], labels, it["줄"]))
-    return out
+            b = re.search(r"\*\*(.+?)\*\*", line)
+            cur["제목"] = (b.group(1) if b else line).strip()
+        cur["글"].append(line)
+    return [it for it in items if "[시험 제외" not in "\n".join(it["글"])]
 
 
-def cells_of(chapter: int, items):
-    cells = []
-    for key, title, labels, lines in items:
-        groups = [labels[i:i + LABELS_PER_CELL] for i in range(0, len(labels), LABELS_PER_CELL)] or [[]]
-        for n, g in enumerate(groups, 1):
-            cells.append({"키": f"i{chapter}-{key}-{n}", "개념": key, "제목": title, "이름표": g,
-                          "나눔": f"{n}/{len(groups)}" if len(groups) > 1 else "", "글": lines})
-    return cells
+README = """# 이 zip을 받은 AI(Gemini)에게 — 생명과학 학습 그림, 이 파일이 지시의 전부입니다
 
+사람은 이 zip을 올리고 한 줄만 붙여 넣습니다. **묻거나 계획만 보여 주지 말고 바로 시작해서 끝까지** 만든 뒤 `결과.zip` 하나를 주세요.
+한 답에 다 못 하면 멈춘 곳을 `결과/목록.md`에 남기고, 사람이 "계속"이라고 하면 그 다음 개념부터 이어 갑니다.
 
-GUIDE = """# 학습 그림 지시서 — {window}
+## 무슨 일인가
+대학 생명과학 수업의 학습 사이트에는 개념마다 짧은 글이 있습니다(`<장>/뼈대.md`의 `▸ a01` 같은 줄 아래가 개념 하나).
+글만 읽어서는 **모습이 떠오르지 않는 말**이 많습니다. 그런 말마다 생생한 그림을 하나씩 붙여 학생이 한눈에 이해하게 하려는 것입니다.
 
-너는 대학 생명과학 교재의 그림 작가다. 이 zip의 `시트목록.md`에 있는 시트 {n}장을 **시트01부터 차례로 모두** 그린다.
-되묻지 말고 바로 시작한다. 한 답에 한 장씩이면 내가 "계속"이라고 할 때 다음 시트를 그린다. 모두 그리면 "끝"이라고 말한다.
+## 이 zip: {chapters} — 개념 {concepts}개
+| 장 | 개념 | 교재 그림 |
+|---|---|---|
+{table}
 
-## 시트 한 장
-- 정사각형 한 장을 가로 {cols}칸 × 세로 {rows}칸, 모두 9칸으로 똑같이 나눈다. 칸 순서는 맨 윗줄 왼쪽 → 오른쪽, 그다음 줄.
-  칸이 9개보다 적은 시트는 남는 칸을 흰 여백으로 둔다.
-- 맨 위 가운데에 작은 검은 글씨로 시트 이름 한 줄만 쓴다(예: `{window} 시트01`). 다른 곳엔 번호를 쓰지 않는다.
-- 칸 사이에 선·테두리를 긋지 않고, 칸마다 둘레에 흰 여백을 넉넉히 둔다(나중에 칸을 잘라 따로 쓴다).
-- 가장 높은 해상도로 그린다.
+## 1. 키워드 고르기 — 개념 하나도 빠뜨리지 않고
+`개념키.json`의 **모든 개념**을 차례로 읽고, 그 개념 글에서 다음에 해당하는 말을 **전부** 고릅니다. 개수 제한은 없습니다.
+- 처음 배우는 대학생이 **읽어서는 무엇인지 모를 말**: 생물 이름(종·무리), 기관·구조 이름, 낯선 현상.
+- **그림으로 보면 훨씬 빨리 이해되는 것**: 생김새, 사는 곳·사는 모습, 움직이는 방법, 과정의 순서, 둘의 차이.
+- 예: 두삭동물 → 모래 속에 몸을 파묻고 사는 모습 · 무악류 → 턱이 없는 입과 몸의 생김새 · 불가사리 → 잘린 팔에서 몸이 다시 자라나는 재생 모습 · 음압호흡 → 가슴이 부풀며 공기가 빨려 들어오는 모습.
+- 사람 이름·연도·정의만 있는 말처럼 그림이 도움 되지 않는 말은 고르지 않습니다.
+- **교재 그림이 이미 보여 주는 것은 뺍니다.** 개념 글의 `![…](fig:c7-01)` 줄이 교재 그림이고, 파일은 `<장>/교재그림/c7-01.jpg`입니다. **그림을 직접 열어 보고** 그 키워드가 그 그림에서 분명히 보이면 뺍니다. 교재 그림에 없는 다른 키워드는 그대로 고릅니다.
+- `fig:g…` · `fig:d…` 줄은 다른 도식이라 무시합니다.
+- 고를 말이 정말 하나도 없는 개념만 `없음:`으로 적고 이유를 씁니다. 이런 개념은 드물어야 합니다.
 
-## 칸 하나 = 개념 하나
-- 칸마다 그 개념을 처음 배우는 대학생이 **그림만 보고 핵심을 알아보게** 그린다: 구조는 단면·확대, 과정은 화살표 흐름, 비교는 나란히, 사람·사건은 장면으로.
-- **이름표**: 칸에 적힌 키워드를 **글자 그대로** 짧은 한글 이름표로 모두 넣고 가는 선으로 가리킨다. 이름표가 없는 칸은 제목의 대상을 그린다.
-  필요하면 개념 글에 나온 구조 이름 1~2개를 더 넣어도 된다. 문장·설명 글·영어·숫자 표는 넣지 않는다.
-- 사실은 **개념 글에 있는 것만** 그린다. 글에 없는 숫자·이름·구조를 지어내지 않는다.
-- 모든 칸을 같은 그림체로: 생생한 색의 교재 일러스트(사진 같은 질감 + 깔끔한 외곽선), 흰 바탕.
-- 귀여운 캐릭터·말풍선·장식 글자 없이, 공부용으로 정확하게.
+## 2. 그림 만들기 — 키워드 하나에 그림 하나
+- **반드시 그림 생성 기능(Imagen · Nano Banana)으로** 만듭니다. 코드(matplotlib · PIL · SVG · HTML · 도형 그리기)로 그리거나, 다른 그림을 복사하거나, 글자만 넣은 그림은 안 됩니다.
+  이 환경에서 그림을 만들 수 없으면 대신할 방법을 찾지 말고 바로 멈춰서 "그림 생성 불가"라고만 말합니다.
+- 생생하게: 실제 생물·기관을 사진처럼 사실적인 교재 일러스트로. 생물은 실제 사는 곳에서 실제 모습으로, 과정은 단계가 화살표로 이어지게, 비교는 나란히.
+- 대비가 핵심인 두세 말(예: 음압호흡 · 양압호흡)은 한 그림에 나란히 그려도 됩니다. 이때 목록에 키워드를 ` · `로 함께 적습니다.
+- 이름표: 가리키는 부분에 **짧은 한글**(2~6자) 이름표만, 가는 선으로. 문장·설명 글·영어 문단·숫자 표는 넣지 않습니다. 한글 철자를 개념 글과 똑같이 씁니다.
+- 사실은 개념 글과 일반 대학 교재 지식 안에서만. 글에 없는 숫자를 지어내지 않습니다.
+- 가로 4:3, 긴 변 1024px 이상, PNG. 귀여운 캐릭터·말풍선·장식 글자·워터마크 없이 공부용으로 정확하게.
 
-## 되돌려 줄 것
-- 그림 파일로 저장해 zip으로 묶을 수 있으면 `시트01.png …` 이름으로 묶어 준다. 안 되면 채팅에 시트를 차례로 보여 주면 된다.
+## 3. 저장 — 만들 때마다 바로
+- 그림: `결과/그림/<장>/i<장 번호>-<개념 키>-<n>.png` (예: `결과/그림/9장/i9-c04-1.png`, 그 개념의 두 번째 그림은 `-2`).
+- 목록: `결과/목록.md`에 개념마다 아래 모양으로 이어 씁니다. 개념 순서는 `개념키.json` 순서 그대로.
+
+```
+## 9장
+### c04 두삭동물
+- i9-c04-1 | 두삭동물 | 왜: 이름만으로는 어떻게 사는 동물인지 떠오르지 않는다 | 그림: 얕은 바다 모래 속에 몸을 묻고 머리 쪽만 내민 창고기
+- i9-c04-2 | 척삭 · 신경삭 | 왜: … | 그림: …
+### c05 무악류
+- 없음: (고를 말이 하나도 없을 때만, 이유를 10자 이상)
+```
+- `그림:` 뒤는 사이트에서 그림 아래 보일 한 줄 설명입니다(10자 이상).
+
+## 4. 순서
+1. 이 README → `개념키.json` → 장 순서대로 `<장>/뼈대.md`를 읽습니다.
+2. **장 하나를 끝까지 끝낸 뒤 다음 장**으로 갑니다. 마지막 장도 첫 장과 같은 기준으로 — 뒤로 갈수록 줄이지 않습니다.
+3. 다 만들면 `python 그림점검.py 결과`를 돌려 **오류 0**을 만듭니다.
+4. `결과` 폴더 안의 `목록.md`와 `그림/`을 `결과.zip` 하나로 묶어 다운로드 링크를 주고, 점검의 마지막 두 줄만 붙입니다. 받은 자료(뼈대·교재그림·README)는 넣지 않습니다.
 """
 
-
-def sheet_md(window: str, sheets):
-    md = [f"# {window} 시트 목록", "", f"시트 {len(sheets)}장 · 칸 {sum(len(s) for s in sheets)}개", ""]
-    for n, cells in enumerate(sheets, 1):
-        md += [f"## 시트{n:02d}", ""]
-        for i, c in enumerate(cells, 1):
-            labels = " · ".join(c["이름표"]) if c["이름표"] else "(없음 — 제목의 대상을 그린다)"
-            part = f" ({c['나눔']}칸째: 이 칸은 아래 이름표만)" if c["나눔"] else ""
-            md += [f"### 칸 {i} — {c['제목']}{part}", f"- 이름표: {labels}", "- 개념 글:"]
-            md += [f"  {l}" for l in c["글"]]
-            md.append("")
-    return "\n".join(md)
+PASTE = "zip 안의 README.md를 읽고 그대로 끝까지 해 줘. 묻지 말고 바로 시작해서, 그림은 그림 생성으로 만들고, 마지막에 결과.zip 다운로드 링크를 줘."
 
 
 def main():
@@ -170,41 +120,35 @@ def main():
         int(p.name[:-1]) for p in work.iterdir() if re.fullmatch(r"\d+장", p.name) and (p / "뼈대.md").exists()
     )
     out.mkdir(parents=True, exist_ok=True)
-    listing, paste, summary = {"창": []}, ["# 🖼️ 학습 그림 — 창마다 붙여 넣을 말", ""], []
-    for ch in chapters:
-        items = read_chapter(work / f"{ch}장" / "뼈대.md")
-        cells = cells_of(ch, items)
-        sheets = [cells[i:i + PER_SHEET] for i in range(0, len(cells), PER_SHEET)]
-        parts = [sheets[i:i + SHEETS_PER_WINDOW] for i in range(0, len(sheets), SHEETS_PER_WINDOW)]
-        # 창을 고르게: 7장 시트 8장이면 6+2가 아니라 4+4
-        if len(parts) > 1:
-            k = len(parts)
-            size = -(-len(sheets) // k)
-            parts = [sheets[i:i + size] for i in range(0, len(sheets), size)]
-        nkw = sum(len(l) for _, _, l, _ in items) + len(items)
-        summary.append(f"{ch}장: 개념 {len(items)} · 키워드 {nkw} · 칸 {len(cells)} · 시트 {len(sheets)} · 창 {len(parts)}")
-        for w, group in enumerate(parts, 1):
-            window = f"{ch}장-{w}" if len(parts) > 1 else f"{ch}장"
-            d = out / window
-            d.mkdir(exist_ok=True)
-            guide = GUIDE.format(window=window, n=len(group), cols=COLS, rows=ROWS)
-            with zipfile.ZipFile(d / f"{window}.zip", "w", zipfile.ZIP_DEFLATED) as z:
-                z.writestr("지시서.md", guide)
-                z.writestr("시트목록.md", sheet_md(window, group))
-            listing["창"].append({"창": window, "시트": [
-                {"파일": f"시트{n:02d}", "가로": COLS, "세로": ROWS, "키": [c["키"] for c in s],
-                 "이름표": [c["이름표"] or [c["제목"]] for c in s]}
-                for n, s in enumerate(group, 1)]})
-            paste += [f"## {window} (시트 {len(group)}장)", "", "```",
-                      f"첨부한 {window}.zip의 지시서.md대로 시트목록.md의 시트01부터 시트{len(group):02d}까지 그림을 차례로 그려 줘. 되묻지 말고 시트01부터 바로 그려.",
-                      "```", ""]
-    paste += ["받은 시트는 창마다 받은그림/<창 이름>/ 폴더에 시트01.png …로 저장하거나, 받은 순서 그대로 zip으로 묶어 주면 된다.", ""]
-    (out / "붙여넣을말.md").write_text("\n".join(paste), encoding="utf-8")
-    (out / "목록.json").write_text(json.dumps(listing, ensure_ascii=False, indent=1), encoding="utf-8")
-    print("\n".join(summary))
-    print(f"창 {len(listing['창'])} · 시트 {sum(len(w['시트']) for w in listing['창'])} → {out}")
+    keys, rows, total, missing = {}, [], 0, []
+    zpath = out / "학습그림.zip"
+    with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:
+        for ch in chapters:
+            d = work / f"{ch}장"
+            concepts = read_concepts(d / "뼈대.md")
+            keys[f"{ch}장"] = [{"키": c["키"], "제목": c["제목"], "교재그림": c["교재그림"]} for c in concepts]
+            z.write(d / "뼈대.md", f"{ch}장/뼈대.md")
+            figs = sorted({k for c in concepts for k in c["교재그림"]})
+            for k in figs:
+                f = next((p for p in (d / "그림").glob(f"{k}.*")), None) if (d / "그림").is_dir() else None
+                if f is None:
+                    missing.append(f"{ch}장 {k}")
+                    continue
+                z.write(f, f"{ch}장/교재그림/{f.name}")
+            total += len(concepts)
+            rows.append(f"| {ch}장 | {len(concepts)} | {len(figs)} |")
+        z.writestr("개념키.json", json.dumps(keys, ensure_ascii=False, indent=1))
+        z.write(HERE / "그림점검.py", "그림점검.py")
+        names = " · ".join(f"{c}장" for c in chapters)
+        z.writestr("README.md", README.format(chapters=names, concepts=total, table="\n".join(rows)))
+    (out / "붙여넣을말.txt").write_text(PASTE + "\n", encoding="utf-8")
+    print("\n".join(rows))
+    print(f"개념 {total} · zip {zpath.stat().st_size / 1e6:.1f}MB → {zpath}")
+    if missing:
+        sys.exit(f"교재 그림 파일 없음 {len(missing)}: {', '.join(missing[:10])}")
 
 
 if __name__ == "__main__":
     sys.dont_write_bytecode = True
+    sys.stdout.reconfigure(encoding="utf-8")
     main()
