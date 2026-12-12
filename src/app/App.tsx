@@ -9,6 +9,8 @@
  * - 나머지 → 로그인했으면 아주대 계정(또는 관리자)일 때 홈 · 과목, 아니면 다시 로그인 안내.
  *   로그인 안 했으면 로그인 화면으로 보내지 않고 샘플 과목이 든 홈(GuestRoutes) — 실제 과목으로 가려 할 때만 로그인을 받는다 (2026-12-11)
  * mock 모드(VITE_DATA_SOURCE=mock, 보드 ?db=memory)는 로그인 없이 바로 과목 화면.
+ * 어느 화면이든 왼쪽 줄(1열, 폰은 아래 막대)이 있다 (사용자 2026-12-12): 과목 화면은 자기 줄, 홈 · 🪄 · 요금제 · 결제 결과 · 관리자는 AppFrame(🏠 · ⚙).
+ *   로그인 · 계정 안내는 갈 곳이 없어 줄 없이.
  */
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import AdminRoute from '../components/AdminRoute';
@@ -48,6 +50,7 @@ import { isThemeId, Loading, preloadMarkdown, setTheme, useToast } from '../ui';
 const Lazy = ({ children }: { children: ReactNode }) => <Suspense fallback={<Loading what="화면" />}>{children}</Suspense>;
 import type { Id } from '../types/schema';
 import type { SubjectTarget, ViewPrefs } from './contracts';
+import { AppFrame } from './AppFrame';
 import { entryFor } from './entry';
 
 type Route = { screen: 'home' } | { screen: 'subject'; target: SubjectTarget; visit: number };
@@ -73,23 +76,30 @@ function SubjectTitle({ subjectId, prefix = '', fallback }: { subjectId: Id; pre
   return <PageTitle name={name ? `${prefix}${name}` : fallback} />;
 }
 
+/** 과목 밖 화면 틀에 넘길 것 — 설정 저장 · ⚙ 안 계정 칸. 로그인 없는 개발용은 비어 있다 */
+type FrameProps = { prefs?: ViewPrefs; onPrefs?: (patch: ViewPrefs) => void; account?: ReactNode };
+/** 홈이 아닌 과목 밖 화면(🪄 · 요금제 · 결제 결과 · 관리자): 왼쪽 줄 🏠 = 홈으로 */
+const Framed = ({ frame, children }: { frame?: FrameProps; children: ReactNode }) => (
+  <AppFrame onHome={() => navigate('/')} {...frame}>{children}</AppFrame>
+);
+
 /** #/make?subject=… — 돌아가기는 뒤로(없으면 홈), 공부 화면 보기는 그 과목 */
-function MakeRoute() {
+function MakeRoute({ frame }: { frame?: FrameProps }) {
   const { params } = useHashRoute();
   const subjectId = params.get('subject');
-  if (!subjectId) return <><PageTitle name="🪄 만들기" /><p className="muted">과목을 골라 주세요.</p></>;
+  if (!subjectId) return <Framed frame={frame}><PageTitle name="🪄 만들기" /><p className="muted">과목을 골라 주세요.</p></Framed>;
   // 제목은 Suspense 밖에 둔다 — 안에 두면 화면 코드를 받는 동안 제목도 같이 멈춘다
-  return <><SubjectTitle subjectId={subjectId} prefix="🪄 " fallback="🪄 만들기" /><Lazy><MakePage subjectId={subjectId} onBack={() => (history.length > 1 ? history.back() : navigate('/'))} onOpenSubject={(nodeId) => navigate(`/?subject=${encodeURIComponent(subjectId)}${nodeId ? `&node=${encodeURIComponent(nodeId)}` : ''}`)} /></Lazy></>;
+  return <Framed frame={frame}><SubjectTitle subjectId={subjectId} prefix="🪄 " fallback="🪄 만들기" /><Lazy><MakePage subjectId={subjectId} onBack={() => (history.length > 1 ? history.back() : navigate('/'))} onOpenSubject={(nodeId) => navigate(`/?subject=${encodeURIComponent(subjectId)}${nodeId ? `&node=${encodeURIComponent(nodeId)}` : ''}`)} /></Lazy></Framed>;
 }
 
 /** #/plans — 돌아가기는 뒤로(없으면 홈) */
-function PlansRoute() {
-  return <><PageTitle name="요금제" /><Lazy><PlansPage onBack={() => (history.length > 1 ? history.back() : navigate('/'))} /></Lazy></>;
+function PlansRoute({ frame }: { frame?: FrameProps }) {
+  return <Framed frame={frame}><PageTitle name="요금제" /><Lazy><PlansPage onBack={() => (history.length > 1 ? history.back() : navigate('/'))} /></Lazy></Framed>;
 }
 /** 결제창에서 돌아온 주소인가. 값(결제 키 등)은 main.tsx가 이미 꺼내 두고 주소에서 지웠다 (features/plans/payReturn) */
 const payReturnKind = (): 'success' | 'fail' | null => (window.location.pathname === '/pay/success' ? 'success' : window.location.pathname === '/pay/fail' ? 'fail' : null);
-function PayRoute({ kind }: { kind: 'success' | 'fail' }) {
-  return <><PageTitle name={kind === 'success' ? '결제 확인' : '결제가 끝나지 않았어요'} /><Lazy>{kind === 'success' ? <PaySuccessPage /> : <PayFailPage />}</Lazy></>;
+function PayRoute({ kind, frame }: { kind: 'success' | 'fail'; frame?: FrameProps }) {
+  return <Framed frame={frame}><PageTitle name={kind === 'success' ? '결제 확인' : '결제가 끝나지 않았어요'} /><Lazy>{kind === 'success' ? <PaySuccessPage /> : <PayFailPage />}</Lazy></Framed>;
 }
 
 export default function App() {
@@ -178,6 +188,8 @@ function AuthRoutes() {
     viewAs,
     onLeaveViewAs: () => { saveViewAs(null); setViewAs(null); navigate('/admin'); },
   } : undefined;
+  // 과목 밖 화면 왼쪽 줄 ⚙ = 과목 화면 ⚙와 같은 설정 · 같은 계정 칸
+  const frame: FrameProps = { prefs, onPrefs: savePrefs, account: <AccountItems admin={admin} /> };
   // 화면마다 <PageTitle>로 탭 제목을 바꾼다 (홈 · 과목은 Screens 안에서)
   const denied = <><PageTitle name="아주대 계정 안내" /><AccessRequestPage /></>;
   if (path === '/login' || path === '/register') return <><PageTitle name="로그인" /><LoginPage /></>; // #/register = 옛 가입 주소 — 가입도 구글 로그인으로
@@ -186,7 +198,7 @@ function AuthRoutes() {
     return (
       <AdminRoute>
         <PageTitle name={part ? `${part} · 관리자 화면` : '관리자 화면'} />
-        <Lazy><AdminPage onViewAs={(who) => pickViewAs(who)} /></Lazy>
+        <Framed frame={frame}><Lazy><AdminPage onViewAs={(who) => pickViewAs(who)} /></Lazy></Framed>
       </AdminRoute>
     );
   }
@@ -194,12 +206,12 @@ function AuthRoutes() {
   // 옛 #/make-request 주소는 안내 화면이 홈으로 돌려보낸다
   // 결제창에서 돌아온 화면 · 요금제: 로그인한 아주대 계정만 (승인 요청에 로그인 증표가 실린다)
   const pay = payReturnKind();
-  if (pay) return <ProtectedRoute>{user?.canView ? <PayRoute kind={pay} /> : denied}</ProtectedRoute>;
+  if (pay) return <ProtectedRoute>{user?.canView ? <PayRoute kind={pay} frame={frame} /> : denied}</ProtectedRoute>;
   // 로그인 안 한 사람: 로그인 화면으로 보내지 않고 샘플 홈. 로그인 확인이 실패한 사람은 로그인 화면에서 이유를 본다(ProtectedRoute).
   // 요금제 · 🪄 주소도 여기서 받는다 — 보던 화면 위에 로그인 팝업만 띄운다
   if (entryFor({ loading, signedIn: Boolean(user), authError }) === 'guest') return <GuestRoutes path={path} />;
-  if (path === '/plans') return <ProtectedRoute>{user?.canView ? <PlansRoute /> : denied}</ProtectedRoute>;
-  if (path === '/make') return <ProtectedRoute>{user?.canMake ? <MakeRoute /> : denied}</ProtectedRoute>;
+  if (path === '/plans') return <ProtectedRoute>{user?.canView ? <PlansRoute frame={frame} /> : denied}</ProtectedRoute>;
+  if (path === '/make') return <ProtectedRoute>{user?.canMake ? <MakeRoute frame={frame} /> : denied}</ProtectedRoute>;
   if (path === '/make-request') return <ProtectedRoute>{denied}</ProtectedRoute>;
   return (
     <ProtectedRoute>
@@ -255,6 +267,10 @@ function Screens({ canEdit, userId, prefs, onPrefs, account = false, admin, gues
   // 🏠 버튼도 뒤로가기와 같게 — 기록이 쌓이지 않게
   const goHome = () => (subjectState(history.state) ? history.back() : setRoute({ screen: 'home' }));
   const onMagic = canEdit ? openMagic : () => {};
+  // ⚙ 안 계정 칸 — 홈 왼쪽 줄 ⚙와 과목 안 ⚙가 같은 것
+  const accountItems = guest ? <GuestAccount onLogin={guest.ask} /> : account ? <AccountItems admin={admin} /> : undefined;
+  // 홈 ⚙ ❔ 사용법 다시 보기 → 홈 사용법 안내
+  const [tourAgain, setTourAgain] = useState(0);
   // 홈이 뜨고 한가해지면 과목 화면 코드를 미리 받는다 — 누른 뒤에 받기 시작하면 폰에서 1초 넘게 빈 화면이다
   useEffect(() => {
     const warm = () => { void loadSubject().catch(() => {}); };
@@ -268,7 +284,7 @@ function Screens({ canEdit, userId, prefs, onPrefs, account = false, admin, gues
 
   if (route.screen === 'home') {
     return (
-      <>
+      <AppFrame atHome onHome={goHome} prefs={prefs} onPrefs={onPrefs} account={accountItems} onHelp={() => setTourAgain((n) => n + 1)}>
         <PageTitle />
         <HomeScreen
           onOpen={open}
@@ -277,8 +293,9 @@ function Screens({ canEdit, userId, prefs, onPrefs, account = false, admin, gues
           onMagic={onMagic}
           onAskLogin={guest?.ask}
           notice={guest ? <GuestNotice onLogin={guest.ask} /> : undefined}
+          tourAgain={tourAgain}
         />
-      </>
+      </AppFrame>
     );
   }
   return (
@@ -297,7 +314,7 @@ function Screens({ canEdit, userId, prefs, onPrefs, account = false, admin, gues
       renderManage={canEdit ? (subjectId, onClose) => <SubjectManage subjectId={subjectId} userId={userId} onClose={onClose} onMagic={openMagic} /> : undefined}
       prefs={prefs}
       onPrefs={onPrefs}
-      account={guest ? <GuestAccount onLogin={guest.ask} /> : account ? <AccountItems admin={admin} /> : undefined}
+      account={accountItems}
     />
     </Suspense>
     </>

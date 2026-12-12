@@ -35,8 +35,31 @@ export function PageTitle({ name }: { name?: string | null }) {
   return null;
 }
 
-/** <Navigate replace> 대신 */
+// ── 나가기 전 확인: 일하는 중인 화면(🪄 파일 올리기 · zip 만들기)이 단다.
+//    왼쪽 줄 🏠 · ⚙ 안 요금제 · 관리자 화면처럼 어느 화면에서든 다른 주소로 가는 길은 모두 navigate를 지나니, 여기서 한 번 묻는다 (2026-12-12)
+let leaveAsk: string | null = null;
+/** ask를 단다 — 돌려준 함수로 뗀다 (그사이 다른 화면이 새로 달았으면 그것은 두고) */
+export function holdLeave(ask: string): () => void {
+  leaveAsk = ask;
+  return () => { if (leaveAsk === ask) leaveAsk = null; };
+}
+/** on인 동안 navigate가 다른 주소로 가기 전에 ask로 묻는다 (한 화면만 단다 — 마지막에 단 것이 이긴다) */
+export function useLeaveGuard(on: boolean, ask: string) {
+  useEffect(() => (on ? holdLeave(ask) : undefined), [on, ask]);
+}
+/** 나가도 되는가 — 확인할 것이 없으면 바로 예, 있으면 한 번 묻는다 */
+export const canLeave = () => !leaveAsk || window.confirm(leaveAsk);
+/** 이미 물었으면 다시 묻지 않고 간다 (화면 안 나가기 버튼이 먼저 물은 뒤 navigate를 부를 때) */
+export function leaveThen(go: () => void) {
+  if (!canLeave()) return;
+  const ask = leaveAsk;
+  leaveAsk = null;
+  try { go(); } finally { if (leaveAsk === null) leaveAsk = ask; }
+}
+
+/** <Navigate replace> 대신. 나가기 전 확인(useLeaveGuard)이 걸려 있으면 먼저 묻고, 아니라고 하면 가지 않는다 */
 export function navigate(to: string, { replace = false } = {}) {
+  if (!canLeave()) return;
   if (replace) window.location.replace(`#${to}`);
   else window.location.hash = to;
 }

@@ -1,12 +1,12 @@
 /**
- * ⚙️ 설정 버튼과 3열 설정 패널: ⓪ 테마 2행 4열·배경 움직임(2026-11-26) ① 펫쌤(켜면 어느 쌤) ② 소리 ③ 출처 쪽 ④ 글씨 크기 ⑤ 계정 ⑥ 사용법 (사용자 2026-11-25).
+ * ⚙️ 설정 패널(버튼은 ShellRail.tsx의 SettingsButton): ⓪ 테마 2행 4열·배경 움직임(2026-11-26) ① 펫쌤(켜면 어느 쌤) ② 소리 ③ 출처 쪽 ④ 글씨 크기 ⑤ 계정 ⑥ 사용법 (사용자 2026-11-25).
  * [OFF | ON] 줄은 켜면 바로 아래에 상세 설정이 펼쳐진다.
  * 펫쌤을 켜면 본문에 펫쌤 설명이 보이고 🎧 듣기 버튼이 생긴다 — 끄면 둘 다 사라진다(필기만).
  * 머리줄의 펫쌤 얼굴 버튼은 없앴다: 켜고 끄는 곳이 둘이면 헷갈려서 설정 한 곳에서만.
+ * 과목 밖 화면(홈 · 🪄 · 요금제 · 관리자)의 ⚙도 같은 판이다 — AppSettings.tsx가 감싼다 (2026-12-12)
  */
 import type { ReactNode } from 'react';
 import { TEXT_SCALES } from './view';
-import { Settings, X } from 'lucide-react';
 import { PET_VOICES, type PetVoice } from '../../../types/schema';
 import { PetFace } from './Pet';
 import { PETS } from './pets';
@@ -15,17 +15,6 @@ import { OnOff, ThemePicker, type ThemeId } from '../../../ui';
 import { SOUND_ENABLED } from '../sound/prefs';
 import '../settings.css';
 import { navigate } from '../../../utils/hashRoute';
-
-/** ⚙️ 설정 버튼 — 누르면 설정 판이 뜬다 (PC는 왼쪽 줄 맨 아래, 폰은 ☰ 목차 판 맨 위 줄 오른쪽) */
-export function SettingsButton({ open, onToggle, className = 'magic-btn' }: { open: boolean; onToggle: () => void; className?: string }) {
-  return (
-    <button type="button" className={`${className} ${open ? 'on' : ''}`} onClick={onToggle} aria-expanded={open}
-      data-tour="settings" aria-label="설정" title={open ? '설정 닫기' : '설정: 펫쌤 · 소리 · 출처 쪽 · 글씨 크기 · 계정'}>
-      {/* 열려 있으면 ×: ☰ 목차 · 필터와 같은 모양 (사용자 2026-12-01) */}
-      {open ? <X size={20} aria-hidden /> : <Settings size={20} aria-hidden />}
-    </button>
-  );
-}
 
 /** 폰에서 아직 브라우저로 보고 있으면 "홈 화면에 추가" 한 줄 — 주소창이 없어져 읽는 칸이 넓어진다. 이미 앱으로 열었거나 PC면 안 보인다 */
 function installTip(): string | null {
@@ -49,7 +38,8 @@ export function SettingsPanel({ onTheme, petOn, onPetOn, voice, voicesHere, onVo
   voicesHere: ReadonlySet<PetVoice>; onVoice: (v: PetVoice) => void; showSources: boolean; onSources: (on: boolean) => void;
   /** 글씨 크기 (이 기기) */
   textScale: number; onTextScale: (v: number) => void;
-  onHelp: () => void;
+  /** ❔ 사용법 다시 보기 — 사용법 안내가 있는 화면(과목 · 홈)만 넘긴다. 없으면 그 줄을 그리지 않는다 */
+  onHelp?: () => void;
   /** 닫기는 ⚙️를 다시 누르거나 바깥을 누른다 — 패널 안에 ✕·제목 줄은 두지 않는다 (사용자 2026-11-26) */
   onClose?: () => void;
   /** 내 과목이면 '과목 관리' — 홈 ✎와 같은 주인 판을 연다 (2026-12-08) */
@@ -96,8 +86,7 @@ export function SettingsPanel({ onTheme, petOn, onPetOn, voice, voicesHere, onVo
         {account && <><hr /><p className="set-label">계정</p>{account}</>}
         <hr />
         <button className="set-help" onClick={() => navigate('/plans')}><strong>요금제</strong><small>AI에게 물어보기 횟수 · 과목 수 · 자료 용량</small></button>
-        <hr />
-        <button className="set-help" onClick={onHelp}><span><strong>❔ 사용법 다시 보기</strong></span></button>
+        {onHelp && <><hr /><button className="set-help" onClick={onHelp}><span><strong>❔ 사용법 다시 보기</strong></span></button></>}
         {tip && <p className="set-label">{tip}</p>}
         {/* ✨ 새 기능: 안 본 소식이 있을 때만 여기에 뜬다(WhatsNew가 그림), 다 보면 사라짐 */}
         <span className="news-slot" />
