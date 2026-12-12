@@ -1,30 +1,32 @@
 /**
  * 🎧 쌤 목소리 worker — Supertonic 3 모델을 이 브라우저에서 돌린다 (API 토큰 없음, 사용자 2026-12-12).
- * 화면이 멈추지 않게 따로 돈다. 모델(약 400MB)은 처음 한 번 받아 Cache Storage에 두고, 다음부터는 거기서 꺼낸다 — 배경음악처럼 누구나 같은 파일.
+ * 화면이 멈추지 않게 따로 돈다. 모델(약 400MB)은 ⚙️에서 받기를 누를 때만 받아 Cache Storage에 두고, 🎧는 거기 있는 것만 꺼낸다 — 배경음악처럼 누구나 같은 파일.
  * 문장은 받은 순서대로 하나씩 만든다(세션 하나를 동시에 돌리지 않는다).
  */
 import * as ort from 'onnxruntime-web/wasm';
 import wasmUrl from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url';
 import { styleFrom, synthesize, toWav, type Cfgs, type Sessions, type Style, type StyleJson } from './supertonic';
-import { MODEL_FILES, STEPS, type FromWorker, type ToWorker } from './protocol';
+import { MODEL_CACHE, MODEL_FILES, STEPS, type FromWorker, type ToWorker } from './protocol';
 
 // 엔진(wasm)은 우리 사이트에서 준다 — 다른 주소의 스크립트는 CSP가 막는다. 여러 줄(스레드)은 사이트 격리가 있어야 해서 한 줄로
 ort.env.wasm.wasmPaths = { wasm: wasmUrl };
 ort.env.wasm.numThreads = 1;
 
-const CACHE = 'wingwing-tts-supertonic3-v1';
 const post = (m: FromWorker) => (self as unknown as Worker).postMessage(m, m.type === 'done' ? [m.wav] : []);
 
 let base = '';
+let download = false;
+class Missing extends Error {}
 let model: Promise<{ s: Sessions; cfgs: Cfgs; indexer: number[] }> | null = null;
 const styles = new Map<string, Promise<Style>>();
 
-/** 받은 적 있으면 Cache Storage에서, 없으면 받아서 넣는다. 저장소가 막힌 브라우저(사생활 보호 창 등)는 그냥 받는다 */
+/** 받아 둔 것이 있으면 Cache Storage에서. 없으면 받기를 누른 때(download)만 받아서 넣는다 */
 async function cached(path: string): Promise<Response> {
   const url = `${base}/${path}`;
-  const cache = await caches.open(CACHE).catch(() => null);
+  const cache = await caches.open(MODEL_CACHE).catch(() => null);
   const hit = await cache?.match(url).catch(() => undefined);
   if (hit) return hit;
+  if (!download) throw new Missing(path);
   const res = await fetch(url);
   if (!res.ok) throw new Error(`모델 파일 ${path} ${res.status}`);
   if (cache) await cache.put(url, res.clone()).catch(() => undefined); // 저장 공간이 모자라면 이번만 쓴다
@@ -47,7 +49,7 @@ function load() {
     const vocoder = await step(session('vocoder.onnx'));
     return { s: { dp, textEnc, vectorEst, vocoder }, cfgs, indexer };
   })();
-  model.then(() => post({ type: 'ready' }), () => { model = null; post({ type: 'failed' }); });
+  model.then(() => post({ type: 'ready' }), (e: unknown) => { model = null; post({ type: e instanceof Missing ? 'missing' : 'failed' }); });
   return model;
 }
 
@@ -68,6 +70,7 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
   const m = e.data;
   if (m.type === 'load') {
     base = m.base.replace(/\/$/, '');
+    download = m.download;
     load().catch(() => undefined);
     return;
   }

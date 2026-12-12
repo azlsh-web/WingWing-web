@@ -7,9 +7,10 @@
  * 듣는 동안 조작 [1×] [⏮] [⏸/▶] [⏭] [⏹]: PC는 🎧 자리에 떠 있는 묶음, 폰은 아래 막대가 통째로 이 조작으로 바뀌고 ⏹면 원래 막대로.
  * 문제 고르기를 열거나 풀기를 시작하면 바깥(stopN)에서 멈춘다. 듣기는 "끝"이 없다 — 진행 점 없음.
  * 속도는 누를 때마다 1× → 1.25× → 1.5× → 2× (이 브라우저에 기억). 일시정지는 브라우저 pause가 불안정해서, 멈췄다가 그 문장 처음부터 다시 읽는다.
- * 목소리 (2026-12-12): 이 브라우저 안의 Supertonic 모델로 만든 쌤 목소리를 먼저 쓴다 — API 토큰 없이, 기기와 상관없이 같은 소리(tts/ · ttsAudio.ts).
- *   문장마다 그 설명을 쓴 쌤의 목소리, ⚙️에서 목소리를 고르면 그 목소리. 모델은 🎧를 처음 누를 때 받기 시작하고, 받는 동안은 브라우저 목소리(speechSynthesis)로 읽다가
- *   준비되면 다음 문장부터 쌤 목소리로 바뀐다. 모델이 두 번 이어 실패하면 이번 듣기는 끝까지 브라우저 목소리로.
+ * 목소리 (2026-12-12): 이 브라우저 안의 Supertonic 모델로 만든 쌤 목소리를 쓴다 — API 토큰 없이, 기기와 상관없이 같은 소리(tts/ · ttsAudio.ts).
+ *   모델은 ⚙️ 🎧 목소리에서 받아 둔 경우에만 쓴다(🎧는 받지 않는다). 받아 두지 않았으면 기기 목소리(speechSynthesis).
+ *   문장마다 그 설명을 쓴 쌤의 목소리, ⚙️에서 목소리를 고르면 그 목소리. 모델을 꺼내는 몇 초 동안은 기기 목소리로 읽다가 다음 문장부터 바뀐다.
+ *   모델이 두 번 이어 실패하면 이번 듣기는 끝까지 기기 목소리로.
  */
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
@@ -22,7 +23,7 @@ import { allowScroll } from './scrollKeeper';
 import { duckBgm } from '../sound/audio';
 import { useSubjectView } from './view';
 import { speakerFor } from './ttsVoices';
-import { modelState, warmModel } from './tts/modelVoice';
+import { guideToModel, hasSavedModel, modelSettled, modelState, modelView, openSavedModel } from './tts/modelVoice';
 import { speechUrl, unlock } from './ttsAudio';
 
 type Line = { unitId: Id; text: string; voice: PetVoice; target: { kind: 'range'; blockId: Id; start: number; end: number } | { kind: 'li'; blockId: Id } };
@@ -116,7 +117,7 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
   /** 듣기를 켤 때(누른 순간) — 이 요소로 소리를 틀 수 있게 받아 두고, 서버 실패 횟수를 새로 센다 */
   function prime() {
     fails.current = 0;
-    warmModel(); // 처음이면 모델을 받기 시작한다 (받는 동안은 브라우저 목소리)
+    openSavedModel(); // ⚙️에서 받아 둔 모델이 있으면 꺼낸다 — 🎧는 받지 않는다 (꺼내는 동안 · 없으면 기기 목소리)
     if (typeof Audio === 'undefined') return;
     audio.current ??= new Audio();
     unlock(audio.current);
@@ -128,6 +129,8 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
   }
   // 펫쌤이 읽어 주는 동안 BGM을 줄여 목소리가 묻히지 않게
   useEffect(() => { duckBgm(state === 'playing'); return () => duckBgm(false); }, [state]);
+  // 받아 둔 모델이 있는지 미리 알아 둔다 — 🎧를 누른 순간 ⚙️ 안내를 할지 바로 정하려고
+  useEffect(() => { void hasSavedModel(); }, []);
   const [at, setAt] = useState(0);
   const lines = useRef<Line[]>([]);
   const token = useRef(0); // 멈추거나 건너뛸 때마다 올려서, 이전 문장의 onend가 다음으로 넘어가지 않게
@@ -275,6 +278,11 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
     const a = audio.current;
     if (!a || fails.current >= MODEL_FAILS) { byBrowser(); return; }
     const failed = () => { fails.current++; byBrowser(); };
+    // 받아 둔 모델을 꺼내는 중(몇 초)이면 기다렸다 쌤 목소리로 — 첫 문장만 기기 목소리로 나오면 고른 목소리와 달라 어색하다
+    if (modelState() === 'loading' && !modelView().downloading) {
+      void modelSettled().then(() => { if (token.current === my) speakAt(i); });
+      return;
+    }
     speechUrl(text, speakerFor(line.voice)).then((url) => {
       if (token.current !== my) return;
       fails.current = 0;
@@ -290,6 +298,7 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
   }
 
   function start() {
+    if (guideToModel()) return; // 받아 둔 모델이 없으면 처음 한 번은 ⚙️ 받기로 안내
     follow.current = true;
     lines.current = build();
     if (!lines.current.length) return;
@@ -305,7 +314,9 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
     follow.current = true;
     lines.current = build();
     const i = lines.current.findIndex((l) => l.target.blockId === blockId);
-    if (i >= 0) { prime(); speakAt(i); }
+    if (i < 0 || guideToModel()) return;
+    prime();
+    speakAt(i);
   }
   // 바깥에서 멈추기: 숫자가 바뀔 때만 (처음 값은 무시)
   const stopN = ctl?.stopN ?? 0;

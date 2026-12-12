@@ -7,12 +7,18 @@ export const MODEL_FILES = ['tts.json', 'unicode_indexer.json', 'duration_predic
 /** 잡음 걷어내기 횟수. 많을수록 깨끗하지만 문장마다 느려진다 — 듣는 동안 다음 문장을 미리 만들 수 있을 만큼 */
 export const STEPS = 4;
 
+/** 받은 모델을 두는 Cache Storage 이름 (worker가 넣고, ⚙️ 지우기가 지운다) */
+export const MODEL_CACHE = 'wingwing-tts-supertonic3-v1';
+
 export type ToWorker =
-  | { type: 'load'; base: string }
+  /** download = false면 받아 둔 것만 쓴다 — 🎧는 절대 받지 않는다(⚙️에서만 받는다, 사용자 2026-12-12) */
+  | { type: 'load'; base: string; download: boolean }
   | { type: 'speak'; id: number; text: string; voice: string };
 export type FromWorker =
   | { type: 'progress'; done: number; total: number }
   | { type: 'ready' }
+  /** 받아 둔 모델이 없다 (download = false로 불렀을 때) */
+  | { type: 'missing' }
   | { type: 'failed' }
   | { type: 'done'; id: number; wav: ArrayBuffer }
   | { type: 'error'; id: number };
