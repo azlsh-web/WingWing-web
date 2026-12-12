@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="400" y="38" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">생태계 에너지 흐름과 열역학 제2법칙</text>
+  <rect x="30" y="75" width="740" height="295" rx="12" fill="#f8fafc" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="400" y="108" text-anchor="middle" font-size="18" font-weight="bold" fill="#1d4ed8">생태계 = 생물 군집 + 물리적 환경의 상호작용</text>
+
+  <rect x="55" y="170" width="140" height="80" rx="10" fill="#fff7ed" stroke="#b45309" stroke-width="2.5"/>
+  <text x="125" y="205" text-anchor="middle" font-size="20" font-weight="bold" fill="#b45309">태양</text>
+  <text x="125" y="233" text-anchor="middle" font-size="18" fill="#111827">외부 에너지</text>
+
+    <line x1="195" y1="210" x2="235" y2="210" stroke="#b45309" stroke-width="3"/>
+  <polygon points="245,210 233,203 233,217" fill="#b45309"/>
+
+  <rect x="245" y="170" width="145" height="80" rx="10" fill="#f0fdf4" stroke="#15803d" stroke-width="2.5"/>
+  <text x="317" y="205" text-anchor="middle" font-size="20" font-weight="bold" fill="#15803d">1차 생산자</text>
+  <text x="317" y="233" text-anchor="middle" font-size="18" fill="#111827">광합성</text>
+
+    <line x1="390" y1="210" x2="430" y2="210" stroke="#15803d" stroke-width="3"/>
+  <polygon points="440,210 428,203 428,217" fill="#15803d"/>
+
+  <rect x="440" y="170" width="135" height="80" rx="10" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2.5"/>
+  <text x="507" y="205" text-anchor="middle" font-size="20" font-weight="bold" fill="#1d4ed8">초식자</text>
+  <text x="507" y="233" text-anchor="middle" font-size="18" fill="#111827">1차 소비자</text>
+
+    <line x1="575" y1="210" x2="615" y2="210" stroke="#1d4ed8" stroke-width="3"/>
+  <polygon points="625,210 613,203 613,217" fill="#1d4ed8"/>
+
+  <rect x="625" y="170" width="125" height="80" rx="10" fill="#f5f3ff" stroke="#7e22ce" stroke-width="2.5"/>
+  <text x="687" y="205" text-anchor="middle" font-size="20" font-weight="bold" fill="#7e22ce">육식자</text>
+  <text x="687" y="233" text-anchor="middle" font-size="18" fill="#111827">상위 단계</text>
+
+    <line x1="317" y1="250" x2="317" y2="295" stroke="#dc2626" stroke-width="3"/>
+  <polygon points="317,305 310,293 324,293" fill="#dc2626"/>
+    <line x1="507" y1="250" x2="507" y2="295" stroke="#dc2626" stroke-width="3"/>
+  <polygon points="507,305 500,293 514,293" fill="#dc2626"/>
+    <line x1="687" y1="250" x2="687" y2="295" stroke="#dc2626" stroke-width="3"/>
+  <polygon points="687,305 680,293 694,293" fill="#dc2626"/>
+
+  <rect x="210" y="305" width="520" height="48" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+  <text x="470" y="336" text-anchor="middle" font-size="18" font-weight="bold" fill="#dc2626">전이단계마다 대부분 열로 소실 (열역학 제2법칙)</text>
+
+</svg>

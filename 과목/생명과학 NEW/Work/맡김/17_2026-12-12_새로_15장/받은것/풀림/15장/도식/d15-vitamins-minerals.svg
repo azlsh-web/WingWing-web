@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 460">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <text x="400" y="42" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">비타민(13종)과 무기질의 분류</text>
+
+  <rect x="30" y="72" width="355" height="210" rx="10" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="207" y="106" text-anchor="middle" font-size="20" font-weight="bold" fill="#1d4ed8">수용성 비타민 (B군, C, 엽산)</text>
+  <text x="54" y="144" font-size="18" fill="#111827">· 물에 잘 녹음 → 과잉분은 오줌 배출</text>
+  <text x="54" y="180" font-size="18" fill="#111827">· 비타민 C: 결합조직·상처 회복</text>
+  <text x="54" y="216" font-size="18" fill="#111827">· 엽산: 조효소, 적혈구 생성</text>
+  <text x="54" y="252" font-size="18" fill="#111827">  (부족 시 빈혈, 임산부 필수)</text>
+
+  <rect x="415" y="72" width="355" height="210" rx="10" fill="#fff7ed" stroke="#b45309" stroke-width="2"/>
+  <text x="592" y="106" text-anchor="middle" font-size="20" font-weight="bold" fill="#b45309">지용성 비타민 (A, D, E, K)</text>
+  <text x="439" y="144" font-size="18" fill="#111827">· 지방조직에 저장 → 과잉 시 독성</text>
+  <text x="439" y="180" font-size="18" fill="#111827">· 비타민 A: 시각색소·뼈·치아</text>
+  <text x="439" y="216" font-size="18" fill="#111827">  (부족 시 야맹증)</text>
+  <text x="439" y="252" font-size="18" fill="#111827">· 비타민 D: 뼈 성장 (부족 시 구루병)</text>
+
+  <rect x="30" y="306" width="740" height="126" rx="10" fill="#f0fdf4" stroke="#15803d" stroke-width="2"/>
+  <text x="400" y="340" text-anchor="middle" font-size="20" font-weight="bold" fill="#15803d">필수 무기질 (이온 균형·생리 조절)</text>
+  <text x="54" y="378" font-size="18" fill="#111827">· 다량영양소: 칼슘·인·나트륨 (과다 섭취 시 혈압 상승)</text>
+  <text x="54" y="412" font-size="18" fill="#111827">· 미량영양소(미량원소): 철분·아연 등 소량 필요</text>
+</svg>

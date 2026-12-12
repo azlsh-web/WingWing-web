@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 430">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <text x="400" y="38" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">r-선택 vs K-선택 생활사 패턴 비교</text>
+
+  <rect x="35" y="65" width="350" height="335" rx="12" fill="#fff7ed" stroke="#b45309" stroke-width="2"/>
+  <text x="210" y="102" text-anchor="middle" font-size="22" font-weight="bold" fill="#b45309">r-선택 (생식 투자)</text>
+  <text x="60" y="142" font-size="18" fill="#111827">• 빠르게 변하는 불안정 환경</text>
+  <text x="60" y="178" font-size="18" fill="#111827">• 작은 몸집 · 짧은 세대기간</text>
+  <text x="60" y="214" font-size="18" fill="#111827">• 많은 자손을 한 번에 생산</text>
+  <text x="60" y="250" font-size="18" fill="#111827">• 부모 양육 없음 · 높은 rmax</text>
+  <text x="60" y="286" font-size="18" fill="#111827">• III형 생존곡선 (조사형)</text>
+  <text x="60" y="330" font-size="18" font-weight="bold" fill="#b45309">예: 도롱뇽 알, 퀴노아, 곤충</text>
+
+  <rect x="415" y="65" width="350" height="335" rx="12" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="590" y="102" text-anchor="middle" font-size="22" font-weight="bold" fill="#1d4ed8">K-선택 (생존 투자)</text>
+  <text x="440" y="142" font-size="18" fill="#111827">• 안정적인 환경 · K 근처 조절</text>
+  <text x="440" y="178" font-size="18" fill="#111827">• 큰 몸집 · 긴 수명과 세대기간</text>
+  <text x="440" y="214" font-size="18" fill="#111827">• 적은 자손을 반복 생식</text>
+  <text x="440" y="250" font-size="18" fill="#111827">• 부모 양육 · 높은 경쟁능력</text>
+  <text x="440" y="286" font-size="18" fill="#111827">• I형 또는 II형 생존곡선</text>
+  <text x="440" y="330" font-size="18" font-weight="bold" fill="#1d4ed8">예: 판다, 사람, 코코넛야자수</text>
+</svg>

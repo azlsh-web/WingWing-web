@@ -87,7 +87,6 @@
 | POST | `/api/billing/confirm` | 결제창에서 돌아온 `{ paymentKey, orderId, amount }`를 주문과 대조한 뒤 결제사에 승인 요청 → 이용권 30일. 두 번 보내도 결과는 하나 | 열람(내 주문 — 아니면 404) | 200 |
 | POST | `/api/billing/webhook` | 결제사가 부르는 주소. 본문을 믿지 않고 `paymentKey`로 결제사에 다시 조회한 결과로만 이용권을 켜고 끈다. 모르는 내용도 200(다시 보내지 않게) | **없음**(결제사는 로그인하지 않는다 — 대신 재조회 · 서명 검사 · IP당 1분 120번) | 200 |
 | POST | `/api/quizzes/:quizId/ask` | 답을 확인한 문제에 대해 AI에게 묻기. 본문은 `{ question }`(300자). 응답은 JSON이 아니라 **`text/event-stream`**: `event: delta`(글 조각) … `event: done`(남은 횟수 · 근거 블록) 또는 `event: error` | 열람 + 읽을 수 있는 과목 + 내 풀이 기록이 있는 문제 | 200 |
-| POST | `/api/tts` | 🎧 쌤 목소리로 읽은 한 문장. 본문은 `{ text, voice, speaker? }`(400자, `voice`는 쌤 `ttak` · `dajeong` · `yaya`, `speaker`는 ⚙️에서 고른 Gemini 목소리 — 정해 둔 10개만). 응답은 JSON이 아니라 **`audio/wav`**. 같은 쌤 · 같은 글은 Storage 비공개 버킷 `tts`의 같은 파일을 준다(`X-TTS-Cache: hit · miss`). 실패하면 화면이 브라우저 목소리로 읽는다 | 열람(1분 90번) | 200 |
 
 이 묶음에서 쓰는 코드: 금액이 주문과 다름 **400**, 답을 확인하기 전 · 앞 답을 받는 중 **409**, 하루 횟수를 다 씀 **429**, 키가 없거나 테스트 키가 아님 **503**("준비 중"), 결제사 · AI가 답하지 않음 **502 · 504**, AI가 답할 수 없는 질문 **422**.
 

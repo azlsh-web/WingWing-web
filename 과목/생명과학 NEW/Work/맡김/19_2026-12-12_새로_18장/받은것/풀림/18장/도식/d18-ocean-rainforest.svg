@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="400" y="38" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">대양 vs 열대우림: 지구 순 1차 생산성 기여 비교</text>
+
+  <rect x="35" y="70" width="350" height="315" rx="12" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2.5"/>
+  <text x="210" y="108" text-anchor="middle" font-size="21" font-weight="bold" fill="#1d4ed8">대양 (원양)</text>
+  <text x="210" y="148" text-anchor="middle" font-size="18" fill="#111827">지구 표면 점유율: 65.1%</text>
+  <text x="210" y="182" text-anchor="middle" font-size="18" fill="#111827">생산자 총 생물량: 0.05%</text>
+  <text x="210" y="216" text-anchor="middle" font-size="19" font-weight="bold" fill="#1d4ed8">총 순 1차 생산성: 24.40%</text>
+  <rect x="60" y="246" width="300" height="112" rx="8" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.5"/>
+  <text x="210" y="278" text-anchor="middle" font-size="18" fill="#111827">표층만 빛 투과·영양소는 바닥</text>
+  <text x="210" y="308" text-anchor="middle" font-size="18" fill="#111827">단위 면적 생산력은 낮지만</text>
+  <text x="210" y="338" text-anchor="middle" font-size="18" font-weight="bold" fill="#1d4ed8">면적이 넓어 총 기여 1위</text>
+
+  <rect x="415" y="70" width="350" height="315" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="2.5"/>
+  <text x="590" y="108" text-anchor="middle" font-size="21" font-weight="bold" fill="#15803d">열대우림</text>
+  <text x="590" y="148" text-anchor="middle" font-size="18" fill="#111827">지구 표면 점유율: 3.3%</text>
+  <text x="590" y="182" text-anchor="middle" font-size="18" fill="#111827">생산자 총 생물량: 41.60%</text>
+  <text x="590" y="216" text-anchor="middle" font-size="19" font-weight="bold" fill="#15803d">총 순 1차 생산성: 22.00%</text>
+  <rect x="440" y="246" width="300" height="112" rx="8" fill="#ffffff" stroke="#15803d" stroke-width="1.5"/>
+  <text x="590" y="278" text-anchor="middle" font-size="18" fill="#111827">빛·물·온도 조건이 매우 유리</text>
+  <text x="590" y="308" text-anchor="middle" font-size="18" fill="#111827">면적은 3.3%로 좁지만</text>
+  <text x="590" y="338" text-anchor="middle" font-size="18" font-weight="bold" fill="#15803d">생산성이 높아 총 기여 2위</text>
+
+</svg>

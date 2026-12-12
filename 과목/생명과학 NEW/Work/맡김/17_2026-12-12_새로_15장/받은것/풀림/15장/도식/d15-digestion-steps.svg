@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 380">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <text x="400" y="42" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">소화관의 연속적인 다섯 단계 (입 → 항문)</text>
+
+  <rect x="20" y="84" width="136" height="190" rx="10" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="88" y="118" text-anchor="middle" font-size="18" font-weight="bold" fill="#1d4ed8">1. 기계적</text>
+  <text x="88" y="144" text-anchor="middle" font-size="18" font-weight="bold" fill="#1d4ed8">가공</text>
+  <text x="88" y="186" text-anchor="middle" font-size="18" fill="#111827">씹고 찢기</text>
+  <text x="88" y="218" text-anchor="middle" font-size="18" fill="#111827">표면적</text>
+  <text x="88" y="246" text-anchor="middle" font-size="18" fill="#111827">증가</text>
+
+  <line x1="156" y1="179" x2="174" y2="179" stroke="#111827" stroke-width="2"/>
+  <polygon points="172,173 172,185 182,179" fill="#111827"/>
+
+  <rect x="184" y="84" width="136" height="190" rx="10" fill="#fff7ed" stroke="#b45309" stroke-width="2"/>
+  <text x="252" y="118" text-anchor="middle" font-size="18" font-weight="bold" fill="#b45309">2. 효소·</text>
+  <text x="252" y="144" text-anchor="middle" font-size="18" font-weight="bold" fill="#b45309">보조제 분비</text>
+  <text x="252" y="186" text-anchor="middle" font-size="18" fill="#111827">효소·산</text>
+  <text x="252" y="218" text-anchor="middle" font-size="18" fill="#111827">유화제</text>
+  <text x="252" y="246" text-anchor="middle" font-size="18" fill="#111827">윤활점액</text>
+
+  <line x1="320" y1="179" x2="338" y2="179" stroke="#111827" stroke-width="2"/>
+  <polygon points="336,173 336,185 346,179" fill="#111827"/>
+
+  <rect x="348" y="84" width="136" height="190" rx="10" fill="#f0fdf4" stroke="#15803d" stroke-width="2"/>
+  <text x="416" y="118" text-anchor="middle" font-size="18" font-weight="bold" fill="#15803d">3. 효소</text>
+  <text x="416" y="144" text-anchor="middle" font-size="18" font-weight="bold" fill="#15803d">가수분해</text>
+  <text x="416" y="186" text-anchor="middle" font-size="18" fill="#111827">흡수 가능</text>
+  <text x="416" y="218" text-anchor="middle" font-size="18" fill="#111827">작은 분자</text>
+  <text x="416" y="246" text-anchor="middle" font-size="18" fill="#111827">단위 분해</text>
+
+  <line x1="484" y1="179" x2="502" y2="179" stroke="#111827" stroke-width="2"/>
+  <polygon points="500,173 500,185 510,179" fill="#111827"/>
+
+  <rect x="512" y="84" width="128" height="190" rx="10" fill="#faf5ff" stroke="#7e22ce" stroke-width="2"/>
+  <text x="576" y="130" text-anchor="middle" font-size="18" font-weight="bold" fill="#7e22ce">4. 흡수</text>
+  <text x="576" y="186" text-anchor="middle" font-size="18" fill="#111827">체액과</text>
+  <text x="576" y="218" text-anchor="middle" font-size="18" fill="#111827">세포로</text>
+  <text x="576" y="246" text-anchor="middle" font-size="18" fill="#111827">이동</text>
+
+  <line x1="640" y1="179" x2="656" y2="179" stroke="#111827" stroke-width="2"/>
+  <polygon points="654,173 654,185 664,179" fill="#111827"/>
+
+  <rect x="666" y="84" width="114" height="190" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+  <text x="723" y="130" text-anchor="middle" font-size="18" font-weight="bold" fill="#dc2626">5. 배설</text>
+  <text x="723" y="186" text-anchor="middle" font-size="18" fill="#111827">미소화</text>
+  <text x="723" y="218" text-anchor="middle" font-size="18" fill="#111827">항문으로</text>
+  <text x="723" y="246" text-anchor="middle" font-size="18" fill="#111827">배출</text>
+
+  <rect x="120" y="304" width="560" height="48" rx="8" fill="#f0fdf4" stroke="#15803d" stroke-width="2"/>
+  <text x="400" y="335" text-anchor="middle" font-size="18" fill="#111827">별도 소화관 덕분에 자기 몸을 소화시키지 않고 영양 흡수</text>
+</svg>

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 390">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <text x="400" y="38" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">최적섭식이론: 에너지 이득과 비용 절충</text>
+
+  <rect x="50" y="68" width="700" height="80" rx="12" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="400" y="102" text-anchor="middle" font-size="20" font-weight="bold" fill="#1d4ed8">목표: 주어진 섭식 시간 내 에너지 섭취 최대화</text>
+  <text x="400" y="134" text-anchor="middle" font-size="18" fill="#111827">총 소요 시간 = 탐색시간(먹이 찾기) + 처리시간(포획·소비)</text>
+
+  <rect x="50" y="185" width="330" height="170" rx="12" fill="#fff7ed" stroke="#b45309" stroke-width="2"/>
+  <text x="215" y="222" text-anchor="middle" font-size="20" font-weight="bold" fill="#b45309">먹이가 드물 때</text>
+  <text x="215" y="264" text-anchor="middle" font-size="18" fill="#111827">탐색시간이 길어짐</text>
+  <text x="215" y="302" text-anchor="middle" font-size="18" font-weight="bold" fill="#111827">쉽게 얻을 수 있는 먹이 선택</text>
+  <text x="215" y="334" text-anchor="middle" font-size="18" fill="#4b5563">(가리지 않고 폭넓게 섭취)</text>
+
+  <rect x="420" y="185" width="330" height="170" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="2"/>
+  <text x="585" y="222" text-anchor="middle" font-size="20" font-weight="bold" fill="#15803d">먹이가 풍부할 때</text>
+  <text x="585" y="264" text-anchor="middle" font-size="18" fill="#111827">탐색시간이 짧아짐</text>
+  <text x="585" y="302" text-anchor="middle" font-size="18" font-weight="bold" fill="#111827">에너지 보상이 가장 큰 먹이</text>
+  <text x="585" y="334" text-anchor="middle" font-size="18" fill="#4b5563">(가성비 최고 먹이만 선별)</text>
+</svg>

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 460">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <text x="400" y="42" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">심부온도 변화에 대한 시상하부의 보상 반응</text>
+
+  <rect x="160" y="66" width="480" height="52" rx="10" fill="#faf5ff" stroke="#7e22ce" stroke-width="2"/>
+  <text x="400" y="99" text-anchor="middle" font-size="18" font-weight="bold" fill="#7e22ce">피부·중심 온도수용기 → 시상하부 통합 (36.5도)</text>
+
+  <line x1="290" y1="118" x2="205" y2="148" stroke="#1d4ed8" stroke-width="2"/>
+  <polygon points="196,151 206,141 210,153" fill="#1d4ed8"/>
+
+  <line x1="510" y1="118" x2="595" y2="148" stroke="#dc2626" stroke-width="2"/>
+  <polygon points="604,151 590,153 594,141" fill="#dc2626"/>
+
+  <rect x="25" y="156" width="365" height="278" rx="10" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="207" y="192" text-anchor="middle" font-size="20" font-weight="bold" fill="#1d4ed8">심부온도 저하 (추울 때)</text>
+  <text x="46" y="232" font-size="18" fill="#111827">① 피부 소동맥 수축 → 혈류·열손실 감소</text>
+  <text x="46" y="268" font-size="18" fill="#111827">② 털·깃 세움(소름) → 공기층 형성</text>
+  <text x="46" y="304" font-size="18" fill="#111827">③ 행동: 옷 껴입기·무리지어 모이기</text>
+  <text x="46" y="340" font-size="18" fill="#111827">④ 골격근 떨림(전율) → 대사열 발생</text>
+  <text x="46" y="376" font-size="18" fill="#111827">⑤ 에피네프린·갑상샘호르몬 분비</text>
+  <text x="46" y="408" font-size="18" fill="#1d4ed8">   → 비떨림성 열발생 (지방 산화)</text>
+
+  <rect x="410" y="156" width="365" height="278" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+  <text x="592" y="192" text-anchor="middle" font-size="20" font-weight="bold" fill="#dc2626">심부온도 상승 (더울 때)</text>
+  <text x="431" y="236" font-size="18" fill="#111827">① 피부 소동맥 이완 → 피부 혈류 증가</text>
+  <text x="431" y="272" font-size="18" fill="#111827">   → 몸 표면으로 열 발산 확대</text>
+  <text x="431" y="316" font-size="18" fill="#111827">② 땀 분비 촉발 → 증발열로 냉각</text>
+  <text x="431" y="352" font-size="18" fill="#111827">   (개·조류는 헐떡이기로 증발)</text>
+  <text x="431" y="396" font-size="18" fill="#111827">③ 행동: 그늘·찬물·에어컨 찾기</text>
+</svg>

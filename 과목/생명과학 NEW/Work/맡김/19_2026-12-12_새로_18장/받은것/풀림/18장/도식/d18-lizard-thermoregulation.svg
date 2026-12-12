@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="400" y="38" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">조건적 반응 예: 고도에 따른 도마뱀의 체온 조절 행동</text>
+
+  <rect x="40" y="76" width="340" height="220" rx="12" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2.2"/>
+  <text x="210" y="116" text-anchor="middle" font-size="20" font-weight="bold" fill="#1d4ed8">높은 고도 (서늘한 서식지)</text>
+  <text x="210" y="160" text-anchor="middle" font-size="18" fill="#111827">주변 기온이 낮음</text>
+  <text x="210" y="200" text-anchor="middle" font-size="19" font-weight="bold" fill="#b45309">햇볕 쬐는 빈도 높음 ↑</text>
+  <text x="210" y="242" text-anchor="middle" font-size="18" fill="#111827">열을 얻어 체온 유지</text>
+
+  <rect x="420" y="76" width="340" height="220" rx="12" fill="#fff7ed" stroke="#b45309" stroke-width="2.2"/>
+  <text x="590" y="116" text-anchor="middle" font-size="20" font-weight="bold" fill="#b45309">낮은 고도 (따뜻한 서식지)</text>
+  <text x="590" y="160" text-anchor="middle" font-size="18" fill="#111827">주변 기온이 높음</text>
+  <text x="590" y="200" text-anchor="middle" font-size="19" font-weight="bold" fill="#15803d">햇볕 쬐는 빈도 낮음 ↓</text>
+  <text x="590" y="242" text-anchor="middle" font-size="18" fill="#111827">과열 피하며 체온 유지</text>
+
+  <rect x="70" y="324" width="660" height="52" rx="10" fill="#f0fdf4" stroke="#15803d" stroke-width="2"/>
+  <text x="400" y="357" text-anchor="middle" font-size="19" font-weight="bold" fill="#15803d">변온동물은 환경 변화에 맞춰 행동으로 항상성을 유지한다</text>
+
+</svg>

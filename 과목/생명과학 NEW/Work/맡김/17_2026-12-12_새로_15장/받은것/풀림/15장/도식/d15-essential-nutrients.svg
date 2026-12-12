@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <text x="400" y="42" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">동물이 먹이로 얻어야 하는 필수영양소 4가지</text>
+
+  <rect x="260" y="66" width="280" height="46" rx="10" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="400" y="96" text-anchor="middle" font-size="18" font-weight="bold" fill="#1d4ed8">자체 합성 불가 → 섭취 필수</text>
+
+  <line x1="400" y1="112" x2="400" y2="142" stroke="#111827" stroke-width="2"/>
+  <line x1="110" y1="142" x2="690" y2="142" stroke="#111827" stroke-width="2"/>
+
+  <line x1="110" y1="142" x2="110" y2="168" stroke="#1d4ed8" stroke-width="2"/>
+  <polygon points="104,166 116,166 110,176" fill="#1d4ed8"/>
+
+  <line x1="303" y1="142" x2="303" y2="168" stroke="#b45309" stroke-width="2"/>
+  <polygon points="297,166 309,166 303,176" fill="#b45309"/>
+
+  <line x1="497" y1="142" x2="497" y2="168" stroke="#15803d" stroke-width="2"/>
+  <polygon points="491,166 503,166 497,176" fill="#15803d"/>
+
+  <line x1="690" y1="142" x2="690" y2="168" stroke="#7e22ce" stroke-width="2"/>
+  <polygon points="684,166 696,166 690,176" fill="#7e22ce"/>
+
+  <rect x="20" y="180" width="180" height="210" rx="10" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="110" y="216" text-anchor="middle" font-size="18" font-weight="bold" fill="#1d4ed8">필수아미노산</text>
+  <text x="110" y="254" text-anchor="middle" font-size="18" fill="#111827">유기분자</text>
+  <text x="110" y="294" text-anchor="middle" font-size="18" fill="#111827">단백질 재료</text>
+  <text x="110" y="334" text-anchor="middle" font-size="18" fill="#111827">성인 8종</text>
+  <text x="110" y="366" text-anchor="middle" font-size="18" fill="#111827">(유아 9종)</text>
+
+  <rect x="213" y="180" width="180" height="210" rx="10" fill="#fff7ed" stroke="#b45309" stroke-width="2"/>
+  <text x="303" y="216" text-anchor="middle" font-size="18" font-weight="bold" fill="#b45309">필수지방산</text>
+  <text x="303" y="254" text-anchor="middle" font-size="18" fill="#111827">유기분자</text>
+  <text x="303" y="294" text-anchor="middle" font-size="18" fill="#111827">인지질·호르몬</text>
+  <text x="303" y="334" text-anchor="middle" font-size="18" fill="#111827">리놀레산</text>
+  <text x="303" y="366" text-anchor="middle" font-size="18" fill="#111827">리놀렌산</text>
+
+  <rect x="407" y="180" width="180" height="210" rx="10" fill="#f0fdf4" stroke="#15803d" stroke-width="2"/>
+  <text x="497" y="216" text-anchor="middle" font-size="18" font-weight="bold" fill="#15803d">비타민</text>
+  <text x="497" y="254" text-anchor="middle" font-size="18" fill="#111827">소량 유기분자</text>
+  <text x="497" y="294" text-anchor="middle" font-size="18" fill="#111827">조효소·대사</text>
+  <text x="497" y="334" text-anchor="middle" font-size="18" fill="#111827">수용성 / 지용성</text>
+  <text x="497" y="366" text-anchor="middle" font-size="18" fill="#111827">사람 13종</text>
+
+  <rect x="600" y="180" width="180" height="210" rx="10" fill="#faf5ff" stroke="#7e22ce" stroke-width="2"/>
+  <text x="690" y="216" text-anchor="middle" font-size="18" font-weight="bold" fill="#7e22ce">필수무기질</text>
+  <text x="690" y="254" text-anchor="middle" font-size="18" fill="#111827">무기분자</text>
+  <text x="690" y="294" text-anchor="middle" font-size="18" fill="#111827">이온 균형</text>
+  <text x="690" y="334" text-anchor="middle" font-size="18" fill="#111827">칼슘·철분</text>
+  <text x="690" y="366" text-anchor="middle" font-size="18" fill="#111827">마그네슘 등</text>
+</svg>

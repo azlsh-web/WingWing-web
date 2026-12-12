@@ -131,28 +131,6 @@ export async function postStream(path: string, body: Record<string, unknown>, on
   }
 }
 
-/** 🎧 쌤 목소리 한 문장(audio/wav). 잠든 무료 서버를 깨우는 시간까지 기다리되, 그보다 길면 화면이 브라우저 목소리로 읽는다 */
-const SPEECH_MS = 30_000;
-export async function postAudio(path: string, body: Record<string, unknown>, signal?: AbortSignal): Promise<Blob> {
-  const headers: Record<string, string> = { 'Content-Type': 'application/json', Accept: 'audio/wav' };
-  const { data } = supabase ? await supabase.auth.getSession() : { data: { session: null } };
-  if (data.session) headers.Authorization = `Bearer ${data.session.access_token}`;
-  const timeout = AbortSignal.timeout(SPEECH_MS);
-  let res: Response;
-  try {
-    res = await fetcher(`${API_BASE_URL}${path}`, { method: 'POST', headers, body: JSON.stringify(body), signal: signal ? AbortSignal.any([signal, timeout]) : timeout });
-  } catch {
-    throw new ApiError(0, '네트워크 오류가 발생했습니다. 서버에 연결하지 못했습니다.');
-  }
-  if (!res.ok) {
-    const json = (await res.json().catch(() => null)) as { message?: string; error?: { message?: string } } | null;
-    throw new ApiError(res.status, json?.message || json?.error?.message || `요청 실패 (${res.status})`);
-  }
-  const blob = await res.blob();
-  if (!blob.size) throw new ApiError(502, '목소리를 받지 못했어요.');
-  return blob;
-}
-
 const api = {
   get: <T>(path: string, opts?: Options) => request<T>('GET', path, undefined, opts),
   post: <T>(path: string, body?: Body, opts?: Options) => request<T>('POST', path, body, opts),
@@ -247,11 +225,6 @@ export const billingAPI = {
     if (!done) throw new ApiError(0, lost);
     return done;
   },
-};
-
-/** 🎧 쌤 목소리 (POST /api/tts) — 같은 쌤 · 같은 글은 누구에게나 같은 파일 */
-export const ttsAPI = {
-  speak: (text: string, voice: string, speaker: string | undefined, signal?: AbortSignal) => postAudio('/api/tts', speaker ? { text, voice, speaker } : { text, voice }, signal),
 };
 
 /** 자유 그룹 (2026-12-12 역할 층) — 볼 수 있는 사람 누구나 */

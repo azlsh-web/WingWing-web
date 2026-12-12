@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 380">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="400" y="38" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">영양단계에 따른 에너지 이용: 초식 vs 육식</text>
+
+  <rect x="40" y="74" width="720" height="122" rx="10" fill="#f0fdf4" stroke="#15803d" stroke-width="2.2"/>
+  <text x="135" y="114" text-anchor="middle" font-size="20" font-weight="bold" fill="#15803d">초식 (곡물)</text>
+  <text x="135" y="150" text-anchor="middle" font-size="18" fill="#111827">단계 짧음</text>
+  <rect x="235" y="102" width="165" height="62" rx="8" fill="#ffffff" stroke="#15803d" stroke-width="1.8"/>
+  <text x="317" y="140" text-anchor="middle" font-size="18" fill="#111827">식물 (1,000)</text>
+    <line x1="400" y1="133" x2="445" y2="133" stroke="#15803d" stroke-width="3"/>
+  <polygon points="455,133 443,126 443,140" fill="#15803d"/>
+  <rect x="455" y="102" width="275" height="62" rx="8" fill="#ffffff" stroke="#15803d" stroke-width="1.8"/>
+  <text x="592" y="140" text-anchor="middle" font-size="18" font-weight="bold" fill="#15803d">사람 섭취 약 100 (약 10%)</text>
+
+  <rect x="40" y="222" width="720" height="126" rx="10" fill="#fff7ed" stroke="#b45309" stroke-width="2.2"/>
+  <text x="135" y="262" text-anchor="middle" font-size="20" font-weight="bold" fill="#b45309">육식 (가축)</text>
+  <text x="135" y="298" text-anchor="middle" font-size="18" fill="#111827">단계 추가</text>
+  <rect x="225" y="250" width="135" height="62" rx="8" fill="#ffffff" stroke="#b45309" stroke-width="1.8"/>
+  <text x="292" y="288" text-anchor="middle" font-size="18" fill="#111827">식물 1,000</text>
+    <line x1="360" y1="281" x2="388" y2="281" stroke="#b45309" stroke-width="3"/>
+  <polygon points="398,281 386,274 386,288" fill="#b45309"/>
+  <rect x="398" y="250" width="135" height="62" rx="8" fill="#ffffff" stroke="#b45309" stroke-width="1.8"/>
+  <text x="465" y="288" text-anchor="middle" font-size="18" fill="#111827">가축 100</text>
+    <line x1="533" y1="281" x2="561" y2="281" stroke="#dc2626" stroke-width="3"/>
+  <polygon points="571,281 559,274 559,288" fill="#dc2626"/>
+  <rect x="571" y="250" width="165" height="62" rx="8" fill="#ffffff" stroke="#dc2626" stroke-width="1.8"/>
+  <text x="653" y="288" text-anchor="middle" font-size="18" font-weight="bold" fill="#dc2626">사람 약 10</text>
+
+</svg>

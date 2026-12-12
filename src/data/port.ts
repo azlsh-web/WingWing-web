@@ -2,7 +2,7 @@
  * DataPort — UI가 데이터에 접근하는 유일한 길. mock(IndexedDB)과 Supabase가 같은 계약을 구현한다.
  * 소유: Lead. 메서드를 바꾸거나 추가하려면 `제안:`.
  */
-import type { PetVoice, TextEdit, TextEditTarget, TextEditVersion, MyQuizInput, PresenceWhere, QuizReport, QuizRequest, QuizShare, UserNote, NoteAnchor, NotePlace, MarkColor,
+import type { TextEdit, TextEditTarget, TextEditVersion, MyQuizInput, PresenceWhere, QuizReport, QuizRequest, QuizShare, UserNote, NoteAnchor, NotePlace, MarkColor,
   AIApplyJob,
   ApplyPlan,
   Asset,
@@ -107,11 +107,6 @@ export interface DataPort {
    * 실패하면 던진다(횟수는 깎이지 않는다). signal로 도중에 그만둘 수 있다.
    */
   askQuiz(quizId: Id, question: string, onText: (text: string) => void, signal?: AbortSignal): Promise<AskDone>;
-  /**
-   * 🎧 노트 듣기 한 문장을 쌤 목소리(서버의 Gemini TTS)로 받는다 — audio/wav. 같은 쌤 · 목소리 · 글이면 누구에게나 같은 소리.
-   * voice = 쌤(말투), speaker = ⚙️에서 고른 목소리 이름(없으면 그 쌤의 목소리). 실패하면 던진다 — 화면은 그 문장을 브라우저 목소리로 읽는다.
-   */
-  speakNote(text: string, voice: PetVoice, speaker?: string, signal?: AbortSignal): Promise<Blob>;
   /** 30일 이용권 주문을 만든다. 테스트 결제만 — 실제 돈은 움직이지 않는다 */
   startPayment(plan: PaidPlanId): Promise<PayOrder>;
   /** 결제창에서 돌아온 값을 서버에 넘겨 승인한다. 서버가 주문의 금액과 견준다. 같은 값을 두 번 보내도 이용권은 한 번만 켜진다 */

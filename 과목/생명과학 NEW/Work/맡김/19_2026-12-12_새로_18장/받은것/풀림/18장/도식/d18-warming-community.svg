@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="400" y="38" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">지구온난화에 따른 군집의 종 조성과 상대수도 변화</text>
+
+  <rect x="55" y="72" width="690" height="52" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+  <text x="400" y="105" text-anchor="middle" font-size="19" font-weight="bold" fill="#dc2626">캘리포니아 해안 무척추동물·어류 군집의 수온 상승 반응</text>
+
+    <line x1="220" y1="124" x2="220" y2="158" stroke="#1d4ed8" stroke-width="3"/>
+  <polygon points="220,168 213,156 227,156" fill="#1d4ed8"/>
+    <line x1="580" y1="124" x2="580" y2="158" stroke="#b45309" stroke-width="3"/>
+  <polygon points="580,168 573,156 587,156" fill="#b45309"/>
+
+  <rect x="55" y="168" width="330" height="190" rx="12" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2.2"/>
+  <text x="220" y="208" text-anchor="middle" font-size="20" font-weight="bold" fill="#1d4ed8">한랭적응종 감소 ↓</text>
+  <text x="220" y="252" text-anchor="middle" font-size="18" fill="#111827">차가운 수온에 적응한 종</text>
+  <text x="220" y="286" text-anchor="middle" font-size="18" fill="#111827">온난화로 서식 조건 악화</text>
+  <text x="220" y="326" text-anchor="middle" font-size="18" font-weight="bold" fill="#1d4ed8">상대수도 줄어듦</text>
+
+  <rect x="415" y="168" width="330" height="190" rx="12" fill="#fff7ed" stroke="#b45309" stroke-width="2.2"/>
+  <text x="580" y="208" text-anchor="middle" font-size="20" font-weight="bold" fill="#b45309">온난적응종 증가 ↑</text>
+  <text x="580" y="252" text-anchor="middle" font-size="18" fill="#111827">따뜻한 수온에 적응한 종</text>
+  <text x="580" y="286" text-anchor="middle" font-size="18" fill="#111827">서식에 유리한 환경 확대</text>
+  <text x="580" y="326" text-anchor="middle" font-size="18" font-weight="bold" fill="#b45309">상대수도 더 풍부해짐</text>
+
+</svg>
