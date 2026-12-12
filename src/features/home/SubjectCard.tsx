@@ -2,7 +2,9 @@
  * ✎ 과목 주인 판 — 홈 카드의 ✎ · 과목 안 ⚙ '과목 관리'(내 과목만)로 뜨는 팝업, 바깥을 누르면 닫힌다 (사용자 2026-11-27 · 12-08).
  *   머리줄: 과목 이름 · 🪄 마술봉 · 과목 정보 고치기 · 순서 ‹ › · 🗑 지우기 · 할 일이 있을 때만 🎙
  *   그 아래: 공개 신청 · 펜툴 스위치(공개는 신청 → 관리자 승인, 2026-12-08), 수업 시간 · D-day, 한 달 달력
+ *   그 아래: 함께 만드는 사람 · 그룹 (People, 2026-12-12 역할 층)
  *   맨 아래: 들어온 🚩 신고 · 공유 신청이 있을 때만 (QuizInbox)
+ * 함께 만드는 사람에게는 🪄 · 달력 · 사람 목록 · 신고만 — 정보 · 순서 · 지우기 · 공개 · 펜툴은 주인 일이라 숨긴다(서버도 404)
  *   날짜를 누르면 판 오른쪽(폰은 달력 아래)에 그 날 하루(DayPanel)
  * 예전 홈 2열 과목 카드 · 관리 모드를 이 판 하나로 옮겼다. 할 일은 글 목록이 아니라 달력 칸 색으로만.
  * 🎙는 녹음 앱을 켜는 걸 잊지 않게 하는 버튼: 수업 15분 전부터 깜빡 → "녹음 시작했어요" → 끝나면 "전사본 넣기 N".
@@ -17,6 +19,7 @@ import type { IsoDate, SubjectSnapshot } from '../../types/schema';
 import { Modal, OnOff, useToast } from '../../ui';
 import { QuizInbox } from './QuizInbox';
 import { DayPanel } from './DayPanel';
+import { People } from './People';
 import { SubjectForm } from './SubjectForm';
 import { DAYS, scheduleText } from './labels';
 
@@ -137,8 +140,11 @@ function RecordButton({ snap, now, onDay }: { snap: SubjectSnapshot; now: Date; 
   return null;
 }
 
-export function SubjectCard({ snap, now, onClose, onMagic, onMove, canPrev, canNext, onDelete }: {
+export function SubjectCard({ snap, now, onClose, onMagic, onMove, canPrev, canNext, onDelete, owner = true, userId }: {
   snap: SubjectSnapshot; now: Date; onClose: () => void;
+  /** 내가 주인인가 (아니면 함께 만드는 사람 — 주인 일 버튼을 숨긴다) */
+  owner?: boolean;
+  userId?: string;
   /** 🪄 마술봉 */
   onMagic: HomeScreenProps['onMagic'];
   /** 순서 ‹ ›: 내 과목끼리 한 칸 앞(-1) · 뒤(1) */
@@ -157,12 +163,16 @@ export function SubjectCard({ snap, now, onClose, onMagic, onMove, canPrev, canN
   const actions = (
     <div className="mg-head">
       <button className="mg-edit" onClick={() => onMagic(subjectId)} aria-label="🪄 마술봉" title="🪄 마술봉: 자료를 넣고 AI로 채우기"><span aria-hidden>🪄</span></button>
-      <button className="mg-edit" onClick={() => setEditing(true)} aria-label="과목 정보 고치기" title="과목 정보 고치기"><Pencil size={15} aria-hidden /></button>
-      <span className="mg-order">
-        <button className="mg-edit" disabled={!canPrev} onClick={() => onMove(-1)} aria-label="순서 앞으로" title="순서 앞으로"><ChevronLeft size={16} aria-hidden /></button>
-        <button className="mg-edit" disabled={!canNext} onClick={() => onMove(1)} aria-label="순서 뒤로" title="순서 뒤로"><ChevronRight size={16} aria-hidden /></button>
-      </span>
-      <button className="mg-edit mg-del" onClick={onDelete} aria-label={`${name} 지우기`} title="과목 지우기"><Trash2 size={15} aria-hidden /></button>
+      {owner && (
+        <>
+          <button className="mg-edit" onClick={() => setEditing(true)} aria-label="과목 정보 고치기" title="과목 정보 고치기"><Pencil size={15} aria-hidden /></button>
+          <span className="mg-order">
+            <button className="mg-edit" disabled={!canPrev} onClick={() => onMove(-1)} aria-label="순서 앞으로" title="순서 앞으로"><ChevronLeft size={16} aria-hidden /></button>
+            <button className="mg-edit" disabled={!canNext} onClick={() => onMove(1)} aria-label="순서 뒤로" title="순서 뒤로"><ChevronRight size={16} aria-hidden /></button>
+          </span>
+          <button className="mg-edit mg-del" onClick={onDelete} aria-label={`${name} 지우기`} title="과목 지우기"><Trash2 size={15} aria-hidden /></button>
+        </>
+      )}
       {/* 그 날 하루가 열려 있으면 거기에 같은 버튼이 있다 */}
       {!day && <RecordButton snap={snap} now={now} onDay={openDay} />}
     </div>
@@ -174,7 +184,7 @@ export function SubjectCard({ snap, now, onClose, onMagic, onMove, canPrev, canN
       <Modal open title={name} onClose={onClose} aside={actions}>
         <div className={`mg-panel ${day ? 'with-day' : ''}`}>
           <div className="mg-main">
-            <OwnerSwitches snap={snap} />
+            {owner && <OwnerSwitches snap={snap} />}
             <p className="mg-line">
               {scheduleText(snap.subject.schedule) || '수업 시간 없음'}
               {exam && <> · <b className="mg-dday">{exam.name} {dd === null ? '날짜 미정' : dd === 0 ? 'D-DAY' : `D-${dd}`}</b></>}
@@ -183,6 +193,7 @@ export function SubjectCard({ snap, now, onClose, onMagic, onMove, canPrev, canN
           </div>
           {day && <DayPanel key={day} snap={snap} date={day} now={now} onClose={() => setDay(null)} />}
         </div>
+        <People subject={snap.subject} owner={owner} userId={userId} onLeft={onClose} />
         <QuizInbox subjectId={subjectId} />
       </Modal>
       {editing && <SubjectForm snap={snap} onClose={() => setEditing(false)} />}

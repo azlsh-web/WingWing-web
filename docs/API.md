@@ -5,7 +5,7 @@
 > 표 관계는 [`ERD.md`](ERD.md), 로그인 흐름은 [`AUTH.md`](AUTH.md).
 
 서버 주소: 운영 `https://wingwing-api.onrender.com`(`render.yaml`), 로컬 `http://localhost:3000`. `/health` · `/health/db`만 빼고 모두 `/api` 아래다.
-주소는 모두 107개다(로그인 없이 3 · 로그인 뒤 84 · 관리자만 20 — `node .claude/skills/ww-route-check/scripts/check-routes.mjs`, 2026-12-11 요금제 · 결제 · AI에게 물어보기를 더한 뒤). 아래 표는 같은 자원의 주소를 한 줄로 묶었다.
+주소는 모두 119개다(로그인 없이 3 · 로그인 뒤 96 · 관리자만 20 — `node .claude/skills/ww-route-check/scripts/check-routes.mjs`, 2026-12-12 함께 만드는 사람 · 자유 그룹을 더한 뒤). 아래 표는 같은 자원의 주소를 한 줄로 묶었다.
 
 ## 1. 권한 낱말
 
@@ -16,7 +16,9 @@
 | 열람 | 로그인 + 아주대 계정(`@ajou.ac.kr`) 또는 관리자 | `requireApproved` |
 | 만들기 | 열람과 같은 사람(2026-12-08부터 신청 · 승인 없음) | `requireMaker` |
 | 주인 | 만들기 + 그 과목의 `owner_id`가 나 — 아니면 **404** | 서비스의 `requireOwn` (`server/src/services/access.service.ts`) |
-| 읽을 수 있는 과목 | 내 과목이거나 공개된 과목 — 아니면 **404** | 서비스의 `requireRead` |
+| 고치기 | 주인이거나 함께 만드는 사람(`subject_members`) — 아니면 **404** (2026-12-12 역할 층) | 서비스의 `requireEdit` |
+| 읽을 수 있는 과목 | 내 과목 · 함께 만드는 과목 · 내 그룹에 든 과목 · 공개된 과목 — 아니면 **404** | 서비스의 `requireRead` |
+| 그룹 담당 · 그룹 사람 | `study_groups.leader_id`가 나 · `study_group_members`에 내가 있다 — 아니면 **404** | `people.service`의 `requireLeader` · `requireGroupMember` |
 | 관리자 | `profiles.user_type = 'admin'` | `requireAdmin` |
 
 ## 2. 주소 표
@@ -50,10 +52,11 @@
 
 | 메서드 | 경로 | 하는 일 | 권한 | 성공 |
 |---|---|---|---|---|
-| GET | `/api/subjects` | 내 과목 + 내가 담은 공개 과목 | 열람 | 200 |
+| GET | `/api/subjects` | 내 과목 + 함께 만드는 과목 + 내 그룹 과목 + 내가 담은 공개 과목. 줄마다 `my_role` | 열람 | 200 |
 | GET | `/api/subjects/public` | 🔍 지금 공개된 남의 과목 + 담았는지 | 열람 | 200 |
 | PUT · DELETE | `/api/subjects/:id/shelf` | 과목 담기 · 빼기(내 홈에만) | 열람 | 204 |
 | GET | `/api/subjects/calendars` | 홈 카드 · 달력에 쓸 것만 | 열람 | 200 |
+| GET | `/api/subjects/home-stats` | 홈 요약: 내 풀이 줄 · 지금 쓰는 문제 · 지난 단원 이름(본인 기록만) | 열람 | 200 |
 | GET | `/api/subjects/:id/snapshot` | 과목 하나 전체(목차 · 글 · 문제 · 내 풀이) | 열람 + 읽을 수 있는 과목 | 200 |
 | POST | `/api/subjects/:id/signed-url` · `/signed-urls` | 그림 · 파일을 받을 잠깐 쓰는 주소(여러 장 한 번에) | 열람 + 읽을 수 있는 과목 | 200 |
 | GET · POST | `/api/subjects/:id/marks` | 내 펜(형광펜 · 밑줄) 보기 · 긋기 | 열람 | 200 · 201 |
@@ -101,37 +104,54 @@
 | POST | `/api/admin/subjects/:id/publish-request` | 공개 신청 | 주인 | 200 |
 | DELETE | `/api/admin/subjects/:id/publish-request` | 공개 신청 취소 | 주인 | 200 |
 | GET | `/api/admin/publish-requests` | 기다리는 공개 신청 목록 | 관리자 | 200 |
+| GET | `/api/admin/subjects/:id/members` | 주인 + 함께 만드는 사람(닉네임만) | 고치기 | 200 |
+| POST | `/api/admin/subjects/:id/members` | 함께 만드는 사람 넣기 `{ email }` — 로그인한 적 있는 아주대 계정만(없으면 404), 10명까지(넘으면 409). `limits.invite` | 주인 | 201 |
+| DELETE | `/api/admin/subjects/:id/members/:userId` | 빼기 — 주인은 누구든, 함께 만드는 사람은 자기만(나가기) | 주인 · 본인 | 204 |
+| PUT | `/api/admin/subjects/:id/group` | 내 과목을 내가 든 그룹에 넣기 `{ group_id }` · 빼기 `{ group_id: null }` | 주인 | 200 |
 | POST | `/api/admin/subjects/:id/publish/approve` · `/publish/reject` | 공개 승인 · 거절(기다리는 신청이 아니면 409) | 관리자 | 200 |
 | GET | `/api/admin/subjects/all` | 🛠 누가 어떤 과목을 갖고 있나(비공개 포함) | 관리자 | 200 |
 | PUT | `/api/admin/subjects/:id/owner` | 🛠 과목 주인 바꾸기 | 관리자 | 200 |
-| GET | `/api/admin/subjects/:id/storage` | 과목 저장 공간 사용량 | 주인 · 관리자 | 200 |
+| GET | `/api/admin/subjects/:id/storage` | 과목 저장 공간 사용량 | 고치기 · 관리자 | 200 |
 | PUT | `/api/admin/subjects/:id/storage-limit` | 🛠 과목 용량 한도(50~2000MB) | 관리자 | 200 |
-| POST | `/api/admin/subjects/:id/exams` · `/class-events` · `/lectures` | 시험 · 달력 일정 · 수업 기록 저장(새로 만들면 201, 고치면 200) | 주인 | 201 · 200 |
-| DELETE | `/api/admin/exams/:id` · `/class-events/:id` · `/lectures/:id` | 위 셋 지우기 | 주인 | 204 |
-| PUT | `/api/admin/subjects/:id/nodes/order` | 목차 순서(같은 부모 아래 형제 전부) | 주인 | 204 |
-| PATCH · DELETE | `/api/admin/nodes/:id` | 목차 이름 고치기 · 지우기 | 주인 | 204 |
-| POST | `/api/admin/nodes/:id/postits` | 공식 포스트잇 블록 만들기 | 주인 | 201 |
-| GET · POST | `/api/admin/blocks/:id/revisions` | 블록 버전 목록 · 새 버전 저장 | 주인 | 200 · 201 |
-| DELETE | `/api/admin/blocks/:id` | 블록 지우기 | 주인 | 204 |
-| POST | `/api/admin/quizzes/:id/retire` | 문제 숨기기(기록이 달려 지우지 않는다) | 주인 | 204 |
-| GET | `/api/admin/quiz-requests` | 내 과목에 온 문제 공유 신청 | 주인 | 200 |
-| POST | `/api/admin/quizzes/:id/review` | 공유 신청 받기 · 돌려보내기 | 주인 | 204 |
-| GET | `/api/admin/quiz-reports` | 🚩 신고된 문제 | 주인 | 200 |
-| POST | `/api/admin/quiz-reports/:id/resolve` | 신고 처리 | 주인 | 204 |
+| POST | `/api/admin/subjects/:id/exams` · `/class-events` · `/lectures` | 시험 · 달력 일정 · 수업 기록 저장(새로 만들면 201, 고치면 200) | 고치기 | 201 · 200 |
+| DELETE | `/api/admin/exams/:id` · `/class-events/:id` · `/lectures/:id` | 위 셋 지우기 | 고치기 | 204 |
+| PUT | `/api/admin/subjects/:id/nodes/order` | 목차 순서(같은 부모 아래 형제 전부) | 고치기 | 204 |
+| PATCH · DELETE | `/api/admin/nodes/:id` | 목차 이름 고치기 · 지우기 | 고치기 | 204 |
+| POST | `/api/admin/nodes/:id/postits` | 공식 포스트잇 블록 만들기 | 고치기 | 201 |
+| GET · POST | `/api/admin/blocks/:id/revisions` | 블록 버전 목록 · 새 버전 저장 | 고치기 | 200 · 201 |
+| DELETE | `/api/admin/blocks/:id` | 블록 지우기 | 고치기 | 204 |
+| POST | `/api/admin/quizzes/:id/retire` | 문제 숨기기(기록이 달려 지우지 않는다) | 고치기 | 204 |
+| GET | `/api/admin/quiz-requests` | 내 과목에 온 문제 공유 신청 | 고치기 | 200 |
+| POST | `/api/admin/quizzes/:id/review` | 공유 신청 받기 · 돌려보내기 | 고치기 | 204 |
+| GET | `/api/admin/quiz-reports` | 🚩 신고된 문제 | 고치기 | 200 |
+| POST | `/api/admin/quiz-reports/:id/resolve` | 신고 처리 | 고치기 | 204 |
 | GET | `/api/admin/users/:userId/subjects/:subjectId/snapshot` · `/marks` · `/notes` · `/edits` | 👁 이 사람으로 보기(읽기만) | 관리자 | 200 |
-| GET · PUT | `/api/admin/subjects/:id/workbench` | 🪄 작업대 읽기 · 저장(마지막으로 읽은 뒤 바뀌었으면 409) | 주인 | 200 |
-| POST | `/api/admin/subjects/:id/apply` | 🪄 반영(DB 함수 하나 = 트랜잭션 하나) | 주인 | 200 |
-| POST | `/api/admin/subjects/:id/kept` | 다시 반영하면 남을 블록 · 단원 미리보기 | 주인 | 200 |
-| GET | `/api/admin/subjects/:id/apply-jobs` | 반영 기록 | 주인 | 200 |
-| POST | `/api/admin/apply-jobs/:id/undo` | 반영 되돌리기 | 주인 | 204 |
-| POST | `/api/admin/subjects/:id/materials/upload-urls` | 원본 자료를 올릴 주소(조각 수만큼) | 주인 | 200 |
-| POST | `/api/admin/subjects/:id/materials` | 올린 자료 등록(먼저 파일을 검사한다) | 주인 | 201 |
-| GET · PUT | `/api/admin/materials/:id/pages` | 자료의 쪽 글 읽기 · 저장(글자 인식 결과) | 주인 | 200 |
-| PATCH · DELETE | `/api/admin/materials/:id` | 자료 정보 고치기 · 지우기 | 주인 | 204 |
-| POST | `/api/admin/subjects/:id/assets/upload-url` | 그림을 올릴 주소 | 주인 | 200 |
-| POST | `/api/admin/subjects/:id/assets` | 올린 그림 등록 | 주인 | 201 |
-| POST | `/api/admin/assets/:id/fill-url` · `/filled` | 자리만 있던 그림에 파일 채우기(주소 받기 → 채웠다고 알리기) | 주인 | 200 |
-| POST | `/api/admin/subjects/:id/files/remove` | 과목 폴더의 파일 지우기 | 주인 | 204 |
+| GET · PUT | `/api/admin/subjects/:id/workbench` | 🪄 작업대 읽기 · 저장(마지막으로 읽은 뒤 바뀌었으면 409) | 고치기 | 200 |
+| POST | `/api/admin/subjects/:id/apply` | 🪄 반영(DB 함수 하나 = 트랜잭션 하나) | 고치기 | 200 |
+| POST | `/api/admin/subjects/:id/kept` | 다시 반영하면 남을 블록 · 단원 미리보기 | 고치기 | 200 |
+| GET | `/api/admin/subjects/:id/apply-jobs` | 반영 기록 | 고치기 | 200 |
+| POST | `/api/admin/apply-jobs/:id/undo` | 반영 되돌리기 | 고치기 | 204 |
+| POST | `/api/admin/subjects/:id/materials/upload-urls` | 원본 자료를 올릴 주소(조각 수만큼) | 고치기 | 200 |
+| POST | `/api/admin/subjects/:id/materials` | 올린 자료 등록(먼저 파일을 검사한다) | 고치기 | 201 |
+| GET · PUT | `/api/admin/materials/:id/pages` | 자료의 쪽 글 읽기 · 저장(글자 인식 결과) | 고치기 | 200 |
+| PATCH · DELETE | `/api/admin/materials/:id` | 자료 정보 고치기 · 지우기 | 고치기 | 204 |
+| POST | `/api/admin/subjects/:id/assets/upload-url` | 그림을 올릴 주소 | 고치기 | 200 |
+| POST | `/api/admin/subjects/:id/assets` | 올린 그림 등록 | 고치기 | 201 |
+| POST | `/api/admin/assets/:id/fill-url` · `/filled` | 자리만 있던 그림에 파일 채우기(주소 받기 → 채웠다고 알리기) | 고치기 | 200 |
+| POST | `/api/admin/subjects/:id/files/remove` | 과목 폴더의 파일 지우기 | 고치기 | 204 |
+
+### 2-4-1. 자유 그룹 (`/api/groups`, 2026-12-12 역할 층)
+
+누구나 만들고 만든 사람이 담당이다. 그룹에 든 과목은 그룹 사람이 공개 승인 없이 읽는다(고치기는 못 함).
+
+| 메서드 | 경로 | 하는 일 | 권한 | 성공 |
+|---|---|---|---|---|
+| GET | `/api/groups` | 내가 든 그룹 · 사람(닉네임) · 든 과목 | 열람 | 200 |
+| POST | `/api/groups` | 그룹 만들기 `{ name }` — 한 사람이 담당하는 그룹 3개까지(관리자는 없음, 넘으면 409) | 열람 | 201 |
+| DELETE | `/api/groups/:id` | 그룹 지우기(든 과목은 남고 그룹 칸만 빈다) | 담당 · 관리자 | 204 |
+| POST | `/api/groups/:id/members` | 사람 넣기 `{ email }` — 100명까지. `limits.invite` | 담당 | 201 |
+| DELETE | `/api/groups/:id/members/:userId` | 사람 빼기 · 나가기(담당은 못 나감 — 400). 빠진 사람의 과목은 그룹에서 같이 빠진다 | 담당 · 본인 | 204 |
+| DELETE | `/api/groups/:id/subjects/:subjectId` | 그룹에서 과목 빼기 | 담당 | 204 |
 
 ### 2-5. 옛 흐름 — 주소는 남아 있고 화면은 쓰지 않는다 (`/api/access-requests`)
 

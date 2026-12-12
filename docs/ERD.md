@@ -5,7 +5,7 @@
 > **이유**는 migration 주석과 `DECISIONS.md`에서 확인되는 것만 적었다. 확인이 안 되면 **이유 기록 없음**이라고 적었다(맨 아래에 모음).
 > **2026-12-11 추가(L-course-server)**: 공개 검토 기록 표 `subject_publish_reviews`(검토마다 한 줄 — 과목 칸이 아니라 표인 이유: 과목 줄은 열람자 모두에게 가서 검토자 id가 새고, 칸은 마지막 한 번만 남는다), 빈 이름 막는 CHECK 3개(`subjects.name` · `nodes.label` · `exams.name`), 함께 저장되는 것을 한 번에 넣는 DB 함수(`create_subject_with_exams` · `add_my_quizzes` · `review_publish`). 2절 그림에는 아직 `subject_publish_reviews`(→ `subjects.id` cascade, → `auth.users.id` set null)를 그려 넣지 않았다.
 
-## 1. 한눈에 — 표 32개를 다섯 묶음으로
+## 1. 한눈에 — 표 35개를 여섯 묶음으로
 
 | 묶음 | 표 | 한 줄 뜻 |
 |---|---|---|
@@ -13,6 +13,7 @@
 | **AI 반영** | `ai_apply_jobs` `magic_workbench` `prompt_requests` | 🪄 반영 기록 · 작업대 · 옛 요청 |
 | **내 기록** (사람마다) | `quiz_attempts` `quiz_user_state` `quiz_memos` `quiz_resume` `text_marks` `user_notes` `user_text_edits` `user_text_edit_versions` `subject_shelf` `quiz_reports` | 풀이 · 별표 · 연습장 · 이어서 · 펜 · 포스트잇 · 내 화면 글 · 담은 과목 · 신고 |
 | **계정** | `profiles` `access_requests` `access_grants` `access_invites` `subject_publish_reviews` | 프로필 · 역할, 옛 신청 · 권한 · 명단, 공개 검토 기록 |
+| **함께 만들기 · 그룹** (2026-12-12 역할 층) | `subject_members` `study_groups` `study_group_members` (+ `subjects.group_id`) | 함께 만드는 사람 · 자유 그룹 · 그룹 사람. 서버만 읽고 쓴다(브라우저 역할 권한 없음) |
 | **요금제 · 결제** (2026-12-11, 2-3절) | `subscriptions` `ai_usage` `payment_orders` | 이용권 · 하루 AI 횟수 · 결제 주문 |
 
 가장 큰 설계 원칙은 **"콘텐츠와 사용자 기록을 섞지 않는다"**(`src/types/schema.ts` 원칙 3)이다. 그래서 과목 글(`content_blocks`)과 내 펜 · 포스트잇 · 풀이는 표가 다르다. 이유: 과목을 다시 만들어도 내 기록이 남아야 하고, 기록은 본인만 봐야 한다.
@@ -115,6 +116,12 @@ erDiagram
   nodes |o--o{ user_text_edits : "node_id (내 화면 목차 이름)"
   auth_users ||--o{ subject_shelf : "user_id"
   subjects ||--o{ subject_shelf : "subject_id (담은 과목)"
+  subjects ||--o{ subject_members : "subject_id (함께 만드는 사람)"
+  auth_users ||--o{ subject_members : "user_id"
+  auth_users ||--o{ study_groups : "leader_id (담당)"
+  study_groups ||--o{ study_group_members : "group_id"
+  auth_users ||--o{ study_group_members : "user_id"
+  study_groups |o--o{ subjects : "group_id (그룹에 든 과목, 지우면 null)"
   profiles ||--o{ quiz_reports : "user_id"
   quizzes ||--o{ quiz_reports : "quiz_id (신고)"
   profiles ||--o{ access_requests : "requester_id"

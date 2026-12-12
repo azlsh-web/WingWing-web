@@ -84,6 +84,8 @@ export function rateLimit({ max, windowMs, now = Date.now, key: keyOf = tokenOrI
 export const limits = {
   upload: rateLimit({ max: 120, windowMs: 10 * 60_000 }),
   request: rateLimit({ max: 5, windowMs: 10 * 60_000 }),
+  // 이메일로 사람 넣기(함께 만드는 사람 · 그룹) — 이메일을 바꿔 가며 누가 가입했는지 훑지 못하게
+  invite: rateLimit({ max: 30, windowMs: 10 * 60_000 }),
   save: rateLimit({ max: 60, windowMs: 60_000 }),
   ask: rateLimit({ max: 10, windowMs: 60_000 }),
   pay: rateLimit({ max: 10, windowMs: 10 * 60_000 }),

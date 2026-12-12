@@ -24,7 +24,7 @@ import type { UserNote,
   SubjectSnapshot,
   TreeNodeRow,
 } from '../../types/schema';
-import type { DataPort, QuizResumeRow } from '../port';
+import type { DataPort, QuizResumeRow, StudyGroup, SubjectMember } from '../port';
 import { MOCK_USER_ID, createSeed } from './seed';
 import { positionsBetween } from '../../core/position';
 import { BILLING_KEY, MAX_QUESTION, billingOf, doneOf, drip, fakeAnswer, mockConfirm, mockOrder, settle, type MockBillingState } from './billing';
@@ -50,6 +50,15 @@ type MockDb = {
   editVersions?: (TextEditVersion & { subjectId: Id })[]; // 🕘 내 버전 (나중에 생긴 칸)
   notes?: UserNote[]; // 나중에 생긴 칸이라 예전 저장본에는 없다
   shelf?: Id[]; // 🔍 담은 남의 공개 과목 (나중에 생긴 칸)
+  // 함께 만드는 사람 · 자유 그룹 (2026-12-12 역할 층, 나중에 생긴 칸). mock엔 사람이 나 하나라 넣은 사람은 이름만 있는 가짜
+  members?: (SubjectMember & { subjectId: Id })[];
+  groups?: StudyGroup[];
+};
+/** mock: 이메일 앞 아이디를 닉네임으로 쓰는 가짜 사람 (같은 이메일 = 같은 사람) */
+const mockPerson = (email: string) => {
+  const e = email.trim().toLowerCase();
+  if (!/^[^\s@]+@ajou\.ac\.kr$/.test(e)) throw new Error('그 이메일로 로그인한 아주대 계정이 없어요.');
+  return { userId: `mock-${e}`, nickname: e.split('@')[0]! };
 };
 
 // ── 다시 반영 (DB apply_plan·mend_quizzes와 같은 규칙, 20261208100000_reapply_keep_ids)
@@ -190,8 +199,8 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
       const shelf = new Set(d.shelf ?? []);
       const order = (a: Subject, b: Subject) => (a.sortOrder ?? 1e9) - (b.sortOrder ?? 1e9) || a.createdAt.localeCompare(b.createdAt);
       return [
-        ...d.subjects.filter((s) => s.ownerId === MOCK_USER_ID).sort(order),
-        ...d.subjects.filter((s) => s.ownerId !== MOCK_USER_ID && s.published && shelf.has(s.id)).sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+        ...d.subjects.filter((s) => s.ownerId === MOCK_USER_ID).sort(order).map((s) => ({ ...s, myRole: 'owner' as const })),
+        ...d.subjects.filter((s) => s.ownerId !== MOCK_USER_ID && s.published && shelf.has(s.id)).sort((a, b) => a.createdAt.localeCompare(b.createdAt)).map((s) => ({ ...s, myRole: 'public' as const })),
       ];
     },
 
@@ -207,6 +216,58 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
       write((d) => {
         const rest = (d.shelf ?? []).filter((id) => id !== subjectId);
         d.shelf = on ? [...rest, subjectId] : rest;
+      }),
+
+    async listSubjectMembers(subjectId) {
+      const d = await db();
+      const s = must(d.subjects.find((x) => x.id === subjectId), '과목');
+      return [{ userId: s.ownerId, nickname: '나', role: 'owner' as const }, ...(d.members ?? []).filter((m) => m.subjectId === subjectId).map((m) => ({ userId: m.userId, nickname: m.nickname, role: m.role }))];
+    },
+    addSubjectMember: (subjectId, email) =>
+      write((d) => {
+        const p = mockPerson(email);
+        const m = { subjectId, ...p, role: 'editor' as const };
+        d.members = [...(d.members ?? []).filter((x) => !(x.subjectId === subjectId && x.userId === p.userId)), m];
+        return { userId: m.userId, nickname: m.nickname, role: m.role };
+      }),
+    removeSubjectMember: (subjectId, userId) => write((d) => void (d.members = (d.members ?? []).filter((m) => !(m.subjectId === subjectId && m.userId === userId)))),
+    setSubjectGroup: (subjectId, groupId) =>
+      write((d) => {
+        const s = must(d.subjects.find((x) => x.id === subjectId), '과목');
+        s.groupId = groupId ?? undefined;
+        for (const g of d.groups ?? []) g.subjects = g.subjects.filter((x) => x.id !== subjectId);
+        const g = (d.groups ?? []).find((x) => x.id === groupId);
+        if (g) g.subjects.push({ id: s.id, name: s.name, ownerId: s.ownerId, ownerName: '나' });
+      }),
+    listGroups: async () => structuredClone((await db()).groups ?? []),
+    createGroup: (name) =>
+      write((d) => {
+        const g: StudyGroup = { id: uuid(), name: name.trim(), leaderId: MOCK_USER_ID, isLeader: true, members: [{ userId: MOCK_USER_ID, nickname: '나', leader: true }], subjects: [] };
+        d.groups = [...(d.groups ?? []), g];
+        return g;
+      }),
+    deleteGroup: (groupId) =>
+      write((d) => {
+        d.groups = (d.groups ?? []).filter((g) => g.id !== groupId);
+        for (const s of d.subjects) if (s.groupId === groupId) s.groupId = undefined;
+      }),
+    addGroupMember: (groupId, email) =>
+      write((d) => {
+        const g = must((d.groups ?? []).find((x) => x.id === groupId), '그룹');
+        const p = mockPerson(email);
+        if (!g.members.some((m) => m.userId === p.userId)) g.members.push({ ...p, leader: false });
+      }),
+    removeGroupMember: (groupId, userId) =>
+      write((d) => {
+        const g = must((d.groups ?? []).find((x) => x.id === groupId), '그룹');
+        g.members = g.members.filter((m) => m.userId !== userId);
+      }),
+    removeGroupSubject: (groupId, subjectId) =>
+      write((d) => {
+        const g = must((d.groups ?? []).find((x) => x.id === groupId), '그룹');
+        g.subjects = g.subjects.filter((x) => x.id !== subjectId);
+        const s = d.subjects.find((x) => x.id === subjectId);
+        if (s?.groupId === groupId) s.groupId = undefined;
       }),
 
     // mock엔 관리자가 없다 — 신청 칸만 바꾼다 (승인은 서버에서만)
@@ -326,7 +387,7 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
       const quizzes = d.quizzes.filter((q) => q.subjectId === subjectId);
       const quizIds = new Set(quizzes.map((q) => q.id));
       return structuredClone({
-        subject,
+        subject: { ...subject, myRole: subject.ownerId === MOCK_USER_ID ? 'owner' as const : 'public' as const },
         exams: d.exams.filter((e) => e.subjectId === subjectId),
         nodes,
         blocks,

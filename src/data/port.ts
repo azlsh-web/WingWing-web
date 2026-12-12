@@ -38,6 +38,17 @@ export type PublicSubject = Pick<Subject, 'id' | 'name' | 'ownerId' | 'createdAt
   ownerName: string;
   added: boolean;
 };
+/** 과목을 고치는 사람 한 줄 — 주인(owner) 또는 함께 만드는 사람(editor). 닉네임만 (2026-12-12 역할 층) */
+export type SubjectMember = { userId: Id; nickname: string; role: 'owner' | 'editor' };
+/** 자유 그룹 — 만든 사람이 담당. 든 과목은 그룹 사람 모두가 읽는다 (2026-12-12 역할 층) */
+export type StudyGroup = {
+  id: Id;
+  name: string;
+  leaderId: Id;
+  isLeader: boolean;
+  members: { userId: Id; nickname: string; leader: boolean }[];
+  subjects: { id: Id; name: string; ownerId: Id; ownerName: string }[];
+};
 /** 포스트잇 고치기: 안 준 칸은 그대로 */
 export type NotePatch = { markdown?: string; mediaPaths?: string[]; color?: MarkColor; place?: NotePlace };
 
@@ -118,6 +129,19 @@ export interface DataPort {
   setShelf(subjectId: Id, on: boolean): Promise<void>;
   /** 공개 신청(on) · 신청 취소(off). 공개된 과목을 내리는 건 updateSubject({ published: false }). 관리자 본인 과목은 신청 = 바로 공개 */
   requestPublish(subjectId: Id, on: boolean): Promise<Subject>;
+  /** 함께 만드는 사람 (2026-12-12 역할 층): 목록은 주인 · 함께 만드는 사람이 본다. 넣기는 주인이 이메일로, 빼기는 주인 · 본인(나가기) */
+  listSubjectMembers(subjectId: Id): Promise<SubjectMember[]>;
+  addSubjectMember(subjectId: Id, email: string): Promise<SubjectMember>;
+  removeSubjectMember(subjectId: Id, userId: Id): Promise<void>;
+  /** 내 과목을 내가 든 그룹에 넣기 · 빼기(null) — 주인만 */
+  setSubjectGroup(subjectId: Id, groupId: Id | null): Promise<void>;
+  /** 자유 그룹: 내가 든 그룹 · 만들기(만든 사람 = 담당) · 지우기(담당) · 사람 넣기(담당, 이메일) · 빼기(담당 · 본인) · 과목 빼기(담당) */
+  listGroups(): Promise<StudyGroup[]>;
+  createGroup(name: string): Promise<StudyGroup>;
+  deleteGroup(groupId: Id): Promise<void>;
+  addGroupMember(groupId: Id, email: string): Promise<void>;
+  removeGroupMember(groupId: Id, userId: Id): Promise<void>;
+  removeGroupSubject(groupId: Id, subjectId: Id): Promise<void>;
   /** 1열·2열 순서: 이 순서대로 sortOrder를 0, 1, 2…로 */
   reorderSubjects(ids: Id[]): Promise<void>;
   // 달력: 휴강·보강·시간 변경

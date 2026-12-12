@@ -335,8 +335,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     return () => window.clearTimeout(id);
   }, [snapReady, gameHere]);
 
-  // 고치기·🪄는 이 과목 주인만 — 남이 공개한 과목은 관리자도 읽기만 (서버도 404)
-  const canEdit = editMode && (!userId || snap?.subject.ownerId === userId);
+  // 고치기·🪄는 주인 · 함께 만드는 사람만 — 그룹 · 공개 과목은 관리자도 읽기만 (서버도 404, 2026-12-12 역할 층)
+  const canEdit = editMode && (!userId || snap?.subject.ownerId === userId || snap?.subject.myRole === 'editor');
   const celloOn = cello && !focus && !split && (!notes || conceptOn);
   const blankUnits = celloOn ? scopeUnitIds : undefined;
   const subjectView = useMemo(() => ({ canEdit, showNotes, setShowNotes: pickNotes, voice, showSources, blankUnits, readOnly: false, mine }),

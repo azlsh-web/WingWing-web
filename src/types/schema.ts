@@ -25,6 +25,11 @@ export type IsoDateTime = string; // "2026-11-09T14:30:00+09:00"
 // 1. 과목 · 시험 · 시간표
 // ───────────────────────────────────────────────────────────
 
+/** 과목 안 역할 (Subject.myRole) */
+export type SubjectRole = 'owner' | 'editor' | 'group' | 'public';
+/** 주인 · 함께 만드는 사람만 과목을 고친다 */
+export const canEditRole = (role: SubjectRole | undefined) => role === 'owner' || role === 'editor';
+
 export type ClassSlot = {
   dayOfWeek: 0 | 1 | 2 | 3 | 4 | 5 | 6; // 0=일
   startTime: string; // "HH:mm"
@@ -62,6 +67,14 @@ export type Subject = {
   publishLocked?: boolean;
   /** 남의 과목이면 만든 사람 닉네임 (과목 목록에만, 서버가 채운다) */
   ownerName?: string;
+  /** 이 과목이 든 자유 그룹 (2026-12-12 역할 층). 그룹 사람은 공개 승인 없이 읽는다. 서버가 정하는 칸 — 주인이 setSubjectGroup으로만 바꾼다 */
+  groupId?: Id;
+  /**
+   * 나는 이 과목에서 무엇인가 (서버가 목록 · 스냅숏에 채운다, 2026-12-12 역할 층):
+   * owner 주인 — 전부 · editor 함께 만드는 사람 — 고치기(🪄 · 목차 · 글 · 시험), 주인 일(지우기 · 공개 · 정보 · 사람)은 못 함 ·
+   * group 그룹 사람 — 읽기 · public 공개 과목을 담아 봄 — 읽기. 화면은 이걸로 ✎ · 🪄를 보이고, 서버가 고칠 때마다 다시 검사한다
+   */
+  myRole?: SubjectRole;
   createdAt: IsoDateTime;
 };
 

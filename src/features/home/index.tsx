@@ -12,7 +12,7 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, Pencil, Play, Plus } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pencil, Play, Plus, Users } from 'lucide-react';
 import type { HomeScreenProps, SubjectTarget } from '../../app/contracts';
 import { dday, liveSession, nextExam, subjectTerm, termKey, termLabel, termOfDate, type QuizTally, type Term } from '../../core';
 import { queryKeys, useData, useSubjectCalendars } from '../../data/DataProvider';
@@ -24,6 +24,7 @@ import { HomeToday } from './HomeToday';
 import { saveLastSubject } from './today';
 import { useHomeNumbers } from './useHomeNumbers';
 import { SubjectManage } from './SubjectManage';
+import { Groups } from './Groups';
 import { AddSubject } from './AddSubject';
 import { useNow } from './useNow';
 import { SubjectForm } from './SubjectForm';
@@ -100,6 +101,7 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, onAskLogin
   const ownerName = new Map(subjectRows.map((x) => [x.id, x.ownerName]));
   const [creating, setCreating] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [grouping, setGrouping] = useState(false);
   // 로그인 전 둘러보기에는 사용법 안내를 띄우지 않는다 — 처음 온 사람의 첫 화면을 가리지 않게. 로그인한 뒤 처음 한 번 뜬다
   const [touring, setTouring] = useState(() => !onAskLogin && !tourSeen(HOME_TOUR_KEY));
   // 왼쪽 줄 ⚙ ❔ 사용법 다시 보기: 누른 횟수가 늘면 안내를 다시 띄운다 (그리는 중에 맞춘다 — effect로 하면 한 번 더 그린다)
@@ -130,8 +132,8 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, onAskLogin
   }
 
   const inTerm = snapshots.filter((x) => termKey(subjectTerm(x.subject)) === termKey(term));
-  // 고치는 건 내 과목뿐 — 남이 공개한 과목은 관리자도 보기만 (서버도 404)
-  const mine = (x: SubjectCalendar) => canEdit && (!userId || x.subject.ownerId === userId);
+  // 고치는 건 내 과목 · 함께 만드는 과목뿐 — 그룹 · 공개 과목은 관리자도 보기만 (서버도 404, 2026-12-12 역할 층)
+  const mine = (x: SubjectCalendar) => canEdit && (!userId || x.subject.ownerId === userId || x.subject.myRole === 'editor');
   const { ref: rowRef, can: rowCan, page: rowPage } = useSideScroll([inTerm.length, canEdit, !!onAskLogin]);
   const prefetch = usePrefetchSubject();
 
@@ -155,6 +157,8 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, onAskLogin
         <span className="term-now" aria-live="polite">{termLabel(term)}</span>
         <button className="term-step" disabled={!newer} onClick={() => newer && pickTerm(termKey(newer))} aria-label="다음 학기" title={newer ? termLabel(newer) : undefined}><ChevronRight size={14} aria-hidden /></button>
         <button className="term-step term-add" onClick={() => setAddingTerm(true)}><Plus size={14} aria-hidden />학기 추가</button>
+        {/* 자유 그룹 (2026-12-12 역할 층) — 로그인한 사람만 */}
+        {canEdit && !onAskLogin && <button className="term-step term-add" onClick={() => setGrouping(true)}><Users size={14} aria-hidden />그룹</button>}
       </nav>
       {notice}
 
@@ -222,6 +226,8 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, onAskLogin
       {manageId && <SubjectManage subjectId={manageId} userId={userId} onClose={() => setManageId(null)} onMagic={onMagic} />}
 
       {touring && !pending && inTerm.length > 0 && <HomeTour onClose={() => setTouring(false)} canEdit={canEdit} />}
+
+      {grouping && <Groups userId={userId} onClose={() => setGrouping(false)} />}
 
       {addingTerm && <TermForm terms={terms} onAdd={addTerm} onClose={() => setAddingTerm(false)} />}
 

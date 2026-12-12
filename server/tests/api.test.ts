@@ -13,6 +13,7 @@ jest.mock("../src/services/presence.service");
 jest.mock("../src/services/resume.service");
 jest.mock("../src/services/billing.service");
 jest.mock("../src/services/payment.service");
+jest.mock("../src/services/people.service");
 import request from "supertest";
 import createApp from "../src/app";
 import { getSupabase } from "../src/config/supabase";
@@ -101,6 +102,11 @@ const ownerRoutes: [string, string][] = [
   ["get", `/api/admin/subjects/${SUBJECT}/storage`],
   ["post", `/api/admin/subjects/${SUBJECT}/publish-request`],
   ["delete", `/api/admin/subjects/${SUBJECT}/publish-request`],
+  // 함께 만드는 사람 · 그룹에 넣기 (2026-12-12 역할 층) — 주인 · 본인인지는 서비스가 본다
+  ["get", `/api/admin/subjects/${SUBJECT}/members`],
+  ["post", `/api/admin/subjects/${SUBJECT}/members`],
+  ["delete", `/api/admin/subjects/${SUBJECT}/members/${SUBJECT}`],
+  ["put", `/api/admin/subjects/${SUBJECT}/group`],
 ];
 const viewerRoutes: [string, string][] = [
   ["get", "/api/subjects"],
@@ -127,6 +133,13 @@ const viewerRoutes: [string, string][] = [
   ["get", "/api/billing"],
   ["post", "/api/billing/orders"],
   ["post", "/api/billing/confirm"],
+  // 자유 그룹 (2026-12-12 역할 층) — 담당 · 그룹 사람인지는 서비스가 본다
+  ["get", "/api/groups"],
+  ["post", "/api/groups"],
+  ["delete", `/api/groups/${SUBJECT}`],
+  ["post", `/api/groups/${SUBJECT}/members`],
+  ["delete", `/api/groups/${SUBJECT}/members/${SUBJECT}`],
+  ["delete", `/api/groups/${SUBJECT}/subjects/${SUBJECT}`],
 ];
 
 test.each([...adminRoutes, ...ownerRoutes, ...viewerRoutes])("비로그인 %s %s 요청은 401", async (method, url) => {

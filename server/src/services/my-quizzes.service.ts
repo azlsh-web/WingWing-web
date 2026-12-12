@@ -8,7 +8,7 @@ import type { AppUser } from "../types/auth.types";
 import type { Row } from "../types/database.types";
 import HttpError from "../utils/httpError";
 import { intField, objectBody, oneOf, rawText, uuid, uuidList } from "../utils/input";
-import { requireOwn, requireRead } from "./access.service";
+import { editableSubjectIds, requireEdit, requireRead } from "./access.service";
 
 const CHOICES = { ox: 2, mc3: 3, mc5: 5 } as const;
 const MAX_AT_ONCE = 300;
@@ -106,7 +106,9 @@ const shown = (p: Person, user: AppUser) =>
 // ── 내 과목 문제의 공유 신청 검토 (개발자·만든 사람)
 export async function listRequests(user: AppUser) {
   const db = getSupabase();
-  const subjects = await db.from("subjects").select("id, name").eq("owner_id", user.id);
+  // 내 과목 + 함께 만드는 과목 (2026-12-12 역할 층)
+  const ids = await editableSubjectIds(user);
+  const subjects = ids.length ? await db.from("subjects").select("id, name").in("id", ids) : { data: [], error: null };
   if (subjects.error) throwDatabaseError(subjects.error);
   const names = new Map(((subjects.data ?? []) as { id: string; name: string }[]).map((s) => [s.id, s.name]));
   if (!names.size) return [];
@@ -125,7 +127,7 @@ export async function review(quizId: string, body: unknown, user: AppUser) {
   const { data, error } = await getSupabase().from("quizzes").select("subject_id, share").eq("id", id).maybeSingle();
   if (error) throwDatabaseError(error);
   if (!data) throw new HttpError(404, "Quiz not found");
-  await requireOwn(user, String((data as Row).subject_id));
+  await requireEdit(user, String((data as Row).subject_id));
   const approve = objectBody(body).approve === true;
   const up = await getSupabase().from("quizzes").update({ share: approve ? "shared" : "rejected" }).eq("id", id);
   if (up.error) throwDatabaseError(up.error);
@@ -147,7 +149,9 @@ export async function report(quizId: string, body: unknown, user: AppUser) {
 /** 관리자: 아직 처리 안 한 신고 (내 과목) — 문제 내용·만든 사람·신고한 사람과 함께 */
 export async function listReports(user: AppUser) {
   const db = getSupabase();
-  const subjects = await db.from("subjects").select("id, name").eq("owner_id", user.id);
+  // 내 과목 + 함께 만드는 과목 (2026-12-12 역할 층)
+  const ids = await editableSubjectIds(user);
+  const subjects = ids.length ? await db.from("subjects").select("id, name").in("id", ids) : { data: [], error: null };
   if (subjects.error) throwDatabaseError(subjects.error);
   const names = new Map(((subjects.data ?? []) as { id: string; name: string }[]).map((s) => [s.id, s.name]));
   if (!names.size) return [];
@@ -180,7 +184,7 @@ export async function resolveReport(reportId: string, body: unknown, user: AppUs
   const q = await db.from("quizzes").select("subject_id").eq("id", quizId).maybeSingle();
   if (q.error) throwDatabaseError(q.error);
   if (!q.data) throw new HttpError(404, "Quiz not found");
-  await requireOwn(user, String((q.data as Row).subject_id));
+  await requireEdit(user, String((q.data as Row).subject_id));
   if (action === "retire") {
     const up = await db.from("quizzes").update({ retired: true }).eq("id", quizId);
     if (up.error) throwDatabaseError(up.error);

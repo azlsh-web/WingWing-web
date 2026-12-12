@@ -27,13 +27,23 @@ import type {
   TextEditVersion,
   TextMark,
 } from '../../types/schema';
-import { ApiError, adminAPI, billingAPI, subjectAPI, ttsAPI } from '../../services/api';
-import type { DataPort, PublicSubject } from '../port';
+import { ApiError, adminAPI, billingAPI, groupAPI, subjectAPI, ttsAPI } from '../../services/api';
+import type { DataPort, PublicSubject, StudyGroup, SubjectMember } from '../port';
 import { MAX_ORIGINAL, calendarFromRaw, homeStatsFromRaw, snapshotFromRaw } from './snapshot';
 import { fromRow, fromRows, toRow } from './rows';
 import { checkUpload } from '../../core/uploadPolicy';
 import { shrinkImage } from './shrinkImage';
 import { resumeAPI } from './resumeApi';
+
+/** 그룹 한 줄: 안쪽 목록(사람 · 과목)도 snake_case라 fromRow(맨 바깥만)로는 모자란다 */
+function groupFromRow(row: Record<string, unknown>): StudyGroup {
+  const g = fromRow<Omit<StudyGroup, 'members' | 'subjects'>>(row);
+  return {
+    ...g,
+    members: fromRows<StudyGroup['members'][number]>((row.members ?? []) as Record<string, unknown>[]),
+    subjects: fromRows<StudyGroup['subjects'][number]>((row.subjects ?? []) as Record<string, unknown>[]),
+  };
+}
 
 const URL_TTL_MS = 55 * 60 * 1000; // 서버 서명 URL은 1시간 → 조금 일찍 새로 받는다
 
@@ -128,7 +138,7 @@ export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => U
   };
 
   // ── 열람 · 자기 기록 (승인된 사람 누구나)
-  const reader: Pick<DataPort, 'currentUserId' | 'listSubjects' | 'getSnapshot' | 'listSubjectCalendars' | 'getHomeStats' | 'getAssetUrl' | 'getMaterialFileUrl' | 'listMarks' | 'addMark' | 'deleteMarks' | 'listTextEdits' | 'saveTextEdit' | 'deleteTextEdit' | 'listTextEditVersions' | 'listNotes' | 'addNote' | 'updateNote' | 'deleteNote' | 'uploadNoteImage' | 'getNoteImageUrl' | 'addMyQuizzes' | 'setMyQuizShare' | 'retireMyQuiz' | 'reportQuiz' | 'addAttempt' | 'saveQuizUserState' | 'saveQuizMemo' | 'deleteQuizMemo' | 'reportPresence' | 'listQuizResume' | 'saveQuizResume' | 'listPublicSubjects' | 'setShelf' | 'getBilling' | 'askQuiz' | 'speakNote' | 'startPayment' | 'confirmPayment'> = {
+  const reader: Pick<DataPort, 'currentUserId' | 'listSubjects' | 'getSnapshot' | 'listSubjectCalendars' | 'getHomeStats' | 'getAssetUrl' | 'getMaterialFileUrl' | 'listMarks' | 'addMark' | 'deleteMarks' | 'listTextEdits' | 'saveTextEdit' | 'deleteTextEdit' | 'listTextEditVersions' | 'listNotes' | 'addNote' | 'updateNote' | 'deleteNote' | 'uploadNoteImage' | 'getNoteImageUrl' | 'addMyQuizzes' | 'setMyQuizShare' | 'retireMyQuiz' | 'reportQuiz' | 'addAttempt' | 'saveQuizUserState' | 'saveQuizMemo' | 'deleteQuizMemo' | 'reportPresence' | 'listQuizResume' | 'saveQuizResume' | 'listPublicSubjects' | 'setShelf' | 'listGroups' | 'createGroup' | 'deleteGroup' | 'addGroupMember' | 'removeGroupMember' | 'removeGroupSubject' | 'getBilling' | 'askQuiz' | 'speakNote' | 'startPayment' | 'confirmPayment'> = {
     reportPresence,
     currentUserId: userId,
     listSubjects: async () => fromRows<Subject>(await S.listSubjects()),
@@ -136,6 +146,13 @@ export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => U
     // 🔍 공개 과목 담기 — 내 홈에만 (2026-12-08)
     listPublicSubjects: async () => fromRows<PublicSubject>(await S.listPublic()),
     setShelf: async (subjectId, on) => { await (on ? S.addShelf(subjectId) : S.removeShelf(subjectId)); },
+    // 자유 그룹 — 볼 수 있는 사람 누구나 (2026-12-12 역할 층)
+    listGroups: async () => ((await groupAPI.list()) as Record<string, unknown>[]).map(groupFromRow),
+    createGroup: async (name) => groupFromRow({ members: [], subjects: [], is_leader: true, ...(await groupAPI.create(name)) }),
+    deleteGroup: (id) => groupAPI.remove(id),
+    addGroupMember: async (id, email) => { await groupAPI.addMember(id, email); },
+    removeGroupMember: (id, userId) => groupAPI.removeMember(id, userId),
+    removeGroupSubject: (id, subjectId) => groupAPI.removeSubject(id, subjectId),
     // 서버가 아직 새 주소를 모르면(배포 사이 몇 분) 그대로 실패한다 — 홈은 숫자 칸만 비우고 과목은 그대로 보여 준다
     // 단원 id는 UUID만 보낸다 (옛 값 · 깨진 값이 섞이면 서버가 요청 전체를 400으로 돌려보낸다)
     getHomeStats: async (unitIds) => homeStatsFromRaw(await S.homeStats(unitIds.filter((id) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id))), await userId()),
@@ -217,6 +234,10 @@ export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => U
       return fromRow<Subject>(await (on ? A.requestPublish(id) : A.cancelPublishRequest(id)));
     },
     deleteSubject: (id) => A.deleteSubject(id),
+    listSubjectMembers: async (id) => fromRows<SubjectMember>(await A.listMembers(id)),
+    addSubjectMember: async (id, email) => fromRow<SubjectMember>(await A.addMember(id, email)),
+    removeSubjectMember: (id, userId) => A.removeMember(id, userId),
+    setSubjectGroup: async (id, groupId) => { await A.setGroup(id, groupId); },
     reorderSubjects: (ids) => A.reorderSubjects(ids),
     async saveExam(exam) {
       return fromRow<Exam>(await A.saveExam(exam.subjectId, toRow(exam)));

@@ -6,6 +6,7 @@ import accessRequestsRouter from "./routes/access-requests.routes";
 import subjectsRouter from "./routes/subjects.routes";
 import { attemptsRouter, marksRouter, myQuizzesRouter, notesRouter, quizMemosRouter, quizStatesRouter } from "./routes/records.routes";
 import adminRouter from "./routes/admin.routes";
+import groupsRouter from "./routes/groups.routes";
 import billingRouter from "./routes/billing.routes";
 import askRouter from "./routes/ask.routes";
 import ttsRouter from "./routes/tts.routes";
@@ -101,6 +102,7 @@ export default function createApp(): Express {
   app.use("/api/notes", notesRouter);
   app.use("/api/my-quizzes", myQuizzesRouter);
   app.use("/api/admin", adminRouter);
+  app.use("/api/groups", groupsRouter);
   app.use("/api/billing", billingRouter);
   app.use("/api/quizzes", askRouter);
   app.use("/api/tts", ttsRouter);

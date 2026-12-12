@@ -10,7 +10,7 @@ import { columns, intField, objectBody, oneOf, rawText, textField, uuid } from "
 import { UPLOAD_RULES, verifyUploaded } from "../utils/uploadPolicy";
 import { requireRoom, settleRoom } from "../utils/storageQuota";
 import { forgetSignedUrl } from "../utils/signedUrls";
-import { requireOwn, requireOwnRow } from "./access.service";
+import { requireEdit, requireEditRow } from "./access.service";
 
 /** 자료 목록에 쓰는 칸 (쪽 글자 pages는 크므로 뺀다) */
 const MATERIAL_COLUMNS = "id, subject_id, name, kind, page_count, page_chars, storage_path, file_parts, applied_through, applied_at, created_at";
@@ -31,7 +31,7 @@ async function removeFiles(paths: string[]) {
 
 // ── 자료
 export async function materialUploadUrls(subjectId: string, body: unknown, user: AppUser) {
-  const subject = await requireOwn(user, uuid(subjectId, "과목 ID"));
+  const subject = await requireEdit(user, uuid(subjectId, "과목 ID"));
   const input = objectBody(body);
   const parts = intField(input.parts, "parts", 0, 200);
   // 올리려는 크기(브라우저가 안다). 안 보내면 0 — 올린 뒤 settleRoom이 실제 크기로 다시 본다
@@ -43,7 +43,7 @@ export async function materialUploadUrls(subjectId: string, body: unknown, user:
 }
 /** 파일 경로는 서버가 정한다(id로부터) — 본문의 storage_path는 믿지 않는다 */
 export async function createMaterial(subjectId: string, body: unknown, user: AppUser) {
-  const subject = await requireOwn(user, uuid(subjectId, "과목 ID"));
+  const subject = await requireEdit(user, uuid(subjectId, "과목 ID"));
   const input = objectBody(body);
   const id = uuid(input.id, "자료 ID");
   const { has_file: hasFile, ...rest } = columns(input);
@@ -60,7 +60,7 @@ export async function createMaterial(subjectId: string, body: unknown, user: App
 }
 export async function materialPages(id: string, query: Record<string, unknown>, user: AppUser) {
   const materialId = uuid(id, "자료 ID");
-  await requireOwnRow(user, "materials", materialId);
+  await requireEditRow(user, "materials", materialId);
   const from = query.from === undefined ? 1 : intField(query.from, "from", 1);
   const to = query.to === undefined ? Number.MAX_SAFE_INTEGER : intField(query.to, "to", 1);
   const { data, error } = await getSupabase().from("materials").select("pages").eq("id", materialId).maybeSingle();
@@ -94,7 +94,7 @@ function readSavedPage(value: unknown, pageCount: number): SavedPage {
  */
 export async function saveMaterialPages(id: string, body: unknown, user: AppUser) {
   const materialId = uuid(id, "자료 ID");
-  await requireOwnRow(user, "materials", materialId);
+  await requireEditRow(user, "materials", materialId);
   const input = objectBody(body);
   if (!Array.isArray(input.pages) || !input.pages.length || input.pages.length > PAGES_PER_SAVE) throw new HttpError(400, `'pages'는 쪽 1~${PAGES_PER_SAVE}개여야 합니다.`);
   const db = getSupabase();
@@ -113,7 +113,7 @@ export async function saveMaterialPages(id: string, body: unknown, user: AppUser
 /** 🪄 가공에서 알게 된 쪽 보정(pageOffset)·주차만 고친다 — 원본·쪽 글은 그대로 */
 export async function updateMaterial(id: string, body: unknown, user: AppUser) {
   const materialId = uuid(id, "자료 ID");
-  await requireOwnRow(user, "materials", materialId);
+  await requireEditRow(user, "materials", materialId);
   const input = objectBody(body);
   const patch: Row = {};
   if (input.page_offset !== undefined) patch.page_offset = input.page_offset === null ? null : intField(input.page_offset, "page_offset", -2000, 2000);
@@ -124,7 +124,7 @@ export async function updateMaterial(id: string, body: unknown, user: AppUser) {
 }
 export async function deleteMaterial(id: string, user: AppUser) {
   const materialId = uuid(id, "자료 ID");
-  await requireOwnRow(user, "materials", materialId);
+  await requireEditRow(user, "materials", materialId);
   const db = getSupabase();
   const found = await db.from("materials").select("storage_path, file_parts").eq("id", materialId).maybeSingle();
   if (found.error) throwDatabaseError(found.error);
@@ -136,13 +136,13 @@ export async function deleteMaterial(id: string, user: AppUser) {
 
 // ── 그림
 export async function assetUploadUrl(subjectId: string, user: AppUser) {
-  const subject = await requireOwn(user, uuid(subjectId, "과목 ID"));
+  const subject = await requireEdit(user, uuid(subjectId, "과목 ID"));
   await requireRoom(subject);
   const id = crypto.randomUUID();
   return { id, ...(await uploadUrl(`${subject.id}/${id}`, false)) };
 }
 export async function createAsset(subjectId: string, body: unknown, user: AppUser) {
-  const subject = await requireOwn(user, uuid(subjectId, "과목 ID"));
+  const subject = await requireEdit(user, uuid(subjectId, "과목 ID"));
   const input = objectBody(body);
   const id = uuid(input.id, "그림 ID");
   const row = {
@@ -165,15 +165,15 @@ export async function createAsset(subjectId: string, body: unknown, user: AppUse
 /** 빈 그림 자리에 파일 넣기: ① 덮어쓰기 업로드 URL → ② 올리기 → ③ 경로 기록 */
 export async function assetFillUrl(assetId: string, user: AppUser) {
   const id = uuid(assetId, "그림 ID");
-  const subjectId = await requireOwnRow(user, "assets", id);
-  await requireRoom(await requireOwn(user, subjectId));
+  const subjectId = await requireEditRow(user, "assets", id);
+  await requireRoom(await requireEdit(user, subjectId));
   return uploadUrl(`${subjectId}/${id}`, true);
 }
 export async function assetFilled(assetId: string, user: AppUser) {
   const id = uuid(assetId, "그림 ID");
-  const subjectId = await requireOwnRow(user, "assets", id);
+  const subjectId = await requireEditRow(user, "assets", id);
   await verifyUploaded([`${subjectId}/${id}`], "image");
-  await settleRoom(await requireOwn(user, subjectId), [`${subjectId}/${id}`]);
+  await settleRoom(await requireEdit(user, subjectId), [`${subjectId}/${id}`]);
   forgetSignedUrl(`${subjectId}/${id}`); // 같은 경로에 새 그림 — 옛 URL(브라우저 캐시)을 주지 않게
   const { data, error } = await getSupabase().from("assets").update({ storage_path: `${subjectId}/${id}` }).eq("id", id).select("*");
   if (error) throwDatabaseError(error);
@@ -181,7 +181,7 @@ export async function assetFilled(assetId: string, user: AppUser) {
 }
 /** 올리다 실패한 파일 치우기 (내 과목 폴더만) */
 export async function removeSubjectFiles(subjectId: string, body: unknown, user: AppUser) {
-  const subject = await requireOwn(user, uuid(subjectId, "과목 ID"));
+  const subject = await requireEdit(user, uuid(subjectId, "과목 ID"));
   const paths = objectBody(body).paths;
   if (!Array.isArray(paths) || paths.length > 500 || paths.some((p) => typeof p !== "string"))
     throw new HttpError(400, "'paths'는 문자열 배열이어야 합니다.");

@@ -5,10 +5,10 @@ import type { Row } from "../types/database.types";
 import HttpError from "../utils/httpError";
 import { objectBody, stringList, textField, uuid } from "../utils/input";
 import { signedOne, signPaths } from "../utils/signedUrls";
-import { requireRead } from "./access.service";
+import { requireRead, type SubjectRole } from "./access.service";
 import { noteFolder } from "./records.service";
 
-/** 주인이 아닌 사람에게는 비우는 칸: 수업 기록(전사본)은 주인 것 */
+/** 고치는 사람(주인 · 함께 만드는 사람)이 아니면 비우는 칸: 수업 기록(전사본)은 만드는 사람들 것 */
 const OWNER_ONLY_KEYS = ["lectures"];
 
 /** 스냅숏의 문제를 만든 사람들의 닉네임 (실명은 보내지 않는다) — 문제마다 "✍️ 닉네임" */
@@ -28,21 +28,46 @@ async function shelfIds(userId: string): Promise<string[]> {
   return ((data ?? []) as { subject_id: string }[]).map((r) => r.subject_id);
 }
 
-/** 홈 목록: 내 과목 전부(공개 여부와 상관없이) + 내가 담은 남의 과목 중 지금 공개된 것 (2026-12-08 — 공개 과목은 담아야 뜬다).
- * 담아 둔 과목이 내려지면 빠지고, 다시 공개되면 돌아온다. 관리자가 내린 과목 관리는 관리자 화면(listAllSubjects) */
+/** 홈 목록: 내 과목 전부(공개 여부와 상관없이) + 함께 만드는 과목 + 내 그룹에 든 과목 + 내가 담은 남의 과목 중 지금 공개된 것.
+ * 공개 과목은 담아야 뜬다(2026-12-08). 함께 만드는 과목 · 그룹 과목은 담지 않아도 뜬다(2026-12-12 역할 층).
+ * 행마다 my_role(owner · editor · group · public) — 화면이 ✎ · 🪄를 누구에게 보일지 정한다(권한 검사는 서버가 다시 한다) */
 export async function listSubjects(user: AppUser) {
   const db = getSupabase();
-  const shelved = user.canView ? await shelfIds(user.id) : [];
   const none = Promise.resolve({ data: [] as Row[], error: null });
-  const [own, added] = await Promise.all([
+  const [shelved, edits, groups] = user.canView
+    ? await Promise.all([
+      shelfIds(user.id),
+      db.from("subject_members").select("subject_id").eq("user_id", user.id),
+      db.from("study_group_members").select("group_id").eq("user_id", user.id),
+    ])
+    : [[], { data: [], error: null }, { data: [], error: null }];
+  for (const r of [edits, groups]) if (r.error) throwDatabaseError(r.error);
+  const editIds = ((edits.data ?? []) as { subject_id: string }[]).map((r) => r.subject_id);
+  const groupIds = ((groups.data ?? []) as { group_id: string }[]).map((r) => r.group_id);
+  const [own, shared, grouped, added] = await Promise.all([
     db.from("subjects").select("*").eq("owner_id", user.id).order("sort_order", { ascending: true, nullsFirst: false }).order("created_at"),
+    editIds.length ? db.from("subjects").select("*").in("id", editIds).neq("owner_id", user.id).order("created_at") : none,
+    groupIds.length ? db.from("subjects").select("*").in("group_id", groupIds).neq("owner_id", user.id).order("created_at") : none,
     shelved.length
       ? db.from("subjects").select("*").in("id", shelved).eq("published", true).neq("owner_id", user.id).order("created_at")
       : none,
   ]);
-  for (const r of [own, added]) if (r.error) throwDatabaseError(r.error);
-  const rows = [...((own.data ?? []) as Row[]), ...((added.data ?? []) as Row[])];
-  // 내 과목을 앞에 (sort_order는 주인마다 따로 매긴다), 담은 과목은 그 뒤
+  for (const r of [own, shared, grouped, added]) if (r.error) throwDatabaseError(r.error);
+  // 한 과목이 여러 길로 오면 가장 높은 역할 하나만 (주인 → 함께 만드는 사람 → 그룹 → 공개)
+  const rows: Row[] = [];
+  const seen = new Set<string>();
+  const take = (list: unknown[] | null, role: SubjectRole) => {
+    for (const r of (list ?? []) as Row[]) {
+      if (seen.has(String(r.id))) continue;
+      seen.add(String(r.id));
+      rows.push({ ...r, my_role: role });
+    }
+  };
+  take(own.data, "owner");
+  take(shared.data, "editor");
+  take(grouped.data, "group");
+  take(added.data, "public");
+  // 내 과목을 앞에 (sort_order는 주인마다 따로 매긴다), 남의 과목은 그 뒤
   // 남의 과목에는 "만든 사람: 닉네임" (실명·이메일은 보내지 않는다)
   const others = [...new Set(rows.filter((r) => r.owner_id !== user.id).map((r) => String(r.owner_id)))];
   if (others.length) {
@@ -96,7 +121,7 @@ export async function listCalendars(user: AppUser) {
   const subjects = await listSubjects(user);
   const ids = subjects.map((r) => String(r.id));
   if (!ids.length) return [];
-  const mine = subjects.filter((r) => r.owner_id === user.id).map((r) => String(r.id));
+  const mine = subjects.filter((r) => r.my_role === "owner" || r.my_role === "editor").map((r) => String(r.id));
   const db = getSupabase();
   const none = Promise.resolve({ data: [] as Row[], error: null });
   const [exams, events, lectures] = await Promise.all([
@@ -130,7 +155,9 @@ export async function getSnapshot(subjectId: string, user: AppUser) {
   if (error) throwDatabaseError(error);
   const snapshot = data as Row | null;
   if (!snapshot) throw new HttpError(404, "Subject not found");
-  if (subject.owner_id !== user.id) for (const key of OWNER_ONLY_KEYS) snapshot[key] = [];
+  if (subject.role !== "owner" && subject.role !== "editor") for (const key of OWNER_ONLY_KEYS) snapshot[key] = [];
+  // 화면이 ✎ · 🪄를 누구에게 보일지 (권한 검사는 서버가 고칠 때마다 다시 한다)
+  if (snapshot.subject && typeof snapshot.subject === "object") (snapshot.subject as Row).my_role = subject.role;
   return withAuthors(snapshot);
 }
 
