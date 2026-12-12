@@ -808,19 +808,19 @@ test.describe('개념 펜툴', () => {
     await select();
     const toolbar = pen(page);
     expect(await toolbar.getByRole('button').evaluateAll((buttons) => buttons.map((b) => b.getAttribute('aria-label'))))
-      .toEqual(['복사', '지우개', '펜 색 고르기 · 노랑', '형광펜', '밑줄']);
+      .toEqual(['복사', '지우개', '노랑 펜', '초록 펜', '파랑 펜', '분홍 펜', '형광펜', '밑줄']);
     // PC는 고른 글자 위, 폰은 아래(휴대폰 자체 메뉴와 겹치지 않게)
     const line = await textLine();
     const bar = (await toolbar.boundingBox())!;
     if (isMobile) expect(bar.y).toBeGreaterThanOrEqual(line.bottom);
     else expect(bar.y + bar.height).toBeLessThanOrEqual(line.top);
-    const colorButton = toolbar.getByRole('button', { name: /펜 색 고르기/ });
-    await colorButton.click();
+    // 네 색은 늘 펼쳐져 있고, 하나를 누르면 그 색이 골라진 채 펜툴은 그대로
     const palette = toolbar.getByRole('group', { name: '펜 색', exact: true });
-    expect((await palette.boundingBox())!.x).toBeGreaterThan((await colorButton.boundingBox())!.x);
     await palette.getByRole('button', { name: '파랑 펜' }).click();
-    await expect(palette).toHaveCount(0);
-    await expect(colorButton).toHaveAccessibleName('펜 색 고르기 · 파랑');
+    await expect(palette.getByRole('button', { name: '파랑 펜' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(palette.getByRole('button', { name: '노랑 펜' })).toHaveAttribute('aria-pressed', 'false');
+    // 폰에서도 펜툴이 화면 안에 들어간다
+    expect((await toolbar.boundingBox())!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
     for (const [label, style] of [['밑줄', 'underline'], ['형광펜', 'highlight']]) {
       if (!await toolbar.isVisible()) await select();
       await toolbar.getByRole('button', { name: label, exact: true }).click();
