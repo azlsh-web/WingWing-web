@@ -24,8 +24,14 @@ const key = process.env.SUPABASE_SECRET_KEY;
 if (!url || !key) throw new Error('SUPABASE_URL · SUPABASE_SECRET_KEY가 없습니다 (node --env-file=server/.env)');
 const db = createClient(url, key, { auth: { persistSession: false } });
 
-const { data: assets, error } = await db.from('assets').select('id, subject_id, key, storage_path');
-if (error) throw error;
+// 한 번에 1000줄까지만 오니(Supabase 기본 한도) 끝까지 나눠 읽는다 — 안 그러면 최근에 올린 그림이 빠진다
+const assets = [];
+for (let from = 0; ; from += 1000) {
+  const { data, error } = await db.from('assets').select('id, subject_id, key, storage_path').order('id').range(from, from + 999);
+  if (error) throw error;
+  assets.push(...data);
+  if (data.length < 1000) break;
+}
 const targets = assets.filter((a) => a.storage_path && !a.storage_path.startsWith('data:'));
 
 const browser = await chromium.launch();
@@ -44,12 +50,13 @@ try {
       const bmp = await createImageBitmap(blob);
       const scale = Math.min(1, MAX_PX / Math.max(bmp.width, bmp.height));
       if (scale === 1 && blob.size < SMALL) return null;
+      if (scale === 1 && type === 'image/webp') return null; // 이미 줄인 WebP를 또 누르면 돌릴 때마다 화질만 깎인다
       const c = document.createElement('canvas');
       c.width = Math.max(1, Math.round(bmp.width * scale));
       c.height = Math.max(1, Math.round(bmp.height * scale));
       c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
       const webp = await new Promise((r) => c.toBlob(r, 'image/webp', 0.85));
-      if (!webp || webp.type !== 'image/webp' || webp.size >= blob.size) return null;
+      if (!webp || webp.type !== 'image/webp' || webp.size >= blob.size * 0.9) return null; // 10% 넘게 줄 때만
       const buf = new Uint8Array(await webp.arrayBuffer());
       let s = '';
       for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000));

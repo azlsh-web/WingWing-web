@@ -1,0 +1,4701 @@
+[
+ {
+  "chapter": "Git 실습 (11월 25일)",
+  "nodes": [
+   {
+    "id": "1cc9a23a-8e01-4fed-8882-15334251245a",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "parent_id": null,
+    "position": "a4",
+    "kind": "chapter",
+    "label": "Git 실습 (11월 25일)",
+    "one_line_summary": null,
+    "created_at": "2026-11-28T03:28:24.600054+00:00",
+    "sources": [
+     {
+      "from": 18,
+      "through": 23,
+      "materialId": "42b18b70-3267-49ee-b39e-59c5b9cd08fc"
+     }
+    ]
+   },
+   {
+    "id": "e45cdb7a-80bd-4922-8001-09f6dd900653",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "parent_id": "1cc9a23a-8e01-4fed-8882-15334251245a",
+    "position": "a0",
+    "kind": "unit",
+    "label": "브랜치 이동과 병합",
+    "one_line_summary": null,
+    "created_at": "2026-11-28T03:28:24.600054+00:00",
+    "sources": []
+   },
+   {
+    "id": "999fde12-2d03-4e4f-9b35-094178330058",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "parent_id": "1cc9a23a-8e01-4fed-8882-15334251245a",
+    "position": "a1",
+    "kind": "unit",
+    "label": "커밋 비교와 파일 이름 변경",
+    "one_line_summary": null,
+    "created_at": "2026-11-28T03:28:24.600054+00:00",
+    "sources": []
+   },
+   {
+    "id": "7e028077-6cfe-48aa-a22b-06f8818de015",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "parent_id": "1cc9a23a-8e01-4fed-8882-15334251245a",
+    "position": "a2",
+    "kind": "unit",
+    "label": "원격과 커밋 되돌리기",
+    "one_line_summary": null,
+    "created_at": "2026-11-28T03:28:24.600054+00:00",
+    "sources": []
+   },
+   {
+    "id": "33cd6649-226c-44e1-b9c3-2e9a779f2472",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "parent_id": "1cc9a23a-8e01-4fed-8882-15334251245a",
+    "position": "a3",
+    "kind": "unit",
+    "label": "stash와 복원 충돌",
+    "one_line_summary": null,
+    "created_at": "2026-11-28T03:28:24.600054+00:00",
+    "sources": []
+   }
+  ],
+  "blocks": [
+   {
+    "id": "8f4b694f-d480-4c8c-903d-c7f64cf79f77",
+    "node_id": "e45cdb7a-80bd-4922-8001-09f6dd900653",
+    "kind": "bridge",
+    "position": "Zz",
+    "current_revision_id": "63db2854-0230-4b9b-ba53-0ff6fb5f4c74",
+    "created_at": "2026-11-28T03:28:24.600054+00:00",
+    "anchor_block_id": null,
+    "note": {
+     "style": "explain",
+     "voice": "ttak"
+    },
+    "item_key": null
+   },
+   {
+    "id": "37310b76-297f-41d1-905b-f56526e4bcf5",
+    "node_id": "e45cdb7a-80bd-4922-8001-09f6dd900653",
+    "kind": "supplement",
+    "position": "a2",
+    "current_revision_id": "14fb22d9-5316-4892-aff6-23f333d1818b",
+    "created_at": "2026-11-28T03:28:24.600054+00:00",
+    "anchor_block_id": "f9a27878-1785-4bca-95ee-caca714d86e0",
+    "note": {
+     "style": "explain",
+     "voice": "ttak"
+    },
+    "item_key": null
+   },
+   {
+    "id": "f3720af8-d755-4ae5-acb8-23753153a61d",
+    "node_id": "e45cdb7a-80bd-4922-8001-09f6dd900653",
+    "kind": "supplement",
+    "position": "a3",
+    "current_revision_id": "07f1013c-c798-4116-8422-c74ee9be541b",
+    "created_at": "2026-11-28T03:28:24.600054+00:00",
+    "anchor_block_id": "21d99697-65ec-4726-bece-065c94eba9a1",
+    "note": {
+     "style": "explain",
+     "voice": "ttak"
+    },
+    "item_key": null
+   },
+   {
+    "id": "3ddfc2f5-9971-490b-a798-713b5bd8d70f",
+    "node_id": "999fde12-2d03-4e4f-9b35-094178330058",
+    "kind": "bridge",
+    "position": "Zz",
+    "current_revision_id": "0adf5b11-f0e0-4acc-8f5c-b5cb967ec068",
+    "created_at": "2026-11-28T03:28:24.600054+00:00",
+    "anchor_block_id": null,
+    "note": {
+     "style": "explain",
+     "voice": "ttak"
+    },
+    "item_key": null
+   },
+   {
+    "id": "16e4282d-9a6d-474f-b7b8-3775c095c2bb",
+    "node_id": "999fde12-2d03-4e4f-9b35-094178330058",
+    "kind": "supplement",
+    "position": "a2",
+    "current_revision_id": "118098a1-c9d6-4f51-9607-ec76b8799733",
+    "created_at": "2026-11-28T03:28:24.600054+00:00",
+    "anchor_block_id": "81625bfc-bfc7-4855-9e37-01a0df64e140",
+    "note": {
+     "style": "explain",
+     "voice": "ttak"
+    },
+    "item_key": null
+   },
+   {
+    "id": "cfdd5e2e-3b0d-4175-9a85-8e36460378cd",
+    "node_id": "999fde12-2d03-4e4f-9b35-094178330058",
+    "kind": "supplement",
+    "position": "a3",
+    "current_revision_id": "52dd1ea7-29b5-46d7-b157-aaa65d6b3dcf",
+    "created_at": "2026-11-28T03:28:24.600054+00:00",
+    "anchor_block_id": "1214a241-aff3-45a3-bfa4-891baa2a7ab4",
+    "note": {
+     "style": "explain",
+     "voice": "ttak"
+    },
+    "item_key": null
+   },
+   {
+    "id": "72e1440e-3540-49ee-a326-a7d82b9cd229",
+    "node_id": "7e028077-6cfe-48aa-a22b-06f8818de015",
+    "kind": "bridge",
+    "position": "Zz",
+    "current_revision_id": "aa2acfaf-b3f5-4629-87b0-078b29d79987",
+    "created_at": "2026-11-28T03:28:24.600054+00:00",
+    "anchor_block_id": null,
+    "note": {
+     "style": "explain",
+     "voice": "ttak"
+    },
+    "item_key": null
+   },
+   {
+    "id": "8dc0f41f-8083-478a-89ec-783aa8cb4cd8",
+    "node_id": "7e028077-6cfe-48aa-a22b-06f8818de015",
+    "kind": "supplement",
+    "position": "a2",
+    "current_revision_id": "910c8c45-cdee-44b1-89d9-229d42ab86a5",
+    "created_at": "2026-11-28T03:28:24.600054+00:00",
+    "anchor_block_id": "b92f651a-51bc-402c-8062-dafede17b925",
+    "note": {
+     "style": "explain",
+     "voice": "ttak"
+    },
+    "item_key": null
+   },
+   {
+    "id": "ee1db31d-2e43-4c08-a237-91d289c0fc3d",
+    "node_id": "7e028077-6cfe-48aa-a22b-06f8818de015",
+    "kind": "supplement",
+    "position": "a3",
+    "current_revision_id": "c54d81fe-09c4-465b-a8cd-b0bde998a7f3",
+    "created_at": "2026-11-28T03:28:24.600054+00:00",
+    "anchor_block_id": "c14141f4-8de5-4c87-b54b-089ab1eab733",
+    "note": {
+     "style": "explain",
+     "voice": "ttak"
+    },
+    "item_key": null
+   },
+   {
+    "id": "ee104152-5227-48bb-9916-40d467399bfe",
+    "node_id": "33cd6649-226c-44e1-b9c3-2e9a779f2472",
+    "kind": "bridge",
+    "position": "Zz",
+    "current_revision_id": "6e9a2226-fa2a-4099-a8a8-79ccb9ffecee",
+    "created_at": "2026-11-28T03:28:24.600054+00:00",
+    "anchor_block_id": null,
+    "note": {
+     "style": "explain",
+     "voice": "ttak"
+    },
+    "item_key": null
+   },
+   {
+    "id": "9b3d962a-d69d-4f53-8575-c00abec0f744",
+    "node_id": "33cd6649-226c-44e1-b9c3-2e9a779f2472",
+    "kind": "supplement",
+    "position": "a2",
+    "current_revision_id": "1fa5c593-5beb-4592-b7a6-04f732bedccc",
+    "created_at": "2026-11-28T03:28:24.600054+00:00",
+    "anchor_block_id": "662f5179-f9bb-4247-8541-48ccfa60624a",
+    "note": {
+     "style": "explain",
+     "voice": "ttak"
+    },
+    "item_key": null
+   },
+   {
+    "id": "f42e1728-b6f5-440d-8667-750f59c3c8ba",
+    "node_id": "33cd6649-226c-44e1-b9c3-2e9a779f2472",
+    "kind": "supplement",
+    "position": "a3",
+    "current_revision_id": "8ef4199c-ab82-4659-9425-190e75d455da",
+    "created_at": "2026-11-28T03:28:24.600054+00:00",
+    "anchor_block_id": "4bd29f3a-b69c-4fe9-9416-ee5e45bfd202",
+    "note": {
+     "style": "explain",
+     "voice": "ttak"
+    },
+    "item_key": null
+   },
+   {
+    "id": "1fb2a7ac-d34b-4a0f-8306-068e05a8bc55",
+    "node_id": "e45cdb7a-80bd-4922-8001-09f6dd900653",
+    "kind": "bridge",
+    "position": "Zy",
+    "current_revision_id": "bc1bede4-8bfd-4032-bbaf-568f8eb6ec1e",
+    "created_at": "2026-11-28T03:28:24.600054+00:00",
+    "anchor_block_id": null,
+    "note": {
+     "style": "explain",
+     "voice": "dajeong"
+    },
+    "item_key": null
+   },
+   {
+    "id": "9bd9539f-4077-4da2-80d5-e833a045a6a7",
+    "node_id": "e45cdb7a-80bd-4922-8001-09f6dd900653",
+    "kind": "supplement",
+    "position": "a4",
+    "current_revision_id": "44fb06bb-d6e4-4e6d-8869-fb2bd8220ffb",
+    "created_at": "2026-11-28T03:28:24.600054+00:00",
+    "anchor_block_id": "f9a27878-1785-4bca-95ee-caca714d86e0",
+    "note": {
+     "style": "explain",
+     "voice": "dajeong"
+    },
+    "item_key": null
+   },
+   {
+    "id": "226847ea-528e-4727-8e93-1c0be416d1ab",
+    "node_id": "e45cdb7a-80bd-4922-8001-09f6dd900653",
+    "kind": "supplement",
+    "position": "a5",
+    "current_revision_id": "9d583d0e-ab39-46c6-853a-245144232a50",
+    "created_at": "2026-11-28T03:28:24.600054+00:00",
+    "anchor_block_id": "21d99697-65ec-4726-bece-065c94eba9a1",
+    "note": {
+     "style": "explain",
+     "voice": "dajeong"
+    },
+    "item_key": null
+   },
+   {
+    "id": "1d1beeaf-25f6-42bd-9ab9-6229896a73a6",
+    "node_id": "999fde12-2d03-4e4f-9b35-094178330058",
+    "kind": "bridge",
+    "position": "Zy",
+    "current_revision_id": "7e4c14ba-afa8-425d-8d89-549dcbf23bf4",
+    "created_at": "2026-11-28T03:28:24.600054+00:00",
+    "anchor_block_id": null,
+    "note": {
+     "style": "explain",
+     "voice": "dajeong"
+    },
+    "item_key": null
+   },
+   {
+    "id": "a061cb22-4a6f-4ee0-9b17-d4d66c2009fa",
+    "node_id": "999fde12-2d03-4e4f-9b35-094178330058",
+    "kind": "supplement",
+    "position": "a4",
+    "current_revision_id": "727a28f9-42ec-4add-ae94-a628e6ee3d85",
+    "created_at": "2026-11-28T03:28:24.600054+00:00",
+    "anchor_block_id": "81625bfc-bfc7-4855-9e37-01a0df64e140",
+    "note": {
+     "style": "explain",
+     "voice": "dajeong"
+    },
+    "item_key": null
+   },
+   {
+    "id": "f3776f2d-6862-4d6d-8551-319a4ca29bbe",
+    "node_id": "999fde12-2d03-4e4f-9b35-094178330058",
+    "kind": "supplement",
+    "position": "a5",
+    "current_revision_id": "865b7c7a-7be8-4960-ad5d-783660778400",
+    "created_at": "2026-11-28T03:28:24.600054+00:00",
+    "anchor_block_id": "1214a241-aff3-45a3-bfa4-891baa2a7ab4",
+    "note": {
+     "style": "explain",
+     "voice": "dajeong"
+    },
+    "item_key": null
+   },
+   {
+    "id": "b402aefc-133e-48de-9305-2a02e1aca8ef",
+    "node_id": "7e028077-6cfe-48aa-a22b-06f8818de015",
+    "kind": "bridge",
+    "position": "Zy",
+    "current_revision_id": "1fd3031f-8554-4a51-ae4d-2e094064b99f",
+    "created_at": "2026-11-28T03:28:24.600054+00:00",
+    "anchor_block_id": null,
+    "note": {
+     "style": "explain",
+     "voice": "dajeong"
+    },
+    "item_key": null
+   },
+   {
+    "id": "3c66f092-003b-4db7-b0db-5ca3382ee8a0",
+    "node_id": "7e028077-6cfe-48aa-a22b-06f8818de015",
+    "kind": "supplement",
+    "position": "a4",
+    "current_revision_id": "b6676354-71d8-418e-8ae3-59d41da67c1d",
+    "created_at": "2026-11-28T03:28:24.600054+00:00",
+    "anchor_block_id": "b92f651a-51bc-402c-8062-dafede17b925",
+    "note": {
+     "style": "explain",
+     "voice": "dajeong"
+    },
+    "item_key": null
+   },
+   {
+    "id": "53714de1-4366-41ed-a1f2-da75bb2f5dc5",
+    "node_id": "7e028077-6cfe-48aa-a22b-06f8818de015",
+    "kind": "supplement",
+    "position": "a5",
+    "current_revision_id": "ec678e0f-4bb2-4439-8e9d-8716c7a1480b",
+    "created_at": "2026-11-28T03:28:24.600054+00:00",
+    "anchor_block_id": "c14141f4-8de5-4c87-b54b-089ab1eab733",
+    "note": {
+     "style": "explain",
+     "voice": "dajeong"
+    },
+    "item_key": null
+   },
+   {
+    "id": "337d113a-3a3e-4fe3-8499-fefb7810db95",
+    "node_id": "33cd6649-226c-44e1-b9c3-2e9a779f2472",
+    "kind": "bridge",
+    "position": "Zy",
+    "current_revision_id": "810a3de4-42e4-49b7-a3e1-e137e582a610",
+    "created_at": "2026-11-28T03:28:24.600054+00:00",
+    "anchor_block_id": null,
+    "note": {
+     "style": "explain",
+     "voice": "dajeong"
+    },
+    "item_key": null
+   },
+   {
+    "id": "e2833ce2-455a-4c6d-b568-df563251c019",
+    "node_id": "33cd6649-226c-44e1-b9c3-2e9a779f2472",
+    "kind": "supplement",
+    "position": "a4",
+    "current_revision_id": "489b58f2-82c4-4475-aaef-4abe9fc23cb7",
+    "created_at": "2026-11-28T03:28:24.600054+00:00",
+    "anchor_block_id": "662f5179-f9bb-4247-8541-48ccfa60624a",
+    "note": {
+     "style": "explain",
+     "voice": "dajeong"
+    },
+    "item_key": null
+   },
+   {
+    "id": "79b93187-13ac-4977-8f79-0bc8d57421ee",
+    "node_id": "33cd6649-226c-44e1-b9c3-2e9a779f2472",
+    "kind": "supplement",
+    "position": "a5",
+    "current_revision_id": "2a1b417f-7d81-4a64-a5b9-99f0ff0b3707",
+    "created_at": "2026-11-28T03:28:24.600054+00:00",
+    "anchor_block_id": "4bd29f3a-b69c-4fe9-9416-ee5e45bfd202",
+    "note": {
+     "style": "explain",
+     "voice": "dajeong"
+    },
+    "item_key": null
+   },
+   {
+    "id": "7a96abb0-5f24-4f71-a17b-2c69673f9d5e",
+    "node_id": "e45cdb7a-80bd-4922-8001-09f6dd900653",
+    "kind": "bridge",
+    "position": "Zx",
+    "current_revision_id": "1df9287a-83c0-4163-a966-6e84aaea4a00",
+    "created_at": "2026-11-28T03:28:24.600054+00:00",
+    "anchor_block_id": null,
+    "note": {
+     "style": "explain",
+     "voice": "yaya"
+    },
+    "item_key": null
+   },
+   {
+    "id": "e7a94abf-b0ba-4010-85b9-73afe63d6b29",
+    "node_id": "e45cdb7a-80bd-4922-8001-09f6dd900653",
+    "kind": "supplement",
+    "position": "a6",
+    "current_revision_id": "e36a9fc1-cab2-4f5f-a4ce-18d9c27398b2",
+    "created_at": "2026-11-28T03:28:24.600054+00:00",
+    "anchor_block_id": "f9a27878-1785-4bca-95ee-caca714d86e0",
+    "note": {
+     "style": "explain",
+     "voice": "yaya"
+    },
+    "item_key": null
+   },
+   {
+    "id": "9df1458b-c064-4a14-97a8-4a019a6cec46",
+    "node_id": "e45cdb7a-80bd-4922-8001-09f6dd900653",
+    "kind": "supplement",
+    "position": "a7",
+    "current_revision_id": "b8aca665-fb28-4e69-803d-a55032630648",
+    "created_at": "2026-11-28T03:28:24.600054+00:00",
+    "anchor_block_id": "21d99697-65ec-4726-bece-065c94eba9a1",
+    "note": {
+     "style": "explain",
+     "voice": "yaya"
+    },
+    "item_key": null
+   },
+   {
+    "id": "7f8bad87-113c-4907-bd9c-b30ca634d8fe",
+    "node_id": "999fde12-2d03-4e4f-9b35-094178330058",
+    "kind": "bridge",
+    "position": "Zx",
+    "current_revision_id": "cf308cec-5af8-47d1-9afc-df65644202e7",
+    "created_at": "2026-11-28T03:28:24.600054+00:00",
+    "anchor_block_id": null,
+    "note": {
+     "style": "explain",
+     "voice": "yaya"
+    },
+    "item_key": null
+   },
+   {
+    "id": "fabc6c27-e704-408d-982b-2424c8ab046a",
+    "node_id": "999fde12-2d03-4e4f-9b35-094178330058",
+    "kind": "supplement",
+    "position": "a6",
+    "current_revision_id": "34af45ec-46d9-4779-b584-89b3f1298c88",
+    "created_at": "2026-11-28T03:28:24.600054+00:00",
+    "anchor_block_id": "81625bfc-bfc7-4855-9e37-01a0df64e140",
+    "note": {
+     "style": "explain",
+     "voice": "yaya"
+    },
+    "item_key": null
+   },
+   {
+    "id": "f42347b7-4535-411c-8301-434e9f909969",
+    "node_id": "999fde12-2d03-4e4f-9b35-094178330058",
+    "kind": "supplement",
+    "position": "a7",
+    "current_revision_id": "393e5974-2532-491f-9769-190d693996db",
+    "created_at": "2026-11-28T03:28:24.600054+00:00",
+    "anchor_block_id": "1214a241-aff3-45a3-bfa4-891baa2a7ab4",
+    "note": {
+     "style": "explain",
+     "voice": "yaya"
+    },
+    "item_key": null
+   },
+   {
+    "id": "62bf837f-fe73-4d3e-a967-f66ee28db96b",
+    "node_id": "7e028077-6cfe-48aa-a22b-06f8818de015",
+    "kind": "bridge",
+    "position": "Zx",
+    "current_revision_id": "cf12eddc-a949-4fb6-9e72-4c81e5e59f51",
+    "created_at": "2026-11-28T03:28:24.600054+00:00",
+    "anchor_block_id": null,
+    "note": {
+     "style": "explain",
+     "voice": "yaya"
+    },
+    "item_key": null
+   },
+   {
+    "id": "f37e00dc-24b6-43bc-abb2-30194d2791f3",
+    "node_id": "7e028077-6cfe-48aa-a22b-06f8818de015",
+    "kind": "supplement",
+    "position": "a6",
+    "current_revision_id": "de5883f6-8fd1-424e-b03d-b987a197a0d8",
+    "created_at": "2026-11-28T03:28:24.600054+00:00",
+    "anchor_block_id": "b92f651a-51bc-402c-8062-dafede17b925",
+    "note": {
+     "style": "explain",
+     "voice": "yaya"
+    },
+    "item_key": null
+   },
+   {
+    "id": "83f52479-4e54-466f-ab5e-355cb583e8be",
+    "node_id": "7e028077-6cfe-48aa-a22b-06f8818de015",
+    "kind": "supplement",
+    "position": "a7",
+    "current_revision_id": "66b5b4a5-088a-4171-9ebb-162e4705a0a0",
+    "created_at": "2026-11-28T03:28:24.600054+00:00",
+    "anchor_block_id": "c14141f4-8de5-4c87-b54b-089ab1eab733",
+    "note": {
+     "style": "explain",
+     "voice": "yaya"
+    },
+    "item_key": null
+   },
+   {
+    "id": "12526b47-21b7-4464-b154-29c443f501bd",
+    "node_id": "33cd6649-226c-44e1-b9c3-2e9a779f2472",
+    "kind": "bridge",
+    "position": "Zx",
+    "current_revision_id": "d8323d5e-5e84-4d01-9104-ffd071ab00ed",
+    "created_at": "2026-11-28T03:28:24.600054+00:00",
+    "anchor_block_id": null,
+    "note": {
+     "style": "explain",
+     "voice": "yaya"
+    },
+    "item_key": null
+   },
+   {
+    "id": "bb7bdfce-7ad4-4770-b320-5220f30ec5ce",
+    "node_id": "33cd6649-226c-44e1-b9c3-2e9a779f2472",
+    "kind": "supplement",
+    "position": "a6",
+    "current_revision_id": "6d2706e1-7214-4125-a24c-85ea7a21c602",
+    "created_at": "2026-11-28T03:28:24.600054+00:00",
+    "anchor_block_id": "662f5179-f9bb-4247-8541-48ccfa60624a",
+    "note": {
+     "style": "explain",
+     "voice": "yaya"
+    },
+    "item_key": null
+   },
+   {
+    "id": "c2d2f3f4-d87c-4539-a19a-4dc647fd0c3d",
+    "node_id": "33cd6649-226c-44e1-b9c3-2e9a779f2472",
+    "kind": "supplement",
+    "position": "a7",
+    "current_revision_id": "795a8ea7-99b3-4a0c-84ac-35ceeb2b5f42",
+    "created_at": "2026-11-28T03:28:24.600054+00:00",
+    "anchor_block_id": "4bd29f3a-b69c-4fe9-9416-ee5e45bfd202",
+    "note": {
+     "style": "explain",
+     "voice": "yaya"
+    },
+    "item_key": null
+   },
+   {
+    "id": "76b44955-ad04-4721-a0af-daa85a9e6d84",
+    "node_id": "e45cdb7a-80bd-4922-8001-09f6dd900653",
+    "kind": "supplement",
+    "position": "a8",
+    "current_revision_id": "c640fd5f-3548-4d89-a801-67f180ee94b5",
+    "created_at": "2026-11-28T03:28:27.053239+00:00",
+    "anchor_block_id": "21d99697-65ec-4726-bece-065c94eba9a1",
+    "note": {
+     "star": true,
+     "style": "lecture",
+     "voice": "ttak",
+     "lectureDate": "2026-11-25"
+    },
+    "item_key": null
+   },
+   {
+    "id": "c8e517c1-a934-4560-9e43-c58ab293db41",
+    "node_id": "7e028077-6cfe-48aa-a22b-06f8818de015",
+    "kind": "supplement",
+    "position": "a8",
+    "current_revision_id": "d5cd166c-abbb-4498-b43f-a1b665a90738",
+    "created_at": "2026-11-28T03:28:27.053239+00:00",
+    "anchor_block_id": "c14141f4-8de5-4c87-b54b-089ab1eab733",
+    "note": {
+     "star": true,
+     "style": "lecture",
+     "voice": "ttak",
+     "lectureDate": "2026-11-25"
+    },
+    "item_key": null
+   },
+   {
+    "id": "3cbccf33-3e6d-4669-8857-f073aad8a04c",
+    "node_id": "33cd6649-226c-44e1-b9c3-2e9a779f2472",
+    "kind": "supplement",
+    "position": "a8",
+    "current_revision_id": "f56f69bd-aecf-4d9a-8f35-53a51fe36f8c",
+    "created_at": "2026-11-28T03:28:27.053239+00:00",
+    "anchor_block_id": "4bd29f3a-b69c-4fe9-9416-ee5e45bfd202",
+    "note": {
+     "star": true,
+     "style": "lecture",
+     "voice": "ttak",
+     "lectureDate": "2026-11-25"
+    },
+    "item_key": null
+   },
+   {
+    "id": "e92b243f-9726-4c80-90b3-48bff9dafa63",
+    "node_id": "e45cdb7a-80bd-4922-8001-09f6dd900653",
+    "kind": "supplement",
+    "position": "a9",
+    "current_revision_id": "fd8f1e81-3711-4a90-861e-a928ee68e65e",
+    "created_at": "2026-11-28T03:28:27.053239+00:00",
+    "anchor_block_id": "21d99697-65ec-4726-bece-065c94eba9a1",
+    "note": {
+     "star": true,
+     "style": "lecture",
+     "voice": "dajeong",
+     "lectureDate": "2026-11-25"
+    },
+    "item_key": null
+   },
+   {
+    "id": "39d0be62-63f3-4c2e-9e76-4810d9ed0a90",
+    "node_id": "7e028077-6cfe-48aa-a22b-06f8818de015",
+    "kind": "supplement",
+    "position": "a9",
+    "current_revision_id": "be6bab4a-1664-412b-84de-5823b87fc152",
+    "created_at": "2026-11-28T03:28:27.053239+00:00",
+    "anchor_block_id": "c14141f4-8de5-4c87-b54b-089ab1eab733",
+    "note": {
+     "star": true,
+     "style": "lecture",
+     "voice": "dajeong",
+     "lectureDate": "2026-11-25"
+    },
+    "item_key": null
+   },
+   {
+    "id": "44a80d66-ccd1-4504-9341-47f984ef21ca",
+    "node_id": "33cd6649-226c-44e1-b9c3-2e9a779f2472",
+    "kind": "supplement",
+    "position": "a9",
+    "current_revision_id": "f63a9ce1-4be2-4df8-bde3-39949bfa2d7e",
+    "created_at": "2026-11-28T03:28:27.053239+00:00",
+    "anchor_block_id": "4bd29f3a-b69c-4fe9-9416-ee5e45bfd202",
+    "note": {
+     "star": true,
+     "style": "lecture",
+     "voice": "dajeong",
+     "lectureDate": "2026-11-25"
+    },
+    "item_key": null
+   },
+   {
+    "id": "47a8ab11-42a2-4e21-aae1-434877ccd6f0",
+    "node_id": "e45cdb7a-80bd-4922-8001-09f6dd900653",
+    "kind": "supplement",
+    "position": "aA",
+    "current_revision_id": "c1563618-40dc-44c9-9f51-4f1a17b75cd5",
+    "created_at": "2026-11-28T03:28:27.053239+00:00",
+    "anchor_block_id": "21d99697-65ec-4726-bece-065c94eba9a1",
+    "note": {
+     "star": true,
+     "style": "lecture",
+     "voice": "yaya",
+     "lectureDate": "2026-11-25"
+    },
+    "item_key": null
+   },
+   {
+    "id": "65ea97b9-0e35-47e1-82ec-6283838ad6b5",
+    "node_id": "7e028077-6cfe-48aa-a22b-06f8818de015",
+    "kind": "supplement",
+    "position": "aA",
+    "current_revision_id": "1c7e1717-bc79-44f6-a28b-c0935a1eb813",
+    "created_at": "2026-11-28T03:28:27.053239+00:00",
+    "anchor_block_id": "c14141f4-8de5-4c87-b54b-089ab1eab733",
+    "note": {
+     "star": true,
+     "style": "lecture",
+     "voice": "yaya",
+     "lectureDate": "2026-11-25"
+    },
+    "item_key": null
+   },
+   {
+    "id": "50eab307-b871-455e-8fd9-54deb4224cc5",
+    "node_id": "33cd6649-226c-44e1-b9c3-2e9a779f2472",
+    "kind": "supplement",
+    "position": "aA",
+    "current_revision_id": "e0c59cd3-9e1d-479b-86c1-f7182ac95e5c",
+    "created_at": "2026-11-28T03:28:27.053239+00:00",
+    "anchor_block_id": "4bd29f3a-b69c-4fe9-9416-ee5e45bfd202",
+    "note": {
+     "star": true,
+     "style": "lecture",
+     "voice": "yaya",
+     "lectureDate": "2026-11-25"
+    },
+    "item_key": null
+   },
+   {
+    "id": "f9a27878-1785-4bca-95ee-caca714d86e0",
+    "node_id": "e45cdb7a-80bd-4922-8001-09f6dd900653",
+    "kind": "concept",
+    "position": "a0",
+    "current_revision_id": "6e4ca2f4-4223-4898-8064-58151cc2a720",
+    "created_at": "2026-11-28T03:28:24.600054+00:00",
+    "anchor_block_id": null,
+    "note": null,
+    "item_key": "g01"
+   },
+   {
+    "id": "21d99697-65ec-4726-bece-065c94eba9a1",
+    "node_id": "e45cdb7a-80bd-4922-8001-09f6dd900653",
+    "kind": "concept",
+    "position": "a1",
+    "current_revision_id": "69c52d37-967a-4d7b-ab1c-8f33fd942c3f",
+    "created_at": "2026-11-28T03:28:24.600054+00:00",
+    "anchor_block_id": null,
+    "note": null,
+    "item_key": "g02"
+   },
+   {
+    "id": "81625bfc-bfc7-4855-9e37-01a0df64e140",
+    "node_id": "999fde12-2d03-4e4f-9b35-094178330058",
+    "kind": "concept",
+    "position": "a0",
+    "current_revision_id": "0b69aff6-06c9-45bc-a84f-688e11c3560a",
+    "created_at": "2026-11-28T03:28:24.600054+00:00",
+    "anchor_block_id": null,
+    "note": null,
+    "item_key": "g03"
+   },
+   {
+    "id": "1214a241-aff3-45a3-bfa4-891baa2a7ab4",
+    "node_id": "999fde12-2d03-4e4f-9b35-094178330058",
+    "kind": "concept",
+    "position": "a1",
+    "current_revision_id": "decc0681-d4e9-4e35-9e8e-b3d317c60658",
+    "created_at": "2026-11-28T03:28:24.600054+00:00",
+    "anchor_block_id": null,
+    "note": null,
+    "item_key": "g04"
+   },
+   {
+    "id": "b92f651a-51bc-402c-8062-dafede17b925",
+    "node_id": "7e028077-6cfe-48aa-a22b-06f8818de015",
+    "kind": "concept",
+    "position": "a0",
+    "current_revision_id": "a63e4855-c277-40b4-b733-76ae5304f8d6",
+    "created_at": "2026-11-28T03:28:24.600054+00:00",
+    "anchor_block_id": null,
+    "note": null,
+    "item_key": "g05"
+   },
+   {
+    "id": "c14141f4-8de5-4c87-b54b-089ab1eab733",
+    "node_id": "7e028077-6cfe-48aa-a22b-06f8818de015",
+    "kind": "concept",
+    "position": "a1",
+    "current_revision_id": "c35a6016-0551-4b0a-bd7f-6e4dc064450a",
+    "created_at": "2026-11-28T03:28:24.600054+00:00",
+    "anchor_block_id": null,
+    "note": null,
+    "item_key": "g06"
+   },
+   {
+    "id": "662f5179-f9bb-4247-8541-48ccfa60624a",
+    "node_id": "33cd6649-226c-44e1-b9c3-2e9a779f2472",
+    "kind": "concept",
+    "position": "a0",
+    "current_revision_id": "bd3e2776-7caa-48de-84a0-a6357ba713c7",
+    "created_at": "2026-11-28T03:28:24.600054+00:00",
+    "anchor_block_id": null,
+    "note": null,
+    "item_key": "g07"
+   },
+   {
+    "id": "4bd29f3a-b69c-4fe9-9416-ee5e45bfd202",
+    "node_id": "33cd6649-226c-44e1-b9c3-2e9a779f2472",
+    "kind": "concept",
+    "position": "a1",
+    "current_revision_id": "f49291e4-ede5-4a80-94e3-14e79556a9a3",
+    "created_at": "2026-11-28T03:28:24.600054+00:00",
+    "anchor_block_id": null,
+    "note": null,
+    "item_key": "g08"
+   }
+  ],
+  "revisions": [
+   {
+    "id": "6e4ca2f4-4223-4898-8064-58151cc2a720",
+    "block_id": "f9a27878-1785-4bca-95ee-caca714d86e0",
+    "markdown": "**같은 커밋에서 두 브랜치 시작하기**\n\n수업의 시작 상태를 재현하는 준비 단계임. Git Bash에서 아래 명령을 순서대로 입력함. 다음 실습도 같은 창에서 이어서 실행함.\n\n```bash\nlab1125=$(mktemp -d \"${TMPDIR:-/tmp}/wingwing-1125.XXXXXX\")\ncd \"$lab1125\"\ngit init --bare -b main origin.git\ngit clone origin.git lab1125\ncd lab1125\ngit config --local user.name \"Git Practice\"\ngit config --local user.email practice@example.invalid\nprintf \"%s\\n\" \"Example ID\" > sid.txt\ngit add sid.txt\ngit commit -m \"sid.txt add\"\ngit branch SSH_A\ngit push -u origin main\ngit push -u origin SSH_A\ngit log -1 --oneline main\ngit log -1 --oneline SSH_A\n```\n\n두 로그에 같은 커밋이 나옴. `origin`은 방금 만든 로컬 연습 원격이며, `-u`는 이후 통신에 사용할 업스트림을 기록함.\n\n수업 녹화 2026-11-25 · 00:12:25",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "a12d77c0-960c-43b4-b5f2-b096e6114476",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:24.349+00:00",
+    "sources": [
+     {
+      "from": 18,
+      "materialId": "42b18b70-3267-49ee-b39e-59c5b9cd08fc"
+     }
+    ]
+   },
+   {
+    "id": "69c52d37-967a-4d7b-ab1c-8f33fd942c3f",
+    "block_id": "21d99697-65ec-4726-bece-065c94eba9a1",
+    "markdown": "**브랜치 이동 후 파일을 보고 fast-forward 병합하기**\n\n`main`에만 세 줄을 덧붙여 커밋함. 깨끗한 상태에서 `SSH_A`로 이동하면 작업 트리가 그 브랜치의 커밋과 맞춰짐.\n\n```bash\nprintf \"%s\\n\" \"MAIN AAA\" BBB \"MAIN CCC\" >> sid.txt\ngit commit -am \"main CCC\"\nmain_ccc=$(git rev-parse HEAD)\ngit checkout SSH_A\ncat sid.txt\ngit merge main\ncat sid.txt\ngit push\n```\n\n```console\nExample ID\nFast-forward\nExample ID\nMAIN AAA\nBBB\nMAIN CCC\n```\n\n`SSH_A`의 기존 커밋이 `main`의 조상이어서 새 병합 커밋 없이 `SSH_A`가 앞으로 이동함. 출력은 핵심 줄만 발췌함.\n\n수업 녹화 2026-11-25 · 00:19:24",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "a12d77c0-960c-43b4-b5f2-b096e6114476",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:24.349+00:00",
+    "sources": [
+     {
+      "from": 18,
+      "materialId": "42b18b70-3267-49ee-b39e-59c5b9cd08fc"
+     }
+    ]
+   },
+   {
+    "id": "0b69aff6-06c9-45bc-a84f-688e11c3560a",
+    "block_id": "81625bfc-bfc7-4855-9e37-01a0df64e140",
+    "markdown": "**커밋이 다른지, 파일이 다른지 구분하기**\n\n`git log main..SSH_A`는 `SSH_A`에서 도달할 수 있고 `main`에서 도달할 수 없는 커밋을 보여 줌. 두 끝이 같을 때와 한쪽에 커밋을 추가한 뒤를 견줌.\n\n```bash\ngit log --oneline main..SSH_A\nprintf \"%s\\n\" \"ssh_a DDD\" >> sid.txt\ngit log --oneline main..SSH_A\ngit commit -am \"ssh_a ddd\"\ngit log --oneline main..SSH_A\ngit diff main..SSH_A -- sid.txt\ngit show --stat SSH_A\ngit checkout main\ngit merge SSH_A\ngit push\n```\n\n수정만 한 상태까지 두 로그는 비어 있음. 커밋 뒤 로그에 `ssh_a ddd`, 파일 비교에 `+ssh_a DDD`가 보임.\n\n`git diff A..B`는 두 끝의 파일을 직접 비교함. `git diff A...B`는 공통 조상과 `B` 끝을 비교함. 갈라진 브랜치에서는 결과가 달라질 수 있음.\n\n수업 녹화 2026-11-25 · 00:29:00–00:38:00",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "a12d77c0-960c-43b4-b5f2-b096e6114476",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:24.349+00:00",
+    "sources": [
+     {
+      "from": 19,
+      "materialId": "42b18b70-3267-49ee-b39e-59c5b9cd08fc"
+     }
+    ]
+   },
+   {
+    "id": "decc0681-d4e9-4e35-9e8e-b3d317c60658",
+    "block_id": "1214a241-aff3-45a3-bfa4-891baa2a7ab4",
+    "markdown": "**이름을 바꾸고 변경 전 이력까지 따라가기**\n\n앞 항목에서 `SSH_A`를 병합한 `main`에서 시작함. `git mv`는 작업 트리에서 경로를 옮기고 그 변경을 스테이징함.\n\n```bash\ngit mv sid.txt studentid.txt\ngit status --short\ngit commit -m \"sid is changed to studentid\"\ngit log -1 --stat -M\ngit log --follow --oneline -- studentid.txt\n```\n\n```console\nR  sid.txt -> studentid.txt\nsid.txt => studentid.txt | 0\n```\n\n두 줄의 출력은 각각 스테이징된 이름 변경과 커밋 통계임. `--follow`로 이전 이름일 때의 커밋도 찾음.\n\n수업 녹화 2026-11-25 · 00:40:00–00:45:00, 01:06:00",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "a12d77c0-960c-43b4-b5f2-b096e6114476",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:24.349+00:00",
+    "sources": [
+     {
+      "from": 19,
+      "through": 20,
+      "materialId": "42b18b70-3267-49ee-b39e-59c5b9cd08fc"
+     }
+    ]
+   },
+   {
+    "id": "a63e4855-c277-40b4-b733-76ae5304f8d6",
+    "block_id": "b92f651a-51bc-402c-8062-dafede17b925",
+    "markdown": "**별칭으로 두 번째 원격 등록하기**\n\n수업에서는 GitHub 주소를 두 번째 원격으로 설정함. 여기서는 같은 동작을 로컬 원격 `mirror.git`으로 재현함.\n\n```bash\ngit init --bare -b main ../mirror.git\ngit remote add mirror ../mirror.git\ngit remote -v\ngit config --local --get remote.mirror.fetch\ngit push mirror main\ngit fetch mirror\ngit log -1 --oneline mirror/main\n```\n\n별칭을 추가한 직후에는 URL과 fetch 규칙만 생김. `git push mirror main`으로 지정한 원격에 `main`을 올림. 기존 `origin`은 별도로 연결되어 있음.\n\n수업 끝에는 학교 GitLab에서 `LICENSE` 파일 템플릿 선택 메뉴를 열어 봄. 녹화 01:25~01:27.\n\n수업 녹화 2026-11-25 · 00:46:00–00:53:00",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "a12d77c0-960c-43b4-b5f2-b096e6114476",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:24.349+00:00",
+    "sources": [
+     {
+      "from": 21,
+      "materialId": "42b18b70-3267-49ee-b39e-59c5b9cd08fc"
+     }
+    ]
+   },
+   {
+    "id": "c35a6016-0551-4b0a-bd7f-6e4dc064450a",
+    "block_id": "c14141f4-8de5-4c87-b54b-089ab1eab733",
+    "markdown": "**태그를 남기고 hard reset으로 왕복하기**\n\n수업에서 `merge`와 `rebase`의 이력을 그림으로 비교함. 분기한 이력을 합치는 병합과 달리, 리베이스는 브랜치의 커밋을 새 기준 위에서 다시 적용해 커밋 ID가 바뀔 수 있음.\n\n아래 명령은 준비 단계에서 만든 연습 저장소에서 실행함. `main_ccc` 변수는 앞 항목에서 저장한 커밋 ID임. 현재 작업 트리가 깨끗한지 먼저 확인함.\n\n```bash\ngit status --short\ngit tag version2\ngit reset --hard \"$main_ccc\"\nls\ntail -n 1 sid.txt\ngit reset --hard version2\nls\ntail -n 1 studentid.txt\n```\n\n이전 커밋에서 파일은 `sid.txt`이고 마지막 줄은 `MAIN CCC`임. 태그로 돌아오면 `studentid.txt`와 `ssh_a DDD`가 보임.\n\n`--hard`는 현재 브랜치, 스테이징 영역, 작업 트리의 추적 파일을 지정한 커밋에 맞춤. 태그는 커밋을 가리키므로 커밋 전 변경은 별도로 보관해야 함.\n\n수업 녹화 2026-11-25 · 00:53:00–01:12:00",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "a12d77c0-960c-43b4-b5f2-b096e6114476",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:24.349+00:00",
+    "sources": [
+     {
+      "from": 22,
+      "materialId": "42b18b70-3267-49ee-b39e-59c5b9cd08fc"
+     }
+    ]
+   },
+   {
+    "id": "bd3e2776-7caa-48de-84a0-a6357ba713c7",
+    "block_id": "662f5179-f9bb-4247-8541-48ccfa60624a",
+    "markdown": "**커밋하지 않은 줄을 stash에 저장하기**\n\n태그 `version2`로 돌아온 `main`에서 이미 추적 중인 `studentid.txt`에 예시 줄을 추가함.\n\n```bash\nprintf \"%s\\n\" \"STAFF EXAMPLE\" >> studentid.txt\ngit status --short\ngit stash\ngit stash list\ntail -n 1 studentid.txt\n```\n\n`git stash list`에 `stash@{0}`가 생기고 파일의 끝은 다시 `ssh_a DDD`가 됨. 스태시 기본 동작은 인덱스와 추적 파일의 변경을 임시 저장하며, 새 미추적 파일을 함께 담으려면 `-u`를 씀.\n\n수업 녹화 2026-11-25 · 01:13:00–01:17:00",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "a12d77c0-960c-43b4-b5f2-b096e6114476",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:24.349+00:00",
+    "sources": [
+     {
+      "from": 23,
+      "materialId": "42b18b70-3267-49ee-b39e-59c5b9cd08fc"
+     }
+    ]
+   },
+   {
+    "id": "f49291e4-ede5-4a80-94e3-14e79556a9a3",
+    "block_id": "4bd29f3a-b69c-4fe9-9416-ee5e45bfd202",
+    "markdown": "**stash pop 충돌을 정리하고 남은 항목 확인하기**\n\n같은 파일 끝에 다른 줄을 넣어 커밋한 뒤 스태시를 꺼냄. `git stash pop`과 `git status --short`를 각각 실행해 충돌을 확인함.\n\n```bash\nprintf \"%s\\n\" \"SID:11223344\" >> studentid.txt\ngit commit -am \"sid line add\"\ngit stash pop\n```\n\n```console\nCONFLICT (content): Merge conflict in studentid.txt\nThe stash entry is kept in case you need it again.\n```\n\n충돌 양쪽의 줄을 모두 남김. 아래는 수업에서 편집기로 한 정리를 재현하는 입력임. `git stash list`로 첫 스태시가 여전히 남는지 확인함.\n\n```bash\ngit status --short\ngit show version2:studentid.txt > studentid.txt\nprintf \"%s\\n\" \"STAFF EXAMPLE\" \"SID:11223344\" >> studentid.txt\ngit add studentid.txt\ngit commit -m \"resolve\"\ngit stash list\nprintf \"%s\\n\" 5555 >> studentid.txt\ngit stash\ngit stash list\ngit stash pop\ntail -n 1 studentid.txt\ngit stash list\n```\n\n새로 쌓은 항목이 `stash@{0}`, 먼저 저장한 항목이 `stash@{1}`임. 두 번째 `pop`은 성공해서 새 항목만 제거되고 `5555`가 복원됨. 먼저 남은 항목은 목록에서 다시 `stash@{0}`이 됨.\n\n수업 녹화 2026-11-25 · 01:17:00–01:21:00",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "a12d77c0-960c-43b4-b5f2-b096e6114476",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:24.349+00:00",
+    "sources": [
+     {
+      "from": 23,
+      "materialId": "42b18b70-3267-49ee-b39e-59c5b9cd08fc"
+     }
+    ]
+   },
+   {
+    "id": "63db2854-0230-4b9b-ba53-0ff6fb5f4c74",
+    "block_id": "8f4b694f-d480-4c8c-903d-c7f64cf79f77",
+    "markdown": "두 브랜치가 가리키는 커밋을 알아야 이동 후 파일 내용을 예측할 수 있어요. 같은 출발점에서 메인만 한 걸음 앞서도록 준비해요.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "a12d77c0-960c-43b4-b5f2-b096e6114476",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:24.349+00:00",
+    "sources": []
+   },
+   {
+    "id": "14fb22d9-5316-4892-aff6-23f333d1818b",
+    "block_id": "37310b76-297f-41d1-905b-f56526e4bcf5",
+    "markdown": "저장소를 복제하면 복제 원본이 오리진으로 등록돼요. 브랜치를 새로 만들면 현재 커밋을 가리키는 이름이 하나 늘어나고, 체크아웃을 해야 현재 브랜치가 바뀌어요.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "a12d77c0-960c-43b4-b5f2-b096e6114476",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:24.349+00:00",
+    "sources": []
+   },
+   {
+    "id": "07f1013c-c798-4116-8422-c74ee9be541b",
+    "block_id": "f3720af8-d755-4ae5-acb8-23753153a61d",
+    "markdown": "각 브랜치의 파일 상태를 커밋 단위로 기억하세요. 분기 지점 뒤에 상대 쪽만 커밋을 추가했다면 패스트 포워드가 가능해요.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "a12d77c0-960c-43b4-b5f2-b096e6114476",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:24.349+00:00",
+    "sources": []
+   },
+   {
+    "id": "0adf5b11-f0e0-4acc-8f5c-b5cb967ec068",
+    "block_id": "3ddfc2f5-9971-490b-a798-713b5bd8d70f",
+    "markdown": "로그는 커밋의 집합을, 디프는 내용 차이를 보여 줘요. 두 명령이 무엇을 비교하는지 나눠 봐요.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "a12d77c0-960c-43b4-b5f2-b096e6114476",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:24.349+00:00",
+    "sources": []
+   },
+   {
+    "id": "118098a1-c9d6-4f51-9607-ec76b8799733",
+    "block_id": "16e4282d-9a6d-474f-b7b8-3775c095c2bb",
+    "markdown": "로그의 두 점은 왼쪽에서 닿지 못하는 오른쪽 커밋을 골라요. 디프에서 두 점은 커밋 목록을 만드는 표현이 아니라 두 스냅숏을 지정하는 표현이에요.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "a12d77c0-960c-43b4-b5f2-b096e6114476",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:24.349+00:00",
+    "sources": []
+   },
+   {
+    "id": "52dd1ea7-29b5-46d7-b157-aaa65d6b3dcf",
+    "block_id": "cfdd5e2e-3b0d-4175-9a85-8e36460378cd",
+    "markdown": "엠브이 명령은 파일 이동과 인덱스 갱신을 함께 처리해요. 포로우 옵션은 단일 파일의 경로를 따라가며 이름 변경 전 커밋을 찾는 데 쓰여요.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "a12d77c0-960c-43b4-b5f2-b096e6114476",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:24.349+00:00",
+    "sources": []
+   },
+   {
+    "id": "aa2acfaf-b3f5-4629-87b0-078b29d79987",
+    "block_id": "72e1440e-3540-49ee-a326-a7d82b9cd229",
+    "markdown": "원격 이름은 연결 대상을 가리켜요. 로컬 브랜치가 가리키는 커밋을 바꾸는 리셋과 구분해요.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "a12d77c0-960c-43b4-b5f2-b096e6114476",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:24.349+00:00",
+    "sources": []
+   },
+   {
+    "id": "910c8c45-cdee-44b1-89d9-229d42ab86a5",
+    "block_id": "8dc0f41f-8083-478a-89ec-783aa8cb4cd8",
+    "markdown": "리모트 애드는 로컬 설정에 별칭과 주소를 연결해요. 전송은 푸시를 실행할 때 시작하고, 원격의 이력은 페치로 읽을 수 있어요.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "a12d77c0-960c-43b4-b5f2-b096e6114476",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:24.349+00:00",
+    "sources": []
+   },
+   {
+    "id": "c54d81fe-09c4-465b-a8cd-b0bde998a7f3",
+    "block_id": "ee1db31d-2e43-4c08-a237-91d289c0fc3d",
+    "markdown": "하드 리셋은 파일만 열어 보는 동작이 아니에요. 브랜치가 가리키는 지점과 인덱스, 추적 파일을 함께 바꿔요. 태그는 되돌아올 커밋의 이름으로 쓸 수 있어요.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "a12d77c0-960c-43b4-b5f2-b096e6114476",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:24.349+00:00",
+    "sources": []
+   },
+   {
+    "id": "6e9a2226-fa2a-4099-a8a8-79ccb9ffecee",
+    "block_id": "ee104152-5227-48bb-9916-40d467399bfe",
+    "markdown": "스태시는 커밋 전의 작업을 잠시 보관해요. 꺼내는 시점의 파일 상태에 따라 결과가 달라져요.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "a12d77c0-960c-43b4-b5f2-b096e6114476",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:24.349+00:00",
+    "sources": []
+   },
+   {
+    "id": "1fa5c593-5beb-4592-b7a6-04f732bedccc",
+    "block_id": "9b3d962a-d69d-4f53-8575-c00abec0f744",
+    "markdown": "일반 스태시는 추적한 파일에서 커밋되지 않은 변경을 보관해요. 변경이 치워져도 스태시 목록에서 임시 저장이 남았는지 확인할 수 있어요.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "a12d77c0-960c-43b4-b5f2-b096e6114476",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:24.349+00:00",
+    "sources": []
+   },
+   {
+    "id": "8ef4199c-ab82-4659-9425-190e75d455da",
+    "block_id": "f42e1728-b6f5-440d-8667-750f59c3c8ba",
+    "markdown": "충돌한 팝은 저장 항목을 삭제하지 않아요. 파일을 정리하고 스테이징한 뒤 커밋해도 그 항목은 남으므로, 목록과 작업 트리를 따로 확인해야 해요.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "a12d77c0-960c-43b4-b5f2-b096e6114476",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:24.349+00:00",
+    "sources": []
+   },
+   {
+    "id": "bc1bede4-8bfd-4032-bbaf-568f8eb6ec1e",
+    "block_id": "1fb2a7ac-d34b-4a0f-8306-068e05a8bc55",
+    "markdown": "명령을 따라 치면서 파일이 바뀌는 순간을 직접 눈으로 보면 기억에 오래 남아요. 마음 놓고 실험할 폴더를 먼저 만들어요.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "a12d77c0-960c-43b4-b5f2-b096e6114476",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:24.349+00:00",
+    "sources": []
+   },
+   {
+    "id": "44fb06bb-d6e4-4e6d-8869-fb2bd8220ffb",
+    "block_id": "9bd9539f-4077-4da2-80d5-e833a045a6a7",
+    "markdown": "시작할 때 두 로그가 같은지 비교해 보세요. 해시까지 같으면 이후 파일의 차이는 우리가 만든 커밋에서 비롯됐다고 판단할 수 있어요.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "a12d77c0-960c-43b4-b5f2-b096e6114476",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:24.349+00:00",
+    "sources": []
+   },
+   {
+    "id": "9d583d0e-ab39-46c6-853a-245144232a50",
+    "block_id": "226847ea-528e-4727-8e93-1c0be416d1ab",
+    "markdown": "병합 전 캣의 결과를 먼저 예측해 보세요. 이동 직후에는 에스에스에이치 에이의 한 줄만 보이고, 메인을 따라잡은 뒤에는 새 줄도 함께 보여요.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "a12d77c0-960c-43b4-b5f2-b096e6114476",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:24.349+00:00",
+    "sources": []
+   },
+   {
+    "id": "7e4c14ba-afa8-425d-8d89-549dcbf23bf4",
+    "block_id": "1d1beeaf-25f6-42bd-9ab9-6229896a73a6",
+    "markdown": "출력이 비어 있으면 명령이 실패했다고 느낄 수 있어요. 어떤 상태에서 빈 출력이 자연스러운지 확인해 봐요.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "a12d77c0-960c-43b4-b5f2-b096e6114476",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:24.349+00:00",
+    "sources": []
+   },
+   {
+    "id": "727a28f9-42ec-4add-ae94-a628e6ee3d85",
+    "block_id": "a061cb22-4a6f-4ee0-9b17-d4d66c2009fa",
+    "markdown": "파일을 고친 직후에는 로그가 그대로라서 당황할 수 있어요. 저장소가 새 커밋을 기록해야 브랜치 끝이 움직이고, 그다음부터 범위 로그에 한 줄이 생겨요.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "a12d77c0-960c-43b4-b5f2-b096e6114476",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:24.349+00:00",
+    "sources": []
+   },
+   {
+    "id": "865b7c7a-7be8-4960-ad5d-783660778400",
+    "block_id": "f3776f2d-6862-4d6d-8551-319a4ca29bbe",
+    "markdown": "지금 읽고 있는 파일이 예전에는 다른 이름이었다고 생각해 보세요. 포로우 옵션을 주고 현재 이름으로 검색하면, 옛 이름을 쓰던 때의 기록도 확인할 수 있어요.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "a12d77c0-960c-43b4-b5f2-b096e6114476",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:24.349+00:00",
+    "sources": []
+   },
+   {
+    "id": "1fd3031f-8554-4a51-ae4d-2e094064b99f",
+    "block_id": "b402aefc-133e-48de-9305-2a02e1aca8ef",
+    "markdown": "원격을 추가하거나 예전 커밋으로 갈 때는 먼저 명령이 어디에 영향을 주는지 생각해 보세요.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "a12d77c0-960c-43b4-b5f2-b096e6114476",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:24.349+00:00",
+    "sources": []
+   },
+   {
+    "id": "b6676354-71d8-418e-8ae3-59d41da67c1d",
+    "block_id": "3c66f092-003b-4db7-b0db-5ca3382ee8a0",
+    "markdown": "오리진과 미러를 두 개의 주소록 항목이라고 생각해 보세요. 어느 주소로 보낼지 푸시 명령에서 정하면 원래 주소는 그대로 유지돼요.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "a12d77c0-960c-43b4-b5f2-b096e6114476",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:24.349+00:00",
+    "sources": []
+   },
+   {
+    "id": "ec678e0f-4bb2-4439-8e9d-8716c7a1480b",
+    "block_id": "53714de1-4366-41ed-a1f2-da75bb2f5dc5",
+    "markdown": "두 시점의 파일 이름과 마지막 줄을 먼저 써 놓아 보세요. 이름을 바꾸기 전 커밋을 선택하면 이름과 내용이 함께 그때 상태로 돌아가요.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "a12d77c0-960c-43b4-b5f2-b096e6114476",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:24.349+00:00",
+    "sources": []
+   },
+   {
+    "id": "810a3de4-42e4-49b7-a3e1-e137e582a610",
+    "block_id": "337d113a-3a3e-4fe3-8499-fefb7810db95",
+    "markdown": "저장과 복원 사이에 파일을 다시 고쳐 보면, 왜 충돌이 나는지 손으로 따라갈 수 있어요.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "a12d77c0-960c-43b4-b5f2-b096e6114476",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:24.349+00:00",
+    "sources": []
+   },
+   {
+    "id": "489b58f2-82c4-4475-aaef-4abe9fc23cb7",
+    "block_id": "e2833ce2-455a-4c6d-b568-df563251c019",
+    "markdown": "파일 끝에서 예시 줄이 보이지 않으면 스태시 목록을 확인하세요. 파일에서는 잠시 빠졌지만, 목록 맨 위의 항목에서 그 변경을 다시 꺼낼 수 있어요.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "a12d77c0-960c-43b4-b5f2-b096e6114476",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:24.349+00:00",
+    "sources": []
+   },
+   {
+    "id": "2a1b417f-7d81-4a64-a5b9-99f0ff0b3707",
+    "block_id": "79b93187-13ac-4977-8f79-0bc8d57421ee",
+    "markdown": "같은 줄에 서로 다른 내용이 들어왔을 때 무엇을 살릴지 직접 정해 보세요. 해결 커밋을 마쳤다고 해서 처음 맡겨 둔 변경까지 사라지는 건 아니에요.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "a12d77c0-960c-43b4-b5f2-b096e6114476",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:24.349+00:00",
+    "sources": []
+   },
+   {
+    "id": "1df9287a-83c0-4163-a966-6e84aaea4a00",
+    "block_id": "7a96abb0-5f24-4f71-a17b-2c69673f9d5e",
+    "markdown": "오늘은 브랜치 두 개로 타임라인을 돌려 볼 거야. 일회용 실험실을 열고 파일 하나로 시작하자.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "a12d77c0-960c-43b4-b5f2-b096e6114476",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:24.349+00:00",
+    "sources": []
+   },
+   {
+    "id": "e36a9fc1-cab2-4f5f-a4ce-18d9c27398b2",
+    "block_id": "e7a94abf-b0ba-4010-85b9-73afe63d6b29",
+    "markdown": "오리진이 꼭 인터넷 주소여야 할까? 옆 폴더에 있는 저장소도 원격 역할을 해. 이제 메인과 에스에스에이치 에이가 같은 한 지점을 가리키면 준비 끝이야.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "a12d77c0-960c-43b4-b5f2-b096e6114476",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:24.349+00:00",
+    "sources": []
+   },
+   {
+    "id": "b8aca665-fb28-4e69-803d-a55032630648",
+    "block_id": "9df1458b-c064-4a14-97a8-4a019a6cec46",
+    "markdown": "두 이름표가 한 줄짜리 길 위에 있다고 그려 봐. 뒤에 있는 이름표를 앞의 커밋까지 옮기면 되니까, 새 부모가 두 개인 커밋을 만들 필요가 없어.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "a12d77c0-960c-43b4-b5f2-b096e6114476",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:24.349+00:00",
+    "sources": []
+   },
+   {
+    "id": "cf308cec-5af8-47d1-9afc-df65644202e7",
+    "block_id": "7f8bad87-113c-4907-bd9c-b30ca634d8fe",
+    "markdown": "지금부터 탐정 모드야. 누가 커밋했는지와 파일에서 실제로 뭐가 달라졌는지 각각 찾아보자.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "a12d77c0-960c-43b4-b5f2-b096e6114476",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:24.349+00:00",
+    "sources": []
+   },
+   {
+    "id": "34af45ec-46d9-4779-b584-89b3f1298c88",
+    "block_id": "fabc6c27-e704-408d-982b-2424c8ab046a",
+    "markdown": "질문을 하나씩 바꿔 봐. 오른쪽에만 있는 커밋이 궁금하면 로그, 파일 줄이 궁금하면 디프, 특정 커밋 안을 열어 보고 싶으면 쇼를 골라.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "a12d77c0-960c-43b4-b5f2-b096e6114476",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:24.349+00:00",
+    "sources": []
+   },
+   {
+    "id": "393e5974-2532-491f-9769-190d693996db",
+    "block_id": "f42347b7-4535-411c-8301-434e9f909969",
+    "markdown": "이름표를 갈아 끼우면 파일의 이야기가 끊길까? 이름을 바꾼 지점을 깃이 찾을 수 있으면 이전 경로까지 타고 올라갈 수 있어.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "a12d77c0-960c-43b4-b5f2-b096e6114476",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:24.349+00:00",
+    "sources": []
+   },
+   {
+    "id": "cf12eddc-a949-4fb6-9e72-4c81e5e59f51",
+    "block_id": "62bf837f-fe73-4d3e-a967-f66ee28db96b",
+    "markdown": "옆 저장소로 보내는 일과 지금 저장소를 뒤로 돌리는 일은 결과가 달라. 터미널에서 둘 다 확인해 보자.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "a12d77c0-960c-43b4-b5f2-b096e6114476",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:24.349+00:00",
+    "sources": []
+   },
+   {
+    "id": "de5883f6-8fd1-424e-b03d-b987a197a0d8",
+    "block_id": "f37e00dc-24b6-43bc-abb2-30194d2791f3",
+    "markdown": "미러라는 말을 붙였다고 자동으로 이력이 배달되진 않아. 리모트 목록으로 목적지를 확인한 뒤, 푸시할 브랜치를 함께 적어 보내자.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "a12d77c0-960c-43b4-b5f2-b096e6114476",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:24.349+00:00",
+    "sources": []
+   },
+   {
+    "id": "66b5b4a5-088a-4171-9ebb-162e4705a0a0",
+    "block_id": "83f52479-4e54-466f-ab5e-355cb583e8be",
+    "markdown": "버전투 태그를 책갈피처럼 끼워 놓자. 브랜치를 뒤로 옮겨도 그 책갈피는 커밋을 계속 가리켜. 아직 커밋 안 한 줄을 보관하고 싶다면 스태시가 필요해.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "a12d77c0-960c-43b4-b5f2-b096e6114476",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:24.349+00:00",
+    "sources": []
+   },
+   {
+    "id": "d8323d5e-5e84-4d01-9104-ffd071ab00ed",
+    "block_id": "12526b47-21b7-4464-b154-29c443f501bd",
+    "markdown": "잠깐 맡겨 둔 줄을 다시 가져와 보자. 같은 자리를 다른 줄이 차지하고 있으면 깃이 판단을 맡겨.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "a12d77c0-960c-43b4-b5f2-b096e6114476",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:24.349+00:00",
+    "sources": []
+   },
+   {
+    "id": "6d2706e1-7214-4125-a24c-85ea7a21c602",
+    "block_id": "bb7bdfce-7ad4-4770-b320-5220f30ec5ce",
+    "markdown": "일단 깃한테 추적하던 파일의 미완성 변경을 맡겨 봐. 목록에 생긴 스태시 골뱅이 영이 바로 방금 맡긴 변경이야.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "a12d77c0-960c-43b4-b5f2-b096e6114476",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:24.349+00:00",
+    "sources": []
+   },
+   {
+    "id": "795a8ea7-99b3-4a0c-84ac-35ceeb2b5f42",
+    "block_id": "c2d2f3f4-d87c-4539-a19a-4dc647fd0c3d",
+    "markdown": "팝을 눌렀는데 충돌했다고? 깃은 원본 스태시를 남겨 둬. 새 항목이 정상 복원되면 그 새 항목만 빠지니 목록 순번도 다시 세어 봐.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "a12d77c0-960c-43b4-b5f2-b096e6114476",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:24.349+00:00",
+    "sources": []
+   },
+   {
+    "id": "c640fd5f-3548-4d89-a801-67f180ee94b5",
+    "block_id": "76b44955-ad04-4721-a0af-daa85a9e6d84",
+    "markdown": "기말 예시가 나온 00:19:24에 브랜치를 바꾼 뒤 캣의 출력을 쓰는 상황을 설명했어요. 이동 직후와 병합 뒤의 스냅숏을 각각 확인하세요.",
+    "media_keys": [],
+    "source": "lecture",
+    "base_revision_id": null,
+    "apply_job_id": "691f90c4-7571-4d0b-9d70-55123558c71f",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:26.857+00:00",
+    "sources": []
+   },
+   {
+    "id": "d5cd166c-abbb-4498-b43f-a1b665a90738",
+    "block_id": "c8e517c1-a934-4560-9e43-c58ab293db41",
+    "markdown": "녹화 00:59:03과 01:06:03에 로그에서 이전 커밋을 고르고 돌아올 태그를 표시하는 예시를 다뤘어요. 먼저 주어진 커밋 기록을 읽으세요.",
+    "media_keys": [],
+    "source": "lecture",
+    "base_revision_id": null,
+    "apply_job_id": "691f90c4-7571-4d0b-9d70-55123558c71f",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:26.857+00:00",
+    "sources": []
+   },
+   {
+    "id": "f56f69bd-aecf-4d9a-8f35-53a51fe36f8c",
+    "block_id": "3cbccf33-3e6d-4669-8857-f073aad8a04c",
+    "markdown": "01:19:44에 스태시 충돌을 정리한 파일의 마지막 줄을 묻는 예시가 나와요. 화면에 남긴 줄의 순서를 바탕으로 답하세요.",
+    "media_keys": [],
+    "source": "lecture",
+    "base_revision_id": null,
+    "apply_job_id": "691f90c4-7571-4d0b-9d70-55123558c71f",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:26.857+00:00",
+    "sources": []
+   },
+   {
+    "id": "fd8f1e81-3711-4a90-861e-a928ee68e65e",
+    "block_id": "e92b243f-9726-4c80-90b3-48bff9dafa63",
+    "markdown": "녹화 00:19:24 부분에서 이동을 마친 파일에 어떤 줄이 남는지 물었어요. 각 브랜치를 별개의 시점으로 그리면 출력이 더 쉽게 보여요.",
+    "media_keys": [],
+    "source": "lecture",
+    "base_revision_id": null,
+    "apply_job_id": "691f90c4-7571-4d0b-9d70-55123558c71f",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:26.857+00:00",
+    "sources": []
+   },
+   {
+    "id": "be6bab4a-1664-412b-84de-5823b87fc152",
+    "block_id": "39d0be62-63f3-4c2e-9e76-4810d9ed0a90",
+    "markdown": "01:06:03의 태그 예시를 복습할 때는 현재 파일명과 돌아갈 파일명도 함께 적어 보세요. 태그는 원래 지점을 기억하는 데 쓰여요.",
+    "media_keys": [],
+    "source": "lecture",
+    "base_revision_id": null,
+    "apply_job_id": "691f90c4-7571-4d0b-9d70-55123558c71f",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:26.857+00:00",
+    "sources": []
+   },
+   {
+    "id": "f63a9ce1-4be2-4df8-bde3-39949bfa2d7e",
+    "block_id": "44a80d66-ccd1-4504-9341-47f984ef21ca",
+    "markdown": "스태시가 남아 있다는 사실만으로 마지막 줄을 정할 수 없어요. 01:19:44 전후의 해결 결과에서 어느 줄을 아래에 두었는지 확인해요.",
+    "media_keys": [],
+    "source": "lecture",
+    "base_revision_id": null,
+    "apply_job_id": "691f90c4-7571-4d0b-9d70-55123558c71f",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:26.857+00:00",
+    "sources": []
+   },
+   {
+    "id": "c1563618-40dc-44c9-9f51-4f1a17b75cd5",
+    "block_id": "47a8ab11-42a2-4e21-aae1-434877ccd6f0",
+    "markdown": "00:19:24에 짚은 건 브랜치가 바뀐 뒤 캣을 하면 뭐가 나오냐는 문제야. 병합 전 답과 병합 후 답을 따로 써 봐.",
+    "media_keys": [],
+    "source": "lecture",
+    "base_revision_id": null,
+    "apply_job_id": "691f90c4-7571-4d0b-9d70-55123558c71f",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:26.857+00:00",
+    "sources": []
+   },
+   {
+    "id": "1c7e1717-bc79-44f6-a28b-c0935a1eb813",
+    "block_id": "65ea97b9-0e35-47e1-82ec-6283838ad6b5",
+    "markdown": "00:59:03부터는 어느 커밋으로 이동할지, 01:06:03에서는 어디에 책갈피를 꽂을지 봤어. 시험에서도 로그 위에 직접 표시해 봐.",
+    "media_keys": [],
+    "source": "lecture",
+    "base_revision_id": null,
+    "apply_job_id": "691f90c4-7571-4d0b-9d70-55123558c71f",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:26.857+00:00",
+    "sources": []
+   },
+   {
+    "id": "e0c59cd3-9e1d-479b-86c1-f7182ac95e5c",
+    "block_id": "50eab307-b871-455e-8fd9-54deb4224cc5",
+    "markdown": "01:19:44에서 시험처럼 물었어. 충돌 마커를 지운 다음 실제로 남긴 줄 순서를 따라가면 마지막 줄이 나와.",
+    "media_keys": [],
+    "source": "lecture",
+    "base_revision_id": null,
+    "apply_job_id": "691f90c4-7571-4d0b-9d70-55123558c71f",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:26.857+00:00",
+    "sources": []
+   }
+  ],
+  "quizzes": [
+   {
+    "id": "b4da31d9-60c9-4785-9fcd-a74da7ca3cbe",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "node_id": "33cd6649-226c-44e1-b9c3-2e9a779f2472",
+    "format": "mc5",
+    "source": "ai",
+    "past_exam_label": null,
+    "question": "파일의 같은 위치에 서로 다른 줄이 추가되어 git stash pop 도중 충돌이 발생했다.\n\n충돌한 pop과 성공한 pop의 차이를 설명한 것으로 옳은 것은?",
+    "asset_key": null,
+    "choices": [
+     {
+      "text": "실패한 pop은 항목을 남기고, 정상 적용된 pop은 적용한 항목을 제거한다.",
+      "explanation": "충돌이 나면 원래 저장본이 남으므로 목록에서 확인할 수 있어요."
+     },
+     {
+      "text": "충돌이 나도 해당 항목이 즉시 삭제된다.",
+      "explanation": "적용이 끝나지 않았으므로 저장 항목은 남아요.",
+      "reviewBlockId": "4bd29f3a-b69c-4fe9-9416-ee5e45bfd202"
+     },
+     {
+      "text": "충돌을 정리해 커밋하면 남은 항목도 자동으로 삭제된다.",
+      "explanation": "파일의 해결 커밋과 스태시 목록에서 항목을 지우는 일은 별개예요.",
+      "reviewBlockId": "4bd29f3a-b69c-4fe9-9416-ee5e45bfd202"
+     },
+     {
+      "text": "항목을 추가로 쌓으면 처음 항목은 자동 덮어쓰기된다.",
+      "explanation": "새 항목과 기존 항목은 서로 다른 순번으로 함께 남아요.",
+      "reviewBlockId": "4bd29f3a-b69c-4fe9-9416-ee5e45bfd202"
+     },
+     {
+      "text": "성공한 pop은 목록 전체를 비운다.",
+      "explanation": "pop으로 적용에 성공한 항목 하나만 목록에서 빠지고 다른 스태시는 남아요.",
+      "reviewBlockId": "4bd29f3a-b69c-4fe9-9416-ee5e45bfd202"
+     }
+    ],
+    "answer_index": 0,
+    "accepted_answers": null,
+    "explanation": "충돌이 나면 원래 저장본이 남으므로 목록에서 확인할 수 있어요.",
+    "content_hash": "590710a6",
+    "retired": false,
+    "created_at": "2026-11-28T03:28:24.372+00:00",
+    "block_ids": [
+     "4bd29f3a-b69c-4fe9-9416-ee5e45bfd202"
+    ],
+    "author_id": null,
+    "share": "shared",
+    "book": null
+   },
+   {
+    "id": "a7181d03-1566-429d-93d5-76f1cf843eab",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "node_id": "7e028077-6cfe-48aa-a22b-06f8818de015",
+    "format": "mc5",
+    "source": "ai",
+    "past_exam_label": null,
+    "question": "현재 main에서 파일 이름을 studentid.txt로 바꾼 커밋에 version2 태그를 달았다. 이전 커밋에서는 이름이 sid.txt였다.\n\n이전 커밋과 태그 사이를 이동할 때 Git의 동작으로 옳은 것은?",
+    "asset_key": null,
+    "choices": [
+     {
+      "text": "이동해도 추적 파일의 경로는 처음 이름으로 유지된다.",
+      "explanation": "작업 트리의 추적 경로도 대상 커밋 상태를 반영해요.",
+      "reviewBlockId": "c14141f4-8de5-4c87-b54b-089ab1eab733"
+     },
+     {
+      "text": "version2 태그는 첫 리셋과 함께 이전 커밋으로 움직인다.",
+      "explanation": "리셋으로 움직이는 브랜치와는 달리 태그는 지정했던 커밋을 계속 가리켜요.",
+      "reviewBlockId": "c14141f4-8de5-4c87-b54b-089ab1eab733"
+     },
+     {
+      "text": "하드 리셋은 항상 미커밋 변경을 자동으로 stash한다.",
+      "explanation": "하드 리셋은 바뀐 추적 파일의 미커밋 변경을 덮어쓸 수 있어요.",
+      "reviewBlockId": "c14141f4-8de5-4c87-b54b-089ab1eab733"
+     },
+     {
+      "text": "첫 이동에서 sid.txt가 보이고, 태그로 돌아오면 studentid.txt가 보인다.",
+      "explanation": "하드 리셋이 현재 브랜치, 인덱스와 추적 파일을 대상 커밋에 맞춰요."
+     },
+     {
+      "text": "하드 리셋을 하면 원격 main도 자동으로 이동한다.",
+      "explanation": "로컬 리셋 자체는 원격 저장소를 갱신하지 않아요.",
+      "reviewBlockId": "c14141f4-8de5-4c87-b54b-089ab1eab733"
+     }
+    ],
+    "answer_index": 3,
+    "accepted_answers": null,
+    "explanation": "하드 리셋이 현재 브랜치, 인덱스와 추적 파일을 대상 커밋에 맞춰요.",
+    "content_hash": "bdff389c",
+    "retired": false,
+    "created_at": "2026-11-28T03:28:24.366+00:00",
+    "block_ids": [
+     "c14141f4-8de5-4c87-b54b-089ab1eab733"
+    ],
+    "author_id": null,
+    "share": "shared",
+    "book": null
+   },
+   {
+    "id": "fe753f0e-4a01-4f3f-8d5c-d735055493fc",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "node_id": "33cd6649-226c-44e1-b9c3-2e9a779f2472",
+    "format": "ox",
+    "source": "ai",
+    "past_exam_label": null,
+    "question": "추적 중인 studentid.txt에 커밋하지 않은 줄을 추가하고 git stash를 실행했다.\n\n미추적 파일 역시 기본적으로 전부 보관된다.",
+    "asset_key": null,
+    "choices": [
+     {
+      "text": "O",
+      "explanation": "일반 stash는 추적하던 파일의 변경을 담아요. 미추적 파일도 보관하려면 -u를 지정해요.",
+      "reviewBlockId": "662f5179-f9bb-4247-8541-48ccfa60624a"
+     },
+     {
+      "text": "X",
+      "explanation": "일반 stash는 추적하던 파일의 변경을 담아요. 미추적 파일도 보관하려면 -u를 지정해요."
+     }
+    ],
+    "answer_index": 1,
+    "accepted_answers": null,
+    "explanation": null,
+    "content_hash": "40248708",
+    "retired": false,
+    "created_at": "2026-11-28T03:28:24.367+00:00",
+    "block_ids": [
+     "662f5179-f9bb-4247-8541-48ccfa60624a"
+    ],
+    "author_id": null,
+    "share": "shared",
+    "book": null
+   },
+   {
+    "id": "f2f148a2-30be-4625-b5ca-c1b381d88fa8",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "node_id": "33cd6649-226c-44e1-b9c3-2e9a779f2472",
+    "format": "mc3",
+    "source": "ai",
+    "past_exam_label": null,
+    "question": "추적 중인 studentid.txt에 커밋하지 않은 줄을 추가하고 git stash를 실행했다.\n\n직후 파일과 스태시 목록에 보이는 것으로 옳은 것은?",
+    "asset_key": null,
+    "choices": [
+     {
+      "text": "미추적 파일 역시 기본적으로 전부 보관된다.",
+      "explanation": "일반 stash는 추적하던 파일의 변경을 담아요. 미추적 파일도 보관하려면 -u를 지정해요.",
+      "reviewBlockId": "662f5179-f9bb-4247-8541-48ccfa60624a"
+     },
+     {
+      "text": "추가한 줄은 작업 트리에서 빠지고, 새 스태시 항목이 목록에 보인다.",
+      "explanation": "스태시가 추적 파일의 변경을 별도로 보관해요."
+     },
+     {
+      "text": "새 스태시 항목은 항상 목록에서 가장 오래된 순번을 받는다.",
+      "explanation": "방금 쌓은 항목이 stash@{0}으로 표시돼요.",
+      "reviewBlockId": "662f5179-f9bb-4247-8541-48ccfa60624a"
+     }
+    ],
+    "answer_index": 1,
+    "accepted_answers": null,
+    "explanation": null,
+    "content_hash": "da21f5e4",
+    "retired": false,
+    "created_at": "2026-11-28T03:28:24.368+00:00",
+    "block_ids": [
+     "662f5179-f9bb-4247-8541-48ccfa60624a"
+    ],
+    "author_id": null,
+    "share": "shared",
+    "book": null
+   },
+   {
+    "id": "cda231f0-81c9-4beb-85a3-904e1faf65af",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "node_id": "33cd6649-226c-44e1-b9c3-2e9a779f2472",
+    "format": "mc5",
+    "source": "ai",
+    "past_exam_label": null,
+    "question": "추적 중인 studentid.txt에 커밋하지 않은 줄을 추가하고 git stash를 실행했다.\n\n옵션 없는 git stash의 동작에 관한 설명으로 옳은 것은?",
+    "asset_key": null,
+    "choices": [
+     {
+      "text": "추가한 줄을 main의 최신 커밋에 확정한다.",
+      "explanation": "브랜치의 일반 커밋으로 확정하는 대신 스태시 항목을 만들어요.",
+      "reviewBlockId": "662f5179-f9bb-4247-8541-48ccfa60624a"
+     },
+     {
+      "text": "추가한 줄은 작업 트리에 그대로 남고 목록은 비어 있다.",
+      "explanation": "추적 파일의 변경은 임시 저장되며 목록에 새 항목이 나타나요.",
+      "reviewBlockId": "662f5179-f9bb-4247-8541-48ccfa60624a"
+     },
+     {
+      "text": "미추적 파일 역시 기본적으로 전부 보관된다.",
+      "explanation": "일반 stash는 추적하던 파일의 변경을 담아요. 미추적 파일도 보관하려면 -u를 지정해요.",
+      "reviewBlockId": "662f5179-f9bb-4247-8541-48ccfa60624a"
+     },
+     {
+      "text": "새 스태시 항목은 항상 목록에서 가장 오래된 순번을 받는다.",
+      "explanation": "방금 쌓은 항목이 stash@{0}으로 표시돼요.",
+      "reviewBlockId": "662f5179-f9bb-4247-8541-48ccfa60624a"
+     },
+     {
+      "text": "추가한 줄은 작업 트리에서 빠지고, 새 스태시 항목이 목록에 보인다.",
+      "explanation": "스태시가 추적 파일의 변경을 별도로 보관해요."
+     }
+    ],
+    "answer_index": 4,
+    "accepted_answers": null,
+    "explanation": "스태시가 추적 파일의 변경을 별도로 보관해요.",
+    "content_hash": "5989a258",
+    "retired": false,
+    "created_at": "2026-11-28T03:28:24.369+00:00",
+    "block_ids": [
+     "662f5179-f9bb-4247-8541-48ccfa60624a"
+    ],
+    "author_id": null,
+    "share": "shared",
+    "book": null
+   },
+   {
+    "id": "cb959a6c-8332-4c91-8afa-9edd16a21bf3",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "node_id": "33cd6649-226c-44e1-b9c3-2e9a779f2472",
+    "format": "ox",
+    "source": "ai",
+    "past_exam_label": null,
+    "question": "파일의 같은 위치에 서로 다른 줄이 추가되어 git stash pop 도중 충돌이 발생했다.\n\n실패한 pop은 항목을 남기고, 정상 적용된 pop은 적용한 항목을 제거한다.",
+    "asset_key": null,
+    "choices": [
+     {
+      "text": "O",
+      "explanation": "충돌이 나면 원래 저장본이 남으므로 목록에서 확인할 수 있어요."
+     },
+     {
+      "text": "X",
+      "explanation": "충돌이 나면 원래 저장본이 남으므로 목록에서 확인할 수 있어요.",
+      "reviewBlockId": "4bd29f3a-b69c-4fe9-9416-ee5e45bfd202"
+     }
+    ],
+    "answer_index": 0,
+    "accepted_answers": null,
+    "explanation": null,
+    "content_hash": "5db92171",
+    "retired": false,
+    "created_at": "2026-11-28T03:28:24.37+00:00",
+    "block_ids": [
+     "4bd29f3a-b69c-4fe9-9416-ee5e45bfd202"
+    ],
+    "author_id": null,
+    "share": "shared",
+    "book": null
+   },
+   {
+    "id": "84910153-aad7-429a-afc6-1538468119c5",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "node_id": "e45cdb7a-80bd-4922-8001-09f6dd900653",
+    "format": "ox",
+    "source": "ai",
+    "past_exam_label": null,
+    "question": "새 저장소에서 첫 커밋을 만들고 현재 브랜치가 main일 때 git branch SSH_A를 실행했다.\n\n현재 브랜치는 즉시 SSH_A로 바뀐다.",
+    "asset_key": null,
+    "choices": [
+     {
+      "text": "O",
+      "explanation": "git branch에 이름만 주면 현재 브랜치는 바뀌지 않아요.",
+      "reviewBlockId": "f9a27878-1785-4bca-95ee-caca714d86e0"
+     },
+     {
+      "text": "X",
+      "explanation": "git branch에 이름만 주면 현재 브랜치는 바뀌지 않아요."
+     }
+    ],
+    "answer_index": 1,
+    "accepted_answers": null,
+    "explanation": null,
+    "content_hash": "6f752fda",
+    "retired": false,
+    "created_at": "2026-11-28T03:28:24.349+00:00",
+    "block_ids": [
+     "f9a27878-1785-4bca-95ee-caca714d86e0"
+    ],
+    "author_id": null,
+    "share": "shared",
+    "book": null
+   },
+   {
+    "id": "d1dde0a0-f68e-48a1-9514-3778c5acdb0d",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "node_id": "e45cdb7a-80bd-4922-8001-09f6dd900653",
+    "format": "mc3",
+    "source": "ai",
+    "past_exam_label": null,
+    "question": "새 저장소에서 첫 커밋을 만들고 현재 브랜치가 main일 때 git branch SSH_A를 실행했다.\n\n실행 직후 HEAD와 브랜치의 상태로 옳은 것은?",
+    "asset_key": null,
+    "choices": [
+     {
+      "text": "현재 브랜치는 즉시 SSH_A로 바뀐다.",
+      "explanation": "git branch에 이름만 주면 현재 브랜치는 바뀌지 않아요.",
+      "reviewBlockId": "f9a27878-1785-4bca-95ee-caca714d86e0"
+     },
+     {
+      "text": "main과 SSH_A는 같은 커밋을 가리키고 현재 브랜치는 main이다.",
+      "explanation": "git branch는 현재 커밋을 가리키는 새 브랜치만 만들어요. 체크아웃이 있어야 현재 브랜치가 바뀌어요."
+     },
+     {
+      "text": "SSH_A에 기존 커밋을 복제한 새 커밋이 생긴다.",
+      "explanation": "같은 커밋을 가리키는 이름을 하나 더 만들어요.",
+      "reviewBlockId": "f9a27878-1785-4bca-95ee-caca714d86e0"
+     }
+    ],
+    "answer_index": 1,
+    "accepted_answers": null,
+    "explanation": null,
+    "content_hash": "2e9177e1",
+    "retired": false,
+    "created_at": "2026-11-28T03:28:24.35+00:00",
+    "block_ids": [
+     "f9a27878-1785-4bca-95ee-caca714d86e0"
+    ],
+    "author_id": null,
+    "share": "shared",
+    "book": null
+   },
+   {
+    "id": "8006eb9f-e07a-41d8-b2fe-2d3787c7d2d9",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "node_id": "e45cdb7a-80bd-4922-8001-09f6dd900653",
+    "format": "mc5",
+    "source": "ai",
+    "past_exam_label": null,
+    "question": "새 저장소에서 첫 커밋을 만들고 현재 브랜치가 main일 때 git branch SSH_A를 실행했다.\n\n이 Git 명령과 연습 원격에 관한 설명으로 옳은 것은?",
+    "asset_key": null,
+    "choices": [
+     {
+      "text": "현재 브랜치는 즉시 SSH_A로 바뀐다.",
+      "explanation": "git branch에 이름만 주면 현재 브랜치는 바뀌지 않아요.",
+      "reviewBlockId": "f9a27878-1785-4bca-95ee-caca714d86e0"
+     },
+     {
+      "text": "SSH_A에 기존 커밋을 복제한 새 커밋이 생긴다.",
+      "explanation": "같은 커밋을 가리키는 이름을 하나 더 만들어요.",
+      "reviewBlockId": "f9a27878-1785-4bca-95ee-caca714d86e0"
+     },
+     {
+      "text": "연습용 origin은 인터넷 주소여야 한다.",
+      "explanation": "로컬의 bare 저장소 경로도 원격 주소로 쓸 수 있어요.",
+      "reviewBlockId": "f9a27878-1785-4bca-95ee-caca714d86e0"
+     },
+     {
+      "text": "main과 SSH_A는 같은 커밋을 가리키고 현재 브랜치는 main이다.",
+      "explanation": "git branch는 현재 커밋을 가리키는 새 브랜치만 만들어요. 체크아웃이 있어야 현재 브랜치가 바뀌어요."
+     },
+     {
+      "text": "git push -u는 커밋을 보내지 않고 브랜치 이름만 바꾼다.",
+      "explanation": "푸시를 하고 업스트림 관계를 남겨요. 로컬 브랜치 이름 변경 명령이 아니에요.",
+      "reviewBlockId": "f9a27878-1785-4bca-95ee-caca714d86e0"
+     }
+    ],
+    "answer_index": 3,
+    "accepted_answers": null,
+    "explanation": "git branch는 현재 커밋을 가리키는 새 브랜치만 만들어요. 체크아웃이 있어야 현재 브랜치가 바뀌어요.",
+    "content_hash": "ac854ea9",
+    "retired": false,
+    "created_at": "2026-11-28T03:28:24.351+00:00",
+    "block_ids": [
+     "f9a27878-1785-4bca-95ee-caca714d86e0"
+    ],
+    "author_id": null,
+    "share": "shared",
+    "book": null
+   },
+   {
+    "id": "7699e3f8-9df1-4965-8fe9-ab48cc51a0c5",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "node_id": "e45cdb7a-80bd-4922-8001-09f6dd900653",
+    "format": "ox",
+    "source": "ai",
+    "past_exam_label": null,
+    "question": "SSH_A의 커밋이 main의 조상이고, main 끝에만 MAIN CCC를 추가한 커밋이 있다. 작업 트리는 깨끗하다.\n\n병합하기 전에는 SSH_A의 파일을 보며, fast-forward 뒤에는 MAIN CCC가 보인다.",
+    "asset_key": null,
+    "choices": [
+     {
+      "text": "O",
+      "explanation": "SSH_A가 main의 기존 커밋을 따라가므로 파일이 그 스냅숏과 맞춰져요."
+     },
+     {
+      "text": "X",
+      "explanation": "SSH_A가 main의 기존 커밋을 따라가므로 파일이 그 스냅숏과 맞춰져요.",
+      "reviewBlockId": "21d99697-65ec-4726-bece-065c94eba9a1"
+     }
+    ],
+    "answer_index": 0,
+    "accepted_answers": null,
+    "explanation": null,
+    "content_hash": "d4790444",
+    "retired": false,
+    "created_at": "2026-11-28T03:28:24.352+00:00",
+    "block_ids": [
+     "21d99697-65ec-4726-bece-065c94eba9a1"
+    ],
+    "author_id": null,
+    "share": "shared",
+    "book": null
+   },
+   {
+    "id": "cfb64338-36d3-4dce-a107-c2b6258e65eb",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "node_id": "e45cdb7a-80bd-4922-8001-09f6dd900653",
+    "format": "mc3",
+    "source": "ai",
+    "past_exam_label": null,
+    "question": "SSH_A의 커밋이 main의 조상이고, main 끝에만 MAIN CCC를 추가한 커밋이 있다. 작업 트리는 깨끗하다.\n\nSSH_A로 이동해 git merge main을 실행한 결과로 옳은 것은?",
+    "asset_key": null,
+    "choices": [
+     {
+      "text": "새 병합 커밋이 반드시 만들어진다.",
+      "explanation": "현재 커밋이 대상의 조상이면 브랜치 끝만 앞으로 이동할 수 있어요.",
+      "reviewBlockId": "21d99697-65ec-4726-bece-065c94eba9a1"
+     },
+     {
+      "text": "병합을 실행하면 main이 SSH_A의 이전 커밋으로 되돌아간다.",
+      "explanation": "이 명령에서 움직이는 브랜치는 현재 체크아웃한 SSH_A예요.",
+      "reviewBlockId": "21d99697-65ec-4726-bece-065c94eba9a1"
+     },
+     {
+      "text": "병합하기 전에는 SSH_A의 파일을 보며, fast-forward 뒤에는 MAIN CCC가 보인다.",
+      "explanation": "SSH_A가 main의 기존 커밋을 따라가므로 파일이 그 스냅숏과 맞춰져요."
+     }
+    ],
+    "answer_index": 2,
+    "accepted_answers": null,
+    "explanation": null,
+    "content_hash": "17f8829d",
+    "retired": false,
+    "created_at": "2026-11-28T03:28:24.353+00:00",
+    "block_ids": [
+     "21d99697-65ec-4726-bece-065c94eba9a1"
+    ],
+    "author_id": null,
+    "share": "shared",
+    "book": null
+   },
+   {
+    "id": "05190819-00fe-4131-87ba-04474932e25f",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "node_id": "e45cdb7a-80bd-4922-8001-09f6dd900653",
+    "format": "mc5",
+    "source": "ai",
+    "past_exam_label": null,
+    "question": "SSH_A의 커밋이 main의 조상이고, main 끝에만 MAIN CCC를 추가한 커밋이 있다. 작업 트리는 깨끗하다.\n\nSSH_A에서 파일을 확인하고 main을 병합한 과정에 대한 설명으로 옳은 것은?",
+    "asset_key": null,
+    "choices": [
+     {
+      "text": "체크아웃 직후에도 main의 최신 파일이 유지된다.",
+      "explanation": "깨끗한 작업 트리는 이동한 브랜치의 커밋을 반영해요.",
+      "reviewBlockId": "21d99697-65ec-4726-bece-065c94eba9a1"
+     },
+     {
+      "text": "새 병합 커밋이 반드시 만들어진다.",
+      "explanation": "현재 커밋이 대상의 조상이면 브랜치 끝만 앞으로 이동할 수 있어요.",
+      "reviewBlockId": "21d99697-65ec-4726-bece-065c94eba9a1"
+     },
+     {
+      "text": "병합을 실행하면 main이 SSH_A의 이전 커밋으로 되돌아간다.",
+      "explanation": "이 명령에서 움직이는 브랜치는 현재 체크아웃한 SSH_A예요.",
+      "reviewBlockId": "21d99697-65ec-4726-bece-065c94eba9a1"
+     },
+     {
+      "text": "fast-forward가 끝나도 SSH_A의 파일은 병합 전 내용이다.",
+      "explanation": "fast-forward로 브랜치 끝이 움직이면 작업 트리도 그 커밋의 파일을 반영해요.",
+      "reviewBlockId": "21d99697-65ec-4726-bece-065c94eba9a1"
+     },
+     {
+      "text": "병합하기 전에는 SSH_A의 파일을 보며, fast-forward 뒤에는 MAIN CCC가 보인다.",
+      "explanation": "SSH_A가 main의 기존 커밋을 따라가므로 파일이 그 스냅숏과 맞춰져요."
+     }
+    ],
+    "answer_index": 4,
+    "accepted_answers": null,
+    "explanation": "SSH_A가 main의 기존 커밋을 따라가므로 파일이 그 스냅숏과 맞춰져요.",
+    "content_hash": "cdbd35ef",
+    "retired": false,
+    "created_at": "2026-11-28T03:28:24.354+00:00",
+    "block_ids": [
+     "21d99697-65ec-4726-bece-065c94eba9a1"
+    ],
+    "author_id": null,
+    "share": "shared",
+    "book": null
+   },
+   {
+    "id": "93f067ff-96c1-4395-b489-f19ffb30dcdb",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "node_id": "999fde12-2d03-4e4f-9b35-094178330058",
+    "format": "ox",
+    "source": "ai",
+    "past_exam_label": null,
+    "question": "main과 SSH_A가 같은 커밋을 가리키다가, SSH_A에서 sid.txt에 한 줄을 추가하고 커밋했다.\n\ngit diff main...SSH_A는 항상 두 브랜치 끝을 직접 비교한다.",
+    "asset_key": null,
+    "choices": [
+     {
+      "text": "O",
+      "explanation": "세 점은 두 브랜치의 공통 조상에서 오른쪽 끝까지 무엇이 바뀌었는지 보여 줘요.",
+      "reviewBlockId": "81625bfc-bfc7-4855-9e37-01a0df64e140"
+     },
+     {
+      "text": "X",
+      "explanation": "세 점은 두 브랜치의 공통 조상에서 오른쪽 끝까지 무엇이 바뀌었는지 보여 줘요."
+     }
+    ],
+    "answer_index": 1,
+    "accepted_answers": null,
+    "explanation": null,
+    "content_hash": "92c67e5f",
+    "retired": false,
+    "created_at": "2026-11-28T03:28:24.355+00:00",
+    "block_ids": [
+     "81625bfc-bfc7-4855-9e37-01a0df64e140"
+    ],
+    "author_id": null,
+    "share": "shared",
+    "book": null
+   },
+   {
+    "id": "b6df5947-6d66-4e76-ac11-e9b0b0059ce4",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "node_id": "999fde12-2d03-4e4f-9b35-094178330058",
+    "format": "mc3",
+    "source": "ai",
+    "past_exam_label": null,
+    "question": "main과 SSH_A가 같은 커밋을 가리키다가, SSH_A에서 sid.txt에 한 줄을 추가하고 커밋했다.\n\ngit log main..SSH_A에 보이는 것으로 옳은 것은?",
+    "asset_key": null,
+    "choices": [
+     {
+      "text": "main에서 도달할 수 없고 SSH_A에서 도달할 수 있는 커밋이 로그에 보인다.",
+      "explanation": "범위의 왼쪽에서 도달 가능한 커밋을 오른쪽 커밋 집합에서 빼요."
+     },
+     {
+      "text": "git diff main..SSH_A는 커밋 제목만 출력한다.",
+      "explanation": "이 명령은 두 브랜치 끝에 있는 파일의 차이를 줄 단위로 보여 줘요.",
+      "reviewBlockId": "81625bfc-bfc7-4855-9e37-01a0df64e140"
+     },
+     {
+      "text": "git diff main...SSH_A는 항상 두 브랜치 끝을 직접 비교한다.",
+      "explanation": "세 점은 두 브랜치의 공통 조상에서 오른쪽 끝까지 무엇이 바뀌었는지 보여 줘요.",
+      "reviewBlockId": "81625bfc-bfc7-4855-9e37-01a0df64e140"
+     }
+    ],
+    "answer_index": 0,
+    "accepted_answers": null,
+    "explanation": null,
+    "content_hash": "505c468f",
+    "retired": false,
+    "created_at": "2026-11-28T03:28:24.356+00:00",
+    "block_ids": [
+     "81625bfc-bfc7-4855-9e37-01a0df64e140"
+    ],
+    "author_id": null,
+    "share": "shared",
+    "book": null
+   },
+   {
+    "id": "703fede5-a837-4564-b0a4-a6ce9c11fa90",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "node_id": "999fde12-2d03-4e4f-9b35-094178330058",
+    "format": "mc5",
+    "source": "ai",
+    "past_exam_label": null,
+    "question": "main과 SSH_A가 같은 커밋을 가리키다가, SSH_A에서 sid.txt에 한 줄을 추가하고 커밋했다.\n\n커밋 비교와 파일 비교 명령의 사용에 관한 설명으로 옳은 것은?",
+    "asset_key": null,
+    "choices": [
+     {
+      "text": "main에서 도달할 수 없고 SSH_A에서 도달할 수 있는 커밋이 로그에 보인다.",
+      "explanation": "범위의 왼쪽에서 도달 가능한 커밋을 오른쪽 커밋 집합에서 빼요."
+     },
+     {
+      "text": "두 브랜치가 공유하는 커밋만 보인다.",
+      "explanation": "공유하는 조상 커밋은 오른쪽에만 있는 커밋을 고를 때 제외돼요.",
+      "reviewBlockId": "81625bfc-bfc7-4855-9e37-01a0df64e140"
+     },
+     {
+      "text": "커밋 전 파일의 줄 변경이 git log에 나타난다.",
+      "explanation": "커밋하지 않은 변경을 확인하는 데는 git diff 등을 써요.",
+      "reviewBlockId": "81625bfc-bfc7-4855-9e37-01a0df64e140"
+     },
+     {
+      "text": "git diff main..SSH_A는 커밋 제목만 출력한다.",
+      "explanation": "이 명령은 두 브랜치 끝에 있는 파일의 차이를 줄 단위로 보여 줘요.",
+      "reviewBlockId": "81625bfc-bfc7-4855-9e37-01a0df64e140"
+     },
+     {
+      "text": "git diff main...SSH_A는 항상 두 브랜치 끝을 직접 비교한다.",
+      "explanation": "세 점은 두 브랜치의 공통 조상에서 오른쪽 끝까지 무엇이 바뀌었는지 보여 줘요.",
+      "reviewBlockId": "81625bfc-bfc7-4855-9e37-01a0df64e140"
+     }
+    ],
+    "answer_index": 0,
+    "accepted_answers": null,
+    "explanation": "범위의 왼쪽에서 도달 가능한 커밋을 오른쪽 커밋 집합에서 빼요.",
+    "content_hash": "5f21c0ea",
+    "retired": false,
+    "created_at": "2026-11-28T03:28:24.357+00:00",
+    "block_ids": [
+     "81625bfc-bfc7-4855-9e37-01a0df64e140"
+    ],
+    "author_id": null,
+    "share": "shared",
+    "book": null
+   },
+   {
+    "id": "9e91d319-98b6-4c2e-b8ec-995b50c3e39e",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "node_id": "999fde12-2d03-4e4f-9b35-094178330058",
+    "format": "ox",
+    "source": "ai",
+    "past_exam_label": null,
+    "question": "추적 중인 sid.txt를 수정하지 않고 git mv sid.txt studentid.txt를 실행했다.\n\n이름 변경은 스테이징되며, 커밋한 뒤 git log --follow -- studentid.txt로 옛 경로의 이력을 볼 수 있다.",
+    "asset_key": null,
+    "choices": [
+     {
+      "text": "O",
+      "explanation": "git mv가 이동과 스테이징을 함께 해요. --follow는 한 파일의 이름 변경 전 이력을 따라갈 때 사용해요."
+     },
+     {
+      "text": "X",
+      "explanation": "git mv가 이동과 스테이징을 함께 해요. --follow는 한 파일의 이름 변경 전 이력을 따라갈 때 사용해요.",
+      "reviewBlockId": "1214a241-aff3-45a3-bfa4-891baa2a7ab4"
+     }
+    ],
+    "answer_index": 0,
+    "accepted_answers": null,
+    "explanation": null,
+    "content_hash": "a5b069fd",
+    "retired": false,
+    "created_at": "2026-11-28T03:28:24.358+00:00",
+    "block_ids": [
+     "1214a241-aff3-45a3-bfa4-891baa2a7ab4"
+    ],
+    "author_id": null,
+    "share": "shared",
+    "book": null
+   },
+   {
+    "id": "4cab721e-a2f7-447d-84be-c20a30d1693a",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "node_id": "999fde12-2d03-4e4f-9b35-094178330058",
+    "format": "mc3",
+    "source": "ai",
+    "past_exam_label": null,
+    "question": "추적 중인 sid.txt를 수정하지 않고 git mv sid.txt studentid.txt를 실행했다.\n\n커밋 직전 상태로 옳은 것은?",
+    "asset_key": null,
+    "choices": [
+     {
+      "text": "옛 이름을 쓰던 커밋은 이름 변경 직후 사라진다.",
+      "explanation": "기존 커밋 자체는 이름 변경으로 없어지지 않아요.",
+      "reviewBlockId": "1214a241-aff3-45a3-bfa4-891baa2a7ab4"
+     },
+     {
+      "text": "이름 변경은 스테이징되며, 커밋한 뒤 git log --follow -- studentid.txt로 옛 경로의 이력을 볼 수 있다.",
+      "explanation": "git mv가 이동과 스테이징을 함께 해요. --follow는 한 파일의 이름 변경 전 이력을 따라갈 때 사용해요."
+     },
+     {
+      "text": "이름은 바뀌지만 인덱스에는 변경이 없다.",
+      "explanation": "Git 이동 명령은 파일 경로를 바꾸면서 인덱스도 갱신하므로 상태에 이름 변경이 보여요.",
+      "reviewBlockId": "1214a241-aff3-45a3-bfa4-891baa2a7ab4"
+     }
+    ],
+    "answer_index": 1,
+    "accepted_answers": null,
+    "explanation": null,
+    "content_hash": "f190207d",
+    "retired": false,
+    "created_at": "2026-11-28T03:28:24.359+00:00",
+    "block_ids": [
+     "1214a241-aff3-45a3-bfa4-891baa2a7ab4"
+    ],
+    "author_id": null,
+    "share": "shared",
+    "book": null
+   },
+   {
+    "id": "3d914b16-25f3-476e-b07c-7edfea2046b3",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "node_id": "33cd6649-226c-44e1-b9c3-2e9a779f2472",
+    "format": "mc3",
+    "source": "ai",
+    "past_exam_label": null,
+    "question": "파일의 같은 위치에 서로 다른 줄이 추가되어 git stash pop 도중 충돌이 발생했다.\n\n충돌 직후 기존 스태시 항목의 상태는?",
+    "asset_key": null,
+    "choices": [
+     {
+      "text": "성공한 pop은 목록 전체를 비운다.",
+      "explanation": "pop으로 적용에 성공한 항목 하나만 목록에서 빠지고 다른 스태시는 남아요.",
+      "reviewBlockId": "4bd29f3a-b69c-4fe9-9416-ee5e45bfd202"
+     },
+     {
+      "text": "충돌이 나도 해당 항목이 즉시 삭제된다.",
+      "explanation": "적용이 끝나지 않았으므로 저장 항목은 남아요.",
+      "reviewBlockId": "4bd29f3a-b69c-4fe9-9416-ee5e45bfd202"
+     },
+     {
+      "text": "실패한 pop은 항목을 남기고, 정상 적용된 pop은 적용한 항목을 제거한다.",
+      "explanation": "충돌이 나면 원래 저장본이 남으므로 목록에서 확인할 수 있어요."
+     }
+    ],
+    "answer_index": 2,
+    "accepted_answers": null,
+    "explanation": null,
+    "content_hash": "f91453c9",
+    "retired": false,
+    "created_at": "2026-11-28T03:28:24.371+00:00",
+    "block_ids": [
+     "4bd29f3a-b69c-4fe9-9416-ee5e45bfd202"
+    ],
+    "author_id": null,
+    "share": "shared",
+    "book": null
+   },
+   {
+    "id": "d6ea116c-8d75-405b-a92c-e50ff705fd4e",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "node_id": "999fde12-2d03-4e4f-9b35-094178330058",
+    "format": "mc5",
+    "source": "ai",
+    "past_exam_label": null,
+    "question": "추적 중인 sid.txt를 수정하지 않고 git mv sid.txt studentid.txt를 실행했다.\n\n이름 변경 후 커밋하고 이력을 보는 방법까지 고려한 설명으로 옳은 것은?",
+    "asset_key": null,
+    "choices": [
+     {
+      "text": "이름은 바뀌지만 인덱스에는 변경이 없다.",
+      "explanation": "Git 이동 명령은 파일 경로를 바꾸면서 인덱스도 갱신하므로 상태에 이름 변경이 보여요.",
+      "reviewBlockId": "1214a241-aff3-45a3-bfa4-891baa2a7ab4"
+     },
+     {
+      "text": "이름 변경은 스테이징되며, 커밋한 뒤 git log --follow -- studentid.txt로 옛 경로의 이력을 볼 수 있다.",
+      "explanation": "git mv가 이동과 스테이징을 함께 해요. --follow는 한 파일의 이름 변경 전 이력을 따라갈 때 사용해요."
+     },
+     {
+      "text": "이동하는 순간 새 커밋이 자동으로 생긴다.",
+      "explanation": "변경 기록을 새 커밋으로 남기려면 따로 커밋해야 해요.",
+      "reviewBlockId": "1214a241-aff3-45a3-bfa4-891baa2a7ab4"
+     },
+     {
+      "text": "--follow는 현재 파일의 작업 트리만 출력한다.",
+      "explanation": "--follow는 로그를 가져올 때 지정한 한 파일의 이전 이름을 따라갈 수 있어요.",
+      "reviewBlockId": "1214a241-aff3-45a3-bfa4-891baa2a7ab4"
+     },
+     {
+      "text": "옛 이름을 쓰던 커밋은 이름 변경 직후 사라진다.",
+      "explanation": "기존 커밋 자체는 이름 변경으로 없어지지 않아요.",
+      "reviewBlockId": "1214a241-aff3-45a3-bfa4-891baa2a7ab4"
+     }
+    ],
+    "answer_index": 1,
+    "accepted_answers": null,
+    "explanation": "git mv가 이동과 스테이징을 함께 해요. --follow는 한 파일의 이름 변경 전 이력을 따라갈 때 사용해요.",
+    "content_hash": "bbda050e",
+    "retired": false,
+    "created_at": "2026-11-28T03:28:24.36+00:00",
+    "block_ids": [
+     "1214a241-aff3-45a3-bfa4-891baa2a7ab4"
+    ],
+    "author_id": null,
+    "share": "shared",
+    "book": null
+   },
+   {
+    "id": "91a4bf26-e4b6-4104-8728-1ec5d03e6263",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "node_id": "7e028077-6cfe-48aa-a22b-06f8818de015",
+    "format": "ox",
+    "source": "ai",
+    "past_exam_label": null,
+    "question": "origin이 있고 git remote add mirror ../mirror.git를 실행했다. 두 원격은 별도의 로컬 bare 저장소다.\n\nremote add를 실행하는 동안 main의 커밋이 전송된다.",
+    "asset_key": null,
+    "choices": [
+     {
+      "text": "O",
+      "explanation": "주소 추가만 하고 전송은 별도 명령이 수행해요.",
+      "reviewBlockId": "b92f651a-51bc-402c-8062-dafede17b925"
+     },
+     {
+      "text": "X",
+      "explanation": "주소 추가만 하고 전송은 별도 명령이 수행해요."
+     }
+    ],
+    "answer_index": 1,
+    "accepted_answers": null,
+    "explanation": null,
+    "content_hash": "afb5e17b",
+    "retired": false,
+    "created_at": "2026-11-28T03:28:24.361+00:00",
+    "block_ids": [
+     "b92f651a-51bc-402c-8062-dafede17b925"
+    ],
+    "author_id": null,
+    "share": "shared",
+    "book": null
+   },
+   {
+    "id": "1e9a79ca-118a-4b7e-b5d6-116c4ca6cda8",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "node_id": "7e028077-6cfe-48aa-a22b-06f8818de015",
+    "format": "mc3",
+    "source": "ai",
+    "past_exam_label": null,
+    "question": "origin이 있고 git remote add mirror ../mirror.git를 실행했다. 두 원격은 별도의 로컬 bare 저장소다.\n\n명령 직후 로컬 설정으로 옳은 것은?",
+    "asset_key": null,
+    "choices": [
+     {
+      "text": "mirror가 자동으로 origin을 덮어쓴다.",
+      "explanation": "이름이 다른 두 원격 설정을 동시에 가질 수 있어요.",
+      "reviewBlockId": "b92f651a-51bc-402c-8062-dafede17b925"
+     },
+     {
+      "text": "remote add를 실행하는 동안 main의 커밋이 전송된다.",
+      "explanation": "주소 추가만 하고 전송은 별도 명령이 수행해요.",
+      "reviewBlockId": "b92f651a-51bc-402c-8062-dafede17b925"
+     },
+     {
+      "text": "mirror 별칭과 fetch 규칙이 추가되고, 실제 전송에는 별도의 git push mirror main 등이 필요하다.",
+      "explanation": "리모트 애드는 경로를 설정하는 명령이에요. 푸시에서 전송할 원격을 지정해요."
+     }
+    ],
+    "answer_index": 2,
+    "accepted_answers": null,
+    "explanation": null,
+    "content_hash": "65e9d3e7",
+    "retired": false,
+    "created_at": "2026-11-28T03:28:24.362+00:00",
+    "block_ids": [
+     "b92f651a-51bc-402c-8062-dafede17b925"
+    ],
+    "author_id": null,
+    "share": "shared",
+    "book": null
+   },
+   {
+    "id": "b1804be3-36e4-40e0-819d-5af20a428f08",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "node_id": "7e028077-6cfe-48aa-a22b-06f8818de015",
+    "format": "mc5",
+    "source": "ai",
+    "past_exam_label": null,
+    "question": "origin이 있고 git remote add mirror ../mirror.git를 실행했다. 두 원격은 별도의 로컬 bare 저장소다.\n\n두 원격의 차이와 커밋 전송 과정에 대한 설명으로 옳은 것은?",
+    "asset_key": null,
+    "choices": [
+     {
+      "text": "mirror가 자동으로 origin을 덮어쓴다.",
+      "explanation": "이름이 다른 두 원격 설정을 동시에 가질 수 있어요.",
+      "reviewBlockId": "b92f651a-51bc-402c-8062-dafede17b925"
+     },
+     {
+      "text": "remote add를 실행하는 동안 main의 커밋이 전송된다.",
+      "explanation": "주소 추가만 하고 전송은 별도 명령이 수행해요.",
+      "reviewBlockId": "b92f651a-51bc-402c-8062-dafede17b925"
+     },
+     {
+      "text": "mirror 별칭과 fetch 규칙이 추가되고, 실제 전송에는 별도의 git push mirror main 등이 필요하다.",
+      "explanation": "리모트 애드는 경로를 설정하는 명령이에요. 푸시에서 전송할 원격을 지정해요."
+     },
+     {
+      "text": "git push origin main을 실행하면 mirror도 같이 갱신된다.",
+      "explanation": "지정한 원격은 origin이에요. mirror는 별도로 갱신해야 해요.",
+      "reviewBlockId": "b92f651a-51bc-402c-8062-dafede17b925"
+     },
+     {
+      "text": "git fetch mirror의 주된 동작은 로컬 커밋을 mirror로 보내는 것이다.",
+      "explanation": "fetch는 원격의 데이터를 가져오는 동작이에요.",
+      "reviewBlockId": "b92f651a-51bc-402c-8062-dafede17b925"
+     }
+    ],
+    "answer_index": 2,
+    "accepted_answers": null,
+    "explanation": "리모트 애드는 경로를 설정하는 명령이에요. 푸시에서 전송할 원격을 지정해요.",
+    "content_hash": "46d7127d",
+    "retired": false,
+    "created_at": "2026-11-28T03:28:24.363+00:00",
+    "block_ids": [
+     "b92f651a-51bc-402c-8062-dafede17b925"
+    ],
+    "author_id": null,
+    "share": "shared",
+    "book": null
+   },
+   {
+    "id": "99e40569-992d-4ff4-91bb-6b2e1db4f609",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "node_id": "7e028077-6cfe-48aa-a22b-06f8818de015",
+    "format": "ox",
+    "source": "ai",
+    "past_exam_label": null,
+    "question": "현재 main에서 파일 이름을 studentid.txt로 바꾼 커밋에 version2 태그를 달았다. 이전 커밋에서는 이름이 sid.txt였다.\n\n첫 이동에서 sid.txt가 보이고, 태그로 돌아오면 studentid.txt가 보인다.",
+    "asset_key": null,
+    "choices": [
+     {
+      "text": "O",
+      "explanation": "하드 리셋이 현재 브랜치, 인덱스와 추적 파일을 대상 커밋에 맞춰요."
+     },
+     {
+      "text": "X",
+      "explanation": "하드 리셋이 현재 브랜치, 인덱스와 추적 파일을 대상 커밋에 맞춰요.",
+      "reviewBlockId": "c14141f4-8de5-4c87-b54b-089ab1eab733"
+     }
+    ],
+    "answer_index": 0,
+    "accepted_answers": null,
+    "explanation": null,
+    "content_hash": "36271d6c",
+    "retired": false,
+    "created_at": "2026-11-28T03:28:24.364+00:00",
+    "block_ids": [
+     "c14141f4-8de5-4c87-b54b-089ab1eab733"
+    ],
+    "author_id": null,
+    "share": "shared",
+    "book": null
+   },
+   {
+    "id": "3136570e-286f-4bd5-997c-32da6797cdd7",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "node_id": "7e028077-6cfe-48aa-a22b-06f8818de015",
+    "format": "mc3",
+    "source": "ai",
+    "past_exam_label": null,
+    "question": "현재 main에서 파일 이름을 studentid.txt로 바꾼 커밋에 version2 태그를 달았다. 이전 커밋에서는 이름이 sid.txt였다.\n\n연습 저장소에서 이전 커밋으로 hard reset하고 다시 version2로 hard reset한 결과로 옳은 것은?",
+    "asset_key": null,
+    "choices": [
+     {
+      "text": "첫 이동에서 sid.txt가 보이고, 태그로 돌아오면 studentid.txt가 보인다.",
+      "explanation": "하드 리셋이 현재 브랜치, 인덱스와 추적 파일을 대상 커밋에 맞춰요."
+     },
+     {
+      "text": "version2 태그는 첫 리셋과 함께 이전 커밋으로 움직인다.",
+      "explanation": "리셋으로 움직이는 브랜치와는 달리 태그는 지정했던 커밋을 계속 가리켜요.",
+      "reviewBlockId": "c14141f4-8de5-4c87-b54b-089ab1eab733"
+     },
+     {
+      "text": "하드 리셋은 항상 미커밋 변경을 자동으로 stash한다.",
+      "explanation": "하드 리셋은 바뀐 추적 파일의 미커밋 변경을 덮어쓸 수 있어요.",
+      "reviewBlockId": "c14141f4-8de5-4c87-b54b-089ab1eab733"
+     }
+    ],
+    "answer_index": 0,
+    "accepted_answers": null,
+    "explanation": null,
+    "content_hash": "ba2b5f44",
+    "retired": false,
+    "created_at": "2026-11-28T03:28:24.365+00:00",
+    "block_ids": [
+     "c14141f4-8de5-4c87-b54b-089ab1eab733"
+    ],
+    "author_id": null,
+    "share": "shared",
+    "book": null
+   }
+  ]
+ },
+ {
+  "chapter": "지식재산권과 저작권",
+  "nodes": [
+   {
+    "id": "9edaf040-e7f7-48c1-a254-8dd3d52b9eb9",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "parent_id": null,
+    "position": "a5",
+    "kind": "chapter",
+    "label": "지식재산권과 저작권",
+    "one_line_summary": null,
+    "created_at": "2026-11-28T03:28:31.388128+00:00",
+    "sources": [
+     {
+      "from": 1,
+      "materialId": "0cbeb38b-2f45-486d-a10b-c32e0eb158e9"
+     }
+    ]
+   },
+   {
+    "id": "cf7948dd-c15d-4fe3-9432-3705e15c32fc",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "parent_id": "9edaf040-e7f7-48c1-a254-8dd3d52b9eb9",
+    "position": "a0",
+    "kind": "unit",
+    "label": "지식재산권의 분류와 발명의 요건",
+    "one_line_summary": null,
+    "created_at": "2026-11-28T03:28:31.388128+00:00",
+    "sources": []
+   },
+   {
+    "id": "888c5fdf-6c19-4f73-a2b8-380418c0683a",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "parent_id": "9edaf040-e7f7-48c1-a254-8dd3d52b9eb9",
+    "position": "a1",
+    "kind": "unit",
+    "label": "등록으로 생기는 권리와 보호기간",
+    "one_line_summary": null,
+    "created_at": "2026-11-28T03:28:31.388128+00:00",
+    "sources": []
+   },
+   {
+    "id": "9db0e3df-56a0-4605-9dbd-4c9cceed698e",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "parent_id": "9edaf040-e7f7-48c1-a254-8dd3d52b9eb9",
+    "position": "a2",
+    "kind": "unit",
+    "label": "디자인·상표·저작물의 차이",
+    "one_line_summary": null,
+    "created_at": "2026-11-28T03:28:31.388128+00:00",
+    "sources": []
+   }
+  ],
+  "blocks": [
+   {
+    "id": "f8fa1097-267a-4a24-a3da-38f9c9f2d566",
+    "node_id": "cf7948dd-c15d-4fe3-9432-3705e15c32fc",
+    "kind": "supplement",
+    "position": "aC",
+    "current_revision_id": "afb07f54-d49e-42e7-8984-511b3e2eb2fa",
+    "created_at": "2026-11-28T03:28:33.76566+00:00",
+    "anchor_block_id": "ac8a220e-a0ba-4cbd-9522-f3431fadafad",
+    "note": {
+     "star": true,
+     "style": "lecture",
+     "voice": "ttak",
+     "lectureDate": "2026-11-27"
+    },
+    "item_key": null
+   },
+   {
+    "id": "b9ada96e-3ba2-41e8-8106-95342cef7c90",
+    "node_id": "888c5fdf-6c19-4f73-a2b8-380418c0683a",
+    "kind": "supplement",
+    "position": "a8",
+    "current_revision_id": "a5b2de1b-ffd7-4ab8-93a4-d21551512a98",
+    "created_at": "2026-11-28T03:28:33.76566+00:00",
+    "anchor_block_id": "3b792c2f-5f5b-4102-b52e-caa4cceffa09",
+    "note": {
+     "star": true,
+     "style": "lecture",
+     "voice": "ttak",
+     "lectureDate": "2026-11-27"
+    },
+    "item_key": null
+   },
+   {
+    "id": "bd6ce8f6-1b55-4809-9980-c7b34ceeea4f",
+    "node_id": "cf7948dd-c15d-4fe3-9432-3705e15c32fc",
+    "kind": "supplement",
+    "position": "aD",
+    "current_revision_id": "69f80efb-7624-4397-a4c9-dba86226f941",
+    "created_at": "2026-11-28T03:28:33.76566+00:00",
+    "anchor_block_id": "ac8a220e-a0ba-4cbd-9522-f3431fadafad",
+    "note": {
+     "star": true,
+     "style": "lecture",
+     "voice": "dajeong",
+     "lectureDate": "2026-11-27"
+    },
+    "item_key": null
+   },
+   {
+    "id": "1dc793a7-24f1-4e1d-9c15-efa924a4982a",
+    "node_id": "888c5fdf-6c19-4f73-a2b8-380418c0683a",
+    "kind": "supplement",
+    "position": "a9",
+    "current_revision_id": "352fbcb5-ce3b-4a22-b7b2-526ccc29f596",
+    "created_at": "2026-11-28T03:28:33.76566+00:00",
+    "anchor_block_id": "3b792c2f-5f5b-4102-b52e-caa4cceffa09",
+    "note": {
+     "star": true,
+     "style": "lecture",
+     "voice": "dajeong",
+     "lectureDate": "2026-11-27"
+    },
+    "item_key": null
+   },
+   {
+    "id": "bc038b99-eec9-4f44-b926-3d091b2a9008",
+    "node_id": "cf7948dd-c15d-4fe3-9432-3705e15c32fc",
+    "kind": "supplement",
+    "position": "aE",
+    "current_revision_id": "30f38209-f928-4689-b9d1-221b4e7515a2",
+    "created_at": "2026-11-28T03:28:33.76566+00:00",
+    "anchor_block_id": "ac8a220e-a0ba-4cbd-9522-f3431fadafad",
+    "note": {
+     "star": true,
+     "style": "lecture",
+     "voice": "yaya",
+     "lectureDate": "2026-11-27"
+    },
+    "item_key": null
+   },
+   {
+    "id": "7d7f101d-0d69-4483-9a91-d942cb7c33fa",
+    "node_id": "888c5fdf-6c19-4f73-a2b8-380418c0683a",
+    "kind": "supplement",
+    "position": "aA",
+    "current_revision_id": "cbb90427-0f68-48ad-9027-43453143ee52",
+    "created_at": "2026-11-28T03:28:33.76566+00:00",
+    "anchor_block_id": "3b792c2f-5f5b-4102-b52e-caa4cceffa09",
+    "note": {
+     "star": true,
+     "style": "lecture",
+     "voice": "yaya",
+     "lectureDate": "2026-11-27"
+    },
+    "item_key": null
+   },
+   {
+    "id": "eaad637b-f085-4c43-a0fb-2af4528abd72",
+    "node_id": "cf7948dd-c15d-4fe3-9432-3705e15c32fc",
+    "kind": "bridge",
+    "position": "Zz",
+    "current_revision_id": "7a023b93-fb23-4160-9194-28ce36e2803e",
+    "created_at": "2026-11-28T03:28:31.388128+00:00",
+    "anchor_block_id": null,
+    "note": {
+     "style": "explain",
+     "voice": "ttak"
+    },
+    "item_key": null
+   },
+   {
+    "id": "46427103-e161-4806-90ae-ad25c17d0503",
+    "node_id": "cf7948dd-c15d-4fe3-9432-3705e15c32fc",
+    "kind": "supplement",
+    "position": "a3",
+    "current_revision_id": "4b23dc3c-5bc4-4456-8ad7-153b9962f6f0",
+    "created_at": "2026-11-28T03:28:31.388128+00:00",
+    "anchor_block_id": "ac8a220e-a0ba-4cbd-9522-f3431fadafad",
+    "note": {
+     "style": "explain",
+     "voice": "ttak"
+    },
+    "item_key": null
+   },
+   {
+    "id": "39155918-dacb-4f5a-b8d5-9bc63e0a4f2b",
+    "node_id": "cf7948dd-c15d-4fe3-9432-3705e15c32fc",
+    "kind": "supplement",
+    "position": "a4",
+    "current_revision_id": "6bfe41a7-355c-4abe-99ff-3303da34cbeb",
+    "created_at": "2026-11-28T03:28:31.388128+00:00",
+    "anchor_block_id": "6caea9fd-d94e-4066-b723-6a4f764c5e23",
+    "note": {
+     "style": "explain",
+     "voice": "ttak"
+    },
+    "item_key": null
+   },
+   {
+    "id": "3ebfae2d-8cfa-425a-ad32-a49e5f93a14a",
+    "node_id": "cf7948dd-c15d-4fe3-9432-3705e15c32fc",
+    "kind": "supplement",
+    "position": "a5",
+    "current_revision_id": "d6998900-2128-4d82-9cc3-3958c895dc86",
+    "created_at": "2026-11-28T03:28:31.388128+00:00",
+    "anchor_block_id": "ab0d6c09-6259-4fb4-bee6-c269b9464db5",
+    "note": {
+     "style": "explain",
+     "voice": "ttak"
+    },
+    "item_key": null
+   },
+   {
+    "id": "1fd6cba9-0488-4714-ac53-9dea9329dcb9",
+    "node_id": "888c5fdf-6c19-4f73-a2b8-380418c0683a",
+    "kind": "bridge",
+    "position": "Zz",
+    "current_revision_id": "d2c4bbbd-f776-4cf9-b4af-aa6d3642e006",
+    "created_at": "2026-11-28T03:28:31.388128+00:00",
+    "anchor_block_id": null,
+    "note": {
+     "style": "explain",
+     "voice": "ttak"
+    },
+    "item_key": null
+   },
+   {
+    "id": "0318c7cc-0b4f-4c91-ad39-11dfccf20608",
+    "node_id": "888c5fdf-6c19-4f73-a2b8-380418c0683a",
+    "kind": "supplement",
+    "position": "a2",
+    "current_revision_id": "7316fbaf-0af5-4afe-abba-cdcf07d54ca1",
+    "created_at": "2026-11-28T03:28:31.388128+00:00",
+    "anchor_block_id": "3b792c2f-5f5b-4102-b52e-caa4cceffa09",
+    "note": {
+     "style": "explain",
+     "voice": "ttak"
+    },
+    "item_key": null
+   },
+   {
+    "id": "e0dfe5e8-8e32-49a8-a31b-515837507039",
+    "node_id": "888c5fdf-6c19-4f73-a2b8-380418c0683a",
+    "kind": "supplement",
+    "position": "a3",
+    "current_revision_id": "3e564482-2179-47fd-a394-ae432b991df2",
+    "created_at": "2026-11-28T03:28:31.388128+00:00",
+    "anchor_block_id": "4933b44a-f2e2-4b49-ad11-9a1746008728",
+    "note": {
+     "style": "explain",
+     "voice": "ttak"
+    },
+    "item_key": null
+   },
+   {
+    "id": "f0928741-6f69-4200-852a-354f85978fc7",
+    "node_id": "9db0e3df-56a0-4605-9dbd-4c9cceed698e",
+    "kind": "bridge",
+    "position": "Zz",
+    "current_revision_id": "a8190ac3-e8ec-4093-be74-220e5308bd02",
+    "created_at": "2026-11-28T03:28:31.388128+00:00",
+    "anchor_block_id": null,
+    "note": {
+     "style": "explain",
+     "voice": "ttak"
+    },
+    "item_key": null
+   },
+   {
+    "id": "147890d1-95f8-42e9-a071-624713027e49",
+    "node_id": "9db0e3df-56a0-4605-9dbd-4c9cceed698e",
+    "kind": "supplement",
+    "position": "a3",
+    "current_revision_id": "53f2834a-b1cf-4f2e-a321-5e0906bfa9fb",
+    "created_at": "2026-11-28T03:28:31.388128+00:00",
+    "anchor_block_id": "cab06497-f597-4a67-9357-8a5f2470420f",
+    "note": {
+     "style": "explain",
+     "voice": "ttak"
+    },
+    "item_key": null
+   },
+   {
+    "id": "e0e1795b-847b-4c4f-9fa7-c3e8768d87a3",
+    "node_id": "9db0e3df-56a0-4605-9dbd-4c9cceed698e",
+    "kind": "supplement",
+    "position": "a4",
+    "current_revision_id": "a08d35e7-5241-4516-8258-e4dfd8848e5f",
+    "created_at": "2026-11-28T03:28:31.388128+00:00",
+    "anchor_block_id": "d8617af0-4f4a-493f-9dc3-d46bc37e0231",
+    "note": {
+     "style": "explain",
+     "voice": "ttak"
+    },
+    "item_key": null
+   },
+   {
+    "id": "4cb9c855-db9b-4313-acf5-582e38fecf77",
+    "node_id": "9db0e3df-56a0-4605-9dbd-4c9cceed698e",
+    "kind": "supplement",
+    "position": "a5",
+    "current_revision_id": "5c977b73-9843-4c3b-9a56-48ac6d34272b",
+    "created_at": "2026-11-28T03:28:31.388128+00:00",
+    "anchor_block_id": "cfd27ef1-9292-4c28-b3c4-80e528f833ce",
+    "note": {
+     "style": "explain",
+     "voice": "ttak"
+    },
+    "item_key": null
+   },
+   {
+    "id": "4df9e742-9416-459d-ac46-b0a04a01ad53",
+    "node_id": "cf7948dd-c15d-4fe3-9432-3705e15c32fc",
+    "kind": "bridge",
+    "position": "Zy",
+    "current_revision_id": "9700275d-de17-4dd3-9d65-d2f2d9671f8b",
+    "created_at": "2026-11-28T03:28:31.388128+00:00",
+    "anchor_block_id": null,
+    "note": {
+     "style": "explain",
+     "voice": "dajeong"
+    },
+    "item_key": null
+   },
+   {
+    "id": "afa31572-024b-424a-85fa-06bfeeac9477",
+    "node_id": "cf7948dd-c15d-4fe3-9432-3705e15c32fc",
+    "kind": "supplement",
+    "position": "a6",
+    "current_revision_id": "a6e02124-b7b9-4a9d-8c16-2ec151b96213",
+    "created_at": "2026-11-28T03:28:31.388128+00:00",
+    "anchor_block_id": "ac8a220e-a0ba-4cbd-9522-f3431fadafad",
+    "note": {
+     "style": "explain",
+     "voice": "dajeong"
+    },
+    "item_key": null
+   },
+   {
+    "id": "fcd275dd-6711-4c63-88fc-e8a6b50e9d57",
+    "node_id": "cf7948dd-c15d-4fe3-9432-3705e15c32fc",
+    "kind": "supplement",
+    "position": "a7",
+    "current_revision_id": "8a922e58-3c30-4ed0-8547-d526d8496468",
+    "created_at": "2026-11-28T03:28:31.388128+00:00",
+    "anchor_block_id": "6caea9fd-d94e-4066-b723-6a4f764c5e23",
+    "note": {
+     "style": "explain",
+     "voice": "dajeong"
+    },
+    "item_key": null
+   },
+   {
+    "id": "eaca40f6-5a7b-4567-a265-97ec46c96970",
+    "node_id": "cf7948dd-c15d-4fe3-9432-3705e15c32fc",
+    "kind": "supplement",
+    "position": "a8",
+    "current_revision_id": "6c65c3d5-20ca-4579-a173-1e3eaba201df",
+    "created_at": "2026-11-28T03:28:31.388128+00:00",
+    "anchor_block_id": "ab0d6c09-6259-4fb4-bee6-c269b9464db5",
+    "note": {
+     "style": "explain",
+     "voice": "dajeong"
+    },
+    "item_key": null
+   },
+   {
+    "id": "660ec164-8468-45b7-bc09-77147316ac5f",
+    "node_id": "888c5fdf-6c19-4f73-a2b8-380418c0683a",
+    "kind": "bridge",
+    "position": "Zy",
+    "current_revision_id": "c2f66b11-5eac-408a-800a-c62ed939419f",
+    "created_at": "2026-11-28T03:28:31.388128+00:00",
+    "anchor_block_id": null,
+    "note": {
+     "style": "explain",
+     "voice": "dajeong"
+    },
+    "item_key": null
+   },
+   {
+    "id": "995c6002-7930-4c36-8ba6-e9c20619b895",
+    "node_id": "888c5fdf-6c19-4f73-a2b8-380418c0683a",
+    "kind": "supplement",
+    "position": "a4",
+    "current_revision_id": "d2af04d6-dd10-4db6-b701-800752e6d587",
+    "created_at": "2026-11-28T03:28:31.388128+00:00",
+    "anchor_block_id": "3b792c2f-5f5b-4102-b52e-caa4cceffa09",
+    "note": {
+     "style": "explain",
+     "voice": "dajeong"
+    },
+    "item_key": null
+   },
+   {
+    "id": "43a9c7c2-d7fc-47c8-935b-5c8895216211",
+    "node_id": "888c5fdf-6c19-4f73-a2b8-380418c0683a",
+    "kind": "supplement",
+    "position": "a5",
+    "current_revision_id": "07610c91-bb0c-4bb4-bb7a-8ad021cd14c5",
+    "created_at": "2026-11-28T03:28:31.388128+00:00",
+    "anchor_block_id": "4933b44a-f2e2-4b49-ad11-9a1746008728",
+    "note": {
+     "style": "explain",
+     "voice": "dajeong"
+    },
+    "item_key": null
+   },
+   {
+    "id": "25f6d9bc-91be-417a-8f18-eb12613302e6",
+    "node_id": "9db0e3df-56a0-4605-9dbd-4c9cceed698e",
+    "kind": "bridge",
+    "position": "Zy",
+    "current_revision_id": "fc2c47e4-47b7-44f3-bfc7-8ade649ddcb9",
+    "created_at": "2026-11-28T03:28:31.388128+00:00",
+    "anchor_block_id": null,
+    "note": {
+     "style": "explain",
+     "voice": "dajeong"
+    },
+    "item_key": null
+   },
+   {
+    "id": "6b1dea96-401c-4372-ae24-997bc216a9af",
+    "node_id": "9db0e3df-56a0-4605-9dbd-4c9cceed698e",
+    "kind": "supplement",
+    "position": "a6",
+    "current_revision_id": "2c6c589c-f2e8-4b75-b1e2-f63d4105842f",
+    "created_at": "2026-11-28T03:28:31.388128+00:00",
+    "anchor_block_id": "cab06497-f597-4a67-9357-8a5f2470420f",
+    "note": {
+     "style": "explain",
+     "voice": "dajeong"
+    },
+    "item_key": null
+   },
+   {
+    "id": "cbee4f62-2404-4745-ae2b-8e682c24869d",
+    "node_id": "9db0e3df-56a0-4605-9dbd-4c9cceed698e",
+    "kind": "supplement",
+    "position": "a7",
+    "current_revision_id": "3c21111a-2c96-490a-b3e6-4654125a4d79",
+    "created_at": "2026-11-28T03:28:31.388128+00:00",
+    "anchor_block_id": "d8617af0-4f4a-493f-9dc3-d46bc37e0231",
+    "note": {
+     "style": "explain",
+     "voice": "dajeong"
+    },
+    "item_key": null
+   },
+   {
+    "id": "8b4e0c75-7263-4c26-acf5-699f7756800a",
+    "node_id": "9db0e3df-56a0-4605-9dbd-4c9cceed698e",
+    "kind": "supplement",
+    "position": "a8",
+    "current_revision_id": "b5af08de-9425-444c-bd97-d42811a3c1d7",
+    "created_at": "2026-11-28T03:28:31.388128+00:00",
+    "anchor_block_id": "cfd27ef1-9292-4c28-b3c4-80e528f833ce",
+    "note": {
+     "style": "explain",
+     "voice": "dajeong"
+    },
+    "item_key": null
+   },
+   {
+    "id": "c7ca8fc9-3307-400c-a008-3660d4939447",
+    "node_id": "cf7948dd-c15d-4fe3-9432-3705e15c32fc",
+    "kind": "bridge",
+    "position": "Zx",
+    "current_revision_id": "046915f5-678e-4091-944e-a380a52db8f2",
+    "created_at": "2026-11-28T03:28:31.388128+00:00",
+    "anchor_block_id": null,
+    "note": {
+     "style": "explain",
+     "voice": "yaya"
+    },
+    "item_key": null
+   },
+   {
+    "id": "1f169291-26a0-4b41-8867-d1e558c15fcc",
+    "node_id": "cf7948dd-c15d-4fe3-9432-3705e15c32fc",
+    "kind": "supplement",
+    "position": "a9",
+    "current_revision_id": "88ac0c6c-5434-4137-bb4e-a45a26b92285",
+    "created_at": "2026-11-28T03:28:31.388128+00:00",
+    "anchor_block_id": "ac8a220e-a0ba-4cbd-9522-f3431fadafad",
+    "note": {
+     "style": "explain",
+     "voice": "yaya"
+    },
+    "item_key": null
+   },
+   {
+    "id": "fa6c350d-c73e-4dbb-9cd1-71896c77c32b",
+    "node_id": "cf7948dd-c15d-4fe3-9432-3705e15c32fc",
+    "kind": "supplement",
+    "position": "aA",
+    "current_revision_id": "004dc468-c0cf-4dfc-bb21-1d9733fb24fb",
+    "created_at": "2026-11-28T03:28:31.388128+00:00",
+    "anchor_block_id": "6caea9fd-d94e-4066-b723-6a4f764c5e23",
+    "note": {
+     "style": "explain",
+     "voice": "yaya"
+    },
+    "item_key": null
+   },
+   {
+    "id": "1ceb6544-8f86-47c9-9493-eaae63d71efb",
+    "node_id": "cf7948dd-c15d-4fe3-9432-3705e15c32fc",
+    "kind": "supplement",
+    "position": "aB",
+    "current_revision_id": "fd134d61-c262-4e9c-996d-8b7b8ffdd412",
+    "created_at": "2026-11-28T03:28:31.388128+00:00",
+    "anchor_block_id": "ab0d6c09-6259-4fb4-bee6-c269b9464db5",
+    "note": {
+     "style": "explain",
+     "voice": "yaya"
+    },
+    "item_key": null
+   },
+   {
+    "id": "bea03cf1-49b6-4ff1-ac39-53517242d7f8",
+    "node_id": "888c5fdf-6c19-4f73-a2b8-380418c0683a",
+    "kind": "bridge",
+    "position": "Zx",
+    "current_revision_id": "1a19da2d-620f-402e-9141-5e0cee075359",
+    "created_at": "2026-11-28T03:28:31.388128+00:00",
+    "anchor_block_id": null,
+    "note": {
+     "style": "explain",
+     "voice": "yaya"
+    },
+    "item_key": null
+   },
+   {
+    "id": "79eab4ea-d3f0-4687-8582-f83159258e0e",
+    "node_id": "888c5fdf-6c19-4f73-a2b8-380418c0683a",
+    "kind": "supplement",
+    "position": "a6",
+    "current_revision_id": "2b192196-46a8-4e7f-9759-9075af881bf5",
+    "created_at": "2026-11-28T03:28:31.388128+00:00",
+    "anchor_block_id": "3b792c2f-5f5b-4102-b52e-caa4cceffa09",
+    "note": {
+     "style": "explain",
+     "voice": "yaya"
+    },
+    "item_key": null
+   },
+   {
+    "id": "583d2a69-200c-4464-99ec-f226efe30f91",
+    "node_id": "888c5fdf-6c19-4f73-a2b8-380418c0683a",
+    "kind": "supplement",
+    "position": "a7",
+    "current_revision_id": "09ce2fd7-a7ea-4068-ba5c-923f42d4f3a9",
+    "created_at": "2026-11-28T03:28:31.388128+00:00",
+    "anchor_block_id": "4933b44a-f2e2-4b49-ad11-9a1746008728",
+    "note": {
+     "style": "explain",
+     "voice": "yaya"
+    },
+    "item_key": null
+   },
+   {
+    "id": "418a96cb-1325-406b-94a3-4146f9d6411b",
+    "node_id": "9db0e3df-56a0-4605-9dbd-4c9cceed698e",
+    "kind": "bridge",
+    "position": "Zx",
+    "current_revision_id": "c7310a02-33d0-4216-b396-9597ee1f244f",
+    "created_at": "2026-11-28T03:28:31.388128+00:00",
+    "anchor_block_id": null,
+    "note": {
+     "style": "explain",
+     "voice": "yaya"
+    },
+    "item_key": null
+   },
+   {
+    "id": "93ee3b22-40e8-4930-b0f8-79a9ec9dc567",
+    "node_id": "9db0e3df-56a0-4605-9dbd-4c9cceed698e",
+    "kind": "supplement",
+    "position": "a9",
+    "current_revision_id": "5192d4ec-359e-4b85-85c5-781e3e72f38b",
+    "created_at": "2026-11-28T03:28:31.388128+00:00",
+    "anchor_block_id": "cab06497-f597-4a67-9357-8a5f2470420f",
+    "note": {
+     "style": "explain",
+     "voice": "yaya"
+    },
+    "item_key": null
+   },
+   {
+    "id": "be877714-7875-4b0e-aa6b-985e6018f845",
+    "node_id": "9db0e3df-56a0-4605-9dbd-4c9cceed698e",
+    "kind": "supplement",
+    "position": "aA",
+    "current_revision_id": "476bc9eb-ab75-44a4-bd2a-554c9676b1af",
+    "created_at": "2026-11-28T03:28:31.388128+00:00",
+    "anchor_block_id": "d8617af0-4f4a-493f-9dc3-d46bc37e0231",
+    "note": {
+     "style": "explain",
+     "voice": "yaya"
+    },
+    "item_key": null
+   },
+   {
+    "id": "c47c67e7-a849-4797-8856-94e5594fd825",
+    "node_id": "9db0e3df-56a0-4605-9dbd-4c9cceed698e",
+    "kind": "supplement",
+    "position": "aB",
+    "current_revision_id": "f12a2adf-bf12-4634-877e-1471b5a1904f",
+    "created_at": "2026-11-28T03:28:31.388128+00:00",
+    "anchor_block_id": "cfd27ef1-9292-4c28-b3c4-80e528f833ce",
+    "note": {
+     "style": "explain",
+     "voice": "yaya"
+    },
+    "item_key": null
+   },
+   {
+    "id": "ac8a220e-a0ba-4cbd-9522-f3431fadafad",
+    "node_id": "cf7948dd-c15d-4fe3-9432-3705e15c32fc",
+    "kind": "concept",
+    "position": "a0",
+    "current_revision_id": "99f33fa1-17de-463b-bcf5-b40f20b156e1",
+    "created_at": "2026-11-28T03:28:31.388128+00:00",
+    "anchor_block_id": null,
+    "note": null,
+    "item_key": "i01"
+   },
+   {
+    "id": "6caea9fd-d94e-4066-b723-6a4f764c5e23",
+    "node_id": "cf7948dd-c15d-4fe3-9432-3705e15c32fc",
+    "kind": "concept",
+    "position": "a1",
+    "current_revision_id": "d59cd5bd-da65-481f-bfa4-a826f41f7ca8",
+    "created_at": "2026-11-28T03:28:31.388128+00:00",
+    "anchor_block_id": null,
+    "note": null,
+    "item_key": "i02"
+   },
+   {
+    "id": "ab0d6c09-6259-4fb4-bee6-c269b9464db5",
+    "node_id": "cf7948dd-c15d-4fe3-9432-3705e15c32fc",
+    "kind": "concept",
+    "position": "a2",
+    "current_revision_id": "4da9c312-361d-4366-b894-2a85a47c17ec",
+    "created_at": "2026-11-28T03:28:31.388128+00:00",
+    "anchor_block_id": null,
+    "note": null,
+    "item_key": "i03"
+   },
+   {
+    "id": "3b792c2f-5f5b-4102-b52e-caa4cceffa09",
+    "node_id": "888c5fdf-6c19-4f73-a2b8-380418c0683a",
+    "kind": "concept",
+    "position": "a0",
+    "current_revision_id": "41f53d0c-4469-4596-8fef-246d1d5831c9",
+    "created_at": "2026-11-28T03:28:31.388128+00:00",
+    "anchor_block_id": null,
+    "note": null,
+    "item_key": "i04"
+   },
+   {
+    "id": "4933b44a-f2e2-4b49-ad11-9a1746008728",
+    "node_id": "888c5fdf-6c19-4f73-a2b8-380418c0683a",
+    "kind": "concept",
+    "position": "a1",
+    "current_revision_id": "728bbad6-76de-4104-9722-c91347c2ab31",
+    "created_at": "2026-11-28T03:28:31.388128+00:00",
+    "anchor_block_id": null,
+    "note": null,
+    "item_key": "i05"
+   },
+   {
+    "id": "cab06497-f597-4a67-9357-8a5f2470420f",
+    "node_id": "9db0e3df-56a0-4605-9dbd-4c9cceed698e",
+    "kind": "concept",
+    "position": "a0",
+    "current_revision_id": "81f03697-7cfa-4cc4-9feb-1fc2e97e014b",
+    "created_at": "2026-11-28T03:28:31.388128+00:00",
+    "anchor_block_id": null,
+    "note": null,
+    "item_key": "i06"
+   },
+   {
+    "id": "d8617af0-4f4a-493f-9dc3-d46bc37e0231",
+    "node_id": "9db0e3df-56a0-4605-9dbd-4c9cceed698e",
+    "kind": "concept",
+    "position": "a1",
+    "current_revision_id": "a5804c6a-a578-4669-956a-f18e72ddf752",
+    "created_at": "2026-11-28T03:28:31.388128+00:00",
+    "anchor_block_id": null,
+    "note": null,
+    "item_key": "i07"
+   },
+   {
+    "id": "cfd27ef1-9292-4c28-b3c4-80e528f833ce",
+    "node_id": "9db0e3df-56a0-4605-9dbd-4c9cceed698e",
+    "kind": "concept",
+    "position": "a2",
+    "current_revision_id": "423dbd8f-9661-495e-80c8-18a197123b70",
+    "created_at": "2026-11-28T03:28:31.388128+00:00",
+    "anchor_block_id": null,
+    "note": null,
+    "item_key": "i08"
+   }
+  ],
+  "revisions": [
+   {
+    "id": "afb07f54-d49e-42e7-8984-511b3e2eb2fa",
+    "block_id": "f8fa1097-267a-4a24-a3da-38f9c9f2d566",
+    "markdown": "00:10:09에 이날부터 배우는 범위는 주로 OX로 낸다고 안내했어요. 분류의 원칙을 먼저 잡고 짧은 진술의 참과 거짓을 나눠 보세요.",
+    "media_keys": [],
+    "source": "lecture",
+    "base_revision_id": null,
+    "apply_job_id": "04036d76-5fc7-4cb6-87ee-99a8a344d88c",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:33.207+00:00",
+    "sources": []
+   },
+   {
+    "id": "a5b2de1b-ffd7-4ab8-93a4-d21551512a98",
+    "block_id": "b9ada96e-3ba2-41e8-8106-95342cef7c90",
+    "markdown": "00:24:48의 기말 예시에서 국가가 특허권 침해 여부를 항상 감시한다는 진술을 X로 설명했어요. 등록의 효력과 침해 구제를 구분하세요.",
+    "media_keys": [],
+    "source": "lecture",
+    "base_revision_id": null,
+    "apply_job_id": "04036d76-5fc7-4cb6-87ee-99a8a344d88c",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:33.207+00:00",
+    "sources": []
+   },
+   {
+    "id": "69f80efb-7624-4397-a4c9-dba86226f941",
+    "block_id": "bd6ce8f6-1b55-4809-9980-c7b34ceeea4f",
+    "markdown": "교수님이 00:10:09에 OX 문제를 예고했어요. 권리 이름만 암기하기보다 보호 대상과 묶어서 복습하면 헷갈리는 보기를 걸러낼 수 있어요.",
+    "media_keys": [],
+    "source": "lecture",
+    "base_revision_id": null,
+    "apply_job_id": "04036d76-5fc7-4cb6-87ee-99a8a344d88c",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:33.207+00:00",
+    "sources": []
+   },
+   {
+    "id": "352fbcb5-ce3b-4a22-b7b2-526ccc29f596",
+    "block_id": "1dc793a7-24f1-4e1d-9c15-efa924a4982a",
+    "markdown": "00:24:48부터 나온 예에서는 특허를 등록했더라도 모든 침해를 국가가 늘 확인해 주는 것은 아니라고 설명했어요. 스스로 OX와 이유까지 말해 보세요.",
+    "media_keys": [],
+    "source": "lecture",
+    "base_revision_id": null,
+    "apply_job_id": "04036d76-5fc7-4cb6-87ee-99a8a344d88c",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:33.207+00:00",
+    "sources": []
+   },
+   {
+    "id": "30f38209-f928-4689-b9d1-221b4e7515a2",
+    "block_id": "bc038b99-eec9-4f44-b926-3d091b2a9008",
+    "markdown": "00:10:09 안내를 기억해. 이날부터 나오는 내용은 주로 오엑스야. 각 권리의 이름 뒤에 보호하는 대상을 붙여서 외워 봐.",
+    "media_keys": [],
+    "source": "lecture",
+    "base_revision_id": null,
+    "apply_job_id": "04036d76-5fc7-4cb6-87ee-99a8a344d88c",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:33.207+00:00",
+    "sources": []
+   },
+   {
+    "id": "cbb90427-0f68-48ad-9027-43453143ee52",
+    "block_id": "7d7f101d-0d69-4483-9a91-d942cb7c33fa",
+    "markdown": "00:24:48 예시를 풀어 보자. 특허를 줬으니 국가가 침해를 매번 지켜본다? 엑스야. 권리가 생기는 일과 침해에 대응하는 일을 나눠 봐.",
+    "media_keys": [],
+    "source": "lecture",
+    "base_revision_id": null,
+    "apply_job_id": "04036d76-5fc7-4cb6-87ee-99a8a344d88c",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:33.207+00:00",
+    "sources": []
+   },
+   {
+    "id": "99f33fa1-17de-463b-bcf5-b40f20b156e1",
+    "block_id": "ac8a220e-a0ba-4cbd-9522-f3431fadafad",
+    "markdown": "**산업재산권·저작권·신지식재산권 구분**\n\n수업의 세 분류 가운데 산업재산권에는 **특허권·실용신안권·디자인권·상표권**이 들어감.\n\n저작권 쪽에서는 저작물의 창작적 표현, 컴퓨터프로그램 저작물과 저작인접권을 다룸. 신지식재산권 예시로 영업비밀, 반도체집적회로 배치설계 등을 들었음.\n\n같은 제품에도 기술, 외관, 출처를 나타내는 표장, 프로그램 코드처럼 보호 대상이 여러 가지일 수 있음.\n\n기말 안내에서 이날부터 배우는 내용은 주로 OX로 출제한다고 설명함. 녹화 00:10:09.\n\n수업 녹화 2026-11-27 · 00:08:00–00:10:17",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "57234876-230a-438e-922f-23d54e688861",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:31.109+00:00",
+    "sources": [
+     {
+      "from": 1,
+      "materialId": "0cbeb38b-2f45-486d-a10b-c32e0eb158e9"
+     }
+    ]
+   },
+   {
+    "id": "d59cd5bd-da65-481f-bfa4-a826f41f7ca8",
+    "block_id": "6caea9fd-d94e-4066-b723-6a4f764c5e23",
+    "markdown": "**특허가 보호하는 발명**\n\n특허법의 발명은 자연법칙을 이용한 기술적 사상의 창작으로 고도한 것임. 보호 대상은 물건 발명과 방법 발명을 포함할 수 있음.\n\n창작 아이디어가 떠오른 것만으로 권리가 생기는 절차는 아님. 발명의 내용과 요건을 심사받고, 특허권은 설정등록으로 발생함.\n\n[특허법 제2조·제87조](https://www.law.go.kr/법령/특허법)\n\n수업 녹화 2026-11-27 · 00:29:00–00:36:00",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "57234876-230a-438e-922f-23d54e688861",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:31.109+00:00",
+    "sources": [
+     {
+      "from": 1,
+      "materialId": "0cbeb38b-2f45-486d-a10b-c32e0eb158e9"
+     }
+    ]
+   },
+   {
+    "id": "4da9c312-361d-4366-b894-2a85a47c17ec",
+    "block_id": "ab0d6c09-6259-4fb4-bee6-c269b9464db5",
+    "markdown": "**신규성·진보성·산업상 이용 가능성**\n\n신규성은 출원 전에 같은 발명이 이미 널리 알려지거나 공개됐는지 살핌. 진보성은 해당 분야의 통상적인 지식을 가진 사람이 선행기술에서 그 발명을 쉽게 생각할 수 있는지 살핌.\n\n산업상 이용 가능성은 발명을 산업에서 이용할 수 있는가의 문제임. 초기에 실제로 판매했는가, 수익을 냈는가와는 다른 판단 기준임.\n\n예를 들어 같은 기술이 출원 전에 공개됐다면 신규성 문제임. 똑같은 공개가 없어도 통상의 기술자가 쉽게 도출할 수 있다면 진보성 문제임.\n\n[특허법 제29조](https://law.go.kr/LSW/lsSideInfoP.do?docCls=jo&joBrNo=00&joNo=0029&lsiSeq=279827&urlMode=lsScJoRltInfoR)\n\n수업 녹화 2026-11-27 · 00:36:00–00:44:00",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "57234876-230a-438e-922f-23d54e688861",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:31.109+00:00",
+    "sources": [
+     {
+      "from": 1,
+      "materialId": "0cbeb38b-2f45-486d-a10b-c32e0eb158e9"
+     }
+    ]
+   },
+   {
+    "id": "41f53d0c-4469-4596-8fef-246d1d5831c9",
+    "block_id": "3b792c2f-5f5b-4102-b52e-caa4cceffa09",
+    "markdown": "**특허의 설정등록과 침해 대응**\n\n특허권은 설정등록으로 생기며, 보통 특허출원일 후 20년이 되는 날까지 존속함. 권리자는 원칙적으로 업으로서 특허발명을 실시할 권리를 독점함.\n\n수업 OX 예시에서는 국가가 개별 특허권의 침해를 항상 감시한다는 진술을 X로 설명함. 침해가 의심될 때 권리자가 문제를 제기해 구제를 구하는 상황을 예로 들었음.\n\n[특허법 제88조](https://www.law.go.kr/LSW/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1030488089) · [특허법 제94조](https://law.go.kr/LSW/lsSideInfoP.do?docCls=jo&joBrNo=00&joNo=0094&lsiSeq=279827&urlMode=lsScJoRltInfoR)\n\n수업 녹화 2026-11-27 · 00:24:48–00:25:05, 00:30:00–00:36:00",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "57234876-230a-438e-922f-23d54e688861",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:31.109+00:00",
+    "sources": [
+     {
+      "from": 1,
+      "materialId": "0cbeb38b-2f45-486d-a10b-c32e0eb158e9"
+     }
+    ]
+   },
+   {
+    "id": "728bbad6-76de-4104-9722-c91347c2ab31",
+    "block_id": "4933b44a-f2e2-4b49-ad11-9a1746008728",
+    "markdown": "**실용신안이 보호하는 물품의 고안**\n\n실용신안은 산업상 이용 가능한 **물품의 형상·구조 또는 조합**에 관한 고안을 대상으로 함. 기술적 방법 그 자체를 실용신안의 대상으로 외우면 안 됨.\n\n등록 요건은 공개된 동일 고안인지와 통상의 기술자가 극히 쉽게 고안할 수 있는지 등을 살핌. 권리는 설정등록으로 발생하며 일반적인 종료 기준은 실용신안등록출원일 후 10년임.\n\n물병 마개의 새로운 결합 구조처럼 물품 구조가 핵심인 사례를 떠올려 대상의 차이를 확인함.\n\n[실용신안법 제4조·제22조](https://www.law.go.kr/법령/실용신안법)\n\n수업 녹화 2026-11-27 · 00:29:00–00:40:00",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "57234876-230a-438e-922f-23d54e688861",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:31.109+00:00",
+    "sources": [
+     {
+      "from": 1,
+      "materialId": "0cbeb38b-2f45-486d-a10b-c32e0eb158e9"
+     }
+    ]
+   },
+   {
+    "id": "81f03697-7cfa-4cc4-9feb-1fc2e97e014b",
+    "block_id": "cab06497-f597-4a67-9357-8a5f2470420f",
+    "markdown": "**디자인권과 제품 외관**\n\n강의 예시에서 디자인의 핵심은 물품의 형상·모양·색채 또는 그 결합이 시각으로 일으키는 미감임. 디자인보호법에는 별도 요건을 갖춘 화상 등도 포함됨.\n\n설정등록으로 발생하며 기본적으로 디자인등록출원일 후 20년이 되는 날까지 존속함. 외관이 주제인지 기술적 작동 원리가 주제인지 구분함.\n\n[디자인보호법 제2조·제91조](https://www.law.go.kr/법령/디자인보호법)\n\n수업 녹화 2026-11-27 · 00:44:00–00:47:00",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "57234876-230a-438e-922f-23d54e688861",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:31.109+00:00",
+    "sources": [
+     {
+      "from": 1,
+      "materialId": "0cbeb38b-2f45-486d-a10b-c32e0eb158e9"
+     }
+    ]
+   },
+   {
+    "id": "a5804c6a-a578-4669-956a-f18e72ddf752",
+    "block_id": "d8617af0-4f4a-493f-9dc3-d46bc37e0231",
+    "markdown": "**상품의 출처를 식별하는 상표**\n\n상표는 자신의 상품과 타인의 상품을 구별하도록 사용하는 표장임. 문자, 기호, 도형 등 여러 형태가 될 수 있으며 식별력이 판단의 핵심임.\n\n기본 존속기간은 **설정등록일로부터 10년**이고, 신청하여 10년씩 갱신할 수 있음. 특허·디자인의 일반적인 출원일 기준과 구분함.\n\n[상표법 제2조·제83조](https://www.law.go.kr/법령/상표법)\n\n수업 녹화 2026-11-27 · 00:47:00–00:56:00",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "57234876-230a-438e-922f-23d54e688861",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:31.109+00:00",
+    "sources": [
+     {
+      "from": 1,
+      "materialId": "0cbeb38b-2f45-486d-a10b-c32e0eb158e9"
+     }
+    ]
+   },
+   {
+    "id": "423dbd8f-9661-495e-80c8-18a197123b70",
+    "block_id": "cfd27ef1-9292-4c28-b3c4-80e528f833ce",
+    "markdown": "**저작권의 발생과 컴퓨터프로그램**\n\n저작권은 사람의 사상이나 감정이 드러난 **창작적 표현**을 보호함. 컴퓨터프로그램도 저작물로 다뤄지며 일반적인 아이디어·기능 자체와 구분함.\n\n저작권은 창작한 때에 생김. 등록이나 © 표시는 권리 발생의 필수 조건이 아님. 저작재산권은 특별 규정이 없는 개인 저작물의 경우 저작자 생존 기간과 사망 후 70년 동안 존속함.\n\n[저작권법 제4조·제10조·제39조](https://www.law.go.kr/법령/저작권법)\n\n수업 녹화 2026-11-27 · 00:56:00–01:04:00",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "57234876-230a-438e-922f-23d54e688861",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:31.109+00:00",
+    "sources": [
+     {
+      "from": 1,
+      "materialId": "0cbeb38b-2f45-486d-a10b-c32e0eb158e9"
+     }
+    ]
+   },
+   {
+    "id": "7a023b93-fb23-4160-9194-28ce36e2803e",
+    "block_id": "eaad637b-f085-4c43-a0fb-2af4528abd72",
+    "markdown": "지식재산이라는 큰 묶음에서 보호하려는 대상을 먼저 찾아요. 대상이 다르면 성립 요건과 보호 방식도 달라져요.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "57234876-230a-438e-922f-23d54e688861",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:31.109+00:00",
+    "sources": []
+   },
+   {
+    "id": "4b23dc3c-5bc4-4456-8ad7-153b9962f6f0",
+    "block_id": "46427103-e161-4806-90ae-ad25c17d0503",
+    "markdown": "먼저 권리를 산업재산권과 저작권 계열로 분류하고, 그다음 무엇을 보호하는지 묻는 순서가 좋아요. 산업재산권 네 종류는 보호 대상이 각각 달라요.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "57234876-230a-438e-922f-23d54e688861",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:31.109+00:00",
+    "sources": []
+   },
+   {
+    "id": "6bfe41a7-355c-4abe-99ff-3303da34cbeb",
+    "block_id": "39155918-dacb-4f5a-b8d5-9bc63e0a4f2b",
+    "markdown": "특허의 출발점은 기술적 발명이에요. 특허를 출원했는지와 심사를 거쳐 권리가 설정등록됐는지는 서로 다른 상태로 봐야 해요.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "57234876-230a-438e-922f-23d54e688861",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:31.109+00:00",
+    "sources": []
+   },
+   {
+    "id": "d6998900-2128-4d82-9cc3-3958c895dc86",
+    "block_id": "3ebfae2d-8cfa-425a-ad32-a49e5f93a14a",
+    "markdown": "신규성은 공개된 동일 발명과, 진보성은 선행기술로부터의 도출 가능성과 관련돼요. 하나를 통과했다고 다른 요건도 충족하는 것은 아니에요.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "57234876-230a-438e-922f-23d54e688861",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:31.109+00:00",
+    "sources": []
+   },
+   {
+    "id": "d2c4bbbd-f776-4cf9-b4af-aa6d3642e006",
+    "block_id": "1fd6cba9-0488-4714-ac53-9dea9329dcb9",
+    "markdown": "시험에서는 권리의 발생일과 존속기간의 기준일을 섞기 쉬워요. 각각 어느 날을 뜻하는지 분리해요.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "57234876-230a-438e-922f-23d54e688861",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:31.109+00:00",
+    "sources": []
+   },
+   {
+    "id": "7316fbaf-0af5-4afe-abba-cdcf07d54ca1",
+    "block_id": "0318c7cc-0b4f-4c91-ad39-11dfccf20608",
+    "markdown": "특허의 발생 시점은 설정등록이에요. 보호기간의 일반적인 종료일은 출원일을 기준으로 계산해요. 두 날짜를 구별해서 읽으세요.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "57234876-230a-438e-922f-23d54e688861",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:31.109+00:00",
+    "sources": []
+   },
+   {
+    "id": "3e564482-2179-47fd-a394-ae432b991df2",
+    "block_id": "e0dfe5e8-8e32-49a8-a31b-515837507039",
+    "markdown": "실용신안에서 대상의 범위를 확인하세요. 물품의 모양, 구조, 결합이 기술적으로 어떻게 달라졌는지가 기준이에요.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "57234876-230a-438e-922f-23d54e688861",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:31.109+00:00",
+    "sources": []
+   },
+   {
+    "id": "a8190ac3-e8ec-4093-be74-220e5308bd02",
+    "block_id": "f0928741-6f69-4200-852a-354f85978fc7",
+    "markdown": "외관의 시각적 특징, 상품을 구별하는 표시, 창작적 표현을 각각 무엇이 보호하는지 비교해요.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "57234876-230a-438e-922f-23d54e688861",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:31.109+00:00",
+    "sources": []
+   },
+   {
+    "id": "53f2834a-b1cf-4f2e-a321-5e0906bfa9fb",
+    "block_id": "147890d1-95f8-42e9-a071-624713027e49",
+    "markdown": "디자인에서 먼저 보는 것은 시각적 형태예요. 물건이 작동하는 기술 원리를 어떤 권리가 다루는지와 구별하세요.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "57234876-230a-438e-922f-23d54e688861",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:31.109+00:00",
+    "sources": []
+   },
+   {
+    "id": "a08d35e7-5241-4516-8258-e4dfd8848e5f",
+    "block_id": "e0e1795b-847b-4c4f-9fa7-c3e8768d87a3",
+    "markdown": "상표는 상품 출처를 식별하게 하는 표시예요. 기본 존속기간을 외울 때는 설정등록이라는 시작점을 함께 기억하세요.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "57234876-230a-438e-922f-23d54e688861",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:31.109+00:00",
+    "sources": []
+   },
+   {
+    "id": "5c977b73-9843-4c3b-9a56-48ac6d34272b",
+    "block_id": "4cb9c855-db9b-4313-acf5-582e38fecf77",
+    "markdown": "창작과 동시에 권리가 발생하는 무방식주의가 포인트예요. 컴퓨터프로그램의 창작 표현도 보호 범위에 들어가고, 기능에 대한 생각 자체와는 구별돼요.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "57234876-230a-438e-922f-23d54e688861",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:31.109+00:00",
+    "sources": []
+   },
+   {
+    "id": "9700275d-de17-4dd3-9d65-d2f2d9671f8b",
+    "block_id": "4df9e742-9416-459d-ac46-b0a04a01ad53",
+    "markdown": "물건 하나를 떠올려 보세요. 작동 원리, 겉모양, 이름처럼 서로 다른 부분에 각기 다른 권리가 연결될 수 있어요.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "57234876-230a-438e-922f-23d54e688861",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:31.109+00:00",
+    "sources": []
+   },
+   {
+    "id": "a6e02124-b7b9-4a9d-8c16-2ec151b96213",
+    "block_id": "afa31572-024b-424a-85fa-06bfeeac9477",
+    "markdown": "휴대용 기기의 새 작동 방식과 이름을 함께 떠올려 보세요. 같은 제품에 담긴 요소라도 이름은 상품을 알아보게 하는 표장이고, 새 기술은 발명에 해당할 수 있어요.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "57234876-230a-438e-922f-23d54e688861",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:31.109+00:00",
+    "sources": []
+   },
+   {
+    "id": "8a922e58-3c30-4ed0-8547-d526d8496468",
+    "block_id": "fcd275dd-6711-4c63-88fc-e8a6b50e9d57",
+    "markdown": "풀고 싶은 문제를 적는 것과 기술로 어떻게 풀었는지 설명하는 것을 구분해 보세요. 발명의 기술적 내용이 있어야 그다음 특허 요건을 검토할 수 있어요.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "57234876-230a-438e-922f-23d54e688861",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:31.109+00:00",
+    "sources": []
+   },
+   {
+    "id": "6c65c3d5-20ca-4579-a173-1e3eaba201df",
+    "block_id": "eaca40f6-5a7b-4567-a265-97ec46c96970",
+    "markdown": "시험에서는 이미 같은 것이 공개됐다는 문장과 기술자가 쉽게 떠올릴 수 있다는 문장을 구별해 보세요. 앞 문장은 신규성, 뒤 문장은 진보성의 단서예요.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "57234876-230a-438e-922f-23d54e688861",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:31.109+00:00",
+    "sources": []
+   },
+   {
+    "id": "c2f66b11-5eac-408a-800a-c62ed939419f",
+    "block_id": "660ec164-8468-45b7-bc09-77147316ac5f",
+    "markdown": "기간의 숫자만 암기하기 전에 출원일과 설정등록일을 시간순으로 그려 보세요. 어느 날부터 권리를 갖는지 더 잘 보일 거예요.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "57234876-230a-438e-922f-23d54e688861",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:31.109+00:00",
+    "sources": []
+   },
+   {
+    "id": "d2af04d6-dd10-4db6-b701-800752e6d587",
+    "block_id": "995c6002-7930-4c36-8ba6-e9c20619b895",
+    "markdown": "등록증을 받으면 권리를 갖게 되지만, 국가가 모든 시장 거래를 지켜본다고 해석할 수는 없어요. 교수님이 그 차이를 OX 예시로 짚었어요.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "57234876-230a-438e-922f-23d54e688861",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:31.109+00:00",
+    "sources": []
+   },
+   {
+    "id": "07610c91-bb0c-4bb4-bb7a-8ad021cd14c5",
+    "block_id": "43a9c7c2-d7fc-47c8-935b-5c8895216211",
+    "markdown": "물건을 실제로 손에 들어 본다고 상상하면 기억하기 쉬워요. 물건의 결합 구조를 설명할 때와 일을 처리하는 순서만 말할 때는 대상이 달라요.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "57234876-230a-438e-922f-23d54e688861",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:31.109+00:00",
+    "sources": []
+   },
+   {
+    "id": "fc2c47e4-47b7-44f3-bfc7-8ade649ddcb9",
+    "block_id": "25f6d9bc-91be-417a-8f18-eb12613302e6",
+    "markdown": "표가 비슷해 보이면 예를 떠올려 보세요. 제품에 적힌 이름과 제품 자체의 겉모습은 다른 단서예요.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "57234876-230a-438e-922f-23d54e688861",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:31.109+00:00",
+    "sources": []
+   },
+   {
+    "id": "2c6c589c-f2e8-4b75-b1e2-f63d4105842f",
+    "block_id": "6b1dea96-401c-4372-ae24-997bc216a9af",
+    "markdown": "조명 제품 사진을 떠올려 보세요. 갓의 독특한 모양과 색 배치는 디자인 문제이고, 전기 회로가 어떻게 작동하는지는 다른 질문이에요.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "57234876-230a-438e-922f-23d54e688861",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:31.109+00:00",
+    "sources": []
+   },
+   {
+    "id": "3c21111a-2c96-490a-b3e6-4654125a4d79",
+    "block_id": "cbee4f62-2404-4745-ae2b-8e682c24869d",
+    "markdown": "이름을 보고 어디의 제품인지 알아보는 장면을 떠올리세요. 그 기능을 하는 표장이 문제라면 상표이고, 갱신을 통해 기본 기간 이후에도 이어 갈 수 있어요.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "57234876-230a-438e-922f-23d54e688861",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:31.109+00:00",
+    "sources": []
+   },
+   {
+    "id": "b5af08de-9425-444c-bd97-d42811a3c1d7",
+    "block_id": "8b4e0c75-7263-4c26-acf5-699f7756800a",
+    "markdown": "다른 사람이 비슷한 기능을 독자적으로 구현한 상황과 실제 코드를 복제한 상황을 나눠 떠올려 보세요. 저작권을 공부할 때 아이디어와 구체적 표현을 구별하는 이유예요.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "57234876-230a-438e-922f-23d54e688861",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:31.109+00:00",
+    "sources": []
+   },
+   {
+    "id": "046915f5-678e-4091-944e-a380a52db8f2",
+    "block_id": "c7ca8fc9-3307-400c-a008-3660d4939447",
+    "markdown": "권리 이름부터 외우면 섞이기 쉬워. 무엇을 보호하는지 붙여 보면 문제의 단서가 금방 보여.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "57234876-230a-438e-922f-23d54e688861",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:31.109+00:00",
+    "sources": []
+   },
+   {
+    "id": "88ac0c6c-5434-4137-bb4e-a45a26b92285",
+    "block_id": "1f169291-26a0-4b41-8867-d1e558c15fcc",
+    "markdown": "딱 하나의 제품을 권리 하나에만 넣으려고 하지 마. 기기 안의 기술, 붙인 로고, 만든 프로그램에 서로 다른 권리가 걸릴 수 있어.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "57234876-230a-438e-922f-23d54e688861",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:31.109+00:00",
+    "sources": []
+   },
+   {
+    "id": "004dc468-c0cf-4dfc-bb21-1d9733fb24fb",
+    "block_id": "fa6c350d-c73e-4dbb-9cd1-71896c77c32b",
+    "markdown": "기술 아이디어를 생각하고 신청서를 냈다고 바로 권리가 켜지는 건 아니야. 심사를 거쳐 설정등록이 이뤄지는 시점을 기억해.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "57234876-230a-438e-922f-23d54e688861",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:31.109+00:00",
+    "sources": []
+   },
+   {
+    "id": "fd134d61-c262-4e9c-996d-8b7b8ffdd412",
+    "block_id": "1ceb6544-8f86-47c9-9493-eaae63d71efb",
+    "markdown": "세 질문을 따로 던져 봐. 이미 있었나, 전문가라면 쉽게 만들 수 있었나, 산업에서 쓸 수 있나. 하나만 맞아도 끝나는 체크리스트가 아니야.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "57234876-230a-438e-922f-23d54e688861",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:31.109+00:00",
+    "sources": []
+   },
+   {
+    "id": "1a19da2d-620f-402e-9141-5e0cee075359",
+    "block_id": "bea03cf1-49b6-4ff1-ac39-53517242d7f8",
+    "markdown": "스무 해라고 쓰기 전에 기준이 출원인지 등록인지부터 체크하자. 날짜 하나가 바뀌면 답도 달라져.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "57234876-230a-438e-922f-23d54e688861",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:31.109+00:00",
+    "sources": []
+   },
+   {
+    "id": "2b192196-46a8-4e7f-9759-9075af881bf5",
+    "block_id": "79eab4ea-d3f0-4687-8582-f83159258e0e",
+    "markdown": "국가가 내 기술을 누가 쓰는지 매일 대신 확인한다는 보기는 엑스야. 등록의 효과와 침해에 대응하는 일을 따로 생각해.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "57234876-230a-438e-922f-23d54e688861",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:31.109+00:00",
+    "sources": []
+   },
+   {
+    "id": "09ce2fd7-a7ea-4068-ba5c-923f42d4f3a9",
+    "block_id": "583d2a69-200c-4464-99ec-f226efe30f91",
+    "markdown": "슬라이드에서 물품이라는 말이 굵게 보였던 이유가 있어. 문제의 새로움이 물건의 결합인지, 절차 그 자체인지부터 물어봐.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "57234876-230a-438e-922f-23d54e688861",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:31.109+00:00",
+    "sources": []
+   },
+   {
+    "id": "c7310a02-33d0-4216-b396-9597ee1f244f",
+    "block_id": "418a96cb-1325-406b-94a3-4146f9d6411b",
+    "markdown": "모양, 이름, 표현 세 단어를 붙여 보자. 비슷한 보기에도 각자 보호하는 대상이 숨어 있어.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "57234876-230a-438e-922f-23d54e688861",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:31.109+00:00",
+    "sources": []
+   },
+   {
+    "id": "5192d4ec-359e-4b85-85c5-781e3e72f38b",
+    "block_id": "93ee3b22-40e8-4930-b0f8-79a9ec9dc567",
+    "markdown": "이 보기의 주인공은 겉으로 보이는 모습인가? 눈으로 알아보는 형상과 색의 결합이라면 디자인 쪽부터 생각해.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "57234876-230a-438e-922f-23d54e688861",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:31.109+00:00",
+    "sources": []
+   },
+   {
+    "id": "476bc9eb-ab75-44a4-bd2a-554c9676b1af",
+    "block_id": "be877714-7875-4b0e-aa6b-985e6018f845",
+    "markdown": "로고가 눈에 보인다고 디자인이 정답이라고 달려들지 마. 그 로고가 상품을 다른 곳 상품과 구별하는 데 쓰인다면 상표가 핵심이야.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "57234876-230a-438e-922f-23d54e688861",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:31.109+00:00",
+    "sources": []
+   },
+   {
+    "id": "f12a2adf-bf12-4634-877e-1471b5a1904f",
+    "block_id": "c47c67e7-a849-4797-8856-94e5594fd825",
+    "markdown": "등록 버튼을 눌러야 저작권이 켜진다고 생각하면 틀려. 창작 때 생긴다는 점에서 설정등록으로 생기는 권리들과 비교해 봐.",
+    "media_keys": [],
+    "source": "skeleton",
+    "base_revision_id": null,
+    "apply_job_id": "57234876-230a-438e-922f-23d54e688861",
+    "created_by": "4ae731b5-7b7d-49bd-8951-021b4ec848b8",
+    "created_at": "2026-11-28T03:28:31.109+00:00",
+    "sources": []
+   }
+  ],
+  "quizzes": [
+   {
+    "id": "8194e643-3c96-437c-b1c5-e581f6f48bf0",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "node_id": "888c5fdf-6c19-4f73-a2b8-380418c0683a",
+    "format": "ox",
+    "source": "ai",
+    "past_exam_label": null,
+    "question": "특허출원 후 심사를 거쳐 특허권이 설정등록됐다.\n\n국가가 개별 특허권의 침해 여부를 항상 자동 감시한다.",
+    "asset_key": null,
+    "choices": [
+     {
+      "text": "O",
+      "explanation": "수업에서 X로 든 진술이에요. 권리의 등록이 모든 침해의 상시 감시를 뜻하지 않아요.",
+      "reviewBlockId": "3b792c2f-5f5b-4102-b52e-caa4cceffa09"
+     },
+     {
+      "text": "X",
+      "explanation": "수업에서 X로 든 진술이에요. 권리의 등록이 모든 침해의 상시 감시를 뜻하지 않아요."
+     }
+    ],
+    "answer_index": 1,
+    "accepted_answers": null,
+    "explanation": null,
+    "content_hash": "5a120650",
+    "retired": false,
+    "created_at": "2026-11-28T03:28:31.118+00:00",
+    "block_ids": [
+     "3b792c2f-5f5b-4102-b52e-caa4cceffa09"
+    ],
+    "author_id": null,
+    "share": "shared",
+    "book": null
+   },
+   {
+    "id": "19cfdc30-f9a8-44a7-80ae-228e82c6d501",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "node_id": "888c5fdf-6c19-4f73-a2b8-380418c0683a",
+    "format": "mc3",
+    "source": "ai",
+    "past_exam_label": null,
+    "question": "특허출원 후 심사를 거쳐 특허권이 설정등록됐다.\n\n권리 발생과 일반적인 기간 기준으로 옳은 것은?",
+    "asset_key": null,
+    "choices": [
+     {
+      "text": "등록된 특허는 상표처럼 기본 10년마다 갱신한다.",
+      "explanation": "상표에 적용되는 일반적인 갱신 방식과 다르게 특허에는 출원일 기준의 존속기간이 있어요.",
+      "reviewBlockId": "3b792c2f-5f5b-4102-b52e-caa4cceffa09"
+     },
+     {
+      "text": "특허권은 설정등록 때 생기며, 기본 종료 시점은 출원일 후 20년이다.",
+      "explanation": "특허법에서 권리 발생과 종료일 계산의 기준이 달라요."
+     },
+     {
+      "text": "특허권은 출원과 동시에 생긴다.",
+      "explanation": "설정등록 전에는 특허권이 아직 발생하지 않아요.",
+      "reviewBlockId": "3b792c2f-5f5b-4102-b52e-caa4cceffa09"
+     }
+    ],
+    "answer_index": 1,
+    "accepted_answers": null,
+    "explanation": null,
+    "content_hash": "ed1e2726",
+    "retired": false,
+    "created_at": "2026-11-28T03:28:31.119+00:00",
+    "block_ids": [
+     "3b792c2f-5f5b-4102-b52e-caa4cceffa09"
+    ],
+    "author_id": null,
+    "share": "shared",
+    "book": null
+   },
+   {
+    "id": "a51983d6-0ce4-4aa8-b577-a9078719b182",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "node_id": "888c5fdf-6c19-4f73-a2b8-380418c0683a",
+    "format": "mc5",
+    "source": "ai",
+    "past_exam_label": null,
+    "question": "특허출원 후 심사를 거쳐 특허권이 설정등록됐다.\n\n특허권을 얻은 뒤 권리와 침해 여부를 구분한 것으로 옳은 것은?",
+    "asset_key": null,
+    "choices": [
+     {
+      "text": "특허권은 출원과 동시에 생긴다.",
+      "explanation": "설정등록 전에는 특허권이 아직 발생하지 않아요.",
+      "reviewBlockId": "3b792c2f-5f5b-4102-b52e-caa4cceffa09"
+     },
+     {
+      "text": "특허권은 설정등록 때 생기며, 기본 종료 시점은 출원일 후 20년이다.",
+      "explanation": "특허법에서 권리 발생과 종료일 계산의 기준이 달라요."
+     },
+     {
+      "text": "설정등록일로부터 무조건 20년을 계산한다.",
+      "explanation": "일반적으로 종료일 계산의 기준은 특허출원일이에요.",
+      "reviewBlockId": "3b792c2f-5f5b-4102-b52e-caa4cceffa09"
+     },
+     {
+      "text": "국가가 개별 특허권의 침해 여부를 항상 자동 감시한다.",
+      "explanation": "수업에서 X로 든 진술이에요. 권리의 등록이 모든 침해의 상시 감시를 뜻하지 않아요.",
+      "reviewBlockId": "3b792c2f-5f5b-4102-b52e-caa4cceffa09"
+     },
+     {
+      "text": "등록된 특허는 상표처럼 기본 10년마다 갱신한다.",
+      "explanation": "상표에 적용되는 일반적인 갱신 방식과 다르게 특허에는 출원일 기준의 존속기간이 있어요.",
+      "reviewBlockId": "3b792c2f-5f5b-4102-b52e-caa4cceffa09"
+     }
+    ],
+    "answer_index": 1,
+    "accepted_answers": null,
+    "explanation": "특허법에서 권리 발생과 종료일 계산의 기준이 달라요.",
+    "content_hash": "21817c2b",
+    "retired": false,
+    "created_at": "2026-11-28T03:28:31.12+00:00",
+    "block_ids": [
+     "3b792c2f-5f5b-4102-b52e-caa4cceffa09"
+    ],
+    "author_id": null,
+    "share": "shared",
+    "book": null
+   },
+   {
+    "id": "8782b439-0afa-4795-a9d4-882ac3f4bbbb",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "node_id": "888c5fdf-6c19-4f73-a2b8-380418c0683a",
+    "format": "ox",
+    "source": "ai",
+    "past_exam_label": null,
+    "question": "물병 마개의 새로운 결합 구조와, 물품의 형상·구조와 무관한 작업 방법을 비교한다.\n\n산업상 이용할 수 있는 물품의 구조나 조합의 고안이 대상이 될 수 있다.",
+    "asset_key": null,
+    "choices": [
+     {
+      "text": "O",
+      "explanation": "실용신안법 제4조는 물품의 형상·구조 또는 조합에 관한 고안을 다뤄요."
+     },
+     {
+      "text": "X",
+      "explanation": "실용신안법 제4조는 물품의 형상·구조 또는 조합에 관한 고안을 다뤄요.",
+      "reviewBlockId": "4933b44a-f2e2-4b49-ad11-9a1746008728"
+     }
+    ],
+    "answer_index": 0,
+    "accepted_answers": null,
+    "explanation": null,
+    "content_hash": "277ba523",
+    "retired": false,
+    "created_at": "2026-11-28T03:28:31.121+00:00",
+    "block_ids": [
+     "4933b44a-f2e2-4b49-ad11-9a1746008728"
+    ],
+    "author_id": null,
+    "share": "shared",
+    "book": null
+   },
+   {
+    "id": "8a27fd9f-3b1e-4a11-919d-9a5d91cbc98b",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "node_id": "888c5fdf-6c19-4f73-a2b8-380418c0683a",
+    "format": "mc3",
+    "source": "ai",
+    "past_exam_label": null,
+    "question": "물병 마개의 새로운 결합 구조와, 물품의 형상·구조와 무관한 작업 방법을 비교한다.\n\n실용신안에 해당할 수 있는 보호 대상에 관한 설명으로 옳은 것은?",
+    "asset_key": null,
+    "choices": [
+     {
+      "text": "물품과 무관한 작업 방법 자체가 전형적인 실용신안 대상이다.",
+      "explanation": "실용신안은 물품의 형상·구조 또는 조합에 관한 고안을 보호해요.",
+      "reviewBlockId": "4933b44a-f2e2-4b49-ad11-9a1746008728"
+     },
+     {
+      "text": "물품에 새로 붙인 상품 이름만으로 물품 구조의 고안이 된다.",
+      "explanation": "상품 이름의 식별 기능은 상표에 관한 단서이며 물품의 구조가 새로워진 경우와 달라요.",
+      "reviewBlockId": "4933b44a-f2e2-4b49-ad11-9a1746008728"
+     },
+     {
+      "text": "산업상 이용할 수 있는 물품의 구조나 조합의 고안이 대상이 될 수 있다.",
+      "explanation": "실용신안법 제4조는 물품의 형상·구조 또는 조합에 관한 고안을 다뤄요."
+     }
+    ],
+    "answer_index": 2,
+    "accepted_answers": null,
+    "explanation": null,
+    "content_hash": "c7e8b541",
+    "retired": false,
+    "created_at": "2026-11-28T03:28:31.122+00:00",
+    "block_ids": [
+     "4933b44a-f2e2-4b49-ad11-9a1746008728"
+    ],
+    "author_id": null,
+    "share": "shared",
+    "book": null
+   },
+   {
+    "id": "94d9fa19-cee4-41eb-81f0-667a83b54579",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "node_id": "888c5fdf-6c19-4f73-a2b8-380418c0683a",
+    "format": "mc5",
+    "source": "ai",
+    "past_exam_label": null,
+    "question": "물병 마개의 새로운 결합 구조와, 물품의 형상·구조와 무관한 작업 방법을 비교한다.\n\n실용신안의 물품 요건과 존속기간에 관한 설명으로 옳은 것은?",
+    "asset_key": null,
+    "choices": [
+     {
+      "text": "물품과 무관한 작업 방법 자체가 전형적인 실용신안 대상이다.",
+      "explanation": "실용신안은 물품의 형상·구조 또는 조합에 관한 고안을 보호해요.",
+      "reviewBlockId": "4933b44a-f2e2-4b49-ad11-9a1746008728"
+     },
+     {
+      "text": "물품에 새로 붙인 상품 이름만으로 물품 구조의 고안이 된다.",
+      "explanation": "상품 이름의 식별 기능은 상표에 관한 단서이며 물품의 구조가 새로워진 경우와 달라요.",
+      "reviewBlockId": "4933b44a-f2e2-4b49-ad11-9a1746008728"
+     },
+     {
+      "text": "산업상 이용할 수 있는 물품의 구조나 조합의 고안이 대상이 될 수 있다.",
+      "explanation": "실용신안법 제4조는 물품의 형상·구조 또는 조합에 관한 고안을 다뤄요."
+     },
+     {
+      "text": "실용신안은 공개 여부나 쉽게 고안할 수 있는지를 보지 않는다.",
+      "explanation": "공개 여부와 극히 쉽게 고안할 수 있는지도 등록 요건에서 판단해요.",
+      "reviewBlockId": "4933b44a-f2e2-4b49-ad11-9a1746008728"
+     },
+     {
+      "text": "기본 종료 시점은 실용신안등록출원일 후 20년이다.",
+      "explanation": "실용신안권의 일반적 종료 시점은 출원일 후 10년이에요.",
+      "reviewBlockId": "4933b44a-f2e2-4b49-ad11-9a1746008728"
+     }
+    ],
+    "answer_index": 2,
+    "accepted_answers": null,
+    "explanation": "실용신안법 제4조는 물품의 형상·구조 또는 조합에 관한 고안을 다뤄요.",
+    "content_hash": "098d6ce5",
+    "retired": false,
+    "created_at": "2026-11-28T03:28:31.123+00:00",
+    "block_ids": [
+     "4933b44a-f2e2-4b49-ad11-9a1746008728"
+    ],
+    "author_id": null,
+    "share": "shared",
+    "book": null
+   },
+   {
+    "id": "69706244-c2b9-4857-9e9c-7ca012b1f9e7",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "node_id": "9db0e3df-56a0-4605-9dbd-4c9cceed698e",
+    "format": "ox",
+    "source": "ai",
+    "past_exam_label": null,
+    "question": "조명 제품의 독특한 외관과 내부의 새로운 전기 회로를 별도로 살펴본다.\n\n디자인권의 일반적 종료일은 설정등록일 뒤 10년이다.",
+    "asset_key": null,
+    "choices": [
+     {
+      "text": "O",
+      "explanation": "일반적으로 디자인등록출원일 후 20년이 되는 날까지 존속해요.",
+      "reviewBlockId": "cab06497-f597-4a67-9357-8a5f2470420f"
+     },
+     {
+      "text": "X",
+      "explanation": "일반적으로 디자인등록출원일 후 20년이 되는 날까지 존속해요."
+     }
+    ],
+    "answer_index": 1,
+    "accepted_answers": null,
+    "explanation": null,
+    "content_hash": "48abccff",
+    "retired": false,
+    "created_at": "2026-11-28T03:28:31.124+00:00",
+    "block_ids": [
+     "cab06497-f597-4a67-9357-8a5f2470420f"
+    ],
+    "author_id": null,
+    "share": "shared",
+    "book": null
+   },
+   {
+    "id": "e550b71d-72d1-4510-8ea0-c6a23f736c68",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "node_id": "9db0e3df-56a0-4605-9dbd-4c9cceed698e",
+    "format": "mc3",
+    "source": "ai",
+    "past_exam_label": null,
+    "question": "조명 제품의 독특한 외관과 내부의 새로운 전기 회로를 별도로 살펴본다.\n\n디자인권에서 먼저 검토할 요소는?",
+    "asset_key": null,
+    "choices": [
+     {
+      "text": "시각적으로 드러나는 외관의 형상·모양·색채나 그 결합이 디자인의 핵심이다.",
+      "explanation": "제품의 작동 기술과 시각적 외관은 권리 분류에서 다른 단서예요."
+     },
+     {
+      "text": "상품 출처를 식별하는 이름은 항상 디자인권으로만 보호한다.",
+      "explanation": "출처 식별에 초점을 둔 표장은 상표에 관한 단서예요.",
+      "reviewBlockId": "cab06497-f597-4a67-9357-8a5f2470420f"
+     },
+     {
+      "text": "디자인권은 저작권처럼 설정등록 절차 없이 생긴다.",
+      "explanation": "창작하면 생기는 저작권과 달리 디자인권 자체는 디자인의 설정등록으로 발생해요.",
+      "reviewBlockId": "cab06497-f597-4a67-9357-8a5f2470420f"
+     }
+    ],
+    "answer_index": 0,
+    "accepted_answers": null,
+    "explanation": null,
+    "content_hash": "787bc623",
+    "retired": false,
+    "created_at": "2026-11-28T03:28:31.125+00:00",
+    "block_ids": [
+     "cab06497-f597-4a67-9357-8a5f2470420f"
+    ],
+    "author_id": null,
+    "share": "shared",
+    "book": null
+   },
+   {
+    "id": "6c201a04-4d64-4447-988d-0b7677ca9bc1",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "node_id": "9db0e3df-56a0-4605-9dbd-4c9cceed698e",
+    "format": "mc5",
+    "source": "ai",
+    "past_exam_label": null,
+    "question": "조명 제품의 독특한 외관과 내부의 새로운 전기 회로를 별도로 살펴본다.\n\n디자인권의 보호 대상과 권리 발생을 설명한 것으로 옳은 것은?",
+    "asset_key": null,
+    "choices": [
+     {
+      "text": "전류를 조절하는 내부 회로의 기술 원리만이 디자인권의 보호 대상이다.",
+      "explanation": "디자인권에서 보는 형상과 색채의 조합은 내부 전기 회로의 작동 방식과 구분해요.",
+      "reviewBlockId": "cab06497-f597-4a67-9357-8a5f2470420f"
+     },
+     {
+      "text": "상품 출처를 식별하는 이름은 항상 디자인권으로만 보호한다.",
+      "explanation": "출처 식별에 초점을 둔 표장은 상표에 관한 단서예요.",
+      "reviewBlockId": "cab06497-f597-4a67-9357-8a5f2470420f"
+     },
+     {
+      "text": "디자인권은 저작권처럼 설정등록 절차 없이 생긴다.",
+      "explanation": "창작하면 생기는 저작권과 달리 디자인권 자체는 디자인의 설정등록으로 발생해요.",
+      "reviewBlockId": "cab06497-f597-4a67-9357-8a5f2470420f"
+     },
+     {
+      "text": "시각적으로 드러나는 외관의 형상·모양·색채나 그 결합이 디자인의 핵심이다.",
+      "explanation": "제품의 작동 기술과 시각적 외관은 권리 분류에서 다른 단서예요."
+     },
+     {
+      "text": "디자인권의 일반적 종료일은 설정등록일 뒤 10년이다.",
+      "explanation": "일반적으로 디자인등록출원일 후 20년이 되는 날까지 존속해요.",
+      "reviewBlockId": "cab06497-f597-4a67-9357-8a5f2470420f"
+     }
+    ],
+    "answer_index": 3,
+    "accepted_answers": null,
+    "explanation": "제품의 작동 기술과 시각적 외관은 권리 분류에서 다른 단서예요.",
+    "content_hash": "9c43c9e7",
+    "retired": false,
+    "created_at": "2026-11-28T03:28:31.126+00:00",
+    "block_ids": [
+     "cab06497-f597-4a67-9357-8a5f2470420f"
+    ],
+    "author_id": null,
+    "share": "shared",
+    "book": null
+   },
+   {
+    "id": "027464d3-3413-4c79-bdc0-e125ae9b730d",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "node_id": "9db0e3df-56a0-4605-9dbd-4c9cceed698e",
+    "format": "ox",
+    "source": "ai",
+    "past_exam_label": null,
+    "question": "소비자가 같은 종류의 제품 가운데 어느 업체의 사업에서 나온 상품인지 표시로 알아볼 수 있다.\n\n상품을 식별하는 표장은 상표 대상이 될 수 있고, 기본 기간은 설정등록일부터 10년이다.",
+    "asset_key": null,
+    "choices": [
+     {
+      "text": "O",
+      "explanation": "상품 식별이 핵심이고 존속기간을 계산하는 기준이 설정등록일이에요."
+     },
+     {
+      "text": "X",
+      "explanation": "상품 식별이 핵심이고 존속기간을 계산하는 기준이 설정등록일이에요.",
+      "reviewBlockId": "d8617af0-4f4a-493f-9dc3-d46bc37e0231"
+     }
+    ],
+    "answer_index": 0,
+    "accepted_answers": null,
+    "explanation": null,
+    "content_hash": "389e6965",
+    "retired": false,
+    "created_at": "2026-11-28T03:28:31.127+00:00",
+    "block_ids": [
+     "d8617af0-4f4a-493f-9dc3-d46bc37e0231"
+    ],
+    "author_id": null,
+    "share": "shared",
+    "book": null
+   },
+   {
+    "id": "e21d77d9-b632-4d25-a7ab-f3686a35709e",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "node_id": "9db0e3df-56a0-4605-9dbd-4c9cceed698e",
+    "format": "mc3",
+    "source": "ai",
+    "past_exam_label": null,
+    "question": "소비자가 같은 종류의 제품 가운데 어느 업체의 사업에서 나온 상품인지 표시로 알아볼 수 있다.\n\n표시가 수행하는 기능을 바르게 설명한 것은?",
+    "asset_key": null,
+    "choices": [
+     {
+      "text": "상표의 기본 존속기간은 출원일부터 20년이다.",
+      "explanation": "출원일 후 20년은 특허권의 일반 기준이고 상표권의 기본 기간은 설정등록일부터 10년이에요.",
+      "reviewBlockId": "d8617af0-4f4a-493f-9dc3-d46bc37e0231"
+     },
+     {
+      "text": "상품을 식별하는 표장은 상표 대상이 될 수 있고, 기본 기간은 설정등록일부터 10년이다.",
+      "explanation": "상품 식별이 핵심이고 존속기간을 계산하는 기준이 설정등록일이에요."
+     },
+     {
+      "text": "상표는 기본 기간이 지나면 갱신할 수 없다.",
+      "explanation": "존속기간은 신청을 통해 10년씩 갱신할 수 있어요.",
+      "reviewBlockId": "d8617af0-4f4a-493f-9dc3-d46bc37e0231"
+     }
+    ],
+    "answer_index": 1,
+    "accepted_answers": null,
+    "explanation": null,
+    "content_hash": "2d31cfde",
+    "retired": false,
+    "created_at": "2026-11-28T03:28:31.128+00:00",
+    "block_ids": [
+     "d8617af0-4f4a-493f-9dc3-d46bc37e0231"
+    ],
+    "author_id": null,
+    "share": "shared",
+    "book": null
+   },
+   {
+    "id": "e9de18fd-89b0-4f60-aadc-239ed4c337f6",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "node_id": "9db0e3df-56a0-4605-9dbd-4c9cceed698e",
+    "format": "mc5",
+    "source": "ai",
+    "past_exam_label": null,
+    "question": "소비자가 같은 종류의 제품 가운데 어느 업체의 사업에서 나온 상품인지 표시로 알아볼 수 있다.\n\n상표의 식별 기능과 기본 존속기간을 바르게 이해한 것은?",
+    "asset_key": null,
+    "choices": [
+     {
+      "text": "상표의 핵심 기능은 기술적 작동 원리를 보호하는 것이다.",
+      "explanation": "상표가 하는 일은 상품을 식별하게 하는 것이며, 제품이 작동하는 기술 원리는 대상이 아니에요.",
+      "reviewBlockId": "d8617af0-4f4a-493f-9dc3-d46bc37e0231"
+     },
+     {
+      "text": "도형은 상표 표장의 형태가 될 수 없다.",
+      "explanation": "도형이나 문자 등 여러 표현 형태를 사용할 수 있어요.",
+      "reviewBlockId": "d8617af0-4f4a-493f-9dc3-d46bc37e0231"
+     },
+     {
+      "text": "상표의 기본 존속기간은 출원일부터 20년이다.",
+      "explanation": "출원일 후 20년은 특허권의 일반 기준이고 상표권의 기본 기간은 설정등록일부터 10년이에요.",
+      "reviewBlockId": "d8617af0-4f4a-493f-9dc3-d46bc37e0231"
+     },
+     {
+      "text": "상표는 기본 기간이 지나면 갱신할 수 없다.",
+      "explanation": "존속기간은 신청을 통해 10년씩 갱신할 수 있어요.",
+      "reviewBlockId": "d8617af0-4f4a-493f-9dc3-d46bc37e0231"
+     },
+     {
+      "text": "상품을 식별하는 표장은 상표 대상이 될 수 있고, 기본 기간은 설정등록일부터 10년이다.",
+      "explanation": "상품 식별이 핵심이고 존속기간을 계산하는 기준이 설정등록일이에요."
+     }
+    ],
+    "answer_index": 4,
+    "accepted_answers": null,
+    "explanation": "상품 식별이 핵심이고 존속기간을 계산하는 기준이 설정등록일이에요.",
+    "content_hash": "a199488f",
+    "retired": false,
+    "created_at": "2026-11-28T03:28:31.129+00:00",
+    "block_ids": [
+     "d8617af0-4f4a-493f-9dc3-d46bc37e0231"
+    ],
+    "author_id": null,
+    "share": "shared",
+    "book": null
+   },
+   {
+    "id": "276029fd-35f6-4c19-a595-1df33a4a74b6",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "node_id": "9db0e3df-56a0-4605-9dbd-4c9cceed698e",
+    "format": "ox",
+    "source": "ai",
+    "past_exam_label": null,
+    "question": "학생이 독자적으로 컴퓨터프로그램을 작성하고 아직 © 표시나 등록을 하지 않았다.\n\n등록 심사를 마쳐야 최초로 저작권이 생긴다.",
+    "asset_key": null,
+    "choices": [
+     {
+      "text": "O",
+      "explanation": "권리는 창작 시에 생겨요. 등록은 별도의 효과를 갖는 절차예요.",
+      "reviewBlockId": "cfd27ef1-9292-4c28-b3c4-80e528f833ce"
+     },
+     {
+      "text": "X",
+      "explanation": "권리는 창작 시에 생겨요. 등록은 별도의 효과를 갖는 절차예요."
+     }
+    ],
+    "answer_index": 1,
+    "accepted_answers": null,
+    "explanation": null,
+    "content_hash": "ea333718",
+    "retired": false,
+    "created_at": "2026-11-28T03:28:31.13+00:00",
+    "block_ids": [
+     "cfd27ef1-9292-4c28-b3c4-80e528f833ce"
+    ],
+    "author_id": null,
+    "share": "shared",
+    "book": null
+   },
+   {
+    "id": "dacb1c56-a183-4ecb-b5db-336a3339cf8c",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "node_id": "9db0e3df-56a0-4605-9dbd-4c9cceed698e",
+    "format": "mc3",
+    "source": "ai",
+    "past_exam_label": null,
+    "question": "학생이 독자적으로 컴퓨터프로그램을 작성하고 아직 © 표시나 등록을 하지 않았다.\n\n프로그램에 저작권이 발생하는 시점을 설명한 것으로 옳은 것은?",
+    "asset_key": null,
+    "choices": [
+     {
+      "text": "특별 규정이 없는 개인 저작물의 저작재산권도 창작 후 10년이면 끝난다.",
+      "explanation": "일반 원칙은 저작자 생존 기간과 사망 후 70년이에요.",
+      "reviewBlockId": "cfd27ef1-9292-4c28-b3c4-80e528f833ce"
+     },
+     {
+      "text": "© 표시를 파일 위에 적기 전에는 저작권이 생기지 않는다.",
+      "explanation": "저작권 표시 여부와 창작 시 권리 발생은 별개예요.",
+      "reviewBlockId": "cfd27ef1-9292-4c28-b3c4-80e528f833ce"
+     },
+     {
+      "text": "창작적 표현을 갖춘 프로그램의 저작권은 창작 시에 생기며 등록은 발생 요건이 아니다.",
+      "explanation": "프로그램도 저작물이 될 수 있고 저작권은 창작에 따라 발생해요."
+     }
+    ],
+    "answer_index": 2,
+    "accepted_answers": null,
+    "explanation": null,
+    "content_hash": "8453f7cb",
+    "retired": false,
+    "created_at": "2026-11-28T03:28:31.131+00:00",
+    "block_ids": [
+     "cfd27ef1-9292-4c28-b3c4-80e528f833ce"
+    ],
+    "author_id": null,
+    "share": "shared",
+    "book": null
+   },
+   {
+    "id": "a0a7dd8d-1437-45b8-b9a4-f10f2ab3cbc9",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "node_id": "9db0e3df-56a0-4605-9dbd-4c9cceed698e",
+    "format": "mc5",
+    "source": "ai",
+    "past_exam_label": null,
+    "question": "학생이 독자적으로 컴퓨터프로그램을 작성하고 아직 © 표시나 등록을 하지 않았다.\n\n저작권에서 프로그램의 구체적 창작 표현을 보호하는 원리로 옳은 것은?",
+    "asset_key": null,
+    "choices": [
+     {
+      "text": "창작적 표현을 갖춘 프로그램의 저작권은 창작 시에 생기며 등록은 발생 요건이 아니다.",
+      "explanation": "프로그램도 저작물이 될 수 있고 저작권은 창작에 따라 발생해요."
+     },
+     {
+      "text": "© 표시를 파일 위에 적기 전에는 저작권이 생기지 않는다.",
+      "explanation": "저작권 표시 여부와 창작 시 권리 발생은 별개예요.",
+      "reviewBlockId": "cfd27ef1-9292-4c28-b3c4-80e528f833ce"
+     },
+     {
+      "text": "등록 심사를 마쳐야 최초로 저작권이 생긴다.",
+      "explanation": "권리는 창작 시에 생겨요. 등록은 별도의 효과를 갖는 절차예요.",
+      "reviewBlockId": "cfd27ef1-9292-4c28-b3c4-80e528f833ce"
+     },
+     {
+      "text": "구현 방식과 관계없이 같은 기능을 한다는 사실만으로 저작권 침해가 성립한다.",
+      "explanation": "기능이나 추상적 아이디어와 창작적 표현을 구별해야 해요.",
+      "reviewBlockId": "cfd27ef1-9292-4c28-b3c4-80e528f833ce"
+     },
+     {
+      "text": "특별 규정이 없는 개인 저작물의 저작재산권도 창작 후 10년이면 끝난다.",
+      "explanation": "일반 원칙은 저작자 생존 기간과 사망 후 70년이에요.",
+      "reviewBlockId": "cfd27ef1-9292-4c28-b3c4-80e528f833ce"
+     }
+    ],
+    "answer_index": 0,
+    "accepted_answers": null,
+    "explanation": "프로그램도 저작물이 될 수 있고 저작권은 창작에 따라 발생해요.",
+    "content_hash": "e38292d0",
+    "retired": false,
+    "created_at": "2026-11-28T03:28:31.132+00:00",
+    "block_ids": [
+     "cfd27ef1-9292-4c28-b3c4-80e528f833ce"
+    ],
+    "author_id": null,
+    "share": "shared",
+    "book": null
+   },
+   {
+    "id": "8792cab9-2aef-4eaf-aca2-745b69c959cf",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "node_id": "cf7948dd-c15d-4fe3-9432-3705e15c32fc",
+    "format": "ox",
+    "source": "ai",
+    "past_exam_label": null,
+    "question": "한 회사가 독창적인 장치를 판매한다. 장치에는 새 구조, 외관, 로고, 제어 프로그램이 들어 있다.\n\n상표권은 저작인접권으로 분류한다.",
+    "asset_key": null,
+    "choices": [
+     {
+      "text": "O",
+      "explanation": "상표권은 산업재산권이고, 저작인접권은 실연자 등의 권리예요.",
+      "reviewBlockId": "ac8a220e-a0ba-4cbd-9522-f3431fadafad"
+     },
+     {
+      "text": "X",
+      "explanation": "상표권은 산업재산권이고, 저작인접권은 실연자 등의 권리예요."
+     }
+    ],
+    "answer_index": 1,
+    "accepted_answers": null,
+    "explanation": null,
+    "content_hash": "74e4e7b8",
+    "retired": false,
+    "created_at": "2026-11-28T03:28:31.109+00:00",
+    "block_ids": [
+     "ac8a220e-a0ba-4cbd-9522-f3431fadafad"
+    ],
+    "author_id": null,
+    "share": "shared",
+    "book": null
+   },
+   {
+    "id": "caa59186-117f-4976-9b03-23270df19aed",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "node_id": "cf7948dd-c15d-4fe3-9432-3705e15c32fc",
+    "format": "mc3",
+    "source": "ai",
+    "past_exam_label": null,
+    "question": "한 회사가 독창적인 장치를 판매한다. 장치에는 새 구조, 외관, 로고, 제어 프로그램이 들어 있다.\n\n수업에서 다룬 산업재산권 분류로 옳은 것은?",
+    "asset_key": null,
+    "choices": [
+     {
+      "text": "상표권은 저작인접권으로 분류한다.",
+      "explanation": "상표권은 산업재산권이고, 저작인접권은 실연자 등의 권리예요.",
+      "reviewBlockId": "ac8a220e-a0ba-4cbd-9522-f3431fadafad"
+     },
+     {
+      "text": "특허권·실용신안권·디자인권·상표권은 산업재산권으로 분류한다.",
+      "explanation": "수업은 산업재산권 네 종류와 저작권·신지식재산권을 나누어 설명했어요."
+     },
+     {
+      "text": "컴퓨터프로그램저작물의 보호는 실용신안에 속한다.",
+      "explanation": "프로그램의 창작적 표현은 저작권의 보호 대상이 될 수 있어요.",
+      "reviewBlockId": "ac8a220e-a0ba-4cbd-9522-f3431fadafad"
+     }
+    ],
+    "answer_index": 1,
+    "accepted_answers": null,
+    "explanation": null,
+    "content_hash": "a93fe49e",
+    "retired": false,
+    "created_at": "2026-11-28T03:28:31.11+00:00",
+    "block_ids": [
+     "ac8a220e-a0ba-4cbd-9522-f3431fadafad"
+    ],
+    "author_id": null,
+    "share": "shared",
+    "book": null
+   },
+   {
+    "id": "4f473f46-ba2c-48bf-a241-49f6ca4be080",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "node_id": "cf7948dd-c15d-4fe3-9432-3705e15c32fc",
+    "format": "mc5",
+    "source": "ai",
+    "past_exam_label": null,
+    "question": "한 회사가 독창적인 장치를 판매한다. 장치에는 새 구조, 외관, 로고, 제어 프로그램이 들어 있다.\n\n같은 제품의 여러 요소와 권리 분류에 관한 설명으로 옳은 것은?",
+    "asset_key": null,
+    "choices": [
+     {
+      "text": "상표권은 저작인접권으로 분류한다.",
+      "explanation": "상표권은 산업재산권이고, 저작인접권은 실연자 등의 권리예요.",
+      "reviewBlockId": "ac8a220e-a0ba-4cbd-9522-f3431fadafad"
+     },
+     {
+      "text": "컴퓨터프로그램저작물의 보호는 실용신안에 속한다.",
+      "explanation": "프로그램의 창작적 표현은 저작권의 보호 대상이 될 수 있어요.",
+      "reviewBlockId": "ac8a220e-a0ba-4cbd-9522-f3431fadafad"
+     },
+     {
+      "text": "영업비밀을 강의의 산업재산권 네 종류에 포함한다.",
+      "explanation": "강의는 영업비밀을 신지식재산권의 사례로 소개했어요.",
+      "reviewBlockId": "ac8a220e-a0ba-4cbd-9522-f3431fadafad"
+     },
+     {
+      "text": "특허권·실용신안권·디자인권·상표권은 산업재산권으로 분류한다.",
+      "explanation": "수업은 산업재산권 네 종류와 저작권·신지식재산권을 나누어 설명했어요."
+     },
+     {
+      "text": "제품마다 한 종류의 지식재산권만 생길 수 있다.",
+      "explanation": "제품의 기술, 외관, 표장, 표현 등 보호 대상은 여러 요소로 나뉠 수 있어요.",
+      "reviewBlockId": "ac8a220e-a0ba-4cbd-9522-f3431fadafad"
+     }
+    ],
+    "answer_index": 3,
+    "accepted_answers": null,
+    "explanation": "수업은 산업재산권 네 종류와 저작권·신지식재산권을 나누어 설명했어요.",
+    "content_hash": "7481c016",
+    "retired": false,
+    "created_at": "2026-11-28T03:28:31.111+00:00",
+    "block_ids": [
+     "ac8a220e-a0ba-4cbd-9522-f3431fadafad"
+    ],
+    "author_id": null,
+    "share": "shared",
+    "book": null
+   },
+   {
+    "id": "8db367c2-f3d4-4554-9086-dc2649f32b89",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "node_id": "cf7948dd-c15d-4fe3-9432-3705e15c32fc",
+    "format": "ox",
+    "source": "ai",
+    "past_exam_label": null,
+    "question": "개발자가 기술적인 문제를 해결하는 새로운 장치를 고안하고 특허를 알아보고 있다.\n\n특허의 대상은 기술적 발명이며, 권리는 설정등록으로 발생한다.",
+    "asset_key": null,
+    "choices": [
+     {
+      "text": "O",
+      "explanation": "자연법칙을 이용하는 기술적 사상의 창작인지 살피며, 출원과 설정등록은 서로 다른 시점이에요."
+     },
+     {
+      "text": "X",
+      "explanation": "자연법칙을 이용하는 기술적 사상의 창작인지 살피며, 출원과 설정등록은 서로 다른 시점이에요.",
+      "reviewBlockId": "6caea9fd-d94e-4066-b723-6a4f764c5e23"
+     }
+    ],
+    "answer_index": 0,
+    "accepted_answers": null,
+    "explanation": null,
+    "content_hash": "93f30bd8",
+    "retired": false,
+    "created_at": "2026-11-28T03:28:31.112+00:00",
+    "block_ids": [
+     "6caea9fd-d94e-4066-b723-6a4f764c5e23"
+    ],
+    "author_id": null,
+    "share": "shared",
+    "book": null
+   },
+   {
+    "id": "0e762f73-dda6-4c71-9c7b-4731afe70731",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "node_id": "cf7948dd-c15d-4fe3-9432-3705e15c32fc",
+    "format": "mc3",
+    "source": "ai",
+    "past_exam_label": null,
+    "question": "개발자가 기술적인 문제를 해결하는 새로운 장치를 고안하고 특허를 알아보고 있다.\n\n발명과 특허권 발생을 설명한 것으로 옳은 것은?",
+    "asset_key": null,
+    "choices": [
+     {
+      "text": "신청서를 제출하는 순간에 특허권을 취득한다.",
+      "explanation": "출원은 절차의 시작이며 특허권의 발생 요건은 설정등록이에요.",
+      "reviewBlockId": "6caea9fd-d94e-4066-b723-6a4f764c5e23"
+     },
+     {
+      "text": "기술적인 방법은 발명이 될 수 없고 물건만 발명이 된다.",
+      "explanation": "물건의 발명 외에 방법의 발명도 특허법에서 다뤄요.",
+      "reviewBlockId": "6caea9fd-d94e-4066-b723-6a4f764c5e23"
+     },
+     {
+      "text": "특허의 대상은 기술적 발명이며, 권리는 설정등록으로 발생한다.",
+      "explanation": "자연법칙을 이용하는 기술적 사상의 창작인지 살피며, 출원과 설정등록은 서로 다른 시점이에요."
+     }
+    ],
+    "answer_index": 2,
+    "accepted_answers": null,
+    "explanation": null,
+    "content_hash": "da5bcbb3",
+    "retired": false,
+    "created_at": "2026-11-28T03:28:31.113+00:00",
+    "block_ids": [
+     "6caea9fd-d94e-4066-b723-6a4f764c5e23"
+    ],
+    "author_id": null,
+    "share": "shared",
+    "book": null
+   },
+   {
+    "id": "53311c86-8dab-4af4-b2b6-23f8574ba274",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "node_id": "cf7948dd-c15d-4fe3-9432-3705e15c32fc",
+    "format": "mc5",
+    "source": "ai",
+    "past_exam_label": null,
+    "question": "개발자가 기술적인 문제를 해결하는 새로운 장치를 고안하고 특허를 알아보고 있다.\n\n특허에서 보호 대상과 권리 성립을 구분한 것으로 옳은 것은?",
+    "asset_key": null,
+    "choices": [
+     {
+      "text": "생각을 떠올린 순간에 특허권을 취득한다.",
+      "explanation": "발명을 구상하는 것만으로는 특허권이 생기지 않아요. 권리 발생의 기준은 설정등록이에요.",
+      "reviewBlockId": "6caea9fd-d94e-4066-b723-6a4f764c5e23"
+     },
+     {
+      "text": "신청서를 제출하는 순간에 특허권을 취득한다.",
+      "explanation": "출원은 절차의 시작이며 특허권의 발생 요건은 설정등록이에요.",
+      "reviewBlockId": "6caea9fd-d94e-4066-b723-6a4f764c5e23"
+     },
+     {
+      "text": "기술적인 방법은 발명이 될 수 없고 물건만 발명이 된다.",
+      "explanation": "물건의 발명 외에 방법의 발명도 특허법에서 다뤄요.",
+      "reviewBlockId": "6caea9fd-d94e-4066-b723-6a4f764c5e23"
+     },
+     {
+      "text": "상품의 출처를 알려 주는 로고 자체가 기술 발명이다.",
+      "explanation": "어디의 상품인지 식별하는 표장은 상표 권리에서 다뤄요.",
+      "reviewBlockId": "6caea9fd-d94e-4066-b723-6a4f764c5e23"
+     },
+     {
+      "text": "특허의 대상은 기술적 발명이며, 권리는 설정등록으로 발생한다.",
+      "explanation": "자연법칙을 이용하는 기술적 사상의 창작인지 살피며, 출원과 설정등록은 서로 다른 시점이에요."
+     }
+    ],
+    "answer_index": 4,
+    "accepted_answers": null,
+    "explanation": "자연법칙을 이용하는 기술적 사상의 창작인지 살피며, 출원과 설정등록은 서로 다른 시점이에요.",
+    "content_hash": "4ac1f867",
+    "retired": false,
+    "created_at": "2026-11-28T03:28:31.114+00:00",
+    "block_ids": [
+     "6caea9fd-d94e-4066-b723-6a4f764c5e23"
+    ],
+    "author_id": null,
+    "share": "shared",
+    "book": null
+   },
+   {
+    "id": "d207621e-3204-40c5-a1a8-30b6a77bb64b",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "node_id": "cf7948dd-c15d-4fe3-9432-3705e15c32fc",
+    "format": "ox",
+    "source": "ai",
+    "past_exam_label": null,
+    "question": "출원서 내용과 동일한 발명이 출원 전에 공개된 경우와, 동일한 공개는 없지만 선행기술로부터 쉽게 생각할 수 있는 경우를 비교한다.\n\n신규성을 충족하면 진보성 심사는 생략된다.",
+    "asset_key": null,
+    "choices": [
+     {
+      "text": "O",
+      "explanation": "동일 발명의 공개가 없어도 선행기술에서 쉽게 도출할 수 있는지 별도로 살펴요.",
+      "reviewBlockId": "ab0d6c09-6259-4fb4-bee6-c269b9464db5"
+     },
+     {
+      "text": "X",
+      "explanation": "동일 발명의 공개가 없어도 선행기술에서 쉽게 도출할 수 있는지 별도로 살펴요."
+     }
+    ],
+    "answer_index": 1,
+    "accepted_answers": null,
+    "explanation": null,
+    "content_hash": "1dad91f4",
+    "retired": false,
+    "created_at": "2026-11-28T03:28:31.115+00:00",
+    "block_ids": [
+     "ab0d6c09-6259-4fb4-bee6-c269b9464db5"
+    ],
+    "author_id": null,
+    "share": "shared",
+    "book": null
+   },
+   {
+    "id": "3c1941cd-1b82-4e93-938a-586a36a2e57e",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "node_id": "cf7948dd-c15d-4fe3-9432-3705e15c32fc",
+    "format": "mc3",
+    "source": "ai",
+    "past_exam_label": null,
+    "question": "출원서 내용과 동일한 발명이 출원 전에 공개된 경우와, 동일한 공개는 없지만 선행기술로부터 쉽게 생각할 수 있는 경우를 비교한다.\n\n두 경우에 각각 주로 문제가 되는 요건을 고르면?",
+    "asset_key": null,
+    "choices": [
+     {
+      "text": "첫 경우는 신규성, 둘째 경우는 진보성의 문제다.",
+      "explanation": "같은 발명이 이미 공개되었는지와 통상의 기술자가 쉽게 도출할 수 있는지는 서로 다른 판단이에요."
+     },
+     {
+      "text": "발명을 판매한 실적이 있어야만 산업상 이용 가능성이 인정된다.",
+      "explanation": "산업에서 이용할 수 있는지가 기준이고 판매 실적을 요구하는 개념은 아니에요.",
+      "reviewBlockId": "ab0d6c09-6259-4fb4-bee6-c269b9464db5"
+     },
+     {
+      "text": "신규성을 충족하면 진보성 심사는 생략된다.",
+      "explanation": "동일 발명의 공개가 없어도 선행기술에서 쉽게 도출할 수 있는지 별도로 살펴요.",
+      "reviewBlockId": "ab0d6c09-6259-4fb4-bee6-c269b9464db5"
+     }
+    ],
+    "answer_index": 0,
+    "accepted_answers": null,
+    "explanation": null,
+    "content_hash": "e0c8493f",
+    "retired": false,
+    "created_at": "2026-11-28T03:28:31.116+00:00",
+    "block_ids": [
+     "ab0d6c09-6259-4fb4-bee6-c269b9464db5"
+    ],
+    "author_id": null,
+    "share": "shared",
+    "book": null
+   },
+   {
+    "id": "3130ff75-0468-4f3d-8933-0a9075b6ef84",
+    "subject_id": "89e1c025-8a33-4266-9829-95e9c11654df",
+    "node_id": "cf7948dd-c15d-4fe3-9432-3705e15c32fc",
+    "format": "mc5",
+    "source": "ai",
+    "past_exam_label": null,
+    "question": "출원서 내용과 동일한 발명이 출원 전에 공개된 경우와, 동일한 공개는 없지만 선행기술로부터 쉽게 생각할 수 있는 경우를 비교한다.\n\n신규성·진보성·산업상 이용 가능성을 구분한 설명으로 옳은 것은?",
+    "asset_key": null,
+    "choices": [
+     {
+      "text": "첫 경우는 신규성, 둘째 경우는 진보성의 문제다.",
+      "explanation": "같은 발명이 이미 공개되었는지와 통상의 기술자가 쉽게 도출할 수 있는지는 서로 다른 판단이에요."
+     },
+     {
+      "text": "첫 경우는 진보성, 둘째 경우는 신규성의 문제다.",
+      "explanation": "동일 발명의 공개는 신규성, 선행기술로부터의 쉬운 도출은 진보성의 단서예요.",
+      "reviewBlockId": "ab0d6c09-6259-4fb4-bee6-c269b9464db5"
+     },
+     {
+      "text": "두 경우 모두 신규성과는 무관하다.",
+      "explanation": "출원 전 동일 발명의 공개가 신규성 판단에 직접 관련돼요.",
+      "reviewBlockId": "ab0d6c09-6259-4fb4-bee6-c269b9464db5"
+     },
+     {
+      "text": "발명을 판매한 실적이 있어야만 산업상 이용 가능성이 인정된다.",
+      "explanation": "산업에서 이용할 수 있는지가 기준이고 판매 실적을 요구하는 개념은 아니에요.",
+      "reviewBlockId": "ab0d6c09-6259-4fb4-bee6-c269b9464db5"
+     },
+     {
+      "text": "신규성을 충족하면 진보성 심사는 생략된다.",
+      "explanation": "동일 발명의 공개가 없어도 선행기술에서 쉽게 도출할 수 있는지 별도로 살펴요.",
+      "reviewBlockId": "ab0d6c09-6259-4fb4-bee6-c269b9464db5"
+     }
+    ],
+    "answer_index": 0,
+    "accepted_answers": null,
+    "explanation": "같은 발명이 이미 공개되었는지와 통상의 기술자가 쉽게 도출할 수 있는지는 서로 다른 판단이에요.",
+    "content_hash": "54e995ef",
+    "retired": false,
+    "created_at": "2026-11-28T03:28:31.117+00:00",
+    "block_ids": [
+     "ab0d6c09-6259-4fb4-bee6-c269b9464db5"
+    ],
+    "author_id": null,
+    "share": "shared",
+    "book": null
+   }
+  ]
+ }
+]
