@@ -36,6 +36,8 @@
 .toc-top { display: flex; flex: none; align-items: center; gap: var(--space-1); }
 .toc-body { display: flex; flex: 1; flex-direction: column; gap: var(--space-1); min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .toc .toc-range-toggle { display: inline-flex; flex: none; align-self: stretch; align-items: center; justify-content: center; gap: var(--space-2); margin-block: var(--space-1); }
+/* 범위 고를 때 모두 선택 · 모두 해제는 목차를 내려도 맨 위에 붙어 있다 (사용자 2026-12-12) — 판 바탕이 없어 줄에만 바탕을 깐다 */
+.toc-body .tc-bulk { position: sticky; top: 0; z-index: 1; padding-block: var(--space-1); background: var(--color-bg); }
 .toc-top .toc-all { flex: 1; min-width: 0; }
 .toc-edit-btn, .toc-del { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border: 0; border-radius: var(--radius); background: none; cursor: pointer; color: var(--color-text-muted); }
 .toc-edit-btn:hover { background: var(--color-surface); color: var(--color-text); }

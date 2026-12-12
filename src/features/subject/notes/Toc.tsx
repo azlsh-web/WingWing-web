@@ -1,4 +1,4 @@
-/** 목차에서 읽을 위치로 이동하거나 문제 풀이 범위를 고른다. */
+/** 목차에서 읽을 위치로 이동하거나 공부 범위(개념 · 문제집이 같이 따름)를 고른다. */
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { ChevronRight, ListChecks, Pencil, Trash2 } from 'lucide-react';
 import { scopeChecks } from '../../../core';
@@ -233,7 +233,7 @@ export function Toc({ tree, selectedId, openIds, viewingId, onSelect, workbookSc
         {locked && <p className="toc-hint muted">클로즈북 풀이 중에는 목차 이동이 잠겨요.</p>}
         {editing && <p className="toc-hint muted">{canEdit ? '이름은 내 화면에만 바뀌고, 비우면 원래 이름으로. ⠿ 순서와 🗑 지우기는 모두에게 바뀌어요.' : '이름을 고치면 내 화면에만 바뀌어요. 비우면 원래 이름으로.'}</p>}
         {draftScope !== null && !locked && onWorkbookScope
-          ? <TreeCheck tree={tree} value={draftScope} label="문제 풀이 범위" onChange={setDraftScope} />
+          ? <TreeCheck tree={tree} value={draftScope} label="공부 범위" onChange={setDraftScope} />
           : visibleTree.length
             ? <ul role="tree" className="toc-tree">{sortedKids(null, visibleTree).map((n, _i, all) => render(n, 0, null, all))}</ul>
             : <p className="toc-empty muted">{tree.length ? '선택한 범위가 없어요.' : '아직 목차가 없어요.'}</p>}
