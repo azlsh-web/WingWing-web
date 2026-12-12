@@ -9,6 +9,8 @@ import { apiUrl } from './config/environment';
 import { DataProvider } from './data/DataProvider';
 import { createMockPort, memoryStore } from './data/mock/mockPort';
 import { ThemeLive, ToastProvider } from './ui';
+import { CrashGuard } from './ui/Crash';
+import { watchNewDeploy } from './ui/reload';
 import './ui/tokens.css';
 import { watchScrollbars } from './ui/scrollbars';
 
@@ -17,6 +19,7 @@ const params = new URLSearchParams(location.search);
 const now = params.get('now');
 if (now) setClock(now);
 watchScrollbars();
+watchNewDeploy(); // 켜 둔 사이 새 배포가 나가 옛 조각을 못 받으면 한 번 새로고침 (빈 화면 방지)
 // 결제창에서 돌아온 주소면 결제 키 등을 꺼내 두고 주소에서 지운다 — 통계를 켜기 전에 (주소가 통계 · 방문 기록에 남지 않게)
 takePayReturn();
 initAnalytics(); // 방문 통계 — VITE_GA_ID가 있을 때만 켜진다 (src/analytics)
@@ -27,12 +30,14 @@ const port = params.get('db') === 'memory' ? createMockPort({ store: memoryStore
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <DataProvider port={port}>
-      <ToastProvider>
-        <App />
-        <BusyNotice />
-        <ThemeLive />
-      </ToastProvider>
-    </DataProvider>
+    <CrashGuard>
+      <DataProvider port={port}>
+        <ToastProvider>
+          <App />
+          <BusyNotice />
+          <ThemeLive />
+        </ToastProvider>
+      </DataProvider>
+    </CrashGuard>
   </StrictMode>,
 );

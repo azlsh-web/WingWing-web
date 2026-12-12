@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { isAuthenticated, requireAdmin, requireMaker } from "../middleware/auth.middleware";
 import * as controller from "../controllers/admin.controller";
+import * as people from "../controllers/people.controller";
 import { limits } from "../middleware/security.middleware";
 // 과목 주인의 쓰기 — 기능별 엔드포인트. 주인 = 아주대 계정 누구나(2026-12-08, 만들기 신청 · 승인 없앰) 또는 관리자.
 // 서비스가 "내 과목인가"(requireOwn)를 다시 확인한다. 주소는 예전 그대로 /api/admin (화면 통로를 바꾸지 않게)
@@ -21,6 +22,11 @@ router.put("/subjects/:id/owner", requireAdmin, controller.setSubjectOwner); // 
 router.delete("/subjects/:id", controller.deleteSubject);
 router.get("/subjects/:id/storage", controller.getSubjectStorage); // 저장 공간 (주인·관리자, 서비스가 확인)
 router.put("/subjects/:id/storage-limit", requireAdmin, controller.setStorageLimit); // 🛠 과목 용량 한도 (관리자만)
+// 함께 만드는 사람 (2026-12-12 역할 층): 목록은 주인 · 함께 만드는 사람, 넣기는 주인, 빼기는 주인 · 본인(나가기) — 서비스가 확인
+router.get("/subjects/:id/members", people.listSubjectMembers);
+router.post("/subjects/:id/members", limits.invite, people.addSubjectMember);
+router.delete("/subjects/:id/members/:userId", limits.save, people.removeSubjectMember);
+router.put("/subjects/:id/group", limits.save, people.setSubjectGroup); // 내 과목을 내 그룹에 넣기 · 빼기 (주인)
 
 router.post("/subjects/:id/exams", controller.saveChild("exams"));
 router.delete("/exams/:id", controller.deleteChild("exams"));

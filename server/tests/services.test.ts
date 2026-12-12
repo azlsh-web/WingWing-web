@@ -15,6 +15,7 @@ import * as mine from "../src/services/my-quizzes.service";
 import * as records from "../src/services/records.service";
 import * as subjects from "../src/services/subjects.service";
 import * as workbench from "../src/services/workbench.service";
+import * as people from "../src/services/people.service";
 import type { AppUser } from "../src/types/auth.types";
 
 const ADMIN = "11111111-1111-4111-8111-111111111111";
@@ -662,7 +663,7 @@ describe("관리자 쓰기", () => {
 });
 
 describe("요금제 (billing.service · config/plans)", () => {
-  test("요금제 표: 무료 0원 · 플러스 4,900원 · 프로 5,900원, 혜택은 위로 갈수록 커진다", async () => {
+  test("요금제 표: 무료 0원 · 플러스 11,900원 · 프로 12,900원, 혜택은 위로 갈수록 커진다", async () => {
     const { plans, passDays, current } = await billing.getBilling(viewer);
     expect(plans.map((p) => [p.id, p.price, p.aiPerDay, p.storageMb, p.subjects])).toEqual([
       ["free", 0, 5, 250, 1],
@@ -711,5 +712,109 @@ describe("요금제 (billing.service · config/plans)", () => {
       ? { select: () => ({ eq: () => ({ order: () => ({ limit: async () => ({ data: null, error: { code: "PGRST205", message: "no table" } }) }) }) }) }
       : real.from(table) } as unknown as ReturnType<typeof getSupabase>);
     await expect(billing.currentPlan(USER)).resolves.toEqual({ plan: "free", endsAt: null });
+  });
+});
+
+// 역할 층 (2026-12-12): 관리자 → 그룹 담당 → 과목 주인 → 함께 만드는 사람 → 학생
+describe("함께 만드는 사람 · 자유 그룹 (people.service)", () => {
+  const other = user(OTHER, "user", true);
+  /** 가짜 DB는 id를 "id-N"으로 매긴다 — 진짜처럼 UUID로 바꿔 둔다 */
+  const GROUP = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+  const makeGroup = async (name: string, by: AppUser) => {
+    const made = await people.createGroup({ name }, by);
+    const fake = made.id; // 가짜 DB가 돌려준 행은 표의 행과 같은 객체라 먼저 적어 둔다
+    for (const r of tables.study_groups!) if (r.id === fake) r.id = GROUP;
+    for (const r of tables.study_group_members!) if (r.group_id === fake) r.group_id = GROUP;
+    return { ...made, id: GROUP };
+  };
+  beforeEach(() => {
+    access.clearSubjectAccess();
+    access.clearMemberRoles();
+    tables.profiles!.push(
+      { id: USER, email: "2222@ajou.ac.kr", nickname: "주인", user_type: "user", is_active: true },
+      { id: OTHER, email: "4444@ajou.ac.kr", nickname: "친구", user_type: "user", is_active: true },
+      { id: "99999999-9999-4999-8999-999999999999", email: "out@gmail.com", nickname: "바깥", user_type: "user", is_active: true },
+    );
+  });
+
+  test("함께 만드는 사람: 주인이 이메일로 넣으면 고치기는 되고 주인 일은 404", async () => {
+    // 넣기 전: 친구는 비공개 과목을 못 읽고, 스스로 들어올 수도 없다
+    await expect(access.requireRead(other, FRIEND)).rejects.toMatchObject({ statusCode: 404 });
+    await expect(people.addSubjectMember(FRIEND, { email: "4444@ajou.ac.kr" }, other)).rejects.toMatchObject({ statusCode: 404 });
+    // 아주대 계정이 아니거나 없는 사람은 못 넣는다
+    await expect(people.addSubjectMember(FRIEND, { email: "out@gmail.com" }, viewer)).rejects.toMatchObject({ statusCode: 404 });
+    await expect(people.addSubjectMember(FRIEND, { email: "nobody@ajou.ac.kr" }, viewer)).rejects.toMatchObject({ statusCode: 404 });
+    await expect(people.addSubjectMember(FRIEND, { email: "2222@ajou.ac.kr" }, viewer)).rejects.toMatchObject({ statusCode: 400 });
+
+    await expect(people.addSubjectMember(FRIEND, { email: "4444@ajou.ac.kr" }, viewer)).resolves.toMatchObject({ user_id: OTHER, nickname: "친구", role: "editor" });
+    await expect(access.requireRead(other, FRIEND)).resolves.toMatchObject({ role: "editor" });
+    await expect(access.requireEdit(other, FRIEND)).resolves.toMatchObject({ id: FRIEND });
+    // 주인 일: 지우기 · 공개 신청 · 사람 넣기는 못 한다
+    await expect(access.requireOwn(other, FRIEND)).rejects.toMatchObject({ statusCode: 404 });
+    await expect(content.deleteSubject(FRIEND, other)).rejects.toMatchObject({ statusCode: 404 });
+    await expect(content.requestPublish(FRIEND, other)).rejects.toMatchObject({ statusCode: 404 });
+    await expect(people.addSubjectMember(FRIEND, { email: "2222@ajou.ac.kr" }, other)).rejects.toMatchObject({ statusCode: 404 });
+    // 홈에 담지 않아도 뜬다
+    expect((await subjects.listSubjects(other)).find((r) => r.id === FRIEND)).toMatchObject({ my_role: "editor" });
+    expect((await subjects.listSubjects(viewer)).find((r) => r.id === FRIEND)).toMatchObject({ my_role: "owner" });
+    // 목록: 주인이 맨 앞
+    expect((await people.listSubjectMembers(FRIEND, other)).map((m) => m.role)).toEqual(["owner", "editor"]);
+    // 스스로 나가면 바로 못 고치고 못 읽는다
+    await people.removeSubjectMember(FRIEND, OTHER, other);
+    await expect(access.requireEdit(other, FRIEND)).rejects.toMatchObject({ statusCode: 404 });
+    await expect(access.requireRead(other, FRIEND)).rejects.toMatchObject({ statusCode: 404 });
+  });
+
+  test("함께 만드는 사람은 남을 빼지 못한다 — 주인은 뺀다", async () => {
+    await people.addSubjectMember(FRIEND, { email: "4444@ajou.ac.kr" }, viewer);
+    await expect(people.removeSubjectMember(FRIEND, USER, other)).rejects.toMatchObject({ statusCode: 404 });
+    await people.removeSubjectMember(FRIEND, OTHER, viewer);
+    expect(tables.subject_members).toEqual([]);
+  });
+
+  test("그룹: 담당이 사람을 넣고, 주인이 과목을 넣으면 그룹 사람은 읽기만", async () => {
+    const group = await makeGroup("생명과학 스터디", viewer);
+    expect(tables.study_group_members).toEqual([expect.objectContaining({ group_id: group.id, user_id: USER })]);
+    // 그룹 사람이 아니면 그룹에 과목을 못 넣는다 · 담당이 아니면 사람을 못 넣는다
+    await expect(people.setSubjectGroup(ALIEN, { group_id: group.id }, other)).rejects.toMatchObject({ statusCode: 404 });
+    await expect(people.addGroupMember(group.id, { email: "4444@ajou.ac.kr" }, other)).rejects.toMatchObject({ statusCode: 404 });
+
+    await people.addGroupMember(group.id, { email: "4444@ajou.ac.kr" }, viewer);
+    await people.setSubjectGroup(FRIEND, { group_id: group.id }, viewer);
+    await expect(access.requireRead(other, FRIEND)).resolves.toMatchObject({ role: "group" });
+    await expect(access.requireEdit(other, FRIEND)).rejects.toMatchObject({ statusCode: 404 });
+    expect((await subjects.listSubjects(other)).find((r) => r.id === FRIEND)).toMatchObject({ my_role: "group" });
+    const [g] = await people.listGroups(other);
+    expect(g).toMatchObject({ name: "생명과학 스터디", is_leader: false, subjects: [expect.objectContaining({ id: FRIEND, owner_name: "주인" })] });
+    expect(g!.members.map((m) => m.nickname)).toEqual(["주인", "친구"]);
+    // 그룹 사람이 아닌 사람은 그룹을 지우지 못한다 · 담당은 나갈 수 없다
+    await expect(people.deleteGroup(group.id, other)).rejects.toMatchObject({ statusCode: 404 });
+    await expect(people.removeGroupMember(group.id, USER, viewer)).rejects.toMatchObject({ statusCode: 400 });
+    // 나가면 바로 못 본다
+    await people.removeGroupMember(group.id, OTHER, other);
+    await expect(access.requireRead(other, FRIEND)).rejects.toMatchObject({ statusCode: 404 });
+  });
+
+  test("그룹에서 나간 사람의 과목은 그룹에서 같이 빠진다 · 담당은 과목을 뺄 수 있다", async () => {
+    const group = await makeGroup("스터디", viewer);
+    await people.addGroupMember(group.id, { email: "4444@ajou.ac.kr" }, viewer);
+    await people.setSubjectGroup(ALIEN, { group_id: group.id }, other);
+    expect(tables.subjects!.find((s) => s.id === ALIEN)!.group_id).toBe(group.id);
+    await people.removeGroupMember(group.id, OTHER, viewer);
+    expect(tables.subjects!.find((s) => s.id === ALIEN)!.group_id).toBeNull();
+    await people.setSubjectGroup(FRIEND, { group_id: group.id }, viewer);
+    await people.removeGroupSubject(group.id, FRIEND, viewer);
+    expect(tables.subjects!.find((s) => s.id === FRIEND)!.group_id).toBeNull();
+  });
+
+  test("그룹은 한 사람이 3개까지 (관리자는 없음)", async () => {
+    for (const n of ["a", "b", "c"]) await people.createGroup({ name: n }, viewer);
+    await expect(people.createGroup({ name: "d" }, viewer)).rejects.toMatchObject({ statusCode: 409 });
+    for (const n of ["a", "b", "c", "d"]) await people.createGroup({ name: n }, admin);
+  });
+
+  test("과목 정보(PATCH)로는 그룹 칸을 바꾸지 못한다 — 서버가 정하는 칸", async () => {
+    await content.updateSubject(FRIEND, { name: "이름", group_id: PUB }, viewer);
+    expect(tables.subjects!.find((s) => s.id === FRIEND)!.group_id).toBeUndefined();
   });
 });

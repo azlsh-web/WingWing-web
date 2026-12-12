@@ -368,6 +368,45 @@ test("🔍 담기(subject_shelf): 사람 · 과목마다 한 줄, 과목을 지�
   assert.equal((await db.query(`select 1 from public.subject_shelf where subject_id = $1`, [sid])).rows.length, 0);
 });
 
+test("역할 층(roles_groups): 함께 만드는 사람은 DB 함수로도 고치고, 그룹 사람은 읽기만, 브라우저 역할은 표에 못 닿는다", async () => {
+  const [OWN, ED, GM, NO] = ["55555555-5555-4555-8555-000000000001", "55555555-5555-4555-8555-000000000002", "55555555-5555-4555-8555-000000000003", "55555555-5555-4555-8555-000000000004"];
+  await db.exec(`insert into auth.users (id, email, raw_user_meta_data) values
+    ('${OWN}', 'own@ajou.ac.kr', '{}'), ('${ED}', 'ed@ajou.ac.kr', '{}'), ('${GM}', 'gm@ajou.ac.kr', '{}'), ('${NO}', 'no@ajou.ac.kr', '{}')`);
+  const sid = (await db.query<{ id: string }>(`insert into public.subjects (owner_id, name) values ('${OWN}', '같이 만드는 과목') returning id`)).rows[0].id;
+  const gid = (await db.query<{ id: string }>(`insert into public.study_groups (name, leader_id) values ('스터디', '${OWN}') returning id`)).rows[0].id;
+  await db.exec(`insert into public.subject_members (subject_id, user_id, added_by) values ('${sid}', '${ED}', '${OWN}');
+    insert into public.study_group_members (group_id, user_id) values ('${gid}', '${OWN}'), ('${gid}', '${GM}');
+    update public.subjects set group_id = '${gid}' where id = '${sid}'`);
+  const as = (who: string) => db.exec(`select set_config('request.jwt.claim.sub', '${who}', false)`);
+  const can = async (fn: string) => (await db.query<{ ok: boolean }>(`select public.${fn}('${sid}') as ok`)).rows[0].ok;
+  try {
+    await as(ED);
+    assert.equal(await can("is_subject_owner"), true);
+    assert.equal(await can("can_read_subject"), true);
+    await as(GM);
+    assert.equal(await can("is_subject_owner"), false);
+    assert.equal(await can("can_read_subject"), true);
+    await as(NO);
+    assert.equal(await can("is_subject_owner"), false);
+    assert.equal(await can("can_read_subject"), false);
+    // 그룹을 지우면 과목은 남고 그룹 칸만 빈다 → 그룹 사람은 더 못 읽는다
+    await as(U);
+    await db.query(`delete from public.study_groups where id = $1`, [gid]);
+    assert.equal((await db.query<{ group_id: string | null }>(`select group_id from public.subjects where id = $1`, [sid])).rows[0].group_id, null);
+    await as(GM);
+    assert.equal(await can("can_read_subject"), false);
+  } finally {
+    await as(U);
+  }
+  await db.exec(`set role authenticated`);
+  try {
+    for (const t of ["subject_members", "study_groups", "study_group_members"])
+      await assert.rejects(db.query(`select * from public.${t}`), /permission denied/);
+  } finally {
+    await db.exec(`reset role`);
+  }
+});
+
 // ── 장 다시 반영 (20261208100000_reapply_keep_ids): 사이트·CLI와 같은 계획 함수(buildMergePlan)로 같은 장을 세 번 반영한다
 import { buildMergePlan, buildPlan, readResult, type WfConfig } from "../../src/core/workflow";
 import { snapshotFromRaw } from "../../src/data/http/snapshot";

@@ -79,12 +79,16 @@ docs/                  이 지도, AUTH.md, WORKFLOW.md, MAGIC_V3.md(검토 중)
 - 포스트잇: 본문 위에 겹친 층(`notes/NoteBoard.tsx`). 펜툴 [포스트잇] → 박스 안 누른 점에 새 종이(박스 기준 자리). 접으면 그 자리 아이콘 ↔ 펼치면 종이(끌어 옮기기). 저장 = 바깥 누르기 · − · Ctrl+Enter. 누르기는 `noteTap` 한 길. 펼침 · 자리는 `noteStore.ts`가 브라우저에 기억.
 - 펫쌤은 ⚙ 스위치 하나(기본 끔). 켜야 설명과 🎧.
 
-## 3. 역할 (2026-12-08)
+## 3. 역할 (2026-12-08 셋 → 2026-12-12 다섯 층)
+
+관리자 → 그룹 담당 → 과목 주인 → 함께 만드는 사람 → 학생. 서버 검사는 셋으로 나뉜다: 읽기 `requireRead`(역할 owner · editor · group · public) · 고치기 `requireEdit`(주인 · 함께 만드는 사람) · 주인 일 `requireOwn`. 화면은 목록 · 스냅숏에 실려 오는 `subject.myRole`로 ✎ · 🪄를 보인다. 자세히는 `docs/AUTH.md`.
 
 | 역할 | 할 수 있는 것 |
 |---|---|
 | 학생 (아주대 계정 누구나) | 공부 · 풀이 · 펜(허용된 과목) · 포스트잇 · 내 문제 · 🚩 신고. 과목 만들기(한 사람 1개) · 🪄 — 만든 과목은 처음엔 나만 본다. 🔍 공개 과목 담기(`subject_shelf`, 사람마다) |
 | 과목 주인 (`subjects.owner_id`) | 내 과목 전부: 🪄 · 정보 · **공개 신청**(`publish_requested_at`) · 친구 펜 허용(`pen_enabled`) · 🚩 신고 처리 · 순서 · 지우기. 공개된 내 과목은 내릴 수 있고, 다시 공개하려면 다시 신청 |
+| 함께 만드는 사람 (`subject_members`) | 주인이 ✎ 판에서 이메일로 넣는다. 고치기(🪄 · 목차 · 글 · 자료 · 시험 · 🚩)는 주인과 같고, 정보 · 공개 · 지우기 · 사람 관리는 못 한다. 홈에 담지 않아도 뜬다 |
+| 그룹 담당 · 그룹 사람 (`study_groups` · `study_group_members`) | 홈 학기 줄 [👥 그룹]. 누구나 만들고 만든 사람이 담당(사람 넣고 빼기 · 과목 빼기 · 지우기). 주인이 내 과목을 내 그룹에 넣으면(`subjects.group_id`) 그룹 사람은 공개 승인 없이 읽는다 |
 | 🛠 관리자 (`profiles.user_type = admin`) | 공개 신청 승인 · 거절, 공개 과목 내리기(`publish_locked`, 주인이 다시 신청 못 함) · 잠금 풀기 · 주인 바꾸기 · 용량 한도, 사람 관리 · 👁 이 사람으로 보기. 남의 과목 내용은 못 고침. 본인 과목은 신청 = 바로 공개 |
 
 미들웨어 `isAuthenticated → requireApproved(아주대·관리자) → requireMaker(= 같은 사람) / requireAdmin`, "내 과목인가"는 서비스의 `requireOwn`. DB의 `is_approved()`도 같은 규칙(관리자 또는 활성 아주대 계정). 만들기 신청(`access_requests`) · 만들기 권한(`access_grants`) 표는 남겨 두고 읽지 않는다. 미리 승인 명단(`access_invites`)은 첫 닉네임에만 쓴다.

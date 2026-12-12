@@ -9,7 +9,7 @@ import HttpError from "../utils/httpError";
 import { verifyUploaded } from "../utils/uploadPolicy";
 import { allRows } from "../utils/allRows";
 import { intField, objectBody, oneOf, rawText, uuid, uuidList } from "../utils/input";
-import { requireRead, type SubjectAccess } from "./access.service";
+import { requireRead, type ReadAccess } from "./access.service";
 
 // 문제가 어느 과목 것인지는 바뀌지 않는다 → 한 번 읽으면 기억한다 (답을 고를 때마다 묻던 왕복 하나를 줄인다)
 const quizSubjects = new Map<string, string>();
@@ -50,9 +50,10 @@ export async function listMarks(subjectId: string, user: AppUser) {
 /** 펜을 칠해도 되는가 — 화면(PenTool)과 같은 규칙. 개념 글(블록)이든 문제 글이든 그 과목 것이어야 하고,
  *  친구는 관리자가 펜을 켠 과목에서만(장을 다시 반영하면 블록이 새로 생긴다).
  *  펫쌤 설명·브릿지에도 칠할 수 있다 — 세 쌤을 다시 쓰면 블록을 지웠다 넣어 그 위 펜이 사라지는 건 감수 (2026-11-30 사용자) */
-async function requirePen(subject: SubjectAccess, target: { blockId: string } | { quizId: string }, user: AppUser) {
+async function requirePen(subject: ReadAccess, target: { blockId: string } | { quizId: string }) {
   // 펜 허용은 권한 캐시(requireRead)에 함께 실려 온다 — 칠할 때마다 subjects를 다시 읽지 않는다 (2026-12-01, 칠할 때마다 "저장하는 중…")
-  if (subject.owner_id !== user.id && subject.pen_enabled !== true) throw new HttpError(403, "이 과목은 아직 펜을 쓸 수 없어요.");
+  // 주인 · 함께 만드는 사람은 늘 쓴다 (2026-12-12 역할 층)
+  if (subject.role !== "owner" && subject.role !== "editor" && subject.pen_enabled !== true) throw new HttpError(403, "이 과목은 아직 펜을 쓸 수 없어요.");
   const key = "blockId" in target ? `b:${target.blockId}` : `q:${target.quizId}`;
   if ((await subjectOfTarget(key, target)) !== subject.id) throw new HttpError(404, "blockId" in target ? "Block not found" : "Quiz not found");
 }
@@ -92,7 +93,7 @@ export async function addMark(subjectId: string, body: unknown, user: AppUser) {
   const subject = await requireRead(user, uuid(subjectId, "과목 ID"));
   const input = objectBody(body);
   const target = markTarget(input);
-  await requirePen(subject, target, user);
+  await requirePen(subject, target);
   const row: Row = {
     id: input.id === undefined ? crypto.randomUUID() : uuid(input.id, "펜 표시 ID"),
     ...("blockId" in target ? { block_id: target.blockId } : { quiz_id: target.quizId, quiz_part: target.part }),
