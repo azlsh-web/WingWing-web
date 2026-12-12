@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 380">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <text x="400" y="42" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">대장의 흡수·분비와 장내 박테리아</text>
+
+  <rect x="30" y="76" width="355" height="170" rx="10" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="207" y="110" text-anchor="middle" font-size="20" font-weight="bold" fill="#1d4ed8">대장의 물질 이동 (융모 없음)</text>
+  <text x="54" y="150" font-size="18" fill="#111827">· 흡수: 물, Na+, Cl- 이온</text>
+  <text x="54" y="186" font-size="18" fill="#111827">· 분비: 점액, 중탄산염 이온(HCO3-)</text>
+  <text x="54" y="222" font-size="18" fill="#111827">· 역할: 대변 농축 → 직장 → 항문</text>
+
+  <rect x="415" y="76" width="355" height="170" rx="10" fill="#f0fdf4" stroke="#15803d" stroke-width="2"/>
+  <text x="592" y="110" text-anchor="middle" font-size="20" font-weight="bold" fill="#15803d">장내 박테리아 (대변의 약 50%)</text>
+  <text x="439" y="150" font-size="18" fill="#111827">· 비타민 K, 엽산, 비오틴 합성</text>
+  <text x="439" y="186" font-size="18" fill="#111827">· 일부는 대장에서 흡수되어 이용</text>
+  <text x="439" y="222" font-size="18" fill="#111827">· 미분해 젖당 발효 시 가스 생성</text>
+
+  <rect x="30" y="270" width="740" height="84" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+  <text x="400" y="304" text-anchor="middle" font-size="18" font-weight="bold" fill="#dc2626">정상 vs 설사</text>
+  <text x="400" y="338" text-anchor="middle" font-size="18" fill="#111827">염증·감염으로 통과 속도가 빨라져 물이 덜 흡수되면 묽은 변(설사) 발생</text>
+</svg>

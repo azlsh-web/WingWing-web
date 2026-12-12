@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 380">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <text x="400" y="42" text-anchor="middle" font-size="24" font-weight="bold" fill="#111827">배설이 유지하는 체내 항상성 4가지 역할</text>
+
+  <rect x="275" y="148" width="250" height="76" rx="12" fill="#eef2ff" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="400" y="182" text-anchor="middle" font-size="20" font-weight="bold" fill="#1d4ed8">배설과 삼투조절</text>
+  <text x="400" y="210" text-anchor="middle" font-size="18" fill="#111827">체내 환경 항상성</text>
+
+  <rect x="30" y="76" width="215" height="96" rx="10" fill="#f0fdf4" stroke="#15803d" stroke-width="2"/>
+  <text x="137" y="112" text-anchor="middle" font-size="18" font-weight="bold" fill="#15803d">① 수분·삼투 조절</text>
+  <text x="137" y="148" text-anchor="middle" font-size="18" fill="#111827">여분의 물 배설</text>
+
+  <rect x="555" y="76" width="215" height="96" rx="10" fill="#fff7ed" stroke="#b45309" stroke-width="2"/>
+  <text x="662" y="112" text-anchor="middle" font-size="18" font-weight="bold" fill="#b45309">② 체액 pH 유지</text>
+  <text x="662" y="148" text-anchor="middle" font-size="18" fill="#111827">과잉 H+ 이온 배설</text>
+
+  <rect x="30" y="236" width="215" height="108" rx="10" fill="#faf5ff" stroke="#7e22ce" stroke-width="2"/>
+  <text x="137" y="272" text-anchor="middle" font-size="18" font-weight="bold" fill="#7e22ce">③ 질소 노폐물 제거</text>
+  <text x="137" y="304" text-anchor="middle" font-size="18" fill="#111827">단백질·핵산 분해</text>
+  <text x="137" y="330" text-anchor="middle" font-size="18" fill="#111827">독성 산물 배출</text>
+
+  <rect x="555" y="236" width="215" height="108" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+  <text x="662" y="272" text-anchor="middle" font-size="18" font-weight="bold" fill="#dc2626">④ 독소 산물 제거</text>
+  <text x="662" y="304" text-anchor="middle" font-size="18" fill="#111827">체내 해독 후 생긴</text>
+  <text x="662" y="330" text-anchor="middle" font-size="18" fill="#111827">분해 산물 배출</text>
+
+  <line x1="275" y1="168" x2="255" y2="144" stroke="#15803d" stroke-width="2"/>
+  <polygon points="248,136 262,140 252,150" fill="#15803d"/>
+
+  <line x1="525" y1="168" x2="545" y2="144" stroke="#b45309" stroke-width="2"/>
+  <polygon points="552,136 538,140 548,150" fill="#b45309"/>
+
+  <line x1="275" y1="208" x2="255" y2="232" stroke="#7e22ce" stroke-width="2"/>
+  <polygon points="248,240 252,226 262,236" fill="#7e22ce"/>
+
+  <line x1="525" y1="208" x2="545" y2="232" stroke="#dc2626" stroke-width="2"/>
+  <polygon points="552,240 548,226 538,236" fill="#dc2626"/>
+</svg>
