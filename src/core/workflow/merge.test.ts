@@ -106,6 +106,28 @@ describe('장 다시 반영 = 겹치기 (buildMergePlan)', () => {
     expect(plan2.retireQuizIds).toEqual([p1.quizzes[0]!.id]);
   });
 
+  it('사이트에서 따로 넣은 기출 단원(뼈대에 없음)은 빼지 않는다 — 문제 없는 빈 단원만 뺀다', () => {
+    const p1 = first();
+    const root = p1.nodes[0]!.id;
+    const unit = (id: string, label: string, position: string) => ({ ...p1.nodes.find((x) => x.kind === 'unit')!, id, parentId: root, label, position });
+    const concept = p1.blocks.find((b) => b.kind === 'concept')!;
+    const block = { ...concept, id: 'past-block', nodeId: 'past-unit', itemKey: undefined, currentRevisionId: 'past-rev' };
+    const rev = { ...p1.revisions.find((r) => r.blockId === concept.id)!, id: 'past-rev', blockId: 'past-block', markdown: '**생명의 기원**' };
+    const past = { ...p1.quizzes[0]!, id: 'past-q', source: 'past-exam' as const, nodeId: 'past-unit', blockIds: ['past-block'], contentHash: 'past' };
+    const base = snapOf(p1);
+    const snap = {
+      ...base,
+      nodes: [...base.nodes, unit('past-unit', '생명의 기원', 'y'), unit('empty-unit', '빈 단원', 'z')],
+      blocks: [...base.blocks, block],
+      revisions: { ...base.revisions, 'past-block': rev },
+      quizzes: [...base.quizzes, past],
+    };
+    const plan = buildMergePlan({ parsed: parse(skeleton('원핵세포는 핵막이 없다.\n![그림](fig:i1-a1-1)')), snap, rootId: root, parts: ['개념', '설명', '문제'], ctx });
+    expect(plan.removeNodeIds).toEqual(['empty-unit']);
+    expect(plan.removeBlockIds).toEqual([]);
+    expect(cutQuizzes(snap, plan.removeBlockIds!, plan.removeNodeIds!)).toEqual([]);
+  });
+
   it('키를 적기 전에 반영한 장(블록에 itemKey 없음)도 같은 글이면 같은 블록으로 잇는다', () => {
     const p1 = first();
     const snap = snapOf(p1);

@@ -195,7 +195,17 @@ export function buildMergePlan(input: {
       plan.blockUpdates!.push({ id: old.id, nodeId, position: b.position, itemKey: key, ...(b.note ? { note: b.note } : {}) });
     revise(old, revOf.get(b.currentRevisionId)!);
   }
-  const removedConcepts = concept ? oldConcepts.filter((b) => !usedBlock.has(b.id)).map((b) => b.id) : [];
+  // 기출·웹과제처럼 문제.md 밖에서 들어온 문제(source가 ai가 아님)가 달린 항목·단원은 뼈대에 없어도 남긴다 —
+  // 사이트에서 따로 넣은 것이라 뼈대가 모른다 (2026-12-13: 8장에 학습 그림을 넣다 기출 단원 "생명의 기원"이 빠질 뻔함)
+  const held = { blocks: new Set<Id>(), nodes: new Set<Id>() };
+  for (const q of snap.quizzes) {
+    if (q.retired || q.source === 'ai') continue;
+    if (oldNodeById.has(q.nodeId)) held.nodes.add(q.nodeId);
+    for (const id of q.blockIds ?? []) held.blocks.add(id);
+  }
+  for (const b of oldConcepts) if (held.blocks.has(b.id)) held.nodes.add(b.nodeId);
+  for (const id of [...held.nodes]) for (let p = oldNodeById.get(id)?.parentId; p && oldNodeById.has(p); p = oldNodeById.get(p)?.parentId) held.nodes.add(p);
+  const removedConcepts = concept ? oldConcepts.filter((b) => !usedBlock.has(b.id) && !held.blocks.has(b.id)).map((b) => b.id) : [];
   const removing = new Set(removedConcepts);
 
   // ── 5. 설명(브릿지·풀어 설명·강조): 같은 항목·종류·쌤이면 같은 블록, 남은 옛 설명은 뺀다
@@ -243,7 +253,7 @@ export function buildMergePlan(input: {
   // ── 6. 빠진 항목·단원 (DB가 기록 달린 것은 남긴다)
   if (concept) {
     plan.removeBlockIds!.push(...removedConcepts);
-    plan.removeNodeIds = oldNodes.filter((n) => !usedNode.has(n.id)).map((n) => n.id);
+    plan.removeNodeIds = oldNodes.filter((n) => !usedNode.has(n.id) && !held.nodes.has(n.id)).map((n) => n.id);
     plan.impact.removedItems = removedConcepts;
     plan.impact.removedNodes = plan.removeNodeIds;
   }
