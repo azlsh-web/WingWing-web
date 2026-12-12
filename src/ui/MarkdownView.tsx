@@ -9,7 +9,8 @@ import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import 'katex/dist/katex.min.css';
-import { Figure } from './Figure';
+import { Figure, FigureStrip } from './Figure';
+import { remarkFigureStrip, stripItems } from './figureStrip';
 import { remarkTextColor } from './textColor';
 import { stripCites } from './markdownText';
 import { Terminal } from './Terminal';
@@ -60,7 +61,7 @@ export function MarkdownView({ markdown, resolveAsset, blank, math, lineBreaks }
   return (
     <div className="ui-markdown">
       <ReactMarkdown
-        remarkPlugins={[remarkGfm, ...(math ? [remarkMath] : []), remarkTextColor, remarkMark, ...(lineBreaks ? [remarkBreaks] : [])]}
+        remarkPlugins={[remarkGfm, ...(math ? [remarkMath] : []), remarkTextColor, remarkMark, remarkFigureStrip, ...(lineBreaks ? [remarkBreaks] : [])]}
         rehypePlugins={math ? [[rehypeKatex, { throwOnError: false, strict: false }]] : []}
         urlTransform={(url) => (url.startsWith('fig:') ? url : defaultUrlTransform(url))}
         components={{
@@ -71,6 +72,10 @@ export function MarkdownView({ markdown, resolveAsset, blank, math, lineBreaks }
             if (code && Array.isArray(cls) && cls.includes('language-console')) return <Terminal text={textOf(code)} />;
             return <pre>{children}</pre>;
           },
+          // 학습 그림 띠(figureStrip.ts가 묶은 div) — 그 밖의 div는 그대로
+          div: ({ node, className, children }) => (className === 'ui-fig-strip' && node
+            ? <FigureStrip items={stripItems(node as HastNode, resolveAsset)} />
+            : <div className={className}>{children}</div>),
           img:({ src, alt }) => {
             const key = typeof src === 'string' && src.startsWith('fig:') ? src.slice(4) : null;
             // 그림은 fig:키(우리 저장소)만 그린다. 바깥 주소 그림은 불러오지 않는다 — AI가 만든 글에 섞인 ![](https://바깥)이 열어 본 사람의 브라우저에서 바깥 서버로 요청을 보내게 되는 길을 막는다

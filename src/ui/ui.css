@@ -115,6 +115,26 @@
 .ui-zoom::backdrop { background: var(--color-backdrop); }
 .ui-zoom img { display: block; max-width: calc(96vw - 2 * var(--space-2)); max-height: calc(94dvh - 4em); width: auto; height: auto; margin: 0 auto; }
 .ui-zoom-cap { margin: var(--space-1) 0 0; text-align: center; font-size: var(--text-sm); color: var(--color-text-muted); }
+/* 크게 본 채로 같은 띠의 앞뒤 그림으로 (화면 양끝에 고정) */
+.ui-zoom-nav { position: fixed; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border: 0; border-radius: var(--radius); background: var(--color-surface); color: var(--color-text); font-size: var(--text-xl); line-height: 1; cursor: pointer; }
+.ui-zoom-nav.is-prev { left: var(--space-3); }
+.ui-zoom-nav.is-next { right: var(--space-3); }
+.ui-zoom-nav:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+/* 학습 그림 띠(figureStrip.ts): 개념 끝 학습 그림을 한 줄로 — 가로로 넘겨 보고 누르면 크게. 2장 남짓 보이고 뒤는 잘려 보여서 넘길 수 있는 줄 안다 */
+.ui-fig-strip { position: relative; margin: var(--space-2) 0 var(--space-3); }
+.ui-fig-strip-row { display: flex; gap: var(--space-2); overflow-x: auto; scroll-snap-type: x proximity; overscroll-behavior-x: contain; padding-bottom: var(--space-1); }
+.ui-fig-thumb { flex: 0 0 clamp(128px, 40%, 220px); display: flex; flex-direction: column; gap: var(--space-1); margin: 0; scroll-snap-align: start; }
+.ui-fig-thumb button { display: block; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.ui-fig-thumb img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; margin: 0; border-radius: var(--radius); }
+.ui-fig-thumb button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.ui-fig-thumb figcaption { font-size: var(--text-xs); line-height: 1.4; color: var(--color-text-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* 마우스로는 가로로 밀기 어려워 가장자리 단추로 넘긴다. 손가락 화면은 밀면 되니 숨긴다 */
+.ui-fig-strip-nav { position: absolute; top: 36%; transform: translateY(-50%); width: 32px; height: 32px; border: 0; border-radius: var(--radius); background: var(--color-surface); color: var(--color-text); font-size: var(--text-lg); line-height: 1; cursor: pointer; box-shadow: var(--shadow-card); }
+.ui-fig-strip-nav.is-prev { left: calc(-1 * var(--space-2)); }
+.ui-fig-strip-nav.is-next { right: calc(-1 * var(--space-2)); }
+.ui-fig-strip-nav:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+@media (hover: none) { .ui-fig-strip-nav { display: none; } }
 
 /* 빈칸 연습: 글자는 두고 색만 가린다 */
 /* 빈칸 = 셀로판지 판(BlankMark): 범위 안 핵심어는 판 색 글자(형광 바탕 없이 — 빨간 펜 암기 노트처럼), 판 아래로 든 것(data-under)만 글자가 투명. 색은 --cello-ink (학습 화면이 정한다) */
