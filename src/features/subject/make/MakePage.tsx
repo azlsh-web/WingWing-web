@@ -35,7 +35,10 @@ import { buildReadZip, READ_GUIDE } from './readzip';
 import { makePreview, mmdd, readPreview, sendList } from './summary';
 import { hasConcepts, isScanBook, nextTask, pagePdfOf, readBatches, unreadPages, type ScanBook, type Task } from './todo';
 import { byChapter, dropMaterial, nextRun, readWorkbench, type Sent, type Workbench } from './workbench';
+import { leaveThen, useLeaveGuard } from '../../../utils/hashRoute';
 import './make.css';
+
+const LEAVE_ASK = '아직 일하는 중이에요. 지금 나가면 하던 일이 멈춰요. 나갈까요?';
 
 export function MakePage({ subjectId, onBack, onOpenSubject }: { subjectId: Id; onBack: () => void; onOpenSubject: (nodeId?: Id) => void }) {
   const port = useData();
@@ -92,10 +95,9 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
     window.addEventListener('beforeunload', stop);
     return () => window.removeEventListener('beforeunload', stop);
   }, [working]);
-  // 앱 안의 나가기(뒤로 · 공부하러 가기)는 브라우저가 묻지 않는다 — 일하는 중이면 여기서 한 번 묻는다. 나가면 올리던 파일 · 만들던 zip이 멈춘다
-  const leave = (go: () => void) => () => {
-    if (!working || window.confirm('아직 일하는 중이에요. 지금 나가면 하던 일이 멈춰요. 나갈까요?')) go();
-  };
+  // 앱 안의 나가기(뒤로 · 공부하러 가기 · 왼쪽 줄 🏠 · ⚙ 안 요금제)는 브라우저가 묻지 않는다 — 일하는 중이면 한 번 묻는다. 나가면 올리던 파일 · 만들던 zip이 멈춘다
+  useLeaveGuard(!!working, LEAVE_ASK);
+  const leave = (go: () => void) => () => leaveThen(go);
 
   const subject = snap.subject;
   const mats = snap.materials;

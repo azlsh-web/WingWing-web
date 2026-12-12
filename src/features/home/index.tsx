@@ -8,7 +8,7 @@
  *   아주대 계정이면 누구나 만든다(2026-12-08). 공개 과목은 담아야 홈에 뜬다 — 홈 = 내 과목 + 담은 과목
  *   맨 위(2026-12-11): 이어서 공부하기 카드 + 최근 7일 푼 문제(HomeToday), 과목 카드마다 진행 막대 · 다가오는 시험 D-day.
  *     숫자는 홈 요약(useHomeStats — 내 풀이 줄만, 과목 전체는 받지 않는다)에서 src/core로 센다
- * 홈에는 ⌂ · ⚙ · 계정 칸이 없다 — 설정 · 로그아웃 · 개발자 화면은 과목 안 ⚙에서.
+ * 🏠 · ⚙(설정 · 계정 · 로그아웃 · 관리자 화면)는 앱 셸이 그리는 왼쪽 줄에 있다 — 어느 화면이든 같은 1열 (2026-12-12, AppFrame).
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -92,7 +92,7 @@ function ProgressBar({ tally }: { tally: QuizTally | undefined }) {
   );
 }
 
-export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, onAskLogin, notice }: HomeScreenProps) {
+export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, onAskLogin, notice, tourAgain = 0 }: HomeScreenProps) {
   // 카드 · 달력에 필요한 것만 한 번에. 과목 전체는 ✎ 관리 판을 열 때(아래) · 과목을 열 때만 받는다
   const { data: snapshots = [], isPending: pending } = useSubjectCalendars();
   // 남의 과목의 만든 사람 닉네임 (과목 행에 실려 온다 — 목록을 따로 받지 않는다)
@@ -102,6 +102,9 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, onAskLogin
   const [adding, setAdding] = useState(false);
   // 로그인 전 둘러보기에는 사용법 안내를 띄우지 않는다 — 처음 온 사람의 첫 화면을 가리지 않게. 로그인한 뒤 처음 한 번 뜬다
   const [touring, setTouring] = useState(() => !onAskLogin && !tourSeen(HOME_TOUR_KEY));
+  // 왼쪽 줄 ⚙ ❔ 사용법 다시 보기: 누른 횟수가 늘면 안내를 다시 띄운다 (그리는 중에 맞춘다 — effect로 하면 한 번 더 그린다)
+  const [toursAsked, setToursAsked] = useState(tourAgain);
+  if (tourAgain !== toursAsked) { setToursAsked(tourAgain); setTouring(true); }
   const [manageId, setManageId] = useState<string | null>(null);
   const port = useData();
   const now = useNow(30_000);

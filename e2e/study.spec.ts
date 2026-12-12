@@ -66,6 +66,8 @@ async function openSubject(page: Page) {
 
 /** PC는 왼쪽 버튼 줄, 폰은 아래 막대 — 이름은 같다 */
 const rail = (page: Page) => page.getByRole('navigation', { name: '학습 도구' });
+/** 과목 밖 화면(홈 · 🪄 · 요금제 · 관리자)의 왼쪽 줄 · 폰 아래 막대 */
+const shellRail = (page: Page) => page.getByRole('navigation', { name: '화면 이동' });
 /** 문제집 켜고 끄는 단추 (2026-12-02부터 개념 · 문제집 따로 — 문제집을 켜면 개념과 양옆, 폰은 위아래) */
 const viewToggle = (page: Page) => page.locator('button[data-tour="notes"]');
 /** 개념 켜고 끄는 단추 — 문제집이 켜져 있을 때만 끌 수 있다 */
@@ -92,12 +94,55 @@ test('홈에서 과목을 열면 개념 본문이 보이고, ☰ 목차에 장�
   await expect(page.getByRole('button', { name: '1장 리눅스 기초' }).first()).toBeVisible();
 });
 
+test('어느 화면이든 1열: 홈 · 요금제 · 🪄도 과목 화면과 같은 자리에 🏠 · ⚙ (폰은 아래 막대)', async ({ page, isMobile }) => {
+  await ignoreTours(page);
+  await page.goto('/');
+  const homeBtn = shellRail(page).getByRole('button', { name: '홈으로' });
+  const gear = shellRail(page).getByRole('button', { name: '설정', exact: true });
+  await expect(homeBtn).toBeVisible();
+  const homeBox = (await homeBtn.boundingBox())!;
+  const gearBox = (await gear.boundingBox())!;
+  const view = page.viewportSize()!;
+  if (isMobile) {
+    // 폰: 화면 맨 아래 막대에 두 칸
+    expect(homeBox.y + homeBox.height).toBeGreaterThan(view.height - 70);
+    expect(Math.abs(homeBox.y - gearBox.y)).toBeLessThan(2);
+  } else {
+    // PC: 왼쪽 줄 맨 위 🏠 · 맨 아래 ⚙
+    expect(homeBox.x).toBeLessThan(20);
+    expect(gearBox.y).toBeGreaterThan(view.height - 80);
+  }
+  // ⚙ = 과목 화면과 같은 설정 판(테마 · 펫쌤 · 글씨 크기 · 요금제). 다시 누르면(×) 닫힌다
+  await gear.click();
+  const settings = page.getByRole('region', { name: '설정', exact: true });
+  await expect(settings).toBeVisible();
+  await expect(settings.getByRole('radiogroup', { name: '글씨 크기' })).toBeVisible();
+  if (!isMobile) expect((await settings.boundingBox())!.x).toBeGreaterThanOrEqual(homeBox.x + homeBox.width);
+  await gear.click();
+  await expect(settings).toHaveCount(0);
+  // 요금제에도 같은 줄 — 🏠로 홈에 돌아온다
+  await page.goto('/#/plans');
+  await expect(page.getByRole('heading', { name: '요금제', exact: true })).toBeVisible();
+  await shellRail(page).getByRole('button', { name: '홈으로' }).click();
+  await expect(page.getByRole('button', { name: /학습 시작/ }).first()).toBeVisible();
+  // 과목 화면은 자기 줄(학습 도구) — 🏠 자리는 같다
+  await page.getByRole('button', { name: /학습 시작/ }).first().click();
+  const studyHome = isMobile ? null : rail(page).getByRole('button', { name: '홈으로' });
+  if (studyHome) {
+    const box = (await studyHome.boundingBox())!;
+    expect(Math.abs(box.x - homeBox.x)).toBeLessThan(1);
+    expect(Math.abs(box.y - homeBox.y)).toBeLessThan(1);
+  }
+  await expect(shellRail(page)).toHaveCount(0);
+});
+
 test('홈은 학기 글자와 과목만: ‹ ›로 한 학기씩 넘기고, 고른 학기를 기억한다', async ({ page }) => {
   await ignoreTours(page);
   await page.goto('/');
-  // 홈에는 ⌂ · ⚙가 없다 (과목 안에만)
+  // 홈도 왼쪽 줄(폰은 아래 막대)에 🏠 · ⚙ — 어느 화면이든 1열 (사용자 2026-12-12). 🏠는 지금 화면 표시
   await expect(page.getByRole('button', { name: /학습 시작/ }).first()).toBeVisible();
-  await expect(page.getByRole('button', { name: '설정' })).toHaveCount(0);
+  await expect(shellRail(page).getByRole('button', { name: '홈으로' })).toHaveAttribute('aria-current', 'page');
+  await expect(shellRail(page).getByRole('button', { name: '설정', exact: true })).toBeVisible();
   const term = page.getByRole('navigation', { name: '학기' });
   const now = (await term.textContent()) ?? '';
   // 지난 학년도 과목을 하나 만든다 (＋ 과목 추가 → 새 과목 만들기 → 만들면 🪄 마술봉으로 간다)
