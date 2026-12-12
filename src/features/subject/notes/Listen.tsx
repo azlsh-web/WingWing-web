@@ -7,18 +7,25 @@
  * 듣는 동안 조작 [1×] [⏮] [⏸/▶] [⏭] [⏹]: PC는 🎧 자리에 떠 있는 묶음, 폰은 아래 막대가 통째로 이 조작으로 바뀌고 ⏹면 원래 막대로.
  * 문제 고르기를 열거나 풀기를 시작하면 바깥(stopN)에서 멈춘다. 듣기는 "끝"이 없다 — 진행 점 없음.
  * 속도는 누를 때마다 1× → 1.25× → 1.5× → 2× (이 브라우저에 기억). 일시정지는 브라우저 pause가 불안정해서, 멈췄다가 그 문장 처음부터 다시 읽는다.
+ * 목소리 (2026-12-12): 서버가 Gemini TTS로 만든 쌤 목소리를 먼저 쓴다 — 기기와 상관없이 누구나 같은 소리(ttsAudio.ts · 서버 /api/tts).
+ *   문장마다 그 설명을 쓴 쌤의 목소리, ⚙️에서 목소리를 고르면 그 목소리. 서버가 실패하면 그 문장은 브라우저 목소리(speechSynthesis)로 읽고,
+ *   두 번 이어 실패하면 이번 듣기는 끝까지 브라우저 목소리로 (매 문장 기다리지 않게).
  */
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowDown, ArrowUp, Headphones, Pause, Play, SkipBack, SkipForward, Square } from 'lucide-react';
-import type { Id } from '../../../types/schema';
+import { DEFAULT_VOICE, isPetVoice, type Id, type PetVoice } from '../../../types/schema';
+import type { DataPort } from '../../../data/port';
 import { stripCites } from '../../../ui';
 import type { Unit } from './content';
 import { rangeFor, textNodes } from './pen';
 import { allowScroll } from './scrollKeeper';
 import { duckBgm } from '../sound/audio';
+import { useSubjectView } from './view';
+import { loadSpeaker } from './ttsVoices';
+import { speechUrl, unlock } from './ttsAudio';
 
-type Line = { unitId: Id; text: string; target: { kind: 'range'; blockId: Id; start: number; end: number } | { kind: 'li'; blockId: Id } };
+type Line = { unitId: Id; text: string; voice: PetVoice; target: { kind: 'range'; blockId: Id; start: number; end: number } | { kind: 'li'; blockId: Id } };
 
 /** 바깥(index.tsx)과 주고받기 */
 export type ListenCtl = {
@@ -31,6 +38,10 @@ const RATES = [1, 1.25, 1.5, 2];
 const RATE_KEY = 'wingwing:tts-rate';
 const loadRate = () => { try { const r = Number(localStorage.getItem(RATE_KEY)); return RATES.includes(r) ? r : 1; } catch { return 1; } };
 const canSpeak = () => typeof window !== 'undefined' && 'speechSynthesis' in window;
+/** 서버 목소리(<audio>)나 브라우저 목소리 중 하나라도 있으면 🎧를 보인다 */
+const canListen = () => canSpeak() || typeof Audio !== 'undefined';
+/** 서버 목소리가 이만큼 이어 실패하면 이번 듣기는 브라우저 목소리로만 */
+const SERVER_FAILS = 2;
 
 /** 마크다운·수식 기호를 뺀 읽을 글 */
 export function speakable(markdown: string) {
@@ -97,8 +108,24 @@ export function bestItem(sentence: string, items: string[]): number {
 }
 
 /** host = 🎧를 그릴 자리(떠 있는 모서리), bar = 듣는 동안 조작을 그릴 자리(폰 아래 막대 · 없으면 host) */
-export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], host: HTMLElement | null, scopeKey: string | undefined, ctl?: ListenCtl) {
+/** port = 서버 목소리를 받는 통로 (Reading이 useData()로 넘긴다 — 이 파일은 순수 함수 테스트가 불러서 DataProvider를 import하지 않는다) */
+export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], host: HTMLElement | null, scopeKey: string | undefined, ctl: ListenCtl | undefined, port: DataPort) {
+  const picked = useSubjectView().voice ?? DEFAULT_VOICE;
   const [state, setState] = useState<'off' | 'playing' | 'paused'>('off');
+  const audio = useRef<HTMLAudioElement | null>(null);
+  const fails = useRef(0);
+  /** 듣기를 켤 때(누른 순간) — 이 요소로 소리를 틀 수 있게 받아 두고, 서버 실패 횟수를 새로 센다 */
+  function prime() {
+    fails.current = 0;
+    if (typeof Audio === 'undefined') return;
+    audio.current ??= new Audio();
+    unlock(audio.current);
+  }
+  function hush() {
+    const a = audio.current;
+    if (a) { a.onended = null; a.onerror = null; a.pause(); }
+    if (canSpeak()) window.speechSynthesis.cancel();
+  }
   // 펫쌤이 읽어 주는 동안 BGM을 줄여 목소리가 묻히지 않게
   useEffect(() => { duckBgm(state === 'playing'); return () => duckBgm(false); }, [state]);
   const [at, setAt] = useState(0);
@@ -204,45 +231,70 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
     const el = root.current;
     const out: Line[] = [];
     // 화면에 보이는 글 블록을 문장마다 읽고, 읽는 문장을 칠한다
-    const readShown = (unitId: Id, blockId: Id) => {
+    const readShown = (unitId: Id, blockId: Id, voice: PetVoice = picked) => {
       const block = el?.querySelector<HTMLElement>(`[data-mark-block="${blockId}"]`);
       if (!block) return;
       const text = textNodes(block).map((t) => t.data).join('');
-      for (const s of sentences(text)) out.push({ unitId, text: text.slice(s.start, s.end), target: { kind: 'range', blockId, start: s.start, end: s.end } });
+      for (const s of sentences(text)) out.push({ unitId, text: text.slice(s.start, s.end), voice, target: { kind: 'range', blockId, start: s.start, end: s.end } });
     };
     for (const u of units) {
       if (u.bridge) readShown(u.node.id, u.bridge.blockId);
       // v2: 펫쌤 설명(항목 아래 → 단원 끝) 순서대로
-      for (const it of u.blocks.items) for (const sp of it.supplements) readShown(u.node.id, sp.block.id);
-      for (const sp of u.blocks.looseSupplements) readShown(u.node.id, sp.block.id);
+      // 설명은 그 설명을 쓴 쌤의 목소리로 (목소리 없는 설명은 고른 쌤)
+      const voiceOf = (v: unknown) => (isPetVoice(v) ? v : picked);
+      for (const it of u.blocks.items) for (const sp of it.supplements) readShown(u.node.id, sp.block.id, voiceOf(sp.block.note?.voice));
+      for (const sp of u.blocks.looseSupplements) readShown(u.node.id, sp.block.id, voiceOf(sp.block.note?.voice));
       if (u.speech?.markdown.trim() && u.concept) {
         const text = speakable(u.speech.markdown);
-        for (const s of sentences(text)) out.push({ unitId: u.node.id, text: text.slice(s.start, s.end), target: { kind: 'li', blockId: u.concept.blockId } });
+        for (const s of sentences(text)) out.push({ unitId: u.node.id, text: text.slice(s.start, s.end), voice: picked, target: { kind: 'li', blockId: u.concept.blockId } });
       }
     }
     return out;
   }
 
   function speakAt(i: number) {
-    const synth = window.speechSynthesis;
     const my = ++token.current;
-    synth.cancel();
+    hush();
     const line = lines.current[i];
     if (!line) { stop(); return; }
     setAt(i);
     setState('playing');
     mark(line);
-    const utter = new SpeechSynthesisUtterance(speakable(line.text));
-    utter.lang = 'ko-KR';
-    utter.rate = rateRef.current;
-    utter.onend = () => { if (token.current === my) speakAt(i + 1); };
-    synth.speak(utter);
+    const text = speakable(line.text);
+    const next = () => { if (token.current === my) speakAt(i + 1); };
+    // 브라우저 목소리 — 서버 목소리를 못 받았을 때. 그것도 없으면 그만 듣는다
+    const byBrowser = () => {
+      if (token.current !== my) return;
+      if (!canSpeak()) { stop(); return; }
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'ko-KR';
+      utter.rate = rateRef.current;
+      utter.onend = next;
+      window.speechSynthesis.speak(utter);
+    };
+    const a = audio.current;
+    if (!a || fails.current >= SERVER_FAILS) { byBrowser(); return; }
+    const speaker = loadSpeaker();
+    const failed = () => { fails.current++; byBrowser(); };
+    speechUrl(port, text, line.voice, speaker).then((url) => {
+      if (token.current !== my) return;
+      fails.current = 0;
+      a.src = url;
+      a.playbackRate = rateRef.current;
+      a.onended = next;
+      a.onerror = () => { if (token.current === my) { a.onerror = null; failed(); } };
+      a.play().catch(() => { if (token.current === my) { a.onerror = null; failed(); } });
+    }, () => { if (token.current === my) failed(); });
+    // 다음 문장을 미리 받아 둔다 — 문장 사이가 끊기지 않게 (받은 것은 ttsAudio가 기억)
+    const after = lines.current[i + 1];
+    if (after && fails.current < SERVER_FAILS) speechUrl(port, speakable(after.text), after.voice, speaker).catch(() => undefined);
   }
 
   function start() {
     follow.current = true;
     lines.current = build();
     if (!lines.current.length) return;
+    prime();
     // 지금 화면에 보이는 단원부터 읽는다
     const el = root.current;
     const top = el ? [...el.querySelectorAll('[data-unit]')].find((n) => n.getBoundingClientRect().bottom > 120) : null;
@@ -254,7 +306,7 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
     follow.current = true;
     lines.current = build();
     const i = lines.current.findIndex((l) => l.target.blockId === blockId);
-    if (i >= 0) speakAt(i);
+    if (i >= 0) { prime(); speakAt(i); }
   }
   // 바깥에서 멈추기: 숫자가 바뀔 때만 (처음 값은 무시)
   const stopN = ctl?.stopN ?? 0;
@@ -273,8 +325,8 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
     try { localStorage.setItem(RATE_KEY, String(r)); } catch { /* 기억 못 해도 지금은 쓴다 */ }
     if (state === 'playing') speakAt(at); // 지금 문장부터 새 속도로
   }
-  function pause() { token.current++; window.speechSynthesis.cancel(); setState('paused'); }
-  function stop() { token.current++; if (canSpeak()) window.speechSynthesis.cancel(); clearMarks(); stopGlide(); targetRect.current = null; setAway(0); setState('off'); }
+  function pause() { token.current++; hush(); setState('paused'); }
+  function stop() { token.current++; hush(); clearMarks(); stopGlide(); targetRect.current = null; setAway(0); setState('off'); }
 
   // 손으로 스크롤(휠·터치·키·스크롤바 끌기)하면 따라가기를 멈춘다. 스크롤할 때마다 화살표 방향·다시 따라갈지를 본다
   const on = state !== 'off';
@@ -322,7 +374,7 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
   const unitKey = units.map((u) => u.node.id).join(',');
   useEffect(() => () => {
     token.current++;
-    if (canSpeak()) window.speechSynthesis.cancel();
+    hush();
     if (typeof CSS !== 'undefined' && 'highlights' in CSS) CSS.highlights.delete(HL);
     document.querySelectorAll('.tts-li').forEach((n) => n.classList.remove('tts-li'));
     if (anim.current) cancelAnimationFrame(anim.current);
@@ -332,7 +384,7 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
     setState('off');
   }, [unitKey, scopeKey]);
 
-  if (!canSpeak()) return { node: null, jump: null, playing: false, startFrom: null };
+  if (!canListen()) return { node: null, jump: null, playing: false, startFrom: null };
   const total = lines.current.length;
   const playing = state !== 'off';
   // 글 맨 끝에 붙은 sticky 줄이라 2열 가운데 아래(폰은 아래 막대 바로 위)에 떠 있다
@@ -354,7 +406,7 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
           <button type="button" onClick={() => speakAt(Math.max(0, at - 1))} disabled={at === 0} aria-label="이전 문장" title="이전 문장"><SkipBack size={16} aria-hidden /></button>
           {state === 'playing'
             ? <button type="button" onClick={pause} aria-label="일시정지" title="일시정지"><Pause size={16} aria-hidden /></button>
-            : <button type="button" onClick={() => speakAt(at)} aria-label="다시 듣기" title="이어서 듣기"><Play size={16} aria-hidden /></button>}
+            : <button type="button" onClick={() => { prime(); speakAt(at); }} aria-label="다시 듣기" title="이어서 듣기"><Play size={16} aria-hidden /></button>}
           <button type="button" onClick={() => speakAt(at + 1)} disabled={at >= total - 1} aria-label="다음 문장" title="다음 문장"><SkipForward size={16} aria-hidden /></button>
           <button type="button" className="listen-stop" onClick={stop} aria-label="듣기 중지" title="그만 듣기"><Square size={16} aria-hidden /></button>
         </span>,

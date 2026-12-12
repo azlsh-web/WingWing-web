@@ -98,7 +98,14 @@ describe("2. 무차별 대입·요청 제한", () => {
   });
   test("업로드 URL·열람 신청 경로에 limits.*가 붙어 있다", () => {
     const routes = files(join(ROOT, "server", "src", "routes"), /\.ts$/).map((p) => readFileSync(p, "utf8")).join("\n");
-    for (const line of routes.split("\n").filter((l) => /upload-url|fill-url|router\.post\("\/", /.test(l))) expect(line).toMatch(/limits\.(upload|request)/);
+    // 🎧 POST /api/tts도 router.post("/")라 걸리지만, 신청이 아니라 문장마다 오는 요청이라 아래에서 limits.tts를 따로 본다
+    for (const line of routes.split("\n").filter((l) => /upload-url|fill-url|router\.post\("\/", /.test(l) && !l.includes("controller.speak"))) expect(line).toMatch(/limits\.(upload|request)/);
+  });
+  test("🎧 쌤 목소리 경로에 limits.tts가 붙어 있다 (새 글마다 TTS 요금)", () => {
+    const tts = readFileSync(join(ROOT, "server", "src", "routes", "tts.routes.ts"), "utf8");
+    const lines = tts.split("\n").filter((l) => l.includes("router."));
+    expect(lines.length).toBeGreaterThan(0);
+    for (const line of lines) expect(line).toMatch(/isAuthenticated.*requireApproved.*limits\.tts/);
   });
   test("▶ 이어서 저장 경로에 limits.save가 붙어 있다 (문제를 넘길 때마다 오는 저장)", () => {
     const routes = files(join(ROOT, "server", "src", "routes"), /\.ts$/).map((p) => readFileSync(p, "utf8")).join("\n");
