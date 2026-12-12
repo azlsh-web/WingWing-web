@@ -4,7 +4,7 @@ import { ChevronRight, ListChecks, Pencil, Trash2 } from 'lucide-react';
 import { scopeChecks } from '../../../core';
 import { useData, useRefreshSubject } from '../../../data/DataProvider';
 import type { Id, MasteryStat, TreeNode } from '../../../types/schema';
-import { Button, Modal, NodeLabel, TreeCheck, useToast } from '../../../ui';
+import { Button, Modal, NodeLabel, TreeCheck, TreeCheckBulk, useToast } from '../../../ui';
 import { useSubjectView } from './view';
 
 /** 목차 고치기에서 노드 하나: 이름 칸 + 지우기 */
@@ -217,7 +217,7 @@ export function Toc({ tree, selectedId, openIds, viewingId, onSelect, workbookSc
           : <button className="toc-edit-btn" onClick={() => setEditing(true)} aria-label="목차 고치기" title={canEdit ? '목차 고치기: 이름 바꾸기·순서 옮기기·지우기' : '목차 이름 고치기'}><Pencil size={14} aria-hidden /></button>)}
         {trail}
       </div>
-      {!cover && !editing && !locked && onWorkbookScope && tree.length > 0 && (
+      {!cover && !editing && !locked && onWorkbookScope && tree.length > 0 && <div className="toc-range">
         <Button className="toc-range-toggle" size="small" variant="primary" onClick={() => {
           if (draftScope === null) {
             setDraftScope(workbookScope ?? tree.map(({ id }) => id));
@@ -228,12 +228,14 @@ export function Toc({ tree, selectedId, openIds, viewingId, onSelect, workbookSc
         }}>
           <ListChecks size={16} aria-hidden /> {picking ? '범위 수정 완료' : '범위 수정'}
         </Button>
-      )}
+        {/* 모두 선택 · 모두 해제는 범위 수정 버튼 오른쪽 — 목차를 내려도 늘 보인다 (사용자 2026-12-13) */}
+        {draftScope !== null && <TreeCheckBulk tree={tree} value={draftScope} onChange={setDraftScope} />}
+      </div>}
       {cover ?? <div className="toc-body">
         {locked && <p className="toc-hint muted">클로즈북 풀이 중에는 목차 이동이 잠겨요.</p>}
         {editing && <p className="toc-hint muted">{canEdit ? '이름은 내 화면에만 바뀌고, 비우면 원래 이름으로. ⠿ 순서와 🗑 지우기는 모두에게 바뀌어요.' : '이름을 고치면 내 화면에만 바뀌어요. 비우면 원래 이름으로.'}</p>}
         {draftScope !== null && !locked && onWorkbookScope
-          ? <TreeCheck tree={tree} value={draftScope} label="공부 범위" onChange={setDraftScope} />
+          ? <TreeCheck tree={tree} value={draftScope} label="공부 범위" onChange={setDraftScope} bulk={false} />
           : visibleTree.length
             ? <ul role="tree" className="toc-tree">{sortedKids(null, visibleTree).map((n, _i, all) => render(n, 0, null, all))}</ul>
             : <p className="toc-empty muted">{tree.length ? '선택한 범위가 없어요.' : '아직 목차가 없어요.'}</p>}

@@ -9,7 +9,19 @@ import type { Id, TreeNode } from '../types/schema';
 import { NodeLabel } from './NodeLabel';
 import './TreeCheck.css';
 
-export function TreeCheck({ tree, value, onChange, units = true, extra, label }: {
+/** 모두 선택 · 모두 해제 두 버튼 — 목차처럼 다른 줄에 두고 싶으면 TreeCheck에 bulk={false}를 주고 이것을 따로 둔다 */
+export function TreeCheckBulk({ tree, value, onChange }: { tree: TreeNode[]; value: Id[]; onChange: (ids: Id[]) => void }) {
+  const { checked } = scopeChecks(tree, value);
+  const allOn = tree.length > 0 && tree.every((n) => checked.has(n.id));
+  return (
+    <div className="tc-bulk">
+      <button type="button" className="link" disabled={allOn} onClick={() => onChange(tree.map((n) => n.id))}>모두 선택</button>
+      <button type="button" className="link" disabled={value.length === 0} onClick={() => onChange([])}>모두 해제</button>
+    </div>
+  );
+}
+
+export function TreeCheck({ tree, value, onChange, units = true, extra, label, bulk = true }: {
   tree: TreeNode[];
   value: Id[];
   onChange: (ids: Id[]) => void;
@@ -18,6 +30,8 @@ export function TreeCheck({ tree, value, onChange, units = true, extra, label }:
   /** 줄 끝에 붙일 것 (예: 문제 수) */
   extra?: (n: TreeNode) => ReactNode;
   label?: string;
+  /** false면 모두 선택 · 모두 해제를 그리지 않는다 (TreeCheckBulk를 따로 둘 때) */
+  bulk?: boolean;
 }) {
   const { checked, partial } = scopeChecks(tree, value);
   const shown = (nodes: TreeNode[]) => units ? nodes : nodes.filter((n) => n.kind !== 'unit');
@@ -36,14 +50,9 @@ export function TreeCheck({ tree, value, onChange, units = true, extra, label }:
       </li>
     );
   });
-  const allIds = tree.map((n) => n.id);
-  const allOn = tree.length > 0 && tree.every((n) => checked.has(n.id));
   return (
     <div className="tc-wrap">
-      <div className="tc-bulk">
-        <button type="button" className="link" disabled={allOn} onClick={() => onChange(allIds)}>모두 선택</button>
-        <button type="button" className="link" disabled={value.length === 0} onClick={() => onChange([])}>모두 해제</button>
-      </div>
+      {bulk && <TreeCheckBulk tree={tree} value={value} onChange={onChange} />}
       <ul className="tc" aria-label={label}>{render(tree)}</ul>
     </div>
   );
