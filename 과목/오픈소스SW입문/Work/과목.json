@@ -34,6 +34,11 @@
       "file": "BaseData/강의노트/03_git_beginner_all_2026H2.pdf",
       "name": "03_git_beginner_all_2026H2.pdf",
       "kind": "slides"
+    },
+    "4장노트": {
+      "file": "BaseData/강의노트/04_oss_ipr_business_2026H2.pdf",
+      "name": "04_oss_ipr_business_2026H2.pdf",
+      "kind": "slides"
     }
   },
   "chapters": {
@@ -108,6 +113,26 @@
         "2026-11-13": "BaseData/수업전사본/1113금.txt",
         "2026-11-11": "BaseData/수업전사본/1111수.txt",
         "2026-10-28": "BaseData/수업전사본/1028수.txt"
+      },
+      "auto": false
+    },
+    "4장": {
+      "materials": {
+        "4장노트": {
+          "from": 1,
+          "through": 47
+        }
+      },
+      "figures": {
+        "dir": "BaseData/강의노트/4장 슬라이드",
+        "prefix": "foss-4-"
+      },
+      "lectures": {
+        "2026-11-27": "BaseData/수업전사본/1127금.txt",
+        "2026-12-02": "BaseData/수업전사본/1202수.txt",
+        "2026-12-04": "BaseData/수업전사본/1204금.txt",
+        "2026-12-09": "BaseData/수업전사본/1209수.txt",
+        "2026-12-11": "BaseData/수업전사본/1211금.txt"
       }
     }
   }
