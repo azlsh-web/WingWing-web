@@ -22,7 +22,6 @@
   .subject-grid > .col-1.toc-open { overflow: hidden; }
   .col-1.toc-open > .toc { height: 100%; min-height: 0; }
   .col-1.toc-open :is(.toc-body, .toc-cover) { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
-  .toc-body .tc-bulk { background: var(--phone-bar-bg); }
   /* ⚙→× 자리: PC처럼 바탕 없이 아이콘만 바뀐다 */
   .toc-top > .rail-btn.on, .toc-top > .rail-btn.on:hover { background: none; }
   .toc-cover { padding: var(--space-3) var(--space-1) var(--space-4); border-top: 1px solid var(--color-border); }

@@ -11,7 +11,7 @@ export { MathContext } from './mathContext';
 export { EditorHelp } from './EditorHelp';
 export { TEXT_COLORS, type TextColor } from './textColor';
 export { Figure, FIG_REF } from './Figure';
-export { TreeCheck } from './TreeCheck';
+export { TreeCheck, TreeCheckBulk } from './TreeCheck';
 export { NodeLabel } from './NodeLabel';
 export { OnOff } from './OnOff';
 export { ThemePicker } from './ThemePicker';
