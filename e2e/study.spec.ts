@@ -336,9 +336,19 @@ test.describe('🎧 듣기', () => {
     });
   });
 
+  // 쌤 목소리 모델을 받아 두지 않았으면 첫 🎧는 ⚙️를 열어 받기로 안내하고, ⚙️를 닫고 다시 누르면 기기 목소리로 읽는다
+  async function listen(page: Page) {
+    await page.getByRole('button', { name: '듣기', exact: true }).click();
+    await expect(page.getByRole('button', { name: '받기' })).toBeFocused();
+    await expect(page.getByRole('button', { name: '듣기 중지' })).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('button', { name: '받기' })).toHaveCount(0);
+    await page.getByRole('button', { name: '듣기', exact: true }).click();
+  }
+
   test('개념 오른쪽 아래 🎧를 누르면 보던 단원부터 읽고(읽는 줄 칠함), ⏹면 다시 🎧', async ({ page, isMobile }) => {
     await openSubject(page);
-    await page.getByRole('button', { name: '듣기', exact: true }).click();
+    await listen(page);
     await expect(page.getByRole('button', { name: '듣기 중지' })).toBeVisible();
     expect(await page.evaluate(() => CSS.highlights.has('tts-now') || !!document.querySelector('.tts-li'))).toBe(true);
     // 폰은 듣는 동안 아래 막대가 통째로 조작이 된다
@@ -350,7 +360,7 @@ test.describe('🎧 듣기', () => {
 
   test('듣는 중에 문제집을 함께 켜도 이어 읽고, 개념을 끄면 멈춘다', async ({ page }) => {
     await openSubject(page);
-    await page.getByRole('button', { name: '듣기', exact: true }).click();
+    await listen(page);
     await expect(page.getByRole('button', { name: '듣기 중지' })).toBeVisible();
     await openWorkbook(page);
     await expect(page.getByRole('button', { name: '듣기 중지' })).toBeVisible();

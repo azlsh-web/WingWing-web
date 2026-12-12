@@ -7,22 +7,23 @@
  * 듣는 동안 조작 [1×] [⏮] [⏸/▶] [⏭] [⏹]: PC는 🎧 자리에 떠 있는 묶음, 폰은 아래 막대가 통째로 이 조작으로 바뀌고 ⏹면 원래 막대로.
  * 문제 고르기를 열거나 풀기를 시작하면 바깥(stopN)에서 멈춘다. 듣기는 "끝"이 없다 — 진행 점 없음.
  * 속도는 누를 때마다 1× → 1.25× → 1.5× → 2× (이 브라우저에 기억). 일시정지는 브라우저 pause가 불안정해서, 멈췄다가 그 문장 처음부터 다시 읽는다.
- * 목소리 (2026-12-12): 서버가 Gemini TTS로 만든 쌤 목소리를 먼저 쓴다 — 기기와 상관없이 누구나 같은 소리(ttsAudio.ts · 서버 /api/tts).
- *   문장마다 그 설명을 쓴 쌤의 목소리, ⚙️에서 목소리를 고르면 그 목소리. 서버가 실패하면 그 문장은 브라우저 목소리(speechSynthesis)로 읽고,
- *   두 번 이어 실패하면 이번 듣기는 끝까지 브라우저 목소리로 (매 문장 기다리지 않게).
+ * 목소리 (2026-12-12): 이 브라우저 안의 Supertonic 모델로 만든 쌤 목소리를 쓴다 — API 토큰 없이, 기기와 상관없이 같은 소리(tts/ · ttsAudio.ts).
+ *   모델은 ⚙️ 🎧 목소리에서 받아 둔 경우에만 쓴다(🎧는 받지 않는다). 받아 두지 않았으면 기기 목소리(speechSynthesis).
+ *   문장마다 그 설명을 쓴 쌤의 목소리, ⚙️에서 목소리를 고르면 그 목소리. 받아 둔 모델을 꺼내는 몇 초는 기다렸다가 처음부터 쌤 목소리로 읽는다.
+ *   모델이 어떤 문장을 못 만들면 그 문장만 기기 목소리로 읽고, 다음 문장은 다시 쌤 목소리로 (사용자 2026-12-12: 고른 목소리가 듣다가 예전 목소리로 바뀌어 버렸다).
  */
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowDown, ArrowUp, Headphones, Pause, Play, SkipBack, SkipForward, Square } from 'lucide-react';
 import { DEFAULT_VOICE, isPetVoice, type Id, type PetVoice } from '../../../types/schema';
-import type { DataPort } from '../../../data/port';
 import { stripCites } from '../../../ui';
 import type { Unit } from './content';
 import { rangeFor, textNodes } from './pen';
 import { allowScroll } from './scrollKeeper';
 import { duckBgm } from '../sound/audio';
 import { useSubjectView } from './view';
-import { loadSpeaker } from './ttsVoices';
+import { speakerFor } from './ttsVoices';
+import { guideToModel, hasSavedModel, modelSettled, modelState, modelView, openSavedModel } from './tts/modelVoice';
 import { speechUrl, unlock } from './ttsAudio';
 
 type Line = { unitId: Id; text: string; voice: PetVoice; target: { kind: 'range'; blockId: Id; start: number; end: number } | { kind: 'li'; blockId: Id } };
@@ -38,10 +39,8 @@ const RATES = [1, 1.25, 1.5, 2];
 const RATE_KEY = 'wingwing:tts-rate';
 const loadRate = () => { try { const r = Number(localStorage.getItem(RATE_KEY)); return RATES.includes(r) ? r : 1; } catch { return 1; } };
 const canSpeak = () => typeof window !== 'undefined' && 'speechSynthesis' in window;
-/** 서버 목소리(<audio>)나 브라우저 목소리 중 하나라도 있으면 🎧를 보인다 */
+/** 쌤 목소리(<audio>)나 브라우저 목소리 중 하나라도 있으면 🎧를 보인다 */
 const canListen = () => canSpeak() || typeof Audio !== 'undefined';
-/** 서버 목소리가 이만큼 이어 실패하면 이번 듣기는 브라우저 목소리로만 */
-const SERVER_FAILS = 2;
 
 /** 마크다운·수식 기호를 뺀 읽을 글 */
 export function speakable(markdown: string) {
@@ -108,15 +107,13 @@ export function bestItem(sentence: string, items: string[]): number {
 }
 
 /** host = 🎧를 그릴 자리(떠 있는 모서리), bar = 듣는 동안 조작을 그릴 자리(폰 아래 막대 · 없으면 host) */
-/** port = 서버 목소리를 받는 통로 (Reading이 useData()로 넘긴다 — 이 파일은 순수 함수 테스트가 불러서 DataProvider를 import하지 않는다) */
-export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], host: HTMLElement | null, scopeKey: string | undefined, ctl: ListenCtl | undefined, port: DataPort) {
+export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], host: HTMLElement | null, scopeKey: string | undefined, ctl?: ListenCtl) {
   const picked = useSubjectView().voice ?? DEFAULT_VOICE;
   const [state, setState] = useState<'off' | 'playing' | 'paused'>('off');
   const audio = useRef<HTMLAudioElement | null>(null);
-  const fails = useRef(0);
-  /** 듣기를 켤 때(누른 순간) — 이 요소로 소리를 틀 수 있게 받아 두고, 서버 실패 횟수를 새로 센다 */
+  /** 듣기를 켤 때(누른 순간) — 이 요소로 소리를 틀 수 있게 받아 둔다 */
   function prime() {
-    fails.current = 0;
+    openSavedModel(); // ⚙️에서 받아 둔 모델이 있으면 꺼낸다 — 🎧는 받지 않는다 (꺼내는 동안 · 없으면 기기 목소리)
     if (typeof Audio === 'undefined') return;
     audio.current ??= new Audio();
     unlock(audio.current);
@@ -128,6 +125,8 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
   }
   // 펫쌤이 읽어 주는 동안 BGM을 줄여 목소리가 묻히지 않게
   useEffect(() => { duckBgm(state === 'playing'); return () => duckBgm(false); }, [state]);
+  // 받아 둔 모델이 있는지 미리 알아 둔다 — 🎧를 누른 순간 ⚙️ 안내를 할지 바로 정하려고
+  useEffect(() => { void hasSavedModel(); }, []);
   const [at, setAt] = useState(0);
   const lines = useRef<Line[]>([]);
   const token = useRef(0); // 멈추거나 건너뛸 때마다 올려서, 이전 문장의 onend가 다음으로 넘어가지 않게
@@ -262,7 +261,7 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
     mark(line);
     const text = speakable(line.text);
     const next = () => { if (token.current === my) speakAt(i + 1); };
-    // 브라우저 목소리 — 서버 목소리를 못 받았을 때. 그것도 없으면 그만 듣는다
+    // 브라우저 목소리 — 쌤 목소리가 아직 없거나 못 만들었을 때. 그것도 없으면 그만 듣는다
     const byBrowser = () => {
       if (token.current !== my) return;
       if (!canSpeak()) { stop(); return; }
@@ -273,24 +272,28 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
       window.speechSynthesis.speak(utter);
     };
     const a = audio.current;
-    if (!a || fails.current >= SERVER_FAILS) { byBrowser(); return; }
-    const speaker = loadSpeaker();
-    const failed = () => { fails.current++; byBrowser(); };
-    speechUrl(port, text, line.voice, speaker).then((url) => {
+    if (!a) { byBrowser(); return; }
+    // 받아 둔 모델을 꺼내는 중(몇 초)이면 기다렸다 쌤 목소리로 — 첫 문장만 기기 목소리로 나오면 고른 목소리와 달라 어색하다
+    if (modelState() === 'loading' && !modelView().downloading) {
+      void modelSettled().then(() => { if (token.current === my) speakAt(i); });
+      return;
+    }
+    speechUrl(text, speakerFor(line.voice)).then((url) => {
       if (token.current !== my) return;
-      fails.current = 0;
       a.src = url;
       a.playbackRate = rateRef.current;
       a.onended = next;
-      a.onerror = () => { if (token.current === my) { a.onerror = null; failed(); } };
-      a.play().catch(() => { if (token.current === my) { a.onerror = null; failed(); } });
-    }, () => { if (token.current === my) failed(); });
-    // 다음 문장을 미리 받아 둔다 — 문장 사이가 끊기지 않게 (받은 것은 ttsAudio가 기억)
+      // 못 틀면 이 문장만 기기 목소리 — 듣기 전체를 기기 목소리로 바꾸지 않는다(모델은 기기 안이라 다음 문장을 다시 해 봐도 기다림이 없다)
+      a.onerror = () => { if (token.current === my) { a.onerror = null; byBrowser(); } };
+      a.play().catch(() => { if (token.current === my) { a.onerror = null; byBrowser(); } });
+    }, byBrowser);
+    // 다음 문장을 미리 만들어 둔다 — 문장 사이가 끊기지 않게 (만든 것은 ttsAudio가 기억)
     const after = lines.current[i + 1];
-    if (after && fails.current < SERVER_FAILS) speechUrl(port, speakable(after.text), after.voice, speaker).catch(() => undefined);
+    if (after && modelState() === 'ready') speechUrl(speakable(after.text), speakerFor(after.voice)).catch(() => undefined);
   }
 
   function start() {
+    if (guideToModel()) return; // 받아 둔 모델이 없으면 처음 한 번은 ⚙️ 받기로 안내
     follow.current = true;
     lines.current = build();
     if (!lines.current.length) return;
@@ -306,7 +309,9 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
     follow.current = true;
     lines.current = build();
     const i = lines.current.findIndex((l) => l.target.blockId === blockId);
-    if (i >= 0) { prime(); speakAt(i); }
+    if (i < 0 || guideToModel()) return;
+    prime();
+    speakAt(i);
   }
   // 바깥에서 멈추기: 숫자가 바뀔 때만 (처음 값은 무시)
   const stopN = ctl?.stopN ?? 0;

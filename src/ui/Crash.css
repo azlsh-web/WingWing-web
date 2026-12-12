@@ -1,0 +1,13 @@
+.crash {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  padding: var(--space-6);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: var(--text-md);
+  text-align: center;
+}

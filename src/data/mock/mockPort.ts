@@ -854,10 +854,6 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
     async getBilling() {
       return billingOf(settle(await store.get<MockBillingState>(BILLING_KEY), now()));
     },
-    // 🎧 가짜 통로에는 서버 목소리가 없다 — 던지면 화면이 브라우저 목소리로 읽는다(실제 폴백 길을 그대로 탄다)
-    async speakNote() {
-      throw new Error('가짜 데이터에서는 쌤 목소리를 만들지 않아요.');
-    },
     async askQuiz(quizId, question, onText, signal) {
       const d = await db();
       const quiz = must(d.quizzes.find((q) => q.id === quizId && !q.retired), '문제');

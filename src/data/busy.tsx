@@ -28,7 +28,7 @@ function settle() {
 // 알림과 상관없는 것: 동기 함수, 화면마다 수십 번 부르는 그림 주소, 풀면서 뒤에서 저장하는 ▶ 이어서,
 // 화면을 먼저 바꾸고 뒤에서 저장하는 펜 표시(markOps — 못 하면 되돌리고 알린다. 칠할 때마다 알림이 떠 느려 보였다, 2026-12-01)
 // AI에게 물어보기(askQuiz)는 저장이 아니고, 답이 흘러나오는 칸이 스스로 기다림을 보여 준다
-const SKIP = new Set<keyof DataPort>(['reportPresence', 'getAssetUrl', 'currentUserId', 'saveQuizResume', 'addMark', 'deleteMarks', 'askQuiz', 'speakNote']);
+const SKIP = new Set<keyof DataPort>(['reportPresence', 'getAssetUrl', 'currentUserId', 'saveQuizResume', 'addMark', 'deleteMarks', 'askQuiz']);
 const isRead = (name: string) => /^(get|list)/.test(name);
 const tracked = new WeakSet<DataPort>();
 
