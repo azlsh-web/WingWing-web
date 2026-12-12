@@ -1,6 +1,6 @@
-"""🖼️ 학습 그림 점검: 결과 폴더(목록.md · 그림/<장>/)가 개념키.json의 모든 개념을 빠짐없이 다뤘는지, 그림 파일이 진짜 그림인지 본다.
+"""🖼️ 학습 그림 점검: 결과 폴더의 그림/<장>/<이름>.png가 그림목록.json의 모든 줄을 빠짐없이 그렸는지, 진짜 그림인지 본다.
 
-  python 그림점검.py <결과 폴더> [개념키.json]
+  python 그림점검.py <결과 폴더> [그림목록.json]
 
 Gemini가 돌려주기 전에 오류 0을 만들고, 받은 뒤 Claude가 같은 점검으로 다시 잰다.
 """
@@ -11,8 +11,6 @@ import struct
 import sys
 from pathlib import Path
 
-LINE = re.compile(r"^-\s*(i(\d+)-([A-Za-z0-9]+)-(\d+))\s*\|\s*(.+?)\s*\|\s*왜:\s*(.+?)\s*\|\s*그림:\s*(.+?)\s*$")
-NONE = re.compile(r"^-\s*없음:\s*(.+)$")
 EXT = (".png", ".jpg", ".jpeg", ".webp")
 
 
@@ -55,81 +53,10 @@ def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
     res = Path(sys.argv[1])
-    keyfile = Path(sys.argv[2]) if len(sys.argv) > 2 else Path(__file__).resolve().parent / "개념키.json"
-    want = json.loads(keyfile.read_text(encoding="utf-8"))
+    keyfile = Path(sys.argv[2]) if len(sys.argv) > 2 else Path(__file__).resolve().parent / "그림목록.json"
+    want = json.loads(keyfile.read_text(encoding="utf-8"))  # {이름: {장, 개념, 키워드, 그림}}
     errors, warns = [], []
-    listing = res / "목록.md"
-    if not listing.exists():
-        sys.exit(f"오류: {listing} 없음")
-
-    got, chap, cur, used = {}, None, None, {}
-    for n, raw in enumerate(listing.read_text(encoding="utf-8").splitlines(), 1):
-        line = raw.strip()
-        if not line:
-            continue
-        m = re.match(r"^##\s+(\d+장)\s*$", line)
-        if m:
-            chap, cur = m.group(1), None
-            got.setdefault(chap, {})
-            continue
-        m = re.match(r"^###\s+(\S+)", line)
-        if m:
-            if chap is None:
-                errors.append(f"{n}줄: 장(## N장) 앞에 개념이 있음")
-                continue
-            cur = m.group(1)
-            if cur in got[chap]:
-                errors.append(f"{chap} {cur}: 개념이 두 번 나옴")
-            got[chap][cur] = {"그림": [], "없음": None}
-            continue
-        if cur is None:
-            continue
-        entry = got[chap][cur]
-        m = NONE.match(line)
-        if m:
-            entry["없음"] = m.group(1).strip()
-            if len(entry["없음"]) < 10:
-                errors.append(f"{chap} {cur}: '없음' 이유가 너무 짧음")
-            continue
-        m = LINE.match(line)
-        if not m:
-            errors.append(f"{n}줄: 모양이 다름 → '- i<장>-<개념>-<n> | 키워드 | 왜: … | 그림: …'")
-            continue
-        key, cnum, ckey, _, kw, why, cap = m.groups()
-        if f"{cnum}장" != chap or ckey != cur:
-            errors.append(f"{n}줄 {key}: 장·개념 키가 제목({chap} {cur})과 다름")
-        if key in used:
-            errors.append(f"{key}: 키가 두 번 나옴")
-        used[key] = chap
-        if len(why) < 8:
-            errors.append(f"{key}: '왜'가 너무 짧음")
-        if len(cap) < 10:
-            errors.append(f"{key}: '그림' 설명이 너무 짧음")
-        entry["그림"].append((key, kw))
-
-    # 빠짐없이: 개념키.json의 모든 개념이 순서대로 다뤄졌나
-    summary = []
-    for chap, concepts in want.items():
-        have = got.get(chap, {})
-        if not have:
-            errors.append(f"{chap}: 목록에 장이 없음")
-        wanted = [c["키"] for c in concepts]
-        for k in wanted:
-            e = have.get(k)
-            if e is None:
-                errors.append(f"{chap} {k}: 개념이 목록에 없음")
-            elif not e["그림"] and not e["없음"]:
-                errors.append(f"{chap} {k}: 그림도 '없음:'도 없음")
-            elif e["그림"] and e["없음"]:
-                errors.append(f"{chap} {k}: 그림이 있는데 '없음:'도 있음")
-        for k in have:
-            if k not in wanted:
-                errors.append(f"{chap} {k}: 개념키.json에 없는 개념")
-        nimg = sum(len(e["그림"]) for e in have.values())
-        nnone = sum(1 for e in have.values() if e["없음"])
-        if wanted and nnone / len(wanted) > 0.2:
-            warns.append(f"{chap}: '없음' 개념이 {nnone}/{len(wanted)} — 그림이 도움 될 말을 더 찾아볼 것")
-        summary.append(f"{chap} 개념 {len(wanted)} · 그림 {nimg} · 없음 {nnone}")
+    used = {name: v["장"] for name, v in want.items()}
 
     # 그림 파일: 목록과 한 장씩 맞고, 진짜 그림인가
     folder = res / "그림"
@@ -174,8 +101,11 @@ def main():
         print("오류:", e)
     for w in warns:
         print("경고:", w)
-    print("\n".join(summary))
-    print(f"그림 {len(used)}장 · 없음 {sum(1 for ch in got.values() for e in ch.values() if e['없음'])}개")
+    for chap in sorted(set(used.values()), key=lambda c: int(c[:-1])):
+        n = sum(1 for v in used.values() if v == chap)
+        ok = sum(1 for k, v in used.items() if v == chap and k in files)
+        print(f"{chap} 그림 {ok}/{n}")
+    print(f"그림 {sum(1 for k in used if k in files)}/{len(used)}장")
     print(f"오류 {len(errors)} · 경고 {len(warns)}")
     sys.exit(1 if errors else 0)
 
