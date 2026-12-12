@@ -76,7 +76,7 @@ describe('mock 결제 (결제창 없이 주문 → 승인만 흉내)', () => {
   it('주문의 금액은 요금제 표에서 나오고, 승인하면 30일 이용권이 켜진다', async () => {
     const port = setup();
     const order = await port.startPayment('pro');
-    expect(order).toMatchObject({ amount: 5900, orderName: 'WingWing 프로 30일 이용권', mock: true });
+    expect(order).toMatchObject({ amount: 12900, orderName: 'WingWing 프로 30일 이용권', mock: true });
     expect((await port.getBilling()).current).toEqual({ plan: 'free', endsAt: null });
     const done = await port.confirmPayment({ paymentKey: 'mock', orderId: order.orderId, amount: order.amount });
     expect(done).toEqual({ plan: 'pro', endsAt: new Date(Date.parse(NOW) + 30 * DAY).toISOString(), already: false });
@@ -89,7 +89,7 @@ describe('mock 결제 (결제창 없이 주문 → 승인만 흉내)', () => {
     const port = setup();
     const order = await port.startPayment('pro');
     await expect(port.confirmPayment({ paymentKey: 'mock', orderId: order.orderId, amount: 100 })).rejects.toThrow('결제 금액이 주문과 달라요');
-    await expect(port.confirmPayment({ paymentKey: 'mock', orderId: 'ww_mock_none', amount: 5900 })).rejects.toThrow('주문을 찾지 못했어요');
+    await expect(port.confirmPayment({ paymentKey: 'mock', orderId: 'ww_mock_none', amount: 12900 })).rejects.toThrow('주문을 찾지 못했어요');
     expect((await port.getBilling()).current.plan).toBe('free');
   });
 

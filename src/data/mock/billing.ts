@@ -8,8 +8,8 @@ import type { AskDone, Billing, PaidPlanId, PlanId, PlanInfo } from '../port';
 
 export const MOCK_PLANS: PlanInfo[] = [
   { id: 'free', name: '무료', price: 0, aiPerDay: 5, storageMb: 250, subjects: 1 },
-  { id: 'plus', name: '플러스', price: 4900, aiPerDay: 30, storageMb: 500, subjects: 2 },
-  { id: 'pro', name: '프로', price: 5900, aiPerDay: 500, storageMb: 2000, subjects: 8 },
+  { id: 'plus', name: '플러스', price: 11900, aiPerDay: 30, storageMb: 500, subjects: 2 },
+  { id: 'pro', name: '프로', price: 12900, aiPerDay: 500, storageMb: 2000, subjects: 8 },
 ];
 export const MOCK_PASS_DAYS = 30;
 /** 서버와 같은 길이 제한 (server/src/services/ask.service.ts의 MAX_QUESTION) */

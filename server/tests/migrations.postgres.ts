@@ -673,10 +673,10 @@ test("결제 주문(payment_orders): 같은 주문으로 두 번 승인해도 �
   const passes = async () => (await db.query<{ order_id: string; days: number; starts_in: number }>(
     `select order_id, round(extract(epoch from ends_at - starts_at) / 86400)::int as days, round(extract(epoch from starts_at - now()) / 86400)::int as starts_in from public.subscriptions where user_id = $1 order by starts_at`, [A])).rows;
 
-  await order("ww_order_000001", "pro", 5900);
+  await order("ww_order_000001", "pro", 12900);
   // 주문 번호 모양 · 요금제 · 금액은 표가 한 번 더 막는다
-  await assert.rejects(order("짧", "pro", 5900), /check/);
-  await assert.rejects(order("ww_order_bad_plan", "free", 5900), /check/);
+  await assert.rejects(order("짧", "pro", 12900), /check/);
+  await assert.rejects(order("ww_order_bad_plan", "free", 12900), /check/);
   await assert.rejects(order("ww_order_zero", "pro", 0), /check/);
 
   // 동시에 다섯 번 승인해도 켜지는 것은 한 번 (주문 줄을 잠근다)
@@ -687,12 +687,12 @@ test("결제 주문(payment_orders): 같은 주문으로 두 번 승인해도 �
   assert.equal((await db.query<{ status: string; payment_key: string }>(`select status, payment_key from public.payment_orders where order_id = 'ww_order_000001'`)).rows[0]?.status, "paid");
 
   // 같은 요금제를 이어 사면 지금 것이 끝나는 날부터 30일 (남은 날을 버리지 않는다)
-  await order("ww_order_000002", "pro", 5900);
+  await order("ww_order_000002", "pro", 12900);
   assert.equal((await grant("ww_order_000002", "pk_2")).granted, true);
   assert.deepEqual(await passes(), [{ order_id: "ww_order_000001", days: 30, starts_in: 0 }, { order_id: "ww_order_000002", days: 30, starts_in: 30 }]);
 
   // 한 결제 키는 한 주문에만 · 없는 주문 · 날 수 범위
-  await order("ww_order_000003", "plus", 4900);
+  await order("ww_order_000003", "plus", 11900);
   await assert.rejects(grant("ww_order_000003", "pk_1"), /unique|duplicate/);
   await assert.rejects(grant("ww_order_none", "pk_9"), /order not found/);
   await assert.rejects(db.query(`select * from public.grant_pass('ww_order_000003', 'pk_3', 0)`), /days out of range/);

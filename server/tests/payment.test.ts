@@ -137,7 +137,7 @@ describe("결제를 열기 전에 거절한다", () => {
       expect(payState()).toBe("refused");
       const res = await post("orders", { plan: "pro" });
       expect([key, res.status, res.body.message]).toEqual([key, 503, "지금은 테스트 결제만 받아요."]);
-      expect((await post("confirm", { paymentKey: "a", orderId: "ww_123456", amount: 5900 })).status).toBe(503);
+      expect((await post("confirm", { paymentKey: "a", orderId: "ww_123456", amount: 12900 })).status).toBe(503);
       expect((await request(app).get("/api/billing").set("Authorization", `Bearer ${me()}`)).body.data.pay).toEqual({ ready: false });
     }
     expect(orders()).toEqual([]);
@@ -158,7 +158,7 @@ describe("① 주문 만들기 — 금액은 서버가 정한다", () => {
   test("금액은 서버의 요금제 표에서 나온다 · 주문 번호는 추측할 수 없는 값 · 구매자 키에 사용자 id가 드러나지 않는다", async () => {
     const pro = (await ordered("pro")).order;
     const plus = (await ordered("plus")).order;
-    expect([pro.amount, plus.amount]).toEqual([5900, 4900]);
+    expect([pro.amount, plus.amount]).toEqual([12900, 11900]);
     expect(pro.orderName).toBe("WingWing 프로 30일 이용권");
     expect(pro.orderId).toMatch(/^ww_[0-9a-f]{32}$/);
     expect(pro.orderId).not.toBe(plus.orderId);
@@ -167,8 +167,8 @@ describe("① 주문 만들기 — 금액은 서버가 정한다", () => {
     expect(pro.customerKey).not.toContain(ME);
     expect(pro.customerKey).toBe(plus.customerKey);
     expect(orders()).toEqual([
-      { order_id: pro.orderId, user_id: ME, plan: "pro", amount: 5900, status: "ready", payment_key: null },
-      { order_id: plus.orderId, user_id: ME, plan: "plus", amount: 4900, status: "ready", payment_key: null },
+      { order_id: pro.orderId, user_id: ME, plan: "pro", amount: 12900, status: "ready", payment_key: null },
+      { order_id: plus.orderId, user_id: ME, plan: "plus", amount: 11900, status: "ready", payment_key: null },
     ]);
     // 주문만으로는 이용권이 켜지지 않는다
     expect(passes()).toEqual([]);
@@ -195,7 +195,7 @@ describe("③ 승인", () => {
     expect([call.method, call.url]).toEqual(["POST", "https://api.tosspayments.com/v1/payments/confirm"]);
     expect(call.headers.Authorization).toBe(`Basic ${Buffer.from(`${KEY}:`).toString("base64")}`);
     expect(call.headers["Idempotency-Key"]).toBe(order.orderId);
-    expect(call.body).toEqual({ paymentKey: PAYMENT_KEY, orderId: order.orderId, amount: 5900 });
+    expect(call.body).toEqual({ paymentKey: PAYMENT_KEY, orderId: order.orderId, amount: 12900 });
     expect(orders()[0]).toMatchObject({ status: "paid", payment_key: PAYMENT_KEY });
     expect(passes()).toHaveLength(1);
     // 답에 키가 실려 나가지 않는다
@@ -205,7 +205,7 @@ describe("③ 승인", () => {
   test("돌아온 금액이 주문과 다르면 거절한다 — 토스에 승인을 청하지 않고 이용권도 켜지 않는다", async () => {
     // 결제창에서 돌아오는 주소의 amount는 브라우저가 고칠 수 있다: 5,900원짜리 주문을 100원으로 바꿔 보낸다
     const { back } = await ordered("pro");
-    for (const amount of [100, 4900, 5901]) {
+    for (const amount of [100, 11900, 12901]) {
       const res = await post("confirm", { ...back, amount });
       expect([amount, res.status, res.body.message]).toEqual([amount, 400, "결제 금액이 주문과 달라요. 결제를 승인하지 않았어요."]);
     }
@@ -218,7 +218,7 @@ describe("③ 승인", () => {
 
   test("입력: 결제 키 · 주문 번호 · 금액의 모양이 틀리면 400", async () => {
     const { back } = await ordered();
-    for (const body of [{}, { ...back, paymentKey: "" }, { ...back, paymentKey: "a b" }, { ...back, paymentKey: "x".repeat(201) }, { ...back, orderId: "짧" }, { ...back, orderId: "a/../b" }, { ...back, amount: "5900원" }, { ...back, amount: -1 }, { ...back, amount: 1.5 }]) {
+    for (const body of [{}, { ...back, paymentKey: "" }, { ...back, paymentKey: "a b" }, { ...back, paymentKey: "x".repeat(201) }, { ...back, orderId: "짧" }, { ...back, orderId: "a/../b" }, { ...back, amount: "12900원" }, { ...back, amount: -1 }, { ...back, amount: 1.5 }]) {
       expect([body, (await post("confirm", body)).status]).toEqual([body, 400]);
     }
     expect(fetchMock).not.toHaveBeenCalled();
@@ -305,7 +305,7 @@ describe("④ 웹훅 — 내용을 믿지 않고 토스에 다시 묻는다", ()
   test("지어낸 웹훅(승인됐다고 주장)으로는 이용권이 켜지지 않는다 — 토스에 물으니 승인된 적이 없다", async () => {
     await ordered();
     fetchMock.mockImplementation(async () => json(200, payment({ status: "EXPIRED" })));
-    const res = await hook(event({ paymentKey: PAYMENT_KEY, orderId: String(orders()[0]!.order_id), status: "DONE", totalAmount: 5900 }));
+    const res = await hook(event({ paymentKey: PAYMENT_KEY, orderId: String(orders()[0]!.order_id), status: "DONE", totalAmount: 12900 }));
     expect(res.status).toBe(200);
     expect(sent()).toMatchObject({ method: "GET", url: `https://api.tosspayments.com/v1/payments/${PAYMENT_KEY}` });
     expect(passes()).toEqual([]);
