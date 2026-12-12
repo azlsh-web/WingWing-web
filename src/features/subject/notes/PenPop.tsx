@@ -14,8 +14,8 @@ export type PenPopAt = {
   x: number; top: number; bottom: number;
 };
 const STYLES = [
-  { id: 'underline', label: '밑줄', icon: Underline },
   { id: 'highlight', label: '형광펜', icon: Highlighter },
+  { id: 'underline', label: '밑줄', icon: Underline },
 ] as const;
 const GAP = 8;
 
@@ -54,10 +54,15 @@ export function PenPop({ at, canPaint, onChange, onErase, onClose }: {
 
   return createPortal(
     <div ref={ref} className="pen-pop" role="toolbar" aria-label="펜 표시 바꾸기" data-pen-color={at.color}>
-      {canPaint && PEN_COLORS.map((c) => <button key={c} type="button" data-pen-color={c} aria-pressed={at.color === c}
-        aria-label={`${PEN_COLOR_LABEL[c]} 펜`} onClick={() => onChange(at.style, c)}><span className="pen-swatch" aria-hidden /></button>)}
-      {canPaint && STYLES.map(({ id, label, icon: Icon }) => <button key={id} type="button" data-pen-style={id} aria-label={label}
-        aria-pressed={at.style === id} onClick={() => onChange(id, at.color)}><Icon size={18} aria-hidden /></button>)}
+      {/* 끌어 고를 때 뜨는 펜툴과 같은 줄: [지우개] | [네 색] | [형광펜] [밑줄] */}
       <button type="button" aria-label="지우개" onClick={onErase}><Eraser size={18} aria-hidden /></button>
+      {canPaint && <>
+        <span className="pen-sep" aria-hidden />
+        {PEN_COLORS.map((c) => <button key={c} type="button" data-pen-color={c} aria-pressed={at.color === c}
+          aria-label={`${PEN_COLOR_LABEL[c]} 펜`} onClick={() => onChange(at.style, c)}><span className="pen-swatch" aria-hidden /></button>)}
+        <span className="pen-sep" aria-hidden />
+        {STYLES.map(({ id, label, icon: Icon }) => <button key={id} type="button" data-pen-style={id} aria-label={label}
+          aria-pressed={at.style === id} onClick={() => onChange(id, at.color)}><Icon size={18} aria-hidden /></button>)}
+      </>}
     </div>, document.body);
 }
