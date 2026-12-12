@@ -4,7 +4,7 @@
         --전사본 2026-12-07:389 --전사본 2026-12-10 \
         [--뺌 "17.9 더 큰 규모에서 종부유도의 변이:404-411"] [--메모 "수업 메모 한 줄"]
 
-  --전사본 날짜[:첫줄]   과목.json lectures의 그 날짜 전사본. 첫줄을 주면 그 줄부터(앞은 다른 장)
+  --전사본 날짜[:첫줄[-끝줄]]   과목.json lectures의 그 날짜 전사본. 줄을 주면 그 범위만(나머지는 다른 장)
   --뺌 "절 제목:쪽-쪽"   시험 범위에서 뺀 절. 노트에서 그 절을 지우고 README에 적는다
   --뺀그림 17.25         그 절에만 있는 교재 그림(사람이 쪽 PDF를 보고 정한다)
 결과: Work/맡김/<번호>_<날짜>_새로_<장>/ — 생명과학NEW_<장>.zip · <장>_쪽.pdf(따로 올림) · 보낸것/ · 기록.md
@@ -103,9 +103,10 @@ def main():
     for spec in arg_list(argv, "--전사본"):
         day, _, first = spec.partition(":")
         text = (sdir / ch["lectures"][day]).resolve().read_text(encoding="utf-8").splitlines()
-        if first:
-            text = text[int(first) - 1:]
-            lec_notes.append(f"{day[5:].replace('-', '/')} 수업은 {first}째 줄부터(앞은 다른 장)")
+        if first:  # "첫줄" 또는 "첫줄-끝줄" — 한 녹음에 두 장이 이어질 때
+            a, _, b = first.partition("-")
+            text = text[int(a) - 1:int(b) if b else None]
+            lec_notes.append(f"{day[5:].replace('-', '/')} 수업은 {a}째 줄부터" + (f" {b}째 줄까지" if b else "") + "(나머지는 다른 장)")
         (cdir / f"수업전사본_{day}.txt").write_text("\n".join(text) + "\n", encoding="utf-8")
 
     # 교재 그림 — 기말 그림 모음의 png → jpg, 시험 범위 밖 쪽의 그림은 뺀다
