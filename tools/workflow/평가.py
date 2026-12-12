@@ -88,7 +88,12 @@ def main() -> None:
 
     rows = []
     for c in chapters:
-        items, firsts = skeleton_keys((folder / "보낸것" / c / "뼈대.md").read_text(encoding="utf-8"))
+        # 새 장은 뼈대를 이번에 받았다 — 보낸 뼈대가 없으면 받은 뼈대로 잰다
+        sk = next((p for p in (folder / "보낸것" / c / "뼈대.md", folder / "받은것" / c / "뼈대.md") if p.exists()), None)
+        if sk is None:
+            print(f"{c}  뼈대 없음 — 건너뜀")
+            continue
+        items, firsts = skeleton_keys(sk.read_text(encoding="utf-8"))
         V = {}
         for v in VOICES:
             p = find(folder, c, v)
