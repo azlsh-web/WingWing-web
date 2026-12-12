@@ -321,8 +321,10 @@ test('OX 안 푼 문제를 문제집에서 바로 풀면 새로고침 뒤에도 
   const start = page.getByRole('button', { name: '학습 시작' }).first();
   await expect(start.or(rail(page))).toBeVisible();
   if (await start.isVisible()) await start.click();
-  // 고른 필터는 기억한다 — 다시 열어도 패널이 뜨지 않고, 안 푼 OX는 0
+  // 필터는 기억하지 않는다(2026-12-12) — 다시 열면 전체로 시작. OX만 다시 고르면 안 푼 OX는 0 (풀이 기록은 남는다)
   await openWorkbook(page);
+  await expect(filterPanel(page)).toHaveCount(0);
+  await pressOnly(await filterStep(page, 1), [/^OX/]);
   const results = await filterStep(page, 2);
   await expect(results.getByRole('button', { name: /^안 푼 문제/ }).locator('.wbf-cnt')).toHaveText('0');
 });
@@ -376,22 +378,21 @@ test('펫쌤이 꺼져 있으면 듣기를 누를 수 없다', async ({ page }) 
   await expect(page.getByRole('button', { name: '듣기', exact: true })).toBeDisabled();
 });
 
-test('문제집을 처음 열면 필터가 뜨고, 문제집 → 유형 → 상태로 고른 마지막 숫자만큼 푼다', async ({ page }) => {
+test('문제집을 처음 열면 전체 문제가 바로 보이고, 필터에서 문제집 → 유형 → 상태로 고른 마지막 숫자만큼 푼다', async ({ page }) => {
   await openSubject(page);
   await viewToggle(page).click();
   const list = workbook(page);
   const cards = list.locator('.wb-question');
   const panel = filterPanel(page);
-  // 처음엔 아무것도 안 골라 문제가 없고, 필터가 저절로 열리고, 내용 칸이 안내한다
-  await expect(panel).toBeVisible();
-  await expect(cards).toHaveCount(0);
-  // 폰은 필터가 내용 칸을 덮어 안내가 그 밑에 있다
-  await expect(page.locator('.notes-pane').getByText('필터에서 문제집 · 유형 · 상태를 골라 주세요.')).toBeAttached();
+  // 필터는 기억하지 않는다(2026-12-12) — 처음엔 문제집 · 유형 · 상태 모두 골라져 있어 필터 없이 문제가 바로 보인다
+  await expect(panel).toHaveCount(0);
+  await expect(cards.first()).toBeVisible();
   await expect(page.locator('.float-corner').getByRole('group', { name: '문제 유형' })).toHaveCount(0);
 
   // ① 문제집: 하나라도 골라야 [다음]. 맨 뒤 ＋는 내 문제 만들기
   const books = await filterStep(page, 0);
   await expect(books.getByRole('button').last()).toHaveAccessibleName('내 문제 만들기');
+  await books.locator('.wbf-all').click();
   await expect(panel.getByRole('button', { name: '다음' })).toBeDisabled();
   await books.locator('.wbf-all').click();
   await panel.getByRole('button', { name: '다음' }).click();

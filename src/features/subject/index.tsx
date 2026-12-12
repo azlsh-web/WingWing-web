@@ -10,7 +10,7 @@ import { FocusSkeleton, SubjectSkeleton } from './SubjectSkeleton';
 import { useBodyFlag, useTypingFlag } from './screenFlags';
 import { Workbook } from './quiz/Workbook';
 import { WorkbookFilter } from './quiz/WorkbookFilter';
-import { EMPTY_PICK, toWorkbookPick, WORKBOOK_FORMATS, WORKBOOK_RESULTS, workbookViewOf, type WorkbookPick, type WorkbookResult } from './quiz/workbookOrder';
+import { WORKBOOK_FORMATS, WORKBOOK_RESULTS, workbookViewOf, type WorkbookPick, type WorkbookResult } from './quiz/workbookOrder';
 import { MyQuizMaker } from './quiz/MyQuizMaker';
 import { buildQuizBooks } from './quiz/books';
 import { unitsWithContent } from './notes/content';
@@ -60,18 +60,13 @@ const LazyFocusMode = lazy(preloadFocusMode);
 type Side = { kind: 'none' } | { kind: 'make'; format: QuizFormat | null; scopeIds: Id[] };
 const NONE: Side = { kind: 'none' };
 type RailPanel = 'toc' | 'filter' | 'settings' | null;
-/** 홈 바로가기의 묶음 → 📒 상태 (auto · all은 기억한 값, 없으면 전체) */
+/** 홈 바로가기의 묶음 → 📒 상태 (auto · all은 전체) */
 const NOTE_FROM_TARGET: Record<QuizFilter, readonly WorkbookResult[] | null> = {
   auto: null, unsolved: ['unsolved'], wrong: ['wrong'], bookmarked: ['bookmarked'], all: null,
 };
-/** 📒 필터에서 고른 값 — 계정에 없을 때(mock · 로그인 전) 쓰는 이 브라우저 기억 */
-const pickKey = (subjectId: Id) => `wingwing.workbookPick.${subjectId}`;
-function loadLocalPick(subjectId: Id): WorkbookPick | null {
-  try { return toWorkbookPick(JSON.parse(localStorage.getItem(pickKey(subjectId)) ?? 'null')); } catch { return null; }
-}
-function saveLocalPick(subjectId: Id, pick: WorkbookPick) {
-  try { localStorage.setItem(pickKey(subjectId), JSON.stringify(pick)); } catch { /* 기억 못 해도 지금 고른 값은 그대로 */ }
-}
+/** 📒 필터 처음 값: 문제집 전체(id는 불러온 뒤 fillBooks로 채움) · 유형 전체 · 상태 전체.
+    과목에 들어올 때마다 이 값으로 시작한다 — 사람도 기억 못 할 지난번 필터를 남겨 두지 않는다 (사용자 2026-12-12) */
+const ALL_PICK: WorkbookPick = { books: [], formats: [...WORKBOOK_FORMATS], results: [...WORKBOOK_RESULTS] };
 
 // 마지막으로 읽던 단원 — 이 브라우저에만 기억 (없거나 막혀 있으면 전체 범위 맨 앞)
 /** 목차 판은 고른 줄이 없다 — 지금 보는 단원 막대만 (☰는 옮겨 가기만) */
@@ -157,18 +152,17 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const urls = useAssetUrls(target.subjectId);
   // 관리 화면 🪄에서 넣은 파일 처리가 아직 돌고 있으면 1열 아래에 진행 상황을 보여 준다
   const uploads = useUploads(target.subjectId).filter((j) => j.status === 'waiting' || j.status === 'reading' || j.status === 'saving');
-  // 📒 필터: 계정(과목마다) → 이 브라우저 → 처음엔 셋 다 비어 있음 (사용자 2026-11-30)
-  const remembered = (): WorkbookPick => toWorkbookPick(prefs?.workbook?.[target.subjectId]) ?? loadLocalPick(target.subjectId) ?? EMPTY_PICK;
-  // 홈 바로가기로 오면 상태만 그 값으로, 비어 있는 문제집 · 유형은 전체로 채워 바로 보이게 한다
-  // (문제집 id는 과목을 불러온 뒤에 알 수 있어 그릴 때 채운다 — 필터에서 한 번 고르면 그만둔다)
-  const [fillBooks, setFillBooks] = useState(() => !!(target.view === 'notes' || target.quiz || target.challenge));
+  // 📒 필터: 들어올 때마다 전체로 시작, 이번에 들어와 있는 동안만 고른 값을 쓴다 (문제집을 껐다 켜도 그대로)
+  // 문제집 id는 과목을 불러온 뒤에 알 수 있어 그릴 때 채운다 — 필터에서 한 번 고르면 그만둔다
+  const lastPick = useRef<WorkbookPick | null>(null);
+  const [fillBooks, setFillBooks] = useState(true);
+  // 목차 [범위 수정]으로 고른 공부 범위 — 개념 · 문제집 · 문제 만들기가 같이 따른다. null = 시험 범위 전체.
+  // 기억하지 않는다: 다음에 들어와 장이 빠져 있으면 내용이 사라진 줄 안다 (사용자 2026-12-12)
   const [workbookScope, setWorkbookScope] = useState<Id[] | null>(null);
   const [notesRaw, setNotes] = useState<WorkbookPick | null>(() => {
     if (!(target.view === 'notes' || target.quiz || target.challenge)) return null;
-    const base = remembered();
     const results = NOTE_FROM_TARGET[target.quiz ?? 'auto'];
-    if (!results && base.books.length && base.formats.length && base.results.length) return base;
-    return { books: base.books, formats: base.formats.length ? base.formats : [...WORKBOOK_FORMATS], results: results ?? (base.results.length ? base.results : [...WORKBOOK_RESULTS]) };
+    return results ? { ...ALL_PICK, results: [...results] } : ALL_PICK;
   });
   // 개념 · 문제집 버튼은 따로 켜고 끈다 — 둘 다 켜면 양옆(폰은 위아래). 홈 바로가기로 문제집에 오면 문제집만 (사용자 2026-12-02)
   const [conceptOn, setConceptOn] = useState(() => !notesRaw);
@@ -179,16 +173,6 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const settingsOpen = panel === 'settings';
   const togglePanel = (which: Exclude<RailPanel, null>) => setPanel((open) => (open === which ? null : which));
   const closePanel = (which: Exclude<RailPanel, null>) => setPanel((open) => (open === which ? null : open));
-  // 고를 때마다 저장하지 않고 잠깐 멈추면 한 번 (버튼을 여러 번 눌러도 요청은 하나)
-  const pickSave = useRef<{ timer: number; run: () => void } | null>(null);
-  const flushPick = useCallback(() => {
-    const pending = pickSave.current;
-    if (!pending) return;
-    window.clearTimeout(pending.timer);
-    pickSave.current = null;
-    pending.run();
-  }, []);
-  useEffect(() => flushPick, [flushPick]);
   const [workbookScroll, setWorkbookScroll] = useState<ScrollCommand>(() => ({ unitId: target.nodeId ?? null, nonce: 0 }));
   const jumpWorkbook = (unitId: Id | null) =>
     setWorkbookScroll((previous) => ({ unitId, align: 'start', nonce: previous.nonce + 1 }));
@@ -296,15 +280,12 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     requestAnimationFrame(() => { const pane = conceptPane(); if (pane) { allowScroll(); pane.scrollTop = top; } });
   });
   const { blocks, revisions } = rawSnap ?? {};
-  const readUnits = useMemo(() => blocks && revisions
-    ? unitsWithContent(unitsInScope(scopeTree), blocks, revisions, voice)
-    : [], [scopeTree, blocks, revisions, voice]);
-  const workbookUnits = useMemo(() => {
-    if (workbookScope === null) return readUnits;
-    if (!workbookScope.length) return [];
-    const ids = new Set(unitsInScope(scopeTree, workbookScope).map(({ id }) => id));
-    return readUnits.filter(({ node }) => ids.has(node.id));
-  }, [readUnits, scopeTree, workbookScope]);
+  // 개념 · 문제집 둘 다 목차에서 고른 범위만 (unitsInScope는 빈 배열을 전체로 보니 비었으면 따로 막는다)
+  const readUnits = useMemo(() => blocks && revisions && workbookScope?.length !== 0
+    ? unitsWithContent(unitsInScope(scopeTree, workbookScope), blocks, revisions, voice)
+    : [], [scopeTree, workbookScope, blocks, revisions, voice]);
+  const workbookUnits = readUnits;
+  const rangeEmpty = workbookScope?.length === 0;
   const mastery = useMemo(() => (snap ? computeMastery(scopeTree, snap.quizzes, snap.attempts) : new Map()), [snap, scopeTree]);
   const books = useMemo(() => buildQuizBooks(rawSnap?.quizzes ?? [], rawSnap?.authors), [rawSnap?.quizzes, rawSnap?.authors]);
   const notes = notesRaw && fillBooks && !notesRaw.books.length && books.labels.size ? { ...notesRaw, books: [...books.labels.keys()] } : notesRaw;
@@ -448,17 +429,13 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const wbView = notes ? workbookViewOf(snap, workbookUnits, books, notes) : null;
   const pickWorkbook = (next: WorkbookPick) => {
     setNotes(next); setFillBooks(false);
-    saveLocalPick(snap.subject.id, next);
-    if (!onPrefs) return;
-    if (pickSave.current) window.clearTimeout(pickSave.current.timer);
-    const subjectId = snap.subject.id;
-    const run = () => onPrefs({ workbook: { ...prefs?.workbook, [subjectId]: { books: [...next.books], formats: [...next.formats], results: [...next.results] } } });
-    pickSave.current = { run, timer: window.setTimeout(() => { pickSave.current = null; run(); }, 800) };
+    lastPick.current = next;
   };
   const openMake = () => {
     if (!notes) return;
     stopListen(); closePanel('filter');
-    const scopeIds = workbookUnitId && scopeUnitIds.has(workbookUnitId) ? [workbookUnitId] : scopeOr(undefined);
+    // 목차에서 범위를 골랐으면 그 범위가 처음부터 체크돼 있다 (사용자 2026-12-12)
+    const scopeIds = workbookScope ?? (workbookUnitId && scopeUnitIds.has(workbookUnitId) ? [workbookUnitId] : scopeOr(undefined));
     setSide({ kind: 'make', format: notes.formats.length === 1 ? notes.formats[0]! : null, scopeIds });
   };
   const settingsPanel = (
@@ -491,14 +468,16 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     leave();
     setWorkbookReview(null);
     jumpWorkbook(activeUnit?.id ?? null);
-    const pick = remembered();
-    setNotes(pick); setFillBooks(false);
-    // 고르지 않은 단계가 있으면(처음) 필터 패널을 바로 연다
-    if (!pick.books.length || !pick.formats.length || !pick.results.length) setPanel('filter');
+    // 이번에 들어와 고른 필터가 있으면 그대로, 없으면 전체
+    if (lastPick.current) { setNotes(lastPick.current); setFillBooks(false); }
+    else { setNotes(ALL_PICK); setFillBooks(true); }
   };
   const changeWorkbookScope = (ids: Id[]) => {
     const all = scopeTree.every(({ id }) => ids.includes(id));
     setWorkbookScope(all ? null : ids);
+    // 범위가 바뀌면 읽던 자리가 빠졌을 수 있다 — 두 칸 모두 범위 맨 앞으로
+    jumpTo({ unitId: null });
+    jumpWorkbook(null);
   };
   // 개념 버튼: 문제집이 켜져 있을 때만 끄고 켠다. 끄면 문제집만, 켜면 양옆
   const toggleConcept = () => {
@@ -646,6 +625,11 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
                 <Button variant="primary" onClick={() => onMagic(snap.subject.id)}>🪄 마술봉</Button>
               </> : <p className="muted">곧 채워져요.</p>}
             </div>
+          ) : rangeEmpty ? (
+            <div className="read-empty">
+              <h2>고른 범위가 없어요</h2>
+              <p className="muted">☰ 목차의 [범위 수정]에서 공부할 장을 골라 주세요.</p>
+            </div>
           ) : (
             <Reading {...readingProps} highlightBlockIds={shownBlockIds} activeUnitId={activeUnit?.id ?? null}
               scrollCmd={scrollCmd}
@@ -688,7 +672,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
           <div className="wbf-anchor">
             {filterOpen && notes && wbView && <div className="wbf-pop">
               <WorkbookFilter view={wbView} pick={notes} onPick={pickWorkbook} onMake={openMake}
-                onDone={() => { flushPick(); closePanel('filter'); jumpWorkbook(twoUp ? activeUnit?.id ?? null : null); }} />
+                onDone={() => { closePanel('filter'); jumpWorkbook(twoUp ? activeUnit?.id ?? null : null); }} />
             </div>}
             {filterButton}
           </div>

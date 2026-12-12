@@ -57,7 +57,7 @@ test('한쪽만 보다가 다른 쪽을 열면 읽던 단원에 맞춰 열린다
   await expect(list.getByRole('heading', remote)).toBeInViewport();
 });
 
-test('범위 수정 완료를 눌렀을 때만 목차와 문제집에 반영된다', async ({ page }) => {
+test('범위 수정 완료를 눌렀을 때만 목차 · 개념 · 문제집에 반영된다', async ({ page }) => {
   await page.setViewportSize({ width: page.viewportSize()!.width, height: 480 });
   await openSubject(page);
   await page.getByRole('button', { name: '문제집', exact: true }).click();
@@ -67,7 +67,10 @@ test('범위 수정 완료를 눌렀을 때만 목차와 문제집에 반영된�
   const unit = '2.2.3 원격 저장소: push와 pull';
   const list = workbook(page);
   const heading = list.getByRole('heading', { name: unit, exact: true });
+  const concept = page.locator('main[data-tour="read"]');
+  const conceptHeading = concept.getByRole('heading', { name: unit, exact: true });
   await expect(heading).toBeVisible();
+  await expect(conceptHeading).toHaveCount(1);
 
   await menu.click();
   const range = toc.getByRole('button', { name: '범위 수정', exact: true });
@@ -85,6 +88,9 @@ test('범위 수정 완료를 눌렀을 때만 목차와 문제집에 반영된�
   });
   expect(scrollTop).toBeGreaterThan(0);
   expect((await done.boundingBox())!.y).toBe(startY);
+  // 목차를 끝까지 내려도 모두 선택 · 모두 해제가 보인다
+  await expect(toc.getByRole('button', { name: '모두 선택' })).toBeInViewport();
+  await expect(toc.getByRole('button', { name: '모두 해제' })).toBeInViewport();
   await checkbox.uncheck();
   const chapterCheck = toc.getByRole('checkbox', { name: '2장 Git 기초', exact: true });
   await expect(chapterCheck).toHaveJSProperty('indeterminate', true);
@@ -103,7 +109,9 @@ test('범위 수정 완료를 눌렀을 때만 목차와 문제집에 반영된�
   await expect(toc.getByRole('button', { name: '2장 Git 기초', exact: true })).toBeVisible();
   await menu.click();
   await expect(heading).toHaveCount(0);
+  await expect(conceptHeading).toHaveCount(0);
   expect(await list.locator('.wb-unit').count()).toBeGreaterThan(0);
+  expect(await concept.locator('[data-unit]').count()).toBeGreaterThan(0);
 
   await menu.click();
   await range.click();
@@ -113,6 +121,7 @@ test('범위 수정 완료를 눌렀을 때만 목차와 문제집에 반영된�
   await expect(toc.getByText('선택한 범위가 없어요.')).toBeVisible();
   await menu.click();
   await expect(list.getByText('이 범위에 문제가 없어요.')).toBeVisible();
+  await expect(concept.getByText('고른 범위가 없어요')).toBeAttached();
 
   await menu.click();
   await range.click();
@@ -121,6 +130,7 @@ test('범위 수정 완료를 눌렀을 때만 목차와 문제집에 반영된�
   await expect(tocUnit).toBeVisible();
   await menu.click();
   await expect(heading).toBeVisible();
+  await expect(conceptHeading).toHaveCount(1);
 });
 
 test('문제집 목차에서 장이나 단원을 고르면 문제집이 그 자리로 간다 (PC 목차는 열린 채, 폰은 본문을 덮으니 닫힌다)', async ({ page, isMobile }) => {

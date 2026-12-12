@@ -10,7 +10,7 @@ import type { PetVoice } from '../../../types/schema';
 import { PETS } from './pets';
 import { SPEAKERS, TEACHER_SPEAKER, loadSpeaker, saveSpeaker, speakerFor, type SpeakerId } from './ttsVoices';
 import { speechUrl, unlock } from './ttsAudio';
-import { deleteModel, downloadModel, hasSavedModel, modelSettled, modelView, onModel, openSavedModel, takeGuide, type ModelView } from './tts/modelVoice';
+import { deleteModel, downloadModel, hasSavedModel, modelSettled, modelUnsaved, modelView, onModel, openSavedModel, takeGuide, type ModelView } from './tts/modelVoice';
 import './TtsVoicePick.css';
 
 export function TtsVoicePick({ voice }: { voice: PetVoice }) {
@@ -45,7 +45,7 @@ export function TtsVoicePick({ voice }: { voice: PetVoice }) {
     hasSavedModel().then((has) => { if (live) setSaved(has); });
     const off = onModel((v) => {
       setModel(v);
-      if (v.state === 'ready') setSaved(true);
+      if (v.state === 'ready') setSaved(!modelUnsaved()); // 받았지만 두지 못했으면 받기를 다시 보인다
       if (v.state === 'missing') setSaved(false);
     });
     return () => { live = false; off(); t.current++; au.current?.pause(); };
@@ -55,7 +55,7 @@ export function TtsVoicePick({ voice }: { voice: PetVoice }) {
     const a = audio.current;
     if (!a || turn.current !== my) return;
     const sample = `안녕하세요, ${PETS[voice].name}이에요. 이 목소리로 읽어 드릴게요.`;
-    speechUrl(sample, speakerFor(voice)).then((url) => {
+    speechUrl(sample, speakerFor(voice), true).then((url) => {
       if (turn.current !== my) return;
       a.src = url;
       a.play().catch(() => undefined);
@@ -65,7 +65,7 @@ export function TtsVoicePick({ voice }: { voice: PetVoice }) {
   function pick(id: SpeakerId | null) {
     saveSpeaker(id);
     setSpeaker(id);
-    if (!saved || typeof Audio === 'undefined') return;
+    if ((!saved && model.state !== 'ready') || typeof Audio === 'undefined') return;
     audio.current ??= new Audio();
     unlock(audio.current); // 누른 순간에 — 만든 뒤 틀 수 있게
     if (model.state === 'ready') { hear(); return; }

@@ -24,7 +24,7 @@ import { duckBgm } from '../sound/audio';
 import { useSubjectView } from './view';
 import { speakerFor } from './ttsVoices';
 import { guideToModel, hasSavedModel, modelSettled, modelState, modelView, openSavedModel } from './tts/modelVoice';
-import { speechUrl, unlock } from './ttsAudio';
+import { dropPending, speechUrl, unlock } from './ttsAudio';
 
 type Line = { unitId: Id; text: string; voice: PetVoice; target: { kind: 'range'; blockId: Id; start: number; end: number } | { kind: 'li'; blockId: Id } };
 
@@ -37,6 +37,11 @@ export type ListenCtl = {
 const HL = 'tts-now';
 const RATES = [1, 1.25, 1.5, 2];
 const RATE_KEY = 'wingwing:tts-rate';
+/**
+ * 몇 문장 앞까지 미리 만들어 둘지 (사용자 2026-12-12 "문장 사이마다 끊겨"). 한 문장만 미리 만들면 모델이 그 뒤로 쉬다가
+ * 짧은 문장 다음 긴 문장에서 빈 시간이 생겼다 — 모델이 쉬지 않고 앞서 나가게 한다. 너무 많으면 건너뛸 때 버리는 일이 는다
+ */
+const AHEAD = 3;
 const loadRate = () => { try { const r = Number(localStorage.getItem(RATE_KEY)); return RATES.includes(r) ? r : 1; } catch { return 1; } };
 const canSpeak = () => typeof window !== 'undefined' && 'speechSynthesis' in window;
 /** 쌤 목소리(<audio>)나 브라우저 목소리 중 하나라도 있으면 🎧를 보인다 */
@@ -251,8 +256,12 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
     return out;
   }
 
+  const lastAt = useRef(-1);
   function speakAt(i: number) {
     const my = ++token.current;
+    // 다음 문장 · 같은 문장(다시 듣기 · 속도)이 아니면 건너뛴 것 — 미리 맡긴 옛 문장들을 버려 지금 문장이 그 뒤에서 기다리지 않게
+    if (i !== lastAt.current && i !== lastAt.current + 1) dropPending();
+    lastAt.current = i;
     hush();
     const line = lines.current[i];
     if (!line) { stop(); return; }
@@ -278,7 +287,7 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
       void modelSettled().then(() => { if (token.current === my) speakAt(i); });
       return;
     }
-    speechUrl(text, speakerFor(line.voice)).then((url) => {
+    speechUrl(text, speakerFor(line.voice), true).then((url) => {
       if (token.current !== my) return;
       a.src = url;
       a.playbackRate = rateRef.current;
@@ -287,9 +296,10 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
       a.onerror = () => { if (token.current === my) { a.onerror = null; byBrowser(); } };
       a.play().catch(() => { if (token.current === my) { a.onerror = null; byBrowser(); } });
     }, byBrowser);
-    // 다음 문장을 미리 만들어 둔다 — 문장 사이가 끊기지 않게 (만든 것은 ttsAudio가 기억)
-    const after = lines.current[i + 1];
-    if (after && modelState() === 'ready') speechUrl(speakable(after.text), speakerFor(after.voice)).catch(() => undefined);
+    // 다음 몇 문장을 미리 만들어 둔다 — 문장 사이가 끊기지 않게 (이미 맡긴 것은 ttsAudio가 기억해 다시 맡기지 않는다)
+    if (modelState() === 'ready') {
+      for (const after of lines.current.slice(i + 1, i + 1 + AHEAD)) speechUrl(speakable(after.text), speakerFor(after.voice)).catch(() => undefined);
+    }
   }
 
   function start() {
@@ -331,7 +341,7 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
     if (state === 'playing') speakAt(at); // 지금 문장부터 새 속도로
   }
   function pause() { token.current++; hush(); setState('paused'); }
-  function stop() { token.current++; hush(); clearMarks(); stopGlide(); targetRect.current = null; setAway(0); setState('off'); }
+  function stop() { token.current++; hush(); dropPending(); lastAt.current = -1; clearMarks(); stopGlide(); targetRect.current = null; setAway(0); setState('off'); }
 
   // 손으로 스크롤(휠·터치·키·스크롤바 끌기)하면 따라가기를 멈춘다. 스크롤할 때마다 화살표 방향·다시 따라갈지를 본다
   const on = state !== 'off';
@@ -380,6 +390,8 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
   useEffect(() => () => {
     token.current++;
     hush();
+    dropPending();
+    lastAt.current = -1;
     if (typeof CSS !== 'undefined' && 'highlights' in CSS) CSS.highlights.delete(HL);
     document.querySelectorAll('.tts-li').forEach((n) => n.classList.remove('tts-li'));
     if (anim.current) cancelAnimationFrame(anim.current);
