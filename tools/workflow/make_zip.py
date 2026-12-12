@@ -249,6 +249,9 @@ def status_md(base: Path, cfg: dict, subject: str, lectures: dict[str, str], app
     for c in sorted(cfg["chapters"], key=lambda x: int(re.match(r"\d+", x)[0]) if re.match(r"\d+", x) else 999):
         work = base / "Work" / c
         has = [s for s, fs in (("뼈대", ["뼈대.md"]), ("펫쌤", PETS), ("강조", ["강조.md"]), ("문제", ["문제.md"])) if all((work / f).exists() for f in fs)]
+        if cfg["chapters"][c].get("auto") is False:
+            lines.append(f"## {c} — 사람이 직접 만드는 장 (손대지 않는다)")
+            continue
         lines.append(f"## {c} — {'사이트에 반영됨 (뼈대·문제는 고치지 않는다)' if c in applied else '아직 반영 안 됨'}")
         lines.append(f"- 있는 결과: {', '.join(has) or '없음'}")
         dates = sorted(cfg["chapters"][c].get("lectures", {}))
@@ -292,6 +295,8 @@ def auto(subject: str, memo: str) -> None:
 
     plan: dict[str, list[str]] = {}
     for c, ch in cfg["chapters"].items():
+        if ch.get("auto") is False:
+            continue  # 실습처럼 사람이 직접 해서 기록하는 장 — AI에 펫쌤·문제를 맡기지 않는다
         work = base / "Work" / c
         need = []
         if not (work / "뼈대.md").exists():
