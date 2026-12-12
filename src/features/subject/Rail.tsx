@@ -34,9 +34,11 @@ export function Rail({ tocOpen, leading, onToc, tools, trailing }: {
 }) {
   return (
     <nav className="subject-rail" aria-label="학습 도구">
+      {/* PC: 🏠 | 개념 · 문제집 · 🎮 … | ☰ ⚙ — 무리 사이에 구분선 하나씩 (사용자 2026-12-12). 폰은 tools가 없어 ☰가 맨 앞 */}
       {leading}
+      {leading && <span className="rail-sep" aria-hidden />}
       {tools}
-      {/* PC는 ☰ 목차부터 맨 아래로 붙는다 (☰ ⚙) — 폰은 tools가 없어 ☰가 맨 앞 */}
+      {tools && <span className="rail-sep rail-sep-end" aria-hidden />}
       <button type="button" data-tour="toc" className={`rail-btn rail-panel-btn rail-toc${tocOpen ? ' on' : ''}`} onClick={onToc} aria-expanded={tocOpen}
         aria-label="목차" title={tocOpen ? '목차 닫기' : '목차 열기'}>
         {tocOpen ? <X size={20} aria-hidden /> : <TocIcon />}

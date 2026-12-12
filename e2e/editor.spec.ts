@@ -23,11 +23,9 @@ async function open(page: Page) {
   }
 }
 
-/** 폰 펜툴은 아래 막대 펜 버튼을 눌러야 말풍선으로 열린다 (study.spec과 같은 방법). PC는 늘 보임 */
+/** 포스트잇 붙이기를 켠다 — 개념 오른쪽 아래 버튼 (study.spec과 같은 방법, 2026-12-12) */
 async function postitTool(page: Page) {
-  const button = page.getByRole('navigation', { name: '학습 도구' }).getByRole('button', { name: '펜툴', exact: true });
-  if (await button.count() && await button.getAttribute('aria-expanded') === 'false') await button.click();
-  await page.getByRole('toolbar', { name: '펜툴' }).getByRole('button', { name: '포스트잇', exact: true }).click();
+  await page.getByRole('group', { name: '개념 도구' }).getByRole('button', { name: '포스트잇', exact: true }).click();
 }
 
 async function startEdit(page: Page) {

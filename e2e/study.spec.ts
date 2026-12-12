@@ -70,12 +70,8 @@ const rail = (page: Page) => page.getByRole('navigation', { name: '학습 도구
 const viewToggle = (page: Page) => page.locator('button[data-tour="notes"]');
 /** 개념 켜고 끄는 단추 — 문제집이 켜져 있을 때만 끌 수 있다 */
 const conceptToggle = (page: Page) => rail(page).getByRole('button', { name: '개념', exact: true });
-/** 폰 펜툴은 아래 막대 펜 버튼을 눌러야 말풍선으로 열린다 (2026-12-01). PC는 펜툴이 왼쪽 줄에 늘 있어 그대로 */
-async function openPen(page: Page) {
-  const button = rail(page).getByRole('button', { name: '펜툴', exact: true });
-  if (await button.count() && await button.getAttribute('aria-expanded') === 'false') await button.click();
-  await expect(page.getByRole('toolbar', { name: '펜툴' })).toBeVisible();
-}
+/** 포스트잇 붙이기 버튼 — 개념 오른쪽 아래(셀로판지 · 듣기와 함께), 개념에서만 (2026-12-12) */
+const postit = (page: Page) => page.getByRole('group', { name: '개념 도구' }).getByRole('button', { name: '포스트잇', exact: true });
 const workbook = (page: Page) => page.getByRole('region', { name: '문제집', exact: true });
 /** 문제집을 연다. 처음이라 필터가 저절로 뜨면 모두 골라 목록 전체를 본다 */
 async function openWorkbook(page: Page) {
@@ -150,7 +146,9 @@ test('목차 버튼으로 열고 닫거나 왼쪽 도구를 골라도 PC 개념�
   const toggle = toolBar.getByRole('button', { name: '목차' });
   // 샘플 과목에는 게임이 없다. 탐험 맵이 있는 과목은 탐험 맵 검사에서 확인한다.
   await expect(toolBar.getByRole('button', { name: '탐험 맵' })).toHaveCount(0);
-  await expect(toolBar.getByRole('button')).toHaveCount(isMobile ? 4 : 10);
+  // PC: 🏠 | 개념 · 문제집 | ☰ ⚙ (펜툴은 글자를 고르면 뜬다, 2026-12-12). 폰: ☰ · 개념 · 문제집
+  await expect(toolBar.getByRole('button')).toHaveCount(isMobile ? 3 : 5);
+  if (!isMobile) await expect(toolBar.locator('.rail-sep')).toHaveCount(2);
   await expect(toolBar.locator('button[data-tour="notes"]')).toHaveCount(1);
   await expect(viewToggle(page).locator('img')).toHaveAttribute('src', '/icons/view-workbook.png');
   await expect(viewToggle(page)).toHaveAttribute('aria-pressed', 'false');
@@ -159,6 +157,7 @@ test('목차 버튼으로 열고 닫거나 왼쪽 도구를 골라도 PC 개념�
     const floating = page.getByRole('group', { name: '개념 도구' });
     await expect(floating.getByRole('button', { name: '듣기', exact: true })).toBeVisible();
     await expect(floating.getByRole('button', { name: '셀로판지' })).toBeVisible();
+    await expect(floating.getByRole('button', { name: '포스트잇', exact: true })).toBeVisible();
     expect((await floating.boundingBox())!.y).toBeLessThan((await toolBar.boundingBox())!.y);
   }
   await expect(workbook(page)).toHaveCount(0);
@@ -196,7 +195,8 @@ test('목차 버튼으로 열고 닫거나 왼쪽 도구를 골라도 PC 개념�
   const settings = toolBar.getByRole('button', { name: '설정', exact: true });
   await settings.click();
   await expect(picker).toHaveCount(0);
-  const settingsPanel = page.locator('.set-float');
+  // ⚙ 설정은 ☰ 목차와 같은 자리에 붙어 열린다 (2026-12-12)
+  const settingsPanel = page.locator('.set-dock');
   expect((await settingsPanel.boundingBox())!.x).toBeCloseTo((await toolBar.boundingBox())!.width, 0);
   expect(await readPosition()).toEqual(before);
   await settings.click();
@@ -244,8 +244,10 @@ test('설정: PC는 오른쪽 아래 단추가 같은 자리에 남고, 폰은 �
     await expect(cello).toBeVisible();
     await expect(page.getByRole('button', { name: '듣기', exact: true })).toBeVisible();
     expect(await cello.boundingBox()).toEqual(before);
-    // 허공(본문)을 누르면 닫힌다
+    // 본문 옆에 붙어 있어 허공을 눌러도 닫히지 않는다 — ⚙(×)로 닫는다 (2026-12-12)
     await page.locator('.read h1').first().click();
+    await expect(settings).toBeVisible();
+    await rail(page).getByRole('button', { name: '설정', exact: true }).click();
     await expect(settings).toHaveCount(0);
   }
 
@@ -254,7 +256,7 @@ test('설정: PC는 오른쪽 아래 단추가 같은 자리에 남고, 폰은 �
   const corner = page.locator('.float-corner');
   await expect(corner.getByRole('group', { name: '문제 유형' })).toHaveCount(0);
   await expect(corner.locator('.rail-filter')).toHaveCount(1);
-  if (isMobile) await expect(rail(page).getByRole('button')).toHaveCount(4);
+  if (isMobile) await expect(rail(page).getByRole('button')).toHaveCount(3);
 });
 
 test('OX 안 푼 문제를 문제집에서 바로 풀면 새로고침 뒤에도 안 푼 문제가 0으로 남는다', async ({ page }) => {
@@ -529,9 +531,9 @@ test.describe('테마 놀이 누르기', () => {
     await page.addInitScript(() => localStorage.setItem('ww-theme-motion', '1'));
     await openSubject(page);
     await countPlays(page);
-    const spot = await blankSpot(page);
+    let spot = await blankSpot(page);
     if (!spot) throw new Error('누를 빈 곳이 없다');
-    const tap = () => (isMobile ? page.touchscreen.tap(spot.x, spot.y) : page.mouse.click(spot.x, spot.y));
+    const tap = () => (isMobile ? page.touchscreen.tap(spot!.x, spot!.y) : page.mouse.click(spot!.x, spot!.y));
     // 고르기가 없을 때 — 원래 되던 것
     await tap();
     await expect.poll(() => plays(page)).toBe(1);
@@ -550,10 +552,14 @@ test.describe('테마 놀이 누르기', () => {
       keep();
       for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchend']) window.addEventListener(type, keep, true);
     });
-    if (!isMobile) await expect(page.getByRole('toolbar', { name: '펜툴' })).toBeVisible();
     expect(await page.evaluate(() => getSelection()!.isCollapsed)).toBe(false);
     await tap();
     await expect.poll(() => plays(page)).toBe(2);
+    // 폰은 고르기가 멈추면 펜툴이 글자 아래에 뜬다 — 펜툴을 피해 빈 곳을 다시 찾는다
+    if (isMobile) {
+      await expect(page.getByRole('toolbar', { name: '펜툴' })).toBeVisible();
+      spot = await blankSpot(page);
+    }
     expect(await page.evaluate(() => getSelection()!.isCollapsed)).toBe(false);
     await tap();
     await expect.poll(() => plays(page)).toBe(3);
@@ -684,100 +690,46 @@ test.describe('개념 펜툴', () => {
   const count = (page: Page, name: string) => page.evaluate((key) => CSS.highlights.get(key)?.size ?? 0, name);
   const tapAt = (page: Page, mobile: boolean, x: number, y: number) => mobile ? page.touchscreen.tap(x, y) : page.mouse.click(x, y);
 
-  // 펜툴은 개념과 📒 문제집 어디서나 (2026-11-30). 문제집만 볼 때는 포스트잇 도구만 잠긴다 — 포스트잇은 개념에만 붙는다
-  test('개념과 문제집 어디서나 펜툴을 표시하고, 포스트잇은 개념에서만', async ({ page, isMobile }) => {
+  // 포스트잇은 셀로판지처럼 개념에서만 — 개념 오른쪽 아래 버튼 (2026-12-12). 펜툴은 글자를 고르면 뜬다
+  test('포스트잇 버튼은 개념에만 있고, 문제집만 보면 버튼도 붙이기도 꺼진다', async ({ page, isMobile }) => {
     await openSubject(page);
-    await openPen(page);
-    const toolbar = pen(page);
     const reading = page.locator('main.col-2 .read');
-    if (!isMobile) await expect(rail(page).getByRole('toolbar', { name: '펜툴' })).toBeVisible();
-    await toolbar.getByRole('button', { name: '포스트잇', exact: true }).click();
+    // 좁게 쌓일 때 위부터: 포스트잇 · 셀로판지 · 듣기 (가로로 놓일 때도 같은 순서)
+    expect(await page.getByRole('group', { name: '개념 도구' }).locator(':scope > button, :scope > span > button').evaluateAll((buttons) => buttons.map((b) => b.getAttribute('aria-label'))))
+      .toEqual(['포스트잇', '셀로판지', '듣기']);
+    await postit(page).click();
+    await expect(postit(page)).toHaveAttribute('aria-pressed', 'true');
     await expect(reading).toHaveAttribute('data-pen-mode', 'note');
 
     // 양옆이면 개념이 보이니 그대로 쓴다
     await openWorkbook(page);
-    await expect(toolbar).toBeVisible();
-    await expect(toolbar.getByRole('button', { name: '포스트잇', exact: true })).toBeEnabled();
+    await expect(postit(page)).toHaveAttribute('aria-pressed', 'true');
     await expect(reading).toHaveAttribute('data-pen-mode', 'note');
-    // 개념을 끄면(문제집만) 잠긴다
+    if (!isMobile) {
+      // PC 반반: 개념 도구가 세로로 쌓인다 — 위부터 포스트잇 · 셀로판지 · 듣기
+      const ys = await Promise.all(['포스트잇', '셀로판지', '듣기'].map(async (name) =>
+        (await page.getByRole('group', { name: '개념 도구' }).getByRole('button', { name, exact: true }).boundingBox())!.y));
+      expect(ys[0]).toBeLessThan(ys[1]!);
+      expect(ys[1]).toBeLessThan(ys[2]!);
+    }
+    // 개념을 끄면(문제집만) 버튼이 없고 붙이기도 꺼진다
     await conceptToggle(page).click();
-    await expect(toolbar).toBeVisible();
-    await expect(toolbar.getByRole('button', { name: '포스트잇', exact: true })).toBeDisabled();
+    await expect(postit(page)).toHaveCount(0);
     await expect(reading).not.toHaveAttribute('data-pen-mode');
     await expect(page.locator('.pen-cursor')).toHaveCount(0);
+    // 셀로판지처럼 개념을 끄면 붙이기도 꺼진 채로 돌아온다
     await conceptToggle(page).click();
-    await expect(toolbar).toBeVisible();
+    await expect(postit(page)).toHaveAttribute('aria-pressed', 'false');
+    // 다시 켜고, Esc로 끈다
+    await postit(page).click();
     await expect(reading).toHaveAttribute('data-pen-mode', 'note');
-  });
-
-  // 폰 (2026-12-01): 펜 버튼을 다시 누를 때만 접히고, 접으면 고른 도구도 꺼진다(다시 열면 마지막 도구). 목차를 열면 숨었다가 닫으면 그대로
-  test('폰 펜 버튼: 말풍선은 펜 버튼으로만 여닫고, 접으면 도구가 꺼지고, 여는 동안 떠 있는 버튼은 위로 비킨다', async ({ page, isMobile }) => {
-    test.skip(!isMobile, '폰 아래 막대만');
-    await openSubject(page);
-    const button = rail(page).getByRole('button', { name: '펜툴', exact: true });
-    const reading = page.locator('main.col-2 .read');
-    const cello = page.getByRole('button', { name: '셀로판지', exact: true });
-    const bottomOf = async (l: Locator) => { const b = (await l.boundingBox())!; return b.y + b.height; };
-    await expect(button).toHaveAttribute('aria-expanded', 'false');
-    await expect(pen(page)).toHaveCount(0);
-    const down = await bottomOf(cello);
-    await button.click();
-    await expect(button).toHaveAttribute('aria-expanded', 'true');
-    await expect(button.locator('img')).toHaveAttribute('src', '/icons/pen-on.png');
-    // 말풍선: 펜 버튼 바로 위, 오른쪽 끝은 막대 오른쪽 16px
-    const bar = (await pen(page).boundingBox())!;
-    const btn = (await button.boundingBox())!;
-    expect(page.viewportSize()!.width - (bar.x + bar.width)).toBeCloseTo(16, 0);
-    expect(bar.y + bar.height).toBeLessThan(btn.y);
-    expect(bar.x).toBeLessThan(btn.x + btn.width / 2);
-    // 떠 있는 버튼은 말풍선 위로 비킨다
-    await expect.poll(() => bottomOf(cello)).toBeLessThan(bar.y);
-    await pen(page).getByRole('button', { name: '형광펜', exact: true }).click();
-    await expect(reading).toHaveAttribute('data-pen-mode', 'highlight');
-    // 본문을 눌러도(칠하는 중) 접히지 않는다
-    const box = (await page.locator('main.col-2 .read-box').first().boundingBox())!;
-    await page.touchscreen.tap(box.x + box.width / 2, box.y + 12);
-    await expect(pen(page)).toBeVisible();
-    // 목차를 열면 숨고, 닫으면 열린 채 그대로
-    const toc = rail(page).getByRole('button', { name: '목차' });
-    await toc.click();
-    await expect(pen(page)).toHaveCount(0);
-    await toc.click();
-    await expect(pen(page)).toBeVisible();
-    await expect(reading).toHaveAttribute('data-pen-mode', 'highlight');
-    // 접으면 도구도 꺼지고(읽기 상태) 떠 있는 버튼은 내려온다
-    await button.click();
-    await expect(pen(page)).toHaveCount(0);
-    await expect(button).toHaveAttribute('aria-expanded', 'false');
-    await expect(button.locator('img')).toHaveAttribute('src', '/icons/pen-off.png');
+    await page.keyboard.press('Escape');
+    await expect(postit(page)).toHaveAttribute('aria-pressed', 'false');
     await expect(reading).not.toHaveAttribute('data-pen-mode');
-    await expect.poll(() => bottomOf(cello)).toBeCloseTo(down, 0);
-    // 다시 열면 마지막 도구가 골라진 채
-    await button.click();
-    await expect(pen(page).getByRole('button', { name: '형광펜', exact: true })).toHaveAttribute('aria-pressed', 'true');
-    await expect(reading).toHaveAttribute('data-pen-mode', 'highlight');
   });
 
-  test('색을 골라 밑줄과 형광펜을 끌어 칠하고 지운다', async ({ page, isMobile }) => {
+  test('글자를 고르면 펜툴이 떠서 색을 골라 밑줄 · 형광펜을 칠하고, 표시를 눌러 바꾸고, 다시 골라 지운다', async ({ page, isMobile }) => {
     await openSubject(page);
-    await openPen(page);
-    const toolbar = pen(page);
-    await expect(toolbar).toHaveAttribute('aria-orientation', isMobile ? 'horizontal' : 'vertical');
-    expect(await toolbar.getByRole('button').evaluateAll((buttons) => buttons.map((b) => b.getAttribute('aria-label'))))
-      .toEqual(['펜 색 고르기 · 노랑', '밑줄', '형광펜', '포스트잇', '지우개']);
-    const colorButton = toolbar.getByRole('button', { name: /펜 색 고르기/ });
-    await colorButton.click();
-    const palette = toolbar.getByRole('group', { name: '펜 색', exact: true });
-    expect((await palette.boundingBox())!.x).toBeGreaterThan((await colorButton.boundingBox())!.x);
-    await palette.getByRole('button', { name: '파랑 펜' }).click();
-    await expect(palette).toHaveCount(0);
-    await expect(colorButton).toHaveAccessibleName('펜 색 고르기 · 파랑');
-    const underline = toolbar.getByRole('button', { name: '밑줄', exact: true });
-    await underline.click();
-    await expect(toolbar.locator('.pen-hint')).toHaveCount(0);
-    await expect(underline).not.toHaveAttribute('title', /.+/);
-    await underline.click();
-
     const textLine = () => page.locator('.read-box [data-mark-block] li').first().evaluate((el) => {
       const text = [...el.childNodes].find((node): node is Text => node instanceof Text && node.data.trim().length > 10)!;
       const range = document.createRange();
@@ -785,50 +737,50 @@ test.describe('개념 펜툴', () => {
       range.setStart(text, i + 2);
       range.setEnd(text, i + 11);
       const r = range.getClientRects()[0]!;
-      return { start: r.left + 1, end: r.right - 1, y: r.top + r.height / 2 };
+      return { start: r.left + 1, end: r.right - 1, y: r.top + r.height / 2, top: r.top, bottom: r.bottom };
     });
-    const line = await textLine();
-    const touch = isMobile ? await page.context().newCDPSession(page) : null;
-    const touchAt = (type: 'touchStart' | 'touchMove' | 'touchEnd', x?: number) =>
-      touch!.send('Input.dispatchTouchEvent', { type, touchPoints: x === undefined ? [] : [{ x, y: line.y }] });
-    const down = async () => {
-      if (isMobile) await touchAt('touchStart', line.start);
-      else { await page.mouse.move(line.start, line.y); await page.mouse.down(); }
-    };
-    const move = async () => {
-      if (isMobile) {
-        for (let i = 1; i <= 5; i++) await touchAt('touchMove', line.start + (line.end - line.start) * i / 5);
-      } else await page.mouse.move(line.end, line.y, { steps: 5 });
-    };
-    const up = () => isMobile ? touchAt('touchEnd') : page.mouse.up();
-
-    if (!isMobile) {
-      await down();
-      await move();
-      await up();
-      expect(await page.evaluate(() => getSelection()?.toString().trim())).not.toBe('');
-      await expect(toolbar.getByRole('button', { pressed: true })).toHaveCount(0);
-      await expect(page.locator('.pen-cursor')).toHaveCount(0);
-    }
-    for (const [label, style] of [['밑줄', 'underline'], ['형광펜', 'highlight']]) {
-      await toolbar.getByRole('button', { name: label, exact: true }).click();
-      await tapAt(page, isMobile, line.start, line.y);
-      expect(await count(page, `pen-${style}-blue`)).toBe(0);
-      await down();
-      await move();
-      await expect.poll(() => count(page, 'pen-preview')).toBeGreaterThan(0);
-      if (style === 'underline') {
-        const tint = await page.locator('.read-box [data-mark-block] li').first().evaluate((el) => getComputedStyle(el, '::highlight(pen-preview)').backgroundColor);
-        expect(tint).not.toBe('rgba(0, 0, 0, 0)');
-      }
-      if (!isMobile) await expect(page.locator('.pen-cursor')).toBeVisible();
-      await up();
-      await expect.poll(() => count(page, `pen-${style}-blue`)).toBeGreaterThan(0);
-      expect(await count(page, 'pen-preview')).toBe(0);
+    // PC는 마우스로 끌어 고른다. 폰은 길게 눌러 고르기를 흉내 낸다(고르기가 멈추면 펜툴이 뜬다)
+    const select = async () => {
       if (!isMobile) {
-        await page.locator('.read h1').hover();
-        await expect(page.locator('.pen-cursor')).toBeHidden();
+        const line = await textLine();
+        await page.mouse.move(line.start, line.y);
+        await page.mouse.down();
+        await page.mouse.move(line.end, line.y, { steps: 5 });
+        await page.mouse.up();
+      } else {
+        await page.locator('.read-box [data-mark-block] li').first().evaluate((el) => {
+          const text = [...el.childNodes].find((node): node is Text => node instanceof Text && node.data.trim().length > 10)!;
+          const i = text.data.search(/\S/);
+          const range = document.createRange();
+          range.setStart(text, i + 2);
+          range.setEnd(text, i + 11);
+          getSelection()!.removeAllRanges();
+          getSelection()!.addRange(range);
+        });
       }
+      await expect(pen(page)).toBeVisible();
+    };
+    await select();
+    const toolbar = pen(page);
+    expect(await toolbar.getByRole('button').evaluateAll((buttons) => buttons.map((b) => b.getAttribute('aria-label'))))
+      .toEqual(['복사', '지우개', '펜 색 고르기 · 노랑', '형광펜', '밑줄']);
+    // PC는 고른 글자 위, 폰은 아래(휴대폰 자체 메뉴와 겹치지 않게)
+    const line = await textLine();
+    const bar = (await toolbar.boundingBox())!;
+    if (isMobile) expect(bar.y).toBeGreaterThanOrEqual(line.bottom);
+    else expect(bar.y + bar.height).toBeLessThanOrEqual(line.top);
+    const colorButton = toolbar.getByRole('button', { name: /펜 색 고르기/ });
+    await colorButton.click();
+    const palette = toolbar.getByRole('group', { name: '펜 색', exact: true });
+    expect((await palette.boundingBox())!.x).toBeGreaterThan((await colorButton.boundingBox())!.x);
+    await palette.getByRole('button', { name: '파랑 펜' }).click();
+    await expect(palette).toHaveCount(0);
+    await expect(colorButton).toHaveAccessibleName('펜 색 고르기 · 파랑');
+    for (const [label, style] of [['밑줄', 'underline'], ['형광펜', 'highlight']]) {
+      if (!await toolbar.isVisible()) await select();
+      await toolbar.getByRole('button', { name: label, exact: true }).click();
+      await expect.poll(() => count(page, `pen-${style}-blue`)).toBeGreaterThan(0);
+      await expect(toolbar).toHaveCount(0);
     }
     // 화면의 낙관적 표시가 실제 IndexedDB 저장으로 완료된 뒤 새로고침한다.
     await expect.poll(() => page.evaluate(async (portPath) => {
@@ -841,7 +793,7 @@ test.describe('개념 펜툴', () => {
     await page.reload();
     await expect.poll(() => count(page, 'pen-underline-blue')).toBeGreaterThan(0);
     await expect.poll(() => count(page, 'pen-highlight-blue')).toBeGreaterThan(0);
-    // 도구 없이(폰은 펜 말풍선을 접은 채로) 표시를 누르면 그 자리에 작은 펜툴 — 겹치면 나중에 칠한 형광펜부터
+    // 표시를 짧게 누르면 그 자리에 작은 펜툴 — 겹치면 나중에 칠한 형광펜부터
     const pop = page.getByRole('toolbar', { name: '펜 표시 바꾸기' });
     const again = await textLine();
     await tapAt(page, isMobile, (again.start + again.end) / 2, again.y);
@@ -856,18 +808,15 @@ test.describe('개념 펜툴', () => {
     await expect(pop).toHaveCount(0);
     await expect.poll(() => count(page, 'pen-highlight-pink')).toBe(0);
     expect(await count(page, 'pen-underline-blue')).toBe(1);
-    // 폰 펜 말풍선의 열림은 새로고침하면 접힌 채로 돌아온다
-    await openPen(page);
-    await toolbar.getByRole('button', { name: '지우개' }).click();
-    const target = await textLine();
-    await tapAt(page, isMobile, (target.start + target.end) / 2, target.y);
+    // 같은 곳을 다시 골라 [지우개]
+    await select();
+    await pen(page).getByRole('button', { name: '지우개' }).click();
     await expect.poll(async () => (await count(page, 'pen-underline-blue')) + (await count(page, 'pen-highlight-blue'))).toBe(0);
   });
 
   test('박스 여백에 붙인 포스트잇을 접고 다시 열어도 위치와 글 모양(제목·굵게)이 남는다', async ({ page, isMobile }, info) => {
     await openSubject(page);
-    await openPen(page);
-    await pen(page).getByRole('button', { name: '포스트잇', exact: true }).click();
+    await postit(page).click();
     const article = page.locator('.read-box').first();
     const rect = (await article.boundingBox())!;
     const x = rect.x + rect.width * 0.2;
@@ -916,10 +865,9 @@ test.describe('개념 펜툴', () => {
 
   test('포스트잇은 빈 곳을 누르거나 오른쪽 위 접기 버튼을 눌러도 저장된다', async ({ page, isMobile }) => {
     await openSubject(page);
-    await openPen(page);
     const article = page.locator('.read-box').first();
     const startDraft = async (offset: number) => {
-      const tool = pen(page).getByRole('button', { name: '포스트잇', exact: true });
+      const tool = postit(page);
       if (await tool.getAttribute('aria-pressed') !== 'true') await tool.click();
       const box = (await article.boundingBox())!;
       await tapAt(page, isMobile, box.x + box.width * offset, box.y + 14);
@@ -948,8 +896,7 @@ test.describe('개념 펜툴', () => {
 
   test('본문 위치가 살짝 바뀌는 동안에도 한 번 눌러 포스트잇을 붙인다', async ({ page, isMobile }) => {
     await openSubject(page);
-    await openPen(page);
-    await pen(page).getByRole('button', { name: '포스트잇', exact: true }).click();
+    await postit(page).click();
     const article = page.locator('.read-box').first();
     const { x, y, width } = (await article.boundingBox())!;
     const point = { x: x + width * 0.25, y: y + 18 };
@@ -969,9 +916,8 @@ test.describe('개념 펜툴', () => {
   test('박스 오른쪽에서도 누른 점에 포스트잇이 붙고 접었다 다시 펴도 그 자리를 유지한다', async ({ page, isMobile }) => {
     if (!isMobile) await page.setViewportSize({ width: 860, height: 800 });
     await openSubject(page);
-    await openPen(page);
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await pen(page).getByRole('button', { name: '포스트잇', exact: true }).click();
+    await postit(page).click();
     const article = page.locator('.read-box').first();
     const box = (await article.boundingBox())!;
     const x = Math.floor(box.x + box.width - 12);
@@ -1033,9 +979,8 @@ test.describe('개념 펜툴', () => {
   test('접힌 포스트잇을 끌면 열리지 않고 새 자리에 저장된다', async ({ page, isMobile }) => {
     test.setTimeout(60_000);
     await openSubject(page);
-    await openPen(page);
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await pen(page).getByRole('button', { name: '포스트잇', exact: true }).click();
+    await postit(page).click();
     const article = page.locator('.read-box').first();
     const box = (await article.boundingBox())!;
     await tapAt(page, isMobile, box.x + box.width * 0.2, box.y + 16);
@@ -1099,9 +1044,8 @@ test.describe('개념 펜툴', () => {
     test.setTimeout(60_000);
     await page.setViewportSize({ width: 1400, height: 800 });
     await openSubject(page);
-    await openPen(page);
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await pen(page).getByRole('button', { name: '포스트잇', exact: true }).click();
+    await postit(page).click();
     const article = page.locator('.read-box').first();
     const box = (await article.boundingBox())!;
     await tapAt(page, isMobile, box.x + box.width * 0.3, box.y + 16);
@@ -1171,9 +1115,8 @@ test.describe('개념 펜툴', () => {
       test.setTimeout(60_000);
       await page.addInitScript((v) => localStorage.setItem('wingwing:text-scale', String(v)), scale);
       await openSubject(page);
-      await openPen(page);
-      await page.emulateMedia({ reducedMotion: 'reduce' });
-      await pen(page).getByRole('button', { name: '포스트잇', exact: true }).click();
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+      await postit(page).click();
       const edges = () => noteEdges(page);
       const firstUnit = page.locator('.read-box').first();
       const box = (await firstUnit.boundingBox())!;
@@ -1233,9 +1176,8 @@ test.describe('개념 펜툴', () => {
   test('포스트잇 여유 규칙: 어디든 붙이고, 끌어 놓은 자리에 접히고, 가장자리에서 늘 16px · 스크롤하면 같이 움직인다', async ({ page, isMobile }) => {
     test.setTimeout(90_000);
     await openSubject(page);
-    await openPen(page);
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    const tool = pen(page).getByRole('button', { name: '포스트잇', exact: true });
+    const tool = postit(page);
     await tool.click();
     const pane = page.locator('main.col-2');
     // 새로 쓰는 칸 (저장된 포스트잇도 펼치면 입력칸이라 새 칸만 고른다)
@@ -1345,7 +1287,6 @@ test.describe('개념 펜툴', () => {
     await page.reload();
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await expect(icon).toBeVisible();
-    await openPen(page);
     await scrollTo(0);
     const kept = (await icon.boundingBox())!;
     expect(kept.x).toBeCloseTo(folded.x, 0);
@@ -1379,8 +1320,7 @@ test.describe('개념 펜툴', () => {
     test.setTimeout(60_000);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await openSubject(page);
-    await openPen(page);
-    await pen(page).getByRole('button', { name: '포스트잇', exact: true }).click();
+    await postit(page).click();
     const box = (await page.locator('.read-box').first().boundingBox())!;
     await page.mouse.click(box.x + box.width * 0.3, box.y + 16);
     const input = page.locator('.note-card[data-ui="draft"]').getByRole('textbox');
@@ -1388,7 +1328,7 @@ test.describe('개념 펜툴', () => {
     await input.press('Control+Enter');
     const card = page.locator('.note-card[data-note]');
     await expect(card).toHaveCount(1);
-    await pen(page).getByRole('button', { name: '포스트잇', exact: true }).click(); // 펜툴 끄기
+    await postit(page).click(); // 포스트잇 붙이기 끄기
     await openWorkbook(page);
     await expect(page.locator('.subject-grid.dual')).toBeVisible();
     const drag = async (from: { x: number; y: number }, dx: number, dy: number) => {
@@ -1433,9 +1373,8 @@ test.describe('개념 펜툴', () => {
     test.skip(!isMobile, '폰 손가락');
     test.setTimeout(60_000);
     await openSubject(page);
-    await openPen(page);
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await pen(page).getByRole('button', { name: '포스트잇', exact: true }).click();
+    await postit(page).click();
     const box = (await page.locator('.read-box').first().boundingBox())!;
     await page.touchscreen.tap(box.x + 60, box.y + 20);
     const input = page.locator('.note-card[data-ui="draft"]').getByRole('textbox');

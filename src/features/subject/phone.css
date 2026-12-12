@@ -91,54 +91,10 @@
   .has-solve.is-phone-flip .subject-grid > :is(.col-2, .col-3) { transition: none; }
 }
 
-/* 과목을 여는 동안: 폰 아래 막대는 세 칸 (목차 · 보기 전환 · 펜) */
+/* 과목을 여는 동안: 폰 아래 막대 (목차 · 개념 · 문제집) */
 @media (max-width: 760px) {
   .subject-skel .subject-rail { justify-content: space-around; align-items: center; }
   .subject-skel .read { max-width: none; }
-}
-
-/* 폰 펜 말풍선 (2026-12-01): 아래 막대 펜 버튼 바로 위. 오른쪽 끝은 막대 오른쪽 16px에 맞추고, 꼬리는 펜 칸(막대 5칸 중 다섯째) 가운데를 가리킨다.
- * 말풍선이 열린 동안만 오른쪽 아래 떠 있는 버튼이 말풍선 높이만큼 올라간다 */
-@media (max-width: 760px) {
-  .subject {
-    /* 말풍선 높이 = 펜 버튼(40) + 안쪽 여백 위아래 + 테두리. 떠 있는 버튼은 그만큼 + 틈 */
-    --pen-pop-gap: var(--space-3);
-    --pen-pop-lift: calc(var(--space-5) * 2 + var(--space-1) * 2 + 2px + var(--space-3));
-  }
-  .phone-pen-pop {
-    position: absolute;
-    inset: auto 0 var(--pen-pop-gap) 0;
-    z-index: 36;
-    display: flex;
-    justify-content: flex-end;
-    padding-inline: var(--space-4);
-    pointer-events: none;
-  }
-  .phone-pen-pop:empty { display: none; }
-  .phone-pen-pop > * { pointer-events: auto; }
-  /* 꼬리: 말풍선과 같은 바탕 · 테두리의 마름모 반쪽 */
-  .phone-pen-pop::after {
-    position: absolute;
-    left: calc(100% * 9 / 10);
-    bottom: calc(var(--space-1) * -1 - 1px);
-    z-index: 43;
-    width: var(--space-3);
-    height: var(--space-3);
-    translate: -50% 0;
-    rotate: 45deg;
-    border-right: 1px solid var(--color-border);
-    border-bottom: 1px solid var(--color-border);
-    background: var(--color-surface);
-    content: '';
-  }
-  .float-corner { transition: translate 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
-  /* 상태는 :has() 대신 속성으로 읽는다(screenFlags.ts) — 과목 화면 전체를 자주 다시 계산하지 않게. 말풍선은 떠 있는 버튼보다 앞 형제 */
-  .subject:not([data-settings], [data-typing]) .phone-pen-pop:not(:empty) ~ .float-corner { translate: 0 calc(-1 * var(--pen-pop-lift)); }
-  /* 키보드가 떠 막대가 숨는 동안(포스트잇 쓰기 등) 말풍선도 숨고, 떠 있는 버튼은 제자리 */
-  .subject[data-typing] .phone-pen-pop { display: none; }
-  }
-@media (max-width: 760px) and (prefers-reduced-motion: reduce) {
-  .float-corner { transition: none; }
 }
 
 /* 폰 ⚙ 설정 (2026-12-01): 목차 판 맨 위 줄(⌂ · 과목 이름 · ×)은 그대로, 그 아래부터 화면 맨 아래(아래 막대 자리 포함)까지 설정이 덮는다. 스크롤은 설정 안에서만 */

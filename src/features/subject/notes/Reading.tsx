@@ -12,6 +12,7 @@ import { supplementLabel, unitExclusion, type Unit } from './content';
 import { UnitEdit, UnitHistory, UnitTitle } from './Edit';
 import { useAddImageToBlock } from '../images';
 import { PenTool } from './PenTool';
+import { PostitTool } from './PostitTool';
 import { NoteAnchors } from './NoteAnchors';
 import { NoteBoard } from './NoteBoard';
 import { endNoteDraft } from './noteStore';
@@ -51,10 +52,11 @@ type Props = {
   onActiveUnit: (id: Id) => void;
   /** 🎧를 그릴 자리 (개념 칸 오른쪽 아래에 떠 있다). 없으면 듣기 없음 */
   listenHost: HTMLElement | null;
-  penHost?: HTMLElement | null;
-  /** 📒 문제집 칸 — 펜툴이 문제 글에도 칠한다. penNoNote = 문제집을 보는 중이라 포스트잇 도구는 못 쓴다 */
+  /** 📒 문제집 칸 — 펜툴이 문제 글에도 칠한다 */
   penExtra?: HTMLElement | null;
-  penNoNote?: boolean;
+  /** 포스트잇 붙이기를 켰나 (개념 오른쪽 아래 버튼) — 끄는 길은 onPostitOff */
+  postitOn?: boolean;
+  onPostitOff?: () => void;
   /** 바깥에서 멈추기 · 듣는 중 알림 (index.tsx) */
   listen?: ListenCtl;
   /** 목차에서 고른 것 — 바뀌면 듣기를 처음으로 (같은 절 안의 다른 단원을 골라도) */
@@ -63,13 +65,15 @@ type Props = {
   scopeId?: Id | null;
 };
 
+const noop = () => {};
+
 /** 2열을 실제로 스크롤하는 칸. 폰처럼 칸이 펼쳐져 창이 스크롤되면 null */
 function scrollerOf(el: HTMLElement): HTMLElement | null {
   const sc = el.closest<HTMLElement>('.col-scroll');
   return sc && getComputedStyle(sc).overflowY !== 'visible' ? sc : null;
 }
 
-export function Reading({ snap, units, title, mastery, urls, activeUnitId, scrollCmd, onActiveUnit, listenHost, penHost, penExtra, penNoNote, listen: listenCtl, scopeKey, scopeId, highlightBlockIds }: Props) {
+export function Reading({ snap, units, title, mastery, urls, activeUnitId, scrollCmd, onActiveUnit, listenHost, penExtra, postitOn = false, onPostitOff, listen: listenCtl, scopeKey, scopeId, highlightBlockIds }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const { showNotes, readOnly } = useSubjectView();
   // 처음 펼칠 때 설명을 그린다. 한 번 연 뒤에는 접어도 편집 중인 상태를 보존한다.
@@ -194,7 +198,8 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, scrol
         <UnitView unit={unit} snap={snap} urls={urls} stat={mastery.get(unit.node.id)} onListen={canListen ? listenFrom : null} notesMounted={notesMounted}
           active={activeUnitId === unit.node.id} onActiveUnit={onActiveUnit} />
       )}</UnitFlow>
-      <PenTool root={root} extra={penExtra} noNote={penNoNote} snap={snap} host={penHost} onPostit={onActiveUnit} />
+      <PenTool root={root} extra={penExtra} snap={snap} />
+      <PostitTool root={root} on={postitOn} onOff={onPostitOff ?? noop} onPostit={onActiveUnit} />
       <NoteAnchors root={root} subjectId={snap.subject.id} />
       <NoteBoard root={root} snap={snap} urls={urls} />
       {listen.node}

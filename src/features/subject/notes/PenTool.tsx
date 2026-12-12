@@ -1,60 +1,37 @@
-import { useCallback, useEffect, useEffectEvent, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react';
+/**
+ * 펜툴: 개념 · 📒 문제집 어디서나 글자를 끌어 고르면 그 위(폰은 아래)에 도구줄이 뜬다 — [복사] | [지우개] | [색] [형광펜] [밑줄] (사용자 2026-12-12).
+ * 11-29의 "왼쪽 줄에 늘 떠 있는 도구줄"을 되돌렸다. 포스트잇은 펜툴이 아니라 개념 오른쪽 아래 버튼(PostitTool).
+ * 달아 둔 표시를 짧게 누르면 그 줄 위에 작은 펜툴(PenPop)이 떠 바로 바꾸고 지운다.
+ * 표시는 TextMark(사용자 기록)로 저장하고, 화면에는 CSS Custom Highlight로 칠한다 — 본문 DOM · 콘텐츠는 그대로.
+ * 칠하기가 막힌 과목(penEnabled 꺼짐 · 주인 아님)은 [복사]와, 예전에 칠한 표시가 있으면 [지우개]만.
+ */
+import { useCallback, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { Eraser, Highlighter, PenLine, StickyNote, Underline } from 'lucide-react';
+import { Copy, Eraser, Highlighter, Underline } from 'lucide-react';
 import { useMarks } from '../../../data/DataProvider';
-import type { Id, MarkColor, MarkStyle, NotePlace, SubjectSnapshot, TextMark } from '../../../types/schema';
-import { preloadEditor, useToast } from '../../../ui';
-import { startNoteDraft } from './noteStore';
-import { toPlace } from './noteLayout';
-import { measureUnits, zoomOf } from './noteUnits';
+import type { Id, MarkColor, MarkStyle, SubjectSnapshot, TextMark } from '../../../types/schema';
+import { useToast } from '../../../ui';
 import { PenPop, type PenPopAt } from './PenPop';
-import { isTap, onUnderline, watchTaps, type Press } from './noteTap';
+import { onUnderline, watchTaps } from './noteTap';
 import { useSubjectView } from './view';
-import { PEN_COLORS, PEN_COLOR_LABEL, PEN_STYLES, PEN_TEXT, highlightName, leftovers, markKey, markTarget, occurrenceAt, penCaret, penSpans, rangeFor, spanOf, textNodes, trimSpan } from './pen';
+import { PEN_COLORS, PEN_COLOR_LABEL, PEN_STYLES, PEN_TEXT, highlightName, leftovers, loadPenColor, markKey, markTarget, occurrenceAt, penSpans, rangeFor, savePenColor, spanOf, textNodes, trimSpan } from './pen';
 import './PenTool.css';
 
-type Tool = MarkStyle | 'note' | 'erase';
-const TOOLS = [
-  { id: 'underline', label: '밑줄', icon: Underline, cursor: PenLine },
-  { id: 'highlight', label: '형광펜', icon: Highlighter, cursor: Highlighter },
-  { id: 'note', label: '포스트잇', icon: StickyNote, cursor: StickyNote },
-  { id: 'erase', label: '지우개', icon: Eraser, cursor: Eraser },
+const STYLES = [
+  { id: 'highlight', label: '형광펜', icon: Highlighter },
+  { id: 'underline', label: '밑줄', icon: Underline },
 ] as const;
-const COLOR_KEY = 'wingwing:pen-color';
-const PREVIEW = 'pen-preview';
 // 펜을 쓰는 상자: 개념 Box(단원), Box 밖 글(브릿지)은 data-pen-box. 문제집 단원도 .read-box라 문제 카드가 그 안에 든다
 const BOX = '.read-box[data-unit], [data-pen-box]';
 const CONTROLS = 'button, a[href], input, textarea, select, label, summary, [contenteditable], .unit-rail, .note-layer, .unit-edit';
+/** 고르기를 펜툴이 받지 않는 곳: 입력칸 · 포스트잇 · 편집기 */
+const NOT_PEN = 'input, textarea, [contenteditable="true"], .note-layer, .unit-edit';
 const MAX_QUOTE = 2000;
+const GAP = 8;
 const canPaint = () => typeof CSS !== 'undefined' && 'highlights' in CSS && typeof Highlight !== 'undefined';
-const isPaint = (tool: Tool | null): tool is MarkStyle => tool === 'highlight' || tool === 'underline';
-const pressAt = (e: PointerEvent): Press => ({ x: e.clientX, y: e.clientY, t: e.timeStamp });
 
-function savedColor(): MarkColor {
-  try {
-    const color = localStorage.getItem(COLOR_KEY);
-    return PEN_COLORS.find((c) => c === color) ?? 'yellow';
-  } catch { return 'yellow'; }
-}
-
-/** 누른 곳이 버튼 같은 조작 안이면 펜을 쓰지 않는다 — 단, 펜 글이 그 조작 안에 들어 있으면(문제 선지 버튼) 글로 본다 */
-function onControl(target: Element) {
-  const control = target.closest(CONTROLS);
-  const text = target.closest(PEN_TEXT);
-  return !!control && !(text && control.contains(text));
-}
-
-/** 글 안의 이 점에 포스트잇 문구(점선 밑줄)가 있나 — 그 누르기는 포스트잇이 받는다 */
-function onNoteAnchor(x: number, y: number) {
-  return canPaint() && [...CSS.highlights].some(([name, ranges]) => name.startsWith('note-anchor-')
-    && [...ranges].some((r) => r instanceof Range && onUnderline(r.getClientRects(), x, y)));
-}
-
-/** 셀로판지 판 위인가 — 판 위의 누르기 · 끌기는 판이 받는다 */
-function onFilm(root: Element, x: number, y: number) {
-  const film = root.closest('.subject-grid')?.querySelector('.cello-panel')?.getBoundingClientRect();
-  return !!film && x >= film.left && x <= film.right && y >= film.top && y <= film.bottom;
-}
+/** 고른 글자: 블록별 구간(spans)과 복사할 글, 도구줄을 띄울 자리(화면 px) */
+type Picked = { spans: ReturnType<typeof penSpans>; text: string; x: number; top: number; bottom: number; below: boolean };
 
 /** 한 표시의 길이 상한을 넘는 드래그는 문자를 자르지 않고 나눠 저장한다. */
 function markInputs(text: string, start: number, end: number) {
@@ -72,24 +49,23 @@ function markInputs(text: string, start: number, end: number) {
   return parts;
 }
 
-type Gesture = {
-  id: number;
-  box: HTMLElement;
-  down: Press;
-  /** 포스트잇: 누른 점의 놓은 자리 (누른 순간에 잰다 — 누르는 사이 본문이 움직여도 그 점) */
-  notePlace?: NotePlace;
-  from: ReturnType<typeof penCaret>;
-  moved: boolean;
-  erased: Set<Id>;
-};
+/** 글 안의 이 점에 포스트잇 문구(점선 밑줄)가 있나 — 그 누르기는 포스트잇이 받는다 */
+function onNoteAnchor(x: number, y: number) {
+  return canPaint() && [...CSS.highlights].some(([name, ranges]) => name.startsWith('note-anchor-')
+    && [...ranges].some((r) => r instanceof Range && onUnderline(r.getClientRects(), x, y)));
+}
 
-export function PenTool({ root, extra, noNote = false, snap, host, onPostit }: {
+/** 셀로판지 판 위인가 — 판 위의 누르기는 판이 받는다 */
+function onFilm(root: Element, x: number, y: number) {
+  const film = root.closest('.subject-grid')?.querySelector('.cello-panel')?.getBoundingClientRect();
+  return !!film && x >= film.left && x <= film.right && y >= film.top && y <= film.bottom;
+}
+
+export function PenTool({ root, extra, snap }: {
   root: RefObject<HTMLElement | null>;
-  /** 개념 밖에서도 펜을 쓰는 곳 (📒 문제집). 칠하기·지우기만, 포스트잇은 개념에만 */
+  /** 개념 밖에서도 펜을 쓰는 곳 (📒 문제집) */
   extra?: HTMLElement | null;
-  /** 포스트잇 도구를 못 쓰는 때 (문제집을 보는 중) */
-  noNote?: boolean;
-  snap: SubjectSnapshot; host?: HTMLElement | null; onPostit: (nodeId: Id) => void;
+  snap: SubjectSnapshot;
 }) {
   const subjectId = snap.subject.id;
   const { marks, replace, remove } = useMarks(subjectId);
@@ -106,26 +82,9 @@ export function PenTool({ root, extra, noNote = false, snap, host, onPostit }: {
   const toast = useToast();
   const { canEdit, readOnly } = useSubjectView();
   const paintAllowed = canPaint() && (canEdit === true || snap.subject.penEnabled === true);
-  const [tool, setTool] = useState<Tool | null>(null);
-  const [color, setColor] = useState(savedColor);
-  const [palette, setPalette] = useState(false);
-  const paletteId = useId();
+  const [color, setColor] = useState(loadPenColor);
+  const [picked, setPicked] = useState<Picked | null>(null);
   const bar = useRef<HTMLDivElement>(null);
-  const colorButton = useRef<HTMLButtonElement>(null);
-  const cursor = useRef<HTMLSpanElement>(null);
-  const active = !host || readOnly || (isPaint(tool) && !paintAllowed) || (tool === 'note' && noNote) ? null : tool;
-  const selected = TOOLS.find(({ id }) => id === active);
-  const CursorIcon = selected?.cursor;
-
-  // 포스트잇을 고르면 입력칸(편집기)을 미리 받아 둔다 — 처음 누를 때 1초 넘게 늦게 떴다
-  useEffect(() => { if (active === 'note') preloadEditor(); }, [active]);
-
-  useEffect(() => {
-    const els = [root.current, extra].filter((x): x is HTMLElement => !!x);
-    if (!active) return;
-    els.forEach((el) => el.setAttribute('data-pen-color', color));
-    return () => { els.forEach((el) => el.removeAttribute('data-pen-color')); };
-  }, [active, color, root, extra]);
 
   useEffect(() => {
     const els = [root.current, extra].filter((x): x is HTMLElement => !!x);
@@ -182,32 +141,84 @@ export function PenTool({ root, extra, noNote = false, snap, host, onPostit }: {
     if (canPaint()) for (const s of PEN_STYLES) for (const c of PEN_COLORS) CSS.highlights.delete(highlightName(s, c));
   }, []);
 
+  // 고르기: 마우스를 떼거나 Shift+방향키로 고른 뒤 도구줄을 띄운다.
+  // 폰(hover 없음)은 길게 눌러 고르면 mouseup이 오지 않는다 — 고르기가 잠깐 멈추면 읽고, 휴대폰 자체 메뉴와 겹치지 않게 글자 아래에 띄운다
+  const readSelection = useEffectEvent((touch: boolean) => {
+    const sel = window.getSelection();
+    if (!sel || sel.isCollapsed || !sel.rangeCount) { setPicked(null); return; }
+    const range = sel.getRangeAt(0);
+    const common = range.commonAncestorContainer;
+    const host = common instanceof Element ? common : common.parentElement;
+    const inside = !!host && [root.current, extra].some((x) => x?.contains(host));
+    if (!host || !inside || host.closest(NOT_PEN)) { setPicked(null); return; }
+    // 고른 곳을 품은 상자 — 단원 하나 안이면 그 상자, 여러 단원에 걸치면 공통 조상. 블록 자신이면 그 부모(블록은 자기 안을 찾지 않는다)
+    const scope = host.closest<HTMLElement>(BOX) ?? (host.matches(PEN_TEXT) ? host.parentElement : host);
+    const spans = scope ? penSpans(scope, { node: range.startContainer, offset: range.startOffset }, { node: range.endContainer, offset: range.endOffset }) : [];
+    const text = sel.toString().trim();
+    if (!text) { setPicked(null); return; }
+    const rect = range.getBoundingClientRect();
+    setPicked({ spans, text, x: rect.left + rect.width / 2, top: rect.top, bottom: rect.bottom, below: touch });
+  });
   useEffect(() => {
-    if (!host || readOnly) return;
-    function onDown(e: PointerEvent) {
-      if (!bar.current?.contains(e.target as Node)) setPalette(false);
-    }
-    function onKey(e: KeyboardEvent) {
-      if (e.key !== 'Escape' || e.defaultPrevented) return;
-      if (palette) {
-        setPalette(false);
-        colorButton.current?.focus();
-      } else {
-        setTool(null);
-      }
-    }
-    document.addEventListener('pointerdown', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('pointerdown', onDown);
-      document.removeEventListener('keydown', onKey);
+    if (readOnly) return;
+    const touch = window.matchMedia('(hover: none)').matches;
+    let selTimer = 0;
+    let barTouchedAt = 0;
+    const onBar = (target: EventTarget | null) => target instanceof Node && !!bar.current?.contains(target);
+    const later = (e?: Event) => {
+      if (e && onBar(e.target)) return;
+      requestAnimationFrame(() => readSelection(touch));
     };
-  }, [host, palette, readOnly]);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && bar.current) { setPicked(null); return; }
+      if (e.shiftKey || e.key === 'Shift') later();
+    };
+    const onSel = () => {
+      if (window.getSelection()?.isCollapsed) {
+        // 폰은 도구줄 단추를 누르는 순간 고른 글자가 풀릴 수 있다 — 그때는 닫지 않는다
+        if (touch && Date.now() - barTouchedAt < 800) return;
+        setPicked(null);
+        return;
+      }
+      if (touch) { window.clearTimeout(selTimer); selTimer = window.setTimeout(() => readSelection(true), 350); }
+    };
+    const onTouch = (e: TouchEvent) => { if (onBar(e.target)) barTouchedAt = Date.now(); };
+    const hide = (e: Event) => { if (!onBar(e.target)) setPicked(null); };
+    // 선지(펜 글을 품은 버튼) 글자를 끌어 고르면 손을 뗄 때 클릭이 와서 답이 골라진다 — 고른 글자가 그 버튼에 걸쳐 있으면 클릭을 막는다
+    const onClick = (e: MouseEvent) => {
+      const sel = window.getSelection();
+      const control = e.target instanceof Element ? e.target.closest('button') : null;
+      if (!control || !sel || sel.isCollapsed || !control.querySelector(PEN_TEXT) || !sel.containsNode(control, true)) return;
+      if (![root.current, extra].some((x) => x?.contains(control))) return;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    document.addEventListener('click', onClick, true);
+    document.addEventListener('mouseup', later);
+    document.addEventListener('keyup', onKey);
+    document.addEventListener('selectionchange', onSel);
+    document.addEventListener('scroll', hide, { capture: true, passive: true });
+    document.addEventListener('mousedown', hide);
+    document.addEventListener('touchstart', onTouch, { capture: true, passive: true });
+    window.addEventListener('resize', hide);
+    return () => {
+      window.clearTimeout(selTimer);
+      document.removeEventListener('click', onClick, true);
+      document.removeEventListener('mouseup', later);
+      document.removeEventListener('keyup', onKey);
+      document.removeEventListener('selectionchange', onSel);
+      document.removeEventListener('scroll', hide, true);
+      document.removeEventListener('mousedown', hide);
+      document.removeEventListener('touchstart', onTouch, true);
+      window.removeEventListener('resize', hide);
+      setPicked(null);
+    };
+  }, [readOnly, root, extra]);
 
   const [pop, setPop] = useState<PenPopAt | null>(null);
   const closePop = useCallback(() => setPop(null), []);
 
-  const paintStroke = useEffectEvent(async (style: MarkStyle, spans: ReturnType<typeof penSpans>) => {
+  const paintStroke = async (style: MarkStyle, spans: Picked['spans']) => {
     const removed: Id[] = [];
     const inputs = spans.flatMap((span) => {
       const base = { subjectId, ...markTarget(span.key), style };
@@ -223,15 +234,14 @@ export function PenTool({ root, extra, noNote = false, snap, host, onPostit }: {
     if (!inputs.length) return;
     try { await replace(removed, inputs); }
     catch (error) { toast(error instanceof Error ? error.message : '표시하지 못했어요.', 'error'); }
-  });
+  };
 
-  const marksAt = useEffectEvent((block: HTMLElement, x: number, y: number, erased?: Set<Id>) => {
+  const marksAt = useEffectEvent((block: HTMLElement, x: number, y: number) => {
     const list = marksByBlock.get(block.dataset.markBlock ?? '');
-    if (!list?.length || list.every((mark) => erased?.has(mark.id))) return [];
+    if (!list?.length) return [];
     const nodes = textNodes(block);
     const text = nodes.map((node) => node.data).join('');
     return list.filter((m) => {
-      if (erased?.has(m.id)) return false;
       const span = spanOf(text, m);
       const range = span && rangeFor(nodes, span.start, span.end);
       return range && Array.from(range.getClientRects()).some((r) =>
@@ -239,17 +249,17 @@ export function PenTool({ root, extra, noNote = false, snap, host, onPostit }: {
     });
   });
 
-  // 달아 둔 표시를 짧게 누르면 그 자리에 작은 펜툴이 뜬다(도구를 안 들었거나 밑줄 · 형광펜을 들었을 때).
-  // 포스트잇 · 지우개를 들었으면 그 도구가, 아직 안 푼 문제 선지면 답 고르기가 먼저다.
+  // 달아 둔 표시를 짧게 누르면 그 자리에 작은 펜툴이 뜬다.
+  // 포스트잇 붙이기를 켜 두었거나 포스트잇 점선 문구면 포스트잇이, 아직 안 푼 문제 선지면 답 고르기가 먼저다.
   const marksOnTap = useEffectEvent((x: number, y: number, target: Element) => {
     const el = root.current;
     const block = target.closest<HTMLElement>('[data-mark-block]');
-    if (!el || readOnly || !block || !marksByBlock.has(block.dataset.markBlock ?? '') || active === 'note' || active === 'erase') return null;
+    if (!el || readOnly || !block || !marksByBlock.has(block.dataset.markBlock ?? '') || el.getAttribute('data-pen-mode') === 'note') return null;
     if (!el.contains(block) && !extra?.contains(block)) return null;
     const control = target.closest(CONTROLS);
     const answered = control instanceof HTMLButtonElement && control.disabled;
-    if (control && !(control.contains(block) && (answered || isPaint(active)))) return null;
-    if (onFilm(el, x, y) || (!active && onNoteAnchor(x, y))) return null;
+    if (control && !(control.contains(block) && answered)) return null;
+    if (onFilm(el, x, y) || onNoteAnchor(x, y)) return null;
     const hit = marksAt(block, x, y);
     return hit.length ? { block, hit } : null;
   });
@@ -320,236 +330,94 @@ export function PenTool({ root, extra, noNote = false, snap, host, onPostit }: {
     catch (error) { toast(error instanceof Error ? error.message : '지우지 못했어요.', 'error'); }
   };
 
-  const erase = useEffectEvent(async (ids: Set<Id>) => {
-    if (!ids.size) return;
-    try { await remove([...ids]); }
+  /** 고른 구간과 겹치는 내 표시 (지우개 대상) */
+  const overlapping = (spans: Picked['spans']) => spans.flatMap((span) => (marksByBlock.get(span.key) ?? []).filter((m) => {
+    const old = spanOf(span.text, m);
+    return !!old && old.start < span.end && span.start < old.end;
+  }));
+  // 화면에서는 바로 바뀐다(useMarks) — 도구줄은 기다리지 않고 닫는다
+  const done = () => { window.getSelection()?.removeAllRanges(); setPicked(null); };
+  const paintSel = async (style: MarkStyle) => {
+    const spans = picked?.spans ?? [];
+    done();
+    await paintStroke(style, spans);
+  };
+  const eraseSel = async () => {
+    const ids = picked ? overlapping(picked.spans).map((m) => m.id) : [];
+    done();
+    if (!ids.length) return;
+    try { await remove(ids); }
     catch (error) { toast(error instanceof Error ? error.message : '지우지 못했어요.', 'error'); }
-  });
+  };
+  const copy = async () => {
+    const text = picked?.text ?? '';
+    done();
+    try { await navigator.clipboard.writeText(text); toast('복사했어요.'); }
+    catch { toast('복사하지 못했어요.', 'error'); }
+  };
+  const chooseColor = (c: MarkColor) => { setColor(c); savePenColor(c); };
 
-  const addPostit = useEffectEvent((place: NotePlace) => {
-    startNoteDraft({ nodeId: place.node, color, place });
-    onPostit(place.node);
-  });
-
-  useEffect(() => {
-    const el = root.current;
-    const pointer = cursor.current;
-    if (!el || !pointer || !active) return;
-    const els = [el, extra].filter((x): x is HTMLElement => !!x);
-    els.forEach((x) => x.setAttribute('data-pen-mode', active));
-    let hoverBox: HTMLElement | null = null;
-    let gesture: Gesture | null = null;
-    let noteFrame = 0;
-    let lastPreview: ReturnType<typeof penCaret> = null;
-    const finishGesture = () => {
-      gesture?.box.removeAttribute('data-no-theme-play');
-      gesture = null;
-    };
-
-    const boxOf = (target: Element | null) => {
-      const box = target?.closest<HTMLElement>(BOX);
-      return box && target && els.some((x) => x.contains(box)) && !onControl(target) ? box : null;
-    };
-    /** 포스트잇은 개념 칸 어디든(단원 상자 사이·옆 여백도) — 버튼·포스트잇 위와 스크롤바는 빼고 */
-    const pane = el.closest<HTMLElement>('.col-2');
-    const noteZone = (x: number, y: number, target: Element | null) => {
-      if (!pane || !target || !pane.contains(target) || target.closest(CONTROLS) || onFilm(el, x, y)) return null;
-      const r = pane.getBoundingClientRect();
-      return x < r.left + pane.clientLeft + pane.clientWidth && y < r.top + pane.clientTop + pane.clientHeight ? pane : null;
-    };
-    const boxAt = (x: number, y: number, target: Element | null) => {
-      if (active === 'note') return noteZone(x, y, target);
-      const box = boxOf(target);
-      return box && !onFilm(el, x, y) ? box : null;
-    };
-    const updateCursor = (box: HTMLElement | null, e?: PointerEvent, ready = false) => {
-      if (hoverBox !== box) {
-        hoverBox?.removeAttribute('data-pen-hover');
-        box?.setAttribute('data-pen-hover', '');
-        hoverBox = box;
-      }
-      if (pointer.hidden === !!box) pointer.hidden = !box;
-      if (box && e) {
-        pointer.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
-        if (pointer.dataset.ready !== String(ready)) pointer.dataset.ready = String(ready);
-      }
-    };
-    const clearPreview = () => {
-      if (!lastPreview) return;
-      lastPreview = null;
-      CSS.highlights.delete(PREVIEW);
-    };
-    const onDown = (e: PointerEvent) => {
-      if (!e.isPrimary || e.button !== 0 || !(e.target instanceof Element)) return;
-      const box = boxAt(e.clientX, e.clientY, e.target);
-      if (!box) return;
-      const block = e.target.closest<HTMLElement>(PEN_TEXT);
-      const from = isPaint(active) && block ? penCaret(block, e.clientX, e.clientY, true) : null;
-      if (isPaint(active) && !from) return;
-      if (active === 'erase' && !block) return;
-      const down = pressAt(e);
-      const base = active === 'note' ? el.getBoundingClientRect() : null;
-      // 누른 점(화면 px)을 본문 px로 — 글자 크기 zoom이 걸린 본문 기준으로 잰 단원 자리와 같은 단위로 맞춘다
-      const z = base ? zoomOf(el) : 1;
-      const notePlace = base ? toPlace({ x: (down.x - base.left) / z, y: (down.y - base.top) / z }, measureUnits(el, base, z)) ?? undefined : undefined;
-      // 박스가 포커스를 받아 스크롤되거나 이미 열어 둔 입력창을 가리지 않게 한다.
-      e.preventDefault();
-      window.getSelection()?.removeAllRanges();
-      finishGesture();
-      clearPreview();
-      box.setAttribute('data-no-theme-play', '');
-      gesture = { id: e.pointerId, box, down, notePlace, from, moved: false, erased: new Set() };
-      if (active === 'erase' && block) marksAt(block, e.clientX, e.clientY).forEach((m) => gesture?.erased.add(m.id));
-    };
-    const onPoint = (e: PointerEvent, ending = false) => {
-      if (!e.isPrimary) return;
-      const sameGesture = gesture?.id === e.pointerId ? gesture : null;
-      if (!sameGesture && (ending || e.pointerType === 'touch')) return;
-      const target = document.elementFromPoint(e.clientX, e.clientY);
-      const box = boxAt(e.clientX, e.clientY, target);
-      const block = box ? target?.closest<HTMLElement>(PEN_TEXT) : null;
-      // 끄는 동안에는 글자 경계를 한 번만 찾고 커서와 미리 보기에 함께 쓴다.
-      const to = isPaint(active) && block && (!sameGesture || box === sameGesture.box)
-        ? penCaret(block, e.clientX, e.clientY, !sameGesture) : null;
-      if (e.pointerType !== 'touch') {
-        const ready = active === 'note' || active === 'erase' && !!block || !!to;
-        updateCursor(box, e, ready);
-      }
-      if (!sameGesture) return;
-      const { down, from, erased, notePlace } = sameGesture;
-      sameGesture.moved ||= Math.hypot(e.clientX - down.x, e.clientY - down.y) >= 4;
-      if (ending) finishGesture();
-      if (box !== sameGesture.box) { clearPreview(); return; }
-      if (active === 'note') {
-        if (ending && notePlace && !sameGesture.moved && isTap(down, pressAt(e))) {
-          // 터치 뒤에 오는 브라우저 클릭을 마친 다음, 눌렀던 위치에 입력창을 열고 포커스를 옮긴다.
-          // 포스트잇 버튼은 켜 둔 채 — 다른 곳을 누르면 지금 것은 저장되고 그 자리에 새 포스트잇 (사용자)
-          cancelAnimationFrame(noteFrame);
-          noteFrame = requestAnimationFrame(() => {
-            if (el.isConnected) addPostit(notePlace);
-          });
-        }
-        return;
-      }
-      if (active === 'erase') {
-        if (block) marksAt(block, e.clientX, e.clientY, erased).forEach((m) => erased.add(m.id));
-        if (ending) void erase(erased);
-        return;
-      }
-      if (!sameGesture.moved || !from || !to) { clearPreview(); return; }
-      if (!ending && lastPreview?.node === to.node && lastPreview.offset === to.offset) return;
-      const spans = penSpans(box, from, to);
-      if (ending) {
-        clearPreview();
-        void paintStroke(active, spans);
-      } else if (spans.length) {
-        const preview = new Highlight(...spans.map((s) => s.range));
-        preview.priority = 2;
-        CSS.highlights.set(PREVIEW, preview);
-        lastPreview = to;
-      } else clearPreview();
-    };
-    // 펜을 든 동안 문제 선지를 눌러도 답이 골라지지 않게 — 펜 글을 품은 버튼(선지)의 클릭만 막는다
-    const onClick = (e: MouseEvent) => {
-      if (active === 'note' || !(e.target instanceof Element)) return;
-      const control = e.target.closest('button');
-      if (control?.querySelector(PEN_TEXT) && els.some((x) => x.contains(control))) { e.preventDefault(); e.stopPropagation(); }
-    };
-    // 움직임은 1초에 60~240번 온다 — 글자 위치 찾기 · 미리 보기는 화면 한 장마다 마지막 자리로 한 번만 (2026-12-01, 끌 때 버벅임)
-    let moveFrame = 0;
-    let lastMove: PointerEvent | null = null;
-    const onMove = (e: PointerEvent) => {
-      if (!e.isPrimary || (e.pointerType === 'touch' && gesture?.id !== e.pointerId)) return;
-      lastMove = e;
-      moveFrame ||= requestAnimationFrame(() => { moveFrame = 0; if (lastMove) onPoint(lastMove); });
-    };
-    const onUp = (e: PointerEvent) => {
-      if (!e.isPrimary) return;
-      cancelAnimationFrame(moveFrame);
-      moveFrame = 0;
-      onPoint(e, true);
-    };
-    const resetPointer = () => { finishGesture(); clearPreview(); updateCursor(null); };
-    const cancel = () => { resetPointer(); cancelAnimationFrame(noteFrame); cancelAnimationFrame(moveFrame); moveFrame = 0; };
-    const onScroll = () => {
-      if (active === 'note') updateCursor(null);
-      else resetPointer();
-    };
-    const onLeave = (e: PointerEvent) => {
-      // 터치는 손을 떼면 click보다 먼저 영역을 벗어난다.
-      if (e.pointerType === 'mouse') resetPointer();
-      else updateCursor(null);
-    };
-    document.addEventListener('pointerdown', onDown, true);
-    document.addEventListener('click', onClick, true);
-    document.addEventListener('pointermove', onMove, { passive: true });
-    document.addEventListener('pointerup', onUp, true);
-    document.addEventListener('pointercancel', cancel);
-    document.addEventListener('scroll', onScroll, { capture: true, passive: true });
-    document.documentElement.addEventListener('pointerleave', onLeave);
-    window.addEventListener('blur', cancel);
-    return () => {
-      cancel();
-      els.forEach((x) => x.removeAttribute('data-pen-mode'));
-      document.removeEventListener('pointerdown', onDown, true);
-      document.removeEventListener('click', onClick, true);
-      document.removeEventListener('pointermove', onMove);
-      document.removeEventListener('pointerup', onUp, true);
-      document.removeEventListener('pointercancel', cancel);
-      document.removeEventListener('scroll', onScroll, true);
-      document.documentElement.removeEventListener('pointerleave', onLeave);
-      window.removeEventListener('blur', cancel);
-    };
-  }, [active, root, extra]);
-
-  // 폰은 펜 말풍선을 접어 둔 채로도(host 없음) 표시를 눌러 바꿀 수 있다
   const popNode = pop && !readOnly && <PenPop at={pop} canPaint={paintAllowed} onChange={(s, c) => void changePop(s, c)} onErase={() => void erasePop()} onClose={closePop} />;
   if (readOnly) return null;
-  if (!host) return popNode;
-  // 폰 펜 말풍선은 가로 한 줄
-  const horizontal = host.classList.contains('phone-pen-pop');
+  return <>
+    {popNode}
+    {picked && <SelectBar picked={picked} color={color} canPaint={paintAllowed} erasable={overlapping(picked.spans).length > 0}
+      barRef={bar} onCopy={() => void copy()} onErase={() => void eraseSel()} onPaint={(style) => void paintSel(style)} onColor={chooseColor} />}
+  </>;
+}
+
+/** 고른 글자 위(폰은 아래 — 휴대폰 자체 메뉴와 겹치지 않게)에 뜨는 펜툴: [복사] | [지우개] | [색] [형광펜] [밑줄] */
+function SelectBar({ picked, color, canPaint, erasable, barRef, onCopy, onErase, onPaint, onColor }: {
+  picked: Picked; color: MarkColor; canPaint: boolean; erasable: boolean;
+  barRef: RefObject<HTMLDivElement | null>;
+  onCopy: () => void; onErase: () => void; onPaint: (style: MarkStyle) => void; onColor: (c: MarkColor) => void;
+}) {
+  const [palette, setPalette] = useState(false);
+  const paletteId = useId();
+  const { x, top, bottom, below } = picked;
+  useLayoutEffect(() => {
+    const el = barRef.current;
+    if (!el) return;
+    const { width, height } = el.getBoundingClientRect();
+    const view = document.documentElement;
+    el.style.left = `${Math.max(GAP, Math.min(x - width / 2, view.clientWidth - width - GAP))}px`;
+    const above = top - height - GAP;
+    const under = bottom + GAP;
+    el.style.top = `${below ? (under + height <= view.clientHeight - GAP ? under : Math.max(GAP, above)) : (above >= GAP ? above : under)}px`;
+  }, [x, top, bottom, below, palette, canPaint, barRef]);
+  const paintable = canPaint && picked.spans.length > 0;
+  // 방향키로 도구 사이를 옮긴다
   const moveFocus = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    const forward = horizontal ? 'ArrowRight' : 'ArrowDown';
-    const back = horizontal ? 'ArrowLeft' : 'ArrowUp';
-    if (event.key !== forward && event.key !== back) return;
-    const row = [...event.currentTarget.querySelectorAll<HTMLButtonElement>(':scope > button:not(:disabled)')];
+    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+    const row = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')];
     const at = row.findIndex((item) => item === event.target);
     if (at < 0) return;
     event.preventDefault();
-    row[(at + (event.key === forward ? 1 : -1) + row.length) % row.length]?.focus();
+    row[(at + (event.key === 'ArrowRight' ? 1 : -1) + row.length) % row.length]?.focus();
   };
-  const chooseColor = (c: MarkColor) => {
-    setColor(c);
-    setPalette(false);
-    try { localStorage.setItem(COLOR_KEY, c); } catch { /* 저장은 다음 방문 때만 필요하다 */ }
-    colorButton.current?.focus();
-  };
-  return <>
-    {popNode}
-    {createPortal(
-      <div ref={bar} className="pen-bar" onPointerEnter={preloadEditor} role="toolbar" aria-label="펜툴" aria-orientation={horizontal ? 'horizontal' : 'vertical'}
-        data-pen-color={color} onKeyDown={moveFocus}>
-        <button type="button" ref={colorButton} className="pen-color-button" aria-label={`펜 색 고르기 · ${PEN_COLOR_LABEL[color]}`}
-          title="펜 색 고르기" aria-expanded={palette} aria-controls={palette ? paletteId : undefined} onClick={() => setPalette(!palette)}>
+  return createPortal(
+    // 누를 때 고른 글자가 풀리지 않게 (mousedown 기본 동작 막기)
+    <div ref={barRef} className="pen-bar" role="toolbar" aria-label="펜툴" data-pen-color={color}
+      onMouseDown={(e) => e.preventDefault()} onKeyDown={moveFocus}>
+      <button type="button" aria-label="복사" title="복사" onClick={onCopy}><Copy size={18} aria-hidden /></button>
+      {(paintable || erasable) && <>
+        <span className="pen-sep" aria-hidden />
+        <button type="button" aria-label="지우개" title="지우개: 고른 곳의 표시를 지워요" disabled={!erasable} onClick={onErase}><Eraser size={18} aria-hidden /></button>
+      </>}
+      {paintable && <>
+        <span className="pen-sep" aria-hidden />
+        <button type="button" className="pen-color-button" aria-label={`펜 색 고르기 · ${PEN_COLOR_LABEL[color]}`} title="펜 색 고르기"
+          aria-expanded={palette} aria-controls={palette ? paletteId : undefined} onClick={() => setPalette(!palette)}>
           <span className="pen-swatch" aria-hidden />
         </button>
-        {palette && <div id={paletteId} className="pen-palette" role="group" aria-label="펜 색">
+        {palette && <span id={paletteId} className="pen-palette" role="group" aria-label="펜 색">
           {PEN_COLORS.map((c) => <button key={c} type="button" data-pen-color={c} aria-pressed={color === c}
-            title={PEN_COLOR_LABEL[c]} aria-label={`${PEN_COLOR_LABEL[c]} 펜`} onClick={() => chooseColor(c)}>
+            title={PEN_COLOR_LABEL[c]} aria-label={`${PEN_COLOR_LABEL[c]} 펜`} onClick={() => { onColor(c); setPalette(false); }}>
             <span className="pen-swatch" aria-hidden />
           </button>)}
-        </div>}
-        {TOOLS.map(({ id, label, icon: Icon }) => {
-          const disabled = (isPaint(id) && !paintAllowed) || (id === 'note' && noNote);
-          return <button type="button" key={id} data-pen-tool={id} aria-label={label} aria-pressed={active === id} disabled={disabled}
-            onClick={() => { setPalette(false); setTool(tool === id ? null : id); }}>
-            <Icon size={20} aria-hidden />
-          </button>;
-        })}
-      </div>, host)}
-    {CursorIcon && createPortal(
-      <span ref={cursor} className="pen-cursor" data-pen-color={color} data-pen-tool={active} hidden aria-hidden>
-        <CursorIcon size={20} strokeWidth={2.5} />
-      </span>, document.body)}
-  </>;
+        </span>}
+        {STYLES.map(({ id, label, icon: Icon }) => <button key={id} type="button" data-pen-style={id} aria-label={label} title={label}
+          onClick={() => onPaint(id)}><Icon size={18} aria-hidden /></button>)}
+      </>}
+    </div>, document.body);
 }

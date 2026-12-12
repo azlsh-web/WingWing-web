@@ -1,6 +1,6 @@
 /** 과목 화면: 탐색과 설정은 왼쪽 줄, 공부 도구는 현재 보기의 오른쪽 아래에 둔다. */
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { ArrowLeft, Headphones, ListFilter, X } from 'lucide-react';
+import { ArrowLeft, Headphones, ListFilter, StickyNote, X } from 'lucide-react';
 import type { QuizFilter, SubjectScreenProps } from '../../app/contracts';
 import { ancestorsOf, buildTree, computeMastery, currentExam, editedIds, findNode, examScopeTree, unitsInScope, withExamQuizzes, withTextEdits } from '../../core';
 import { useAssetUrls, useData, useSubjectSnapshot, useTextEdits } from '../../data/DataProvider';
@@ -220,11 +220,10 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     media.addEventListener('change', update);
     return () => media.removeEventListener('change', update);
   }, []);
-  // 폰 펜 말풍선 — 펜 버튼으로만 여닫는다(칠하는 중이라 바깥 누르기로는 안 접힘). 목차 · 설정에 가려져도 열림 상태는 그대로
-  const [penOpen, setPenOpen] = useState(false);
+  // 📝 포스트잇 붙이기: 셀로판지처럼 개념에서만, 오른쪽 아래 버튼으로 켜고 끈다 (사용자 2026-12-12). 켜 둔 동안 개념 칸을 누르면 그 자리에 붙는다
+  const [postit, setPostit] = useState(false);
   // 듣기와 재생 조작은 같은 자리에서 바뀐다.
   const [listenHost, setListenHost] = useState<HTMLElement | null>(null);
-  const [penHost, setPenHost] = useState<HTMLElement | null>(null);
   // 개념 칸 — 셀로판지 판이 누르기를 받는 곳
   const [conceptEl, setConceptEl] = useState<HTMLElement | null>(null);
   const [listenStop, setListenStop] = useState(0);
@@ -239,9 +238,11 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     window.addEventListener('wingwing:close-settings', shut);
     return () => window.removeEventListener('wingwing:close-settings', shut);
   }, []);
-  // 열린 판은 Esc · 바깥(허공) 누르기로 닫는다. 판 안의 팝업(dialog)이 열려 있으면 그 팝업이 먼저.
+  // 열린 판은 Esc로 닫는다. 판 안의 팝업(dialog)이 열려 있으면 그 팝업이 먼저.
+  // 바깥(허공) 누르기로 닫히는 것은 필터 카드와 폰 판뿐 — PC ☰ 목차 · ⚙ 설정은 본문 옆에 붙어 가리지 않으니 자기 버튼으로만 여닫는다 (사용자 2026-12-12).
   // 왼쪽 줄의 판 버튼은 스스로 여닫으니 빼 둔다 — 넣으면 바깥 누르기로 닫힌 뒤 클릭이 다시 연다
   const panelOpen = panel !== null;
+  const outsideCloses = panel === 'filter' || phone;
   // ⚙ '과목 관리' = 홈 ✎와 같은 주인 판 (앱 셸이 그린다)
   const [managing, setManaging] = useState(false);
   useEffect(() => {
@@ -249,12 +250,12 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) setPanel(null); };
     const outside = (e: PointerEvent) => {
       // 안내 · 팝업(dialog, role=dialog) 안을 누른 것도 바깥이 아니다 — 사용법 안내를 넘기다 판이 닫히지 않게
-      if (e.target instanceof Element && !e.target.closest('.toc-open, .set-float, .wbf-pop, .rail-panel-btn, .rail-pen, .fm-toc-btn, dialog, [role="dialog"]')) setPanel(null);
+      if (e.target instanceof Element && !e.target.closest('.toc-open, .wbf-pop, .rail-panel-btn, .fm-toc-btn, dialog, [role="dialog"]')) setPanel(null);
     };
     window.addEventListener('keydown', esc);
-    document.addEventListener('pointerdown', outside, true);
+    if (outsideCloses) document.addEventListener('pointerdown', outside, true);
     return () => { window.removeEventListener('keydown', esc); document.removeEventListener('pointerdown', outside, true); };
-  }, [panelOpen]);
+  }, [panelOpen, outsideCloses]);
   // 셀로판지 판: Esc = 나가기 (떠 있는 판 · 설정 · 팝업 · 글쓰기 칸이 먼저 받는다)
   const celloOpen = !!cello;
   useEffect(() => {
@@ -366,7 +367,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   };
   // 목차: 문제집을 보는 중이면 문제집 안에서, 아니면 개념에서 그 자리로 옮긴다.
   function jump(id: Id | null) {
-    if (phone || viewingWorkbook) closePanel('toc');
+    // 고른 뒤에도 목차는 열어 둔다 — 이어서 다른 곳을 고를 수 있게 (사용자 2026-12-12). 폰만 목차가 본문을 통째로 덮어서 닫는다
+    if (phone) closePanel('toc');
     // 양옆이면 두 칸 다 그 단원으로 (사용자 2026-12-02)
     if (dual && side.kind === 'none') {
       jumpWorkbook(id);
@@ -428,11 +430,11 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const reading = !split && !focus && (!notes || twoUp) && tree.length > 0;
   // 폰 ⚙ 설정은 목차 판 맨 위 줄(⌂ · ⚙)을 남긴 채 그 아래를 덮는다 — 그래서 설정 중에도 목차 판은 떠 있다
   const tocShown = tocOpen || (phone && settingsOpen);
-  // 폰은 목차 · 설정이 내용 칸을 덮으니 펜툴 · 떠 있는 버튼을 모두 감춘다
+  // 폰은 목차 · 설정이 내용 칸을 덮으니 떠 있는 버튼을 모두 감춘다
   const toolsShown = !split && !focus && (!phone || !tocShown);
-  // 펜툴은 개념과 📒 문제집 어디서나 (2026-11-30). PC는 ⚙ 설정을 열어도 왼쪽 줄에 그대로 — 폰만 설정이 화면을 덮어 숨긴다
-  const penReady = reading || (!!notes && !split && !focus && tree.length > 0);
-  const penShown = penReady && toolsShown;
+  // PC ⚙ 설정은 ☰ 목차와 같은 자리(왼쪽 줄 바로 옆)에 붙어 열린다 — 본문을 가리지 않게 본문이 비켜 준다 (사용자 2026-12-12)
+  const dockShown = tocShown || (settingsOpen && !phone);
+  const postitOn = postit && reading && toolsShown;
 
   const help = () => { closePanel('settings'); setFocus(false); endCello(); exitNotes(); leave(); setTouring(true); };
   // 📒 필터 결과 — 왼쪽 줄 숫자 · 필터 패널이 같이 쓴다 (목록은 방금 답한 문제를 더 남겨 따로 센다)
@@ -469,12 +471,14 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     return null;
   })();
 
+  // 개념 · 문제집을 바꿔도 PC ☰ · ⚙는 열어 둔다(본문 옆에 붙어 있으니). 필터 카드와 폰 판(본문을 덮음)만 닫는다
+  const keepDock = () => setPanel((open) => (phone || open === 'filter' ? null : open));
   // 문제집 버튼: 켜면 개념 옆에 문제집(양옆), 끄면 개념만. 하나만 켜져 있으면 그것은 끄지 않는다(빈 화면 방지)
   const toggleWorkbook = () => {
     // 집중모드에서 누르면 원래 화면으로 — 문제집이 꺼져 있었으면 켠다
     if (focus) { setFocus(false); setPanel(null); if (notes) return; }
     if (notes && !conceptOn) return;
-    setPanel(null);
+    keepDock();
     if (notes) { exitNotes(); return; }
     notesSpot.current = conceptPane()?.scrollTop ?? null;
     leave();
@@ -493,9 +497,9 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const toggleConcept = () => {
     if (focus) { setFocus(false); setPanel(null); if (conceptOn || !notes) return; }
     if (!notes) return;
-    setPanel(null);
+    keepDock();
     if (conceptOn) {
-      endCello(); stopListen(); setLookBlockId(null);
+      endCello(); setPostit(false); stopListen(); setLookBlockId(null);
       setConceptOn(false);
       return;
     }
@@ -516,7 +520,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
         readyPromise = new Promise<void>((resolve) => {
           focusReadyResolveRef.current = resolve;
         });
-        stopListen(); endCello(); leave();
+        stopListen(); endCello(); setPostit(false); leave();
         if (workbookReview) backToWorkbook();
         setFocus(true);
       },
@@ -559,28 +563,20 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   // 폰에서 설정의 ×를 누르면 목차 판으로 돌아간다 (들어온 길 그대로)
   const settingsButton = <SettingsButton className="rail-btn rail-panel-btn" open={settingsOpen}
     onToggle={() => setPanel((open) => (open === 'settings' ? (phone ? 'toc' : null) : 'settings'))} />;
-  // 폰 펜 버튼: 목차 · 설정 · 필터가 덮고 있으면 그것을 닫고 말풍선을 보여 준다 (눌렀는데 아무것도 안 보이면 고장 같아서)
-  const togglePen = () => {
-    if (panel !== null) { setPanel(null); setPenOpen(true); return; }
-    setPenOpen(!penOpen);
-  };
-  const penBubble = phone && penShown && penOpen;
-  const penButton = <button type="button" className={`rail-btn rail-pen ${penBubble ? 'on' : ''}`} onClick={togglePen} disabled={!penReady}
-    aria-label="펜툴" aria-expanded={penBubble} title={penBubble ? '펜툴 접기' : '펜툴 열기'}>
-    <img className="rail-img" src={penBubble ? '/icons/pen-on.png' : '/icons/pen-off.png'} alt="" />
-  </button>;
-  // 왼쪽 줄: 🏠 · 펜툴 5개 · 개념 · 문제집 … 맨 아래 ☰ ⚙. 필터는 문제집 칸 오른쪽 아래 (사용자 2026-12-02)
-  // 펜툴 위아래 선은 펜툴 테두리가 긋는다 — 따로 선을 더 넣으면 두 줄이 된다
-  // 폰 아래 막대: 5칸 ☰ · 개념 · 문제집 · 집중모드 · 펜
+  // 왼쪽 줄: 🏠 | 개념 · 문제집 · 🎮 … 맨 아래 | ☰ ⚙ (구분선 둘). 펜툴은 글자를 끌어 고르면 그 자리에 뜬다 (사용자 2026-12-12)
+  // 폰 아래 막대: ☰ · 개념 · 문제집 · 🎮
   const rail = <Rail tocOpen={tocShown} leading={phone ? undefined : home}
     onToc={() => setPanel(tocShown ? null : 'toc')}
     tools={phone ? undefined : <>
-      {penShown && <div className="pen-slot" ref={setPenHost} />}
       {viewButtons}
       {focusButton}
     </>}
-    trailing={phone ? <>{viewButtons}{focusButton}{penButton}</> : settingsButton} />;
+    trailing={phone ? <>{viewButtons}{focusButton}</> : settingsButton} />;
 
+  // PC ⚙ 설정: ☰ 목차와 같은 자리 · 같은 모양의 판 (한 번에 하나만 열린다)
+  const settingsDock = settingsOpen && !phone && (
+    <aside className="col col-1 col-scroll toc-open set-dock">{settingsPanel}</aside>
+  );
   const toc = tocShown && (
     <aside className="col col-1 col-scroll toc-open">
       <Toc
@@ -620,14 +616,14 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     {/* 셀로판지 판 색: 핵심어 글자(--cello-ink) · 판(--cello-film) · 판 가장자리 (tokens.css) */}
     <div className="subject" ref={setSubjectEl}
       data-toc={tocShown ? '' : undefined} data-sheet={side.kind !== 'none' ? '' : undefined}
-      data-settings={settingsOpen && !phone ? '' : undefined} data-cover={phone && settingsOpen ? '' : undefined}
+      data-cover={phone && settingsOpen ? '' : undefined}
       data-corner={toolsShown && (reading || ((notesList || twoUp) && !!filterButton)) ? '' : undefined}
       style={{ '--text-scale': textScale, ...(celloOn && { '--cello-ink': `var(--cello-${celloColor})`, '--cello-film': `var(--cello-${celloColor}-film)`, '--cello-edge': `var(--cello-${celloColor}-edge)` }) } as CSSProperties}>
       {rail}
       {touring && !notes && !focus && tree.length > 0 && <SubjectTour onClose={() => setTouring(false)} />}
 
       {/* dual = 개념 · 문제집 양옆(폰 위아래). */}
-      <div className={`subject-grid mode-${mode}${twoUp ? ' dual' : ''}${tocShown ? ' toc-on' : ''}`}>
+      <div className={`subject-grid mode-${mode}${twoUp ? ' dual' : ''}${dockShown ? ' toc-on' : ''}`}>
         {/* 개념은 늘 그대로 둔다 — 📒 목록을 보는 동안엔 그 밑에 감춰 두어(스크롤 자리 그대로) 나가면 읽던 곳 */}
         <main ref={setConceptEl} data-tour="read" className={`col col-2 col-scroll ${conceptShown && !focus ? '' : 'under-notes'}`} inert={!conceptShown || focus || undefined}>
           {workbookReview && <div className="wb-back-bar">
@@ -647,7 +643,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
             <Reading {...readingProps} highlightBlockIds={shownBlockIds} activeUnitId={activeUnit?.id ?? null}
               scrollCmd={scrollCmd}
               listenHost={reading && toolsShown ? listenHost : null} listen={{ stopN: listenStop }}
-              penHost={penShown ? penHost : null} penExtra={workbookEl} penNoNote={notesList && !twoUp}
+              penExtra={workbookEl} postitOn={postitOn} onPostitOff={() => setPostit(false)}
               scopeKey={snap.subject.id} scopeId={null} />
           )}
         </main>
@@ -666,16 +662,20 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
             </Suspense>
           );
         })()}
-        {/* 폰 펜 말풍선: 펜 버튼 바로 위, 꼬리가 펜 버튼을 가리킨다 */}
-        {penBubble && <div className="phone-pen-pop" ref={setPenHost} />}
-        {/* 칸마다 자기 오른쪽 아래에 자기 도구: 개념 = 듣기 · 셀로판지, 문제집 = 필터 (사용자 2026-12-02) */}
+        {/* 칸마다 자기 오른쪽 아래에 자기 도구: 개념 = 포스트잇 · 셀로판지 · 듣기, 문제집 = 필터 (사용자 2026-12-02 · 12-12).
+            세로로 쌓이는 좁은 칸(반반)에서 위부터 포스트잇 · 셀로판지 · 듣기 — 가로로 놓일 때도 같은 순서 */}
         {toolsShown && reading && <div className="float-corner for-concept" role="group" aria-label="개념 도구">
-          {showNotes && <span className="study-listen-slot" ref={setListenHost} />}
-          {!showNotes && <button type="button" className="listen-main" disabled aria-label="듣기" title="설정에서 펫쌤을 켜면 들을 수 있어요"><Headphones size={20} aria-hidden /></button>}
+          <button type="button" data-tour="postit" className={`listen-main ${postit ? 'on' : ''}`} aria-label="포스트잇"
+            aria-pressed={postit} title={postit ? '포스트잇 붙이기 끄기' : '포스트잇: 켜고 개념을 누르면 그 자리에 붙어요'}
+            onClick={() => { if (phone) closePanel('settings'); setPostit(!postit); }}>
+            <StickyNote size={20} aria-hidden />
+          </button>
           <button type="button" data-tour="cello" className={`listen-main ${cello ? 'on' : ''}`} aria-label="셀로판지"
             aria-pressed={cello} title="셀로판지" onClick={() => { if (phone) closePanel('settings'); setCello(!cello); }}>
             <img className="rail-img" src={cello ? '/icons/blank-on.svg' : '/icons/blank-off.svg'} alt="" />
           </button>
+          {showNotes && <span className="study-listen-slot" ref={setListenHost} />}
+          {!showNotes && <button type="button" className="listen-main" disabled aria-label="듣기" title="설정에서 펫쌤을 켜면 들을 수 있어요"><Headphones size={20} aria-hidden /></button>}
         </div>}
         {toolsShown && (notesList || twoUp) && filterButton && <div className="float-corner for-workbook" role="group" aria-label="문제집 도구">
           <div className="wbf-anchor">
@@ -688,10 +688,10 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
         </div>}
         {side.kind !== 'none' && <aside className="col col-scroll col-3 sheet make">{sidePanel}</aside>}
         {toc}
+        {/* ⚙ 설정: PC는 목차 자리. 폰 설정은 목차 판 맨 위 줄 아래(위 toc의 cover) */}
+        {settingsDock}
       </div>
 
-      {/* ⚙ 설정: PC는 왼쪽 줄 옆. 폰 설정은 목차 판 맨 위 줄 아래(위 toc의 cover) */}
-      {settingsOpen && !phone && <div className="set-float">{settingsPanel}</div>}
       <IrisCurtain phase={gameIris} origin={gameIrisOrigin} zIndex={140} />
       {managing && renderManage?.(snap.subject.id, () => setManaging(false))}
     </div>

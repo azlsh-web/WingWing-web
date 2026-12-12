@@ -18,6 +18,17 @@ export function markTarget(key: string): Pick<TextMark, 'blockId' | 'quizId' | '
   const at = key.indexOf(':');
   return at < 0 ? { blockId: key } : { quizId: key.slice(0, at), quizPart: key.slice(at + 1) as QuizPart };
 }
+/** 마지막에 고른 펜 색 — 펜툴과 포스트잇이 같이 쓴다 (이 브라우저에만) */
+const COLOR_KEY = 'wingwing:pen-color';
+export function loadPenColor(): MarkColor {
+  try {
+    const color = localStorage.getItem(COLOR_KEY);
+    return PEN_COLORS.find((c) => c === color) ?? 'yellow';
+  } catch { return 'yellow'; }
+}
+export function savePenColor(color: MarkColor) {
+  try { localStorage.setItem(COLOR_KEY, color); } catch { /* 저장은 다음 방문 때만 필요하다 */ }
+}
 export const highlightName = (style: MarkStyle, color: MarkColor) => `pen-${style}-${color}`;
 
 /** text 안에서 quote의 occurrence번째(0부터) 위치. 없으면 -1 */

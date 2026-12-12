@@ -21,31 +21,5 @@
 .set-onoff > span:first-child { display: grid; gap: 1px; }
 .set-onoff small { color: var(--color-text-muted); font-size: 0.8em; }
 
-/* ⚙️ 설정은 왼쪽 줄 맨 아래 ⚙ 옆에 떠 있다 (F11) — 풀던 문제는 그대로 아래에 남는다. 바깥을 누르면 닫힌다 */
-/* PC에서는 다른 학습 도구처럼 왼쪽 줄 옆의 같은 폭으로 연다. */
-@media (min-width: 761px) {
-  .set-float {
-    grid-area: 1 / 2;
-    position: relative;
-    z-index: 41;
-    justify-self: start;
-    width: min(var(--study-drawer-width), 50%);
-    min-height: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding: var(--space-4);
-    border-right: 1px solid var(--color-border);
-    background: none; /* 판 바탕색을 넣지 않는다 (사용자 2026-11-30) */
-  }
-}
-
-@media (max-width: 760px) {
-  /* 폰 필터 판: 목차·문제 판처럼 내용 칸 전체를 쓰고 비친다(테마 투명도). ⚙ 설정은 폰에선 목차 판 안에 열린다(phone.css) */
-  .set-float-backdrop, .set-float { position: static; grid-row: 1; grid-column: 1; isolation: isolate; z-index: 41; }
-  .set-float-backdrop { padding: 0; border: 0; background: none; }
-  .set-float { z-index: 42; overflow-y: auto; overscroll-behavior: contain; width: auto; min-height: 0; max-height: none; border: 0; border-radius: 0; box-shadow: none; padding: var(--space-4) var(--space-3); background: var(--phone-bar-bg); }
-  /* 그 밑 본문·풀이는 감춘다 — 글자가 겹치지 않게 */
-  .subject[data-settings] .subject-grid > :not(.float-corner) { visibility: hidden; }
-  .subject[data-settings] .float-corner { z-index: 43; }
-  .subject[data-corner] > .set-float { margin-block-end: calc(var(--space-8) * 2); }
-}
+/* ⚙️ 설정: PC는 ☰ 목차와 같은 자리(.col-1.toc-open — 왼쪽 줄 바로 옆, 본문이 비켜 준다). 폰은 목차 판 안(phone.css) (사용자 2026-12-12) */
+.set-dock { padding: var(--space-4); }

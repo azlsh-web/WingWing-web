@@ -26,12 +26,14 @@
 .rail-focus { color: var(--color-text-muted); }
 .rail-focus:disabled { opacity: 0.35; cursor: default; }
 .rail-img { display: block; width: 26px; height: 26px; }
+/* 무리 사이 구분선: 🏠 | 개념 · 문제집 · 🎮 | ☰ ⚙ */
+.rail-sep { flex: none; width: 24px; height: 1px; margin-block: var(--space-1); background: var(--color-border); }
 
 body[data-subject] .theme-live { clip-path: none; }
 
 @media (min-width: 761px) {
-  /* ☰ 목차 · ⚙ 설정은 맨 아래 */
-  .subject-rail > .rail-toc { margin-top: auto; }
+  /* ☰ 목차 · ⚙ 설정은 맨 아래 — 그 위 구분선부터 아래로 붙인다 */
+  .subject-rail > .rail-sep-end { margin-top: auto; }
   /* PC: ☰·⚙️를 열어도 버튼 바탕은 투명 그대로, 아이콘 색만 바뀐다 (사용자 2026-11-30) */
   .subject-rail > .rail-btn.on, .subject-rail > .rail-btn.on:hover { background: none; }
 }
@@ -44,6 +46,7 @@ body[data-subject] .theme-live { clip-path: none; }
     padding: var(--space-1) 0 calc(var(--space-1) + env(safe-area-inset-bottom, 0px));
     background: var(--phone-bar-bg);
   }
+  .subject-rail > .rail-sep { display: none; }
   .subject-rail > .rail-btn { flex: 1 1 0; width: auto; height: 44px; }
   .subject-rail > .rail-toc {
     background: none;
@@ -62,9 +65,4 @@ body[data-subject] .theme-live { clip-path: none; }
   .subject-rail > .study-view-toggle[aria-pressed='true'] { background: none; }
   .subject-rail > .study-view-toggle + .study-view-toggle { margin-top: calc(-1 * var(--space-1)); }
   .subject-rail > .study-view-toggle img { width: 28px; height: 28px; }
-}
-@media (max-width: 760px) {
-  /* 폰 펜 버튼: 열림은 아이콘(pen-on)으로만 — 바탕은 ☰처럼 투명 */
-  .subject-rail > .rail-pen, .subject-rail > .rail-pen:hover { background: none; -webkit-tap-highlight-color: transparent; }
-  .subject-rail > .rail-pen:disabled { cursor: default; opacity: .38; }
 }

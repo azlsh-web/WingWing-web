@@ -1,28 +1,30 @@
+/* 글자를 고르면 그 위(폰은 아래)에 뜨는 펜툴: [복사] | [지우개] | [색] [형광펜] [밑줄] */
 .pen-bar {
-  position: relative;
-  z-index: 42;
-  display: grid;
+  position: fixed;
+  z-index: 1500;
+  display: flex;
+  align-items: center;
   gap: var(--space-half);
-  padding-block: var(--space-1);
-  border-block: 1px solid var(--color-border);
+  padding: var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-floating);
 }
-/* 포털이 채워지기 전에도 버튼 다섯 개가 들어갈 자리를 잡아 아래 도구가 밀리지 않게 한다. */
-.pen-slot:empty {
-  min-block-size: calc(10 * var(--space-5) + 4 * var(--space-half) + 2 * var(--space-1) + 2px);
-}
-.pen-pop [data-pen-color], .pen-pop[data-pen-color], .pen-bar [data-pen-color], .pen-bar[data-pen-color], .pen-cursor, .read[data-pen-color] {
+.pen-sep { flex: none; width: 1px; height: var(--space-5); margin-inline: var(--space-1); background: var(--color-border); }
+.pen-pop [data-pen-color], .pen-pop[data-pen-color], .pen-bar [data-pen-color], .pen-bar[data-pen-color], .pen-cursor {
   --pen-line: var(--pen-yellow-line);
   --pen-fill: var(--pen-yellow);
 }
-.pen-pop [data-pen-color='green'], .pen-pop[data-pen-color='green'], .pen-bar [data-pen-color='green'], .pen-bar[data-pen-color='green'], .pen-cursor[data-pen-color='green'], .read[data-pen-color='green'] {
+.pen-pop [data-pen-color='green'], .pen-pop[data-pen-color='green'], .pen-bar [data-pen-color='green'], .pen-bar[data-pen-color='green'], .pen-cursor[data-pen-color='green'] {
   --pen-line: var(--pen-green-line);
   --pen-fill: var(--pen-green);
 }
-.pen-pop [data-pen-color='blue'], .pen-pop[data-pen-color='blue'], .pen-bar [data-pen-color='blue'], .pen-bar[data-pen-color='blue'], .pen-cursor[data-pen-color='blue'], .read[data-pen-color='blue'] {
+.pen-pop [data-pen-color='blue'], .pen-pop[data-pen-color='blue'], .pen-bar [data-pen-color='blue'], .pen-bar[data-pen-color='blue'], .pen-cursor[data-pen-color='blue'] {
   --pen-line: var(--pen-blue-line);
   --pen-fill: var(--pen-blue);
 }
-.pen-pop [data-pen-color='pink'], .pen-pop[data-pen-color='pink'], .pen-bar [data-pen-color='pink'], .pen-bar[data-pen-color='pink'], .pen-cursor[data-pen-color='pink'], .read[data-pen-color='pink'] {
+.pen-pop [data-pen-color='pink'], .pen-pop[data-pen-color='pink'], .pen-bar [data-pen-color='pink'], .pen-bar[data-pen-color='pink'], .pen-cursor[data-pen-color='pink'] {
   --pen-line: var(--pen-pink-line);
   --pen-fill: var(--pen-pink);
 }
@@ -40,14 +42,6 @@
 }
 .pen-bar button:hover:not(:disabled) { background: var(--color-surface-2); }
 .pen-bar button:disabled { cursor: default; opacity: .38; }
-.pen-bar button[data-pen-tool][aria-pressed='true'] {
-  background: var(--pen-fill);
-  box-shadow: inset 0 0 0 1px var(--pen-line);
-}
-.pen-bar button[data-pen-tool='erase'][aria-pressed='true'] {
-  background: var(--color-accent-soft);
-  box-shadow: inset 0 0 0 1px var(--color-border-strong);
-}
 .pen-swatch {
   width: var(--space-4);
   height: var(--space-4);
@@ -55,16 +49,7 @@
   background: var(--pen-line);
   box-shadow: 0 0 0 1px var(--color-border-strong);
 }
-.pen-palette {
-  position: absolute;
-  left: calc(100% + var(--space-2));
-  top: var(--space-1);
-  padding: var(--space-1);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-floating);
-}
+/* 색 버튼을 누르면 그 바로 뒤에 네 색이 펼쳐진다 */
 .pen-palette { display: flex; gap: var(--space-half); }
 .pen-palette [aria-pressed='true'] .pen-swatch {
   outline: 2px solid var(--color-text);
@@ -73,8 +58,6 @@
 .read :is([data-pen-hover], [data-pen-hover] *) { cursor: none !important; }
 /* 포스트잇은 개념 칸 어디든 붙인다 — 여백 위에서도 포스트잇 커서만 */
 .col-2:is([data-pen-hover], [data-pen-hover] *) { cursor: none !important; }
-.read:is([data-pen-mode='underline'], [data-pen-mode='highlight'], [data-pen-mode='erase'])
-  :is(.read-box, [data-pen-box]) [data-mark-block]:not([data-pen-off]) { touch-action: none; }
 .pen-cursor {
   position: fixed;
   top: 0;
@@ -95,34 +78,6 @@
   content: '';
 }
 .pen-cursor svg { display: block; translate: var(--space-half) calc(-1 * var(--space-4)); }
-.pen-cursor[data-ready='false'] { opacity: .48; }
-.pen-cursor[data-pen-tool='erase'] { color: var(--note-yellow); }
-.read[data-pen-mode='highlight'] ::highlight(pen-preview) {
-  background-color: color-mix(in srgb, var(--pen-line) 48%, transparent);
-}
-.read[data-pen-mode='underline'] ::highlight(pen-preview) {
-  background-color: color-mix(in srgb, var(--pen-line) 18%, transparent);
-  text-decoration: underline 3px var(--pen-line);
-}
-
-@media (max-width: 760px) {
-  .pen-bar {
-    grid-auto-flow: column;
-    padding: var(--space-1);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-floating);
-  }
-  .pen-bar button { width: var(--space-8); height: calc(var(--space-5) * 2); }
-  .pen-palette {
-    left: var(--space-1);
-    top: auto;
-    bottom: calc(100% + var(--space-2));
-  }
-  .pen-palette { left: calc(var(--space-8) + var(--space-1)); }
-}
-
 /* 달아 둔 표시를 누르면 뜨는 작은 펜툴 */
 .read [data-pen-over], [data-pen-over] { cursor: pointer; }
 .pen-pop {
@@ -150,3 +105,5 @@
 .pen-pop button:hover { background: var(--color-surface-2); }
 .pen-pop [aria-pressed='true'] .pen-swatch { outline: 2px solid var(--color-text); outline-offset: var(--space-half); }
 .pen-pop button[data-pen-style][aria-pressed='true'] { background: var(--pen-fill); box-shadow: inset 0 0 0 1px var(--pen-line); }
+/* 선지처럼 버튼 안에 든 글도 끌어 고를 수 있게 (펜툴은 고른 글자에 뜬다) */
+button [data-mark-block]:not([data-pen-off]) { -webkit-user-select: text; user-select: text; }

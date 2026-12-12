@@ -3,6 +3,7 @@ import { pickAllIfAsked } from './filter';
 
 /**
  * 펜툴은 AI가 만든 모든 글에 (2026-11-30): 펫쌤 설명 · 문제 질문 · 선지까지, 개념과 📒 문제집 어디서나.
+ * 글자를 끌어 고르면 그 자리에 펜툴이 뜬다 — [복사] | [지우개] | [색] [형광펜] [밑줄] (2026-12-12).
  * 누구 과목이든 글은 ✏️로 내 화면에만 고치고, 🕘에서 내 버전과 원래 글을 오간다. PC만 — 폰 펜 동작은 study.spec이 본다.
  */
 test.skip(({ isMobile }) => isMobile, 'PC에서만');
@@ -23,7 +24,7 @@ async function open(page: Page, url = '/') {
 
 const pen = (page: Page) => page.getByRole('toolbar', { name: '펜툴' });
 
-/** 글 안 첫 글자 몇 개를 끌어 칠한다 */
+/** 글 안 첫 글자 몇 개를 끌어 고른다 — 펜툴이 그 위에 뜬다 */
 async function drag(page: Page, text: Locator) {
   await text.scrollIntoViewIfNeeded();
   // 스크롤하면 아직 안 그린 단원의 높이가 실제 높이로 바뀌며 글이 한 번 더 움직인다 — 멈춘 뒤에 잰다.
@@ -56,17 +57,31 @@ async function drag(page: Page, text: Locator) {
   await page.mouse.down();
   await page.mouse.move(line.end, line.y, { steps: 5 });
   await page.mouse.up();
+  await expect(pen(page)).toBeVisible();
 }
 
-test('달아 둔 표시를 누르면 그 자리에서 색 · 종류를 바꾸고 지운다', async ({ page }) => {
+/** 끌어 고른 뒤 펜툴에서 형광펜 · 밑줄을 누른다 */
+async function paint(page: Page, text: Locator, style: '형광펜' | '밑줄' = '형광펜') {
+  await drag(page, text);
+  await pen(page).getByRole('button', { name: style, exact: true }).click();
+  await expect(pen(page)).toHaveCount(0);
+}
+
+test('글자를 끌어 고르면 펜툴이 뜨고, 달아 둔 표시를 누르면 그 자리에서 색 · 종류를 바꾸고 지운다', async ({ page }) => {
   await open(page);
-  const tool = pen(page).getByRole('button', { name: '형광펜', exact: true });
-  await tool.click();
   const text = page.locator('.read-supp [data-mark-block]').first();
   await drag(page, text);
+  // [복사] | [지우개] | [색] [형광펜] [밑줄] — 포스트잇은 펜툴에 없다(개념 오른쪽 아래 버튼)
+  expect(await pen(page).getByRole('button').evaluateAll((buttons) => buttons.map((b) => b.getAttribute('aria-label'))))
+    .toEqual(['복사', '지우개', '펜 색 고르기 · 노랑', '형광펜', '밑줄']);
+  await expect(pen(page).getByRole('button', { name: '지우개' })).toBeDisabled();
+  // 색을 고르면 그 색으로 칠한다
+  await pen(page).getByRole('button', { name: /펜 색 고르기/ }).click();
+  await pen(page).getByRole('button', { name: '초록 펜' }).click();
+  await pen(page).getByRole('button', { name: '형광펜', exact: true }).click();
   const count = (name: string) => page.evaluate((n) => CSS.highlights.get(n)?.size ?? 0, name);
-  await expect.poll(() => count('pen-highlight-yellow')).toBe(1);
-  await tool.click(); // 도구를 내려놓는다
+  await expect.poll(() => count('pen-highlight-green')).toBe(1);
+  await expect(pen(page)).toHaveCount(0);
   const tap = async () => {
     const at = await page.evaluate(() => {
       const range = [...CSS.highlights].filter(([n]) => n.startsWith('pen-')).flatMap(([, h]) => [...h])[0] as Range;
@@ -85,15 +100,9 @@ test('달아 둔 표시를 누르면 그 자리에서 색 · 종류를 바꾸고
   await page.screenshot({ path: test.info().outputPath('pop.png') });
   await page.keyboard.press('Escape');
   await expect(pop).toHaveCount(0);
-  // 밑줄 도구를 든 채로도, 도구는 그대로
-  await pen(page).getByRole('button', { name: '밑줄', exact: true }).click();
-  await tap();
-  await page.keyboard.press('Escape');
-  await expect(pop).toHaveCount(0);
-  await expect(pen(page).getByRole('button', { name: '밑줄', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  await tap();
-  await pop.getByRole('button', { name: '지우개' }).click();
-  await expect(pop).toHaveCount(0);
+  // 같은 곳을 다시 고르면 [지우개]로 지운다
+  await drag(page, text);
+  await pen(page).getByRole('button', { name: '지우개' }).click();
   await expect.poll(() => savedMarks(page)).toEqual([]);
 });
 
@@ -106,25 +115,23 @@ const savedMarks = (page: Page) => page.evaluate(async (portPath) => {
 
 test('펫쌤 설명에도 형광펜을 칠한다', async ({ page }) => {
   await open(page);
-  await pen(page).getByRole('button', { name: '형광펜', exact: true }).click();
-  await drag(page, page.locator('.read-supp [data-mark-block]').first());
+  await paint(page, page.locator('.read-supp [data-mark-block]').first());
   await expect.poll(() => savedMarks(page)).toEqual(['block']);
 });
 
-test('📒 문제집에서도 질문 · 선지에 칠하고, 펜을 든 동안 선지를 눌러도 답이 골라지지 않는다', async ({ page }) => {
+test('📒 문제집에서도 질문 · 선지에 칠하고, 선지 글자를 끌어 골라도 답이 골라지지 않는다', async ({ page }) => {
   await open(page);
   await page.locator('button[data-tour="notes"]').click();
   await pickAllIfAsked(page);
   const book = page.getByRole('region', { name: '문제집', exact: true });
   await expect(book).toBeVisible();
-  // 개념을 끄고 문제집만 보면 포스트잇 도구는 못 쓴다
+  // 개념을 끄고 문제집만 보면 포스트잇 버튼은 없다 (개념에서만)
   await page.getByRole('navigation', { name: '학습 도구' }).getByRole('button', { name: '개념', exact: true }).click();
-  await expect(pen(page).getByRole('button', { name: '포스트잇' })).toBeDisabled();
-  await pen(page).getByRole('button', { name: '형광펜', exact: true }).click();
+  await expect(page.getByRole('button', { name: '포스트잇', exact: true })).toHaveCount(0);
   const card = book.locator('.solve-card').filter({ has: page.locator('.solve-choices:not(.is-ox) [data-mark-block]') }).first();
-  await drag(page, card.locator('.solve-question'));
+  await paint(page, card.locator('.solve-question'));
   const choice = card.locator('.solve-choices [data-mark-block]').first();
-  await drag(page, choice);
+  await paint(page, choice);
   await expect.poll(async () => (await savedMarks(page)).sort()).toEqual(['quiz:c0', 'quiz:q']);
   await expect(card.locator('.solve-choices button[aria-pressed="true"]')).toHaveCount(0);
 });
