@@ -5,10 +5,13 @@
 import { useState } from 'react';
 import { BookOpen } from 'lucide-react';
 import { Button, Modal } from '../../../../ui';
-import { calibrationAdvice, calibrationOf, daysUntil, dueConcepts, dueLabel, examPace, isDue, memoryState, nextDueAt, reviewForecast, summarizeMemory, weakestConcepts } from './memory';
+import { BOX_INTERVALS, calibrationAdvice, calibrationOf, daysUntil, dueConcepts, dueLabel, examPace, isDue, memoryState, nextDueAt, reviewForecast, summarizeMemory, weakestConcepts } from './memory';
 import { MemoryPips } from './MemoryPips';
 import { entriesInRange, missedCount, missedEntries, REVIEW_ROUND_SIZE, type ReviewEntry, type ReviewMode, type ReviewRange } from './review';
 import './ReviewHub.css';
+
+/** 복습 간격을 짧은 말로 (10분 · 1일 · 3일 …) */
+const intervalLabel = (ms: number) => ms < 3_600_000 ? `${Math.round(ms / 60_000)}분` : ms < 86_400_000 ? `${Math.round(ms / 3_600_000)}시간` : `${Math.round(ms / 86_400_000)}일`;
 
 /** 나중에 돌아올 개념은 이만큼만 먼저 보여 준다 */
 const LATER_PREVIEW = 5;
@@ -125,6 +128,18 @@ export function ReviewHub({ entries, chapterNumber, now, examAt, onStart, onOpen
         <div><dt>애매한 답</dt><dd>{calibration.unsureRight}/{calibration.unsure} 정답</dd></div>
       </dl>}
       {advice && <p className={`mm-review-advice is-${advice.tone}`}>{advice.text}</p>}
+
+      <details className="mm-review-help">
+        <summary>기억 단계는 이렇게 움직여요</summary>
+        <ul>
+          <li>확신하고 맞히면 한 단계 위로 가요. 단계마다 {BOX_INTERVALS.map(intervalLabel).join(' → ')} 뒤에 다시 물어요.</li>
+          <li>애매하게 맞히면 단계는 그대로고, 더 빨리 다시 물어요.</li>
+          <li>힌트를 보면 한 단계 아래로, 틀리면 1단계로 돌아가요.</li>
+          <li>확신하고 틀리면 착각으로 표시하고 가장 먼저 다시 물어요.</li>
+          <li>복습 때가 되기 전에 몰아서 맞혀도 단계는 오르지 않아요.</li>
+          <li>시험이 가까우면 간격을 줄여서 시험 전에 다시 만나게 해요.</li>
+        </ul>
+      </details>
     </div>
   </Modal>;
 }

@@ -97,6 +97,8 @@ describe('탐험 맵 복습 화면 그려 보기', () => {
     expect(html.match(/mm-review-row/g)).toHaveLength(8);
     expect(text).toContain('이번 판 뒤에 올 개념 22개 더 보기');
     expect(text).toContain('첫 점검');
+    expect(text).toContain('10분 → 1일 → 3일 → 7일 → 14일 뒤에 다시 물어요');
+    expect(html).not.toContain('<details open');
   });
 
   it('복습 창: 복습할 게 없으면 다음 복습 때와 미리 풀기, 오답 노트, 복습 예정을 보여 준다', async () => {
