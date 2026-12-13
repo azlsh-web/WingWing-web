@@ -1,0 +1,195 @@
+rules_version = '2';
+// Who may read and write what on ajou-bio-study. The web app's settings are public, so these rules are the only lock.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Each person's records, memos and highlights (users/<their uid>/rec/<question id | memo-… | mark-…>):
+    // only they can see or change them, and a document stays small.
+    match /users/{uid}/rec/{id} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && id.size() <= 60
+        && request.resource.data.keys().size() <= 12;
+    }
+    // The other subjects' pages (s/<id>/, built from the same app) keep the same kind of records apart from 생명과학's: users/<uid>/subj/<subject id>/rec/<id>, same limits.
+    match /users/{uid}/subj/{sid}/rec/{id} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && sid.matches('^[a-z][a-z0-9]{0,11}$')
+        && id.size() <= 60
+        && request.resource.data.keys().size() <= 12;
+    }
+    // 같이 공부 중: who has the site open. Every signed-in person reads the list; each writes only their own entry,
+    // with just these short fields and the server's own time.
+    match /presence/{uid} {
+      allow read: if request.auth != null;
+      allow delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(["name", "photo", "where", "pg", "bx", "at", "q", "pick", "tried", "res", "with", "ans", "since", "ids", "ri", "rs", "skin", "emo", "emoAt", "inv", "invAt", "got"])
+        // pg: "<subject id>:<목차 row key>" I am on; bx: the box on my screen (its key)
+        && request.resource.data.get("pg", "") is string && request.resource.data.get("pg", "").size() <= 80
+        && request.resource.data.get("bx", "") is string && request.resource.data.get("bx", "").size() <= 60
+        && request.resource.data.name is string && request.resource.data.name.size() <= 80
+        && request.resource.data.photo is string && request.resource.data.photo.size() <= 600
+        && request.resource.data.where is string && request.resource.data.where.size() <= 120
+        // 같이 풀기: the question of a 도전 I'm on, my pick, the picks graded, my last grade, whose 도전 I follow
+        && request.resource.data.get("q", "") is string && request.resource.data.get("q", "").size() <= 80
+        && request.resource.data.get("pick", "") is string && request.resource.data.get("pick", "").size() <= 2
+        && request.resource.data.get("tried", "") is string && request.resource.data.get("tried", "").size() <= 10
+        && request.resource.data.get("res", "") in ["", "ok", "no"]
+        && request.resource.data.get("with", "") is string && request.resource.data.get("with", "").size() <= 128
+        // … my 서술형 answer once sent, when I joined, and my 도전 (its questions, where I am, q / mid / done) for those following me to copy
+        && request.resource.data.get("ans", "") is string && request.resource.data.get("ans", "").size() <= 300
+        && request.resource.data.get("since", 0) is number
+        && request.resource.data.get("ids", "") is string && request.resource.data.get("ids", "").size() <= 6000
+        && request.resource.data.get("ri", 0) is int && request.resource.data.get("ri", 0) >= 0 && request.resource.data.get("ri", 0) <= 2000
+        && request.resource.data.get("rs", "") in ["", "q", "mid", "done"]
+        // … my 펫쌤 (skin), the 이모티콘 I pressed last and when (my own clock), whom I asked to 같이 풀기 (초대) and when, my 도전's first grades (o / x / -)
+        && request.resource.data.get("skin", "") is string && request.resource.data.get("skin", "").size() <= 12
+        && request.resource.data.get("emo", "") in ["", "thumbs", "smirk", "cry", "pout"]
+        && request.resource.data.get("emoAt", 0) is number
+        && request.resource.data.get("inv", "") is string && request.resource.data.get("inv", "").size() <= 128
+        && request.resource.data.get("invAt", 0) is number
+        && request.resource.data.get("got", "") is string && request.resource.data.get("got", "").size() <= 2000
+        && request.resource.data.at == request.time;
+    }
+    // 메모 공유 / 메모창: the public copy of one memo of mine — memos/<uid>__<key> (the first memo on a key) or memos/<uid>__<key>__<mid> (each
+    // one more); key "q:<question id>" for a question, "c:<page key>" for a box. Signed-in people read them all; each writes only their own (the id
+    // is their uid, the key and the memo id) with just these fields, a short text, when it was written (c) and the server's own time; each takes
+    // their own away. likes = the uids that gave it a 하트: anyone signed in (the owner too) adds or takes away their own uid and changes nothing
+    // else; the owner's own writes leave likes as they are.
+    function memoKeyOk(k) {
+      return k is string && k.matches('^(q:[A-Za-z0-9_-]{1,30}|c:[A-Za-z0-9:._-]{1,40})$');
+    }
+    function memoOwnerOk(id) {
+      let d = request.resource.data;
+      let mid = d.get("mid", "");
+      return request.auth != null
+        && d.keys().hasOnly(["uid", "key", "mid", "text", "name", "photo", "at", "c", "likes"])
+        && d.uid == request.auth.uid
+        && memoKeyOk(d.key)
+        && mid is string && mid.matches('^[a-z0-9]{0,16}$')
+        && ((mid == "" && id == request.auth.uid + '__' + d.key) || (mid != "" && id == request.auth.uid + '__' + d.key + '__' + mid))
+        && d.text is string && d.text.size() > 0 && d.text.size() <= 8000
+        && d.name is string && d.name.size() <= 80
+        && d.photo is string && d.photo.size() <= 600
+        && d.get("c", "") is string && d.get("c", "").size() <= 40
+        && d.at == request.time;
+    }
+    // a 하트 pressed or taken back: only likes changes, by my own uid alone (in when it was out, out when it was in)
+    function memoLikeOk() {
+      let a = resource.data.get("likes", []);
+      let b = request.resource.data.get("likes", []);
+      let u = request.auth.uid;
+      return request.auth != null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["likes"])
+        && a is list && b is list && b.size() <= 2000
+        && ((!(u in a) && b.size() == a.size() + 1 && b.toSet() == a.toSet().union([u].toSet()))
+          || (u in a && b.size() == a.size() - 1 && b.toSet() == a.toSet().difference([u].toSet())));
+    }
+    function memoCreateOk(id) {
+      return memoOwnerOk(id) && request.resource.data.get("likes", []) == [];
+    }
+    function memoUpdateOk(id) {
+      return (memoOwnerOk(id) && resource.data.uid == request.auth.uid && request.resource.data.get("likes", []) == resource.data.get("likes", []))
+        || memoLikeOk();
+    }
+    // 메모 이미지 (내 노트에 붙인 것): signed-in people read (a 친구 노트 shows it); the owner adds and deletes, under <uid>__<id>,
+    // one small picture per doc (the page shrinks it first).
+    match /memoimg/{id} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(["uid", "data", "w", "h", "at"])
+        && request.resource.data.uid == request.auth.uid
+        && id.matches(request.auth.uid + '__[A-Za-z0-9]{1,32}')
+        && request.resource.data.data is string && request.resource.data.data.size() <= 900000
+        && request.resource.data.data.matches('^data:image/(webp|jpeg|png);base64,.*')
+        && request.resource.data.w is int && request.resource.data.h is int
+        && request.resource.data.at == request.time;
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+    match /memos/{id} {
+      allow read: if request.auth != null;
+      allow create: if memoCreateOk(id);
+      allow update: if memoUpdateOk(id);
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+    // The other subjects' pages keep their copies apart: memos-<subject id>/<id>, the same rules as memos/.
+    match /{coll}/{id} {
+      allow read: if coll.matches('^memos-[a-z][a-z0-9]{0,11}$') && request.auth != null;
+      allow create: if coll.matches('^memos-[a-z][a-z0-9]{0,11}$') && memoCreateOk(id);
+      allow update: if coll.matches('^memos-[a-z][a-z0-9]{0,11}$') && memoUpdateOk(id);
+      allow delete: if coll.matches('^memos-[a-z][a-z0-9]{0,11}$') && request.auth != null && resource.data.uid == request.auth.uid;
+    }
+    // 개념 box 고치기 (컴퓨터그래픽스, 2026-10-13 사용자): boxedit-cg/<box id> = the box's text as an editor left it (md: WingWing's 개념 md,
+    // html: what the page shows). Everyone reads it (the page shows it to all); only these Google accounts write, as themselves, with just these
+    // fields and the server's own time. Every save is kept in boxedit-cg/<box id>/hist/<auto id> (the editors read it back, nobody changes it).
+    function boxEditor() {
+      return request.auth != null && request.auth.token.email_verified == true
+        && request.auth.token.email in ["editor1@example.com", "editor2@example.com"];  // (참고용 사본: 실제 편집자 메일은 뺌)
+    }
+    function boxEditOk(box) {
+      let d = request.resource.data;
+      return boxEditor()
+        && box.matches('^b[0-9]{2}-[0-9]{2}-[0-9]{2}$')
+        && d.keys().hasOnly(["md", "html", "uid", "by", "name", "base", "at"])
+        && d.md is string && d.md.size() <= 60000
+        && d.html is string && d.html.size() <= 200000
+        && d.uid == request.auth.uid && d.by == request.auth.token.email
+        && d.name is string && d.name.size() <= 80
+        && d.base is number
+        && d.at == request.time;
+    }
+    // (컴그학습공동체 boxedit-cgl 도 같은 규칙, 2026-10-14)
+    match /{coll}/{box} {
+      allow read: if coll in ["boxedit-cg", "boxedit-cgl"];
+      allow create, update: if coll in ["boxedit-cg", "boxedit-cgl"] && boxEditOk(box);
+      match /hist/{h} {
+        allow read: if coll in ["boxedit-cg", "boxedit-cgl"] && boxEditor();
+        allow create: if coll in ["boxedit-cg", "boxedit-cgl"] && boxEditOk(box);
+      }
+    }
+    // a picture pasted in the 수정창: boximg-cg/<key> = {uid, data (a small data: URL), w, h, at} — everyone reads, the editors add (the page shrinks it first)
+    match /{coll}/{id} {
+      allow read: if coll in ["boximg-cg", "boximg-cgl"];
+      allow create: if coll in ["boximg-cg", "boximg-cgl"] && boxEditor()
+        && id.matches('^[A-Za-z0-9_-]{1,80}$')
+        && request.resource.data.keys().hasOnly(["uid", "data", "w", "h", "at"])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.data is string && request.resource.data.data.size() <= 900000
+        && request.resource.data.data.matches('^data:image/(webp|jpeg|png);base64,.*')
+        && request.resource.data.w is int && request.resource.data.h is int
+        && request.resource.data.at == request.time;
+      allow delete: if coll in ["boximg-cg", "boximg-cgl"] && boxEditor();
+    }
+    // 문제창의 답 (컴그학습공동체, 2026-10-14 사용자): ans-cgl/<uid>__<question id> = {uid, qid, text, name, photo, at}. Signed-in people read all
+    // (my answer first, then the others' show); each writes and takes away only their own, with just these fields and the server's own time.
+    match /ans-cgl/{id} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null
+        && request.resource.data.keys().hasOnly(["uid", "qid", "text", "name", "photo", "at"])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.qid is string && request.resource.data.qid.matches('^[A-Za-z0-9_-]{1,60}$')
+        && id == request.auth.uid + '__' + request.resource.data.qid
+        && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 4000
+        && request.resource.data.name is string && request.resource.data.name.size() <= 80
+        && request.resource.data.photo is string && request.resource.data.photo.size() <= 600
+        && request.resource.data.at == request.time;
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+    // 컴퓨터비젼 유제 창의 답 (app/87-cv.js, 2026-10-18 사용자): ans-cv/<uid>__<question id> — ans-cgl 과 같은 규칙
+    match /ans-cv/{id} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null
+        && request.resource.data.keys().hasOnly(["uid", "qid", "text", "name", "photo", "at"])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.qid is string && request.resource.data.qid.matches('^[A-Za-z0-9_-]{1,60}$')
+        && id == request.auth.uid + '__' + request.resource.data.qid
+        && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 4000
+        && request.resource.data.name is string && request.resource.data.name.size() <= 80
+        && request.resource.data.photo is string && request.resource.data.photo.size() <= 600
+        && request.resource.data.at == request.time;
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+    // Everything else is closed.
+  }
+}
