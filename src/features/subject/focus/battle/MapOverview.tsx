@@ -23,11 +23,13 @@ export function MapOverview({ world, marks, onClose, onTravel, onOpenBoard, onRe
   const byUnit = new Map(world.branches.flatMap((branch) => branch.unitIds.map((id) => [id, branch] as const)));
   const unitsByBoard = new Map(world.boards.map((board) => [board.nodeId, board.unitId]));
   const marker = Math.max(world.width, world.height) * 0.011;
-  const hasMarks = !!marks && world.boards.some((board) => marks.has(board.nodeId));
+  // 기억 기록이 있는 개념만 표시한다. 기록 없이 예전에 깨 둔 개념(첫 점검)은 복습 창에서만 알려 준다 — 지도가 한꺼번에 주황색이 되지 않게
+  const markOf = (nodeId: string) => { const mark = marks?.get(nodeId); return mark && mark.box > 0 ? mark : undefined; };
+  const hasMarks = world.boards.some((board) => markOf(board.nodeId));
   const dueByBranch = new Map<MapBranch, number>();
   if (marks) for (const board of world.boards) {
     const group = byUnit.get(board.unitId);
-    if (group && marks.get(board.nodeId)?.due) dueByBranch.set(group, (dueByBranch.get(group) ?? 0) + 1);
+    if (group && markOf(board.nodeId)?.due) dueByBranch.set(group, (dueByBranch.get(group) ?? 0) + 1);
   }
 
   function keepFocus(event: KeyboardEvent<HTMLElement>) {
@@ -60,13 +62,13 @@ export function MapOverview({ world, marks, onClose, onTravel, onOpenBoard, onRe
           })}
           {world.boards.map((board) => {
             const group = byUnit.get(board.unitId);
-            const mark = marks?.get(board.nodeId);
+            const mark = markOf(board.nodeId);
             const dim = !selection || group === selection ? 1 : 0.33;
             const ring = mark?.misconception ? 'is-misconception' : mark?.due ? 'is-due' : mark?.state === 'solid' ? 'is-solid' : null;
             const note = mark?.misconception ? ' · 확신하고 틀림' : mark?.due ? ' · 복습할 때' : mark?.state === 'solid' ? ' · 단단함' : '';
             return <g key={board.nodeId} opacity={dim}>
               {ring && <circle cx={board.x} cy={board.y} r={marker * 0.82} className={`mm-overview-ring ${ring}`} vectorEffect="non-scaling-stroke" />}
-              <circle cx={board.x} cy={board.y} r={marker * 0.46} fill={group?.color}><title>{board.node.title}{note}</title></circle>
+              <circle cx={board.x} cy={board.y} r={marker * 0.46} fill={group?.color}><title>{`${board.node.title}${note}`}</title></circle>
             </g>;
           })}
           {world.branches.map((branch) => <circle key={branch.id} cx={branch.x} cy={branch.y} r={marker} fill={branch.color} opacity={!selection || branch === selection ? 1 : 0.45}><title>{branch.title}</title></circle>)}
@@ -96,7 +98,7 @@ export function MapOverview({ world, marks, onClose, onTravel, onOpenBoard, onRe
             return <section key={id}>
               <h4>{boards[0]?.regionTitle}</h4>
               <ul>{boards.map((board) => {
-                const mark = marks?.get(board.nodeId);
+                const mark = markOf(board.nodeId);
                 return <li key={board.nodeId}>
                   <button type="button" className={mark ? 'has-mark' : undefined} onClick={() => onOpenBoard(board)}>
                     <span>{board.node.title}</span>

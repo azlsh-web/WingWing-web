@@ -29,12 +29,15 @@ export function ReviewHub({ entries, chapterNumber, now, examAt, onStart, onOpen
     const hasDue = (list: readonly ReviewEntry[]) => list.some((entry) => isDue(entry, now));
     return !hasDue(entriesInRange(entries, 'chapter', chapterNumber)) && hasDue(entries) ? 'all' : 'chapter';
   });
-  const [showLater, setShowLater] = useState(false);
+  const [showAll, setShowAll] = useState(false);
   const scoped = entriesInRange(entries, range, chapterNumber);
   const summary = summarizeMemory(scoped, now);
   const due = dueConcepts(scoped, now);
   const later = scoped.filter((entry) => entry.memory && !isDue(entry, now)).sort((a, b) => a.memory!.dueAt - b.memory!.dueAt);
-  const visibleLater = showLater ? later : later.slice(0, LATER_PREVIEW);
+  // 복습할 개념이 한 판보다 많으면 이번 판에 나올 것만 먼저 보여 준다 (예전에 깨 둔 개념이 한꺼번에 몰려도 목록이 길어지지 않게)
+  const visibleDue = showAll ? due : due.slice(0, REVIEW_ROUND_SIZE);
+  const visibleLater = showAll ? later : later.slice(0, due.length > REVIEW_ROUND_SIZE ? 0 : LATER_PREVIEW);
+  const hidden = due.length - visibleDue.length + later.length - visibleLater.length;
   const next = nextDueAt(scoped, now);
   const canPractice = weakestConcepts(scoped).length > 0;
   const missed = missedEntries(scoped);
@@ -71,8 +74,8 @@ export function ReviewHub({ entries, chapterNumber, now, examAt, onStart, onOpen
     <div className="mm-review">
       <div className="mm-review-tools">
         <div className="mm-review-range" role="group" aria-label="복습 범위">
-          <button type="button" aria-pressed={range === 'chapter'} onClick={() => setRange('chapter')}>{chapterNumber}장</button>
-          <button type="button" aria-pressed={range === 'all'} onClick={() => setRange('all')}>전 범위</button>
+          <button type="button" aria-pressed={range === 'chapter'} onClick={() => { setRange('chapter'); setShowAll(false); }}>{chapterNumber}장</button>
+          <button type="button" aria-pressed={range === 'all'} onClick={() => { setRange('all'); setShowAll(false); }}>전 범위</button>
         </div>
         {daysLeft !== null && <span className="mm-review-dday">{daysLeft === 0 ? '오늘 시험' : `시험까지 ${daysLeft}일`}</span>}
       </div>
@@ -97,11 +100,11 @@ export function ReviewHub({ entries, chapterNumber, now, examAt, onStart, onOpen
       </section>}
 
       {(due.length > 0 || later.length > 0) && <ul className="mm-review-list">
-        {due.map((entry) => row(entry, true))}
+        {visibleDue.map((entry) => row(entry, true))}
         {visibleLater.map((entry) => row(entry, false))}
       </ul>}
-      {later.length > LATER_PREVIEW && <button type="button" className="mm-review-more" onClick={() => setShowLater((value) => !value)}>
-        {showLater ? '접기' : `나중에 돌아올 개념 ${later.length - LATER_PREVIEW}개 더 보기`}
+      {(hidden > 0 || showAll) && <button type="button" className="mm-review-more" aria-expanded={showAll} onClick={() => setShowAll((value) => !value)}>
+        {showAll ? '접기' : due.length > REVIEW_ROUND_SIZE ? `이번 판 뒤에 올 개념 ${hidden}개 더 보기` : `나중에 돌아올 개념 ${hidden}개 더 보기`}
       </button>}
 
       {pace && <p className="mm-review-pace">아직 겨뤄 보지 않은 개념 {pace.untested}개 · 하루 {pace.perDay}개씩이면 시험 전에 한 번씩 만나요</p>}

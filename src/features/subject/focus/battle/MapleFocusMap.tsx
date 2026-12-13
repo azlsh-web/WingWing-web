@@ -403,8 +403,9 @@ function MapleFocusMapInner({
   /** 전체 지도 · 전리품 도감에 얹는 개념별 기억 표시 (겨뤄 본 개념만, 모든 장) */
   const marks = useMemo(() => memoryMarks(reviewList, now), [reviewList, now]);
   // 이 장에서 복습 때가 된 개념의 몹은 다시 깨어난다 (이미 이긴 몹만. 아직 못 이긴 몹은 원래 탐험 대상)
+  // 기억 기록 없이 예전에 깨 둔 개념은 깨우지 않는다 — 한꺼번에 다 깨어나지 않게. 그런 개념은 복습 창의 '첫 점검'으로만 나온다
   const reviewMobIds = useMemo(() => {
-    const dueHere = new Set(dueConcepts(entriesInRange(reviewList, 'chapter', chapterNumber), now).map((entry) => entry.nodeId));
+    const dueHere = new Set(dueConcepts(entriesInRange(reviewList, 'chapter', chapterNumber), now).filter((entry) => entry.memory).map((entry) => entry.nodeId));
     return new Set(world.mobs.filter((m) => dueHere.has(m.nodeId) && clearedSet.has(`mob:${m.id}`)).map((m) => m.id));
   }, [reviewList, chapterNumber, now, world.mobs, clearedSet]);
   const readableNodeIds = useMemo(() => new Set(world.boards.map((board) => board.nodeId)), [world.boards]);
