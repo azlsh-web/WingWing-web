@@ -39,3 +39,6 @@ export type { UploadKind } from './uploadPolicy';
 export { isRecord, storedJson, storedObject } from './stored';
 // ✏️ 내 화면 글 덮기 (남의 과목 글을 나만 고쳐 본다)
 export { editedIds, withTextEdits } from './textEdits';
+// 🕘 버전 기록: 두 버전의 줄 단위 차이 (더한 줄 · 뺀 줄)
+export { diffLines, foldSame } from './lineDiff';
+export type { LineDiff, DiffRow } from './lineDiff';
