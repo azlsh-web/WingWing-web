@@ -8,7 +8,7 @@ import { authAPIService } from '../services/authApi';
 import type { AppUser } from '../types/auth';
 import { Button, Loading, Markdown, Modal, SkelRows, useToast } from '../ui';
 import { navigate, useHashRoute } from '../utils/hashRoute';
-import { ADMIN_PARTS, adminPublishLabel, type AdminPart } from './adminParts';
+import { ADMIN_PARTS, type AdminPart } from './adminParts';
 import '../components/auth.css';
 
 const msg = (e: unknown, fallback: string) => (e as { userMessage?: string }).userMessage ?? fallback;
@@ -139,24 +139,18 @@ export default function AdminPage({ onViewAs }: { onViewAs?: (who: { id: string;
         </section>
       )}
 
-      {/* 모든 과목: 비공개까지 전부 — 과목마다 공개 상태(글) · 내리기(잠금) · 잠금 풀기 · 용량 · 주인 바꾸기. 공개는 주인의 신청 → 위 '공개 신청'에서 승인 (2026-12-08)
-          예전 이름 '공개 과목'은 비공개 과목도 나와 내용과 맞지 않았다 — 주인 바꾸기 · 용량은 비공개 과목에도 필요해 거르지 않고 이름을 바꿨다 (2026-12-13) */}
+      {/* 공개 과목: 과목마다 주인 · 공개 점, 내리기(잠금) · 잠금 풀기 · 주인 바꾸기. 공개는 주인의 신청 → 위 '공개 신청'에서 승인 (2026-12-08) */}
       {shows('subjects') && <section className="admin-section" aria-labelledby="admin-subjects">
-        <h3 id="admin-subjects" title={`비공개 과목까지 모두 보여요. 주인을 바꾸면 그 사람이 ${FEATURES.magic ? '🪄 · ' : ''}공개 신청 · 펜툴을 맡아요`}>모든 과목</h3>
-        {allSubjects.isPending ? <Loading what="과목"><SkelRows n={3} /></Loading> : allSubjects.error ? (
-          <div className="auth-row" role="alert">
-            <p className="auth-error">{msg(allSubjects.error, '과목을 불러오지 못했어요')}</p>
-            <Button size="small" onClick={() => void allSubjects.refetch()} disabled={allSubjects.isFetching}>다시 시도</Button>
-          </div>
-        ) : !allSubjects.data?.length ? <p className="muted">아직 과목이 없어요.</p> : (
+        <h3 id="admin-subjects" title={`점: 초록 = 공개, 주황 = 공개 신청 중, 회색 = 주인만, 빨강 = 내려서 잠김(주인이 다시 신청 못 함). 주인을 바꾸면 그 사람이 ${FEATURES.magic ? '🪄 · ' : ''}공개 신청 · 펜툴을 맡아요`}>공개 과목</h3>
+        {allSubjects.isPending ? <Loading what="과목"><SkelRows n={3} /></Loading> : (
           <ul className="admin-list">
-            {allSubjects.data.map((s) => {
+            {(allSubjects.data ?? []).map((s) => {
               // 지금 주인이 만들기 권한을 잃었어도 칸에는 보이게 (고르는 목록에서 사라지지 않게)
               const owners = makers.some((u) => u.id === s.ownerId) ? makers : [...makers, ...(users.data ?? []).filter((u: AppUser) => u.id === s.ownerId)];
-              const dot = adminPublishLabel(s);
+              const dot = s.publishLocked ? { cls: 'locked', label: '내려서 잠김' } : s.published ? { cls: 'on', label: '공개' } : s.publishRequestedAt ? { cls: 'wait', label: '공개 신청 중' } : { cls: '', label: '주인만' };
               return (
                 <li key={s.id} className="admin-item">
-                  <div className="admin-who"><strong><i className={`admin-dot ${dot.cls}`} aria-hidden />{s.name}</strong><span className={`admin-state ${dot.cls}`}>{dot.label}</span></div>
+                  <div className="admin-who"><strong><i className={`admin-dot ${dot.cls}`} title={dot.label} aria-label={dot.label} />{s.name}</strong></div>
                   <div className="auth-row">
                     {s.publishLocked
                       ? <Button size="small" variant="ghost" disabled={!!busy} onClick={() => void act(`u${s.id}`, () => adminAPI.updateSubject(s.id, { publish_locked: false }), `${s.name}: 잠금을 풀었어요`, subjectKeys)}>잠금 풀기</Button>

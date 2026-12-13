@@ -28,19 +28,19 @@ async function shelfIds(userId: string): Promise<string[]> {
   return ((data ?? []) as { subject_id: string }[]).map((r) => r.subject_id);
 }
 
-/** 홈 목록: 내 과목 전부(공개 여부와 상관없이) + 함께 만드는 과목 + 내 그룹에 든 과목 + 내가 담은 남의 과목 중 지금 공개된 것.
- * 공개 과목은 담아야 뜬다(2026-12-08). 함께 만드는 과목 · 그룹 과목은 담지 않아도 뜬다(2026-12-12 역할 층).
+/** 홈 목록: 내 과목 전부(공개 여부와 상관없이) + 함께 만드는 과목 + 내 그룹에 든 과목 + 지금 공개된 남의 과목 전부.
+ * 공개 과목은 아주대 계정 홈에 저절로 뜬다(2026-12-13, 사용자: 담기 없이 바로 보기 — 12-08의 '담아야 뜬다'를 바꿈. 담기 표는 남겨 둔다).
+ * 함께 만드는 과목 · 그룹 과목도 그대로 뜬다(2026-12-12 역할 층) — 비공개 과목을 몇 사람에게만 보이는 길은 그룹.
  * 행마다 my_role(owner · editor · group · public) — 화면이 ✎ · 🪄를 누구에게 보일지 정한다(권한 검사는 서버가 다시 한다) */
 export async function listSubjects(user: AppUser) {
   const db = getSupabase();
   const none = Promise.resolve({ data: [] as Row[], error: null });
-  const [shelved, edits, groups] = user.canView
+  const [edits, groups] = user.canView
     ? await Promise.all([
-      shelfIds(user.id),
       db.from("subject_members").select("subject_id").eq("user_id", user.id),
       db.from("study_group_members").select("group_id").eq("user_id", user.id),
     ])
-    : [[], { data: [], error: null }, { data: [], error: null }];
+    : [{ data: [], error: null }, { data: [], error: null }];
   for (const r of [edits, groups]) if (r.error) throwDatabaseError(r.error);
   const editIds = ((edits.data ?? []) as { subject_id: string }[]).map((r) => r.subject_id);
   const groupIds = ((groups.data ?? []) as { group_id: string }[]).map((r) => r.group_id);
@@ -48,8 +48,8 @@ export async function listSubjects(user: AppUser) {
     db.from("subjects").select("*").eq("owner_id", user.id).order("sort_order", { ascending: true, nullsFirst: false }).order("created_at"),
     editIds.length ? db.from("subjects").select("*").in("id", editIds).neq("owner_id", user.id).order("created_at") : none,
     groupIds.length ? db.from("subjects").select("*").in("group_id", groupIds).neq("owner_id", user.id).order("created_at") : none,
-    shelved.length
-      ? db.from("subjects").select("*").in("id", shelved).eq("published", true).neq("owner_id", user.id).order("created_at")
+    user.canView
+      ? db.from("subjects").select("*").eq("published", true).neq("owner_id", user.id).order("created_at").limit(300)
       : none,
   ]);
   for (const r of [own, shared, grouped, added]) if (r.error) throwDatabaseError(r.error);
@@ -76,42 +76,18 @@ export async function listSubjects(user: AppUser) {
     const nick = new Map(((ps.data ?? []) as { id: string; nickname: string | null }[]).map((p) => [p.id, p.nickname ?? "익명"]));
     for (const r of rows) if (r.owner_id !== user.id) r.owner_name = nick.get(String(r.owner_id)) ?? "익명";
   }
-  await markRejected(rows);
   return rows;
 }
 
-/**
- * 반려 알림(2026-12-13): 내 과목 중 지금 '나만 보기'(공개 · 신청 중 · 잠김이 아님)인데 마지막 공개 검토가 거절이면 그 시각을 publish_rejected_at으로.
- * 거절하면 신청 칸이 비워져 주인 화면에서 '처음부터 비공개'와 같아 보였다. 검토 기록 표(subject_publish_reviews)를 읽기만 한다 — 검토자는 보내지 않는다
- */
-async function markRejected(rows: Row[]) {
-  const quiet = rows.filter((r) => r.my_role === "owner" && r.published !== true && !r.publish_requested_at && r.publish_locked !== true);
-  if (!quiet.length) return;
-  const { data, error } = await getSupabase().from("subject_publish_reviews").select("subject_id, decision, created_at")
-    .in("subject_id", quiet.map((r) => String(r.id))).order("created_at", { ascending: false }).range(0, 499);
-  // 표가 아직 없으면(코드가 migration보다 먼저 배포됨) 알림만 없이 목록은 그대로
-  if (error) { if (error.code === "PGRST205") return; throwDatabaseError(error); }
-  const last = new Map<string, Row>();
-  for (const r of (data ?? []) as Row[]) if (!last.has(String(r.subject_id))) last.set(String(r.subject_id), r);
-  for (const r of quiet) {
-    const review = last.get(String(r.id));
-    if (review?.decision === "rejected") r.publish_rejected_at = review.created_at;
-  }
-}
-
-/** 🔍 공개 과목 담기 판: 지금 공개된 남의 과목 전부(최근 만든 것부터 300개) + 내가 담았는지 + 만든 사람 닉네임. 찾기는 화면이 한다(많지 않다).
- * editing = 내가 함께 만드는 과목 — 담지 않아도 홈에 있으니 화면은 '담기' 대신 "함께 만드는 중"을 보인다 (2026-12-13) */
+/** 🔍 공개 과목 담기 판: 지금 공개된 남의 과목 전부(최근 만든 것부터 300개) + 내가 담았는지 + 만든 사람 닉네임. 찾기는 화면이 한다(많지 않다) */
 export async function listPublicSubjects(user: AppUser) {
   const db = getSupabase();
-  const [subjects, shelved, edits] = await Promise.all([
+  const [subjects, shelved] = await Promise.all([
     db.from("subjects").select("id, name, code, section, professor, owner_id, term_year, term_season, created_at")
       .eq("published", true).neq("owner_id", user.id).order("created_at", { ascending: false }).limit(300),
     shelfIds(user.id),
-    db.from("subject_members").select("subject_id").eq("user_id", user.id),
   ]);
   if (subjects.error) throwDatabaseError(subjects.error);
-  if (edits.error) throwDatabaseError(edits.error);
-  const editing = new Set(((edits.data ?? []) as { subject_id: string }[]).map((r) => r.subject_id));
   const rows = (subjects.data ?? []) as (Row & { id: string; owner_id: string })[];
   const ownerIds = [...new Set(rows.map((r) => r.owner_id))];
   const nick = new Map<string, string>();
@@ -121,7 +97,7 @@ export async function listPublicSubjects(user: AppUser) {
     for (const p of (ps.data ?? []) as { id: string; nickname: string | null }[]) nick.set(p.id, p.nickname ?? "익명");
   }
   const mine = new Set(shelved);
-  return rows.map((r) => ({ ...r, owner_name: nick.get(r.owner_id) ?? "익명", added: mine.has(r.id), editing: editing.has(r.id) }));
+  return rows.map((r) => ({ ...r, owner_name: nick.get(r.owner_id) ?? "익명", added: mine.has(r.id) }));
 }
 
 /** 담기: 읽을 수 있는(공개된) 남의 과목만. 이미 담았으면 그대로 */

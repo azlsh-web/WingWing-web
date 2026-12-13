@@ -114,11 +114,7 @@ function upgrade(d: MockDb): MockDb {
 const blobKey = (assetId: Id) => `wingwing:asset:${assetId}`;
 const materialKey = (materialId: Id) => `wingwing:material:${materialId}`;
 
-export type MockPortOptions = {
-  store?: KeyValueStore; seed?: boolean; uuid?: () => Id; now?: () => string; /** 가짜 AI 답의 조각 사이 쉬는 시간(ms). 테스트는 0 */ answerDelayMs?: number;
-  /** 샘플 풀이 기록을 오늘 가까이로 옮긴다 — 로그인 전 둘러보기의 '최근 7일'이 비지 않게 */
-  recentAttempts?: boolean;
-};
+export type MockPortOptions = { store?: KeyValueStore; seed?: boolean; uuid?: () => Id; now?: () => string; /** 가짜 AI 답의 조각 사이 쉬는 시간(ms). 테스트는 0 */ answerDelayMs?: number };
 
 export function createMockPort(options: MockPortOptions = {}): DataPort & { reset(): Promise<void> } {
   const store = options.store ?? indexedDbStore;
@@ -128,7 +124,7 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
     version: 1,
     ...(options.seed === false
       ? { subjects: [], exams: [], nodes: [], blocks: [], revisions: [], assets: [], materials: [], quizzes: [], attempts: [], quizStates: [], lectures: [] }
-      : createSeed(options.recentAttempts ? { recentTo: new Date(now()) } : {})),
+      : createSeed()),
     jobs: [],
   });
 
@@ -200,13 +196,12 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
     },
 
     async listSubjects() {
-      // 서버와 같게: 내 과목(1열 순서 → 만든 순서) 다음에 담은 남의 공개 과목
+      // 서버와 같게: 내 과목(1열 순서 → 만든 순서) 다음에 남의 공개 과목 전부 (담지 않아도 뜬다, 2026-12-13)
       const d = await db();
-      const shelf = new Set(d.shelf ?? []);
       const order = (a: Subject, b: Subject) => (a.sortOrder ?? 1e9) - (b.sortOrder ?? 1e9) || a.createdAt.localeCompare(b.createdAt);
       return [
         ...d.subjects.filter((s) => s.ownerId === MOCK_USER_ID).sort(order).map((s) => ({ ...s, myRole: 'owner' as const })),
-        ...d.subjects.filter((s) => s.ownerId !== MOCK_USER_ID && s.published && shelf.has(s.id)).sort((a, b) => a.createdAt.localeCompare(b.createdAt)).map((s) => ({ ...s, myRole: 'public' as const })),
+        ...d.subjects.filter((s) => s.ownerId !== MOCK_USER_ID && s.published).sort((a, b) => a.createdAt.localeCompare(b.createdAt)).map((s) => ({ ...s, myRole: 'public' as const })),
       ];
     },
 
@@ -881,8 +876,9 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
       const sources = (linked.length ? linked : d.blocks.filter((b) => b.nodeId === quiz.nodeId && b.kind === 'concept')).slice(0, 8);
       const texts = sources.map((b) => d.revisions.find((r) => r.id === b.currentRevisionId)?.markdown ?? '');
       await drip(fakeAnswer(quiz, texts), onText, options.answerDelayMs ?? 35, signal);
-      // 샘플 답(진짜 AI가 아님)이라 남은 횟수를 깎지 않는다 (사용자 2026-12-13)
-      return doneOf(state, sources.map((b) => b.id));
+      const next = { ...state, used: state.used + 1 };
+      await store.set(BILLING_KEY, next);
+      return doneOf(next, sources.map((b) => b.id));
     },
     // 가짜 결제: 결제창 없이 주문 → 승인만 흉내 낸다 (화면이 mock 주문이면 바로 성공 화면으로 간다)
     async startPayment(plan) {

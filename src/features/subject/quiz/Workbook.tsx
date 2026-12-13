@@ -10,22 +10,21 @@ import type { ScrollCommand } from '../notes/Reading';
 import { useUnitScroll } from '../notes/useUnitScroll';
 import { UnitTitle } from '../notes/UnitTitle';
 import { CardTools, QuizCard } from './QuizCard';
-import type { AskEntry } from './AskAi';
 import { useSaveQuizAttempt } from './useSaveQuizAttempt';
 import type { QuizBooks } from './books';
 import { workbookGroups, workbookJumpTarget, workbookNumbers, workbookViewOf, type WorkbookPick } from './workbookOrder';
 import { FEATURES } from '../../../app/features';
 import { OneByOne } from './OneByOne';
-import { flattenWorkbook, type OneItem } from './oneByOne';
+import { flattenWorkbook, type OneItem } from './oneByOneItems';
 import './Workbook.css';
 
 const SYMBOLS: Record<SolveResult, string> = { o: 'O', peek: '△', x: 'X' };
 
-/** 한 문제를 이번에 푼 모양 — 필터를 바꿔 카드가 사라졌다 다시 보여도 답 · 해설 · AI 답이 그대로 남게 문제집이 들고 있다 (사용자 2026-12-13) */
-type QuestionSession = { attempt: QuizAttempt | null; answer: string; revealed: boolean; round: number; asks: AskEntry[] };
-const NEW_SESSION: QuestionSession = { attempt: null, answer: '', revealed: false, round: 0, asks: [] };
+/** 한 문제를 이번에 푼 모양 — 필터를 바꿔 카드가 사라졌다 다시 보여도 답 · 해설이 그대로 남게 문제집이 들고 있다 (사용자 2026-12-13) */
+type QuestionSession = { attempt: QuizAttempt | null; answer: string; revealed: boolean; round: number };
+const NEW_SESSION: QuestionSession = { attempt: null, answer: '', revealed: false, round: 0 };
 
-export function Workbook({ snap, units, title, me, books, pick, urls, active, scrollCmd, onActiveUnit, onLook, onOpenFilter, onMake, rangeLimited = false, oneByOne = false }: {
+export function Workbook({ snap, units, title, me, books, pick, urls, active, scrollCmd, onActiveUnit, onLook, onOpenFilter, rangeLimited = false, oneByOne = false }: {
   snap: SubjectSnapshot;
   units: Unit[];
   title: string;
@@ -38,8 +37,6 @@ export function Workbook({ snap, units, title, me, books, pick, urls, active, sc
   onActiveUnit: (id: Id | null) => void;
   onLook: (unitId: Id, blockId: Id) => void;
   onOpenFilter: () => void;
-  /** [✏️ 내 문제 만들기] — 문제집 맨 위에 늘 보인다 */
-  onMake?: () => void;
   rangeLimited?: boolean;
   /** 설정 → 문제 풀기 → 한 문제씩 (이 기기). 기본은 목록 */
   oneByOne?: boolean;
@@ -105,11 +102,8 @@ export function Workbook({ snap, units, title, me, books, pick, urls, active, sc
 
   return (
     <div className="read wb" ref={root}>
-      <header className="read-head wb-head">
+      <header className="read-head">
         <h1>{title} 문제집</h1>
-        {onMake && <Button size="small" className="wb-make" onClick={onMake} title="해설을 고르거나 직접 써서 나만의 문제를 만들어요">
-          <span aria-hidden>✏️</span> 내 문제 만들기
-        </Button>}
       </header>
       {!view.shown.length && (unpicked && view.scoped
         ? <div className="wb-empty">
@@ -157,7 +151,7 @@ function WorkbookQuestion({ quiz, number, asked, session, onSession, history, au
   const refresh = useRefreshSubject();
   const toast = useToast();
   const busy = useRef(false);
-  const { attempt, answer, revealed, round, asks } = session;
+  const { attempt, answer, revealed, round } = session;
   const [retiring, setRetiring] = useState(false);
   const retireBusy = useRef(false);
   const retireArea = useRef<HTMLDivElement>(null);
@@ -226,7 +220,6 @@ function WorkbookQuestion({ quiz, number, asked, session, onSession, history, au
     <div className="wb-question">
       <QuizCard quiz={quiz} snap={snap} urls={urls} asked={asked} rows={attempt ? [attempt] : []} result={attempt ? resultOf(attempt) : undefined}
         showAll={!!attempt || revealed} round={round} onLook={onLook} answer={answer} revealed={revealed} onAnswer={(text) => onSession({ answer: text })} onReveal={() => onSession({ revealed: true })} choose={choose}
-        asks={asks} onAsks={(next) => onSession({ asks: next })}
         header={<header className="wb-question-head">
           <span className="wb-question-label">
             <span>{number}. <span className="muted">{formatLabel}</span>{!mine && author && <span className="muted"> · {author}</span>}</span>
@@ -236,7 +229,9 @@ function WorkbookQuestion({ quiz, number, asked, session, onSession, history, au
             {history.map((r, i) => <span key={i} className={r} aria-hidden>{SYMBOLS[r]}</span>)}
           </span>}
           <div className="wb-question-tools">
-            <CardTools quiz={quiz} snap={snap} />
+            {/* 답한 뒤에만 🔍 개념 보기 · ↺ 다시 답하기 (해설처럼 정답이 공개된 뒤) — 🚩 왼쪽에 아이콘만 (사용자 2026-12-13) */}
+            <CardTools quiz={quiz} snap={snap} look={attempt || revealed ? asked ?? quiz.blockIds?.[0] : undefined} onLook={onLook}
+              onRetry={confirmed ? () => onSession({ ...NEW_SESSION, round: round + 1 }) : undefined} />
             {mine && <div ref={retireArea} onClick={(event) => event.stopPropagation()}>
               <Button size="small" variant="ghost" onClick={(event) => {
                 retireTrigger.current = event.currentTarget;
@@ -259,9 +254,6 @@ function WorkbookQuestion({ quiz, number, asked, session, onSession, history, au
             </div>}
           </div>
         </header>} />
-      {confirmed && <div className="wb-question-actions">
-        <Button size="small" variant="ghost" onClick={() => onSession({ ...NEW_SESSION, round: round + 1 })}>다시 답하기</Button>
-      </div>}
     </div>
   );
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PLANS, PLAN_ORDER, PASS_DAYS } from '../../../server/src/config/plans';
 import { MAX_QUESTION as SERVER_MAX_QUESTION } from '../../../server/src/config/ask';
 import { createMockPort, memoryStore } from './mockPort';
-import { BILLING_KEY, MAX_QUESTION, MOCK_PASS_DAYS, MOCK_PLANS, fakeAnswer, settle } from './billing';
+import { BILLING_KEY, MAX_QUESTION, MOCK_PASS_DAYS, MOCK_PLANS, settle } from './billing';
 import { SEED_SUBJECT_ID } from './seed';
 
 describe('mock 요금제 (서버 없이 화면을 볼 때의 사본)', () => {
@@ -38,26 +38,17 @@ describe('mock AI에게 물어보기 (가짜 답)', () => {
     await expect(port.askQuiz(quiz.id, '왜요?', () => undefined)).rejects.toThrow('답을 확인한 뒤에');
   });
 
-  it('답이 조각으로 흘러오고, 샘플 답이라 횟수는 줄지 않는다', async () => {
+  it('답이 조각으로 흘러오고 횟수가 하나 준다', async () => {
     const { port, quiz, solve } = await setup();
     await solve();
     const pieces: string[] = [];
     const done = await port.askQuiz(quiz.id, '왜 틀렸나요?', (t) => pieces.push(t));
     expect(pieces.length).toBeGreaterThan(1);
-    expect(pieces.join('')).toContain('샘플 답이에요');
+    expect(pieces.join('')).toContain('가짜 답');
     // 씨앗 문제는 이어진 글이 없는 옛 문제 → 그 단원의 개념 글이 근거
-    expect(done).toMatchObject({ remaining: 5, limit: 5, grounded: true });
+    expect(done).toMatchObject({ remaining: 4, limit: 5, grounded: true });
     expect(done.sourceBlockIds.length).toBeGreaterThan(0);
-    expect((await port.getBilling()).ai).toEqual({ ready: true, usedToday: 0, limit: 5 });
-  });
-
-  it('샘플 답: 선지 해설 "맞다"는 붙이지 않고, 근거 줄은 그림 제목이 아니라 글자 줄', () => {
-    const quiz = { answerIndex: 0, choices: [{ text: 'A', explanation: '맞다' }], explanation: '' } as unknown as Parameters<typeof fakeAnswer>[0];
-    const text = fakeAnswer(quiz, ['![Git의 세 영역](fig:fig_git_areas)\n\n- 작업 디렉터리 → `git add` → 스테이징']);
-    expect(text).not.toMatch(/맞다/);
-    expect(text).toContain('정답은 **1번**(A)이에요.');
-    expect(text).toContain('수업 자료에는 이렇게 적혀 있어요: 작업 디렉터리 → git add → 스테이징');
-    expect(text).not.toContain('Git의 세 영역');
+    expect((await port.getBilling()).ai).toEqual({ ready: true, usedToday: 1, limit: 5 });
   });
 
   it('질문에 "실패"가 있으면 실패 화면을 볼 수 있게 던지고, 횟수는 깎지 않는다', async () => {

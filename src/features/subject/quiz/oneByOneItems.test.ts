@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Quiz, TreeNode } from '../../../types/schema';
 import type { Unit } from '../notes/content';
-import { flattenWorkbook, jumpIndex, tallyResults, trackStart } from './oneByOne';
+import { flattenWorkbook, jumpIndex, tallyResults, trackStart } from './oneByOneItems';
 import type { WorkbookGroup } from './workbookOrder';
 
 function quiz(id: string, nodeId: string): Quiz {

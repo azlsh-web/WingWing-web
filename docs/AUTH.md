@@ -81,9 +81,10 @@ src/services/api.ts · authApi.ts       services/access.service.ts              
 | 내리기 | 주인 · 관리자 | `PATCH /api/admin/subjects/:id` | 주인은 내 과목을 내린다. 관리자가 내리면 잠겨서 주인이 다시 신청할 수 없다 |
 
 - 주인이 `PATCH`로 직접 공개를 켜면 403이다 — 공개는 신청 → 승인으로만.
-- 관리자 본인 과목도 다른 과목처럼 신청 중 → 승인으로 간다(2026-12-13, `server/tests/services.test.ts`). 예전엔 신청하면 바로 공개됐다.
+- 관리자 본인 과목은 신청하면 바로 공개된다(`server/tests/services.test.ts` "관리자 본인 과목은 신청 = 바로 공개").
 - **누가 언제 승인 · 거절했는지 남긴다**: 검토 기록 표 `subject_publish_reviews`(`supabase/migrations/20261211100000_publish_review_log.sql`), DB 함수 `review_publish`가 상태 변경과 기록을 한 번에 한다.
-- 공개된 과목은 남의 홈에 저절로 뜨지 않는다. 🔍에서 담아야 보인다(`subject_shelf`).
+- 공개된 과목은 아주대 계정 홈에 저절로 뜬다(2026-12-13, `listSubjects`). 예전(12-08~12-13)엔 🔍에서 담아야 보였다 — 담기 표 `subject_shelf` · 주소는 남아 있고 화면의 ＋ 과목 추가는 숨김(`FEATURES.addSubject`).
+- 비공개 과목을 몇 사람에게만 보이려면 그룹(`subjects.group_id`)에 넣는다. 옛 '생명과학'은 '생명과학' 그룹 세 사람만 본다(`supabase/migrations/20261213120000_old_bio_group_only.sql`).
 
 ## 세 겹
 

@@ -4,7 +4,7 @@ import { track } from '../../analytics';
 import { useBilling, useData } from '../../data/DataProvider';
 import type { PaidPlanId } from '../../data/port';
 import { Button, Loading, Skel, SkelLines, useToast } from '../../ui';
-import { adminPerks, dayText, perks, won } from './planText';
+import { dayText, perks, won } from './planText';
 import { isUserCancel, openPayWindow, tossClientKey } from './toss';
 import './PlansPage.css';
 
@@ -54,14 +54,9 @@ export function PlansPage({ onBack }: { onBack: () => void }) {
     {billing.isPending ? <Loading what="요금제" className="plans-cards">{[0, 1, 2].map((i) => <div key={i} className="plan"><Skel w="40%" h={20} /><Skel w="60%" h={28} /><SkelLines n={3} /></div>)}</Loading>
       : !data ? <div className="plans-failed"><p>요금제를 불러오지 못했어요.</p><Button onClick={() => void billing.refetch()}>다시 불러오기</Button></div>
       : <>
-        {/* 관리자는 요금제와 따로 돈다 — 무료 카드에 ✓를 두지 않고 실제 한도를 위에 (2026-12-13) */}
-        {data.admin && <section className="plans-admin" aria-label="지금 내 요금제">
-          <h2>관리자<Check size={18} aria-label="지금 내 요금제" /></h2>
-          <ul className="plan-perks">{adminPerks(data.ai.limit).map((text) => <li key={text}>{text}</li>)}</ul>
-        </section>}
         <ul className="plans-cards">
           {data.plans.map((p) => {
-            const mine = p.id === data.current.plan && !(data.admin && p.id === 'free');
+            const mine = p.id === data.current.plan;
             const paid = p.id !== 'free';
             return <li key={p.id} className={`plan ${p.id === 'pro' ? 'is-best' : ''}`} aria-current={mine ? 'true' : undefined}>
               {/* 지금 내 요금제는 ✓로, 끝나는 날은 그 카드 안에 */}

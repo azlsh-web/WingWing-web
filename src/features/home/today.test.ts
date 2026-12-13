@@ -1,6 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { HomeStats, HomeSubjectStats, QuizAttempt } from '../../types/schema';
-import { petLine, pickContinue, subscribePet, summarize } from './today';
+import { petLine, pickContinue, summarize } from './today';
 
 const pick = (quizId: string, solveId: string, at: string, ok = true): QuizAttempt =>
   ({ id: solveId, userId: 'u', quizId, solveId, selectedChoice: 0, isCorrect: ok, peeked: false, at, contentHash: 'h' });
@@ -45,17 +45,6 @@ describe('홈 요약 셈 (summarize)', () => {
     expect(s.week.at(-1)).toEqual({ date: '2026-12-11', solved: 2, correct: 1 });
     expect(s.week.at(-2)).toEqual({ date: '2026-12-10', solved: 1, correct: 1 });
   });
-  it('푼 문제 · 정답률은 막대와 같은 최근 7일만 센다 (오래된 풀이는 any에만)', () => {
-    const old = [{ subjectId: 'c', quizzes: [quiz('q5'), quiz('q6')], attempts: [pick('q5', 'old1', day(1)), pick('q6', 'old2', day(2), false)] }];
-    const s = summarize(old, now);
-    expect(s.week.every((d) => d.solved === 0)).toBe(true);
-    expect(s).toMatchObject({ solved: 0, right: 0, any: true });
-    // 막대를 더한 값과 아래 숫자가 늘 같다
-    const both = summarize([...old, ...subjects], now);
-    expect(both.solved).toBe(both.week.reduce((n, d) => n + d.solved, 0));
-    expect(both.right).toBe(both.week.reduce((n, d) => n + d.correct, 0));
-    expect(both).toMatchObject({ solved: 3, right: 2 });
-  });
   it('풀이가 없으면 any가 false', () => {
     expect(summarize([{ subjectId: 'a', quizzes: [quiz('q1')], attempts: [] }], now)).toMatchObject({ solved: 0, right: 0, streak: 0, any: false });
   });
@@ -70,25 +59,5 @@ describe('펫쌤 한마디 (petLine)', () => {
   it('기록이 없으면 시작을 권한다', () => {
     expect(petLine(undefined, false)).toBe('여기부터 시작해 봐요.');
     expect(petLine({ total: 0, right: 0, wrong: 0 }, true)).toContain('지난번 보던 곳');
-  });
-});
-
-describe('펫쌤 그림 다시 읽기 (subscribePet)', () => {
-  it('⚙에서 펫쌤을 바꾼 알림(같은 탭)과 다른 탭의 저장 알림에 부르고, 끊으면 안 부른다', () => {
-    const win = new EventTarget();
-    vi.stubGlobal('window', win);
-    try {
-      let n = 0;
-      const off = subscribePet(() => n++);
-      win.dispatchEvent(new Event('wingwing:pet-voice'));
-      win.dispatchEvent(Object.assign(new Event('storage'), { key: 'wingwing:pet-voice' }));
-      win.dispatchEvent(Object.assign(new Event('storage'), { key: 'wingwing:term' }));
-      expect(n).toBe(2);
-      off();
-      win.dispatchEvent(new Event('wingwing:pet-voice'));
-      expect(n).toBe(2);
-    } finally {
-      vi.unstubAllGlobals();
-    }
   });
 });

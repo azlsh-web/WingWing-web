@@ -47,11 +47,6 @@ body[data-subject] .theme-live { clip-path: none; }
     background: var(--phone-bar-bg);
   }
   .subject-rail > .rail-btn { flex: 1 1 0; width: auto; height: 44px; }
-  /* 🏠 칸: 다른 칸과 같은 폭 · 같은 아이콘 자리. 디데이는 아이콘 위 작은 글씨(PC 줄에서 🏠 위에 있는 것과 같다) —
-     칸 맨 위에 띄워 두어 아이콘은 다른 칸과 같은 높이에 남는다 */
-  .subject-rail > .subject-home { position: relative; flex: 1 1 0; display: grid; }
-  .subject-rail > .subject-home > .rail-btn { width: auto; height: 44px; }
-  .subject-rail > .subject-home > .subject-exam-countdown { position: absolute; top: 0; left: 50%; transform: translateX(-50%); font-size: calc(var(--text-xs) - 2px); line-height: 1; pointer-events: none; }
   .subject-rail > .rail-toc {
     background: none;
     color: var(--color-text);
@@ -69,7 +64,6 @@ body[data-subject] .theme-live { clip-path: none; }
   .subject-rail > .study-view-toggle[aria-pressed='true'] { background: none; }
   .subject-rail > .study-view-toggle img { width: 28px; height: 28px; }
 }
-
 
 /* 버튼 이름표(data-tip): 마우스를 올리거나 키보드로 오면 바로 뜬다 — title은 1초쯤 늦게 떠서 이름이 없는 줄 알았다 (2026-12-13).
    PC는 줄 오른쪽, 좁은 창의 아래 막대는 버튼 위. 손가락(호버 없음)에는 띄우지 않는다 — 이름은 aria-label이 읽어 준다 */

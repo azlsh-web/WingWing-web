@@ -10,7 +10,7 @@ import type { AppUser } from "../src/types/auth.types";
 const ME = "22222222-2222-4222-8222-222222222222";
 const OTHER = "44444444-4444-4444-8444-444444444444";
 const MINE = "11111111-1111-4111-8111-111111111111"; // 내 과목
-const SHELF = "33333333-3333-4333-8333-333333333333"; // 담은 공개 과목
+const SHELF = "33333333-3333-4333-8333-333333333333"; // 남의 공개 과목 (담지 않아도 뜬다, 2026-12-13)
 const PRIV = "55555555-5555-4555-8555-555555555555"; // 남의 비공개 과목
 const q = (n: number) => `bbbbbbbb-0000-4000-8000-00000000000${n}`;
 const node = (n: number) => `aaaaaaaa-0000-4000-8000-00000000000${n}`;
@@ -41,6 +41,7 @@ function fakeClient() {
       in: (c: string, v: unknown[]) => (filters.push((r) => v.includes(r[c])), chain),
       order: (c: string) => (orders.push(c), chain),
       range: (a: number, b: number) => ((span = [a, b]), chain),
+      limit: () => chain,
       then: (resolve: (v: { data: Row[]; error: null }) => void) => resolve({ data: run(), error: null }),
     };
     return chain;
@@ -87,7 +88,7 @@ beforeEach(() => {
 });
 
 describe("홈 요약 (home.service)", () => {
-  test("볼 수 있는 과목만: 내 과목 + 담은 공개 과목. 남의 비공개 과목은 없다", async () => {
+  test("볼 수 있는 과목만: 내 과목 + 남의 공개 과목. 남의 비공개 과목은 없다", async () => {
     const out = await homeStats(me, {});
     expect(out.subjects.map((s) => s.subject_id)).toEqual([MINE, SHELF]);
   });

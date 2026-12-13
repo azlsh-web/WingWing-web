@@ -195,10 +195,9 @@ test('문제집에서 답을 고르고 관련 개념을 다녀온 뒤 기록을 
   const text = await first.locator('.solve-question').innerText();
   const history = first.locator('.wb-rec > span');
   const before = await history.count();
-  // 연습장은 답을 고르기 전에도 모든 문제에 늘 펼쳐져 있다 (접어 두기는 되돌림, 사용자 2026-12-13)
+  // 연습장은 답을 고르기 전에도 모든 문제에 있다
   const cards = workbook(page).locator('.wb-question');
   await expect(workbook(page).getByRole('textbox', { name: '내 메모' })).toHaveCount(await cards.count());
-  await expect(workbook(page).getByRole('button', { name: '메모', exact: true })).toHaveCount(0);
   await first.getByRole('button', { name: 'O', exact: true }).click();
   await expect(first.locator('.solve-choices .is-hit')).toHaveCount(1);
   await expect(history).toHaveCount(before + 1);
@@ -283,7 +282,7 @@ test('필터를 좁히면 문제가 없는 단원 상자는 그리지 않고, �
   await expect(next).toBeInViewport();
 });
 
-test('개념 · 문제집 · 목차 모두 시험 범위(목업 기말 = 1.1 · 2장 · 3장)로 고른 가지만 보여 준다', async ({ page }) => {
+test('개념 · 문제집 · 목차 모두 시험 범위(목업 기말 = 1.1 · 2장 · 9장)로 고른 가지만 보여 준다', async ({ page }) => {
   await openSubject(page);
   // 목업의 1.2.1 단원은 기말 범위 밖 (문제도 있다)
   const outside = { name: '1.2.1 기본 명령어: ls, cd, pwd', exact: true } as const;
@@ -374,6 +373,8 @@ test('설정 → 문제 풀기 → 한 문제씩: 문제집이 한 문제씩 넘
 
   // 목록으로 돌리면 지금 방식 그대로
   await pickQuizView('목록으로');
+  // 폰은 설정을 목차 판에서 열어서, 목차가 열려 있으면 닫고 본다
+  if (isMobile && await menu.getAttribute('aria-expanded') === 'true') await menu.click();
   await expect(workbook(page).getByRole('region', { name: '한 문제씩 풀기' })).toHaveCount(0);
-  expect(await workbook(page).locator('.wb-question').count()).toBeGreaterThan(1);
+  await expect.poll(() => workbook(page).locator('.wb-question').count()).toBeGreaterThan(1);
 });

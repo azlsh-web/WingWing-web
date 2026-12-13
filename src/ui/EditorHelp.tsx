@@ -10,12 +10,9 @@ export function EditorHelp() {
   const math = useContext(MathContext);
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLSpanElement>(null);
-  const pop = useRef<HTMLDivElement>(null);
   const id = useId();
   useEffect(() => {
     if (!open) return;
-    // 화면 끝에서 열면 판이 잘린다 — 다 보이게 한 번만 옮긴다
-    pop.current?.scrollIntoView?.({ block: 'nearest' });
     const outside = (e: PointerEvent) => { if (e.target instanceof Node && !box.current?.contains(e.target)) setOpen(false); };
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); setOpen(false); } };
     document.addEventListener('pointerdown', outside, true);
@@ -29,7 +26,7 @@ export function EditorHelp() {
         <CircleHelp size={16} aria-hidden />
       </button>
       {open && (
-        <div ref={pop} id={id} className="ui-edhelp-pop" role="note" aria-label="쓰는 법">
+        <div id={id} className="ui-edhelp-pop" role="note" aria-label="쓰는 법">
           {/* 짧게 네 줄만 (사용자 2026-12-01: 설명이 번잡하다). 단축키는 막대 버튼에 올리면 보인다 */}
           <ul>
             <li><kbd>/</kbd> 목록 · 표{math ? ' · 수식' : ''}</li>

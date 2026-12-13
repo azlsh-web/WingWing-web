@@ -2,7 +2,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { ArrowLeft, Headphones, ListFilter, StickyNote, X } from 'lucide-react';
 import type { QuizFilter, SubjectScreenProps } from '../../app/contracts';
-import { FEATURES } from '../../app/features';
 import { ancestorsOf, buildTree, computeMastery, currentExam, editedIds, findNode, examScopeTree, unitsInScope, withExamQuizzes, withTextEdits } from '../../core';
 import { useAssetUrls, useData, useSubjectSnapshot, useTextEdits } from '../../data/DataProvider';
 import { isPetVoice, type Id, type PetVoice, type QuizFormat, type TreeNode } from '../../types/schema';
@@ -11,16 +10,16 @@ import { FocusSkeleton, SubjectSkeleton } from './SubjectSkeleton';
 import { useBodyFlag, useTypingFlag } from './screenFlags';
 import { Workbook } from './quiz/Workbook';
 import { WorkbookFilter } from './quiz/WorkbookFilter';
-import { firstWorkbookQuiz, revealInPick, WORKBOOK_FORMATS, WORKBOOK_RESULTS, workbookViewOf, type WorkbookPick, type WorkbookResult } from './quiz/workbookOrder';
+import { WORKBOOK_FORMATS, WORKBOOK_RESULTS, workbookViewOf, type WorkbookPick, type WorkbookResult } from './quiz/workbookOrder';
 import { MyQuizMaker } from './quiz/MyQuizMaker';
 import { buildQuizBooks } from './quiz/books';
 import { unitsWithContent } from './notes/content';
-import { quizMarkKey } from './notes/pen';
 import { Reading, type ScrollCommand } from './notes/Reading';
 import { allowScroll } from './notes/scrollKeeper';
 import { Toc } from './notes/Toc';
 import { SUBJECT_TOUR_KEY, SubjectTour } from './Tour';
 import { tourSeen } from '../../ui/Tour';
+import { FEATURES } from '../../app/features';
 import { useUploads } from './magic/uploads';
 import { SubjectViewContext, loadQuizView, loadShowNotes, loadShowSources, loadTextScale, loadVoice, saveQuizView, saveShowNotes, saveShowSources, saveTextScale, saveVoice, type QuizView } from './notes/view';
 import { SettingsPanel } from './notes/PetMenu';
@@ -169,10 +168,6 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     const results = NOTE_FROM_TARGET[target.quiz ?? 'auto'];
     return results ? { ...ALL_PICK, results: [...results] } : ALL_PICK;
   });
-  // 필터에서 고른 값(또는 방금 만든 문제를 보이게 넓힌 값)을 기억해 두었다가 문제집을 다시 켤 때 쓴다
-  useEffect(() => { if (notesRaw && !fillBooks) lastPick.current = notesRaw; }, [notesRaw, fillBooks]);
-  // 방금 저장한 내 문제 id — 과목을 다시 불러온 뒤 그 문제가 보이게 필터 · 범위를 넓히고 그리로 간다 (사용자 2026-12-13)
-  const [made, setMade] = useState<Id[] | null>(null);
   // 개념 · 문제집 버튼은 따로 켜고 끈다 — 둘 다 켜면 양옆(폰은 위아래). 홈 바로가기로 문제집에 오면 문제집만 (사용자 2026-12-02)
   const [conceptOn, setConceptOn] = useState(() => !notesRaw);
   // 왼쪽 줄에서 여는 판(☰ 목차 · 필터 · ⚙ 설정)은 한 번에 하나만 — 열린 버튼은 ×로 바뀐다 (사용자 2026-12-01)
@@ -181,8 +176,6 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const filterOpen = panel === 'filter';
   const settingsOpen = panel === 'settings';
   const togglePanel = (which: Exclude<RailPanel, null>) => setPanel((open) => (open === which ? null : which));
-  // 폰 ⚙를 닫으면 들어온 길로: ☰ 목차 판이 열린 채 눌렀으면 목차로, 아래 막대에서 바로 눌렀으면 본문으로
-  const [settingsBack, setSettingsBack] = useState<RailPanel>(null);
   const closePanel = (which: Exclude<RailPanel, null>) => setPanel((open) => (open === which ? null : open));
   const [workbookScroll, setWorkbookScroll] = useState<ScrollCommand>(() => ({ unitId: target.nodeId ?? null, nonce: 0 }));
   const jumpWorkbook = (unitId: Id | null) =>
@@ -229,9 +222,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   useEffect(() => { setSoundSet(showNotes ? voice : 'base'); }, [showNotes, voice]);
   useEffect(() => {
     const shut = () => setPanel((open) => (open === 'settings' ? null : open));
-    // 🎧가 받아 둔 쌤 목소리가 없을 때 ⚙️를 연다 (안에서 🎧 쌤 목소리 받기를 가리킨다, 사용자 2026-12-12 설계 — 12-13에 없앴다가 되돌림).
-    // 폰에서 ×로 닫으면 본문으로 돌아간다
-    const open = () => { setSettingsBack(null); setPanel('settings'); };
+    // 🎧가 받아 둔 쌤 목소리가 없을 때 ⚙️를 연다 (안에서 🎧 쌤 목소리 받기를 가리킨다)
+    const open = () => setPanel('settings');
     window.addEventListener('wingwing:close-settings', shut);
     window.addEventListener('wingwing:open-settings', open);
     return () => {
@@ -456,28 +448,6 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const help = () => { closePanel('settings'); setFocus(false); endCello(); exitNotes(); leave(); setTouring(true); };
   // 📒 필터 결과 — 왼쪽 줄 숫자 · 필터 패널이 같이 쓴다 (목록은 방금 답한 문제를 더 남겨 따로 센다)
   const wbView = notes ? workbookViewOf(snap, workbookUnits, books, notes) : null;
-  // 방금 만든 내 문제: 지금 필터 · 범위에 안 걸리면 넓혀서 보이게 하고 그 문제로 간다 ("풀 수 있어요" 했는데 안 보이던 것)
-  if (made) {
-    setMade(null);
-    const fresh = snap.quizzes.filter((q) => made.includes(q.id));
-    if (notes && fresh[0]) {
-      setNotes(revealInPick(notes, books, fresh)); setFillBooks(false);
-      const shownUnits = new Set(workbookUnits.map(({ node }) => node.id));
-      const outside = fresh.map((q) => q.nodeId).filter((id) => !shownUnits.has(id));
-      if (workbookScope && outside.length) setWorkbookScope([...workbookScope, ...outside]);
-      const blockId = quizMarkKey(fresh[0].id, 'q');
-      setWorkbookScroll((previous) => ({ unitId: fresh[0]!.nodeId, blockId, align: 'center', nonce: previous.nonce + 1 }));
-    }
-  }
-  // [N문제 풀기]: 판을 닫고 첫 문제로 가서 바로 풀 수 있게 초점을 둔다 (양옆이면 읽던 단원부터)
-  const startWorkbook = (view: NonNullable<typeof wbView>) => {
-    closePanel('filter');
-    const first = firstWorkbookQuiz(workbookUnits, view.shown, twoUp ? activeUnit?.id : null);
-    if (!first) { jumpWorkbook(twoUp ? activeUnit?.id ?? null : null); return; }
-    const blockId = quizMarkKey(first.id, 'q');
-    setWorkbookScroll((previous) => ({ unitId: first.nodeId, blockId, align: 'center', nonce: previous.nonce + 1 }));
-    requestAnimationFrame(() => workbookPane.current?.querySelector<HTMLElement>(`[data-mark-block="${CSS.escape(blockId)}"]`)?.focus({ preventScroll: true }));
-  };
   const pickWorkbook = (next: WorkbookPick) => {
     setNotes(next); setFillBooks(false);
     lastPick.current = next;
@@ -501,7 +471,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
       const units = scopeIds.length ? unitsInScope(scopeTree, scopeIds) : [];
       return <MyQuizMaker key="workbook" snap={snap} units={units} scopeTitle={scopeName(tree, scopeIds, snap.subject.name)} format={format}
         scopeControl={<TreeCheck tree={scopeTree} value={scopeIds} onChange={(selection) => setSide({ kind: 'make', format, scopeIds: selection })} label="문제 만들기 범위" />}
-        onClose={() => setSide(NONE)} onSaved={setMade} />;
+        onClose={() => setSide(NONE)} />;
     }
     return null;
   })();
@@ -595,8 +565,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
       <span className="rail-count" aria-hidden>{wbView.left.results}</span>
     </>}
   </button>;
-  // 개념 · 문제집 버튼: 켜진 것은 또렷하게, 꺼진 것은 흐리게 (글자 없이 — 이름은 마우스를 올리면 바로 옆에, data-tip)
-  // 문제집 아이콘: 빨간 공책에 ×라 지우기 버튼처럼 보였다 — 개념 아이콘과 같은 그림 스타일 · 같은 남색 테두리 · 빨간 공책은 그대로 두고 ×만 ✓로 (2026-12-13, 사용자 "테두리 색 정도는 남겨놨으면")
+  // 개념 · 문제집 버튼: 켜진 것은 또렷하게, 꺼진 것은 흐리게 (글자 없이)
   const viewButtons = <>
     <button type="button" className="study-view-toggle view-concept" aria-label="개념" aria-pressed={!focus && (phone ? conceptShown : !notes || conceptOn)}
       data-tip={focus || !notes ? '개념' : phone ? '개념 보기' : conceptOn ? '개념 끄기' : '개념 켜기'} onClick={toggleConcept}>
@@ -604,26 +573,22 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     </button>
     <button type="button" data-tour="notes" className="study-view-toggle view-workbook" aria-label="문제집" aria-pressed={!focus && (phone ? notesList : !!notes)}
       data-tip={focus ? '문제집' : !notes ? '문제집 켜기' : phone ? (workbookReview ? '문제집으로' : '문제집 끄기') : conceptOn ? '문제집 끄기' : '문제집'} onClick={toggleWorkbook}>
-      <img src="/icons/view-workbook-check.png" alt="" />
+      <img src="/icons/view-workbook.png" alt="" />
     </button>
   </>;
   const home = <SubjectHome exams={snap.exams} onHome={onHome} />;
-  // 폰에서 설정의 ×를 누르면 들어온 길로 돌아간다 (목차 판에서 열었으면 목차, 아래 막대에서 열었으면 본문)
+  // 폰에서 설정의 ×를 누르면 목차 판으로 돌아간다 (들어온 길 그대로)
   const settingsButton = <SettingsButton className="rail-btn rail-panel-btn" open={settingsOpen}
-    onToggle={() => {
-      if (settingsOpen) { setPanel(phone ? settingsBack : null); return; }
-      setSettingsBack(panel === 'toc' ? 'toc' : null);
-      setPanel('settings');
-    }} />;
-  // 왼쪽 줄: 디데이 · 🏠 · ☰ · 개념 · 문제집 · 🎮 … 맨 아래 ⚙. 펜툴은 글자를 끌어 고르면 그 자리에 뜬다 (사용자 2026-12-12)
-  // 폰 아래 막대: 🏠(디데이는 그 위 작은 글씨) · ☰ · 개념 · 문제집 · 🎮 · ⚙ — 홈 · 설정 · 디데이가 ☰ 판 안에 숨어 있었다 (2026-12-13)
-  const rail = <Rail tocOpen={tocShown} leading={home}
+    onToggle={() => setPanel((open) => (open === 'settings' ? (phone ? 'toc' : null) : 'settings'))} />;
+  // 왼쪽 줄: 🏠 | 개념 · 문제집 · 🎮 … 맨 아래 | ☰ ⚙ (구분선 둘). 펜툴은 글자를 끌어 고르면 그 자리에 뜬다 (사용자 2026-12-12)
+  // 폰 아래 막대: ☰ · 개념 · 문제집 · 🎮
+  const rail = <Rail tocOpen={tocShown} leading={phone ? undefined : home}
     onToc={() => setPanel(tocShown ? null : 'toc')}
     tools={phone ? undefined : <>
       {viewButtons}
       {focusButton}
     </>}
-    trailing={phone ? <>{viewButtons}{focusButton}{settingsButton}</> : settingsButton} />;
+    trailing={phone ? <>{viewButtons}{focusButton}</> : settingsButton} />;
 
   // PC ⚙ 설정: ☰ 목차와 같은 자리 · 같은 모양의 판 (한 번에 하나만 열린다)
   const settingsDock = settingsOpen && !phone && (
@@ -642,8 +607,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
         onSelect={jump}
         workbookScope={workbookScope ?? undefined}
         onWorkbookScope={changeWorkbookScope}
-        // 폰 설정은 아래 막대를 덮는다 — 그동안 닫기(×)는 목차 판 맨 위 줄 오른쪽
-        trail={phone && settingsOpen ? settingsButton : undefined}
+        lead={phone ? home : undefined}
+        trail={phone ? settingsButton : undefined}
         cover={phone && settingsOpen ? <div className="toc-cover">{settingsPanel}</div> : undefined}
         // 처리 중인 파일이 있을 때만 — 빈 칸이면 위 구분선만 남아 목차 아래에 가로선이 생긴다
         footer={uploads.length > 0 &&
@@ -709,7 +674,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
           <Workbook snap={snap} units={workbookUnits} title={snap.subject.name} me={me} books={books} pick={notes} urls={urls}
             rangeLimited={workbookScope !== null} oneByOne={quizView === 'one'}
             active={notesList && !focus} scrollCmd={workbookScroll} onActiveUnit={setWorkbookUnitId} onLook={reviewWorkbookConcept}
-            onOpenFilter={() => setPanel('filter')} onMake={openMake} />
+            onOpenFilter={() => setPanel('filter')} />
         </section>}
         {focus && (() => {
           const ResolvedFocusMode = focusModeModule?.default ?? LazyFocusMode;
@@ -737,8 +702,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
         {toolsShown && (notesList || twoUp) && filterButton && <div className="float-corner for-workbook" role="group" aria-label="문제집 도구" ref={watchCorner}>
           <div className="wbf-anchor">
             {filterOpen && notes && wbView && <div className="wbf-pop">
-              <WorkbookFilter view={wbView} pick={notes} onPick={pickWorkbook} onMake={openMake}
-                onDone={() => startWorkbook(wbView)} />
+              <WorkbookFilter view={wbView} pick={notes} onPick={pickWorkbook} onMake={FEATURES.myQuiz ? openMake : undefined}
+                onDone={() => { closePanel('filter'); jumpWorkbook(twoUp ? activeUnit?.id ?? null : null); }} />
             </div>}
             {filterButton}
           </div>

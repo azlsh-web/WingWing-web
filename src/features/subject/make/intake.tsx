@@ -12,7 +12,6 @@ import { dismissUpload, enqueueMaterials, useUploads } from '../magic/uploads';
 import { readZipEntries } from '../magic/zip';
 import { DateAsk } from './DateAsk';
 import { judge, lectureDate, usefulInZip, type Bin, type TodoCard } from './judge';
-import { failText } from './magicText';
 
 type Waiting = { key: string; file: File };
 
@@ -72,22 +71,6 @@ export function useIntake({ snap, onBusy, onDone }: { snap: SubjectSnapshot; onB
     if (pdfs.length) enqueueMaterials(port, refresh, subjectId, bin as MaterialKind, pdfs);
   }
 
-  // 날짜를 고른 전사본: 저장이 안 되면 묻는 칸을 남기고 까닭을 알린다(전에는 아무 반응이 없었다). 빼기는 넣지 않았다고 알린다
-  async function pickDate(w: Waiting, date: string | null) {
-    if (!date) {
-      setUndated((u) => u.filter((x) => x.key !== w.key));
-      toast(`${w.file.name}: 넣지 않았어요`);
-      return;
-    }
-    try {
-      await saveLecture(w.file, date);
-      setUndated((u) => u.filter((x) => x.key !== w.key));
-      onDone(`✓ 수업 전사본 ${Number(date.slice(5, 7))}/${Number(date.slice(8))}을 넣었어요`);
-    } catch (e) {
-      toast(`${w.file.name}: 넣지 못했어요. ${failText(e)}`, 'error');
-    }
-  }
-
   const extra = failed.length || undated.length || todos.length ? (
     <div className="mk-sources">
       {failed.length > 0 && (
@@ -95,7 +78,7 @@ export function useIntake({ snap, onBusy, onDone }: { snap: SubjectSnapshot; onB
           {failed.map((u) => <li key={u.id}>{u.name} · 넣지 못했어요: {u.error} <button className="mk-x" onClick={() => dismissUpload(u.id)} aria-label="닫기">✕</button></li>)}
         </ul>
       )}
-      {undated.map((w) => <DateAsk key={w.key} file={w.file} year={year} onDone={(date) => pickDate(w, date)} />)}
+      {undated.map((w) => <DateAsk key={w.key} file={w.file} year={year} onDone={async (date) => { if (date) await saveLecture(w.file, date); setUndated((u) => u.filter((x) => x.key !== w.key)); }} />)}
       {todos.map((t) => (
         <section key={t.key} className="mk-todo" aria-label="사람이 할 일">
           <div className="mk-todo-head">

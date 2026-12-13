@@ -1,7 +1,3 @@
-/* 문제집 맨 위 [✏️ 내 문제 만들기] — 필터 안 작은 ＋만으로는 찾지 못했다 (사용자 2026-12-13) */
-.wb-head .wb-make { flex: none; border-color: transparent; background: var(--color-accent-soft); color: var(--color-text); }
-.wb-head .wb-make:hover:not(:disabled) { border-color: transparent; background: var(--color-accent-soft); filter: brightness(0.96); }
-
 /* 필터에서 아직 안 고른 단계가 있을 때 — 안내 + [필터 열기] */
 .wb-empty { display: grid; justify-items: start; gap: var(--space-2); }
 .wb-empty .muted { margin: 0; }
@@ -52,6 +48,8 @@
 .ob-foot { position: sticky; bottom: 0; z-index: 3; margin: 0 calc(-1 * var(--space-5)) calc(-1 * var(--space-4)); padding: 0 var(--space-5); border-top: 1px solid var(--color-border); border-radius: 0 0 var(--radius-lg) var(--radius-lg); background: var(--concept-bg); }
 .ob .solve-track { height: 96px; }
 .ob .solve-dot:is(.o, .peek, .x) { color: var(--color-accent-contrast); }
+/* 결과는 점 색으로만 — 점 안에 O · △ · X 글자를 넣지 않는다 (화면 규칙 2) */
+.ob .solve-dot::after { content: none; }
 .ob .solve-nav { padding: 0 0 var(--space-3); }
 .ob .solve-nav .ui-button { min-height: 44px; }
 .ob-end { min-height: 0; padding: var(--space-4) 0; gap: var(--space-4); }
@@ -63,8 +61,7 @@
 .ob-end .solve-tally .x { color: var(--color-danger); }
 @media (max-width: 760px) {
   .ob-foot { margin: 0 calc(-1 * var(--space-4)) calc(-1 * var(--space-4)); padding: 0 var(--space-4); }
-  /* 오른쪽 아래 필터 단추를 피한다 */
-  .ob .solve-nav { padding-right: calc(48px + var(--space-2)); }
+  /* 오른쪽 아래 필터 단추는 칸 아래에 자리를 비워 두어(--corner-h, phone.css) 여기서 피하지 않는다 — 피하면 [이전][다음]이 왼쪽으로 쏠려 점과 어긋났다 (사용자 12-13) */
 }
 @media (prefers-reduced-motion: reduce) {
   .ob-card.from-next, .ob-card.from-prev { animation: none; }

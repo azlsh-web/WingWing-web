@@ -37,8 +37,6 @@ export type SubjectPatch = Partial<Pick<Subject, SubjectFields>>;
 export type PublicSubject = Pick<Subject, 'id' | 'name' | 'ownerId' | 'createdAt'> & Partial<Pick<Subject, 'code' | 'section' | 'professor' | 'termYear' | 'termSeason'>> & {
   ownerName: string;
   added: boolean;
-  /** 내가 함께 만드는 과목 — 담지 않아도 홈에 있다 (2026-12-13) */
-  editing?: boolean;
 };
 /** 과목을 고치는 사람 한 줄 — 주인(owner) 또는 함께 만드는 사람(editor). 닉네임만 (2026-12-12 역할 층) */
 export type SubjectMember = { userId: Id; nickname: string; role: 'owner' | 'editor' };
@@ -83,8 +81,6 @@ export type Billing = {
   ai: { ready: boolean; usedToday: number; limit: number };
   /** 테스트 결제: 서버에 테스트 결제 키가 있는가(없으면 "준비 중"). mock = 서버 없이 흐름만 보는 가짜 결제 */
   pay: { ready: boolean; mock?: boolean };
-  /** 관리자 — 요금제와 따로 돈다(과목 수 제한 없음, AI 하루 상한은 ai.limit). 화면은 '무료' 대신 '관리자'로 (2026-12-13) */
-  admin?: boolean;
 };
 /** 살 수 있는 요금제 (무료는 사지 않는다) */
 export type PaidPlanId = Exclude<PlanId, 'free'>;
@@ -126,7 +122,7 @@ export interface DataPort {
   /** 🔍 공개 과목 담기: 담을 수 있는 과목(남의 공개 과목) · 담기 · 빼기. 홈(listSubjects)은 내 과목 + 담은 과목 */
   listPublicSubjects(): Promise<PublicSubject[]>;
   setShelf(subjectId: Id, on: boolean): Promise<void>;
-  /** 공개 신청(on) · 신청 취소(off). 공개된 과목을 내리는 건 updateSubject({ published: false }). 관리자 본인 과목도 신청 중 → 관리자 화면에서 승인 (2026-12-13) */
+  /** 공개 신청(on) · 신청 취소(off). 공개된 과목을 내리는 건 updateSubject({ published: false }). 관리자 본인 과목은 신청 = 바로 공개 */
   requestPublish(subjectId: Id, on: boolean): Promise<Subject>;
   /** 함께 만드는 사람 (2026-12-12 역할 층): 목록은 주인 · 함께 만드는 사람이 본다. 넣기는 주인이 이메일로, 빼기는 주인 · 본인(나가기) */
   listSubjectMembers(subjectId: Id): Promise<SubjectMember[]>;

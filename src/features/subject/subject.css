@@ -35,7 +35,7 @@
 .toc-all.on { background: var(--color-select-soft); color: var(--color-select); }
 .toc-top { display: flex; flex: none; align-items: center; gap: var(--space-1); }
 .toc-body { display: flex; flex: 1; flex-direction: column; gap: var(--space-1); min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
-/* 공부 범위 버튼은 글자만큼만, 남는 오른쪽에 모두 선택 · 모두 해제 (사용자 2026-12-13) — 목차 스크롤 밖이라 늘 보인다 */
+/* 범위 수정 버튼은 글자만큼만, 남는 오른쪽에 모두 선택 · 모두 해제 (사용자 2026-12-13) — 목차 스크롤 밖이라 늘 보인다 */
 .toc-range { display: flex; flex: none; align-items: center; gap: var(--space-3); margin-block: var(--space-1); padding-inline: var(--space-1); }
 .toc .toc-range-toggle { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: var(--space-2); }
 .toc-range .tc-bulk { font-size: var(--text-sm); }
@@ -134,11 +134,10 @@
 .nc-del { margin-left: auto; }
 .nc-btn { display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0 var(--space-1); border: 0; border-radius: var(--space-1); background: none; color: var(--note-ink-muted); cursor: pointer; font-size: var(--text-xs); font-weight: 700; }
 .nc-btn:hover { background: var(--note-strip); color: var(--note-ink); }
-/* PC(마우스): 도구·색은 평소엔 흐리게, 포스트잇에 올렸을 때·쓰는 중에 또렷하게 (띠는 늘 보인다). 터치 기기는 늘 또렷.
-   예전엔 평소에 아예 숨겨 쓰는 중(초점)에만 보였다 — 있는 줄 모른다 (12-13). 손가락 기기가 hover로 잘못 알려도 숨지 않게 pointer: fine까지 본다 */
+/* PC: 도구·색은 포스트잇에 올렸을 때·쓰는 중에만 (띠는 늘 보인다). 폰은 늘 */
 @media (hover: none) { .nc-dot { width: 34px; height: 34px; } .nc-dot::before { width: 22px; height: 22px; } .nc-btn { min-width: 34px; height: 34px; } } /* 손가락으로 누를 만큼 */
-@media (hover: hover) and (pointer: fine) {
-  .nc-colors, .nc-foot > * { opacity: 0.45; transition: opacity 0.12s; }
+@media (hover: hover) {
+  .nc-colors, .nc-foot > * { opacity: 0; transition: opacity 0.12s; }
   .note-card:hover :is(.nc-colors, .nc-foot > *), .note-card:focus-within :is(.nc-colors, .nc-foot > *) { opacity: 1; }
 }
 .nc-body { min-height: 44px; max-height: min(50vh, 440px); overflow-y: auto; overscroll-behavior: contain; padding: var(--space-2) var(--space-3) 0; line-height: 1.6; cursor: text; }
@@ -394,10 +393,9 @@
 ::highlight(tts-now) { background-color: var(--color-accent-soft); text-decoration: underline 2px var(--color-accent); }
 .tts-li { background: var(--color-accent-soft); box-shadow: -8px 0 0 var(--color-accent-soft), 8px 0 0 var(--color-accent-soft); border-radius: 4px; transition: background 0.2s; }
 
-/* 수정 버튼은 마우스를 올릴 때만 (키보드로 가면 보인다). 마우스가 없는 폰 · 태블릿은 늘 보인다 — 올릴 수가 없어 찾지 못했다 (2026-12-13) */
+/* 수정 버튼은 마우스를 올릴 때만 (키보드로 가면 보인다) */
 .toc-edit-btn { opacity: 0; transition: opacity 0.12s; }
 .col-1:hover .toc-edit-btn, .toc-edit-btn:focus-visible { opacity: 1; }
-@media (hover: none) { .toc-edit-btn { opacity: 1; } }
 
 
 /* 📒 오답노트 목록: 개념 칸 자리에 겹쳐 둔다. 보는 동안 개념은 밑에 감추고(스크롤 자리 그대로), 풀이를 열면 목록을 감춘다 */
@@ -464,7 +462,7 @@
 .pet-pop button:disabled { opacity: 0.5; cursor: default; }
 .pet-pop hr { margin: var(--space-1) 0; border: 0; border-top: 1px solid var(--color-border); }
 
-/* ✏️ 내 문제 만들기 */
+/* ➕ 내 문제 만들기 */
 .mq-tabs { display: flex; gap: var(--space-1); }
 /* 버튼 테두리 없음 — 켜진 탭은 옅은 바탕 + 강조 글자색 */
 .mq-tabs button { flex: 1; padding: var(--space-2); border: 0; border-radius: var(--radius); background: var(--color-surface); color: inherit; font: inherit; cursor: pointer; }
@@ -481,10 +479,6 @@
 .mq-hand label { display: grid; gap: 4px; }
 .mq-choice { display: grid; grid-template-columns: auto 1fr 1.4fr; gap: var(--space-2); align-items: center; }
 .mq-note { font-size: var(--text-sm); }
-.mq-guide { margin: 0; font-size: var(--text-sm); }
-/* 저장을 눌렀는데 비어 있는 칸 */
-.mq-hand .ui-input.mq-empty { border-color: var(--color-danger); box-shadow: 0 0 0 1px var(--color-danger); }
-.mq-hand p.mq-bad { margin: 0; font-size: var(--text-sm); }
 /* 📒 내 문제 표시·공유 */
 
 /* ✍️ 친구 문제 · 🚩 신고 */
@@ -492,6 +486,9 @@
 .qc-report-btn { border: 0; background: transparent; cursor: pointer; opacity: 0.6; font-size: 0.95em; }
 .qc-report-btn:hover { opacity: 1; }
 .qc-report-text { width: 100%; min-height: 96px; resize: vertical; }
+/* 카드 위 줄 아이콘(🔍 개념 보기 · ↺ 다시 답하기): 🚩와 같은 모양 — 테두리 없이 */
+.qc-tool { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--radius); background: none; color: var(--color-text-muted); cursor: pointer; }
+.qc-tool:hover, .qc-tool:focus-visible { background: var(--color-surface-2); color: var(--color-text); }
 
 
 /* 펫쌤 캐릭터 얼굴 (Pet.tsx) — 설명 왼쪽 위에 말하는 사람처럼 */
@@ -501,8 +498,6 @@
 .read-bridge > :not(.pet-face), .read-supp > :not(.pet-face) { grid-column: 2; }
 .pet-pop .pet-pick { grid-template-columns: 40px minmax(0, 1fr); align-items: center; column-gap: var(--space-2); }
 .pet-pop .pet-pick > span { display: grid; gap: 1px; }
-/* 설정 판의 설명 줄: 낱말 중간에서 끊지 않는다 — '요' 한 글자만 다음 줄로 넘어가던 것 (2026-12-13) */
-.pet-pop small { word-break: keep-all; overflow-wrap: anywhere; text-wrap: pretty; }
 @keyframes pet-bob { 50% { transform: translateY(-3px); } }
 
 /* ⚙️ 설정 (펫쌤 고르기 · 출처 쪽 보이기) — 펫쌤 버튼은 켜고 끄기만 */

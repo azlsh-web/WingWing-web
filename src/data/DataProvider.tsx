@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components -- 훅과 Provider를 한 파일에 둔다 */
-import { QueryClientProvider, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
 import { requireSupabase } from '../config/supabase';
 import type { Id, MarkColor, NoteAnchor, NotePlace, QuizAttempt, QuizMemo, QuizUserState, SubjectSnapshot, TextEdit, TextEditTarget, UserNote } from '../types/schema';
@@ -8,7 +8,6 @@ import type { AskDone, Billing, DataPort, NotePatch } from './port';
 import { trackBusy } from './busy';
 import { markOps } from './markOps';
 import { createMockPort } from './mock/mockPort';
-import { makeQueryClient } from './queryClient';
 
 const DataContext = createContext<DataPort | null>(null);
 
@@ -43,11 +42,16 @@ function createPort(): DataPort {
   }));
 }
 
+/**
+ * 받은 데이터를 이만큼은 새것으로 본다. 30초였을 때 창을 오갈 때마다 과목 전체(약 480kB)를 다시 받아 느렸다(2026-11-23).
+ * 내 기록은 누를 때 캐시를 바로 고치고(usePatchSnapshot·useMarks·useNotes), 남이 바꾼 내용은 5분 안에 따라온다.
+ */
+const STALE_MS = 5 * 60_000;
+
 /** port를 넘기면(테스트·보드 ?db=memory) 그 포트를 쓴다 */
 export function DataProvider({ port, children }: { port?: DataPort; children: ReactNode }) {
   const [value] = useState<DataPort>(() => trackBusy(port ?? createPort()));
-  // 과목 전체는 5분, 남이 바꾸는 작은 목록(과목 목록 · 그룹 · 공개 상태)은 20초 + 창으로 돌아오면 다시 (queryClient.ts)
-  const [client] = useState(makeQueryClient);
+  const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: STALE_MS } } }));
   return (
     <DataContext.Provider value={value}>
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
@@ -191,7 +195,7 @@ export function useHomeStats(unitIds: Id[]) {
   return useQuery({ queryKey: queryKeys.homeStats(unitIds), queryFn: () => port.getHomeStats(unitIds), staleTime: 0, retry: false });
 }
 
-/** 관리자 화면: 모든 과목의 스냅샷. 아직 못 읽은 과목은 빠진다 */
+/** 개발자 화면: 모든 과목의 스냅샷. 아직 못 읽은 과목은 빠진다 */
 export function useAllSnapshots(): { snapshots: SubjectSnapshot[]; pending: boolean } {
   const port = useData();
   const { data: subjects = [], isPending } = useSubjects();

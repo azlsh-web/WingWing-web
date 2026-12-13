@@ -34,7 +34,7 @@ export function Rail({ tocOpen, leading, onToc, tools, trailing }: {
 }) {
   return (
     <nav className="subject-rail" aria-label="학습 도구">
-      {/* PC: D-n · 🏠 · ☰ · 개념 · 문제집 · 🎮 … 맨 아래 ⚙ — 구분선 없이 같은 간격 (사용자 2026-12-13). 폰 아래 막대: 🏠(위에 D-n) · ☰ · 개념 · 문제집 · 🎮 · ⚙
+      {/* PC: D-n · 🏠 · ☰ · 개념 · 문제집 · 🎮 … 맨 아래 ⚙ — 구분선 없이 같은 간격 (사용자 2026-12-13). 폰은 leading · tools가 없어 ☰가 맨 앞
           버튼 이름은 data-tip — PC에서 마우스를 올리거나 키보드로 오면 바로 옆에 뜬다(Rail.css). title은 늦게 떠서 없는 것처럼 보였다 */}
       {leading}
       <button type="button" data-tour="toc" className={`rail-btn rail-panel-btn rail-toc${tocOpen ? ' on' : ''}`} onClick={onToc} aria-expanded={tocOpen}

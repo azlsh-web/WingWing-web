@@ -13,13 +13,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, Pencil, Play, Plus, Users } from 'lucide-react';
-import type { HomeScreenProps, LoginReason, SubjectTarget } from '../../app/contracts';
+import type { HomeScreenProps, SubjectTarget } from '../../app/contracts';
 import { dday, liveSession, nextExam, subjectTerm, termKey, termLabel, termOfDate, type QuizTally, type Term } from '../../core';
 import { queryKeys, useData, useSubjectCalendars } from '../../data/DataProvider';
-import type { Subject, SubjectCalendar } from '../../types/schema';
+import type { SubjectCalendar } from '../../types/schema';
 import { Loading, Skel, SkelLines } from '../../ui';
 import { tourSeen } from '../../ui/Tour';
-import { HOME_EMPTY_TOUR_KEY, HOME_TOUR_KEY, HomeTour } from './HomeTour';
+import { HOME_TOUR_KEY, HomeTour } from './HomeTour';
 import { HomeToday } from './HomeToday';
 import { saveLastSubject } from './today';
 import { useHomeNumbers } from './useHomeNumbers';
@@ -32,33 +32,8 @@ import { useNow } from './useNow';
 import { SubjectForm } from './SubjectForm';
 import { TermForm } from './TermForm';
 import { hasTodo, scheduleText } from './labels';
-import { loadAddedTerms, loadTermPick, saveAddedTerm, saveTermPick, startTermPick, termList } from './term';
+import { loadAddedTerms, loadTermPick, saveAddedTerm, saveTermPick, termList } from './term';
 import './home.css';
-
-/** 로그인 전 둘러보기에서 ＋ 과목 추가를 누를 때 로그인 팝업에 보일 말 — '보기'가 아니라 '추가'하러 온 사람이다 (2026-12-13) */
-const ADD_NEEDS_LOGIN: LoginReason = {
-  title: '로그인하면 과목을 추가할 수 있어요',
-  text: `${FEATURES.magic ? '내 수업 과목을 만들거나 친구들이 공개한 과목을' : '친구들이 공개한 과목을'} 담으면 내 계정에 남아요. 같은 학교 학생인지 구글 계정으로 확인하고, 비밀번호는 받지 않아요.`,
-};
-
-/**
- * 과목 카드 위 띠: 빈 그라데이션 대신 과목 이름 첫 글자 + 과목 코드 · 교수 (2026-12-13, 덜 만든 것처럼 보였다).
- * 바탕 색은 과목마다 네 가지 중 하나 — 카드끼리 구별되게. 폰 세로 목록에서는 띠를 숨긴다(home.css)
- */
-function toneOf(id: string): number {
-  let h = 0;
-  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return h % 4;
-}
-function CardBand({ subject }: { subject: Subject }) {
-  const meta = [subject.code, subject.professor].filter(Boolean).join(' · ');
-  return (
-    <span className="hs-band" data-tone={toneOf(subject.id)} aria-hidden>
-      <SubjectArt id={subject.id} name={subject.name} />
-      {meta && <small className="hs-meta">{meta}</small>}
-    </span>
-  );
-}
 
 /** PC 가로 줄: 넘칠 때만 ‹ › 화살표, 세로 휠도 옆으로 넘긴다. 폰(세로 목록)에서는 넘칠 일이 없어 아무것도 안 한다 */
 function useSideScroll(deps: unknown[]) {
@@ -120,6 +95,13 @@ function ProgressBar({ tally }: { tally: QuizTally | undefined }) {
   );
 }
 
+/** 카드 위 띠 바탕: 과목마다 네 가지 중 하나 — 카드끼리 구별되게 (2026-12-13, 그림은 SubjectArt) */
+function toneOf(id: string): number {
+  let h = 0;
+  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return h % 4;
+}
+
 export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, onAskLogin, notice, tourAgain = 0 }: HomeScreenProps) {
   // 카드 · 달력에 필요한 것만 한 번에. 과목 전체는 ✎ 관리 판을 열 때(아래) · 과목을 열 때만 받는다
   const { data: snapshots = [], isPending: pending } = useSubjectCalendars();
@@ -129,11 +111,11 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, onAskLogin
   const [creating, setCreating] = useState(false);
   const [adding, setAdding] = useState(false);
   const [grouping, setGrouping] = useState(false);
-  // 사용법 안내: auto = 처음 한 번(본 적 있으면 안 뜸) · asked = ⚙ ❔로 다시 보기 · off = 닫음
-  const [tour, setTour] = useState<'auto' | 'asked' | 'off'>('auto');
+  // 로그인 전 둘러보기에는 사용법 안내를 띄우지 않는다 — 처음 온 사람의 첫 화면을 가리지 않게. 로그인한 뒤 처음 한 번 뜬다
+  const [touring, setTouring] = useState(() => !onAskLogin && !tourSeen(HOME_TOUR_KEY));
   // 왼쪽 줄 ⚙ ❔ 사용법 다시 보기: 누른 횟수가 늘면 안내를 다시 띄운다 (그리는 중에 맞춘다 — effect로 하면 한 번 더 그린다)
   const [toursAsked, setToursAsked] = useState(tourAgain);
-  if (tourAgain !== toursAsked) { setToursAsked(tourAgain); setTour('asked'); }
+  if (tourAgain !== toursAsked) { setToursAsked(tourAgain); setTouring(true); }
   const [manageId, setManageId] = useState<string | null>(null);
   const port = useData();
   const now = useNow(30_000);
@@ -142,19 +124,15 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, onAskLogin
   // 학기: 처음엔 오늘이 속한 학기, 고른 학기는 이 브라우저에 기억
   const [addingTerm, setAddingTerm] = useState(false);
   const [addedTerms, setAddedTerms] = useState(loadAddedTerms);
-  // 로그인 전 둘러보기(샘플)에는 과목 없는 기본 학기를 넣지 않는다
-  const terms = termList(subjectRows, now, addedTerms, !onAskLogin);
+  const terms = termList(subjectRows, now, addedTerms);
   const [termPick, setTermPick] = useState<string | null>(loadTermPick);
-  // 이번에 직접 넘겼나 — 지난번에 기억한 학기가 비었으면 오늘 학기부터 연다 (startTermPick)
-  const [pickedNow, setPickedNow] = useState(false);
-  const startPick = startTermPick(termPick, terms.map(termKey), new Set(subjectRows.map((x) => termKey(subjectTerm(x)))), pickedNow, pending);
-  const picked = terms.findIndex((t) => termKey(t) === startPick);
+  const picked = terms.findIndex((t) => termKey(t) === termPick);
   // 기억한 학기가 없거나 이제 넘길 수 없는 학기면 오늘 학기 (늘 들어 있다)
   const at = picked >= 0 ? picked : Math.max(0, terms.findIndex((t) => termKey(t) === termKey(termOfDate(now))));
   const term = terms[at]!;
   const older = terms[at + 1];
   const newer = at > 0 ? terms[at - 1] : undefined;
-  const pickTerm = (key: string) => { setTermPick(key); saveTermPick(key); setPickedNow(true); };
+  const pickTerm = (key: string) => { setTermPick(key); saveTermPick(key); };
   function addTerm(next: Term) {
     saveAddedTerm(next);
     setAddedTerms(loadAddedTerms());
@@ -168,25 +146,19 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, onAskLogin
   const { ref: rowRef, can: rowCan, page: rowPage } = useSideScroll([inTerm.length, canEdit, !!onAskLogin]);
   const prefetch = usePrefetchSubject();
 
-  // 얼마나 했는지 · 어디서 이어 갈지 (useHomeNumbers) — 숫자도 맨 위 카드도 보고 있는 학기의 과목만.
-  // 빈 학기에서 다른 학기 과목을 이어서 공부하기로 올리면 그 학기 문제집으로 가 버렸다 (2026-12-13) — 비면 아래 [과목 추가] 안내만
+  // 얼마나 했는지 · 어디서 이어 갈지 (useHomeNumbers) — 숫자는 보고 있는 학기의 과목만, 맨 위 카드는 보고 있는 학기가 먼저
   const termIds = inTerm.map((x) => x.subject.id);
-  const numbers = useHomeNumbers(termIds, now);
+  const numbers = useHomeNumbers(termIds, [...termIds, ...snapshots.map((x) => x.subject.id).filter((id) => !termIds.includes(id))], now);
   const { summary, resume } = numbers;
-  const resumeSubject = inTerm.find((x) => x.subject.id === resume?.subjectId)?.subject;
+  const resumeSubject = snapshots.find((x) => x.subject.id === resume?.subjectId)?.subject;
   const open = (target: SubjectTarget) => { saveLastSubject(target.subjectId); onOpen(target); };
 
   const addButton = (cls: string) => (
-    <button className={cls} onClick={() => (onAskLogin ? onAskLogin(ADD_NEEDS_LOGIN) : setAdding(true))}><Plus size={16} aria-hidden /><span>과목 추가</span></button>
+    <button className={cls} onClick={() => (onAskLogin ? onAskLogin() : setAdding(true))}><Plus size={16} aria-hidden /><span>과목 추가</span></button>
   );
   // 로그인 전 둘러보기에도 ＋ 과목 추가는 보인다 — 누르면 로그인을 받는다 (실제 과목으로 가는 문)
-  const canAdd = canEdit || !!onAskLogin;
-
-  // 사용법 안내: 과목이 하나도 없는 새 계정은 ＋ 과목 추가부터 짚는 짧은 안내 (보고 있는 학기가 비었을 때 ❔로 다시 봐도 이것)
-  const emptyTour = !inTerm.length;
-  // 로그인 전 둘러보기에는 저절로 띄우지 않는다 — 처음 온 사람의 첫 화면을 가리지 않게. 로그인한 뒤 처음 한 번 뜬다
-  const autoTour = tour === 'auto' && !onAskLogin && !tourSeen(emptyTour ? HOME_EMPTY_TOUR_KEY : HOME_TOUR_KEY) && (!emptyTour || (!snapshots.length && canAdd));
-  const touring = !pending && (tour === 'asked' || autoTour);
+  // 로그인한 사람은 공개 과목이 저절로 떠서 ＋가 없다(FEATURES.addSubject). 둘러보기는 ＋가 로그인 입구라 그대로
+  const canAdd = (canEdit && FEATURES.addSubject) || !!onAskLogin;
 
   return (
     <div className="home">
@@ -227,7 +199,7 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, onAskLogin
                 const { id, name, schedule } = x.subject;
                 const live = !!liveSession(x, now);
                 const when = scheduleText(schedule);
-                const owner = userId && x.subject.ownerId !== userId ? `과목 주인 · ${ownerName.get(id) ?? '익명'}` : undefined;
+                const owner = userId && x.subject.ownerId !== userId ? `만든 사람 · ${ownerName.get(id) ?? '익명'}` : undefined;
                 const todo = mine(x) && FEATURES.magic && hasTodo(x, now);
                 // 다가오는 시험까지 남은 날 (날짜가 정해진 시험만)
                 const exam = nextExam(x.exams, now);
@@ -237,7 +209,7 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, onAskLogin
                     <button className="hs-open" onClick={() => open({ subjectId: id })} title={owner}
                       onPointerEnter={(e) => { if (e.pointerType === 'mouse') prefetch.warm(id); }} onPointerLeave={prefetch.cancel} onFocus={() => prefetch.warm(id)} onBlur={prefetch.cancel}
                       aria-label={`${name} 학습 시작${live ? ', 지금 수업 중' : ''}${when ? ` (${when})` : ''}${exam && dd !== null ? `, ${exam.name} 시험 ${dd === 0 ? '오늘' : `${dd}일 전`}` : ''}`}>
-                      <CardBand subject={x.subject} />
+                      <span className="hs-band" data-tone={toneOf(id)} aria-hidden><SubjectArt id={id} name={x.subject.name} /></span>
                       <span className="hs-body">
                         <span className="hs-name">{live && <i className="hs-live" aria-hidden />}<span>{name}</span></span>
                         {when && <small className="hs-sched">{when}</small>}
@@ -263,11 +235,11 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, onAskLogin
 
       {manageId && <SubjectManage subjectId={manageId} userId={userId} onClose={() => setManageId(null)} onMagic={onMagic} />}
 
-      {touring && <HomeTour onClose={() => setTour('off')} canEdit={canEdit} guest={!!onAskLogin} empty={emptyTour} />}
+      {touring && !pending && inTerm.length > 0 && <HomeTour onClose={() => setTouring(false)} canEdit={canEdit} />}
 
       {FEATURES.groups && grouping && <Groups userId={userId} onClose={() => setGrouping(false)} />}
 
-      {addingTerm && <TermForm terms={terms} now={now} onAdd={addTerm} onClose={() => setAddingTerm(false)} />}
+      {addingTerm && <TermForm terms={terms} onAdd={addTerm} onClose={() => setAddingTerm(false)} />}
 
       {/* [새 과목 만들기]는 🪄로 이어진다 — 발표판(P1)에서는 공개 과목 담기만 (FEATURES.magic, 2026-12-13) */}
       {adding && <AddSubject onClose={() => setAdding(false)} onCreate={FEATURES.magic ? () => { setAdding(false); setCreating(true); } : undefined} />}

@@ -19,17 +19,16 @@ export function GuestNotice({ onLogin }: { onLogin: () => void }) {
 }
 
 /**
- * 실제 과목 · 내 계정으로 가려 할 때 뜨는 팝업: 왜 로그인하는지 한 줄 + 구글 버튼. × · 바깥 누르기 · Esc로 닫힌다(공용 Modal).
- * account = 과목이 아니라 내 계정 화면(요금제 · 과목 만들기)으로 가려던 경우 — 이유가 다르다.
- * title · text = 부른 자리가 준 말(예: ＋ 과목 추가 → '로그인하면 과목을 추가할 수 있어요'). 없으면 아래 기본 말 (2026-12-13)
+ * 실제 과목 · 내 계정으로 가려 할 때 뜨는 팝업: 왜 로그인하는지 한 줄 + 구글 버튼. 바깥을 누르면 닫힌다(공용 Modal).
+ * account = 과목이 아니라 내 계정 화면(요금제 · 과목 만들기)으로 가려던 경우 — 이유가 다르다
  */
-export function LoginAsk({ open, onClose, account = false, title, text }: { open: boolean; onClose: () => void; account?: boolean; title?: string; text?: string }) {
+export function LoginAsk({ open, onClose, account = false }: { open: boolean; onClose: () => void; account?: boolean }) {
   return (
-    <Modal open={open} title={title ?? (account ? '여기는 로그인하고 써요' : '수업 과목은 로그인하고 봐요')} onClose={onClose} closeButton>
+    <Modal open={open} title={account ? '여기는 로그인하고 써요' : '수업 과목은 로그인하고 봐요'} onClose={onClose}>
       <div className="guest-ask">
-        <p>{text ?? (account
+        <p>{account
           ? '요금제와 과목 만들기는 내 계정에 남는 일이라 로그인이 필요해요. 비밀번호는 받지 않아요.'
-          : '과목은 학교 수업 자료로 만든 거라, 같은 학교 학생인지 확인하고 보여 줘요. 비밀번호는 받지 않아요.')}</p>
+          : '과목은 학교 수업 자료로 만든 거라, 같은 학교 학생인지 확인하고 보여 줘요. 비밀번호는 받지 않아요.'}</p>
         {/* 닫혀 있을 때는 로그인 방법을 묻지 않는다 (서버 요청 하나) */}
         {open && <SocialLoginButtons />}
       </div>

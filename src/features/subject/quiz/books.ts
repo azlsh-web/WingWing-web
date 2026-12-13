@@ -1,8 +1,6 @@
 /**
  * 문제집 · 묶음. 일반 문제집은 작성자 + 몇 번째 문제집(Quiz.book)으로 나눈다.
- * 이름은 작성자 이름 — 공식은 "WingWing", 친구와 나는 "닉네임" (내 것을 "내 문제"로 바꿨다가 되돌림, 사용자 2026-12-13). '공식' 같은 글자는 붙이지 않는다 (사용자 2026-11-30).
- * 한 작성자의 문제집이 둘 이상일 때만 "WingWing I · II"처럼 번호를 붙인다 — 하나뿐인데 "I"이 붙으면 임시 이름처럼 보인다 (사용자 2026-12-13).
- * 샘플 데이터의 이름이 아니라 이 규칙이 정하는 이름이다(공식 문제는 작성자도 book도 없어 "WingWing" 첫 문제집).
+ * 이름은 "WingWing I", "WingWing II", 친구는 "닉네임 I" — '공식' 같은 글자는 붙이지 않는다 (사용자 2026-11-30).
  */
 import type { Id, Quiz, SubjectSnapshot } from '../../../types/schema';
 
@@ -30,12 +28,10 @@ function roman(n: number): string {
   return label;
 }
 
-/** 내가 만든 문제집도 다른 사람 것처럼 닉네임으로 부른다 (12-13에 "내 문제"로 바꿨다가 되돌림) */
 export function buildQuizBooks(quizzes: readonly Quiz[], authors: SubjectSnapshot['authors']): QuizBooks {
   const names = new Map(authors?.map((author) => [author.id, author.nickname]));
   const labels: QuizBooks['labels'] = new Map();
   const byQuiz: QuizBooks['byQuiz'] = new Map();
-  const found: { id: BookId; round: number; author: string; authorId?: Id }[] = [];
   for (const quiz of [...quizzes].sort(byCreation)) {
     if (quiz.retired) continue;
     if (quiz.source === 'past-exam' && WEB_ASSIGNMENT_LABEL.test(quiz.pastExamLabel ?? '')) {
@@ -44,21 +40,12 @@ export function buildQuizBooks(quizzes: readonly Quiz[], authors: SubjectSnapsho
       continue;
     }
     const round = quiz.book && quiz.book > 0 ? Math.floor(quiz.book) : 1;
-    const author = quiz.authorId ?? 'wingwing';
-    const id: BookId = `author:${author}:${round}`;
+    const id: BookId = `author:${quiz.authorId ?? 'wingwing'}:${round}`;
     byQuiz.set(quiz.id, id);
     if (!labels.has(id)) {
-      labels.set(id, { id, label: '', authorId: quiz.authorId });
-      found.push({ id, round, author, authorId: quiz.authorId });
+      const name = quiz.authorId ? names.get(quiz.authorId)?.trim() || '익명' : 'WingWing';
+      labels.set(id, { id, label: `${name} ${roman(round)}`, authorId: quiz.authorId });
     }
-  }
-  // 번호는 같은 작성자의 문제집이 여럿이거나, 하나뿐이어도 첫 번째가 아닐 때만
-  const rounds = new Map<string, number>();
-  for (const { author } of found) rounds.set(author, (rounds.get(author) ?? 0) + 1);
-  for (const { id, round, author, authorId } of found) {
-    const name = !authorId ? 'WingWing' : names.get(authorId)?.trim() || '익명';
-    const numbered = (rounds.get(author) ?? 0) > 1 || round > 1;
-    labels.set(id, { id, label: numbered ? `${name} ${roman(round)}` : name, authorId });
   }
   return { labels, byQuiz };
 }

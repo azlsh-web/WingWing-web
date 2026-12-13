@@ -17,11 +17,6 @@
 .ui-modal-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); }
 .ui-modal-head > .ui-modal-title { margin: 0; }
 .ui-modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-6); }
-/* × 닫기(closeButton): 제목 줄 오른쪽 끝. 제목 · 곁 버튼이 두 줄로 접혀도 ×는 늘 맨 위 오른쪽(그 자리만큼 제목 줄을 비운다) */
-.ui-modal-body.has-x { position: relative; }
-.ui-modal-body.has-x > :is(.ui-modal-title, .ui-modal-head) { padding-right: calc(32px + var(--space-2)); }
-.ui-modal-x { position: absolute; top: calc(var(--space-6) - var(--space-1)); right: var(--space-4); display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--radius); background: none; color: var(--color-text-muted); cursor: pointer; }
-.ui-modal-x:hover, .ui-modal-x:focus-visible { background: var(--color-surface-2); color: var(--color-text); }
 
 .ui-toasts { position: fixed; bottom: var(--space-6); left: 50%; transform: translateX(-50%); display: grid; gap: var(--space-2); z-index: 100; max-width: calc(100vw - var(--space-8)); width: max-content; pointer-events: none; }
 .ui-toast { padding: var(--space-2) var(--space-4); border-radius: var(--radius); background: var(--color-text); color: var(--color-bg); box-shadow: var(--shadow); font-size: var(--text-sm); }
@@ -149,11 +144,10 @@
 @media (hover: hover) { .ui-fig-strip-nav:hover { background: var(--color-accent-hover); } }
 
 /* 빈칸 연습: 글자는 두고 색만 가린다 */
-/* 빈칸 = 셀로판지 판(BlankMark): 범위 안 핵심어는 판 색 글자(형광 바탕 없이 — 빨간 펜 암기 노트처럼), 판 아래로 든 것(data-under)만 글자가 투명. 색은 --cello-ink (학습 화면이 정한다)
-   판 아래에서 눌러 본 핵심어(data-peek)는 다시 판 색 글자로 — 글자 자리 · 크기는 그대로, 색만 */
+/* 빈칸 = 셀로판지 판(BlankMark): 범위 안 핵심어는 판 색 글자(형광 바탕 없이 — 빨간 펜 암기 노트처럼), 판 아래로 든 것(data-under)만 글자가 투명. 색은 --cello-ink (학습 화면이 정한다) */
 .ui-markdown .ui-blank, .ui-markdown .ui-blank * { color: var(--cello-ink, inherit); }
 .ui-markdown mark.ui-blank { background: none; }
-.ui-markdown .ui-blank[data-under]:not([data-peek]), .ui-markdown .ui-blank[data-under]:not([data-peek]) * { color: transparent; -webkit-text-fill-color: transparent; }
+.ui-markdown .ui-blank[data-under], .ui-markdown .ui-blank[data-under] * { color: transparent; -webkit-text-fill-color: transparent; }
 /* 수업에서 뺀 단원(목차·제목·범위 고르기): 글자 대신 흐린 취소선 */
 .node-dropped { color: var(--color-text-muted); opacity: 0.7; }
 /* 글자 색 ({red}글{/}) */

@@ -46,25 +46,7 @@ export type WorkbookView = {
   resultCount: Record<WorkbookResult, number>;
   /** 단계마다 남은 문제 수: 문제집까지 · 유형까지 · 상태까지(= 풀 문제) */
   left: { books: number; formats: number; results: number };
-  /** 빠른 선택 [틀린 것만] · [★만]: 모든 문제집 · 유형에서 센 수 */
-  quick: Record<QuickResult, number>;
 };
-
-/** 빠른 선택 — 칩을 여러 번 끄고 켜지 않아도 한 번에 고른다 (사용자 2026-12-13) */
-export const QUICK_RESULTS = ['wrong', 'bookmarked'] as const;
-export type QuickResult = typeof QUICK_RESULTS[number];
-
-/** [틀린 것만] · [★만]: 모든 문제집 · 모든 유형에서 그 상태만 */
-export function quickWorkbookPick(view: Pick<WorkbookView, 'books'>, result: QuickResult): WorkbookPick {
-  return { books: view.books.map((b) => b.id), formats: [...WORKBOOK_FORMATS], results: [result] };
-}
-
-/** 지금 고른 값이 그 빠른 선택과 같은가 (버튼을 눌린 모양으로) */
-export function isQuickWorkbookPick(view: Pick<WorkbookView, 'books'>, pick: WorkbookPick, result: QuickResult): boolean {
-  const quick = quickWorkbookPick(view, result);
-  const same = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x) => b.includes(x));
-  return same(pick.books, quick.books) && same(pick.formats, quick.formats) && same(pick.results, quick.results);
-}
 
 /** 범위 안 문제를 필터로 거른 결과 — 왼쪽 줄 숫자 · 필터 패널 · 목록이 같은 값을 쓴다. all = 거르기 전 범위 안 문제(번호를 매길 때 쓴다) */
 export function workbookViewOf(snap: SubjectSnapshot, units: Unit[], books: QuizBooks, pick: WorkbookPick, retained?: ReadonlySet<Id>): WorkbookView & { scoped: number; all: Quiz[] } {
@@ -124,25 +106,6 @@ export function workbookNumbers(units: Unit[], quizzes: Quiz[]): Map<Id, number>
   return out;
 }
 
-/** 목록에서 맨 처음 그려지는 문제 — [N문제 풀기]가 그 문제로 간다. fromUnitId(양옆에서 읽던 단원)가 있으면 그 단원부터 찾고, 뒤에 없으면 맨 앞 */
-export function firstWorkbookQuiz(units: Unit[], quizzes: Quiz[], fromUnitId?: Id | null): Quiz | undefined {
-  const groups = workbookGroups(units, quizzes);
-  const from = Math.max(0, units.findIndex(({ node }) => node.id === fromUnitId));
-  for (const { node } of [...units.slice(from), ...units.slice(0, from)]) {
-    const first = groups.get(node.id)?.[0]?.entries[0]?.quiz;
-    if (first) return first;
-  }
-  return undefined;
-}
-
-/** 방금 만든 문제가 지금 필터에 걸리지 않으면 필터를 넓힌다 — 그 문제집 · 유형 · 안 푼 상태를 더한다 (고른 다른 값은 그대로) */
-export function revealInPick(pick: WorkbookPick, books: QuizBooks, made: readonly Quiz[]): WorkbookPick {
-  const add = <T,>(list: readonly T[], more: readonly T[]) => [...list, ...more.filter((x, i) => !list.includes(x) && more.indexOf(x) === i)];
-  const bookIds = made.flatMap((q) => { const id = books.byQuiz.get(q.id); return id ? [id] : []; });
-  const formats = made.flatMap((q) => (WORKBOOK_FORMATS as readonly QuizFormat[]).includes(q.format) ? [q.format as RailFormat] : []);
-  return { books: add(pick.books, bookIds), formats: add(pick.formats, formats), results: add(pick.results, ['unsolved'] as const) };
-}
-
 /** 저장된 값(계정 · 브라우저) → 고른 값. 모르는 값은 버린다 */
 export function toWorkbookPick(raw: unknown): WorkbookPick | null {
   if (!raw || typeof raw !== 'object') return null;
@@ -182,7 +145,6 @@ export function workbookView(scoped: Quiz[], attempts: QuizAttempt[], starred: R
     hasFourChoices: afterBooks.some((q) => q.format === 'mc5' && q.choices.length === 4),
     resultCount: count(WORKBOOK_RESULTS, afterFormats, inResult),
     left: { books: afterBooks.length, formats: afterFormats.length, results: afterFormats.filter(isResult).length },
-    quick: count(QUICK_RESULTS, scoped.filter((q) => (WORKBOOK_FORMATS as readonly QuizFormat[]).includes(q.format)), inResult),
   };
 }
 

@@ -163,7 +163,7 @@ test('포스트잇 표: 본문을 스크롤해도 + 버튼이 표를 따라온�
   if (isMobile) await page.touchscreen.tap(r.x + r.width * 0.3, r.y + 40); else await page.mouse.click(r.x + r.width * 0.3, r.y + 40);
   const input = page.getByRole('textbox', { name: '포스트잇 내용' });
   await expect(input).toBeFocused();
-  await expect(input).toHaveAttribute('aria-placeholder', /\/ 를 치면 목록·표/);
+  await expect(input).toHaveAttribute('aria-placeholder', /\/ 로 목록·표/);
   await input.pressSequentially('/표');
   await input.press('Enter');
   await input.press('Enter');

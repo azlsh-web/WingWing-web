@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ClassEvent, Exam, LectureSession, Subject, SubjectSnapshot, TreeNodeRow } from '../types/schema';
-import { calendarDay, examUnits, firstWeekday, isoDate, liveSession, nextExam, pendingTranscripts, sessionAlert, sessionTodo, sessionsBetween, termLabel, termOfDate, termShort, termRange, weekOf } from './term';
+import { examUnits, firstWeekday, isoDate, liveSession, nextExam, pendingTranscripts, sessionTodo, sessionsBetween, termLabel, termOfDate, termShort, termRange, weekOf } from './term';
 
 const subject = (extra: Partial<Subject> = {}): Subject => ({
   id: 's', ownerId: 'u', name: '생명과학', createdAt: '2026-09-01T00:00:00+09:00',
@@ -55,34 +55,15 @@ describe('달력', () => {
     expect(sessionTodo(snap([lec('2026-11-10', { recording: 'none' })]), x, new Date(2026, 10, 10, 12, 0))).toBeNull();
   });
 
-  it('지금 수업 중 · 밀린 전사본 (과목 만들기 전 수업도, 휴강은 빼고, 일주일 안 것만)', () => {
-    const s = snap([lec('2026-11-03', { transcriptText: '전사' })], [ev('2026-11-05', 'cancel')], subject({ createdAt: '2026-11-10T12:00:00+09:00' }));
+  it('지금 수업 중 · 밀린 전사본 (과목 만들기 전 수업도, 휴강은 빼고)', () => {
+    const s = snap([lec('2026-11-03', { transcriptText: '전사' })], [ev('2026-11-05', 'cancel')], subject({ createdAt: '2026-11-01T00:00:00+09:00' }));
     expect(liveSession(s, new Date(2026, 10, 10, 10, 20))?.date).toBe('2026-11-10');
     expect(liveSession(s, new Date(2026, 10, 10, 12, 0))).toBeNull();
-    const now = new Date(2026, 10, 11, 9, 0);
-    const pending = pendingTranscripts(s, now).map((x) => x.date);
-    expect(pending).toEqual(['2026-11-10']); // 과목 만들기(11-10 12시) 전 수업도
+    const pending = pendingTranscripts(s, new Date(2026, 10, 11, 9, 0)).map((x) => x.date);
+    expect(pending).toContain('2026-11-10');
     expect(pending).not.toContain('2026-11-03'); // 전사본 있음
     expect(pending).not.toContain('2026-11-05'); // 휴강
-    // 일주일이 넘은 수업은 할 일로 알리지 않는다 — 그 날을 누르면 넣을 수는 있다
-    const old = sessionsBetween(subject(), [], '2026-10-29', '2026-10-29')[0]!;
-    expect(sessionTodo(s, old, now)).toBe('transcript');
-    expect(sessionAlert(s, old, now)).toBeNull();
-    expect(pending).not.toContain('2026-10-29');
-  });
-
-  it('달력 칸: 지난 수업 · 할 일 · 녹음본 · 휴강 · 보강을 따로', () => {
-    const s = snap([lec('2026-11-03', { transcriptText: '전사' })], [ev('2026-11-05', 'cancel'), ev('2026-11-07', 'extra', ['09:00', '10:15'])]);
-    const now = new Date(2026, 10, 11, 9, 0);
-    const list = sessionsBetween(s.subject, s.classEvents, '2026-10-01', '2026-11-30');
-    const day = (date: string) => calendarDay(s, list, date, now);
-    expect(day('2026-10-27')).toMatchObject({ cls: true, past: true, todo: false, got: false }); // 지난 수업 (일주일 넘음)
-    expect(day('2026-11-03')).toMatchObject({ cls: true, past: true, todo: false, got: true });
-    expect(day('2026-11-05')).toMatchObject({ cls: false, off: true });
-    expect(day('2026-11-07')).toMatchObject({ cls: true, extra: true, past: true, todo: true }); // 보강, 전사본 아직
-    expect(day('2026-11-10')).toMatchObject({ cls: true, past: true, todo: true });
-    expect(day('2026-11-12')).toMatchObject({ cls: true, past: false, todo: false }); // 예정
-    expect(day('2026-11-11')).toMatchObject({ cls: false, off: false });
+    expect(pending[0]! < '2026-11-01').toBe(true); // 과목 만들기 전 수업도
   });
 });
 

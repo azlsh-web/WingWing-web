@@ -64,7 +64,7 @@ export function SubjectManage({ subjectId, userId, onClose, onMagic, onDeleted }
   // 과목 전체를 받는 동안: 판 모양(머리줄 · 달력 자리) 스켈레톤
   if (!snap) {
     return (
-      <Modal open title={here?.subject.name ?? '과목 관리'} onClose={onClose} closeButton>
+      <Modal open title={here?.subject.name ?? '과목 관리'} onClose={onClose}>
         <Loading what="과목 관리"><SkelLines n={8} /></Loading>
       </Modal>
     );

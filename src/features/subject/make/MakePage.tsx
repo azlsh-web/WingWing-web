@@ -32,7 +32,6 @@ import { defaultLearningPlan, resultFiles, type MakePart } from './generation';
 import { recoverPublished } from './recover';
 import { checkRead, type ReadCheck } from './readresult';
 import { buildReadZip, READ_GUIDE } from './readzip';
-import { didNotWork, notResult, RESTART_DONE } from './magicText';
 import { makePreview, mmdd, readPreview, sendList } from './summary';
 import { hasConcepts, isScanBook, nextTask, pagePdfOf, readBatches, unreadPages, type ScanBook, type Task } from './todo';
 import { byChapter, dropMaterial, nextRun, readWorkbench, type Sent, type Workbench } from './workbench';
@@ -129,8 +128,7 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
     setNotice(null);
     setChanged(null);
     try { await fn(); }
-    // 저장 실패 · 영어 오류도 한국어 한 줄로 막대에 남긴다 (반응 없이 지나가지 않게)
-    catch (e) { setNotice({ tone: 'bad', text: didNotWork(e) }); }
+    catch (e) { setNotice({ tone: 'bad', text: `하지 못했어요: ${e instanceof Error ? e.message : '알 수 없는 오류'}` }); }
     finally { setBusy(''); }
   }
 
@@ -279,8 +277,6 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
   const takeResult = (files: File[]) => run('결과 읽는 중…', async () => {
     const sent = wb.sent;
     if (!sent) throw new Error('먼저 ①에서 [다음]으로 zip을 받아 AI에 보내요');
-    const wrong = notResult(files.map((f) => f.name));
-    if (wrong) throw new Error(wrong);
     const rawTexts: Record<string, string> = {};
     const rawImages: Record<string, Blob> = {};
     let nested = false;
@@ -375,7 +371,6 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
     delete next.sent;
     await save(next);
     setGot(null);
-    setNotice({ tone: 'ok', text: RESTART_DONE });
   });
   const retry = () => void run('검사 피드백을 담아 다시 만드는 중…', async () => {
     if (!wb.sent) return;
@@ -435,7 +430,6 @@ function Make({ snap, initial, onBack, onOpenSubject, onSaved }: { snap: Subject
     .map((m) => ({ m, chosen: proc.wantPages?.[m.id] ?? [], ...(proc.materials[m.id]?.pageOffset !== undefined ? { offset: proc.materials[m.id]!.pageOffset } : {}) }));
   const scan = scanBooks.length ? <ScanRange books={scanBooks} disabled={!!working} onAdd={(m, r) => void run('쪽 고르는 중', async () => {
     await save({ ...wbp, processed: { ...proc, wantPages: { ...proc.wantPages, [m.id]: [...(proc.wantPages?.[m.id] ?? []), r] } } });
-    setNotice({ tone: 'ok', text: `✓ ${m.name} PDF ${r.from}~${r.through}쪽을 골랐어요. [다음]으로 가공 zip을 받아요` });
   })} /> : undefined;
   const retryButton = got?.kind === '만들기' && (got.check.rejected || makePreview(got.check, proc).some((r) => r.errors.length)) && <div className="mv-act"><Button onClick={retry} disabled={!!working}>검사 오류를 담아 다시 맡기기</Button></div>;
 

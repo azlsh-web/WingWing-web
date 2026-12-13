@@ -1,8 +1,8 @@
-import { useState, useSyncExternalStore } from 'react';
+import { useState } from 'react';
 import { localDate, quizTally, type QuizTally } from '../../core';
 import { useHomeStats } from '../../data/DataProvider';
-import { DEFAULT_VOICE, type HomeStats, type HomeUnit, type Id, type PetVoice } from '../../types/schema';
-import { loadLastSubject, loadLastUnits, loadPet, pickContinue, subscribePet, summarize, type HomeSummary } from './today';
+import type { HomeStats, HomeUnit, Id, PetVoice } from '../../types/schema';
+import { loadLastSubject, loadLastUnits, loadPet, pickContinue, summarize, type HomeSummary } from './today';
 
 /** 이름을 받을 단원 수 (서버 한도와 같다 — 과목마다 하나씩 기억한다) */
 const MAX_UNITS = 40;
@@ -33,17 +33,16 @@ function summaryOf(data: HomeStats, termIds: Id[], now: Date): HomeSummary {
 /**
  * 홈의 숫자: 얼마나 했는지(홈 요약 = 내 풀이 줄에서 센다)와 어디서 이어 갈지.
  * 지난번 보던 단원은 과목 화면이 이 브라우저에 기억해 둔 것 — 이름만 홈 요약과 같이 받는다.
- * termIds = 보고 있는 학기의 과목 — 숫자도 맨 위 카드 후보도 이 과목들만 (빈 학기에 다른 학기 과목을 올리지 않는다, 2026-12-13).
- * 펫쌤 그림은 ⚙에서 바꾸면 바로 다시 읽는다(subscribePet).
+ * termIds = 보고 있는 학기의 과목(숫자는 이 과목들만), orderIds = 맨 위 카드 후보 순서(보고 있는 학기가 먼저)
  */
-export function useHomeNumbers(termIds: Id[], now: Date): Numbers {
+export function useHomeNumbers(termIds: Id[], orderIds: Id[], now: Date): Numbers {
   const [lastUnits] = useState(loadLastUnits);
   const [lastSubject] = useState(loadLastSubject);
-  const pet = useSyncExternalStore(subscribePet, loadPet, () => DEFAULT_VOICE);
+  const [pet] = useState(loadPet);
   const [unitIds] = useState(() => [...new Set(lastUnits.values())].sort().slice(0, MAX_UNITS));
   const { data, isPending } = useHomeStats(unitIds);
   const summary = data ? summaryOf(data, termIds, now) : null;
-  const resume = pickContinue(termIds, lastUnits, lastSubject, data);
+  const resume = pickContinue(orderIds, lastUnits, lastSubject, data);
   const one = data?.subjects.find((x) => x.subjectId === resume?.subjectId);
   return {
     pending: isPending,
