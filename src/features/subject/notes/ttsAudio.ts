@@ -49,6 +49,20 @@ export function speechUrl(text: string, speaker: string, first = false): Promise
   return job;
 }
 
+/** 모델을 새로 돌리지 않고 낼 수 있는 문장인지 — 이 화면의 기억 · 만드는 중 · 기기에 남긴 것 */
+export async function hasSpeech(text: string, speaker: string): Promise<boolean> {
+  const key = `${speaker}|${text}`;
+  if (cache.has(key) || early.has(key)) return true;
+  return hasAudio(await audioKey(speaker, text)).catch(() => false);
+}
+
+/**
+ * 듣기의 순서: 모델을 꺼내는 중이어도 남겨 둔 소리는 바로 튼다. 없는 문장만 wait(모델이 다 꺼내질 때까지)를 기다린다.
+ */
+export async function untilPlayable(text: string, speaker: string, wait: () => Promise<unknown>): Promise<void> {
+  if (!(await hasSpeech(text, speaker).catch(() => false))) await wait();
+}
+
 /**
  * 장을 펴 둔 동안 조용히 한 문장 미리 만들어 기기에 남긴다(ttsPrebuild). 새로 만들었으면 true, 이미 있으면 바로 false.
  * 모델 줄 맨 뒤에 서므로 듣기가 맡긴 문장을 밀어내지 않는다.

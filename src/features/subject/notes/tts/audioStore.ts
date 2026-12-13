@@ -1,7 +1,7 @@
 /**
  * 🎧 만든 쌤 목소리를 이 기기에 남겨 둔다 (사용자 2026-12-13 "티 안 나게 미리 받아 두고 저장까지").
  * 폰은 문장을 만드는 시간이 읽는 시간보다 길어, 듣는 순간에 만들면 배속에서 따라잡혀 끊긴다 — 장을 펴 둔 동안 미리 만들어 여기에 둔다.
- * - 열쇠 = 모델 판 · 걷어내기 횟수 · 목소리 · 문장 글자. 글을 고치면 그 문장만 새로 만든다. 배속은 재생 때 정하므로 열쇠에 없다.
+ * - 열쇠 = 모델 판 · 걷어내기 횟수 · 담는 판(AUDIO_REV) · 목소리 · 문장 글자. 글을 고치면 그 문장만 새로 만든다. 배속은 재생 때 정하므로 열쇠에 없다.
  * - 담는 모양: Opus(작다) — 못 하는 브라우저는 WAV 그대로.
  * - 합쳐 LIMIT를 넘으면 가장 오래 안 쓴 것부터 지운다. ⚙️에서 모델을 지우면 이것도 지운다.
  */
@@ -66,9 +66,15 @@ function saveIndexSoon() {
   }, 1000);
 }
 
+/**
+ * 담는 판. 소리를 만들어 담는 법이 바뀌면 올린다 — 옛 소리는 찾지 않게 되어 새로 만들고, 자리는 오래된 것부터 지워진다.
+ * 2: 잘린 채 담긴 문장을 버린다(toWav가 줄여 담게 된 뒤). MODEL_CACHE는 올리지 않는다 — 올리면 모델 400MB를 다시 받는다.
+ */
+export const AUDIO_REV = 2;
+
 /** 문장 열쇠 (SHA-256) */
 export async function audioKey(speaker: string, text: string): Promise<string> {
-  const bytes = new TextEncoder().encode(`${MODEL_CACHE}|${STEPS}|${speaker}|${text}`);
+  const bytes = new TextEncoder().encode(`${MODEL_CACHE}|${STEPS}|${AUDIO_REV}|${speaker}|${text}`);
   const h = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
   return [...h].map((b) => b.toString(16).padStart(2, '0')).join('');
 }

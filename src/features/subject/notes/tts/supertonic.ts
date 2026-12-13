@@ -99,14 +99,20 @@ export async function synthesize(ort: typeof Ort, s: Sessions, cfgs: Cfgs, index
   return wav.slice(0, Math.min(wav.length, wavLen > 0 ? wavLen : wav.length));
 }
 
-/** −1~1 소리 → 16bit 모노 WAV */
+/** 담는 최대값. 모델이 가끔 ±1을 넘기는데(문장의 7%, 최대 1.11) 그대로 자르면 지직거린다 */
+export const PEAK = 0.98;
+
+/** 모델 소리 → 16bit 모노 WAV. PEAK를 넘는 문장은 그 문장 전체를 그만큼 줄여 담는다(잘림 없음) */
 export function toWav(samples: Float32Array, sampleRate: number): ArrayBuffer {
+  let peak = 0;
+  for (const x of samples) if (Math.abs(x) > peak) peak = Math.abs(x);
+  const gain = peak > PEAK ? PEAK / peak : 1;
   const buf = new ArrayBuffer(44 + samples.length * 2);
   const v = new DataView(buf);
   const w = (o: number, s: string) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
   w(0, 'RIFF'); v.setUint32(4, 36 + samples.length * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
   v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sampleRate, true);
   v.setUint32(28, sampleRate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, samples.length * 2, true);
-  for (let i = 0; i < samples.length; i++) v.setInt16(44 + i * 2, Math.floor(Math.max(-1, Math.min(1, samples[i]!)) * 32767), true);
+  for (let i = 0; i < samples.length; i++) v.setInt16(44 + i * 2, Math.floor(Math.max(-1, Math.min(1, samples[i]! * gain)) * 32767), true);
   return buf;
 }

@@ -2,12 +2,13 @@
  * 🎧 장을 펴 둔 동안 쌤 목소리를 조용히 미리 만든다 (사용자 2026-12-13 "티 안 나게 미리 받아 두고 저장까지").
  * 폰은 문장 만드는 시간이 읽는 시간보다 길어 2배속이면 듣는 순간 만들기로는 따라잡힌다 — 듣기 전에 쌓아 둔다.
  * - ⚙️에서 모델을 받아 둔 사람만. 노트를 펴고 잠시(START_DELAY) 머문 뒤 시작한다(스쳐 지나가는 화면에서 모델을 꺼내지 않게).
+ * - 앞 분량이 다 남아 있으면 모델을 꺼내지 않는다 — 만들 것이 처음 생겼을 때 꺼낸다(폰 메모리).
  * - 지금 보는 곳(듣는 중이면 읽는 문장)부터 앞으로 AHEAD_SECONDS 분량만 — 2배속으로 30분 이어 들어도 안 끊길 만큼(사용자 승인 1시간 · 100MB).
  * - 한 번에 한 문장만 모델 줄 맨 뒤에 맡긴다: 듣기가 맡긴 문장이 늘 먼저고, 화면을 떠나면 바로 멈춘다.
  * - 화면이 숨겨지면(다른 탭 · 화면 꺼짐) 쉰다.
  */
 import { hasSavedModel, modelSettled, openSavedModel } from './tts/modelVoice';
-import { dropPending, prebuildOne } from './ttsAudio';
+import { dropPending, hasSpeech, prebuildOne } from './ttsAudio';
 
 export type PrebuildLine = { text: string; speaker: string };
 
@@ -48,8 +49,7 @@ export function startPrebuild(src: { lines: () => PrebuildLine[]; anchor: () => 
   void (async () => {
     await sleep(START_DELAY);
     if (!alive() || !(await hasSavedModel())) return;
-    openSavedModel();
-    if (!(await modelSettled()) || !alive()) return;
+    let opened = false;
     let lines = src.lines();
     let made = 0;
     while (alive()) {
@@ -60,6 +60,13 @@ export function startPrebuild(src: { lines: () => PrebuildLine[]; anchor: () => 
         if (!alive() || hidden()) break;
         const line = lines[i]!;
         try {
+          if (await hasSpeech(line.text, line.speaker)) continue;
+          if (!opened) {
+            openSavedModel();
+            if (!(await modelSettled())) return;
+            opened = true;
+          }
+          if (!alive()) return;
           did = await prebuildOne(line.text, line.speaker);
         } catch {
           // 건너뛰기 · 모델 멈춤으로 버려졌다 — 잠시 쉬고 다시 본다
