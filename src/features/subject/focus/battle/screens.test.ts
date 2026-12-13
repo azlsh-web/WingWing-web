@@ -8,7 +8,7 @@ import { renderToString } from 'react-dom/server';
 import { bioNewSubject } from '../../../../data/mock/bioFixture';
 import type { SubjectSnapshot } from '../../../../types/schema';
 import { gameChapters } from '../game';
-import { missedQuestions, resolveReviewBattle, type ReviewConcept } from './adapter';
+import { missedQuestions, resolveReviewBattle, withMissedFirst, type ReviewConcept } from './adapter';
 import { chapterLoot } from './loot';
 import { buildTopDownWorld } from './mapLayout';
 import { memoryMarks, type ConceptMemory, type MemoryBook } from './memory';
@@ -16,7 +16,7 @@ import { reviewEntries } from './review';
 import type { BattleSessionConfig, ConfidenceZone } from './types';
 
 /** 전투를 어디까지 진행한 화면을 그릴지 */
-const played = vi.hoisted(() => ({ until: 'victory' as 'victory' | 'wrong' | 'hint' }));
+const played = vi.hoisted(() => ({ until: 'victory' as 'victory' | 'wrong' | 'hint' | 'right' }));
 
 // 전투 엔진 훅만 바꿔 끼운다: 진짜 엔진 함수로 정해진 답을 넣어 진행한 상태를 돌려준다
 vi.mock('./useBattleEngine', async (original) => {
@@ -31,7 +31,7 @@ vi.mock('./useBattleEngine', async (original) => {
         // 첫 문제는 확신하고 틀림, 둘째는 힌트, 셋째는 애매하게 맞힘, 나머지는 확신하고 맞힘
         const zone: ConfidenceZone = turn === 0 ? (answer ? -2 : 2) : turn === 1 ? 0 : turn === 2 ? (answer ? 1 : -1) : (answer ? 2 : -2);
         state = engine.submitOxAnswer(state, zone, () => 0.5, startedAt + turn * 1000);
-        if ((played.until === 'wrong' && turn === 0) || (played.until === 'hint' && turn === 1)) break;
+        if ((played.until === 'wrong' && turn === 0) || (played.until === 'hint' && turn === 1) || (played.until === 'right' && turn === 3)) break;
         state = engine.advanceAfterFeedback(state);
       }
       return { state, answerOx: () => {}, next: () => {}, restart: () => {} };
@@ -75,8 +75,8 @@ describe('탐험 맵 복습 화면 그려 보기', () => {
   const entries = reviewEntries(pool, book, cleared);
   const marks = memoryMarks(entries, NOW);
 
+  const store = new Map<string, string>();
   beforeAll(() => {
-    const store = new Map<string, string>();
     vi.stubGlobal('location', { search: '', href: 'http://localhost/', pathname: '/' });
     vi.stubGlobal('navigator', { userAgent: 'node', maxTouchPoints: 0 });
     vi.stubGlobal('document', { addEventListener: noop, removeEventListener: noop, documentElement: { style: {}, dataset: {} }, body: {} });
@@ -187,5 +187,27 @@ describe('탐험 맵 복습 화면 그려 보기', () => {
     expect(victory).toContain('확신하고 틀림');
     expect(victory).toContain('개념 읽기');
     expect(victory).toContain('이어서 복습 · 3문제');
+  });
+
+  it('복습 전투: 오답 노트에 있던 문제를 맞히면 뗐는지 남겼는지 알려 준다', async () => {
+    const { BossBattleView } = await import('./BossBattleView');
+    const concepts = pool.slice(0, 6);
+    const base = resolveReviewBattle(String(chapter.number), `${chapter.number}장 복습`, concepts)!;
+    const render = (dueAt: number) => {
+      // 여섯 개념 모두 문제 하나씩이 오답 노트에 있다
+      const noted: MemoryBook = Object.fromEntries(concepts.map((concept) => [concept.node.id, memory({ box: 3, lastAt: NOW - 1000, dueAt, missed: base.questions.filter((question) => question.nodeId === concept.node.id).slice(0, 1).map((question) => question.id) })]));
+      store.set('wingwing:focus-maple:memory:v1', JSON.stringify(noted));
+      played.until = 'right';
+      try {
+        return textOf(renderToString(createElement(BossBattleView, {
+          config: withMissedFirst(base, noted), chapterNumber: chapter.number, examAt: NOW + 8 * DAY, readableNodeIds: new Set<string>(), onReadConcept: noop, onVictory: noop, onClose: noop,
+        })));
+      } finally {
+        store.delete('wingwing:focus-maple:memory:v1');
+      }
+    };
+    // 복습 때가 된 개념이면 노트에서 떼고, 때가 되기 전(방금 본 문제)이면 남긴다
+    expect(render(NOW - 1000)).toContain('오답 노트에 있던 문제를 맞혔어요');
+    expect(render(NOW + DAY)).toContain('방금 본 문제라 오답 노트에는 남겨 둘게요');
   });
 });

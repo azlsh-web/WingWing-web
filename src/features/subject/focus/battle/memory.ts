@@ -114,14 +114,18 @@ export function applyBattle(prev: ConceptMemory | undefined, outcomes: readonly 
   };
 }
 
-/** 오답 노트 갱신: 틀린 문제는 붙이고(최근 것이 뒤), 힌트 없이 맞힌 문제는 뗀다 */
-export function nextMissed(prev: readonly string[], answers: readonly Pick<FirstAnswer, 'questionId' | 'outcome'>[]): string[] {
+/**
+ * 오답 노트 갱신: 틀린 문제는 붙이고(최근 것이 뒤), 힌트 없이 맞힌 문제는 뗀다.
+ * due = 그 개념의 복습 때가 됐는지. 때가 되기 전(해설을 읽은 직후)에 다시 맞힌 문제는 떼지 않는다 — 기억해 낸 게 아니라 방금 본 답이다.
+ */
+export function nextMissed(prev: readonly string[], answers: readonly Pick<FirstAnswer, 'questionId' | 'outcome'>[], due = true): string[] {
   let missed = [...prev];
   for (const { questionId, outcome } of answers) {
     if (!questionId) continue;
+    const wasMissed = missed.includes(questionId);
     missed = missed.filter((id) => id !== questionId);
     if (outcome === 'sure-wrong' || outcome === 'unsure-wrong') missed.push(questionId);
-    else if (outcome === 'hint' && prev.includes(questionId)) missed.push(questionId);
+    else if (wasMissed && (outcome === 'hint' || !due)) missed.push(questionId);
   }
   return missed.slice(-MISSED_LIMIT);
 }
@@ -184,7 +188,7 @@ export function battleMemoryChanges(book: MemoryBook, answers: readonly FirstAns
     const answeredAt = Math.max(now, ...nodeAnswers.map((answer) => answer.at ?? now));
     const applied = applyBattle(before, outcomes, answeredAt, examAt, !before && Boolean(known?.has(nodeId)));
     if (!applied) return [];
-    const after = { ...applied, missed: nextMissed(before?.missed ?? [], nodeAnswers) };
+    const after = { ...applied, missed: nextMissed(before?.missed ?? [], nodeAnswers, !before || answeredAt >= before.dueAt) };
     return [{ nodeId, before, after, outcome: worstOutcome(outcomes) }];
   });
 }

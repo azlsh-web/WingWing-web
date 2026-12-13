@@ -202,6 +202,9 @@ describe('오답 노트', () => {
     expect(nextMissed(['a'], [{ questionId: 'a', outcome: 'hint' }, { questionId: 'c', outcome: 'hint' }])).toEqual(['a']);
     expect(nextMissed(['a', 'b', 'c'], [{ questionId: 'd', outcome: 'unsure-wrong' }, { questionId: 'a', outcome: 'sure-wrong' }])).toEqual(['c', 'd', 'a']);
     expect(nextMissed(['a'], [{ outcome: 'sure-wrong' }])).toEqual(['a']);
+    // 복습 때가 되기 전(해설을 읽은 직후)에 다시 맞힌 문제는 떼지 않는다. 틀린 문제는 그때도 붙인다
+    expect(nextMissed(['a', 'b'], [{ questionId: 'a', outcome: 'sure-right' }], false)).toEqual(['b', 'a']);
+    expect(nextMissed(['a'], [{ questionId: 'b', outcome: 'sure-right' }, { questionId: 'c', outcome: 'unsure-wrong' }], false)).toEqual(['a', 'c']);
   });
 
   it('다음 복습 때는 그 개념에 마지막으로 답한 시각부터 잰다', () => {
@@ -230,6 +233,9 @@ describe('오답 노트', () => {
       { slot: 1, nodeId: 'n', outcome: 'sure-right', questionId: 'q2' },
     ], T0);
     expect(first?.after.missed).toEqual(['q1']);
+    // 해설을 읽고 1분 뒤에 바로 다시 맞혀도 노트와 착각 표시는 그대로다
+    const [retry] = battleMemoryChanges({ n: first!.after }, [{ slot: 0, nodeId: 'n', outcome: 'sure-right', questionId: 'q1' }], T0 + MINUTE);
+    expect(retry?.after).toMatchObject({ missed: ['q1'], misconception: true, box: 1 });
     const [second] = battleMemoryChanges({ n: first!.after }, [{ slot: 0, nodeId: 'n', outcome: 'sure-right', questionId: 'q1' }], T0 + DAY);
     expect(second?.after.missed).toEqual([]);
     expect(second?.after.misconception).toBe(false);

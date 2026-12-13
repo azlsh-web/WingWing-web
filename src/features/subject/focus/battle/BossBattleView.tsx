@@ -339,9 +339,16 @@ export function BossBattleView({
       ? `확신하고 틀린 개념이에요. 복습에서 가장 먼저 다시 물어볼게요.${feedbackFirst.questionId === feedback.question.id ? ' 문제는 게시판 오답 노트에 붙여 둘게요.' : ''}`
       : (fbKind === 'wrong-strong' || fbKind === 'wrong-mild') && feedbackFirst?.questionId === feedback.question.id
         ? '틀린 문제는 이 개념 게시판의 오답 노트에 붙여 둘게요.'
-      : (fbKind === 'hit-full' || fbKind === 'hit-fever' || fbKind === 'hit-half') && feedbackChange?.before?.misconception && !feedbackChange.after.misconception
-        ? '전에 확신하고 틀렸던 개념을 이번엔 바로잡았어요.'
-        : null;
+      : !(fbKind === 'hit-full' || fbKind === 'hit-fever' || fbKind === 'hit-half') || !feedbackChange
+        ? null
+        : feedbackChange.before?.misconception && !feedbackChange.after.misconception
+          ? '전에 확신하고 틀렸던 개념을 이번엔 바로잡았어요.'
+          // 오답 노트에 있던 문제를 처음 고른 답으로 맞혔을 때: 뗐는지, 방금 본 문제라 남겼는지 알려 준다
+          : feedbackFirst?.questionId !== feedback.question.id || !feedbackChange.before?.missed.includes(feedback.question.id)
+            ? null
+            : feedbackChange.after.missed.includes(feedback.question.id)
+              ? '방금 본 문제라 오답 노트에는 남겨 둘게요. 복습 때 다시 맞히면 떼어져요.'
+              : '오답 노트에 있던 문제를 맞혔어요. 노트에서 뗄게요.';
   const feedbackConcept = feedback && state.totalSegments > 1 ? feedback.question.conceptTitle : undefined;
   // 여러 개념을 섞어 묻는 전투에서는 힌트가 '어느 개념 문제인지'를 알려 준다 (떠올릴 실마리)
   const hintConcept = fbKind === 'dodge' && feedbackConcept && config.questions.some((question) => question.nodeId !== feedback?.question.nodeId)
