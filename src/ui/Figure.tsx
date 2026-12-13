@@ -3,7 +3,7 @@
  *   교재 그림은 같은 확대율로 캡처한다(쪽 한 단 폭 ≈ 600px, 쪽 전체 폭 ≈ 1300px).
  *   화면 폭 = 원본 폭 / FIG_REF × 본문 폭 (컨테이너 쿼리 cqw) → 본문이 넓든 좁든 비율이 같다.
  * 누르면 그 그림만 크게 띄운다(원본 크기, 화면을 넘으면 맞춤). Esc·바깥 누르기로 닫는다.
- * 학습 그림은 FigureStrip — 개념 끝에 이어진 것을 한 줄 띠로 (figureStrip.ts).
+ * 학습 그림은 FigureStrip — 개념 끝에 이어진 것을 한 줄 띠로 (figureStrip.ts). 학습 화면 개념 본문은 교재 그림·도식까지 모두 띠로.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -29,8 +29,15 @@ export function Figure({ src, alt }: { src: string; alt: string }) {
   );
 }
 
+/** 띠 넘기기 단추의 꺾쇠 — 글자 ‹ ›는 글꼴마다 작고 가늘어서 잘 안 보였다 (2026-12-13) */
+const Chevron = ({ dir }: { dir: -1 | 1 }) => (
+  <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false">
+    <path d={dir < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
 /**
- * 학습 그림 띠 — 작은 그림을 가로 한 줄로 놓고 밑에 키워드. 넘쳐서 숨은 쪽이 있으면 가장자리 ‹ › 단추(마우스용, 손가락은 밀어서).
+ * 그림 띠 — 작은 그림을 가로 한 줄로 놓고 밑에 키워드. 넘쳐서 숨은 쪽이 있으면 가장자리에 큰 ‹ › 단추(폰도 보인다, 밀어도 넘어간다).
  * 누르면 크게 보고, 크게 본 채로 ←/→ · 단추 · 밀기로 같은 띠의 앞뒤 그림으로 넘어간다.
  */
 export function FigureStrip({ items }: { items: StripItem[] }) {
@@ -74,8 +81,8 @@ export function FigureStrip({ items }: { items: StripItem[] }) {
           );
         })}
       </div>
-      {edge.left && <button type="button" className="ui-fig-strip-nav is-prev" aria-label="앞 그림 보기" onClick={() => slide(-1)}>‹</button>}
-      {edge.right && <button type="button" className="ui-fig-strip-nav is-next" aria-label="뒤 그림 보기" onClick={() => slide(1)}>›</button>}
+      {edge.left && <button type="button" className="ui-fig-strip-nav is-prev" aria-label="앞 그림 보기" onClick={(e) => { e.stopPropagation(); slide(-1); }}><Chevron dir={-1} /></button>}
+      {edge.right && <button type="button" className="ui-fig-strip-nav is-next" aria-label="뒤 그림 보기" onClick={(e) => { e.stopPropagation(); slide(1); }}><Chevron dir={1} /></button>}
       {open !== null && shown[open] && createPortal(<Zoom items={shown} index={open} onIndex={setOpen} onClose={() => setOpen(null)} />, document.body)}
     </div>
   );

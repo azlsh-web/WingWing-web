@@ -10,13 +10,13 @@ import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import 'katex/dist/katex.min.css';
 import { Figure, FigureStrip } from './Figure';
-import { remarkFigureStrip, stripItems } from './figureStrip';
+import { remarkConceptFigures, remarkFigureStrip, stripItems, type FigureStripMode } from './figureStrip';
 import { remarkTextColor } from './textColor';
 import { stripCites } from './markdownText';
 import { Terminal } from './Terminal';
 import type { HastNode } from './ansi';
 
-export type MarkdownViewProps = { markdown: string; resolveAsset?: (key: string) => string | undefined; blank: boolean; math: boolean; lineBreaks: boolean };
+export type MarkdownViewProps = { markdown: string; resolveAsset?: (key: string) => string | undefined; blank: boolean; math: boolean; lineBreaks: boolean; figureStrip: FigureStripMode };
 
 type MdNode = { type: string; value?: string; children?: MdNode[]; data?: { hName?: string } };
 
@@ -57,11 +57,11 @@ function BlankMark({ children, as: Tag = 'mark' }: { children?: ReactNode; as?: 
   return <Tag className="ui-blank">{children}</Tag>;
 }
 
-export function MarkdownView({ markdown, resolveAsset, blank, math, lineBreaks }: MarkdownViewProps) {
+export function MarkdownView({ markdown, resolveAsset, blank, math, lineBreaks, figureStrip }: MarkdownViewProps) {
   return (
     <div className="ui-markdown">
       <ReactMarkdown
-        remarkPlugins={[remarkGfm, ...(math ? [remarkMath] : []), remarkTextColor, remarkMark, remarkFigureStrip, ...(lineBreaks ? [remarkBreaks] : [])]}
+        remarkPlugins={[remarkGfm, ...(math ? [remarkMath] : []), remarkTextColor, remarkMark, figureStrip === 'concept' ? remarkConceptFigures : remarkFigureStrip, ...(lineBreaks ? [remarkBreaks] : [])]}
         rehypePlugins={math ? [[rehypeKatex, { throwOnError: false, strict: false }]] : []}
         urlTransform={(url) => (url.startsWith('fig:') ? url : defaultUrlTransform(url))}
         components={{
@@ -72,7 +72,7 @@ export function MarkdownView({ markdown, resolveAsset, blank, math, lineBreaks }
             if (code && Array.isArray(cls) && cls.includes('language-console')) return <Terminal text={textOf(code)} />;
             return <pre>{children}</pre>;
           },
-          // 학습 그림 띠(figureStrip.ts가 묶은 div) — 그 밖의 div는 그대로
+          // 그림 띠(figureStrip.ts가 묶은 div) — 그 밖의 div는 그대로
           div: ({ node, className, children }) => (className === 'ui-fig-strip' && node
             ? <FigureStrip items={stripItems(node as HastNode, resolveAsset)} />
             : <div className={className}>{children}</div>),
