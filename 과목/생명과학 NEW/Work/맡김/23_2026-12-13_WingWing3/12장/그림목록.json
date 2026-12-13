@@ -1,0 +1,2057 @@
+[
+ {
+  "key": "c12-01",
+  "alt": "그림 12.1 신경신호전달",
+  "concept": "a01",
+  "file": "그림/c12-01.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "g12-01",
+  "alt": "신경신호전달 흐름",
+  "concept": "a01",
+  "file": "그림/g12-01.png",
+  "kind": "site"
+ },
+ {
+  "key": "i12-a01-1",
+  "alt": "신경신호전달 순서",
+  "concept": "a01",
+  "file": "그림/i12-a01-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-a01-2",
+  "alt": "감각수용기",
+  "concept": "a01",
+  "file": "그림/i12-a01-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-a01-3",
+  "alt": "내적 자극(혈압·체온 변화)",
+  "concept": "a01",
+  "file": "그림/i12-a01-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c12-01",
+  "alt": "그림 12.1 신경계 정보처리 단계",
+  "concept": "a02",
+  "file": "그림/c12-01.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-a02-1",
+  "alt": "구심성·연합·원심성 뉴런",
+  "concept": "a02",
+  "file": "그림/i12-a02-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c12-02",
+  "alt": "그림 12.2 뉴런의 구조",
+  "concept": "a03",
+  "file": "그림/c12-02.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i12-a03-1",
+  "alt": "세포체·핵",
+  "concept": "a03",
+  "file": "그림/i12-a03-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-a03-2",
+  "alt": "수상돌기",
+  "concept": "a03",
+  "file": "그림/i12-a03-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-a03-3",
+  "alt": "축삭둔덕·축삭",
+  "concept": "a03",
+  "file": "그림/i12-a03-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-a03-4",
+  "alt": "축삭말단",
+  "concept": "a03",
+  "file": "그림/i12-a03-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-a03-5",
+  "alt": "단백질·탄수화물·지질 합성",
+  "concept": "a03",
+  "file": "그림/i12-a03-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "g12-01",
+  "alt": "신경회로 정보 흐름",
+  "concept": "a04",
+  "file": "그림/g12-01.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-a04-1",
+  "alt": "구심성-연합-원심성 신경회로",
+  "concept": "a04",
+  "file": "그림/i12-a04-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-a04-2",
+  "alt": "말초신경계와 중추신경계",
+  "concept": "a04",
+  "file": "그림/i12-a04-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c12-03",
+  "alt": "그림 12.3 슈반세포와 신경아교세포",
+  "concept": "a05",
+  "file": "그림/c12-03.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i12-a05-1",
+  "alt": "슈반세포",
+  "concept": "a05",
+  "file": "그림/i12-a05-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-a05-2",
+  "alt": "성상세포",
+  "concept": "a05",
+  "file": "그림/i12-a05-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-a05-3",
+  "alt": "희소돌기아교세포",
+  "concept": "a05",
+  "file": "그림/i12-a05-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-a05-4",
+  "alt": "세포간질액 이온 농도 유지",
+  "concept": "a05",
+  "file": "그림/i12-a05-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c12-03",
+  "alt": "그림 12.3 슈반세포의 미엘린수초",
+  "concept": "a06",
+  "file": "그림/c12-03.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-a06-1",
+  "alt": "미엘린수초 단면",
+  "concept": "a06",
+  "file": "그림/i12-a06-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-a06-2",
+  "alt": "랑비에 결절",
+  "concept": "a06",
+  "file": "그림/i12-a06-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-a06-3",
+  "alt": "젤리롤처럼 300번 이상 감김",
+  "concept": "a06",
+  "file": "그림/i12-a06-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-a06-4",
+  "alt": "미엘린수초의 전기 절연",
+  "concept": "a06",
+  "file": "그림/i12-a06-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d12-synapse-types",
+  "alt": "전기적 시냅스와 화학적 시냅스 비교",
+  "concept": "a07",
+  "file": "그림/d12-synapse-types.png",
+  "kind": "site"
+ },
+ {
+  "key": "i12-a07-1",
+  "alt": "시냅스전·후세포와 시냅스틈",
+  "concept": "a07",
+  "file": "그림/i12-a07-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-a07-2",
+  "alt": "시냅스 소포·신경전달물질",
+  "concept": "a07",
+  "file": "그림/i12-a07-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-a07-3",
+  "alt": "전기적 시냅스(간극연접)",
+  "concept": "a07",
+  "file": "그림/i12-a07-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-a07-4",
+  "alt": "신경전달물질이 시냅스틈을 확산",
+  "concept": "a07",
+  "file": "그림/i12-a07-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d12-na-k-pump",
+  "alt": "Na+/K+ 펌프와 막전위 형성",
+  "concept": "b01",
+  "file": "그림/d12-na-k-pump.png",
+  "kind": "site"
+ },
+ {
+  "key": "i12-b01-1",
+  "alt": "Na+/K+ 능동수송펌프",
+  "concept": "b01",
+  "file": "그림/i12-b01-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-b01-2",
+  "alt": "세포막 안팎 전하 분리",
+  "concept": "b01",
+  "file": "그림/i12-b01-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-b01-3",
+  "alt": "K+ 누출 통로",
+  "concept": "b01",
+  "file": "그림/i12-b01-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-b01-4",
+  "alt": "세포 안 음전하 분자",
+  "concept": "b01",
+  "file": "그림/i12-b01-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c12-04",
+  "alt": "그림 12.4 막전위 측정",
+  "concept": "b02",
+  "file": "그림/c12-04.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i12-b02-1",
+  "alt": "막전위 측정 장치",
+  "concept": "b02",
+  "file": "그림/i12-b02-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-b02-2",
+  "alt": "분극 상태",
+  "concept": "b02",
+  "file": "그림/i12-b02-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c12-05",
+  "alt": "그림 12.5 활동전위에서의 막전위 변화",
+  "concept": "b03",
+  "file": "그림/c12-05.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "g12-02",
+  "alt": "휴지전위·역치·탈분극·재분극·과분극",
+  "concept": "b03",
+  "file": "그림/g12-02.png",
+  "kind": "site"
+ },
+ {
+  "key": "i12-b03-1",
+  "alt": "탈분극·재분극·과분극 곡선",
+  "concept": "b03",
+  "file": "그림/i12-b03-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-b03-2",
+  "alt": "역치전위",
+  "concept": "b03",
+  "file": "그림/i12-b03-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-b03-3",
+  "alt": "실무율의 원리",
+  "concept": "b03",
+  "file": "그림/i12-b03-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-b03-4",
+  "alt": "탈분극",
+  "concept": "b03",
+  "file": "그림/i12-b03-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "g12-02",
+  "alt": "활동전위 이온 이동 곡선",
+  "concept": "b04",
+  "file": "그림/g12-02.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-b04-1",
+  "alt": "활동전위의 이온 이동",
+  "concept": "b04",
+  "file": "그림/i12-b04-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-b04-2",
+  "alt": "전압개폐성 Na+·K+ 통로",
+  "concept": "b04",
+  "file": "그림/i12-b04-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-b04-3",
+  "alt": "불활성화",
+  "concept": "b04",
+  "file": "그림/i12-b04-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c12-06",
+  "alt": "그림 12.6 축삭을 따라 전달되는 활동전위",
+  "concept": "b05",
+  "file": "그림/c12-06.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i12-b05-1",
+  "alt": "국부 전류와 활동전위 이동",
+  "concept": "b05",
+  "file": "그림/i12-b05-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-b05-2",
+  "alt": "불응기",
+  "concept": "b05",
+  "file": "그림/i12-b05-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-b05-3",
+  "alt": "축삭 초기분절",
+  "concept": "b05",
+  "file": "그림/i12-b05-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d12-ion-blockers",
+  "alt": "전압개폐성 Na+ 통로 차단 물질 비교",
+  "concept": "b06",
+  "file": "그림/d12-ion-blockers.png",
+  "kind": "site"
+ },
+ {
+  "key": "i12-b06-1",
+  "alt": "복어(테트로도톡신)",
+  "concept": "b06",
+  "file": "그림/i12-b06-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-b06-2",
+  "alt": "국소마취제",
+  "concept": "b06",
+  "file": "그림/i12-b06-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "g12-03",
+  "alt": "도약전도 흐름",
+  "concept": "b07",
+  "file": "그림/g12-03.png",
+  "kind": "site"
+ },
+ {
+  "key": "i12-b07-1",
+  "alt": "도약전도",
+  "concept": "b07",
+  "file": "그림/i12-b07-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-b07-2",
+  "alt": "지름이 큰 축삭 vs 작은 축삭",
+  "concept": "b07",
+  "file": "그림/i12-b07-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-b07-3",
+  "alt": "결절의 Na+ 통로 밀집",
+  "concept": "b07",
+  "file": "그림/i12-b07-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c12-03",
+  "alt": "그림 12.3 미엘린수초와 도약전도 구조",
+  "concept": "b08",
+  "file": "그림/c12-03.webp",
+  "kind": "site"
+ },
+ {
+  "key": "g12-03",
+  "alt": "도약전도 경로",
+  "concept": "b08",
+  "file": "그림/g12-03.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-b08-1",
+  "alt": "다발성 경화증",
+  "concept": "b08",
+  "file": "그림/i12-b08-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-b08-2",
+  "alt": "자가면역질환",
+  "concept": "b08",
+  "file": "그림/i12-b08-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c12-07",
+  "alt": "그림 12.7 화학시냅스의 구조와 기능",
+  "concept": "c01",
+  "file": "그림/c12-07.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "g12-04",
+  "alt": "화학시냅스 신호전달 단계",
+  "concept": "c01",
+  "file": "그림/g12-04.png",
+  "kind": "site"
+ },
+ {
+  "key": "i12-c01-1",
+  "alt": "시냅스 소포 융합과 분비",
+  "concept": "c01",
+  "file": "그림/i12-c01-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-c01-2",
+  "alt": "Ca2+ 통로",
+  "concept": "c01",
+  "file": "그림/i12-c01-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-c01-3",
+  "alt": "리간드개폐성 이온 통로",
+  "concept": "c01",
+  "file": "그림/i12-c01-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-c01-4",
+  "alt": "흥분성·억제성 입력 통합",
+  "concept": "c01",
+  "file": "그림/i12-c01-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d12-neurotransmitters",
+  "alt": "주요 신경전달물질과 관련 질환·약물",
+  "concept": "c02",
+  "file": "그림/d12-neurotransmitters.png",
+  "kind": "site"
+ },
+ {
+  "key": "i12-c02-1",
+  "alt": "알츠하이머병",
+  "concept": "c02",
+  "file": "그림/i12-c02-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-c02-2",
+  "alt": "큐라레",
+  "concept": "c02",
+  "file": "그림/i12-c02-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-c02-3",
+  "alt": "니코틴",
+  "concept": "c02",
+  "file": "그림/i12-c02-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-c02-4",
+  "alt": "뉴런과 근육세포 사이 시냅스",
+  "concept": "c02",
+  "file": "그림/i12-c02-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d12-neurotransmitters",
+  "alt": "주요 신경전달물질 비교",
+  "concept": "c03",
+  "file": "그림/d12-neurotransmitters.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-c03-1",
+  "alt": "GABA-A 수용체",
+  "concept": "c03",
+  "file": "그림/i12-c03-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-c03-2",
+  "alt": "파상풍 독",
+  "concept": "c03",
+  "file": "그림/i12-c03-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-c03-3",
+  "alt": "글루탐산·아스파르트산",
+  "concept": "c03",
+  "file": "그림/i12-c03-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-c03-4",
+  "alt": "파상풍균",
+  "concept": "c03",
+  "file": "그림/i12-c03-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d12-neurotransmitters",
+  "alt": "주요 신경전달물질과 파킨슨병",
+  "concept": "c04",
+  "file": "그림/d12-neurotransmitters.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-c04-1",
+  "alt": "파킨슨병",
+  "concept": "c04",
+  "file": "그림/i12-c04-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-c04-2",
+  "alt": "세로토닌",
+  "concept": "c04",
+  "file": "그림/i12-c04-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-c04-3",
+  "alt": "노르에피네프린·에피네프린·도파민",
+  "concept": "c04",
+  "file": "그림/i12-c04-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-c04-4",
+  "alt": "에피네프린의 호르몬 작용",
+  "concept": "c04",
+  "file": "그림/i12-c04-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d12-neurotransmitters",
+  "alt": "펩타이드·기체 신경전달물질과 약물",
+  "concept": "c05",
+  "file": "그림/d12-neurotransmitters.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-c05-1",
+  "alt": "코카인",
+  "concept": "c05",
+  "file": "그림/i12-c05-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-c05-2",
+  "alt": "엔도르핀",
+  "concept": "c05",
+  "file": "그림/i12-c05-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-c05-3",
+  "alt": "산화질소(NO)와 실데나필",
+  "concept": "c05",
+  "file": "그림/i12-c05-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-c05-4",
+  "alt": "일산화탄소(CO)",
+  "concept": "c05",
+  "file": "그림/i12-c05-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c12-08",
+  "alt": "그림 12.8 중추신경계와 말초신경계",
+  "concept": "d01",
+  "file": "그림/c12-08.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i12-d01-1",
+  "alt": "중추신경계와 말초신경계 구성도",
+  "concept": "d01",
+  "file": "그림/i12-d01-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-d01-2",
+  "alt": "두화",
+  "concept": "d01",
+  "file": "그림/i12-d01-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-d01-3",
+  "alt": "신경절",
+  "concept": "d01",
+  "file": "그림/i12-d01-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c12-08",
+  "alt": "그림 12.8 말초신경계와 체성신경계",
+  "concept": "d02",
+  "file": "그림/c12-08.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-d02-1",
+  "alt": "체성신경계",
+  "concept": "d02",
+  "file": "그림/i12-d02-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-d02-2",
+  "alt": "운동뉴런",
+  "concept": "d02",
+  "file": "그림/i12-d02-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d12-ans-compare",
+  "alt": "교감신경계와 부교감신경계 비교",
+  "concept": "d03",
+  "file": "그림/d12-ans-compare.png",
+  "kind": "site"
+ },
+ {
+  "key": "c12-08",
+  "alt": "그림 12.8 자율신경계 하위 시스템",
+  "concept": "d03",
+  "file": "그림/c12-08.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-d03-1",
+  "alt": "교감신경계",
+  "concept": "d03",
+  "file": "그림/i12-d03-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-d03-2",
+  "alt": "부교감신경계",
+  "concept": "d03",
+  "file": "그림/i12-d03-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-d03-3",
+  "alt": "기관지·동공 확장",
+  "concept": "d03",
+  "file": "그림/i12-d03-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-d03-4",
+  "alt": "땀 분비와 소화 억제",
+  "concept": "d03",
+  "file": "그림/i12-d03-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c12-08",
+  "alt": "그림 12.8 중추신경계와 말초신경계",
+  "concept": "e01",
+  "file": "그림/c12-08.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e01-1",
+  "alt": "뇌와 척수의 입출력",
+  "concept": "e01",
+  "file": "그림/i12-e01-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c12-09",
+  "alt": "그림 12.9 척수의 구조",
+  "concept": "e02",
+  "file": "그림/c12-09.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e02-1",
+  "alt": "척수와 척수신경",
+  "concept": "e02",
+  "file": "그림/i12-e02-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e02-2",
+  "alt": "뇌척수막",
+  "concept": "e02",
+  "file": "그림/i12-e02-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e02-3",
+  "alt": "뇌척수액",
+  "concept": "e02",
+  "file": "그림/i12-e02-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e02-4",
+  "alt": "뇌실",
+  "concept": "e02",
+  "file": "그림/i12-e02-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e02-5",
+  "alt": "척수 중심관",
+  "concept": "e02",
+  "file": "그림/i12-e02-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c12-09",
+  "alt": "그림 12.9 척수의 구조와 회수반사",
+  "concept": "e03",
+  "file": "그림/c12-09.webp",
+  "kind": "site"
+ },
+ {
+  "key": "g12-05",
+  "alt": "척수 회수반사 흐름",
+  "concept": "e03",
+  "file": "그림/g12-05.png",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e03-1",
+  "alt": "회색질·백색질",
+  "concept": "e03",
+  "file": "그림/i12-e03-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e03-2",
+  "alt": "회수반사 과정",
+  "concept": "e03",
+  "file": "그림/i12-e03-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e03-3",
+  "alt": "중심관",
+  "concept": "e03",
+  "file": "그림/i12-e03-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e03-4",
+  "alt": "굴근과 신근",
+  "concept": "e03",
+  "file": "그림/i12-e03-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d12-bbb-barrier",
+  "alt": "일반 모세혈관과 혈액뇌장벽 비교",
+  "concept": "e04",
+  "file": "그림/d12-bbb-barrier.png",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e04-1",
+  "alt": "뇌간·대뇌겉질",
+  "concept": "e04",
+  "file": "그림/i12-e04-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e04-2",
+  "alt": "혈액뇌장벽",
+  "concept": "e04",
+  "file": "그림/i12-e04-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e04-3",
+  "alt": "맥락얼기",
+  "concept": "e04",
+  "file": "그림/i12-e04-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c12-10",
+  "alt": "그림 12.10 정신적 작업과 PET 영상",
+  "concept": "e05",
+  "file": "그림/c12-10.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e05-1",
+  "alt": "PET 영상",
+  "concept": "e05",
+  "file": "그림/i12-e05-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e05-2",
+  "alt": "fMRI",
+  "concept": "e05",
+  "file": "그림/i12-e05-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e05-3",
+  "alt": "뇌간의 생명 유지 기능",
+  "concept": "e05",
+  "file": "그림/i12-e05-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e05-4",
+  "alt": "PET의 방사성 추적자",
+  "concept": "e05",
+  "file": "그림/i12-e05-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e05-5",
+  "alt": "BOLD 혈류 변화",
+  "concept": "e05",
+  "file": "그림/i12-e05-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c12-11",
+  "alt": "그림 12.11 뇌간에서 망상체의 위치",
+  "concept": "e06",
+  "file": "그림/c12-11.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e06-1",
+  "alt": "망상체의 위치",
+  "concept": "e06",
+  "file": "그림/i12-e06-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e06-2",
+  "alt": "망상체의 여과",
+  "concept": "e06",
+  "file": "그림/i12-e06-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e06-3",
+  "alt": "수면·각성 조절",
+  "concept": "e06",
+  "file": "그림/i12-e06-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c12-11",
+  "alt": "그림 12.11 소뇌와 뇌간의 위치",
+  "concept": "e07",
+  "file": "그림/c12-11.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e07-1",
+  "alt": "소뇌의 접힌 표면",
+  "concept": "e07",
+  "file": "그림/i12-e07-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e07-2",
+  "alt": "소뇌의 감각 통합",
+  "concept": "e07",
+  "file": "그림/i12-e07-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e07-3",
+  "alt": "몸의 균형 조절",
+  "concept": "e07",
+  "file": "그림/i12-e07-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e07-4",
+  "alt": "운동 능력의 학습",
+  "concept": "e07",
+  "file": "그림/i12-e07-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c12-12",
+  "alt": "그림 12.12 기저핵·시상·시상하부의 회색질 중추",
+  "concept": "e08",
+  "file": "그림/c12-12.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e08-1",
+  "alt": "시상",
+  "concept": "e08",
+  "file": "그림/i12-e08-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e08-2",
+  "alt": "시상하부",
+  "concept": "e08",
+  "file": "그림/i12-e08-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e08-3",
+  "alt": "기저핵",
+  "concept": "e08",
+  "file": "그림/i12-e08-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e08-4",
+  "alt": "시상하부의 항상성",
+  "concept": "e08",
+  "file": "그림/i12-e08-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e08-5",
+  "alt": "파킨슨병의 손 떨림과 사지 경직",
+  "concept": "e08",
+  "file": "그림/i12-e08-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e08-6",
+  "alt": "체온 유지",
+  "concept": "e08",
+  "file": "그림/i12-e08-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e08-7",
+  "alt": "갈증과 오줌 배출",
+  "concept": "e08",
+  "file": "그림/i12-e08-7.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e08-8",
+  "alt": "일주기 리듬",
+  "concept": "e08",
+  "file": "그림/i12-e08-8.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c12-12",
+  "alt": "그림 12.12 대뇌변연계(편도체·해마·후각엽)",
+  "concept": "e09",
+  "file": "그림/c12-12.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e09-1",
+  "alt": "편도체",
+  "concept": "e09",
+  "file": "그림/i12-e09-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e09-2",
+  "alt": "해마",
+  "concept": "e09",
+  "file": "그림/i12-e09-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e09-3",
+  "alt": "후각엽",
+  "concept": "e09",
+  "file": "그림/i12-e09-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e09-4",
+  "alt": "편도체의 싸움-도망 반응",
+  "concept": "e09",
+  "file": "그림/i12-e09-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e09-5",
+  "alt": "후각엽의 냄새-정서",
+  "concept": "e09",
+  "file": "그림/i12-e09-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e09-6",
+  "alt": "해마와 기억",
+  "concept": "e09",
+  "file": "그림/i12-e09-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c12-13",
+  "alt": "그림 12.13 대뇌의 엽과 주요 영역",
+  "concept": "e10",
+  "file": "그림/c12-13.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e10-1",
+  "alt": "4개 엽",
+  "concept": "e10",
+  "file": "그림/i12-e10-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e10-2",
+  "alt": "1차 운동영역·1차 체성감각영역",
+  "concept": "e10",
+  "file": "그림/i12-e10-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e10-3",
+  "alt": "청각·시각·미각·후각 영역",
+  "concept": "e10",
+  "file": "그림/i12-e10-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e10-4",
+  "alt": "뇌량",
+  "concept": "e10",
+  "file": "그림/i12-e10-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e10-5",
+  "alt": "좌우 반구의 반대쪽 지배",
+  "concept": "e10",
+  "file": "그림/i12-e10-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e10-6",
+  "alt": "대뇌겉질의 주름",
+  "concept": "e10",
+  "file": "그림/i12-e10-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e10-7",
+  "alt": "중심고랑",
+  "concept": "e10",
+  "file": "그림/i12-e10-7.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c12-13",
+  "alt": "그림 12.13 베르니케 영역과 브로카 영역",
+  "concept": "e11",
+  "file": "그림/c12-13.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d12-lateralization",
+  "alt": "대뇌 측화와 언어 영역",
+  "concept": "e11",
+  "file": "그림/d12-lateralization.png",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e11-1",
+  "alt": "브로카 영역·베르니케 영역",
+  "concept": "e11",
+  "file": "그림/i12-e11-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e11-2",
+  "alt": "연합영역",
+  "concept": "e11",
+  "file": "그림/i12-e11-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e11-3",
+  "alt": "베르니케 실어증 vs 브로카 실어증",
+  "concept": "e11",
+  "file": "그림/i12-e11-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d12-lateralization",
+  "alt": "대뇌 좌·우 반구 측화 비교",
+  "concept": "e12",
+  "file": "그림/d12-lateralization.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e12-1",
+  "alt": "좌우 반구 측화",
+  "concept": "e12",
+  "file": "그림/i12-e12-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-e12-2",
+  "alt": "우뇌의 공간 인지",
+  "concept": "e12",
+  "file": "그림/i12-e12-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d12-memory-path",
+  "alt": "기억의 저장 경로와 단기·장기기억",
+  "concept": "f01",
+  "file": "그림/d12-memory-path.png",
+  "kind": "site"
+ },
+ {
+  "key": "i12-f01-1",
+  "alt": "단기기억 vs 장기기억",
+  "concept": "f01",
+  "file": "그림/i12-f01-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-f01-2",
+  "alt": "해마 손상",
+  "concept": "f01",
+  "file": "그림/i12-f01-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-f01-3",
+  "alt": "체성감각겉질→편도체→해마→전두엽 경로",
+  "concept": "f01",
+  "file": "그림/i12-f01-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d12-memory-path",
+  "alt": "기억과 학습의 원리",
+  "concept": "f02",
+  "file": "그림/d12-memory-path.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-f02-1",
+  "alt": "학습의 예",
+  "concept": "f02",
+  "file": "그림/i12-f02-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d12-eeg-waves",
+  "alt": "의식 단계별 뇌전도 뇌파 패턴",
+  "concept": "f03",
+  "file": "그림/d12-eeg-waves.png",
+  "kind": "site"
+ },
+ {
+  "key": "i12-f03-1",
+  "alt": "두피 전극",
+  "concept": "f03",
+  "file": "그림/i12-f03-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-f03-2",
+  "alt": "베타·알파·세타·델타파",
+  "concept": "f03",
+  "file": "그림/i12-f03-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "g12-01",
+  "alt": "신경신호전달 감각 입력 경로",
+  "concept": "g01",
+  "file": "그림/g12-01.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-g01-1",
+  "alt": "수용기",
+  "concept": "g01",
+  "file": "그림/i12-g01-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-g01-2",
+  "alt": "특수 수용기 세포",
+  "concept": "g01",
+  "file": "그림/i12-g01-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d12-five-receptors",
+  "alt": "5가지 기본 감각수용기 유형",
+  "concept": "g02",
+  "file": "그림/d12-five-receptors.png",
+  "kind": "site"
+ },
+ {
+  "key": "i12-g02-1",
+  "alt": "기계수용기·광수용기·화학수용기·온도수용기·통각수용기",
+  "concept": "g02",
+  "file": "그림/i12-g02-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d12-sound-wave",
+  "alt": "소리의 진폭과 진동수",
+  "concept": "h01",
+  "file": "그림/d12-sound-wave.png",
+  "kind": "site"
+ },
+ {
+  "key": "i12-h01-1",
+  "alt": "소리의 크기와 높낮이",
+  "concept": "h01",
+  "file": "그림/i12-h01-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-h01-2",
+  "alt": "공기의 응축과 풀림",
+  "concept": "h01",
+  "file": "그림/i12-h01-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c12-14",
+  "alt": "그림 12.14 인간의 귀 구조",
+  "concept": "h02",
+  "file": "그림/c12-14.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "g12-06",
+  "alt": "청각 소리 전달 흐름",
+  "concept": "h02",
+  "file": "그림/g12-06.png",
+  "kind": "site"
+ },
+ {
+  "key": "i12-h02-1",
+  "alt": "귓바퀴·귀길·고막",
+  "concept": "h02",
+  "file": "그림/i12-h02-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-h02-2",
+  "alt": "망치뼈·모루뼈·등자뼈·타원창",
+  "concept": "h02",
+  "file": "그림/i12-h02-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-h02-3",
+  "alt": "유스타키오관",
+  "concept": "h02",
+  "file": "그림/i12-h02-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-h02-4",
+  "alt": "세 귓속뼈의 증폭",
+  "concept": "h02",
+  "file": "그림/i12-h02-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-h02-5",
+  "alt": "귀가 멍멍해짐",
+  "concept": "h02",
+  "file": "그림/i12-h02-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c12-14",
+  "alt": "그림 12.14 달팽이관과 코르티기관",
+  "concept": "h03",
+  "file": "그림/c12-14.webp",
+  "kind": "site"
+ },
+ {
+  "key": "g12-06",
+  "alt": "청각 신호 변환 경로",
+  "concept": "h03",
+  "file": "그림/g12-06.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-h03-1",
+  "alt": "달팽이관의 세 구획",
+  "concept": "h03",
+  "file": "그림/i12-h03-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-h03-2",
+  "alt": "코르티기관",
+  "concept": "h03",
+  "file": "그림/i12-h03-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-h03-3",
+  "alt": "원창",
+  "concept": "h03",
+  "file": "그림/i12-h03-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-h03-4",
+  "alt": "기저막의 고음·저음 반응",
+  "concept": "h03",
+  "file": "그림/i12-h03-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-h03-5",
+  "alt": "입체섬모가 덮개막에 닿아 휨",
+  "concept": "h03",
+  "file": "그림/i12-h03-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-h03-6",
+  "alt": "청각신경",
+  "concept": "h03",
+  "file": "그림/i12-h03-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c12-15",
+  "alt": "그림 12.15 인간의 눈 구조",
+  "concept": "i01",
+  "file": "그림/c12-15.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i12-i01-1",
+  "alt": "눈 단면 구조",
+  "concept": "i01",
+  "file": "그림/i12-i01-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-i01-2",
+  "alt": "오목(중심와)과 맹점",
+  "concept": "i01",
+  "file": "그림/i12-i01-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-i01-3",
+  "alt": "홍채의 동공 조절",
+  "concept": "i01",
+  "file": "그림/i12-i01-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-i01-4",
+  "alt": "간상세포 vs 원추세포",
+  "concept": "i01",
+  "file": "그림/i12-i01-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "g12-07",
+  "alt": "수정체 원근 조절 도식",
+  "concept": "i02",
+  "file": "그림/g12-07.png",
+  "kind": "site"
+ },
+ {
+  "key": "c12-15",
+  "alt": "그림 12.15 수정체와 섬모체근",
+  "concept": "i02",
+  "file": "그림/c12-15.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-i02-1",
+  "alt": "가까운 곳 vs 먼 곳 보기",
+  "concept": "i02",
+  "file": "그림/i12-i02-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c12-16",
+  "alt": "그림 12.16 광수용기 구조와 로돕신 작용",
+  "concept": "i03",
+  "file": "그림/c12-16.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "g12-08",
+  "alt": "빛 자극과 글루탐산 감소 흐름",
+  "concept": "i03",
+  "file": "그림/g12-08.png",
+  "kind": "site"
+ },
+ {
+  "key": "i12-i03-1",
+  "alt": "간상세포와 원추세포 구조",
+  "concept": "i03",
+  "file": "그림/i12-i03-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-i03-2",
+  "alt": "로돕신의 빛 반응",
+  "concept": "i03",
+  "file": "그림/i12-i03-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-i03-3",
+  "alt": "디스크",
+  "concept": "i03",
+  "file": "그림/i12-i03-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-i03-4",
+  "alt": "중심와",
+  "concept": "i03",
+  "file": "그림/i12-i03-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-i03-5",
+  "alt": "어둠 속 시야",
+  "concept": "i03",
+  "file": "그림/i12-i03-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-i03-6",
+  "alt": "빛에 의한 과분극",
+  "concept": "i03",
+  "file": "그림/i12-i03-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d12-retina-network",
+  "alt": "망막의 시각 정보 처리와 맹점",
+  "concept": "i04",
+  "file": "그림/d12-retina-network.png",
+  "kind": "site"
+ },
+ {
+  "key": "g12-08",
+  "alt": "시각 신호 전달 흐름",
+  "concept": "i04",
+  "file": "그림/g12-08.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-i04-1",
+  "alt": "망막 4종 뉴런",
+  "concept": "i04",
+  "file": "그림/i12-i04-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-i04-2",
+  "alt": "맹점",
+  "concept": "i04",
+  "file": "그림/i12-i04-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d12-photopsin-rgb",
+  "alt": "세 종류 포톱신과 최대 흡수 파장",
+  "concept": "i05",
+  "file": "그림/d12-photopsin-rgb.png",
+  "kind": "site"
+ },
+ {
+  "key": "c12-16",
+  "alt": "그림 12.16 원추세포 구조",
+  "concept": "i05",
+  "file": "그림/c12-16.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-i05-1",
+  "alt": "세 종류 원추세포",
+  "concept": "i05",
+  "file": "그림/i12-i05-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d12-other-receptors",
+  "alt": "그 밖의 감각수용기 정리",
+  "concept": "j01",
+  "file": "그림/d12-other-receptors.png",
+  "kind": "site"
+ },
+ {
+  "key": "i12-j01-1",
+  "alt": "고유수용기",
+  "concept": "j01",
+  "file": "그림/i12-j01-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-j01-2",
+  "alt": "후각수용기 vs 미각수용기",
+  "concept": "j01",
+  "file": "그림/i12-j01-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-j01-3",
+  "alt": "피부 속 수용기",
+  "concept": "j01",
+  "file": "그림/i12-j01-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-j01-4",
+  "alt": "먹이 구별·포식자 인지·의사소통",
+  "concept": "j01",
+  "file": "그림/i12-j01-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d12-other-receptors",
+  "alt": "자기수용기와 전기수용기",
+  "concept": "j02",
+  "file": "그림/d12-other-receptors.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-j02-1",
+  "alt": "자기수용기",
+  "concept": "j02",
+  "file": "그림/i12-j02-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-j02-2",
+  "alt": "전기수용기",
+  "concept": "j02",
+  "file": "그림/i12-j02-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-j02-3",
+  "alt": "오리너구리",
+  "concept": "j02",
+  "file": "그림/i12-j02-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-j02-4",
+  "alt": "전기뱀장어",
+  "concept": "j02",
+  "file": "그림/i12-j02-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-j02-5",
+  "alt": "꿀벌",
+  "concept": "j02",
+  "file": "그림/i12-j02-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-j02-6",
+  "alt": "이주 나비",
+  "concept": "j02",
+  "file": "그림/i12-j02-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-j02-7",
+  "alt": "고래",
+  "concept": "j02",
+  "file": "그림/i12-j02-7.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-j02-8",
+  "alt": "경골어류의 전기수용기",
+  "concept": "j02",
+  "file": "그림/i12-j02-8.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-j02-9",
+  "alt": "일부 양서류의 전기수용기",
+  "concept": "j02",
+  "file": "그림/i12-j02-9.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-j02-10",
+  "alt": "두더지",
+  "concept": "j02",
+  "file": "그림/i12-j02-10.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-j02-11",
+  "alt": "세포막 탈분극으로 활동전위",
+  "concept": "j02",
+  "file": "그림/i12-j02-11.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-j02-12",
+  "alt": "지구 자기장",
+  "concept": "j02",
+  "file": "그림/i12-j02-12.webp",
+  "kind": "site"
+ },
+ {
+  "key": "g12-10",
+  "alt": "BCI 뇌 신호 처리 단계",
+  "concept": "m01",
+  "file": "그림/g12-10.png",
+  "kind": "site"
+ },
+ {
+  "key": "i12-m01-1",
+  "alt": "BCI 처리 단계",
+  "concept": "m01",
+  "file": "그림/i12-m01-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-m01-2",
+  "alt": "뇌 신호로 의사소통",
+  "concept": "m01",
+  "file": "그림/i12-m01-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "g12-11",
+  "alt": "ECoG·EEG·fMRI·MEG 측정 위치 비교",
+  "concept": "m02",
+  "file": "그림/g12-11.png",
+  "kind": "site"
+ },
+ {
+  "key": "c12-p293a",
+  "alt": "그림 a fMRI 장치",
+  "concept": "m02",
+  "file": "그림/c12-p293a.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "c12-p293b",
+  "alt": "그림 b 뇌파 기록",
+  "concept": "m02",
+  "file": "그림/c12-p293b.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i12-m02-1",
+  "alt": "fMRI 장치",
+  "concept": "m02",
+  "file": "그림/i12-m02-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-m02-2",
+  "alt": "뇌파 기록 전극",
+  "concept": "m02",
+  "file": "그림/i12-m02-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-m02-3",
+  "alt": "침습적 ECoG",
+  "concept": "m02",
+  "file": "그림/i12-m02-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-m02-4",
+  "alt": "BOLD 신호",
+  "concept": "m02",
+  "file": "그림/i12-m02-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-m02-5",
+  "alt": "뇌자도(MEG)",
+  "concept": "m02",
+  "file": "그림/i12-m02-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-m02-6",
+  "alt": "네 방법 비교",
+  "concept": "m02",
+  "file": "그림/i12-m02-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c12-p294a",
+  "alt": "그림 c 사지마비 환자에의 적용 사례",
+  "concept": "m03",
+  "file": "그림/c12-p294a.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "g12-10",
+  "alt": "BCI 적용 신호 흐름",
+  "concept": "m03",
+  "file": "그림/g12-10.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-m03-1",
+  "alt": "후두정엽겉질 로봇 팔",
+  "concept": "m03",
+  "file": "그림/i12-m03-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-m03-2",
+  "alt": "뇌-근육 전극 연결",
+  "concept": "m03",
+  "file": "그림/i12-m03-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-m03-3",
+  "alt": "유타 어레이",
+  "concept": "m03",
+  "file": "그림/i12-m03-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-m03-4",
+  "alt": "후두정엽겉질",
+  "concept": "m03",
+  "file": "그림/i12-m03-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-m03-5",
+  "alt": "존 도노휴 팀의 커서 조작",
+  "concept": "m03",
+  "file": "그림/i12-m03-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-m03-6",
+  "alt": "캐시 허친슨의 로봇 팔",
+  "concept": "m03",
+  "file": "그림/i12-m03-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-m03-7",
+  "alt": "에릭 소토의 후두정엽 전극",
+  "concept": "m03",
+  "file": "그림/i12-m03-7.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-m03-8",
+  "alt": "채드 보턴의 fMRI 손 운동겉질",
+  "concept": "m03",
+  "file": "그림/i12-m03-8.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-m03-9",
+  "alt": "코체바르의 뇌-근육 연결",
+  "concept": "m03",
+  "file": "그림/i12-m03-9.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i12-m03-10",
+  "alt": "DARPA 기억 복구 임플란트",
+  "concept": "m03",
+  "file": "그림/i12-m03-10.webp",
+  "kind": "site"
+ },
+ {
+  "key": "tb12-01",
+  "alt": "교재 그림 12.01",
+  "concept": "",
+  "file": "그림/tb12-01.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/12장 그림 12.N/12.01.png"
+ },
+ {
+  "key": "tb12-02",
+  "alt": "교재 그림 12.02",
+  "concept": "",
+  "file": "그림/tb12-02.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/12장 그림 12.N/12.02.png"
+ },
+ {
+  "key": "tb12-03",
+  "alt": "교재 그림 12.03",
+  "concept": "",
+  "file": "그림/tb12-03.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/12장 그림 12.N/12.03.png"
+ },
+ {
+  "key": "tb12-04",
+  "alt": "교재 그림 12.04",
+  "concept": "",
+  "file": "그림/tb12-04.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/12장 그림 12.N/12.04.png"
+ },
+ {
+  "key": "tb12-05",
+  "alt": "교재 그림 12.05",
+  "concept": "",
+  "file": "그림/tb12-05.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/12장 그림 12.N/12.05.png"
+ },
+ {
+  "key": "tb12-06",
+  "alt": "교재 그림 12.06",
+  "concept": "",
+  "file": "그림/tb12-06.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/12장 그림 12.N/12.06.png"
+ },
+ {
+  "key": "tb12-07",
+  "alt": "교재 그림 12.07",
+  "concept": "",
+  "file": "그림/tb12-07.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/12장 그림 12.N/12.07.png"
+ },
+ {
+  "key": "tb12-08",
+  "alt": "교재 그림 12.08",
+  "concept": "",
+  "file": "그림/tb12-08.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/12장 그림 12.N/12.08.png"
+ },
+ {
+  "key": "tb12-09",
+  "alt": "교재 그림 12.09",
+  "concept": "",
+  "file": "그림/tb12-09.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/12장 그림 12.N/12.09.png"
+ },
+ {
+  "key": "tb12-10",
+  "alt": "교재 그림 12.10",
+  "concept": "",
+  "file": "그림/tb12-10.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/12장 그림 12.N/12.10.png"
+ },
+ {
+  "key": "tb12-11",
+  "alt": "교재 그림 12.11",
+  "concept": "",
+  "file": "그림/tb12-11.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/12장 그림 12.N/12.11.png"
+ },
+ {
+  "key": "tb12-12",
+  "alt": "교재 그림 12.12",
+  "concept": "",
+  "file": "그림/tb12-12.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/12장 그림 12.N/12.12.png"
+ },
+ {
+  "key": "tb12-13",
+  "alt": "교재 그림 12.13",
+  "concept": "",
+  "file": "그림/tb12-13.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/12장 그림 12.N/12.13.png"
+ },
+ {
+  "key": "tb12-14",
+  "alt": "교재 그림 12.14",
+  "concept": "",
+  "file": "그림/tb12-14.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/12장 그림 12.N/12.14.png"
+ },
+ {
+  "key": "tb12-15",
+  "alt": "교재 그림 12.15",
+  "concept": "",
+  "file": "그림/tb12-15.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/12장 그림 12.N/12.15.png"
+ },
+ {
+  "key": "tb12-16",
+  "alt": "교재 그림 12.16",
+  "concept": "",
+  "file": "그림/tb12-16.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/12장 그림 12.N/12.16.png"
+ },
+ {
+  "key": "tb12-17",
+  "alt": "교재 그림 12.17",
+  "concept": "",
+  "file": "그림/tb12-17.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/12장 그림 12.N/12.17.png"
+ },
+ {
+  "key": "tb12-18",
+  "alt": "교재 그림 12.18",
+  "concept": "",
+  "file": "그림/tb12-18.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/12장 그림 12.N/12.18.png"
+ },
+ {
+  "key": "tb12-19",
+  "alt": "교재 그림 12.19",
+  "concept": "",
+  "file": "그림/tb12-19.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/12장 그림 12.N/12.19.png"
+ },
+ {
+  "key": "tb12-20",
+  "alt": "교재 그림 12.20",
+  "concept": "",
+  "file": "그림/tb12-20.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/12장 그림 12.N/12.20.png"
+ },
+ {
+  "key": "web-12-01-1",
+  "alt": "웹과제 그림 12-01-1",
+  "concept": "",
+  "file": "그림/web-12-01-1.png",
+  "kind": "web",
+  "source": "과목/생명과학/BaseData/기출/웹과제 그림/12-01-1.png"
+ },
+ {
+  "key": "web-12-05-1",
+  "alt": "웹과제 그림 12-05-1",
+  "concept": "",
+  "file": "그림/web-12-05-1.png",
+  "kind": "web",
+  "source": "과목/생명과학/BaseData/기출/웹과제 그림/12-05-1.png"
+ },
+ {
+  "key": "web-12-06-1",
+  "alt": "웹과제 그림 12-06-1",
+  "concept": "",
+  "file": "그림/web-12-06-1.png",
+  "kind": "web",
+  "source": "과목/생명과학/BaseData/기출/웹과제 그림/12-06-1.png"
+ },
+ {
+  "key": "web-12-10-1",
+  "alt": "웹과제 그림 12-10-1",
+  "concept": "",
+  "file": "그림/web-12-10-1.png",
+  "kind": "web",
+  "source": "과목/생명과학/BaseData/기출/웹과제 그림/12-10-1.png"
+ },
+ {
+  "key": "web-12-16-1",
+  "alt": "웹과제 그림 12-16-1",
+  "concept": "",
+  "file": "그림/web-12-16-1.png",
+  "kind": "web",
+  "source": "과목/생명과학/BaseData/기출/웹과제 그림/12-16-1.png"
+ }
+]

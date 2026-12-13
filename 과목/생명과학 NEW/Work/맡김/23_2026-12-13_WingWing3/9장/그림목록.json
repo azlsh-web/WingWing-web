@@ -1,0 +1,3076 @@
+[
+ {
+  "key": "g9-01",
+  "alt": "원시 유기분자 형성 흐름",
+  "concept": "a01",
+  "file": "그림/g9-01.png",
+  "kind": "site"
+ },
+ {
+  "key": "i9-a01-1",
+  "alt": "생명현상과 물질세계의 같은 원리",
+  "concept": "a01",
+  "file": "그림/i9-a01-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-a01-2",
+  "alt": "무기물에서 생명체로",
+  "concept": "a01",
+  "file": "그림/i9-a01-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-a01-3",
+  "alt": "우주에서 온 생명 기원 가능성",
+  "concept": "a01",
+  "file": "그림/i9-a01-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "g9-01",
+  "alt": "원시지구에서 유기분자까지 흐름",
+  "concept": "a02",
+  "file": "그림/g9-01.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-a02-1",
+  "alt": "먼지구름의 응축",
+  "concept": "a02",
+  "file": "그림/i9-a02-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-a02-2",
+  "alt": "무거운 원소는 가라앉고 가벼운 원소는 뜸",
+  "concept": "a02",
+  "file": "그림/i9-a02-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-a02-3",
+  "alt": "원시 대기권",
+  "concept": "a02",
+  "file": "그림/i9-a02-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c9-01",
+  "alt": "그림 9.1 밀러-유레이 실험장치",
+  "concept": "a03",
+  "file": "그림/c9-01.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i9-a03-1",
+  "alt": "밀러-유레이 실험장치",
+  "concept": "a03",
+  "file": "그림/i9-a03-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-a03-2",
+  "alt": "환원적 원시대기",
+  "concept": "a03",
+  "file": "그림/i9-a03-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d9-origin-places",
+  "alt": "유기분자 기원 장소 세 이론",
+  "concept": "a04",
+  "file": "그림/d9-origin-places.png",
+  "kind": "site"
+ },
+ {
+  "key": "i9-a04-1",
+  "alt": "심해 열수구",
+  "concept": "a04",
+  "file": "그림/i9-a04-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-a04-2",
+  "alt": "우주 유입설과 머치슨 운석",
+  "concept": "a04",
+  "file": "그림/i9-a04-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c9-02",
+  "alt": "그림 9.2 모의 원시 환경에서 합성된 인지질 소낭",
+  "concept": "a05",
+  "file": "그림/c9-02.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "g9-02",
+  "alt": "유기 소단위체에서 원시세포 분열까지",
+  "concept": "a05",
+  "file": "그림/g9-02.png",
+  "kind": "site"
+ },
+ {
+  "key": "i9-a05-1",
+  "alt": "탈수축합반응",
+  "concept": "a05",
+  "file": "그림/i9-a05-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-a05-2",
+  "alt": "물의 증발에 의한 농축",
+  "concept": "a05",
+  "file": "그림/i9-a05-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-a05-3",
+  "alt": "진흙 층의 흡수",
+  "concept": "a05",
+  "file": "그림/i9-a05-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-a05-4",
+  "alt": "인지질의 지질 2중층 자가조립",
+  "concept": "a05",
+  "file": "그림/i9-a05-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-a05-5",
+  "alt": "원시 소낭(인지질 소낭)",
+  "concept": "a05",
+  "file": "그림/i9-a05-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "g9-02",
+  "alt": "원시세포의 에너지와 정보 체계 형성",
+  "concept": "a06",
+  "file": "그림/g9-02.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-a06-1",
+  "alt": "산화와 환원",
+  "concept": "a06",
+  "file": "그림/i9-a06-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-a06-2",
+  "alt": "ATP의 가수분해",
+  "concept": "a06",
+  "file": "그림/i9-a06-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d9-info-hypotheses",
+  "alt": "정보체계의 기원 비교",
+  "concept": "a07",
+  "file": "그림/d9-info-hypotheses.png",
+  "kind": "site"
+ },
+ {
+  "key": "i9-a07-1",
+  "alt": "RNA 우선 가설 · 단백질 우선 가설",
+  "concept": "a07",
+  "file": "그림/i9-a07-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-a07-2",
+  "alt": "생명 탄생의 4단계",
+  "concept": "a07",
+  "file": "그림/i9-a07-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c9-03",
+  "alt": "그림 9.3 샤크만의 스트로마톨라이트",
+  "concept": "a08",
+  "file": "그림/c9-03.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "g9-03",
+  "alt": "광합성 전자공여체 전환과 산소 방출",
+  "concept": "a08",
+  "file": "그림/g9-03.png",
+  "kind": "site"
+ },
+ {
+  "key": "i9-a08-1",
+  "alt": "스트로마톨라이트",
+  "concept": "a08",
+  "file": "그림/i9-a08-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-a08-2",
+  "alt": "황화수소 광합성",
+  "concept": "a08",
+  "file": "그림/i9-a08-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-a08-3",
+  "alt": "대기 중 산소 축적",
+  "concept": "a08",
+  "file": "그림/i9-a08-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-a08-4",
+  "alt": "최초의 원핵세포",
+  "concept": "a08",
+  "file": "그림/i9-a08-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c9-04",
+  "alt": "그림 9.4 세포내공생설과 원형질막 함입",
+  "concept": "a09",
+  "file": "그림/c9-04.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i9-a09-1",
+  "alt": "내막계의 형성(세포내섭취)",
+  "concept": "a09",
+  "file": "그림/i9-a09-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-a09-2",
+  "alt": "진핵세포와 원핵세포 비교",
+  "concept": "a09",
+  "file": "그림/i9-a09-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c9-05",
+  "alt": "그림 9.5 Cyanophora paradoxa",
+  "concept": "a10",
+  "file": "그림/c9-05.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "g9-04",
+  "alt": "세포내공생설 단계 흐름",
+  "concept": "a10",
+  "file": "그림/g9-04.png",
+  "kind": "site"
+ },
+ {
+  "key": "i9-a10-1",
+  "alt": "세포내공생설(미토콘드리아)",
+  "concept": "a10",
+  "file": "그림/i9-a10-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-a10-2",
+  "alt": "세포내공생설(엽록체)",
+  "concept": "a10",
+  "file": "그림/i9-a10-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-a10-3",
+  "alt": "Cyanophora paradoxa",
+  "concept": "a10",
+  "file": "그림/i9-a10-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-a10-4",
+  "alt": "환형 DNA와 원핵형 리보솜 증거",
+  "concept": "a10",
+  "file": "그림/i9-a10-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-a10-5",
+  "alt": "세포 안에서 공생하는 조류",
+  "concept": "a10",
+  "file": "그림/i9-a10-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "g9-04",
+  "alt": "진핵세포 진화 흐름",
+  "concept": "a11",
+  "file": "그림/g9-04.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-a11-1",
+  "alt": "단세포에서 군체, 특수화된 다세포로",
+  "concept": "a11",
+  "file": "그림/i9-a11-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c9-06",
+  "alt": "그림 9.6 원핵생물의 일반적인 모양",
+  "concept": "b01",
+  "file": "그림/c9-06.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i9-b01-1",
+  "alt": "구균 · 간균 · 나선균",
+  "concept": "b01",
+  "file": "그림/i9-b01-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-b01-2",
+  "alt": "염주 모양 · 포도 모양으로 연결",
+  "concept": "b01",
+  "file": "그림/i9-b01-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-b01-3",
+  "alt": "성선모와 접합",
+  "concept": "b01",
+  "file": "그림/i9-b01-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-b01-4",
+  "alt": "편모 · 선모",
+  "concept": "b01",
+  "file": "그림/i9-b01-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c9-07",
+  "alt": "그림 9.7 세균 세포의 구조",
+  "concept": "b02",
+  "file": "그림/c9-07.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "g9-05",
+  "alt": "세균 세포의 단면 도식",
+  "concept": "b02",
+  "file": "그림/g9-05.png",
+  "kind": "site"
+ },
+ {
+  "key": "i9-b02-1",
+  "alt": "핵양체 · 플라스미드",
+  "concept": "b02",
+  "file": "그림/i9-b02-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-b02-2",
+  "alt": "세균 세포벽 층",
+  "concept": "b02",
+  "file": "그림/i9-b02-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-b02-3",
+  "alt": "펩티도글리칸",
+  "concept": "b02",
+  "file": "그림/i9-b02-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "g9-06",
+  "alt": "원핵생물 영양 분류 2x2 표",
+  "concept": "b03",
+  "file": "그림/g9-06.png",
+  "kind": "site"
+ },
+ {
+  "key": "d9-three-domains",
+  "alt": "생물의 세 영역 비교",
+  "concept": "b03",
+  "file": "그림/d9-three-domains.png",
+  "kind": "site"
+ },
+ {
+  "key": "i9-b03-1",
+  "alt": "네 가지 영양 방식",
+  "concept": "b03",
+  "file": "그림/i9-b03-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-b03-2",
+  "alt": "생물의 세 영역",
+  "concept": "b03",
+  "file": "그림/i9-b03-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c9-08",
+  "alt": "그림 9.8 남세균",
+  "concept": "b04",
+  "file": "그림/c9-08.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "d9-bacteria-groups",
+  "alt": "진정세균영역 6개 주요 그룹",
+  "concept": "b04",
+  "file": "그림/d9-bacteria-groups.png",
+  "kind": "site"
+ },
+ {
+  "key": "i9-b04-1",
+  "alt": "프로테오박테리아",
+  "concept": "b04",
+  "file": "그림/i9-b04-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-b04-2",
+  "alt": "페스트·레지오넬라·임질·위장염 원인균",
+  "concept": "b04",
+  "file": "그림/i9-b04-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-b04-3",
+  "alt": "녹색세균",
+  "concept": "b04",
+  "file": "그림/i9-b04-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-b04-4",
+  "alt": "남세균",
+  "concept": "b04",
+  "file": "그림/i9-b04-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-b04-5",
+  "alt": "이질세포 · 휴면 포자",
+  "concept": "b04",
+  "file": "그림/i9-b04-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-b04-6",
+  "alt": "그람양성 · 그람음성 세균",
+  "concept": "b04",
+  "file": "그림/i9-b04-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-b04-7",
+  "alt": "탄저균 · 포도상구균 · 연쇄상구균",
+  "concept": "b04",
+  "file": "그림/i9-b04-7.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-b04-8",
+  "alt": "Lactobacillus",
+  "concept": "b04",
+  "file": "그림/i9-b04-8.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-b04-9",
+  "alt": "나선균과 매독균",
+  "concept": "b04",
+  "file": "그림/i9-b04-9.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-b04-10",
+  "alt": "클라미디아",
+  "concept": "b04",
+  "file": "그림/i9-b04-10.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d9-toxins-resistance",
+  "alt": "외독소와 내독소 및 항생제 내성",
+  "concept": "b05",
+  "file": "그림/d9-toxins-resistance.png",
+  "kind": "site"
+ },
+ {
+  "key": "i9-b05-1",
+  "alt": "외독소 · 내독소",
+  "concept": "b05",
+  "file": "그림/i9-b05-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-b05-2",
+  "alt": "보툴리누스 독소와 보톡스",
+  "concept": "b05",
+  "file": "그림/i9-b05-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d9-toxins-resistance",
+  "alt": "항생제 내성 선별 과정",
+  "concept": "b06",
+  "file": "그림/d9-toxins-resistance.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-b06-1",
+  "alt": "스트렙토마이신",
+  "concept": "b06",
+  "file": "그림/i9-b06-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-b06-2",
+  "alt": "항생제 내성 균주의 선별",
+  "concept": "b06",
+  "file": "그림/i9-b06-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c9-09",
+  "alt": "그림 9.9 대표적 극한환경의 고세균 서식지",
+  "concept": "b07",
+  "file": "그림/c9-09.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i9-b07-1",
+  "alt": "고세균 서식지(염호 · 황 온천)",
+  "concept": "b07",
+  "file": "그림/i9-b07-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-b07-2",
+  "alt": "해저 열수분출공",
+  "concept": "b07",
+  "file": "그림/i9-b07-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-b07-3",
+  "alt": "염호 · 극호염성균",
+  "concept": "b07",
+  "file": "그림/i9-b07-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-b07-4",
+  "alt": "고세균 막의 가지 달린 지질",
+  "concept": "b07",
+  "file": "그림/i9-b07-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-b07-5",
+  "alt": "메탄생성균",
+  "concept": "b07",
+  "file": "그림/i9-b07-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-b07-6",
+  "alt": "극호열성 · 호냉성",
+  "concept": "b07",
+  "file": "그림/i9-b07-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-b07-7",
+  "alt": "열안정성 DNA 중합효소와 PCR",
+  "concept": "b07",
+  "file": "그림/i9-b07-7.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c9-10",
+  "alt": "그림 9.10 바이러스의 구조",
+  "concept": "b08",
+  "file": "그림/c9-10.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i9-b08-1",
+  "alt": "캡시드와 비리온",
+  "concept": "b08",
+  "file": "그림/i9-b08-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-b08-2",
+  "alt": "박테리오파지",
+  "concept": "b08",
+  "file": "그림/i9-b08-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-b08-3",
+  "alt": "바이러스가 숙주 세포를 증식 공장으로",
+  "concept": "b08",
+  "file": "그림/i9-b08-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c9-10",
+  "alt": "그림 9.10 바이러스의 네 가지 기본 구조",
+  "concept": "b09",
+  "file": "그림/c9-10.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-b09-1",
+  "alt": "나선형 바이러스",
+  "concept": "b09",
+  "file": "그림/i9-b09-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-b09-2",
+  "alt": "다면체형 바이러스",
+  "concept": "b09",
+  "file": "그림/i9-b09-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-b09-3",
+  "alt": "피막 바이러스",
+  "concept": "b09",
+  "file": "그림/i9-b09-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-b09-4",
+  "alt": "복합 다면체형 바이러스",
+  "concept": "b09",
+  "file": "그림/i9-b09-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d9-antivirals",
+  "alt": "항바이러스제의 작용 단계 비교",
+  "concept": "b10",
+  "file": "그림/d9-antivirals.png",
+  "kind": "site"
+ },
+ {
+  "key": "i9-b10-1",
+  "alt": "항바이러스제의 작용 단계",
+  "concept": "b10",
+  "file": "그림/i9-b10-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-b10-2",
+  "alt": "인플루엔자 외피단백질 변이",
+  "concept": "b10",
+  "file": "그림/i9-b10-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d9-virus-origin",
+  "alt": "바이러스의 기원 가설 흐름",
+  "concept": "b11",
+  "file": "그림/d9-virus-origin.png",
+  "kind": "site"
+ },
+ {
+  "key": "i9-b11-1",
+  "alt": "세포성 DNA·RNA 절편이 바이러스가 됨",
+  "concept": "b11",
+  "file": "그림/i9-b11-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c9-11",
+  "alt": "그림 9.11 원생생물계와 기타 진핵생물의 계통적 유연관계",
+  "concept": "c01",
+  "file": "그림/c9-11.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i9-c01-1",
+  "alt": "원생생물의 계통",
+  "concept": "c01",
+  "file": "그림/i9-c01-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-c01-2",
+  "alt": "원생생물의 다양한 크기와 모습",
+  "concept": "c01",
+  "file": "그림/i9-c01-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-c01-3",
+  "alt": "원핵생물 이분법과 원생생물 유사분열",
+  "concept": "c01",
+  "file": "그림/i9-c01-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c9-12",
+  "alt": "그림 9.12 섬모충 짚신벌레의 세포질 구조",
+  "concept": "c02",
+  "file": "그림/c9-12.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i9-c02-1",
+  "alt": "수축포",
+  "concept": "c02",
+  "file": "그림/i9-c02-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-c02-2",
+  "alt": "식포",
+  "concept": "c02",
+  "file": "그림/i9-c02-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-c02-3",
+  "alt": "위족(가짜다리)과 아메바 운동",
+  "concept": "c02",
+  "file": "그림/i9-c02-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-c02-4",
+  "alt": "군체(colony)",
+  "concept": "c02",
+  "file": "그림/i9-c02-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-c02-5",
+  "alt": "식물플랑크톤과 해조류의 광합성",
+  "concept": "c02",
+  "file": "그림/i9-c02-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-c02-6",
+  "alt": "동물플랑크톤과 퇴적물 섭식자",
+  "concept": "c02",
+  "file": "그림/i9-c02-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-c02-7",
+  "alt": "말라리아·수면병·편모충증",
+  "concept": "c02",
+  "file": "그림/i9-c02-7.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c9-13",
+  "alt": "그림 9.13 유글레나류와 운동핵편모충류",
+  "concept": "c03",
+  "file": "그림/c9-13.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i9-c03-1",
+  "alt": "섭식홈",
+  "concept": "c03",
+  "file": "그림/i9-c03-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-c03-2",
+  "alt": "람블편모충",
+  "concept": "c03",
+  "file": "그림/i9-c03-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-c03-3",
+  "alt": "질편모충",
+  "concept": "c03",
+  "file": "그림/i9-c03-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-c03-4",
+  "alt": "유글레나",
+  "concept": "c03",
+  "file": "그림/i9-c03-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-c03-5",
+  "alt": "브루세이파동편모충",
+  "concept": "c03",
+  "file": "그림/i9-c03-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-c03-6",
+  "alt": "아프리카수면병",
+  "concept": "c03",
+  "file": "그림/i9-c03-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c9-12",
+  "alt": "그림 9.12 피하낭류 섬모충 짚신벌레의 구조",
+  "concept": "c04",
+  "file": "그림/c9-12.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-c04-1",
+  "alt": "섬모충류(짚신벌레)",
+  "concept": "c04",
+  "file": "그림/i9-c04-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-c04-2",
+  "alt": "피하낭(원형질막 안쪽 소포층)",
+  "concept": "c04",
+  "file": "그림/i9-c04-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-c04-3",
+  "alt": "와편모조류",
+  "concept": "c04",
+  "file": "그림/i9-c04-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-c04-4",
+  "alt": "적조",
+  "concept": "c04",
+  "file": "그림/i9-c04-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-c04-5",
+  "alt": "생물발광",
+  "concept": "c04",
+  "file": "그림/i9-c04-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-c04-6",
+  "alt": "와편모조류와 산호의 공생",
+  "concept": "c04",
+  "file": "그림/i9-c04-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-c04-7",
+  "alt": "정단복합체",
+  "concept": "c04",
+  "file": "그림/i9-c04-7.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-c04-8",
+  "alt": "말라리아열원충",
+  "concept": "c04",
+  "file": "그림/i9-c04-8.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c9-14",
+  "alt": "그림 9.14 이형편모생물",
+  "concept": "c05",
+  "file": "그림/c9-14.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i9-c05-1",
+  "alt": "서로 다른 두 편모",
+  "concept": "c05",
+  "file": "그림/i9-c05-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-c05-2",
+  "alt": "난균류(물곰팡이)",
+  "concept": "c05",
+  "file": "그림/i9-c05-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-c05-3",
+  "alt": "돌말류(규조류)",
+  "concept": "c05",
+  "file": "그림/i9-c05-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-c05-4",
+  "alt": "감자역병균과 아일랜드 감자 기근",
+  "concept": "c05",
+  "file": "그림/i9-c05-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-c05-5",
+  "alt": "갈조류 거대 해조류",
+  "concept": "c05",
+  "file": "그림/i9-c05-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-c05-6",
+  "alt": "알긴산",
+  "concept": "c05",
+  "file": "그림/i9-c05-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d9-protist-groups",
+  "alt": "원생생물과 다세포를 잇는 세 계통",
+  "concept": "c06",
+  "file": "그림/d9-protist-groups.png",
+  "kind": "site"
+ },
+ {
+  "key": "i9-c06-1",
+  "alt": "사상 위족",
+  "concept": "c06",
+  "file": "그림/i9-c06-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-c06-2",
+  "alt": "방산충류",
+  "concept": "c06",
+  "file": "그림/i9-c06-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-c06-3",
+  "alt": "유공충류",
+  "concept": "c06",
+  "file": "그림/i9-c06-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-c06-4",
+  "alt": "클로라라크니오조류",
+  "concept": "c06",
+  "file": "그림/i9-c06-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c9-15",
+  "alt": "그림 9.15 아메바와 세포성 점균류",
+  "concept": "c07",
+  "file": "그림/c9-15.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i9-c07-1",
+  "alt": "아메바(위족)",
+  "concept": "c07",
+  "file": "그림/i9-c07-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-c07-2",
+  "alt": "세포성 점균류의 이동체와 자실체",
+  "concept": "c07",
+  "file": "그림/i9-c07-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-c07-3",
+  "alt": "세포성 점균류의 생활",
+  "concept": "c07",
+  "file": "그림/i9-c07-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-c07-4",
+  "alt": "변형체성 점균류",
+  "concept": "c07",
+  "file": "그림/i9-c07-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d9-protist-groups",
+  "alt": "원시색소체생물과 인접 계통 비교",
+  "concept": "c08",
+  "file": "그림/d9-protist-groups.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-c08-1",
+  "alt": "홍조류와 김",
+  "concept": "c08",
+  "file": "그림/i9-c08-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-c08-2",
+  "alt": "한천",
+  "concept": "c08",
+  "file": "그림/i9-c08-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-c08-3",
+  "alt": "녹조류",
+  "concept": "c08",
+  "file": "그림/i9-c08-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d9-protist-groups",
+  "alt": "후편모생물과 동물의 조상 계통",
+  "concept": "c09",
+  "file": "그림/d9-protist-groups.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-c09-1",
+  "alt": "깃세포(깃편모충)",
+  "concept": "c09",
+  "file": "그림/i9-c09-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d9-land-adaptations",
+  "alt": "육상식물의 적응과 관다발 수송",
+  "concept": "d01",
+  "file": "그림/d9-land-adaptations.png",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d01-1",
+  "alt": "섬유소(셀룰로스) 세포벽",
+  "concept": "d01",
+  "file": "그림/i9-d01-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d01-2",
+  "alt": "녹말로 저장하는 에너지",
+  "concept": "d01",
+  "file": "그림/i9-d01-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d01-3",
+  "alt": "엽록소 a · 엽록소 b",
+  "concept": "d01",
+  "file": "그림/i9-d01-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d9-land-adaptations",
+  "alt": "육상식물 적응 구조와 분기",
+  "concept": "d02",
+  "file": "그림/d9-land-adaptations.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d02-1",
+  "alt": "큐티클",
+  "concept": "d02",
+  "file": "그림/i9-d02-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d02-2",
+  "alt": "기공",
+  "concept": "d02",
+  "file": "그림/i9-d02-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d02-3",
+  "alt": "스포로폴레닌을 포함한 포자",
+  "concept": "d02",
+  "file": "그림/i9-d02-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d02-4",
+  "alt": "배우자낭",
+  "concept": "d02",
+  "file": "그림/i9-d02-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d02-5",
+  "alt": "보호된 배",
+  "concept": "d02",
+  "file": "그림/i9-d02-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d02-6",
+  "alt": "정단분열조직",
+  "concept": "d02",
+  "file": "그림/i9-d02-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d02-7",
+  "alt": "선태식물 · 관다발식물",
+  "concept": "d02",
+  "file": "그림/i9-d02-7.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d9-land-adaptations",
+  "alt": "관다발 조직(물관부·체관부) 수송",
+  "concept": "d03",
+  "file": "그림/d9-land-adaptations.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d03-1",
+  "alt": "물관부(목부)",
+  "concept": "d03",
+  "file": "그림/i9-d03-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d03-2",
+  "alt": "체관부(사부)",
+  "concept": "d03",
+  "file": "그림/i9-d03-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d03-3",
+  "alt": "고사리 · 침엽수 · 현화식물",
+  "concept": "d03",
+  "file": "그림/i9-d03-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c9-16",
+  "alt": "그림 9.16 식물 생활주기의 기본적 패턴인 세대교번의 개요",
+  "concept": "d04",
+  "file": "그림/c9-16.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "g9-07",
+  "alt": "감수분열과 수정에서 배수성이 바뀌는 세대교번",
+  "concept": "d04",
+  "file": "그림/g9-07.png",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d04-1",
+  "alt": "세대교번",
+  "concept": "d04",
+  "file": "그림/i9-d04-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d04-2",
+  "alt": "선태식물의 배우체 우세 · 관다발식물의 포자체 우세",
+  "concept": "d04",
+  "file": "그림/i9-d04-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c9-17",
+  "alt": "그림 9.17 선태식물",
+  "concept": "d05",
+  "file": "그림/c9-17.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d05-1",
+  "alt": "이끼의 배우체와 포자체",
+  "concept": "d05",
+  "file": "그림/i9-d05-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d05-2",
+  "alt": "헛뿌리",
+  "concept": "d05",
+  "file": "그림/i9-d05-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d05-3",
+  "alt": "장정기와 장란기",
+  "concept": "d05",
+  "file": "그림/i9-d05-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d05-4",
+  "alt": "우산이끼",
+  "concept": "d05",
+  "file": "그림/i9-d05-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d05-5",
+  "alt": "뿔이끼",
+  "concept": "d05",
+  "file": "그림/i9-d05-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d05-6",
+  "alt": "황량한 땅의 개척자",
+  "concept": "d05",
+  "file": "그림/i9-d05-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d05-7",
+  "alt": "물이끼 연료",
+  "concept": "d05",
+  "file": "그림/i9-d05-7.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c9-18",
+  "alt": "그림 9.18 고사리",
+  "concept": "d06",
+  "file": "그림/c9-18.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d06-1",
+  "alt": "고사리",
+  "concept": "d06",
+  "file": "그림/i9-d06-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d06-2",
+  "alt": "포자낭군",
+  "concept": "d06",
+  "file": "그림/i9-d06-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d06-3",
+  "alt": "석송",
+  "concept": "d06",
+  "file": "그림/i9-d06-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d06-4",
+  "alt": "솔잎란",
+  "concept": "d06",
+  "file": "그림/i9-d06-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d06-5",
+  "alt": "속새류",
+  "concept": "d06",
+  "file": "그림/i9-d06-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d06-6",
+  "alt": "고생대 후기 석탄기 숲",
+  "concept": "d06",
+  "file": "그림/i9-d06-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d06-7",
+  "alt": "포자체의 독립",
+  "concept": "d06",
+  "file": "그림/i9-d06-7.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c9-19",
+  "alt": "그림 9.19 종자의 일반적인 구조",
+  "concept": "d07",
+  "file": "그림/c9-19.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "g9-08",
+  "alt": "꽃가루받이와 종자 형성 흐름",
+  "concept": "d07",
+  "file": "그림/g9-08.png",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d07-1",
+  "alt": "꽃가루받이",
+  "concept": "d07",
+  "file": "그림/i9-d07-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d07-2",
+  "alt": "꽃가루 안에서 만들어지는 정자",
+  "concept": "d07",
+  "file": "그림/i9-d07-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d07-3",
+  "alt": "밑씨",
+  "concept": "d07",
+  "file": "그림/i9-d07-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d07-4",
+  "alt": "종자의 구조",
+  "concept": "d07",
+  "file": "그림/i9-d07-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d07-5",
+  "alt": "자성 구과 · 웅성 구과",
+  "concept": "d07",
+  "file": "그림/i9-d07-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c9-20",
+  "alt": "그림 9.20 대표적 침엽수인 폰데로사 소나무",
+  "concept": "d08",
+  "file": "그림/c9-20.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d08-1",
+  "alt": "소철류",
+  "concept": "d08",
+  "file": "그림/i9-d08-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d08-2",
+  "alt": "은행나무문",
+  "concept": "d08",
+  "file": "그림/i9-d08-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d08-3",
+  "alt": "마황류",
+  "concept": "d08",
+  "file": "그림/i9-d08-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d08-4",
+  "alt": "소나무",
+  "concept": "d08",
+  "file": "그림/i9-d08-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d08-5",
+  "alt": "가문비나무 · 전나무 · 삼나무",
+  "concept": "d08",
+  "file": "그림/i9-d08-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d08-6",
+  "alt": "바늘 모양 잎 · 비늘 모양 잎",
+  "concept": "d08",
+  "file": "그림/i9-d08-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d08-7",
+  "alt": "침엽수의 경제적 가치",
+  "concept": "d08",
+  "file": "그림/i9-d08-7.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c9-21",
+  "alt": "그림 9.21 외떡잎식물과 진정쌍떡잎식물의 예",
+  "concept": "d09",
+  "file": "그림/c9-21.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d09-1",
+  "alt": "외떡잎식물(밀 · 튤립 · 난초)",
+  "concept": "d09",
+  "file": "그림/i9-d09-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d09-2",
+  "alt": "진정쌍떡잎식물(장미 · 노랑루핀 · 벚나무 · 선인장)",
+  "concept": "d09",
+  "file": "그림/i9-d09-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d09-3",
+  "alt": "외떡잎식물 · 진정쌍떡잎식물의 구조 차이",
+  "concept": "d09",
+  "file": "그림/i9-d09-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d09-4",
+  "alt": "속씨식물의 꽃과 열매",
+  "concept": "d09",
+  "file": "그림/i9-d09-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d09-5",
+  "alt": "Amborella",
+  "concept": "d09",
+  "file": "그림/i9-d09-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d9-angiosperm-double",
+  "alt": "속씨식물의 핵심 적응 4가지",
+  "concept": "d10",
+  "file": "그림/d9-angiosperm-double.png",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d10-1",
+  "alt": "헛물관 · 물관요소",
+  "concept": "d10",
+  "file": "그림/i9-d10-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d10-2",
+  "alt": "중복수정",
+  "concept": "d10",
+  "file": "그림/i9-d10-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d10-3",
+  "alt": "씨방 속 밑씨와 과실",
+  "concept": "d10",
+  "file": "그림/i9-d10-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d10-4",
+  "alt": "열매를 통한 종자 산포",
+  "concept": "d10",
+  "file": "그림/i9-d10-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c9-22",
+  "alt": "그림 9.22 현화식물과 동물 수분매개자의 공진화",
+  "concept": "d11",
+  "file": "그림/c9-22.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d11-1",
+  "alt": "히비스커스와 벌새",
+  "concept": "d11",
+  "file": "그림/i9-d11-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d11-2",
+  "alt": "마리골드의 꿀샘 안내",
+  "concept": "d11",
+  "file": "그림/i9-d11-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d11-3",
+  "alt": "밤에 활동하는 박쥐 · 나방",
+  "concept": "d11",
+  "file": "그림/i9-d11-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-d11-4",
+  "alt": "침엽수의 바람 가루받이와 현화식물의 동물 가루받이",
+  "concept": "d11",
+  "file": "그림/i9-d11-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c9-23",
+  "alt": "그림 9.23 균류의 균사체",
+  "concept": "e01",
+  "file": "그림/c9-23.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i9-e01-1",
+  "alt": "효모",
+  "concept": "e01",
+  "file": "그림/i9-e01-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-e01-2",
+  "alt": "균사체 · 균사",
+  "concept": "e01",
+  "file": "그림/i9-e01-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-e01-3",
+  "alt": "자실체",
+  "concept": "e01",
+  "file": "그림/i9-e01-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-e01-4",
+  "alt": "가근",
+  "concept": "e01",
+  "file": "그림/i9-e01-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-e01-5",
+  "alt": "키틴 세포벽",
+  "concept": "e01",
+  "file": "그림/i9-e01-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d9-fungi-nutrition",
+  "alt": "균류의 세포외 소화·흡수와 영양 방식",
+  "concept": "e02",
+  "file": "그림/d9-fungi-nutrition.png",
+  "kind": "site"
+ },
+ {
+  "key": "i9-e02-1",
+  "alt": "세포외 소화",
+  "concept": "e02",
+  "file": "그림/i9-e02-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-e02-2",
+  "alt": "부생미생물",
+  "concept": "e02",
+  "file": "그림/i9-e02-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-e02-3",
+  "alt": "밀 녹병",
+  "concept": "e02",
+  "file": "그림/i9-e02-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-e02-4",
+  "alt": "네덜란드 느릅나무병",
+  "concept": "e02",
+  "file": "그림/i9-e02-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c9-23",
+  "alt": "그림 9.23 다세포 균류의 자실체와 균사",
+  "concept": "e03",
+  "file": "그림/c9-23.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-e03-1",
+  "alt": "버섯의 포자 방출",
+  "concept": "e03",
+  "file": "그림/i9-e03-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-e03-2",
+  "alt": "곰팡이의 포자 형성 구조",
+  "concept": "e03",
+  "file": "그림/i9-e03-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-e03-3",
+  "alt": "무성생식 · 유성생식",
+  "concept": "e03",
+  "file": "그림/i9-e03-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d9-lichen-mycorrhiza",
+  "alt": "지의류와 균근의 상리공생 비교",
+  "concept": "e04",
+  "file": "그림/d9-lichen-mycorrhiza.png",
+  "kind": "site"
+ },
+ {
+  "key": "i9-e04-1",
+  "alt": "지의류의 단면",
+  "concept": "e04",
+  "file": "그림/i9-e04-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-e04-2",
+  "alt": "바위나 나무줄기에 붙은 지의류",
+  "concept": "e04",
+  "file": "그림/i9-e04-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-e04-3",
+  "alt": "산을 분비해 바위를 흙으로",
+  "concept": "e04",
+  "file": "그림/i9-e04-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-e04-4",
+  "alt": "대기오염 지표",
+  "concept": "e04",
+  "file": "그림/i9-e04-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c9-24",
+  "alt": "그림 9.24 다른 자낭균류 몇 종들",
+  "concept": "e05",
+  "file": "그림/c9-24.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i9-e05-1",
+  "alt": "호상균문",
+  "concept": "e05",
+  "file": "그림/i9-e05-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-e05-2",
+  "alt": "접합균문(접합포자)",
+  "concept": "e05",
+  "file": "그림/i9-e05-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-e05-3",
+  "alt": "주균문(수지상체 균근)",
+  "concept": "e05",
+  "file": "그림/i9-e05-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-e05-4",
+  "alt": "자낭",
+  "concept": "e05",
+  "file": "그림/i9-e05-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-e05-5",
+  "alt": "푸른곰팡이(Penicillium)",
+  "concept": "e05",
+  "file": "그림/i9-e05-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-e05-6",
+  "alt": "칸디다(Candida albicans, 효모)",
+  "concept": "e05",
+  "file": "그림/i9-e05-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-e05-7",
+  "alt": "무좀 · 백선증",
+  "concept": "e05",
+  "file": "그림/i9-e05-7.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-e05-8",
+  "alt": "Aspergillus와 아플라톡신",
+  "concept": "e05",
+  "file": "그림/i9-e05-8.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-e05-9",
+  "alt": "카망베르 · 로크포르 치즈",
+  "concept": "e05",
+  "file": "그림/i9-e05-9.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-e05-10",
+  "alt": "Saccharomyces cerevisiae",
+  "concept": "e05",
+  "file": "그림/i9-e05-10.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c9-25",
+  "alt": "그림 9.25 담자균류 또는 곤봉상균류의 대표 종들",
+  "concept": "e06",
+  "file": "그림/c9-25.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i9-e06-1",
+  "alt": "산호버섯 · 선반 모양 버섯 · 새둥지버섯 · 광대버섯 · 벚꽃버섯",
+  "concept": "e06",
+  "file": "그림/i9-e06-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-e06-2",
+  "alt": "담자기와 담자포자",
+  "concept": "e06",
+  "file": "그림/i9-e06-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-e06-3",
+  "alt": "말뚝버섯",
+  "concept": "e06",
+  "file": "그림/i9-e06-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-e06-4",
+  "alt": "말불버섯",
+  "concept": "e06",
+  "file": "그림/i9-e06-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-e06-5",
+  "alt": "깜부기 · 녹병균",
+  "concept": "e06",
+  "file": "그림/i9-e06-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-e06-6",
+  "alt": "Armillaria ostoyae의 거대한 균사체",
+  "concept": "e06",
+  "file": "그림/i9-e06-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d9-lichen-mycorrhiza",
+  "alt": "균근과 지의류의 물질 교환",
+  "concept": "e07",
+  "file": "그림/d9-lichen-mycorrhiza.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-e07-1",
+  "alt": "균근에서 물질 교환",
+  "concept": "e07",
+  "file": "그림/i9-e07-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c9-27",
+  "alt": "그림 9.27 분자의 염기서열에 기초한 동물의 분자계통",
+  "concept": "f01",
+  "file": "그림/c9-27.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f01-1",
+  "alt": "세포벽이 없는 세포",
+  "concept": "f01",
+  "file": "그림/i9-f01-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f01-2",
+  "alt": "종속영양 섭식",
+  "concept": "f01",
+  "file": "그림/i9-f01-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f01-3",
+  "alt": "유기호흡",
+  "concept": "f01",
+  "file": "그림/i9-f01-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f01-4",
+  "alt": "여분 에너지 저장",
+  "concept": "f01",
+  "file": "그림/i9-f01-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f01-5",
+  "alt": "근육 활동에 의한 운동성",
+  "concept": "f01",
+  "file": "그림/i9-f01-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f01-6",
+  "alt": "감각계 · 신경계",
+  "concept": "f01",
+  "file": "그림/i9-f01-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f01-7",
+  "alt": "유성생식 · 무성생식",
+  "concept": "f01",
+  "file": "그림/i9-f01-7.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f01-8",
+  "alt": "일생의 어느 시기에 이동",
+  "concept": "f01",
+  "file": "그림/i9-f01-8.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d9-germ-layers",
+  "alt": "진정후생동물의 3배엽 구조",
+  "concept": "f02",
+  "file": "그림/d9-germ-layers.png",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f02-1",
+  "alt": "해면동물과 진정후생동물",
+  "concept": "f02",
+  "file": "그림/i9-f02-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f02-2",
+  "alt": "3배엽의 분화",
+  "concept": "f02",
+  "file": "그림/i9-f02-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f02-3",
+  "alt": "2배엽성과 3배엽성",
+  "concept": "f02",
+  "file": "그림/i9-f02-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c9-26",
+  "alt": "그림 9.26 체형의 대칭 양상",
+  "concept": "f03",
+  "file": "그림/c9-26.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f03-1",
+  "alt": "방사대칭 · 좌우대칭",
+  "concept": "f03",
+  "file": "그림/i9-f03-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f03-2",
+  "alt": "두화",
+  "concept": "f03",
+  "file": "그림/i9-f03-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d9-coelom-protostome",
+  "alt": "체강과 선구·후구동물 비교",
+  "concept": "f04",
+  "file": "그림/d9-coelom-protostome.png",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f04-1",
+  "alt": "체강",
+  "concept": "f04",
+  "file": "그림/i9-f04-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f04-2",
+  "alt": "무체강",
+  "concept": "f04",
+  "file": "그림/i9-f04-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f04-3",
+  "alt": "편형동물 플라나리아",
+  "concept": "f04",
+  "file": "그림/i9-f04-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d9-coelom-protostome",
+  "alt": "선구동물과 후구동물의 발생 양식",
+  "concept": "f05",
+  "file": "그림/d9-coelom-protostome.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f05-1",
+  "alt": "선구동물 · 후구동물",
+  "concept": "f05",
+  "file": "그림/i9-f05-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c9-27",
+  "alt": "그림 9.27 분자의 염기서열에 기초한 동물의 분자계통",
+  "concept": "f06",
+  "file": "그림/c9-27.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d9-segmentation",
+  "alt": "체절화의 구조와 이점",
+  "concept": "f06",
+  "file": "그림/d9-segmentation.png",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f06-1",
+  "alt": "체절화",
+  "concept": "f06",
+  "file": "그림/i9-f06-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f06-2",
+  "alt": "척추동물의 체절",
+  "concept": "f06",
+  "file": "그림/i9-f06-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f06-3",
+  "alt": "체절화의 이점",
+  "concept": "f06",
+  "file": "그림/i9-f06-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f06-4",
+  "alt": "동물의 분자계통",
+  "concept": "f06",
+  "file": "그림/i9-f06-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c9-28",
+  "alt": "그림 9.28 해면동물의 체형",
+  "concept": "f07",
+  "file": "그림/c9-28.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "g9-09",
+  "alt": "해면동물의 물 흐름",
+  "concept": "f07",
+  "file": "그림/g9-09.png",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f07-1",
+  "alt": "해면동물의 구조",
+  "concept": "f07",
+  "file": "그림/i9-f07-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f07-2",
+  "alt": "비대칭 고착 해면의 다양한 외형",
+  "concept": "f07",
+  "file": "그림/i9-f07-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d9-cnidaria-ctenophora",
+  "alt": "방사대칭 진정후생동물 비교",
+  "concept": "f08",
+  "file": "그림/d9-cnidaria-ctenophora.png",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f08-1",
+  "alt": "위수강과 촉수",
+  "concept": "f08",
+  "file": "그림/i9-f08-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f08-2",
+  "alt": "자포",
+  "concept": "f08",
+  "file": "그림/i9-f08-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f08-3",
+  "alt": "단순 신경망",
+  "concept": "f08",
+  "file": "그림/i9-f08-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f08-4",
+  "alt": "히드로충 · 해파리",
+  "concept": "f08",
+  "file": "그림/i9-f08-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f08-5",
+  "alt": "입방해파리",
+  "concept": "f08",
+  "file": "그림/i9-f08-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f08-6",
+  "alt": "산호충",
+  "concept": "f08",
+  "file": "그림/i9-f08-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f08-7",
+  "alt": "유즐동물(빗해파리)",
+  "concept": "f08",
+  "file": "그림/i9-f08-7.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c9-29",
+  "alt": "그림 9.29 연체동물 구조(c)와 담륜자 유생(d)",
+  "concept": "f11",
+  "file": "그림/c9-29.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f11-1",
+  "alt": "이매패류의 구조",
+  "concept": "f11",
+  "file": "그림/i9-f11-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f11-2",
+  "alt": "연체동물의 세 부분",
+  "concept": "f11",
+  "file": "그림/i9-f11-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f11-3",
+  "alt": "담륜자 유생",
+  "concept": "f11",
+  "file": "그림/i9-f11-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f11-4",
+  "alt": "치설",
+  "concept": "f11",
+  "file": "그림/i9-f11-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f11-5",
+  "alt": "복족강",
+  "concept": "f11",
+  "file": "그림/i9-f11-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f11-6",
+  "alt": "이매패강",
+  "concept": "f11",
+  "file": "그림/i9-f11-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f11-7",
+  "alt": "두족강",
+  "concept": "f11",
+  "file": "그림/i9-f11-7.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d9-annelida-nematoda",
+  "alt": "환형동물과 선형동물 비교",
+  "concept": "f12",
+  "file": "그림/d9-annelida-nematoda.png",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f12-1",
+  "alt": "담륜자 유생",
+  "concept": "f12",
+  "file": "그림/i9-f12-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f12-2",
+  "alt": "지렁이 · 거머리",
+  "concept": "f12",
+  "file": "그림/i9-f12-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f12-3",
+  "alt": "환형동물의 체벽과 기관계 분할",
+  "concept": "f12",
+  "file": "그림/i9-f12-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f12-4",
+  "alt": "자웅동체의 정자 교환",
+  "concept": "f12",
+  "file": "그림/i9-f12-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d9-annelida-nematoda",
+  "alt": "선형동물과 환형동물 비교",
+  "concept": "f13",
+  "file": "그림/d9-annelida-nematoda.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f13-1",
+  "alt": "선형동물",
+  "concept": "f13",
+  "file": "그림/i9-f13-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f13-2",
+  "alt": "예쁜꼬마선충",
+  "concept": "f13",
+  "file": "그림/i9-f13-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f13-3",
+  "alt": "탈피",
+  "concept": "f13",
+  "file": "그림/i9-f13-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c9-30",
+  "alt": "그림 9.30 곤충의 다양성",
+  "concept": "f14",
+  "file": "그림/c9-30.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f14-1",
+  "alt": "곤충의 다양성",
+  "concept": "f14",
+  "file": "그림/i9-f14-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f14-2",
+  "alt": "거미",
+  "concept": "f14",
+  "file": "그림/i9-f14-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f14-3",
+  "alt": "갑각류(게·새우)",
+  "concept": "f14",
+  "file": "그림/i9-f14-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f14-4",
+  "alt": "노래기 · 지네",
+  "concept": "f14",
+  "file": "그림/i9-f14-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f14-5",
+  "alt": "삼엽충",
+  "concept": "f14",
+  "file": "그림/i9-f14-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f14-6",
+  "alt": "키틴 외골격과 관절화된 부속지",
+  "concept": "f14",
+  "file": "그림/i9-f14-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f14-7",
+  "alt": "탈피",
+  "concept": "f14",
+  "file": "그림/i9-f14-7.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f14-8",
+  "alt": "완전변태",
+  "concept": "f14",
+  "file": "그림/i9-f14-8.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f14-9",
+  "alt": "곤충의 기관계",
+  "concept": "f14",
+  "file": "그림/i9-f14-9.webp",
+  "kind": "site"
+ },
+ {
+  "key": "g9-10",
+  "alt": "극피동물의 2차 방사대칭 변태",
+  "concept": "f15",
+  "file": "그림/g9-10.png",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f15-1",
+  "alt": "극피동물 다섯 모습",
+  "concept": "f15",
+  "file": "그림/i9-f15-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f15-2",
+  "alt": "재생",
+  "concept": "f15",
+  "file": "그림/i9-f15-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f15-3",
+  "alt": "2차 방사대칭",
+  "concept": "f15",
+  "file": "그림/i9-f15-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f15-4",
+  "alt": "골판 내부골격",
+  "concept": "f15",
+  "file": "그림/i9-f15-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f15-5",
+  "alt": "수관계와 관족",
+  "concept": "f15",
+  "file": "그림/i9-f15-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c9-31",
+  "alt": "그림 9.31 척삭동물의 계통",
+  "concept": "f16",
+  "file": "그림/c9-31.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "c9-32",
+  "alt": "그림 9.32 척삭동물의 구조",
+  "concept": "f16",
+  "file": "그림/c9-32.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f16-1",
+  "alt": "척삭동물 4대 특징",
+  "concept": "f16",
+  "file": "그림/i9-f16-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c9-32",
+  "alt": "그림 9.32 무척추 척삭동물의 기본 체형",
+  "concept": "f17",
+  "file": "그림/c9-32.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f17-1",
+  "alt": "미삭동물(바닷물총)",
+  "concept": "f17",
+  "file": "그림/i9-f17-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f17-2",
+  "alt": "미삭동물 유생",
+  "concept": "f17",
+  "file": "그림/i9-f17-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f17-3",
+  "alt": "두삭동물(창고기)",
+  "concept": "f17",
+  "file": "그림/i9-f17-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f17-4",
+  "alt": "무척추 척삭동물의 기본 체형",
+  "concept": "f17",
+  "file": "그림/i9-f17-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c9-31",
+  "alt": "그림 9.31 척추동물의 계통 분기",
+  "concept": "f18",
+  "file": "그림/c9-31.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f18-1",
+  "alt": "척추뼈와 두개골",
+  "concept": "f18",
+  "file": "그림/i9-f18-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f18-2",
+  "alt": "무악류",
+  "concept": "f18",
+  "file": "그림/i9-f18-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f18-3",
+  "alt": "먹장어",
+  "concept": "f18",
+  "file": "그림/i9-f18-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f18-4",
+  "alt": "칠성장어",
+  "concept": "f18",
+  "file": "그림/i9-f18-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f18-5",
+  "alt": "코노돈트",
+  "concept": "f18",
+  "file": "그림/i9-f18-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f18-6",
+  "alt": "척추동물의 계통 분기",
+  "concept": "f18",
+  "file": "그림/i9-f18-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d9-fishes-amphibians",
+  "alt": "유악어류와 양서류의 진화",
+  "concept": "f19",
+  "file": "그림/d9-fishes-amphibians.png",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f19-1",
+  "alt": "경첩식 턱",
+  "concept": "f19",
+  "file": "그림/i9-f19-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f19-2",
+  "alt": "연골어류(상어·가오리·홍어)",
+  "concept": "f19",
+  "file": "그림/i9-f19-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f19-3",
+  "alt": "조기류",
+  "concept": "f19",
+  "file": "그림/i9-f19-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f19-4",
+  "alt": "육기류",
+  "concept": "f19",
+  "file": "그림/i9-f19-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d9-fishes-amphibians",
+  "alt": "유악어류에서 현대 양서류로의 진화",
+  "concept": "f20",
+  "file": "그림/d9-fishes-amphibians.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f20-1",
+  "alt": "초기 사지류",
+  "concept": "f20",
+  "file": "그림/i9-f20-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f20-2",
+  "alt": "개구리와 두꺼비",
+  "concept": "f20",
+  "file": "그림/i9-f20-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f20-3",
+  "alt": "도롱뇽",
+  "concept": "f20",
+  "file": "그림/i9-f20-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f20-4",
+  "alt": "무족영원",
+  "concept": "f20",
+  "file": "그림/i9-f20-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f20-5",
+  "alt": "피부 호흡",
+  "concept": "f20",
+  "file": "그림/i9-f20-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c9-33",
+  "alt": "그림 9.33 양막란",
+  "concept": "f21",
+  "file": "그림/c9-33.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f21-1",
+  "alt": "양막란",
+  "concept": "f21",
+  "file": "그림/i9-f21-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f21-2",
+  "alt": "방수성 건조 피부",
+  "concept": "f21",
+  "file": "그림/i9-f21-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f21-3",
+  "alt": "측두공",
+  "concept": "f21",
+  "file": "그림/i9-f21-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d9-amniote-skulls-birds",
+  "alt": "양막류 측두공 분화와 조류의 비행 적응",
+  "concept": "f22",
+  "file": "그림/d9-amniote-skulls-birds.png",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f22-1",
+  "alt": "투아타라류",
+  "concept": "f22",
+  "file": "그림/i9-f22-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f22-2",
+  "alt": "도마뱀과 뱀의 비늘",
+  "concept": "f22",
+  "file": "그림/i9-f22-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f22-3",
+  "alt": "악어류",
+  "concept": "f22",
+  "file": "그림/i9-f22-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d9-amniote-skulls-birds",
+  "alt": "조류의 비행 적응과 쌍궁류 계통",
+  "concept": "f23",
+  "file": "그림/d9-amniote-skulls-birds.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f23-1",
+  "alt": "쥐라기 두 발 공룡에서 새로",
+  "concept": "f23",
+  "file": "그림/i9-f23-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f23-2",
+  "alt": "속이 빈 가벼운 뼈",
+  "concept": "f23",
+  "file": "그림/i9-f23-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f23-3",
+  "alt": "깃털",
+  "concept": "f23",
+  "file": "그림/i9-f23-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f23-4",
+  "alt": "이빨 대신 부리",
+  "concept": "f23",
+  "file": "그림/i9-f23-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f23-5",
+  "alt": "4방 심장과 효율적 호흡계",
+  "concept": "f23",
+  "file": "그림/i9-f23-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c9-34",
+  "alt": "그림 9.34 단공류 중 오리너구리",
+  "concept": "f24",
+  "file": "그림/c9-34.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "c9-35",
+  "alt": "그림 9.35 정수류(진수류) 중 일부",
+  "concept": "f24",
+  "file": "그림/c9-35.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "d9-mammals-compare",
+  "alt": "포유동물의 세 계통 비교",
+  "concept": "f24",
+  "file": "그림/d9-mammals-compare.png",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f24-1",
+  "alt": "털과 피하지방",
+  "concept": "f24",
+  "file": "그림/i9-f24-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f24-2",
+  "alt": "이빨과 턱의 분화",
+  "concept": "f24",
+  "file": "그림/i9-f24-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f24-3",
+  "alt": "오리너구리",
+  "concept": "f24",
+  "file": "그림/i9-f24-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f24-4",
+  "alt": "바늘두더지(가시개미핥기)",
+  "concept": "f24",
+  "file": "그림/i9-f24-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f24-5",
+  "alt": "일반 개미핥기",
+  "concept": "f24",
+  "file": "그림/i9-f24-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f24-6",
+  "alt": "유대류(캥거루·왈라비)",
+  "concept": "f24",
+  "file": "그림/i9-f24-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f24-7",
+  "alt": "태반류",
+  "concept": "f24",
+  "file": "그림/i9-f24-7.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f24-8",
+  "alt": "카피바라",
+  "concept": "f24",
+  "file": "그림/i9-f24-8.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f24-9",
+  "alt": "박쥐",
+  "concept": "f24",
+  "file": "그림/i9-f24-9.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f24-10",
+  "alt": "바다코끼리",
+  "concept": "f24",
+  "file": "그림/i9-f24-10.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f24-11",
+  "alt": "검은코뿔소",
+  "concept": "f24",
+  "file": "그림/i9-f24-11.webp",
+  "kind": "site"
+ },
+ {
+  "key": "g9-11",
+  "alt": "영장류 안의 진원류와 사람상과, 사람류",
+  "concept": "f25",
+  "file": "그림/g9-11.png",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f25-1",
+  "alt": "마주 보는 엄지",
+  "concept": "f25",
+  "file": "그림/i9-f25-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f25-2",
+  "alt": "유연한 어깨 관절 · 직립 자세",
+  "concept": "f25",
+  "file": "그림/i9-f25-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f25-3",
+  "alt": "원원류",
+  "concept": "f25",
+  "file": "그림/i9-f25-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f25-4",
+  "alt": "진원류 · 사람상과",
+  "concept": "f25",
+  "file": "그림/i9-f25-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c9-36",
+  "alt": "그림 9.36 오스트랄로피테쿠스인",
+  "concept": "f26",
+  "file": "그림/c9-36.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "g9-11",
+  "alt": "영장류와 사람류 계통",
+  "concept": "f26",
+  "file": "그림/g9-11.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f26-1",
+  "alt": "오스트랄로피테쿠스 아파렌시스(루시)",
+  "concept": "f26",
+  "file": "그림/i9-f26-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f26-2",
+  "alt": "화석 발자국",
+  "concept": "f26",
+  "file": "그림/i9-f26-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f26-3",
+  "alt": "직립보행",
+  "concept": "f26",
+  "file": "그림/i9-f26-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f26-4",
+  "alt": "Homo habilis",
+  "concept": "f26",
+  "file": "그림/i9-f26-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f26-5",
+  "alt": "Homo erectus",
+  "concept": "f26",
+  "file": "그림/i9-f26-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f26-6",
+  "alt": "네안데르탈인",
+  "concept": "f26",
+  "file": "그림/i9-f26-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i9-f26-7",
+  "alt": "현대인 기원 가설",
+  "concept": "f26",
+  "file": "그림/i9-f26-7.webp",
+  "kind": "site"
+ },
+ {
+  "key": "tb9-01",
+  "alt": "교재 그림 9.01",
+  "concept": "",
+  "file": "그림/tb9-01.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/9장 그림 9.K/9.01.png"
+ },
+ {
+  "key": "tb9-02",
+  "alt": "교재 그림 9.02",
+  "concept": "",
+  "file": "그림/tb9-02.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/9장 그림 9.K/9.02.png"
+ },
+ {
+  "key": "tb9-03",
+  "alt": "교재 그림 9.03",
+  "concept": "",
+  "file": "그림/tb9-03.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/9장 그림 9.K/9.03.png"
+ },
+ {
+  "key": "tb9-04",
+  "alt": "교재 그림 9.04",
+  "concept": "",
+  "file": "그림/tb9-04.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/9장 그림 9.K/9.04.png"
+ },
+ {
+  "key": "tb9-05",
+  "alt": "교재 그림 9.05",
+  "concept": "",
+  "file": "그림/tb9-05.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/9장 그림 9.K/9.05.png"
+ },
+ {
+  "key": "tb9-06",
+  "alt": "교재 그림 9.06",
+  "concept": "",
+  "file": "그림/tb9-06.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/9장 그림 9.K/9.06.png"
+ },
+ {
+  "key": "tb9-07",
+  "alt": "교재 그림 9.07",
+  "concept": "",
+  "file": "그림/tb9-07.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/9장 그림 9.K/9.07.png"
+ },
+ {
+  "key": "tb9-08",
+  "alt": "교재 그림 9.08",
+  "concept": "",
+  "file": "그림/tb9-08.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/9장 그림 9.K/9.08.png"
+ },
+ {
+  "key": "tb9-09",
+  "alt": "교재 그림 9.09",
+  "concept": "",
+  "file": "그림/tb9-09.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/9장 그림 9.K/9.09.png"
+ },
+ {
+  "key": "tb9-10",
+  "alt": "교재 그림 9.10",
+  "concept": "",
+  "file": "그림/tb9-10.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/9장 그림 9.K/9.10.png"
+ },
+ {
+  "key": "tb9-11",
+  "alt": "교재 그림 9.11",
+  "concept": "",
+  "file": "그림/tb9-11.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/9장 그림 9.K/9.11.png"
+ },
+ {
+  "key": "tb9-12",
+  "alt": "교재 그림 9.12",
+  "concept": "",
+  "file": "그림/tb9-12.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/9장 그림 9.K/9.12.png"
+ },
+ {
+  "key": "tb9-13",
+  "alt": "교재 그림 9.13",
+  "concept": "",
+  "file": "그림/tb9-13.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/9장 그림 9.K/9.13.png"
+ },
+ {
+  "key": "tb9-14",
+  "alt": "교재 그림 9.14",
+  "concept": "",
+  "file": "그림/tb9-14.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/9장 그림 9.K/9.14.png"
+ },
+ {
+  "key": "tb9-15",
+  "alt": "교재 그림 9.15",
+  "concept": "",
+  "file": "그림/tb9-15.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/9장 그림 9.K/9.15.png"
+ },
+ {
+  "key": "tb9-16",
+  "alt": "교재 그림 9.16",
+  "concept": "",
+  "file": "그림/tb9-16.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/9장 그림 9.K/9.16.png"
+ },
+ {
+  "key": "tb9-17",
+  "alt": "교재 그림 9.17",
+  "concept": "",
+  "file": "그림/tb9-17.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/9장 그림 9.K/9.17.png"
+ },
+ {
+  "key": "tb9-18",
+  "alt": "교재 그림 9.18",
+  "concept": "",
+  "file": "그림/tb9-18.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/9장 그림 9.K/9.18.png"
+ },
+ {
+  "key": "tb9-19",
+  "alt": "교재 그림 9.19",
+  "concept": "",
+  "file": "그림/tb9-19.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/9장 그림 9.K/9.19.png"
+ },
+ {
+  "key": "tb9-20",
+  "alt": "교재 그림 9.20",
+  "concept": "",
+  "file": "그림/tb9-20.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/9장 그림 9.K/9.20.png"
+ },
+ {
+  "key": "tb9-21",
+  "alt": "교재 그림 9.21",
+  "concept": "",
+  "file": "그림/tb9-21.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/9장 그림 9.K/9.21.png"
+ },
+ {
+  "key": "tb9-22",
+  "alt": "교재 그림 9.22",
+  "concept": "",
+  "file": "그림/tb9-22.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/9장 그림 9.K/9.22.png"
+ },
+ {
+  "key": "tb9-23",
+  "alt": "교재 그림 9.23",
+  "concept": "",
+  "file": "그림/tb9-23.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/9장 그림 9.K/9.23.png"
+ },
+ {
+  "key": "tb9-24",
+  "alt": "교재 그림 9.24",
+  "concept": "",
+  "file": "그림/tb9-24.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/9장 그림 9.K/9.24.png"
+ },
+ {
+  "key": "tb9-25",
+  "alt": "교재 그림 9.25",
+  "concept": "",
+  "file": "그림/tb9-25.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/9장 그림 9.K/9.25.png"
+ },
+ {
+  "key": "tb9-26",
+  "alt": "교재 그림 9.26",
+  "concept": "",
+  "file": "그림/tb9-26.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/9장 그림 9.K/9.26.png"
+ },
+ {
+  "key": "tb9-27",
+  "alt": "교재 그림 9.27",
+  "concept": "",
+  "file": "그림/tb9-27.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/9장 그림 9.K/9.27.png"
+ },
+ {
+  "key": "tb9-28",
+  "alt": "교재 그림 9.28",
+  "concept": "",
+  "file": "그림/tb9-28.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/9장 그림 9.K/9.28.png"
+ },
+ {
+  "key": "tb9-29",
+  "alt": "교재 그림 9.29",
+  "concept": "",
+  "file": "그림/tb9-29.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/9장 그림 9.K/9.29.png"
+ },
+ {
+  "key": "tb9-30",
+  "alt": "교재 그림 9.30",
+  "concept": "",
+  "file": "그림/tb9-30.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/9장 그림 9.K/9.30.png"
+ },
+ {
+  "key": "tb9-31",
+  "alt": "교재 그림 9.31",
+  "concept": "",
+  "file": "그림/tb9-31.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/9장 그림 9.K/9.31.png"
+ },
+ {
+  "key": "tb9-32",
+  "alt": "교재 그림 9.32",
+  "concept": "",
+  "file": "그림/tb9-32.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/9장 그림 9.K/9.32.png"
+ },
+ {
+  "key": "tb9-33",
+  "alt": "교재 그림 9.33",
+  "concept": "",
+  "file": "그림/tb9-33.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/9장 그림 9.K/9.33.png"
+ },
+ {
+  "key": "tb9-34",
+  "alt": "교재 그림 9.34",
+  "concept": "",
+  "file": "그림/tb9-34.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/9장 그림 9.K/9.34.png"
+ },
+ {
+  "key": "tb9-35",
+  "alt": "교재 그림 9.35",
+  "concept": "",
+  "file": "그림/tb9-35.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/9장 그림 9.K/9.35.png"
+ },
+ {
+  "key": "tb9-36",
+  "alt": "교재 그림 9.36",
+  "concept": "",
+  "file": "그림/tb9-36.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/9장 그림 9.K/9.36.png"
+ }
+]
