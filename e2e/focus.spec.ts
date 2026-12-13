@@ -343,8 +343,8 @@ test('복습 창: 오답 노트 문제를 다시 맞히면 노트에서 떼고, 
       [second]: { ...base, box: 4, dueAt: now + 3 * DAY, lastAt: now - DAY },
     }));
     const answers = Object.fromEntries([...questions[0], ...questions[2]].map((q) => [q.prompt, q.answer]));
-    return { first, third, notedPrompt: noted.prompt, answers };
-  }) as { first: string; third: string; notedPrompt: string; answers: Record<string, boolean> };
+    return { first, thirdTitle: concepts[2].node.title, notedPrompt: noted.prompt, answers };
+  }) as { first: string; thirdTitle: string; notedPrompt: string; answers: Record<string, boolean> };
 
   await openMap(page);
   await map(page).getByRole('button', { name: '탐험 시작' }).click();
@@ -365,8 +365,10 @@ test('복습 창: 오답 노트 문제를 다시 맞히면 노트에서 떼고, 
   const noteFeedback = noteBattle.getByRole('region', { name: '문제 해설' });
   await expect(noteFeedback.getByLabel(/정답 [OX].*맞힘/)).toBeVisible();
   await expect(noteFeedback.locator('.fb-explain-memory')).toHaveText('오답 노트에 있던 문제를 맞혔어요. 노트에서 뗄게요.');
+  await expect(noteFeedback.locator('.fb-explain-memory')).toBeInViewport();
   await noteFeedback.getByRole('button', { name: /결과 보기/ }).click();
-  await expect(noteBattle.getByRole('region', { name: '기억 단계' })).toBeVisible();
+  await expect(noteBattle.getByRole('region', { name: '기억 단계' })).toBeInViewport();
+  await expect(noteBattle.getByRole('button', { name: /완료 · 맵으로/ })).toBeInViewport();
   await noteBattle.getByRole('button', { name: /완료 · 맵으로/ }).click();
   await expect(noteBattle).toHaveCount(0);
   expect(await page.evaluate((id) => {
@@ -382,7 +384,8 @@ test('복습 창: 오답 노트 문제를 다시 맞히면 노트에서 떼고, 
   const dueBattle = page.getByRole('dialog', { name: '7장 복습 OX 대결', exact: true });
   const question = dueBattle.locator('.fb-boss-bubble .fb-bubble-text');
   await expect(question).toBeVisible();
-  const answer = seed.answers[(await question.innerText()).trim()];
+  const wrongPrompt = (await question.innerText()).trim();
+  const answer = seed.answers[wrongPrompt];
   expect(typeof answer).toBe('boolean');
   await answerSure(dueBattle, !answer);
   const dueFeedback = dueBattle.getByRole('region', { name: '문제 해설' });
@@ -399,6 +402,15 @@ test('복습 창: 오답 노트 문제를 다시 맞히면 노트에서 떼고, 
   await expect(hub.getByText('방금 본 1문제는 본 지 10분이 지나야 떼어져요')).toBeVisible();
   await expect(hub.locator('.mm-review-tag.is-slip')).toHaveCount(1);
   await expectHubFits(page, hub);
-  await hub.getByRole('button', { name: '복습 닫기' }).click();
+
+  // 그 개념의 게시판에도 틀린 문제가 붙는다: 답은 접혀 있고, 펼치면 정답이 보인다
+  await hub.getByRole('button', { name: `${seed.thirdTitle} 게시판 열기` }).click();
   await expect(hub).toBeHidden();
+  const boardNote = reading(page).getByRole('region', { name: '전에 틀린 문제' });
+  await expect(boardNote.locator('.board-missed-prompt')).toHaveText(wrongPrompt);
+  const fold = boardNote.locator('details');
+  await expect(fold).toHaveJSProperty('open', false);
+  await fold.locator('summary').click();
+  await expect(fold).toHaveJSProperty('open', true);
+  await expect(fold.locator('strong').first()).toHaveText(answer ? 'O' : 'X');
 });
