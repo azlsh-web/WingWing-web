@@ -24,6 +24,7 @@ import { HomeToday } from './HomeToday';
 import { saveLastSubject } from './today';
 import { useHomeNumbers } from './useHomeNumbers';
 import { SubjectManage } from './SubjectManage';
+import { SubjectArt } from './SubjectArt';
 import { Groups } from './Groups';
 import { FEATURES } from '../../app/features';
 import { AddSubject } from './AddSubject';
@@ -92,6 +93,13 @@ function ProgressBar({ tally }: { tally: QuizTally | undefined }) {
       <i className="x" style={{ width: `${(wrong / total) * 100}%` }} />
     </span>
   );
+}
+
+/** 카드 위 띠 바탕: 과목마다 네 가지 중 하나 — 카드끼리 구별되게 (2026-12-13, 그림은 SubjectArt) */
+function toneOf(id: string): number {
+  let h = 0;
+  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return h % 4;
 }
 
 export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, onAskLogin, notice, tourAgain = 0 }: HomeScreenProps) {
@@ -200,7 +208,7 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, onAskLogin
                     <button className="hs-open" onClick={() => open({ subjectId: id })} title={owner}
                       onPointerEnter={(e) => { if (e.pointerType === 'mouse') prefetch.warm(id); }} onPointerLeave={prefetch.cancel} onFocus={() => prefetch.warm(id)} onBlur={prefetch.cancel}
                       aria-label={`${name} 학습 시작${live ? ', 지금 수업 중' : ''}${when ? ` (${when})` : ''}${exam && dd !== null ? `, ${exam.name} 시험 ${dd === 0 ? '오늘' : `${dd}일 전`}` : ''}`}>
-                      <span className="hs-band" aria-hidden />
+                      <span className="hs-band" data-tone={toneOf(id)} aria-hidden><SubjectArt id={id} name={x.subject.name} /></span>
                       <span className="hs-body">
                         <span className="hs-name">{live && <i className="hs-live" aria-hidden />}<span>{name}</span></span>
                         {when && <small className="hs-sched">{when}</small>}
