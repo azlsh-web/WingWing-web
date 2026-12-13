@@ -27,6 +27,10 @@
   .toc-cover { padding: var(--space-3) var(--space-1) var(--space-4); border-top: 1px solid var(--color-border); }
   .toc-backdrop { position: static; background: none; cursor: pointer; }
 
+  /* 오른쪽 아래 떠 있는 도구(포스트잇 · 셀로판지 · 🎧 · 필터)가 본문 글을 가리지 않게, 도구 높이만큼 본문 칸 아래를 비워 둔다 (2026-12-13).
+     --corner-h는 index.tsx가 도구 칸 높이를 재서 단다(듣는 동안 막대가 두 줄이 되면 늘어난다) */
+  .subject[data-corner] .subject-grid > :is(.col-2, .cello) { margin-bottom: calc(var(--corner-h, 48px) + 2 * var(--space-3)); }
+
   /* 본문: 화면 폭을 다 쓴다 */
   .col-2 { padding: var(--space-3) var(--space-3) var(--space-6); }
   .read { max-width: 100%; }

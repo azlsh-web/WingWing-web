@@ -25,14 +25,22 @@ export function panelHeight(paneHeight: number, phone: boolean): number {
   return Math.max(0, Math.min(paneHeight, Math.max(PANEL_MIN, h)));
 }
 
-/** 판 위쪽 자리를 칸 안으로 (판이 칸 밖으로 나가지 않게) */
-export function clampTop(top: number, height: number, paneHeight: number): number {
-  return Math.min(Math.max(0, paneHeight - height), Math.max(0, top));
+/**
+ * 판 위쪽 자리를 칸 안으로 (판이 칸 밖으로 나가지 않게).
+ * reserve = 판 위에 붙은 도구줄 높이 — 도구줄까지 칸 안에 들게 판은 그만큼 아래에서부터 놓인다
+ */
+export function clampTop(top: number, height: number, paneHeight: number, reserve = 0): number {
+  return Math.min(Math.max(reserve, paneHeight - height), Math.max(reserve, top));
+}
+
+/** 판 높이 — 도구줄 자리를 뺀 칸 안에 들게 */
+export function fitHeight(height: number, paneHeight: number, reserve = 0): number {
+  return Math.max(0, Math.min(height, paneHeight - reserve));
 }
 
 /** 기억한 자리(칸 높이 비율) → px. 없으면 처음 자리 */
-export function topFromSpot(spot: number | null, height: number, paneHeight: number): number {
-  return clampTop(Math.round((spot ?? DEFAULT_SPOT) * paneHeight), height, paneHeight);
+export function topFromSpot(spot: number | null, height: number, paneHeight: number, reserve = 0): number {
+  return clampTop(Math.round((spot ?? DEFAULT_SPOT) * paneHeight), height, paneHeight, reserve);
 }
 export const spotFromTop = (top: number, paneHeight: number) => (paneHeight > 0 ? top / paneHeight : DEFAULT_SPOT);
 
@@ -53,6 +61,13 @@ export function lineUnder(line: Box, panel: Box, scrollTop: number): boolean {
 /** 핵심어마다(줄 여러 개일 수 있다) 숨길지. 한 줄이라도 판 아래면 그 핵심어 전체를 숨긴다 */
 export function underPanel(words: Box[][], panel: Box, scrollTop: number): boolean[] {
   return words.map((lines) => lines.some((l) => lineUnder(l, panel, scrollTop)));
+}
+
+/** 판 위 짧은 누르기(탭)인가 — 이만큼(px) 안에서 떨리고, 이만큼(ms) 안에 뗐으면 탭. 판 끌기 · 스크롤과 나눈다 */
+export const TAP_SLOP = 6;
+export const TAP_MS = 500;
+export function isTap(movedPx: number, elapsedMs: number): boolean {
+  return movedPx <= TAP_SLOP && elapsedMs <= TAP_MS;
 }
 
 // ── 이 기기에 기억: 색(과목마다), 판 자리(기기 하나)

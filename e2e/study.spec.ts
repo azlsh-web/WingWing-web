@@ -68,7 +68,7 @@ async function openSubject(page: Page) {
 const rail = (page: Page) => page.getByRole('navigation', { name: '학습 도구' });
 /** 과목 밖 화면(홈 · 🪄 · 요금제 · 관리자)의 왼쪽 줄 · 폰 아래 막대 */
 const shellRail = (page: Page) => page.getByRole('navigation', { name: '화면 이동' });
-/** 문제집 켜고 끄는 단추 (2026-12-02부터 개념 · 문제집 따로 — 문제집을 켜면 개념과 양옆, 폰은 위아래) */
+/** 문제집 켜고 끄는 단추 (2026-12-02부터 개념 · 문제집 따로 — 문제집을 켜면 개념과 양옆, 폰은 하나씩 2026-12-13) */
 const viewToggle = (page: Page) => page.locator('button[data-tour="notes"]');
 /** 개념 켜고 끄는 단추 — 문제집이 켜져 있을 때만 끌 수 있다 */
 const conceptToggle = (page: Page) => rail(page).getByRole('button', { name: '개념', exact: true });
@@ -353,14 +353,11 @@ test.describe('🎧 듣기', () => {
     });
   });
 
-  // 쌤 목소리 모델을 받아 두지 않았으면 첫 🎧는 ⚙️를 열어 받기로 안내하고, ⚙️를 닫고 다시 누르면 기기 목소리로 읽는다
+  // 쌤 목소리 모델을 받아 두지 않았어도 첫 🎧부터 기기 목소리로 바로 읽고, ⚙️에서 받을 수 있다고 한 줄로 알린다 (2026-12-13: 예전엔 첫 🎧가 ⚙️만 열었다)
   async function listen(page: Page) {
     await page.getByRole('button', { name: '듣기', exact: true }).click();
-    await expect(page.getByRole('button', { name: '받기' })).toBeFocused();
-    await expect(page.getByRole('button', { name: '듣기 중지' })).toHaveCount(0);
-    await page.keyboard.press('Escape');
+    await expect(page.getByRole('button', { name: '듣기 중지' })).toBeVisible();
     await expect(page.getByRole('button', { name: '받기' })).toHaveCount(0);
-    await page.getByRole('button', { name: '듣기', exact: true }).click();
   }
 
   test('개념 오른쪽 아래 🎧를 누르면 보던 단원부터 읽고(읽는 줄 칠함), ⏹면 다시 🎧', async ({ page, isMobile }) => {
@@ -375,13 +372,15 @@ test.describe('🎧 듣기', () => {
     await expect(rail(page).getByRole('button', { name: '목차' })).toBeVisible();
   });
 
-  test('듣는 중에 문제집을 함께 켜도 이어 읽고, 개념을 끄면 멈춘다', async ({ page }) => {
+  test('듣는 중에 문제집을 함께 켜도 이어 읽고, 개념을 끄면 멈춘다 (폰은 하나씩이라 문제집을 켜면 멈춘다)', async ({ page, isMobile }) => {
     await openSubject(page);
     await listen(page);
     await expect(page.getByRole('button', { name: '듣기 중지' })).toBeVisible();
     await openWorkbook(page);
-    await expect(page.getByRole('button', { name: '듣기 중지' })).toBeVisible();
-    await conceptToggle(page).click();
+    if (!isMobile) {
+      await expect(page.getByRole('button', { name: '듣기 중지' })).toBeVisible();
+      await conceptToggle(page).click();
+    }
     await expect(page.getByRole('button', { name: '듣기 중지' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: '듣기', exact: true })).toBeHidden();
   });
@@ -465,7 +464,7 @@ test('신고 내용 입력칸에서 Ctrl+Enter로 신고를 보낼 수 있다', 
   await expect(report).toHaveCount(0);
 });
 
-test('빈칸 = 셀로판지 판: 판 아래 핵심어만 안 보이고, 스크롤은 개념만 · 꾹 끌면 판만, 판 밖 펜툴은 그대로, ×로 나간다', async ({ page, isMobile }) => {
+test('빈칸 = 셀로판지 판: 판 아래 핵심어만 안 보이고(누르면 그 낱말만 보임), 스크롤은 개념만 · 꾹 끌면 판만, 판 밖 펜툴은 그대로, ×로 끈다', async ({ page, isMobile }) => {
   await openSubject(page);
   // 새 기능 소식 안내는 들어오고 2초쯤 뒤에 뜬다 — 판을 끌고 스크롤 자리를 재는 도중에 뜨면 화면을 가리고 제 대상으로 스크롤을 옮기니, 먼저 떠서 닫히게 둔다
   await expect.poll(() => page.getByRole('dialog', { name: '사용법 안내' }).count(), { timeout: 5000 }).toBeGreaterThan(0).catch(() => {});
@@ -484,6 +483,19 @@ test('빈칸 = 셀로판지 판: 판 아래 핵심어만 안 보이고, 스크�
   expect(await concept.locator('.ui-blank[data-under]').first().evaluate((el) => getComputedStyle(el).color)).toBe('rgba(0, 0, 0, 0)');
   const shown = concept.locator('.ui-blank:not([data-under])').first();
   if (await shown.count()) expect(await shown.evaluate((el) => getComputedStyle(el).color)).not.toBe('rgba(0, 0, 0, 0)');
+  // 판 아래 숨은 핵심어를 짧게 누르면 그 낱말만 보이고, 다시 누르면 숨는다 (자리 · 크기는 그대로, 색만)
+  const hidden = concept.locator('.ui-blank[data-under]').first();
+  const wordBox = await hidden.boundingBox();
+  await hidden.click();
+  await expect(hidden).toHaveAttribute('data-peek', '');
+  expect(await hidden.evaluate((el) => getComputedStyle(el).color)).not.toBe('rgba(0, 0, 0, 0)');
+  expect(await hidden.boundingBox()).toEqual(wordBox);
+  await hidden.click();
+  await expect(hidden).not.toHaveAttribute('data-peek');
+  expect(await hidden.evaluate((el) => getComputedStyle(el).color)).toBe('rgba(0, 0, 0, 0)');
+  // 도구줄은 판 위쪽 바깥 — 판 안 첫 줄을 가리지 않는다
+  const tab = (await panel.locator('.cello-tab').boundingBox())!;
+  expect(tab.y + tab.height).toBeLessThanOrEqual((await panel.boundingBox())!.y + 1);
 
   const scrollTop = () => concept.evaluate((el) => el.scrollTop);
   const box = (await panel.boundingBox())!;
@@ -546,9 +558,9 @@ test('빈칸 = 셀로판지 판: 판 아래 핵심어만 안 보이고, 스크�
     await expect(page.getByRole('toolbar', { name: '펜툴' })).toBeVisible();
   }
 
-  // × = 나가기: 판 · 판 색 글자가 사라지고 보던 개념 자리 그대로
+  // × = 셀로판지 끄기: 판 · 판 색 글자가 사라지고 보던 개념 자리 그대로
   const before = await scrollTop();
-  await page.getByRole('button', { name: '빈칸 나가기' }).click();
+  await page.getByRole('button', { name: '셀로판지 끄기' }).click();
   await expect(panel).toHaveCount(0);
   await expect(concept.locator('.ui-blank')).toHaveCount(0);
   expect(Math.abs((await scrollTop()) - before)).toBeLessThan(3);
@@ -772,17 +784,25 @@ test.describe('개념 펜툴', () => {
     await expect(postit(page)).toHaveAttribute('aria-pressed', 'true');
     await expect(reading).toHaveAttribute('data-pen-mode', 'note');
 
-    // 양옆이면 개념이 보이니 그대로 쓴다
+    // 양옆이면 개념이 보이니 그대로 쓴다. 폰은 하나씩이라 문제집을 켜면 개념 칸이 감춰져 붙이기도 꺼진다 (2026-12-13)
     await openWorkbook(page);
+    if (isMobile) {
+      await expect(page.locator('.subject-grid.dual')).toHaveCount(0);
+      await expect(postit(page)).toHaveCount(0);
+      await expect(reading).not.toHaveAttribute('data-pen-mode');
+      // 개념을 누르면 문제집을 닫고 개념만 — 붙이기는 꺼진 채
+      await conceptToggle(page).click();
+      await expect(workbook(page)).toHaveCount(0);
+      await expect(postit(page)).toHaveAttribute('aria-pressed', 'false');
+      return;
+    }
     await expect(postit(page)).toHaveAttribute('aria-pressed', 'true');
     await expect(reading).toHaveAttribute('data-pen-mode', 'note');
-    if (!isMobile) {
-      // PC 반반: 개념 도구가 세로로 쌓인다 — 위부터 포스트잇 · 셀로판지 · 듣기
-      const ys = await Promise.all(['포스트잇', '셀로판지', '듣기'].map(async (name) =>
-        (await page.getByRole('group', { name: '개념 도구' }).getByRole('button', { name, exact: true }).boundingBox())!.y));
-      expect(ys[0]).toBeLessThan(ys[1]!);
-      expect(ys[1]).toBeLessThan(ys[2]!);
-    }
+    // PC 반반: 개념 도구가 세로로 쌓인다 — 위부터 포스트잇 · 셀로판지 · 듣기
+    const ys = await Promise.all(['포스트잇', '셀로판지', '듣기'].map(async (name) =>
+      (await page.getByRole('group', { name: '개념 도구' }).getByRole('button', { name, exact: true }).boundingBox())!.y));
+    expect(ys[0]).toBeLessThan(ys[1]!);
+    expect(ys[1]).toBeLessThan(ys[2]!);
     // 개념을 끄면(문제집만) 버튼이 없고 붙이기도 꺼진다
     await conceptToggle(page).click();
     await expect(postit(page)).toHaveCount(0);

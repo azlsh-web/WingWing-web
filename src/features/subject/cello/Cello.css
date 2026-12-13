@@ -1,20 +1,27 @@
 /* 셀로판지 판 (Cello.tsx, 설계 지도 F8): 개념 칸과 같은 칸(grid)에 겹친 층. 누르기 · 휠은 지나가 개념 칸이 받는다(판 자리 누르기만 Cello가 가로챈다).
- * 포스트잇 층(30) 위, 🎧 모서리(35) · 덮개(40) · 떠 있는 판(41) 밑. 색은 index.tsx가 .subject에 둔 --cello-ink · --cello-film · --cello-edge (tokens.css) */
+ * 포스트잇 층(30) 위, 🎧 모서리(35) · 덮개(40) · 떠 있는 판 · 서랍(41) 밑. 색은 index.tsx가 .subject에 둔 --cello-ink · --cello-film · --cello-edge (tokens.css) */
 .subject-grid > .cello { grid-area: 1 / 1; position: relative; z-index: 33; min-width: 0; min-height: 0; overflow: hidden; pointer-events: none; }
 .cello-panel { position: absolute; top: 0; left: 0; border-radius: var(--radius-lg); background: var(--cello-film); box-shadow: inset 0 0 0 1px var(--cello-edge); }
-.cello-colors { position: absolute; top: var(--space-1); left: var(--space-1); display: flex; }
-.cello-color { display: grid; place-items: center; width: var(--space-6); height: 28px; padding: 0; border: 0; border-radius: var(--radius); background: none; cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
+/* 도구줄: 판 위쪽 바깥 오른쪽에 붙은 작은 탭 — 판 안 글자를 가리지 않는다. 탭의 빈 자리 · 손잡이는 끌면 판이 옮겨진다(손가락도 바로) */
+.cello-tab { position: absolute; right: 0; bottom: 100%; display: flex; align-items: center; gap: var(--space-half); padding: var(--space-half) var(--space-1); border-radius: var(--radius) var(--radius) 0 0; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--cello-edge); pointer-events: auto; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.cello-colors { display: flex; }
+.cello-color { display: grid; place-items: center; width: var(--space-6); height: 28px; padding: 0; border: 0; border-radius: var(--radius); background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .cello-color::before { content: ''; width: var(--space-3); height: var(--space-3); border-radius: 50%; background: var(--cello-swatch); }
 .cello-color[aria-pressed='true']::before { outline: 1px solid var(--color-text); outline-offset: var(--space-half); }
 .cello-color:focus-visible { outline: 2px solid var(--color-text); outline-offset: calc(-1 * var(--space-half)); }
 @media (hover: hover) { .cello-color:hover::before { transform: scale(1.15); } }
-@media (pointer: coarse) { .cello-color { width: var(--space-8); height: var(--space-8); } }
-/* 위 가운데 손잡이 줄 — 키보드로는 여기서 ↑↓ (마우스 · 손가락은 판 어디든 꾹) */
-.cello-grip { position: absolute; left: 50%; top: var(--space-2); width: 40px; height: var(--space-1); transform: translateX(-50%); padding: 0; border: 0; border-radius: var(--space-1); background: var(--cello-grip); pointer-events: none; }
-.cello-grip:focus-visible { outline: 2px solid var(--cello-ink); outline-offset: var(--space-1); }
-/* 나가기 — 판 오른쪽 위 */
-.cello-close { position: absolute; top: var(--space-1); right: var(--space-1); display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--radius); background: none; color: var(--cello-ink); cursor: pointer; pointer-events: auto; }
+@media (pointer: coarse) { .cello-color, .cello-grip, .cello-close { width: var(--space-8); height: var(--space-8); } }
+/* 손잡이 — 키보드로는 여기서 ↑↓ (마우스 · 손가락은 탭 어디든, 판 위는 꾹) */
+.cello-grip { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--radius); background: none; color: var(--color-text-muted); cursor: grab; }
+.cello-grip:focus-visible { outline: 2px solid var(--cello-ink); outline-offset: calc(-1 * var(--space-half)); }
+/* 끄기 — 탭 맨 오른쪽 */
+.cello-close { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--radius); background: none; color: var(--color-text); cursor: pointer; }
 .cello-close:hover { background: var(--cello-film); }
+.cello-close:focus-visible { outline: 2px solid var(--cello-ink); outline-offset: calc(-1 * var(--space-half)); }
+/* 폰: ☰ 목차 · ⚙ 설정 · 판(서랍)이 내용 칸을 덮는 동안은 판도 감춘다 — 서랍 바탕이 비쳐 판이 서랍 위에 그려진 것처럼 보였다 */
+@media (max-width: 760px) {
+  .subject:is([data-toc], [data-sheet]) .subject-grid > .cello { visibility: hidden; }
+}
 /* 판 위에 마우스 = 잡는 손, 끄는 동안 = 쥔 손 · 글자 고르기 없음 */
 .cello-over, .cello-over * { cursor: grab !important; }
 body.cello-dragging, body.cello-dragging * { cursor: grabbing !important; user-select: none !important; -webkit-user-select: none !important; }

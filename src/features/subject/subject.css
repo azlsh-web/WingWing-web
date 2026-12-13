@@ -35,7 +35,7 @@
 .toc-all.on { background: var(--color-select-soft); color: var(--color-select); }
 .toc-top { display: flex; flex: none; align-items: center; gap: var(--space-1); }
 .toc-body { display: flex; flex: 1; flex-direction: column; gap: var(--space-1); min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
-/* 범위 수정 버튼은 글자만큼만, 남는 오른쪽에 모두 선택 · 모두 해제 (사용자 2026-12-13) — 목차 스크롤 밖이라 늘 보인다 */
+/* 공부 범위 버튼은 글자만큼만, 남는 오른쪽에 모두 선택 · 모두 해제 (사용자 2026-12-13) — 목차 스크롤 밖이라 늘 보인다 */
 .toc-range { display: flex; flex: none; align-items: center; gap: var(--space-3); margin-block: var(--space-1); padding-inline: var(--space-1); }
 .toc .toc-range-toggle { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: var(--space-2); }
 .toc-range .tc-bulk { font-size: var(--text-sm); }
@@ -394,9 +394,10 @@
 ::highlight(tts-now) { background-color: var(--color-accent-soft); text-decoration: underline 2px var(--color-accent); }
 .tts-li { background: var(--color-accent-soft); box-shadow: -8px 0 0 var(--color-accent-soft), 8px 0 0 var(--color-accent-soft); border-radius: 4px; transition: background 0.2s; }
 
-/* 수정 버튼은 마우스를 올릴 때만 (키보드로 가면 보인다) */
+/* 수정 버튼은 마우스를 올릴 때만 (키보드로 가면 보인다). 마우스가 없는 폰 · 태블릿은 늘 보인다 — 올릴 수가 없어 찾지 못했다 (2026-12-13) */
 .toc-edit-btn { opacity: 0; transition: opacity 0.12s; }
 .col-1:hover .toc-edit-btn, .toc-edit-btn:focus-visible { opacity: 1; }
+@media (hover: none) { .toc-edit-btn { opacity: 1; } }
 
 
 /* 📒 오답노트 목록: 개념 칸 자리에 겹쳐 둔다. 보는 동안 개념은 밑에 감추고(스크롤 자리 그대로), 풀이를 열면 목록을 감춘다 */
@@ -434,6 +435,9 @@
 .read-src button { font: inherit; font-size: var(--text-xs); color: var(--color-accent); background: var(--color-accent-soft); border: 0; border-radius: var(--radius-pill); padding: 1px var(--space-2); cursor: pointer; }
 .read-src button:disabled { color: var(--color-text-muted); background: var(--color-surface-2); cursor: default; }
 .read-src button:not(:disabled):hover { text-decoration: underline; }
+/* 원본 파일이 없는 출처: 흐리게, 누르면 왜 못 여는지 한 줄 (2026-12-13) */
+.read-src button.no-file { color: var(--color-text-muted); background: var(--color-surface-2); cursor: help; }
+.read-src button.no-file:hover { text-decoration: none; }
 .blk-supplement { margin: var(--space-2) 0 var(--space-1) var(--space-3); }
 .read-supp { border-left: 3px solid var(--color-ok); background: var(--color-ok-soft); border-radius: 0 var(--radius) var(--radius) 0; padding: var(--space-2) var(--space-3); line-height: 1.75; }
 .read-supp.emph { border-left-color: var(--color-warn); background: var(--color-warn-soft); }
@@ -497,6 +501,8 @@
 .read-bridge > :not(.pet-face), .read-supp > :not(.pet-face) { grid-column: 2; }
 .pet-pop .pet-pick { grid-template-columns: 40px minmax(0, 1fr); align-items: center; column-gap: var(--space-2); }
 .pet-pop .pet-pick > span { display: grid; gap: 1px; }
+/* 설정 판의 설명 줄: 낱말 중간에서 끊지 않는다 — '요' 한 글자만 다음 줄로 넘어가던 것 (2026-12-13) */
+.pet-pop small { word-break: keep-all; overflow-wrap: anywhere; text-wrap: pretty; }
 @keyframes pet-bob { 50% { transform: translateY(-3px); } }
 
 /* ⚙️ 설정 (펫쌤 고르기 · 출처 쪽 보이기) — 펫쌤 버튼은 켜고 끄기만 */
@@ -521,6 +527,9 @@
 .pv-page canvas { max-width: 100%; background: var(--color-paper); box-shadow: var(--shadow-card); }
 .pv-page.loading canvas, .pv-page.error canvas { width: 100%; max-width: 640px; aspect-ratio: 1 / 1.414; }
 .pv-note { position: absolute; top: 40%; margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--color-surface); font-size: var(--text-sm); }
+/* 못 불러온 쪽: 한 줄 + 다시 시도 (2026-12-13) */
+div.pv-note { display: grid; justify-items: center; gap: var(--space-2); max-width: calc(100% - 2 * var(--space-3)); text-align: center; word-break: keep-all; }
+div.pv-note p { margin: 0; }
 .pv-page figcaption { font-size: var(--text-xs); }
 /* 풀이 중 개념은 가리고, 펫쌤을 누른 동안 해당 항목을 비춘다. */
 .col-3.solve-full { overflow: hidden; padding: var(--space-3); }

@@ -15,8 +15,11 @@ async function openSubject(page: Page) {
 
 const workbook = (page: Page) => page.getByRole('region', { name: '문제집', exact: true });
 
-/** 문제집을 켜면 개념과 양옆으로 열린다(2026-12-02) — 개념을 꺼 문제집만 본다 */
-const conceptOff = (page: Page) => page.getByRole('navigation', { name: '학습 도구' }).getByRole('button', { name: '개념', exact: true }).click();
+/** 문제집을 켜면 PC는 개념과 양옆으로 열린다(2026-12-02) — 개념을 꺼 문제집만 본다. 폰은 처음부터 문제집만 보인다(2026-12-13) */
+async function conceptOff(page: Page) {
+  const concept = page.getByRole('navigation', { name: '학습 도구' }).getByRole('button', { name: '개념', exact: true });
+  if (await concept.getAttribute('aria-pressed') === 'true') await concept.click();
+}
 /** ☰ 목차를 연다 — PC 목차는 무엇을 골라도 닫히지 않아(2026-12-12) 이미 열려 있으면 그대로 둔다 */
 async function openToc(page: Page) {
   const menu = page.getByRole('button', { name: '목차', exact: true });
@@ -24,7 +27,7 @@ async function openToc(page: Page) {
   await expect(page.getByRole('navigation', { name: '목차', exact: true })).toBeVisible();
 }
 
-test('한쪽만 보다가 다른 쪽을 열면 읽던 단원에 맞춰 열린다', async ({ page }) => {
+test('한쪽만 보다가 다른 쪽을 열면 읽던 단원에 맞춰 열린다', async ({ page, isMobile }) => {
   await openSubject(page);
   const concept = page.locator('main[data-tour="read"]');
   const list = workbook(page);
@@ -39,6 +42,17 @@ test('한쪽만 보다가 다른 쪽을 열면 읽던 단원에 맞춰 열린다
   await openWorkbook.click();
   await pickAllIfAsked(page);
   await expect(list.getByRole('heading', remote)).toBeInViewport();
+  if (isMobile) {
+    // 폰은 하나씩 (2026-12-13): 문제집만 보이고, 목차로 옮긴 뒤 개념을 누르면 문제집을 닫고 문제집을 열기 전 읽던 개념 자리로
+    await expect(concept).toBeHidden();
+    await openToc(page);
+    await toc.getByRole('button', linux).click();
+    await expect(list.getByRole('heading', linux)).toBeInViewport();
+    await page.getByRole('navigation', { name: '학습 도구' }).getByRole('button', { name: '개념', exact: true }).click();
+    await expect(list).toHaveCount(0);
+    await expect(concept.getByRole('heading', remote)).toBeInViewport();
+    return;
+  }
   await expect(concept.getByRole('heading', remote)).toBeInViewport();
 
   await conceptOff(page);
@@ -73,8 +87,8 @@ test('범위 수정 완료를 눌렀을 때만 목차 · 개념 · 문제집에 
   await expect(conceptHeading).toHaveCount(1);
 
   await menu.click();
-  const range = toc.getByRole('button', { name: '범위 수정', exact: true });
-  const done = toc.getByRole('button', { name: '범위 수정 완료', exact: true });
+  const range = toc.getByRole('button', { name: '공부 범위 고르기', exact: true });
+  const done = toc.getByRole('button', { name: '이 범위로 보기', exact: true });
   const startY = (await range.boundingBox())!.y;
   await range.click();
   await expect(done).toBeVisible();

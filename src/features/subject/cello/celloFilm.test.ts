@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SPOT, PANEL_MIN, clampTop, lineUnder, panelHeight, spotFromTop, topFromSpot, underPanel, type Box } from './celloFilm';
+import { DEFAULT_SPOT, PANEL_MIN, TAP_MS, TAP_SLOP, clampTop, fitHeight, isTap, lineUnder, panelHeight, spotFromTop, topFromSpot, underPanel, type Box } from './celloFilm';
 
 // 판: 칸 위에서 200px ~ 400px, 가로 100 ~ 700
 const PANEL: Box = { top: 200, bottom: 400, left: 100, right: 700 };
@@ -59,5 +59,25 @@ describe('판 크기 · 자리', () => {
     expect(topFromSpot(0.5, 200, 1000)).toBe(500);
     expect(topFromSpot(0.95, 200, 1000)).toBe(800);
     expect(spotFromTop(250, 1000)).toBe(0.25);
+  });
+
+  it('판 위쪽 바깥 도구줄 자리만큼 판을 내려 놓는다 — 도구줄까지 칸 안에 든다', () => {
+    expect(clampTop(0, 200, 900, 36)).toBe(36);
+    expect(clampTop(-40, 200, 900, 36)).toBe(36);
+    expect(clampTop(800, 200, 900, 36)).toBe(700);
+    expect(topFromSpot(0, 200, 900, 36)).toBe(36);
+    // 칸이 낮으면 판 높이를 줄여 도구줄 + 판이 칸 안에
+    expect(fitHeight(450, 900, 36)).toBe(450);
+    expect(fitHeight(120, 140, 36)).toBe(104);
+    expect(fitHeight(120, 20, 36)).toBe(0);
+  });
+});
+
+describe('판 아래 핵심어 눌러 보기', () => {
+  it('거의 움직이지 않고 금방 뗀 누르기만 탭 — 끌기 · 꾹 누르기는 아니다', () => {
+    expect(isTap(0, 120)).toBe(true);
+    expect(isTap(TAP_SLOP, TAP_MS)).toBe(true);
+    expect(isTap(TAP_SLOP + 1, 120)).toBe(false);
+    expect(isTap(2, TAP_MS + 1)).toBe(false);
   });
 });

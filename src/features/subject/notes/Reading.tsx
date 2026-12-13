@@ -5,7 +5,7 @@
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { History, Pencil, Play } from 'lucide-react';
 import { DEFAULT_VOICE, isPetVoice, type BlockRevision, type ContentBlock, type Id, type MasteryStat, type PetVoice, type SubjectSnapshot, type TreeNode } from '../../../types/schema';
-import { isItemized, type Piece } from '../../../core';
+import { ancestorsOf, isItemized, type Piece } from '../../../core';
 import { BlankContext } from '../../../ui';
 
 import { supplementLabel, unitExclusion, type Unit } from './content';
@@ -86,6 +86,10 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, scrol
   const startFromRef = useRef(listen.startFrom);
   useLayoutEffect(() => { startFromRef.current = listen.startFrom; });
   const listenFrom = useCallback((blockId: Id) => startFromRef.current?.(blockId), []);
+  // 목차 · 🔍로 옮기면 듣기도 그곳으로 (순간이동 명령 effect가 부른다, 2026-12-13)
+  const relocateRef = useRef(listen.relocate);
+  const nodesRef = useRef(snap.nodes);
+  useLayoutEffect(() => { relocateRef.current = listen.relocate; nodesRef.current = snap.nodes; });
   const canListen = showNotes && !!listen.startFrom;
 
   // 화면 상단에 걸린 개념 Box를 "지금 보는 단원"으로 삼는다 (목차 표시 · 이어 읽기 · 문제 기본 범위)
@@ -171,6 +175,9 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, scrol
     };
     allowScroll();
     jumpTo();
+    // 듣는 중이면 듣기도 옮긴다: 그대로 두면 다음 문장에서 읽던 곳으로 화면이 끌려 돌아갔다 (2026-12-13)
+    const nodes = nodesRef.current;
+    relocateRef.current?.({ unitId: scrollCmd.unitId, blockId: scrollCmd.blockId }, (u) => ancestorsOf(nodes, u).map((n) => n.id));
   }, [scrollCmd]);
 
   // 풀이 · 컨닝할 때 묻는 항목만 시각적으로 비춘다 — 스크롤 위치는 건드리지 않는다
