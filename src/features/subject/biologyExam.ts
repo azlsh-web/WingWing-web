@@ -49,7 +49,9 @@ export function withBiologyExamContent<T extends ExamContent>(snap: T, scopeIds?
     ...snap.revisions,
     [coelomRevision.blockId]: {
       ...coelomRevision,
-      markdown: coelomRevision.markdown.replace('편형동물(플라나리아 등) 같은 무체강동물', '무체강동물'),
+      // 개념 끝 학습 그림 중 편형동물 그림도 같은 제외 범위라 줄째 뺀다.
+      markdown: coelomRevision.markdown.replace('편형동물(플라나리아 등) 같은 무체강동물', '무체강동물')
+        .replace(/^!\[[^\]]*(?:편형동물|플라나리아)[^\]]*\]\(fig:[^)]+\)[ \t]*\n?/gm, ''),
     },
   } : snap.revisions;
   return { ...snap, nodes, blocks, quizzes, revisions };
