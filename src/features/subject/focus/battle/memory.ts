@@ -127,6 +127,8 @@ export interface FirstAnswer {
   outcome: AnswerOutcome;
   /** 그때 나온 문제 (오답 노트용) */
   questionId?: string;
+  /** 답을 고른 시각 (ms). 없으면 전투를 연 시각으로 친다 */
+  at?: number;
 }
 
 /** 전투 한 번이 개념 하나의 기억을 어떻게 바꿨는지 */
@@ -140,7 +142,10 @@ export interface MemoryChange {
 
 export const worstOutcome = (outcomes: readonly AnswerOutcome[]) => outcomes.reduce((a, b) => (SEVERITY[b] > SEVERITY[a] ? b : a));
 
-/** 전투를 열 때의 기억(book)에 지금까지 처음 고른 답을 반영한 결과. 같은 답 목록이면 늘 같은 결과다 */
+/**
+ * 전투를 열 때의 기억(book)에 지금까지 처음 고른 답을 반영한 결과. 같은 답 목록이면 늘 같은 결과다.
+ * 다음 복습 때는 그 개념에 마지막으로 답한 시각부터 잰다 (긴 전투 끝에 '10분 뒤'가 이미 지나 있지 않게).
+ */
 export function battleMemoryChanges(book: MemoryBook, answers: readonly FirstAnswer[], now: number, examAt?: number): MemoryChange[] {
   const byNode = new Map<string, FirstAnswer[]>();
   for (const answer of answers) {
@@ -150,11 +155,22 @@ export function battleMemoryChanges(book: MemoryBook, answers: readonly FirstAns
   return [...byNode].flatMap(([nodeId, nodeAnswers]) => {
     const before = book[nodeId];
     const outcomes = nodeAnswers.map((answer) => answer.outcome);
-    const applied = applyBattle(before, outcomes, now, examAt);
+    const answeredAt = Math.max(now, ...nodeAnswers.map((answer) => answer.at ?? now));
+    const applied = applyBattle(before, outcomes, answeredAt, examAt);
     if (!applied) return [];
     const after = { ...applied, missed: nextMissed(before?.missed ?? [], nodeAnswers) };
     return [{ nodeId, before, after, outcome: worstOutcome(outcomes) }];
   });
+}
+
+/**
+ * 지금 저장해도 되는 변화만 고른다. 틀리거나 힌트를 본 개념은 바로, 맞힌 개념은 이번 판에서 그 개념의 칸을 모두 답한 뒤에.
+ * roundNodeIds = 이번 판의 칸별 개념 id.
+ */
+export function settledChanges(changes: readonly MemoryChange[], answers: readonly FirstAnswer[], roundNodeIds: readonly string[]): MemoryChange[] {
+  const count = (list: readonly string[], nodeId: string) => list.filter((id) => id === nodeId).length;
+  const answered = answers.map((answer) => answer.nodeId);
+  return changes.filter((change) => !isRight(change.outcome) || count(answered, change.nodeId) >= count(roundNodeIds, change.nodeId));
 }
 
 /** 맵 · 복습 패널에서 쓰는 네 가지 상태 */
@@ -264,13 +280,20 @@ export function calibrationAdvice(calibration: Calibration): { tone: 'over' | 'u
   return null;
 }
 
-/** 시험 전까지 아직 겨뤄 보지 않은 개념을 한 번씩 만나려면 하루에 몇 개씩인지. 남은 날이 없거나 다 만났으면 null */
+/** 시험까지 남은 날 — 사이트의 D-day와 같게 달력 날짜로 센다 (오늘이면 0). 지났으면 null */
+export function daysUntil(examAt: number | undefined, now: number): number | null {
+  if (examAt === undefined || !Number.isFinite(examAt) || examAt <= now) return null;
+  const dayStart = (ms: number) => { const date = new Date(ms); return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime(); };
+  return Math.round((dayStart(examAt) - dayStart(now)) / DAY);
+}
+
+/** 시험 전까지 아직 겨뤄 보지 않은 개념을 한 번씩 만나려면 하루에 몇 개씩인지 (오늘 포함). 남은 날이 없거나 다 만났으면 null */
 export function examPace(candidates: readonly ReviewCandidate[], now: number, examAt?: number): { untested: number; perDay: number; daysLeft: number } | null {
-  if (examAt === undefined || examAt <= now) return null;
+  const daysLeft = daysUntil(examAt, now);
+  if (daysLeft === null) return null;
   const untested = candidates.filter((candidate) => !candidate.memory && !candidate.cleared).length;
   if (!untested) return null;
-  const daysLeft = Math.ceil((examAt - now) / DAY);
-  return { untested, perDay: Math.ceil(untested / daysLeft), daysLeft };
+  return { untested, perDay: Math.ceil(untested / Math.max(1, daysLeft)), daysLeft };
 }
 
 /** 다음 복습까지 남은 시간을 짧은 말로 */

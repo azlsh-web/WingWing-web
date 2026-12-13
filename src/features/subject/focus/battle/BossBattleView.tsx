@@ -6,13 +6,13 @@
  * - 체력바 한 칸 = 개념 하나. 크리티컬은 남은 칸을 한 번에, 그냥 정답은 1/3칸씩 깎는다.
  * - 개념마다 처음 고른 답은 기억 단계에 남고(useBattleMemory), 결과 화면에서 단계 변화와 다음 복습 때를 보여 준다.
  */
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronLeft, ChevronRight, Lightbulb, RotateCcw, Shield, Trophy, Zap } from 'lucide-react';
 import { AmoebaSprite } from './AmoebaSprite';
 import { playHintSfx, playHitSfx, playVictorySfx, playWrongSfx } from './battleSfx';
 import { GameAvatar } from './GameAvatar';
 import type { BiomeMotif } from './mapLayout';
-import { dueLabel, memoryState, type MemoryChange } from './memory';
+import { dueLabel, MAX_BOX, memoryState, type MemoryChange } from './memory';
 import { MemoryPips } from './MemoryPips';
 import { EncounterBackdrop } from './SceneBackdrop';
 import { LANE_ZONES, MAX_POS_X, MIN_POS_X, laneCenter, laneIndexAt, posToZone } from './oxLanes';
@@ -41,6 +41,7 @@ function memoryNote(change: MemoryChange): { tone: 'up' | 'same' | 'down'; text:
   if (change.outcome === 'hint') return { tone: 'down', text: '힌트 봄' };
   if (change.after.box > before) return { tone: 'up', text: before === 0 ? '첫 기억' : '한 단계 위로' };
   if (change.outcome === 'unsure-right') return { tone: 'same', text: '애매하게 맞힘' };
+  if (before === MAX_BOX && change.before && change.after.dueAt > change.before.dueAt) return { tone: 'same', text: '가장 높은 단계 유지' };
   return { tone: 'same', text: '복습 때 전이라 그대로' };
 }
 const MEMORY_TONE_ORDER = { down: 0, same: 1, up: 2 } as const;
@@ -80,7 +81,14 @@ export function BossBattleView({
   onClose: () => void;
 }) {
   const { state, answerOx, next, restart } = useBattleEngine(config);
-  const { changes: memoryChanges, at: memoryAt, rebase: rebaseMemory } = useBattleMemory(state.firstAnswers, examAt);
+  // 이번 판의 칸별 개념 (몹은 같은 개념이 여러 칸) — 맞힌 결과는 그 개념의 칸을 다 답한 뒤에 기억에 남긴다
+  const roundNodeIds = useMemo(() => {
+    const nodeOf = new Map(config.questions.map((question) => [question.id, question.nodeId]));
+    return state.roundQuestionIds.map((id) => nodeOf.get(id) ?? id);
+  }, [config.questions, state.roundQuestionIds]);
+  const { changes: memoryChanges, at: memoryOpenedAt, rebase: rebaseMemory } = useBattleMemory(state.firstAnswers, roundNodeIds, examAt);
+  // '다음 복습 n분 뒤'는 마지막으로 답한 때부터 센다
+  const memoryAt = state.firstAnswers.reduce((latest, answer) => Math.max(latest, answer.at ?? latest), memoryOpenedAt);
   const chapterFromKey = Number(config.battleKey.match(/^chapter:(\d+)/)?.[1]);
   const chapterNumber = requestedChapter ?? (chapterFromKey || 7);
   const posRef = useRef(50);

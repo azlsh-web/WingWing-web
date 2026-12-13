@@ -1,5 +1,5 @@
 /** 복습 원정에 나갈 개념 고르기 — 모든 장의 개념 풀 + 기억 기록 + 깬 기록에서 후보를 만들고, 한 판에 나갈 만큼만 뽑는다. */
-import type { ReviewConcept } from './adapter';
+import { missedQuestions, type ReviewConcept } from './adapter';
 import { dueConcepts, weakestConcepts, type MemoryBook, type ReviewCandidate } from './memory';
 
 export interface ReviewEntry extends ReviewCandidate {
@@ -32,10 +32,14 @@ export function entriesInRange(entries: readonly ReviewEntry[], range: ReviewRan
   return range === 'all' ? [...entries] : entries.filter((entry) => entry.chapterNumber === chapterNumber);
 }
 
+/** 이 개념의 오답 노트에서 지금도 문제 풀에 있는 문제 수 (없어진 문제는 세지 않는다) */
+export const missedCount = (entry: ReviewEntry) =>
+  entry.memory?.missed.length ? missedQuestions(entry.concept.node, entry.concept.quizzes, entry.memory.missed).length : 0;
+
 /** 오답 노트에 문제가 남은 개념 — 착각부터, 그다음 틀린 지 오래된 순 */
 export function missedEntries(entries: readonly ReviewEntry[]): ReviewEntry[] {
   return entries
-    .filter((entry) => (entry.memory?.missed.length ?? 0) > 0)
+    .filter((entry) => missedCount(entry) > 0)
     .sort((a, b) => Number(b.memory!.misconception) - Number(a.memory!.misconception) || a.memory!.lastAt - b.memory!.lastAt);
 }
 

@@ -9,6 +9,7 @@ import {
   BOX_INTERVALS,
   calibrationAdvice,
   calibrationOf,
+  daysUntil,
   dueConcepts,
   dueLabel,
   examPace,
@@ -19,6 +20,7 @@ import {
   nextMissed,
   outcomeOf,
   reviewInterval,
+  settledChanges,
   summarizeMemory,
   weakestConcepts,
   type ConceptMemory,
@@ -26,7 +28,7 @@ import {
 } from './memory';
 import { loadMemoryBook, resetMemoryBook, saveConceptMemory } from './memoryStorage';
 import { resetQuestionHistory } from './questionPicker';
-import { entriesInRange, missedEntries, pickReviewRound, REVIEW_ROUND_SIZE, reviewEntries } from './review';
+import { entriesInRange, missedCount, missedEntries, pickReviewRound, REVIEW_ROUND_SIZE, reviewEntries } from './review';
 import type { BattleSessionConfig } from './types';
 import { advanceAfterFeedback, createInitialBattleState, submitOxAnswer, type BattleState } from './useBattleEngine';
 
@@ -145,6 +147,26 @@ describe('오답 노트', () => {
     expect(nextMissed(['a'], [{ outcome: 'sure-wrong' }])).toEqual(['a']);
   });
 
+  it('다음 복습 때는 그 개념에 마지막으로 답한 시각부터 잰다', () => {
+    const [late] = battleMemoryChanges({}, [{ slot: 0, nodeId: 'n', outcome: 'sure-wrong', at: T0 + 25 * MINUTE }], T0);
+    expect(late?.after.dueAt).toBe(T0 + 35 * MINUTE);
+    expect(late?.after.lastAt).toBe(T0 + 25 * MINUTE);
+    const [plain] = battleMemoryChanges({}, [{ slot: 0, nodeId: 'n', outcome: 'sure-wrong' }], T0);
+    expect(plain?.after.dueAt).toBe(T0 + 10 * MINUTE);
+  });
+
+  it('맞힌 결과는 그 개념의 칸을 다 답한 뒤에, 틀린 결과는 바로 남긴다', () => {
+    const round = ['a', 'a', 'a', 'b'];
+    const one = [{ slot: 0, nodeId: 'a', outcome: 'sure-right' as const }];
+    expect(settledChanges(battleMemoryChanges({}, one, T0), one, round)).toEqual([]);
+    const wrong = [...one, { slot: 1, nodeId: 'a', outcome: 'unsure-wrong' as const }];
+    expect(settledChanges(battleMemoryChanges({}, wrong, T0), wrong, round).map((change) => change.nodeId)).toEqual(['a']);
+    const single = [{ slot: 3, nodeId: 'b', outcome: 'sure-right' as const }];
+    expect(settledChanges(battleMemoryChanges({}, single, T0), single, round).map((change) => change.nodeId)).toEqual(['b']);
+    const all = [...one, { slot: 1, nodeId: 'a', outcome: 'sure-right' as const }, { slot: 2, nodeId: 'a', outcome: 'unsure-right' as const }];
+    expect(settledChanges(battleMemoryChanges({}, all, T0), all, round).map((change) => change.nodeId)).toEqual(['a']);
+  });
+
   it('전투 반영에 오답 노트가 함께 남는다', () => {
     const [first] = battleMemoryChanges({}, [
       { slot: 0, nodeId: 'n', outcome: 'sure-wrong', questionId: 'q1' },
@@ -203,7 +225,10 @@ describe('복습 대상 고르기', () => {
   it('시험 전에 못 만난 개념을 한 번씩 보려면 하루 몇 개인지 낸다', () => {
     expect(examPace(candidates, T0, T0 + 3 * DAY)).toEqual({ untested: 1, perDay: 1, daysLeft: 3 });
     const fresh: ReviewCandidate[] = Array.from({ length: 25 }, (_, index) => ({ nodeId: `n${index}`, cleared: false }));
-    expect(examPace(fresh, T0, T0 + 3 * DAY + MINUTE)).toEqual({ untested: 25, perDay: 7, daysLeft: 4 });
+    expect(examPace(fresh, T0, T0 + 3 * DAY + MINUTE)).toEqual({ untested: 25, perDay: 9, daysLeft: 3 });
+    expect(examPace(fresh, T0, T0 + MINUTE)).toEqual({ untested: 25, perDay: 25, daysLeft: 0 });
+    expect(daysUntil(T0 + 20 * 60 * MINUTE, T0)).toBeLessThanOrEqual(1);
+    expect(daysUntil(T0 - MINUTE, T0)).toBeNull();
     expect(examPace(fresh, T0, T0 - DAY)).toBeNull();
     expect(examPace(fresh, T0)).toBeNull();
     expect(examPace(candidates.filter((candidate) => candidate.cleared), T0, T0 + DAY)).toBeNull();
@@ -326,14 +351,17 @@ describe('전투에서 처음 고른 답 기록', () => {
   });
 
   it('오답 노트 다시 풀기는 틀린 문제가 남은 개념만, 착각부터 고른다', () => {
-    const [a, b, c] = pool;
+    const [a, b, c, d] = pool;
+    const ids = (concept: ReviewConcept) => resolveReviewBattle('probe', '복습', [concept])!.questions.map((question) => question.id);
     const book = {
-      [a!.node.id]: memory({ missed: ['x'], lastAt: T0 - DAY }),
+      [a!.node.id]: memory({ missed: ids(a!).slice(0, 1), lastAt: T0 - DAY }),
       [b!.node.id]: memory({ missed: [] }),
-      [c!.node.id]: memory({ missed: ['y', 'z'], misconception: true, lastAt: T0 }),
+      [c!.node.id]: memory({ missed: [...ids(c!).slice(0, 2), '없어진-문제'], misconception: true, lastAt: T0 }),
+      [d!.node.id]: memory({ missed: ['없어진-문제'] }),
     };
     const entries = reviewEntries(pool, book, new Set());
     expect(missedEntries(entries).map((entry) => entry.nodeId)).toEqual([c!.node.id, a!.node.id]);
+    expect(missedEntries(entries).map(missedCount)).toEqual([Math.min(2, ids(c!).length), 1]);
     expect(pickReviewRound(entries, 'missed', T0).map((entry) => entry.nodeId)).toEqual([c!.node.id, a!.node.id]);
   });
 

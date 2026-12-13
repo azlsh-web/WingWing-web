@@ -5,12 +5,11 @@
 import { useState } from 'react';
 import { BookOpen } from 'lucide-react';
 import { Button, Modal } from '../../../../ui';
-import { calibrationAdvice, calibrationOf, dueConcepts, dueLabel, examPace, isDue, memoryState, nextDueAt, summarizeMemory, weakestConcepts } from './memory';
+import { calibrationAdvice, calibrationOf, daysUntil, dueConcepts, dueLabel, examPace, isDue, memoryState, nextDueAt, summarizeMemory, weakestConcepts } from './memory';
 import { MemoryPips } from './MemoryPips';
-import { entriesInRange, missedEntries, REVIEW_ROUND_SIZE, type ReviewEntry, type ReviewMode, type ReviewRange } from './review';
+import { entriesInRange, missedCount, missedEntries, REVIEW_ROUND_SIZE, type ReviewEntry, type ReviewMode, type ReviewRange } from './review';
 import './ReviewHub.css';
 
-const DAY = 24 * 60 * 60_000;
 /** 나중에 돌아올 개념은 이만큼만 먼저 보여 준다 */
 const LATER_PREVIEW = 5;
 
@@ -39,12 +38,12 @@ export function ReviewHub({ entries, chapterNumber, now, examAt, onStart, onOpen
   const next = nextDueAt(scoped, now);
   const canPractice = weakestConcepts(scoped).length > 0;
   const missed = missedEntries(scoped);
-  const missedCount = missed.reduce((sum, entry) => sum + entry.memory!.missed.length, 0);
+  const missedTotal = missed.reduce((sum, entry) => sum + missedCount(entry), 0);
   const calibration = calibrationOf(scoped.map((entry) => entry.memory));
   const advice = calibrationAdvice(calibration);
   // 시험 범위 전체 기준 (범위 탭과 상관없이): 아직 못 만난 개념을 시험 전에 한 번씩 보려면 하루 몇 개인지
   const pace = examPace(entries, now, examAt);
-  const daysLeft = examAt !== undefined && examAt > now ? Math.ceil((examAt - now) / DAY) : null;
+  const daysLeft = daysUntil(examAt, now);
   const stats = [
     { key: 'solid', label: '단단함', value: summary.solid },
     { key: 'learning', label: '익히는 중', value: summary.learning },
@@ -75,7 +74,7 @@ export function ReviewHub({ entries, chapterNumber, now, examAt, onStart, onOpen
           <button type="button" aria-pressed={range === 'chapter'} onClick={() => setRange('chapter')}>{chapterNumber}장</button>
           <button type="button" aria-pressed={range === 'all'} onClick={() => setRange('all')}>전 범위</button>
         </div>
-        {daysLeft !== null && <span className="mm-review-dday">시험까지 {daysLeft}일</span>}
+        {daysLeft !== null && <span className="mm-review-dday">{daysLeft === 0 ? '오늘 시험' : `시험까지 ${daysLeft}일`}</span>}
       </div>
 
       <ul className="mm-review-stats" aria-label="개념별 기억 상태">
@@ -93,8 +92,8 @@ export function ReviewHub({ entries, chapterNumber, now, examAt, onStart, onOpen
       </section>
 
       {missed.length > 0 && <section className="mm-review-missed">
-        <p><strong>오답 노트 {missedCount}문제</strong><span> · 개념 {missed.length}개</span></p>
-        <Button onClick={() => onStart(range, 'missed')}>틀린 문제 다시 풀기</Button>
+        <p><strong>오답 노트 {missedTotal}문제</strong><span> · 개념 {missed.length}개</span></p>
+        <Button onClick={() => onStart(range, 'missed')}>틀린 문제 다시 풀기 · {Math.min(missed.length, REVIEW_ROUND_SIZE)}문제</Button>
       </section>}
 
       {(due.length > 0 || later.length > 0) && <ul className="mm-review-list">

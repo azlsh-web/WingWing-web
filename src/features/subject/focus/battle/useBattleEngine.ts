@@ -200,6 +200,8 @@ export function submitOxAnswer(
   state: BattleState,
   zone: ConfidenceZone,
   rng: () => number = Math.random,
+  /** 답을 고른 시각 (ms). 다음 복습 때를 이 시각부터 잰다 */
+  at?: number,
 ): BattleState {
   if (state.stage !== 'question' || !state.queue.length) return state;
   const [head, ...rest] = state.queue;
@@ -252,7 +254,7 @@ export function submitOxAnswer(
   const isStrong = Math.abs(zone) === 2;
   const firstAnswers = answered ? state.firstAnswers : [
     ...state.firstAnswers,
-    { slot: head.slot, nodeId: q.nodeId, outcome: outcomeOf(zone, correct, state.peekedSlots.includes(head.slot)), questionId: q.id },
+    { slot: head.slot, nodeId: q.nodeId, outcome: outcomeOf(zone, correct, state.peekedSlots.includes(head.slot)), questionId: q.id, ...(at === undefined ? {} : { at }) },
   ];
 
   if (correct && isStrong) {
@@ -424,8 +426,12 @@ export function useBattleEngine(config: BattleSessionConfig) {
     // 실제 화면에 열린 라운드만 기록한다.
     if (questions.length > 1) recordAskedQuestionIds(battleKey, roundQuestionIds, questions.length, !usesGameText);
   }, [battleKey, roundQuestionIds, questions.length, usesGameText]);
-  const answerOx = useCallback((zone: ConfidenceZone) => setState((s) => submitOxAnswer(s, zone)), []);
+  const answerOx = useCallback((zone: ConfidenceZone) => {
+    const at = Date.now();
+    setState((s) => submitOxAnswer(s, zone, Math.random, at));
+  }, []);
   const next = useCallback(() => setState((s) => advanceAfterFeedback(s)), []);
-  const restart = useCallback(() => setState(createInitialBattleState(config)), [config]);
+  // 다시 도전: 방금 판에서 이미 다시 물은 오답 노트 문제를 또 앞세우지 않는다
+  const restart = useCallback(() => setState(createInitialBattleState({ ...config, preferQuestionIds: undefined })), [config]);
   return { state, answerOx, next, restart };
 }

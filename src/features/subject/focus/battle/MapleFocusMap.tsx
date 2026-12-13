@@ -50,7 +50,7 @@ import { getLearningTarget, type LearningTarget } from './learning';
 import { LootCollection } from './LootCollection';
 import type { ChapterLoot } from './loot';
 import { dueConcepts, isDue, memoryState, type MemoryBook } from './memory';
-import { entriesInRange, pickReviewRound, REVIEW_ROUND_SIZE, reviewEntries, type ReviewMode, type ReviewRange } from './review';
+import { entriesInRange, missedEntries, pickReviewRound, REVIEW_ROUND_SIZE, reviewEntries, type ReviewMode, type ReviewRange } from './review';
 import { ReviewHub } from './ReviewHub';
 import {
   clampMapCamera,
@@ -955,8 +955,10 @@ function MapleFocusMapInner({
   }, [exitToMap, refreshReview]);
 
   // 복습 원정: 때가 된 개념(due)이나 약한 개념(practice)을 한 판 분량만 골라, 개념마다 한 문제씩 섞어 묻는다
-  const startReview = useCallback((range: ReviewRange, mode: ReviewMode) => {
-    const picks = pickReviewRound(entriesInRange(reviewList, range, chapterNumber), mode, Date.now());
+  // skip = 방금 판에서 물은 개념 (오답 풀기를 이어 갈 때, 해설을 막 본 문제를 곧바로 또 묻지 않는다)
+  const startReview = useCallback((range: ReviewRange, mode: ReviewMode, skip?: ReadonlySet<string>) => {
+    const scope = entriesInRange(reviewList, range, chapterNumber).filter((entry) => !skip?.has(entry.nodeId));
+    const picks = pickReviewRound(scope, mode, Date.now());
     const config = resolveReviewBattle(
       range === 'all' ? 'all' : String(chapterNumber),
       mode === 'missed' ? '오답 노트 다시 풀기' : range === 'all' ? '전 범위 복습' : `${chapterNumber}장 복습`,
@@ -1720,9 +1722,13 @@ function MapleFocusMapInner({
   const talkBossName = talkUnit?.game.name ?? world.finalPortal.title;
   // 복습 원정을 이긴 뒤에도 때가 된 개념이 남았으면 바로 다음 판으로 이어 간다
   const reviewScene = scene.kind === 'battle' ? scene.review : undefined;
-  const reviewLeft = reviewScene?.mode === 'due' ? dueConcepts(entriesInRange(reviewList, reviewScene.range, chapterNumber), now).length : 0;
+  const reviewScope = reviewScene ? entriesInRange(reviewList, reviewScene.range, chapterNumber) : [];
+  const justAsked = scene.kind === 'battle' && reviewScene?.mode === 'missed' ? new Set(scene.config.questions.map((question) => question.nodeId)) : undefined;
+  const reviewLeft = reviewScene?.mode === 'due'
+    ? dueConcepts(reviewScope, now).length
+    : reviewScene?.mode === 'missed' ? missedEntries(reviewScope).filter((entry) => !justAsked?.has(entry.nodeId)).length : 0;
   const canContinueReview = reviewLeft > 0;
-  const continueReview = () => { if (reviewScene) startReview(reviewScene.range, 'due'); };
+  const continueReview = () => { if (reviewScene) startReview(reviewScene.range, reviewScene.mode, justAsked); };
   // 결과 화면 '개념 읽기': 흔들린 개념의 게시판으로 바로 간다
   const readConceptFromBattle = (nodeId: string) => {
     const board = world.boards.find((entry) => entry.nodeId === nodeId);
@@ -2441,7 +2447,7 @@ function MapleFocusMapInner({
           readableNodeIds={readableNodeIds}
           onReadConcept={readConceptFromBattle}
           onContinue={canContinueReview ? continueReview : undefined}
-          continueLabel={`이어서 복습 · ${Math.min(reviewLeft, REVIEW_ROUND_SIZE)}문제`}
+          continueLabel={`${reviewScene?.mode === 'missed' ? '남은 오답 풀기' : '이어서 복습'} · ${Math.min(reviewLeft, REVIEW_ROUND_SIZE)}문제`}
           onVictory={handleBattleVictoryWrapped}
           onClose={exitFromBattle}
         />
