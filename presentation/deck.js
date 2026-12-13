@@ -160,6 +160,27 @@
       </div>
       <div class="nums">${v.nums.map(([a, b]) => `<div><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('')}</div>`,
 
+    // 정리를 줄인 방법: 자료 → zip → AI → 검사기 → 확인 · 반영, 아래는 항목마다 나오는 것과 고치는 고리
+    pipeline: (v) => `
+      <div class="pl">${v.steps.map(([a, items], k) => `<div class="pl-st${k === v.steps.length - 1 ? ' me' : ''}${a === '검사기' ? ' gate' : ''}"><b>${esc(a)}</b><ul>${li(items)}</ul></div>`).join('<i class="pl-arrow">→</i>')}</div>
+      <div class="pl-bottom">
+        <div class="pl-out"><small>${esc(v.out[0])}</small><ul>${li(v.out[1])}</ul></div>
+        <div class="tag pl-loop"><b>${esc(v.loop[0])}</b><span>${esc(v.loop[1])}</span><em>${esc(v.loop[2])}</em></div>
+        <div class="pl-num"><b>${esc(v.num[0])}</b><span>${esc(v.num[1])}</span></div>
+      </div>`,
+
+    // AI를 쓴 방법: 콘텐츠 · 개발 두 줄, 왼쪽은 AI에게 맡긴 것, 오른쪽은 내가 판단한 것
+    aiuse: (v) => `
+      <div class="au2">
+        <div class="au2-h"><span></span><small>${esc(v.heads[0])}</small><small>${esc(v.heads[1])}</small></div>
+        ${v.lanes.map(([name, ai, me]) => `<div class="au2-row"><b class="au2-name">${esc(name)}</b><ul class="au2-ai">${li(ai)}</ul><ul class="au2-me">${li(me)}</ul></div>`).join('')}
+      </div>
+      <div class="nums">${v.nums.map(([a, b]) => `<div><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('')}</div>`,
+
+    // 구조 · 데이터 · 권한: 핵심만 세 장
+    base: (v) => `
+      <div class="bs">${v.cards.map(([a, items]) => `<div class="bs-card"><b>${esc(a)}</b><ul>${li(items)}</ul></div>`).join('')}</div>`,
+
     // 앞으로: P2 → P3, 칸마다 왜 이 순서인지
     roadmap: (v) => `
       <div class="road">${v.cols.map(([p, sub, why, items], k) => `<div class="rcol r${k + 2}"><div class="ph-head"><b>${esc(p)}</b><span>${esc(sub)}</span></div><p class="why">${esc(why)}</p><ul>${li(items)}</ul></div>`).join('<span class="prio-arrow">→</span>')}</div>

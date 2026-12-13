@@ -512,3 +512,42 @@ body.presenter #stage, body.presenter #bar, body.presenter #notes { display: non
 /* 끝: 배운 점 포스트잇 */
 .end-learned { align-self: flex-start; margin: 26px 0 0; transform: rotate(-.5deg); max-width: 1100px; }
 .end-learned span { font-size: 22px; }
+
+/* 12/13 형 피드백 2: 정리를 줄인 방법 · AI를 쓴 방법 · 구조 · 데이터 · 권한 */
+.vis-pipeline { gap: 34px; }
+.pl { display: flex; align-items: stretch; gap: 0; }
+.pl-st { flex: 1; min-width: 0; border: 1.5px solid var(--border); border-radius: var(--radius); padding: 20px 20px 22px; background: var(--bg); }
+.pl-st b { display: block; font-size: 27px; font-weight: 800; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+.pl-st li { font-size: 20px; line-height: 1.4; padding: 4px 0; color: var(--text); }
+.pl-st.gate { border-color: var(--text); border-width: 2px; }
+.pl-st.me { background: var(--text); border-color: var(--text); color: #fff; }
+.pl-st.me b { border-bottom-color: rgb(255 255 255 / .25); }
+.pl-st.me li { color: #fff; }
+.pl-arrow { flex: none; align-self: center; width: 34px; text-align: center; font-style: normal; font-size: 26px; color: var(--faint); }
+.pl-bottom { display: grid; grid-template-columns: 1.5fr 1.2fr auto; gap: 28px; align-items: center; }
+.pl-out { background: var(--surface); border-radius: var(--radius); padding: 18px 22px; }
+.pl-out ul { display: flex; flex-wrap: wrap; gap: 10px; }
+.pl-out li { font-size: 21px; font-weight: 600; background: var(--bg); border: 1px solid var(--border); border-radius: 999px; padding: 6px 14px; }
+.pl-loop { transform: rotate(-.6deg); }
+.pl-loop em { display: block; margin-top: 8px; font-style: normal; font-size: 18px; font-weight: 600; }
+.pl-num { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding-left: 8px; }
+.pl-num b { font-size: 52px; font-weight: 800; line-height: 1; }
+.pl-num span { font-size: 18px; color: var(--muted); max-width: 200px; line-height: 1.35; }
+
+.vis-aiuse { gap: 30px; }
+.au2 { display: grid; gap: 14px; }
+.au2-h, .au2-row { display: grid; grid-template-columns: 150px 1fr 1fr; gap: 20px; align-items: stretch; }
+.au2-h small { margin: 0; font-size: 19px; }
+.au2-name { align-self: center; font-size: 30px; font-weight: 800; }
+.au2-ai, .au2-me { border-radius: var(--radius); padding: 16px 22px; display: grid; gap: 4px; align-content: center; }
+.au2-ai { border: 1.5px solid var(--border); }
+.au2-me { background: var(--text); color: #fff; }
+.au2-ai li, .au2-me li { font-size: 23px; line-height: 1.45; }
+.au2-ai li::before { content: 'AI '; font-size: 15px; font-weight: 700; color: var(--faint); }
+.au2-me li::before { content: '✓ '; font-weight: 700; }
+
+.bs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+.bs-card { border: 1.5px solid var(--border); border-radius: var(--radius); padding: 28px 28px 30px; }
+.bs-card b { display: block; font-size: 32px; font-weight: 800; margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+.bs-card li { font-size: 24px; line-height: 1.5; padding: 6px 0; }
+.bs-card li:last-child { margin-top: 6px; display: inline-block; background: var(--note-yellow); color: var(--note-ink); box-shadow: var(--note-shadow); padding: 6px 12px; border-radius: 2px; transform: rotate(-.5deg); }
