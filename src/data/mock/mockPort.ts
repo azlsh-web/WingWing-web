@@ -112,7 +112,11 @@ function upgrade(d: MockDb): MockDb {
 const blobKey = (assetId: Id) => `wingwing:asset:${assetId}`;
 const materialKey = (materialId: Id) => `wingwing:material:${materialId}`;
 
-export type MockPortOptions = { store?: KeyValueStore; seed?: boolean; uuid?: () => Id; now?: () => string; /** 가짜 AI 답의 조각 사이 쉬는 시간(ms). 테스트는 0 */ answerDelayMs?: number };
+export type MockPortOptions = {
+  store?: KeyValueStore; seed?: boolean; uuid?: () => Id; now?: () => string; /** 가짜 AI 답의 조각 사이 쉬는 시간(ms). 테스트는 0 */ answerDelayMs?: number;
+  /** 샘플 풀이 기록을 오늘 가까이로 옮긴다 — 로그인 전 둘러보기의 '최근 7일'이 비지 않게 */
+  recentAttempts?: boolean;
+};
 
 export function createMockPort(options: MockPortOptions = {}): DataPort & { reset(): Promise<void> } {
   const store = options.store ?? indexedDbStore;
@@ -122,7 +126,7 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
     version: 1,
     ...(options.seed === false
       ? { subjects: [], exams: [], nodes: [], blocks: [], revisions: [], assets: [], materials: [], quizzes: [], attempts: [], quizStates: [], lectures: [] }
-      : createSeed()),
+      : createSeed(options.recentAttempts ? { recentTo: new Date(now()) } : {})),
     jobs: [],
   });
 

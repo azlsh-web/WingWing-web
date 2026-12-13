@@ -13,7 +13,7 @@ import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, Pencil, Trash2 } from 'lucide-react';
 import type { HomeScreenProps } from '../../app/contracts';
-import { dday, isoDate, liveSession, nextExam, pendingTranscripts, sessionTodo, sessionsBetween, termRange } from '../../core';
+import { calendarDay, dday, isoDate, liveSession, nextExam, pendingTranscripts, sessionTodo, sessionsBetween, termRange, TRANSCRIPT_TODO_DAYS } from '../../core';
 import { useData, useRefreshSubject } from '../../data/DataProvider';
 import type { IsoDate, SubjectSnapshot } from '../../types/schema';
 import { Modal, OnOff, useToast } from '../../ui';
@@ -25,8 +25,21 @@ import { DAYS, scheduleText } from './labels';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/** 한 달 달력: 수업일(테두리) · 녹음본 들어옴(초록) · 끝났는데 녹음본 없음(노랑) · 휴강(취소선) · 시험(빨강 + D-day)
- *  녹음본 색은 넣을 수 있는 사람(관리 모드)에게만. 열람자·공부 모드에선 할 수 없는 일이라 수업일·시험·휴강만 */
+/** 달력 색 뜻 (작은 범례). 그 달에 나온 것만 보인다 */
+const LEGEND = [
+  { key: 'cls', label: '수업' },
+  { key: 'extra', label: '보강' },
+  { key: 'past', label: '지난 수업' },
+  { key: 'todo', label: '할 일' },
+  { key: 'got', label: '녹음본' },
+  { key: 'off', label: '휴강' },
+  { key: 'exam', label: '시험' },
+  { key: 'today', label: '오늘' },
+] as const;
+type LegendKey = (typeof LEGEND)[number]['key'];
+
+/** 한 달 달력: 예정 수업(테두리) · 보강(점) · 지난 수업(흐린 바탕) · 할 일(주황: 녹음 확인 · 일주일 안 전사본) · 녹음본 들어옴(초록) · 휴강(취소선) · 시험(빨강 + D-day) · 오늘(동그라미)
+ *  녹음본 · 할 일 색은 넣을 수 있는 사람(관리 모드)에게만. 열람자·공부 모드에선 할 수 없는 일이라 수업일·시험·휴강만 */
 function MonthCalendar({ snap, now, selected, onDay, canEdit }: { snap: SubjectSnapshot; now: Date; selected?: IsoDate; onDay: (date: IsoDate) => void; canEdit: boolean }) {
   // 처음엔 이번 달, 학기 밖이면 학기 첫 달
   const { start, end } = termRange(snap.subject);
@@ -42,6 +55,28 @@ function MonthCalendar({ snap, now, selected, onDay, canEdit }: { snap: SubjectS
   const move = (d: number) => setYm(({ y, m }) => { const x = new Date(y, m - 1 + d, 1); return { y: x.getFullYear(), m: x.getMonth() + 1 }; });
 
   const cells: (IsoDate | null)[] = [...Array(monthStart.getDay()).fill(null), ...Array.from({ length: days }, (_, i) => `${ym.y}-${pad(ym.m)}-${pad(i + 1)}`)];
+  const seen = new Set<LegendKey>();
+  const buttons = cells.map((date, i) => {
+    if (!date) return <span key={`b${i}`} />;
+    const day = calendarDay(snap, sessions, date, now);
+    // 바탕 색은 하나만: 할 일 > 녹음본 들어옴 > 지난 수업 > 예정 수업(테두리)
+    const todo = canEdit && day.todo;
+    const got = canEdit && !todo && day.got;
+    const past = day.cls && day.past && !todo && !got;
+    const exam = examOn.get(date);
+    const dd = exam ? dday(exam, now) : null;
+    const isToday = date === today;
+    const marks: [LegendKey, boolean][] = [['cls', day.cls && !day.past && !todo], ['extra', day.extra], ['past', past], ['todo', todo], ['got', got], ['off', day.off], ['exam', !!exam], ['today', isToday]];
+    for (const [k, on] of marks) if (on) seen.add(k);
+    const cls = ['cal-day', day.cls ? 'cls' : '', day.extra ? 'extra' : '', past ? 'past' : '', todo ? 'todo' : '', got ? 'got' : '', day.off ? 'off' : '', exam ? 'exam' : '', isToday ? 'today' : '', date === selected ? 'sel' : ''].join(' ');
+    const label = [`${Number(date.slice(5, 7))}월 ${Number(date.slice(8))}일`, isToday && '오늘', day.cls && (day.extra ? '보강' : '수업'), past && '지난 수업', got && '녹음본 들어옴', todo && '할 일 있음', day.off && '휴강', exam && `${exam.name} 시험${dd !== null && dd >= 0 ? ` D-${dd}` : ''}`].filter(Boolean).join(', ');
+    return (
+      <button key={date} className={cls} onClick={() => onDay(date)} aria-label={label} title={label}>
+        <span>{Number(date.slice(8))}</span>
+        {exam && <em>{exam.name}{dd !== null && dd >= 0 ? <><br />D-{dd}</> : null}</em>}
+      </button>
+    );
+  });
   return (
     <div className="cal" aria-label={`${snap.subject.name} ${ym.m}월 달력`}>
       <div className="cal-head">
@@ -51,26 +86,17 @@ function MonthCalendar({ snap, now, selected, onDay, canEdit }: { snap: SubjectS
       </div>
       <div className="cal-grid">
         {DAYS.map((d) => <span key={d} className="cal-dow">{d}</span>)}
-        {cells.map((date, i) => {
-          if (!date) return <span key={`b${i}`} />;
-          const list = sessions.filter((x) => x.date === date);
-          const live = list.filter((x) => !x.cancelled);
-          const todo = canEdit && live.some((x) => sessionTodo(snap, x, now));
-          // 그날 수업 기록에 전사본(녹음본)이 들어와 있으면 초록
-          const got = canEdit && live.length > 0 && snap.lectures.some((l) => l.date === date && l.transcriptText.trim());
-          const off = list.length > 0 && !live.length;
-          const exam = examOn.get(date);
-          const dd = exam ? dday(exam, now) : null;
-          const cls = ['cal-day', live.length ? 'cls' : '', todo ? 'todo' : '', got ? 'got' : '', off ? 'off' : '', exam ? 'exam' : '', date === today ? 'today' : '', date === selected ? 'sel' : ''].join(' ');
-          const label = [`${Number(date.slice(5, 7))}월 ${Number(date.slice(8))}일`, live.length && '수업', got && '녹음본 들어옴', todo && '녹음본 아직 없음', off && '휴강', exam && `${exam.name} 시험${dd !== null && dd >= 0 ? ` D-${dd}` : ''}`].filter(Boolean).join(', ');
-          return (
-            <button key={date} className={cls} onClick={() => onDay(date)} aria-label={label} title={label}>
-              <span>{Number(date.slice(8))}</span>
-              {exam && <em>{exam.name}{dd !== null && dd >= 0 ? <><br />D-{dd}</> : null}</em>}
-            </button>
-          );
-        })}
+        {buttons}
       </div>
+      {seen.size > 0 && (
+        <ul className="cal-legend" aria-label="달력 색 뜻">
+          {LEGEND.filter((x) => seen.has(x.key)).map((x) => (
+            <li key={x.key} title={x.key === 'todo' ? `녹음 시작 확인 · 끝난 지 ${TRANSCRIPT_TODO_DAYS}일 안 된 수업의 전사본 넣기` : undefined}>
+              <i className={`cal-key ${x.key}`} aria-hidden />{x.label}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

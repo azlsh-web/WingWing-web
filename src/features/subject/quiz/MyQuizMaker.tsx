@@ -14,6 +14,7 @@ import { useData, useRefreshSubject } from '../../../data/DataProvider';
 import type { BlockRevision, ContentBlock, Id, MyQuizInput, QuizFormat, SubjectSnapshot, TreeNode } from '../../../types/schema';
 import { QUIZ_FORMAT_LABEL } from '../../../types/schema';
 import { Button, useToast } from '../../../ui';
+import { useSampleMode } from '../../../ui/sample';
 import { downloadBlob, makeZip, readZipEntries } from '../magic/zip';
 
 type Fmt = Exclude<QuizFormat, 'short'>;
@@ -33,6 +34,8 @@ export function MyQuizMaker({ snap, units, scopeTitle, format, scopeControl, onC
   onClose: () => void;
 }) {
   const [tab, setTab] = useState<'ai' | 'hand'>('ai');
+  // 로그인 전 둘러보기: 만든 문제는 이 탭 메모리에만 있다 — 모두에게 보인다고 하지 않는다
+  const sample = useSampleMode();
   const fixed: Fmt | null = format && format !== 'short' ? format : null;
   const items = units.map((u) => ({
     unit: u,
@@ -55,7 +58,9 @@ export function MyQuizMaker({ snap, units, scopeTitle, format, scopeControl, onC
       {!all.length ? <p className="muted">이 범위에는 문제를 만들 수 있는 시험 범위 항목이 없어요.</p>
         : tab === 'ai' ? <ByAi snap={snap} scopeTitle={scopeTitle} formats={fixed ? [fixed] : FORMATS} items={items} onDone={onClose} />
         : <ByHand snap={snap} fixed={fixed} items={items} onDone={onClose} />}
-      <p className="muted mq-note">만든 문제는 바로 모두에게 "✍️ 내 닉네임"과 함께 보여요. 이상한 문제는 누구나 🚩로 신고할 수 있어요.</p>
+      <p className="muted mq-note">{sample
+        ? '샘플에서 만든 문제는 이 탭에만 있고 새로 고치면 사라져요. 로그인하면 내 닉네임과 함께 모두에게 보여요.'
+        : '만든 문제는 바로 모두에게 "✍️ 내 닉네임"과 함께 보여요. 이상한 문제는 누구나 🚩로 신고할 수 있어요.'}</p>
     </section>
   );
 }

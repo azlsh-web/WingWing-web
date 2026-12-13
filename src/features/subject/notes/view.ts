@@ -36,12 +36,15 @@ export function loadVoice(): PetVoice {
     return DEFAULT_VOICE;
   }
 }
+/** 펫쌤을 바꿨다고 같은 탭의 다른 화면(홈 이어서 카드 그림)에 알린다 — 홈(features/home/today.ts)이 같은 이름으로 듣는다 */
+const VOICE_EVENT = 'wingwing:pet-voice';
 export function saveVoice(v: PetVoice) {
   try {
     localStorage.setItem(VOICE_KEY, v);
   } catch {
     // 저장이 막혀도 지금 화면에는 반영된다
   }
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(VOICE_EVENT));
 }
 
 export function saveShowNotes(on: boolean) {

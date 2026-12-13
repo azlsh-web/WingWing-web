@@ -11,6 +11,7 @@ import { PETS } from './pets';
 import { SPEAKERS, TEACHER_SPEAKER, loadSpeaker, saveSpeaker, speakerFor, type SpeakerId } from './ttsVoices';
 import { speechUrl, unlock } from './ttsAudio';
 import { deleteModel, downloadModel, hasSavedModel, modelSettled, modelUnsaved, modelView, onModel, openSavedModel, takeGuide, type ModelView } from './tts/modelVoice';
+import { useSampleMode } from '../../../ui/sample';
 import './TtsVoicePick.css';
 
 export function TtsVoicePick({ voice }: { voice: PetVoice }) {
@@ -21,6 +22,8 @@ export function TtsVoicePick({ voice }: { voice: PetVoice }) {
   const turn = useRef(0);
   const row = useRef<HTMLDivElement | null>(null);
   const [nudge, setNudge] = useState(false);
+  // 로그인 전 둘러보기에서는 약 400MB 받기를 권하지 않는다 (이미 받아 둔 기기면 그대로 쓴다)
+  const sample = useSampleMode();
 
   // 🎧가 보낸 안내: 이 줄을 보이게 하고 받기 버튼을 반짝 — 설정이 이미 열려 있으면 신호로, 새로 열렸으면 그려질 때 받는다
   useEffect(() => {
@@ -78,14 +81,16 @@ export function TtsVoicePick({ voice }: { voice: PetVoice }) {
   const downloading = model.state === 'loading' && model.downloading;
   const pct = model.total ? Math.round((model.done / model.total) * 100) : 0;
   const mine = TEACHER_SPEAKER[voice];
+  // 샘플에서 아직 안 받았으면: 받기 버튼 없이 로그인 뒤에 받는다고만
+  const later = sample && !saved && !downloading;
   return (
     <>
       <div className={`set-onoff ${nudge ? 'tts-nudge' : ''}`} ref={row} onAnimationEnd={() => setNudge(false)}>
         <span>
           <strong>🎧 쌤 목소리</strong>
-          <small>한 번 받아 두면(약 400MB) 🎧가 고른 목소리로 읽어요. 안 받으면 기기 목소리</small>
+          <small>{later ? '로그인하면 받아 쓸 수 있어요. 지금은 기기 목소리로 읽어요' : '한 번 받아 두면(약 400MB) 🎧가 고른 목소리로 읽어요. 안 받으면 기기 목소리'}</small>
         </span>
-        {downloading
+        {later ? null : downloading
           ? <span className="tts-progress" role="progressbar" aria-label="쌤 목소리 받기" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}><span style={{ width: `${Math.max(4, pct)}%` }} /></span>
           : saved
             ? <button type="button" className="tts-model-btn" onClick={() => { void deleteModel(); }}>지우기</button>
