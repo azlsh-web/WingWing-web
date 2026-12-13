@@ -202,3 +202,11 @@ body.presenter #stage, body.presenter #bar, body.presenter #notes { display: non
 .scene { position: absolute; inset: 0; display: flex; align-items: center; opacity: 0; visibility: hidden; transition: opacity .3s; }
 .scene.on { opacity: 1; visibility: visible; }
 .scene .shots { width: 100%; }
+
+/* 실제 사이트 안내 장 · 마무리의 디스코드 줄 */
+.k-live .live-url { font-size: 76px; font-weight: 800; color: var(--sec); letter-spacing: -0.02em; margin: 26px 0 30px; }
+.k-end h1 { font-size: 64px; }
+.k-end .lead { font-size: 34px; font-weight: 700; color: var(--ink); margin: 6px 0 22px; }
+.k-end .ask { display: flex; align-items: center; gap: 16px; font-size: 30px; font-weight: 700; margin: 18px 0 6px;
+  padding: 18px 24px; border-radius: 16px; background: rgba(88, 101, 242, 0.16); border: 1px solid rgba(88, 101, 242, 0.5); }
+.k-end .ask b { font-size: 20px; padding: 6px 12px; border-radius: 10px; background: #5865f2; color: #fff; }

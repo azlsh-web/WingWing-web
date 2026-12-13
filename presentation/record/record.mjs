@@ -23,18 +23,25 @@ const SITE = process.env.WW_SITE ?? 'https://wingwing-web.vercel.app';
 
 // SHOTLIST.md와 같은 목록. start = 녹화 창이 처음 여는 주소(거기서 손으로 옮겨 가도 된다).
 const SHOTS = {
-  '01-home': { start: '/', what: '홈: 이어서 공부하기 · 7일 기록 · D-day 카드를 천천히 훑기' },
+  // 발표 순서대로. 화면 확인은 SHOTLIST.md 의 "녹화 기준"을 따른다.
+  '18-login': { start: '/', what: '첫 화면 → 아주대 구글 로그인 → 처음 한 번 뜨는 사용법 안내 넘기기' },
+  '01-home': { start: '/', what: '홈: 이어서 공부하기 · 틀린 문제 수 · D-day 카드를 차례로 짚기' },
+  '12-manage-calendar': { start: '/', what: '✎ 과목 관리 → 달력에서 하루 고르기: 수업 시간 · 휴강 · 보강 · 전사본 넣을 날 (저장은 하지 않아도 됨)' },
   '02-read': { start: '/', what: '생명과학 NEW → 개념 읽기: ☰ 목차로 한 절 이동, 개념 박스 스크롤, 출처 쪽 누르기' },
   '03-pet-listen': { start: '/', what: '개념 블록에서 펫쌤 설명 펼치기 → 🎧 듣기 누르기' },
-  '04-pen-postit': { start: '/', what: '펜으로 한 줄 긋기 → 포스트잇 하나 붙이기' },
+  '04-pen-postit': { start: '/', what: '펜으로 한 줄 긋기 → 포스트잇 하나 붙이기 → ✏️ 내 화면에서 글 한 줄 고치기' },
   '05-cello': { start: '/', what: '셀로판지 켜기 → 가려진 낱말 눌러 보기' },
   '06-quiz': { start: '/', what: '문제집: OX 하나, 5지 하나 풀기 (하나는 일부러 틀리기)' },
   '07-wrong-to-concept': { start: '/', what: '틀린 문제 → "개념 보기"로 그 블록에 도착' },
-  '08-review': { start: '/', what: '오답노트 목록 → 다시 풀기. 폰은 같은 계정으로 이어서' },
-  '13-ask-ai': { start: '/', what: '개념 블록에서 AI에게 물어보기 → 답 받기', login: true },
-  '14-magic': { start: '/', what: '🪄 마술봉: 자료 넣기 → 만들기 진행 화면 (내 과목에서)', login: true },
+  '11-star-myquiz': { start: '/', what: '★ 별표 달기 → ✍️ 내 문제 만들기 창 열기(저장하지 않음) → 🚩 신고 창 열기(보내지 않음)' },
+  '08-review': { start: '/', what: '틀린 것 · ★만 거르기 → 다시 풀기. 폰은 같은 계정으로 이어서' },
+  '09-explore-game': { start: '/', what: '🎮 탐험 맵 열기 → 맵에서 한 칸 이동 → 문제로 전투 한 번' },
+  '10-theme-sound': { start: '/', what: '⚙ 테마 두세 개 바꿔 보기 → 배경 놀이 · 소리 켜기 (끝나면 원래 테마로)' },
+  '14-magic': { start: '/', what: '🪄 마술봉: 자료 넣기 → 만들기 진행 → 검사 → 반영 미리보기 (내 과목에서)', login: true },
+  '17-share-group': { start: '/', what: '과목 판의 함께 만드는 사람 칸 · 👥 그룹 팝업 열기 (닉네임만 보임, 추가는 하지 않음)', login: true },
   '15-publish-admin': { start: '/', what: '공개 신청 → 관리자 화면에서 승인 → 🔍 검색해 담기. 남의 이름·메일이 보이지 않게', login: true },
-  '16-plans-pay': { start: '/#/plans', what: '요금제 → 플러스 고르기 → 토스 테스트 결제창까지 (결제는 누르지 않아도 됨)', login: true },
+  '13-ask-ai': { start: '/', what: '답을 확인한 문제에서 AI에게 물어보기 → 답 받기', login: true },
+  '16-plans-pay': { start: '/#/plans', what: '요금제 → 플러스 고르기 → 토스 테스트 결제창까지 (카드 정보는 넣지 않음)', login: true },
 };
 
 const PC = { viewport: { width: 1440, height: 810 }, deviceScaleFactor: 1 };

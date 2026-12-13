@@ -18,7 +18,7 @@ let lastSec = '';
 T.slides.forEach((s, i) => {
   const screen = s.shots
     ? `시연 ${s.shots.map((x, k) => `${k + 1}) \`${x.shot}\``).join(' → ')} (PC + 폰)${s.login ? ' · 로그인 필요' : ''}`
-    : `글 장 (${s.kind})`;
+    : s.kind === 'live' ? `실제 사이트 주소 (${T.site.replace('https://', '')})` : `글 장 (${s.kind})`;
   const chip = s.course ? `\n> 수업: ${s.course}` : '';
   rows.push(`| ${i + 1} | ${mmss(at)} | ${s.dur}초 | ${s.title} | ${s.course ?? ''} | ${screen} |`);
   if (s.sec !== lastSec) { parts.push(`\n## ${secName(s.sec)}\n`); lastSec = s.sec; }
@@ -33,7 +33,10 @@ const md = `# ${T.title} — 발표 대본
 사이트: ${T.site} · 코드: ${T.repo}
 
 - 계획 시간 합계 **${mmss(at)}** (장마다 dur의 합). 대본 글자 수 약 ${syl.toLocaleString()}자 → 보통 속도(초당 5.5자)로 읽으면 약 ${Math.round(syl / 5.5 / 6) / 10}분, 나머지는 화면을 보여 주며 쉬는 시간.
-- \`[ ]\` 안은 손으로 할 일이라 읽지 않는다.
+- 한 문장으로 남길 말: **${T.message}**
+- \`[→]\` 그 자리에서 →를 눌러 다음 장면으로. \`[실제 사이트]\` 녹화가 안 나오거나 질문에 답할 때만 실제 사이트로 바꾸는 자리. 둘 다 읽지 않는다.
+- 질문 · 평가는 디스코드의 발표자 스레드에서 받는다(마무리 장에서 안내).
+- 장마다 "수업"은 어느 강의 내용인지다. 강의 페이지별 근거는 \`LECTURES.md\`.
 - 이 파일은 \`presentation/slides.js\`에서 만든다. 대본을 고치면 \`node presentation/build-script.mjs\`.
 
 ## 시간표

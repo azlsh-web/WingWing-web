@@ -1,6 +1,6 @@
 # WingWing 기말 발표 (2026-12-14)
 
-PPT 대신 브라우저에서 넘기는 발표 화면. 기능 장마다 PC와 폰 화면이 나란히 반복 재생된다.
+PPT 대신 브라우저에서 넘기는 발표 화면. 4주차 설계 수업의 발표 순서(서비스 소개 → 사용 과정 → 개발 → 기대효과 · 회고)를 따르고, 시연 장에서는 PC와 폰 녹화가 나란히 반복 재생된다. → 를 누를 때마다 다음 장면.
 
 ## 열기
 
@@ -24,7 +24,9 @@ npx serve presentation        # 또는: cd presentation && python -m http.server
 
 - `slides.js` — 장 · 시간 · 대본을 **여기서만** 고친다.
 - `SCRIPT.md` — 읽는 대본. `node presentation/build-script.mjs`로 `slides.js`에서 다시 만든다.
-- `SHOTLIST.md` — 영상 16편의 이름과 찍을 내용, 지금 들어 있는 것.
+- `SHOTLIST.md` — 영상 18장면의 이름 · 찍을 내용 · 녹화 기준 · 기능 대조.
+- `LECTURES.md` — 수업 페이지별로 읽은 것과 대본에 반영한 장.
+- `SCRIPT.md` — 읽는 대본(습니다체). `node presentation/build-script.mjs`로 만든다.
 - `media/` — `<이름>-pc.mp4`, `<이름>-m.mp4` (없으면 같은 이름의 `.webm` → `.png`).
 - `record/record.mjs` — 영상 녹화 도우미.
 

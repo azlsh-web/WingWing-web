@@ -92,7 +92,7 @@
       case 'arch':
         body = head + `<div class="arch">
             <div class="box"><small>화면 · Vercel</small><b>React 19 + TS</b><p>Vite로 빌드<br>해시 주소(#/…)로 화면 이동<br>PWA — 폰 홈 화면에 설치</p></div>
-            <div class="box"><small>서버 · Render</small><b>Express + TS</b><p>MVCS: 라우트 → 컨트롤러 → 서비스 → DB<br>입력 검사 · 요청 제한 · 권한<br>AI(Gemini) 호출은 서버에서만</p></div>
+            <div class="box"><small>서버 · Render</small><b>Express + TS</b><p>MVCS: 라우트 → 컨트롤러 → 서비스 → DB<br>미들웨어: CORS · 요청 제한 · 인증 → 역할<br>AI(Gemini) 호출은 서버에서만</p></div>
             <div class="box"><small>DB · Supabase</small><b>Postgres</b><p>Auth: 아주대 구글 로그인<br>Storage: 교재 · 자료 파일<br>행 단위 권한(RLS)</p></div>
           </div>
           <p class="arch-note"><b>예외 두 가지</b> — 로그인과 큰 파일 올리기는 브라우저가 Supabase에 바로 하고, 서버는 결과만 확인한다.</p>` + foot;
@@ -100,9 +100,15 @@
       case 'stats':
         body = head + `<div class="stats">${(s.stats || []).map(([a, b]) => `<div class="stat"><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('')}</div>` + foot;
         break;
+      case 'live':
+        body = head + `<p class="live-url">${esc(T.site.replace('https://', ''))}</p>
+          <ul class="rows">${(s.points || []).map(([a, b]) => `<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('')}</ul>` + foot;
+        break;
       case 'end':
         body = `<p class="kicker">${esc(secName(s.sec))}</p><h1>${esc(s.title)}</h1>
-          <ul class="rows">${(s.points || []).map(([a, b]) => `<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('')}</ul>
+          ${s.lead ? `<p class="lead">${esc(s.lead)}</p>` : ''}
+          ${(s.points || []).length ? `<ul class="rows">${s.points.map(([a, b]) => `<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('')}</ul>` : ''}
+          ${s.ask ? `<p class="ask"><b>Discord</b>${esc(s.ask)}</p>` : ''}
           <p class="thanks">들어 주셔서 감사합니다.</p>
           <div class="links"><span><b>사이트</b>${esc(T.site.replace('https://', ''))}</span><span><b>코드</b>${esc(T.repo.replace('https://', ''))}</span></div>`;
         break;
