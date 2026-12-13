@@ -328,6 +328,10 @@ export function BossBattleView({
         ? '전에 확신하고 틀렸던 개념을 이번엔 바로잡았어요.'
         : null;
   const feedbackConcept = feedback && state.totalSegments > 1 ? feedback.question.conceptTitle : undefined;
+  // 여러 개념을 섞어 묻는 전투에서는 힌트가 '어느 개념 문제인지'를 알려 준다 (떠올릴 실마리)
+  const hintConcept = fbKind === 'dodge' && feedbackConcept && config.questions.some((question) => question.nodeId !== feedback?.question.nodeId)
+    ? feedbackConcept
+    : undefined;
   const isCritHit = fbKind === 'hit-full' || fbKind === 'hit-fever';
   const isSoftHit = fbKind === 'hit-half';
   const isBossHit = isCritHit || isSoftHit;
@@ -829,6 +833,7 @@ export function BossBattleView({
                       <div className="fb-explain-main">
                         <div className="fb-explain-copy">
                           {!isDodge && feedbackConcept && <p className="fb-explain-concept">{feedbackConcept}</p>}
+                          {hintConcept && <p className="fb-explain-concept">‘{hintConcept}’ 개념 문제예요</p>}
                           {!isDodge && config.usesGameText && <p className="fb-explain-talk">{feedback.bossLine}</p>}
                           <p className="fb-explain-body">
                             {isDodge ? feedback.bossLine : <Markdown inline markdown={feedback.question.explanation} />}

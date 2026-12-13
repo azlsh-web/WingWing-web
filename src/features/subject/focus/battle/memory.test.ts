@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { bioNewSubject } from '../../../../data/mock/bioFixture';
 import type { SubjectSnapshot } from '../../../../types/schema';
 import { gameChapters } from '../game';
-import { missedQuestions, resolveReviewBattle, type ReviewConcept } from './adapter';
+import { missedQuestions, resolveReviewBattle, withMissedFirst, type ReviewConcept } from './adapter';
 import {
   applyBattle,
   battleMemoryChanges,
@@ -303,6 +303,26 @@ describe('전투에서 처음 고른 답 기록', () => {
     expect(notes.map((question) => question.id)).toEqual([asked.id]);
     expect(notes[0]?.prompt).toBe(asked.prompt);
     expect(missedQuestions(concept.node, concept.quizzes, ['없는-문제'])).toEqual([]);
+  });
+
+  it('오답 노트에 있는 문제는 그 개념 차례에 먼저 나온다. 칸 수는 그대로다', () => {
+    const picks = pool.filter((concept) => resolveReviewBattle('probe', '복습', [concept])!.questions.length >= 3).slice(0, 4);
+    expect(picks.length).toBe(4);
+    const config = reviewConfig(picks);
+    const target = picks[2]!.node.id;
+    for (const missed of config.questions.filter((question) => question.nodeId === target)) {
+      const book = { [target]: memory({ missed: [missed.id] }) };
+      const preferred = withMissedFirst(config, book);
+      expect(preferred.preferQuestionIds).toEqual([missed.id]);
+      for (let seed = 0; seed < 5; seed += 1) {
+        const state = createInitialBattleState(preferred, { rng: () => seed / 5 });
+        expect(state.queue.length).toBe(4);
+        expect(new Set(state.queue.map((item) => item.question.nodeId)).size).toBe(4);
+        expect(state.queue.find((item) => item.question.nodeId === target)?.question.id).toBe(missed.id);
+        expect(state.roundQuestionIds).toContain(missed.id);
+      }
+    }
+    expect(withMissedFirst(config, {})).toBe(config);
   });
 
   it('복습 원정은 고른 개념마다 한 문제씩 묻는다', () => {

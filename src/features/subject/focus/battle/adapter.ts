@@ -4,6 +4,7 @@ import type { Quiz } from '../../../../types/schema';
 import type { FocusNode } from '../types';
 import { bubbleMarkdown, type MapBoard, type WorldMob, type WorldUnitBoss } from './mapLayout';
 import { conceptLoot } from './loot';
+import type { MemoryBook } from './memory';
 import type { BattleQuestion, BattleSessionConfig, BossTalk } from './types';
 
 function battleTalk(game?: GameCharacter): BossTalk {
@@ -185,4 +186,11 @@ export function resolveReviewBattle(scopeKey: string, title: string, concepts: r
     questions,
     roundSize: conceptCount(questions),
   };
+}
+
+/** 전투에 나오는 개념들의 오답 노트 문제를 먼저 묻게 표시한다 (오답 노트가 없으면 그대로) */
+export function withMissedFirst(config: BattleSessionConfig, book: MemoryBook): BattleSessionConfig {
+  const nodeIds = new Set(config.questions.map((question) => question.nodeId));
+  const preferQuestionIds = [...nodeIds].flatMap((nodeId) => book[nodeId]?.missed ?? []);
+  return preferQuestionIds.length ? { ...config, preferQuestionIds } : config;
 }

@@ -39,7 +39,7 @@ import { gameFigureKey, type GameChapterText } from '../../../../core/workflow/g
 import type { Asset, Material, Quiz } from '../../../../types/schema';
 import { IrisCurtain } from '../IrisCurtain';
 import { useIrisTransition, type IrisOrigin } from '../useIrisTransition';
-import { missedQuestions, resolveChapterBossBattle, resolveMobBattle, resolveReviewBattle, resolveUnitBossBattle, type ReviewConcept } from './adapter';
+import { missedQuestions, resolveChapterBossBattle, resolveMobBattle, resolveReviewBattle, resolveUnitBossBattle, withMissedFirst, type ReviewConcept } from './adapter';
 import { AmoebaSprite } from './AmoebaSprite';
 import { playReturnChimeSfx } from './battleSfx';
 import { BossBattleView } from './BossBattleView';
@@ -889,19 +889,19 @@ function MapleFocusMapInner({
     sessionVictoryRef.current = null;
     setOpenTalk(null);
     transitionTo(
-      { kind: 'battle', config: cfg, motif: board.motif },
+      { kind: 'battle', config: withMissedFirst(cfg, memory), motif: board.motif },
       undefined,
       { origin: getPlayerIrisOrigin() },
     );
-  }, [quizMap, recordStudy, transitionTo, getPlayerIrisOrigin]);
+  }, [quizMap, recordStudy, memory, transitionTo, getPlayerIrisOrigin]);
 
   const enterUnitBattle = useCallback((boss: WorldUnitBoss) => {
     const config = resolveUnitBossBattle(boss, world.boards, quizMap, recordStudy);
     if (!config) return;
     sessionVictoryRef.current = null;
     setOpenTalk(null);
-    transitionTo({ kind: 'battle', config, motif: boss.motif }, undefined, { origin: getPlayerIrisOrigin() });
-  }, [world.boards, quizMap, recordStudy, transitionTo, getPlayerIrisOrigin]);
+    transitionTo({ kind: 'battle', config: withMissedFirst(config, memory), motif: boss.motif }, undefined, { origin: getPlayerIrisOrigin() });
+  }, [world.boards, quizMap, recordStudy, memory, transitionTo, getPlayerIrisOrigin]);
 
   const enterFinalBattle = useCallback(() => {
     const cfg = resolveChapterBossBattle(chapterNumber, chapterTitle, world.boards, quizMap, chapterGame, recordStudy);
@@ -909,11 +909,11 @@ function MapleFocusMapInner({
     sessionVictoryRef.current = null;
     setOpenTalk(null);
     transitionTo(
-      { kind: 'battle', config: cfg, motif: defaultMotifForChapter(chapterNumber) },
+      { kind: 'battle', config: withMissedFirst(cfg, memory), motif: defaultMotifForChapter(chapterNumber) },
       undefined,
       { origin: getPlayerIrisOrigin() },
     );
-  }, [chapterNumber, chapterTitle, world.boards, quizMap, chapterGame, recordStudy, transitionTo, getPlayerIrisOrigin]);
+  }, [chapterNumber, chapterTitle, world.boards, quizMap, chapterGame, recordStudy, memory, transitionTo, getPlayerIrisOrigin]);
 
   const exitToMap = useCallback((celebration?: ReturnVfxSpec) => {
     clearReturnVfxTimers();
@@ -969,11 +969,11 @@ function MapleFocusMapInner({
     setReviewOpen(false);
     battleRunRef.current += 1;
     transitionTo(
-      { kind: 'battle', config, motif: defaultMotifForChapter(chapterNumber), run: battleRunRef.current, review: { range, mode } },
+      { kind: 'battle', config: withMissedFirst(config, memory), motif: defaultMotifForChapter(chapterNumber), run: battleRunRef.current, review: { range, mode } },
       undefined,
       { origin: getPlayerIrisOrigin() },
     );
-  }, [reviewList, chapterNumber, recordStudy, transitionTo, getPlayerIrisOrigin]);
+  }, [reviewList, chapterNumber, recordStudy, memory, transitionTo, getPlayerIrisOrigin]);
 
   // 대상별 상호작용 즉시 실행 (게시판은 비주얼 노벨 개념 씬 직행, 몹/안내원/최종보스는 간결한 VN 대화창)
   const triggerInteraction = useCallback((target: TalkTarget) => {

@@ -115,6 +115,21 @@ function pickFollowUpQuestion(
   return picked ?? current;
 }
 
+/** 오답 노트에 있는 문제가 풀에 있으면, 같은 개념으로 뽑힌 문제 자리에 그 문제를 넣는다 (칸 수와 순서는 그대로) */
+function preferMissed(round: readonly BattleQuestion[], config: BattleSessionConfig): BattleQuestion[] {
+  const prefer = new Set(config.preferQuestionIds ?? []);
+  if (!prefer.size) return [...round];
+  const used = new Set(round.map((question) => question.id));
+  return round.map((question) => {
+    if (prefer.has(question.id)) return question;
+    const missed = config.questions.find((candidate) => prefer.has(candidate.id) && !used.has(candidate.id)
+      && candidate.nodeId === question.nodeId && candidate.conceptKey === question.conceptKey);
+    if (!missed) return question;
+    used.add(missed.id);
+    return missed;
+  });
+}
+
 export function createInitialBattleState(
   config: BattleSessionConfig,
   options?: { rng?: () => number },
@@ -134,15 +149,15 @@ export function createInitialBattleState(
         })
       : [...config.questions];
 
-  const queue: QueueItem[] = roundQuestions.map((question, slot) => ({
+  const queue: QueueItem[] = preferMissed(roundQuestions, config).map((question, slot) => ({
     question,
     remainingHp: SEGMENT_HP,
     maxHp: SEGMENT_HP,
     slot,
   }));
   const askedCounts: Record<string, number> = {};
-  for (const q of roundQuestions) {
-    askedCounts[q.id] = (askedCounts[q.id] ?? 0) + 1;
+  for (const { question } of queue) {
+    askedCounts[question.id] = (askedCounts[question.id] ?? 0) + 1;
   }
   const totalSegments = queue.length;
   const totalHp = totalSegments * SEGMENT_HP;
@@ -150,7 +165,7 @@ export function createInitialBattleState(
   return {
     stage: queue.length ? 'question' : 'victory',
     queue,
-    roundQuestionIds: roundQuestions.map((question) => question.id),
+    roundQuestionIds: queue.map((item) => item.question.id),
     totalSegments,
     pool: config.questions,
     askedCounts,
