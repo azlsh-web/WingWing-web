@@ -646,7 +646,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
       <div className={`subject-grid mode-${mode}${twoUp ? ' dual' : ''}${dockShown ? ' toc-on' : ''}`}>
         {/* 개념은 늘 그대로 둔다 — 📒 목록을 보는 동안엔 그 밑에 감춰 두어(스크롤 자리 그대로) 나가면 읽던 곳 */}
         <main ref={setConceptEl} data-tour="read" className={`col col-2 col-scroll ${conceptShown && !focus ? '' : 'under-notes'}`} inert={!conceptShown || focus || undefined}>
-          <ScrollMap marks=".read-box[data-unit]" label="개념 어디쯤" />
+          <ScrollMap marks=".read-box[data-unit]" />
           {workbookReview && <div className="wb-back-bar">
             <Button size="small" variant="ghost" onClick={backToWorkbook}>
               <ArrowLeft size={15} aria-hidden /> 문제집으로
@@ -675,7 +675,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
         </main>
         {celloOn && <Cello pane={conceptEl} phone={phone} color={celloColor} onColor={pickCelloColor} onExit={endCello} />}
         {notes && <section ref={setWorkbookPane} className={`col col-2 col-scroll notes-pane ${!notesList || focus ? 'away' : ''}`} inert={!notesList || focus || undefined} aria-label="문제집">
-          <ScrollMap marks=".wb-question" label="문제집 어디쯤" passed={false} />
+          <ScrollMap marks=".wb-question" passed={false} />
           <Workbook snap={snap} units={workbookUnits} title={snap.subject.name} me={me} books={books} pick={notes} urls={urls}
             rangeLimited={workbookScope !== null} oneByOne={quizView === 'one'}
             active={notesList && !focus} scrollCmd={workbookScroll} onActiveUnit={setWorkbookUnitId} onLook={reviewWorkbookConcept}

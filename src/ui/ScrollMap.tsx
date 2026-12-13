@@ -21,7 +21,7 @@ const labelOf = (el: HTMLElement) =>
  * @param marks 눈금을 달 상자 선택자. 상자의 data-result(o · peek · x)가 있으면 그 색, data-map-label이 있으면 그 이름
  * @param passed 지나온 눈금을 강조색으로 칠할지 (문제집은 안 푼 문제를 지나쳐도 푼 것처럼 보이면 안 돼서 끈다)
  */
-export function ScrollMap({ marks, label, passed = true }: { marks: string; label: string; passed?: boolean }) {
+export function ScrollMap({ marks, passed = true }: { marks: string; passed?: boolean }) {
   const host = useRef<HTMLDivElement>(null);
   const rail = useRef<HTMLDivElement>(null);
   const jump = useRef<(i: number) => void>(() => {});
@@ -107,12 +107,13 @@ export function ScrollMap({ marks, label, passed = true }: { marks: string; labe
 
   return (
     <div className="smap" ref={host}>
-      <div className="smap-rail" ref={rail} hidden={!ticks.length} role="group" aria-label={label}>
+      {/* 목차와 같은 일을 하는 마우스용 지름길이라 보조 기기에는 숨긴다 — 단원 이름 버튼이 목차와 두 벌로 읽히지 않게 */}
+      <div className="smap-rail" ref={rail} hidden={!ticks.length} aria-hidden>
         <div className="smap-track">
           <i className="smap-fill" />
           {/* 키보드로는 목차에서 같은 곳으로 간다 — 눈금 수백 개가 Tab 순서를 막지 않게 뺀다 */}
           {ticks.map((t, i) => (
-            <button key={i} type="button" tabIndex={-1} aria-label={t.label} data-label={t.label || undefined} data-tone={t.tone}
+            <button key={i} type="button" tabIndex={-1} data-label={t.label || undefined} data-tone={t.tone}
               className={`smap-tick${passed && i <= cur ? ' past' : ''}${i === cur ? ' cur' : ''}`}
               style={{ top: `${t.at * 100}%` }} onClick={() => jump.current(i)} />
           ))}
