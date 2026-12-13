@@ -56,6 +56,107 @@
   const phone = (name) => `<div class="phone">${screen(name)}</div>`;
 
   /* ---------- 장 그리기 ---------- */
+  const li = (xs) => (xs || []).map((x) => `<li>${esc(x)}</li>`).join('');
+  // 세 단계 장 위의 그림: 화면 캡처 또는 자료 파일 묶음
+  function stepPic(pic) {
+    if (pic.media) return `<div class="step-pic">${screen(pic.media)}</div>`;
+    return `<div class="step-pic files">${(pic.files || []).map((f) => `<span class="file">${esc(f)}</span>`).join('')}</div>`;
+  }
+
+  /* 글 장마다 내용에 맞는 그림 (표 대신) */
+  const VIS = {
+    // 문제: 페르소나 카드 + 막히는 자료 둘 + 시험 전 일주일
+    problem: (v) => `
+      <div class="pb-top">
+        <div class="persona"><small>페르소나</small><b>${esc(v.persona.who)}</b><ul>${li(v.persona.lines)}</ul><em>${esc(v.persona.from)}</em></div>
+        <div class="mat note"><small>강의노트</small><div class="sheet"><i class="h"></i><i></i><i class="s"></i><i class="xs"></i></div><p>${esc(v.note)}</p></div>
+        <div class="mat rec"><small>수업 녹음</small><div class="wave"><span></span><em>1시간+</em></div><p>${esc(v.rec)}</p></div>
+      </div>
+      <div class="week"><small>시험 전 일주일</small><ol>${['월', '화', '수', '목', '금', '토', '일'].map((d, k) => `<li class="${v.week[k] === '시험' ? 'exam' : ''}"><span>${d}</span><b>${esc(v.week[k])}</b></li>`).join('')}</ol></div>`,
+
+    // 우선순위: P1 · P2 · P3 세 칸, 진하기로 먼저 할 것을 보인다
+    priority: (v) => `
+      <div class="prio">${v.cols.map(([p, sub, items], k) => `<div class="pcol p${k + 1}"><div class="ph-head"><b>${esc(p)}</b><span>${esc(sub)}</span></div><ul>${li(items)}</ul></div>`).join('<span class="prio-arrow">→</span>')}</div>
+      <div class="keep"><small>끝까지 지키고 싶은 것</small><ul>${li(v.keep)}</ul></div>`,
+
+    // 구조: 화면 · 서버 · DB, 서버 안은 MVCS 네 층, 아래로 예외 두 가지 우회선
+    arch: () => `
+      <div class="ar">
+        <div class="box"><small>화면 · Vercel</small><b>React 19 + TS</b><p>Vite로 빌드<br>해시 주소(#/…)로 화면 이동<br>PWA · 폰 홈 화면에 설치</p></div>
+        <div class="wire"><span>요청 + 토큰</span></div>
+        <div class="box"><small>서버 · Render</small><b>Express + TS</b><ol class="mvcs"><li>라우트</li><li>컨트롤러</li><li>서비스</li><li>DB 접근</li></ol><p>AI(Gemini) 호출도 여기서만</p></div>
+        <div class="wire"><span>서버만 읽고 씀</span></div>
+        <div class="box"><small>DB · Supabase</small><b>Postgres</b><p>아주대 구글 로그인<br>교재 · 자료 파일 저장소<br>행 단위 접근 제한(RLS)</p></div>
+      </div>
+      <div class="bypass"><span>예외 두 가지 · 로그인과 큰 파일 올리기는 브라우저가 Supabase에 바로, 서버는 결과만 확인</span></div>`,
+
+    // DB: 과목 내용 표와 내 기록 표를 두 줄로, 사이는 id로만 잇는다
+    erd: (v) => {
+      const ent = ([a, b]) => `<div class="ent"><b>${esc(a)}</b><code>${esc(b)}</code></div>`;
+      return `
+      <div class="erd">
+        <div class="lane"><small>과목 내용 · 과목 주인이 만듦</small><div class="chain">${v.content.map(ent).join('<i class="down">↓</i>')}</div></div>
+        <div class="link"><span>문제 id로만<br>가리킴</span></div>
+        <div class="lane mine"><small>내 기록 · 사람마다</small><div class="stack">${v.mine.map(ent).join('')}</div><p>과목을 고쳐도 기록은 그대로</p></div>
+      </div>
+      <div class="tags">${v.notes.map(([a, b]) => `<div class="tag"><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('')}</div>`;
+    },
+
+    // 보안: 요청이 지나가는 문 네 개
+    gates: (v) => `
+      <div class="gates">
+        <div class="gnode end"><b>${esc(v.start[0])}</b><span>${esc(v.start[1])}</span></div>
+        <div class="gmid"><p class="bracket">${esc(v.bracket)}</p><div class="grow">${v.gates.map(([a, b]) => `<div class="gnode gate"><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('')}</div></div>
+        <div class="gnode end"><b>${esc(v.end[0])}</b><span>${esc(v.end[1])}</span></div>
+      </div>
+      <div class="tags two">${v.notes.map(([a, b]) => `<div class="tag"><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('')}</div>`,
+
+    // AI 개발: 에이전트 셋 → 규칙 한 파일, 오른쪽은 같은 실수를 막은 방법
+    agents: (v) => `
+      <div class="ag">
+        <div class="ag-left">
+          <div class="ag-row">${v.agents.map(([a, b]) => `<div class="agent"><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('')}</div>
+          <i class="down">↓</i>
+          <div class="doc"><b>${esc(v.rule[0])}</b><span>${esc(v.rule[1])}</span></div>
+        </div>
+        <div class="ag-right"><small>같은 실수가 두 번 나오면</small><ol>${li(v.loop)}</ol><p class="eg">${esc(v.example)}</p></div>
+      </div>
+      <div class="nums">${v.nums.map(([a, b]) => `<div><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('')}</div>`,
+
+    // 배포 · 검색 · 결제
+    ship: (v) => `
+      <div class="sh">
+        <div class="sh-deploy"><small>자동 배포</small>
+          <div class="fan"><div class="src"><b>${esc(v.from[0])}</b><span>${esc(v.from[1])}</span></div><div class="outs">${v.to.map(([a, b]) => `<div class="out"><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('')}</div></div>
+        </div>
+        <div class="sh-seo"><small>검색 · 첫 HTML</small>
+          <div class="code-pair"><pre class="before"><em>전</em>${esc(v.before)}</pre><pre class="after"><em>후</em>${esc(v.after)}</pre></div>
+          <p>${esc(v.extra)}</p>
+        </div>
+        <div class="sh-pay"><small>결제</small><ol>${li(v.pay)}</ol></div>
+      </div>`,
+
+    // 강의 대조: 한 줄 막대 + 주차별로 어디에 썼는지
+    audit: (v) => `
+      <div class="au-top"><div class="au-total"><b>${v.total.toLocaleString('ko-KR')}</b><span>강의 16개에서 뽑은 항목</span></div>
+        <div class="au-bar">${v.parts.map(([a, n, c]) => `<div class="seg ${c}" style="flex:${n}"><b>${n.toLocaleString('ko-KR')}</b><span>${esc(a)}</span></div>`).join('')}</div></div>
+      <div class="au-weeks"><small>주차마다 가장 잘 보이는 곳</small><ol>${v.weeks.map(([w, t]) => `<li><b>${w}주</b><span>${esc(t)}</span></li>`).join('')}</ol></div>`,
+
+    // KPI: 풀이 기록 한 곳에서 세 지표를 계산
+    kpi: (v) => `
+      <div class="kp">
+        <div class="log"><small>풀이 기록 · 시도마다 한 줄</small><ul>${['o', 'x', 'o', 'o', 'x', 'o'].map((r) => `<li><i class="${r}">${r === 'o' ? 'O' : 'X'}</i><span></span><span class="s"></span></li>`).join('')}</ul></div>
+        <i class="kp-arrow">→</i>
+        <div class="kpis">${v.kpis.map(([a, u]) => `<div class="k"><span>${esc(a)}</span><b>— ${esc(u)}</b></div>`).join('')}</div>
+        <div class="cost"><b>${esc(v.cost[0])}</b><span>운영비</span><p>${esc(v.cost[1])}</p></div>
+      </div>`,
+
+    // 회고: 처음 기획 → 지금 · P2 · P3
+    roadmap: (v) => `
+      <div class="plan"><small>처음 기획</small><ul>${li(v.plan)}</ul></div>
+      <div class="road">${v.cols.map(([p, sub, items], k) => `<div class="rcol r${k + 1}"><div class="ph-head"><b>${esc(p)}</b><span>${esc(sub)}</span></div><ul>${li(items)}</ul></div>`).join('<span class="prio-arrow">→</span>')}</div>
+      <div class="rnotes"><div class="tag cut"><b>${esc(v.cut[0])}</b><span>${esc(v.cut[1])}</span></div><div class="tag"><b>${esc(v.learned[0])}</b><span>${esc(v.learned[1])}</span></div></div>`,
+  };
   const chip = (s) => (s.course ? `<span class="chip">수업 ${esc(s.course)}</span>` : '');
   function render(s, i) {
     const head = `<p class="kicker">${esc(secName(s.sec))}</p>${chip(s)}<h1>${esc(s.title)}</h1>`;
@@ -63,15 +164,18 @@
     let body = '';
     switch (s.kind) {
       case 'title':
-        body = `<div class="logo"><img src="assets/dajeong.svg" alt=""><img src="assets/ttak.svg" alt=""><img src="assets/yaya.svg" alt=""></div>
+        body = `<div class="title-text"><div class="logo"><img src="assets/dajeong.svg" alt=""><img src="assets/ttak.svg" alt=""><img src="assets/yaya.svg" alt=""></div>
           <h1>${esc(s.title)}</h1><p class="lead">${esc(s.lead)}</p><p class="sub">${esc(s.sub)}</p>
-          <p class="who">실전웹서비스개발 기말 프로젝트 · 이상혁 · ${esc(T.site.replace('https://', ''))}</p>`;
+          <p class="who">실전웹서비스개발 기말 프로젝트 · 이상혁 · ${esc(T.site.replace('https://', ''))}</p></div>${pc('01-home-pc')}`;
         break;
       case 'text':
         body = head + `<ul class="rows">${(s.points || []).map(([a, b]) => `<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('')}</ul>` + foot;
         break;
       case 'flow3':
-        body = head + `<div class="flow3">${(s.steps || []).map(([a, b], k) => `<div class="step"><span class="n">${k + 1}</span><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('')}</div>` + foot;
+        body = head + `<div class="flow3">${(s.steps || []).map(([a, b, pic], k) => `<div class="step">${pic ? stepPic(pic) : ''}<div class="step-t"><span class="n">${k + 1}</span><b>${esc(a)}</b></div><span>${esc(b)}</span></div>`).join('')}</div>` + foot;
+        break;
+      case 'vis':
+        body = head + `<div class="vis vis-${esc(s.vis.type)}">${(VIS[s.vis.type] || (() => ''))(s.vis)}</div>` + foot;
         break;
       case 'demo': {
         const shots = s.shots || [];
@@ -101,8 +205,9 @@
         body = head + `<div class="stats">${(s.stats || []).map(([a, b]) => `<div class="stat"><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('')}</div>` + foot;
         break;
       case 'live':
-        body = head + `<p class="live-url">${esc(T.site.replace('https://', ''))}</p>
-          <ul class="rows">${(s.points || []).map(([a, b]) => `<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('')}</ul>` + foot;
+        body = `<div class="text">${head}<p class="live-url">${esc(T.site.replace('https://', ''))}</p>
+          <p class="live-sub">아주대 구글 계정으로 로그인하고, 공개된 과목을 검색해 담으면 바로 공부할 수 있습니다.</p>${foot}</div>
+          <div class="live-phone">${phone('01-home-m')}<img class="live-pet" src="assets/ttak.svg" alt=""></div>`;
         break;
       case 'end':
         body = `<p class="kicker">${esc(secName(s.sec))}</p><h1>${esc(s.title)}</h1>
