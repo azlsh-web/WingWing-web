@@ -161,7 +161,7 @@ type Part = '설명' | '제목' | '개념';
 /** 버전 하나. at이 없으면 원래 글(공식) */
 type Entry = { key: string; part: Part; target: TextEditTarget; text: string; at?: string; current: boolean };
 
-/** 같은 자리(설명 · 제목 · 개념)의 바로 앞(더 오래된) 판. 목록은 최신순이고 원래 글이 맨 끝이라 원래 글은 앞 판이 없다 */
+/** 같은 자리(설명 · 제목 · 개념)의 바로 앞(더 오래된) 버전. 목록은 최신순이고 원래 글이 맨 끝이라 원래 글은 앞 버전이 없다 */
 function olderOf(list: Entry[], e: Entry): Entry | null {
   const at = list.findIndex((x) => x.key === e.key);
   return at < 0 ? null : list.slice(at + 1).find((x) => x.part === e.part) ?? null;
@@ -169,7 +169,7 @@ function olderOf(list: Entry[], e: Entry): Entry | null {
 
 /**
  * 🕘 내 버전 기록: 설명·제목·개념의 내 버전을 최신순 한 줄로, 맨 아래는 원래 글.
- * 원래 블록 바로 아래에 열려 블록은 그대로 보인다(12-13). 판을 고르면 바로 앞 판과 달라진 줄을, [이 판 글]이면 그 판을 그려 보여 준다
+ * 원래 블록 바로 아래에 열려 블록은 그대로 보인다(12-13). 버전을 고르면 바로 앞 버전과 달라진 줄을, [이 버전 글]이면 그 버전을 그려 보여 준다
  */
 export function UnitHistory({ node, bridge, concept, subjectId, assets, onDone, withTitle = true }: UnitProps) {
   const port = useData();
@@ -204,8 +204,8 @@ export function UnitHistory({ node, bridge, concept, subjectId, assets, onDone, 
         if (!alive) return;
         const next = all.flat().sort((x, y) => (y.at ? Date.parse(y.at) : 0) - (x.at ? Date.parse(x.at) : 0));
         setList(next);
-        // 고친 적이 있으면 가장 새 판을 바로 골라 무엇이 바뀌었는지 보여 준다 (원래 글뿐이면 위 블록과 같아 고르지 않는다).
-        // 다시 불러와도 고르던 판은 그대로
+        // 고친 적이 있으면 가장 새 버전을 바로 골라 무엇이 바뀌었는지 보여 준다 (원래 글뿐이면 위 블록과 같아 고르지 않는다).
+        // 다시 불러와도 고르던 버전은 그대로
         setPreview((p) => next.find((x) => x.key === p?.key) ?? (next.length > 1 ? next[0]! : null));
       })
       .catch(() => { if (alive) { setList([]); toast('버전 기록을 불러오지 못했어요.', 'error'); } });
@@ -247,7 +247,7 @@ export function UnitHistory({ node, bridge, concept, subjectId, assets, onDone, 
           {older && (
             <div className="ed-view" role="group" aria-label="보는 방법">
               <button type="button" aria-pressed={view === 'diff'} onClick={() => setView('diff')}>달라진 줄</button>
-              <button type="button" aria-pressed={view === 'text'} onClick={() => setView('text')}>이 판 글</button>
+              <button type="button" aria-pressed={view === 'text'} onClick={() => setView('text')}>이 버전 글</button>
             </div>
           )}
           {diffShown ? <LineChanges before={older.text} after={preview.text} />

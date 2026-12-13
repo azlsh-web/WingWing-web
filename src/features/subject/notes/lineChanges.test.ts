@@ -24,6 +24,6 @@ describe('🕘 달라진 줄', () => {
   });
 
   test('글이 같으면 같다고만', () => {
-    expect(html('가', '가')).toContain('바로 앞 판과 글이 같아요.');
+    expect(html('가', '가')).toContain('바로 앞 버전과 글이 같아요.');
   });
 });
