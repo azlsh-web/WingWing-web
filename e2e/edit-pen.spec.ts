@@ -20,6 +20,12 @@ async function open(page: Page, url = '/') {
   await page.goto(url);
   await page.getByRole('button', { name: '학습 시작' }).first().click();
   await expect(page.locator('.read-box').first()).toBeVisible();
+  // 새 기능 소식은 들어오고 2초쯤 뒤에 뜬다 — 글자를 끌어 고르는 도중에 떠서 닫히면 고른 글이 풀려 펜툴이 안 뜨므로 먼저 띄워 닫는다 (study.spec · editor.spec과 같은 방법)
+  const news = page.getByRole('dialog', { name: '사용법 안내' });
+  if (await news.waitFor({ timeout: 4000 }).then(() => true, () => false)) {
+    await page.locator('.read h1').first().hover();
+    await expect(news).toHaveCount(0);
+  }
 }
 
 const pen = (page: Page) => page.getByRole('toolbar', { name: '펜툴' });
