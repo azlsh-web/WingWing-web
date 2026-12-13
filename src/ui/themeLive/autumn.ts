@@ -1,6 +1,7 @@
 /**
  * 가을 — 노을 진 언덕에 낙엽이 떨어져 바닥에 수북이 쌓인다.
  * 놀이: 마우스로 바닥을 쓸면 낙엽이 차올라 흩날리고, 누르면 그 자리에서 한 줄기 돌풍이 불어(옅은 바람결이 스친다) 주변 낙엽을 날려 보낸다.
+ * 떨어지는 낙엽은 본문 뒤(air), 바닥 더미는 아래쪽 버튼(⚙ · 아래 막대) 글자가 읽히게 옅게 (2026-12-13).
  */
 import { type Bit, type SceneMaker, type World, clamp, dist, drawBits, glow, mousePush, pick, rnd, speed, sprite, stepBits } from './engine';
 
@@ -92,10 +93,13 @@ export const autumn: SceneMaker = (w0) => {
       };
       hill(H * 0.2, 34, 0.0035, 'rgb(120 46 18 / 0.75)');
       hill(H * 0.1, 18, 0.006, 'rgb(70 26 10 / 0.92)');
-      for (const l of pile) sprite(g, w.img(l.img), l.x, l.y, l.s, l.rot, 0.95);
+      for (const l of pile) sprite(g, w.img(l.img), l.x, l.y, l.s, l.rot, 0.65);
+    },
+    // 떨어지는 낙엽은 본문 뒤 — 글자 · 선지 버튼을 가리지 않는다
+    air(g, w) {
+      for (const l of air) sprite(g, w.img(l.img), l.x, l.y, l.s, l.rot, 0.9, Math.cos(w.t * 2.6 + l.ph));
     },
     front(g, w) {
-      for (const l of air) sprite(g, w.img(l.img), l.x, l.y, l.s, l.rot, 0.9, Math.cos(w.t * 2.6 + l.ph));
       // 바람결: 가늘고 옅은 줄이 바람 부는 쪽으로 스치며 앞이 그려지고 꼬리가 사라진다
       g.lineCap = 'round';
       for (const s of swirls) for (const k of s.streaks) {

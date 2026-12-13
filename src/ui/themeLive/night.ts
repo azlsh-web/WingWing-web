@@ -9,7 +9,8 @@
 import { type Bit, type SceneMaker, type World, burstBits, clamp, clear, dist, dot, drawBits, glow, rnd, sprite, stepBits } from './engine';
 
 type Pt = { x: number; y: number; age: number };
-type Shoot = { x: number; y: number; vx: number; vy: number; age: number };
+/** fx: 꾹 눌러 쏟아진 별똥별(누르기 반응이라 본문 위). 저절로 지나가는 것은 본문 뒤 */
+type Shoot = { x: number; y: number; vx: number; vy: number; age: number; fx: boolean };
 /** 이어 주는 중(k: 지나온 구간 수, 소수 포함)이거나 다 이어진 별자리(age: 터진 뒤 흐른 시간) */
 type Done = { pts: Pt[]; closed: boolean; k: number; age: number; popped: boolean };
 
@@ -21,7 +22,8 @@ const HOP = 0.28;
 
 export const night: SceneMaker = (w0) => {
   let dust: { x: number; y: number; r: number; ph: number }[] = [];
-  const shoots: Shoot[] = [], bits: Bit[] = [], done: Done[] = [];
+  // trail: 저절로 지나가는 별똥별의 꼬리 가루 (본문 뒤 층)
+  const shoots: Shoot[] = [], bits: Bit[] = [], trail: Bit[] = [], done: Done[] = [];
   let chain: Pt[] = [];
   let idle = 0;
 
@@ -29,7 +31,13 @@ export const night: SceneMaker = (w0) => {
     dust = Array.from({ length: Math.round(160 * w.dense) }, () => ({ x: rnd(0, w.W), y: rnd(0, w.H), r: rnd(0.4, 1.4), ph: rnd(0, 6) }));
   };
   resize(w0);
-  const shoot = (w: World, x = rnd(w.W * 0.05, w.W * 0.7), y = rnd(0, w.H * 0.35)) => shoots.push({ x, y, vx: rnd(420, 560), vy: rnd(150, 240), age: 0 });
+  const shoot = (w: World, x = rnd(w.W * 0.05, w.W * 0.7), y = rnd(0, w.H * 0.35), fx = false) => shoots.push({ x, y, vx: rnd(420, 560), vy: rnd(150, 240), age: 0, fx });
+  const drawShoot = (g: CanvasRenderingContext2D, w: World, s: Shoot) => {
+    const a = 1 - s.age / 1.3;
+    g.save(); g.globalAlpha = a; g.translate(s.x, s.y); g.rotate(Math.atan2(s.vy, s.vx));
+    const im = w.img('night-shooting'); if (im) g.drawImage(im, -130, -26, 130, 52);
+    g.restore();
+  };
 
   const finish = (closed: boolean) => {
     // 별 하나뿐이면 잇지 않고 그대로 머물다 사라진다
@@ -67,11 +75,12 @@ export const night: SceneMaker = (w0) => {
       for (let i = shoots.length - 1; i >= 0; i--) {
         const s = shoots[i]!;
         s.age += dt; s.x += s.vx * dt; s.y += s.vy * dt;
-        if (Math.random() < 0.5) bits.push({ x: s.x, y: s.y, vx: rnd(-20, 20), vy: rnd(-20, 20), size: rnd(0.8, 1.8), rot: 0, vr: 0, age: 0, life: 0.6, grav: 20, drag: 1, color: '#fff6d0' });
+        if (Math.random() < 0.5) (s.fx ? bits : trail).push({ x: s.x, y: s.y, vx: rnd(-20, 20), vy: rnd(-20, 20), size: rnd(0.8, 1.8), rot: 0, vr: 0, age: 0, life: 0.6, grav: 20, drag: 1, color: '#fff6d0' });
         if (s.age > 1.3) shoots.splice(i, 1);
       }
       if (Math.random() < dt * 0.12) shoot(w);
       stepBits(bits, dt);
+      stepBits(trail, dt);
     },
     back(g, w) {
       const { W, H, t } = w;
@@ -137,13 +146,13 @@ export const night: SceneMaker = (w0) => {
           }
         }
       }
-      for (const s of shoots) {
-        const a = 1 - s.age / 1.3;
-        g.save(); g.globalAlpha = a; g.translate(s.x, s.y); g.rotate(Math.atan2(s.vy, s.vx));
-        const im = w.img('night-shooting'); if (im) g.drawImage(im, -130, -26, 130, 52);
-        g.restore();
-      }
+      for (const s of shoots) if (s.fx) drawShoot(g, w, s);
       drawBits(g, bits, w);
+    },
+    // 저절로 지나가는 별똥별은 본문 뒤 — 글자를 가로지르지 않게
+    air(g, w) {
+      for (const s of shoots) if (!s.fx) drawShoot(g, w, s);
+      drawBits(g, trail, w);
     },
     tap(_w, x, y) {
       idle = 0;
@@ -153,7 +162,7 @@ export const night: SceneMaker = (w0) => {
       if (chain.length > 12) finish(false);
     },
     hold(w, x, y) {
-      for (let k = 0; k < 6; k++) shoot(w, x - 300 + rnd(-200, 200), y - 200 + rnd(-120, 60));
+      for (let k = 0; k < 6; k++) shoot(w, x - 300 + rnd(-200, 200), y - 200 + rnd(-120, 60), true);
     },
   };
 };
