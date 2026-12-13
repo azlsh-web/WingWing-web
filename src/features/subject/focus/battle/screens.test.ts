@@ -1,0 +1,150 @@
+/**
+ * 화면 그려 보기 — 브라우저 없이 서버 렌더로 탐험 맵의 복습 관련 화면이 오류 없이 그려지고,
+ * 기억 상태에 맞는 글이 나오는지만 본다 (누르는 동작과 배치는 e2e 몫).
+ */
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { createElement } from 'react';
+import { renderToString } from 'react-dom/server';
+import { bioNewSubject } from '../../../../data/mock/bioFixture';
+import type { SubjectSnapshot } from '../../../../types/schema';
+import { gameChapters } from '../game';
+import { resolveReviewBattle, type ReviewConcept } from './adapter';
+import { chapterLoot } from './loot';
+import { buildTopDownWorld } from './mapLayout';
+import { memoryMarks, type ConceptMemory, type MemoryBook } from './memory';
+import { reviewEntries } from './review';
+import type { BattleSessionConfig, ConfidenceZone } from './types';
+
+/** 전투를 어디까지 진행한 화면을 그릴지 */
+const played = vi.hoisted(() => ({ until: 'victory' as 'victory' | 'wrong' | 'hint' }));
+
+// 전투 엔진 훅만 바꿔 끼운다: 진짜 엔진 함수로 정해진 답을 넣어 진행한 상태를 돌려준다
+vi.mock('./useBattleEngine', async (original) => {
+  const engine = await original<typeof import('./useBattleEngine')>();
+  return {
+    ...engine,
+    useBattleEngine: (config: BattleSessionConfig) => {
+      let state = engine.createInitialBattleState(config);
+      const startedAt = Date.now();
+      for (let turn = 0; state.stage !== 'victory' && turn < 60; turn += 1) {
+        const { answer } = state.queue[0]!.question;
+        // 첫 문제는 확신하고 틀림, 둘째는 힌트, 셋째는 애매하게 맞힘, 나머지는 확신하고 맞힘
+        const zone: ConfidenceZone = turn === 0 ? (answer ? -2 : 2) : turn === 1 ? 0 : turn === 2 ? (answer ? 1 : -1) : (answer ? 2 : -2);
+        state = engine.submitOxAnswer(state, zone, () => 0.5, startedAt + turn * 1000);
+        if ((played.until === 'wrong' && turn === 0) || (played.until === 'hint' && turn === 1)) break;
+        state = engine.advanceAfterFeedback(state);
+      }
+      return { state, answerOx: () => {}, next: () => {}, restart: () => {} };
+    },
+  };
+});
+// 풀이 기록 저장은 DataProvider가 있어야 해서 뺀다
+vi.mock('./useBattleAttempts', () => ({ useBattleAttempts: () => () => {} }));
+
+const DAY = 86_400_000;
+const NOW = Date.now();
+const memory = (patch: Partial<ConceptMemory>): ConceptMemory => ({
+  box: 1, dueAt: NOW, lastAt: NOW - DAY, misconception: false, seen: 1, right: 1, sure: 1, sureRight: 1, hints: 0, missed: [], ...patch,
+});
+const textOf = (html: string) => html.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+const noop = () => {};
+
+describe('탐험 맵 복습 화면 그려 보기', () => {
+  const bio = bioNewSubject('bio-new');
+  const snapshot = {
+    subject: { id: 'bio-new', name: '생명과학 NEW' },
+    nodes: bio.nodes,
+    blocks: bio.blocks,
+    revisions: Object.fromEntries(bio.revisions.map((r) => [r.blockId, r])),
+    quizzes: bio.quizzes,
+  } as unknown as SubjectSnapshot;
+  const chapters = gameChapters(snapshot, 'ttak');
+  const chapter = chapters[0]!;
+  const pool: ReviewConcept[] = chapters.flatMap((entry) => entry.units.flatMap((unit) => unit.nodes
+    .filter((node) => !node.out)
+    .map((node) => ({ node, quizzes: entry.quizzes.get(node.id) ?? [], chapterNumber: entry.number }))
+    .filter((concept) => concept.quizzes.length > 0 || Boolean(concept.node.game?.ox.length))));
+  const ids = pool.map((concept) => concept.node.id);
+  // 30개를 깼고, 그중 셋만 기억 기록이 있다: 복습할 때 · 단단함 · 착각
+  const cleared = new Set(ids.slice(0, 30).map((id) => `node:${id}`));
+  const book: MemoryBook = {
+    [ids[0]!]: memory({ box: 2, dueAt: NOW - 1000 }),
+    [ids[1]!]: memory({ box: 4, dueAt: NOW + 3 * DAY }),
+    [ids[2]!]: memory({ box: 1, dueAt: NOW - 5, misconception: true }),
+  };
+  const entries = reviewEntries(pool, book, cleared);
+  const marks = memoryMarks(entries, NOW);
+
+  beforeAll(() => {
+    const store = new Map<string, string>();
+    vi.stubGlobal('location', { search: '', href: 'http://localhost/', pathname: '/' });
+    vi.stubGlobal('navigator', { userAgent: 'node', maxTouchPoints: 0 });
+    vi.stubGlobal('document', { addEventListener: noop, removeEventListener: noop, documentElement: { style: {}, dataset: {} }, body: {} });
+    vi.stubGlobal('window', {
+      localStorage: { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => { store.set(key, value); }, removeItem: (key: string) => { store.delete(key); } },
+      matchMedia: () => ({ matches: false, addEventListener: noop, removeEventListener: noop }),
+      innerWidth: 390, innerHeight: 800, devicePixelRatio: 2, addEventListener: noop, removeEventListener: noop,
+    });
+  });
+  afterAll(() => vi.unstubAllGlobals());
+
+  it('복습 창: 한 판보다 많으면 이번 판 개념만 먼저 보인다', async () => {
+    const { ReviewHub } = await import('./ReviewHub');
+    const html = renderToString(createElement(ReviewHub, { entries, chapterNumber: chapter.number, now: NOW, examAt: NOW + 8 * DAY, onStart: noop, onOpenBoard: noop, onClose: noop }));
+    const text = textOf(html);
+    expect(text).toContain('지금 복습할 개념 29 개');
+    expect(text).toContain('착각 1 개부터');
+    expect(html.match(/mm-review-row/g)).toHaveLength(8);
+    expect(text).toContain('이번 판 뒤에 올 개념 22개 더 보기');
+    expect(text).toContain('첫 점검');
+  });
+
+  it('전리품 도감: 기억 기록이 있고 복습 때가 된 것만 빛이 바랜다', async () => {
+    const { LootCollection } = await import('./LootCollection');
+    const html = renderToString(createElement(LootCollection, { chapters: chapters.map(chapterLoot), current: chapter.number, cleared, urls: new Map<string, string>(), marks, now: NOW, onClose: noop, onReset: () => true }));
+    expect(textOf(html)).toContain('빛바랜 것 2');
+    expect(html.match(/is-faded/g)).toHaveLength(2);
+  });
+
+  it('전체 지도: 기억 기록이 있는 개념에만 고리가 붙는다', async () => {
+    const { MapOverview } = await import('./MapOverview');
+    const battleIds = new Set(pool.filter((concept) => concept.chapterNumber === chapter.number).map((concept) => concept.node.id));
+    const world = buildTopDownWorld(chapter.number, chapter.title, chapter.units, battleIds, chapter.game);
+    const html = renderToString(createElement(MapOverview, { world, marks, onClose: noop, onTravel: noop, onOpenBoard: noop, onReturnToPlaza: noop }));
+    expect(html.match(/mm-overview-ring /g)).toHaveLength(3);
+    expect(textOf(html)).toContain('복습할 때');
+  });
+
+  it('탐험 맵 첫 화면: 복습 버튼에 지금 복습할 개념 수가 붙는다', async () => {
+    const { MapleFocusMap } = await import('./MapleFocusMap');
+    const html = renderToString(createElement(MapleFocusMap, {
+      chapterNumber: chapter.number, chapterTitle: chapter.title, units: chapter.units, chapterGame: chapter.game, urls: new Map<string, string>(), quizMap: chapter.quizzes,
+      recordStudy: true,
+      progress: { guidedUnitIds: [], studiedNodeIds: ids.slice(0, 5), clearedKeys: ids.slice(0, 5).map((id) => `node:${id}`), bestComboByKey: {} },
+      lootChapters: chapters.map(chapterLoot), memory: book, reviewPool: pool, examAt: NOW + 8 * DAY,
+      onMemoryChange: noop, onStudyNode: noop, onGuideCompleted: noop, onVictory: noop, onResetProgress: () => true, onClose: noop,
+    }));
+    // 깬 개념 5개 중 기록 있는 둘(복습할 때 · 착각)과 기록 없는 둘이 복습 대상, 단단한 하나는 아니다
+    expect(html).toContain('aria-label="복습 (지금 4개)"');
+  });
+
+  it('복습 전투: 해설 · 힌트 · 결과 화면에 기억 안내가 나온다', async () => {
+    const { BossBattleView } = await import('./BossBattleView');
+    const concepts = pool.slice(0, 6);
+    const config = resolveReviewBattle(String(chapter.number), `${chapter.number}장 복습`, concepts)!;
+    const render = (until: typeof played.until) => {
+      played.until = until;
+      return textOf(renderToString(createElement(BossBattleView, {
+        config, chapterNumber: chapter.number, examAt: NOW + 8 * DAY, readableNodeIds: new Set(concepts.map((concept) => concept.node.id)),
+        onReadConcept: noop, onContinue: until === 'victory' ? noop : undefined, continueLabel: '이어서 복습 · 3문제', onVictory: noop, onClose: noop,
+      })));
+    };
+    expect(render('wrong')).toContain('확신하고 틀린 개념이에요');
+    expect(render('hint')).toMatch(/‘ .+ ’ 개념 문제예요/);
+    const victory = render('victory');
+    expect(victory).toContain('기억 단계');
+    expect(victory).toContain('확신하고 틀림');
+    expect(victory).toContain('개념 읽기');
+    expect(victory).toContain('이어서 복습 · 3문제');
+  });
+});
