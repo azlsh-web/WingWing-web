@@ -139,6 +139,9 @@ describe('탐험 맵 복습 화면 그려 보기', () => {
     expect(html.match(/role="tab"/g)).toHaveLength(3);
     expect(text).toContain('오늘 몫');
     expect(text).toContain('2일째 이어 가는 중');
+    // 오늘 할 일 아래에 최근 2주 기록이 붙는다
+    expect(html.match(/class="mm-act-day /g)).toHaveLength(14);
+    expect(text).toContain('최근 7일: 2일 공부 · 새 개념 3개 · 복습 1개 · 오답 노트 1문제');
     // 못 만난 개념 (전체 - 30) + 오늘 만난 2개를 시험 전날을 뺀 날 수로 나눈 것이 오늘 몫
     const daysLeft = /시험까지 (\d+)일/.exec(text);
     expect(daysLeft).not.toBeNull();
@@ -164,6 +167,38 @@ describe('탐험 맵 복습 화면 그려 보기', () => {
     expect(text).toContain('점수를 가장 깎는 개념');
     // 착각으로 표시된 개념이 가장 위에 온다
     expect(text).toContain(pool[2]!.node.title);
+  });
+
+  it('복습 창: 시험 준비도 탭에서 모의고사와 약점 요약지를 열 수 있고 지난 모의고사 점수를 보여 준다', async () => {
+    const { ReviewHub } = await import('./ReviewHub');
+    const base = { entries, chapterNumber: chapter.number, now: NOW, initialTab: 'ready' as const, onStart: noop, onOpenBoard: noop, onClose: noop };
+    const plain = textOf(renderToString(createElement(ReviewHub, base)));
+    expect(plain).not.toContain('모의고사 보기');
+    expect(plain).not.toContain('약점 요약지 보기');
+    const mockHistory = [{ at: NOW - DAY, total: 20, right: 14, scope: 'met' as const, byChapter: [] }];
+    const text = textOf(renderToString(createElement(ReviewHub, { ...base, mockHistory, onStartMock: noop, onOpenWeakSheet: noop })));
+    expect(text).toContain('모의고사 보기');
+    expect(text).toContain('지난번 14/20 (70%)');
+    expect(text).toContain('약점 요약지 보기');
+  });
+
+  it('모의고사: 실제 자료에서 20문제를 뽑으면 개념이 겹치지 않고 여러 장에서 나온다', async () => {
+    const { conceptQuestions } = await import('./adapter');
+    const { pickMockExam, gradeMockExam } = await import('./mockExam');
+    const concepts = entries.map((entry) => ({
+      nodeId: entry.nodeId, title: entry.title, chapterNumber: entry.chapterNumber, met: Boolean(entry.memory) || entry.cleared,
+      questions: conceptQuestions(entry.concept.node, entry.concept.quizzes),
+    }));
+    let seed = 7;
+    const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const picked = pickMockExam(concepts, 20, 'all', random);
+    expect(picked).toHaveLength(20);
+    expect(new Set(picked.map((question) => question.nodeId)).size).toBe(20);
+    expect(new Set(picked.map((question) => question.chapterNumber)).size).toBe(chapters.length);
+    expect(picked.every((question) => question.prompt.length > 0 && question.explanation.length > 0)).toBe(true);
+    // 모두 맞게 답하면 만점
+    const answers = new Map(picked.map((question) => [question.id, { choice: question.answer, unsure: false }]));
+    expect(gradeMockExam(picked, answers)).toMatchObject({ total: 20, right: 20, score: 1 });
   });
 
   it('게시판: 전에 틀린 문제가 오답 노트로 붙고 답은 접혀 있다', async () => {

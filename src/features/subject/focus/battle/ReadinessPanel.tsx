@@ -2,6 +2,7 @@
  * 시험 준비도 — 지금 시험을 보면 OX 문제를 얼마나 맞힐지 장별 · 전체로 보여 준다.
  * 숫자는 기억 기록으로 셈한 어림이다 (규칙은 readiness.ts). 창 안에 들어가는 내용만 그린다.
  */
+import type { ReactNode } from 'react';
 import { BookOpen } from 'lucide-react';
 import { percent, type Readiness } from './readiness';
 import './ReadinessPanel.css';
@@ -9,7 +10,7 @@ import './ReadinessPanel.css';
 /** 막대 색: 80% 이상 · 65% 이상 · 그 아래 */
 const toneOf = (value: number) => (value >= 80 ? 'ok' : value >= 65 ? 'warn' : 'danger');
 
-export function ReadinessPanel({ readiness, chapterTitles, currentChapter, daysLeft, onOpenBoard }: {
+export function ReadinessPanel({ readiness, chapterTitles, currentChapter, daysLeft, onOpenBoard, children }: {
   readiness: Readiness;
   /** 장 번호 → 장 이름 (없으면 번호만) */
   chapterTitles?: ReadonlyMap<number, string>;
@@ -18,6 +19,8 @@ export function ReadinessPanel({ readiness, chapterTitles, currentChapter, daysL
   daysLeft: number | null;
   /** 약한 개념의 게시판 열기 (지금 장의 개념에만 버튼을 둔다) */
   onOpenBoard?: (nodeId: string) => void;
+  /** 어림 바로 아래에 둘 것 (모의고사 · 약점 요약지 버튼) */
+  children?: ReactNode;
 }) {
   const score = percent(readiness.score);
   const atExam = readiness.scoreAtExam === undefined ? null : percent(readiness.scoreAtExam);
@@ -34,6 +37,8 @@ export function ReadinessPanel({ readiness, chapterTitles, currentChapter, daysL
         </p>}
       </> : <p className="mm-ready-empty">아직 겨뤄 본 개념이 없어요. 몹을 이기면 여기에 준비도가 쌓여요.</p>}
     </section>
+
+    {children}
 
     {readiness.chapters.length > 0 && <section className="mm-ready-section">
       <h3 className="mm-ready-heading">장별 준비도</h3>

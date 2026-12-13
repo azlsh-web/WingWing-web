@@ -268,6 +268,7 @@ test('도감에서 확인을 거쳐 이 브라우저의 탐험 기록만 초기�
     localStorage.setItem('wingwing:focus-maple:q-history:v1', JSON.stringify({ mob: ['old-question'] }));
     localStorage.setItem('wingwing:focus-maple:memory:v1', '{}');
     localStorage.setItem('wingwing:focus-maple:daily:v1', '{}');
+    localStorage.setItem('wingwing:focus-maple:mock:v1', '{"records":[]}');
     localStorage.setItem('wingwing.workbookPick.reset-check', '{}');
   });
   await openMap(page);
@@ -286,9 +287,9 @@ test('도감에서 확인을 거쳐 이 브라우저의 탐험 기록만 초기�
   await map(page).getByRole('button', { name: '전리품 도감' }).click();
   await expect(collection.getByText(/^0\/\d+ 획득$/)).toBeVisible();
   expect(await page.evaluate(() => ({
-    adventureHistory: ['progress:v2', 'progress:v3', 'pos:v3', 'q-history:v1', 'memory:v1', 'daily:v1'].map((key) => localStorage.getItem(`wingwing:focus-maple:${key}`)),
+    adventureHistory: ['progress:v2', 'progress:v3', 'pos:v3', 'q-history:v1', 'memory:v1', 'daily:v1', 'mock:v1'].map((key) => localStorage.getItem(`wingwing:focus-maple:${key}`)),
     workbookPick: localStorage.getItem('wingwing.workbookPick.reset-check'),
-  }))).toEqual({ adventureHistory: [null, null, null, null, null, null], workbookPick: '{}' });
+  }))).toEqual({ adventureHistory: [null, null, null, null, null, null, null], workbookPick: '{}' });
 });
 
 /** 답 쪽 끝 레인(크리티컬)까지 가서 고른다 */
@@ -521,5 +522,118 @@ test('백지 복습: 제목만 보고 적은 뒤 핵심 줄과 맞춰 스스로 
   // 빠뜨린 개념의 게시판을 바로 연다
   await result.getByRole('button', { name: `${seed.secondTitle} 게시판 열기` }).click();
   await expect(sheet).toBeHidden();
+  await expect(reading(page)).toBeVisible();
+});
+
+test('모의고사: 힌트 없이 끝까지 풀고 내면 점수 · 기억 단계 · 오답 노트에 남고, 약점 요약지에서 약한 개념을 본다', async ({ page }) => {
+  test.setTimeout(105_000);
+  await page.goto(BIO, { waitUntil: 'domcontentloaded' });
+  const seed = await page.evaluate(async () => {
+    const { bioNewSubject } = await import('/src/data/mock/bioFixture.ts');
+    const { gameChapters } = await import('/src/features/subject/focus/game.ts');
+    const source = bioNewSubject('bio-mock-test');
+    const revisions = Object.fromEntries(source.revisions.map((r) => [r.blockId, r]));
+    const [chapter] = gameChapters({ ...source, revisions }, 'ttak');
+    const [first, second] = chapter.units.flatMap((unit) => unit.nodes)
+      .filter((node) => !node.out && ((chapter.quizzes.get(node.id) ?? []).length > 0 || Boolean(node.game?.ox.length)));
+    const now = Date.now();
+    const DAY = 24 * 3_600_000;
+    const base = { misconception: false, seen: 3, right: 3, sure: 3, sureRight: 3, hints: 0, missed: [] };
+    // 깬 개념 둘, 모두 복습할 때가 됐다 (2단계)
+    localStorage.setItem('wingwing:focus-maple:progress:v3', JSON.stringify({ clearedKeys: [first.id, second.id].map((id) => `node:${id}`) }));
+    localStorage.setItem('wingwing:focus-maple:memory:v1', JSON.stringify({
+      [first.id]: { ...base, box: 2, dueAt: now - 2000, lastAt: now - DAY },
+      [second.id]: { ...base, box: 2, dueAt: now - 1000, lastAt: now - DAY },
+    }));
+    return { first: first.id, second: second.id, firstTitle: first.title, chapter: chapter.number, seededAt: now };
+  }) as { first: string; second: string; firstTitle: string; chapter: number; seededAt: number };
+
+  await openMap(page);
+  await map(page).getByRole('button', { name: '탐험 시작' }).click();
+  await map(page).getByRole('button', { name: '복습 (지금 2개)', exact: true }).click();
+  const hub = page.getByRole('dialog', { name: '복습', exact: true });
+  // 오늘 탭 아래: 최근 2주 기록 (아직 한 일이 없다)
+  const activity = hub.getByRole('region', { name: '공부 기록' });
+  await expect(activity.getByRole('listitem')).toHaveCount(14);
+  await expect(activity.getByText('최근 7일 동안 남은 기록이 없어요.')).toBeVisible();
+  await expectHubFits(page, hub);
+
+  await pickHubTab(hub, '시험 준비도');
+  const tryout = hub.getByRole('region', { name: '시험 직전 점검' });
+  await tryout.getByRole('button', { name: '모의고사 보기' }).click();
+  await expect(hub).toBeHidden();
+  const exam = page.getByRole('dialog', { name: '모의고사', exact: true });
+
+  // 시작: 만난 개념이 둘뿐이라 전체 범위로 열린다. 만난 개념만으로 바꾸면 두 문제가 된다
+  const start = exam.getByRole('region', { name: '시작' });
+  await expect(start.getByRole('radio', { name: /^시험 범위 전체/ })).toBeChecked();
+  await start.getByRole('radio', { name: '만난 개념만 (2개)' }).check();
+  await expect(start.getByRole('radio', { name: '2문제 (전부)' })).toBeChecked();
+  await expect(start.getByText('제한 시간 1:00 · 문제당 30초')).toBeVisible();
+  await expectHubFits(page, exam, '.mm-mock', '모의고사 닫기');
+  await start.getByRole('button', { name: '시작', exact: true }).click();
+
+  // 풀기: 첫 문제는 확신하고 O, 둘째 문제는 자신 없이 X. 푸는 동안에는 해설도 게시판 버튼도 없다
+  const paper = exam.getByRole('region', { name: '풀기' });
+  await expect(paper.getByRole('timer')).toBeVisible();
+  await expect(paper.getByRole('button', { name: /게시판 열기/ })).toHaveCount(0);
+  await paper.getByRole('button', { name: 'O', exact: true }).click();
+  await expect(paper.getByRole('button', { name: '1번 문제, 답함' })).toBeVisible();
+  await paper.getByRole('button', { name: '다음', exact: true }).click();
+  await expect(paper.getByRole('button', { name: '2번 문제, 안 품' })).toHaveAttribute('aria-current', 'true');
+  await paper.getByRole('button', { name: 'X', exact: true }).click();
+  await paper.getByRole('button', { name: '자신 없어요' }).click();
+  await expect(paper.getByRole('button', { name: '자신 없어요' })).toHaveAttribute('aria-pressed', 'true');
+  await expectHubFits(page, exam, '.mm-mock', '모의고사 닫기');
+
+  // 풀다가 Esc를 눌러도 바로 닫히지 않고 한 번 묻는다
+  await page.keyboard.press('Escape');
+  await expect(paper.getByText('지금 닫으면 이번 모의고사는 기록되지 않아요.')).toBeVisible();
+  await expect(exam).toBeVisible();
+  await paper.getByRole('button', { name: '계속 풀기' }).click();
+  await expect(paper.getByText('답한 문제 2/2')).toBeVisible();
+  await paper.getByRole('button', { name: '제출', exact: true }).click();
+
+  // 결과: 점수가 기록에 남고, 맞힌 개념은 단계를 지키거나 오르고 틀린 개념은 1단계로 돌아가 오답 노트에 붙는다
+  const result = exam.getByRole('region', { name: '결과' });
+  await expect(result.locator('.mm-mock-score')).toBeVisible();
+  const saved = await page.evaluate(({ first, second }) => {
+    const log = JSON.parse(localStorage.getItem('wingwing:focus-maple:mock:v1') ?? '{}') as { records?: { total: number; right: number; scope: string; estimate?: number }[] };
+    const book = JSON.parse(localStorage.getItem('wingwing:focus-maple:memory:v1') ?? '{}') as Record<string, { box: number; lastAt: number; missed: string[] }>;
+    const days = Object.values(JSON.parse(localStorage.getItem('wingwing:focus-maple:daily:v1') ?? '{}')) as { reviewed: string[] }[];
+    return { records: log.records ?? [], memories: [book[first]!, book[second]!], reviewed: days.flatMap((day) => day.reviewed).sort() };
+  }, seed);
+  expect(saved.records).toHaveLength(1);
+  const record = saved.records[0]!;
+  expect(record).toMatchObject({ total: 2, scope: 'met' });
+  expect(typeof record.estimate).toBe('number');
+  await expect(result.locator('.mm-mock-score')).toContainText(`${record.right}/2`);
+  expect(saved.reviewed).toEqual([seed.first, seed.second].sort());
+  expect(saved.memories.every((memory) => memory.lastAt >= seed.seededAt)).toBe(true);
+  expect(saved.memories.filter((memory) => memory.box >= 2)).toHaveLength(record.right);
+  expect(saved.memories.filter((memory) => memory.box === 1 && memory.missed.length === 1)).toHaveLength(2 - record.right);
+  await expect(result.locator('.mm-mock-item')).toHaveCount(2 - record.right);
+  await expectHubFits(page, exam, '.mm-mock', '모의고사 닫기');
+
+  // 닫으면 복습 창의 시험 준비도 탭으로 돌아와 지난 점수를 보여 준다
+  await result.getByRole('button', { name: '닫기', exact: true }).click();
+  await expect(exam).toBeHidden();
+  await expect(hub.getByRole('tab', { name: '시험 준비도', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(tryout.getByText(`지난번 ${record.right}/2`, { exact: false })).toBeVisible();
+  await pickHubTab(hub, '오늘');
+  await expect(activity.locator('[aria-current="date"]')).toHaveAttribute('aria-label', /복습 2개/);
+  await pickHubTab(hub, '시험 준비도');
+
+  // 약점 요약지: 겨뤄 본 개념 둘의 핵심 줄이 장별로 모인다
+  await tryout.getByRole('button', { name: '약점 요약지 보기' }).click();
+  await expect(hub).toBeHidden();
+  const weak = page.getByRole('dialog', { name: '약점 요약지', exact: true });
+  await expect(weak.getByText('지금 가장 틀리기 쉬운 개념 2개의 핵심만 모았어요.')).toBeVisible();
+  await expect(weak.locator('.mm-weak-card')).toHaveCount(2);
+  await expect(weak.getByRole('heading', { name: `${seed.chapter}장`, exact: true })).toBeVisible();
+  expect(await weak.locator('.mm-weak-points li').count()).toBeGreaterThan(1);
+  await expectHubFits(page, weak, '.mm-weak', '약점 요약지 닫기');
+  await weak.getByRole('button', { name: `${seed.firstTitle} 게시판 열기`, exact: true }).click();
+  await expect(weak).toBeHidden();
   await expect(reading(page)).toBeVisible();
 });

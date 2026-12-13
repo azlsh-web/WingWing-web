@@ -2,17 +2,19 @@
  * 복습 창 — 탭 셋으로 나뉜다.
  * - 오늘: 시험 날짜에서 거꾸로 센 오늘 몫 (새 개념 · 복습 · 오답 노트)과 오늘 한 만큼 (규칙은 dailyPlan.ts)
  * - 기억 상태: 개념마다 기억 단계가 어디쯤인지, 지금 다시 풀 개념이 몇 개인지 (단계 · 간격 규칙은 memory.ts)
- * - 시험 준비도: 지금 시험을 보면 얼마나 맞힐지 어림 (규칙은 readiness.ts)
+ * - 시험 준비도: 지금 시험을 보면 얼마나 맞힐지 어림 (규칙은 readiness.ts). 모의고사와 약점 요약지도 여기서 연다
  * 한 번 깬 개념이 잊힐 때쯤 다시 나오게 하는 자리다.
  */
 import { useState, type KeyboardEvent } from 'react';
 import { BookOpen, X } from 'lucide-react';
 import { Button, Modal } from '../../../../ui';
 import { BOX_INTERVALS, calibrationAdvice, calibrationOf, daysUntil, dueConcepts, dueLabel, examPace, isDue, memoryState, nextDueAt, reviewForecast, summarizeMemory, weakestConcepts } from './memory';
+import { ActivityStrip } from './ActivityStrip';
 import { dayKey, studyStreak, type DailyLog } from './dailyLog';
 import { dailyPlan } from './dailyPlan';
 import { MemoryPips } from './MemoryPips';
-import { examReadiness } from './readiness';
+import type { MockRecord } from './mockExamLog';
+import { examReadiness, percent } from './readiness';
 import { ReadinessPanel } from './ReadinessPanel';
 import { pickRecallRound } from './recall';
 import { entriesInRange, missedCount, missedEntries, REVIEW_ROUND_SIZE, ripeMissedCount, type ReviewEntry, type ReviewMode, type ReviewRange } from './review';
@@ -33,7 +35,7 @@ const intervalLabel = (ms: number) => ms < 3_600_000 ? `${Math.round(ms / 60_000
 /** 나중에 돌아올 개념은 이만큼만 먼저 보여 준다 */
 const LATER_PREVIEW = 5;
 
-export function ReviewHub({ entries, chapterNumber, now, examAt, dailyLog = NO_LOG, chapterTitles, initialTab = 'today', onStart, onStartRecall, onStartNew, onOpenBoard, onClose }: {
+export function ReviewHub({ entries, chapterNumber, now, examAt, dailyLog = NO_LOG, chapterTitles, initialTab = 'today', mockHistory, onStart, onStartRecall, onStartNew, onStartMock, onOpenWeakSheet, onOpenBoard, onClose }: {
   entries: readonly ReviewEntry[];
   chapterNumber: number;
   now: number;
@@ -44,11 +46,17 @@ export function ReviewHub({ entries, chapterNumber, now, examAt, dailyLog = NO_L
   /** 장 번호 → 장 이름 (시험 준비도 탭) */
   chapterTitles?: ReadonlyMap<number, string>;
   initialTab?: HubTab;
+  /** 지난 모의고사 기록 (오래된 것부터) */
+  mockHistory?: readonly MockRecord[];
   onStart: (range: ReviewRange, mode: ReviewMode) => void;
   /** 백지 복습 시작 (없으면 버튼을 두지 않는다) */
   onStartRecall?: (range: ReviewRange) => void;
   /** 새 개념 만나러 지도로 가기. nextChapter = 못 만난 개념이 남은 가장 앞 장 */
   onStartNew?: (nextChapter?: number) => void;
+  /** 모의고사 열기 (없으면 버튼을 두지 않는다) */
+  onStartMock?: () => void;
+  /** 약점 요약지 열기 (없으면 버튼을 두지 않는다) */
+  onOpenWeakSheet?: () => void;
   /** 이 장의 게시판 열기 (다른 장 개념에는 버튼을 두지 않는다) */
   onOpenBoard: (nodeId: string) => void;
   onClose: () => void;
@@ -109,6 +117,9 @@ export function ReviewHub({ entries, chapterNumber, now, examAt, dailyLog = NO_L
   const plan = dailyPlan(entries, dailyLog[dayKey(now)], now, examAt, notesAll);
   const canRecallAll = Boolean(onStartRecall) && pickRecallRound(entries, now).length > 0;
   const recallHere = onStartRecall ? pickRecallRound(scoped, now).length : 0;
+  const lastMock = mockHistory?.at(-1);
+  // 약점 요약지는 한 번이라도 겨뤄 본 개념이 있어야 실을 게 있다
+  const hasMet = entries.some((entry) => entry.memory || entry.cleared);
 
   const row = (entry: ReviewEntry, dueNow: boolean) => (
     <li key={entry.nodeId} className="mm-review-row">
@@ -144,10 +155,25 @@ export function ReviewHub({ entries, chapterNumber, now, examAt, dailyLog = NO_L
         onStartNotes={() => onStart('all', 'missed')}
         onStartRecall={canRecallAll ? () => onStartRecall?.('all') : undefined}
       />
+      <ActivityStrip log={dailyLog} now={now} />
     </div>}
 
     {tab === 'ready' && <div className="mm-review" role="tabpanel" id="mm-review-panel-ready" aria-labelledby="mm-review-tab-ready">
-      <ReadinessPanel readiness={examReadiness(entries, now, examAt)} chapterTitles={chapterTitles} currentChapter={chapterNumber} daysLeft={daysLeft} onOpenBoard={onOpenBoard} />
+      <ReadinessPanel readiness={examReadiness(entries, now, examAt)} chapterTitles={chapterTitles} currentChapter={chapterNumber} daysLeft={daysLeft} onOpenBoard={onOpenBoard}>
+        {(onStartMock || (onOpenWeakSheet && hasMet)) && <section className="mm-review-tryout" aria-label="시험 직전 점검">
+          {onStartMock && <div className="mm-review-recall">
+            <p>
+              <strong>모의고사</strong><span> · 힌트 없이 끝까지 풀고 한꺼번에 채점해요</span>
+              {lastMock && lastMock.total > 0 && <span className="mm-review-last">{` · 지난번 ${lastMock.right}/${lastMock.total} (${percent(lastMock.right / lastMock.total)}%)`}</span>}
+            </p>
+            <Button variant="primary" onClick={onStartMock}>모의고사 보기</Button>
+          </div>}
+          {onOpenWeakSheet && hasMet && <div className="mm-review-recall">
+            <p><strong>약점 요약지</strong><span> · 틀리기 쉬운 개념의 핵심 줄만 모아 봐요</span></p>
+            <Button onClick={onOpenWeakSheet}>약점 요약지 보기</Button>
+          </div>}
+        </section>}
+      </ReadinessPanel>
     </div>}
 
     {tab === 'memory' && <div className="mm-review" role="tabpanel" id="mm-review-panel-memory" aria-labelledby="mm-review-tab-memory">

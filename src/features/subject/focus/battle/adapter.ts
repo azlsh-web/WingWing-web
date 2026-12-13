@@ -58,6 +58,11 @@ function nodeQuestions(node: FocusNode, quizzes: readonly Quiz[], bossTalk: Boss
   return [...questions, ...gameQuestions];
 }
 
+/** 모의고사: 이 개념에서 낼 수 있는 OX 문제 전부 (풀이 기록은 남기지 않는다) */
+export function conceptQuestions(node: FocusNode, quizzes: readonly Quiz[]): BattleQuestion[] {
+  return nodeQuestions(node, quizzes, battleTalk(), true);
+}
+
 /** 오답 노트: 이 개념에서 전에 틀린 문제를 문제 풀에서 다시 찾는다 (없어진 문제는 건너뛴다) */
 export function missedQuestions(node: FocusNode, quizzes: readonly Quiz[], missedIds: readonly string[]): BattleQuestion[] {
   if (!missedIds.length) return [];

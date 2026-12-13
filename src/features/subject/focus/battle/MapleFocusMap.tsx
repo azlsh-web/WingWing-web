@@ -39,7 +39,7 @@ import { gameFigureKey, type GameChapterText } from '../../../../core/workflow/g
 import type { Asset, Material, Quiz } from '../../../../types/schema';
 import { IrisCurtain } from '../IrisCurtain';
 import { useIrisTransition, type IrisOrigin } from '../useIrisTransition';
-import { missedQuestions, resolveChapterBossBattle, resolveMobBattle, resolveReviewBattle, resolveUnitBossBattle, withMissedFirst, type ReviewConcept } from './adapter';
+import { conceptQuestions, missedQuestions, resolveChapterBossBattle, resolveMobBattle, resolveReviewBattle, resolveUnitBossBattle, withMissedFirst, type ReviewConcept } from './adapter';
 import { AmoebaSprite } from './AmoebaSprite';
 import { playReturnChimeSfx } from './battleSfx';
 import { BossBattleView } from './BossBattleView';
@@ -49,13 +49,18 @@ import { MapOverview } from './MapOverview';
 import { getLearningTarget, type LearningTarget } from './learning';
 import { LootCollection } from './LootCollection';
 import type { ChapterLoot } from './loot';
-import { loadDailyLog, recordDaily } from './dailyLog';
-import { applyBattle, dueConcepts, memoryMarks, tidyBook, type MemoryBook } from './memory';
+import { loadDailyLog, recordDaily, type DailyEvent } from './dailyLog';
+import { applyBattle, battleMemoryChanges, dueConcepts, memoryMarks, tidyBook, type FirstAnswer, type MemoryBook } from './memory';
 import { loadMemoryBook, saveConceptMemory } from './memoryStorage';
+import { MockExam } from './MockExam';
+import type { MockConcept, MockResult, MockScope } from './mockExam';
+import { loadMockLog, saveMockRecord } from './mockExamLog';
+import { examReadiness } from './readiness';
 import { pickRecallRound, recallPoints, type RecallResult } from './recall';
 import { RecallSheet, type RecallChange, type RecallConcept } from './RecallSheet';
 import { entriesInRange, missedEntries, pickReviewRound, REVIEW_ROUND_SIZE, reviewEntries, type ReviewMode, type ReviewRange } from './review';
-import { ReviewHub } from './ReviewHub';
+import { ReviewHub, type HubTab } from './ReviewHub';
+import { WeakSheet } from './WeakSheet';
 import {
   clampMapCamera,
   clampMapZoom,
@@ -730,8 +735,14 @@ function MapleFocusMapInner({
   const [hubOpen, setReviewOpen] = useState(false);
   /** 백지 복습 창에 올린 이번 판 (열려 있지 않으면 null) */
   const [recallRound, setRecallRound] = useState<readonly RecallConcept[] | null>(null);
-  // 복습 창이나 백지 복습 창이 떠 있는 동안은 맵 조작을 멈춘다
-  const reviewOpen = hubOpen || recallRound !== null;
+  /** 복습 창을 열 때 먼저 보일 탭 (모의고사 · 약점 요약지를 닫으면 시험 준비도 탭으로 돌아온다) */
+  const [hubTab, setHubTab] = useState<HubTab>('today');
+  const [mockOpen, setMockOpen] = useState(false);
+  const [weakOpen, setWeakOpen] = useState(false);
+  /** 지난 모의고사 기록 (오래된 것부터) */
+  const [mockLog, setMockLog] = useState(loadMockLog);
+  // 복습 창이나 거기서 연 창(백지 복습 · 모의고사 · 약점 요약지)이 떠 있는 동안은 맵 조작을 멈춘다
+  const reviewOpen = hubOpen || recallRound !== null || mockOpen || weakOpen;
   /** 날짜별로 한 일 (오늘 할 일의 진행 표시) */
   const [dailyLog, setDailyLog] = useState(loadDailyLog);
   const overviewButton = useRef<HTMLButtonElement>(null);
@@ -1010,6 +1021,59 @@ function MapleFocusMapInner({
     refreshReview();
     return { before, after };
   }, [examAt, clearedSet, refreshReview]);
+
+  // 모의고사에 낼 수 있는 개념과 문제 (창을 열었을 때만 만든다)
+  const mockConcepts = useMemo(() => !mockOpen ? [] : reviewList.map((entry): MockConcept => ({
+    nodeId: entry.nodeId,
+    title: entry.title,
+    chapterNumber: entry.chapterNumber,
+    met: Boolean(entry.memory) || entry.cleared,
+    questions: conceptQuestions(entry.concept.node, entry.concept.quizzes),
+  })), [mockOpen, reviewList]);
+  // 범위별 어림 점수: 모의고사 결과에서 실제 점수와 견준다 (문제를 낼 수 있는 개념만 센다)
+  const mockEstimate = useMemo(() => {
+    const askable = new Set(mockConcepts.filter((concept) => concept.questions.length > 0).map((concept) => concept.nodeId));
+    const all = reviewList.filter((entry) => askable.has(entry.nodeId));
+    const met = all.filter((entry) => entry.memory || entry.cleared);
+    const estimate: Partial<Record<MockScope, number>> = {};
+    if (all.length) estimate.all = examReadiness(all, now).score;
+    if (met.length) estimate.met = examReadiness(met, now).score;
+    return estimate;
+  }, [mockConcepts, reviewList, now]);
+
+  // 모의고사 채점을 남긴다. 만난 개념에서 답을 고른 문제만 기억 단계 · 오답 노트에 반영한다 (OX 한 문제를 푼 것과 같은 규칙).
+  // 아직 안 만난 개념과 안 푼 문제는 점수에만 든다 — 게시판을 읽기도 전에 '만난 개념'이 되지 않게
+  const finishMock = useCallback((result: MockResult, scope: MockScope) => {
+    const at = Date.now();
+    const book = tidyBook(loadMemoryBook(), at, examAt);
+    const answers = result.items.flatMap((item, slot): FirstAnswer[] => {
+      const nodeId = item.question.nodeId;
+      if (item.choice === null || !(book[nodeId] || clearedSet.has(`node:${nodeId}`))) return [];
+      return [{ slot, nodeId, outcome: item.outcome, questionId: item.question.id, at }];
+    });
+    const known = new Set(answers.map((answer) => answer.nodeId).filter((nodeId) => clearedSet.has(`node:${nodeId}`)));
+    const rightIds = new Set(result.items.filter((item) => item.correct).map((item) => item.question.id));
+    const events: DailyEvent[] = [];
+    let notesCleared = 0;
+    for (const change of battleMemoryChanges(book, answers, at, examAt, known)) {
+      saveConceptMemory(change.nodeId, change.after);
+      events.push({ kind: 'reviewed', nodeId: change.nodeId });
+      notesCleared += (change.before?.missed ?? []).filter((id) => !change.after.missed.includes(id) && rightIds.has(id)).length;
+    }
+    if (notesCleared > 0) events.push({ kind: 'note-cleared', count: notesCleared });
+    if (events.length) recordDaily(events, at);
+    setMockLog(saveMockRecord({ at, total: result.total, right: result.right, scope, estimate: mockEstimate[scope], byChapter: result.byChapter }));
+    refreshReview();
+  }, [examAt, clearedSet, mockEstimate, refreshReview]);
+
+  // 복습 창에서 연 창을 닫으면 복습 창의 시험 준비도 탭으로 돌아온다
+  const backToReadiness = useCallback(() => {
+    setMockOpen(false);
+    setWeakOpen(false);
+    refreshReview();
+    setHubTab('ready');
+    setReviewOpen(true);
+  }, [refreshReview]);
 
   // 대상별 상호작용 즉시 실행 (게시판은 비주얼 노벨 개념 씬 직행, 몹/안내원/최종보스는 간결한 VN 대화창)
   const triggerInteraction = useCallback((target: TalkTarget) => {
@@ -1855,7 +1919,7 @@ function MapleFocusMapInner({
                 className={`mm-hud-btn mm-chapter-guide-button mm-review-button${dueCount > 0 ? ' has-due' : ''}`}
                 aria-label={dueCount > 0 ? `복습 (지금 ${dueCount}개)` : '복습'}
                 aria-expanded={reviewOpen}
-                onClick={() => { setOverviewOpen(false); setOpenTalk(null); setNow(Date.now()); setReviewOpen(true); }}
+                onClick={() => { setOverviewOpen(false); setOpenTalk(null); setNow(Date.now()); setHubTab('today'); setReviewOpen(true); }}
               >
                 <Brain size={15} aria-hidden /><span>복습</span>{dueCount > 0 && <b className="mm-review-count" aria-hidden>{dueCount}</b>}
               </button>}
@@ -1893,7 +1957,7 @@ function MapleFocusMapInner({
                 <span className="mm-quest-destination">개념 {dueCount}개</span>
               </> : <strong>이 장의 탐험을 마쳤어요</strong>}
             </div>
-            {!objective && dueCount > 0 && <button type="button" onClick={() => { setNow(Date.now()); setReviewOpen(true); }}>
+            {!objective && dueCount > 0 && <button type="button" onClick={() => { setNow(Date.now()); setHubTab('today'); setReviewOpen(true); }}>
               <Brain size={15} aria-hidden />복습하기
             </button>}
             {objective && destination && <button type="button" onClick={() => {
@@ -2494,8 +2558,12 @@ function MapleFocusMapInner({
         examAt={examAt}
         dailyLog={dailyLog}
         chapterTitles={chapterTitles}
+        initialTab={hubTab}
+        mockHistory={mockLog}
         onStart={startReview}
         onStartRecall={startRecall}
+        onStartMock={() => { setOpenTalk(null); setReviewOpen(false); setMockOpen(true); }}
+        onOpenWeakSheet={() => { setOpenTalk(null); setReviewOpen(false); setWeakOpen(true); }}
         onStartNew={(nextChapter) => {
           setReviewOpen(false);
           // 이 장에 다음 목표가 있으면 그리로 걸어가고, 이 장을 다 봤으면 못 만난 개념이 남은 장으로 옮긴다
@@ -2525,6 +2593,34 @@ function MapleFocusMapInner({
           enterConceptSpace(board);
         }}
         onClose={() => { setRecallRound(null); refreshReview(); }}
+      />}
+
+      {mockOpen && <MockExam
+        concepts={mockConcepts}
+        estimate={mockEstimate}
+        history={mockLog}
+        onFinish={finishMock}
+        readableNodeIds={readableNodeIds}
+        onOpenBoard={(nodeId) => {
+          const board = world.boards.find((entry) => entry.nodeId === nodeId);
+          if (!board) return;
+          setMockOpen(false);
+          enterConceptSpace(board);
+        }}
+        onClose={backToReadiness}
+      />}
+
+      {weakOpen && <WeakSheet
+        entries={reviewList}
+        now={now}
+        currentChapter={chapterNumber}
+        onOpenBoard={(nodeId) => {
+          const board = world.boards.find((entry) => entry.nodeId === nodeId);
+          if (!board) return;
+          setWeakOpen(false);
+          enterConceptSpace(board);
+        }}
+        onClose={backToReadiness}
       />}
 
       {lootOpen && <LootCollection chapters={lootChapters} current={chapterNumber} cleared={clearedSet} urls={urls} marks={marks} now={now}

@@ -6,6 +6,7 @@
 import { isRecord, storedObject } from '../../../../core';
 import { chapterRoutes } from './chapterRoutes';
 import { resetDailyLog } from './dailyLog';
+import { resetMockLog } from './mockExamLog';
 import { resetMemoryBook } from './memoryStorage';
 import { resetQuestionHistory } from './questionPicker';
 
@@ -60,6 +61,7 @@ export function resetAdventureProgress(): boolean {
     }
     resetMemoryBook();
     resetDailyLog();
+    resetMockLog();
     resetQuestionHistory();
     return true;
   } catch {
