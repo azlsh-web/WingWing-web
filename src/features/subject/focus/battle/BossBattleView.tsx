@@ -16,6 +16,7 @@ import { LANE_ZONES, MAX_POS_X, MIN_POS_X, laneCenter, laneIndexAt, posToZone } 
 import type { BattleSessionConfig, ConfidenceZone } from './types';
 import { SEGMENT_HP, buildVictoryReviewItems, getOxDamage, healthBarCells, useBattleEngine } from './useBattleEngine';
 import { useBattleAttempts } from './useBattleAttempts';
+import { playSfx, useBgmClaim } from '../../sound/audio';
 import { Markdown } from '../../../../ui';
 import './BossBattle.css';
 
@@ -88,6 +89,8 @@ export function BossBattleView({
   const [floorGeo, setFloorGeo] = useState({ fieldH: 150, gap: 220 });
   const reportedVictoryRef = useRef(false);
   const lastFeedbackSfxRef = useRef<number>(-1);
+  // 배경 음악: 대결 중엔 ⚙️ '문제 풀기' 곡, 이기면 '대결 결과' 곡. 맵으로 나가면 원래 곡으로 돌아간다
+  useBgmClaim(state.stage === 'victory' ? 'result' : 'solve');
 
   const zone = feedback ? feedback.zone : posToZone(posX);
   const activeLane = LANE_ZONES.indexOf(zone);
@@ -145,7 +148,8 @@ export function BossBattleView({
   useEffect(() => {
     if (state.stage === 'victory' && !reportedVictoryRef.current) {
       reportedVictoryRef.current = true;
-      playVictorySfx();
+      // ⚙️ '대결 승리' 칸의 소리. 소리 파일을 못 틀면(파일 주소가 없는 환경 등) 합성 팡파르로 — 둘 다 소리 스위치를 따른다
+      if (!playSfx('done')) playVictorySfx();
       onVictory(config.battleKey, state.maxCombo);
     }
     if (state.stage === 'question') reportedVictoryRef.current = false;
