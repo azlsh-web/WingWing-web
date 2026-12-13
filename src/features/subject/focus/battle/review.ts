@@ -1,6 +1,6 @@
 /** 복습 원정에 나갈 개념 고르기 — 모든 장의 개념 풀 + 기억 기록 + 깬 기록에서 후보를 만들고, 한 판에 나갈 만큼만 뽑는다. */
 import { missedQuestions, type ReviewConcept } from './adapter';
-import { dueConcepts, weakestConcepts, type MemoryBook, type ReviewCandidate } from './memory';
+import { dueConcepts, missedRested, weakestConcepts, type MemoryBook, type ReviewCandidate } from './memory';
 
 export interface ReviewEntry extends ReviewCandidate {
   title: string;
@@ -36,14 +36,22 @@ export function entriesInRange(entries: readonly ReviewEntry[], range: ReviewRan
 export const missedCount = (entry: ReviewEntry) =>
   entry.memory?.missed.length ? missedQuestions(entry.concept.node, entry.concept.quizzes, entry.memory.missed).length : 0;
 
-/** 오답 노트에 문제가 남은 개념 — 착각부터, 그다음 틀린 지 오래된 순 */
-export function missedEntries(entries: readonly ReviewEntry[]): ReviewEntry[] {
+/** 그중 지금 힌트 없이 맞히면 뗄 수 있는 문제 수 (방금 본 문제는 10분이 지나야 떼어진다) */
+export const ripeMissedCount = (entry: ReviewEntry, now: number) => {
+  const memory = entry.memory;
+  if (!memory?.missed.length) return 0;
+  return missedQuestions(entry.concept.node, entry.concept.quizzes, memory.missed).filter((question) => missedRested(memory, question.id, now)).length;
+};
+
+/** 오답 노트에 문제가 남은 개념 — 지금 뗄 수 있는 문제가 있는 개념부터(now를 줬을 때), 그 안에서는 착각부터, 그다음 틀린 지 오래된 순 */
+export function missedEntries(entries: readonly ReviewEntry[], now?: number): ReviewEntry[] {
+  const ripe = (entry: ReviewEntry) => (now === undefined ? 0 : Number(ripeMissedCount(entry, now) > 0));
   return entries
     .filter((entry) => missedCount(entry) > 0)
-    .sort((a, b) => Number(b.memory!.misconception) - Number(a.memory!.misconception) || a.memory!.lastAt - b.memory!.lastAt);
+    .sort((a, b) => ripe(b) - ripe(a) || Number(b.memory!.misconception) - Number(a.memory!.misconception) || a.memory!.lastAt - b.memory!.lastAt);
 }
 
 export function pickReviewRound(entries: readonly ReviewEntry[], mode: ReviewMode, now: number): ReviewEntry[] {
-  const list = mode === 'due' ? dueConcepts(entries, now) : mode === 'missed' ? missedEntries(entries) : weakestConcepts(entries);
+  const list = mode === 'due' ? dueConcepts(entries, now) : mode === 'missed' ? missedEntries(entries, now) : weakestConcepts(entries);
   return list.slice(0, REVIEW_ROUND_SIZE);
 }

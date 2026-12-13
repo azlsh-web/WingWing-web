@@ -115,21 +115,21 @@ function pickFollowUpQuestion(
   return picked ?? current;
 }
 
-/** 오답 노트에 있는 문제가 풀에 있으면, 같은 개념으로 뽑힌 문제 자리에 그 문제를 넣는다 (칸 수와 순서는 그대로). 가장 최근에 틀린 문제부터 */
+/** 오답 노트에 있는 문제가 풀에 있으면, 같은 개념으로 뽑힌 문제 자리에 그 문제를 넣는다 (칸 수와 순서는 그대로). 지금 맞히면 뗄 수 있는 문제부터, 그 안에서는 가장 최근에 틀린 문제부터 */
 function preferMissed(round: readonly BattleQuestion[], config: BattleSessionConfig): BattleQuestion[] {
   const order = config.preferQuestionIds ?? [];
   const prefer = new Set(order);
   if (!prefer.size) return [...round];
   const used = new Set(round.map((question) => question.id));
   return round.map((question) => {
-    if (prefer.has(question.id)) return question;
-    // preferQuestionIds는 개념별로 오래된 것 → 최근 것 순서다
-    const missed = config.questions.filter((candidate) => prefer.has(candidate.id) && !used.has(candidate.id)
+    // preferQuestionIds는 개념별로 뒤에 적힌 문제가 먼저다. 뽑힌 문제가 이미 오답 노트 문제여도, 더 먼저 물을 문제가 남아 있으면 바꾼다
+    const best = config.questions.filter((candidate) => prefer.has(candidate.id) && (candidate.id === question.id || !used.has(candidate.id))
       && candidate.nodeId === question.nodeId && candidate.conceptKey === question.conceptKey)
       .sort((a, b) => order.lastIndexOf(b.id) - order.lastIndexOf(a.id))[0];
-    if (!missed) return question;
-    used.add(missed.id);
-    return missed;
+    if (!best || best.id === question.id) return question;
+    used.delete(question.id);
+    used.add(best.id);
+    return best;
   });
 }
 

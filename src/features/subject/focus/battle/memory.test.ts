@@ -20,6 +20,7 @@ import {
   nextDueAt,
   reviewForecast,
   nextMissed,
+  missedRested,
   nextNote,
   outcomeOf,
   reviewInterval,
@@ -32,7 +33,7 @@ import {
 } from './memory';
 import { loadMemoryBook, resetMemoryBook, saveConceptMemory } from './memoryStorage';
 import { resetQuestionHistory } from './questionPicker';
-import { entriesInRange, missedCount, missedEntries, pickReviewRound, REVIEW_ROUND_SIZE, reviewEntries } from './review';
+import { entriesInRange, missedCount, missedEntries, pickReviewRound, REVIEW_ROUND_SIZE, reviewEntries, ripeMissedCount } from './review';
 import type { BattleSessionConfig } from './types';
 import { advanceAfterFeedback, createInitialBattleState, submitOxAnswer, type BattleState } from './useBattleEngine';
 
@@ -494,6 +495,32 @@ describe('전투에서 처음 고른 답 기록', () => {
     expect(missedEntries(entries).map((entry) => entry.nodeId)).toEqual([c!.node.id, a!.node.id]);
     expect(missedEntries(entries).map(missedCount)).toEqual([Math.min(2, ids(c!).length), 1]);
     expect(pickReviewRound(entries, 'missed', T0).map((entry) => entry.nodeId)).toEqual([c!.node.id, a!.node.id]);
+  });
+
+  it('오답 노트 다시 풀기는 지금 뗄 수 있는 문제부터 묻는다 (방금 본 문제는 뒤로)', () => {
+    const ids = (concept: ReviewConcept) => resolveReviewBattle('probe', '복습', [concept])!.questions.map((question) => question.id);
+    const multi = pool.find((concept) => ids(concept).length >= 2)!;
+    const other = pool.find((concept) => concept !== multi)!;
+    const [older, newer] = ids(multi);
+    // 한 개념에 오답 둘: 최근에 틀린 문제는 1분 전에 봤고, 먼저 틀린 문제는 한 시간 전에 봤다
+    const book = {
+      [multi.node.id]: memory({ dueAt: T0 + DAY, lastAt: T0 - MINUTE, missed: [older!, newer!], missedAt: { [older!]: T0 - HOUR, [newer!]: T0 - MINUTE } }),
+      [other.node.id]: memory({ dueAt: T0 + DAY, lastAt: T0 - 2 * MINUTE, misconception: true, missed: ids(other).slice(0, 1), missedAt: { [ids(other)[0]!]: T0 - 2 * MINUTE } }),
+    };
+    const entries = reviewEntries(pool, book, new Set());
+    expect(entries.filter((entry) => entry.memory).map((entry) => ripeMissedCount(entry, T0)).sort()).toEqual([0, 1]);
+    // 뗄 수 있는 문제가 있는 개념이 착각 개념보다 먼저다
+    expect(pickReviewRound(entries, 'missed', T0).map((entry) => entry.nodeId)).toEqual([multi.node.id, other.node.id]);
+    const config = withMissedFirst(resolveReviewBattle('test', '복습', [multi])!, book, T0);
+    expect(config.preferQuestionIds).toEqual([newer, older]);
+    for (let seed = 0; seed < 5; seed += 1) {
+      expect(createInitialBattleState(config, { rng: () => seed / 5 }).queue[0]?.question.id).toBe(older);
+    }
+    // 둘 다 쉬었으면 최근에 틀린 문제부터
+    const rested = withMissedFirst(resolveReviewBattle('test', '복습', [multi])!, book, T0 + HOUR);
+    expect(createInitialBattleState(rested, { rng: () => 0.3 }).queue[0]?.question.id).toBe(newer);
+    expect(missedRested(book[multi.node.id]!, newer!, T0)).toBe(false);
+    expect(missedRested(memory({ dueAt: T0 }), 'x', T0)).toBe(true);
   });
 
   it('복습 원정은 고른 개념마다 한 문제씩 묻는다', () => {

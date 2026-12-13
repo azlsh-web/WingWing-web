@@ -7,7 +7,7 @@ import { BookOpen, X } from 'lucide-react';
 import { Button, Modal } from '../../../../ui';
 import { BOX_INTERVALS, calibrationAdvice, calibrationOf, daysUntil, dueConcepts, dueLabel, examPace, isDue, memoryState, nextDueAt, reviewForecast, summarizeMemory, weakestConcepts } from './memory';
 import { MemoryPips } from './MemoryPips';
-import { entriesInRange, missedCount, missedEntries, REVIEW_ROUND_SIZE, type ReviewEntry, type ReviewMode, type ReviewRange } from './review';
+import { entriesInRange, missedCount, missedEntries, REVIEW_ROUND_SIZE, ripeMissedCount, type ReviewEntry, type ReviewMode, type ReviewRange } from './review';
 import './ReviewHub.css';
 
 /** 복습 간격을 짧은 말로 (10분 · 1일 · 3일 …) */
@@ -45,8 +45,10 @@ export function ReviewHub({ entries, chapterNumber, now, examAt, onStart, onOpen
   const hidden = due.length - visibleDue.length + later.length - visibleLater.length;
   const next = nextDueAt(scoped, now);
   const canPractice = weakestConcepts(scoped).length > 0;
-  const missed = missedEntries(scoped);
+  const missed = missedEntries(scoped, now);
   const missedTotal = missed.reduce((sum, entry) => sum + missedCount(entry), 0);
+  // 방금 본 문제: 지금 맞혀도 노트에 남는다 (10분이 지나야 떼어진다)
+  const missedFresh = missedTotal - missed.reduce((sum, entry) => sum + ripeMissedCount(entry, now), 0);
   const calibration = calibrationOf(scoped.map((entry) => entry.memory));
   const advice = calibrationAdvice(calibration);
   // 시험 범위 전체 기준 (범위 탭과 상관없이): 아직 못 만난 개념을 시험 전에 한 번씩 보려면 하루 몇 개인지
@@ -109,7 +111,7 @@ export function ReviewHub({ entries, chapterNumber, now, examAt, onStart, onOpen
       </section>
 
       {missed.length > 0 && <section className="mm-review-missed">
-        <p><strong>오답 노트 {missedTotal}문제</strong><span> · 개념 {missed.length}개</span></p>
+        <p><strong>오답 노트 {missedTotal}문제</strong><span> · 개념 {missed.length}개</span>{missedFresh > 0 && <span> · 방금 본 {missedFresh}문제는 10분 뒤부터 떼어져요</span>}</p>
         <Button onClick={() => onStart(range, 'missed')}>틀린 문제 다시 풀기 · {Math.min(missed.length, REVIEW_ROUND_SIZE)}문제</Button>
       </section>}
 

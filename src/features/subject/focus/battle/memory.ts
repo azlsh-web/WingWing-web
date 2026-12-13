@@ -117,6 +117,15 @@ export function applyBattle(prev: ConceptMemory | undefined, outcomes: readonly 
   };
 }
 
+/** 마지막으로 답한 시각(seen)에서 10분이 지났는지. 시각이 없거나 답한 때보다 뒤면(기기 시계가 바뀐 경우) fallback으로 가린다 */
+const restedSince = (seen: number | undefined, at: number, fallback: boolean) =>
+  seen !== undefined && seen <= at ? at - seen >= SHORTEST : fallback;
+
+/** 오답 노트의 이 문제를 지금(at) 힌트 없이 맞히면 뗄 수 있는지 — 방금 본 문제가 아닌지 */
+export function missedRested(memory: Pick<ConceptMemory, 'missedAt' | 'dueAt'>, questionId: string, at: number): boolean {
+  return restedSince(memory.missedAt?.[questionId], at, at >= memory.dueAt);
+}
+
 /** 오답 노트와 문제별로 마지막에 답한 시각 */
 export interface MissedNote {
   missed: string[];
@@ -140,9 +149,7 @@ export function nextNote(
     if (!questionId) continue;
     const answeredAt = at ?? now;
     const wasMissed = missed.includes(questionId);
-    const seen = seenAt[questionId];
-    // 기록된 시각이 답한 시각보다 뒤면(기기 시계가 바뀐 경우) 믿지 않는다
-    const rested = seen !== undefined && seen <= answeredAt ? answeredAt - seen >= SHORTEST : due;
+    const rested = restedSince(seenAt[questionId], answeredAt, due);
     missed = missed.filter((id) => id !== questionId);
     const wrong = outcome === 'sure-wrong' || outcome === 'unsure-wrong';
     if (wrong || (wasMissed && (outcome === 'hint' || !rested))) {

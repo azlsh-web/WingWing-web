@@ -4,7 +4,7 @@ import type { Quiz } from '../../../../types/schema';
 import type { FocusNode } from '../types';
 import { bubbleMarkdown, type MapBoard, type WorldMob, type WorldUnitBoss } from './mapLayout';
 import { conceptLoot } from './loot';
-import type { MemoryBook } from './memory';
+import { missedRested, type MemoryBook } from './memory';
 import type { BattleQuestion, BattleSessionConfig, BossTalk } from './types';
 
 function battleTalk(game?: GameCharacter): BossTalk {
@@ -188,9 +188,17 @@ export function resolveReviewBattle(scopeKey: string, title: string, concepts: r
   };
 }
 
-/** 전투에 나오는 개념들의 오답 노트 문제를 먼저 묻게 표시한다 (오답 노트가 없으면 그대로) */
-export function withMissedFirst(config: BattleSessionConfig, book: MemoryBook): BattleSessionConfig {
+/**
+ * 전투에 나오는 개념들의 오답 노트 문제를 먼저 묻게 표시한다 (오답 노트가 없으면 그대로).
+ * 개념마다 뒤에 적힌 문제부터 묻는다: 방금 본 문제(맞혀도 노트에 남는다)를 앞에, 지금 맞히면 뗄 수 있는 문제를 뒤에 둔다.
+ */
+export function withMissedFirst(config: BattleSessionConfig, book: MemoryBook, now: number = Date.now()): BattleSessionConfig {
   const nodeIds = new Set(config.questions.map((question) => question.nodeId));
-  const preferQuestionIds = [...nodeIds].flatMap((nodeId) => book[nodeId]?.missed ?? []);
+  const preferQuestionIds = [...nodeIds].flatMap((nodeId) => {
+    const memory = book[nodeId];
+    if (!memory) return [];
+    const rested = (id: string) => missedRested(memory, id, now);
+    return [...memory.missed.filter((id) => !rested(id)), ...memory.missed.filter(rested)];
+  });
   return preferQuestionIds.length ? { ...config, preferQuestionIds } : config;
 }
