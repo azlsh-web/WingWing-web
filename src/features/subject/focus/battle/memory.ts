@@ -69,12 +69,16 @@ export function reviewInterval(box: number, now: number, examAt?: number): numbe
   return Math.min(base, Math.max(SHORTEST, (examAt - now) / 3));
 }
 
-/** 전투 한 번에서 이 개념에 처음 고른 답들(몹은 여러 문제)을 기억에 반영한다. 가장 나쁜 답이 기준이다 */
-export function applyBattle(prev: ConceptMemory | undefined, outcomes: readonly AnswerOutcome[], now: number, examAt?: number): ConceptMemory | undefined {
+/**
+ * 전투 한 번에서 이 개념에 처음 고른 답들(몹은 여러 문제)을 기억에 반영한다. 가장 나쁜 답이 기준이다.
+ * knownBefore = 기억 기록은 없지만 전에 이미 깬 개념 (기억 단계가 생기기 전에 배운 것).
+ * 그런 개념의 첫 점검을 확신하고 맞히면 1단계를 이미 지난 것으로 보고 2단계에서 시작한다 — 10분 뒤에 한꺼번에 또 몰려오지 않게.
+ */
+export function applyBattle(prev: ConceptMemory | undefined, outcomes: readonly AnswerOutcome[], now: number, examAt?: number, knownBefore = false): ConceptMemory | undefined {
   if (!outcomes.length) return prev;
   const worst = worstOutcome(outcomes);
   const due = !prev || now >= prev.dueAt;
-  let box = prev?.box ?? 0;
+  let box = prev?.box ?? (knownBefore ? 1 : 0);
   let dueAt = prev?.dueAt ?? now;
   if (worst === 'sure-right') {
     if (due) {
@@ -146,7 +150,7 @@ export const worstOutcome = (outcomes: readonly AnswerOutcome[]) => outcomes.red
  * 전투를 열 때의 기억(book)에 지금까지 처음 고른 답을 반영한 결과. 같은 답 목록이면 늘 같은 결과다.
  * 다음 복습 때는 그 개념에 마지막으로 답한 시각부터 잰다 (긴 전투 끝에 '10분 뒤'가 이미 지나 있지 않게).
  */
-export function battleMemoryChanges(book: MemoryBook, answers: readonly FirstAnswer[], now: number, examAt?: number): MemoryChange[] {
+export function battleMemoryChanges(book: MemoryBook, answers: readonly FirstAnswer[], now: number, examAt?: number, known?: ReadonlySet<string>): MemoryChange[] {
   const byNode = new Map<string, FirstAnswer[]>();
   for (const answer of answers) {
     const list = byNode.get(answer.nodeId);
@@ -156,7 +160,7 @@ export function battleMemoryChanges(book: MemoryBook, answers: readonly FirstAns
     const before = book[nodeId];
     const outcomes = nodeAnswers.map((answer) => answer.outcome);
     const answeredAt = Math.max(now, ...nodeAnswers.map((answer) => answer.at ?? now));
-    const applied = applyBattle(before, outcomes, answeredAt, examAt);
+    const applied = applyBattle(before, outcomes, answeredAt, examAt, !before && Boolean(known?.has(nodeId)));
     if (!applied) return [];
     const after = { ...applied, missed: nextMissed(before?.missed ?? [], nodeAnswers) };
     return [{ nodeId, before, after, outcome: worstOutcome(outcomes) }];

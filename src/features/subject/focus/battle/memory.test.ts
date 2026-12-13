@@ -58,6 +58,25 @@ describe('기억 단계 계산 (간격 복습)', () => {
     expect(next).toMatchObject({ seen: 1, right: 1, sure: 1, sureRight: 1, hints: 0, misconception: false });
   });
 
+  it('기록 없이 전에 깬 개념은 첫 점검을 확신하고 맞히면 2단계에서 시작해 하루 뒤에 온다', () => {
+    const known = applyBattle(undefined, ['sure-right'], T0, undefined, true)!;
+    expect(known.box).toBe(2);
+    expect(known.dueAt).toBe(T0 + BOX_INTERVALS[1]!);
+    // 애매하게 맞히거나 힌트를 보거나 틀리면 처음 배우는 개념과 같다
+    expect(applyBattle(undefined, ['unsure-right'], T0, undefined, true)).toMatchObject({ box: 1, dueAt: T0 + 10 * MINUTE });
+    expect(applyBattle(undefined, ['hint'], T0, undefined, true)).toMatchObject({ box: 1, dueAt: T0 + 10 * MINUTE });
+    expect(applyBattle(undefined, ['sure-wrong'], T0, undefined, true)).toMatchObject({ box: 1, misconception: true });
+    // 기록이 이미 있으면 달라지지 않는다
+    const before = memory({ box: 3, dueAt: T0 - MINUTE });
+    expect(applyBattle(before, ['sure-right'], T0, undefined, true)).toEqual(applyBattle(before, ['sure-right'], T0));
+    // 전투 단위: 깬 개념 목록에 있는 것만
+    const changes = battleMemoryChanges({}, [
+      { slot: 0, nodeId: 'cleared-before', outcome: 'sure-right' },
+      { slot: 1, nodeId: 'brand-new', outcome: 'sure-right' },
+    ], T0, undefined, new Set(['cleared-before']));
+    expect(changes.map((change) => [change.nodeId, change.after.box])).toEqual([['cleared-before', 2], ['brand-new', 1]]);
+  });
+
   it('복습 때가 된 개념을 확신하고 맞히면 한 단계씩 오르고 간격이 길어진다', () => {
     let current = applyBattle(undefined, ['sure-right'], T0)!;
     const boxes = [current.box];

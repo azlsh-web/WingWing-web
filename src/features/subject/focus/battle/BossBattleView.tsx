@@ -39,7 +39,7 @@ function memoryNote(change: MemoryChange): { tone: 'up' | 'same' | 'down'; text:
   if (change.outcome === 'sure-wrong') return { tone: 'down', text: '확신하고 틀림' };
   if (change.outcome === 'unsure-wrong') return { tone: 'down', text: '틀림' };
   if (change.outcome === 'hint') return { tone: 'down', text: '힌트 봄' };
-  if (change.after.box > before) return { tone: 'up', text: before === 0 ? '첫 기억' : '한 단계 위로' };
+  if (change.after.box > before) return { tone: 'up', text: before > 0 ? '한 단계 위로' : change.after.box > 1 ? '기억하고 있었어요' : '첫 기억' };
   if (change.outcome === 'unsure-right') return { tone: 'same', text: '애매하게 맞힘' };
   if (before === MAX_BOX && change.before && change.after.dueAt > change.before.dueAt) return { tone: 'same', text: '가장 높은 단계 유지' };
   return { tone: 'same', text: '복습 때 전이라 그대로' };
@@ -329,7 +329,7 @@ export function BossBattleView({
   const memoryLine = !feedback || fbKind === 'dodge'
     ? null
     : fbKind === 'wrong-strong' && feedbackFirst?.outcome === 'sure-wrong'
-      ? '확신하고 틀린 개념이에요. 복습에서 가장 먼저 다시 물어볼게요.'
+      ? `확신하고 틀린 개념이에요. 복습에서 가장 먼저 다시 물어볼게요.${feedbackFirst.questionId === feedback.question.id ? ' 문제는 게시판 오답 노트에 붙여 둘게요.' : ''}`
       : (fbKind === 'wrong-strong' || fbKind === 'wrong-mild') && feedbackFirst?.questionId === feedback.question.id
         ? '틀린 문제는 이 개념 게시판의 오답 노트에 붙여 둘게요.'
       : (fbKind === 'hit-full' || fbKind === 'hit-fever' || fbKind === 'hit-half') && feedbackChange?.before?.misconception && !feedbackChange.after.misconception
