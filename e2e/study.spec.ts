@@ -177,7 +177,7 @@ test('✎는 내 과목에만: 누르면 그 과목 관리 판(🪄 · 정보 ·
   const panel = page.getByRole('dialog', { name: '오픈소스SW입문 (샘플)' });
   await expect(panel.getByRole('button', { name: '🪄 마술봉' })).toBeVisible();
   await expect(panel.getByRole('button', { name: '과목 정보 고치기' })).toBeVisible();
-  await expect(panel.getByLabel(/달력/)).toBeVisible();
+  await expect(panel.getByLabel(/\d+월 달력$/)).toBeVisible();
   await page.mouse.click(4, 4);
   await expect(panel).toBeHidden();
   // 친구(열람자) 화면엔 ✎ · ＋ 과목 추가가 없다
@@ -967,7 +967,7 @@ test.describe('개념 펜툴', () => {
       return draft;
     };
     let draft = await startDraft(0.25);
-    await expect(draft.getByRole('textbox')).toHaveAttribute('aria-placeholder', /빈 곳.*Ctrl\+Enter/);
+    await expect(draft.getByRole('textbox')).toHaveAttribute('aria-placeholder', /바깥을 누르면 저장/);
     await draft.getByRole('textbox').fill('빈 곳으로 저장한 메모');
     const pane = (await page.locator('main.col-2').boundingBox())!;
     await tapAt(page, isMobile, pane.x + 5, pane.y + 36);
@@ -1228,16 +1228,23 @@ test.describe('개념 펜툴', () => {
       await expect(card).toHaveCount(1);
 
       const dragTo = async (tx: number) => {
-        // 윗띠의 빈 곳: 마지막 색 점과 − 접기 버튼 사이 (폰·큰 글자는 버튼이 커서 고정 거리로 잡으면 버튼을 누른다)
-        const grab = await card.locator('.nc-strip').evaluate((el) => {
+        // 윗띠의 빈 곳: 마지막 색 점과 − 접기 버튼 사이 (폰·큰 글자는 버튼이 커서 고정 거리로 잡으면 버튼을 누른다).
+        // 폰은 아래 도구 자리만큼 본문 칸이 짧아(2026-12-13) 저장 뒤 종이를 보여 주려고 칸이 스크롤될 수 있다 — 화면에 들어오고, 그 점에 윗띠가 맨 위로 잡힐 때 잡는다
+        const strip = card.locator('.nc-strip');
+        await strip.scrollIntoViewIfNeeded();
+        const spot = () => strip.evaluate((el) => {
           const dots = el.querySelector('.nc-colors')!.getBoundingClientRect();
           const fold = el.querySelector('.nc-fold')!.getBoundingClientRect();
           const r = el.getBoundingClientRect();
-          return { x: (dots.right + fold.left) / 2, y: r.top + r.height / 2 };
+          const p = { x: (dots.right + fold.left) / 2, y: r.top + r.height / 2 };
+          const hit = document.elementFromPoint(p.x, p.y);
+          return { ...p, on: hit && el.contains(hit) && !hit.closest('button') ? 'strip' : hit ? `${hit.tagName.toLowerCase()}.${String(hit.className)}` : 'none' };
         });
+        let grab = await spot();
+        await expect.poll(async () => (grab = await spot()).on, { message: '포스트잇 윗띠를 손으로 잡을 수 있어야 한다' }).toBe('strip');
         if (isMobile) {
           const touch = await page.context().newCDPSession(page);
-          await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [grab] });
+          await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: grab.x, y: grab.y }] });
           for (let i = 1; i <= 8; i++) await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: grab.x + (tx - grab.x) * i / 8, y: grab.y }] });
           await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
           await touch.detach();

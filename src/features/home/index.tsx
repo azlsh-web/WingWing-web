@@ -31,7 +31,7 @@ import { useNow } from './useNow';
 import { SubjectForm } from './SubjectForm';
 import { TermForm } from './TermForm';
 import { hasTodo, scheduleText } from './labels';
-import { loadAddedTerms, loadTermPick, saveAddedTerm, saveTermPick, termList } from './term';
+import { loadAddedTerms, loadTermPick, saveAddedTerm, saveTermPick, startTermPick, termList } from './term';
 import './home.css';
 
 /** 로그인 전 둘러보기에서 ＋ 과목 추가를 누를 때 로그인 팝업에 보일 말 — '보기'가 아니라 '추가'하러 온 사람이다 (2026-12-13) */
@@ -147,13 +147,16 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, onAskLogin
   // 로그인 전 둘러보기(샘플)에는 과목 없는 기본 학기를 넣지 않는다
   const terms = termList(subjectRows, now, addedTerms, !onAskLogin);
   const [termPick, setTermPick] = useState<string | null>(loadTermPick);
-  const picked = terms.findIndex((t) => termKey(t) === termPick);
+  // 이번에 직접 넘겼나 — 지난번에 기억한 학기가 비었으면 오늘 학기부터 연다 (startTermPick)
+  const [pickedNow, setPickedNow] = useState(false);
+  const startPick = startTermPick(termPick, terms.map(termKey), new Set(subjectRows.map((x) => termKey(subjectTerm(x)))), pickedNow, pending);
+  const picked = terms.findIndex((t) => termKey(t) === startPick);
   // 기억한 학기가 없거나 이제 넘길 수 없는 학기면 오늘 학기 (늘 들어 있다)
   const at = picked >= 0 ? picked : Math.max(0, terms.findIndex((t) => termKey(t) === termKey(termOfDate(now))));
   const term = terms[at]!;
   const older = terms[at + 1];
   const newer = at > 0 ? terms[at - 1] : undefined;
-  const pickTerm = (key: string) => { setTermPick(key); saveTermPick(key); };
+  const pickTerm = (key: string) => { setTermPick(key); saveTermPick(key); setPickedNow(true); };
   function addTerm(next: Term) {
     saveAddedTerm(next);
     setAddedTerms(loadAddedTerms());

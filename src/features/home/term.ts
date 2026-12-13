@@ -48,6 +48,17 @@ export function termList(subjects: readonly Subject[], now: Date, added: readonl
   return [...terms.values()].sort(compareTermDesc);
 }
 
+/**
+ * 처음 열 때 기억한 학기를 쓸까 → 쓸 학기 키, 안 쓰면 null(오늘 학기).
+ * 지난번에 과목 없는 학기를 보다 닫으면 다시 열 때 텅 비어 과목이 다 사라진 줄 안다
+ * (사용자 2026-12-13 "과목이 왜 하나도 없는 걸로 보이냐") — 그땐 오늘 학기부터.
+ * 이번에 직접 넘긴 학기(pickedNow)는 비어도 그대로, 과목을 받는 중(loading)에도 그대로 둔다.
+ */
+export function startTermPick(pick: string | null, termKeys: readonly string[], subjectTermKeys: ReadonlySet<string>, pickedNow: boolean, loading: boolean): string | null {
+  if (!pick || !termKeys.includes(pick)) return null;
+  return pickedNow || loading || subjectTermKeys.has(pick) ? pick : null;
+}
+
 /** 바로 다음 학기 (1학기 → 여름 → 2학기 → 겨울 → 다음 해 1학기) */
 export function nextTerm(t: Term): Term {
   const i = SEASONS.indexOf(t.season);

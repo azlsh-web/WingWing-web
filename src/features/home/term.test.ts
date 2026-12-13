@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { termKey, type Term } from '../../core';
 import type { Subject } from '../../types/schema';
-import { nextTerm, suggestTerm, termList, termYearError } from './term';
+import { nextTerm, startTermPick, suggestTerm, termList, termYearError } from './term';
 
 const now = new Date(2026, 11, 13, 9);
 const keys = (terms: Term[]) => terms.map(termKey);
@@ -29,5 +29,24 @@ describe('홈 학기 목록', () => {
     expect(termYearError('20a6', now)).toBe('학년도를 숫자로 넣어 주세요.');
     expect(termYearError('9999', now)).toBe('학년도는 2020부터 2028까지 넣을 수 있어요.');
     expect(termYearError('2019', now)).toContain('2020부터');
+  });
+});
+
+describe('처음 열 때 기억한 학기 (startTermPick)', () => {
+  const list = ['2027-fall', '2026-winter', '2026-fall'];
+  const have = new Set(['2026-fall']);
+  it('기억한 학기에 과목이 있으면 그 학기', () => {
+    expect(startTermPick('2026-fall', list, have, false, false)).toBe('2026-fall');
+  });
+  it('기억한 학기가 비었으면 오늘 학기부터 (텅 빈 홈으로 열지 않는다)', () => {
+    expect(startTermPick('2027-fall', list, have, false, false)).toBeNull();
+  });
+  it('이번에 직접 넘긴 학기, 과목을 받는 중이면 비어도 그대로', () => {
+    expect(startTermPick('2027-fall', list, have, true, false)).toBe('2027-fall');
+    expect(startTermPick('2027-fall', list, have, false, true)).toBe('2027-fall');
+  });
+  it('기억한 게 없거나 목록에 없는 학기면 null', () => {
+    expect(startTermPick(null, list, have, false, false)).toBeNull();
+    expect(startTermPick('2019-fall', list, have, true, false)).toBeNull();
   });
 });
