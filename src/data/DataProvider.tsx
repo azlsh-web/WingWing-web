@@ -216,7 +216,7 @@ export function useAllSnapshots(): { snapshots: SubjectSnapshot[]; pending: bool
 }
 
 /** 과목 화면의 첫 받기. 나눠 받기를 끄면(SPLIT_QUIZ_BODIES) 예전 그대로 getSnapshot · 같은 캐시 */
-function studyOptions(port: DataPort, client: QueryClient, subjectId: Id): { queryKey: QueryKey; queryFn: () => Promise<StudySnapshot>; retry: typeof retrySubject } {
+function studyOptions(port: DataPort, client: QueryClient, subjectId: Id): { queryKey: QueryKey; queryFn: () => Promise<StudySnapshot>; retry: false | typeof retrySubject } {
   if (!SPLIT_QUIZ_BODIES) {
     return { queryKey: queryKeys.snapshot(subjectId), queryFn: (): Promise<StudySnapshot> => port.getSnapshot(subjectId), retry: retrySubject };
   }
@@ -228,7 +228,8 @@ function studyOptions(port: DataPort, client: QueryClient, subjectId: Id): { que
       if (study.quizzes.length && study.quizzes.every(hasBody)) client.setQueryData<QuizBody[]>(queryKeys.quizBodies(subjectId), study.quizzes);
       return study;
     },
-    retry: retrySubject,
+    // 대신 받기(getSnapshot)가 곧 한 번의 재시도다 — 자동 재시도까지 하면 느린 서버에 무거운 요청이 겹친다
+    retry: false,
   };
 }
 
@@ -257,7 +258,7 @@ export function useQuizBodies(subjectId: Id, study: StudySnapshot | undefined): 
     queryKey: queryKeys.quizBodies(subjectId),
     queryFn: () => orWhole<QuizBody[]>(port.getQuizBodies(subjectId), async () => (await port.getSnapshot(subjectId)).quizzes),
     enabled: split && !!study,
-    retry: retrySubject,
+    retry: false, // 위와 같은 까닭. 못 받으면 [다시 시도]
   });
   const whole = !split && study?.quizzes.every(hasBody) ? study.quizzes : undefined;
   return { bodies: split ? query.data : whole, isError: query.isError && !query.data, refetch: () => void query.refetch() };
