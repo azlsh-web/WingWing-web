@@ -32,9 +32,11 @@
 html, body { margin: 0; height: 100%; background: #e9e9e9; color: var(--text); overflow: hidden; }
 body { word-break: keep-all; }
 
-#stage { position: fixed; inset: 0; display: grid; place-items: center; }
+#stage { position: fixed; inset: 0; overflow: hidden; }
+/* 창이 1600×900보다 작아도 무대가 가운데에서 줄어들게: 크기 고정 상자를 가운데 점에 맞춘 뒤 비율만 바꾼다
+   (grid 가운데 정렬은 창보다 큰 상자를 오른쪽·아래로 밀어 잘랐다. review/REVIEW.md) */
 #deck {
-  position: relative; width: 1600px; height: 900px; flex: none;
+  position: absolute; left: 50%; top: 50%; width: 1600px; height: 900px; margin: -450px 0 0 -800px;
   transform: scale(var(--scale)); transform-origin: center;
   background: var(--bg);
   overflow: hidden;
@@ -56,7 +58,7 @@ body { word-break: keep-all; }
 .k-title .logo { display: flex; gap: 6px; margin-bottom: 30px; }
 .k-title .logo img { width: 96px; height: 96px; }
 .k-title h1 { font-size: 112px; margin: 0; letter-spacing: -.03em; font-weight: 800; }
-.k-title .lead { font-size: 48px; font-weight: 700; margin: 12px 0 30px -4px; padding: 0 4px;
+.k-title .lead { width: fit-content; font-size: 48px; font-weight: 700; margin: 12px 0 30px -4px; padding: 0 4px;
   background: linear-gradient(transparent 58%, var(--pen-yellow) 58%, var(--pen-yellow) 92%, transparent 92%);
   -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .k-title .sub { font-size: 27px; color: var(--muted); max-width: 720px; line-height: 1.55; margin: 0; }
@@ -109,6 +111,7 @@ body { word-break: keep-all; }
 .scenes li.on { color: var(--text); font-weight: 600; background: var(--surface); }
 .scenes li.on::before { background: var(--accent); border-color: var(--accent); color: #fff; }
 .k-demo .foot { font-size: 18px; }
+.demo-note { margin: 28px 0 0; transform: rotate(-.6deg); }
 .scene-wrap { flex: 1; position: relative; min-width: 0; }
 .scene { position: absolute; inset: 0; display: flex; align-items: center; opacity: 0; visibility: hidden; transition: opacity .25s; }
 .scene.on { opacity: 1; visibility: visible; }
@@ -138,7 +141,7 @@ body { word-break: keep-all; }
 .screen .ph { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 8px;
   background: var(--surface); color: var(--muted); font-size: 18px; padding: 12px; }
 .screen .ph b { font-size: 21px; color: var(--text); font-weight: 600; }
-.screen .ph code { font-size: 13px; color: var(--faint); }
+.screen .ph code { font-size: 15px; color: var(--faint); overflow-wrap: anywhere; padding: 0 12px; }
 
 /* 구조 그림: 사이트의 개념 상자(1.5px 테두리 · 8px 모서리) */
 .arch { flex: 1; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 64px; align-items: center; margin-top: 6px; position: relative; }
@@ -164,7 +167,9 @@ body { word-break: keep-all; }
   text-decoration: underline; text-decoration-thickness: 4px; text-underline-offset: 12px; }
 
 /* 끝 */
-.k-end h1 { font-size: 64px; }
+.k-end > .logo { margin-top: auto; display: flex; gap: 6px; margin-bottom: 26px; }
+.k-end > .logo img { width: 84px; height: 84px; }
+.k-end h1 { font-size: 72px; }
 .k-end .lead { font-size: 32px; font-weight: 600; color: var(--muted); margin: -12px 0 24px; }
 .k-end .ask { display: flex; align-items: center; gap: 16px; align-self: flex-start; font-size: 28px; font-weight: 600; margin: 22px 0 6px;
   padding: 16px 22px; border-radius: var(--radius); background: var(--surface); border: 1.5px solid var(--border); }
@@ -224,11 +229,11 @@ body.presenter #stage, body.presenter #bar, body.presenter #notes { display: non
   html, body { overflow: visible; background: #fff; }
   #bar, #notes, #help { display: none !important; }
   #stage { position: static; display: block; }
-  #deck { transform: none; }
+  #deck { position: relative; left: auto; top: auto; margin: 0; transform: none; }
 }
 
 /* ───────── 글 장의 그림들 (표 대신, 2026-12-13 형 피드백) ───────── */
-.vis { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 26px; }
+.vis { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 30px; padding-bottom: 24px; }
 .vis small, .flow3 small { display: block; font-size: 17px; font-weight: 600; color: var(--muted); margin-bottom: 10px; }
 .vis ul, .vis ol { margin: 0; padding: 0; list-style: none; }
 /* 포스트잇 한 장(사이트의 노란 메모지) */
@@ -333,11 +338,11 @@ body.presenter #stage, body.presenter #bar, body.presenter #notes { display: non
 .link span { position: absolute; left: 50%; top: -60px; transform: translateX(-50%); font-size: 16px; color: var(--muted); text-align: center; line-height: 1.35; font-weight: 600; white-space: nowrap; }
 
 /* 보안: 문 네 개 */
-.vis-gates { justify-content: center; gap: 70px; }
+.vis-gates { justify-content: center; gap: 56px; }
 .gates { display: grid; grid-template-columns: 220px 1fr 220px; align-items: end; gap: 22px; }
-.gnode { border-radius: var(--radius); padding: 18px 16px; text-align: center; }
-.gnode b { display: block; font-size: 22px; font-weight: 700; margin-bottom: 6px; }
-.gnode span { font-size: 17px; color: var(--muted); line-height: 1.4; }
+.gnode { border-radius: var(--radius); padding: 34px 16px; text-align: center; }
+.gnode b { display: block; font-size: 26px; font-weight: 700; margin-bottom: 8px; }
+.gnode span { font-size: 19px; color: var(--muted); line-height: 1.4; }
 .gnode.end { border: 1.5px solid var(--border); }
 .gmid { position: relative; }
 .bracket { margin: 0 0 12px; padding-bottom: 10px; border-bottom: 1.5px solid var(--text); font-size: 18px; font-weight: 600; text-align: center; }
@@ -396,7 +401,7 @@ body.presenter #stage, body.presenter #bar, body.presenter #notes { display: non
 
 /* 강의 대조 */
 .au-top { display: grid; grid-template-columns: 300px 1fr; gap: 40px; align-items: end; }
-.au-total b { display: block; font-size: 96px; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
+.au-total b { display: block; font-size: 96px; font-weight: 800; letter-spacing: -.03em; line-height: 1.15; margin-bottom: 10px; }
 .au-total span { font-size: 21px; color: var(--muted); }
 .au-bar { display: flex; height: 120px; gap: 3px; }
 .seg:first-child { border-radius: var(--radius) 0 0 var(--radius); } .seg:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
@@ -414,8 +419,8 @@ body.presenter #stage, body.presenter #bar, body.presenter #notes { display: non
 .au-weeks { margin-top: 64px; }
 .au-weeks ol { display: grid; grid-template-columns: repeat(11, 1fr); gap: 8px; border-top: 1.5px solid var(--text); padding-top: 12px; }
 .au-weeks li { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-.au-weeks li b { font-size: 18px; color: var(--text); }
-.au-weeks li span { font-size: 16px; line-height: 1.3; padding: 5px 7px; border-radius: 4px; background: var(--note-yellow); color: var(--note-ink); word-break: keep-all; }
+.au-weeks li b { font-size: 20px; color: var(--text); }
+.au-weeks li span { font-size: 18px; line-height: 1.3; padding: 7px 8px; border-radius: 4px; background: var(--note-yellow); color: var(--note-ink); word-break: keep-all; }
 
 /* KPI */
 .kp { flex: 1; display: grid; grid-template-columns: 300px 50px 1fr 300px; gap: 24px; align-items: center; }
@@ -442,11 +447,11 @@ body.presenter #stage, body.presenter #bar, body.presenter #notes { display: non
 .plan small { margin-bottom: 8px; }
 .plan ul { display: flex; flex-wrap: wrap; gap: 8px 10px; }
 .plan li { font-size: 20px; padding: 5px 12px; border-radius: 999px; background: var(--surface); color: var(--muted); }
-.road { flex: 1; min-height: 0; }
+.road { flex: none; }
 .rcol { padding: 18px 22px; }
 .rcol .ph-head { margin-bottom: 8px; }
 .rcol .ph-head b { font-size: 28px; }
-.rcol li { font-size: 20px; padding: 6px 0; }
+.rcol li { font-size: 22px; padding: 8px 0; }
 .rnotes { display: grid; grid-template-columns: 1fr 1.25fr; gap: 22px; }
 .rnotes .tag { transform: rotate(-.4deg); }
 .rnotes .tag.cut { background: var(--surface); box-shadow: none; border: 1.5px solid var(--border); transform: none; }
@@ -461,4 +466,4 @@ body.presenter #stage, body.presenter #bar, body.presenter #notes { display: non
 .live-sub { margin: 0; font-size: 26px; line-height: 1.55; color: var(--muted); max-width: 780px; }
 .live-phone { position: relative; flex: none; }
 .live-phone .phone { width: 300px; }
-.live-pet { position: absolute; left: -70px; bottom: 20px; width: 110px; height: 110px; }
+.live-pet { position: absolute; left: -128px; bottom: 16px; width: 110px; height: 110px; }

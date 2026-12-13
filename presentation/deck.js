@@ -181,7 +181,7 @@
         const shots = s.shots || [];
         body = `<div class="text"><p class="kicker">${esc(secName(s.sec))}</p>${chip(s)}${s.login ? '<span class="badge">로그인 필요</span>' : ''}
           <h1>${esc(s.title)}</h1>
-          <ol class="scenes">${shots.map((x, k) => `<li data-k="${k}">${esc(x.label)}</li>`).join('')}</ol>${foot}</div>
+          <ol class="scenes">${shots.map((x, k) => `<li data-k="${k}">${esc(x.label)}</li>`).join('')}</ol>${s.note ? `<p class="tag demo-note"><b>${esc(s.note[0])}</b><span>${esc(s.note[1])}</span></p>` : ''}${foot}</div>
           <div class="scene-wrap">${shots.map((x, k) => `<div class="scene" data-k="${k}"><div class="shots">${pc(`${x.shot}-pc`)}${phone(`${x.shot}-m`)}</div></div>`).join('')}</div>`;
         break;
       }
@@ -210,7 +210,7 @@
           <div class="live-phone">${phone('01-home-m')}<img class="live-pet" src="assets/ttak.svg" alt=""></div>`;
         break;
       case 'end':
-        body = `<p class="kicker">${esc(secName(s.sec))}</p><h1>${esc(s.title)}</h1>
+        body = `<div class="logo"><img src="assets/dajeong.svg" alt=""><img src="assets/ttak.svg" alt=""><img src="assets/yaya.svg" alt=""></div><h1>${esc(s.title)}</h1>
           ${s.lead ? `<p class="lead">${esc(s.lead)}</p>` : ''}
           ${(s.points || []).length ? `<ul class="rows">${s.points.map(([a, b]) => `<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('')}</ul>` : ''}
           ${s.ask ? `<p class="ask"><b>Discord</b>${esc(s.ask)}</p>` : ''}
