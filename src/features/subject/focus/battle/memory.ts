@@ -240,6 +240,29 @@ export function summarizeMemory(candidates: readonly ReviewCandidate[], now: num
   return summary;
 }
 
+/** 지도 · 도감에 얹는 개념별 기억 표시. 한 번도 겨뤄 보지 않은 개념에는 만들지 않는다 */
+export interface MemoryMark {
+  state: MemoryState;
+  /** 기억 단계 (기록이 없으면 0) */
+  box: number;
+  /** 지금 복습할 때가 된 개념 */
+  due: boolean;
+  /** 다음 복습 시각 (기록이 없으면 undefined) */
+  dueAt?: number;
+  /** 확신하고 틀린 뒤 아직 바로잡지 못한 개념 */
+  misconception: boolean;
+}
+
+export function memoryMarks(candidates: readonly ReviewCandidate[], now: number): Map<string, MemoryMark> {
+  const marks = new Map<string, MemoryMark>();
+  for (const candidate of candidates) {
+    const { memory } = candidate;
+    if (!memory && !candidate.cleared) continue;
+    marks.set(candidate.nodeId, { state: memoryState(memory), box: memory?.box ?? 0, due: isDue(candidate, now), dueAt: memory?.dueAt, misconception: memory?.misconception ?? false });
+  }
+  return marks;
+}
+
 /** 확신도 점검: 확신한 답과 애매한 답이 각각 얼마나 맞았는지 */
 export interface Calibration {
   sure: number;

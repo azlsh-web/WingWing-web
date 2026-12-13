@@ -45,11 +45,11 @@ import { playReturnChimeSfx } from './battleSfx';
 import { BossBattleView } from './BossBattleView';
 import { ChapterIntro } from './ChapterIntro';
 import { GameAvatar } from './GameAvatar';
-import { MapOverview, type OverviewMark } from './MapOverview';
+import { MapOverview } from './MapOverview';
 import { getLearningTarget, type LearningTarget } from './learning';
 import { LootCollection } from './LootCollection';
 import type { ChapterLoot } from './loot';
-import { dueConcepts, isDue, memoryState, type MemoryBook } from './memory';
+import { dueConcepts, memoryMarks, type MemoryBook } from './memory';
 import { entriesInRange, missedEntries, pickReviewRound, REVIEW_ROUND_SIZE, reviewEntries, type ReviewMode, type ReviewRange } from './review';
 import { ReviewHub } from './ReviewHub';
 import {
@@ -400,20 +400,8 @@ function MapleFocusMapInner({
   const reviewList = useMemo(() => reviewEntries(reviewPool, memory, clearedSet), [reviewPool, memory, clearedSet]);
   const dueCount = useMemo(() => dueConcepts(reviewList, now).length, [reviewList, now]);
   const hasReviewHistory = useMemo(() => reviewList.some((entry) => entry.memory || entry.cleared), [reviewList]);
-  /** 전체 지도에 얹는 이 장 개념의 기억 표시 (겨뤄 본 개념만) */
-  const overviewMarks = useMemo(() => {
-    const marks = new Map<string, OverviewMark>();
-    for (const entry of entriesInRange(reviewList, 'chapter', chapterNumber)) {
-      if (!entry.memory && !entry.cleared) continue;
-      marks.set(entry.nodeId, {
-        state: memoryState(entry.memory),
-        box: entry.memory?.box ?? 0,
-        due: isDue(entry, now),
-        misconception: entry.memory?.misconception ?? false,
-      });
-    }
-    return marks;
-  }, [reviewList, chapterNumber, now]);
+  /** 전체 지도 · 전리품 도감에 얹는 개념별 기억 표시 (겨뤄 본 개념만, 모든 장) */
+  const marks = useMemo(() => memoryMarks(reviewList, now), [reviewList, now]);
   // 이 장에서 복습 때가 된 개념의 몹은 다시 깨어난다 (이미 이긴 몹만. 아직 못 이긴 몹은 원래 탐험 대상)
   const reviewMobIds = useMemo(() => {
     const dueHere = new Set(dueConcepts(entriesInRange(reviewList, 'chapter', chapterNumber), now).map((entry) => entry.nodeId));
@@ -2270,7 +2258,7 @@ function MapleFocusMapInner({
             {/* ── 깔끔한 비주얼 노벨 하단 대화창 (길목 몹 / 장별 안내원 / 종합 보스) ── */}
             {overviewOpen && <MapOverview
               world={world}
-              marks={overviewMarks}
+              marks={marks}
               onClose={closeOverview}
               onTravel={(branch) => {
                 closeOverview();
@@ -2468,7 +2456,7 @@ function MapleFocusMapInner({
         onClose={() => setReviewOpen(false)}
       />}
 
-      {lootOpen && <LootCollection chapters={lootChapters} current={chapterNumber} cleared={clearedSet} urls={urls}
+      {lootOpen && <LootCollection chapters={lootChapters} current={chapterNumber} cleared={clearedSet} urls={urls} marks={marks} now={now}
         onClose={() => setLootOpen(false)} onReset={resetProgress} />}
 
       <IrisCurtain phase={irisPhase} origin={irisOrigin} zIndex={120} />

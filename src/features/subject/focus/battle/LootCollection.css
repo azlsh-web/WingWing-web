@@ -49,3 +49,9 @@
 .mm-loot-detail h3, .mm-loot-detail p { margin: 0; }
 .mm-loot-detail h3 { font-size: var(--text-md); }
 .mm-loot-detail p { margin-top: var(--space-1); font-size: var(--text-sm); }
+
+/* 복습할 때가 된 개념의 전리품은 빛이 바랜다 (복습에서 다시 맞히면 돌아온다) */
+.mm-loot-grid button.is-faded .mm-loot-icon { filter: grayscale(1); opacity: 0.45; }
+.mm-loot-grid button.is-faded .mm-loot-rarity { color: var(--color-warn); }
+.mm-loot-grid .mem-pips { color: var(--color-text-muted); }
+.mm-loot-detail .mm-loot-memory { color: var(--color-text-muted); }

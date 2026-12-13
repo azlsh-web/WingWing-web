@@ -15,6 +15,7 @@ import {
   examPace,
   isDue,
   MAX_BOX,
+  memoryMarks,
   memoryState,
   nextDueAt,
   nextMissed,
@@ -192,6 +193,14 @@ describe('복습 대상 고르기', () => {
   it('기록이 있으면 때가 됐는지로, 없으면 전에 이긴 개념인지로 가린다', () => {
     expect(candidates.filter((candidate) => isDue(candidate, T0)).map((candidate) => candidate.nodeId))
       .toEqual(['due-box3', 'due-slip', 'due-box1', 'cleared-no-record']);
+  });
+
+  it('지도와 도감 표시는 한 번이라도 만난 개념에만 붙는다', () => {
+    const marks = memoryMarks(candidates, T0);
+    expect(marks.has('never-met')).toBe(false);
+    expect(marks.get('cleared-no-record')).toMatchObject({ box: 0, due: true, misconception: false });
+    expect(marks.get('solid-later')).toMatchObject({ box: 5, due: false });
+    expect(marks.get('due-slip')).toMatchObject({ box: 2, due: true, misconception: true });
   });
 
   it('착각 → 낮은 단계 → 오래 밀린 순서로 묻는다', () => {

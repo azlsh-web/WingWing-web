@@ -2,23 +2,14 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { ArrowLeft, ChevronRight, MoveUpRight, X } from 'lucide-react';
 import type { MapBranch } from './conceptMap';
 import type { MapBoard, TopDownWorld } from './mapLayout';
-import type { MemoryState } from './memory';
+import type { MemoryMark } from './memory';
 import { MemoryPips } from './MemoryPips';
 import './MapOverview.css';
 
-/** 지도에 얹는 개념별 기억 표시. 한 번도 겨뤄 보지 않은 개념은 넣지 않는다 */
-export interface OverviewMark {
-  state: MemoryState;
-  box: number;
-  /** 지금 복습할 때가 된 개념 */
-  due: boolean;
-  /** 확신하고 틀린 뒤 아직 바로잡지 못한 개념 */
-  misconception: boolean;
-}
 
 export function MapOverview({ world, marks, onClose, onTravel, onOpenBoard, onReturnToPlaza }: {
   world: TopDownWorld;
-  marks?: ReadonlyMap<string, OverviewMark>;
+  marks?: ReadonlyMap<string, MemoryMark>;
   onClose: () => void;
   onTravel: (branch: MapBranch) => void;
   onOpenBoard: (board: MapBoard) => void;
@@ -32,7 +23,7 @@ export function MapOverview({ world, marks, onClose, onTravel, onOpenBoard, onRe
   const byUnit = new Map(world.branches.flatMap((branch) => branch.unitIds.map((id) => [id, branch] as const)));
   const unitsByBoard = new Map(world.boards.map((board) => [board.nodeId, board.unitId]));
   const marker = Math.max(world.width, world.height) * 0.011;
-  const hasMarks = !!marks && marks.size > 0;
+  const hasMarks = !!marks && world.boards.some((board) => marks.has(board.nodeId));
   const dueByBranch = new Map<MapBranch, number>();
   if (marks) for (const board of world.boards) {
     const group = byUnit.get(board.unitId);
