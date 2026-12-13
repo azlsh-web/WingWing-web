@@ -25,7 +25,7 @@ import ProtectedRoute from '../components/ProtectedRoute';
 import { AuthProvider, useAuth } from '../contexts/AuthContext';
 import { storedObject } from '../core';
 import { navigate, PageTitle, parseHash, useHashRoute } from '../utils/hashRoute';
-import { DataProvider, dataSource, useData, useSubjectSnapshot } from '../data/DataProvider';
+import { DataProvider, dataSource, useData, useStudySnapshot, useSubjectSnapshot } from '../data/DataProvider';
 import { viewAsPort } from '../data/http/viewAs';
 import { createMockPort, memoryStore } from '../data/mock/mockPort';
 import { SEED_SUBJECT_ID } from '../data/mock/seed';
@@ -76,8 +76,11 @@ const noLogin = () => dataSource() === 'mock' || new URLSearchParams(location.se
 const openMagic = (subjectId: Id) => navigate(`/make?subject=${encodeURIComponent(subjectId)}`);
 
 /** 과목 이름을 탭 제목으로. 과목 화면 · 🪄와 같은 캐시(같은 키)를 읽어 한 번만 받는다 — 화면 코드를 기다리는 동안 데이터를 먼저 받기 시작하는 덤도 있다 */
-function SubjectTitle({ subjectId, prefix = '', fallback }: { subjectId: Id; prefix?: string; fallback?: string }) {
-  const name = useSubjectSnapshot(subjectId).data?.subject.name;
+// study = 과목 화면: 화면과 같이 가벼운 것만 받는다(제목 때문에 전체를 또 받지 않게). 🪄은 전체
+function SubjectTitle({ subjectId, prefix = '', fallback, study = false }: { subjectId: Id; prefix?: string; fallback?: string; study?: boolean }) {
+  const light = useStudySnapshot(study ? subjectId : null).data;
+  const whole = useSubjectSnapshot(study ? null : subjectId).data;
+  const name = (study ? light : whole)?.subject.name;
   return <PageTitle name={name ? `${prefix}${name}` : fallback} />;
 }
 
@@ -347,7 +350,7 @@ function Screens({ canEdit, userId, prefs, onPrefs, account = false, admin, gues
   return (
     <>
     {/* Suspense 밖: 과목 화면 코드를 받는 동안에도 제목이 바뀌고 과목 데이터를 먼저 받기 시작한다 */}
-    <SubjectTitle subjectId={route.target.subjectId} />
+    <SubjectTitle subjectId={route.target.subjectId} study />
     <Suspense fallback={<SubjectSkeleton />}>
     <SubjectScreen
       key={route.visit} // 홈에서 다른 단축 버튼으로 들어오면 그 목표로 새로 연다

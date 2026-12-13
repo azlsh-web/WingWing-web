@@ -4,7 +4,8 @@
  */
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { History, Pencil, Play } from 'lucide-react';
-import { DEFAULT_VOICE, isPetVoice, type BlockRevision, type ContentBlock, type Id, type MasteryStat, type PetVoice, type SubjectSnapshot, type TreeNode } from '../../../types/schema';
+import { DEFAULT_VOICE, isPetVoice, type BlockRevision, type ContentBlock, type Id, type MasteryStat, type PetVoice, type TreeNode } from '../../../types/schema';
+import type { SnapshotBase } from '../../../data/port';
 import { isItemized, type Piece } from '../../../core';
 import { BlankContext } from '../../../ui';
 
@@ -42,7 +43,7 @@ export type ScrollCommand = {
 
 type Props = {
   highlightBlockIds?: Id[];
-  snap: SubjectSnapshot;
+  snap: SnapshotBase;
   units: Unit[];
   title: string;
   mastery: Map<Id, MasteryStat>;
@@ -246,7 +247,7 @@ function BlockFrame({ node, rev, part, subjectId, urls, onActive, onListen, with
 
 /** 단원 하나: 브릿지 → 개념 Box */
 const UnitView = memo(function UnitView({ unit, snap, urls, stat, active, onActiveUnit, onListen, notesMounted }: {
-  unit: Unit; snap: SubjectSnapshot; urls: Map<string, string>; stat?: MasteryStat; active: boolean;
+  unit: Unit; snap: SnapshotBase; urls: Map<string, string>; stat?: MasteryStat; active: boolean;
   onActiveUnit: (id: Id) => void; notesMounted: boolean;
   /** 🎧 블록부터 듣기 */
   onListen?: ((blockId: Id) => void) | null;
@@ -284,7 +285,7 @@ const UnitView = memo(function UnitView({ unit, snap, urls, stat, active, onActi
 
 /** 개념 Box: 그림이 맨 위, 그다음 요약. 어디서든 캡처를 Ctrl+V/끌어놓으면 그림이 더해진다 */
 function ConceptBox({ node, concept, snap, urls, onActive }: {
-  node: TreeNode; concept?: BlockRevision; snap: SubjectSnapshot; urls: Map<string, string>; stat?: MasteryStat;
+  node: TreeNode; concept?: BlockRevision; snap: SnapshotBase; urls: Map<string, string>; stat?: MasteryStat;
   onActive: () => void;
 }) {
   const subjectId = snap.subject.id;
@@ -308,7 +309,7 @@ function ConceptBox({ node, concept, snap, urls, onActive }: {
 
 /** 🐾 펫쌤 설명 하나 (항목 아래) */
 function Supplement({ node, piece, snap, urls, onActive, onListen }: {
-  node: TreeNode; piece: Piece; snap: SubjectSnapshot; urls: Map<string, string>; onActive: () => void; onListen?: ((blockId: Id) => void) | null;
+  node: TreeNode; piece: Piece; snap: SnapshotBase; urls: Map<string, string>; onActive: () => void; onListen?: ((blockId: Id) => void) | null;
 }) {
   const { rev, block } = piece;
   const { showSources } = useSubjectView();
@@ -340,7 +341,7 @@ const mmdd = (date?: string) => (date ? `${Number(date.slice(5, 7))}/${Number(da
 
 /** v2 단원 카드: 제목 → 항목(▸)마다 [그림·본문·출처] → 그 항목의 펫쌤 설명 */
 function ItemsBox({ unit, snap, urls, onActive, onListen, notesMounted }: {
-  unit: Unit; snap: SubjectSnapshot; urls: Map<string, string>; stat?: MasteryStat; onActive: () => void; onListen?: ((blockId: Id) => void) | null; notesMounted: boolean;
+  unit: Unit; snap: SnapshotBase; urls: Map<string, string>; stat?: MasteryStat; onActive: () => void; onListen?: ((blockId: Id) => void) | null; notesMounted: boolean;
 }) {
   const { node, blocks } = unit;
   const { showSources } = useSubjectView();

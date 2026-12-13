@@ -9,7 +9,8 @@ import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRe
 import { createPortal } from 'react-dom';
 import { Copy, Eraser, Highlighter, Underline } from 'lucide-react';
 import { useMarks } from '../../../data/DataProvider';
-import type { Id, MarkColor, MarkStyle, SubjectSnapshot, TextMark } from '../../../types/schema';
+import type { Id, MarkColor, MarkStyle, TextMark } from '../../../types/schema';
+import type { SnapshotBase } from '../../../data/port';
 import { useToast } from '../../../ui';
 import { PenPop, type PenPopAt } from './PenPop';
 import { onUnderline, watchTaps } from './noteTap';
@@ -65,7 +66,7 @@ export function PenTool({ root, extra, snap }: {
   root: RefObject<HTMLElement | null>;
   /** 개념 밖에서도 펜을 쓰는 곳 (📒 문제집) */
   extra?: HTMLElement | null;
-  snap: SubjectSnapshot;
+  snap: SnapshotBase;
 }) {
   const subjectId = snap.subject.id;
   const { marks, replace, remove } = useMarks(subjectId);

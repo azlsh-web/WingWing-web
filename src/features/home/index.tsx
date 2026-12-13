@@ -11,11 +11,10 @@
  * 🏠 · ⚙(설정 · 계정 · 로그아웃 · 관리자 화면)는 앱 셸이 그리는 왼쪽 줄에 있다 — 어느 화면이든 같은 1열 (2026-12-12, AppFrame).
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, Pencil, Play, Plus, Users } from 'lucide-react';
 import type { HomeScreenProps, SubjectTarget } from '../../app/contracts';
 import { dday, liveSession, nextExam, subjectTerm, termKey, termLabel, termOfDate, type QuizTally, type Term } from '../../core';
-import { queryKeys, useData, useSubjectCalendars } from '../../data/DataProvider';
+import { useData, usePrefetchStudy, useSubjectCalendars } from '../../data/DataProvider';
 import type { SubjectCalendar } from '../../types/schema';
 import { Loading, Skel, SkelLines } from '../../ui';
 import { tourSeen } from '../../ui/Tour';
@@ -66,15 +65,14 @@ function useSideScroll(deps: unknown[]) {
  * - 스쳐 지나가는 카드마다 받지 않게 0.12초 머물 때만, 터치는 뺀다(손가락으로 목록을 넘기다 닿는 것 — 폰 데이터를 아낀다)
  */
 function usePrefetchSubject() {
-  const port = useData();
-  const client = useQueryClient();
+  const prefetch = usePrefetchStudy();
   const timer = useRef(0);
   const cancel = () => window.clearTimeout(timer.current);
   useEffect(() => () => window.clearTimeout(timer.current), []);
   const warm = (subjectId: string) => {
     cancel();
     timer.current = window.setTimeout(() => {
-      void client.prefetchQuery({ queryKey: queryKeys.snapshot(subjectId), queryFn: () => port.getSnapshot(subjectId) });
+      void prefetch(subjectId);
     }, 120);
   };
   return { warm, cancel };

@@ -27,6 +27,7 @@ import type { UserNote,
 import type { DataPort, QuizResumeRow, StudyGroup, SubjectMember } from '../port';
 import { MOCK_USER_ID, createSeed } from './seed';
 import { positionsBetween } from '../../core/position';
+import { bodyOf, studyOf } from '../quizBodies';
 import { examUnitIds } from '../../core/examQuizzes';
 import { workbookQuizzes } from '../../core/workbook';
 import { BILLING_KEY, MAX_QUESTION, billingOf, doneOf, drip, fakeAnswer, mockConfirm, mockOrder, settle, type MockBillingState } from './billing';
@@ -374,6 +375,10 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
         }),
       });
     },
+
+    // 과목 화면의 나눠 받기 — 서버처럼 본문을 뺀 채로 줘서, 본문 없이 쓰는 곳이 mock에서도 드러난다
+    getStudySnapshot: async (subjectId) => studyOf(await port.getSnapshot(subjectId)),
+    getQuizBodies: async (subjectId) => (await port.getSnapshot(subjectId)).quizzes.map(bodyOf),
 
     async getSnapshot(subjectId) {
       const d = await db();

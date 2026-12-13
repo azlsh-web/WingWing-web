@@ -17,6 +17,7 @@ import type { TextEdit, TextEditTarget, TextEditVersion, MyQuizInput, PresencePe
   LectureSession,
   Material,
   MaterialKind,
+  Quiz,
   QuizAttempt,
   QuizMemo,
   QuizUserState,
@@ -25,6 +26,16 @@ import type { TextEdit, TextEditTarget, TextEditVersion, MyQuizInput, PresencePe
   SubjectSnapshot,
   TextMark,
 } from '../types/schema';
+
+/** 본문(지문 · 선지 · 해설)이 아직 없는 문제. 숙련도 · 문제집 묶음 · 시험 범위를 세는 칸만 */
+export type QuizSummary = Pick<Quiz,
+  'id' | 'subjectId' | 'nodeId' | 'coveredNodeIds' | 'blockIds' | 'format' | 'source' | 'pastExamLabel' | 'book' | 'authorId' | 'share' | 'retired' | 'contentHash' | 'createdAt'>;
+/** 문제 본문. id로 QuizSummary에 붙인다 (src/data/quizBodies) */
+export type QuizBody = Pick<Quiz, 'id' | 'contentHash' | 'question' | 'assetKey' | 'choices' | 'answerIndex' | 'acceptedAnswers' | 'explanation'>;
+/** 문제를 뺀 나머지 — 개념 · 목차 · 필기처럼 문제 본문이 필요 없는 화면이 받는 모양 */
+export type SnapshotBase = Omit<SubjectSnapshot, 'quizzes'>;
+/** 과목 화면이 먼저 받는 것 — 문제는 본문 없이, lectures는 비워 온다(과목 화면은 수업 기록을 쓰지 않는다) */
+export type StudySnapshot = SnapshotBase & { quizzes: QuizSummary[] };
 
 /** 과목 정보에서 고칠 수 있는 칸 */
 type SubjectFields = 'name' | 'schedule' | 'termYear' | 'termSeason' | 'termStart' | 'termEnd' | 'code' | 'section' | 'professor' | 'sortOrder' | 'published' | 'penEnabled' | 'mathEnabled';
@@ -145,6 +156,10 @@ export interface DataPort {
 
   /** 과목 하나를 그리는 데 필요한 전부 (attempts·quizStates는 현재 사용자 것만) */
   getSnapshot(subjectId: Id): Promise<SubjectSnapshot>;
+  /** 과목 화면용: getSnapshot에서 문제 본문과 수업 기록을 뺀 것. 본문은 getQuizBodies로 뒤이어 받는다 */
+  getStudySnapshot(subjectId: Id): Promise<StudySnapshot>;
+  /** 보이는 문제의 본문 (getSnapshot과 같은 거르기) */
+  getQuizBodies(subjectId: Id): Promise<QuizBody[]>;
   /** 홈 카드 · 달력: 보이는 과목마다 과목 · 시험 · 수업 일정 · 수업 기록(내 과목만). 요청 한 번 */
   listSubjectCalendars(): Promise<SubjectCalendar[]>;
   /**

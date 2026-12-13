@@ -28,7 +28,7 @@ import type {
   TextMark,
 } from '../../types/schema';
 import { ApiError, adminAPI, billingAPI, groupAPI, subjectAPI } from '../../services/api';
-import type { DataPort, PublicSubject, StudyGroup, SubjectMember } from '../port';
+import type { DataPort, PublicSubject, QuizBody, StudyGroup, SubjectMember } from '../port';
 import { MAX_ORIGINAL, calendarFromRaw, homeStatsFromRaw, snapshotFromRaw } from './snapshot';
 import { fromRow, fromRows, toRow } from './rows';
 import { checkUpload } from '../../core/uploadPolicy';
@@ -140,12 +140,15 @@ export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => U
   };
 
   // ── 열람 · 자기 기록 (승인된 사람 누구나)
-  const reader: Pick<DataPort, 'currentUserId' | 'listSubjects' | 'getSnapshot' | 'listSubjectCalendars' | 'getHomeStats' | 'getAssetUrl' | 'getMaterialFileUrl' | 'listMarks' | 'addMark' | 'deleteMarks' | 'listTextEdits' | 'saveTextEdit' | 'deleteTextEdit' | 'listTextEditVersions' | 'listNotes' | 'addNote' | 'updateNote' | 'deleteNote' | 'uploadNoteImage' | 'getNoteImageUrl' | 'addMyQuizzes' | 'setMyQuizShare' | 'retireMyQuiz' | 'reportQuiz' | 'addAttempt' | 'saveQuizUserState' | 'saveQuizMemo' | 'deleteQuizMemo' | 'reportPresence' | 'listPresence' | 'listQuizResume' | 'saveQuizResume' | 'listPublicSubjects' | 'setShelf' | 'listGroups' | 'createGroup' | 'deleteGroup' | 'addGroupMember' | 'removeGroupMember' | 'removeGroupSubject' | 'getBilling' | 'askQuiz' | 'startPayment' | 'confirmPayment'> = {
+  const reader: Pick<DataPort, 'currentUserId' | 'listSubjects' | 'getSnapshot' | 'getStudySnapshot' | 'getQuizBodies' | 'listSubjectCalendars' | 'getHomeStats' | 'getAssetUrl' | 'getMaterialFileUrl' | 'listMarks' | 'addMark' | 'deleteMarks' | 'listTextEdits' | 'saveTextEdit' | 'deleteTextEdit' | 'listTextEditVersions' | 'listNotes' | 'addNote' | 'updateNote' | 'deleteNote' | 'uploadNoteImage' | 'getNoteImageUrl' | 'addMyQuizzes' | 'setMyQuizShare' | 'retireMyQuiz' | 'reportQuiz' | 'addAttempt' | 'saveQuizUserState' | 'saveQuizMemo' | 'deleteQuizMemo' | 'reportPresence' | 'listPresence' | 'listQuizResume' | 'saveQuizResume' | 'listPublicSubjects' | 'setShelf' | 'listGroups' | 'createGroup' | 'deleteGroup' | 'addGroupMember' | 'removeGroupMember' | 'removeGroupSubject' | 'getBilling' | 'askQuiz' | 'startPayment' | 'confirmPayment'> = {
     reportPresence,
     listPresence: () => S.online(),
     currentUserId: userId,
     listSubjects: async () => fromRows<Subject>(await S.listSubjects()),
     getSnapshot: async (subjectId) => snapshotFromRaw(await S.getSnapshot(subjectId)),
+    // 과목 화면: 글 먼저, 문제 본문은 뒤이어 (2026-12-14). 실패하면 화면이 getSnapshot으로 대신 받는다 (DataProvider)
+    getStudySnapshot: async (subjectId) => snapshotFromRaw(await S.getStudySnapshot(subjectId)),
+    getQuizBodies: async (subjectId) => fromRows<QuizBody>(await S.getQuizBodies(subjectId)),
     // 🔍 공개 과목 담기 — 내 홈에만 (2026-12-08)
     listPublicSubjects: async () => fromRows<PublicSubject>(await S.listPublic()),
     setShelf: async (subjectId, on) => { await (on ? S.addShelf(subjectId) : S.removeShelf(subjectId)); },

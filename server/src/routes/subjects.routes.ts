@@ -12,7 +12,8 @@ router.put("/:id/shelf", limits.save, controller.addShelf); // 담기 · 빼기 
 router.delete("/:id/shelf", limits.save, controller.removeShelf);
 router.get("/calendars", controller.calendars); // 홈 카드 · 달력 (과목 전체는 /:id/snapshot)
 router.get("/home-stats", controller.homeStats); // 홈 요약: 내 풀이 줄 · 지금 쓰는 문제 · 지난 단원 이름 (본인 기록만)
-router.get("/:id/snapshot", controller.snapshot);
+router.get("/:id/snapshot", controller.snapshot); // ?view=study = 문제 본문 · 수업 기록 뺀 것
+router.get("/:id/quizzes", controller.quizBodies); // 문제 본문 (과목 화면이 글을 그린 뒤)
 router.post("/:id/signed-url", controller.signedUrl);
 router.post("/:id/signed-urls", controller.signedUrls); // 그림 여러 장 한 번에
 router.get("/:id/marks", controller.listMarks);

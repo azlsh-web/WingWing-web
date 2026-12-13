@@ -14,7 +14,7 @@ export type Book = BookId;
 type BookLabel = { id: BookId; label: string; authorId?: Id };
 export type QuizBooks = { labels: Map<Book, BookLabel>; byQuiz: Map<Id, BookId> };
 
-export function byCreation(a: Quiz, b: Quiz): number {
+export function byCreation(a: Pick<Quiz, 'id' | 'createdAt'>, b: Pick<Quiz, 'id' | 'createdAt'>): number {
   return Date.parse(a.createdAt) - Date.parse(b.createdAt) || a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id);
 }
 
@@ -28,7 +28,9 @@ function roman(n: number): string {
   return label;
 }
 
-export function buildQuizBooks(quizzes: readonly Quiz[], authors: SubjectSnapshot['authors']): QuizBooks {
+// 묶음 이름은 본문 없이도 나온다 (과목 화면은 본문을 뒤이어 받는다)
+type BookQuiz = Pick<Quiz, 'id' | 'createdAt' | 'retired' | 'source' | 'pastExamLabel' | 'book' | 'authorId'>;
+export function buildQuizBooks(quizzes: readonly BookQuiz[], authors: SubjectSnapshot['authors']): QuizBooks {
   const names = new Map(authors?.map((author) => [author.id, author.nickname]));
   const labels: QuizBooks['labels'] = new Map();
   const byQuiz: QuizBooks['byQuiz'] = new Map();

@@ -17,6 +17,6 @@ export function useGameSource(snap: SubjectSnapshot): { source: SubjectSnapshot 
   const other = useSubjectSnapshot(own || !sourceId ? null : sourceId);
   const searched = mine.isError || (mine.isSuccess && (!!inMine || pub.isSuccess || pub.isError));
   const source = own ? snap : sourceId ? other.data ?? (other.isError ? snap : null) : searched ? snap : null;
-  const urls = useAssetUrls(source?.subject.id ?? null);
+  const urls = useAssetUrls(source?.subject.id ?? null, source?.assets);
   return { source, urls };
 }

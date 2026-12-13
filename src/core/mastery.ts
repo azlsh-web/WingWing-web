@@ -11,7 +11,7 @@ export function latestResults(attempts: QuizAttempt[], quizzes?: Pick<Quiz, 'id'
 }
 
 /** 문제가 덮는 unit 목록 (대표 unit 포함). */
-export function quizUnits(q: Quiz): Id[] {
+export function quizUnits(q: Pick<Quiz, 'nodeId' | 'coveredNodeIds'>): Id[] {
   return [...new Set([q.nodeId, ...q.coveredNodeIds])];
 }
 
@@ -26,7 +26,7 @@ function statusOf(correct: number, wrong: number, unsolved: number): MasteryStat
  * 노드마다 숙련도. 상위 노드는 아래 unit을 덮는 문제를 중복 없이 센다
  * (5지선다 하나가 두 unit을 덮어도 장 단위에서는 한 문제).
  */
-export function computeMastery(tree: TreeNode[], quizzes: Quiz[], attempts: QuizAttempt[]): Map<Id, MasteryStat> {
+export function computeMastery(tree: TreeNode[], quizzes: Pick<Quiz, 'id' | 'contentHash' | 'retired' | 'nodeId' | 'coveredNodeIds'>[], attempts: QuizAttempt[]): Map<Id, MasteryStat> {
   const results = latestResults(attempts, quizzes);
   const quizzesByUnit = new Map<Id, Id[]>();
   for (const q of quizzes) {

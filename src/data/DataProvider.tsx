@@ -1,13 +1,15 @@
 /* eslint-disable react-refresh/only-export-components -- 훅과 Provider를 한 파일에 둔다 */
-import { QueryClient, QueryClientProvider, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, useQueries, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
+import { FEATURES } from '../app/features';
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
 import { requireSupabase } from '../config/supabase';
-import type { Id, MarkColor, NoteAnchor, NotePlace, QuizAttempt, QuizMemo, QuizUserState, SubjectSnapshot, TextEdit, TextEditTarget, UserNote } from '../types/schema';
+import type { Asset, Id, MarkColor, NoteAnchor, NotePlace, QuizAttempt, QuizMemo, QuizUserState, SubjectSnapshot, TextEdit, TextEditTarget, UserNote } from '../types/schema';
 import { createHttpPort } from './http/httpPort';
-import type { AskDone, Billing, DataPort, NotePatch } from './port';
+import type { AskDone, Billing, DataPort, NotePatch, QuizBody, StudySnapshot } from './port';
+import { hasBody } from './quizBodies';
 import { trackBusy } from './busy';
 import { markOps } from './markOps';
-import { retrySubject } from './retry';
+import { orWhole, retrySubject } from './retry';
 import { createMockPort } from './mock/mockPort';
 
 const DataContext = createContext<DataPort | null>(null);
@@ -74,6 +76,9 @@ export const queryKeys = {
   /** 홈 요약(내 풀이 줄). 단원 id가 바뀌면 다시 받는다 */
   homeStats: (unitIds: Id[]) => ['home-stats', ...unitIds] as const,
   snapshot: (subjectId: Id) => ['snapshot', subjectId] as const,
+  /** 과목 화면이 먼저 받는 것(문제 본문 없음) · 뒤이어 받는 문제 본문 */
+  study: (subjectId: Id) => ['study', subjectId] as const,
+  quizBodies: (subjectId: Id) => ['quiz-bodies', subjectId] as const,
   jobs: (subjectId: Id) => ['jobs', subjectId] as const,
   marks: (subjectId: Id) => ['marks', subjectId] as const,
   notes: (subjectId: Id) => ['notes', subjectId] as const,
@@ -210,6 +215,54 @@ export function useAllSnapshots(): { snapshots: SubjectSnapshot[]; pending: bool
   };
 }
 
+/** 과목 화면의 첫 받기. 나눠 받기를 끄면(FEATURES.splitQuizBodies) 예전 그대로 getSnapshot · 같은 캐시 */
+function studyOptions(port: DataPort, client: QueryClient, subjectId: Id): { queryKey: QueryKey; queryFn: () => Promise<StudySnapshot>; retry: typeof retrySubject } {
+  if (!FEATURES.splitQuizBodies) {
+    return { queryKey: queryKeys.snapshot(subjectId), queryFn: (): Promise<StudySnapshot> => port.getSnapshot(subjectId), retry: retrySubject };
+  }
+  return {
+    queryKey: queryKeys.study(subjectId),
+    queryFn: async (): Promise<StudySnapshot> => {
+      const study = await orWhole<StudySnapshot>(port.getStudySnapshot(subjectId), () => port.getSnapshot(subjectId));
+      // 대신 받은 전체(또는 새 주소를 모르는 예전 서버)면 본문이 이미 있다 — 따로 받지 않는다
+      if (study.quizzes.length && study.quizzes.every(hasBody)) client.setQueryData<QuizBody[]>(queryKeys.quizBodies(subjectId), study.quizzes);
+      return study;
+    },
+    retry: retrySubject,
+  };
+}
+
+/** 과목 화면 · 탭 제목용: 문제 본문 없이 먼저 받는다. 고치는 화면(🪄 · ✎)은 useSubjectSnapshot */
+export function useStudySnapshot(subjectId: Id | null) {
+  const port = useData();
+  const client = useQueryClient();
+  return useQuery({ ...studyOptions(port, client, subjectId ?? ''), enabled: !!subjectId });
+}
+
+/** 홈 카드에 머물 때 미리 받기 — 과목 화면이 여는 것과 같은 캐시 */
+export function usePrefetchStudy() {
+  const port = useData();
+  const client = useQueryClient();
+  return useCallback((subjectId: Id) => client.prefetchQuery(studyOptions(port, client, subjectId)), [port, client]);
+}
+
+/**
+ * 문제 본문: study(글 · 목차)를 그린 뒤에 받는다. 오기 전에는 bodies가 없다 — 빈 값으로 채우지 않는다.
+ * 나눠 받기를 끄면 study가 전체라 거기 든 것을 그대로 준다
+ */
+export function useQuizBodies(subjectId: Id, study: StudySnapshot | undefined): { bodies: QuizBody[] | undefined; isError: boolean; refetch: () => void } {
+  const port = useData();
+  const split = FEATURES.splitQuizBodies;
+  const query = useQuery({
+    queryKey: queryKeys.quizBodies(subjectId),
+    queryFn: () => orWhole<QuizBody[]>(port.getQuizBodies(subjectId), async () => (await port.getSnapshot(subjectId)).quizzes),
+    enabled: split && !!study,
+    retry: retrySubject,
+  });
+  const whole = !split && study?.quizzes.every(hasBody) ? study.quizzes : undefined;
+  return { bodies: split ? query.data : whole, isError: query.isError && !query.data, refetch: () => void query.refetch() };
+}
+
 /** 서버에 한 번에 달라고 하는 그림 수 (httpPort의 묶음 · 서버 signedUrls 상한과 같다) */
 const ASSET_CHUNK = 300;
 const NO_URLS = new Map<string, string>();
@@ -220,10 +273,8 @@ function mergeUrls(results: { data?: Map<string, string> }[]): Map<string, strin
 }
 
 /** 그림 key → 화면용 URL. 그림이 많은 과목(2천 장)은 묶음마다 따로 받아 온 것부터 보인다 */
-export function useAssetUrls(subjectId: Id | null): Map<string, string> {
+export function useAssetUrls(subjectId: Id | null, assets: Asset[] = []): Map<string, string> {
   const port = useData();
-  const { data: snap } = useSubjectSnapshot(subjectId);
-  const assets = snap?.assets ?? [];
   const chunks = Array.from({ length: Math.ceil(assets.length / ASSET_CHUNK) }, (_, i) => assets.slice(i * ASSET_CHUNK, (i + 1) * ASSET_CHUNK));
   return useQueries({
     queries: chunks.map((part) => ({
@@ -242,16 +293,21 @@ export function useAssetUrls(subjectId: Id | null): Map<string, string> {
  */
 export function usePatchSnapshot() {
   const client = useQueryClient();
-  const edit = (subjectId: Id, fn: (s: SubjectSnapshot) => SubjectSnapshot) =>
-    client.setQueryData<SubjectSnapshot>(queryKeys.snapshot(subjectId), (s) => (s ? fn(s) : s));
+  type Records = Pick<SubjectSnapshot, 'attempts' | 'quizStates' | 'quizMemos'>;
+  // 전체(🪄 · ✎)와 과목 화면(study) 두 캐시의 내 기록을 함께 고친다
+  const edit = (subjectId: Id, fn: (s: Records) => Partial<Records>) => {
+    const apply = <T extends Records>(s: T | undefined) => (s ? { ...s, ...fn(s) } : s);
+    client.setQueryData<SubjectSnapshot>(queryKeys.snapshot(subjectId), apply);
+    client.setQueryData<StudySnapshot>(queryKeys.study(subjectId), apply);
+  };
   return {
-    addAttempt: (subjectId: Id, row: QuizAttempt) => edit(subjectId, (s) => ({ ...s, attempts: [...s.attempts.filter((a) => a.id !== row.id), row] })),
-    setQuizState: (subjectId: Id, row: QuizUserState) => edit(subjectId, (s) => ({ ...s, quizStates: [...s.quizStates.filter((q) => q.quizId !== row.quizId), row] })),
-    setQuizMemo: (subjectId: Id, row: QuizMemo) => edit(subjectId, (s) => ({ ...s, quizMemos: [...(s.quizMemos ?? []).filter((m) => m.id !== row.id), row] })),
-    removeQuizMemo: (subjectId: Id, id: Id) => edit(subjectId, (s) => ({ ...s, quizMemos: (s.quizMemos ?? []).filter((m) => m.id !== id) })),
+    addAttempt: (subjectId: Id, row: QuizAttempt) => edit(subjectId, (s) => ({ attempts: [...s.attempts.filter((a) => a.id !== row.id), row] })),
+    setQuizState: (subjectId: Id, row: QuizUserState) => edit(subjectId, (s) => ({ quizStates: [...s.quizStates.filter((q) => q.quizId !== row.quizId), row] })),
+    setQuizMemo: (subjectId: Id, row: QuizMemo) => edit(subjectId, (s) => ({ quizMemos: [...(s.quizMemos ?? []).filter((m) => m.id !== row.id), row] })),
+    removeQuizMemo: (subjectId: Id, id: Id) => edit(subjectId, (s) => ({ quizMemos: (s.quizMemos ?? []).filter((m) => m.id !== id) })),
     /** 저장에 실패했을 때 누르기 전 상태로 (전에 없었으면 지운다) */
     restoreQuizState: (subjectId: Id, quizId: Id, prev: QuizUserState | undefined) =>
-      edit(subjectId, (s) => ({ ...s, quizStates: [...s.quizStates.filter((q) => q.quizId !== quizId), ...(prev ? [prev] : [])] })),
+      edit(subjectId, (s) => ({ quizStates: [...s.quizStates.filter((q) => q.quizId !== quizId), ...(prev ? [prev] : [])] })),
   };
 }
 
@@ -260,6 +316,8 @@ export function useRefreshSubject() {
   return (subjectId: Id) =>
     Promise.all([
       client.invalidateQueries({ queryKey: queryKeys.snapshot(subjectId) }),
+      client.invalidateQueries({ queryKey: queryKeys.study(subjectId) }),
+      client.invalidateQueries({ queryKey: queryKeys.quizBodies(subjectId) }),
       client.invalidateQueries({ queryKey: queryKeys.jobs(subjectId) }),
       client.invalidateQueries({ queryKey: queryKeys.subjects }),
     ]);

@@ -145,11 +145,32 @@ export async function listCalendars(user: AppUser) {
 }
 
 /** get_snapshot을 "이 사람으로" 부른다 → 풀이·메모는 이 사람 것만 (DB 함수가 auth.uid()로 거른다) */
-export async function getSnapshot(subjectId: string, user: AppUser) {
+/** 과목 화면 1차: getSnapshot에서 문제 본문 · 수업 기록을 뺀 것 (20261214020000) */
+export async function getStudySnapshot(subjectId: string, user: AppUser) {
+  return snapshotOf("get_study_snapshot", subjectId, user);
+}
+
+/** 과목 화면 2차: 보이는 문제의 본문 */
+export async function getQuizBodies(subjectId: string, user: AppUser) {
   const subject = await requireRead(user, uuid(subjectId, "과목 ID"));
   const { data, error } = await getSupabase().rpc("run_as_user", {
     p_user_id: user.id,
-    p_fn: "get_snapshot",
+    p_fn: "get_quiz_bodies",
+    p_args: { p_subject_id: subject.id },
+  });
+  if (error) throwDatabaseError(error);
+  return (data ?? []) as Row[];
+}
+
+export async function getSnapshot(subjectId: string, user: AppUser) {
+  return snapshotOf("get_snapshot", subjectId, user);
+}
+
+async function snapshotOf(fn: "get_snapshot" | "get_study_snapshot", subjectId: string, user: AppUser) {
+  const subject = await requireRead(user, uuid(subjectId, "과목 ID"));
+  const { data, error } = await getSupabase().rpc("run_as_user", {
+    p_user_id: user.id,
+    p_fn: fn,
     p_args: { p_subject_id: subject.id },
   });
   if (error) throwDatabaseError(error);

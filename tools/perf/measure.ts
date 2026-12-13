@@ -93,6 +93,17 @@ async function main() {
     const snap = svc.value;
     const whole = JSON.stringify({ data: snap });
     out['GET snapshot'] = { db_ms: raw.ms, service_ms: svc.ms, ...pack({ data: snap }) };
+    // 나눠 받기(20261214020000 적용 뒤): 과목 화면이 실제로 받는 두 응답
+    if (subjectsService.getStudySnapshot) {
+      try {
+        const study = await repeat(times, () => subjectsService.getStudySnapshot(s.id, user) as Promise<unknown>);
+        const bodies = await repeat(times, () => subjectsService.getQuizBodies(s.id, user) as Promise<unknown>);
+        out['GET snapshot?view=study'] = { service_ms: study.ms, ...pack({ data: study.value }) };
+        out['GET quizzes'] = { service_ms: bodies.ms, ...pack({ data: bodies.value }) };
+      } catch (e) {
+        out['나눠 받기'] = { 실패: e instanceof Error ? e.message : String(e) };
+      }
+    }
     const parse = await repeat(5, async () => JSON.parse(whole));
     out['브라우저 JSON.parse ms(PC)'] = parse.ms;
     out.표마다 = Object.fromEntries(Object.entries(snap).map(([k, v]) => [k, { 줄: Array.isArray(v) ? v.length : 1, ...pack(v) }]).sort((a, b) => (b[1] as { kB: number }).kB - (a[1] as { kB: number }).kB));

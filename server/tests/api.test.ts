@@ -112,6 +112,7 @@ const viewerRoutes: [string, string][] = [
   ["get", "/api/subjects"],
   ["get", "/api/users/presence"],
   ["get", `/api/subjects/${SUBJECT}/snapshot`],
+  ["get", `/api/subjects/${SUBJECT}/quizzes`],
   ["post", `/api/subjects/${SUBJECT}/signed-url`],
   ["get", `/api/subjects/${SUBJECT}/marks`],
   ["post", "/api/attempts"],

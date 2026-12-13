@@ -1,7 +1,9 @@
 import { buildTree, examScopeTree, isDroppedUnit, isWholeItemExcluded } from '../../core';
-import type { Id, SubjectSnapshot, TreeNode } from '../../types/schema';
+import type { Id, Quiz, SubjectSnapshot, TreeNode } from '../../types/schema';
 
-type ExamContent = Pick<SubjectSnapshot, 'nodes' | 'blocks' | 'revisions' | 'quizzes'>;
+// question이 없으면 본문을 아직 안 받은 것 — 지문으로 거르는 한 줄은 본문이 온 뒤에 걸린다
+type ExamQuiz = Pick<Quiz, 'nodeId' | 'coveredNodeIds' | 'blockIds'> & { question?: string };
+type ExamContent = Pick<SubjectSnapshot, 'nodes' | 'blocks' | 'revisions'> & { quizzes: ExamQuiz[] };
 
 const excludedHeading = (label: string) => isDroppedUnit({ label }) || /[([](?:시험 (?:범위 )?제외|시험 범위 아님)[)\]]\s*$/.test(label);
 
@@ -40,7 +42,7 @@ export function withBiologyExamContent<T extends ExamContent>(snap: T, scopeIds?
   // 9장의 체강 OX 중 편형동물 자체의 몸 구조를 묻는 문항도 강의노트의 제외 범위에 걸린다.
   const quizzes = snap.quizzes.filter((quiz) => [quiz.nodeId, ...quiz.coveredNodeIds].every((id) => visible.has(id))
     && !quiz.blockIds?.some((id) => hiddenBlocks.has(id))
-    && !/편형동물\s*\([^)]*플라나리아[^)]*\)은 잘 발달한 체강을 가진다/.test(quiz.question));
+    && !(quiz.question && /편형동물\s*\([^)]*플라나리아[^)]*\)은 잘 발달한 체강을 가진다/.test(quiz.question)));
 
   const coelom = blocks.find((block) => block.kind === 'concept' && block.itemKey === 'f04'
     && snap.revisions[block.id]?.markdown.includes('편형동물(플라나리아 등) 같은 무체강동물'));

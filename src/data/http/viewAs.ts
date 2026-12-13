@@ -15,10 +15,14 @@ export const VIEW_ONLY_MESSAGE = '보기 전용이에요. 다른 사람의 화�
 const READS = new Set<keyof DataPort>(['listPresence', 'listPublicSubjects', 'getAssetUrl', 'getNoteImageUrl', 'getMaterialFileUrl', 'getMaterialPages', 'listApplyJobs', 'keptOnReapply', 'listQuizRequests', 'listQuizReports', 'getBilling']);
 
 export function viewAsPort(base: DataPort, who: { id: Id }): DataPort {
+  const getSnapshot = async (subjectId: Id) => snapshotFromRaw(await adminAPI.snapshotAs(who.id, subjectId));
   const own: Partial<DataPort> = {
     currentUserId: async () => who.id,
     listSubjects: async () => (await base.listSubjects()).filter((s) => (s as Subject & { published?: boolean }).published === true),
-    getSnapshot: async (subjectId) => snapshotFromRaw(await adminAPI.snapshotAs(who.id, subjectId)),
+    getSnapshot,
+    // 나눠 받기도 그 사람 것으로 — 본문까지 한 번에 온 것을 그대로 쓴다 (DataProvider)
+    getStudySnapshot: getSnapshot,
+    getQuizBodies: async (subjectId) => (await getSnapshot(subjectId)).quizzes,
     // 수업 기록은 주인 것이라 비운다 (관리자 것이 섞이지 않게)
     listSubjectCalendars: async () => (await base.listSubjectCalendars())
       .filter((c) => (c.subject as Subject & { published?: boolean }).published === true)

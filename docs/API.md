@@ -59,6 +59,8 @@
 | GET | `/api/subjects/calendars` | 홈 카드 · 달력에 쓸 것만 | 열람 | 200 |
 | GET | `/api/subjects/home-stats` | 홈 요약: 내 풀이 줄 · 지금 쓰는 문제 · 지난 단원 이름(본인 기록만) | 열람 | 200 |
 | GET | `/api/subjects/:id/snapshot` | 과목 하나 전체(목차 · 글 · 문제 · 내 풀이) | 열람 + 읽을 수 있는 과목 | 200 |
+| GET | `/api/subjects/:id/snapshot?view=study` | 과목 화면 1차: 위에서 문제 본문(지문 · 선지 · 해설)과 수업 기록을 뺀 것 | 열람 + 읽을 수 있는 과목 | 200 |
+| GET | `/api/subjects/:id/quizzes` | 과목 화면 2차: 보이는 문제의 본문(id로 맞춰 붙인다) | 열람 + 읽을 수 있는 과목 | 200 |
 | POST | `/api/subjects/:id/signed-url` · `/signed-urls` | 그림 · 파일을 받을 잠깐 쓰는 주소(여러 장 한 번에) | 열람 + 읽을 수 있는 과목 | 200 |
 | GET · POST | `/api/subjects/:id/marks` | 내 펜(형광펜 · 밑줄) 보기 · 긋기 | 열람 | 200 · 201 |
 | DELETE | `/api/marks` | 내 펜 지우기 | 열람 | 204 |

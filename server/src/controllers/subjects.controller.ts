@@ -3,6 +3,7 @@ import * as subjects from "../services/subjects.service";
 import * as records from "../services/records.service";
 import * as mine from "../services/my-quizzes.service";
 import * as home from "../services/home.service";
+import { oneOf } from "../utils/input";
 
 // 열람
 export const list = asyncHandler(async (req, res) => {
@@ -27,8 +28,13 @@ export const calendars = asyncHandler(async (req, res) => {
 export const homeStats = asyncHandler(async (req, res) => {
   res.json({ data: await home.homeStats(req.auth!, req.query) });
 });
+// ?view=study — 과목 화면이 먼저 받는 가벼운 것 (문제 본문은 /:id/quizzes)
 export const snapshot = asyncHandler(async (req, res) => {
-  res.json({ data: await subjects.getSnapshot(req.params.id, req.auth!) });
+  const study = req.query.view !== undefined && oneOf(req.query.view, "view", ["study"]) === "study";
+  res.json({ data: await (study ? subjects.getStudySnapshot : subjects.getSnapshot)(req.params.id, req.auth!) });
+});
+export const quizBodies = asyncHandler(async (req, res) => {
+  res.json({ data: await subjects.getQuizBodies(req.params.id, req.auth!) });
 });
 export const signedUrl = asyncHandler(async (req, res) => {
   res.json({ data: { url: await subjects.signedUrl(req.params.id, req.body, req.auth!) } });

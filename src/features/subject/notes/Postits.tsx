@@ -12,7 +12,8 @@ import { createPortal } from 'react-dom';
 import { ImagePlus, Minus, Trash2 } from 'lucide-react';
 import { acceptOf } from '../../../core';
 import { useData, useNoteImageUrls, useNotes, useRefreshSubject } from '../../../data/DataProvider';
-import type { BlockRevision, ContentBlock, MarkColor, SubjectSnapshot, UserNote } from '../../../types/schema';
+import type { BlockRevision, ContentBlock, MarkColor, UserNote } from '../../../types/schema';
+import type { SnapshotBase } from '../../../data/port';
 import { appendFig, figKeys, withLooseFirst } from './noteBody';
 import { useImageDrop } from '../images';
 import { Button, Markdown, MarkdownEditor, Modal, useToast, type MarkdownEditorHandle } from '../../../ui';
@@ -492,7 +493,7 @@ export function DraftCard({ draft, subjectId, place }: { draft: NoteDraft; subje
 
 /** 예전 관리자 포스트잇 (콘텐츠 블록): 모양은 같고(노랑), 그림은 과목 그림(assets)으로 올린다 */
 export function LegacyCard({ block, rev, snap, urls, place, focus }: {
-  block: ContentBlock; rev?: BlockRevision; snap: SubjectSnapshot; urls: Map<string, string>; place: CardPlace; focus?: boolean;
+  block: ContentBlock; rev?: BlockRevision; snap: SnapshotBase; urls: Map<string, string>; place: CardPlace; focus?: boolean;
 }) {
   const port = useData();
   const refresh = useRefreshSubject();

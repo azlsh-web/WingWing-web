@@ -4,7 +4,7 @@
  */
 import type { Id, SubjectSnapshot, TextEdit } from '../types/schema';
 
-export function withTextEdits(snap: SubjectSnapshot, edits: TextEdit[]): SubjectSnapshot {
+export function withTextEdits<T extends Pick<SubjectSnapshot, 'nodes' | 'revisions'>>(snap: T, edits: TextEdit[]): T {
   if (!edits.length) return snap;
   const blockText = new Map<Id, string>();
   const nodeLabel = new Map<Id, string>();

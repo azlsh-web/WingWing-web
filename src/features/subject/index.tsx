@@ -3,10 +3,11 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type
 import { ArrowLeft, Headphones, ListFilter, StickyNote, X } from 'lucide-react';
 import type { QuizFilter, SubjectScreenProps } from '../../app/contracts';
 import { ancestorsOf, buildTree, computeMastery, currentExam, editedIds, findNode, examScopeTree, unitsInScope, withExamQuizzes, withTextEdits } from '../../core';
-import { useAssetUrls, useData, useSubjectSnapshot, useTextEdits } from '../../data/DataProvider';
+import { useAssetUrls, useData, useQuizBodies, useStudySnapshot, useTextEdits } from '../../data/DataProvider';
+import { hasBody, joinQuizBodies } from '../../data/quizBodies';
 import { isPetVoice, type Id, type PetVoice, type QuizFormat, type TreeNode } from '../../types/schema';
 import { Button, MathContext, TreeCheck } from '../../ui';
-import { FocusSkeleton, SubjectSkeleton } from './SubjectSkeleton';
+import { FocusSkeleton, QuizBodiesWait, SubjectSkeleton } from './SubjectSkeleton';
 import { useBodyFlag, useTypingFlag } from './screenFlags';
 import { Workbook } from './quiz/Workbook';
 import { WorkbookFilter } from './quiz/WorkbookFilter';
@@ -130,7 +131,15 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const endCello = () => setCello(false);
   const pickCelloColor = (color: CelloColor) => { saveCelloColor(target.subjectId, color); setCelloColor(color); };
   const pickSources = (on: boolean) => { saveShowSources(on); setShowSources(on); onPrefs?.({ showSources: on }); };
-  const { data: officialSnap, isError, refetch } = useSubjectSnapshot(target.subjectId);
+  // 과목은 두 번에 받는다: 글 · 목차 · 내 기록이 먼저, 문제 본문은 뒤이어 (FEATURES.splitQuizBodies, 2026-12-14).
+  // 본문이 오기 전에는 문제집 · 탐험 맵만 뼈대로 기다린다
+  const { data: study, isError, refetch } = useStudySnapshot(target.subjectId);
+  const { bodies, isError: bodiesError, refetch: refetchBodies } = useQuizBodies(target.subjectId, study);
+  const studyQuizzes = study?.quizzes;
+  const joined = useMemo(() => studyQuizzes && bodies && joinQuizBodies(studyQuizzes, bodies), [studyQuizzes, bodies]);
+  /** 본문까지 붙은 과목 전체 — 탐험 맵이 쓴다. 본문이 오기 전에는 없다 */
+  const officialFull = useMemo(() => study && joined && { ...study, quizzes: joined }, [study, joined]);
+  const officialSnap = officialFull ?? study;
   // ✏️는 누구 과목이든 내 화면 글만 고친다 — 그 글을 공식 위에 덮어 본다 (2026-12-02, 주인도 같다)
   const { edits, save: saveEdit, revert: revertEdit } = useTextEdits(target.subjectId);
   const { nodes: officialNodes, blocks: officialBlocks, revisions: officialRevisions, quizzes: officialQuizzes } = officialSnap ?? {};
@@ -154,7 +163,13 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const scopeTree = useMemo(() => examScopeTree(tree, examScope), [tree, examScope]);
   const scopeUnitIds = useMemo(() => new Set(unitsInScope(scopeTree).map((unit) => unit.id)), [scopeTree]);
   const snap = useMemo(() => rawSnap && withExamQuizzes(rawSnap, scopeUnitIds), [rawSnap, scopeUnitIds]);
-  const urls = useAssetUrls(target.subjectId);
+  // 문제를 그리는 곳(문제집 · 한 문제씩 · 필터 · 내 문제 만들기)은 본문이 붙은 것만 받는다
+  const fullSnap = useMemo(() => {
+    if (!snap) return undefined;
+    const { quizzes } = snap;
+    return quizzes.every(hasBody) ? { ...snap, quizzes } : undefined;
+  }, [snap]);
+  const urls = useAssetUrls(target.subjectId, study?.assets);
   // 관리 화면 🪄에서 넣은 파일 처리가 아직 돌고 있으면 1열 아래에 진행 상황을 보여 준다
   const uploads = useUploads(target.subjectId).filter((j) => j.status === 'waiting' || j.status === 'reading' || j.status === 'saving');
   // 📒 필터: 들어올 때마다 전체로 시작, 이번에 들어와 있는 동안만 고른 값을 쓴다 (문제집을 껐다 켜도 그대로)
@@ -449,7 +464,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
 
   const help = () => { closePanel('settings'); setFocus(false); endCello(); exitNotes(); leave(); setTouring(true); };
   // 📒 필터 결과 — 왼쪽 줄 숫자 · 필터 패널이 같이 쓴다 (목록은 방금 답한 문제를 더 남겨 따로 센다)
-  const wbView = notes ? workbookViewOf(snap, workbookUnits, books, notes) : null;
+  const wbView = notes && fullSnap ? workbookViewOf(fullSnap, workbookUnits, books, notes) : null;
   const pickWorkbook = (next: WorkbookPick) => {
     setNotes(next); setFillBooks(false);
     lastPick.current = next;
@@ -467,11 +482,11 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   );
 
   const sidePanel = (() => {
-    if (side.kind === 'make') {
+    if (side.kind === 'make' && fullSnap) {
       // 📒 문제집 줄의 ＋에서 온다 — 범위는 판 안에서 고르고, 닫으면 목록으로
       const { format, scopeIds } = side;
       const units = scopeIds.length ? unitsInScope(scopeTree, scopeIds) : [];
-      return <MyQuizMaker key="workbook" snap={snap} units={units} scopeTitle={scopeName(tree, scopeIds, snap.subject.name)} format={format}
+      return <MyQuizMaker key="workbook" snap={fullSnap} units={units} scopeTitle={scopeName(tree, scopeIds, snap.subject.name)} format={format}
         scopeControl={<TreeCheck tree={scopeTree} value={scopeIds} onChange={(selection) => setSide({ kind: 'make', format, scopeIds: selection })} label="문제 만들기 범위" />}
         onClose={() => setSide(NONE)} />;
     }
@@ -674,16 +689,18 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
         </main>
         {celloOn && <Cello pane={conceptEl} phone={phone} color={celloColor} onColor={pickCelloColor} onExit={endCello} />}
         {notes && <section ref={setWorkbookPane} className={`col col-2 col-scroll notes-pane ${!notesList || focus ? 'away' : ''}`} inert={!notesList || focus || undefined} aria-label="문제집">
-          <Workbook snap={snap} units={workbookUnits} title={snap.subject.name} me={me} books={books} pick={notes} urls={urls}
+          {fullSnap ? <Workbook snap={fullSnap} units={workbookUnits} title={snap.subject.name} me={me} books={books} pick={notes} urls={urls}
             rangeLimited={workbookScope !== null} oneByOne={quizView === 'one'}
             active={notesList && !focus} scrollCmd={workbookScroll} onActiveUnit={setWorkbookUnitId} onLook={reviewWorkbookConcept}
             onOpenFilter={() => setPanel('filter')} />
+            : <QuizBodiesWait error={bodiesError} onRetry={refetchBodies} />}
         </section>}
         {focus && (() => {
           const ResolvedFocusMode = focusModeModule?.default ?? LazyFocusMode;
+          if (!officialFull) return <div className="col col-2"><QuizBodiesWait error={bodiesError} onRetry={refetchBodies} /></div>;
           return (
             <Suspense fallback={<FocusSkeleton />}>
-              <ResolvedFocusMode snap={officialSnap ?? snap} reading={rawSnap} voice={voice} chapterHint={viewChapterNumber} onExit={exitFocus} onReady={handleFocusReady} />
+              <ResolvedFocusMode snap={officialFull} reading={rawSnap} voice={voice} chapterHint={viewChapterNumber} onExit={exitFocus} onReady={handleFocusReady} />
             </Suspense>
           );
         })()}

@@ -4,7 +4,8 @@
  */
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { useNotes } from '../../../data/DataProvider';
-import type { ContentBlock, Id, MarkColor, NoteAnchor, NotePlace, SubjectSnapshot, UserNote } from '../../../types/schema';
+import type { ContentBlock, Id, MarkColor, NoteAnchor, NotePlace, UserNote } from '../../../types/schema';
+import type { SnapshotBase } from '../../../data/port';
 import { useToast } from '../../../ui';
 import { DraftCard, LegacyCard, MyNoteCard, type CardPlace } from './Postits';
 import { DRAFT_ID, bringNoteToFront, patchNoteDraft, placeNotes, toggleNotes, useNoteDraft, useNoteEditing, useNoteFront, useNoteHot, useNoteMotion, useNoteUi, type NotePosition, type NoteUi } from './noteStore';
@@ -150,7 +151,7 @@ function measure(el: HTMLElement, items: NoteLocation[], draft: NoteLocation | n
   return { bounds, room: ROOM / z, units, spots, points, draft: spots[DRAFT_ID] };
 }
 
-export function NoteBoard({ root, snap, urls }: { root: RefObject<HTMLElement | null>; snap: SubjectSnapshot; urls: Map<string, string> }) {
+export function NoteBoard({ root, snap, urls }: { root: RefObject<HTMLElement | null>; snap: SnapshotBase; urls: Map<string, string> }) {
   const { notes, update } = useNotes(snap.subject.id);
   const toast = useToast();
   const noteIds = new Set(notes.map((n) => n.id));
