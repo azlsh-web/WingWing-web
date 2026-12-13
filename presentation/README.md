@@ -26,21 +26,23 @@ npx serve presentation        # 또는: cd presentation && python -m http.server
 - `SCRIPT.md` — 읽는 대본. `node presentation/build-script.mjs`로 `slides.js`에서 다시 만든다.
 - `SHOTLIST.md` — 영상 18장면의 이름 · 찍을 내용 · 녹화 기준 · 기능 대조.
 - `LECTURES.md` — 수업 페이지별로 읽은 것과 대본에 반영한 장.
-- `SCRIPT.md` — 읽는 대본(습니다체). `node presentation/build-script.mjs`로 만든다.
 - `media/` — `<이름>-pc.mp4`, `<이름>-m.mp4` (없으면 같은 이름의 `.webm` → `.png`).
+- `RECORDING_DAY.md` — 녹화 날 한 장: 순서 · 계정 · 시간.
 - `record/record.mjs` — 영상 녹화 도우미.
 
 ## 영상 찍기
 
+녹화 날 순서 · 계정 준비 · 걸리는 시간은 **`RECORDING_DAY.md`** 한 장에 있다.
+
 ```bash
-node presentation/record/record.mjs --list          # 무엇이 남았나
-node presentation/record/record.mjs --login         # 처음 한 번 (로그인 정보는 record/.auth.json, 저장소에 안 올라감)
-node presentation/record/record.mjs 04-pen-postit   # PC
-node presentation/record/record.mjs 04-pen-postit m # 폰
+node presentation/record/record.mjs --list                # 장면 · 계정 · 남은 것
+node presentation/record/record.mjs --open user           # 녹화 없이 일반 계정 창: 처음 로그인 · 미리 풀기 · 목소리 받기
+node presentation/record/record.mjs 04-pen-postit         # PC
+node presentation/record/record.mjs 04-pen-postit m       # 폰
 ```
 
-창이 뜨면 보여 줄 곳까지 옮겨 놓고 터미널에서 Enter, 조작이 끝나면 다시 Enter. 그 사이만 잘라 `media/`에 넣는다(ffmpeg가 있으면 mp4, 없으면 webm).
-브라우저가 없다고 나오면 `npx playwright install chromium`을 한 번 실행한다.
+창이 뜨면 보여 줄 곳까지 옮겨 놓고 터미널에서 Enter, 조작이 끝나면 다시 Enter. 그 사이만 잘라 `media/`에 넣는다(ffmpeg가 있으면 mp4, 없으면 webm). 매 편 전에 Render 서버를 깨운다.
+계정별 창(`record/.profile-user` · `.profile-admin`)은 저장소에 올라가지 않는다. 브라우저가 없다고 나오면 `npx playwright install chromium`을 한 번 실행한다.
 
 ## 배포
 

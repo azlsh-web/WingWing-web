@@ -1,2 +1,3 @@
-record/.auth.json
+record/.auth*.json
+record/.profile-*/
 record/.tmp/
