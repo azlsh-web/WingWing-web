@@ -54,7 +54,7 @@
 
 발표 화면은 없는 영상 자리에 같은 이름의 정지 화면이나 "녹화 전"을 보여 준다.
 1. 먼저 **PC 18편**을 다 찍고, 폰은 그다음.
-2. 폰을 꼭 찍을 것: 02-read · 06-quiz · 08-review · 01-home · 14-magic (P1 기능).
+2. 폰을 꼭 찍을 것: 02-read · 06-quiz · 08-review · 01-home (P1 기능). 14-magic은 P3라 찍지 않음.
 3. 마지막에 뺄 것: 09-explore-game · 10-theme-sound · 15-publish-request 폰.
 
 👥 그룹 · 함께 만드는 사람은 사이트 화면에서 빠져서(P2) 찍지 않는다(`17-share-group`). 형이 되살리면 SHOTLIST의 그 줄을 다시 넣는다.
