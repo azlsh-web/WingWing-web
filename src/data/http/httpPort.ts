@@ -138,8 +138,9 @@ export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => U
   };
 
   // ── 열람 · 자기 기록 (승인된 사람 누구나)
-  const reader: Pick<DataPort, 'currentUserId' | 'listSubjects' | 'getSnapshot' | 'listSubjectCalendars' | 'getHomeStats' | 'getAssetUrl' | 'getMaterialFileUrl' | 'listMarks' | 'addMark' | 'deleteMarks' | 'listTextEdits' | 'saveTextEdit' | 'deleteTextEdit' | 'listTextEditVersions' | 'listNotes' | 'addNote' | 'updateNote' | 'deleteNote' | 'uploadNoteImage' | 'getNoteImageUrl' | 'addMyQuizzes' | 'setMyQuizShare' | 'retireMyQuiz' | 'reportQuiz' | 'addAttempt' | 'saveQuizUserState' | 'saveQuizMemo' | 'deleteQuizMemo' | 'reportPresence' | 'listQuizResume' | 'saveQuizResume' | 'listPublicSubjects' | 'setShelf' | 'listGroups' | 'createGroup' | 'deleteGroup' | 'addGroupMember' | 'removeGroupMember' | 'removeGroupSubject' | 'getBilling' | 'askQuiz' | 'startPayment' | 'confirmPayment'> = {
+  const reader: Pick<DataPort, 'currentUserId' | 'listSubjects' | 'getSnapshot' | 'listSubjectCalendars' | 'getHomeStats' | 'getAssetUrl' | 'getMaterialFileUrl' | 'listMarks' | 'addMark' | 'deleteMarks' | 'listTextEdits' | 'saveTextEdit' | 'deleteTextEdit' | 'listTextEditVersions' | 'listNotes' | 'addNote' | 'updateNote' | 'deleteNote' | 'uploadNoteImage' | 'getNoteImageUrl' | 'addMyQuizzes' | 'setMyQuizShare' | 'retireMyQuiz' | 'reportQuiz' | 'addAttempt' | 'saveQuizUserState' | 'saveQuizMemo' | 'deleteQuizMemo' | 'reportPresence' | 'listPresence' | 'listQuizResume' | 'saveQuizResume' | 'listPublicSubjects' | 'setShelf' | 'listGroups' | 'createGroup' | 'deleteGroup' | 'addGroupMember' | 'removeGroupMember' | 'removeGroupSubject' | 'getBilling' | 'askQuiz' | 'startPayment' | 'confirmPayment'> = {
     reportPresence,
+    listPresence: () => S.online(),
     currentUserId: userId,
     listSubjects: async () => fromRows<Subject>(await S.listSubjects()),
     getSnapshot: async (subjectId) => snapshotFromRaw(await S.getSnapshot(subjectId)),

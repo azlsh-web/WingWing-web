@@ -563,6 +563,8 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
     },
 
     reportPresence: () => {}, // mock은 로그인이 없다
+    // 접속 현황: mock은 나 한 사람 (닉네임은 샘플 계정 이름)
+    listPresence: async () => [{ nickname: '나', subject: null, unit: null, me: true }],
     reportQuiz: async () => {}, // mock: 신고는 받기만
     listQuizReports: async () => [],
     resolveQuizReport: async () => {},

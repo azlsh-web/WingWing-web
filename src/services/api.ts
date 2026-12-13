@@ -167,6 +167,7 @@ export const accessRequestAPI = {
 /** 과목 열람·자기 기록 — 행은 DB 모양(snake_case) 그대로 */
 export const subjectAPI = {
   presence: (where: unknown) => api.post<void>('/api/users/presence', { where }),
+  online: () => data(api.get<Data<{ nickname: string; subject: string | null; unit: string | null; me: boolean }[]>>('/api/users/presence')),
   listSubjects: () => data(api.get<Data<Row[]>>('/api/subjects')),
   getSnapshot: (id: string) => data(api.get<Data<Record<string, Row[] | Row> | null>>(`/api/subjects/${id}/snapshot`)),
   calendars: () => data(api.get<Data<Record<string, Row[] | Row>[]>>('/api/subjects/calendars')),

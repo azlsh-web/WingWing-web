@@ -330,7 +330,7 @@ function Screens({ canEdit, userId, prefs, onPrefs, account = false, admin, gues
 
   if (route.screen === 'home') {
     return (
-      <AppFrame atHome onHome={goHome} prefs={prefs} onPrefs={onPrefs} account={accountItems} onHelp={() => setTourAgain((n) => n + 1)}>
+      <AppFrame atHome onHome={goHome} prefs={prefs} onPrefs={onPrefs} account={accountItems} presence={!guest} onHelp={() => setTourAgain((n) => n + 1)}>
         <PageTitle />
         <HomeScreen
           onOpen={open}
@@ -361,6 +361,7 @@ function Screens({ canEdit, userId, prefs, onPrefs, account = false, admin, gues
       prefs={prefs}
       onPrefs={onPrefs}
       account={accountItems}
+      presence={!guest}
     />
     </Suspense>
     </>

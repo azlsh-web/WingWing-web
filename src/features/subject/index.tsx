@@ -26,6 +26,7 @@ import { SettingsPanel } from './notes/PetMenu';
 import { setSoundSet, useStudySound } from './sound/audio';
 import { FocusRailButton, Rail } from './Rail';
 import { SettingsButton } from './ShellRail';
+import { PresenceButton } from '../../components/Presence';
 import { IrisCurtain } from './focus/IrisCurtain';
 import { useIrisTransition } from './focus/useIrisTransition';
 import { hasGame } from './focus/game';
@@ -89,7 +90,7 @@ function scopeName(tree: TreeNode[], ids: Id[], subjectName: string) {
 /** 개념 칸 (스크롤되는 2열) */
 const conceptPane = () => document.querySelector<HTMLElement>('.subject-grid > main.col-2');
 
-export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId, onMagic: onMagicProp, renderManage, prefs, onPrefs, account }: SubjectScreenProps) {
+export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId, onMagic: onMagicProp, renderManage, prefs, onPrefs, account, presence = false }: SubjectScreenProps) {
   // 🐾 펫쌤 켜기(⚙️) = 설명 보이기 + 🎧 듣기. 처음에는 고른 쌤(기본 딱쌤)의 설명과 필기를 함께 본다
   // 설정은 계정에 저장(onPrefs) — 어느 기기로 들어와도 같다. 계정 값이 없으면 이 브라우저에 기억한 값
   const [noteChoice, setShowNotes] = useState(() => prefs?.showNotes ?? loadShowNotes());
@@ -314,8 +315,9 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const presenceUnit = snap?.nodes.find((n) => n.id === locationUnitId)?.label;
   const presenceView = focus ? '탐험 맵' : viewingWorkbook ? '문제집' : '개념';
   useEffect(() => {
-    if (snap) port.reportPresence({ subjectId: snap.subject.id, subjectName: snap.subject.name, nodeLabel: presenceUnit, view: presenceView });
-  }, [port, snap, presenceUnit, presenceView]);
+    // 단원 id도 보낸다 — 접속 현황은 서버가 id로 단원 이름을 다시 읽는다(화면이 보낸 글을 남에게 보이지 않게)
+    if (snap) port.reportPresence({ subjectId: snap.subject.id, subjectName: snap.subject.name, nodeId: locationUnitId ?? undefined, nodeLabel: presenceUnit, view: presenceView });
+  }, [port, snap, locationUnitId, presenceUnit, presenceView]);
 
   const snapReady = !!snap && tree.length > 0;
   // 과목 본문이 뜬 뒤 유휴 시간에 탐험 맵 청크를 조용히 미리 받아 두어 아이리스 대기 시간을 최소화한다
@@ -588,7 +590,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
       {viewButtons}
       {focusButton}
     </>}
-    trailing={phone ? <>{viewButtons}{focusButton}</> : settingsButton} />;
+    // PC 맨 아래: 접속 현황 [👥 N] · ⚙ (2026-12-13). 폰 과목 화면 아래 막대는 학습 버튼만 — 접속 현황은 홈 아래 막대에
+    trailing={phone ? <>{viewButtons}{focusButton}</> : <>{presence && <PresenceButton />}{settingsButton}</>} />;
 
   // PC ⚙ 설정: ☰ 목차와 같은 자리 · 같은 모양의 판 (한 번에 하나만 열린다)
   const settingsDock = settingsOpen && !phone && (

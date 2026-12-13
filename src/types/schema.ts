@@ -267,7 +267,9 @@ export type QuizShare = 'private' | 'requested' | 'shared' | 'rejected';
 /** 내가 만든 문제 저장 입력 (id·과목·단원은 서버가 정한다) */
 export type MyQuizInput = Pick<Quiz, 'format' | 'question' | 'choices' | 'answerIndex' | 'explanation' | 'contentHash'> & { blockIds: Id[] };
 /** 접속 상태: 화면에 보이던 곳 (관리 화면 "지금 ○○ 보는 중") */
-export type PresenceWhere = { subjectId?: Id; subjectName?: string; nodeLabel?: string; view?: string };
+export type PresenceWhere = { subjectId?: Id; subjectName?: string; nodeId?: Id; nodeLabel?: string; view?: string };
+/** 접속 현황 한 줄: 닉네임 · 보는 과목 · 단원 (못 보는 과목이면 둘 다 null, 2026-12-13) */
+export type PresencePerson = { nickname: string; subject: string | null; unit: string | null; me: boolean };
 /** 관리 화면: 🚩 신고된 문제 */
 export type QuizReport = { id: Id; quizId: Id; message: string; createdAt: IsoDateTime;
   quiz: Pick<Quiz, 'id' | 'subjectId' | 'format' | 'question' | 'choices' | 'answerIndex' | 'explanation' | 'retired'> & { subjectName?: string };

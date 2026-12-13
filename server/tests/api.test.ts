@@ -110,6 +110,7 @@ const ownerRoutes: [string, string][] = [
 ];
 const viewerRoutes: [string, string][] = [
   ["get", "/api/subjects"],
+  ["get", "/api/users/presence"],
   ["get", `/api/subjects/${SUBJECT}/snapshot`],
   ["post", `/api/subjects/${SUBJECT}/signed-url`],
   ["get", `/api/subjects/${SUBJECT}/marks`],

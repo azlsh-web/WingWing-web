@@ -43,6 +43,7 @@
 | PUT | `/api/users/profile` | 닉네임 · 보기 설정 고치기 | 로그인 | 200 |
 | DELETE | `/api/users/account` | 내 계정 비활성화(지우지 않는다) | 로그인 | 200 |
 | POST | `/api/users/presence` | 접속 상태 알리기(내 것만) | 로그인 | 204 |
+| GET | `/api/users/presence` | 접속 현황: 2분 30초 안에 접속한 사람의 닉네임 · 과목 · 단원(못 보는 과목은 이름을 숨김, 실명 · 이메일 · id 없음) | 아주대 계정 | 200 |
 | GET | `/api/users/all` | 사용자 목록 | 관리자 | 200 |
 | PUT | `/api/users/:userId/type` | 역할 바꾸기(학생 ↔ 관리자) | 관리자 | 200 |
 | GET · POST | `/api/users/invites` | 미리 등록한 명단 보기 · 더하기(지금은 첫 닉네임에만 쓴다) | 관리자 | 200 |
