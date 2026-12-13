@@ -31,8 +31,8 @@ const SITE = process.env.WW_SITE ?? 'https://wingwing-web.vercel.app';
 // SHOTLIST.md와 같은 목록. start = 녹화 창이 처음 여는 주소(거기서 손으로 옮겨 가도 된다).
 const SHOTS = {
   // 20장 구성(12/13 저녁) 발표 순서. 이름 = <장 번호><장면 글자>-<내용>. 화면 기준은 SHOTLIST.md.
-  '05a-login': { as: 'fresh', start: '/', what: '첫 화면 → 아주대 구글 로그인 → 사용법 안내 → 과목 3개가 바로 보이는 홈 (배포 뒤)' },
-  '05b-home': { start: '/', what: '홈: 과목 카드 · 이어서 공부하기 · 틀린 문제 수 · 시험까지 남은 날 (과목 3개 바로 보기 배포 뒤)' },
+  '05a-login': { as: 'fresh', start: '/', what: '첫 화면 → 아주대 구글 로그인 → 사용법 안내 → 홈' },
+  '05b-home': { start: '/', what: '홈: 과목 카드 · 이어서 공부하기 · 틀린 문제 수 · 시험까지 남은 날' },
   '06a-read': { start: '/', what: '생명과학 NEW → ☰ 목차로 한 절 이동 → 개념 박스 스크롤 → 출처 쪽 누르기' },
   '06b-pet-listen': { start: '/', what: '펫쌤 설명 펼치기 → 🎧 듣기' },
   '06c-mark': { start: '/', what: '펜으로 한 줄 긋기 → 포스트잇 하나 → 셀로판지 켜고 가린 낱말 눌러 보기' },
