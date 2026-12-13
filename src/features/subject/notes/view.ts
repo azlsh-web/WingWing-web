@@ -14,6 +14,15 @@ import { DEFAULT_VOICE, isPetVoice, type Id, type PetVoice, type TextEditTarget 
 
 export type MineEdits = { edited: ReadonlySet<Id>; save: (target: TextEditTarget, text: string) => Promise<void>; revert: (target: TextEditTarget) => Promise<void>; officialText: (id: Id) => string };
 
+/**
+ * ✏️로 내가 고친 블록인가 — "내가 고침" 표시(누르면 🕘)를 단다 (12-13).
+ * 이 블록 글을 고쳤거나, 개념 · 항목 ✏️에서 함께 고치는 단원 제목(withTitle: v2는 첫 항목만)을 고쳤으면
+ */
+export function editedByMe(edited: ReadonlySet<Id> | undefined, at: { blockId: Id; nodeId: Id; part: 'bridge' | 'concept' | 'item' | 'supplement'; withTitle: boolean }): boolean {
+  if (!edited) return false;
+  return edited.has(at.blockId) || (at.withTitle && (at.part === 'item' || at.part === 'concept') && edited.has(at.nodeId));
+}
+
 export type SubjectView = { canEdit: boolean; showNotes: boolean; setShowNotes?: (on: boolean) => void; voice?: PetVoice; showSources?: boolean; blankUnits?: ReadonlySet<Id>; readOnly?: boolean; mine?: MineEdits };
 export const SubjectViewContext = createContext<SubjectView>({ canEdit: true, showNotes: false });
 export const useSubjectView = () => useContext(SubjectViewContext);

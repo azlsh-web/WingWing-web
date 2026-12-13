@@ -20,7 +20,7 @@ import { useListen, type ListenCtl } from './Listen';
 import { allowScroll, keepScroll } from './scrollKeeper';
 import { computeScrollTop, pickActiveUnit } from './readingScroll';
 import { UnitFlow } from './UnitFlow';
-import { useSubjectView } from './view';
+import { editedByMe, useSubjectView } from './view';
 import { PetFace } from './Pet';
 import { WorkedExample } from './WorkedExample';
 import { ReadingPiece } from './ReadingPiece';
@@ -208,7 +208,8 @@ export function Reading({ snap, units, title, mastery, urls, activeUnitId, scrol
   );
 }
 
-/** 블록 하나(브릿지 또는 개념 Box)와 그 오른쪽 바깥 세로 도구 줄: ✏️ 고치기 · 🕘 버전 기록 (포스트잇은 문구 첫 글자 왼쪽 위 아이콘 — NoteBoard). 컨닝 중(읽기 전용)엔 도구 줄 없음 */
+/** 블록 하나(브릿지 또는 개념 Box)와 그 오른쪽 바깥 세로 도구 줄: ✏️ 고치기 · 🕘 버전 기록 (포스트잇은 문구 첫 글자 왼쪽 위 아이콘 — NoteBoard). 컨닝 중(읽기 전용)엔 도구 줄 없음.
+ *  ✏️로 고친 블록엔 "내가 고침" 표시(누르면 🕘), 🕘 기록은 블록을 그대로 둔 채 그 아래에 연다 (12-13) */
 function BlockFrame({ node, rev, part, subjectId, urls, onActive, onListen, withTitle = true, children }: {
   node: TreeNode; rev?: BlockRevision; part: 'bridge' | 'concept' | 'item' | 'supplement'; subjectId: Id; urls: Map<string, string>;
   /** ✏️에서 단원 제목도 고칠지 (v2 항목은 첫 항목에서만) */
@@ -222,24 +223,32 @@ function BlockFrame({ node, rev, part, subjectId, urls, onActive, onListen, with
   // ✏️·🕘: 누구 과목이든 내 화면 글과 내 버전
   const canWrite = !!mine;
   const done = () => setMode('view');
+  const toggleHistory = () => { onActive(); setMode((m) => (m === 'history' ? 'view' : 'history')); };
   // 빈칸(셀로판지 판): 시작한 범위의 단원만, 개념 · 항목의 핵심어(굵게 · 형광)만 판 색 글자로. 펫쌤 설명은 그대로
   const blank = !!rev && (part === 'item' || part === 'concept') && !!blankUnits?.has(node.id);
   const label = part === 'bridge' ? '설명' : part === 'supplement' ? '펫쌤 설명' : part === 'item' ? '항목' : '개념';
   // 펫쌤 설명은 글만 있는 블록이라 브릿지 편집칸(설명)으로 고친다
   const blocks = part === 'bridge' || part === 'supplement' ? { bridge: rev } : { concept: rev };
+  // 내가 고친 글: 이 블록 글, 또는 개념 ✏️에서 함께 고치는 단원 제목 → "내가 고침" 표시
+  const edited = !!rev && editedByMe(mine?.edited, { blockId: rev.blockId, nodeId: node.id, part, withTitle });
   // 이미 열어 둔 고치기 · 버전 기록은 컨닝(읽기 전용) 동안에도 닫지 않는다 — 쓰던 글이 날아가지 않게. 새로 여는 ✏️ · 🕘만 숨긴다
   if (rev && canWrite && mode === 'edit') return <UnitEdit node={node} {...blocks} withTitle={withTitle} subjectId={subjectId} assets={urls} onDone={done} />;
-  if (rev && canWrite && mode === 'history') return <UnitHistory node={node} {...blocks} withTitle={withTitle} subjectId={subjectId} assets={urls} onDone={done} />;
+  const history = !!rev && canWrite && mode === 'history';
   return (
     <div className={`blk blk-${part}`}>
       <BlankContext.Provider value={blank}>{children}</BlankContext.Provider>
+      {edited && (readOnly
+        ? <span className="blk-mine">✏️ 내가 고침</span>
+        : <button type="button" className="blk-mine" aria-pressed={history} onClick={toggleHistory}
+            title="내가 고친 글이에요. 누르면 버전 기록을 봐요" aria-label={`${node.label} ${label}: 내가 고친 글, 버전 기록 ${history ? '닫기' : '열기'}`}>✏️ 내가 고침</button>)}
       {rev && !readOnly && (canWrite || onListen) && (
         <div className="unit-rail" aria-label={`${node.label} ${label} 도구`}>
           {canWrite && <button className="rail-edit" onClick={() => { onActive(); setMode('edit'); }} title={`${label} 고치기`} aria-label={`${node.label} ${label} 고치기`}><Pencil size={15} aria-hidden /></button>}
-          {canWrite && <button className="rail-edit" onClick={() => { onActive(); setMode('history'); }} title={`${label} 버전 기록`} aria-label={`${node.label} ${label} 버전 기록`}><History size={15} aria-hidden /></button>}
+          {canWrite && <button className="rail-edit" onClick={toggleHistory} aria-pressed={history} title={`${label} 버전 기록`} aria-label={`${node.label} ${label} 버전 기록`}><History size={15} aria-hidden /></button>}
           {onListen && <button className="rail-play" onClick={() => { onActive(); onListen(); }} title="이 블록부터 듣기" aria-label={`${node.label} ${label}부터 듣기`}><Play size={15} aria-hidden /></button>}
         </div>
       )}
+      {history && <UnitHistory node={node} {...blocks} withTitle={withTitle} subjectId={subjectId} assets={urls} onDone={done} />}
     </div>
   );
 }
