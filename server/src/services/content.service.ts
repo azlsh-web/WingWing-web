@@ -165,13 +165,13 @@ async function moderateSubject(subject: SubjectAccess, body: unknown, reviewer: 
   throw new HttpError(403, "남의 과목은 공개 내리기·잠금 풀기만 할 수 있어요.");
 }
 // ── 공개 신청 → 관리자 승인 (2026-12-08). 신청 중 = publish_requested_at 있음 + published false
-/** 주인: 공개 신청. 관리자가 내린(잠긴) 과목은 못 한다. 관리자 본인 과목은 신청 = 바로 공개 */
+/** 주인: 공개 신청. 관리자가 내린(잠긴) 과목은 못 한다.
+ * 관리자 본인 과목도 다른 사람처럼 '신청 중'이 되고, 관리자 화면에서 승인한다(2026-12-13 사용자 결정 — 검토 기록이 늘 남고, 계정 하나로 신청 → 승인을 보여 줄 수 있게) */
 export async function requestPublish(id: string, user: AppUser) {
   const subject = await requireOwn(user, uuid(id, "과목 ID"));
   if (subject.publish_locked) throw new HttpError(403, "관리자가 공개를 내린 과목이에요. 관리자에게 물어봐 주세요.");
   if (subject.published) return subject;
-  const patch = user.userType === "admin" ? { published: true, publish_requested_at: null } : { publish_requested_at: new Date().toISOString() };
-  const { data, error } = await getSupabase().from("subjects").update(patch).eq("id", subject.id).select("*");
+  const { data, error } = await getSupabase().from("subjects").update({ publish_requested_at: new Date().toISOString() }).eq("id", subject.id).select("*");
   clearSubjectAccess(subject.id);
   if (error) throwDatabaseError(error);
   return first(data, "Subject");

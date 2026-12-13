@@ -162,7 +162,7 @@ function WorkbookQuestion({ quiz, number, asked, history, author, mine, retireOp
   const retireDialog = useRef<HTMLDivElement>(null);
   const retireDialogId = useId();
   const shared = quiz.share === 'shared';
-  // 실제 API는 공개 문제를 내리는 권한을 개발자에게만 준다.
+  // 실제 API에서 공개 문제는 내 문제 빼기로 못 내리고, 과목 주인 · 함께 만드는 사람이 내린다.
   const retireRestricted = shared && dataSource() === 'api';
   const confirmed = attempt && !attempt.id.startsWith('tmp-');
 
@@ -241,7 +241,7 @@ function WorkbookQuestion({ quiz, number, asked, history, author, mine, retireOp
               {retireOpen && <div className="wb-retire-pop" ref={retireDialog} id={retireDialogId} role="dialog" tabIndex={-1}
                 aria-labelledby={`${retireDialogId}-title`} aria-describedby={`${retireDialogId}-detail`}>
                 <p id={`${retireDialogId}-title`}>{retireRestricted ? '공개 중인 문제예요.' : '내가 만든 문제를 내릴까요?'}</p>
-                <p id={`${retireDialogId}-detail`}>{retireRestricted ? '공개 문제는 개발자만 내릴 수 있어요.'
+                <p id={`${retireDialogId}-detail`}>{retireRestricted ? '공개 문제는 과목 주인이나 함께 만드는 사람이 내릴 수 있어요.'
                   : shared ? '모든 사람의 문제집에서 사라지고 풀이 기록은 남아요.' : '내 문제집에서 사라지고 풀이 기록은 남아요.'}</p>
                 <div className="wb-retire-actions">
                   <Button size="small" variant="ghost" disabled={retiring} onClick={() => { closeRetire(); retireTrigger.current?.focus(); }}>

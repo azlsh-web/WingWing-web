@@ -14,11 +14,12 @@ import { useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, Pencil, Trash2 } from 'lucide-react';
 import type { HomeScreenProps } from '../../app/contracts';
 import { dday, isoDate, liveSession, nextExam, pendingTranscripts, sessionTodo, sessionsBetween, termRange } from '../../core';
-import { useData, useRefreshSubject } from '../../data/DataProvider';
+import { useData, useRefreshSubject, useSubjectCalendars } from '../../data/DataProvider';
 import type { IsoDate, SubjectSnapshot } from '../../types/schema';
-import { Modal, OnOff, useToast } from '../../ui';
+import { Button, Modal, OnOff, useToast } from '../../ui';
 import { QuizInbox } from './QuizInbox';
 import { DayPanel } from './DayPanel';
+import { PUBLISH_TEXT, publishState } from './publishState';
 import { People } from './People';
 import { SubjectForm } from './SubjectForm';
 import { DAYS, scheduleText } from './labels';
@@ -75,22 +76,18 @@ function MonthCalendar({ snap, now, selected, onDay, canEdit }: { snap: SubjectS
   );
 }
 
-/** 공개 상태 — 글자 대신 '공개 신청' 앞 점 색으로 (회색 나만 · 주황 신청 중 · 초록 공개 · 빨강 관리자가 내림) */
-const PUBLISH_DOT = {
-  off: { cls: '', tip: '켜면 공개 신청. 관리자가 승인하면 아주대 친구들이 🔍 공개 과목 담기로 담아 볼 수 있어요' },
-  wait: { cls: 'wait', tip: '공개 신청 중. 관리자가 승인하면 공개돼요. 끄면 신청을 취소해요' },
-  on: { cls: 'on', tip: '공개됨. 끄면 다시 나만 봐요(다시 공개하려면 다시 신청)' },
-  locked: { cls: 'locked', tip: '관리자가 공개를 내렸어요. 다시 신청할 수 없어요. 관리자에게 물어봐 주세요' },
-} as const;
-
-/** 공개 신청 · 펜툴 — 공개는 주인이 신청하고 관리자가 승인한다(2026-12-08). 관리자가 내린 과목(잠김)은 신청 못 한다(서버도 403) */
+/** 공개 · 펜툴 — 공개는 주인이 신청하고 관리자가 승인한다(2026-12-08). 관리자가 내린 과목(잠김)은 신청 못 한다(서버도 403).
+ *  상태는 점 색 + 글(비공개 · 신청 중 · 공개됨 · 반려됨 · 관리자가 내림), 버튼은 상태에 맞는 한 가지 (2026-12-13) */
 function OwnerSwitches({ snap }: { snap: SubjectSnapshot }) {
   const port = useData();
   const client = useQueryClient();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
-  const s = snap.subject;
-  const state = s.publishLocked ? 'locked' : s.published ? 'on' : s.publishRequestedAt ? 'wait' : 'off';
+  // 공개 상태는 과목 목록(짧게 새로 받음 · 창으로 돌아오면 다시 받음) 쪽을 먼저 본다 — 다른 계정에서 승인 · 반려한 것이 바로 보이게
+  const fresh = useSubjectCalendars().data?.find((x) => x.subject.id === snap.subject.id)?.subject;
+  const s = fresh ?? snap.subject;
+  const state = publishState(s);
+  const text = PUBLISH_TEXT[state];
   async function run(f: () => Promise<string>) {
     if (busy) return;
     setBusy(true);
@@ -98,19 +95,19 @@ function OwnerSwitches({ snap }: { snap: SubjectSnapshot }) {
     catch (e) { toast((e as { userMessage?: string }).userMessage ?? '바꾸지 못했어요. 다시 시도해 주세요.', 'error'); }
     finally { setBusy(false); }
   }
-  const publish = (on: boolean) => {
-    if (state === 'locked') { toast(PUBLISH_DOT.locked.tip, 'error'); return; }
-    if (on) void run(async () => ((await port.requestPublish(s.id, true)).published ? `${s.name}: 공개했어요` : `${s.name}: 공개 신청했어요`));
+  const act = () => {
+    if (state === 'off' || state === 'rejected') void run(async () => ((await port.requestPublish(s.id, true)).published ? `${s.name}: 공개했어요` : `${s.name}: 공개 신청했어요. 관리자가 승인하면 공개돼요`));
     else if (state === 'on') void run(async () => { await port.updateSubject(s.id, { published: false }); return `${s.name}: 나만 보게 바꿨어요`; });
-    else void run(async () => { await port.requestPublish(s.id, false); return `${s.name}: 공개 신청을 취소했어요`; });
+    else if (state === 'wait') void run(async () => { await port.requestPublish(s.id, false); return `${s.name}: 공개 신청을 취소했어요`; });
   };
-  const dot = PUBLISH_DOT[state];
   return (
     <div className="mg-switches">
-      <span className="mg-sw" title={dot.tip}>
-        <i className={`mg-dot ${dot.cls}`} aria-hidden />공개 신청<OnOff label="공개 신청" on={state === 'on' || state === 'wait'} onChange={publish} />
+      <span className="mg-sw" title={text.tip}>
+        공개<b className={`mg-pub ${state}`}><i className={`mg-dot ${state}`} aria-hidden />{text.label}</b>
+        {text.action && <Button size="small" variant="ghost" disabled={busy} onClick={act}>{text.action}</Button>}
       </span>
       <span className="mg-sw" title="켜면 친구도 펜툴을 써요. 장을 다시 반영해도 펜 표시는 이어져요">펜툴<OnOff label="친구 펜툴" on={s.penEnabled === true} onChange={(on) => void run(async () => { await port.updateSubject(s.id, { penEnabled: on }); return on ? `${s.name}: 친구도 펜을 써요` : `${s.name}: 펜을 막았어요`; })} /></span>
+      {state === 'rejected' && <p className="mg-pub-note" role="status">관리자가 공개 신청을 받지 않았어요. 내용을 고친 뒤 다시 신청할 수 있어요.</p>}
     </div>
   );
 }
