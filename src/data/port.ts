@@ -2,7 +2,7 @@
  * DataPort — UI가 데이터에 접근하는 유일한 길. mock(IndexedDB)과 Supabase가 같은 계약을 구현한다.
  * 소유: Lead. 메서드를 바꾸거나 추가하려면 `제안:`.
  */
-import type { TextEdit, TextEditTarget, TextEditVersion, MyQuizInput, PresenceWhere, QuizReport, QuizRequest, QuizShare, UserNote, NoteAnchor, NotePlace, MarkColor,
+import type { TextEdit, TextEditTarget, TextEditVersion, MyQuizInput, PresencePerson, PresenceWhere, QuizReport, QuizRequest, QuizShare, UserNote, NoteAnchor, NotePlace, MarkColor,
   AIApplyJob,
   ApplyPlan,
   Asset,
@@ -230,6 +230,8 @@ export interface DataPort {
 
   /** 접속 상태 알리기: 보는 곳이 바뀔 때 부르면, 화면이 열려 있는 동안 1분마다 다시 알린다 (mock은 아무것도 안 함) */
   reportPresence(where: PresenceWhere | null): void;
+  /** 접속 현황: 지금(2분 30초 안) 접속 중인 사람의 닉네임 · 과목 · 단원 — 아주대 계정 누구나 (2026-12-13) */
+  listPresence(): Promise<PresencePerson[]>;
   reviewQuiz(quizId: Id, approve: boolean): Promise<void>;
   /** 🚩 신고: 누구나 · 관리자: 열린 신고 목록과 처리(retire = 문제 내리기, dismiss = 그대로 두고 닫기) */
   reportQuiz(quizId: Id, message: string): Promise<void>;

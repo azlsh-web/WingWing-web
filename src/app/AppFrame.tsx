@@ -16,7 +16,7 @@ import './AppFrame.css';
 // 설정 판은 ⚙를 처음 누를 때 받는다 — 홈 첫 화면 번들에 펫쌤 그림 · 소리 설정까지 넣지 않으려고
 const AppSettings = lazy(() => import('../features/subject/notes/AppSettings'));
 
-export function AppFrame({ atHome = false, onHome, prefs, onPrefs, account, onHelp, children }: {
+export function AppFrame({ atHome = false, onHome, prefs, onPrefs, account, onHelp, presence = false, children }: {
   /** 지금 홈인가 — 🏠가 켜진 색, 누르면 맨 위로 */
   atHome?: boolean;
   onHome: () => void;
@@ -26,6 +26,8 @@ export function AppFrame({ atHome = false, onHome, prefs, onPrefs, account, onHe
   account?: ReactNode;
   /** ⚙ ❔ 사용법 다시 보기 — 사용법 안내가 있는 화면만 */
   onHelp?: () => void;
+  /** 왼쪽 줄 ⚙ 위 접속 현황 — 로그인 전 둘러보기에서는 없다 */
+  presence?: boolean;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -49,7 +51,7 @@ export function AppFrame({ atHome = false, onHome, prefs, onPrefs, account, onHe
   };
   return (
     <div ref={setFrame} className={`app-frame${open ? ' set-on' : ''}`}>
-      <ShellRail atHome={atHome} onHome={home} settingsOpen={open} onSettings={() => setOpen((o) => !o)} />
+      <ShellRail atHome={atHome} onHome={home} settingsOpen={open} onSettings={() => setOpen((o) => !o)} presence={presence} />
       {open && (
         <aside className="app-set">
           <Suspense fallback={<Loading what="설정"><SkelLines n={6} /></Loading>}>
