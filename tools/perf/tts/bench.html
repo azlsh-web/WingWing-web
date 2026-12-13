@@ -1,0 +1,81 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>TTS 재기</title>
+<script type="module">
+  // CDP의 CPU 느리게는 worker에는 안 걸려서, 여기서는 본 스레드에서 돌린다 (앱은 worker — 계산량은 같다)
+  import { styleFrom, synthesize, toWav } from '/code/supertonic.js';
+
+  const CACHE = 'bench';
+  let ort, sessions, cfgs, indexer, style, wavs = {};
+  const now = () => performance.now();
+
+  async function bytes(path) {
+    const cache = await caches.open(CACHE);
+    let hit = await cache.match(path);
+    if (!hit) { await cache.put(path, await fetch(path)); hit = await cache.match(path); }
+    return hit;
+  }
+
+  /** model: 'official' | 'int8', ep: 'wasm' | 'webgpu' */
+  window.load = async ({ model = 'official', ep = 'wasm', threads = 1, opt = 'all', voice = 'F3' }) => {
+    ort = await import(ep === 'webgpu' ? '/ort/ort.webgpu.min.mjs' : '/ort/ort.wasm.min.mjs');
+    ort.env.wasm.wasmPaths = '/ort/';
+    ort.env.wasm.numThreads = threads;
+    const out = { isolated: self.crossOriginIsolated, cores: navigator.hardwareConcurrency, parts: {} };
+    const names = ['duration_predictor', 'text_encoder', 'vector_estimator', 'vocoder'];
+    for (const n of names) await bytes(`/${model}/onnx/${n}.onnx`); // 저장해 두기 (받기는 재지 않는다)
+    cfgs = await (await fetch('/official/onnx/tts.json')).json();
+    indexer = await (await fetch('/official/onnx/unicode_indexer.json')).json();
+    const all = now();
+    const made = {};
+    for (const n of names) {
+      let t = now();
+      const data = new Uint8Array(await (await bytes(`/${model}/onnx/${n}.onnx`)).arrayBuffer());
+      const read = now() - t;
+      t = now();
+      made[n] = await ort.InferenceSession.create(data, { executionProviders: [ep], graphOptimizationLevel: opt });
+      out.parts[n] = { read_ms: Math.round(read), create_ms: Math.round(now() - t) };
+    }
+    out.load_ms = Math.round(now() - all);
+    sessions = { dp: made.duration_predictor, textEnc: made.text_encoder, vectorEst: made.vector_estimator, vocoder: made.vocoder };
+    style = styleFrom(ort, await (await fetch(`/official/voice_styles/${voice}.json`)).json());
+    return out;
+  };
+
+  window.say = async (text, { speed = 1.05, steps = 4, keep } = {}) => {
+    const t = now();
+    const wav = await synthesize(ort, sessions, cfgs, indexer, style, text, steps, speed);
+    const gen = now() - t;
+    let peak = 0, clipped = 0;
+    for (const x of wav) { const a = Math.abs(x); if (a > peak) peak = a; if (a >= 1) clipped++; }
+    const sec = wav.length / cfgs.ae.sample_rate;
+    if (keep) wavs[keep] = toWav(wav, cfgs.ae.sample_rate);
+    return { chars: text.length, audio_s: +sec.toFixed(2), gen_ms: Math.round(gen), rtf: +(gen / 1000 / sec).toFixed(2), peak: +peak.toFixed(3), clipped };
+  };
+
+  const b64 = (buf) => { let s = ''; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); };
+  window.wav = (name) => b64(wavs[name]);
+
+  /** 앱과 같은 길(<audio>.playbackRate)로 틀면서 실제로 나가는 소리를 담는다 — 귀로 비교하려고 */
+  window.stretched = async (name, rate) => {
+    const a = new Audio(URL.createObjectURL(new Blob([wavs[name]], { type: 'audio/wav' })));
+    a.playbackRate = rate;
+    const ctx = new AudioContext({ sampleRate: cfgs.ae.sample_rate });
+    await ctx.resume();
+    const node = ctx.createScriptProcessor(4096, 1, 1);
+    const got = [];
+    node.onaudioprocess = (e) => got.push(Float32Array.from(e.inputBuffer.getChannelData(0)));
+    ctx.createMediaElementSource(a).connect(node);
+    node.connect(ctx.destination);
+    await a.play();
+    await new Promise((r) => (a.onended = r));
+    await new Promise((r) => setTimeout(r, 400));
+    node.disconnect();
+    await ctx.close();
+    const all = new Float32Array(got.reduce((n, c) => n + c.length, 0));
+    let at = 0;
+    for (const c of got) { all.set(c, at); at += c.length; }
+    return b64(toWav(all, cfgs.ae.sample_rate));
+  };
+  window.ready = true;
+</script>
