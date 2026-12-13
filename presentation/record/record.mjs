@@ -3,9 +3,9 @@
 //   node presentation/record/record.mjs --list                  # 녹화할 목록 · 장면별 계정 · 이미 있는 파일
 //   node presentation/record/record.mjs --wake                  # Render 서버 깨우기
 //   node presentation/record/record.mjs --open user [m]         # 녹화 없이 그 계정 창 열기: 처음 로그인 · 미리 풀기 · 목소리 미리 받기
-//   node presentation/record/record.mjs 04-pen-postit           # PC 한 편 (기본)
-//   node presentation/record/record.mjs 04-pen-postit m         # 폰 한 편
-//   node presentation/record/record.mjs 15-publish-admin --as admin   # 장면에 정한 계정 대신 다른 계정으로
+//   node presentation/record/record.mjs 06c-pen-postit          # PC 한 편 (기본)
+//   node presentation/record/record.mjs 06c-pen-postit m        # 폰 한 편
+//   node presentation/record/record.mjs 09b-publish-admin --as admin   # 장면에 정한 계정 대신 다른 계정으로
 //
 // 계정마다 브라우저 프로필(record/.profile-<계정>)을 따로 둔다. 로그인 · 쌤 목소리 모델 · 미리 만든 소리가 남아서
 // 매 편마다 다시 로그인하거나 목소리를 다시 받지 않는다. 계정: user(일반 학생) · admin(과목 주인 겸 관리자) · fresh(매번 빈 창, 로그인 장면용).
@@ -30,26 +30,25 @@ const SITE = process.env.WW_SITE ?? 'https://wingwing-web.vercel.app';
 
 // SHOTLIST.md와 같은 목록. start = 녹화 창이 처음 여는 주소(거기서 손으로 옮겨 가도 된다).
 const SHOTS = {
-  // 발표 순서대로. 화면 확인은 SHOTLIST.md 의 "녹화 기준"을 따른다.
-  '18-login': { as: 'fresh', start: '/', what: '첫 화면 → 아주대 구글 로그인 → 처음 한 번 뜨는 사용법 안내 넘기기' },
-  '01-home': { start: '/', what: '홈: 이어서 공부하기 · 틀린 문제 수 · D-day 카드를 차례로 짚기' },
-  '12-manage-calendar': { as: 'admin', start: '/', what: '✎ 과목 관리 → 달력에서 하루 고르기: 수업 시간 · 휴강 · 보강 · 전사본 넣을 날 (저장은 하지 않아도 됨)' },
-  '02-read': { start: '/', what: '생명과학 NEW → 개념 읽기: ☰ 목차로 한 절 이동, 개념 박스 스크롤, 출처 쪽 누르기' },
-  '03-pet-listen': { start: '/', what: '개념 블록에서 펫쌤 설명 펼치기 → 🎧 듣기 누르기' },
-  '04-pen-postit': { start: '/', what: '펜으로 한 줄 긋기 → 포스트잇 하나 붙이기 → ✏️ 내 화면에서 글 한 줄 고치기' },
-  '05-cello': { start: '/', what: '셀로판지 켜기 → 가려진 낱말 눌러 보기' },
-  '06-quiz': { start: '/', what: '문제집: OX 하나, 5지 하나 풀기 (하나는 일부러 틀리기)' },
-  '07-wrong-to-concept': { start: '/', what: '틀린 문제 → "개념 보기"로 그 블록에 도착' },
-  '11-star-myquiz': { start: '/', what: '★ 별표 달기 → ✍️ 내 문제 만들기 창 열기(저장하지 않음) → 🚩 신고 창 열기(보내지 않음)' },
-  '08-review': { start: '/', what: '틀린 것 · ★만 거르기 → 다시 풀기. 폰은 같은 계정으로 이어서' },
-  '09-explore-game': { start: '/', what: '🎮 탐험 맵 열기 → 맵에서 한 칸 이동 → 문제로 전투 한 번' },
-  '10-theme-sound': { start: '/', what: '⚙ 테마 두세 개 바꿔 보기 → 배경 놀이 · 소리 켜기 (끝나면 원래 테마로)' },
-  '14-magic': { as: 'admin', start: '/', what: '🪄 마술봉: 자료 넣기 → 만들기 진행 → 검사 → 반영 미리보기 (내 과목에서)' },
-  '15-publish-request': { start: '/', what: '내 테스트 과목 → 공개 신청 누르기 → 신청됨 표시까지' },
-  '15-publish-admin': { as: 'admin', start: '/', what: '관리자 화면에서 그 신청 승인 → 🔍 검색해 담기. 남의 이름·메일이 보이지 않게' },
-  // 뺀 장면(P2, 사이트 화면에서 빠짐): '17-share-group' — 되살리면 { as: 'admin', start: '/', what: '함께 만드는 사람 칸 · 👥 그룹 팝업' }
-  '13-ask-ai': { start: '/', what: '답을 확인한 문제에서 AI에게 물어보기 → 답 받기' },
-  '16-plans-pay': { start: '/#/plans', what: '요금제 → 플러스 고르기 → 토스 테스트 결제창까지 (카드 정보는 넣지 않음)' },
+  // 20장 구성(12/13 저녁) 발표 순서. 이름 = <장 번호><장면 글자>-<내용>. 화면 기준은 SHOTLIST.md.
+  '05a-login': { as: 'fresh', start: '/', what: '첫 화면 → 아주대 구글 로그인 → 처음 한 번 뜨는 사용법 안내 넘기기' },
+  '05b-home': { start: '/', what: '홈: 이어서 공부하기 · 틀린 문제 수 · 시험까지 남은 날' },
+  '05c-calendar': { as: 'admin', start: '/', what: '✎ 과목 관리 → 달력: 수업 날 · 휴강 · 보강 (저장하지 않음)' },
+  '06a-read': { start: '/', what: '생명과학 NEW → ☰ 목차로 한 절 이동 → 개념 박스 스크롤 → 출처 쪽 누르기' },
+  '06b-pet-listen': { start: '/', what: '펫쌤 설명 펼치기 → 🎧 듣기' },
+  '06c-pen-postit': { start: '/', what: '펜으로 한 줄 긋기 → 포스트잇 하나 → ✏️ 내 화면에서 글 한 줄 고치기' },
+  '06d-cello': { start: '/', what: '셀로판지 켜기 → 가린 낱말 눌러 보기' },
+  '07a-quiz': { start: '/', what: '문제집: OX 하나, 5지 하나 (하나는 일부러 틀리기)' },
+  '07b-wrong-to-concept': { start: '/', what: '틀린 문제 → 개념 보기 → 그 블록에 도착' },
+  '07c-one-by-one': { start: '/', what: '⚙ 설정 → 문제 풀기 [한 문제씩] → 진행률 · 맞히고 다음 → 펫쌤 간식 → 끝 화면 (찍은 뒤 [목록으로])' },
+  '07d-star-myquiz': { start: '/', what: '★ 별표 → ✍️ 내 문제 만들기 창(저장 안 함) → 🚩 신고 창(보내지 않음)' },
+  '07e-review': { start: '/', what: '틀린 것 · ★만 거르기 → 다시 풀기. 폰은 같은 계정으로 이어서' },
+  '08-theme-sound': { start: '/', what: '⚙ 테마 두세 개 → 배경 놀이 · 소리 (끝나면 기본 테마로)' },
+  '09a-publish-request': { start: '/', what: '테스트 과목 → 공개 신청 → 신청됨 표시까지' },
+  '09b-publish-admin': { as: 'admin', start: '/', what: '관리자 화면에서 그 신청 승인 → 🔍 검색해 담기. 남의 이름 · 메일이 보이지 않게' },
+  '10a-ask-ai': { start: '/', what: '답을 확인한 문제 → AI에게 물어보기 → 답 (운영에서 되는지 확인 뒤)' },
+  '10b-plans-pay': { start: '/#/plans', what: '요금제 → 플러스 → 토스 테스트 결제창까지, 카드 정보는 넣지 않음 (운영에서 되는지 확인 뒤)' },
+  // 찍지 않음: 숨긴 기능(그룹 · 함께 만드는 사람 · ChatGPT 탭 · 마술봉 · 녹음 할 일), 탐험 맵
 };
 
 const PC = { viewport: { width: 1440, height: 810 }, deviceScaleFactor: 1 };
