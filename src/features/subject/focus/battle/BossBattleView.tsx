@@ -14,7 +14,7 @@ import type { BiomeMotif } from './mapLayout';
 import { EncounterBackdrop } from './SceneBackdrop';
 import { LANE_ZONES, MAX_POS_X, MIN_POS_X, laneCenter, laneIndexAt, posToZone } from './oxLanes';
 import type { BattleSessionConfig, ConfidenceZone } from './types';
-import { SEGMENT_HP, buildVictoryReviewItems, getOxDamage, healthBarSegments, useBattleEngine } from './useBattleEngine';
+import { SEGMENT_HP, buildVictoryReviewItems, getOxDamage, healthBarCells, useBattleEngine } from './useBattleEngine';
 import { useBattleAttempts } from './useBattleAttempts';
 import { Markdown } from '../../../../ui';
 import './BossBattle.css';
@@ -71,9 +71,10 @@ export function BossBattleView({
 
   // 2단 잔상 HP 바 (피격 직후 잠깐 멈췄다가 부드럽게 깎임; 재도전 시엔 즉시 복구)
   const totalSegments = Math.max(1, state.totalSegments);
-  const segHps = healthBarSegments(state.bossHp, totalSegments);
+  // 칸마다 자기 개념 체력만 그린다. 깎임·예고·잔상은 지금 개념 칸(focusIndex) 안에서만 보인다.
+  const { hps: segHps, focusIndex } = healthBarCells(state);
   const [trailHp, setTrailHp] = useState(state.bossHp);
-  const trailHps = healthBarSegments(trailHp, totalSegments);
+  const trailLag = Math.max(0, trailHp - state.bossHp);
   useEffect(() => {
     if (trailHp === state.bossHp) return;
     const t = window.setTimeout(() => setTrailHp(state.bossHp), trailHp < state.bossHp ? 0 : 260);
@@ -95,8 +96,6 @@ export function BossBattleView({
   const previewDamage = state.stage === 'question' && currentItem && zone !== 0
     ? getOxDamage(currentItem, zone === -2 || zone === 2)
     : 0;
-  const previewHps = healthBarSegments(state.bossHp - previewDamage, totalSegments);
-  const beforeHitHps = healthBarSegments(state.bossHp + (feedback?.damage ?? 0), totalSegments);
 
   useLayoutEffect(() => {
     if (state.stage !== 'question') return;
@@ -315,7 +314,6 @@ export function BossBattleView({
             : '';
 
   const showMinorTicks = totalSegments <= 10;
-  const activeSlot = Math.ceil(state.bossHp / SEGMENT_HP) - 1;
   const segPct = (hp: number) => `${(Math.max(0, hp) / SEGMENT_HP) * 100}%`;
 
   // 원근 바닥 좌표 (SVG 0~100, 위 끝 = 보스 발밑)
@@ -494,12 +492,13 @@ export function BossBattleView({
                           aria-valuenow={state.bossHp}
                         >
                           {segHps.map((hp, i) => {
-                            const isActive = i === activeSlot;
-                            const chipped = (beforeHitHps[i] ?? hp) - hp;
-                            const preview = hp - (previewHps[i] ?? hp);
+                            const isActive = i === focusIndex;
+                            const chipped = isActive ? (feedback?.damage ?? 0) : 0;
+                            const preview = isActive ? Math.min(hp, previewDamage) : 0;
+                            const trail = isActive ? Math.min(SEGMENT_HP, hp + trailLag) : hp;
                             return (
                               <div key={i} className={`fb-hp-seg${isActive && state.stage === 'question' ? ' is-current' : ''}${hp <= 0 ? ' is-empty' : ''}`}>
-                                <div className="fb-hp-seg-trail" style={{ width: segPct(trailHps[i] ?? 0) }} />
+                                <div className="fb-hp-seg-trail" style={{ width: segPct(trail) }} />
                                 <div className="fb-hp-seg-fill" style={{ width: segPct(hp) }} />
                                 {preview > 0 && (
                                   <div
