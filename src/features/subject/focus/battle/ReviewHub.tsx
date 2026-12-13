@@ -7,7 +7,7 @@ import { BookOpen } from 'lucide-react';
 import { Button, Modal } from '../../../../ui';
 import { calibrationAdvice, calibrationOf, dueConcepts, dueLabel, examPace, isDue, memoryState, nextDueAt, summarizeMemory, weakestConcepts } from './memory';
 import { MemoryPips } from './MemoryPips';
-import { entriesInRange, REVIEW_ROUND_SIZE, type ReviewEntry, type ReviewMode, type ReviewRange } from './review';
+import { entriesInRange, missedEntries, REVIEW_ROUND_SIZE, type ReviewEntry, type ReviewMode, type ReviewRange } from './review';
 import './ReviewHub.css';
 
 const DAY = 24 * 60 * 60_000;
@@ -38,6 +38,8 @@ export function ReviewHub({ entries, chapterNumber, now, examAt, onStart, onOpen
   const visibleLater = showLater ? later : later.slice(0, LATER_PREVIEW);
   const next = nextDueAt(scoped, now);
   const canPractice = weakestConcepts(scoped).length > 0;
+  const missed = missedEntries(scoped);
+  const missedCount = missed.reduce((sum, entry) => sum + entry.memory!.missed.length, 0);
   const calibration = calibrationOf(scoped.map((entry) => entry.memory));
   const advice = calibrationAdvice(calibration);
   // 시험 범위 전체 기준 (범위 탭과 상관없이): 아직 못 만난 개념을 시험 전에 한 번씩 보려면 하루 몇 개인지
@@ -90,13 +92,10 @@ export function ReviewHub({ entries, chapterNumber, now, examAt, onStart, onOpen
         </>}
       </section>
 
-      {pace && <p className="mm-review-pace">아직 겨뤄 보지 않은 개념 {pace.untested}개 · 하루 {pace.perDay}개씩이면 시험 전에 한 번씩 만나요</p>}
-
-      {calibration.sure + calibration.unsure >= 5 && <dl className="mm-review-cal">
-        <div><dt>확신한 답</dt><dd>{calibration.sureRight}/{calibration.sure} 정답</dd></div>
-        <div><dt>애매한 답</dt><dd>{calibration.unsureRight}/{calibration.unsure} 정답</dd></div>
-      </dl>}
-      {advice && <p className={`mm-review-advice is-${advice.tone}`}>{advice.text}</p>}
+      {missed.length > 0 && <section className="mm-review-missed">
+        <p><strong>오답 노트 {missedCount}문제</strong><span> · 개념 {missed.length}개</span></p>
+        <Button onClick={() => onStart(range, 'missed')}>틀린 문제 다시 풀기</Button>
+      </section>}
 
       {(due.length > 0 || later.length > 0) && <ul className="mm-review-list">
         {due.map((entry) => row(entry, true))}
@@ -105,6 +104,14 @@ export function ReviewHub({ entries, chapterNumber, now, examAt, onStart, onOpen
       {later.length > LATER_PREVIEW && <button type="button" className="mm-review-more" onClick={() => setShowLater((value) => !value)}>
         {showLater ? '접기' : `나중에 돌아올 개념 ${later.length - LATER_PREVIEW}개 더 보기`}
       </button>}
+
+      {pace && <p className="mm-review-pace">아직 겨뤄 보지 않은 개념 {pace.untested}개 · 하루 {pace.perDay}개씩이면 시험 전에 한 번씩 만나요</p>}
+
+      {calibration.sure + calibration.unsure >= 5 && <dl className="mm-review-cal">
+        <div><dt>확신한 답</dt><dd>{calibration.sureRight}/{calibration.sure} 정답</dd></div>
+        <div><dt>애매한 답</dt><dd>{calibration.unsureRight}/{calibration.unsure} 정답</dd></div>
+      </dl>}
+      {advice && <p className={`mm-review-advice is-${advice.tone}`}>{advice.text}</p>}
     </div>
   </Modal>;
 }

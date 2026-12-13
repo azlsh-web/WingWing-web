@@ -10,8 +10,8 @@ export interface ReviewEntry extends ReviewCandidate {
 
 /** chapter = 지금 장만, all = 시험 범위 전체 */
 export type ReviewRange = 'chapter' | 'all';
-/** due = 복습 때가 된 개념, practice = 때가 안 됐어도 약한 개념 미리 풀기 */
-export type ReviewMode = 'due' | 'practice';
+/** due = 복습 때가 된 개념, practice = 때가 안 됐어도 약한 개념 미리 풀기, missed = 오답 노트에 문제가 남은 개념 */
+export type ReviewMode = 'due' | 'practice' | 'missed';
 
 /** 한 판에 묻는 개념 수. 짧게 끝나야 자주 하게 된다 */
 export const REVIEW_ROUND_SIZE = 8;
@@ -32,6 +32,14 @@ export function entriesInRange(entries: readonly ReviewEntry[], range: ReviewRan
   return range === 'all' ? [...entries] : entries.filter((entry) => entry.chapterNumber === chapterNumber);
 }
 
+/** 오답 노트에 문제가 남은 개념 — 착각부터, 그다음 틀린 지 오래된 순 */
+export function missedEntries(entries: readonly ReviewEntry[]): ReviewEntry[] {
+  return entries
+    .filter((entry) => (entry.memory?.missed.length ?? 0) > 0)
+    .sort((a, b) => Number(b.memory!.misconception) - Number(a.memory!.misconception) || a.memory!.lastAt - b.memory!.lastAt);
+}
+
 export function pickReviewRound(entries: readonly ReviewEntry[], mode: ReviewMode, now: number): ReviewEntry[] {
-  return (mode === 'due' ? dueConcepts(entries, now) : weakestConcepts(entries)).slice(0, REVIEW_ROUND_SIZE);
+  const list = mode === 'due' ? dueConcepts(entries, now) : mode === 'missed' ? missedEntries(entries) : weakestConcepts(entries);
+  return list.slice(0, REVIEW_ROUND_SIZE);
 }

@@ -959,7 +959,7 @@ function MapleFocusMapInner({
     const picks = pickReviewRound(entriesInRange(reviewList, range, chapterNumber), mode, Date.now());
     const config = resolveReviewBattle(
       range === 'all' ? 'all' : String(chapterNumber),
-      range === 'all' ? '전 범위 복습' : `${chapterNumber}장 복습`,
+      mode === 'missed' ? '오답 노트 다시 풀기' : range === 'all' ? '전 범위 복습' : `${chapterNumber}장 복습`,
       picks.map((entry) => entry.concept),
       recordStudy,
     );

@@ -26,7 +26,7 @@ import {
 } from './memory';
 import { loadMemoryBook, resetMemoryBook, saveConceptMemory } from './memoryStorage';
 import { resetQuestionHistory } from './questionPicker';
-import { entriesInRange, pickReviewRound, REVIEW_ROUND_SIZE, reviewEntries } from './review';
+import { entriesInRange, missedEntries, pickReviewRound, REVIEW_ROUND_SIZE, reviewEntries } from './review';
 import type { BattleSessionConfig } from './types';
 import { advanceAfterFeedback, createInitialBattleState, submitOxAnswer, type BattleState } from './useBattleEngine';
 
@@ -323,6 +323,18 @@ describe('전투에서 처음 고른 답 기록', () => {
       }
     }
     expect(withMissedFirst(config, {})).toBe(config);
+  });
+
+  it('오답 노트 다시 풀기는 틀린 문제가 남은 개념만, 착각부터 고른다', () => {
+    const [a, b, c] = pool;
+    const book = {
+      [a!.node.id]: memory({ missed: ['x'], lastAt: T0 - DAY }),
+      [b!.node.id]: memory({ missed: [] }),
+      [c!.node.id]: memory({ missed: ['y', 'z'], misconception: true, lastAt: T0 }),
+    };
+    const entries = reviewEntries(pool, book, new Set());
+    expect(missedEntries(entries).map((entry) => entry.nodeId)).toEqual([c!.node.id, a!.node.id]);
+    expect(pickReviewRound(entries, 'missed', T0).map((entry) => entry.nodeId)).toEqual([c!.node.id, a!.node.id]);
   });
 
   it('복습 원정은 고른 개념마다 한 문제씩 묻는다', () => {
