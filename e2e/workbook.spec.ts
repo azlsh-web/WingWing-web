@@ -261,7 +261,7 @@ test('필터를 좁히면 문제가 없는 단원 상자는 그리지 않고, �
   await expect(next).toBeInViewport();
 });
 
-test('개념 · 문제집 · 목차 모두 시험 범위(목업 기말 = 1.1 · 2장 · 9장)로 고른 가지만 보여 준다', async ({ page }) => {
+test('개념 · 문제집 · 목차 모두 시험 범위(목업 기말 = 1.1 · 2장 · 3장)로 고른 가지만 보여 준다', async ({ page }) => {
   await openSubject(page);
   // 목업의 1.2.1 단원은 기말 범위 밖 (문제도 있다)
   const outside = { name: '1.2.1 기본 명령어: ls, cd, pwd', exact: true } as const;

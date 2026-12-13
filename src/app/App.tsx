@@ -48,10 +48,11 @@ import LoginPage from '../pages/LoginPage';
 
 import { authAPIService } from '../services/authApi';
 import { isThemeId, Loading, preloadMarkdown, setTheme, useToast } from '../ui';
+import { SampleMode } from '../ui/sample';
 
 const Lazy = ({ children }: { children: ReactNode }) => <Suspense fallback={<Loading what="화면" />}>{children}</Suspense>;
 import type { Id } from '../types/schema';
-import type { SubjectTarget, ViewPrefs } from './contracts';
+import type { LoginReason, SubjectTarget, ViewPrefs } from './contracts';
 import { AppFrame } from './AppFrame';
 import { entryFor } from './entry';
 import { deferPay, leavePay, usePayRoute, type PayKind } from './payPath';
@@ -173,7 +174,8 @@ function NoLoginRoutes() {
  * 로그인은 실제 과목 · 내 계정으로 가려 할 때만: ＋ 과목 추가, 안내 줄 · ⚙의 로그인, 실제 과목 주소(#/?subject=…) · 요금제 · 🪄 주소
  */
 function GuestRoutes({ path, payFirst = false }: { path: string; payFirst?: boolean }) {
-  const [port] = useState(() => createMockPort({ store: memoryStore() }));
+  // 샘플 풀이 기록은 오늘 가까이로 옮긴다 — 고정 날짜면 홈 '최근 7일' 막대가 늘 비었다 (2026-12-13)
+  const [port] = useState(() => createMockPort({ store: memoryStore(), recentAttempts: true }));
   // 결제 결과 주소로 들어왔다(로그인이 풀린 채): 결과는 남겨 두고 로그인을 받는다 — 로그인하면 결과를 보여 준다 (payPath.ts)
   const [payAsk, setPayAsk] = useState(payFirst);
   // 누가 보내 준 실제 과목 주소로 들어왔으면 바로 로그인을 받는다 (샘플 홈은 뒤에 보인다)
@@ -181,14 +183,19 @@ function GuestRoutes({ path, payFirst = false }: { path: string; payFirst?: bool
     const id = parseHash(location.hash.replace(/^#/, '')).params.get('subject');
     return !!id && id !== SEED_SUBJECT_ID;
   });
-  const ask = () => setAsking(true);
+  // 누른 자리가 준 로그인 까닭(예: ＋ 과목 추가). 없으면 팝업 기본 말
+  const [why, setWhy] = useState<LoginReason | undefined>();
+  const ask = (reason?: LoginReason) => { setWhy(reason); setAsking(true); };
   // 내 계정이 있어야 하는 주소(⚙ 요금제 · 🪄 만들기)로 가려 하면: 보던 화면은 그대로 두고 로그인을 받는다. 닫으면 주소를 홈으로 되돌린다
   const elsewhere = NEEDS_LOGIN.has(path);
-  const close = () => { setAsking(false); setPayAsk(false); if (elsewhere) navigate('/', { replace: true }); };
+  const close = () => { setAsking(false); setWhy(undefined); setPayAsk(false); if (elsewhere) navigate('/', { replace: true }); };
+  const reason = elsewhere || payAsk ? undefined : why;
   return (
     <DataProvider port={port}>
-      <Screens canEdit={false} guest={{ ask }} />
-      <LoginAsk open={asking || elsewhere || payAsk} onClose={close} account={elsewhere || payAsk} />
+      <SampleMode.Provider value>
+        <Screens canEdit={false} guest={{ ask }} />
+      </SampleMode.Provider>
+      <LoginAsk open={asking || elsewhere || payAsk} onClose={close} account={elsewhere || payAsk} title={reason?.title} text={reason?.text} />
     </DataProvider>
   );
 }
@@ -267,7 +274,7 @@ function AuthRoutes() {
 /** canEdit = 만들기 권한(canMake). 그래도 고치는 건 내 과목(userId가 주인)뿐 — 화면이 과목마다 다시 본다 */
 /** account = 로그인한 경우만 ⚙️에 계정 칸(닉네임·로그아웃). mock·memory는 로그인이 없어 뺀다 */
 /** guest = 로그인 전 둘러보기: 샘플 과목만 열고, ＋ 과목 추가 · 안내 줄 · ⚙ 계정 칸이 로그인을 받는다(ask) */
-function Screens({ canEdit, userId, prefs, onPrefs, account = false, admin, guest }: { canEdit: boolean; userId?: string; prefs?: ViewPrefs; onPrefs?: (patch: ViewPrefs) => void; account?: boolean; admin?: AdminControls; guest?: { ask: () => void } }) {
+function Screens({ canEdit, userId, prefs, onPrefs, account = false, admin, guest }: { canEdit: boolean; userId?: string; prefs?: ViewPrefs; onPrefs?: (patch: ViewPrefs) => void; account?: boolean; admin?: AdminControls; guest?: { ask: (why?: LoginReason) => void } }) {
   const sampleOnly = !!guest;
   // #/?subject=…&node=… 로 들어오면(관리 화면 🪄에서 바뀐 단원 누름) 그 과목·단원부터
   const [route, setRoute] = useState<Route>(() => {
@@ -309,7 +316,9 @@ function Screens({ canEdit, userId, prefs, onPrefs, account = false, admin, gues
   };
   const onMagic = canEdit ? openMagic : () => {};
   // ⚙ 안 계정 칸 — 홈 왼쪽 줄 ⚙와 과목 안 ⚙가 같은 것
-  const accountItems = guest ? <GuestAccount onLogin={guest.ask} /> : account ? <AccountItems admin={admin} /> : undefined;
+  // 로그인 버튼은 까닭 없이 부른다 (누른 이벤트가 까닭으로 넘어가지 않게)
+  const askLogin = guest && (() => guest.ask());
+  const accountItems = askLogin ? <GuestAccount onLogin={askLogin} /> : account ? <AccountItems admin={admin} /> : undefined;
   // 홈 ⚙ ❔ 사용법 다시 보기 → 홈 사용법 안내
   const [tourAgain, setTourAgain] = useState(0);
   // 홈이 뜨고 한가해지면 과목 화면 코드를 미리 받는다 — 누른 뒤에 받기 시작하면 폰에서 1초 넘게 빈 화면이다
@@ -333,7 +342,7 @@ function Screens({ canEdit, userId, prefs, onPrefs, account = false, admin, gues
           userId={userId}
           onMagic={onMagic}
           onAskLogin={guest?.ask}
-          notice={guest ? <GuestNotice onLogin={guest.ask} /> : undefined}
+          notice={askLogin ? <GuestNotice onLogin={askLogin} /> : undefined}
           tourAgain={tourAgain}
         />
       </AppFrame>

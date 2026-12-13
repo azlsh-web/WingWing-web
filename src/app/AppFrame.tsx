@@ -13,8 +13,10 @@ import { Loading, SkelLines } from '../ui';
 import type { ViewPrefs } from './contracts';
 import './AppFrame.css';
 
-// 설정 판은 ⚙를 처음 누를 때 받는다 — 홈 첫 화면 번들에 펫쌤 그림 · 소리 설정까지 넣지 않으려고
-const AppSettings = lazy(() => import('../features/subject/notes/AppSettings'));
+// 설정 판은 홈 첫 화면 번들에 넣지 않는다(펫쌤 그림 · 소리 설정까지 커진다). 대신 화면이 뜨고 한가할 때 미리 받아 둔다 —
+// ⚙를 누른 뒤에 받기 시작하면 잠깐 회색 뼈대만 번쩍였다 (2026-12-13)
+const loadSettings = () => import('../features/subject/notes/AppSettings');
+const AppSettings = lazy(loadSettings);
 
 export function AppFrame({ atHome = false, onHome, prefs, onPrefs, account, onHelp, children }: {
   /** 지금 홈인가 — 🏠가 켜진 색, 누르면 맨 위로 */
@@ -43,6 +45,15 @@ export function AppFrame({ atHome = false, onHome, prefs, onPrefs, account, onHe
     window.addEventListener('wingwing:close-settings', shut);
     return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('wingwing:close-settings', shut); };
   }, [open]);
+  useEffect(() => {
+    const warm = () => { void loadSettings().catch(() => {}); };
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(warm, { timeout: 4000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(warm, 2000);
+    return () => window.clearTimeout(id);
+  }, []);
   const home = () => {
     close();
     if (atHome) document.querySelector('.app-frame-main')?.scrollTo({ top: 0, behavior: 'smooth' });

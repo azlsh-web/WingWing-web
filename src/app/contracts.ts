@@ -18,6 +18,9 @@ export type SubjectTarget = {
   challenge?: boolean; // ⚔️ 문제 도전을 바로 연다
 };
 
+/** 로그인을 받는 까닭 — 로그인 팝업의 제목 · 설명. 누른 자리마다 다르다(예: 과목 추가) */
+export type LoginReason = { title: string; text: string };
+
 export type HomeScreenProps = {
   onOpen: (target: SubjectTarget) => void;
   /** 🪄 만들기 화면으로 (새 과목을 만든 뒤 · 주인 판의 🪄) */
@@ -31,9 +34,10 @@ export type HomeScreenProps = {
   tourAgain?: number;
   /**
    * 로그인 전 둘러보기(샘플 과목)일 때만: ＋ 과목 추가를 누르면 과목 추가 판 대신 이것을 부른다.
-   * 실제 과목은 학교 수업 내용이라, 거기로 가려는 그때 로그인을 받는다 (2026-12-11)
+   * 실제 과목은 학교 수업 내용이라, 거기로 가려는 그때 로그인을 받는다 (2026-12-11).
+   * why = 로그인 팝업 제목 · 설명을 그 자리에 맞게 (없으면 팝업 기본 말, 2026-12-13)
    */
-  onAskLogin?: () => void;
+  onAskLogin?: (why?: LoginReason) => void;
   /** 로그인 전 둘러보기일 때만: 학기 줄 아래에 얹는 안내 한 줄 (앱 셸이 그린다) */
   notice?: ReactNode;
 };
