@@ -33,10 +33,11 @@ export function AppFrame({ atHome = false, onHome, prefs, onPrefs, account, onHe
   // 폰: 글 쓰는 칸에 포커스가 있으면(키보드) 아래 막대를 숨긴다 — 과목 화면과 같은 지킴이
   const [frame, setFrame] = useState<HTMLDivElement | null>(null);
   useTypingFlag(frame);
-  // Esc · ✨ 새 기능 안내(WhatsNew가 보내는 신호)로 닫는다 — 과목 화면 ⚙와 같다
+  // Esc · ✨ 새 기능 안내(WhatsNew가 보내는 신호)로 닫는다 — 과목 화면 ⚙와 같다.
+  // 팝업(로그인 안내 · 닉네임 등)이 떠 있으면 Esc는 맨 위 팝업만 닫는다 — 뒤의 설정 판까지 한 번에 닫히지 않게
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) setOpen(false); };
     const shut = () => setOpen(false);
     window.addEventListener('keydown', onKey);
     window.addEventListener('wingwing:close-settings', shut);

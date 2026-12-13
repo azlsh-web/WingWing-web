@@ -181,7 +181,7 @@ export function SubjectCard({ snap, now, onClose, onMagic, onMove, canPrev, canN
   // 과목 정보 고치기 창은 판 밖(형제)에 둔다 — 안에 두면 그 창을 닫을 때 판도 같이 닫힌다(dialog close가 위로 전해짐)
   return (
     <>
-      <Modal open title={name} onClose={onClose} aside={actions}>
+      <Modal open title={name} onClose={onClose} aside={actions} closeButton>
         <div className={`mg-panel ${day ? 'with-day' : ''}`}>
           <div className="mg-main">
             {owner && <OwnerSwitches snap={snap} />}

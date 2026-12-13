@@ -19,12 +19,12 @@ export function GuestNotice({ onLogin }: { onLogin: () => void }) {
 }
 
 /**
- * 실제 과목 · 내 계정으로 가려 할 때 뜨는 팝업: 왜 로그인하는지 한 줄 + 구글 버튼. 바깥을 누르면 닫힌다(공용 Modal).
+ * 실제 과목 · 내 계정으로 가려 할 때 뜨는 팝업: 왜 로그인하는지 한 줄 + 구글 버튼. × · 바깥 누르기 · Esc로 닫힌다(공용 Modal).
  * account = 과목이 아니라 내 계정 화면(요금제 · 과목 만들기)으로 가려던 경우 — 이유가 다르다
  */
 export function LoginAsk({ open, onClose, account = false }: { open: boolean; onClose: () => void; account?: boolean }) {
   return (
-    <Modal open={open} title={account ? '여기는 로그인하고 써요' : '수업 과목은 로그인하고 봐요'} onClose={onClose}>
+    <Modal open={open} title={account ? '여기는 로그인하고 써요' : '수업 과목은 로그인하고 봐요'} onClose={onClose} closeButton>
       <div className="guest-ask">
         <p>{account
           ? '요금제와 과목 만들기는 내 계정에 남는 일이라 로그인이 필요해요. 비밀번호는 받지 않아요.'

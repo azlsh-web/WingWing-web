@@ -1,6 +1,6 @@
 /**
  * ✎ 과목 관리 판: 달력에서 고른 그 날 하루 (PC는 달력 오른쪽, 폰은 아래).
- * 수업 시간 · 할 일(녹음 시작 확인 / 전사본 넣기 · 녹음 없음) · 휴강으로 · 시간 바꾸기, 빈 날은 보강 추가.
+ * 수업 시간 · 할 일(녹음 시작 확인 / 전사본 넣기 · 녹음 없음) · 휴강으로 · 시간 바꾸기, 빈 날 · 휴강한 날은 보강 추가(기본 시각 = 그 과목 수업 시간).
  */
 import { useRef, useState } from 'react';
 import { X } from 'lucide-react';
@@ -8,6 +8,7 @@ import { isoDate, sessionTodo, sessionsBetween, weekOf, type Session } from '../
 import { useData, useRefreshSubject } from '../../data/DataProvider';
 import type { IsoDate, SubjectSnapshot } from '../../types/schema';
 import { Button, TimeSelect, useToast } from '../../ui';
+import { canAddExtra, extraDefault } from './extraTime';
 import { DAYS } from './labels';
 
 function TimeEdit({ start, end, label, onSave, onCancel }: { start: string; end: string; label: string; onSave: (s: string, e: string) => void; onCancel: () => void }) {
@@ -35,6 +36,7 @@ export function DayPanel({ snap, date, now, onClose }: { snap: SubjectSnapshot; 
   const lecture = snap.lectures.find((l) => l.date === date);
   const d = new Date(`${date}T00:00`);
   const week = weekOf(snap.subject, date);
+  const extra = extraDefault(snap.subject.schedule, sessions, d.getDay());
 
   async function run(work: () => Promise<unknown>, done: string) {
     try { await work(); await refresh(subjectId); toast(done); setEditing(null); }
@@ -65,11 +67,7 @@ export function DayPanel({ snap, date, now, onClose }: { snap: SubjectSnapshot; 
         <button className="panel-x" onClick={onClose} aria-label="닫기"><X size={16} aria-hidden /></button>
       </header>
 
-      {sessions.length === 0 && (
-        editing === 'extra'
-          ? <TimeEdit start="10:30" end="11:45" label="보강" onSave={(s, e) => void run(() => port.saveClassEvent({ subjectId, date, kind: 'extra', startTime: s, endTime: e }), '보강을 넣었어요.')} onCancel={() => setEditing(null)} />
-          : <><p className="muted">수업이 없는 날이에요.</p><Button size="small" onClick={() => setEditing('extra')}>＋ 보강 추가</Button></>
-      )}
+      {sessions.length === 0 && <p className="muted">수업이 없는 날이에요.</p>}
 
       {sessions.map((x) => {
         const todo = sessionTodo(snap, x, now);
@@ -114,6 +112,13 @@ export function DayPanel({ snap, date, now, onClose }: { snap: SubjectSnapshot; 
           </div>
         );
       })}
+
+      {/* 수업이 없는 날 · 휴강한 날 — 휴강한 수업 아래에 */}
+      {canAddExtra(sessions) && (
+        editing === 'extra'
+          ? <TimeEdit start={extra.start} end={extra.end} label="보강" onSave={(s, e) => void run(() => port.saveClassEvent({ subjectId, date, kind: 'extra', startTime: s, endTime: e }), '보강을 넣었어요.')} onCancel={() => setEditing(null)} />
+          : <Button size="small" onClick={() => setEditing('extra')}>＋ 보강 추가</Button>
+      )}
 
       <input ref={fileInput} type="file" accept=".txt,.md,text/plain" hidden onChange={(e) => { void readTranscript(e.target.files?.[0]); e.target.value = ''; }} />
     </section>
