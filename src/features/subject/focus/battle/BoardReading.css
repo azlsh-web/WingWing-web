@@ -40,3 +40,17 @@
 }
 .board-related button span { color: var(--color-text-muted); font-size: var(--text-xs); }
 .board-related button:hover { background: var(--color-accent-soft); }
+
+/* 오답 노트 — 전에 틀린 OX를 글 위에 붙여 둔다. 답은 접어 둔다 */
+.board-missed { margin-top: var(--space-4); padding: var(--space-3) var(--space-4); border-radius: var(--radius); background: var(--color-danger-soft); }
+.board-reading .board-missed h3 { margin-bottom: var(--space-1); }
+.board-missed-guide { margin: 0 0 var(--space-2); color: var(--color-text-muted); font-size: var(--text-sm); }
+.board-missed ul { display: grid; gap: var(--space-3); list-style: none; margin: 0; padding: 0; }
+.board-missed-prompt { margin: 0; font-weight: 600; }
+.board-missed details { margin-top: var(--space-1); font-size: var(--text-sm); }
+.board-missed summary { width: fit-content; color: var(--color-text-muted); cursor: pointer; }
+.board-missed summary:hover { color: var(--color-text); }
+.board-missed details p { margin: var(--space-1) 0 0; }
+.board-missed details strong { margin-inline-end: var(--space-1); }
+.board-missed details strong.is-o { color: var(--color-ok); }
+.board-missed details strong.is-x { color: var(--color-danger); }

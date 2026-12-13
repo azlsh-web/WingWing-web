@@ -6,8 +6,10 @@
  * - 그냥 정답(±1): 1/3칸 깎음. 3번 쌓이면 통과, 덜 쌓였으면 같은 개념의 다른 질문으로 뒤로 재출제.
  * - 가운데(0): 보스 힌트를 확인하고 같은 문항으로 돌아감.
  * - 오답: 피해 없음(쌓인 진행은 유지) + 콤보 초기화 + 같은 개념의 다른 질문으로 뒤로 재출제.
+ * - 칸(개념)마다 처음 고른 답을 firstAnswers에 남긴다. 기억 단계(memory.ts)는 이 답만 본다.
  */
 import { useCallback, useEffect, useState } from 'react';
+import { outcomeOf, type FirstAnswer, type SeenAnswer } from './memory';
 import { pickRotatedRound, recordAskedQuestionIds } from './questionPicker';
 import type { BattleQuestion, BattleSessionConfig, ConfidenceZone } from './types';
 
@@ -59,6 +61,12 @@ export interface BattleState {
   maxCombo: number;
   totalAttempts: number;
   reviewNotes: Record<string, { prompt: string; explanation: string; tags: ('오답' | '모르겠음' | '애매함')[] }>;
+  /** 답을 고르기 전에 힌트를 본 칸 */
+  peekedSlots: number[];
+  /** 칸마다 처음 고른 답 (재출제된 문제의 답은 넣지 않는다) */
+  firstAnswers: FirstAnswer[];
+  /** 답한 모든 문제와 그 시각 (재출제 포함). 오답 노트 문제를 방금 봤는지 가리는 데 쓴다 */
+  seenAnswers: SeenAnswer[];
   feedback: BattleFeedback | null;
 }
 
@@ -109,6 +117,24 @@ function pickFollowUpQuestion(
   return picked ?? current;
 }
 
+/** 오답 노트에 있는 문제가 풀에 있으면, 같은 개념으로 뽑힌 문제 자리에 그 문제를 넣는다 (칸 수와 순서는 그대로). 지금 맞히면 뗄 수 있는 문제부터, 그 안에서는 가장 최근에 틀린 문제부터 */
+function preferMissed(round: readonly BattleQuestion[], config: BattleSessionConfig): BattleQuestion[] {
+  const order = config.preferQuestionIds ?? [];
+  const prefer = new Set(order);
+  if (!prefer.size) return [...round];
+  const used = new Set(round.map((question) => question.id));
+  return round.map((question) => {
+    // preferQuestionIds는 개념별로 뒤에 적힌 문제가 먼저다. 뽑힌 문제가 이미 오답 노트 문제여도, 더 먼저 물을 문제가 남아 있으면 바꾼다
+    const best = config.questions.filter((candidate) => prefer.has(candidate.id) && (candidate.id === question.id || !used.has(candidate.id))
+      && candidate.nodeId === question.nodeId && candidate.conceptKey === question.conceptKey)
+      .sort((a, b) => order.lastIndexOf(b.id) - order.lastIndexOf(a.id))[0];
+    if (!best || best.id === question.id) return question;
+    used.delete(question.id);
+    used.add(best.id);
+    return best;
+  });
+}
+
 export function createInitialBattleState(
   config: BattleSessionConfig,
   options?: { rng?: () => number },
@@ -128,15 +154,15 @@ export function createInitialBattleState(
         })
       : [...config.questions];
 
-  const queue: QueueItem[] = roundQuestions.map((question, slot) => ({
+  const queue: QueueItem[] = preferMissed(roundQuestions, config).map((question, slot) => ({
     question,
     remainingHp: SEGMENT_HP,
     maxHp: SEGMENT_HP,
     slot,
   }));
   const askedCounts: Record<string, number> = {};
-  for (const q of roundQuestions) {
-    askedCounts[q.id] = (askedCounts[q.id] ?? 0) + 1;
+  for (const { question } of queue) {
+    askedCounts[question.id] = (askedCounts[question.id] ?? 0) + 1;
   }
   const totalSegments = queue.length;
   const totalHp = totalSegments * SEGMENT_HP;
@@ -144,7 +170,7 @@ export function createInitialBattleState(
   return {
     stage: queue.length ? 'question' : 'victory',
     queue,
-    roundQuestionIds: roundQuestions.map((question) => question.id),
+    roundQuestionIds: queue.map((item) => item.question.id),
     totalSegments,
     pool: config.questions,
     askedCounts,
@@ -154,6 +180,9 @@ export function createInitialBattleState(
     maxCombo: 0,
     totalAttempts: 0,
     reviewNotes: {},
+    peekedSlots: [],
+    firstAnswers: [],
+    seenAnswers: [],
     feedback: null,
   };
 }
@@ -177,11 +206,14 @@ export function submitOxAnswer(
   state: BattleState,
   zone: ConfidenceZone,
   rng: () => number = Math.random,
+  /** 답을 고른 시각 (ms). 다음 복습 때를 이 시각부터 잰다 */
+  at?: number,
 ): BattleState {
   if (state.stage !== 'question' || !state.queue.length) return state;
   const [head, ...rest] = state.queue;
   if (!head) return state;
   const q = head.question;
+  const answered = state.firstAnswers.some((entry) => entry.slot === head.slot);
 
   if (zone === 0) {
     return {
@@ -189,6 +221,7 @@ export function submitOxAnswer(
       stage: 'feedback',
       totalAttempts: state.totalAttempts + 1,
       reviewNotes: addReviewTag(state.reviewNotes, q, '모르겠음'),
+      peekedSlots: answered || state.peekedSlots.includes(head.slot) ? state.peekedSlots : [...state.peekedSlots, head.slot],
       feedback: {
         kind: 'dodge',
         damage: 0,
@@ -225,6 +258,11 @@ export function submitOxAnswer(
   const pickedTrue = zone > 0;
   const correct = pickedTrue === q.answer;
   const isStrong = Math.abs(zone) === 2;
+  const firstAnswers = answered ? state.firstAnswers : [
+    ...state.firstAnswers,
+    { slot: head.slot, nodeId: q.nodeId, outcome: outcomeOf(zone, correct, state.peekedSlots.includes(head.slot)), questionId: q.id, ...(at === undefined ? {} : { at }) },
+  ];
+  const seenAnswers = at === undefined ? state.seenAnswers : [...state.seenAnswers, { nodeId: q.nodeId, questionId: q.id, at }];
 
   if (correct && isStrong) {
     const rawDamage = getOxDamage(head, true);
@@ -240,6 +278,8 @@ export function submitOxAnswer(
       maxCombo: Math.max(state.maxCombo, nextCombo),
       totalAttempts: state.totalAttempts + 1,
       queue: nextQueue,
+      firstAnswers,
+      seenAnswers,
       feedback: {
         kind,
         damage: rawDamage,
@@ -273,6 +313,8 @@ export function submitOxAnswer(
       queue: nextQueue,
       askedCounts: requeued ? requeued.nextAsked : state.askedCounts,
       reviewNotes: addReviewTag(state.reviewNotes, q, '애매함'),
+      firstAnswers,
+      seenAnswers,
       feedback: {
         kind: 'hit-half',
         damage,
@@ -299,6 +341,8 @@ export function submitOxAnswer(
     queue: nextQueue,
     askedCounts: nextAsked,
     reviewNotes: addReviewTag(state.reviewNotes, q, '오답'),
+    firstAnswers,
+    seenAnswers,
     feedback: {
       kind: isStrong ? 'wrong-strong' : 'wrong-mild',
       damage: 0,
@@ -392,8 +436,12 @@ export function useBattleEngine(config: BattleSessionConfig) {
     // 실제 화면에 열린 라운드만 기록한다.
     if (questions.length > 1) recordAskedQuestionIds(battleKey, roundQuestionIds, questions.length, !usesGameText);
   }, [battleKey, roundQuestionIds, questions.length, usesGameText]);
-  const answerOx = useCallback((zone: ConfidenceZone) => setState((s) => submitOxAnswer(s, zone)), []);
+  const answerOx = useCallback((zone: ConfidenceZone) => {
+    const at = Date.now();
+    setState((s) => submitOxAnswer(s, zone, Math.random, at));
+  }, []);
   const next = useCallback(() => setState((s) => advanceAfterFeedback(s)), []);
-  const restart = useCallback(() => setState(createInitialBattleState(config)), [config]);
+  // 다시 도전: 방금 판에서 이미 다시 물은 오답 노트 문제를 또 앞세우지 않는다
+  const restart = useCallback(() => setState(createInitialBattleState({ ...config, preferQuestionIds: undefined })), [config]);
   return { state, answerOx, next, restart };
 }

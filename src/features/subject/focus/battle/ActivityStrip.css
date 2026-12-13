@@ -1,0 +1,24 @@
+/* 공부 기록 — '오늘 할 일' 아래에 들어가는 2주 막대. 좁은 화면(390px)에서도 14칸이 한 줄에 들어가게 칸 너비를 나눠 쓴다 */
+.mm-act { display: grid; gap: var(--space-2); min-width: 0; }
+.mm-act-heading { margin: 0; font-size: var(--text-sm); font-weight: 700; }
+
+.mm-act-days { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: var(--space-half); margin: 0; padding: var(--space-3) var(--space-2) var(--space-2); border-radius: var(--radius); background: var(--color-surface-2); list-style: none; }
+.mm-act-day { display: grid; justify-items: center; gap: var(--space-half); min-width: 0; }
+
+/* 막대 자리 — 높이는 늘 같고 막대가 바닥에서 올라온다 */
+.mm-act-track { display: flex; align-items: flex-end; justify-content: center; width: 100%; height: calc(var(--space-8) + var(--space-4)); }
+.mm-act-bar { display: block; width: 100%; max-width: var(--space-4); border-radius: var(--space-half); background: var(--color-ok); }
+/* 한 일이 없는 날은 바닥에 얇은 금만 */
+.mm-act-day.is-l0 .mm-act-bar { height: var(--space-half); background: var(--color-border-strong); opacity: 0.5; }
+.mm-act-day.is-l1 .mm-act-bar { height: 25%; opacity: 0.45; }
+.mm-act-day.is-l2 .mm-act-bar { height: 50%; opacity: 0.65; }
+.mm-act-day.is-l3 .mm-act-bar { height: 75%; opacity: 0.85; }
+.mm-act-day.is-l4 .mm-act-bar { height: 100%; }
+
+.mm-act-weekday, .mm-act-date { color: var(--color-text-muted); font-size: var(--text-xs); line-height: 1.3; white-space: nowrap; }
+/* 숫자가 없는 칸도 줄 높이는 지킨다 (칸마다 높이가 달라지지 않게) */
+.mm-act-date { min-height: calc(var(--text-xs) * 1.3); font-variant-numeric: tabular-nums; }
+/* 오늘: 색만으로 가르지 않게 글자를 굵게 하고 날짜 숫자도 함께 적는다 */
+.mm-act-day.is-today .mm-act-weekday, .mm-act-day.is-today .mm-act-date { color: var(--color-text); font-weight: 700; }
+
+.mm-act-summary { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); word-break: keep-all; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }

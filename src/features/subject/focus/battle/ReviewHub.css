@@ -1,0 +1,88 @@
+.ui-modal:has(.mm-review) { width: min(34rem, calc(100% - var(--space-6))); }
+.mm-review-close { display: grid; place-items: center; width: var(--space-8); height: var(--space-8); margin-left: auto; border: 0; border-radius: var(--radius); background: var(--color-surface-2); color: var(--color-text); cursor: pointer; }
+.mm-review-close:hover { background: var(--color-border); }
+.mm-review { display: grid; gap: var(--space-3); margin-top: var(--space-3); }
+.mm-review-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-half); margin-top: var(--space-3); padding: var(--space-half); border-radius: var(--radius); background: var(--color-surface-2); }
+.mm-review-tabs button {
+  min-height: var(--space-8);
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: calc(var(--radius) - var(--space-half));
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.mm-review-tabs button[aria-selected='true'] { background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-card); }
+.mm-review-tools { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.mm-review-range { display: inline-flex; padding: var(--space-half); border-radius: var(--radius); background: var(--color-surface-2); }
+.mm-review-range button {
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  border-radius: calc(var(--radius) - var(--space-half));
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  cursor: pointer;
+}
+.mm-review-range button[aria-pressed='true'] { background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-card); }
+.mm-review-dday { color: var(--color-text-muted); font-size: var(--text-sm); white-space: nowrap; }
+
+.mm-review-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.mm-review-stats li { display: grid; gap: var(--space-half); padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--color-surface-2); border-top: 3px solid var(--color-border); }
+.mm-review-stats li.is-solid { border-top-color: var(--color-ok); }
+.mm-review-stats li.is-learning { border-top-color: var(--color-warn); }
+.mm-review-stats li.is-weak { border-top-color: var(--color-danger); }
+.mm-review-stats strong { font-size: var(--text-lg); font-variant-numeric: tabular-nums; }
+.mm-review-stats span { color: var(--color-text-muted); font-size: var(--text-xs); white-space: nowrap; }
+
+.mm-review-now { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; padding: var(--space-3); border-radius: var(--radius); background: var(--color-select-soft); }
+.mm-review-now p, .mm-review-missed p { margin: 0; font-size: var(--text-sm); }
+.mm-review-now p span, .mm-review-missed p span { color: var(--color-text-muted); }
+.mm-review-recall { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--color-surface-2); }
+.mm-review-recall p { margin: 0; font-size: var(--text-sm); word-break: keep-all; }
+.mm-review-recall p span { color: var(--color-text-muted); }
+.mm-review-missed { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--color-danger-soft); }
+
+.mm-review-cal { display: flex; gap: var(--space-4); margin: 0; font-size: var(--text-sm); flex-wrap: wrap; }
+.mm-review-cal div { display: flex; gap: var(--space-2); }
+.mm-review-cal dt { color: var(--color-text-muted); }
+.mm-review-cal dd { margin: 0; font-variant-numeric: tabular-nums; }
+
+.mm-review-pace, .mm-review-advice { margin: 0; font-size: var(--text-sm); color: var(--color-text-muted); word-break: keep-all; }
+.mm-review-advice { padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--color-surface-2); color: var(--color-text); border-inline-start: 3px solid var(--color-border-strong); }
+.mm-review-advice.is-over { border-inline-start-color: var(--color-danger); }
+.mm-review-advice.is-under { border-inline-start-color: var(--color-warn); }
+.mm-review-advice.is-good { border-inline-start-color: var(--color-ok); }
+
+.mm-review-list { display: grid; gap: var(--space-half); max-height: 34dvh; margin: 0; padding: 0; overflow: auto; list-style: none; }
+.mm-review-row { display: flex; align-items: center; gap: var(--space-2); min-height: var(--space-8); padding: var(--space-1) var(--space-2); border-radius: var(--radius); font-size: var(--text-sm); color: var(--color-text-muted); }
+.mm-review-row:hover { background: var(--color-surface-2); }
+.mm-review-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text); }
+.mm-review-chapter { margin-inline-end: var(--space-2); color: var(--color-text-muted); font-size: var(--text-xs); }
+.mm-review-tag { flex-shrink: 0; padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--color-surface-2); color: var(--color-text-muted); font-size: var(--text-xs); white-space: nowrap; }
+.mm-review-tag.is-slip { background: var(--color-danger-soft); color: var(--color-danger); }
+.mm-review-when { flex-shrink: 0; min-width: 4em; font-size: var(--text-xs); text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mm-review-read { flex-shrink: 0; display: grid; place-items: center; width: var(--space-8); height: var(--space-8); padding: 0; border: 0; border-radius: var(--radius); background: transparent; color: var(--color-text-muted); }
+button.mm-review-read { cursor: pointer; }
+button.mm-review-read:hover { background: var(--color-surface); color: var(--color-text); }
+.mm-review-more { padding: var(--space-2); border: 0; border-radius: var(--radius); background: var(--color-surface-2); color: var(--color-text-muted); font: inherit; font-size: var(--text-sm); cursor: pointer; }
+.mm-review-more:hover { color: var(--color-text); }
+
+.mm-review-help { font-size: var(--text-sm); color: var(--color-text-muted); }
+.mm-review-help summary { width: fit-content; cursor: pointer; }
+.mm-review-help summary:hover { color: var(--color-text); }
+.mm-review-help ul { display: grid; gap: var(--space-1); margin: var(--space-2) 0 0; padding-inline-start: var(--space-4); word-break: keep-all; }
+
+@media (max-width: 480px) {
+  .mm-review-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* 시험 준비도 탭: 모의고사 · 약점 요약지 */
+.mm-review-tryout { display: grid; gap: var(--space-2); }
+.mm-review-last { font-variant-numeric: tabular-nums; }

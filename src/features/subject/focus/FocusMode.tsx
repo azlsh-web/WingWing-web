@@ -11,7 +11,9 @@ import { useGameSource } from './useGameSource';
 import { IrisCurtain } from './IrisCurtain';
 import { useIrisTransition } from './useIrisTransition';
 import { MapleFocusMap } from './battle/MapleFocusMap';
+import type { ReviewConcept } from './battle/adapter';
 import { chapterLoot } from './battle/loot';
+import { loadMemoryBook } from './battle/memoryStorage';
 import { loadBattleProgress, loadLastPlayedChapter, resetAdventureProgress, saveBattleClear, saveGuideCompleted, saveLastPlayedChapter, saveNodeStudied } from './battle/storage';
 
 export default function FocusMode({ snap, reading, voice, chapterHint, onExit, onReady }: {
@@ -27,7 +29,11 @@ export default function FocusMode({ snap, reading, voice, chapterHint, onExit, o
 }) {
   const { source, urls } = useGameSource(snap);
   const { nodes, blocks, revisions, quizzes, exams } = source ?? {};
-  const scope = exams ? currentExam(exams)?.scopeNodeIds : undefined;
+  const exam = exams ? currentExam(exams) : undefined;
+  const scope = exam?.scopeNodeIds;
+  // 시험 시각: 가까울수록 복습 간격을 줄인다 (날짜가 없으면 기본 간격)
+  const examTime = exam?.date ? Date.parse(exam.date) : NaN;
+  const examAt = Number.isNaN(examTime) ? undefined : examTime;
   const { nodes: readingNodes, revisions: readingRevisions } = (source?.subject.id === snap.subject.id ? reading : undefined) ?? {};
   const chapters = useMemo(() => nodes && blocks && revisions && quizzes
     ? gameChapters({ nodes, blocks, revisions, quizzes }, voice, scope, readingNodes && readingRevisions
@@ -39,11 +45,15 @@ export default function FocusMode({ snap, reading, voice, chapterHint, onExit, o
     ?? chapters.find((c) => c.number === chapterHint)
     ?? chapters[0];
   const [progress, setProgress] = useState(() => loadBattleProgress());
+  // 개념별 기억 단계 (간격 복습). 전투가 끝날 때마다 저장소에서 다시 읽는다
+  const [memory, setMemory] = useState(() => loadMemoryBook());
+  const refreshMemory = useCallback(() => setMemory(loadMemoryBook()), []);
   const [mapVersion, setMapVersion] = useState(0);
   const firstChapterId = chapters[0]?.id;
   const resetProgress = useCallback(() => {
     if (!resetAdventureProgress()) return false;
     setProgress(loadBattleProgress());
+    setMemory(loadMemoryBook());
     setChapterId(firstChapterId ?? null);
     setMapVersion((version) => version + 1);
     return true;
@@ -78,6 +88,11 @@ export default function FocusMode({ snap, reading, voice, chapterHint, onExit, o
 
   const switchList = useMemo(() => chapters.map((c) => ({ id: c.id, chapterNumber: c.number, title: c.title })), [chapters]);
   const lootChapters = useMemo(() => chapters.map(chapterLoot).filter((chapter) => chapter.items.length), [chapters]);
+  // 복습 원정 후보: 시험 범위 모든 장에서 OX가 있는 개념 (장을 넘나들며 섞어 묻는다)
+  const reviewPool = useMemo<ReviewConcept[]>(() => chapters.flatMap((chapter) => chapter.units.flatMap((unit) => unit.nodes
+    .filter((node) => !node.out)
+    .map((node) => ({ node, quizzes: chapter.quizzes.get(node.id) ?? [], chapterNumber: chapter.number }))
+    .filter((concept) => concept.quizzes.length > 0 || Boolean(concept.node.game?.ox.length)))), [chapters]);
   const guideCompleted = useCallback((unitId: string) => setProgress(saveGuideCompleted(unitId)), []);
   const studied = useCallback((nodeId: string) => setProgress(saveNodeStudied(nodeId)), []);
   const victory = useCallback((battleKey: string, maxCombo: number, extraClearedKey?: string) => {
@@ -106,6 +121,10 @@ export default function FocusMode({ snap, reading, voice, chapterHint, onExit, o
         recordStudy={Boolean(current.game) && source.subject.name.trim() === GAME_SOURCE}
         progress={progress}
         lootChapters={lootChapters}
+        memory={memory}
+        reviewPool={reviewPool}
+        examAt={examAt}
+        onMemoryChange={refreshMemory}
         chapters={switchList}
         onSwitchChapter={switchChapter}
         onStudyNode={studied}

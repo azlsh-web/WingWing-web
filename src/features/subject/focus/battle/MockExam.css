@@ -1,0 +1,85 @@
+.ui-modal:has(.mm-mock) { width: min(34rem, calc(100% - var(--space-6))); }
+/* 누르는 곳은 40px 이상 (폰): --space-8 + --space-2 */
+.mm-mock-close { display: grid; place-items: center; width: calc(var(--space-8) + var(--space-2)); height: calc(var(--space-8) + var(--space-2)); margin-left: auto; border: 0; border-radius: var(--radius); background: var(--color-surface-2); color: var(--color-text); cursor: pointer; }
+.mm-mock-close:hover { background: var(--color-border); }
+.mm-mock { min-width: 0; }
+.mm-mock .ui-button { min-height: calc(var(--space-8) + var(--space-2)); }
+.mm-mock .ui-button[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; }
+.mm-mock-step { display: grid; gap: var(--space-3); min-width: 0; }
+/* 한 칸짜리 격자가 긴 수식 때문에 창보다 넓어지지 않게 */
+.mm-mock-step, .mm-mock-group, .mm-mock-review, .mm-mock-item { grid-template-columns: minmax(0, 1fr); }
+.mm-mock-step:focus { outline: none; }
+.mm-mock-step p { margin: 0; }
+
+.mm-mock-actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-3); flex-wrap: wrap; }
+.mm-mock-actions .ui-button { white-space: normal; text-align: center; }
+
+/* 시작 */
+.mm-mock-rules { font-size: var(--text-sm); word-break: keep-all; }
+.mm-mock-group { display: grid; gap: var(--space-2); min-width: 0; }
+.mm-mock-group-label { color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 600; }
+.mm-mock-options { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.mm-mock-option { flex: 1 1 auto; display: flex; align-items: center; gap: var(--space-2); min-width: 0; min-height: calc(var(--space-8) + var(--space-2)); padding: var(--space-1) var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius); font-size: var(--text-sm); word-break: keep-all; cursor: pointer; }
+.mm-mock-option:has(input:checked) { border-color: var(--color-select); background: var(--color-select-soft); }
+.mm-mock-option:has(input:disabled) { opacity: 0.45; cursor: not-allowed; }
+.mm-mock-option:has(input:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.mm-mock-option input { flex-shrink: 0; width: var(--space-4); height: var(--space-4); margin: 0; cursor: inherit; }
+.mm-mock-option input:focus-visible { outline: none; }
+.mm-mock-limit, .mm-mock-last { color: var(--color-text-muted); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+
+/* 풀기 */
+.mm-mock-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.mm-mock-progress { color: var(--color-text-muted); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.mm-mock-timer { display: inline-flex; align-items: baseline; gap: var(--space-2); padding: var(--space-1) var(--space-3); border: 1px solid transparent; border-radius: var(--radius-pill); background: var(--color-surface-2); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mm-mock-timer-label { color: var(--color-text-muted); font-size: var(--text-xs); font-weight: 400; }
+/* 마지막 1분: 색만 바꾸지 않고 테두리도 두른다 */
+.mm-mock-timer.is-low { border-color: var(--color-warn); background: var(--color-warn-soft); }
+.mm-mock-timer.is-low .mm-mock-timer-label { color: var(--color-text); }
+/* 문제 길이가 달라도 아래 버튼이 덜 움직이게 자리를 조금 잡아 둔다. 긴 수식은 이 줄 안에서만 옆으로 민다 */
+.mm-mock-prompt { min-height: calc(var(--space-8) * 3); padding: var(--space-3); border-radius: var(--radius); background: var(--color-surface-2); font-size: var(--text-lg); line-height: 1.6; overflow-x: auto; overflow-wrap: anywhere; }
+.mm-mock-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.mm-mock-choice { min-height: calc(var(--space-8) * 2); border: 2px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); color: var(--color-text); font: inherit; font-size: var(--text-xl); font-weight: 700; cursor: pointer; }
+.mm-mock-choice:hover { border-color: var(--color-border-strong); }
+/* 고른 답은 맞고 틀림과 상관없는 색으로만 표시한다 */
+.mm-mock-choice[aria-pressed='true'] { border-color: var(--color-select); background: var(--color-select-soft); box-shadow: inset 0 0 0 1px var(--color-select); }
+.mm-mock-choice:focus-visible, .mm-mock-unsure:focus-visible, .mm-mock-dot:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.mm-mock-nav { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); }
+.mm-mock-unsure { justify-self: center; min-height: calc(var(--space-8) + var(--space-2)); padding: 0 var(--space-4); border: 1px dashed var(--color-border-strong); border-radius: var(--radius-pill); background: transparent; color: var(--color-text-muted); font: inherit; font-size: var(--text-sm); cursor: pointer; }
+.mm-mock-unsure[aria-pressed='true'] { border-style: solid; border-color: var(--color-warn); background: var(--color-warn-soft); color: var(--color-text); font-weight: 600; }
+.mm-mock-palette ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--space-8) + var(--space-2)), 1fr)); gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.mm-mock-dot { display: block; width: 100%; min-height: calc(var(--space-8) + var(--space-2)); padding: 0; border: 1px solid var(--color-border); border-radius: var(--radius); background: transparent; color: var(--color-text-muted); font: inherit; font-size: var(--text-sm); font-variant-numeric: tabular-nums; cursor: pointer; }
+.mm-mock-dot.is-done { border-color: var(--color-select); background: var(--color-select-soft); color: var(--color-text); font-weight: 600; }
+/* 자신 없이 고른 답은 점선 테두리 */
+.mm-mock-dot.is-unsure { border-style: dashed; border-color: var(--color-warn); background: var(--color-warn-soft); }
+.mm-mock-dot[aria-current='true'] { box-shadow: 0 0 0 2px var(--color-text); }
+.mm-mock-actions .mm-mock-count { margin-inline-end: auto; color: var(--color-text-muted); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.mm-mock-confirm { display: grid; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius); background: var(--color-warn-soft); font-size: var(--text-sm); word-break: keep-all; }
+.mm-mock-confirm:focus { outline: none; }
+.mm-mock-confirm-actions { display: flex; justify-content: flex-end; gap: var(--space-2); flex-wrap: wrap; }
+
+/* 결과 */
+.mm-mock-note { padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--color-warn-soft); font-size: var(--text-sm); word-break: keep-all; }
+.mm-mock-score { font-size: var(--text-xl); font-variant-numeric: tabular-nums; }
+.mm-mock-score strong { font-weight: 700; }
+.mm-mock-tally { color: var(--color-text-muted); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.mm-mock-line { font-size: var(--text-sm); font-variant-numeric: tabular-nums; word-break: keep-all; }
+.mm-mock-chapters { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.mm-mock-chapter-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: var(--space-half) var(--space-3); font-size: var(--text-sm); }
+.mm-mock-chapter-value { color: var(--color-text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mm-mock-meter { grid-column: 1 / -1; height: var(--space-2); overflow: hidden; border-radius: var(--radius-pill); background: var(--color-border); }
+.mm-mock-meter-fill { display: block; height: 100%; border-radius: inherit; background: var(--color-ok); }
+.mm-mock-heading { margin: var(--space-2) 0 0; font-size: var(--text-md); }
+.mm-mock-review { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.mm-mock-item { display: grid; gap: var(--space-2); min-width: 0; padding: var(--space-3); border-radius: var(--radius); background: var(--color-surface-2); font-size: var(--text-sm); }
+.mm-mock-item-prompt, .mm-mock-item-why { min-width: 0; overflow-x: auto; overflow-wrap: anywhere; }
+.mm-mock-item-prompt { font-size: var(--text-md); }
+.mm-mock-item-no { margin-inline-end: var(--space-2); color: var(--color-text-muted); font-size: var(--text-xs); white-space: nowrap; }
+.mm-mock-item-answers { display: flex; align-items: center; gap: var(--space-1) var(--space-2); flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+.mm-mock-item-mine { color: var(--color-danger); font-weight: 600; }
+.mm-mock-item-tag { padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--color-surface); color: var(--color-text-muted); font-size: var(--text-xs); white-space: nowrap; }
+.mm-mock-item-tag.is-sure { background: var(--color-danger-soft); color: var(--color-danger); }
+.mm-mock-item-key { margin-inline-start: auto; font-weight: 600; white-space: nowrap; }
+.mm-mock-item-why { padding-inline-start: var(--space-3); border-inline-start: 3px solid var(--color-border-strong); }
+.mm-mock-item-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); flex-wrap: wrap; }
+.mm-mock-item-concept { flex: 1 1 8em; min-width: 0; color: var(--color-text-muted); overflow-wrap: anywhere; word-break: keep-all; }
+.mm-mock-chapter { margin-inline-end: var(--space-2); font-size: var(--text-xs); white-space: nowrap; }

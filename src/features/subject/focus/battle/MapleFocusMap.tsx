@@ -2,6 +2,7 @@
  * 탑뷰 탐험 맵 — 장 하나의 게시판(개념) · 길목 몹(개념 OX) · 장 보스(장 전체 OX)를 걸어 다니며 푼다.
  * 맵은 과목 글에서 저절로 만든다(mapLayout.ts). 게시판 = 개념 화면 부품으로 읽기, 몹 = 그 개념의 OX.
  * 가까운 곳 클릭은 길을 따라 걷고, 먼 곳 클릭은 순간이동한다.
+ * 한 번 이긴 개념은 잊힐 때쯤 복습 대상이 된다: HUD '복습' 창 · 다시 깨어나는 몹 (규칙은 memory.ts).
  */
 import {
   useCallback,
@@ -18,6 +19,7 @@ import {
   ArrowLeft,
   Backpack,
   BookOpen,
+  Brain,
   Check,
   Crown,
   LocateFixed,
@@ -37,7 +39,7 @@ import { gameFigureKey, type GameChapterText } from '../../../../core/workflow/g
 import type { Asset, Material, Quiz } from '../../../../types/schema';
 import { IrisCurtain } from '../IrisCurtain';
 import { useIrisTransition, type IrisOrigin } from '../useIrisTransition';
-import { resolveChapterBossBattle, resolveMobBattle, resolveUnitBossBattle } from './adapter';
+import { conceptQuestions, missedQuestions, resolveChapterBossBattle, resolveMobBattle, resolveReviewBattle, resolveUnitBossBattle, withMissedFirst, type ReviewConcept } from './adapter';
 import { AmoebaSprite } from './AmoebaSprite';
 import { playReturnChimeSfx } from './battleSfx';
 import { BossBattleView } from './BossBattleView';
@@ -47,6 +49,18 @@ import { MapOverview } from './MapOverview';
 import { getLearningTarget, type LearningTarget } from './learning';
 import { LootCollection } from './LootCollection';
 import type { ChapterLoot } from './loot';
+import { loadDailyLog, recordDaily, type DailyEvent } from './dailyLog';
+import { applyBattle, battleMemoryChanges, dueConcepts, memoryMarks, tidyBook, type FirstAnswer, type MemoryBook } from './memory';
+import { loadMemoryBook, saveConceptMemory } from './memoryStorage';
+import { MockExam } from './MockExam';
+import type { MockConcept, MockResult, MockScope } from './mockExam';
+import { loadMockLog, saveMockRecord } from './mockExamLog';
+import { examReadiness } from './readiness';
+import { pickRecallRound, recallPoints, type RecallResult } from './recall';
+import { RecallSheet, type RecallChange, type RecallConcept } from './RecallSheet';
+import { entriesInRange, missedEntries, pickReviewRound, REVIEW_ROUND_SIZE, reviewEntries, type ReviewMode, type ReviewRange } from './review';
+import { ReviewHub, type HubTab } from './ReviewHub';
+import { WeakSheet } from './WeakSheet';
 import {
   clampMapCamera,
   clampMapZoom,
@@ -136,6 +150,14 @@ interface MapleFocusMapProps {
   recordStudy?: boolean;
   progress: BattleProgress;
   lootChapters: readonly ChapterLoot[];
+  /** 개념별 기억 단계 (간격 복습) */
+  memory: MemoryBook;
+  /** 복습 후보: 모든 장의 OX 있는 개념 */
+  reviewPool: readonly ReviewConcept[];
+  /** 시험 시각 (ms) */
+  examAt?: number;
+  /** 전투가 기억 단계를 바꿨을 수 있다 — 저장소에서 다시 읽게 한다 */
+  onMemoryChange: () => void;
   chapters?: ChapterSwitchItem[];
   onSwitchChapter?: (chapterId: string) => void;
   onStudyNode: (nodeId: string) => void;
@@ -189,7 +211,7 @@ function waitForImagesIn(root: HTMLElement | null, maxWaitMs = 1100): Promise<vo
 type ActiveScene =
   | { kind: 'map' }
   | { kind: 'concept'; board: MapBoard }
-  | { kind: 'battle'; config: BattleSessionConfig; motif: BiomeMotif };
+  | { kind: 'battle'; config: BattleSessionConfig; motif: BiomeMotif; run?: number; review?: { range: ReviewRange; mode: ReviewMode } };
 
 type TalkTarget =
   | { kind: 'sign'; nodeId: string }
@@ -348,6 +370,10 @@ function MapleFocusMapInner({
   recordStudy,
   progress,
   lootChapters,
+  memory: storedMemory,
+  reviewPool,
+  examAt,
+  onMemoryChange,
   chapters,
   onSwitchChapter,
   onStudyNode,
@@ -373,6 +399,29 @@ function MapleFocusMapInner({
   const clearedSet = useMemo(() => new Set(progress.clearedKeys), [progress.clearedKeys]);
   const guidedSet = useMemo(() => new Set(progress.guidedUnitIds), [progress.guidedUnitIds]);
   const mobOf = useMemo(() => new Map(world.mobs.map((m) => [m.nodeId, m])), [world.mobs]);
+
+  // 간격 복습: 지금 시각 기준으로 복습 때가 된 개념을 가린다 (시각은 30초마다, 전투에서 돌아올 때마다 새로 본다)
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(id);
+  }, []);
+  // 읽어 온 기록을 지금 시각 · 시험 날짜에 맞게 다듬어 쓴다 (시험 날짜가 바뀌어도 시험 전에 돌아오게)
+  const memory = useMemo(() => tidyBook(storedMemory, now, examAt), [storedMemory, now, examAt]);
+  const reviewList = useMemo(() => reviewEntries(reviewPool, memory, clearedSet), [reviewPool, memory, clearedSet]);
+  const dueCount = useMemo(() => dueConcepts(reviewList, now).length, [reviewList, now]);
+  const hasReviewHistory = useMemo(() => reviewList.some((entry) => entry.memory || entry.cleared), [reviewList]);
+  const chapterTitles = useMemo(() => new Map((chapters ?? []).map((chapter) => [chapter.chapterNumber, chapter.title])), [chapters]);
+  /** 전체 지도 · 전리품 도감에 얹는 개념별 기억 표시 (겨뤄 본 개념만, 모든 장) */
+  const marks = useMemo(() => memoryMarks(reviewList, now), [reviewList, now]);
+  // 이 장에서 복습 때가 된 개념의 몹은 다시 깨어난다 (이미 이긴 몹만. 아직 못 이긴 몹은 원래 탐험 대상)
+  // 기억 기록 없이 예전에 깨 둔 개념은 깨우지 않는다 — 한꺼번에 다 깨어나지 않게. 그런 개념은 복습 창의 '첫 점검'으로만 나온다
+  const reviewMobIds = useMemo(() => {
+    const dueHere = new Set(dueConcepts(entriesInRange(reviewList, 'chapter', chapterNumber), now).filter((entry) => entry.memory).map((entry) => entry.nodeId));
+    return new Set(world.mobs.filter((m) => dueHere.has(m.nodeId) && clearedSet.has(`mob:${m.id}`)).map((m) => m.id));
+  }, [reviewList, chapterNumber, now, world.mobs, clearedSet]);
+  const readableNodeIds = useMemo(() => new Set(world.boards.map((board) => board.nodeId)), [world.boards]);
+  const battleRunRef = useRef(0);
 
   const rootRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLElement>(null);
@@ -600,6 +649,10 @@ function MapleFocusMapInner({
 
   const activeFrontierMobsRef = useRef<ReadonlySet<string>>(hierarchy.activeFrontierMobIds);
   const clearedSetRef = useRef<ReadonlySet<string>>(clearedSet);
+  const reviewMobsRef = useRef<ReadonlySet<string>>(reviewMobIds);
+  useEffect(() => {
+    reviewMobsRef.current = reviewMobIds;
+  }, [reviewMobIds]);
   useEffect(() => {
     activeFrontierMobsRef.current = hierarchy.activeFrontierMobIds;
   }, [hierarchy.activeFrontierMobIds]);
@@ -679,6 +732,19 @@ function MapleFocusMapInner({
   const chapterIntroOpen = openTalk?.kind === 'chapter';
   const [overviewOpen, setOverviewOpen] = useState(false);
   const [lootOpen, setLootOpen] = useState(false);
+  const [hubOpen, setReviewOpen] = useState(false);
+  /** 백지 복습 창에 올린 이번 판 (열려 있지 않으면 null) */
+  const [recallRound, setRecallRound] = useState<readonly RecallConcept[] | null>(null);
+  /** 복습 창을 열 때 먼저 보일 탭 (모의고사 · 약점 요약지를 닫으면 시험 준비도 탭으로 돌아온다) */
+  const [hubTab, setHubTab] = useState<HubTab>('today');
+  const [mockOpen, setMockOpen] = useState(false);
+  const [weakOpen, setWeakOpen] = useState(false);
+  /** 지난 모의고사 기록 (오래된 것부터) */
+  const [mockLog, setMockLog] = useState(loadMockLog);
+  // 복습 창이나 거기서 연 창(백지 복습 · 모의고사 · 약점 요약지)이 떠 있는 동안은 맵 조작을 멈춘다
+  const reviewOpen = hubOpen || recallRound !== null || mockOpen || weakOpen;
+  /** 날짜별로 한 일 (오늘 할 일의 진행 표시) */
+  const [dailyLog, setDailyLog] = useState(loadDailyLog);
   const overviewButton = useRef<HTMLButtonElement>(null);
   const closeOverview = useCallback(() => {
     setOverviewOpen(false);
@@ -690,10 +756,11 @@ function MapleFocusMapInner({
     openTalk !== null ||
     overviewOpen ||
     lootOpen ||
+    reviewOpen ||
     isClosedOrClosing;
 
   const nearbyTarget =
-    scene.kind === 'map' && !openTalk && !overviewOpen && !lootOpen
+    scene.kind === 'map' && !openTalk && !overviewOpen && !lootOpen && !reviewOpen
       ? findNearbyTarget(world, mobPositions, renderPos.x, renderPos.y)
       : null;
 
@@ -835,19 +902,19 @@ function MapleFocusMapInner({
     sessionVictoryRef.current = null;
     setOpenTalk(null);
     transitionTo(
-      { kind: 'battle', config: cfg, motif: board.motif },
+      { kind: 'battle', config: withMissedFirst(cfg, memory), motif: board.motif },
       undefined,
       { origin: getPlayerIrisOrigin() },
     );
-  }, [quizMap, recordStudy, transitionTo, getPlayerIrisOrigin]);
+  }, [quizMap, recordStudy, memory, transitionTo, getPlayerIrisOrigin]);
 
   const enterUnitBattle = useCallback((boss: WorldUnitBoss) => {
     const config = resolveUnitBossBattle(boss, world.boards, quizMap, recordStudy);
     if (!config) return;
     sessionVictoryRef.current = null;
     setOpenTalk(null);
-    transitionTo({ kind: 'battle', config, motif: boss.motif }, undefined, { origin: getPlayerIrisOrigin() });
-  }, [world.boards, quizMap, recordStudy, transitionTo, getPlayerIrisOrigin]);
+    transitionTo({ kind: 'battle', config: withMissedFirst(config, memory), motif: boss.motif }, undefined, { origin: getPlayerIrisOrigin() });
+  }, [world.boards, quizMap, recordStudy, memory, transitionTo, getPlayerIrisOrigin]);
 
   const enterFinalBattle = useCallback(() => {
     const cfg = resolveChapterBossBattle(chapterNumber, chapterTitle, world.boards, quizMap, chapterGame, recordStudy);
@@ -855,11 +922,11 @@ function MapleFocusMapInner({
     sessionVictoryRef.current = null;
     setOpenTalk(null);
     transitionTo(
-      { kind: 'battle', config: cfg, motif: defaultMotifForChapter(chapterNumber) },
+      { kind: 'battle', config: withMissedFirst(cfg, memory), motif: defaultMotifForChapter(chapterNumber) },
       undefined,
       { origin: getPlayerIrisOrigin() },
     );
-  }, [chapterNumber, chapterTitle, world.boards, quizMap, chapterGame, recordStudy, transitionTo, getPlayerIrisOrigin]);
+  }, [chapterNumber, chapterTitle, world.boards, quizMap, chapterGame, recordStudy, memory, transitionTo, getPlayerIrisOrigin]);
 
   const exitToMap = useCallback((celebration?: ReturnVfxSpec) => {
     clearReturnVfxTimers();
@@ -887,11 +954,126 @@ function MapleFocusMapInner({
     );
   }, [clearReturnVfxTimers, getPlayerIrisOrigin, transitionTo]);
 
+  // 전투에서 고른 답이 기억 단계를 바꿨을 수 있다: 저장소와 시각을 다시 읽어 복습 대상을 새로 가린다
+  const refreshReview = useCallback(() => {
+    onMemoryChange();
+    setDailyLog(loadDailyLog());
+    setNow(Date.now());
+  }, [onMemoryChange]);
+
   const exitFromBattle = useCallback(() => {
     const won = sessionVictoryRef.current;
     sessionVictoryRef.current = null;
+    refreshReview();
     exitToMap(won ?? undefined);
-  }, [exitToMap]);
+  }, [exitToMap, refreshReview]);
+
+  // 복습 원정: 때가 된 개념(due)이나 약한 개념(practice)을 한 판 분량만 골라, 개념마다 한 문제씩 섞어 묻는다
+  // skip = 방금 판에서 물은 개념 (오답 풀기를 이어 갈 때, 해설을 막 본 문제를 곧바로 또 묻지 않는다)
+  const startReview = useCallback((range: ReviewRange, mode: ReviewMode, skip?: ReadonlySet<string>) => {
+    const scope = entriesInRange(reviewList, range, chapterNumber).filter((entry) => !skip?.has(entry.nodeId));
+    const at = Date.now();
+    const picks = pickReviewRound(scope, mode, at);
+    const config = resolveReviewBattle(
+      range === 'all' ? 'all' : String(chapterNumber),
+      mode === 'missed' ? '오답 노트 다시 풀기' : range === 'all' ? '전 범위 복습' : `${chapterNumber}장 복습`,
+      picks.map((entry) => entry.concept),
+      recordStudy,
+    );
+    if (!config) return;
+    sessionVictoryRef.current = null;
+    setOpenTalk(null);
+    setReviewOpen(false);
+    battleRunRef.current += 1;
+    transitionTo(
+      { kind: 'battle', config: withMissedFirst(config, memory, at), motif: defaultMotifForChapter(chapterNumber), run: battleRunRef.current, review: { range, mode } },
+      undefined,
+      { origin: getPlayerIrisOrigin() },
+    );
+  }, [reviewList, chapterNumber, recordStudy, memory, transitionTo, getPlayerIrisOrigin]);
+
+  // 백지 복습: 제목만 보고 적은 뒤 게시판 핵심 줄과 맞춰 스스로 채점한다. 복습할 때가 된 개념부터 한 판에 몇 개만
+  const startRecall = useCallback((range: ReviewRange) => {
+    const round = pickRecallRound(entriesInRange(reviewList, range, chapterNumber), Date.now())
+      .map((entry): RecallConcept => ({
+        nodeId: entry.nodeId,
+        title: entry.title,
+        chapterNumber: entry.chapterNumber,
+        points: recallPoints(entry.concept.node.readings[0]?.rev.markdown ?? ''),
+        cue: entry.concept.node.game?.talk.hint,
+        readable: world.boards.some((board) => board.nodeId === entry.nodeId),
+      }))
+      .filter((concept) => concept.points.length > 0);
+    if (!round.length) return;
+    setOpenTalk(null);
+    setReviewOpen(false);
+    setRecallRound(round);
+  }, [reviewList, chapterNumber, world.boards]);
+
+  // 백지 복습 채점 하나를 기억 단계에 남긴다 (OX 한 문제를 푼 것과 같은 규칙). 저장된 최신 기록에서 이어 쓴다
+  const gradeRecall = useCallback((result: RecallResult): RecallChange | undefined => {
+    const at = Date.now();
+    const before = tidyBook(loadMemoryBook(), at, examAt)[result.nodeId];
+    const after = applyBattle(before, [result.outcome], at, examAt, !before && clearedSet.has(`node:${result.nodeId}`));
+    if (!after) return undefined;
+    saveConceptMemory(result.nodeId, after);
+    recordDaily([{ kind: 'recalled', nodeId: result.nodeId }], at);
+    refreshReview();
+    return { before, after };
+  }, [examAt, clearedSet, refreshReview]);
+
+  // 모의고사에 낼 수 있는 개념과 문제 (창을 열었을 때만 만든다)
+  const mockConcepts = useMemo(() => !mockOpen ? [] : reviewList.map((entry): MockConcept => ({
+    nodeId: entry.nodeId,
+    title: entry.title,
+    chapterNumber: entry.chapterNumber,
+    met: Boolean(entry.memory) || entry.cleared,
+    questions: conceptQuestions(entry.concept.node, entry.concept.quizzes),
+  })), [mockOpen, reviewList]);
+  // 범위별 어림 점수: 모의고사 결과에서 실제 점수와 견준다 (문제를 낼 수 있는 개념만 센다)
+  const mockEstimate = useMemo(() => {
+    const askable = new Set(mockConcepts.filter((concept) => concept.questions.length > 0).map((concept) => concept.nodeId));
+    const all = reviewList.filter((entry) => askable.has(entry.nodeId));
+    const met = all.filter((entry) => entry.memory || entry.cleared);
+    const estimate: Partial<Record<MockScope, number>> = {};
+    if (all.length) estimate.all = examReadiness(all, now).score;
+    if (met.length) estimate.met = examReadiness(met, now).score;
+    return estimate;
+  }, [mockConcepts, reviewList, now]);
+
+  // 모의고사 채점을 남긴다. 만난 개념에서 답을 고른 문제만 기억 단계 · 오답 노트에 반영한다 (OX 한 문제를 푼 것과 같은 규칙).
+  // 아직 안 만난 개념과 안 푼 문제는 점수에만 든다 — 게시판을 읽기도 전에 '만난 개념'이 되지 않게
+  const finishMock = useCallback((result: MockResult, scope: MockScope) => {
+    const at = Date.now();
+    const book = tidyBook(loadMemoryBook(), at, examAt);
+    const answers = result.items.flatMap((item, slot): FirstAnswer[] => {
+      const nodeId = item.question.nodeId;
+      if (item.choice === null || !(book[nodeId] || clearedSet.has(`node:${nodeId}`))) return [];
+      return [{ slot, nodeId, outcome: item.outcome, questionId: item.question.id, at }];
+    });
+    const known = new Set(answers.map((answer) => answer.nodeId).filter((nodeId) => clearedSet.has(`node:${nodeId}`)));
+    const rightIds = new Set(result.items.filter((item) => item.correct).map((item) => item.question.id));
+    const events: DailyEvent[] = [];
+    let notesCleared = 0;
+    for (const change of battleMemoryChanges(book, answers, at, examAt, known)) {
+      saveConceptMemory(change.nodeId, change.after);
+      events.push({ kind: 'reviewed', nodeId: change.nodeId });
+      notesCleared += (change.before?.missed ?? []).filter((id) => !change.after.missed.includes(id) && rightIds.has(id)).length;
+    }
+    if (notesCleared > 0) events.push({ kind: 'note-cleared', count: notesCleared });
+    if (events.length) recordDaily(events, at);
+    setMockLog(saveMockRecord({ at, total: result.total, right: result.right, scope, estimate: mockEstimate[scope], byChapter: result.byChapter }));
+    refreshReview();
+  }, [examAt, clearedSet, mockEstimate, refreshReview]);
+
+  // 복습 창에서 연 창을 닫으면 복습 창의 시험 준비도 탭으로 돌아온다
+  const backToReadiness = useCallback(() => {
+    setMockOpen(false);
+    setWeakOpen(false);
+    refreshReview();
+    setHubTab('ready');
+    setReviewOpen(true);
+  }, [refreshReview]);
 
   // 대상별 상호작용 즉시 실행 (게시판은 비주얼 노벨 개념 씬 직행, 몹/안내원/최종보스는 간결한 VN 대화창)
   const triggerInteraction = useCallback((target: TalkTarget) => {
@@ -1200,6 +1382,12 @@ function MapleFocusMapInner({
 
   const handleBattleVictoryWrapped = useCallback((battleKey: string, maxCombo: number) => {
     const extraNodeKey = scene.kind === 'battle' ? scene.config.nodeBattleKey : undefined;
+    refreshReview();
+    if (battleKey.startsWith('review:')) {
+      // 복습은 깬 기록을 남기지 않는다. 기억 단계만 바뀐다
+      sessionVictoryRef.current = { kind: 'battle', label: '복습 완료!' };
+      return;
+    }
     if (battleKey.startsWith('mob:')) {
       const nodeId = extraNodeKey?.startsWith('node:') ? extraNodeKey.slice(5) : undefined;
       sessionVictoryRef.current = {
@@ -1218,7 +1406,7 @@ function MapleFocusMapInner({
       };
     }
     onVictory(battleKey, maxCombo, extraNodeKey);
-  }, [scene, onVictory]);
+  }, [scene, onVictory, refreshReview]);
 
   // 키보드 조작 (전 씬 상호작용·진행 키를 Space로 통일)
   useEffect(() => {
@@ -1237,7 +1425,7 @@ function MapleFocusMapInner({
     if (scene.kind !== 'map') return undefined;
 
     const down = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.altKey || isClosedOrClosing || lootOpen) return;
+      if (e.defaultPrevented || e.altKey || isClosedOrClosing || lootOpen || reviewOpen) return;
 
       if (overviewOpen) {
         if (e.key === 'Escape') { e.preventDefault(); closeOverview(); }
@@ -1355,6 +1543,7 @@ function MapleFocusMapInner({
     openTalk,
     overviewOpen,
     lootOpen,
+    reviewOpen,
     finishGuide,
     closeOverview,
     nearbyTarget,
@@ -1565,7 +1754,8 @@ function MapleFocusMapInner({
         for (const m of world.mobs) {
           const prevPhase = mobPhasesRef.current.get(m.id) ?? m.orderIndex * 1.45;
           const curPose = mobPosRef.current.get(m.id) ?? { ...mobPosFromPhase(m, prevPhase), paused: false };
-          const isClearedMob = clearedMobs.has(`mob:${m.id}`);
+          // 복습 때가 된 몹은 이긴 몹이어도 가까이 가면 다시 움직인다
+          const isClearedMob = clearedMobs.has(`mob:${m.id}`) && !reviewMobsRef.current.has(m.id);
           const distToPlayer = Math.hypot(curPose.x - p.x, curPose.y - p.y);
           const isAwake = !isClearedMob && (activeMobs.has(m.id) || distToPlayer < 290);
 
@@ -1628,7 +1818,26 @@ function MapleFocusMapInner({
   const finalTalk = openTalk?.kind === 'final';
   const talkBoss = finalTalk ? chapterGame : talkUnit?.game;
   const talkBossName = talkUnit?.game.name ?? world.finalPortal.title;
-  const talkMobCleared = talkMob ? clearedSet.has(`mob:${talkMob.id}`) : false;
+  // 복습 원정을 이긴 뒤에도 때가 된 개념이 남았으면 바로 다음 판으로 이어 간다
+  const reviewScene = scene.kind === 'battle' ? scene.review : undefined;
+  const reviewScope = reviewScene ? entriesInRange(reviewList, reviewScene.range, chapterNumber) : [];
+  const justAsked = scene.kind === 'battle' && reviewScene?.mode === 'missed' ? new Set(scene.config.questions.map((question) => question.nodeId)) : undefined;
+  const reviewLeft = reviewScene?.mode === 'due'
+    ? dueConcepts(reviewScope, now).length
+    : reviewScene?.mode === 'missed' ? missedEntries(reviewScope).filter((entry) => !justAsked?.has(entry.nodeId)).length : 0;
+  const canContinueReview = reviewLeft > 0;
+  const continueReview = () => { if (reviewScene) startReview(reviewScene.range, reviewScene.mode, justAsked); };
+  // 결과 화면 '개념 읽기': 흔들린 개념의 게시판으로 바로 간다
+  const readConceptFromBattle = (nodeId: string) => {
+    const board = world.boards.find((entry) => entry.nodeId === nodeId);
+    if (!board) return;
+    sessionVictoryRef.current = null;
+    refreshReview();
+    enterConceptSpace(board);
+  };
+
+  const talkMobReview = talkMob ? reviewMobIds.has(talkMob.id) : false;
+  const talkMobCleared = talkMob ? clearedSet.has(`mob:${talkMob.id}`) && !talkMobReview : false;
 
   // 지금 읽는 게시판
   const activeConcept = scene.kind === 'concept'
@@ -1705,6 +1914,15 @@ function MapleFocusMapInner({
               >
                 <BookOpen size={14} aria-hidden /><span>장 안내</span>
               </button>}
+              {hasReviewHistory && <button
+                type="button"
+                className={`mm-hud-btn mm-chapter-guide-button mm-review-button${dueCount > 0 ? ' has-due' : ''}`}
+                aria-label={dueCount > 0 ? `복습 (지금 ${dueCount}개)` : '복습'}
+                aria-expanded={reviewOpen}
+                onClick={() => { setOverviewOpen(false); setOpenTalk(null); setNow(Date.now()); setHubTab('today'); setReviewOpen(true); }}
+              >
+                <Brain size={15} aria-hidden /><span>복습</span>{dueCount > 0 && <b className="mm-review-count" aria-hidden>{dueCount}</b>}
+              </button>}
               {lootChapters.length > 0 && <button
                 type="button"
                 className="mm-hud-btn mm-chapter-guide-button"
@@ -1728,14 +1946,20 @@ function MapleFocusMapInner({
             </div>
           </header>
 
-          <section className="mm-quest" aria-label="지금 할 일" inert={Boolean(openTalk) || overviewOpen || lootOpen}>
+          <section className="mm-quest" aria-label="지금 할 일" inert={Boolean(openTalk) || overviewOpen || lootOpen || reviewOpen}>
             <div className="mm-quest-copy" aria-live="polite">
               <span>지금 할 일</span>
               {objective && destination ? <>
                 <strong>{LEARNING_LABEL[objective.mode]}</strong>
                 <span className="mm-quest-destination">{destination.title}</span>
+              </> : dueCount > 0 ? <>
+                <strong>복습할 때가 됐어요</strong>
+                <span className="mm-quest-destination">개념 {dueCount}개</span>
               </> : <strong>이 장의 탐험을 마쳤어요</strong>}
             </div>
+            {!objective && dueCount > 0 && <button type="button" onClick={() => { setNow(Date.now()); setHubTab('today'); setReviewOpen(true); }}>
+              <Brain size={15} aria-hidden />복습하기
+            </button>}
             {objective && destination && <button type="button" onClick={() => {
               if (atDestination) triggerInteraction(destination.target);
               else startWalkTo(...destination.approach);
@@ -1875,7 +2099,8 @@ function MapleFocusMapInner({
 
               {/* 👾 길목(도로) 위에 개념별 세부 주제로 배치된 복수 몹들 (활성 구간·근접 대상만 선명하게) */}
               {world.mobs.map((m) => {
-                const isMobCleared = clearedSet.has(`mob:${m.id}`);
+                const isReviewMob = reviewMobIds.has(m.id);
+                const isMobCleared = clearedSet.has(`mob:${m.id}`) && !isReviewMob;
                 const mobFocused =
                   (openTalk?.kind === 'mob' && openTalk.mobId === m.id) ||
                   (nearbyTarget?.kind === 'mob' && nearbyTarget.mobId === m.id);
@@ -1886,7 +2111,7 @@ function MapleFocusMapInner({
                   paused: true,
                 };
                 const isNear = Math.hypot(mp.x - renderPos.x, mp.y - renderPos.y) <= MOB_NEAR_RADIUS;
-                const isAwake = !isMobCleared && (hierarchy.activeFrontierMobIds.has(m.id) || isNear || mobFocused);
+                const isAwake = !isMobCleared && (hierarchy.activeFrontierMobIds.has(m.id) || isNear || mobFocused || isReviewMob);
                 const isDormant = !isMobCleared && !isAwake;
                 const isJustCompleted = returnVfx?.targetMobId === m.id;
 
@@ -1894,7 +2119,7 @@ function MapleFocusMapInner({
                   <button
                     key={m.id}
                     type="button"
-                    className={`mm-roam-mob${mobFocused ? ' is-talking' : ''}${mp.paused ? ' is-paused' : ''}${isMobCleared ? ' is-cleared' : ''}${isAwake ? ' is-awake' : ''}${isDormant ? ' is-dormant' : ''}${isNear ? ' is-near' : ''}${isJustCompleted ? ' is-just-completed' : ''}${mp.facing === 'left' ? ' is-left' : ''}`}
+                    className={`mm-roam-mob${mobFocused ? ' is-talking' : ''}${mp.paused ? ' is-paused' : ''}${isMobCleared ? ' is-cleared' : ''}${isReviewMob ? ' is-review' : ''}${isAwake ? ' is-awake' : ''}${isDormant ? ' is-dormant' : ''}${isNear ? ' is-near' : ''}${isJustCompleted ? ' is-just-completed' : ''}${mp.facing === 'left' ? ' is-left' : ''}`}
                     style={{
                       left: mp.x,
                       top: mp.y,
@@ -1906,7 +2131,7 @@ function MapleFocusMapInner({
                       if (panDragRef.current?.moved) return;
                       startWalkTo(mp.x, mp.y + 22, { kind: 'mob', mobId: m.id, nodeId: m.nodeId });
                     }}
-                    aria-label={`${m.name} (${m.focusLabel}), OX 대결${isMobCleared ? ' (격파 완료)' : ''}`}
+                    aria-label={`${m.name} (${m.focusLabel}), OX 대결${isMobCleared ? ' (격파 완료)' : isReviewMob ? ' (복습할 때)' : ''}`}
                   >
                     <span className="mm-mob-glow" aria-hidden />
                     {isJustCompleted && <span className="mm-complete-ripple is-gold" aria-hidden />}
@@ -1916,6 +2141,7 @@ function MapleFocusMapInner({
                         <Check size={10} strokeWidth={3.2} />
                       </span>
                     )}
+                    {isReviewMob && <span className="mm-mob-review-badge" aria-hidden>복습</span>}
                     <span className="mm-mob-chip">
                       {isMobCleared && <Check size={10} className="mm-entity-chk" aria-hidden />}
                     <span>{m.figureKey ? m.name : m.focusLabel}</span>
@@ -2142,6 +2368,7 @@ function MapleFocusMapInner({
             {/* ── 깔끔한 비주얼 노벨 하단 대화창 (길목 몹 / 장별 안내원 / 종합 보스) ── */}
             {overviewOpen && <MapOverview
               world={world}
+              marks={marks}
               onClose={closeOverview}
               onTravel={(branch) => {
                 closeOverview();
@@ -2172,6 +2399,7 @@ function MapleFocusMapInner({
                     <strong>{talkMob.name}</strong>
                     <span className="mm-vn-pill">{talkMob.focusLabel}</span>
                     {talkMobCleared && <span className="mm-vn-pill is-done" title="격파함" aria-label="격파함"><Check size={11} strokeWidth={3} aria-hidden /></span>}
+                    {talkMobReview && <span className="mm-vn-pill is-review">복습할 때</span>}
                   </div>
                   <button type="button" className="mm-vn-close" onClick={() => setOpenTalk(null)} aria-label="닫기">
                     <X size={16} aria-hidden />
@@ -2185,7 +2413,7 @@ function MapleFocusMapInner({
                     <BookOpen size={14} aria-hidden /> 개념 보기
                   </button>
                   <button type="button" className="fb-primary-btn" onClick={() => enterMobBattle(talkMob, talkBoard)}>
-                    <Swords size={15} aria-hidden /> OX 대결 <kbd className="mm-btn-kbd">Space</kbd>
+                    <Swords size={15} aria-hidden /> {talkMobReview ? '복습 대결' : 'OX 대결'} <kbd className="mm-btn-kbd">Space</kbd>
                   </button>
                 </footer>
               </section>
@@ -2285,7 +2513,15 @@ function MapleFocusMapInner({
             </header>
 
             <div key={activeConcept.board.nodeId} className="mm-concept-scroll" ref={conceptScrollRef} tabIndex={0} role="region" aria-label="개념 본문" autoFocus>
-              <BoardReading board={activeConcept.board} urls={urls} materials={materials} assets={assets} related={relatedBoards} onOpenRelated={enterConceptSpace} />
+              <BoardReading
+                board={activeConcept.board}
+                urls={urls}
+                materials={materials}
+                assets={assets}
+                related={relatedBoards}
+                onOpenRelated={enterConceptSpace}
+                missed={missedQuestions(activeConcept.board.node, quizMap.get(activeConcept.board.nodeId) ?? [], memory[activeConcept.board.nodeId]?.missed ?? [])}
+              />
               <footer className="board-finish">
                 <button type="button" className="fb-primary-btn" onClick={() => finishStudy(activeConcept.board)}>
                   <Check size={16} aria-hidden /> 읽기 완료 · 맵으로
@@ -2299,18 +2535,95 @@ function MapleFocusMapInner({
       {/* ═══ 씬 3: 풀스크린 OX 전투 씬 ═══ */}
       {scene.kind === 'battle' && (
         <BossBattleView
-          key={scene.config.battleKey}
+          key={`${scene.config.battleKey}:${scene.run ?? 0}`}
           config={scene.config}
           chapterNumber={chapterNumber}
           motif={scene.motif}
           portraitUrl={figureUrl(scene.config.figureKey)}
           landscapeUrl={landscapeUrl}
+          examAt={examAt}
+          readableNodeIds={readableNodeIds}
+          onReadConcept={readConceptFromBattle}
+          onContinue={canContinueReview ? continueReview : undefined}
+          continueLabel={`${reviewScene?.mode === 'missed' ? '남은 오답 풀기' : '이어서 복습'} · ${Math.min(reviewLeft, REVIEW_ROUND_SIZE)}문제`}
           onVictory={handleBattleVictoryWrapped}
           onClose={exitFromBattle}
         />
       )}
 
-      {lootOpen && <LootCollection chapters={lootChapters} current={chapterNumber} cleared={clearedSet} urls={urls}
+      {hubOpen && <ReviewHub
+        entries={reviewList}
+        chapterNumber={chapterNumber}
+        now={now}
+        examAt={examAt}
+        dailyLog={dailyLog}
+        chapterTitles={chapterTitles}
+        initialTab={hubTab}
+        mockHistory={mockLog}
+        onStart={startReview}
+        onStartRecall={startRecall}
+        onStartMock={() => { setOpenTalk(null); setReviewOpen(false); setMockOpen(true); }}
+        onOpenWeakSheet={() => { setOpenTalk(null); setReviewOpen(false); setWeakOpen(true); }}
+        onStartNew={(nextChapter) => {
+          setReviewOpen(false);
+          // 이 장에 다음 목표가 있으면 그리로 걸어가고, 이 장을 다 봤으면 못 만난 개념이 남은 장으로 옮긴다
+          if (objective && destination) {
+            if (!atDestination) startWalkTo(...destination.approach);
+            return;
+          }
+          const next = nextChapter === undefined || nextChapter === chapterNumber ? undefined : chapters?.find((chapter) => chapter.chapterNumber === nextChapter);
+          if (next) onSwitchChapter?.(next.id);
+        }}
+        onOpenBoard={(nodeId) => {
+          const board = world.boards.find((entry) => entry.nodeId === nodeId);
+          if (!board) return;
+          setReviewOpen(false);
+          enterConceptSpace(board);
+        }}
+        onClose={() => setReviewOpen(false)}
+      />}
+
+      {recallRound && <RecallSheet
+        concepts={recallRound}
+        onGrade={gradeRecall}
+        onOpenBoard={(nodeId) => {
+          const board = world.boards.find((entry) => entry.nodeId === nodeId);
+          if (!board) return;
+          setRecallRound(null);
+          enterConceptSpace(board);
+        }}
+        onClose={() => { setRecallRound(null); refreshReview(); }}
+      />}
+
+      {mockOpen && <MockExam
+        concepts={mockConcepts}
+        estimate={mockEstimate}
+        history={mockLog}
+        onFinish={finishMock}
+        readableNodeIds={readableNodeIds}
+        onOpenBoard={(nodeId) => {
+          const board = world.boards.find((entry) => entry.nodeId === nodeId);
+          if (!board) return;
+          setMockOpen(false);
+          enterConceptSpace(board);
+        }}
+        onClose={backToReadiness}
+      />}
+
+      {weakOpen && <WeakSheet
+        entries={reviewList}
+        now={now}
+        currentChapter={chapterNumber}
+        onOpenBoard={(nodeId) => {
+          const board = world.boards.find((entry) => entry.nodeId === nodeId);
+          if (!board) return;
+          setWeakOpen(false);
+          enterConceptSpace(board);
+        }}
+        onClose={backToReadiness}
+      />}
+
+      {lootOpen && <LootCollection chapters={lootChapters} current={chapterNumber} cleared={clearedSet} urls={urls} marks={marks} now={now}
         onClose={() => setLootOpen(false)} onReset={resetProgress} />}
 
       <IrisCurtain phase={irisPhase} origin={irisOrigin} zIndex={120} />

@@ -1215,6 +1215,17 @@
 .fb-explain-next {
   flex-shrink: 0;
 }
+/* 여러 개념이 섞인 전투에서 방금 문제가 어느 개념인지 */
+.fb-explain-concept {
+  margin: 0;
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 700;
+  word-break: keep-all;
+}
+/* 이 답이 기억 단계에 어떻게 남는지 한 줄 */
+.fb-explain-memory { margin: 0; color: #86efac; font-size: 12.5px; font-weight: 700; word-break: keep-all; }
+.fb-explain-memory.is-slip { color: #fda4af; }
 
 /* ── 전투 결과 전용 씬: 겹침·잘림 없이 단일 폭(560px)으로 정돈 ── */
 .fb-victory-stage {
@@ -1357,6 +1368,44 @@
   word-break: keep-all;
   text-align: left;
 }
+
+/* 결과 화면 '기억 단계': 개념마다 단계 점 + 이번 결과 + 다음 복습 때 */
+.fb-memory-sum { padding: 1px 7px; border-radius: var(--radius-pill); font-size: 11.5px; font-weight: 800; }
+.fb-memory-sum.is-up { background: rgb(74 222 128 / 0.16); color: #86efac; }
+.fb-memory-sum.is-down { background: rgb(244 63 94 / 0.18); color: #fda4af; }
+.fb-memory-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.fb-memory-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding: 8px 0;
+  color: #94a3b8;
+  font-size: 12.5px;
+}
+.fb-memory-row + .fb-memory-row { border-top: 1px solid rgb(148 163 184 / 0.1); }
+.fb-memory-row:first-child { padding-top: 2px; }
+.fb-memory-row:last-child { padding-bottom: 2px; }
+.fb-memory-title { flex: 1 1 9em; min-width: 0; color: #e2e8f0; font-size: 13.5px; font-weight: 600; word-break: keep-all; text-align: left; }
+.fb-memory-note { font-weight: 700; white-space: nowrap; }
+.fb-memory-note.is-up { color: #86efac; }
+.fb-memory-note.is-down { color: #fda4af; }
+.fb-memory-due { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fb-memory-read {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border: 1px solid rgb(148 163 184 / 0.24);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: #cbd5e1;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.fb-memory-read:hover { background: #223250; border-color: rgb(148 163 184 / 0.34); }
 
 .fb-victory-review-more {
   margin-top: var(--space-2);

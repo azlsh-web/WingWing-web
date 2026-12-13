@@ -1,0 +1,106 @@
+/* 약점 요약지 — 창 안에 들어가는 한 장. 숫자는 자릿수가 바뀌어도 흔들리지 않게 tabular-nums */
+.ui-modal:has(.mm-weak) { width: min(38rem, calc(100% - var(--space-6))); }
+/* 누르는 곳은 40px 이상 (폰): --space-8 + --space-2 */
+.mm-weak-close { display: grid; place-items: center; width: calc(var(--space-8) + var(--space-2)); height: calc(var(--space-8) + var(--space-2)); margin-left: auto; border: 0; border-radius: var(--radius); background: var(--color-surface-2); color: var(--color-text); cursor: pointer; }
+.mm-weak-close:hover { background: var(--color-border); }
+.mm-weak { display: grid; gap: var(--space-3); min-width: 0; }
+/* 한 칸짜리 격자가 긴 수식 때문에 창보다 넓어지지 않게 */
+.mm-weak, .mm-weak-chapter, .mm-weak-cards, .mm-weak-card, .mm-weak-points, .mm-weak-notes, .mm-weak-notes ul { grid-template-columns: minmax(0, 1fr); }
+.mm-weak .ui-button { min-height: calc(var(--space-8) + var(--space-2)); }
+
+.mm-weak-lead, .mm-weak-empty { margin: 0; font-size: var(--text-sm); font-variant-numeric: tabular-nums; word-break: keep-all; overflow-wrap: anywhere; }
+.mm-weak-empty { color: var(--color-text-muted); }
+.mm-weak-actions { display: flex; justify-content: flex-end; }
+
+/* 개수 고르기 + 인쇄 */
+.mm-weak-tools { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
+.mm-weak-sizes { display: inline-flex; align-items: center; gap: var(--space-half); padding: var(--space-half); border-radius: var(--radius); background: var(--color-surface-2); }
+.mm-weak-sizes-label { padding-inline: var(--space-2); color: var(--color-text-muted); font-size: var(--text-sm); white-space: nowrap; }
+.mm-weak-size { position: relative; display: grid; place-items: center; min-width: calc(var(--space-8) + var(--space-2)); min-height: calc(var(--space-8) + var(--space-2)); padding: 0 var(--space-2); border-radius: calc(var(--radius) - var(--space-half)); color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 700; font-variant-numeric: tabular-nums; cursor: pointer; }
+/* 라디오 단추는 칸 전체를 덮어 숨긴다 (누르는 곳과 키보드 조작은 그대로) */
+.mm-weak-size input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.mm-weak-size:has(input:checked) { background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-card); }
+.mm-weak-size:has(input:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+/* 장 묶음 */
+.mm-weak-chapter { display: grid; gap: var(--space-2); min-width: 0; }
+.mm-weak-chapter-title { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 700; font-variant-numeric: tabular-nums; }
+.mm-weak-cards { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+
+/* 개념 하나 */
+.mm-weak-card { display: grid; gap: var(--space-2); min-width: 0; padding: var(--space-3); border-radius: var(--radius); border-inline-start: 3px solid var(--color-border); background: var(--color-surface-2); }
+.mm-weak-card.is-slip { border-inline-start-color: var(--color-danger); }
+.mm-weak-card-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); }
+.mm-weak-title { margin: 0; font-size: var(--text-md); overflow-wrap: anywhere; word-break: keep-all; }
+.mm-weak-read { display: grid; place-items: center; width: calc(var(--space-8) + var(--space-2)); height: calc(var(--space-8) + var(--space-2)); padding: 0; border: 0; border-radius: var(--radius); background: var(--color-surface); color: var(--color-text-muted); cursor: pointer; }
+.mm-weak-read:hover { color: var(--color-text); }
+.mm-weak-meta { display: flex; align-items: center; gap: var(--space-1) var(--space-3); flex-wrap: wrap; color: var(--color-text-muted); font-size: var(--text-xs); }
+.mm-weak-chance { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mm-weak-reason { min-width: 0; font-variant-numeric: tabular-nums; word-break: keep-all; overflow-wrap: anywhere; }
+.mm-weak-card.is-slip .mm-weak-reason { color: var(--color-danger); }
+
+.mm-weak-points { display: grid; gap: var(--space-1); min-width: 0; margin: 0; padding-inline-start: var(--space-4); font-size: var(--text-sm); }
+/* 긴 수식은 줄 안에서만 옆으로 민다 (창이 옆으로 늘어나지 않게) */
+.mm-weak-points li { min-width: 0; }
+.mm-weak-point { display: block; }
+.mm-weak-point, .mm-weak-prompt, .mm-weak-notes details p, .mm-weak-print-answer { min-width: 0; overflow-x: auto; overflow-wrap: anywhere; }
+
+/* 전에 틀린 문제 */
+.mm-weak-notes { display: grid; gap: var(--space-1); min-width: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--color-danger-soft); }
+.mm-weak-notes h5 { margin: 0; color: var(--color-text-muted); font-size: var(--text-xs); font-weight: 600; }
+.mm-weak-notes ul { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.mm-weak-notes li { min-width: 0; }
+.mm-weak-prompt { margin: 0; font-size: var(--text-sm); font-weight: 600; }
+.mm-weak-notes details { font-size: var(--text-sm); }
+/* 위아래 여백으로 누르는 높이를 40px 넘게 */
+.mm-weak-notes summary { width: fit-content; padding-block: var(--space-3); color: var(--color-text-muted); cursor: pointer; }
+.mm-weak-notes summary:hover { color: var(--color-text); }
+.mm-weak-notes details p, .mm-weak-print-answer { margin: 0; }
+.mm-weak-notes strong { margin-inline-end: var(--space-1); }
+.mm-weak-notes strong.is-o { color: var(--color-ok); }
+.mm-weak-notes strong.is-x { color: var(--color-danger); }
+/* 인쇄할 때만 보이는 정답 줄 */
+.mm-weak-print-answer { display: none; font-size: var(--text-sm); }
+
+.mm-weak-foot { margin: 0; color: var(--color-text-muted); font-size: var(--text-xs); word-break: keep-all; }
+
+/* 인쇄: 이 창만 종이에 맞게. 뒤 화면은 창 뒤 가림막을 종이 색으로 칠해 가린다 */
+@media print {
+  .ui-modal:has(.mm-weak) {
+    /* 종이 위 글자 색으로 바꾼다 (어두운 테마의 밝은 글자는 흰 종이에서 안 보인다) */
+    --color-text: var(--note-ink);
+    --color-text-muted: var(--note-ink-muted);
+    --color-border: var(--note-ink-muted);
+    --color-danger: var(--note-tc-red);
+    --color-ok: var(--note-tc-green);
+    --code-inline-fg: var(--note-ink);
+    --code-inline-bg: transparent;
+    --tc-gray: var(--note-tc-gray); --tc-brown: var(--note-tc-brown); --tc-orange: var(--note-tc-orange); --tc-yellow: var(--note-tc-yellow); --tc-green: var(--note-tc-green);
+    --tc-blue: var(--note-tc-blue); --tc-purple: var(--note-tc-purple); --tc-pink: var(--note-tc-pink); --tc-red: var(--note-tc-red);
+    /* 화면 가운데 뜬 창을 문서 맨 위에서부터 흐르게 해서 여러 쪽으로 넘어가게 한다 */
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: var(--color-paper);
+    color: var(--note-ink);
+    print-color-adjust: exact;
+  }
+  .ui-modal:has(.mm-weak)::backdrop { background: var(--color-paper); print-color-adjust: exact; }
+  .ui-modal:has(.mm-weak) .ui-modal-body { padding: 0; }
+  .mm-weak-close, .mm-weak-tools, .mm-weak-read, .mm-weak-notes details { display: none; }
+  .mm-weak-print-answer { display: block; }
+  .mm-weak-card { border: 1px solid var(--color-border); border-inline-start-width: 3px; background: none; break-inside: avoid; }
+  .mm-weak-card.is-slip { border-color: var(--color-danger); }
+  .mm-weak-notes { padding: 0; background: none; }
+  .mm-weak-chapter-title { break-after: avoid; }
+  .mm-weak-point, .mm-weak-prompt, .mm-weak-print-answer { overflow: visible; }
+  /* 단계 점은 바탕색으로 그려서 그대로 찍히게 한다 */
+  .mm-weak .mem-pip { print-color-adjust: exact; }
+}
