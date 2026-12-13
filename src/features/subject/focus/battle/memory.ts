@@ -303,11 +303,38 @@ export function calibrationAdvice(calibration: Calibration): { tone: 'over' | 'u
   return null;
 }
 
+/** 그날 0시 (쓰는 사람 시간대) */
+const dayStart = (ms: number) => { const date = new Date(ms); return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime(); };
+
 /** 시험까지 남은 날 — 사이트의 D-day와 같게 달력 날짜로 센다 (오늘이면 0). 지났으면 null */
 export function daysUntil(examAt: number | undefined, now: number): number | null {
   if (examAt === undefined || !Number.isFinite(examAt) || examAt <= now) return null;
-  const dayStart = (ms: number) => { const date = new Date(ms); return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime(); };
   return Math.round((dayStart(examAt) - dayStart(now)) / DAY);
+}
+
+/** 오늘 겨뤄 본 개념 수와 곧 돌아올 개념 수 — 하루 공부량을 가늠하는 용도 (달력 날짜 기준) */
+export interface ReviewForecast {
+  /** 오늘 한 번이라도 겨뤄 본 개념 */
+  doneToday: number;
+  /** 지금은 아니지만 오늘 안에 다시 올 개념 */
+  laterToday: number;
+  tomorrow: number;
+  /** 지금부터 7일 안에 돌아올 개념 (오늘 · 내일 것 포함) */
+  week: number;
+}
+
+export function reviewForecast(candidates: readonly ReviewCandidate[], now: number): ReviewForecast {
+  const today = dayStart(now);
+  const forecast: ReviewForecast = { doneToday: 0, laterToday: 0, tomorrow: 0, week: 0 };
+  for (const { memory } of candidates) {
+    if (!memory) continue;
+    if (memory.lastAt >= today && memory.lastAt <= now) forecast.doneToday += 1;
+    if (memory.dueAt <= now) continue;
+    if (memory.dueAt < today + DAY) forecast.laterToday += 1;
+    else if (memory.dueAt < today + 2 * DAY) forecast.tomorrow += 1;
+    if (memory.dueAt < now + 7 * DAY) forecast.week += 1;
+  }
+  return forecast;
 }
 
 /** 시험 전까지 아직 겨뤄 보지 않은 개념을 한 번씩 만나려면 하루에 몇 개씩인지 (오늘 포함). 남은 날이 없거나 다 만났으면 null */

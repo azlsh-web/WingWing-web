@@ -18,6 +18,7 @@ import {
   memoryMarks,
   memoryState,
   nextDueAt,
+  reviewForecast,
   nextMissed,
   outcomeOf,
   reviewInterval,
@@ -206,6 +207,20 @@ describe('복습 대상 고르기', () => {
   it('착각 → 낮은 단계 → 오래 밀린 순서로 묻는다', () => {
     expect(dueConcepts(candidates, T0).map((candidate) => candidate.nodeId))
       .toEqual(['due-slip', 'due-box1', 'cleared-no-record', 'due-box3']);
+  });
+
+  it('복습 예정: 오늘 겨룬 개념과 오늘 · 내일 · 7일 안에 돌아올 개념을 달력 날짜로 센다', () => {
+    const noon = new Date(2026, 11, 13, 12).getTime();
+    const HOUR = 60 * MINUTE;
+    const list: ReviewCandidate[] = [
+      { nodeId: 'today-done-due-tonight', memory: memory({ lastAt: noon - HOUR, dueAt: noon + 3 * HOUR }), cleared: true },
+      { nodeId: 'today-done-due-now', memory: memory({ lastAt: noon - 2 * HOUR, dueAt: noon - HOUR }), cleared: true },
+      { nodeId: 'yesterday-due-tomorrow', memory: memory({ lastAt: noon - DAY, dueAt: noon + 20 * HOUR }), cleared: true },
+      { nodeId: 'due-in-5-days', memory: memory({ lastAt: noon - 2 * DAY, dueAt: noon + 5 * DAY }), cleared: true },
+      { nodeId: 'due-in-10-days', memory: memory({ lastAt: noon - 4 * DAY, dueAt: noon + 10 * DAY }), cleared: true },
+      { nodeId: 'no-record', cleared: true },
+    ];
+    expect(reviewForecast(list, noon)).toEqual({ doneToday: 2, laterToday: 1, tomorrow: 1, week: 3 });
   });
 
   it('미리 풀기는 만난 적 있는 개념만, 약한 것부터', () => {

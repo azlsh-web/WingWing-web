@@ -5,7 +5,7 @@
 import { useState } from 'react';
 import { BookOpen } from 'lucide-react';
 import { Button, Modal } from '../../../../ui';
-import { calibrationAdvice, calibrationOf, daysUntil, dueConcepts, dueLabel, examPace, isDue, memoryState, nextDueAt, summarizeMemory, weakestConcepts } from './memory';
+import { calibrationAdvice, calibrationOf, daysUntil, dueConcepts, dueLabel, examPace, isDue, memoryState, nextDueAt, reviewForecast, summarizeMemory, weakestConcepts } from './memory';
 import { MemoryPips } from './MemoryPips';
 import { entriesInRange, missedCount, missedEntries, REVIEW_ROUND_SIZE, type ReviewEntry, type ReviewMode, type ReviewRange } from './review';
 import './ReviewHub.css';
@@ -47,6 +47,13 @@ export function ReviewHub({ entries, chapterNumber, now, examAt, onStart, onOpen
   // 시험 범위 전체 기준 (범위 탭과 상관없이): 아직 못 만난 개념을 시험 전에 한 번씩 보려면 하루 몇 개인지
   const pace = examPace(entries, now, examAt);
   const daysLeft = daysUntil(examAt, now);
+  const forecast = reviewForecast(scoped, now);
+  const forecastItems = [
+    { label: '오늘 겨룬 개념', value: forecast.doneToday },
+    { label: '오늘 다시 올 개념', value: forecast.laterToday },
+    { label: '내일 올 개념', value: forecast.tomorrow },
+    { label: '7일 안에 올 개념', value: forecast.week },
+  ].filter((item, index) => item.value > 0 && (index < 3 || forecast.week > forecast.laterToday + forecast.tomorrow));
   const stats = [
     { key: 'solid', label: '단단함', value: summary.solid },
     { key: 'learning', label: '익히는 중', value: summary.learning },
@@ -106,6 +113,10 @@ export function ReviewHub({ entries, chapterNumber, now, examAt, onStart, onOpen
       {(hidden > 0 || showAll) && <button type="button" className="mm-review-more" aria-expanded={showAll} onClick={() => setShowAll((value) => !value)}>
         {showAll ? '접기' : due.length > REVIEW_ROUND_SIZE ? `이번 판 뒤에 올 개념 ${hidden}개 더 보기` : `나중에 돌아올 개념 ${hidden}개 더 보기`}
       </button>}
+
+      {forecastItems.length > 0 && <dl className="mm-review-cal" aria-label="복습 예정">
+        {forecastItems.map((item) => <div key={item.label}><dt>{item.label}</dt><dd>{item.value}개</dd></div>)}
+      </dl>}
 
       {pace && <p className="mm-review-pace">아직 겨뤄 보지 않은 개념 {pace.untested}개 · 하루 {pace.perDay}개씩이면 시험 전에 한 번씩 만나요</p>}
 
