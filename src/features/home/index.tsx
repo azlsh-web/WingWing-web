@@ -24,6 +24,7 @@ import { HomeToday } from './HomeToday';
 import { saveLastSubject } from './today';
 import { useHomeNumbers } from './useHomeNumbers';
 import { SubjectManage } from './SubjectManage';
+import { SubjectArt } from './SubjectArt';
 import { Groups } from './Groups';
 import { FEATURES } from '../../app/features';
 import { AddSubject } from './AddSubject';
@@ -44,9 +45,6 @@ const ADD_NEEDS_LOGIN: LoginReason = {
  * 과목 카드 위 띠: 빈 그라데이션 대신 과목 이름 첫 글자 + 과목 코드 · 교수 (2026-12-13, 덜 만든 것처럼 보였다).
  * 바탕 색은 과목마다 네 가지 중 하나 — 카드끼리 구별되게. 폰 세로 목록에서는 띠를 숨긴다(home.css)
  */
-function initialOf(name: string): string {
-  return Array.from(name.trim()).find((ch) => /[\p{L}\p{N}]/u.test(ch))?.toUpperCase() ?? '·';
-}
 function toneOf(id: string): number {
   let h = 0;
   for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
@@ -56,7 +54,7 @@ function CardBand({ subject }: { subject: Subject }) {
   const meta = [subject.code, subject.professor].filter(Boolean).join(' · ');
   return (
     <span className="hs-band" data-tone={toneOf(subject.id)} aria-hidden>
-      <b className="hs-initial">{initialOf(subject.name)}</b>
+      <SubjectArt id={subject.id} name={subject.name} />
       {meta && <small className="hs-meta">{meta}</small>}
     </span>
   );

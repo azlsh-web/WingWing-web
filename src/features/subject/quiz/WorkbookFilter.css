@@ -33,8 +33,8 @@
 .wbf-chips .wbf-r-wrong[aria-pressed='true'] .wbf-label { color: var(--color-danger); }
 .wbf-chips .wbf-r-bookmarked[aria-pressed='true'] .wbf-label { color: var(--color-star); }
 /* [✏️ 내 문제 만들기]: 작은 ＋만으로는 찾지 못해 글자와 함께 */
-.wbf-chips .wbf-make { align-items: center; color: var(--color-text); background: var(--color-surface); }
-.wbf-chips .wbf-make:hover { background: var(--color-accent-soft); }
+.wbf-chips .wbf-make { display: grid; place-items: center; padding-inline: var(--space-2); }
+.wbf-chips .wbf-make:hover { color: var(--color-accent); background: var(--color-accent-soft); }
 /* 빠르게 고르기 [틀린 것만] · [★만] — 세 단계를 한 번에 */
 .wbf-quick { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .wbf-quick button { display: inline-flex; align-items: baseline; gap: var(--space-1); min-height: calc(var(--space-8) + var(--space-1)); padding: var(--space-1) var(--space-3); border: 0; border-radius: var(--radius-pill); background: var(--color-surface); color: var(--color-text); font: inherit; font-weight: 700; white-space: nowrap; cursor: pointer; }

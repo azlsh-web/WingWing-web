@@ -121,7 +121,7 @@ export function AskAi({ quiz, onLook, asks, onAsks }: {
       : !ai.ready ? <p className="ask-note">AI에게 물어보기는 준비 중이에요.</p>
       : left === 0 && !busy ? <div className="ask-failed"><p>오늘 물어볼 수 있는 횟수({ai.limit}번)를 다 썼어요. 내일 다시 물어볼 수 있어요.</p><Button size="small" onClick={() => navigate('/plans')}>요금제 보기</Button></div>
       : <form className="ask-form" onSubmit={(e) => { e.preventDefault(); void ask(question); }}>
-        <textarea className="ui-input" rows={2} maxLength={MAX_QUESTION} aria-label="AI에게 물어볼 말" placeholder={log.length ? '더 궁금한 것' : '이 문제에서 궁금한 것 (예: 2번은 왜 틀렸나요?)'} value={question} disabled={busy} onChange={(e) => setQuestion(e.target.value)} onKeyDown={(e) => submitOnShortcut(e, () => void ask(question))} />
+        <textarea className="ui-input" rows={2} maxLength={MAX_QUESTION} aria-label="AI에게 물어볼 말" placeholder="이 문제에서 궁금한 것 (예: 2번은 왜 틀렸나요?)" value={question} disabled={busy} onChange={(e) => setQuestion(e.target.value)} onKeyDown={(e) => submitOnShortcut(e, () => void ask(question))} />
         <span className="ask-count" aria-hidden>{question.length}/{MAX_QUESTION}</span>
         <Button type="submit" variant="primary" size="small" disabled={busy || !question.trim()}>묻기</Button>
       </form>}

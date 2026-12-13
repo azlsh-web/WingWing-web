@@ -57,6 +57,7 @@ import { AppFrame } from './AppFrame';
 import { entryFor } from './entry';
 import { deferPay, leavePay, usePayRoute, type PayKind } from './payPath';
 import { isKnownPath, NO_ENTRY, NO_SCREEN } from './routes';
+import { FEATURES } from './features';
 
 type Route = { screen: 'home' } | { screen: 'subject'; target: SubjectTarget; visit: number };
 
@@ -163,6 +164,8 @@ function NoLoginRoutes() {
   if (pay) return <PayRoute kind={pay} />;
   // 없는 주소는 홈 + 알림. 로그인 · 관리자 주소는 있는 주소지만 이 모드에 없어 예전처럼 말없이 홈
   if (!isKnownPath(path)) return <GoHome why={NO_SCREEN} />;
+  // 🪄 만들기를 숨긴 발표판(P1): 주소를 직접 쳐도 홈으로 (FEATURES.magic, 2026-12-13 "마술봉 여전히 찾아지는데?") — 주소 · 화면 코드는 그대로
+  if (!FEATURES.magic && path === '/make') return <GoHome why={NO_SCREEN} />;
   if (path === '/plans') return <PlansRoute />;
   if (path === '/make') return canEdit ? <MakeRoute /> : <GoHome why={NO_ENTRY} />;
   return <><Screens canEdit={canEdit} /><WhatsNew /></>;
@@ -231,6 +234,8 @@ function AuthRoutes() {
   // 화면마다 <PageTitle>로 탭 제목을 바꾼다 (홈 · 과목은 Screens 안에서)
   const denied = <><PageTitle name="아주대 계정 안내" /><AccessRequestPage /></>;
   if (!isKnownPath(path)) return <GoHome why={NO_SCREEN} />;
+  // 🪄 만들기를 숨긴 발표판(P1): 주소를 직접 쳐도 홈으로 (FEATURES.magic, 2026-12-13 "마술봉 여전히 찾아지는데?") — 주소 · 화면 코드는 그대로
+  if (!FEATURES.magic && path === '/make') return <GoHome why={NO_SCREEN} />;
   if (path === '/login' || path === '/register') return <><PageTitle name="로그인" /><LoginPage /></>; // #/register = 옛 가입 주소 — 가입도 구글 로그인으로
   if (path === '/admin') {
     // 관리자가 아니면(둘러보기 포함) 다른 볼 수 없는 화면처럼 홈으로 + 알림. 로그인 확인이 실패한 사람은 AdminRoute가 로그인 화면으로
@@ -314,7 +319,7 @@ function Screens({ canEdit, userId, prefs, onPrefs, account = false, admin, gues
     if (subjectState(history.state)) history.replaceState(null, '');
     setRoute({ screen: 'home' });
   };
-  const onMagic = canEdit ? openMagic : () => {};
+  const onMagic = canEdit && FEATURES.magic ? openMagic : () => {};
   // ⚙ 안 계정 칸 — 홈 왼쪽 줄 ⚙와 과목 안 ⚙가 같은 것
   // 로그인 버튼은 까닭 없이 부른다 (누른 이벤트가 까닭으로 넘어가지 않게)
   const askLogin = guest && (() => guest.ask());
@@ -359,7 +364,7 @@ function Screens({ canEdit, userId, prefs, onPrefs, account = false, admin, gues
       onHome={goHome}
       canEdit={canEdit}
       userId={userId}
-      onMagic={canEdit ? openMagic : undefined}
+      onMagic={canEdit && FEATURES.magic ? openMagic : undefined}
       // 과목 안 ⚙ '과목 관리' = 홈 ✎와 같은 판 (판 하나, 문 둘 — 2026-12-08)
       renderManage={canEdit ? (subjectId, onClose) => <SubjectManage subjectId={subjectId} userId={userId} onClose={onClose} onMagic={openMagic} onDeleted={leaveDeleted} /> : undefined}
       prefs={prefs}

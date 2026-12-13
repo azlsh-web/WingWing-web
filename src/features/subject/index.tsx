@@ -1,6 +1,6 @@
 /** 과목 화면: 탐색과 설정은 왼쪽 줄, 공부 도구는 현재 보기의 오른쪽 아래에 둔다. */
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { ArrowLeft, Headphones, ListFilter, NotebookPen, StickyNote, X } from 'lucide-react';
+import { ArrowLeft, Headphones, ListFilter, StickyNote, X } from 'lucide-react';
 import type { QuizFilter, SubjectScreenProps } from '../../app/contracts';
 import { FEATURES } from '../../app/features';
 import { ancestorsOf, buildTree, computeMastery, currentExam, editedIds, findNode, examScopeTree, unitsInScope, withExamQuizzes, withTextEdits } from '../../core';
@@ -161,7 +161,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   // 문제집 id는 과목을 불러온 뒤에 알 수 있어 그릴 때 채운다 — 필터에서 한 번 고르면 그만둔다
   const lastPick = useRef<WorkbookPick | null>(null);
   const [fillBooks, setFillBooks] = useState(true);
-  // 목차 [공부 범위 고르기]로 고른 공부 범위 — 개념 · 문제집 · 문제 만들기가 같이 따른다. null = 시험 범위 전체.
+  // 목차 [범위 수정]으로 고른 공부 범위 — 개념 · 문제집 · 문제 만들기가 같이 따른다. null = 시험 범위 전체.
   // 기억하지 않는다: 다음에 들어와 장이 빠져 있으면 내용이 사라진 줄 안다 (사용자 2026-12-12)
   const [workbookScope, setWorkbookScope] = useState<Id[] | null>(null);
   const [notesRaw, setNotes] = useState<WorkbookPick | null>(() => {
@@ -291,7 +291,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const workbookUnits = readUnits;
   const rangeEmpty = workbookScope?.length === 0;
   const mastery = useMemo(() => (snap ? computeMastery(scopeTree, snap.quizzes, snap.attempts) : new Map()), [snap, scopeTree]);
-  const books = useMemo(() => buildQuizBooks(rawSnap?.quizzes ?? [], rawSnap?.authors, me), [rawSnap?.quizzes, rawSnap?.authors, me]);
+  const books = useMemo(() => buildQuizBooks(rawSnap?.quizzes ?? [], rawSnap?.authors), [rawSnap?.quizzes, rawSnap?.authors]);
   const notes = notesRaw && fillBooks && !notesRaw.books.length && books.labels.size ? { ...notesRaw, books: [...books.labels.keys()] } : notesRaw;
   // 처음 들어오면 한 번 사용법 안내 (내용이 있는 과목에서만)
   const [touring, setTouring] = useState(() => !tourSeen(SUBJECT_TOUR_KEY));
@@ -590,7 +590,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     </>}
   </button>;
   // 개념 · 문제집 버튼: 켜진 것은 또렷하게, 꺼진 것은 흐리게 (글자 없이 — 이름은 마우스를 올리면 바로 옆에, data-tip)
-  // 문제집 아이콘: 빨간 공책에 ×라 지우기 버튼처럼 보였다 — 쓰던 아이콘 묶음(lucide)의 공책 + 연필로 (2026-12-13)
+  // 문제집 아이콘: 빨간 공책에 ×라 지우기 버튼처럼 보였다 — 개념 아이콘과 같은 그림 스타일 · 같은 남색 테두리 · 빨간 공책은 그대로 두고 ×만 ✓로 (2026-12-13, 사용자 "테두리 색 정도는 남겨놨으면")
   const viewButtons = <>
     <button type="button" className="study-view-toggle view-concept" aria-label="개념" aria-pressed={!focus && (phone ? conceptShown : !notes || conceptOn)}
       data-tip={focus || !notes ? '개념' : phone ? '개념 보기' : conceptOn ? '개념 끄기' : '개념 켜기'} onClick={toggleConcept}>
@@ -598,7 +598,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     </button>
     <button type="button" data-tour="notes" className="study-view-toggle view-workbook" aria-label="문제집" aria-pressed={!focus && (phone ? notesList : !!notes)}
       data-tip={focus ? '문제집' : !notes ? '문제집 켜기' : phone ? (workbookReview ? '문제집으로' : '문제집 끄기') : conceptOn ? '문제집 끄기' : '문제집'} onClick={toggleWorkbook}>
-      <NotebookPen size={24} aria-hidden />
+      <img src="/icons/view-workbook-check.png" alt="" />
     </button>
   </>;
   const home = <SubjectHome exams={snap.exams} onHome={onHome} />;
@@ -688,7 +688,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
           ) : rangeEmpty ? (
             <div className="read-empty">
               <h2>고른 범위가 없어요</h2>
-              <p className="muted">☰ 목차의 [공부 범위 고르기]에서 공부할 장을 골라 주세요.</p>
+              <p className="muted">☰ 목차의 [범위 수정]에서 공부할 장을 골라 주세요.</p>
             </div>
           ) : (
             <Reading {...readingProps} highlightBlockIds={shownBlockIds} activeUnitId={activeUnit?.id ?? null}
@@ -722,7 +722,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
             <StickyNote size={20} aria-hidden />
           </button>
           <button type="button" data-tour="cello" className={`listen-main ${cello ? 'on' : ''}`} aria-label="셀로판지"
-            aria-pressed={cello} title={cello ? '셀로판지 끄기' : '셀로판지: 판으로 핵심어를 가려요'} onClick={() => { if (phone) closePanel('settings'); setCello(!cello); }}>
+            aria-pressed={cello} title="셀로판지" onClick={() => { if (phone) closePanel('settings'); setCello(!cello); }}>
             <img className="rail-img" src={cello ? '/icons/blank-on.svg' : '/icons/blank-off.svg'} alt="" />
           </button>
           {showNotes && <span className="study-listen-slot" ref={setListenHost} />}

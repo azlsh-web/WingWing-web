@@ -11,9 +11,10 @@
  *   글자 배치 · 크기는 그대로, 색만 바뀐다. 펜으로 글자를 고르는 중이거나 포스트잇 붙이기를 켜 둔 동안은 눌러 보기를 하지 않는다.
  *   판 밖으로 나간 낱말은 다시 숨는 차례로 돌아간다(다음에 판 아래로 들면 숨김).
  * - 도구줄(색 · 손잡이 · 끄기)은 판 안이 아니라 판 위쪽 바깥에 붙은 작은 탭 — 판 안 첫 줄 글자를 가리지 않게 (2026-12-13).
+ *   손잡이 막대 · 끄기 − 모양은 원래 그대로 (아이콘으로 바꿨다가 되돌림, 사용자 12-13).
  */
 import { useEffect, useRef, type CSSProperties } from 'react';
-import { GripHorizontal, X } from 'lucide-react';
+import { Minus } from 'lucide-react';
 import { TOUCH_HOLD, touchIntent } from '../notes/lightStroke';
 import {
   CELLO_COLORS, CELLO_LABEL, clampTop, fitHeight, isTap, loadCelloSpot, panelHeight, saveCelloSpot, spotFromTop, topFromSpot, underPanel,
@@ -302,8 +303,8 @@ export function Cello({ pane, phone, color, onColor, onExit }: {
             ))}
           </div>
           <button type="button" className="cello-grip" aria-label="판 옮기기 (위아래 화살표, Enter로 가린 핵심어 모두 보기)"
-            title="끌면 판이 옮겨져요. 가린 핵심어는 눌러서 하나씩 볼 수 있어요"><GripHorizontal size={16} aria-hidden /></button>
-          <button type="button" className="cello-close" onClick={() => exitRef.current()} aria-label="셀로판지 끄기" title="셀로판지 끄기"><X size={16} aria-hidden /></button>
+            title="끌면 판이 옮겨져요. 가린 핵심어는 눌러서 하나씩 볼 수 있어요" />
+          <button type="button" className="cello-close" onClick={() => exitRef.current()} aria-label="셀로판지 끄기" title="셀로판지 끄기"><Minus size={16} aria-hidden /></button>
         </div>
       </div>
     </div>

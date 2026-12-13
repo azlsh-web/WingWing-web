@@ -218,8 +218,7 @@ export function Toc({ tree, selectedId, openIds, viewingId, onSelect, workbookSc
         {trail}
       </div>
       {!cover && !editing && !locked && onWorkbookScope && tree.length > 0 && <div className="toc-range">
-        <Button className="toc-range-toggle" size="small" variant="primary"
-          title={picking ? '고른 장 · 절 · 단원만 개념 · 문제집에 보여요' : '개념 · 문제집에서 공부할 장 · 절 · 단원을 골라요'} onClick={() => {
+        <Button className="toc-range-toggle" size="small" variant="primary" onClick={() => {
           if (draftScope === null) {
             setDraftScope(workbookScope ?? tree.map(({ id }) => id));
             return;
@@ -227,10 +226,10 @@ export function Toc({ tree, selectedId, openIds, viewingId, onSelect, workbookSc
           onWorkbookScope(draftScope);
           setDraftScope(null);
         }}>
-          {/* '범위 수정'은 무엇을 고치는지 몰라서 (2026-12-13): 고르기 → 이 범위로 보기 */}
-          <ListChecks size={16} aria-hidden /> {picking ? '이 범위로 보기' : '공부 범위 고르기'}
+          {/* 이름은 사용자가 정한 '범위 수정' · '범위 수정 완료' (12-13에 바꿨다가 되돌림) */}
+          <ListChecks size={16} aria-hidden /> {picking ? '범위 수정 완료' : '범위 수정'}
         </Button>
-        {/* 모두 선택 · 모두 해제는 공부 범위 버튼 오른쪽 — 목차를 내려도 늘 보인다 (사용자 2026-12-13) */}
+        {/* 모두 선택 · 모두 해제는 범위 수정 버튼 오른쪽 — 목차를 내려도 늘 보인다 (사용자 2026-12-13) */}
         {draftScope !== null && <TreeCheckBulk tree={tree} value={draftScope} onChange={setDraftScope} />}
       </div>}
       {cover ?? <div className="toc-body">

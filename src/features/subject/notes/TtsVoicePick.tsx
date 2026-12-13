@@ -39,13 +39,19 @@ export function TtsVoicePick({ voice }: { voice: PetVoice }) {
   const row = useRef<HTMLDivElement | null>(null);
   /** 받기를 누른 뒤인가: 그 받기가 실패 · 못 둠으로 끝났을 때만 알린다(🎧가 꺼내다 실패한 것까지 받기 실패로 말하지 않게) */
   const asked = useRef(false);
-  // 🎧가 쌤 목소리 없이 기기 목소리로 읽으며 한 줄 안내했으면, 처음 ⚙️를 열 때 이 줄을 보이게 하고 받기 버튼을 반짝
-  const [nudge, setNudge] = useState(takeGuide);
-  const firstNudge = useRef(nudge);
+  const [nudge, setNudge] = useState(false);
   // 로그인 전 둘러보기에서는 약 400MB 받기를 권하지 않는다 (이미 받아 둔 기기면 그대로 쓴다)
   const sample = useSampleMode();
+  // 🎧가 보낸 안내(사용자 2026-12-12): 이 줄을 보이게 하고 받기 버튼을 반짝 — 설정이 이미 열려 있으면 신호로, 새로 열렸으면 그려질 때 받는다
   useEffect(() => {
-    if (firstNudge.current) requestAnimationFrame(() => row.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+    const show = () => {
+      if (!takeGuide()) return;
+      setNudge(true);
+      requestAnimationFrame(() => row.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+    };
+    show();
+    window.addEventListener('wingwing:open-settings', show);
+    return () => window.removeEventListener('wingwing:open-settings', show);
   }, []);
   // 받기 버튼은 저장 여부를 안 뒤에 그려지니, 그때 키보드 초점을 옮긴다 (Enter 한 번으로 받기)
   useEffect(() => {

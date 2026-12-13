@@ -51,11 +51,11 @@ describe('문제집 = 작성자 + 몇 번째 문제집(book)', () => {
     expect(books.labels.get(books.byQuiz.get(exam.id)!)?.label).toBe('WingWing');
   });
 
-  it('내가 만든 문제집은 닉네임 대신 "내 문제"', () => {
+  it('내가 만든 문제집도 닉네임 그대로 ("내 문제"로 바꾸지 않는다)', () => {
     const mine = quiz('mine', 1, 'me', ['concept']);
     const friend = quiz('friend', 2, 'b', ['concept']);
-    const books = buildQuizBooks([mine, friend], [{ id: 'me', nickname: '다온' }, { id: 'b', nickname: '바다' }], 'me');
+    const books = buildQuizBooks([mine, friend], [{ id: 'me', nickname: '다온' }, { id: 'b', nickname: '바다' }]);
     const label = (q: Quiz) => books.labels.get(books.byQuiz.get(q.id)!)?.label;
-    expect([mine, friend].map(label)).toEqual(['내 문제', '바다']);
+    expect([mine, friend].map(label)).toEqual(['다온', '바다']);
   });
 });
