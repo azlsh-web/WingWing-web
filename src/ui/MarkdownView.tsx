@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 import ReactMarkdown, { defaultUrlTransform } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
+import remarkCjkFriendly from 'remark-cjk-friendly/parseOnly';
 import rehypeKatex from 'rehype-katex';
 import 'katex/dist/katex.min.css';
 import { Figure, FigureStrip } from './Figure';
@@ -16,7 +17,7 @@ import { stripCites } from './markdownText';
 import { Terminal } from './Terminal';
 import type { HastNode } from './ansi';
 
-export type MarkdownViewProps = { markdown: string; resolveAsset?: (key: string) => string | undefined; blank: boolean; math: boolean; lineBreaks: boolean; figureStrip: FigureStripMode };
+export type MarkdownViewProps = { markdown: string; resolveAsset?: (key: string) => string | undefined; blank: boolean; math: boolean; lineBreaks: boolean; figureStrip: FigureStripMode; inline?: boolean };
 
 type MdNode = { type: string; value?: string; children?: MdNode[]; data?: { hName?: string } };
 
@@ -57,14 +58,25 @@ function BlankMark({ children, as: Tag = 'mark' }: { children?: ReactNode; as?: 
   return <Tag className="ui-blank">{children}</Tag>;
 }
 
-export function MarkdownView({ markdown, resolveAsset, blank, math, lineBreaks, figureStrip }: MarkdownViewProps) {
+/**
+ * 마크다운 규칙 두 가지를 한국어 글에 맞게 바꾼다 (2026-12-13, 실제 글 확인):
+ * - 굵게: `**대뇌겉질(cerebral cortex)**은`처럼 닫는 ** 앞이 괄호, 뒤가 한글이면 CommonMark는 굵게로 안 본다(141곳) → remark-cjk-friendly
+ * - 물결: `10~50%를 … 50~90%`의 물결 두 개를 GFM은 취소선으로 본다(41곳, 일부러 쓴 취소선은 0곳) → 취소선은 ~~두 개~~만
+ * 편집기(editor/setup.ts)도 같은 규칙을 쓴다.
+ */
+const gfmOptions = { singleTilde: false };
+
+export function MarkdownView({ markdown, resolveAsset, blank, math, lineBreaks, figureStrip, inline = false }: MarkdownViewProps) {
+  // 한 줄 글(선지 · 말풍선): 버튼 · 문단 안에 들어가므로 div · p 없이 span으로
+  const Wrap = inline ? 'span' : 'div';
   return (
-    <div className="ui-markdown">
+    <Wrap className={inline ? 'ui-markdown ui-md-inline' : 'ui-markdown'}>
       <ReactMarkdown
-        remarkPlugins={[remarkGfm, ...(math ? [remarkMath] : []), remarkTextColor, remarkMark, figureStrip === 'concept' ? remarkConceptFigures : remarkFigureStrip, ...(lineBreaks ? [remarkBreaks] : [])]}
+        remarkPlugins={[[remarkGfm, gfmOptions], remarkCjkFriendly, ...(math ? [remarkMath] : []), remarkTextColor, remarkMark, figureStrip === 'concept' ? remarkConceptFigures : remarkFigureStrip, ...(lineBreaks ? [remarkBreaks] : [])]}
         rehypePlugins={math ? [[rehypeKatex, { throwOnError: false, strict: false }]] : []}
         urlTransform={(url) => (url.startsWith('fig:') ? url : defaultUrlTransform(url))}
         components={{
+          ...(inline ? { p: ({ children }) => <span className="ui-md-p">{children}</span> } : {}),
           ...(blank ? { mark: ({ children }) => <BlankMark>{children}</BlankMark>, strong: ({ children }) => <BlankMark as="strong">{children}</BlankMark> } : {}),
           pre: ({ node, children }) => {
             const code = (node as HastNode | undefined)?.children?.find((c) => c.tagName === 'code');
@@ -87,6 +99,6 @@ export function MarkdownView({ markdown, resolveAsset, blank, math, lineBreaks, 
       >
         {stripCites(markdown)}
       </ReactMarkdown>
-    </div>
+    </Wrap>
   );
 }

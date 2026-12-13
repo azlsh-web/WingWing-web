@@ -17,7 +17,7 @@ import {
   wheelDeltaToZoomFactor,
   zoomCameraAroundPoint,
 } from './mapCamera';
-import { buildTopDownWorld, FINAL_NODE_ID, findWalkPath, isWalkable, plainText } from './mapLayout';
+import { bubbleMarkdown, buildTopDownWorld, FINAL_NODE_ID, findWalkPath, isWalkable, plainText } from './mapLayout';
 import { getRecentQuestionIds, pickRotatedRound, recordAskedQuestionIds, resetQuestionHistory } from './questionPicker';
 import { loadLastPlayedChapter, loadPlayerPosition, saveLastPlayedChapter, savePlayerPosition } from './storage';
 import { LANE_ZONES, MAX_POS_X, MIN_POS_X, laneCenter, posToZone } from './oxLanes';
@@ -245,7 +245,7 @@ describe('생명과학 NEW 글 → 탐험 맵 자동 생성', () => {
     const q = bio.quizzes.find((x) => x.format === 'ox')!;
     const battle = quizToOxQuestion(q, 'n')!;
     expect(battle.answer).toBe(q.answerIndex === 0);
-    expect(battle.explanation).toBe(plainText(q.choices[q.answerIndex!]!.explanation));
+    expect(battle.explanation).toBe(bubbleMarkdown(q.choices[q.answerIndex!]!.explanation));
     expect(quizToOxQuestion(bio.quizzes.find((x) => x.format !== 'ox')!, 'n')).toBeNull();
   });
 

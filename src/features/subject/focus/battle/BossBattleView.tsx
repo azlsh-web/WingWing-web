@@ -16,6 +16,7 @@ import { LANE_ZONES, MAX_POS_X, MIN_POS_X, laneCenter, laneIndexAt, posToZone } 
 import type { BattleSessionConfig, ConfidenceZone } from './types';
 import { SEGMENT_HP, buildVictoryReviewItems, getOxDamage, healthBarSegments, useBattleEngine } from './useBattleEngine';
 import { useBattleAttempts } from './useBattleAttempts';
+import { Markdown } from '../../../../ui';
 import './BossBattle.css';
 
 const GROUND_SPEED = 58;
@@ -391,7 +392,7 @@ export function BossBattleView({
                         {visibleReviewItems.map((item) => (
                           <li key={item.id} className="fb-victory-review-item">
                             <span className={`fb-review-tag is-${item.tone}`}>{item.label}</span>
-                            <p className="fb-review-text">{item.explanation}</p>
+                            <p className="fb-review-text"><Markdown inline markdown={item.explanation} /></p>
                           </li>
                         ))}
                       </ul>
@@ -449,10 +450,10 @@ export function BossBattleView({
                   <div className={`fb-boss-bubble${bubbleToneClass}`} aria-live="polite">
                     {config.usesGameText && state.totalAttempts === 0 && <p className="fb-boss-greeting">{config.introLine}</p>}
                     {state.stage === 'question' && currentQ && (
-                      <p className="fb-bubble-text">{currentQ.prompt}</p>
+                      <p className="fb-bubble-text"><Markdown inline markdown={currentQ.prompt} /></p>
                     )}
 
-                    {feedback && <p className="fb-bubble-text">{feedback.question.prompt}</p>}
+                    {feedback && <p className="fb-bubble-text"><Markdown inline markdown={feedback.question.prompt} /></p>}
 
                     <span className="fb-bubble-tail" aria-hidden />
                   </div>
@@ -719,7 +720,7 @@ export function BossBattleView({
                         <div className="fb-explain-copy">
                           {!isDodge && config.usesGameText && <p className="fb-explain-talk">{feedback.bossLine}</p>}
                           <p className="fb-explain-body">
-                            {isDodge ? feedback.bossLine : feedback.question.explanation}
+                            {isDodge ? feedback.bossLine : <Markdown inline markdown={feedback.question.explanation} />}
                           </p>
                         </div>
                         <button type="button" className="fb-primary-btn fb-explain-next" onClick={next}>

@@ -6,7 +6,7 @@
 import { Editor, defaultValueCtx, editorViewCtx, editorViewOptionsCtx, parserCtx, remarkCtx, remarkStringifyOptionsCtx, rootCtx, schemaCtx, serializerCtx } from '@milkdown/kit/core';
 import type { Ctx } from '@milkdown/kit/ctx';
 import { commonmark, imageSchema, wrapInBulletListCommand, wrapInOrderedListCommand } from '@milkdown/kit/preset/commonmark';
-import { gfm } from '@milkdown/kit/preset/gfm';
+import { gfm, remarkGFMPlugin } from '@milkdown/kit/preset/gfm';
 import { history } from '@milkdown/kit/plugin/history';
 import { clipboard } from '@milkdown/kit/plugin/clipboard';
 import { $inputRule, $markSchema, $nodeSchema, $prose, $remark, $view, callCommand } from '@milkdown/kit/utils';
@@ -18,6 +18,7 @@ import { Decoration, DecorationSet, type EditorView, type NodeView } from '@milk
 import { CellSelection, TableMap, addColumnAfter, addRowAfter, deleteColumn, deleteRow, goToNextCell, isInTable } from '@milkdown/kit/prose/tables';
 import { groupColors, isTextColor, type ColorMd, type TextColor } from '../textColor';
 import remarkMath from 'remark-math';
+import remarkCjkFriendly from 'remark-cjk-friendly/parseOnly';
 import katex from 'katex';
 import { makeKeeper, type TopSpan } from './keepOriginal';
 
@@ -157,6 +158,9 @@ const slashKey = new PluginKey('ww-slash');
 /** 편집기를 만든다. 돌려받은 getMarkdown은 고친 문단만 새로 쓴 마크다운 */
 export async function createEditor(o: SetupOptions) {
   const mathRemark = $remark('wwMath', () => remarkMath);
+  // 화면(MarkdownView)과 같은 한국어 규칙: 괄호 뒤 한글에서도 굵게, 물결 하나는 취소선이 아님.
+  // 읽기만 바꾼다 — 쓰기 쪽(serialize)까지 바꾸면 표 칸을 저장할 때 오류가 났다. 쓰기는 지금처럼 `**…)**&#xC740;`로 남아 어느 규칙으로도 굵게다
+  const cjkRemark = $remark('wwCjk', () => remarkCjkFriendly);
   const mathInline = $nodeSchema('math_inline', () => ({
     group: 'inline', inline: true, atom: true, attrs: { value: { default: '' } },
     parseDOM: [{ tag: 'span[data-math-inline]', getAttrs: (d) => ({ value: (d as HTMLElement).dataset.value ?? '' }) }],
@@ -361,6 +365,7 @@ export async function createEditor(o: SetupOptions) {
     .config((ctx) => {
       ctx.set(rootCtx, o.root);
       ctx.set(defaultValueCtx, o.value);
+      ctx.set(remarkGFMPlugin.options.key, { singleTilde: false });
       ctx.update(editorViewOptionsCtx, (prev) => ({ ...prev, attributes: { class: 'ed-prose', role: 'textbox', 'aria-multiline': 'true', 'aria-label': o.label, spellcheck: 'false', ...(o.placeholder ? { 'aria-placeholder': o.placeholder } : {}) } }));
       // 목록은 화면에 많은 `-`로. 포스트잇은 줄바꿈을 `\` 없이 그대로 쓴다
       ctx.update(remarkStringifyOptionsCtx, (prev) => ({
@@ -373,7 +378,7 @@ export async function createEditor(o: SetupOptions) {
         } as typeof prev.handlers,
       }));
     })
-    .use(commonmark).use(gfm).use(history).use(clipboard)
+    .use(commonmark).use(gfm).use(cjkRemark).use(history).use(clipboard)
     .use([colorRemark, textColor, markRemark, highlight, highlightRule, figView, behaviour].flat());
   if (o.math) editor.use([mathRemark, mathInline, mathBlock, mathInlineView, mathBlockView, mathRule].flat());
   if (o.lineBreaks) editor.use(breaksRemark);
