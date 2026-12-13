@@ -1,0 +1,1769 @@
+[
+ {
+  "key": "c8-01",
+  "alt": "그림 8.1 극락조",
+  "concept": "a01",
+  "file": "그림/c8-01.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "g8-01",
+  "alt": "형태, 자연 교배, 계통 분기 세 기준",
+  "concept": "a01",
+  "file": "그림/g8-01.png",
+  "kind": "site"
+ },
+ {
+  "key": "i8-a01-1",
+  "alt": "극락조",
+  "concept": "a01",
+  "file": "그림/i8-a01-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-a01-2",
+  "alt": "극락조 43종 중 35종이 뉴기니섬에만 사는 분포",
+  "concept": "a01",
+  "file": "그림/i8-a01-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-a01-3",
+  "alt": "영국와인달팽이의 다양한 패각 변이",
+  "concept": "a01",
+  "file": "그림/i8-a01-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-a01-4",
+  "alt": "외형이 거의 같은 근연종",
+  "concept": "a01",
+  "file": "그림/i8-a01-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-a01-5",
+  "alt": "린네의 생물분류",
+  "concept": "a01",
+  "file": "그림/i8-a01-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-a01-6",
+  "alt": "현장 도감·화석 표본으로 종 동정",
+  "concept": "a01",
+  "file": "그림/i8-a01-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d8-horse-donkey-mule",
+  "alt": "말과 당나귀 교배로 노새가 불임이 되는 원리",
+  "concept": "a02",
+  "file": "그림/d8-horse-donkey-mule.png",
+  "kind": "site"
+ },
+ {
+  "key": "i8-a02-1",
+  "alt": "유전자 풀 공유(유전자 확산)",
+  "concept": "a02",
+  "file": "그림/i8-a02-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-a02-2",
+  "alt": "노새(말×당나귀)",
+  "concept": "a02",
+  "file": "그림/i8-a02-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-a02-3",
+  "alt": "무성생식 생물(박테리아 이분법·히드라 출아)",
+  "concept": "a02",
+  "file": "그림/i8-a02-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-a02-4",
+  "alt": "마이어의 생물학적 종 개념",
+  "concept": "a02",
+  "file": "그림/i8-a02-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-a02-5",
+  "alt": "버새",
+  "concept": "a02",
+  "file": "그림/i8-a02-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d8-species-concepts",
+  "alt": "세 가지 종 개념 비교",
+  "concept": "a03",
+  "file": "그림/d8-species-concepts.png",
+  "kind": "site"
+ },
+ {
+  "key": "i8-a03-1",
+  "alt": "진화계통수의 가장 작은 가지",
+  "concept": "a03",
+  "file": "그림/i8-a03-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-a03-2",
+  "alt": "해면동물→척삭동물→포유동물→영장목→호모 사피엔스 분기",
+  "concept": "a03",
+  "file": "그림/i8-a03-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-a03-3",
+  "alt": "유전자 서열과 형태 자료로 계통수 재구성",
+  "concept": "a03",
+  "file": "그림/i8-a03-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-a03-4",
+  "alt": "종분화",
+  "concept": "a03",
+  "file": "그림/i8-a03-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c8-02",
+  "alt": "그림 8.2 아종 — 북미 쥐뱀",
+  "concept": "a04",
+  "file": "그림/c8-02.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "g8-02",
+  "alt": "지역 차이에서 아종과 종분화 판단으로",
+  "concept": "a04",
+  "file": "그림/g8-02.png",
+  "kind": "site"
+ },
+ {
+  "key": "i8-a04-1",
+  "alt": "북미 쥐뱀 5개 아종",
+  "concept": "a04",
+  "file": "그림/i8-a04-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-a04-2",
+  "alt": "창시자 효과",
+  "concept": "a04",
+  "file": "그림/i8-a04-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-a04-3",
+  "alt": "아종 사이 상호교배 지역",
+  "concept": "a04",
+  "file": "그림/i8-a04-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-a04-4",
+  "alt": "인접 개체군의 유전자 교환",
+  "concept": "a04",
+  "file": "그림/i8-a04-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "g8-03",
+  "alt": "격리기구 판정의 기준점은 수정란 형성",
+  "concept": "b01",
+  "file": "그림/g8-03.png",
+  "kind": "site"
+ },
+ {
+  "key": "d8-rim-timeline",
+  "alt": "생식적 격리 기구 단계별 차단 지점",
+  "concept": "b01",
+  "file": "그림/d8-rim-timeline.png",
+  "kind": "site"
+ },
+ {
+  "key": "i8-b01-1",
+  "alt": "접합 전 격리 vs 접합 후 격리",
+  "concept": "b01",
+  "file": "그림/i8-b01-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "g8-04",
+  "alt": "접합 전 격리 다섯 기작의 분류",
+  "concept": "b02",
+  "file": "그림/g8-04.png",
+  "kind": "site"
+ },
+ {
+  "key": "i8-b02-1",
+  "alt": "인도의 사자와 호랑이",
+  "concept": "b02",
+  "file": "그림/i8-b02-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-b02-2",
+  "alt": "라이거",
+  "concept": "b02",
+  "file": "그림/i8-b02-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-b02-3",
+  "alt": "미소 서식 환경",
+  "concept": "b02",
+  "file": "그림/i8-b02-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d8-temporal-isolation",
+  "alt": "시간적 격리의 하루 단위와 계절 단위 비교",
+  "concept": "b03",
+  "file": "그림/d8-temporal-isolation.png",
+  "kind": "site"
+ },
+ {
+  "key": "i8-b03-1",
+  "alt": "초파리 두 종의 교배 시각",
+  "concept": "b03",
+  "file": "그림/i8-b03-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-b03-2",
+  "alt": "소나무 두 종의 꽃가루 날리는 시기",
+  "concept": "b03",
+  "file": "그림/i8-b03-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c8-03",
+  "alt": "그림 8.3 행동에 따른 생식적 격리 — 반딧불이 섬광",
+  "concept": "b04",
+  "file": "그림/c8-03.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i8-b04-1",
+  "alt": "반딧불이 9종의 섬광 패턴",
+  "concept": "b04",
+  "file": "그림/i8-b04-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-b04-2",
+  "alt": "구애 신호(울음소리·깃털 색·춤)",
+  "concept": "b04",
+  "file": "그림/i8-b04-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-b04-3",
+  "alt": "암컷의 배우자 선택과 성선택",
+  "concept": "b04",
+  "file": "그림/i8-b04-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c8-04",
+  "alt": "그림 8.4 기계적인 생식적 격리 — 물꽈리아재비",
+  "concept": "b05",
+  "file": "그림/c8-04.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i8-b05-1",
+  "alt": "물꽈리아재비 두 종",
+  "concept": "b05",
+  "file": "그림/i8-b05-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-b05-2",
+  "alt": "곤충 생식기의 잡는 고리 구조",
+  "concept": "b05",
+  "file": "그림/i8-b05-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-b05-3",
+  "alt": "뒤영벌",
+  "concept": "b05",
+  "file": "그림/i8-b05-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-b05-4",
+  "alt": "파리류 생식기 형태",
+  "concept": "b05",
+  "file": "그림/i8-b05-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d8-gametic-isolation",
+  "alt": "배우자 격리의 체외수정과 체내수정 비교",
+  "concept": "b06",
+  "file": "그림/d8-gametic-isolation.png",
+  "kind": "site"
+ },
+ {
+  "key": "i8-b06-1",
+  "alt": "체외수정 해양 무척추동물",
+  "concept": "b06",
+  "file": "그림/i8-b06-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-b06-2",
+  "alt": "체내수정 동물의 암컷 생식관 속",
+  "concept": "b06",
+  "file": "그림/i8-b06-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-b06-3",
+  "alt": "보라성게와 붉은성게",
+  "concept": "b06",
+  "file": "그림/i8-b06-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-b06-4",
+  "alt": "연어의 체외수정",
+  "concept": "b06",
+  "file": "그림/i8-b06-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-b06-5",
+  "alt": "정자·난자 표면 단백질 수용체",
+  "concept": "b06",
+  "file": "그림/i8-b06-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-b06-6",
+  "alt": "식물에서 다른 종 꽃가루 거부",
+  "concept": "b06",
+  "file": "그림/i8-b06-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "g8-05",
+  "alt": "생존불능, 불임, 붕괴가 처음 드러나는 지점",
+  "concept": "b07",
+  "file": "그림/g8-05.png",
+  "kind": "site"
+ },
+ {
+  "key": "i8-b07-1",
+  "alt": "양과 염소 교배",
+  "concept": "b07",
+  "file": "그림/i8-b07-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-b07-2",
+  "alt": "배 발생 조절 유전자 불일치",
+  "concept": "b07",
+  "file": "그림/i8-b07-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d8-postzygotic-compare",
+  "alt": "접합 후 격리 세 가지 유형 비교",
+  "concept": "b08",
+  "file": "그림/d8-postzygotic-compare.png",
+  "kind": "site"
+ },
+ {
+  "key": "i8-b08-1",
+  "alt": "노새·제브로이드",
+  "concept": "b08",
+  "file": "그림/i8-b08-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-b08-2",
+  "alt": "상동염색체 쌍 형성 실패",
+  "concept": "b08",
+  "file": "그림/i8-b08-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-b08-3",
+  "alt": "번식 적응도 0",
+  "concept": "b08",
+  "file": "그림/i8-b08-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d8-postzygotic-compare",
+  "alt": "접합 후 격리 세 가지 유형 비교",
+  "concept": "b09",
+  "file": "그림/d8-postzygotic-compare.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-b09-1",
+  "alt": "F1 건강, F2 약화",
+  "concept": "b09",
+  "file": "그림/i8-b09-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-b09-2",
+  "alt": "역교배",
+  "concept": "b09",
+  "file": "그림/i8-b09-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-b09-3",
+  "alt": "염색체 변이와 해로운 유전자 조합",
+  "concept": "b09",
+  "file": "그림/i8-b09-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-b09-4",
+  "alt": "초파리 종 사이 교배 실험",
+  "concept": "b09",
+  "file": "그림/i8-b09-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "g8-06",
+  "alt": "물리적 장벽으로 나뉜 집단과 같은 공간의 숙주 집단",
+  "concept": "c01",
+  "file": "그림/g8-06.png",
+  "kind": "site"
+ },
+ {
+  "key": "i8-c01-1",
+  "alt": "이소적 vs 동소적 종분화",
+  "concept": "c01",
+  "file": "그림/i8-c01-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-c01-2",
+  "alt": "한강과 호수공원의 물고기",
+  "concept": "c01",
+  "file": "그림/i8-c01-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-c01-3",
+  "alt": "같은 호수 안에서 다른 요인으로 분화",
+  "concept": "c01",
+  "file": "그림/i8-c01-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c8-05",
+  "alt": "그림 8.5 이소적 종분화의 모형과 이차적 접촉",
+  "concept": "c02",
+  "file": "그림/c8-05.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "c8-06",
+  "alt": "그림 8.6 지리적 격리 — 파나마 지협과 놀래기",
+  "concept": "c02",
+  "file": "그림/c8-06.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i8-c02-1",
+  "alt": "이소적 종분화 4단계",
+  "concept": "c02",
+  "file": "그림/i8-c02-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-c02-2",
+  "alt": "파나마 지협과 놀래기",
+  "concept": "c02",
+  "file": "그림/i8-c02-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-c02-3",
+  "alt": "허리케인이 만든 수로·융기한 산맥·협곡",
+  "concept": "c02",
+  "file": "그림/i8-c02-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-c02-4",
+  "alt": "이차적 접촉",
+  "concept": "c02",
+  "file": "그림/i8-c02-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-c02-5",
+  "alt": "허리케인이 만든 수로",
+  "concept": "c02",
+  "file": "그림/i8-c02-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-c02-6",
+  "alt": "융기한 산맥",
+  "concept": "c02",
+  "file": "그림/i8-c02-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-c02-7",
+  "alt": "이동하는 빙하·협곡",
+  "concept": "c02",
+  "file": "그림/i8-c02-7.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-c02-8",
+  "alt": "파나마 지협의 융기",
+  "concept": "c02",
+  "file": "그림/i8-c02-8.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c8-07",
+  "alt": "그림 8.7 동물의 동소적 종분화 — 사과파리",
+  "concept": "c03",
+  "file": "그림/c8-07.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i8-c03-1",
+  "alt": "사과과실파리",
+  "concept": "c03",
+  "file": "그림/i8-c03-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-c03-2",
+  "alt": "산사나무",
+  "concept": "c03",
+  "file": "그림/i8-c03-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-c03-3",
+  "alt": "사과·체리 나무로 숙주를 바꾼 집단",
+  "concept": "c03",
+  "file": "그림/i8-c03-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-c03-4",
+  "alt": "열매 성숙 시기와 교배 장소 차이",
+  "concept": "c03",
+  "file": "그림/i8-c03-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "g8-07",
+  "alt": "4배체와 2배체의 배우자가 만드는 3배체",
+  "concept": "c04",
+  "file": "그림/g8-07.png",
+  "kind": "site"
+ },
+ {
+  "key": "d8-polyploidy",
+  "alt": "식물에서 배수성이 동소적 종분화를 일으키는 과정",
+  "concept": "c04",
+  "file": "그림/d8-polyploidy.png",
+  "kind": "site"
+ },
+ {
+  "key": "i8-c04-1",
+  "alt": "감수분열 비분리로 2n 배우자 생성",
+  "concept": "c04",
+  "file": "그림/i8-c04-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-c04-2",
+  "alt": "4n 개체와 2n 부모 교배",
+  "concept": "c04",
+  "file": "그림/i8-c04-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-c04-3",
+  "alt": "4n끼리 교배",
+  "concept": "c04",
+  "file": "그림/i8-c04-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-c04-4",
+  "alt": "배수체 작물(딸기 8n 등)",
+  "concept": "c04",
+  "file": "그림/i8-c04-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-c04-5",
+  "alt": "자가수정으로 4n=8",
+  "concept": "c04",
+  "file": "그림/i8-c04-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-c04-6",
+  "alt": "3n 자손의 감수분열 곤란",
+  "concept": "c04",
+  "file": "그림/i8-c04-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-c04-7",
+  "alt": "딸기 8n·목화·옥수수·벼",
+  "concept": "c04",
+  "file": "그림/i8-c04-7.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-c04-8",
+  "alt": "사람 2n=46의 배아 치사",
+  "concept": "c04",
+  "file": "그림/i8-c04-8.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c8-08",
+  "alt": "그림 8.8 화석의 다양한 보존 유형",
+  "concept": "d01",
+  "file": "그림/c8-08.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "g8-08",
+  "alt": "지층과 화석 보존의 편향",
+  "concept": "d01",
+  "file": "그림/g8-08.png",
+  "kind": "site"
+ },
+ {
+  "key": "i8-d01-1",
+  "alt": "규화목",
+  "concept": "d01",
+  "file": "그림/i8-d01-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-d01-2",
+  "alt": "Dickinsonia",
+  "concept": "d01",
+  "file": "그림/i8-d01-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-d01-3",
+  "alt": "호박 속 곤충",
+  "concept": "d01",
+  "file": "그림/i8-d01-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-d01-4",
+  "alt": "영구동토 속 아기 매머드",
+  "concept": "d01",
+  "file": "그림/i8-d01-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-d01-5",
+  "alt": "퇴적암에 화석이 묻히는 과정",
+  "concept": "d01",
+  "file": "그림/i8-d01-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-d01-6",
+  "alt": "동물의 골격·이빨·조개껍데기",
+  "concept": "d01",
+  "file": "그림/i8-d01-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-d01-7",
+  "alt": "식물의 줄기·잎·화분",
+  "concept": "d01",
+  "file": "그림/i8-d01-7.webp",
+  "kind": "site"
+ },
+ {
+  "key": "g8-09",
+  "alt": "교란 없는 지층의 상대 연대와 큰 시대 순서",
+  "concept": "d02",
+  "file": "그림/g8-09.png",
+  "kind": "site"
+ },
+ {
+  "key": "i8-d02-1",
+  "alt": "교란되지 않은 퇴적층의 순서",
+  "concept": "d02",
+  "file": "그림/i8-d02-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-d02-2",
+  "alt": "지구 45억 년을 1년으로 압축",
+  "concept": "d02",
+  "file": "그림/i8-d02-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-d02-3",
+  "alt": "캄브리아기 대폭발",
+  "concept": "d02",
+  "file": "그림/i8-d02-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-d02-4",
+  "alt": "페름기 말 대멸종",
+  "concept": "d02",
+  "file": "그림/i8-d02-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-d02-5",
+  "alt": "중생대 공룡 번성과 백악기 말 대멸종",
+  "concept": "d02",
+  "file": "그림/i8-d02-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-d02-6",
+  "alt": "고생대 데본기·석탄기",
+  "concept": "d02",
+  "file": "그림/i8-d02-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c8-09",
+  "alt": "그림 8.9 방사성 동위원소 연대측정법",
+  "concept": "d03",
+  "file": "그림/c8-09.webp",
+  "kind": "site"
+ },
+ {
+  "key": "g8-10",
+  "alt": "반감기 세 번 동안 남은 방사성 동위원소 비율",
+  "concept": "d03",
+  "file": "그림/g8-10.png",
+  "kind": "site"
+ },
+ {
+  "key": "i8-d03-1",
+  "alt": "반감기 곡선",
+  "concept": "d03",
+  "file": "그림/i8-d03-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-d03-2",
+  "alt": "앵무조개 화석 연대 계산",
+  "concept": "d03",
+  "file": "그림/i8-d03-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-d03-3",
+  "alt": "살아 있는 생물의 14C/12C 비율 유지",
+  "concept": "d03",
+  "file": "그림/i8-d03-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-d03-4",
+  "alt": "어버이 방사성 동위원소와 붕괴 산물",
+  "concept": "d03",
+  "file": "그림/i8-d03-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d8-fossil-info",
+  "alt": "화석 기록이 알려 주는 직접 정보와 간접 정보",
+  "concept": "d04",
+  "file": "그림/d8-fossil-info.png",
+  "kind": "site"
+ },
+ {
+  "key": "i8-d04-1",
+  "alt": "공룡 발자국·둥지·알",
+  "concept": "d04",
+  "file": "그림/i8-d04-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-d04-2",
+  "alt": "초기 포유류의 복잡한 코뼈",
+  "concept": "d04",
+  "file": "그림/i8-d04-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-d04-3",
+  "alt": "화석화된 이빨·똥(분석)",
+  "concept": "d04",
+  "file": "그림/i8-d04-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-d04-4",
+  "alt": "화분 화석",
+  "concept": "d04",
+  "file": "그림/i8-d04-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-d04-5",
+  "alt": "과거 동식물의 크기와 형태",
+  "concept": "d04",
+  "file": "그림/i8-d04-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-d04-6",
+  "alt": "진화 계열의 흥망 연대기",
+  "concept": "d04",
+  "file": "그림/i8-d04-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-d04-7",
+  "alt": "과거의 지리적 분포",
+  "concept": "d04",
+  "file": "그림/i8-d04-7.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-d04-8",
+  "alt": "개와 인간의 후각",
+  "concept": "d04",
+  "file": "그림/i8-d04-8.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c8-10",
+  "alt": "그림 8.10 판구조론",
+  "concept": "d05",
+  "file": "그림/c8-10.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "g8-11",
+  "alt": "판게아에서 현대 대륙과 생물 분포로 이어진 변화",
+  "concept": "d05",
+  "file": "그림/g8-11.png",
+  "kind": "site"
+ },
+ {
+  "key": "i8-d05-1",
+  "alt": "지각판 지도",
+  "concept": "d05",
+  "file": "그림/i8-d05-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-d05-2",
+  "alt": "해령과 해구, 맨틀 대류",
+  "concept": "d05",
+  "file": "그림/i8-d05-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-d05-3",
+  "alt": "판게아",
+  "concept": "d05",
+  "file": "그림/i8-d05-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-d05-4",
+  "alt": "대륙 이동으로 해류·기후 변화",
+  "concept": "d05",
+  "file": "그림/i8-d05-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-d05-5",
+  "alt": "대서양 매년 3cm 확장",
+  "concept": "d05",
+  "file": "그림/i8-d05-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-d05-6",
+  "alt": "로키·히말라야·알프스·안데스",
+  "concept": "d05",
+  "file": "그림/i8-d05-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-d05-7",
+  "alt": "판게아",
+  "concept": "d05",
+  "file": "그림/i8-d05-7.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-d05-8",
+  "alt": "운석 충돌·화산 폭발",
+  "concept": "d05",
+  "file": "그림/i8-d05-8.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c8-11",
+  "alt": "그림 8.11 해양 척추동물의 수렴진화",
+  "concept": "d06",
+  "file": "그림/c8-11.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "g8-12",
+  "alt": "세 계통에서 따로 진화한 유선형",
+  "concept": "d06",
+  "file": "그림/g8-12.png",
+  "kind": "site"
+ },
+ {
+  "key": "d8-convergent-vs-homologous",
+  "alt": "상동성과 수렴진화의 차이",
+  "concept": "d06",
+  "file": "그림/d8-convergent-vs-homologous.png",
+  "kind": "site"
+ },
+ {
+  "key": "i8-d06-1",
+  "alt": "상어·펭귄·돌고래",
+  "concept": "d06",
+  "file": "그림/i8-d06-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-d06-2",
+  "alt": "상동성 vs 수렴진화",
+  "concept": "d06",
+  "file": "그림/i8-d06-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-d06-3",
+  "alt": "돌고래가 상어보다 사람과 가까움",
+  "concept": "d06",
+  "file": "그림/i8-d06-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c8-12",
+  "alt": "그림 8.12 말의 진화",
+  "concept": "e01",
+  "file": "그림/c8-12.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "g8-13",
+  "alt": "여러 말과 가지 중 현생까지 이어진 에쿠우스",
+  "concept": "e01",
+  "file": "그림/g8-13.png",
+  "kind": "site"
+ },
+ {
+  "key": "i8-e01-1",
+  "alt": "마시의 말 진화",
+  "concept": "e01",
+  "file": "그림/i8-e01-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-e01-2",
+  "alt": "현대의 말 진화 계통수",
+  "concept": "e01",
+  "file": "그림/i8-e01-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-e01-3",
+  "alt": "시대별 말 체형(무게) 변화",
+  "concept": "e01",
+  "file": "그림/i8-e01-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-e01-4",
+  "alt": "5대륙 100종 이상 멸종 화석",
+  "concept": "e01",
+  "file": "그림/i8-e01-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "g8-14",
+  "alt": "시간에 따른 형태 변화의 두 양상",
+  "concept": "e02",
+  "file": "그림/g8-14.png",
+  "kind": "site"
+ },
+ {
+  "key": "d8-gradual-vs-punctuated",
+  "alt": "점진주의설과 단속평형설의 화석 기록 해석 비교",
+  "concept": "e02",
+  "file": "그림/d8-gradual-vs-punctuated.png",
+  "kind": "site"
+ },
+ {
+  "key": "i8-e02-1",
+  "alt": "점진주의설",
+  "concept": "e02",
+  "file": "그림/i8-e02-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-e02-2",
+  "alt": "단속평형설",
+  "concept": "e02",
+  "file": "그림/i8-e02-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-e02-3",
+  "alt": "중간(전위단계) 화석",
+  "concept": "e02",
+  "file": "그림/i8-e02-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d8-size-complexity",
+  "alt": "형태학적 대진화의 경향과 예외",
+  "concept": "e03",
+  "file": "그림/d8-size-complexity.png",
+  "kind": "site"
+ },
+ {
+  "key": "i8-e03-1",
+  "alt": "단세포에서 다세포로, 큰 몸집으로",
+  "concept": "e03",
+  "file": "그림/i8-e03-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-e03-2",
+  "alt": "뱀의 다리 소실",
+  "concept": "e03",
+  "file": "그림/i8-e03-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-e03-3",
+  "alt": "단세포에서 다세포 체제",
+  "concept": "e03",
+  "file": "그림/i8-e03-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-e03-4",
+  "alt": "고대 유인원에서 현생 인류",
+  "concept": "e03",
+  "file": "그림/i8-e03-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-e03-5",
+  "alt": "체중을 지탱하는 골격",
+  "concept": "e03",
+  "file": "그림/i8-e03-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c8-13",
+  "alt": "그림 8.13 적응방산 — 갈라파고스 핀치",
+  "concept": "e04",
+  "file": "그림/c8-13.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i8-e04-1",
+  "alt": "갈라파고스 핀치 14종",
+  "concept": "e04",
+  "file": "그림/i8-e04-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-e04-2",
+  "alt": "적응대",
+  "concept": "e04",
+  "file": "그림/i8-e04-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-e04-3",
+  "alt": "중생대 말 이후 포유류 방산",
+  "concept": "e04",
+  "file": "그림/i8-e04-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-e04-4",
+  "alt": "대륙에서 건너간 조상 핀치",
+  "concept": "e04",
+  "file": "그림/i8-e04-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-e04-5",
+  "alt": "우점군 멸종 뒤 빈 생태적 지위",
+  "concept": "e04",
+  "file": "그림/i8-e04-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c8-14",
+  "alt": "그림 8.14 대멸종",
+  "concept": "e05",
+  "file": "그림/c8-14.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "g8-15",
+  "alt": "대멸종의 다양성 감소와 살아남은 계통의 방산",
+  "concept": "e05",
+  "file": "그림/g8-15.png",
+  "kind": "site"
+ },
+ {
+  "key": "i8-e05-1",
+  "alt": "대멸종 5회",
+  "concept": "e05",
+  "file": "그림/i8-e05-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-e05-2",
+  "alt": "칙술루브 소행성 충돌",
+  "concept": "e05",
+  "file": "그림/i8-e05-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-e05-3",
+  "alt": "삼엽충",
+  "concept": "e05",
+  "file": "그림/i8-e05-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-e05-4",
+  "alt": "페름기 말 대멸종 원인(화산·판게아)",
+  "concept": "e05",
+  "file": "그림/i8-e05-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-e05-5",
+  "alt": "배경멸종 vs 대멸종",
+  "concept": "e05",
+  "file": "그림/i8-e05-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-e05-6",
+  "alt": "지구 역사 종의 99.9% 이상 멸종",
+  "concept": "e05",
+  "file": "그림/i8-e05-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-e05-7",
+  "alt": "삼엽충",
+  "concept": "e05",
+  "file": "그림/i8-e05-7.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-e05-8",
+  "alt": "비조류 공룡 멸종과 조류 생존",
+  "concept": "e05",
+  "file": "그림/i8-e05-8.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-e05-9",
+  "alt": "제6의 대멸종",
+  "concept": "e05",
+  "file": "그림/i8-e05-9.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d8-diversity-cycle",
+  "alt": "대멸종·적응방산·생태적 상호작용의 다양성 순환",
+  "concept": "e06",
+  "file": "그림/d8-diversity-cycle.png",
+  "kind": "site"
+ },
+ {
+  "key": "i8-e06-1",
+  "alt": "양치류·구과류",
+  "concept": "e06",
+  "file": "그림/i8-e06-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-e06-2",
+  "alt": "속씨식물과 곤충의 상호작용",
+  "concept": "e06",
+  "file": "그림/i8-e06-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-e06-3",
+  "alt": "페름기 후 번성한 양치류와 구과류",
+  "concept": "e06",
+  "file": "그림/i8-e06-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "g8-16",
+  "alt": "발생 조절 유전자가 몸의 형태에 미치는 효과",
+  "concept": "e07",
+  "file": "그림/g8-16.png",
+  "kind": "site"
+ },
+ {
+  "key": "d8-evodevo-hox",
+  "alt": "호미오 유전자(Hox)의 상위 조절 구조",
+  "concept": "e07",
+  "file": "그림/d8-evodevo-hox.png",
+  "kind": "site"
+ },
+ {
+  "key": "i8-e07-1",
+  "alt": "호미오 유전자(Hox)",
+  "concept": "e07",
+  "file": "그림/i8-e07-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-e07-2",
+  "alt": "호미오 유전자 변이",
+  "concept": "e07",
+  "file": "그림/i8-e07-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-e07-3",
+  "alt": "사람·초파리·물고기 공통 호미오 유전자군",
+  "concept": "e07",
+  "file": "그림/i8-e07-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-e07-4",
+  "alt": "Hox 유전자와 몸의 앞뒤축",
+  "concept": "e07",
+  "file": "그림/i8-e07-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-e07-5",
+  "alt": "전사인자",
+  "concept": "e07",
+  "file": "그림/i8-e07-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "g8-17",
+  "alt": "계통생물학의 두 작업",
+  "concept": "f01",
+  "file": "그림/g8-17.png",
+  "kind": "site"
+ },
+ {
+  "key": "i8-f01-1",
+  "alt": "동정·기재·명명·분류",
+  "concept": "f01",
+  "file": "그림/i8-f01-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d8-systematics-goals",
+  "alt": "계통생물학의 두 가지 핵심 목표",
+  "concept": "f02",
+  "file": "그림/d8-systematics-goals.png",
+  "kind": "site"
+ },
+ {
+  "key": "i8-f02-1",
+  "alt": "계통수",
+  "concept": "f02",
+  "file": "그림/i8-f02-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-f02-2",
+  "alt": "계통수 가설의 수정",
+  "concept": "f02",
+  "file": "그림/i8-f02-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-f02-3",
+  "alt": "계통군으로 분류·배열",
+  "concept": "f02",
+  "file": "그림/i8-f02-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d8-systematics-uses",
+  "alt": "계통생물학이 생명과학 전반에 쓰이는 네 영역",
+  "concept": "f03",
+  "file": "그림/d8-systematics-uses.png",
+  "kind": "site"
+ },
+ {
+  "key": "i8-f03-1",
+  "alt": "말라리아 모기 겉모습은 같으나 알 무늬 6가지",
+  "concept": "f03",
+  "file": "그림/i8-f03-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-f03-2",
+  "alt": "우표수집과 계통생물학의 차이",
+  "concept": "f03",
+  "file": "그림/i8-f03-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-f03-3",
+  "alt": "농업해충 조절",
+  "concept": "f03",
+  "file": "그림/i8-f03-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-f03-4",
+  "alt": "멸종위기종 식별과 야생생물 관리",
+  "concept": "f03",
+  "file": "그림/i8-f03-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-f03-5",
+  "alt": "말라리아 매개 모기 3종",
+  "concept": "f03",
+  "file": "그림/i8-f03-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-f03-6",
+  "alt": "수렴진화 상어·펭귄·돌고래",
+  "concept": "f03",
+  "file": "그림/i8-f03-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d8-binomial",
+  "alt": "린네의 이명법 표기 규칙",
+  "concept": "f04",
+  "file": "그림/d8-binomial.png",
+  "kind": "site"
+ },
+ {
+  "key": "i8-f04-1",
+  "alt": "소나무와 잣나무",
+  "concept": "f04",
+  "file": "그림/i8-f04-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-f04-2",
+  "alt": "속명과 종소명",
+  "concept": "f04",
+  "file": "그림/i8-f04-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-f04-3",
+  "alt": "호모 사피엔스",
+  "concept": "f04",
+  "file": "그림/i8-f04-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c8-15",
+  "alt": "그림 8.15 린네의 분류 계급 — 독일바퀴",
+  "concept": "f05",
+  "file": "그림/c8-15.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "g8-18",
+  "alt": "넓은 분류계급에서 종으로 좁혀지는 구조",
+  "concept": "f05",
+  "file": "그림/g8-18.png",
+  "kind": "site"
+ },
+ {
+  "key": "i8-f05-1",
+  "alt": "분류 계급 깔때기",
+  "concept": "f05",
+  "file": "그림/i8-f05-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-f05-2",
+  "alt": "영역·계·문·강·목·과·속·종",
+  "concept": "f05",
+  "file": "그림/i8-f05-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-f05-3",
+  "alt": "같은 속과 같은 강·문의 공통조상 시기",
+  "concept": "f05",
+  "file": "그림/i8-f05-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-f05-4",
+  "alt": "독일바퀴",
+  "concept": "f05",
+  "file": "그림/i8-f05-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d8-phylogenetic-characters",
+  "alt": "계통 분석에 쓰이는 세 가지 핵심 형질",
+  "concept": "f06",
+  "file": "그림/d8-phylogenetic-characters.png",
+  "kind": "site"
+ },
+ {
+  "key": "i8-f06-1",
+  "alt": "도마뱀 인편 수",
+  "concept": "f06",
+  "file": "그림/i8-f06-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-f06-2",
+  "alt": "벌 날개 시맥",
+  "concept": "f06",
+  "file": "그림/i8-f06-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-f06-3",
+  "alt": "현화식물 꽃의 세부 구조",
+  "concept": "f06",
+  "file": "그림/i8-f06-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-f06-4",
+  "alt": "척추동물의 비늘·깃털·모피",
+  "concept": "f06",
+  "file": "그림/i8-f06-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-f06-5",
+  "alt": "린네의 조류 정의",
+  "concept": "f06",
+  "file": "그림/i8-f06-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-f06-6",
+  "alt": "핵산과 단백질 서열",
+  "concept": "f06",
+  "file": "그림/i8-f06-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-f06-7",
+  "alt": "벌 날개 시맥",
+  "concept": "f06",
+  "file": "그림/i8-f06-7.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c8-16",
+  "alt": "그림 8.16 유사한 개구리 종 — 나무개구리 소리 기록도",
+  "concept": "f07",
+  "file": "그림/c8-16.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "g8-19",
+  "alt": "겉모습이 비슷한 두 개구리의 구애 신호 차이",
+  "concept": "f07",
+  "file": "그림/g8-19.png",
+  "kind": "site"
+ },
+ {
+  "key": "i8-f07-1",
+  "alt": "Hyla versicolor와 Hyla chrysoscelis의 울음 소리 기록도",
+  "concept": "f07",
+  "file": "그림/i8-f07-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-f07-2",
+  "alt": "2배체(2n)와 4배체(4n) 개구리",
+  "concept": "f07",
+  "file": "그림/i8-f07-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-f07-3",
+  "alt": "외형 비슷한 근연종",
+  "concept": "f07",
+  "file": "그림/i8-f07-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-f07-4",
+  "alt": "배수성에 의한 접합 후 격리",
+  "concept": "f07",
+  "file": "그림/i8-f07-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c8-17",
+  "alt": "그림 8.17 세 영역: 생명계통수",
+  "concept": "f08",
+  "file": "그림/c8-17.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "g8-20",
+  "alt": "교재의 세 영역 계통 모형",
+  "concept": "f08",
+  "file": "그림/g8-20.png",
+  "kind": "site"
+ },
+ {
+  "key": "i8-f08-1",
+  "alt": "세 영역 생명계통수",
+  "concept": "f08",
+  "file": "그림/i8-f08-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-f08-2",
+  "alt": "PCR",
+  "concept": "f08",
+  "file": "그림/i8-f08-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-f08-3",
+  "alt": "호열성 고세균(온천·열수구)",
+  "concept": "f08",
+  "file": "그림/i8-f08-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-f08-4",
+  "alt": "호염성 고세균(염호)",
+  "concept": "f08",
+  "file": "그림/i8-f08-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-f08-5",
+  "alt": "메탄 생성 고세균",
+  "concept": "f08",
+  "file": "그림/i8-f08-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-f08-6",
+  "alt": "고세균 막 지질의 가지 구조",
+  "concept": "f08",
+  "file": "그림/i8-f08-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-f08-7",
+  "alt": "고세균과 세균의 세포벽 차이",
+  "concept": "f08",
+  "file": "그림/i8-f08-7.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-f08-8",
+  "alt": "DNA 삽입·결실·염기치환",
+  "concept": "f08",
+  "file": "그림/i8-f08-8.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-f08-9",
+  "alt": "단백질 아미노산 서열 비교",
+  "concept": "f08",
+  "file": "그림/i8-f08-9.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i8-f08-10",
+  "alt": "진정세균영역·고세균영역·진핵생물영역",
+  "concept": "f08",
+  "file": "그림/i8-f08-10.webp",
+  "kind": "site"
+ },
+ {
+  "key": "tb8-01",
+  "alt": "교재 그림 8.01",
+  "concept": "",
+  "file": "그림/tb8-01.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/8장 그림 8.N/8.01.png"
+ },
+ {
+  "key": "tb8-02",
+  "alt": "교재 그림 8.02",
+  "concept": "",
+  "file": "그림/tb8-02.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/8장 그림 8.N/8.02.png"
+ },
+ {
+  "key": "tb8-03",
+  "alt": "교재 그림 8.03",
+  "concept": "",
+  "file": "그림/tb8-03.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/8장 그림 8.N/8.03.png"
+ },
+ {
+  "key": "tb8-04",
+  "alt": "교재 그림 8.04",
+  "concept": "",
+  "file": "그림/tb8-04.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/8장 그림 8.N/8.04.png"
+ },
+ {
+  "key": "tb8-05",
+  "alt": "교재 그림 8.05",
+  "concept": "",
+  "file": "그림/tb8-05.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/8장 그림 8.N/8.05.png"
+ },
+ {
+  "key": "tb8-06",
+  "alt": "교재 그림 8.06",
+  "concept": "",
+  "file": "그림/tb8-06.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/8장 그림 8.N/8.06.png"
+ },
+ {
+  "key": "tb8-07",
+  "alt": "교재 그림 8.07",
+  "concept": "",
+  "file": "그림/tb8-07.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/8장 그림 8.N/8.07.png"
+ },
+ {
+  "key": "tb8-08",
+  "alt": "교재 그림 8.08",
+  "concept": "",
+  "file": "그림/tb8-08.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/8장 그림 8.N/8.08.png"
+ },
+ {
+  "key": "tb8-09",
+  "alt": "교재 그림 8.09",
+  "concept": "",
+  "file": "그림/tb8-09.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/8장 그림 8.N/8.09.png"
+ },
+ {
+  "key": "tb8-10",
+  "alt": "교재 그림 8.10",
+  "concept": "",
+  "file": "그림/tb8-10.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/8장 그림 8.N/8.10.png"
+ },
+ {
+  "key": "tb8-11",
+  "alt": "교재 그림 8.11",
+  "concept": "",
+  "file": "그림/tb8-11.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/8장 그림 8.N/8.11.png"
+ },
+ {
+  "key": "tb8-12",
+  "alt": "교재 그림 8.12",
+  "concept": "",
+  "file": "그림/tb8-12.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/8장 그림 8.N/8.12.png"
+ },
+ {
+  "key": "tb8-13",
+  "alt": "교재 그림 8.13",
+  "concept": "",
+  "file": "그림/tb8-13.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/8장 그림 8.N/8.13.png"
+ },
+ {
+  "key": "tb8-14",
+  "alt": "교재 그림 8.14",
+  "concept": "",
+  "file": "그림/tb8-14.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/8장 그림 8.N/8.14.png"
+ },
+ {
+  "key": "tb8-15",
+  "alt": "교재 그림 8.15",
+  "concept": "",
+  "file": "그림/tb8-15.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/8장 그림 8.N/8.15.png"
+ },
+ {
+  "key": "tb8-16",
+  "alt": "교재 그림 8.16",
+  "concept": "",
+  "file": "그림/tb8-16.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/8장 그림 8.N/8.16.png"
+ },
+ {
+  "key": "tb8-17",
+  "alt": "교재 그림 8.17",
+  "concept": "",
+  "file": "그림/tb8-17.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/8장 그림 8.N/8.17.png"
+ }
+]

@@ -217,7 +217,7 @@ function WorkbookQuestion({ quiz, number, asked, session, onSession, history, au
 
   const formatLabel = quiz.format === 'mc5' && quiz.choices.length === 4 ? '4지선다' : QUIZ_FORMAT_LABEL[quiz.format];
   return (
-    <div className="wb-question">
+    <div className="wb-question" data-map-label={`${number}번`} data-result={attempt ? resultOf(attempt) : undefined}>
       <QuizCard quiz={quiz} snap={snap} urls={urls} asked={asked} rows={attempt ? [attempt] : []} result={attempt ? resultOf(attempt) : undefined}
         showAll={!!attempt || revealed} round={round} onLook={onLook} answer={answer} revealed={revealed} onAnswer={(text) => onSession({ answer: text })} onReveal={() => onSession({ revealed: true })} choose={choose}
         header={<header className="wb-question-head">

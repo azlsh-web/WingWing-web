@@ -13,6 +13,7 @@ export { TEXT_COLORS, type TextColor } from './textColor';
 export { Figure, FIG_REF } from './Figure';
 export { TreeCheck, TreeCheckBulk } from './TreeCheck';
 export { NodeLabel } from './NodeLabel';
+export { ScrollMap } from './ScrollMap';
 export { OnOff } from './OnOff';
 export { ThemePicker } from './ThemePicker';
 export { ThemeLive } from './ThemeLive';

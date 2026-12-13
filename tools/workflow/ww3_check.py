@@ -125,6 +125,8 @@ def main():
         if q['format'] == 'ox' and [c['text'] for c in q['choices']] != ['O', 'X']:
             errors.append(f'{at}: OX 선지는 "O" 다음 "X" 두 줄이어야 해요')
         for i, c in enumerate(q['choices'], 1):
+            if re.search(r'\*\*|\$|==|!\[', c['text']):
+                errors.append(f'{at}: {i}번 선지 글에 마크다운(** $ == 그림)이 있어요 — 선지는 그냥 글자로 그려져요(CO₂처럼 유니코드로)')
             if not c['explanation']:
                 errors.append(f'{at}: {i}번 선지 해설이 비었어요')
             if c['review'] and c['review'] not in keys:

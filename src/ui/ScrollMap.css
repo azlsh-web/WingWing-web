@@ -1,0 +1,36 @@
+/* 진행 눈금 (ScrollMap.tsx): 높이 0으로 칸 위에 붙어 따라다닌다. 세로선 하나 + 상자마다 왼쪽으로 뻗은 짧은 눈금 */
+.smap { position: sticky; top: 0; height: 0; z-index: 3; }
+.smap-rail { position: absolute; width: 20px; opacity: 0.3; transition: opacity 0.5s; }
+.smap-rail[hidden] { display: none; }
+.smap-rail.live, .smap-rail:hover { opacity: 1; transition-duration: 0.15s; }
+.smap-track { position: absolute; inset: var(--space-4) 0; }
+.smap-track::before, .smap-fill { content: ''; position: absolute; top: 0; right: var(--space-2); width: 2px; border-radius: var(--radius-pill); }
+.smap-track::before { bottom: 0; background: var(--color-border); }
+.smap-fill { height: calc(var(--here, 0) * 100%); background: var(--color-accent); }
+
+.smap-tick { position: absolute; right: 0; width: 20px; height: 10px; margin-top: -5px; padding: 0; border: 0; background: none; cursor: pointer; }
+.smap-tick::before { content: ''; position: absolute; top: 4px; right: var(--space-2); width: 6px; height: 2px; border-radius: var(--radius-pill); background: var(--color-border-strong); transition: width 0.2s, background-color 0.2s; }
+.smap-tick.past::before { background: var(--color-accent); }
+.smap-tick.cur::before, .smap-tick:hover::before { width: 12px; }
+.smap-tick[data-tone='o']::before { background: var(--color-ok); }
+.smap-tick[data-tone='peek']::before { background: var(--color-warn); }
+.smap-tick[data-tone='x']::before { background: var(--color-danger); }
+.smap-tick:focus-visible { outline: none; }
+/* 마우스를 올리면 그 상자 이름 */
+.smap-tick[data-label]:hover::after {
+  content: attr(data-label); position: absolute; top: 50%; right: calc(100% + var(--space-1)); transform: translateY(-50%);
+  max-width: 16rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  padding: var(--space-half) var(--space-2); border-radius: var(--radius); background: var(--color-surface); color: var(--color-text);
+  font-size: var(--text-xs); line-height: 1.5; box-shadow: var(--shadow-card); pointer-events: none;
+}
+
+/* 폰: 더 얇게, 보기만 (가장자리를 누르다 스크롤과 엉키지 않게) */
+@media (pointer: coarse) {
+  .smap-rail { width: 10px; pointer-events: none; }
+  .smap-track::before, .smap-fill, .smap-tick::before { right: 3px; }
+  .smap-tick::before { width: 4px; }
+  .smap-tick.cur::before { width: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .smap-rail, .smap-tick::before { transition: none; }
+}
