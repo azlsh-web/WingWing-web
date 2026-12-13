@@ -26,13 +26,13 @@
 .rail-focus { color: var(--color-text-muted); }
 .rail-focus:disabled { opacity: 0.35; cursor: default; }
 .rail-img { display: block; width: 26px; height: 26px; }
-/* 무리 사이 구분선: 🏠 | 개념 · 문제집 · 🎮 | ☰ ⚙ */
+/* 무리 사이 구분선: D-n · 🏠 · ☰ | 개념 · 문제집 · 🎮 | ⚙ */
 .rail-sep { flex: none; width: 24px; height: 1px; margin-block: var(--space-1); background: var(--color-border); }
 
 body[data-subject] .theme-live { clip-path: none; }
 
 @media (min-width: 761px) {
-  /* ☰ 목차 · ⚙ 설정은 맨 아래 — 그 위 구분선부터 아래로 붙인다 */
+  /* ⚙ 설정은 맨 아래 — 그 위 구분선부터 아래로 붙인다 */
   .subject-rail > .rail-sep-end { margin-top: auto; }
   /* PC: ☰·⚙️를 열어도 버튼 바탕은 투명 그대로, 아이콘 색만 바뀐다 (사용자 2026-11-30) */
   .subject-rail > .rail-btn.on, .subject-rail > .rail-btn.on:hover { background: none; }

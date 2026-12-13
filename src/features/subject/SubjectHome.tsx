@@ -18,15 +18,16 @@ export function SubjectHome({ exams, onHome }: { exams: Exam[]; onHome: () => vo
 
   return (
     <div className="subject-home">
-      <button type="button" className="rail-btn" onClick={onHome} aria-label="홈으로" title="홈으로">
-        <Home size={20} aria-hidden />
-      </button>
+      {/* 디데이는 맨 위에 글씨만 — 그 아래 홈 (사용자 2026-12-13) */}
       {exam && (
         <span className="subject-exam-countdown" title={`${exam.name} · ${description}`}>
           <span aria-hidden>{label}</span>
           <span className="sr-only">{exam.name} · {description}</span>
         </span>
       )}
+      <button type="button" className="rail-btn" onClick={onHome} aria-label="홈으로" title="홈으로">
+        <Home size={20} aria-hidden />
+      </button>
     </div>
   );
 }

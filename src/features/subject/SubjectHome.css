@@ -6,11 +6,9 @@
   gap: var(--space-half);
 }
 
+/* 바탕 · 테두리 없이 글씨만 (사용자 2026-12-13) */
 .subject-exam-countdown {
-  padding: var(--space-half) var(--space-1);
-  border-radius: var(--radius-pill);
-  background: var(--color-accent);
-  color: var(--color-accent-contrast);
+  color: var(--color-text);
   font-size: var(--text-xs);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
@@ -18,9 +16,9 @@
   white-space: nowrap;
 }
 
-/* 디데이가 붙어도 모바일 목차 상단의 홈과 설정 버튼은 같은 줄에 둔다. */
+/* 폰 목차 맨 위 줄: 디데이가 홈 위에 붙어도 목차 · 범위 · 설정 버튼은 홈 버튼과 같은 높이에 둔다. */
 .toc-top:has(> .subject-home > .subject-exam-countdown) {
-  align-items: flex-start;
+  align-items: flex-end;
 }
 
 .toc-top:has(> .subject-home > .subject-exam-countdown) > .toc-all {
@@ -28,5 +26,5 @@
 }
 
 .toc-top:has(> .subject-home > .subject-exam-countdown) > .toc-edit-btn {
-  margin-top: calc(var(--space-3) / 2);
+  margin-bottom: calc(var(--space-3) / 2);
 }
