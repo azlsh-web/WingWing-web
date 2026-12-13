@@ -93,7 +93,7 @@ async function main() {
     const snap = svc.value;
     const whole = JSON.stringify({ data: snap });
     out['GET snapshot'] = { db_ms: raw.ms, service_ms: svc.ms, ...pack({ data: snap }) };
-    // 나눠 받기(20261214020000 적용 뒤): 과목 화면이 실제로 받는 두 응답
+    // 나눠 받기: 과목 화면이 실제로 받는 두 응답
     if (subjectsService.getStudySnapshot) {
       try {
         const study = await repeat(times, () => subjectsService.getStudySnapshot(s.id, user) as Promise<unknown>);

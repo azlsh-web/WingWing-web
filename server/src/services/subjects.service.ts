@@ -2,8 +2,10 @@
 import { getSupabase, throwDatabaseError } from "../config/supabase";
 import type { AppUser } from "../types/auth.types";
 import type { Row } from "../types/database.types";
+import { allRows } from "../utils/allRows";
 import HttpError from "../utils/httpError";
 import { objectBody, stringList, textField, uuid } from "../utils/input";
+import { createSnapshotCache } from "../utils/snapshotCache";
 import { signedOne, signPaths } from "../utils/signedUrls";
 import { requireRead, type SubjectRole } from "./access.service";
 import { noteFolder } from "./records.service";
@@ -144,42 +146,106 @@ export async function listCalendars(user: AppUser) {
   }));
 }
 
-/** get_snapshot을 "이 사람으로" 부른다 → 풀이·메모는 이 사람 것만 (DB 함수가 auth.uid()로 거른다) */
-/** 과목 화면 1차: getSnapshot에서 문제 본문 · 수업 기록을 뺀 것 (20261214020000) */
-export async function getStudySnapshot(subjectId: string, user: AppUser) {
-  return snapshotOf("get_study_snapshot", subjectId, user);
-}
+/** 아무 기록도 없는 사람 — 이 사람으로 get_snapshot을 부르면 공식 · 공유 문제만 오고 풀이 · 메모 칸은 빈다 */
+const NOBODY = "00000000-0000-0000-0000-000000000000";
 
-/** 과목 화면 2차: 보이는 문제의 본문 */
-export async function getQuizBodies(subjectId: string, user: AppUser) {
-  const subject = await requireRead(user, uuid(subjectId, "과목 ID"));
+/** 과목의 모두에게 같은 부분 (서버가 들고 있는다 — utils/snapshotCache.ts의 까닭) */
+const sharedSnapshots = createSnapshotCache(async (subjectId) => {
   const { data, error } = await getSupabase().rpc("run_as_user", {
-    p_user_id: user.id,
-    p_fn: "get_quiz_bodies",
-    p_args: { p_subject_id: subject.id },
+    p_user_id: NOBODY,
+    p_fn: "get_snapshot",
+    p_args: { p_subject_id: subjectId },
   });
   if (error) throwDatabaseError(error);
-  return (data ?? []) as Row[];
+  return (data as Row | null) ?? null;
+});
+
+/** 과목 글을 고친 뒤 (routes/admin.routes.ts) — 다음에 여는 사람은 새로 만든 것을 받는다 */
+export function clearSnapshotCache() {
+  sharedSnapshots.clear();
 }
 
+/** 그 칸들만 뺀 새 객체 (원래 것은 그대로) */
+const without = (row: Row, keys: string[]) => Object.fromEntries(Object.entries(row).filter(([key]) => !keys.includes(key))) as Row;
+
+/** 이 과목에 내가 만든 문제(비공개 포함). covered_node_ids는 get_snapshot처럼 ord 순서 */
+async function myQuizzes(subjectId: string, userId: string) {
+  const db = getSupabase();
+  const rows = await allRows((from, to) => db.from("quizzes").select("*, quiz_nodes(node_id, ord)").eq("subject_id", subjectId).eq("author_id", userId).order("created_at").order("id").range(from, to));
+  return rows.map(({ quiz_nodes: links, ...q }) => ({
+    ...q,
+    covered_node_ids: ((links ?? []) as Row[]).sort((a, b) => Number(a.ord) - Number(b.ord)).map((l) => l.node_id),
+  }) as Row);
+}
+
+/** 이 과목에서 이 사람 것만: 내가 만든 문제(비공개 포함) · 내 풀이 · 문제 상태 · 메모. get_snapshot의 같은 칸과 거르기 · 순서가 같다 */
+async function mySnapshotRows(subjectId: string, userId: string) {
+  const db = getSupabase();
+  // 풀이 · 상태 · 메모는 문제를 거쳐 과목으로 거른다 (quizzes!inner = 그 과목 문제에 달린 줄만)
+  const ofSubject = "*, quizzes!inner(subject_id)";
+  const [quizzes, attempts, states, memos] = await Promise.all([
+    myQuizzes(subjectId, userId),
+    allRows((from, to) => db.from("quiz_attempts").select(ofSubject).eq("user_id", userId).eq("quizzes.subject_id", subjectId).order("at").order("id").range(from, to)),
+    allRows((from, to) => db.from("quiz_user_state").select(ofSubject).eq("user_id", userId).eq("quizzes.subject_id", subjectId).order("updated_at").order("quiz_id").range(from, to)),
+    allRows((from, to) => db.from("quiz_memos").select(ofSubject).eq("user_id", userId).eq("quizzes.subject_id", subjectId).order("created_at").order("id").range(from, to)),
+  ]);
+  const plain = (rows: Row[]) => rows.map((row) => without(row, ["quizzes"]));
+  return {
+    quizzes,
+    attempts: plain(attempts),
+    quiz_states: plain(states),
+    quiz_memos: plain(memos),
+  };
+}
+
+/** get_snapshot과 같은 순서 (만든 시각 → id). 시각은 DB가 준 UTC ISO 글자 그대로라 글자 비교 = 시각 비교 (localeCompare는 기호를 건너뛰어 쓰지 않는다) */
+const compareText = (x: unknown, y: unknown) => (String(x) < String(y) ? -1 : String(x) > String(y) ? 1 : 0);
+const byCreated = (a: Row, b: Row) => compareText(a.created_at, b.created_at) || compareText(a.id, b.id);
+
+/** 이 사람에게 보이는 문제 = 사본의 공식 · 공유 문제 + 내가 만든 문제 */
+function visibleQuizzes(shared: Row, mine: Row[], userId: string): Row[] {
+  const others = ((shared.quizzes ?? []) as Row[]).filter((q) => q.author_id !== userId);
+  return mine.length ? [...others, ...mine].sort(byCreated) : others;
+}
+
+/**
+ * 과목 열기 = 서버가 들고 있는 모두에게 같은 부분 + 이 사람 것만 받은 칸.
+ * 예전처럼 get_snapshot을 "이 사람으로" 부른 것과 결과가 같다 (풀이 · 메모는 이 사람 것만, 남의 비공개 문제는 빠짐)
+ */
 export async function getSnapshot(subjectId: string, user: AppUser) {
-  return snapshotOf("get_snapshot", subjectId, user);
-}
-
-async function snapshotOf(fn: "get_snapshot" | "get_study_snapshot", subjectId: string, user: AppUser) {
   const subject = await requireRead(user, uuid(subjectId, "과목 ID"));
-  const { data, error } = await getSupabase().rpc("run_as_user", {
-    p_user_id: user.id,
-    p_fn: fn,
-    p_args: { p_subject_id: subject.id },
-  });
-  if (error) throwDatabaseError(error);
-  const snapshot = data as Row | null;
-  if (!snapshot) throw new HttpError(404, "Subject not found");
+  const [shared, mine] = await Promise.all([sharedSnapshots.get(subject.id), mySnapshotRows(subject.id, user.id)]);
+  if (!shared) throw new HttpError(404, "Subject not found");
+  // 들고 있는 것은 고치지 않는다 — 얕게 복사해 이 사람 칸만 바꾼다
+  const snapshot: Row = {
+    ...shared,
+    quizzes: visibleQuizzes(shared, mine.quizzes, user.id),
+    attempts: mine.attempts,
+    quiz_states: mine.quiz_states,
+    quiz_memos: mine.quiz_memos,
+  };
   if (subject.role !== "owner" && subject.role !== "editor") for (const key of OWNER_ONLY_KEYS) snapshot[key] = [];
   // 화면이 ✎ · 🪄를 누구에게 보일지 (권한 검사는 서버가 고칠 때마다 다시 한다)
-  if (snapshot.subject && typeof snapshot.subject === "object") (snapshot.subject as Row).my_role = subject.role;
+  if (shared.subject && typeof shared.subject === "object") snapshot.subject = { ...(shared.subject as Row), my_role: subject.role };
   return withAuthors(snapshot);
+}
+
+/** 문제 본문 칸 — 과목 화면은 이것을 뺀 것을 먼저 받는다 (화면 src/data/quizBodies와 같은 나눔) */
+const BODY_KEYS = ["question", "asset_key", "choices", "answer_index", "accepted_answers", "explanation"];
+
+/** 과목 화면 1차: getSnapshot에서 문제 본문 · 수업 기록을 뺀 것. getSnapshot의 결과는 새 객체라 사본은 그대로다 */
+export async function getStudySnapshot(subjectId: string, user: AppUser) {
+  const full = await getSnapshot(subjectId, user);
+  const quizzes = ((full.quizzes ?? []) as Row[]).map((q) => without(q, BODY_KEYS));
+  return { ...full, quizzes, lectures: [] };
+}
+
+/** 과목 화면 2차: 보이는 문제의 본문. 사본을 같이 쓰므로 DB 함수를 사람마다 부르지 않는다 */
+export async function getQuizBodies(subjectId: string, user: AppUser) {
+  const subject = await requireRead(user, uuid(subjectId, "과목 ID"));
+  const [shared, mine] = await Promise.all([sharedSnapshots.get(subject.id), myQuizzes(subject.id, user.id)]);
+  if (!shared) throw new HttpError(404, "Subject not found");
+  return visibleQuizzes(shared, mine, user.id).map((q) => Object.fromEntries(["id", "content_hash", ...BODY_KEYS].map((key) => [key, q[key]])));
 }
 
 /** 그림·원본 파일 받기 — 서버가 secret 키로 만든 서명 URL. 경로 첫 폴더 = 과목 */

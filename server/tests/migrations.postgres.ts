@@ -145,7 +145,7 @@ test("내 문제: get_snapshot은 공식 + 공유된 것 + 내가 만든 것만 
   await db.exec(`select set_config('request.jwt.claim.sub', '${U}', false)`);
 });
 
-test("과목 열기: covered_node_ids는 ord 순서, 덮는 단원 줄이 없으면 빈 배열", async () => {
+test("과목 열기: covered_node_ids는 ord 순서, 덮는 단원 줄이 없으면 빈 배열 (한 번에 모아 붙인 뒤에도)", async () => {
   const sid = (await db.query<{ id: string }>(`insert into public.subjects (owner_id, name) values ('${U}', '덮는 단원') returning id`)).rows[0].id;
   const [u1, u2, q1, q2] = [111, 112, 211, 212].map(id);
   await db.exec(`insert into public.nodes (id, subject_id, parent_id, position, kind, label) values ('${u1}', '${sid}', null, 'a0', 'unit', '1.1'), ('${u2}', '${sid}', null, 'a1', 'unit', '1.2')`);
@@ -154,55 +154,6 @@ test("과목 열기: covered_node_ids는 ord 순서, 덮는 단원 줄이 없으
   await db.exec(`insert into public.quiz_nodes (quiz_id, node_id, ord) values ('${q1}', '${u1}', 1), ('${q1}', '${u2}', 0)`);
   const snap = (await db.query<{ s: { quizzes: { question: string; covered_node_ids: string[] }[] } }>(`select public.get_snapshot($1) as s`, [sid])).rows[0].s;
   assert.deepEqual(Object.fromEntries(snap.quizzes.map((q) => [q.question, q.covered_node_ids])), { "덮음": [u2, u1], "없음": [] });
-});
-
-test("과목 나눠 받기: 가벼운 스냅숏 + 문제 본문 = get_snapshot (보이는 문제 · 나머지 칸까지 같다), 서버만 부른다", async () => {
-  const F = "22222222-2222-2222-2222-222222222222"; // 위 "내 문제" 시험의 친구
-  const sid = (await db.query<{ id: string }>(`insert into public.subjects (owner_id, name) values ('${U}', '나눠 받기') returning id`)).rows[0].id;
-  const [u1, u2, q1, q2, q3, exam, lecture] = [121, 122, 221, 222, 223, 321, 421].map(id);
-  await db.exec(`
-    insert into public.nodes (id, subject_id, parent_id, position, kind, label) values ('${u1}', '${sid}', null, 'a0', 'unit', '1.1'), ('${u2}', '${sid}', null, 'a1', 'unit', '1.2');
-    insert into public.exams (id, subject_id, name) values ('${exam}', '${sid}', '기말');
-    insert into public.lecture_sessions (id, subject_id, date, transcript_text) values ('${lecture}', '${sid}', '2026-12-01', '긴 전사본');
-    insert into public.quizzes (id, subject_id, node_id, format, source, past_exam_label, question, asset_key, choices, answer_index, accepted_answers, explanation, content_hash, book, author_id, share)
-    values ('${q1}', '${sid}', '${u1}', 'mc3', 'past-exam', '2025 기말', '공식 문제', 'k', '[{"text":"a","explanation":"b"}]', 0, '{"답"}', '해설', 'h1', 2, null, 'shared'),
-           ('${q2}', '${sid}', '${u2}', 'ox', 'ai', null, '친구만 보는 문제', null, '[]', 1, null, null, 'h2', null, '${F}', 'private'),
-           ('${q3}', '${sid}', '${u2}', 'ox', 'ai', null, '친구가 공유한 문제', null, '[]', 1, null, null, 'h3', null, '${F}', 'shared');
-    insert into public.quiz_nodes (quiz_id, node_id, ord) values ('${q1}', '${u1}', 0), ('${q1}', '${u2}', 1);
-    insert into public.quiz_attempts (user_id, quiz_id, selected_choice, is_correct, content_hash) values ('${U}', '${q1}', 0, true, 'h1');
-    insert into public.quiz_user_state (user_id, quiz_id, bookmarked) values ('${U}', '${q1}', true);
-  `);
-  type Snap = Record<string, unknown> & { quizzes: Record<string, unknown>[] };
-  const call = async <T>(fn: string, who: string) =>
-    (await db.query<{ r: T }>(`select public.run_as_user($1, $2, $3::jsonb) as r`, [who, fn, JSON.stringify({ p_subject_id: sid })])).rows[0].r;
-  const byId = (rows: Record<string, unknown>[]) => new Map(rows.map((r) => [r.id as string, r]));
-  const BODY = ["question", "asset_key", "choices", "answer_index", "accepted_answers", "explanation"];
-  for (const who of [U, F]) {
-    const full = await call<Snap>("get_snapshot", who);
-    const study = await call<Snap>("get_study_snapshot", who);
-    const bodies = await call<Record<string, unknown>[]>("get_quiz_bodies", who);
-    assert.deepEqual(study.quizzes.map((q) => q.id), full.quizzes.map((q) => q.id), "보이는 문제와 순서가 같다");
-    assert.ok(study.quizzes.every((q) => BODY.every((k) => !(k in q))), "가벼운 스냅숏에는 본문 칸이 없다");
-    assert.equal(bodies.length, full.quizzes.length);
-    const body = byId(bodies);
-    assert.deepEqual(study.quizzes.map((q) => ({ ...q, ...body.get(q.id as string) })), full.quizzes, "합치면 전체와 같다");
-    assert.deepEqual(study.lectures, []);
-    const rest = (s: Snap) => Object.fromEntries(Object.entries(s).filter(([k]) => k !== "quizzes" && k !== "lectures"));
-    assert.deepEqual(rest(study), rest(full), "문제 · 수업 기록 말고는 같다");
-  }
-  // 과목을 읽는 셋은 work_mem이 같다 — 하나만 디스크 임시 파일로 넘치지 않게
-  const config = (await db.query<{ proname: string; proconfig: string[] }>(
-    `select proname, proconfig from pg_proc where proname in ('get_snapshot', 'get_study_snapshot', 'get_quiz_bodies') order by proname`)).rows;
-  assert.equal(config.length, 3);
-  for (const f of config) assert.ok(f.proconfig.includes("work_mem=64MB"), f.proname);
-  // 브라우저 역할은 새 함수를 직접 부를 수 없다 — 서버만
-  await db.exec(`set role authenticated`);
-  try {
-    for (const fn of ["get_study_snapshot", "get_quiz_bodies"]) await assert.rejects(db.query(`select public.${fn}($1)`, [sid]), /permission denied/);
-  } finally {
-    await db.exec(`reset role`);
-    await db.exec(`select set_config('request.jwt.claim.sub', '${U}', false)`);
-  }
 });
 
 test("풀이 기록: 예전 줄은 solve_id = 자기 id·peeked false, 새 줄은 solve_id로 묶이고 get_snapshot에 함께 온다", async () => {

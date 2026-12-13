@@ -1,4 +1,4 @@
-/** 문제 본문을 뺀 모양 ↔ 전체. 서버 get_study_snapshot · get_quiz_bodies와 같은 칸 나눔 (20261214020000) */
+/** 문제 본문을 뺀 모양 ↔ 전체. 서버 subjects.service의 getStudySnapshot · getQuizBodies와 같은 칸 나눔 */
 import type { Quiz, SubjectSnapshot } from '../types/schema';
 import type { QuizBody, QuizSummary, StudySnapshot } from './port';
 

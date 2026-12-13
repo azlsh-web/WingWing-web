@@ -3,10 +3,17 @@ import { isAuthenticated, requireAdmin, requireMaker } from "../middleware/auth.
 import * as controller from "../controllers/admin.controller";
 import * as people from "../controllers/people.controller";
 import { limits } from "../middleware/security.middleware";
+import { clearSnapshotCache } from "../services/subjects.service";
 // 과목 주인의 쓰기 — 기능별 엔드포인트. 주인 = 아주대 계정 누구나(2026-12-08, 만들기 신청 · 승인 없앰) 또는 관리자.
 // 서비스가 "내 과목인가"(requireOwn)를 다시 확인한다. 주소는 예전 그대로 /api/admin (화면 통로를 바꾸지 않게)
 const router = Router();
 router.use(isAuthenticated, requireMaker);
+// 과목 글을 고치는 요청이 끝나면 서버가 들고 있던 과목 사본을 지운다 (subjects.service의 clearSnapshotCache).
+// 로그인 · 만들기 권한을 통과한 쓰기만 — 거절된 요청(4xx)은 아무것도 바꾸지 않았으므로 두고, 5xx는 반쯤 바뀌었을 수 있어 지운다
+router.use((req, res, next) => {
+  if (req.method !== "GET") res.on("finish", () => { if (res.statusCode < 400 || res.statusCode >= 500) clearSnapshotCache(); });
+  next();
+});
 
 router.get("/subjects/all", requireAdmin, controller.listAllSubjects); // 🛠 누가 어떤 과목을 갖고 있나 (비공개 포함)
 router.post("/subjects", controller.createSubject);
