@@ -176,7 +176,8 @@ async function mySnapshotRows(subjectId: string, userId: string) {
     allRows((from, to) => db.from("quiz_user_state").select(ofSubject).eq("user_id", userId).eq("quizzes.subject_id", subjectId).order("updated_at").order("quiz_id").range(from, to)),
     allRows((from, to) => db.from("quiz_memos").select(ofSubject).eq("user_id", userId).eq("quizzes.subject_id", subjectId).order("created_at").order("id").range(from, to)),
   ]);
-  const plain = (rows: Row[]) => rows.map(({ quizzes: _subject, ...row }) => row);
+  // 거르려고 이어 붙인 quizzes 칸은 뺀다 (get_snapshot에는 없는 칸)
+  const plain = (rows: Row[]) => rows.map((row) => { delete row.quizzes; return row; });
   return {
     quizzes: quizzes.map(({ quiz_nodes: links, ...q }) => ({
       ...q,
