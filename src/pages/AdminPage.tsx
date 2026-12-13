@@ -5,7 +5,7 @@ import { queryKeys, useData } from '../data/DataProvider';
 import { adminAPI } from '../services/api';
 import { authAPIService } from '../services/authApi';
 import type { AppUser } from '../types/auth';
-import { Button, Loading, Modal, SkelRows, useToast } from '../ui';
+import { Button, Loading, Markdown, Modal, SkelRows, useToast } from '../ui';
 import { navigate, useHashRoute } from '../utils/hashRoute';
 import { ADMIN_PARTS, type AdminPart } from './adminParts';
 import '../components/auth.css';
@@ -123,8 +123,9 @@ export default function AdminPage({ onViewAs }: { onViewAs?: (who: { id: string;
                 <div className="admin-who">
                   <span className="auth-error">🚩 “{r.message}” · {r.reporter?.nickname ?? r.reporter?.name ?? '?'}</span>
                   <span className="muted">{r.quiz.subjectName} · {r.quiz.format.toUpperCase()} · {r.author ? `✍️ ${r.author.nickname ?? r.author.name}` : 'WingWing'}</span>
-                  <strong>{r.quiz.question}</strong>
-                  <ol className="admin-choices">{r.quiz.choices.map((c, i) => <li key={i} className={i === r.quiz.answerIndex ? 'ok' : ''}>{c.text} <span className="muted">· {c.explanation}</span></li>)}</ol>
+                  {/* 문제 · 선지는 수식($…$) · 굵게(**…**)가 든 마크다운 — 날글자로 보이지 않게 풀이 화면과 같이 그린다 (2026-12-13) */}
+                  <strong><Markdown inline markdown={r.quiz.question} /></strong>
+                  <ol className="admin-choices">{r.quiz.choices.map((c, i) => <li key={i} className={i === r.quiz.answerIndex ? 'ok' : ''}><Markdown inline markdown={c.text} /> <span className="muted">· <Markdown inline markdown={c.explanation} /></span></li>)}</ol>
                 </div>
                 <div className="auth-row">
                   {/* 이미 내린 문제면 내리기 버튼 대신 닫기만 */}

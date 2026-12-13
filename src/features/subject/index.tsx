@@ -357,7 +357,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
 
   if (isError) return <div className="subject-msg">과목을 불러오지 못했어요. <Button size="small" onClick={() => void refetch()}>다시 시도</Button></div>;
   if (!snap) return <SubjectSkeleton />;
-  const onMagic = canEdit ? onMagicProp : undefined;
+  // 발표판(P1)에서는 🪄를 숨긴다 (FEATURES.magic, 2026-12-13) — 빈 과목은 '곧 채워져요.'
+  const onMagic = canEdit && FEATURES.magic ? onMagicProp : undefined;
   const onManage = canEdit && renderManage ? () => { setPanel(null); setManaging(true); } : undefined;
 
   // 이 과목에 설명이 있는 쌤 (⚙에서 "아직 없어요" 표시). 고른 쌤 설명이 없는 자리는 목소리 없는 설명으로 채운다

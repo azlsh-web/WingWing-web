@@ -191,7 +191,7 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, onAskLogin
                 const live = !!liveSession(x, now);
                 const when = scheduleText(schedule);
                 const owner = userId && x.subject.ownerId !== userId ? `만든 사람 · ${ownerName.get(id) ?? '익명'}` : undefined;
-                const todo = mine(x) && hasTodo(x, now);
+                const todo = mine(x) && FEATURES.magic && hasTodo(x, now);
                 // 다가오는 시험까지 남은 날 (날짜가 정해진 시험만)
                 const exam = nextExam(x.exams, now);
                 const dd = exam ? dday(exam, now) : null;
@@ -210,7 +210,7 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, onAskLogin
                       <span className="hs-play" aria-hidden><Play size={13} /></span>
                     </button>
                     {mine(x) && (
-                      <button className="hs-edit" onClick={() => setManageId(id)} aria-label={`${name} 고치기${todo ? ', 할 일 있음' : ''}`} title="과목 관리: 달력 · 🪄 · 정보 · 공개 · 펜툴 · 신고 · 순서 · 지우기">
+                      <button className="hs-edit" onClick={() => setManageId(id)} aria-label={`${name} 고치기${todo ? ', 할 일 있음' : ''}`} title={`과목 관리: 달력 · ${FEATURES.magic ? '🪄 · ' : ''}정보 · 공개 · 펜툴 · 신고 · 순서 · 지우기`}>
                         <Pencil size={13} aria-hidden />{todo && <i className="hs-todo" aria-hidden />}
                       </button>
                     )}
@@ -232,9 +232,10 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, onAskLogin
 
       {addingTerm && <TermForm terms={terms} onAdd={addTerm} onClose={() => setAddingTerm(false)} />}
 
-      {adding && <AddSubject onClose={() => setAdding(false)} onCreate={() => { setAdding(false); setCreating(true); }} />}
+      {/* [새 과목 만들기]는 🪄로 이어진다 — 발표판(P1)에서는 공개 과목 담기만 (FEATURES.magic, 2026-12-13) */}
+      {adding && <AddSubject onClose={() => setAdding(false)} onCreate={FEATURES.magic ? () => { setAdding(false); setCreating(true); } : undefined} />}
 
-      {creating && (
+      {FEATURES.magic && creating && (
         <SubjectForm defaultTerm={term} nextOrder={inTerm.length} onClose={() => setCreating(false)}
           onCreated={(id) => onMagic(id)} />
       )}

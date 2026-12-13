@@ -148,34 +148,41 @@ test('홈은 학기 글자와 과목만: ‹ ›로 한 학기씩 넘기고, 고
   await expect(shellRail(page).getByRole('button', { name: '설정', exact: true })).toBeVisible();
   const term = page.getByRole('navigation', { name: '학기' });
   const now = (await term.textContent()) ?? '';
-  // 지난 학년도 과목을 하나 만든다 (＋ 과목 추가 → 새 과목 만들기 → 만들면 🪄 마술봉으로 간다)
+  // ＋ 과목 추가는 🔍 공개 과목 담기만 — [새 과목 만들기]는 🪄 마술봉과 함께 발표판(P1)에서 숨김 (app/features.ts, 2026-12-13)
   await page.getByRole('button', { name: '과목 추가' }).first().click();
   const add = page.getByRole('dialog', { name: '과목 추가' });
-  await expect(add.getByLabel('공개 과목 찾기')).toBeVisible(); // 🔍 공개 과목 담기도 같은 팝업
-  await add.getByRole('button', { name: '새 과목 만들기' }).click();
-  await page.getByLabel('과목명').fill('일반화학');
+  await expect(add.getByLabel('공개 과목 찾기')).toBeVisible();
+  await expect(add.getByRole('button', { name: '새 과목 만들기' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(add).toBeHidden();
+  // 지난 학년도 과목을 하나 둔다: 샘플 과목의 학년도를 ✎ → 과목 정보 고치기에서 한 해 앞으로
+  await page.getByRole('button', { name: /오픈소스SW입문 \(샘플\) 고치기/ }).click();
+  const panel = page.getByRole('dialog', { name: '오픈소스SW입문 (샘플)' });
+  await panel.getByRole('button', { name: '과목 정보 고치기' }).click();
   await page.locator('select[aria-label="학년도"]').selectOption({ index: 0 });
-  await page.getByRole('button', { name: '과목 만들기' }).click();
-  await expect(page).toHaveURL(/#\/make/);
-  await page.goto('/');
+  await page.getByRole('button', { name: '저장', exact: true }).click();
+  await expect(page.locator('select[aria-label="학년도"]')).toHaveCount(0);
+  await page.mouse.click(4, 4);
+  await expect(panel).toBeHidden();
   await expect(term).toHaveText(now);
-  await term.getByRole('button', { name: '앞 학기' }).click();
-  await expect(page.getByRole('button', { name: /일반화학 학습 시작/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /오픈소스SW입문/ })).toHaveCount(0);
+  await term.getByRole('button', { name: '앞 학기' }).click();
+  await expect(page.getByRole('button', { name: /오픈소스SW입문 \(샘플\) 학습 시작/ })).toBeVisible();
   // 새로 고쳐도 고른 학기 그대로
   await page.reload();
-  await expect(page.getByRole('button', { name: /일반화학 학습 시작/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /오픈소스SW입문 \(샘플\) 학습 시작/ })).toBeVisible();
   await term.getByRole('button', { name: '다음 학기' }).click();
   await expect(term).toHaveText(now);
-  await expect(page.getByRole('button', { name: /오픈소스SW입문/ }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /오픈소스SW입문/ })).toHaveCount(0);
 });
 
-test('✎는 내 과목에만: 누르면 그 과목 관리 판(🪄 · 정보 · 달력)이 뜨고 바깥을 누르면 닫힌다', async ({ page }) => {
+test('✎는 내 과목에만: 누르면 그 과목 관리 판(정보 · 달력)이 뜨고 바깥을 누르면 닫힌다', async ({ page }) => {
   await ignoreTours(page);
   await page.goto('/');
   await page.getByRole('button', { name: /오픈소스SW입문 \(샘플\) 고치기/ }).click();
   const panel = page.getByRole('dialog', { name: '오픈소스SW입문 (샘플)' });
-  await expect(panel.getByRole('button', { name: '🪄 마술봉' })).toBeVisible();
+  // 🪄 마술봉 · 🎙 녹음 할 일은 발표판(P1)에서 숨김 (app/features.ts, 2026-12-13)
+  await expect(panel.getByRole('button', { name: '🪄 마술봉' })).toHaveCount(0);
   await expect(panel.getByRole('button', { name: '과목 정보 고치기' })).toBeVisible();
   await expect(panel.getByLabel(/달력/)).toBeVisible();
   await page.mouse.click(4, 4);
