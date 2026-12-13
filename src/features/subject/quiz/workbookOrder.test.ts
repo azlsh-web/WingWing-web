@@ -122,9 +122,9 @@ describe('빠른 선택 · 방금 만든 문제 보이기', () => {
 
   it('필터에 안 걸리는 새 문제는 그 문제집 · 유형 · 안 푼 상태를 더해 보이게 한다 (고른 값은 그대로)', () => {
     const made = quiz('new', 'mc3', 'me');
-    const withMine = buildQuizBooks([...all, made], [{ id: 'a', nickname: '다온' }], 'me');
+    const withMine = buildQuizBooks([...all, made], [{ id: 'a', nickname: '다온' }]);
     const mine = withMine.byQuiz.get('new')!;
-    expect(withMine.labels.get(mine)?.label).toBe('내 문제');
+    expect(withMine.labels.get(mine)?.label).toBe('익명'); // 닉네임이 없는 작성자
     const pick: WorkbookPick = { books: [wingwing!], formats: ['ox'], results: ['wrong'] };
     const next = revealInPick(pick, withMine, [made]);
     expect(next).toEqual({ books: [wingwing, mine], formats: ['ox', 'mc3'], results: ['wrong', 'unsolved'] });

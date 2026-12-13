@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
+import { FEATURES } from '../app/features';
 import { useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { queryKeys, useData } from '../data/DataProvider';
@@ -30,7 +31,7 @@ const whereText = (w: Where) => (w ? [w.subjectName, w.nodeLabel, w.view].filter
 /** 역할은 글자 칩 대신 이름 앞 색 점 (마우스를 올리면 이름) */
 const roleOf = (u: AppUser) =>
   u.userType === 'admin' ? { cls: 'admin', label: '관리자' }
-    : u.canView ? { cls: 'make', label: '학생: 공부 · 과목 만들기' }
+    : u.canView ? { cls: 'make', label: FEATURES.magic ? '학생: 공부 · 과목 만들기' : '학생: 공부' }
       : { cls: 'off', label: '아주대 아님' };
 
 // 버튼마다 바뀌는 목록만 다시 불러온다 — 예전엔 무엇을 하든 6개를 모두 다시 불렀다
@@ -141,7 +142,7 @@ export default function AdminPage({ onViewAs }: { onViewAs?: (who: { id: string;
       {/* 모든 과목: 비공개까지 전부 — 과목마다 공개 상태(글) · 내리기(잠금) · 잠금 풀기 · 용량 · 주인 바꾸기. 공개는 주인의 신청 → 위 '공개 신청'에서 승인 (2026-12-08)
           예전 이름 '공개 과목'은 비공개 과목도 나와 내용과 맞지 않았다 — 주인 바꾸기 · 용량은 비공개 과목에도 필요해 거르지 않고 이름을 바꿨다 (2026-12-13) */}
       {shows('subjects') && <section className="admin-section" aria-labelledby="admin-subjects">
-        <h3 id="admin-subjects" title="비공개 과목까지 모두 보여요. 주인을 바꾸면 그 사람이 🪄 · 공개 신청 · 펜툴을 맡아요">모든 과목</h3>
+        <h3 id="admin-subjects" title={`비공개 과목까지 모두 보여요. 주인을 바꾸면 그 사람이 ${FEATURES.magic ? '🪄 · ' : ''}공개 신청 · 펜툴을 맡아요`}>모든 과목</h3>
         {allSubjects.isPending ? <Loading what="과목"><SkelRows n={3} /></Loading> : allSubjects.error ? (
           <div className="auth-row" role="alert">
             <p className="auth-error">{msg(allSubjects.error, '과목을 불러오지 못했어요')}</p>
@@ -172,7 +173,7 @@ export default function AdminPage({ onViewAs }: { onViewAs?: (who: { id: string;
                       onChange={(e) => {
                         const to = e.target.value;
                         const name = nameOf(to);
-                        if (!window.confirm(`'${s.name}' 주인을 ${name}(으)로 바꿀까요? 이제 ${name}만 🪄 · 공개 신청 · 펜툴을 할 수 있어요.`)) return;
+                        if (!window.confirm(`'${s.name}' 주인을 ${name}(으)로 바꿀까요? 이제 ${name}만 ${FEATURES.magic ? '🪄 · ' : ''}공개 신청 · 펜툴을 할 수 있어요.`)) return;
                         void act(`o${s.id}`, () => adminAPI.setSubjectOwner(s.id, to), `${s.name}: 주인을 ${name}(으)로 바꿨어요`, subjectKeys);
                       }}>
                       {owners.map((u: AppUser) => <option key={u.id} value={u.id}>{u.name}{u.nickname ? ` · ${u.nickname}` : ''}</option>)}
@@ -186,7 +187,7 @@ export default function AdminPage({ onViewAs }: { onViewAs?: (who: { id: string;
       </section>}
 
       {shows('users') && <section className="admin-section" aria-labelledby="admin-users">
-        <h3 id="admin-users" title="이름 앞 점: 진한 색 = 관리자, 초록 = 학생(아주대: 공부 · 과목 만들기), 테두리만 = 아주대 아님">사용자</h3>
+        <h3 id="admin-users" title={`이름 앞 점: 진한 색 = 관리자, 초록 = 학생(아주대: 공부${FEATURES.magic ? ' · 과목 만들기' : ''}), 테두리만 = 아주대 아님`}>사용자</h3>
         {users.isPending ? (
           <Loading what="사용자 목록"><SkelRows /></Loading>
         ) : users.error ? (

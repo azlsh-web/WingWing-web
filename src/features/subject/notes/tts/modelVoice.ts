@@ -46,7 +46,7 @@ const listeners = new Set<(v: ModelView) => void>();
 
 /** 받아 둔 모델이 있는지 마지막으로 안 값 (null = 아직 모름). 🎧가 누른 순간 바로 판단하려고 기억한다 */
 let saved: boolean | null = null;
-/** 쌤 목소리 안내는 페이지를 열 때마다 한 번만 — 안 받기로 한 사람을 🎧마다 붙잡지 않는다 */
+/** ⚙️로 안내하는 것은 페이지를 열 때마다 한 번만 — 안 받기로 한 사람을 🎧마다 붙잡지 않는다 */
 let guided = false;
 let guidePending = false;
 
@@ -158,14 +158,15 @@ export async function hasSavedModel(): Promise<boolean> {
 export const modelSupported = supported;
 
 /**
- * 🎧를 눌렀는데 받아 둔 모델이 없으면 한 줄로 알릴지 (true면 듣기가 "⚙️에서 쌤 목소리를 받을 수 있어요"를 띄운다).
- * 듣기는 막지 않는다 — 기기 목소리로 바로 읽는다 (2026-12-13: 예전엔 첫 🎧가 읽지 않고 ⚙️만 열어 고장처럼 보였다).
- * 안내했으면 다음에 ⚙️를 열 때 🎧 쌤 목소리 줄을 한 번 반짝인다(takeGuide).
+ * 🎧를 눌렀는데 받아 둔 모델이 없으면(사용자 2026-12-12) ⚙️를 열어 🎧 쌤 목소리 "받기"로 안내한다.
+ * 안내했으면 true — 이번 🎧는 읽지 않는다(설정이 글을 덮는 폰에서 뒤에서 소리만 나지 않게). 다음 🎧부터는 기기 목소리로 읽는다.
+ * (12-13에 '바로 기기 목소리로 읽기'로 바꿨다가 사용자 설계대로 되돌림)
  */
-export function voiceHint(): boolean {
+export function guideToModel(): boolean {
   if (guided || saved !== false || !supported() || view.state === 'loading') return false;
   guided = true;
   guidePending = true;
+  window.dispatchEvent(new Event('wingwing:open-settings'));
   return true;
 }
 /** ⚙️ 🎧 목소리가 그려질 때: 안내가 와 있으면 한 번 꺼낸다 */

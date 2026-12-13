@@ -70,11 +70,6 @@ body[data-subject] .theme-live { clip-path: none; }
   .subject-rail > .study-view-toggle img { width: 28px; height: 28px; }
 }
 
-/* 문제집 아이콘(lucide 공책 + 연필): 개념 그림 버튼과 같은 크기 · 같은 켜짐/꺼짐(꺼지면 흐리게) */
-.study-view-toggle > svg { width: 24px; height: 24px; color: var(--color-text); }
-.study-view-toggle[aria-pressed='true'] > svg { color: var(--color-accent); }
-.study-view-toggle[aria-pressed='false'] > svg { opacity: 0.35; }
-.study-view-toggle[aria-pressed='false']:hover > svg { opacity: 0.7; }
 
 /* 버튼 이름표(data-tip): 마우스를 올리거나 키보드로 오면 바로 뜬다 — title은 1초쯤 늦게 떠서 이름이 없는 줄 알았다 (2026-12-13).
    PC는 줄 오른쪽, 좁은 창의 아래 막대는 버튼 위. 손가락(호버 없음)에는 띄우지 않는다 — 이름은 aria-label이 읽어 준다 */

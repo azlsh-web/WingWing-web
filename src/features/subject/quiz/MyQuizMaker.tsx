@@ -1,5 +1,5 @@
 /**
- * ✏️ 내 문제 만들기 (문제집 맨 위 · 필터의 [✏️ 내 문제 만들기]). 범위·유형은 문제 고르기에서 받아 온다.
+ * ➕ 내 문제 만들기 (문제집 맨 위 [✏️ 내 문제 만들기] · 필터의 [+]). 범위·유형은 문제 고르기에서 받아 온다.
  * 만든 문제는 바로 모두에게 "✍️ 닉네임"과 함께 보이고, 누구나 🚩 신고할 수 있다.
  *   💬 ChatGPT로: 범위의 뼈대 + 지시서를 zip으로 받아 ChatGPT에 → 유형마다 따로 돌려받은 문제_<유형>.md를 넣으면 검사 뒤 저장.
  *     사이트 안 AI가 만들어 주는 게 아니라서 "AI로 만들기"라 부르면 헷갈렸다 (사용자 2026-12-13)
@@ -53,7 +53,7 @@ export function MyQuizMaker({ snap, units, scopeTitle, format, scopeControl, onC
     <section className="qp" aria-label="내 문제 만들기">
       <header className="qp-head">
         <Button size="small" variant="ghost" aria-label="문제집으로 돌아가기" onClick={onClose}><ArrowLeft size={16} aria-hidden /></Button>
-        <div className="qp-title"><strong>✏️ 내 문제 만들기</strong><span className="muted">{scopeTitle} · {fixed ? QUIZ_FORMAT_LABEL[fixed] : '모두'} · 항목 {all.length}개</span></div>
+        <div className="qp-title"><strong>➕ 내 문제 만들기</strong><span className="muted">{scopeTitle} · {fixed ? QUIZ_FORMAT_LABEL[fixed] : '모두'} · 항목 {all.length}개</span></div>
       </header>
       {scopeControl}
       {FEATURES.myQuizChatGpt && <div className="mq-tabs" role="tablist">

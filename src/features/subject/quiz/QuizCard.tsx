@@ -85,7 +85,7 @@ export function QuizCard({ quiz, snap, urls, rows, result, showAll, asked, onLoo
     {showAll && quiz.explanation && quiz.explanation.trim() !== (quiz.answerIndex == null ? undefined : quiz.choices[quiz.answerIndex]?.explanation?.trim()) && <div className="solve-overall"><span className={result ?? ''}>{result ? symbols[result] : ''}</span><div data-mark-block={quizMarkKey(quiz.id, 'e')}><Markdown markdown={quiz.explanation} resolveAsset={(k) => urls.get(k)} /></div><LookButton blockId={asked} onLook={onLook} /></div>}
     {/* 답을 확인한 뒤에만: 해설을 읽고도 남는 궁금증을 그 자리에서 묻는다 (서버도 풀이 기록이 있어야 받는다) */}
     {rows.length > 0 && <AskAi key={`ask-${quiz.id}-${round}`} quiz={quiz} onLook={onLook} asks={asks} onAsks={onAsks} />}
-    {/* 풀기 전에도 계산을 적을 수 있게 모든 문제에 [📝 메모]가 있다. 다시 답하면(round) 새 종이 */}
+    {/* 풀기 전에도 계산을 적을 수 있게 모든 문제에 메모 칸이 늘 있다. 다시 답하면(round) 새 종이 */}
     <Memo key={`memo-${quiz.id}-${round}`} quiz={quiz} snap={snap} solved={showAll} />
   </article>;
 }
@@ -123,7 +123,7 @@ export function CardTools({ quiz, snap }: { quiz: Quiz; snap: SubjectSnapshot })
 }
 
 /** 연습장: 풀 때마다 새 종이. 예전 종이는 답을 고르기 전엔 접혀 있고(답이 보이지 않게) 고르면 펼쳐진다.
- *  처음엔 [📝 메모] 버튼으로 접혀 있고, 예전 메모가 있으면 펼쳐 둔다 (사용자 2026-12-13) */
+ *  입력칸은 늘 펼쳐 둔다 — [📝 메모] 버튼을 눌러야 열리게 바꿨다가 원래대로 되돌림 (사용자 2026-12-13 "원래 거가 더 맘에 들어") */
 function Memo({ quiz, snap, solved }: { quiz: Quiz; snap: SubjectSnapshot; solved: boolean }) {
   const port = useData(); const patchSnap = usePatchSnapshot(); const toast = useToast();
   const [id] = useState(() => crypto.randomUUID() as Id);
@@ -131,9 +131,6 @@ function Memo({ quiz, snap, solved }: { quiz: Quiz; snap: SubjectSnapshot; solve
   const [opened, setOpened] = useState<boolean | null>(null);
   const [deleting, setDeleting] = useState<QuizMemo | null>(null);
   const past = (snap.quizMemos ?? []).filter((m) => m.quizId === quiz.id && m.id !== id).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  // [📝 메모]를 눌렀거나 예전 메모가 있으면 펼친다
-  const [writing, setWriting] = useState(false);
-  const [focusPad, setFocusPad] = useState(false);
   const [touch] = useState(touchScreen);
   const [saved, setSaved] = useState(false);
   const savedTimer = useRef(0);
@@ -141,7 +138,7 @@ function Memo({ quiz, snap, solved }: { quiz: Quiz; snap: SubjectSnapshot; solve
   const last = useRef('');
   const line = useRef<Promise<void>>(Promise.resolve());
   const shown = opened ?? solved;
-  // 잠깐 멈추거나 밖을 누르면 저절로 저장한다(폰은 [저장] 버튼도). 앞 저장이 끝난 뒤 보내 순서가 뒤바뀌지 않게
+  // 저장 버튼 없음: 잠깐 멈추거나 밖을 누르면 저절로 저장한다. 앞 저장이 끝난 뒤 보내 순서가 뒤바뀌지 않게
   function save() {
     line.current = line.current.then(async () => {
       const text = latest.current.trim() ? latest.current : '';
@@ -171,21 +168,14 @@ function Memo({ quiz, snap, solved }: { quiz: Quiz; snap: SubjectSnapshot; solve
   }, [memo]); // eslint-disable-line react-hooks/exhaustive-deps
   // [다시 답하기] · 필터로 카드가 사라질 때 아직 안 보낸 글을 마저 보낸다
   useEffect(() => () => { save(); window.clearTimeout(savedTimer.current); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!writing && !past.length) {
-    return <div className="solve-memo">
-      <button type="button" className="solve-memo-open" aria-expanded={false} onClick={() => { setWriting(true); setFocusPad(true); }}>
-        <span aria-hidden>📝</span> 메모
-      </button>
-    </div>;
-  }
   return <div className="solve-memo">
-    <textarea className="solve-note" rows={3} maxLength={20000} aria-label="내 메모" autoFocus={focusPad}
-      placeholder={touch ? '메모 · 계산 · 왜 헷갈렸는지' : '메모 · 계산 · 왜 헷갈렸는지 (Ctrl+Enter로 저장)'}
-      value={memo} onChange={(e) => { latest.current = e.target.value; setMemo(e.target.value); }} onBlur={save} onKeyDown={(e) => submitOnShortcut(e, save)} />
-    {(touch || saved) && <div className="solve-memo-row">
+    {/* "저장했어요"는 입력칸 오른쪽 아래 귀퉁이에 잠깐 겹쳐 보인다 — 칸 높이가 바뀌지 않게 */}
+    <div className="solve-note-wrap">
+      <textarea className="solve-note" rows={3} maxLength={20000} aria-label="내 메모"
+        placeholder={touch ? '메모 · 계산 · 왜 헷갈렸는지' : '메모 · 계산 · 왜 헷갈렸는지 (Ctrl+Enter로 저장)'}
+        value={memo} onChange={(e) => { latest.current = e.target.value; setMemo(e.target.value); }} onBlur={save} onKeyDown={(e) => submitOnShortcut(e, save)} />
       {saved && <span className="solve-memo-saved" role="status">저장했어요</span>}
-      {touch && <Button size="small" variant="ghost" disabled={!memo.trim()} onClick={save}>저장</Button>}
-    </div>}
+    </div>
     {past.length > 0 && <button type="button" className="solve-past-toggle" aria-expanded={shown} onClick={() => setOpened(!shown)}>
       <ChevronRight size={15} aria-hidden /> 예전 메모 {past.length}
     </button>}

@@ -94,8 +94,8 @@ test('범위 수정 완료를 눌렀을 때만 목차 · 개념 · 문제집에 
   else await expect(conceptHeading).toHaveCount(1);
 
   await menu.click();
-  const range = toc.getByRole('button', { name: '공부 범위 고르기', exact: true });
-  const done = toc.getByRole('button', { name: '이 범위로 보기', exact: true });
+  const range = toc.getByRole('button', { name: '범위 수정', exact: true });
+  const done = toc.getByRole('button', { name: '범위 수정 완료', exact: true });
   const startY = (await range.boundingBox())!.y;
   await range.click();
   await expect(done).toBeVisible();
@@ -195,9 +195,10 @@ test('문제집에서 답을 고르고 관련 개념을 다녀온 뒤 기록을 
   const text = await first.locator('.solve-question').innerText();
   const history = first.locator('.wb-rec > span');
   const before = await history.count();
-  // 연습장은 답을 고르기 전에도 모든 문제에 [📝 메모]로 접혀 있다
+  // 연습장은 답을 고르기 전에도 모든 문제에 늘 펼쳐져 있다 (접어 두기는 되돌림, 사용자 2026-12-13)
   const cards = workbook(page).locator('.wb-question');
-  await expect(workbook(page).getByRole('button', { name: '메모', exact: true })).toHaveCount(await cards.count());
+  await expect(workbook(page).getByRole('textbox', { name: '내 메모' })).toHaveCount(await cards.count());
+  await expect(workbook(page).getByRole('button', { name: '메모', exact: true })).toHaveCount(0);
   await first.getByRole('button', { name: 'O', exact: true }).click();
   await expect(first.locator('.solve-choices .is-hit')).toHaveCount(1);
   await expect(history).toHaveCount(before + 1);
@@ -230,7 +231,6 @@ test('연습장: 풀기 전에도 있고, 다시 답하면 쓰던 메모가 접�
   const pad = first.getByRole('textbox', { name: '내 메모' });
   const past = first.locator('.solve-past li');
   const toggle = first.getByRole('button', { name: /예전 메모/ });
-  await first.getByRole('button', { name: '메모', exact: true }).click(); // 처음엔 접혀 있다. 예전 메모가 생기면 펼친 채로
   for (const [i, text] of ['첫 풀이', '둘째 풀이'].entries()) {
     await pad.fill(text);
     await first.getByRole('button', { name: 'O', exact: true }).click();

@@ -9,8 +9,7 @@
  * 속도는 누를 때마다 1× → 1.25× → 1.5× → 2× (이 브라우저에 기억). 일시정지는 브라우저 pause가 불안정해서, 멈췄다가 그 문장 처음부터 다시 읽는다.
  * 목소리 (2026-12-12): 이 브라우저 안의 Supertonic 모델로 만든 쌤 목소리를 쓴다 — API 토큰 없이, 기기와 상관없이 같은 소리(tts/ · ttsAudio.ts).
  *   모델은 ⚙️ 🎧 목소리에서 받아 둔 경우에만 쓴다(🎧는 받지 않는다). 받아 두지 않았으면 기기 목소리(speechSynthesis).
- *   🎧 · ▶는 누르면 늘 바로 읽는다 (2026-12-13: 첫 🎧가 안내 없이 ⚙️만 열었다). 받아 둔 모델이 없으면 기기 목소리로 읽고
- *   처음 한 번만 "⚙️에서 쌤 목소리를 받을 수 있어요" 한 줄. 기기 목소리도 없어 정말 못 읽으면 무엇이 필요한지 한 줄.
+ *   받아 둔 모델이 없으면 처음 한 번은 ⚙️를 열어 받기로 안내한다(사용자 2026-12-12 설계). 기기 목소리도 없어 정말 못 읽으면 무엇이 필요한지 한 줄.
  * 목차로 옮기기 (2026-12-13): 듣는 중에 ☰로 다른 곳을 고르면 듣기도 그곳으로 옮겨 간다 — 읽던 곳으로 화면을 다시 끌고 가지 않게.
  *   문장마다 그 설명을 쓴 쌤의 목소리, ⚙️에서 목소리를 고르면 그 목소리. 받아 둔 모델을 꺼내는 몇 초는 기다렸다가 처음부터 쌤 목소리로 읽는다.
  *   모델이 어떤 문장을 못 만들면 그 문장만 기기 목소리로 읽고, 다음 문장은 다시 쌤 목소리로 (사용자 2026-12-12: 고른 목소리가 듣다가 예전 목소리로 바뀌어 버렸다).
@@ -27,7 +26,7 @@ import { allowScroll } from './scrollKeeper';
 import { duckBgm } from '../sound/audio';
 import { useSubjectView } from './view';
 import { speakerFor } from './ttsVoices';
-import { hasSavedModel, modelSettled, modelState, modelSupported, modelView, openSavedModel, voiceHint } from './tts/modelVoice';
+import { guideToModel, hasSavedModel, modelSettled, modelState, modelSupported, modelView, openSavedModel } from './tts/modelVoice';
 import { dropPending, speechUrl, unlock } from './ttsAudio';
 import { startPrebuild } from './ttsPrebuild';
 
@@ -331,16 +330,12 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
     }
   }
 
-  /** 받아 둔 쌤 목소리가 없으면 처음 한 번만 한 줄 안내 — 듣기는 기기 목소리로 바로 시작한다 */
-  function hint() {
-    if (voiceHint() && canSpeak()) toast('기기 목소리로 읽어요. ⚙️ 설정에서 쌤 목소리를 받으면 고른 목소리로 들려요.');
-  }
   function start() {
+    if (guideToModel()) return; // 받아 둔 모델이 없으면 처음 한 번은 ⚙️ 받기로 안내 (사용자 2026-12-12)
     follow.current = true;
     lines.current = build();
     if (!lines.current.length) { toast('이 범위에는 읽어 줄 펫쌤 설명이 없어요.'); return; }
     prime();
-    hint();
     // 지금 화면에 보이는 단원부터 읽는다
     speakAt(shownFrom(lines.current));
   }
@@ -355,9 +350,8 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
     follow.current = true;
     lines.current = build();
     const i = lines.current.findIndex((l) => l.target.blockId === blockId);
-    if (i < 0) return;
+    if (i < 0 || guideToModel()) return;
     prime();
-    hint();
     speakAt(i);
   }
   /**

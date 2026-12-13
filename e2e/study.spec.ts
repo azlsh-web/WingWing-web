@@ -139,7 +139,7 @@ test('어느 화면이든 1열: 홈 · 요금제 · 🪄도 과목 화면과 같
   await expect(shellRail(page)).toHaveCount(0);
 });
 
-test('홈은 학기 글자와 과목만: ‹ ›로 한 학기씩 넘기고, 고른 학기를 기억한다', async ({ page }) => {
+test('홈은 학기 글자와 과목만: ‹ ›로 한 학기씩 넘기고, 고른 학기를 기억한다', async ({ page, isMobile }) => {
   await ignoreTours(page);
   await page.goto('/');
   // 홈도 왼쪽 줄(폰은 아래 막대)에 🏠 · ⚙ — 어느 화면이든 1열 (사용자 2026-12-12). 🏠는 지금 화면 표시
@@ -155,6 +155,13 @@ test('홈은 학기 글자와 과목만: ‹ ›로 한 학기씩 넘기고, 고
   await expect(add.getByRole('button', { name: '새 과목 만들기' })).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(add).toBeHidden();
+  // 과목 카드 윗띠: 큰 첫 글자 대신 과목 주제 그림 (사용자 2026-12-13 "생 오 생은 왜 뜨는 거야"). 폰은 띠를 그리지 않는다
+  await expect(page.locator('.hs-band .hs-initial')).toHaveCount(0);
+  if (!isMobile) await expect(page.locator('.hs-band .hs-art svg').first()).toBeVisible();
+  // 🪄 만들기 주소를 직접 쳐도 홈으로 (FEATURES.magic 꺼짐 — 주소 · 화면 코드는 그대로)
+  await page.goto('/#/make');
+  await expect(page).toHaveURL(/#\/$/);
+  await expect(page.getByRole('button', { name: /학습 시작/ }).first()).toBeVisible();
   // 지난 학년도 과목을 하나 둔다: 샘플 과목의 학년도를 ✎ → 과목 정보 고치기에서 한 해 앞으로
   await page.getByRole('button', { name: /오픈소스SW입문 \(샘플\) 고치기/ }).click();
   const panel = page.getByRole('dialog', { name: '오픈소스SW입문 (샘플)' });
@@ -205,8 +212,10 @@ test('목차 버튼으로 열고 닫거나 왼쪽 도구를 골라도 PC 개념�
   await expect(toolBar.getByRole('button')).toHaveCount(5);
   await expect(toolBar.locator('.rail-sep')).toHaveCount(0);
   await expect(toolBar.locator('button[data-tour="notes"]')).toHaveCount(1);
-  // 문제집 아이콘은 공책 + 연필(빨간 공책 ×는 지우기처럼 보였다). 버튼 이름표는 data-tip
-  await expect(viewToggle(page).locator('svg')).toHaveClass(/lucide-notebook-pen/);
+  // 버튼 이름표는 data-tip
+  // 문제집 아이콘: 개념 아이콘과 같은 그림 · 같은 남색 테두리 · 빨간 공책은 그대로, ×만 ✓로 (사용자 2026-12-13 "테두리 색 정도는 남겨놨으면")
+  await expect(viewToggle(page).locator('img')).toHaveAttribute('src', '/icons/view-workbook-check.png');
+  await expect(conceptToggle(page).locator('img')).toHaveAttribute('src', '/icons/view-concept.png');
   await expect(viewToggle(page)).toHaveAttribute('data-tip', '문제집 켜기');
   await expect(viewToggle(page)).toHaveAttribute('aria-pressed', 'false');
   await expect(conceptToggle(page)).toHaveAttribute('aria-pressed', 'true');
@@ -360,11 +369,14 @@ test.describe('🎧 듣기', () => {
     });
   });
 
-  // 쌤 목소리 모델을 받아 두지 않았어도 첫 🎧부터 기기 목소리로 바로 읽고, ⚙️에서 받을 수 있다고 한 줄로 알린다 (2026-12-13: 예전엔 첫 🎧가 ⚙️만 열었다)
+  // 쌤 목소리 모델을 받아 두지 않았으면 첫 🎧는 ⚙️를 열어 받기로 안내하고, ⚙️를 닫고 다시 누르면 기기 목소리로 읽는다 (사용자 2026-12-12 설계 — 12-13에 바꿨다가 되돌림)
   async function listen(page: Page) {
     await page.getByRole('button', { name: '듣기', exact: true }).click();
-    await expect(page.getByRole('button', { name: '듣기 중지' })).toBeVisible();
+    await expect(page.getByRole('button', { name: '받기' })).toBeFocused();
+    await expect(page.getByRole('button', { name: '듣기 중지' })).toHaveCount(0);
+    await page.keyboard.press('Escape');
     await expect(page.getByRole('button', { name: '받기' })).toHaveCount(0);
+    await page.getByRole('button', { name: '듣기', exact: true }).click();
   }
 
   test('개념 오른쪽 아래 🎧를 누르면 보던 단원부터 읽고(읽는 줄 칠함), ⏹면 다시 🎧', async ({ page, isMobile }) => {
@@ -565,7 +577,7 @@ test('빈칸 = 셀로판지 판: 판 아래 핵심어만 안 보이고(누르면
     await expect(page.getByRole('toolbar', { name: '펜툴' })).toBeVisible();
   }
 
-  // × = 셀로판지 끄기: 판 · 판 색 글자가 사라지고 보던 개념 자리 그대로
+  // − = 셀로판지 끄기: 판 · 판 색 글자가 사라지고 보던 개념 자리 그대로
   const before = await scrollTop();
   await page.getByRole('button', { name: '셀로판지 끄기' }).click();
   await expect(panel).toHaveCount(0);

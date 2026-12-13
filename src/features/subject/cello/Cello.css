@@ -12,7 +12,9 @@
 @media (hover: hover) { .cello-color:hover::before { transform: scale(1.15); } }
 @media (pointer: coarse) { .cello-color, .cello-grip, .cello-close { width: var(--space-8); height: var(--space-8); } }
 /* 손잡이 — 키보드로는 여기서 ↑↓ (마우스 · 손가락은 탭 어디든, 판 위는 꾹) */
-.cello-grip { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--radius); background: none; color: var(--color-text-muted); cursor: grab; }
+.cello-grip { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--radius); background: none; cursor: grab; }
+/* 원래 손잡이 모양: 가는 둥근 막대 */
+.cello-grip::before { content: ''; width: 20px; height: var(--space-1); border-radius: var(--space-1); background: var(--color-border-strong); }
 .cello-grip:focus-visible { outline: 2px solid var(--cello-ink); outline-offset: calc(-1 * var(--space-half)); }
 /* 끄기 — 탭 맨 오른쪽 */
 .cello-close { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--radius); background: none; color: var(--color-text); cursor: pointer; }

@@ -5,7 +5,7 @@
  * 맨 위 [틀린 것만] · [★만]은 세 단계를 한 번에 고른다. [N문제 풀기]는 판을 닫고 첫 문제로 간다 (사용자 2026-12-13).
  */
 import { useState, type ReactNode } from 'react';
-import { CircleDashed, Library } from 'lucide-react';
+import { CircleDashed, Library, Plus } from 'lucide-react';
 import type { RailFormat } from '../railFormat';
 import { Button } from '../../../ui';
 import { WEB_ASSIGNMENT_BOOK } from './books';
@@ -81,7 +81,7 @@ export function WorkbookFilter({ view, pick, onPick, onMake, onDone }: {
       step: 0, name: '문제집', icon: <Library size={18} aria-hidden />,
       body: <Chips group="문제집" options={bookIds} selected={pick.books} labels={bookLabels} counts={view.bookCount}
         onChange={(books) => onPick({ ...pick, books })}
-        trailing={<button type="button" className="wbf-make" onClick={onMake} aria-label="내 문제 만들기" title="해설을 고르거나 직접 써서 나만의 문제를 만들어요"><span aria-hidden>✏️</span> 내 문제 만들기</button>} />,
+        trailing={<button type="button" className="wbf-make" onClick={onMake} aria-label="내 문제 만들기" title="내 문제 만들기"><Plus size={16} aria-hidden /></button>} />,
     },
     {
       step: 1, name: '유형', icon: <FormatIcon format={null} size={18} />,
