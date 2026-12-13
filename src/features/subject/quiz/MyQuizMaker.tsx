@@ -14,6 +14,7 @@ import { useData, useRefreshSubject } from '../../../data/DataProvider';
 import type { BlockRevision, ContentBlock, Id, MyQuizInput, QuizFormat, SubjectSnapshot, TreeNode } from '../../../types/schema';
 import { QUIZ_FORMAT_LABEL } from '../../../types/schema';
 import { Button, useToast } from '../../../ui';
+import { FEATURES } from '../../../app/features';
 import { downloadBlob, makeZip, readZipEntries } from '../magic/zip';
 
 type Fmt = Exclude<QuizFormat, 'short'>;
@@ -32,7 +33,8 @@ export function MyQuizMaker({ snap, units, scopeTitle, format, scopeControl, onC
   scopeControl?: ReactNode;
   onClose: () => void;
 }) {
-  const [tab, setTab] = useState<'ai' | 'hand'>('ai');
+  // 💬 AI 탭은 발표판에서 숨김 (app/features.ts, 2026-12-13) — 꺼 두면 ✍️ 직접 쓰기만
+  const [tab, setTab] = useState<'ai' | 'hand'>(FEATURES.myQuizChatGpt ? 'ai' : 'hand');
   const fixed: Fmt | null = format && format !== 'short' ? format : null;
   const items = units.map((u) => ({
     unit: u,
@@ -48,12 +50,12 @@ export function MyQuizMaker({ snap, units, scopeTitle, format, scopeControl, onC
         <div className="qp-title"><strong>➕ 내 문제 만들기</strong><span className="muted">{scopeTitle} · {fixed ? QUIZ_FORMAT_LABEL[fixed] : '모두'} · 항목 {all.length}개</span></div>
       </header>
       {scopeControl}
-      <div className="mq-tabs" role="tablist">
+      {FEATURES.myQuizChatGpt && <div className="mq-tabs" role="tablist">
         <button role="tab" aria-selected={tab === 'ai'} className={tab === 'ai' ? 'on' : ''} onClick={() => setTab('ai')}>🤖 AI로 만들기</button>
         <button role="tab" aria-selected={tab === 'hand'} className={tab === 'hand' ? 'on' : ''} onClick={() => setTab('hand')}>✍️ 직접 쓰기</button>
-      </div>
+      </div>}
       {!all.length ? <p className="muted">이 범위에는 문제를 만들 수 있는 시험 범위 항목이 없어요.</p>
-        : tab === 'ai' ? <ByAi snap={snap} scopeTitle={scopeTitle} formats={fixed ? [fixed] : FORMATS} items={items} onDone={onClose} />
+        : tab === 'ai' && FEATURES.myQuizChatGpt ? <ByAi snap={snap} scopeTitle={scopeTitle} formats={fixed ? [fixed] : FORMATS} items={items} onDone={onClose} />
         : <ByHand snap={snap} fixed={fixed} items={items} onDone={onClose} />}
       <p className="muted mq-note">만든 문제는 바로 모두에게 "✍️ 내 닉네임"과 함께 보여요. 이상한 문제는 누구나 🚩로 신고할 수 있어요.</p>
     </section>
