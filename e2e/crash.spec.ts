@@ -18,6 +18,8 @@ async function open(page: Page) {
   await page.goto('/');
   await page.getByRole('button', { name: '학습 시작' }).first().click();
   await expect(page.locator('.read-box').first()).toBeVisible();
+  // 학습 화면에 들어가고 2~3초 뒤 '새 기능' 안내가 저절로 뜬다. 새로고침 뒤에 떠서 편집기 포커스를 뺏지 않게, 먼저 뜨기를 기다려 닫는다(위 처리기가 닫음)
+  await page.getByRole('dialog', { name: '사용법 안내' }).waitFor({ timeout: 4000 }).catch(() => {});
 }
 
 async function clickEdit(page: Page) {

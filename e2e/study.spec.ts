@@ -196,8 +196,8 @@ test('목차 버튼으로 열고 닫거나 왼쪽 도구를 골라도 PC 개념�
   const toggle = toolBar.getByRole('button', { name: '목차' });
   // 샘플 과목에는 게임이 없다. 탐험 맵이 있는 과목은 탐험 맵 검사에서 확인한다.
   await expect(toolBar.getByRole('button', { name: '탐험 맵' })).toHaveCount(0);
-  // PC: 🏠 · ☰ · 개념 · 문제집 … ⚙ (디데이는 🏠 위 글씨, 구분선 없음, 2026-12-13). 폰: ☰ · 개념 · 문제집
-  await expect(toolBar.getByRole('button')).toHaveCount(isMobile ? 3 : 5);
+  // PC: 🏠 · ☰ · 개념 · 문제집 … 👥 · ⚙ (디데이는 🏠 위 글씨, 구분선 없음, 2026-12-13). 폰: ☰ · 개념 · 문제집
+  await expect(toolBar.getByRole('button')).toHaveCount(isMobile ? 3 : 6);
   await expect(toolBar.locator('.rail-sep')).toHaveCount(0);
   await expect(toolBar.locator('button[data-tour="notes"]')).toHaveCount(1);
   await expect(viewToggle(page).locator('img')).toHaveAttribute('src', '/icons/view-workbook.png');
