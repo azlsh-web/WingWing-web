@@ -65,6 +65,7 @@ export function OneByOne({ items, resetKey, active, jump, onActiveUnit, resultNo
   const section = useRef<HTMLElement>(null);
   const track = useRef<HTMLDivElement>(null);
   const nav = useRef<HTMLElement>(null);
+  const foot = useRef<HTMLDivElement>(null);
   const wantFocus = useRef(false);
 
   const byId = new Map(items.map((item) => [item.quiz.id, item]));
@@ -109,6 +110,17 @@ export function OneByOne({ items, resetKey, active, jump, onActiveUnit, resultNo
     }
     el.querySelector<HTMLElement>('.solve-question, .ob-end')?.focus({ preventScroll: true });
   }, [currentId, ended, turn]);
+
+  // 아래 칸(진행도 · 이전 · 다음)은 문제집 칸의 보이는 바닥에 붙인다. 칸 아래 여백만큼 내려야 그 틈으로 문제 글이 비치지 않는다 (작은 폰, 사용자 12-13)
+  useLayoutEffect(() => {
+    const el = foot.current;
+    const pane = el?.closest<HTMLElement>('.col-scroll');
+    if (!el || !pane) return;
+    const fit = () => { el.style.bottom = `-${getComputedStyle(pane).paddingBottom}`; };
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, [ended]);
 
   useEffect(() => { if (ended) playSfx('done'); }, [ended]);
   useEffect(() => {
@@ -249,7 +261,7 @@ export function OneByOne({ items, resetKey, active, jump, onActiveUnit, resultNo
         {item.topic && <p className="read-topic">{item.topic}</p>}
         <div key={item.key + ':' + at} className={`ob-card ${slide ? `from-${slide}` : ''}`}>{renderQuestion(item)}</div>
       </div>
-      <div className="ob-foot">
+      <div className="ob-foot" ref={foot}>
         <div className={`solve-track ${turn?.phase === 'name' ? 'is-name' : ''}`} ref={track} aria-label={`단원 진행도 ${unitAt + 1} / ${unitList.length}`}>
           {turn?.phase === 'name' && <span className="solve-turn-name"><b style={{ animationDuration: `${TURN_NAME_MS}ms` }}><NodeLabel label={turn.label} /></b></span>}
           {start > 0 && <span className="solve-more" aria-hidden>…</span>}

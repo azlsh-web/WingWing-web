@@ -61,8 +61,7 @@
 .ob-end .solve-tally .x { color: var(--color-danger); }
 @media (max-width: 760px) {
   .ob-foot { margin: 0 calc(-1 * var(--space-4)) calc(-1 * var(--space-4)); padding: 0 var(--space-4); }
-  /* 오른쪽 아래 필터 단추를 피한다 */
-  .ob .solve-nav { padding-right: calc(48px + var(--space-2)); }
+  /* 오른쪽 아래 필터 단추는 칸 아래에 자리를 비워 두어(--corner-h, phone.css) 여기서 피하지 않는다 — 피하면 [이전][다음]이 왼쪽으로 쏠려 점과 어긋났다 (사용자 12-13) */
 }
 @media (prefers-reduced-motion: reduce) {
   .ob-card.from-next, .ob-card.from-prev { animation: none; }

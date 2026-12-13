@@ -15,8 +15,16 @@ async function openSubject(page: Page) {
 
 const workbook = (page: Page) => page.getByRole('region', { name: '문제집', exact: true });
 
-/** 문제집을 켜면 개념과 양옆으로 열린다(2026-12-02) — 개념을 꺼 문제집만 본다 */
-const conceptOff = (page: Page) => page.getByRole('navigation', { name: '학습 도구' }).getByRole('button', { name: '개념', exact: true }).click();
+/** 문제집을 켜면 PC는 개념과 양옆으로 열린다(2026-12-02) — 개념을 꺼 문제집만 본다. 폰은 처음부터 문제집만 보인다(2026-12-13) */
+async function conceptOff(page: Page) {
+  const concept = page.getByRole('navigation', { name: '학습 도구' }).getByRole('button', { name: '개념', exact: true });
+  if (await concept.getAttribute('aria-pressed') === 'true') await concept.click();
+}
+/** 개념을 다시 켠다 (PC: 문제집과 양옆) — conceptOff의 반대 */
+async function conceptOn(page: Page) {
+  const concept = page.getByRole('navigation', { name: '학습 도구' }).getByRole('button', { name: '개념', exact: true });
+  if (await concept.getAttribute('aria-pressed') !== 'true') await concept.click();
+}
 /** ☰ 목차를 연다 — PC 목차는 무엇을 골라도 닫히지 않아(2026-12-12) 이미 열려 있으면 그대로 둔다 */
 async function openToc(page: Page) {
   const menu = page.getByRole('button', { name: '목차', exact: true });
@@ -24,7 +32,7 @@ async function openToc(page: Page) {
   await expect(page.getByRole('navigation', { name: '목차', exact: true })).toBeVisible();
 }
 
-test('한쪽만 보다가 다른 쪽을 열면 읽던 단원에 맞춰 열린다', async ({ page }) => {
+test('한쪽만 보다가 다른 쪽을 열면 읽던 단원에 맞춰 열린다', async ({ page, isMobile }) => {
   await openSubject(page);
   const concept = page.locator('main[data-tour="read"]');
   const list = workbook(page);
@@ -39,13 +47,24 @@ test('한쪽만 보다가 다른 쪽을 열면 읽던 단원에 맞춰 열린다
   await openWorkbook.click();
   await pickAllIfAsked(page);
   await expect(list.getByRole('heading', remote)).toBeInViewport();
+  if (isMobile) {
+    // 폰은 하나씩 (2026-12-13): 문제집만 보이고, 목차로 옮긴 뒤 개념을 누르면 문제집을 닫고 문제집을 열기 전 읽던 개념 자리로
+    await expect(concept).toBeHidden();
+    await openToc(page);
+    await toc.getByRole('button', linux).click();
+    await expect(list.getByRole('heading', linux)).toBeInViewport();
+    await page.getByRole('navigation', { name: '학습 도구' }).getByRole('button', { name: '개념', exact: true }).click();
+    await expect(list).toHaveCount(0);
+    await expect(concept.getByRole('heading', remote)).toBeInViewport();
+    return;
+  }
   await expect(concept.getByRole('heading', remote)).toBeInViewport();
 
   await conceptOff(page);
   await openToc(page);
   await toc.getByRole('button', linux).click();
   await expect(list.getByRole('heading', linux)).toBeInViewport();
-  await conceptOff(page);
+  await conceptOn(page);
   await expect(concept.getByRole('heading', linux)).toBeInViewport();
   await expect(list.getByRole('heading', linux)).toBeInViewport();
 
@@ -57,7 +76,7 @@ test('한쪽만 보다가 다른 쪽을 열면 읽던 단원에 맞춰 열린다
   await expect(list.getByRole('heading', remote)).toBeInViewport();
 });
 
-test('범위 수정 완료를 눌렀을 때만 목차 · 개념 · 문제집에 반영된다', async ({ page }) => {
+test('범위 수정 완료를 눌렀을 때만 목차 · 개념 · 문제집에 반영된다', async ({ page, isMobile }) => {
   await page.setViewportSize({ width: page.viewportSize()!.width, height: 480 });
   await openSubject(page);
   await page.getByRole('button', { name: '문제집', exact: true }).click();
@@ -70,7 +89,9 @@ test('범위 수정 완료를 눌렀을 때만 목차 · 개념 · 문제집에 
   const concept = page.locator('main[data-tour="read"]');
   const conceptHeading = concept.getByRole('heading', { name: unit, exact: true });
   await expect(heading).toBeVisible();
-  await expect(conceptHeading).toHaveCount(1);
+  // 폰은 하나씩 (2026-12-13): 문제집을 보는 동안 개념은 밑에 감춰 두어(inert) 제목이 읽히지 않는다
+  if (isMobile) await expect(concept).toHaveAttribute('inert', '');
+  else await expect(conceptHeading).toHaveCount(1);
 
   await menu.click();
   const range = toc.getByRole('button', { name: '범위 수정', exact: true });
@@ -130,7 +151,8 @@ test('범위 수정 완료를 눌렀을 때만 목차 · 개념 · 문제집에 
   await expect(tocUnit).toBeVisible();
   await menu.click();
   await expect(heading).toBeVisible();
-  await expect(conceptHeading).toHaveCount(1);
+  if (isMobile) await expect(concept.locator('[data-unit]').filter({ hasText: unit })).not.toHaveCount(0);
+  else await expect(conceptHeading).toHaveCount(1);
 });
 
 test('문제집 목차에서 장이나 단원을 고르면 문제집이 그 자리로 간다 (PC 목차는 열린 채, 폰은 본문을 덮으니 닫힌다)', async ({ page, isMobile }) => {
@@ -351,6 +373,8 @@ test('설정 → 문제 풀기 → 한 문제씩: 문제집이 한 문제씩 넘
 
   // 목록으로 돌리면 지금 방식 그대로
   await pickQuizView('목록으로');
+  // 폰은 설정을 목차 판에서 열어서, 목차가 열려 있으면 닫고 본다
+  if (isMobile && await menu.getAttribute('aria-expanded') === 'true') await menu.click();
   await expect(workbook(page).getByRole('region', { name: '한 문제씩 풀기' })).toHaveCount(0);
-  expect(await workbook(page).locator('.wb-question').count()).toBeGreaterThan(1);
+  await expect.poll(() => workbook(page).locator('.wb-question').count()).toBeGreaterThan(1);
 });
