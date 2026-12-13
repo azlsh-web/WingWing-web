@@ -9,7 +9,7 @@ export type { Solve } from './solve';
 export { formatProgress, progressShare } from './progress';
 export type { Progress } from './progress';
 // 📒 오답노트 거르기: 안 푼 · X · △ · ★ · 모두 (풀이 기록에서 계산, 저장 없음)
-export { noteFilters, NOTE_FILTERS } from './workbook';
+export { noteFilters, NOTE_FILTERS, workbookQuizzes, WORKBOOK_QUIZ_FORMATS } from './workbook';
 export type { NoteFilter } from './workbook';
 export { quizBuckets, inQuizSet, unappliedLectures, currentExam, ringOf, activityByDay, activeQuizzes, localDate } from './insights';
 export type { QuizBuckets, Ring, DayActivity } from './insights';
@@ -25,7 +25,7 @@ export * from './term';
 export { unitBlocks, isItemized, quizBlockIds, pageLabel } from './content';
 export type { Piece, Item, UnitBlocks } from './content';
 export { learningFlags, hasExamExclusion, isWholeItemExcluded } from './learningFlags';
-export { withExamQuizzes } from './examQuizzes';
+export { withExamQuizzes, examUnitIds, inExamScope } from './examQuizzes';
 // 내가 만드는 문제: 뼈대 글·문제.md → 저장할 문제 (core/workflow/mine)
 export { itemKey, myQuizzesFromText, skeletonText } from './workflow/mine';
 // 🪄 v2 만들기: 결과 파일 검사 → 반영 계획 (서버 CLI npm run workflow와 같은 검사기)
