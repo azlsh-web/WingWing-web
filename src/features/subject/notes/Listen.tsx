@@ -11,6 +11,7 @@
  *   모델은 ⚙️ 🎧 목소리에서 받아 둔 경우에만 쓴다(🎧는 받지 않는다). 받아 두지 않았으면 기기 목소리(speechSynthesis).
  *   문장마다 그 설명을 쓴 쌤의 목소리, ⚙️에서 목소리를 고르면 그 목소리. 받아 둔 모델을 꺼내는 몇 초는 기다렸다가 처음부터 쌤 목소리로 읽는다.
  *   모델이 어떤 문장을 못 만들면 그 문장만 기기 목소리로 읽고, 다음 문장은 다시 쌤 목소리로 (사용자 2026-12-12: 고른 목소리가 듣다가 예전 목소리로 바뀌어 버렸다).
+ * 미리 만들기 (2026-12-13): 🎧가 보이는 동안 보는 곳부터 1시간 분량을 조용히 만들어 기기에 남긴다(ttsPrebuild) — 폰 · 배속에서 끊기지 않게.
  */
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
@@ -25,6 +26,7 @@ import { useSubjectView } from './view';
 import { speakerFor } from './ttsVoices';
 import { guideToModel, hasSavedModel, modelSettled, modelState, modelView, openSavedModel } from './tts/modelVoice';
 import { dropPending, speechUrl, unlock } from './ttsAudio';
+import { startPrebuild } from './ttsPrebuild';
 
 type Line = { unitId: Id; text: string; voice: PetVoice; target: { kind: 'range'; blockId: Id; start: number; end: number } | { kind: 'li'; blockId: Id } };
 
@@ -309,10 +311,13 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
     if (!lines.current.length) return;
     prime();
     // 지금 화면에 보이는 단원부터 읽는다
+    speakAt(shownFrom(lines.current));
+  }
+  /** 지금 화면에 보이는 단원의 첫 문장 번호 (없으면 0) */
+  function shownFrom(list: readonly Line[]): number {
     const el = root.current;
     const top = el ? [...el.querySelectorAll('[data-unit]')].find((n) => n.getBoundingClientRect().bottom > 120) : null;
-    const from = top ? lines.current.findIndex((l) => l.unitId === top.getAttribute('data-unit')) : 0;
-    speakAt(Math.max(0, from));
+    return Math.max(0, top ? list.findIndex((l) => l.unitId === top.getAttribute('data-unit')) : 0);
   }
   /** 블록 옆 ▶: 그 블록의 첫 문장부터 */
   function startFrom(blockId: string) {
@@ -387,6 +392,19 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
 
   // 화면을 떠나거나 범위가 바뀌거나 목차에서 다른 곳을 고르면 멈춘다
   const unitKey = units.map((u) => u.node.id).join(',');
+  // 🎧가 보이는 동안(펫쌤 켬 · 읽기 전용 아님) 보는 곳 · 읽는 곳부터 앞서 만들어 둔다. 범위가 바뀌면 새 범위로
+  const prebuildOn = !!host && canListen();
+  useEffect(() => {
+    if (!prebuildOn) return;
+    let list: Line[] = [];
+    return startPrebuild({
+      lines: () => { list = build(); return list.map((l) => ({ text: speakable(l.text), speaker: speakerFor(l.voice) })); },
+      // 듣는 중(멈춤 포함)이면 읽는 문장, 아니면 화면에 보이는 단원
+      anchor: () => (lastAt.current >= 0 ? lastAt.current : shownFrom(list)),
+    });
+    // 범위가 바뀔 때만 다시 시작한다 — build · shownFrom은 ref와 그때의 화면을 읽는다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [unitKey, scopeKey, prebuildOn]);
   useEffect(() => () => {
     token.current++;
     hush();

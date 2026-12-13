@@ -1,14 +1,26 @@
 /**
  * 🎧 쌤 목소리 만들기 — 같은 문장을 다시 들을 때(⏮ · 속도 바꾸기 · 다음 문장 미리 만들기) 모델을 다시 돌리지 않게 이 화면이 잠시 기억한다.
  * 기억은 소리 파일 주소(blob:)로 두고, 오래된 것부터 버리며 주소를 풀어 메모리를 돌려준다.
+ * 만든 소리는 기기에도 남긴다(tts/audioStore) — 장을 펴 둔 동안 미리 만든 것(prebuildOne)을 듣기가 바로 꺼내 튼다.
+ * 찾는 순서: 이 화면의 기억 → 미리 만드는 중인 것 → 기기에 남긴 것 → 모델.
  */
 import { bumpQueued, dropQueued, speakWithModel } from './tts/modelVoice';
+import { audioKey, getAudio, hasAudio, putAudio } from './tts/audioStore';
 
 const MAX = 60;
 const cache = new Map<string, Promise<string>>();
+/** 미리 만들기가 모델에 맡겨 둔 문장 — 듣기가 같은 문장을 찾으면 새로 맡기지 않고 이것을 듣기 몫으로 올린다 */
+const early = new Map<string, Promise<Blob>>();
+
+/** 모델로 만들고 기기에 남긴다 */
+function make(key: string, text: string, speaker: string, opts: { first?: boolean; low?: boolean }): Promise<Blob> {
+  const job = speakWithModel(text, speaker, { tag: key, ...opts });
+  job.then((blob) => audioKey(speaker, text).then((k) => putAudio(k, blob))).catch(() => undefined);
+  return job;
+}
 
 /**
- * 그 목소리(F1~M5)로 읽은 소리 주소. 모델이 준비되지 않았으면 거절 — 부르는 쪽이 브라우저 목소리로 읽는다.
+ * 그 목소리(F1~M5)로 읽은 소리 주소. 남긴 것도 없고 모델이 준비되지 않았으면 거절 — 부르는 쪽이 브라우저 목소리로 읽는다.
  * first = 지금 읽을 문장 · 미리듣기: 미리 맡겨 둔 문장들보다 먼저 만든다.
  */
 export function speechUrl(text: string, speaker: string, first = false): Promise<string> {
@@ -20,7 +32,12 @@ export function speechUrl(text: string, speaker: string, first = false): Promise
     if (first) bumpQueued(key); // 미리 맡겨 둔 것이 아직 줄에 있으면 앞으로
     return hit;
   }
-  const job = speakWithModel(text, speaker, { tag: key, first }).then((blob) => URL.createObjectURL(blob));
+  const pending = early.get(key);
+  if (pending) bumpQueued(key, first);
+  const job = (pending ?? (async () => {
+    const saved = await audioKey(speaker, text).then(getAudio).catch(() => null);
+    return saved ?? make(key, text, speaker, { first });
+  })()).then((blob) => URL.createObjectURL(blob));
   cache.set(key, job);
   // 실패한 것은 기억하지 않는다 — 다음에 다시 물어본다
   job.catch(() => { if (cache.get(key) === job) cache.delete(key); });
@@ -32,9 +49,29 @@ export function speechUrl(text: string, speaker: string, first = false): Promise
   return job;
 }
 
-/** 아직 만들기 시작하지 않은 문장을 버리고 기억에서도 지운다 — 건너뛰거나 그만 들을 때, 지금 읽을 문장이 밀린 것 뒤에서 기다리지 않게 */
-export function dropPending() {
-  for (const key of dropQueued()) cache.delete(key);
+/**
+ * 장을 펴 둔 동안 조용히 한 문장 미리 만들어 기기에 남긴다(ttsPrebuild). 새로 만들었으면 true, 이미 있으면 바로 false.
+ * 모델 줄 맨 뒤에 서므로 듣기가 맡긴 문장을 밀어내지 않는다.
+ */
+export async function prebuildOne(text: string, speaker: string): Promise<boolean> {
+  const key = `${speaker}|${text}`;
+  if (cache.has(key) || early.has(key)) return false;
+  if (await hasAudio(await audioKey(speaker, text))) return false;
+  if (cache.has(key) || early.has(key)) return false; // 기다리는 사이 듣기가 맡겼으면
+  const job = make(key, text, speaker, { low: true });
+  early.set(key, job);
+  try {
+    await job;
+  } finally {
+    early.delete(key);
+  }
+  return true;
+}
+
+/** 아직 만들기 시작하지 않은 문장을 버리고 기억에서도 지운다 — 건너뛰거나 그만 들을 때, 지금 읽을 문장이 밀린 것 뒤에서 기다리지 않게.
+ *  all = 화면을 떠날 때: 미리 만들기 몫까지 */
+export function dropPending(all = false) {
+  for (const key of dropQueued(all)) cache.delete(key);
 }
 
 /**
