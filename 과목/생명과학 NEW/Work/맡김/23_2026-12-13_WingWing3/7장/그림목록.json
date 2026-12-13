@@ -1,0 +1,1523 @@
+[
+ {
+  "key": "g7-01",
+  "alt": "위로 갈수록 복잡해지는 고정된 분류 사다리",
+  "concept": "a01",
+  "file": "그림/g7-01.png",
+  "kind": "site"
+ },
+ {
+  "key": "i7-a01-1",
+  "alt": "자연의 사다리",
+  "concept": "a01",
+  "file": "그림/i7-a01-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-a01-2",
+  "alt": "자연사 연구",
+  "concept": "a01",
+  "file": "그림/i7-a01-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d7-natural-theology",
+  "alt": "자연신학의 형성과 핵심 관점",
+  "concept": "a02",
+  "file": "그림/d7-natural-theology.png",
+  "kind": "site"
+ },
+ {
+  "key": "i7-a02-1",
+  "alt": "모든 종이 따로 창조되어 고정된 세계관",
+  "concept": "a02",
+  "file": "그림/i7-a02-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-a02-2",
+  "alt": "14세기 유럽의 융합",
+  "concept": "a02",
+  "file": "그림/i7-a02-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d7-sci-revolution",
+  "alt": "15~18세기 과학 혁명과 자연관의 변화",
+  "concept": "a03",
+  "file": "그림/d7-sci-revolution.png",
+  "kind": "site"
+ },
+ {
+  "key": "i7-a03-1",
+  "alt": "귀납적 추리와 실험",
+  "concept": "a03",
+  "file": "그림/i7-a03-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-a03-2",
+  "alt": "비교형태학·화석·지질학·생물지리학의 새 지식",
+  "concept": "a03",
+  "file": "그림/i7-a03-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-a03-3",
+  "alt": "물리 현상의 기계적 설명(뉴턴)",
+  "concept": "a03",
+  "file": "그림/i7-a03-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-a03-4",
+  "alt": "코페르니쿠스·갈릴레이의 천체 관찰",
+  "concept": "a03",
+  "file": "그림/i7-a03-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c7-01",
+  "alt": "그림 7.1 커다란 날지 못하는 새들",
+  "concept": "a04",
+  "file": "그림/c7-01.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "g7-02",
+  "alt": "대륙별 날지 못하는 큰 새",
+  "concept": "a04",
+  "file": "그림/g7-02.png",
+  "kind": "site"
+ },
+ {
+  "key": "i7-a04-1",
+  "alt": "타조",
+  "concept": "a04",
+  "file": "그림/i7-a04-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-a04-2",
+  "alt": "레아",
+  "concept": "a04",
+  "file": "그림/i7-a04-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-a04-3",
+  "alt": "에뮤",
+  "concept": "a04",
+  "file": "그림/i7-a04-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-a04-4",
+  "alt": "대륙별 분포",
+  "concept": "a04",
+  "file": "그림/i7-a04-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-a04-5",
+  "alt": "15~17세기 세계 탐험",
+  "concept": "a04",
+  "file": "그림/i7-a04-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-a04-6",
+  "alt": "새로 발견된 종들",
+  "concept": "a04",
+  "file": "그림/i7-a04-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d7-vestigial",
+  "alt": "뷔퐁의 관찰과 흔적기관의 의미",
+  "concept": "a05",
+  "file": "그림/d7-vestigial.png",
+  "kind": "site"
+ },
+ {
+  "key": "i7-a05-1",
+  "alt": "흔적기관(돼지 앞다리의 두 발가락)",
+  "concept": "a05",
+  "file": "그림/i7-a05-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-a05-2",
+  "alt": "뷔퐁의 관찰",
+  "concept": "a05",
+  "file": "그림/i7-a05-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d7-catastrophism",
+  "alt": "퀴비에의 화석 관찰과 격변설",
+  "concept": "a06",
+  "file": "그림/d7-catastrophism.png",
+  "kind": "site"
+ },
+ {
+  "key": "i7-a06-1",
+  "alt": "지층별 화석",
+  "concept": "a06",
+  "file": "그림/i7-a06-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-a06-2",
+  "alt": "격변설",
+  "concept": "a06",
+  "file": "그림/i7-a06-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-a06-3",
+  "alt": "퀴비에의 비교해부",
+  "concept": "a06",
+  "file": "그림/i7-a06-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-a06-4",
+  "alt": "홍수",
+  "concept": "a06",
+  "file": "그림/i7-a06-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-a06-5",
+  "alt": "지진",
+  "concept": "a06",
+  "file": "그림/i7-a06-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d7-lamarck",
+  "alt": "라마르크의 초기 진화 이론과 평가",
+  "concept": "a07",
+  "file": "그림/d7-lamarck.png",
+  "kind": "site"
+ },
+ {
+  "key": "i7-a07-1",
+  "alt": "용불용설",
+  "concept": "a07",
+  "file": "그림/i7-a07-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-a07-2",
+  "alt": "획득형질의 유전",
+  "concept": "a07",
+  "file": "그림/i7-a07-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-a07-3",
+  "alt": "현대 진화생물학의 평가",
+  "concept": "a07",
+  "file": "그림/i7-a07-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "g7-03",
+  "alt": "큰 사건 한 번과 작은 지질 변화의 누적",
+  "concept": "a08",
+  "file": "그림/g7-03.png",
+  "kind": "site"
+ },
+ {
+  "key": "d7-geology-compare",
+  "alt": "지질 변화 이론 비교: 격변설 vs 점진·동일과정설",
+  "concept": "a08",
+  "file": "그림/d7-geology-compare.png",
+  "kind": "site"
+ },
+ {
+  "key": "i7-a08-1",
+  "alt": "점진주의 vs 격변설",
+  "concept": "a08",
+  "file": "그림/i7-a08-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-a08-2",
+  "alt": "침식과 빙하 이동",
+  "concept": "a08",
+  "file": "그림/i7-a08-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-a08-3",
+  "alt": "라이엘의 화산 분출",
+  "concept": "a08",
+  "file": "그림/i7-a08-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-a08-4",
+  "alt": "지진",
+  "concept": "a08",
+  "file": "그림/i7-a08-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c7-02",
+  "alt": "그림 7.2 진화론의 개척자들 — 다윈과 월리스",
+  "concept": "b01",
+  "file": "그림/c7-02.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i7-b01-1",
+  "alt": "비글호",
+  "concept": "b01",
+  "file": "그림/i7-b01-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-b01-2",
+  "alt": "의대와 성직자 공부",
+  "concept": "b01",
+  "file": "그림/i7-b01-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-b01-3",
+  "alt": "헨슬로 교수의 박물학",
+  "concept": "b01",
+  "file": "그림/i7-b01-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-b01-4",
+  "alt": "H.M.S. 비글호 승선",
+  "concept": "b01",
+  "file": "그림/i7-b01-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c7-03",
+  "alt": "그림 7.3 다윈의 항해",
+  "concept": "b02",
+  "file": "그림/c7-03.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i7-b02-1",
+  "alt": "비글호의 항해 경로",
+  "concept": "b02",
+  "file": "그림/i7-b02-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-b02-2",
+  "alt": "팜파스",
+  "concept": "b02",
+  "file": "그림/i7-b02-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-b02-3",
+  "alt": "안데스 산맥",
+  "concept": "b02",
+  "file": "그림/i7-b02-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-b02-4",
+  "alt": "파타고니아 해변의 화석",
+  "concept": "b02",
+  "file": "그림/i7-b02-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-b02-5",
+  "alt": "브라질 열대우림",
+  "concept": "b02",
+  "file": "그림/i7-b02-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-b02-6",
+  "alt": "동식물 수집",
+  "concept": "b02",
+  "file": "그림/i7-b02-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c7-04",
+  "alt": "그림 7.4 조상들과 후손들 — 글립토돈과 아르마딜로",
+  "concept": "b03",
+  "file": "그림/c7-04.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i7-b03-1",
+  "alt": "글립토돈(조치수)",
+  "concept": "b03",
+  "file": "그림/i7-b03-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-b03-2",
+  "alt": "아르마딜로",
+  "concept": "b03",
+  "file": "그림/i7-b03-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-b03-3",
+  "alt": "멸종한 글립토돈 화석",
+  "concept": "b03",
+  "file": "그림/i7-b03-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-b03-4",
+  "alt": "현생 아르마딜로",
+  "concept": "b03",
+  "file": "그림/i7-b03-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c7-05",
+  "alt": "그림 7.5 다른 대륙 종들의 형태적 차이점 — 뉴트리아와 비버",
+  "concept": "b04",
+  "file": "그림/c7-05.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i7-b04-1",
+  "alt": "뉴트리아",
+  "concept": "b04",
+  "file": "그림/i7-b04-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-b04-2",
+  "alt": "비버",
+  "concept": "b04",
+  "file": "그림/i7-b04-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-b04-3",
+  "alt": "남미 설치류들과의 닮음",
+  "concept": "b04",
+  "file": "그림/i7-b04-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c7-06",
+  "alt": "그림 7.6 갈라파고스",
+  "concept": "b05",
+  "file": "그림/c7-06.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "g7-04",
+  "alt": "남미 대륙에서 갈라파고스 섬으로 이어진 조상 계통",
+  "concept": "b05",
+  "file": "그림/g7-04.png",
+  "kind": "site"
+ },
+ {
+  "key": "i7-b05-1",
+  "alt": "갈라파고스 제도",
+  "concept": "b05",
+  "file": "그림/i7-b05-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-b05-2",
+  "alt": "푸른색다리 가마우지",
+  "concept": "b05",
+  "file": "그림/i7-b05-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-b05-3",
+  "alt": "섬마다 다른 형태",
+  "concept": "b05",
+  "file": "그림/i7-b05-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-b05-4",
+  "alt": "대륙 조상의 고립과 독자적 변화",
+  "concept": "b05",
+  "file": "그림/i7-b05-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d7-artificial-vs-natural",
+  "alt": "인위선택에서 자연선택으로의 착안",
+  "concept": "b06",
+  "file": "그림/d7-artificial-vs-natural.png",
+  "kind": "site"
+ },
+ {
+  "key": "i7-b06-1",
+  "alt": "인위선택",
+  "concept": "b06",
+  "file": "그림/i7-b06-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-b06-2",
+  "alt": "인위선택에서 자연선택으로의 착안",
+  "concept": "b06",
+  "file": "그림/i7-b06-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-b06-3",
+  "alt": "작물 개량",
+  "concept": "b06",
+  "file": "그림/i7-b06-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d7-malthus",
+  "alt": "맬서스 인구론과 다윈의 생존경쟁",
+  "concept": "b07",
+  "file": "그림/d7-malthus.png",
+  "kind": "site"
+ },
+ {
+  "key": "i7-b07-1",
+  "alt": "인구는 빨리, 식량은 느리게",
+  "concept": "b07",
+  "file": "그림/i7-b07-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-b07-2",
+  "alt": "생물의 생존경쟁",
+  "concept": "b07",
+  "file": "그림/i7-b07-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "g7-05",
+  "alt": "기존 유전변이에서 세대별 개체군 변화까지",
+  "concept": "b08",
+  "file": "그림/g7-05.png",
+  "kind": "site"
+ },
+ {
+  "key": "i7-b08-1",
+  "alt": "자연선택",
+  "concept": "b08",
+  "file": "그림/i7-b08-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-b08-2",
+  "alt": "적응형질",
+  "concept": "b08",
+  "file": "그림/i7-b08-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-b08-3",
+  "alt": "진화적 분기",
+  "concept": "b08",
+  "file": "그림/i7-b08-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-b08-4",
+  "alt": "유전되는 변이",
+  "concept": "b08",
+  "file": "그림/i7-b08-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-b08-5",
+  "alt": "개체군의 크기 유지",
+  "concept": "b08",
+  "file": "그림/i7-b08-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c7-07",
+  "alt": "그림 7.7 생물의 계통수",
+  "concept": "b09",
+  "file": "그림/c7-07.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "g7-06",
+  "alt": "공통조상에서 갈라져 현재 또는 멸종으로 이어지는 가지",
+  "concept": "b09",
+  "file": "그림/g7-06.png",
+  "kind": "site"
+ },
+ {
+  "key": "i7-b09-1",
+  "alt": "생명의 계통수",
+  "concept": "b09",
+  "file": "그림/i7-b09-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d7-darwin-4points",
+  "alt": "다윈 진화론의 네 가지 핵심 특징",
+  "concept": "b10",
+  "file": "그림/d7-darwin-4points.png",
+  "kind": "site"
+ },
+ {
+  "key": "i7-b10-1",
+  "alt": "여러 단계의 과정",
+  "concept": "b10",
+  "file": "그림/i7-b10-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-b10-2",
+  "alt": "개체가 아닌 개체군에서의 변화",
+  "concept": "b10",
+  "file": "그림/i7-b10-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-b10-3",
+  "alt": "물리적 설명 vs 정신적 설명",
+  "concept": "b10",
+  "file": "그림/i7-b10-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-b10-4",
+  "alt": "기능을 더 잘 수행",
+  "concept": "b10",
+  "file": "그림/i7-b10-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d7-timeline",
+  "alt": "다윈 이후 진화생물학의 발전 연표",
+  "concept": "c01",
+  "file": "그림/d7-timeline.png",
+  "kind": "site"
+ },
+ {
+  "key": "i7-c01-1",
+  "alt": "돌연변이",
+  "concept": "c01",
+  "file": "그림/i7-c01-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-c01-2",
+  "alt": "멘델의 유전학",
+  "concept": "c01",
+  "file": "그림/i7-c01-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "g7-07",
+  "alt": "유전과 선택을 개체군 변화로 연결한 현대적 종합론",
+  "concept": "c02",
+  "file": "그림/g7-07.png",
+  "kind": "site"
+ },
+ {
+  "key": "i7-c02-1",
+  "alt": "소진화 vs 대진화",
+  "concept": "c02",
+  "file": "그림/i7-c02-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-c02-2",
+  "alt": "집단유전학의 통계적 모델",
+  "concept": "c02",
+  "file": "그림/i7-c02-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-c02-3",
+  "alt": "소진화의 축적이 대진화",
+  "concept": "c02",
+  "file": "그림/i7-c02-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c7-08",
+  "alt": "그림 7.8 살충제 노출과 살충제 저항성의 진화",
+  "concept": "c03",
+  "file": "그림/c7-08.webp",
+  "kind": "site"
+ },
+ {
+  "key": "g7-08",
+  "alt": "관찰 시기별 저항성 비율의 개념 그래프",
+  "concept": "c03",
+  "file": "그림/g7-08.png",
+  "kind": "site"
+ },
+ {
+  "key": "i7-c03-1",
+  "alt": "DDT 저항성 모기 집단의 변화",
+  "concept": "c03",
+  "file": "그림/i7-c03-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-c03-2",
+  "alt": "새의 날개 적응",
+  "concept": "c03",
+  "file": "그림/i7-c03-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-c03-3",
+  "alt": "새의 날개 적응",
+  "concept": "c03",
+  "file": "그림/i7-c03-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-c03-4",
+  "alt": "DDT 실험 방법",
+  "concept": "c03",
+  "file": "그림/i7-c03-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c7-09",
+  "alt": "그림 7.9 새의 조상 — 시조새",
+  "concept": "c04",
+  "file": "그림/c7-09.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i7-c04-1",
+  "alt": "시조새 화석",
+  "concept": "c04",
+  "file": "그림/i7-c04-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-c04-2",
+  "alt": "Dromaeosaurus",
+  "concept": "c04",
+  "file": "그림/i7-c04-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-c04-3",
+  "alt": "시조새와 현재 비둘기",
+  "concept": "c04",
+  "file": "그림/i7-c04-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-c04-4",
+  "alt": "비둘기의 퇴화한 꼬리와 뿔 부리",
+  "concept": "c04",
+  "file": "그림/i7-c04-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d7-biogeography",
+  "alt": "역사생물지리학: 섬 종이 근처 육지 종을 닮은 이유",
+  "concept": "c05",
+  "file": "그림/d7-biogeography.png",
+  "kind": "site"
+ },
+ {
+  "key": "i7-c05-1",
+  "alt": "섬 종이 가까운 육지 종을 닮음",
+  "concept": "c05",
+  "file": "그림/i7-c05-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-c05-2",
+  "alt": "공통조상에서 갈라짐",
+  "concept": "c05",
+  "file": "그림/i7-c05-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c7-10",
+  "alt": "그림 7.10 포유동물의 앞다리와 운동",
+  "concept": "c06",
+  "file": "그림/c7-10.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "g7-09",
+  "alt": "포유류 앞다리의 기본 뼈 배열",
+  "concept": "c06",
+  "file": "그림/g7-09.png",
+  "kind": "site"
+ },
+ {
+  "key": "i7-c06-1",
+  "alt": "돼지의 앞다리",
+  "concept": "c06",
+  "file": "그림/i7-c06-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-c06-2",
+  "alt": "박쥐의 날개",
+  "concept": "c06",
+  "file": "그림/i7-c06-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-c06-3",
+  "alt": "새의 날개",
+  "concept": "c06",
+  "file": "그림/i7-c06-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-c06-4",
+  "alt": "상동형질 vs 비슷한 기능",
+  "concept": "c06",
+  "file": "그림/i7-c06-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-c06-5",
+  "alt": "4지 척추동물",
+  "concept": "c06",
+  "file": "그림/i7-c06-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c7-11",
+  "alt": "그림 7.11 진화사에 대한 발생학적 단서들",
+  "concept": "c07",
+  "file": "그림/c7-11.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i7-c07-1",
+  "alt": "인간 배아",
+  "concept": "c07",
+  "file": "그림/i7-c07-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-c07-2",
+  "alt": "상어 성체의 대동맥궁",
+  "concept": "c07",
+  "file": "그림/i7-c07-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-c07-3",
+  "alt": "초기 배아의 유사성",
+  "concept": "c07",
+  "file": "그림/i7-c07-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c7-12",
+  "alt": "그림 7.12 종 사이 시토크롬 c 아미노산 서열의 차이",
+  "concept": "c08",
+  "file": "그림/c7-12.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i7-c08-1",
+  "alt": "시토크롬 c 서열 차이",
+  "concept": "c08",
+  "file": "그림/i7-c08-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-c08-2",
+  "alt": "시토크롬 c",
+  "concept": "c08",
+  "file": "그림/i7-c08-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-c08-3",
+  "alt": "미토콘드리아",
+  "concept": "c08",
+  "file": "그림/i7-c08-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-c08-4",
+  "alt": "서열 변이의 누적",
+  "concept": "c08",
+  "file": "그림/i7-c08-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "g7-10",
+  "alt": "개체군의 소진화 판정",
+  "concept": "d01",
+  "file": "그림/g7-10.png",
+  "kind": "site"
+ },
+ {
+  "key": "i7-d01-1",
+  "alt": "개체군",
+  "concept": "d01",
+  "file": "그림/i7-d01-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-d01-2",
+  "alt": "페니실린",
+  "concept": "d01",
+  "file": "그림/i7-d01-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-d01-3",
+  "alt": "항생제 저항성 세균의 증가",
+  "concept": "d01",
+  "file": "그림/i7-d01-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-d01-4",
+  "alt": "플레밍의 발견",
+  "concept": "d01",
+  "file": "그림/i7-d01-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-d01-5",
+  "alt": "1942년 보스턴 대화재 환자 치료",
+  "concept": "d01",
+  "file": "그림/i7-d01-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c7-13",
+  "alt": "그림 7.13 표현형 변이 — 유럽정원달팽이와 바하마육지달팽이",
+  "concept": "d02",
+  "file": "그림/c7-13.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i7-d02-1",
+  "alt": "유럽정원달팽이",
+  "concept": "d02",
+  "file": "그림/i7-d02-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-d02-2",
+  "alt": "유전적 바탕이 있는 표현형 변이",
+  "concept": "d02",
+  "file": "그림/i7-d02-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c7-14",
+  "alt": "그림 7.14 정량적 변이",
+  "concept": "e01",
+  "file": "그림/c7-14.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "g7-11",
+  "alt": "연속형 종 모양 분포와 불연속 범주 막대",
+  "concept": "e01",
+  "file": "그림/g7-11.png",
+  "kind": "site"
+ },
+ {
+  "key": "i7-e01-1",
+  "alt": "정량적 변이",
+  "concept": "e01",
+  "file": "그림/i7-e01-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-e01-2",
+  "alt": "정성적 변이 · 다형성",
+  "concept": "e01",
+  "file": "그림/i7-e01-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-e01-3",
+  "alt": "키·몸길이 같은 연속 형질",
+  "concept": "e01",
+  "file": "그림/i7-e01-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "g7-12",
+  "alt": "새 대립유전자 생성과 기존 조합 재배열의 차이",
+  "concept": "e02",
+  "file": "그림/g7-12.png",
+  "kind": "site"
+ },
+ {
+  "key": "i7-e02-1",
+  "alt": "유전적 재조합",
+  "concept": "e02",
+  "file": "그림/i7-e02-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-e02-2",
+  "alt": "환경에 따른 표현형 차이",
+  "concept": "e02",
+  "file": "그림/i7-e02-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-e02-3",
+  "alt": "돌연변이와 염색체 구조 변화",
+  "concept": "e02",
+  "file": "그림/i7-e02-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-e02-4",
+  "alt": "염색체 수 변화",
+  "concept": "e02",
+  "file": "그림/i7-e02-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-e02-5",
+  "alt": "일란성 쌍둥이",
+  "concept": "e02",
+  "file": "그림/i7-e02-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-e02-6",
+  "alt": "단백질 다형성",
+  "concept": "e02",
+  "file": "그림/i7-e02-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-e02-7",
+  "alt": "분자 수준 직접 조사",
+  "concept": "e02",
+  "file": "그림/i7-e02-7.webp",
+  "kind": "site"
+ },
+ {
+  "key": "g7-13",
+  "alt": "금어초 1,000개체의 대립유전자 사본 세기",
+  "concept": "f01",
+  "file": "그림/g7-13.png",
+  "kind": "site"
+ },
+ {
+  "key": "i7-f01-1",
+  "alt": "유전자 풀",
+  "concept": "f01",
+  "file": "그림/i7-f01-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-f01-2",
+  "alt": "유전자형 빈도 vs 대립유전자 빈도",
+  "concept": "f01",
+  "file": "그림/i7-f01-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-f01-3",
+  "alt": "금어초 꽃 색",
+  "concept": "f01",
+  "file": "그림/i7-f01-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "g7-14",
+  "alt": "두 부모에게서 반대 대립유전자를 받는 이형접합 조합 두 가지",
+  "concept": "f02",
+  "file": "그림/g7-14.png",
+  "kind": "site"
+ },
+ {
+  "key": "i7-f02-1",
+  "alt": "평형 공식 p²+2pq+q²",
+  "concept": "f02",
+  "file": "그림/i7-f02-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-f02-2",
+  "alt": "이형접합자 2pq",
+  "concept": "f02",
+  "file": "그림/i7-f02-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-f02-3",
+  "alt": "무작위 교배",
+  "concept": "f02",
+  "file": "그림/i7-f02-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "g7-15",
+  "alt": "평형 모형과 관측값의 대조",
+  "concept": "f03",
+  "file": "그림/g7-15.png",
+  "kind": "site"
+ },
+ {
+  "key": "i7-f03-1",
+  "alt": "평형 판별",
+  "concept": "f03",
+  "file": "그림/i7-f03-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-f03-2",
+  "alt": "무작위 교배와 무한히 큰 개체군",
+  "concept": "f03",
+  "file": "그림/i7-f03-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-f03-3",
+  "alt": "비무작위 교배 등 이탈 원인",
+  "concept": "f03",
+  "file": "그림/i7-f03-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "g7-16",
+  "alt": "평형 이탈을 일으키는 다섯 요인",
+  "concept": "g01",
+  "file": "그림/g7-16.png",
+  "kind": "site"
+ },
+ {
+  "key": "i7-g01-1",
+  "alt": "다섯 요인",
+  "concept": "g01",
+  "file": "그림/i7-g01-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-g01-2",
+  "alt": "하디-바인베르그 평형 깨기",
+  "concept": "g01",
+  "file": "그림/i7-g01-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-g01-3",
+  "alt": "대립유전자 빈도를 직접 바꾸는 네 가지 vs 바꾸지 않는 선택적 교배",
+  "concept": "g01",
+  "file": "그림/i7-g01-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d7-mutation-types",
+  "alt": "돌연변이의 세 가지 유형과 적응도 영향",
+  "concept": "g02",
+  "file": "그림/d7-mutation-types.png",
+  "kind": "site"
+ },
+ {
+  "key": "i7-g02-1",
+  "alt": "유해·중립·유익 돌연변이",
+  "concept": "g02",
+  "file": "그림/i7-g02-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-g02-2",
+  "alt": "자발적 DNA 변화",
+  "concept": "g02",
+  "file": "그림/i7-g02-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-g02-3",
+  "alt": "유익돌연변이 빈도 증가",
+  "concept": "g02",
+  "file": "그림/i7-g02-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "g7-17",
+  "alt": "대립유전자 생성과 다른 집단으로의 이동",
+  "concept": "g03",
+  "file": "그림/g7-17.png",
+  "kind": "site"
+ },
+ {
+  "key": "i7-g03-1",
+  "alt": "유전자 확산",
+  "concept": "g03",
+  "file": "그림/i7-g03-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-g03-2",
+  "alt": "개체군 간 차이 감소",
+  "concept": "g03",
+  "file": "그림/i7-g03-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "g7-18",
+  "alt": "병목은 기존 집단의 급감, 창시자 효과는 소수의 이주와 새 집단",
+  "concept": "g04",
+  "file": "그림/g7-18.png",
+  "kind": "site"
+ },
+ {
+  "key": "i7-g04-1",
+  "alt": "유전적 부동",
+  "concept": "g04",
+  "file": "그림/i7-g04-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-g04-2",
+  "alt": "병목현상",
+  "concept": "g04",
+  "file": "그림/i7-g04-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-g04-3",
+  "alt": "창시자 효과",
+  "concept": "g04",
+  "file": "그림/i7-g04-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-g04-4",
+  "alt": "아프리카 치타",
+  "concept": "g04",
+  "file": "그림/i7-g04-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-g04-5",
+  "alt": "질병으로 인한 병목",
+  "concept": "g04",
+  "file": "그림/i7-g04-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-g04-6",
+  "alt": "굶주림 병목",
+  "concept": "g04",
+  "file": "그림/i7-g04-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-g04-7",
+  "alt": "가뭄 병목",
+  "concept": "g04",
+  "file": "그림/i7-g04-7.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-g04-8",
+  "alt": "치타의 질병 민감성",
+  "concept": "g04",
+  "file": "그림/i7-g04-8.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-g04-9",
+  "alt": "치타의 기형 정자",
+  "concept": "g04",
+  "file": "그림/i7-g04-9.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-g04-10",
+  "alt": "1만 년 전 병목",
+  "concept": "g04",
+  "file": "그림/i7-g04-10.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d7-relative-fitness",
+  "alt": "자연선택과 상대적 적응도의 작동 흐름",
+  "concept": "g05",
+  "file": "그림/d7-relative-fitness.png",
+  "kind": "site"
+ },
+ {
+  "key": "i7-g05-1",
+  "alt": "상대적 적응도",
+  "concept": "g05",
+  "file": "그림/i7-g05-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-g05-2",
+  "alt": "선택은 표현형에 작용",
+  "concept": "g05",
+  "file": "그림/i7-g05-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c7-15",
+  "alt": "그림 7.15 자연선택의 세 가지 양식",
+  "concept": "g06",
+  "file": "그림/c7-15.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "g7-19",
+  "alt": "세 선택 양식에서 선택 전 점선과 선택 후 실선의 분포",
+  "concept": "g06",
+  "file": "그림/g7-19.png",
+  "kind": "site"
+ },
+ {
+  "key": "i7-g06-1",
+  "alt": "방향성 선택",
+  "concept": "g06",
+  "file": "그림/i7-g06-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-g06-2",
+  "alt": "안정화 선택",
+  "concept": "g06",
+  "file": "그림/i7-g06-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-g06-3",
+  "alt": "분단성 선택",
+  "concept": "g06",
+  "file": "그림/i7-g06-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-g06-4",
+  "alt": "안정화 선택(신생아 체중)",
+  "concept": "g06",
+  "file": "그림/i7-g06-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d7-sexual-selection",
+  "alt": "성선택과 성적 이형성의 형성",
+  "concept": "g07",
+  "file": "그림/d7-sexual-selection.png",
+  "kind": "site"
+ },
+ {
+  "key": "i7-g07-1",
+  "alt": "성적 이형성",
+  "concept": "g07",
+  "file": "그림/i7-g07-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-g07-2",
+  "alt": "섬세한 구애 행동",
+  "concept": "g07",
+  "file": "그림/i7-g07-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-g07-3",
+  "alt": "짝짓기 성공의 차이",
+  "concept": "g07",
+  "file": "그림/i7-g07-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "g7-20",
+  "alt": "근친교배에서 동형접합 비율이 높아지는 흐름",
+  "concept": "g08",
+  "file": "그림/g7-20.png",
+  "kind": "site"
+ },
+ {
+  "key": "i7-g08-1",
+  "alt": "근친교배",
+  "concept": "g08",
+  "file": "그림/i7-g08-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-g08-2",
+  "alt": "열성 표현형의 발현",
+  "concept": "g08",
+  "file": "그림/i7-g08-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-g08-3",
+  "alt": "특정 표현형을 고르는 교배",
+  "concept": "g08",
+  "file": "그림/i7-g08-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-g08-4",
+  "alt": "식물의 자가수정",
+  "concept": "g08",
+  "file": "그림/i7-g08-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-g08-5",
+  "alt": "폐쇄적 개체군 내 교배",
+  "concept": "g08",
+  "file": "그림/i7-g08-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i7-g08-6",
+  "alt": "대립유전자 빈도는 그대로",
+  "concept": "g08",
+  "file": "그림/i7-g08-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "tb7-01",
+  "alt": "교재 그림 7.01",
+  "concept": "",
+  "file": "그림/tb7-01.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/7장 그림 7.M/7.01.png"
+ },
+ {
+  "key": "tb7-02",
+  "alt": "교재 그림 7.02",
+  "concept": "",
+  "file": "그림/tb7-02.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/7장 그림 7.M/7.02.png"
+ },
+ {
+  "key": "tb7-03",
+  "alt": "교재 그림 7.03",
+  "concept": "",
+  "file": "그림/tb7-03.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/7장 그림 7.M/7.03.png"
+ },
+ {
+  "key": "tb7-04",
+  "alt": "교재 그림 7.04",
+  "concept": "",
+  "file": "그림/tb7-04.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/7장 그림 7.M/7.04.png"
+ },
+ {
+  "key": "tb7-05",
+  "alt": "교재 그림 7.05",
+  "concept": "",
+  "file": "그림/tb7-05.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/7장 그림 7.M/7.05.png"
+ },
+ {
+  "key": "tb7-06",
+  "alt": "교재 그림 7.06",
+  "concept": "",
+  "file": "그림/tb7-06.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/7장 그림 7.M/7.06.png"
+ },
+ {
+  "key": "tb7-07",
+  "alt": "교재 그림 7.07",
+  "concept": "",
+  "file": "그림/tb7-07.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/7장 그림 7.M/7.07.png"
+ },
+ {
+  "key": "tb7-08",
+  "alt": "교재 그림 7.08",
+  "concept": "",
+  "file": "그림/tb7-08.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/7장 그림 7.M/7.08.png"
+ },
+ {
+  "key": "tb7-09",
+  "alt": "교재 그림 7.09",
+  "concept": "",
+  "file": "그림/tb7-09.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/7장 그림 7.M/7.09.png"
+ },
+ {
+  "key": "tb7-10",
+  "alt": "교재 그림 7.10",
+  "concept": "",
+  "file": "그림/tb7-10.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/7장 그림 7.M/7.10.png"
+ },
+ {
+  "key": "tb7-11",
+  "alt": "교재 그림 7.11",
+  "concept": "",
+  "file": "그림/tb7-11.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/7장 그림 7.M/7.11.png"
+ },
+ {
+  "key": "tb7-12",
+  "alt": "교재 그림 7.12",
+  "concept": "",
+  "file": "그림/tb7-12.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/7장 그림 7.M/7.12.png"
+ },
+ {
+  "key": "tb7-13",
+  "alt": "교재 그림 7.13",
+  "concept": "",
+  "file": "그림/tb7-13.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/7장 그림 7.M/7.13.png"
+ },
+ {
+  "key": "tb7-14",
+  "alt": "교재 그림 7.14",
+  "concept": "",
+  "file": "그림/tb7-14.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/7장 그림 7.M/7.14.png"
+ },
+ {
+  "key": "tb7-15",
+  "alt": "교재 그림 7.15",
+  "concept": "",
+  "file": "그림/tb7-15.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/7장 그림 7.M/7.15.png"
+ },
+ {
+  "key": "tb7-16",
+  "alt": "교재 그림 7.16",
+  "concept": "",
+  "file": "그림/tb7-16.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/7장 그림 7.M/7.16.png"
+ }
+]

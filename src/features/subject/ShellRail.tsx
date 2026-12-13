@@ -33,7 +33,6 @@ export function ShellRail({ atHome, onHome, settingsOpen, onSettings }: {
         aria-label="홈으로" title={atHome ? '홈' : '홈으로'}>
         <Home size={20} aria-hidden />
       </button>
-      <span className="rail-sep rail-sep-end" aria-hidden />
       <SettingsButton className="rail-btn rail-panel-btn" open={settingsOpen} onToggle={onSettings} />
     </nav>
   );

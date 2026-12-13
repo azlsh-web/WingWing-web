@@ -6,9 +6,11 @@
   gap: var(--space-half);
 }
 
-/* 바탕 · 테두리 없이 글씨만 (사용자 2026-12-13) */
+/* 바탕 · 테두리 없이 글씨만. 색은 남은 날짜로 섞는다 — 비율은 SubjectHome.tsx ddayHeat (사용자 2026-12-13) */
 .subject-exam-countdown {
-  color: var(--color-text);
+  --dday-warm: 0%;
+  --dday-hot: 0%;
+  color: color-mix(in oklch, var(--color-danger) var(--dday-hot), color-mix(in oklch, var(--color-warn) var(--dday-warm), var(--color-text)));
   font-size: var(--text-xs);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
