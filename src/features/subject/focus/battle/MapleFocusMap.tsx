@@ -49,7 +49,11 @@ import { MapOverview } from './MapOverview';
 import { getLearningTarget, type LearningTarget } from './learning';
 import { LootCollection } from './LootCollection';
 import type { ChapterLoot } from './loot';
-import { dueConcepts, memoryMarks, tidyBook, type MemoryBook } from './memory';
+import { loadDailyLog, recordDaily } from './dailyLog';
+import { applyBattle, dueConcepts, memoryMarks, tidyBook, type MemoryBook } from './memory';
+import { loadMemoryBook, saveConceptMemory } from './memoryStorage';
+import { pickRecallRound, recallPoints, type RecallResult } from './recall';
+import { RecallSheet, type RecallChange, type RecallConcept } from './RecallSheet';
 import { entriesInRange, missedEntries, pickReviewRound, REVIEW_ROUND_SIZE, reviewEntries, type ReviewMode, type ReviewRange } from './review';
 import { ReviewHub } from './ReviewHub';
 import {
@@ -402,6 +406,7 @@ function MapleFocusMapInner({
   const reviewList = useMemo(() => reviewEntries(reviewPool, memory, clearedSet), [reviewPool, memory, clearedSet]);
   const dueCount = useMemo(() => dueConcepts(reviewList, now).length, [reviewList, now]);
   const hasReviewHistory = useMemo(() => reviewList.some((entry) => entry.memory || entry.cleared), [reviewList]);
+  const chapterTitles = useMemo(() => new Map((chapters ?? []).map((chapter) => [chapter.chapterNumber, chapter.title])), [chapters]);
   /** 전체 지도 · 전리품 도감에 얹는 개념별 기억 표시 (겨뤄 본 개념만, 모든 장) */
   const marks = useMemo(() => memoryMarks(reviewList, now), [reviewList, now]);
   // 이 장에서 복습 때가 된 개념의 몹은 다시 깨어난다 (이미 이긴 몹만. 아직 못 이긴 몹은 원래 탐험 대상)
@@ -722,7 +727,13 @@ function MapleFocusMapInner({
   const chapterIntroOpen = openTalk?.kind === 'chapter';
   const [overviewOpen, setOverviewOpen] = useState(false);
   const [lootOpen, setLootOpen] = useState(false);
-  const [reviewOpen, setReviewOpen] = useState(false);
+  const [hubOpen, setReviewOpen] = useState(false);
+  /** 백지 복습 창에 올린 이번 판 (열려 있지 않으면 null) */
+  const [recallRound, setRecallRound] = useState<readonly RecallConcept[] | null>(null);
+  // 복습 창이나 백지 복습 창이 떠 있는 동안은 맵 조작을 멈춘다
+  const reviewOpen = hubOpen || recallRound !== null;
+  /** 날짜별로 한 일 (오늘 할 일의 진행 표시) */
+  const [dailyLog, setDailyLog] = useState(loadDailyLog);
   const overviewButton = useRef<HTMLButtonElement>(null);
   const closeOverview = useCallback(() => {
     setOverviewOpen(false);
@@ -935,6 +946,7 @@ function MapleFocusMapInner({
   // 전투에서 고른 답이 기억 단계를 바꿨을 수 있다: 저장소와 시각을 다시 읽어 복습 대상을 새로 가린다
   const refreshReview = useCallback(() => {
     onMemoryChange();
+    setDailyLog(loadDailyLog());
     setNow(Date.now());
   }, [onMemoryChange]);
 
@@ -968,6 +980,36 @@ function MapleFocusMapInner({
       { origin: getPlayerIrisOrigin() },
     );
   }, [reviewList, chapterNumber, recordStudy, memory, transitionTo, getPlayerIrisOrigin]);
+
+  // 백지 복습: 제목만 보고 적은 뒤 게시판 핵심 줄과 맞춰 스스로 채점한다. 복습할 때가 된 개념부터 한 판에 몇 개만
+  const startRecall = useCallback((range: ReviewRange) => {
+    const round = pickRecallRound(entriesInRange(reviewList, range, chapterNumber), Date.now())
+      .map((entry): RecallConcept => ({
+        nodeId: entry.nodeId,
+        title: entry.title,
+        chapterNumber: entry.chapterNumber,
+        points: recallPoints(entry.concept.node.readings[0]?.rev.markdown ?? ''),
+        cue: entry.concept.node.game?.talk.hint,
+        readable: world.boards.some((board) => board.nodeId === entry.nodeId),
+      }))
+      .filter((concept) => concept.points.length > 0);
+    if (!round.length) return;
+    setOpenTalk(null);
+    setReviewOpen(false);
+    setRecallRound(round);
+  }, [reviewList, chapterNumber, world.boards]);
+
+  // 백지 복습 채점 하나를 기억 단계에 남긴다 (OX 한 문제를 푼 것과 같은 규칙). 저장된 최신 기록에서 이어 쓴다
+  const gradeRecall = useCallback((result: RecallResult): RecallChange | undefined => {
+    const at = Date.now();
+    const before = tidyBook(loadMemoryBook(), at, examAt)[result.nodeId];
+    const after = applyBattle(before, [result.outcome], at, examAt, !before && clearedSet.has(`node:${result.nodeId}`));
+    if (!after) return undefined;
+    saveConceptMemory(result.nodeId, after);
+    recordDaily([{ kind: 'recalled', nodeId: result.nodeId }], at);
+    refreshReview();
+    return { before, after };
+  }, [examAt, clearedSet, refreshReview]);
 
   // 대상별 상호작용 즉시 실행 (게시판은 비주얼 노벨 개념 씬 직행, 몹/안내원/최종보스는 간결한 VN 대화창)
   const triggerInteraction = useCallback((target: TalkTarget) => {
@@ -2445,12 +2487,25 @@ function MapleFocusMapInner({
         />
       )}
 
-      {reviewOpen && <ReviewHub
+      {hubOpen && <ReviewHub
         entries={reviewList}
         chapterNumber={chapterNumber}
         now={now}
         examAt={examAt}
+        dailyLog={dailyLog}
+        chapterTitles={chapterTitles}
         onStart={startReview}
+        onStartRecall={startRecall}
+        onStartNew={(nextChapter) => {
+          setReviewOpen(false);
+          // 이 장에 다음 목표가 있으면 그리로 걸어가고, 이 장을 다 봤으면 못 만난 개념이 남은 장으로 옮긴다
+          if (objective && destination) {
+            if (!atDestination) startWalkTo(...destination.approach);
+            return;
+          }
+          const next = nextChapter === undefined || nextChapter === chapterNumber ? undefined : chapters?.find((chapter) => chapter.chapterNumber === nextChapter);
+          if (next) onSwitchChapter?.(next.id);
+        }}
         onOpenBoard={(nodeId) => {
           const board = world.boards.find((entry) => entry.nodeId === nodeId);
           if (!board) return;
@@ -2458,6 +2513,18 @@ function MapleFocusMapInner({
           enterConceptSpace(board);
         }}
         onClose={() => setReviewOpen(false)}
+      />}
+
+      {recallRound && <RecallSheet
+        concepts={recallRound}
+        onGrade={gradeRecall}
+        onOpenBoard={(nodeId) => {
+          const board = world.boards.find((entry) => entry.nodeId === nodeId);
+          if (!board) return;
+          setRecallRound(null);
+          enterConceptSpace(board);
+        }}
+        onClose={() => { setRecallRound(null); refreshReview(); }}
       />}
 
       {lootOpen && <LootCollection chapters={lootChapters} current={chapterNumber} cleared={clearedSet} urls={urls} marks={marks} now={now}

@@ -1,14 +1,31 @@
 /**
- * 복습 창 — 개념마다 기억 단계가 어디쯤인지, 지금 다시 풀 개념이 몇 개인지 보여 주고 복습 원정을 시작한다.
- * 한 번 깬 개념이 잊힐 때쯤 다시 나오게 하는 자리다 (단계 · 간격 규칙은 memory.ts).
+ * 복습 창 — 탭 셋으로 나뉜다.
+ * - 오늘: 시험 날짜에서 거꾸로 센 오늘 몫 (새 개념 · 복습 · 오답 노트)과 오늘 한 만큼 (규칙은 dailyPlan.ts)
+ * - 기억 상태: 개념마다 기억 단계가 어디쯤인지, 지금 다시 풀 개념이 몇 개인지 (단계 · 간격 규칙은 memory.ts)
+ * - 시험 준비도: 지금 시험을 보면 얼마나 맞힐지 어림 (규칙은 readiness.ts)
+ * 한 번 깬 개념이 잊힐 때쯤 다시 나오게 하는 자리다.
  */
-import { useState } from 'react';
+import { useState, type KeyboardEvent } from 'react';
 import { BookOpen, X } from 'lucide-react';
 import { Button, Modal } from '../../../../ui';
 import { BOX_INTERVALS, calibrationAdvice, calibrationOf, daysUntil, dueConcepts, dueLabel, examPace, isDue, memoryState, nextDueAt, reviewForecast, summarizeMemory, weakestConcepts } from './memory';
+import { dayKey, studyStreak, type DailyLog } from './dailyLog';
+import { dailyPlan } from './dailyPlan';
 import { MemoryPips } from './MemoryPips';
+import { examReadiness } from './readiness';
+import { ReadinessPanel } from './ReadinessPanel';
+import { pickRecallRound } from './recall';
 import { entriesInRange, missedCount, missedEntries, REVIEW_ROUND_SIZE, ripeMissedCount, type ReviewEntry, type ReviewMode, type ReviewRange } from './review';
+import { TodayPlan } from './TodayPlan';
 import './ReviewHub.css';
+
+export type HubTab = 'today' | 'memory' | 'ready';
+const TABS: readonly { key: HubTab; label: string }[] = [
+  { key: 'today', label: '오늘' },
+  { key: 'memory', label: '기억 상태' },
+  { key: 'ready', label: '시험 준비도' },
+];
+const NO_LOG: DailyLog = {};
 
 /** 복습 간격을 짧은 말로 (10분 · 1일 · 3일 …) */
 const intervalLabel = (ms: number) => ms < 3_600_000 ? `${Math.round(ms / 60_000)}분` : ms < 86_400_000 ? `${Math.round(ms / 3_600_000)}시간` : `${Math.round(ms / 86_400_000)}일`;
@@ -16,13 +33,22 @@ const intervalLabel = (ms: number) => ms < 3_600_000 ? `${Math.round(ms / 60_000
 /** 나중에 돌아올 개념은 이만큼만 먼저 보여 준다 */
 const LATER_PREVIEW = 5;
 
-export function ReviewHub({ entries, chapterNumber, now, examAt, onStart, onOpenBoard, onClose }: {
+export function ReviewHub({ entries, chapterNumber, now, examAt, dailyLog = NO_LOG, chapterTitles, initialTab = 'today', onStart, onStartRecall, onStartNew, onOpenBoard, onClose }: {
   entries: readonly ReviewEntry[];
   chapterNumber: number;
   now: number;
   /** 시험 시각 (ms). 있으면 남은 날을 보여 준다 */
   examAt?: number;
+  /** 날짜별로 한 일 (오늘 탭의 진행 표시 · 연속으로 공부한 날) */
+  dailyLog?: DailyLog;
+  /** 장 번호 → 장 이름 (시험 준비도 탭) */
+  chapterTitles?: ReadonlyMap<number, string>;
+  initialTab?: HubTab;
   onStart: (range: ReviewRange, mode: ReviewMode) => void;
+  /** 백지 복습 시작 (없으면 버튼을 두지 않는다) */
+  onStartRecall?: (range: ReviewRange) => void;
+  /** 새 개념 만나러 지도로 가기. nextChapter = 못 만난 개념이 남은 가장 앞 장 */
+  onStartNew?: (nextChapter?: number) => void;
   /** 이 장의 게시판 열기 (다른 장 개념에는 버튼을 두지 않는다) */
   onOpenBoard: (nodeId: string) => void;
   onClose: () => void;
@@ -33,6 +59,16 @@ export function ReviewHub({ entries, chapterNumber, now, examAt, onStart, onOpen
     return !hasDue(entriesInRange(entries, 'chapter', chapterNumber)) && hasDue(entries) ? 'all' : 'chapter';
   });
   const [showAll, setShowAll] = useState(false);
+  const [tab, setTab] = useState<HubTab>(initialTab);
+  // 탭은 좌우 화살표로도 옮긴다
+  const onTabKey = (event: KeyboardEvent<HTMLDivElement>) => {
+    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+    if (!step) return;
+    event.preventDefault();
+    const next = TABS[(TABS.findIndex((item) => item.key === tab) + step + TABS.length) % TABS.length]!;
+    setTab(next.key);
+    event.currentTarget.querySelector<HTMLElement>(`[data-tab="${next.key}"]`)?.focus();
+  };
   const scoped = entriesInRange(entries, range, chapterNumber);
   const summary = summarizeMemory(scoped, now);
   const due = dueConcepts(scoped, now);
@@ -68,6 +104,12 @@ export function ReviewHub({ entries, chapterNumber, now, examAt, onStart, onOpen
     { key: 'none', label: '아직', value: summary.none },
   ];
 
+  // 오늘 탭은 범위 단추와 상관없이 시험 범위 전체를 본다 (하루 몫은 전체에서 나눈다)
+  const notesAll = missedEntries(entries).reduce((sum, entry) => sum + missedCount(entry), 0);
+  const plan = dailyPlan(entries, dailyLog[dayKey(now)], now, examAt, notesAll);
+  const canRecallAll = Boolean(onStartRecall) && pickRecallRound(entries, now).length > 0;
+  const recallHere = onStartRecall ? pickRecallRound(scoped, now).length : 0;
+
   const row = (entry: ReviewEntry, dueNow: boolean) => (
     <li key={entry.nodeId} className="mm-review-row">
       <MemoryPips box={entry.memory?.box ?? 0} tone={memoryState(entry.memory)} />
@@ -87,7 +129,28 @@ export function ReviewHub({ entries, chapterNumber, now, examAt, onStart, onOpen
   return <Modal open title="복습" onClose={onClose} aside={
     <button type="button" className="mm-review-close" aria-label="복습 닫기" title="닫기" onClick={onClose}><X size={18} aria-hidden /></button>
   }>
-    <div className="mm-review">
+    <div className="mm-review-tabs" role="tablist" aria-label="복습 창 보기" onKeyDown={onTabKey}>
+      {TABS.map((item) => <button key={item.key} type="button" role="tab" id={`mm-review-tab-${item.key}`} data-tab={item.key}
+        aria-selected={tab === item.key} aria-controls={`mm-review-panel-${item.key}`} tabIndex={tab === item.key ? 0 : -1}
+        onClick={() => setTab(item.key)}>{item.label}</button>)}
+    </div>
+
+    {tab === 'today' && <div className="mm-review" role="tabpanel" id="mm-review-panel-today" aria-labelledby="mm-review-tab-today">
+      <TodayPlan
+        plan={plan}
+        streak={studyStreak(dailyLog, now)}
+        onStartNew={onStartNew ? () => onStartNew(plan.nextChapter) : undefined}
+        onStartReview={() => onStart('all', 'due')}
+        onStartNotes={() => onStart('all', 'missed')}
+        onStartRecall={canRecallAll ? () => onStartRecall?.('all') : undefined}
+      />
+    </div>}
+
+    {tab === 'ready' && <div className="mm-review" role="tabpanel" id="mm-review-panel-ready" aria-labelledby="mm-review-tab-ready">
+      <ReadinessPanel readiness={examReadiness(entries, now, examAt)} chapterTitles={chapterTitles} currentChapter={chapterNumber} daysLeft={daysLeft} onOpenBoard={onOpenBoard} />
+    </div>}
+
+    {tab === 'memory' && <div className="mm-review" role="tabpanel" id="mm-review-panel-memory" aria-labelledby="mm-review-tab-memory">
       <div className="mm-review-tools">
         <div className="mm-review-range" role="group" aria-label="복습 범위">
           <button type="button" aria-pressed={range === 'chapter'} onClick={() => { setRange('chapter'); setShowAll(false); }}>{chapterNumber}장</button>
@@ -113,6 +176,11 @@ export function ReviewHub({ entries, chapterNumber, now, examAt, onStart, onOpen
       {missed.length > 0 && <section className="mm-review-missed">
         <p><strong>오답 노트 {missedTotal}문제</strong><span> · 개념 {missed.length}개</span>{missedFresh > 0 && <span> · 방금 본 {missedFresh}문제는 본 지 10분이 지나야 떼어져요</span>}</p>
         <Button onClick={() => onStart(range, 'missed')}>틀린 문제 다시 풀기 · {Math.min(missed.length, REVIEW_ROUND_SIZE)}문제</Button>
+      </section>}
+
+      {recallHere > 0 && <section className="mm-review-recall">
+        <p><strong>백지 복습</strong><span> · 제목만 보고 적은 뒤 게시판 핵심과 맞춰 봐요</span></p>
+        <Button onClick={() => onStartRecall?.(range)}>백지 복습 · {recallHere}개</Button>
       </section>}
 
       {(due.length > 0 || later.length > 0) && <ul className="mm-review-list">
@@ -145,8 +213,9 @@ export function ReviewHub({ entries, chapterNumber, now, examAt, onStart, onOpen
           <li>틀린 문제는 오답 노트에 붙고, 본 지 10분이 지나 힌트 없이 맞히면 떼어져요.</li>
           <li>복습 때가 되기 전에 몰아서 맞혀도 단계는 오르지 않아요.</li>
           <li>시험이 가까우면 간격을 줄여서 시험 전에 다시 만나게 해요.</li>
+          <li>백지 복습은 핵심 줄을 모두 떠올리면 확신하고 맞힌 것, 절반 넘게 떠올리면 애매하게 맞힌 것으로 쳐요.</li>
         </ul>
       </details>
-    </div>
+    </div>}
   </Modal>;
 }

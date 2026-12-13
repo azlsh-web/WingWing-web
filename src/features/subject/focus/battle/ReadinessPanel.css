@@ -1,0 +1,41 @@
+/* 시험 준비도 — 창 안에 들어가는 내용. 숫자는 자릿수가 바뀌어도 흔들리지 않게 tabular-nums */
+.mm-ready { display: grid; gap: var(--space-4); min-width: 0; }
+.mm-ready-section { display: grid; gap: var(--space-2); min-width: 0; }
+.mm-ready-heading { margin: 0; font-size: var(--text-sm); font-weight: 700; }
+
+.mm-ready-now { display: grid; gap: var(--space-1); padding: var(--space-3); border-radius: var(--radius); background: var(--color-surface-2); }
+.mm-ready-headline, .mm-ready-exam, .mm-ready-empty { margin: 0; word-break: keep-all; overflow-wrap: anywhere; }
+.mm-ready-headline { font-size: var(--text-md); line-height: 1.5; }
+.mm-ready-big { font-size: calc(var(--text-xl) * 1.4); line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mm-ready-exam { color: var(--color-text-muted); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.mm-ready-empty { color: var(--color-text-muted); font-size: var(--text-sm); }
+
+.mm-ready-chapters { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.mm-ready-chapter { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-1) var(--space-3); font-size: var(--text-sm); }
+.mm-ready-name { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.mm-ready-name-text { min-width: 0; word-break: keep-all; overflow-wrap: anywhere; }
+.mm-ready-tag { flex-shrink: 0; padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--color-select-soft); color: var(--color-select); font-size: var(--text-xs); white-space: nowrap; }
+.mm-ready-value { font-weight: 700; font-variant-numeric: tabular-nums; text-align: end; white-space: nowrap; }
+.mm-ready-bar { position: relative; grid-column: 1 / -1; height: var(--space-2); margin-block: var(--space-half); border-radius: var(--radius-pill); background: var(--color-border); }
+.mm-ready-fill { display: block; max-width: 100%; height: 100%; border-radius: inherit; background: var(--color-danger); }
+.mm-ready-bar.is-ok .mm-ready-fill { background: var(--color-ok); }
+.mm-ready-bar.is-warn .mm-ready-fill { background: var(--color-warn); }
+/* 50%(찍었을 때) 표시 — 막대 위아래로 조금 나오게 해서 채운 색 위에서도 보인다 */
+.mm-ready-mark { position: absolute; inset-block: calc(-1 * var(--space-half)); inset-inline-start: 50%; width: var(--space-half); margin-inline-start: calc(-0.5 * var(--space-half)); border-radius: var(--radius-pill); background: var(--color-border-strong); }
+.mm-ready-met { grid-column: 1 / -1; color: var(--color-text-muted); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
+.mm-ready-legend { display: flex; align-items: center; gap: var(--space-2); margin: 0; color: var(--color-text-muted); font-size: var(--text-xs); }
+.mm-ready-legend-mark { flex-shrink: 0; width: var(--space-half); height: var(--space-3); border-radius: var(--radius-pill); background: var(--color-border-strong); }
+
+.mm-ready-weak { display: grid; gap: var(--space-half); margin: 0; padding: 0; list-style: none; }
+.mm-ready-weak-row { display: flex; align-items: center; gap: var(--space-2); min-height: var(--space-8); padding: var(--space-1) var(--space-2); border-radius: var(--radius); background: var(--color-surface-2); font-size: var(--text-sm); }
+.mm-ready-weak-title { flex: 1; min-width: 0; word-break: keep-all; overflow-wrap: anywhere; }
+.mm-ready-weak-chapter { margin-inline-end: var(--space-2); color: var(--color-text-muted); font-size: var(--text-xs); white-space: nowrap; }
+.mm-ready-weak-chance { flex-shrink: 0; color: var(--color-text-muted); font-size: var(--text-xs); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mm-ready-read { flex-shrink: 0; display: grid; place-items: center; width: var(--space-8); height: var(--space-8); padding: 0; border: 0; border-radius: var(--radius); background: transparent; color: var(--color-text-muted); }
+button.mm-ready-read { cursor: pointer; }
+button.mm-ready-read:hover { background: var(--color-surface); color: var(--color-text); }
+
+.mm-ready-help { font-size: var(--text-sm); color: var(--color-text-muted); }
+.mm-ready-help summary { width: fit-content; cursor: pointer; }
+.mm-ready-help summary:hover { color: var(--color-text); }
+.mm-ready-help ul { display: grid; gap: var(--space-1); margin: var(--space-2) 0 0; padding-inline-start: var(--space-4); word-break: keep-all; }

@@ -2,6 +2,21 @@
 .mm-review-close { display: grid; place-items: center; width: var(--space-8); height: var(--space-8); margin-left: auto; border: 0; border-radius: var(--radius); background: var(--color-surface-2); color: var(--color-text); cursor: pointer; }
 .mm-review-close:hover { background: var(--color-border); }
 .mm-review { display: grid; gap: var(--space-3); margin-top: var(--space-3); }
+.mm-review-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-half); margin-top: var(--space-3); padding: var(--space-half); border-radius: var(--radius); background: var(--color-surface-2); }
+.mm-review-tabs button {
+  min-height: var(--space-8);
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: calc(var(--radius) - var(--space-half));
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.mm-review-tabs button[aria-selected='true'] { background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-card); }
 .mm-review-tools { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .mm-review-range { display: inline-flex; padding: var(--space-half); border-radius: var(--radius); background: var(--color-surface-2); }
 .mm-review-range button {
@@ -29,6 +44,9 @@
 .mm-review-now { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; padding: var(--space-3); border-radius: var(--radius); background: var(--color-select-soft); }
 .mm-review-now p, .mm-review-missed p { margin: 0; font-size: var(--text-sm); }
 .mm-review-now p span, .mm-review-missed p span { color: var(--color-text-muted); }
+.mm-review-recall { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--color-surface-2); }
+.mm-review-recall p { margin: 0; font-size: var(--text-sm); word-break: keep-all; }
+.mm-review-recall p span { color: var(--color-text-muted); }
 .mm-review-missed { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--color-danger-soft); }
 
 .mm-review-cal { display: flex; gap: var(--space-4); margin: 0; font-size: var(--text-sm); flex-wrap: wrap; }

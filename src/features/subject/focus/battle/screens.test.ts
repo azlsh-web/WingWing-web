@@ -90,9 +90,11 @@ describe('탐험 맵 복습 화면 그려 보기', () => {
 
   it('복습 창: 한 판보다 많으면 이번 판 개념만 먼저 보인다', async () => {
     const { ReviewHub } = await import('./ReviewHub');
-    const html = renderToString(createElement(ReviewHub, { entries, chapterNumber: chapter.number, now: NOW, examAt: NOW + 8 * DAY, onStart: noop, onOpenBoard: noop, onClose: noop }));
+    const html = renderToString(createElement(ReviewHub, { entries, chapterNumber: chapter.number, now: NOW, examAt: NOW + 8 * DAY, initialTab: 'memory', onStart: noop, onStartRecall: noop, onOpenBoard: noop, onClose: noop }));
     const text = textOf(html);
     expect(text).toContain('지금 복습할 개념 29 개');
+    // 백지 복습은 한 판에 세 개념
+    expect(text).toContain('백지 복습 · 3 개');
     expect(text).toContain('착각 1 개부터');
     expect(html.match(/mm-review-row/g)).toHaveLength(8);
     expect(text).toContain('이번 판 뒤에 올 개념 22개 더 보기');
@@ -110,7 +112,7 @@ describe('탐험 맵 복습 화면 그려 보기', () => {
       [ids[1]!]: memory({ box: 4, dueAt: NOW + 3 * DAY }),
     };
     const html = renderToString(createElement(ReviewHub, {
-      entries: reviewEntries(pool, calm, new Set(ids.slice(0, 2).map((id) => `node:${id}`))), chapterNumber: chapter.number, now: NOW, examAt: NOW + 8 * DAY, onStart: noop, onOpenBoard: noop, onClose: noop,
+      entries: reviewEntries(pool, calm, new Set(ids.slice(0, 2).map((id) => `node:${id}`))), chapterNumber: chapter.number, now: NOW, examAt: NOW + 8 * DAY, initialTab: 'memory', onStart: noop, onOpenBoard: noop, onClose: noop,
     }));
     const text = textOf(html);
     expect(text).toContain('지금 복습할 개념이 없어요');
@@ -122,6 +124,46 @@ describe('탐험 맵 복습 화면 그려 보기', () => {
     expect(text).toContain('7일 안에 올 개념 2 개');
     // 확신한 답 6개 중 3개만 맞음 → 확신을 낮추라는 조언
     expect(html).toContain('mm-review-advice is-over');
+  });
+
+  it('복습 창: 처음에는 오늘 탭이 열리고, 시험 날짜에서 거꾸로 센 오늘 몫과 오늘 한 만큼을 보여 준다', async () => {
+    const { ReviewHub } = await import('./ReviewHub');
+    const { dayKey } = await import('./dailyLog');
+    const dailyLog = {
+      [dayKey(NOW - DAY)]: { met: [ids[3]!], reviewed: [], recalled: [], notesCleared: 0 },
+      [dayKey(NOW)]: { met: [ids[0]!, ids[1]!], reviewed: [ids[2]!], recalled: [], notesCleared: 1 },
+    };
+    const html = renderToString(createElement(ReviewHub, { entries, chapterNumber: chapter.number, now: NOW, examAt: NOW + 8 * DAY, dailyLog, onStart: noop, onStartRecall: noop, onStartNew: noop, onOpenBoard: noop, onClose: noop }));
+    const text = textOf(html);
+    expect(html).toMatch(/role="tab"[^>]*aria-selected="true"[^>]*>오늘</);
+    expect(html.match(/role="tab"/g)).toHaveLength(3);
+    expect(text).toContain('오늘 몫');
+    expect(text).toContain('2일째 이어 가는 중');
+    // 못 만난 개념 (전체 - 30) + 오늘 만난 2개를 시험 전날을 뺀 날 수로 나눈 것이 오늘 몫
+    const daysLeft = /시험까지 (\d+)일/.exec(text);
+    expect(daysLeft).not.toBeNull();
+    const target = Math.ceil((pool.length - 30 + 2) / (Number(daysLeft![1]) - 1));
+    expect(text).toContain(`2/${target}개`);
+    expect(text).toContain('지금 29개 · 오늘 1개 했어요');
+    expect(text).toContain('오늘 1문제 뗐어요');
+    expect(text).toContain('지도로 가기');
+    expect(text).toContain('백지 복습');
+    // 기억 상태 탭의 내용은 아직 그리지 않는다
+    expect(text).not.toContain('지금 복습할 개념');
+  });
+
+  it('복습 창: 시험 준비도 탭은 장마다 막대를 그리고 어림이라고 밝힌다', async () => {
+    const { ReviewHub } = await import('./ReviewHub');
+    const titles = new Map(chapters.map((entry) => [entry.number, entry.title]));
+    const html = renderToString(createElement(ReviewHub, { entries, chapterNumber: chapter.number, now: NOW, examAt: NOW + 8 * DAY, initialTab: 'ready', chapterTitles: titles, onStart: noop, onOpenBoard: noop, onClose: noop }));
+    const text = textOf(html);
+    expect(text).toContain('지금 시험을 보면 OX 문제의 약');
+    expect(text).toContain('어림');
+    expect(html.match(/role="meter"/g)).toHaveLength(chapters.length);
+    expect(text).toContain(`${chapter.number}장 · ${chapter.title}`);
+    expect(text).toContain('점수를 가장 깎는 개념');
+    // 착각으로 표시된 개념이 가장 위에 온다
+    expect(text).toContain(pool[2]!.node.title);
   });
 
   it('게시판: 전에 틀린 문제가 오답 노트로 붙고 답은 접혀 있다', async () => {

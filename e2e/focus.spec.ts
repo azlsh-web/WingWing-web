@@ -267,6 +267,7 @@ test('도감에서 확인을 거쳐 이 브라우저의 탐험 기록만 초기�
     localStorage.setItem('wingwing:focus-maple:pos:v3', '{}');
     localStorage.setItem('wingwing:focus-maple:q-history:v1', JSON.stringify({ mob: ['old-question'] }));
     localStorage.setItem('wingwing:focus-maple:memory:v1', '{}');
+    localStorage.setItem('wingwing:focus-maple:daily:v1', '{}');
     localStorage.setItem('wingwing.workbookPick.reset-check', '{}');
   });
   await openMap(page);
@@ -285,9 +286,9 @@ test('도감에서 확인을 거쳐 이 브라우저의 탐험 기록만 초기�
   await map(page).getByRole('button', { name: '전리품 도감' }).click();
   await expect(collection.getByText(/^0\/\d+ 획득$/)).toBeVisible();
   expect(await page.evaluate(() => ({
-    adventureHistory: ['progress:v2', 'progress:v3', 'pos:v3', 'q-history:v1', 'memory:v1'].map((key) => localStorage.getItem(`wingwing:focus-maple:${key}`)),
+    adventureHistory: ['progress:v2', 'progress:v3', 'pos:v3', 'q-history:v1', 'memory:v1', 'daily:v1'].map((key) => localStorage.getItem(`wingwing:focus-maple:${key}`)),
     workbookPick: localStorage.getItem('wingwing.workbookPick.reset-check'),
-  }))).toEqual({ adventureHistory: [null, null, null, null, null], workbookPick: '{}' });
+  }))).toEqual({ adventureHistory: [null, null, null, null, null, null], workbookPick: '{}' });
 });
 
 /** 답 쪽 끝 레인(크리티컬)까지 가서 고른다 */
@@ -300,8 +301,8 @@ async function answerSure(battle: Locator, side: boolean) {
   await battle.getByRole('button', { name: `${letter} 크리티컬로 고르기 (Space)` }).press('Enter');
 }
 
-/** 복습 창이 화면 밖으로 나가거나 옆으로 넘치지 않는다 (PC · 폰) */
-async function expectHubFits(page: Page, hub: Locator) {
+/** 복습 창이 화면 밖으로 나가거나 옆으로 넘치지 않는다 (PC · 폰). inner = 창 안의 내용 칸, close = 닫기 버튼 이름 */
+async function expectHubFits(page: Page, hub: Locator, inner = '.mm-review', close = '복습 닫기') {
   const size = page.viewportSize();
   const box = await hub.boundingBox();
   expect(size && box).toBeTruthy();
@@ -309,8 +310,15 @@ async function expectHubFits(page: Page, hub: Locator) {
   expect(box!.x + box!.width).toBeLessThanOrEqual(size!.width + 1);
   expect(box!.y).toBeGreaterThanOrEqual(0);
   expect(box!.y + box!.height).toBeLessThanOrEqual(size!.height + 1);
-  expect(await hub.locator('.mm-review').evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
-  await expect(hub.getByRole('button', { name: '복습 닫기' })).toBeInViewport();
+  expect(await hub.locator(inner).evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  await expect(hub.getByRole('button', { name: close })).toBeInViewport();
+}
+
+/** 복습 창의 탭을 고른다 */
+async function pickHubTab(hub: Locator, name: '오늘' | '기억 상태' | '시험 준비도') {
+  const tab = hub.getByRole('tab', { name, exact: true });
+  await tab.click();
+  await expect(tab).toHaveAttribute('aria-selected', 'true');
 }
 
 test('복습 창: 오답 노트 문제를 다시 맞히면 노트에서 떼고, 확신하고 틀리면 착각으로 남긴다', async ({ page }) => {
@@ -350,6 +358,14 @@ test('복습 창: 오답 노트 문제를 다시 맞히면 노트에서 떼고, 
   await map(page).getByRole('button', { name: '탐험 시작' }).click();
   await map(page).getByRole('button', { name: '복습 (지금 2개)', exact: true }).click();
   const hub = page.getByRole('dialog', { name: '복습', exact: true });
+  // 처음에는 오늘 탭: 지금 복습할 개념과 오답 노트에 남은 문제를 한 줄씩 보여 준다
+  const today = hub.getByRole('region', { name: '오늘 할 일' });
+  await expect(hub.getByRole('tab', { name: '오늘', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(today.getByText('지금 2개', { exact: true })).toBeVisible();
+  await expect(today.getByText('1문제 남음', { exact: true })).toBeVisible();
+  await expect(today.getByRole('button', { name: '복습 시작 (지금 2개)' })).toBeVisible();
+  await expectHubFits(page, hub);
+  await pickHubTab(hub, '기억 상태');
   await expect(hub.getByText('지금 복습할 개념 2개')).toBeVisible();
   await expect(hub.getByText('오답 노트 1문제')).toBeVisible();
   await expect(hub.getByText(/방금 본/)).toHaveCount(0);
@@ -378,6 +394,10 @@ test('복습 창: 오답 노트 문제를 다시 맞히면 노트에서 떼고, 
 
   // 남은 한 개념(첫 점검)을 확신하고 틀린다: 착각으로 표시되고, 그 문제가 오답 노트에 붙는다
   await map(page).getByRole('button', { name: '복습 (지금 1개)', exact: true }).click();
+  // 오늘 탭에 방금 한 일이 적힌다: 복습한 개념 하나, 오답 노트에서 뗀 문제 하나
+  await expect(today.getByText('지금 1개 · 오늘 1개 했어요', { exact: true })).toBeVisible();
+  await expect(today.getByText('남은 문제가 없어요 · 오늘 1문제 뗐어요', { exact: true })).toBeVisible();
+  await pickHubTab(hub, '기억 상태');
   await expect(hub.getByText('지금 복습할 개념 1개')).toBeVisible();
   await expect(hub.locator('.mm-review-missed')).toHaveCount(0);
   await hub.getByRole('button', { name: '복습 시작 · 1문제' }).click();
@@ -396,11 +416,21 @@ test('복습 창: 오답 노트 문제를 다시 맞히면 노트에서 떼고, 
 
   // 방금 틀린 개념은 10분 뒤에 다시 온다: 지금 복습할 건 없고, 오답 노트에는 '방금 본 문제'로 남는다
   await map(page).getByRole('button', { name: '복습', exact: true }).click();
+  await expect(today.getByText('지금 복습할 개념이 없어요 · 오늘 2개 했어요', { exact: true })).toBeVisible();
+  await expect(today.getByRole('button', { name: '오답 노트 다시 풀기 (1문제)' })).toBeVisible();
+  await pickHubTab(hub, '기억 상태');
   await expect(hub.getByText('지금 복습할 개념이 없어요')).toBeVisible();
   await expect(hub.getByText(/다음 복습 \d+분 뒤/)).toBeVisible();
   await expect(hub.getByText('오답 노트 1문제')).toBeVisible();
   await expect(hub.getByText('방금 본 1문제는 본 지 10분이 지나야 떼어져요')).toBeVisible();
   await expect(hub.locator('.mm-review-tag.is-slip')).toHaveCount(1);
+  await expectHubFits(page, hub);
+
+  // 시험 준비도 탭: 장마다 막대가 있고, 방금 확신하고 틀린 개념이 점수를 가장 깎는 개념으로 올라온다
+  await pickHubTab(hub, '시험 준비도');
+  await expect(hub.getByText(/지금 시험을 보면 OX 문제의 약/)).toBeVisible();
+  await expect(hub.getByRole('meter', { name: '7장 준비도' })).toBeVisible();
+  await expect(hub.locator('.mm-ready-weak-row').first()).toContainText(seed.thirdTitle);
   await expectHubFits(page, hub);
 
   // 그 개념의 게시판에도 틀린 문제가 붙는다: 답은 접혀 있고, 펼치면 정답이 보인다
@@ -413,4 +443,83 @@ test('복습 창: 오답 노트 문제를 다시 맞히면 노트에서 떼고, 
   await fold.locator('summary').click();
   await expect(fold).toHaveJSProperty('open', true);
   await expect(fold.locator('strong').first()).toHaveText(answer ? 'O' : 'X');
+});
+
+test('백지 복습: 제목만 보고 적은 뒤 핵심 줄과 맞춰 스스로 채점하면 기억 단계에 남는다', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto(BIO, { waitUntil: 'domcontentloaded' });
+  const seed = await page.evaluate(async () => {
+    const { bioNewSubject } = await import('/src/data/mock/bioFixture.ts');
+    const { gameChapters } = await import('/src/features/subject/focus/game.ts');
+    const source = bioNewSubject('bio-recall-test');
+    const revisions = Object.fromEntries(source.revisions.map((r) => [r.blockId, r]));
+    const [chapter] = gameChapters({ ...source, revisions }, 'ttak');
+    const [first, second] = chapter.units.flatMap((unit) => unit.nodes)
+      .filter((node) => !node.out && ((chapter.quizzes.get(node.id) ?? []).length > 0 || Boolean(node.game?.ox.length)));
+    const now = Date.now();
+    const DAY = 24 * 3_600_000;
+    const base = { misconception: false, seen: 3, right: 3, sure: 3, sureRight: 3, hints: 0, missed: [] };
+    // 깬 개념 둘, 모두 복습할 때가 됐다 (2단계)
+    localStorage.setItem('wingwing:focus-maple:progress:v3', JSON.stringify({ clearedKeys: [first.id, second.id].map((id) => `node:${id}`) }));
+    localStorage.setItem('wingwing:focus-maple:memory:v1', JSON.stringify({
+      [first.id]: { ...base, box: 2, dueAt: now - 2000, lastAt: now - DAY },
+      [second.id]: { ...base, box: 2, dueAt: now - 1000, lastAt: now - DAY },
+    }));
+    return { first: first.id, second: second.id, firstTitle: first.title, secondTitle: second.title };
+  }) as { first: string; second: string; firstTitle: string; secondTitle: string };
+
+  await openMap(page);
+  await map(page).getByRole('button', { name: '탐험 시작' }).click();
+  await map(page).getByRole('button', { name: '복습 (지금 2개)', exact: true }).click();
+  const hub = page.getByRole('dialog', { name: '복습', exact: true });
+  await hub.getByRole('button', { name: '백지 복습 시작' }).click();
+  await expect(hub).toBeHidden();
+  const sheet = page.getByRole('dialog', { name: '백지 복습', exact: true });
+
+  // 개념 둘을 차례로: 첫 개념은 모두 떠올린 것으로, 둘째 개념은 하나도 못 떠올린 것으로 채점한다 (나오는 순서는 정해 두지 않는다)
+  for (const turn of [1, 2]) {
+    const write = sheet.getByRole('region', { name: '적기' });
+    await expect(write.getByText(`${turn}/2`, { exact: true })).toBeVisible();
+    const title = (await write.locator('.mm-recall-title').innerText()).trim();
+    const isFirst = title.endsWith(seed.firstTitle);
+    expect(isFirst || title.endsWith(seed.secondTitle)).toBe(true);
+    // 적는 동안에는 핵심 줄이 보이지 않는다
+    await expect(sheet.getByRole('checkbox')).toHaveCount(0);
+    const input = write.getByRole('textbox');
+    await expect(input).toBeFocused();
+    if (isFirst) {
+      await input.fill('기억나는 내용을 적어 봤어요');
+      await write.getByRole('button', { name: '맞춰 보기', exact: true }).click();
+    } else {
+      await write.getByRole('button', { name: '하나도 안 떠올라요 · 맞춰 보기' }).click();
+    }
+    const check = sheet.getByRole('region', { name: '맞춰 보기' });
+    const boxes = check.getByRole('checkbox');
+    const total = await boxes.count();
+    expect(total).toBeGreaterThan(0);
+    if (isFirst) {
+      await expect(check.getByText('기억나는 내용을 적어 봤어요')).toBeVisible();
+      for (let index = 0; index < total; index += 1) await boxes.nth(index).check();
+      await expect(check.getByText(`${total}/${total}`, { exact: true })).toBeVisible();
+    }
+    if (turn === 1) await expectHubFits(page, sheet, '.mm-recall', '백지 복습 닫기');
+    await check.getByRole('button', { name: '채점 끝' }).click();
+  }
+
+  // 결과: 모두 떠올린 개념은 한 단계 오르고, 못 떠올린 개념은 1단계로 돌아가 빠뜨린 줄을 보여 준다
+  const result = sheet.getByRole('region', { name: '결과' });
+  await expect(result.locator('.mm-recall-result')).toHaveCount(2);
+  await expect(result.getByText('빠뜨린 줄', { exact: true })).toHaveCount(1);
+  await expect(result.getByText('빠뜨린 줄은 게시판에서 다시 읽고, 다음 복습 때 한 번 더 적어 보세요.')).toBeVisible();
+  await expectHubFits(page, sheet, '.mm-recall', '백지 복습 닫기');
+  expect(await page.evaluate(({ first, second }) => {
+    const book = JSON.parse(localStorage.getItem('wingwing:focus-maple:memory:v1') ?? '{}');
+    const days = Object.values(JSON.parse(localStorage.getItem('wingwing:focus-maple:daily:v1') ?? '{}')) as { recalled: string[] }[];
+    return { first: book[first]?.box, second: book[second]?.box, recalled: days.flatMap((day) => day.recalled).sort() };
+  }, seed)).toEqual({ first: 3, second: 1, recalled: [seed.first, seed.second].sort() });
+
+  // 빠뜨린 개념의 게시판을 바로 연다
+  await result.getByRole('button', { name: `${seed.secondTitle} 게시판 열기` }).click();
+  await expect(sheet).toBeHidden();
+  await expect(reading(page)).toBeVisible();
 });
