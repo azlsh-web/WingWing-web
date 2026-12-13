@@ -16,12 +16,13 @@ const rows = [];
 const parts = [];
 let lastSec = '';
 T.slides.forEach((s, i) => {
-  const screen = s.shot
-    ? `영상 \`${s.shot}-pc\`${s.shot2 ? ` + \`${s.shot2}-pc\`` : ` + \`${s.shot}-m\``}${s.login ? ' (로그인 필요)' : ''}`
+  const screen = s.shots
+    ? `시연 ${s.shots.map((x, k) => `${k + 1}) \`${x.shot}\``).join(' → ')} (PC + 폰)${s.login ? ' · 로그인 필요' : ''}`
     : `글 장 (${s.kind})`;
-  rows.push(`| ${i + 1} | ${mmss(at)} | ${s.dur}초 | ${s.title} | ${screen} |`);
+  const chip = s.course ? `\n> 수업: ${s.course}` : '';
+  rows.push(`| ${i + 1} | ${mmss(at)} | ${s.dur}초 | ${s.title} | ${s.course ?? ''} | ${screen} |`);
   if (s.sec !== lastSec) { parts.push(`\n## ${secName(s.sec)}\n`); lastSec = s.sec; }
-  parts.push(`### ${i + 1}. ${s.title}  ·  ${mmss(at)}–${mmss(at + s.dur)} (${s.dur}초)\n\n> 화면: ${screen}\n\n${s.script.trim()}\n`);
+  parts.push(`### ${i + 1}. ${s.title}  ·  ${mmss(at)}–${mmss(at + s.dur)} (${s.dur}초)\n\n> 화면: ${screen}${chip}\n\n${s.script.trim()}\n`);
   at += s.dur;
 });
 
@@ -37,8 +38,8 @@ const md = `# ${T.title} — 발표 대본
 
 ## 시간표
 
-| # | 시작 | 길이 | 장 | 화면 |
-|---|---|---|---|---|
+| # | 시작 | 길이 | 장 | 수업 | 화면 |
+|---|---|---|---|---|---|
 ${rows.join('\n')}
 ${parts.join('\n')}`;
 writeFileSync(join(here, 'SCRIPT.md'), md);

@@ -56,8 +56,9 @@
   const phone = (name) => `<div class="phone">${screen(name)}</div>`;
 
   /* ---------- 장 그리기 ---------- */
+  const chip = (s) => (s.course ? `<span class="chip">수업 ${esc(s.course)}</span>` : '');
   function render(s, i) {
-    const head = `<p class="kicker">${esc(secName(s.sec))}</p><h1>${esc(s.title)}</h1>`;
+    const head = `<p class="kicker">${esc(secName(s.sec))}</p>${chip(s)}<h1>${esc(s.title)}</h1>`;
     const foot = s.foot ? `<p class="foot">${esc(s.foot)}</p>` : '';
     let body = '';
     switch (s.kind) {
@@ -72,11 +73,19 @@
       case 'flow3':
         body = head + `<div class="flow3">${(s.steps || []).map(([a, b], k) => `<div class="step"><span class="n">${k + 1}</span><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('')}</div>` + foot;
         break;
+      case 'demo': {
+        const shots = s.shots || [];
+        body = `<div class="text"><p class="kicker">${esc(secName(s.sec))}</p>${chip(s)}${s.login ? '<span class="badge">로그인 필요</span>' : ''}
+          <h1>${esc(s.title)}</h1>
+          <ol class="scenes">${shots.map((x, k) => `<li data-k="${k}">${esc(x.label)}</li>`).join('')}</ol>${foot}</div>
+          <div class="scene-wrap">${shots.map((x, k) => `<div class="scene" data-k="${k}"><div class="shots">${pc(`${x.shot}-pc`)}${phone(`${x.shot}-m`)}</div></div>`).join('')}</div>`;
+        break;
+      }
       case 'feature': {
         const shots = s.shot2
           ? `<div class="shots two-pc">${pc(`${s.shot}-pc`)}${pc(`${s.shot2}-pc`)}</div>`
           : `<div class="shots">${pc(`${s.shot}-pc`)}${phone(`${s.shot}-m`)}</div>`;
-        body = `<div class="text"><p class="kicker">${esc(secName(s.sec))}</p>${s.login ? '<span class="badge">로그인 필요</span>' : ''}
+        body = `<div class="text"><p class="kicker">${esc(secName(s.sec))}</p>${chip(s)}${s.login ? '<span class="badge">로그인 필요</span>' : ''}
           <h1>${esc(s.title)}</h1><ul>${(s.points || []).map((p) => `<li>${esc(p)}</li>`).join('')}</ul>${foot}</div>${shots}`;
         break;
       }
@@ -108,6 +117,22 @@
   const isPresenter = params.has('presenter');
   const ch = 'BroadcastChannel' in window ? new BroadcastChannel('wingwing-talk') : null;
   let cur = 0;
+  let sub = 0; // 시연 장 안의 장면 번호
+  const nScenes = (i) => (S[i].kind === 'demo' ? (S[i].shots || []).length : 1);
+  // 시연 장의 장면 표시를 바꾼다(발표 화면 · 발표자 창 미리보기 공용)
+  function applySub(root, k) {
+    if (!root) return;
+    root.querySelectorAll('.scene, .scenes li').forEach((el) => {
+      const on = Number(el.dataset.k) === k;
+      el.classList.toggle('on', on);
+      el.classList.toggle('past', Number(el.dataset.k) < k);
+    });
+    root.querySelectorAll('.scene').forEach((el) => {
+      const on = Number(el.dataset.k) === k;
+      el.querySelectorAll('video').forEach((v) => (on ? v.play().catch(() => {}) : v.pause()));
+      if (on || Number(el.dataset.k) === k + 1) el.querySelectorAll('[data-media]').forEach(fill);
+    });
+  }
   let scale = 1;
   let typed = '';
   // 타이머는 두 창이 같은 값을 보도록 시작 시각을 주고받는다.
@@ -119,9 +144,10 @@
     document.documentElement.style.setProperty('--scale', scale);
   }
 
-  function go(i, from) {
+  function go(i, from, k = 0) {
     i = Math.max(0, Math.min(S.length - 1, i));
     cur = i;
+    sub = k === 'last' ? nScenes(i) - 1 : Math.max(0, Math.min(nScenes(i) - 1, k));
     if (!isPresenter) {
       document.querySelectorAll('#deck .slide').forEach((el) => {
         const on = Number(el.dataset.i) === i;
@@ -129,7 +155,7 @@
         el.querySelectorAll('video').forEach((v) => (on ? v.play().catch(() => {}) : v.pause()));
       });
       const el = document.querySelector(`#deck .slide[data-i="${i}"]`);
-      el.querySelectorAll('[data-media]').forEach(fill);
+      if (S[i].kind === 'demo') applySub(el, sub); else el.querySelectorAll('[data-media]').forEach(fill);
       // 다음 장 영상은 미리 받아 둔다
       document.querySelectorAll(`#deck .slide[data-i="${i + 1}"] [data-media]`).forEach(fill);
       if (location.hash !== `#${i + 1}`) history.replaceState(null, '', `#${i + 1}`);
@@ -138,7 +164,15 @@
       drawPresenter();
     }
     tick();
-    if (ch && from !== 'remote') ch.postMessage({ t: 'go', i });
+    if (ch && from !== 'remote') ch.postMessage({ t: 'go', i, k: sub });
+  }
+  function next() {
+    if (sub < nScenes(cur) - 1) go(cur, null, sub + 1);
+    else if (cur < S.length - 1) go(cur + 1, null, 0);
+  }
+  function prev() {
+    if (sub > 0) go(cur, null, sub - 1);
+    else if (cur > 0) go(cur - 1, null, 'last');
   }
 
   function cueHtml(text) {
@@ -147,7 +181,8 @@
   function drawNotes() {
     const s = S[cur];
     $('#notes-title').textContent = `${cur + 1}. ${s.title}`;
-    $('#notes-meta').textContent = `${s.dur}초 · 계획 ${mmss(planStart[cur])} 시작`;
+    const sc = nScenes(cur) > 1 ? ` · 장면 ${sub + 1}/${nScenes(cur)}` : '';
+    $('#notes-meta').textContent = `${s.dur}초 · 계획 ${mmss(planStart[cur])} 시작${sc}`;
     $('#notes-body').innerHTML = cueHtml(s.script);
     $('#notes-next').textContent = S[cur + 1] ? `다음 → ${S[cur + 1].title}` : '마지막 장';
   }
@@ -157,7 +192,7 @@
     const late = timer.running && e > planStart[cur] + (S[cur].dur || 0) + 10;
     if (!isPresenter) {
       $('#bar-sec').textContent = secName(S[cur].sec);
-      $('#bar-count').textContent = `${cur + 1} / ${S.length}`;
+      $('#bar-count').textContent = `${cur + 1} / ${S.length}${nScenes(cur) > 1 ? ` · 장면 ${sub + 1}/${nScenes(cur)}` : ''}`;
       $('#bar-fill').style.width = `${((cur + 1) / S.length) * 100}%`;
       // 흰 선 = 지금 시각이면 있어야 할 곳(계획). 막대가 선보다 뒤면 늦은 것.
       const planIdx = planStart.findIndex((p, k) => e < p + (S[k].dur || 0));
@@ -193,16 +228,20 @@
     const s = S[cur];
     const n = S[cur + 1];
     $('#pv').innerHTML = `
-      <header><span class="clock">0:00</span><span>${cur + 1} / ${S.length} · ${esc(secName(s.sec))}</span><span class="plan"></span>
+      <header><span class="clock">0:00</span><span>${cur + 1} / ${S.length}${nScenes(cur) > 1 ? ` · 장면 ${sub + 1}/${nScenes(cur)}` : ''} · ${esc(secName(s.sec))}</span><span class="plan"></span>
         <span class="buttons"><button data-a="prev">← 이전</button><button data-a="next">다음 →</button><button data-a="timer">T 타이머</button><button data-a="reset">R 다시</button></span></header>
       <div class="script"><strong>${esc(s.title)}</strong>\n\n${cueHtml(s.script)}</div>
       <div class="side">
         <span class="label">지금</span><div class="mini">${render(s, cur)}</div>
         <span class="label">다음${n ? ` — ${esc(n.title)}` : ''}</span><div class="mini">${n ? render(n, cur + 1) : ''}</div>
       </div>`;
-    document.querySelectorAll('#pv .mini').forEach((m) => {
+    const minis = document.querySelectorAll('#pv .mini');
+    minis.forEach((m, j) => {
       m.style.setProperty('--mini', m.clientWidth / 1600);
-      m.querySelectorAll('[data-media]').forEach(fill);
+      const sl = m.querySelector('.slide');
+      if (!sl) return;
+      if (S[cur + j]?.kind === 'demo') applySub(sl, j === 0 ? sub : 0);
+      else m.querySelectorAll('[data-media]').forEach(fill);
     });
     tick();
   }
@@ -215,8 +254,8 @@
     if (k === 'Enter' && typed) { go(Number(typed) - 1); typed = ''; e.preventDefault(); return; }
     typed = '';
     switch (k) {
-      case 'ArrowRight': case ' ': case 'PageDown': case 'ArrowDown': go(cur + 1); break;
-      case 'ArrowLeft': case 'PageUp': case 'ArrowUp': go(cur - 1); break;
+      case 'ArrowRight': case ' ': case 'PageDown': case 'ArrowDown': next(); break;
+      case 'ArrowLeft': case 'PageUp': case 'ArrowUp': prev(); break;
       case 'Home': go(0); break;
       case 'End': go(S.length - 1); break;
       case 'f': case 'F':
@@ -237,9 +276,9 @@
   /* ---------- 시작 ---------- */
   if (ch) {
     ch.onmessage = ({ data }) => {
-      if (data.t === 'go') go(data.i, 'remote');
+      if (data.t === 'go') go(data.i, 'remote', data.k || 0);
       if (data.t === 'timer') setTimer(data.timer, 'remote');
-      if (data.t === 'hello' && !isPresenter) { ch.postMessage({ t: 'go', i: cur }); ch.postMessage({ t: 'timer', timer }); }
+      if (data.t === 'hello' && !isPresenter) { ch.postMessage({ t: 'go', i: cur, k: sub }); ch.postMessage({ t: 'timer', timer }); }
     };
   }
   addEventListener('keydown', key);
@@ -253,8 +292,8 @@
     document.body.prepend(pv);
     pv.addEventListener('click', (e) => {
       const a = e.target.closest('button')?.dataset.a;
-      if (a === 'prev') go(cur - 1);
-      if (a === 'next') go(cur + 1);
+      if (a === 'prev') prev();
+      if (a === 'next') next();
       if (a === 'timer') toggleTimer();
       if (a === 'reset') resetTimer();
     });
@@ -270,7 +309,7 @@
       if (i !== cur) go(i);
     });
     // 화면을 누르면 다음 장(리모컨·클리커가 없을 때)
-    $('#stage').addEventListener('click', (e) => { if (!e.target.closest('a,button,video')) go(cur + 1); });
+    $('#stage').addEventListener('click', (e) => { if (!e.target.closest('a,button,video')) next(); });
     go(start);
   }
 })();

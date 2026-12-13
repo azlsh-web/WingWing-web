@@ -177,3 +177,28 @@ body.presenter #stage, body.presenter #bar, body.presenter #notes { display: non
   #stage { position: static; display: block; }
   #deck { transform: none; }
 }
+
+/* 2차: 수업 구간 색 · 수업 표시 · 시연 장(장면을 →로 넘김) */
+:root { --course: #ffb547; --wrap: #ff7a90; }
+.slide[data-sec="course"] { --sec: var(--course); }
+.slide[data-sec="wrap"]   { --sec: var(--wrap); }
+.chip { display: inline-block; align-self: flex-start; margin: 0 0 14px; padding: 6px 14px; border-radius: 999px;
+  font-size: 19px; font-weight: 700; color: #11142a; background: var(--course); }
+.k-text .chip, .k-flow3 .chip, .k-stats .chip, .k-arch .chip { margin-bottom: 18px; }
+
+.k-demo { flex-direction: row !important; gap: 44px; align-items: stretch; }
+.k-demo .text { width: 470px; flex: none; display: flex; flex-direction: column; }
+.k-demo h1 { font-size: 42px; }
+.scenes { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; counter-reset: sc; }
+.scenes li { counter-increment: sc; font-size: 23px; line-height: 1.4; padding: 14px 18px 14px 58px; position: relative;
+  border-radius: 14px; color: var(--ink-3); border: 1px solid transparent; transition: all .25s; }
+.scenes li::before { content: counter(sc); position: absolute; left: 16px; top: 13px; width: 28px; height: 28px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 16px; font-weight: 800; background: #262b4b; color: var(--ink-2); }
+.scenes li.past { color: var(--ink-2); }
+.scenes li.on { color: var(--ink); background: var(--card); border-color: var(--sec); }
+.scenes li.on::before { background: var(--sec); color: #0f1222; }
+.k-demo .foot { font-size: 18px; line-height: 1.5; }
+.scene-wrap { flex: 1; position: relative; min-width: 0; }
+.scene { position: absolute; inset: 0; display: flex; align-items: center; opacity: 0; visibility: hidden; transition: opacity .3s; }
+.scene.on { opacity: 1; visibility: visible; }
+.scene .shots { width: 100%; }
