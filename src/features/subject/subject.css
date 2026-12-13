@@ -433,6 +433,9 @@
 .read-src button { font: inherit; font-size: var(--text-xs); color: var(--color-accent); background: var(--color-accent-soft); border: 0; border-radius: var(--radius-pill); padding: 1px var(--space-2); cursor: pointer; }
 .read-src button:disabled { color: var(--color-text-muted); background: var(--color-surface-2); cursor: default; }
 .read-src button:not(:disabled):hover { text-decoration: underline; }
+/* 원본 파일이 없는 출처: 흐리게, 누르면 왜 못 여는지 한 줄 (2026-12-13) */
+.read-src button.no-file { color: var(--color-text-muted); background: var(--color-surface-2); cursor: help; }
+.read-src button.no-file:hover { text-decoration: none; }
 .blk-supplement { margin: var(--space-2) 0 var(--space-1) var(--space-3); }
 .read-supp { border-left: 3px solid var(--color-ok); background: var(--color-ok-soft); border-radius: 0 var(--radius) var(--radius) 0; padding: var(--space-2) var(--space-3); line-height: 1.75; }
 .read-supp.emph { border-left-color: var(--color-warn); background: var(--color-warn-soft); }
@@ -517,6 +520,9 @@
 .pv-page canvas { max-width: 100%; background: var(--color-paper); box-shadow: var(--shadow-card); }
 .pv-page.loading canvas, .pv-page.error canvas { width: 100%; max-width: 640px; aspect-ratio: 1 / 1.414; }
 .pv-note { position: absolute; top: 40%; margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--color-surface); font-size: var(--text-sm); }
+/* 못 불러온 쪽: 한 줄 + 다시 시도 (2026-12-13) */
+div.pv-note { display: grid; justify-items: center; gap: var(--space-2); max-width: calc(100% - 2 * var(--space-3)); text-align: center; word-break: keep-all; }
+div.pv-note p { margin: 0; }
 .pv-page figcaption { font-size: var(--text-xs); }
 /* 풀이 중 개념은 가리고, 펫쌤을 누른 동안 해당 항목을 비춘다. */
 .col-3.solve-full { overflow: hidden; padding: var(--space-3); }
