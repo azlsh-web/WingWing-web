@@ -8,7 +8,7 @@ import { renderToString } from 'react-dom/server';
 import { bioNewSubject } from '../../../../data/mock/bioFixture';
 import type { SubjectSnapshot } from '../../../../types/schema';
 import { gameChapters } from '../game';
-import { resolveReviewBattle, type ReviewConcept } from './adapter';
+import { missedQuestions, resolveReviewBattle, type ReviewConcept } from './adapter';
 import { chapterLoot } from './loot';
 import { buildTopDownWorld } from './mapLayout';
 import { memoryMarks, type ConceptMemory, type MemoryBook } from './memory';
@@ -97,6 +97,45 @@ describe('탐험 맵 복습 화면 그려 보기', () => {
     expect(html.match(/mm-review-row/g)).toHaveLength(8);
     expect(text).toContain('이번 판 뒤에 올 개념 22개 더 보기');
     expect(text).toContain('첫 점검');
+  });
+
+  it('복습 창: 복습할 게 없으면 다음 복습 때와 미리 풀기, 오답 노트, 복습 예정을 보여 준다', async () => {
+    const { ReviewHub } = await import('./ReviewHub');
+    const first = pool[0]!;
+    const questionIds = resolveReviewBattle('probe', '복습', [first])!.questions.map((question) => question.id);
+    const calm: MemoryBook = {
+      [ids[0]!]: memory({ box: 2, dueAt: NOW + 2 * 3_600_000, lastAt: NOW - 60_000, missed: questionIds.slice(0, 1), sure: 6, sureRight: 3, seen: 6, right: 3 }),
+      [ids[1]!]: memory({ box: 4, dueAt: NOW + 3 * DAY }),
+    };
+    const html = renderToString(createElement(ReviewHub, {
+      entries: reviewEntries(pool, calm, new Set(ids.slice(0, 2).map((id) => `node:${id}`))), chapterNumber: chapter.number, now: NOW, examAt: NOW + 8 * DAY, onStart: noop, onOpenBoard: noop, onClose: noop,
+    }));
+    const text = textOf(html);
+    expect(text).toContain('지금 복습할 개념이 없어요');
+    expect(text).toContain('다음 복습 2시간 뒤');
+    expect(text).toContain('약한 개념 미리 풀기');
+    expect(text).toContain('오답 노트 1 문제');
+    expect(text).toContain('틀린 문제 다시 풀기 · 1 문제');
+    expect(text).toContain('오늘 겨룬 개념 1 개');
+    expect(text).toContain('7일 안에 올 개념 2 개');
+    // 확신한 답 6개 중 3개만 맞음 → 확신을 낮추라는 조언
+    expect(html).toContain('mm-review-advice is-over');
+  });
+
+  it('게시판: 전에 틀린 문제가 오답 노트로 붙고 답은 접혀 있다', async () => {
+    const { BoardReading } = await import('./BoardReading');
+    const battleIds = new Set(pool.filter((concept) => concept.chapterNumber === chapter.number).map((concept) => concept.node.id));
+    const world = buildTopDownWorld(chapter.number, chapter.title, chapter.units, battleIds, chapter.game);
+    const board = world.boards.find((entry) => battleIds.has(entry.nodeId))!;
+    const concept = pool.find((entry) => entry.node.id === board.nodeId)!;
+    const questionIds = resolveReviewBattle('probe', '복습', [concept])!.questions.map((question) => question.id);
+    const missed = missedQuestions(concept.node, concept.quizzes, questionIds.slice(0, 2));
+    const html = renderToString(createElement(BoardReading, { board, urls: new Map<string, string>(), related: [], onOpenRelated: noop, missed }));
+    expect(missed.length).toBeGreaterThan(0);
+    expect(html.match(/<details/g)).toHaveLength(missed.length);
+    expect(html).not.toContain('<details open');
+    expect(textOf(html)).toContain('전에 틀린 문제');
+    expect(textOf(html)).toContain('정답과 해설 보기');
   });
 
   it('전리품 도감: 기억 기록이 있고 복습 때가 된 것만 빛이 바랜다', async () => {
