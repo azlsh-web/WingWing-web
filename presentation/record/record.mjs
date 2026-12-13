@@ -45,8 +45,9 @@ const SHOTS = {
   '09-explore-game': { start: '/', what: '🎮 탐험 맵 열기 → 맵에서 한 칸 이동 → 문제로 전투 한 번' },
   '10-theme-sound': { start: '/', what: '⚙ 테마 두세 개 바꿔 보기 → 배경 놀이 · 소리 켜기 (끝나면 원래 테마로)' },
   '14-magic': { as: 'admin', start: '/', what: '🪄 마술봉: 자료 넣기 → 만들기 진행 → 검사 → 반영 미리보기 (내 과목에서)' },
-  '17-share-group': { as: 'admin', start: '/', what: '과목 판의 함께 만드는 사람 칸 · 👥 그룹 팝업 열기 (닉네임만 보임, 추가는 하지 않음)' },
-  '15-publish-admin': { as: 'admin', start: '/', what: '공개 신청 → 관리자 화면에서 승인 → 🔍 검색해 담기. 남의 이름·메일이 보이지 않게' },
+  '15-publish-request': { start: '/', what: '내 테스트 과목 → 공개 신청 누르기 → 신청됨 표시까지' },
+  '15-publish-admin': { as: 'admin', start: '/', what: '관리자 화면에서 그 신청 승인 → 🔍 검색해 담기. 남의 이름·메일이 보이지 않게' },
+  // 뺀 장면(V2로 화면에서 빠짐): '17-share-group' — 되살리면 { as: 'admin', start: '/', what: '함께 만드는 사람 칸 · 👥 그룹 팝업' }
   '13-ask-ai': { start: '/', what: '답을 확인한 문제에서 AI에게 물어보기 → 답 받기' },
   '16-plans-pay': { start: '/#/plans', what: '요금제 → 플러스 고르기 → 토스 테스트 결제창까지 (카드 정보는 넣지 않음)' },
 };

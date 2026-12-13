@@ -22,7 +22,7 @@ T.slides.forEach((s, i) => {
   const chip = s.course ? `\n> 수업: ${s.course}` : '';
   rows.push(`| ${i + 1} | ${mmss(at)} | ${s.dur}초 | ${s.title} | ${s.course ?? ''} | ${screen} |`);
   if (s.sec !== lastSec) { parts.push(`\n## ${secName(s.sec)}\n`); lastSec = s.sec; }
-  parts.push(`### ${i + 1}. ${s.title}  ·  ${mmss(at)}–${mmss(at + s.dur)} (${s.dur}초)\n\n> 화면: ${screen}${chip}\n\n${s.script.trim()}\n`);
+  parts.push(`### ${i + 1}. ${s.title}  ·  ${mmss(at)}–${mmss(at + s.dur)} (${s.dur}초)\n\n> 화면: ${screen}${chip}\n\n${s.script.trim()}\n${T.magic && s.noMagic?.script ? `\n> 🪄 마술봉을 사이트에서 빼면 이 문장으로: ${s.noMagic.script.trim()}\n` : ''}`);
   at += s.dur;
 });
 
