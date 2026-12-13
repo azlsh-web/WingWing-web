@@ -227,11 +227,17 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   // ⚙️ 안 ✨ 새 기능을 누르면 설정을 닫는다 (WhatsNew가 보내는 신호)
   // 소리 세트는 펫쌤을 따라간다 (끄면 기본 세트 — 잔잔한 피아노)
   useEffect(() => { setSoundSet(showNotes ? voice : 'base'); }, [showNotes, voice]);
-  // (🎧가 쌤 목소리 없을 때 ⚙️를 열던 신호는 없앴다: 이제 🎧는 기기 목소리로 바로 읽고 한 줄로 알린다, 2026-12-13)
   useEffect(() => {
     const shut = () => setPanel((open) => (open === 'settings' ? null : open));
+    // 🎧가 받아 둔 쌤 목소리가 없을 때 ⚙️를 연다 (안에서 🎧 쌤 목소리 받기를 가리킨다, 사용자 2026-12-12 설계 — 12-13에 없앴다가 되돌림).
+    // 폰에서 ×로 닫으면 본문으로 돌아간다
+    const open = () => { setSettingsBack(null); setPanel('settings'); };
     window.addEventListener('wingwing:close-settings', shut);
-    return () => window.removeEventListener('wingwing:close-settings', shut);
+    window.addEventListener('wingwing:open-settings', open);
+    return () => {
+      window.removeEventListener('wingwing:close-settings', shut);
+      window.removeEventListener('wingwing:open-settings', open);
+    };
   }, []);
   // 열린 판은 Esc로 닫는다. 판 안의 팝업(dialog)이 열려 있으면 그 팝업이 먼저.
   // 바깥(허공) 누르기로 닫히는 것은 필터 카드와 폰 판뿐 — PC ☰ 목차 · ⚙ 설정은 본문 옆에 붙어 가리지 않으니 자기 버튼으로만 여닫는다 (사용자 2026-12-12).
