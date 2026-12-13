@@ -37,7 +37,7 @@ import './home.css';
 /** 로그인 전 둘러보기에서 ＋ 과목 추가를 누를 때 로그인 팝업에 보일 말 — '보기'가 아니라 '추가'하러 온 사람이다 (2026-12-13) */
 const ADD_NEEDS_LOGIN: LoginReason = {
   title: '로그인하면 과목을 추가할 수 있어요',
-  text: '내 수업 과목을 만들거나 친구들이 공개한 과목을 담으면 내 계정에 남아요. 같은 학교 학생인지 구글 계정으로 확인하고, 비밀번호는 받지 않아요.',
+  text: `${FEATURES.magic ? '내 수업 과목을 만들거나 친구들이 공개한 과목을' : '친구들이 공개한 과목을'} 담으면 내 계정에 남아요. 같은 학교 학생인지 구글 계정으로 확인하고, 비밀번호는 받지 않아요.`,
 };
 
 /**
@@ -230,7 +230,7 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, onAskLogin
                 const live = !!liveSession(x, now);
                 const when = scheduleText(schedule);
                 const owner = userId && x.subject.ownerId !== userId ? `과목 주인 · ${ownerName.get(id) ?? '익명'}` : undefined;
-                const todo = mine(x) && hasTodo(x, now);
+                const todo = mine(x) && FEATURES.magic && hasTodo(x, now);
                 // 다가오는 시험까지 남은 날 (날짜가 정해진 시험만)
                 const exam = nextExam(x.exams, now);
                 const dd = exam ? dday(exam, now) : null;
@@ -249,7 +249,7 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, onAskLogin
                       <span className="hs-play" aria-hidden><Play size={13} /></span>
                     </button>
                     {mine(x) && (
-                      <button className="hs-edit" onClick={() => setManageId(id)} aria-label={`${name} 고치기${todo ? ', 할 일 있음' : ''}`} title="과목 관리: 달력 · 🪄 · 정보 · 공개 · 펜툴 · 신고 · 순서 · 지우기">
+                      <button className="hs-edit" onClick={() => setManageId(id)} aria-label={`${name} 고치기${todo ? ', 할 일 있음' : ''}`} title={`과목 관리: 달력 · ${FEATURES.magic ? '🪄 · ' : ''}정보 · 공개 · 펜툴 · 신고 · 순서 · 지우기`}>
                         <Pencil size={13} aria-hidden />{todo && <i className="hs-todo" aria-hidden />}
                       </button>
                     )}
@@ -271,9 +271,10 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, onAskLogin
 
       {addingTerm && <TermForm terms={terms} now={now} onAdd={addTerm} onClose={() => setAddingTerm(false)} />}
 
-      {adding && <AddSubject onClose={() => setAdding(false)} onCreate={() => { setAdding(false); setCreating(true); }} />}
+      {/* [새 과목 만들기]는 🪄로 이어진다 — 발표판(P1)에서는 공개 과목 담기만 (FEATURES.magic, 2026-12-13) */}
+      {adding && <AddSubject onClose={() => setAdding(false)} onCreate={FEATURES.magic ? () => { setAdding(false); setCreating(true); } : undefined} />}
 
-      {creating && (
+      {FEATURES.magic && creating && (
         <SubjectForm defaultTerm={term} nextOrder={inTerm.length} onClose={() => setCreating(false)}
           onCreated={(id) => onMagic(id)} />
       )}

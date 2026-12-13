@@ -6,6 +6,7 @@
  * 과목 밖 화면(홈 · 🪄 · 요금제 · 관리자)의 ⚙도 같은 판이다 — AppSettings.tsx가 감싼다 (2026-12-12)
  */
 import type { ReactNode } from 'react';
+import { FEATURES } from '../../../app/features';
 import { TEXT_SCALES } from './view';
 import { PET_VOICES, type PetVoice } from '../../../types/schema';
 import { PetFace } from './Pet';
@@ -87,7 +88,7 @@ export function SettingsPanel({ onTheme, petOn, onPetOn, voice, voicesHere, onVo
               style={{ fontSize: `${Math.round(12 * s.value)}px` }} onClick={() => onTextScale(s.value)}>{s.label}</button>
           ))}
         </div>
-        {onManage && <><hr /><button className="set-help" onClick={onManage}><strong>✎ 과목 관리</strong><small>🪄 · 공개 · 펜툴 · 신고 · 달력</small></button></>}
+        {onManage && <><hr /><button className="set-help" onClick={onManage}><strong>✎ 과목 관리</strong><small>{FEATURES.magic ? '🪄 · ' : ''}공개 · 펜툴 · 신고 · 달력</small></button></>}
         {account && <><hr /><p className="set-label">계정</p>{account}</>}
         <hr />
         <button className="set-help" onClick={() => navigate('/plans')}><strong>요금제</strong><small>{sample ? '로그인하면 볼 수 있어요' : 'AI에게 물어보기 횟수 · 과목 수 · 자료 용량'}</small></button>

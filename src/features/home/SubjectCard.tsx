@@ -1,6 +1,7 @@
 /**
  * ✎ 과목 주인 판 — 홈 카드의 ✎ · 과목 안 ⚙ '과목 관리'(내 과목만)로 뜨는 팝업, 바깥을 누르면 닫힌다 (사용자 2026-11-27 · 12-08).
  *   머리줄: 과목 이름 · 🪄 마술봉 · 과목 정보 고치기 · 순서 ‹ › · 🗑 지우기 · 할 일이 있을 때만 🎙
+ *   발표판(P1)에서는 🪄 · 🎙 · 달력의 할 일 · 녹음본 색을 숨긴다 (FEATURES.magic, 2026-12-13 — 전사본은 🪄로만 반영된다)
  *   그 아래: 공개 신청 · 펜툴 스위치(공개는 신청 → 관리자 승인, 2026-12-08), 수업 시간 · D-day, 한 달 달력
  *   그 아래: 함께 만드는 사람 · 그룹 (People, 2026-12-12 역할 층) — 발표판에서는 숨김 (app/features.ts, 2026-12-13)
  *   맨 아래: 들어온 🚩 신고 · 공유 신청이 있을 때만 (QuizInbox)
@@ -62,8 +63,8 @@ function MonthCalendar({ snap, now, selected, onDay, canEdit }: { snap: SubjectS
     if (!date) return <span key={`b${i}`} />;
     const day = calendarDay(snap, sessions, date, now);
     // 바탕 색은 하나만: 할 일 > 녹음본 들어옴 > 지난 수업 > 예정 수업(테두리)
-    const todo = canEdit && day.todo;
-    const got = canEdit && !todo && day.got;
+    const todo = canEdit && FEATURES.magic && day.todo;
+    const got = canEdit && FEATURES.magic && !todo && day.got;
     const past = day.cls && day.past && !todo && !got;
     const exam = examOn.get(date);
     const dd = exam ? dday(exam, now) : null;
@@ -186,7 +187,7 @@ export function SubjectCard({ snap, now, onClose, onMagic, onMove, canPrev, canN
 
   const actions = (
     <div className="mg-head">
-      <button className="mg-edit" onClick={() => onMagic(subjectId)} aria-label="🪄 마술봉" title="🪄 마술봉: 자료를 넣고 AI로 채우기"><span aria-hidden>🪄</span></button>
+      {FEATURES.magic && <button className="mg-edit" onClick={() => onMagic(subjectId)} aria-label="🪄 마술봉" title="🪄 마술봉: 자료를 넣고 AI로 채우기"><span aria-hidden>🪄</span></button>}
       {owner && (
         <>
           <button className="mg-edit" onClick={() => setEditing(true)} aria-label="과목 정보 고치기" title="과목 정보 고치기"><Pencil size={15} aria-hidden /></button>
@@ -198,7 +199,7 @@ export function SubjectCard({ snap, now, onClose, onMagic, onMove, canPrev, canN
         </>
       )}
       {/* 그 날 하루가 열려 있으면 거기에 같은 버튼이 있다 */}
-      {!day && <RecordButton snap={snap} now={now} onDay={openDay} />}
+      {FEATURES.magic && !day && <RecordButton snap={snap} now={now} onDay={openDay} />}
     </div>
   );
 

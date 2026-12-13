@@ -16,7 +16,8 @@ import { Loading, Modal, SkelRows, useToast } from '../../ui';
 const PUBLIC_KEY = ['public-subjects'] as const;
 const words = (x: PublicSubject) => [x.name, x.code, x.section, x.professor, x.ownerName].filter(Boolean).join(' ').toLowerCase();
 
-export function AddSubject({ onClose, onCreate }: { onClose: () => void; onCreate: () => void }) {
+/** onCreate가 없으면 [새 과목 만들기]를 숨긴다 — 발표판(P1)은 공개 과목 담기만 (FEATURES.magic, 2026-12-13) */
+export function AddSubject({ onClose, onCreate }: { onClose: () => void; onCreate?: () => void }) {
   const port = useData();
   const client = useQueryClient();
   const toast = useToast();
@@ -45,7 +46,7 @@ export function AddSubject({ onClose, onCreate }: { onClose: () => void; onCreat
   return (
     <Modal open title="과목 추가" onClose={onClose}>
       <div className="as-panel">
-        <button className="as-new" onClick={onCreate}><Plus size={16} aria-hidden /><span>새 과목 만들기</span></button>
+        {onCreate && <button className="as-new" onClick={onCreate}><Plus size={16} aria-hidden /><span>새 과목 만들기</span></button>}
         <input className="as-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} maxLength={60}
           placeholder="🔍 공개 과목 찾기 (이름 · 교수 · 주인)" aria-label="공개 과목 찾기" />
         {list.isPending ? (
