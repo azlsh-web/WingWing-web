@@ -15,6 +15,8 @@ import { useSaveQuizAttempt } from './useSaveQuizAttempt';
 import type { QuizBooks } from './books';
 import { workbookGroups, workbookJumpTarget, workbookNumbers, workbookViewOf, type WorkbookPick } from './workbookOrder';
 import { FEATURES } from '../../../app/features';
+import { OneByOne } from './OneByOne';
+import { flattenWorkbook, type OneItem } from './oneByOne';
 import './Workbook.css';
 
 const SYMBOLS: Record<SolveResult, string> = { o: 'O', peek: '△', x: 'X' };
@@ -23,7 +25,7 @@ const SYMBOLS: Record<SolveResult, string> = { o: 'O', peek: '△', x: 'X' };
 type QuestionSession = { attempt: QuizAttempt | null; answer: string; revealed: boolean; round: number; asks: AskEntry[] };
 const NEW_SESSION: QuestionSession = { attempt: null, answer: '', revealed: false, round: 0, asks: [] };
 
-export function Workbook({ snap, units, title, me, books, pick, urls, active, scrollCmd, onActiveUnit, onLook, onOpenFilter, onMake, rangeLimited = false }: {
+export function Workbook({ snap, units, title, me, books, pick, urls, active, scrollCmd, onActiveUnit, onLook, onOpenFilter, onMake, rangeLimited = false, oneByOne = false }: {
   snap: SubjectSnapshot;
   units: Unit[];
   title: string;
@@ -39,6 +41,8 @@ export function Workbook({ snap, units, title, me, books, pick, urls, active, sc
   /** [✏️ 내 문제 만들기] — 문제집 맨 위에 늘 보인다 */
   onMake?: () => void;
   rangeLimited?: boolean;
+  /** 설정 → 문제 풀기 → 한 문제씩 (이 기기). 기본은 목록 */
+  oneByOne?: boolean;
 }) {
   const root = useRef<HTMLDivElement>(null);
   // 방금 답한 문제는 상태가 바뀌어도 그 자리에 둔다 — 필터를 바꾸면 비운다
@@ -60,6 +64,8 @@ export function Workbook({ snap, units, title, me, books, pick, urls, active, sc
   const names = new Map(snap.authors?.map(({ id, nickname }) => [id, nickname]));
   // 번호는 범위 안 전체로 매긴다 — 필터로 몇 문제만 보여도 원래 번호 그대로
   const groups = workbookGroups(units, view.shown, workbookNumbers(units, view.all));
+  // 한 문제씩: 목록과 같은 순서 · 번호로 한 줄
+  const oneItems = oneByOne ? flattenWorkbook(units, groups) : [];
   // 보여 줄 문제가 없는 단원은 그리지 않는다 — 그 아래가 다 빠진 장 · 절 제목도 UnitFlow가 같이 뺀다
   const shownKey = units.filter(({ node }) => groups.get(node.id)?.length).map(({ node }) => node.id).join(',');
   const shownUnits = useMemo(() => {
@@ -74,7 +80,28 @@ export function Workbook({ snap, units, title, me, books, pick, urls, active, sc
     const ids = new Set(shownUnits.map(({ node }) => node.id));
     return { ...scrollCmd, unitId: workbookJumpTarget(snap.nodes, units, ids, scrollCmd.unitId) };
   }, [scrollCmd, snap.nodes, units, shownUnits]);
-  useUnitScroll(root, shownUnits, onActiveUnit, jumpCmd, active);
+  // 한 문제씩이면 스크롤로 단원을 고르지 않는다 — 지금 문제의 단원을 OneByOne이 알린다
+  useUnitScroll(root, shownUnits, onActiveUnit, jumpCmd, active && !oneByOne);
+  const question = (item: OneItem) => {
+    const { key, quiz, number, blockId, node } = item;
+    return <WorkbookQuestion key={key} quiz={quiz} number={number} asked={blockId}
+      session={sessions.get(key) ?? NEW_SESSION} onSession={(patch) => patchSession(key, patch)}
+      snap={snap} urls={urls} onLook={(id) => onLook(node.id, id)} history={history.get(quiz.id) ?? []}
+      author={quiz.authorId ? names.get(quiz.authorId) ?? '친구' : undefined} mine={!!me && quiz.authorId === me}
+      retireOpen={active && retireId === quiz.id} setRetireId={setRetireId}
+      onAnswered={() => setAnswered((previous) => new Set(previous).add(quiz.id))} />;
+  };
+  const resultNow = (item: OneItem) => {
+    const attempt = sessions.get(item.key)?.attempt;
+    return attempt ? resultOf(attempt) : undefined;
+  };
+  const starred = new Set(snap.quizStates.filter(({ bookmarked }) => bookmarked).map(({ quizId }) => quizId));
+  // 끝 화면 다시 풀기: 그 문제들의 이번 답만 비운다 (기록은 남는다 — 목록의 [다시 답하기]와 같다)
+  const retry = (items: OneItem[]) => setSessions((previous) => {
+    const next = new Map(previous);
+    for (const { key } of items) next.set(key, { ...NEW_SESSION, round: (previous.get(key)?.round ?? 0) + 1 });
+    return next;
+  });
 
   return (
     <div className="read wb" ref={root}>
@@ -90,21 +117,17 @@ export function Workbook({ snap, units, title, me, books, pick, urls, active, sc
           <Button size="small" onClick={onOpenFilter}><ListFilter size={15} aria-hidden /> 필터 열기</Button>
         </div>
         : <p className="muted">{view.scoped ? '이 필터에 맞는 문제가 없어요.' : rangeLimited ? '이 범위에 문제가 없어요.' : '아직 문제가 없어요.'}</p>)}
+      {view.shown.length > 0 && oneByOne && <OneByOne items={oneItems} resetKey={pickKey} active={active}
+        jump={jumpCmd} onActiveUnit={onActiveUnit} resultNow={resultNow} pastResult={(item) => history.get(item.quiz.id)?.at(-1)}
+        starred={starred} onRetry={retry} renderQuestion={question} />}
       {/* 고른 게 없으면 빈 단원 상자만 늘어서니 목록을 그리지 않는다 */}
-      {view.shown.length > 0 && <UnitFlow nodes={snap.nodes} units={shownUnits}>{({ node, blocks }) => (
+      {view.shown.length > 0 && !oneByOne && <UnitFlow nodes={snap.nodes} units={shownUnits}>{({ node, blocks }) => (
         <section className="read-box wb-unit" data-unit={node.id}>
           <header className="read-box-head"><UnitTitle node={node} excluded={unitExclusion(blocks.items.map(({ rev }) => rev.markdown))} /></header>
           {groups.get(node.id)?.map(({ itemId, topic, entries }) => (
             <Fragment key={itemId ?? node.id}>
               {topic && <p className="read-topic">{topic}</p>}
-              {entries.map(({ quiz, number, blockId }) => (
-                <WorkbookQuestion key={quiz.id + ':' + quiz.contentHash} quiz={quiz} number={number} asked={blockId}
-                  session={sessions.get(quiz.id + ':' + quiz.contentHash) ?? NEW_SESSION} onSession={(patch) => patchSession(quiz.id + ':' + quiz.contentHash, patch)}
-                  snap={snap} urls={urls} onLook={(id) => onLook(node.id, id)} history={history.get(quiz.id) ?? []}
-                  author={quiz.authorId ? names.get(quiz.authorId) ?? '친구' : undefined} mine={!!me && quiz.authorId === me}
-                  retireOpen={active && retireId === quiz.id} setRetireId={setRetireId}
-                  onAnswered={() => setAnswered((previous) => new Set(previous).add(quiz.id))} />
-              ))}
+              {entries.map(({ quiz, number, blockId }) => question({ key: quiz.id + ':' + quiz.contentHash, quiz, number, node, ...(blockId ? { blockId } : {}) }))}
             </Fragment>
           ))}
         </section>
