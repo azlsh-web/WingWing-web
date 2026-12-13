@@ -110,7 +110,7 @@
           ${(s.points || []).length ? `<ul class="rows">${s.points.map(([a, b]) => `<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('')}</ul>` : ''}
           ${s.ask ? `<p class="ask"><b>Discord</b>${esc(s.ask)}</p>` : ''}
           <p class="thanks">들어 주셔서 감사합니다.</p>
-          <div class="links"><span><b>사이트</b>${esc(T.site.replace('https://', ''))}</span><span><b>코드</b>${esc(T.repo.replace('https://', ''))}</span></div>`;
+          <div class="links"><span><b>사이트</b>${esc(T.site.replace('https://', ''))}</span>${(T.repos || []).map(([k, u]) => `<span><b>${esc(k)}</b>${esc(u.replace('https://', ''))}</span>`).join('')}</div>`;
         break;
       default:
         body = head;

@@ -15,7 +15,11 @@ window.TALK = {
   title: 'WingWing — 넣고 · 읽고 · 풀고',
   message: '정리하는 시간을 공부하는 시간으로',
   site: 'https://wingwing-web.vercel.app',
-  repo: 'https://github.com/azlsh-web/WingWing-web',
+  // 기말 과제로 제출한 링크 그대로 — 바꾸지 않는다 (사이트 · 클라이언트 저장소 · 서버 저장소)
+  repos: [
+    ['클라이언트', 'https://github.com/azlsh-web/WingWing-client'],
+    ['서버', 'https://github.com/azlsh-web/WingWing-server'],
+  ],
   sections: [
     { key: 'intro', name: '① 서비스 소개 · 가치' },
     { key: 'demo', name: '② 사용 과정' },
@@ -150,7 +154,7 @@ window.TALK = {
     {
       id: 'arch', sec: 'course', kind: 'arch', dur: 35, course: '1 · 6 · 8주차 · 클라이언트-서버-DB · MVCS',
       title: '구조 — 세 층으로 나누고, 권한은 서버 한 곳에서',
-      script: `이제 수업에서 배운 내용을 개발에 어떻게 적용했는지 말씀드리겠습니다. 구조는 1주차에 배운 클라이언트, 서버, DB의 세 층입니다. 화면은 React로 만들어 Vercel에, 서버는 Express로 Render에, 데이터는 Supabase에 둡니다. 서버는 6주차의 MVCS 패턴으로 나눴고, CORS와 요청 제한, 인증은 미들웨어에서 처리합니다. 브라우저는 DB에 직접 닿지 않습니다.`,
+      script: `이제 수업에서 배운 내용을 개발에 어떻게 적용했는지 말씀드리겠습니다. 구조는 1주차에 배운 클라이언트, 서버, DB의 세 층이고, 8주차 실습처럼 클라이언트와 서버 저장소를 나눴습니다. 화면은 React로 만들어 Vercel에, 서버는 Express로 Render에, 데이터는 Supabase에 둡니다. 서버는 6주차의 MVCS 패턴으로 나눴고, CORS와 요청 제한, 인증은 미들웨어에서 처리합니다. 브라우저는 DB에 직접 닿지 않습니다.`,
     },
     {
       id: 'data', sec: 'course', kind: 'text', dur: 35, course: '7주차 · PostgreSQL · Supabase',

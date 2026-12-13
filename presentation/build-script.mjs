@@ -30,7 +30,7 @@ const syl = T.slides.map((s) => s.script.replace(/\[[^\]]*\]/g, '')).join('').re
 const md = `# ${T.title} — 발표 대본
 
 실전웹서비스개발 기말 발표 (2026-12-14) · 이상혁
-사이트: ${T.site} · 코드: ${T.repo}
+사이트: ${T.site} · ${T.repos.map(([k, u]) => `${k}: ${u}`).join(' · ')}
 
 - 계획 시간 합계 **${mmss(at)}** (장마다 dur의 합). 대본 글자 수 약 ${syl.toLocaleString()}자 → 보통 속도(초당 5.5자)로 읽으면 약 ${Math.round(syl / 5.5 / 6) / 10}분, 나머지는 화면을 보여 주며 쉬는 시간.
 - 한 문장으로 남길 말: **${T.message}**

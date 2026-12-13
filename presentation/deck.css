@@ -210,3 +210,5 @@ body.presenter #stage, body.presenter #bar, body.presenter #notes { display: non
 .k-end .ask { display: flex; align-items: center; gap: 16px; font-size: 30px; font-weight: 700; margin: 18px 0 6px;
   padding: 18px 24px; border-radius: 16px; background: rgba(88, 101, 242, 0.16); border: 1px solid rgba(88, 101, 242, 0.5); }
 .k-end .ask b { font-size: 20px; padding: 6px 12px; border-radius: 10px; background: #5865f2; color: #fff; }
+/* 제출한 링크 셋(사이트 · 클라이언트 · 서버)이 한 줄에 다 들어가게 */
+.k-end .links { flex-wrap: wrap; gap: 14px 34px; font-size: 21px; }
