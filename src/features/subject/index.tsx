@@ -22,7 +22,7 @@ import { tourSeen } from '../../ui/Tour';
 import { useUploads } from './magic/uploads';
 import { SubjectViewContext, loadShowNotes, loadShowSources, loadTextScale, loadVoice, saveShowNotes, saveShowSources, saveTextScale, saveVoice } from './notes/view';
 import { SettingsPanel } from './notes/PetMenu';
-import { getBgm, setBgm, setSoundSet } from './sound/audio';
+import { setSoundSet, useStudySound } from './sound/audio';
 import { FocusRailButton, Rail } from './Rail';
 import { SettingsButton } from './ShellRail';
 import { IrisCurtain } from './focus/IrisCurtain';
@@ -214,8 +214,6 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const [listenStop, setListenStop] = useState(0);
   const stopListen = () => setListenStop((n) => n + 1);
   // ⚙️ 안 ✨ 새 기능을 누르면 설정을 닫는다 (WhatsNew가 보내는 신호)
-  // 과목에 들어오면 읽기 곡, 떠나면 끈다. 풀이 화면이 같이 열리면 그쪽 곡이 먼저 정해지니 덮지 않는다
-  useEffect(() => { if (!getBgm()) setBgm('read'); return () => setBgm(null); }, []);
   // 소리 세트는 펫쌤을 따라간다 (끄면 기본 세트 — 잔잔한 피아노)
   useEffect(() => { setSoundSet(showNotes ? voice : 'base'); }, [showNotes, voice]);
   useEffect(() => {
@@ -298,6 +296,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const [lookBlockId, setLookBlockId] = useState<Id | null>(null);
   // 접속 상태: 관리 화면에 "지금 ○○ · 단원 · 개념/문제 보는 중"
   const viewingWorkbook = !!notes && !workbookReview;
+  // 소리: 들어오면 읽기 곡, 문제집을 연 동안 풀기 곡, 떠나면 끈다. 개념 ↔ 문제집을 오가면 넘김 소리 (sound/audio)
+  useStudySound(!!notes, viewingWorkbook);
   const locationUnitId = viewingWorkbook ? workbookUnitId : activeUnitId;
   const presenceUnit = snap?.nodes.find((n) => n.id === locationUnitId)?.label;
   const presenceView = focus ? '탐험 맵' : viewingWorkbook ? '문제집' : '개념';
