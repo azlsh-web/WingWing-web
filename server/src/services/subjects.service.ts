@@ -28,19 +28,19 @@ async function shelfIds(userId: string): Promise<string[]> {
   return ((data ?? []) as { subject_id: string }[]).map((r) => r.subject_id);
 }
 
-/** 홈 목록: 내 과목 전부(공개 여부와 상관없이) + 함께 만드는 과목 + 내 그룹에 든 과목 + 내가 담은 남의 과목 중 지금 공개된 것.
- * 공개 과목은 담아야 뜬다(2026-12-08). 함께 만드는 과목 · 그룹 과목은 담지 않아도 뜬다(2026-12-12 역할 층).
+/** 홈 목록: 내 과목 전부(공개 여부와 상관없이) + 함께 만드는 과목 + 내 그룹에 든 과목 + 지금 공개된 남의 과목 전부.
+ * 공개 과목은 아주대 계정 홈에 저절로 뜬다(2026-12-13, 사용자: 담기 없이 바로 보기 — 12-08의 '담아야 뜬다'를 바꿈. 담기 표는 남겨 둔다).
+ * 함께 만드는 과목 · 그룹 과목도 그대로 뜬다(2026-12-12 역할 층) — 비공개 과목을 몇 사람에게만 보이는 길은 그룹.
  * 행마다 my_role(owner · editor · group · public) — 화면이 ✎ · 🪄를 누구에게 보일지 정한다(권한 검사는 서버가 다시 한다) */
 export async function listSubjects(user: AppUser) {
   const db = getSupabase();
   const none = Promise.resolve({ data: [] as Row[], error: null });
-  const [shelved, edits, groups] = user.canView
+  const [edits, groups] = user.canView
     ? await Promise.all([
-      shelfIds(user.id),
       db.from("subject_members").select("subject_id").eq("user_id", user.id),
       db.from("study_group_members").select("group_id").eq("user_id", user.id),
     ])
-    : [[], { data: [], error: null }, { data: [], error: null }];
+    : [{ data: [], error: null }, { data: [], error: null }];
   for (const r of [edits, groups]) if (r.error) throwDatabaseError(r.error);
   const editIds = ((edits.data ?? []) as { subject_id: string }[]).map((r) => r.subject_id);
   const groupIds = ((groups.data ?? []) as { group_id: string }[]).map((r) => r.group_id);
@@ -48,8 +48,8 @@ export async function listSubjects(user: AppUser) {
     db.from("subjects").select("*").eq("owner_id", user.id).order("sort_order", { ascending: true, nullsFirst: false }).order("created_at"),
     editIds.length ? db.from("subjects").select("*").in("id", editIds).neq("owner_id", user.id).order("created_at") : none,
     groupIds.length ? db.from("subjects").select("*").in("group_id", groupIds).neq("owner_id", user.id).order("created_at") : none,
-    shelved.length
-      ? db.from("subjects").select("*").in("id", shelved).eq("published", true).neq("owner_id", user.id).order("created_at")
+    user.canView
+      ? db.from("subjects").select("*").eq("published", true).neq("owner_id", user.id).order("created_at").limit(300)
       : none,
   ]);
   for (const r of [own, shared, grouped, added]) if (r.error) throwDatabaseError(r.error);

@@ -148,13 +148,8 @@ test('홈은 학기 글자와 과목만: ‹ ›로 한 학기씩 넘기고, 고
   await expect(shellRail(page).getByRole('button', { name: '설정', exact: true })).toBeVisible();
   const term = page.getByRole('navigation', { name: '학기' });
   const now = (await term.textContent()) ?? '';
-  // ＋ 과목 추가는 🔍 공개 과목 담기만 — [새 과목 만들기]는 🪄 마술봉과 함께 발표판(P1)에서 숨김 (app/features.ts, 2026-12-13)
-  await page.getByRole('button', { name: '과목 추가' }).first().click();
-  const add = page.getByRole('dialog', { name: '과목 추가' });
-  await expect(add.getByLabel('공개 과목 찾기')).toBeVisible();
-  await expect(add.getByRole('button', { name: '새 과목 만들기' })).toHaveCount(0);
-  await page.keyboard.press('Escape');
-  await expect(add).toBeHidden();
+  // 로그인한 사람은 공개 과목이 홈에 저절로 떠서 ＋ 과목 추가가 없다 (app/features.ts addSubject, 2026-12-13)
+  await expect(page.getByRole('button', { name: '과목 추가' })).toHaveCount(0);
   // 지난 학년도 과목을 하나 둔다: 샘플 과목의 학년도를 ✎ → 과목 정보 고치기에서 한 해 앞으로
   await page.getByRole('button', { name: /오픈소스SW입문 \(샘플\) 고치기/ }).click();
   const panel = page.getByRole('dialog', { name: '오픈소스SW입문 (샘플)' });

@@ -196,13 +196,12 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
     },
 
     async listSubjects() {
-      // 서버와 같게: 내 과목(1열 순서 → 만든 순서) 다음에 담은 남의 공개 과목
+      // 서버와 같게: 내 과목(1열 순서 → 만든 순서) 다음에 남의 공개 과목 전부 (담지 않아도 뜬다, 2026-12-13)
       const d = await db();
-      const shelf = new Set(d.shelf ?? []);
       const order = (a: Subject, b: Subject) => (a.sortOrder ?? 1e9) - (b.sortOrder ?? 1e9) || a.createdAt.localeCompare(b.createdAt);
       return [
         ...d.subjects.filter((s) => s.ownerId === MOCK_USER_ID).sort(order).map((s) => ({ ...s, myRole: 'owner' as const })),
-        ...d.subjects.filter((s) => s.ownerId !== MOCK_USER_ID && s.published && shelf.has(s.id)).sort((a, b) => a.createdAt.localeCompare(b.createdAt)).map((s) => ({ ...s, myRole: 'public' as const })),
+        ...d.subjects.filter((s) => s.ownerId !== MOCK_USER_ID && s.published).sort((a, b) => a.createdAt.localeCompare(b.createdAt)).map((s) => ({ ...s, myRole: 'public' as const })),
       ];
     },
 

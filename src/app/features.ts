@@ -4,7 +4,7 @@
  * 아래는 버튼 · 칸 · 안내 문구만 숨긴다. 코드 · 서버 길(API) · DB · 이미 있는 데이터는 그대로라 true로 바꾸면 그대로 돌아온다.
  * 역할도 화면에서는 관리자 · 과목 주인 · 학생 셋으로 보인다(이미 함께 만드는 사람으로 든 계정은 서버 권한 그대로 고칠 수 있다).
  */
-export type FeatureName = 'groups' | 'coMakers' | 'myQuiz' | 'myQuizChatGpt' | 'magic';
+export type FeatureName = 'groups' | 'coMakers' | 'myQuiz' | 'myQuizChatGpt' | 'magic' | 'addSubject';
 
 // boolean으로 넓혀 둔다: 값을 바꿔도 쓰는 곳의 타입 · 린트가 그대로
 export const FEATURES: Readonly<Record<FeatureName, boolean>> = {
@@ -22,4 +22,9 @@ export const FEATURES: Readonly<Record<FeatureName, boolean>> = {
    *   · 사용법 안내의 🪄 문구. 주소 #/make 와 서버 길 · DB는 그대로 둔다.
    */
   magic: false,
+  /**
+   * ＋ 과목 추가(🔍 공개 과목 담기) — 발표판에서는 공개 과목이 아주대 계정 홈에 저절로 떠서 담을 일이 없다 (사용자 2026-12-13 "과목 바로 보기").
+   * 로그인 전 둘러보기의 ＋ 과목 추가는 로그인 입구라 그대로 둔다.
+   */
+  addSubject: false,
 };

@@ -157,7 +157,8 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, onAskLogin
     <button className={cls} onClick={() => (onAskLogin ? onAskLogin() : setAdding(true))}><Plus size={16} aria-hidden /><span>과목 추가</span></button>
   );
   // 로그인 전 둘러보기에도 ＋ 과목 추가는 보인다 — 누르면 로그인을 받는다 (실제 과목으로 가는 문)
-  const canAdd = canEdit || !!onAskLogin;
+  // 로그인한 사람은 공개 과목이 저절로 떠서 ＋가 없다(FEATURES.addSubject). 둘러보기는 ＋가 로그인 입구라 그대로
+  const canAdd = (canEdit && FEATURES.addSubject) || !!onAskLogin;
 
   return (
     <div className="home">

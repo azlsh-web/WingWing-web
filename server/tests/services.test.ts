@@ -200,18 +200,19 @@ describe("과목 접근 (access.service)", () => {
     await expect(access.requireOwn(reader, FRIEND)).rejects.toMatchObject({ statusCode: 404 });
     expect(access.canRead(reader, { id: FRIEND, owner_id: USER, published: false })).toBe(true);
   });
-  test("목록: 내 과목(비공개 포함) 먼저 + 내가 담은 남의 공개 과목만. 친구의 비공개 과목은 관리자에게도 안 보인다", async () => {
-    // 담기 전: 공개 과목도 홈에 안 뜬다 (2026-12-08)
-    expect((await subjects.listSubjects(viewer)).map((r) => r.id)).toEqual([FRIEND]);
+  test("목록: 내 과목(비공개 포함) 먼저 + 남의 공개 과목 전부(담지 않아도). 친구의 비공개 과목은 관리자에게도 안 보인다", async () => {
+    // 공개 과목은 담지 않아도 홈에 뜬다 (2026-12-13 — 12-08엔 담아야 떴다)
+    expect((await subjects.listSubjects(viewer)).map((r) => r.id).sort()).toEqual([FRIEND, PUB, ALIEN].sort());
+    expect((await subjects.listSubjects(viewer))[0]!.id).toBe(FRIEND);
+    // 아주대 계정이 아니면(열람 권한 없음) 남의 공개 과목도 안 뜬다
+    expect((await subjects.listSubjects(stranger)).map((r) => r.id)).toEqual([FRIEND]);
     await subjects.addToShelf(ALIEN, viewer);
     expect(tables.subject_shelf).toEqual([expect.objectContaining({ user_id: USER, subject_id: ALIEN })]);
     await subjects.addToShelf(FRIEND, viewer); // 내 과목은 담지 않는다(늘 홈에 있다)
     expect(tables.subject_shelf).toHaveLength(1);
-    const ids = (await subjects.listSubjects(viewer)).map((r) => r.id);
-    expect(ids).toEqual([FRIEND, ALIEN]);
-    // 담아 둔 과목이 내려지면 빠진다
+    // 내려진 과목은 빠진다
     tables.subjects!.find((r) => r.id === ALIEN)!.published = false;
-    expect((await subjects.listSubjects(viewer)).map((r) => r.id)).toEqual([FRIEND]);
+    expect((await subjects.listSubjects(viewer)).map((r) => r.id)).not.toContain(ALIEN);
     // 비공개 · 남의 비공개 과목은 담지 못한다(읽을 수 없어 404)
     await expect(subjects.addToShelf(PRIV, viewer)).rejects.toMatchObject({ statusCode: 404 });
     await subjects.removeFromShelf(ALIEN, viewer);

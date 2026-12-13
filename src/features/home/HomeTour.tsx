@@ -9,9 +9,9 @@ const steps = (canEdit: boolean): TourStep[] => [
   { target: '.hs-open', title: '과목', body: '누르면 지난번에 보던 단원부터 열려요. 빨간 점은 지금 수업 중이에요. 설정 · 로그아웃은 과목 안 ⚙에 있어요.' },
   ...(canEdit ? [
     { target: '.hs-edit', title: '✎ 내 과목 고치기', body: `내가 만든 과목에만 있어요. 달력 · ${FEATURES.magic ? '🪄 마술봉 · ' : ''}과목 정보 · 순서 · 지우기를 여기서 해요.` },
-    { target: '.hs-add', title: '＋ 과목 추가', body: FEATURES.magic
+    ...(FEATURES.addSubject ? [{ target: '.hs-add', title: '＋ 과목 추가', body: FEATURES.magic
       ? '새 과목을 만들거나(🪄 마술봉에 교재 · 강의노트를 넣으면 목차와 설명이 채워져요), 🔍 친구들이 공개한 과목을 찾아 홈에 담아요.'
-      : '🔍 친구들이 공개한 과목을 찾아 홈에 담아요.' },
+      : '🔍 친구들이 공개한 과목을 찾아 홈에 담아요.' }] : []),
   ] : []),
 ];
 
