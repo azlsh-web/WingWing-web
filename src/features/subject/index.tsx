@@ -294,8 +294,16 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   // 처음 들어오면 한 번 사용법 안내 (내용이 있는 과목에서만)
   const [touring, setTouring] = useState(() => !tourSeen(SUBJECT_TOUR_KEY));
   const onActiveUnit = useCallback((id: Id) => { setActiveUnitId(id); saveLastUnit(target.subjectId, id); }, [target.subjectId]);
-  // 양옆(폰은 위아래): 개념 · 문제집 둘 다 켬. 🔍로 개념을 보러 가는 것(workbookReview)은 문제집만 볼 때만
+  // 양옆: 개념 · 문제집 둘 다 켬. 🔍로 개념을 보러 가는 것(workbookReview)은 문제집만 볼 때만
+  // 폰은 반반이 너무 좁아 하나씩만 보인다 (2026-12-13): 문제집을 켜면 문제집만, 개념을 누르면 개념만. 창이 좁아져 반반이 남았으면 문제집만 보인다(twoUp)
   const dual = !!notes && conceptOn;
+  // 폰으로 좁아져 반반이 문제집 하나로 바뀌면 안 보이게 된 개념 칸의 듣기를 멈춘다 (그릴 때 한 번 맞춘다)
+  const phoneHidesConcept = phone && dual;
+  const [hidConcept, setHidConcept] = useState(phoneHidesConcept);
+  if (hidConcept !== phoneHidesConcept) {
+    setHidConcept(phoneHidesConcept);
+    if (phoneHidesConcept) setListenStop((n) => n + 1);
+  }
   // 양옆에서 🔍로 본 블록 (옆 개념 칸에 표시)
   const [lookBlockId, setLookBlockId] = useState<Id | null>(null);
   // 접속 상태: 관리 화면에 "지금 ○○ · 단원 · 개념/문제 보는 중"
@@ -328,13 +336,21 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
 
   // 고치기·🪄는 주인 · 함께 만드는 사람만 — 그룹 · 공개 과목은 관리자도 읽기만 (서버도 404, 2026-12-12 역할 층)
   const canEdit = editMode && (!userId || snap?.subject.ownerId === userId || snap?.subject.myRole === 'editor');
-  const celloOn = cello && !focus && !split && (!notes || conceptOn);
+  const celloOn = cello && !focus && !split && (!notes || (conceptOn && !phone));
   const blankUnits = celloOn ? scopeUnitIds : undefined;
   const subjectView = useMemo(() => ({ canEdit, showNotes, setShowNotes: pickNotes, voice, showSources, blankUnits, readOnly: false, mine }),
     [canEdit, showNotes, pickNotes, voice, showSources, blankUnits, mine]);
 
   // 화면 상태를 CSS가 :has()로 찾지 않게 속성으로 단다 (screenFlags.ts, INP). 폰 테마 배경은 목차 · 설정 · 옆 판이 열리면 감춘다
   const [subjectEl, setSubjectEl] = useState<HTMLDivElement | null>(null);
+  // 오른쪽 아래 떠 있는 도구의 높이(--corner-h) — 폰은 그만큼 본문 칸 아래를 비워 글을 가리지 않는다 (phone.css, 2026-12-13). 듣기 막대가 펼쳐지면 늘어난다
+  const watchCorner = useCallback((el: HTMLDivElement | null) => {
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const host = el.closest<HTMLElement>('.subject');
+    const ro = new ResizeObserver(() => host?.style.setProperty('--corner-h', `${el.offsetHeight}px`));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   useTypingFlag(subjectEl);
   useBodyFlag('subject');
   useBodyFlag('subject-cover', !!snap && (tocOpen || settingsOpen || side.kind !== 'none'));
@@ -388,7 +404,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   };
   const reviewWorkbookConcept = (unitId: Id, blockId: Id) => {
     // 양옆: 문제집은 그대로 두고 옆 개념 칸만 그 자리로 (사용자 2026-12-02)
-    if (dual && side.kind === 'none') { setLookBlockId(blockId); jumpTo({ unitId, blockId, align: 'center' }); return; }
+    if (dual && side.kind === 'none' && !phone) { setLookBlockId(blockId); jumpTo({ unitId, blockId, align: 'center' }); return; }
     const pane = workbookPane.current;
     const focus = document.activeElement;
     if (pane) workbookSpot.current = { top: pane.scrollTop, focus: focus instanceof HTMLElement && pane.contains(focus) ? focus : null };
@@ -412,8 +428,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const mode = making ? 'quiz-open' : 'read';
   // 문제집을 보는 중 (🔍로 개념을 보러 가면 문제집은 밑에 감춰 둔다 — 돌아오면 그 자리 그대로)
   const notesList = viewingWorkbook;
-  // 양옆 배치는 내 문제 만들기가 열려 있지 않을 때만 (만들기는 문제집 | 만들기 반반)
-  const twoUp = dual && !making;
+  // 양옆 배치는 내 문제 만들기가 열려 있지 않을 때만 (만들기는 문제집 | 만들기 반반). 폰은 하나씩 (2026-12-13)
+  const twoUp = dual && !making && !phone;
   // 개념 칸이 보이는가: 개념만 · 양옆 · 문제집에서 🔍로 보러 감
   const conceptShown = !notes || twoUp || !!workbookReview;
   const lookId = workbookReview?.blockId ?? (twoUp ? lookBlockId : null);
@@ -465,9 +481,17 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const toggleWorkbook = () => {
     // 집중모드에서 누르면 원래 화면으로 — 문제집이 꺼져 있었으면 켠다
     if (focus) { setFocus(false); setPanel(null); if (notes) return; }
+    // 폰: 하나씩. 🔍로 개념을 보러 갔으면 문제집으로 돌아가고, 문제집을 보고 있으면 끄고 개념으로
+    if (phone && notes) {
+      keepDock();
+      if (workbookReview) backToWorkbook(); else exitNotes();
+      return;
+    }
     if (notes && !conceptOn) return;
     keepDock();
     if (notes) { exitNotes(); return; }
+    // 폰은 문제집만 (개념 칸 도구는 개념을 끌 때처럼 끈다)
+    if (phone) { endCello(); setPostit(false); stopListen(); setConceptOn(false); }
     notesSpot.current = conceptPane()?.scrollTop ?? null;
     leave();
     setWorkbookReview(null);
@@ -488,6 +512,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     if (focus) { setFocus(false); setPanel(null); if (conceptOn || !notes) return; }
     if (!notes) return;
     keepDock();
+    // 폰: 하나씩 — 개념을 누르면 문제집을 닫고 개념만 (다시 문제집을 누르면 읽던 단원에 맞춰 열린다)
+    if (phone) { exitNotes(); return; }
     if (conceptOn) {
       endCello(); setPostit(false); stopListen(); setLookBlockId(null);
       setConceptOn(false);
@@ -540,12 +566,12 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   </button>;
   // 개념 · 문제집 버튼: 켜진 것은 또렷하게, 꺼진 것은 흐리게 (글자 없이)
   const viewButtons = <>
-    <button type="button" className="study-view-toggle view-concept" aria-label="개념" aria-pressed={!focus && (!notes || conceptOn)}
-      data-tip={focus || !notes ? '개념' : conceptOn ? '개념 끄기' : '개념 켜기'} onClick={toggleConcept}>
+    <button type="button" className="study-view-toggle view-concept" aria-label="개념" aria-pressed={!focus && (phone ? conceptShown : !notes || conceptOn)}
+      data-tip={focus || !notes ? '개념' : phone ? '개념 보기' : conceptOn ? '개념 끄기' : '개념 켜기'} onClick={toggleConcept}>
       <img src="/icons/view-concept.png" alt="" />
     </button>
-    <button type="button" data-tour="notes" className="study-view-toggle view-workbook" aria-label="문제집" aria-pressed={!focus && !!notes}
-      data-tip={focus ? '문제집' : !notes ? '문제집 켜기' : conceptOn ? '문제집 끄기' : '문제집'} onClick={toggleWorkbook}>
+    <button type="button" data-tour="notes" className="study-view-toggle view-workbook" aria-label="문제집" aria-pressed={!focus && (phone ? notesList : !!notes)}
+      data-tip={focus ? '문제집' : !notes ? '문제집 켜기' : phone ? (workbookReview ? '문제집으로' : '문제집 끄기') : conceptOn ? '문제집 끄기' : '문제집'} onClick={toggleWorkbook}>
       <img src="/icons/view-workbook.png" alt="" />
     </button>
   </>;
@@ -659,7 +685,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
         })()}
         {/* 칸마다 자기 오른쪽 아래에 자기 도구: 개념 = 포스트잇 · 셀로판지 · 듣기, 문제집 = 필터 (사용자 2026-12-02 · 12-12).
             세로로 쌓이는 좁은 칸(반반)에서 위부터 포스트잇 · 셀로판지 · 듣기 — 가로로 놓일 때도 같은 순서 */}
-        {toolsShown && reading && <div className="float-corner for-concept" role="group" aria-label="개념 도구">
+        {toolsShown && reading && <div className="float-corner for-concept" role="group" aria-label="개념 도구" ref={watchCorner}>
           <button type="button" data-tour="postit" className={`listen-main ${postit ? 'on' : ''}`} aria-label="포스트잇"
             aria-pressed={postit} title={postit ? '포스트잇 붙이기 끄기' : '포스트잇: 켜고 개념을 누르면 그 자리에 붙어요'}
             onClick={() => { if (phone) closePanel('settings'); setPostit(!postit); }}>
@@ -672,7 +698,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
           {showNotes && <span className="study-listen-slot" ref={setListenHost} />}
           {!showNotes && <button type="button" className="listen-main" disabled aria-label="듣기" title="설정에서 펫쌤을 켜면 들을 수 있어요"><Headphones size={20} aria-hidden /></button>}
         </div>}
-        {toolsShown && (notesList || twoUp) && filterButton && <div className="float-corner for-workbook" role="group" aria-label="문제집 도구">
+        {toolsShown && (notesList || twoUp) && filterButton && <div className="float-corner for-workbook" role="group" aria-label="문제집 도구" ref={watchCorner}>
           <div className="wbf-anchor">
             {filterOpen && notes && wbView && <div className="wbf-pop">
               <WorkbookFilter view={wbView} pick={notes} onPick={pickWorkbook} onMake={FEATURES.myQuiz ? openMake : undefined}
