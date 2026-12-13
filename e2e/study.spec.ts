@@ -194,11 +194,13 @@ test('목차 버튼으로 열고 닫거나 왼쪽 도구를 골라도 PC 개념�
   const toggle = toolBar.getByRole('button', { name: '목차' });
   // 샘플 과목에는 게임이 없다. 탐험 맵이 있는 과목은 탐험 맵 검사에서 확인한다.
   await expect(toolBar.getByRole('button', { name: '탐험 맵' })).toHaveCount(0);
-  // PC: 🏠 · ☰ · 개념 · 문제집 … ⚙ (디데이는 🏠 위 글씨, 구분선 없음, 2026-12-13). 폰: ☰ · 개념 · 문제집
-  await expect(toolBar.getByRole('button')).toHaveCount(isMobile ? 3 : 5);
+  // PC: 🏠 · ☰ · 개념 · 문제집 … ⚙ (디데이는 🏠 위 글씨, 구분선 없음, 2026-12-13). 폰 아래 막대도 같은 다섯: 🏠 · ☰ · 개념 · 문제집 · ⚙
+  await expect(toolBar.getByRole('button')).toHaveCount(5);
   await expect(toolBar.locator('.rail-sep')).toHaveCount(0);
   await expect(toolBar.locator('button[data-tour="notes"]')).toHaveCount(1);
-  await expect(viewToggle(page).locator('img')).toHaveAttribute('src', '/icons/view-workbook.png');
+  // 문제집 아이콘은 공책 + 연필(빨간 공책 ×는 지우기처럼 보였다). 버튼 이름표는 data-tip
+  await expect(viewToggle(page).locator('svg')).toHaveClass(/lucide-notebook-pen/);
+  await expect(viewToggle(page)).toHaveAttribute('data-tip', '문제집 켜기');
   await expect(viewToggle(page)).toHaveAttribute('aria-pressed', 'false');
   await expect(conceptToggle(page)).toHaveAttribute('aria-pressed', 'true');
   if (isMobile) {
@@ -223,8 +225,10 @@ test('목차 버튼으로 열고 닫거나 왼쪽 도구를 골라도 PC 개념�
   await expect(toggle.locator('svg')).toHaveClass(/lucide-x/);
   const toc = page.locator('.toc-open');
   if (isMobile) {
-    await expect(toc.getByRole('button', { name: '홈으로' })).toBeVisible();
-    await expect(toc.getByRole('button', { name: '설정', exact: true })).toBeVisible();
+    // 폰: 🏠 · ⚙는 목차 판 안이 아니라 아래 막대에 늘 있다 (2026-12-13)
+    await expect(toolBar.getByRole('button', { name: '홈으로' })).toBeVisible();
+    await expect(toolBar.getByRole('button', { name: '설정', exact: true })).toBeVisible();
+    await expect(toc.getByRole('button', { name: '홈으로' })).toHaveCount(0);
   }
   if (!isMobile) {
     expect(await readPosition()).toEqual(before);
@@ -251,7 +255,7 @@ test('목차 버튼으로 열고 닫거나 왼쪽 도구를 골라도 PC 개념�
   await expect(settingsPanel).toHaveCount(0);
 });
 
-test('설정: PC는 오른쪽 아래 단추가 같은 자리에 남고, 폰은 목차 판 ⚙가 ×로 바뀌며 그 아래를 덮는다', async ({ page, isMobile }) => {
+test('설정: PC는 오른쪽 아래 단추가 같은 자리에 남고, 폰은 아래 막대 ⚙로 열면 목차 판 맨 위 줄 ×로 닫으며 그 아래를 덮는다', async ({ page, isMobile }) => {
   await openSubject(page);
   const settings = page.getByRole('region', { name: '설정', exact: true });
   const settingsButton = page.getByRole('button', { name: '설정', exact: true });
@@ -264,7 +268,7 @@ test('설정: PC는 오른쪽 아래 단추가 같은 자리에 남고, 폰은 �
   const before = await cello.boundingBox();
   await openSettings();
   if (isMobile) {
-    // 폰 (2026-12-01): 설정은 목차 판 맨 위 줄 아래를 덮는 전체 화면, 그 줄의 ⚙는 ×. 떠 있는 버튼 · 펜은 안 보인다
+    // 폰 (2026-12-01 · 12-13): 설정은 목차 판 맨 위 줄 아래를 덮는 전체 화면, 닫기(×)는 그 줄 오른쪽. 떠 있는 버튼 · 펜은 안 보인다
     const toc = page.locator('.toc-open');
     await expect(toc.locator('.toc-top')).toBeVisible();
     await expect(toc.getByRole('region', { name: '설정', exact: true })).toBeVisible();
@@ -276,10 +280,18 @@ test('설정: PC는 오른쪽 아래 단추가 같은 자리에 남고, 폰은 �
     await expect(rail(page)).toBeHidden();
     const cover = (await toc.locator('.toc-cover').boundingBox())!;
     expect(cover.y + cover.height).toBeCloseTo(page.viewportSize()!.height, 0);
-    // ×는 설정만 닫고 목차 판으로 돌아간다 (막대도 다시 보인다). Esc는 판을 모두 닫는다
+    // ×는 설정만 닫고 들어온 길로: 아래 막대에서 열었으면 본문으로 (막대도 다시 보인다)
     await settingsButton.click();
     await expect(settings).toHaveCount(0);
     await expect(settingsButton.locator('svg')).not.toHaveClass(/lucide-x/);
+    await expect(page.locator('.toc-open')).toHaveCount(0);
+    await expect(rail(page)).toBeVisible();
+    // 목차 판을 연 채 ⚙를 눌렀으면 ×는 목차 판으로. Esc는 판을 모두 닫는다
+    await rail(page).getByRole('button', { name: '목차' }).click();
+    await settingsButton.click();
+    await expect(settings).toBeVisible();
+    await settingsButton.click();
+    await expect(settings).toHaveCount(0);
     await expect(toc.getByRole('tree')).toBeVisible();
     await expect(rail(page)).toBeVisible();
     await settingsButton.click();
@@ -304,7 +316,7 @@ test('설정: PC는 오른쪽 아래 단추가 같은 자리에 남고, 폰은 �
   const corner = page.locator('.float-corner');
   await expect(corner.getByRole('group', { name: '문제 유형' })).toHaveCount(0);
   await expect(corner.locator('.rail-filter')).toHaveCount(1);
-  if (isMobile) await expect(rail(page).getByRole('button')).toHaveCount(3);
+  if (isMobile) await expect(rail(page).getByRole('button')).toHaveCount(5);
 });
 
 test('OX 안 푼 문제를 문제집에서 바로 풀면 새로고침 뒤에도 안 푼 문제가 0으로 남는다', async ({ page }) => {

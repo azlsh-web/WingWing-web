@@ -1,6 +1,6 @@
 /** 과목 화면: 탐색과 설정은 왼쪽 줄, 공부 도구는 현재 보기의 오른쪽 아래에 둔다. */
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { ArrowLeft, Headphones, ListFilter, StickyNote, X } from 'lucide-react';
+import { ArrowLeft, Headphones, ListFilter, NotebookPen, StickyNote, X } from 'lucide-react';
 import type { QuizFilter, SubjectScreenProps } from '../../app/contracts';
 import { ancestorsOf, buildTree, computeMastery, currentExam, editedIds, findNode, examScopeTree, unitsInScope, withExamQuizzes, withTextEdits } from '../../core';
 import { useAssetUrls, useData, useSubjectSnapshot, useTextEdits } from '../../data/DataProvider';
@@ -172,6 +172,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const filterOpen = panel === 'filter';
   const settingsOpen = panel === 'settings';
   const togglePanel = (which: Exclude<RailPanel, null>) => setPanel((open) => (open === which ? null : which));
+  // 폰 ⚙를 닫으면 들어온 길로: ☰ 목차 판이 열린 채 눌렀으면 목차로, 아래 막대에서 바로 눌렀으면 본문으로
+  const [settingsBack, setSettingsBack] = useState<RailPanel>(null);
   const closePanel = (which: Exclude<RailPanel, null>) => setPanel((open) => (open === which ? null : open));
   const [workbookScroll, setWorkbookScroll] = useState<ScrollCommand>(() => ({ unitId: target.nodeId ?? null, nonce: 0 }));
   const jumpWorkbook = (unitId: Id | null) =>
@@ -534,30 +536,35 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
       <span className="rail-count" aria-hidden>{wbView.left.results}</span>
     </>}
   </button>;
-  // 개념 · 문제집 버튼: 켜진 것은 또렷하게, 꺼진 것은 흐리게 (글자 없이)
+  // 개념 · 문제집 버튼: 켜진 것은 또렷하게, 꺼진 것은 흐리게 (글자 없이 — 이름은 마우스를 올리면 바로 옆에, data-tip)
+  // 문제집 아이콘: 빨간 공책에 ×라 지우기 버튼처럼 보였다 — 쓰던 아이콘 묶음(lucide)의 공책 + 연필로 (2026-12-13)
   const viewButtons = <>
     <button type="button" className="study-view-toggle view-concept" aria-label="개념" aria-pressed={!focus && (!notes || conceptOn)}
-      title={focus || !notes ? '개념' : conceptOn ? '개념 끄기' : '개념 켜기'} onClick={toggleConcept}>
+      data-tip={focus || !notes ? '개념' : conceptOn ? '개념 끄기' : '개념 켜기'} onClick={toggleConcept}>
       <img src="/icons/view-concept.png" alt="" />
     </button>
     <button type="button" data-tour="notes" className="study-view-toggle view-workbook" aria-label="문제집" aria-pressed={!focus && !!notes}
-      title={focus ? '문제집' : !notes ? '문제집 켜기' : conceptOn ? '문제집 끄기' : '문제집'} onClick={toggleWorkbook}>
-      <img src="/icons/view-workbook.png" alt="" />
+      data-tip={focus ? '문제집' : !notes ? '문제집 켜기' : conceptOn ? '문제집 끄기' : '문제집'} onClick={toggleWorkbook}>
+      <NotebookPen size={24} aria-hidden />
     </button>
   </>;
   const home = <SubjectHome exams={snap.exams} onHome={onHome} />;
-  // 폰에서 설정의 ×를 누르면 목차 판으로 돌아간다 (들어온 길 그대로)
+  // 폰에서 설정의 ×를 누르면 들어온 길로 돌아간다 (목차 판에서 열었으면 목차, 아래 막대에서 열었으면 본문)
   const settingsButton = <SettingsButton className="rail-btn rail-panel-btn" open={settingsOpen}
-    onToggle={() => setPanel((open) => (open === 'settings' ? (phone ? 'toc' : null) : 'settings'))} />;
-  // 왼쪽 줄: 🏠 | 개념 · 문제집 · 🎮 … 맨 아래 | ☰ ⚙ (구분선 둘). 펜툴은 글자를 끌어 고르면 그 자리에 뜬다 (사용자 2026-12-12)
-  // 폰 아래 막대: ☰ · 개념 · 문제집 · 🎮
-  const rail = <Rail tocOpen={tocShown} leading={phone ? undefined : home}
+    onToggle={() => {
+      if (settingsOpen) { setPanel(phone ? settingsBack : null); return; }
+      setSettingsBack(panel === 'toc' ? 'toc' : null);
+      setPanel('settings');
+    }} />;
+  // 왼쪽 줄: 디데이 · 🏠 · ☰ · 개념 · 문제집 · 🎮 … 맨 아래 ⚙. 펜툴은 글자를 끌어 고르면 그 자리에 뜬다 (사용자 2026-12-12)
+  // 폰 아래 막대: 🏠(디데이는 그 위 작은 글씨) · ☰ · 개념 · 문제집 · 🎮 · ⚙ — 홈 · 설정 · 디데이가 ☰ 판 안에 숨어 있었다 (2026-12-13)
+  const rail = <Rail tocOpen={tocShown} leading={home}
     onToc={() => setPanel(tocShown ? null : 'toc')}
     tools={phone ? undefined : <>
       {viewButtons}
       {focusButton}
     </>}
-    trailing={phone ? <>{viewButtons}{focusButton}</> : settingsButton} />;
+    trailing={phone ? <>{viewButtons}{focusButton}{settingsButton}</> : settingsButton} />;
 
   // PC ⚙ 설정: ☰ 목차와 같은 자리 · 같은 모양의 판 (한 번에 하나만 열린다)
   const settingsDock = settingsOpen && !phone && (
@@ -576,8 +583,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
         onSelect={jump}
         workbookScope={workbookScope ?? undefined}
         onWorkbookScope={changeWorkbookScope}
-        lead={phone ? home : undefined}
-        trail={phone ? settingsButton : undefined}
+        // 폰 설정은 아래 막대를 덮는다 — 그동안 닫기(×)는 목차 판 맨 위 줄 오른쪽
+        trail={phone && settingsOpen ? settingsButton : undefined}
         cover={phone && settingsOpen ? <div className="toc-cover">{settingsPanel}</div> : undefined}
         // 처리 중인 파일이 있을 때만 — 빈 칸이면 위 구분선만 남아 목차 아래에 가로선이 생긴다
         footer={uploads.length > 0 &&

@@ -26,7 +26,7 @@ export function SubjectHome({ exams, onHome }: { exams: Exam[]; onHome: () => vo
           <span className="sr-only">{exam.name} · {description}</span>
         </span>
       )}
-      <button type="button" className="rail-btn" onClick={onHome} aria-label="홈으로" title="홈으로">
+      <button type="button" className="rail-btn" onClick={onHome} aria-label="홈으로" data-tip="홈으로">
         <Home size={20} aria-hidden />
       </button>
     </div>
