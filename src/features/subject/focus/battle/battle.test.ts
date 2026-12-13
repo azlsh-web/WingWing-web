@@ -17,11 +17,11 @@ import {
   wheelDeltaToZoomFactor,
   zoomCameraAroundPoint,
 } from './mapCamera';
-import { buildTopDownWorld, FINAL_NODE_ID, findWalkPath, isWalkable, plainText } from './mapLayout';
+import { bubbleMarkdown, buildTopDownWorld, FINAL_NODE_ID, findWalkPath, isWalkable, plainText } from './mapLayout';
 import { getRecentQuestionIds, pickRotatedRound, recordAskedQuestionIds, resetQuestionHistory } from './questionPicker';
 import { loadLastPlayedChapter, loadPlayerPosition, saveLastPlayedChapter, savePlayerPosition } from './storage';
 import { LANE_ZONES, MAX_POS_X, MIN_POS_X, laneCenter, posToZone } from './oxLanes';
-import { SEGMENT_HP, SOFT_HIT_DAMAGE, advanceAfterFeedback, buildVictoryReviewItems, createInitialBattleState, healthBarSegments, segmentHps, submitOxAnswer } from './useBattleEngine';
+import { SEGMENT_HP, SOFT_HIT_DAMAGE, advanceAfterFeedback, buildVictoryReviewItems, createInitialBattleState, healthBarCells, healthBarSegments, segmentHps, submitOxAnswer } from './useBattleEngine';
 import type { BattleQuestion, BattleSessionConfig } from './types';
 
 /** 생명과학 NEW 원고(과목/생명과학 NEW/Work)를 사이트 반영과 같은 길로 만든 과목 */
@@ -245,7 +245,7 @@ describe('생명과학 NEW 글 → 탐험 맵 자동 생성', () => {
     const q = bio.quizzes.find((x) => x.format === 'ox')!;
     const battle = quizToOxQuestion(q, 'n')!;
     expect(battle.answer).toBe(q.answerIndex === 0);
-    expect(battle.explanation).toBe(plainText(q.choices[q.answerIndex!]!.explanation));
+    expect(battle.explanation).toBe(bubbleMarkdown(q.choices[q.answerIndex!]!.explanation));
     expect(quizToOxQuestion(bio.quizzes.find((x) => x.format !== 'ox')!, 'n')).toBeNull();
   });
 
@@ -465,6 +465,28 @@ describe('questionPicker 순환·셔플 출제 & useBattleEngine 상태 머신',
     expect(s.feedback?.slot).toBe(second.slot);
     expect(segmentHps(s)[second.slot]).toBe(0);
     expect(segmentHps(s)[first.slot]).toBe(SEGMENT_HP - 1);
+  });
+
+  it('체력바는 지금 개념을 살아 있는 칸 맨 오른쪽에 두어, 크리티컬이 다른 개념 칸까지 깎아 보이지 않는다', () => {
+    let s = createInitialBattleState({ ...sampleConfig, questions: pool, roundSize: 2 }, { rng: () => 0.25 });
+    expect(healthBarCells(s)).toEqual({ hps: [SEGMENT_HP, SEGMENT_HP], focusIndex: 1 });
+
+    // 첫 개념을 그냥 정답 → 맞힌 칸이 오른쪽 끝에서 1/3 깎여 보인다
+    const first = s.queue[0]!;
+    s = submitOxAnswer(s, first.question.answer ? 1 : -1, () => 0);
+    expect(healthBarCells(s)).toEqual({ hps: [SEGMENT_HP, SEGMENT_HP - 1], focusIndex: 1 });
+    s = advanceAfterFeedback(s);
+
+    // 다음 개념이 오른쪽 끝 칸(가득 참), 1/3 깎인 개념은 왼쪽 칸으로. 합계로 그리면 [3, 2]가 돼 칸이 섞였다
+    expect(healthBarCells(s)).toEqual({ hps: [SEGMENT_HP - 1, SEGMENT_HP], focusIndex: 1 });
+
+    // 크리티컬 → 오른쪽 끝 칸만 비고, 1/3 깎인 칸은 그대로
+    const second = s.queue[0]!;
+    s = submitOxAnswer(s, second.question.answer ? 2 : -2, () => 0);
+    expect(s.feedback?.damage).toBe(SEGMENT_HP);
+    expect(healthBarCells(s)).toEqual({ hps: [SEGMENT_HP - 1, 0], focusIndex: 1 });
+    s = advanceAfterFeedback(s);
+    expect(healthBarCells(s)).toEqual({ hps: [SEGMENT_HP - 1, 0], focusIndex: 0 });
   });
 
   it('바닥 5레인은 왼쪽부터 O⚡·O·힌트·X·X⚡이다', () => {

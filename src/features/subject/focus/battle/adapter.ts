@@ -1,7 +1,7 @@
 /** 게시판에 묶인 문제집 OX와 게임 OX → 몹 · 소보스 · 장 보스 전투 */
 import { gameFigureKey, type GameChapterText, type GameCharacter } from '../../../../core/workflow/game';
 import type { Quiz } from '../../../../types/schema';
-import { plainText, type MapBoard, type WorldMob, type WorldUnitBoss } from './mapLayout';
+import { bubbleMarkdown, type MapBoard, type WorldMob, type WorldUnitBoss } from './mapLayout';
 import { conceptLoot } from './loot';
 import type { BattleQuestion, BattleSessionConfig, BossTalk } from './types';
 
@@ -16,7 +16,7 @@ function battleTalk(game?: GameCharacter): BossTalk {
 /** OX 문제 하나 → 전투 문항. 선지 0 = O. 해설은 정답 선지의 풀이 */
 export function quizToOxQuestion(quiz: Quiz, nodeId: string): BattleQuestion | null {
   if (quiz.retired || quiz.format !== 'ox' || (quiz.answerIndex !== 0 && quiz.answerIndex !== 1)) return null;
-  const prompt = plainText(quiz.question);
+  const prompt = bubbleMarkdown(quiz.question);
   if (!prompt) return null;
   const right = quiz.choices[quiz.answerIndex]?.explanation?.trim();
   return {
@@ -25,7 +25,7 @@ export function quizToOxQuestion(quiz: Quiz, nodeId: string): BattleQuestion | n
     attackType: 'normal',
     prompt,
     answer: quiz.answerIndex === 0,
-    explanation: plainText(right || quiz.explanation || '개념 글을 다시 읽어 보자.'),
+    explanation: bubbleMarkdown(right || quiz.explanation || '개념 글을 다시 읽어 보자.'),
     bossTalk: battleTalk(),
   };
 }
@@ -46,9 +46,9 @@ function boardQuestions(board: MapBoard, quizzes: readonly Quiz[], boss?: GameCh
     nodeId,
     conceptKey: nodeId,
     attackType: 'normal',
-    prompt: plainText(ox.text),
+    prompt: bubbleMarkdown(ox.text),
     answer: ox.answer,
-    explanation: plainText(ox.why),
+    explanation: bubbleMarkdown(ox.why),
     bossTalk,
   }));
   return [...questions, ...gameQuestions];
