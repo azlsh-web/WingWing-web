@@ -2,7 +2,7 @@
 /**
  * 공용 UI 부품.
  */
-import { Suspense, createContext, lazy, memo, use, useCallback, useContext, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { Suspense, createContext, lazy, memo, use, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { ringOf, type Ring } from '../core';
 import type { MasteryStat } from '../types/schema';
@@ -66,11 +66,18 @@ export function Modal({ open, title, onClose, children, actions, aside, closeBut
     if (open && !d.open) d.showModal();
     if (!open && d.open) d.close();
   }, [open]);
+  // Esc는 브라우저가 창을 먼저 닫는다. 부르는 쪽이 닫지 않기로 했으면(꼭 답해야 하는 닉네임 정하기) 다시 띄운다 (2026-12-13)
+  const openNow = useRef(open);
+  useLayoutEffect(() => { openNow.current = open; }, [open]);
+  const closed = () => {
+    onClose();
+    window.setTimeout(() => { const d = ref.current; if (d?.isConnected && openNow.current && !d.open) d.showModal(); }, 0);
+  };
   const head = aside
     ? <div className="ui-modal-head"><h2 id={titleId} className="ui-modal-title">{title}</h2>{aside}</div>
     : <h2 id={titleId} className="ui-modal-title">{title}</h2>;
   return (
-    <dialog ref={ref} className="ui-modal" onClose={onClose} aria-labelledby={titleId}
+    <dialog ref={ref} className="ui-modal" onClose={closed} aria-labelledby={titleId}
       onMouseDown={(e) => { downOutside.current = e.target === e.currentTarget; }}
       onClick={(e) => { if (downOutside.current && e.target === e.currentTarget) onClose(); }}>
       <div className={`ui-modal-body${closeButton ? ' has-x' : ''}`}>

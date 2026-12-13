@@ -14,6 +14,7 @@ import type { AskEntry } from './AskAi';
 import { useSaveQuizAttempt } from './useSaveQuizAttempt';
 import type { QuizBooks } from './books';
 import { workbookGroups, workbookJumpTarget, workbookNumbers, workbookViewOf, type WorkbookPick } from './workbookOrder';
+import { FEATURES } from '../../../app/features';
 import './Workbook.css';
 
 const SYMBOLS: Record<SolveResult, string> = { o: 'O', peek: '△', x: 'X' };
@@ -221,7 +222,7 @@ function WorkbookQuestion({ quiz, number, asked, session, onSession, history, au
               {retireOpen && <div className="wb-retire-pop" ref={retireDialog} id={retireDialogId} role="dialog" tabIndex={-1}
                 aria-labelledby={`${retireDialogId}-title`} aria-describedby={`${retireDialogId}-detail`}>
                 <p id={`${retireDialogId}-title`}>{retireRestricted ? '공개 중인 문제예요.' : '내가 만든 문제를 내릴까요?'}</p>
-                <p id={`${retireDialogId}-detail`}>{retireRestricted ? '공개 문제는 과목 주인이나 함께 만드는 사람이 내릴 수 있어요.'
+                <p id={`${retireDialogId}-detail`}>{retireRestricted ? (FEATURES.coMakers ? '공개 문제는 과목 주인이나 함께 만드는 사람이 내릴 수 있어요.' : '공개 문제는 과목 주인이 내릴 수 있어요.')
                   : shared ? '모든 사람의 문제집에서 사라지고 풀이 기록은 남아요.' : '내 문제집에서 사라지고 풀이 기록은 남아요.'}</p>
                 <div className="wb-retire-actions">
                   <Button size="small" variant="ghost" disabled={retiring} onClick={() => { closeRetire(); retireTrigger.current?.focus(); }}>

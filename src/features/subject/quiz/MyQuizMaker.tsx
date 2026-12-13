@@ -16,6 +16,7 @@ import type { BlockRevision, ContentBlock, Id, MyQuizInput, QuizFormat, SubjectS
 import { QUIZ_FORMAT_LABEL } from '../../../types/schema';
 import { Button, useToast } from '../../../ui';
 import { useSampleMode } from '../../../ui/sample';
+import { FEATURES } from '../../../app/features';
 import { downloadBlob, makeZip, readZipEntries } from '../magic/zip';
 import { handFieldNames, itemLabel, missingHandFields, type HandField } from './myQuizForm';
 
@@ -36,7 +37,8 @@ export function MyQuizMaker({ snap, units, scopeTitle, format, scopeControl, onC
   /** 저장하고 과목을 다시 불러온 뒤 — 문제집이 방금 만든 문제가 보이게 필터를 넓힌다 */
   onSaved?: (ids: Id[]) => void;
 }) {
-  const [tab, setTab] = useState<'ai' | 'hand'>('ai');
+  // 💬 ChatGPT 탭은 발표판에서 숨김 (app/features.ts, 2026-12-13) — 꺼 두면 ✍️ 직접 쓰기만
+  const [tab, setTab] = useState<'ai' | 'hand'>(FEATURES.myQuizChatGpt ? 'ai' : 'hand');
   // 로그인 전 둘러보기: 만든 문제는 이 탭 메모리에만 있다 — 모두에게 보인다고 하지 않는다
   const sample = useSampleMode();
   const fixed: Fmt | null = format && format !== 'short' ? format : null;
@@ -54,12 +56,12 @@ export function MyQuizMaker({ snap, units, scopeTitle, format, scopeControl, onC
         <div className="qp-title"><strong>✏️ 내 문제 만들기</strong><span className="muted">{scopeTitle} · {fixed ? QUIZ_FORMAT_LABEL[fixed] : '모두'} · 항목 {all.length}개</span></div>
       </header>
       {scopeControl}
-      <div className="mq-tabs" role="tablist">
+      {FEATURES.myQuizChatGpt && <div className="mq-tabs" role="tablist">
         <button role="tab" aria-selected={tab === 'ai'} className={tab === 'ai' ? 'on' : ''} onClick={() => setTab('ai')}>💬 ChatGPT로 만들기</button>
         <button role="tab" aria-selected={tab === 'hand'} className={tab === 'hand' ? 'on' : ''} onClick={() => setTab('hand')}>✍️ 직접 쓰기</button>
-      </div>
+      </div>}
       {!all.length ? <p className="muted">이 범위에는 문제를 만들 수 있는 시험 범위 항목이 없어요.</p>
-        : tab === 'ai' ? <ByAi snap={snap} scopeTitle={scopeTitle} formats={fixed ? [fixed] : FORMATS} items={items} onDone={onClose} onSaved={onSaved} />
+        : tab === 'ai' && FEATURES.myQuizChatGpt ? <ByAi snap={snap} scopeTitle={scopeTitle} formats={fixed ? [fixed] : FORMATS} items={items} onDone={onClose} onSaved={onSaved} />
         : <ByHand snap={snap} fixed={fixed} items={items} onDone={onClose} onSaved={onSaved} />}
       <p className="muted mq-note">{sample
         ? '샘플에서 만든 문제는 이 탭에만 있고 새로 고치면 사라져요. 로그인하면 내 닉네임과 함께 모두에게 보여요.'

@@ -2,7 +2,7 @@
  * ✎ 과목 주인 판 — 홈 카드의 ✎ · 과목 안 ⚙ '과목 관리'(내 과목만)로 뜨는 팝업, 바깥을 누르면 닫힌다 (사용자 2026-11-27 · 12-08).
  *   머리줄: 과목 이름 · 🪄 마술봉 · 과목 정보 고치기 · 순서 ‹ › · 🗑 지우기 · 할 일이 있을 때만 🎙
  *   그 아래: 공개 신청 · 펜툴 스위치(공개는 신청 → 관리자 승인, 2026-12-08), 수업 시간 · D-day, 한 달 달력
- *   그 아래: 함께 만드는 사람 · 그룹 (People, 2026-12-12 역할 층)
+ *   그 아래: 함께 만드는 사람 · 그룹 (People, 2026-12-12 역할 층) — 발표판에서는 숨김 (app/features.ts, 2026-12-13)
  *   맨 아래: 들어온 🚩 신고 · 공유 신청이 있을 때만 (QuizInbox)
  * 함께 만드는 사람에게는 🪄 · 달력 · 사람 목록 · 신고만 — 정보 · 순서 · 지우기 · 공개 · 펜툴은 주인 일이라 숨긴다(서버도 404)
  *   날짜를 누르면 판 오른쪽(폰은 달력 아래)에 그 날 하루(DayPanel)
@@ -13,6 +13,7 @@ import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, Pencil, Trash2 } from 'lucide-react';
 import type { HomeScreenProps } from '../../app/contracts';
+import { FEATURES } from '../../app/features';
 import { calendarDay, dday, isoDate, liveSession, nextExam, pendingTranscripts, sessionTodo, sessionsBetween, termRange, TRANSCRIPT_TODO_DAYS } from '../../core';
 import { useData, useRefreshSubject, useSubjectCalendars } from '../../data/DataProvider';
 import type { IsoDate, SubjectSnapshot } from '../../types/schema';
@@ -216,7 +217,7 @@ export function SubjectCard({ snap, now, onClose, onMagic, onMove, canPrev, canN
           </div>
           {day && <DayPanel key={day} snap={snap} date={day} now={now} onClose={() => setDay(null)} />}
         </div>
-        <People subject={snap.subject} owner={owner} userId={userId} onLeft={onClose} />
+        {(FEATURES.coMakers || (FEATURES.groups && owner)) && <People subject={snap.subject} owner={owner} userId={userId} onLeft={onClose} />}
         <QuizInbox subjectId={subjectId} />
       </Modal>
       {editing && <SubjectForm snap={snap} onClose={() => setEditing(false)} />}

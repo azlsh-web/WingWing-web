@@ -25,6 +25,7 @@ import { saveLastSubject } from './today';
 import { useHomeNumbers } from './useHomeNumbers';
 import { SubjectManage } from './SubjectManage';
 import { Groups } from './Groups';
+import { FEATURES } from '../../app/features';
 import { AddSubject } from './AddSubject';
 import { useNow } from './useNow';
 import { SubjectForm } from './SubjectForm';
@@ -193,8 +194,8 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, onAskLogin
         <span className="term-now" aria-live="polite">{termLabel(term)}</span>
         <button className="term-step" disabled={!newer} onClick={() => newer && pickTerm(termKey(newer))} aria-label="다음 학기" title={newer ? termLabel(newer) : undefined}><ChevronRight size={14} aria-hidden /></button>
         <button className="term-step term-add" onClick={() => setAddingTerm(true)}><Plus size={14} aria-hidden />학기 추가</button>
-        {/* 자유 그룹 (2026-12-12 역할 층) — 로그인한 사람만 */}
-        {canEdit && !onAskLogin && <button className="term-step term-add" onClick={() => setGrouping(true)}><Users size={14} aria-hidden />그룹</button>}
+        {/* 자유 그룹 (2026-12-12 역할 층) — 로그인한 사람만. 발표판에서는 숨김 (app/features.ts) */}
+        {FEATURES.groups && canEdit && !onAskLogin && <button className="term-step term-add" onClick={() => setGrouping(true)}><Users size={14} aria-hidden />그룹</button>}
       </nav>
       {notice}
 
@@ -263,7 +264,7 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, onAskLogin
 
       {touring && <HomeTour onClose={() => setTour('off')} canEdit={canEdit} guest={!!onAskLogin} empty={emptyTour} />}
 
-      {grouping && <Groups userId={userId} onClose={() => setGrouping(false)} />}
+      {FEATURES.groups && grouping && <Groups userId={userId} onClose={() => setGrouping(false)} />}
 
       {addingTerm && <TermForm terms={terms} now={now} onAdd={addTerm} onClose={() => setAddingTerm(false)} />}
 
