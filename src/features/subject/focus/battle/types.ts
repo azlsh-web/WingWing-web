@@ -17,9 +17,10 @@ export interface BattleQuestion {
   /** 같은 개념을 다시 물을 때 묶는 키 (없으면 nodeId로 묶는다) */
   conceptKey?: string;
   attackType: 'normal';
+  /** 문제 (한 줄 마크다운 — 굵게 · 수식을 그린다) */
   prompt: string;
   answer: boolean;
-  /** 정답 선지의 풀이 */
+  /** 정답 선지의 풀이 (한 줄 마크다운) */
   explanation: string;
   bossTalk: BossTalk;
   /** 문제집에서 가져온 OX만 학습 기록에 쓴다 */

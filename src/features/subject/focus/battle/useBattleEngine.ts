@@ -323,7 +323,30 @@ export function segmentHps(state: Pick<BattleState, 'queue' | 'totalSegments'>):
   return hps;
 }
 
-/** 보스 체력바는 합계를 왼쪽부터 채워 오른쪽 끝부터 줄어든다. */
+/**
+ * 보스 체력바에 그릴 칸 차례. 지금 묻는(또는 방금 맞힌) 개념을 살아 있는 칸 중 맨 오른쪽에 둔다.
+ * 합계를 왼쪽부터 채우면 다른 개념이 덜 깎였을 때 칸 경계가 밀려, 한 개념의 크리티컬이
+ * 다음 개념 칸까지 깎는 것처럼 보였다. 칸마다 자기 개념 체력만 그려서 깎임이 그 칸을 넘지 않게 한다.
+ */
+export function healthBarCells(
+  state: Pick<BattleState, 'queue' | 'totalSegments' | 'feedback'>,
+): { hps: number[]; focusIndex: number } {
+  const bySlot = segmentHps(state);
+  const focusSlot = state.feedback ? state.feedback.slot : state.queue[0]?.slot;
+  const others: number[] = [];
+  bySlot.forEach((hp, slot) => {
+    if (slot !== focusSlot && hp > 0) others.push(hp);
+  });
+  const hps = new Array<number>(state.totalSegments).fill(0);
+  others.forEach((hp, i) => {
+    hps[i] = hp;
+  });
+  if (focusSlot === undefined) return { hps, focusIndex: -1 };
+  hps[others.length] = bySlot[focusSlot] ?? 0;
+  return { hps, focusIndex: others.length };
+}
+
+/** 합계를 왼쪽부터 채운 칸 (예전 체력바 방식, 테스트에서만 쓴다). */
 export function healthBarSegments(hp: number, count: number): number[] {
   return Array.from({ length: count }, (_, index) => Math.max(0, Math.min(SEGMENT_HP, hp - index * SEGMENT_HP)));
 }

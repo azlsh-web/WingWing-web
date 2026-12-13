@@ -167,11 +167,13 @@ type MarkdownProps = {
   markdown: string; resolveAsset?: (key: string) => string | undefined; blank?: boolean; math?: boolean; lineBreaks?: boolean;
   /** 그림 띠: 기본은 학습 그림만. 'concept'은 개념 본문 전용 — 그 개념의 그림을 모두 띠 하나로(교재 그림·도식 먼저) */
   figureStrip?: FigureStripMode;
+  /** 한 줄 글(선지 · 말풍선 · 목록 한 줄): 버튼 · 문단 안에 넣을 수 있게 span으로 그린다 */
+  inline?: boolean;
 };
 const FIG = /\]\(fig:([^)\s]+)\)/g;
 /** 글 · 설정이 같고 이 글에 든 그림의 주소도 같으면 같은 것 — resolveAsset은 부를 때마다 새 함수라 함수끼리는 비교하지 않는다 */
 function sameMarkdown(a: MarkdownProps, b: MarkdownProps): boolean {
-  if (a.markdown !== b.markdown || a.blank !== b.blank || a.math !== b.math || a.lineBreaks !== b.lineBreaks || a.figureStrip !== b.figureStrip) return false;
+  if (a.markdown !== b.markdown || a.blank !== b.blank || a.math !== b.math || a.lineBreaks !== b.lineBreaks || a.figureStrip !== b.figureStrip || a.inline !== b.inline) return false;
   if (a.resolveAsset === b.resolveAsset) return true;
   for (const m of b.markdown.matchAll(FIG)) if (a.resolveAsset?.(m[1]!) !== b.resolveAsset?.(m[1]!)) return false;
   return true;
@@ -188,11 +190,13 @@ function MarkdownWait(props: ViewProps) {
  * 읽던 단원이 바뀌거나 펜 · 포스트잇을 쓸 때 과목 화면이 다시 그려져도, 글이 같으면 다시 만들지 않는다 (2026-12-01).
  * 셀로판지 · 수식 스위치(문맥 값)가 바뀌면 그대로 다시 그린다.
  */
-export const Markdown = memo(function Markdown({ markdown, resolveAsset, blank: blankProp, math: mathProp, lineBreaks = false, figureStrip = 'learning' }: MarkdownProps) {
+export const Markdown = memo(function Markdown({ markdown, resolveAsset, blank: blankProp, math: mathProp, lineBreaks = false, figureStrip = 'learning', inline = false }: MarkdownProps) {
   const inBlank = useContext(BlankContext);
   const inMath = useContext(MathContext);
-  const props: ViewProps = { markdown, resolveAsset, blank: blankProp ?? inBlank, math: mathProp ?? inMath, lineBreaks, figureStrip };
+  const props: ViewProps = { markdown, resolveAsset, blank: blankProp ?? inBlank, math: mathProp ?? inMath, lineBreaks, figureStrip, inline };
   const View = markdownView;
   if (View) return <View {...props} />;
+  // 한 줄 글은 받는 동안 원래 글자를 잠깐 보여 준다 (버튼 안에 블록 스켈레톤을 넣지 않게)
+  if (inline) return <Suspense fallback={<span>{markdown}</span>}><MarkdownWait {...props} /></Suspense>;
   return <Suspense fallback={<SkelLines n={Math.min(4, Math.max(1, Math.ceil(markdown.length / 120)))} />}><MarkdownWait {...props} /></Suspense>;
 }, sameMarkdown);

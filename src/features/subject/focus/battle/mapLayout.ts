@@ -238,6 +238,15 @@ export function plainText(markdown: string): string {
     .trim();
 }
 
+/** 문제 · 풀이 말풍선용: 그림 · 줄바꿈만 걷어내고 굵게 · 수식($…$) · 코드는 남긴다 — 화면에서 Markdown(inline)으로 그린다.
+ *  plainText로 표시를 걷으면 `$\text{Na}^+$`가 글자 그대로 보였다 (2026-12-13) */
+export function bubbleMarkdown(markdown: string): string {
+  return markdown
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 /** 개념 제목에 맞는 몹 얼굴. 맞는 말이 없으면 순서대로 돌려 쓴다 */
 function mobEmoji(title: string, index: number): string {
   if (/화석|지층|공룡|뼈|골격/.test(title)) return '🦴';
