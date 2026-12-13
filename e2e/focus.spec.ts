@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 test.use({ reducedMotion: 'reduce' });
 test.describe.configure({ timeout: 55_000 });
@@ -288,4 +288,117 @@ test('도감에서 확인을 거쳐 이 브라우저의 탐험 기록만 초기�
     adventureHistory: ['progress:v2', 'progress:v3', 'pos:v3', 'q-history:v1', 'memory:v1'].map((key) => localStorage.getItem(`wingwing:focus-maple:${key}`)),
     workbookPick: localStorage.getItem('wingwing.workbookPick.reset-check'),
   }))).toEqual({ adventureHistory: [null, null, null, null, null], workbookPick: '{}' });
+});
+
+/** 답 쪽 끝 레인(크리티컬)까지 가서 고른다 */
+async function answerSure(battle: Locator, side: boolean) {
+  const letter = side ? 'O' : 'X';
+  const arrow = battle.getByRole('button', { name: side ? '왼쪽 레인으로 이동' : '오른쪽 레인으로 이동' });
+  await arrow.click();
+  await expect(battle.getByRole('button', { name: `${letter}로 고르기 (Space)` })).toBeVisible();
+  await arrow.click();
+  await battle.getByRole('button', { name: `${letter} 크리티컬로 고르기 (Space)` }).press('Enter');
+}
+
+/** 복습 창이 화면 밖으로 나가거나 옆으로 넘치지 않는다 (PC · 폰) */
+async function expectHubFits(page: Page, hub: Locator) {
+  const size = page.viewportSize();
+  const box = await hub.boundingBox();
+  expect(size && box).toBeTruthy();
+  expect(box!.x).toBeGreaterThanOrEqual(0);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(size!.width + 1);
+  expect(box!.y).toBeGreaterThanOrEqual(0);
+  expect(box!.y + box!.height).toBeLessThanOrEqual(size!.height + 1);
+  expect(await hub.locator('.mm-review').evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  await expect(hub.getByRole('button', { name: '복습 닫기' })).toBeInViewport();
+}
+
+test('복습 창: 오답 노트 문제를 다시 맞히면 노트에서 떼고, 확신하고 틀리면 착각으로 남긴다', async ({ page }) => {
+  test.setTimeout(105_000);
+  // 기록을 심으려면 개념 · 문제 id가 필요하다: 사이트를 한 번 열어 모의 데이터에서 읽고, 이 브라우저 저장소에 적는다
+  await page.goto(BIO, { waitUntil: 'domcontentloaded' });
+  const seed = await page.evaluate(async () => {
+    const { bioNewSubject } = await import('/src/data/mock/bioFixture.ts');
+    const { gameChapters } = await import('/src/features/subject/focus/game.ts');
+    const { resolveReviewBattle } = await import('/src/features/subject/focus/battle/adapter.ts');
+    const source = bioNewSubject('bio-review-test');
+    const revisions = Object.fromEntries(source.revisions.map((r) => [r.blockId, r]));
+    const [chapter] = gameChapters({ ...source, revisions }, 'ttak');
+    const concepts = chapter.units.flatMap((unit) => unit.nodes)
+      .filter((node) => !node.out)
+      .map((node) => ({ node, quizzes: chapter.quizzes.get(node.id) ?? [], chapterNumber: chapter.number }))
+      .filter((concept) => concept.quizzes.length > 0 || Boolean(concept.node.game?.ox.length))
+      .slice(0, 3);
+    const questions = concepts.map((concept) => resolveReviewBattle('probe', '복습', [concept])?.questions ?? []);
+    const [first, second, third] = concepts.map((concept) => concept.node.id);
+    const noted = questions[0][1];
+    const now = Date.now();
+    const HOUR = 3_600_000;
+    const DAY = 24 * HOUR;
+    const base = { misconception: false, seen: 3, right: 3, sure: 3, sureRight: 3, hints: 0, missed: [] };
+    // 깬 개념 셋: ① 복습할 때 + 한 시간 전에 틀린 문제 하나 ② 사흘 뒤에 올 단단한 개념 ③ 기록 없이 깨 둔 개념 (첫 점검)
+    localStorage.setItem('wingwing:focus-maple:progress:v3', JSON.stringify({ clearedKeys: [first, second, third].map((id) => `node:${id}`) }));
+    localStorage.setItem('wingwing:focus-maple:memory:v1', JSON.stringify({
+      [first]: { ...base, box: 2, dueAt: now - 1000, lastAt: now - DAY, missed: [noted.id], missedAt: { [noted.id]: now - HOUR } },
+      [second]: { ...base, box: 4, dueAt: now + 3 * DAY, lastAt: now - DAY },
+    }));
+    const answers = Object.fromEntries([...questions[0], ...questions[2]].map((q) => [q.prompt, q.answer]));
+    return { first, third, notedPrompt: noted.prompt, answers };
+  }) as { first: string; third: string; notedPrompt: string; answers: Record<string, boolean> };
+
+  await openMap(page);
+  await map(page).getByRole('button', { name: '탐험 시작' }).click();
+  await map(page).getByRole('button', { name: '복습 (지금 2개)', exact: true }).click();
+  const hub = page.getByRole('dialog', { name: '복습', exact: true });
+  await expect(hub.getByText('지금 복습할 개념 2개')).toBeVisible();
+  await expect(hub.getByText('오답 노트 1문제')).toBeVisible();
+  await expect(hub.getByText(/방금 본/)).toHaveCount(0);
+  await expect(hub.getByText('첫 점검')).toHaveCount(1);
+  await expect(hub.getByRole('button', { name: '복습 시작 · 2문제' })).toBeVisible();
+  await expectHubFits(page, hub);
+
+  // 오답 노트 다시 풀기: 노트에 붙은 그 문제가 나오고, 한 시간 쉰 뒤라 힌트 없이 맞히면 떼어진다
+  await hub.getByRole('button', { name: '틀린 문제 다시 풀기 · 1문제' }).click();
+  const noteBattle = page.getByRole('dialog', { name: '오답 노트 다시 풀기 OX 대결', exact: true });
+  await expect(noteBattle.locator('.fb-boss-bubble .fb-bubble-text')).toHaveText(seed.notedPrompt);
+  await answerSure(noteBattle, seed.answers[seed.notedPrompt]);
+  const noteFeedback = noteBattle.getByRole('region', { name: '문제 해설' });
+  await expect(noteFeedback.getByLabel(/정답 [OX].*맞힘/)).toBeVisible();
+  await expect(noteFeedback.locator('.fb-explain-memory')).toHaveText('오답 노트에 있던 문제를 맞혔어요. 노트에서 뗄게요.');
+  await noteFeedback.getByRole('button', { name: /결과 보기/ }).click();
+  await expect(noteBattle.getByRole('region', { name: '기억 단계' })).toBeVisible();
+  await noteBattle.getByRole('button', { name: /완료 · 맵으로/ }).click();
+  await expect(noteBattle).toHaveCount(0);
+  expect(await page.evaluate((id) => {
+    const saved = JSON.parse(localStorage.getItem('wingwing:focus-maple:memory:v1') ?? '{}')[id];
+    return { box: saved?.box, missed: saved?.missed };
+  }, seed.first)).toEqual({ box: 3, missed: [] });
+
+  // 남은 한 개념(첫 점검)을 확신하고 틀린다: 착각으로 표시되고, 그 문제가 오답 노트에 붙는다
+  await map(page).getByRole('button', { name: '복습 (지금 1개)', exact: true }).click();
+  await expect(hub.getByText('지금 복습할 개념 1개')).toBeVisible();
+  await expect(hub.locator('.mm-review-missed')).toHaveCount(0);
+  await hub.getByRole('button', { name: '복습 시작 · 1문제' }).click();
+  const dueBattle = page.getByRole('dialog', { name: '7장 복습 OX 대결', exact: true });
+  const question = dueBattle.locator('.fb-boss-bubble .fb-bubble-text');
+  await expect(question).toBeVisible();
+  const answer = seed.answers[(await question.innerText()).trim()];
+  expect(typeof answer).toBe('boolean');
+  await answerSure(dueBattle, !answer);
+  const dueFeedback = dueBattle.getByRole('region', { name: '문제 해설' });
+  await expect(dueFeedback.getByLabel(/정답 [OX].*틀림/)).toBeVisible();
+  await expect(dueFeedback.locator('.fb-explain-memory')).toHaveText('확신하고 틀린 개념이에요. 복습에서 가장 먼저 다시 물어볼게요. 문제는 게시판 오답 노트에 붙여 둘게요.');
+  await dueBattle.getByRole('button', { name: '맵으로', exact: true }).click();
+  await expect(dueBattle).toHaveCount(0);
+
+  // 방금 틀린 개념은 10분 뒤에 다시 온다: 지금 복습할 건 없고, 오답 노트에는 '방금 본 문제'로 남는다
+  await map(page).getByRole('button', { name: '복습', exact: true }).click();
+  await expect(hub.getByText('지금 복습할 개념이 없어요')).toBeVisible();
+  await expect(hub.getByText(/다음 복습 \d+분 뒤/)).toBeVisible();
+  await expect(hub.getByText('오답 노트 1문제')).toBeVisible();
+  await expect(hub.getByText('방금 본 1문제는 본 지 10분이 지나야 떼어져요')).toBeVisible();
+  await expect(hub.locator('.mm-review-tag.is-slip')).toHaveCount(1);
+  await expectHubFits(page, hub);
+  await hub.getByRole('button', { name: '복습 닫기' }).click();
+  await expect(hub).toBeHidden();
 });
