@@ -79,22 +79,24 @@ export function createHttpPort(opts: { userId: () => Promise<Id>; role?: () => U
       paths.set(path, [...(paths.get(path) ?? []), resolve]);
     });
   }
+  /** 300개 묶음을 동시에 보내고 온 것부터 돌려준다 (차례로 8번이 다 끝나야 첫 그림이 떴다, 2026-12-14) */
   async function flush(subjectId: Id) {
     const paths = waiting.get(subjectId)!;
     waiting.delete(subjectId);
     const list = [...paths.keys()];
-    let urls: Record<string, string> = {};
-    for (let i = 0; i < list.length; i += 300) {
-      const part = list.slice(i, i + 300);
-      try {
-        urls = { ...urls, ...(await S.signedUrls(subjectId, part)) };
-      } catch {
-        // 서버가 아직 옛 버전(배포 중)이면 한 장씩
-        const one = await Promise.all(part.map(async (p) => [p, await S.signedUrl(subjectId, p).catch(() => '')] as const));
-        urls = { ...urls, ...Object.fromEntries(one) };
-      }
-    }
-    for (const [p, done] of paths) for (const d of done) d(urls[p] ?? '');
+    // 묶음 요청이 실패하면 한 장씩 — 묶음끼리는 차례로 (여러 묶음이 함께 실패해 수천 번을 한꺼번에 부르지 않게)
+    let line: Promise<unknown> = Promise.resolve();
+    const oneByOne = (part: string[]) => {
+      const job = line.then(async () => Object.fromEntries(await Promise.all(part.map(async (p) => [p, await S.signedUrl(subjectId, p).catch(() => '')] as const))));
+      line = job;
+      return job;
+    };
+    const parts = Array.from({ length: Math.ceil(list.length / 300) }, (_, i) => list.slice(i * 300, (i + 1) * 300));
+    await Promise.all(parts.map(async (part) => {
+      // 서버가 아직 옛 버전(배포 중)이면 한 장씩
+      const urls: Record<string, string> = await S.signedUrls(subjectId, part).catch(() => oneByOne(part));
+      for (const p of part) for (const done of paths.get(p)!) done(urls[p] ?? '');
+    }));
   }
   const forget = (path: string) => {
     for (const k of urlCache.keys()) if (k.startsWith(`${path}|`)) urlCache.delete(k);

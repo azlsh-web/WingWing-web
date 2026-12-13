@@ -145,6 +145,17 @@ test("내 문제: get_snapshot은 공식 + 공유된 것 + 내가 만든 것만 
   await db.exec(`select set_config('request.jwt.claim.sub', '${U}', false)`);
 });
 
+test("과목 열기: covered_node_ids는 ord 순서, 덮는 단원 줄이 없으면 빈 배열 (한 번에 모아 붙인 뒤에도)", async () => {
+  const sid = (await db.query<{ id: string }>(`insert into public.subjects (owner_id, name) values ('${U}', '덮는 단원') returning id`)).rows[0].id;
+  const [u1, u2, q1, q2] = [111, 112, 211, 212].map(id);
+  await db.exec(`insert into public.nodes (id, subject_id, parent_id, position, kind, label) values ('${u1}', '${sid}', null, 'a0', 'unit', '1.1'), ('${u2}', '${sid}', null, 'a1', 'unit', '1.2')`);
+  for (const [quiz, q] of [[q1, "덮음"], [q2, "없음"]]) await db.exec(
+    `insert into public.quizzes (id, subject_id, node_id, format, source, question, choices, answer_index, content_hash) values ('${quiz}', '${sid}', '${u1}', 'ox', 'ai', '${q}', '[]', 0, 'h')`);
+  await db.exec(`insert into public.quiz_nodes (quiz_id, node_id, ord) values ('${q1}', '${u1}', 1), ('${q1}', '${u2}', 0)`);
+  const snap = (await db.query<{ s: { quizzes: { question: string; covered_node_ids: string[] }[] } }>(`select public.get_snapshot($1) as s`, [sid])).rows[0].s;
+  assert.deepEqual(Object.fromEntries(snap.quizzes.map((q) => [q.question, q.covered_node_ids])), { "덮음": [u2, u1], "없음": [] });
+});
+
 test("풀이 기록: 예전 줄은 solve_id = 자기 id·peeked false, 새 줄은 solve_id로 묶이고 get_snapshot에 함께 온다", async () => {
   const legacy = (await db.query<{ solve_id: string; peeked: boolean }>(`select solve_id, peeked from public.quiz_attempts where id = $1`, [LEGACY_ATTEMPT])).rows[0];
   assert.deepEqual(legacy, { solve_id: LEGACY_ATTEMPT, peeked: false });
