@@ -163,10 +163,10 @@
     // 정리를 줄인 방법: 자료 → zip → AI → 검사기 → 확인 · 반영, 아래는 항목마다 나오는 것과 고치는 고리
     pipeline: (v) => `
       <div class="pl">${v.steps.map(([a, items], k) => `<div class="pl-st${k === v.steps.length - 1 ? ' me' : ''}${a === '검사기' ? ' gate' : ''}"><b>${esc(a)}</b><ul>${li(items)}</ul></div>`).join('<i class="pl-arrow">→</i>')}</div>
-      <div class="pl-bottom">
+      <div class="pl-bottom${v.num ? '' : ' two'}">
         <div class="pl-out"><small>${esc(v.out[0])}</small><ul>${li(v.out[1])}</ul></div>
         <div class="tag pl-loop"><b>${esc(v.loop[0])}</b><span>${esc(v.loop[1])}</span><em>${esc(v.loop[2])}</em></div>
-        <div class="pl-num"><b>${esc(v.num[0])}</b><span>${esc(v.num[1])}</span></div>
+        ${v.num ? `<div class="pl-num"><b>${esc(v.num[0])}</b><span>${esc(v.num[1])}</span></div>` : ''}
       </div>`,
 
     // AI를 쓴 방법: 콘텐츠 · 개발 두 줄, 왼쪽은 AI에게 맡긴 것, 오른쪽은 내가 판단한 것
