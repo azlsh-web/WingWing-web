@@ -1,4 +1,4 @@
-/** 🎧 화면 ↔ 목소리 worker가 주고받는 말 (tts.worker.ts · modelVoice.ts) */
+/** 🎧 화면 ↔ 목소리 worker가 주고받는 말 (tts.worker.ts · ttsGpu.worker.ts · modelVoice.ts) */
 
 /** 모델 파일이 있는 곳. 기본은 공개 저장소(Hugging Face) — 우리 Storage로 옮기면 VITE_TTS_MODEL_URL로 바꾼다 */
 export const DEFAULT_MODEL_BASE = 'https://huggingface.co/supertone-oss-archive/supertonic-3/resolve/main';
@@ -22,7 +22,11 @@ export type ToWorker =
   | { type: 'speak'; id: number; text: string; voice: string };
 export type FromWorker =
   | { type: 'progress'; done: number; total: number }
-  | { type: 'ready' }
+  | { type: 'ready'; backend: 'wasm' | 'webgpu' }
+  /** WebGPU worker만: on = 지금부터 멈추지 않는지 지켜봐 달라(어댑터 · 세션 만들기) */
+  | { type: 'gpu-watch'; on: boolean }
+  /** WebGPU로는 안 된다 — 화면 쪽이 wasm worker로 바꾼다. remember = 이 기기에서는 다시 해 보지 않는다 */
+  | { type: 'gpu-failed'; reason: string; remember: boolean }
   /** 받아 둔 모델이 없다 (download = false로 불렀을 때) */
   | { type: 'missing' }
   | { type: 'failed' }
