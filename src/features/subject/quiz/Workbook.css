@@ -1,3 +1,7 @@
+/* 문제집 맨 위 [✏️ 내 문제 만들기] — 필터 안 작은 ＋만으로는 찾지 못했다 (사용자 2026-12-13) */
+.wb-head .wb-make { flex: none; border-color: transparent; background: var(--color-accent-soft); color: var(--color-text); }
+.wb-head .wb-make:hover:not(:disabled) { border-color: transparent; background: var(--color-accent-soft); filter: brightness(0.96); }
+
 /* 필터에서 아직 안 고른 단계가 있을 때 — 안내 + [필터 열기] */
 .wb-empty { display: grid; justify-items: start; gap: var(--space-2); }
 .wb-empty .muted { margin: 0; }

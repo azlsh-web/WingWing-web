@@ -1,6 +1,8 @@
 /**
  * 문제집 · 묶음. 일반 문제집은 작성자 + 몇 번째 문제집(Quiz.book)으로 나눈다.
- * 이름은 "WingWing I", "WingWing II", 친구는 "닉네임 I" — '공식' 같은 글자는 붙이지 않는다 (사용자 2026-11-30).
+ * 이름은 작성자 이름 — 공식은 "WingWing", 친구는 "닉네임", 내가 만든 것은 "내 문제". '공식' 같은 글자는 붙이지 않는다 (사용자 2026-11-30).
+ * 한 작성자의 문제집이 둘 이상일 때만 "WingWing I · II"처럼 번호를 붙인다 — 하나뿐인데 "I"이 붙으면 임시 이름처럼 보인다 (사용자 2026-12-13).
+ * 샘플 데이터의 이름이 아니라 이 규칙이 정하는 이름이다(공식 문제는 작성자도 book도 없어 "WingWing" 첫 문제집).
  */
 import type { Id, Quiz, SubjectSnapshot } from '../../../types/schema';
 
@@ -28,10 +30,12 @@ function roman(n: number): string {
   return label;
 }
 
-export function buildQuizBooks(quizzes: readonly Quiz[], authors: SubjectSnapshot['authors']): QuizBooks {
+/** me = 지금 사용자. 내가 만든 문제집은 닉네임 대신 "내 문제" (문제 카드의 "내 문제" 표시와 같은 말) */
+export function buildQuizBooks(quizzes: readonly Quiz[], authors: SubjectSnapshot['authors'], me?: Id | null): QuizBooks {
   const names = new Map(authors?.map((author) => [author.id, author.nickname]));
   const labels: QuizBooks['labels'] = new Map();
   const byQuiz: QuizBooks['byQuiz'] = new Map();
+  const found: { id: BookId; round: number; author: string; authorId?: Id }[] = [];
   for (const quiz of [...quizzes].sort(byCreation)) {
     if (quiz.retired) continue;
     if (quiz.source === 'past-exam' && WEB_ASSIGNMENT_LABEL.test(quiz.pastExamLabel ?? '')) {
@@ -40,12 +44,21 @@ export function buildQuizBooks(quizzes: readonly Quiz[], authors: SubjectSnapsho
       continue;
     }
     const round = quiz.book && quiz.book > 0 ? Math.floor(quiz.book) : 1;
-    const id: BookId = `author:${quiz.authorId ?? 'wingwing'}:${round}`;
+    const author = quiz.authorId ?? 'wingwing';
+    const id: BookId = `author:${author}:${round}`;
     byQuiz.set(quiz.id, id);
     if (!labels.has(id)) {
-      const name = quiz.authorId ? names.get(quiz.authorId)?.trim() || '익명' : 'WingWing';
-      labels.set(id, { id, label: `${name} ${roman(round)}`, authorId: quiz.authorId });
+      labels.set(id, { id, label: '', authorId: quiz.authorId });
+      found.push({ id, round, author, authorId: quiz.authorId });
     }
+  }
+  // 번호는 같은 작성자의 문제집이 여럿이거나, 하나뿐이어도 첫 번째가 아닐 때만
+  const rounds = new Map<string, number>();
+  for (const { author } of found) rounds.set(author, (rounds.get(author) ?? 0) + 1);
+  for (const { id, round, author, authorId } of found) {
+    const name = !authorId ? 'WingWing' : authorId === me ? '내 문제' : names.get(authorId)?.trim() || '익명';
+    const numbered = (rounds.get(author) ?? 0) > 1 || round > 1;
+    labels.set(id, { id, label: numbered ? `${name} ${roman(round)}` : name, authorId });
   }
   return { labels, byQuiz };
 }

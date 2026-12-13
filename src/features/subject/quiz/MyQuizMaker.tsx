@@ -1,8 +1,9 @@
 /**
- * ➕ 내 문제 만들기 (⚔️ ③ 문제집의 [+]). 범위·유형은 문제 고르기에서 받아 온다.
+ * ✏️ 내 문제 만들기 (문제집 맨 위 · 필터의 [✏️ 내 문제 만들기]). 범위·유형은 문제 고르기에서 받아 온다.
  * 만든 문제는 바로 모두에게 "✍️ 닉네임"과 함께 보이고, 누구나 🚩 신고할 수 있다.
- *   🤖 AI로: 범위의 뼈대 + 지시서를 zip으로 받아 ChatGPT에 → 유형마다 따로 돌려받은 문제_<유형>.md를 넣으면 검사 뒤 저장
- *   ✍️ 직접: 한 문제씩 지문·선지·정답·해설 (모두일 때만 문제마다 유형을 고른다)
+ *   💬 ChatGPT로: 범위의 뼈대 + 지시서를 zip으로 받아 ChatGPT에 → 유형마다 따로 돌려받은 문제_<유형>.md를 넣으면 검사 뒤 저장.
+ *     사이트 안 AI가 만들어 주는 게 아니라서 "AI로 만들기"라 부르면 헷갈렸다 (사용자 2026-12-13)
+ *   ✍️ 직접: 한 문제씩 지문·선지·정답·해설 (모두일 때만 문제마다 유형을 고른다). 비어 있는 칸은 저장을 누르면 알려 준다
  * 형식·검사는 관리자 워크플로와 같다(core/workflow, tools/workflow/지시서/문제.md).
  */
 import { useState, type ReactNode } from 'react';
@@ -15,6 +16,7 @@ import type { BlockRevision, ContentBlock, Id, MyQuizInput, QuizFormat, SubjectS
 import { QUIZ_FORMAT_LABEL } from '../../../types/schema';
 import { Button, useToast } from '../../../ui';
 import { downloadBlob, makeZip, readZipEntries } from '../magic/zip';
+import { handFieldNames, itemLabel, missingHandFields, type HandField } from './myQuizForm';
 
 type Fmt = Exclude<QuizFormat, 'short'>;
 const FORMATS: Fmt[] = ['ox', 'mc3', 'mc5'];
@@ -23,14 +25,15 @@ const COUNT: Record<Fmt, number> = { ox: 2, mc3: 3, mc5: 5 };
 const FILE_TAG: Record<Fmt, string> = { ox: 'OX', mc3: '3지', mc5: '5지' };
 const fileName = (f: Fmt) => `문제_${FILE_TAG[f]}.md`;
 const tagOf = (name: string) => FORMATS.find((f) => name.toUpperCase().includes(FILE_TAG[f].toUpperCase()));
-const firstLine = (md: string) => md.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/[*_`#>=$]/g, '').split('\n').map((x) => x.trim()).find(Boolean) ?? '';
 
-export function MyQuizMaker({ snap, units, scopeTitle, format, scopeControl, onClose }: {
+export function MyQuizMaker({ snap, units, scopeTitle, format, scopeControl, onClose, onSaved }: {
   snap: SubjectSnapshot; units: TreeNode[]; scopeTitle: string;
   /** 문제 고르기 ② 유형. null = 모두 */
   format: QuizFormat | null;
   scopeControl?: ReactNode;
   onClose: () => void;
+  /** 저장하고 과목을 다시 불러온 뒤 — 문제집이 방금 만든 문제가 보이게 필터를 넓힌다 */
+  onSaved?: (ids: Id[]) => void;
 }) {
   const [tab, setTab] = useState<'ai' | 'hand'>('ai');
   const fixed: Fmt | null = format && format !== 'short' ? format : null;
@@ -45,16 +48,16 @@ export function MyQuizMaker({ snap, units, scopeTitle, format, scopeControl, onC
     <section className="qp" aria-label="내 문제 만들기">
       <header className="qp-head">
         <Button size="small" variant="ghost" aria-label="문제집으로 돌아가기" onClick={onClose}><ArrowLeft size={16} aria-hidden /></Button>
-        <div className="qp-title"><strong>➕ 내 문제 만들기</strong><span className="muted">{scopeTitle} · {fixed ? QUIZ_FORMAT_LABEL[fixed] : '모두'} · 항목 {all.length}개</span></div>
+        <div className="qp-title"><strong>✏️ 내 문제 만들기</strong><span className="muted">{scopeTitle} · {fixed ? QUIZ_FORMAT_LABEL[fixed] : '모두'} · 항목 {all.length}개</span></div>
       </header>
       {scopeControl}
       <div className="mq-tabs" role="tablist">
-        <button role="tab" aria-selected={tab === 'ai'} className={tab === 'ai' ? 'on' : ''} onClick={() => setTab('ai')}>🤖 AI로 만들기</button>
+        <button role="tab" aria-selected={tab === 'ai'} className={tab === 'ai' ? 'on' : ''} onClick={() => setTab('ai')}>💬 ChatGPT로 만들기</button>
         <button role="tab" aria-selected={tab === 'hand'} className={tab === 'hand' ? 'on' : ''} onClick={() => setTab('hand')}>✍️ 직접 쓰기</button>
       </div>
       {!all.length ? <p className="muted">이 범위에는 문제를 만들 수 있는 시험 범위 항목이 없어요.</p>
-        : tab === 'ai' ? <ByAi snap={snap} scopeTitle={scopeTitle} formats={fixed ? [fixed] : FORMATS} items={items} onDone={onClose} />
-        : <ByHand snap={snap} fixed={fixed} items={items} onDone={onClose} />}
+        : tab === 'ai' ? <ByAi snap={snap} scopeTitle={scopeTitle} formats={fixed ? [fixed] : FORMATS} items={items} onDone={onClose} onSaved={onSaved} />
+        : <ByHand snap={snap} fixed={fixed} items={items} onDone={onClose} onSaved={onSaved} />}
       <p className="muted mq-note">만든 문제는 바로 모두에게 "✍️ 내 닉네임"과 함께 보여요. 이상한 문제는 누구나 🚩로 신고할 수 있어요.</p>
     </section>
   );
@@ -62,7 +65,7 @@ export function MyQuizMaker({ snap, units, scopeTitle, format, scopeControl, onC
 
 type Scope = { unit: TreeNode; items: { id: Id; markdown: string; group?: string }[] }[];
 
-function useSave(subjectId: Id, onDone: () => void) {
+function useSave(subjectId: Id, onDone: () => void, onSaved?: (ids: Id[]) => void) {
   const port = useData();
   const refresh = useRefreshSubject();
   const toast = useToast();
@@ -72,8 +75,10 @@ function useSave(subjectId: Id, onDone: () => void) {
     save: async (quizzes: MyQuizInput[]) => {
       setBusy(true);
       try {
-        await port.addMyQuizzes(subjectId, quizzes);
+        const ids = await port.addMyQuizzes(subjectId, quizzes);
         await refresh(subjectId);
+        // 필터에 안 걸려 안 보이는데 "풀 수 있어요"라고 하지 않게, 문제집이 그 문제를 보이게 한다
+        onSaved?.(ids);
         toast(`내 문제 ${quizzes.length}개를 저장했어요. 문제집에서 풀 수 있어요.`);
         onDone();
       } catch (e) {
@@ -105,10 +110,10 @@ function checkSources(sources: Source[], formats: Fmt[], items: Pick<ContentBloc
   return { quizzes, errors };
 }
 
-function ByAi({ snap, scopeTitle, formats, items, onDone }: { snap: SubjectSnapshot; scopeTitle: string; formats: Fmt[]; items: Scope; onDone: () => void }) {
+function ByAi({ snap, scopeTitle, formats, items, onDone, onSaved }: { snap: SubjectSnapshot; scopeTitle: string; formats: Fmt[]; items: Scope; onDone: () => void; onSaved?: (ids: Id[]) => void }) {
   const [files, setFiles] = useState<Source[]>([]);
   const [text, setText] = useState('');
-  const { busy, save } = useSave(snap.subject.id, onDone);
+  const { busy, save } = useSave(snap.subject.id, onDone, onSaved);
   const all = items.flatMap((x) => x.items);
   const sources = [...files, ...(text.trim() ? [{ name: '붙여 넣은 글', text }] : [])];
   const result = sources.length ? checkSources(sources, formats, all) : null;
@@ -149,6 +154,7 @@ function ByAi({ snap, scopeTitle, formats, items, onDone }: { snap: SubjectSnaps
 
   return (
     <div className="mq-body">
+      <p className="muted mq-guide">zip을 받아 ChatGPT에 올리면 문제 파일을 만들어 줘요. 그 파일을 여기에 넣어 저장해요.</p>
       <ol className="mq-steps">
         <li>
           <strong>zip 받기</strong> <span className="muted">{kinds} · 항목마다 하나씩</span>
@@ -176,7 +182,7 @@ function ByAi({ snap, scopeTitle, formats, items, onDone }: { snap: SubjectSnaps
   );
 }
 
-function ByHand({ snap, fixed, items, onDone }: { snap: SubjectSnapshot; fixed: Fmt | null; items: Scope; onDone: () => void }) {
+function ByHand({ snap, fixed, items, onDone, onSaved }: { snap: SubjectSnapshot; fixed: Fmt | null; items: Scope; onDone: () => void; onSaved?: (ids: Id[]) => void }) {
   const [picked, setPicked] = useState<Fmt>('mc5');
   const format = fixed ?? picked;
   const [pickedItem, setItem] = useState<Id>(items[0]!.items[0]!.id);
@@ -185,17 +191,21 @@ function ByHand({ snap, fixed, items, onDone }: { snap: SubjectSnapshot; fixed: 
   const [choices, setChoices] = useState<{ text: string; explanation: string }[]>(() => Array.from({ length: 5 }, () => ({ text: '', explanation: '' })));
   const [answer, setAnswer] = useState(0);
   const [explanation, setExplanation] = useState('');
-  const { busy, save } = useSave(snap.subject.id, onDone);
+  // 저장을 한 번 누른 뒤부터 빈 칸을 표시한다 (처음부터 빨갛게 칠하지 않게)
+  const [tried, setTried] = useState(false);
+  const { busy, save } = useSave(snap.subject.id, onDone, onSaved);
 
   const n = COUNT[format];
   const list = format === 'ox' ? [{ text: 'O', explanation: choices[0]?.explanation ?? '' }, { text: 'X', explanation: choices[1]?.explanation ?? '' }] : choices.slice(0, n);
   const questionExcluded = hasExamExclusion(question);
-  const ready = item && question.trim() && !questionExcluded && list.every((c) => c.text.trim() && c.explanation.trim());
+  const missing = missingHandFields({ item, question, choices: list, ox: format === 'ox' });
+  const empty = (field: HandField) => tried && missing.includes(field);
   const setChoice = (i: number, patch: Partial<{ text: string; explanation: string }>) =>
     setChoices((cs) => cs.map((c, j) => (j === i ? { ...c, ...patch } : c)));
 
   function submit() {
-    if (busy || !ready) return;
+    if (busy) return;
+    if (missing.length || questionExcluded) { setTried(true); return; }
     const out = list.map((c, i) => ({ text: c.text.trim(), explanation: c.explanation.trim(), ...(i === answer ? {} : { reviewBlockId: item }) }));
     const q: MyQuizInput = { format, question: question.trim(), choices: out, answerIndex: answer, ...(explanation.trim() ? { explanation: explanation.trim() } : {}), blockIds: [item], contentHash: quizHash({ question: question.trim(), choices: out, answerIndex: answer }) };
     void save([q]);
@@ -204,11 +214,11 @@ function ByHand({ snap, fixed, items, onDone }: { snap: SubjectSnapshot; fixed: 
   return (
     <div className="mq-body mq-hand">
       <label>묻는 항목
-        <select className="ui-input" value={item} onChange={(e) => setItem(e.target.value)}>
+        <select className={`ui-input${empty('item') ? ' mq-empty' : ''}`} aria-invalid={empty('item') || undefined} value={item} onChange={(e) => setItem(e.target.value)}>
           {!item && <option value="" disabled>시험 범위에서 다시 골라 주세요.</option>}
           {items.map((x) => (
             <optgroup key={x.unit.id} label={x.unit.label}>
-              {x.items.map((i) => <option key={i.id} value={i.id}>{firstLine(i.markdown).slice(0, 40)}</option>)}
+              {x.items.map((i) => <option key={i.id} value={i.id}>{itemLabel(i.markdown) || '(글 없는 항목)'}</option>)}
             </optgroup>
           ))}
         </select>
@@ -217,17 +227,19 @@ function ByHand({ snap, fixed, items, onDone }: { snap: SubjectSnapshot; fixed: 
       {!fixed && <div className="mq-row" role="radiogroup" aria-label="유형">
         {FORMATS.map((f) => <label key={f} className="mq-check"><input type="radio" name="mq-format" checked={format === f} onChange={() => { setPicked(f); setAnswer(0); }} />{QUIZ_FORMAT_LABEL[f]}</label>)}
       </div>}
-      <label>지문<textarea className="ui-input" rows={3} value={question} onChange={(e) => setQuestion(e.target.value)} onKeyDown={(e) => submitOnShortcut(e, submit)} /></label>
+      <label>지문<textarea className={`ui-input${empty('question') ? ' mq-empty' : ''}`} aria-invalid={empty('question') || undefined} rows={3} value={question} onChange={(e) => setQuestion(e.target.value)} onKeyDown={(e) => submitOnShortcut(e, submit)} /></label>
       {questionExcluded && <p className="muted" role="status">시험 제외 범위를 묻는 문제는 저장할 수 없어요.</p>}
+      <p className="muted mq-guide">선지마다 해설을 한 줄씩 써 주세요. 정답은 왜 맞는지, 나머지는 왜 틀렸는지 쓰면 돼요.</p>
       {list.map((c, i) => (
         <div key={i} className="mq-choice">
           <label className="mq-check" title="정답"><input type="radio" name="mq-answer" checked={answer === i} onChange={() => setAnswer(i)} aria-label={`${i + 1}번이 정답`} />{i + 1}</label>
-          {format === 'ox' ? <b>{c.text}</b> : <input className="ui-input" value={c.text} onChange={(e) => setChoice(i, { text: e.target.value })} placeholder="선지" aria-label={`${i + 1}번 선지`} />}
-          <input className="ui-input" value={c.explanation} onChange={(e) => setChoice(i, { explanation: e.target.value })} placeholder={answer === i ? '왜 맞는지' : '왜 틀렸는지'} aria-label={`${i + 1}번 해설`} />
+          {format === 'ox' ? <b>{c.text}</b> : <input className={`ui-input${empty(`c${i}`) ? ' mq-empty' : ''}`} aria-invalid={empty(`c${i}`) || undefined} value={c.text} onChange={(e) => setChoice(i, { text: e.target.value })} placeholder="선지" aria-label={`${i + 1}번 선지`} />}
+          <input className={`ui-input${empty(`x${i}`) ? ' mq-empty' : ''}`} aria-invalid={empty(`x${i}`) || undefined} value={c.explanation} onChange={(e) => setChoice(i, { explanation: e.target.value })} placeholder={answer === i ? '왜 맞는지' : '왜 틀렸는지'} aria-label={`${i + 1}번 해설`} />
         </div>
       ))}
       <label>전체 해설 (선택)<textarea className="ui-input" rows={2} value={explanation} onChange={(e) => setExplanation(e.target.value)} onKeyDown={(e) => submitOnShortcut(e, submit)} /></label>
-      <Button variant="primary" disabled={busy || !ready} onClick={submit}>{busy ? '저장하는 중…' : '이 문제 저장'}</Button>
+      {tried && missing.length > 0 && <p className="mq-bad" role="alert">비어 있는 칸을 채워 주세요: {handFieldNames(missing)}</p>}
+      <Button variant="primary" disabled={busy} onClick={submit}>{busy ? '저장하는 중…' : '이 문제 저장'}</Button>
     </div>
   );
 }

@@ -10,10 +10,11 @@ import { FocusSkeleton, SubjectSkeleton } from './SubjectSkeleton';
 import { useBodyFlag, useTypingFlag } from './screenFlags';
 import { Workbook } from './quiz/Workbook';
 import { WorkbookFilter } from './quiz/WorkbookFilter';
-import { WORKBOOK_FORMATS, WORKBOOK_RESULTS, workbookViewOf, type WorkbookPick, type WorkbookResult } from './quiz/workbookOrder';
+import { firstWorkbookQuiz, revealInPick, WORKBOOK_FORMATS, WORKBOOK_RESULTS, workbookViewOf, type WorkbookPick, type WorkbookResult } from './quiz/workbookOrder';
 import { MyQuizMaker } from './quiz/MyQuizMaker';
 import { buildQuizBooks } from './quiz/books';
 import { unitsWithContent } from './notes/content';
+import { quizMarkKey } from './notes/pen';
 import { Reading, type ScrollCommand } from './notes/Reading';
 import { allowScroll } from './notes/scrollKeeper';
 import { Toc } from './notes/Toc';
@@ -164,6 +165,10 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     const results = NOTE_FROM_TARGET[target.quiz ?? 'auto'];
     return results ? { ...ALL_PICK, results: [...results] } : ALL_PICK;
   });
+  // 필터에서 고른 값(또는 방금 만든 문제를 보이게 넓힌 값)을 기억해 두었다가 문제집을 다시 켤 때 쓴다
+  useEffect(() => { if (notesRaw && !fillBooks) lastPick.current = notesRaw; }, [notesRaw, fillBooks]);
+  // 방금 저장한 내 문제 id — 과목을 다시 불러온 뒤 그 문제가 보이게 필터 · 범위를 넓히고 그리로 간다 (사용자 2026-12-13)
+  const [made, setMade] = useState<Id[] | null>(null);
   // 개념 · 문제집 버튼은 따로 켜고 끈다 — 둘 다 켜면 양옆(폰은 위아래). 홈 바로가기로 문제집에 오면 문제집만 (사용자 2026-12-02)
   const [conceptOn, setConceptOn] = useState(() => !notesRaw);
   // 왼쪽 줄에서 여는 판(☰ 목차 · 필터 · ⚙ 설정)은 한 번에 하나만 — 열린 버튼은 ×로 바뀐다 (사용자 2026-12-01)
@@ -287,7 +292,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const workbookUnits = readUnits;
   const rangeEmpty = workbookScope?.length === 0;
   const mastery = useMemo(() => (snap ? computeMastery(scopeTree, snap.quizzes, snap.attempts) : new Map()), [snap, scopeTree]);
-  const books = useMemo(() => buildQuizBooks(rawSnap?.quizzes ?? [], rawSnap?.authors), [rawSnap?.quizzes, rawSnap?.authors]);
+  const books = useMemo(() => buildQuizBooks(rawSnap?.quizzes ?? [], rawSnap?.authors, me), [rawSnap?.quizzes, rawSnap?.authors, me]);
   const notes = notesRaw && fillBooks && !notesRaw.books.length && books.labels.size ? { ...notesRaw, books: [...books.labels.keys()] } : notesRaw;
   // 처음 들어오면 한 번 사용법 안내 (내용이 있는 과목에서만)
   const [touring, setTouring] = useState(() => !tourSeen(SUBJECT_TOUR_KEY));
@@ -427,6 +432,28 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const help = () => { closePanel('settings'); setFocus(false); endCello(); exitNotes(); leave(); setTouring(true); };
   // 📒 필터 결과 — 왼쪽 줄 숫자 · 필터 패널이 같이 쓴다 (목록은 방금 답한 문제를 더 남겨 따로 센다)
   const wbView = notes ? workbookViewOf(snap, workbookUnits, books, notes) : null;
+  // 방금 만든 내 문제: 지금 필터 · 범위에 안 걸리면 넓혀서 보이게 하고 그 문제로 간다 ("풀 수 있어요" 했는데 안 보이던 것)
+  if (made) {
+    setMade(null);
+    const fresh = snap.quizzes.filter((q) => made.includes(q.id));
+    if (notes && fresh[0]) {
+      setNotes(revealInPick(notes, books, fresh)); setFillBooks(false);
+      const shownUnits = new Set(workbookUnits.map(({ node }) => node.id));
+      const outside = fresh.map((q) => q.nodeId).filter((id) => !shownUnits.has(id));
+      if (workbookScope && outside.length) setWorkbookScope([...workbookScope, ...outside]);
+      const blockId = quizMarkKey(fresh[0].id, 'q');
+      setWorkbookScroll((previous) => ({ unitId: fresh[0]!.nodeId, blockId, align: 'center', nonce: previous.nonce + 1 }));
+    }
+  }
+  // [N문제 풀기]: 판을 닫고 첫 문제로 가서 바로 풀 수 있게 초점을 둔다 (양옆이면 읽던 단원부터)
+  const startWorkbook = (view: NonNullable<typeof wbView>) => {
+    closePanel('filter');
+    const first = firstWorkbookQuiz(workbookUnits, view.shown, twoUp ? activeUnit?.id : null);
+    if (!first) { jumpWorkbook(twoUp ? activeUnit?.id ?? null : null); return; }
+    const blockId = quizMarkKey(first.id, 'q');
+    setWorkbookScroll((previous) => ({ unitId: first.nodeId, blockId, align: 'center', nonce: previous.nonce + 1 }));
+    requestAnimationFrame(() => workbookPane.current?.querySelector<HTMLElement>(`[data-mark-block="${CSS.escape(blockId)}"]`)?.focus({ preventScroll: true }));
+  };
   const pickWorkbook = (next: WorkbookPick) => {
     setNotes(next); setFillBooks(false);
     lastPick.current = next;
@@ -450,7 +477,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
       const units = scopeIds.length ? unitsInScope(scopeTree, scopeIds) : [];
       return <MyQuizMaker key="workbook" snap={snap} units={units} scopeTitle={scopeName(tree, scopeIds, snap.subject.name)} format={format}
         scopeControl={<TreeCheck tree={scopeTree} value={scopeIds} onChange={(selection) => setSide({ kind: 'make', format, scopeIds: selection })} label="문제 만들기 범위" />}
-        onClose={() => setSide(NONE)} />;
+        onClose={() => setSide(NONE)} onSaved={setMade} />;
     }
     return null;
   })();
@@ -643,7 +670,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
           <Workbook snap={snap} units={workbookUnits} title={snap.subject.name} me={me} books={books} pick={notes} urls={urls}
             rangeLimited={workbookScope !== null}
             active={notesList && !focus} scrollCmd={workbookScroll} onActiveUnit={setWorkbookUnitId} onLook={reviewWorkbookConcept}
-            onOpenFilter={() => setPanel('filter')} />
+            onOpenFilter={() => setPanel('filter')} onMake={openMake} />
         </section>}
         {focus && (() => {
           const ResolvedFocusMode = focusModeModule?.default ?? LazyFocusMode;
@@ -672,7 +699,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
           <div className="wbf-anchor">
             {filterOpen && notes && wbView && <div className="wbf-pop">
               <WorkbookFilter view={wbView} pick={notes} onPick={pickWorkbook} onMake={openMake}
-                onDone={() => { closePanel('filter'); jumpWorkbook(twoUp ? activeUnit?.id ?? null : null); }} />
+                onDone={() => startWorkbook(wbView)} />
             </div>}
             {filterButton}
           </div>

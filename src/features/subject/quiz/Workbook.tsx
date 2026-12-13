@@ -2,7 +2,7 @@ import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, typ
 import { ListFilter } from 'lucide-react';
 import { dataSource, useData, useRefreshSubject } from '../../../data/DataProvider';
 import { Button, useToast } from '../../../ui';
-import { quizBlockIds, resultOf, solveHistory } from '../../../core';
+import { resultOf, solveHistory } from '../../../core';
 import { QUIZ_FORMAT_LABEL, type Id, type Quiz, type QuizAttempt, type SolveResult, type SubjectSnapshot } from '../../../types/schema';
 import { UnitFlow } from '../notes/UnitFlow';
 import { unitExclusion, type Unit } from '../notes/content';
@@ -10,53 +10,19 @@ import type { ScrollCommand } from '../notes/Reading';
 import { useUnitScroll } from '../notes/useUnitScroll';
 import { UnitTitle } from '../notes/UnitTitle';
 import { CardTools, QuizCard } from './QuizCard';
+import type { AskEntry } from './AskAi';
 import { useSaveQuizAttempt } from './useSaveQuizAttempt';
 import type { QuizBooks } from './books';
-import { workbookJumpTarget, workbookViewOf, type WorkbookPick } from './workbookOrder';
+import { workbookGroups, workbookJumpTarget, workbookNumbers, workbookViewOf, type WorkbookPick } from './workbookOrder';
 import './Workbook.css';
 
 const SYMBOLS: Record<SolveResult, string> = { o: 'O', peek: '△', x: 'X' };
 
-type Entry = { quiz: Quiz; number: number; blockId?: Id };
-type Group = { itemId?: Id; topic?: string; entries: Entry[] };
+/** 한 문제를 이번에 푼 모양 — 필터를 바꿔 카드가 사라졌다 다시 보여도 답 · 해설 · AI 답이 그대로 남게 문제집이 들고 있다 (사용자 2026-12-13) */
+type QuestionSession = { attempt: QuizAttempt | null; answer: string; revealed: boolean; round: number; asks: AskEntry[] };
+const NEW_SESSION: QuestionSession = { attempt: null, answer: '', revealed: false, round: 0, asks: [] };
 
-function workbookGroups(units: Unit[], quizzes: Quiz[]) {
-  const byUnit = new Map<Id, Quiz[]>();
-  for (const quiz of quizzes) {
-    const list = byUnit.get(quiz.nodeId) ?? [];
-    if (!list.length) byUnit.set(quiz.nodeId, list);
-    list.push(quiz);
-  }
-  const result = new Map<Id, Group[]>();
-  let number = 0;
-  for (const { node, blocks: { items } } of units) {
-    const conceptBlocks = items.map(({ block }) => block);
-    const itemIds = new Set(conceptBlocks.map((block) => block.id));
-    const byItem = new Map<Id | undefined, Quiz[]>();
-    for (const quiz of byUnit.get(node.id) ?? []) {
-      const itemId = quizBlockIds(quiz, conceptBlocks).find((id) => itemIds.has(id));
-      const list = byItem.get(itemId) ?? [];
-      if (!list.length) byItem.set(itemId, list);
-      list.push(quiz);
-    }
-    const groups: Group[] = [];
-    let topic: string | undefined;
-    for (const { block } of items) {
-      topic = block.note?.group ?? topic;
-      const linked = byItem.get(block.id);
-      if (!linked?.length) continue;
-      groups.push({ itemId: block.id, topic, entries: linked.map((quiz) => ({ quiz, number: ++number, blockId: block.id })) });
-      topic = undefined;
-    }
-    // 옛 문제와 단원 전체를 묻는 문제도 해당 단원에서 한 번씩 보여 준다.
-    const loose = byItem.get(undefined);
-    if (loose?.length) groups.push({ entries: loose.map((quiz) => ({ quiz, number: ++number })) });
-    result.set(node.id, groups);
-  }
-  return result;
-}
-
-export function Workbook({ snap, units, title, me, books, pick, urls, active, scrollCmd, onActiveUnit, onLook, onOpenFilter, rangeLimited = false }: {
+export function Workbook({ snap, units, title, me, books, pick, urls, active, scrollCmd, onActiveUnit, onLook, onOpenFilter, onMake, rangeLimited = false }: {
   snap: SubjectSnapshot;
   units: Unit[];
   title: string;
@@ -69,6 +35,8 @@ export function Workbook({ snap, units, title, me, books, pick, urls, active, sc
   onActiveUnit: (id: Id | null) => void;
   onLook: (unitId: Id, blockId: Id) => void;
   onOpenFilter: () => void;
+  /** [✏️ 내 문제 만들기] — 문제집 맨 위에 늘 보인다 */
+  onMake?: () => void;
   rangeLimited?: boolean;
 }) {
   const root = useRef<HTMLDivElement>(null);
@@ -78,11 +46,19 @@ export function Workbook({ snap, units, title, me, books, pick, urls, active, sc
   const [answeredFor, setAnsweredFor] = useState(pickKey);
   if (answeredFor !== pickKey) { setAnsweredFor(pickKey); setAnswered(new Set()); }
   const [retireId, setRetireId] = useState<Id | null>(null);
+  // 문제마다 이번에 푼 모양 (문제 id + 내용 — 문제를 고치면 새로 푼다). 필터를 바꿔도 비우지 않는다
+  const [sessions, setSessions] = useState<ReadonlyMap<string, QuestionSession>>(() => new Map());
+  const patchSession = useCallback((key: string, patch: Partial<QuestionSession>) => setSessions((previous) => {
+    const next = new Map(previous);
+    next.set(key, { ...(previous.get(key) ?? NEW_SESSION), ...patch });
+    return next;
+  }), []);
   const view = workbookViewOf(snap, units, books, pick, answered);
   const unpicked = !pick.books.length || !pick.formats.length || !pick.results.length;
   const history = solveHistory(view.shown, snap.attempts);
   const names = new Map(snap.authors?.map(({ id, nickname }) => [id, nickname]));
-  const groups = workbookGroups(units, view.shown);
+  // 번호는 범위 안 전체로 매긴다 — 필터로 몇 문제만 보여도 원래 번호 그대로
+  const groups = workbookGroups(units, view.shown, workbookNumbers(units, view.all));
   // 보여 줄 문제가 없는 단원은 그리지 않는다 — 그 아래가 다 빠진 장 · 절 제목도 UnitFlow가 같이 뺀다
   const shownKey = units.filter(({ node }) => groups.get(node.id)?.length).map(({ node }) => node.id).join(',');
   const shownUnits = useMemo(() => {
@@ -101,8 +77,11 @@ export function Workbook({ snap, units, title, me, books, pick, urls, active, sc
 
   return (
     <div className="read wb" ref={root}>
-      <header className="read-head">
+      <header className="read-head wb-head">
         <h1>{title} 문제집</h1>
+        {onMake && <Button size="small" className="wb-make" onClick={onMake} title="해설을 고르거나 직접 써서 나만의 문제를 만들어요">
+          <span aria-hidden>✏️</span> 내 문제 만들기
+        </Button>}
       </header>
       {!view.shown.length && (unpicked && view.scoped
         ? <div className="wb-empty">
@@ -119,6 +98,7 @@ export function Workbook({ snap, units, title, me, books, pick, urls, active, sc
               {topic && <p className="read-topic">{topic}</p>}
               {entries.map(({ quiz, number, blockId }) => (
                 <WorkbookQuestion key={quiz.id + ':' + quiz.contentHash} quiz={quiz} number={number} asked={blockId}
+                  session={sessions.get(quiz.id + ':' + quiz.contentHash) ?? NEW_SESSION} onSession={(patch) => patchSession(quiz.id + ':' + quiz.contentHash, patch)}
                   snap={snap} urls={urls} onLook={(id) => onLook(node.id, id)} history={history.get(quiz.id) ?? []}
                   author={quiz.authorId ? names.get(quiz.authorId) ?? '친구' : undefined} mine={!!me && quiz.authorId === me}
                   retireOpen={active && retireId === quiz.id} setRetireId={setRetireId}
@@ -132,10 +112,12 @@ export function Workbook({ snap, units, title, me, books, pick, urls, active, sc
   );
 }
 
-function WorkbookQuestion({ quiz, number, asked, history, author, mine, retireOpen, setRetireId, snap, urls, onLook, onAnswered }: {
+function WorkbookQuestion({ quiz, number, asked, session, onSession, history, author, mine, retireOpen, setRetireId, snap, urls, onLook, onAnswered }: {
   quiz: Quiz;
   number: number;
   asked?: Id;
+  session: QuestionSession;
+  onSession: (patch: Partial<QuestionSession>) => void;
   history: SolveResult[];
   author?: string;
   mine: boolean;
@@ -151,10 +133,7 @@ function WorkbookQuestion({ quiz, number, asked, history, author, mine, retireOp
   const refresh = useRefreshSubject();
   const toast = useToast();
   const busy = useRef(false);
-  const [attempt, setAttempt] = useState<QuizAttempt | null>(null);
-  const [answer, setAnswer] = useState('');
-  const [revealed, setRevealed] = useState(false);
-  const [round, setRound] = useState(0);
+  const { attempt, answer, revealed, round, asks } = session;
   const [retiring, setRetiring] = useState(false);
   const retireBusy = useRef(false);
   const retireArea = useRef<HTMLDivElement>(null);
@@ -197,7 +176,7 @@ function WorkbookQuestion({ quiz, number, asked, history, author, mine, retireOp
     if (attempt || busy.current) return;
     busy.current = true;
     onAnswered();
-    try { await save(quiz, crypto.randomUUID(), index, correct, false, (_id, row) => setAttempt(row)); }
+    try { await save(quiz, crypto.randomUUID(), index, correct, false, (_id, row) => onSession({ attempt: row })); }
     finally { busy.current = false; }
   }
 
@@ -222,7 +201,8 @@ function WorkbookQuestion({ quiz, number, asked, history, author, mine, retireOp
   return (
     <div className="wb-question">
       <QuizCard quiz={quiz} snap={snap} urls={urls} asked={asked} rows={attempt ? [attempt] : []} result={attempt ? resultOf(attempt) : undefined}
-        showAll={!!attempt || revealed} round={round} onLook={onLook} answer={answer} revealed={revealed} onAnswer={setAnswer} onReveal={() => setRevealed(true)} choose={choose}
+        showAll={!!attempt || revealed} round={round} onLook={onLook} answer={answer} revealed={revealed} onAnswer={(text) => onSession({ answer: text })} onReveal={() => onSession({ revealed: true })} choose={choose}
+        asks={asks} onAsks={(next) => onSession({ asks: next })}
         header={<header className="wb-question-head">
           <span className="wb-question-label">
             <span>{number}. <span className="muted">{formatLabel}</span>{!mine && author && <span className="muted"> · {author}</span>}</span>
@@ -256,7 +236,7 @@ function WorkbookQuestion({ quiz, number, asked, history, author, mine, retireOp
           </div>
         </header>} />
       {confirmed && <div className="wb-question-actions">
-        <Button size="small" variant="ghost" onClick={() => { setAttempt(null); setAnswer(''); setRevealed(false); setRound(round + 1); }}>다시 답하기</Button>
+        <Button size="small" variant="ghost" onClick={() => onSession({ ...NEW_SESSION, round: round + 1 })}>다시 답하기</Button>
       </div>}
     </div>
   );
