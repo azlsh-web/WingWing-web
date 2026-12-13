@@ -4,7 +4,7 @@
  * 아래는 버튼 · 칸 · 안내 문구만 숨긴다. 코드 · 서버 길(API) · DB · 이미 있는 데이터는 그대로라 true로 바꾸면 그대로 돌아온다.
  * 역할도 화면에서는 관리자 · 과목 주인 · 학생 셋으로 보인다(이미 함께 만드는 사람으로 든 계정은 서버 권한 그대로 고칠 수 있다).
  */
-export type FeatureName = 'groups' | 'coMakers' | 'myQuiz' | 'myQuizChatGpt' | 'magic' | 'addSubject' | 'splitQuizBodies';
+export type FeatureName = 'groups' | 'coMakers' | 'myQuiz' | 'myQuizChatGpt' | 'magic' | 'addSubject';
 
 // boolean으로 넓혀 둔다: 값을 바꿔도 쓰는 곳의 타입 · 린트가 그대로
 export const FEATURES: Readonly<Record<FeatureName, boolean>> = {
@@ -27,9 +27,10 @@ export const FEATURES: Readonly<Record<FeatureName, boolean>> = {
    * 로그인 전 둘러보기의 ＋ 과목 추가는 로그인 입구라 그대로 둔다.
    */
   addSubject: false,
-  /**
-   * 과목을 두 번에 나눠 받기 (2026-12-14, 로딩 2단계): 글 · 목차 · 내 기록을 먼저 그리고 문제 본문은 뒤이어.
-   * 문제가 생기면 false — 과목 화면이 예전처럼 getSnapshot 하나만 쓴다. (나눠 받기 요청이 실패하면 켜 둔 채로도 스스로 getSnapshot으로 받는다)
-   */
-  splitQuizBodies: true,
 };
+
+/**
+ * 되돌림 스위치 (숨긴 기능이 아니라 로딩 방식, 2026-12-14): 과목을 두 번에 나눠 받는다 — 글 · 목차 · 내 기록을 먼저 그리고 문제 본문은 뒤이어.
+ * 문제가 생기면 false — 과목 화면이 예전처럼 getSnapshot 하나만 쓴다. (나눠 받기 요청이 실패하면 켜 둔 채로도 스스로 getSnapshot으로 받는다)
+ */
+export const SPLIT_QUIZ_BODIES: boolean = true;

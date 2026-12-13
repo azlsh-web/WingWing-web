@@ -8,7 +8,7 @@
 -- get_snapshot의 칸 · 거르기를 고치면 여기도 함께 고친다 — server/tests/migrations.postgres.ts가 어긋남을 잡는다.
 --   - quizzes: 화면이 본문 없이 필요한 칸만 (숙련도 · 문제집 묶음 · 시험 범위)
 --   - lectures: 비운다 (과목 화면이 쓰지 않고, 녹음 전사본이 크다)
--- 되돌리기: 화면의 FEATURES.splitQuizBodies를 끄면 이 두 함수는 불리지 않는다.
+-- 되돌리기: 화면의 SPLIT_QUIZ_BODIES(src/app/features.ts)를 끄면 이 두 함수는 불리지 않는다.
 
 -- work_mem 64MB: get_snapshot과 같은 까닭 (20261214012000 — jsonb_agg 정렬이 디스크 임시 파일로 넘치지 않게)
 create or replace function public.get_study_snapshot(p_subject_id uuid) returns jsonb

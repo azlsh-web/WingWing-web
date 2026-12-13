@@ -131,7 +131,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const endCello = () => setCello(false);
   const pickCelloColor = (color: CelloColor) => { saveCelloColor(target.subjectId, color); setCelloColor(color); };
   const pickSources = (on: boolean) => { saveShowSources(on); setShowSources(on); onPrefs?.({ showSources: on }); };
-  // 과목은 두 번에 받는다: 글 · 목차 · 내 기록이 먼저, 문제 본문은 뒤이어 (FEATURES.splitQuizBodies, 2026-12-14).
+  // 과목은 두 번에 받는다: 글 · 목차 · 내 기록이 먼저, 문제 본문은 뒤이어 (SPLIT_QUIZ_BODIES, 2026-12-14).
   // 본문이 오기 전에는 문제집 · 탐험 맵만 뼈대로 기다린다
   const { data: study, isError, refetch } = useStudySnapshot(target.subjectId);
   const { bodies, isError: bodiesError, refetch: refetchBodies } = useQuizBodies(target.subjectId, study);

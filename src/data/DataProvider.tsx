@@ -1,6 +1,6 @@
 /* eslint-disable react-refresh/only-export-components -- 훅과 Provider를 한 파일에 둔다 */
 import { QueryClient, QueryClientProvider, useQueries, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
-import { FEATURES } from '../app/features';
+import { SPLIT_QUIZ_BODIES } from '../app/features';
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
 import { requireSupabase } from '../config/supabase';
 import type { Asset, Id, MarkColor, NoteAnchor, NotePlace, QuizAttempt, QuizMemo, QuizUserState, SubjectSnapshot, TextEdit, TextEditTarget, UserNote } from '../types/schema';
@@ -215,9 +215,9 @@ export function useAllSnapshots(): { snapshots: SubjectSnapshot[]; pending: bool
   };
 }
 
-/** 과목 화면의 첫 받기. 나눠 받기를 끄면(FEATURES.splitQuizBodies) 예전 그대로 getSnapshot · 같은 캐시 */
+/** 과목 화면의 첫 받기. 나눠 받기를 끄면(SPLIT_QUIZ_BODIES) 예전 그대로 getSnapshot · 같은 캐시 */
 function studyOptions(port: DataPort, client: QueryClient, subjectId: Id): { queryKey: QueryKey; queryFn: () => Promise<StudySnapshot>; retry: typeof retrySubject } {
-  if (!FEATURES.splitQuizBodies) {
+  if (!SPLIT_QUIZ_BODIES) {
     return { queryKey: queryKeys.snapshot(subjectId), queryFn: (): Promise<StudySnapshot> => port.getSnapshot(subjectId), retry: retrySubject };
   }
   return {
@@ -252,7 +252,7 @@ export function usePrefetchStudy() {
  */
 export function useQuizBodies(subjectId: Id, study: StudySnapshot | undefined): { bodies: QuizBody[] | undefined; isError: boolean; refetch: () => void } {
   const port = useData();
-  const split = FEATURES.splitQuizBodies;
+  const split = SPLIT_QUIZ_BODIES;
   const query = useQuery({
     queryKey: queryKeys.quizBodies(subjectId),
     queryFn: () => orWhole<QuizBody[]>(port.getQuizBodies(subjectId), async () => (await port.getSnapshot(subjectId)).quizzes),

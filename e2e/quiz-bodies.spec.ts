@@ -1,4 +1,4 @@
-/** 과목 나눠 받기 (FEATURES.splitQuizBodies): 글이 먼저, 문제 본문은 뒤이어 — ?slow=로 늦춰 그 사이를 본다 */
+/** 과목 나눠 받기 (SPLIT_QUIZ_BODIES): 글이 먼저, 문제 본문은 뒤이어 — ?slow=로 늦춰 그 사이를 본다 */
 import { expect, test, type Page } from '@playwright/test';
 import { pickAllIfAsked } from './filter';
 
