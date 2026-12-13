@@ -125,13 +125,16 @@ test('어느 화면이든 1열: 홈 · 요금제 · 🪄도 과목 화면과 같
   await expect(page.getByRole('heading', { name: '요금제', exact: true })).toBeVisible();
   await shellRail(page).getByRole('button', { name: '홈으로' }).click();
   await expect(page.getByRole('button', { name: /학습 시작/ }).first()).toBeVisible();
-  // 과목 화면은 자기 줄(학습 도구) — 🏠 자리는 같다
+  // 과목 화면은 자기 줄(학습 도구) — 맨 위 칸은 같은 자리. 시험이 있으면 그 칸에 디데이, 🏠는 바로 아래 칸 (사용자 2026-12-13)
   await page.getByRole('button', { name: /학습 시작/ }).first().click();
   const studyHome = isMobile ? null : rail(page).getByRole('button', { name: '홈으로' });
   if (studyHome) {
     const box = (await studyHome.boundingBox())!;
+    const countdown = rail(page).locator('.subject-exam-countdown');
+    const top = (await countdown.count()) ? (await countdown.boundingBox())! : box;
     expect(Math.abs(box.x - homeBox.x)).toBeLessThan(1);
-    expect(Math.abs(box.y - homeBox.y)).toBeLessThan(1);
+    expect(Math.abs(top.y - homeBox.y)).toBeLessThan(1);
+    if (top !== box) expect(Math.abs(box.y - (top.y + top.height + 4))).toBeLessThan(1);
   }
   await expect(shellRail(page)).toHaveCount(0);
 });
