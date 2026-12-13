@@ -62,9 +62,11 @@
 .mv-del:hover:not(:disabled), .mv-del:focus-visible { opacity: 1; color: var(--color-danger); background: var(--color-surface-2); }
 
 /* 단계마다 할 일 한 줄 + 예시 그림 (그림 파일이 없으면 글만) */
-.mv-guide { display: flex; align-items: center; gap: var(--space-3); }
+.mv-guide { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 .mv-guide h2 { flex: 1; min-width: 0; }
 .mv-guide-pic { flex: none; width: 160px; max-height: 100px; object-fit: contain; border-radius: var(--radius); background: var(--color-surface-2); }
+/* 예시 그림이 없을 때: 돌려받는 결과의 모양을 글로 (2026-12-13) */
+.mv-guide-text { flex-basis: 100%; margin: 0; font-size: var(--text-sm); }
 
 /* 새 장이 많을 때 장 고르기 */
 .mv-pick { display: flex; flex-direction: column; gap: var(--space-2); font-size: var(--text-sm); }

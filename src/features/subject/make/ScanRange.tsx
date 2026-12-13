@@ -57,16 +57,19 @@ function OneBook({ book, disabled, onAdd }: { book: ScanBook; disabled: boolean;
 function Thumb({ m, page }: { m: Material; page: number | null }) {
   const port = useData();
   const [img, setImg] = useState<{ page: number; url: string } | null>(null);
+  // 그리지 못한 쪽 — 전에는 회색 자리만 계속 돌아 끝없이 기다리는 것처럼 보였다
+  const [failed, setFailed] = useState<number | null>(null);
   useEffect(() => {
     if (page === null) return;
     let off = false;
     const t = window.setTimeout(() => {
       renderPage(port, m, page, THUMB * 2)
         .then((c) => { if (!off) setImg({ page, url: c.toDataURL('image/jpeg', 0.7) }); })
-        .catch(() => { if (!off) setImg(null); });
+        .catch(() => { if (!off) { setImg(null); setFailed(page); } });
     }, 350);
     return () => { off = true; window.clearTimeout(t); };
   }, [port, m, page]);
   if (page !== null && img?.page === page) return <figure className="sr-thumb"><img src={img.url} alt={`PDF ${page}쪽`} /><figcaption>PDF {page}</figcaption></figure>;
+  if (page !== null && failed === page) return <figure className="sr-thumb sr-thumb-bad" role="status"><span>쪽 그림을 못 그렸어요. 쪽 번호는 그대로 고를 수 있어요.</span><figcaption>PDF {page}</figcaption></figure>;
   return <Loading what={page ? `PDF ${page}쪽` : '쪽'} className="sr-thumb"><Skel w={THUMB / 1.6} h={THUMB / 1.6 * 1.4} /></Loading>;
 }
