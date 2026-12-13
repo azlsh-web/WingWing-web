@@ -497,6 +497,8 @@
 .read-bridge > :not(.pet-face), .read-supp > :not(.pet-face) { grid-column: 2; }
 .pet-pop .pet-pick { grid-template-columns: 40px minmax(0, 1fr); align-items: center; column-gap: var(--space-2); }
 .pet-pop .pet-pick > span { display: grid; gap: 1px; }
+/* 설정 판의 설명 줄: 낱말 중간에서 끊지 않는다 — '요' 한 글자만 다음 줄로 넘어가던 것 (2026-12-13) */
+.pet-pop small { word-break: keep-all; overflow-wrap: anywhere; text-wrap: pretty; }
 @keyframes pet-bob { 50% { transform: translateY(-3px); } }
 
 /* ⚙️ 설정 (펫쌤 고르기 · 출처 쪽 보이기) — 펫쌤 버튼은 켜고 끄기만 */
