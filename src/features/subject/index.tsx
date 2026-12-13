@@ -19,8 +19,9 @@ import { allowScroll } from './notes/scrollKeeper';
 import { Toc } from './notes/Toc';
 import { SUBJECT_TOUR_KEY, SubjectTour } from './Tour';
 import { tourSeen } from '../../ui/Tour';
+import { FEATURES } from '../../app/features';
 import { useUploads } from './magic/uploads';
-import { SubjectViewContext, loadShowNotes, loadShowSources, loadTextScale, loadVoice, saveShowNotes, saveShowSources, saveTextScale, saveVoice } from './notes/view';
+import { SubjectViewContext, loadQuizView, loadShowNotes, loadShowSources, loadTextScale, loadVoice, saveQuizView, saveShowNotes, saveShowSources, saveTextScale, saveVoice, type QuizView } from './notes/view';
 import { SettingsPanel } from './notes/PetMenu';
 import { setSoundSet, useStudySound } from './sound/audio';
 import { FocusRailButton, Rail } from './Rail';
@@ -102,6 +103,9 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   // 글씨 크기: 기기마다 (폰은 크게, 노트북은 보통처럼)
   const [textScale, setTextScale] = useState(loadTextScale);
   const pickScale = (v: number) => { saveTextScale(v); setTextScale(v); };
+  // 문제 풀기 모양: 기기마다. 기본은 지금 목록 그대로, 고르면 한 문제씩 (사용자 2026-12-13)
+  const [quizView, setQuizView] = useState<QuizView>(loadQuizView);
+  const pickQuizView = (v: QuizView) => { saveQuizView(v); setQuizView(v); };
   // 🎮 탐험 맵: 개념 · 문제집과 따로 — 켜면 화면 전체를 덮고, 끄면 보던 화면 그대로 (사용자 2026-12-03)
   const [focus, setFocus] = useState(false);
   const { phase: gameIris, origin: gameIrisOrigin, runTransition: runGameIris } = useIrisTransition();
@@ -440,7 +444,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   };
   const settingsPanel = (
     <SettingsPanel onTheme={(t) => onPrefs?.({ theme: t })} petOn={showNotes} onPetOn={pickNotes} voice={voice} voicesHere={voicesHere} onVoice={pickVoice} showSources={showSources} onSources={pickSources}
-      textScale={textScale} onTextScale={pickScale} onHelp={help} onClose={() => closePanel('settings')} onManage={onManage} account={account} />
+      textScale={textScale} onTextScale={pickScale} quizView={quizView} onQuizView={pickQuizView} onHelp={help} onClose={() => closePanel('settings')} onManage={onManage} account={account} />
   );
 
   const sidePanel = (() => {
@@ -641,7 +645,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
         {celloOn && <Cello pane={conceptEl} phone={phone} color={celloColor} onColor={pickCelloColor} onExit={endCello} />}
         {notes && <section ref={setWorkbookPane} className={`col col-2 col-scroll notes-pane ${!notesList || focus ? 'away' : ''}`} inert={!notesList || focus || undefined} aria-label="문제집">
           <Workbook snap={snap} units={workbookUnits} title={snap.subject.name} me={me} books={books} pick={notes} urls={urls}
-            rangeLimited={workbookScope !== null}
+            rangeLimited={workbookScope !== null} oneByOne={quizView === 'one'}
             active={notesList && !focus} scrollCmd={workbookScroll} onActiveUnit={setWorkbookUnitId} onLook={reviewWorkbookConcept}
             onOpenFilter={() => setPanel('filter')} />
         </section>}
@@ -671,7 +675,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
         {toolsShown && (notesList || twoUp) && filterButton && <div className="float-corner for-workbook" role="group" aria-label="문제집 도구">
           <div className="wbf-anchor">
             {filterOpen && notes && wbView && <div className="wbf-pop">
-              <WorkbookFilter view={wbView} pick={notes} onPick={pickWorkbook} onMake={openMake}
+              <WorkbookFilter view={wbView} pick={notes} onPick={pickWorkbook} onMake={FEATURES.myQuiz ? openMake : undefined}
                 onDone={() => { closePanel('filter'); jumpWorkbook(twoUp ? activeUnit?.id ?? null : null); }} />
             </div>}
             {filterButton}

@@ -26,3 +26,43 @@
 
 .wb-back-bar { position: sticky; top: 0; z-index: 5; display: flex; margin-bottom: var(--space-3); }
 .wb-back-bar .ui-button { background: var(--color-surface); border-color: var(--color-border); }
+
+/* 한 문제씩 보기 (설정 → 문제 풀기 → 한 문제씩, 사용자 2026-12-13). 진행도 점 · 펫쌤 · 간식 · 단원 넘김은 QuizPanel.css의 solve-* 를 그대로 쓴다 */
+.ob { display: grid; gap: var(--space-3); min-width: 0; }
+/* 아래 줄이 칸에 붙어 있으려면 화면 밖 건너뛰기(content-visibility)를 끈다 */
+.wb .read-box.ob { content-visibility: visible; contain-intrinsic-block-size: none; }
+.ob-head { display: flex; align-items: center; gap: var(--space-2); }
+.ob-head .solve-where { flex: 1 1 auto; }
+.ob-head .solve-count { font-variant-numeric: tabular-nums; }
+.ob-bar { height: 10px; border-radius: var(--radius-pill); background: var(--color-surface-2); overflow: hidden; }
+.ob-bar > i { display: block; height: 100%; border-radius: inherit; background: var(--color-ok); transition: width .35s ease-out; }
+.ob-body { min-width: 0; }
+.ob-body .read-topic { margin: 0; }
+.ob-body.is-hold .ob-card { visibility: hidden; }
+.ob-card .wb-question { padding: var(--space-2) 0 0; }
+.ob-card.from-next { animation: ob-from-next .28s ease-out; }
+.ob-card.from-prev { animation: ob-from-prev .28s ease-out; }
+@keyframes ob-from-next { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+@keyframes ob-from-prev { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+/* 아래: 진행도 점 + 이전 · 다음. 문제가 길어도 늘 보이게 칸 아래에 붙는다 */
+.ob-foot { position: sticky; bottom: 0; z-index: 3; margin: 0 calc(-1 * var(--space-5)) calc(-1 * var(--space-4)); padding: 0 var(--space-5); border-top: 1px solid var(--color-border); border-radius: 0 0 var(--radius-lg) var(--radius-lg); background: var(--concept-bg); }
+.ob .solve-track { height: 96px; }
+.ob .solve-dot:is(.o, .peek, .x) { color: var(--color-accent-contrast); }
+.ob .solve-nav { padding: 0 0 var(--space-3); }
+.ob .solve-nav .ui-button { min-height: 44px; }
+.ob-end { min-height: 0; padding: var(--space-4) 0; gap: var(--space-4); }
+.ob-end:focus { outline: none; }
+.ob-end-title { margin: 0; font-weight: 700; }
+.ob-end-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }
+.ob-end .solve-tally .o { color: var(--color-ok); }
+.ob-end .solve-tally .peek { color: var(--color-warn); }
+.ob-end .solve-tally .x { color: var(--color-danger); }
+@media (max-width: 760px) {
+  .ob-foot { margin: 0 calc(-1 * var(--space-4)) calc(-1 * var(--space-4)); padding: 0 var(--space-4); }
+  /* 오른쪽 아래 필터 단추를 피한다 */
+  .ob .solve-nav { padding-right: calc(48px + var(--space-2)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ob-card.from-next, .ob-card.from-prev { animation: none; }
+  .ob-bar > i { transition: none; }
+}

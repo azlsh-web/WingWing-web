@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { buildTree, currentExam, examScopeTree, quizTally, unitsInScope, withExamQuizzes, WORKBOOK_QUIZ_FORMATS } from '../../../core';
+import { createMockPort, memoryStore } from '../../../data/mock/mockPort';
+import { SEED_SUBJECT_ID } from '../../../data/mock/seed';
 import type { Quiz, QuizAttempt, TreeNodeRow } from '../../../types/schema';
-import type { Unit } from '../notes/content';
+import { unitsWithContent, type Unit } from '../notes/content';
 import { buildQuizBooks } from './books';
-import { EMPTY_PICK, toggleWorkbookFilter, toWorkbookPick, WORKBOOK_RESULTS, workbookJumpTarget, workbookView, type WorkbookPick } from './workbookOrder';
+import { EMPTY_PICK, toggleWorkbookFilter, toWorkbookPick, WORKBOOK_FORMATS, WORKBOOK_RESULTS, workbookGroups, workbookJumpTarget, workbookNumbers, workbookView, workbookViewOf, type WorkbookPick } from './workbookOrder';
 
 function quiz(id: string, format: Quiz['format'], authorId?: string): Quiz {
   return {
@@ -33,9 +36,9 @@ describe('문제집 필터 (문제집 → 유형 → 상태)', () => {
   it('버튼 숫자는 앞 단계까지 거른 기준으로 센다', () => {
     const view = workbookView(all, [attempt('m1', true)], starred, books, { books: [wingwing!], formats: ['ox'], results: ['bookmarked'] });
     expect(view.shown.map((q) => q.id)).toEqual(['o1']);
-    // 유형은 WingWing I 안에서 (OX 1 · 3지 1)
+    // 유형은 WingWing 안에서 (OX 1 · 3지 1)
     expect(view.formatCount).toEqual({ ox: 1, mc3: 1, mc5: 0 });
-    // 상태는 WingWing I · OX 안에서
+    // 상태는 WingWing · OX 안에서
     expect(view.resultCount).toEqual({ unsolved: 1, o: 0, peek: 0, wrong: 0, bookmarked: 1 });
     expect(view.left).toEqual({ books: 2, formats: 1, results: 1 });
   });
@@ -78,5 +81,44 @@ describe('문제집 목차 이동 (문제가 없는 단원은 그리지 않음)'
     const shown = new Set(['u12', 'u22']);
     expect(workbookJumpTarget(nodes, units, shown, 'u31')).toBe('u22');
     expect(workbookJumpTarget(nodes, units, shown, 'c3')).toBe('u22');
+  });
+});
+
+describe('문제 번호 · 첫 문제', () => {
+  const unit = (id: string): Unit => ({ node: { id, subjectId: 's', parentId: null, position: id, kind: 'unit', label: id, children: [] }, blocks: { items: [] } } as unknown as Unit);
+  const units = [unit('u1'), unit('u2')];
+  const q = (id: string, nodeId: string) => ({ ...quiz(id, 'ox'), nodeId, coveredNodeIds: [nodeId] });
+  const scoped = [q('a', 'u1'), q('b', 'u1'), q('c', 'u2'), q('d', 'u2')];
+
+  it('필터로 몇 문제만 보여도 범위 안 전체로 매긴 원래 번호를 쓴다', () => {
+    const numbers = workbookNumbers(units, scoped);
+    const shown = workbookGroups(units, [scoped[1]!, scoped[3]!], numbers);
+    expect([...shown.values()].flatMap((groups) => groups.flatMap((g) => g.entries.map((e) => [e.quiz.id, e.number])))).toEqual([['b', 2], ['d', 4]]);
+  });
+});
+
+describe('샘플 과목: 홈 숫자 · 문제집 칩 · 목록이 같은 정의', () => {
+  it('문제집 유형은 core와 같은 목록', () => {
+    expect([...WORKBOOK_FORMATS]).toEqual([...WORKBOOK_QUIZ_FORMATS]);
+  });
+
+  it('홈 카드 숫자 = 문제집 칩 합 = 목록 수, 홈 "틀린 문제 N개" = X만 고른 목록 수', async () => {
+    const port = createMockPort({ store: memoryStore() });
+    const raw = await port.getSnapshot(SEED_SUBJECT_ID);
+    // 과목 화면(index.tsx)과 같은 순서로: 시험 범위 가지 → 범위 단원 → 범위 안 문제
+    const scopeTree = examScopeTree(buildTree(raw.nodes), currentExam(raw.exams)?.scopeNodeIds);
+    const snap = withExamQuizzes(raw, new Set(unitsInScope(scopeTree).map((u) => u.id)));
+    const units = unitsWithContent(unitsInScope(scopeTree), snap.blocks, snap.revisions);
+    const books = buildQuizBooks(snap.quizzes, snap.authors);
+    const every = { books: [...books.labels.keys()], formats: [...WORKBOOK_FORMATS], results: [...WORKBOOK_RESULTS] };
+    const view = workbookViewOf(snap, units, books, every);
+    const stats = (await port.getHomeStats([])).subjects.find((x) => x.subjectId === SEED_SUBJECT_ID)!;
+    const home = quizTally(stats.quizzes, stats.attempts);
+    expect(home).toMatchObject({ total: 11, wrong: 1 });
+
+    expect(Object.values(view.bookCount).reduce((a, b) => a + b, 0)).toBe(home.total);
+    expect(view.shown).toHaveLength(home.total);
+    expect(view.left.results).toBe(home.total);
+    expect(workbookViewOf(snap, units, books, { ...every, results: ['wrong'] }).shown).toHaveLength(home.wrong);
   });
 });
