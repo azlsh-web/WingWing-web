@@ -5,6 +5,7 @@
  * - worker를 못 만드는 곳(아주 옛 브라우저 · 테스트)에서는 늘 거절.
  */
 import { DEFAULT_MODEL_BASE, MODEL_CACHE, MODEL_FILES, type FromWorker, type ToWorker } from './protocol';
+import { clearAudio } from './audioStore';
 
 /** idle = 아직 안 깨움, missing = 받아 둔 모델 없음, loading = 받는 중이거나 꺼내는 중, ready = 쓸 수 있음, failed = 받기 · 꺼내기 실패 */
 export type ModelState = 'idle' | 'missing' | 'loading' | 'ready' | 'failed';
@@ -17,9 +18,17 @@ let nextId = 1;
  * 만들 문장 줄. worker에는 한 번에 하나만 보내고 나머지는 여기 둔다 (사용자 2026-12-12 "문장 사이마다 끊겨"):
  * 듣기가 몇 문장 앞까지 미리 맡겨 두고, 바로 읽을 문장은 앞으로 당기고(first · bumpQueued), 건너뛰면 밀린 것을 버린다(dropQueued).
  * worker 안에 줄을 두면 이미 보낸 것을 빼거나 순서를 바꿀 수 없어서 화면 쪽에 둔다.
+ * low = 장을 펴 둔 동안 조용히 미리 만드는 문장(ttsPrebuild) — 늘 줄 맨 뒤, 듣기가 맡긴 문장이 먼저다.
  */
-type Job = { id: number; text: string; voice: string; tag: string; ok: (b: Blob) => void; no: (e: Error) => void };
+type Job = { id: number; text: string; voice: string; tag: string; low: boolean; ok: (b: Blob) => void; no: (e: Error) => void };
 const queue: Job[] = [];
+/** 줄에 넣을 자리: first는 맨 앞, 보통은 미리 만들기(low)보다 앞, low는 맨 뒤 */
+export function insertAt(q: readonly { low: boolean }[], job: { low: boolean }, first: boolean): number {
+  if (first) return 0;
+  if (job.low) return q.length;
+  const i = q.findIndex((j) => j.low);
+  return i < 0 ? q.length : i;
+}
 let busy: Job | null = null;
 function pump() {
   if (busy || !worker || view.state !== 'ready') return;
@@ -126,6 +135,7 @@ export async function deleteModel() {
   worker = null;
   failAll('모델을 지웠어요.');
   if (typeof caches !== 'undefined') await caches.delete(MODEL_CACHE).catch(() => false);
+  await clearAudio(); // 미리 만들어 둔 쌤 목소리도 — 모델 없이 남으면 자리만 차지한다
   set({ state: 'missing', downloading: false, done: 0, total: 0 });
 }
 
@@ -164,27 +174,36 @@ export function takeGuide(): boolean {
 
 /**
  * 한 문장을 그 목소리(F1~F5 · M1~M5)로. 모델이 아직 준비되지 않았으면 바로 거절 — 기다리게 하지 않는다.
- * tag = 부르는 쪽의 이름표(ttsAudio의 기억 열쇠), first = 줄 맨 앞에(지금 읽을 문장 · 미리듣기).
+ * tag = 부르는 쪽의 이름표(ttsAudio의 기억 열쇠), first = 줄 맨 앞에(지금 읽을 문장 · 미리듣기), low = 미리 만들기(줄 맨 뒤).
  */
-export function speakWithModel(text: string, voice: string, { tag = '', first = false }: { tag?: string; first?: boolean } = {}): Promise<Blob> {
+export function speakWithModel(text: string, voice: string, { tag = '', first = false, low = false }: { tag?: string; first?: boolean; low?: boolean } = {}): Promise<Blob> {
   if (view.state !== 'ready' || !worker) return Promise.reject(new Error('모델이 아직 준비되지 않았어요.'));
   return new Promise<Blob>((ok, no) => {
-    const job = { id: nextId++, text, voice, tag, ok, no };
-    if (first) queue.unshift(job);
-    else queue.push(job);
+    const job = { id: nextId++, text, voice, tag, low, ok, no };
+    queue.splice(insertAt(queue, job, first), 0, job);
     pump();
   });
 }
 
-/** 줄에서 기다리는 그 문장을 맨 앞으로 (이미 만드는 중이거나 없으면 그대로) */
-export function bumpQueued(tag: string) {
+/**
+ * 듣기가 그 문장을 찾을 때: 줄에서 기다리면 미리 만들기(low)에서 듣기 몫으로 올리고, first면 맨 앞으로.
+ * 이미 만드는 중이거나 없으면 그대로.
+ */
+export function bumpQueued(tag: string, first = true) {
   const i = queue.findIndex((j) => j.tag === tag);
-  if (i > 0) queue.unshift(...queue.splice(i, 1));
+  if (i < 0) return;
+  const [job] = queue.splice(i, 1);
+  job!.low = false;
+  queue.splice(insertAt(queue, job!, first), 0, job!);
 }
 
-/** 아직 만들기 시작하지 않은 문장을 모두 버린다(건너뛰기 · 그만 듣기). 버린 것의 이름표를 돌려준다 — 지금 만드는 하나는 그대로 */
-export function dropQueued(): string[] {
-  const dropped = queue.splice(0);
+/**
+ * 아직 만들기 시작하지 않은 문장을 버린다. 버린 것의 이름표를 돌려준다 — 지금 만드는 하나는 그대로.
+ * 건너뛰기 · 그만 듣기는 듣기 몫만(미리 만들기는 계속), 화면을 떠나면 all.
+ */
+export function dropQueued(all = false): string[] {
+  const dropped: Job[] = [];
+  for (let i = queue.length - 1; i >= 0; i--) if (all || !queue[i]!.low) dropped.unshift(...queue.splice(i, 1));
   for (const j of dropped) j.no(new Error('건너뛰었어요.'));
   return dropped.map((j) => j.tag);
 }
