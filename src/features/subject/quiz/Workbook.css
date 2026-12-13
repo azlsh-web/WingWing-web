@@ -48,6 +48,8 @@
 .ob-foot { position: sticky; bottom: 0; z-index: 3; margin: 0 calc(-1 * var(--space-5)) calc(-1 * var(--space-4)); padding: 0 var(--space-5); border-top: 1px solid var(--color-border); border-radius: 0 0 var(--radius-lg) var(--radius-lg); background: var(--concept-bg); }
 .ob .solve-track { height: 96px; }
 .ob .solve-dot:is(.o, .peek, .x) { color: var(--color-accent-contrast); }
+/* 결과는 점 색으로만 — 점 안에 O · △ · X 글자를 넣지 않는다 (화면 규칙 2) */
+.ob .solve-dot::after { content: none; }
 .ob .solve-nav { padding: 0 0 var(--space-3); }
 .ob .solve-nav .ui-button { min-height: 44px; }
 .ob-end { min-height: 0; padding: var(--space-4) 0; gap: var(--space-4); }
