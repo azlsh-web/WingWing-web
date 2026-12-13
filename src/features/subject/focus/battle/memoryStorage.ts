@@ -16,6 +16,14 @@ function readEntry(value: unknown): ConceptMemory | null {
   const seen = count(value.seen);
   const sure = Math.min(seen, count(value.sure));
   const right = Math.min(seen, count(value.right));
+  const missed = Array.isArray(value.missed) ? value.missed.filter((id): id is string => typeof id === 'string' && id.length > 0).slice(-MISSED_LIMIT) : [];
+  const missedAt: Record<string, number> = {};
+  if (isRecord(value.missedAt)) {
+    for (const id of missed) {
+      const at = time(value.missedAt[id]);
+      if (at !== null) missedAt[id] = at;
+    }
+  }
   return {
     box: Math.max(1, Math.min(MAX_BOX, count(value.box) || 1)),
     dueAt,
@@ -26,7 +34,8 @@ function readEntry(value: unknown): ConceptMemory | null {
     sure,
     sureRight: Math.min(sure, right, count(value.sureRight)),
     hints: Math.min(seen, count(value.hints)),
-    missed: Array.isArray(value.missed) ? value.missed.filter((id): id is string => typeof id === 'string' && id.length > 0).slice(-MISSED_LIMIT) : [],
+    missed,
+    ...(Object.keys(missedAt).length ? { missedAt } : {}),
   };
 }
 

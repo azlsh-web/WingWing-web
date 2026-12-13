@@ -33,6 +33,8 @@ export interface ConceptMemory {
   hints: number;
   /** 오답 노트: 처음 고른 답이 틀렸던 문제 id (최근 것이 뒤, 많아야 MISSED_LIMIT개). 같은 문제를 힌트 없이 맞히면 빠진다 */
   missed: readonly string[];
+  /** 오답 노트 문제별로 마지막에 답한 시각 (ms). 해설을 읽은 직후 다시 맞힌 건지 가리는 데 쓴다. 옛 기록에는 없다 */
+  missedAt?: Readonly<Record<string, number>>;
 }
 
 export type MemoryBook = Readonly<Record<string, ConceptMemory>>;
@@ -111,23 +113,55 @@ export function applyBattle(prev: ConceptMemory | undefined, outcomes: readonly 
     sureRight: (prev?.sureRight ?? 0) + count((outcome) => outcome === 'sure-right'),
     hints: (prev?.hints ?? 0) + count((outcome) => outcome === 'hint'),
     missed: prev?.missed ?? [],
+    ...(prev?.missedAt ? { missedAt: prev.missedAt } : {}),
   };
+}
+
+/** 오답 노트와 문제별로 마지막에 답한 시각 */
+export interface MissedNote {
+  missed: string[];
+  missedAt: Record<string, number>;
 }
 
 /**
  * 오답 노트 갱신: 틀린 문제는 붙이고(최근 것이 뒤), 힌트 없이 맞힌 문제는 뗀다.
- * due = 그 개념의 복습 때가 됐는지. 때가 되기 전(해설을 읽은 직후)에 다시 맞힌 문제는 떼지 않는다 — 기억해 낸 게 아니라 방금 본 답이다.
+ * 그 문제에 마지막으로 답한 지 10분이 안 됐으면(해설을 읽은 직후) 맞혀도 떼지 않는다 — 기억해 낸 게 아니라 방금 본 답이다.
+ * 문제별 시각이 없는 옛 기록은 due(그 개념의 복습 때가 됐는지)로 대신 가린다.
  */
-export function nextMissed(prev: readonly string[], answers: readonly Pick<FirstAnswer, 'questionId' | 'outcome'>[], due = true): string[] {
-  let missed = [...prev];
-  for (const { questionId, outcome } of answers) {
+export function nextNote(
+  prev: Pick<ConceptMemory, 'missed' | 'missedAt'> | undefined,
+  answers: readonly Pick<FirstAnswer, 'questionId' | 'outcome' | 'at'>[],
+  now: number,
+  due = true,
+): MissedNote {
+  let missed = [...(prev?.missed ?? [])];
+  const seenAt: Record<string, number> = { ...prev?.missedAt };
+  for (const { questionId, outcome, at } of answers) {
     if (!questionId) continue;
+    const answeredAt = at ?? now;
     const wasMissed = missed.includes(questionId);
+    const seen = seenAt[questionId];
+    // 기록된 시각이 답한 시각보다 뒤면(기기 시계가 바뀐 경우) 믿지 않는다
+    const rested = seen !== undefined && seen <= answeredAt ? answeredAt - seen >= SHORTEST : due;
     missed = missed.filter((id) => id !== questionId);
-    if (outcome === 'sure-wrong' || outcome === 'unsure-wrong') missed.push(questionId);
-    else if (wasMissed && (outcome === 'hint' || !due)) missed.push(questionId);
+    const wrong = outcome === 'sure-wrong' || outcome === 'unsure-wrong';
+    if (wrong || (wasMissed && (outcome === 'hint' || !rested))) {
+      missed.push(questionId);
+      seenAt[questionId] = answeredAt;
+    }
   }
-  return missed.slice(-MISSED_LIMIT);
+  missed = missed.slice(-MISSED_LIMIT);
+  const missedAt: Record<string, number> = {};
+  for (const id of missed) {
+    const seen = seenAt[id];
+    if (seen !== undefined) missedAt[id] = seen;
+  }
+  return { missed, missedAt };
+}
+
+/** 오답 노트의 문제 id만 갱신한다 (문제별 시각 없이 due로만 가리는 단순한 꼴) */
+export function nextMissed(prev: readonly string[], answers: readonly Pick<FirstAnswer, 'questionId' | 'outcome'>[], due = true): string[] {
+  return nextNote({ missed: prev }, answers, 0, due).missed;
 }
 
 /**
@@ -188,7 +222,7 @@ export function battleMemoryChanges(book: MemoryBook, answers: readonly FirstAns
     const answeredAt = Math.max(now, ...nodeAnswers.map((answer) => answer.at ?? now));
     const applied = applyBattle(before, outcomes, answeredAt, examAt, !before && Boolean(known?.has(nodeId)));
     if (!applied) return [];
-    const after = { ...applied, missed: nextMissed(before?.missed ?? [], nodeAnswers, !before || answeredAt >= before.dueAt) };
+    const after = { ...applied, ...nextNote(before, nodeAnswers, now, !before || answeredAt >= before.dueAt) };
     return [{ nodeId, before, after, outcome: worstOutcome(outcomes) }];
   });
 }

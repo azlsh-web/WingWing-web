@@ -347,7 +347,7 @@ export function BossBattleView({
           : feedbackFirst?.questionId !== feedback.question.id || !feedbackChange.before?.missed.includes(feedback.question.id)
             ? null
             : feedbackChange.after.missed.includes(feedback.question.id)
-              ? '방금 본 문제라 오답 노트에는 남겨 둘게요. 복습 때 다시 맞히면 떼어져요.'
+              ? '방금 본 문제라 오답 노트에는 남겨 둘게요. 10분쯤 지나 다시 맞히면 떼어져요.'
               : '오답 노트에 있던 문제를 맞혔어요. 노트에서 뗄게요.';
   const feedbackConcept = feedback && state.totalSegments > 1 ? feedback.question.conceptTitle : undefined;
   // 여러 개념을 섞어 묻는 전투에서는 힌트가 '어느 개념 문제인지'를 알려 준다 (떠올릴 실마리)

@@ -20,6 +20,7 @@ import {
   nextDueAt,
   reviewForecast,
   nextMissed,
+  nextNote,
   outcomeOf,
   reviewInterval,
   settledChanges,
@@ -225,6 +226,40 @@ describe('오답 노트', () => {
     expect(settledChanges(battleMemoryChanges({}, single, T0), single, round).map((change) => change.nodeId)).toEqual(['b']);
     const all = [...one, { slot: 1, nodeId: 'a', outcome: 'sure-right' as const }, { slot: 2, nodeId: 'a', outcome: 'unsure-right' as const }];
     expect(settledChanges(battleMemoryChanges({}, all, T0), all, round).map((change) => change.nodeId)).toEqual(['a']);
+  });
+
+  it('문제마다 마지막에 답한 때를 적고, 10분이 지나 맞혀야 뗀다 (개념의 복습 때와는 따로)', () => {
+    const wrong = nextNote(undefined, [{ questionId: 'a', outcome: 'unsure-wrong', at: T0 }, { questionId: 'b', outcome: 'sure-wrong', at: T0 + MINUTE }], T0);
+    expect(wrong).toEqual({ missed: ['a', 'b'], missedAt: { a: T0, b: T0 + MINUTE } });
+    // 해설을 읽고 바로 다시 맞힘 → 남기고, 시각을 새로 적는다
+    const soon = nextNote(wrong, [{ questionId: 'a', outcome: 'sure-right', at: T0 + 5 * MINUTE }], T0);
+    expect(soon).toEqual({ missed: ['b', 'a'], missedAt: { b: T0 + MINUTE, a: T0 + 5 * MINUTE } });
+    // 10분이 지나 맞힘 → 개념의 복습 때가 아니어도(due = false) 뗀다
+    expect(nextNote(wrong, [{ questionId: 'a', outcome: 'unsure-right', at: T0 + 10 * MINUTE }], T0, false)).toEqual({ missed: ['b'], missedAt: { b: T0 + MINUTE } });
+    // 힌트를 보고 맞히면 10분이 지났어도 남긴다
+    expect(nextNote(wrong, [{ questionId: 'a', outcome: 'hint', at: T0 + HOUR }], T0).missed).toEqual(['b', 'a']);
+    // 시각이 없는 옛 기록 · 답한 때보다 뒤로 적힌 시각은 개념의 복습 때로 가린다
+    expect(nextNote({ missed: ['a'] }, [{ questionId: 'a', outcome: 'sure-right', at: T0 }], T0, false).missed).toEqual(['a']);
+    expect(nextNote({ missed: ['a'], missedAt: { a: T0 + DAY } }, [{ questionId: 'a', outcome: 'sure-right', at: T0 }], T0, true).missed).toEqual([]);
+    // 노트에서 밀려난 문제의 시각은 함께 지운다
+    const full = nextNote({ missed: ['a', 'b', 'c'], missedAt: { a: 1, b: 2, c: 3 } }, [{ questionId: 'd', outcome: 'unsure-wrong', at: T0 }], T0);
+    expect(full).toEqual({ missed: ['b', 'c', 'd'], missedAt: { b: 2, c: 3, d: T0 } });
+  });
+
+  it('한 개념에 오답이 둘이면, 하나를 복습에서 떼어 개념 단계가 올라도 남은 하나는 바로 다시 풀어 뗄 수 있다', () => {
+    const first = battleMemoryChanges({}, [
+      { slot: 0, nodeId: 'n', outcome: 'unsure-wrong', questionId: 'q1', at: T0 },
+      { slot: 1, nodeId: 'n', outcome: 'unsure-wrong', questionId: 'q2', at: T0 },
+    ], T0)[0]!.after;
+    expect(first.missed).toEqual(['q1', 'q2']);
+    // 15분 뒤 복습: q2를 맞혀 떼고 개념은 2단계(하루 뒤)로
+    const later = T0 + 15 * MINUTE;
+    const second = battleMemoryChanges({ n: first }, [{ slot: 0, nodeId: 'n', outcome: 'sure-right', questionId: 'q2', at: later }], later)[0]!.after;
+    expect(second).toMatchObject({ box: 2, missed: ['q1'] });
+    // 곧바로 오답 노트 다시 풀기: 개념의 복습 때는 내일이지만 q1은 15분 전에 본 문제라 뗀다
+    const third = battleMemoryChanges({ n: second }, [{ slot: 0, nodeId: 'n', outcome: 'sure-right', questionId: 'q1', at: later + MINUTE }], later + MINUTE)[0]!.after;
+    expect(third).toMatchObject({ box: 2, missed: [], dueAt: second.dueAt });
+    expect(third.missedAt).toEqual({});
   });
 
   it('전투 반영에 오답 노트가 함께 남는다', () => {
