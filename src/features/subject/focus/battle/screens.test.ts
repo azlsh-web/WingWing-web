@@ -193,12 +193,12 @@ describe('탐험 맵 복습 화면 그려 보기', () => {
     const { BossBattleView } = await import('./BossBattleView');
     const concepts = pool.slice(0, 6);
     const base = resolveReviewBattle(String(chapter.number), `${chapter.number}장 복습`, concepts)!;
-    const render = (dueAt: number, notedAt?: number) => {
+    const render = (lastAt: number, notedAt?: number) => {
       // 여섯 개념 모두 문제 하나씩이 오답 노트에 있다
       const noted: MemoryBook = Object.fromEntries(concepts.map((concept) => {
         const missed = base.questions.filter((question) => question.nodeId === concept.node.id).slice(0, 1).map((question) => question.id);
         const missedAt = notedAt === undefined ? undefined : Object.fromEntries(missed.map((id) => [id, notedAt]));
-        return [concept.node.id, memory({ box: 3, lastAt: NOW - 1000, dueAt, missed, ...(missedAt ? { missedAt } : {}) })];
+        return [concept.node.id, memory({ box: 3, lastAt, dueAt: NOW + DAY, missed, ...(missedAt ? { missedAt } : {}) })];
       }));
       store.set('wingwing:focus-maple:memory:v1', JSON.stringify(noted));
       played.until = 'right';
@@ -210,11 +210,11 @@ describe('탐험 맵 복습 화면 그려 보기', () => {
         store.delete('wingwing:focus-maple:memory:v1');
       }
     };
-    // 복습 때가 된 개념이면 노트에서 떼고, 때가 되기 전(방금 본 문제)이면 남긴다
-    expect(render(NOW - 1000)).toContain('오답 노트에 있던 문제를 맞혔어요');
-    expect(render(NOW + DAY)).toContain('방금 본 문제라 오답 노트에는 남겨 둘게요');
-    // 문제별 시각이 있으면 그것으로 가린다: 1분 전에 본 문제는 남기고, 한 시간 전에 본 문제는 개념의 복습 때가 아니어도 뗀다
-    expect(render(NOW - 1000, NOW - 60_000)).toContain('방금 본 문제라 오답 노트에는 남겨 둘게요');
-    expect(render(NOW + DAY, NOW - 3_600_000)).toContain('오답 노트에 있던 문제를 맞혔어요');
+    // 문제별 시각이 없는 옛 기록: 그 개념에 답한 지 오래됐으면 떼고, 방금 답한 개념이면 남긴다
+    expect(render(NOW - 3_600_000)).toContain('오답 노트에 있던 문제를 맞혔어요');
+    expect(render(NOW - 1000)).toContain('방금 본 문제라 오답 노트에는 남겨 둘게요');
+    // 문제별 시각이 있으면 그것으로 가린다: 1분 전에 본 문제는 남기고, 한 시간 전에 본 문제는 뗀다
+    expect(render(NOW - 3_600_000, NOW - 60_000)).toContain('방금 본 문제라 오답 노트에는 남겨 둘게요');
+    expect(render(NOW - 1000, NOW - 3_600_000)).toContain('오답 노트에 있던 문제를 맞혔어요');
   });
 });

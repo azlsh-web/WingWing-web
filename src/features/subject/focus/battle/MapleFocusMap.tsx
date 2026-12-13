@@ -949,7 +949,8 @@ function MapleFocusMapInner({
   // skip = 방금 판에서 물은 개념 (오답 풀기를 이어 갈 때, 해설을 막 본 문제를 곧바로 또 묻지 않는다)
   const startReview = useCallback((range: ReviewRange, mode: ReviewMode, skip?: ReadonlySet<string>) => {
     const scope = entriesInRange(reviewList, range, chapterNumber).filter((entry) => !skip?.has(entry.nodeId));
-    const picks = pickReviewRound(scope, mode, Date.now());
+    const at = Date.now();
+    const picks = pickReviewRound(scope, mode, at);
     const config = resolveReviewBattle(
       range === 'all' ? 'all' : String(chapterNumber),
       mode === 'missed' ? '오답 노트 다시 풀기' : range === 'all' ? '전 범위 복습' : `${chapterNumber}장 복습`,
@@ -962,7 +963,7 @@ function MapleFocusMapInner({
     setReviewOpen(false);
     battleRunRef.current += 1;
     transitionTo(
-      { kind: 'battle', config: withMissedFirst(config, memory), motif: defaultMotifForChapter(chapterNumber), run: battleRunRef.current, review: { range, mode } },
+      { kind: 'battle', config: withMissedFirst(config, memory, at), motif: defaultMotifForChapter(chapterNumber), run: battleRunRef.current, review: { range, mode } },
       undefined,
       { origin: getPlayerIrisOrigin() },
     );

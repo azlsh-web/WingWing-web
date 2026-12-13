@@ -54,6 +54,6 @@ export interface BattleSessionConfig {
   questions: BattleQuestion[];
   /** 한 라운드에 출제할 문항 수 (미지정 시 풀 크기에 맞춰 자동 결정) */
   roundSize?: number;
-  /** 오답 노트에 있는 문제 id. 그 개념 차례가 오면 이 문제부터 묻는다 */
+  /** 오답 노트에 있는 문제 id. 그 개념 차례가 오면 이 문제부터 묻는다. 한 개념에 여럿이면 뒤에 적힌 것이 먼저다 */
   preferQuestionIds?: readonly string[];
 }

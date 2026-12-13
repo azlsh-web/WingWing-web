@@ -9,7 +9,7 @@
  * - 칸(개념)마다 처음 고른 답을 firstAnswers에 남긴다. 기억 단계(memory.ts)는 이 답만 본다.
  */
 import { useCallback, useEffect, useState } from 'react';
-import { outcomeOf, type FirstAnswer } from './memory';
+import { outcomeOf, type FirstAnswer, type SeenAnswer } from './memory';
 import { pickRotatedRound, recordAskedQuestionIds } from './questionPicker';
 import type { BattleQuestion, BattleSessionConfig, ConfidenceZone } from './types';
 
@@ -65,6 +65,8 @@ export interface BattleState {
   peekedSlots: number[];
   /** 칸마다 처음 고른 답 (재출제된 문제의 답은 넣지 않는다) */
   firstAnswers: FirstAnswer[];
+  /** 답한 모든 문제와 그 시각 (재출제 포함). 오답 노트 문제를 방금 봤는지 가리는 데 쓴다 */
+  seenAnswers: SeenAnswer[];
   feedback: BattleFeedback | null;
 }
 
@@ -180,6 +182,7 @@ export function createInitialBattleState(
     reviewNotes: {},
     peekedSlots: [],
     firstAnswers: [],
+    seenAnswers: [],
     feedback: null,
   };
 }
@@ -259,6 +262,7 @@ export function submitOxAnswer(
     ...state.firstAnswers,
     { slot: head.slot, nodeId: q.nodeId, outcome: outcomeOf(zone, correct, state.peekedSlots.includes(head.slot)), questionId: q.id, ...(at === undefined ? {} : { at }) },
   ];
+  const seenAnswers = at === undefined ? state.seenAnswers : [...state.seenAnswers, { nodeId: q.nodeId, questionId: q.id, at }];
 
   if (correct && isStrong) {
     const rawDamage = getOxDamage(head, true);
@@ -275,6 +279,7 @@ export function submitOxAnswer(
       totalAttempts: state.totalAttempts + 1,
       queue: nextQueue,
       firstAnswers,
+      seenAnswers,
       feedback: {
         kind,
         damage: rawDamage,
@@ -309,6 +314,7 @@ export function submitOxAnswer(
       askedCounts: requeued ? requeued.nextAsked : state.askedCounts,
       reviewNotes: addReviewTag(state.reviewNotes, q, '애매함'),
       firstAnswers,
+      seenAnswers,
       feedback: {
         kind: 'hit-half',
         damage,
@@ -336,6 +342,7 @@ export function submitOxAnswer(
     askedCounts: nextAsked,
     reviewNotes: addReviewTag(state.reviewNotes, q, '오답'),
     firstAnswers,
+    seenAnswers,
     feedback: {
       kind: isStrong ? 'wrong-strong' : 'wrong-mild',
       damage: 0,

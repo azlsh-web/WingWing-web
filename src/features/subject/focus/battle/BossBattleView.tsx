@@ -88,7 +88,7 @@ export function BossBattleView({
     const nodeOf = new Map(config.questions.map((question) => [question.id, question.nodeId]));
     return state.roundQuestionIds.map((id) => nodeOf.get(id) ?? id);
   }, [config.questions, state.roundQuestionIds]);
-  const { changes: memoryChanges, at: memoryOpenedAt, rebase: rebaseMemory } = useBattleMemory(state.firstAnswers, roundNodeIds, examAt);
+  const { changes: memoryChanges, at: memoryOpenedAt, rebase: rebaseMemory } = useBattleMemory(state.firstAnswers, roundNodeIds, examAt, state.seenAnswers);
   // '다음 복습 n분 뒤'는 마지막으로 답한 때부터 센다
   const memoryAt = state.firstAnswers.reduce((latest, answer) => Math.max(latest, answer.at ?? latest), memoryOpenedAt);
   const chapterFromKey = Number(config.battleKey.match(/^chapter:(\d+)/)?.[1]);
@@ -333,6 +333,17 @@ export function BossBattleView({
   // 해설 옆 한 줄: 이 답이 기억에 어떻게 남는지 (확신하고 틀림 = 착각 표시, 착각했던 개념을 힌트 없이 맞힘 = 표시 지움)
   const feedbackChange = feedback ? memoryChanges.find((change) => change.nodeId === feedback.question.nodeId) : undefined;
   const feedbackFirst = feedback ? state.firstAnswers.find((answer) => answer.slot === feedback.slot) : undefined;
+  // 오답 노트에 있던 문제를 처음 고른 답으로 맞혔을 때: 뗐는지, 왜 남겼는지 알려 준다
+  const noteId = feedback && feedbackFirst?.questionId === feedback.question.id ? feedback.question.id : undefined;
+  const wasOnNote = Boolean(noteId && feedbackChange?.before?.missed.includes(noteId));
+  const keptOnNote = Boolean(wasOnNote && noteId && feedbackChange?.after.missed.includes(noteId));
+  const noteLine = !wasOnNote
+    ? null
+    : !keptOnNote
+      ? '오답 노트에 있던 문제를 맞혔어요. 노트에서 뗄게요.'
+      : feedbackFirst?.outcome === 'hint'
+        ? '힌트를 보고 맞혀서 오답 노트에는 남겨 둘게요. 10분쯤 지나 힌트 없이 맞히면 떼어져요.'
+        : '방금 본 문제라 오답 노트에는 남겨 둘게요. 본 지 10분이 지나 다시 맞히면 떼어져요.';
   const memoryLine = !feedback || fbKind === 'dodge'
     ? null
     : fbKind === 'wrong-strong' && feedbackFirst?.outcome === 'sure-wrong'
@@ -342,13 +353,8 @@ export function BossBattleView({
       : !(fbKind === 'hit-full' || fbKind === 'hit-fever' || fbKind === 'hit-half') || !feedbackChange
         ? null
         : feedbackChange.before?.misconception && !feedbackChange.after.misconception
-          ? '전에 확신하고 틀렸던 개념을 이번엔 바로잡았어요.'
-          // 오답 노트에 있던 문제를 처음 고른 답으로 맞혔을 때: 뗐는지, 방금 본 문제라 남겼는지 알려 준다
-          : feedbackFirst?.questionId !== feedback.question.id || !feedbackChange.before?.missed.includes(feedback.question.id)
-            ? null
-            : feedbackChange.after.missed.includes(feedback.question.id)
-              ? '방금 본 문제라 오답 노트에는 남겨 둘게요. 10분쯤 지나 다시 맞히면 떼어져요.'
-              : '오답 노트에 있던 문제를 맞혔어요. 노트에서 뗄게요.';
+          ? `전에 확신하고 틀렸던 개념을 이번엔 바로잡았어요.${keptOnNote ? ' 이 문제는 방금 본 문제라 오답 노트에는 남겨 둘게요.' : ''}`
+          : noteLine;
   const feedbackConcept = feedback && state.totalSegments > 1 ? feedback.question.conceptTitle : undefined;
   // 여러 개념을 섞어 묻는 전투에서는 힌트가 '어느 개념 문제인지'를 알려 준다 (떠올릴 실마리)
   const hintConcept = fbKind === 'dodge' && feedbackConcept && config.questions.some((question) => question.nodeId !== feedback?.question.nodeId)

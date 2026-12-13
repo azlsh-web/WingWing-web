@@ -31,7 +31,7 @@ export interface ConceptMemory {
   sureRight: number;
   /** 힌트를 먼저 본 수 */
   hints: number;
-  /** 오답 노트: 처음 고른 답이 틀렸던 문제 id (최근 것이 뒤, 많아야 MISSED_LIMIT개). 같은 문제를 힌트 없이 맞히면 빠진다 */
+  /** 오답 노트: 처음 고른 답이 틀렸던 문제 id (최근에 틀린 것이 뒤, 많아야 MISSED_LIMIT개). 마지막으로 본 지 10분이 지나 힌트 없이 맞히면 빠진다 */
   missed: readonly string[];
   /** 오답 노트 문제별로 마지막에 답한 시각 (ms). 해설을 읽은 직후 다시 맞힌 건지 가리는 데 쓴다. 옛 기록에는 없다 */
   missedAt?: Readonly<Record<string, number>>;
@@ -117,13 +117,21 @@ export function applyBattle(prev: ConceptMemory | undefined, outcomes: readonly 
   };
 }
 
-/** 마지막으로 답한 시각(seen)에서 10분이 지났는지. 시각이 없거나 답한 때보다 뒤면(기기 시계가 바뀐 경우) fallback으로 가린다 */
-const restedSince = (seen: number | undefined, at: number, fallback: boolean) =>
-  seen !== undefined && seen <= at ? at - seen >= SHORTEST : fallback;
+/** 전투에서 답한 문제 하나 (재출제된 문제 포함). 오답 노트 문제를 '방금 봤는지' 가리는 데만 쓴다 */
+export interface SeenAnswer {
+  nodeId: string;
+  questionId: string;
+  at: number;
+}
 
-/** 오답 노트의 이 문제를 지금(at) 힌트 없이 맞히면 뗄 수 있는지 — 방금 본 문제가 아닌지 */
-export function missedRested(memory: Pick<ConceptMemory, 'missedAt' | 'dueAt'>, questionId: string, at: number): boolean {
-  return restedSince(memory.missedAt?.[questionId], at, at >= memory.dueAt);
+type NoteRecord = Pick<ConceptMemory, 'missed' | 'missedAt'> & { lastAt?: number };
+
+/** 오답 노트 문제에 마지막으로 답한 시각. 문제별 시각이 없는 옛 기록은 그 개념에 마지막으로 답한 시각으로 친다 */
+const seenAtOf = (record: NoteRecord, questionId: string) => record.missedAt?.[questionId] ?? record.lastAt ?? Number.NEGATIVE_INFINITY;
+
+/** 오답 노트의 이 문제를 지금(at) 힌트 없이 맞히면 뗄 수 있는지 — 마지막으로 답한 지 10분이 지났는지 */
+export function missedRested(memory: NoteRecord, questionId: string, at: number): boolean {
+  return at - seenAtOf(memory, questionId) >= SHORTEST;
 }
 
 /** 오답 노트와 문제별로 마지막에 답한 시각 */
@@ -133,42 +141,43 @@ export interface MissedNote {
 }
 
 /**
- * 오답 노트 갱신: 틀린 문제는 붙이고(최근 것이 뒤), 힌트 없이 맞힌 문제는 뗀다.
+ * 오답 노트 갱신: 틀린 문제는 맨 뒤에 붙이고, 힌트 없이 맞힌 문제는 뗀다.
  * 그 문제에 마지막으로 답한 지 10분이 안 됐으면(해설을 읽은 직후) 맞혀도 떼지 않는다 — 기억해 낸 게 아니라 방금 본 답이다.
- * 문제별 시각이 없는 옛 기록은 due(그 개념의 복습 때가 됐는지)로 대신 가린다.
+ * 남겨 두는 문제는 자리를 그대로 두고 시각만 새로 적는다 (맨 뒤는 늘 가장 최근에 틀린 문제다).
+ * seen = 이 전투에서 답한 모든 문제 (재출제 포함). 노트에 남은 문제를 재출제로 다시 봤으면 그 시각도 '방금 본' 것으로 적는다.
  */
 export function nextNote(
-  prev: Pick<ConceptMemory, 'missed' | 'missedAt'> | undefined,
+  prev: NoteRecord | undefined,
   answers: readonly Pick<FirstAnswer, 'questionId' | 'outcome' | 'at'>[],
   now: number,
-  due = true,
+  seen: readonly Pick<SeenAnswer, 'questionId' | 'at'>[] = [],
 ): MissedNote {
   let missed = [...(prev?.missed ?? [])];
-  const seenAt: Record<string, number> = { ...prev?.missedAt };
+  const seenAt: Record<string, number> = {};
+  if (prev) for (const id of missed) seenAt[id] = seenAtOf(prev, id);
   for (const { questionId, outcome, at } of answers) {
     if (!questionId) continue;
     const answeredAt = at ?? now;
-    const wasMissed = missed.includes(questionId);
-    const rested = restedSince(seenAt[questionId], answeredAt, due);
-    missed = missed.filter((id) => id !== questionId);
-    const wrong = outcome === 'sure-wrong' || outcome === 'unsure-wrong';
-    if (wrong || (wasMissed && (outcome === 'hint' || !rested))) {
-      missed.push(questionId);
+    const onNote = missed.includes(questionId);
+    if (outcome === 'sure-wrong' || outcome === 'unsure-wrong') {
+      missed = [...missed.filter((id) => id !== questionId), questionId];
       seenAt[questionId] = answeredAt;
+    } else if (onNote) {
+      const rested = answeredAt - (seenAt[questionId] ?? Number.NEGATIVE_INFINITY) >= SHORTEST;
+      if (outcome === 'hint' || !rested) seenAt[questionId] = answeredAt;
+      else missed = missed.filter((id) => id !== questionId);
     }
   }
   missed = missed.slice(-MISSED_LIMIT);
+  for (const { questionId, at } of seen) {
+    if (missed.includes(questionId)) seenAt[questionId] = Math.max(seenAt[questionId] ?? at, at);
+  }
   const missedAt: Record<string, number> = {};
   for (const id of missed) {
-    const seen = seenAt[id];
-    if (seen !== undefined) missedAt[id] = seen;
+    const at = seenAt[id];
+    if (at !== undefined && Number.isFinite(at)) missedAt[id] = at;
   }
   return { missed, missedAt };
-}
-
-/** 오답 노트의 문제 id만 갱신한다 (문제별 시각 없이 due로만 가리는 단순한 꼴) */
-export function nextMissed(prev: readonly string[], answers: readonly Pick<FirstAnswer, 'questionId' | 'outcome'>[], due = true): string[] {
-  return nextNote({ missed: prev }, answers, 0, due).missed;
 }
 
 /**
@@ -217,7 +226,7 @@ export const worstOutcome = (outcomes: readonly AnswerOutcome[]) => outcomes.red
  * 전투를 열 때의 기억(book)에 지금까지 처음 고른 답을 반영한 결과. 같은 답 목록이면 늘 같은 결과다.
  * 다음 복습 때는 그 개념에 마지막으로 답한 시각부터 잰다 (긴 전투 끝에 '10분 뒤'가 이미 지나 있지 않게).
  */
-export function battleMemoryChanges(book: MemoryBook, answers: readonly FirstAnswer[], now: number, examAt?: number, known?: ReadonlySet<string>): MemoryChange[] {
+export function battleMemoryChanges(book: MemoryBook, answers: readonly FirstAnswer[], now: number, examAt?: number, known?: ReadonlySet<string>, seen: readonly SeenAnswer[] = []): MemoryChange[] {
   const byNode = new Map<string, FirstAnswer[]>();
   for (const answer of answers) {
     const list = byNode.get(answer.nodeId);
@@ -229,19 +238,29 @@ export function battleMemoryChanges(book: MemoryBook, answers: readonly FirstAns
     const answeredAt = Math.max(now, ...nodeAnswers.map((answer) => answer.at ?? now));
     const applied = applyBattle(before, outcomes, answeredAt, examAt, !before && Boolean(known?.has(nodeId)));
     if (!applied) return [];
-    const after = { ...applied, ...nextNote(before, nodeAnswers, now, !before || answeredAt >= before.dueAt) };
+    const note = nextNote(before, nodeAnswers, now, seen.filter((answer) => answer.nodeId === nodeId));
+    const after: ConceptMemory = { ...applied, missed: note.missed, missedAt: Object.keys(note.missedAt).length ? note.missedAt : undefined };
     return [{ nodeId, before, after, outcome: worstOutcome(outcomes) }];
   });
 }
 
+const sameNote = (a: Pick<ConceptMemory, 'missed' | 'missedAt'>, b: Pick<ConceptMemory, 'missed' | 'missedAt'>) =>
+  a.missed.length === b.missed.length && a.missed.every((id, index) => id === b.missed[index] && a.missedAt?.[id] === b.missedAt?.[id]);
+
 /**
  * 지금 저장해도 되는 변화만 고른다. 틀리거나 힌트를 본 개념은 바로, 맞힌 개념은 이번 판에서 그 개념의 칸을 모두 답한 뒤에.
+ * 아직 칸이 남은 개념도 오답 노트(뗀 문제 · 방금 본 시각)는 바로 남긴다 — 단계와 다음 복습 때만 미룬다.
  * roundNodeIds = 이번 판의 칸별 개념 id.
  */
 export function settledChanges(changes: readonly MemoryChange[], answers: readonly FirstAnswer[], roundNodeIds: readonly string[]): MemoryChange[] {
   const count = (list: readonly string[], nodeId: string) => list.filter((id) => id === nodeId).length;
   const answered = answers.map((answer) => answer.nodeId);
-  return changes.filter((change) => !isRight(change.outcome) || count(answered, change.nodeId) >= count(roundNodeIds, change.nodeId));
+  return changes.flatMap((change) => {
+    if (!isRight(change.outcome) || count(answered, change.nodeId) >= count(roundNodeIds, change.nodeId)) return [change];
+    const { before, after } = change;
+    if (!before || sameNote(before, after)) return [];
+    return [{ ...change, after: { ...before, missed: after.missed, missedAt: after.missedAt } }];
+  });
 }
 
 /** 맵 · 복습 패널에서 쓰는 네 가지 상태 */

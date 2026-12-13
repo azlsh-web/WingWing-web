@@ -45,10 +45,11 @@ export const ripeMissedCount = (entry: ReviewEntry, now: number) => {
 
 /** 오답 노트에 문제가 남은 개념 — 지금 뗄 수 있는 문제가 있는 개념부터(now를 줬을 때), 그 안에서는 착각부터, 그다음 틀린 지 오래된 순 */
 export function missedEntries(entries: readonly ReviewEntry[], now?: number): ReviewEntry[] {
-  const ripe = (entry: ReviewEntry) => (now === undefined ? 0 : Number(ripeMissedCount(entry, now) > 0));
   return entries
     .filter((entry) => missedCount(entry) > 0)
-    .sort((a, b) => ripe(b) - ripe(a) || Number(b.memory!.misconception) - Number(a.memory!.misconception) || a.memory!.lastAt - b.memory!.lastAt);
+    .map((entry) => ({ entry, ripe: now === undefined ? 0 : Number(ripeMissedCount(entry, now) > 0) }))
+    .sort((a, b) => b.ripe - a.ripe || Number(b.entry.memory!.misconception) - Number(a.entry.memory!.misconception) || a.entry.memory!.lastAt - b.entry.memory!.lastAt)
+    .map(({ entry }) => entry);
 }
 
 export function pickReviewRound(entries: readonly ReviewEntry[], mode: ReviewMode, now: number): ReviewEntry[] {

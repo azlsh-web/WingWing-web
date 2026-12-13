@@ -111,7 +111,7 @@ export function ReviewHub({ entries, chapterNumber, now, examAt, onStart, onOpen
       </section>
 
       {missed.length > 0 && <section className="mm-review-missed">
-        <p><strong>오답 노트 {missedTotal}문제</strong><span> · 개념 {missed.length}개</span>{missedFresh > 0 && <span> · 방금 본 {missedFresh}문제는 10분 뒤부터 떼어져요</span>}</p>
+        <p><strong>오답 노트 {missedTotal}문제</strong><span> · 개념 {missed.length}개</span>{missedFresh > 0 && <span> · 방금 본 {missedFresh}문제는 본 지 10분이 지나야 떼어져요</span>}</p>
         <Button onClick={() => onStart(range, 'missed')}>틀린 문제 다시 풀기 · {Math.min(missed.length, REVIEW_ROUND_SIZE)}문제</Button>
       </section>}
 
@@ -142,7 +142,7 @@ export function ReviewHub({ entries, chapterNumber, now, examAt, onStart, onOpen
           <li>애매하게 맞히면 2단계까지만 오르고, 더 빨리 다시 물어요.</li>
           <li>힌트를 보면 한 단계 아래로, 틀리면 1단계로 돌아가요.</li>
           <li>확신하고 틀리면 착각으로 표시하고 가장 먼저 다시 물어요. 복습 때 힌트 없이 맞히면 표시가 지워져요.</li>
-          <li>틀린 문제는 오답 노트에 붙고, 10분쯤 지나 힌트 없이 맞히면 떼어져요.</li>
+          <li>틀린 문제는 오답 노트에 붙고, 본 지 10분이 지나 힌트 없이 맞히면 떼어져요.</li>
           <li>복습 때가 되기 전에 몰아서 맞혀도 단계는 오르지 않아요.</li>
           <li>시험이 가까우면 간격을 줄여서 시험 전에 다시 만나게 해요.</li>
         </ul>
