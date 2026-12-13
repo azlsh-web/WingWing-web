@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="ww-logo-bg" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3b78ff"/>
+      <stop offset="55%" stop-color="#284ad0"/>
+      <stop offset="100%" stop-color="#17225c"/>
+    </linearGradient>
+    <radialGradient id="ww-logo-glow" cx="50%" cy="28%" r="58%">
+      <stop offset="0%" stop-color="#8ec5ff" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#8ec5ff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ww-logo-wing" x1="32" y1="20" x2="32" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#e3eeff"/>
+    </linearGradient>
+    <linearGradient id="ww-logo-under" x1="32" y1="32" x2="32" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#a8d1ff"/>
+      <stop offset="100%" stop-color="#6fa8ff"/>
+    </linearGradient>
+    <linearGradient id="ww-logo-spark" x1="32" y1="10" x2="32" y2="24" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fff4bf"/>
+      <stop offset="100%" stop-color="#ffc93d"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 둥근 사각형 배지 (라이트/다크 탭 모두에서 또렷하게) -->
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#ww-logo-bg)"/>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#ww-logo-glow)"/>
+  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="15.25" stroke="#ffffff" stroke-opacity="0.16" stroke-width="1.5"/>
+
+  <!-- 아래쪽 2단 날개 / 책 표지 겹 -->
+  <path d="M12.6 32.8 C11.4 34.4, 12.2 37.0, 14.5 39.2 C19.2 43.6, 25.4 47.0, 32.0 49.0 C38.6 47.0, 44.8 43.6, 49.5 39.2 C51.8 37.0, 52.6 34.4, 51.4 32.8 C46.5 38.0, 39.5 41.8, 32.0 43.8 C24.5 41.8, 17.5 38.0, 12.6 32.8 Z" fill="url(#ww-logo-under)" opacity="0.92"/>
+
+  <!-- 왼쪽 날개 (펼쳐진 책 페이지) -->
+  <path d="M31.1 43.2 C25.2 40.4, 17.8 35.8, 10.0 26.2 C8.5 24.3, 8.9 21.8, 11.2 21.4 C19.4 20.0, 26.6 24.2, 31.1 31.6 Z" fill="url(#ww-logo-wing)"/>
+
+  <!-- 오른쪽 날개 (펼쳐진 책 페이지) -->
+  <path d="M32.9 43.2 C38.8 40.4, 46.2 35.8, 54.0 26.2 C55.5 24.3, 55.1 21.8, 52.8 21.4 C44.6 20.0, 37.4 24.2, 32.9 31.6 Z" fill="url(#ww-logo-wing)"/>
+
+  <!-- 중앙 상단 반짝임 (단권화/영감 포인트) -->
+  <path d="M32 10.2 C33.0 15.0, 33.8 15.8, 38.6 16.8 C33.8 17.8, 33.0 18.6, 32 23.4 C31.0 18.6, 30.2 17.8, 25.4 16.8 C30.2 15.8, 31.0 15.0, 32 10.2 Z" fill="url(#ww-logo-spark)"/>
+</svg>

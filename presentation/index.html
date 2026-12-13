@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WingWing — 기말 발표</title>
+  <meta name="claude:search" content="WingWing 학습 웹서비스의 기말 발표용 슬라이드. 키보드로 넘기며, 기능마다 PC와 폰 화면을 나란히 보여 주고 발표 대본과 타이머를 함께 볼 수 있다. 어두운 배경의 16:9 발표 화면.">
+  <link rel="icon" href="assets/favicon.svg">
+  <link rel="stylesheet" href="assets/fonts/pretendard.css">
+  <link rel="stylesheet" href="deck.css">
+</head>
+<body>
+  <div id="stage" aria-live="polite">
+    <div id="deck"></div>
+  </div>
+
+  <!-- 아래 막대: 구간 · 진행 · 시간. H로 숨긴다 -->
+  <footer id="bar">
+    <span id="bar-sec"></span>
+    <div id="bar-track"><div id="bar-fill"></div><div id="bar-plan"></div></div>
+    <span id="bar-count"></span>
+    <span id="bar-time" title="T: 타이머 시작/멈춤 · R: 다시">0:00</span>
+  </footer>
+
+  <!-- 대본: N으로 연다(발표 화면에서는 닫아 둔다). P는 발표자 창 -->
+  <aside id="notes" hidden>
+    <div class="notes-head"><strong id="notes-title"></strong><span id="notes-meta"></span></div>
+    <p id="notes-body"></p>
+    <p id="notes-next"></p>
+  </aside>
+
+  <div id="help" hidden>
+    <h2>키보드</h2>
+    <dl>
+      <dt>→ · Space · PageDown</dt><dd>다음</dd>
+      <dt>← · PageUp</dt><dd>이전</dd>
+      <dt>Home · End</dt><dd>처음 · 끝</dd>
+      <dt>숫자 + Enter</dt><dd>그 장으로</dd>
+      <dt>F</dt><dd>전체 화면</dd>
+      <dt>N</dt><dd>대본 보기</dd>
+      <dt>P</dt><dd>발표자 창 열기 (대본 · 다음 장 · 시계, 넘기면 같이 넘어감)</dd>
+      <dt>T · R</dt><dd>타이머 시작/멈춤 · 다시</dd>
+      <dt>H</dt><dd>아래 막대 숨기기</dd>
+      <dt>? </dt><dd>이 도움말</dd>
+    </dl>
+  </div>
+
+  <script src="slides.js"></script>
+  <script src="deck.js"></script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+# WingWing 기말 발표 (2026-12-14)
+
+PPT 대신 브라우저에서 넘기는 발표 화면. 기능 장마다 PC와 폰 화면이 나란히 반복 재생된다.
+
+## 열기
+
+```bash
+# 저장소 루트에서. 아무 정적 서버나 된다 (file://로 열어도 대부분 돈다)
+npx serve presentation        # 또는: cd presentation && python -m http.server 8080
+```
+
+`index.html`을 열고 **F**(전체 화면) → **→ / Space**로 넘긴다. **?**를 누르면 키 목록.
+
+| 키 | 하는 일 |
+|---|---|
+| → · Space · PageDown / ← · PageUp | 다음 / 이전 (화면을 눌러도 다음) |
+| Home · End, 숫자 + Enter | 처음 · 끝, 그 장으로 (`#7`처럼 주소로도) |
+| N | 이 창 안에 대본 보기 |
+| P | **발표자 창** — 대본 크게 · 다음 장 · 경과 시간. 노트북에 띄워 두고 프로젝터에는 발표 창. 어느 쪽에서 넘겨도 같이 넘어간다 |
+| T · R | 타이머 시작/멈춤 · 0으로. 아래 막대의 흰 선이 "지금 시각이면 있어야 할 장" |
+| H | 아래 막대 숨기기 |
+
+## 파일
+
+- `slides.js` — 장 · 시간 · 대본을 **여기서만** 고친다.
+- `SCRIPT.md` — 읽는 대본. `node presentation/build-script.mjs`로 `slides.js`에서 다시 만든다.
+- `SHOTLIST.md` — 영상 16편의 이름과 찍을 내용, 지금 들어 있는 것.
+- `media/` — `<이름>-pc.mp4`, `<이름>-m.mp4` (없으면 같은 이름의 `.webm` → `.png`).
+- `record/record.mjs` — 영상 녹화 도우미.
+
+## 영상 찍기
+
+```bash
+node presentation/record/record.mjs --list          # 무엇이 남았나
+node presentation/record/record.mjs --login         # 처음 한 번 (로그인 정보는 record/.auth.json, 저장소에 안 올라감)
+node presentation/record/record.mjs 04-pen-postit   # PC
+node presentation/record/record.mjs 04-pen-postit m # 폰
+```
+
+창이 뜨면 보여 줄 곳까지 옮겨 놓고 터미널에서 Enter, 조작이 끝나면 다시 Enter. 그 사이만 잘라 `media/`에 넣는다(ffmpeg가 있으면 mp4, 없으면 webm).
+브라우저가 없다고 나오면 `npx playwright install chromium`을 한 번 실행한다.
+
+## 배포
+
+이 폴더는 앱 빌드(`vite`)에 들어가지 않는다. 발표 화면을 인터넷 주소로 열려면 Vercel에 이 폴더만 따로 올리거나(정적 사이트), 앱의 `public/`으로 옮기는 방법이 있다. 어느 쪽이든 main 병합 · 배포는 발표자가 정한 뒤에 한다.
