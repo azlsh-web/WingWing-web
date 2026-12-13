@@ -537,11 +537,11 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   // 개념 · 문제집 버튼: 켜진 것은 또렷하게, 꺼진 것은 흐리게 (글자 없이)
   const viewButtons = <>
     <button type="button" className="study-view-toggle view-concept" aria-label="개념" aria-pressed={!focus && (!notes || conceptOn)}
-      title={focus || !notes ? '개념' : conceptOn ? '개념 끄기' : '개념 켜기'} onClick={toggleConcept}>
+      data-tip={focus || !notes ? '개념' : conceptOn ? '개념 끄기' : '개념 켜기'} onClick={toggleConcept}>
       <img src="/icons/view-concept.png" alt="" />
     </button>
     <button type="button" data-tour="notes" className="study-view-toggle view-workbook" aria-label="문제집" aria-pressed={!focus && !!notes}
-      title={focus ? '문제집' : !notes ? '문제집 켜기' : conceptOn ? '문제집 끄기' : '문제집'} onClick={toggleWorkbook}>
+      data-tip={focus ? '문제집' : !notes ? '문제집 켜기' : conceptOn ? '문제집 끄기' : '문제집'} onClick={toggleWorkbook}>
       <img src="/icons/view-workbook.png" alt="" />
     </button>
   </>;
