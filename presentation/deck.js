@@ -52,7 +52,7 @@
     };
     next(0);
   }
-  const pc = (name, label) => `<div class="pc"><div class="chrome"><i></i><i></i><i></i><em>${esc(label || 'wingwing-web.vercel.app')}</em></div>${screen(name)}</div>`;
+  const pc = (name, label) => `<div class="pc"><div class="chrome"><em>${esc(label || 'wingwing-web.vercel.app')}</em></div>${screen(name)}</div>`;
   const phone = (name) => `<div class="phone">${screen(name)}</div>`;
 
   /* ---------- 장 그리기 ---------- */
