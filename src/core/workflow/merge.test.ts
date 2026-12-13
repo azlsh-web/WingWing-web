@@ -106,6 +106,15 @@ describe('장 다시 반영 = 겹치기 (buildMergePlan)', () => {
     expect(plan2.retireQuizIds).toEqual([p1.quizzes[0]!.id]);
   });
 
+  it('따로 넣은 WingWing III(book 3) 문제는 문제.md를 다시 반영해도 숨기지 않는다', () => {
+    const p1 = first();
+    const third = { ...p1.quizzes[0]!, id: 'ww3-1', book: 3, question: 'WingWing III 문제', contentHash: 'ww3', blockIds: [p1.keyToBlockId.a1!] };
+    const snap = { ...snapOf(p1), quizzes: [...p1.quizzes, third] };
+    const changed = quizzes.replace('원핵세포는 핵막이 있다.', '원핵세포에는 핵막이 있다.');
+    const plan = buildMergePlan({ parsed: parse(skeleton(), changed), snap, rootId: p1.nodes[0]!.id, parts: ['개념', '설명', '문제'], ctx });
+    expect(plan.retireQuizIds).toEqual([p1.quizzes[0]!.id]);
+  });
+
   it('사이트에서 따로 넣은 기출 단원(뼈대에 없음)은 빼지 않는다 — 문제 없는 빈 단원만 뺀다', () => {
     const p1 = first();
     const root = p1.nodes[0]!.id;

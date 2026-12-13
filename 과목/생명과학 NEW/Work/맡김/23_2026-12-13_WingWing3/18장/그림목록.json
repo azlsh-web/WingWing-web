@@ -1,0 +1,779 @@
+[
+ {
+  "key": "c18-01",
+  "alt": "그림 18.1 이리호의 오염",
+  "concept": "a01",
+  "file": "그림/c18-01.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "d18-energy-flow-law",
+  "alt": "생태계 에너지 흐름과 열역학 제2법칙",
+  "concept": "a01",
+  "file": "그림/d18-energy-flow-law.png",
+  "kind": "site"
+ },
+ {
+  "key": "i18-a01-1",
+  "alt": "이리호 오염",
+  "concept": "a01",
+  "file": "그림/i18-a01-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i18-a01-2",
+  "alt": "생태계 = 생물 군집 + 물리환경",
+  "concept": "a01",
+  "file": "그림/i18-a01-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i18-a01-3",
+  "alt": "영양단계마다 소실되는 에너지",
+  "concept": "a01",
+  "file": "그림/i18-a01-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c18-02",
+  "alt": "그림 18.2 초식 먹이그물과 유기물잔해 먹이그물",
+  "concept": "a02",
+  "file": "그림/c18-02.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "d18-food-webs",
+  "alt": "초식 먹이그물과 유기물잔해 먹이그물 비교",
+  "concept": "a02",
+  "file": "그림/d18-food-webs.png",
+  "kind": "site"
+ },
+ {
+  "key": "i18-a02-1",
+  "alt": "초식 먹이그물",
+  "concept": "a02",
+  "file": "그림/i18-a02-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i18-a02-2",
+  "alt": "유기물잔해 먹이그물",
+  "concept": "a02",
+  "file": "그림/i18-a02-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i18-a02-3",
+  "alt": "유기물잔해 섭식자가 먹이가 되는 연결",
+  "concept": "a02",
+  "file": "그림/i18-a02-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d18-solar-budget",
+  "alt": "태양에너지 유입에서 광합성 전환까지",
+  "concept": "a03",
+  "file": "그림/d18-solar-budget.png",
+  "kind": "site"
+ },
+ {
+  "key": "i18-a03-1",
+  "alt": "지표에 닿기 전에 사라지는 태양에너지",
+  "concept": "a03",
+  "file": "그림/i18-a03-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i18-a03-2",
+  "alt": "지표 도달 에너지의 행방",
+  "concept": "a03",
+  "file": "그림/i18-a03-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i18-a03-3",
+  "alt": "광합성 전환 1% 이하",
+  "concept": "a03",
+  "file": "그림/i18-a03-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d18-gpp-npp",
+  "alt": "총 1차 생산성, 순 1차 생산성, 현존 생물량 관계",
+  "concept": "a04",
+  "file": "그림/d18-gpp-npp.png",
+  "kind": "site"
+ },
+ {
+  "key": "i18-a04-1",
+  "alt": "총 1차 생산성",
+  "concept": "a04",
+  "file": "그림/i18-a04-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i18-a04-2",
+  "alt": "식물 호흡으로 빠지는 몫",
+  "concept": "a04",
+  "file": "그림/i18-a04-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i18-a04-3",
+  "alt": "순 1차 생산성",
+  "concept": "a04",
+  "file": "그림/i18-a04-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i18-a04-4",
+  "alt": "현존 생물량",
+  "concept": "a04",
+  "file": "그림/i18-a04-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i18-a04-5",
+  "alt": "생산성(속도)과 현존 생물량(쌓인 양)의 구분",
+  "concept": "a04",
+  "file": "그림/i18-a04-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c18-03",
+  "alt": "그림 18.3 전 세계적인 순 1차 생산성의 변이",
+  "concept": "a05",
+  "file": "그림/c18-03.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "c18-04",
+  "alt": "그림 18.4 물과 순 1차 생산성",
+  "concept": "a05",
+  "file": "그림/c18-04.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "d18-npp-factors",
+  "alt": "1차 생산성을 결정하는 네 가지 요인",
+  "concept": "a05",
+  "file": "그림/d18-npp-factors.png",
+  "kind": "site"
+ },
+ {
+  "key": "i18-a05-1",
+  "alt": "빛: 적도와 극지의 일조 시간",
+  "concept": "a05",
+  "file": "그림/i18-a05-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i18-a05-2",
+  "alt": "물과 순 1차 생산성 그래프",
+  "concept": "a05",
+  "file": "그림/i18-a05-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i18-a05-3",
+  "alt": "제한 영양소",
+  "concept": "a05",
+  "file": "그림/i18-a05-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i18-a05-4",
+  "alt": "온도와 생산성",
+  "concept": "a05",
+  "file": "그림/i18-a05-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i18-a05-5",
+  "alt": "전 지구 순 1차 생산성 위성지도",
+  "concept": "a05",
+  "file": "그림/i18-a05-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c18-05",
+  "alt": "그림 18.5 생물량과 순 1차 생산성",
+  "concept": "a06",
+  "file": "그림/c18-05.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "d18-ocean-rainforest",
+  "alt": "대양과 열대우림의 면적·생물량·생산성 기여 비교",
+  "concept": "a06",
+  "file": "그림/d18-ocean-rainforest.png",
+  "kind": "site"
+ },
+ {
+  "key": "i18-a06-1",
+  "alt": "연안대·갈조류밭·산호초",
+  "concept": "a06",
+  "file": "그림/i18-a06-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i18-a06-2",
+  "alt": "깊은 대양의 빛과 영양소",
+  "concept": "a06",
+  "file": "그림/i18-a06-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i18-a06-3",
+  "alt": "숲과 초원·식물플랑크톤의 생산성/생물량 비",
+  "concept": "a06",
+  "file": "그림/i18-a06-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i18-a06-4",
+  "alt": "열대우림의 기여",
+  "concept": "a06",
+  "file": "그림/i18-a06-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i18-a06-5",
+  "alt": "대양의 기여",
+  "concept": "a06",
+  "file": "그림/i18-a06-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d18-ecological-efficiency",
+  "alt": "생태 효율을 결정하는 세 단계 효율",
+  "concept": "a07",
+  "file": "그림/d18-ecological-efficiency.png",
+  "kind": "site"
+ },
+ {
+  "key": "i18-a07-1",
+  "alt": "먹이 에너지의 행방",
+  "concept": "a07",
+  "file": "그림/i18-a07-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i18-a07-2",
+  "alt": "세포호흡에서 열로 방출",
+  "concept": "a07",
+  "file": "그림/i18-a07-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i18-a07-3",
+  "alt": "생태 효율 5~20%(평균 10%)",
+  "concept": "a07",
+  "file": "그림/i18-a07-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i18-a07-4",
+  "alt": "획득 효율",
+  "concept": "a07",
+  "file": "그림/i18-a07-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i18-a07-5",
+  "alt": "흡수 효율",
+  "concept": "a07",
+  "file": "그림/i18-a07-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i18-a07-6",
+  "alt": "생산 효율",
+  "concept": "a07",
+  "file": "그림/i18-a07-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c18-06",
+  "alt": "그림 18.6 실버스프링스 생태계에서 에너지 흐름",
+  "concept": "a08",
+  "file": "그림/c18-06.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "d18-diet-efficiency",
+  "alt": "초식과 육식 식단의 에너지 손실 비교",
+  "concept": "a08",
+  "file": "그림/d18-diet-efficiency.png",
+  "kind": "site"
+ },
+ {
+  "key": "i18-a08-1",
+  "alt": "실버스프링스 에너지 흐름도",
+  "concept": "a08",
+  "file": "그림/i18-a08-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i18-a08-2",
+  "alt": "태양에너지 중 1.2%만 전환",
+  "concept": "a08",
+  "file": "그림/i18-a08-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i18-a08-3",
+  "alt": "초식과 육식 식단의 에너지 손실",
+  "concept": "a08",
+  "file": "그림/i18-a08-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c18-07",
+  "alt": "그림 18.7 에너지 피라미드",
+  "concept": "a09",
+  "file": "그림/c18-07.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i18-a09-1",
+  "alt": "생태 피라미드",
+  "concept": "a09",
+  "file": "그림/i18-a09-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i18-a09-2",
+  "alt": "에너지 피라미드",
+  "concept": "a09",
+  "file": "그림/i18-a09-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c18-08",
+  "alt": "그림 18.8 생물량 피라미드",
+  "concept": "a10",
+  "file": "그림/c18-08.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "d18-inverted-biomass",
+  "alt": "역전된 생물량 피라미드와 높은 회전율 원리",
+  "concept": "a10",
+  "file": "그림/d18-inverted-biomass.png",
+  "kind": "site"
+ },
+ {
+  "key": "i18-a10-1",
+  "alt": "생물량 피라미드(정피라미드)",
+  "concept": "a10",
+  "file": "그림/i18-a10-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i18-a10-2",
+  "alt": "역전된 생물량 피라미드",
+  "concept": "a10",
+  "file": "그림/i18-a10-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i18-a10-3",
+  "alt": "높은 회전율",
+  "concept": "a10",
+  "file": "그림/i18-a10-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c18-09",
+  "alt": "그림 18.9 개체수 피라미드",
+  "concept": "a11",
+  "file": "그림/c18-09.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i18-a11-1",
+  "alt": "개체수 피라미드(여름 온대초원)",
+  "concept": "a11",
+  "file": "그림/i18-a11-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i18-a11-2",
+  "alt": "역전된 개체수 피라미드(여름 온대 숲)",
+  "concept": "a11",
+  "file": "그림/i18-a11-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i18-a11-3",
+  "alt": "최상위 포식자의 작은 개체군",
+  "concept": "a11",
+  "file": "그림/i18-a11-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i18-a11-4",
+  "alt": "유전적 부동과 멸종",
+  "concept": "a11",
+  "file": "그림/i18-a11-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d18-biomagnification",
+  "alt": "롱아일랜드 먹이그물의 DDT 생물농축",
+  "concept": "a12",
+  "file": "그림/d18-biomagnification.png",
+  "kind": "site"
+ },
+ {
+  "key": "i18-a12-1",
+  "alt": "먹이그물을 따라 진해지는 독성 물질",
+  "concept": "a12",
+  "file": "그림/i18-a12-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i18-a12-2",
+  "alt": "지방 조직에 쌓이는 DDT·PCBs",
+  "concept": "a12",
+  "file": "그림/i18-a12-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i18-a12-3",
+  "alt": "롱아일랜드 먹이그물의 DDT 농도",
+  "concept": "a12",
+  "file": "그림/i18-a12-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c18-10",
+  "alt": "그림 18.10 소비자의 1차 생산성 조절",
+  "concept": "a13",
+  "file": "그림/c18-10.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "d18-trophic-cascade",
+  "alt": "호수 생태계의 영양단계 연쇄조절",
+  "concept": "a13",
+  "file": "그림/d18-trophic-cascade.png",
+  "kind": "site"
+ },
+ {
+  "key": "i18-a13-1",
+  "alt": "영양단계 연쇄조절",
+  "concept": "a13",
+  "file": "그림/i18-a13-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i18-a13-2",
+  "alt": "호수의 단순화된 먹이그물",
+  "concept": "a13",
+  "file": "그림/i18-a13-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i18-a13-3",
+  "alt": "동물플랑크톤의 먹이 선호",
+  "concept": "a13",
+  "file": "그림/i18-a13-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i18-a13-4",
+  "alt": "큰 물고기 포식의 파급",
+  "concept": "a13",
+  "file": "그림/i18-a13-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d18-lizard-thermoregulation",
+  "alt": "고도에 따른 도마뱀의 조건적 체온 조절 행동",
+  "concept": "b01",
+  "file": "그림/d18-lizard-thermoregulation.png",
+  "kind": "site"
+ },
+ {
+  "key": "i18-b01-1",
+  "alt": "항상성 반응",
+  "concept": "b01",
+  "file": "그림/i18-b01-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i18-b01-2",
+  "alt": "조건적 반응",
+  "concept": "b01",
+  "file": "그림/i18-b01-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i18-b01-3",
+  "alt": "고도에 따른 도마뱀의 일광욕",
+  "concept": "b01",
+  "file": "그림/i18-b01-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d18-hummingbird-torpor",
+  "alt": "벌새의 야간 휴면과 에너지 절약 원리",
+  "concept": "b02",
+  "file": "그림/d18-hummingbird-torpor.png",
+  "kind": "site"
+ },
+ {
+  "key": "i18-b02-1",
+  "alt": "휴면",
+  "concept": "b02",
+  "file": "그림/i18-b02-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i18-b02-2",
+  "alt": "벌새의 밤 휴면",
+  "concept": "b02",
+  "file": "그림/i18-b02-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i18-b02-3",
+  "alt": "휴면의 에너지 절약",
+  "concept": "b02",
+  "file": "그림/i18-b02-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d18-warming-range-phenology",
+  "alt": "지구온난화에 따른 종 분포 이동과 생물계절 앞당김",
+  "concept": "b03",
+  "file": "그림/d18-warming-range-phenology.png",
+  "kind": "site"
+ },
+ {
+  "key": "i18-b03-1",
+  "alt": "종 분포의 북상·고지대 이동",
+  "concept": "b03",
+  "file": "그림/i18-b03-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i18-b03-2",
+  "alt": "개화 앞당김",
+  "concept": "b03",
+  "file": "그림/i18-b03-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i18-b03-3",
+  "alt": "번식·춘계 활동 앞당김",
+  "concept": "b03",
+  "file": "그림/i18-b03-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i18-b03-4",
+  "alt": "생물계절",
+  "concept": "b03",
+  "file": "그림/i18-b03-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d18-warming-community",
+  "alt": "캘리포니아 해안 군집의 한랭적응종과 온난적응종 변화",
+  "concept": "b04",
+  "file": "그림/d18-warming-community.png",
+  "kind": "site"
+ },
+ {
+  "key": "i18-b04-1",
+  "alt": "군집의 종 조성과 상대수도",
+  "concept": "b04",
+  "file": "그림/i18-b04-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i18-b04-2",
+  "alt": "한랭적응종 감소와 온난적응종 증가",
+  "concept": "b04",
+  "file": "그림/i18-b04-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i18-b04-3",
+  "alt": "캘리포니아 해안 군집",
+  "concept": "b04",
+  "file": "그림/i18-b04-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "tb18-01",
+  "alt": "교재 그림 18.01",
+  "concept": "",
+  "file": "그림/tb18-01.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/18장 그림 18.N/18.01.png"
+ },
+ {
+  "key": "tb18-02",
+  "alt": "교재 그림 18.02",
+  "concept": "",
+  "file": "그림/tb18-02.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/18장 그림 18.N/18.02.png"
+ },
+ {
+  "key": "tb18-03",
+  "alt": "교재 그림 18.03",
+  "concept": "",
+  "file": "그림/tb18-03.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/18장 그림 18.N/18.03.png"
+ },
+ {
+  "key": "tb18-04",
+  "alt": "교재 그림 18.04",
+  "concept": "",
+  "file": "그림/tb18-04.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/18장 그림 18.N/18.04.png"
+ },
+ {
+  "key": "tb18-05",
+  "alt": "교재 그림 18.05",
+  "concept": "",
+  "file": "그림/tb18-05.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/18장 그림 18.N/18.05.png"
+ },
+ {
+  "key": "tb18-06",
+  "alt": "교재 그림 18.06",
+  "concept": "",
+  "file": "그림/tb18-06.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/18장 그림 18.N/18.06.png"
+ },
+ {
+  "key": "tb18-07",
+  "alt": "교재 그림 18.07",
+  "concept": "",
+  "file": "그림/tb18-07.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/18장 그림 18.N/18.07.png"
+ },
+ {
+  "key": "tb18-08",
+  "alt": "교재 그림 18.08",
+  "concept": "",
+  "file": "그림/tb18-08.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/18장 그림 18.N/18.08.png"
+ },
+ {
+  "key": "tb18-09",
+  "alt": "교재 그림 18.09",
+  "concept": "",
+  "file": "그림/tb18-09.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/18장 그림 18.N/18.09.png"
+ },
+ {
+  "key": "tb18-10",
+  "alt": "교재 그림 18.10",
+  "concept": "",
+  "file": "그림/tb18-10.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/18장 그림 18.N/18.10.png"
+ },
+ {
+  "key": "tb18-11",
+  "alt": "교재 그림 18.11",
+  "concept": "",
+  "file": "그림/tb18-11.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/18장 그림 18.N/18.11.png"
+ },
+ {
+  "key": "tb18-12",
+  "alt": "교재 그림 18.12",
+  "concept": "",
+  "file": "그림/tb18-12.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/18장 그림 18.N/18.12.png"
+ },
+ {
+  "key": "tb18-13",
+  "alt": "교재 그림 18.13",
+  "concept": "",
+  "file": "그림/tb18-13.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/18장 그림 18.N/18.13.png"
+ },
+ {
+  "key": "tb18-14",
+  "alt": "교재 그림 18.14",
+  "concept": "",
+  "file": "그림/tb18-14.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/18장 그림 18.N/18.14.png"
+ },
+ {
+  "key": "tb18-15",
+  "alt": "교재 그림 18.15",
+  "concept": "",
+  "file": "그림/tb18-15.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/18장 그림 18.N/18.15.png"
+ },
+ {
+  "key": "tb18-16",
+  "alt": "교재 그림 18.16",
+  "concept": "",
+  "file": "그림/tb18-16.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/18장 그림 18.N/18.16.png"
+ },
+ {
+  "key": "tb18-17",
+  "alt": "교재 그림 18.17",
+  "concept": "",
+  "file": "그림/tb18-17.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/18장 그림 18.N/18.17.png"
+ },
+ {
+  "key": "tb18-18",
+  "alt": "교재 그림 18.18",
+  "concept": "",
+  "file": "그림/tb18-18.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/18장 그림 18.N/18.18.png"
+ },
+ {
+  "key": "tb18-19",
+  "alt": "교재 그림 18.19",
+  "concept": "",
+  "file": "그림/tb18-19.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/18장 그림 18.N/18.19.png"
+ },
+ {
+  "key": "tb18-20",
+  "alt": "교재 그림 18.20",
+  "concept": "",
+  "file": "그림/tb18-20.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/18장 그림 18.N/18.20.png"
+ },
+ {
+  "key": "tb18-21",
+  "alt": "교재 그림 18.21",
+  "concept": "",
+  "file": "그림/tb18-21.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/18장 그림 18.N/18.21.png"
+ }
+]
