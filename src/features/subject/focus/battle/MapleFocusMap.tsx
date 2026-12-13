@@ -39,17 +39,17 @@ import { gameFigureKey, type GameChapterText } from '../../../../core/workflow/g
 import type { Asset, Material, Quiz } from '../../../../types/schema';
 import { IrisCurtain } from '../IrisCurtain';
 import { useIrisTransition, type IrisOrigin } from '../useIrisTransition';
-import { resolveChapterBossBattle, resolveMobBattle, resolveReviewBattle, resolveUnitBossBattle, type ReviewConcept } from './adapter';
+import { missedQuestions, resolveChapterBossBattle, resolveMobBattle, resolveReviewBattle, resolveUnitBossBattle, type ReviewConcept } from './adapter';
 import { AmoebaSprite } from './AmoebaSprite';
 import { playReturnChimeSfx } from './battleSfx';
 import { BossBattleView } from './BossBattleView';
 import { ChapterIntro } from './ChapterIntro';
 import { GameAvatar } from './GameAvatar';
-import { MapOverview } from './MapOverview';
+import { MapOverview, type OverviewMark } from './MapOverview';
 import { getLearningTarget, type LearningTarget } from './learning';
 import { LootCollection } from './LootCollection';
 import type { ChapterLoot } from './loot';
-import { dueConcepts, type MemoryBook } from './memory';
+import { dueConcepts, isDue, memoryState, type MemoryBook } from './memory';
 import { entriesInRange, pickReviewRound, REVIEW_ROUND_SIZE, reviewEntries, type ReviewMode, type ReviewRange } from './review';
 import { ReviewHub } from './ReviewHub';
 import {
@@ -400,6 +400,20 @@ function MapleFocusMapInner({
   const reviewList = useMemo(() => reviewEntries(reviewPool, memory, clearedSet), [reviewPool, memory, clearedSet]);
   const dueCount = useMemo(() => dueConcepts(reviewList, now).length, [reviewList, now]);
   const hasReviewHistory = useMemo(() => reviewList.some((entry) => entry.memory || entry.cleared), [reviewList]);
+  /** 전체 지도에 얹는 이 장 개념의 기억 표시 (겨뤄 본 개념만) */
+  const overviewMarks = useMemo(() => {
+    const marks = new Map<string, OverviewMark>();
+    for (const entry of entriesInRange(reviewList, 'chapter', chapterNumber)) {
+      if (!entry.memory && !entry.cleared) continue;
+      marks.set(entry.nodeId, {
+        state: memoryState(entry.memory),
+        box: entry.memory?.box ?? 0,
+        due: isDue(entry, now),
+        misconception: entry.memory?.misconception ?? false,
+      });
+    }
+    return marks;
+  }, [reviewList, chapterNumber, now]);
   // 이 장에서 복습 때가 된 개념의 몹은 다시 깨어난다 (이미 이긴 몹만. 아직 못 이긴 몹은 원래 탐험 대상)
   const reviewMobIds = useMemo(() => {
     const dueHere = new Set(dueConcepts(entriesInRange(reviewList, 'chapter', chapterNumber), now).map((entry) => entry.nodeId));
@@ -2250,6 +2264,7 @@ function MapleFocusMapInner({
             {/* ── 깔끔한 비주얼 노벨 하단 대화창 (길목 몹 / 장별 안내원 / 종합 보스) ── */}
             {overviewOpen && <MapOverview
               world={world}
+              marks={overviewMarks}
               onClose={closeOverview}
               onTravel={(branch) => {
                 closeOverview();
@@ -2394,7 +2409,15 @@ function MapleFocusMapInner({
             </header>
 
             <div key={activeConcept.board.nodeId} className="mm-concept-scroll" ref={conceptScrollRef} tabIndex={0} role="region" aria-label="개념 본문" autoFocus>
-              <BoardReading board={activeConcept.board} urls={urls} materials={materials} assets={assets} related={relatedBoards} onOpenRelated={enterConceptSpace} />
+              <BoardReading
+                board={activeConcept.board}
+                urls={urls}
+                materials={materials}
+                assets={assets}
+                related={relatedBoards}
+                onOpenRelated={enterConceptSpace}
+                missed={missedQuestions(activeConcept.board.node, quizMap.get(activeConcept.board.nodeId) ?? [], memory[activeConcept.board.nodeId]?.missed ?? [])}
+              />
               <footer className="board-finish">
                 <button type="button" className="fb-primary-btn" onClick={() => finishStudy(activeConcept.board)}>
                   <Check size={16} aria-hidden /> 읽기 완료 · 맵으로

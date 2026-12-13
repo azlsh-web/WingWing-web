@@ -5,7 +5,7 @@
 import { useState } from 'react';
 import { BookOpen } from 'lucide-react';
 import { Button, Modal } from '../../../../ui';
-import { calibrationOf, dueConcepts, dueLabel, isDue, memoryState, nextDueAt, summarizeMemory, weakestConcepts } from './memory';
+import { calibrationAdvice, calibrationOf, dueConcepts, dueLabel, examPace, isDue, memoryState, nextDueAt, summarizeMemory, weakestConcepts } from './memory';
 import { MemoryPips } from './MemoryPips';
 import { entriesInRange, REVIEW_ROUND_SIZE, type ReviewEntry, type ReviewMode, type ReviewRange } from './review';
 import './ReviewHub.css';
@@ -39,6 +39,9 @@ export function ReviewHub({ entries, chapterNumber, now, examAt, onStart, onOpen
   const next = nextDueAt(scoped, now);
   const canPractice = weakestConcepts(scoped).length > 0;
   const calibration = calibrationOf(scoped.map((entry) => entry.memory));
+  const advice = calibrationAdvice(calibration);
+  // 시험 범위 전체 기준 (범위 탭과 상관없이): 아직 못 만난 개념을 시험 전에 한 번씩 보려면 하루 몇 개인지
+  const pace = examPace(entries, now, examAt);
   const daysLeft = examAt !== undefined && examAt > now ? Math.ceil((examAt - now) / DAY) : null;
   const stats = [
     { key: 'solid', label: '단단함', value: summary.solid },
@@ -87,10 +90,13 @@ export function ReviewHub({ entries, chapterNumber, now, examAt, onStart, onOpen
         </>}
       </section>
 
+      {pace && <p className="mm-review-pace">아직 겨뤄 보지 않은 개념 {pace.untested}개 · 하루 {pace.perDay}개씩이면 시험 전에 한 번씩 만나요</p>}
+
       {calibration.sure + calibration.unsure >= 5 && <dl className="mm-review-cal">
         <div><dt>확신한 답</dt><dd>{calibration.sureRight}/{calibration.sure} 정답</dd></div>
         <div><dt>애매한 답</dt><dd>{calibration.unsureRight}/{calibration.unsure} 정답</dd></div>
       </dl>}
+      {advice && <p className={`mm-review-advice is-${advice.tone}`}>{advice.text}</p>}
 
       {(due.length > 0 || later.length > 0) && <ul className="mm-review-list">
         {due.map((entry) => row(entry, true))}

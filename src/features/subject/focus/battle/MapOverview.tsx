@@ -2,10 +2,23 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { ArrowLeft, ChevronRight, MoveUpRight, X } from 'lucide-react';
 import type { MapBranch } from './conceptMap';
 import type { MapBoard, TopDownWorld } from './mapLayout';
+import type { MemoryState } from './memory';
+import { MemoryPips } from './MemoryPips';
 import './MapOverview.css';
 
-export function MapOverview({ world, onClose, onTravel, onOpenBoard, onReturnToPlaza }: {
+/** 지도에 얹는 개념별 기억 표시. 한 번도 겨뤄 보지 않은 개념은 넣지 않는다 */
+export interface OverviewMark {
+  state: MemoryState;
+  box: number;
+  /** 지금 복습할 때가 된 개념 */
+  due: boolean;
+  /** 확신하고 틀린 뒤 아직 바로잡지 못한 개념 */
+  misconception: boolean;
+}
+
+export function MapOverview({ world, marks, onClose, onTravel, onOpenBoard, onReturnToPlaza }: {
   world: TopDownWorld;
+  marks?: ReadonlyMap<string, OverviewMark>;
   onClose: () => void;
   onTravel: (branch: MapBranch) => void;
   onOpenBoard: (board: MapBoard) => void;
@@ -19,6 +32,12 @@ export function MapOverview({ world, onClose, onTravel, onOpenBoard, onReturnToP
   const byUnit = new Map(world.branches.flatMap((branch) => branch.unitIds.map((id) => [id, branch] as const)));
   const unitsByBoard = new Map(world.boards.map((board) => [board.nodeId, board.unitId]));
   const marker = Math.max(world.width, world.height) * 0.011;
+  const hasMarks = !!marks && marks.size > 0;
+  const dueByBranch = new Map<MapBranch, number>();
+  if (marks) for (const board of world.boards) {
+    const group = byUnit.get(board.unitId);
+    if (group && marks.get(board.nodeId)?.due) dueByBranch.set(group, (dueByBranch.get(group) ?? 0) + 1);
+  }
 
   function keepFocus(event: KeyboardEvent<HTMLElement>) {
     if (event.key !== 'Tab') return;
@@ -50,7 +69,14 @@ export function MapOverview({ world, onClose, onTravel, onOpenBoard, onReturnToP
           })}
           {world.boards.map((board) => {
             const group = byUnit.get(board.unitId);
-            return <circle key={board.nodeId} cx={board.x} cy={board.y} r={marker * 0.46} fill={group?.color} opacity={!selection || group === selection ? 1 : 0.33}><title>{board.node.title}</title></circle>;
+            const mark = marks?.get(board.nodeId);
+            const dim = !selection || group === selection ? 1 : 0.33;
+            const ring = mark?.misconception ? 'is-misconception' : mark?.due ? 'is-due' : mark?.state === 'solid' ? 'is-solid' : null;
+            const note = mark?.misconception ? ' · 확신하고 틀림' : mark?.due ? ' · 복습할 때' : mark?.state === 'solid' ? ' · 단단함' : '';
+            return <g key={board.nodeId} opacity={dim}>
+              {ring && <circle cx={board.x} cy={board.y} r={marker * 0.82} className={`mm-overview-ring ${ring}`} vectorEffect="non-scaling-stroke" />}
+              <circle cx={board.x} cy={board.y} r={marker * 0.46} fill={group?.color}><title>{board.node.title}{note}</title></circle>
+            </g>;
           })}
           {world.branches.map((branch) => <circle key={branch.id} cx={branch.x} cy={branch.y} r={marker} fill={branch.color} opacity={!selection || branch === selection ? 1 : 0.45}><title>{branch.title}</title></circle>)}
           <circle cx={world.spawnX} cy={world.spawnY} r={marker * 1.15} className="mm-overview-plaza"><title>장 광장</title></circle>
@@ -60,6 +86,11 @@ export function MapOverview({ world, onClose, onTravel, onOpenBoard, onReturnToP
           <span><i className="mm-overview-plaza-dot" aria-hidden />장 광장</span>
           <span><i className="mm-overview-boss-dot" aria-hidden />장 보스</span>
           <span><i className="mm-overview-link-key" aria-hidden />개념 사이 연결</span>
+          {hasMarks && <>
+            <span><i className="mm-overview-ring-key is-due" aria-hidden />복습할 때</span>
+            <span><i className="mm-overview-ring-key is-misconception" aria-hidden />확신하고 틀림</span>
+            <span><i className="mm-overview-ring-key is-solid" aria-hidden />단단함</span>
+          </>}
         </div>
       </div>
       {selection ? <section className="mm-overview-details" aria-label={selection.title}>
@@ -73,16 +104,27 @@ export function MapOverview({ world, onClose, onTravel, onOpenBoard, onReturnToP
             const boards = world.boards.filter((board) => board.unitId === id);
             return <section key={id}>
               <h4>{boards[0]?.regionTitle}</h4>
-              <ul>{boards.map((board) => <li key={board.nodeId}>
-                <button type="button" onClick={() => onOpenBoard(board)}><span>{board.node.title}</span><ChevronRight size={14} aria-hidden /></button>
-              </li>)}</ul>
+              <ul>{boards.map((board) => {
+                const mark = marks?.get(board.nodeId);
+                return <li key={board.nodeId}>
+                  <button type="button" className={mark ? 'has-mark' : undefined} onClick={() => onOpenBoard(board)}>
+                    <span>{board.node.title}</span>
+                    {mark && <span className="mm-overview-memory">
+                      {mark.misconception ? <em className="is-misconception">착각</em> : mark.due ? <em className="is-due">복습</em> : null}
+                      {mark.box > 0 && <MemoryPips box={mark.box} tone={mark.state} />}
+                    </span>}
+                    <ChevronRight size={14} aria-hidden />
+                  </button>
+                </li>;
+              })}</ul>
             </section>;
           })}
         </div>
       </section> : <nav className="mm-overview-branches" aria-label="주제별 갈림길">
-        {world.branches.map((branch) => <button type="button" key={branch.id} onClick={() => setSelection(branch)}>
+        {world.branches.map((branch) => <button type="button" key={branch.id} className={dueByBranch.has(branch) ? 'has-due' : undefined} onClick={() => setSelection(branch)}>
           <span className="mm-overview-key" style={{ backgroundColor: branch.color }} aria-hidden />
           <span>{branch.title}</span>
+          {dueByBranch.has(branch) && <em className="mm-overview-due-count">복습 {dueByBranch.get(branch)}</em>}
           <ChevronRight size={16} aria-hidden />
         </button>)}
         <button className="mm-overview-return" type="button" onClick={onReturnToPlaza}>장 광장으로 이동<MoveUpRight size={14} aria-hidden /></button>

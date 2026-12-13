@@ -237,7 +237,7 @@ export function submitOxAnswer(
   const isStrong = Math.abs(zone) === 2;
   const firstAnswers = answered ? state.firstAnswers : [
     ...state.firstAnswers,
-    { slot: head.slot, nodeId: q.nodeId, outcome: outcomeOf(zone, correct, state.peekedSlots.includes(head.slot)) },
+    { slot: head.slot, nodeId: q.nodeId, outcome: outcomeOf(zone, correct, state.peekedSlots.includes(head.slot)), questionId: q.id },
   ];
 
   if (correct && isStrong) {

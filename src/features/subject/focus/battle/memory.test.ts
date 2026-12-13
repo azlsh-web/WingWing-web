@@ -2,18 +2,21 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { bioNewSubject } from '../../../../data/mock/bioFixture';
 import type { SubjectSnapshot } from '../../../../types/schema';
 import { gameChapters } from '../game';
-import { resolveReviewBattle, type ReviewConcept } from './adapter';
+import { missedQuestions, resolveReviewBattle, type ReviewConcept } from './adapter';
 import {
   applyBattle,
   battleMemoryChanges,
   BOX_INTERVALS,
+  calibrationAdvice,
   calibrationOf,
   dueConcepts,
   dueLabel,
+  examPace,
   isDue,
   MAX_BOX,
   memoryState,
   nextDueAt,
+  nextMissed,
   outcomeOf,
   reviewInterval,
   summarizeMemory,
@@ -32,7 +35,7 @@ const DAY = 24 * 60 * MINUTE;
 const T0 = Date.UTC(2026, 11, 13, 12);
 
 const memory = (patch: Partial<ConceptMemory> = {}): ConceptMemory => ({
-  box: 1, dueAt: T0, lastAt: T0 - DAY, misconception: false, seen: 1, right: 1, sure: 1, sureRight: 1, hints: 0, ...patch,
+  box: 1, dueAt: T0, lastAt: T0 - DAY, misconception: false, seen: 1, right: 1, sure: 1, sureRight: 1, hints: 0, missed: [], ...patch,
 });
 
 describe('기억 단계 계산 (간격 복습)', () => {
@@ -133,6 +136,27 @@ describe('기억 단계 계산 (간격 복습)', () => {
   });
 });
 
+describe('오답 노트', () => {
+  it('틀린 문제는 붙이고, 같은 문제를 힌트 없이 맞히면 뗀다. 최근 세 개만 남긴다', () => {
+    expect(nextMissed([], [{ questionId: 'a', outcome: 'sure-wrong' }, { questionId: 'b', outcome: 'sure-right' }])).toEqual(['a']);
+    expect(nextMissed(['a', 'b'], [{ questionId: 'a', outcome: 'unsure-right' }])).toEqual(['b']);
+    expect(nextMissed(['a'], [{ questionId: 'a', outcome: 'hint' }, { questionId: 'c', outcome: 'hint' }])).toEqual(['a']);
+    expect(nextMissed(['a', 'b', 'c'], [{ questionId: 'd', outcome: 'unsure-wrong' }, { questionId: 'a', outcome: 'sure-wrong' }])).toEqual(['c', 'd', 'a']);
+    expect(nextMissed(['a'], [{ outcome: 'sure-wrong' }])).toEqual(['a']);
+  });
+
+  it('전투 반영에 오답 노트가 함께 남는다', () => {
+    const [first] = battleMemoryChanges({}, [
+      { slot: 0, nodeId: 'n', outcome: 'sure-wrong', questionId: 'q1' },
+      { slot: 1, nodeId: 'n', outcome: 'sure-right', questionId: 'q2' },
+    ], T0);
+    expect(first?.after.missed).toEqual(['q1']);
+    const [second] = battleMemoryChanges({ n: first!.after }, [{ slot: 0, nodeId: 'n', outcome: 'sure-right', questionId: 'q1' }], T0 + DAY);
+    expect(second?.after.missed).toEqual([]);
+    expect(second?.after.misconception).toBe(false);
+  });
+});
+
 describe('복습 대상 고르기', () => {
   const candidates: ReviewCandidate[] = [
     { nodeId: 'solid-later', memory: memory({ box: 5, dueAt: T0 + 9 * DAY }), cleared: true },
@@ -165,6 +189,24 @@ describe('복습 대상 고르기', () => {
     expect(nextDueAt(candidates, T0)).toBe(T0 + 9 * DAY);
     expect(calibrationOf([memory({ seen: 6, right: 4, sure: 3, sureRight: 2, hints: 1 }), undefined]))
       .toEqual({ sure: 3, sureRight: 2, unsure: 2, unsureRight: 2 });
+  });
+
+  it('확신한 답이 자주 틀리면 과신, 애매한 답이 거의 맞으면 지나친 조심이라고 알려 준다. 기록이 적으면 말하지 않는다', () => {
+    expect(calibrationAdvice({ sure: 4, sureRight: 1, unsure: 4, unsureRight: 4 })).toBeNull();
+    expect(calibrationAdvice({ sure: 8, sureRight: 5, unsure: 6, unsureRight: 6 })?.tone).toBe('over');
+    expect(calibrationAdvice({ sure: 8, sureRight: 5, unsure: 0, unsureRight: 0 })?.text).toContain('8개 중 3개');
+    expect(calibrationAdvice({ sure: 6, sureRight: 5, unsure: 10, unsureRight: 9 })?.tone).toBe('under');
+    expect(calibrationAdvice({ sure: 10, sureRight: 10, unsure: 6, unsureRight: 3 })?.tone).toBe('good');
+    expect(calibrationAdvice({ sure: 10, sureRight: 8, unsure: 6, unsureRight: 3 })).toBeNull();
+  });
+
+  it('시험 전에 못 만난 개념을 한 번씩 보려면 하루 몇 개인지 낸다', () => {
+    expect(examPace(candidates, T0, T0 + 3 * DAY)).toEqual({ untested: 1, perDay: 1, daysLeft: 3 });
+    const fresh: ReviewCandidate[] = Array.from({ length: 25 }, (_, index) => ({ nodeId: `n${index}`, cleared: false }));
+    expect(examPace(fresh, T0, T0 + 3 * DAY + MINUTE)).toEqual({ untested: 25, perDay: 7, daysLeft: 4 });
+    expect(examPace(fresh, T0, T0 - DAY)).toBeNull();
+    expect(examPace(fresh, T0)).toBeNull();
+    expect(examPace(candidates.filter((candidate) => candidate.cleared), T0, T0 + DAY)).toBeNull();
   });
 
   it('다음 복습까지 남은 시간을 짧은 말로 쓴다', () => {
@@ -248,6 +290,19 @@ describe('전투에서 처음 고른 답 기록', () => {
   it('시험 범위에 복습 후보가 충분히 있다', () => {
     expect(pool.length).toBeGreaterThan(REVIEW_ROUND_SIZE);
     expect(new Set(pool.map((concept) => concept.chapterNumber)).size).toBeGreaterThan(1);
+  });
+
+  it('틀린 문제는 문제 id와 함께 남고, 그 개념의 게시판 오답 노트에서 다시 찾을 수 있다', () => {
+    const concept = pool[0]!;
+    let state = createInitialBattleState(reviewConfig([concept]), { rng: () => 0 });
+    const asked = state.queue[0]!.question;
+    state = answer(state, 'sure-wrong');
+    expect(state.firstAnswers).toEqual([{ slot: 0, nodeId: concept.node.id, outcome: 'sure-wrong', questionId: asked.id }]);
+    const [change] = battleMemoryChanges({}, state.firstAnswers, T0);
+    const notes = missedQuestions(concept.node, concept.quizzes, change!.after.missed);
+    expect(notes.map((question) => question.id)).toEqual([asked.id]);
+    expect(notes[0]?.prompt).toBe(asked.prompt);
+    expect(missedQuestions(concept.node, concept.quizzes, ['없는-문제'])).toEqual([]);
   });
 
   it('복습 원정은 고른 개념마다 한 문제씩 묻는다', () => {

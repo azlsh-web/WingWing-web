@@ -31,11 +31,15 @@ export interface ConceptMemory {
   sureRight: number;
   /** 힌트를 먼저 본 수 */
   hints: number;
+  /** 오답 노트: 처음 고른 답이 틀렸던 문제 id (최근 것이 뒤, 많아야 MISSED_LIMIT개). 같은 문제를 힌트 없이 맞히면 빠진다 */
+  missed: readonly string[];
 }
 
 export type MemoryBook = Readonly<Record<string, ConceptMemory>>;
 
 export const MAX_BOX = 5;
+/** 개념 하나의 오답 노트에 남기는 문제 수 */
+export const MISSED_LIMIT = 3;
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
@@ -100,7 +104,20 @@ export function applyBattle(prev: ConceptMemory | undefined, outcomes: readonly 
     sure: (prev?.sure ?? 0) + count(isSure),
     sureRight: (prev?.sureRight ?? 0) + count((outcome) => outcome === 'sure-right'),
     hints: (prev?.hints ?? 0) + count((outcome) => outcome === 'hint'),
+    missed: prev?.missed ?? [],
   };
+}
+
+/** 오답 노트 갱신: 틀린 문제는 붙이고(최근 것이 뒤), 힌트 없이 맞힌 문제는 뗀다 */
+export function nextMissed(prev: readonly string[], answers: readonly Pick<FirstAnswer, 'questionId' | 'outcome'>[]): string[] {
+  let missed = [...prev];
+  for (const { questionId, outcome } of answers) {
+    if (!questionId) continue;
+    missed = missed.filter((id) => id !== questionId);
+    if (outcome === 'sure-wrong' || outcome === 'unsure-wrong') missed.push(questionId);
+    else if (outcome === 'hint' && prev.includes(questionId)) missed.push(questionId);
+  }
+  return missed.slice(-MISSED_LIMIT);
 }
 
 /** 전투에서 칸(개념) 하나에 처음 고른 답 */
@@ -108,6 +125,8 @@ export interface FirstAnswer {
   slot: number;
   nodeId: string;
   outcome: AnswerOutcome;
+  /** 그때 나온 문제 (오답 노트용) */
+  questionId?: string;
 }
 
 /** 전투 한 번이 개념 하나의 기억을 어떻게 바꿨는지 */
@@ -123,15 +142,18 @@ export const worstOutcome = (outcomes: readonly AnswerOutcome[]) => outcomes.red
 
 /** 전투를 열 때의 기억(book)에 지금까지 처음 고른 답을 반영한 결과. 같은 답 목록이면 늘 같은 결과다 */
 export function battleMemoryChanges(book: MemoryBook, answers: readonly FirstAnswer[], now: number, examAt?: number): MemoryChange[] {
-  const byNode = new Map<string, AnswerOutcome[]>();
+  const byNode = new Map<string, FirstAnswer[]>();
   for (const answer of answers) {
     const list = byNode.get(answer.nodeId);
-    if (list) list.push(answer.outcome); else byNode.set(answer.nodeId, [answer.outcome]);
+    if (list) list.push(answer); else byNode.set(answer.nodeId, [answer]);
   }
-  return [...byNode].flatMap(([nodeId, outcomes]) => {
+  return [...byNode].flatMap(([nodeId, nodeAnswers]) => {
     const before = book[nodeId];
-    const after = applyBattle(before, outcomes, now, examAt);
-    return after ? [{ nodeId, before, after, outcome: worstOutcome(outcomes) }] : [];
+    const outcomes = nodeAnswers.map((answer) => answer.outcome);
+    const applied = applyBattle(before, outcomes, now, examAt);
+    if (!applied) return [];
+    const after = { ...applied, missed: nextMissed(before?.missed ?? [], nodeAnswers) };
+    return [{ nodeId, before, after, outcome: worstOutcome(outcomes) }];
   });
 }
 
@@ -220,6 +242,35 @@ export function calibrationOf(memories: readonly (ConceptMemory | undefined)[]):
     total.unsureRight += Math.max(0, memory.right - memory.sureRight);
   }
   return total;
+}
+
+/** 확신도 기록이 이만큼 쌓여야 조언을 한다 (몇 문제로 단정하지 않는다) */
+const ADVICE_MIN_ANSWERS = 5;
+
+/**
+ * 확신도 기록에서 읽히는 버릇 한 줄. 확신한 답이 자주 틀리면 과신, 애매하다고 고른 답이 거의 맞으면 지나친 조심.
+ * 기록이 적거나 뚜렷한 버릇이 없으면 null.
+ */
+export function calibrationAdvice(calibration: Calibration): { tone: 'over' | 'under' | 'good'; text: string } | null {
+  const { sure, sureRight, unsure, unsureRight } = calibration;
+  if (sure >= ADVICE_MIN_ANSWERS) {
+    const wrongRate = 1 - sureRight / sure;
+    if (wrongRate >= 0.25) return { tone: 'over', text: `확신한 답 ${sure}개 중 ${sure - sureRight}개가 틀렸어요. 확신이 들어도 주어와 범위를 한 번 더 따져 보세요.` };
+  }
+  if (unsure >= ADVICE_MIN_ANSWERS && unsureRight / unsure >= 0.85) {
+    return { tone: 'under', text: `애매하다고 고른 답 ${unsure}개 중 ${unsureRight}개가 맞았어요. 아는 건 확신 칸으로 골라도 돼요.` };
+  }
+  if (sure >= ADVICE_MIN_ANSWERS && sureRight / sure >= 0.9) return { tone: 'good', text: '확신한 답은 거의 다 맞았어요. 확신하는 감이 정확해요.' };
+  return null;
+}
+
+/** 시험 전까지 아직 겨뤄 보지 않은 개념을 한 번씩 만나려면 하루에 몇 개씩인지. 남은 날이 없거나 다 만났으면 null */
+export function examPace(candidates: readonly ReviewCandidate[], now: number, examAt?: number): { untested: number; perDay: number; daysLeft: number } | null {
+  if (examAt === undefined || examAt <= now) return null;
+  const untested = candidates.filter((candidate) => !candidate.memory && !candidate.cleared).length;
+  if (!untested) return null;
+  const daysLeft = Math.ceil((examAt - now) / DAY);
+  return { untested, perDay: Math.ceil(untested / daysLeft), daysLeft };
 }
 
 /** 다음 복습까지 남은 시간을 짧은 말로 */

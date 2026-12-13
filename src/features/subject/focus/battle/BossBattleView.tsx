@@ -322,6 +322,8 @@ export function BossBattleView({
     ? null
     : fbKind === 'wrong-strong' && feedbackFirst?.outcome === 'sure-wrong'
       ? '확신하고 틀린 개념이에요. 복습에서 가장 먼저 다시 물어볼게요.'
+      : (fbKind === 'wrong-strong' || fbKind === 'wrong-mild') && feedbackFirst?.questionId === feedback.question.id
+        ? '틀린 문제는 이 개념 게시판의 오답 노트에 붙여 둘게요.'
       : (fbKind === 'hit-full' || fbKind === 'hit-fever' || fbKind === 'hit-half') && feedbackChange?.before?.misconception && !feedbackChange.after.misconception
         ? '전에 확신하고 틀렸던 개념을 이번엔 바로잡았어요.'
         : null;
@@ -831,7 +833,7 @@ export function BossBattleView({
                           <p className="fb-explain-body">
                             {isDodge ? feedback.bossLine : <Markdown inline markdown={feedback.question.explanation} />}
                           </p>
-                          {memoryLine && <p className={`fb-explain-memory${fbKind === 'wrong-strong' ? ' is-slip' : ''}`}>{memoryLine}</p>}
+                          {memoryLine && <p className={`fb-explain-memory${fbKind === 'wrong-strong' || fbKind === 'wrong-mild' ? ' is-slip' : ''}`}>{memoryLine}</p>}
                         </div>
                         <button type="button" className="fb-primary-btn fb-explain-next" onClick={next}>
                           {isDodge ? '문제로 돌아가기' : state.queue.length === 0 ? '결과 보기' : '다음 문제'} <kbd className="fb-kbd">Space</kbd> <ArrowRight size={15} aria-hidden />

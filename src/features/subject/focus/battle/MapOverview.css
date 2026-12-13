@@ -62,6 +62,21 @@
 .mm-overview-units > section + section { margin-top: var(--space-3); }
 .mm-overview-units ul { list-style: none; display: grid; gap: var(--space-1); margin: 0; padding: 0; }
 .mm-overview-units button { width: 100%; grid-template-columns: minmax(0, 1fr) auto; padding: var(--space-2) var(--space-3); }
+.mm-overview-branches button.has-due { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+.mm-overview-units button.has-mark { grid-template-columns: minmax(0, 1fr) auto auto; }
+/* 기억 상태 — 개념 점 둘레의 고리, 목록의 단계 점과 꼬리표 */
+.mm-overview-ring { fill: none; stroke-width: 2; }
+.mm-overview-ring.is-due { stroke: var(--color-warn); }
+.mm-overview-ring.is-misconception { stroke: var(--color-danger); }
+.mm-overview-ring.is-solid { stroke: var(--color-ok); opacity: 0.7; }
+.mm-overview-ring-key { width: var(--space-2); height: var(--space-2); box-sizing: border-box; border-radius: var(--radius-pill); border: 2px solid currentColor; }
+.mm-overview-ring-key.is-due { color: var(--color-warn); }
+.mm-overview-ring-key.is-misconception { color: var(--color-danger); }
+.mm-overview-ring-key.is-solid { color: var(--color-ok); }
+.mm-overview-memory { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--color-text-muted); }
+.mm-overview-memory em, .mm-overview-due-count { font-style: normal; font-size: var(--text-xs); font-weight: 700; white-space: nowrap; }
+.mm-overview-memory em.is-due, .mm-overview-due-count { color: var(--color-warn); }
+.mm-overview-memory em.is-misconception { color: var(--color-danger); }
 @media (max-width: 620px) {
   .mm-overview-content { grid-template-columns: 1fr; gap: var(--space-3); }
   .mm-overview-diagram svg { height: min(31dvh, 15rem); }

@@ -57,6 +57,13 @@ function nodeQuestions(node: FocusNode, quizzes: readonly Quiz[], bossTalk: Boss
   return [...questions, ...gameQuestions];
 }
 
+/** 오답 노트: 이 개념에서 전에 틀린 문제를 문제 풀에서 다시 찾는다 (없어진 문제는 건너뛴다) */
+export function missedQuestions(node: FocusNode, quizzes: readonly Quiz[], missedIds: readonly string[]): BattleQuestion[] {
+  if (!missedIds.length) return [];
+  const byId = new Map(nodeQuestions(node, quizzes, battleTalk(), true).map((question) => [question.id, question]));
+  return missedIds.flatMap((id) => byId.get(id) ?? []).reverse();
+}
+
 const boardQuestions = (board: MapBoard, quizzes: readonly Quiz[], boss?: GameCharacter, recordStudy = false) =>
   nodeQuestions(board.node, quizzes, battleTalk(boss), Boolean(boss), recordStudy);
 

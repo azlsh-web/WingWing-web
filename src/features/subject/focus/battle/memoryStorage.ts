@@ -1,6 +1,6 @@
 /** 개념별 기억 단계 기록 — 이 브라우저에만 남긴다 (탐험 진행 기록과 같은 자리, 초기화도 함께). */
 import { isRecord, storedObject } from '../../../../core';
-import { MAX_BOX, type ConceptMemory, type MemoryBook } from './memory';
+import { MAX_BOX, MISSED_LIMIT, type ConceptMemory, type MemoryBook } from './memory';
 
 const MEMORY_STORAGE_KEY = 'wingwing:focus-maple:memory:v1';
 
@@ -26,6 +26,7 @@ function readEntry(value: unknown): ConceptMemory | null {
     sure,
     sureRight: Math.min(sure, right, count(value.sureRight)),
     hints: Math.min(seen, count(value.hints)),
+    missed: Array.isArray(value.missed) ? value.missed.filter((id): id is string => typeof id === 'string' && id.length > 0).slice(-MISSED_LIMIT) : [],
   };
 }
 
