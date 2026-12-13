@@ -46,14 +46,25 @@ export function billingOf(state: MockBillingState): Billing {
   };
 }
 
+/** 근거 글에서 처음 나오는 글자 줄 — 그림만 있는 줄(그림 제목뿐)은 건너뛰고, 목록 표시 · 강조 기호를 뗀다 */
+function firstTextLine(markdown: string | undefined): string | undefined {
+  for (const raw of (markdown ?? '').split('\n')) {
+    const line = raw.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/^[\s#>▸*+-]+/, '').replace(/\*\*|==|`/g, '').trim();
+    if (line && !/^\|?[\s:|-]+\|?$/.test(line)) return line;
+  }
+  return undefined;
+}
+
 /** 가짜 답: 문제의 정답 · 해설과 근거 글 첫 줄로 짓는다 (질문은 읽지 않는다 — 진짜 답은 서버가 붙어야 온다) */
 export function fakeAnswer(quiz: Quiz, sources: string[]): string {
-  const lines = ['연습 모드라서 진짜 AI 대신 **가짜 답**을 보여 드려요.', ''];
+  const lines = ['**샘플 답이에요.** 진짜 AI 대신 문제 · 해설 · 수업 자료로 만든 답이라 남은 횟수는 줄지 않아요.', ''];
   const right = quiz.answerIndex == null ? undefined : quiz.choices[quiz.answerIndex];
-  if (right) lines.push(`정답은 **${quiz.answerIndex! + 1}번**(${right.text})이에요.${right.explanation ? ` ${right.explanation}` : ''}`, '');
+  // 선지 해설이 "맞다"뿐이면 답 끝에 붙이지 않는다 (정답이라는 말은 앞에 이미 있다)
+  const why = right?.explanation?.trim();
+  if (right) lines.push(`정답은 **${quiz.answerIndex! + 1}번**(${right.text})이에요.${why && !/^맞(다|아요|음)/.test(why) ? ` ${why}` : ''}`, '');
   if (quiz.explanation?.trim()) lines.push(quiz.explanation.trim(), '');
-  const first = sources[0]?.trim().split('\n').find((l) => l.trim());
-  if (first) lines.push(`수업 자료에는 이렇게 적혀 있어요: ${first.replace(/^[#\-*\s]+/, '').replace(/\*\*|==/g, '').slice(0, 160)}`);
+  const first = sources.map(firstTextLine).find(Boolean);
+  if (first) lines.push(`수업 자료에는 이렇게 적혀 있어요: ${first.slice(0, 160)}`);
   return lines.join('\n').trim();
 }
 
