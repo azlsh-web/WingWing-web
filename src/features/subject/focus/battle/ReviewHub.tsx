@@ -3,7 +3,7 @@
  * 한 번 깬 개념이 잊힐 때쯤 다시 나오게 하는 자리다 (단계 · 간격 규칙은 memory.ts).
  */
 import { useState } from 'react';
-import { BookOpen } from 'lucide-react';
+import { BookOpen, X } from 'lucide-react';
 import { Button, Modal } from '../../../../ui';
 import { BOX_INTERVALS, calibrationAdvice, calibrationOf, daysUntil, dueConcepts, dueLabel, examPace, isDue, memoryState, nextDueAt, reviewForecast, summarizeMemory, weakestConcepts } from './memory';
 import { MemoryPips } from './MemoryPips';
@@ -82,7 +82,9 @@ export function ReviewHub({ entries, chapterNumber, now, examAt, onStart, onOpen
     </li>
   );
 
-  return <Modal open title="복습" onClose={onClose} closeButton>
+  return <Modal open title="복습" onClose={onClose} aside={
+    <button type="button" className="mm-review-close" aria-label="복습 닫기" title="닫기" onClick={onClose}><X size={18} aria-hidden /></button>
+  }>
     <div className="mm-review">
       <div className="mm-review-tools">
         <div className="mm-review-range" role="group" aria-label="복습 범위">

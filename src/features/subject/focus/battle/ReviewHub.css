@@ -1,4 +1,6 @@
 .ui-modal:has(.mm-review) { width: min(34rem, calc(100% - var(--space-6))); }
+.mm-review-close { display: grid; place-items: center; width: var(--space-8); height: var(--space-8); margin-left: auto; border: 0; border-radius: var(--radius); background: var(--color-surface-2); color: var(--color-text); cursor: pointer; }
+.mm-review-close:hover { background: var(--color-border); }
 .mm-review { display: grid; gap: var(--space-3); margin-top: var(--space-3); }
 .mm-review-tools { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .mm-review-range { display: inline-flex; padding: var(--space-half); border-radius: var(--radius); background: var(--color-surface-2); }
