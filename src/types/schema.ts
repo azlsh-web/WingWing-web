@@ -65,6 +65,8 @@ export type Subject = {
   publishRequestedAt?: IsoDateTime;
   /** 관리자가 공개를 내렸다 — 주인이 다시 신청 못 한다(서버가 정하는 칸) */
   publishLocked?: boolean;
+  /** 마지막 공개 신청이 거절됐으면 그 시각 — 내 과목 목록에만, 지금 나만 보기일 때만 (서버가 검토 기록에서 채운다, 2026-12-13) */
+  publishRejectedAt?: IsoDateTime;
   /** 남의 과목이면 만든 사람 닉네임 (과목 목록에만, 서버가 채운다) */
   ownerName?: string;
   /** 이 과목이 든 자유 그룹 (2026-12-12 역할 층). 그룹 사람은 공개 승인 없이 읽는다. 서버가 정하는 칸 — 주인이 setSubjectGroup으로만 바꾼다 */

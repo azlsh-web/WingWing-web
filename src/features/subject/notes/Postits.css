@@ -23,11 +23,11 @@
   background: var(--paper-line);
   pointer-events: none;
 }
-/* 노션식 입력칸: 예전 입력칸(3줄)만큼 높이를 두고, 안내 문구(두 줄)가 칸 안에 다 보이게. 편집기 CSS는 나중에(lazy) 붙어 같은 세기면 지므로 한 단계 세게 */
+/* 노션식 입력칸: 예전 입력칸(3줄)만큼 높이를 두고, 안내 문구(세 줄)가 칸 안에 다 보이게. 편집기 CSS는 나중에(lazy) 붙어 같은 세기면 지므로 한 단계 세게 */
 .nc-editor .nc-input .ed-prose { min-height: 4.8em; line-height: 1.6; }
 .nc-editor .nc-input .ed-ph::before { position: static; display: block; height: 0; color: var(--note-ink-muted); }
 
-/* 크기 조절: 네 변 · 네 모서리 (보이지 않고 손 모양만 바뀐다 — 일반 창처럼). 대부분 종이 바깥에 둬 윗띠 · 본문 누르기를 막지 않는다 */
+/* 크기 조절: 네 변 · 네 모서리 (일반 창처럼 손 모양이 바뀐다. 오른쪽 아래만 빗금 손잡이가 보인다). 대부분 종이 바깥에 둬 윗띠 · 본문 누르기를 막지 않는다 */
 .nc-edge { --out: 6px; --in: 3px; --corner: 12px; position: absolute; z-index: 2; padding: 0; border: 0; background: none; touch-action: none; user-select: none; }
 .nc-edge.n, .nc-edge.s { right: var(--corner); left: var(--corner); height: calc(var(--out) + var(--in)); cursor: ns-resize; }
 .nc-edge.w, .nc-edge.e { top: var(--corner); bottom: var(--corner); width: calc(var(--out) + var(--in)); cursor: ew-resize; }
@@ -40,6 +40,23 @@
 .nc-edge.nw, .nc-edge.se { cursor: nwse-resize; }
 .nc-edge.ne, .nc-edge.sw { cursor: nesw-resize; }
 @media (hover: none) { .nc-edge { --out: 12px; --in: 2px; } } /* 손가락으로 잡을 만큼 */
+/* 오른쪽 아래 모서리만 빗금 두 줄 손잡이를 보여 준다 — 손 모양만으로는 늘릴 수 있는 줄 몰랐다 (12-13).
+   종이 모서리가 둥글어(16px) 모서리 끝에서 안쪽으로 들여 그린다 */
+.nc-edge.se::before {
+  position: absolute;
+  right: calc(var(--out) + var(--space-1));
+  bottom: calc(var(--out) + var(--space-1));
+  width: var(--space-3);
+  height: var(--space-3);
+  background: linear-gradient(135deg, transparent 46%, currentColor 46% 54%, transparent 54% 70%, currentColor 70% 78%, transparent 78%);
+  color: var(--note-ink-muted);
+  opacity: 0.6;
+  pointer-events: none;
+  content: '';
+  transition: opacity 0.12s;
+}
+.note-card:hover .nc-edge.se::before, .nc-edge.se:focus-visible::before, .note-card.dragging .nc-edge.se::before { opacity: 1; }
+.nc-edge.se:focus-visible { outline: 2px solid var(--note-ink-muted); outline-offset: -2px; }
 .note-card.sized > .nc-body { max-height: none; }
 
 /* 표: 글이 들어가는 만큼 넓게(한 칸은 14em까지), 종이가 그보다 좁으면 종이 폭에 맞춰 접는다. 그래도 넘치면 종이 안에서 옆으로 민다 */

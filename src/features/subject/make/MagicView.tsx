@@ -4,7 +4,7 @@
  *   ② 수업 자료 가공: 받은 zip을 ChatGPT에 → 돌려받은 zip 넣기 → [다음]이 가공을 저장하고 반영 zip을 받는다 (zip이 여럿이면 1/2…)
  *   ③ 사이트에 반영: 받은 zip을 ChatGPT에 → 돌려받은 zip 넣기 → [반영]
  * 자료는 한 번에 다 오지 않는다 — 새 자료가 생기면 ①부터 다시 돈다. 계산은 하지 않고 받은 모양대로만 그린다.
- * 단계마다 할 일 한 줄 + 예시 그림(public/guide/make-<단계>.webp, 없으면 안 보임). 장마다 [다시 만들기]는 장 표에서 (12-08).
+ * 단계마다 할 일 한 줄 + 예시 그림(public/guide/make-<단계>.webp, 없으면 결과 모양을 글로). 장마다 [다시 만들기]는 장 표에서 (12-08).
  */
 import { useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { ArrowLeft, ArrowRight, Trash2, Upload } from 'lucide-react';
@@ -12,6 +12,7 @@ import { Button, Modal } from '../../../ui';
 import type { MakePart } from './generation';
 import { BINS, type Bin } from './judge';
 import { RemakeForm } from './Remake';
+import { RESULT_SHAPE } from './magicText';
 import { AI_URL, ONE_LINE, type AiName } from './todo';
 import './MagicView.css';
 
@@ -87,8 +88,10 @@ export function MagicView(p: {
   const onPageDrop = (e: DragEvent) => {
     e.preventDefault();
     setOver(false);
-    const zips = [...e.dataTransfer.files].filter((f) => /\.zip$/i.test(f.name));
-    if (zips.length && takesResult && !busy) p.onResult(zips);
+    const dropped = [...e.dataTransfer.files];
+    const zips = dropped.filter((f) => /\.zip$/i.test(f.name));
+    // zip이 아닌 파일만 놓으면 그대로 넘겨 '결과 파일이 아니에요'를 보인다 (아무 반응 없이 지나가지 않게)
+    if (dropped.length && takesResult && !busy) p.onResult(zips.length ? zips : dropped);
   };
   const count = (b: Bin) => p.files[b].length;
   const addValue = [count('textbook') && `교재 ${count('textbook')}`, count('slides') && `강의노트 ${count('slides')}`, count('lecture') && `전사본 ${count('lecture')}`, count('past-exam') && `기출 ${count('past-exam')}`, count('other') && `기타 ${count('other')}`].filter(Boolean).join(' · ');
@@ -318,13 +321,14 @@ function ChangedList({ rows }: { rows: ChangedRow[] }) {
   );
 }
 
-/** 단계마다 할 일 한 줄 + 예시 그림. 그림 파일이 아직 없으면 그림 자리는 안 보인다 */
+/** 단계마다 할 일 한 줄 + 예시 그림. 그림 파일이 아직 없으면 그 자리에 결과 모양을 글로 보인다 */
 function Guide({ id, text, pic }: { id: string; text: string; pic: 'add' | 'read' | 'make' | 'done' }) {
   const [shown, setShown] = useState(false);
   return (
     <div className="mv-guide">
       <h2 id={id}>{text}</h2>
       <img className="mv-guide-pic" src={`${import.meta.env.BASE_URL}guide/make-${pic}.webp`} alt="" hidden={!shown} onLoad={() => setShown(true)} onError={() => setShown(false)} />
+      {!shown && <p className="mv-guide-text muted">{RESULT_SHAPE[pic]}</p>}
     </div>
   );
 }

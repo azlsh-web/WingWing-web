@@ -2,7 +2,8 @@
  * 홈 ＋ → '과목 추가' 팝업 (2026-12-08 DECISIONS 205): 맨 위 [새 과목 만들기], 그 아래 🔍 공개 과목 담기.
  *   공개 과목은 홈에 저절로 뜨지 않는다 — 여기서 골라 담아야 내 홈에 보이고, 다시 누르면 뺀다(사람마다 DB에 저장).
  *   담았는지는 글자 대신 오른쪽 버튼 모양으로: ＋ = 담기, ✓(초록) = 담음(누르면 빼기).
- *   찾기는 화면에서 이름 · 과목 코드 · 교수 · 만든 사람으로 거른다(공개 과목은 많지 않다).
+ *   찾기는 화면에서 이름 · 과목 코드 · 교수 · 주인으로 거른다(공개 과목은 많지 않다).
+ *   내가 함께 만드는 과목은 담기 버튼 대신 '함께 만드는 중'(이미 내 홈에 있다).
  */
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -15,7 +16,8 @@ import { Loading, Modal, SkelRows, useToast } from '../../ui';
 const PUBLIC_KEY = ['public-subjects'] as const;
 const words = (x: PublicSubject) => [x.name, x.code, x.section, x.professor, x.ownerName].filter(Boolean).join(' ').toLowerCase();
 
-export function AddSubject({ onClose, onCreate }: { onClose: () => void; onCreate: () => void }) {
+/** onCreate가 없으면 [새 과목 만들기]를 숨긴다 — 발표판(P1)은 공개 과목 담기만 (FEATURES.magic, 2026-12-13) */
+export function AddSubject({ onClose, onCreate }: { onClose: () => void; onCreate?: () => void }) {
   const port = useData();
   const client = useQueryClient();
   const toast = useToast();
@@ -44,9 +46,9 @@ export function AddSubject({ onClose, onCreate }: { onClose: () => void; onCreat
   return (
     <Modal open title="과목 추가" onClose={onClose}>
       <div className="as-panel">
-        <button className="as-new" onClick={onCreate}><Plus size={16} aria-hidden /><span>새 과목 만들기</span></button>
+        {onCreate && <button className="as-new" onClick={onCreate}><Plus size={16} aria-hidden /><span>새 과목 만들기</span></button>}
         <input className="as-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} maxLength={60}
-          placeholder="🔍 공개 과목 찾기 (이름 · 교수 · 만든 사람)" aria-label="공개 과목 찾기" />
+          placeholder="🔍 공개 과목 찾기 (이름 · 교수 · 주인)" aria-label="공개 과목 찾기" />
         {list.isPending ? (
           <Loading what="공개 과목"><SkelRows n={3} /></Loading>
         ) : list.error ? (
@@ -60,10 +62,15 @@ export function AddSubject({ onClose, onCreate }: { onClose: () => void; onCreat
               return (
                 <li key={x.id} className="as-item">
                   <span className="as-text"><strong>{x.name}</strong><small className="muted">{meta}</small></span>
-                  <button className={`as-toggle ${x.added ? 'on' : ''}`} disabled={busy === x.id} onClick={() => void toggle(x)}
-                    aria-pressed={x.added} aria-label={x.added ? `${x.name} 홈에서 빼기` : `${x.name} 홈에 담기`} title={x.added ? '담음 · 누르면 홈에서 빼요' : '홈에 담기'}>
-                    {x.added ? <Check size={16} aria-hidden /> : <Plus size={16} aria-hidden />}
-                  </button>
+                  {x.editing ? (
+                    // 함께 만드는 과목은 이미 내 홈에 있다 — 담기 대신 글로 알린다
+                    <span className="as-editing" title="이미 내 홈에 있어요">함께 만드는 중</span>
+                  ) : (
+                    <button className={`as-toggle ${x.added ? 'on' : ''}`} disabled={busy === x.id} onClick={() => void toggle(x)}
+                      aria-pressed={x.added} aria-label={x.added ? `${x.name} 홈에서 빼기` : `${x.name} 홈에 담기`} title={x.added ? '담음 · 누르면 홈에서 빼요' : '홈에 담기'}>
+                      {x.added ? <Check size={16} aria-hidden /> : <Plus size={16} aria-hidden />}
+                    </button>
+                  )}
                 </li>
               );
             })}

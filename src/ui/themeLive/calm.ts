@@ -34,6 +34,14 @@ type Fly = { x: number; y: number; vx: number; vy: number; hd: number; ph: numbe
 export const dark: SceneMaker = (w0) => {
   let flies: Fly[] = [], motes: Mote[] = [];
   let call: Bloom | null = null;
+  const drawFlies = (g: CanvasRenderingContext2D, which: (f: Fly) => boolean) => {
+    for (const f of flies) {
+      if (!which(f)) continue;
+      const a = 0.15 + f.flash * 0.4;
+      glow(g, f.x, f.y, 6 + f.flash * 6, 'rgb(190 255 110 / 0.6)', a);
+      dot(g, f.x, f.y, 1.3 + f.flash * 0.4, '#e6f7a8', 0.3 + f.flash * 0.45);
+    }
+  };
   const resize = (w: World) => {
     flies = Array.from({ length: Math.round(18 * w.dense) }, () => ({ x: rnd(0, w.W), y: rnd(w.H * 0.2, w.H), vx: 0, vy: 0, hd: rnd(0, 6), ph: rnd(0, 6), rate: rnd(0.15, 0.35), flash: 0, come: false }));
     motes = Array.from({ length: Math.round(40 * w.dense) }, () => ({ x: rnd(0, w.W), y: rnd(0, w.H), vx: 0, vy: 0, r: rnd(0.5, 1.3), ph: rnd(0, 6), c: '#ffffff' }));
@@ -78,13 +86,9 @@ export const dark: SceneMaker = (w0) => {
       blobs(g, w, ['rgb(70 90 160 / 0.5)', 'rgb(110 70 150 / 0.4)', 'rgb(40 110 120 / 0.4)'], 0.35);
       for (const mo of motes) dot(g, mo.x, mo.y, mo.r, mo.c, 0.12 + 0.15 * Math.sin(w.t + mo.ph));
     },
-    front(g) {
-      for (const f of flies) {
-        const a = 0.15 + f.flash * 0.4;
-        glow(g, f.x, f.y, 6 + f.flash * 6, 'rgb(190 255 110 / 0.6)', a);
-        dot(g, f.x, f.y, 1.3 + f.flash * 0.4, '#e6f7a8', 0.3 + f.flash * 0.45);
-      }
-    },
+    // 반딧불: 평소엔 본문 뒤에서 날고(글자를 흐리지 않게), 눌러 부른 동안 모여든 것만 본문 위에서 맴돈다
+    air(g) { drawFlies(g, (f) => !(call && f.come)); },
+    front(g) { drawFlies(g, (f) => !!call && f.come); },
     tap(_w, x, y) {
       call = { x, y, age: 0 };
       // 가까운 반딧불 중 절반쯤만 온다 — 화면 전체가 한 점으로 몰리지 않게

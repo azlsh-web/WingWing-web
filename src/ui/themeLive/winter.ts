@@ -1,5 +1,6 @@
 /**
  * 겨울 — 눈이 내려 바닥에 소복이 쌓이고, 화면 맨 위 가장자리에 고드름이 금방금방 자란다.
+ * 고드름은 맨 위 버튼 · 제목 글자를 덮지 않게 짧게, 아래 모서리 서리 · 먼 언덕은 옅게, 내리는 눈은 본문 뒤(air) (2026-12-13).
  * 놀이: 마우스는 따뜻해서 가까이 온 눈송이가 녹고, 쌓인 눈을 쓸면 흩날린다. 고드름을 스치면 똑 부러져 떨어진다.
  *       새총: 꾹 누르면 그 자리에서 눈덩이가 커지고, 누른 채 끌면 고무줄이 당겨진다. 떼면 반대쪽으로 포물선을 그리며 날아가
  *       고드름을 맞혀 부순다(클수록 많이). 당기지 않고 떼면 툭 떨어져 바닥 눈에 박힌다.
@@ -55,7 +56,7 @@ export const winter: SceneMaker = (w0) => {
     for (let i = 0; i < Math.round(34 * w.dense); i++) flakes.push(newFlake(w, true));
     // 고드름: 맨 위 가장자리를 따라 크기가 들쭉날쭉, 가끔 아주 긴 것
     for (let x = rnd(4, 20); x < w.W; x += rnd(16, 38)) {
-      const maxLen = rnd(w.narrow ? 16 : 28, w.narrow ? 50 : 90) * (Math.random() < 0.2 ? 1.5 : 1);
+      const maxLen = rnd(w.narrow ? 10 : 16, w.narrow ? 26 : 46) * (Math.random() < 0.2 ? 1.3 : 1);
       icicles.push({ x, wd: rnd(8, 16) * (w.narrow ? 0.8 : 1), len: maxLen * rnd(0.5, 1), maxLen, drip: rnd(2, 9) });
     }
     for (let i = 0; i < Math.round(8 * w.dense); i++) stars.push({ x: rnd(0, w.W), y: rnd(w.H * 0.15, w.H * 0.6), ph: rnd(0, 6) });
@@ -145,15 +146,15 @@ export const winter: SceneMaker = (w0) => {
     back(g, w) {
       const { W, H, t } = w;
       // 먼 눈 덮인 언덕
-      g.fillStyle = 'rgb(206 228 244 / 0.7)'; g.beginPath(); g.moveTo(0, H);
+      g.fillStyle = 'rgb(206 228 244 / 0.5)'; g.beginPath(); g.moveTo(0, H);
       for (let x = 0; x <= W + 20; x += 20) g.lineTo(x, H - H * 0.16 + Math.sin(x * 0.004 + 0.6) * 26 + Math.sin(x * 0.011) * 8);
       g.lineTo(W, H); g.closePath(); g.fill();
       for (const s of stars) sprite(g, w.img('winter-star'), s.x, s.y, 16, 0, Math.max(0, Math.sin(t * 1.3 + s.ph)) * 0.7);
       // 서리 — 아래 양쪽 모서리에서 자라난 것처럼
-      const fr = w.img('winter-frost'), fs = w.narrow ? 120 : 200;
+      const fr = w.img('winter-frost'), fs = w.narrow ? 90 : 150;
       if (fr) {
-        g.save(); g.globalAlpha = 0.55; g.translate(0, H); g.scale(1, -1); g.drawImage(fr, 0, 0, fs, fs); g.restore();
-        g.save(); g.globalAlpha = 0.55; g.translate(W, H); g.scale(-1, -1); g.drawImage(fr, 0, 0, fs, fs); g.restore();
+        g.save(); g.globalAlpha = 0.3; g.translate(0, H); g.scale(1, -1); g.drawImage(fr, 0, 0, fs, fs); g.restore();
+        g.save(); g.globalAlpha = 0.3; g.translate(W, H); g.scale(-1, -1); g.drawImage(fr, 0, 0, fs, fs); g.restore();
       }
       // 쌓인 눈
       // 윤곽 그늘: 흐린 그림자(shadowBlur)는 폰에서 매 프레임 그리기 무거워(끌 때 버벅임) 폰은 옅은 선으로 대신한다
@@ -176,12 +177,15 @@ export const winter: SceneMaker = (w0) => {
       g.lineTo(W, 0); g.closePath(); g.fill();
       for (const ic of icicles) icicle(g, ic.x, 0, ic.wd, ic.len, 0);
     },
-    front(g, w) {
-      for (const sh of shards) icicle(g, sh.x, sh.y, sh.wd, sh.len, sh.rot);
+    // 내리는 눈송이는 본문 뒤 — 글자 · 선지 버튼을 가리지 않는다
+    air(g, w) {
       for (const f of flakes) {
         if (f.melt > 0.6) { g.fillStyle = 'rgb(120 180 230 / 0.7)'; g.beginPath(); g.ellipse(f.x, f.y, 2, 3.4, 0, 0, Math.PI * 2); g.fill(); }
         else sprite(g, w.img(f.img), f.x, f.y, f.s * (1 - f.melt * 0.8), f.rot, 0.9 * (1 - f.melt * 0.5));
       }
+    },
+    front(g, w) {
+      for (const sh of shards) icicle(g, sh.x, sh.y, sh.wd, sh.len, sh.rot);
       // 새총: 고무줄 두 가닥과 날아갈 길 미리 보기
       if (held) {
         const dx = held.ax - held.x, dy = held.ay - held.y, pulled = Math.hypot(dx, dy) > 12;

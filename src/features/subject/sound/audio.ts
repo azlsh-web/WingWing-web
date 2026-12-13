@@ -3,8 +3,9 @@
  * 크기를 GainNode로 조절하는 이유: 아이폰 Safari는 <audio>.volume을 무시한다.
  * 효과음은 짧아서 미리 받아 두고(바로 나게), BGM은 <audio>로 흘려 받으며 반복한다.
  */
-import { useSyncExternalStore } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { BGM_SLOTS, PICKS, SOUNDS, type Bgm, type Sfx, type Slot, type SoundSet } from './catalog';
+import { LIVE_SFX } from './names';
 import { getSoundPrefs, liveLevel, SOUND_ENABLED, subscribeSoundPrefs } from './prefs';
 
 export type { Bgm, Sfx } from './catalog';
@@ -25,7 +26,12 @@ const FADE_IN = 1.5;
 let engine: Engine | null = null;
 let unavailable = false;
 let set: SoundSet = 'base';
-let wanted: Bgm | null = null;
+/** 화면이 정한 곡 (과목 = 개념 · 문제집) */
+let base: Bgm | null = null;
+/** 잠깐 얹은 곡 (탐험 대결 · 결과 화면) — 나중에 얹은 것이 이기고, 내려놓으면 아래 곡으로 돌아간다 */
+const claims: { b: Bgm }[] = [];
+/** 지금 틀어야 할 곡 */
+export function wantedBgm(): Bgm | null { return claims[claims.length - 1]?.b ?? base; }
 let playing: Track | null = null;
 let ducked = false;
 let held = false; // ⚙️에서 곡을 미리 듣는 동안 지금 곡은 0
@@ -117,10 +123,10 @@ function buffer(key: string): Promise<AudioBuffer | null> {
   return b;
 }
 
-/** 지금 세트의 효과음 5개를 미리 받아 둔다 — 맞히는 순간 바로 나게 */
+/** 지금 세트에서 실제로 나는 효과음을 미리 받아 둔다 — 맞히는 순간 바로 나게 (간식처럼 안 나는 칸은 받지 않는다) */
 function preloadSfx(): void {
   if (!engine || liveLevel('sfx') === 0) return;
-  for (const s of ['correct', 'wrong', 'snack', 'flip', 'done'] as const) void buffer(soundKeyFor(s));
+  for (const s of LIVE_SFX) void buffer(soundKeyFor(s));
 }
 
 function playBuffer(key: string, target: GainNode): void {
@@ -134,11 +140,12 @@ function playBuffer(key: string, target: GainNode): void {
   });
 }
 
-export function playSfx(s: Sfx): void {
-  if (liveLevel('sfx') === 0) return;
-  if (!ensureAudio()) return;
+/** 효과음 한 번. 낼 수 없으면(꺼짐 · 크기 0 · 소리 파일 주소 없음) false — 대결은 그때 합성음으로 대신한다 */
+export function playSfx(s: Sfx): boolean {
+  if (liveLevel('sfx') === 0) return false;
+  if (!ensureAudio()) return false;
   wake();
-  try { playBuffer(soundKeyFor(s), engine!.sfx); } catch { /* 소리만 생략 */ }
+  try { playBuffer(soundKeyFor(s), engine!.sfx); return true; } catch { return false; /* 소리만 생략 */ }
 }
 
 /** 곡 하나를 delay초 뒤에 0에서 FADE_IN 동안 키우며 시작한다 */
@@ -178,6 +185,7 @@ let quietAt = 0;
 
 function syncBgm(): void {
   if (!engine) return;
+  const wanted = wantedBgm();
   const key = wanted ? soundKeyFor(wanted) : null;
   const now = performance.now();
   if (!key || liveLevel('bgm') === 0 || hidden() || yielded || engine.ctx.state !== 'running') {
@@ -201,12 +209,43 @@ function syncBgm(): void {
 }
 
 export function setBgm(b: Bgm | null): void {
-  wanted = b;
+  base = b;
   if (ensureAudio()) wake();
 }
 
-/** 지금 바라는 곡 — 과목을 떠나 null이 된 뒤 풀이 화면 정리가 읽기 곡을 되살리지 않게 */
-export function getBgm(): Bgm | null { return wanted; }
+/** 화면이 정한 곡 (얹은 곡은 빼고) */
+export function getBgm(): Bgm | null { return base; }
+
+/** 곡을 잠깐 얹는다. 돌려준 함수를 부르면 내려놓는다 */
+export function claimBgm(b: Bgm): () => void {
+  const claim = { b };
+  claims.push(claim);
+  if (ensureAudio()) wake();
+  return () => {
+    const i = claims.indexOf(claim);
+    if (i >= 0) claims.splice(i, 1);
+    if (engine) syncBgm();
+  };
+}
+
+/** 이 화면이 떠 있는 동안 곡을 얹는다 (null이면 얹지 않음) — 탐험 대결: 풀기 곡 → 이기면 결과 곡 */
+export function useBgmClaim(b: Bgm | null): void {
+  useEffect(() => (b ? claimBgm(b) : undefined), [b]);
+}
+
+/** 과목 화면의 소리: 들어오면 읽기 곡, 문제집을 연 동안 풀기 곡, 떠나면 끈다.
+ *  개념 ↔ 문제집을 오갈 때(🔍로 개념을 보러 가고 돌아올 때도) 넘김 소리 한 번 */
+export function useStudySound(workbookOpen: boolean, onWorkbook: boolean): void {
+  useEffect(() => { setBgm(workbookOpen ? 'solve' : 'read'); }, [workbookOpen]);
+  useEffect(() => () => setBgm(null), []);
+  // 처음 그릴 때(개발 모드에서 두 번 돌 때 포함)는 소리 없이 — 값이 바뀔 때만
+  const last = useRef(onWorkbook);
+  useEffect(() => {
+    if (last.current === onWorkbook) return;
+    last.current = onWorkbook;
+    playSfx('flip');
+  }, [onWorkbook]);
+}
 
 /** 펫쌤을 따라 세트를 바꾼다 (펫쌤 끔 = 기본 세트) */
 export function setSoundSet(s: SoundSet): void {

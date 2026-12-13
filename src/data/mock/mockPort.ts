@@ -27,6 +27,8 @@ import type { UserNote,
 import type { DataPort, QuizResumeRow, StudyGroup, SubjectMember } from '../port';
 import { MOCK_USER_ID, createSeed } from './seed';
 import { positionsBetween } from '../../core/position';
+import { examUnitIds } from '../../core/examQuizzes';
+import { workbookQuizzes } from '../../core/workbook';
 import { BILLING_KEY, MAX_QUESTION, billingOf, doneOf, drip, fakeAnswer, mockConfirm, mockOrder, settle, type MockBillingState } from './billing';
 
 type MockDb = {
@@ -112,7 +114,11 @@ function upgrade(d: MockDb): MockDb {
 const blobKey = (assetId: Id) => `wingwing:asset:${assetId}`;
 const materialKey = (materialId: Id) => `wingwing:material:${materialId}`;
 
-export type MockPortOptions = { store?: KeyValueStore; seed?: boolean; uuid?: () => Id; now?: () => string; /** 가짜 AI 답의 조각 사이 쉬는 시간(ms). 테스트는 0 */ answerDelayMs?: number };
+export type MockPortOptions = {
+  store?: KeyValueStore; seed?: boolean; uuid?: () => Id; now?: () => string; /** 가짜 AI 답의 조각 사이 쉬는 시간(ms). 테스트는 0 */ answerDelayMs?: number;
+  /** 샘플 풀이 기록을 오늘 가까이로 옮긴다 — 로그인 전 둘러보기의 '최근 7일'이 비지 않게 */
+  recentAttempts?: boolean;
+};
 
 export function createMockPort(options: MockPortOptions = {}): DataPort & { reset(): Promise<void> } {
   const store = options.store ?? indexedDbStore;
@@ -122,7 +128,7 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
     version: 1,
     ...(options.seed === false
       ? { subjects: [], exams: [], nodes: [], blocks: [], revisions: [], assets: [], materials: [], quizzes: [], attempts: [], quizStates: [], lectures: [] }
-      : createSeed()),
+      : createSeed(options.recentAttempts ? { recentTo: new Date(now()) } : {})),
     jobs: [],
   });
 
@@ -350,17 +356,19 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
       }));
     },
 
-    // 홈 요약: 서버(home.service)와 같은 모양 — 지금 쓰는 문제의 id · 해시 + 내 풀이 줄 + 단원 이름
+    // 홈 요약: 서버(home.service)와 같은 모양 — 지금 쓰는 문제의 id · 해시 + 내 풀이 줄 + 단원 이름.
+    // 문제는 문제집과 같은 정의(core workbookQuizzes · 시험 범위)로 거른다 — 홈 숫자와 문제집 숫자가 같게
     async getHomeStats(unitIds) {
       const d = await db();
       const subjects = await port.listSubjects();
       const shown = new Set(subjects.map((s) => s.id));
       const subjectOf = new Map(d.quizzes.map((q) => [q.id, q.subjectId]));
       const nodeById = new Map(d.nodes.map((n) => [n.id, n]));
+      const scopeOf = (subjectId: Id) => examUnitIds(d.nodes.filter((n) => n.subjectId === subjectId), d.exams.filter((e) => e.subjectId === subjectId));
       return structuredClone({
         subjects: subjects.map((s) => ({
           subjectId: s.id,
-          quizzes: d.quizzes.filter((q) => q.subjectId === s.id && !q.retired).map((q) => ({ id: q.id, contentHash: q.contentHash })),
+          quizzes: workbookQuizzes(d.quizzes.filter((q) => q.subjectId === s.id), scopeOf(s.id)).map((q) => ({ id: q.id, contentHash: q.contentHash })),
           attempts: d.attempts.filter((a) => subjectOf.get(a.quizId) === s.id && a.userId === MOCK_USER_ID),
         })),
         units: unitIds.flatMap((id) => {
@@ -873,9 +881,8 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
       const sources = (linked.length ? linked : d.blocks.filter((b) => b.nodeId === quiz.nodeId && b.kind === 'concept')).slice(0, 8);
       const texts = sources.map((b) => d.revisions.find((r) => r.id === b.currentRevisionId)?.markdown ?? '');
       await drip(fakeAnswer(quiz, texts), onText, options.answerDelayMs ?? 35, signal);
-      const next = { ...state, used: state.used + 1 };
-      await store.set(BILLING_KEY, next);
-      return doneOf(next, sources.map((b) => b.id));
+      // 샘플 답(진짜 AI가 아님)이라 남은 횟수를 깎지 않는다 (사용자 2026-12-13)
+      return doneOf(state, sources.map((b) => b.id));
     },
     // 가짜 결제: 결제창 없이 주문 → 승인만 흉내 낸다 (화면이 mock 주문이면 바로 성공 화면으로 간다)
     async startPayment(plan) {

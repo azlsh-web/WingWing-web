@@ -6,6 +6,7 @@
  * 과목 밖 화면(홈 · 🪄 · 요금제 · 관리자)의 ⚙도 같은 판이다 — AppSettings.tsx가 감싼다 (2026-12-12)
  */
 import type { ReactNode } from 'react';
+import { FEATURES } from '../../../app/features';
 import { TEXT_SCALES } from './view';
 import { PET_VOICES, type PetVoice } from '../../../types/schema';
 import { PetFace } from './Pet';
@@ -16,6 +17,7 @@ import { OnOff, ThemePicker, type ThemeId } from '../../../ui';
 import { SOUND_ENABLED } from '../sound/prefs';
 import '../settings.css';
 import { navigate } from '../../../utils/hashRoute';
+import { useSampleMode } from '../../../ui/sample';
 
 /** 폰에서 아직 브라우저로 보고 있으면 "홈 화면에 추가" 한 줄 — 주소창이 없어져 읽는 칸이 넓어진다. 이미 앱으로 열었거나 PC면 안 보인다 */
 function installTip(): string | null {
@@ -49,6 +51,8 @@ export function SettingsPanel({ onTheme, petOn, onPetOn, voice, voicesHere, onVo
   account?: ReactNode;
 }) {
   const tip = installTip();
+  // 로그인 전 둘러보기: 계정이 있어야 하는 줄(요금제)은 로그인하면 된다고만
+  const sample = useSampleMode();
   return (
     <section className="qp set-panel-wrap" aria-label="설정">
       <div className="pet-pop set-panel">
@@ -84,10 +88,10 @@ export function SettingsPanel({ onTheme, petOn, onPetOn, voice, voicesHere, onVo
               style={{ fontSize: `${Math.round(12 * s.value)}px` }} onClick={() => onTextScale(s.value)}>{s.label}</button>
           ))}
         </div>
-        {onManage && <><hr /><button className="set-help" onClick={onManage}><strong>✎ 과목 관리</strong><small>🪄 · 공개 · 펜툴 · 신고 · 달력</small></button></>}
+        {onManage && <><hr /><button className="set-help" onClick={onManage}><strong>✎ 과목 관리</strong><small>{FEATURES.magic ? '🪄 · ' : ''}공개 · 펜툴 · 신고 · 달력</small></button></>}
         {account && <><hr /><p className="set-label">계정</p>{account}</>}
         <hr />
-        <button className="set-help" onClick={() => navigate('/plans')}><strong>요금제</strong><small>AI에게 물어보기 횟수 · 과목 수 · 자료 용량</small></button>
+        <button className="set-help" onClick={() => navigate('/plans')}><strong>요금제</strong><small>{sample ? '로그인하면 볼 수 있어요' : 'AI에게 물어보기 횟수 · 과목 수 · 자료 용량'}</small></button>
         {onHelp && <><hr /><button className="set-help" onClick={onHelp}><span><strong>❔ 사용법 다시 보기</strong></span></button></>}
         {tip && <p className="set-label">{tip}</p>}
         {/* ✨ 새 기능: 안 본 소식이 있을 때만 여기에 뜬다(WhatsNew가 그림), 다 보면 사라짐 */}

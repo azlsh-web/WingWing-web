@@ -2,19 +2,22 @@
  * 📒 문제집 필터 패널 — 왼쪽 줄 필터 아이콘으로 연다 (사용자 2026-11-30).
  * 세로 스테퍼: ① 문제집 → ② 유형 → ③ 상태. 지금 단계만 펼치고, 지난 단계는 고른 것 + 남은 문제 수로 접는다.
  * 숫자는 앞 단계까지 거른 기준이라 내려갈수록 줄어든다 — 마지막 숫자가 풀게 될 문제 수.
+ * 맨 위 [틀린 것만] · [★만]은 세 단계를 한 번에 고른다. [N문제 풀기]는 판을 닫고 첫 문제로 간다 (사용자 2026-12-13).
  */
 import { useState, type ReactNode } from 'react';
-import { CircleDashed, Library, Plus } from 'lucide-react';
+import { CircleDashed, Library } from 'lucide-react';
 import type { RailFormat } from '../railFormat';
 import { Button } from '../../../ui';
 import { WEB_ASSIGNMENT_BOOK } from './books';
 import { FormatIcon } from './FormatIcon';
-import { toggleWorkbookFilter, WORKBOOK_FORMATS, WORKBOOK_RESULTS, type WorkbookPick, type WorkbookResult, type WorkbookView } from './workbookOrder';
+import { isQuickWorkbookPick, QUICK_RESULTS, quickWorkbookPick, toggleWorkbookFilter, WORKBOOK_FORMATS, WORKBOOK_RESULTS, type QuickResult, type WorkbookPick, type WorkbookResult, type WorkbookView } from './workbookOrder';
 import './WorkbookFilter.css';
 
 const FORMAT_LABEL: Record<RailFormat, string> = { ox: 'OX', mc3: '3지', mc5: '5지' };
 const RESULT_LABEL: Record<WorkbookResult, string> = { unsolved: '안 푼', o: 'O', peek: '△', wrong: 'X', bookmarked: '★' };
-const RESULT_NAME: Record<WorkbookResult, string> = { unsolved: '안 푼 문제', o: '맞힌 문제', peek: '컨닝하고 맞힌 문제', wrong: '틀린 문제', bookmarked: '별표한 문제' };
+/** △ = 풀다가 펫쌤을 눌러 개념을 잠깐 보고 맞힌 문제. "컨닝"은 속인 것처럼 들려 바꿨다 (사용자 2026-12-13) */
+const RESULT_NAME: Record<WorkbookResult, string> = { unsolved: '안 푼 문제', o: '맞힌 문제', peek: '개념 보고 맞힌 문제', wrong: '틀린 문제', bookmarked: '별표한 문제' };
+const QUICK_LABEL: Record<QuickResult, string> = { wrong: '틀린 것만', bookmarked: '★만' };
 
 /** 여러 개 고르는 버튼 줄. 맨 앞 [모두]는 다 켜고 다 끈다. 0문제인 버튼은 흐리게 */
 function Chips<T extends string>({ group, options, selected, onChange, labels, names, counts, className, trailing }: {
@@ -34,7 +37,7 @@ function Chips<T extends string>({ group, options, selected, onChange, labels, n
       <button type="button" className="wbf-all" aria-pressed={allOn} onClick={() => onChange(allOn ? [] : [...options])}>모두</button>
       {options.map((option) => {
         const n = counts[option] ?? 0;
-        return <button key={option} type="button" aria-pressed={selected.includes(option)} aria-label={`${names?.[option] ?? labels[option]} ${n}문제`}
+        return <button key={option} type="button" aria-pressed={selected.includes(option)} aria-label={`${names?.[option] ?? labels[option]} ${n}문제`} title={names?.[option]}
           className={[className?.(option), n === 0 ? 'empty' : undefined].filter(Boolean).join(' ') || undefined}
           onClick={() => onChange(toggleWorkbookFilter(options, selected, option))}>
           <span className="wbf-label">{labels[option]}</span> <span className="wbf-cnt">{n}</span>
@@ -78,7 +81,7 @@ export function WorkbookFilter({ view, pick, onPick, onMake, onDone }: {
       step: 0, name: '문제집', icon: <Library size={18} aria-hidden />,
       body: <Chips group="문제집" options={bookIds} selected={pick.books} labels={bookLabels} counts={view.bookCount}
         onChange={(books) => onPick({ ...pick, books })}
-        trailing={<button type="button" className="wbf-make" onClick={onMake} aria-label="내 문제 만들기" title="내 문제 만들기"><Plus size={16} aria-hidden /></button>} />,
+        trailing={<button type="button" className="wbf-make" onClick={onMake} aria-label="내 문제 만들기" title="해설을 고르거나 직접 써서 나만의 문제를 만들어요"><span aria-hidden>✏️</span> 내 문제 만들기</button>} />,
     },
     {
       step: 1, name: '유형', icon: <FormatIcon format={null} size={18} />,
@@ -94,6 +97,16 @@ export function WorkbookFilter({ view, pick, onPick, onMake, onDone }: {
 
   return (
     <section className="wbf" aria-label="문제집 필터">
+      <div className="wbf-quick" role="group" aria-label="빠르게 고르기">
+        {QUICK_RESULTS.map((result) => {
+          const n = view.quick[result];
+          return <button key={result} type="button" className={`wbf-quick-${result}${n === 0 ? ' empty' : ''}`} aria-pressed={isQuickWorkbookPick(view, pick, result)}
+            aria-label={`${QUICK_LABEL[result]} ${n}문제`} title={`모든 문제집에서 ${RESULT_NAME[result]}만 골라요`}
+            onClick={() => { onPick(quickWorkbookPick(view, result)); setOpen(null); }}>
+            {QUICK_LABEL[result]} <span className="wbf-cnt">{n}</span>
+          </button>;
+        })}
+      </div>
       <ol className="wbf-steps">
         {steps.map(({ step, name, icon, body }) => {
           const isOpen = open === step;

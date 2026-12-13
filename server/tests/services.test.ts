@@ -263,8 +263,30 @@ describe("과목 접근 (access.service)", () => {
     await expect(content.reviewPublish(ALIEN, "approve", admin)).rejects.toMatchObject({ statusCode: 409 });
     await expect(content.reviewPublish("x", "approve", admin)).rejects.toMatchObject({ statusCode: 400 });
   });
-  test("관리자 본인 과목은 신청 = 바로 공개, 새 과목은 본문에 published가 있어도 비공개", async () => {
-    await expect(content.requestPublish(PRIV, admin)).resolves.toMatchObject({ published: true, publish_requested_at: null });
+  test("반려 알림: 거절된 내 과목은 목록에 publish_rejected_at이 실리고, 다시 신청하면 사라진다(검토자는 안 보낸다)", async () => {
+    await content.requestPublish(FRIEND, viewer);
+    await content.reviewPublish(FRIEND, "reject", admin);
+    const rejected = (await subjects.listSubjects(viewer)).find((r) => r.id === FRIEND)!;
+    expect(rejected.publish_rejected_at).toEqual(expect.any(String));
+    expect(rejected).not.toHaveProperty("reviewer_id");
+    // 다시 신청하면 '신청 중'이라 반려 표시는 없다
+    await content.requestPublish(FRIEND, viewer);
+    expect((await subjects.listSubjects(viewer)).find((r) => r.id === FRIEND)!.publish_rejected_at).toBeUndefined();
+    // 승인되면 공개라 없다
+    await content.reviewPublish(FRIEND, "approve", admin);
+    expect((await subjects.listSubjects(viewer)).find((r) => r.id === FRIEND)!.publish_rejected_at).toBeUndefined();
+  });
+  test("관리자 본인 과목도 신청하면 '신청 중' → 관리자 화면에서 승인해야 공개(2026-12-13), 새 과목은 본문에 published가 있어도 비공개", async () => {
+    tables.subjects!.find((r) => r.id === PRIV)!.publish_locked = false; // 진짜 DB의 기본값
+    const asked = await content.requestPublish(PRIV, admin);
+    expect(asked).toMatchObject({ published: false });
+    expect(asked.publish_requested_at).toEqual(expect.any(String));
+    // 관리자 화면 '공개 신청' 목록에 내 과목도 뜬다 → 같은 계정으로 승인하면 공개되고 검토 기록이 남는다
+    await expect(content.listPublishRequests()).resolves.toEqual([expect.objectContaining({ id: PRIV })]);
+    await expect(content.reviewPublish(PRIV, "approve", admin)).resolves.toMatchObject({ published: true, publish_requested_at: null });
+    expect((tables.subject_publish_reviews ?? []).filter((r) => r.subject_id === PRIV).map((r) => r.decision)).toEqual(["approved"]);
+    // 이미 공개된 과목은 다시 신청해도 그대로
+    await expect(content.requestPublish(PRIV, admin)).resolves.toMatchObject({ published: true });
     tables.subjects = tables.subjects!.filter((r) => r.id !== FRIEND); // 한 사람 1과목이라 빈손으로 시작
     const made = await content.createSubject({ name: "새 과목", published: true }, viewer);
     expect(made).toMatchObject({ owner_id: USER, published: false });
@@ -673,6 +695,10 @@ describe("요금제 (billing.service · config/plans)", () => {
     expect(passDays).toBe(30);
     expect(current).toEqual({ plan: "free", endsAt: null }); // 이용권 줄이 없으면 무료
   });
+  test("관리자: 요금제 화면에 admin이 실리고 AI 하루 한도는 프로와 같은 상한(500번)", async () => {
+    await expect(billing.getBilling(viewer)).resolves.toMatchObject({ admin: false, ai: { limit: 5 } });
+    await expect(billing.getBilling(admin)).resolves.toMatchObject({ admin: true, ai: { limit: 500 } });
+  });
   test("내 요금제: 살아 있는 이용권 중 높은 쪽, 끝은 같은 요금제를 이어 산 것까지", () => {
     const now = Date.parse("2026-12-11T00:00:00Z");
     const row = (plan: string, from: string, to: string) => ({ plan, starts_at: `${from}T00:00:00Z`, ends_at: `${to}T00:00:00Z` });
@@ -763,6 +789,16 @@ describe("함께 만드는 사람 · 자유 그룹 (people.service)", () => {
     await people.removeSubjectMember(FRIEND, OTHER, other);
     await expect(access.requireEdit(other, FRIEND)).rejects.toMatchObject({ statusCode: 404 });
     await expect(access.requireRead(other, FRIEND)).rejects.toMatchObject({ statusCode: 404 });
+  });
+
+  test("🔍 공개 과목 목록: 내가 함께 만드는 과목은 editing — 화면이 '담기' 대신 '함께 만드는 중'을 보인다", async () => {
+    tables.subjects!.find((r) => r.id === FRIEND)!.published = true; // 친구(주인 USER)의 공개 과목
+    const before = await subjects.listPublicSubjects(other);
+    expect(before.find((r) => r.id === FRIEND)).toMatchObject({ editing: false, added: false });
+    await people.addSubjectMember(FRIEND, { email: "4444@ajou.ac.kr" }, viewer);
+    const after = await subjects.listPublicSubjects(other);
+    expect(after.find((r) => r.id === FRIEND)).toMatchObject({ editing: true });
+    expect(after.find((r) => r.id === PUB)).toMatchObject({ editing: false });
   });
 
   test("함께 만드는 사람은 남을 빼지 못한다 — 주인은 뺀다", async () => {
