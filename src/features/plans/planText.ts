@@ -16,3 +16,8 @@ export function paidTitle(planName?: string | null): string {
   const name = planName?.trim().replace(/\s*이용권$/, '') ?? '';
   return name ? `${name} 이용권이 켜졌어요` : '이용권이 켜졌어요';
 }
+
+/** 관리자 — 요금제 표 밖. AI 하루 상한은 서버가 준 값(limit), 과목 수는 제한 없음, 과목 용량은 관리자 화면에서 과목마다 */
+export function adminPerks(aiLimit: number): string[] {
+  return [`AI에게 물어보기 하루 ${aiLimit}번`, '과목 수 제한 없이 만들기', '과목마다 자료 용량은 관리자 화면에서 정해요'];
+}

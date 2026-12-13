@@ -52,6 +52,8 @@ export async function getBilling(user: AppUser) {
     plans: PLAN_ORDER.map((id) => PLANS[id]),
     passDays: PASS_DAYS,
     current,
+    // 관리자는 요금제와 따로 돈다(과목 수 제한 없음 · AI 하루 상한은 위 limit) — 화면이 '무료' 대신 '관리자'로 보이게 (2026-12-13)
+    admin: user.userType === "admin",
     // ready = 서버에 AI 키가 있는가. 없으면 화면은 "준비 중"으로 보여 준다 (키 값은 나가지 않는다)
     ai: { ready: aiConfig() !== null, usedToday: used, limit },
     // ready = 서버에 테스트 결제 키가 있는가. 없거나 라이브 키면 화면은 "준비 중"

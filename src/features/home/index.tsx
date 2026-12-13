@@ -225,7 +225,7 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, onAskLogin
                 const { id, name, schedule } = x.subject;
                 const live = !!liveSession(x, now);
                 const when = scheduleText(schedule);
-                const owner = userId && x.subject.ownerId !== userId ? `만든 사람 · ${ownerName.get(id) ?? '익명'}` : undefined;
+                const owner = userId && x.subject.ownerId !== userId ? `과목 주인 · ${ownerName.get(id) ?? '익명'}` : undefined;
                 const todo = mine(x) && hasTodo(x, now);
                 // 다가오는 시험까지 남은 날 (날짜가 정해진 시험만)
                 const exam = nextExam(x.exams, now);

@@ -27,6 +27,8 @@ export function People({ subject, owner, userId, onLeft }: {
   const groups = useQuery({ queryKey: GROUPS_KEY, queryFn: () => port.listGroups(), enabled: owner });
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
+  /** 나가기 전에 한 번 묻는다 — 판(dialog) 안이라 창을 겹치지 않고 그 자리에서 묻는다 */
+  const [asking, setAsking] = useState(false);
 
   async function run(f: () => Promise<string>) {
     if (busy) return;
@@ -95,8 +97,14 @@ export function People({ subject, owner, userId, onLeft }: {
             placeholder="친구 아주대 이메일" aria-label="함께 만들 친구의 아주대 이메일" disabled={busy} />
           <Button type="submit" size="small" disabled={busy || !email.trim()}>넣기</Button>
         </form>
+      ) : asking ? (
+        <div className="mg-leave-ask" role="group" aria-label="이 과목에서 나갈지 묻기">
+          <p>이 과목에서 나갈까요? 다시 함께 만들려면 주인이 넣어 줘야 해요.</p>
+          <Button size="small" variant="danger" disabled={busy || !userId} onClick={leave}>나가기</Button>
+          <Button size="small" variant="ghost" disabled={busy} onClick={() => setAsking(false)}>취소</Button>
+        </div>
       ) : (
-        <Button size="small" variant="ghost" disabled={busy || !userId} onClick={leave}>이 과목에서 나가기</Button>
+        <Button size="small" variant="ghost" disabled={busy || !userId} onClick={() => setAsking(true)}>이 과목에서 나가기</Button>
       )}
       {owner && (
         <label className="mg-group">

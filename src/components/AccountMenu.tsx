@@ -37,7 +37,7 @@ function AdminItems({ admin }: { admin: AdminControls }) {
   // 기다리는 공개 신청 수는 버튼 이름 옆에
   return (
     <button type="button" role="menuitem" className="acct-btn" onClick={() => navigate('/admin')}>
-      <span><strong>🛠 관리자 화면{waiting > 0 && <span className="header-badge" aria-label={`공개 신청 대기 ${waiting}건`}>{waiting}</span>}</strong><small>공개 신청 · 공개 과목 · 신고 · 사람</small></span>
+      <span><strong>🛠 관리자 화면{waiting > 0 && <span className="header-badge" aria-label={`공개 신청 대기 ${waiting}건`}>{waiting}</span>}</strong><small>공개 신청 · 모든 과목 · 신고 · 사람</small></span>
     </button>
   );
 }

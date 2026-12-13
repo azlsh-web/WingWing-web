@@ -1,6 +1,7 @@
 /**
- * 로그인·열람 신청 타입 (D1). 콘텐츠 타입(schema.ts)과 따로 둔다.
- * 모양 = 서버 응답 (server/src/types/auth.types.ts의 profileResponse, access-requests.service의 accessRequestResponse)
+ * 로그인 타입 (D1). 콘텐츠 타입(schema.ts)과 따로 둔다.
+ * 모양 = 서버 응답 (server/src/types/auth.types.ts의 profileResponse).
+ * 옛 열람 신청(AccessRequest) 타입은 화면이 더 부르지 않아 뺐다(2026-12-13). 서버 /api/access-requests는 수업 실습 구조로 남아 있다(docs/API.md)
  */
 import type { Id } from './schema';
 
@@ -21,22 +22,8 @@ export type AppUser = {
   isActive: boolean;
   /** 관리자이거나 아주대 계정 (승인 없이, 2026-11-23) */
   canView: boolean;
-  /** 관리자이거나 🪄 만들기 신청이 승인됨 — 과목 추가·🪄·고치기 */
+  /** 볼 수 있는 사람 누구나(2026-12-08 만들기 신청 · 승인 없앰) — 과목 추가 · 🪄 · 고치기 */
   canMake: boolean;
-  createdAt: string;
-  updatedAt: string;
-};
-
-export type AccessRequestStatus = 'pending' | 'approved' | 'rejected';
-export type AccessRequest = {
-  id: number;
-  requesterId: Id;
-  requesterName: string;
-  requesterEmail: string;
-  message: string;
-  status: AccessRequestStatus;
-  reviewedBy: Id | null;
-  reviewedAt: string | null;
   createdAt: string;
   updatedAt: string;
 };

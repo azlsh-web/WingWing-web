@@ -81,7 +81,7 @@ async function myQuiz(quizId: string, user: AppUser) {
   return row;
 }
 
-/** 공유 신청 / 신청 취소 (만든 사람만). 이미 공유된 문제는 관리자만 내릴 수 있다 */
+/** 공유 신청 / 신청 취소 (만든 사람만). 이미 공유된 문제는 과목 주인 · 함께 만드는 사람이 내린다 */
 export async function setShare(quizId: string, body: unknown, user: AppUser) {
   const q = await myQuiz(quizId, user);
   const share = oneOf(objectBody(body).share, "share", ["requested", "private"] as const);
@@ -90,10 +90,10 @@ export async function setShare(quizId: string, body: unknown, user: AppUser) {
   if (error) throwDatabaseError(error);
 }
 
-/** 내 문제 빼기: 지우지 않고 은퇴(풀이 기록 보존). 공유된 문제는 관리자만 */
+/** 내 문제 빼기: 지우지 않고 은퇴(풀이 기록 보존). 공유된 문제는 과목 주인 · 함께 만드는 사람이 문제집에서 내린다(content retireQuiz) */
 export async function retireMine(quizId: string, user: AppUser) {
   const q = await myQuiz(quizId, user);
-  if (q.share === "shared") throw new HttpError(409, "모두에게 공유된 문제는 관리자만 뺄 수 있어요.");
+  if (q.share === "shared") throw new HttpError(409, "모두에게 공유된 문제는 과목 주인이나 함께 만드는 사람이 내릴 수 있어요.");
   const { error } = await getSupabase().from("quizzes").update({ retired: true }).eq("id", q.id);
   if (error) throwDatabaseError(error);
 }
