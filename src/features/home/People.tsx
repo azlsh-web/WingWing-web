@@ -2,11 +2,13 @@
  * 과목 판(SubjectCard) 안의 "함께 만드는 사람 · 그룹" 칸 (2026-12-12 역할 층: 관리자 → 그룹 담당 → 과목 주인 → 함께 만드는 사람 → 학생).
  * - 주인: 이메일로 함께 만드는 사람을 넣고 뺀다. 내 과목을 내가 든 그룹에 넣는다(그룹 사람은 공개 승인 없이 읽기만).
  * - 함께 만드는 사람: 누가 같이 만드는지 보고, 스스로 나갈 수 있다.
+ * 발표판에서는 둘 다 숨김(app/features.ts): 함께 만드는 사람은 FEATURES.coMakers, 그룹 고르기는 FEATURES.groups로 따로 켠다 (2026-12-13).
  * 사람은 닉네임만 보인다(서버가 실명 · 이메일을 보내지 않는다). 주인은 글자 대신 왕관 아이콘.
  */
 import { useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Crown, X } from 'lucide-react';
+import { FEATURES } from '../../app/features';
 import { useData } from '../../data/DataProvider';
 import type { Id, Subject } from '../../types/schema';
 import { Button, Loading, Skel, useToast } from '../../ui';
@@ -23,8 +25,8 @@ export function People({ subject, owner, userId, onLeft }: {
   const port = useData();
   const client = useQueryClient();
   const toast = useToast();
-  const members = useQuery({ queryKey: membersKey(subject.id), queryFn: () => port.listSubjectMembers(subject.id) });
-  const groups = useQuery({ queryKey: GROUPS_KEY, queryFn: () => port.listGroups(), enabled: owner });
+  const members = useQuery({ queryKey: membersKey(subject.id), queryFn: () => port.listSubjectMembers(subject.id), enabled: FEATURES.coMakers });
+  const groups = useQuery({ queryKey: GROUPS_KEY, queryFn: () => port.listGroups(), enabled: owner && FEATURES.groups });
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -74,7 +76,8 @@ export function People({ subject, owner, userId, onLeft }: {
 
   return (
     <section className="mg-people" aria-labelledby="mg-people-h">
-      <h3 id="mg-people-h">함께 만드는 사람</h3>
+      <h3 id="mg-people-h">{FEATURES.coMakers ? '함께 만드는 사람' : '그룹'}</h3>
+      {FEATURES.coMakers && <>
       <p className="hf-help">🪄 · 목차 · 글 · 시험을 같이 고쳐요. 지우기 · 공개 신청 · 정보 · 사람 관리는 주인만.</p>
       {members.isPending && <Loading what="함께 만드는 사람"><Skel h={22} w="40%" /></Loading>}
       <ul className="mg-people-list">
@@ -98,7 +101,8 @@ export function People({ subject, owner, userId, onLeft }: {
       ) : (
         <Button size="small" variant="ghost" disabled={busy || !userId} onClick={leave}>이 과목에서 나가기</Button>
       )}
-      {owner && (
+      </>}
+      {FEATURES.groups && owner && (
         <label className="mg-group">
           <span>그룹</span>
           <select value={subject.groupId ?? ''} disabled={busy || groups.isPending} onChange={(e) => pickGroup(e.target.value)} aria-label="이 과목을 보여 줄 그룹">

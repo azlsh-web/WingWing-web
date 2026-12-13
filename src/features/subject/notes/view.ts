@@ -92,3 +92,25 @@ export function saveTextScale(v: number) {
     // 저장이 막혀도 지금 화면에는 반영된다
   }
 }
+
+/** 문제 풀기 모양 — 목록(지금 방식, 기본) · 한 문제씩(예전 ajou-bio-study의 듀오링고식). 이 기기에만 기억 (사용자 2026-12-13) */
+export const QUIZ_VIEWS = [
+  { value: 'list', label: '목록으로' },
+  { value: 'one', label: '한 문제씩' },
+] as const;
+export type QuizView = (typeof QUIZ_VIEWS)[number]['value'];
+const QUIZ_VIEW_KEY = 'wingwing:quiz-view';
+export function loadQuizView(): QuizView {
+  try {
+    return localStorage.getItem(QUIZ_VIEW_KEY) === 'one' ? 'one' : 'list';
+  } catch {
+    return 'list';
+  }
+}
+export function saveQuizView(v: QuizView) {
+  try {
+    localStorage.setItem(QUIZ_VIEW_KEY, v);
+  } catch {
+    // 저장이 막혀도 지금 화면에는 반영된다
+  }
+}

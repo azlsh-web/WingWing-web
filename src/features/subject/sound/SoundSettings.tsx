@@ -1,6 +1,7 @@
 /** ⚙️ 설정 안의 소리 칸: 효과음·BGM 크기 슬라이드 바(0이면 끔) + 칸별로 바꾸기(칸마다 그 칸 후보 12개, 칸끼리 섞지 않음). 이 기기에만 기억한다. */
 import { Play, Square } from 'lucide-react';
-import { BGM_SLOTS, SFX_SLOTS, SOUNDS, type Slot, type SoundItem } from './catalog';
+import { SOUNDS, type Slot, type SoundItem } from './catalog';
+import { SHOWN_SLOTS } from './names';
 import { getSoundSet, playSfx, soundKeyFor, stopPreview, togglePreview, usePreviewKey } from './audio';
 import { setSoundPrefs, SOUND_ENABLED, useSoundPrefs } from './prefs';
 import { OnOff } from '../../../ui';
@@ -26,7 +27,7 @@ function Volume({ label, hint, value, onChange, onDone }: { label: string; hint:
 
 /** 칸마다 그 칸의 후보만 (읽기는 읽기 곡 12개, 정답은 정답 소리 12개 — 8칸은 서로 섞지 않는다).
  * 쌤은 위에서 이미 골랐으니 쌤별로 묶지 않고 한 목록으로 (사용자 2026-11-25) */
-const CHOICES = Object.fromEntries([...BGM_SLOTS, ...SFX_SLOTS].map((slot) => [slot,
+const CHOICES = Object.fromEntries(SHOWN_SLOTS.map((slot) => [slot,
   SOUNDS.filter((it) => it.key.includes(`-${slot}-`)).sort((a, b) => a.title.localeCompare(b.title))])) as Record<Slot, SoundItem[]>;
 
 function SlotRow({ slot }: { slot: Slot }) {
@@ -68,7 +69,8 @@ export function SoundSettings() {
       <Volume label="효과음" hint="맞히거나 틀리거나 간식을 줄 때" value={p.sfx} onChange={(v) => setSoundPrefs({ sfx: v })} onDone={() => playSfx('correct')} />
       <Volume label="BGM" hint="읽기 · 풀기 · 결과 곡이 달라요" value={p.bgm} onChange={(v) => setSoundPrefs({ bgm: v })} />
       <div className="snd-slots">
-        {[...BGM_SLOTS, ...SFX_SLOTS].map((s) => <SlotRow key={s} slot={s} />)}
+        {/* 실제로 소리가 나는 칸만 (간식은 줄 화면이 없어 숨김, names.ts) */}
+        {SHOWN_SLOTS.map((s) => <SlotRow key={s} slot={s} />)}
       </div>
     </>}
   </>;

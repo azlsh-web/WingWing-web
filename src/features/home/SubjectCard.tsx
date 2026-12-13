@@ -1,8 +1,9 @@
 /**
  * ✎ 과목 주인 판 — 홈 카드의 ✎ · 과목 안 ⚙ '과목 관리'(내 과목만)로 뜨는 팝업, 바깥을 누르면 닫힌다 (사용자 2026-11-27 · 12-08).
  *   머리줄: 과목 이름 · 🪄 마술봉 · 과목 정보 고치기 · 순서 ‹ › · 🗑 지우기 · 할 일이 있을 때만 🎙
+ *   발표판(P1)에서는 🪄 · 🎙 · 달력의 할 일 · 녹음본 색을 숨긴다 (FEATURES.magic, 2026-12-13 — 전사본은 🪄로만 반영된다)
  *   그 아래: 공개 신청 · 펜툴 스위치(공개는 신청 → 관리자 승인, 2026-12-08), 수업 시간 · D-day, 한 달 달력
- *   그 아래: 함께 만드는 사람 · 그룹 (People, 2026-12-12 역할 층)
+ *   그 아래: 함께 만드는 사람 · 그룹 (People, 2026-12-12 역할 층) — 발표판에서는 숨김 (app/features.ts, 2026-12-13)
  *   맨 아래: 들어온 🚩 신고 · 공유 신청이 있을 때만 (QuizInbox)
  * 함께 만드는 사람에게는 🪄 · 달력 · 사람 목록 · 신고만 — 정보 · 순서 · 지우기 · 공개 · 펜툴은 주인 일이라 숨긴다(서버도 404)
  *   날짜를 누르면 판 오른쪽(폰은 달력 아래)에 그 날 하루(DayPanel)
@@ -13,6 +14,7 @@ import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, Pencil, Trash2 } from 'lucide-react';
 import type { HomeScreenProps } from '../../app/contracts';
+import { FEATURES } from '../../app/features';
 import { dday, isoDate, liveSession, nextExam, pendingTranscripts, sessionTodo, sessionsBetween, termRange } from '../../core';
 import { useData, useRefreshSubject } from '../../data/DataProvider';
 import type { IsoDate, SubjectSnapshot } from '../../types/schema';
@@ -55,9 +57,9 @@ function MonthCalendar({ snap, now, selected, onDay, canEdit }: { snap: SubjectS
           if (!date) return <span key={`b${i}`} />;
           const list = sessions.filter((x) => x.date === date);
           const live = list.filter((x) => !x.cancelled);
-          const todo = canEdit && live.some((x) => sessionTodo(snap, x, now));
+          const todo = canEdit && FEATURES.magic && live.some((x) => sessionTodo(snap, x, now));
           // 그날 수업 기록에 전사본(녹음본)이 들어와 있으면 초록
-          const got = canEdit && live.length > 0 && snap.lectures.some((l) => l.date === date && l.transcriptText.trim());
+          const got = canEdit && FEATURES.magic && live.length > 0 && snap.lectures.some((l) => l.date === date && l.transcriptText.trim());
           const off = list.length > 0 && !live.length;
           const exam = examOn.get(date);
           const dd = exam ? dday(exam, now) : null;
@@ -162,7 +164,7 @@ export function SubjectCard({ snap, now, onClose, onMagic, onMove, canPrev, canN
 
   const actions = (
     <div className="mg-head">
-      <button className="mg-edit" onClick={() => onMagic(subjectId)} aria-label="🪄 마술봉" title="🪄 마술봉: 자료를 넣고 AI로 채우기"><span aria-hidden>🪄</span></button>
+      {FEATURES.magic && <button className="mg-edit" onClick={() => onMagic(subjectId)} aria-label="🪄 마술봉" title="🪄 마술봉: 자료를 넣고 AI로 채우기"><span aria-hidden>🪄</span></button>}
       {owner && (
         <>
           <button className="mg-edit" onClick={() => setEditing(true)} aria-label="과목 정보 고치기" title="과목 정보 고치기"><Pencil size={15} aria-hidden /></button>
@@ -174,7 +176,7 @@ export function SubjectCard({ snap, now, onClose, onMagic, onMove, canPrev, canN
         </>
       )}
       {/* 그 날 하루가 열려 있으면 거기에 같은 버튼이 있다 */}
-      {!day && <RecordButton snap={snap} now={now} onDay={openDay} />}
+      {FEATURES.magic && !day && <RecordButton snap={snap} now={now} onDay={openDay} />}
     </div>
   );
 
@@ -193,7 +195,7 @@ export function SubjectCard({ snap, now, onClose, onMagic, onMove, canPrev, canN
           </div>
           {day && <DayPanel key={day} snap={snap} date={day} now={now} onClose={() => setDay(null)} />}
         </div>
-        <People subject={snap.subject} owner={owner} userId={userId} onLeft={onClose} />
+        {(FEATURES.coMakers || (FEATURES.groups && owner)) && <People subject={snap.subject} owner={owner} userId={userId} onLeft={onClose} />}
         <QuizInbox subjectId={subjectId} />
       </Modal>
       {editing && <SubjectForm snap={snap} onClose={() => setEditing(false)} />}

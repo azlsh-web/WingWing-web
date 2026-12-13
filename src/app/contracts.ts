@@ -59,4 +59,6 @@ export type SubjectScreenProps = {
   onPrefs?: (patch: ViewPrefs) => void;
   /** ⚙️ 설정 메뉴 아래에 붙는 계정 칸(닉네임·로그아웃) — 앱 셸이 넘긴다 */
   account?: ReactNode;
+  /** 왼쪽 줄 ⚙ 위 접속 현황 [👥 N] — 로그인 전 둘러보기에서는 없다 (2026-12-13) */
+  presence?: boolean;
 };

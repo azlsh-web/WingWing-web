@@ -5,14 +5,16 @@
  * - #/admin → AdminRoute(관리자) → 관리자 화면 (공개 신청 · 공개 과목 · 신고 · 사람). 🪄는 과목 주인 판에서만 (2026-12-08)
  * - #/?subject=<과목>&node=<노드> → 과목 화면을 그 노드로 (🪄 반영 뒤 바로 가기)
  * - #/make?subject=<과목> → 🪄 마술봉 v2 (과목 주인만 — 서버가 주인을 확인한다)
- * - #/plans → 요금제 화면 · /pay/success · /pay/fail → 결제창에서 돌아온 화면 (토스가 돌려보내는 주소라 해시가 아니라 경로다 — /auth/callback과 같다)
+ * - #/plans → 요금제 화면 · /pay/success · /pay/fail → 결제창에서 돌아온 화면 (토스가 돌려보내는 주소라 해시가 아니라 경로다 — /auth/callback과 같다).
+ *   결과 화면을 떠나면 경로를 '/'로 되돌린다. 로그인 전이면 결과는 남겨 두고 샘플 홈 + 로그인 팝업, 로그인하면 결과를 보여 준다 (payPath.ts)
+ * - 없는 주소 · 볼 수 없는 화면 → 홈으로 가며 알림 한 번 (routes.ts)
  * - 나머지 → 로그인했으면 아주대 계정(또는 관리자)일 때 홈 · 과목, 아니면 다시 로그인 안내.
  *   로그인 안 했으면 로그인 화면으로 보내지 않고 샘플 과목이 든 홈(GuestRoutes) — 실제 과목으로 가려 할 때만 로그인을 받는다 (2026-12-11)
  * mock 모드(VITE_DATA_SOURCE=mock, 보드 ?db=memory)는 로그인 없이 바로 과목 화면.
  * 어느 화면이든 왼쪽 줄(1열, 폰은 아래 막대)이 있다 (사용자 2026-12-12): 과목 화면은 자기 줄, 홈 · 🪄 · 요금제 · 결제 결과 · 관리자는 AppFrame(🏠 · ⚙).
  *   로그인 · 계정 안내는 갈 곳이 없어 줄 없이.
  */
-import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import AdminRoute from '../components/AdminRoute';
 import AuthCallbackHandler from '../components/AuthCallbackHandler';
 import { GuestAccount, GuestNotice, LoginAsk } from '../components/GuestLogin';
@@ -52,6 +54,9 @@ import type { Id } from '../types/schema';
 import type { SubjectTarget, ViewPrefs } from './contracts';
 import { AppFrame } from './AppFrame';
 import { entryFor } from './entry';
+import { deferPay, leavePay, usePayRoute, type PayKind } from './payPath';
+import { isKnownPath, NO_ENTRY, NO_SCREEN } from './routes';
+import { FEATURES } from './features';
 
 type Route = { screen: 'home' } | { screen: 'subject'; target: SubjectTarget; visit: number };
 
@@ -79,9 +84,22 @@ function SubjectTitle({ subjectId, prefix = '', fallback }: { subjectId: Id; pre
 /** 과목 밖 화면 틀에 넘길 것 — 설정 저장 · ⚙ 안 계정 칸. 로그인 없는 개발용은 비어 있다 */
 type FrameProps = { prefs?: ViewPrefs; onPrefs?: (patch: ViewPrefs) => void; account?: ReactNode };
 /** 홈이 아닌 과목 밖 화면(🪄 · 요금제 · 결제 결과 · 관리자): 왼쪽 줄 🏠 = 홈으로 */
-const Framed = ({ frame, children }: { frame?: FrameProps; children: ReactNode }) => (
-  <AppFrame onHome={() => navigate('/')} {...frame}>{children}</AppFrame>
+const Framed = ({ frame, onHome = () => navigate('/'), children }: { frame?: FrameProps; onHome?: () => void; children: ReactNode }) => (
+  <AppFrame onHome={onHome} {...frame}>{children}</AppFrame>
 );
+
+/** 갈 수 없는 주소: 홈으로 보내며 한 번 알린다 — 없는 화면도, 볼 수 없는 화면도 같은 방식 */
+function GoHome({ why }: { why: string }) {
+  const toast = useToast();
+  const told = useRef(false); // 개발 모드(StrictMode)는 효과를 두 번 돌린다 — 알림은 한 번만
+  useEffect(() => {
+    if (told.current) return;
+    told.current = true;
+    toast(why);
+    navigate('/', { replace: true });
+  }, [toast, why]);
+  return null;
+}
 
 /** #/make?subject=… — 돌아가기는 뒤로(없으면 홈), 공부 화면 보기는 그 과목 */
 function MakeRoute({ frame }: { frame?: FrameProps }) {
@@ -96,10 +114,15 @@ function MakeRoute({ frame }: { frame?: FrameProps }) {
 function PlansRoute({ frame }: { frame?: FrameProps }) {
   return <Framed frame={frame}><PageTitle name="요금제" /><Lazy><PlansPage onBack={() => (history.length > 1 ? history.back() : navigate('/'))} /></Lazy></Framed>;
 }
-/** 결제창에서 돌아온 주소인가. 값(결제 키 등)은 main.tsx가 이미 꺼내 두고 주소에서 지웠다 (features/plans/payReturn) */
-const payReturnKind = (): 'success' | 'fail' | null => (window.location.pathname === '/pay/success' ? 'success' : window.location.pathname === '/pay/fail' ? 'fail' : null);
-function PayRoute({ kind, frame }: { kind: 'success' | 'fail'; frame?: FrameProps }) {
-  return <Framed frame={frame}><PageTitle name={kind === 'success' ? '결제 확인' : '결제가 끝나지 않았어요'} /><Lazy>{kind === 'success' ? <PaySuccessPage /> : <PayFailPage />}</Lazy></Framed>;
+/** 결제창에서 돌아온 화면. 값(결제 키 등)은 main.tsx가 이미 꺼내 두고 주소에서 지웠다 (features/plans/payReturn) */
+function PayRoute({ kind, frame }: { kind: PayKind; frame?: FrameProps }) {
+  // 결과 화면에서 다른 주소로 가면(⚙ 요금제 · 관리자 화면 · 로그아웃) 경로도 '/'로 — 안 그러면 경로가 /pay/…로 남아 결과 화면 그대로다
+  useEffect(() => {
+    window.addEventListener('hashchange', leavePay);
+    return () => window.removeEventListener('hashchange', leavePay);
+  }, []);
+  // 🏠: 해시가 이미 #/이면 바뀌지 않아 위 신호가 오지 않는다 — 먼저 떠나고 홈으로
+  return <Framed frame={frame} onHome={() => { leavePay(); navigate('/'); }}><PageTitle name={kind === 'success' ? '결제 확인' : '결제가 끝나지 않았어요'} /><Lazy>{kind === 'success' ? <PaySuccessPage /> : <PayFailPage />}</Lazy></Framed>;
 }
 
 export default function App() {
@@ -136,10 +159,14 @@ function AsUser({ who, children }: { who: { id: string }; children: ReactNode })
 function NoLoginRoutes() {
   const { path } = useHashRoute();
   const canEdit = !new URLSearchParams(location.search).has('viewer');
-  const pay = payReturnKind();
+  const pay = usePayRoute().path;
   if (pay) return <PayRoute kind={pay} />;
+  // 없는 주소는 홈 + 알림. 로그인 · 관리자 주소는 있는 주소지만 이 모드에 없어 예전처럼 말없이 홈
+  if (!isKnownPath(path)) return <GoHome why={NO_SCREEN} />;
+  // 🪄 만들기를 숨긴 발표판(P1): 주소를 직접 쳐도 홈으로 (FEATURES.magic, 2026-12-13 "마술봉 여전히 찾아지는데?") — 주소 · 화면 코드는 그대로
+  if (!FEATURES.magic && path === '/make') return <GoHome why={NO_SCREEN} />;
   if (path === '/plans') return <PlansRoute />;
-  if (path === '/make' && canEdit) return <MakeRoute />;
+  if (path === '/make') return canEdit ? <MakeRoute /> : <GoHome why={NO_ENTRY} />;
   return <><Screens canEdit={canEdit} /><WhatsNew /></>;
 }
 
@@ -148,8 +175,10 @@ function NoLoginRoutes() {
  * (실제 과목 · 남의 기록은 서버가 로그인 없이는 주지 않는다 — 여기서 풀린 권한은 없다).
  * 로그인은 실제 과목 · 내 계정으로 가려 할 때만: ＋ 과목 추가, 안내 줄 · ⚙의 로그인, 실제 과목 주소(#/?subject=…) · 요금제 · 🪄 주소
  */
-function GuestRoutes({ path }: { path: string }) {
+function GuestRoutes({ path, payFirst = false }: { path: string; payFirst?: boolean }) {
   const [port] = useState(() => createMockPort({ store: memoryStore() }));
+  // 결제 결과 주소로 들어왔다(로그인이 풀린 채): 결과는 남겨 두고 로그인을 받는다 — 로그인하면 결과를 보여 준다 (payPath.ts)
+  const [payAsk, setPayAsk] = useState(payFirst);
   // 누가 보내 준 실제 과목 주소로 들어왔으면 바로 로그인을 받는다 (샘플 홈은 뒤에 보인다)
   const [asking, setAsking] = useState(() => {
     const id = parseHash(location.hash.replace(/^#/, '')).params.get('subject');
@@ -158,11 +187,11 @@ function GuestRoutes({ path }: { path: string }) {
   const ask = () => setAsking(true);
   // 내 계정이 있어야 하는 주소(⚙ 요금제 · 🪄 만들기)로 가려 하면: 보던 화면은 그대로 두고 로그인을 받는다. 닫으면 주소를 홈으로 되돌린다
   const elsewhere = NEEDS_LOGIN.has(path);
-  const close = () => { setAsking(false); if (elsewhere) navigate('/', { replace: true }); };
+  const close = () => { setAsking(false); setPayAsk(false); if (elsewhere) navigate('/', { replace: true }); };
   return (
     <DataProvider port={port}>
       <Screens canEdit={false} guest={{ ask }} />
-      <LoginAsk open={asking || elsewhere} onClose={close} account={elsewhere} />
+      <LoginAsk open={asking || elsewhere || payAsk} onClose={close} account={elsewhere || payAsk} />
     </DataProvider>
   );
 }
@@ -170,6 +199,11 @@ function GuestRoutes({ path }: { path: string }) {
 function AuthRoutes() {
   const { path, params } = useHashRoute();
   const { user, loading, authError } = useAuth();
+  const entry = entryFor({ loading, signedIn: Boolean(user), authError });
+  // 로그인 전에 결제 결과 주소로 왔다: 결과 값은 남기고 경로만 '/'로 — 로그인 화면에 갇히지 않고, 로그인하면 결과를 본다
+  const pay = usePayRoute();
+  const signedOut = entry === 'guest' || entry === 'login';
+  useEffect(() => { if (pay.path && signedOut) deferPay(pay.path); }, [pay.path, signedOut]);
   const [viewAs, setViewAs] = useState<ViewAs>(() => (loadViewAs()));
   const pickViewAs = (v: ViewAs) => { saveViewAs(v); setViewAs(v); navigate('/'); };
   // 보기 설정: 계정 값 위에 이번에 바꾼 것을 얹는다(다시 불러오지 않아도 화면을 오갈 때 그대로)
@@ -192,8 +226,13 @@ function AuthRoutes() {
   const frame: FrameProps = { prefs, onPrefs: savePrefs, account: <AccountItems admin={admin} /> };
   // 화면마다 <PageTitle>로 탭 제목을 바꾼다 (홈 · 과목은 Screens 안에서)
   const denied = <><PageTitle name="아주대 계정 안내" /><AccessRequestPage /></>;
+  if (!isKnownPath(path)) return <GoHome why={NO_SCREEN} />;
+  // 🪄 만들기를 숨긴 발표판(P1): 주소를 직접 쳐도 홈으로 (FEATURES.magic, 2026-12-13 "마술봉 여전히 찾아지는데?") — 주소 · 화면 코드는 그대로
+  if (!FEATURES.magic && path === '/make') return <GoHome why={NO_SCREEN} />;
   if (path === '/login' || path === '/register') return <><PageTitle name="로그인" /><LoginPage /></>; // #/register = 옛 가입 주소 — 가입도 구글 로그인으로
   if (path === '/admin') {
+    // 관리자가 아니면(둘러보기 포함) 다른 볼 수 없는 화면처럼 홈으로 + 알림. 로그인 확인이 실패한 사람은 AdminRoute가 로그인 화면으로
+    if (entry === 'guest' || (user && user.userType !== 'admin')) return <GoHome why={NO_ENTRY} />;
     const part = ADMIN_PARTS.find((x) => x.key === params.get('part'))?.label;
     return (
       <AdminRoute>
@@ -204,12 +243,13 @@ function AuthRoutes() {
   }
   // 🪄 만들기는 아주대 계정이면 누구나(2026-12-08, 만들기 신청 · 승인 없앰). 아니면 다시 로그인 안내.
   // 옛 #/make-request 주소는 안내 화면이 홈으로 돌려보낸다
-  // 결제창에서 돌아온 화면 · 요금제: 로그인한 아주대 계정만 (승인 요청에 로그인 증표가 실린다)
-  const pay = payReturnKind();
-  if (pay) return <ProtectedRoute>{user?.canView ? <PayRoute kind={pay} frame={frame} /> : denied}</ProtectedRoute>;
+  // 결제창에서 돌아온 화면 · 요금제: 로그인한 아주대 계정만 (승인 요청에 로그인 증표가 실린다).
+  // 경로가 /pay/…이거나, 로그인 전에 받아 둔 결과가 있는데 이제 로그인했으면. 로그인 전이면 아래 둘러보기 · 로그인 화면으로 (위 deferPay)
+  const payKind = pay.path ?? (entry === 'app' ? pay.held : null);
+  if (payKind && (entry === 'app' || entry === 'wait')) return <ProtectedRoute>{user?.canView ? <PayRoute kind={payKind} frame={frame} /> : denied}</ProtectedRoute>;
   // 로그인 안 한 사람: 로그인 화면으로 보내지 않고 샘플 홈. 로그인 확인이 실패한 사람은 로그인 화면에서 이유를 본다(ProtectedRoute).
   // 요금제 · 🪄 주소도 여기서 받는다 — 보던 화면 위에 로그인 팝업만 띄운다
-  if (entryFor({ loading, signedIn: Boolean(user), authError }) === 'guest') return <GuestRoutes path={path} />;
+  if (entry === 'guest') return <GuestRoutes path={path} payFirst={!!pay.path} />;
   if (path === '/plans') return <ProtectedRoute>{user?.canView ? <PlansRoute frame={frame} /> : denied}</ProtectedRoute>;
   if (path === '/make') return <ProtectedRoute>{user?.canMake ? <MakeRoute frame={frame} /> : denied}</ProtectedRoute>;
   if (path === '/make-request') return <ProtectedRoute>{denied}</ProtectedRoute>;
@@ -266,7 +306,13 @@ function Screens({ canEdit, userId, prefs, onPrefs, account = false, admin, gues
   };
   // 🏠 버튼도 뒤로가기와 같게 — 기록이 쌓이지 않게
   const goHome = () => (subjectState(history.state) ? history.back() : setRoute({ screen: 'home' }));
-  const onMagic = canEdit ? openMagic : () => {};
+  // 과목 안 ⚙ 과목 관리에서 이 과목을 지웠다: 바로 홈으로(지운 과목을 다시 불러오다 오류 화면에 갇혔다). "지웠어요" 알림은 관리 판이 띄운다.
+  // 앞으로가기로 지운 과목에 돌아오지 않게 이 칸의 과목 기록도 지운다
+  const leaveDeleted = () => {
+    if (subjectState(history.state)) history.replaceState(null, '');
+    setRoute({ screen: 'home' });
+  };
+  const onMagic = canEdit && FEATURES.magic ? openMagic : () => {};
   // ⚙ 안 계정 칸 — 홈 왼쪽 줄 ⚙와 과목 안 ⚙가 같은 것
   const accountItems = guest ? <GuestAccount onLogin={guest.ask} /> : account ? <AccountItems admin={admin} /> : undefined;
   // 홈 ⚙ ❔ 사용법 다시 보기 → 홈 사용법 안내
@@ -284,7 +330,7 @@ function Screens({ canEdit, userId, prefs, onPrefs, account = false, admin, gues
 
   if (route.screen === 'home') {
     return (
-      <AppFrame atHome onHome={goHome} prefs={prefs} onPrefs={onPrefs} account={accountItems} onHelp={() => setTourAgain((n) => n + 1)}>
+      <AppFrame atHome onHome={goHome} prefs={prefs} onPrefs={onPrefs} account={accountItems} presence={!guest} onHelp={() => setTourAgain((n) => n + 1)}>
         <PageTitle />
         <HomeScreen
           onOpen={open}
@@ -309,12 +355,13 @@ function Screens({ canEdit, userId, prefs, onPrefs, account = false, admin, gues
       onHome={goHome}
       canEdit={canEdit}
       userId={userId}
-      onMagic={canEdit ? openMagic : undefined}
+      onMagic={canEdit && FEATURES.magic ? openMagic : undefined}
       // 과목 안 ⚙ '과목 관리' = 홈 ✎와 같은 판 (판 하나, 문 둘 — 2026-12-08)
-      renderManage={canEdit ? (subjectId, onClose) => <SubjectManage subjectId={subjectId} userId={userId} onClose={onClose} onMagic={openMagic} /> : undefined}
+      renderManage={canEdit ? (subjectId, onClose) => <SubjectManage subjectId={subjectId} userId={userId} onClose={onClose} onMagic={openMagic} onDeleted={leaveDeleted} /> : undefined}
       prefs={prefs}
       onPrefs={onPrefs}
       account={accountItems}
+      presence={!guest}
     />
     </Suspense>
     </>

@@ -64,3 +64,37 @@ body[data-subject] .theme-live { clip-path: none; }
   .subject-rail > .study-view-toggle[aria-pressed='true'] { background: none; }
   .subject-rail > .study-view-toggle img { width: 28px; height: 28px; }
 }
+
+/* 버튼 이름표(data-tip): 마우스를 올리거나 키보드로 오면 바로 뜬다 — title은 1초쯤 늦게 떠서 이름이 없는 줄 알았다 (2026-12-13).
+   PC는 줄 오른쪽, 좁은 창의 아래 막대는 버튼 위. 손가락(호버 없음)에는 띄우지 않는다 — 이름은 aria-label이 읽어 준다 */
+@media (hover: hover) {
+  .subject-rail [data-tip] { position: relative; }
+  .subject-rail [data-tip]::after {
+    content: attr(data-tip);
+    position: absolute;
+    z-index: 60;
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius);
+    background: var(--color-text);
+    color: var(--color-bg);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: nowrap;
+    box-shadow: var(--shadow-card);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.1s;
+  }
+  .subject-rail [data-tip]:is(:hover, :focus-visible)::after { opacity: 1; }
+  .subject-rail [data-tip]:disabled::after { display: none; }
+}
+@media (hover: hover) and (min-width: 761px) {
+  .subject-rail [data-tip]::after { left: calc(100% + var(--space-2)); top: 50%; transform: translateY(-50%); }
+}
+@media (hover: hover) and (max-width: 760px) {
+  .subject-rail [data-tip]::after { bottom: calc(100% + var(--space-1)); left: 50%; transform: translateX(-50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .subject-rail [data-tip]::after { transition: none; }
+}

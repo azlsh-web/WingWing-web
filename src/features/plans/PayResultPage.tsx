@@ -5,7 +5,7 @@ import { queryKeys, useBilling, useData } from '../../data/DataProvider';
 import type { DataPort, PayResult, PayReturn } from '../../data/port';
 import { Button, Loading, SkelLines } from '../../ui';
 import { clearPayReturn, failText, readPayReturn } from './payReturn';
-import { dayText, perks } from './planText';
+import { dayText, paidTitle, perks } from './planText';
 import './PayResultPage.css';
 
 /** 결제 화면을 떠난다: 기억해 둔 돌아온 값을 지우고 앱의 보통 주소로 (경로가 /pay/…라 새로 연다) */
@@ -53,9 +53,11 @@ export function PaySuccessPage() {
     <p>{error}</p>
     <div className="pay-actions"><Button variant="primary" onClick={() => { setError(''); setRound((n) => n + 1); }}>다시 확인하기</Button><Button variant="ghost" onClick={() => leave('/#/plans')}>요금제로 돌아가기</Button></div>
   </PayShell>;
-  if (!result) return <PayShell title="결제를 확인하고 있어요"><Loading what="결제 확인"><SkelLines n={3} /></Loading></PayShell>;
+  // 요금제 표(이름 · 혜택)까지 받은 뒤에 한 번에 보인다 — 먼저 그리면 제목이 "이용권 이용권이 켜졌어요"였다가 바뀌었다.
+  // 표를 한 번에 못 받으면 더 기다리지 않고 이름 없이 (다시 받기는 뒤에서 계속한다)
+  if (!result || (billing.isPending && billing.failureCount === 0)) return <PayShell title="결제를 확인하고 있어요"><Loading what="결제 확인"><SkelLines n={3} /></Loading></PayShell>;
   const plan = billing.data?.plans.find((p) => p.id === result.plan);
-  return <PayShell title={`${plan?.name ?? '이용권'} 이용권이 켜졌어요`}>
+  return <PayShell title={paidTitle(plan?.name)}>
     {result.endsAt && <p><strong>{dayText(result.endsAt)}</strong>까지 쓸 수 있어요. 저절로 다시 결제되지 않아요.</p>}
     {plan && <ul className="pay-perks">{perks(plan).map((text) => <li key={text}>{text}</li>)}</ul>}
     <p className="pay-test">테스트 결제라서 실제로 돈이 나가지 않았어요.</p>

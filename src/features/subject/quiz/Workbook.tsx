@@ -2,7 +2,7 @@ import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, typ
 import { ListFilter } from 'lucide-react';
 import { dataSource, useData, useRefreshSubject } from '../../../data/DataProvider';
 import { Button, useToast } from '../../../ui';
-import { quizBlockIds, resultOf, solveHistory } from '../../../core';
+import { resultOf, solveHistory } from '../../../core';
 import { QUIZ_FORMAT_LABEL, type Id, type Quiz, type QuizAttempt, type SolveResult, type SubjectSnapshot } from '../../../types/schema';
 import { UnitFlow } from '../notes/UnitFlow';
 import { unitExclusion, type Unit } from '../notes/content';
@@ -12,51 +12,19 @@ import { UnitTitle } from '../notes/UnitTitle';
 import { CardTools, QuizCard } from './QuizCard';
 import { useSaveQuizAttempt } from './useSaveQuizAttempt';
 import type { QuizBooks } from './books';
-import { workbookJumpTarget, workbookViewOf, type WorkbookPick } from './workbookOrder';
+import { workbookGroups, workbookJumpTarget, workbookNumbers, workbookViewOf, type WorkbookPick } from './workbookOrder';
+import { FEATURES } from '../../../app/features';
+import { OneByOne } from './OneByOne';
+import { flattenWorkbook, type OneItem } from './oneByOneItems';
 import './Workbook.css';
 
 const SYMBOLS: Record<SolveResult, string> = { o: 'O', peek: '△', x: 'X' };
 
-type Entry = { quiz: Quiz; number: number; blockId?: Id };
-type Group = { itemId?: Id; topic?: string; entries: Entry[] };
+/** 한 문제를 이번에 푼 모양 — 필터를 바꿔 카드가 사라졌다 다시 보여도 답 · 해설이 그대로 남게 문제집이 들고 있다 (사용자 2026-12-13) */
+type QuestionSession = { attempt: QuizAttempt | null; answer: string; revealed: boolean; round: number };
+const NEW_SESSION: QuestionSession = { attempt: null, answer: '', revealed: false, round: 0 };
 
-function workbookGroups(units: Unit[], quizzes: Quiz[]) {
-  const byUnit = new Map<Id, Quiz[]>();
-  for (const quiz of quizzes) {
-    const list = byUnit.get(quiz.nodeId) ?? [];
-    if (!list.length) byUnit.set(quiz.nodeId, list);
-    list.push(quiz);
-  }
-  const result = new Map<Id, Group[]>();
-  let number = 0;
-  for (const { node, blocks: { items } } of units) {
-    const conceptBlocks = items.map(({ block }) => block);
-    const itemIds = new Set(conceptBlocks.map((block) => block.id));
-    const byItem = new Map<Id | undefined, Quiz[]>();
-    for (const quiz of byUnit.get(node.id) ?? []) {
-      const itemId = quizBlockIds(quiz, conceptBlocks).find((id) => itemIds.has(id));
-      const list = byItem.get(itemId) ?? [];
-      if (!list.length) byItem.set(itemId, list);
-      list.push(quiz);
-    }
-    const groups: Group[] = [];
-    let topic: string | undefined;
-    for (const { block } of items) {
-      topic = block.note?.group ?? topic;
-      const linked = byItem.get(block.id);
-      if (!linked?.length) continue;
-      groups.push({ itemId: block.id, topic, entries: linked.map((quiz) => ({ quiz, number: ++number, blockId: block.id })) });
-      topic = undefined;
-    }
-    // 옛 문제와 단원 전체를 묻는 문제도 해당 단원에서 한 번씩 보여 준다.
-    const loose = byItem.get(undefined);
-    if (loose?.length) groups.push({ entries: loose.map((quiz) => ({ quiz, number: ++number })) });
-    result.set(node.id, groups);
-  }
-  return result;
-}
-
-export function Workbook({ snap, units, title, me, books, pick, urls, active, scrollCmd, onActiveUnit, onLook, onOpenFilter, rangeLimited = false }: {
+export function Workbook({ snap, units, title, me, books, pick, urls, active, scrollCmd, onActiveUnit, onLook, onOpenFilter, rangeLimited = false, oneByOne = false }: {
   snap: SubjectSnapshot;
   units: Unit[];
   title: string;
@@ -70,6 +38,8 @@ export function Workbook({ snap, units, title, me, books, pick, urls, active, sc
   onLook: (unitId: Id, blockId: Id) => void;
   onOpenFilter: () => void;
   rangeLimited?: boolean;
+  /** 설정 → 문제 풀기 → 한 문제씩 (이 기기). 기본은 목록 */
+  oneByOne?: boolean;
 }) {
   const root = useRef<HTMLDivElement>(null);
   // 방금 답한 문제는 상태가 바뀌어도 그 자리에 둔다 — 필터를 바꾸면 비운다
@@ -78,11 +48,21 @@ export function Workbook({ snap, units, title, me, books, pick, urls, active, sc
   const [answeredFor, setAnsweredFor] = useState(pickKey);
   if (answeredFor !== pickKey) { setAnsweredFor(pickKey); setAnswered(new Set()); }
   const [retireId, setRetireId] = useState<Id | null>(null);
+  // 문제마다 이번에 푼 모양 (문제 id + 내용 — 문제를 고치면 새로 푼다). 필터를 바꿔도 비우지 않는다
+  const [sessions, setSessions] = useState<ReadonlyMap<string, QuestionSession>>(() => new Map());
+  const patchSession = useCallback((key: string, patch: Partial<QuestionSession>) => setSessions((previous) => {
+    const next = new Map(previous);
+    next.set(key, { ...(previous.get(key) ?? NEW_SESSION), ...patch });
+    return next;
+  }), []);
   const view = workbookViewOf(snap, units, books, pick, answered);
   const unpicked = !pick.books.length || !pick.formats.length || !pick.results.length;
   const history = solveHistory(view.shown, snap.attempts);
   const names = new Map(snap.authors?.map(({ id, nickname }) => [id, nickname]));
-  const groups = workbookGroups(units, view.shown);
+  // 번호는 범위 안 전체로 매긴다 — 필터로 몇 문제만 보여도 원래 번호 그대로
+  const groups = workbookGroups(units, view.shown, workbookNumbers(units, view.all));
+  // 한 문제씩: 목록과 같은 순서 · 번호로 한 줄
+  const oneItems = oneByOne ? flattenWorkbook(units, groups) : [];
   // 보여 줄 문제가 없는 단원은 그리지 않는다 — 그 아래가 다 빠진 장 · 절 제목도 UnitFlow가 같이 뺀다
   const shownKey = units.filter(({ node }) => groups.get(node.id)?.length).map(({ node }) => node.id).join(',');
   const shownUnits = useMemo(() => {
@@ -97,7 +77,28 @@ export function Workbook({ snap, units, title, me, books, pick, urls, active, sc
     const ids = new Set(shownUnits.map(({ node }) => node.id));
     return { ...scrollCmd, unitId: workbookJumpTarget(snap.nodes, units, ids, scrollCmd.unitId) };
   }, [scrollCmd, snap.nodes, units, shownUnits]);
-  useUnitScroll(root, shownUnits, onActiveUnit, jumpCmd, active);
+  // 한 문제씩이면 스크롤로 단원을 고르지 않는다 — 지금 문제의 단원을 OneByOne이 알린다
+  useUnitScroll(root, shownUnits, onActiveUnit, jumpCmd, active && !oneByOne);
+  const question = (item: OneItem) => {
+    const { key, quiz, number, blockId, node } = item;
+    return <WorkbookQuestion key={key} quiz={quiz} number={number} asked={blockId}
+      session={sessions.get(key) ?? NEW_SESSION} onSession={(patch) => patchSession(key, patch)}
+      snap={snap} urls={urls} onLook={(id) => onLook(node.id, id)} history={history.get(quiz.id) ?? []}
+      author={quiz.authorId ? names.get(quiz.authorId) ?? '친구' : undefined} mine={!!me && quiz.authorId === me}
+      retireOpen={active && retireId === quiz.id} setRetireId={setRetireId}
+      onAnswered={() => setAnswered((previous) => new Set(previous).add(quiz.id))} />;
+  };
+  const resultNow = (item: OneItem) => {
+    const attempt = sessions.get(item.key)?.attempt;
+    return attempt ? resultOf(attempt) : undefined;
+  };
+  const starred = new Set(snap.quizStates.filter(({ bookmarked }) => bookmarked).map(({ quizId }) => quizId));
+  // 끝 화면 다시 풀기: 그 문제들의 이번 답만 비운다 (기록은 남는다 — 목록의 [다시 답하기]와 같다)
+  const retry = (items: OneItem[]) => setSessions((previous) => {
+    const next = new Map(previous);
+    for (const { key } of items) next.set(key, { ...NEW_SESSION, round: (previous.get(key)?.round ?? 0) + 1 });
+    return next;
+  });
 
   return (
     <div className="read wb" ref={root}>
@@ -110,20 +111,17 @@ export function Workbook({ snap, units, title, me, books, pick, urls, active, sc
           <Button size="small" onClick={onOpenFilter}><ListFilter size={15} aria-hidden /> 필터 열기</Button>
         </div>
         : <p className="muted">{view.scoped ? '이 필터에 맞는 문제가 없어요.' : rangeLimited ? '이 범위에 문제가 없어요.' : '아직 문제가 없어요.'}</p>)}
+      {view.shown.length > 0 && oneByOne && <OneByOne items={oneItems} resetKey={pickKey} active={active}
+        jump={jumpCmd} onActiveUnit={onActiveUnit} resultNow={resultNow} pastResult={(item) => history.get(item.quiz.id)?.at(-1)}
+        starred={starred} onRetry={retry} renderQuestion={question} />}
       {/* 고른 게 없으면 빈 단원 상자만 늘어서니 목록을 그리지 않는다 */}
-      {view.shown.length > 0 && <UnitFlow nodes={snap.nodes} units={shownUnits}>{({ node, blocks }) => (
+      {view.shown.length > 0 && !oneByOne && <UnitFlow nodes={snap.nodes} units={shownUnits}>{({ node, blocks }) => (
         <section className="read-box wb-unit" data-unit={node.id}>
           <header className="read-box-head"><UnitTitle node={node} excluded={unitExclusion(blocks.items.map(({ rev }) => rev.markdown))} /></header>
           {groups.get(node.id)?.map(({ itemId, topic, entries }) => (
             <Fragment key={itemId ?? node.id}>
               {topic && <p className="read-topic">{topic}</p>}
-              {entries.map(({ quiz, number, blockId }) => (
-                <WorkbookQuestion key={quiz.id + ':' + quiz.contentHash} quiz={quiz} number={number} asked={blockId}
-                  snap={snap} urls={urls} onLook={(id) => onLook(node.id, id)} history={history.get(quiz.id) ?? []}
-                  author={quiz.authorId ? names.get(quiz.authorId) ?? '친구' : undefined} mine={!!me && quiz.authorId === me}
-                  retireOpen={active && retireId === quiz.id} setRetireId={setRetireId}
-                  onAnswered={() => setAnswered((previous) => new Set(previous).add(quiz.id))} />
-              ))}
+              {entries.map(({ quiz, number, blockId }) => question({ key: quiz.id + ':' + quiz.contentHash, quiz, number, node, ...(blockId ? { blockId } : {}) }))}
             </Fragment>
           ))}
         </section>
@@ -132,10 +130,12 @@ export function Workbook({ snap, units, title, me, books, pick, urls, active, sc
   );
 }
 
-function WorkbookQuestion({ quiz, number, asked, history, author, mine, retireOpen, setRetireId, snap, urls, onLook, onAnswered }: {
+function WorkbookQuestion({ quiz, number, asked, session, onSession, history, author, mine, retireOpen, setRetireId, snap, urls, onLook, onAnswered }: {
   quiz: Quiz;
   number: number;
   asked?: Id;
+  session: QuestionSession;
+  onSession: (patch: Partial<QuestionSession>) => void;
   history: SolveResult[];
   author?: string;
   mine: boolean;
@@ -151,10 +151,7 @@ function WorkbookQuestion({ quiz, number, asked, history, author, mine, retireOp
   const refresh = useRefreshSubject();
   const toast = useToast();
   const busy = useRef(false);
-  const [attempt, setAttempt] = useState<QuizAttempt | null>(null);
-  const [answer, setAnswer] = useState('');
-  const [revealed, setRevealed] = useState(false);
-  const [round, setRound] = useState(0);
+  const { attempt, answer, revealed, round } = session;
   const [retiring, setRetiring] = useState(false);
   const retireBusy = useRef(false);
   const retireArea = useRef<HTMLDivElement>(null);
@@ -162,7 +159,7 @@ function WorkbookQuestion({ quiz, number, asked, history, author, mine, retireOp
   const retireDialog = useRef<HTMLDivElement>(null);
   const retireDialogId = useId();
   const shared = quiz.share === 'shared';
-  // 실제 API는 공개 문제를 내리는 권한을 개발자에게만 준다.
+  // 실제 API에서 공개 문제는 내 문제 빼기로 못 내리고, 과목 주인 · 함께 만드는 사람이 내린다.
   const retireRestricted = shared && dataSource() === 'api';
   const confirmed = attempt && !attempt.id.startsWith('tmp-');
 
@@ -197,7 +194,7 @@ function WorkbookQuestion({ quiz, number, asked, history, author, mine, retireOp
     if (attempt || busy.current) return;
     busy.current = true;
     onAnswered();
-    try { await save(quiz, crypto.randomUUID(), index, correct, false, (_id, row) => setAttempt(row)); }
+    try { await save(quiz, crypto.randomUUID(), index, correct, false, (_id, row) => onSession({ attempt: row })); }
     finally { busy.current = false; }
   }
 
@@ -222,7 +219,7 @@ function WorkbookQuestion({ quiz, number, asked, history, author, mine, retireOp
   return (
     <div className="wb-question">
       <QuizCard quiz={quiz} snap={snap} urls={urls} asked={asked} rows={attempt ? [attempt] : []} result={attempt ? resultOf(attempt) : undefined}
-        showAll={!!attempt || revealed} round={round} onLook={onLook} answer={answer} revealed={revealed} onAnswer={setAnswer} onReveal={() => setRevealed(true)} choose={choose}
+        showAll={!!attempt || revealed} round={round} onLook={onLook} answer={answer} revealed={revealed} onAnswer={(text) => onSession({ answer: text })} onReveal={() => onSession({ revealed: true })} choose={choose}
         header={<header className="wb-question-head">
           <span className="wb-question-label">
             <span>{number}. <span className="muted">{formatLabel}</span>{!mine && author && <span className="muted"> · {author}</span>}</span>
@@ -232,7 +229,9 @@ function WorkbookQuestion({ quiz, number, asked, history, author, mine, retireOp
             {history.map((r, i) => <span key={i} className={r} aria-hidden>{SYMBOLS[r]}</span>)}
           </span>}
           <div className="wb-question-tools">
-            <CardTools quiz={quiz} snap={snap} />
+            {/* 답한 뒤에만 🔍 개념 보기 · ↺ 다시 답하기 (해설처럼 정답이 공개된 뒤) — 🚩 왼쪽에 아이콘만 (사용자 2026-12-13) */}
+            <CardTools quiz={quiz} snap={snap} look={attempt || revealed ? asked ?? quiz.blockIds?.[0] : undefined} onLook={onLook}
+              onRetry={confirmed ? () => onSession({ ...NEW_SESSION, round: round + 1 }) : undefined} />
             {mine && <div ref={retireArea} onClick={(event) => event.stopPropagation()}>
               <Button size="small" variant="ghost" onClick={(event) => {
                 retireTrigger.current = event.currentTarget;
@@ -241,7 +240,7 @@ function WorkbookQuestion({ quiz, number, asked, history, author, mine, retireOp
               {retireOpen && <div className="wb-retire-pop" ref={retireDialog} id={retireDialogId} role="dialog" tabIndex={-1}
                 aria-labelledby={`${retireDialogId}-title`} aria-describedby={`${retireDialogId}-detail`}>
                 <p id={`${retireDialogId}-title`}>{retireRestricted ? '공개 중인 문제예요.' : '내가 만든 문제를 내릴까요?'}</p>
-                <p id={`${retireDialogId}-detail`}>{retireRestricted ? '공개 문제는 개발자만 내릴 수 있어요.'
+                <p id={`${retireDialogId}-detail`}>{retireRestricted ? (FEATURES.coMakers ? '공개 문제는 과목 주인이나 함께 만드는 사람이 내릴 수 있어요.' : '공개 문제는 과목 주인이 내릴 수 있어요.')
                   : shared ? '모든 사람의 문제집에서 사라지고 풀이 기록은 남아요.' : '내 문제집에서 사라지고 풀이 기록은 남아요.'}</p>
                 <div className="wb-retire-actions">
                   <Button size="small" variant="ghost" disabled={retiring} onClick={() => { closeRetire(); retireTrigger.current?.focus(); }}>
@@ -255,9 +254,6 @@ function WorkbookQuestion({ quiz, number, asked, history, author, mine, retireOp
             </div>}
           </div>
         </header>} />
-      {confirmed && <div className="wb-question-actions">
-        <Button size="small" variant="ghost" onClick={() => { setAttempt(null); setAnswer(''); setRevealed(false); setRound(round + 1); }}>다시 답하기</Button>
-      </div>}
     </div>
   );
 }

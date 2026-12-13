@@ -51,7 +51,8 @@ export function WorkbookFilter({ view, pick, onPick, onMake, onDone }: {
   view: WorkbookView;
   pick: WorkbookPick;
   onPick: (next: WorkbookPick) => void;
-  onMake: () => void;
+  /** ✏️ 내 문제 만들기 ＋ — 없으면 그리지 않는다 (발표판은 FEATURES.myQuiz로 숨김) */
+  onMake?: () => void;
   onDone: () => void;
 }) {
   const bookIds = view.books.map((b) => b.id);
@@ -78,7 +79,7 @@ export function WorkbookFilter({ view, pick, onPick, onMake, onDone }: {
       step: 0, name: '문제집', icon: <Library size={18} aria-hidden />,
       body: <Chips group="문제집" options={bookIds} selected={pick.books} labels={bookLabels} counts={view.bookCount}
         onChange={(books) => onPick({ ...pick, books })}
-        trailing={<button type="button" className="wbf-make" onClick={onMake} aria-label="내 문제 만들기" title="내 문제 만들기"><Plus size={16} aria-hidden /></button>} />,
+        trailing={onMake && <button type="button" className="wbf-make" onClick={onMake} aria-label="내 문제 만들기" title="내 문제 만들기"><Plus size={16} aria-hidden /></button>} />,
     },
     {
       step: 1, name: '유형', icon: <FormatIcon format={null} size={18} />,

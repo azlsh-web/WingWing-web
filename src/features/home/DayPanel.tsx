@@ -1,9 +1,11 @@
 /**
  * ✎ 과목 관리 판: 달력에서 고른 그 날 하루 (PC는 달력 오른쪽, 폰은 아래).
  * 수업 시간 · 할 일(녹음 시작 확인 / 전사본 넣기 · 녹음 없음) · 휴강으로 · 시간 바꾸기, 빈 날은 보강 추가.
+ * 발표판에서는 녹음 · 전사본 할 일을 숨긴다 (FEATURES.magic — 전사본은 숨긴 🪄로만 반영된다, 2026-12-13).
  */
 import { useRef, useState } from 'react';
 import { X } from 'lucide-react';
+import { FEATURES } from '../../app/features';
 import { isoDate, sessionTodo, sessionsBetween, weekOf, type Session } from '../../core';
 import { useData, useRefreshSubject } from '../../data/DataProvider';
 import type { IsoDate, SubjectSnapshot } from '../../types/schema';
@@ -72,7 +74,7 @@ export function DayPanel({ snap, date, now, onClose }: { snap: SubjectSnapshot; 
       )}
 
       {sessions.map((x) => {
-        const todo = sessionTodo(snap, x, now);
+        const todo = FEATURES.magic ? sessionTodo(snap, x, now) : null;
         const past = x.date < isoDate(now) || (x.date === isoDate(now) && todo === 'transcript');
         return (
           <div key={x.startTime + x.eventId} className={`day-sess ${x.cancelled ? 'off' : ''} ${todo ? 'todo' : ''}`}>
@@ -83,7 +85,7 @@ export function DayPanel({ snap, date, now, onClose }: { snap: SubjectSnapshot; 
               {x.cancelled && <span className="tag">휴강</span>}
             </div>
 
-            {!x.cancelled && (
+            {!x.cancelled && FEATURES.magic && (
               <div className="day-todo">
                 {todo === 'start-recording' && <><span>녹음 앱을 켜고 눌러 주세요</span><Button size="small" variant="primary" onClick={() => void run(() => saveLecture({ recording: 'started' }), '녹음 중으로 표시했어요.')}>🎙 녹음 시작했어요</Button></>}
                 {todo === 'recording' && <span>● 녹음 중 · 끝나면 전사본을 넣어 주세요</span>}

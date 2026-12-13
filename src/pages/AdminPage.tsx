@@ -1,11 +1,12 @@
 import { useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
+import { FEATURES } from '../app/features';
 import { useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { queryKeys, useData } from '../data/DataProvider';
 import { adminAPI } from '../services/api';
 import { authAPIService } from '../services/authApi';
 import type { AppUser } from '../types/auth';
-import { Button, Loading, Modal, SkelRows, useToast } from '../ui';
+import { Button, Loading, Markdown, Modal, SkelRows, useToast } from '../ui';
 import { navigate, useHashRoute } from '../utils/hashRoute';
 import { ADMIN_PARTS, type AdminPart } from './adminParts';
 import '../components/auth.css';
@@ -30,7 +31,7 @@ const whereText = (w: Where) => (w ? [w.subjectName, w.nodeLabel, w.view].filter
 /** 역할은 글자 칩 대신 이름 앞 색 점 (마우스를 올리면 이름) */
 const roleOf = (u: AppUser) =>
   u.userType === 'admin' ? { cls: 'admin', label: '관리자' }
-    : u.canView ? { cls: 'make', label: '학생: 공부 · 과목 만들기' }
+    : u.canView ? { cls: 'make', label: FEATURES.magic ? '학생: 공부 · 과목 만들기' : '학생: 공부' }
       : { cls: 'off', label: '아주대 아님' };
 
 // 버튼마다 바뀌는 목록만 다시 불러온다 — 예전엔 무엇을 하든 6개를 모두 다시 불렀다
@@ -123,8 +124,9 @@ export default function AdminPage({ onViewAs }: { onViewAs?: (who: { id: string;
                 <div className="admin-who">
                   <span className="auth-error">🚩 “{r.message}” · {r.reporter?.nickname ?? r.reporter?.name ?? '?'}</span>
                   <span className="muted">{r.quiz.subjectName} · {r.quiz.format.toUpperCase()} · {r.author ? `✍️ ${r.author.nickname ?? r.author.name}` : 'WingWing'}</span>
-                  <strong>{r.quiz.question}</strong>
-                  <ol className="admin-choices">{r.quiz.choices.map((c, i) => <li key={i} className={i === r.quiz.answerIndex ? 'ok' : ''}>{c.text} <span className="muted">· {c.explanation}</span></li>)}</ol>
+                  {/* 문제 · 선지는 수식($…$) · 굵게(**…**)가 든 마크다운 — 날글자로 보이지 않게 풀이 화면과 같이 그린다 (2026-12-13) */}
+                  <strong><Markdown inline markdown={r.quiz.question} /></strong>
+                  <ol className="admin-choices">{r.quiz.choices.map((c, i) => <li key={i} className={i === r.quiz.answerIndex ? 'ok' : ''}><Markdown inline markdown={c.text} /> <span className="muted">· <Markdown inline markdown={c.explanation} /></span></li>)}</ol>
                 </div>
                 <div className="auth-row">
                   {/* 이미 내린 문제면 내리기 버튼 대신 닫기만 */}
@@ -139,7 +141,7 @@ export default function AdminPage({ onViewAs }: { onViewAs?: (who: { id: string;
 
       {/* 공개 과목: 과목마다 주인 · 공개 점, 내리기(잠금) · 잠금 풀기 · 주인 바꾸기. 공개는 주인의 신청 → 위 '공개 신청'에서 승인 (2026-12-08) */}
       {shows('subjects') && <section className="admin-section" aria-labelledby="admin-subjects">
-        <h3 id="admin-subjects" title="점: 초록 = 공개, 주황 = 공개 신청 중, 회색 = 주인만, 빨강 = 내려서 잠김(주인이 다시 신청 못 함). 주인을 바꾸면 그 사람이 🪄 · 공개 신청 · 펜툴을 맡아요">공개 과목</h3>
+        <h3 id="admin-subjects" title={`점: 초록 = 공개, 주황 = 공개 신청 중, 회색 = 주인만, 빨강 = 내려서 잠김(주인이 다시 신청 못 함). 주인을 바꾸면 그 사람이 ${FEATURES.magic ? '🪄 · ' : ''}공개 신청 · 펜툴을 맡아요`}>공개 과목</h3>
         {allSubjects.isPending ? <Loading what="과목"><SkelRows n={3} /></Loading> : (
           <ul className="admin-list">
             {(allSubjects.data ?? []).map((s) => {
@@ -165,7 +167,7 @@ export default function AdminPage({ onViewAs }: { onViewAs?: (who: { id: string;
                       onChange={(e) => {
                         const to = e.target.value;
                         const name = nameOf(to);
-                        if (!window.confirm(`'${s.name}' 주인을 ${name}(으)로 바꿀까요? 이제 ${name}만 🪄 · 공개 신청 · 펜툴을 할 수 있어요.`)) return;
+                        if (!window.confirm(`'${s.name}' 주인을 ${name}(으)로 바꿀까요? 이제 ${name}만 ${FEATURES.magic ? '🪄 · ' : ''}공개 신청 · 펜툴을 할 수 있어요.`)) return;
                         void act(`o${s.id}`, () => adminAPI.setSubjectOwner(s.id, to), `${s.name}: 주인을 ${name}(으)로 바꿨어요`, subjectKeys);
                       }}>
                       {owners.map((u: AppUser) => <option key={u.id} value={u.id}>{u.name}{u.nickname ? ` · ${u.nickname}` : ''}</option>)}
@@ -179,7 +181,7 @@ export default function AdminPage({ onViewAs }: { onViewAs?: (who: { id: string;
       </section>}
 
       {shows('users') && <section className="admin-section" aria-labelledby="admin-users">
-        <h3 id="admin-users" title="이름 앞 점: 진한 색 = 관리자, 초록 = 학생(아주대: 공부 · 과목 만들기), 테두리만 = 아주대 아님">사용자</h3>
+        <h3 id="admin-users" title={`이름 앞 점: 진한 색 = 관리자, 초록 = 학생(아주대: 공부${FEATURES.magic ? ' · 과목 만들기' : ''}), 테두리만 = 아주대 아님`}>사용자</h3>
         {users.isPending ? (
           <Loading what="사용자 목록"><SkelRows /></Loading>
         ) : users.error ? (

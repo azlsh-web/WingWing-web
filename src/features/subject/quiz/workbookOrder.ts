@@ -1,5 +1,5 @@
 /** 📒 문제집 목록 순서와 필터 패널(문제집 → 유형 → 상태) 거르기 */
-import { ancestorsOf, noteFilters } from '../../../core';
+import { ancestorsOf, noteFilters, quizBlockIds, workbookQuizzes } from '../../../core';
 import type { Id, Quiz, QuizAttempt, QuizFormat, SubjectSnapshot, TreeNode, TreeNodeRow } from '../../../types/schema';
 import type { Unit } from '../notes/content';
 import { RAIL_FORMATS, type RailFormat } from '../railFormat';
@@ -10,12 +10,13 @@ export const WORKBOOK_FORMATS = RAIL_FORMATS;
 const FORMAT_ORDER: readonly QuizFormat[] = [...RAIL_FORMATS, 'short'];
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
-/** 범위의 문제를 목차 순서로: 단원 순서 → 묻는 항목의 본문 순서 → 올린 순서 → 유형 (한 번에 올린 문제는 생성 시각이 같아 서버 순서가 섞인다) */
+/** 범위의 문제를 목차 순서로: 단원 순서 → 묻는 항목의 본문 순서 → 올린 순서 → 유형 (한 번에 올린 문제는 생성 시각이 같아 서버 순서가 섞인다).
+ * 어떤 문제를 세는지는 홈 숫자와 같은 정의(core workbookQuizzes: 내린 문제 · 단답 빼고) */
 export function workbookOrder(snap: SubjectSnapshot, units: TreeNode[], formats?: readonly QuizFormat[]): Quiz[] {
   const unitRank = new Map(units.map((u, i) => [u.id, i]));
   const blockPos = new Map(snap.blocks.map((b) => [b.id, b.position]));
   const posOf = (q: Quiz) => blockPos.get(q.blockIds?.[0] ?? '') ?? '￿';
-  return snap.quizzes.filter((q) => !q.retired && unitRank.has(q.nodeId) && (!formats || formats.includes(q.format)))
+  return workbookQuizzes(snap.quizzes).filter((q) => unitRank.has(q.nodeId) && (!formats || formats.includes(q.format)))
     .sort((a, b) => unitRank.get(a.nodeId)! - unitRank.get(b.nodeId)! || cmp(posOf(a), posOf(b)) || cmp(a.createdAt, b.createdAt) || FORMAT_ORDER.indexOf(a.format) - FORMAT_ORDER.indexOf(b.format));
 }
 
@@ -47,11 +48,62 @@ export type WorkbookView = {
   left: { books: number; formats: number; results: number };
 };
 
-/** 범위 안 문제를 필터로 거른 결과 — 왼쪽 줄 숫자 · 필터 패널 · 목록이 같은 값을 쓴다 */
-export function workbookViewOf(snap: SubjectSnapshot, units: Unit[], books: QuizBooks, pick: WorkbookPick, retained?: ReadonlySet<Id>): WorkbookView & { scoped: number } {
+/** 범위 안 문제를 필터로 거른 결과 — 왼쪽 줄 숫자 · 필터 패널 · 목록이 같은 값을 쓴다. all = 거르기 전 범위 안 문제(번호를 매길 때 쓴다) */
+export function workbookViewOf(snap: SubjectSnapshot, units: Unit[], books: QuizBooks, pick: WorkbookPick, retained?: ReadonlySet<Id>): WorkbookView & { scoped: number; all: Quiz[] } {
   const ordered = workbookOrder(snap, units.map(({ node }) => node));
   const starred = new Set(snap.quizStates.filter((s) => s.bookmarked).map((s) => s.quizId));
-  return { ...workbookView(ordered, snap.attempts, starred, books, pick, retained), scoped: ordered.length };
+  return { ...workbookView(ordered, snap.attempts, starred, books, pick, retained), scoped: ordered.length, all: ordered };
+}
+
+export type WorkbookEntry = { quiz: Quiz; number: number; blockId?: Id };
+export type WorkbookGroup = { itemId?: Id; topic?: string; entries: WorkbookEntry[] };
+
+/**
+ * 목록에 그리는 순서: 단원 → 묻는 항목(본문 순서, 항목 위 소제목과 함께) → 항목에 안 이어진 문제(옛 문제 · 단원 전체를 묻는 문제)는 단원 끝.
+ * 번호는 numbers(범위 안 전체로 매긴 번호)를 쓴다 — 필터로 몇 문제만 보여도 원래 번호 그대로 (사용자 2026-12-13). 없으면 보이는 것끼리 1부터
+ */
+export function workbookGroups(units: Unit[], quizzes: Quiz[], numbers?: ReadonlyMap<Id, number>): Map<Id, WorkbookGroup[]> {
+  const byUnit = new Map<Id, Quiz[]>();
+  for (const quiz of quizzes) {
+    const list = byUnit.get(quiz.nodeId) ?? [];
+    if (!list.length) byUnit.set(quiz.nodeId, list);
+    list.push(quiz);
+  }
+  const result = new Map<Id, WorkbookGroup[]>();
+  let number = 0;
+  const entry = (quiz: Quiz, blockId?: Id): WorkbookEntry => ({ quiz, number: numbers?.get(quiz.id) ?? ++number, ...(blockId ? { blockId } : {}) });
+  for (const { node, blocks: { items } } of units) {
+    const conceptBlocks = items.map(({ block }) => block);
+    const itemIds = new Set(conceptBlocks.map((block) => block.id));
+    const byItem = new Map<Id | undefined, Quiz[]>();
+    for (const quiz of byUnit.get(node.id) ?? []) {
+      const itemId = quizBlockIds(quiz, conceptBlocks).find((id) => itemIds.has(id));
+      const list = byItem.get(itemId) ?? [];
+      if (!list.length) byItem.set(itemId, list);
+      list.push(quiz);
+    }
+    const groups: WorkbookGroup[] = [];
+    let topic: string | undefined;
+    for (const { block } of items) {
+      topic = block.note?.group ?? topic;
+      const linked = byItem.get(block.id);
+      if (!linked?.length) continue;
+      groups.push({ itemId: block.id, topic, entries: linked.map((quiz) => entry(quiz, block.id)) });
+      topic = undefined;
+    }
+    // 옛 문제와 단원 전체를 묻는 문제도 해당 단원에서 한 번씩 보여 준다.
+    const loose = byItem.get(undefined);
+    if (loose?.length) groups.push({ entries: loose.map((quiz) => entry(quiz)) });
+    result.set(node.id, groups);
+  }
+  return result;
+}
+
+/** 범위 안 문제의 번호 (목록에 그리는 순서로 1부터) */
+export function workbookNumbers(units: Unit[], quizzes: Quiz[]): Map<Id, number> {
+  const out = new Map<Id, number>();
+  for (const groups of workbookGroups(units, quizzes).values()) for (const { entries } of groups) for (const { quiz, number } of entries) out.set(quiz.id, number);
+  return out;
 }
 
 /** 저장된 값(계정 · 브라우저) → 고른 값. 모르는 값은 버린다 */

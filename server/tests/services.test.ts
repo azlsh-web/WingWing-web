@@ -16,6 +16,7 @@ import * as records from "../src/services/records.service";
 import * as subjects from "../src/services/subjects.service";
 import * as workbench from "../src/services/workbench.service";
 import * as people from "../src/services/people.service";
+import * as presence from "../src/services/presence.service";
 import type { AppUser } from "../src/types/auth.types";
 
 const ADMIN = "11111111-1111-4111-8111-111111111111";
@@ -124,6 +125,7 @@ function fakeClient() {
       delete: () => ((action = "delete"), q),
       eq: (c: string, v: unknown) => (filters.push((r) => r[c] === v), q),
       neq: (c: string, v: unknown) => (filters.push((r) => r[c] !== v), q),
+      gte: (c: string, v: unknown) => (filters.push((r) => r[c] != null && String(r[c]) >= String(v)), q),
       // not(c, "is", null)만
       not: (c: string, _op: "is", v: unknown) => (filters.push((r) => (r[c] ?? null) !== v), q),
       in: (c: string, v: unknown[]) => (filters.push((r) => v.includes(r[c])), q),
@@ -200,18 +202,19 @@ describe("과목 접근 (access.service)", () => {
     await expect(access.requireOwn(reader, FRIEND)).rejects.toMatchObject({ statusCode: 404 });
     expect(access.canRead(reader, { id: FRIEND, owner_id: USER, published: false })).toBe(true);
   });
-  test("목록: 내 과목(비공개 포함) 먼저 + 내가 담은 남의 공개 과목만. 친구의 비공개 과목은 관리자에게도 안 보인다", async () => {
-    // 담기 전: 공개 과목도 홈에 안 뜬다 (2026-12-08)
-    expect((await subjects.listSubjects(viewer)).map((r) => r.id)).toEqual([FRIEND]);
+  test("목록: 내 과목(비공개 포함) 먼저 + 남의 공개 과목 전부(담지 않아도). 친구의 비공개 과목은 관리자에게도 안 보인다", async () => {
+    // 공개 과목은 담지 않아도 홈에 뜬다 (2026-12-13 — 12-08엔 담아야 떴다)
+    expect((await subjects.listSubjects(viewer)).map((r) => r.id).sort()).toEqual([FRIEND, PUB, ALIEN].sort());
+    expect((await subjects.listSubjects(viewer))[0]!.id).toBe(FRIEND);
+    // 아주대 계정이 아니면(열람 권한 없음) 남의 공개 과목도 안 뜬다
+    expect((await subjects.listSubjects(stranger)).map((r) => r.id)).toEqual([FRIEND]);
     await subjects.addToShelf(ALIEN, viewer);
     expect(tables.subject_shelf).toEqual([expect.objectContaining({ user_id: USER, subject_id: ALIEN })]);
     await subjects.addToShelf(FRIEND, viewer); // 내 과목은 담지 않는다(늘 홈에 있다)
     expect(tables.subject_shelf).toHaveLength(1);
-    const ids = (await subjects.listSubjects(viewer)).map((r) => r.id);
-    expect(ids).toEqual([FRIEND, ALIEN]);
-    // 담아 둔 과목이 내려지면 빠진다
+    // 내려진 과목은 빠진다
     tables.subjects!.find((r) => r.id === ALIEN)!.published = false;
-    expect((await subjects.listSubjects(viewer)).map((r) => r.id)).toEqual([FRIEND]);
+    expect((await subjects.listSubjects(viewer)).map((r) => r.id)).not.toContain(ALIEN);
     // 비공개 · 남의 비공개 과목은 담지 못한다(읽을 수 없어 404)
     await expect(subjects.addToShelf(PRIV, viewer)).rejects.toMatchObject({ statusCode: 404 });
     await subjects.removeFromShelf(ALIEN, viewer);
@@ -816,5 +819,49 @@ describe("함께 만드는 사람 · 자유 그룹 (people.service)", () => {
   test("과목 정보(PATCH)로는 그룹 칸을 바꾸지 못한다 — 서버가 정하는 칸", async () => {
     await content.updateSubject(FRIEND, { name: "이름", group_id: PUB }, viewer);
     expect(tables.subjects!.find((s) => s.id === FRIEND)!.group_id).toBeUndefined();
+  });
+});
+
+describe("접속 현황 (presence.service online)", () => {
+  const N1 = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+  const N2 = "ffffffff-ffff-4fff-8fff-ffffffffffff";
+  const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
+  beforeEach(() => {
+    access.clearSubjectAccess();
+    tables.subjects = [
+      { id: PUB, owner_id: ADMIN, published: true, name: "생명과학 NEW" },
+      { id: PRIV, owner_id: ADMIN, published: false, name: "숨긴 과목" },
+    ];
+    tables.nodes = [{ id: N1, subject_id: PUB, label: "1.1 세포" }, { id: N2, subject_id: PRIV, label: "비밀 단원" }];
+    tables.profiles = [
+      { id: USER, nickname: "나", last_seen_at: ago(10_000), last_where: { view: "홈" } },
+      { id: OTHER, nickname: "친구", last_seen_at: ago(30_000), last_where: { subjectId: PUB, subjectName: "가짜 이름", nodeId: N1, nodeLabel: "가짜 단원" } },
+      { id: ADMIN, nickname: "관리", last_seen_at: ago(20_000), last_where: { subjectId: PRIV, nodeId: N2 } },
+      { id: QUIZ, nickname: "오래전", last_seen_at: ago(presence.ONLINE_MS + 5_000), last_where: { subjectId: PUB } },
+      { id: SOLVE, nickname: null, last_seen_at: ago(1_000), last_where: null },
+    ];
+  });
+  test("2분 30초 안에 알린 사람만, 닉네임 · 과목 · 단원은 DB에서 다시 읽는다 (화면이 보낸 이름은 믿지 않는다)", async () => {
+    const list = await presence.online(viewer);
+    expect(list).toEqual(expect.arrayContaining([
+      { nickname: "나", subject: null, unit: null, me: true },
+      { nickname: "친구", subject: "생명과학 NEW", unit: "1.1 세포", me: false },
+    ]));
+    expect(list.map((p) => p.nickname)).not.toContain("오래전");
+    expect(list).toHaveLength(3); // 닉네임 없는 계정도 뺀다
+    expect(JSON.stringify(list)).not.toMatch(/ajou|@|2222|4444/); // 이메일 · id를 보내지 않는다
+  });
+  test("내가 못 보는 과목은 이름 · 단원을 숨긴다 — 과목 밖에 있는 사람처럼", async () => {
+    expect((await presence.online(viewer)).find((p) => p.nickname === "관리")).toEqual({ nickname: "관리", subject: null, unit: null, me: false });
+  });
+  test("다른 과목의 단원 id를 보내도 섞이지 않는다", async () => {
+    tables.profiles![1]!.last_where = { subjectId: PUB, nodeId: N2 };
+    expect((await presence.online(viewer)).find((p) => p.nickname === "친구")).toMatchObject({ subject: "생명과학 NEW", unit: null });
+  });
+  test("알릴 때 단원 id도 남긴다(글자 길이는 자른다)", async () => {
+    await presence.touch({ where: { subjectId: PUB, nodeId: N1, nodeLabel: "x".repeat(300) } }, viewer);
+    const me = tables.profiles!.find((p) => p.id === USER)!;
+    expect(me.last_where).toMatchObject({ subjectId: PUB, nodeId: N1 });
+    expect(String((me.last_where as { nodeLabel: string }).nodeLabel)).toHaveLength(120);
   });
 });

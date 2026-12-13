@@ -41,3 +41,7 @@ export const touch = asyncHandler(async (req, res) => {
   await presence.touch(req.body, req.auth!);
   res.status(204).send();
 });
+// 접속 현황: 지금 접속 중인 사람 (닉네임 · 과목 · 단원)
+export const online = asyncHandler(async (req, res) => {
+  res.json({ data: await presence.online(req.auth!) });
+});

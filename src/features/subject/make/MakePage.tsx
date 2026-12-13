@@ -36,6 +36,7 @@ import { makePreview, mmdd, readPreview, sendList } from './summary';
 import { hasConcepts, isScanBook, nextTask, pagePdfOf, readBatches, unreadPages, type ScanBook, type Task } from './todo';
 import { byChapter, dropMaterial, nextRun, readWorkbench, type Sent, type Workbench } from './workbench';
 import { leaveThen, useLeaveGuard } from '../../../utils/hashRoute';
+import { FEATURES } from '../../../app/features';
 import './make.css';
 
 const LEAVE_ASK = '아직 일하는 중이에요. 지금 나가면 하던 일이 멈춰요. 나갈까요?';
@@ -46,7 +47,7 @@ export function MakePage({ subjectId, onBack, onOpenSubject }: { subjectId: Id; 
   const wbQuery = useQuery({ queryKey: ['workbench', subjectId], queryFn: () => port.getWorkbench(subjectId) });
   const client = useQueryClient();
   useEffect(() => () => forgetPdfs(), []);
-  if (isError || wbQuery.isError) return <div className="mk-page"><p role="alert">불러오지 못했어요. 이 과목을 만든 사람만 🪄를 쓸 수 있어요.</p><Button onClick={onBack}>← 돌아가기</Button></div>;
+  if (isError || wbQuery.isError) return <div className="mk-page"><p role="alert">불러오지 못했어요. {FEATURES.coMakers ? '🪄는 과목 주인과 함께 만드는 사람만 쓸 수 있어요.' : '🪄는 과목 주인만 쓸 수 있어요.'}</p><Button onClick={onBack}>← 돌아가기</Button></div>;
   if (!snap || !wbQuery.data) return (
     <div className="mk-page">
       <Loading what="만들기" className="ui-skel-stack">

@@ -24,7 +24,9 @@ import { HomeToday } from './HomeToday';
 import { saveLastSubject } from './today';
 import { useHomeNumbers } from './useHomeNumbers';
 import { SubjectManage } from './SubjectManage';
+import { SubjectArt } from './SubjectArt';
 import { Groups } from './Groups';
+import { FEATURES } from '../../app/features';
 import { AddSubject } from './AddSubject';
 import { useNow } from './useNow';
 import { SubjectForm } from './SubjectForm';
@@ -93,6 +95,13 @@ function ProgressBar({ tally }: { tally: QuizTally | undefined }) {
   );
 }
 
+/** 카드 위 띠 바탕: 과목마다 네 가지 중 하나 — 카드끼리 구별되게 (2026-12-13, 그림은 SubjectArt) */
+function toneOf(id: string): number {
+  let h = 0;
+  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return h % 4;
+}
+
 export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, onAskLogin, notice, tourAgain = 0 }: HomeScreenProps) {
   // 카드 · 달력에 필요한 것만 한 번에. 과목 전체는 ✎ 관리 판을 열 때(아래) · 과목을 열 때만 받는다
   const { data: snapshots = [], isPending: pending } = useSubjectCalendars();
@@ -148,7 +157,8 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, onAskLogin
     <button className={cls} onClick={() => (onAskLogin ? onAskLogin() : setAdding(true))}><Plus size={16} aria-hidden /><span>과목 추가</span></button>
   );
   // 로그인 전 둘러보기에도 ＋ 과목 추가는 보인다 — 누르면 로그인을 받는다 (실제 과목으로 가는 문)
-  const canAdd = canEdit || !!onAskLogin;
+  // 로그인한 사람은 공개 과목이 저절로 떠서 ＋가 없다(FEATURES.addSubject). 둘러보기는 ＋가 로그인 입구라 그대로
+  const canAdd = (canEdit && FEATURES.addSubject) || !!onAskLogin;
 
   return (
     <div className="home">
@@ -157,8 +167,8 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, onAskLogin
         <span className="term-now" aria-live="polite">{termLabel(term)}</span>
         <button className="term-step" disabled={!newer} onClick={() => newer && pickTerm(termKey(newer))} aria-label="다음 학기" title={newer ? termLabel(newer) : undefined}><ChevronRight size={14} aria-hidden /></button>
         <button className="term-step term-add" onClick={() => setAddingTerm(true)}><Plus size={14} aria-hidden />학기 추가</button>
-        {/* 자유 그룹 (2026-12-12 역할 층) — 로그인한 사람만 */}
-        {canEdit && !onAskLogin && <button className="term-step term-add" onClick={() => setGrouping(true)}><Users size={14} aria-hidden />그룹</button>}
+        {/* 자유 그룹 (2026-12-12 역할 층) — 로그인한 사람만. 발표판에서는 숨김 (app/features.ts) */}
+        {FEATURES.groups && canEdit && !onAskLogin && <button className="term-step term-add" onClick={() => setGrouping(true)}><Users size={14} aria-hidden />그룹</button>}
       </nav>
       {notice}
 
@@ -190,7 +200,7 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, onAskLogin
                 const live = !!liveSession(x, now);
                 const when = scheduleText(schedule);
                 const owner = userId && x.subject.ownerId !== userId ? `만든 사람 · ${ownerName.get(id) ?? '익명'}` : undefined;
-                const todo = mine(x) && hasTodo(x, now);
+                const todo = mine(x) && FEATURES.magic && hasTodo(x, now);
                 // 다가오는 시험까지 남은 날 (날짜가 정해진 시험만)
                 const exam = nextExam(x.exams, now);
                 const dd = exam ? dday(exam, now) : null;
@@ -199,7 +209,7 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, onAskLogin
                     <button className="hs-open" onClick={() => open({ subjectId: id })} title={owner}
                       onPointerEnter={(e) => { if (e.pointerType === 'mouse') prefetch.warm(id); }} onPointerLeave={prefetch.cancel} onFocus={() => prefetch.warm(id)} onBlur={prefetch.cancel}
                       aria-label={`${name} 학습 시작${live ? ', 지금 수업 중' : ''}${when ? ` (${when})` : ''}${exam && dd !== null ? `, ${exam.name} 시험 ${dd === 0 ? '오늘' : `${dd}일 전`}` : ''}`}>
-                      <span className="hs-band" aria-hidden />
+                      <span className="hs-band" data-tone={toneOf(id)} aria-hidden><SubjectArt id={id} name={x.subject.name} /></span>
                       <span className="hs-body">
                         <span className="hs-name">{live && <i className="hs-live" aria-hidden />}<span>{name}</span></span>
                         {when && <small className="hs-sched">{when}</small>}
@@ -209,7 +219,7 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, onAskLogin
                       <span className="hs-play" aria-hidden><Play size={13} /></span>
                     </button>
                     {mine(x) && (
-                      <button className="hs-edit" onClick={() => setManageId(id)} aria-label={`${name} 고치기${todo ? ', 할 일 있음' : ''}`} title="과목 관리: 달력 · 🪄 · 정보 · 공개 · 펜툴 · 신고 · 순서 · 지우기">
+                      <button className="hs-edit" onClick={() => setManageId(id)} aria-label={`${name} 고치기${todo ? ', 할 일 있음' : ''}`} title={`과목 관리: 달력 · ${FEATURES.magic ? '🪄 · ' : ''}정보 · 공개 · 펜툴 · 신고 · 순서 · 지우기`}>
                         <Pencil size={13} aria-hidden />{todo && <i className="hs-todo" aria-hidden />}
                       </button>
                     )}
@@ -227,13 +237,14 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, onAskLogin
 
       {touring && !pending && inTerm.length > 0 && <HomeTour onClose={() => setTouring(false)} canEdit={canEdit} />}
 
-      {grouping && <Groups userId={userId} onClose={() => setGrouping(false)} />}
+      {FEATURES.groups && grouping && <Groups userId={userId} onClose={() => setGrouping(false)} />}
 
       {addingTerm && <TermForm terms={terms} onAdd={addTerm} onClose={() => setAddingTerm(false)} />}
 
-      {adding && <AddSubject onClose={() => setAdding(false)} onCreate={() => { setAdding(false); setCreating(true); }} />}
+      {/* [새 과목 만들기]는 🪄로 이어진다 — 발표판(P1)에서는 공개 과목 담기만 (FEATURES.magic, 2026-12-13) */}
+      {adding && <AddSubject onClose={() => setAdding(false)} onCreate={FEATURES.magic ? () => { setAdding(false); setCreating(true); } : undefined} />}
 
-      {creating && (
+      {FEATURES.magic && creating && (
         <SubjectForm defaultTerm={term} nextOrder={inTerm.length} onClose={() => setCreating(false)}
           onCreated={(id) => onMagic(id)} />
       )}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronRight, Search, Star, X } from 'lucide-react';
+import { ChevronRight, RotateCcw, Search, Star, X } from 'lucide-react';
 import { useData, usePatchSnapshot } from '../../../data/DataProvider';
 import type { Id, Quiz, QuizAttempt, QuizMemo, SolveResult, SubjectSnapshot } from '../../../types/schema';
 import { Button, Markdown, Modal, useToast } from '../../../ui';
@@ -10,6 +10,9 @@ import { ReportIcon } from './SolveIcons';
 import { AskAi } from './AskAi';
 import { quizMarkKey } from '../notes/pen';
 import './QuizPanel.css';
+
+/** 터치 화면(마우스 올리기가 없음) — 단축키 안내를 빼고 보인다 */
+const touchScreen = () => typeof window !== 'undefined' && window.matchMedia('(hover: none)').matches;
 
 /** 🔍 (선지 칸 오른쪽·OX와 전체 해설은 해설 끝): 이 선지(문제)가 나온 개념으로 가서 비춘다. 해설은 정답이 공개된 뒤에만 보이니 미리 알려 주지 않는다.
  *  PC는 마우스를 올리면, 폰(hover 없음)은 늘 보인다 (QuizPanel.css) */
@@ -94,7 +97,8 @@ function OxChoices({ quiz, picked, answered, onPick, explain, review }: { quiz: 
   </>;
 }
 
-export function CardTools({ quiz, snap }: { quiz: Quiz; snap: SubjectSnapshot }) {
+/** 카드 위 줄: [🔍 개념 보기][↺ 다시 답하기][🚩 신고][★] — 앞의 둘은 넘겨받았을 때만(답한 뒤) */
+export function CardTools({ quiz, snap, look, onLook, onRetry }: { quiz: Quiz; snap: SubjectSnapshot; look?: Id; onLook?: (blockId: Id) => void; onRetry?: () => void }) {
   const port = useData(); const patchSnap = usePatchSnapshot(); const toast = useToast();
   const [busy, setBusy] = useState(false);
   const starred = snap.quizStates.find((s) => s.quizId === quiz.id)?.bookmarked ?? false;
@@ -106,7 +110,10 @@ export function CardTools({ quiz, snap }: { quiz: Quiz; snap: SubjectSnapshot })
     try { patchSnap.setQuizState(quiz.subjectId, await port.saveQuizUserState({ quizId: quiz.id, bookmarked: !starred })); }
     catch { patchSnap.restoreQuizState(quiz.subjectId, quiz.id, prev); toast('별표를 저장하지 못했어요.', 'error'); } finally { setBusy(false); }
   }
-  return <span className="qc-card-meta"><ReportButton quizId={quiz.id} /><button className={`qc-star ${starred ? 'on' : ''}`} aria-label="별표" aria-pressed={starred} disabled={busy} onClick={() => void star()}><Star size={20} aria-hidden /></button></span>;
+  return <span className="qc-card-meta">
+    {look && onLook && <button type="button" className="qc-tool" aria-label="관련 개념 보기" title="관련 개념 보기" onClick={() => onLook(look)}><Search size={18} aria-hidden /></button>}
+    {onRetry && <button type="button" className="qc-tool" aria-label="다시 답하기" title="다시 답하기" onClick={onRetry}><RotateCcw size={18} aria-hidden /></button>}
+    <ReportButton quizId={quiz.id} /><button className={`qc-star ${starred ? 'on' : ''}`} aria-label="별표" aria-pressed={starred} disabled={busy} onClick={() => void star()}><Star size={20} aria-hidden /></button></span>;
 }
 
 /** 연습장: 풀 때마다 새 종이. 예전 종이는 답을 고르기 전엔 접혀 있고(답이 보이지 않게) 고르면 펼쳐진다 */
@@ -164,13 +171,14 @@ function Memo({ quiz, snap, solved }: { quiz: Quiz; snap: SubjectSnapshot; solve
     </Modal>, document.body)}
   </div>;
 }
-/** 🚩 이상해요: 무엇이 이상한지 적어 관리자에게 보낸다 (누구나, 어느 문제든) */
+/** 🚩 이상해요: 무엇이 이상한지 적어 관리자에게 보낸다 (누구나, 어느 문제든). 공용 팝업이라 Esc · 바깥 누르기로 닫히고 폰에서도 문제를 가리지 않는다 */
 function ReportButton({ quizId }: { quizId: Id }) {
   const port = useData();
   const toast = useToast();
   const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
+  const [touch] = useState(touchScreen);
   const sending = useRef(false);
   async function send() {
     const body = text.trim();
@@ -183,17 +191,16 @@ function ReportButton({ quizId }: { quizId: Id }) {
   }
   return (
     <span className="qc-report">
-      <button className="qc-report-btn" aria-label="문제 신고" onClick={() => setOpen(!open)} aria-expanded={open} title="문제가 이상하면 알려 주세요"><ReportIcon /></button>
-      {open && (
-        <span className="qc-report-pop">
-          <textarea className="ui-input" rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder="무엇이 이상한가요? (Ctrl+Enter로 보내기)" aria-label="신고 내용"
-            onKeyDown={(e) => submitOnShortcut(e, () => void send())} />
-          <span className="qc-report-row">
-            <Button size="small" variant="ghost" onClick={() => setOpen(false)}>취소</Button>
-            <Button size="small" variant="primary" disabled={busy || !text.trim()} onClick={() => void send()}>신고 보내기</Button>
-          </span>
-        </span>
-      )}
+      <button className="qc-report-btn" aria-label="문제 신고" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open} title="문제가 이상하면 알려 주세요"><ReportIcon /></button>
+      {open && createPortal(<Modal open title="문제가 이상한가요?" onClose={() => setOpen(false)}
+        actions={<>
+          <Button variant="ghost" onClick={() => setOpen(false)}>취소</Button>
+          <Button variant="primary" disabled={busy || !text.trim()} onClick={() => void send()}>신고 보내기</Button>
+        </>}>
+        <textarea className="ui-input qc-report-text" rows={4} autoFocus value={text} onChange={(e) => setText(e.target.value)} aria-label="신고 내용"
+          placeholder={touch ? '무엇이 이상한가요?' : '무엇이 이상한가요? (Ctrl+Enter로 보내기)'}
+          onKeyDown={(e) => submitOnShortcut(e, () => void send())} />
+      </Modal>, document.body)}
     </span>
   );
 }
