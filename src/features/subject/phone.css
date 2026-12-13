@@ -1,5 +1,5 @@
 /* 학습 화면 — 폰(좁은 화면) 배치 (설계 지도 F0 폰 줄, 사용자 2026-11-27).
- * 맨 윗줄은 없다. 화면은 두 칸 [내용 | 아래 막대(Rail.tsx)]. ⌂ · ⚙는 ☰ 목차 판 맨 위 줄 왼쪽 · 오른쪽.
+ * 맨 윗줄은 없다. 화면은 두 칸 [내용 | 아래 막대(Rail.tsx)]. 아래 막대 = ⌂(위에 디데이) · ☰ · 개념 · 문제집 · 🎮 · ⚙ (2026-12-13, 예전엔 ⌂ · ⚙가 ☰ 판 안).
  * 목차 판 · 문제 고르기 · 풀이 · 컨닝 · 설정은 모두 내용 칸 안에서만 열린다.
  * 목차를 열면 내용 칸을 교체하고 아래 막대는 그대로 둔다. */
 
@@ -16,7 +16,7 @@
   .subject-grid, .subject-grid.mode-quiz-open { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
   .subject-grid > *, .subject-grid > .col-2, .subject-grid.mode-quiz-open > .col-3, .subject-grid > .peek-clock { grid-area: 1 / 1; min-height: 0; isolation: isolate; }
 
-  /* ☰ 목차 영역: 폰에서는 내용 창 전체가 목차로 바뀐다 — ☰를 다시 누르거나 단원을 고르면 내용으로 돌아간다. 맨 위 줄 왼쪽 ⌂ · 오른쪽 ⚙ */
+  /* ☰ 목차 영역: 폰에서는 내용 창 전체가 목차로 바뀐다 — ☰를 다시 누르거나 단원을 고르면 내용으로 돌아간다. 설정 중에는 맨 위 줄 오른쪽에 × */
   .subject-grid > .col-1.toc-open { z-index: 41; border: 0; background: var(--phone-bar-bg); }
   /* 맨 위 줄(⌂ · 과목명 · ⚙)은 늘 그 자리 — 그 아래 목차 · 설정만 스크롤한다 (사용자 2026-12-01) */
   .subject-grid > .col-1.toc-open { overflow: hidden; }
@@ -91,7 +91,7 @@
   .has-solve.is-phone-flip .subject-grid > :is(.col-2, .col-3) { transition: none; }
 }
 
-/* 과목을 여는 동안: 폰 아래 막대 (목차 · 개념 · 문제집) */
+/* 과목을 여는 동안: 폰 아래 막대 (⌂ · 목차 · 개념 · 문제집 · ⚙) */
 @media (max-width: 760px) {
   .subject-skel .subject-rail { justify-content: space-around; align-items: center; }
   .subject-skel .read { max-width: none; }

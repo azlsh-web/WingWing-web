@@ -17,6 +17,11 @@
 .ui-modal-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); }
 .ui-modal-head > .ui-modal-title { margin: 0; }
 .ui-modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-6); }
+/* × 닫기(closeButton): 제목 줄 오른쪽 끝. 제목 · 곁 버튼이 두 줄로 접혀도 ×는 늘 맨 위 오른쪽(그 자리만큼 제목 줄을 비운다) */
+.ui-modal-body.has-x { position: relative; }
+.ui-modal-body.has-x > :is(.ui-modal-title, .ui-modal-head) { padding-right: calc(32px + var(--space-2)); }
+.ui-modal-x { position: absolute; top: calc(var(--space-6) - var(--space-1)); right: var(--space-4); display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--radius); background: none; color: var(--color-text-muted); cursor: pointer; }
+.ui-modal-x:hover, .ui-modal-x:focus-visible { background: var(--color-surface-2); color: var(--color-text); }
 
 .ui-toasts { position: fixed; bottom: var(--space-6); left: 50%; transform: translateX(-50%); display: grid; gap: var(--space-2); z-index: 100; max-width: calc(100vw - var(--space-8)); width: max-content; pointer-events: none; }
 .ui-toast { padding: var(--space-2) var(--space-4); border-radius: var(--radius); background: var(--color-text); color: var(--color-bg); box-shadow: var(--shadow); font-size: var(--text-sm); }
