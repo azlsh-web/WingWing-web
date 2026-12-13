@@ -1,7 +1,6 @@
 /**
  * 홈 맨 위 — 이어서 공부하기 카드(주인공) + 최근 7일 푼 문제(조용히 옆에) (사용자 2026-12-11).
  * 들어오면 무엇을 할지(지난번 보던 단원 · [이어서])와 얼마나 했는지(날짜별 막대 · 푼 문제 · 정답률 · 연속 일수)가 바로 보이게.
- * 막대와 아래 숫자는 같은 최근 7일을 센다.
  * 보여 주는 값은 모두 기록에서 센 것이다(풀이 줄 · 지난번 보던 단원). 공부 시간 · 남은 분량처럼 기록이 없는 값은 넣지 않는다.
  * 상태는 글자가 아니라 막대와 색으로: 맞은 것 = O 색, 틀린 것 = X 색.
  */
@@ -117,15 +116,12 @@ function Week({ summary, onSolve }: { summary: HomeSummary; onSolve: () => void 
           );
         })}
       </ol>
-      {/* 아래 숫자도 위 막대와 같은 7일 (solved · right = 막대를 더한 값) */}
-      {solved > 0 ? (
+      {any ? (
         <dl className="hw-nums">
           <div><dt>푼 문제</dt><dd>{solved}</dd></div>
-          <div><dt>정답률</dt><dd>{Math.round((right / solved) * 100)}%</dd></div>
+          {solved > 0 && <div><dt>정답률</dt><dd>{Math.round((right / solved) * 100)}%</dd></div>}
           {streak > 0 && <div><dt>연속</dt><dd>{streak}일</dd></div>}
         </dl>
-      ) : any ? (
-        <p className="hw-none">최근 7일엔 푼 문제가 없어요. <button className="hw-start" onClick={onSolve}>문제 풀어 보기</button></p>
       ) : (
         <p className="hw-none">아직 푼 문제가 없어요. <button className="hw-start" onClick={onSolve}>첫 문제 풀어 보기</button></p>
       )}

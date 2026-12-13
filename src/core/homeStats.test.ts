@@ -1,18 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { createMockPort, memoryStore } from '../data/mock/mockPort';
 import { SEED_SUBJECT_ID } from '../data/mock/seed';
-import type { QuizAttempt, QuizFormat } from '../types/schema';
-import { examUnitIds } from './examQuizzes';
+import type { QuizAttempt } from '../types/schema';
 import { quizTally, studyStreak } from './homeStats';
-import { activityByDay } from './insights';
-import { noteFilters, workbookQuizzes } from './workbook';
+import { activityByDay, quizBuckets } from './insights';
 
 const at = (y: number, m: number, d: number, h = 12) => new Date(y, m - 1, d, h).toISOString();
 const pick = (solveId: string, when: string, ok = true): QuizAttempt =>
   ({ id: solveId, userId: 'u', quizId: 'q', solveId, selectedChoice: 0, isCorrect: ok, peeked: false, at: when, contentHash: 'h' });
 
 describe('홈 요약 셈', () => {
-  it('홈 요약(getHomeStats)으로 센 값이 문제집과 같은 정의(시험 범위 · 문제집 유형) · 날짜별 풀이와 같다', async () => {
+  it('홈 요약(getHomeStats)으로 센 값이 과목 화면의 묶음(quizBuckets) · 날짜별 풀이와 같다', async () => {
     const store = memoryStore();
     let tick = 0;
     const now = new Date(2026, 11, 11, 15);
@@ -28,37 +26,14 @@ describe('홈 요약 셈', () => {
 
     const snap = await port.getSnapshot(SEED_SUBJECT_ID);
     const home = (await port.getHomeStats([])).subjects.find((s) => s.subjectId === SEED_SUBJECT_ID)!;
-    const counted = workbookQuizzes(snap.quizzes, examUnitIds(snap.nodes, snap.exams));
-    const f = noteFilters(counted, snap.attempts, new Set());
+    const buckets = quizBuckets(snap);
     expect(quizTally(home.quizzes, home.attempts)).toEqual({
-      total: counted.length,
-      right: counted.length - f.unsolved.length - f.wrong.length,
-      wrong: f.wrong.length,
+      total: buckets.correct.length + buckets.wrong.length + buckets.unsolved.length,
+      right: buckets.correct.length,
+      wrong: buckets.wrong.length,
     });
     expect(activityByDay(home.attempts, 7, now)).toEqual(activityByDay(snap.attempts, 7, now));
     expect(activityByDay(home.attempts, 7, now).at(-1)!.solved).toBeGreaterThanOrEqual(4);
-  });
-
-  it('샘플 과목: 홈 숫자가 문제집과 같다 — 시험 범위 밖(1.2) · 단답 · 내린 문제는 세지 않는다', async () => {
-    const port = createMockPort({ store: memoryStore() });
-    const home = (await port.getHomeStats([])).subjects.find((s) => s.subjectId === SEED_SUBJECT_ID)!;
-    // 씨앗 16문제 중 1.2(범위 밖) 4문제 · 범위 안 단답 1문제를 빼면 11. 틀린 문제는 범위 안 2.1.1의 1문제뿐
-    expect(quizTally(home.quizzes, home.attempts)).toMatchObject({ total: 11, wrong: 1 });
-  });
-
-  it('문제 수 정의: 내린 문제 · 단답 · 시험 범위 밖은 빼고, 유형 · 단원을 모르면 그 조건은 건너뛴다', () => {
-    type Row = { id: string; contentHash: string; retired?: boolean; format?: QuizFormat; nodeId?: string; coveredNodeIds?: string[] };
-    const q = (id: string, more: Omit<Row, 'id' | 'contentHash'> = {}): Row => ({ id, contentHash: 'h', ...more });
-    const scope = new Set(['u1', 'u2']);
-    const list = [
-      q('ok', { format: 'ox', nodeId: 'u1', coveredNodeIds: ['u1', 'u2'] }),
-      q('retired', { format: 'ox', nodeId: 'u1', coveredNodeIds: [], retired: true }),
-      q('short', { format: 'short', nodeId: 'u1', coveredNodeIds: [] }),
-      q('outside', { format: 'mc5', nodeId: 'u1', coveredNodeIds: ['u3'] }),
-      q('bare'),
-    ];
-    expect(workbookQuizzes(list, scope).map((x) => x.id)).toEqual(['ok', 'bare']);
-    expect(workbookQuizzes(list).map((x) => x.id)).toEqual(['ok', 'outside', 'bare']);
   });
 
   it('단원 이름: 지난번 보던 단원과 윗단원. 없는 id는 빠진다', async () => {

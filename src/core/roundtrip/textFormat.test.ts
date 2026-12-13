@@ -6,14 +6,13 @@ import { labelNumber, parseText, planFromText } from './textFormat';
 let n = 0;
 const deps = { uuid: () => `00000000-0000-4000-8000-9${String(++n).padStart(11, '0')}`, now: () => '2026-11-10T00:00:00.000Z', tag: () => 'ab12' };
 
-// 목업 과목에 1 · 2 · 3장이 있어 새 장은 4장 (샘플 3장은 예전 9장, 2026-12-13)
 const NEW_CHAPTER = `
 네, 아래처럼 정리했어요.
 \`\`\`
-===NODE: 4 | Git 심화===
+===NODE: 3 | Git 심화===
 [SUMMARY] 브랜치 전략과 되돌리기
-===NODE: 4.1 | 되돌리기===
-===NODE: 4.1.1 | reset과 revert===
+===NODE: 3.1 | 되돌리기===
+===NODE: 3.1.1 | reset과 revert===
 [SUMMARY] 커밋을 되돌리는 두 방법
 [IMAGE_SLOT: fig_1 | reset과 revert 비교 그림 (강의노트 7p)]
 [BRIDGE]
@@ -58,7 +57,7 @@ describe('구분자 텍스트 형식', () => {
   it('노드·그림 자리·문제를 읽는다', () => {
     const { nodes, errors } = parseText(NEW_CHAPTER);
     expect(errors).toEqual([]);
-    expect(nodes.map((x) => x.num)).toEqual(['4', '4.1', '4.1.1']);
+    expect(nodes.map((x) => x.num)).toEqual(['3', '3.1', '3.1.1']);
     expect(nodes[2]!.slots[0]).toMatchObject({ key: 'fig_1', caption: 'reset과 revert 비교 그림 (강의노트 7p)' });
     expect(nodes[2]!.quizzes.map((q) => q.format)).toEqual(['mc5', 'ox', 'mc3']);
   });
@@ -71,7 +70,7 @@ describe('구분자 텍스트 형식', () => {
     const [ch, sec, unit] = r.plan.nodes;
     expect([ch!.kind, sec!.kind, unit!.kind]).toEqual(['chapter', 'section', 'unit']);
     expect(sec!.parentId).toBe(ch!.id);
-    expect(unit!.label).toBe('4.1.1 reset과 revert');
+    expect(unit!.label).toBe('3.1.1 reset과 revert');
     expect(r.plan.slots).toEqual([expect.objectContaining({ key: 'ab12_fig_1' })]);
     const concept = r.plan.revisions.find((x) => x.mediaKeys.length);
     expect(concept?.mediaKeys).toEqual(['ab12_fig_1']);

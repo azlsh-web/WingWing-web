@@ -13,10 +13,8 @@ import { Loading, SkelLines } from '../ui';
 import type { ViewPrefs } from './contracts';
 import './AppFrame.css';
 
-// 설정 판은 홈 첫 화면 번들에 넣지 않는다(펫쌤 그림 · 소리 설정까지 커진다). 대신 화면이 뜨고 한가할 때 미리 받아 둔다 —
-// ⚙를 누른 뒤에 받기 시작하면 잠깐 회색 뼈대만 번쩍였다 (2026-12-13)
-const loadSettings = () => import('../features/subject/notes/AppSettings');
-const AppSettings = lazy(loadSettings);
+// 설정 판은 ⚙를 처음 누를 때 받는다 — 홈 첫 화면 번들에 펫쌤 그림 · 소리 설정까지 넣지 않으려고
+const AppSettings = lazy(() => import('../features/subject/notes/AppSettings'));
 
 export function AppFrame({ atHome = false, onHome, prefs, onPrefs, account, onHelp, children }: {
   /** 지금 홈인가 — 🏠가 켜진 색, 누르면 맨 위로 */
@@ -35,25 +33,15 @@ export function AppFrame({ atHome = false, onHome, prefs, onPrefs, account, onHe
   // 폰: 글 쓰는 칸에 포커스가 있으면(키보드) 아래 막대를 숨긴다 — 과목 화면과 같은 지킴이
   const [frame, setFrame] = useState<HTMLDivElement | null>(null);
   useTypingFlag(frame);
-  // Esc · ✨ 새 기능 안내(WhatsNew가 보내는 신호)로 닫는다 — 과목 화면 ⚙와 같다.
-  // 팝업(로그인 안내 · 닉네임 등)이 떠 있으면 Esc는 맨 위 팝업만 닫는다 — 뒤의 설정 판까지 한 번에 닫히지 않게
+  // Esc · ✨ 새 기능 안내(WhatsNew가 보내는 신호)로 닫는다 — 과목 화면 ⚙와 같다
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) setOpen(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
     const shut = () => setOpen(false);
     window.addEventListener('keydown', onKey);
     window.addEventListener('wingwing:close-settings', shut);
     return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('wingwing:close-settings', shut); };
   }, [open]);
-  useEffect(() => {
-    const warm = () => { void loadSettings().catch(() => {}); };
-    if (typeof window.requestIdleCallback === 'function') {
-      const id = window.requestIdleCallback(warm, { timeout: 4000 });
-      return () => window.cancelIdleCallback(id);
-    }
-    const id = window.setTimeout(warm, 2000);
-    return () => window.clearTimeout(id);
-  }, []);
   const home = () => {
     close();
     if (atHome) document.querySelector('.app-frame-main')?.scrollTo({ top: 0, behavior: 'smooth' });

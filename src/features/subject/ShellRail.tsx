@@ -9,7 +9,7 @@ import './Rail.css';
 export function SettingsButton({ open, onToggle, className = 'magic-btn' }: { open: boolean; onToggle: () => void; className?: string }) {
   return (
     <button type="button" className={`${className} ${open ? 'on' : ''}`} onClick={onToggle} aria-expanded={open}
-      data-tour="settings" aria-label="설정" data-tip={open ? '설정 닫기' : '설정: 펫쌤 · 소리 · 출처 쪽 · 글씨 크기 · 계정'}>
+      data-tour="settings" aria-label="설정" title={open ? '설정 닫기' : '설정: 펫쌤 · 소리 · 출처 쪽 · 글씨 크기 · 계정'}>
       {/* 열려 있으면 ×: ☰ 목차 · 필터와 같은 모양 (사용자 2026-12-01) */}
       {open ? <X size={20} aria-hidden /> : <Settings size={20} aria-hidden />}
     </button>
@@ -30,7 +30,7 @@ export function ShellRail({ atHome, onHome, settingsOpen, onSettings }: {
   return (
     <nav className="subject-rail shell-rail" aria-label="화면 이동">
       <button type="button" className={`rail-btn rail-home${atHome ? ' on' : ''}`} onClick={onHome} aria-current={atHome ? 'page' : undefined}
-        aria-label="홈으로" data-tip={atHome ? '홈' : '홈으로'}>
+        aria-label="홈으로" title={atHome ? '홈' : '홈으로'}>
         <Home size={20} aria-hidden />
       </button>
       <SettingsButton className="rail-btn rail-panel-btn" open={settingsOpen} onToggle={onSettings} />

@@ -131,20 +131,6 @@ export function sessionTodo(snap: SubjectCalendar, x: Session, now: Date): Sessi
   return 'transcript';
 }
 
-/**
- * 전사본 넣기를 '할 일'로 알리는 기간(일). 끝난 지 이만큼 안 된 수업만 주황으로 칠하고 🎙에 센다 (2026-12-13).
- * 더 지난 수업은 '지난 수업'으로만 보인다. 그 날을 누르면 전사본은 여전히 넣을 수 있다(sessionTodo는 그대로)
- */
-export const TRANSCRIPT_TODO_DAYS = 7;
-const DAY_MS = 86_400_000;
-
-/** 할 일로 알릴 것: 녹음 시작 확인 · 녹음 중 · 끝난 지 TRANSCRIPT_TODO_DAYS일이 안 된 수업의 전사본 넣기 */
-export function sessionAlert(snap: SubjectCalendar, x: Session, now: Date): SessionTodo {
-  const todo = sessionTodo(snap, x, now);
-  if (todo !== 'transcript') return todo;
-  return now.getTime() - at(x.date, x.endTime).getTime() <= TRANSCRIPT_TODO_DAYS * DAY_MS ? todo : null;
-}
-
 /** 지금 수업 중(15분 전~끝)인 수업 */
 export function liveSession(snap: SubjectCalendar, now: Date): Session | null {
   const today = isoDate(now);
@@ -153,45 +139,13 @@ export function liveSession(snap: SubjectCalendar, now: Date): Session | null {
     .find((x) => !x.cancelled && t >= at(x.date, x.startTime).getTime() - LEAD_MS && t <= at(x.date, x.endTime).getTime()) ?? null;
 }
 
-/** 전사본을 아직 안 넣은, 끝난 지 TRANSCRIPT_TODO_DAYS일이 안 된 수업 (오래된 것부터) */
+/** 전사본을 아직 안 넣은 끝난 수업 (오래된 것부터) */
 export function pendingTranscripts(snap: SubjectCalendar, now: Date): Session[] {
-  // 과목 만들기 전 수업도 센다(학기 첫날부터). 다만 일주일이 넘은 수업은 할 일로 세지 않는다 — 녹음하지 않는 과목은 지난 수업이 전부 할 일이 됐다
-  const { start } = termRange(snap.subject);
-  const weekAgo = isoDate(new Date(now.getTime() - (TRANSCRIPT_TODO_DAYS + 1) * DAY_MS));
-  const from = start > weekAgo ? start : weekAgo;
+  // 과목을 학기 중간에 만들어도 이미 한 수업의 전사본을 넣을 수 있게, 학기 첫날부터 본다
+  const { start: from } = termRange(snap.subject);
   const to = isoDate(now);
   if (from > to) return [];
-  return sessionsBetween(snap.subject, snap.classEvents, from, to).filter((x) => sessionAlert(snap, x, now) === 'transcript');
-}
-
-/** 한 달 달력 칸 하나의 상태 (✎ 과목 관리 판): 수업 · 보강 · 휴강 · 지난 수업 · 할 일 · 녹음본 들어옴 */
-export type CalendarDay = {
-  /** 휴강이 아닌 수업이 있다 */
-  cls: boolean;
-  /** 그중 보강이 있다 */
-  extra: boolean;
-  /** 수업이 전부 휴강 */
-  off: boolean;
-  /** 수업이 모두 끝났다 */
-  past: boolean;
-  /** 알릴 할 일이 있다 (sessionAlert) */
-  todo: boolean;
-  /** 그 날 전사본(녹음본)이 들어왔다 */
-  got: boolean;
-};
-
-/** sessions = 그 달의 수업일(sessionsBetween). 그 날 것만 골라 본다 */
-export function calendarDay(snap: SubjectCalendar, sessions: Session[], date: IsoDate, now: Date): CalendarDay {
-  const list = sessions.filter((x) => x.date === date);
-  const live = list.filter((x) => !x.cancelled);
-  return {
-    cls: live.length > 0,
-    extra: live.some((x) => x.extra),
-    off: list.length > 0 && !live.length,
-    past: live.length > 0 && live.every((x) => at(x.date, x.endTime).getTime() < now.getTime()),
-    todo: live.some((x) => sessionAlert(snap, x, now) !== null),
-    got: live.length > 0 && snap.lectures.some((l) => l.date === date && !!l.transcriptText.trim()),
-  };
+  return sessionsBetween(snap.subject, snap.classEvents, from, to).filter((x) => sessionTodo(snap, x, now) === 'transcript');
 }
 
 /** 가장 가까운 시험 (지난 시험은 빼고, 날짜 없는 시험은 뒤로) */

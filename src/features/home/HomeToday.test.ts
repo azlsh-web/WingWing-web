@@ -40,18 +40,6 @@ describe('홈 맨 위 (HomeToday)', () => {
     expect(html).not.toContain('틀린 문제');
   });
 
-  it('7일보다 오래된 풀이만 있으면 막대도 숫자도 비우고 그렇다고 말한다', () => {
-    const old = summarize([{
-      subjectId: 's1',
-      quizzes: [{ id: 'q1', contentHash: 'h' }],
-      attempts: [{ id: 'a1', userId: 'u', quizId: 'q1', solveId: 'a1', selectedChoice: 0, isCorrect: true, peeked: false, at: new Date(2026, 10, 20, 10).toISOString(), contentHash: 'h' }],
-    }], now);
-    const html = draw({ tally: old.tallies.get('s1'), summary: old });
-    expect(html).not.toContain('hw-nums');
-    expect(html).not.toContain('hw-bar');
-    expect(html).toContain('최근 7일엔 푼 문제가 없어요');
-  });
-
   it('홈 요약을 못 받으면 이어서 카드만 그린다 (숫자 칸은 없다)', () => {
     const html = draw({ summary: null });
     expect(html).toContain('class="ht solo"');

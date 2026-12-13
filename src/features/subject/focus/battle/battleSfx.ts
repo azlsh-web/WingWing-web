@@ -3,19 +3,12 @@
  * - 정답 적중: 묵직한 타격 펀치 + 콤보가 쌓일수록 높아지는 맑은 타격음 (3콤보 이상 피버 화음)
  * - 오답: 낮고 짧은 둔탁음
  * - 힌트(방어): 부드러운 종소리
- * - 승리: 상승 아르페지오 팡파르 (⚙️ 소리의 '대결 승리' 파일을 못 틀 때만)
- * ⚙️ 🔊 소리 스위치 · 효과음 크기를 따른다: 꺼 두면 소리를 내지 않고, 크기만큼 줄여 낸다 (2026-12-13, 전엔 꺼도 났다)
+ * - 승리: 상승 아르페지오 팡파르
  */
-import { liveLevel } from '../../sound/prefs';
 
 let sharedCtx: AudioContext | null = null;
-/** 이번 소리에 곱할 크기 (0~1) — getAudioCtx가 부를 때마다 ⚙️ 값으로 맞춘다 */
-let level = 1;
 
 function getAudioCtx(): AudioContext | null {
-  // 소리를 끄거나 효과음 크기가 0이면 AudioContext도 만들지 않는다
-  level = liveLevel('sfx');
-  if (level <= 0) return null;
   if (typeof window === 'undefined') return null;
   const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!Ctor) return null;
@@ -49,7 +42,7 @@ function playTone(
   osc.frequency.exponentialRampToValueAtTime(Math.max(24, freqEnd), now + duration);
 
   gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.linearRampToValueAtTime(Math.max(0.0002, gainPeak * level), now + 0.012);
+  gain.gain.linearRampToValueAtTime(gainPeak, now + 0.012);
   gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
 
   osc.connect(gain);

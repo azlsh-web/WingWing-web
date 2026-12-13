@@ -150,9 +150,7 @@ unitSeeds.forEach(([parentId, u], i) => {
 /** unit 번호(1~10) → id */
 export const seedUnitId = (n: number) => sid(2, 100 + n);
 
-// ── v2 샘플 (schema v2): 항목(▸) 하나 = concept 블록 하나, 항목 아래 펫쌤 설명(supplement), 출처 쪽.
-// 장 번호는 1 · 2 다음 3장 — 예전엔 9장이라 샘플 본문이 2장에서 9장으로 건너뛰어 보였다(2026-12-13). 자료도 3주차 '03 …'이다.
-// 1 · 2장(다리 + 개념 목록, v1)과 모양이 다른 것은 두 저장 방식을 다 보여 주려고 그대로 둔다(content.test가 v1 길을 본다)
+// ── v2 샘플 (schema v2): 항목(▸) 하나 = concept 블록 하나, 항목 아래 펫쌤 설명(supplement), 출처 쪽
 const CH3 = sid(2, 7);
 const S31 = sid(2, 8);
 export const SEED_V2_UNIT_ID = sid(2, 201);
@@ -161,11 +159,11 @@ const materials: Material[] = [
   { id: LICENSE_NOTE, subjectId: SEED_SUBJECT_ID, name: '03 오픈소스 라이선스.pdf', kind: 'slides', pageCount: 30, week: 3, createdAt: T0 },
 ];
 containers.push(
-  { id: CH3, subjectId: SEED_SUBJECT_ID, parentId: null, position: 'a2', kind: 'chapter', label: '3장 오픈소스 라이선스', oneLineSummary: '라이선스 종류와 의무',
+  { id: CH3, subjectId: SEED_SUBJECT_ID, parentId: null, position: 'a2', kind: 'chapter', label: '9장 오픈소스 라이선스', oneLineSummary: '라이선스 종류와 의무',
     sources: [{ materialId: LICENSE_NOTE, from: 1, through: 30 }] },
-  { id: S31, subjectId: SEED_SUBJECT_ID, parentId: CH3, position: 'a0', kind: 'section', label: '3.1 라이선스 종류' },
+  { id: S31, subjectId: SEED_SUBJECT_ID, parentId: CH3, position: 'a0', kind: 'section', label: '9.1 라이선스 종류' },
 );
-units.push({ id: SEED_V2_UNIT_ID, subjectId: SEED_SUBJECT_ID, parentId: S31, position: 'a0', kind: 'unit', label: '3.1.1 퍼미시브와 카피레프트' });
+units.push({ id: SEED_V2_UNIT_ID, subjectId: SEED_SUBJECT_ID, parentId: S31, position: 'a0', kind: 'unit', label: '9.1.1 퍼미시브와 카피레프트' });
 type V2Seed = { md: string; group?: string; from?: number; through?: number; supp?: { md: string; style: 'explain' | 'emphasis'; date: string } };
 const v2Items: V2Seed[] = [
   { group: '라이선스는 의무의 강도에 따라 둘로 나뉜다', md: '▸ **퍼미시브 라이선스**: 저작권 고지만 남기면 수정·재배포·상업 이용 자유 (MIT, BSD, Apache 2.0)', from: 7, through: 8,
@@ -343,20 +341,8 @@ const lectures: LectureSession[] = [
   },
 ];
 
-const DAY_MS = 86_400_000;
-/**
- * 풀이 기록을 하루 단위로 통째 옮겨, 마지막 풀이가 `to`보다 한 시간 넘게 앞선 가장 늦은 같은 시각에 오게 한다(날 간격 그대로).
- * 로그인 전 둘러보기용: 고정 날짜(10~11월) 그대로면 홈 '최근 7일' 막대가 늘 비었다 (2026-12-13)
- */
-function moveAttemptsNear(rows: QuizAttempt[], to: Date) {
-  const last = Math.max(...rows.map((a) => Date.parse(a.at)));
-  const days = Math.floor((to.getTime() - 3_600_000 - last) / DAY_MS);
-  for (const a of rows) a.at = new Date(Date.parse(a.at) + days * DAY_MS).toISOString();
-}
-
-/** recentTo가 있으면 풀이 기록 날짜를 그때 가까이로 옮긴다(로그인 전 둘러보기). 테스트 · 개발용 목업은 고정 날짜 그대로 */
-export function createSeed(opts: { recentTo?: Date } = {}) {
-  const seed = structuredClone({
+export function createSeed() {
+  return structuredClone({
     subjects: [subject],
     exams,
     nodes: [...containers, ...units],
@@ -370,6 +356,4 @@ export function createSeed(opts: { recentTo?: Date } = {}) {
     quizMemos,
     lectures,
   });
-  if (opts.recentTo && seed.attempts.length) moveAttemptsNear(seed.attempts, opts.recentTo);
-  return seed;
 }

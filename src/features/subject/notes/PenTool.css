@@ -56,15 +56,6 @@
   outline: 2px solid var(--color-text);
   outline-offset: var(--space-half);
 }
-/* 폰: 도구줄이 345px에 양옆 여백 8px이라 좁은 폰에서 끝이 잘렸다 — 칸 폭과 구분선 여백만 줄여 약 300px(320px 폰에도 들어감).
-   누르는 높이는 그대로 두고, 그래도 화면보다 넓으면 줄을 바꿔 잘리지 않게 */
-.pen-bar { max-width: calc(100vw - var(--space-2) * 2); }
-@media (max-width: 760px) {
-  .pen-bar { flex-wrap: wrap; justify-content: center; }
-  .pen-bar button { width: calc(var(--space-4) * 2 + var(--space-1)); }
-  .pen-bar .pen-palette button { width: calc(var(--space-6) + var(--space-1)); }
-  .pen-bar .pen-sep { margin-inline: var(--space-half); }
-}
 .read :is([data-pen-hover], [data-pen-hover] *) { cursor: none !important; }
 /* 포스트잇은 개념 칸 어디든 붙인다 — 여백 위에서도 포스트잇 커서만 */
 .col-2:is([data-pen-hover], [data-pen-hover] *) { cursor: none !important; }

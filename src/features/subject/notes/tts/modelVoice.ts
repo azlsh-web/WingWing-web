@@ -154,13 +154,9 @@ export async function hasSavedModel(): Promise<boolean> {
   return saved;
 }
 
-/** 이 브라우저가 쌤 목소리 모델을 받아 쓸 수 있나 (⚙️에서 받기를 보일지) */
-export const modelSupported = supported;
-
 /**
  * 🎧를 눌렀는데 받아 둔 모델이 없으면(사용자 2026-12-12) ⚙️를 열어 🎧 쌤 목소리 "받기"로 안내한다.
  * 안내했으면 true — 이번 🎧는 읽지 않는다(설정이 글을 덮는 폰에서 뒤에서 소리만 나지 않게). 다음 🎧부터는 기기 목소리로 읽는다.
- * (12-13에 '바로 기기 목소리로 읽기'로 바꿨다가 사용자 설계대로 되돌림)
  */
 export function guideToModel(): boolean {
   if (guided || saved !== false || !supported() || view.state === 'loading') return false;

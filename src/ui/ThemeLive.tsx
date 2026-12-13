@@ -1,9 +1,8 @@
 /**
  * 살아 움직이는 테마 (사용자 2026-11-26: "화면 전체가 하나의 테마, 물체마다 실시간 미니게임처럼").
- * 캔버스 세 장으로 화면 하나를 풍경 한 장처럼 그린다(클릭은 모두 지나감).
+ * 캔버스 두 장으로 화면 하나를 풍경 한 장처럼 그린다(클릭은 둘 다 지나감).
  * - 뒤: 패널 뒤에 깔리는 풍경(파도·언덕·쌓인 눈·오로라). 양옆 패널은 반투명이라 한 장으로 이어져 보인다.
- * - 공중: 늘 날아다니는 것(꽃잎·낙엽·눈송이). 본문 뒤라 글자 · 선지 버튼을 가리지 않는다 (2026-12-13).
- * - 앞: 누르기 · 끌기에 대한 짧은 반응(반짝임·눈덩이·물수제비)만 본문 위에.
+ * - 앞: 패널 위로 날아다니는 것(꽃잎·낙엽·눈송이·물방울). 적게·작게.
  * 테마마다 놀이는 src/ui/themeLive/*.ts. 마우스 움직임은 어디서나, 누르기는 버튼·입력·펜 자국이 아닌 곳(본문 글자 위 포함)에서 반응한다.
  * 기기의 '움직임 줄이기'·⚙️ 배경 움직임 OFF·탭이 숨으면 멈추고, 풍경은 멈춘 그림 한 장으로 남긴다.
  * 그림은 public/themes/*.svg (Codex가 그림).
@@ -47,13 +46,12 @@ export function ThemeLive() {
   const theme = useTheme();
   const motionOn = useThemeMotion();
   const backRef = useRef<HTMLCanvasElement>(null);
-  const airRef = useRef<HTMLCanvasElement>(null);
   const frontRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
-    const bc = backRef.current, ac = airRef.current, fc = frontRef.current;
-    const bg = bc?.getContext('2d'), ag = ac?.getContext('2d'), fg = fc?.getContext('2d');
-    if (!bc || !ac || !fc || !bg || !ag || !fg) return;
+    const bc = backRef.current, fc = frontRef.current;
+    const bg = bc?.getContext('2d'), fg = fc?.getContext('2d');
+    if (!bc || !fc || !bg || !fg) return;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
     const imgs = new Map<string, HTMLImageElement>();
     for (const n of SPRITES[theme] ?? []) { const im = new Image(); im.src = `/themes/${n}.svg`; imgs.set(n, im); }
@@ -76,8 +74,6 @@ export function ThemeLive() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       // 뒤 풍경은 패널 뒤라 덜 선명해도 된다 — 무거운 그라데이션이 많아 해상도를 아낀다
       sizeTo(bc, bg, Math.min(dpr, 1.25));
-      // 공중도 본문 뒤라 아주 선명할 필요는 없다 — 폰에서 무겁지 않게
-      sizeTo(ac, ag, Math.min(dpr, 1.5));
       sizeTo(fc, fg, dpr);
     };
     measure();
@@ -86,9 +82,8 @@ export function ThemeLive() {
     let raf = 0, last = performance.now();
     let lastMove = { x: 0, y: 0, t: 0 };
     const draw = () => {
-      bg.clearRect(0, 0, w.W, w.H); ag.clearRect(0, 0, w.W, w.H); fg.clearRect(0, 0, w.W, w.H);
+      bg.clearRect(0, 0, w.W, w.H); fg.clearRect(0, 0, w.W, w.H);
       scene.back(bg, w); bg.globalAlpha = 1;
-      scene.air?.(ag, w); ag.globalAlpha = 1;
       scene.front(fg, w); fg.globalAlpha = 1;
     };
     const frame = (now: number) => {
@@ -105,7 +100,7 @@ export function ThemeLive() {
       cancelAnimationFrame(raf);
       if (!running()) {
         // 멈춤: 풍경은 그림 한 장으로 남기고, 날아다니는 것은 지운다
-        const still = () => { bg.clearRect(0, 0, w.W, w.H); ag.clearRect(0, 0, w.W, w.H); fg.clearRect(0, 0, w.W, w.H); scene.back(bg, w); bg.globalAlpha = 1; };
+        const still = () => { bg.clearRect(0, 0, w.W, w.H); fg.clearRect(0, 0, w.W, w.H); scene.back(bg, w); bg.globalAlpha = 1; };
         still();
         // 그림이 늦게 불러와지면 한 번 더
         for (const im of imgs.values()) if (!im.complete) im.addEventListener('load', still, { once: true });
@@ -218,7 +213,6 @@ export function ThemeLive() {
   return (
     <>
       <canvas ref={backRef} className="theme-back" aria-hidden />
-      <canvas ref={airRef} className="theme-air" aria-hidden />
       <canvas ref={frontRef} className="theme-live" aria-hidden />
     </>
   );

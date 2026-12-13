@@ -226,7 +226,6 @@ export function Toc({ tree, selectedId, openIds, viewingId, onSelect, workbookSc
           onWorkbookScope(draftScope);
           setDraftScope(null);
         }}>
-          {/* 이름은 사용자가 정한 '범위 수정' · '범위 수정 완료' (12-13에 바꿨다가 되돌림) */}
           <ListChecks size={16} aria-hidden /> {picking ? '범위 수정 완료' : '범위 수정'}
         </Button>
         {/* 모두 선택 · 모두 해제는 범위 수정 버튼 오른쪽 — 목차를 내려도 늘 보인다 (사용자 2026-12-13) */}

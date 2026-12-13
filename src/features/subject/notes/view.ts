@@ -14,15 +14,6 @@ import { DEFAULT_VOICE, isPetVoice, type Id, type PetVoice, type TextEditTarget 
 
 export type MineEdits = { edited: ReadonlySet<Id>; save: (target: TextEditTarget, text: string) => Promise<void>; revert: (target: TextEditTarget) => Promise<void>; officialText: (id: Id) => string };
 
-/**
- * ✏️로 내가 고친 블록인가 — "내가 고침" 표시(누르면 🕘)를 단다 (12-13).
- * 이 블록 글을 고쳤거나, 개념 · 항목 ✏️에서 함께 고치는 단원 제목(withTitle: v2는 첫 항목만)을 고쳤으면
- */
-export function editedByMe(edited: ReadonlySet<Id> | undefined, at: { blockId: Id; nodeId: Id; part: 'bridge' | 'concept' | 'item' | 'supplement'; withTitle: boolean }): boolean {
-  if (!edited) return false;
-  return edited.has(at.blockId) || (at.withTitle && (at.part === 'item' || at.part === 'concept') && edited.has(at.nodeId));
-}
-
 export type SubjectView = { canEdit: boolean; showNotes: boolean; setShowNotes?: (on: boolean) => void; voice?: PetVoice; showSources?: boolean; blankUnits?: ReadonlySet<Id>; readOnly?: boolean; mine?: MineEdits };
 export const SubjectViewContext = createContext<SubjectView>({ canEdit: true, showNotes: false });
 export const useSubjectView = () => useContext(SubjectViewContext);
@@ -45,15 +36,12 @@ export function loadVoice(): PetVoice {
     return DEFAULT_VOICE;
   }
 }
-/** 펫쌤을 바꿨다고 같은 탭의 다른 화면(홈 이어서 카드 그림)에 알린다 — 홈(features/home/today.ts)이 같은 이름으로 듣는다 */
-const VOICE_EVENT = 'wingwing:pet-voice';
 export function saveVoice(v: PetVoice) {
   try {
     localStorage.setItem(VOICE_KEY, v);
   } catch {
     // 저장이 막혀도 지금 화면에는 반영된다
   }
-  if (typeof window !== 'undefined') window.dispatchEvent(new Event(VOICE_EVENT));
 }
 
 export function saveShowNotes(on: boolean) {
@@ -100,28 +88,6 @@ export function loadTextScale(): number {
 export function saveTextScale(v: number) {
   try {
     localStorage.setItem(SCALE_KEY, String(v));
-  } catch {
-    // 저장이 막혀도 지금 화면에는 반영된다
-  }
-}
-
-/** 문제 풀기 모양 — 목록(지금 방식, 기본) · 한 문제씩(예전 ajou-bio-study의 듀오링고식). 이 기기에만 기억 (사용자 2026-12-13) */
-export const QUIZ_VIEWS = [
-  { value: 'list', label: '목록으로' },
-  { value: 'one', label: '한 문제씩' },
-] as const;
-export type QuizView = (typeof QUIZ_VIEWS)[number]['value'];
-const QUIZ_VIEW_KEY = 'wingwing:quiz-view';
-export function loadQuizView(): QuizView {
-  try {
-    return localStorage.getItem(QUIZ_VIEW_KEY) === 'one' ? 'one' : 'list';
-  } catch {
-    return 'list';
-  }
-}
-export function saveQuizView(v: QuizView) {
-  try {
-    localStorage.setItem(QUIZ_VIEW_KEY, v);
   } catch {
     // 저장이 막혀도 지금 화면에는 반영된다
   }

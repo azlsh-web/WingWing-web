@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { authConfigured } from '../config/supabase';
 import { authAPIService } from '../services/authApi';
-import { Button } from '../ui';
+import { Button, Loading, Skel } from '../ui';
 import './auth.css';
 
 // 켜진 공급자만 보인다(GET /api/auth/providers). 네이버는 Supabase에 등록하면 저절로 나타난다
@@ -52,10 +52,10 @@ export default function SocialLoginButtons() {
     }
   }
 
+  if (isPending) return <Loading what="로그인 방법"><Skel w="100%" h={44} /></Loading>;
   if (!authConfigured) return <p className="auth-error" role="alert">로그인 설정이 없어요. 관리자에게 알려 주세요.</p>;
-  // 구글이 유일한 로그인이라, 상태 확인(API 서버)이 실패해도 · 아직 묻는 중이어도 구글 버튼은 보인다 — 서버가 잠든 동안 로그인 길이 막히지 않게.
-  // 묻는 동안 회색 빈 상자를 그렸더니 팝업이 열릴 때마다 번쩍였다 (2026-12-13). 다른 공급자(네이버)는 답이 오면 붙는다
-  const shown = isError || isPending ? PROVIDERS.filter(({ key }) => key === 'google') : PROVIDERS.filter(({ key }) => providers?.[key]?.enabled === true);
+  // 구글이 유일한 로그인이라, 상태 확인(API 서버)이 실패해도 구글 버튼은 보인다 — 서버가 잠든 동안 로그인 길이 막히지 않게
+  const shown = isError ? PROVIDERS.filter(({ key }) => key === 'google') : PROVIDERS.filter(({ key }) => providers?.[key]?.enabled === true);
   if (!shown.length) return <p className="auth-error" role="alert">지금은 로그인할 수 없어요. 관리자에게 알려 주세요.</p>;
   return (
     <div className="auth-form">

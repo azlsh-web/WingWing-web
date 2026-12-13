@@ -14,8 +14,7 @@ export function SubjectSkeleton() {
   return (
     <Loading what="과목" className="subject subject-skel">
       <div className="subject-rail" aria-hidden>
-        {/* 실제 줄과 같은 칸 수: ⌂ · ☰ · 개념 · 문제집 · ⚙ (PC는 ⚙만 맨 아래) */}
-        {Array.from({ length: 5 }, (_, i) => <Skel key={i} w={28} h={28} className="rail-skel" />)}
+        {Array.from({ length: 3 }, (_, i) => <Skel key={i} w={28} h={28} className="rail-skel" />)}
       </div>
       <div className="subject-grid">
         <div className="col col-2">

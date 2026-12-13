@@ -6,10 +6,6 @@
 .plans-back:hover, .plans-back:focus-visible { background: var(--color-surface-2); }
 .plans-test { margin: 0; padding: var(--space-3); border-radius: var(--radius); background: var(--color-warn-soft); font-size: var(--text-sm); line-height: 1.55; }
 .plans-test strong { color: var(--color-warn); }
-/* 관리자 칸: 요금제 카드 위, 지금 내 것이라 초록 ✓ */
-.plans-admin { display: grid; gap: var(--space-2); padding: var(--space-4); border-radius: var(--radius); background: var(--color-surface-2); outline: 2px solid var(--color-ok); outline-offset: -2px; }
-.plans-admin h2 { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-size: var(--text-lg); }
-.plans-admin h2 svg { color: var(--color-ok); }
 .plans-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
 .plan { display: grid; grid-template-rows: auto auto 1fr auto; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius); background: var(--color-surface); }
 /* 프로가 눈에 띄게: 다른 카드보다 밝은 바탕 + 굵은 윤곽 */

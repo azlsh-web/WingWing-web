@@ -10,11 +10,7 @@ import { useData } from '../../data/DataProvider';
 import type { StudyGroup } from '../../data/port';
 import type { Id } from '../../types/schema';
 import { Button, Loading, Modal, SkelRows, useToast } from '../../ui';
-import { groupConfirm, type GroupAsk } from './groupConfirm';
 import { GROUPS_KEY } from './peopleKeys';
-
-/** 묻는 창: 그룹 지우기(담당) · 그룹에서 나가기(그룹 사람) */
-type Confirm = { kind: GroupAsk; group: StudyGroup };
 
 export function Groups({ userId, onClose }: { userId?: Id; onClose: () => void }) {
   const port = useData();
@@ -23,7 +19,6 @@ export function Groups({ userId, onClose }: { userId?: Id; onClose: () => void }
   const list = useQuery({ queryKey: GROUPS_KEY, queryFn: () => port.listGroups() });
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
-  const [confirm, setConfirm] = useState<Confirm | null>(null);
 
   async function run(f: () => Promise<string>) {
     if (busy) return false;
@@ -49,21 +44,7 @@ export function Groups({ userId, onClose }: { userId?: Id; onClose: () => void }
     void run(async () => { await port.createGroup(n); setName(''); return `${n} 그룹을 만들었어요`; });
   }
 
-  function confirmed() {
-    if (!confirm) return;
-    const { kind, group: g } = confirm;
-    void run(async () => {
-      if (kind === 'delete') { await port.deleteGroup(g.id); return `${g.name} 그룹을 지웠어요`; }
-      if (!userId) throw new Error('로그인한 뒤에 나갈 수 있어요.');
-      await port.removeGroupMember(g.id, userId);
-      return `${g.name}에서 나왔어요`;
-    }).then((ok) => { if (ok) setConfirm(null); });
-  }
-
-  const ask = confirm ? groupConfirm(confirm.kind, confirm.group.name) : null;
-  // 묻는 창은 그룹 팝업 밖(형제)에 둔다 — 안에 두면 묻는 창을 닫을 때(취소) 그룹 팝업도 같이 닫힌다(dialog close가 위로 전해짐, SubjectCard와 같은 까닭)
   return (
-    <>
     <Modal open title="그룹" onClose={onClose}>
       <div className="gr-panel">
         <p className="hf-help">그룹에 넣은 과목은 그룹 사람 모두가 봐요(읽기만, 공개 신청 없이). 과목은 그 주인이 과목 판 ✎의 '그룹'에서 넣어요.</p>
@@ -79,25 +60,18 @@ export function Groups({ userId, onClose }: { userId?: Id; onClose: () => void }
           <p className="muted">아직 든 그룹이 없어요.</p>
         ) : (
           <ul className="gr-list">
-            {list.data.map((g) => <GroupItem key={g.id} group={g} userId={userId} busy={busy} run={run} onAsk={(kind) => setConfirm({ kind, group: g })} />)}
+            {list.data.map((g) => <GroupItem key={g.id} group={g} userId={userId} busy={busy} run={run} />)}
           </ul>
         )}
       </div>
     </Modal>
-    <Modal open={!!ask} title={ask?.title ?? ''} onClose={() => !busy && setConfirm(null)}
-      actions={<>
-        <Button variant="ghost" disabled={busy} onClick={() => setConfirm(null)}>취소</Button>
-        <Button variant="danger" disabled={busy} onClick={confirmed}>{ask?.action}</Button>
-      </>}>
-      <p>{ask?.body}</p>
-    </Modal>
-    </>
   );
 }
 
-function GroupItem({ group: g, userId, busy, run, onAsk }: { group: StudyGroup; userId?: Id; busy: boolean; run: (f: () => Promise<string>) => Promise<boolean>; onAsk: (kind: Confirm['kind']) => void }) {
+function GroupItem({ group: g, userId, busy, run }: { group: StudyGroup; userId?: Id; busy: boolean; run: (f: () => Promise<string>) => Promise<boolean> }) {
   const port = useData();
   const [email, setEmail] = useState('');
+  const [deleting, setDeleting] = useState(false);
   function add(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const e = email.trim();
@@ -110,10 +84,10 @@ function GroupItem({ group: g, userId, busy, run, onAsk }: { group: StudyGroup; 
         {g.isLeader && <Crown size={14} aria-label="내가 담당" className="mg-crown" />}
         <strong>{g.name}</strong>
         {g.isLeader ? (
-          <button className="mg-edit mg-del" disabled={busy} onClick={() => onAsk('delete')}
+          <button className="mg-edit mg-del" disabled={busy} onClick={() => setDeleting(true)}
             aria-label={`${g.name} 지우기`} title="그룹 지우기"><Trash2 size={15} aria-hidden /></button>
         ) : userId ? (
-          <Button size="small" variant="ghost" disabled={busy} onClick={() => onAsk('leave')}>나가기</Button>
+          <Button size="small" variant="ghost" disabled={busy} onClick={() => void run(async () => { await port.removeGroupMember(g.id, userId); return `${g.name}에서 나왔어요`; })}>나가기</Button>
         ) : null}
       </div>
       <ul className="mg-people-list" aria-label={`${g.name} 사람`}>
@@ -147,6 +121,13 @@ function GroupItem({ group: g, userId, busy, run, onAsk }: { group: StudyGroup; 
           ))}
         </ul>
       )}
+      <Modal open={deleting} title="그룹을 지울까요?" onClose={() => !busy && setDeleting(false)}
+        actions={<>
+          <Button variant="ghost" disabled={busy} onClick={() => setDeleting(false)}>취소</Button>
+          <Button variant="danger" disabled={busy} onClick={() => void run(async () => { await port.deleteGroup(g.id); return `${g.name} 그룹을 지웠어요`; }).then(() => setDeleting(false))}>지우기</Button>
+        </>}>
+        <p><strong>{g.name}</strong>을(를) 지워요. 든 과목은 그대로 남고, 그룹 사람들은 더 못 봐요.</p>
+      </Modal>
     </li>
   );
 }

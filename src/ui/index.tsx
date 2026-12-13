@@ -2,8 +2,7 @@
 /**
  * 공용 UI 부품.
  */
-import { Suspense, createContext, lazy, memo, use, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
-import { X } from 'lucide-react';
+import { Suspense, createContext, lazy, memo, use, useCallback, useContext, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { ringOf, type Ring } from '../core';
 import type { MasteryStat } from '../types/schema';
 import './ui.css';
@@ -44,7 +43,7 @@ export function Button({ variant = 'default', size = 'normal', className = '', t
 }
 
 // ── Modal (네이티브 <dialog>: Esc·포커스 가두기를 브라우저가 처리). 바깥(허공)을 누르면 닫힌다
-export function Modal({ open, title, onClose, children, actions, aside, closeButton = false }: {
+export function Modal({ open, title, onClose, children, actions, aside }: {
   open: boolean;
   title: string;
   onClose: () => void;
@@ -52,9 +51,6 @@ export function Modal({ open, title, onClose, children, actions, aside, closeBut
   actions?: ReactNode;
   /** 제목 줄 오른쪽에 함께 둘 것 */
   aside?: ReactNode;
-  /** 제목 줄 오른쪽 끝에 × 닫기. 취소 · 확인 버튼이 없는 판(과목 관리 · 로그인 안내)에 — 바깥 누르기 · Esc를 모르는 사람도 닫게.
-   *  누르면 onClose만 부른다(닫을지는 부르는 쪽이 정한다). 꼭 답해야 하는 창(닉네임 정하기)은 켜지 않는다 */
-  closeButton?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   // 안에서 누르기 시작해 바깥에서 뗀 드래그(글자 고르기)는 닫지 않는다 — 누른 곳·뗀 곳 모두 바깥일 때만
@@ -66,26 +62,15 @@ export function Modal({ open, title, onClose, children, actions, aside, closeBut
     if (open && !d.open) d.showModal();
     if (!open && d.open) d.close();
   }, [open]);
-  // Esc는 브라우저가 창을 먼저 닫는다. 부르는 쪽이 닫지 않기로 했으면(꼭 답해야 하는 닉네임 정하기) 다시 띄운다 (2026-12-13)
-  const openNow = useRef(open);
-  useLayoutEffect(() => { openNow.current = open; }, [open]);
-  const closed = () => {
-    onClose();
-    window.setTimeout(() => { const d = ref.current; if (d?.isConnected && openNow.current && !d.open) d.showModal(); }, 0);
-  };
-  const head = aside
-    ? <div className="ui-modal-head"><h2 id={titleId} className="ui-modal-title">{title}</h2>{aside}</div>
-    : <h2 id={titleId} className="ui-modal-title">{title}</h2>;
   return (
-    <dialog ref={ref} className="ui-modal" onClose={closed} aria-labelledby={titleId}
+    <dialog ref={ref} className="ui-modal" onClose={onClose} aria-labelledby={titleId}
       onMouseDown={(e) => { downOutside.current = e.target === e.currentTarget; }}
       onClick={(e) => { if (downOutside.current && e.target === e.currentTarget) onClose(); }}>
-      <div className={`ui-modal-body${closeButton ? ' has-x' : ''}`}>
-        {head}
+      <div className="ui-modal-body">
+        {aside ? <div className="ui-modal-head"><h2 id={titleId} className="ui-modal-title">{title}</h2>{aside}</div>
+          : <h2 id={titleId} className="ui-modal-title">{title}</h2>}
         {children}
         {actions && <div className="ui-modal-actions">{actions}</div>}
-        {/* 보이기는 제목 줄 오른쪽 끝, 순서는 맨 뒤 — 창이 열릴 때 첫 초점이 ×가 아니라 내용(로그인 버튼 등)에 가게 */}
-        {closeButton && <button type="button" className="ui-modal-x" onClick={onClose} aria-label="닫기" title="닫기"><X size={18} aria-hidden /></button>}
       </div>
     </dialog>
   );

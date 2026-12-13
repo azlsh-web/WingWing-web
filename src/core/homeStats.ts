@@ -6,14 +6,13 @@ import type { Quiz, QuizAttempt } from '../types/schema';
 import { localDate } from './insights';
 import { latestResults } from './mastery';
 import { firstPicks } from './solve';
-import { workbookQuizzes } from './workbook';
 
 /** 지금 쓰는 문제 total개 중 마지막 풀이가 맞은 것 right · 틀린 것 wrong. 나머지는 안 푼 것 */
 export type QuizTally = { total: number; right: number; wrong: number };
 
-/** 셀 문제는 문제집과 같은 정의(workbookQuizzes): 내린 문제 · 단답은 세지 않는다. 시험 범위는 홈 요약을 보내는 쪽이 같은 함수로 거른다 */
-export function quizTally(quizzes: (Pick<Quiz, 'id' | 'contentHash'> & Partial<Pick<Quiz, 'retired' | 'format' | 'nodeId' | 'coveredNodeIds'>>)[], attempts: QuizAttempt[]): QuizTally {
-  const active = workbookQuizzes(quizzes);
+/** quizzes는 지금 쓰는 문제(retired는 세지 않는다). quizBuckets의 correct · wrong · unsolved 개수와 같다 */
+export function quizTally(quizzes: (Pick<Quiz, 'id' | 'contentHash'> & { retired?: boolean })[], attempts: QuizAttempt[]): QuizTally {
+  const active = quizzes.filter((q) => !q.retired);
   const results = latestResults(attempts, active);
   let right = 0;
   let wrong = 0;

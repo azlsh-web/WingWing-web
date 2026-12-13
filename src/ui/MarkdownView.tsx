@@ -52,8 +52,8 @@ const remarkBreaks = () => (tree: MdNode) => splitBreaks(tree);
 
 const textOf = (n: HastNode): string => n.value ?? (n.children ?? []).map(textOf).join('');
 
-/** 빈칸 핵심어: 글자는 그대로 두고(펜 위치가 어긋나지 않게) 판 색 글자로만 칠한다. 버튼으로 바꾸지 않는다(펜툴이 버튼 안 글은 칠하지 않는다) —
- *  판 아래로 들면 숨기기(data-under)와 숨은 낱말 눌러 보기(data-peek)는 학습 화면의 판(cello/Cello.tsx)이 한다 */
+/** 빈칸 핵심어: 글자는 그대로 두고(펜 위치가 어긋나지 않게) 판 색 글자로만 칠한다. 누르기는 없다 —
+ *  판 아래로 들면 숨기는 건 학습 화면의 판이 한다(data-under). 2026-11-27 셀로판지 판으로 바뀌며 눌러서 확인하기는 없앴다 */
 function BlankMark({ children, as: Tag = 'mark' }: { children?: ReactNode; as?: 'mark' | 'strong' }) {
   return <Tag className="ui-blank">{children}</Tag>;
 }

@@ -5,6 +5,7 @@
  */
 import { apiUrl } from '../config/environment';
 import { supabase } from '../config/supabase';
+import type { AccessRequest } from '../types/auth';
 import type { MaterialPage } from '../types/schema';
 import type { AskDone, Billing, PaidPlanId, PayOrder, PayResult, PayReturn } from '../data/port';
 
@@ -153,6 +154,16 @@ export type OwnedSubject = {
 export type PublishRequest = { id: string; name: string; code: string | null; professor: string | null; ownerId: string; ownerName: string | null; ownerNickname: string | null; requestedAt: string };
 const data = async <T>(p: Promise<Data<T>>) => (await p).data;
 
+/** 열람 신청 (실습의 submissionAPI) */
+export const accessRequestAPI = {
+  createAccessRequest: (message: string) => data(api.post<Data<AccessRequest>>('/api/access-requests', { message })),
+  listMine: () => data(api.get<Data<AccessRequest[]>>('/api/access-requests/mine')),
+  listAccessRequests: (status?: string) => data(api.get<Data<AccessRequest[]>>('/api/access-requests', { query: { status } })),
+  approveAccessRequest: (id: number) => data(api.post<Data<Row>>(`/api/access-requests/${id}/approve`)),
+  rejectAccessRequest: (id: number) => data(api.put<Data<AccessRequest>>(`/api/access-requests/${id}`, { status: 'rejected' })),
+  deleteAccessRequest: (id: number) => api.delete<void>(`/api/access-requests/${id}`),
+};
+
 /** 과목 열람·자기 기록 — 행은 DB 모양(snake_case) 그대로 */
 export const subjectAPI = {
   presence: (where: unknown) => api.post<void>('/api/users/presence', { where }),
@@ -232,7 +243,7 @@ export type Upload = { path: string; token: string };
 /** 관리자 쓰기 — 기능별 엔드포인트 */
 export const adminAPI = {
   createSubject: (row: Row) => data(api.post<Data<Row>>('/api/admin/subjects', row)),
-  /** 🛠 관리자: 모든 과목과 주인 (비공개 포함) */
+  /** 🛠 개발자: 모든 과목과 주인 (비공개 포함) */
   listAllSubjects: () => data(api.get<Data<OwnedSubject[]>>('/api/admin/subjects/all')),
   updateSubject: (id: string, patch: Row) => data(api.patch<Data<Row>>(`/api/admin/subjects/${id}`, patch)),
   /** 🛠 관리자: 과목 주인 바꾸기 — 새 주인은 아주대 계정 · 관리자 */

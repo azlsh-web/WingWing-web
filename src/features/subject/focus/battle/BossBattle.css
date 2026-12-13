@@ -1484,8 +1484,3 @@
   .fb-victory-actions { padding: var(--space-3) var(--space-3) var(--space-4); gap: var(--space-2); }
   .fb-victory-actions .fb-kbd { display: none; }
 }
-
-/* 터치 기기(폰 · 태블릿)엔 Space 키가 없다: 머리 위 [Space] · 버튼 옆 키 표시를 숨긴다. 누르기 안내는 머리 위 O · 💡 · X 칩이 맡는다 */
-@media (hover: none) and (pointer: coarse) {
-  .fb-head-space kbd, .fb-kbd { display: none; }
-}

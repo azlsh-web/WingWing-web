@@ -38,24 +38,13 @@ export function loadPet(): PetVoice {
     return isPetVoice(v) ? v : DEFAULT_VOICE;
   } catch { return DEFAULT_VOICE; }
 }
-/**
- * 펫쌤이 바뀌면 다시 읽게 알려 준다: 같은 탭의 ⚙에서 바꾸면 과목 화면(saveVoice)이 이 이름의 알림을 보내고,
- * 다른 탭에서 바꾸면 storage 알림이 온다. 전에는 홈이 처음 한 번만 읽어서 ⚙에서 바꿔도 그림이 그대로였다 (2026-12-13)
- */
-const VOICE_EVENT = 'wingwing:pet-voice';
-export function subscribePet(onChange: () => void): () => void {
-  const onStorage = (e: StorageEvent) => { if (e.key === null || e.key === VOICE_KEY) onChange(); };
-  window.addEventListener(VOICE_EVENT, onChange);
-  window.addEventListener('storage', onStorage);
-  return () => { window.removeEventListener(VOICE_EVENT, onChange); window.removeEventListener('storage', onStorage); };
-}
 export const PET_IMG: Record<PetVoice, string> = { ttak: '/pets/ttak.svg', dajeong: '/pets/dajeong.svg', yaya: '/pets/yaya.svg' };
 
 const lastSolvedAt = (s: HomeSubjectStats) => s.attempts.reduce((max, a) => Math.max(max, Date.parse(a.at) || 0), 0);
 
 /**
  * 맨 위에 올릴 과목: 홈에서 마지막으로 연 과목 → 가장 최근에 문제를 푼 과목 → 지난 단원이 기억된 첫 과목 → 첫 과목.
- * subjectIds = 보고 있는 학기의 과목(보여 줄 순서). 다른 학기 과목은 넣지 않는다.
+ * subjectIds는 보여 줄 순서(지금 학기가 앞).
  */
 export function pickContinue(subjectIds: Id[], lastUnits: ReadonlyMap<Id, Id>, lastSubject: Id | null, stats?: HomeStats): { subjectId: Id; unitId?: Id } | null {
   if (!subjectIds.length) return null;
@@ -73,15 +62,12 @@ export type HomeSummary = {
   tallies: Map<Id, QuizTally>;
   /** 최근 7일 날짜별 풀이 (오래된 날이 먼저, 마지막이 오늘) */
   week: DayActivity[];
-  /**
-   * 최근 7일에 푼 문제 수 · 그중 맞힌 수 — 위 막대(week)를 더한 값이다.
-   * 전에는 지금까지 전부를 세어서 막대는 비었는데 아래는 "푼 문제 10 · 정답률 80%"로 보였다 (2026-12-13)
-   */
+  /** 한 번이라도 푼 문제 수 · 그중 마지막 풀이가 맞은 수 */
   solved: number;
   right: number;
   /** 연속으로 공부한 날 */
   streak: number;
-  /** 풀이 기록이 한 줄이라도 있나 (7일보다 오래된 것까지) */
+  /** 풀이 기록이 한 줄이라도 있나 */
   any: boolean;
 };
 
@@ -89,10 +75,10 @@ export type HomeSummary = {
 export function summarize(subjects: HomeSubjectStats[], now: Date): HomeSummary {
   const tallies = new Map(subjects.map((s) => [s.subjectId, quizTally(s.quizzes, s.attempts)]));
   const attempts = subjects.flatMap((s) => s.attempts);
-  const week = activityByDay(attempts, 7, now);
-  const solved = week.reduce((n, d) => n + d.solved, 0);
-  const right = week.reduce((n, d) => n + d.correct, 0);
-  return { tallies, week, solved, right, streak: studyStreak(attempts, now), any: attempts.length > 0 };
+  let solved = 0;
+  let right = 0;
+  for (const t of tallies.values()) { solved += t.right + t.wrong; right += t.right; }
+  return { tallies, week: activityByDay(attempts, 7, now), solved, right, streak: studyStreak(attempts, now), any: attempts.length > 0 };
 }
 
 /** 펫쌤 한마디 — 버튼 · 막대에 이미 있는 숫자는 되풀이하지 않는다 */

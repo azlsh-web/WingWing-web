@@ -13,7 +13,3 @@
 .set-panel .set-onoff.tts-nudge { border-radius: var(--radius); animation: tts-nudge 0.9s ease-in-out 2; }
 @keyframes tts-nudge { 50% { background: var(--color-accent-soft); } }
 @media (prefers-reduced-motion: reduce) { .set-panel .set-onoff.tts-nudge { animation-duration: 0.01s; background: var(--color-accent-soft); } }
-/* 받기 실패 · 못 둠 · 못 지움 한 줄 (2026-12-13) */
-.set-panel .tts-note { display: block; margin-top: 2px; color: var(--color-danger); }
-/* 받기 전: 목소리를 고를 수는 있지만 아직 그 목소리로 못 듣는다는 한 줄 (2026-12-13) */
-.tts-voices-note { margin: 0; padding: 0 var(--space-1) var(--space-1); color: var(--color-text-muted); font-size: 0.8em; line-height: 1.4; word-break: keep-all; overflow-wrap: anywhere; }

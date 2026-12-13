@@ -1,9 +1,8 @@
 /**
  * ✎ 과목 주인 판 — 홈 카드의 ✎ · 과목 안 ⚙ '과목 관리'(내 과목만)로 뜨는 팝업, 바깥을 누르면 닫힌다 (사용자 2026-11-27 · 12-08).
  *   머리줄: 과목 이름 · 🪄 마술봉 · 과목 정보 고치기 · 순서 ‹ › · 🗑 지우기 · 할 일이 있을 때만 🎙
- *   발표판(P1)에서는 🪄 · 🎙 · 달력의 할 일 · 녹음본 색을 숨긴다 (FEATURES.magic, 2026-12-13 — 전사본은 🪄로만 반영된다)
  *   그 아래: 공개 신청 · 펜툴 스위치(공개는 신청 → 관리자 승인, 2026-12-08), 수업 시간 · D-day, 한 달 달력
- *   그 아래: 함께 만드는 사람 · 그룹 (People, 2026-12-12 역할 층) — 발표판에서는 숨김 (app/features.ts, 2026-12-13)
+ *   그 아래: 함께 만드는 사람 · 그룹 (People, 2026-12-12 역할 층)
  *   맨 아래: 들어온 🚩 신고 · 공유 신청이 있을 때만 (QuizInbox)
  * 함께 만드는 사람에게는 🪄 · 달력 · 사람 목록 · 신고만 — 정보 · 순서 · 지우기 · 공개 · 펜툴은 주인 일이라 숨긴다(서버도 404)
  *   날짜를 누르면 판 오른쪽(폰은 달력 아래)에 그 날 하루(DayPanel)
@@ -14,35 +13,20 @@ import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, Pencil, Trash2 } from 'lucide-react';
 import type { HomeScreenProps } from '../../app/contracts';
-import { FEATURES } from '../../app/features';
-import { calendarDay, dday, isoDate, liveSession, nextExam, pendingTranscripts, sessionTodo, sessionsBetween, termRange, TRANSCRIPT_TODO_DAYS } from '../../core';
-import { useData, useRefreshSubject, useSubjectCalendars } from '../../data/DataProvider';
+import { dday, isoDate, liveSession, nextExam, pendingTranscripts, sessionTodo, sessionsBetween, termRange } from '../../core';
+import { useData, useRefreshSubject } from '../../data/DataProvider';
 import type { IsoDate, SubjectSnapshot } from '../../types/schema';
-import { Button, Modal, OnOff, useToast } from '../../ui';
+import { Modal, OnOff, useToast } from '../../ui';
 import { QuizInbox } from './QuizInbox';
 import { DayPanel } from './DayPanel';
-import { PUBLISH_TEXT, publishState } from './publishState';
 import { People } from './People';
 import { SubjectForm } from './SubjectForm';
 import { DAYS, scheduleText } from './labels';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/** 달력 색 뜻 (작은 범례). 그 달에 나온 것만 보인다 */
-const LEGEND = [
-  { key: 'cls', label: '수업' },
-  { key: 'extra', label: '보강' },
-  { key: 'past', label: '지난 수업' },
-  { key: 'todo', label: '할 일' },
-  { key: 'got', label: '녹음본' },
-  { key: 'off', label: '휴강' },
-  { key: 'exam', label: '시험' },
-  { key: 'today', label: '오늘' },
-] as const;
-type LegendKey = (typeof LEGEND)[number]['key'];
-
-/** 한 달 달력: 예정 수업(테두리) · 보강(점) · 지난 수업(흐린 바탕) · 할 일(주황: 녹음 확인 · 일주일 안 전사본) · 녹음본 들어옴(초록) · 휴강(취소선) · 시험(빨강 + D-day) · 오늘(동그라미)
- *  녹음본 · 할 일 색은 넣을 수 있는 사람(관리 모드)에게만. 열람자·공부 모드에선 할 수 없는 일이라 수업일·시험·휴강만 */
+/** 한 달 달력: 수업일(테두리) · 녹음본 들어옴(초록) · 끝났는데 녹음본 없음(노랑) · 휴강(취소선) · 시험(빨강 + D-day)
+ *  녹음본 색은 넣을 수 있는 사람(관리 모드)에게만. 열람자·공부 모드에선 할 수 없는 일이라 수업일·시험·휴강만 */
 function MonthCalendar({ snap, now, selected, onDay, canEdit }: { snap: SubjectSnapshot; now: Date; selected?: IsoDate; onDay: (date: IsoDate) => void; canEdit: boolean }) {
   // 처음엔 이번 달, 학기 밖이면 학기 첫 달
   const { start, end } = termRange(snap.subject);
@@ -58,28 +42,6 @@ function MonthCalendar({ snap, now, selected, onDay, canEdit }: { snap: SubjectS
   const move = (d: number) => setYm(({ y, m }) => { const x = new Date(y, m - 1 + d, 1); return { y: x.getFullYear(), m: x.getMonth() + 1 }; });
 
   const cells: (IsoDate | null)[] = [...Array(monthStart.getDay()).fill(null), ...Array.from({ length: days }, (_, i) => `${ym.y}-${pad(ym.m)}-${pad(i + 1)}`)];
-  const seen = new Set<LegendKey>();
-  const buttons = cells.map((date, i) => {
-    if (!date) return <span key={`b${i}`} />;
-    const day = calendarDay(snap, sessions, date, now);
-    // 바탕 색은 하나만: 할 일 > 녹음본 들어옴 > 지난 수업 > 예정 수업(테두리)
-    const todo = canEdit && FEATURES.magic && day.todo;
-    const got = canEdit && FEATURES.magic && !todo && day.got;
-    const past = day.cls && day.past && !todo && !got;
-    const exam = examOn.get(date);
-    const dd = exam ? dday(exam, now) : null;
-    const isToday = date === today;
-    const marks: [LegendKey, boolean][] = [['cls', day.cls && !day.past && !todo], ['extra', day.extra], ['past', past], ['todo', todo], ['got', got], ['off', day.off], ['exam', !!exam], ['today', isToday]];
-    for (const [k, on] of marks) if (on) seen.add(k);
-    const cls = ['cal-day', day.cls ? 'cls' : '', day.extra ? 'extra' : '', past ? 'past' : '', todo ? 'todo' : '', got ? 'got' : '', day.off ? 'off' : '', exam ? 'exam' : '', isToday ? 'today' : '', date === selected ? 'sel' : ''].join(' ');
-    const label = [`${Number(date.slice(5, 7))}월 ${Number(date.slice(8))}일`, isToday && '오늘', day.cls && (day.extra ? '보강' : '수업'), past && '지난 수업', got && '녹음본 들어옴', todo && '할 일 있음', day.off && '휴강', exam && `${exam.name} 시험${dd !== null && dd >= 0 ? ` D-${dd}` : ''}`].filter(Boolean).join(', ');
-    return (
-      <button key={date} className={cls} onClick={() => onDay(date)} aria-label={label} title={label}>
-        <span>{Number(date.slice(8))}</span>
-        {exam && <em>{exam.name}{dd !== null && dd >= 0 ? <><br />D-{dd}</> : null}</em>}
-      </button>
-    );
-  });
   return (
     <div className="cal" aria-label={`${snap.subject.name} ${ym.m}월 달력`}>
       <div className="cal-head">
@@ -89,33 +51,46 @@ function MonthCalendar({ snap, now, selected, onDay, canEdit }: { snap: SubjectS
       </div>
       <div className="cal-grid">
         {DAYS.map((d) => <span key={d} className="cal-dow">{d}</span>)}
-        {buttons}
+        {cells.map((date, i) => {
+          if (!date) return <span key={`b${i}`} />;
+          const list = sessions.filter((x) => x.date === date);
+          const live = list.filter((x) => !x.cancelled);
+          const todo = canEdit && live.some((x) => sessionTodo(snap, x, now));
+          // 그날 수업 기록에 전사본(녹음본)이 들어와 있으면 초록
+          const got = canEdit && live.length > 0 && snap.lectures.some((l) => l.date === date && l.transcriptText.trim());
+          const off = list.length > 0 && !live.length;
+          const exam = examOn.get(date);
+          const dd = exam ? dday(exam, now) : null;
+          const cls = ['cal-day', live.length ? 'cls' : '', todo ? 'todo' : '', got ? 'got' : '', off ? 'off' : '', exam ? 'exam' : '', date === today ? 'today' : '', date === selected ? 'sel' : ''].join(' ');
+          const label = [`${Number(date.slice(5, 7))}월 ${Number(date.slice(8))}일`, live.length && '수업', got && '녹음본 들어옴', todo && '녹음본 아직 없음', off && '휴강', exam && `${exam.name} 시험${dd !== null && dd >= 0 ? ` D-${dd}` : ''}`].filter(Boolean).join(', ');
+          return (
+            <button key={date} className={cls} onClick={() => onDay(date)} aria-label={label} title={label}>
+              <span>{Number(date.slice(8))}</span>
+              {exam && <em>{exam.name}{dd !== null && dd >= 0 ? <><br />D-{dd}</> : null}</em>}
+            </button>
+          );
+        })}
       </div>
-      {seen.size > 0 && (
-        <ul className="cal-legend" aria-label="달력 색 뜻">
-          {LEGEND.filter((x) => seen.has(x.key)).map((x) => (
-            <li key={x.key} title={x.key === 'todo' ? `녹음 시작 확인 · 끝난 지 ${TRANSCRIPT_TODO_DAYS}일 안 된 수업의 전사본 넣기` : undefined}>
-              <i className={`cal-key ${x.key}`} aria-hidden />{x.label}
-            </li>
-          ))}
-        </ul>
-      )}
     </div>
   );
 }
 
-/** 공개 · 펜툴 — 공개는 주인이 신청하고 관리자가 승인한다(2026-12-08). 관리자가 내린 과목(잠김)은 신청 못 한다(서버도 403).
- *  상태는 점 색 + 글(비공개 · 신청 중 · 공개됨 · 반려됨 · 관리자가 내림), 버튼은 상태에 맞는 한 가지 (2026-12-13) */
+/** 공개 상태 — 글자 대신 '공개 신청' 앞 점 색으로 (회색 나만 · 주황 신청 중 · 초록 공개 · 빨강 관리자가 내림) */
+const PUBLISH_DOT = {
+  off: { cls: '', tip: '켜면 공개 신청. 관리자가 승인하면 아주대 친구들이 🔍 공개 과목 담기로 담아 볼 수 있어요' },
+  wait: { cls: 'wait', tip: '공개 신청 중. 관리자가 승인하면 공개돼요. 끄면 신청을 취소해요' },
+  on: { cls: 'on', tip: '공개됨. 끄면 다시 나만 봐요(다시 공개하려면 다시 신청)' },
+  locked: { cls: 'locked', tip: '관리자가 공개를 내렸어요. 다시 신청할 수 없어요. 관리자에게 물어봐 주세요' },
+} as const;
+
+/** 공개 신청 · 펜툴 — 공개는 주인이 신청하고 관리자가 승인한다(2026-12-08). 관리자가 내린 과목(잠김)은 신청 못 한다(서버도 403) */
 function OwnerSwitches({ snap }: { snap: SubjectSnapshot }) {
   const port = useData();
   const client = useQueryClient();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
-  // 공개 상태는 과목 목록(짧게 새로 받음 · 창으로 돌아오면 다시 받음) 쪽을 먼저 본다 — 다른 계정에서 승인 · 반려한 것이 바로 보이게
-  const fresh = useSubjectCalendars().data?.find((x) => x.subject.id === snap.subject.id)?.subject;
-  const s = fresh ?? snap.subject;
-  const state = publishState(s);
-  const text = PUBLISH_TEXT[state];
+  const s = snap.subject;
+  const state = s.publishLocked ? 'locked' : s.published ? 'on' : s.publishRequestedAt ? 'wait' : 'off';
   async function run(f: () => Promise<string>) {
     if (busy) return;
     setBusy(true);
@@ -123,19 +98,19 @@ function OwnerSwitches({ snap }: { snap: SubjectSnapshot }) {
     catch (e) { toast((e as { userMessage?: string }).userMessage ?? '바꾸지 못했어요. 다시 시도해 주세요.', 'error'); }
     finally { setBusy(false); }
   }
-  const act = () => {
-    if (state === 'off' || state === 'rejected') void run(async () => ((await port.requestPublish(s.id, true)).published ? `${s.name}: 공개했어요` : `${s.name}: 공개 신청했어요. 관리자가 승인하면 공개돼요`));
+  const publish = (on: boolean) => {
+    if (state === 'locked') { toast(PUBLISH_DOT.locked.tip, 'error'); return; }
+    if (on) void run(async () => ((await port.requestPublish(s.id, true)).published ? `${s.name}: 공개했어요` : `${s.name}: 공개 신청했어요`));
     else if (state === 'on') void run(async () => { await port.updateSubject(s.id, { published: false }); return `${s.name}: 나만 보게 바꿨어요`; });
-    else if (state === 'wait') void run(async () => { await port.requestPublish(s.id, false); return `${s.name}: 공개 신청을 취소했어요`; });
+    else void run(async () => { await port.requestPublish(s.id, false); return `${s.name}: 공개 신청을 취소했어요`; });
   };
+  const dot = PUBLISH_DOT[state];
   return (
     <div className="mg-switches">
-      <span className="mg-sw" title={text.tip}>
-        공개<b className={`mg-pub ${state}`}><i className={`mg-dot ${state}`} aria-hidden />{text.label}</b>
-        {text.action && <Button size="small" variant="ghost" disabled={busy} onClick={act}>{text.action}</Button>}
+      <span className="mg-sw" title={dot.tip}>
+        <i className={`mg-dot ${dot.cls}`} aria-hidden />공개 신청<OnOff label="공개 신청" on={state === 'on' || state === 'wait'} onChange={publish} />
       </span>
       <span className="mg-sw" title="켜면 친구도 펜툴을 써요. 장을 다시 반영해도 펜 표시는 이어져요">펜툴<OnOff label="친구 펜툴" on={s.penEnabled === true} onChange={(on) => void run(async () => { await port.updateSubject(s.id, { penEnabled: on }); return on ? `${s.name}: 친구도 펜을 써요` : `${s.name}: 펜을 막았어요`; })} /></span>
-      {state === 'rejected' && <p className="mg-pub-note" role="status">관리자가 공개 신청을 받지 않았어요. 내용을 고친 뒤 다시 신청할 수 있어요.</p>}
     </div>
   );
 }
@@ -187,7 +162,7 @@ export function SubjectCard({ snap, now, onClose, onMagic, onMove, canPrev, canN
 
   const actions = (
     <div className="mg-head">
-      {FEATURES.magic && <button className="mg-edit" onClick={() => onMagic(subjectId)} aria-label="🪄 마술봉" title="🪄 마술봉: 자료를 넣고 AI로 채우기"><span aria-hidden>🪄</span></button>}
+      <button className="mg-edit" onClick={() => onMagic(subjectId)} aria-label="🪄 마술봉" title="🪄 마술봉: 자료를 넣고 AI로 채우기"><span aria-hidden>🪄</span></button>
       {owner && (
         <>
           <button className="mg-edit" onClick={() => setEditing(true)} aria-label="과목 정보 고치기" title="과목 정보 고치기"><Pencil size={15} aria-hidden /></button>
@@ -199,14 +174,14 @@ export function SubjectCard({ snap, now, onClose, onMagic, onMove, canPrev, canN
         </>
       )}
       {/* 그 날 하루가 열려 있으면 거기에 같은 버튼이 있다 */}
-      {FEATURES.magic && !day && <RecordButton snap={snap} now={now} onDay={openDay} />}
+      {!day && <RecordButton snap={snap} now={now} onDay={openDay} />}
     </div>
   );
 
   // 과목 정보 고치기 창은 판 밖(형제)에 둔다 — 안에 두면 그 창을 닫을 때 판도 같이 닫힌다(dialog close가 위로 전해짐)
   return (
     <>
-      <Modal open title={name} onClose={onClose} aside={actions} closeButton>
+      <Modal open title={name} onClose={onClose} aside={actions}>
         <div className={`mg-panel ${day ? 'with-day' : ''}`}>
           <div className="mg-main">
             {owner && <OwnerSwitches snap={snap} />}
@@ -218,7 +193,7 @@ export function SubjectCard({ snap, now, onClose, onMagic, onMove, canPrev, canN
           </div>
           {day && <DayPanel key={day} snap={snap} date={day} now={now} onClose={() => setDay(null)} />}
         </div>
-        {(FEATURES.coMakers || (FEATURES.groups && owner)) && <People subject={snap.subject} owner={owner} userId={userId} onLeft={onClose} />}
+        <People subject={snap.subject} owner={owner} userId={userId} onLeft={onClose} />
         <QuizInbox subjectId={subjectId} />
       </Modal>
       {editing && <SubjectForm snap={snap} onClose={() => setEditing(false)} />}

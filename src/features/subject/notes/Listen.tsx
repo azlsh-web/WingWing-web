@@ -9,8 +9,6 @@
  * 속도는 누를 때마다 1× → 1.25× → 1.5× → 2× (이 브라우저에 기억). 일시정지는 브라우저 pause가 불안정해서, 멈췄다가 그 문장 처음부터 다시 읽는다.
  * 목소리 (2026-12-12): 이 브라우저 안의 Supertonic 모델로 만든 쌤 목소리를 쓴다 — API 토큰 없이, 기기와 상관없이 같은 소리(tts/ · ttsAudio.ts).
  *   모델은 ⚙️ 🎧 목소리에서 받아 둔 경우에만 쓴다(🎧는 받지 않는다). 받아 두지 않았으면 기기 목소리(speechSynthesis).
- *   받아 둔 모델이 없으면 처음 한 번은 ⚙️를 열어 받기로 안내한다(사용자 2026-12-12 설계). 기기 목소리도 없어 정말 못 읽으면 무엇이 필요한지 한 줄.
- * 목차로 옮기기 (2026-12-13): 듣는 중에 ☰로 다른 곳을 고르면 듣기도 그곳으로 옮겨 간다 — 읽던 곳으로 화면을 다시 끌고 가지 않게.
  *   문장마다 그 설명을 쓴 쌤의 목소리, ⚙️에서 목소리를 고르면 그 목소리. 받아 둔 모델을 꺼내는 몇 초는 기다렸다가 처음부터 쌤 목소리로 읽는다.
  *   모델이 어떤 문장을 못 만들면 그 문장만 기기 목소리로 읽고, 다음 문장은 다시 쌤 목소리로 (사용자 2026-12-12: 고른 목소리가 듣다가 예전 목소리로 바뀌어 버렸다).
  * 미리 만들기 (2026-12-13): 🎧가 보이는 동안 보는 곳부터 1시간 분량을 조용히 만들어 기기에 남긴다(ttsPrebuild) — 폰 · 배속에서 끊기지 않게.
@@ -19,14 +17,14 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowDown, ArrowUp, Headphones, Pause, Play, SkipBack, SkipForward, Square } from 'lucide-react';
 import { DEFAULT_VOICE, isPetVoice, type Id, type PetVoice } from '../../../types/schema';
-import { stripCites, useToast } from '../../../ui';
+import { stripCites } from '../../../ui';
 import type { Unit } from './content';
 import { rangeFor, textNodes } from './pen';
 import { allowScroll } from './scrollKeeper';
 import { duckBgm } from '../sound/audio';
 import { useSubjectView } from './view';
 import { speakerFor } from './ttsVoices';
-import { guideToModel, hasSavedModel, modelSettled, modelState, modelSupported, modelView, openSavedModel } from './tts/modelVoice';
+import { guideToModel, hasSavedModel, modelSettled, modelState, modelView, openSavedModel } from './tts/modelVoice';
 import { dropPending, speechUrl, unlock } from './ttsAudio';
 import { startPrebuild } from './ttsPrebuild';
 
@@ -115,28 +113,10 @@ export function bestItem(sentence: string, items: string[]): number {
   return best;
 }
 
-/**
- * 목차에서 고른 곳부터 이어 들을 문장 번호. target = 고른 단원이나 장 · 절(null이면 맨 앞).
- * 장 · 절이면 그 아래 첫 단원부터, 고른 단원에 읽을 글이 없으면 뒤로 가장 가까운 단원의 첫 문장. 없으면 -1
- */
-export function relocateIndex(lines: readonly { unitId: Id }[], unitOrder: readonly Id[], target: Id | null, chainOf: (unitId: Id) => readonly Id[]): number {
-  const from = target === null ? 0 : unitOrder.findIndex((u) => u === target || chainOf(u).includes(target));
-  if (from < 0) return -1;
-  const pos = new Map(unitOrder.map((u, i) => [u, i] as const));
-  return lines.findIndex((l) => (pos.get(l.unitId) ?? -1) >= from);
-}
-
-/** 목차 · 🔍로 화면을 옮긴 곳 (Reading의 순간이동 명령과 같은 모양) */
-export type ListenMove = { unitId?: Id | null; blockId?: Id };
-
 /** host = 🎧를 그릴 자리(떠 있는 모서리), bar = 듣는 동안 조작을 그릴 자리(폰 아래 막대 · 없으면 host) */
 export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], host: HTMLElement | null, scopeKey: string | undefined, ctl?: ListenCtl) {
   const picked = useSubjectView().voice ?? DEFAULT_VOICE;
-  const toast = useToast();
-  const [state, setStateRaw] = useState<'off' | 'playing' | 'paused'>('off');
-  /** 지금 상태를 이벤트 · 효과에서 바로 읽으려고 ref에도 둔다 (목차로 옮길 때 같은 그리기 안에서 멈춘 것을 알아야 한다) */
-  const live = useRef<'off' | 'playing' | 'paused'>('off');
-  const setState = (next: 'off' | 'playing' | 'paused') => { live.current = next; setStateRaw(next); };
+  const [state, setState] = useState<'off' | 'playing' | 'paused'>('off');
   const audio = useRef<HTMLAudioElement | null>(null);
   /** 듣기를 켤 때(누른 순간) — 이 요소로 소리를 틀 수 있게 받아 둔다 */
   function prime() {
@@ -292,16 +272,10 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
     mark(line);
     const text = speakable(line.text);
     const next = () => { if (token.current === my) speakAt(i + 1); };
-    // 브라우저 목소리 — 쌤 목소리가 아직 없거나 못 만들었을 때. 그것도 없으면 그만 듣고 무엇이 필요한지 알린다
+    // 브라우저 목소리 — 쌤 목소리가 아직 없거나 못 만들었을 때. 그것도 없으면 그만 듣는다
     const byBrowser = () => {
       if (token.current !== my) return;
-      if (!canSpeak()) {
-        stop();
-        toast(modelSupported()
-          ? '이 기기는 기기 목소리가 없어요. ⚙️ 설정에서 쌤 목소리를 받으면 들을 수 있어요.'
-          : '이 브라우저는 글을 소리로 읽지 못해요. 다른 브라우저에서 열어 주세요.', 'error');
-        return;
-      }
+      if (!canSpeak()) { stop(); return; }
       const utter = new SpeechSynthesisUtterance(text);
       utter.lang = 'ko-KR';
       utter.rate = rateRef.current;
@@ -331,10 +305,10 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
   }
 
   function start() {
-    if (guideToModel()) return; // 받아 둔 모델이 없으면 처음 한 번은 ⚙️ 받기로 안내 (사용자 2026-12-12)
+    if (guideToModel()) return; // 받아 둔 모델이 없으면 처음 한 번은 ⚙️ 받기로 안내
     follow.current = true;
     lines.current = build();
-    if (!lines.current.length) { toast('이 범위에는 읽어 줄 펫쌤 설명이 없어요.'); return; }
+    if (!lines.current.length) return;
     prime();
     // 지금 화면에 보이는 단원부터 읽는다
     speakAt(shownFrom(lines.current));
@@ -353,27 +327,6 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
     if (i < 0 || guideToModel()) return;
     prime();
     speakAt(i);
-  }
-  /**
-   * 듣는 중(멈춤 포함)에 목차 · 🔍로 화면을 옮겼을 때: 듣기도 그곳으로 옮긴다 (2026-12-13 — 다음 문장에서 읽던 곳으로 화면이 끌려갔다).
-   * 그곳에 읽을 글이 없으면 따라가기만 멈춘다(화살표로 돌아올 수 있다). 멈춤 중이면 자리만 옮기고 ▶로 거기서부터
-   */
-  function relocate(move: ListenMove, chainOf: (unitId: Id) => readonly Id[]) {
-    if (live.current === 'off') return;
-    const list = build();
-    const i = move.blockId
-      ? list.findIndex((l) => l.target.blockId === move.blockId)
-      : relocateIndex(list, units.map((u) => u.node.id), move.unitId ?? null, chainOf);
-    if (i < 0) { follow.current = false; return; }
-    lines.current = list;
-    follow.current = true;
-    if (live.current === 'playing') { speakAt(i); return; }
-    token.current++;
-    hush();
-    dropPending();
-    lastAt.current = -1;
-    setAt(i);
-    mark(list[i]!);
   }
   // 바깥에서 멈추기: 숫자가 바뀔 때만 (처음 값은 무시)
   const stopN = ctl?.stopN ?? 0;
@@ -466,7 +419,7 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
     setState('off');
   }, [unitKey, scopeKey]);
 
-  if (!canListen()) return { node: null, jump: null, playing: false, startFrom: null, relocate: null };
+  if (!canListen()) return { node: null, jump: null, playing: false, startFrom: null };
   const total = lines.current.length;
   const playing = state !== 'off';
   // 글 맨 끝에 붙은 sticky 줄이라 2열 가운데 아래(폰은 아래 막대 바로 위)에 떠 있다
@@ -477,9 +430,9 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
       </button>
     </div>
   ) : null;
-  if (!host) return { node: null, jump, playing, startFrom, relocate };
+  if (!host) return { node: null, jump, playing, startFrom };
   // 떠 있는 자리(개념 칸 오른쪽 아래): 멈춰 있으면 🎧 하나, 듣는 동안은 그 자리에 조작 막대
-  return { playing, jump, startFrom, relocate, node: createPortal(
+  return { playing, jump, startFrom, node: createPortal(
     state === 'off'
       ? <button type="button" className="listen-main" onClick={start} aria-label="듣기" title="펫쌤 설명을 소리로 들어요 (보던 단원부터)"><Headphones size={20} aria-hidden /></button>
       : <span className={`listen ${state}`} role="group" aria-label="듣기">
