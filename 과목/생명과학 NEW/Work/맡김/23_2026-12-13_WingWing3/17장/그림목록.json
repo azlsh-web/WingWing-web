@@ -1,0 +1,1260 @@
+[
+ {
+  "key": "c17-01",
+  "alt": "그림 17.1 호주에 도입된 굴토끼",
+  "concept": "a01",
+  "file": "그림/c17-01.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i17-a01-1",
+  "alt": "생물과 환경의 상호작용",
+  "concept": "a01",
+  "file": "그림/i17-a01-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-a01-2",
+  "alt": "호주 굴토끼의 폭발적 증가",
+  "concept": "a01",
+  "file": "그림/i17-a01-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-a01-3",
+  "alt": "굴토끼가 일으킨 피해",
+  "concept": "a01",
+  "file": "그림/i17-a01-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d17-ecology-levels",
+  "alt": "생태학의 5가지 연구 수준",
+  "concept": "a02",
+  "file": "그림/d17-ecology-levels.png",
+  "kind": "site"
+ },
+ {
+  "key": "i17-a02-1",
+  "alt": "개체생태학",
+  "concept": "a02",
+  "file": "그림/i17-a02-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-a02-2",
+  "alt": "개체군",
+  "concept": "a02",
+  "file": "그림/i17-a02-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d17-ecology-levels",
+  "alt": "생태학의 5가지 연구 수준",
+  "concept": "a03",
+  "file": "그림/d17-ecology-levels.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-a03-1",
+  "alt": "군집 안의 먹고 먹히는 관계",
+  "concept": "a03",
+  "file": "그림/i17-a03-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d17-ecology-levels",
+  "alt": "생태학의 5가지 연구 수준",
+  "concept": "a04",
+  "file": "그림/d17-ecology-levels.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-a04-1",
+  "alt": "생태계생태학",
+  "concept": "a04",
+  "file": "그림/i17-a04-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-a04-2",
+  "alt": "생물권",
+  "concept": "a04",
+  "file": "그림/i17-a04-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d17-habitat-range",
+  "alt": "지리적 범위와 서식지 분류",
+  "concept": "b01",
+  "file": "그림/d17-habitat-range.png",
+  "kind": "site"
+ },
+ {
+  "key": "i17-b01-1",
+  "alt": "지리적 범위",
+  "concept": "b01",
+  "file": "그림/i17-b01-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-b01-2",
+  "alt": "서식지",
+  "concept": "b01",
+  "file": "그림/i17-b01-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d17-density-size",
+  "alt": "개체군 크기와 밀도의 관계",
+  "concept": "b02",
+  "file": "그림/d17-density-size.png",
+  "kind": "site"
+ },
+ {
+  "key": "i17-b02-1",
+  "alt": "개체군 크기 N",
+  "concept": "b02",
+  "file": "그림/i17-b02-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-b02-2",
+  "alt": "개체군 밀도",
+  "concept": "b02",
+  "file": "그림/i17-b02-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-b02-3",
+  "alt": "몸집과 밀도",
+  "concept": "b02",
+  "file": "그림/i17-b02-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c17-02",
+  "alt": "그림 17.2 표식-놓아주기-재포획법",
+  "concept": "b03",
+  "file": "그림/c17-02.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "d17-mark-recapture",
+  "alt": "표식-놓아주기-재포획 3단계 흐름",
+  "concept": "b03",
+  "file": "그림/d17-mark-recapture.png",
+  "kind": "site"
+ },
+ {
+  "key": "i17-b03-1",
+  "alt": "전수 조사",
+  "concept": "b03",
+  "file": "그림/i17-b03-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-b03-2",
+  "alt": "표본 조사",
+  "concept": "b03",
+  "file": "그림/i17-b03-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-b03-3",
+  "alt": "표식-놓아주기-재포획법",
+  "concept": "b03",
+  "file": "그림/i17-b03-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-b03-4",
+  "alt": "네 가지 가정",
+  "concept": "b03",
+  "file": "그림/i17-b03-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c17-03",
+  "alt": "그림 17.3 공간 분포 패턴",
+  "concept": "b04",
+  "file": "그림/c17-03.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i17-b04-1",
+  "alt": "집중분포",
+  "concept": "b04",
+  "file": "그림/i17-b04-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-b04-2",
+  "alt": "균일분포",
+  "concept": "b04",
+  "file": "그림/i17-b04-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-b04-3",
+  "alt": "무작위분포",
+  "concept": "b04",
+  "file": "그림/i17-b04-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d17-age-sex-gen",
+  "alt": "연령구조·세대기간·성비와 개체군 성장",
+  "concept": "b05",
+  "file": "그림/d17-age-sex-gen.png",
+  "kind": "site"
+ },
+ {
+  "key": "i17-b05-1",
+  "alt": "연령구조",
+  "concept": "b05",
+  "file": "그림/i17-b05-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-b05-2",
+  "alt": "젊은 개체가 많은 개체군과 나이 든 개체가 많은 개체군",
+  "concept": "b05",
+  "file": "그림/i17-b05-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d17-age-sex-gen",
+  "alt": "연령구조·세대기간·성비와 개체군 성장",
+  "concept": "b06",
+  "file": "그림/d17-age-sex-gen.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-b06-1",
+  "alt": "세대기간",
+  "concept": "b06",
+  "file": "그림/i17-b06-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-b06-2",
+  "alt": "성비",
+  "concept": "b06",
+  "file": "그림/i17-b06-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-b06-3",
+  "alt": "일생 1대1로 짝을 짓는 종",
+  "concept": "b06",
+  "file": "그림/i17-b06-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c17-04",
+  "alt": "그림 17.4 생존곡선의 세 유형",
+  "concept": "b07",
+  "file": "그림/c17-04.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i17-b07-1",
+  "alt": "I형 생존곡선",
+  "concept": "b07",
+  "file": "그림/i17-b07-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-b07-2",
+  "alt": "II형 생존곡선",
+  "concept": "b07",
+  "file": "그림/i17-b07-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-b07-3",
+  "alt": "III형 생존곡선",
+  "concept": "b07",
+  "file": "그림/i17-b07-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d17-energy-tradeoff",
+  "alt": "에너지 수지 배분과 맞교환",
+  "concept": "c01",
+  "file": "그림/d17-energy-tradeoff.png",
+  "kind": "site"
+ },
+ {
+  "key": "i17-c01-1",
+  "alt": "생활사",
+  "concept": "c01",
+  "file": "그림/i17-c01-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-c01-2",
+  "alt": "맞교환",
+  "concept": "c01",
+  "file": "그림/i17-c01-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-c01-3",
+  "alt": "적응도",
+  "concept": "c01",
+  "file": "그림/i17-c01-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c17-05",
+  "alt": "그림 17.5 퀴노아와 코코넛야자수의 생활사 차이",
+  "concept": "c02",
+  "file": "그림/c17-05.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "d17-rk-compare",
+  "alt": "r-선택과 K-선택 생활사 비교",
+  "concept": "c02",
+  "file": "그림/d17-rk-compare.png",
+  "kind": "site"
+ },
+ {
+  "key": "i17-c02-1",
+  "alt": "r-선택 생활사",
+  "concept": "c02",
+  "file": "그림/i17-c02-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-c02-2",
+  "alt": "도롱뇽 알 · 퀴노아 씨",
+  "concept": "c02",
+  "file": "그림/i17-c02-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c17-05",
+  "alt": "그림 17.5 퀴노아와 코코넛야자수의 생활사 차이",
+  "concept": "c03",
+  "file": "그림/c17-05.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d17-rk-compare",
+  "alt": "r-선택과 K-선택 생활사 비교",
+  "concept": "c03",
+  "file": "그림/d17-rk-compare.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-c03-1",
+  "alt": "K-선택 생활사",
+  "concept": "c03",
+  "file": "그림/i17-c03-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-c03-2",
+  "alt": "코코넛야자수",
+  "concept": "c03",
+  "file": "그림/i17-c03-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-c03-3",
+  "alt": "수용능력 근처에서 조절되는 개체군",
+  "concept": "c03",
+  "file": "그림/i17-c03-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c17-06",
+  "alt": "그림 17.6 세균 개체군의 계단식 성장",
+  "concept": "d01",
+  "file": "그림/c17-06.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "c17-07",
+  "alt": "그림 17.7 지수적 개체군 성장 J형 곡선",
+  "concept": "d01",
+  "file": "그림/c17-07.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i17-d01-1",
+  "alt": "지수적 성장 J자형 곡선",
+  "concept": "d01",
+  "file": "그림/i17-d01-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-d01-2",
+  "alt": "세균의 계단식 성장",
+  "concept": "d01",
+  "file": "그림/i17-d01-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-d01-3",
+  "alt": "r의 부호에 따른 변화",
+  "concept": "d01",
+  "file": "그림/i17-d01-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-d01-4",
+  "alt": "출생과 사망",
+  "concept": "d01",
+  "file": "그림/i17-d01-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c17-08",
+  "alt": "그림 17.8 로지스트 모형 그래프",
+  "concept": "d02",
+  "file": "그림/c17-08.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "c17-09",
+  "alt": "그림 17.9 로지스트 개체군 성장의 실측 예",
+  "concept": "d02",
+  "file": "그림/c17-09.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i17-d02-1",
+  "alt": "로지스트 S자형 곡선",
+  "concept": "d02",
+  "file": "그림/i17-d02-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-d02-2",
+  "alt": "수용능력 K",
+  "concept": "d02",
+  "file": "그림/i17-d02-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-d02-3",
+  "alt": "N에 따른 성장률 변화",
+  "concept": "d02",
+  "file": "그림/i17-d02-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-d02-4",
+  "alt": "종내경쟁",
+  "concept": "d02",
+  "file": "그림/i17-d02-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-d02-5",
+  "alt": "실측 예",
+  "concept": "d02",
+  "file": "그림/i17-d02-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d17-density-factors",
+  "alt": "밀도-의존적 요인과 밀도-비의존적 요인 비교",
+  "concept": "e01",
+  "file": "그림/d17-density-factors.png",
+  "kind": "site"
+ },
+ {
+  "key": "i17-e01-1",
+  "alt": "밀도-의존적 요인",
+  "concept": "e01",
+  "file": "그림/i17-e01-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-e01-2",
+  "alt": "과밀 상태",
+  "concept": "e01",
+  "file": "그림/i17-e01-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-e01-3",
+  "alt": "정원사의 밀식",
+  "concept": "e01",
+  "file": "그림/i17-e01-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d17-density-factors",
+  "alt": "밀도-의존적 요인과 밀도-비의존적 요인 비교",
+  "concept": "e02",
+  "file": "그림/d17-density-factors.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-e02-1",
+  "alt": "밀도-비의존적 요인",
+  "concept": "e02",
+  "file": "그림/i17-e02-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-e02-2",
+  "alt": "호주 총채벌레",
+  "concept": "e02",
+  "file": "그림/i17-e02-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c17-14",
+  "alt": "그림 17.14 딱정벌레와 메뚜기쥐의 공진화",
+  "concept": "f01",
+  "file": "그림/c17-14.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "d17-interactions",
+  "alt": "개체군 상호작용 6가지 유형",
+  "concept": "f01",
+  "file": "그림/d17-interactions.png",
+  "kind": "site"
+ },
+ {
+  "key": "i17-f01-1",
+  "alt": "상호작용 6유형",
+  "concept": "f01",
+  "file": "그림/i17-f01-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-f01-2",
+  "alt": "군비 경쟁",
+  "concept": "f01",
+  "file": "그림/i17-f01-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-f01-3",
+  "alt": "딱정벌레와 메뚜기쥐",
+  "concept": "f01",
+  "file": "그림/i17-f01-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-f01-4",
+  "alt": "특수화",
+  "concept": "f01",
+  "file": "그림/i17-f01-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d17-optimal-foraging",
+  "alt": "최적섭식이론과 먹이 선택 전략",
+  "concept": "f02",
+  "file": "그림/d17-optimal-foraging.png",
+  "kind": "site"
+ },
+ {
+  "key": "i17-f02-1",
+  "alt": "포식",
+  "concept": "f02",
+  "file": "그림/i17-f02-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-f02-2",
+  "alt": "초식",
+  "concept": "f02",
+  "file": "그림/i17-f02-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-f02-3",
+  "alt": "탐색시간과 처리시간",
+  "concept": "f02",
+  "file": "그림/i17-f02-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-f02-4",
+  "alt": "최적섭식이론",
+  "concept": "f02",
+  "file": "그림/i17-f02-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c17-10",
+  "alt": "그림 17.10 조류 배설물 의태와 먹힌 잎 의태",
+  "concept": "f03",
+  "file": "그림/c17-10.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "c17-11",
+  "alt": "그림 17.11 쇠부엉이의 과시 방어",
+  "concept": "f03",
+  "file": "그림/c17-11.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "c17-12",
+  "alt": "그림 17.12 할리퀸개구리의 경고색",
+  "concept": "f03",
+  "file": "그림/c17-12.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "c17-13",
+  "alt": "그림 17.13 베이츠 의태와 뮐러 의태",
+  "concept": "f03",
+  "file": "그림/c17-13.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i17-f03-1",
+  "alt": "식물의 물리적·화학적 방어",
+  "concept": "f03",
+  "file": "그림/i17-f03-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-f03-2",
+  "alt": "위장 의태",
+  "concept": "f03",
+  "file": "그림/i17-f03-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-f03-3",
+  "alt": "과시 방어",
+  "concept": "f03",
+  "file": "그림/i17-f03-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-f03-4",
+  "alt": "피신처 이용",
+  "concept": "f03",
+  "file": "그림/i17-f03-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-f03-5",
+  "alt": "화학적 방어",
+  "concept": "f03",
+  "file": "그림/i17-f03-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-f03-6",
+  "alt": "경고색",
+  "concept": "f03",
+  "file": "그림/i17-f03-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-f03-7",
+  "alt": "베이츠 의태",
+  "concept": "f03",
+  "file": "그림/i17-f03-7.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-f03-8",
+  "alt": "뮐러 의태",
+  "concept": "f03",
+  "file": "그림/i17-f03-8.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c17-15",
+  "alt": "그림 17.15 가우스의 짚신벌레 종간 경쟁 실험",
+  "concept": "f04",
+  "file": "그림/c17-15.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i17-f04-1",
+  "alt": "자원 이용 경쟁",
+  "concept": "f04",
+  "file": "그림/i17-f04-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-f04-2",
+  "alt": "경쟁배타원리",
+  "concept": "f04",
+  "file": "그림/i17-f04-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-f04-3",
+  "alt": "가우스의 짚신벌레 실험",
+  "concept": "f04",
+  "file": "그림/i17-f04-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c17-16",
+  "alt": "그림 17.16 기본지위와 실제지위",
+  "concept": "f05",
+  "file": "그림/c17-16.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "c17-17",
+  "alt": "그림 17.17 코넬의 두 따개비 종간 경쟁 실험",
+  "concept": "f05",
+  "file": "그림/c17-17.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i17-f05-1",
+  "alt": "생태적 지위",
+  "concept": "f05",
+  "file": "그림/i17-f05-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-f05-2",
+  "alt": "기본지위와 실제지위",
+  "concept": "f05",
+  "file": "그림/i17-f05-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-f05-3",
+  "alt": "코넬의 따개비 실험",
+  "concept": "f05",
+  "file": "그림/i17-f05-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-f05-4",
+  "alt": "따개비를 제거한 경우",
+  "concept": "f05",
+  "file": "그림/i17-f05-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-f05-5",
+  "alt": "조무래기따개비를 제거한 경우",
+  "concept": "f05",
+  "file": "그림/i17-f05-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c17-18",
+  "alt": "그림 17.18 황로와 아프리카들소의 편리공생",
+  "concept": "f06",
+  "file": "그림/c17-18.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i17-f06-1",
+  "alt": "편리공생",
+  "concept": "f06",
+  "file": "그림/i17-f06-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c17-19",
+  "alt": "그림 17.19 유카식물과 유카나방의 상리공생",
+  "concept": "f07",
+  "file": "그림/c17-19.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "c17-20",
+  "alt": "그림 17.20 아카시아나무와 개미의 상리공생",
+  "concept": "f07",
+  "file": "그림/c17-20.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i17-f07-1",
+  "alt": "유카식물과 유카나방",
+  "concept": "f07",
+  "file": "그림/i17-f07-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-f07-2",
+  "alt": "열매와 종자 분산",
+  "concept": "f07",
+  "file": "그림/i17-f07-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-f07-3",
+  "alt": "뿌리혹박테리아와 콩과식물",
+  "concept": "f07",
+  "file": "그림/i17-f07-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-f07-4",
+  "alt": "포식성 물고기와 청소 물고기",
+  "concept": "f07",
+  "file": "그림/i17-f07-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-f07-5",
+  "alt": "아카시아나무와 개미",
+  "concept": "f07",
+  "file": "그림/i17-f07-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-f07-6",
+  "alt": "장내 미생물",
+  "concept": "f07",
+  "file": "그림/i17-f07-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d17-parasitism",
+  "alt": "기생과 포식기생충의 비교",
+  "concept": "f08",
+  "file": "그림/d17-parasitism.png",
+  "kind": "site"
+ },
+ {
+  "key": "i17-f08-1",
+  "alt": "기생과 포식의 차이",
+  "concept": "f08",
+  "file": "그림/i17-f08-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-f08-2",
+  "alt": "내부기생자",
+  "concept": "f08",
+  "file": "그림/i17-f08-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-f08-3",
+  "alt": "외부기생자",
+  "concept": "f08",
+  "file": "그림/i17-f08-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-f08-4",
+  "alt": "기생식물",
+  "concept": "f08",
+  "file": "그림/i17-f08-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-f08-5",
+  "alt": "포식기생충",
+  "concept": "f08",
+  "file": "그림/i17-f08-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c17-21",
+  "alt": "그림 17.21 삼림 A·B·C의 종다양성 비교",
+  "concept": "g01",
+  "file": "그림/c17-21.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i17-g01-1",
+  "alt": "종부유도",
+  "concept": "g01",
+  "file": "그림/i17-g01-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-g01-2",
+  "alt": "상대풍부도",
+  "concept": "g01",
+  "file": "그림/i17-g01-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-g01-3",
+  "alt": "종다양성",
+  "concept": "g01",
+  "file": "그림/i17-g01-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-g01-4",
+  "alt": "삼림 A·B·C 비교",
+  "concept": "g01",
+  "file": "그림/i17-g01-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c17-22",
+  "alt": "그림 17.22 남극 연안 해양의 영양단계와 먹이그물",
+  "concept": "g02",
+  "file": "그림/c17-22.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-g02-1",
+  "alt": "1차 생산자",
+  "concept": "g02",
+  "file": "그림/i17-g02-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-g02-2",
+  "alt": "소비자의 단계",
+  "concept": "g02",
+  "file": "그림/i17-g02-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-g02-3",
+  "alt": "잡식성 동물",
+  "concept": "g02",
+  "file": "그림/i17-g02-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-g02-4",
+  "alt": "부니동물과 분해자",
+  "concept": "g02",
+  "file": "그림/i17-g02-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-g02-5",
+  "alt": "먹이사슬과 먹이그물",
+  "concept": "g02",
+  "file": "그림/i17-g02-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-g02-6",
+  "alt": "남극 연안 해양의 먹이그물",
+  "concept": "g02",
+  "file": "그림/i17-g02-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c17-23",
+  "alt": "그림 17.23 불가사리 제거 실험과 종부유도 변화",
+  "concept": "h01",
+  "file": "그림/c17-23.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i17-h01-1",
+  "alt": "핵심종",
+  "concept": "h01",
+  "file": "그림/i17-h01-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-h01-2",
+  "alt": "페인의 불가사리 제거 실험",
+  "concept": "h01",
+  "file": "그림/i17-h01-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c17-24",
+  "alt": "그림 17.24 뉴질랜드 타이에리 강의 중간교란가설 조사",
+  "concept": "h02",
+  "file": "그림/c17-24.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i17-h02-1",
+  "alt": "중간교란가설 그래프",
+  "concept": "h02",
+  "file": "그림/i17-h02-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-h02-2",
+  "alt": "중간 교란에서의 공존",
+  "concept": "h02",
+  "file": "그림/i17-h02-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-h02-3",
+  "alt": "타이에리 강 조사",
+  "concept": "h02",
+  "file": "그림/i17-h02-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d17-hippo",
+  "alt": "생물다양성 감소 5대 원인 HIPPO",
+  "concept": "h03",
+  "file": "그림/d17-hippo.png",
+  "kind": "site"
+ },
+ {
+  "key": "i17-h03-1",
+  "alt": "서식지 단편화",
+  "concept": "h03",
+  "file": "그림/i17-h03-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-h03-2",
+  "alt": "열대 산림 벌채",
+  "concept": "h03",
+  "file": "그림/i17-h03-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-h03-3",
+  "alt": "사막화",
+  "concept": "h03",
+  "file": "그림/i17-h03-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-h03-4",
+  "alt": "침입종",
+  "concept": "h03",
+  "file": "그림/i17-h03-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-h03-5",
+  "alt": "오염",
+  "concept": "h03",
+  "file": "그림/i17-h03-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-h03-6",
+  "alt": "과잉인구",
+  "concept": "h03",
+  "file": "그림/i17-h03-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i17-h03-7",
+  "alt": "남획",
+  "concept": "h03",
+  "file": "그림/i17-h03-7.webp",
+  "kind": "site"
+ },
+ {
+  "key": "tb17-01",
+  "alt": "교재 그림 17.01",
+  "concept": "",
+  "file": "그림/tb17-01.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/17장 그림 17.N/17.01.png"
+ },
+ {
+  "key": "tb17-02",
+  "alt": "교재 그림 17.02",
+  "concept": "",
+  "file": "그림/tb17-02.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/17장 그림 17.N/17.02.png"
+ },
+ {
+  "key": "tb17-03",
+  "alt": "교재 그림 17.03",
+  "concept": "",
+  "file": "그림/tb17-03.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/17장 그림 17.N/17.03.png"
+ },
+ {
+  "key": "tb17-04",
+  "alt": "교재 그림 17.04",
+  "concept": "",
+  "file": "그림/tb17-04.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/17장 그림 17.N/17.04.png"
+ },
+ {
+  "key": "tb17-05",
+  "alt": "교재 그림 17.05",
+  "concept": "",
+  "file": "그림/tb17-05.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/17장 그림 17.N/17.05.png"
+ },
+ {
+  "key": "tb17-06",
+  "alt": "교재 그림 17.06",
+  "concept": "",
+  "file": "그림/tb17-06.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/17장 그림 17.N/17.06.png"
+ },
+ {
+  "key": "tb17-07",
+  "alt": "교재 그림 17.07",
+  "concept": "",
+  "file": "그림/tb17-07.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/17장 그림 17.N/17.07.png"
+ },
+ {
+  "key": "tb17-08",
+  "alt": "교재 그림 17.08",
+  "concept": "",
+  "file": "그림/tb17-08.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/17장 그림 17.N/17.08.png"
+ },
+ {
+  "key": "tb17-09",
+  "alt": "교재 그림 17.09",
+  "concept": "",
+  "file": "그림/tb17-09.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/17장 그림 17.N/17.09.png"
+ },
+ {
+  "key": "tb17-10",
+  "alt": "교재 그림 17.10",
+  "concept": "",
+  "file": "그림/tb17-10.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/17장 그림 17.N/17.10.png"
+ },
+ {
+  "key": "tb17-11",
+  "alt": "교재 그림 17.11",
+  "concept": "",
+  "file": "그림/tb17-11.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/17장 그림 17.N/17.11.png"
+ },
+ {
+  "key": "tb17-12",
+  "alt": "교재 그림 17.12",
+  "concept": "",
+  "file": "그림/tb17-12.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/17장 그림 17.N/17.12.png"
+ },
+ {
+  "key": "tb17-13",
+  "alt": "교재 그림 17.13",
+  "concept": "",
+  "file": "그림/tb17-13.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/17장 그림 17.N/17.13.png"
+ },
+ {
+  "key": "tb17-14",
+  "alt": "교재 그림 17.14",
+  "concept": "",
+  "file": "그림/tb17-14.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/17장 그림 17.N/17.14.png"
+ },
+ {
+  "key": "tb17-15",
+  "alt": "교재 그림 17.15",
+  "concept": "",
+  "file": "그림/tb17-15.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/17장 그림 17.N/17.15.png"
+ },
+ {
+  "key": "tb17-16",
+  "alt": "교재 그림 17.16",
+  "concept": "",
+  "file": "그림/tb17-16.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/17장 그림 17.N/17.16.png"
+ },
+ {
+  "key": "tb17-17",
+  "alt": "교재 그림 17.17",
+  "concept": "",
+  "file": "그림/tb17-17.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/17장 그림 17.N/17.17.png"
+ },
+ {
+  "key": "tb17-18",
+  "alt": "교재 그림 17.18",
+  "concept": "",
+  "file": "그림/tb17-18.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/17장 그림 17.N/17.18.png"
+ },
+ {
+  "key": "tb17-19",
+  "alt": "교재 그림 17.19",
+  "concept": "",
+  "file": "그림/tb17-19.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/17장 그림 17.N/17.19.png"
+ },
+ {
+  "key": "tb17-20",
+  "alt": "교재 그림 17.20",
+  "concept": "",
+  "file": "그림/tb17-20.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/17장 그림 17.N/17.20.png"
+ },
+ {
+  "key": "tb17-21",
+  "alt": "교재 그림 17.21",
+  "concept": "",
+  "file": "그림/tb17-21.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/17장 그림 17.N/17.21.png"
+ },
+ {
+  "key": "tb17-22",
+  "alt": "교재 그림 17.22",
+  "concept": "",
+  "file": "그림/tb17-22.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/17장 그림 17.N/17.22.png"
+ },
+ {
+  "key": "tb17-23",
+  "alt": "교재 그림 17.23",
+  "concept": "",
+  "file": "그림/tb17-23.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/17장 그림 17.N/17.23.png"
+ },
+ {
+  "key": "tb17-24",
+  "alt": "교재 그림 17.24",
+  "concept": "",
+  "file": "그림/tb17-24.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/17장 그림 17.N/17.24.png"
+ },
+ {
+  "key": "tb17-25",
+  "alt": "교재 그림 17.25",
+  "concept": "",
+  "file": "그림/tb17-25.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/17장 그림 17.N/17.25.png"
+ },
+ {
+  "key": "tb17-26",
+  "alt": "교재 그림 17.26",
+  "concept": "",
+  "file": "그림/tb17-26.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/17장 그림 17.N/17.26.png"
+ }
+]

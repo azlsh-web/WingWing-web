@@ -1,0 +1,1361 @@
+[
+ {
+  "key": "d14-three-lines",
+  "alt": "세 종류 방어선의 단계별 방어 구조",
+  "concept": "a01",
+  "file": "그림/d14-three-lines.png",
+  "kind": "site"
+ },
+ {
+  "key": "d14-first-line",
+  "alt": "제1방어선의 물리적·화학적 장벽",
+  "concept": "a01",
+  "file": "그림/d14-first-line.png",
+  "kind": "site"
+ },
+ {
+  "key": "i14-a01-1",
+  "alt": "피부와 상피조직 장벽",
+  "concept": "a01",
+  "file": "그림/i14-a01-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-a01-2",
+  "alt": "상피세포가 분비하는 점액",
+  "concept": "a01",
+  "file": "그림/i14-a01-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-a01-3",
+  "alt": "호흡관의 섬모세포",
+  "concept": "a01",
+  "file": "그림/i14-a01-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-a01-4",
+  "alt": "위의 강한 산성 환경",
+  "concept": "a01",
+  "file": "그림/i14-a01-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-a01-5",
+  "alt": "라이소자임",
+  "concept": "a01",
+  "file": "그림/i14-a01-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d14-innate-vs-adaptive",
+  "alt": "선천면역과 적응면역의 핵심 차이 비교",
+  "concept": "a02",
+  "file": "그림/d14-innate-vs-adaptive.png",
+  "kind": "site"
+ },
+ {
+  "key": "i14-a02-1",
+  "alt": "식세포 작용",
+  "concept": "a02",
+  "file": "그림/i14-a02-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-a02-2",
+  "alt": "비특이적 즉시 반응",
+  "concept": "a02",
+  "file": "그림/i14-a02-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-a02-3",
+  "alt": "염증반응",
+  "concept": "a02",
+  "file": "그림/i14-a02-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-a02-4",
+  "alt": "선천면역 vs 적응면역",
+  "concept": "a02",
+  "file": "그림/i14-a02-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d14-innate-vs-adaptive",
+  "alt": "선천면역과 적응면역의 핵심 차이 비교",
+  "concept": "a03",
+  "file": "그림/d14-innate-vs-adaptive.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-a03-1",
+  "alt": "특이적 인식",
+  "concept": "a03",
+  "file": "그림/i14-a03-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-a03-2",
+  "alt": "며칠 걸리는 맞춤 공격 준비",
+  "concept": "a03",
+  "file": "그림/i14-a03-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-a03-3",
+  "alt": "백신·예방접종의 원리",
+  "concept": "a03",
+  "file": "그림/i14-a03-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d14-defensin",
+  "alt": "디펜신의 세균 원형질막 파괴 과정",
+  "concept": "b01",
+  "file": "그림/d14-defensin.png",
+  "kind": "site"
+ },
+ {
+  "key": "i14-b01-1",
+  "alt": "디펜신",
+  "concept": "b01",
+  "file": "그림/i14-b01-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-b01-2",
+  "alt": "그람음성균의 지질다당류 인식",
+  "concept": "b01",
+  "file": "그림/i14-b01-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-b01-3",
+  "alt": "상피세포의 디펜신 분비",
+  "concept": "b01",
+  "file": "그림/i14-b01-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c14-01",
+  "alt": "그림 14.1 염증 발생 과정",
+  "concept": "b02",
+  "file": "그림/c14-01.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i14-b02-1",
+  "alt": "대식세포",
+  "concept": "b02",
+  "file": "그림/i14-b02-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-b02-2",
+  "alt": "비만세포",
+  "concept": "b02",
+  "file": "그림/i14-b02-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-b02-3",
+  "alt": "히스타민",
+  "concept": "b02",
+  "file": "그림/i14-b02-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-b02-4",
+  "alt": "사이토카인·케모카인",
+  "concept": "b02",
+  "file": "그림/i14-b02-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-b02-5",
+  "alt": "혈관 확장과 호중구 이동",
+  "concept": "b02",
+  "file": "그림/i14-b02-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-b02-6",
+  "alt": "열·통증·발적·종창",
+  "concept": "b02",
+  "file": "그림/i14-b02-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-b02-7",
+  "alt": "단핵구에서 대식세포로 분화",
+  "concept": "b02",
+  "file": "그림/i14-b02-7.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-b02-8",
+  "alt": "고름",
+  "concept": "b02",
+  "file": "그림/i14-b02-8.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-b02-9",
+  "alt": "병원체 상처 침입",
+  "concept": "b02",
+  "file": "그림/i14-b02-9.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d14-complement-mac",
+  "alt": "보체계 활성화와 막공격복합체에 의한 세균 용해",
+  "concept": "b03",
+  "file": "그림/d14-complement-mac.png",
+  "kind": "site"
+ },
+ {
+  "key": "i14-b03-1",
+  "alt": "보체계 활성화",
+  "concept": "b03",
+  "file": "그림/i14-b03-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-b03-2",
+  "alt": "막공격복합체(MAC)",
+  "concept": "b03",
+  "file": "그림/i14-b03-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-b03-3",
+  "alt": "보체 조각의 표지 역할",
+  "concept": "b03",
+  "file": "그림/i14-b03-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d14-interferon",
+  "alt": "인터페론의 항바이러스 경고와 복제 억제 과정",
+  "concept": "b04",
+  "file": "그림/d14-interferon.png",
+  "kind": "site"
+ },
+ {
+  "key": "i14-b04-1",
+  "alt": "인터페론 경고",
+  "concept": "b04",
+  "file": "그림/i14-b04-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-b04-2",
+  "alt": "바이러스 RNA·단백질 합성 억제",
+  "concept": "b04",
+  "file": "그림/i14-b04-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-b04-3",
+  "alt": "허약해진 숙주세포의 회복",
+  "concept": "b04",
+  "file": "그림/i14-b04-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d14-nk-cell",
+  "alt": "자연살생세포의 퍼포린·프로테아제 공격과 세포자살 유도",
+  "concept": "b05",
+  "file": "그림/d14-nk-cell.png",
+  "kind": "site"
+ },
+ {
+  "key": "i14-b05-1",
+  "alt": "자연살생세포",
+  "concept": "b05",
+  "file": "그림/i14-b05-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-b05-2",
+  "alt": "퍼포린 구멍과 프로테아제 주입",
+  "concept": "b05",
+  "file": "그림/i14-b05-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-b05-3",
+  "alt": "세포자살(아포토시스)",
+  "concept": "b05",
+  "file": "그림/i14-b05-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d14-b-t-origin",
+  "alt": "B 세포와 T 세포의 생성·성숙 경로와 면역 갈래",
+  "concept": "c01",
+  "file": "그림/d14-b-t-origin.png",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c01-1",
+  "alt": "항원이 붙어 있는 곳",
+  "concept": "c01",
+  "file": "그림/i14-c01-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c01-2",
+  "alt": "B 세포의 성숙 경로",
+  "concept": "c01",
+  "file": "그림/i14-c01-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c01-3",
+  "alt": "T 세포의 성숙 경로",
+  "concept": "c01",
+  "file": "그림/i14-c01-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c01-4",
+  "alt": "가슴샘과 림프절·비장",
+  "concept": "c01",
+  "file": "그림/i14-c01-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c01-5",
+  "alt": "거대분자 항원",
+  "concept": "c01",
+  "file": "그림/i14-c01-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c01-6",
+  "alt": "림프계",
+  "concept": "c01",
+  "file": "그림/i14-c01-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d14-adaptive-4steps",
+  "alt": "적응면역의 공통 4단계와 체액성·세포매개면역 비교",
+  "concept": "c02",
+  "file": "그림/d14-adaptive-4steps.png",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c02-1",
+  "alt": "항체매개면역(체액성 면역) vs 세포매개면역",
+  "concept": "c02",
+  "file": "그림/i14-c02-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c02-2",
+  "alt": "공통 4단계",
+  "concept": "c02",
+  "file": "그림/i14-c02-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c02-3",
+  "alt": "클론",
+  "concept": "c02",
+  "file": "그림/i14-c02-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c14-02",
+  "alt": "그림 14.2 B 세포 및 T 세포 표면의 항원결합 수용체",
+  "concept": "c03",
+  "file": "그림/c14-02.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "d14-epitope",
+  "alt": "항원 표면의 여러 에피톱과 특이적 BCR 결합",
+  "concept": "c03",
+  "file": "그림/d14-epitope.png",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c03-1",
+  "alt": "B 세포 수용체(BCR)",
+  "concept": "c03",
+  "file": "그림/i14-c03-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c03-2",
+  "alt": "T 세포 수용체(TCR)",
+  "concept": "c03",
+  "file": "그림/i14-c03-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c03-3",
+  "alt": "에피톱",
+  "concept": "c03",
+  "file": "그림/i14-c03-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c03-4",
+  "alt": "약 1억 종류의 BCR을 가진 10조 개 B 세포",
+  "concept": "c03",
+  "file": "그림/i14-c03-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c03-5",
+  "alt": "수천 개의 동일 수용체",
+  "concept": "c03",
+  "file": "그림/i14-c03-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c14-03",
+  "alt": "그림 14.3 항체분자의 가벼운 사슬과 무거운 사슬 배열",
+  "concept": "c04",
+  "file": "그림/c14-03.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c04-1",
+  "alt": "항체의 가벼운·무거운 사슬",
+  "concept": "c04",
+  "file": "그림/i14-c04-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c04-2",
+  "alt": "가변영역과 불변영역",
+  "concept": "c04",
+  "file": "그림/i14-c04-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c04-3",
+  "alt": "항체의 항원 결합",
+  "concept": "c04",
+  "file": "그림/i14-c04-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c04-4",
+  "alt": "항체 5종(IgG·IgM·IgA·IgE·IgD)",
+  "concept": "c04",
+  "file": "그림/i14-c04-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c14-04",
+  "alt": "그림 14.4 기능성 가벼운 사슬 유전자의 DNA 재배열 단순모식도",
+  "concept": "c05",
+  "file": "그림/c14-04.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c05-1",
+  "alt": "V·J·C 분절을 가진 가벼운 사슬 유전자",
+  "concept": "c05",
+  "file": "그림/i14-c05-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c05-2",
+  "alt": "DNA 재배열",
+  "concept": "c05",
+  "file": "그림/i14-c05-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c05-3",
+  "alt": "전사·RNA 가공·번역",
+  "concept": "c05",
+  "file": "그림/i14-c05-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c05-4",
+  "alt": "완성된 항체 분자",
+  "concept": "c05",
+  "file": "그림/i14-c05-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c05-5",
+  "alt": "무작위 V·J 조합",
+  "concept": "c05",
+  "file": "그림/i14-c05-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c05-6",
+  "alt": "인간 유전자 수보다 많은 항체 종류",
+  "concept": "c05",
+  "file": "그림/i14-c05-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c05-7",
+  "alt": "무거운 사슬·TCR 유전자 재배열",
+  "concept": "c05",
+  "file": "그림/i14-c05-7.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c05-8",
+  "alt": "20,000~25,000개 유전자 vs 1억 종류",
+  "concept": "c05",
+  "file": "그림/i14-c05-8.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c14-05",
+  "alt": "그림 14.5 수지상세포의 세균 섭취에 따른 항원제시세포로의 기능 변환",
+  "concept": "c06",
+  "file": "그림/c14-05.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c06-1",
+  "alt": "수지상세포의 세균 삼킴",
+  "concept": "c06",
+  "file": "그림/i14-c06-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c06-2",
+  "alt": "항원으로 분해",
+  "concept": "c06",
+  "file": "그림/i14-c06-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c06-3",
+  "alt": "제2형 MHC 단백질 결합",
+  "concept": "c06",
+  "file": "그림/i14-c06-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c06-4",
+  "alt": "항원제시세포(APC) 전환",
+  "concept": "c06",
+  "file": "그림/i14-c06-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c06-5",
+  "alt": "수지상세포",
+  "concept": "c06",
+  "file": "그림/i14-c06-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c06-6",
+  "alt": "감염 조직에서 림프절로 이동",
+  "concept": "c06",
+  "file": "그림/i14-c06-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c06-7",
+  "alt": "MHC 유전자와 이식 거부",
+  "concept": "c06",
+  "file": "그림/i14-c06-7.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c06-8",
+  "alt": "MHC 유전자 복합체",
+  "concept": "c06",
+  "file": "그림/i14-c06-8.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c06-9",
+  "alt": "제1형 vs 제2형 MHC",
+  "concept": "c06",
+  "file": "그림/i14-c06-9.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c14-06",
+  "alt": "그림 14.6 항체매개면역 반응",
+  "concept": "c07",
+  "file": "그림/c14-06.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c07-1",
+  "alt": "수지상세포의 T 세포 제시",
+  "concept": "c07",
+  "file": "그림/i14-c07-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c07-2",
+  "alt": "인터루킨",
+  "concept": "c07",
+  "file": "그림/i14-c07-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c07-3",
+  "alt": "도움 T 세포 클론 증식",
+  "concept": "c07",
+  "file": "그림/i14-c07-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c07-4",
+  "alt": "B 세포의 항원 제시와 도움 T 세포의 결합",
+  "concept": "c07",
+  "file": "그림/i14-c07-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c07-5",
+  "alt": "형질세포",
+  "concept": "c07",
+  "file": "그림/i14-c07-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c07-6",
+  "alt": "기억 B 세포",
+  "concept": "c07",
+  "file": "그림/i14-c07-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c07-7",
+  "alt": "림프절·비장",
+  "concept": "c07",
+  "file": "그림/i14-c07-7.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c14-07",
+  "alt": "그림 14.7 클론 선택",
+  "concept": "c08",
+  "file": "그림/c14-07.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c08-1",
+  "alt": "클론 선택",
+  "concept": "c08",
+  "file": "그림/i14-c08-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c08-2",
+  "alt": "형질세포",
+  "concept": "c08",
+  "file": "그림/i14-c08-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c08-3",
+  "alt": "기억 B 세포",
+  "concept": "c08",
+  "file": "그림/i14-c08-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c14-08",
+  "alt": "그림 14.8 항체에 의한 체내 항원제거 방법",
+  "concept": "c09",
+  "file": "그림/c14-08.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c09-1",
+  "alt": "중화",
+  "concept": "c09",
+  "file": "그림/i14-c09-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c09-2",
+  "alt": "응집",
+  "concept": "c09",
+  "file": "그림/i14-c09-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c09-3",
+  "alt": "파상풍 독소",
+  "concept": "c09",
+  "file": "그림/i14-c09-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c09-4",
+  "alt": "보체 활성화 항체",
+  "concept": "c09",
+  "file": "그림/i14-c09-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c09-5",
+  "alt": "식세포 작용 촉진",
+  "concept": "c09",
+  "file": "그림/i14-c09-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c09-6",
+  "alt": "여러 B 세포의 다클론 항체 공격",
+  "concept": "c09",
+  "file": "그림/i14-c09-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c09-7",
+  "alt": "파상풍 독소",
+  "concept": "c09",
+  "file": "그림/i14-c09-7.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c14-09",
+  "alt": "그림 14.9 면역기억과 같은 항원에 대한 1차 및 2차 면역반응",
+  "concept": "c10",
+  "file": "그림/c14-09.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c10-1",
+  "alt": "1차 면역반응",
+  "concept": "c10",
+  "file": "그림/i14-c10-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c10-2",
+  "alt": "2차 면역반응",
+  "concept": "c10",
+  "file": "그림/i14-c10-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c10-3",
+  "alt": "새 항원 B 동시 노출",
+  "concept": "c10",
+  "file": "그림/i14-c10-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c10-4",
+  "alt": "예방접종(백신)",
+  "concept": "c10",
+  "file": "그림/i14-c10-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c10-5",
+  "alt": "제너의 우두 종두법과 천연두 박멸",
+  "concept": "c10",
+  "file": "그림/i14-c10-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c10-6",
+  "alt": "mRNA 백신",
+  "concept": "c10",
+  "file": "그림/i14-c10-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c10-7",
+  "alt": "IgM과 IgG",
+  "concept": "c10",
+  "file": "그림/i14-c10-7.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d14-active-vs-passive",
+  "alt": "능동면역과 수동면역의 특징 비교",
+  "concept": "c11",
+  "file": "그림/d14-active-vs-passive.png",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c11-1",
+  "alt": "능동면역 vs 수동면역",
+  "concept": "c11",
+  "file": "그림/i14-c11-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c11-2",
+  "alt": "태반을 통한 IgG와 초유의 IgA",
+  "concept": "c11",
+  "file": "그림/i14-c11-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c11-3",
+  "alt": "뱀독·파상풍 항체 주사",
+  "concept": "c11",
+  "file": "그림/i14-c11-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c11-4",
+  "alt": "면역억제제(사이클로스포린 A)",
+  "concept": "c11",
+  "file": "그림/i14-c11-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c14-10",
+  "alt": "그림 14.10 세포매개면역 반응",
+  "concept": "c12",
+  "file": "그림/c14-10.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "d14-mhc1-vs-mhc2",
+  "alt": "제1형 MHC와 제2형 MHC의 항원 제시 경로 비교",
+  "concept": "c12",
+  "file": "그림/d14-mhc1-vs-mhc2.png",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c12-1",
+  "alt": "제1형 MHC에 제시된 바이러스 항원",
+  "concept": "c12",
+  "file": "그림/i14-c12-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c12-2",
+  "alt": "CD8+ T 세포 활성화",
+  "concept": "c12",
+  "file": "그림/i14-c12-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c12-3",
+  "alt": "세포독성 T 세포·기억 세포",
+  "concept": "c12",
+  "file": "그림/i14-c12-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c12-4",
+  "alt": "퍼포린과 감염세포 용해",
+  "concept": "c12",
+  "file": "그림/i14-c12-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c12-5",
+  "alt": "제1형 MHC vs 제2형 MHC",
+  "concept": "c12",
+  "file": "그림/i14-c12-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c12-6",
+  "alt": "숨어 있던 병원체의 노출",
+  "concept": "c12",
+  "file": "그림/i14-c12-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d14-monoclonal-test",
+  "alt": "단일클론항체와 임신진단 키트의 항원·항체 결합 원리",
+  "concept": "c13",
+  "file": "그림/d14-monoclonal-test.png",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c13-1",
+  "alt": "표지 항체로 단백질 위치 추적",
+  "concept": "c13",
+  "file": "그림/i14-c13-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c13-2",
+  "alt": "단일클론항체 vs 다클론항체",
+  "concept": "c13",
+  "file": "그림/i14-c13-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c13-3",
+  "alt": "임신진단 키트·코로나 신속진단",
+  "concept": "c13",
+  "file": "그림/i14-c13-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-c13-4",
+  "alt": "실험동물 항체 생산",
+  "concept": "c13",
+  "file": "그림/i14-c13-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d14-immune-tolerance",
+  "alt": "면역관용의 형성과 생쥐 실험 비교",
+  "concept": "d01",
+  "file": "그림/d14-immune-tolerance.png",
+  "kind": "site"
+ },
+ {
+  "key": "i14-d01-1",
+  "alt": "자기반응 림프구 제거",
+  "concept": "d01",
+  "file": "그림/i14-d01-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-d01-2",
+  "alt": "갓 태어난 생쥐 실험",
+  "concept": "d01",
+  "file": "그림/i14-d01-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-d01-3",
+  "alt": "장내 공생세균·음식물 항원에 대한 관용",
+  "concept": "d01",
+  "file": "그림/i14-d01-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d14-autoimmune-map",
+  "alt": "주요 자가면역질환의 표적 조직과 증상 정리",
+  "concept": "d02",
+  "file": "그림/d14-autoimmune-map.png",
+  "kind": "site"
+ },
+ {
+  "key": "i14-d02-1",
+  "alt": "제1형 당뇨병",
+  "concept": "d02",
+  "file": "그림/i14-d02-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-d02-2",
+  "alt": "전신홍반루푸스",
+  "concept": "d02",
+  "file": "그림/i14-d02-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-d02-3",
+  "alt": "관절염·강직성 척추염",
+  "concept": "d02",
+  "file": "그림/i14-d02-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-d02-4",
+  "alt": "다발성 경화증",
+  "concept": "d02",
+  "file": "그림/i14-d02-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-d02-5",
+  "alt": "눈 렌즈단백질 노출",
+  "concept": "d02",
+  "file": "그림/i14-d02-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-d02-6",
+  "alt": "항체의 교차반응",
+  "concept": "d02",
+  "file": "그림/i14-d02-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-d02-7",
+  "alt": "루푸스의 신장 손상·빈혈",
+  "concept": "d02",
+  "file": "그림/i14-d02-7.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-d02-8",
+  "alt": "다발성 경화증의 근육 약화·마비",
+  "concept": "d02",
+  "file": "그림/i14-d02-8.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-d02-9",
+  "alt": "약물·돌연변이 단백질 오인",
+  "concept": "d02",
+  "file": "그림/i14-d02-9.webp",
+  "kind": "site"
+ },
+ {
+  "key": "c14-11",
+  "alt": "그림 14.11 알레르기항원에 대한 반응",
+  "concept": "d03",
+  "file": "그림/c14-11.jpg",
+  "kind": "site"
+ },
+ {
+  "key": "i14-d03-1",
+  "alt": "알레르기항원 초기 노출(감작)",
+  "concept": "d03",
+  "file": "그림/i14-d03-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-d03-2",
+  "alt": "IgE와 비만세포",
+  "concept": "d03",
+  "file": "그림/i14-d03-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-d03-3",
+  "alt": "재노출 시 히스타민 방출",
+  "concept": "d03",
+  "file": "그림/i14-d03-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-d03-4",
+  "alt": "백혈구의 종류(표 14.1)",
+  "concept": "d03",
+  "file": "그림/i14-d03-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-d03-5",
+  "alt": "호산구",
+  "concept": "d03",
+  "file": "그림/i14-d03-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-d03-6",
+  "alt": "천식",
+  "concept": "d03",
+  "file": "그림/i14-d03-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-d03-7",
+  "alt": "과민성 쇼크",
+  "concept": "d03",
+  "file": "그림/i14-d03-7.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-d03-8",
+  "alt": "말벌·벌 독, 복숭아 털",
+  "concept": "d03",
+  "file": "그림/i14-d03-8.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-d03-9",
+  "alt": "항히스타민제",
+  "concept": "d03",
+  "file": "그림/i14-d03-9.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-d03-10",
+  "alt": "에피네프린",
+  "concept": "d03",
+  "file": "그림/i14-d03-10.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d14-hiv-cycle",
+  "alt": "HIV의 도움 T 세포 감염과 역전사·복제 과정",
+  "concept": "d04",
+  "file": "그림/d14-hiv-cycle.png",
+  "kind": "site"
+ },
+ {
+  "key": "i14-d04-1",
+  "alt": "HIV 입자",
+  "concept": "d04",
+  "file": "그림/i14-d04-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-d04-2",
+  "alt": "gp120과 CD4 결합",
+  "concept": "d04",
+  "file": "그림/i14-d04-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-d04-3",
+  "alt": "역전사와 DNA 삽입",
+  "concept": "d04",
+  "file": "그림/i14-d04-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-d04-4",
+  "alt": "잠복",
+  "concept": "d04",
+  "file": "그림/i14-d04-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-d04-5",
+  "alt": "전파 경로",
+  "concept": "d04",
+  "file": "그림/i14-d04-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-d04-6",
+  "alt": "도움 T 세포 감소와 기회감염",
+  "concept": "d04",
+  "file": "그림/i14-d04-6.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-d04-7",
+  "alt": "폐렴(Pneumocystis carinii) 등 기회감염",
+  "concept": "d04",
+  "file": "그림/i14-d04-7.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-d04-8",
+  "alt": "역전사효소저해제(RTI)",
+  "concept": "d04",
+  "file": "그림/i14-d04-8.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-d04-9",
+  "alt": "대식세포 감염",
+  "concept": "d04",
+  "file": "그림/i14-d04-9.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-d04-10",
+  "alt": "높은 돌연변이",
+  "concept": "d04",
+  "file": "그림/i14-d04-10.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d14-covid-entry",
+  "alt": "SARS-CoV-2 스파이크 단백질과 ACE-2 수용체의 결합 원리",
+  "concept": "e01",
+  "file": "그림/d14-covid-entry.png",
+  "kind": "site"
+ },
+ {
+  "key": "i14-e01-1",
+  "alt": "코로나바이러스의 왕관 모양",
+  "concept": "e01",
+  "file": "그림/i14-e01-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-e01-2",
+  "alt": "스파이크 단백질과 ACE-2 수용체",
+  "concept": "e01",
+  "file": "그림/i14-e01-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-e01-3",
+  "alt": "박쥐에서 천산갑을 거쳐 사람으로",
+  "concept": "e01",
+  "file": "그림/i14-e01-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-e01-4",
+  "alt": "팬데믹",
+  "concept": "e01",
+  "file": "그림/i14-e01-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "d14-emerging-virus",
+  "alt": "신종 바이러스 출현의 4대 요인과 박쥐의 특징",
+  "concept": "e02",
+  "file": "그림/d14-emerging-virus.png",
+  "kind": "site"
+ },
+ {
+  "key": "i14-e02-1",
+  "alt": "RNA 바이러스의 높은 돌연변이",
+  "concept": "e02",
+  "file": "그림/i14-e02-1.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-e02-2",
+  "alt": "생태계 파괴와 야생동물 접촉",
+  "concept": "e02",
+  "file": "그림/i14-e02-2.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-e02-3",
+  "alt": "지구온난화와 모기 매개 질병",
+  "concept": "e02",
+  "file": "그림/i14-e02-3.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-e02-4",
+  "alt": "세계화",
+  "concept": "e02",
+  "file": "그림/i14-e02-4.webp",
+  "kind": "site"
+ },
+ {
+  "key": "i14-e02-5",
+  "alt": "박쥐가 바이러스에 강한 이유",
+  "concept": "e02",
+  "file": "그림/i14-e02-5.webp",
+  "kind": "site"
+ },
+ {
+  "key": "tb14-01",
+  "alt": "교재 그림 14.01",
+  "concept": "",
+  "file": "그림/tb14-01.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/14장 그림 14.N/14.01.png"
+ },
+ {
+  "key": "tb14-02",
+  "alt": "교재 그림 14.02",
+  "concept": "",
+  "file": "그림/tb14-02.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/14장 그림 14.N/14.02.png"
+ },
+ {
+  "key": "tb14-03",
+  "alt": "교재 그림 14.03",
+  "concept": "",
+  "file": "그림/tb14-03.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/14장 그림 14.N/14.03.png"
+ },
+ {
+  "key": "tb14-04",
+  "alt": "교재 그림 14.04",
+  "concept": "",
+  "file": "그림/tb14-04.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/14장 그림 14.N/14.04.png"
+ },
+ {
+  "key": "tb14-05",
+  "alt": "교재 그림 14.05",
+  "concept": "",
+  "file": "그림/tb14-05.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/14장 그림 14.N/14.05.png"
+ },
+ {
+  "key": "tb14-06",
+  "alt": "교재 그림 14.06",
+  "concept": "",
+  "file": "그림/tb14-06.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/14장 그림 14.N/14.06.png"
+ },
+ {
+  "key": "tb14-07",
+  "alt": "교재 그림 14.07",
+  "concept": "",
+  "file": "그림/tb14-07.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/14장 그림 14.N/14.07.png"
+ },
+ {
+  "key": "tb14-08",
+  "alt": "교재 그림 14.08",
+  "concept": "",
+  "file": "그림/tb14-08.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/14장 그림 14.N/14.08.png"
+ },
+ {
+  "key": "tb14-09",
+  "alt": "교재 그림 14.09",
+  "concept": "",
+  "file": "그림/tb14-09.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/14장 그림 14.N/14.09.png"
+ },
+ {
+  "key": "tb14-10",
+  "alt": "교재 그림 14.10",
+  "concept": "",
+  "file": "그림/tb14-10.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/14장 그림 14.N/14.10.png"
+ },
+ {
+  "key": "tb14-11",
+  "alt": "교재 그림 14.11",
+  "concept": "",
+  "file": "그림/tb14-11.png",
+  "kind": "textbook",
+  "source": "과목/생명과학/BaseData/교재/기말 챕터별 그림 M.N 모음/14장 그림 14.N/14.11.png"
+ },
+ {
+  "key": "web-14-01-1",
+  "alt": "웹과제 그림 14-01-1",
+  "concept": "",
+  "file": "그림/web-14-01-1.png",
+  "kind": "web",
+  "source": "과목/생명과학/BaseData/기출/웹과제 그림/14-01-1.png"
+ },
+ {
+  "key": "web-14-03-1",
+  "alt": "웹과제 그림 14-03-1",
+  "concept": "",
+  "file": "그림/web-14-03-1.png",
+  "kind": "web",
+  "source": "과목/생명과학/BaseData/기출/웹과제 그림/14-03-1.png"
+ },
+ {
+  "key": "web-14-07-1",
+  "alt": "웹과제 그림 14-07-1",
+  "concept": "",
+  "file": "그림/web-14-07-1.png",
+  "kind": "web",
+  "source": "과목/생명과학/BaseData/기출/웹과제 그림/14-07-1.png"
+ },
+ {
+  "key": "web-14-08-1",
+  "alt": "웹과제 그림 14-08-1",
+  "concept": "",
+  "file": "그림/web-14-08-1.png",
+  "kind": "web",
+  "source": "과목/생명과학/BaseData/기출/웹과제 그림/14-08-1.png"
+ }
+]
