@@ -5,7 +5,7 @@
 //   node presentation/record/record.mjs --open user [m]         # 녹화 없이 그 계정 창 열기: 처음 로그인 · 미리 풀기 · 목소리 미리 받기
 //   node presentation/record/record.mjs 06c-mark                # PC 한 편 (기본)
 //   node presentation/record/record.mjs 06c-mark m              # 폰 한 편
-//   node presentation/record/record.mjs 05c-home --as fresh    # 장면에 정한 계정 대신 다른 계정으로
+//   node presentation/record/record.mjs 05b-home --as fresh    # 장면에 정한 계정 대신 다른 계정으로
 //
 // 계정마다 브라우저 프로필(record/.profile-<계정>)을 따로 둔다. 로그인 · 쌤 목소리 모델 · 미리 만든 소리가 남아서
 // 매 편마다 다시 로그인하거나 목소리를 다시 받지 않는다. 계정: user(일반 학생) · admin(과목 주인 겸 관리자) · fresh(매번 빈 창, 로그인 장면용).
@@ -31,9 +31,8 @@ const SITE = process.env.WW_SITE ?? 'https://wingwing-web.vercel.app';
 // SHOTLIST.md와 같은 목록. start = 녹화 창이 처음 여는 주소(거기서 손으로 옮겨 가도 된다).
 const SHOTS = {
   // 20장 구성(12/13 저녁) 발표 순서. 이름 = <장 번호><장면 글자>-<내용>. 화면 기준은 SHOTLIST.md.
-  '05a-login': { as: 'fresh', start: '/', what: '첫 화면 → 아주대 구글 로그인 → 처음 한 번 뜨는 사용법 안내 넘기기' },
-  '05b-add-subject': { as: 'fresh', start: '/', what: '빈 홈 → ＋ 과목 추가 → 🔍 생명과학 검색 → 생명과학 NEW 담기 → 홈에 카드가 생김' },
-  '05c-home': { start: '/', what: '홈: 이어서 공부하기 · 틀린 문제 수 · 시험까지 남은 날' },
+  '05a-login': { as: 'fresh', start: '/', what: '첫 화면 → 아주대 구글 로그인 → 사용법 안내 → 과목 3개가 바로 보이는 홈 (배포 뒤)' },
+  '05b-home': { start: '/', what: '홈: 과목 카드 · 이어서 공부하기 · 틀린 문제 수 · 시험까지 남은 날 (과목 3개 바로 보기 배포 뒤)' },
   '06a-read': { start: '/', what: '생명과학 NEW → ☰ 목차로 한 절 이동 → 개념 박스 스크롤 → 출처 쪽 누르기' },
   '06b-pet-listen': { start: '/', what: '펫쌤 설명 펼치기 → 🎧 듣기' },
   '06c-mark': { start: '/', what: '펜으로 한 줄 긋기 → 포스트잇 하나 → 셀로판지 켜고 가린 낱말 눌러 보기' },

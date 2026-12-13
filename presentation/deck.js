@@ -195,7 +195,7 @@
       case 'title':
         body = `<div class="title-text"><div class="logo"><img src="assets/dajeong.svg" alt=""><img src="assets/ttak.svg" alt=""><img src="assets/yaya.svg" alt=""></div>
           <h1>${esc(s.title)}</h1><p class="lead">${esc(s.lead)}</p>${s.sub ? `<p class="sub">${esc(s.sub)}</p>` : ''}
-          <p class="who">실전웹서비스개발 기말 프로젝트 · 이상혁 · ${esc(T.site.replace('https://', ''))}</p></div>${pc('05c-home-pc')}`;
+          <p class="who">실전웹서비스개발 기말 프로젝트 · 이상혁 · ${esc(T.site.replace('https://', ''))}</p></div>${pc('05b-home-pc')}`;
         break;
       case 'text':
         body = head + `<ul class="rows">${(s.points || []).map(([a, b]) => `<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('')}</ul>` + foot;
@@ -235,8 +235,8 @@
         break;
       case 'live':
         body = `<div class="text">${head}<p class="live-url">${esc(T.site.replace('https://', ''))}</p>
-          <p class="live-sub">아주대 구글 계정 · 공개 과목 담기</p>${foot}</div>
-          <div class="live-phone">${phone('05c-home-m')}<img class="live-pet" src="assets/ttak.svg" alt=""></div>`;
+          <p class="live-sub">${esc(T.liveSub || '')}</p>${foot}</div>
+          <div class="live-phone">${phone('05b-home-m')}<img class="live-pet" src="assets/ttak.svg" alt=""></div>`;
         break;
       case 'end':
         body = `<div class="logo"><img src="assets/dajeong.svg" alt=""><img src="assets/ttak.svg" alt=""><img src="assets/yaya.svg" alt=""></div><h1>${esc(s.title)}</h1>

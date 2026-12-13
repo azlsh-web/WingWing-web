@@ -24,7 +24,7 @@ npx serve presentation        # 또는: cd presentation && python -m http.server
 
 - `slides.js` — 장 · 시간 · 대본을 **여기서만** 고친다.
 - `SCRIPT.md` — 읽는 대본. `node presentation/build-script.mjs`로 `slides.js`에서 다시 만든다.
-- `SHOTLIST.md` — 영상 14장면의 이름 · 찍을 내용 · 녹화 기준 · 기능 대조.
+- `SHOTLIST.md` — 영상 13장면의 이름 · 찍을 내용 · 녹화 기준 · 기능 대조.
 - `LECTURES.md` — 수업 페이지별로 읽은 것과 대본에 반영한 장.
 - `media/` — `<이름>-pc.mp4`, `<이름>-m.mp4` (없으면 같은 이름의 `.webm` → `.png`).
 - `RECORDING_DAY.md` — 녹화 날 한 장: 순서 · 계정 · 시간.
