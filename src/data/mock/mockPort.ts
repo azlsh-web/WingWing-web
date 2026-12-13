@@ -27,6 +27,8 @@ import type { UserNote,
 import type { DataPort, QuizResumeRow, StudyGroup, SubjectMember } from '../port';
 import { MOCK_USER_ID, createSeed } from './seed';
 import { positionsBetween } from '../../core/position';
+import { examUnitIds } from '../../core/examQuizzes';
+import { workbookQuizzes } from '../../core/workbook';
 import { BILLING_KEY, MAX_QUESTION, billingOf, doneOf, drip, fakeAnswer, mockConfirm, mockOrder, settle, type MockBillingState } from './billing';
 
 type MockDb = {
@@ -350,17 +352,19 @@ export function createMockPort(options: MockPortOptions = {}): DataPort & { rese
       }));
     },
 
-    // 홈 요약: 서버(home.service)와 같은 모양 — 지금 쓰는 문제의 id · 해시 + 내 풀이 줄 + 단원 이름
+    // 홈 요약: 서버(home.service)와 같은 모양 — 지금 쓰는 문제의 id · 해시 + 내 풀이 줄 + 단원 이름.
+    // 문제는 문제집과 같은 정의(core workbookQuizzes · 시험 범위)로 거른다 — 홈 숫자와 문제집 숫자가 같게
     async getHomeStats(unitIds) {
       const d = await db();
       const subjects = await port.listSubjects();
       const shown = new Set(subjects.map((s) => s.id));
       const subjectOf = new Map(d.quizzes.map((q) => [q.id, q.subjectId]));
       const nodeById = new Map(d.nodes.map((n) => [n.id, n]));
+      const scopeOf = (subjectId: Id) => examUnitIds(d.nodes.filter((n) => n.subjectId === subjectId), d.exams.filter((e) => e.subjectId === subjectId));
       return structuredClone({
         subjects: subjects.map((s) => ({
           subjectId: s.id,
-          quizzes: d.quizzes.filter((q) => q.subjectId === s.id && !q.retired).map((q) => ({ id: q.id, contentHash: q.contentHash })),
+          quizzes: workbookQuizzes(d.quizzes.filter((q) => q.subjectId === s.id), scopeOf(s.id)).map((q) => ({ id: q.id, contentHash: q.contentHash })),
           attempts: d.attempts.filter((a) => subjectOf.get(a.quizId) === s.id && a.userId === MOCK_USER_ID),
         })),
         units: unitIds.flatMap((id) => {
