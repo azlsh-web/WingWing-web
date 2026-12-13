@@ -145,7 +145,7 @@ test("내 문제: get_snapshot은 공식 + 공유된 것 + 내가 만든 것만 
   await db.exec(`select set_config('request.jwt.claim.sub', '${U}', false)`);
 });
 
-test("과목 열기: covered_node_ids는 ord 순서, 덮는 단원 줄이 없으면 빈 배열 (한 번에 모아 붙인 뒤에도)", async () => {
+test("과목 열기: covered_node_ids는 ord 순서, 덮는 단원 줄이 없으면 빈 배열", async () => {
   const sid = (await db.query<{ id: string }>(`insert into public.subjects (owner_id, name) values ('${U}', '덮는 단원') returning id`)).rows[0].id;
   const [u1, u2, q1, q2] = [111, 112, 211, 212].map(id);
   await db.exec(`insert into public.nodes (id, subject_id, parent_id, position, kind, label) values ('${u1}', '${sid}', null, 'a0', 'unit', '1.1'), ('${u2}', '${sid}', null, 'a1', 'unit', '1.2')`);
@@ -190,6 +190,11 @@ test("과목 나눠 받기: 가벼운 스냅숏 + 문제 본문 = get_snapshot (
     const rest = (s: Snap) => Object.fromEntries(Object.entries(s).filter(([k]) => k !== "quizzes" && k !== "lectures"));
     assert.deepEqual(rest(study), rest(full), "문제 · 수업 기록 말고는 같다");
   }
+  // 과목을 읽는 셋은 work_mem이 같다 — 하나만 디스크 임시 파일로 넘치지 않게
+  const config = (await db.query<{ proname: string; proconfig: string[] }>(
+    `select proname, proconfig from pg_proc where proname in ('get_snapshot', 'get_study_snapshot', 'get_quiz_bodies') order by proname`)).rows;
+  assert.equal(config.length, 3);
+  for (const f of config) assert.ok(f.proconfig.includes("work_mem=64MB"), f.proname);
   // 브라우저 역할은 새 함수를 직접 부를 수 없다 — 서버만
   await db.exec(`set role authenticated`);
   try {

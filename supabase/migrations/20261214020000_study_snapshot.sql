@@ -4,19 +4,15 @@
 -- 큰 과목은 문제 본문(지문 · 선지 · 해설)이 스냅숏의 절반 가까이라 첫 화면이 그만큼 늦었다.
 --
 -- get_snapshot은 그대로 둔다(🪄 · 관리 · 개발자 화면, 나눠 받기가 실패했을 때의 대체).
+-- 본문은 지금 운영의 get_snapshot(20261214011000 = 20261203090000)과 같은 모양이다.
 -- get_snapshot의 칸 · 거르기를 고치면 여기도 함께 고친다 — server/tests/migrations.postgres.ts가 어긋남을 잡는다.
 --   - quizzes: 화면이 본문 없이 필요한 칸만 (숙련도 · 문제집 묶음 · 시험 범위)
 --   - lectures: 비운다 (과목 화면이 쓰지 않고, 녹음 전사본이 크다)
 -- 되돌리기: 화면의 FEATURES.splitQuizBodies를 끄면 이 두 함수는 불리지 않는다.
 
+-- work_mem 64MB: get_snapshot과 같은 까닭 (20261214012000 — jsonb_agg 정렬이 디스크 임시 파일로 넘치지 않게)
 create or replace function public.get_study_snapshot(p_subject_id uuid) returns jsonb
-language sql stable set search_path = '' as $$
-  with cov as (
-    select qn.quiz_id, jsonb_agg(qn.node_id order by qn.ord) as ids
-    from public.quiz_nodes qn join public.quizzes cq on cq.id = qn.quiz_id
-    where cq.subject_id = p_subject_id
-    group by qn.quiz_id
-  )
+language sql stable set search_path = '' set work_mem = '64MB' as $$
   select jsonb_build_object(
     'subject', to_jsonb(s),
     'exams', coalesce((
@@ -49,10 +45,11 @@ language sql stable set search_path = '' as $$
           'id', q.id, 'subject_id', q.subject_id, 'node_id', q.node_id, 'format', q.format, 'source', q.source,
           'past_exam_label', q.past_exam_label, 'book', q.book, 'author_id', q.author_id, 'share', q.share,
           'retired', q.retired, 'content_hash', q.content_hash, 'block_ids', q.block_ids, 'created_at', q.created_at,
-          'covered_node_ids', coalesce(cov.ids, '[]'::jsonb))
+          'covered_node_ids', coalesce((
+            select jsonb_agg(qn.node_id order by qn.ord) from public.quiz_nodes qn where qn.quiz_id = q.id
+          ), '[]'::jsonb))
         order by q.created_at, q.id)
-      from public.quizzes q left join cov on cov.quiz_id = q.id
-      where q.subject_id = s.id
+      from public.quizzes q where q.subject_id = s.id
         and (q.author_id is null or q.share = 'shared' or q.author_id = auth.uid())
     ), '[]'::jsonb),
     'attempts', coalesce((
@@ -81,7 +78,7 @@ $$;
 
 -- 문제 본문 — 누구에게 보이는지는 get_snapshot과 같다. id로 맞춰 붙인다(순서 없음)
 create or replace function public.get_quiz_bodies(p_subject_id uuid) returns jsonb
-language sql stable set search_path = '' as $$
+language sql stable set search_path = '' set work_mem = '64MB' as $$
   select coalesce(jsonb_agg(jsonb_build_object(
     'id', q.id, 'content_hash', q.content_hash, 'question', q.question, 'asset_key', q.asset_key, 'choices', q.choices,
     'answer_index', q.answer_index, 'accepted_answers', q.accepted_answers, 'explanation', q.explanation)), '[]'::jsonb)
