@@ -142,10 +142,11 @@
 @media (hover: hover) { .ui-fig-strip-nav:hover { background: var(--color-accent-hover); } }
 
 /* 빈칸 연습: 글자는 두고 색만 가린다 */
-/* 빈칸 = 셀로판지 판(BlankMark): 범위 안 핵심어는 판 색 글자(형광 바탕 없이 — 빨간 펜 암기 노트처럼), 판 아래로 든 것(data-under)만 글자가 투명. 색은 --cello-ink (학습 화면이 정한다) */
+/* 빈칸 = 셀로판지 판(BlankMark): 범위 안 핵심어는 판 색 글자(형광 바탕 없이 — 빨간 펜 암기 노트처럼), 판 아래로 든 것(data-under)만 글자가 투명. 색은 --cello-ink (학습 화면이 정한다)
+   판 아래에서 눌러 본 핵심어(data-peek)는 다시 판 색 글자로 — 글자 자리 · 크기는 그대로, 색만 */
 .ui-markdown .ui-blank, .ui-markdown .ui-blank * { color: var(--cello-ink, inherit); }
 .ui-markdown mark.ui-blank { background: none; }
-.ui-markdown .ui-blank[data-under], .ui-markdown .ui-blank[data-under] * { color: transparent; -webkit-text-fill-color: transparent; }
+.ui-markdown .ui-blank[data-under]:not([data-peek]), .ui-markdown .ui-blank[data-under]:not([data-peek]) * { color: transparent; -webkit-text-fill-color: transparent; }
 /* 수업에서 뺀 단원(목차·제목·범위 고르기): 글자 대신 흐린 취소선 */
 .node-dropped { color: var(--color-text-muted); opacity: 0.7; }
 /* 글자 색 ({red}글{/}) */
