@@ -6,7 +6,8 @@
  *   내가 만든 과목에만 작은 ✎ → 그 과목 주인 판(달력 · 🪄 · 정보 · 공개 · 펜툴 · 🚩 · 순서 · 지우기, SubjectManage)
  *   ＋ 과목 추가(줄 맨 끝, PC 오른쪽 · 폰 아래) → 새 과목 만들기 · 🔍 공개 과목 담기 (AddSubject).
  *   아주대 계정이면 누구나 만든다(2026-12-08). 공개 과목은 담아야 홈에 뜬다 — 홈 = 내 과목 + 담은 과목
- *   맨 위(2026-12-11): 이어서 공부하기 카드 + 최근 7일 푼 문제(HomeToday), 과목 카드마다 진행 막대 · 다가오는 시험 D-day.
+ *   맨 위(2026-12-14): 오늘의 학습 — 과목마다 오늘 할 것 한 줄, 누르면 그 과목의 하루 길로 (HomeDaily)
+ *   그 아래(2026-12-11): 이어서 공부하기 카드 + 최근 7일 푼 문제(HomeToday), 과목 카드마다 진행 막대 · 다가오는 시험 D-day.
  *     숫자는 홈 요약(useHomeStats — 내 풀이 줄만, 과목 전체는 받지 않는다)에서 src/core로 센다
  * 🏠 · ⚙(설정 · 계정 · 로그아웃 · 관리자 화면)는 앱 셸이 그리는 왼쪽 줄에 있다 — 어느 화면이든 같은 1열 (2026-12-12, AppFrame).
  */
@@ -21,6 +22,8 @@ import { Loading, Skel, SkelLines } from '../../ui';
 import { tourSeen } from '../../ui/Tour';
 import { HOME_TOUR_KEY, HomeTour } from './HomeTour';
 import { HomeToday } from './HomeToday';
+import { HomeDaily } from './HomeDaily';
+import { homeDailyRows, loadDailySummary } from './homeDaily';
 import { saveLastSubject } from './today';
 import { useHomeNumbers } from './useHomeNumbers';
 import { SubjectManage } from './SubjectManage';
@@ -152,6 +155,9 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, onAskLogin
   const { summary, resume } = numbers;
   const resumeSubject = snapshots.find((x) => x.subject.id === resume?.subjectId)?.subject;
   const open = (target: SubjectTarget) => { saveLastSubject(target.subjectId); onOpen(target); };
+  // 오늘의 학습: 보고 있는 학기 과목마다 오늘 할 것 한 줄 (풀이 기록에서 센다)
+  const dailyRows = numbers.stats ? homeDailyRows(inTerm, numbers.stats, now, loadDailySummary) : [];
+  const dateText = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' }).format(now);
 
   const addButton = (cls: string) => (
     <button className={cls} onClick={() => (onAskLogin ? onAskLogin() : setAdding(true))}><Plus size={16} aria-hidden /><span>과목 추가</span></button>
@@ -173,6 +179,7 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, onAskLogin
       {notice}
 
       <main className="home-main">
+        <HomeDaily pending={(pending && !snapshots.length) || (inTerm.length > 0 && numbers.pending)} rows={dailyRows} dateText={dateText} onOpen={open} />
         <HomeToday pending={pending && !snapshots.length} subject={resumeSubject} unit={numbers.resumeUnit} unitPending={!!resume?.unitId && numbers.pending}
           tally={numbers.resumeTally} summary={summary} statsPending={numbers.pending} pet={numbers.pet} onOpen={open} />
         {pending && !snapshots.length && (

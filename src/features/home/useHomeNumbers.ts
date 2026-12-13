@@ -17,6 +17,8 @@ type Numbers = {
   resumeUnit?: HomeUnit;
   resumeTally?: QuizTally;
   pet: PetVoice;
+  /** 홈 요약 그대로 (오늘의 학습 줄이 과목마다 복습 · 안 푼 문제를 센다). 받는 중이거나 못 받았으면 없다 */
+  stats?: HomeStats;
 };
 
 // 같은 재료면 다시 세지 않는다: 홈은 30초마다 다시 그려지는데(수업 중 빨간 점) 풀이 줄은 그대로다
@@ -52,5 +54,6 @@ export function useHomeNumbers(termIds: Id[], orderIds: Id[], now: Date): Number
     // 보고 있는 학기 과목이면 이미 센 값을 쓴다
     resumeTally: one ? (summary?.tallies.get(one.subjectId) ?? quizTally(one.quizzes, one.attempts)) : undefined,
     pet,
+    stats: data,
   };
 }

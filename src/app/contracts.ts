@@ -16,6 +16,7 @@ export type SubjectTarget = {
   view?: 'notes'; // 📒 오답노트 탭으로 연다
   quiz?: QuizFilter; // 오답노트를 이 묶음으로 연다 (틀린·안 푼…)
   challenge?: boolean; // ⚔️ 문제 도전을 바로 연다
+  daily?: boolean; // 오늘의 학습(그날 할 공부를 한 단계씩)으로 연다
 };
 
 export type HomeScreenProps = {

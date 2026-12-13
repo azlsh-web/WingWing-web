@@ -1,0 +1,25 @@
+/* ── 홈 맨 위: 오늘의 학습 (2026-12-14) — 과목마다 오늘 할 것 한 줄. 이어서 공부하기 카드(.ht)와 같은 폭 · 같은 왼쪽 끝 ── */
+.hd { display: grid; gap: var(--space-3); min-width: 0; max-width: 1080px; padding: var(--space-4) var(--space-5); border-radius: var(--radius-lg); background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-card); box-sizing: border-box; }
+@media (min-width: 761px) { .hd { margin-inline: calc(32px + var(--space-2) + var(--space-1)); } }
+.hd-skel { min-height: 132px; align-content: start; }
+.hd-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); }
+.hd-title { margin: 0; font-size: var(--text-lg); font-weight: 700; }
+.hd-date { font-size: var(--text-sm); color: var(--color-text-muted); }
+.hd-left { margin-left: auto; font-size: var(--text-sm); color: var(--color-text-muted); }
+.hd-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.hd-row { display: flex; align-items: center; gap: var(--space-3); min-height: 56px; padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--color-surface-2); }
+.hd-mark { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--color-border-strong); box-sizing: border-box; }
+.hd-row.is-going .hd-mark { border-color: var(--color-accent); }
+.hd-row.is-done .hd-mark { border-color: var(--color-ok); background: var(--color-ok); color: var(--color-bg); }
+.hd-text { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; }
+.hd-name { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; font-size: var(--text-md); overflow-wrap: anywhere; }
+.hd-dday { padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--color-danger-soft); font-size: var(--text-xs); font-weight: 700; font-variant-numeric: tabular-nums; }
+.hd-detail { font-size: var(--text-sm); color: var(--color-text-muted); }
+.hd-go { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: 40px; min-width: 84px; padding: 0 var(--space-4); border: 0; border-radius: var(--radius-pill); background: var(--color-accent); color: var(--color-accent-contrast); font: inherit; font-size: var(--text-sm); font-weight: 700; cursor: pointer; }
+.hd-go:hover, .hd-go:focus-visible { background: var(--color-accent-hover); }
+.hd-go.quiet { background: none; color: var(--color-text-muted); font-weight: 600; }
+.hd-go.quiet:hover, .hd-go.quiet:focus-visible { background: var(--color-surface); color: var(--color-text); }
+@media (max-width: 760px) {
+  .hd { padding: var(--space-3) var(--space-4); }
+  .hd-left { width: 100%; margin-left: 0; }
+}

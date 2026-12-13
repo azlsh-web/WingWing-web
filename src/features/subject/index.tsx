@@ -33,6 +33,7 @@ import { hasGame } from './focus/game';
 import { withBiologyExamContent } from './biologyExam';
 import { SubjectHome } from './SubjectHome';
 import { Cello } from './cello/Cello';
+import { DailySession } from './daily/DailySession';
 import { loadCelloColor, saveCelloColor, type CelloColor } from './cello/celloFilm';
 import './subject.css';
 import './phone.css';
@@ -90,7 +91,16 @@ function scopeName(tree: TreeNode[], ids: Id[], subjectName: string) {
 /** 개념 칸 (스크롤되는 2열) */
 const conceptPane = () => document.querySelector<HTMLElement>('.subject-grid > main.col-2');
 
-export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId, onMagic: onMagicProp, renderManage, prefs, onPrefs, account, presence = false }: SubjectScreenProps) {
+/**
+ * 과목 화면의 문. 홈 '오늘의 학습'으로 들어오면(target.daily) 그날 할 공부를 한 단계씩 안내하는 화면(daily/DailySession)을,
+ * 아니면 예전 그대로 개념 · 문제집 화면을 그린다. 둘을 오갈 때는 화면을 새로 만든다(key) — 개념 · 문제집 화면은 처음 들어온 것과 똑같이 시작한다.
+ */
+export function SubjectScreen(props: SubjectScreenProps) {
+  const [daily, setDaily] = useState(() => !!props.target.daily);
+  return <SubjectStudy key={daily ? 'daily' : 'study'} {...props} daily={daily} onDaily={setDaily} />;
+}
+
+function SubjectStudy({ target, onHome, canEdit: editMode = true, userId, onMagic: onMagicProp, renderManage, prefs, onPrefs, account, presence = false, daily, onDaily }: SubjectScreenProps & { daily: boolean; onDaily: (on: boolean) => void }) {
   // 🐾 펫쌤 켜기(⚙️) = 설명 보이기 + 🎧 듣기. 처음에는 고른 쌤(기본 딱쌤)의 설명과 필기를 함께 본다
   // 설정은 계정에 저장(onPrefs) — 어느 기기로 들어와도 같다. 계정 값이 없으면 이 브라우저에 기억한 값
   const [noteChoice, setShowNotes] = useState(() => prefs?.showNotes ?? loadShowNotes());
@@ -313,7 +323,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   useStudySound(!!notes, viewingWorkbook);
   const locationUnitId = viewingWorkbook ? workbookUnitId : activeUnitId;
   const presenceUnit = snap?.nodes.find((n) => n.id === locationUnitId)?.label;
-  const presenceView = focus ? '탐험 맵' : viewingWorkbook ? '문제집' : '개념';
+  const presenceView = daily ? '오늘의 학습' : focus ? '탐험 맵' : viewingWorkbook ? '문제집' : '개념';
   useEffect(() => {
     // 단원 id도 보낸다 — 접속 현황은 서버가 id로 단원 이름을 다시 읽는다(화면이 보낸 글을 남에게 보이지 않게)
     if (snap) port.reportPresence({ subjectId: snap.subject.id, subjectName: snap.subject.name, nodeId: locationUnitId ?? undefined, nodeLabel: presenceUnit, view: presenceView });
@@ -359,6 +369,14 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
 
   if (isError) return <div className="subject-msg">과목을 불러오지 못했어요. <Button size="small" onClick={() => void refetch()}>다시 시도</Button></div>;
   if (!snap) return <SubjectSkeleton />;
+  // 오늘의 학습: 개념 · 문제집 대신 하루 길을 그린다 (같은 스냅숏 · 시험 범위 · 펫쌤 · 글씨 크기). [자유 학습]을 누르면 원래 화면으로
+  if (daily) return (
+    <SubjectViewContext.Provider value={subjectView}>
+    <MathContext.Provider value={snap.subject.mathEnabled !== false}>
+      <DailySession snap={snap} scopeTree={scopeTree} exam={exam} voice={voice} urls={urls} mastery={mastery} textScale={textScale} onHome={onHome} onFree={() => onDaily(false)} />
+    </MathContext.Provider>
+    </SubjectViewContext.Provider>
+  );
   // 발표판(P1)에서는 🪄를 숨긴다 (FEATURES.magic, 2026-12-13) — 빈 과목은 '곧 채워져요.'
   const onMagic = canEdit && FEATURES.magic ? onMagicProp : undefined;
   const onManage = canEdit && renderManage ? () => { setPanel(null); setManaging(true); } : undefined;

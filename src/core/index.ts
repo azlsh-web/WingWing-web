@@ -17,6 +17,9 @@ export type { QuizBuckets, Ring, DayActivity } from './insights';
 export { quizTally, studyStreak } from './homeStats';
 export type { QuizTally } from './homeStats';
 export { clockNow, setClock } from './clock';
+// 오늘의 학습: 그날 할 복습 · 새 단원을 한 줄 길로 (풀이 기록에서 계산, 저장 없음)
+export { dailyPlan, dailyGlance, reviewInterval, DAILY_REVIEW_CAP, DAILY_LESSON_CAP, DAILY_LESSON_QUIZ_CAP, DAILY_FREE_PACE, DAILY_INTERVALS } from './daily';
+export type { DailyPlan, DailyStep, DailyStepKind, DailyUnit, DailyQuiz, DailyReview, DailyLesson, DailyInput, DailyGlance } from './daily';
 export { parseText, planFromText, labelNumber } from './roundtrip/textFormat';
 export type { TextIssue, TextPlanResult, TextSummary, TextMode, TextPlanOptions } from './roundtrip/textFormat';
 export { buildTextPrompt, unitsForTextPrompt, promptFigures, MATERIAL_TEXT_LIMIT } from './roundtrip/prompt';
