@@ -148,6 +148,7 @@ def new_chat(P):
 
 
 def upload(P, files):
+    base = num(ev(P, "document.querySelectorAll('[role=progressbar], mat-progress-spinner, .loading-spinner').length"))
     s = snap(P)
     r = ref(s, r'button "업로드 및 도구"')
     if not r: raise SystemExit("업로드 버튼이 없다")
@@ -162,12 +163,25 @@ def upload(P, files):
     for _ in range(60):
         time.sleep(3)
         busy = ev(P, "document.querySelectorAll('[role=progressbar], mat-progress-spinner, .loading-spinner').length")
-        if num(busy) == 0: break
+        if num(busy) <= max(base, 0): break  # 페이지에 늘 있는 진행 표시 하나는 빼고 센다
     time.sleep(3)
+
+
+LIMIT_BANNER = "(/한도에 도달했습니다|한도에 도달함/.test(document.body.innerText) ? 1 : 0)"
+
+
+def limit_check(P):
+    """Gemini 앱 한도에 걸리면 모드가 '자동'으로 내려가 낮은 모델로 계속 답한다 → 보내지 않고 멈춘다(12-13 사고)."""
+    cur = (re.search(r'현재 ([^"]*?) 모드 사용 중', snap(P)) or [None, "?"])[1]
+    if ev(P, LIMIT_BANNER) in (1, "1") or not ("Neon" in cur and "높음" in cur):
+        m = re.search(r"오후 \d+:\d+|오전 \d+:\d+", ev(P, "document.body.innerText.match(/[^\\n]*초기화[^\\n]*/)?.[0] || ''") or "")
+        print(json.dumps({"state": "limit", "mode": cur, "reset": m.group(0) if m else "?"}, ensure_ascii=False))
+        log(P[:8], "한도 · 모드", cur); sys.exit(6)
 
 
 def send(P, text, files=()):
     sorry_check(P)
+    limit_check(P)
     if files: upload(P, files)
     s = snap(P)
     r = ref(s, r'textbox "Gemini 프롬프트 입력"') or ref(s, r'textbox')
@@ -204,6 +218,8 @@ def wait(P, most=1800):
             if still >= 1:
                 tail = st.get("tail", "")
                 state = "limit" if re.search(LIMIT, tail) else ("error" if st.get("len", 0) < 40 else "done")
+                if state == "done" and ev(P, LIMIT_BANNER) in (1, "1"):
+                    state = "done_then_limit"  # 이 답은 받되, 다음 보내기 전에 한도 — 어느 모델이 썼는지 기록에 남긴다
                 return {"state": state, "n": st.get("n"), "len": st.get("len"), "tail": tail.replace("\n", " ")[-200:]}
         time.sleep(15)
     st = json.loads(ev(P, STAT) or "{}")
