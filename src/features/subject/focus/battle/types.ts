@@ -16,6 +16,8 @@ export interface BattleQuestion {
   nodeId: string;
   /** 같은 개념을 다시 물을 때 묶는 키 (없으면 nodeId로 묶는다) */
   conceptKey?: string;
+  /** 게시판 제목 — 답한 뒤와 결과 화면에서 어느 개념인지 알려 준다 */
+  conceptTitle?: string;
   attackType: 'normal';
   /** 문제 (한 줄 마크다운 — 굵게 · 수식을 그린다) */
   prompt: string;
@@ -34,7 +36,8 @@ export interface BattleSessionConfig {
   battleKey: string;
   /** 길목 몹을 이기면 함께 깨는 개념 키 (node:<개념 블록 id>) */
   nodeBattleKey?: string;
-  kind: 'sub-boss' | 'chapter-boss';
+  /** review = 복습 원정. 여러 장의 개념을 섞어 묻고, 이겨도 깬 기록(진행)에는 남기지 않는다 */
+  kind: 'sub-boss' | 'chapter-boss' | 'review';
   title: string;
   bossName: string;
   bossSubtitle: string;

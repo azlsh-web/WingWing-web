@@ -1,9 +1,11 @@
 /**
  * 탐험 맵 진행 기록 — 이 브라우저에만: 읽은 게시판 · 깬 몹/개념/장 · 최고 콤보 · 장마다 마지막 위치.
+ * 개념별 기억 단계는 memoryStorage.ts에 따로 두고, 초기화는 여기서 함께 한다.
  * 개념 지도가 바뀌면 이전 위치를 새 배치의 장 입구로 옮긴다.
  */
 import { isRecord, storedObject } from '../../../../core';
 import { chapterRoutes } from './chapterRoutes';
+import { resetMemoryBook } from './memoryStorage';
 import { resetQuestionHistory } from './questionPicker';
 
 const STORAGE_KEY = 'wingwing:focus-maple:progress:v3';
@@ -55,6 +57,7 @@ export function resetAdventureProgress(): boolean {
     for (const key of [STORAGE_KEY, MAP_POS_STORAGE_KEY, ...PREVIOUS_POS_STORAGE_KEYS, 'wingwing:focus-maple:progress:v2', 'wingwing:focus-maple:pos:v1']) {
       storage.removeItem(key);
     }
+    resetMemoryBook();
     resetQuestionHistory();
     return true;
   } catch {

@@ -266,6 +266,7 @@ test('도감에서 확인을 거쳐 이 브라우저의 탐험 기록만 초기�
     localStorage.setItem('wingwing:focus-maple:progress:v2', '{}');
     localStorage.setItem('wingwing:focus-maple:pos:v3', '{}');
     localStorage.setItem('wingwing:focus-maple:q-history:v1', JSON.stringify({ mob: ['old-question'] }));
+    localStorage.setItem('wingwing:focus-maple:memory:v1', '{}');
     localStorage.setItem('wingwing.workbookPick.reset-check', '{}');
   });
   await openMap(page);
@@ -284,7 +285,7 @@ test('도감에서 확인을 거쳐 이 브라우저의 탐험 기록만 초기�
   await map(page).getByRole('button', { name: '전리품 도감' }).click();
   await expect(collection.getByText(/^0\/\d+ 획득$/)).toBeVisible();
   expect(await page.evaluate(() => ({
-    adventureHistory: ['progress:v2', 'progress:v3', 'pos:v3', 'q-history:v1'].map((key) => localStorage.getItem(`wingwing:focus-maple:${key}`)),
+    adventureHistory: ['progress:v2', 'progress:v3', 'pos:v3', 'q-history:v1', 'memory:v1'].map((key) => localStorage.getItem(`wingwing:focus-maple:${key}`)),
     workbookPick: localStorage.getItem('wingwing.workbookPick.reset-check'),
-  }))).toEqual({ adventureHistory: [null, null, null, null], workbookPick: '{}' });
+  }))).toEqual({ adventureHistory: [null, null, null, null, null], workbookPick: '{}' });
 });

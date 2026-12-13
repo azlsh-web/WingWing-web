@@ -6,8 +6,10 @@
  * - 그냥 정답(±1): 1/3칸 깎음. 3번 쌓이면 통과, 덜 쌓였으면 같은 개념의 다른 질문으로 뒤로 재출제.
  * - 가운데(0): 보스 힌트를 확인하고 같은 문항으로 돌아감.
  * - 오답: 피해 없음(쌓인 진행은 유지) + 콤보 초기화 + 같은 개념의 다른 질문으로 뒤로 재출제.
+ * - 칸(개념)마다 처음 고른 답을 firstAnswers에 남긴다. 기억 단계(memory.ts)는 이 답만 본다.
  */
 import { useCallback, useEffect, useState } from 'react';
+import { outcomeOf, type FirstAnswer } from './memory';
 import { pickRotatedRound, recordAskedQuestionIds } from './questionPicker';
 import type { BattleQuestion, BattleSessionConfig, ConfidenceZone } from './types';
 
@@ -59,6 +61,10 @@ export interface BattleState {
   maxCombo: number;
   totalAttempts: number;
   reviewNotes: Record<string, { prompt: string; explanation: string; tags: ('오답' | '모르겠음' | '애매함')[] }>;
+  /** 답을 고르기 전에 힌트를 본 칸 */
+  peekedSlots: number[];
+  /** 칸마다 처음 고른 답 (재출제된 문제의 답은 넣지 않는다) */
+  firstAnswers: FirstAnswer[];
   feedback: BattleFeedback | null;
 }
 
@@ -154,6 +160,8 @@ export function createInitialBattleState(
     maxCombo: 0,
     totalAttempts: 0,
     reviewNotes: {},
+    peekedSlots: [],
+    firstAnswers: [],
     feedback: null,
   };
 }
@@ -182,6 +190,7 @@ export function submitOxAnswer(
   const [head, ...rest] = state.queue;
   if (!head) return state;
   const q = head.question;
+  const answered = state.firstAnswers.some((entry) => entry.slot === head.slot);
 
   if (zone === 0) {
     return {
@@ -189,6 +198,7 @@ export function submitOxAnswer(
       stage: 'feedback',
       totalAttempts: state.totalAttempts + 1,
       reviewNotes: addReviewTag(state.reviewNotes, q, '모르겠음'),
+      peekedSlots: answered || state.peekedSlots.includes(head.slot) ? state.peekedSlots : [...state.peekedSlots, head.slot],
       feedback: {
         kind: 'dodge',
         damage: 0,
@@ -225,6 +235,10 @@ export function submitOxAnswer(
   const pickedTrue = zone > 0;
   const correct = pickedTrue === q.answer;
   const isStrong = Math.abs(zone) === 2;
+  const firstAnswers = answered ? state.firstAnswers : [
+    ...state.firstAnswers,
+    { slot: head.slot, nodeId: q.nodeId, outcome: outcomeOf(zone, correct, state.peekedSlots.includes(head.slot)) },
+  ];
 
   if (correct && isStrong) {
     const rawDamage = getOxDamage(head, true);
@@ -240,6 +254,7 @@ export function submitOxAnswer(
       maxCombo: Math.max(state.maxCombo, nextCombo),
       totalAttempts: state.totalAttempts + 1,
       queue: nextQueue,
+      firstAnswers,
       feedback: {
         kind,
         damage: rawDamage,
@@ -273,6 +288,7 @@ export function submitOxAnswer(
       queue: nextQueue,
       askedCounts: requeued ? requeued.nextAsked : state.askedCounts,
       reviewNotes: addReviewTag(state.reviewNotes, q, '애매함'),
+      firstAnswers,
       feedback: {
         kind: 'hit-half',
         damage,
@@ -299,6 +315,7 @@ export function submitOxAnswer(
     queue: nextQueue,
     askedCounts: nextAsked,
     reviewNotes: addReviewTag(state.reviewNotes, q, '오답'),
+    firstAnswers,
     feedback: {
       kind: isStrong ? 'wrong-strong' : 'wrong-mild',
       damage: 0,

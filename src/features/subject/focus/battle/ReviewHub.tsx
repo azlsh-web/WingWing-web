@@ -1,0 +1,104 @@
+/**
+ * 복습 창 — 개념마다 기억 단계가 어디쯤인지, 지금 다시 풀 개념이 몇 개인지 보여 주고 복습 원정을 시작한다.
+ * 한 번 깬 개념이 잊힐 때쯤 다시 나오게 하는 자리다 (단계 · 간격 규칙은 memory.ts).
+ */
+import { useState } from 'react';
+import { BookOpen } from 'lucide-react';
+import { Button, Modal } from '../../../../ui';
+import { calibrationOf, dueConcepts, dueLabel, isDue, memoryState, nextDueAt, summarizeMemory, weakestConcepts } from './memory';
+import { MemoryPips } from './MemoryPips';
+import { entriesInRange, REVIEW_ROUND_SIZE, type ReviewEntry, type ReviewMode, type ReviewRange } from './review';
+import './ReviewHub.css';
+
+const DAY = 24 * 60 * 60_000;
+/** 나중에 돌아올 개념은 이만큼만 먼저 보여 준다 */
+const LATER_PREVIEW = 5;
+
+export function ReviewHub({ entries, chapterNumber, now, examAt, onStart, onOpenBoard, onClose }: {
+  entries: readonly ReviewEntry[];
+  chapterNumber: number;
+  now: number;
+  /** 시험 시각 (ms). 있으면 남은 날을 보여 준다 */
+  examAt?: number;
+  onStart: (range: ReviewRange, mode: ReviewMode) => void;
+  /** 이 장의 게시판 열기 (다른 장 개념에는 버튼을 두지 않는다) */
+  onOpenBoard: (nodeId: string) => void;
+  onClose: () => void;
+}) {
+  // 이 장에 복습할 게 없고 다른 장에 있으면 전 범위로 연다
+  const [range, setRange] = useState<ReviewRange>(() => {
+    const hasDue = (list: readonly ReviewEntry[]) => list.some((entry) => isDue(entry, now));
+    return !hasDue(entriesInRange(entries, 'chapter', chapterNumber)) && hasDue(entries) ? 'all' : 'chapter';
+  });
+  const [showLater, setShowLater] = useState(false);
+  const scoped = entriesInRange(entries, range, chapterNumber);
+  const summary = summarizeMemory(scoped, now);
+  const due = dueConcepts(scoped, now);
+  const later = scoped.filter((entry) => entry.memory && !isDue(entry, now)).sort((a, b) => a.memory!.dueAt - b.memory!.dueAt);
+  const visibleLater = showLater ? later : later.slice(0, LATER_PREVIEW);
+  const next = nextDueAt(scoped, now);
+  const canPractice = weakestConcepts(scoped).length > 0;
+  const calibration = calibrationOf(scoped.map((entry) => entry.memory));
+  const daysLeft = examAt !== undefined && examAt > now ? Math.ceil((examAt - now) / DAY) : null;
+  const stats = [
+    { key: 'solid', label: '단단함', value: summary.solid },
+    { key: 'learning', label: '익히는 중', value: summary.learning },
+    { key: 'weak', label: '흔들림', value: summary.weak },
+    { key: 'none', label: '아직', value: summary.none },
+  ];
+
+  const row = (entry: ReviewEntry, dueNow: boolean) => (
+    <li key={entry.nodeId} className="mm-review-row">
+      <MemoryPips box={entry.memory?.box ?? 0} tone={memoryState(entry.memory)} />
+      <span className="mm-review-title">
+        {range === 'all' && <span className="mm-review-chapter">{entry.chapterNumber}장</span>}
+        {entry.title}
+      </span>
+      {entry.memory?.misconception && <span className="mm-review-tag is-slip">착각</span>}
+      {!entry.memory && <span className="mm-review-tag">첫 점검</span>}
+      <span className="mm-review-when">{dueNow ? '지금' : dueLabel(entry.memory!.dueAt, now)}</span>
+      {entry.chapterNumber === chapterNumber
+        ? <button type="button" className="mm-review-read" aria-label={`${entry.title} 게시판 열기`} title="게시판 열기" onClick={() => onOpenBoard(entry.nodeId)}><BookOpen size={15} aria-hidden /></button>
+        : <span className="mm-review-read" aria-hidden />}
+    </li>
+  );
+
+  return <Modal open title="복습" onClose={onClose} closeButton>
+    <div className="mm-review">
+      <div className="mm-review-tools">
+        <div className="mm-review-range" role="group" aria-label="복습 범위">
+          <button type="button" aria-pressed={range === 'chapter'} onClick={() => setRange('chapter')}>{chapterNumber}장</button>
+          <button type="button" aria-pressed={range === 'all'} onClick={() => setRange('all')}>전 범위</button>
+        </div>
+        {daysLeft !== null && <span className="mm-review-dday">시험까지 {daysLeft}일</span>}
+      </div>
+
+      <ul className="mm-review-stats" aria-label="개념별 기억 상태">
+        {stats.map((stat) => <li key={stat.key} className={`is-${stat.key}`}><strong>{stat.value}</strong><span>{stat.label}</span></li>)}
+      </ul>
+
+      <section className="mm-review-now" aria-live="polite">
+        {due.length > 0 ? <>
+          <p><strong>지금 복습할 개념 {due.length}개</strong>{summary.misconceptions > 0 && <span> · 착각 {summary.misconceptions}개부터</span>}</p>
+          <Button variant="primary" onClick={() => onStart(range, 'due')}>복습 시작 · {Math.min(due.length, REVIEW_ROUND_SIZE)}문제</Button>
+        </> : <>
+          <p><strong>지금 복습할 개념이 없어요</strong>{next !== undefined && <span> · 다음 복습 {dueLabel(next, now)}</span>}</p>
+          {canPractice && <Button onClick={() => onStart(range, 'practice')}>약한 개념 미리 풀기</Button>}
+        </>}
+      </section>
+
+      {calibration.sure + calibration.unsure >= 5 && <dl className="mm-review-cal">
+        <div><dt>확신한 답</dt><dd>{calibration.sureRight}/{calibration.sure} 정답</dd></div>
+        <div><dt>애매한 답</dt><dd>{calibration.unsureRight}/{calibration.unsure} 정답</dd></div>
+      </dl>}
+
+      {(due.length > 0 || later.length > 0) && <ul className="mm-review-list">
+        {due.map((entry) => row(entry, true))}
+        {visibleLater.map((entry) => row(entry, false))}
+      </ul>}
+      {later.length > LATER_PREVIEW && <button type="button" className="mm-review-more" onClick={() => setShowLater((value) => !value)}>
+        {showLater ? '접기' : `나중에 돌아올 개념 ${later.length - LATER_PREVIEW}개 더 보기`}
+      </button>}
+    </div>
+  </Modal>;
+}

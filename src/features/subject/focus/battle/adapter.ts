@@ -1,6 +1,7 @@
-/** 게시판에 묶인 문제집 OX와 게임 OX → 몹 · 소보스 · 장 보스 전투 */
+/** 게시판에 묶인 문제집 OX와 게임 OX → 몹 · 소보스 · 장 보스 전투, 그리고 복습 원정 */
 import { gameFigureKey, type GameChapterText, type GameCharacter } from '../../../../core/workflow/game';
 import type { Quiz } from '../../../../types/schema';
+import type { FocusNode } from '../types';
 import { bubbleMarkdown, type MapBoard, type WorldMob, type WorldUnitBoss } from './mapLayout';
 import { conceptLoot } from './loot';
 import type { BattleQuestion, BattleSessionConfig, BossTalk } from './types';
@@ -30,21 +31,23 @@ export function quizToOxQuestion(quiz: Quiz, nodeId: string): BattleQuestion | n
   };
 }
 
-function boardQuestions(board: MapBoard, quizzes: readonly Quiz[], boss?: GameCharacter, recordStudy = false): BattleQuestion[] {
-  const { nodeId, node } = board;
-  const bossTalk = battleTalk(boss);
-  const conceptKey = boss ? nodeId : undefined;
+/** 개념(게시판) 하나의 문제집 OX + 게임 OX. grouped면 문제집 OX도 같은 개념으로 묶어 개념마다 한 칸을 쓴다 */
+function nodeQuestions(node: FocusNode, quizzes: readonly Quiz[], bossTalk: BossTalk, grouped: boolean, recordStudy = false): BattleQuestion[] {
+  const nodeId = node.id;
+  const conceptKey = grouped ? nodeId : undefined;
+  const conceptTitle = node.title;
   const questions = quizzes.flatMap((quiz) => {
     const question = quizToOxQuestion(quiz, nodeId);
     if (!question) return [];
     const { id, subjectId, contentHash } = quiz;
     const studyQuiz = recordStudy ? { id, subjectId, contentHash } : undefined;
-    return [{ ...question, bossTalk, conceptKey, studyQuiz }];
+    return [{ ...question, bossTalk, conceptKey, conceptTitle, studyQuiz }];
   });
   const gameQuestions = (node.game?.ox ?? []).map((ox, index): BattleQuestion => ({
     id: `game:${nodeId}:${index}`,
     nodeId,
     conceptKey: nodeId,
+    conceptTitle,
     attackType: 'normal',
     prompt: bubbleMarkdown(ox.text),
     answer: ox.answer,
@@ -53,6 +56,9 @@ function boardQuestions(board: MapBoard, quizzes: readonly Quiz[], boss?: GameCh
   }));
   return [...questions, ...gameQuestions];
 }
+
+const boardQuestions = (board: MapBoard, quizzes: readonly Quiz[], boss?: GameCharacter, recordStudy = false) =>
+  nodeQuestions(board.node, quizzes, battleTalk(boss), Boolean(boss), recordStudy);
 
 type QuizMap = ReadonlyMap<string, readonly Quiz[]>;
 
@@ -132,5 +138,44 @@ export function resolveChapterBossBattle(chapterNumber: number, chapterTitle: st
     nextChapter: game?.next,
     questions,
     roundSize: game ? conceptCount(questions) : questions.length,
+  };
+}
+
+/** 복습 원정에 나올 수 있는 개념 하나 — 어느 장이든 게시판과 그 OX 묶음 */
+export interface ReviewConcept {
+  node: FocusNode;
+  quizzes: readonly Quiz[];
+  chapterNumber: number;
+}
+
+/** 복습 상대: 잊힘을 맡은 안개. 장마다 다른 몹 대신 늘 같은 상대라 '무슨 개념 차례인지'를 말투로 알 수 없다 */
+const REVIEW_TALK: BossTalk = {
+  tauntOnWrong: '거봐, 벌써 흐려졌잖아. 해설 읽고 다시 붙잡아.',
+  hintOnCenter: '처음 배울 때 무엇과 무엇을 구분했는지 떠올려 봐.',
+  panicOnHit: '앗, 이건 안 잊었네.',
+};
+
+/**
+ * 복습 원정 — 고른 개념마다 한 문제씩, 순서를 섞어 묻는다 (장·단원 순서대로가 아니라서 개념을 스스로 구분해야 한다).
+ * scopeKey는 출제 이력 키(장 번호 또는 all).
+ */
+export function resolveReviewBattle(scopeKey: string, title: string, concepts: readonly ReviewConcept[], recordStudy = false): BattleSessionConfig | null {
+  const seen = new Set<string>();
+  const questions = concepts.flatMap((concept) => nodeQuestions(concept.node, concept.quizzes, REVIEW_TALK, true, recordStudy))
+    .filter((q) => !seen.has(q.id) && seen.add(q.id));
+  if (!questions.length) return null;
+  return {
+    battleKey: `review:${scopeKey}`,
+    kind: 'review',
+    title,
+    bossName: '가물가물',
+    bossSubtitle: '기억을 흐리는 안개',
+    avatarEmoji: '🌫️',
+    themeColor: '#94a3b8',
+    introLine: '전에 배운 거, 슬슬 가물가물하지? 얼마나 남았나 보자.',
+    defeatLine: '아직 또렷하네. 흐려질 때쯤 다시 올게.',
+    usesGameText: true,
+    questions,
+    roundSize: conceptCount(questions),
   };
 }

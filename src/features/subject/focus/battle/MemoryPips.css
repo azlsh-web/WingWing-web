@@ -1,0 +1,27 @@
+/* 기억 단계 점 다섯 개 — 어두운 전투 화면과 밝은 창 양쪽에서 쓴다 (색은 상태 클래스가 정한다) */
+.mem-pips {
+  --pip-on: currentColor;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+.mem-pips.is-weak { --pip-on: #fb7185; }
+.mem-pips.is-learning { --pip-on: #fbbf24; }
+.mem-pips.is-solid { --pip-on: #4ade80; }
+.mem-pip {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: color-mix(in srgb, currentColor 22%, transparent);
+}
+.mem-pip.is-on { background: var(--pip-on); }
+.mem-pip.is-new { animation: mem-pip-pop 0.6s cubic-bezier(0.22, 1.35, 0.36, 1) 0.25s both; }
+@keyframes mem-pip-pop {
+  from { transform: scale(0.2); opacity: 0.2; }
+  60% { transform: scale(1.7); }
+  to { transform: scale(1); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mem-pip.is-new { animation: none; }
+}

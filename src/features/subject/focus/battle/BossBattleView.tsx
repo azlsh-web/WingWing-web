@@ -4,18 +4,22 @@
  * - 바닥은 원근으로 멀어지는 5레인(O⚡ · O · 💡 · X · X⚡). O가 왼쪽, X가 오른쪽.
  * - "체력 유지·재출제" 같은 설명 글자 없이, 체력바 예고(깎일 만큼 깜빡임)·타일 색·VFX로만 상황을 보여 준다.
  * - 체력바 한 칸 = 개념 하나. 크리티컬은 남은 칸을 한 번에, 그냥 정답은 1/3칸씩 깎는다.
+ * - 개념마다 처음 고른 답은 기억 단계에 남고(useBattleMemory), 결과 화면에서 단계 변화와 다음 복습 때를 보여 준다.
  */
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
-import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, Lightbulb, RotateCcw, Shield, Trophy, Zap } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronLeft, ChevronRight, Lightbulb, RotateCcw, Shield, Trophy, Zap } from 'lucide-react';
 import { AmoebaSprite } from './AmoebaSprite';
 import { playHintSfx, playHitSfx, playVictorySfx, playWrongSfx } from './battleSfx';
 import { GameAvatar } from './GameAvatar';
 import type { BiomeMotif } from './mapLayout';
+import { dueLabel, memoryState, type MemoryChange } from './memory';
+import { MemoryPips } from './MemoryPips';
 import { EncounterBackdrop } from './SceneBackdrop';
 import { LANE_ZONES, MAX_POS_X, MIN_POS_X, laneCenter, laneIndexAt, posToZone } from './oxLanes';
 import type { BattleSessionConfig, ConfidenceZone } from './types';
 import { SEGMENT_HP, buildVictoryReviewItems, getOxDamage, healthBarCells, useBattleEngine } from './useBattleEngine';
 import { useBattleAttempts } from './useBattleAttempts';
+import { useBattleMemory } from './useBattleMemory';
 import { playSfx, useBgmClaim } from '../../sound/audio';
 import { Markdown } from '../../../../ui';
 import './BossBattle.css';
@@ -26,6 +30,20 @@ const SHARD_COUNT = 8;
 const SPEED_LINES = 18;
 /** 결과 화면에서 기본으로 펼칠 '다시 볼 개념' 수 (초과 시 더 보기 버튼) */
 const REVIEW_PREVIEW_LIMIT = 3;
+/** 결과 화면에서 기본으로 펼칠 '기억 단계' 줄 수 */
+const MEMORY_PREVIEW_LIMIT = 5;
+
+/** 이번 전투가 그 개념의 기억 단계를 어떻게 바꿨는지 한마디로 */
+function memoryNote(change: MemoryChange): { tone: 'up' | 'same' | 'down'; text: string } {
+  const before = change.before?.box ?? 0;
+  if (change.outcome === 'sure-wrong') return { tone: 'down', text: '확신하고 틀림' };
+  if (change.outcome === 'unsure-wrong') return { tone: 'down', text: '틀림' };
+  if (change.outcome === 'hint') return { tone: 'down', text: '힌트 봄' };
+  if (change.after.box > before) return { tone: 'up', text: before === 0 ? '첫 기억' : '한 단계 위로' };
+  if (change.outcome === 'unsure-right') return { tone: 'same', text: '애매하게 맞힘' };
+  return { tone: 'same', text: '복습 때 전이라 그대로' };
+}
+const MEMORY_TONE_ORDER = { down: 0, same: 1, up: 2 } as const;
 
 function zoneTone(zone: ConfidenceZone): 'o' | 'x' | 'mid' {
   return zone > 0 ? 'o' : zone < 0 ? 'x' : 'mid';
@@ -37,6 +55,11 @@ export function BossBattleView({
   motif,
   portraitUrl,
   landscapeUrl,
+  examAt,
+  readableNodeIds,
+  onReadConcept,
+  onContinue,
+  continueLabel,
   onVictory,
   onClose,
 }: {
@@ -45,10 +68,19 @@ export function BossBattleView({
   motif?: BiomeMotif;
   portraitUrl?: string;
   landscapeUrl?: string;
+  /** 시험 시각 (ms). 가까울수록 복습 간격을 줄인다 */
+  examAt?: number;
+  /** 결과 화면에서 '개념 읽기'로 바로 열 수 있는 개념 (지금 맵에 게시판이 있는 것) */
+  readableNodeIds?: ReadonlySet<string>;
+  onReadConcept?: (nodeId: string) => void;
+  /** 복습할 개념이 더 남았을 때 바로 다음 판으로 */
+  onContinue?: () => void;
+  continueLabel?: string;
   onVictory: (battleKey: string, maxCombo: number) => void;
   onClose: () => void;
 }) {
   const { state, answerOx, next, restart } = useBattleEngine(config);
+  const { changes: memoryChanges, at: memoryAt, rebase: rebaseMemory } = useBattleMemory(state.firstAnswers, examAt);
   const chapterFromKey = Number(config.battleKey.match(/^chapter:(\d+)/)?.[1]);
   const chapterNumber = requestedChapter ?? (chapterFromKey || 7);
   const posRef = useRef(50);
@@ -68,6 +100,7 @@ export function BossBattleView({
   const [facing, setFacing] = useState<'left' | 'right'>('right');
   const [moving, setMoving] = useState(false);
   const [showAllReview, setShowAllReview] = useState(false);
+  const [showAllMemory, setShowAllMemory] = useState(false);
   const isMoving = state.stage === 'question' && moving;
 
   // 2단 잔상 HP 바 (피격 직후 잠깐 멈췄다가 부드럽게 깎임; 재도전 시엔 즉시 복구)
@@ -210,7 +243,7 @@ export function BossBattleView({
         if (isSpaceKey(e) || e.key === 'Enter') {
           e.preventDefault();
           if (e.repeat) return;
-          onClose();
+          (onContinue ?? onClose)();
         }
         return;
       }
@@ -244,7 +277,7 @@ export function BossBattleView({
       window.removeEventListener('keydown', down);
       window.removeEventListener('keyup', up);
     };
-  }, [state.stage, answerOx, next, onClose]);
+  }, [state.stage, answerOx, next, onClose, onContinue]);
 
   // 바닥 클릭 = 거기로 이동만 한다 (바로 공격 X)
   const handleGroundPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -264,13 +297,35 @@ export function BossBattleView({
 
   const handleRestart = () => {
     setShowAllReview(false);
+    setShowAllMemory(false);
+    rebaseMemory();
     resetAttempts();
     restart();
   };
 
   const reviewItems = buildVictoryReviewItems(state.reviewNotes);
   const visibleReviewItems = showAllReview ? reviewItems : reviewItems.slice(0, REVIEW_PREVIEW_LIMIT);
+  const conceptTitles = new Map(config.questions.map((question) => [question.nodeId, question.conceptTitle ?? '']));
+  const memoryRows = memoryChanges
+    .map((change) => ({ change, note: memoryNote(change), title: conceptTitles.get(change.nodeId) ?? '' }))
+    .filter((row) => row.title)
+    .sort((a, b) => MEMORY_TONE_ORDER[a.note.tone] - MEMORY_TONE_ORDER[b.note.tone]);
+  const visibleMemoryRows = showAllMemory ? memoryRows : memoryRows.slice(0, MEMORY_PREVIEW_LIMIT);
+  const memoryUp = memoryRows.filter((row) => row.note.tone === 'up').length;
+  const memoryDown = memoryRows.filter((row) => row.note.tone === 'down').length;
+  const isReview = config.kind === 'review';
   const fbKind = feedback?.kind ?? null;
+  // 해설 옆 한 줄: 이 답이 기억에 어떻게 남는지 (확신하고 틀림 = 착각 표시, 착각했던 개념을 힌트 없이 맞힘 = 표시 지움)
+  const feedbackChange = feedback ? memoryChanges.find((change) => change.nodeId === feedback.question.nodeId) : undefined;
+  const feedbackFirst = feedback ? state.firstAnswers.find((answer) => answer.slot === feedback.slot) : undefined;
+  const memoryLine = !feedback || fbKind === 'dodge'
+    ? null
+    : fbKind === 'wrong-strong' && feedbackFirst?.outcome === 'sure-wrong'
+      ? '확신하고 틀린 개념이에요. 복습에서 가장 먼저 다시 물어볼게요.'
+      : (fbKind === 'hit-full' || fbKind === 'hit-fever' || fbKind === 'hit-half') && feedbackChange?.before?.misconception && !feedbackChange.after.misconception
+        ? '전에 확신하고 틀렸던 개념을 이번엔 바로잡았어요.'
+        : null;
+  const feedbackConcept = feedback && state.totalSegments > 1 ? feedback.question.conceptTitle : undefined;
   const isCritHit = fbKind === 'hit-full' || fbKind === 'hit-fever';
   const isSoftHit = fbKind === 'hit-half';
   const isBossHit = isCritHit || isSoftHit;
@@ -374,6 +429,43 @@ export function BossBattleView({
                     </div>
                   </section>}
 
+                  {memoryRows.length > 0 && (
+                    <section className="fb-victory-review fb-memory" aria-label="기억 단계">
+                      <div className="fb-victory-review-head">
+                        <strong>기억 단계</strong>
+                        {memoryUp > 0 && <span className="fb-memory-sum is-up">오름 {memoryUp}</span>}
+                        {memoryDown > 0 && <span className="fb-memory-sum is-down">다시 {memoryDown}</span>}
+                      </div>
+                      <ul className="fb-memory-list">
+                        {visibleMemoryRows.map(({ change, note, title }) => (
+                          <li key={change.nodeId} className="fb-memory-row">
+                            <MemoryPips box={change.after.box} grew={note.tone === 'up'} tone={memoryState(change.after)} />
+                            <span className="fb-memory-title">{title}</span>
+                            <span className={`fb-memory-note is-${note.tone}`}>{note.text}</span>
+                            <span className="fb-memory-due">다음 복습 {dueLabel(change.after.dueAt, memoryAt)}</span>
+                            {note.tone === 'down' && onReadConcept && readableNodeIds?.has(change.nodeId) && (
+                              <button type="button" className="fb-memory-read" onClick={() => onReadConcept(change.nodeId)}>
+                                <BookOpen size={13} aria-hidden /> 개념 읽기
+                              </button>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                      {memoryRows.length > MEMORY_PREVIEW_LIMIT && (
+                        <button
+                          type="button"
+                          className="fb-victory-review-more"
+                          onClick={(e) => {
+                            if (e.detail > 0) e.currentTarget.blur();
+                            setShowAllMemory((v) => !v);
+                          }}
+                        >
+                          {showAllMemory ? '접기' : `${memoryRows.length - MEMORY_PREVIEW_LIMIT}개 더 보기`}
+                        </button>
+                      )}
+                    </section>
+                  )}
+
                   {!!config.unitSummary?.length && <section className="fb-game-wrapup">
                     <h4>1쪽 정리</h4>
                     <ul>{config.unitSummary.map((point, index) => <li key={index}>{point}</li>)}</ul>
@@ -416,13 +508,26 @@ export function BossBattleView({
               </div>
 
               <div className="fb-victory-actions">
-                <button type="button" className="fb-ghost-btn" onClick={handleRestart}>
-                  <RotateCcw size={14} aria-hidden />
-                  {config.questions.length > state.totalSegments ? '다른 문제로 다시 도전' : '다시 도전'}
-                </button>
-                <button type="button" className="fb-primary-btn" onClick={onClose}>
-                  <Check size={14} aria-hidden /> 완료 · 맵으로 <kbd className="fb-kbd">Space</kbd>
-                </button>
+                {/* 복습은 같은 판을 바로 다시 풀어도 기억에 도움이 안 된다. 남은 개념이 있으면 다음 판으로 이어 간다 */}
+                {isReview ? onContinue && (
+                  <button type="button" className="fb-ghost-btn" onClick={onClose}>
+                    <Check size={14} aria-hidden /> 맵으로
+                  </button>
+                ) : (
+                  <button type="button" className="fb-ghost-btn" onClick={handleRestart}>
+                    <RotateCcw size={14} aria-hidden />
+                    {config.questions.length > state.totalSegments ? '다른 문제로 다시 도전' : '다시 도전'}
+                  </button>
+                )}
+                {onContinue ? (
+                  <button type="button" className="fb-primary-btn" onClick={onContinue}>
+                    {continueLabel ?? '이어서 복습'} <kbd className="fb-kbd">Space</kbd> <ArrowRight size={14} aria-hidden />
+                  </button>
+                ) : (
+                  <button type="button" className="fb-primary-btn" onClick={onClose}>
+                    <Check size={14} aria-hidden /> 완료 · 맵으로 <kbd className="fb-kbd">Space</kbd>
+                  </button>
+                )}
               </div>
             </div>
           ) : (
@@ -721,10 +826,12 @@ export function BossBattleView({
 
                       <div className="fb-explain-main">
                         <div className="fb-explain-copy">
+                          {!isDodge && feedbackConcept && <p className="fb-explain-concept">{feedbackConcept}</p>}
                           {!isDodge && config.usesGameText && <p className="fb-explain-talk">{feedback.bossLine}</p>}
                           <p className="fb-explain-body">
                             {isDodge ? feedback.bossLine : <Markdown inline markdown={feedback.question.explanation} />}
                           </p>
+                          {memoryLine && <p className={`fb-explain-memory${fbKind === 'wrong-strong' ? ' is-slip' : ''}`}>{memoryLine}</p>}
                         </div>
                         <button type="button" className="fb-primary-btn fb-explain-next" onClick={next}>
                           {isDodge ? '문제로 돌아가기' : state.queue.length === 0 ? '결과 보기' : '다음 문제'} <kbd className="fb-kbd">Space</kbd> <ArrowRight size={15} aria-hidden />

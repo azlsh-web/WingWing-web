@@ -24,7 +24,7 @@ export function LootCollection({ chapters, current, cleared, urls, onClose, onRe
     <Button onClick={() => { setConfirmReset(false); setResetFailed(false); }}>취소</Button>
     <Button variant="danger" onClick={() => { if (!onReset()) setResetFailed(true); }}>초기화하고 다시 시작</Button>
   </>}>
-    <p>이 브라우저의 탐험 진행, 전리품, 마지막 위치와 탐험 출제 이력을 지울까요?</p>
+    <p>이 브라우저의 탐험 진행, 전리품, 기억 단계, 마지막 위치와 탐험 출제 이력을 지울까요?</p>
     {resetFailed && <p role="alert">탐험 기록을 지울 수 없어요. 브라우저 저장소를 확인해 주세요.</p>}
   </Modal>;
   return <Modal open title="전리품 도감" onClose={onClose} actions={
