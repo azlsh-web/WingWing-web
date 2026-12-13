@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, setFetcher } from '../../services/api';
 import type { DataPort } from '../port';
 import { createHttpPort, READ_ONLY_MESSAGE } from './httpPort';
+import { retrySubject } from '../retry';
 
 const SUBJECT = '00000000-0000-4000-8000-0000000000aa';
 const BASE = 'http://localhost:3000'; // VITE_API_BASE_URL이 없을 때 (config/environment)
@@ -97,6 +98,42 @@ describe('HTTP 데이터 포트', () => {
     expect(calls).toHaveLength(1);
     expect(calls[0]!.body).toEqual({ paths: [`${SUBJECT}/g`, `${SUBJECT}/h`] });
     expect(await port.getAssetUrl({ ...asset, storagePath: '' })).toBe('');
+  });
+  it('그림이 300장을 넘으면 묶음을 동시에 보내고, 먼저 온 묶음부터 돌려준다', async () => {
+    const release: (() => void)[] = [];
+    const sent: string[][] = [];
+    setFetcher(vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+      const { paths } = JSON.parse(String(init?.body)) as { paths: string[] };
+      sent.push(paths);
+      await new Promise<void>((done) => release.push(done));
+      return new Response(JSON.stringify({ data: { urls: Object.fromEntries(paths.map((p) => [p, `https://signed/${p.split('/').pop()}`])) } }), { status: 200 });
+    }) as unknown as typeof fetch);
+    const port = createHttpPort({ userId: async () => 'me', upload: async () => undefined });
+    const got = new Map<number, string>();
+    const all = Array.from({ length: 301 }, (_, i) => port.getAssetUrl({ id: `${i}`, subjectId: SUBJECT, key: `k${i}`, storagePath: `${SUBJECT}/${i}`, createdAt: 't' } as Parameters<DataPort['getAssetUrl']>[0]).then((url) => void got.set(i, url)));
+    await vi.waitFor(() => expect(sent).toHaveLength(2)); // 앞 요청의 답을 기다리지 않는다
+    expect(sent.map((p) => p.length)).toEqual([300, 1]);
+    release[1]!();
+    await vi.waitFor(() => expect(got.get(300)).toBe('https://signed/300'));
+    expect(got.size).toBe(1);
+    release[0]!();
+    await Promise.all(all);
+    expect(got.size).toBe(301);
+  });
+  it('기다릴 시간을 넘겨 끊긴 것은 ApiError.timedOut (과목 조회는 다시 시도하지 않는다)', async () => {
+    const stopped = new AbortController();
+    stopped.abort();
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(stopped.signal);
+    setFetcher(vi.fn(async () => { throw new DOMException('timed out', 'TimeoutError'); }) as unknown as typeof fetch);
+    const port = createHttpPort({ userId: async () => 'me', upload: async () => undefined });
+    const slow = await port.getSnapshot(SUBJECT).catch((e: unknown) => e);
+    expect(slow).toMatchObject({ status: 0, timedOut: true });
+    timeout.mockRestore();
+    const offline = await port.getSnapshot(SUBJECT).catch((e: unknown) => e);
+    expect(offline).toMatchObject({ status: 0, timedOut: false });
+    expect(retrySubject(0, slow)).toBe(false);
+    expect(retrySubject(0, offline)).toBe(true);
+    expect(retrySubject(1, offline)).toBe(false);
   });
   it('role을 넘기면 열람자는 고치기를 서버까지 보내지 않는다', async () => {
     const { port, calls } = setup('user');

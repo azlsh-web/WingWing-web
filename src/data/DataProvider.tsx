@@ -7,6 +7,7 @@ import { createHttpPort } from './http/httpPort';
 import type { AskDone, Billing, DataPort, NotePatch } from './port';
 import { trackBusy } from './busy';
 import { markOps } from './markOps';
+import { retrySubject } from './retry';
 import { createMockPort } from './mock/mockPort';
 
 const DataContext = createContext<DataPort | null>(null);
@@ -177,6 +178,7 @@ export function useSubjectSnapshot(subjectId: Id | null) {
     queryKey: queryKeys.snapshot(subjectId ?? ''),
     queryFn: () => port.getSnapshot(subjectId!),
     enabled: subjectId !== null,
+    retry: retrySubject,
   });
 }
 
@@ -200,7 +202,7 @@ export function useAllSnapshots(): { snapshots: SubjectSnapshot[]; pending: bool
   const port = useData();
   const { data: subjects = [], isPending } = useSubjects();
   const results = useQueries({
-    queries: subjects.map((s) => ({ queryKey: queryKeys.snapshot(s.id), queryFn: () => port.getSnapshot(s.id) })),
+    queries: subjects.map((s) => ({ queryKey: queryKeys.snapshot(s.id), queryFn: () => port.getSnapshot(s.id), retry: retrySubject })),
   });
   return {
     snapshots: results.flatMap((r) => (r.data ? [r.data] : [])),
@@ -208,18 +210,30 @@ export function useAllSnapshots(): { snapshots: SubjectSnapshot[]; pending: bool
   };
 }
 
-/** 그림 key → 화면용 URL */
+/** 서버에 한 번에 달라고 하는 그림 수 (httpPort의 묶음 · 서버 signedUrls 상한과 같다) */
+const ASSET_CHUNK = 300;
+const NO_URLS = new Map<string, string>();
+/** 묶음마다 온 지도를 하나로. 바깥에 두어 같은 결과면 같은 Map — 화면이 괜히 다시 그려지지 않게 */
+function mergeUrls(results: { data?: Map<string, string> }[]): Map<string, string> {
+  const got = results.flatMap((r) => (r.data ? [r.data] : []));
+  return got.length ? new Map(got.flatMap((m) => [...m])) : NO_URLS;
+}
+
+/** 그림 key → 화면용 URL. 그림이 많은 과목(2천 장)은 묶음마다 따로 받아 온 것부터 보인다 */
 export function useAssetUrls(subjectId: Id | null): Map<string, string> {
   const port = useData();
   const { data: snap } = useSubjectSnapshot(subjectId);
-  const { data } = useQuery({
-    // 빈 그림 자리에 파일을 넣으면 경로가 바뀌므로 경로까지 키에 넣는다. 빈 자리는 지도에 넣지 않는다
-    queryKey: ['assetUrls', subjectId, snap?.assets.map((a) => `${a.id}:${a.storagePath}`).join(',')],
-    queryFn: async () =>
-      new Map((await Promise.all(snap!.assets.map(async (a) => [a.key, await port.getAssetUrl(a)] as const))).filter(([, url]) => url)),
-    enabled: !!snap,
+  const assets = snap?.assets ?? [];
+  const chunks = Array.from({ length: Math.ceil(assets.length / ASSET_CHUNK) }, (_, i) => assets.slice(i * ASSET_CHUNK, (i + 1) * ASSET_CHUNK));
+  return useQueries({
+    queries: chunks.map((part) => ({
+      // 빈 그림 자리에 파일을 넣으면 경로가 바뀌므로 경로까지 키에 넣는다. 빈 자리는 지도에 넣지 않는다
+      queryKey: ['assetUrls', subjectId, part.map((a) => `${a.id}:${a.storagePath}`).join(',')],
+      queryFn: async () =>
+        new Map((await Promise.all(part.map(async (a) => [a.key, await port.getAssetUrl(a)] as const))).filter(([, url]) => url)),
+    })),
+    combine: mergeUrls,
   });
-  return data ?? new Map();
 }
 
 /**

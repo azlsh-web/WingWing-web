@@ -16,12 +16,16 @@ const TIMEOUT_MS = 30_000; // 실습은 10초. 🪄 반영·Render 무료 서버
 export class ApiError extends Error {
   readonly status: number;
   readonly userMessage: string;
-  constructor(status: number, message: string) {
+  /** 기다릴 시간을 넘겨 우리가 끊었는가 — 과목 조회는 이때 다시 시도하지 않는다 (붐빌수록 더 붐비지 않게) */
+  readonly timedOut: boolean;
+  constructor(status: number, message: string, timedOut = false) {
     super(message);
     this.status = status;
     this.userMessage = message;
+    this.timedOut = timedOut;
   }
 }
+const NETWORK_ERROR = '네트워크 오류가 발생했습니다. 서버에 연결하지 못했습니다.';
 
 type Body = Record<string, unknown> | unknown[] | undefined;
 type Options = {
@@ -51,18 +55,21 @@ async function request<T>(method: string, path: string, body?: Body, { auth = tr
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   const qs = query ? Object.entries(query).filter(([, v]) => v !== undefined).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`).join('&') : '';
   let res: Response;
+  const signal = AbortSignal.timeout(timeoutMs);
   try {
     res = await fetcher(`${API_BASE_URL}${path}${qs ? `?${qs}` : ''}`, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(timeoutMs),
+      signal,
     });
   } catch {
-    throw new ApiError(0, '네트워크 오류가 발생했습니다. 서버에 연결하지 못했습니다.');
+    throw new ApiError(0, NETWORK_ERROR, signal.aborted);
   }
   if (res.status === 204) return undefined as T;
   const json = (await res.json().catch(() => null)) as { message?: string; error?: { message?: string } } | null;
+  // 머리만 오고 본문(몇 MB)을 받다가 시간이 다 된 것도 시간 초과
+  if (json === null && signal.aborted) throw new ApiError(0, NETWORK_ERROR, true);
   if (!res.ok) throw new ApiError(res.status, json?.message || json?.error?.message || `요청 실패 (${res.status})`);
   return json as T;
 }
@@ -85,7 +92,7 @@ export async function postStream(path: string, body: Record<string, unknown>, on
   signal?.addEventListener('abort', stop);
   let idle = setTimeout(stop, STREAM_FIRST_MS);
   const alive = () => { clearTimeout(idle); idle = setTimeout(stop, STREAM_IDLE_MS); };
-  const lost = () => new ApiError(0, '네트워크 오류가 발생했습니다. 서버에 연결하지 못했습니다.');
+  const lost = () => new ApiError(0, NETWORK_ERROR);
   try {
     let res: Response;
     try {
