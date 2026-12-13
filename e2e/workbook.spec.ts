@@ -300,3 +300,80 @@ test('개념 · 문제집 · 목차 모두 시험 범위(목업 기말 = 1.1 · 
   await expect(toc.getByRole('button').first()).toBeVisible();
   await expect(toc.getByRole('button', outside)).toHaveCount(0);
 });
+
+test('설정 → 문제 풀기 → 한 문제씩: 문제집이 한 문제씩 넘어가고 진행률 · 펫쌤 진행도가 보이며, 목차로 옮기고, 이 기기에 기억한다', async ({ page, isMobile }) => {
+  await openSubject(page);
+  const settingsButton = page.getByRole('button', { name: '설정', exact: true });
+  const settings = page.getByRole('region', { name: '설정', exact: true });
+  const toggleSettings = async () => {
+    if (isMobile && !await settingsButton.isVisible()) await page.getByRole('navigation', { name: '학습 도구' }).getByRole('button', { name: '목차' }).click();
+    await settingsButton.click();
+  };
+  const pickQuizView = async (name: string) => {
+    await toggleSettings();
+    const views = settings.getByRole('radiogroup', { name: '문제 풀기' });
+    // 기본은 지금 목록 그대로
+    await views.getByRole('radio', { name, exact: true }).click();
+    await expect(views.getByRole('radio', { name, exact: true })).toHaveAttribute('aria-checked', 'true');
+    await toggleSettings();
+    await expect(settings).toHaveCount(0);
+  };
+  await toggleSettings();
+  await expect(settings.getByRole('radiogroup', { name: '문제 풀기' }).getByRole('radio', { name: '목록으로', exact: true })).toHaveAttribute('aria-checked', 'true');
+  await toggleSettings();
+  await pickQuizView('한 문제씩');
+
+  await page.getByRole('button', { name: '문제집', exact: true }).click();
+  await pickAllIfAsked(page);
+  const one = workbook(page).getByRole('region', { name: '한 문제씩 풀기' });
+  await expect(one).toBeVisible();
+  await expect(one.locator('.wb-question')).toHaveCount(1);
+  const count = one.locator('.solve-count');
+  await expect(count).toHaveText(/^\d+ \/ \d+$/);
+  const total = Number((await count.textContent())!.split('/')[1]);
+  expect(total).toBeGreaterThan(1);
+  // 아래: 단원 진행도 점 위에 펫쌤, 이전 · 다음 (폰에서도 화면 안)
+  await expect(one.locator('.solve-pet > img')).toBeVisible();
+  await expect(one.locator('.solve-dot[aria-current="step"]')).toHaveCount(1);
+  const next = one.getByRole('navigation', { name: '문제 넘기기' }).getByRole('button').last();
+  await expect(next).toBeInViewport();
+
+  // 마지막 문제면 하나 앞으로 (다음 = 결과 보기)
+  if ((await count.textContent())!.startsWith(`${total} /`)) {
+    await one.getByRole('button', { name: '‹ 이전' }).click();
+    await expect(count).not.toHaveText(new RegExp(`^${total} /`));
+  }
+  // 고르면 채점되고 진행률이 찬다 (단답이면 건너뛴다)
+  const choices = one.locator('.solve-choices button:not(.solve-look)');
+  if (await choices.count()) {
+    await choices.first().click();
+    await expect(one.locator('.solve-choices button.is-hit')).toBeVisible();
+    await expect(one.getByRole('progressbar', { name: '이번에 푼 문제' })).toHaveAttribute('aria-valuenow', '1');
+    await expect(next).toHaveText('다음 ›');
+  }
+  const before = await count.textContent();
+  await next.click();
+  await expect(count).not.toHaveText(before!);
+  await expect(one.locator('.wb-question')).toHaveCount(1);
+
+  // 목차에서 단원을 고르면 그 단원 첫 문제로
+  const remote = '2.2.3 원격 저장소: push와 pull';
+  const menu = page.getByRole('button', { name: '목차', exact: true });
+  if (await menu.getAttribute('aria-expanded') !== 'true') await menu.click();
+  await page.getByRole('navigation', { name: '목차', exact: true }).getByRole('button', { name: remote, exact: true }).click();
+  await expect(one.locator('.solve-where')).toHaveText(remote);
+
+  // 새로고침해도 이 기기는 한 문제씩
+  await page.reload();
+  const start = page.getByRole('button', { name: '학습 시작' }).first();
+  await expect(start.or(page.getByRole('navigation', { name: '학습 도구' }))).toBeVisible();
+  if (await start.isVisible()) await start.click();
+  if (!await workbook(page).isVisible()) await page.getByRole('button', { name: '문제집', exact: true }).click();
+  await pickAllIfAsked(page);
+  await expect(workbook(page).getByRole('region', { name: '한 문제씩 풀기' })).toBeVisible();
+
+  // 목록으로 돌리면 지금 방식 그대로
+  await pickQuizView('목록으로');
+  await expect(workbook(page).getByRole('region', { name: '한 문제씩 풀기' })).toHaveCount(0);
+  expect(await workbook(page).locator('.wb-question').count()).toBeGreaterThan(1);
+});
