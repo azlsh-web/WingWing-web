@@ -16,6 +16,7 @@ function canScroll(el: Element, axis: 'x' | 'y'): boolean {
 // 포인터 아래에서 위로 올라가며, 포인터가 스크롤바 자리에 있는 첫 스크롤 상자를 찾는다
 function scrollerAt(x: number, y: number): Element | null {
   let el: Element | null = document.elementFromPoint(x, y) ?? document.documentElement;
+  if (el.closest('.smap-rail')) return null; // 진행 눈금 위에서는 스크롤바를 겹쳐 띄우지 않는다
   while (el) {
     const r = el === document.documentElement
       ? { right: window.innerWidth, bottom: window.innerHeight, left: 0, top: 0 }
