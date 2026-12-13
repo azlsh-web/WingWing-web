@@ -2,9 +2,9 @@
  * 탐험 맵 기억 관리 — 개념마다 "얼마나 단단히 기억하는지"를 단계로 남기고 다음 복습 때를 정한다.
  * 한 번 깨면 끝이던 전투를, 잊을 때쯤 다시 꺼내 푸는 간격 복습으로 바꾼다.
  * - 전투마다 개념별 '처음 고른 답'만 본다. 해설을 읽은 뒤 다시 맞힌 답은 기억의 증거가 아니다.
- * - 복습 때가 된 개념을 확신하고 맞히면 단계가 오른다. 애매하게 맞히면 제자리, 틀리면 1단계로 돌아간다.
+ * - 복습 때가 된 개념을 확신하고 맞히면 단계가 오른다. 애매하게 맞히면 2단계까지만 오르고 더 빨리 다시 묻는다. 틀리면 1단계로 돌아간다.
  * - 때가 되기 전에 몰아서 풀면 단계가 오르지 않는다 (틀린 것만 반영한다).
- * - 확신하고 틀린 개념은 '착각'으로 표시해 맨 먼저 다시 묻는다.
+ * - 확신하고 틀린 개념은 '착각'으로 표시해 맨 먼저 다시 묻는다. 표시는 복습 때가 된 뒤 힌트 없이 맞혀야 지워진다.
  * - 시험이 가까우면 간격을 줄여 시험 전에 모든 개념이 다시 돌아오게 한다.
  */
 import type { ConfidenceZone } from './types';
@@ -87,7 +87,8 @@ export function applyBattle(prev: ConceptMemory | undefined, outcomes: readonly 
     }
   } else if (worst === 'unsure-right') {
     if (due) {
-      box = Math.max(1, box);
+      // 애매하게라도 때가 된 뒤 맞혔으면 1단계(10분)에 묶어 두지 않는다 — 2단계까지는 올리고, 그 위로는 확신해야 오른다
+      box = box === 0 ? 1 : Math.max(2, box);
       dueAt = now + Math.max(SHORTEST, reviewInterval(box, now, examAt) / 2);
     }
   } else if (worst === 'hint') {
@@ -102,7 +103,8 @@ export function applyBattle(prev: ConceptMemory | undefined, outcomes: readonly 
     box,
     dueAt,
     lastAt: now,
-    misconception: worst === 'sure-wrong' ? true : isRight(worst) ? false : prev?.misconception ?? false,
+    // 착각 표시는 복습 때가 된 뒤 맞혀야 지운다 (해설을 읽고 바로 다시 맞힌 건 바로잡은 증거가 아니다)
+    misconception: worst === 'sure-wrong' ? true : isRight(worst) && due ? false : prev?.misconception ?? false,
     seen: (prev?.seen ?? 0) + outcomes.length,
     right: (prev?.right ?? 0) + count(isRight),
     sure: (prev?.sure ?? 0) + count(isSure),
@@ -122,6 +124,26 @@ export function nextMissed(prev: readonly string[], answers: readonly Pick<First
     else if (outcome === 'hint' && prev.includes(questionId)) missed.push(questionId);
   }
   return missed.slice(-MISSED_LIMIT);
+}
+
+/**
+ * 저장소에서 읽은 기록을 지금 시각과 시험 날짜에 맞게 다듬는다 (저장된 값은 건드리지 않는다).
+ * - 마지막으로 푼 시각이 미래면 지금으로 당긴다 (기기 시계가 앞서 있었던 경우).
+ * - 다음 복습 때는 마지막으로 푼 때부터 그 단계의 간격을 넘지 않게 한다. 시험 날짜가 나중에 생기거나 당겨져도
+ *   '시험 전에 다시 돌아오게'가 지켜지고, 잘못된 먼 미래 값도 스스로 풀린다.
+ * 바뀐 게 없으면 받은 객체를 그대로 돌려준다.
+ */
+export function tidyBook(book: MemoryBook, now: number, examAt?: number): MemoryBook {
+  let changed = false;
+  const next: Record<string, ConceptMemory> = {};
+  for (const [nodeId, memory] of Object.entries(book)) {
+    const lastAt = Math.min(memory.lastAt, now);
+    const dueAt = Math.min(memory.dueAt, lastAt + reviewInterval(memory.box, lastAt, examAt));
+    if (lastAt === memory.lastAt && dueAt === memory.dueAt) { next[nodeId] = memory; continue; }
+    next[nodeId] = { ...memory, lastAt, dueAt };
+    changed = true;
+  }
+  return changed ? next : book;
 }
 
 /** 전투에서 칸(개념) 하나에 처음 고른 답 */
@@ -310,10 +332,11 @@ export function calibrationAdvice(calibration: Calibration): { tone: 'over' | 'u
 /** 그날 0시 (쓰는 사람 시간대) */
 const dayStart = (ms: number) => { const date = new Date(ms); return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime(); };
 
-/** 시험까지 남은 날 — 사이트의 D-day와 같게 달력 날짜로 센다 (오늘이면 0). 지났으면 null */
+/** 시험까지 남은 날 — 사이트의 D-day와 같게 달력 날짜로 센다 (시험 날은 하루 내내 0). 시험 날이 지났으면 null */
 export function daysUntil(examAt: number | undefined, now: number): number | null {
-  if (examAt === undefined || !Number.isFinite(examAt) || examAt <= now) return null;
-  return Math.round((dayStart(examAt) - dayStart(now)) / DAY);
+  if (examAt === undefined || !Number.isFinite(examAt)) return null;
+  const days = Math.round((dayStart(examAt) - dayStart(now)) / DAY);
+  return days < 0 ? null : days;
 }
 
 /** 오늘 겨뤄 본 개념 수와 곧 돌아올 개념 수 — 하루 공부량을 가늠하는 용도 (달력 날짜 기준) */
@@ -341,10 +364,10 @@ export function reviewForecast(candidates: readonly ReviewCandidate[], now: numb
   return forecast;
 }
 
-/** 시험 전까지 아직 겨뤄 보지 않은 개념을 한 번씩 만나려면 하루에 몇 개씩인지 (오늘 포함). 남은 날이 없거나 다 만났으면 null */
+/** 시험 전까지 아직 겨뤄 보지 않은 개념을 한 번씩 만나려면 하루에 몇 개씩인지 (시험 날은 빼고 센다). 남은 날이 없거나 다 만났으면 null */
 export function examPace(candidates: readonly ReviewCandidate[], now: number, examAt?: number): { untested: number; perDay: number; daysLeft: number } | null {
   const daysLeft = daysUntil(examAt, now);
-  if (daysLeft === null) return null;
+  if (daysLeft === null || examAt === undefined || examAt <= now) return null;
   const untested = candidates.filter((candidate) => !candidate.memory && !candidate.cleared).length;
   if (!untested) return null;
   return { untested, perDay: Math.ceil(untested / Math.max(1, daysLeft)), daysLeft };
@@ -354,8 +377,9 @@ export function examPace(candidates: readonly ReviewCandidate[], now: number, ex
 export function dueLabel(dueAt: number, now: number): string {
   const left = dueAt - now;
   if (left <= 0) return '지금';
-  if (left < HOUR) return `${Math.max(1, Math.round(left / MINUTE))}분 뒤`;
-  if (left < 20 * HOUR) return `${Math.round(left / HOUR)}시간 뒤`;
-  if (left < 36 * HOUR) return '내일';
-  return `${Math.round(left / DAY)}일 뒤`;
+  if (left < 59.5 * MINUTE) return `${Math.max(1, Math.round(left / MINUTE))}분 뒤`;
+  // 하루가 넘어가면 달력 날짜로 센다 (밤 11시의 '내일'이 모레가 되지 않게)
+  const days = Math.round((dayStart(dueAt) - dayStart(now)) / DAY);
+  if (days <= 0 || left < 12 * HOUR) return `${Math.max(1, Math.round(left / HOUR))}시간 뒤`;
+  return days === 1 ? '내일' : `${days}일 뒤`;
 }

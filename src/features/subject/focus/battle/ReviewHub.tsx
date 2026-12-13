@@ -36,6 +36,8 @@ export function ReviewHub({ entries, chapterNumber, now, examAt, onStart, onOpen
   const scoped = entriesInRange(entries, range, chapterNumber);
   const summary = summarizeMemory(scoped, now);
   const due = dueConcepts(scoped, now);
+  // 이번 복습에 실제로 나오는 착각만 센다 (10분이 안 지난 착각은 아직 차례가 아니다)
+  const dueSlips = due.filter((entry) => entry.memory?.misconception).length;
   const later = scoped.filter((entry) => entry.memory && !isDue(entry, now)).sort((a, b) => a.memory!.dueAt - b.memory!.dueAt);
   // 복습할 개념이 한 판보다 많으면 이번 판에 나올 것만 먼저 보여 준다 (예전에 깨 둔 개념이 한꺼번에 몰려도 목록이 길어지지 않게)
   const visibleDue = showAll ? due : due.slice(0, REVIEW_ROUND_SIZE);
@@ -96,7 +98,7 @@ export function ReviewHub({ entries, chapterNumber, now, examAt, onStart, onOpen
 
       <section className="mm-review-now" aria-live="polite">
         {due.length > 0 ? <>
-          <p><strong>지금 복습할 개념 {due.length}개</strong>{summary.misconceptions > 0 && <span> · 착각 {summary.misconceptions}개부터</span>}</p>
+          <p><strong>지금 복습할 개념 {due.length}개</strong>{dueSlips > 0 && <span> · 착각 {dueSlips}개부터</span>}</p>
           <Button variant="primary" onClick={() => onStart(range, 'due')}>복습 시작 · {Math.min(due.length, REVIEW_ROUND_SIZE)}문제</Button>
         </> : <>
           <p><strong>지금 복습할 개념이 없어요</strong>{next !== undefined && <span> · 다음 복습 {dueLabel(next, now)}</span>}</p>
@@ -133,9 +135,9 @@ export function ReviewHub({ entries, chapterNumber, now, examAt, onStart, onOpen
         <summary>기억 단계는 이렇게 움직여요</summary>
         <ul>
           <li>확신하고 맞히면 한 단계 위로 가요. 단계마다 {BOX_INTERVALS.map(intervalLabel).join(' → ')} 뒤에 다시 물어요.</li>
-          <li>애매하게 맞히면 단계는 그대로고, 더 빨리 다시 물어요.</li>
+          <li>애매하게 맞히면 2단계까지만 오르고, 더 빨리 다시 물어요.</li>
           <li>힌트를 보면 한 단계 아래로, 틀리면 1단계로 돌아가요.</li>
-          <li>확신하고 틀리면 착각으로 표시하고 가장 먼저 다시 물어요.</li>
+          <li>확신하고 틀리면 착각으로 표시하고 가장 먼저 다시 물어요. 복습 때 힌트 없이 맞히면 표시가 지워져요.</li>
           <li>복습 때가 되기 전에 몰아서 맞혀도 단계는 오르지 않아요.</li>
           <li>시험이 가까우면 간격을 줄여서 시험 전에 다시 만나게 해요.</li>
         </ul>

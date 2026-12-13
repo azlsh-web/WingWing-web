@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { battleMemoryChanges, settledChanges, type FirstAnswer, type MemoryChange } from './memory';
+import { battleMemoryChanges, settledChanges, tidyBook, type FirstAnswer, type MemoryChange } from './memory';
 import { loadMemoryBook, saveConceptMemory } from './memoryStorage';
 import { loadBattleProgress } from './storage';
 
 /** 전투를 연 순간의 기준: 기억 기록, 시각, 그리고 이미 깬 개념 (기록 없이 깬 개념의 첫 점검을 가리는 데 쓴다) */
-function readBase() {
+function readBase(examAt?: number) {
   const known = new Set(loadBattleProgress().clearedKeys.flatMap((key) => key.startsWith('node:') ? [key.slice(5)] : []));
-  return { book: loadMemoryBook(), at: Date.now(), known };
+  const at = Date.now();
+  return { book: tidyBook(loadMemoryBook(), at, examAt), at, known };
 }
 
 /**
@@ -17,12 +18,12 @@ function readBase() {
  * roundNodeIds = 이번 판의 칸별 개념 id.
  */
 export function useBattleMemory(firstAnswers: readonly FirstAnswer[], roundNodeIds: readonly string[], examAt?: number): { changes: MemoryChange[]; at: number; rebase: () => void } {
-  const [base, setBase] = useState(readBase);
+  const [base, setBase] = useState(() => readBase(examAt));
   const changes = useMemo(() => battleMemoryChanges(base.book, firstAnswers, base.at, examAt, base.known), [base, firstAnswers, examAt]);
   useEffect(() => {
     for (const change of settledChanges(changes, firstAnswers, roundNodeIds)) saveConceptMemory(change.nodeId, change.after);
   }, [changes, firstAnswers, roundNodeIds]);
   /** 다시 도전: 방금 판의 결과를 기준으로 새 판을 센다 */
-  const rebase = useCallback(() => setBase(readBase()), []);
+  const rebase = useCallback(() => setBase(readBase(examAt)), [examAt]);
   return { changes, at: base.at, rebase };
 }

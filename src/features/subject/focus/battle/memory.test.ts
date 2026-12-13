@@ -23,6 +23,7 @@ import {
   outcomeOf,
   reviewInterval,
   settledChanges,
+  tidyBook,
   summarizeMemory,
   weakestConcepts,
   type ConceptMemory,
@@ -35,7 +36,8 @@ import type { BattleSessionConfig } from './types';
 import { advanceAfterFeedback, createInitialBattleState, submitOxAnswer, type BattleState } from './useBattleEngine';
 
 const MINUTE = 60_000;
-const DAY = 24 * 60 * MINUTE;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
 const T0 = Date.UTC(2026, 11, 13, 12);
 
 const memory = (patch: Partial<ConceptMemory> = {}): ConceptMemory => ({
@@ -62,8 +64,9 @@ describe('기억 단계 계산 (간격 복습)', () => {
     const known = applyBattle(undefined, ['sure-right'], T0, undefined, true)!;
     expect(known.box).toBe(2);
     expect(known.dueAt).toBe(T0 + BOX_INTERVALS[1]!);
-    // 애매하게 맞히거나 힌트를 보거나 틀리면 처음 배우는 개념과 같다
-    expect(applyBattle(undefined, ['unsure-right'], T0, undefined, true)).toMatchObject({ box: 1, dueAt: T0 + 10 * MINUTE });
+    // 애매하게 맞히면 2단계에서 시작하되 절반 간격(12시간)으로 다시 묻는다
+    expect(applyBattle(undefined, ['unsure-right'], T0, undefined, true)).toMatchObject({ box: 2, dueAt: T0 + BOX_INTERVALS[1]! / 2 });
+    // 힌트를 보거나 틀리면 처음 배우는 개념과 같다
     expect(applyBattle(undefined, ['hint'], T0, undefined, true)).toMatchObject({ box: 1, dueAt: T0 + 10 * MINUTE });
     expect(applyBattle(undefined, ['sure-wrong'], T0, undefined, true)).toMatchObject({ box: 1, misconception: true });
     // 기록이 이미 있으면 달라지지 않는다
@@ -124,6 +127,39 @@ describe('기억 단계 계산 (간격 복습)', () => {
     expect(hinted.misconception).toBe(true);
     const fixed = applyBattle(hinted, ['unsure-right'], hinted.dueAt)!;
     expect(fixed.misconception).toBe(false);
+  });
+
+  it('착각 표시는 해설을 읽고 바로 다시 맞혀서는 지워지지 않는다 (복습 때가 된 뒤 맞혀야 한다)', () => {
+    const slipped = applyBattle(memory({ box: 3 }), ['sure-wrong'], T0)!;
+    const retried = applyBattle(slipped, ['sure-right'], T0 + MINUTE)!;
+    expect(retried).toMatchObject({ box: 1, dueAt: slipped.dueAt, misconception: true });
+    const later = applyBattle(retried, ['sure-right'], slipped.dueAt)!;
+    expect(later).toMatchObject({ box: 2, misconception: false });
+  });
+
+  it('1단계에서 애매하게 맞혀도 10분에 묶이지 않고 2단계 절반 간격으로 넘어간다', () => {
+    const first = applyBattle(undefined, ['unsure-right'], T0)!;
+    expect(first).toMatchObject({ box: 1, dueAt: T0 + 10 * MINUTE });
+    const second = applyBattle(first, ['unsure-right'], first.dueAt)!;
+    expect(second).toMatchObject({ box: 2, dueAt: first.dueAt + BOX_INTERVALS[1]! / 2 });
+    // 그 위로는 확신하고 맞혀야 오른다
+    const third = applyBattle(second, ['unsure-right'], second.dueAt)!;
+    expect(third.box).toBe(2);
+  });
+
+  it('읽어 온 기록을 지금 시각과 시험 날짜에 맞게 다듬는다', () => {
+    // 시험 날짜가 나중에 생겼다: 14일 뒤로 잡혀 있던 5단계 개념이 시험 전에 돌아온다
+    const far = memory({ box: 5, lastAt: T0, dueAt: T0 + 14 * DAY });
+    const exam = T0 + 6 * DAY;
+    expect(tidyBook({ a: far }, T0 + HOUR, exam).a).toMatchObject({ dueAt: T0 + 2 * DAY, box: 5 });
+    // 기기 시계가 앞서 있던 때의 기록: 마지막으로 푼 때를 지금으로 당기고, 그 단계 간격을 넘는 복습 때도 당긴다
+    const skewed = memory({ box: 2, lastAt: T0 + 30 * DAY, dueAt: T0 + 31 * DAY });
+    expect(tidyBook({ a: skewed }, T0).a).toMatchObject({ lastAt: T0, dueAt: T0 + DAY });
+    // 손볼 게 없으면 받은 객체 그대로 (화면이 쓸데없이 다시 계산하지 않게)
+    const fine = { a: memory({ box: 3, lastAt: T0 - DAY, dueAt: T0 + 2 * DAY }), b: memory({ box: 1, lastAt: T0 - DAY, dueAt: T0 - DAY + 10 * MINUTE }) };
+    expect(tidyBook(fine, T0, T0 + 30 * DAY)).toBe(fine);
+    // 시험이 지났으면 기본 간격만 본다
+    expect(tidyBook(fine, T0, T0 - DAY)).toBe(fine);
   });
 
   it('한 전투에서 같은 개념을 여러 번 물으면 가장 나쁜 답이 기준이다', () => {
@@ -271,7 +307,10 @@ describe('복습 대상 고르기', () => {
     expect(examPace(fresh, T0, T0 + 3 * DAY + MINUTE)).toEqual({ untested: 25, perDay: 9, daysLeft: 3 });
     expect(examPace(fresh, T0, T0 + MINUTE)).toEqual({ untested: 25, perDay: 25, daysLeft: 0 });
     expect(daysUntil(T0 + 20 * 60 * MINUTE, T0)).toBeLessThanOrEqual(1);
-    expect(daysUntil(T0 - MINUTE, T0)).toBeNull();
+    // 시험 날은 시험 시각이 지나도 하루 내내 0, 다음 날부터 null (사이트 D-day와 같게)
+    expect(daysUntil(T0 - MINUTE, T0)).toBe(0);
+    expect(daysUntil(T0 - 2 * DAY, T0)).toBeNull();
+    expect(examPace(fresh, T0, T0 - MINUTE)).toBeNull();
     expect(examPace(fresh, T0, T0 - DAY)).toBeNull();
     expect(examPace(fresh, T0)).toBeNull();
     expect(examPace(candidates.filter((candidate) => candidate.cleared), T0, T0 + DAY)).toBeNull();
@@ -283,6 +322,14 @@ describe('복습 대상 고르기', () => {
     expect(dueLabel(T0 + 5 * 60 * MINUTE, T0)).toBe('5시간 뒤');
     expect(dueLabel(T0 + DAY, T0)).toBe('내일');
     expect(dueLabel(T0 + 3 * DAY, T0)).toBe('3일 뒤');
+    expect(dueLabel(T0 + 59.8 * MINUTE, T0)).toBe('1시간 뒤');
+    // 하루가 넘어가면 달력 날짜로 센다
+    const lateNight = new Date(2026, 11, 13, 23).getTime();
+    expect(dueLabel(lateNight + 8 * HOUR, lateNight)).toBe('8시간 뒤');
+    expect(dueLabel(lateNight + 20 * HOUR, lateNight)).toBe('내일');
+    expect(dueLabel(lateNight + 30 * HOUR, lateNight)).toBe('2일 뒤');
+    const earlyMorning = new Date(2026, 11, 13, 1).getTime();
+    expect(dueLabel(earlyMorning + 20 * HOUR, earlyMorning)).toBe('20시간 뒤');
   });
 });
 

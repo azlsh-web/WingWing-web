@@ -45,6 +45,8 @@ function memoryNote(change: MemoryChange): { tone: 'up' | 'same' | 'down'; text:
   return { tone: 'same', text: '복습 때 전이라 그대로' };
 }
 const MEMORY_TONE_ORDER = { down: 0, same: 1, up: 2 } as const;
+/** '다음 문제' 키를 누른 뒤 이 시간 안의 같은 키는 가운데 칸 선택으로 치지 않는다 */
+const KEY_REPEAT_GUARD_MS = 400;
 
 function zoneTone(zone: ConfidenceZone): 'o' | 'x' | 'mid' {
   return zone > 0 ? 'o' : zone < 0 ? 'x' : 'mid';
@@ -94,6 +96,8 @@ export function BossBattleView({
   const posRef = useRef(50);
   const targetXRef = useRef<number | null>(null);
   const keysRef = useRef({ left: false, right: false });
+  /** 키보드로 '다음 문제'를 누른 시각 — 같은 키를 연달아 눌러 가운데 힌트 칸이 실수로 열리지 않게 한다 */
+  const keyNextAtRef = useRef(0);
 
   const currentItem = state.queue[0];
   const currentQ = currentItem?.question;
@@ -260,6 +264,7 @@ export function BossBattleView({
         if (isSpaceKey(e) || e.key === 'Enter') {
           e.preventDefault();
           if (e.repeat) return;
+          keyNextAtRef.current = e.timeStamp;
           next();
         }
         return;
@@ -270,6 +275,8 @@ export function BossBattleView({
         else if (isSpaceKey(e) || e.key === 'Enter') {
           e.preventDefault();
           if (e.repeat) return;
+          // 문제는 가운데(힌트) 칸에서 시작한다. '다음 문제' 직후의 연타는 힌트로 치지 않는다 (힌트는 기억 단계를 내린다)
+          if (posToZone(posRef.current) === 0 && e.timeStamp - keyNextAtRef.current < KEY_REPEAT_GUARD_MS) return;
           targetXRef.current = null;
           answerOx(posToZone(posRef.current));
         }

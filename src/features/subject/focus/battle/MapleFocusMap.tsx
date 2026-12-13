@@ -49,7 +49,7 @@ import { MapOverview } from './MapOverview';
 import { getLearningTarget, type LearningTarget } from './learning';
 import { LootCollection } from './LootCollection';
 import type { ChapterLoot } from './loot';
-import { dueConcepts, memoryMarks, type MemoryBook } from './memory';
+import { dueConcepts, memoryMarks, tidyBook, type MemoryBook } from './memory';
 import { entriesInRange, missedEntries, pickReviewRound, REVIEW_ROUND_SIZE, reviewEntries, type ReviewMode, type ReviewRange } from './review';
 import { ReviewHub } from './ReviewHub';
 import {
@@ -361,7 +361,7 @@ function MapleFocusMapInner({
   recordStudy,
   progress,
   lootChapters,
-  memory,
+  memory: storedMemory,
   reviewPool,
   examAt,
   onMemoryChange,
@@ -397,6 +397,8 @@ function MapleFocusMapInner({
     const id = window.setInterval(() => setNow(Date.now()), 30_000);
     return () => window.clearInterval(id);
   }, []);
+  // 읽어 온 기록을 지금 시각 · 시험 날짜에 맞게 다듬어 쓴다 (시험 날짜가 바뀌어도 시험 전에 돌아오게)
+  const memory = useMemo(() => tidyBook(storedMemory, now, examAt), [storedMemory, now, examAt]);
   const reviewList = useMemo(() => reviewEntries(reviewPool, memory, clearedSet), [reviewPool, memory, clearedSet]);
   const dueCount = useMemo(() => dueConcepts(reviewList, now).length, [reviewList, now]);
   const hasReviewHistory = useMemo(() => reviewList.some((entry) => entry.memory || entry.cleared), [reviewList]);

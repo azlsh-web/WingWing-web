@@ -69,7 +69,7 @@ export function LootCollection({ chapters, current, cleared, urls, marks, now, o
         <p>{cleared.has(item.key) ? item.loot.summary : `획득 조건은 ${item.opponent} 격파예요.`}</p>
         {itemMark && itemMark.box > 0 && <p className="mm-loot-memory">
           {itemMark.due
-            ? `‘${item.title}’ 기억이 흐려질 때가 됐어요. 복습에서 다시 맞히면 빛이 돌아와요.`
+            ? `‘${item.title}’ 기억이 흐려질 때가 됐어요. 복습에서 다시 겨루면 빛이 돌아와요.`
             : itemMark.dueAt !== undefined && now !== undefined ? `‘${item.title}’ 기억 단계 ${itemMark.box}/5 · 다음 복습 ${dueLabel(itemMark.dueAt, now)}` : null}
         </p>}
       </section>}
