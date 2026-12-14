@@ -61,9 +61,9 @@ export type WorkbookGroup = { itemId?: Id; topic?: string; entries: WorkbookEntr
 
 /**
  * 목록에 그리는 순서: 단원 → 묻는 항목(본문 순서, 항목 위 소제목과 함께) → 항목에 안 이어진 문제(옛 문제 · 단원 전체를 묻는 문제)는 단원 끝.
- * 번호는 numbers(범위 안 전체로 매긴 번호)를 쓴다 — 필터로 몇 문제만 보여도 원래 번호 그대로 (사용자 2026-12-13). 없으면 보이는 것끼리 1부터
+ * 번호는 보이는 문제끼리 1부터 — 124문제로 거르면 1~124 (사용자 2026-12-14: 범위 전체 번호는 183번처럼 필터 수보다 커서 걸렀는데 안 걸러진 것처럼 보였다)
  */
-export function workbookGroups(units: Unit[], quizzes: Quiz[], numbers?: ReadonlyMap<Id, number>): Map<Id, WorkbookGroup[]> {
+export function workbookGroups(units: Unit[], quizzes: Quiz[]): Map<Id, WorkbookGroup[]> {
   const byUnit = new Map<Id, Quiz[]>();
   for (const quiz of quizzes) {
     const list = byUnit.get(quiz.nodeId) ?? [];
@@ -72,7 +72,7 @@ export function workbookGroups(units: Unit[], quizzes: Quiz[], numbers?: Readonl
   }
   const result = new Map<Id, WorkbookGroup[]>();
   let number = 0;
-  const entry = (quiz: Quiz, blockId?: Id): WorkbookEntry => ({ quiz, number: numbers?.get(quiz.id) ?? ++number, ...(blockId ? { blockId } : {}) });
+  const entry = (quiz: Quiz, blockId?: Id): WorkbookEntry => ({ quiz, number: ++number, ...(blockId ? { blockId } : {}) });
   for (const { node, blocks: { items } } of units) {
     const conceptBlocks = items.map(({ block }) => block);
     const itemIds = new Set(conceptBlocks.map((block) => block.id));
@@ -98,13 +98,6 @@ export function workbookGroups(units: Unit[], quizzes: Quiz[], numbers?: Readonl
     result.set(node.id, groups);
   }
   return result;
-}
-
-/** 범위 안 문제의 번호 (목록에 그리는 순서로 1부터) */
-export function workbookNumbers(units: Unit[], quizzes: Quiz[]): Map<Id, number> {
-  const out = new Map<Id, number>();
-  for (const groups of workbookGroups(units, quizzes).values()) for (const { entries } of groups) for (const { quiz, number } of entries) out.set(quiz.id, number);
-  return out;
 }
 
 /** 저장된 값(계정 · 브라우저) → 고른 값. 모르는 값은 버린다 */

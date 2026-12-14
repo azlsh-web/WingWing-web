@@ -5,7 +5,7 @@ import { SEED_SUBJECT_ID } from '../../../data/mock/seed';
 import type { Quiz, QuizAttempt, TreeNodeRow } from '../../../types/schema';
 import { unitsWithContent, type Unit } from '../notes/content';
 import { buildQuizBooks } from './books';
-import { EMPTY_PICK, toggleWorkbookFilter, toWorkbookPick, WORKBOOK_FORMATS, WORKBOOK_RESULTS, workbookGroups, workbookJumpTarget, workbookNumbers, workbookView, workbookViewOf, type WorkbookPick } from './workbookOrder';
+import { EMPTY_PICK, toggleWorkbookFilter, toWorkbookPick, WORKBOOK_FORMATS, WORKBOOK_RESULTS, workbookGroups, workbookJumpTarget, workbookView, workbookViewOf, type WorkbookPick } from './workbookOrder';
 
 function quiz(id: string, format: Quiz['format'], authorId?: string): Quiz {
   return {
@@ -91,10 +91,9 @@ describe('문제 번호 · 첫 문제', () => {
   const q = (id: string, nodeId: string) => ({ ...quiz(id, 'ox'), nodeId, coveredNodeIds: [nodeId] });
   const scoped = [q('a', 'u1'), q('b', 'u1'), q('c', 'u2'), q('d', 'u2')];
 
-  it('필터로 몇 문제만 보여도 범위 안 전체로 매긴 원래 번호를 쓴다', () => {
-    const numbers = workbookNumbers(units, scoped);
-    const shown = workbookGroups(units, [scoped[1]!, scoped[3]!], numbers);
-    expect([...shown.values()].flatMap((groups) => groups.flatMap((g) => g.entries.map((e) => [e.quiz.id, e.number])))).toEqual([['b', 2], ['d', 4]]);
+  it('필터로 몇 문제만 보이면 보이는 문제끼리 1부터 번호를 매긴다', () => {
+    const shown = workbookGroups(units, [scoped[1]!, scoped[3]!]);
+    expect([...shown.values()].flatMap((groups) => groups.flatMap((g) => g.entries.map((e) => [e.quiz.id, e.number])))).toEqual([['b', 1], ['d', 2]]);
   });
 });
 

@@ -326,10 +326,11 @@
 ::highlight(note-anchor-blue) { text-decoration: underline dotted 3px var(--pen-blue-line); text-underline-offset: 4px; }
 ::highlight(note-anchor-pink) { text-decoration: underline dotted 3px var(--pen-pink-line); text-underline-offset: 4px; }
 
-/* 오른쪽 아래는 현재 보기의 공부 도구, 이어 풀기는 오른쪽 위. */
+/* 오른쪽 아래는 현재 보기의 공부 도구, 이어 풀기는 오른쪽 위.
+   오른쪽 끝 진행 눈금(ScrollMap, 폭 20px)을 가리지 않게 그만큼 왼쪽에 둔다 */
 .float-corner, .resume-corner {
   position: absolute;
-  right: var(--space-4);
+  right: calc(var(--space-4) + var(--space-5));
   left: var(--space-4);
   z-index: 35;
   display: flex;
@@ -619,10 +620,11 @@ div.pv-note p { margin: 0; }
      개념 칸 옆 여백 = 포스트잇을 놓을 수 있는 여백(noteLayout SIDE와 같은 값: 양쪽 48px). 오른쪽은 블록 옆 ✏️🕘(32px + 틈)도 이 안에 들어온다 */
   .subject-grid.dual { --note-side: calc(var(--space-8) + var(--space-4)); }
   .subject-grid.dual > .col-2 { padding: var(--space-6) var(--space-6) var(--space-8); }
-  .subject-grid.dual > main.col-2 { padding-inline: var(--note-side); }
+  /* 오른쪽은 진행 눈금 폭(20px)을 더 비운다 — 세로로 쌓은 도구 버튼이 눈금 왼쪽, 글 오른쪽 여백에 들어가게 */
+  .subject-grid.dual > main.col-2 { padding-inline: var(--note-side) calc(var(--note-side) + var(--space-5)); }
   .subject-grid.dual > main .read { max-width: none; }
   /* 반반 칸은 좁아서 듣기 · 셀로판지를 옆으로 두면 글 끝을 가린다 — 세로로 쌓아 옆 여백(48px) 안에 넣는다 */
-  .subject-grid.dual > .float-corner.for-concept { right: 0; flex-direction: column; flex-wrap: nowrap; }
+  .subject-grid.dual > .float-corner.for-concept { right: var(--space-5); flex-direction: column; flex-wrap: nowrap; }
   /* 목차가 열렸을 때 글과 겹치지 않게 (목차 판은 바탕색이 없어 겹치면 두 글이 함께 보인다)
      반반 칸: 개념 글이 칸 왼쪽 끝부터라 목차를 첫 칸으로 세우고 두 칸을 옆으로 민다 */
   .subject-grid.dual.toc-on { grid-template-columns: min(var(--study-drawer-width), 28%) repeat(2, minmax(0, 1fr)); }
