@@ -3,7 +3,7 @@ import { ListFilter } from 'lucide-react';
 import { dataSource, useData, useRefreshSubject } from '../../../data/DataProvider';
 import { Button, useToast } from '../../../ui';
 import { resultOf, solveHistory } from '../../../core';
-import { QUIZ_FORMAT_LABEL, type Id, type Quiz, type QuizAttempt, type SolveResult, type SubjectSnapshot } from '../../../types/schema';
+import { QUIZ_FORMAT_LABEL, type Id, type QuizFormat, type Quiz, type QuizAttempt, type SolveResult, type SubjectSnapshot } from '../../../types/schema';
 import { UnitFlow } from '../notes/UnitFlow';
 import { unitExclusion, type Unit } from '../notes/content';
 import type { ScrollCommand } from '../notes/Reading';
@@ -11,7 +11,7 @@ import { useUnitScroll } from '../notes/useUnitScroll';
 import { UnitTitle } from '../notes/UnitTitle';
 import { CardTools, QuizCard } from './QuizCard';
 import { useSaveQuizAttempt } from './useSaveQuizAttempt';
-import type { QuizBooks } from './books';
+import type { Book, QuizBooks } from './books';
 import { workbookGroups, workbookJumpTarget, workbookNumbers, workbookViewOf, type WorkbookPick } from './workbookOrder';
 import { FEATURES } from '../../../app/features';
 import { OneByOne } from './OneByOne';
@@ -19,6 +19,8 @@ import { flattenWorkbook, type OneItem } from './oneByOneItems';
 import './Workbook.css';
 
 const SYMBOLS: Record<SolveResult, string> = { o: 'O', peek: '△', x: 'X' };
+/** 필터 ② 유형 칩과 같은 말 (WorkbookFilter) */
+const FORMAT_LABEL: Record<QuizFormat, string> = { ...QUIZ_FORMAT_LABEL, mc3: '3지', mc5: '5지' };
 
 /** 한 문제를 이번에 푼 모양 — 필터를 바꿔 카드가 사라졌다 다시 보여도 답 · 해설이 그대로 남게 문제집이 들고 있다 (사용자 2026-12-13) */
 type QuestionSession = { attempt: QuizAttempt | null; answer: string; revealed: boolean; round: number };
@@ -58,7 +60,6 @@ export function Workbook({ snap, units, title, me, books, pick, urls, active, sc
   const view = workbookViewOf(snap, units, books, pick, answered);
   const unpicked = !pick.books.length || !pick.formats.length || !pick.results.length;
   const history = solveHistory(view.shown, snap.attempts);
-  const names = new Map(snap.authors?.map(({ id, nickname }) => [id, nickname]));
   // 번호는 범위 안 전체로 매긴다 — 필터로 몇 문제만 보여도 원래 번호 그대로
   const groups = workbookGroups(units, view.shown, workbookNumbers(units, view.all));
   // 한 문제씩: 목록과 같은 순서 · 번호로 한 줄
@@ -84,7 +85,7 @@ export function Workbook({ snap, units, title, me, books, pick, urls, active, sc
     return <WorkbookQuestion key={key} quiz={quiz} number={number} asked={blockId}
       session={sessions.get(key) ?? NEW_SESSION} onSession={(patch) => patchSession(key, patch)}
       snap={snap} urls={urls} onLook={(id) => onLook(node.id, id)} history={history.get(quiz.id) ?? []}
-      author={quiz.authorId ? names.get(quiz.authorId) ?? '친구' : undefined} mine={!!me && quiz.authorId === me}
+      book={books.labels.get(books.byQuiz.get(quiz.id) as Book)?.label} mine={!!me && quiz.authorId === me}
       retireOpen={active && retireId === quiz.id} setRetireId={setRetireId}
       onAnswered={() => setAnswered((previous) => new Set(previous).add(quiz.id))} />;
   };
@@ -130,14 +131,15 @@ export function Workbook({ snap, units, title, me, books, pick, urls, active, sc
   );
 }
 
-function WorkbookQuestion({ quiz, number, asked, session, onSession, history, author, mine, retireOpen, setRetireId, snap, urls, onLook, onAnswered }: {
+function WorkbookQuestion({ quiz, number, asked, session, onSession, history, book, mine, retireOpen, setRetireId, snap, urls, onLook, onAnswered }: {
   quiz: Quiz;
   number: number;
   asked?: Id;
   session: QuestionSession;
   onSession: (patch: Partial<QuestionSession>) => void;
   history: SolveResult[];
-  author?: string;
+  /** 필터 ① 문제집 이름 (WingWing I · 닉네임 I · 웹과제) */
+  book?: string;
   mine: boolean;
   retireOpen: boolean;
   setRetireId: Dispatch<SetStateAction<Id | null>>;
@@ -215,14 +217,16 @@ function WorkbookQuestion({ quiz, number, asked, session, onSession, history, au
     }
   }
 
-  const formatLabel = quiz.format === 'mc5' && quiz.choices.length === 4 ? '4지선다' : QUIZ_FORMAT_LABEL[quiz.format];
+  // 번호 옆은 필터 순서대로 ① 문제집 · ② 유형 — ③ 상태는 오른쪽 풀이 기록(O X X)이 보여 주니 뺀다 (사용자 2026-12-14)
+  const formatLabel = quiz.format === 'mc5' && quiz.choices.length === 4 ? '4지' : FORMAT_LABEL[quiz.format];
+  const label = [book, formatLabel].filter(Boolean).join(' · ');
   return (
     <div className="wb-question">
       <QuizCard quiz={quiz} snap={snap} urls={urls} asked={asked} rows={attempt ? [attempt] : []} result={attempt ? resultOf(attempt) : undefined}
         showAll={!!attempt || revealed} round={round} onLook={onLook} answer={answer} revealed={revealed} onAnswer={(text) => onSession({ answer: text })} onReveal={() => onSession({ revealed: true })} choose={choose}
         header={<header className="wb-question-head">
           <span className="wb-question-label">
-            <span>{number}. <span className="muted">{formatLabel}</span>{!mine && author && <span className="muted"> · {author}</span>}</span>
+            <span>{number}. <span className="muted">{label}</span></span>
             {mine && <span className="wb-mine-badge" title={shared ? '모두에게 공개 중이에요' : '나에게만 보여요'}>내 문제</span>}
           </span>
           {history.length > 0 && <span className="wb-rec" aria-label={'풀이 기록 ' + history.map((r) => SYMBOLS[r]).join(' ')}>
