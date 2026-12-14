@@ -11,7 +11,7 @@ import type { ProfileRow } from "../src/types/database.types";
 import HttpError from "../src/utils/httpError";
 import { textField } from "../src/utils/input";
 import { requireRoom } from "../src/utils/storageQuota";
-import { sniffMatches, UPLOAD_RULES } from "../src/utils/uploadPolicy";
+import { sniffMatches, UPLOAD_RULES, verifyUploaded } from "../src/utils/uploadPolicy";
 import { EMPHASIS_FILE, GAME_FILE, PET_FILES, allItems, buildGamePlan, buildLectureMerge, buildMergePlan, buildPlan, chapterNodes, noteOutline, readResult, type WfConfig, type WfHeading, type WfParsed, type WfReport } from "../../src/core/workflow";
 import { fromRow, fromRows, toRow } from "../../src/data/http/rows";
 import { snapshotFromRaw } from "../../src/data/http/snapshot";
@@ -30,6 +30,7 @@ import { lecturePrefix, parseLecture } from "../../src/features/subject/make/lec
  *   npm run workflow -- game <과목 폴더> <장> [--yes]      🎮 게임 글(Work/<장>/게임.md, tools/workflow/게임점검.py 통과)을 이미 반영한 장에 맞추기 — 같은 자리 게임 블록은 id 유지, 필기·문제·기록은 그대로
  *   npm run workflow -- game-figures <과목 이름> <잘린그림 폴더> [--yes]   🎮 WebP 검사 · 이미 있는 키를 빼고 과목 그림 등록
  *   npm run workflow -- learning-figures <과목 이름> <WebP 폴더> [--yes]   🖼️ 학습 그림(i17-a01-1, tools/workflow/학습그림넣기.py)을 같은 길로 등록 → 그다음 apply
+ *   npm run workflow -- replace-figures <과목 이름> <WebP 폴더> [--yes]   🖼️ 이미 올라간 그림을 같은 키로 바꿔 끼우기 (새 경로 + storage_path 옮김, 글은 그대로)
  *   apply … --no-follow   따라 받는 과목에는 반영하지 않기
  *   check · apply는 server/.env가 있으면 과목에 이미 올라간 그림 키를 읽어, 장 폴더 그림/에 파일이 없어도 통과시킨다
  *   npm run workflow -- lectures <과목 폴더> <장> [--yes]   🪄 수업 블록(Work/<장>/수업/<날짜>/수업_<쌤>.md, 쌤마다 · ⭐)을 사이트 🪄 반영과 같게 맞추기 (같은 블록은 id 유지)
@@ -723,8 +724,66 @@ async function gameFigures(subjectName: string, folder: string, yes: boolean, ki
   console.log(`${name}: 그림 ${uploaded}장 등록 · 기존 키 ${figures.length - uploaded}장 건너뜀`);
 }
 
+/**
+ * 이미 올라간 학습·게임 그림을 같은 키로 바꿔 끼운다 (2026-12-14, 잘못 그려진 그림 고치기).
+ * 새 경로에 올리고 행의 storage_path만 옮긴다 — 같은 경로에 덮으면 서버가 12시간 들고 있는 서명 URL과
+ * 브라우저 캐시가 옛 그림을 계속 보여 준다. 키 · 글(fig: 줄)은 그대로라 apply는 필요 없다.
+ */
+async function replaceFigures(subjectName: string, folder: string, yes: boolean) {
+  const name = textField(subjectName, "과목 이름", true, 200);
+  const dir = resolve(ROOT, folder);
+  const contentType = "image/webp";
+  const rule = UPLOAD_RULES.image;
+  const figures = readdirSync(dir, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && /\.webp$/i.test(entry.name))
+    .map(({ name: fileName }) => {
+      if (!FIGURE_KEYS.learning.pattern.test(fileName) && !FIGURE_KEYS.game.pattern.test(fileName)) throw new Error(`그림 키를 확인해 주세요: ${fileName}`);
+      const file = join(dir, fileName);
+      const size = statSync(file).size;
+      if (size > rule.maxBytes) throw new Error(`그림 용량이 한도를 넘어요: ${fileName}`);
+      if (!sniffMatches(contentType, readFileSync(file).subarray(0, 16))) throw new Error(`WebP 파일이 아니에요: ${fileName}`);
+      return { key: textField(basename(fileName, ".webp"), "그림 키", true, 200), file, size };
+    });
+  if (!figures.length) throw new Error("폴더에 WebP가 없어요");
+
+  const owner = await admin();
+  const db = getSupabase();
+  const found = await db.from("subjects").select("id").eq("owner_id", owner.id).eq("name", name).limit(2);
+  if (found.error) throwDatabaseError(found.error);
+  if (found.data?.length !== 1) throw new Error(`관리자 소유의 "${name}" 과목이 정확히 하나여야 해요`);
+  const subject = await requireOwn(owner, String(found.data[0]!.id));
+  const have = await db.from("assets").select("id, key, storage_path").eq("subject_id", subject.id).in("key", figures.map((f) => f.key));
+  if (have.error) throwDatabaseError(have.error);
+  const rows = new Map((have.data ?? []).map((row) => [String(row.key), row as { id: string; storage_path: string | null }]));
+  const missing = figures.filter((f) => !rows.has(f.key)).map((f) => f.key);
+  if (missing.length) throw new Error(`아직 없는 키라 바꿀 수 없어요(learning-figures로 먼저): ${missing.join(", ")}`);
+  console.log(`${name} 그림 ${figures.length}장 바꾸기 검사 통과: ${figures.map((f) => f.key).join(", ")}`);
+  if (!yes) { console.log("실제로 바꾸려면 --yes를 붙여 다시 실행하세요."); return; }
+
+  await requireRoom(subject, figures.reduce((sum, f) => sum + f.size, 0));
+  const storage = db.storage.from(BUCKET);
+  for (const { key, file } of figures) {
+    const row = rows.get(key)!;
+    const path = `${subject.id}/${crypto.randomUUID()}`;
+    const up = await storage.upload(path, readFileSync(file), { contentType, upsert: false });
+    if (up.error) throw new Error(`${key}: Storage에 파일을 올리지 못했어요`);
+    await verifyUploaded([path], "image"); // 틀리면 지우고 멈춘다
+    const moved = await db.from("assets").update({ storage_path: path }).eq("id", row.id).select("id");
+    if (moved.error || moved.data?.length !== 1) {
+      await storage.remove([path]);
+      throw new Error(`${key}: 그림 행을 옮기지 못했어요`);
+    }
+    if (row.storage_path) {
+      const removed = await storage.remove([row.storage_path]);
+      if (removed.error) console.error(`${key}: 옛 파일을 치우지 못했어요(${row.storage_path})`);
+    }
+    console.log(`  그림 ${key} 바꿈 → ${path}`);
+  }
+}
+
 async function main() {
   const [cmd, subjectDir, chapter, ...rest] = process.argv.slice(2);
+  if (cmd === "replace-figures" && subjectDir && chapter) return replaceFigures(subjectDir, chapter, rest.includes("--yes"));
   if (cmd === "pull" && subjectDir) return pull(subjectDir);
   if (cmd === "no-recording" && subjectDir && chapter) return noRecording(subjectDir, chapter);
   const yes = rest.includes("--yes");
