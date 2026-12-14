@@ -114,7 +114,7 @@ export function CardTools({ quiz, snap, look, onLook, onRetry }: { quiz: Quiz; s
   return <span className="qc-card-meta">
     <button type="button" className="qc-tool" aria-label="관련 개념 보기" title="관련 개념 보기" disabled={!look || !onLook} onClick={() => look && onLook?.(look)}><BookOpen size={18} aria-hidden /></button>
     <button type="button" className="qc-tool" aria-label="다시 답하기" title={onRetry ? '다시 답하기' : '답한 뒤에 다시 답할 수 있어요'} disabled={!onRetry} onClick={onRetry}><RotateCcw size={18} aria-hidden /></button>
-    <ReportButton quizId={quiz.id} /><button className={`qc-star ${starred ? 'on' : ''}`} aria-label="별표" aria-pressed={starred} disabled={busy} onClick={() => void star()}><Star size={20} aria-hidden /></button></span>;
+    <ReportButton quizId={quiz.id} /><button type="button" className={`qc-tool qc-star ${starred ? 'on' : ''}`} aria-label="별표" aria-pressed={starred} disabled={busy} onClick={() => void star()}><Star size={18} aria-hidden /></button></span>;
 }
 
 /** 연습장: 풀 때마다 새 종이. 예전 종이는 답을 고르기 전엔 접혀 있고(답이 보이지 않게) 고르면 펼쳐진다 */
@@ -192,7 +192,7 @@ function ReportButton({ quizId }: { quizId: Id }) {
   }
   return (
     <span className="qc-report">
-      <button className="qc-report-btn" aria-label="문제 신고" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open} title="문제가 이상하면 알려 주세요"><ReportIcon /></button>
+      <button type="button" className="qc-tool" aria-label="문제 신고" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open} title="문제가 이상하면 알려 주세요"><ReportIcon size={18} /></button>
       {open && createPortal(<Modal open title="문제가 이상한가요?" onClose={() => setOpen(false)}
         actions={<>
           <Button variant="ghost" onClick={() => setOpen(false)}>취소</Button>
