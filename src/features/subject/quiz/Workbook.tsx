@@ -229,8 +229,8 @@ function WorkbookQuestion({ quiz, number, asked, session, onSession, history, au
             {history.map((r, i) => <span key={i} className={r} aria-hidden>{SYMBOLS[r]}</span>)}
           </span>}
           <div className="wb-question-tools">
-            {/* 답한 뒤에만 🔍 개념 보기 · ↺ 다시 답하기 (해설처럼 정답이 공개된 뒤) — 🚩 왼쪽에 아이콘만 (사용자 2026-12-13) */}
-            <CardTools quiz={quiz} snap={snap} look={attempt || revealed ? asked ?? quiz.blockIds?.[0] : undefined} onLook={onLook}
+            {/* 📖 개념 보기 · ↺ 다시 답하기 · 🚩 · ★ 늘 같은 자리. 📖는 답하기 전에도, ↺는 답이 저장된 뒤에만 눌린다 (사용자 2026-12-14) */}
+            <CardTools quiz={quiz} snap={snap} look={asked ?? quiz.blockIds?.[0]} onLook={onLook}
               onRetry={confirmed ? () => onSession({ ...NEW_SESSION, round: round + 1 }) : undefined} />
             {mine && <div ref={retireArea} onClick={(event) => event.stopPropagation()}>
               <Button size="small" variant="ghost" onClick={(event) => {
