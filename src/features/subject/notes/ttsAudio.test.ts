@@ -17,7 +17,7 @@ vi.mock('./tts/audioStore', () => ({
   hasAudio: async (k: string) => saved.has(k),
   putAudio: (k: string, b: Blob) => putAudio(k, b),
 }));
-const { dropPending, prebuildOne, speechUrl } = await import('./ttsAudio');
+const { dropPending, prebuildOne, speechUrl, untilPlayable } = await import('./ttsAudio');
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
 describe('🎧 쌤 목소리 기억', () => {
@@ -91,4 +91,15 @@ test('⚙️ 받기가 받는 목소리 파일 = 고를 수 있는 목소리 + �
   const { VOICE_STYLES } = await import('./tts/protocol');
   expect(SPEAKERS.map((s) => s.id)).toEqual([...VOICE_STYLES]);
   for (const id of Object.values(TEACHER_SPEAKER)) expect(VOICE_STYLES).toContain(id);
+});
+
+describe('🎧 모델을 꺼내는 중의 재생 순서', () => {
+  test('남긴 소리가 있으면 모델을 기다리지 않고, 없을 때만 기다린다', async () => {
+    saved.set('F1|남아 있는 문장', new Blob([new Uint8Array([1])]));
+    const wait = vi.fn(async () => true);
+    await untilPlayable('남아 있는 문장', 'F1', wait);
+    expect(wait).not.toHaveBeenCalled();
+    await untilPlayable('처음 보는 문장', 'F1', wait);
+    expect(wait).toHaveBeenCalledTimes(1);
+  });
 });

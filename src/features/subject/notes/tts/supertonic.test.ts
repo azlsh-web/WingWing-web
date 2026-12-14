@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import * as ort from 'onnxruntime-web/wasm';
-import { prepareText, synthesize, textIds, toWav, type Cfgs, type Sessions } from './supertonic';
+import { PEAK, prepareText, synthesize, textIds, toWav, type Cfgs, type Sessions } from './supertonic';
 
 describe('Supertonic 글 준비 (원본 helper.js와 같은 규칙)', () => {
   test('한글은 자모로 풀고(NFKD), 끝에 마침표, <ko>로 감싼다', () => {
@@ -43,7 +43,19 @@ describe('추론 순서와 텐서 모양 (가짜 세션)', () => {
     const v = new DataView(buf);
     expect(String.fromCharCode(...new Uint8Array(buf, 0, 4))).toBe('RIFF');
     expect(v.getUint32(24, true)).toBe(44100);
-    expect(v.getInt16(46, true)).toBe(32767);
-    expect(v.getInt16(48, true)).toBe(-32767);
+    expect(v.getInt16(46, true)).toBe(32111); // 0.98 × 32767
+    expect(v.getInt16(48, true)).toBe(-32112);
+  });
+  test('최대치를 넘는 문장은 잘라 내지 않고 전체를 줄여 담는다', () => {
+    const v = new DataView(toWav(new Float32Array([0.5535, 1.107, -1.05]), 44100));
+    const s = [0, 1, 2].map((i) => v.getInt16(44 + i * 2, true) / 32767);
+    expect(s[1]).toBeCloseTo(PEAK, 3);
+    expect(s[0]! / s[1]!).toBeCloseTo(0.5, 3); // 비율 그대로 = 모양이 안 바뀐다
+    expect(s[2]! / s[1]!).toBeCloseTo(-1.05 / 1.107, 3);
+  });
+  test('최대치 안쪽 소리는 그대로 담는다', () => {
+    const v = new DataView(toWav(new Float32Array([0.5, -0.98]), 44100));
+    expect(v.getInt16(44, true)).toBe(16383);
+    expect(v.getInt16(46, true)).toBe(-32112);
   });
 });

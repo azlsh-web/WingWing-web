@@ -1,7 +1,7 @@
 /**
- * 두 가지 확인. node tools/perf/tts/check.mjs <정식 모델 폴더> <int8 폴더> <run.mjs가 소리를 저장한 폴더>
+ * 두 가지 확인. node tools/perf/tts/check.mjs <정식 모델 폴더> [int8 폴더] [run.mjs가 소리를 저장한 폴더]
  *  1) WebGPU 소리가 wasm과 같은가 — 난수를 고정해 같은 문장을 만들어 맞대 본다
- *  2) 만든 소리가 최대치(±1)를 넘어 잘리는 일이 얼마나 잦은가 (toWav가 그냥 자른다 → 지직)
+ *  2) 모델 소리가 최대치(±1)를 넘는 일이 얼마나 잦은가, 그리고 담은 WAV(toWav)에는 잘린 표본이 남지 않는가
  *  그리고 저장한 배속 소리에 끊김(가운데 무음 구멍)이 있는지 센다.
  */
 import { readdirSync, readFileSync } from 'node:fs';
@@ -56,12 +56,18 @@ for (const [i, t] of TEXTS.slice(0, 3).entries()) {
 console.log(JSON.stringify({ 'WebGPU와 wasm 비교(dB, 클수록 같다)': same }));
 
 const rows = [];
-for (let n = 0; n < 60; n++) rows.push((await make(gpu, TEXTS[n % TEXTS.length], 1000 + n * 37)).info);
-console.log(JSON.stringify({ 만든_문장: rows.length, 잘린_문장: rows.filter((r) => r.clipped > 0).length, 최대값_1_초과: rows.filter((r) => r.peak > 1).length, 최대값: Math.max(...rows.map((r) => r.peak)), 잘린_표본_합: rows.reduce((s, r) => s + r.clipped, 0), '0.95 넘는 문장': rows.filter((r) => r.peak > 0.95).length }));
+let wavClipped = 0, wavPeak = 0;
+for (let n = 0; n < 60; n++) {
+  const { info, wav } = await make(gpu, TEXTS[n % TEXTS.length], 1000 + n * 37);
+  rows.push(info);
+  // 담은 16비트 값이 끝(±32767)에 닿았으면 잘린 것
+  for (const x of wav) { const a = Math.abs(x); if (a > wavPeak) wavPeak = a; if (a >= 32767 / 32768) wavClipped++; }
+}
+console.log(JSON.stringify({ 만든_문장: rows.length, 잘린_문장: rows.filter((r) => r.clipped > 0).length, 최대값_1_초과: rows.filter((r) => r.peak > 1).length, 최대값: Math.max(...rows.map((r) => r.peak)), 잘린_표본_합: rows.reduce((s, r) => s + r.clipped, 0), '0.95 넘는 문장': rows.filter((r) => r.peak > 0.95).length, '담은 WAV 최대값': +wavPeak.toFixed(4), '담은 WAV에서 잘린 표본': wavClipped }));
 await browser.close();
 server.close();
 
-for (const f of readdirSync(wavDir).filter((x) => x.endsWith('.wav')).sort()) {
+for (const f of (wavDir ? readdirSync(wavDir) : []).filter((x) => x.endsWith('.wav')).sort()) {
   const x = pcm(readFileSync(join(wavDir, f)).toString('base64'));
   let first = 0, last = x.length - 1;
   while (first < x.length && Math.abs(x[first]) < 1e-3) first++;
