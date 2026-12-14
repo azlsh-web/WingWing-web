@@ -68,13 +68,16 @@ function saveIndexSoon() {
 
 /**
  * 담는 판. 소리를 만들어 담는 법이 바뀌면 올린다 — 옛 소리는 찾지 않게 되어 새로 만들고, 자리는 오래된 것부터 지워진다.
- * 2: 잘린 채 담긴 문장을 버린다(toWav가 줄여 담게 된 뒤). MODEL_CACHE는 올리지 않는다 — 올리면 모델 400MB를 다시 받는다.
+ * 1: 처음 판 — 열쇠에 판 번호를 넣지 않는다(예전 열쇠 그대로).
+ * 시험(12-15) 전에는 1로 둔다: 2로 올리면 학생들이 미리 만들어 둔 소리를 전부 다시 만들어야 해서 폰이 더 느려진다(사용자 2026-12-14).
+ * 시험 뒤 2로 올려 잘린 채 담긴 옛 문장(약 7%)을 버린다. MODEL_CACHE는 올리지 않는다 — 올리면 모델 400MB를 다시 받는다.
  */
-export const AUDIO_REV = 2;
+export const AUDIO_REV: number = 1;
 
 /** 문장 열쇠 (SHA-256) */
 export async function audioKey(speaker: string, text: string): Promise<string> {
-  const bytes = new TextEncoder().encode(`${MODEL_CACHE}|${STEPS}|${AUDIO_REV}|${speaker}|${text}`);
+  const rev = AUDIO_REV > 1 ? `${AUDIO_REV}|` : '';
+  const bytes = new TextEncoder().encode(`${MODEL_CACHE}|${STEPS}|${rev}${speaker}|${text}`);
   const h = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
   return [...h].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
