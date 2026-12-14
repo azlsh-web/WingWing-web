@@ -2,8 +2,10 @@
 import { getSupabase, throwDatabaseError } from "../config/supabase";
 import type { AppUser } from "../types/auth.types";
 import type { Row } from "../types/database.types";
+import { allRows } from "../utils/allRows";
 import HttpError from "../utils/httpError";
 import { objectBody, stringList, textField, uuid } from "../utils/input";
+import { createSnapshotCache } from "../utils/snapshotCache";
 import { signedOne, signPaths } from "../utils/signedUrls";
 import { requireRead, type SubjectRole } from "./access.service";
 import { noteFolder } from "./records.service";
@@ -144,20 +146,73 @@ export async function listCalendars(user: AppUser) {
   }));
 }
 
-/** get_snapshot을 "이 사람으로" 부른다 → 풀이·메모는 이 사람 것만 (DB 함수가 auth.uid()로 거른다) */
-export async function getSnapshot(subjectId: string, user: AppUser) {
-  const subject = await requireRead(user, uuid(subjectId, "과목 ID"));
+/** 아무 기록도 없는 사람 — 이 사람으로 get_snapshot을 부르면 공식 · 공유 문제만 오고 풀이 · 메모 칸은 빈다 */
+const NOBODY = "00000000-0000-0000-0000-000000000000";
+
+/** 과목의 모두에게 같은 부분 (서버가 들고 있는다 — utils/snapshotCache.ts의 까닭) */
+const sharedSnapshots = createSnapshotCache(async (subjectId) => {
   const { data, error } = await getSupabase().rpc("run_as_user", {
-    p_user_id: user.id,
+    p_user_id: NOBODY,
     p_fn: "get_snapshot",
-    p_args: { p_subject_id: subject.id },
+    p_args: { p_subject_id: subjectId },
   });
   if (error) throwDatabaseError(error);
-  const snapshot = data as Row | null;
-  if (!snapshot) throw new HttpError(404, "Subject not found");
+  return (data as Row | null) ?? null;
+});
+
+/** 과목 글을 고친 뒤 (routes/admin.routes.ts) — 다음에 여는 사람은 새로 만든 것을 받는다 */
+export function clearSnapshotCache() {
+  sharedSnapshots.clear();
+}
+
+/** 이 과목에서 이 사람 것만: 내가 만든 문제(비공개 포함) · 내 풀이 · 문제 상태 · 메모. get_snapshot의 같은 칸과 거르기 · 순서가 같다 */
+async function mySnapshotRows(subjectId: string, userId: string) {
+  const db = getSupabase();
+  // 풀이 · 상태 · 메모는 문제를 거쳐 과목으로 거른다 (quizzes!inner = 그 과목 문제에 달린 줄만)
+  const ofSubject = "*, quizzes!inner(subject_id)";
+  const [quizzes, attempts, states, memos] = await Promise.all([
+    allRows((from, to) => db.from("quizzes").select("*, quiz_nodes(node_id, ord)").eq("subject_id", subjectId).eq("author_id", userId).order("created_at").order("id").range(from, to)),
+    allRows((from, to) => db.from("quiz_attempts").select(ofSubject).eq("user_id", userId).eq("quizzes.subject_id", subjectId).order("at").order("id").range(from, to)),
+    allRows((from, to) => db.from("quiz_user_state").select(ofSubject).eq("user_id", userId).eq("quizzes.subject_id", subjectId).order("updated_at").order("quiz_id").range(from, to)),
+    allRows((from, to) => db.from("quiz_memos").select(ofSubject).eq("user_id", userId).eq("quizzes.subject_id", subjectId).order("created_at").order("id").range(from, to)),
+  ]);
+  // 거르려고 이어 붙인 quizzes 칸은 뺀다 (get_snapshot에는 없는 칸)
+  const plain = (rows: Row[]) => rows.map((row) => { delete row.quizzes; return row; });
+  return {
+    quizzes: quizzes.map(({ quiz_nodes: links, ...q }) => ({
+      ...q,
+      covered_node_ids: ((links ?? []) as Row[]).sort((a, b) => Number(a.ord) - Number(b.ord)).map((l) => l.node_id),
+    })),
+    attempts: plain(attempts),
+    quiz_states: plain(states),
+    quiz_memos: plain(memos),
+  };
+}
+
+/** get_snapshot과 같은 순서 (만든 시각 → id). 시각은 DB가 준 UTC ISO 글자 그대로라 글자 비교 = 시각 비교 (localeCompare는 기호를 건너뛰어 쓰지 않는다) */
+const compareText = (x: unknown, y: unknown) => (String(x) < String(y) ? -1 : String(x) > String(y) ? 1 : 0);
+const byCreated = (a: Row, b: Row) => compareText(a.created_at, b.created_at) || compareText(a.id, b.id);
+
+/**
+ * 과목 열기 = 서버가 들고 있는 모두에게 같은 부분 + 이 사람 것만 받은 칸.
+ * 예전처럼 get_snapshot을 "이 사람으로" 부른 것과 결과가 같다 (풀이 · 메모는 이 사람 것만, 남의 비공개 문제는 빠짐)
+ */
+export async function getSnapshot(subjectId: string, user: AppUser) {
+  const subject = await requireRead(user, uuid(subjectId, "과목 ID"));
+  const [shared, mine] = await Promise.all([sharedSnapshots.get(subject.id), mySnapshotRows(subject.id, user.id)]);
+  if (!shared) throw new HttpError(404, "Subject not found");
+  // 들고 있는 것은 고치지 않는다 — 얕게 복사해 이 사람 칸만 바꾼다
+  const others = ((shared.quizzes ?? []) as Row[]).filter((q) => q.author_id !== user.id);
+  const snapshot: Row = {
+    ...shared,
+    quizzes: mine.quizzes.length ? [...others, ...mine.quizzes].sort(byCreated) : others,
+    attempts: mine.attempts,
+    quiz_states: mine.quiz_states,
+    quiz_memos: mine.quiz_memos,
+  };
   if (subject.role !== "owner" && subject.role !== "editor") for (const key of OWNER_ONLY_KEYS) snapshot[key] = [];
   // 화면이 ✎ · 🪄를 누구에게 보일지 (권한 검사는 서버가 고칠 때마다 다시 한다)
-  if (snapshot.subject && typeof snapshot.subject === "object") (snapshot.subject as Row).my_role = subject.role;
+  if (shared.subject && typeof shared.subject === "object") snapshot.subject = { ...(shared.subject as Row), my_role: subject.role };
   return withAuthors(snapshot);
 }
 

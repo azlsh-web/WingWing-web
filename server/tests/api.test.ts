@@ -180,6 +180,17 @@ test.each([...adminRoutes, ...ownerRoutes])("관리자 %s %s 요청은 컨트롤
   expect([200, 201, 204]).toContain(result.status);
 });
 
+// 2026-12-14 과목 무한 로딩: 서버가 과목 사본을 들고 있으므로, 글을 고친 뒤엔 지워야 다음 열기가 고친 글을 받는다
+test("과목 글을 고치는 요청이 끝나면 과목 사본을 지운다 — 읽기 · 거절된 요청은 두고", async () => {
+  const write = `/api/admin/blocks/${SUBJECT}/revisions`;
+  expect((await request(app).post(write)).status).toBe(401);
+  asUser(false, "admin");
+  expect((await request(app).get(`/api/admin/subjects/${SUBJECT}/storage`).set("Authorization", "Bearer admin-token")).status).toBe(200);
+  expect(subjects.clearSnapshotCache).not.toHaveBeenCalled();
+  expect([200, 201, 204]).toContain((await request(app).post(write).set("Authorization", "Bearer admin-token").send({})).status);
+  expect(subjects.clearSnapshotCache).toHaveBeenCalledTimes(1);
+});
+
 test("health와 공급자 상태는 인증을 요구하지 않는다", async () => {
   expect((await request(app).get("/health")).body).toEqual({ status: "ok" });
   expect(client.auth.getUser).not.toHaveBeenCalled();
