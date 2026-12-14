@@ -198,6 +198,10 @@ test('문제집에서 답을 고르고 관련 개념을 다녀온 뒤 기록을 
   // 연습장은 답을 고르기 전에도 모든 문제에 있다
   const cards = workbook(page).locator('.wb-question');
   await expect(workbook(page).getByRole('textbox', { name: '내 메모' })).toHaveCount(await cards.count());
+  // 위 줄 버튼 넷은 답하기 전에도 같은 자리에 있다: 개념 보기는 눌리고, 다시 답하기는 흐리게
+  const tools = first.locator('.wb-question-tools');
+  await expect(tools.getByRole('button', { name: '관련 개념 보기' })).toBeEnabled();
+  await expect(tools.getByRole('button', { name: '다시 답하기' })).toBeDisabled();
   await first.getByRole('button', { name: 'O', exact: true }).click();
   await expect(first.locator('.solve-choices .is-hit')).toHaveCount(1);
   await expect(history).toHaveCount(before + 1);
@@ -209,7 +213,7 @@ test('문제집에서 답을 고르고 관련 개념을 다녀온 뒤 기록을 
   await page.getByRole('button', { name: '문제집으로', exact: true }).click();
   await expect(review).toBeFocused();
   expect(await workbook(page).evaluate((pane) => pane.scrollTop)).toBeCloseTo(scrollBefore, 0);
-  await expect(first.getByRole('button', { name: '다시 답하기' })).toBeVisible();
+  await expect(first.getByRole('button', { name: '다시 답하기' })).toBeEnabled();
 
   await page.reload();
   const start = page.getByRole('button', { name: '학습 시작' }).first();

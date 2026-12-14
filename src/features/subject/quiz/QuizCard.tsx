@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronRight, RotateCcw, Search, Star, X } from 'lucide-react';
+import { BookOpen, ChevronRight, RotateCcw, Star, X } from 'lucide-react';
 import { useData, usePatchSnapshot } from '../../../data/DataProvider';
 import type { Id, Quiz, QuizAttempt, QuizMemo, SolveResult, SubjectSnapshot } from '../../../types/schema';
 import { Button, Markdown, Modal, useToast } from '../../../ui';
@@ -14,11 +14,11 @@ import './QuizPanel.css';
 /** 터치 화면(마우스 올리기가 없음) — 단축키 안내를 빼고 보인다 */
 const touchScreen = () => typeof window !== 'undefined' && window.matchMedia('(hover: none)').matches;
 
-/** 🔍 (선지 칸 오른쪽·OX와 전체 해설은 해설 끝): 이 선지(문제)가 나온 개념으로 가서 비춘다. 해설은 정답이 공개된 뒤에만 보이니 미리 알려 주지 않는다.
+/** 📖 개념 보기 (선지 칸 오른쪽·OX와 전체 해설은 해설 끝): 이 선지(문제)가 나온 개념으로 가서 비춘다. 해설은 정답이 공개된 뒤에만 보이니 미리 알려 주지 않는다.
  *  PC는 마우스를 올리면, 폰(hover 없음)은 늘 보인다 (QuizPanel.css) */
 function LookButton({ blockId, onLook }: { blockId: Id | undefined; onLook?: (blockId: Id) => void }) {
   if (!blockId || !onLook) return null;
-  return <button type="button" className="solve-look" aria-label="관련 개념 보기" title="관련 개념 보기" onClick={() => onLook(blockId)}><Search size={16} aria-hidden /></button>;
+  return <button type="button" className="solve-look" aria-label="관련 개념 보기" title="관련 개념 보기" onClick={() => onLook(blockId)}><BookOpen size={16} aria-hidden /></button>;
 }
 
 const symbols = { o: 'O', peek: '△', x: 'X' } as const;
@@ -97,7 +97,8 @@ function OxChoices({ quiz, picked, answered, onPick, explain, review }: { quiz: 
   </>;
 }
 
-/** 카드 위 줄: [🔍 개념 보기][↺ 다시 답하기][🚩 신고][★] — 앞의 둘은 넘겨받았을 때만(답한 뒤) */
+/** 카드 위 줄: [📖 개념 보기][↺ 다시 답하기][🚩 신고][★] — 넷은 늘 같은 자리에 있다(문제마다 줄이 흔들리지 않게).
+ *  못 누를 때(답하기 전의 ↺, 이어진 개념이 없는 📖)는 흐리게만 (사용자 2026-12-14) */
 export function CardTools({ quiz, snap, look, onLook, onRetry }: { quiz: Quiz; snap: SubjectSnapshot; look?: Id; onLook?: (blockId: Id) => void; onRetry?: () => void }) {
   const port = useData(); const patchSnap = usePatchSnapshot(); const toast = useToast();
   const [busy, setBusy] = useState(false);
@@ -111,9 +112,9 @@ export function CardTools({ quiz, snap, look, onLook, onRetry }: { quiz: Quiz; s
     catch { patchSnap.restoreQuizState(quiz.subjectId, quiz.id, prev); toast('별표를 저장하지 못했어요.', 'error'); } finally { setBusy(false); }
   }
   return <span className="qc-card-meta">
-    {look && onLook && <button type="button" className="qc-tool" aria-label="관련 개념 보기" title="관련 개념 보기" onClick={() => onLook(look)}><Search size={18} aria-hidden /></button>}
-    {onRetry && <button type="button" className="qc-tool" aria-label="다시 답하기" title="다시 답하기" onClick={onRetry}><RotateCcw size={18} aria-hidden /></button>}
-    <ReportButton quizId={quiz.id} /><button className={`qc-star ${starred ? 'on' : ''}`} aria-label="별표" aria-pressed={starred} disabled={busy} onClick={() => void star()}><Star size={20} aria-hidden /></button></span>;
+    <button type="button" className="qc-tool" aria-label="관련 개념 보기" title="관련 개념 보기" disabled={!look || !onLook} onClick={() => look && onLook?.(look)}><BookOpen size={18} aria-hidden /></button>
+    <button type="button" className="qc-tool" aria-label="다시 답하기" title={onRetry ? '다시 답하기' : '답한 뒤에 다시 답할 수 있어요'} disabled={!onRetry} onClick={onRetry}><RotateCcw size={18} aria-hidden /></button>
+    <ReportButton quizId={quiz.id} /><button type="button" className={`qc-tool qc-star ${starred ? 'on' : ''}`} aria-label="별표" aria-pressed={starred} disabled={busy} onClick={() => void star()}><Star size={18} aria-hidden /></button></span>;
 }
 
 /** 연습장: 풀 때마다 새 종이. 예전 종이는 답을 고르기 전엔 접혀 있고(답이 보이지 않게) 고르면 펼쳐진다 */
@@ -191,7 +192,7 @@ function ReportButton({ quizId }: { quizId: Id }) {
   }
   return (
     <span className="qc-report">
-      <button className="qc-report-btn" aria-label="문제 신고" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open} title="문제가 이상하면 알려 주세요"><ReportIcon /></button>
+      <button type="button" className="qc-tool" aria-label="문제 신고" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open} title="문제가 이상하면 알려 주세요"><ReportIcon size={18} /></button>
       {open && createPortal(<Modal open title="문제가 이상한가요?" onClose={() => setOpen(false)}
         actions={<>
           <Button variant="ghost" onClick={() => setOpen(false)}>취소</Button>
