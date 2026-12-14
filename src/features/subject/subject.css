@@ -486,9 +486,10 @@
 .qc-report-btn { border: 0; background: transparent; cursor: pointer; opacity: 0.6; font-size: 0.95em; }
 .qc-report-btn:hover { opacity: 1; }
 .qc-report-text { width: 100%; min-height: 96px; resize: vertical; }
-/* 카드 위 줄 아이콘(🔍 개념 보기 · ↺ 다시 답하기): 🚩와 같은 모양 — 테두리 없이 */
+/* 카드 위 줄 아이콘(📖 개념 보기 · ↺ 다시 답하기): 🚩와 같은 모양 — 테두리 없이. 늘 자리에 있고 못 누를 땐 흐리게만 */
 .qc-tool { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--radius); background: none; color: var(--color-text-muted); cursor: pointer; }
-.qc-tool:hover, .qc-tool:focus-visible { background: var(--color-surface-2); color: var(--color-text); }
+.qc-tool:not(:disabled):is(:hover, :focus-visible) { background: var(--color-surface-2); color: var(--color-text); }
+.qc-tool:disabled { opacity: 0.35; cursor: default; }
 
 
 /* 펫쌤 캐릭터 얼굴 (Pet.tsx) — 설명 왼쪽 위에 말하는 사람처럼 */
