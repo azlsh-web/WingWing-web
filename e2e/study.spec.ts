@@ -410,16 +410,16 @@ test('문제집을 처음 열면 전체 문제가 바로 보이고, 필터에서
   await pressOnly(formats, [/^OX/]);
   await panel.getByRole('button', { name: '다음' }).click();
 
-  // ③ 상태: 숫자는 고른 문제집 · 유형 안에서 센다 — 안 푼 · O · △ · X를 더하면 유형까지 남은 수
+  // ③ 상태: 숫자는 고른 문제집 · 유형 안에서 센다 — 안 푼 · O · X를 더하면 유형까지 남은 수
   const results = panel.getByRole('group', { name: '풀이 상태', exact: true });
   const num = async (b: Locator) => Number((await b.locator('.wbf-cnt').textContent()) ?? 'NaN');
   const parts = results.locator('button[aria-pressed]:not(.wbf-all)');
-  await expect(parts).toHaveText([/^안 푼/, /^O/, /^△/, /^X/, /^★/]);
+  await expect(parts).toHaveText([/^안 푼/, /^O/, /^X/, /^★/]);
   let sum = 0;
-  for (let i = 0; i < 4; i++) sum += await num(parts.nth(i));
+  for (let i = 0; i < 3; i++) sum += await num(parts.nth(i));
   const oxLeft = Number(await panel.locator('.wbf-step').nth(1).locator('.wbf-left').textContent());
   expect(sum).toBe(oxLeft);
-  await pressOnly(results, [/^안 푼/, /^O/, /^△/, /^X/]);
+  await pressOnly(results, [/^안 푼/, /^O/, /^X/]);
   const go = panel.getByRole('button', { name: /문제 풀기$/ });
   await expect(go).toHaveText(`${oxLeft}문제 풀기`);
   await go.click();

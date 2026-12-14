@@ -20,8 +20,9 @@ export function workbookOrder(snap: SubjectSnapshot, units: TreeNode[], formats?
     .sort((a, b) => unitRank.get(a.nodeId)! - unitRank.get(b.nodeId)! || cmp(posOf(a), posOf(b)) || cmp(a.createdAt, b.createdAt) || FORMAT_ORDER.indexOf(a.format) - FORMAT_ORDER.indexOf(b.format));
 }
 
-/** 상태: 안 푼 · O · △ · X 는 마지막 결과로 나뉘고(넷을 다 고르면 전체), ★는 따로 겹친다 */
-export const WORKBOOK_RESULTS = ['unsolved', 'o', 'peek', 'wrong', 'bookmarked'] as const;
+/** 상태: 안 푼 · O · X 는 마지막 결과로 나뉘고(셋을 다 고르면 전체), ★는 따로 겹친다.
+ * 컨닝하고 맞힌 △는 O에 든다 — 따로 골라 풀 일이 없고, 숙련도도 맞음으로 센다(core/solve) (사용자 2026-12-14) */
+export const WORKBOOK_RESULTS = ['unsolved', 'o', 'wrong', 'bookmarked'] as const;
 export type WorkbookResult = typeof WORKBOOK_RESULTS[number];
 
 /** 여러 개 고르기 — 아무것도 안 고른 것도 된다(그러면 문제가 안 나온다, 사용자 2026-11-30) */
@@ -120,9 +121,9 @@ export function toWorkbookPick(raw: unknown): WorkbookPick | null {
 export function workbookView(scoped: Quiz[], attempts: QuizAttempt[], starred: ReadonlySet<Id>, books: QuizBooks, pick: WorkbookPick, retained?: ReadonlySet<Id>): WorkbookView {
   const buckets = noteFilters(scoped, attempts, starred);
   const ids = (list: Quiz[]) => new Set(list.map((q) => q.id));
-  const sets = { unsolved: ids(buckets.unsolved), wrong: ids(buckets.wrong), peek: ids(buckets.peek), bookmarked: ids(buckets.bookmarked) };
+  const sets = { unsolved: ids(buckets.unsolved), wrong: ids(buckets.wrong), bookmarked: ids(buckets.bookmarked) };
   const inResult = (q: Quiz, r: WorkbookResult) => r === 'o'
-    ? !sets.unsolved.has(q.id) && !sets.wrong.has(q.id) && !sets.peek.has(q.id)
+    ? !sets.unsolved.has(q.id) && !sets.wrong.has(q.id)
     : sets[r].has(q.id);
   const bookOf = (q: Quiz) => books.byQuiz.get(q.id) ?? '';
 

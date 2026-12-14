@@ -13,8 +13,8 @@ import { toggleWorkbookFilter, WORKBOOK_FORMATS, WORKBOOK_RESULTS, type Workbook
 import './WorkbookFilter.css';
 
 const FORMAT_LABEL: Record<RailFormat, string> = { ox: 'OX', mc3: '3지', mc5: '5지' };
-const RESULT_LABEL: Record<WorkbookResult, string> = { unsolved: '안 푼', o: 'O', peek: '△', wrong: 'X', bookmarked: '★' };
-const RESULT_NAME: Record<WorkbookResult, string> = { unsolved: '안 푼 문제', o: '맞힌 문제', peek: '컨닝하고 맞힌 문제', wrong: '틀린 문제', bookmarked: '별표한 문제' };
+const RESULT_LABEL: Record<WorkbookResult, string> = { unsolved: '안 푼', o: 'O', wrong: 'X', bookmarked: '★' };
+const RESULT_NAME: Record<WorkbookResult, string> = { unsolved: '안 푼 문제', o: '맞힌 문제', wrong: '틀린 문제', bookmarked: '별표한 문제' };
 
 /** 여러 개 고르는 버튼 줄. 맨 앞 [모두]는 다 켜고 다 끈다. 0문제인 버튼은 흐리게 */
 function Chips<T extends string>({ group, options, selected, onChange, labels, names, counts, className, trailing }: {
