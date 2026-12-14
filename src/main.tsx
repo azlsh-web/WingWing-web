@@ -14,6 +14,8 @@ import { watchNewDeploy } from './ui/reload';
 import './ui/tokens.css';
 import { watchScrollbars } from './ui/scrollbars';
 
+// 숨은 주소: #/talk 는 기말 발표판으로 (화면에는 버튼 없음, 로그인 전에 바로 넘긴다 — 2026-12-14 발표용)
+if (/^#\/talk\/?$/.test(location.hash)) location.replace('https://claude.ai/artifact/Rmpywj5nTUatyDPdwdcmuY');
 // 보드(board.html)가 장면마다 띄울 때: ?db=memory 는 샘플 데이터로 새로 시작하고 저장하지 않는다, ?now= 는 시각을 옮긴다
 const params = new URLSearchParams(location.search);
 const now = params.get('now');

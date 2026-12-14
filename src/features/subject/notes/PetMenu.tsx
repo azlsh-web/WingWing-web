@@ -18,9 +18,6 @@ import { SOUND_ENABLED } from '../sound/prefs';
 import '../settings.css';
 import { navigate } from '../../../utils/hashRoute';
 
-/** 기말 발표판 (claude.ai 공개 페이지) */
-const TALK_URL = 'https://claude.ai/artifact/Rmpywj5nTUatyDPdwdcmuY';
-
 /** 폰에서 아직 브라우저로 보고 있으면 "홈 화면에 추가" 한 줄 — 주소창이 없어져 읽는 칸이 넓어진다. 이미 앱으로 열었거나 PC면 안 보인다 */
 function installTip(): string | null {
   if (typeof navigator === 'undefined' || typeof window === 'undefined') return null;
@@ -105,9 +102,6 @@ export function SettingsPanel({ onTheme, petOn, onPetOn, voice, voicesHere, onVo
         <button className="set-help" onClick={() => navigate('/plans')}><strong>요금제</strong><small>AI에게 물어보기 횟수 · 과목 수 · 자료 용량</small></button>
         {onHelp && <><hr /><button className="set-help" onClick={onHelp}><span><strong>❔ 사용법 다시 보기</strong></span></button></>}
         {tip && <p className="set-label">{tip}</p>}
-        {/* 기말 발표(2026-12-14): 강의실 컴퓨터에서 사이트만 열면 발표판으로 가게 — Gmail이 발표 파일(zip 안 .js)을 막아서 */}
-        <hr />
-        <button className="set-help" onClick={() => window.open(TALK_URL, '_blank', 'noopener')}><strong>발표 자료</strong><small>WingWing 기말 발표 (새 탭)</small></button>
         {/* ✨ 새 기능: 안 본 소식이 있을 때만 여기에 뜬다(WhatsNew가 그림), 다 보면 사라짐 */}
         <span className="news-slot" />
       </div>
