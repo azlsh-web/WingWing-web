@@ -12,7 +12,7 @@ import { UnitTitle } from '../notes/UnitTitle';
 import { CardTools, QuizCard } from './QuizCard';
 import { useSaveQuizAttempt } from './useSaveQuizAttempt';
 import type { QuizBooks } from './books';
-import { workbookGroups, workbookJumpTarget, workbookNumbers, workbookViewOf, type WorkbookPick } from './workbookOrder';
+import { workbookGroups, workbookJumpTarget, workbookViewOf, type WorkbookPick } from './workbookOrder';
 import { FEATURES } from '../../../app/features';
 import { OneByOne } from './OneByOne';
 import { flattenWorkbook, type OneItem } from './oneByOneItems';
@@ -59,8 +59,8 @@ export function Workbook({ snap, units, title, me, books, pick, urls, active, sc
   const unpicked = !pick.books.length || !pick.formats.length || !pick.results.length;
   const history = solveHistory(view.shown, snap.attempts);
   const names = new Map(snap.authors?.map(({ id, nickname }) => [id, nickname]));
-  // 번호는 범위 안 전체로 매긴다 — 필터로 몇 문제만 보여도 원래 번호 그대로
-  const groups = workbookGroups(units, view.shown, workbookNumbers(units, view.all));
+  // 번호는 보이는 문제끼리 1부터 — 진행 눈금 이름(N번)도 이 번호라 필터 수를 넘지 않는다
+  const groups = workbookGroups(units, view.shown);
   // 한 문제씩: 목록과 같은 순서 · 번호로 한 줄
   const oneItems = oneByOne ? flattenWorkbook(units, groups) : [];
   // 보여 줄 문제가 없는 단원은 그리지 않는다 — 그 아래가 다 빠진 장 · 절 제목도 UnitFlow가 같이 뺀다
