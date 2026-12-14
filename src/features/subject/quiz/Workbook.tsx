@@ -1,9 +1,9 @@
-import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { Fragment, memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { ListFilter } from 'lucide-react';
 import { dataSource, useData, useRefreshSubject } from '../../../data/DataProvider';
 import { Button, useToast } from '../../../ui';
 import { resultOf, solveHistory } from '../../../core';
-import { QUIZ_FORMAT_LABEL, type Id, type QuizFormat, type Quiz, type QuizAttempt, type SolveResult, type SubjectSnapshot } from '../../../types/schema';
+import { QUIZ_FORMAT_LABEL, type Id, type QuizFormat, type Quiz, type QuizAttempt, type QuizMemo, type QuizUserState, type SolveResult, type SubjectSnapshot } from '../../../types/schema';
 import { UnitFlow } from '../notes/UnitFlow';
 import { unitExclusion, type Unit } from '../notes/content';
 import type { ScrollCommand } from '../notes/Reading';
@@ -16,6 +16,7 @@ import { workbookGroups, workbookJumpTarget, workbookViewOf, type WorkbookPick }
 import { FEATURES } from '../../../app/features';
 import { OneByOne } from './OneByOne';
 import { flattenWorkbook, type OneItem } from './oneByOneItems';
+import { guessHeight, noteHeight, watchNear } from './nearView';
 import './Workbook.css';
 
 const SYMBOLS: Record<SolveResult, string> = { o: 'O', peek: '△', x: 'X' };
@@ -25,6 +26,8 @@ const FORMAT_LABEL: Record<QuizFormat, string> = { ...QUIZ_FORMAT_LABEL, mc3: '3
 /** 한 문제를 이번에 푼 모양 — 필터를 바꿔 카드가 사라졌다 다시 보여도 답 · 해설이 그대로 남게 문제집이 들고 있다 (사용자 2026-12-13) */
 type QuestionSession = { attempt: QuizAttempt | null; answer: string; revealed: boolean; round: number };
 const NEW_SESSION: QuestionSession = { attempt: null, answer: '', revealed: false, round: 0 };
+const NO_HISTORY: SolveResult[] = [];
+const NO_MEMOS: QuizMemo[] = [];
 
 export function Workbook({ snap, units, title, me, books, pick, urls, active, scrollCmd, onActiveUnit, onLook, onOpenFilter, rangeLimited = false, oneByOne = false }: {
   snap: SubjectSnapshot;
@@ -58,6 +61,18 @@ export function Workbook({ snap, units, title, me, books, pick, urls, active, sc
     next.set(key, { ...(previous.get(key) ?? NEW_SESSION), ...patch });
     return next;
   }), []);
+  // 카드에 주는 함수는 늘 같은 것 — 한 문제에 답해도 다른 카드는 다시 그리지 않게 (WorkbookQuestion memo)
+  const markAnswered = useCallback((id: Id) => setAnswered((previous) => new Set(previous).add(id)), []);
+  const lookLatest = useRef(onLook);
+  useLayoutEffect(() => { lookLatest.current = onLook; });
+  const look = useCallback((unitId: Id, blockId: Id) => lookLatest.current?.(unitId, blockId), []);
+  // 카드가 snap에서 읽는 이 문제 몫(별 · 메모) — 바뀐 카드만 다시 그리는 비교에 쓴다
+  const stateOf = useMemo(() => new Map(snap.quizStates.map((s) => [s.quizId, s])), [snap.quizStates]);
+  const memosOf = useMemo(() => {
+    const map = new Map<Id, QuizMemo[]>();
+    for (const m of snap.quizMemos ?? []) map.set(m.quizId, [...(map.get(m.quizId) ?? []), m]);
+    return map;
+  }, [snap.quizMemos]);
   const view = workbookViewOf(snap, units, books, pick, answered);
   const unpicked = !pick.books.length || !pick.formats.length || !pick.results.length;
   const history = solveHistory(view.shown, snap.attempts);
@@ -83,12 +98,12 @@ export function Workbook({ snap, units, title, me, books, pick, urls, active, sc
   useUnitScroll(root, shownUnits, onActiveUnit, jumpCmd, active && !oneByOne);
   const question = (item: OneItem) => {
     const { key, quiz, number, blockId, node } = item;
-    return <WorkbookQuestion key={key} quiz={quiz} number={number} asked={blockId}
-      session={sessions.get(key) ?? NEW_SESSION} onSession={(patch) => patchSession(key, patch)}
-      snap={snap} urls={urls} onLook={onLook ? (id) => onLook(node.id, id) : undefined} history={history.get(quiz.id) ?? []}
+    return <WorkbookQuestion key={key} sessionKey={key} lazy={!oneByOne} quiz={quiz} number={number} asked={blockId} unitId={node.id}
+      session={sessions.get(key) ?? NEW_SESSION} patchSession={patchSession}
+      snap={snap} state={stateOf.get(quiz.id)} memos={memosOf.get(quiz.id) ?? NO_MEMOS}
+      urls={urls} look={onLook ? look : undefined} history={history.get(quiz.id) ?? NO_HISTORY}
       book={books.labels.get(books.byQuiz.get(quiz.id) as Book)?.label} mine={!!me && quiz.authorId === me}
-      retireOpen={active && retireId === quiz.id} setRetireId={setRetireId}
-      onAnswered={() => setAnswered((previous) => new Set(previous).add(quiz.id))} />;
+      retireOpen={active && retireId === quiz.id} setRetireId={setRetireId} markAnswered={markAnswered} />;
   };
   const resultNow = (item: OneItem) => {
     const attempt = sessions.get(item.key)?.attempt;
@@ -132,12 +147,17 @@ export function Workbook({ snap, units, title, me, books, pick, urls, active, sc
   );
 }
 
-function WorkbookQuestion({ quiz, number, asked, session, onSession, history, book, mine, retireOpen, setRetireId, snap, urls, onLook, onAnswered }: {
+type QuestionProps = {
+  /** 이번에 푼 모양을 찾는 열쇠 (문제 id + 내용) */
+  sessionKey: string;
+  /** 화면 근처에 올 때 그린다 (목록). 한 문제씩은 바로 */
+  lazy: boolean;
   quiz: Quiz;
   number: number;
   asked?: Id;
+  unitId: Id;
   session: QuestionSession;
-  onSession: (patch: Partial<QuestionSession>) => void;
+  patchSession: (key: string, patch: Partial<QuestionSession>) => void;
   history: SolveResult[];
   /** 필터 ① 문제집 이름 (WingWing I · 닉네임 I · 웹과제) */
   book?: string;
@@ -145,10 +165,45 @@ function WorkbookQuestion({ quiz, number, asked, session, onSession, history, bo
   retireOpen: boolean;
   setRetireId: Dispatch<SetStateAction<Id | null>>;
   snap: SubjectSnapshot;
+  /** 이 문제의 별 · 메모 — 카드는 snap에서 읽지만, 다시 그릴지는 이것으로 정한다 */
+  state: QuizUserState | undefined;
+  memos: QuizMemo[];
   urls: Map<string, string>;
-  onLook?: (id: Id) => void;
-  onAnswered: () => void;
-}) {
+  look?: (unitId: Id, blockId: Id) => void;
+  markAnswered: (id: Id) => void;
+};
+
+const sameList = <T,>(a: readonly T[], b: readonly T[]) => a === b || (a.length === b.length && a.every((x, i) => x === b[i]));
+
+/**
+ * 다른 문제를 풀거나 별을 달아 snap이 바뀌어도, 이 카드가 읽는 것(이 문제의 별 · 메모, 그림, 과목)이 같으면 다시 그리지 않는다.
+ * 1,700문제를 답 하나마다 다 다시 그리던 것 (2026-12-14). 카드가 snap에서 새로 읽는 것이 생기면 여기에도 더한다.
+ */
+function sameQuestion(a: QuestionProps, b: QuestionProps) {
+  for (const k of Object.keys(b) as (keyof QuestionProps)[]) {
+    if (k === 'snap' || k === 'history' || k === 'memos') continue;
+    if (a[k] !== b[k]) return false;
+  }
+  return Object.keys(a).length === Object.keys(b).length && sameList(a.history, b.history) && sameList(a.memos, b.memos)
+    && (a.snap === b.snap || (a.snap.subject.id === b.snap.subject.id && a.snap.assets === b.snap.assets));
+}
+
+const kindOf = (quiz: Quiz) => quiz.format === 'mc5' && quiz.choices.length === 4 ? 'mc4' : quiz.format;
+
+/** 아직 화면 근처에 오지 않은 카드는 비슷한 높이의 빈 칸 (nearView). 한 번 그린 카드는 계속 둔다 — 쓰던 메모 · 답이 그대로 남게 */
+const WorkbookQuestion = memo(function WorkbookQuestion(props: QuestionProps) {
+  const ghost = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(!props.lazy || !!props.session.attempt);
+  useEffect(() => {
+    const el = ghost.current;
+    if (near || !el) return;
+    return watchNear(el, () => setNear(true));
+  }, [near]);
+  if (!near) return <div ref={ghost} className="wb-question wb-ghost" data-map-label={`${props.number}번`} style={{ height: guessHeight(kindOf(props.quiz)) }} aria-hidden />;
+  return <WorkbookCard {...props} />;
+}, sameQuestion);
+
+function WorkbookCard({ sessionKey, quiz, number, asked, unitId, session, patchSession, history, book, mine, retireOpen, setRetireId, snap, urls, look, markAnswered }: QuestionProps) {
   const save = useSaveQuizAttempt();
   const port = useData();
   const refresh = useRefreshSubject();
@@ -165,6 +220,11 @@ function WorkbookQuestion({ quiz, number, asked, session, onSession, history, bo
   // 실제 API에서 공개 문제는 내 문제 빼기로 못 내리고, 과목 주인 · 함께 만드는 사람이 내린다.
   const retireRestricted = shared && dataSource() === 'api';
   const confirmed = attempt && !attempt.id.startsWith('tmp-');
+  const onSession = (patch: Partial<QuestionSession>) => patchSession(sessionKey, patch);
+  const onLook = look ? (id: Id) => look(unitId, id) : undefined;
+  const card = useRef<HTMLDivElement>(null);
+  // 그린 높이를 적어 두면 아직 안 그린 같은 유형 카드의 빈 칸이 실제와 비슷해진다
+  useLayoutEffect(() => { if (card.current) noteHeight(kindOf(quiz), card.current.offsetHeight); }, [quiz]);
 
   const closeRetire = useCallback(() => {
     setRetireId((current) => current === quiz.id ? null : current);
@@ -196,7 +256,7 @@ function WorkbookQuestion({ quiz, number, asked, session, onSession, history, bo
   async function choose(index: number | null, correct: boolean) {
     if (attempt || busy.current) return;
     busy.current = true;
-    onAnswered();
+    markAnswered(quiz.id);
     try { await save(quiz, crypto.randomUUID(), index, correct, false, (_id, row) => onSession({ attempt: row })); }
     finally { busy.current = false; }
   }
@@ -222,7 +282,7 @@ function WorkbookQuestion({ quiz, number, asked, session, onSession, history, bo
   const formatLabel = quiz.format === 'mc5' && quiz.choices.length === 4 ? '4지' : FORMAT_LABEL[quiz.format];
   const label = [book, formatLabel].filter(Boolean).join(' · ');
   return (
-    <div className="wb-question" data-map-label={`${number}번`} data-result={attempt ? resultOf(attempt) : undefined}>
+    <div className="wb-question" ref={card} data-map-label={`${number}번`} data-result={attempt ? resultOf(attempt) : undefined}>
       <QuizCard quiz={quiz} snap={snap} urls={urls} asked={asked} rows={attempt ? [attempt] : []} result={attempt ? resultOf(attempt) : undefined}
         showAll={!!attempt || revealed} round={round} onLook={onLook} answer={answer} revealed={revealed} onAnswer={(text) => onSession({ answer: text })} onReveal={() => onSession({ revealed: true })} choose={choose}
         header={<header className="wb-question-head">

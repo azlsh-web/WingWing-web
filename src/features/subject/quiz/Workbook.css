@@ -8,6 +8,8 @@
 .wb-question { min-width: 0; padding: var(--space-4) 0; }
 .wb-question + .wb-question { border-top: 1px solid var(--color-border); }
 .wb-question:last-child { padding-bottom: 0; }
+/* 아직 안 그린 카드 자리 (nearView) — 높이는 그 유형 카드의 평균을 그대로 */
+.wb-ghost { box-sizing: border-box; }
 .wb-question-head { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); font-weight: 700; }
 .wb-question-label, .wb-question-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .wb-question-tools { margin-left: auto; }

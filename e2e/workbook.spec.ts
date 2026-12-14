@@ -195,8 +195,8 @@ test('문제집에서 답을 고르고 관련 개념을 다녀온 뒤 기록을 
   const text = await first.locator('.solve-question').innerText();
   const history = first.locator('.wb-rec > span');
   const before = await history.count();
-  // 연습장은 답을 고르기 전에도 모든 문제에 있다
-  const cards = workbook(page).locator('.wb-question');
+  // 연습장은 답을 고르기 전에도 모든 문제에 있다 (그려진 카드만 센다 — 화면에서 먼 카드는 빈 칸 .wb-ghost로 둔다)
+  const cards = workbook(page).locator('.wb-question:not(.wb-ghost)');
   await expect(workbook(page).getByRole('textbox', { name: '내 메모' })).toHaveCount(await cards.count());
   // 위 줄 버튼 넷은 답하기 전에도 같은 자리에 있다: 다시 답하기는 흐리게.
   // 개념 보기는 폰은 눌리고(개념으로 갔다 돌아온다), PC에서 문제집만 볼 땐 흐리다(개념을 켜 옆에 둘 때만)
