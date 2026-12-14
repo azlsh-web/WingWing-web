@@ -39,14 +39,15 @@ describe('문제집 필터 (문제집 → 유형 → 상태)', () => {
     // 유형은 WingWing 안에서 (OX 1 · 3지 1)
     expect(view.formatCount).toEqual({ ox: 1, mc3: 1, mc5: 0 });
     // 상태는 WingWing · OX 안에서
-    expect(view.resultCount).toEqual({ unsolved: 1, o: 0, peek: 0, wrong: 0, bookmarked: 1 });
+    expect(view.resultCount).toEqual({ unsolved: 1, o: 0, wrong: 0, bookmarked: 1 });
     expect(view.left).toEqual({ books: 2, formats: 1, results: 1 });
   });
 
-  it('안 푼 · O · △ · X 넷을 고르면 전체가 나온다', () => {
-    const view = workbookView(all, [attempt('o2', true), attempt('m1', false)], starred, books, { ...every, results: ['unsolved', 'o', 'peek', 'wrong'] });
+  it('안 푼 · O · X 셋을 고르면 전체가 나오고, 컨닝하고 맞힌 문제는 O에 든다', () => {
+    const peeked = { ...attempt('o1', true), peeked: true };
+    const view = workbookView(all, [attempt('o2', true), attempt('m1', false), peeked], starred, books, { ...every, results: ['unsolved', 'o', 'wrong'] });
     expect(view.shown).toHaveLength(4);
-    expect(view.resultCount.o).toBe(1);
+    expect(view.resultCount.o).toBe(2);
     expect(view.resultCount.wrong).toBe(1);
   });
 

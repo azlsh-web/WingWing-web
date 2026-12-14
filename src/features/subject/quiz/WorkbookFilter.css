@@ -27,9 +27,8 @@
 .wbf-chips .wbf-cnt { font-weight: 400; font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
 .wbf-chips button.empty:not([aria-pressed='true']) { opacity: .45; }
 .wbf-chips .wbf-all { font-weight: 400; }
-/* 상태 O · △ · X 는 결과 색으로 (켰을 때 기호에만) */
+/* 상태 O · X 는 결과 색으로 (켰을 때 기호에만) */
 .wbf-chips .wbf-r-o[aria-pressed='true'] .wbf-label { color: var(--color-ok); }
-.wbf-chips .wbf-r-peek[aria-pressed='true'] .wbf-label { color: var(--color-warn); }
 .wbf-chips .wbf-r-wrong[aria-pressed='true'] .wbf-label { color: var(--color-danger); }
 .wbf-chips .wbf-r-bookmarked[aria-pressed='true'] .wbf-label { color: var(--color-star); }
 .wbf-chips .wbf-make { display: grid; place-items: center; padding-inline: var(--space-2); }
