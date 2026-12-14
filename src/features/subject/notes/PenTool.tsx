@@ -195,6 +195,8 @@ export function PenTool({ root, extra, snap }: {
     };
     document.addEventListener('click', onClick, true);
     document.addEventListener('mouseup', later);
+    // 답한 선지는 disabled 버튼이라 브라우저가 mouseup을 보내지 않는다 — 그 글자를 골라도 펜툴이 안 뜨던 것. pointerup은 온다 (두 번 읽어도 같은 결과)
+    document.addEventListener('pointerup', later);
     document.addEventListener('keyup', onKey);
     document.addEventListener('selectionchange', onSel);
     document.addEventListener('scroll', hide, { capture: true, passive: true });
@@ -205,6 +207,7 @@ export function PenTool({ root, extra, snap }: {
       window.clearTimeout(selTimer);
       document.removeEventListener('click', onClick, true);
       document.removeEventListener('mouseup', later);
+      document.removeEventListener('pointerup', later);
       document.removeEventListener('keyup', onKey);
       document.removeEventListener('selectionchange', onSel);
       document.removeEventListener('scroll', hide, true);

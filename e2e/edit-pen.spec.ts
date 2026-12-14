@@ -138,6 +138,11 @@ test('📒 문제집에서도 질문 · 선지에 칠하고, 선지 글자를 �
   await paint(page, choice);
   await expect.poll(async () => (await savedMarks(page)).sort()).toEqual(['quiz:c0', 'quiz:q']);
   await expect(card.locator('.solve-choices button[aria-pressed="true"]')).toHaveCount(0);
+  // 답한 뒤에도 선지 글자에 칠한다 — 답한 선지는 disabled 버튼이라 mouseup이 오지 않아 펜툴이 안 뜨던 것 (2026-12-14)
+  await card.locator('.solve-choices li button').first().click();
+  await expect(card.locator('.solve-choices button:disabled').first()).toBeVisible();
+  await paint(page, card.locator('.solve-choices button [data-mark-block]').nth(1));
+  await expect.poll(async () => (await savedMarks(page)).sort()).toEqual(['quiz:c0', 'quiz:c1', 'quiz:q']);
 });
 
 for (const [who, url] of [['내 과목', '/'], ['남의 과목', '/?viewer=1']] as const) {

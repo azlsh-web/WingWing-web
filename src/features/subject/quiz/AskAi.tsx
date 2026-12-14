@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Search, Sparkles } from 'lucide-react';
+import { BookOpen, Sparkles } from 'lucide-react';
 import { track } from '../../../analytics';
 import { useBilling, useData, usePatchAiUse } from '../../../data/DataProvider';
 import type { AskDone } from '../../../data/port';
@@ -95,7 +95,7 @@ export function AskAi({ quiz, onLook }: { quiz: Quiz; onLook?: (blockId: Id) => 
           {phase === 'failed' && <div className="ask-failed"><p>{error}</p><Button size="small" onClick={() => void ask(asked)}>다시 묻기</Button></div>}
           {phase === 'done' && done && <footer className="ask-foot">
             <span>{done.grounded ? 'AI의 답은 틀릴 수 있어요. 수업 자료와 견줘 보세요.' : '이 문제에 이어진 수업 자료가 없어서 문제와 해설만 보고 답했어요. 틀릴 수 있어요.'}</span>
-            {done.sourceBlockIds[0] && onLook && <button type="button" className="ask-look" aria-label="근거가 된 개념 보기" title="근거가 된 개념 보기" onClick={() => onLook(done.sourceBlockIds[0]!)}><Search size={16} aria-hidden /></button>}
+            {done.sourceBlockIds[0] && onLook && <button type="button" className="ask-look" aria-label="근거가 된 개념 보기" title="근거가 된 개념 보기" onClick={() => onLook(done.sourceBlockIds[0]!)}><BookOpen size={16} aria-hidden /></button>}
           </footer>}
         </div>}
       </>}

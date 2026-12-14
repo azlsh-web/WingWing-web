@@ -186,7 +186,7 @@ test('문제집 목차에서 장이나 단원을 고르면 문제집이 그 자�
   }
 });
 
-test('문제집에서 답을 고르고 관련 개념을 다녀온 뒤 기록을 확인한다', async ({ page }) => {
+test('문제집에서 답을 고르고 관련 개념을 다녀온 뒤 기록을 확인한다', async ({ page, isMobile }) => {
   await openSubject(page);
   await page.getByRole('button', { name: '문제집', exact: true }).click();
   await pickAllIfAsked(page);
@@ -198,13 +198,24 @@ test('문제집에서 답을 고르고 관련 개념을 다녀온 뒤 기록을 
   // 연습장은 답을 고르기 전에도 모든 문제에 있다
   const cards = workbook(page).locator('.wb-question');
   await expect(workbook(page).getByRole('textbox', { name: '내 메모' })).toHaveCount(await cards.count());
-  // 위 줄 버튼 넷은 답하기 전에도 같은 자리에 있다: 개념 보기는 눌리고, 다시 답하기는 흐리게
+  // 위 줄 버튼 넷은 답하기 전에도 같은 자리에 있다: 다시 답하기는 흐리게.
+  // 개념 보기는 폰은 눌리고(개념으로 갔다 돌아온다), PC에서 문제집만 볼 땐 흐리다(개념을 켜 옆에 둘 때만)
   const tools = first.locator('.wb-question-tools');
-  await expect(tools.getByRole('button', { name: '관련 개념 보기' })).toBeEnabled();
+  const topLook = tools.getByRole('button', { name: '관련 개념 보기' });
+  if (isMobile) await expect(topLook).toBeEnabled(); else await expect(topLook).toBeDisabled();
   await expect(tools.getByRole('button', { name: '다시 답하기' })).toBeDisabled();
   await first.getByRole('button', { name: 'O', exact: true }).click();
   await expect(first.locator('.solve-choices .is-hit')).toHaveCount(1);
   await expect(history).toHaveCount(before + 1);
+  await expect(first.getByRole('button', { name: '다시 답하기' })).toBeEnabled();
+  if (!isMobile) {
+    await expect(first.locator('.solve-look')).toHaveCount(0); // 해설 끝 📖도 없다
+    await conceptOn(page);
+    await topLook.click();
+    await expect(page.locator('main[data-tour="read"] .quiz-peek-item')).toBeInViewport();
+    await expect(page.getByRole('button', { name: '문제집으로', exact: true })).toHaveCount(0); // 문제집은 옆에 그대로
+    return;
+  }
   const review = first.getByRole('button', { name: '관련 개념 보기' }).first();
   await review.focus();
   const scrollBefore = await workbook(page).evaluate((pane) => pane.scrollTop);
@@ -213,7 +224,6 @@ test('문제집에서 답을 고르고 관련 개념을 다녀온 뒤 기록을 
   await page.getByRole('button', { name: '문제집으로', exact: true }).click();
   await expect(review).toBeFocused();
   expect(await workbook(page).evaluate((pane) => pane.scrollTop)).toBeCloseTo(scrollBefore, 0);
-  await expect(first.getByRole('button', { name: '다시 답하기' })).toBeEnabled();
 
   await page.reload();
   const start = page.getByRole('button', { name: '학습 시작' }).first();

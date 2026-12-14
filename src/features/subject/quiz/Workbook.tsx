@@ -37,7 +37,8 @@ export function Workbook({ snap, units, title, me, books, pick, urls, active, sc
   active: boolean;
   scrollCmd: ScrollCommand;
   onActiveUnit: (id: Id | null) => void;
-  onLook: (unitId: Id, blockId: Id) => void;
+  /** 관련 개념 보기 — 없으면 📖가 흐려진다 (PC에서 문제집만 볼 때) */
+  onLook?: (unitId: Id, blockId: Id) => void;
   onOpenFilter: () => void;
   rangeLimited?: boolean;
   /** 설정 → 문제 풀기 → 한 문제씩 (이 기기). 기본은 목록 */
@@ -84,7 +85,7 @@ export function Workbook({ snap, units, title, me, books, pick, urls, active, sc
     const { key, quiz, number, blockId, node } = item;
     return <WorkbookQuestion key={key} quiz={quiz} number={number} asked={blockId}
       session={sessions.get(key) ?? NEW_SESSION} onSession={(patch) => patchSession(key, patch)}
-      snap={snap} urls={urls} onLook={(id) => onLook(node.id, id)} history={history.get(quiz.id) ?? []}
+      snap={snap} urls={urls} onLook={onLook ? (id) => onLook(node.id, id) : undefined} history={history.get(quiz.id) ?? []}
       book={books.labels.get(books.byQuiz.get(quiz.id) as Book)?.label} mine={!!me && quiz.authorId === me}
       retireOpen={active && retireId === quiz.id} setRetireId={setRetireId}
       onAnswered={() => setAnswered((previous) => new Set(previous).add(quiz.id))} />;
@@ -145,7 +146,7 @@ function WorkbookQuestion({ quiz, number, asked, session, onSession, history, bo
   setRetireId: Dispatch<SetStateAction<Id | null>>;
   snap: SubjectSnapshot;
   urls: Map<string, string>;
-  onLook: (id: Id) => void;
+  onLook?: (id: Id) => void;
   onAnswered: () => void;
 }) {
   const save = useSaveQuizAttempt();

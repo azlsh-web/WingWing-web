@@ -678,7 +678,9 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
           <ScrollMap marks=".wb-question" passed={false} />
           <Workbook snap={snap} units={workbookUnits} title={snap.subject.name} me={me} books={books} pick={notes} urls={urls}
             rangeLimited={workbookScope !== null} oneByOne={quizView === 'one'}
-            active={notesList && !focus} scrollCmd={workbookScroll} onActiveUnit={setWorkbookUnitId} onLook={reviewWorkbookConcept}
+            active={notesList && !focus} scrollCmd={workbookScroll} onActiveUnit={setWorkbookUnitId}
+            // 📖 관련 개념: PC는 개념이 옆에 있을 때만 (문제집만 볼 땐 화면이 바뀌어 어색하다), 폰은 옆 칸이 없어 개념으로 갔다 돌아오는 게 유일한 길 (사용자 2026-12-14)
+            onLook={twoUp || phone ? reviewWorkbookConcept : undefined}
             onOpenFilter={() => setPanel('filter')} />
         </section>}
         {focus && (() => {
