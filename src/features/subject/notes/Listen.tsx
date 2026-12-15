@@ -13,6 +13,7 @@
  *   (이미 만들어 남긴 문장은 모델을 기다리지 않고 바로 튼다).
  *   모델이 어떤 문장을 못 만들면 그 문장만 기기 목소리로 읽고, 다음 문장은 다시 쌤 목소리로 (사용자 2026-12-12: 고른 목소리가 듣다가 예전 목소리로 바뀌어 버렸다).
  * 미리 만들기 (2026-12-13): 🎧가 보이는 동안 보는 곳부터 1시간 분량을 조용히 만들어 기기에 남긴다(ttsPrebuild) — 폰 · 배속에서 끊기지 않게.
+ * Storage에 미리 만든 소리 (2026-12-15, tts/remoteAudio): 그 과목에 있으면 모델 없이 받아서 튼다 — 모델을 받으라고 ⚙️로 안내하지도 않는다.
  */
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
@@ -28,6 +29,7 @@ import { speakerFor } from './ttsVoices';
 import { guideToModel, hasSavedModel, modelSettled, modelState, modelView, openSavedModel } from './tts/modelVoice';
 import { dropPending, speechUrl, unlock, untilPlayable } from './ttsAudio';
 import { startPrebuild } from './ttsPrebuild';
+import { remoteFor } from './tts/remoteAudio';
 
 type Line = { unitId: Id; text: string; voice: PetVoice; target: { kind: 'range'; blockId: Id; start: number; end: number } | { kind: 'li'; blockId: Id } };
 
@@ -234,11 +236,12 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
     followNow();
   }
 
-  function build(): Line[] {
+  /** pick = 브릿지 · 구어체를 읽을 쌤 (보통은 ⚙️에서 고른 쌤 — 미리 만들기 도구는 세 쌤을 다 본다) */
+  function build(pick: PetVoice = picked): Line[] {
     const el = root.current;
     const out: Line[] = [];
     // 화면에 보이는 글 블록을 문장마다 읽고, 읽는 문장을 칠한다
-    const readShown = (unitId: Id, blockId: Id, voice: PetVoice = picked) => {
+    const readShown = (unitId: Id, blockId: Id, voice: PetVoice = pick) => {
       const block = el?.querySelector<HTMLElement>(`[data-mark-block="${blockId}"]`);
       if (!block) return;
       const text = textNodes(block).map((t) => t.data).join('');
@@ -248,12 +251,12 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
       if (u.bridge) readShown(u.node.id, u.bridge.blockId);
       // v2: 펫쌤 설명(항목 아래 → 단원 끝) 순서대로
       // 설명은 그 설명을 쓴 쌤의 목소리로 (목소리 없는 설명은 고른 쌤)
-      const voiceOf = (v: unknown) => (isPetVoice(v) ? v : picked);
+      const voiceOf = (v: unknown) => (isPetVoice(v) ? v : pick);
       for (const it of u.blocks.items) for (const sp of it.supplements) readShown(u.node.id, sp.block.id, voiceOf(sp.block.note?.voice));
       for (const sp of u.blocks.looseSupplements) readShown(u.node.id, sp.block.id, voiceOf(sp.block.note?.voice));
       if (u.speech?.markdown.trim() && u.concept) {
         const text = speakable(u.speech.markdown);
-        for (const s of sentences(text)) out.push({ unitId: u.node.id, text: text.slice(s.start, s.end), voice: picked, target: { kind: 'li', blockId: u.concept.blockId } });
+        for (const s of sentences(text)) out.push({ unitId: u.node.id, text: text.slice(s.start, s.end), voice: pick, target: { kind: 'li', blockId: u.concept.blockId } });
       }
     }
     return out;
@@ -302,7 +305,8 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
         a.onerror = () => { if (token.current === my) { a.onerror = null; byBrowser(); } };
         a.play().catch(() => { if (token.current === my) { a.onerror = null; byBrowser(); } });
       }, byBrowser);
-      if (modelState() === 'ready') ahead();
+      // 모델이 있거나, 이 과목에 미리 만든 소리가 있으면(받기만 하면 된다) 다음 문장들을 앞서 준비한다
+      if (modelState() === 'ready' || remote.current) ahead();
       // 남긴 소리를 틀고 있는 동안 모델이 다 꺼내지면 그때부터 앞서 만든다
       else if (opening) void modelSettled().then((ok) => { if (ok && token.current === my) ahead(); });
     };
@@ -312,8 +316,18 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
     else play();
   }
 
+  // 이 과목에 Storage에 미리 만든 쌤 목소리가 있는지 — 있으면 모델 없이도 쌤 목소리로 읽는다
+  const subjectId = units[0]?.node.subjectId;
+  const remote = useRef(false);
+  useEffect(() => {
+    remote.current = false;
+    let live = true;
+    void remoteFor(subjectId).then((on) => { if (live) remote.current = on; });
+    return () => { live = false; };
+  }, [subjectId]);
+
   function start() {
-    if (guideToModel()) return; // 받아 둔 모델이 없으면 처음 한 번은 ⚙️ 받기로 안내
+    if (!remote.current && guideToModel()) return; // 받아 둔 모델이 없으면 처음 한 번은 ⚙️ 받기로 안내 (미리 만든 소리가 있는 과목은 안내하지 않는다)
     follow.current = true;
     lines.current = build();
     if (!lines.current.length) return;
@@ -332,7 +346,7 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
     follow.current = true;
     lines.current = build();
     const i = lines.current.findIndex((l) => l.target.blockId === blockId);
-    if (i < 0 || guideToModel()) return;
+    if (i < 0 || (!remote.current && guideToModel())) return;
     prime();
     speakAt(i);
   }
@@ -397,6 +411,15 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
     // where()는 ref만 읽으므로 재생이 켜지고 꺼질 때만 다시 건다
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [on]);
+
+  // 로컬 bio 모드에서만: 쌤 목소리 미리 만들기 도구(tools/tts-pregen)가 듣기와 똑같은 문장 · 목소리 목록을 읽어 간다.
+  // 열쇠가 글자 그대로라 화면에서 뽑아야 맞는다. 배포 빌드에서는 MODE가 bio가 아니라 통째로 빠진다
+  useEffect(() => {
+    if (import.meta.env.MODE !== 'bio') return;
+    const w = window as unknown as { __listenLines?: (pick: PetVoice) => { text: string; speaker: string }[] };
+    w.__listenLines = (pick) => build(pick).map((l) => ({ text: speakable(l.text), speaker: speakerFor(l.voice) }));
+    return () => { delete w.__listenLines; };
+  });
 
   // 화면을 떠나거나 범위가 바뀌거나 목차에서 다른 곳을 고르면 멈춘다
   const unitKey = units.map((u) => u.node.id).join(',');

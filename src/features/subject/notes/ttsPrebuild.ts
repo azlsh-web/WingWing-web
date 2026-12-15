@@ -8,7 +8,8 @@
  * - 화면이 숨겨지면(다른 탭 · 화면 꺼짐) 쉰다.
  */
 import { hasSavedModel, modelSettled, openSavedModel } from './tts/modelVoice';
-import { dropPending, hasSpeech, prebuildOne } from './ttsAudio';
+import { dropPending, fetchRemoteOne, hasSpeech, prebuildOne } from './ttsAudio';
+import { remoteOn } from './tts/remoteAudio';
 
 export type PrebuildLine = { text: string; speaker: string };
 
@@ -21,6 +22,8 @@ const START_DELAY = 3000;
 const IDLE = 5000;
 /** 글이 바뀌었을 수 있어(✏️ 고치기) 이만큼 만들 때마다(또는 쉴 때마다) 문장 목록을 다시 읽는다 */
 const REREAD = 20;
+/** Storage에 미리 만든 소리는 보는 곳부터 이만큼만 기기에 받아 둔다 — 첫 소리를 바로 내려고. 더 앞은 듣는 중에 3문장씩 받는다(데이터 아끼기) */
+const REMOTE_AHEAD = 30;
 
 /** anchor부터 앞으로 seconds 분량 안의 문장 번호들 (지금 문장 포함) */
 export function aheadRange(lines: readonly PrebuildLine[], anchor: number, seconds = AHEAD_SECONDS): number[] {
@@ -48,7 +51,9 @@ export function startPrebuild(src: { lines: () => PrebuildLine[]; anchor: () => 
   const alive = () => run === my;
   void (async () => {
     await sleep(START_DELAY);
-    if (!alive() || !(await hasSavedModel())) return;
+    // 모델을 받아 둔 사람은 만들고, 아니어도 이 과목에 미리 만든 소리가 있으면 받아 둔다
+    const canMake = await hasSavedModel();
+    if (!alive() || !(canMake || (await remoteOn()))) return;
     let opened = false;
     let lines = src.lines();
     let made = 0;
@@ -56,11 +61,13 @@ export function startPrebuild(src: { lines: () => PrebuildLine[]; anchor: () => 
       if (hidden()) { await shown(); continue; }
       if (made >= REREAD) { lines = src.lines(); made = 0; }
       let did = false;
-      for (const i of aheadRange(lines, src.anchor())) {
+      for (const [j, i] of aheadRange(lines, src.anchor()).entries()) {
         if (!alive() || hidden()) break;
         const line = lines[i]!;
         try {
+          if (j < REMOTE_AHEAD && (await fetchRemoteOne(line.text, line.speaker))) continue;
           if (await hasSpeech(line.text, line.speaker)) continue;
+          if (!canMake) continue; // 모델이 없으면 받을 것만 받는다 — 나머지는 듣는 순간 기기 목소리
           if (!opened) {
             openSavedModel();
             if (!(await modelSettled())) return;
