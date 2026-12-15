@@ -1,0 +1,2590 @@
+[
+ {
+  "id": "2ebaabe1-ecec-4db0-8bec-310964e72435",
+  "label": "웹과제 12장 01번",
+  "before": {
+   "node_id": "4b29c475-56dc-4635-af70-87543821434b",
+   "block_ids": [
+    "6f3baf71-3bd7-424f-9cc1-ed8b457db1fc"
+   ]
+  },
+  "after": {
+   "node_id": "4b29c475-56dc-4635-af70-87543821434b",
+   "block_ids": [
+    "6f3baf71-3bd7-424f-9cc1-ed8b457db1fc",
+    "cd6248d3-8a8d-4024-bf4e-f602e9503f71"
+   ]
+  }
+ },
+ {
+  "id": "b9137da7-2a96-4bc8-80eb-a74ea59e9dcc",
+  "label": "웹과제 12장 01번",
+  "before": {
+   "node_id": "efbb31fb-3853-4358-81ad-3f1ac9676e7d",
+   "block_ids": [
+    "924ea0d4-921f-4b1a-a5c9-0583c7486c73"
+   ]
+  },
+  "after": {
+   "node_id": "efbb31fb-3853-4358-81ad-3f1ac9676e7d",
+   "block_ids": [
+    "924ea0d4-921f-4b1a-a5c9-0583c7486c73",
+    "20d39d5d-7078-462b-8ac8-e982adec052e"
+   ]
+  }
+ },
+ {
+  "id": "8e1714f3-2ed1-498a-a3df-b3d061b58d64",
+  "label": "웹과제 12장 02번",
+  "before": {
+   "node_id": "4b29c475-56dc-4635-af70-87543821434b",
+   "block_ids": [
+    "45f0c585-38ed-4db1-9bb7-92226583ef9a",
+    "6e0aba9a-d548-4ef2-8ef8-9b1181b64f4f"
+   ]
+  },
+  "after": {
+   "node_id": "4b29c475-56dc-4635-af70-87543821434b",
+   "block_ids": [
+    "45f0c585-38ed-4db1-9bb7-92226583ef9a",
+    "71bb4afb-97ee-40c5-9b35-d8445adbba90"
+   ]
+  }
+ },
+ {
+  "id": "bf4fec8a-ce53-4169-9b88-82c19fabe271",
+  "label": "웹과제 12장 02번",
+  "before": {
+   "node_id": "efbb31fb-3853-4358-81ad-3f1ac9676e7d",
+   "block_ids": [
+    "f013a371-b84f-4c87-bdc3-339b645b805d",
+    "ff61f2ce-3cd5-44b0-92d9-c0db9b1666d8"
+   ]
+  },
+  "after": {
+   "node_id": "efbb31fb-3853-4358-81ad-3f1ac9676e7d",
+   "block_ids": [
+    "f013a371-b84f-4c87-bdc3-339b645b805d",
+    "903f713e-d189-414d-98af-9585096edf51"
+   ]
+  }
+ },
+ {
+  "id": "4f26457f-5a75-4483-bda4-632f3508dba6",
+  "label": "웹과제 12장 03번",
+  "before": {
+   "node_id": "efbb31fb-3853-4358-81ad-3f1ac9676e7d",
+   "block_ids": [
+    "6c386c03-f391-4bef-8081-ddd7974ee53e",
+    "5be298d7-3fd1-45cc-8f7b-1a6f6295904e",
+    "924ea0d4-921f-4b1a-a5c9-0583c7486c73"
+   ]
+  },
+  "after": {
+   "node_id": "efbb31fb-3853-4358-81ad-3f1ac9676e7d",
+   "block_ids": [
+    "6c386c03-f391-4bef-8081-ddd7974ee53e",
+    "924ea0d4-921f-4b1a-a5c9-0583c7486c73"
+   ]
+  }
+ },
+ {
+  "id": "e35fc331-5605-4df5-b564-8c4671731a59",
+  "label": "웹과제 12장 03번",
+  "before": {
+   "node_id": "4b29c475-56dc-4635-af70-87543821434b",
+   "block_ids": [
+    "a9938995-5217-4e77-b7fe-5e41299139f7",
+    "d5209491-fe9b-4096-8284-07652f456614",
+    "6f3baf71-3bd7-424f-9cc1-ed8b457db1fc"
+   ]
+  },
+  "after": {
+   "node_id": "4b29c475-56dc-4635-af70-87543821434b",
+   "block_ids": [
+    "a9938995-5217-4e77-b7fe-5e41299139f7",
+    "6f3baf71-3bd7-424f-9cc1-ed8b457db1fc"
+   ]
+  }
+ },
+ {
+  "id": "ba3cd631-d203-4cf8-8fa9-acb08a82bc9d",
+  "label": "웹과제 12장 04번",
+  "before": {
+   "node_id": "739332d1-d2a4-41ed-af03-f6e37bdaad3a",
+   "block_ids": [
+    "00513b9a-a4a4-409f-a915-e317313d7998",
+    "b6810c08-4ebb-4569-9cc4-b0966b7b43e2"
+   ]
+  },
+  "after": {
+   "node_id": "739332d1-d2a4-41ed-af03-f6e37bdaad3a",
+   "block_ids": [
+    "00513b9a-a4a4-409f-a915-e317313d7998"
+   ]
+  }
+ },
+ {
+  "id": "cd6e3635-df47-48f2-ba1e-5f216b55b2f4",
+  "label": "웹과제 12장 04번",
+  "before": {
+   "node_id": "abc6753c-7856-4d63-97a2-e06e58b906f4",
+   "block_ids": [
+    "a838b6e7-a803-42c0-b698-2f83fd835fd7",
+    "3b16e554-c58f-4657-adb9-7b3d49a605af"
+   ]
+  },
+  "after": {
+   "node_id": "abc6753c-7856-4d63-97a2-e06e58b906f4",
+   "block_ids": [
+    "a838b6e7-a803-42c0-b698-2f83fd835fd7"
+   ]
+  }
+ },
+ {
+  "id": "451025e7-97ca-4a13-b5c3-f85a50984f29",
+  "label": "웹과제 12장 05번",
+  "before": {
+   "node_id": "efbb31fb-3853-4358-81ad-3f1ac9676e7d",
+   "block_ids": [
+    "f013a371-b84f-4c87-bdc3-339b645b805d",
+    "b139866d-8899-40a7-b1f9-017c15fe41b8"
+   ]
+  },
+  "after": {
+   "node_id": "efbb31fb-3853-4358-81ad-3f1ac9676e7d",
+   "block_ids": [
+    "f013a371-b84f-4c87-bdc3-339b645b805d",
+    "903f713e-d189-414d-98af-9585096edf51",
+    "b139866d-8899-40a7-b1f9-017c15fe41b8"
+   ]
+  }
+ },
+ {
+  "id": "d39205a5-58c1-4a77-91f7-d72d46954cb8",
+  "label": "웹과제 12장 05번",
+  "before": {
+   "node_id": "4b29c475-56dc-4635-af70-87543821434b",
+   "block_ids": [
+    "45f0c585-38ed-4db1-9bb7-92226583ef9a",
+    "824354be-19b0-4574-9f1a-c6caf0241395"
+   ]
+  },
+  "after": {
+   "node_id": "4b29c475-56dc-4635-af70-87543821434b",
+   "block_ids": [
+    "45f0c585-38ed-4db1-9bb7-92226583ef9a",
+    "6e0aba9a-d548-4ef2-8ef8-9b1181b64f4f",
+    "824354be-19b0-4574-9f1a-c6caf0241395"
+   ]
+  }
+ },
+ {
+  "id": "84006e7e-ae41-4788-a7f6-868aca070d88",
+  "label": "웹과제 12장 07번",
+  "before": {
+   "node_id": "a79c5563-35d0-454d-9b78-52cd30323bdb",
+   "block_ids": [
+    "e98a099b-dcbe-4a26-84d8-5031766215f8"
+   ]
+  },
+  "after": {
+   "node_id": "a79c5563-35d0-454d-9b78-52cd30323bdb",
+   "block_ids": [
+    "c65bd7da-1fa9-45f2-8749-f800e514cfd7"
+   ]
+  }
+ },
+ {
+  "id": "5f20be8c-86eb-4930-aa1c-ee663b7b47a2",
+  "label": "웹과제 12장 08번",
+  "before": {
+   "node_id": "739332d1-d2a4-41ed-af03-f6e37bdaad3a",
+   "block_ids": [
+    "b6810c08-4ebb-4569-9cc4-b0966b7b43e2",
+    "1b4a95ab-835a-4569-9133-8010dc281b68"
+   ]
+  },
+  "after": {
+   "node_id": "739332d1-d2a4-41ed-af03-f6e37bdaad3a",
+   "block_ids": [
+    "1b4a95ab-835a-4569-9133-8010dc281b68"
+   ]
+  }
+ },
+ {
+  "id": "e2b0456d-ea4e-495f-b153-d97904adae47",
+  "label": "웹과제 12장 08번",
+  "before": {
+   "node_id": "abc6753c-7856-4d63-97a2-e06e58b906f4",
+   "block_ids": [
+    "3b16e554-c58f-4657-adb9-7b3d49a605af",
+    "a996c08b-aa81-4587-af79-8f09535953e3"
+   ]
+  },
+  "after": {
+   "node_id": "abc6753c-7856-4d63-97a2-e06e58b906f4",
+   "block_ids": [
+    "a996c08b-aa81-4587-af79-8f09535953e3",
+    "3b16e554-c58f-4657-adb9-7b3d49a605af"
+   ]
+  }
+ },
+ {
+  "id": "93ca44dc-155c-4cba-9120-dcebe0c0c260",
+  "label": "웹과제 12장 09번",
+  "before": {
+   "node_id": "e3bf7d86-fafc-42a9-93aa-69786b989682",
+   "block_ids": [
+    "4cd89fb6-e544-49a5-becf-8fb09cfeaee2",
+    "415ae64f-45f3-491f-80ea-fb7ba1fc54f2",
+    "8d6e57df-ffa4-4923-a342-a3e3dd4fad63",
+    "14a075cf-b7a9-4f32-8521-6993b4bcf7a7"
+   ]
+  },
+  "after": {
+   "node_id": "e3bf7d86-fafc-42a9-93aa-69786b989682",
+   "block_ids": [
+    "af213510-a742-42aa-831e-e6aaf0d7a333",
+    "4cd89fb6-e544-49a5-becf-8fb09cfeaee2",
+    "8d6e57df-ffa4-4923-a342-a3e3dd4fad63"
+   ]
+  }
+ },
+ {
+  "id": "ec47a7d5-fea8-4fb7-b55a-1422b39751c5",
+  "label": "웹과제 12장 09번",
+  "before": {
+   "node_id": "4f6f8147-f86f-4554-9cca-ddf187a387ce",
+   "block_ids": [
+    "ae3a4be9-b946-411c-a9d3-7d987416902c",
+    "8d702028-af37-4cdc-8c9c-5e67f39e7f55",
+    "ffc38708-720d-40e5-bffe-fe27aea8420a"
+   ]
+  },
+  "after": {
+   "node_id": "4f6f8147-f86f-4554-9cca-ddf187a387ce",
+   "block_ids": [
+    "01f5ba12-521d-42f6-b45a-1ee756740fc8",
+    "ae3a4be9-b946-411c-a9d3-7d987416902c",
+    "0d93623c-c3bb-4894-b77e-3cbdb1e15517"
+   ]
+  }
+ },
+ {
+  "id": "1c47ab39-8f4a-4a69-88c1-0d2a8cd98eb0",
+  "label": "웹과제 12장 10번",
+  "before": {
+   "node_id": "a79c5563-35d0-454d-9b78-52cd30323bdb",
+   "block_ids": [
+    "e5f4a03d-fc51-4bf6-a9a6-170f696a6ea0",
+    "d518b9da-6e26-40b3-9ab9-f2d6ed874d4c",
+    "3b64e03e-7f64-46b9-8d09-84494eaa9b50",
+    "497b80e6-5428-4f56-9546-00d86427d5d9"
+   ]
+  },
+  "after": {
+   "node_id": "a79c5563-35d0-454d-9b78-52cd30323bdb",
+   "block_ids": [
+    "e5f4a03d-fc51-4bf6-a9a6-170f696a6ea0",
+    "3b64e03e-7f64-46b9-8d09-84494eaa9b50",
+    "999874ab-3c0b-46f2-868b-8c0d446162b4"
+   ]
+  }
+ },
+ {
+  "id": "791cd9cf-587f-43d2-80d0-541f51e45486",
+  "label": "웹과제 12장 10번",
+  "before": {
+   "node_id": "8da1b9e8-712f-478a-aeee-6c575502ffaf",
+   "block_ids": [
+    "f03ed501-5229-4307-8cca-cd205ea2cf58",
+    "b14180ce-a69c-4eb4-94fb-77e0eccc26d5",
+    "2fb23cf2-bd7c-493e-99ca-c8e9407f62ff",
+    "2f421171-79c8-4371-96c6-10352e90c0ea"
+   ]
+  },
+  "after": {
+   "node_id": "8da1b9e8-712f-478a-aeee-6c575502ffaf",
+   "block_ids": [
+    "f03ed501-5229-4307-8cca-cd205ea2cf58",
+    "b14180ce-a69c-4eb4-94fb-77e0eccc26d5",
+    "2fb23cf2-bd7c-493e-99ca-c8e9407f62ff"
+   ]
+  }
+ },
+ {
+  "id": "200ff476-e93e-47bc-ada6-33015f81bfbe",
+  "label": "웹과제 12장 12번",
+  "before": {
+   "node_id": "8da1b9e8-712f-478a-aeee-6c575502ffaf",
+   "block_ids": [
+    "b7f563b4-b0de-4abc-8ffe-739667b0bb98",
+    "0d5242ba-e075-4234-9d74-1dd8f807e5ae"
+   ]
+  },
+  "after": {
+   "node_id": "8da1b9e8-712f-478a-aeee-6c575502ffaf",
+   "block_ids": [
+    "b7f563b4-b0de-4abc-8ffe-739667b0bb98"
+   ]
+  }
+ },
+ {
+  "id": "4bb675f6-9118-4ebb-a898-c664cb893f6f",
+  "label": "웹과제 12장 12번",
+  "before": {
+   "node_id": "a79c5563-35d0-454d-9b78-52cd30323bdb",
+   "block_ids": [
+    "999874ab-3c0b-46f2-868b-8c0d446162b4",
+    "10d6d29e-b9e0-42cf-8883-f07a81c58945"
+   ]
+  },
+  "after": {
+   "node_id": "a79c5563-35d0-454d-9b78-52cd30323bdb",
+   "block_ids": [
+    "497b80e6-5428-4f56-9546-00d86427d5d9"
+   ]
+  }
+ },
+ {
+  "id": "6dc2e2aa-9eac-467c-8fc7-95d7c15641e7",
+  "label": "웹과제 12장 13번",
+  "before": {
+   "node_id": "4b29c475-56dc-4635-af70-87543821434b",
+   "block_ids": [
+    "a9938995-5217-4e77-b7fe-5e41299139f7",
+    "6f3baf71-3bd7-424f-9cc1-ed8b457db1fc"
+   ]
+  },
+  "after": {
+   "node_id": "4b29c475-56dc-4635-af70-87543821434b",
+   "block_ids": [
+    "6f3baf71-3bd7-424f-9cc1-ed8b457db1fc",
+    "cd6248d3-8a8d-4024-bf4e-f602e9503f71"
+   ]
+  }
+ },
+ {
+  "id": "91155d00-3330-48b0-90fa-d7bffff800d5",
+  "label": "웹과제 12장 13번",
+  "before": {
+   "node_id": "efbb31fb-3853-4358-81ad-3f1ac9676e7d",
+   "block_ids": [
+    "6c386c03-f391-4bef-8081-ddd7974ee53e",
+    "924ea0d4-921f-4b1a-a5c9-0583c7486c73"
+   ]
+  },
+  "after": {
+   "node_id": "efbb31fb-3853-4358-81ad-3f1ac9676e7d",
+   "block_ids": [
+    "924ea0d4-921f-4b1a-a5c9-0583c7486c73",
+    "6c386c03-f391-4bef-8081-ddd7974ee53e"
+   ]
+  }
+ },
+ {
+  "id": "c35266ca-6e25-402b-8caa-7da0fb840d61",
+  "label": "웹과제 12장 14번",
+  "before": {
+   "node_id": "a79c5563-35d0-454d-9b78-52cd30323bdb",
+   "block_ids": [
+    "553d2b34-24e7-4790-9c0b-61175efcbe88",
+    "ebd69e1a-36d9-43d7-94af-45d404ec6d46"
+   ]
+  },
+  "after": {
+   "node_id": "a79c5563-35d0-454d-9b78-52cd30323bdb",
+   "block_ids": [
+    "e98a099b-dcbe-4a26-84d8-5031766215f8"
+   ]
+  }
+ },
+ {
+  "id": "d055bf18-9a41-48e4-91b1-048b5fe4c3bf",
+  "label": "웹과제 12장 14번",
+  "before": {
+   "node_id": "8da1b9e8-712f-478a-aeee-6c575502ffaf",
+   "block_ids": [
+    "87667676-914f-40cb-9d6f-e12271151204",
+    "4a8f2c03-40e9-4afe-ba25-1927d7c81314"
+   ]
+  },
+  "after": {
+   "node_id": "8da1b9e8-712f-478a-aeee-6c575502ffaf",
+   "block_ids": [
+    "87667676-914f-40cb-9d6f-e12271151204"
+   ]
+  }
+ },
+ {
+  "id": "9e39ee0c-3658-4094-8625-d278fe1a7641",
+  "label": "웹과제 12장 15번",
+  "before": {
+   "node_id": "34029fad-417b-43a6-a9c2-303575497346",
+   "block_ids": [
+    "f2d29865-59ae-4b31-9ddf-e504ade3b375",
+    "098c5bf0-69f4-4a06-8485-f39c2d7fa5e5",
+    "11e3a148-b994-4213-b078-9b9f66b2afe9"
+   ]
+  },
+  "after": {
+   "node_id": "34029fad-417b-43a6-a9c2-303575497346",
+   "block_ids": [
+    "098c5bf0-69f4-4a06-8485-f39c2d7fa5e5",
+    "11e3a148-b994-4213-b078-9b9f66b2afe9",
+    "f2d29865-59ae-4b31-9ddf-e504ade3b375"
+   ]
+  }
+ },
+ {
+  "id": "feab5c75-29fc-47e3-85d6-4a8af4611179",
+  "label": "웹과제 12장 15번",
+  "before": {
+   "node_id": "22fd9af0-9c73-433a-81d6-af8946206fbd",
+   "block_ids": [
+    "7accb49d-f979-4f31-8e8f-5b75545e8002",
+    "3fc7427c-07dc-4248-9467-986758117ec3",
+    "0b6608ca-8157-4ebb-87d4-2970d3bf3ee8"
+   ]
+  },
+  "after": {
+   "node_id": "22fd9af0-9c73-433a-81d6-af8946206fbd",
+   "block_ids": [
+    "3fc7427c-07dc-4248-9467-986758117ec3",
+    "0b6608ca-8157-4ebb-87d4-2970d3bf3ee8",
+    "7accb49d-f979-4f31-8e8f-5b75545e8002"
+   ]
+  }
+ },
+ {
+  "id": "5b8a7a4c-a9c7-4c43-864d-249f5a550201",
+  "label": "웹과제 12장 16번",
+  "before": {
+   "node_id": "4b29c475-56dc-4635-af70-87543821434b",
+   "block_ids": [
+    "6f3baf71-3bd7-424f-9cc1-ed8b457db1fc"
+   ]
+  },
+  "after": {
+   "node_id": "4b29c475-56dc-4635-af70-87543821434b",
+   "block_ids": [
+    "6f3baf71-3bd7-424f-9cc1-ed8b457db1fc",
+    "cd6248d3-8a8d-4024-bf4e-f602e9503f71"
+   ]
+  }
+ },
+ {
+  "id": "828bb0d4-1737-4deb-872d-0b821c5e45af",
+  "label": "웹과제 12장 16번",
+  "before": {
+   "node_id": "efbb31fb-3853-4358-81ad-3f1ac9676e7d",
+   "block_ids": [
+    "924ea0d4-921f-4b1a-a5c9-0583c7486c73"
+   ]
+  },
+  "after": {
+   "node_id": "efbb31fb-3853-4358-81ad-3f1ac9676e7d",
+   "block_ids": [
+    "924ea0d4-921f-4b1a-a5c9-0583c7486c73",
+    "20d39d5d-7078-462b-8ac8-e982adec052e"
+   ]
+  }
+ },
+ {
+  "id": "094cabee-a736-4d83-bc09-b9603e1c468e",
+  "label": "웹과제 13장 02번",
+  "before": {
+   "node_id": "9f450d02-56c2-4ec3-9fc2-018835e2c984",
+   "block_ids": [
+    "3830f5d6-1dbd-4b8d-a0f5-538a32072dd8"
+   ]
+  },
+  "after": {
+   "node_id": "9f450d02-56c2-4ec3-9fc2-018835e2c984",
+   "block_ids": [
+    "3493a721-8d29-4b6c-be36-0f4ada79f10b"
+   ]
+  }
+ },
+ {
+  "id": "563513d5-09bd-41b5-97e4-a7ef184ecd04",
+  "label": "웹과제 13장 03번",
+  "before": {
+   "node_id": "cc95df3a-7d5a-48af-b792-a2471c73f9fc",
+   "block_ids": [
+    "fd9809f2-014a-4a3f-b1f0-6532675b29de",
+    "5b7f39f1-b6e0-4307-bb32-b67c5ccf6491",
+    "e5381382-ad37-4f54-b549-316fa6f97644"
+   ]
+  },
+  "after": {
+   "node_id": "cc95df3a-7d5a-48af-b792-a2471c73f9fc",
+   "block_ids": [
+    "d352873d-0f18-45a6-8a31-f2accec9a582",
+    "fd9809f2-014a-4a3f-b1f0-6532675b29de"
+   ]
+  }
+ },
+ {
+  "id": "cd778f02-63e5-4850-90f3-e028fb2e538c",
+  "label": "웹과제 13장 03번",
+  "before": {
+   "node_id": "1842ba2e-75b6-4776-bc90-ef32dfd329f1",
+   "block_ids": [
+    "c2ebfed9-91a6-4020-9792-22bbbb79450b",
+    "12af1a53-5f67-4203-b86a-e0057e5a703e",
+    "a5a604af-dae1-4cc5-8a3a-65f8a601bcfe"
+   ]
+  },
+  "after": {
+   "node_id": "1842ba2e-75b6-4776-bc90-ef32dfd329f1",
+   "block_ids": [
+    "c2ebfed9-91a6-4020-9792-22bbbb79450b",
+    "4e285946-c31d-4677-a7ba-59a17d5b49eb"
+   ]
+  }
+ },
+ {
+  "id": "06cdcb18-0630-4c49-9839-94fac6848fb2",
+  "label": "웹과제 13장 04번",
+  "before": {
+   "node_id": "9f450d02-56c2-4ec3-9fc2-018835e2c984",
+   "block_ids": [
+    "3830f5d6-1dbd-4b8d-a0f5-538a32072dd8",
+    "1ea96537-cc6e-4470-b1cb-7a2cbb848b5c"
+   ]
+  },
+  "after": {
+   "node_id": "9f450d02-56c2-4ec3-9fc2-018835e2c984",
+   "block_ids": [
+    "3493a721-8d29-4b6c-be36-0f4ada79f10b"
+   ]
+  }
+ },
+ {
+  "id": "9f42d6cc-3e13-4947-b42f-3e5573db6d24",
+  "label": "웹과제 13장 04번",
+  "before": {
+   "node_id": "92e615bf-f18a-496b-ac72-3c0c3e844793",
+   "block_ids": [
+    "18086235-e6f1-4d65-97f5-3d126af4f5aa",
+    "d2b025f9-85cf-4b14-81fd-38ea8449608c"
+   ]
+  },
+  "after": {
+   "node_id": "92e615bf-f18a-496b-ac72-3c0c3e844793",
+   "block_ids": [
+    "18086235-e6f1-4d65-97f5-3d126af4f5aa"
+   ]
+  }
+ },
+ {
+  "id": "177f598f-0e5c-4844-a0da-ce70731b6e8b",
+  "label": "웹과제 13장 05번",
+  "before": {
+   "node_id": "b99c50cf-9516-450b-b7c8-f8496961e1ff",
+   "block_ids": [
+    "687b3b77-887d-4d5f-81b8-31f65beb234f",
+    "3f244435-f519-420a-ac21-c565ef17a10a"
+   ]
+  },
+  "after": {
+   "node_id": "b99c50cf-9516-450b-b7c8-f8496961e1ff",
+   "block_ids": [
+    "3f244435-f519-420a-ac21-c565ef17a10a",
+    "687b3b77-887d-4d5f-81b8-31f65beb234f"
+   ]
+  }
+ },
+ {
+  "id": "3583b060-edb5-482e-906f-376bdbda2bad",
+  "label": "웹과제 13장 05번",
+  "before": {
+   "node_id": "2fab4a3e-c267-433d-9e98-7c68d4b32b5d",
+   "block_ids": [
+    "f769c231-7fd1-4140-8aad-5fc30d0c18de",
+    "f0287ed5-5956-48a8-bd9e-36a3a0ecb875"
+   ]
+  },
+  "after": {
+   "node_id": "2fab4a3e-c267-433d-9e98-7c68d4b32b5d",
+   "block_ids": [
+    "f0287ed5-5956-48a8-bd9e-36a3a0ecb875",
+    "f769c231-7fd1-4140-8aad-5fc30d0c18de"
+   ]
+  }
+ },
+ {
+  "id": "88d16ad3-7030-4d22-8e35-a4230ad726fe",
+  "label": "웹과제 13장 06번",
+  "before": {
+   "node_id": "9f450d02-56c2-4ec3-9fc2-018835e2c984",
+   "block_ids": [
+    "4894bfa5-ca50-45d3-94e0-832c4ed810fb"
+   ]
+  },
+  "after": {
+   "node_id": "9f450d02-56c2-4ec3-9fc2-018835e2c984",
+   "block_ids": [
+    "0acf4139-71d9-4046-b435-e7a4e3f216d8"
+   ]
+  }
+ },
+ {
+  "id": "4433ed9d-a32f-4588-a616-35635391c85f",
+  "label": "웹과제 13장 07번",
+  "before": {
+   "node_id": "9f450d02-56c2-4ec3-9fc2-018835e2c984",
+   "block_ids": [
+    "0acf4139-71d9-4046-b435-e7a4e3f216d8"
+   ]
+  },
+  "after": {
+   "node_id": "9f450d02-56c2-4ec3-9fc2-018835e2c984",
+   "block_ids": [
+    "8e86e198-e1b5-45ab-bb1f-7dfc605f2402"
+   ]
+  }
+ },
+ {
+  "id": "090e1de5-c620-474e-9dcb-a405a9515f07",
+  "label": "웹과제 13장 08번",
+  "before": {
+   "node_id": "b99c50cf-9516-450b-b7c8-f8496961e1ff",
+   "block_ids": [
+    "ee791866-b04f-4a79-bfe4-49dfec9aeba0",
+    "f0c88886-9314-4a65-9b55-073c712a6692"
+   ]
+  },
+  "after": {
+   "node_id": "b99c50cf-9516-450b-b7c8-f8496961e1ff",
+   "block_ids": [
+    "ee791866-b04f-4a79-bfe4-49dfec9aeba0"
+   ]
+  }
+ },
+ {
+  "id": "225f688f-f7e8-49dc-a9e3-b52753275d53",
+  "label": "웹과제 13장 08번",
+  "before": {
+   "node_id": "2fab4a3e-c267-433d-9e98-7c68d4b32b5d",
+   "block_ids": [
+    "220e285c-70ec-4d13-afe2-86b1e14b6f6a",
+    "e2bcfdac-84b8-4cb7-94a9-3f768c326cfd"
+   ]
+  },
+  "after": {
+   "node_id": "2fab4a3e-c267-433d-9e98-7c68d4b32b5d",
+   "block_ids": [
+    "220e285c-70ec-4d13-afe2-86b1e14b6f6a"
+   ]
+  }
+ },
+ {
+  "id": "316598d9-a69d-44b2-b917-19b96a523561",
+  "label": "웹과제 13장 09번",
+  "before": {
+   "node_id": "92b1c291-7309-4f73-95af-72c032fae0dc",
+   "block_ids": [
+    "01c3cf07-d119-4811-8482-39d386078865",
+    "4894bfa5-ca50-45d3-94e0-832c4ed810fb",
+    "82f4ca8f-9dd7-4020-95be-fc0c52665d86"
+   ]
+  },
+  "after": {
+   "node_id": "1618b8bb-d4c3-4d8b-8a16-3d774a63dc0e",
+   "block_ids": [
+    "876dd166-ce16-4606-bbba-0ee2a08c47f7"
+   ]
+  }
+ },
+ {
+  "id": "c1502033-4033-4266-9257-b68a10bf7379",
+  "label": "웹과제 13장 09번",
+  "before": {
+   "node_id": "f332313b-6c36-474d-bd55-b082cbcbf65c",
+   "block_ids": [
+    "3fbe907d-f8ec-4d1d-b29e-88ceaf918ef7",
+    "fe2723fe-7fa3-4784-9bce-2cef39f47ddd",
+    "ed1a3480-5924-4a5c-b1b4-efa1afd610af"
+   ]
+  },
+  "after": {
+   "node_id": "f332313b-6c36-474d-bd55-b082cbcbf65c",
+   "block_ids": [
+    "3fbe907d-f8ec-4d1d-b29e-88ceaf918ef7",
+    "fe2723fe-7fa3-4784-9bce-2cef39f47ddd"
+   ]
+  }
+ },
+ {
+  "id": "e398903c-71ad-4aee-ba7c-cf7d44930469",
+  "label": "웹과제 13장 10번",
+  "before": {
+   "node_id": "92e615bf-f18a-496b-ac72-3c0c3e844793",
+   "block_ids": [
+    "18086235-e6f1-4d65-97f5-3d126af4f5aa",
+    "d2b025f9-85cf-4b14-81fd-38ea8449608c"
+   ]
+  },
+  "after": {
+   "node_id": "92e615bf-f18a-496b-ac72-3c0c3e844793",
+   "block_ids": [
+    "18086235-e6f1-4d65-97f5-3d126af4f5aa"
+   ]
+  }
+ },
+ {
+  "id": "e7cef87a-ae3b-4f7b-b813-5a2f27fefb6f",
+  "label": "웹과제 13장 10번",
+  "before": {
+   "node_id": "9f450d02-56c2-4ec3-9fc2-018835e2c984",
+   "block_ids": [
+    "3830f5d6-1dbd-4b8d-a0f5-538a32072dd8",
+    "1ea96537-cc6e-4470-b1cb-7a2cbb848b5c"
+   ]
+  },
+  "after": {
+   "node_id": "9f450d02-56c2-4ec3-9fc2-018835e2c984",
+   "block_ids": [
+    "3493a721-8d29-4b6c-be36-0f4ada79f10b"
+   ]
+  }
+ },
+ {
+  "id": "8008af00-060a-4a2f-91c8-70aabf7865e8",
+  "label": "웹과제 13장 11번",
+  "before": {
+   "node_id": "e223d9c8-fd27-460c-b8c3-9429e475fffc",
+   "block_ids": [
+    "5bcadf1c-d84e-4f38-9ae6-6b833a02b44a",
+    "b51b1b9c-ee51-49ae-a2d6-9bbff842a778",
+    "4b47ca5a-1602-4100-be74-23f704a6dab6",
+    "d2845ab5-bc13-4da0-b0a6-c94cf44d4e55"
+   ]
+  },
+  "after": {
+   "node_id": "e223d9c8-fd27-460c-b8c3-9429e475fffc",
+   "block_ids": [
+    "5bcadf1c-d84e-4f38-9ae6-6b833a02b44a",
+    "4b47ca5a-1602-4100-be74-23f704a6dab6"
+   ]
+  }
+ },
+ {
+  "id": "f12c5382-a633-43ae-b5a2-64caad585c7d",
+  "label": "웹과제 13장 11번",
+  "before": {
+   "node_id": "7bc13478-0d7c-4bac-9593-99ba6a098ad9",
+   "block_ids": [
+    "b241d5d6-0f72-47dd-b3c3-6fa995758c64",
+    "c317cbd7-ef90-4740-b0d9-3afbc4a54058",
+    "efbef4df-60c6-4f13-99b8-edfb306aea1e",
+    "8302148e-8089-4095-bccf-7ad251275b1e"
+   ]
+  },
+  "after": {
+   "node_id": "7bc13478-0d7c-4bac-9593-99ba6a098ad9",
+   "block_ids": [
+    "b241d5d6-0f72-47dd-b3c3-6fa995758c64",
+    "efbef4df-60c6-4f13-99b8-edfb306aea1e"
+   ]
+  }
+ },
+ {
+  "id": "9b9c39d9-69d9-482d-a2a8-009bde7706e8",
+  "label": "웹과제 13장 12번",
+  "before": {
+   "node_id": "f0758af9-1c8a-43ca-9fe3-a2ad7540be84",
+   "block_ids": [
+    "e5381382-ad37-4f54-b549-316fa6f97644",
+    "1ea96537-cc6e-4470-b1cb-7a2cbb848b5c"
+   ]
+  },
+  "after": {
+   "node_id": "f0758af9-1c8a-43ca-9fe3-a2ad7540be84",
+   "block_ids": [
+    "e5381382-ad37-4f54-b549-316fa6f97644"
+   ]
+  }
+ },
+ {
+  "id": "7beba583-9635-440d-aa56-b391db7ed4ca",
+  "label": "웹과제 14장 01번",
+  "before": {
+   "node_id": "2e9ad8d3-0079-4355-8926-b7c52cc2a702",
+   "block_ids": [
+    "66d27634-6004-4842-b1d1-b6a5a68eb468",
+    "4dcc5048-b412-40d9-ae0c-c80909225dce"
+   ]
+  },
+  "after": {
+   "node_id": "2e9ad8d3-0079-4355-8926-b7c52cc2a702",
+   "block_ids": [
+    "66d27634-6004-4842-b1d1-b6a5a68eb468"
+   ]
+  }
+ },
+ {
+  "id": "ccc33906-28cc-44c2-b602-5b9b16ac6c13",
+  "label": "웹과제 14장 01번",
+  "before": {
+   "node_id": "b7be5993-60b8-41d5-b13b-bb314acb5517",
+   "block_ids": [
+    "8e430e6a-3444-4882-b08f-44c6416a2e56",
+    "f3489a21-dd01-4c60-86d1-3160652b63f9"
+   ]
+  },
+  "after": {
+   "node_id": "b7be5993-60b8-41d5-b13b-bb314acb5517",
+   "block_ids": [
+    "8e430e6a-3444-4882-b08f-44c6416a2e56"
+   ]
+  }
+ },
+ {
+  "id": "071dbe07-df9a-46bb-8f21-4e882caae701",
+  "label": "웹과제 14장 02번",
+  "before": {
+   "node_id": "049b51c8-b080-484b-9737-3b6342a33bde",
+   "block_ids": [
+    "39d5e03e-ed86-4f4a-9491-8fef0b433bd7",
+    "1ae29ef3-9590-4924-8d83-832aa80e3d0b",
+    "f54f1445-0b36-490a-902f-2cb8ca6e50fe"
+   ]
+  },
+  "after": {
+   "node_id": "7f02d50c-ff81-4157-b1d9-4cd2d07ef3f8",
+   "block_ids": [
+    "1ae29ef3-9590-4924-8d83-832aa80e3d0b",
+    "39d5e03e-ed86-4f4a-9491-8fef0b433bd7"
+   ]
+  }
+ },
+ {
+  "id": "a43041c5-28ad-438c-a6a0-45163274ca28",
+  "label": "웹과제 14장 02번",
+  "before": {
+   "node_id": "d60afda9-685a-4987-b557-23a47116c578",
+   "block_ids": [
+    "352569fb-1fad-4ce3-8f80-6e88f1fd91aa",
+    "da142b1d-6594-4fbc-ad10-2fe5037c69b5",
+    "577436bf-f8ee-4b9a-bb13-22f4c8c22a64"
+   ]
+  },
+  "after": {
+   "node_id": "ee4d4a5a-aa79-4815-a1c6-8f16cc1e68fa",
+   "block_ids": [
+    "da142b1d-6594-4fbc-ad10-2fe5037c69b5",
+    "352569fb-1fad-4ce3-8f80-6e88f1fd91aa"
+   ]
+  }
+ },
+ {
+  "id": "f63a90c3-3050-46d8-aacd-cb18bed19e39",
+  "label": "웹과제 14장 03번",
+  "before": {
+   "node_id": "bffd27d2-36ec-422f-8ab8-da48df3cb89c",
+   "block_ids": [
+    "4dcc5048-b412-40d9-ae0c-c80909225dce",
+    "b04caa8f-fddc-476a-a8fb-03e73c0972e4"
+   ]
+  },
+  "after": {
+   "node_id": "bffd27d2-36ec-422f-8ab8-da48df3cb89c",
+   "block_ids": [
+    "4dcc5048-b412-40d9-ae0c-c80909225dce"
+   ]
+  }
+ },
+ {
+  "id": "6daa1a9e-b352-4a44-b45f-649e200ea8eb",
+  "label": "웹과제 14장 04번",
+  "before": {
+   "node_id": "b524a6cc-1e29-4c80-9deb-22e6b2211798",
+   "block_ids": [
+    "f54f1445-0b36-490a-902f-2cb8ca6e50fe",
+    "a8348323-ec6b-40d6-973d-890dd1581204"
+   ]
+  },
+  "after": {
+   "node_id": "b524a6cc-1e29-4c80-9deb-22e6b2211798",
+   "block_ids": [
+    "f54f1445-0b36-490a-902f-2cb8ca6e50fe",
+    "c605e095-5b3b-4e2b-8392-ff1609e50f2d"
+   ]
+  }
+ },
+ {
+  "id": "96ffde11-4a9b-495c-9d72-25d31f3dd7ff",
+  "label": "웹과제 14장 04번",
+  "before": {
+   "node_id": "bffd27d2-36ec-422f-8ab8-da48df3cb89c",
+   "block_ids": [
+    "577436bf-f8ee-4b9a-bb13-22f4c8c22a64",
+    "b6b6f79e-8405-4e9b-81ee-8d6b5d4166b1"
+   ]
+  },
+  "after": {
+   "node_id": "bffd27d2-36ec-422f-8ab8-da48df3cb89c",
+   "block_ids": [
+    "577436bf-f8ee-4b9a-bb13-22f4c8c22a64",
+    "d5569a0e-5e67-479a-8c80-d39b1b4a5b4a"
+   ]
+  }
+ },
+ {
+  "id": "48f9439b-28d5-479e-a673-14f78972e7ae",
+  "label": "웹과제 14장 05번",
+  "before": {
+   "node_id": "7f02d50c-ff81-4157-b1d9-4cd2d07ef3f8",
+   "block_ids": [
+    "402f9c00-a566-4495-b90b-704f79c58823",
+    "728706c2-9075-4a88-b2b9-517b6828bc19",
+    "ebd4c0bb-5b8c-443f-af86-28f0ad536a74"
+   ]
+  },
+  "after": {
+   "node_id": "7f02d50c-ff81-4157-b1d9-4cd2d07ef3f8",
+   "block_ids": [
+    "402f9c00-a566-4495-b90b-704f79c58823",
+    "728706c2-9075-4a88-b2b9-517b6828bc19"
+   ]
+  }
+ },
+ {
+  "id": "da6ab42a-e8d4-4c94-bf6f-1dbcd8c1f343",
+  "label": "웹과제 14장 05번",
+  "before": {
+   "node_id": "ee4d4a5a-aa79-4815-a1c6-8f16cc1e68fa",
+   "block_ids": [
+    "89e839fe-798e-405c-9a07-50ebc9db9ccf",
+    "b04caa8f-fddc-476a-a8fb-03e73c0972e4",
+    "fad48c83-2a74-4d4b-a654-d6c794d10f32"
+   ]
+  },
+  "after": {
+   "node_id": "ee4d4a5a-aa79-4815-a1c6-8f16cc1e68fa",
+   "block_ids": [
+    "89e839fe-798e-405c-9a07-50ebc9db9ccf",
+    "b04caa8f-fddc-476a-a8fb-03e73c0972e4"
+   ]
+  }
+ },
+ {
+  "id": "a1c63a5e-32a4-40a8-bb1d-47b7567102ac",
+  "label": "웹과제 14장 06번",
+  "before": {
+   "node_id": "8f4c50da-7fdf-4127-9ef1-0ceaca9d7bfe",
+   "block_ids": [
+    "fad48c83-2a74-4d4b-a654-d6c794d10f32",
+    "89e839fe-798e-405c-9a07-50ebc9db9ccf"
+   ]
+  },
+  "after": {
+   "node_id": "8f4c50da-7fdf-4127-9ef1-0ceaca9d7bfe",
+   "block_ids": [
+    "fad48c83-2a74-4d4b-a654-d6c794d10f32"
+   ]
+  }
+ },
+ {
+  "id": "fbdf0b7f-5864-43e2-8527-148a328ea47a",
+  "label": "웹과제 14장 06번",
+  "before": {
+   "node_id": "943fd3d7-7536-4d19-b10e-2c4ef711cbea",
+   "block_ids": [
+    "ebd4c0bb-5b8c-443f-af86-28f0ad536a74",
+    "402f9c00-a566-4495-b90b-704f79c58823"
+   ]
+  },
+  "after": {
+   "node_id": "943fd3d7-7536-4d19-b10e-2c4ef711cbea",
+   "block_ids": [
+    "ebd4c0bb-5b8c-443f-af86-28f0ad536a74"
+   ]
+  }
+ },
+ {
+  "id": "5154bee6-2d3a-4164-abfe-836a5e93066d",
+  "label": "웹과제 14장 08번",
+  "before": {
+   "node_id": "bffd27d2-36ec-422f-8ab8-da48df3cb89c",
+   "block_ids": [
+    "82e81b53-bf59-4a4e-b44d-52d401090623",
+    "a3bb00c8-75d9-4330-a704-c827e5fcae24",
+    "8ef946c9-e8d1-4c0c-ac39-49183bb8c2c9",
+    "fad48c83-2a74-4d4b-a654-d6c794d10f32"
+   ]
+  },
+  "after": {
+   "node_id": "bffd27d2-36ec-422f-8ab8-da48df3cb89c",
+   "block_ids": [
+    "82e81b53-bf59-4a4e-b44d-52d401090623",
+    "a3bb00c8-75d9-4330-a704-c827e5fcae24",
+    "fad48c83-2a74-4d4b-a654-d6c794d10f32"
+   ]
+  }
+ },
+ {
+  "id": "7aad43ba-dc81-4e1d-a579-315bcd15e30f",
+  "label": "웹과제 14장 08번",
+  "before": {
+   "node_id": "b524a6cc-1e29-4c80-9deb-22e6b2211798",
+   "block_ids": [
+    "698db8c9-2be6-495b-a747-49f8bf0bffb5",
+    "e4a8ef4d-edcf-4dfb-ac64-67fd11ce5d85",
+    "69e2e6df-709a-44c2-94a2-60d0c0b5e7e9",
+    "ebd4c0bb-5b8c-443f-af86-28f0ad536a74"
+   ]
+  },
+  "after": {
+   "node_id": "b524a6cc-1e29-4c80-9deb-22e6b2211798",
+   "block_ids": [
+    "698db8c9-2be6-495b-a747-49f8bf0bffb5",
+    "69e2e6df-709a-44c2-94a2-60d0c0b5e7e9"
+   ]
+  }
+ },
+ {
+  "id": "5e2dc123-8966-4b87-988c-8d21831cca31",
+  "label": "웹과제 14장 09번",
+  "before": {
+   "node_id": "bffd27d2-36ec-422f-8ab8-da48df3cb89c",
+   "block_ids": [
+    "25aef54b-b840-4238-a35c-b4471ad54d57",
+    "84317410-67bf-485a-8e8a-0c28a8954204"
+   ]
+  },
+  "after": {
+   "node_id": "bffd27d2-36ec-422f-8ab8-da48df3cb89c",
+   "block_ids": [
+    "25aef54b-b840-4238-a35c-b4471ad54d57"
+   ]
+  }
+ },
+ {
+  "id": "ab99c833-b1be-4014-ae32-51e23a8581ec",
+  "label": "웹과제 14장 09번",
+  "before": {
+   "node_id": "b524a6cc-1e29-4c80-9deb-22e6b2211798",
+   "block_ids": [
+    "c95bd70c-78b0-4eb5-926e-ed97edc74d40",
+    "2e356143-48c8-42ba-a53c-95ab2553ebc4"
+   ]
+  },
+  "after": {
+   "node_id": "b524a6cc-1e29-4c80-9deb-22e6b2211798",
+   "block_ids": [
+    "c95bd70c-78b0-4eb5-926e-ed97edc74d40"
+   ]
+  }
+ },
+ {
+  "id": "1a06c453-dc8d-4056-9592-f40b74f1aa03",
+  "label": "웹과제 14장 10번",
+  "before": {
+   "node_id": "45ce8da3-da80-4f9e-8aa5-858ffe7a2cbe",
+   "block_ids": [
+    "c605e095-5b3b-4e2b-8392-ff1609e50f2d",
+    "39d5e03e-ed86-4f4a-9491-8fef0b433bd7"
+   ]
+  },
+  "after": {
+   "node_id": "45ce8da3-da80-4f9e-8aa5-858ffe7a2cbe",
+   "block_ids": [
+    "c605e095-5b3b-4e2b-8392-ff1609e50f2d",
+    "05380133-1dd6-4f97-ba46-bd1446494047"
+   ]
+  }
+ },
+ {
+  "id": "5e95a700-da4e-4326-bd0c-40c7eb294694",
+  "label": "웹과제 14장 10번",
+  "before": {
+   "node_id": "82a399e5-3265-411b-a812-58ee66304ff8",
+   "block_ids": [
+    "d5569a0e-5e67-479a-8c80-d39b1b4a5b4a",
+    "352569fb-1fad-4ce3-8f80-6e88f1fd91aa"
+   ]
+  },
+  "after": {
+   "node_id": "82a399e5-3265-411b-a812-58ee66304ff8",
+   "block_ids": [
+    "d5569a0e-5e67-479a-8c80-d39b1b4a5b4a",
+    "a09d5073-5d23-4852-9f09-c8edf922ccdc"
+   ]
+  }
+ },
+ {
+  "id": "af482e5d-009b-439b-b97d-c4a4bf263b1f",
+  "label": "웹과제 14장 11번",
+  "before": {
+   "node_id": "7f02d50c-ff81-4157-b1d9-4cd2d07ef3f8",
+   "block_ids": [
+    "1ae29ef3-9590-4924-8d83-832aa80e3d0b",
+    "f54f1445-0b36-490a-902f-2cb8ca6e50fe",
+    "39d5e03e-ed86-4f4a-9491-8fef0b433bd7"
+   ]
+  },
+  "after": {
+   "node_id": "7f02d50c-ff81-4157-b1d9-4cd2d07ef3f8",
+   "block_ids": [
+    "1ae29ef3-9590-4924-8d83-832aa80e3d0b",
+    "39d5e03e-ed86-4f4a-9491-8fef0b433bd7"
+   ]
+  }
+ },
+ {
+  "id": "c235ee96-1f1a-43e7-8e56-0b3aac6e8044",
+  "label": "웹과제 14장 11번",
+  "before": {
+   "node_id": "ee4d4a5a-aa79-4815-a1c6-8f16cc1e68fa",
+   "block_ids": [
+    "da142b1d-6594-4fbc-ad10-2fe5037c69b5",
+    "577436bf-f8ee-4b9a-bb13-22f4c8c22a64",
+    "352569fb-1fad-4ce3-8f80-6e88f1fd91aa"
+   ]
+  },
+  "after": {
+   "node_id": "ee4d4a5a-aa79-4815-a1c6-8f16cc1e68fa",
+   "block_ids": [
+    "da142b1d-6594-4fbc-ad10-2fe5037c69b5",
+    "352569fb-1fad-4ce3-8f80-6e88f1fd91aa"
+   ]
+  }
+ },
+ {
+  "id": "77015390-5f4c-472d-a53f-8a025021caf9",
+  "label": "웹과제 14장 12번",
+  "before": {
+   "node_id": "8631b8b0-eaac-44c7-b2bf-86f7ad4bd459",
+   "block_ids": [
+    "2eec2055-1bdc-4437-8a87-03fbdfd6d607",
+    "8e430e6a-3444-4882-b08f-44c6416a2e56",
+    "e6c79ab1-e962-4d99-8ce9-218c05de4ff3",
+    "b139866d-8899-40a7-b1f9-017c15fe41b8"
+   ]
+  },
+  "after": {
+   "node_id": "8631b8b0-eaac-44c7-b2bf-86f7ad4bd459",
+   "block_ids": [
+    "2eec2055-1bdc-4437-8a87-03fbdfd6d607",
+    "8e430e6a-3444-4882-b08f-44c6416a2e56",
+    "b139866d-8899-40a7-b1f9-017c15fe41b8"
+   ]
+  }
+ },
+ {
+  "id": "d290ffa6-60de-45d4-a30b-c3c37547d591",
+  "label": "웹과제 14장 12번",
+  "before": {
+   "node_id": "918a1959-e84d-4cda-a994-677020e3a937",
+   "block_ids": [
+    "012bf67e-16ca-42e9-a967-7890406a2093",
+    "66d27634-6004-4842-b1d1-b6a5a68eb468",
+    "a2f1fe7d-2ead-4e7d-bf8e-b48113614bba",
+    "824354be-19b0-4574-9f1a-c6caf0241395"
+   ]
+  },
+  "after": {
+   "node_id": "918a1959-e84d-4cda-a994-677020e3a937",
+   "block_ids": [
+    "012bf67e-16ca-42e9-a967-7890406a2093",
+    "66d27634-6004-4842-b1d1-b6a5a68eb468",
+    "824354be-19b0-4574-9f1a-c6caf0241395"
+   ]
+  }
+ },
+ {
+  "id": "83c126e2-cf73-422e-88d3-dec7faf38f38",
+  "label": "웹과제 14장 13번",
+  "before": {
+   "node_id": "bffd27d2-36ec-422f-8ab8-da48df3cb89c",
+   "block_ids": [
+    "84317410-67bf-485a-8e8a-0c28a8954204",
+    "8ef946c9-e8d1-4c0c-ac39-49183bb8c2c9"
+   ]
+  },
+  "after": {
+   "node_id": "bffd27d2-36ec-422f-8ab8-da48df3cb89c",
+   "block_ids": [
+    "84317410-67bf-485a-8e8a-0c28a8954204"
+   ]
+  }
+ },
+ {
+  "id": "e914634c-4541-48c6-a738-0c98a5380d86",
+  "label": "웹과제 14장 13번",
+  "before": {
+   "node_id": "b524a6cc-1e29-4c80-9deb-22e6b2211798",
+   "block_ids": [
+    "2e356143-48c8-42ba-a53c-95ab2553ebc4",
+    "69e2e6df-709a-44c2-94a2-60d0c0b5e7e9"
+   ]
+  },
+  "after": {
+   "node_id": "b524a6cc-1e29-4c80-9deb-22e6b2211798",
+   "block_ids": [
+    "2e356143-48c8-42ba-a53c-95ab2553ebc4"
+   ]
+  }
+ },
+ {
+  "id": "f88e51af-1aac-440f-a50f-7c4785267c03",
+  "label": "웹과제 14장 14번",
+  "before": {
+   "node_id": "62581fce-f3ec-4d46-ad47-24324921206e",
+   "block_ids": [
+    "a2f1fe7d-2ead-4e7d-bf8e-b48113614bba"
+   ]
+  },
+  "after": {
+   "node_id": "62581fce-f3ec-4d46-ad47-24324921206e",
+   "block_ids": [
+    "a2f1fe7d-2ead-4e7d-bf8e-b48113614bba",
+    "5e562d2c-4415-4895-b98a-33c7f9f4493b"
+   ]
+  }
+ },
+ {
+  "id": "06526caa-9ea2-42f4-96ae-6e7fbde641c9",
+  "label": "웹과제 15장 01번",
+  "before": {
+   "node_id": "594e237f-8115-49d8-8454-d6cb17997752",
+   "block_ids": [
+    "535cc26f-d791-46f2-af32-97e988b9ba18",
+    "83f66299-41a4-458d-895c-8dcfcb796dea"
+   ]
+  },
+  "after": {
+   "node_id": "594e237f-8115-49d8-8454-d6cb17997752",
+   "block_ids": [
+    "83f66299-41a4-458d-895c-8dcfcb796dea",
+    "535cc26f-d791-46f2-af32-97e988b9ba18"
+   ]
+  }
+ },
+ {
+  "id": "0be0c739-c517-45a5-94be-c001ac14dc81",
+  "label": "웹과제 15장 01번",
+  "before": {
+   "node_id": "df48502d-66c1-4aae-a2a2-b6e0d0c5c29f",
+   "block_ids": [
+    "d97f54ba-3eae-4a9d-9c01-ee5c365fc74a",
+    "61950b9e-db4c-4e8e-9afb-b8b5f20c2b95"
+   ]
+  },
+  "after": {
+   "node_id": "df48502d-66c1-4aae-a2a2-b6e0d0c5c29f",
+   "block_ids": [
+    "61950b9e-db4c-4e8e-9afb-b8b5f20c2b95",
+    "d97f54ba-3eae-4a9d-9c01-ee5c365fc74a"
+   ]
+  }
+ },
+ {
+  "id": "1fca374b-e133-4035-9f8c-9cb19a474379",
+  "label": "웹과제 15장 03번",
+  "before": {
+   "node_id": "594e237f-8115-49d8-8454-d6cb17997752",
+   "block_ids": [
+    "21ca76f7-1430-4775-ba76-8d1e8522a15e",
+    "4f52d14f-636e-412c-ab40-98549615c100"
+   ]
+  },
+  "after": {
+   "node_id": "594e237f-8115-49d8-8454-d6cb17997752",
+   "block_ids": [
+    "4f52d14f-636e-412c-ab40-98549615c100"
+   ]
+  }
+ },
+ {
+  "id": "e6a087af-5105-4143-9a44-81ca5c58ca39",
+  "label": "웹과제 15장 03번",
+  "before": {
+   "node_id": "df48502d-66c1-4aae-a2a2-b6e0d0c5c29f",
+   "block_ids": [
+    "526b493c-fc5e-4858-948e-dce3365c0e49",
+    "b4927345-c01d-4519-b907-faed18276598"
+   ]
+  },
+  "after": {
+   "node_id": "df48502d-66c1-4aae-a2a2-b6e0d0c5c29f",
+   "block_ids": [
+    "b4927345-c01d-4519-b907-faed18276598"
+   ]
+  }
+ },
+ {
+  "id": "194b3290-a94a-455d-9ddd-2a9abaa33a19",
+  "label": "웹과제 15장 04번",
+  "before": {
+   "node_id": "74480afb-062b-44fc-a646-fb7485cacb01",
+   "block_ids": [
+    "aa01e7cb-ca9b-4a7d-bd9f-0267ede10331",
+    "a077f608-3d3b-432f-9833-fe992396c3b4",
+    "e3da3aab-e588-4667-910c-70c8be89ceb1"
+   ]
+  },
+  "after": {
+   "node_id": "df48502d-66c1-4aae-a2a2-b6e0d0c5c29f",
+   "block_ids": [
+    "a077f608-3d3b-432f-9833-fe992396c3b4",
+    "e3da3aab-e588-4667-910c-70c8be89ceb1"
+   ]
+  }
+ },
+ {
+  "id": "af07776c-7788-4e99-a5fe-f0f1905f2b32",
+  "label": "웹과제 15장 04번",
+  "before": {
+   "node_id": "1ce43e1c-8497-4416-b71b-0db3150e5bb5",
+   "block_ids": [
+    "5dd29dd6-0cbf-4da4-b124-de098340fe58",
+    "f7991fa2-4e90-481b-86db-f2233ae54e66",
+    "7466d2c6-e6c5-4668-ba16-f2feb614834a"
+   ]
+  },
+  "after": {
+   "node_id": "594e237f-8115-49d8-8454-d6cb17997752",
+   "block_ids": [
+    "f7991fa2-4e90-481b-86db-f2233ae54e66",
+    "7466d2c6-e6c5-4668-ba16-f2feb614834a"
+   ]
+  }
+ },
+ {
+  "id": "f46b05cc-c7a9-4b45-834b-334b460e8151",
+  "label": "웹과제 15장 05번",
+  "before": {
+   "node_id": "df48502d-66c1-4aae-a2a2-b6e0d0c5c29f",
+   "block_ids": [
+    "526b493c-fc5e-4858-948e-dce3365c0e49"
+   ]
+  },
+  "after": {
+   "node_id": "df48502d-66c1-4aae-a2a2-b6e0d0c5c29f",
+   "block_ids": [
+    "526b493c-fc5e-4858-948e-dce3365c0e49",
+    "b4927345-c01d-4519-b907-faed18276598"
+   ]
+  }
+ },
+ {
+  "id": "fd175c4b-8ec0-473a-ae64-4e99258c4d17",
+  "label": "웹과제 15장 05번",
+  "before": {
+   "node_id": "594e237f-8115-49d8-8454-d6cb17997752",
+   "block_ids": [
+    "21ca76f7-1430-4775-ba76-8d1e8522a15e"
+   ]
+  },
+  "after": {
+   "node_id": "594e237f-8115-49d8-8454-d6cb17997752",
+   "block_ids": [
+    "21ca76f7-1430-4775-ba76-8d1e8522a15e",
+    "4f52d14f-636e-412c-ab40-98549615c100"
+   ]
+  }
+ },
+ {
+  "id": "74dcedc2-4d70-4d4d-9e46-b3be7e926c53",
+  "label": "웹과제 15장 06번",
+  "before": {
+   "node_id": "df48502d-66c1-4aae-a2a2-b6e0d0c5c29f",
+   "block_ids": [
+    "d97f54ba-3eae-4a9d-9c01-ee5c365fc74a",
+    "5813b382-e3cf-4956-95bf-fe518bd270dd"
+   ]
+  },
+  "after": {
+   "node_id": "df48502d-66c1-4aae-a2a2-b6e0d0c5c29f",
+   "block_ids": [
+    "d97f54ba-3eae-4a9d-9c01-ee5c365fc74a",
+    "0df70610-93d0-417e-a29d-a7955196809d"
+   ]
+  }
+ },
+ {
+  "id": "d025c8ad-0215-4738-bfc1-99518c943564",
+  "label": "웹과제 15장 06번",
+  "before": {
+   "node_id": "594e237f-8115-49d8-8454-d6cb17997752",
+   "block_ids": [
+    "535cc26f-d791-46f2-af32-97e988b9ba18",
+    "d1568774-81da-4aaa-8691-e1237729502a"
+   ]
+  },
+  "after": {
+   "node_id": "594e237f-8115-49d8-8454-d6cb17997752",
+   "block_ids": [
+    "535cc26f-d791-46f2-af32-97e988b9ba18",
+    "d51011cb-eef2-42b7-9b29-38c517c5702a",
+    "83f66299-41a4-458d-895c-8dcfcb796dea"
+   ]
+  }
+ },
+ {
+  "id": "4533e1ed-70a4-4939-9db2-3561903a95b4",
+  "label": "웹과제 15장 07번",
+  "before": {
+   "node_id": "594e237f-8115-49d8-8454-d6cb17997752",
+   "block_ids": [
+    "4f52d14f-636e-412c-ab40-98549615c100",
+    "83f66299-41a4-458d-895c-8dcfcb796dea"
+   ]
+  },
+  "after": {
+   "node_id": "f969e5e8-1e50-455a-9194-594e515ef508",
+   "block_ids": [
+    "d51011cb-eef2-42b7-9b29-38c517c5702a",
+    "21ca76f7-1430-4775-ba76-8d1e8522a15e",
+    "4f52d14f-636e-412c-ab40-98549615c100"
+   ]
+  }
+ },
+ {
+  "id": "df4fe5e7-0817-45c9-9d27-ee58fdf9cc60",
+  "label": "웹과제 15장 07번",
+  "before": {
+   "node_id": "df48502d-66c1-4aae-a2a2-b6e0d0c5c29f",
+   "block_ids": [
+    "b4927345-c01d-4519-b907-faed18276598",
+    "61950b9e-db4c-4e8e-9afb-b8b5f20c2b95"
+   ]
+  },
+  "after": {
+   "node_id": "df48502d-66c1-4aae-a2a2-b6e0d0c5c29f",
+   "block_ids": [
+    "526b493c-fc5e-4858-948e-dce3365c0e49",
+    "b4927345-c01d-4519-b907-faed18276598"
+   ]
+  }
+ },
+ {
+  "id": "4e0ee171-e57f-426b-b351-fdaabb356f97",
+  "label": "웹과제 15장 09번",
+  "before": {
+   "node_id": "594e237f-8115-49d8-8454-d6cb17997752",
+   "block_ids": [
+    "535cc26f-d791-46f2-af32-97e988b9ba18"
+   ]
+  },
+  "after": {
+   "node_id": "594e237f-8115-49d8-8454-d6cb17997752",
+   "block_ids": [
+    "535cc26f-d791-46f2-af32-97e988b9ba18",
+    "d51011cb-eef2-42b7-9b29-38c517c5702a"
+   ]
+  }
+ },
+ {
+  "id": "cd0e5272-943b-4c35-9ed5-1134f15b0edb",
+  "label": "웹과제 15장 09번",
+  "before": {
+   "node_id": "df48502d-66c1-4aae-a2a2-b6e0d0c5c29f",
+   "block_ids": [
+    "d97f54ba-3eae-4a9d-9c01-ee5c365fc74a"
+   ]
+  },
+  "after": {
+   "node_id": "df48502d-66c1-4aae-a2a2-b6e0d0c5c29f",
+   "block_ids": [
+    "d97f54ba-3eae-4a9d-9c01-ee5c365fc74a",
+    "0df70610-93d0-417e-a29d-a7955196809d"
+   ]
+  }
+ },
+ {
+  "id": "03007fa6-6313-448f-9be3-d2c22f78527f",
+  "label": "웹과제 15장 14번",
+  "before": {
+   "node_id": "2ee4320d-c5b7-4ea3-bf52-c235ffaa17c5",
+   "block_ids": [
+    "cd616a1f-5953-4ffc-8ae5-75c7e237fb00",
+    "a32678e2-5b56-4844-b710-7cdfe5a945dd"
+   ]
+  },
+  "after": {
+   "node_id": "2ee4320d-c5b7-4ea3-bf52-c235ffaa17c5",
+   "block_ids": [
+    "a32678e2-5b56-4844-b710-7cdfe5a945dd",
+    "cd616a1f-5953-4ffc-8ae5-75c7e237fb00"
+   ]
+  }
+ },
+ {
+  "id": "03e0e745-50ab-460c-9b36-53423b1c5b39",
+  "label": "웹과제 15장 14번",
+  "before": {
+   "node_id": "ca5d366d-015f-4687-be91-d0c01f70d179",
+   "block_ids": [
+    "ab5c9b94-3581-4244-a772-7b1c213665b2",
+    "6702eef3-95b0-4872-b18a-aa3e4044ab84"
+   ]
+  },
+  "after": {
+   "node_id": "ca5d366d-015f-4687-be91-d0c01f70d179",
+   "block_ids": [
+    "6702eef3-95b0-4872-b18a-aa3e4044ab84",
+    "ab5c9b94-3581-4244-a772-7b1c213665b2",
+    "b3c92699-f154-4132-b522-3a4fd1f9e33a"
+   ]
+  }
+ },
+ {
+  "id": "2fb642d2-d85b-4b64-a723-5a4f2104c3b5",
+  "label": "웹과제 7장 01번",
+  "before": {
+   "node_id": "d951a1fb-03c0-483b-a7ce-80c082bdfbb4",
+   "block_ids": [
+    "e8a9fe87-4718-4662-868a-c97cba97ec4d",
+    "28e10f4e-b726-4248-9cc8-ab975b9b41b6",
+    "b5219b15-c80c-41fd-abf0-7ea47cc8c07b"
+   ]
+  },
+  "after": {
+   "node_id": "d951a1fb-03c0-483b-a7ce-80c082bdfbb4",
+   "block_ids": [
+    "28e10f4e-b726-4248-9cc8-ab975b9b41b6",
+    "e8a9fe87-4718-4662-868a-c97cba97ec4d"
+   ]
+  }
+ },
+ {
+  "id": "d87d456e-dcac-49f9-be49-69b177019ff8",
+  "label": "웹과제 7장 01번",
+  "before": {
+   "node_id": "6b9b69cc-f6cf-42a1-a3e0-709bd78caddc",
+   "block_ids": [
+    "780ab259-58b7-4ca6-b3b6-d2b6c2f514eb",
+    "6c060b57-adeb-4193-85ec-7bcc9abf0909",
+    "257112d0-9a93-4659-a6cf-7e4f976700a4",
+    "a1fe3a05-7ef9-4468-b253-7d11f9532913"
+   ]
+  },
+  "after": {
+   "node_id": "6b9b69cc-f6cf-42a1-a3e0-709bd78caddc",
+   "block_ids": [
+    "780ab259-58b7-4ca6-b3b6-d2b6c2f514eb",
+    "a1fe3a05-7ef9-4468-b253-7d11f9532913"
+   ]
+  }
+ },
+ {
+  "id": "9ee7ca52-ca0a-4de3-8ef6-ad071414c06f",
+  "label": "웹과제 7장 02번",
+  "before": {
+   "node_id": "a6ed4f5d-064c-48a8-bc91-d48d70066942",
+   "block_ids": [
+    "1d5a9c88-3aba-488a-9020-a2ab1c7ce9bb"
+   ]
+  },
+  "after": {
+   "node_id": "0b4844f8-10ad-47c5-a109-f3859e057e0b",
+   "block_ids": [
+    "1bfa9f61-b92c-4ac4-a877-9da1fe4647ac"
+   ]
+  }
+ },
+ {
+  "id": "e63b1312-be98-4ae4-8fa5-29bf93734507",
+  "label": "웹과제 7장 03번",
+  "before": {
+   "node_id": "0b4844f8-10ad-47c5-a109-f3859e057e0b",
+   "block_ids": [
+    "1bfa9f61-b92c-4ac4-a877-9da1fe4647ac"
+   ]
+  },
+  "after": {
+   "node_id": "0b4844f8-10ad-47c5-a109-f3859e057e0b",
+   "block_ids": [
+    "8b6a9c91-d2e8-4c96-8cdf-a7d6b7fd0cf1"
+   ]
+  }
+ },
+ {
+  "id": "c8127fc6-ef84-4544-aaa4-81febc544299",
+  "label": "웹과제 7장 04번",
+  "before": {
+   "node_id": "0b4844f8-10ad-47c5-a109-f3859e057e0b",
+   "block_ids": [
+    "1bfa9f61-b92c-4ac4-a877-9da1fe4647ac",
+    "8b6a9c91-d2e8-4c96-8cdf-a7d6b7fd0cf1"
+   ]
+  },
+  "after": {
+   "node_id": "0b4844f8-10ad-47c5-a109-f3859e057e0b",
+   "block_ids": [
+    "8b6a9c91-d2e8-4c96-8cdf-a7d6b7fd0cf1"
+   ]
+  }
+ },
+ {
+  "id": "e8313de6-865a-4f3c-bb1b-7926ab295127",
+  "label": "웹과제 7장 04번",
+  "before": {
+   "node_id": "552d8be1-0600-4cb7-a2d2-77bd73c75dc6",
+   "block_ids": [
+    "446b3251-b515-4cd4-8f17-25fe2aa2bb5c",
+    "81419e1d-6087-40f4-8ec9-5b297373b79b"
+   ]
+  },
+  "after": {
+   "node_id": "552d8be1-0600-4cb7-a2d2-77bd73c75dc6",
+   "block_ids": [
+    "446b3251-b515-4cd4-8f17-25fe2aa2bb5c"
+   ]
+  }
+ },
+ {
+  "id": "05de3b80-a839-47b2-a7e8-d515b04be62d",
+  "label": "웹과제 7장 05번",
+  "before": {
+   "node_id": "3394cf6b-22f9-4ee2-82b7-d90394bbd78f",
+   "block_ids": [
+    "82cb3259-5248-4827-a07f-6898fde0759e",
+    "a3a9f5da-aa73-4ba1-ab04-626e45af198b"
+   ]
+  },
+  "after": {
+   "node_id": "3394cf6b-22f9-4ee2-82b7-d90394bbd78f",
+   "block_ids": [
+    "82cb3259-5248-4827-a07f-6898fde0759e"
+   ]
+  }
+ },
+ {
+  "id": "663de5b2-caff-4711-8454-b6ac898ca313",
+  "label": "웹과제 7장 05번",
+  "before": {
+   "node_id": "a6ed4f5d-064c-48a8-bc91-d48d70066942",
+   "block_ids": [
+    "0c85d09c-2230-46f3-a7a3-ec3481109b65",
+    "1d5a9c88-3aba-488a-9020-a2ab1c7ce9bb"
+   ]
+  },
+  "after": {
+   "node_id": "a6ed4f5d-064c-48a8-bc91-d48d70066942",
+   "block_ids": [
+    "0c85d09c-2230-46f3-a7a3-ec3481109b65"
+   ]
+  }
+ },
+ {
+  "id": "ace22837-4c8b-4db3-81a8-d68624edafbe",
+  "label": "웹과제 7장 07번",
+  "before": {
+   "node_id": "d0c0825f-162b-4a4b-b226-aaf3697883d0",
+   "block_ids": [
+    "bbd81be7-e826-4962-a646-cc885987314d",
+    "53e06765-0070-4c32-b3b2-e3be5d53e5d8",
+    "3799763c-8a8e-4b24-8735-7fbba5d888fc"
+   ]
+  },
+  "after": {
+   "node_id": "d0c0825f-162b-4a4b-b226-aaf3697883d0",
+   "block_ids": [
+    "0a1fa60c-7b4d-4091-bbfc-9e0d4d258ee2",
+    "53e06765-0070-4c32-b3b2-e3be5d53e5d8"
+   ]
+  }
+ },
+ {
+  "id": "f3e75030-9ceb-47e1-9f23-d1e8709fbe18",
+  "label": "웹과제 7장 07번",
+  "before": {
+   "node_id": "5153e171-97aa-4a11-87a7-c1bd1d2069ca",
+   "block_ids": [
+    "90fbf0aa-286d-4332-96f8-15f270298ca0",
+    "0010cf2a-4fb2-443b-8162-1fa294b8e3ca",
+    "8517fc62-75b0-44eb-be9b-436a7944e3c0"
+   ]
+  },
+  "after": {
+   "node_id": "5153e171-97aa-4a11-87a7-c1bd1d2069ca",
+   "block_ids": [
+    "5ec9b58f-f81e-42e8-acda-1b0d25cfbfcc",
+    "0010cf2a-4fb2-443b-8162-1fa294b8e3ca"
+   ]
+  }
+ },
+ {
+  "id": "cc68144a-aaca-4978-ad8f-38ef9253f7e3",
+  "label": "웹과제 7장 08번",
+  "before": {
+   "node_id": "d0c0825f-162b-4a4b-b226-aaf3697883d0",
+   "block_ids": [
+    "ed037a4e-f2e7-4f14-8a54-8c9448a9350b",
+    "1ff9c87a-afc6-4c01-847f-0d1947cdf878",
+    "f931f18d-5901-49d4-9d62-bab06a7c5011",
+    "a15c71e5-c31c-4a40-be28-74372f0c1439",
+    "3c34b9fd-3f8b-46a0-9573-1c894f361bab"
+   ]
+  },
+  "after": {
+   "node_id": "d0c0825f-162b-4a4b-b226-aaf3697883d0",
+   "block_ids": [
+    "ed037a4e-f2e7-4f14-8a54-8c9448a9350b",
+    "a15c71e5-c31c-4a40-be28-74372f0c1439"
+   ]
+  }
+ },
+ {
+  "id": "f2034fa8-16bc-4cf6-8bf2-fc4deb54a0e7",
+  "label": "웹과제 7장 08번",
+  "before": {
+   "node_id": "5153e171-97aa-4a11-87a7-c1bd1d2069ca",
+   "block_ids": [
+    "eeb1e218-91b7-4171-943e-72fcb1723b48",
+    "c9ddbdf5-0d28-44e7-905e-760446d9786f",
+    "dd1c33ad-c262-47b6-a180-3aedb1eb3991",
+    "95e1f0cb-32df-44fb-94f0-5569e26b7554",
+    "676747cb-bacd-4411-8477-4f9514723cf5"
+   ]
+  },
+  "after": {
+   "node_id": "5153e171-97aa-4a11-87a7-c1bd1d2069ca",
+   "block_ids": [
+    "90fbf0aa-286d-4332-96f8-15f270298ca0",
+    "95e1f0cb-32df-44fb-94f0-5569e26b7554"
+   ]
+  }
+ },
+ {
+  "id": "480758d8-7d2f-4a8c-bbdf-0abe4214b9f1",
+  "label": "웹과제 7장 09번",
+  "before": {
+   "node_id": "3394cf6b-22f9-4ee2-82b7-d90394bbd78f",
+   "block_ids": [
+    "f0890372-8cff-4ad8-a0e8-f1aaf0bdeeb6",
+    "7568f413-6acc-4f49-8138-e76dee362643",
+    "fa9d8086-1b66-4e77-a1fa-a6ed79f6dc45"
+   ]
+  },
+  "after": {
+   "node_id": "3394cf6b-22f9-4ee2-82b7-d90394bbd78f",
+   "block_ids": [
+    "f0890372-8cff-4ad8-a0e8-f1aaf0bdeeb6",
+    "fa9d8086-1b66-4e77-a1fa-a6ed79f6dc45"
+   ]
+  }
+ },
+ {
+  "id": "cc579eb2-2d27-4d36-b6c5-5ff4940576be",
+  "label": "웹과제 7장 09번",
+  "before": {
+   "node_id": "a6ed4f5d-064c-48a8-bc91-d48d70066942",
+   "block_ids": [
+    "0c85d09c-2230-46f3-a7a3-ec3481109b65",
+    "2deb135a-9b77-4794-b2ab-63d0e13ca020",
+    "7722e10f-b587-49b6-9d91-834096b1b66e"
+   ]
+  },
+  "after": {
+   "node_id": "a6ed4f5d-064c-48a8-bc91-d48d70066942",
+   "block_ids": [
+    "2deb135a-9b77-4794-b2ab-63d0e13ca020"
+   ]
+  }
+ },
+ {
+  "id": "4b63c892-ed0e-4561-916d-ca3a0ffca9cd",
+  "label": "웹과제 7장 10번",
+  "before": {
+   "node_id": "d0c0825f-162b-4a4b-b226-aaf3697883d0",
+   "block_ids": [
+    "bbd81be7-e826-4962-a646-cc885987314d",
+    "53e06765-0070-4c32-b3b2-e3be5d53e5d8",
+    "a3a9f5da-aa73-4ba1-ab04-626e45af198b",
+    "3799763c-8a8e-4b24-8735-7fbba5d888fc"
+   ]
+  },
+  "after": {
+   "node_id": "d0c0825f-162b-4a4b-b226-aaf3697883d0",
+   "block_ids": [
+    "53e06765-0070-4c32-b3b2-e3be5d53e5d8",
+    "a3a9f5da-aa73-4ba1-ab04-626e45af198b",
+    "b3a45e9d-fc4b-46a0-955b-11432be67482"
+   ]
+  }
+ },
+ {
+  "id": "4f675431-c762-4f45-a9d5-9e83897b68b8",
+  "label": "웹과제 7장 10번",
+  "before": {
+   "node_id": "5153e171-97aa-4a11-87a7-c1bd1d2069ca",
+   "block_ids": [
+    "90fbf0aa-286d-4332-96f8-15f270298ca0",
+    "0010cf2a-4fb2-443b-8162-1fa294b8e3ca",
+    "1d5a9c88-3aba-488a-9020-a2ab1c7ce9bb",
+    "8517fc62-75b0-44eb-be9b-436a7944e3c0"
+   ]
+  },
+  "after": {
+   "node_id": "5153e171-97aa-4a11-87a7-c1bd1d2069ca",
+   "block_ids": [
+    "0010cf2a-4fb2-443b-8162-1fa294b8e3ca",
+    "7722e10f-b587-49b6-9d91-834096b1b66e"
+   ]
+  }
+ },
+ {
+  "id": "51f99b03-f8ec-414b-87f3-1b7b06bfcf53",
+  "label": "웹과제 7장 12번",
+  "before": {
+   "node_id": "d951a1fb-03c0-483b-a7ce-80c082bdfbb4",
+   "block_ids": [
+    "e8a9fe87-4718-4662-868a-c97cba97ec4d"
+   ]
+  },
+  "after": {
+   "node_id": "d951a1fb-03c0-483b-a7ce-80c082bdfbb4",
+   "block_ids": [
+    "28e10f4e-b726-4248-9cc8-ab975b9b41b6"
+   ]
+  }
+ },
+ {
+  "id": "d14d258b-67cd-4e6e-bfb7-242d9cc8c7e4",
+  "label": "웹과제 7장 13번",
+  "before": {
+   "node_id": "6b9b69cc-f6cf-42a1-a3e0-709bd78caddc",
+   "block_ids": [
+    "941368b0-9252-4c66-8f9e-d630352c7e22",
+    "8de5b0f3-0669-4abe-b335-b1a33ce55690"
+   ]
+  },
+  "after": {
+   "node_id": "6b9b69cc-f6cf-42a1-a3e0-709bd78caddc",
+   "block_ids": [
+    "941368b0-9252-4c66-8f9e-d630352c7e22"
+   ]
+  }
+ },
+ {
+  "id": "f7e7465b-3bcf-44aa-913d-52f7d786190e",
+  "label": "웹과제 7장 13번",
+  "before": {
+   "node_id": "d951a1fb-03c0-483b-a7ce-80c082bdfbb4",
+   "block_ids": [
+    "b5219b15-c80c-41fd-abf0-7ea47cc8c07b",
+    "419fbf2a-59a0-4382-b103-bec22dfa57c1"
+   ]
+  },
+  "after": {
+   "node_id": "d951a1fb-03c0-483b-a7ce-80c082bdfbb4",
+   "block_ids": [
+    "bafb6754-4b2e-411b-bc25-5965be4cf0a1"
+   ]
+  }
+ },
+ {
+  "id": "e94a56d4-aa20-4e90-9036-5a117f3a80ff",
+  "label": "웹과제 8장 01번",
+  "before": {
+   "node_id": "fdf25627-b36d-42aa-97a1-bb258ccf8bd3",
+   "block_ids": [
+    "4a73a1bb-bbe8-4b26-9beb-bdac24352491",
+    "f446ff4e-df00-421d-bab8-4291bfc4a20c",
+    "3fc30688-0dc0-4d41-ad13-8360d0585d37"
+   ]
+  },
+  "after": {
+   "node_id": "fdf25627-b36d-42aa-97a1-bb258ccf8bd3",
+   "block_ids": [
+    "b20c3f2b-23ea-4045-aae0-604f4060deb5",
+    "4a73a1bb-bbe8-4b26-9beb-bdac24352491",
+    "f446ff4e-df00-421d-bab8-4291bfc4a20c"
+   ]
+  }
+ },
+ {
+  "id": "dff05105-91eb-4266-8b4a-e77bb5180c78",
+  "label": "웹과제 8장 02번",
+  "before": {
+   "node_id": "2b8f0f59-2548-4945-9cea-49c0ebeb4011",
+   "block_ids": [
+    "87c5aed9-fa84-4250-b610-664a0f5d7468",
+    "642df7f3-17a1-47c3-a3cf-f650bd92d5a4"
+   ]
+  },
+  "after": {
+   "node_id": "2b8f0f59-2548-4945-9cea-49c0ebeb4011",
+   "block_ids": [
+    "ae3e5473-abc3-45bb-be7b-d06aec64dfe9",
+    "642df7f3-17a1-47c3-a3cf-f650bd92d5a4"
+   ]
+  }
+ },
+ {
+  "id": "128993b7-2672-4921-bfd6-bc21a5386138",
+  "label": "웹과제 8장 03번",
+  "before": {
+   "node_id": "9d181941-73e3-4ae3-93ab-7664bca793c3",
+   "block_ids": [
+    "53a96209-6d49-4f6d-8275-f6886f0ad422",
+    "72885d31-3d4b-4bf7-ad44-4cd9b628138e"
+   ]
+  },
+  "after": {
+   "node_id": "9d181941-73e3-4ae3-93ab-7664bca793c3",
+   "block_ids": [
+    "53a96209-6d49-4f6d-8275-f6886f0ad422"
+   ]
+  }
+ },
+ {
+  "id": "6667c62a-ddc2-4b27-ab97-a2bc0e94ee7a",
+  "label": "웹과제 8장 03번",
+  "before": {
+   "node_id": "655133d3-34f6-49d6-a080-ad16d3a100c7",
+   "block_ids": [
+    "44a59875-ca52-4620-90b8-ddb3ef67f02d",
+    "1774712e-b0ab-4c35-8142-385b542ede37"
+   ]
+  },
+  "after": {
+   "node_id": "655133d3-34f6-49d6-a080-ad16d3a100c7",
+   "block_ids": [
+    "1774712e-b0ab-4c35-8142-385b542ede37"
+   ]
+  }
+ },
+ {
+  "id": "72de9621-30da-460e-b60f-d118867eff74",
+  "label": "웹과제 8장 04번",
+  "before": {
+   "node_id": "2b8f0f59-2548-4945-9cea-49c0ebeb4011",
+   "block_ids": [
+    "467b6797-074f-4686-8f15-cb3a0a0642ba",
+    "eb045d31-dd43-4d17-8f53-88219495337d"
+   ]
+  },
+  "after": {
+   "node_id": "2b8f0f59-2548-4945-9cea-49c0ebeb4011",
+   "block_ids": [
+    "467b6797-074f-4686-8f15-cb3a0a0642ba"
+   ]
+  }
+ },
+ {
+  "id": "7e18621e-0952-43fa-acd1-ebcf3cf62400",
+  "label": "웹과제 8장 06번",
+  "before": {
+   "node_id": "caeabfa0-a20a-4cc9-85ad-e585bd1754d5",
+   "block_ids": [
+    "efa962ea-40a8-4617-b699-35fd334f0c04",
+    "295f5f81-52d4-4912-88be-5db82055e349"
+   ]
+  },
+  "after": {
+   "node_id": "7bbfe166-b047-4996-87d9-9eae2551ddf6",
+   "block_ids": [
+    "e3e71971-1416-4ce9-9f2b-425f079e1303"
+   ]
+  }
+ },
+ {
+  "id": "b4a57454-2dea-4750-9b34-4954856722c3",
+  "label": "웹과제 8장 06번",
+  "before": {
+   "node_id": "0500d682-2d32-462b-90b3-b221391e910d",
+   "block_ids": [
+    "57b175c2-4232-4ba9-a1e8-4fcb375d3d6a",
+    "41436e38-7516-4c51-a492-40ece298d23c"
+   ]
+  },
+  "after": {
+   "node_id": "b302d7ce-2a85-4355-b96c-3ca6ab4f4aba",
+   "block_ids": [
+    "41436e38-7516-4c51-a492-40ece298d23c"
+   ]
+  }
+ },
+ {
+  "id": "ee0e5024-da05-49c3-ac4f-ffcccdcf35f5",
+  "label": "웹과제 8장 07번",
+  "before": {
+   "node_id": "c0b440b7-6c0d-44d0-a5a7-ebb5c1993042",
+   "block_ids": [
+    "2dae12b4-ff4f-4111-9f78-38be691fd993",
+    "676f44ec-79e0-48e6-8cc4-1b302b5bf856"
+   ]
+  },
+  "after": {
+   "node_id": "c0b440b7-6c0d-44d0-a5a7-ebb5c1993042",
+   "block_ids": [
+    "b916dba9-e624-43ca-ab4e-cc4ca855d130",
+    "676f44ec-79e0-48e6-8cc4-1b302b5bf856",
+    "2dae12b4-ff4f-4111-9f78-38be691fd993"
+   ]
+  }
+ },
+ {
+  "id": "71a0a6b6-a890-4897-a9ff-f7b64622708e",
+  "label": "웹과제 8장 08번",
+  "before": {
+   "node_id": "19ad4a82-1396-4051-8dc1-e96d33aa1984",
+   "block_ids": [
+    "35cadb87-88b1-4d0a-af0e-9106f923236a",
+    "e8a9fe87-4718-4662-868a-c97cba97ec4d"
+   ]
+  },
+  "after": {
+   "node_id": "19ad4a82-1396-4051-8dc1-e96d33aa1984",
+   "block_ids": [
+    "35cadb87-88b1-4d0a-af0e-9106f923236a",
+    "28e10f4e-b726-4248-9cc8-ab975b9b41b6"
+   ]
+  }
+ },
+ {
+  "id": "13c65353-34dd-4fbf-85b3-19ec7e68d436",
+  "label": "웹과제 8장 09번",
+  "before": {
+   "node_id": "808d9315-7359-45fc-95bb-e727ababd20c",
+   "block_ids": [
+    "3f11f18a-ed51-464b-9c61-6580f8f73e30",
+    "e5184e89-abc5-40de-8981-cba8cae5ecaf",
+    "9e0e87c1-80e6-4417-9e41-7a90babca22c"
+   ]
+  },
+  "after": {
+   "node_id": "8a33a0ca-c837-40a7-911c-5ed88987d715",
+   "block_ids": [
+    "b802111e-9e02-4b96-9cb4-5358ec89f221"
+   ]
+  }
+ },
+ {
+  "id": "31233848-ed5e-4e1f-b73d-abaf4de460fa",
+  "label": "웹과제 8장 09번",
+  "before": {
+   "node_id": "2b8f0f59-2548-4945-9cea-49c0ebeb4011",
+   "block_ids": [
+    "87c5aed9-fa84-4250-b610-664a0f5d7468",
+    "91cb6a3e-ddda-4f17-a82f-12d0bc55ad2b",
+    "41e6b6d7-08f2-4973-8515-c7211319c9ad"
+   ]
+  },
+  "after": {
+   "node_id": "19ad4a82-1396-4051-8dc1-e96d33aa1984",
+   "block_ids": [
+    "baf1b3df-a74b-4869-9a65-6403e2a93e74"
+   ]
+  }
+ },
+ {
+  "id": "622bbda3-a417-4574-88a3-aea40d157ac7",
+  "label": "웹과제 8장 10번",
+  "before": {
+   "node_id": "e62d830d-dc96-47e2-9cae-f47bd8d2c7de",
+   "block_ids": [
+    "9b3fba9e-6678-43bc-88ec-faea05f43a88",
+    "0aaafb1f-01f1-4d24-8f42-785f67474923"
+   ]
+  },
+  "after": {
+   "node_id": "e62d830d-dc96-47e2-9cae-f47bd8d2c7de",
+   "block_ids": [
+    "9b3fba9e-6678-43bc-88ec-faea05f43a88",
+    "0aaafb1f-01f1-4d24-8f42-785f67474923",
+    "1edbb067-4e20-4cc7-b79b-95eb8615f113"
+   ]
+  }
+ },
+ {
+  "id": "7d2b6f09-4f08-44c4-b019-f6097cbcb807",
+  "label": "웹과제 8장 10번",
+  "before": {
+   "node_id": "1e964276-5919-4e7a-a8d3-1fc2207f1493",
+   "block_ids": [
+    "a2b55c29-a61c-414a-8098-ab06620ab620",
+    "59b53d14-7652-43b9-8f24-36adea7eb589"
+   ]
+  },
+  "after": {
+   "node_id": "1e964276-5919-4e7a-a8d3-1fc2207f1493",
+   "block_ids": [
+    "b4e09a4e-6323-40c5-be77-924c007d19a7",
+    "68f52f6d-c3d8-440a-b1db-dcafaf9d6dd8",
+    "1d4d4d71-e21c-4f85-af57-78e091c9cea6"
+   ]
+  }
+ },
+ {
+  "id": "99fd1d36-617b-4ec1-90e5-05d22561420d",
+  "label": "웹과제 8장 11번",
+  "before": {
+   "node_id": "fdf25627-b36d-42aa-97a1-bb258ccf8bd3",
+   "block_ids": [
+    "8db30878-53ad-48e7-a137-b21b73e8edb4",
+    "4a73a1bb-bbe8-4b26-9beb-bdac24352491",
+    "f446ff4e-df00-421d-bab8-4291bfc4a20c",
+    "3fc30688-0dc0-4d41-ad13-8360d0585d37"
+   ]
+  },
+  "after": {
+   "node_id": "fdf25627-b36d-42aa-97a1-bb258ccf8bd3",
+   "block_ids": [
+    "b20c3f2b-23ea-4045-aae0-604f4060deb5",
+    "3fc30688-0dc0-4d41-ad13-8360d0585d37",
+    "f446ff4e-df00-421d-bab8-4291bfc4a20c"
+   ]
+  }
+ },
+ {
+  "id": "e767000f-45a8-471b-9007-44c88668d3e1",
+  "label": "웹과제 8장 11번",
+  "before": {
+   "node_id": "8d8dec76-b790-4042-bb11-48476ee72a1d",
+   "block_ids": [
+    "e0db3df5-1b59-4b4d-bd4d-e8494284162a",
+    "78c49e80-80bb-41e8-9e7c-ef22bb755253",
+    "0ba9ca95-0760-4e96-b9f3-c81b4a878d63",
+    "fe7c519f-82b1-42aa-974c-8f09f21ec7b9"
+   ]
+  },
+  "after": {
+   "node_id": "8d8dec76-b790-4042-bb11-48476ee72a1d",
+   "block_ids": [
+    "0942f4ac-35ca-4445-8d0e-5dcc44334e8b",
+    "fe7c519f-82b1-42aa-974c-8f09f21ec7b9",
+    "0ba9ca95-0760-4e96-b9f3-c81b4a878d63"
+   ]
+  }
+ },
+ {
+  "id": "c0193c21-4107-4587-908d-3930d143c6b6",
+  "label": "웹과제 8장 13번",
+  "before": {
+   "node_id": "2b8f0f59-2548-4945-9cea-49c0ebeb4011",
+   "block_ids": []
+  },
+  "after": {
+   "node_id": "2b8f0f59-2548-4945-9cea-49c0ebeb4011",
+   "block_ids": [
+    "87c5aed9-fa84-4250-b610-664a0f5d7468"
+   ]
+  }
+ },
+ {
+  "id": "f738550f-d6e7-4b5f-b658-a2e8eef4475a",
+  "label": "웹과제 9장 01번",
+  "before": {
+   "node_id": "35498e03-ddee-4aa2-bf0d-7cf555ce4254",
+   "block_ids": [
+    "92f204f1-f3a3-4e1d-90c5-81cec8760960",
+    "2ccbdc7d-bef1-4e59-8280-2f5fdce40d61"
+   ]
+  },
+  "after": {
+   "node_id": "670a9767-1382-4be2-930f-cf48dc07a3bb",
+   "block_ids": [
+    "e29a51aa-6ae9-441f-92a9-bf8fb3ff3ded",
+    "91cb6a3e-ddda-4f17-a82f-12d0bc55ad2b"
+   ]
+  }
+ },
+ {
+  "id": "043bb715-05f4-4fd6-a236-6952279173c3",
+  "label": "웹과제 9장 02번",
+  "before": {
+   "node_id": "72a81e8b-406e-40e1-b502-d24cc6de8894",
+   "block_ids": [
+    "c5d0d2ae-6fb2-43e3-adb1-48b266b9a571",
+    "04b516b5-4892-4c57-bae7-7c828392a01a"
+   ]
+  },
+  "after": {
+   "node_id": "72a81e8b-406e-40e1-b502-d24cc6de8894",
+   "block_ids": [
+    "c5d0d2ae-6fb2-43e3-adb1-48b266b9a571"
+   ]
+  }
+ },
+ {
+  "id": "35315e43-7914-4d39-a68b-67b3565081b9",
+  "label": "웹과제 9장 02번",
+  "before": {
+   "node_id": "dca988e3-ded0-4abb-8cd6-bd4dfa3341c4",
+   "block_ids": []
+  },
+  "after": {
+   "node_id": "dca988e3-ded0-4abb-8cd6-bd4dfa3341c4",
+   "block_ids": [
+    "70414a8c-a4be-4b44-811a-7c0009658597"
+   ]
+  }
+ },
+ {
+  "id": "a4caa8a3-1c4f-4bc9-afd9-7e98c0735d68",
+  "label": "웹과제 9장 03번",
+  "before": {
+   "node_id": "dca988e3-ded0-4abb-8cd6-bd4dfa3341c4",
+   "block_ids": []
+  },
+  "after": {
+   "node_id": "1588864e-f326-459c-a09c-59ec55d2b747",
+   "block_ids": [
+    "7ce37299-09fb-4e8c-9426-60c5c9d437f3",
+    "f0355c33-c030-45a9-8f9e-1791ebe82ede"
+   ]
+  }
+ },
+ {
+  "id": "dd734a1e-0ab3-47ea-af17-62f604546592",
+  "label": "웹과제 9장 03번",
+  "before": {
+   "node_id": "72a81e8b-406e-40e1-b502-d24cc6de8894",
+   "block_ids": [
+    "0d696e43-ec46-44e3-8efe-f973e58840e3",
+    "dc227531-76ef-49ae-a325-351d501c6544",
+    "d66c05be-2303-4e8f-8557-a9f482bcdaf2"
+   ]
+  },
+  "after": {
+   "node_id": "72a81e8b-406e-40e1-b502-d24cc6de8894",
+   "block_ids": [
+    "0d696e43-ec46-44e3-8efe-f973e58840e3",
+    "dc227531-76ef-49ae-a325-351d501c6544"
+   ]
+  }
+ },
+ {
+  "id": "c03444ea-a512-4cca-951b-b2ca79daf5c0",
+  "label": "웹과제 9장 04번",
+  "before": {
+   "node_id": "eae081e5-7648-486f-aa86-390b41388372",
+   "block_ids": [
+    "903fbb61-0ea7-425c-8c73-b83fe047d77b",
+    "965e3fcc-0e01-48a0-b558-9906dc661d99",
+    "7b82c3d8-0612-4461-8c21-d9fa77423c84"
+   ]
+  },
+  "after": {
+   "node_id": "14a677c4-209a-4633-b6e7-f48ca158b9e8",
+   "block_ids": [
+    "965e3fcc-0e01-48a0-b558-9906dc661d99",
+    "903fbb61-0ea7-425c-8c73-b83fe047d77b",
+    "7b82c3d8-0612-4461-8c21-d9fa77423c84"
+   ]
+  }
+ },
+ {
+  "id": "f8ebadef-79d9-4e93-89d4-a1d7c514fc1f",
+  "label": "웹과제 9장 04번",
+  "before": {
+   "node_id": "01ffeeec-f9d1-41e2-9595-d7d913ace1f4",
+   "block_ids": []
+  },
+  "after": {
+   "node_id": "01ffeeec-f9d1-41e2-9595-d7d913ace1f4",
+   "block_ids": [
+    "4b00c9e8-07b7-471b-89ae-97a85c310f77",
+    "310082f9-8a36-4661-8ef0-18aaeab6310c",
+    "65121c3b-94b0-47b8-b190-953600da4ed2"
+   ]
+  }
+ },
+ {
+  "id": "ff834a31-fff7-4dbb-80ff-5e0757258b23",
+  "label": "웹과제 9장 05번",
+  "before": {
+   "node_id": "1fee1048-9bd4-49a3-bc78-616e99614cc0",
+   "block_ids": [
+    "133cb8ed-d8aa-49a1-8e04-af7027b297a5"
+   ]
+  },
+  "after": {
+   "node_id": "1fee1048-9bd4-49a3-bc78-616e99614cc0",
+   "block_ids": [
+    "87bb8a98-c5c4-4dd7-9baa-46914773af09"
+   ]
+  }
+ },
+ {
+  "id": "57884995-e027-4726-8956-bb31acc4755b",
+  "label": "웹과제 9장 06번",
+  "before": {
+   "node_id": "77b3fea3-0e89-4838-b2c8-40ad49a7c832",
+   "block_ids": [
+    "1bc69a3b-64f5-4529-80a5-de643250b206",
+    "47bf5afe-c7c2-410f-9c04-beaae3bf6c33",
+    "efcd7344-379b-4799-b201-4c532b695506"
+   ]
+  },
+  "after": {
+   "node_id": "2a424d68-6f65-4ed7-8f4f-8853150ffbf4",
+   "block_ids": [
+    "a6e87b9e-53b9-4d0b-9c95-6a06efe2c6ad"
+   ]
+  }
+ },
+ {
+  "id": "f41a21f8-f5e6-48d5-8acd-d8e5798290e6",
+  "label": "웹과제 9장 06번",
+  "before": {
+   "node_id": "f80a4ee5-5b35-4453-9bf0-0b854d742d22",
+   "block_ids": [
+    "2183bf4c-f01a-498f-8760-227f80f3979e",
+    "09a22a6e-7b67-47f4-b8de-81cec00c9ea2",
+    "7a23fed1-4913-4404-b2a5-e019613392c8"
+   ]
+  },
+  "after": {
+   "node_id": "f80a4ee5-5b35-4453-9bf0-0b854d742d22",
+   "block_ids": [
+    "7a23fed1-4913-4404-b2a5-e019613392c8",
+    "2183bf4c-f01a-498f-8760-227f80f3979e",
+    "09a22a6e-7b67-47f4-b8de-81cec00c9ea2"
+   ]
+  }
+ },
+ {
+  "id": "232d7826-9c2e-4325-9fa5-640969703425",
+  "label": "웹과제 9장 07번",
+  "before": {
+   "node_id": "634d688c-306c-473d-a64b-03ef15e532b2",
+   "block_ids": []
+  },
+  "after": {
+   "node_id": "35498e03-ddee-4aa2-bf0d-7cf555ce4254",
+   "block_ids": [
+    "b674fb73-f5c2-4e53-9135-e3d9e19395eb",
+    "2086ffd8-7ea3-47eb-92e7-8b1ab2ef4080",
+    "116432e6-2389-4210-a3a1-beaf24f5fe0e"
+   ]
+  }
+ },
+ {
+  "id": "96f1baea-71fb-47dc-91c1-a5dae336b55a",
+  "label": "웹과제 9장 07번",
+  "before": {
+   "node_id": "1217ce59-950a-46c1-81cc-e797b98620f6",
+   "block_ids": [
+    "762c8225-810c-4bfd-9029-5578b9ad7f5b",
+    "a19cfd50-8b01-4d40-b03c-50847ed672ea",
+    "9787bf09-b83d-466f-9255-d9c937cc5773"
+   ]
+  },
+  "after": {
+   "node_id": "1217ce59-950a-46c1-81cc-e797b98620f6",
+   "block_ids": [
+    "762c8225-810c-4bfd-9029-5578b9ad7f5b",
+    "a19cfd50-8b01-4d40-b03c-50847ed672ea",
+    "064d15e5-b415-4a40-8604-959aae5f3788"
+   ]
+  }
+ },
+ {
+  "id": "bb4bf425-0c93-4404-bba5-68ecc1d6929c",
+  "label": "웹과제 9장 08번",
+  "before": {
+   "node_id": "4302410e-c4b4-4e04-af7f-42f9dd2e2af8",
+   "block_ids": []
+  },
+  "after": {
+   "node_id": "4302410e-c4b4-4e04-af7f-42f9dd2e2af8",
+   "block_ids": [
+    "e0a9450e-5677-4c37-af4d-bada83e6db5d",
+    "8572b4fd-f37f-4acf-a463-04897232dc2e"
+   ]
+  }
+ },
+ {
+  "id": "f4c540e5-00ef-4ca0-8b70-ca1f38fc08c4",
+  "label": "웹과제 9장 08번",
+  "before": {
+   "node_id": "8be50ce0-b43a-4a1b-82a2-c4e4094ec898",
+   "block_ids": [
+    "ea95d770-9ef3-40cd-ab74-cf753cf0fba6",
+    "f43977e4-e1dc-4ca6-b8c3-067f8169df06",
+    "711fe4e8-6928-4484-b844-463eea382e8a"
+   ]
+  },
+  "after": {
+   "node_id": "8be50ce0-b43a-4a1b-82a2-c4e4094ec898",
+   "block_ids": [
+    "f43977e4-e1dc-4ca6-b8c3-067f8169df06",
+    "711fe4e8-6928-4484-b844-463eea382e8a"
+   ]
+  }
+ },
+ {
+  "id": "ab63fdd4-ad47-471f-aef3-4d9f3eea2e0c",
+  "label": "웹과제 9장 09번",
+  "before": {
+   "node_id": "77b3fea3-0e89-4838-b2c8-40ad49a7c832",
+   "block_ids": [
+    "9413b9c0-5d01-4696-876f-d4280906a1bf",
+    "b674fb73-f5c2-4e53-9135-e3d9e19395eb"
+   ]
+  },
+  "after": {
+   "node_id": "2a424d68-6f65-4ed7-8f4f-8853150ffbf4",
+   "block_ids": [
+    "9423386d-6057-40f7-afdb-74e56cc4ead4",
+    "2054a904-9d1a-4898-9f4c-77f5a3a275be"
+   ]
+  }
+ },
+ {
+  "id": "b6b569ed-8aa8-4ec2-acee-db74e69849a4",
+  "label": "웹과제 9장 10번",
+  "before": {
+   "node_id": "0bba398d-2ec5-4fe0-aef9-052f045bd67e",
+   "block_ids": [
+    "a19cfd50-8b01-4d40-b03c-50847ed672ea",
+    "5f831a47-5b68-4b8e-bcc0-a384b6aceaf2"
+   ]
+  },
+  "after": {
+   "node_id": "0bba398d-2ec5-4fe0-aef9-052f045bd67e",
+   "block_ids": [
+    "a19cfd50-8b01-4d40-b03c-50847ed672ea"
+   ]
+  }
+ },
+ {
+  "id": "e1a1f18e-08cf-482f-892d-3b1fb3c4717b",
+  "label": "웹과제 9장 10번",
+  "before": {
+   "node_id": "0af81351-cae0-45d8-9518-cf5258f887e2",
+   "block_ids": []
+  },
+  "after": {
+   "node_id": "0af81351-cae0-45d8-9518-cf5258f887e2",
+   "block_ids": [
+    "2086ffd8-7ea3-47eb-92e7-8b1ab2ef4080"
+   ]
+  }
+ },
+ {
+  "id": "0a83b09c-fc3e-47c7-bf9d-670b4683621b",
+  "label": "웹과제 9장 11번",
+  "before": {
+   "node_id": "6de8ebff-45d1-4f3c-b7c1-3266f760c710",
+   "block_ids": [
+    "2d6b87d9-383b-4b21-94ac-09ac0cd999f3",
+    "7595e363-5419-464e-adc1-ef2958343b42",
+    "7695206d-6298-4f01-bb68-de0dc5c71eaf",
+    "064d15e5-b415-4a40-8604-959aae5f3788"
+   ]
+  },
+  "after": {
+   "node_id": "6de8ebff-45d1-4f3c-b7c1-3266f760c710",
+   "block_ids": [
+    "2d6b87d9-383b-4b21-94ac-09ac0cd999f3",
+    "064d15e5-b415-4a40-8604-959aae5f3788",
+    "7595e363-5419-464e-adc1-ef2958343b42"
+   ]
+  }
+ },
+ {
+  "id": "0ad364d8-d861-49fb-b7ff-34c397b46463",
+  "label": "웹과제 9장 11번",
+  "before": {
+   "node_id": "055cdf97-b5bc-4a98-8ae1-abe0670219ba",
+   "block_ids": [
+    "1394c90d-bb34-455c-8206-70708768e5e0",
+    "55f0d630-9bdc-4549-ab25-ebbc50df8004"
+   ]
+  },
+  "after": {
+   "node_id": "1588864e-f326-459c-a09c-59ec55d2b747",
+   "block_ids": [
+    "36cf9255-ba01-4d79-9b1b-9261ae90a55c",
+    "52cfade3-6e95-4d42-9674-d9fd8786678d",
+    "55f0d630-9bdc-4549-ab25-ebbc50df8004"
+   ]
+  }
+ },
+ {
+  "id": "5c550345-ce74-4196-8348-f0e1cf557121",
+  "label": "웹과제 9장 12번",
+  "before": {
+   "node_id": "b5b12801-761a-4416-9334-47f0042ddc02",
+   "block_ids": []
+  },
+  "after": {
+   "node_id": "a7de1cfb-2f3f-47a9-aa86-805b92e968d9",
+   "block_ids": [
+    "65121c3b-94b0-47b8-b190-953600da4ed2",
+    "3571b3a8-f94f-4551-a6d3-f7ac20fe243b",
+    "2ccbdc7d-bef1-4e59-8280-2f5fdce40d61"
+   ]
+  }
+ },
+ {
+  "id": "4232c354-9ca2-48d7-9b76-a1698f1a2cca",
+  "label": "웹과제 9장 13번",
+  "before": {
+   "node_id": "c8369071-7b40-4515-a3c0-1ac355d4d62b",
+   "block_ids": [
+    "219eee5a-ead4-4d4e-bb1a-dcc8e0db6e86",
+    "ba335f92-1a7d-43e5-ab79-dae6ff3c9be4",
+    "31df3ad0-f9e9-4d20-bfae-726c8e1d8ce6",
+    "7595e363-5419-464e-adc1-ef2958343b42"
+   ]
+  },
+  "after": {
+   "node_id": "c8369071-7b40-4515-a3c0-1ac355d4d62b",
+   "block_ids": [
+    "219eee5a-ead4-4d4e-bb1a-dcc8e0db6e86",
+    "ba335f92-1a7d-43e5-ab79-dae6ff3c9be4",
+    "31df3ad0-f9e9-4d20-bfae-726c8e1d8ce6"
+   ]
+  }
+ },
+ {
+  "id": "9c3082b9-66dd-49d6-89bc-40fa7ccff3cf",
+  "label": "웹과제 9장 13번",
+  "before": {
+   "node_id": "77b3fea3-0e89-4838-b2c8-40ad49a7c832",
+   "block_ids": []
+  },
+  "after": {
+   "node_id": "77b3fea3-0e89-4838-b2c8-40ad49a7c832",
+   "block_ids": [
+    "9413b9c0-5d01-4696-876f-d4280906a1bf",
+    "1bc69a3b-64f5-4529-80a5-de643250b206"
+   ]
+  }
+ },
+ {
+  "id": "41a53a30-2763-4f61-aa00-1e79996295df",
+  "label": "웹과제 9장 14번",
+  "before": {
+   "node_id": "465ad82f-b4a9-4a23-9d97-8d3d468db339",
+   "block_ids": [
+    "2c67fda2-19c4-40ca-b3ea-fb85946de212",
+    "10c4e648-9930-4e62-a192-75aa0060faeb"
+   ]
+  },
+  "after": {
+   "node_id": "97b8f8a5-3219-4b98-b09b-9cba36b440c4",
+   "block_ids": [
+    "10c4e648-9930-4e62-a192-75aa0060faeb"
+   ]
+  }
+ },
+ {
+  "id": "9f502a2a-ccbf-407b-899d-9f3cfbe465e9",
+  "label": "웹과제 9장 14번",
+  "before": {
+   "node_id": "77dc65df-7fc2-4671-b6a2-f62d3d10583b",
+   "block_ids": []
+  },
+  "after": {
+   "node_id": "77dc65df-7fc2-4671-b6a2-f62d3d10583b",
+   "block_ids": [
+    "ecaac98c-5851-4a31-b45c-c22204c03db1"
+   ]
+  }
+ }
+]
