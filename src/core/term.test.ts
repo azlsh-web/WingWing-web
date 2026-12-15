@@ -85,7 +85,7 @@ describe('시험', () => {
     expect(examsDone([], new Date())).toBeUndefined();
     // 끝 시각이 없으면 시작 + 2시간, 시간 미정이면 그날 밤 12시
     expect(examEnd(exam('퀴즈', '2026-12-18T13:30:00+09:00'))?.toISOString()).toBe('2026-12-18T06:30:00.000Z');
-    expect(examEnd({ ...exam('퀴즈', '2026-12-18T00:00:00+09:00'), timeTbd: true })?.getTime()).toBe(new Date(2026, 11, 19).getTime());
+    expect(examEnd({ ...exam('퀴즈', new Date(2026, 11, 18).toISOString()), timeTbd: true })?.getTime()).toBe(new Date(2026, 11, 19).getTime()); // 내 시간대 그날 0시 → 다음 날 0시
   });
 
   it('범위: 직접 고른 것 아래 단원, 없으면 그 시험 전에 들어온 단원(기말은 중간 뒤)', () => {

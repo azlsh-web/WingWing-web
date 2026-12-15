@@ -1,51 +1,84 @@
 /**
  * 시험이 다 끝난 과목: D-day 자리에 ♥ (사용자 2026-12-15).
  * 마우스를 올리면 "수고하셨습니다", 누르면 전체 화면에 폭죽 · 꽃가루 · 떠오르는 하트와 함께 고생했다는 말.
- * 길게(약 15초) 터지다가 마지막에 한꺼번에 크게 터진다. 아무 데나 누르거나 Esc면 닫힌다.
- * 색은 tokens.css 변수를 읽어 쓴다 — 테마가 바뀌어도 그 테마 색으로 터진다.
+ * 폭죽이 점점 잦아지다 마지막에 한꺼번에 크게 터진 뒤, 배경이 밤하늘로 바뀌며 "주마등" —
+ * 그 과목에서 내가 한 일(처음 시작한 날 · 칠한 문장 · 포스트잇 · 다시 맞힌 문제 …)을 날짜순으로 돌아보고 정리로 끝난다.
+ * 기록이 없으면 폭죽만(약 16초 뒤 스르르 닫힘). 아무 데나 누르거나 Esc면 닫힌다.
+ * 폭죽 색은 tokens.css 변수를 읽어 쓴다 — 테마가 바뀌어도 그 테마 색으로 터진다.
  */
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { Heart } from 'lucide-react';
+import type { Recap, RecapScene } from '../core';
 import './Cheer.css';
 
-/** D-day 자리의 ♥. tipBelow: 이름표를 아래에 (홈 카드). 왼쪽 줄 안에서는 줄의 data-tip이 옆에 띄운다 */
-export function ExamHeart({ subject, exam, className = '', tipBelow }: { subject?: string; exam?: string; className?: string; tipBelow?: boolean }) {
+/** D-day 자리의 ♥. tipBelow: 이름표를 아래에 (홈 카드). 왼쪽 줄 안에서는 줄의 data-tip이 옆에 띄운다.
+ *  loadRecap: 누를 때 내 기록을 받아 주마등을 만든다 — 폭죽이 터지는 동안 받는다 */
+export function ExamHeart({ subject, exam, className = '', tipBelow, loadRecap }: {
+  subject?: string; exam?: string; className?: string; tipBelow?: boolean; loadRecap?: () => Promise<Recap | null>;
+}) {
   const [open, setOpen] = useState(false);
+  const [recap, setRecap] = useState<Recap | null | undefined>(undefined);
+  const start = () => {
+    setOpen(true);
+    if (!loadRecap) { setRecap(null); return; }
+    setRecap(undefined);
+    loadRecap().then(setRecap, () => setRecap(null));
+  };
   return (
     <>
       <button type="button" className={`exam-heart${tipBelow ? ' tip-below' : ''} ${className}`} data-tip="수고하셨습니다"
-        aria-label={`수고하셨습니다${subject ? ` — ${subject}` : ''} 시험이 모두 끝났어요`} onClick={() => setOpen(true)}>
+        aria-label={`수고하셨습니다${subject ? ` — ${subject}` : ''} 시험이 모두 끝났어요`} onClick={start}>
         <Heart size={16} fill="currentColor" strokeWidth={0} aria-hidden />
       </button>
-      {open && <Cheer subject={subject} exam={exam} onClose={() => setOpen(false)} />}
+      {open && <Cheer subject={subject} exam={exam} recap={recap} onClose={() => setOpen(false)} />}
     </>
   );
 }
 
-const SHOW_MS = 16_000; // 이만큼 지나면 스르르 닫힌다
+const SHOW_MS = 16_000; // 주마등이 없으면 이만큼 지나 스르르 닫힌다
 const FINALE_MS = 9_500; // 마지막 한꺼번에 터지기
 const ROCKETS_UNTIL = 11_500;
+const MEMORIES_AT = 12_500; // 주마등 시작 — 마지막 한꺼번에 터진 불꽃이 다 진 뒤
+const SCENE_MS = 4_600; // 장면 하나
 const LEAVE_MS = 900;
 const CLOSE_GUARD_MS = 900; // 여는 클릭이 두 번 눌려 바로 닫히지 않게
 
-export function Cheer({ subject, exam, onClose }: { subject?: string; exam?: string; onClose: () => void }) {
+type Phase = { at: 'cheer' } | { at: 'scene'; i: number } | { at: 'summary' };
+
+/** recap: undefined = 아직 받는 중, null = 기록 없음(폭죽만) */
+export function Cheer({ subject, exam, recap, onClose }: { subject?: string; exam?: string; recap?: Recap | null; onClose: () => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fallRef = useRef<HTMLCanvasElement>(null);
   const [leaving, setLeaving] = useState(false);
-  const openedAt = useRef(0);
+  const [phase, setPhase] = useState<Phase>({ at: 'cheer' });
+  const [openedAt] = useState(() => performance.now());
+  const calm = useRef(false);
   const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
   const close = () => {
-    if (performance.now() - openedAt.current < CLOSE_GUARD_MS) return;
+    if (performance.now() - openedAt < CLOSE_GUARD_MS) return;
     setLeaving(true);
   };
 
+  // 기록이 오면 MEMORIES_AT에 주마등으로, 없으면 SHOW_MS에 닫는다
   useEffect(() => {
-    openedAt.current = performance.now();
-    const auto = window.setTimeout(() => setLeaving(true), SHOW_MS);
-    return () => window.clearTimeout(auto);
-  }, []);
+    if (recap === undefined) return;
+    const left = (ms: number) => Math.max(0, ms - (performance.now() - openedAt));
+    if (!recap || (!recap.scenes.length && !recap.days)) {
+      const t = window.setTimeout(() => setLeaving(true), left(SHOW_MS));
+      return () => window.clearTimeout(t);
+    }
+    const t = window.setTimeout(() => { calm.current = true; setPhase(recap.scenes.length ? { at: 'scene', i: 0 } : { at: 'summary' }); }, left(MEMORIES_AT));
+    return () => window.clearTimeout(t);
+  }, [recap, openedAt]);
+
+  // 장면 넘기기
+  useEffect(() => {
+    if (phase.at !== 'scene' || !recap) return;
+    const t = window.setTimeout(() => setPhase(phase.i + 1 < recap.scenes.length ? { at: 'scene', i: phase.i + 1 } : { at: 'summary' }), SCENE_MS);
+    return () => window.clearTimeout(t);
+  }, [phase, recap]);
 
   useEffect(() => {
     if (!leaving) return;
@@ -62,15 +95,17 @@ export function Cheer({ subject, exam, onClose }: { subject?: string; exam?: str
   useEffect(() => {
     const canvas = canvasRef.current, fall = fallRef.current;
     if (!canvas || !fall || reduced) return;
-    return runFireworks(canvas, fall);
+    return runFireworks(canvas, fall, () => calm.current);
   }, [reduced]);
 
   const title = '수고하셨습니다';
   const line = subject ? `${subject}${exam ? ` ${exam}` : ''}까지 전부 끝났어요` : '시험이 전부 끝났어요';
+  const memories = phase.at !== 'cheer';
 
   return createPortal(
-    <button type="button" className={`cheer${leaving ? ' leaving' : ''}${reduced ? ' still' : ''}`} onClick={close} autoFocus
+    <button type="button" className={`cheer${leaving ? ' leaving' : ''}${reduced ? ' still' : ''}${memories ? ' memories' : ''}`} onClick={close} autoFocus
       aria-label={`${title}. ${line}. 한 학기 동안 정말 고생 많았어요. 누르면 닫혀요`}>
+      <span className="cheer-sky" aria-hidden><span className="cheer-stars" /><span className="cheer-aurora" /></span>
       <span className="cheer-glow" aria-hidden />
       <canvas ref={canvasRef} className="cheer-canvas" aria-hidden />
       <canvas ref={fallRef} className="cheer-canvas" aria-hidden />
@@ -83,9 +118,104 @@ export function Cheer({ subject, exam, onClose }: { subject?: string; exam?: str
         <span className="cheer-line cheer-line2">한 학기 동안 정말 고생 많았어요</span>
         <span className="cheer-line cheer-line3">이제 푹 쉬어요 🎉</span>
       </span>
+      {recap && phase.at === 'scene' && recap.scenes[phase.i] && (
+        <span className="cheer-memory" aria-live="polite">
+          <MemoryScene key={phase.i} scene={recap.scenes[phase.i]!} subject={subject} />
+          <span className="cheer-reel" aria-hidden>
+            {recap.scenes.map((_, i) => <i key={i} className={i < phase.i ? 'past' : i === phase.i ? 'now' : ''} />)}
+          </span>
+        </span>
+      )}
+      {recap && phase.at === 'summary' && <Summary recap={recap} subject={subject} />}
       <span className="cheer-hint" aria-hidden>아무 데나 누르면 닫혀요</span>
     </button>,
     document.body,
+  );
+}
+
+// ── 주마등 장면
+
+const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
+/** "10월 27일 화요일 · 밤 9:12" */
+function when(at: string): string {
+  const d = new Date(at);
+  const h = d.getHours();
+  const part = h < 5 ? '새벽' : h < 12 ? '오전' : h < 18 ? '오후' : '밤';
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${d.getMonth() + 1}월 ${d.getDate()}일 ${WEEK[d.getDay()]}요일 · ${part} ${h12}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+function sceneWords(s: RecapScene, subject?: string): { head: string; sub?: string } {
+  switch (s.kind) {
+    case 'start': return { head: `이날, ${subject ? `${subject} ` : ''}공부를 시작했어요`, sub: s.text ? '처음 본 것' : undefined };
+    case 'mark': return { head: s.style === 'underline' ? '이 문장에 밑줄을 그었어요' : '이 문장에 형광펜을 칠했어요' };
+    case 'note': return { head: '포스트잇에 이렇게 적어 뒀어요' };
+    case 'comeback': return { head: s.misses > 1 ? `${s.misses}번 틀렸던 문제, 이날 결국 맞혔어요` : '틀렸던 문제, 이날 다시 맞혔어요' };
+    case 'busy': return { head: `이날은 문제를 ${s.count}번이나 풀었어요` };
+    case 'night': { const h = new Date(s.at).getHours(); return { head: `${h < 5 ? `새벽 ${h === 0 ? 12 : h}시` : `밤 ${h % 12}시`}에도 공부하고 있었어요` }; }
+    case 'memo': return { head: '연습장에 이렇게 풀었어요' };
+    case 'last': return { head: '시험 전에 마지막으로 푼 문제' };
+  }
+}
+
+function MemoryScene({ scene, subject }: { scene: RecapScene; subject?: string }) {
+  const { head, sub } = sceneWords(scene, subject);
+  return (
+    <span className="cheer-scene">
+      <span className="cheer-when">{when(scene.at)}</span>
+      <span className="cheer-head">{head}</span>
+      {sub && <span className="cheer-sub">{sub}</span>}
+      <SceneShow scene={scene} />
+    </span>
+  );
+}
+
+/** 장면의 그림: 칠한 문장은 그 펜 색으로, 포스트잇은 종이로, 문제는 카드로. 결과는 색 점으로만 */
+function SceneShow({ scene: s }: { scene: RecapScene }) {
+  switch (s.kind) {
+    case 'mark':
+      return <span className="cheer-quote"><span className={`cheer-pen ${s.style}`} data-color={s.color}>{s.text}</span></span>;
+    case 'note':
+      return <span className="cheer-postit" data-color={s.color}>{s.text}</span>;
+    case 'memo':
+      return <span className="cheer-memo">{s.text}</span>;
+    case 'busy':
+      return <span className="cheer-dots">{s.results.slice(0, 60).map((r, i) => <i key={i} data-r={r} style={{ '--i': i } as CSSProperties} />)}</span>;
+    case 'comeback':
+      return <span className="cheer-card">{s.text}<span className="cheer-turn"><i data-r="x" /><i className="cheer-arrow" /><i data-r="o" /></span></span>;
+    case 'last':
+      return <span className="cheer-card">{s.text}<span className="cheer-turn"><i data-r={s.result} /></span></span>;
+    case 'start':
+    case 'night':
+      return s.text ? <span className="cheer-card">{s.text}</span> : null;
+  }
+}
+
+/** 받침이 있으면 '과', 없으면 '와' (괄호 · 띄어쓰기는 건너뛰고 마지막 한글로 본다) */
+function withWa(word: string): string {
+  const last = [...word.replace(/[\s)\]]+$/, '')].at(-1) ?? '';
+  const code = last.charCodeAt(0) - 0xac00;
+  return code >= 0 && code < 11172 && code % 28 !== 0 ? '과' : '와';
+}
+
+function Summary({ recap: r, subject }: { recap: Recap; subject?: string }) {
+  const stats: [string, string][] = [
+    ...(r.solves ? [['✍️', `문제 ${r.solves}번 풀고 ${r.right}번 맞힘`] as [string, string]] : []),
+    ...(r.marks ? [['🖍️', `펜으로 ${r.marks}번 칠함`] as [string, string]] : []),
+    ...(r.notes ? [['📝', `포스트잇 ${r.notes}장`] as [string, string]] : []),
+    ...(r.memos ? [['🗒️', `연습장 ${r.memos}장`] as [string, string]] : []),
+    ...(r.edits ? [['✏️', `내 글로 고친 곳 ${r.edits}군데`] as [string, string]] : []),
+  ];
+  return (
+    <span className="cheer-summary" aria-live="polite">
+      <span className="cheer-head">{subject ? `${subject}${withWa(subject)} 함께한 ${r.days}일` : `함께한 ${r.days}일`}</span>
+      <span className="cheer-stats">
+        {stats.map(([icon, text], i) => <span key={text} className="cheer-stat" style={{ '--i': i } as CSSProperties}><span aria-hidden>{icon}</span>{text}</span>)}
+      </span>
+      <span className="cheer-bye" style={{ '--i': stats.length } as CSSProperties}>
+        <Heart size={22} fill="currentColor" strokeWidth={0} aria-hidden /> 정말 수고 많았어요
+      </span>
+    </span>
   );
 }
 
@@ -124,7 +254,7 @@ function heartPath(ctx: CanvasRenderingContext2D, x: number, y: number, s: numbe
   ctx.closePath();
 }
 
-function runFireworks(canvas: HTMLCanvasElement, fall: HTMLCanvasElement): () => void {
+function runFireworks(canvas: HTMLCanvasElement, fall: HTMLCanvasElement, calm: () => boolean): () => void {
   const ctx = canvas.getContext('2d');
   const fx = fall.getContext('2d');
   if (!ctx || !fx) return () => {};
@@ -219,6 +349,10 @@ function runFireworks(canvas: HTMLCanvasElement, fall: HTMLCanvasElement): () =>
       const many = t > 5_000 ? 2 : 1;
       for (let i = 0; i < many; i++) launch();
       nextRocket = t + Math.max(260, 1_100 - t / 9);
+    } else if (t >= ROCKETS_UNTIL && calm() && t >= nextRocket) {
+      // 주마등 동안: 멀리서 가끔, 화면 양옆으로만 (가운데 글을 가리지 않게)
+      launch(w * (Math.random() < 0.5 ? 0.04 + Math.random() * 0.18 : 0.78 + Math.random() * 0.18), undefined, 0.7);
+      nextRocket = t + 2_600 + Math.random() * 1_400;
     }
     if (!finaleDone && t >= FINALE_MS) {
       finaleDone = true;
@@ -227,13 +361,14 @@ function runFireworks(canvas: HTMLCanvasElement, fall: HTMLCanvasElement): () =>
     }
     // 꽃가루는 위에서 계속 내린다 (닫힐 때까지)
     if (t >= nextPaper) {
-      for (let i = 0; i < (small ? 2 : 4); i++) addPaper(Math.random() * w, -10, true);
-      nextPaper = t + 90;
+      const quiet = calm();
+      for (let i = 0; i < (quiet ? 1 : small ? 2 : 4); i++) addPaper(Math.random() * w, -10, true);
+      nextPaper = t + (quiet ? 320 : 90);
     }
     // 하트가 아래에서 천천히 떠오른다
     if (t >= nextFloaty) {
       addFloaty();
-      nextFloaty = t + (small ? 520 : 360);
+      nextFloaty = t + (calm() ? 900 : small ? 520 : 360);
     }
 
     // 꼬리가 남게: 지우개를 조금씩만

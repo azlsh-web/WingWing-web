@@ -578,7 +578,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
       <img src="/icons/view-workbook.png" alt="" />
     </button>
   </>;
-  const home = <SubjectHome exams={snap.exams} subject={snap.subject.name} onHome={onHome} />;
+  const home = <SubjectHome exams={snap.exams} subject={snap.subject.name} subjectId={snap.subject.id} onHome={onHome} />;
   // 폰에서 설정의 ×를 누르면 목차 판으로 돌아간다 (들어온 길 그대로)
   const settingsButton = <SettingsButton className="rail-btn rail-panel-btn" open={settingsOpen}
     onToggle={() => setPanel((open) => (open === 'settings' ? (phone ? 'toc' : null) : 'settings'))} />;

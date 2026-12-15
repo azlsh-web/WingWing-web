@@ -2,13 +2,14 @@
 import { QueryClient, QueryClientProvider, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
 import { requireSupabase } from '../config/supabase';
-import type { Id, MarkColor, NoteAnchor, NotePlace, QuizAttempt, QuizMemo, QuizUserState, SubjectSnapshot, TextEdit, TextEditTarget, UserNote } from '../types/schema';
+import type { Exam, Id, MarkColor, NoteAnchor, NotePlace, QuizAttempt, QuizMemo, QuizUserState, SubjectSnapshot, TextEdit, TextEditTarget, UserNote } from '../types/schema';
 import { createHttpPort } from './http/httpPort';
 import type { AskDone, Billing, DataPort, NotePatch } from './port';
 import { trackBusy } from './busy';
 import { markOps } from './markOps';
 import { retrySubject } from './retry';
 import { createMockPort } from './mock/mockPort';
+import { buildRecap, type Recap } from '../core';
 
 const DataContext = createContext<DataPort | null>(null);
 
@@ -126,6 +127,22 @@ export function useNoteImageUrls(subjectId: Id, paths: string[]): Map<string, st
   const map = new Map<string, string>();
   results.forEach((r, i) => { if (r.data) map.set(paths[i]!, r.data); });
   return map;
+}
+
+/** ♥ 주마등: 누를 때 그 과목의 내 기록(풀이 · 펜 · 포스트잇 · 연습장 · 내 화면 글)을 모아 장면을 만든다.
+ *  이미 받아 둔 것은 캐시에서 쓴다 (과목 화면에서 누르면 거의 바로) */
+export function useRecapLoader() {
+  const port = useData();
+  const client = useQueryClient();
+  return useCallback(async (subjectId: Id, exam?: Exam): Promise<Recap | null> => {
+    const [snap, marks, notes, edits] = await Promise.all([
+      client.fetchQuery({ queryKey: queryKeys.snapshot(subjectId), queryFn: () => port.getSnapshot(subjectId), staleTime: Infinity }),
+      client.fetchQuery({ queryKey: queryKeys.marks(subjectId), queryFn: () => port.listMarks(subjectId), staleTime: Infinity }),
+      client.fetchQuery({ queryKey: queryKeys.notes(subjectId), queryFn: () => port.listNotes(subjectId), staleTime: Infinity }),
+      client.fetchQuery({ queryKey: queryKeys.edits(subjectId), queryFn: () => port.listTextEdits(subjectId), staleTime: Infinity }),
+    ]);
+    return buildRecap({ exam, quizzes: snap.quizzes, attempts: snap.attempts, marks, notes, memos: snap.quizMemos ?? [], edits });
+  }, [port, client]);
 }
 
 /** 펜툴 표시(형광펜·밑줄). 스냅샷과 따로 읽어 칠할 때마다 과목 전체를 다시 받지 않는다 */

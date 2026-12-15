@@ -15,7 +15,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, Pencil, Play, Plus, Users } from 'lucide-react';
 import type { HomeScreenProps, SubjectTarget } from '../../app/contracts';
 import { dday, examsDone, liveSession, nextExam, subjectTerm, termKey, termLabel, termOfDate, type QuizTally, type Term } from '../../core';
-import { queryKeys, useData, useSubjectCalendars } from '../../data/DataProvider';
+import { queryKeys, useData, useRecapLoader, useSubjectCalendars } from '../../data/DataProvider';
 import type { SubjectCalendar } from '../../types/schema';
 import { ExamHeart, Loading, Skel, SkelLines } from '../../ui';
 import { tourSeen } from '../../ui/Tour';
@@ -119,6 +119,7 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, onAskLogin
   const [manageId, setManageId] = useState<string | null>(null);
   const port = useData();
   const now = useNow(30_000);
+  const loadRecap = useRecapLoader();
   useEffect(() => { port.reportPresence({ view: '홈' }); }, [port]);
 
   // 학기: 처음엔 오늘이 속한 학기, 고른 학기는 이 브라우저에 기억
@@ -220,7 +221,7 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, onAskLogin
                       <span className="hs-play" aria-hidden><Play size={13} /></span>
                     </button>
                     {/* 시험이 다 끝난 과목은 D-day 자리에 ♥ — 카드 버튼 안에 버튼을 둘 수 없어 옆에 겹쳐 둔다 */}
-                    {done && <ExamHeart subject={name} exam={done.name} className="hs-heart" tipBelow />}
+                    {done && <ExamHeart subject={name} exam={done.name} className="hs-heart" tipBelow loadRecap={() => loadRecap(id, done)} />}
                     {mine(x) && (
                       <button className="hs-edit" onClick={() => setManageId(id)} aria-label={`${name} 고치기${todo ? ', 할 일 있음' : ''}`} title={`과목 관리: 달력 · ${FEATURES.magic ? '🪄 · ' : ''}정보 · 공개 · 펜툴 · 신고 · 순서 · 지우기`}>
                         <Pencil size={13} aria-hidden />{todo && <i className="hs-todo" aria-hidden />}
