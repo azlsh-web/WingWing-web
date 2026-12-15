@@ -80,10 +80,16 @@ describe("4. 파일 업로드", () => {
     for (const p of makers) expect(`${relative(ROOT, p)}: ${readFileSync(p, "utf8").includes("verifyUploaded(")}`).toBe(`${relative(ROOT, p)}: true`);
   });
   test("Storage 버킷의 마지막 허용 형식에 아무 파일(octet-stream)·SVG가 없다", () => {
-    const sets = migrations.flatMap((p) => [...readFileSync(p, "utf8").matchAll(/allowed_mime_types\s*=\s*array\[([^\]]*)\]/gi)].map((m) => m[1]!));
+    // 사용자가 올리는 버킷(assets)의 마지막 설정만 본다 — 관리자만 올리는 sounds(효과음 · 미리 만든 쌤 목소리)는 따로 바뀐다
+    const sets = migrations.flatMap((p) => [...readFileSync(p, "utf8").matchAll(/allowed_mime_types\s*=\s*array\[([^\]]*)\][^;]*?where\s+id\s*=\s*'assets'/gi)].map((m) => m[1]!));
     const last = sets.at(-1) ?? "";
+    expect(last).not.toBe("");
     expect(last).not.toMatch(/octet-stream|svg/);
     for (const mime of Object.values(SERVER_RULES).flatMap((r) => Object.keys(r.types))) expect(last).toContain(`'${mime}'`);
+    // 다른 버킷도 아무 파일 · SVG는 받지 않는다
+    const all = migrations.flatMap((p) => [...readFileSync(p, "utf8").matchAll(/allowed_mime_types\s*=\s*array\[([^\]]*)\][^;]*?where\s+id\s*=\s*'(\w+)'/gi)].map((m) => ({ id: m[2]!, mimes: m[1]! })));
+    const lastBy = new Map(all.map((x) => [x.id, x.mimes]));
+    for (const [id, mimes] of lastBy) expect(`${id}: ${mimes}`).not.toMatch(/octet-stream|svg/);
   });
   test("업로드할 때 형식을 octet-stream으로 뭉뚱그리지 않는다", () => {
     expect(hits(code, /contentType:\s*[^,}]*octet-stream/)).toEqual([]);

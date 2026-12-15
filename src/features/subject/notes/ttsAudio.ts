@@ -2,10 +2,18 @@
  * 🎧 쌤 목소리 만들기 — 같은 문장을 다시 들을 때(⏮ · 속도 바꾸기 · 다음 문장 미리 만들기) 모델을 다시 돌리지 않게 이 화면이 잠시 기억한다.
  * 기억은 소리 파일 주소(blob:)로 두고, 오래된 것부터 버리며 주소를 풀어 메모리를 돌려준다.
  * 만든 소리는 기기에도 남긴다(tts/audioStore) — 장을 펴 둔 동안 미리 만든 것(prebuildOne)을 듣기가 바로 꺼내 튼다.
- * 찾는 순서: 이 화면의 기억 → 미리 만드는 중인 것 → 기기에 남긴 것 → 모델.
+ * 찾는 순서: 이 화면의 기억 → 미리 만드는 중인 것 → 기기에 남긴 것 → Storage에 미리 만들어 둔 것(tts/remoteAudio) → 모델.
  */
 import { bumpQueued, dropQueued, speakWithModel } from './tts/modelVoice';
 import { audioKey, getAudio, hasAudio, putAudio } from './tts/audioStore';
+import { getRemote, remoteHas } from './tts/remoteAudio';
+
+/** Storage에 미리 만들어 둔 소리를 받아 기기에도 남긴다 — 다음엔 받지 않고 바로 */
+async function fromRemote(key: string): Promise<Blob | null> {
+  const blob = await getRemote(key);
+  if (blob) void putAudio(key, blob).catch(() => undefined);
+  return blob;
+}
 
 const MAX = 60;
 const cache = new Map<string, Promise<string>>();
@@ -35,7 +43,8 @@ export function speechUrl(text: string, speaker: string, first = false): Promise
   const pending = early.get(key);
   if (pending) bumpQueued(key, first);
   const job = (pending ?? (async () => {
-    const saved = await audioKey(speaker, text).then(getAudio).catch(() => null);
+    const k = await audioKey(speaker, text);
+    const saved = (await getAudio(k).catch(() => null)) ?? (await fromRemote(k));
     return saved ?? make(key, text, speaker, { first });
   })()).then((blob) => URL.createObjectURL(blob));
   cache.set(key, job);
@@ -53,7 +62,8 @@ export function speechUrl(text: string, speaker: string, first = false): Promise
 export async function hasSpeech(text: string, speaker: string): Promise<boolean> {
   const key = `${speaker}|${text}`;
   if (cache.has(key) || early.has(key)) return true;
-  return hasAudio(await audioKey(speaker, text)).catch(() => false);
+  const k = await audioKey(speaker, text);
+  return (await hasAudio(k).catch(() => false)) || remoteHas(k);
 }
 
 /**
@@ -61,6 +71,19 @@ export async function hasSpeech(text: string, speaker: string): Promise<boolean>
  */
 export async function untilPlayable(text: string, speaker: string, wait: () => Promise<unknown>): Promise<void> {
   if (!(await hasSpeech(text, speaker).catch(() => false))) await wait();
+}
+
+/**
+ * Storage에 미리 만든 소리를 기기에 받아 둔다(ttsPrebuild) — 🎧를 누르면 받으러 가지 않고 바로 튼다.
+ * 받았으면 true. 이미 기기에 있거나 Storage에 없으면 false.
+ */
+export async function fetchRemoteOne(text: string, speaker: string): Promise<boolean> {
+  const k = await audioKey(speaker, text);
+  if (await hasAudio(k).catch(() => false)) return false;
+  const blob = await getRemote(k);
+  if (!blob) return false;
+  await putAudio(k, blob).catch(() => undefined);
+  return true;
 }
 
 /**

@@ -133,8 +133,11 @@ export function canOpus(rate: number): Promise<boolean> {
   return support;
 }
 
-/** WAV → Ogg Opus. 못 하면 null */
-export async function wavToOpus(wav: ArrayBuffer): Promise<Blob | null> {
+/**
+ * WAV → Ogg Opus. 못 하면 null.
+ * bitrate: 기기에 남기는 것은 64kbps, Storage에 미리 만들어 두는 것은 자리(무료 1GB)에 맞춰 더 낮게(tools/tts-pregen).
+ */
+export async function wavToOpus(wav: ArrayBuffer, bitrate = BITRATE): Promise<Blob | null> {
   const pcm = wavSamples(wav);
   if (!pcm || !pcm.samples.length || !(await canOpus(pcm.rate))) return null;
   const packets: Uint8Array[] = [];
@@ -155,7 +158,7 @@ export async function wavToOpus(wav: ArrayBuffer): Promise<Blob | null> {
     error: () => { failed = true; },
   });
   try {
-    enc.configure({ codec: 'opus', sampleRate: pcm.rate, numberOfChannels: 1, bitrate: BITRATE });
+    enc.configure({ codec: 'opus', sampleRate: pcm.rate, numberOfChannels: 1, bitrate });
     const data = new AudioData({ format: 'f32', sampleRate: pcm.rate, numberOfFrames: pcm.samples.length, numberOfChannels: 1, timestamp: 0, data: pcm.samples });
     enc.encode(data);
     data.close();
