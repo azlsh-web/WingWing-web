@@ -3,7 +3,7 @@
  * 마우스를 올리면 "수고하셨습니다", 누르면 전체 화면에 폭죽 · 꽃가루 · 떠오르는 하트와 함께 고생했다는 말.
  * 폭죽이 점점 잦아지다 마지막에 한꺼번에 크게 터진 뒤, 배경이 밤하늘로 바뀌며 "주마등" —
  * 그 과목에서 내가 한 일(처음 시작한 날 · 칠한 문장 · 포스트잇 · 다시 맞힌 문제 …)을 날짜순으로 돌아보고 정리로 끝난다.
- * 기록이 없으면 폭죽만(약 16초 뒤 스르르 닫힘). 아무 데나 누르거나 Esc면 닫힌다.
+ * 기록이 없으면 폭죽만(약 14초 뒤 스르르 닫힘). 아무 데나 누르거나 Esc면 닫힌다.
  * 폭죽 색은 tokens.css 변수를 읽어 쓴다 — 테마가 바뀌어도 그 테마 색으로 터진다.
  */
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
@@ -36,10 +36,11 @@ export function ExamHeart({ subject, exam, className = '', tipBelow, loadRecap }
   );
 }
 
-const SHOW_MS = 16_000; // 주마등이 없으면 이만큼 지나 스르르 닫힌다
-const FINALE_MS = 9_500; // 마지막 한꺼번에 터지기
-const ROCKETS_UNTIL = 11_500;
-const MEMORIES_AT = 12_500; // 주마등 시작 — 마지막 한꺼번에 터진 불꽃이 다 진 뒤
+const SHOW_MS = 14_000; // 주마등이 없으면 이만큼 지나 스르르 닫힌다
+const FINALE_MS = 7_500; // 마지막 한꺼번에 터지기
+const ROCKETS_UNTIL = 8_500; // 이 뒤로는 양옆에서 가끔만
+const TEASER_AT = 6_000; // "이번 학기를 돌아볼게요" — 주마등이 남았다는 걸 미리 알려 닫지 않고 기다리게 (사용자 2026-12-15)
+const MEMORIES_AT = 10_000; // 주마등 시작 — 마지막 한꺼번에 터진 불꽃이 진 뒤
 const SCENE_MS = 4_600; // 장면 하나
 const LEAVE_MS = 900;
 const CLOSE_GUARD_MS = 900; // 여는 클릭이 두 번 눌려 바로 닫히지 않게
@@ -52,6 +53,7 @@ export function Cheer({ subject, exam, recap, onClose }: { subject?: string; exa
   const fallRef = useRef<HTMLCanvasElement>(null);
   const [leaving, setLeaving] = useState(false);
   const [phase, setPhase] = useState<Phase>({ at: 'cheer' });
+  const [teaser, setTeaser] = useState(false);
   const [openedAt] = useState(() => performance.now());
   const calm = useRef(false);
   const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -72,6 +74,11 @@ export function Cheer({ subject, exam, recap, onClose }: { subject?: string; exa
     const t = window.setTimeout(() => { calm.current = true; setPhase(recap.scenes.length ? { at: 'scene', i: 0 } : { at: 'summary' }); }, left(MEMORIES_AT));
     return () => window.clearTimeout(t);
   }, [recap, openedAt]);
+
+  useEffect(() => {
+    const t = window.setTimeout(() => setTeaser(true), TEASER_AT);
+    return () => window.clearTimeout(t);
+  }, []);
 
   // 장면 넘기기
   useEffect(() => {
@@ -117,6 +124,7 @@ export function Cheer({ subject, exam, recap, onClose }: { subject?: string; exa
         <span className="cheer-line">{line}</span>
         <span className="cheer-line cheer-line2">한 학기 동안 정말 고생 많았어요</span>
         <span className="cheer-line cheer-line3">이제 푹 쉬어요 🎉</span>
+        {teaser && !!recap?.scenes.length && <span className="cheer-next">이번 학기를 돌아볼게요<i /><i /><i /></span>}
       </span>
       {recap && phase.at === 'scene' && recap.scenes[phase.i] && (
         <span className="cheer-memory" aria-live="polite">
@@ -127,7 +135,8 @@ export function Cheer({ subject, exam, recap, onClose }: { subject?: string; exa
         </span>
       )}
       {recap && phase.at === 'summary' && <Summary recap={recap} subject={subject} />}
-      <span className="cheer-hint" aria-hidden>아무 데나 누르면 닫혀요</span>
+      {/* 닫기 안내는 끝에만 — 폭죽 중에 띄웠더니 주마등 전에 눌러 닫았다 (사용자 2026-12-15) */}
+      {(recap === null || phase.at === 'summary') && <span className="cheer-hint" aria-hidden>아무 데나 누르면 닫혀요</span>}
     </button>,
     document.body,
   );
@@ -349,8 +358,8 @@ function runFireworks(canvas: HTMLCanvasElement, fall: HTMLCanvasElement, calm: 
       const many = t > 5_000 ? 2 : 1;
       for (let i = 0; i < many; i++) launch();
       nextRocket = t + Math.max(260, 1_100 - t / 9);
-    } else if (t >= ROCKETS_UNTIL && calm() && t >= nextRocket) {
-      // 주마등 동안: 멀리서 가끔, 화면 양옆으로만 (가운데 글을 가리지 않게)
+    } else if (t >= ROCKETS_UNTIL && t >= nextRocket) {
+      // 그 뒤(주마등 동안도): 멀리서 가끔, 화면 양옆으로만 (가운데 글을 가리지 않게)
       launch(w * (Math.random() < 0.5 ? 0.04 + Math.random() * 0.18 : 0.78 + Math.random() * 0.18), undefined, 0.7);
       nextRocket = t + 2_600 + Math.random() * 1_400;
     }

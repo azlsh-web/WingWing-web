@@ -128,6 +128,23 @@
 .cheer-line3 { font-size: clamp(0.95rem, 2.8vw, 1.25rem); color: var(--color-text-muted); animation-delay: 4.8s; }
 @keyframes cheer-rise { from { transform: translateY(14px); opacity: 0; filter: blur(4px); } }
 
+/* 주마등 예고: 점 세 개가 차례로 깜빡인다 */
+.cheer-next {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  margin-top: var(--space-3);
+  font-size: clamp(0.95rem, 2.8vw, 1.2rem);
+  font-weight: 700;
+  color: var(--color-warn);
+  text-shadow: 0 2px 12px var(--color-bg);
+  animation: cheer-rise 0.9s ease-out both;
+}
+.cheer-next > i { width: 5px; height: 5px; margin-left: 2px; border-radius: 50%; background: currentColor; animation: cheer-wait 1.2s ease-in-out infinite; } /* ww-check-ok: 기다림 점 */
+.cheer-next > i:nth-of-type(2) { animation-delay: 0.2s; }
+.cheer-next > i:nth-of-type(3) { animation-delay: 0.4s; }
+@keyframes cheer-wait { 0%, 80%, 100% { opacity: 0.25; } 40% { opacity: 1; } }
+
 .cheer-hint {
   position: absolute;
   bottom: var(--space-6);
@@ -142,7 +159,7 @@
 /* 움직임 줄이기: 폭죽 없이 글자만 조용히 */
 @media (prefers-reduced-motion: reduce) {
   .exam-heart > svg, .cheer-glow { animation: none; }
-  .cheer, .cheer.leaving, .cheer-heart, .cheer-title > span, .cheer-line, .cheer-hint { animation-duration: 0.01s; animation-delay: 0s; animation-iteration-count: 1; }
+  .cheer, .cheer.leaving, .cheer-heart, .cheer-title > span, .cheer-line, .cheer-hint, .cheer-next, .cheer-next > i { animation-duration: 0.01s; animation-delay: 0s; animation-iteration-count: 1; }
 }
 
 /* ── 주마등: 배경이 내 테마 대신 밤하늘로 바뀌고, 내가 한 일이 한 장면씩 */
@@ -201,6 +218,7 @@
 .cheer-msg { transition: opacity 1s ease, transform 1.2s ease, filter 1s ease; }
 .cheer.memories .cheer-msg { opacity: 0; transform: translateY(-40px) scale(0.9); filter: blur(6px); }
 .cheer.memories .cheer-hint { color: var(--cheer-ink-muted); }
+.cheer-summary ~ .cheer-hint { animation-delay: 3s; }
 
 .cheer-memory, .cheer-summary {
   position: absolute;
