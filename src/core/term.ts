@@ -148,11 +148,27 @@ export function pendingTranscripts(snap: SubjectCalendar, now: Date): Session[] 
   return sessionsBetween(snap.subject, snap.classEvents, from, to).filter((x) => sessionTodo(snap, x, now) === 'transcript');
 }
 
-/** 가장 가까운 시험 (지난 시험은 빼고, 날짜 없는 시험은 뒤로) */
+/** 시험이 끝나는 시각: 적힌 끝 시각, 없으면 시작 + 2시간, 시간 미정이면 그날 밤 12시 */
+export function examEnd(exam: Exam): Date | null {
+  if (!exam.date) return null;
+  if (exam.timeTbd) return addDays(parseDate(isoDate(new Date(exam.date))), 1);
+  if (exam.endDate) return new Date(exam.endDate);
+  return new Date(new Date(exam.date).getTime() + 2 * 3600_000);
+}
+
+/** 가장 가까운 시험 (끝난 시험은 빼고, 날짜 없는 시험은 뒤로).
+ *  시험 날이어도 끝 시각이 지나면 뺀다 — 시험 보고 나와서도 D-DAY가 떠 있었다 (사용자 2026-12-15) */
 export function nextExam(exams: Exam[], now: Date): Exam | undefined {
-  const today = isoDate(now);
-  const upcoming = exams.filter((e) => !e.date || isoDate(new Date(e.date)) >= today);
+  const t = now.getTime();
+  const upcoming = exams.filter((e) => { const end = examEnd(e); return !end || end.getTime() > t; });
   return upcoming.sort((a, b) => (a.date ? new Date(a.date).getTime() : Infinity) - (b.date ? new Date(b.date).getTime() : Infinity))[0];
+}
+
+/** 남은 시험이 하나도 없으면 마지막으로 끝난 시험 — D-day 자리에 ♥를 띄운다 (사용자 2026-12-15).
+ *  날짜 없는 시험이 남아 있거나 시험이 하나도 없으면 undefined */
+export function examsDone(exams: Exam[], now: Date): Exam | undefined {
+  if (nextExam(exams, now)) return undefined;
+  return exams.filter((e) => e.date).sort((a, b) => new Date(a.date!).getTime() - new Date(b.date!).getTime()).at(-1);
 }
 
 /** D-day (오늘이면 0) */

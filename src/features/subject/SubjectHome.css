@@ -19,14 +19,14 @@
 }
 
 /* 폰 목차 맨 위 줄: 디데이가 홈 위에 붙어도 목차 · 범위 · 설정 버튼은 홈 버튼과 같은 높이에 둔다. */
-.toc-top:has(> .subject-home > .subject-exam-countdown) {
+.toc-top:has(> .subject-home > :is(.subject-exam-countdown, .exam-heart)) {
   align-items: flex-end;
 }
 
-.toc-top:has(> .subject-home > .subject-exam-countdown) > .toc-all {
+.toc-top:has(> .subject-home > :is(.subject-exam-countdown, .exam-heart)) > .toc-all {
   min-height: 40px;
 }
 
-.toc-top:has(> .subject-home > .subject-exam-countdown) > .toc-edit-btn {
+.toc-top:has(> .subject-home > :is(.subject-exam-countdown, .exam-heart)) > .toc-edit-btn {
   margin-bottom: calc(var(--space-3) / 2);
 }

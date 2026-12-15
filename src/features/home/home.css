@@ -51,6 +51,9 @@
 .hs-bar-skel.ui-skel { margin-top: var(--space-2); }
 /* 다가오는 시험까지 남은 날: 카드 띠 왼쪽 위. 옅은 빨강 바탕(시험 색 = 달력과 같다) + 본문 색 글자 */
 .hs-dday { position: absolute; top: var(--space-2); left: var(--space-3); padding: 1px var(--space-2); border-radius: var(--radius-pill); background: var(--color-danger-soft); color: var(--color-text); font-size: var(--text-xs); font-weight: 700; font-variant-numeric: tabular-nums; pointer-events: none; }
+/* 시험이 다 끝난 과목: D-day 자리에 ♥ (Cheer.tsx). 카드 버튼의 형제라 카드가 들릴 때 같이 들어 올린다 */
+.hs-heart { position: absolute; top: var(--space-2); left: var(--space-2); z-index: 1; background: var(--color-danger-soft); transition: transform 0.12s; }
+.hs-item:has(> .hs-open:is(:hover, :focus-visible)) > .hs-heart { transform: translateY(-2px); }
 /* ✎ 내 과목만. 할 일(녹음 시작 확인 · 넣을 전사본)이 있으면 주황 점 */
 .hs-edit { position: absolute; top: var(--space-2); right: var(--space-2); display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--radius); background: none; color: var(--color-text-muted); cursor: pointer; }
 .hs-edit:hover, .hs-edit:focus-visible { background: var(--color-surface); color: var(--color-text); }
@@ -74,6 +77,8 @@
   .hs-body { flex: 1; min-width: 0; min-height: 0; padding: 0; }
   .hs-play { position: static; opacity: 0.6; flex: none; }
   .hs-dday { position: static; flex: none; }
+  .hs-heart { position: static; flex: none; width: 40px; height: 40px; background: none; }
+  .hs-item:has(> .hs-open:is(:hover, :focus-visible)) > .hs-heart { transform: none; }
   .hs-edit { position: relative; top: auto; right: auto; flex: none; width: 40px; height: 40px; }
   .hs-add-item { width: auto; }
   .hs-add { min-height: 48px; flex-direction: row; justify-content: flex-start; gap: var(--space-2); padding: var(--space-2); border-radius: var(--radius); }

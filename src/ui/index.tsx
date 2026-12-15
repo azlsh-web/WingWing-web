@@ -18,6 +18,7 @@ export { OnOff } from './OnOff';
 export { ThemePicker } from './ThemePicker';
 export { ThemeLive } from './ThemeLive';
 export { Loading, Skel, SkelLines, SkelRows } from './Skeleton';
+export { ExamHeart } from './Cheer';
 export { THEMES, THEME_IDS, isThemeId, setTheme, useTheme, type ThemeId } from './themes';
 import { SkelLines } from './Skeleton';
 import type { MarkdownEditorProps } from './editor/MarkdownEditor';

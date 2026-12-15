@@ -1,0 +1,146 @@
+/* ♥ — D-day 자리. 두근거림은 천천히, 누를 수 있다는 걸 보이게 (Cheer.tsx) */
+.exam-heart {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--color-danger);
+  cursor: pointer;
+}
+.exam-heart > svg { animation: exam-heart-beat 1.6s ease-in-out infinite; }
+.exam-heart:hover, .exam-heart:focus-visible { background: var(--color-danger-soft); }
+@keyframes exam-heart-beat {
+  0%, 60%, 100% { transform: scale(1); }
+  15% { transform: scale(1.22); }
+  30% { transform: scale(1); }
+  45% { transform: scale(1.12); }
+}
+
+/* 이름표 아래 (홈 카드). 왼쪽 줄 안에서는 Rail.css의 data-tip이 옆에 띄운다 */
+@media (hover: hover) {
+  :where(.exam-heart.tip-below) { position: relative; } /* 홈 카드의 absolute(.hs-heart)를 덮지 않게 */
+  .exam-heart.tip-below::after {
+    content: attr(data-tip);
+    position: absolute;
+    top: calc(100% + var(--space-1));
+    left: 0;
+    z-index: 60;
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius);
+    background: var(--color-text);
+    color: var(--color-bg);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: nowrap;
+    box-shadow: var(--shadow-card);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.1s;
+  }
+  .exam-heart.tip-below:is(:hover, :focus-visible)::after { opacity: 1; }
+}
+
+/* ── 전체 화면 축하 */
+.cheer {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: grid;
+  place-items: center;
+  width: 100vw;
+  height: 100dvh;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: color-mix(in srgb, var(--color-bg) 78%, transparent);
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+  overflow: hidden;
+  animation: cheer-in 0.6s ease-out both;
+}
+.cheer:focus-visible { outline: none; }
+.cheer.leaving { animation: cheer-out 0.9s ease-in both; }
+@keyframes cheer-in { from { opacity: 0; } }
+@keyframes cheer-out { to { opacity: 0; } }
+
+/* 가운데서 천천히 숨 쉬는 빛 */
+.cheer-glow {
+  position: absolute;
+  inset: -20%;
+  background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--color-danger) 30%, transparent), color-mix(in srgb, var(--color-warn) 10%, transparent) 30%, transparent 55%);
+  animation: cheer-breathe 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes cheer-breathe { 50% { transform: scale(1.12); opacity: 0.7; } }
+
+.cheer-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+.cheer-msg {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  text-align: center;
+  pointer-events: none;
+}
+
+.cheer-heart {
+  color: var(--color-danger);
+  filter: drop-shadow(0 0 24px color-mix(in srgb, var(--color-danger) 70%, transparent));
+  animation: cheer-pop 0.9s cubic-bezier(0.2, 1.6, 0.4, 1) 0.2s both, exam-heart-beat 1.4s ease-in-out 1.2s infinite;
+}
+@keyframes cheer-pop { from { transform: scale(0) rotate(-20deg); opacity: 0; } }
+
+/* 한 글자씩 톡톡 튀어 오르고, 색이 천천히 흐른다 */
+.cheer-title {
+  display: flex;
+  font-size: clamp(2.6rem, 9vw, 5.6rem);
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  filter: drop-shadow(0 4px 18px color-mix(in srgb, var(--color-danger) 45%, transparent));
+}
+.cheer-title > span {
+  background: linear-gradient(100deg, var(--color-danger), var(--color-warn), var(--color-star), var(--color-danger));
+  background-size: 300% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  animation: cheer-letter 0.7s cubic-bezier(0.2, 1.8, 0.4, 1) calc(0.9s + var(--i) * 0.11s) both, cheer-flow 4s linear calc(var(--i) * -0.3s) infinite;
+}
+@keyframes cheer-letter { from { transform: translateY(0.8em) scale(0.3); opacity: 0; } }
+@keyframes cheer-flow { to { background-position: 300% 0; } }
+
+.cheer-line {
+  font-size: clamp(1.05rem, 3.4vw, 1.6rem);
+  font-weight: 700;
+  text-shadow: 0 2px 12px var(--color-bg);
+  animation: cheer-rise 1s ease-out 2.2s both;
+}
+.cheer-line2 { animation-delay: 3.4s; }
+.cheer-line3 { font-size: clamp(0.95rem, 2.8vw, 1.25rem); color: var(--color-text-muted); animation-delay: 4.8s; }
+@keyframes cheer-rise { from { transform: translateY(14px); opacity: 0; filter: blur(4px); } }
+
+.cheer-hint {
+  position: absolute;
+  bottom: var(--space-6);
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  animation: cheer-rise 1s ease-out 6s both;
+}
+
+/* 움직임 줄이기: 폭죽 없이 글자만 조용히 */
+@media (prefers-reduced-motion: reduce) {
+  .exam-heart > svg, .cheer-glow { animation: none; }
+  .cheer, .cheer.leaving, .cheer-heart, .cheer-title > span, .cheer-line, .cheer-hint { animation-duration: 0.01s; animation-delay: 0s; animation-iteration-count: 1; }
+}

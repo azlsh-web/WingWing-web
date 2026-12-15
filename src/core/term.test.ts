@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ClassEvent, Exam, LectureSession, Subject, SubjectSnapshot, TreeNodeRow } from '../types/schema';
-import { examUnits, firstWeekday, isoDate, liveSession, nextExam, pendingTranscripts, sessionTodo, sessionsBetween, termLabel, termOfDate, termShort, termRange, weekOf } from './term';
+import { examEnd, examsDone, examUnits, firstWeekday, isoDate, liveSession, nextExam, pendingTranscripts, sessionTodo, sessionsBetween, termLabel, termOfDate, termShort, termRange, weekOf } from './term';
 
 const subject = (extra: Partial<Subject> = {}): Subject => ({
   id: 's', ownerId: 'u', name: '생명과학', createdAt: '2026-09-01T00:00:00+09:00',
@@ -72,6 +72,20 @@ describe('시험', () => {
   it('가장 가까운 시험 (지난 시험 빼고, 날짜 없는 건 뒤로)', () => {
     const now = new Date(2026, 10, 11);
     expect(nextExam([exam('중간', '2026-10-21T10:00:00+09:00'), exam('기말'), exam('퀴즈', '2026-11-18T10:00:00+09:00')], now)?.name).toBe('퀴즈');
+  });
+
+  it('끝 시각이 지나면 다음 시험으로, 남은 시험이 없으면 마지막 시험 (♥)', () => {
+    const bio: Exam = { ...exam('기말', '2026-12-15T17:00:00+09:00'), endDate: '2026-12-15T18:00:00+09:00' };
+    const mid = exam('중간', '2026-10-21T10:00:00+09:00');
+    expect(nextExam([mid, bio], new Date('2026-12-15T17:59:00+09:00'))?.name).toBe('기말');
+    expect(examsDone([mid, bio], new Date('2026-12-15T17:59:00+09:00'))).toBeUndefined();
+    expect(nextExam([mid, bio], new Date('2026-12-15T18:00:01+09:00'))).toBeUndefined();
+    expect(examsDone([mid, bio], new Date('2026-12-15T18:00:01+09:00'))?.name).toBe('기말');
+    expect(examsDone([mid, exam('기말')], new Date('2026-12-15T18:00:00+09:00'))).toBeUndefined(); // 날짜 미정 기말이 남음
+    expect(examsDone([], new Date())).toBeUndefined();
+    // 끝 시각이 없으면 시작 + 2시간, 시간 미정이면 그날 밤 12시
+    expect(examEnd(exam('퀴즈', '2026-12-18T13:30:00+09:00'))?.toISOString()).toBe('2026-12-18T06:30:00.000Z');
+    expect(examEnd({ ...exam('퀴즈', '2026-12-18T00:00:00+09:00'), timeTbd: true })?.getTime()).toBe(new Date(2026, 11, 19).getTime());
   });
 
   it('범위: 직접 고른 것 아래 단원, 없으면 그 시험 전에 들어온 단원(기말은 중간 뒤)', () => {

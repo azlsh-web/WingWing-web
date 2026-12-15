@@ -14,10 +14,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, Pencil, Play, Plus, Users } from 'lucide-react';
 import type { HomeScreenProps, SubjectTarget } from '../../app/contracts';
-import { dday, liveSession, nextExam, subjectTerm, termKey, termLabel, termOfDate, type QuizTally, type Term } from '../../core';
+import { dday, examsDone, liveSession, nextExam, subjectTerm, termKey, termLabel, termOfDate, type QuizTally, type Term } from '../../core';
 import { queryKeys, useData, useSubjectCalendars } from '../../data/DataProvider';
 import type { SubjectCalendar } from '../../types/schema';
-import { Loading, Skel, SkelLines } from '../../ui';
+import { ExamHeart, Loading, Skel, SkelLines } from '../../ui';
 import { tourSeen } from '../../ui/Tour';
 import { HOME_TOUR_KEY, HomeTour } from './HomeTour';
 import { HomeToday } from './HomeToday';
@@ -204,6 +204,7 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, onAskLogin
                 // 다가오는 시험까지 남은 날 (날짜가 정해진 시험만)
                 const exam = nextExam(x.exams, now);
                 const dd = exam ? dday(exam, now) : null;
+                const done = examsDone(x.exams, now);
                 return (
                   <li key={id} className="hs-item">
                     <button className="hs-open" onClick={() => open({ subjectId: id })} title={owner}
@@ -218,6 +219,8 @@ export function HomeScreen({ onOpen, onMagic, canEdit = true, userId, onAskLogin
                       {exam && dd !== null && <b className="hs-dday" aria-hidden>{dd === 0 ? 'D-DAY' : `D-${dd}`}</b>}
                       <span className="hs-play" aria-hidden><Play size={13} /></span>
                     </button>
+                    {/* 시험이 다 끝난 과목은 D-day 자리에 ♥ — 카드 버튼 안에 버튼을 둘 수 없어 옆에 겹쳐 둔다 */}
+                    {done && <ExamHeart subject={name} exam={done.name} className="hs-heart" tipBelow />}
                     {mine(x) && (
                       <button className="hs-edit" onClick={() => setManageId(id)} aria-label={`${name} 고치기${todo ? ', 할 일 있음' : ''}`} title={`과목 관리: 달력 · ${FEATURES.magic ? '🪄 · ' : ''}정보 · 공개 · 펜툴 · 신고 · 순서 · 지우기`}>
                         <Pencil size={13} aria-hidden />{todo && <i className="hs-todo" aria-hidden />}
