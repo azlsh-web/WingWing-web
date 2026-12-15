@@ -130,7 +130,7 @@ test('어느 화면이든 1열: 홈 · 요금제 · 🪄도 과목 화면과 같
   const studyHome = isMobile ? null : rail(page).getByRole('button', { name: '홈으로' });
   if (studyHome) {
     const box = (await studyHome.boundingBox())!;
-    const countdown = rail(page).locator('.subject-exam-countdown');
+    const countdown = rail(page).locator(':is(.subject-exam-countdown, .exam-heart)'); // 시험이 다 끝나면 ♥
     const top = (await countdown.count()) ? (await countdown.boundingBox())! : box;
     expect(Math.abs(box.x - homeBox.x)).toBeLessThan(1);
     expect(Math.abs(top.y - homeBox.y)).toBeLessThan(1);
@@ -197,7 +197,8 @@ test('목차 버튼으로 열고 닫거나 왼쪽 도구를 골라도 PC 개념�
   // 샘플 과목에는 게임이 없다. 탐험 맵이 있는 과목은 탐험 맵 검사에서 확인한다.
   await expect(toolBar.getByRole('button', { name: '탐험 맵' })).toHaveCount(0);
   // PC: 🏠 · ☰ · 개념 · 문제집 … 👥 · ⚙ (디데이는 🏠 위 글씨, 구분선 없음, 2026-12-13). 폰: ☰ · 개념 · 문제집
-  await expect(toolBar.getByRole('button')).toHaveCount(isMobile ? 3 : 6);
+  // 시험이 다 끝난 날에는 디데이 자리에 ♥ 버튼이 생긴다 — 샘플 시험 날짜와 오늘 날짜에 따라 달라 세지 않는다
+  await expect(toolBar.locator('button:not(.exam-heart)')).toHaveCount(isMobile ? 3 : 6);
   await expect(toolBar.locator('.rail-sep')).toHaveCount(0);
   await expect(toolBar.locator('button[data-tour="notes"]')).toHaveCount(1);
   await expect(viewToggle(page).locator('img')).toHaveAttribute('src', '/icons/view-workbook.png');

@@ -144,3 +144,223 @@
   .exam-heart > svg, .cheer-glow { animation: none; }
   .cheer, .cheer.leaving, .cheer-heart, .cheer-title > span, .cheer-line, .cheer-hint { animation-duration: 0.01s; animation-delay: 0s; animation-iteration-count: 1; }
 }
+
+/* ── 주마등: 배경이 내 테마 대신 밤하늘로 바뀌고, 내가 한 일이 한 장면씩 */
+.cheer-sky {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: linear-gradient(180deg, var(--cheer-sky-top), var(--cheer-sky-mid) 55%, var(--cheer-sky-bottom));
+  transition: opacity 1.8s ease;
+  pointer-events: none;
+}
+.cheer.memories .cheer-sky { opacity: 1; }
+.cheer.memories { color: var(--cheer-ink); }
+.cheer-stars {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(1.5px 1.5px at 12% 18%, var(--cheer-star), transparent),
+    radial-gradient(1px 1px at 28% 72%, var(--cheer-star), transparent),
+    radial-gradient(1.5px 1.5px at 44% 34%, var(--cheer-star), transparent),
+    radial-gradient(1px 1px at 63% 12%, var(--cheer-star), transparent),
+    radial-gradient(2px 2px at 78% 58%, var(--cheer-star), transparent),
+    radial-gradient(1px 1px at 88% 26%, var(--cheer-star), transparent),
+    radial-gradient(1.5px 1.5px at 6% 84%, var(--cheer-star), transparent),
+    radial-gradient(1px 1px at 52% 90%, var(--cheer-star), transparent);
+  background-size: 420px 420px;
+  animation: cheer-twinkle 5s ease-in-out infinite alternate, cheer-drift 90s linear infinite;
+}
+.cheer-stars::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(1px 1px at 20% 40%, var(--cheer-star), transparent),
+    radial-gradient(1.5px 1.5px at 70% 80%, var(--cheer-star), transparent),
+    radial-gradient(1px 1px at 90% 10%, var(--cheer-star), transparent),
+    radial-gradient(1px 1px at 36% 8%, var(--cheer-star), transparent);
+  background-size: 260px 260px;
+  animation: cheer-twinkle 3.4s ease-in-out 1s infinite alternate-reverse;
+}
+@keyframes cheer-twinkle { from { opacity: 0.45; } to { opacity: 1; } }
+@keyframes cheer-drift { to { background-position: 420px 210px; } }
+.cheer-aurora {
+  position: absolute;
+  inset: -30% -20% 30%;
+  background:
+    radial-gradient(ellipse 40% 30% at 30% 60%, var(--cheer-aurora-1), transparent 70%),
+    radial-gradient(ellipse 35% 25% at 70% 45%, var(--cheer-aurora-2), transparent 70%),
+    radial-gradient(ellipse 30% 22% at 50% 75%, var(--cheer-aurora-3), transparent 70%);
+  filter: blur(30px);
+  animation: cheer-aurora 14s ease-in-out infinite alternate;
+}
+@keyframes cheer-aurora { 50% { transform: translateX(6%) scaleY(1.15); } 100% { transform: translateX(-5%) rotate(3deg); } }
+
+.cheer.memories .cheer-glow { opacity: 0; transition: opacity 1.2s; }
+.cheer-msg { transition: opacity 1s ease, transform 1.2s ease, filter 1s ease; }
+.cheer.memories .cheer-msg { opacity: 0; transform: translateY(-40px) scale(0.9); filter: blur(6px); }
+.cheer.memories .cheer-hint { color: var(--cheer-ink-muted); }
+
+.cheer-memory, .cheer-summary {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--space-6) var(--space-4) calc(var(--space-8) * 2);
+  pointer-events: none;
+}
+
+/* 장면 뒤를 살짝 어둡게 — 꽃가루 · 불꽃이 많아도 글이 읽히게 */
+.cheer-memory::before, .cheer-summary::before {
+  content: '';
+  position: absolute;
+  inset: 15% 0;
+  background: radial-gradient(ellipse 55% 50% at 50% 50%, color-mix(in srgb, var(--cheer-sky-top) 70%, transparent), transparent 75%);
+  z-index: -1;
+}
+.cheer-memory, .cheer-summary { z-index: 0; }
+.cheer-scene {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  width: min(640px, 100%);
+  text-align: center;
+  animation: cheer-scene 4.6s ease both;
+}
+/* 천천히 다가왔다가 흐려지며 멀어진다 — 지나간 기억처럼 */
+@keyframes cheer-scene {
+  0% { opacity: 0; transform: translateY(24px) scale(0.96); filter: blur(8px); }
+  14% { opacity: 1; transform: none; filter: none; }
+  84% { opacity: 1; transform: scale(1.02); filter: none; }
+  100% { opacity: 0; transform: translateY(-18px) scale(1.05); filter: blur(6px); }
+}
+.cheer-when {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--cheer-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+.cheer-head {
+  font-size: clamp(1.3rem, 4.6vw, 2.1rem);
+  font-weight: 800;
+  line-height: 1.35;
+  text-wrap: balance;
+  word-break: keep-all;
+  text-shadow: 0 2px 18px var(--cheer-sky-top);
+}
+.cheer-sub { font-size: var(--text-sm); color: var(--cheer-ink-muted); }
+
+.cheer-card, .cheer-quote, .cheer-memo {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  max-width: 100%;
+  margin-top: var(--space-2);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--cheer-card);
+  box-shadow: inset 0 0 0 1px var(--cheer-card-edge), 0 12px 40px var(--cheer-sky-top);
+  font-size: clamp(0.95rem, 3vw, 1.1rem);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  backdrop-filter: blur(6px);
+}
+.cheer-quote { font-size: clamp(1.05rem, 3.4vw, 1.3rem); font-weight: 600; }
+/* 칠한 문장: 그 펜 색으로 왼쪽부터 쓱 칠해진다 */
+.cheer-pen { padding: 0 var(--space-1); border-radius: 3px; background-repeat: no-repeat; background-size: 0% 100%; animation: cheer-paint 1.1s ease-out 0.7s forwards; }
+.cheer-pen.highlight[data-color='yellow'] { background-image: linear-gradient(var(--pen-yellow-line), var(--pen-yellow-line)); }
+.cheer-pen.highlight[data-color='green'] { background-image: linear-gradient(var(--pen-green-line), var(--pen-green-line)); }
+.cheer-pen.highlight[data-color='blue'] { background-image: linear-gradient(var(--pen-blue-line), var(--pen-blue-line)); }
+.cheer-pen.highlight[data-color='pink'] { background-image: linear-gradient(var(--pen-pink-line), var(--pen-pink-line)); }
+.cheer-pen.highlight { color: var(--note-ink); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.cheer-pen.underline { background-size: 0% 3px; background-position: 0 100%; animation-name: cheer-underline; }
+.cheer-pen.underline[data-color='yellow'] { background-image: linear-gradient(var(--pen-yellow-line), var(--pen-yellow-line)); }
+.cheer-pen.underline[data-color='green'] { background-image: linear-gradient(var(--pen-green-line), var(--pen-green-line)); }
+.cheer-pen.underline[data-color='blue'] { background-image: linear-gradient(var(--pen-blue-line), var(--pen-blue-line)); }
+.cheer-pen.underline[data-color='pink'] { background-image: linear-gradient(var(--pen-pink-line), var(--pen-pink-line)); }
+@keyframes cheer-paint { to { background-size: 100% 100%; } }
+@keyframes cheer-underline { to { background-size: 100% 3px; } }
+/* 칠하기 전에는 글자가 하늘색 위에 보이게 */
+.cheer-pen.highlight { animation-name: cheer-paint, cheer-ink-dark; animation-duration: 1.1s, 1.1s; }
+@keyframes cheer-ink-dark { from { color: var(--cheer-ink); } }
+
+.cheer-postit {
+  max-width: min(360px, 100%);
+  margin-top: var(--space-2);
+  padding: var(--space-5) var(--space-5) var(--space-6);
+  background: var(--note-yellow);
+  color: var(--note-ink);
+  box-shadow: var(--note-shadow-lift);
+  font-size: clamp(1rem, 3.2vw, 1.15rem);
+  line-height: 1.6;
+  text-align: left;
+  overflow-wrap: anywhere;
+  transform: rotate(-2.5deg);
+  animation: cheer-stick 0.8s cubic-bezier(0.2, 1.4, 0.4, 1) 0.5s both;
+}
+.cheer-postit[data-color='green'] { background: var(--note-green); }
+.cheer-postit[data-color='blue'] { background: var(--note-blue); }
+.cheer-postit[data-color='pink'] { background: var(--note-pink); }
+@keyframes cheer-stick { from { transform: rotate(-12deg) translateY(-30px) scale(1.1); opacity: 0; } }
+
+.cheer-memo {
+  text-align: left;
+  font-style: italic;
+  background: repeating-linear-gradient(180deg, transparent 0 1.55em, var(--cheer-card-edge) 1.55em calc(1.55em + 1px)), var(--cheer-card);
+}
+
+/* 결과는 색 점으로만 (O 초록 · △ 노랑 · X 빨강) */
+.cheer-turn { display: flex; align-items: center; gap: var(--space-2); }
+.cheer-turn i, .cheer-dots i { display: block; width: 12px; height: 12px; border-radius: 50%; } /* ww-check-ok: O△X 색 점 */
+[data-r='o'] { background: var(--color-ok); }
+[data-r='peek'] { background: var(--color-warn); }
+[data-r='x'] { background: var(--color-danger); }
+.cheer-turn [data-r] { animation: cheer-pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) 0.8s both; }
+.cheer-turn [data-r]:last-child { animation-delay: 1.6s; box-shadow: 0 0 14px var(--color-ok); }
+.cheer-turn .cheer-arrow { width: 28px; height: 2px; border-radius: 0; background: var(--cheer-ink-muted); animation: cheer-grow 0.5s ease 1.2s both; transform-origin: left; }
+@keyframes cheer-grow { from { transform: scaleX(0); } }
+.cheer-dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: min(420px, 100%); margin-top: var(--space-2); }
+.cheer-dots i { animation: cheer-pop 0.4s cubic-bezier(0.2, 1.6, 0.4, 1) calc(0.6s + var(--i) * 0.04s) both; }
+
+/* 장면 진행: 아래 작은 점들 */
+.cheer-reel { position: absolute; bottom: calc(var(--space-6) + var(--space-6)); left: 50%; display: flex; gap: 6px; transform: translateX(-50%); }
+.cheer-reel i { width: 6px; height: 6px; border-radius: 50%; background: var(--cheer-card-edge); transition: background 0.4s, transform 0.4s; } /* ww-check-ok: 진행 점 */
+.cheer-reel i.past { background: var(--cheer-ink-muted); }
+.cheer-reel i.now { background: var(--cheer-ink); transform: scale(1.4); }
+
+/* 정리 */
+.cheer-summary { align-content: center; gap: var(--space-5); text-align: center; }
+.cheer-summary > .cheer-head { font-size: clamp(1.6rem, 6vw, 2.8rem); animation: cheer-rise 1.2s ease-out both; }
+.cheer-stats { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2) var(--space-3); max-width: 640px; }
+.cheer-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--cheer-card);
+  box-shadow: inset 0 0 0 1px var(--cheer-card-edge);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  animation: cheer-rise 0.9s ease-out calc(0.8s + var(--i) * 0.35s) both;
+}
+.cheer-bye {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  font-size: clamp(1.3rem, 4.6vw, 2rem);
+  font-weight: 800;
+  animation: cheer-rise 1.2s ease-out calc(1.4s + var(--i) * 0.35s) both;
+}
+.cheer-bye > svg { color: var(--color-danger); filter: drop-shadow(0 0 12px var(--color-danger)); animation: exam-heart-beat 1.4s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cheer-sky, .cheer-msg { transition: none; }
+  .cheer-stars, .cheer-stars::after, .cheer-aurora, .cheer-scene, .cheer-pen, .cheer-postit, .cheer-turn [data-r], .cheer-turn .cheer-arrow, .cheer-dots i, .cheer-stat, .cheer-bye, .cheer-summary > .cheer-head, .cheer-bye > svg {
+    animation-duration: 0.01s; animation-delay: 0s; animation-iteration-count: 1;
+  }
+  .cheer-scene { animation: none; }
+}

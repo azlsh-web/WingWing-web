@@ -2,10 +2,12 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import { Home } from 'lucide-react';
 import { clockNow, dday, examsDone, nextExam } from '../../core';
 import { ExamHeart } from '../../ui';
+import { useRecapLoader } from '../../data/DataProvider';
 import type { Exam } from '../../types/schema';
 import './SubjectHome.css';
 
-export function SubjectHome({ exams, subject, onHome }: { exams: Exam[]; subject?: string; onHome: () => void }) {
+export function SubjectHome({ exams, subject, subjectId, onHome }: { exams: Exam[]; subject?: string; subjectId?: string; onHome: () => void }) {
+  const loadRecap = useRecapLoader();
   const [now, setNow] = useState(clockNow);
   useEffect(() => {
     const timer = window.setInterval(() => setNow(clockNow()), 60_000);
@@ -23,7 +25,7 @@ export function SubjectHome({ exams, subject, onHome }: { exams: Exam[]; subject
     <div className="subject-home">
       {/* 디데이는 맨 위에 글씨만 — 그 아래 홈 (사용자 2026-12-13) */}
       {/* 시험이 다 끝나면 D-day 대신 ♥ — 누르면 축하 (사용자 2026-12-15) */}
-      {done && <ExamHeart subject={subject} exam={done.name} />}
+      {done && <ExamHeart subject={subject} exam={done.name} loadRecap={subjectId ? () => loadRecap(subjectId, done) : undefined} />}
       {exam && (
         <span className="subject-exam-countdown" style={heat} title={`${exam.name} · ${description}`}>
           <span aria-hidden>{label}</span>

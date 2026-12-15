@@ -113,6 +113,11 @@
   --note-shadow: 0 1px 2px rgb(0 0 0 / 0.25), 0 8px 20px rgb(0 0 0 / 0.28);
   --note-shadow-lift: 0 2px 4px rgb(0 0 0 / 0.25), 0 16px 32px rgb(0 0 0 / 0.32);
   --note-shadow-flag: 0 1px 3px rgb(0 0 0 / 0.35);
+  /* ♥ 주마등 밤하늘 (src/ui/Cheer): 테마와 상관없이 같은 하늘 — 그 순간만은 다른 배경으로 (사용자 2026-12-15) */
+  --cheer-sky-top: #070b24; --cheer-sky-mid: #1a1446; --cheer-sky-bottom: #3a1d4f;
+  --cheer-aurora-1: rgb(120 90 255 / 0.32); --cheer-aurora-2: rgb(255 110 170 / 0.24); --cheer-aurora-3: rgb(80 220 200 / 0.18);
+  --cheer-star: rgb(255 255 255 / 0.85); --cheer-ink: #fdf6ff; --cheer-ink-muted: rgb(253 246 255 / 0.68);
+  --cheer-card: rgb(255 255 255 / 0.08); --cheer-card-edge: rgb(255 255 255 / 0.16);
   --shadow-sheet: 0 -8px 28px rgb(0 0 0 / 0.35);
   --shadow-tour: 0 0 0 9999px var(--color-backdrop);
 

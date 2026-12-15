@@ -39,3 +39,4 @@ export type { UploadKind } from './uploadPolicy';
 export { isRecord, storedJson, storedObject } from './stored';
 // ✏️ 내 화면 글 덮기 (남의 과목 글을 나만 고쳐 본다)
 export { editedIds, withTextEdits } from './textEdits';
+export { buildRecap, recapText, type Recap, type RecapScene, type RecapInput } from './recap';
