@@ -22,7 +22,10 @@ export type ToWorker =
   | { type: 'speak'; id: number; text: string; voice: string };
 export type FromWorker =
   | { type: 'progress'; done: number; total: number }
-  | { type: 'ready' }
+  /** ep = 실제로 쓰는 실행기 (wasm · webgpu). saveMissing 끝에는 없다 */
+  | { type: 'ready'; ep?: 'wasm' | 'webgpu' }
+  /** WebGPU worker가 모델을 못 올렸거나 이상한 소리를 냈다 — 화면 쪽이 wasm worker로 바꾸고 만들던 문장부터 다시 맡긴다 */
+  | { type: 'gpu-off' }
   /** 받아 둔 모델이 없다 (download = false로 불렀을 때) */
   | { type: 'missing' }
   | { type: 'failed' }

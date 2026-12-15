@@ -3,6 +3,8 @@
  * - 모델(약 400MB)은 ⚙️ 🎧 목소리에서 "받기"를 누를 때만 받는다(사용자 2026-12-12). 한 번 받으면 이 브라우저에 남는다.
  * - 🎧는 받지 않는다: 받아 둔 모델이 있으면 꺼내 쓰고(useModel), 없으면 speak가 거절돼 듣기가 기기 목소리로 읽는다.
  * - worker를 못 만드는 곳(아주 옛 브라우저 · 테스트)에서는 늘 거절.
+ * - WebGPU (사용자 2026-12-15 "폰에서 듣기도 최대한 빨라지게"): GPU가 있는 기기는 tts.gpu.worker.ts로 만든다(PC 측정 12배 빠름).
+ *   모델을 못 올리거나 이상한 소리를 내면 그 자리에서 wasm worker로 바꿔 만들던 문장부터 다시 맡기고, 이 기기에서는 다시 해 보지 않는다.
  */
 import { DEFAULT_MODEL_BASE, MODEL_CACHE, MODEL_FILES, type FromWorker, type ToWorker } from './protocol';
 import { clearAudio } from './audioStore';
@@ -12,6 +14,13 @@ export type ModelState = 'idle' | 'missing' | 'loading' | 'ready' | 'failed';
 export type ModelView = { state: ModelState; downloading: boolean; done: number; total: number };
 
 let worker: Worker | null = null;
+/** 지금 worker가 쓰는 실행기 */
+let kind: 'wasm' | 'webgpu' = 'wasm';
+/** WebGPU가 안 돼서 wasm worker로 바꾸는 중 — 듣기는 그대로(ready) 두고, 맡긴 문장은 새 worker가 준비되면 만든다 */
+let switching = false;
+/** 이 worker에서 WebGPU로 한 문장이라도 만들었다 (써 본 횟수를 지운다) */
+let confirmed = false;
+let lastDownload = false;
 let view: ModelView = { state: 'idle', downloading: false, done: 0, total: 0 };
 let nextId = 1;
 /**
@@ -31,7 +40,7 @@ export function insertAt(q: readonly { low: boolean }[], job: { low: boolean }, 
 }
 let busy: Job | null = null;
 function pump() {
-  if (busy || !worker || view.state !== 'ready') return;
+  if (busy || !worker || switching || view.state !== 'ready') return;
   const job = queue.shift();
   if (!job) return;
   busy = job;
@@ -77,30 +86,62 @@ export function onModel(f: (v: ModelView) => void) {
 
 const send = (m: ToWorker) => worker?.postMessage(m);
 const supported = () => typeof Worker !== 'undefined' && typeof WebAssembly !== 'undefined' && typeof caches !== 'undefined';
+const modelBase = () => (import.meta.env.VITE_TTS_MODEL_URL as string | undefined)?.trim() || DEFAULT_MODEL_BASE;
 
-function spawn(): boolean {
+/**
+ * 이 기기에서 WebGPU를 써 볼지 기억한다. 'off' = 안 됐다(다시 안 해 봄).
+ * 숫자 = WebGPU로 열었는데 한 문장도 못 만든 횟수 — 폰 메모리가 모자라 탭이 통째로 죽으면 알릴 틈이 없어서, 열 때 세고 첫 문장에서 지운다.
+ */
+export const GPU_KEY = 'wingwing:tts-gpu';
+const GPU_TRIES = 3;
+function gpuMemo(): string | null { try { return localStorage.getItem(GPU_KEY); } catch { return null; } }
+function setGpuMemo(v: string | null) {
+  try { if (v === null) localStorage.removeItem(GPU_KEY); else localStorage.setItem(GPU_KEY, v); } catch { /* 기억 못 해도 이번엔 쓴다 */ }
+}
+/** 써 볼 만한지: 실패한 적이 없고, 첫 문장 전에 끊긴 게 GPU_TRIES번 안 되고, GPU 어댑터가 있다 */
+export function gpuWorth(memo: string | null): boolean {
+  return memo !== 'off' && (Number(memo) || 0) < GPU_TRIES;
+}
+type GpuNavigator = Navigator & { gpu?: { requestAdapter(): Promise<unknown> } };
+async function hasGpu(): Promise<boolean> {
+  if (typeof navigator === 'undefined' || !gpuWorth(gpuMemo())) return false;
+  try { return !!(await (navigator as GpuNavigator).gpu?.requestAdapter()); } catch { return false; }
+}
+
+function spawn(gpu: boolean): boolean {
   if (worker) return true;
   try {
-    worker = new Worker(new URL('./tts.worker.ts', import.meta.url), { type: 'module' });
+    // Vite가 worker 파일을 따로 묶으려면 new Worker(new URL('글자 그대로', …)) 모양이어야 한다
+    worker = gpu
+      ? new Worker(new URL('./tts.gpu.worker.ts', import.meta.url), { type: 'module' })
+      : new Worker(new URL('./tts.worker.ts', import.meta.url), { type: 'module' });
   } catch {
     return false;
   }
+  kind = gpu ? 'webgpu' : 'wasm';
+  confirmed = false;
+  if (gpu) setGpuMemo(String((Number(gpuMemo()) || 0) + 1));
   worker.onmessage = (e: MessageEvent<FromWorker>) => {
     const m = e.data;
     if (m.type === 'progress') set({ done: m.done, total: m.total });
-    else if (m.type === 'ready') { set({ state: 'ready', downloading: false }); pump(); }
-    else if (m.type === 'missing') set({ state: 'missing', downloading: false });
-    else if (m.type === 'failed') set({ state: 'failed', downloading: false });
+    else if (m.type === 'ready') { switching = false; set({ state: 'ready', downloading: false }); pump(); }
+    else if (m.type === 'gpu-off') fallBack();
+    else if (m.type === 'missing') { switching = false; set({ state: 'missing', downloading: false }); failAll('받아 둔 모델이 없어요.'); }
+    else if (m.type === 'failed') { switching = false; set({ state: 'failed', downloading: false }); failAll('모델을 꺼내지 못했어요.'); }
     else if (m.type === 'unsaved') { unsaved = true; set({}); }
     else if ((m.type === 'done' || m.type === 'error') && busy?.id === m.id) {
       const job = busy;
       busy = null;
-      if (m.type === 'done') job.ok(new Blob([m.wav], { type: 'audio/wav' }));
-      else job.no(new Error('목소리를 만들지 못했어요.'));
+      if (m.type === 'done') {
+        if (kind === 'webgpu' && !confirmed) { confirmed = true; setGpuMemo(null); }
+        job.ok(new Blob([m.wav], { type: 'audio/wav' }));
+      } else job.no(new Error('목소리를 만들지 못했어요.'));
       pump();
     }
   };
   worker.onerror = () => {
+    if (kind === 'webgpu') { fallBack(); return; }
+    switching = false;
     set({ state: 'failed', downloading: false });
     failAll('목소리 worker가 멈췄어요.');
     worker?.terminate();
@@ -109,10 +150,32 @@ function spawn(): boolean {
   return true;
 }
 
+/** WebGPU가 안 된다: 이 기기에서는 다시 안 해 보고, wasm worker로 바꿔 만들던 문장부터 다시 맡긴다 (듣기는 끊지 않는다) */
+function fallBack() {
+  setGpuMemo('off');
+  worker?.terminate();
+  worker = null;
+  if (busy) { queue.unshift(busy); busy = null; }
+  switching = true;
+  if (!spawn(false)) {
+    switching = false;
+    set({ state: 'failed', downloading: false });
+    failAll('목소리 worker를 만들지 못했어요.');
+    return;
+  }
+  send({ type: 'load', base: modelBase(), download: lastDownload });
+}
+
 function load(download: boolean) {
-  if (!supported() || !spawn()) { set({ state: 'failed' }); return; }
+  if (!supported()) { set({ state: 'failed' }); return; }
+  lastDownload = download;
   set({ state: 'loading', downloading: download, done: 0, total: 0 });
-  send({ type: 'load', base: (import.meta.env.VITE_TTS_MODEL_URL as string | undefined)?.trim() || DEFAULT_MODEL_BASE, download });
+  void (async () => {
+    // GPU 어댑터를 묻는 건 worker를 처음 만들 때만 (이미 있으면 그 worker로 다시 받기)
+    const gpu = !worker && (await hasGpu());
+    if (!spawn(gpu)) { set({ state: 'failed', downloading: false }); return; }
+    send({ type: 'load', base: modelBase(), download });
+  })();
 }
 
 /** 🎧: 받아 둔 모델이 있으면 꺼낸다(받지 않는다). 이미 꺼냈거나 꺼내는 중이면 아무것도 안 한다 */
@@ -133,6 +196,7 @@ export function downloadModel() {
 export async function deleteModel() {
   worker?.terminate();
   worker = null;
+  switching = false;
   failAll('모델을 지웠어요.');
   if (typeof caches !== 'undefined') await caches.delete(MODEL_CACHE).catch(() => false);
   await clearAudio(); // 미리 만들어 둔 쌤 목소리도 — 모델 없이 남으면 자리만 차지한다
@@ -177,7 +241,7 @@ export function takeGuide(): boolean {
  * tag = 부르는 쪽의 이름표(ttsAudio의 기억 열쇠), first = 줄 맨 앞에(지금 읽을 문장 · 미리듣기), low = 미리 만들기(줄 맨 뒤).
  */
 export function speakWithModel(text: string, voice: string, { tag = '', first = false, low = false }: { tag?: string; first?: boolean; low?: boolean } = {}): Promise<Blob> {
-  if (view.state !== 'ready' || !worker) return Promise.reject(new Error('모델이 아직 준비되지 않았어요.'));
+  if ((view.state !== 'ready' && !switching) || !worker) return Promise.reject(new Error('모델이 아직 준비되지 않았어요.'));
   return new Promise<Blob>((ok, no) => {
     const job = { id: nextId++, text, voice, tag, low, ok, no };
     queue.splice(insertAt(queue, job, first), 0, job);
