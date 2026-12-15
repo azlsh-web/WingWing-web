@@ -416,8 +416,8 @@ export function useListen(root: RefObject<HTMLElement | null>, units: Unit[], ho
   // 열쇠가 글자 그대로라 화면에서 뽑아야 맞는다. 배포 빌드에서는 MODE가 bio가 아니라 통째로 빠진다
   useEffect(() => {
     if (import.meta.env.MODE !== 'bio') return;
-    const w = window as unknown as { __listenLines?: (pick: PetVoice) => { text: string; speaker: string }[] };
-    w.__listenLines = (pick) => build(pick).map((l) => ({ text: speakable(l.text), speaker: speakerFor(l.voice) }));
+    const w = window as unknown as { __listenLines?: (pick: PetVoice) => { text: string; speaker: string; unitId: Id }[] };
+    w.__listenLines = (pick) => build(pick).map((l) => ({ text: speakable(l.text), speaker: speakerFor(l.voice), unitId: l.unitId }));
     return () => { delete w.__listenLines; };
   });
 

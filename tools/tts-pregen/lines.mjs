@@ -17,6 +17,7 @@ page.setDefaultTimeout(300_000);
 await seed(page, origin, nodesFile, blocksFile, assetsFile);
 const seen = new Map();
 const perPet = {};
+const byPet = {};
 let info;
 // 화면은 ⚙️에서 고른 쌤의 설명만 그린다 — 쌤마다 골라 다시 열고 뽑는다
 for (const pet of PETS) {
@@ -41,10 +42,12 @@ for (const pet of PETS) {
   info = await page.evaluate(() => ({ units: document.querySelectorAll('[data-unit]').length, missing: document.querySelectorAll('.ui-missing-figure').length }));
   const lines = await page.evaluate((p) => window.__listenLines(p), pet);
   perPet[pet] = { lines: lines.length, chars: lines.reduce((s, l) => s + l.text.length, 0) };
-  for (const l of lines) seen.set(`${l.speaker}|${l.text}`, l);
+  for (const l of lines) if (!seen.has(`${l.speaker}|${l.text}`)) seen.set(`${l.speaker}|${l.text}`, { text: l.text, speaker: l.speaker });
+  byPet[pet] = lines; // 쌤별 · 단원별 점검용(--by-pet)
 }
 const out = [...seen.values()];
 writeFileSync(outFile, JSON.stringify(out));
+writeFileSync(outFile.replace(/\.json$/, '.by-pet.json'), JSON.stringify(byPet));
 const chars = out.reduce((s, l) => s + l.text.length, 0);
 console.log(JSON.stringify({ ...info, perPet, unique: out.length, chars, hours_at_6cps: +(chars / 6 / 3600).toFixed(1) }));
 await browser.close();
