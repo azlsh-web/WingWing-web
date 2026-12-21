@@ -70,6 +70,14 @@ export function unitsInScope(tree: TreeNode[], scopeIds?: Id[] | null): TreeNode
   return all.filter((u) => wanted.has(u.id));
 }
 
+/** 뼈대가 수업에서 뺀 단원 — 제목 끝 "(수업에서 뺌)". 시험 범위가 아니다 */
+export const isDroppedUnit = (node: { label: string }) => /\(수업에서 뺌\)\s*$/.test(node.label);
+
+/** 문제를 푸는 범위: unitsInScope에서 수업에서 뺀 단원을 뺀다. 읽기(개념)는 그대로 unitsInScope를 쓴다 */
+export function quizUnitsInScope(tree: TreeNode[], scopeIds?: Id[] | null): TreeNode[] {
+  return unitsInScope(tree, scopeIds).filter((u) => !isDroppedUnit(u));
+}
+
 /** 루트부터 해당 노드의 부모까지 (자기 자신 제외). 순환이 있어도 멈춘다. */
 export function ancestorsOf(rows: TreeNodeRow[], id: Id): TreeNodeRow[] {
   const byId = new Map(rows.map((r) => [r.id, r]));

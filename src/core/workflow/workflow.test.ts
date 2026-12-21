@@ -225,3 +225,34 @@ describe('해설 품질 경고', () => {
     expect(msgs).toContain('5지에는 전체 해설');
   });
 });
+
+describe('시험 범위 밖 (2026-11-28)', () => {
+  const md = `# 7장 진화 사상과 소진화 {교재 138-155}
+## 7.2 소진화
+### 7.2.3 소진화를 일으키는 요소들
+▸ c1 {교재 146}
+유전적 부동
+### 7.2.4 유전자형과 표현형 변이의 유지 (수업에서 뺌)
+▸ d1 {교재 150}
+균형 선택
+### 7.2.5 배열
+▸ e1 {교재 151}
+**[시험 제외 · 교수님 명시 · 2026-11-04]** 범위: 배열 문법 · 근거: 전사본
+배열 문법
+`;
+  const q = (format: 'ox' | 'mc3' | 'mc5', key: string) => {
+    const n = { ox: 2, mc3: 3, mc5: 5 }[format];
+    const choices = Array.from({ length: n }, (_, i) => `- [${i === 0 ? 'x' : ' '}] ${format === 'ox' ? ['O', 'X'][i] : `선지${i}`} | 해설${i}`).join('\n');
+    return `Q ${format} | ${key}\n${key} 지문\n${choices}\n${format === 'mc5' ? '해설: 전체 해설\n' : ''}`;
+  };
+  const errorsOf = (quizzes: string) => readResult({ skeleton: md, quizzes }, cfg).report.errors.filter((e) => e.file === '문제.md').map((e) => e.message);
+
+  it('뺀 단원·시험 제외 항목은 세 유형을 다 채우지 않아도 된다', () => {
+    expect(errorsOf(['ox', 'mc3', 'mc5'].map((f) => q(f as 'ox', 'c1')).join('\n'))).toEqual([]);
+  });
+
+  it('뺀 단원의 항목을 묻는 문제는 막는다', () => {
+    const errors = errorsOf([...['ox', 'mc3', 'mc5'].map((f) => q(f as 'ox', 'c1')), q('ox', 'd1')].join('\n'));
+    expect(errors).toEqual(['수업에서 뺀 단원의 항목 d1은 시험 범위가 아니라 문제를 만들지 않아요']);
+  });
+});

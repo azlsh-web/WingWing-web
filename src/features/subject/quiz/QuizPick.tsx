@@ -7,7 +7,7 @@
  */
 import { useState } from 'react';
 import { ArrowLeft, Play, Plus } from 'lucide-react';
-import { quizBuckets, unitsInScope } from '../../../core';
+import { quizBuckets, quizUnitsInScope } from '../../../core';
 import type { Id, PetVoice, SubjectSnapshot, TreeNode } from '../../../types/schema';
 import { DEFAULT_VOICE, QUIZ_FORMAT_LABEL } from '../../../types/schema';
 import { Button, Modal, OnOff, TreeCheck } from '../../../ui';
@@ -65,7 +65,7 @@ export function QuizPick({ snap, tree, format, me, books, value, scopeTitle, onC
   const [ask, setAsk] = useState<{ book: Book; bucket: Bucket; n: number } | null>(null); // 시작 팝업
   const [askResume, setAskResume] = useState(false);
   const [open, setOpen] = useState(value.openBook ?? bookDefault);
-  const unitIds = value.scopeIds.length ? new Set(unitsInScope(tree, value.scopeIds).map((u) => u.id)) : undefined;
+  const unitIds = value.scopeIds.length ? new Set(quizUnitsInScope(tree, value.scopeIds).map((u) => u.id)) : undefined;
   const all = unitIds ? quizBuckets(snap, unitIds, format) : null;
   const total = all ? bucketCount(all, 'all') : 0;
   const visible = all ? booksInScope(all, books) : [];

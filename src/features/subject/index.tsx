@@ -16,7 +16,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Home } from 'lucide-react';
 import type { QuizFilter, SubjectScreenProps } from '../../app/contracts';
-import { ancestorsOf, buildTree, computeMastery, currentExam, findNode, formatProgress, progressShare, quizBlockIds, unitsInScope, type NoteFilter } from '../../core';
+import { ancestorsOf, buildTree, computeMastery, currentExam, findNode, formatProgress, progressShare, quizBlockIds, quizUnitsInScope, unitsInScope, type NoteFilter } from '../../core';
 import { useAssetUrls, useData, useSubjectSnapshot } from '../../data/DataProvider';
 import { isPetVoice, type Id, type PetVoice, type Quiz, type TreeNode } from '../../types/schema';
 import { Button } from '../../ui';
@@ -307,7 +307,8 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     saveBookRound(snap.subject.id, f, round);
     setPick(f, { ...m, book: resumeBookKey(m.book, books, me) });
   };
-  const unitSet = (ids: Id[]) => new Set(unitsInScope(tree, ids).map((u) => u.id));
+  // 문제 · 빈칸 · 📒는 수업에서 뺀 단원(시험 범위 아님)을 뺀 범위로 — 개념 읽기만 그 단원을 보여 준다
+  const unitSet = (ids: Id[]) => new Set(quizUnitsInScope(tree, ids).map((u) => u.id));
   // 진행 점: 그 유형 패널의 범위에서 풀어 본 문제 / 전체 (문제집 상관없이, retired 뺌)
   const progress = byFormat((f) => {
     const p = formatProgress(snap.quizzes, snap.attempts, f, unitSet(pickValue(f).scopeIds));
@@ -331,7 +332,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   // 빈칸 판의 지금 값: 범위는 처음엔 보던 장 · 다음부턴 지난 값, 판 색은 처음엔 빨강
   const celloValue: CelloChoice = { scopeIds: scopeOr(celloPick?.scopeIds), color: celloPick?.color ?? 'red' };
   const changeCello = (m: CelloChoice) => { saveCelloPick(snap.subject.id, m); setCelloPick(m); };
-  const notesUnits = notes ? unitsInScope(tree, notes.scopeIds.filter((id) => nodeIds.has(id)).length ? notes.scopeIds : undefined) : [];
+  const notesUnits = notes ? quizUnitsInScope(tree, notes.scopeIds.filter((id) => nodeIds.has(id)).length ? notes.scopeIds : undefined) : [];
 
   // ☰ 목차: 그 자리로 옮겨 가고 판을 닫는다(범위는 그대로 과목 전체). 풀던 중이면 풀이를 끝내고(이어서로 남음), 📒를 보던 중이면 개념으로
   function jump(id: Id | null) {
@@ -425,7 +426,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
   const sidePanel = (() => {
     if (side.kind === 'make') {
       const ids = pickValue(side.format).scopeIds;
-      return <MyQuizMaker key={ids.join()} snap={snap} units={unitsInScope(tree, ids)} scopeTitle={scopeName(tree, ids, snap.subject.name)} format={side.format}
+      return <MyQuizMaker key={ids.join()} snap={snap} units={quizUnitsInScope(tree, ids)} scopeTitle={scopeName(tree, ids, snap.subject.name)} format={side.format}
         onClose={() => setSide({ kind: 'pick', format: side.format })} />;
     }
     if (side.kind === 'pick') {
@@ -443,7 +444,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
         onScope={(ids) => changeCello({ ...celloValue, scopeIds: ids })} onColor={(c) => changeCello({ ...celloValue, color: c })} onStart={startCello} />;
     }
     if (side.kind === 'notes') {
-      return <NotesPick tree={tree} value={notesValue} count={workbookOrder(snap, unitsInScope(tree, notesValue)).length}
+      return <NotesPick tree={tree} value={notesValue} count={workbookOrder(snap, quizUnitsInScope(tree, notesValue)).length}
         onChange={(ids) => { saveNotesScope(snap.subject.id, ids); setNotesPick(ids); }} onStart={startNotes} />;
     }
     if (side.kind === 'solve') {
@@ -478,7 +479,7 @@ export function SubjectScreen({ target, onHome, canEdit: editMode = true, userId
     setSide(NONE);
     setCello(celloValue);
     // 보던 곳이 범위 밖이면 범위 첫 단원으로 (범위 안이면 그 자리 그대로)
-    const inScope = unitsInScope(tree, celloValue.scopeIds);
+    const inScope = quizUnitsInScope(tree, celloValue.scopeIds);
     if (inScope[0] && !inScope.some((u) => u.id === activeUnit?.id)) { setFocusUnitId(inScope[0].id); setFocusKey((n) => n + 1); }
   }
   const toggleCello = () => {

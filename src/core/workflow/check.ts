@@ -1,9 +1,10 @@
 /**
  * 검사기: 결과 파일 셋이 반영해도 되는지 본다. errors가 하나라도 있으면 반영하지 않는다.
- * 빠짐없이 규칙(단원마다 브릿지, 항목마다 풀어 설명, 항목마다 OX·3지·5지)은 오류다 — 생명과학 7·8장에서
+ * 빠짐없이 규칙(단원마다 브릿지, 항목마다 풀어 설명, 항목마다 OX·3지·5지 — 시험 범위 밖은 빼고)은 오류다 — 생명과학 7·8장에서
  * 경고로 두었다가 빠진 채 반영돼 다시 만든 일이 있었다(docs/WORKFLOW.md "교훈").
  * warnings는 반영은 되지만 사람이 볼 것(출처 쪽 없음 등). 실행 기록에 그대로 남긴다.
  */
+import { isDroppedUnit } from '../tree';
 import { EMPHASIS_FILE, PET_FILES, allItems, sameLabel, type WfHeading, type WfOutline, type WfProblem, type WfQuiz, type WfSource, type WfSupplement } from './format';
 
 export type WfConfig = {
@@ -69,6 +70,15 @@ export function checkResult(r: WfParsed, cfg: WfConfig): WfReport {
   });
 
   const items = allItems(r.chapters);
+  // 시험 범위 밖: 수업에서 뺀 단원(그 아래 전체)은 문제를 만들지 않고, 시험 제외 표시가 있는 항목은 세 유형을 다 채우지 않아도 된다
+  const droppedKeys = new Set<string>();
+  const markDropped = (h: WfHeading, inherited: boolean) => {
+    const dropped = inherited || isDroppedUnit(h);
+    if (dropped) h.items.forEach((it) => droppedKeys.add(it.key));
+    h.children.forEach((c) => markDropped(c, dropped));
+  };
+  r.chapters.forEach((c) => markDropped(c, false));
+  const examExcluded = (markdown: string) => /^(?:[-+*]\s+)?\*\*\[시험 제외/m.test(markdown);
 
   // 2026-11-14 교훈: 노트의 소주제 문장(> …)을 담을 자리가 없어 빠지거나 항목 첫 줄에 섞였다 → 묶음이 하나라도 빠지면 반영을 막는다
   if (cfg.outline?.length) {
@@ -125,6 +135,8 @@ export function checkResult(r: WfParsed, cfg: WfConfig): WfReport {
     byFormat[q.format] = (byFormat[q.format] ?? 0) + 1;
     if (!q.keys.length) err('문제.md', q.line, '묻는 항목 키가 없어요');
     q.keys.forEach((k) => (keys.has(k) ? (covered.add(k), coveredBy[q.format]!.add(k)) : err('문제.md', q.line, `없는 항목 ${k}`)));
+    const outOfScope = q.keys.filter((k) => droppedKeys.has(k));
+    if (outOfScope.length) err('문제.md', q.line, `수업에서 뺀 단원의 항목 ${outOfScope.join(', ')}은 시험 범위가 아니라 문제를 만들지 않아요`);
     if (!q.question) err('문제.md', q.line, '지문이 비었어요');
     if (q.choices.length !== CHOICES[q.format]) err('문제.md', q.line, `${q.format}는 선지가 ${CHOICES[q.format]}개여야 해요 (지금 ${q.choices.length}개)`);
     if (q.choices.filter((c) => c.answer).length !== 1) err('문제.md', q.line, '정답 [x]가 정확히 하나여야 해요');
@@ -183,6 +195,7 @@ export function checkResult(r: WfParsed, cfg: WfConfig): WfReport {
   }
 
   for (const { item } of items) {
+    if (droppedKeys.has(item.key) || examExcluded(item.markdown)) continue;
     const missing = (['ox', 'mc3', 'mc5'] as const).filter((f) => !coveredBy[f]!.has(item.key));
     // 2026-11-13 교훈: 유형이 빠지면 ⚔️ 유형 고르기에서 그 항목이 안 나온다 → 반영을 막는다
     if (missing.length && r.quizzes.length) err('문제.md', item.line, `항목 ${item.key}에 ${missing.join('·')} 문제가 없어요`);
