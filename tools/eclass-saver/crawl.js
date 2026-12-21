@@ -1,8 +1,8 @@
 // eclass 탭 안에서 실행된다(chrome.scripting.executeScript의 func).
 // 로그인이 브라우저에 묶여 있어 밖에서는 401이라, 반드시 eclass 페이지 안에서 부른다.
 // 함수 하나로 닫혀 있어야 한다 — 바깥 변수·import를 쓰지 않는다.
-export async function crawl(mode, termIds) {
-  const HOST = 'https://eclass2.ajou.ac.kr'; // 상대 주소는 CDN으로 풀려서 절대 주소만 쓴다
+// HOST는 site.js의 학교 주소. 상대 주소는 CDN으로 풀려서 절대 주소만 쓴다.
+export async function crawl(mode, termIds, HOST) {
   const PUB = HOST + '/learn/api/public/v1';
   const get = async (url) => {
     const r = await fetch(url, { credentials: 'include' });
@@ -63,6 +63,96 @@ export async function crawl(mode, termIds) {
 
   const items = [];
   const parser = new DOMParser();
+
+  // 할 일 재료: 과목마다 공지 · 성적 칸(마감) · 내 성적 · 내 제출 기록. 모두 GET.
+  if (mode === 'todo') {
+    const PUB2 = HOST + '/learn/api/public/v2';
+    // 막힌 주소는 null, 열렸지만 비었으면 [] — "읽지 못함"과 "없음"을 가른다
+    const list = async (url) => {
+      let out = [];
+      let next = url;
+      while (next) {
+        let r;
+        try {
+          r = await fetch(next, { credentials: 'include' });
+        } catch (e) {
+          return null;
+        }
+        if (!r.ok) return null;
+        const j = await r.json();
+        out = out.concat(j.results || []);
+        next = j.paging && j.paging.nextPage ? HOST + j.paging.nextPage : null;
+      }
+      return out;
+    };
+    const plain = (html) =>
+      html ? (parser.parseFromString(html, 'text/html').body.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 140) : '';
+    // 성적 칸이 막힌 과목은 일정(과제 마감)에서 마감만이라도 읽는다. 한 번만 부른다. 최대 16주라 앞뒤 55일
+    let cal;
+    const calendar = async () => {
+      if (cal === undefined) {
+        const span = 55 * 24 * 60 * 60 * 1000;
+        const q = '&since=' + encodeURIComponent(new Date(Date.now() - span).toISOString()) + '&until=' + encodeURIComponent(new Date(Date.now() + span).toISOString());
+        cal = await list(PUB + '/calendars/items?type=GradebookColumn' + q);
+      }
+      return cal;
+    };
+
+    const out = [];
+    for (const c of courses.filter((x) => termIds.includes(x.termId))) {
+      const [ann, colsRaw, gradesRaw] = await Promise.all([
+        list(PUB + '/courses/' + c.id + '/announcements'),
+        list(PUB2 + '/courses/' + c.id + '/gradebook/columns'),
+        list(PUB2 + '/courses/' + c.id + '/gradebook/users/' + me.id),
+      ]);
+      let columns =
+        colsRaw &&
+        colsRaw.map((k) => ({
+          id: k.id,
+          name: k.displayName || k.name,
+          contentId: k.contentId,
+          due: (k.grading && k.grading.due) || '',
+          type: (k.grading && k.grading.type) || '',
+          hidden: !!(k.availability && k.availability.available === 'No'),
+        }));
+      let fromCalendar = false;
+      if (!columns) {
+        const ev = await calendar();
+        if (ev) {
+          fromCalendar = true;
+          // 일정 항목의 id가 곧 성적 칸 id다
+          columns = ev.filter((e) => e.calendarId === c.id).map((e) => ({ id: e.id, name: e.title, due: e.end || e.start || '', type: 'Attempts', hidden: false }));
+        }
+      }
+      // 점수 자체는 필요 없어서 "채점됐는지"만 남긴다
+      const grades =
+        gradesRaw &&
+        gradesRaw.map((g) => ({
+          columnId: g.columnId,
+          graded: typeof g.score === 'number' || !!g.text,
+          needsGrading: g.status === 'NeedsGrading',
+          exempt: !!g.exempt,
+        }));
+      const settled = new Set((grades || []).filter((g) => g.graded || g.exempt).map((g) => g.columnId));
+      // 제출 기록은 마감이 있고 아직 채점 안 된 칸만, 하나씩 차례로 묻는다(서버에 부담을 주지 않게)
+      const attempts = {};
+      for (const k of columns || []) {
+        if (!k.due || k.type !== 'Attempts' || k.hidden || settled.has(k.id)) continue;
+        const a = await list(PUB2 + '/courses/' + c.id + '/gradebook/columns/' + k.id + '/attempts?userId=' + me.id);
+        attempts[k.id] = a && a.map((x) => ({ status: x.status, created: x.created || '' }));
+      }
+      out.push({
+        id: c.id,
+        name: c.name,
+        fromCalendar,
+        announcements: ann && ann.map((a) => ({ id: a.id, title: a.title, created: a.created || '', modified: a.modified || '', snippet: plain(a.body) })),
+        columns,
+        grades,
+        attempts,
+      });
+    }
+    return { courses: out };
+  }
   // 본문에 박힌 파일([data-bbfile])과 바깥 링크를 뽑는다
   const fromBody = (html) => {
     const files = [];
