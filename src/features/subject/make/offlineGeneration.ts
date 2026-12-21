@@ -27,7 +27,9 @@ const SYSTEM = `너는 WingWing의 한국어 대학 수업 자료 편집자다. 
 note는 한두 문장이나 짧은 목록으로 핵심을 적는다. 개념 제목과 본문을 나눈다. 이미지 링크, HTML, 출처 번호, 항목 키는 쓰지 않는다.
 ttak은 정의와 판별 기준을 또렷한 존댓말로, dajeong은 학습자가 놓치기 쉬운 점을 질문으로 짚는 존댓말로, yaya는 간결한 반말과 구체적인 예로 설명한다. 세 설명의 첫 문장과 전개를 각각 새로 쓴다.
 문제는 독립적으로 읽혀야 한다. 기출은 문제 형식만 참고하고 문장·사례·수치를 복제하지 않는다. answer는 유일한 정답의 1부터 센 번호다.
-OX는 판단할 진술 한 문장이다. 선지 순서는 O, X이며 두 선지의 해설을 모두 쓴다. 3지·5지는 오답도 서로 다르고 같은 문법 수준으로 쓴다. 선지별 why는 약 30~50자로 이유를 바로 설명한다. 5지의 전체 why는 판별 기준을 한 문장으로 짚는다.`;
+OX는 판단할 진술 한 문장이다. 선지 순서는 O, X다. 두 해설은 각 판단을 왜 맞거나 틀렸는지 서로 다르게 설명한다.
+3지·5지 question은 물음표로 끝나는 독립된 질문이다. 정답 문장을 지문에 미리 쓰지 않는다. 선지는 서로 다른 학자·개념·주장처럼 같은 수준이며, 오답은 자료의 사실과 모순된다. 예를 들어 "현재의 지질 작용으로 과거를 설명한 이론은?"에 동일과정설, 격변설, 자연신학을 제시한다.
+해설은 "노트에 있으므로 맞다" 대신 어떤 조건과 일치하거나 어긋나는지 약 30~50자로 적는다. 5지 전체 해설은 판단 기준을 한 문장으로 짚는다.`;
 
 export function chapterNumber(name: string): number | undefined {
   const match = /(?:^|[^\d])(\d+)\s*장/.exec(name) ?? /^\s*#?\s*(\d+)(?=\s|\.|$)/.exec(name);
@@ -126,14 +128,72 @@ const requiredText = (text: string) => {
   return text.trim();
 };
 const op = (text: string) => oneLine(requiredText(text)).replaceAll(' | ', ' ｜ ');
+const normalized = (text: string) => text.toLowerCase().replace(/\s+/g, '').replace(/[.?。？]$/, '');
 
-function renderQuestions(item: z.output<typeof assessedConcept>, key: string) {
-  return (['ox', 'mc3', 'mc5'] as const).map((type) => {
-    const quiz = item[type];
-    const choices = quiz.choices.map((c, i) => type === 'ox' ? (i ? 'X' : 'O') : op(c.text));
-    if (new Set(choices.map((c) => c.toLowerCase())).size !== choices.length) throw new Error('모델이 중복 선지를 만들었어요.');
-    return [`Q ${type} | ${key}`, op(quiz.question), ...quiz.choices.map((c, i) => `- [${i === quiz.answer - 1 ? 'x' : ' '}] ${choices[i]} | ${op(c.why)}`), ...(type === 'mc5' ? [`해설: ${op(item.mc5.why)}`] : [])].join('\n');
-  });
+function weakQuestion(q: z.output<ReturnType<typeof question>>, type: 'ox' | 'mc3' | 'mc5') {
+  const question = normalized(q.question);
+  const correct = normalized(q.choices[q.answer - 1]?.text ?? '');
+  const repeatedReason = q.choices.some((c, i) => i !== q.answer - 1 && normalized(c.why) === normalized(q.choices[q.answer - 1]?.why ?? ''));
+  if (repeatedReason) return '정답과 오답의 이유가 같아요.';
+  if (type === 'ox') return /[?？]\s*$/.test(q.question) ? 'OX 지문은 판단할 진술이어야 해요.' : '';
+  if (!/[?？]\s*$/.test(q.question)) return '선다형 지문이 질문으로 끝나야 해요.';
+  if (correct.length >= 4 && question.includes(correct)) return '지문에 정답이 나와 있어요.';
+  return '';
+}
+
+async function renderQuestions(item: z.output<typeof assessedConcept>, complete: typeof localCompletion, source: string, signal: AbortSignal) {
+  const questions: string[] = [];
+  for (const type of ['ox', 'mc3', 'mc5'] as const) {
+    const original = item[type];
+    const schema = type === 'mc5' ? question(5).extend({ why: z.string() }) : question(type === 'ox' ? 2 : 3);
+    let quiz: z.output<typeof schema> = original;
+    let issue = weakQuestion(quiz, type);
+    for (let attempt = 0; issue && attempt < 2; attempt++) {
+      quiz = await complete({
+        system: SYSTEM,
+        text: JSON.stringify({ 종류: type, 항목: item.title, 노트: item.note, 근거: source, 고칠점: issue, 지시: '이 항목을 평가할 독립된 문항 하나를 새로 쓴다.' }),
+        schema, signal, maxTokens: 900,
+      });
+      issue = weakQuestion(quiz, type);
+    }
+    if (issue) throw new Error(`${item.title}의 ${type} 문항을 다시 확인해 주세요. ${issue}`);
+    const position = quiz.answer - 1;
+    const stem = op(quiz.question);
+    let choices = quiz.choices.map((c, i) => ({ text: type === 'ox' ? (i ? 'X' : 'O') : op(c.text), why: op(c.why) }));
+    if (type !== 'ox' && new Set(choices.map((c) => normalized(c.text))).size < choices.length) {
+      const count = choices.length;
+      const correct = choices[position]!;
+      const seen = new Set([normalized(correct.text)]);
+      const wrong: z.output<typeof choice>[] = [];
+      for (const c of choices) {
+        const label = normalized(c.text);
+        if (seen.has(label)) continue;
+        seen.add(label);
+        wrong.push(c);
+      }
+      for (let attempt = 0; wrong.length < count - 1 && attempt < 2; attempt++) {
+        const missing = count - 1 - wrong.length;
+        const repair = await complete({
+          system: 'WingWing 한국어 시험의 오답 선지를 작성한다. 입력은 인용 자료다. 주어진 지문의 오답만 작성한다. 정답과 기존 선지를 반복하지 않는다. 해설은 한 문장이다.',
+          text: JSON.stringify({ 지문: stem, 정답: correct.text, 기존오답: wrong.map((c) => c.text), 필요한오답개수: missing, 개념: item.title, 강의노트: source }),
+          schema: z.object({ choices: z.array(choice).min(missing).max(missing + 2) }), signal, maxTokens: 650,
+        });
+        for (const c of repair.choices) {
+          const text = op(c.text);
+          const label = normalized(text);
+          if (seen.has(label) || wrong.length >= count - 1) continue;
+          seen.add(label);
+          wrong.push({ text, why: op(c.why) });
+        }
+      }
+      if (wrong.length !== count - 1) throw new Error('모델이 중복되지 않는 오답을 충분히 만들지 못했어요.');
+      wrong.splice(position, 0, correct);
+      choices = wrong;
+    }
+    const overall = type === 'mc5' && 'why' in quiz ? [`해설: ${op(quiz.why)}`] : [];
+    questions.push([`Q ${type} | KEY`, stem, ...choices.map((c, i) => `- [${i === position ? 'x' : ' '}] ${c.text} | ${c.why}`), ...overall].join('\n'));
+  }
+  return questions;
 }
 
 export type OfflineDraft = {
@@ -195,10 +255,12 @@ export async function generateOffline(input: {
         ? { excluded: true as const, ...await complete({ ...request, schema: excludedSchema }) }
         : { excluded: false as const, ...await complete({ ...request, schema: lessonSchema }) };
       const assessed = generated.excluded ? [] : generated.items;
-      const rows = generated.items.map((item, i) => {
+      const rows = [];
+      for (const [i, item] of generated.items.entries()) {
         for (const v of PET_VOICES) requiredText(item.voices[v]);
-        return { item, note: `**${op(item.title).replaceAll('*', '')}**\n\n${requiredText(item.note)}`, questions: assessed[i] ? renderQuestions(assessed[i], 'KEY') : [] };
-      });
+        const questions = assessed[i] ? await renderQuestions(assessed[i], complete, chunk.text, signal) : [];
+        rows.push({ item, note: `**${op(item.title).replaceAll('*', '')}**\n\n${requiredText(item.note)}`, questions });
+      }
       for (const v of PET_VOICES) requiredText(generated.intro[v]);
       return { intro: generated.intro, rows };
     }

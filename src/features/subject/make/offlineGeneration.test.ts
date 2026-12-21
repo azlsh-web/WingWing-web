@@ -11,9 +11,9 @@ const voices = {
 
 function question(count: number) {
   return {
-    question: '다음 관찰에 해당하는 것은?',
+    question: count === 2 ? '세대에 따라 개체군의 대립유전자 비율이 달라진다.' : '다음 관찰에 해당하는 것은?',
     answer: 1,
-    choices: Array.from({ length: count }, (_, i) => ({ text: `보기 ${i + 1}`, why: '유전되는 대립유전자의 비율이 달라지는지를 확인해야 합니다.' })),
+    choices: Array.from({ length: count }, (_, i) => ({ text: `보기 ${i + 1}`, why: i ? `보기 ${i + 1}의 조건에는 대립유전자 빈도의 차이가 없습니다.` : '유전되는 대립유전자의 비율이 달라지는지를 확인해야 합니다.' })),
   };
 }
 
@@ -56,4 +56,22 @@ it('모델 출력으로 장을 만들고 제외 단원의 문제는 만들지 �
   expect(reopened.draft.report).toEqual(result.report);
   expect(reopened.sources.notes).toBe(notes);
   expect(reopened.sources.figures[0]?.file.type).toBe('image/png');
+});
+
+it('겹치는 오답만 다시 받아 정답 표시를 유지해요', async () => {
+  const result = await generateOffline({
+    chapter: 7, title: '생명과학', notes: '# 7장 진화\n\n## 개체군\n\n개체군의 비율이 달라진다.', evidence: [], figures: [],
+    onProgress: () => {}, signal: new AbortController().signal,
+    complete: async ({ schema, text }) => {
+      if (text.includes('필요한오답개수')) {
+        return schema.parse({ choices: [{ text: '새 오답', why: '개체군 수준의 비율을 나타내는 선택지가 아닙니다.' }] });
+      }
+      const q3 = question(3);
+      q3.choices[1]!.text = q3.choices[2]!.text;
+      return schema.parse({ intro: voices, items: [{ title: '개체군', note: '비율을 비교한다.', voices, ox: question(2), mc3: q3, mc5: { ...question(5), why: '비율을 비교하는 문제가 맞습니다.' } }] });
+    },
+  });
+  expect(result.report.errors).toEqual([]);
+  expect(result.files['문제.md']).toContain('- [x] 보기 1');
+  expect(result.files['문제.md']).toContain('- [ ] 새 오답');
 });
