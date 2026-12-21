@@ -11,9 +11,11 @@ const SUBMITTED = new Set(['NeedsGrading', 'Completed', 'InProgressAgain', 'Need
 
 // done 채점됨·면제 / submitted 냄 / draft 쓰다 만 것 / missing 안 냄 / unknown 읽지 못함
 export function stateOf(col, grade, attempts) {
+  const graded = !!(grade && grade.graded);
   if (grade && grade.exempt) return 'done';
-  if (Array.isArray(attempts) && attempts.some((a) => SUBMITTED.has(a.status))) return 'submitted';
-  if (grade && grade.graded) return 'done';
+  if (Array.isArray(attempts) && attempts.some((a) => SUBMITTED.has(a.status))) return graded ? 'done' : 'submitted';
+  // 0점은 안 내서 0점 처리된 것일 수 있다 — 제출 기록을 읽었는데 낸 게 없으면 아래에서 '안 냄'으로 간다
+  if (graded && !(grade.zero && col.type === 'Attempts' && Array.isArray(attempts))) return 'done';
   // 제출 기록을 못 읽을 때만 성적 칸의 '채점 대기' 표시를 믿는다(공식 문서가 이 표시는 부정확할 수 있다고 한다)
   const waiting = grade && grade.needsGrading ? 'submitted' : 'unknown';
   // 교수님이 손으로 점수를 넣는 칸(발표·출석 등)은 온라인 제출이 없어 낸 건지 알 수 없다

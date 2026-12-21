@@ -17,6 +17,12 @@ test('제출 상태: 낸 것 · 채점된 것 · 쓰다 만 것 · 안 낸 것 �
   const c = { type: 'Attempts' };
   assert.equal(stateOf(c, undefined, [{ status: 'NeedsGrading' }]), 'submitted');
   assert.equal(stateOf(c, undefined, [{ status: 'Completed' }]), 'submitted');
+  assert.equal(stateOf(c, { graded: true }, [{ status: 'Completed' }]), 'done');
+  // 0점: 낸 기록이 없으면 안 낸 것, 낸 기록이 있으면 채점된 것, 기록을 못 읽으면 채점된 것으로 둔다
+  assert.equal(stateOf(c, { graded: true, zero: true }, []), 'missing');
+  assert.equal(stateOf(c, { graded: true, zero: true }, [{ status: 'Completed' }]), 'done');
+  assert.equal(stateOf(c, { graded: true, zero: true }, null), 'done');
+  assert.equal(stateOf({ type: 'Manual' }, { graded: true, zero: true }, []), 'done');
   assert.equal(stateOf(c, { graded: true }, undefined), 'done');
   assert.equal(stateOf(c, { exempt: true }, []), 'done');
   assert.equal(stateOf(c, { needsGrading: true }, undefined), 'submitted');
@@ -42,7 +48,7 @@ test('안 낸 과제는 마감 가까운 순, 마감 지난 것은 따로 최근
   assert.deepEqual(t.soon.map((i) => i.title), ['과제 b', '과제 a']);
   assert.equal(t.soon[0].state, 'draft');
   assert.deepEqual(t.overdue.map((i) => i.title), ['과제 d', '과제 c']);
-  assert.equal(t.soon[0].link, HOST + '/ultra/courses/_1_1/outline/assessment/cb/overview?courseId=_1_1');
+  assert.equal(t.soon[0].link, HOST + '/ultra/courses/_1_1/assessment/cb/overview?courseId=_1_1');
 });
 
 test('냈거나 채점된 것은 할 일에서 빠지고 done으로 간다', () => {

@@ -68,7 +68,8 @@ export async function crawl(mode, termIds, HOST) {
   if (mode === 'todo') {
     const PUB2 = HOST + '/learn/api/public/v2';
     // 막힌 주소는 null, 열렸지만 비었으면 [] — "읽지 못함"과 "없음"을 가른다
-    const list = async (url) => {
+    // none404: 제출 기록은 한 번도 시작하지 않은 과제면 404("찾을 수 없습니다")가 온다 — 막힌 게 아니라 없는 것
+    const list = async (url, none404) => {
       let out = [];
       let next = url;
       while (next) {
@@ -78,6 +79,7 @@ export async function crawl(mode, termIds, HOST) {
         } catch (e) {
           return null;
         }
+        if (r.status === 404 && none404) return [];
         if (!r.ok) return null;
         const j = await r.json();
         out = out.concat(j.results || []);
@@ -124,21 +126,26 @@ export async function crawl(mode, termIds, HOST) {
           columns = ev.filter((e) => e.calendarId === c.id).map((e) => ({ id: e.id, name: e.title, due: e.end || e.start || '', type: 'Attempts', hidden: false }));
         }
       }
-      // 점수 자체는 필요 없어서 "채점됐는지"만 남긴다
+      // 점수 자체는 필요 없어서 "채점됐는지 · 0점인지"만 남긴다. 학생에게는 점수가 displayGrade 안에 온다
       const grades =
         gradesRaw &&
-        gradesRaw.map((g) => ({
-          columnId: g.columnId,
-          graded: typeof g.score === 'number' || !!g.text,
-          needsGrading: g.status === 'NeedsGrading',
-          exempt: !!g.exempt,
-        }));
-      const settled = new Set((grades || []).filter((g) => g.graded || g.exempt).map((g) => g.columnId));
-      // 제출 기록은 마감이 있고 아직 채점 안 된 칸만, 하나씩 차례로 묻는다(서버에 부담을 주지 않게)
+        gradesRaw.map((g) => {
+          const d = g.displayGrade || {};
+          const score = typeof d.score === 'number' ? d.score : typeof g.score === 'number' ? g.score : null;
+          return {
+            columnId: g.columnId,
+            graded: score !== null || !!d.text || !!g.text,
+            zero: score === 0, // 안 내서 0점 처리된 것일 수 있어 제출 기록을 따로 본다
+            needsGrading: g.status === 'NeedsGrading',
+            exempt: !!g.exempt,
+          };
+        });
+      const settled = new Set((grades || []).filter((g) => (g.graded && !g.zero) || g.exempt).map((g) => g.columnId));
+      // 제출 기록은 마감이 있고 아직 점수가 없는(또는 0점인) 칸만, 하나씩 차례로 묻는다(서버에 부담을 주지 않게)
       const attempts = {};
       for (const k of columns || []) {
         if (!k.due || k.type !== 'Attempts' || k.hidden || settled.has(k.id)) continue;
-        const a = await list(PUB2 + '/courses/' + c.id + '/gradebook/columns/' + k.id + '/attempts?userId=' + me.id);
+        const a = await list(PUB2 + '/courses/' + c.id + '/gradebook/columns/' + k.id + '/attempts?userId=' + me.id, true);
         attempts[k.id] = a && a.map((x) => ({ status: x.status, created: x.created || '' }));
       }
       out.push({

@@ -87,7 +87,11 @@ export async function probe(termId, HOST) {
     add(grades, await hit(PUB + '/v2/courses/' + c + '/gradebook/users/' + me));
     // 제출 기록은 과목마다 칸 하나만 물어본다
     const pick = due[0] || (colRes.list || []).find((k) => k.grading && k.grading.type === 'Attempts');
-    if (pick) add(att, await hit(PUB + '/v2/courses/' + c + '/gradebook/columns/' + pick.id + '/attempts?userId=' + me));
+    if (pick) {
+      const a = await hit(PUB + '/v2/courses/' + c + '/gradebook/columns/' + pick.id + '/attempts?userId=' + me);
+      // 한 번도 시작하지 않은 과제는 404가 온다 — 막힌 게 아니라 제출 기록이 없는 것이라 열림(0개)으로 센다
+      add(att, a.status === 404 ? { status: 200, list: [] } : a);
+    }
     add(annP, await hit(PRIV + '/courses/' + c + '/announcements'));
     add(colsP, await hit(PRIV + '/courses/' + c + '/gradebook/columns'));
   }

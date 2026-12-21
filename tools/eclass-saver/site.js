@@ -13,6 +13,6 @@ export const link = {
   // 과제·시험 화면. 콘텐츠 id를 모르면(일정에서만 읽은 항목) 그 과목 성적 화면으로 간다
   assessment: (courseId, contentId) =>
     contentId
-      ? HOST + '/ultra/courses/' + courseId + '/outline/assessment/' + contentId + '/overview?courseId=' + courseId
+      ? HOST + '/ultra/courses/' + courseId + '/assessment/' + contentId + '/overview?courseId=' + courseId
       : link.grades(courseId),
 };
